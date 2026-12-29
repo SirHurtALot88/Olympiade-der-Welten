@@ -14,7 +14,10 @@ import { isRenner } from "../pricing/priceStep";
 import { loadMwVerlaufDaten, type MwAenderung, type MwEkAngaben, type MwTag } from "../market/history";
 import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
 import { loadRennerArticles } from "./load";
-import { rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { abweichungsGrund, abweichungsUrteil, rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { tageSeitVerkaufVonZeile } from "../dashboard/ladenhueter";
+import { ABVERKAUF_ARTIKEL } from "../ads/abverkaufMindestsatz";
+import { laufenderSichtTest, type SichtParams } from "../experiments/sichtbarkeitStore";
 import { cardmarketDirektLink, cardmarketLink, cleanTitle } from "../dashboard/board";
 import { cardmarketDirektPfad } from "../market/cardmarketDirekt";
 import { rarityFromTitle } from "../market/rarity";
@@ -109,6 +112,38 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
   };
 }
 
+/**
+ * Preisprüfung (Chris 29.12.2026: „Vorschläge von Artikeln, wo man zu weit von der VK-Formel entfernt ist, damit nichts zu günstig weggeht oder ewig
+ * überteuert ohne Verkäufe bleibt“): aktives Angebot mit Bestand, dessen VK weit von der Empfehlung liegt. `ausgenommen` sind Artikel in laufenden
+ * Versuchen oder mit bewusst gesetztem Preis. Gibt null, wenn nichts auffällt. Nur Vorschlag, Chris setzt den Preis.
+ */
+export function baueAbweichungsZeile(row: HeuteRow, ctx: ZeilenKontext, now: Date): MarktZeile | null {
+  if (!row.active || row.stock <= 0 || !inHeuteListe(row)) return null;
+  const ps = rowPriceStep(row);
+  if (!ps) return null;
+  const tage = tageSeitVerkaufVonZeile(row, now);
+  const ohne = tage ?? row.listedDays ?? null;
+  const u = abweichungsUrteil({ price: ps.price, recommended: ps.recommended, action: ps.step.action, ohneVerkaufTage: ohne });
+  if (!u || ps.recommended == null) return null;
+  const vorschlag = vorschlagZurEmpfehlung(ps.price, ps.recommended, ps.step.action, ps.step.newPrice);
+  if (vorschlag == null) return null;
+  const mw = row.market?.value ?? 0;
+  const z = baueMarktZeile({ articleId: row.articleId, name: row.nameRaw, stock: row.stock, vorher: mw, nachher: mw, pct: 0, gemeldet: false, diffEur: 0, trend: null, pruefen: false }, ctx);
+  return { ...z, vorschlag, pct: u.abstandPct, abweichung: u.art, ohneVerkaufTage: ohne, grund: abweichungsGrund(u.art, u.abstandPct, ps.recommended, u.art === "zu_teuer" ? ohne : null), erledigt: false };
+}
+
+/** Artikel, die die Preisprüfung in Ruhe lässt: Ladenhüter-Werbung (bewusst abgesenkt), laufender Sichtbarkeitstest, frisch von Hand auf ≥ 15 % gesetzte Anzeigensätze. */
+export async function abweichungAusnahmen(prisma: PrismaClient, now: Date): Promise<Set<string>> {
+  const aus = new Set<string>(ABVERKAUF_ARTIKEL);
+  const test = await laufenderSichtTest(prisma).catch(() => null);
+  const arme = (test?.params as unknown as SichtParams | null)?.arme;
+  if (arme) for (const ids of Object.values(arme)) for (const id of ids) aus.add(id);
+  const seit = new Date(now.getTime() - 30 * 86_400_000);
+  const hand = await prisma.adRate.findMany({ where: { since: { gte: seit }, source: { in: ["hand", "test"] }, rate: { gte: 15 } }, select: { articleId: true }, distinct: ["articleId"] }).catch(() => []);
+  for (const h of hand) aus.add(h.articleId);
+  return aus;
+}
+
 /** Eine Renner-Karte aus dem geladenen Artikel; MW, EK und VK aus dem Sortiment, Hinweis aus der heutigen Bewegung. */
 export function baueRennerKarte(a: RennerArticle, row: HeuteRow | undefined, heute: MarktZeile | undefined, bilder: Readonly<Record<string, string>>, today: string): RennerKarte {
   return {
@@ -141,6 +176,8 @@ export interface HeuteMarkt {
   /** 14 Tage, älteste zuerst, je Tag mit Zeilen (nach |Euro| sortiert). */
   tage: HeuteTag[];
   renner: RennerKarte[];
+  /** Preisprüfung: Karten mit Bestand, deren VK weit von der VK-Formel liegt (nicht schon in `heute`), größter Abstand zuerst. */
+  abweichungen: MarktZeile[];
   /** Roh-Verlauf für die Kachel „Änderungen in 14 Tagen“. */
   verlauf: MwTag[];
 }
@@ -180,5 +217,10 @@ export async function loadHeuteMarkt(prisma: PrismaClient, now: Date, done?: Don
   // Die Liste „Marktwert bewegt“: je Karte EINE Zeile über die letzten 14 Tage (Chris 09.12.: „gesammelt, keine Artikel doppelt“).
   const heute = nachEuro(gesammelt.map((a) => ({ ...baueMarktZeile(a, ctx), seit: a.vorherTag, erledigt: false })));
   const heuteBy = new Map(heute.map((z) => [z.articleId, z]));
-  return { today, heute, tage, renner: renner.map((a) => baueRennerKarte(a, rows.get(a.id), heuteBy.get(a.id), sortiment.imageVersions, today)), verlauf };
+  const ausnahmen = await abweichungAusnahmen(prisma, now);
+  const abweichungen = [...rows.values()]
+    .filter((r) => !heuteBy.has(r.articleId) && !ausnahmen.has(r.articleId) && !isDone({ key: `markt:${r.articleId}`, kind: "markt" }, done, today))
+    .flatMap((r) => baueAbweichungsZeile(r, ctx, now) ?? [])
+    .sort((x, y) => Math.abs(y.pct) - Math.abs(x.pct));
+  return { today, heute, tage, renner: renner.map((a) => baueRennerKarte(a, rows.get(a.id), heuteBy.get(a.id), sortiment.imageVersions, today)), abweichungen, verlauf };
 }
