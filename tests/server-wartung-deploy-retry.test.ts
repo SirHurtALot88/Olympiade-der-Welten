@@ -163,7 +163,7 @@ describe("lec-app: GHCR-Image statt Server-Build (07.12.2026)", () => {
   });
 
   it("auto-deploy rechnet denselben LEC-Commit aus, zieht das Image und baut nur im Notweg", () => {
-    expect(CODE).toContain('git log -1 --format=%H "$REMOTE" -- apps/LEC');
+    expect(CODE).toContain('git log -1 --first-parent --format=%H "$REMOTE" -- apps/LEC');
     expect(CODE).toContain('docker pull "${LEC_IMAGE_REPO}:${tag}"');
     expect(CODE).toContain("OLY_DEPLOY_LEC_LOKAL_BAUEN");
     // der lokale Build steht nur noch in lec_app_lokal_bauen

@@ -256,6 +256,12 @@ zeigt die Namen der Regeln. Geändert wird nur der Stempel der genannten Regel (
 `--ff-only`; ein liegengebliebener lokaler Commit im Server-Repo blockiert ihn deshalb dauerhaft.
 Logs: `tail -f /var/log/oly-deploy.log`.
 
+**Nach `main` vorerst nur per Squash (29.12., Paket 32).** `auto-deploy.sh` sucht den Image-Commit seit diesem Fix mit
+`git log --first-parent`. Ohne das lieferte Git bei einem Merge-Commit den Branch-Commit ohne Image, und der Server blieb
+stehen. **Bis `/api/health` → `commit` zeigt, dass der Server diesen Fix hat, keine Merge-Commits.** Von Hand austauschen
+muss niemand etwas: das Skript liegt im Server-Repo, kommt mit dem `git merge --ff-only` selbst mit und wirkt ab dem
+nächsten Cron-Lauf.
+
 **Der Server baut oly-app nicht mehr selbst (29.11.).** Mit 3,7 GB RAM scheiterte `next build` seit 23.11. an `ERR_WORKER_OUT_OF_MEMORY`
 (Chris: nicht mehr als 4 GB, größere Server sind zu teuer). Stattdessen baut `.github/workflows/oly-image.yml` bei jedem Push auf `main` das
 Image und schiebt es nach `ghcr.io/sirhurtalot88/olympiade-der-welten/oly-app` (Tags `main`, `sha-<commit>`); `auto-deploy.sh` zieht
