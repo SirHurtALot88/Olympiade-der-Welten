@@ -1,5 +1,6 @@
 "use client";
 
+import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -229,6 +230,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             <small>{[props.klasse, props.rasse].filter(Boolean).join(", ")}</small>
           </div>
         </div>
+        <SpielerHintergrund playerId={props.playerId} />
         {ansicht?.charakter ? (
           <p className="stt-charakter">
             <b>{ansicht.charakter.wort}</b> {ansicht.charakter.satz}

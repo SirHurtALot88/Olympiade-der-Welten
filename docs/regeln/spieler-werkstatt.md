@@ -21,6 +21,8 @@ Festgelegte Achsen stehen nach dem Freischalten am Spieler (`Player.persoenlichk
 
 Chris, 29.12.: „wenn auch die neuen Charaktere sowas haben“. Optionales Feld `optik` (Eintrag wie in `data/generated/spieler-optik.json`, ohne Kennung) beim Ablegen über die Schnittstelle oder „Aus Text einfügen“. Nachreichen: nur `name` (oder `id`) und `optik`, auch bei geprüften und freigeschalteten Figuren. Sie liegt an der Figur in `eigene.json` und steht ab dem Freischalten unter der Spieler-Kennung in `player_optik` (`lib/werkstatt/optik.ts`, beim Serverstart mitgeladen).
 
+Für Vorschläge aus dem Repo liegt sie in `data/werkstatt/optik/<id>.json`.
+
 ## Ähnliche Spieler
 
 `vergleich` (3 bis 5 vorhandene Spieler) wird angezeigt; ihr Schnitt je Wert ist der blaue Strich am Regler.
@@ -41,7 +43,7 @@ Chris, 29.12.: „wenn auch die neuen Charaktere sowas haben“. Optionales Feld
 | Porträt und Gesichtsausschnitt (klein), falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `<id>-klein.jpg` |
 | Chris' Änderungen und Status (nur Server) | `<Ordner der SQLite>/werkstatt/pruefung.json` |
 
-Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben. Die Zeile wird so gezeigt, wie sie gespeichert ist: ein **gesprochener** Spruch trägt seine „…“ im Feld selbst, ein beschreibender nicht.
+Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben. Beim Kaufen und Verhandeln steht die Zeile als Spruch mit der Geschichte beim Spieler (`app/foundation/shared/SpielerHintergrund.tsx`), so wie sie gespeichert ist: ein **gesprochener** Spruch trägt seine „…“ im Feld selbst, ein beschreibender nicht.
 
 ## Neue Figuren einspielen
 
