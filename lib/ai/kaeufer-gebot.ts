@@ -15,7 +15,6 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
-import { haltefristSperrt } from "@/lib/market/haltefrist";
 import { klubPreisGrenze, STARS_HALTEN_WERTE, verstaerkungAbMarktwert } from "@/lib/market/stars-halten";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -534,7 +533,7 @@ function rechneKaeuferGebote(
     for (const eintrag of gameState.rosters) {
       const spieler = spielerJeId.get(eintrag.playerId);
       // Letztes Vertragsjahr (Vorvertrag): kein Gebot mit Abloese moeglich, also auch kein Ziel.
-      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !haltefristSperrt(gameState, eintrag.teamId, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
+      if (spieler && !istUnverkaeuflich(gameState, spieler.id) && !istFrischVerlaengert(gameState, spieler.id) && !nurNochAbloesefrei(gameState, eintrag)) fremde.push({ spieler, eintrag });
     }
   }
   const auslandTeams = optionen?.ausland ? undefined : optionen?.auslandTeams;
@@ -884,7 +883,7 @@ function rechneVermittlerKaeufer(
   };
   const fremde: Array<{ spieler: Player; eintrag: RosterEntry }> = [];
   for (const eintrag of gameState.rosters) {
-    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId) || haltefristSperrt(gameState, eintrag.teamId, eintrag.playerId)) continue;
+    if (!preisMinJeSpieler.has(eintrag.playerId) || istUnverkaeuflich(gameState, eintrag.playerId) || istFrischVerlaengert(gameState, eintrag.playerId)) continue;
     const spieler = gameState.players.find((kandidat) => kandidat.id === eintrag.playerId);
     if (spieler) fremde.push({ spieler, eintrag, ...{ vermittlerPreis: preisMinJeSpieler.get(eintrag.playerId) } });
   }

@@ -34,8 +34,8 @@ describe("Haltefrist", () => {
 
   it("Ausnahmen: Kasse im Minus, sehr gutes Angebot, Menschen-Klub, altes Spiel", () => {
     expect(haltefristSperrt(stand(2, 11, kauf, { kasse: -1 }), "A-A", "p1")).toBe(false);
-    expect(haltefristSperrt(stand(2, 11, kauf), "A-A", "p1", 13)).toBe(false);
-    expect(haltefristSperrt(stand(2, 11, kauf), "A-A", "p1", 12)).toBe(true);
+    expect(haltefristSperrt(stand(2, 11, kauf), "A-A", "p1", 11.5)).toBe(false);
+    expect(haltefristSperrt(stand(2, 11, kauf), "A-A", "p1", 11)).toBe(true);
     expect(haltefristSperrt(stand(2, 11, kauf, { mensch: true }), "A-A", "p1")).toBe(false);
     expect(haltefristSperrt(stand(2, 11, kauf, { alt: true }), "A-A", "p1")).toBe(false);
   });

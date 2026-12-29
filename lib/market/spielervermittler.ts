@@ -182,7 +182,6 @@ export function bucheVermittler(
   if (istVerletzt(gameState, platz.playerId, input.teamId)) return { ok: false, grund: "verletzt" };
   const frisch = frischVerlaengertGrund(gameState, platz.playerId);
   if (frisch) return { ok: false, grund: frisch };
-  if (input.quelle === "ki" && haltefristSperrt(gameState, input.teamId, platz.playerId)) return { ok: false, grund: "haltefrist" };
   const bisher = gameState.seasonState.verkaufVormerkungen ?? [];
   if (bisher.some((v) => v.teamId === input.teamId && v.activePlayerId === input.activePlayerId && v.vermittler)) {
     return { ok: false, grund: "schon_beauftragt" };
@@ -190,6 +189,7 @@ export function bucheVermittler(
   if (vermittlerAuftraegeFuer(gameState, input.teamId).length >= VERMITTLER_MAX_JE_TEAM) return { ok: false, grund: "zu_viele" };
   const roh = vermittlerAngebotFuer(gameState, input.activePlayerId);
   if (!roh) return { ok: false, grund: "kein_marktwert" };
+  if (input.quelle === "ki" && haltefristSperrt(gameState, input.teamId, platz.playerId, roh.preisMin)) return { ok: false, grund: "haltefrist" };
   // HANDELSKLUB: auch ueber den Vermittler nie unter seiner Untergrenze.
   const boden = input.quelle === "ki" ? handelsUntergrenze(gameState, input.teamId, platz.playerId) : null;
   const angebot = boden != null && boden > roh.preisMin ? { ...roh, preisMin: boden, preisMax: Math.max(roh.preisMax, boden) } : roh;
