@@ -237,3 +237,4 @@ a.bst-monthrow:hover, a.bst-monthrow:focus-visible { background: var(--panel2); 
   .bst.bst-detail { max-width: none; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 16px; }
   .bst.bst-detail > .bst-card:first-child { grid-column: 1 / -1; }
 }
+.bst-more-days { margin: 12px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

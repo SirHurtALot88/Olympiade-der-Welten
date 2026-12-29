@@ -12,7 +12,7 @@ import "@/components/tax/tax.css";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import { prisma } from "@/lib/db/client";
 import { dayLabel, groupByDay, periodSums, startOfBerlinDay, sumOrders, type OrderSums } from "@/lib/orders/days";
-import { parseMonat, parseWindowDays } from "@/lib/orders/filter";
+import { ORDER_DAYS_SHOWN, parseMonat, parseWindowDays, parseZeige } from "@/lib/orders/filter";
 import { eur, loadOrderList, loadOrderRange, pct, singleItemLabel } from "@/lib/orders/view";
 import { daysFromTo, einkaufGegenPlan, loadDb2Target, loadMonthPlan, loadMonthPurchase, planRevenueForDays, type EinkaufGegenPlan } from "@/lib/orders/plan";
 import { dayKey, last7StartKey } from "@/lib/orders/days";
@@ -21,7 +21,7 @@ import { loadBasketYears } from "@/lib/orders/basketYears";
 import type { BasketStats } from "@/lib/orders/overview";
 import { fixedCostForDay, fixedCostForRange } from "@/lib/orders/fixkosten";
 import { loadMonthRows } from "@/lib/orders/archive";
-import { loadRadar } from "@/lib/reorder/load";
+import { loadRadarCached } from "@/lib/reorder/load";
 
 export const dynamic = "force-dynamic";
 
@@ -208,7 +208,7 @@ async function SummenBereich({ orders, sums, cs, promo, today, now, planP, db2P,
   );
 }
 
-async function TodoKarte({ orders, today, radarP }: { orders: Awaited<ReturnType<typeof loadOrderList>>["orders"]; today: string; radarP: Promise<Awaited<ReturnType<typeof loadRadar>> | null> }) {
+async function TodoKarte({ orders, today, radarP }: { orders: Awaited<ReturnType<typeof loadOrderList>>["orders"]; today: string; radarP: Promise<Awaited<ReturnType<typeof loadRadarCached>> | null> }) {
   const radar = await radarP;
   const todos = todoEntries(orders, today, radar ? radar.jetzt.length + radar.bald.length : 0);
   return (
@@ -378,6 +378,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monat = parseMonat(sp.monat);
   if (monat) return <MonatsAnsicht monat={monat} />;
   const tage = parseWindowDays(sp.tage);
+  const zeige = parseZeige(sp.zeige);
   const m = neueMessung("bestellungen");
   const { orders: all, privat, ctx, older, since } = await m.mess("Bestellungen", loadOrderList(prisma, tage));
   const promo = ctx.promo;
@@ -387,7 +388,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // Schwere Teile (Monatsplan, Monate, Radar, Einkauf, Warenkorb) laden einzeln nach (Review 18.12.2026): sie starten sofort, halten aber die Liste nicht auf.
   const planP = m.mess("Monatsplan", loadMonthPlan(prisma, now).catch(() => null));
   const db2P = loadDb2Target(prisma);
-  const radarP = m.mess("Radar", loadRadar(prisma, now).catch(() => null));
+  const radarP = m.mess("Radar", loadRadarCached(prisma).catch(() => null));
   const monthRowsP = m.mess("Monate", older > 0 ? loadMonthRows(prisma, ctx, since, now) : Promise.resolve([]));
   const purchaseP = m.mess("Einkauf", loadMonthPurchase(prisma, now).catch(() => null));
   const basketP = m.mess("Warenkorb", loadBasketYears(prisma, now).catch(() => null));
@@ -414,7 +415,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <p className="bst-empty">Keine Bestellung in diesem Zeitraum.</p>
         ) : (
           <div className="bst-body">
-          <Tage days={days} now={now} cs={cs} />
+          <div>
+            <Tage days={days.slice(0, zeige)} now={now} cs={cs} />
+            {days.length > zeige && (
+              <p className="bst-more-days">
+                <Link className="bst-btn" prefetch={false} scroll={false} href={`/bestellungen?${new URLSearchParams({ ...(tage > 31 ? { tage: String(tage) } : {}), zeige: String(zeige + ORDER_DAYS_SHOWN) })}`}>Weitere {Math.min(ORDER_DAYS_SHOWN, days.length - zeige)} Tage anzeigen</Link>
+                <span className="bst-sub"> · {days.length - zeige} weitere Tage im Fenster, Summen oben zählen alle</span>
+              </p>
+            )}
+          </div>
           <aside className="bst-side bst-desk" aria-label="Überblick">
             <BereichFehlerRand titel="Zu tun aus den Bestellungen">
               <Suspense fallback={<BereichLaden titel="Zu tun aus den Bestellungen" zeilen={2} />}>
