@@ -5,13 +5,15 @@
  *
  * Nebel: gezeigt werden nur Ergebnisse (Punkte, PP, Duelle), nie OVR, Potenzial oder Marktwert fremder Klubs und Spieler.
  */
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
+import { ligaDesKlubs, stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { auslandsVerletzungsText } from "./schatten-verletzungen";
 import { auslandsGm, saeulenMitGm } from "./auslands-gm";
 import { SAEULEN, SAEULEN_NAME, schattenProfil } from "./schatten-profil";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { SCHATTEN_KONTINENTE, SCHATTEN_STAMM } from "./schatten-spielstand";
-import { schattenPaarungen, schattenTabelle, wertungDieserSaison, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
+import { schattenPaarungen, schattenTabelle, wertungDieserSaison, wechselVon, type SchattenTabellenZeile } from "./schatten-wertung-spielstand";
 import { plaetzeAusTabelle } from "./schatten-wertung";
 import type { KontinentId, SchattenTeamStamm } from "./schatten-typen";
 
@@ -48,7 +50,7 @@ export function weltGewertetBis(gameState: Pick<GameState, "schattenWelt" | "sea
 function vorsaisonPlaetze(gameState: Pick<GameState, "schattenWelt" | "season">): number[] | null {
   const w = gameState.schattenWelt?.wertung;
   if (!w) return null;
-  if (!wertungDieserSaison(gameState) && w.bisSpieltag > 0) return plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM);
+  if (!wertungDieserSaison(gameState) && w.bisSpieltag > 0) return plaetzeAusTabelle(w.tabelle, stammDerWelt(SCHATTEN_STAMM, gameState.schattenWelt, w.saison));
   return w.vorsaison?.platz ?? null;
 }
 
@@ -64,7 +66,8 @@ export function weltTabelle(gameState: Pick<GameState, "schattenWelt" | "season"
   const echt = schattenTabelle(gameState, kontinent, stufe);
   if (echt.length > 0) return { zeilen: echt, gewertet: true };
   const vorher = vorsaisonPlaetze(gameState);
-  const leer = SCHATTEN_STAMM.map((s, index) => ({ s, index }))
+  const leer = stammDerWelt(SCHATTEN_STAMM, gameState.schattenWelt, parseSeasonNumber(gameState.season.id))
+    .map((s, index) => ({ s, index }))
     .filter(({ s }) => s.kontinent === kontinent && s.ligaStufe === stufe)
     .sort((x, y) => y.s.ruf - x.s.ruf || x.index - y.index)
     .map(({ s, index }, pos): SchattenTabellenZeile => ({
@@ -81,7 +84,11 @@ export function weltTabelle(gameState: Pick<GameState, "schattenWelt" | "season"
       niederlagen: 0,
       verhaeltnis: 0,
       platzVorsaison: vorher?.[index] || null,
+      // Vor dem ersten gewerteten Spieltag ist gerade dann zu sehen, wer die Liga gewechselt hat.
+      wechsel: wechselVon(gameState.schattenWelt, s.id, parseSeasonNumber(gameState.season.id)),
     }));
+  // Wer gewechselt ist, hat seinen Vorjahresplatz in der anderen Liga: dann steht nur der Wechsel.
+  for (const z of leer) if (z.wechsel === "aufsteiger" || z.wechsel === "absteiger") z.platzVorsaison = null;
   return { zeilen: leer, gewertet: false };
 }
 
@@ -115,7 +122,7 @@ export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "se
   if (!welt || !w) return [];
   const klubVon = new Map<string, string>();
   for (const t of welt.teams) {
-    if (t.k !== kontinent || (stufe != null && t.liga !== stufe)) continue;
+    if (t.k !== kontinent || (stufe != null && ligaDesKlubs(welt, STAMM_NACH_ID.get(t.id)!.s, w.saison) !== stufe)) continue;
     for (const v of t.spieler) klubVon.set(v.p, t.id);
   }
   const roh = w.spieler.filter((z) => z[2] > 0 && klubVon.has(z[0])).sort((a, b) => b[1] - a[1] || b[3] - a[3] || a[0].localeCompare(b[0]));
@@ -136,7 +143,7 @@ export function weltSpielerListe(gameState: Pick<GameState, "schattenWelt" | "se
       klubName: klub.name,
       klubFarbe: klub.farben[0],
       kontinent: klub.kontinent,
-      stufe: klub.ligaStufe,
+      stufe: ligaDesKlubs(welt, klub, w.saison),
       summe: Math.round(z[1] * 10) / 10,
       einsaetze: z[2],
       schnitt: Math.round((z[1] / z[2]) * 100) / 100,
@@ -217,7 +224,7 @@ export function weltWeg(gameState: GameState, klubId: string): WeltWegZeile[] {
   const tage = (gameState.season.matchdayIds ?? []).length;
   const weg: WeltWegZeile[] = [];
   for (let t = 1; t <= tage; t++) {
-    const tag = weltSpieltag(gameState, s.kontinent, s.ligaStufe, t);
+    const tag = weltSpieltag(gameState, s.kontinent, ligaDesKlubs(gameState.schattenWelt, s, parseSeasonNumber(gameState.season.id)), t);
     const p = tag.paarungen.find((x) => x.heim.id === klubId || x.gast.id === klubId);
     if (!p) continue;
     const heim = p.heim.id === klubId;

@@ -6,6 +6,7 @@
  * Schreibvorgang des Spieltags, also ohne zusaetzliches Speichern. Ohne Welt, ohne Stempel "neu" oder ohne Spielplan-Eintrag gibt es denselben Spielstand zurueck;
  * ein Fehler kippt nie den Spieltagswechsel.
  */
+import { ligaDesKlubs, stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { auslandsTrainingsFaktorFuer, auslandsTrainingsVerletzungsRisikoFuer } from "@/lib/verletzung/alters-training-risiko";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -33,13 +34,14 @@ const paarungenCache = new Map<string, Map<string, Map<number, WertungPaarung[]>
 /** Paarungen aller Spieltage einer Saison fuer ALLE Ligen der Welt; Schluessel `<Kontinent>-<Liga>`, danach der Spieltag (1 bis n). Rein und je Saison gemerkt. */
 function paarungenDerSaison(gameState: Pick<GameState, "season">, welt: SchattenWeltDaten): Map<string, Map<number, WertungPaarung[]>> {
   const matchdayIds = gameState.season.matchdayIds ?? [];
-  const cacheKey = `${gameState.season.id}:${welt.teams.length}:${matchdayIds.length}`;
+  const stamm = stammDerWelt(SCHATTEN_STAMM, welt, parseSeasonNumber(gameState.season.id));
+  const cacheKey = `${gameState.season.id}:${welt.teams.length}:${matchdayIds.length}:${welt.aufAbstieg ? stamm.map((s) => s.ligaStufe).join("") : ""}`;
   const gemerkt = paarungenCache.get(cacheKey);
   if (gemerkt) return gemerkt;
   const ergebnis = new Map<string, Map<number, WertungPaarung[]>>();
   const vorhanden = new Set(welt.teams.map((t) => t.id));
   for (const k of SCHATTEN_KONTINENTE.map((x) => x.id)) {
-    const ids = (liga: 1 | 2) => SCHATTEN_STAMM.filter((s) => s.kontinent === k && s.ligaStufe === liga && vorhanden.has(s.id)).map((s) => s.id);
+    const ids = (liga: 1 | 2) => stamm.filter((s) => s.kontinent === k && s.ligaStufe === liga && vorhanden.has(s.id)).map((s) => s.id);
     const liga1 = ids(1);
     const liga2 = ids(2);
     const { fixtures } = buildSeasonFixtureSchedule({ saveId: "schatten", seasonId: `${gameState.season.id}:${k}`, matchdayIds, leagueTeamIds: { liga1, liga2 } });
@@ -99,7 +101,8 @@ export function schattenWertungNachSpieltag(gameState: GameState, matchdayId: st
 
     const neu = rechneSchattenSpieltag({
       welt,
-      stamm: SCHATTEN_STAMM,
+      stamm: stammDerWelt(SCHATTEN_STAMM, welt, saison),
+      stammVorsaison: stammDerWelt(SCHATTEN_STAMM, welt, welt.wertung?.saison),
       saison,
       plan: { spieltag, disziplinen },
       eignung,
@@ -146,7 +149,20 @@ export type SchattenTabellenZeile = {
   verhaeltnis: number;
   /** Platz der Vorsaison in derselben Liga (nur ab Saison 2). */
   platzVorsaison: number | null;
+  /** AUF-/ABSTIEG: "aufsteiger"/"absteiger" seit dieser Saison, "steigtAuf"/"steigtAb" nach ihrem Ende. */
+  wechsel?: "aufsteiger" | "absteiger" | "steigtAuf" | "steigtAb" | null;
 };
+
+export function wechselVon(welt: GameState["schattenWelt"], klubId: string, saison: number): SchattenTabellenZeile["wechsel"] {
+  for (const jahr of welt?.aufAbstieg ?? []) {
+    if (jahr.saison === saison) {
+      if (jahr.auf.includes(klubId)) return "steigtAuf";
+      if (jahr.ab.includes(klubId)) return "steigtAb";
+    }
+  }
+  const vorher = welt?.aufAbstieg?.find((j) => j.saison === saison - 1);
+  return vorher?.auf.includes(klubId) ? "aufsteiger" : vorher?.ab.includes(klubId) ? "absteiger" : null;
+}
 
 /**
  * Die Wertung DIESER Saison. Nach dem Saisonwechsel liegt bis zum ersten gewerteten Spieltag noch die alte im Spielstand; wer anzeigt,
@@ -161,7 +177,10 @@ export function wertungDieserSaison(gameState: Pick<GameState, "schattenWelt" | 
 export function schattenTabelle(gameState: Pick<GameState, "schattenWelt" | "season">, kontinent: KontinentId, ligaStufe: 1 | 2): SchattenTabellenZeile[] {
   const w = wertungDieserSaison(gameState);
   if (!w || w.bisSpieltag < 1) return [];
-  const zeilen = SCHATTEN_STAMM.map((s, index) => ({ s, index })).filter(({ s }) => s.kontinent === kontinent && s.ligaStufe === ligaStufe);
+  const saison = parseSeasonNumber(gameState.season.id);
+  const zeilen = stammDerWelt(SCHATTEN_STAMM, gameState.schattenWelt, saison)
+    .map((s, index) => ({ s, index }))
+    .filter(({ s }) => s.kontinent === kontinent && s.ligaStufe === ligaStufe);
   const rohe = zeilen.map(({ s, index }) => {
     const z = w.tabelle[index] ?? [0, 0, 0, 0, 0, 0];
     return { s, index, z };
@@ -180,7 +199,9 @@ export function schattenTabelle(gameState: Pick<GameState, "schattenWelt" | "sea
     remis: z[3]!,
     niederlagen: z[4]!,
     verhaeltnis: z[5]!,
-    platzVorsaison: w.vorsaison?.platz[index] || null,
+    // Wer gewechselt ist, hat seinen Vorjahresplatz in der anderen Liga: dann steht statt der Zahl der Wechsel.
+    platzVorsaison: ligaDesKlubs(gameState.schattenWelt, SCHATTEN_STAMM[index]!, saison - 1) === s.ligaStufe ? w.vorsaison?.platz[index] || null : null,
+    wechsel: wechselVon(gameState.schattenWelt, s.id, saison),
   }));
 }
 
@@ -213,7 +234,7 @@ export function schattenSpielerPp(gameState: Pick<GameState, "schattenWelt" | "s
 /** Plaetze der Klubs in der eigenen Liga (Index wie in `SCHATTEN_STAMM`), z. B. fuer den Vorjahresplatz im Teamprofil. */
 export function schattenPlaetze(gameState: Pick<GameState, "schattenWelt" | "season">): number[] | null {
   const w = wertungDieserSaison(gameState);
-  return w && w.bisSpieltag > 0 ? plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM) : null;
+  return w && w.bisSpieltag > 0 ? plaetzeAusTabelle(w.tabelle, stammDerWelt(SCHATTEN_STAMM, gameState.schattenWelt, w.saison)) : null;
 }
 
 /** Paarungen (Heim, Gast als Klub-Kennungen) einer Liga an einem Spieltag; leer ohne Welt. Gleicher Plan wie die Wertung (gezeigt = gebucht). */

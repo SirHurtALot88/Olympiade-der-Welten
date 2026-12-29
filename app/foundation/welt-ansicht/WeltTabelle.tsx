@@ -18,6 +18,13 @@ import { KlubMarke, WELT_INFO, mitVorzeichen } from "./WeltTeile";
 
 type Schluessel = "platz" | "name" | "gm" | "spiele" | "bilanz" | "verh" | "punkte" | "vor";
 
+const WECHSEL = {
+  aufsteiger: { text: "Aufsteiger", klasse: "wlt-plus" },
+  absteiger: { text: "Absteiger", klasse: "wlt-minus" },
+  steigtAuf: { text: "steigt auf", klasse: "wlt-plus" },
+  steigtAb: { text: "steigt ab", klasse: "wlt-minus" },
+} as const;
+
 export default function WeltTabelle({
   gameState,
   kontinent,
@@ -77,6 +84,7 @@ export default function WeltTabelle({
             {stamm ? <KlubMarke klub={stamm} /> : null}
             <b>{z.name}</b>
             {kompakt ? null : <small>{z.kuerzel}</small>}
+            {z.wechsel ? <small className={WECHSEL[z.wechsel].klasse}>{WECHSEL[z.wechsel].text}</small> : null}
           </span>
         );
       },

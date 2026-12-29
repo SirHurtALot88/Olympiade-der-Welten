@@ -5,6 +5,7 @@
  * Leitplanken (Konzept 11a): Kaufbudget aus der Kasse, Kappe auf die Top-6-Summe je Klub gegen das beste eigene Team (schwache
  * Kontinente nehmen schwaechere Spieler), Notverkauf bei Schulden, Nachfuellen nur aus dem freien Pool, nie frisches Geld.
  */
+import { gehaltBeiAbstieg, gehaltBeiAufstieg } from "@/lib/contracts/abstiegs-klausel";
 import { kaufRolle } from "@/lib/schatten/kauf-rolle";
 import { auslandsGm, GM_MUT, gmAusgabeAnteil, gmMut, gmReserve, gmSparBremse, ligaAusgeglichen } from "@/lib/schatten/auslands-gm";
 import { beraterHaken } from "@/lib/ai/berater-haken";
@@ -13,6 +14,7 @@ import {
   ABFINDUNG_FAKTOR,
   AUSLAND_GEHALT_ZIELQUOTE,
   AUSLAND_TV_GEBIET,
+  AUSLAND_AUF_AB_TV_VERSCHIEBUNG,
   AUSLAND_TV_LANDLOHN,
   LAND_ABSAGE_UEBER_KLUB,
   LAND_BREITE_ZUSCHLAG,
@@ -401,7 +403,7 @@ export function pufferTraegtKauf(kasse: number, gehaltNachKauf: number, preis: n
 
 /** TV-Vielfaches eines Kontinents (Stempel `geldGebiet` neu: Endmodell, sonst `AUSLAND_TV_VIELFACHES`). */
 export function tvVielfachesVon(kontinent: KontinentId): number {
-  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent] + (aktiveVolleKader ? VOLLE_KADER_TV_VERSCHIEBUNG[kontinent] : 0);
+  if (aktiverLandLohn) return AUSLAND_TV_LANDLOHN[kontinent] + (aktiveVolleKader ? VOLLE_KADER_TV_VERSCHIEBUNG[kontinent] : 0) + (aktivesAufAbTv ? AUSLAND_AUF_AB_TV_VERSCHIEBUNG[kontinent] : 0);
   if (!aktiveGeldGebiet) return AUSLAND_TV_VIELFACHES[kontinent];
   return aktiveGeldVerteilung && kontinent === "AUR" ? GELD_VERTEILUNG.tvAurelien : AUSLAND_TV_GEBIET[kontinent];
 }
@@ -454,6 +456,8 @@ let aktiverNachBedarf = false;
 let aktiveVolleKader = false;
 /** AUSLAND_BESTE_FREIE (Stempel `auslandBesteFreie`): beim Auffuellen die besten bezahlbaren Freien zuerst (`tauscheAufBesteFreie`). */
 let aktiveBesteFreie = false;
+/** AUSLAND_AUF_ABSTIEG (Stempel `auslandAufAbstieg`): TV-Geld von Aurelien und Solmara zu Brumeval und Vesperia. */
+let aktivesAufAbTv = false;
 
 /** KADER_SICHERUNG (22.12.): Kredite, Verlaengern ohne Ruecklage, Raten und Unterhalt gehen vom Kaufgeld ab. */
 export function kaderSicherungWirkt(): boolean {
@@ -516,7 +520,7 @@ function anderswoDeutlichMehr(kontinent: KontinentId): boolean {
   return Math.max(1, ...Object.values(LOHN_FAKTOR_LAND)) >= lohnFaktorLand(kontinent, true) * (1 + WECHSEL_AUFSCHLAG_MIN) - 1e-9;
 }
 
-export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false, lohnWachstumStufen = 0, kaufAbfindung: { anteil: number; saison: number } | null = null): T {
+export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: KontinentId) => number) | null | undefined, arbeit: () => T, gehaltWelt = false, auslandGeld = false, gebietLohn = false, geldGebiet = false, kaderGebiet = false, gehaltPuffer = false, kaderSicherung = false, geldVerteilung = false, auslandMarkt = false, landLohn: LandLohn | null = null, nachBedarf = false, volleKader = false, besteFreie = false, lohnWachstumStufen = 0, kaufAbfindung: { anteil: number; saison: number } | null = null, aufAbTv = false): T {
   const altKaufAbfindung = aktiveKaufAbfindung;
   aktiveKaufAbfindung = kaufAbfindung;
   const altStufen = aktiveLohnStufen;
@@ -539,6 +543,8 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
   const altVerteilung = aktiveGeldVerteilung;
   const altSicherung = aktiveKaderSicherung;
   const altLandLohn = aktiverLandLohn;
+  const altAufAbTv = aktivesAufAbTv;
+  aktivesAufAbTv = aufAbTv;
   aktiverLandLohn = auslandGeld ? landLohn : null;
   aktiveLohnKurve = kurve ?? null;
   aktiveGehaltWelt = gehaltWelt;
@@ -561,6 +567,7 @@ export function mitLohnKurve<T>(kurve: ((marktwert: number, kontinent?: Kontinen
     aktiveGeldVerteilung = altVerteilung;
     aktiveKaderSicherung = altSicherung;
     aktiverLandLohn = altLandLohn;
+    aktivesAufAbTv = altAufAbTv;
     aktiveGebietLohn = altGebiet;
     aktiveGeldGebiet = altGeldGebiet;
     aktiveKaderGebiet = altKaderGebiet;
@@ -1196,6 +1203,8 @@ export function schattenJahresabschluss(input: {
   ligageldPlaetze?: ReadonlyMap<string, number>;
   /** KI_DIREKT_AUSLAND (22.12.): kein Klub gibt ab, wenn er danach weniger als so viele Spieler haette (ohne Angabe wie bisher). */
   abgabeMindestKader?: number;
+  /** Stempel `auslandAufAbstieg`: wer nach dieser Saison die Liga wechselt. Gebucht wird die Saison noch in der alten Liga, alles danach in der neuen. */
+  aufAb?: { auf: readonly string[]; ab: readonly string[] };
 }): AbschlussErgebnis {
   if (input.welt.letzterAbschluss >= input.saison) return { welt: input.welt, freigesetzt: 0, verpflichtet: 0, verlaengert: 0 };
   kontoSaison(input.saison);
@@ -1258,10 +1267,19 @@ export function schattenJahresabschluss(input: {
     }
   }
 
+  // AUF-/ABSTIEG: die Plan-Einnahmen der NEUEN Liga (Kaeufe und Verlaengerungen der kommenden Saison rechnen damit).
+  const auf = new Set(input.aufAb?.auf ?? []);
+  const ab = new Set(input.aufAb?.ab ?? []);
+  const stammNeu = new Map([...stammVon].map(([id, s]) => [id, auf.has(id) ? { ...s, ligaStufe: 1 as const } : ab.has(id) ? { ...s, ligaStufe: 2 as const } : s] as const));
+  const planNeu =
+    auf.size + ab.size > 0
+      ? auslandsEinnahmen({ teams: teams.map((t) => ({ ...t, liga: stammNeu.get(t.id)?.ligaStufe ?? t.liga })), stammVon: stammNeu, faktor: 1, topfAlt: input.welt.topf, modus: buchungModus, ligageld: input.welt.ligageld ? {} : null }).plan
+      : null;
+
   /** Wer bei welchem Klub abgesagt hat: dorthin kommt er in diesem Abschluss nicht zurueck. */
   const absagen = new Map<string, string>();
   for (const team of teams) {
-    const stamm = stammVon.get(team.id);
+    let stamm = stammVon.get(team.id);
     if (!stamm) continue;
     // Spieler, die bei uns gelandet oder unbekannt sind, fallen weg (kein Doppelbesitz).
     // Der Schutz frisch Gekaufter (`fest`) endet mit der Saison.
@@ -1281,28 +1299,39 @@ export function schattenJahresabschluss(input: {
     gehaltIst.set(team.id, gehalt);
     // Mit Lohn je Land steht das Gehalt bis Vertragsende fest (wie bei uns).
     if (!aktiverLandLohn) for (const v of team.spieler) if (!v.f) v.g = runde(0.5 * v.g + 0.5 * gehaltZiel(mw(v.p), team.k));
+    // AUF-/ABSTIEG wie bei uns: ab jetzt die neue Liga, alle Vertraege +33 % bzw. -25 % (Leihspieler zahlt ihr Verleiher, die bleiben).
+    const ligaFaktor = auf.has(team.id) ? gehaltBeiAufstieg : ab.has(team.id) ? gehaltBeiAbstieg : null;
+    if (ligaFaktor) {
+      stamm = stammNeu.get(team.id)!;
+      stammVon.set(team.id, stamm);
+      team.liga = stamm.ligaStufe;
+      einPlan.set(team.id, planNeu!.get(team.id) ?? einnahmenVon(stamm, 1));
+      for (const v of team.spieler) if (!v.lh) v.g = runde(ligaFaktor(v.g));
+    }
     // Vertragsende: die besten acht werden meist verlaengert, alle anderen gehen ablösefrei in den freien Pool.
     const rang = [...team.spieler].sort((a, b) => mw(b.p) - mw(a.p));
     const kern = new Set(rang.slice(0, KERN_GROESSE).map((v) => v.p));
     const bleiben: SchattenVertrag[] = [];
     // AUSLAND-GELD (Stempel `auslandGeld`): eine Verlaengerung braucht Platz im Rahmen (wie bei uns: Verlaengern ist ein Kauf und geht ueber den Vorstand). Klubs ueber der Sperre lassen auslaufen.
     let laufendeGehaelter = aktiveAuslandGeld ? team.spieler.filter((v) => v.e > input.saison).reduce((a, v) => a + v.g, 0) : 0;
-    const sperreGehalt = GEHALT_ANTEIL_MAX * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY);
+    const planLiga = planNeu?.get(team.id) ?? einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY;
+    const sperreGehalt = GEHALT_ANTEIL_MAX * planLiga;
     // GEHALT_PUFFER: statt der Sperre nur noch Auswahl (`auslandVerlaengerungSinnvoll`), die Wertvollsten zuerst.
     let kaderBleibt = team.spieler.filter((v) => v.e > input.saison).length;
     const schnitt = team.spieler.length > 0 ? team.spieler.reduce((a, v) => a + gehaltZiel(mw(v.p), team.k, v.p), 0) / team.spieler.length : 0;
     const kaderMw = team.spieler.reduce((a, v) => a + mw(v.p), 0);
+    const ligaGehaltNeu = (g: number): number => (ligaFaktor ? ligaFaktor(g) : g);
     const passtInsJahr = (v: SchattenVertrag): boolean => {
       if (!aktiveAuslandGeld) return true;
-      const gehaltNeu = gehaltZiel(mw(v.p), team.k, v.p);
+      const gehaltNeu = ligaGehaltNeu(gehaltZiel(mw(v.p), team.k, v.p));
       // KADER_SICHERUNG: keine Ruecklage, keine Prozentgrenze. Jahresrechnung wie bei uns (feste Einnahmen + Kasse + Kreditrahmen), nur fuer teure Bankspieler.
       if (aktiveKaderSicherung) {
         const rahmen = computeBorrowingCapacity({ cash: team.kasse, marketValueTotal: kaderMw, annualRevenue: 0, currentOutstandingDebt: schattenRestschuld(team) });
-        const tragbar = (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY) + team.kasse + rahmen;
+        const tragbar = planLiga + team.kasse + rahmen;
         return auslandVerlaengerungSinnvoll({ imKern: kern.has(v.p), kader: kaderBleibt, gehaltBisher: laufendeGehaelter, gehaltNeu, schnitt, tragbar });
       }
       if (!aktiveGehaltPuffer) return laufendeGehaelter + gehaltNeu <= sperreGehalt;
-      const tragbar = GEHALT_ANTEIL_FUELLEN * (einnahmen.plan.get(team.id) ?? Number.POSITIVE_INFINITY) + pufferRaum(team.kasse, laufendeGehaelter, 0, gmReserve(team));
+      const tragbar = GEHALT_ANTEIL_FUELLEN * planLiga + pufferRaum(team.kasse, laufendeGehaelter, 0, gmReserve(team));
       return auslandVerlaengerungSinnvoll({ imKern: kern.has(v.p), kader: kaderBleibt, gehaltBisher: laufendeGehaelter, gehaltNeu, schnitt, tragbar });
     };
     // Lohn je Land: wer seinem Klub deutlich voraus ist und anderswo deutlich mehr bekaeme, sagt ab und geht (ausser er ist treu).
@@ -1327,8 +1356,8 @@ export function schattenJahresabschluss(input: {
         // Lohn je Land: er unterschreibt so lange, wie er es sich wuenscht (der Wurf bleibt, damit die Zufallsfolge gleich ist).
         const gewuerfelt = laufzeitFuerKlub(rng, { spielerId: v.p, kader: team.spieler.map((x) => bleiben.find((b) => b.p === x.p) ?? x), saison: input.saison, mw });
         const laufzeit = aktiverLandLohn?.wunschLaufzeit(v.p) ?? gewuerfelt;
-        bleiben.push({ p: v.p, g: runde(gehaltZiel(mw(v.p), team.k, v.p)), e: input.saison + laufzeit });
-        laufendeGehaelter += gehaltZiel(mw(v.p), team.k, v.p);
+        bleiben.push({ p: v.p, g: runde(ligaGehaltNeu(gehaltZiel(mw(v.p), team.k, v.p))), e: input.saison + laufzeit });
+        laufendeGehaelter += ligaGehaltNeu(gehaltZiel(mw(v.p), team.k, v.p));
         kaderBleibt += 1;
         verlaengert += 1;
       } else {
@@ -1484,7 +1513,7 @@ export function schattenJahresabschluss(input: {
   });
   const verlauf = [...input.welt.verlauf.filter((z) => z.saison !== input.saison), ...neueZeilen].filter((z) => z.saison > input.saison - VERLAUF_SAISONS);
   return {
-    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison, ...(buchungModus === "neu" ? { topf: einnahmen.topf } : {}), ...(darlehen.length > 0 ? { darlehenBuchungen: [...(input.welt.darlehenBuchungen ?? []), ...darlehen] } : {}) },
+    welt: { ...input.welt, teams, verlauf, letzterAbschluss: input.saison, ...(auf.size + ab.size > 0 ? { aufAbstieg: [...(input.welt.aufAbstieg ?? []), { saison: input.saison, auf: [...auf], ab: [...ab] }] } : {}), ...(buchungModus === "neu" ? { topf: einnahmen.topf } : {}), ...(darlehen.length > 0 ? { darlehenBuchungen: [...(input.welt.darlehenBuchungen ?? []), ...darlehen] } : {}) },
     freigesetzt,
     verpflichtet,
     verlaengert,
