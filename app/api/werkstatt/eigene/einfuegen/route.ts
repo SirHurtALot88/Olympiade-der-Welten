@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { datenAusText, DIREKT_HOECHSTENS_BYTES, legeAusDatenAb } from "@/lib/werkstatt/direkt";
+import { uebertrageWerkstattOptik } from "@/lib/werkstatt/optik";
 import { darfWerkstattAendern } from "@/lib/werkstatt/rechte";
 
 /** „Aus Text einfügen“: Chris kopiert die Daten selbst hinein. Dieselbe Prüfung wie die Schnittstelle. */
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   }
   try {
     const ergebnis = await legeAusDatenAb(daten);
+    if (ergebnis.ok) uebertrageWerkstattOptik();
     return NextResponse.json(ergebnis, { status: ergebnis.ok ? 200 : ergebnis.status });
   } catch (grund) {
     console.error("werkstatt_einfuegen_fehlgeschlagen", grund);
