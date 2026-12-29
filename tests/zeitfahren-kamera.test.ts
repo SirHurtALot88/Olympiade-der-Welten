@@ -31,18 +31,18 @@ describe("Zeitfahr-Kamera (19.12.)", () => {
     expect(iso).toContain("const t=Math.min(1,dt*(total?1.5:folgt?ZF_KAM_FOLGE:4));");
   });
 
-  it("zoomt weich und weniger stark als vorher", () => {
+  it("zoomt weich (kein Sprung zwischen Stufen), mit großen Fahrern und Hysterese gegen Pumpen", () => {
+    // 29.12. (Time-Trial als Benchmark): die Stufen sind wieder näher (die Fahrer waren winzig). Chris' Klage vom 19.12. („Zoom zu stark“) betraf den SPRUNG zwischen Stufen; der Maßstab gleitet weiter weich.
     const stufen = /ZF_ISO_STUFEN=Object\.freeze\(\{weit:(\d+),mittel:(\d+),nah:(\d+),kontakt:(\d+)\}\)/.exec(iso);
     expect(stufen).not.toBeNull();
     const [weit, mittel, nah, kontakt] = stufen!.slice(1).map(Number);
-    expect(weit).toBeLessThanOrEqual(24);
-    expect(mittel).toBeLessThanOrEqual(42);
-    expect(nah).toBeLessThanOrEqual(56);
-    expect(kontakt).toBeLessThanOrEqual(72);
     expect(weit).toBeLessThan(mittel);
     expect(mittel).toBeLessThan(nah);
     expect(nah).toBeLessThan(kontakt);
+    expect(mittel).toBeGreaterThanOrEqual(56);
+    expect(kontakt).toBeLessThanOrEqual(100);
     expect(iso).toContain("k.T+=(Tz-k.T)*Math.min(1,dt*3)");
+    expect(iso).toContain("pass<k.Th*0.96||pass>k.Th*1.12");
     expect(iso).toMatch(/function zfIsoStufe\(\)\{ return zfIsoK\.T!=null/);
   });
 

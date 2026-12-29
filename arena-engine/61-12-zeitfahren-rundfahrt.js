@@ -632,9 +632,10 @@
     if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
+    if(!zfIsoImBlick(u)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;   // ueber dem Namensschild
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
@@ -774,44 +775,51 @@
           pers:zfBzPers(u).wort, bz:zfBzInGruppe(u,g)}; })};
     });
   }
-  // Regie fuer das Feld (nur Bild): eine laufende Abloesung ist die sichtbare Aktion (Zweier-Einstellung, der Ablosende und der, der uebernimmt); sonst wechselt die Kamera alle 7 Anzeige-s zwischen Spitze, Hauptfeld und Verfolger.
-  function zfRfR7Regie(fahrende){
+  // Regie fuer das Feld (nur Bild). 29.12.: kein Takt mehr. Die Spitze ist das Grundbild; eine Abloesung ist eine kurze Notiz (darfAbl, hoechstens alle 15 Anzeige-s), Verfolger bzw. Feldende nur,
+  // wenn die Regie ausdruecklich eine Nebenszene verlangt (neben: hoechstens jeder vierte Wechsel). Die Reihenfolge der Momente entscheidet zfRegieWahl (64-06).
+  function zfRfR7Abloesung(fahrende){
+    if(!zfRfR7An())return null;
+    const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
+    for(const g of R.gruppen){
+      for(let k=0;k<g.length;k++){
+        const u=g[k], s=zfRfR7W.get(u);
+        if(!(s&&s.aus&&rennT<s.aus.bis&&u.pos<0.85&&g.length>=3&&fahrende.includes(u)))continue;
+        const p=s.aus.ueber!=null?g[k-1]:g[k+1]; if(!p||!fahrende.includes(p))continue;
+        return {id:u.id,duell:p.id,regel:5,abl:true,art:"abl",grund:"Ablösung · "+u.n+" geht aus dem Wind, "+p.n+" übernimmt"};
+      }
+    }
+    return null;
+  }
+  function zfRfR7Regie(fahrende,neben){
     if(!zfRfR7An())return null;
     const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
     const gr=R.gruppen.filter(g=>g.some(u=>fahrende.includes(u)));
-    for(const g of gr){
-      for(let k=0;k<g.length;k++){
-        const u=g[k], s=zfRfR7W.get(u);
-        if(!(s&&s.aus&&rennT<s.aus.bis&&u.pos<0.85&&g.length>=3))continue;
-        const p=s.aus.ueber!=null?g[k-1]:g[k+1]; if(!p)continue;
-        return {id:u.id,duell:p.id,regel:5,abl:true,grund:"Ablösung · "+u.n+" geht aus dem Wind, "+p.n+" übernimmt"};
-      }
-    }
     if(!gr.length)return null;
     let gross=0; gr.forEach((g,i)=>{ if(g.length>gr[gross].length)gross=i; });
-    const slot=Math.floor(rennT/zfSimVon(7))%3, m=(g)=>g[Math.floor(g.length/2)];
-    if(slot===0||gr.length===1&&gr[0].length<2){ const u=gr[0][0]; return {id:u.id,regel:6,feld:true,grund:"Spitze · "+u.n+" führt"+(gr[0].length>1?" eine Gruppe von "+gr[0].length:"")}; }
-    if(slot===1){ const g=gr[gross], u=m(g); return {id:u.id,regel:6,feld:true,grund:(gross===0&&g.length>=ZF_RF_R7.feldMin?"Hauptfeld":"Feld")+" · "+g.length+" Läufer, "+u.n+" mittendrin"}; }
-    if(gr.length>1){ const g=gr[gross===0?1:Math.min(gr.length-1,gross+1)]||gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,grund:"Verfolger · "+u.n+" führt "+(g.length>1?"eine Gruppe von "+g.length:"allein")}; }
-    const g=gr[0], u=g[g.length-1]; return {id:u.id,regel:6,feld:true,grund:"Feld · "+u.n+" am Ende der Gruppe"};
+    if(neben){
+      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:" jagt allein hinterher")}; }
+      const g=gr[gross], u=g[g.length-1]; if(g.length>=3)return {id:u.id,regel:6,feld:true,art:"ende",grund:"Feld · "+u.n+" am Ende der Gruppe"};
+    }
+    const u=gr[0][0], imZiel=LAEUFER.filter(o=>o.fertig!=null).length;   // sind schon Fahrer im Ziel, fuehrt auf der Strecke niemand mehr: es geht um den naechsten Platz
+    return {id:u.id,regel:6,feld:true,art:"spitze",grund:imZiel?"Noch unterwegs · "+u.n+" läuft um Platz "+(imZiel+1):"Spitze · "+u.n+" führt"+(gr[0].length>1?" eine Gruppe von "+gr[0].length:"")};
   }
-  // Kamera (61-09): bei einer Feld-Einstellung die Mitte der Gruppe des Gefilmten, weit genug, dass die Gruppe ins Bild passt; sonst null
+  // Kamera (61-09): bei einer Feld-Einstellung die Gruppe des Gefilmten, so gross wie moeglich (Stufe mittel bis nah). Passt die ganze Gruppe nicht auf mittel, nimmt sie lieber zwei bis vier Fahrer gross als alle klein
+  // (voll=false, die Einstellung heisst dann "Ausschnitt"). null, wenn niemand in Bildweite ist: die Kamera folgt dem Gefilmten wie sonst.
   function zfRfR7Feldbild(ak){
     const R=zfRfR7Rn.get(LAEUFER); if(!R)return null;
     const g=R.gruppen.find(q=>q.includes(ak)); if(!g||g.length<2)return null;
-    // 21.12. (Sichtung: bei weit gezogenem Feld "Gruppenbild weit" mit winzigen Figuren): die Kamera bleibt auf "mittel" und nimmt von der Gruppe so viele, wie in 70 % der Bildbreite und 34 % der Bildhoehe passen,
-    // der Reihe nach vom Gefilmten aus (die Naechsten zuerst); die uebrigen laufen am Bildrand ein oder aus. Nur Kamera, keine Wertung.
-    const T=ZF_ISO_STUFEN.mittel, bw=W*0.7/T, bh=H*0.34/T, za=zfIsoLaeuferZiel(ak);
-    const pt=g.map(o=>({o,q:zfIsoLaeuferZiel(o)})).sort((p,q)=>Math.hypot(p.q[0]-za[0],p.q[1]-za[1])-Math.hypot(q.q[0]-za[0],q.q[1]-za[1])||p.o.id-q.o.id);
-    let x0=za[0],x1=za[0],y0=za[1],y1=za[1],n=1;
-    for(const p of pt){
-      if(p.o===ak)continue;
-      const a0=Math.min(x0,p.q[0]), a1=Math.max(x1,p.q[0]), b0=Math.min(y0,p.q[1]), b1=Math.max(y1,p.q[1]);
-      if(a1-a0>=bw||b1-b0>=bh)continue;
-      x0=a0; x1=a1; y0=b0; y1=b1; n++;
+    const alle=g.filter(o=>o.fertig==null).map(o=>({o,q:zfKamPunkt(o)}));
+    if(alle.length<2)return null;
+    const min=ZF_ISO_STUFEN.mittel-4, ganz=zfKamPasst(alle.map(p=>p.q),ZF_ISO_STUFEN.nah,min);
+    if(ganz)return {T:ganz.T,cx:ganz.cx,cy:ganz.cy,n:alle.length,voll:true};
+    const za=zfKamPunkt(ak), rest=alle.filter(p=>p.o!==ak).sort((p,q)=>Math.hypot(p.q[0]-za[0],p.q[1]-za[1])-Math.hypot(q.q[0]-za[0],q.q[1]-za[1])||p.o.id-q.o.id), pkte=[za];
+    let f=null;
+    for(const p of rest){
+      if(pkte.length>=4)break;
+      const q=zfKamPasst(pkte.concat([p.q]),ZF_ISO_STUFEN.nah,min);
+      if(q){ pkte.push(p.q); f=q; }
     }
-    if(n<2)return null;   // niemand in Bildweite: die Kamera folgt dem Gefilmten wie sonst
-    return {x:0.5*(x0+x1),y:0.5*(y0+y1),stufe:"mittel",n};
+    return f?{T:f.T,cx:f.cx,cy:f.cy,n:pkte.length,voll:false}:null;
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
   function zfRfR7Zeichnen(u,x,y,sk,arg){
@@ -819,10 +827,10 @@
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
     const loest=s.aus&&rennT<s.aus.bis;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
-    if(!loest&&!fuehrt)return;
+    if(!loest&&!fuehrt||!zfIsoImBlick(u))return;
     const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=loest&&fh>=ZF_BZ.wortMinFh?zfBzPers(u).wort.toUpperCase():"";   // B3b: bei der Abloesung darueber klein die Persoenlichkeit
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;

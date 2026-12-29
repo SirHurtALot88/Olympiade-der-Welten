@@ -830,3 +830,149 @@ export function duellStandText(d: Pick<HudMotorDuell, "status" | "stand" | "punk
   if (d.status !== "fertig" || d.punkte == null) return null;
   return d.punkte > 0.5 ? `1${trenner}0` : d.punkte < 0.5 ? `0${trenner}1` : `½${trenner}½`;
 }
+
+/* ====================================================================================================================
+ * ZEITFAHREN, EINE RANGLISTE (29.12.): die Reihenfolge und die EINE Zahl je Fahrer. Ersetzt Spielerkarten, Rangband und
+ * Gruppenleiste. Reine Anzeige, nichts wird geschätzt, was die Engine nicht liefert: ohne gemessene Zeit zählt die Lage auf der
+ * Strecke, ein Abstand steht nur, wo es ihn gibt (Gruppenlücken der Feld-Etappe), sonst ein Strich.
+ * ==================================================================================================================== */
+
+/** „Etappe“: Zeit der laufenden Etappe. „Gesamt“: Gesamtzeit bzw. Punkte der Rundfahrt. */
+export type ZfRangAnsicht = "etappe" | "gesamt";
+export type ZfRangWert = { art: "fuehrt" | "zeit" | "abstand" | "punkte" | "start" | "strich"; text: string; hochrechnung: boolean };
+export type ZfRangZustand = "raus" | "verletzt" | "am Ende";
+export type ZfRangZeile = {
+  key: string;
+  eintrag: HudZfEintrag;
+  platz: number | null;
+  wert: ZfRangWert;
+  zustand: ZfRangZustand | null;
+  /** Kraftvorrat in Prozent; nur die Feld-Etappe liefert ihn, sonst null. */
+  kraft: number | null;
+};
+
+/** Ab diesem Kraftvorrat (Prozent) heißt es „am Ende“: nur wer wirklich leer ist, sonst stünde es im Schlussteil bei fast allen. */
+export const ZF_KRAFT_AM_ENDE = 6;
+
+export function zfZeit(sek: number): string {
+  const zehntel = Math.round(sek * 10) / 10;
+  const m = Math.floor(zehntel / 60);
+  const r = zehntel - m * 60;
+  return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1).replace(".", ",")}`;
+}
+
+/** Den Umschalter „Etappe / Gesamt“ braucht es erst, wenn beides etwas anderes sagt: Solo-Wertung oder ab Etappe 2. */
+export function zfUmschalterNoetig(rf: HudZfRundfahrt | null | undefined): boolean {
+  return !!rf && (rf.modus === "solo" || rf.etappe >= 2);
+}
+
+export function zfMitglied(zf: HudZfStand, id: number): { gruppe: HudZfGruppe; mitglied: HudZfGruppe["mitglieder"][number] } | null {
+  for (const gruppe of zf.feld ?? []) {
+    const mitglied = gruppe.mitglieder.find((m) => m.id === id);
+    if (mitglied) return { gruppe, mitglied };
+  }
+  return null;
+}
+
+/** Abstand zur Spitze auf der Straße aus den Gruppenlücken (`ab` je Gruppe zur Gruppe davor); null ohne Gruppen. */
+function zfStrassenAbstand(zf: HudZfStand, id: number): number | null {
+  let summe = 0;
+  for (const gruppe of zf.feld ?? []) {
+    summe += gruppe.ab;
+    if (gruppe.mitglieder.some((m) => m.id === id)) return summe;
+  }
+  return null;
+}
+
+export function zfRangliste(zf: HudZfStand, optionen: { ansicht: ZfRangAnsicht; verletzt?: ReadonlySet<string> }): ZfRangZeile[] {
+  const rf = zf.rundfahrt ?? null;
+  const gesamt = optionen.ansicht === "gesamt" || !rf;
+  const idx = rf ? rf.etappe - 1 : 0;
+  const folge = new Map(zf.reihe.map((r, i) => [r, i] as const));
+  const imRennen = zf.reihe.filter((r) => r.art !== "raus");
+  const solo = gesamt && rf?.modus === "solo" && !rf.offen;
+
+  // Zeit, nach der geordnet wird (null = noch keine)
+  const zeiten = new Map<HudZfEintrag, number | null>(imRennen.map((r) => [r, gesamt ? r.zeit : (r.etappen?.[idx] ?? (idx === 0 ? r.zeit : null))] as const));
+  let ausVorEtappen = false;
+  if (gesamt && rf && idx > 0 && !solo && imRennen.every((r) => zeiten.get(r) == null)) {
+    // Vor dem ersten Messpunkt der neuen Etappe steht die Gesamtwertung der gelaufenen Etappen (echte Zeiten)
+    for (const r of imRennen) {
+      const vor = (r.etappen ?? []).slice(0, idx);
+      if (vor.length === idx && vor.every((v): v is number => v != null)) {
+        zeiten.set(r, vor.reduce((a, b) => a + b, 0));
+        ausVorEtappen = true;
+      }
+    }
+  }
+
+  const lage = (a: HudZfEintrag, b: HudZfEintrag) =>
+    Number(a.art === "wartet") - Number(b.art === "wartet") || (a.art === "wartet" ? (a.startIn ?? 0) - (b.startIn ?? 0) : b.pos - a.pos) || folge.get(a)! - folge.get(b)!;
+  const mit = solo
+    ? imRennen.filter((r) => r.rfPunkte != null).sort((a, b) => b.rfPunkte! - a.rfPunkte! || folge.get(a)! - folge.get(b)!)
+    : imRennen.filter((r) => zeiten.get(r) != null).sort((a, b) => zeiten.get(a)! - zeiten.get(b)! || folge.get(a)! - folge.get(b)!);
+  const mitSatz = new Set(mit);
+  const ohne = imRennen.filter((r) => !mitSatz.has(r)).sort(lage);
+  const strasse = mit.length === 0 && !!zf.feld?.length;
+  const erster = mit[0] ?? null;
+
+  const wertVon = (r: HudZfEintrag, i: number): ZfRangWert => {
+    const strich: ZfRangWert = { art: "strich", text: "–", hochrechnung: false };
+    if (solo) {
+      if (r.rfPunkte == null || !erster) return strich;
+      const zurueck = erster.rfPunkte! - r.rfPunkte;
+      return r === erster ? { art: "fuehrt", text: "führt", hochrechnung: false } : { art: "punkte", text: zurueck === 0 ? "0 P" : `−${Math.round(zurueck)} P`, hochrechnung: r.art !== "ziel" };
+    }
+    const t = zeiten.get(r);
+    if (t != null && erster) {
+      const hoch = !ausVorEtappen && (r.art === "faehrt" || erster.art === "faehrt");
+      if (r !== erster) return { art: "abstand", text: `+${de1(Math.max(0, t - zeiten.get(erster)!))} s`, hochrechnung: hoch };
+      return r.art === "ziel" && !ausVorEtappen ? { art: "zeit", text: zfZeit(t), hochrechnung: false } : { art: "fuehrt", text: "führt", hochrechnung: hoch };
+    }
+    if (r.art === "wartet") return { art: "start", text: `Start ${zfZeit(r.startIn ?? 0)}`, hochrechnung: false };
+    if (strasse) {
+      const ab = zfStrassenAbstand(zf, r.id);
+      if (ab == null) return strich;
+      return i === 0 ? { art: "fuehrt", text: "führt", hochrechnung: false } : { art: "abstand", text: ab < 0.05 ? "gleichauf" : `+${de1(ab)} s`, hochrechnung: false };
+    }
+    return strich;
+  };
+
+  const zeile = (r: HudZfEintrag, platz: number | null, i: number): ZfRangZeile => {
+    const kraft = zfMitglied(zf, r.id)?.mitglied.kraft ?? null;
+    const key = `${r.seite}|${r.n}`;
+    const zustand: ZfRangZustand | null =
+      r.art === "raus" ? "raus" : optionen.verletzt?.has(key) ? "verletzt" : r.art === "faehrt" && kraft != null && kraft <= ZF_KRAFT_AM_ENDE ? "am Ende" : null;
+    return { key, eintrag: r, platz, wert: r.art === "raus" ? { art: "strich", text: "–", hochrechnung: false } : wertVon(r, i), zustand, kraft };
+  };
+
+  return [
+    ...mit.map((r, i) => zeile(r, i + 1, i)),
+    ...ohne.map((r, i) => zeile(r, strasse && r.art !== "wartet" ? i + 1 : null, i)),
+    ...zf.reihe.filter((r) => r.art === "raus").map((r) => zeile(r, null, -1)),
+  ];
+}
+
+/** Ein Rennmoment der Engine als EIN kurzer Satz (statt Kopf plus Zahlenblock). */
+export function zfMeldungsSatz(e: HudZfEinblender): string {
+  const zeile = (beginn: string) => e.zeilen.find(([l]) => l.startsWith(beginn));
+  if (e.art === "best") {
+    const zeit = zeile("Zeit")?.[1];
+    return `Bestzeit: ${e.n}${zeit ? `, ${zeit}` : ""}`;
+  }
+  if (e.art === "zz" && e.kopf.startsWith("Messpunkt")) {
+    const platz = zeile("Platz")?.[1]?.replace(/\.$/, "");
+    return platz === "1" ? `${e.n} am ${e.kopf} vorn` : platz ? `${e.n} am ${e.kopf} auf Platz ${platz}` : `${e.n} am ${e.kopf}`;
+  }
+  if (e.art === "knapp") {
+    const ab = zeile("Abstand auf ");
+    return ab ? `${e.n} nur ${ab[1].replace(/^[+−]/, "")} hinter ${ab[0].slice("Abstand auf ".length)}` : `Knapp: ${e.n}`;
+  }
+  if (e.art === "letzter" && e.zeilen[0]) return `${e.zeilen[0][0]} ${e.zeilen[0][1]}`;
+  if (e.art === "angriff") {
+    const wort: Record<string, string> = { Angriff: "greift an", Mitgegangen: "bleibt dran", Nachjagen: "jagt nach", "Ablösung": "geht aus dem Wind", Schlusssprint: "zieht an" };
+    if (wort[e.kopf]) return `${e.n} ${wort[e.kopf]}`;
+  }
+  if (e.art === "schiri") return `${e.kopf} für ${e.n}`;
+  return e.titel;
+}

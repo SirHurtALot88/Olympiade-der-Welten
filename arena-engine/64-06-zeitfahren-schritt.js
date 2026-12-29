@@ -873,13 +873,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // `bahnFokus` (wie schon die J2-Regie und der Kontakt-Halt) und der Anzeige-Zustand `zfRegZ` (modulweit, NICHT an Laeufer- oder Spielerobjekten, Fingerabdruck).
   // Kein rr(). Zeiten fuer Zuschauer in Zuschauzeit (bahnRealSek); Dauern der Anzeige sind Zuschauzeit und werden mit zfSimVon in Rechenzeit umgerechnet.
   let zfRegZ=null;
-  const ZF_REGIE=Object.freeze({minS:4, entscheidungAb:0.85, platzNaheS:1.0, duellM:8, duellBildE:4, messpunktNahe:0.03, ruhigS:20, tabelleS:6, tabelleMax:3,
+  const ZF_REGIE=Object.freeze({minS:4, entscheidungAb:0.85, platzNaheS:1.0, duellM:12, duellEng:3, fuehrM:0.6, fwS:7, ablS:15, nebenJe:4, messpunktNahe:0.03, ruhigS:20, tabelleS:6, tabelleMax:3,
     einbS:3.8, einbLetzteS:4.6, einbWarteS:2.5, geistAb:0.75, geistNaheS:1.5, knappS:0.5});
   const zfSimVon=(zs)=>zs/Math.max(1e-6,bahnRealSek(1));
   const zfAbstText=(realS)=>(realS<0?"−":"+")+Math.abs(realS).toFixed(1).replace(".",",")+" s";
   function zfRegZustand(){
     if(!zfRegZ||zfRegZ.erster!==LAEUFER[0]||rennT<zfRegZ.t-0.5){
-      zfRegZ={erster:LAEUFER[0], t:rennT, gemeldet:new Set(), einb:null, warte:null, einbEnde:-99, tabelle:null, tabAnz:0, ruhe:0, tRuhe:null, ent:null,
+      zfRegZ={erster:LAEUFER[0], t:rennT, gemeldet:new Set(), einb:null, warte:null, einbEnde:-99, tabelle:null, tabAnz:0, ruhe:0, tRuhe:null, ent:null, shot:null, front:null, fw:null, fwT:null, luecke:new Map(), ablT:null, wechsel:0,
         seit:-99, id:null, regel:0, grund:"", halt:null, duell:null, geist:null, pulse:null};
     }
     zfRegZ.t=rennT; return zfRegZ;
@@ -985,7 +985,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart; die Spitze auf den letzten Metern ist das Bild (Zielbogen und Ziellinie im Blick), bis sie im Ziel ist. Nur Regie, keine Rechnung.
     if(zfRfGridAn()&&!reihe.some(r=>r.art==="ziel")){
       const spitze=[...fahrende].sort((a,b)=>b.pos-a.pos)[0];
-      if(spitze&&spitze.pos>=ZF_REGIE.entscheidungAb)return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
+      const zweite=[...fahrende].sort((a,b)=>b.pos-a.pos)[1], allein=spitze&&zweite&&(spitze.pos-zweite.pos)*zfKoMeter()>10;   // weit allein vorn: erst auf den letzten Metern zum Zieleinlauf, bis dahin zeigt die Regie das Rennen dahinter
+      if(spitze&&spitze.pos>=(allein?0.95:ZF_REGIE.entscheidungAb))return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
     }
     // Regel 2: Entscheidung
     const gap=Math.abs(A.seiten[0]-A.seiten[1]);
@@ -1003,11 +1004,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       fertigeZeiten.forEach((t,i)=>{ const d=Math.abs(e.zeit-t); if(d<=ZF_REGIE.platzNaheS&&(!c3||d<c3.d))c3={d,id:u.id,platz:i+1,u}; });
     }
     if(c3)return {id:c3.id,regel:3,grund:"Zieleinlauf · es geht um Platz "+c3.platz};
+    // 29.12. (Regie auf die Geschichte statt im Takt): Fuehrungswechsel > Angriff > engstes Duell > Messpunkt > Abloesung (kurze Notiz) > Spitze; Verfolger bzw. Feldende hoechstens jeder vierte Wechsel
+    const lauf=(id)=>fahrende.find(o=>o.id===id);
+    // Fuehrungswechsel auf der Strecke (zfFuehrungPruefen, nur Anzeige-Zustand in Z)
+    if(Z.fw&&rennT<Z.fw.bis){ const n=lauf(Z.fw.neu), a=lauf(Z.fw.alt); if(n&&a)return {id:n.id,duell:a.id,regel:5,art:"fw",grund:(zfRfGridAn()?"Führungswechsel · ":"Überholt · ")+n.n+" zieht an "+a.n+" vorbei"}; }
     // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
-    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag)return ag; }
-    // R7 (61-12): Abloesung im Hauptfeld (Zweier-Einstellung), sonst Wechsel zwischen Spitze, Hauptfeld und Verfolgern im Takt von sieben Anzeige-Sekunden
-    if(zfRfGridAn()){ const fr=zfRfR7Regie(fahrende); if(fr)return fr; }
-    // Regel 4: Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
+    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag){ ag.art="angriff"; return ag; } }
+    // Engstes Duell: ein Verfolger dicht hinter dem Vordermann (bis 12 m), bevorzugt wer aufholt und in der Spitzengruppe bzw. um einen Platz kaempft
+    const nebenDran=Z.wechsel%ZF_REGIE.nebenJe===ZF_REGIE.nebenJe-1;
+    // In der Feld-Etappe folgt auf ein Duell erst wieder ein Bild der Gruppe (ausser dasselbe Paar laeuft weiter): Geschichte und Ueberblick wechseln sich ab
+    { const d=zfDuellFinden(Z,fahrende), nachDuell=!!(Z.shot&&Z.shot.art==="duell"&&d&&(Z.shot.id!==d.id||Z.shot.duell!==d.duell));
+      if(d&&!(zfRfGridAn()&&(nebenDran||nachDuell)))return d; }
+    // Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
     const cps=BA().zwischenzeiten||[];
     let c4=null;
     for(const u of fahrende){
@@ -1019,20 +1027,44 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(bis<0||bis/vS>zfSimVon(2))continue;
       if(!c4||abw<c4.abw)c4={abw,id:u.id,u,k:kn};
     }
-    if(c4)return {id:c4.id,regel:4,grund:"Messpunkt "+(c4.k+1)+" · "+c4.u.n+" lag zuletzt knapp an der Bestzeit"};
-    // Regel 5: enges Duell auf der Strecke (in der Rechnung nahe beieinander; im Bild prueft die Kamera denselben Abstand)
-    let c5=null;
-    for(let i=0;i<fahrende.length;i++)for(let j=i+1;j<fahrende.length;j++){
-      const a=fahrende[i], b=fahrende[j], d=Math.abs(a.pos-b.pos)*ZF_KO.weltM;
-      if(d<=ZF_REGIE.duellM&&(!c5||d<c5.d))c5={d,a:a.pos<b.pos?a:b,b:a.pos<b.pos?b:a};
-    }
-    if(c5)return {id:c5.a.id,regel:5,duell:c5.b.id,grund:"Duell · "+c5.a.n+" holt "+c5.b.n+" ein ("+Math.round(c5.d)+" m)"};
-    // Regel 6: der Fahrende mit dem besten Live-Platz; ohne belastbare Hochrechnung der, der am laengsten faehrt
+    if(c4&&!zfRfGridAn())return {id:c4.id,regel:4,art:"mp",grund:"Messpunkt "+(c4.k+1)+" · "+c4.u.n+" lag zuletzt knapp an der Bestzeit"};
+    // Abloesung im Hauptfeld: kurze Notiz, hoechstens alle 15 Anzeige-s
+    if(zfRfGridAn()&&(Z.ablT==null||rennT-Z.ablT>=zfSimVon(ZF_REGIE.ablS))){ const a=zfRfR7Abloesung(fahrende); if(a)return a; }
+    // Grundbild: Spitze (Feld-Etappe: gelegentlich Verfolger bzw. Ende)
+    if(zfRfGridAn()){ const fr=zfRfR7Regie(fahrende,nebenDran); if(fr)return fr; }
     let c6=null;
     for(const u of fahrende){ const e=nach(u); if(e&&e.platz!=null&&(!c6||e.platz<c6.e.platz))c6={u,e}; }
-    if(c6)return {id:c6.u.id,regel:6,grund:"Beste Zwischenzeit · "+c6.u.n+" liegt auf Platz "+c6.e.platz};
+    if(c6)return {id:c6.u.id,regel:6,art:"spitze",grund:"Beste Zwischenzeit · "+c6.u.n+" liegt auf Platz "+c6.e.platz};
     const alt=[...fahrende].sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
-    return alt?{id:alt.id,regel:6,grund:"Der nächste Fahrer auf der Strecke"}:null;
+    return alt?{id:alt.id,regel:6,art:"spitze",grund:fahrende.length===1?alt.n+" ist allein auf der Strecke":"Der nächste Fahrer auf der Strecke · "+alt.n}:null;
+  }
+  // FUEHRUNGSWECHSEL (nur Anzeige-Zustand in Z, nie am Laeufer): wer vorn auf der Strecke ist. Ein Wechsel zaehlt, wenn der Neue den bisherigen Vordersten um mindestens 0,6 m ueberholt hat und
+  // beide noch laufen; kein Wechsel, nur weil der Vorderste ins Ziel kommt, und keiner in den ersten 10 % (Start-Gedraenge). Hoechstens einer je fwS Anzeige-s.
+  function zfFuehrungPruefen(Z,fahrende){
+    if(LAEUFER.some(o=>o.fertig!=null)){ Z.front=null; Z.fw=null; return; }   // ab dem ersten Zieleinlauf gibt es auf der Strecke keine Fuehrung mehr
+    const spitze=fahrende.reduce((b,u)=>(u.pos>=0.1&&(!b||u.pos>b.pos))?u:b,null);
+    if(!spitze)return;
+    const alt=Z.front!=null?fahrende.find(o=>o.id===Z.front):null;
+    if(!alt){ Z.front=spitze.id; return; }
+    if(spitze===alt||(spitze.pos-alt.pos)*zfKoMeter()<ZF_REGIE.fuehrM)return;
+    Z.front=spitze.id;
+    if(Z.fwT==null||rennT-Z.fwT>=zfSimVon(ZF_REGIE.fwS)){ Z.fwT=rennT; Z.fw={neu:spitze.id,alt:alt.id,bis:rennT+zfSimVon(ZF_REGIE.fwS)}; }
+  }
+  // ENGSTES DUELL: Nachbarn auf der Strecke bis duellM Meter. "Schrumpft" misst sich gegen den Abstand von vor etwa 1,5 Anzeige-s (Z.luecke). Gewichtet: Abstand, Position (vorn zaehlt), Aufholen; die laufende Paarung bleibt.
+  function zfDuellFinden(Z,fahrende){
+    const reihe=[...fahrende].sort((a,b)=>b.pos-a.pos||a.id-b.id), L=zfKoMeter(), cur=Z.shot&&Z.shot.art==="duell"?Z.shot:null;
+    let best=null;
+    for(let i=1;i<reihe.length;i++){
+      const v=reihe[i-1], u=reihe[i], d=(v.pos-u.pos)*L, key=u.id*4096+v.id;
+      let h=Z.luecke.get(key);
+      if(!h){ h={d,t:rennT,schrumpft:false}; Z.luecke.set(key,h); }
+      else if(rennT-h.t>=zfSimVon(1.5)){ h.schrumpft=d<h.d-0.15; h.d=d; h.t=rennT; }
+      // Feld-Etappe: nur ein echtes Aufholen (ab 1,2 m), sonst waere im Peloton immer "Duell"; im Zeitfahren zaehlt auch dicht an dicht (bis 3 m)
+      if(d>ZF_REGIE.duellM||u.pos<0.05||!(zfRfGridAn()?h.schrumpft&&d>=1.2:h.schrumpft||d<=ZF_REGIE.duellEng))continue;
+      const punkte=d+1.2*(i-1)+(h.schrumpft?0:5)-(cur&&cur.id===u.id&&cur.duell===v.id?2.5:0);
+      if(!best||punkte<best.punkte)best={punkte,u,v,d,holt:h.schrumpft};
+    }
+    return best?{id:best.u.id,duell:best.v.id,regel:5,art:"duell",holt:best.holt,grund:"Duell · "+best.u.n+(best.holt?" holt "+best.v.n+" ein":" und "+best.v.n)+" ("+Math.round(best.d)+" m)"}:null;
   }
   // Wird in jedem Anzeigeschritt aufgerufen (updateHudBahn). Ereignisse laufen immer, der Kamerawechsel nur im Auto-Modus und ohne Kontakt-Halt.
   function zfRegieSchritt(){
@@ -1045,15 +1077,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(done||!fahrende.length){ Z.regel=0; Z.tabelle=null; Z.ruhe=0; return; }
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
+    zfFuehrungPruefen(Z,fahrende);
     const w=(bahnFokusAuto&&!halt)?zfRegieWahl(Z,A,fahrende,offen):null;
-    const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
-      const minSim=zfSimVon(ZF_REGIE.minS), imFokus=fok&&fok.fertig==null&&(fok.startT||0)<=rennT;
-      // mindestens 4 s auf einer Einstellung; sofort nur, wenn der bisherige Fahrer nicht mehr fahren kann oder Entscheidung/Zieleinlauf anstehen
-      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3)||(w.angriff&&!Z.angriff)||(w.abl&&!Z.abl));
-      if(wechsel){ bahnFokus=w.id; Z.seit=rennT; ttRegieSeit=rennT; }
-      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; Z.angriff=!!w.angriff; Z.abl=!!w.abl; Z.feld=!!w.feld; if(w.regel===5&&w.duell!=null)Z.duell={a:w.id,b:w.duell}; }
+      // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
+      const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
+      const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
+      if(gleich&&curOk)Z.shot=w;
+      else if(!curOk||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
+        if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
+        Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
+      }
+      const sh=Z.shot;
+      if(bahnFokus!==sh.id){ bahnFokus=sh.id; ttRegieSeit=rennT; }
+      Z.id=sh.id; Z.regel=sh.regel; Z.grund=sh.grund; Z.angriff=!!sh.angriff; Z.abl=!!sh.abl; Z.feld=!!sh.feld; if(sh.regel===5&&sh.duell!=null&&da(sh.duell))Z.duell={a:sh.id,b:sh.duell};
     } else if(!bahnFokusAuto||halt){ Z.regel=halt?1:0; Z.id=null; }
     // Bestzeit-Geist: letztes Viertel des gerade gefilmten Fahrers, nur wenn es um einen Platz oder den Teamsieg geht (Chris, 13.12.)
     const f=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null, hs=bahnHotSeat();
@@ -1198,7 +1236,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         rechnungM:+(Math.abs(K.a.pos-K.b.pos)*zfKoMeter()).toFixed(2), bodenM:fa&&fb?+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2):null, bildPx:+Math.hypot(p.x-q.x,p.y-q.y).toFixed(1), figPx:+(64*zfIsoFigur()).toFixed(1),
         imBild:[zfSupKImBild(K.a),zfSupKImBild(K.b)]}; },
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei, zoomF:+zfIsoK.zoomF.toFixed(3), knopf:zfIsoKnopfHit?{x:zfIsoKnopfHit.x,y:zfIsoKnopfHit.y,b:zfIsoKnopfHit.b,h:zfIsoKnopfHit.h}:null, manuell:zfIsoManuell(),
-      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      satz:zfIsoK.satz, figurPx:+(64*zfIsoFigur()).toFixed(1), kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel

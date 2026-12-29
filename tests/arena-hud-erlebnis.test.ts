@@ -250,7 +250,7 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
   it("Spielerkarten ein-/ausblendbar: Taste S und Knopf in der Bedienleiste, je Betrachter gemerkt, Standard eingeblendet", () => {
     expect(quelle).toContain('export const SPIELERKARTEN_TASTE = "s";');
     expect(quelle).toContain("k === SPIELERKARTEN_TASTE && !ev.repeat");
-    expect(quelle).toMatch(/knopf\("spieler", "spl", "Spieler", "S", karten,/);
+    expect(quelle).toMatch(/knopf\("spieler", "spl", stand\.zf \? "Rangliste" : "Spieler", "S", karten,/);
     expect(quelle).toContain('<symbol id="ohe-spl"');
     expect(quelle).toContain('${karten ? "" : "ohne-karten"}');
     expect(css).toContain(".oly-hud-erlebnis.ohne-karten .kol{display:none!important}");

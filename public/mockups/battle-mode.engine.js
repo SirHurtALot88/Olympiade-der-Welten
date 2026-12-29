@@ -70319,7 +70319,7 @@ function hypot(...werte) {
     if(!done&&!bahnHatzAktiv&&(BA().spurt||BA().startAbstand||BA().staffel)){
       const banner=document.getElementById("bbugcallout");
       const jetzt=jetztMs();
-      if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste){
+      if(banner&&banner.hidden&&jetzt>=bahnBauchbindeNaechste&&!(BA().startAbstand&&zfIso())){   // Zeitfahren Iso: Rangliste und Satz am unteren Rand sagen das schon (29.12.)
         const txt=bahnBauchbindeText();
         bahnBauchbindeNaechste=jetzt+BAHN_BAUCHBINDE_PAUSE_MS;
         if(txt){ callout(txt); bahnBauchbindeIdx++; }
@@ -75980,7 +75980,7 @@ function hypot(...werte) {
       for(let m=2;m*50/4<=hMax+0.01;m+=2){ const y=yB-(m/ZF_ISO_HM)/hMax*hPx; if(y<yT)break;
         ctx.strokeStyle="rgba(240,235,220,.22)"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(bx0,y); ctx.lineTo(bx1,y); ctx.stroke();
         if(m+2>hMax*ZF_ISO_HM)ctx.fillStyle="#97a1b3",ctx.fillText("+"+m+" m",bx0-17,y+3); }
-      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText(zfProfilModus==="zu"?"HÖHENPROFIL · eingeklappt":"HÖHENPROFIL · alle Läufer",bx0+6,yT-1);
+      ctx.setLineDash([]); ctx.fillStyle="#cfd6e4"; ctx.font="800 9px "+ZF_SCHRIFT; ctx.fillText(zfProfilModus==="zu"?"":"HÖHENPROFIL",bx0+6,yT-1);
       if(zfProfilModus!=="zu")zfRProfilBeschriftung(bandX,profY,yT);
     }
     // Belag (61-11, Streckentyp Kopfstein/Dirt): farbiges Band am Fuss des Streifens, damit die gerechnete Wirkung auch im Profil steht
@@ -76874,10 +76874,13 @@ function hypot(...werte) {
   let zfAnsichtQa=null;                       // QA-Schalter: "seite" = alte Seitenansicht
   const ZF_ISO_WB=64, ZF_ISO_HB=44;           // Welt in Kacheln
   const ZF_ISO_HM=0.08;                       // Meter je Hoehenpunkt der alten Seitenansicht (50 -> 4 m)
-  const ZF_ISO_STUFEN=Object.freeze({weit:24,mittel:42,nah:56,kontakt:72});   // S2 (PM 15.12.): "kontakt" = noch naeher, nur im Regie-Halt eines Tackles an der Engstelle. 19.12. (Chris: "Zoom zu stark"): mittel, nah, kontakt etwa 12-25 % weiter weg (vorher 48/72/96), die Totale (weit) bleibt bei 24
+  const ZF_ISO_STUFEN=Object.freeze({weit:30,mittel:60,nah:80,kontakt:96});   // 29.12. (Time-Trial als Benchmark): die Fahrer sind die Hauptsache (vorher 24/42/56/72, Figuren winzig). Der Massstab gleitet weiter weich (k.T, mit Hysterese k.Th); "weit" nur vor dem Start, im Trichter und wenn alle im Ziel sind
+  // Freie Bildflaeche (Anteil der Leinwand): links/rechts liegen Spielerkarten, oben Kopfzeile, unten Hoehenprofil und Satz. Fuer die Einpassung zfKamPasst (nur Anzeige).
+  const ZF_FREI_FELD=Object.freeze({x0:0.18,x1:0.82,y0:0.14,y1:0.80});
+  const ZF_FIG_E=64*0.0285, ZF_DUELL_T=Object.freeze({min:45,max:92});   // Figurhoehe in Welteinheiten (mal Massstab T = Bildpunkte); Grenzen der Zweier-Einstellung
   // 20.12. (PM-Sichtung 3: "bei Kontakten muss die Kamera wirklich nah ran, die Figuren sind winzig"): im Kontakt-Halt der Rundfahrt (zfKontaktMass) noch naeher als die allgemeinen Stufen:
   // nah 56 -> 84, kontakt 72 -> 108 (Figur etwa 197 statt 131 px bei 1080). Der Deckel in zfKontaktMass (beide Figuren, zweiter Kontakt im Bild) bleibt. Nur Bild.
-  const ZF_KONTAKT_STUFEN=Object.freeze({nah:84,kontakt:108});
+  const ZF_KONTAKT_STUFEN=Object.freeze({nah:96,kontakt:108});
   const ZF_ZOOM_MIN=0.55, ZF_ZOOM_MAX=1.9;   // 19.12.: Strg+Mausrad zoomt die Regie-Stufe um diesen Faktor (nur Bild)
   const ZF_ISO_UNTEN=-3;                      // Sockel der Welt in Metern
   const ZF_ISO_PUNKTE=Object.freeze([[7,5],[19,5],[19,11],[57,11],[57,29],[30,29],[30,35],[13,35],[13,15]]);
@@ -76891,7 +76894,7 @@ function hypot(...werte) {
   let zfIsoMarken=[];                         // Kuerzel am Boden, nach der Szene gezeichnet
   let zfIsoKarteHit=null;                     // Mini-Karte: {x,y,b,h,T,ox,oy}
   let zfIsoVerdrahtet=false;
-  const zfIsoK={x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Verfolgerfahrt",frei:null,welt:false,T:null,zoomF:1,vx:0,vy:0,vId:null,vT:null,vzx:0,vzy:0};
+  const zfIsoK={x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Verfolgerfahrt",frei:null,welt:false,T:null,Th:null,satz:"",zoomF:1,vx:0,vy:0,vId:null,vT:null,vzx:0,vzy:0};
 
   function zfIso(){ return zfSeite()&&zfAnsichtQa!=="seite"&&kernAnsichtQa!=="flach"; }
 
@@ -77017,9 +77020,21 @@ function hypot(...werte) {
   // 20.12. (PM-Sichtung): Massstab im Kontakt-Halt der Rundfahrt: die Stufe (mal Wunschzoom), aber nie so nah, dass der Abstand von Akteur und Ziel im Bild mehr als etwa 55 % der kurzen Bildkante fuellt (beide muessen im Bild bleiben) und nie so nah, dass ein zweiter Kontakt bis 4 m um den Halt ausserhalb laege (Hoehe des Bildes durch 10; bei 1080 Hoehe kein Deckel, im Messausschnitt der Spur 470 hoch etwa 47). Nur Bild.
   function zfKontaktMass(halt){
     const Tz=(ZF_KONTAKT_STUFEN[zfIsoK.stufe]||ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF, za=zfIsoLaeuferZiel(halt.a), zb=zfIsoLaeuferZiel(halt.b), d=Math.hypot(za[0]-zb[0],za[1]-zb[1]);
-    return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/10);   // H/10: ein zweiter Kontakt in der Naehe (bis 4 m um den Halt, zfKnFreiFuer) und die ganze Figur bleiben im Bild
+    return Math.min(Tz,0.55*Math.min(W,H)/Math.max(0.5,d),H/6);   // H/6 (vorher H/10 = 47, also weiter weg als die neue Stufe mittel): ein zweiter Kontakt in der Naehe und die ganze Figur bleiben im Bild
   }
-  function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
+  function zfIsoStufe(){ return zfIsoK.T!=null?zfIsoK.T:(zfIsoK.Th||ZF_ISO_STUFEN[zfIsoK.stufe]||48)*zfIsoK.zoomF; }   // 19.12.: weicher Zoom (zfIsoK.T gleitet zur Stufe mal Wunschzoom)
+  // Einpassen (nur Kamera): groesster Massstab (tMin..tMax), bei dem alle Punkte [x,y,hoehe] (Welteinheiten, Fuss; hoehe = Koerper ueber dem Fuss, sonst Figur samt Schild) in der freien Bildflaeche
+  // liegen, und die Mitte dieses Kastens; null, wenn es selbst bei tMin nicht passt.
+  function zfKamPasst(punkte,tMax,tMin){
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    for(const q of punkte){ const h=q.length>2?q[2]:ZF_FIG_E+0.4; x0=Math.min(x0,q[0]-0.6); x1=Math.max(x1,q[0]+0.6); y0=Math.min(y0,q[1]-h); y1=Math.max(y1,q[1]+0.2); }
+    const F=ZF_FREI_FELD, T=Math.min(tMax,(F.x1-F.x0)*W/Math.max(0.1,x1-x0),(F.y1-F.y0)*H/Math.max(0.1,y1-y0));
+    return T<tMin?null:{T,cx:(x0+x1)/2,cy:(y0+y1)/2};
+  }
+  // Kameralage, bei der der Welt-Punkt (cx,cy) beim Massstab T in der Mitte der freien Flaeche liegt (zfIsoRahmen: ox=0,46 W, oy=0,56 H)
+  function zfKamMitte(cx,cy,T){ const F=ZF_FREI_FELD; return [cx-((F.x0+F.x1)/2-0.46)*W/T, cy-((F.y0+F.y1)/2-0.56)*H/T]; }
+  // Bildpunkt eines Laeufers, wie er GEZEICHNET wird (mit Pulk-Entzerrung)
+  function zfKamPunkt(u){ const f=zfIsoFussAnz(u,rennFertig.indexOf(u)); return zfIsoZiel(f.gx,f.gy,f.h); }
   function zfIsoBild(gx,gy,h){
     const a=KERN_ANSICHTEN.raute, f=zfIsoF||zfIsoRahmen(), T=f.T;
     return [f.ox+T*(a.a*gx+a.c*gy-f.cx), f.oy+T*(a.b*gx+a.d*gy-0.5*h-f.cy)];
@@ -77481,6 +77496,7 @@ function hypot(...werte) {
     const k=zfIsoK;
     if(k.frei&&!zfIsoZiehen&&Date.now()-(k.freiWand||0)>ZF_FREI_RUHE)zfIsoFreiLoesen();
     const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
+    let pass=null, partner=null;   // pass: eingepasster Massstab dieses Schritts (sonst gilt die Stufe); partner: zweiter Fahrer der Einstellung
     const aktiv=LAEUFER.filter(o=>o.fertig==null&&(o.startT||0)<=rennT);
     const wartend=LAEUFER.some(o=>o.fertig==null&&(o.startT||0)>rennT);
     let zx, zy, folgt=false;
@@ -77496,9 +77512,13 @@ function hypot(...werte) {
       if(abTrichter){ let sx=0, sy=0; for(const o of aktiv){ const q=zfIsoLaeuferZiel(o); sx+=q[0]; sy+=q[1]; } const tm=zfIsoWelt().wp(0.1,0), zt=zfIsoZiel(tm.gx,tm.gy,tm.h); zx=0.5*sx/aktiv.length+0.5*zt[0]; zy=0.5*sy/aktiv.length+0.5*zt[1]; }   // Mitte zwischen Feld und Trichtermitte
       const stu=abTrichter?"weit":(zfRfGridAn()&&rennT<2.5)?"mittel":"weit";   /* Start der Feld-Etappe "mittel" (mit Abschnitten bisher "nah"): Aufstellung UND breites Starttor liegen in der freien Bildmitte (Szene 19.12.) */
       // 16.12. (Chris): die Startaufstellung des Massenstarts liegt in der Mitte der freien Flaeche (zwischen den Spielerkarten, ueber dem Hoehenprofil), nicht unter dem Profil: die Kamera haelt 0,14 Bildhoehen tiefer an
-      if(vorStart&&zfRfGridAn())zy+=(zfAbAn()?-0.05:0.14)*H/(ZF_ISO_STUFEN[stu]||48);   // mit Abschnitten liegt das hohe Starttor ueber der Aufstellung: Tor und Feld zusammen in der freien Mitte (Szene 19.12.)
+      // 29.12.: die Aufstellung wird eingepasst (alle Starter gross, so weit es geht), mit Abschnitten samt Platz fuer das hohe Starttor darueber
+      const feldStart=vorStart&&zfRfGridAn()?zfKamPasst(LAEUFER.filter(o=>o.fertig==null).map(o=>zfKamPunkt(o)).concat(zfAbAn()?[[m[0],m[1]-ZF_FIG_E-2.2,0]]:[]),60,ZF_ISO_STUFEN.weit):null;
+      if(feldStart){ pass=feldStart.T; const q=zfKamMitte(feldStart.cx,feldStart.cy,k.T||feldStart.T); zx=q[0]; zy=q[1]; }
+      const trichterFeld=abTrichter?zfKamPasst(aktiv.map(o=>zfKamPunkt(o)),ZF_ISO_STUFEN.mittel,ZF_ISO_STUFEN.weit):null;   // Trichter: so nah, wie das ganze Feld ins freie Bild passt
+      if(trichterFeld){ pass=trichterFeld.T; const q=zfKamMitte(trichterFeld.cx,trichterFeld.cy,k.T||trichterFeld.T); zx=q[0]; zy=q[1]; }
       if(k.stufe!==stu){ k.stufe=stu; k.stufeSeit=rennT; }
-      k.einstellung="Totale"; k.grund=abTrichter?"Trichter: die Strecke wird von sechs auf drei Spuren schmaler":aktiv.length?"Lage vor dem Start: die Welt ist größer als der Schirm":(wartend?"Lage vor dem Start":"Alle im Ziel: die Strecke im Überblick");
+      k.einstellung="Totale"; k.grund=abTrichter?"Gedränge am Start: Aus sechs Spuren werden drei":aktiv.length?(rennT>0?"Das Rennen läuft!":"Aufstellung vor dem Start"):(wartend?"Aufstellung vor dem Start":"Alle im Ziel: die Strecke im Überblick");
       k.id=fok?fok.id:null; k.ansage="";
     }else if(k.frei){
       zx=k.frei.x; zy=k.frei.y; k.einstellung="Freie Kamera"; k.grund=k.frei.grund||"Auf Klick";
@@ -77514,7 +77534,7 @@ function hypot(...werte) {
         k.einstellung=titel; k.stufe=(halt.art==="raus"||halt.art==="abprall")&&zfAbsListe?"kontakt":"nah"; k.stufeSeit=rennT;
         if(zfRfGridAn()||zfAbsListe)k.T=zfKontaktMass(halt);   // 20.12. (PM-Sichtung): harter Schnitt auch im Massstab. Bisher glitt er in etwa 0,3 s zur Stufe: im ersten Bild des Kontakts stand die Kamera noch weit weg (Tackle "nah" war eine Totale, Akteur und Ziel klein)
       }
-      k.grund=verl?halt.b.n+" verletzt sich"+(halt.a===halt.b?"":" im Kontakt mit "+halt.a.n):eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":halt.a.n+" und "+halt.b.n+(halt.art==="sturz"?": Sturz von der Brücke":halt.art==="abprall"?": Angriff abgeprallt":halt.art==="anschieben"?": schiebt an":halt.art==="hilfe"?": zieht hoch":": raus aus der Spur");
+      k.grund=verl?halt.b.n+" verletzt sich"+(halt.a===halt.b?"":" im Kontakt mit "+halt.a.n):eisSturz?halt.b.n+" rutscht "+zfAbsGeb().glattIn+" aus":(halt.art==="sturz"?halt.a.n+" stößt "+halt.b.n+" von der Brücke":halt.art==="abprall"?halt.a.n+" prallt an "+halt.b.n+" ab":halt.art==="anschieben"?halt.a.n+" schiebt "+halt.b.n+" an":halt.art==="hilfe"?halt.a.n+" zieht "+halt.b.n+" wieder hoch":halt.a.n+" drängt "+halt.b.n+" von der Strecke");
     }else if(fok){
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
@@ -77534,7 +77554,7 @@ function hypot(...werte) {
           if(rennT>=k.cutBis){ k.id=k.cutId; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }
           else k.ansage="in "+Math.max(0,k.cutBis-rennT).toFixed(1).replace(".",",")+" s: "+grund;
         }
-      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Gruppenbild"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung==="Anschieben"||k.einstellung==="Hilfe"||(zfRfGridAn()&&k.einstellung==="Abprall")||k.einstellung===zfGefahr().titel)k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
+      }else{ k.cutBis=null; k.ansage=""; if(k.einstellung==="Totale"||k.einstellung==="Gruppenbild"||k.einstellung==="Ausschnitt"||k.einstellung==="Freie Kamera"||k.einstellung==="Schnitt"||k.einstellung==="Tackle"||k.einstellung==="Anschieben"||k.einstellung==="Hilfe"||(zfRfGridAn()&&k.einstellung==="Abprall")||k.einstellung===zfGefahr().titel)k.einstellung="Verfolgerfahrt"; if(k.einstellung==="Verfolgerfahrt")k.grund=bahnFokusAuto?"Folgt "+fok.n+" (Auto-Regie)":"Folgt "+fok.n; }
       const ak=LAEUFER.find(o=>o.id===k.id)||fok, z2=zfIsoLaeuferZiel(ak);
       // ein Stueck vor dem Laeufer, damit der Weg voraus im Bild liegt
       const vor=zfIsoWelt().wp(Math.min(1,ak.fertig!=null?1:ak.pos+0.012),0), vz=zfIsoZiel(vor.gx,vor.gy,vor.h);
@@ -77543,29 +77563,31 @@ function hypot(...werte) {
       // 61-12 (R3): im Zieleinlauf der Rundfahrt liegt der Zielbogen im Bild (die Kamera rueckt ab 88 % Richtung Ziellinie, bis zu 60 %); nur Regie, keine Rechnung
       // S1: bei dem langen Weg steht das breite Zieltor mit der Linie voll im Bild (Kamera fast ganz auf der Linie)
       if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.9:0.88)){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), b=zfAbAn()?Math.min(1,(ak.pos-0.9)/0.06)*0.95:Math.min(1,(ak.pos-0.88)/0.08)*0.6; zx=zx*(1-b)+zz[0]*b; zy=zy*(1-b)+(zz[1]-(zfAbAn()?zfHTorHalbe(zfIsoWelt().welt):0))*b; }   // Szene 19.12.: das Zieltor ist hoch, der Fokus rueckt ein Stueck nach oben, damit Pfeilerkappen und Querbalken in der freien Bildmitte (unter der Kopfleiste) liegen
-      // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m), sonst mittel; mindestens 2 s je Stufe
+      // Zoomstufe: nah beim Einholen (ein anderer Laeufer auf der Strecke innerhalb von etwa 7 m und bei "nah" beide im freien Bild), sonst mittel; mindestens 3,5 Anzeige-s je Stufe (kein Pumpen)
       let wunsch="mittel", grundZ="";
       if(lauf){
         const w=zfIsoWelt(); let nahe=null, nd=1e9;
         for(const o of aktiv){ if(o===ak)continue; const d=Math.abs(o.pos-ak.pos)*w.L; if(d<nd){ nd=d; nahe=o; } }
-        if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+" "+nd.toFixed(0)+" m "+(nahe.pos>ak.pos?"voraus":"dahinter"); }
+        if(nahe&&nd<=7&&!(zfRfAn()&&ak.pos>0.9)&&zfKamPasst([z2,zfKamPunkt(nahe)],ZF_ISO_STUFEN.nah,ZF_ISO_STUFEN.nah-2)){ wunsch="nah"; grundZ="Einholen: "+nahe.n+(nd<1?" direkt ":" "+nd.toFixed(0)+" m ")+(nahe.pos>ak.pos?"voraus":"dahinter"); }
       }
       if(zfRfGridAn()&&k.stufe==="kontakt")k.stufeSeit=-99;   // R7: nach dem Regie-Halt eines Kontakts sofort zurueck auf die gewohnte Stufe (sonst bleibt der Zoom noch Sekunden zu nah)
-      if(wunsch!==k.stufe&&rennT-k.stufeSeit>=2){ k.stufe=wunsch; k.stufeSeit=rennT; }
+      if(wunsch!==k.stufe&&(rennT-k.stufeSeit>=zfSimVon(3.5)||k.stufe==="weit"||k.stufe==="kontakt")){ k.stufe=wunsch; k.stufeSeit=rennT; }
       if(k.einstellung==="Verfolgerfahrt"||k.einstellung==="Schnitt"){ if(k.stufe==="nah"){ k.einstellung="Nahaufnahme"; k.grund=grundZ||k.grund; } }
       else if(k.einstellung==="Nahaufnahme"&&k.stufe!=="nah"){ k.einstellung="Verfolgerfahrt"; }
       if(k.einstellung==="Nahaufnahme"&&k.stufe==="nah")k.grund=grundZ||k.grund;
-      // ZEITFAHR-ANZEIGE SCHEIBE 3 (14.12.): Regie-Regeln aus 64-06. Enges Duell = Zweier-Einstellung (beide im Bild, nur wenn auch im BILD nahe beieinander,
-      // Regel 5); sonst nennt das Regie-Feld die gerade geltende Regel (Entscheidung, Zieleinlauf um Platz n, Messpunkt, bester Fahrer).
+      // ZEITFAHR-ANZEIGE SCHEIBE 3 (14.12.): Regie-Regeln aus 64-06. Zweier-Einstellung (Duell, Fuehrungswechsel, Angriff): so nah, dass beide bequem im freien Bild liegen (hoechstens 92, nie ueber
+      // "kontakt"); passt es selbst beim kleinsten Massstab nicht, folgt die Kamera dem Gefilmten allein. Sonst nennt das Regie-Feld die gerade geltende Regel.
       if(k.einstellung==="Zweier-Einstellung")k.einstellung=k.stufe==="nah"?"Nahaufnahme":"Verfolgerfahrt";
-      // R7 (61-12): Feld-Einstellung der Rundfahrt: die Mitte der ganzen Gruppe, weit genug, dass alle ins Bild passen (nur Regie)
+      // R7 (61-12): Feld-Einstellung der Rundfahrt: die Gruppe des Gefilmten, so gross wie moeglich (nur Regie)
       const fb=(lauf&&zfRfGridAn()&&zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.feld&&!zfRegZ.abl)?zfRfR7Feldbild(ak):null;
-      if(fb){ zx=fb.x; zy=fb.y; k.einstellung="Gruppenbild"; if(fb.stufe!==k.stufe&&(fb.stufe==="weit"||k.stufe==="weit"||rennT-k.stufeSeit>=2)){ k.stufe=fb.stufe; k.stufeSeit=rennT; } k.grund=zfRegZ.grund; }   // weiter rausgehen sofort (sonst steht ein Teil der Gruppe ausserhalb), wieder naeher erst nach 2 s, ausser aus "weit" (21.12.: aus der Totale oder Verfolger-weit kommend sofort auf "mittel", das Feldbild geht selbst nie mehr auf "weit")
-      const dp=lauf?zfRegieDuellPartner(ak):null, zp=dp?zfIsoLaeuferZiel(dp):null;
-      if(zp&&Math.hypot(zp[0]-z2[0],zp[1]-z2[1])<=ZF_REGIE.duellBildE){
-        zx=(z2[0]+zp[0])/2; zy=(z2[1]+zp[1])/2; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
-        if(k.stufe!=="nah"&&rennT-k.stufeSeit>=2){ k.stufe="nah"; k.stufeSeit=rennT; }
+      const dp=(lauf&&!fb)?zfRegieDuellPartner(ak):null, df=dp?zfKamPasst([zfKamPunkt(ak),zfKamPunkt(dp)],Math.min(ZF_DUELL_T.max,ZF_ISO_STUFEN.kontakt),ZF_DUELL_T.min):null;
+      if(fb){
+        pass=fb.T; const q=zfKamMitte(fb.cx,fb.cy,k.T||fb.T); zx=q[0]; zy=q[1]; k.einstellung=fb.voll?"Gruppenbild":"Ausschnitt"; k.grund=zfRegZ.grund;   // "Gruppenbild" nur, wenn die GANZE Gruppe passt
+      } else if(df){
+        partner=dp; pass=df.T; const q=zfKamMitte(df.cx,df.cy,k.T||df.T); zx=q[0]; zy=q[1]; k.einstellung="Zweier-Einstellung"; k.grund=zfRegZ.grund;
       } else if(zfRegZ&&zfRegZ.erster===LAEUFER[0]&&zfRegZ.id===ak.id&&zfRegZ.regel>=2&&zfRegZ.regel<=6&&zfRegZ.grund&&k.einstellung!=="Tackle"&&k.einstellung!=="Anschieben"&&k.einstellung!=="Hilfe")k.grund=zfRegZ.grund;
+      // Zieleinlauf: Fahrer, Ziellinie und Zieltor (etwa 3 Einheiten hoch) zusammen im freien Bild
+      if(lauf&&zfRfAn()&&ak.pos>(zfAbAn()?0.92:0.9)&&!dp){ const zl=zfIsoWelt().wp(1,0), zz=zfIsoZiel(zl.gx,zl.gy,zl.h), zf=zfKamPasst([zfKamPunkt(ak),[zz[0],zz[1],2*zfHTorHalbe(zfIsoWelt().welt)]],ZF_ISO_STUFEN.mittel,ZF_ISO_STUFEN.weit+6); if(zf){ pass=zf.T; const q=zfKamMitte(zf.cx,zf.cy,k.T||zf.T); zx=q[0]; zy=q[1]; } }
       // Szene 19.12.: im Zieleinlauf (ab 92 %) nie "nah": das breite Zieltor ist hoeher als die freie Bildmitte bei Stufe nah, bei "mittel" liegen Pfeilerkappen, Querbalken und Linie im Bild (nur Regie)
       if(zfAbAn()&&lauf&&ak.pos>0.92&&k.stufe==="nah"){ k.stufe="mittel"; k.stufeSeit=rennT; if(k.einstellung==="Nahaufnahme")k.einstellung="Verfolgerfahrt"; }
       // 19.12. (Chris: "Kamera haengt hinterher"): Vorhalt. Die glatte Verfolgung (je Tick ein Bruchteil des Weges zum Ziel) hinkt dem Gefilmten bei gleichem Tempo immer um Tempo/Folgerate hinterher;
@@ -77580,19 +77602,24 @@ function hypot(...werte) {
       }else{ k.vx=0; k.vy=0; k.vId=null; }
     }else return;
     // 19.12. (Chris: "Zoom zu stark", Zoom sprang in Stufen): der Massstab gleitet zur Stufe mal Wunschzoom (Strg+Mausrad), etwa 0,3 s; vor dem Start steht er sofort
-    { const Tz=(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
+    // Hysterese: der eingepasste Massstab wird erst neu gesetzt, wenn er deutlich abweicht (raus schon ab 4 %, rein erst ab 12 %): kein Pumpen
+    if(pass==null)k.Th=null; else if(k.Th==null||pass<k.Th*0.96||pass>k.Th*1.12)k.Th=pass;
+    { const Tz=(halt&&!k.frei&&(zfRfGridAn()||zfAbsListe))?zfKontaktMass(halt):(k.Th||ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF; if(k.T==null||(total&&rennT<2.5))k.T=Tz; else k.T+=(Tz-k.T)*Math.min(1,dt*3); }
     const t=Math.min(1,dt*(total?1.5:folgt?ZF_KAM_FOLGE:4));
     if(k.x===0&&k.y===0){ k.x=zx; k.y=zy; }
     k.x+=(zx-k.x)*t; k.y+=(zy-k.y)*t;
-    // der verfolgte Laeufer bleibt im oberen Bilddrittel-Mitte: nie tiefer als 66 % der Hoehe (dort liegen Profil und Karte)
+    // der Gefilmte (und sein Partner) bleiben in der freien Flaeche: Fuss unter Kopfzeile plus Figur, ueber dem Hoehenprofil, zwischen den Spielerkarten
     if(!k.frei&&fok&&!halt){
-      const a=LAEUFER.find(o=>o.id===k.id)||fok, zz=zfIsoLaeuferZiel(a), T=zfIsoStufe();
-      const sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
-      const syMax=(zfAbAn()&&rennT<2.5&&zfHGb(zfIsoWelt().welt).torHoch)?0.8:0.64;   // S1: vor dem Start haelt die Totale das hohe Tor im Bild, der Fokus-Laeufer darf dort tiefer stehen
-      if(sy>H*syMax)k.y+=(sy-H*syMax)/T;
-      if(sy<H*0.3)k.y-=(H*0.3-sy)/T;
-      if(sx>W*0.7)k.x+=(sx-W*0.7)/T;
-      if(sx<W*0.25)k.x-=(W*0.25-sx)/T;
+      const a=LAEUFER.find(o=>o.id===k.id)||fok, T=zfIsoStufe(), F=ZF_FREI_FELD, fig=ZF_FIG_E*T;
+      const hoch=zfAbAn()&&rennT<2.5&&zfHGb(zfIsoWelt().welt).torHoch;   // S1: vor dem Start haelt die Totale das hohe Tor im Bild, der Fokus-Laeufer darf dort tiefer stehen
+      const syMin=total?H*0.3:Math.min(H*F.y1-8,H*F.y0+fig), syMax=hoch?H*0.8:H*(F.y1-0.01), sxMin=W*F.x0+0.4*T, sxMax=W*F.x1-0.4*T;
+      for(const o of (partner?[partner,a]:[a])){   // der Gefilmte zuletzt: er hat Vorrang
+        const zz=zfKamPunkt(o), sy=H*0.56+T*(zz[1]-k.y), sx=W*0.46+T*(zz[0]-k.x);
+        if(sy>syMax)k.y+=(sy-syMax)/T;
+        if(sy<syMin)k.y-=(syMin-sy)/T;
+        if(sx>sxMax)k.x+=(sx-sxMax)/T;
+        if(sx<sxMin)k.x-=(sxMin-sx)/T;
+      }
     }
   }
 
@@ -77607,7 +77634,7 @@ function hypot(...werte) {
   function zfIsoZoomen(delta,mx,my){
     const k=zfIsoK, T0=zfIsoStufe(), z=Math.max(ZF_ZOOM_MIN,Math.min(ZF_ZOOM_MAX,k.zoomF*Math.exp(delta*0.0015)));
     k.zoomF=Math.abs(z-1)<0.03?1:z;   // nahe 100 %: rastet auf die Regie-Stufe ein
-    k.T=(ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF;   // sofort, auch in der Pause (dann laeuft kein Kamera-Takt)
+    k.T=(k.Th||ZF_ISO_STUFEN[k.stufe]||48)*k.zoomF;   // sofort, auch in der Pause (dann laeuft kein Kamera-Takt)
     if(mx==null||my==null||!(T0>0)||!(k.T>0)||Math.abs(k.T-T0)<1e-6)return;
     const f=zfIsoRahmen(), dx=(mx-f.ox)*(1/T0-1/k.T), dy=(my-f.oy)*(1/T0-1/k.T);
     if(Math.hypot(dx,dy)<0.04&&!k.frei)return;   // Zeiger nahe der Mitte: gefuehrt bleiben
@@ -77616,11 +77643,12 @@ function hypot(...werte) {
   function zfIsoGefuehrt(){
     const k=zfIsoK; k.zoomF=1; k.frei=null; k.vx=0; k.vy=0; k.vId=null; k.id=null; k.cutBis=null; k.ansage=""; k.einstellung="Verfolgerfahrt";   // id null: die Kamera springt gleich zum Laeufer der Regie (harter Schnitt statt einer Schnittsperre)
     if(!bahnFokusAuto){ bahnFokusAuto=true; ttPanelSig=""; renderZeitfahrenPanel(); }
-    k.T=(ZF_ISO_STUFEN[k.stufe]||48);
+    k.Th=null; k.T=(ZF_ISO_STUFEN[k.stufe]||48);
     if(LAEUFER&&LAEUFER.length)zfIsoKameraUpdate(1);   // in der Pause laeuft kein Kamera-Takt: einmal hart nachziehen (sonst bleibt das Bild bis zum Weiterspielen stehen)
   }
   function zfIsoKnopfZeichnen(xr,y,xMin){
-    const man=zfIsoManuell(), txt=man?"GEFÜHRTE KAMERA":"KAMERA GEFÜHRT";
+    const man=zfIsoManuell(), txt="GEFÜHRTE KAMERA";
+    if(!man){ zfIsoKnopfHit=null; return; }   // 29.12.: der Knopf erscheint nur, wenn die Kamera frei oder gezoomt ist
     ctx.save(); ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="left";
     const b=Math.ceil(ctx.measureText(txt).width)+(man?26:14), h=18, x=Math.max(xMin,xr-b);
     zfIsoKnopfHit={x,y,b,h,text:man?"Zurück zur Regie-Kamera: Zoom und freie Kamera werden zurückgesetzt, die Kamera folgt wieder dem Rennen.":"Die Regie führt die Kamera. Strg + Mausrad zoomt, Ziehen oder Mausrad schiebt das Bild; dieser Knopf bringt alles zurück."};
@@ -77737,7 +77765,7 @@ function hypot(...werte) {
   function zfIsoKarteLage(X0,MT0,ROH,UNTEN){
     const bl=zfIsoHudBloecke(), w=zfIsoWelt(), breite=(m)=>(w.WB+w.HB)*0.5*m;
     const frei=(X,Y,b,h)=>!bl.some(r=>X-8<r.x1&&X+b+8>r.x0&&Y-32<r.y1&&Y+h+8>r.y0);
-    for(let m=MT0;m>=1.2-1e-9;m-=0.4){   // erst volle Groesse links, dann rechts, dann kleiner
+    for(let m=MT0;m>=1.0-1e-9;m-=0.3){   // erst volle Groesse links, dann rechts, dann kleiner
       const b=breite(m), h=ROH*m, Y=UNTEN-h;
       if(frei(X0,Y,b,h))return {X:X0,MT:m};
       if(frei(W-14-b,Y,b,h))return {X:W-14-b,MT:m};
@@ -77748,7 +77776,7 @@ function hypot(...werte) {
     const w=zfIsoWelt(), a=KERN_ANSICHTEN.raute, ROH=(w.WB+w.HB)*0.25+2.4, UNTEN=H-52-ZFR_PROFIL_EXTRA-8;
     // 16.12. (Chris): nichts darf sich ueberdecken: Karte samt Wort „KARTE“ sitzt unter der Spielerkarten-Spalte des HUD (links), ihre Hoehe richtet sich nach dem freien Platz
     // zwischen Spalte und Profil (Masse aus dem HUD-DOM, deshalb gilt es bei jeder HUD-Groesse und jedem Bildschirm); ohne Spalte bleibt es bei Massstab 3,0.
-    const MT0=Math.max(1.2,Math.min(3.0,(UNTEN-zfIsoKartenSpalteUnten()-30)/ROH)), lage=zfIsoKarteLage(14,MT0,ROH,UNTEN), MT=lage.MT;
+    const MT0=Math.max(1.0,0.8*Math.min(3.0,(UNTEN-zfIsoKartenSpalteUnten()-30)/ROH)), lage=zfIsoKarteLage(14,MT0,ROH,UNTEN), MT=lage.MT;
     const bx=-w.HB*0.5, by0=-1.6, bb=(w.WB+w.HB)*0.5*MT, bh=ROH*MT;
     const X=lage.X, Y=UNTEN-bh, ox=X-bx*MT, oy=Y-by0*MT;
     zfIsoKarteHit={x:X-6,y:Y-6,b:bb+12,h:bh+12,T:MT,ox,oy,punkte:[]};
@@ -77798,28 +77826,39 @@ function hypot(...werte) {
     zfIsoKnopfZeichnen(X+bb+6,Y-27,X+38);   // 19.12.: Knopf "Gefuehrte Kamera" rechts neben dem Wort KARTE, ueber dem Kartenrahmen; 16.12.: Wort ueber dem Rahmen (unten deckte das Regie-Feld es zu)
     ctx.restore();
   }
-  // Feste Plaetze am Rand (wie die Grafik einer Sportuebertragung), nie ueber den Figuren: das Regie-Feld sitzt klein links unten
-  // in der Karte, der Kopf (Naechster, Hot Seat, im Ziel) rechts unten ueber dem Profil, die Karte links unten, das Profil unten.
-  let zfIsoRegieHit=null;   // Rechteck der Kamera-Tafel in Leinwand-Pixeln samt Erklaersatz fuer den Hover
+  // DER SATZ (29.12.): statt der Kamera-Fachwoerter steht unten in der Mitte, ueber dem Hoehenprofil, in Klartext, worum es gerade geht. Nur Anzeige; liest die laufende Einstellung (64-06 zfRegZ.shot)
+  // und rechnet den Abstand beim Zeichnen neu (gezeigt = gerechnet). Solange die Kamera noch beim Vorgaenger ist, bleibt der alte Satz stehen.
+  function zfIsoSatz(){
+    const k=zfIsoK;
+    if(k.frei)return (k.satz="");
+    if(zfKontaktHalt())return (k.satz=k.grund);
+    if(k.einstellung==="Totale")return (k.satz=k.grund);
+    const Z=zfRegZ, s=Z&&Z.erster===LAEUFER[0]?Z.shot:null;
+    if(!s)return (k.satz="");
+    if(k.id!==s.id)return k.satzId===k.id?k.satz:(k.satz="");
+    const u=LAEUFER.find(o=>o.id===s.id), p=s.duell!=null?LAEUFER.find(o=>o.id===s.duell):null;
+    if(!u)return (k.satz="");
+    let t=String(s.grund||"").replace(" · ",": ");
+    if(s.art==="duell"&&p&&u.fertig==null&&p.fertig==null){
+      const d=Math.abs(p.pos-u.pos)*zfKoMeter(), m=d<1?"weniger als 1 m":Math.round(d)+" m";
+      t=d<1?u.n+" ist an "+p.n+" dran":s.holt?u.n+" holt "+p.n+" ein, noch "+m:u.n+" und "+p.n+" liegen "+m+" auseinander";
+    }
+    const w=p?zfBzPaarWert(u,p):0;
+    if(w)t=sozGruppe(w)+": "+t;
+    k.satzId=k.id; return (k.satz=t);
+  }
+  let zfIsoRegieHit=null;   // Rechteck des Satzes in Leinwand-Pixeln samt Text fuer den Hover
   function zfIsoRegieFeld(){
-    const k=zfIsoK, kh=zfIsoKarteHit;
-    ctx.save(); ctx.textAlign="left";
-    // Breite nach dem Text (bis ein Drittel des Bildes), lange Saetze brechen um statt mit "..." abgeschnitten zu werden (13.12.)
-    const kopf=k.einstellung.toUpperCase()+" · "+(k.stufe==="kontakt"?"nah":k.stufe), text=k.ansage||k.grund||"";
-    ctx.font="800 10px "+ZF_SCHRIFT; const wKopf=ctx.measureText(kopf).width;
-    ctx.font="600 9.5px "+ZF_SCHRIFT;
-    const wMax=Math.max(212,Math.min(W*0.33,330)), umbruch=(t,b)=>{ const zl=[]; let z=""; for(const wort of String(t).split(" ")){ const t2=z?z+" "+wort:wort; if(z&&ctx.measureText(t2).width>b){ zl.push(z); z=wort; } else z=t2; } if(z)zl.push(z); return zl; };
-    // HUD-Runde 1 (18.12., Punkt 5): der Dauer-Erklaersatz (k.grund) steht nur noch als Hover (Tooltip der Leinwand); sichtbar bleibt die Ueberschrift und die kurze Ansage des naechsten Schnitts
-    // HUD-Entzerrung (20.12.): die Ansage "in 0,3 s: Schnitt: <Grund>" wiederholte den Einblender der Regie; sichtbar bleibt nur "Schnitt in 0,3 s", der Satz steht im Hover.
-    const ansageKurz=k.ansage?(/^in ([\d,]+) s: /.exec(k.ansage)?"Schnitt in "+/^in ([\d,]+) s: /.exec(k.ansage)[1]+" s":k.ansage):"";
-    const textZl=ansageKurz?umbruch(ansageKurz,wMax-14).slice(0,2):[];
-    const w=Math.min(wMax,Math.max(212,wKopf+14,...textZl.map(t=>ctx.measureText(t).width+14)));
-    const zeilen=[[kopf,"#f2d75a","800 10px "]]; textZl.forEach(t=>zeilen.push([t,k.ansage?"#ff8a7a":"#e8ecf4","600 9.5px "]));
-    const h=zeilen.length*13+9, x=kh?kh.x+6:14, y=kh?kh.y+kh.h-h-6:H-170-h-5;   // 15.12. (R7): in der unteren linken Ecke der Karte statt darueber, wo die Spielerkarten links es verdeckten
-    zfIsoRegieHit={x,y,b:w,h,text:(k.ansage&&k.grund&&k.ansage!==k.grund?k.ansage+" · "+k.grund:(text||""))};
-    ctx.fillStyle="rgba(10,12,18,.8)"; zfRundRechteck(x,y,w,h,5); ctx.fill();
-    ctx.strokeStyle=k.ansage?"rgba(255,138,122,.65)":"rgba(240,235,220,.25)"; ctx.lineWidth=1; ctx.stroke();
-    zeilen.forEach((z,q)=>{ ctx.fillStyle=z[1]; ctx.font=z[2]+ZF_SCHRIFT; ctx.fillText(z[0],x+8,y+15+q*13); });
+    const t=zfIsoSatz(); zfIsoRegieHit=null;
+    if(!t)return;
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    let fs=Math.max(15,Math.round(H*0.036)); ctx.font="800 "+fs+"px "+ZF_SCHRIFT;
+    while(fs>11&&ctx.measureText(t).width>W*0.56){ fs--; ctx.font="800 "+fs+"px "+ZF_SCHRIFT; }
+    const w=Math.ceil(ctx.measureText(t).width)+26, h=fs+12, x=Math.round(W*0.5-w/2), y=H-52-ZFR_PROFIL_EXTRA-h-4;
+    zfIsoRegieHit={x,y,b:w,h,text:t};
+    ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(x,y,w,h,7); ctx.fill();
+    ctx.strokeStyle="rgba(242,215,90,.6)"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle="#f4eedc"; ctx.fillText(t,W*0.5,y+h/2+1);
     ctx.restore();
   }
   function zfIsoKopf(){
@@ -77841,33 +77880,46 @@ function hypot(...werte) {
     });
     ctx.restore();
   }
-  // Ring in Teamfarbe am Boden und drei Buchstaben darunter (kernKuerzel, B1); der Fokus mit weissem Ring. Eingelaufene nur den Ring.
+  // Wer ist gerade Thema? Der Gefilmte, sein Partner in der laufenden Einstellung und die beiden eines Kontakt-Halts. Nur sie tragen Namensschild bzw. Etikett (61-12). Nur Anzeige.
+  function zfIsoImBlick(u){
+    const h=zfKontaktHalt(); if(h)return u===h.a||u===h.b;
+    if(u.id===zfIsoK.id||u.id===bahnFokus)return true;
+    const Z=zfRegZ; return !!(Z&&Z.erster===LAEUFER[0]&&Z.duell&&(Z.duell.a===u.id||Z.duell.b===u.id));
+  }
+  // Ring in Teamfarbe am Boden; ueber dem Kopf der volle Name nur fuer die Fahrer im Blick, die uebrigen tragen ein kleines Kuerzel nur, wenn niemand in ihrer Naehe steht. Eingelaufene nur den Ring.
   function zfIsoBodenmarke(u,x,y,fertig){
-    const T=zfIsoStufe(), rx=T*0.3, ry=rx*0.5, fy=y+16, fokus=u.id===bahnFokus;
+    const T=zfIsoStufe(), rx=T*0.3, ry=rx*0.5, fy=y+16, fokus=u.id===bahnFokus, blick=!fertig&&zfIsoImBlick(u);
     ctx.save();
-    ctx.strokeStyle=fokus?"#ffffff":bahnSeitenFarbe(u.seite); ctx.lineWidth=fokus?2.4:1.6; ctx.globalAlpha=fertig?0.55:0.95;
+    ctx.strokeStyle=fokus?"#ffffff":bahnSeitenFarbe(u.seite); ctx.lineWidth=Math.max(fokus?2.4:1.6,T*(fokus?0.045:0.03)); ctx.globalAlpha=fertig?0.55:0.95;
     ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,6.283); ctx.stroke();
-    if(fokus){ ctx.strokeStyle=bahnSeitenFarbe(u.seite); ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(x,fy,rx+3,ry+1.5,0,0,6.283); ctx.stroke(); }
+    if(fokus){ ctx.strokeStyle=bahnSeitenFarbe(u.seite); ctx.lineWidth=Math.max(1.4,T*0.025); ctx.beginPath(); ctx.ellipse(x,fy,rx+T*0.06,ry+T*0.03,0,0,6.283); ctx.stroke(); }
     ctx.restore();
-    // das Kuerzel kommt erst nach der Szene (zfIsoSzeneRest): Kacheln davor wuerden es sonst uebermalen
-    if(!fertig)zfIsoMarken.push({x,y:fy+ry+Math.max(9,T*0.17)+5,t:kernKuerzel(u),farbe:fokus?"#ffffff":bahnSeitenFarbe(u.seite),px:Math.max(8,Math.round(T*0.17))});
+    // Schilder kommen erst nach der Szene (zfIsoSzeneRest): Kacheln davor wuerden sie sonst uebermalen
+    if(!fertig)zfIsoMarken.push({x,fuss:fy,y:blick?fy-T*1.7:fy+ry+Math.max(9,T*0.14),t:blick?u.n:kernKuerzel(u),blick,farbe:bahnSeitenFarbe(u.seite),px:blick?Math.max(12,Math.round(T*0.2)):Math.max(8,Math.round(T*0.13))});
   }
   function zfIsoMarkenZeichnen(){
-    ctx.save(); ctx.textAlign="center"; ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
-    // Kuerzel, die sich im dichten Feld ueberlagern (XEL ueber KRO), rutschen nach unten, bis sie frei stehen (nur Anzeige, hoechstens vier Stufen; die Figur bleibt gemeint, der Ring steht darueber)
-    // BILDRATE (16.12.): ctx.font nur setzen, wenn sich die Schrift aendert -- derselbe Wert zum 12. Mal je Bild kostete in der App (grosse Seite) je Aufruf Millisekunden.
-    const frei=[]; let marke_font=""; zfIsoMarken.sort((a,b)=>a.y-b.y||a.x-b.x);
-    for(const m of zfIsoMarken){
-      const fnt="800 "+m.px+"px "+ZF_SCHRIFT; if(fnt!==marke_font){ ctx.font=fnt; marke_font=fnt; } const w=ctx.measureText(m.t).width+4; let yy=m.y, xx=m.x;
-      // HUD Runde 3 (Z4): kein Schild liegt auf einem anderen. Erst nach unten (bis zu vier Stufen), dann seitlich daneben, zuletzt weiter nach unten (nur Anzeige).
-      const stoss=(x2,y2)=>frei.some(r=>Math.abs(r.x-x2)<(r.w+w)/2+2&&Math.abs(r.y-y2)<m.px*0.95);
-      for(let k=0;k<4&&stoss(xx,yy);k++)yy+=m.px*0.95;
-      if(stoss(xx,yy)){
-        const seit=[1,-1,2,-2].map(q=>q*(w*0.55+3)).find(dx=>!stoss(m.x+dx,m.y));
-        if(seit!=null){ xx=m.x+seit; yy=m.y; }
-        else for(let k=0;k<3&&stoss(xx,yy);k++)yy+=m.px*0.95;
-      }
-      frei.push({x:xx,y:yy,w}); ctx.strokeText(m.t,xx,yy); ctx.fillStyle=m.farbe; ctx.fillText(m.t,xx,yy);
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+    const T=zfIsoStufe(), belegt=[];
+    const schild=(m,x,y)=>{ const w=ctx.measureText(m.t).width+12; belegt.push({x,y,w,h:m.px+6}); return w; };
+    // zuerst die Namensschilder (volle Namen), untereinander versetzt, wenn zwei dicht stehen; sie bleiben im Bild und melden sich bei zfEtik an, damit spaetere Etiketten ausweichen
+    for(const m of zfIsoMarken.filter(q=>q.blick&&q.x>0&&q.x<W&&q.fuss>0&&q.y<H).sort((a,b)=>a.y-b.y||a.x-b.x)){
+      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT;
+      const w=ctx.measureText(m.t).width+14, h=m.px+8;
+      let x=Math.max(w/2+4,Math.min(W-w/2-4,m.x)), y=Math.max(h+4,m.y);
+      for(let i=0;i<4&&belegt.some(r=>Math.abs(r.x-x)<(r.w+w)/2+2&&Math.abs(r.y-y)<h);i++)y-=h+1;
+      if(y<h+4)y=h+4;
+      belegt.push({x,y,w,h}); zfEtik.push({x0:x-w/2,x1:x+w/2,y0:y-h+3,y1:y+4});
+      ctx.fillStyle="rgba(10,12,18,.84)"; zfRundRechteck(x-w/2,y-h+4,w,h,4); ctx.fill();
+      ctx.fillStyle=m.farbe; ctx.fillRect(x-w/2+2,y+3,w-4,2);
+      ctx.fillStyle="#f6f2e6"; ctx.fillText(m.t,x,y-1);
+    }
+    ctx.lineWidth=2.6; ctx.strokeStyle="rgba(8,10,14,.9)";
+    const alle=zfIsoMarken;
+    for(const m of alle){
+      if(m.blick||alle.some(o=>o!==m&&Math.abs(o.x-m.x)<T*0.8&&Math.abs(o.fuss-m.fuss)<T*0.7))continue;
+      ctx.font="800 "+m.px+"px "+ZF_SCHRIFT;
+      if(belegt.some(r=>Math.abs(r.x-m.x)<r.w/2+m.px&&Math.abs(r.y-m.y)<m.px))continue;
+      ctx.strokeText(m.t,m.x,m.y); ctx.fillStyle=m.farbe; ctx.fillText(m.t,m.x,m.y);
     }
     ctx.restore(); zfIsoMarken=[];
   }
@@ -77900,7 +77952,7 @@ function hypot(...werte) {
   function zfIsoLaeuferMerken(u,x,y,sk){ zfIsoSicht.push({id:u.id,x,y:y+16,b:12*sk,groesse:u.groesse}); }
   // Neues Rennen: Kamera und Merker zuruecksetzen (aufgerufen aus bauSpurt, 63-02). Nur Anzeige.
   function zfIsoReset(){
-    Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false,T:null,vx:0,vy:0,vId:null,vT:null});   // zoomF bleibt (Chris' Wunschzoom gilt fuer alle Etappen)
+    Object.assign(zfIsoK,{x:0,y:0,id:null,stufe:"mittel",stufeSeit:-99,cutBis:null,cutId:null,cutSeit:-99,ansage:"",grund:"",einstellung:"Totale",frei:null,welt:false,T:null,Th:null,satz:"",vx:0,vy:0,vId:null,vT:null});   // zoomF bleibt (Chris' Wunschzoom gilt fuer alle Etappen)
     zfIsoF=null; zfIsoSicht=[]; zfIsoKarteHit=null; zfIsoKnopfHit=null;
     zfLadeProzent=null;   // LADER: neues Rennen/neue Etappe = Ladestand neu
     zfIsoStreckeSetzen();   // neue Begegnung = neuer Seed (die Welt wird in zfHVorladen neu gebaut, falls sich der Schluessel aendert)
@@ -79244,23 +79296,16 @@ function hypot(...werte) {
   function zfRProfilBeschriftung(bandX,profY,yT){
     let w=null; try{ w=zfIsoWelt(); }catch(e){ return; }
     if(!w||!w.L)return;
-    let fm=0,hm=0; for(let i=0;i<=100;i++){ const h=zfHoehe(i/100); if(h>hm){ hm=h; fm=i/100; } }
     ctx.save(); ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
-    if(hm>0){
-      const vpm=(profY(0)-profY(fm))/(hm*ZF_ISO_HM), hpm=(bandX(1)-bandX(0))/w.L, k=vpm/hpm;
-      ctx.textAlign="left"; ctx.fillStyle="#97a1b3"; ctx.font="700 8px "+ZF_SCHRIFT;
-      ctx.fillText(Math.abs(k-1)<0.12?"Maßstab Höhe : Länge = 1 : 1 (echte Steilheit)":"Maßstab Höhe : Länge = "+(Math.round(k*10)/10).toString().replace(".",",")+" : 1",bandX(0)+196,yT-1);
-      ctx.font="800 9px "+ZF_SCHRIFT; ctx.textAlign="center";
-    }
-    let letzteKante=-1e9;   // HUD Runde 3 (Z2): Beschriftungen stossen nie aneinander (kurze Abschnitte nur mit Prozent, ueberlappende entfallen)
+    const schon=new Set(); let letzteKante=-1e9;   // HUD Runde 3 (Z2): Beschriftungen stossen nie aneinander (kurze Abschnitte nur mit Prozent, ueberlappende entfallen)
     for(const z of (BA().gelaende||[])){
       if(z.art!=="steigung"&&z.art!=="abfahrt")continue;
       const d=(zfHoehe(z.bis)-zfHoehe(z.von))*ZF_ISO_HM, laenge=(z.bis-z.von)*w.L, proz=Math.round(Math.abs(d)/laenge*100), m=(z.von+z.bis)/2;
       const x=bandX(m), y=Math.max(yT+11,Math.min(profY(z.von),profY(z.bis),profY(m))-9);
-      const t=(d>0?"▲ ":"▼ ")+proz+" % · "+(d>0?"+":"−")+Math.round(Math.abs(d)*10)/10+" m auf "+Math.round(laenge)+" m"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), breite=bandX(z.bis)-bandX(z.von);   // Rundfahrt: Berg und Huegel benannt (61-12)
-      let txt=t, tw=ctx.measureText(txt).width;
-      if(tw+8>breite){ txt=(d>0?"▲ ":"▼ ")+proz+" %"; tw=ctx.measureText(txt).width; }
+      const txt=(d>0?"▲ ":"▼ ")+proz+" %"+(z.h!=null&&z.art==="steigung"?(zfRfBergStufe(z)==="berg"?" · BERG":" · Hügel"):""), tw=ctx.measureText(txt).width;   // Rundfahrt: Berg und Huegel benannt (61-12)
+      if(schon.has(txt))continue;   // 29.12.: derselbe Prozentwert steht nur einmal
       if(x-tw/2-4<letzteKante+3)continue;
+      schon.add(txt);
       letzteKante=x+tw/2+4;
       ctx.fillStyle="rgba(8,10,14,.82)"; zfRundRechteck(x-tw/2-4,y-9,tw+8,12,3); ctx.fill();
       ctx.fillStyle=d>0?"#f0a070":"#8fc3f5"; ctx.fillText(txt,x,y);
@@ -79994,9 +80039,10 @@ function hypot(...werte) {
     if(stark){ ctx.strokeStyle="rgba("+farbe+","+(0.75*(1-p)).toFixed(3)+")"; ctx.lineWidth=Math.max(2,0.025*fh); ctx.beginPath(); ctx.ellipse(x,fy,rx,ry,0,0,Math.PI*2); ctx.stroke();
       ctx.fillStyle="rgba(222,200,160,"+(0.55*(1-p)).toFixed(3)+")"; const d=Math.max(3,Math.round(0.035*fh));
       for(let i=0;i<4;i++){ const q=((rennT*1.4+i/4)%1); ctx.fillRect(Math.round(x-(0.2+q*0.45)*fh),Math.round(fy-q*0.12*fh-i*0.02*fh),d,d); } }
+    if(!zfIsoImBlick(u)){ ctx.restore(); return; }   // 29.12.: Wort-Etiketten nur bei Akteur und Partner der laufenden Einstellung; Ring und Staub bleiben
     // Etikett genau ueber dem Kopf: die gemessene Oberkante der Figur (zfSpezOben, wie das Dreieck der Spezialisten), alle 0,25 Rechensekunden neu; liegt dort gerade das Dreieck, ein Stueck hoeher
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(11,Math.round(0.16*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;   // ueber dem Namensschild
     ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=sprint||fh<ZF_BZ.wortMinFh?"":zfBzPers(u).wort.toUpperCase();   // B3b: darueber klein die Persoenlichkeit (nicht beim Schlusssprint)
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
@@ -80136,44 +80182,51 @@ function hypot(...werte) {
           pers:zfBzPers(u).wort, bz:zfBzInGruppe(u,g)}; })};
     });
   }
-  // Regie fuer das Feld (nur Bild): eine laufende Abloesung ist die sichtbare Aktion (Zweier-Einstellung, der Ablosende und der, der uebernimmt); sonst wechselt die Kamera alle 7 Anzeige-s zwischen Spitze, Hauptfeld und Verfolger.
-  function zfRfR7Regie(fahrende){
+  // Regie fuer das Feld (nur Bild). 29.12.: kein Takt mehr. Die Spitze ist das Grundbild; eine Abloesung ist eine kurze Notiz (darfAbl, hoechstens alle 15 Anzeige-s), Verfolger bzw. Feldende nur,
+  // wenn die Regie ausdruecklich eine Nebenszene verlangt (neben: hoechstens jeder vierte Wechsel). Die Reihenfolge der Momente entscheidet zfRegieWahl (64-06).
+  function zfRfR7Abloesung(fahrende){
+    if(!zfRfR7An())return null;
+    const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
+    for(const g of R.gruppen){
+      for(let k=0;k<g.length;k++){
+        const u=g[k], s=zfRfR7W.get(u);
+        if(!(s&&s.aus&&rennT<s.aus.bis&&u.pos<0.85&&g.length>=3&&fahrende.includes(u)))continue;
+        const p=s.aus.ueber!=null?g[k-1]:g[k+1]; if(!p||!fahrende.includes(p))continue;
+        return {id:u.id,duell:p.id,regel:5,abl:true,art:"abl",grund:"Ablösung · "+u.n+" geht aus dem Wind, "+p.n+" übernimmt"};
+      }
+    }
+    return null;
+  }
+  function zfRfR7Regie(fahrende,neben){
     if(!zfRfR7An())return null;
     const R=zfRfR7Rn.get(LAEUFER); if(!R||!R.gruppen.length)return null;
     const gr=R.gruppen.filter(g=>g.some(u=>fahrende.includes(u)));
-    for(const g of gr){
-      for(let k=0;k<g.length;k++){
-        const u=g[k], s=zfRfR7W.get(u);
-        if(!(s&&s.aus&&rennT<s.aus.bis&&u.pos<0.85&&g.length>=3))continue;
-        const p=s.aus.ueber!=null?g[k-1]:g[k+1]; if(!p)continue;
-        return {id:u.id,duell:p.id,regel:5,abl:true,grund:"Ablösung · "+u.n+" geht aus dem Wind, "+p.n+" übernimmt"};
-      }
-    }
     if(!gr.length)return null;
     let gross=0; gr.forEach((g,i)=>{ if(g.length>gr[gross].length)gross=i; });
-    const slot=Math.floor(rennT/zfSimVon(7))%3, m=(g)=>g[Math.floor(g.length/2)];
-    if(slot===0||gr.length===1&&gr[0].length<2){ const u=gr[0][0]; return {id:u.id,regel:6,feld:true,grund:"Spitze · "+u.n+" führt"+(gr[0].length>1?" eine Gruppe von "+gr[0].length:"")}; }
-    if(slot===1){ const g=gr[gross], u=m(g); return {id:u.id,regel:6,feld:true,grund:(gross===0&&g.length>=ZF_RF_R7.feldMin?"Hauptfeld":"Feld")+" · "+g.length+" Läufer, "+u.n+" mittendrin"}; }
-    if(gr.length>1){ const g=gr[gross===0?1:Math.min(gr.length-1,gross+1)]||gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,grund:"Verfolger · "+u.n+" führt "+(g.length>1?"eine Gruppe von "+g.length:"allein")}; }
-    const g=gr[0], u=g[g.length-1]; return {id:u.id,regel:6,feld:true,grund:"Feld · "+u.n+" am Ende der Gruppe"};
+    if(neben){
+      if(gr.length>1){ const g=gr[1], u=g[0]; return {id:u.id,regel:6,feld:true,art:"verfolger",grund:"Verfolger · "+u.n+(g.length>1?" führt eine Gruppe von "+g.length:" jagt allein hinterher")}; }
+      const g=gr[gross], u=g[g.length-1]; if(g.length>=3)return {id:u.id,regel:6,feld:true,art:"ende",grund:"Feld · "+u.n+" am Ende der Gruppe"};
+    }
+    const u=gr[0][0], imZiel=LAEUFER.filter(o=>o.fertig!=null).length;   // sind schon Fahrer im Ziel, fuehrt auf der Strecke niemand mehr: es geht um den naechsten Platz
+    return {id:u.id,regel:6,feld:true,art:"spitze",grund:imZiel?"Noch unterwegs · "+u.n+" läuft um Platz "+(imZiel+1):"Spitze · "+u.n+" führt"+(gr[0].length>1?" eine Gruppe von "+gr[0].length:"")};
   }
-  // Kamera (61-09): bei einer Feld-Einstellung die Mitte der Gruppe des Gefilmten, weit genug, dass die Gruppe ins Bild passt; sonst null
+  // Kamera (61-09): bei einer Feld-Einstellung die Gruppe des Gefilmten, so gross wie moeglich (Stufe mittel bis nah). Passt die ganze Gruppe nicht auf mittel, nimmt sie lieber zwei bis vier Fahrer gross als alle klein
+  // (voll=false, die Einstellung heisst dann "Ausschnitt"). null, wenn niemand in Bildweite ist: die Kamera folgt dem Gefilmten wie sonst.
   function zfRfR7Feldbild(ak){
     const R=zfRfR7Rn.get(LAEUFER); if(!R)return null;
     const g=R.gruppen.find(q=>q.includes(ak)); if(!g||g.length<2)return null;
-    // 21.12. (Sichtung: bei weit gezogenem Feld "Gruppenbild weit" mit winzigen Figuren): die Kamera bleibt auf "mittel" und nimmt von der Gruppe so viele, wie in 70 % der Bildbreite und 34 % der Bildhoehe passen,
-    // der Reihe nach vom Gefilmten aus (die Naechsten zuerst); die uebrigen laufen am Bildrand ein oder aus. Nur Kamera, keine Wertung.
-    const T=ZF_ISO_STUFEN.mittel, bw=W*0.7/T, bh=H*0.34/T, za=zfIsoLaeuferZiel(ak);
-    const pt=g.map(o=>({o,q:zfIsoLaeuferZiel(o)})).sort((p,q)=>Math.hypot(p.q[0]-za[0],p.q[1]-za[1])-Math.hypot(q.q[0]-za[0],q.q[1]-za[1])||p.o.id-q.o.id);
-    let x0=za[0],x1=za[0],y0=za[1],y1=za[1],n=1;
-    for(const p of pt){
-      if(p.o===ak)continue;
-      const a0=Math.min(x0,p.q[0]), a1=Math.max(x1,p.q[0]), b0=Math.min(y0,p.q[1]), b1=Math.max(y1,p.q[1]);
-      if(a1-a0>=bw||b1-b0>=bh)continue;
-      x0=a0; x1=a1; y0=b0; y1=b1; n++;
+    const alle=g.filter(o=>o.fertig==null).map(o=>({o,q:zfKamPunkt(o)}));
+    if(alle.length<2)return null;
+    const min=ZF_ISO_STUFEN.mittel-4, ganz=zfKamPasst(alle.map(p=>p.q),ZF_ISO_STUFEN.nah,min);
+    if(ganz)return {T:ganz.T,cx:ganz.cx,cy:ganz.cy,n:alle.length,voll:true};
+    const za=zfKamPunkt(ak), rest=alle.filter(p=>p.o!==ak).sort((p,q)=>Math.hypot(p.q[0]-za[0],p.q[1]-za[1])-Math.hypot(q.q[0]-za[0],q.q[1]-za[1])||p.o.id-q.o.id), pkte=[za];
+    let f=null;
+    for(const p of rest){
+      if(pkte.length>=4)break;
+      const q=zfKamPasst(pkte.concat([p.q]),ZF_ISO_STUFEN.nah,min);
+      if(q){ pkte.push(p.q); f=q; }
     }
-    if(n<2)return null;   // niemand in Bildweite: die Kamera folgt dem Gefilmten wie sonst
-    return {x:0.5*(x0+x1),y:0.5*(y0+y1),stufe:"mittel",n};
+    return f?{T:f.T,cx:f.cx,cy:f.cy,n:pkte.length,voll:false}:null;
   }
   // Bild: kleines Etikett ueber dem Kopf (ABLOESUNG blau beim Ausscherenden, FUEHRT weiss beim Vordersten des Hauptfelds); sonst nichts
   function zfRfR7Zeichnen(u,x,y,sk,arg){
@@ -80181,10 +80234,10 @@ function hypot(...werte) {
     const s=zfRfR7W.get(u), R=zfRfR7Rn.get(LAEUFER); if(!s||!R)return;
     const loest=s.aus&&rennT<s.aus.bis;
     let fuehrt=false; if(!loest&&s.fuehrt!=null){ const g=R.gruppen.find(q=>q[0]===u); fuehrt=!!g&&g.length>=ZF_RF_R7.feldMin; }
-    if(!loest&&!fuehrt)return;
+    if(!loest&&!fuehrt||!zfIsoImBlick(u))return;
     const fh=52.5*sk, txt=loest?"ABLÖSUNG":"FÜHRT", hex=loest?"#9ad0ff":"#e9eef5";
     let st=zfRfR6Kopf.get(u); if(!st||rennT-st.t>0.25||rennT<st.t){ let oben=y+16-(16+36.5)*sk; try{ if(arg)oben=zfSpezOben(arg,y,sk); }catch(err){} st={t:rennT,off:y-oben}; zfRfR6Kopf.set(u,st); }
-    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0);
+    let fs=Math.max(10,Math.round(0.14*fh)), dreieck=zfAbAn()&&zfSpezAktiv().includes(u.n), ty=y-st.off-0.06*fh-fs*0.62-(dreieck?0.3*fh:0)-Math.max(12,zfIsoStufe()*0.2)-8;
     ctx.save(); ctx.font="700 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const pw=loest&&fh>=ZF_BZ.wortMinFh?zfBzPers(u).wort.toUpperCase():"";   // B3b: bei der Abloesung darueber klein die Persoenlichkeit
     const w=Math.max(ctx.measureText(txt).width,pw?ctx.measureText(pw).width*0.78:0)+fs*0.9, extra=pw?fs*0.9:0;
@@ -98844,13 +98897,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // `bahnFokus` (wie schon die J2-Regie und der Kontakt-Halt) und der Anzeige-Zustand `zfRegZ` (modulweit, NICHT an Laeufer- oder Spielerobjekten, Fingerabdruck).
   // Kein rr(). Zeiten fuer Zuschauer in Zuschauzeit (bahnRealSek); Dauern der Anzeige sind Zuschauzeit und werden mit zfSimVon in Rechenzeit umgerechnet.
   let zfRegZ=null;
-  const ZF_REGIE=Object.freeze({minS:4, entscheidungAb:0.85, platzNaheS:1.0, duellM:8, duellBildE:4, messpunktNahe:0.03, ruhigS:20, tabelleS:6, tabelleMax:3,
+  const ZF_REGIE=Object.freeze({minS:4, entscheidungAb:0.85, platzNaheS:1.0, duellM:12, duellEng:3, fuehrM:0.6, fwS:7, ablS:15, nebenJe:4, messpunktNahe:0.03, ruhigS:20, tabelleS:6, tabelleMax:3,
     einbS:3.8, einbLetzteS:4.6, einbWarteS:2.5, geistAb:0.75, geistNaheS:1.5, knappS:0.5});
   const zfSimVon=(zs)=>zs/Math.max(1e-6,bahnRealSek(1));
   const zfAbstText=(realS)=>(realS<0?"−":"+")+Math.abs(realS).toFixed(1).replace(".",",")+" s";
   function zfRegZustand(){
     if(!zfRegZ||zfRegZ.erster!==LAEUFER[0]||rennT<zfRegZ.t-0.5){
-      zfRegZ={erster:LAEUFER[0], t:rennT, gemeldet:new Set(), einb:null, warte:null, einbEnde:-99, tabelle:null, tabAnz:0, ruhe:0, tRuhe:null, ent:null,
+      zfRegZ={erster:LAEUFER[0], t:rennT, gemeldet:new Set(), einb:null, warte:null, einbEnde:-99, tabelle:null, tabAnz:0, ruhe:0, tRuhe:null, ent:null, shot:null, front:null, fw:null, fwT:null, luecke:new Map(), ablT:null, wechsel:0,
         seit:-99, id:null, regel:0, grund:"", halt:null, duell:null, geist:null, pulse:null};
     }
     zfRegZ.t=rennT; return zfRegZ;
@@ -98956,7 +99009,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // 61-12 (R3): Feld-Etappe der Rundfahrt = Massenstart; die Spitze auf den letzten Metern ist das Bild (Zielbogen und Ziellinie im Blick), bis sie im Ziel ist. Nur Regie, keine Rechnung.
     if(zfRfGridAn()&&!reihe.some(r=>r.art==="ziel")){
       const spitze=[...fahrende].sort((a,b)=>b.pos-a.pos)[0];
-      if(spitze&&spitze.pos>=ZF_REGIE.entscheidungAb)return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
+      const zweite=[...fahrende].sort((a,b)=>b.pos-a.pos)[1], allein=spitze&&zweite&&(spitze.pos-zweite.pos)*zfKoMeter()>10;   // weit allein vorn: erst auf den letzten Metern zum Zieleinlauf, bis dahin zeigt die Regie das Rennen dahinter
+      if(spitze&&spitze.pos>=(allein?0.95:ZF_REGIE.entscheidungAb))return {id:spitze.id,regel:3,grund:"Zieleinlauf · "+spitze.n+" führt das Feld ins Ziel"};
     }
     // Regel 2: Entscheidung
     const gap=Math.abs(A.seiten[0]-A.seiten[1]);
@@ -98974,11 +99028,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       fertigeZeiten.forEach((t,i)=>{ const d=Math.abs(e.zeit-t); if(d<=ZF_REGIE.platzNaheS&&(!c3||d<c3.d))c3={d,id:u.id,platz:i+1,u}; });
     }
     if(c3)return {id:c3.id,regel:3,grund:"Zieleinlauf · es geht um Platz "+c3.platz};
+    // 29.12. (Regie auf die Geschichte statt im Takt): Fuehrungswechsel > Angriff > engstes Duell > Messpunkt > Abloesung (kurze Notiz) > Spitze; Verfolger bzw. Feldende hoechstens jeder vierte Wechsel
+    const lauf=(id)=>fahrende.find(o=>o.id===id);
+    // Fuehrungswechsel auf der Strecke (zfFuehrungPruefen, nur Anzeige-Zustand in Z)
+    if(Z.fw&&rennT<Z.fw.bis){ const n=lauf(Z.fw.neu), a=lauf(Z.fw.alt); if(n&&a)return {id:n.id,duell:a.id,regel:5,art:"fw",grund:(zfRfGridAn()?"Führungswechsel · ":"Überholt · ")+n.n+" zieht an "+a.n+" vorbei"}; }
     // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
-    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag)return ag; }
-    // R7 (61-12): Abloesung im Hauptfeld (Zweier-Einstellung), sonst Wechsel zwischen Spitze, Hauptfeld und Verfolgern im Takt von sieben Anzeige-Sekunden
-    if(zfRfGridAn()){ const fr=zfRfR7Regie(fahrende); if(fr)return fr; }
-    // Regel 4: Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
+    if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag){ ag.art="angriff"; return ag; } }
+    // Engstes Duell: ein Verfolger dicht hinter dem Vordermann (bis 12 m), bevorzugt wer aufholt und in der Spitzengruppe bzw. um einen Platz kaempft
+    const nebenDran=Z.wechsel%ZF_REGIE.nebenJe===ZF_REGIE.nebenJe-1;
+    // In der Feld-Etappe folgt auf ein Duell erst wieder ein Bild der Gruppe (ausser dasselbe Paar laeuft weiter): Geschichte und Ueberblick wechseln sich ab
+    { const d=zfDuellFinden(Z,fahrende), nachDuell=!!(Z.shot&&Z.shot.art==="duell"&&d&&(Z.shot.id!==d.id||Z.shot.duell!==d.duell));
+      if(d&&!(zfRfGridAn()&&(nebenDran||nachDuell)))return d; }
+    // Messpunkt-Moment (zwei Sekunden vorher, wenn der Fahrer am letzten Messpunkt hoechstens 3 % hinter der besten Zeit lag)
     const cps=BA().zwischenzeiten||[];
     let c4=null;
     for(const u of fahrende){
@@ -98990,20 +99051,44 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(bis<0||bis/vS>zfSimVon(2))continue;
       if(!c4||abw<c4.abw)c4={abw,id:u.id,u,k:kn};
     }
-    if(c4)return {id:c4.id,regel:4,grund:"Messpunkt "+(c4.k+1)+" · "+c4.u.n+" lag zuletzt knapp an der Bestzeit"};
-    // Regel 5: enges Duell auf der Strecke (in der Rechnung nahe beieinander; im Bild prueft die Kamera denselben Abstand)
-    let c5=null;
-    for(let i=0;i<fahrende.length;i++)for(let j=i+1;j<fahrende.length;j++){
-      const a=fahrende[i], b=fahrende[j], d=Math.abs(a.pos-b.pos)*ZF_KO.weltM;
-      if(d<=ZF_REGIE.duellM&&(!c5||d<c5.d))c5={d,a:a.pos<b.pos?a:b,b:a.pos<b.pos?b:a};
-    }
-    if(c5)return {id:c5.a.id,regel:5,duell:c5.b.id,grund:"Duell · "+c5.a.n+" holt "+c5.b.n+" ein ("+Math.round(c5.d)+" m)"};
-    // Regel 6: der Fahrende mit dem besten Live-Platz; ohne belastbare Hochrechnung der, der am laengsten faehrt
+    if(c4&&!zfRfGridAn())return {id:c4.id,regel:4,art:"mp",grund:"Messpunkt "+(c4.k+1)+" · "+c4.u.n+" lag zuletzt knapp an der Bestzeit"};
+    // Abloesung im Hauptfeld: kurze Notiz, hoechstens alle 15 Anzeige-s
+    if(zfRfGridAn()&&(Z.ablT==null||rennT-Z.ablT>=zfSimVon(ZF_REGIE.ablS))){ const a=zfRfR7Abloesung(fahrende); if(a)return a; }
+    // Grundbild: Spitze (Feld-Etappe: gelegentlich Verfolger bzw. Ende)
+    if(zfRfGridAn()){ const fr=zfRfR7Regie(fahrende,nebenDran); if(fr)return fr; }
     let c6=null;
     for(const u of fahrende){ const e=nach(u); if(e&&e.platz!=null&&(!c6||e.platz<c6.e.platz))c6={u,e}; }
-    if(c6)return {id:c6.u.id,regel:6,grund:"Beste Zwischenzeit · "+c6.u.n+" liegt auf Platz "+c6.e.platz};
+    if(c6)return {id:c6.u.id,regel:6,art:"spitze",grund:"Beste Zwischenzeit · "+c6.u.n+" liegt auf Platz "+c6.e.platz};
     const alt=[...fahrende].sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
-    return alt?{id:alt.id,regel:6,grund:"Der nächste Fahrer auf der Strecke"}:null;
+    return alt?{id:alt.id,regel:6,art:"spitze",grund:fahrende.length===1?alt.n+" ist allein auf der Strecke":"Der nächste Fahrer auf der Strecke · "+alt.n}:null;
+  }
+  // FUEHRUNGSWECHSEL (nur Anzeige-Zustand in Z, nie am Laeufer): wer vorn auf der Strecke ist. Ein Wechsel zaehlt, wenn der Neue den bisherigen Vordersten um mindestens 0,6 m ueberholt hat und
+  // beide noch laufen; kein Wechsel, nur weil der Vorderste ins Ziel kommt, und keiner in den ersten 10 % (Start-Gedraenge). Hoechstens einer je fwS Anzeige-s.
+  function zfFuehrungPruefen(Z,fahrende){
+    if(LAEUFER.some(o=>o.fertig!=null)){ Z.front=null; Z.fw=null; return; }   // ab dem ersten Zieleinlauf gibt es auf der Strecke keine Fuehrung mehr
+    const spitze=fahrende.reduce((b,u)=>(u.pos>=0.1&&(!b||u.pos>b.pos))?u:b,null);
+    if(!spitze)return;
+    const alt=Z.front!=null?fahrende.find(o=>o.id===Z.front):null;
+    if(!alt){ Z.front=spitze.id; return; }
+    if(spitze===alt||(spitze.pos-alt.pos)*zfKoMeter()<ZF_REGIE.fuehrM)return;
+    Z.front=spitze.id;
+    if(Z.fwT==null||rennT-Z.fwT>=zfSimVon(ZF_REGIE.fwS)){ Z.fwT=rennT; Z.fw={neu:spitze.id,alt:alt.id,bis:rennT+zfSimVon(ZF_REGIE.fwS)}; }
+  }
+  // ENGSTES DUELL: Nachbarn auf der Strecke bis duellM Meter. "Schrumpft" misst sich gegen den Abstand von vor etwa 1,5 Anzeige-s (Z.luecke). Gewichtet: Abstand, Position (vorn zaehlt), Aufholen; die laufende Paarung bleibt.
+  function zfDuellFinden(Z,fahrende){
+    const reihe=[...fahrende].sort((a,b)=>b.pos-a.pos||a.id-b.id), L=zfKoMeter(), cur=Z.shot&&Z.shot.art==="duell"?Z.shot:null;
+    let best=null;
+    for(let i=1;i<reihe.length;i++){
+      const v=reihe[i-1], u=reihe[i], d=(v.pos-u.pos)*L, key=u.id*4096+v.id;
+      let h=Z.luecke.get(key);
+      if(!h){ h={d,t:rennT,schrumpft:false}; Z.luecke.set(key,h); }
+      else if(rennT-h.t>=zfSimVon(1.5)){ h.schrumpft=d<h.d-0.15; h.d=d; h.t=rennT; }
+      // Feld-Etappe: nur ein echtes Aufholen (ab 1,2 m), sonst waere im Peloton immer "Duell"; im Zeitfahren zaehlt auch dicht an dicht (bis 3 m)
+      if(d>ZF_REGIE.duellM||u.pos<0.05||!(zfRfGridAn()?h.schrumpft&&d>=1.2:h.schrumpft||d<=ZF_REGIE.duellEng))continue;
+      const punkte=d+1.2*(i-1)+(h.schrumpft?0:5)-(cur&&cur.id===u.id&&cur.duell===v.id?2.5:0);
+      if(!best||punkte<best.punkte)best={punkte,u,v,d,holt:h.schrumpft};
+    }
+    return best?{id:best.u.id,duell:best.v.id,regel:5,art:"duell",holt:best.holt,grund:"Duell · "+best.u.n+(best.holt?" holt "+best.v.n+" ein":" und "+best.v.n)+" ("+Math.round(best.d)+" m)"}:null;
   }
   // Wird in jedem Anzeigeschritt aufgerufen (updateHudBahn). Ereignisse laufen immer, der Kamerawechsel nur im Auto-Modus und ohne Kontakt-Halt.
   function zfRegieSchritt(){
@@ -99016,15 +99101,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(done||!fahrende.length){ Z.regel=0; Z.tabelle=null; Z.ruhe=0; return; }
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
+    zfFuehrungPruefen(Z,fahrende);
     const w=(bahnFokusAuto&&!halt)?zfRegieWahl(Z,A,fahrende,offen):null;
-    const fok=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
-      const minSim=zfSimVon(ZF_REGIE.minS), imFokus=fok&&fok.fertig==null&&(fok.startT||0)<=rennT;
-      // mindestens 4 s auf einer Einstellung; sofort nur, wenn der bisherige Fahrer nicht mehr fahren kann oder Entscheidung/Zieleinlauf anstehen
-      const wechsel=w.id!==bahnFokus&&(!imFokus||rennT-Z.seit>=minSim||(w.regel<=3&&Z.regel>3)||(w.angriff&&!Z.angriff)||(w.abl&&!Z.abl));
-      if(wechsel){ bahnFokus=w.id; Z.seit=rennT; ttRegieSeit=rennT; }
-      if(w.id===bahnFokus){ Z.id=w.id; Z.regel=w.regel; Z.grund=w.grund; Z.angriff=!!w.angriff; Z.abl=!!w.abl; Z.feld=!!w.feld; if(w.regel===5&&w.duell!=null)Z.duell={a:w.id,b:w.duell}; }
+      // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
+      const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
+      const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
+      if(gleich&&curOk)Z.shot=w;
+      else if(!curOk||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
+        if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
+        Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
+      }
+      const sh=Z.shot;
+      if(bahnFokus!==sh.id){ bahnFokus=sh.id; ttRegieSeit=rennT; }
+      Z.id=sh.id; Z.regel=sh.regel; Z.grund=sh.grund; Z.angriff=!!sh.angriff; Z.abl=!!sh.abl; Z.feld=!!sh.feld; if(sh.regel===5&&sh.duell!=null&&da(sh.duell))Z.duell={a:sh.id,b:sh.duell};
     } else if(!bahnFokusAuto||halt){ Z.regel=halt?1:0; Z.id=null; }
     // Bestzeit-Geist: letztes Viertel des gerade gefilmten Fahrers, nur wenn es um einen Platz oder den Teamsieg geht (Chris, 13.12.)
     const f=bahnFokus!=null?LAEUFER.find(o=>o.id===bahnFokus):null, hs=bahnHotSeat();
@@ -99169,7 +99260,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         rechnungM:+(Math.abs(K.a.pos-K.b.pos)*zfKoMeter()).toFixed(2), bodenM:fa&&fb?+Math.hypot(fa[0]-fb[0],fa[1]-fb[1]).toFixed(2):null, bildPx:+Math.hypot(p.x-q.x,p.y-q.y).toFixed(1), figPx:+(64*zfIsoFigur()).toFixed(1),
         imBild:[zfSupKImBild(K.a),zfSupKImBild(K.b)]}; },
     zfIsoProbe:()=>({an:zfIso(), stufe:zfIsoK.stufe, T:zfIsoStufe(), einstellung:zfIsoK.einstellung, grund:zfIsoK.grund, ansage:zfIsoK.ansage, frei:!!zfIsoK.frei, zoomF:+zfIsoK.zoomF.toFixed(3), knopf:zfIsoKnopfHit?{x:zfIsoKnopfHit.x,y:zfIsoKnopfHit.y,b:zfIsoKnopfHit.b,h:zfIsoKnopfHit.h}:null, manuell:zfIsoManuell(),
-      kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
+      satz:zfIsoK.satz, figurPx:+(64*zfIsoFigur()).toFixed(1), kamera:[zfIsoK.x,zfIsoK.y], ziele:LAEUFER.map(u=>{ const z=zfIsoLaeuferZiel(u); return [u.id,+z[0].toFixed(2),+z[1].toFixed(2)]; }), folgt:zfIsoK.id, fokus:bahnFokus, auto:bahnFokusAuto, rennT, fig:+(64*zfIsoFigur()).toFixed(1), bild:zfIsoSicht.map(q=>({...q})), karte:zfIsoKarteHit?{x:zfIsoKarteHit.x,y:zfIsoKarteHit.y,b:zfIsoKarteHit.b,h:zfIsoKarteHit.h}:null}),
     // Welt-Daten fuer Pruefungen: Masse, hoechste und tiefste Stufe, Weglaenge
     // Welt-Id erzwingen (QA, "hoellenschlund" | "standard"; null = Wahl nach Kulisse); gibt die Welt-Daten zurueck (H2: welt, gemalt, atlas gebacken)
     zfStrecke:(k)=>{ if(k!==undefined)zfIsoStreckeQa=(k===null||k==="")?null:String(k); const w=zfIsoWelt(); try{ draw(); }catch(e){} return {gemalt:!!w.gemalt,schluessel:zfIsoStreckeSchluessel(),atlas:!!w.atlas,erzeugt:(w.thema&&w.thema.gemalt&&w.thema.gemalt.erzeugt)||null}; },   // Strecke aus Seed (61-09): "fest" = alte Strecke, Text = Seed, null = aus dem Spiel
