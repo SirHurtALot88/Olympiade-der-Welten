@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseMonat, parseWindowDays } from "./filter";
+import { parseMonat, parseWindowDays, parseZeige } from "./filter";
 
 describe("Zeitfenster der Bestellliste", () => {
   it("mindestens 31 Tage, höchstens 400", () => {
@@ -19,5 +19,15 @@ describe("Monat der Bestellliste", () => {
     expect(parseMonat("2026-3")).toBeNull();
     expect(parseMonat("1999-01")).toBeNull();
     expect(parseMonat(undefined)).toBeNull();
+  });
+});
+
+describe("Angezeigte Tage der Bestellliste", () => {
+  it("zuerst 10 Tage, in Schritten mehr, höchstens das Fenster", () => {
+    expect(parseZeige(undefined)).toBe(10);
+    expect(parseZeige("3")).toBe(10);
+    expect(parseZeige("30")).toBe(30);
+    expect(parseZeige("9999")).toBe(400);
+    expect(parseZeige("x")).toBe(10);
   });
 });

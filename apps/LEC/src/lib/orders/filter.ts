@@ -12,3 +12,11 @@ export function parseMonat(raw: string | string[] | undefined): string | null {
   const v = Array.isArray(raw) ? raw[0] : raw;
   return typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) && v >= "2020-01" ? v : null;
 }
+
+/** So viele Tage zeigt die Liste zuerst („?zeige=20“ mehr); die Summen oben rechnen immer das ganze Fenster. */
+export const ORDER_DAYS_SHOWN = 10;
+export function parseZeige(raw: string | string[] | undefined): number {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  if (!Number.isFinite(n)) return ORDER_DAYS_SHOWN;
+  return Math.min(ORDER_WINDOW_MAX, Math.max(ORDER_DAYS_SHOWN, Math.round(n)));
+}
