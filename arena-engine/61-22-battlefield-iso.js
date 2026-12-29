@@ -560,10 +560,11 @@
     for(const p of plan.liste){
       const e=p.e, an=(t-p.t)/1.1; if(an<0||an>=1)continue;
       const al=an<0.7?1:(1-an)/0.3;
-      if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(!o)continue; const [gx,gy]=bfiWelt(o.x,o.y), q=S(bfiP(kr,gx,gy)); schreib(q[0],q[1]-34-an*14,BFI_ORT_KURZ(e.side)+" nimmt "+o.name,kampfSeitenFarbe(e.side),17,al); continue; }
+      if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(!o||(bfiDuJetzt&&bfiCam.z>1.35))continue; /* nah: steht am Rand */ const [gx,gy]=bfiWelt(o.x,o.y), q=S(bfiP(kr,gx,gy)); schreib(q[0],q[1]-34-an*14,BFI_ORT_KURZ(e.side)+" nimmt "+o.name,kampfSeitenFarbe(e.side),17,al); continue; }
       if(e.typ==="daneben"||e.typ==="bund"||e.typ==="bundende")continue;
       const idx=e.typ==="atem"||e.typ==="position"||e.typ==="respawn"?e.wer:e.ziel;
       const Z=je.get(idx); if(!Z)continue;
+      if(bfiDuJetzt&&bfiCam.z>1.35&&idx!==bfiDuJetzt.a&&idx!==bfiDuJetzt.z)continue;
       if(e.typ==="leer"||e.typ==="position"){ const k=e.typ+idx; if(gesagt.has(k))continue; gesagt.add(k); }
       const n=zahl.get(idx)||0; zahl.set(idx,n+1);
       const q=S(bfiP(kr,Z.gx,Z.gy)), x=q[0]+(n%2?14:-2)*(n?1:0), y=q[1]-56*kr.fig*bfiCam.z-an*22-n*(bfiCam.z>1.35?22:15);
@@ -580,75 +581,94 @@
   }
 
   // ---- REGIE (29.12.): nah an den entscheidenden Kampf, lange halten, dazwischen kurze Totale ---------------------------------
-  // Der ganze Ablauf steht im Protokoll, also wird der Schnittplan einmal daraus gebaut (nur Anzeige): je Abschnitt gewinnt der Ort
-  // mit dem groessten Gewicht (K.o. vor Einnahme vor Treffer). Der laufende Ort bekommt einen Bonus, damit die Kamera nicht springt.
-  const BFI_ZOOM_MAX=1.25, BFI_ZOOM_NAH=2.7, BFI_ZOOM_MIN=1.7;
-  const BFI_BLOCK=2.6, BFI_TOTALE=0.7, BFI_HOECHSTENS=2;          // Kampfsekunden (Bildschirm = mal 2,4)
-  const BFI_GEWICHT=Object.freeze({ko:5,erobert:4,verrat:8,schwachstelle:2,treffer:1,atem:2,daneben:0.3,leer:0.3});
-  const bfiRegieSpeicher=new WeakMap();
-  // Das Duell einer Einstellung: der schwerste Schlag im Abschnitt an diesem Ort, K.o. zuerst.
-  function bfiPaar(plan,ort,t0,t1){
-    let best=null, bw=-1;
-    for(const p of plan.liste){
-      if(p.ort!==ort||p.von!==ort||p.t<t0+0.2||p.t>=t1-0.2||!(p.schlag)||p.e.typ==="daneben"||p.e.typ==="leer")continue;   // nur Duelle am selben Ort
-      const ko=plan.liste.some(q=>q.e.typ==="ko"&&q.e.ziel===p.e.ziel&&q.t>=p.t&&q.t<p.t+1.5);
-      const w=(ko?100:0)+(/^(nahkampf|assassine)$/.test((KP.pod.replay.g.rollen||[])[p.e.wer]||"")?40:0)+(p.e.typ==="verrat"?50:p.e.typ==="schwachstelle"?20:0)+(p.e.wucht||0);
-      if(w>bw){ bw=w; best=p; }
+  const BFI_ZOOM_MAX=1.25, BFI_ZOOM_NAH=2.7;
+  const BFI_DAUER=3.0, BFI_TOTALE=0.6, BFI_HOECHSTENS=2;          // Kampfsekunden (Bildschirm = mal 2,4)
+  const BFI_WEITE_NAH=4.6, BFI_WEITE_FERN=6.0;                  // Reichweite in Welteinheiten: nur solche Paare werden gezeigt
+  // Das gezeigte Duell bekommt Luft: die beiden stehen mindestens eine Figurenbreite nebeneinander, Umstehende weichen aus (nur Bild).
+  function bfiDuellPlatz(kr,liste,du){
+    if(!du)return;
+    const A=liste.find(e=>e.u.bfIdx===du.a), Z=liste.find(e=>e.u.bfIdx===du.z); if(!A||!Z||A.u.down||Z.u.down)return;
+    const w=bfiGlatt((t-Math.max(du.seit,bfiDu.totalBis))/0.4);
+    const schieb=(e,dx,dy)=>{ const [ax,ay]=bfiVonBild(kr,dx*w,dy*w); e.gx=Math.max(0.6,Math.min(BFI_N-0.6,e.gx+ax)); e.gy=Math.max(0.6,Math.min(BFI_N-0.6,e.gy+ay)); };
+    let a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy);
+    const seite=a[0]<=z[0]?-1:1, luecke=72*kr.fig-Math.abs(a[0]-z[0]);
+    if(luecke>0){ schieb(A,seite*luecke/2,0); schieb(Z,-seite*luecke/2,0); a=bfiP(kr,A.gx,A.gy); z=bfiP(kr,Z.gx,Z.gy); }
+    for(const e of liste){
+      if(e===A||e===Z||e.u.down)continue;
+      const q=bfiP(kr,e.gx,e.gy);
+      for(const m of [a,z]){
+        const dx=q[0]-m[0], dy=q[1]-m[1], n=Math.hypot(dx/(52*kr.fig),dy/(44*kr.fig));
+        if(n>=1)continue;
+        schieb(e,(dx>=0?1:-1)*(1-n)*52*kr.fig,(dy>=0?1:-1)*(1-n)*20*kr.fig); break;
+      }
     }
-    return best&&[best.e.wer,best.e.ziel];
   }
-  function bfiRegie(plan){
-    let R=bfiRegieSpeicher.get(plan); if(R)return R;
-    const shots=[], ende=(KP.pod.replay&&KP.pod.replay.ende)||0, ab=BF_REPLAY_ANMARSCH;
-    shots.push({t0:0,t1:ab,ort:null});
-    let letzter=null, gleiche=0;
-    for(let t0=ab;t0<ende-1.5;t0+=BFI_BLOCK){
-      const t1=Math.min(ende-1.5,t0+BFI_BLOCK), summe=new Map();
-      for(const p of plan.liste){ if(p.t<t0||p.t>=t1||p.ort==null)continue; const g=BFI_GEWICHT[p.e.typ]; if(g)summe.set(p.ort,(summe.get(p.ort)||0)+g); }
-      // Hoechstens zwei Abschnitte am selben Ort, dann kommt ein anderer Kampf dran.
-      const wahl=[...summe].filter(([o])=>!(o===letzter&&gleiche>=BFI_HOECHSTENS)&&bfiPaar(plan,o,t0,t1)).sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0];
-      if(!wahl){ shots.push({t0,t1,ort:null}); letzter=null; gleiche=0; continue; }
-      const ort=wahl[0], paar=bfiPaar(plan,ort,t0,t1), wechsel=ort!==letzter;
-      gleiche=wechsel?1:gleiche+1; letzter=ort;
-      const hinweg=wechsel&&t0>ab?BFI_TOTALE:0;
-      if(hinweg)shots.push({t0,t1:t0+hinweg,ort:null});
-      shots.push({t0:t0+hinweg,t1,ort,paar});
+
+  // Die Rechnung steht im Protokoll: die Regie waehlt daraus EIN Duell, haelt es, und zeigt dazwischen kurz das ganze Feld.
+  // Zustand nur fuer das Bild (bei Ruecksprung oder neuem Spiel neu).
+  let bfiDu={plan:null,t:-1,cur:null,totalBis:0,orte:[]};
+  // Welcher Ort ist es, wo die Figur im Bild steht?
+  function bfiOrtBeiBild(gx,gy){
+    let best=null, bd=4.6;
+    KP.orte.forEach((o,i)=>{ const [ox,oy]=bfiWelt(o.x,o.y), d=Math.hypot(gx-ox,gy-oy); if(d<bd){ bd=d; best=i; } });
+    return best;
+  }
+  function bfiWeite(p,A,Z){ return Math.hypot(A.hx-Z.hx,A.hy-Z.hy)<=(bfiNah(A.u)?BFI_WEITE_NAH:BFI_WEITE_FERN); }
+  function bfiKoNach(plan,ziel,ab,bis){ return plan.liste.find(q=>q.e.typ==="ko"&&q.e.ziel===ziel&&q.t>=ab&&q.t<=bis)||null; }
+  function bfiRegie(liste,plan){
+    if(bfiDu.plan!==plan||t<bfiDu.t||t-bfiDu.t>3)bfiDu={plan,t,cur:null,totalBis:0,orte:[]};
+    bfiDu.t=t;
+    const je=new Map(liste.map(e=>[e.u.bfIdx,e]));
+    let c=bfiDu.cur;
+    const v=bfiVerrat(plan);
+    if(v&&(!c||c.p!==v)){ c={a:v.e.wer,z:v.e.ziel,p:v,seit:t,ende:v.t+BFI_VERRAT_NACH}; bfiDu.cur=c; bfiDu.totalBis=0; }
+    if(c){
+      // K.o. des Ziels: noch kurz stehen lassen, dann weiter.
+      const ko=bfiKoNach(plan,c.z,c.seit-0.2,t);
+      if(ko){ c.ko=ko; c.ende=Math.min(c.ende,ko.t+1.4); }
+      const A=je.get(c.a), Z=je.get(c.z);
+      if(!A||!Z||t>=c.ende||(!ko&&c.p!==v&&!bfiWeite(c.p,A,Z)&&t>c.p.t+0.6))c=null;
+      bfiDu.cur=c;
     }
-    shots.push({t0:Math.max(ab,ende-1.5),t1:Infinity,ort:null});
-    bfiRegieSpeicher.set(plan,shots); return shots;
+    if(!c){
+      let best=null, bw=-Infinity;
+      for(const p of plan.liste){
+        if(!p.schlag||p.e.typ==="daneben"||p.e.typ==="leer"||p.t<t+0.55||p.t>t+2.4)continue;
+        const A=je.get(p.e.wer), Z=je.get(p.e.ziel); if(!A||!Z||A===Z||A.u.down||Z.u.down||!bfiWeite(p,A,Z))continue;
+        const ko=bfiKoNach(plan,p.e.ziel,p.t,p.t+1.5), ort=bfiOrtBeiBild(Z.hx,Z.hy);
+        const oft=bfiDu.orte.slice(-BFI_HOECHSTENS).filter(o=>o===ort).length>=BFI_HOECHSTENS;
+        const w=(ko?100:0)+(p.e.typ==="schwachstelle"?20:0)+(bfiNah(A.u)?30:0)+(p.e.wucht||0)*0.01-(oft?200:0)-(p.t-t)*5;
+        if(w>bw){ bw=w; best={p,ort}; }
+      }
+      if(best){
+        const p=best.p, wechsel=best.ort!==bfiDu.orte[bfiDu.orte.length-1];
+        bfiDu.totalBis=wechsel&&bfiDu.orte.length?t+BFI_TOTALE:0;
+        bfiDu.orte.push(best.ort);
+        bfiDu.cur=c={a:p.e.wer,z:p.e.ziel,p,seit:t,ende:Math.max(p.t+1.5,t+BFI_DAUER)};
+      }
+    }
+    return c&&t>=bfiDu.totalBis?c:null;
   }
-  function bfiEinstellung(plan){
-    const shots=bfiRegie(plan);
-    for(let i=shots.length-1;i>=0;i--)if(t>=shots[i].t0&&t<shots[i].t1)return shots[i];
-    return shots[0];
-  }
+
   // ---- Kamera: sanft dorthin, wo gekaempft wird ------------------------------------------------------------------------
-  let bfiCam={t:-1,z:1,cx:0,cy:0};
+  let bfiCam={t:-1,z:1,cx:0,cy:0}, bfiDuJetzt=null;
   const bfiGrenze=(z,cx,cy)=>({cx:Math.max(W/2/z,Math.min(W-W/2/z,cx)),cy:Math.max(H/2/z,Math.min(H-H/2/z,cy))});
   function bfiKameraZiel(kr,liste,seitenAm,plan){
     const je=new Map(liste.map(e=>[e.u.bfIdx,e]));
-    // VERRAT: die Kamera geht auf Taeter und Opfer und haelt dort.
-    const v=bfiVerrat(plan), A=v&&je.get(v.e.wer), Z=v&&je.get(v.e.ziel);
-    if(A&&Z){
-      const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), zoom=BFI_ZOOM_NAH;
-      return {z:zoom,schnell:true,...bfiGrenze(zoom,(a[0]+z[0])/2,(a[1]+z[1])/2-10)};
-    }
-    const sh=bfiEinstellung(plan);
-    if(sh.ort==null)return {z:1,cx:W/2,cy:H/2,schnell:true};
-    // Nahaufnahme: das Duell dieser Einstellung, Angreifer UND Ziel, so gross wie moeglich.
-    const drin=sh.paar.map(i=>je.get(i)).filter(Boolean);
-    if(!drin.length)return {z:1,cx:W/2,cy:H/2,schnell:true};
+    const du=bfiDuJetzt; if(!du)return {z:1,cx:W/2,cy:H/2,schnell:true};
+    // Nahaufnahme: BEIDE ganz im Bild, mit Platz fuer Namen, die Tafel oben und den Satz unten.
+    const drin=[je.get(du.a),je.get(du.z)].filter(Boolean);
     let x0=Infinity, x1=-Infinity, y0=Infinity, y1=-Infinity;
-    for(const e of drin){ const q=bfiP(kr,e.gx,e.gy); x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); y0=Math.min(y0,q[1]-56*kr.fig); y1=Math.max(y1,q[1]+4); }
-    const oben=60, unten=74;          // Platz fuer die Tafel oben, Namen und den Kampf-Satz unten (Bildschirm-Pixel)
-    const z=Math.max(BFI_ZOOM_MIN,Math.min(BFI_ZOOM_NAH,(W*0.6)/(x1-x0+40),(H-oben-unten)/(y1-y0+4)));
-    return {z,...bfiGrenze(z,(x0+x1)/2,(y0+y1)/2+(unten-oben)/2/z)};
+    for(const e of drin){ const q=bfiP(kr,e.gx,e.gy); x0=Math.min(x0,q[0]-18*kr.fig); x1=Math.max(x1,q[0]+18*kr.fig); y0=Math.min(y0,q[1]-72*kr.fig); y1=Math.max(y1,q[1]+14*kr.fig); }
+    const oben=78, unten=64;
+    const z=Math.max(1,Math.min(BFI_ZOOM_NAH,(W*0.62)/(x1-x0),(H-oben-unten)/(y1-y0)));
+    return {z,schnell:true,...bfiGrenze(z,(x0+x1)/2,(y0+y1)/2+(unten-oben)/2/z)};
   }
   function bfiKameraSchritt(kr,liste,seitenAm,plan){
     const ziel=bfiKameraZiel(kr,liste,seitenAm,plan);
     const dt=t-bfiCam.t;
     if(bfiCam.t<0||dt<0||dt>3){ bfiCam={t,z:ziel.z,cx:ziel.cx,cy:ziel.cy}; return bfiCam; }
-    const q=1-Math.exp(-Math.min(0.3,dt)*(ziel.schnell?5:3.5));
+    const q=1-Math.exp(-Math.min(0.3,dt)*(ziel.schnell?5.5:3.5));
     const z=bfiCam.z+(ziel.z-bfiCam.z)*q;
     bfiCam={t,z,...bfiGrenze(z,bfiCam.cx+(ziel.cx-bfiCam.cx)*q,bfiCam.cy+(ziel.cy-bfiCam.cy)*q)};
     return bfiCam;
@@ -707,8 +727,8 @@
     ctx.save();
     const v=bfiVerrat(plan), neu=v?null:bfiBundNeu(plan);
     if(pakt&&!neu){
-      const r=bfiBand(W/2,bfiBundOben()+12,[["BUND  ",grau],[name(pakt.a),kampfSeitenFarbe(pakt.a)],["  +  ",weiss],[name(pakt.b),kampfSeitenFarbe(pakt.b)],
-        ["  gegen  ",grau],[name(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],["  ·  noch "+bfiPaktRest(pakt)+" s",grau]],17,"rgba(244,246,250,.45)");
+      const r=bfiBand(W-118,bfiBundOben()+38,[["Bund ",grau],[BFI_ORT_KURZ(pakt.a),kampfSeitenFarbe(pakt.a)],[" + ",weiss],[BFI_ORT_KURZ(pakt.b),kampfSeitenFarbe(pakt.b)],
+        [" gegen ",grau],[BFI_ORT_KURZ(pakt.gegen),kampfSeitenFarbe(pakt.gegen)],[" · "+bfiPaktRest(pakt)+" s",grau]],13,"rgba(244,246,250,.3)");
       if(belegt)belegt.push(r);
     }
     if(neu){
@@ -716,6 +736,7 @@
       ctx.globalAlpha=Math.min(1,(BFI_BUND_SEK-seit)*2.5,seit*6+0.2);
       bfiBand(W/2,bfiBundOben()+19,[["BÜNDNIS! ",weiss],[name(neu.e.a),kampfSeitenFarbe(neu.e.a)],[" und ",weiss],[name(neu.e.b),kampfSeitenFarbe(neu.e.b)],
         [" gegen ",weiss],[name(neu.e.gegen),kampfSeitenFarbe(neu.e.gegen)]],26,"#f4e6c4");
+      bfiBand(W/2,bfiBundOben()+52,[["Die beiden greifen sich jetzt nicht mehr an und kämpfen gemeinsam gegen den Führenden.",weiss]],15,"rgba(244,230,196,.5)");
       ctx.globalAlpha=1;
     }
     if(v&&t>=v.t-0.1){
@@ -729,13 +750,41 @@
   }
 
   // ---- WER GEGEN WEN (29.12.): ein Satz unter dem Kampf, den die Kamera gerade zeigt ------------------------------------
-  function bfiKampfSatz(plan){
-    const sh=bfiEinstellung(plan); if(sh.ort==null||bfiCam.z<1.35||bfiVerrat(plan))return;
-    const R=KP.pod.replay, A=R.g.kaempfer[sh.paar[0]], Z=R.g.kaempfer[sh.paar[1]]; if(!A||!Z)return;
-    const o=KP.orte[sh.ort], grau="#aeb7c6", ortName=o.name==="Mitte"?"DIE MITTE (zählt doppelt)":"PUNKT "+o.name.toUpperCase();
+  function bfiKampfSatz(plan,liste){
+    const du=bfiDuJetzt; if(!du||bfiCam.z<1.35||bfiVerrat(plan))return;
+    const R=KP.pod.replay, A=R.g.kaempfer[du.a], Z=R.g.kaempfer[du.z]; if(!A||!Z)return;
+    const zz=liste.find(e=>e.u.bfIdx===du.z); if(!zz)return;
+    const oi=bfiOrtBeiBild(zz.hx,zz.hy), o=oi==null?null:KP.orte[oi], grau="#aeb7c6";
+    const ort=o==null?"ZWISCHEN DEN PUNKTEN":o.name==="Mitte"?"AN DER MITTE (zählt doppelt)":"AN PUNKT "+o.name.toUpperCase();
+    const a=[A.n+" ("+BFI_ORT_KURZ(A.side)+")",kampfSeitenFarbe(A.side)], b=[Z.n+" ("+BFI_ORT_KURZ(Z.side)+")",kampfSeitenFarbe(Z.side)];
+    const ko=du.ko, teile=ko&&ko.e.wer===du.a?[a,["  hat  ",grau],b,["  ausgeschaltet","#ff8a7a"]]:ko||zz.u.down?[b,["  ist ausgeschaltet","#ff8a7a"]]:[a,["  greift  ",grau],b,["  an",grau]];
     ctx.save();
-    bfiBand(W/2,H-26,[["KAMPF UM "+ortName+"   ","#f4f6fa"],[A.n+" ("+BFI_ORT_KURZ(A.side)+")",kampfSeitenFarbe(A.side)],["  greift  ",grau],
-      [Z.n+" ("+BFI_ORT_KURZ(Z.side)+")",kampfSeitenFarbe(Z.side)],["  an",grau]],19,"rgba(244,246,250,.45)");
+    bfiBand(W/2,H-26,[["DUELL "+ort+"   ","#f4f6fa"],...teile],19,"rgba(244,246,250,.45)");
+    ctx.restore();
+  }
+
+  // ---- FUEHRUNG OBEN und was abseits der Kamera passiert ------------------------------------------------------------------
+  function bfiFuehrung(plan){
+    if(bfiBundNeu(plan)||bfiVerrat(plan))return;
+    const rang=KP.punkte.map((p,s)=>[p,s]).filter(x=>U.some(u=>u.side===x[1])).sort((a,b)=>b[0]-a[0]); if(!rang.length)return;
+    const erst=rang[0], zwei=rang[1], vor=zwei?Math.round(erst[0])-Math.round(zwei[0]):0, grau="#aeb7c6";
+    const teile=Math.round(erst[0])<=0?[["Noch ohne Punkte",grau]]:vor<=0?[["Gleichstand an der Spitze bei "+Math.round(erst[0])+" Punkten",grau]]
+      :[[kampfTeamName(erst[1]),kampfSeitenFarbe(erst[1])],["  führt mit "+Math.round(erst[0])+" Punkten, "+vor+" vor "+BFI_ORT_KURZ(zwei[1]),"#f4f6fa"]];
+    teile.push(["   ·   Ziel "+KP.punkteZumSieg,grau]);
+    ctx.save(); bfiBand(W/2,bfiBundOben()+10,teile,17,"rgba(244,246,250,.35)"); ctx.restore();
+  }
+  // K.o. und Einnahmen, die ausserhalb des Bildes passieren, als kurze Zeile am linken Rand.
+  function bfiAbseits(kr,liste,plan,S){
+    if(!bfiDuJetzt||bfiCam.z<1.35)return;
+    const R=KP.pod.replay, je=new Map(liste.map(e=>[e.u.bfIdx,e])), zeilen=[];
+    const draussen=(p)=>{ const q=S(p); return q[0]<0||q[0]>W||q[1]<0||q[1]>H; };
+    for(const p of plan.liste){
+      const e=p.e; if(p.t>t||t-p.t>1.6)continue;
+      if(e.typ==="ko"){ const Z=je.get(e.ziel), k=R.g.kaempfer[e.ziel]; if(Z&&k&&draussen(bfiP(kr,Z.gx,Z.gy)))zeilen.push([["K.o. ","#ff8a7a"],[k.n,kampfSeitenFarbe(k.side)]]); }
+      else if(e.typ==="erobert"){ const o=KP.orte[e.ort]; if(o){ zeilen.push([[BFI_ORT_KURZ(e.side),kampfSeitenFarbe(e.side)],[" nimmt "+o.name,"#f4f6fa"]]); } }
+    }
+    ctx.save();
+    zeilen.slice(-4).forEach((z,i)=>{ ctx.font="700 14px 'Barlow Condensed',sans-serif"; const b=z.reduce((u,q)=>u+ctx.measureText(q[0]).width,0)+20; bfiBand(12+b/2,bfiBundOben()+40+i*24,z,14,"rgba(244,246,250,.3)"); });
     ctx.restore();
   }
 
@@ -779,7 +828,7 @@
   }
   const BFI_ORT_KURZ=(s)=>{ const v=VEREIN[s]; return (v&&v.kurz)||kampfTeamName(s); };
   function bfiSchilder(kr,liste,plan,S,z,belegt0){
-    const sh=bfiEinstellung(plan), nah=z>1.35, handelnde=new Set(sh.paar||[]);
+    const du=bfiDuJetzt, nah=!!du&&z>1.35, handelnde=new Set(du?[du.a,du.z]:[]);
     const figurH=62*kr.fig*z, figurB=30*kr.fig*z, belegt=belegt0||[];
     if(!hudErlebnisTraegtPod())belegt.push({x0:0,x1:W,y0:0,y1:48});
     const stand=[];
@@ -834,6 +883,8 @@
     const kr=bfiKamera();
     const plan=bfiPlan();
     const {liste,seitenAm}=bfiPlaetze(kr,plan);
+    bfiDuJetzt=bfiRegie(liste,plan);
+    bfiDuellPlatz(kr,liste,bfiDuJetzt);
     const cam=bfiKameraSchritt(kr,liste,seitenAm,plan), z=cam.z;
     const S=(p)=>[(p[0]-cam.cx)*z+W/2,(p[1]-cam.cy)*z+H/2];
     ctx.save();
@@ -843,12 +894,13 @@
     const pakt=bfiPakt(plan);
     bfiBundLinie(kr,pakt);
     bfiLachen(kr,liste,plan);
-    const wo=new Map(liste.map(e=>[e.u.bfIdx,e])), paar=bfiEinstellung(plan).paar;
+    const wo=new Map(liste.map(e=>[e.u.bfIdx,e])), paar=bfiDuJetzt?[bfiDuJetzt.a,bfiDuJetzt.z]:null;
     // Tiefensortierung: Gefallene zuunterst, dann nach Bild-y; Requisiten und Fahnen reihen sich mit ein
     const dinge=liste.map((e,i)=>({e,i,y:bfiP(kr,e.gx,e.gy)[1]-(e.u.down?1e4:0)}));
     KP.orte.forEach((o,oi)=>{ const [ox,oy]=bfiWelt(o.x,o.y), gx=ox-bfiOrtRadius(oi)*0.68, gy=oy-bfiOrtRadius(oi)*0.68; dinge.push({fahne:oi,gx,gy,i:100+oi,y:bfiP(kr,gx,gy)[1]}); });
     BFI_LAGER.forEach(([lx,ly],s)=>{ if(!U.some(u=>u.side===s))return; const [vx,vy]=BFI_LAGERFAHNE[s], gx=lx+vx, gy=ly+vy; dinge.push({lager:s,gx,gy,i:200+s,y:bfiP(kr,gx,gy)[1]}); });
     bfiRequisiten().forEach((d,i)=>dinge.push({req:d,i:300+i,y:bfiP(kr,d.gx,d.gy)[1]}));
+    if(paar)for(const d of dinge)if(d.e&&paar.includes(d.e.u.bfIdx)&&!d.e.u.down)d.y+=1e5;
     dinge.sort((p,q)=>p.y-q.y||p.i-q.i);
     for(const d of dinge){
       if(d.req){ bfiRequisitZeichnen(kr,d.req); continue; }
@@ -865,7 +917,7 @@
       const partner=u.down?null:bfiPartner(pakt,u.side);
       if(partner!=null){ ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.70,kr.T*0.35,0,0,6.2832); ctx.setLineDash([9,6]); ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=4; ctx.stroke(); ctx.strokeStyle=kampfSeitenFarbe(partner); ctx.lineWidth=2.6; ctx.stroke(); ctx.setLineDash([]); }
       // Das Duell der Einstellung bekommt einen hellen Ring, damit man es im Gewimmel findet.
-      if(paar&&cam.z>1.35&&paar.includes(u.bfIdx)){ ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.82,kr.T*0.41,0,0,6.2832); ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.lineWidth=3.5/Math.sqrt(cam.z); ctx.stroke(); }
+      if(paar&&cam.z>1.35&&paar.includes(u.bfIdx)&&!u.down){ ctx.beginPath(); ctx.ellipse(p[0],p[1],kr.T*0.82,kr.T*0.41,0,0,6.2832); ctx.strokeStyle="rgba(255,255,255,.95)"; ctx.lineWidth=3.5/Math.sqrt(cam.z); ctx.stroke(); }
       ctx.restore();
       ctx.save();
       ctx.globalAlpha=al;
@@ -877,11 +929,13 @@
     const belegt=[];
     // Platz der Bund-Zeile bzw. der Ansage, damit die Namensschilder ausweichen.
     if(pakt||bfiBundNeu(plan))belegt.push({x0:W*0.18,x1:W*0.82,y0:bfiBundOben()-2,y1:bfiBundOben()+(bfiBundNeu(plan)?40:27)});
-    if(z>1.35)belegt.push({x0:W*0.1,x1:W*0.9,y0:H-42,y1:H});
+    if(z>1.35)belegt.push({x0:W*0.1,x1:W*0.9,y0:H-42,y1:H},{x0:W*0.28,x1:W*0.72,y0:bfiBundOben()-4,y1:bfiBundOben()+24});
     bfiSchilder(kr,liste,plan,S,z,belegt);
     bfiSchrift(kr,liste,plan,S);
     bfiBundAnzeige(plan,pakt);
-    bfiKampfSatz(plan);
+    bfiKampfSatz(plan,liste);
+    bfiFuehrung(plan);
+    bfiAbseits(kr,liste,plan,S);
     zeichneBfPodTafel();   // die bekannte Vier-Team-Tafel (im HUD-Modus traegt sie das HUD)
   }
   // </hash-aus>
