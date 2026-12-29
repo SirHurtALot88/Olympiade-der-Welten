@@ -1170,9 +1170,7 @@ export function starteKiSaisonstartKaufLaufImHintergrund(input: {
   const pruefung = pruefeKiSaisonstartKaufLauf(input.saveId, persistence);
   if (!pruefung.ok) return { gestartet: false, grund: pruefung.grund, promise: null };
   const { seasonId } = pruefung;
-  // Buchungen bleiben im Speicher und werden gesammelt geschrieben (wie zur Saisonmitte): sonst schreibt jede den ganzen, je Saison wachsenden Spielstand.
-  // Der Server nimmt den Kindweg (`starteSaisonstartKaufNebenlauf`), der ohnehin nur einmal schreibt.
-  const promise = gebuendeltSpeichern(input.saveId, () => fuehreKiPreseasonLaufAus({ saveId: input.saveId, seasonId, scope: input.scope, persistence }))
+  const promise = fuehreKiPreseasonLaufAus({ saveId: input.saveId, seasonId, scope: input.scope, persistence })
     .then((ergebnis) => {
       console.info(
         `${input.logPrefix} KI-Saisonstart-Kauflauf ${input.saveId}/${seasonId}: ${ergebnis.body.skipped ? `uebersprungen (${ergebnis.body.reason})` : ergebnis.body.run?.status} · Kaeufe ${ergebnis.body.run?.transferBuysApplied ?? 0}`,
