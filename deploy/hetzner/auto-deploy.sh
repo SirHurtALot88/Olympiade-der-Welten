@@ -46,10 +46,13 @@ LEC_IMAGE_REPO="ghcr.io/sirhurtalot88/olympiade-der-welten/lec-app"
 LEC_STAND_DATEI="${OLY_DEPLOY_LEC_STAND_DATEI:-/var/lib/oly-deploy/lec-app-gebaut}"
 LEC_WARTE_DATEI="${OLY_DEPLOY_LEC_WARTE_DATEI:-/var/lib/oly-deploy/lec-app-warte}"
 LEC_FEHL_DATEI="${OLY_DEPLOY_LEC_FEHL_DATEI:-/var/lib/oly-deploy/lec-app-fehlversuch}"
-LEC_SOLL="$(git log -1 --format=%H "$REMOTE" -- apps/LEC 2>/dev/null || true)"
+# --first-parent (29.12., Paket 32): ohne es ueberspringt `git log -- <pfade>` einen Merge-Commit, dessen Baum dem
+# PR-Branch gleicht, und liefert den Branch-Commit -- fuer den baut GitHub nie ein Image (Tags gibt es nur fuer main).
+# Der Server wartete dann vergeblich. Gilt fuer LEC_SOLL und OLY_SOLL.
+LEC_SOLL="$(git log -1 --first-parent --format=%H "$REMOTE" -- apps/LEC 2>/dev/null || true)"
 # OLY-SOLL (28.12.2026, Chris: „LEC ist separat“): reine LEC-Commits loesen oly-image.yml nicht mehr aus und haben
 # deshalb kein oly-app-Image. oly-app zieht das Image des letzten Commits, der NICHT nur LEC beruehrt.
-OLY_SOLL="$(git log -1 --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards' 2>/dev/null || true)"
+OLY_SOLL="$(git log -1 --first-parent --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards' 2>/dev/null || true)"
 [ -n "$OLY_SOLL" ] || OLY_SOLL="$REMOTE"
 LEC_IST="$(cat "$LEC_STAND_DATEI" 2>/dev/null || true)"
 # Erster Lauf ohne Datei: der heutige Stand gilt als gebaut (kein erzwungener Neubau).

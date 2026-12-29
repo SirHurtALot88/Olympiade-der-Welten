@@ -86,6 +86,9 @@ mergen — nicht mehr auf Chris warten. Das löst automatisch `auto-deploy.sh` a
 (s. unten), der neue Commits auf `main` baut und ausrollt — das ist beabsichtigt, kein Nebeneffekt
 zum Vermeiden.
 
+**Vorerst nur Squash (29.12.):** kein Merge-Commit nach `main`, bis der Server den `--first-parent`-Fix hat
+(`server-betrieb.md`, „Deploy“).
+
 ## CI-Weiche für Moosgrab / Kartenschmiede
 
 Chris am 18.10.: Moosgrab soll nicht jedes Mal die Oly-CI fahren. Ein Push oder PR, der **nur**

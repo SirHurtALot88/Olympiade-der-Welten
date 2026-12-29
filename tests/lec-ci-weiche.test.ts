@@ -61,7 +61,7 @@ describe("LEC-CI getrennt von der Olympiade", () => {
       const text = readFileSync(`.github/workflows/${datei}`, "utf8");
       expect(block(text, "paths-ignore"), datei).toEqual([LISTE]);
     }
-    expect(deploy).toContain(`OLY_SOLL="$(git log -1 --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards'`);
+    expect(deploy).toContain(`OLY_SOLL="$(git log -1 --first-parent --format=%H "$REMOTE" -- . ':(exclude)apps/LEC' ':(exclude)docs/enterich-cards'`);
     expect(deploy).toContain('local tag="sha-${1:-$OLY_SOLL}"');
     // ein gescheiterter Oly-Stand haelt einen wartenden LEC-Deploy nicht auf
     expect(deploy).toContain("if ! lec_offen; then exit 0; fi");
