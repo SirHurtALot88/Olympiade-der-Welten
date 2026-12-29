@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { clearAccessTokenCache, saveEbayKeys, saveRefreshToken } from "./credentials";
-import { buildRevisePriceRequest, preisFehler, setzeEbayPreis, setzeEbayPreisFuerAngebot, startPriceOf } from "./price";
+import { buildGetItemSchlank, buildRevisePriceRequest, leseEbayPreis, preisFehler, setzeEbayPreis, setzeEbayPreisFuerAngebot, startPriceOf } from "./price";
 
 const SECRET = "ein-langes-app-geheimnis";
 const NOW = new Date("2026-12-09T09:00:00Z");
@@ -10,7 +10,7 @@ const DB_TEST_TIMEOUT_MS = 30_000;
 
 const item = (p: number, q = 15) => `<GetItemResponse><Ack>Success</Ack><Item><ItemID>${ITEM}</ItemID><Title>Karte</Title><Quantity>${q}</Quantity><StartPrice currencyID="EUR">${p.toFixed(2)}</StartPrice><SellingStatus><QuantitySold>0</QuantitySold></SellingStatus></Item></GetItemResponse>`;
 
-function fakeEbay(opts: { fail?: boolean; ignore?: boolean } = {}) {
+function fakeEbay(opts: { fail?: boolean; ignore?: boolean; schlankOhnePreis?: boolean } = {}) {
   let price = 5.99;
   const bodies: string[] = [];
   const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
@@ -18,7 +18,12 @@ function fakeEbay(opts: { fail?: boolean; ignore?: boolean } = {}) {
     const name = (init?.headers as Record<string, string>)["X-EBAY-API-CALL-NAME"];
     const body = String(init?.body ?? "");
     bodies.push(name);
-    if (name === "GetItem") return new Response(item(price));
+    if (name === "GetItem") {
+      const schlank = body.includes("<OutputSelector>");
+      bodies[bodies.length - 1] = schlank ? "GetItem" : "GetItem voll";
+      if (schlank && opts.schlankOhnePreis) return new Response("<GetItemResponse><Ack>Success</Ack><Item><ItemID>1</ItemID></Item></GetItemResponse>");
+      return new Response(item(price));
+    }
     if (name === "ReviseItem") {
       expect(body).not.toMatch(/Quantity/);
       if (opts.fail) return new Response("<R><Ack>Failure</Ack><Errors><ErrorCode>291</ErrorCode><SeverityCode>Error</SeverityCode><LongMessage>Angebot beendet</LongMessage></Errors></R>");
@@ -43,6 +48,12 @@ describe("VK bei eBay setzen: Bausteine", () => {
     expect(x).toContain('<StartPrice currencyID="EUR">6.99</StartPrice>');
     expect(x).not.toMatch(/Quantity|VATDetails|Title/);
     expect(startPriceOf(item(4.99))).toBe(4.99);
+  });
+  it("Lesen fragt nur Preis und Menge ab, nicht das ganze Angebot", () => {
+    const x = buildGetItemSchlank(ITEM);
+    expect(x).toContain("<OutputSelector>Item.StartPrice</OutputSelector>");
+    expect(x).toContain("<OutputSelector>Item.Quantity</OutputSelector>");
+    expect(x).not.toMatch(/ReturnAll/);
   });
 });
 
@@ -86,6 +97,16 @@ describe("VK bei eBay setzen mit Datenbank", () => {
     await expect(setzeEbayPreis(db.prisma, id, 6.99, fakeEbay({ ignore: true }).fetchFn, NOW)).rejects.toThrow(/Bitte das Angebot prüfen/);
     expect((await db.prisma.article.findUnique({ where: { id } }))?.ebayPrice).toBe(5.99);
     expect(await db.prisma.priceChange.count()).toBe(0);
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("liefert die schlanke Abfrage keinen Preis, fragt LEC einmal voll nach", async () => {
+    const f = fakeEbay({ schlankOhnePreis: true });
+    const r = await setzeEbayPreis(db.prisma, id, 6.99, f.fetchFn, NOW);
+    expect(r).toMatchObject({ vorher: 5.99, nachher: 6.99 });
+    expect(f.bodies).toEqual(["GetItem", "GetItem voll", "ReviseItem", "GetItem", "GetItem voll"]);
+    const g = fakeEbay();
+    expect(await leseEbayPreis(db.prisma, id, g.fetchFn, NOW)).toEqual({ itemId: ITEM, preis: 5.99 });
+    expect(g.bodies).toEqual(["GetItem"]);
   }, DB_TEST_TIMEOUT_MS);
 
   it("ohne eBay-Angebot: klare Meldung", async () => {

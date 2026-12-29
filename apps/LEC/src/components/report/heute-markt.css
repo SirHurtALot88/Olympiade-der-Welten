@@ -181,6 +181,10 @@
   .hx-renner-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
   .hx-renner-liste .hx-rn { margin: 0; }
   .hx-renner-liste .hx-renner-gruppe { grid-column: 1 / -1; margin: 6px 0 0; }
+  /* Namen und Begründungen umbrechen statt abzuschneiden (zwei Zeilen), damit man auf dem Laptop alles liest. */
+  .hx-name a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .hx-name small { white-space: normal; }
+  .hx-vk .hx-unter, .hx-vk .hx-passt { white-space: normal; text-overflow: clip; }
 }
 
 /* Schmaler: eine Spalte */

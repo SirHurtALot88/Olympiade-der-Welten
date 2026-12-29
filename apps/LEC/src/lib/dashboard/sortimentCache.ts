@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { BandPoint } from "@/components/sortiment/PreisUeberblick";
 import { revalidatePath } from "next/cache";
 import { dbSignature } from "../db/signature";
+import { merkeLadezeit } from "../speicher/ladezeiten";
 import { computeMarketTargetRange } from "../pricing/costEngine";
 import type { CostSettingsValues } from "../pricing/costSettings";
 import { loadArticleAggregates, type ArticleAggregatesResult } from "./queries";
@@ -126,7 +127,21 @@ export function loadSortimentCached(prisma: PrismaClient): Promise<SortimentData
   globalThis.__lecSortimentCache ??= { veraltet: () => alle.forEach((c) => c.veraltet()) };
   let c = alle.get(prisma);
   if (!c) {
-    c = createSortimentCache(() => computeSortimentData(prisma), () => dbSignature(), Date.now, MAX_AGE_MS, SORTIMENT_HOECHSTENS_ALT_MS);
+    c = createSortimentCache(
+      async () => {
+        const s = performance.now();
+        try {
+          return await computeSortimentData(prisma);
+        } finally {
+          // Unter GET /api/speicher (`ladezeiten`) als eigene Zeile: so lange wartet eine Seite, die frisch rechnen muss.
+          merkeLadezeit("(rechnen) Sortiment", performance.now() - s);
+        }
+      },
+      () => dbSignature(),
+      Date.now,
+      MAX_AGE_MS,
+      SORTIMENT_HOECHSTENS_ALT_MS,
+    );
     alle.set(prisma, c);
   }
   return c.get();
@@ -138,6 +153,27 @@ export const SORTIMENT_HOECHSTENS_ALT_MS = 15 * 60_000;
 /** Nach einer Benutzer-Änderung aufrufen: die nächste Seite rechnet frisch. */
 export function sortimentVeraltet(): void {
   globalThis.__lecSortimentCache?.veraltet();
+  vorrechnenBald();
+}
+
+/** Nach einer Benutzer-Änderung so lange warten, ob noch eine kommt, dann schon im Hintergrund frisch rechnen. */
+export const VORRECHNEN_NACH_MS = 400;
+let vorrechnenTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Vorrechnen (Chris 29.12.2026, Performance): Nach einer eigenen Änderung (Preis gesetzt, Marktwert von Hand …) musste die nächste Seite das
+ * Sortiment erst frisch rechnen und wartete so lange. Jetzt beginnt die Rechnung schon kurz nach der Änderung im Hintergrund; die Seite, die
+ * danach lädt, bekommt dieselbe Rechnung (kein zweites Mal). Mehrere Änderungen kurz hintereinander lösen eine Rechnung aus. Nur im laufenden
+ * Server, nicht in Tests.
+ */
+function vorrechnenBald(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  if (vorrechnenTimer) clearTimeout(vorrechnenTimer);
+  vorrechnenTimer = setTimeout(() => {
+    vorrechnenTimer = null;
+    for (const c of globalThis.__lecSortimentCaches?.values() ?? []) void c.get().catch(() => undefined);
+  }, VORRECHNEN_NACH_MS);
+  vorrechnenTimer.unref?.();
 }
 
 /**

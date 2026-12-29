@@ -66,7 +66,7 @@ export const letzterEk = (row: HeuteRow | undefined, einkauf: number | undefined
 export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName"> & { cmPfad?: string | null }): string | null {
   try {
     const pack = cleanTitle(row.nameRaw).pack;
-    const pfad = cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? row.cmPfad ?? null;
+    const pfad = row.cmPfad ?? cardmarketDirektPfad(row.setCode, rarityFromTitle(row.nameRaw)) ?? null;
     return pfad ? cardmarketDirektLink(row, pfad, pack) : cardmarketLink(row, pack);
   } catch {
     return null;
@@ -121,6 +121,10 @@ export function baueAbweichungsZeile(row: HeuteRow, ctx: ZeilenKontext, now: Dat
   if (!row.active || row.stock <= 0 || !inHeuteListe(row)) return null;
   // Ohne verlässlichen Marktwert (0 oder nicht bewertet) keine Empfehlung: sie wäre geraten (LCKC-DE001, 29.12.2026).
   if (!(row.market?.value != null && row.market.value > 0) || row.market.rated === false) return null;
+  // Unsichere Zuordnung (Mittelwert mehrerer Drucke, v-Nummer, Rang-Rückfall) oder Marktwert weit vom Katalogwert (Ø 7 Tage): kein Vorschlag (Chris 29.12.2026).
+  if (row.market.unsicher) return null;
+  const k7 = row.market.cmAvg7 != null ? row.market.cmAvg7 * cleanTitle(row.nameRaw).pack : null;
+  if (k7 != null && k7 > 0 && (row.market.value / k7 > 1.3 || row.market.value / k7 < 0.75)) return null;
   const ps = rowPriceStep(row);
   if (!ps) return null;
   const tage = tageSeitVerkaufVonZeile(row, now);

@@ -51,6 +51,8 @@ export interface LatestQuote {
   usedCode?: string | null;
   /** Cardmarket-Direktpfad der zugeordneten Version (aus dem Marktabgleich). */
   cmPfad?: string | null;
+  /** Zuordnung nicht eindeutig belegt (Mittelwert mehrerer Drucke, v-Nummer, Rang-Rückfall): kein Preisvorschlag darauf. */
+  unsicher?: boolean;
 }
 
 /**

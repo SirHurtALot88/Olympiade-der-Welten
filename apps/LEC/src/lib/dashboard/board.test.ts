@@ -275,3 +275,10 @@ describe("Standardsortierung", () => {
     expect(out).toEqual(["neu", "alt", "nie"]);
   });
 });
+
+describe("Cardmarket-Link über Produkt-ID (29.12.2026)", () => {
+  it("idProduct-Pfad führt direkt auf das Produkt", async () => {
+    const { cardmarketDirektLink } = await import("./board");
+    expect(cardmarketDirektLink({ setCode: "RA05-DE081", nameRaw: "Yu-Gi-Oh! RA05-DE081 Test", codeName: null }, "idProduct:245222", 1)).toBe("https://www.cardmarket.com/de/YuGiOh/Products?idProduct=245222");
+  });
+});
