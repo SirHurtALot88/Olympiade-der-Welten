@@ -1027,7 +1027,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               </tbody>
             </table>
             <p className="st-hinweis">
-              {u.vertragsformen
+              {u.sponsorMix
+                ? "Vom Sponsorengeld ist rund die Hälfte Sockel für alle Klubs deiner Liga, rund 30 % hängen am Marketing-Wert (Beliebtheit) und rund 10 % am Sponsorziel. Sicher bindet weniger ans Ziel, Risiko mehr. Mehr Sterne: schwereres Ziel und etwas mehr Geld."
+                : u.vertragsformen
                 ? "Mehr Sterne: mehr Geld und ein schwereres Ziel. Sicher, Ausgewogen oder Risiko sagt, wie viel davon fest ist. Die Bonus-Zeile zeigt „Ausgewogen“."
                 : u.ohneRang
                 ? "Jeder Vertrag ist ein Sockel-Vertrag, Platzgeld und Prämien nach Rang gibt es nicht mehr. Sterne verteilen den Liga-Topf nur um: die Summe der Liga bleibt gleich."

@@ -36,12 +36,13 @@ import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { erwartetesLosZielMax, losSterne, liga2SockelPlus, SPONSOR_LIGA2, sternfaktor, treueBonusSterne, wagnisFaktor, zielMaxFuer } from "@/lib/sponsors/sponsor-sterne-modell";
 import type { SponsorSterne, SponsorVertragsformArt } from "@/lib/sponsors/sponsor-topf-typen";
-import { SPONSOR_VERTRAGSFORM, vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
+import { SPONSOR_VERTRAGSFORM, vertragsformZahlen, vertragsformSternfaktor } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { markeJeKlub, sponsorFaktor, sponsorFaktorRoh, sponsorLigaVon, teamPlanPosten } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { runde1, SPONSOR_TOPF, treueBonus } from "@/lib/sponsors/sponsor-topf-modell";
 import { zinsJeSpieltag } from "@/lib/finance/zinsen";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
+import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
 import { EINNAHMEN_FANS, einnahmenFansAktivFuer, fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
 function geldRestGilt(gameState: GameState): boolean {
@@ -72,6 +73,8 @@ type Posten = {
   sockel: number;
   zugesagt: { garantie: number; erwartung: number } | null;
   /** Vertragsform: laufender Vertrag, der in dieser Saison nicht neu unterschrieben ist. */
+  /** Sterne des laufenden Vertrags (auch unterschrieben); `null` ohne Sterne-Vertrag. */
+  sterne: SponsorSterne | null;
   laufendeForm: { sterne: SponsorSterne; form: SponsorVertragsformArt } | null;
 };
 
@@ -177,6 +180,7 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
       farb,
       treue,
       sockel: vertragsformen ? 0 : sp ? (sp.sockelPlus ?? 0) : treueRegel && liga === 2 && ohneRang && ruf ? liga2SockelErwartet(stufe, ausgelost) : 0,
+      sterne: sp?.sterne ?? null,
       laufendeForm: vertragsformen && sp?.form && !zusage ? { sterne: sp.sterne, form: sp.form } : null,
       zugesagt: zusage
         ? {
@@ -311,12 +315,24 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     // Der feste Sockel-Zuschlag (Sponsor-Treue, Liga 2) gehoert einzelnen Klubs; verteilt wird nur, was danach uebrig ist.
     const verteilbar = Math.max(0, haupt - ids[l].reduce((s, id) => s + posten[id]!.sockel, 0));
     const summe = anteilSumme(l);
+    // `sponsorMix`: innerhalb der Liga Sockel fuer alle plus ein Teil nach Marketing-Wert (Beliebtheit 0..100); die Summe der Liga bleibt.
+    const mix = sponsorMixAktivFuer(gameState);
+    const werbeMittel = ids[l].reduce((s, id) => s + marke[id]!.beliebtheit, 0) / Math.max(1, ids[l].length);
+    const mixGewicht = (id: string) => 1 - SPONSOR_MIX.marketingAnteil + SPONSOR_MIX.marketingAnteil * (werbeMittel > 0 ? marke[id]!.beliebtheit / werbeMittel : 1);
+    const mixSumme = ids[l].reduce((s, id) => s + mixGewicht(id), 0);
     let sponsorSumme = 0;
     const boniPlan = ids[l].reduce((s, id) => s + posten[id]!.boni, 0);
     // Vertragsform: die Markenanteile ruecken zum Liga-Schnitt (der Ruf wirkt schon ueber die Sterne); ihre Summe bleibt.
     const schnittAnteil = summe / Math.max(1, ids[l].length);
-    const anteilForm = (id: string) => (1 - SPONSOR_VERTRAGSFORM.markenMittel) * (anteil[id] ?? 0) + SPONSOR_VERTRAGSFORM.markenMittel * schnittAnteil;
-    const gewichtet = mittlere ? ids[l].reduce((s, id) => s + anteilForm(id) * mittlere[id]!.faktor, 0) : 0;
+    const anteilForm = (id: string) =>
+      mix ? (summe * mixGewicht(id)) / Math.max(1e-9, mixSumme) : (1 - SPONSOR_VERTRAGSFORM.markenMittel) * (anteil[id] ?? 0) + SPONSOR_VERTRAGSFORM.markenMittel * schnittAnteil;
+    let gewichtet = mittlere ? ids[l].reduce((s, id) => s + anteilForm(id) * mittlere[id]!.faktor, 0) : 0;
+    // `sponsorMix` staucht den Sternunterschied; die Sponsorsumme der Liga soll dabei dieselbe bleiben wie ohne die Regel (sonst wanderte der Unterschied in das
+    // TV-Geld, das nach Platz verteilt wird). Darum wird mit den Sternen der tatsaechlichen Vertraege gegengerechnet.
+    if (mittlere && mix) {
+      const summeMit = (gestaucht: boolean) => ids[l].reduce((s, id) => s + anteilForm(id) * vertragsformSternfaktor(posten[id]!.sterne ?? mittlere[id]!.sterne, gestaucht), 0);
+      gewichtet *= summeMit(true) / Math.max(1e-9, summeMit(false));
+    }
     if (mittlere) bonusPlanJeLiga[l] = runde1(boniPlan);
     for (const id of ids[l]) {
       const p = posten[id]!;
@@ -326,7 +342,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
         const basis = gewichtet > 0 ? (pool * anteilForm(id)) / gewichtet : pool / Math.max(1, ids[l].length);
         // Laufender Vertrag ohne Unterschrift in dieser Saison: seine Sterne und Form (so rechnet der Stichtag), sonst das mittlere Angebot.
         const laufend = p.laufendeForm;
-        const zahlen = vertragsformZahlen(basis, laufend?.sterne ?? mittlere[id]!.sterne, laufend?.form ?? "ausgewogen");
+        const zahlen = vertragsformZahlen(basis, laufend?.sterne ?? mittlere[id]!.sterne, laufend?.form ?? "ausgewogen", mix);
         const bonus = SPONSOR_VERTRAGSFORM.planQuote * (laufend ? runde1(zahlen.bonusMax) : zahlen.bonusMax);
         eigenJeTeam[id] = runde1(p.eigenVorstand);
         grundJeTeam[id] = runde1(basis);
