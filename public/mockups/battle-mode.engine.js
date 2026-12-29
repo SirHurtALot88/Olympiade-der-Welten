@@ -64316,20 +64316,26 @@ function hypot(...werte) {
   // Beide Seiten. Vorher lief das nur ueber SQUAD, und die Gegner bekamen ihre
   // Persoenlichkeit stattdessen aus einer Rotation ["bollwerk","draufgaenger",...][i%6].
   // Damit hing das Verhalten eines Gegners an seiner Zeilennummer statt an seiner Klasse.
-  neuPersBerechnen();  // Startbelegung: die beste aller Zuteilungen von elf Spielern auf sechs Slots
-  // (332.640 Moeglichkeiten, durchgerechnet mit den echten Slot-Profilen), Summe 361,4.
-  // Draco hat mit 66,1 den hoechsten TDM-Wert des Kaders und steht trotzdem als
-  // Shotcaller — seine Charisma 89 bringt dort nur +0,4, aber jeder andere Slot kostet
-  // das Team mehr, als er Draco einbringt. Genau solche Abwaegungen sollen sichtbar
-  // werden. Krolach ist der grosse Gewinner: +8,5 als Vanguard, die Obergrenze.
-  [["Krolach","vanguard"],["Johanna","holdline"],["Lava Golem","breaker"],
-   ["Rhyx'Tal","skirmisher"],["Draco","shotcaller"],["King Arlen Morgolor","rallypoint"]]
-    .forEach(([n,sl])=>{place[n]={d:"tdm",slot:sl};order[n]=slotOrd(sl);});
-  // Spurt hat im Entwurf noch keine Slot-Rollen — die liegen im Spiel unter derselben
-  // Funktion bereit, sind hier aber nicht abgeschrieben. Bis dahin behelfsweise ohne Slot.
-  [["Jorund","blockstart"],["Lulu","acceleration"],
-   ["Xelara","topspeed"],["Gram","lanecontrol"]]
-    .forEach(([n,sl])=>{place[n]={d:"spurt",slot:sl};order[n]=slotOrd(sl);});
+  neuPersBerechnen();
+  // NUR MOCKUP OHNE ECHTEN KADER (Chris' Handtest 29.12.: TDM mit 6 statt 5 Kaempfern, 1:31). `place` ist nach NAMEN
+  // geschluesselt, und die Beispielnamen sind echte Spieler der Welt. Mit echtem Kader liefen diese Listen mit: wer so hiess und
+  // nicht anders aufgestellt war, trat in TDM/Spurt zusaetzlich an oder verdraengte einen Aufgestellten -- auf beiden Seiten.
+  if(!echterKader){
+    // Startbelegung: die beste aller Zuteilungen von elf Spielern auf sechs Slots
+    // (332.640 Moeglichkeiten, durchgerechnet mit den echten Slot-Profilen), Summe 361,4.
+    // Draco hat mit 66,1 den hoechsten TDM-Wert des Kaders und steht trotzdem als
+    // Shotcaller — seine Charisma 89 bringt dort nur +0,4, aber jeder andere Slot kostet
+    // das Team mehr, als er Draco einbringt. Genau solche Abwaegungen sollen sichtbar
+    // werden. Krolach ist der grosse Gewinner: +8,5 als Vanguard, die Obergrenze.
+    [["Krolach","vanguard"],["Johanna","holdline"],["Lava Golem","breaker"],
+     ["Rhyx'Tal","skirmisher"],["Draco","shotcaller"],["King Arlen Morgolor","rallypoint"]]
+      .forEach(([n,sl])=>{place[n]={d:"tdm",slot:sl};order[n]=slotOrd(sl);});
+    // Spurt hat im Entwurf noch keine Slot-Rollen — die liegen im Spiel unter derselben
+    // Funktion bereit, sind hier aber nicht abgeschrieben. Bis dahin behelfsweise ohne Slot.
+    [["Jorund","blockstart"],["Lulu","acceleration"],
+     ["Xelara","topspeed"],["Gram","lanecontrol"]]
+      .forEach(([n,sl])=>{place[n]={d:"spurt",slot:sl};order[n]=slotOrd(sl);});
+  }
 
   // DIE ECHTE AUFSTELLUNG AUS DEM SPIEL — und sie kommt bewusst ERST HIER, nach der
   // Beispiel-Tafel darueber.
