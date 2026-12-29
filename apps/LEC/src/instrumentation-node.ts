@@ -9,7 +9,7 @@ import { startImageSync } from "./lib/images/runner";
 import { marketSyncStale, startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { runStockReconcile, triggerOrderSync } from "./lib/billbee/webhookRun";
-import { berlinDayAndHour, dailyRunDue } from "./lib/dailyRun";
+import { berlinDayAndHour, dailyRunDue, startLaufTag } from "./lib/dailyRun";
 import { gefragtStand, startGefragtSync } from "./lib/reorder/gefragtSync";
 import { runMorningReport } from "./lib/report/run";
 import { runAdsSyncIfDue } from "./lib/ebay/adsSync";
@@ -61,7 +61,7 @@ if (process.env.NODE_ENV === "production") {
   setInterval(runShop, 6 * HOUR_MS);
   // Voller Billbee-Abruf (Artikelstamm und ganze Bestellhistorie) einmal am Tag um 4 Uhr Berliner Zeit (Chris 08.12.2026);
   // Bestellungen und Bestand der bestellten Artikel kommen alle 10 Minuten über den kompakten Abruf.
-  let billbeeDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  let billbeeDay: string | null = startLaufTag(new Date(), FULL_SYNC_HOUR);
   setInterval(() => {
     const d = dailyRunDue(new Date(), billbeeDay, FULL_SYNC_HOUR);
     if (d.due) {
@@ -80,7 +80,7 @@ if (process.env.NODE_ENV === "production") {
   setTimeout(() => void runStockReconcile(prisma), 3 * 60_000).unref?.();
   setInterval(() => void runStockReconcile(prisma), HOUR_MS);
   // Cardmarket-Marktwerte einmal am Tag um 0 Uhr Berliner Zeit (Chris, 28.11.): ein kurzer Takt prueft, ob die Stunde 0 laeuft und heute noch kein Lauf war.
-  let marketDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  let marketDay: string | null = startLaufTag(new Date(), 0);
   setInterval(() => {
     const d = dailyRunDue(new Date(), marketDay);
     if (d.due) {
@@ -97,7 +97,7 @@ if (process.env.NODE_ENV === "production") {
       .then((stand) => (!stand || Date.now() - stand.getTime() > 20 * HOUR_MS ? startGefragtSync(prisma) : false))
       .catch(() => undefined);
   }, 5 * 60_000);
-  let gefragtDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  let gefragtDay: string | null = startLaufTag(new Date(), 1);
   setInterval(() => {
     const d = dailyRunDue(new Date(), gefragtDay, 1);
     if (d.due) {
@@ -119,7 +119,7 @@ if (process.env.NODE_ENV === "production") {
   // Abgeschlossene Monate und Quartale (Bestellungen, Steuer) einfrieren (Review 13.12.2026, Ladezeit): Bestellungen und Steuer lesen sie aus dem Zwischenspeicher
   // und rechnen live nur den laufenden Monat bzw. das laufende Quartal. Nachts um 5 Uhr Berliner Zeit alles neu; zwei Minuten nach dem Start nur Fehlendes ergänzen.
   setTimeout(() => void protokolliere(prisma, "abschluss", () => abschlussLauf(prisma, { neu: false }), { ergebnis: (r) => `${r.monate} Monate, ${r.steuerJahre} Steuerjahre (Vorwärmen)` }), 2 * 60_000);
-  let abschlussDay: string | null = dailyRunDue(new Date(), null, -1).day;
+  let abschlussDay: string | null = startLaufTag(new Date(), 5);
   setInterval(() => {
     const d = dailyRunDue(new Date(), abschlussDay, 5);
     if (d.due) {
