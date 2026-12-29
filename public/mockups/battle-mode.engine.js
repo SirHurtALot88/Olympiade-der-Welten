@@ -77297,6 +77297,7 @@ function hypot(...werte) {
   // laufen in Zielrichtung aus, wer stuerzt oder getackelt wurde behaelt die Wegrichtung (die Verschiebung zur Seite ist nur Anzeige). Ergebnis:
   // {tx,ty} Einheitsvektor im Bild, {k,r4} aus blickAusWinkel8 (Hysterese gegen Flackern, Erinnerung neben dem Laeufer). Nur Anzeige, kein rr().
   function zfIsoBlick(u,platz){
+    if(zfSwJubelAuf(u.id))return {tx:0,ty:1,k:2,r4:2};   // 64-11: der jubelnde Etappensieger dreht sich zum Betrachter (Sueden)
     const w=zfIsoWelt();
     const pos=(u.fertig!=null||platz>=0)?1:(((u.startT||0)>rennT)?0:Math.max(0,Math.min(1,u.pos||0)));
     const d=Math.min(0.5,1.2/Math.max(8,w.L));
@@ -102699,9 +102700,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
       // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
-      // 64-11: der jubelnde Etappensieger dreht sich zum Betrachter (Sektor 2 = Sueden)
       const zfSieger=zfIsoAn&&zfSwJubelAuf(u.id);
-      const zfBlick=zfSieger?{tx:0,ty:1,k:2,r4:2}:(zfIsoAn?zfIsoBlick(u,platz):null);
+      const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
       const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)

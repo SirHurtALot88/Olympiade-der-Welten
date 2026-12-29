@@ -243,9 +243,8 @@
       // Das Ergebnis geht als `vizBlick` ins Sprite-Argument (ein Zeichen-Stellvertreter, kein Laeuferfeld).
       const ovalBew=istOval()?staffelAnzeigeBewegung(u,feierBild):null;
       // ZEITFAHREN ISO (Chris, 13.12.): Blick aus der Wegrichtung im Bild, acht Sektoren (zfIsoBlick in 61-09); sonst unveraendert.
-      // 64-11: der jubelnde Etappensieger dreht sich zum Betrachter (Sektor 2 = Sueden)
       const zfSieger=zfIsoAn&&zfSwJubelAuf(u.id);
-      const zfBlick=zfSieger?{tx:0,ty:1,k:2,r4:2}:(zfIsoAn?zfIsoBlick(u,platz):null);
+      const zfBlick=zfIsoAn?zfIsoBlick(u,platz):null;
       const bahnBlickR=zfBlick?zfBlick.r4:ovalBew?ovalBew.r
         :(tg?blickAusWinkel(u,tg.tx,tg.ty)
         :(istRoute()&&!istWand()?blickAusWinkel(u,0,0)
