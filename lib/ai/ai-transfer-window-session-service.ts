@@ -450,7 +450,7 @@ async function runTeamCycle(input: {
       if (!renewSave) break;
       // LAUFZEIT-PLAN (Stempel `laufzeitPlan`): je Spieler nach Rolle und Alter statt einer Laenge fuer alle.
       const plan = kiLaufzeitPlanFuerVerlaengerung(renewSave.gameState, input.teamId, entry.player.id);
-      const laenge = plan ? waehleStaffelLaufzeit(plan.band, plan.enden, undefined, undefined, plan.wert) : renewLength;
+      const laenge = plan ? waehleStaffelLaufzeit(plan.band, plan.enden) : renewLength;
       const preview = previewContractRenewalAction({
         save: renewSave,
         teamId: input.teamId,

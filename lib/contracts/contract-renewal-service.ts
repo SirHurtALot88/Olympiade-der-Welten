@@ -1295,7 +1295,7 @@ function buildPreviewRow(input: {
     if (laufzeitPlan) {
       const annehmbar = annehmbareLaufzeiten(laufzeitFenster);
       const erlaubt = annehmbar.length > 0 ? annehmbar : [1, 2, 3, 4, 5];
-      recommendedLength = waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, erlaubt), laufzeitPlan.enden, erlaubt, undefined, laufzeitPlan.wert);
+      recommendedLength = waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, erlaubt), laufzeitPlan.enden, erlaubt);
     }
     recommendedLength = naechsteAnnehmbareLaufzeit(laufzeitFenster, recommendedLength) ?? recommendedLength;
   }
@@ -1328,7 +1328,7 @@ function buildPreviewRow(input: {
     });
     const angeboten = vertragswertWahl.angebote.map((a) => a.laufzeit);
     recommendedLength = laufzeitPlan
-      ? waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, angeboten), laufzeitPlan.enden, angeboten, undefined, laufzeitPlan.wert)
+      ? waehleStaffelLaufzeit(bandInReichweite(save.gameState, laufzeitPlan.band, angeboten), laufzeitPlan.enden, angeboten)
       : staffleVertragsende({
           laufzeit: vertragswertWahl.beste.laufzeit,
           ...staffelKontext(save.gameState, entry.teamId, entry.playerId),

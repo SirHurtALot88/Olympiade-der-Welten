@@ -79,7 +79,7 @@ export function vergibDraftLaufzeiten(gameState: GameState): GameState {
       const moeglich = erlaubt.length > 0 ? erlaubt : [...DRAFT_LAUFZEITEN];
       const frei = moeglich.filter((l) => (enden.get(l) ?? 0) < hoechstens);
       const staffel = kaderErsatzAktivFuer(gameState) ? { jeEnde, spieler: wert(player.id), gesamt: gesamtWert } : null;
-      const laufzeit = waehleStaffelLaufzeit(band, enden, frei.length > 0 ? frei : moeglich, hoechstens, staffel);
+      const laufzeit = waehleStaffelLaufzeit({ ...band, wert: staffel }, enden, frei.length > 0 ? frei : moeglich, hoechstens);
       merke(laufzeit, player.id);
 
       const bisher = eintrag.negotiatedAnnualSalary ?? eintrag.salary;

@@ -42,7 +42,7 @@ export type WertStaffel = { jeEnde: ReadonlyMap<number, number>; spieler: number
 
 export type LaufzeitRolle = "talent" | "traeger" | "stamm" | "ergaenzung" | "unsicher" | "alt";
 
-export type LaufzeitBand = { rolle: LaufzeitRolle; min: number; ziel: number; max: number };
+export type LaufzeitBand = { rolle: LaufzeitRolle; min: number; ziel: number; max: number; /** Stempel `kaderErsatz`: haengt am Band, damit er durch jede Aufrufkette mitgeht. */ wert?: WertStaffel | null };
 
 export type LaufzeitPlanSpieler = {
   alter: number | null;
@@ -80,8 +80,8 @@ export function waehleStaffelLaufzeit(
   enden: ReadonlyMap<number, number>,
   erlaubt: readonly number[] = [1, 2, 3, 4, 5],
   hoechstensJeJahr: number = LAUFZEIT_PLAN.HOECHSTENS_JE_JAHR,
-  wert?: WertStaffel | null,
 ): number {
+  const wert = band.wert;
   if (erlaubt.length === 0) return band.ziel;
   const voll = (l: number) => (enden.get(l) ?? 0) >= hoechstensJeJahr;
   const imBand = erlaubt.filter((l) => l >= band.min && l <= band.max);

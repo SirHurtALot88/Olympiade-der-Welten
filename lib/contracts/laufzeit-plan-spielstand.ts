@@ -15,7 +15,7 @@ import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 import { vertragsMitteAktivFuer } from "@/lib/resolve/vertrags-mitte";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
-export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number>; wert?: WertStaffel | null };
+export type KiLaufzeitPlan = { band: LaufzeitBand; enden: ReadonlyMap<number, number> };
 
 function istKiKlub(gameState: GameState, teamId: string): boolean {
   const modus = getTransferControlSettings(gameState, teamId)?.controlMode;
@@ -68,7 +68,8 @@ export function kiLaufzeitPlanFuerKauf(
   }
   const gesamt = marktwert(player) + kader.reduce((s, r) => s + marktwert(spieler.get(r.playerId)), 0);
   const rang = raenge([{ id: player.id, wert: marktwert(player) }, ...kader.map((r) => ({ id: r.playerId, wert: marktwert(spieler.get(r.playerId)) }))]).get(player.id)!;
-  return { band: laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player), laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach }), enden, wert: kaderErsatzAktivFuer(gameState) ? { jeEnde, spieler: marktwert(player), gesamt } : null };
+  const band = laufzeitBand({ alter: alterVonSpieler(gameState, player.id), rang, erwartung, klaresPotenzial: hatKlaresPotenzial(gameState, player), laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach });
+  return { band: kaderErsatzAktivFuer(gameState) ? { ...band, wert: { jeEnde, spieler: marktwert(player), gesamt } } : band, enden };
 }
 
 const planJeStand = new WeakMap<GameState, Map<string, Map<string, KiLaufzeitPlan>>>();
@@ -140,9 +141,9 @@ export function kiLaufzeitPlanFuerVerlaengerung(gameState: GameState, teamId: st
         laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach,
         erwartung: player && mitErwartung ? vertragswertSpieler(gameState, teamId, player, { bekannt: true }).erwartung.stufe : null,
       }));
-      const wert = ersatz ? { jeEnde: new Map(jeEnde), spieler: marktwert(player), gesamt } : null;
-      plan.set(entry.playerId, { band, enden: new Map(enden), wert });
-      const gewaehlt = waehleStaffelLaufzeit(band, enden, undefined, undefined, wert);
+      const mitStaffel = ersatz ? { ...band, wert: { jeEnde: new Map(jeEnde), spieler: marktwert(player), gesamt } } : band;
+      plan.set(entry.playerId, { band: mitStaffel, enden: new Map(enden) });
+      const gewaehlt = waehleStaffelLaufzeit(mitStaffel, enden);
       mitSaison(enden, gewaehlt);
       mitWert(jeEnde, gewaehlt, marktwert(player));
     }
