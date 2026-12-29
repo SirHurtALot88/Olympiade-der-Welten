@@ -9,7 +9,7 @@ Chris, 28.12.: „ich will schon, dass Klassen wechseln können und dass es dar�
 - Wer in der Vorsaison gewechselt hat, bleibt. Startklassen bleiben, wie sie sind.
 - Stand das Training auf der alten Klasse, zieht es mit.
 - Neue Figuren (Wiedergeburt, Werkstatt): beste Klasse, bei engem Rennen die schwächer besetzte (`ordneNeueFigurEin`, `klasseFuerNeueFigur`). Nachfolger (PR #3642) müssen `ordneNeueFigurEin` aufrufen.
-- Anzeige: Trainingsprognose („Wechselt“ / „Auf der Kippe“), Liste im Training, Brief je eigenem Spieler, Tafel „Klassenwechsel“ in der Akte.
+- Anzeige: Trainingsprognose („Wechselt“ / „Auf der Kippe“), Liste im Training, ein Brief mit allen eigenen Wechseln, Tafel „Klassenwechsel“ in der Akte.
 - Laufende Spiele ab dem nächsten Spieltag (mitten in der Saison ändert sich nur die Prognose); schon das laufende Saisonende gleicht aus. Ausnahme: sind alle Spieltage der Saison gebucht, erst ein Saisonende später. Rückweg `OLY_KLASSEN_AUSGLEICH=alt` (am Saisonende zählt wieder stur die beste Klasse).
 
 ## Nachweis
