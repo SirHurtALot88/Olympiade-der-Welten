@@ -1,4 +1,5 @@
 import type { Bridge } from "@/lib/cockpit/bridge";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { eur, pct } from "./format";
 
 /**
@@ -48,10 +49,10 @@ export function BridgeCard({ bridge, windowLabel }: { bridge: Bridge; windowLabe
             })}
           </div>
         )}
-        <p className="ck-note">
+        <Erklaerung titel="So lesen: DB I, DB II, DB III">
           DB I = Umsatz − Wareneinsatz · DB II = DB I − eBay − Versand/Verpackung · DB III = DB II − Fixkostenanteil. Alles aus den gespeicherten
-          Fenster-Snapshots, Fixkosten shopweit je Stück umgelegt.
-        </p>
+          Fenster-Snapshots, Fixkosten shopweit je Stück umgelegt. „Neue Verkäufe, Kosten folgen“ = Verkäufe seit dem letzten vollen Billbee-Abruf: im Umsatz, ihr Wareneinsatz folgt mit dem nächsten Abruf.
+        </Erklaerung>
       </div>
     </section>
   );

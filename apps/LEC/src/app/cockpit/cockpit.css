@@ -187,3 +187,17 @@
   .ck-facts { grid-template-columns: 1fr 1fr !important; gap: 8px; }
   .ck-wf { grid-template-columns: 92px minmax(0, 1fr) 70px; font-size: 11.5px; }
 }
+
+/* Auf einen Blick (29.12.2026) */
+.ck-blick { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; padding: 14px 18px; margin-bottom: 14px; }
+.ck-blick-main { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.ck-blick-wert { font-size: 30px; line-height: 1.1; font-weight: 700; }
+.ck-blick-wert.ck-pos { color: var(--good); }
+.ck-blick-wert.ck-neg { color: var(--crit); }
+.ck-blick-punkte { flex: 1; min-width: 260px; }
+.ck-blick-punkte ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.ck-blick-punkte li { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.14)); }
+.ck-blick-punkte li.ck-warn { border-color: var(--warn); }
+.ck-blick-punkte li.ck-crit { border-color: var(--crit); color: var(--crit); }
+.ck-blick-punkte li a { color: inherit; text-decoration: none; }
+.ck-blick-ok { color: var(--good); font-size: 13.5px; }

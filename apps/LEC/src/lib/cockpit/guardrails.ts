@@ -80,7 +80,7 @@ export function buildGuardrails(facts: ControllingFacts): BulletGuardrail[] {
   const q = facts.quoten;
   const out: BulletGuardrail[] = [
     quoteBullet("wareneinkauf", "Wareneinkauf-Quote", q?.weQuote ?? null, q?.weMonate ?? null, AMPEL_GRENZEN.wareneinkauf, "Gelb heißt prüfen: Einkaufspreise und -quellen, Rot: Gegenmaßnahme beschließen."),
-    quoteBullet("gebuehren", "Gebühren-Quote (Zeile 60)", q?.zQuote ?? null, q?.zMonate ?? null, AMPEL_GRENZEN.gebuehren, "Ohne die Angebotsmonate Dezember bis März, in denen die eBay-Aktion die Quote senkt."),
+    quoteBullet("gebuehren", "Gebühren-Quote", q?.zQuote ?? null, q?.zMonate ?? null, AMPEL_GRENZEN.gebuehren, "Gebühren und Übrige (Zeile 60 der EÜR) in Prozent vom Umsatz. Ohne die Angebotsmonate Dezember bis März, in denen die eBay-Aktion die Quote senkt."),
   ];
 
   const e = facts.einkaufMonat;
