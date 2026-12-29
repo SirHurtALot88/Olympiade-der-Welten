@@ -9,6 +9,7 @@ import { lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBereichsPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { alterFaktor } from "@/lib/training/wachstums-formel";
+import { PotenzialTendenz } from "../PotenzialTendenz";
 import { spanneText } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { Panel, Tipp, de, ton, vz, type TippZeile } from "./bausteine";
@@ -263,6 +264,7 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
           </div>
         ))}
       </div>
+      <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={spanne ? Boolean(spannen?.potenzial || modell.potenzialReiter.potenzial) : sp.potenzial != null} ohneZahl={spanne} />
     </Panel>
   );
 }
