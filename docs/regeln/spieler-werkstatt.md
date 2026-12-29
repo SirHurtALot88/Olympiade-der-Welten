@@ -129,3 +129,5 @@ Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt
 ## Marktwert und Gehalt
 
 `lib/werkstatt/rechnung.ts` stellt die Figur zum Spieler-Bestand und ruft die Spielformeln auf (`POST /api/werkstatt/rechne`). Keine eigene Formel.
+
+Die Kachel „Gehalt je Saison“ zeigt das übliche Vertragsgehalt eines neuen Spiels (`vertragsgehalt.ts`, `grundGehaltFuer`), die Forderung nur als Hover (Chris, 29.12.: „sind die gehälter im spiel wirklich so hoch?“).

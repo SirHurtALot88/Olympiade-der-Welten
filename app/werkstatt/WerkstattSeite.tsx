@@ -906,10 +906,10 @@ export function WerkstattSeite() {
                 <b>{rechnung ? `${zahl(rechnung.marktwert)} C` : "…"}</b>
                 <small>{rechnung ? `Platz ${rechnung.rangMarktwert.toLocaleString("de-DE")} von ${rechnung.vonSpielern.toLocaleString("de-DE")}` : rechenbar ? "" : "Erst die Rasse wählen"}</small>
               </div>
-              <div>
+              <div title={rechnung?.forderung != null ? `Forderung: ${zahl(rechnung.forderung)} C. Unterschrieben wird im Spiel meist deutlich darunter.` : undefined}>
                 <small>Gehalt je Saison</small>
                 <b>{rechnung ? `${zahl(rechnung.gehalt)} C` : "…"}</b>
-                <small>vor Alter und Talent</small>
+                <small>üblicher Vertrag</small>
               </div>
               <div>
                 <small>Beste Disziplinen</small>

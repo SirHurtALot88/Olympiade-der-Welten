@@ -114,7 +114,10 @@ export type WerkstattListen = {
 
 export type WerkstattRechnung = {
   marktwert: number;
+  /** Übliches Vertragsgehalt je Saison (`vertragsgehalt.ts`). */
   gehalt: number;
+  /** Was die Figur verlangt, ohne die Gehaltskurve des Spiels. */
+  forderung?: number;
   rangMarktwert: number;
   vonSpielern: number;
   besteDisziplinen: Array<{ name: string; wert: number }>;
