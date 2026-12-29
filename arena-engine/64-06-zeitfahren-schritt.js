@@ -1102,6 +1102,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // VORRAT (28.12., 61-09 zfHStreckeHolen): baut nacheinander nur die Karten aller Etappen des Spiels `saat` (kein Rennschritt), damit ihre Strecken an `__olyZfStreckenMelde` gehen. Wertet nichts.
+    zfStreckenVorrat:(saat)=>{
+      const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
+      try{ M.bau(saat); if(zfRfEcht()){ zfSimWelt(); for(let i=1;i<ZF_RF_ETAPPEN_N;i++){ zfRfIdx=i; zfRfUebergang=true; bauSpurt(zfRfSaatEtappe(i)); zfSimWelt(); } } } finally { stumm=false; M.zurueck(g); }
+    },
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     // PAAR-MARKE (20.12., 61-12): Rueckweg-Hebel false = keine Marke (Karten und Kamera bleiben); null/true = an. Lesesonde: Log der gezeigten Paar-Karten mit Abstaenden. Schreibt sonst nichts.
     zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },

@@ -2,7 +2,7 @@ import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { wechselAufschlag } from "@/lib/morale/moral-verhalten";
 import { punkteFaktorVon, verlaengerungsPunkte } from "@/lib/contracts/tisch-vertragspunkte";
 import { kiAntwortetFuer } from "@/lib/market/angebot-vorgang";
-import { pruefeZweiJa, zweiJaFuerKauf, type ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
+import { pruefeZweiJa, zweiJaFuerKauf, ZWEI_JA_SPIELER_NEIN, type ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import { beendeLeihenZumSaisonende } from "@/lib/leihe/leihe";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { vertragsKennung, type VertragsPunkteAnsicht, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
@@ -245,6 +245,8 @@ export type ContractActionPreview = {
   action: ContractRenewalAction;
   confirmToken: string;
   negotiationPreview: ContractNegotiationPreview | null;
+  /** Darunter unterschreibt er nicht (vorzeitig: heutiges Gehalt; Schmerzgrenze), sonst `null`. */
+  gehaltsBoden?: number | null;
   /** ROLLE & KLAUSELN am Verhandlungstisch, sonst `null`. */
   vertragsPunkte?: VertragsPunkteAnsicht | null;
   /** Nur bei `release`: die Abloese, die die Freigabe bucht (`buildContractExitValue`, gezeigt = gebucht); 0 = ablösefrei. */
@@ -1153,6 +1155,7 @@ function buildNegotiationPreviewForRoster(input: {
   contractShape?: ContractShape;
   salaryDemandFactor?: number | null;
   fruehBoden?: number | null;
+  genannteForderungGehalt?: number | null;
 }) {
   const gameState = input.save.gameState;
   const teamIdentity = gameState.teamIdentities.find((identity) => identity.teamId === input.rosterEntry.teamId) ?? null;
@@ -1183,6 +1186,7 @@ function buildNegotiationPreviewForRoster(input: {
     offeredSalary: input.offeredSalary,
     salaryDemandFactor: input.salaryDemandFactor ?? null,
     fruehBoden: input.fruehBoden ?? null,
+    genannteForderungGehalt: input.genannteForderungGehalt ?? null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
     schmerzgrenze: schmerzgrenzeFuer(gameState, input.player, input.rosterEntry),
     priorBadExperience: freigabeZurueckgenommen(gameState, input.rosterEntry),
@@ -2523,6 +2527,8 @@ export function previewContractRenewalAction(input: {
   marketingKlausel?: Werbeklausel | null;
   /** ROLLE & KLAUSELN (`vertrags-punkte.md`): `null` = Ausgangslage am Tisch, ohne Angabe (KI, Schnellweg) bleibt alles wie es ist. */
   vertragsPunkte?: VertragsPunkteWahl | null;
+  /** GENANNTE FORDERUNG (Spieler-Tisch): wozu er schon Ja gesagt hat. Nur setzen, wenn er auch zur vollen Forderung nicht nein sagt. */
+  genannteForderungGehalt?: number | null;
 }): ContractActionPreview {
   const rosterEntry = input.save.gameState.rosters.find((entry) => entry.teamId === input.teamId && entry.playerId === input.playerId) ?? null;
   const team = input.save.gameState.teams.find((candidate) => candidate.teamId === input.teamId) ?? null;
@@ -2593,6 +2599,15 @@ export function previewContractRenewalAction(input: {
       ? verlaengerungsPunkte(input.save.gameState, input.teamId, player, rosterEntry, input.vertragsPunkte)
       : null;
   const punkteFaktor = punkteFaktorVon(vertragsPunkte);
+  // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
+  const fruehBoden =
+    frueh && rosterEntry
+      ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId))
+      : null;
+  const gehaltsBoden =
+    input.action === "renew" && rosterEntry
+      ? Math.max(fruehBoden ?? 0, schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) || null
+      : null;
   const baueVerhandlung = (moralFaktor: number | null) =>
     input.action === "renew" && rosterEntry
       ? buildNegotiationPreviewForRoster({
@@ -2604,8 +2619,8 @@ export function previewContractRenewalAction(input: {
           offeredSalary: input.offeredSalary ?? null,
           contractShape: input.contractShape ?? "balanced",
           salaryDemandFactor: hoffnungFaktor !== 1 || punkteFaktor !== 1 ? (moralFaktor ?? 1) * hoffnungFaktor * punkteFaktor : moralFaktor,
-          // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
-          fruehBoden: frueh ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) : null,
+          fruehBoden,
+          genannteForderungGehalt: input.genannteForderungGehalt ?? null,
         })
       : null;
   let negotiationPreview = baueVerhandlung(null);
@@ -2647,7 +2662,9 @@ export function previewContractRenewalAction(input: {
           mensch: !kiAntwortetFuer(input.save.gameState, input.teamId),
         })
       : null;
-  moraleBlockingReasons.push(...(zweiJa?.sperren ?? []));
+  // Zur genannten Zahl hat er schon Ja gesagt: dasselbe Geld bringt ihn nicht mehr zum Nein.
+  const genanntErreicht = input.genannteForderungGehalt != null && (input.offeredSalary ?? 0) >= input.genannteForderungGehalt - 0.005;
+  moraleBlockingReasons.push(...(zweiJa?.sperren ?? []).filter((sperre) => !(genanntErreicht && sperre === ZWEI_JA_SPIELER_NEIN)));
   const warnings = [
     ...(negotiationPreview?.warnings.filter((warning) => warning !== "preview_only_contract_negotiation") ?? []),
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension_risk" : null,
@@ -2737,6 +2754,7 @@ export function previewContractRenewalAction(input: {
     action: input.action,
     confirmToken: buildContractActionToken(input),
     negotiationPreview,
+    gehaltsBoden,
     vertragsPunkte: vertragsPunkte?.praemie
       ? { ...vertragsPunkte, praemie: { ...vertragsPunkte.praemie, jeEinsatz: praemieJeEinsatz(neuesGehalt) } }
       : vertragsPunkte,
@@ -2857,6 +2875,7 @@ export function applyContractRenewalAction(input: {
   contractShape?: ContractShape;
   marketingKlausel?: Werbeklausel | null;
   vertragsPunkte?: VertragsPunkteWahl | null;
+  genannteForderungGehalt?: number | null;
   source: "manual_contract_renewal" | "ai_contract_renewal" | "manual_player_release" | "ai_player_release";
 }) {
   const preview = previewContractRenewalAction(input);

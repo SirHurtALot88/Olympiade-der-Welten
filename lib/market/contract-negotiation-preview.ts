@@ -2264,7 +2264,9 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     nachlass && nachlass.stufe !== "nichts"
       ? { titel: gehaltsNachlassTitel(nachlass, Boolean(input.gehaltsNachlass?.verlaengerung)), gruende: nachlass.gruende.map((g) => g.text), stufe: nachlass.stufe }
       : null;
-  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null) {
+  // Ein Star bindet sich ueber 2 Saisons nur zum vollen Preis, beim KI-Klub wie beim Menschen ("STAR GIBT NACH" unten).
+  const starLang = laufzeitBewertung?.star === true && contractLength > 2;
+  if (nachlass && nachlass.anteil > 0 && input.gehaltsNachlass?.alsForderung && expectedSalary != null && !starLang) {
     pushDemandBreakdown(demandBreakdown, {
       key: "gehalts_nachlass",
       label: gehaltsNachlassTitel(nachlass, input.gehaltsNachlass.verlaengerung),

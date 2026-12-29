@@ -78,7 +78,10 @@ export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameStat
     const gestempelt = stempleSpieltag(vorher, nachher, input.matchdayId);
     // MANAGER-KARUSSELL: eine Entlassung beim Abschluss dieses Spieltags gehört noch in seine Ausgabe.
     const wechsel = nachher.seasonState.managerWechsel;
-    const stand = wechsel ? { ...vorher, seasonState: { ...vorher.seasonState, managerWechsel: wechsel } } : vorher;
+    const mitWechsel = wechsel ? { ...vorher, seasonState: { ...vorher.seasonState, managerWechsel: wechsel } } : vorher;
+    // PRESSE: auch eine Geschichte, die beim Abschluss dieses Spieltags aufkam, steht in seiner Ausgabe.
+    const presse = nachher.seasonState.presse;
+    const stand = presse ? { ...mitWechsel, seasonState: { ...mitWechsel.seasonState, presse } } : mitWechsel;
     return {
       ...gestempelt,
       seasonState: {
