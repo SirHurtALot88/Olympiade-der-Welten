@@ -108,7 +108,7 @@ export function unterschied(vorschlag: WerkstattWerte, werte: WerkstattWerte): W
   return diff;
 }
 
-function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattEintrag["vergleichSchnitt"] {
+export function schnittDer(vergleich: WerkstattVorschlagDatei["vergleich"]): WerkstattEintrag["vergleichSchnitt"] {
   const ids = new Set((vergleich ?? []).map((x) => x.id));
   const blaetter = werkstattBestand().flatMap((p) => (ids.has(p.id) && p.attributeSheetStats ? [p.attributeSheetStats as Partial<Record<string, number>>] : []));
   return Object.fromEntries(
