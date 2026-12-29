@@ -425,7 +425,7 @@ export default function EreignisBrief({
             </div>
             <div className="ibx-fk">
               <span>Wer es sieht</span>
-              <small>{liga ? "Alle Klubs bekommen diesen Brief, jeder antwortet für sich." : "Nur du."}</small>
+              <small>{liga ? "Alle Klubs bekommen diesen Brief, jeder antwortet für sich." : eintrag.katalogNr === "S92" ? "Die Meldung liest jeder im Arenaboten." : "Nur du."}</small>
             </div>
           </div>
         )}

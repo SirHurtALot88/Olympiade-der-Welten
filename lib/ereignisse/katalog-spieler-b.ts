@@ -28,7 +28,7 @@ import {
 import type { EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { istVerletzt } from "@/lib/marketing/marketing-kontext";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
-import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
+import { derbyIntensitaetZwischen } from "@/lib/rivalries/derby";
 import { auslandsAngebote, sucheAuslandsKaeufer } from "@/lib/schatten/auslands-angebote";
 
 type Stand = EreignisKontext["gameState"];
@@ -320,7 +320,7 @@ const S19 = vorlage("S19", "kabine", (ctx) => {
 
 /** Warum dieses Spiel gross ist: Derby, Topspiel (beide unter den ersten vier) oder Abstiegsduell (beide unter den letzten vier). */
 export function grossesSpiel(gameState: Stand, teamId: string, gegner: string): string | null {
-  const derby = buildTeamRivalryLedger(gameState).some((e) => e.intensity >= 2 && ((e.teamAId === teamId && e.teamBId === gegner) || (e.teamBId === teamId && e.teamAId === gegner)));
+  const derby = derbyIntensitaetZwischen(gameState as Parameters<typeof derbyIntensitaetZwischen>[0], teamId, gegner) >= 2;
   if (derby) return "Derby";
   const tabelle = gameState.seasonState.standings ?? {};
   const eigen = tabelle[teamId]?.rank;
