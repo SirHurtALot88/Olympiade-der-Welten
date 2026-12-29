@@ -38,6 +38,7 @@ import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
 import { verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { imSelbenKader } from "@/lib/beziehungen/zusammenwachsen";
+import { schreibeLigaAnsehenFort } from "@/lib/liga/liga-ansehen";
 import { menschenTeilAktiv, ruesteMenschenTeileNach } from "@/lib/resolve/menschen-regel";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
@@ -1083,7 +1084,7 @@ function buildNextSeasonGameState(
     // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
     // Leistungswert und Gehaltsforderung der neuen Saison stehen HIER fest (auch auf Wegen ohne Spielerentwicklung); das Laden rechnet sie nicht nach.
     // Nulas Gehalt (halbe Forderung) zieht sofort mit, nicht erst beim naechsten Laden.
-    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(mitNachruestung)))),
+    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(schreibeLigaAnsehenFort(mitNachruestung))))),
   };
 }
 

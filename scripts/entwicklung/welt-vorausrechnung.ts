@@ -3,6 +3,7 @@
  *
  *   OLY_APP_SQLITE_PATH=/tmp/abbild.sqlite npx tsx scripts/entwicklung/welt-vorausrechnung.ts [--saisons=10]
  *
+ * Liga-Ansehen: mit `--ansehen` bekommt das Spiel den Teil und schreibt ihn je Wechsel fort; die Zeile `#LIGA` zeigt je Saison die Spieler ab 40 Mio. und die 300 Staerksten bei uns.
  * Vorher/nachher: Regelschalter davorsetzen, z. B. `OLY_NACHWUCHS_SCHUB=alt` (wirkt bei Spielstaenden ohne diesen Stempel).
  *
  * Je Saison: Entwicklung aller Spieler (Kader wie Ausland, `entwickleOhneKaderNeu`; der Waechter `ausland-entwicklung-verteilung` haelt beide Wege gleich),
@@ -15,6 +16,7 @@ import { schattenSpielerIds } from "@/lib/schatten/schatten-spielstand";
 import { entscheideKarriereEnden, fuehreKarriereEndenAus } from "@/lib/alter/karriere-ende";
 import { gebeWiedergeburtenMitNeuberechnung } from "@/lib/alter/karriere-ende-saisonwechsel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { ligaAnsehenZahlen, schreibeLigaAnsehenFort, LIGA_ANSEHEN_TEIL } from "@/lib/liga/liga-ansehen";
 import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { finalizeSeasonEndProgressionLeagueEconomy } from "@/lib/progression/season-end-xp-apply-service";
 import { altersZufall } from "@/lib/training/entwicklung-alter";
@@ -30,6 +32,16 @@ async function main() {
   const rows = repo.listSaves() as unknown as Array<{ saveId?: string; save_id?: string }>;
   const saveId = (rows[0]!.saveId ?? rows[0]!.save_id)!;
   let gs = repo.getSaveById(saveId)!.gameState as GameState;
+  const mitAnsehen = process.argv.includes("--ansehen");
+  if (mitAnsehen) {
+    const m = gs.seasonState.menschenRegel!;
+    gs = { ...gs, seasonState: { ...gs.seasonState, menschenRegel: { ...m, teile: [...new Set([...(m.teile ?? []), LIGA_ANSEHEN_TEIL])] } } };
+  }
+  const liga = (name: string) => {
+    const neu = finalizeSeasonEndProgressionLeagueEconomy({ gameState: gs, seasonId: gs.season.id, progressedPlayerIds: gs.players.map((p) => p.id), disciplineBaselinesBefore: new Map() });
+    const z = ligaAnsehenZahlen(neu);
+    console.log(`#LIGA ${name}: Stufe ${gs.seasonState.ligaAnsehen?.stufe ?? 0}, beste300 bei uns ${z.beste}, ab40 uns ${z.teuerUns}, ab40 andere ${z.teuerAndere}`);
+  };
   const kader = new Set(gs.rosters.map((r) => r.playerId));
   const ausland = new Set(schattenSpielerIds(gs));
   const start = Number(gs.season.id.split("-")[1]);
@@ -72,6 +84,7 @@ async function main() {
   console.log(["Start", "Welt", "Kader", "Ausland", "Pool", "Alter", "Top50", "Top50-Alter", "Top300", "Enden", "Kader-Netto", "bis23-p50", "bis23-p90", "bis23-p99", "Jg18-20 in Top50"].join("\t"));
   zeile(`S${start}`, 0);
   marktwerte(`S${start}`);
+  liga(`S${start}`);
 
   for (let n = start; n < start + SAISONS; n += 1) {
     const spieler = new Set([...kader, ...ausland]);
@@ -90,7 +103,9 @@ async function main() {
     for (const e of buch.entscheidungen) if (e.ende) merke(endeJe, gs.players.find((p) => p.id === e.playerId)?.race ?? "?", alterVonSpieler(gs, e.playerId) ?? 0);
     gs = { ...gs, season: { ...gs.season, id: `season-${n + 1}` }, seasonState: { ...gs.seasonState, karriereBuch: buch } };
     gs = gebeWiedergeburtenMitNeuberechnung(saveId, gs);
+    if (mitAnsehen) gs = schreibeLigaAnsehenFort(gs);
     zeile(`S${n + 1}`, enden);
+    liga(`S${n + 1}`);
     if (n + 1 === start + 5 || n + 1 === start + 10) marktwerte(`S${n + 1}`);
   }
   console.log(`#STEMPEL volkAlterung=${volkAlterungFuer(gs)}`);

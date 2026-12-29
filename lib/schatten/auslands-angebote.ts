@@ -54,6 +54,7 @@ import { istMittelFensterOffen, mittelSpieltagNummer, transferMitteAktiv } from 
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
+import { ligaAnsehenHalten } from "@/lib/liga/liga-ansehen";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
@@ -249,6 +250,9 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   if (preisschild != null && kiMarktListeAktivFuer(gameState)) schwelle = Math.min(schwelle, listenAnnahmeAb(gameState, angebot.teamId, eintrag.playerId, preisschild));
   // Nie leichter zu haben als bisher, mit der Regel aber auch nie billiger als in der Liga; ueber die Obergrenze verlangt keiner.
   if (gleich != null) schwelle = begrenzeForderung(gameState, Math.max(schwelle, gleich), angebot.mw);
+  // LIGA-ANSEHEN: seine Besten gibt ein Klub erst fuer mehr ab; wer gelistet oder freigegeben ist, bleibt beim bisherigen Preis. Die Forderungs-Obergrenze gilt weiter.
+  const halten = ligaAnsehenHalten(gameState);
+  if (halten > 1 && preisschild == null && !istFreigegeben(gameState, eintrag)) schwelle = Math.max(schwelle, begrenzeForderung(gameState, schwelle * halten, angebot.mw));
   return schwelle;
 }
 

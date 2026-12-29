@@ -49,7 +49,7 @@ export type TagesQuellen = {
    * Wachstumsformel: die Faktoren auf den Zuwachs dieses Tages (`alter` mit Lerntempo, Potenzialbremse) und, nur fuer die Anzeige der Rechnung (`wachstums-rechnung.ts`),
    * die Mengen Training und Grundentwicklung VOR den Faktoren.
    */
-  formel?: { alter: number; potenzial: number; lerntempo?: number; roh?: { training: number; grund: number } };
+  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number; roh?: { training: number; grund: number } };
 };
 
 /** Summen der Quellen über ein Fenster (alle in Attributpunkten). */
@@ -73,7 +73,7 @@ export type ZuwachsQuellen = {
   /** Was die Potenzial-Decke zusätzlich weggenommen hat (nicht in der Summe). */
   deckeVerlust: number;
   /** Wachstumsformel (22.12.): die Faktoren Alter (mit Lerntempo) und Potenzial, die schon in Training, Leistung und Grundentwicklung stecken. */
-  formel?: { alter: number; potenzial: number; lerntempo?: number };
+  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number };
 };
 
 export type QuelleId = "einsaetze" | "training" | "einrichtung" | "anlage" | "team" | "entfaltung" | "abbauAlter" | "abbauRest";
@@ -140,7 +140,7 @@ export function addiereTagesQuellen(summe: ZuwachsQuellen, tag: { t: number; l: 
   summe.abbauAlter += alter;
   summe.abbauRest += tag.a - alter;
   summe.deckeVerlust += Math.max(0, quellen.deckeVerlust);
-  if (quellen.formel) summe.formel = { alter: quellen.formel.alter, potenzial: quellen.formel.potenzial, lerntempo: quellen.formel.lerntempo };
+  if (quellen.formel) summe.formel = { alter: quellen.formel.alter, potenzial: quellen.formel.potenzial, lerntempo: quellen.formel.lerntempo, ...(quellen.formel.ansehen ? { ansehen: quellen.formel.ansehen } : {}) };
 }
 
 function r2(wert: number): number {
