@@ -1,5 +1,6 @@
 "use client";
 
+import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
 import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
 import { lageSatz, leistungsGehaltLageFuer } from "@/lib/contracts/leistungs-gehalt";
@@ -888,6 +889,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <small>{props.eignungText}</small>
               </div>
             </div>
+            <SpielerHintergrund playerId={props.playerId} />
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
               {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">

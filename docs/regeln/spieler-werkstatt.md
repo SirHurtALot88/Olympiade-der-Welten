@@ -41,7 +41,7 @@ Chris, 29.12.: „wenn auch die neuen Charaktere sowas haben“. Optionales Feld
 | Porträt und Gesichtsausschnitt (klein), falls vorhanden | `public/werkstatt-bilder/<id>.jpg`, `<id>-klein.jpg` |
 | Chris' Änderungen und Status (nur Server) | `<Ordner der SQLite>/werkstatt/pruefung.json` |
 
-Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben. Die Zeile wird so gezeigt, wie sie gespeichert ist: ein **gesprochener** Spruch trägt seine „…“ im Feld selbst, ein beschreibender nicht.
+Änderbar sind auch die Geschichte (`kurztext`, 250 bis 450 Zeichen) und die Zeitungszeile (`kurzzeile`, höchstens 90); eine Textänderung setzt „geprüft“ zurück. Gespeichert werden die Abweichungen und daneben die Ausgangswerte (`vorschlag`), damit sich aus Chris' Änderungen lernen lässt. Wird ein Vorschlag neu eingespielt, steht er wieder auf „zur Prüfung“, Chris' geänderte Werte bleiben. Beim Kaufen und Verhandeln steht die Zeile als Spruch mit der Geschichte beim Spieler (`app/foundation/shared/SpielerHintergrund.tsx`), so wie sie gespeichert ist: ein **gesprochener** Spruch trägt seine „…“ im Feld selbst, ein beschreibender nicht.
 
 ## Neue Figuren einspielen
 
