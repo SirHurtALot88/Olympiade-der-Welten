@@ -20,6 +20,7 @@ import { abloeseFuer, inGeldnot, KI_LISTE_GELDNOT_AB, restSaisonenMitBruchteil }
 import { auslandDirektkaufMoeglich, istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { gmVerkaufslust, listenKaderFrei, listenKaderZiel } from "@/lib/market/ki-markt-annahme";
 import { TRANSFERLISTE_KERN, alleTransferlisten, steuertKiTeam, transferlisteAktiv, type TransferlisteEintrag, type TransferlisteGrund } from "@/lib/market/transferliste";
+import { starVerkaeufe } from "@/lib/market/stars-halten";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
 import { LISTE_VW_MAX, LISTE_VW_MAX_GEFRAGT, LISTE_VW_MIN } from "@/lib/market/verkaufs-chance";
 import { kiMarktListeAktivFuer } from "@/lib/resolve/ki-markt-liste";
@@ -44,6 +45,8 @@ export const KI_LISTE = {
   nichtVerlaengertDrang: 0.7,
   /** Ein Fehlkauf ist dringend, aber kein Notfall: zum Vermittler erst, wenn nach einigen Spieltagen niemand kommt. */
   fehlkaufDrang: 0.7,
+  /** Star-Verkauf: keine Eile, erst soll jemand den vollen Preis zahlen. */
+  starDrang: 0.4,
 } as const;
 
 /**
@@ -53,6 +56,8 @@ export const KI_LISTE = {
 const PREIS: Record<TransferlisteGrund, number | null> = {
   ueberzaehlig: LISTE_VW_MAX,
   "letztes-jahr": null,
+  // STARS_HALTEN: mit zwei Saisons Vertrag zum vollen Preis.
+  "star-verkauf": LISTE_VW_MAX,
   leistung: LISTE_VW_MAX,
   gehalt: LISTE_VW_MIN,
   geld: LISTE_VW_MIN,
@@ -228,8 +233,12 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
     const offen: ListenWunsch[] = klub.spieler
       .filter((s) => nichtVerlaengert.has(s.playerId) && !fehlkauf.has(s.playerId) && !s.unverkaeuflich && s.rest != null && s.rest <= 1)
       .map((s) => ({ activePlayerId: s.activePlayerId, playerId: s.playerId, grund: "letztes-jahr", drang: KI_LISTE.nichtVerlaengertDrang, preisAnteil: PREIS["letztes-jahr"] }));
-    const vorweg = new Set([...fehlkauf, ...offen.map((w) => w.playerId)]);
-    return [...fehlkaeufe, ...offen, ...listenWuensche(klub).filter((w) => !vorweg.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
+    // STARS_HALTEN (lib/market/stars-halten.ts): Stars, die nicht verlaengern, gehen mit zwei Saisons Vertrag zum vollen Preis.
+    const stars: ListenWunsch[] = starVerkaeufe(gameState, team.teamId)
+      .filter((v) => !fehlkauf.has(v.playerId))
+      .map((v) => ({ ...v, grund: "star-verkauf", drang: KI_LISTE.starDrang, preisAnteil: PREIS["star-verkauf"] }));
+    const vorweg = new Set([...fehlkauf, ...offen.map((w) => w.playerId), ...stars.map((w) => w.playerId)]);
+    return [...fehlkaeufe, ...offen, ...stars, ...listenWuensche(klub).filter((w) => !vorweg.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
   });
 }
 

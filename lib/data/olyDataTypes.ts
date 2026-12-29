@@ -6332,6 +6332,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STARS_HALTEN (29.12., lib/resolve/stars-halten.ts): Wechselliste der laufenden Saison. */
+  starsHalten?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** HANDELSKLUB (29.12., lib/resolve/handelsklub.ts): Wechselliste der laufenden Saison. */
   handelsklub?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAMM_HALTEN (29.12., lib/resolve/stamm-halten.ts): Wechselliste der laufenden Saison. */
@@ -7130,7 +7132,7 @@ export type SeasonState = {
     seit: string | null;
     quelle: "mensch" | "ki";
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
-    grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | null;
+    grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | "star-verkauf" | null;
     /** KI_MARKT_LISTE: wie dringend der Klub ihn los sein will (0 bis 1); nur KI-Eintraege. */
     drang?: number | null;
     /** KI_MARKT_LISTE: Chance, dass der Vermittler einen Kaeufer findet (`verkaufs-chance.ts`), beim Listen gerechnet; nur unsere KI-Klubs. */

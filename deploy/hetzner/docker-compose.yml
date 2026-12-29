@@ -975,6 +975,8 @@ services:
       OLY_HANDELSKLUB: ${OLY_HANDELSKLUB:-}
       # stamm-halten (lib/resolve/stamm-halten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_STAMM_HALTEN: ${OLY_STAMM_HALTEN:-}
+      # stars-halten (lib/resolve/stars-halten.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_STARS_HALTEN: ${OLY_STARS_HALTEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

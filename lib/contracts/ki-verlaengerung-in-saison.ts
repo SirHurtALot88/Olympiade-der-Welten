@@ -1,4 +1,5 @@
 import { verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
+import { gestaffelteLaufzeiten } from "@/lib/market/stars-halten";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import {
   applyContractRenewalAction,
@@ -295,7 +296,9 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       }
       if (gibtBesseren(save.gameState, zeile.teamId, zeile.playerId, rang)) continue;
     }
-    const laufzeit = zeile.recommendedLength;
+    // STARS_HALTEN: Stars so verlaengern, dass nicht alle im selben Jahr auslaufen (hoechstens ein Jahr neben der Empfehlung).
+    const empfohlen = zeile.recommendedLength;
+    const laufzeit = empfohlen < IN_SAISON_MINDEST_LAUFZEIT ? empfohlen : gestaffelteLaufzeiten(save.gameState, zeile.teamId, zeile.playerId, empfohlen, Math.max(IN_SAISON_MINDEST_LAUFZEIT, empfohlen - 1), Math.min(5, empfohlen + 1))[0]!;
     // Nur ein Jahr empfohlen (Alter): das verlaengert der Saisonwechsel, kein Fall fuer die Liste.
     if (laufzeit < IN_SAISON_MINDEST_LAUFZEIT) continue;
     const eintrag = save.gameState.rosters.find((e) => e.teamId === zeile.teamId && e.playerId === zeile.playerId);

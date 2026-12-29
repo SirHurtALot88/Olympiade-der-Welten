@@ -10,6 +10,7 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { starsHaltenAktivFuer } from "@/lib/resolve/stars-halten";
 import { wahreSicht } from "@/lib/resolve/potenzial-unsicher";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
@@ -496,7 +497,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   if (weltNeu.letzterAbschluss > welt.letzterAbschluss) {
     fertig = mitAuslandsKaderSicherung(gameState, weltNeu, "ende", saison);
     // AUSBAU (Stempel `geldVerteilung`): nach allen Transfers UND nach dem Saison-Kredit, also erst der Kader, dann die Zahlungsfaehigkeit, dann bauen.
-    if (geldVerteilungAktivFuer(gameState)) fertig = auslandAusbauJahr(fertig, saison, schattenBremseFuer(gameState), saisonKreditAktivFuer(gameState) ? auslandsSaisonLuecken(gameState, fertig) : null);
+    if (geldVerteilungAktivFuer(gameState)) fertig = auslandAusbauJahr(fertig, saison, schattenBremseFuer(gameState), saisonKreditAktivFuer(gameState) ? auslandsSaisonLuecken(gameState, fertig) : null, starsHaltenAktivFuer(gameState));
     // GM-WECHSEL (Stempel `auslandsGm`): wer ganz unten steht, trennt sich oft von seinem GM; der neue praegt ab der naechsten Saison.
     const tabelle = auslandsGmAktivFuer(gameState) ? gmTabelle(welt, saison, (id) => mwVon.get(id) ?? 0) : undefined;
     if (tabelle) fertig = { ...fertig, teams: wechsleAuslandsGms(fertig.teams, tabelle, saison, `auslands-gm:${resolveGmAssignmentSeedSalt(gameState)}`) };

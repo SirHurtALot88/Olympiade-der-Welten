@@ -15,6 +15,7 @@
  * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
  * pflegt seine Liste selbst.
  */
+import { starVerkaeufe } from "@/lib/market/stars-halten";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { frischVerlaengertGrund, istFrischVerlaengert, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
 import { auslandDirektkaufMoeglich, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
@@ -200,6 +201,8 @@ export function kiListenKandidaten(gameState: GameState, teamId: string): KiList
   const fehlkauf = new Set(buch && buch.seasonId === gameState.season.id ? buch.liste.filter((e) => e.teamId === teamId).map((e) => e.playerId) : []);
   // Er ist schon zugesagt oder angeboten, deshalb zaehlt er nicht gegen die Grenze nach dem Mindestkader.
   zeilen.filter((z) => fehlkauf.has(z.eintrag.playerId)).forEach((z) => ergebnis.push({ activePlayerId: z.eintrag.id, playerId: z.eintrag.playerId, grund: "fehlkauf" }));
+  // STARS_HALTEN: nicht verlaengerte Stars im vorletzten Vertragsjahr gehen jetzt, nicht im letzten.
+  starVerkaeufe(gameState, teamId).forEach((s) => ergebnis.push({ ...s, grund: "star-verkauf" }));
   // ENTWICKLUNGSPLAETZE (20.12.): wer auf einem Entwicklungsplatz steht, zaehlt nicht zum Wunschkader und ist nie „ueberzaehlig“.
   const entwicklung = nachwuchsSchutzIds(gameState, teamId); // dazu, mit Regel `kiNachwuchs`, die Talente eines KI-Klubs
   const ueberzaehlig = Math.max(0, zeilen.length - entwicklung.size - ziele.playerOpt);
@@ -251,6 +254,7 @@ export function kiTransferlisteAbschluss(gameState: GameState, matchdayId?: stri
 export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   ueberzaehlig: "Kader über dem Wunschkader, der Spieler gehört nicht zum Kern.",
   "letztes-jahr": "Nur noch eine Saison Vertrag, der Klub plant nicht fest mit ihm.",
+  "star-verkauf": "Er verlängert nicht: Jetzt, mit zwei Saisons Vertrag, bringt er den vollen Preis.",
   fehlkauf: "Fehlkauf: er sitzt draußen oder kostet mehr, als er leistet.",
   leistung: "Der Klub ist mit der Leistung nicht zufrieden.",
   gehalt: "Dem Klub ist er für das, was er bringt, zu teuer.",
