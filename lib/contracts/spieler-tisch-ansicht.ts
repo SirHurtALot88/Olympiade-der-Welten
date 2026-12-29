@@ -166,7 +166,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
         verlangt == null
           ? null
           : wuensche && wuensche.bleibeBetrag > 0
-            ? `${eroeffnungsSatz(charakter.typ, verlangt, null)} Ich will unbedingt hier bleiben.`
+            ? `${eroeffnungsSatz(charakter.typ, verlangt, null)} ${wuensche.bleibeTitel.startsWith("Bleibt gern") ? "Ich bleibe gern hier." : "Ich will unbedingt hier bleiben."}`
             : eroeffnungsSatz(charakter.typ, verlangt, ichForm),
       gruende: zeilen.map((z) => ({ ...z, satz: inGeschlecht(z.satz, geschlecht) })),
       heute: eintrag.salary ?? 0,

@@ -190,7 +190,7 @@ export function wunschHaken(w: Pick<Wunsch, "key" | "saisons">, ihn: string): st
     case "praemie":
       return "Jeder Einsatz kostet extra.";
     case "ausstieg":
-      return "Wer die Summe zahlt, darf ihn holen.";
+      return `Wer die Summe zahlt, darf ${ihn} holen.`;
     case "titel":
       return "Das bestimmt die Tabelle, nicht dein Angebot.";
   }

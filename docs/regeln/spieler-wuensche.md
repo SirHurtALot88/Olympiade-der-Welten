@@ -1,13 +1,16 @@
 # Wünsche am Verhandlungstisch (Stempel `spielerWuensche`, 29.12.)
 
-**Zwischenstand, angehalten am 29.12.** bis zum Gesamtkonzept Geld, Verträge, Potenzial. Rückweg `OLY_SPIELER_WUENSCHE=alt`.
+Rückweg `OLY_SPIELER_WUENSCHE=alt`. Neues Spiel ab Saison 1, laufender Stand ab dem nächsten Saisonwechsel. Nur Verlängerung.
 
 Chris, 29.12.: „wenn du auf sie eingehst. Oder vielleicht sagt sie, ja, ich will auf jeden Fall frontloaded, ich brauche jetzt die Kohle und
 mindestens einen 3-Season-Vertrag und dafür wird dann der Vertrag dann auch um x% günstiger.“
 
-Nur Verlängerung. Rechnung `lib/contracts/spieler-wuensche.ts`, Anschluss `spieler-wuensche-spielstand.ts`, angewendet in
-`contract-negotiation-preview.ts`. Die Wünsche ersetzen die pauschalen Wunsch-Zu- und Abschläge zu Laufzeit und Form; „Will unbedingt
-bleiben“ senkt die Forderung selbst (auch bei Stars, nicht bei Unzufriedenen).
+- Je Spieler 2 bis 3 Wünsche nach Alter, Charakter und Lage, jeder mit Haken. Nur Wünsche, die man am Tisch erfüllen **und** ablehnen kann
+  (keine Laufzeit, die ohnehin gesperrt ist; „Titelchance“ wird nicht gezogen).
+- Alle zusammen 12 bis 22 %, etwa jeder Zehnte bis 30 %; Stars 10,5 bis 14 %; Unzufriedene (keine Stars) die Hälfte.
+- „Will unbedingt bleiben“ (aus dem Gehaltsnachlass) kommt obendrauf; Stars mit mehr als 2 Saisons davon 55 %; Unzufriedene nichts Neues.
+- Niemand wird teurer als ohne die Regel. Was schon als Abschlag in der Forderung steckte, zählt nicht doppelt.
+- Die KI nutzt dieselben Wünsche; „Geld vorne“ nur, wenn die eigene Kasse (ohne Kredit) es trägt.
 
-Offen: Oberfläche am Tisch, eigene Tests der Rechnung, Doku der Zahlen, `pruefe-saisonwechsel-stempel.ts` nicht gelaufen.
-Bekannter Fehler: „Höchstens 2 Saisons“ kann seiner Mindestlaufzeit widersprechen, dann wird es mit allen Wünschen teurer statt billiger.
+Rechnung `lib/contracts/spieler-wuensche.ts`, Anschluss `-spielstand.ts`, Tisch-Texte `-ansicht.ts`, angewendet in
+`contract-negotiation-preview.ts`. Tests `tests/spieler-wuensche*.test.ts`. Bilder `/mnt/project-files/abnahme/wuensche-29-12/`.
