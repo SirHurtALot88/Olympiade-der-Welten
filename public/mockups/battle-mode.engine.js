@@ -59762,16 +59762,19 @@ function hypot(...werte) {
     });
   }
   // Kiss-and-Cry-Tafel: dieselben drei Stufen wie in der alten Ansicht (Wertung folgt, Gesamt und Stuerze, Platz).
-  function eisKissTafel(k,L,farben,tafeln){
+  function eisKissTafel(k,L,farben,figuren,tafeln){
     const wp=eisWertungPhase(), jetzt=wp>=EIS_WERTUNG.ab;
     const grp=jetzt?L.gruppen.find(g=>g.includes(eisIsoSt.regie.paar[0])):L.gruppen.find(g=>g[0]&&g[0].vizRolle==="kiss"); if(!grp||done)return;
     // Im Wertungsmoment fuehrt die Regie die Uhr, danach bleibt das Ergebnis stehen
     const t=jetzt?(wp<EIS_WERTUNG.note?0:wp<EIS_WERTUNG.jubel?2:9):eisIsoSt.gewertet.get(grp[0])===grp[0].vizGrp?9:grp[0].vizKissT||0, pkt=grp.reduce((a,u)=>a+(u.summe||0),0), art=BB();
     const namen=grp.map(u=>String(u.n).split(" ")[0]).join(" & "), bil=eisBilanz(grp);
     const b=220, h=84;
-    // Fester Platz am rechten oberen Rand. Sturz und Rettung haben Vorrang: liegt ihre Tafel dort, wartet Kiss & Cry.
-    const x=k.frei.r-b, y=EIS_OBEN+40;
-    if(tafeln.some(r=>x<r[2]&&x+b>r[0]&&y<r[3]&&y+h>r[1]))return;
+    // Rechte untere Ecke ueber der Fussleiste; steht dort eine Figur oder eine Sturz-Tafel, weicht sie in eine andere Ecke aus,
+    // und ist keine frei, wartet sie. Sie liegt nie ueber einer Figur.
+    const belegt=tafeln.concat(figuren.map(m=>[m.px-30*m.fig,m.py-m.hoch-76*m.fig,m.px+30*m.fig,m.py+24*m.fig]));
+    const unten=H-h-88, rechts=k.frei.r-b, ecken=[[rechts,unten],[rechts,EIS_OBEN+40],[k.frei.l,unten],[k.frei.l,EIS_OBEN+40]];
+    const ort=ecken.find(([ex,ey])=>!belegt.some(r=>ex<r[2]&&ex+b>r[0]&&ey<r[3]&&ey+h>r[1])); if(!ort)return;
+    const x=ort[0], y=ort[1];
     eisKasten(x,y,b,h,farben[grp[0].side]);
     eisTreffer(x,y,b,h,grp.map(u=>u.n+" "+(u.summe||0)+" Punkte").join(", "));
     ctx.textBaseline="middle"; ctx.textAlign="left";
@@ -59890,7 +59893,7 @@ function hypot(...werte) {
     if(j){ eisDsZeichnen(k,j,gemalt,farben); return; }   // Streitszene: nur sie, keine weiteren Tafeln
     // Tafeln im Schirm: die laufende Kuer in Worten und Kiss-and-Cry
     eisUntenTafel(k,L,farben);
-    eisKissTafel(k,L,farben,tafeln);
+    eisKissTafel(k,L,farben,gemalt.map(g=>g.m),tafeln);
   }
   // </hash-aus>
   // <hash-aus> GEWICHTHEBEN ISO-LAGER (23.12.): reine Anzeige, kein rr(), kein Feld an Teilnehmern (Blickrichtung und Last-Anzeige werden nur fuer den Zeichenaufruf gestellt und zurueckgesetzt); Rechnung und Stand kommen aus Schicht-Film und runden[].
