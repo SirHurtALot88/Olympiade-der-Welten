@@ -6,6 +6,7 @@
  * Stufe), ueber 1,00 teurer. Freie Spieler kosten den Marktwert, also 1,00; die Spalte zeigt dort nichts.
  * NUR ANZEIGE: gekauft wird in dieser Scheibe nichts ueber die Liste (Angebote an Teams kommen mit V1/V7a).
  */
+import { stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -58,8 +59,9 @@ function runde(wert: number, stellen: number) {
 
 const LAENDER = new Map((schattenTeamsJson as unknown as { kontinente: Array<{ id: string; name: string }> }).kontinente.map((k) => [k.id, k.name] as const));
 
-function landVon(teamId: string): TransferlisteMarktInfo["land"] {
-  const klub = weltKlub(teamId);
+function landVon(gameState: GameState, teamId: string): TransferlisteMarktInfo["land"] {
+  const stamm = weltKlub(teamId);
+  const klub = stamm ? stammDerWelt([stamm], gameState.schattenWelt)[0]! : null;
   return klub ? { name: LAENDER.get(klub.kontinent) ?? klub.kontinent, liga: klub.ligaStufe, ligaName: klub.ligaName } : null;
 }
 
@@ -94,7 +96,7 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
     teamId: eintrag.teamId,
     teamName,
     teamKuerzel: team?.shortCode ?? teamName.slice(0, 3).toUpperCase(),
-    land: landVon(eintrag.teamId),
+    land: landVon(gameState, eintrag.teamId),
     activePlayerId: eintrag.activePlayerId,
     seit: eintrag.seit,
     quelle: eintrag.quelle,

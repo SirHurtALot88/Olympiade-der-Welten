@@ -133,7 +133,7 @@ Seit #2710 entsteht die Welt direkt nach dem Startdraft; diese Scheibe liefert d
 - **Speicher** (`gameState.schattenWelt.wertung`, klein gehalten, Klubs über ihren Index in `SCHATTEN_STAMM`): Tabelle je Klub (6 Zahlen), alle Duelle der Saison flach (5 Zahlen je Duell, 3.200 je Saison), PP je Spieler (Kennung, Summe, Einsätze, bester Einsatz). **Etwa 120 KB je Saison**; mit der neuen Saison beginnt die Tabelle bei null, von der alten bleiben nur die Plätze (`vorsaison`, 160 Zahlen).
 - **Lesen (eine Quelle für jede Anzeige):** `schattenTabelle(gameState, kontinent, ligaStufe)` (Platz, Spiele, Punkte, 3P-2P-U-N, Verhältnis, Platz der Vorsaison), `schattenErgebnisse(gameState, klubId)` (alle Duelle eines Klubs), `schattenSpielerPp(gameState, spielerId)` (Summe, Einsätze, Schnitt, bester Einsatz), `schattenPlaetze(gameState)`.
 - **Anzeige Auslandsligen (20.12., nur Anzeige, kein Stempel):** eine Welt-Auswahl (Olympiade | Aurelien | Solmara | Brumeval | Vesperia, bei einem Kontinent dazu seine zwei Ligen) in Saisonstand (Tabelle, Bestenliste), Spielplan (Saison: Weg eines Klubs plus alle Paarungen des Spieltags mit Ergebnis je Disziplin; kein Kalender) und Bestenliste/Leaders (PP-Liste plus Tabelle der Liga). EINE Wahl für alle drei Seiten (`lib/foundation/welt-wahl.ts`, sessionStorage). Lesemodul `lib/schatten/schatten-anzeige.ts` (rechnet nichts, liest nur `schattenTabelle`, `schattenPaarungen` und die Rohzahlen der Wertung); Bausteine `app/foundation/welt-ansicht/`. Die Auswahl erscheint nur mit `gameState.schattenWelt`; ohne Wertung steht die Tabelle nach Ruf mit Nullen und einem Hinweis. Nebel: nur Ergebnisse, nie OVR, Potenzial oder Marktwert. Auslandsklubs haben kein Wappenbild, die Marke ist Kürzel auf Klubfarben. Klick auf einen Auslandsspieler öffnet noch kein Profil.
-- **Nicht gebaut:** Teamprofil und Spielerprofil der Auslandsklubs (lesen dieselben Funktionen), Kalender-Ansicht im Spielplan für Auslandsligen, MVS der Auslandsspieler, Auf- und Abstieg innerhalb der Kontinente, Wirkung der PP auf Marktwerte oder Auslandsangebote (die Angebote lesen weiter Marktwert und Lücke), Cup (T9).
+- **Nicht gebaut:** Teamprofil und Spielerprofil der Auslandsklubs (lesen dieselben Funktionen), Kalender-Ansicht im Spielplan für Auslandsligen, MVS der Auslandsspieler, Wirkung der PP auf Marktwerte oder Auslandsangebote (die Angebote lesen weiter Marktwert und Lücke), Cup (T9).
 
 ## Logos der Auslandsklubs (21.12., Chris: „für alle 160 ein Logo, damit es nicht wie ein Platzhalter aussieht“)
 
@@ -143,6 +143,18 @@ Seit #2710 entsteht die Welt direkt nach dem Startdraft; diese Scheibe liefert d
 - Noch Text-anfällig: Prompts mit Banner, Zunft oder Schild lassen PixelLab Schrift malen; bei Neubestellung das Maskottchen als Nahaufnahme beschreiben, die Fläche füllend.
 
 - **neu8 (21.12.):** bei `entwicklungsRegel` „neu8“ gibt `entwickleOhneKaderNeu` Ausland und Pool zusätzlich die Grundentwicklung der Kader (`WELT_GRUND_NEU8`), der Pool wächst voll (nicht mehr 2/3), der Abbau nimmt den Kopf mit (Gewichte `ABBAU_GEWICHT_JE_ATTRIBUT_NEU8`); `docs/design/entwicklung-neu8-21-12.md`.
+
+## Auf- und Abstieg im Ausland (29.12., Stempel `auslandAufAbstieg`, nur neue Spiele)
+
+Chris 29.12.: „bitte bauen dafür hat man dort 2 ligen“, „noch mal 0,05 bis 0,1 jeweils von aurelien und solmara umverteilen?“, zum Übergangsgeld: „haben wri doch auch nicht?“
+
+- **Wer wechselt:** wie bei uns. Mit Playoff (`aufstiegPlayoff`) je zwei feste Auf- und Absteiger plus zwei Duelle (Liga 1 Platz 17 und 18 gegen Liga 2 Platz 4 und 3, Best of 3, ausgeloste Disziplinen, Stärke = Ø der besten sechs); sonst je drei. Grundlage ist die Abschlusstabelle der Schnell-Wertung; ohne sie wechselt niemand.
+- **Wann:** im Jahresabschluss. Die alte Saison wird noch in der alten Liga gebucht (Einnahmen, Gehalt, Apron), danach gilt die neue: Verträge +33 % beim Aufstieg, −25 % beim Abstieg (auch eben verlängerte), Zielkader und Plan-Einnahmen der neuen Liga. **Kein Übergangsgeld**; Leihspieler zahlt weiter ihr Verleiher.
+- **Speicher:** `welt.teams[].liga` ist die heutige Liga, `welt.aufAbstieg` die Liste je Saisonende. Alle Rechen- und Anzeigestellen lesen den Stamm über `stammDerWelt(SCHATTEN_STAMM, welt, saison?)` (`lib/schatten/ausland-liga.ts`), nie `ligaStufe` aus dem Stamm allein.
+- **Anzeige:** Tabelle mit „Aufsteiger“, „Absteiger“, „steigt auf“, „steigt ab“; alte Saisons bleiben mit den Ligen von damals. Die Mehrjahreswertung des Ligagelds zählt nach einem Wechsel den Gesamtplatz (Liga 2 hinter Liga 1).
+- **TV-Umschichtung** (gleicher Stempel): je 0,1 TV-Vielfaches von Aurelien und Solmara an Brumeval und Vesperia. Mit vollen Kadern: Aurelien 4,4 → 4,3, Solmara 2,75 → 2,65, Brumeval 0,8 → 0,9, Vesperia 0,6 → 0,7; Summe unverändert.
+- **Rückweg** `OLY_AUSLAND_AUF_ABSTIEG=alt`: kein weiterer Wechsel, altes TV-Geld; schon gewechselte Klubs bleiben, wo sie sind.
+- Test `tests/ausland-auf-abstieg.test.ts`.
 
 ## Offen (Folge-Scheiben)
 

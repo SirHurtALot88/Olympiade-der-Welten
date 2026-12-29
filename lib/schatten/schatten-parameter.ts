@@ -85,6 +85,8 @@ export const VOLLE_KADER_VORAB_ANTEIL = 0.3;
  */
 export const VOLLE_KADER_BREITE: Record<KontinentId, number> = { AUR: 0.3, SOL: 0.3, BRU: 0.15, VES: 0 };
 export const VOLLE_KADER_TV_VERSCHIEBUNG: Record<KontinentId, number> = { AUR: -0.1, SOL: -0.05, BRU: 0.05, VES: 0.1 };
+/** AUSLAND_AUF_ABSTIEG (Stempel `auslandAufAbstieg`, Chris 29.12.): weitere Umschichtung beim TV-Vielfachen, Summe ueber alle Gebiete null. */
+export const AUSLAND_AUF_AB_TV_VERSCHIEBUNG: Record<KontinentId, number> = { AUR: -0.1, SOL: -0.1, BRU: 0.1, VES: 0.1 };
 /** KADER_NACH_BEDARF (Stempel `kaderNachBedarf`, 22.12.): Zielkader Liga 2 der reichen Gebiete 13 statt 14,5 (Liga 1 AUR/SOL bleibt bei 16 und mehr), damit 150 bis 250 Spieler frei bleiben. */
 export const KADER_ZIEL_NACH_BEDARF: typeof KADER_ZIEL_GEBIET = { AUR: [16.5, 13], SOL: [16.5, 13], BRU: [12.5, 12.5], VES: [12.5, 13] };
 /** "neu": beim Nachfuellen und Aufruesten darf die Gehaltssumme diesen Anteil der Einnahmen nicht uebersteigen (Luft fuer Zins, Verwaltung und Zukaeufe). */

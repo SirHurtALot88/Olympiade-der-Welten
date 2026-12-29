@@ -10,6 +10,10 @@
  * Stempel: `seasonState.schattenWelt` (lib/resolve/schatten-welt.ts). Am Saisonwechsel gibt es den Stempel der KOMMENDEN Saison noch
  * nicht; deshalb fragt dieser Schritt den Schalter, den der Stempel fuer die kommende Saison uebernimmt (`schattenSaisonwechselAktiv`).
  */
+import { berechneStaerke } from "@/lib/market/transfermarkt-kaderstaerke";
+import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
+import { auslandAufAbstiegAktivFuer } from "@/lib/resolve/ausland-auf-abstieg";
+import { bestimmeAuslandAufAbstieg, ligaDesKlubs, stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { wahreSicht } from "@/lib/resolve/potenzial-unsicher";
 import { abfindungAnteilFuer } from "@/lib/resolve/vertrag-aufloesen";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
@@ -280,11 +284,16 @@ export function ligageldWertungsPlaetzeVon(welt: NonNullable<GameState["schatten
   const jetzt = mitLaufender ? ligageldPlaetzeVon(welt, saison) : undefined;
   if (historie.length === 0 && !jetzt) return undefined;
   const jeLiga = new Map<string, Map<string, number | null>>();
-  SCHATTEN_STAMM.forEach((s, i) => {
+  // AUF-/ABSTIEG: wurde je gewechselt, zaehlt der Gesamtplatz (Liga 2 hinter Liga 1), sonst waere ein Meister der 2. Liga so viel wert wie einer der 1.
+  const gesamt = (platz: number, s: SchattenTeamStamm, jahr: number): number =>
+    welt.aufAbstieg?.length && ligaDesKlubs(welt, s, jahr) === 2 ? platz + SCHATTEN_STAMM.filter((x) => x.kontinent === s.kontinent && x.ligaStufe === 1).length : platz;
+  stammDerWelt(SCHATTEN_STAMM, welt, saison).forEach((s, i) => {
+    const basis = SCHATTEN_STAMM[i]!;
     const schluessel = `${s.kontinent}-${s.ligaStufe}`;
     const zahlen = jeLiga.get(schluessel) ?? new Map<string, number | null>();
-    const vorjahre = historie.map((h) => ((h.platz[i] ?? 0) > 0 ? h.platz[i]! : null));
-    zahlen.set(s.id, ligageldWertungsZahl(mitLaufender ? [jetzt?.get(s.id) ?? null, ...vorjahre] : vorjahre));
+    const vorjahre = historie.map((h) => ((h.platz[i] ?? 0) > 0 ? gesamt(h.platz[i]!, basis, h.saison) : null));
+    const laufend = jetzt?.get(s.id);
+    zahlen.set(s.id, ligageldWertungsZahl(mitLaufender ? [laufend ? gesamt(laufend, basis, saison) : null, ...vorjahre] : vorjahre));
     jeLiga.set(schluessel, zahlen);
   });
   const aus = new Map<string, number>();
@@ -296,8 +305,24 @@ export function ligageldWertungsPlaetzeVon(welt: NonNullable<GameState["schatten
 function ligageldPlaetzeVon(welt: NonNullable<GameState["schattenWelt"]>, saison: number): ReadonlyMap<string, number> | undefined {
   const w = welt.wertung;
   if (!w || w.saison !== saison || !w.tabelle?.length) return undefined;
-  const plaetze = plaetzeAusTabelle(w.tabelle, SCHATTEN_STAMM);
+  const plaetze = plaetzeAusTabelle(w.tabelle, stammDerWelt(SCHATTEN_STAMM, welt, saison));
   return new Map(SCHATTEN_STAMM.map((s, i) => [s.id, plaetze[i]!] as const).filter(([, p]) => p > 0));
+}
+
+/** Wer am Ende dieser Saison die Liga wechselt; `undefined` ohne Abschlusstabelle. Die Playoff-Staerke ist die der besten sechs je Disziplin, wie bei uns. */
+export function auslandsAufAbVon(gameState: GameState, welt: NonNullable<GameState["schattenWelt"]>, saison: number): { auf: string[]; ab: string[] } | undefined {
+  const plaetze = ligageldPlaetzeVon(welt, saison);
+  if (!plaetze) return undefined;
+  const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const kaderVon = new Map(welt.teams.map((t) => [t.id, t.spieler.map((v) => v.p)] as const));
+  return bestimmeAuslandAufAbstieg({
+    stamm: stammDerWelt(SCHATTEN_STAMM, welt, saison),
+    plaetze,
+    playoff: aufstiegPlayoffFuer(gameState) === "neu",
+    seasonId: gameState.season.id,
+    staerke: (klubId, disziplinId) =>
+      berechneStaerke((kaderVon.get(klubId) ?? []).map((id) => spielerVon.get(id)?.disciplineRatings?.[disziplinId]).filter((w): w is number => typeof w === "number" && Number.isFinite(w))),
+  });
 }
 
 /** Grundlage der GM-Entlassung: Platz der Saison, erwarteter Platz (Rang der Kaderstaerke der besten sechs in der Liga) und Ruf. */
@@ -322,7 +347,7 @@ export function mitAuslandsKaderSicherung(gameState: GameState, welt: SchattenWe
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
   return sichereAuslandsKader({
     welt,
-    stamm: SCHATTEN_STAMM,
+    stamm: stammDerWelt(SCHATTEN_STAMM, welt),
     mwVon: (id) => mwVon.get(id),
     freiePool: freieNach(gameState, welt),
     saison,
@@ -359,7 +384,7 @@ export function zahleAuslandRueckfluss(gameState: GameState): GameState {
   const welt = gameState.schattenWelt;
   if (!welt || !welt.teams.some((t) => t.ohneGegenueber != null)) return gameState;
   const summe = geldLueckenFuer(gameState) === "neu" ? Math.max(0, welt.teams.reduce((a, t) => a + (t.ohneGegenueber ?? 0), 0)) : 0;
-  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const stammVon = new Map(stammDerWelt(SCHATTEN_STAMM, welt).map((s) => [s.id, s] as const));
   const plan = mitLohnKlassen(gameState, () => auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: auslandBuchungFuer(gameState), ligageld: welt.ligageld ? {} : null }).plan);
   const planSumme = welt.teams.reduce((a, t) => a + (plan.get(t.id) ?? 0), 0);
   kontoSaison(parseSeasonNumber(gameState.season.id));
@@ -373,7 +398,7 @@ export function zahleAuslandRueckfluss(gameState: GameState): GameState {
 
 /** SAISON_KREDIT: was je Klub in der kommenden Saison ueber den festen Einnahmen an Gehalt, Verwaltung und Raten anfaellt (dieses Geld wird nicht verbaut). */
 function auslandsSaisonLuecken(gameState: GameState, welt: SchattenWeltDaten): Map<string, number> {
-  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const stammVon = new Map(stammDerWelt(SCHATTEN_STAMM, welt).map((s) => [s.id, s] as const));
   const plan = auslandsEinnahmen({ teams: welt.teams, stammVon, faktor: 1, topfAlt: welt.topf, modus: auslandBuchungFuer(gameState), ligageld: welt.ligageld ? {} : null }).plan;
   return new Map(welt.teams.map((t) => {
     const einnahmen = plan.get(t.id) ?? 0;
@@ -412,8 +437,11 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
   const mwVon = new Map(gameState.players.map((p) => [p.id, p.marketValue] as const));
   const freiePool: SpielerMw[] = gameState.players.filter((p) => !ros.has(p.id) && !schatten.has(p.id) && p.id !== NULA_PLAYER_ID).map((p) => ({ id: p.id, mw: p.marketValue }));
   // AUSLANDS-DIREKTKAUF: Spieler mit Einigung bleiben bis zum Fenster bei ihrem Klub.
+  // AUF-/ABSTIEG (Stempel `auslandAufAbstieg`): aus der Abschlusstabelle dieser Saison, vor dem Abschluss entschieden.
+  const aufAb = welt.letzterAbschluss < saison && auslandAufAbstiegAktivFuer(gameState) ? auslandsAufAbVon(gameState, welt, saison) : undefined;
   const weltNeu = mitVorgemerktenGesichert(gameState, welt, (welt) => {
     const ergebnis = schattenJahresabschluss({
+      ...(aufAb ? { aufAb } : {}),
       welt,
       stamm: SCHATTEN_STAMM,
       mwVon: (id) => mwVon.get(id),
@@ -440,7 +468,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     if (abgeschlossen && auslandsHandelSchalter() === "neu") {
       weltNeu = schattenHandelsrunde({
         welt: weltNeu,
-        stamm: SCHATTEN_STAMM,
+        stamm: stammDerWelt(SCHATTEN_STAMM, weltNeu),
         mwVon: (id) => mwVon.get(id),
         unserBestes6: bezug,
         saison,
@@ -462,7 +490,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
     if (abgeschlossen) {
       weltNeu = schattenGuteFreieAmFenster({
         welt: weltNeu,
-        stamm: SCHATTEN_STAMM,
+        stamm: stammDerWelt(SCHATTEN_STAMM, weltNeu),
         mwVon: (id) => mwVon.get(id),
         freiePool: freieNach(gameState, weltNeu),
         saison,
@@ -479,7 +507,7 @@ function schattenSaisonendeRoh(gameState: GameState): GameState {
       // Nach allen Kaeufen und Verkaeufen des Fensters rueckt nach, wer noch unter seinem Zielkader liegt (nur Stempel `auslandLohn`).
       weltNeu = schattenNachruecken({
         welt: weltNeu,
-        stamm: SCHATTEN_STAMM,
+        stamm: stammDerWelt(SCHATTEN_STAMM, weltNeu),
         freiePool: freieNach(gameState, weltNeu),
         saison,
         kennung: `${saison}:ende`,
