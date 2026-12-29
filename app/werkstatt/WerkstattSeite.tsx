@@ -55,7 +55,7 @@ const STATUS_TEXT: Record<WerkstattStatus, [string, string]> = {
   zurueckgestellt: ["zurückgestellt", "red"],
 };
 const statusText = (e: WerkstattEintrag): [string, string] =>
-  e.freigabe && e.status === "geprueft" ? ["freigeschaltet", "blue"] : e.eigen && e.status === "zur_pruefung" ? ["Entwurf", "gold"] : e.eigen && e.status === "geprueft" ? ["fertig", "green"] : STATUS_TEXT[e.status];
+  e.freigabe && e.status === "geprueft" ? ["freigeschaltet", "blue"] : e.eigen && e.status === "zur_pruefung" ? ["Entwurf", "gold"] : e.status === "geprueft" ? ["noch nicht freigeschaltet", "green"] : STATUS_TEXT[e.status];
 
 /** Spieler, die schon im Spiel sind, haben Spielkennungen; Vorschläge und eigene Figuren nie. */
 const istSpielerId = (id: string) => /^player-\d+-/.test(id);
@@ -136,6 +136,9 @@ export function WerkstattSeite() {
   const [aktId, setAktId] = useState<string | null>(null);
   const [lokal, setLokal] = useState<Record<string, WerkstattWerte>>({});
   const [namen, setNamen] = useState<Record<string, string>>({});
+  /** Figuren, deren Freischaltung gerade läuft; mehrere gleichzeitig sind erlaubt. */
+  const [laufend, setLaufend] = useState<ReadonlySet<string>>(new Set());
+  const laufendRef = useRef(new Set<string>());
   const [loeschFrage, setLoeschFrage] = useState<string | null>(null);
   const [rechnungen, setRechnungen] = useState<Record<string, WerkstattRechnung>>({});
   const [reiter, setReiter] = useState<Reiter>("text");
@@ -332,18 +335,21 @@ export function WerkstattSeite() {
     }
   };
 
-  const freigeben = async (art: "freischalten" | "zuruecknehmen") => {
+  /** Wirft mit dem Grund im Klartext, wenn der Server ablehnt. */
+  const sendeFreigabe = async (id: string, art: "freischalten" | "zuruecknehmen") => {
+    const res = await fetch("/api/werkstatt/freigabe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, aktion: art }) });
+    const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
+    if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht freigeschaltet");
+    ersetze(json.eintrag);
+  };
+
+  const zuruecknehmen = async () => {
     if (!akt) return;
-    const id = akt.id;
-    const name = akt.name || "Die Figur";
     try {
-      const res = await fetch("/api/werkstatt/freigabe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, aktion: art }) });
-      const json = (await res.json().catch(() => ({}))) as { eintrag?: WerkstattEintrag; fehler?: string[]; message?: string };
-      if (!res.ok || !json.eintrag) throw new Error(json.fehler?.join(", ") ?? json.message ?? "Nicht freigeschaltet");
-      ersetze(json.eintrag);
-      setMeldung(art === "freischalten" ? `${name} ist ab dem nächsten neuen Spiel dabei.` : `${name} kommt in kein neues Spiel mehr.`);
+      await sendeFreigabe(akt.id, "zuruecknehmen");
+      setMeldung(`${akt.name || "Die Figur"} kommt in kein neues Spiel mehr.`);
     } catch (grund) {
-      setMeldung(grund instanceof Error ? grund.message : "Nicht freigeschaltet");
+      setMeldung(grund instanceof Error ? grund.message : "Nicht zurückgenommen");
     }
   };
 
@@ -425,7 +431,7 @@ export function WerkstattSeite() {
     if (!daten) return;
     const i = daten.eintraege.findIndex((e) => e.id === vonId);
     const reihe = [...daten.eintraege.slice(i + 1), ...daten.eintraege.slice(0, i)];
-    const n = reihe.find((e) => e.status === "zur_pruefung");
+    const n = reihe.find((e) => !e.freigabe && e.status !== "zurueckgestellt" && !laufendRef.current.has(e.id));
     if (!n) return false;
     setAktId(n.id);
     setZeig(null);
@@ -434,7 +440,7 @@ export function WerkstattSeite() {
     return true;
   };
 
-  /** Nach „Fertig“ steht die nächste Figur oben da: alle Rollkästen zurück, die Warteschlange zeigt sie. */
+  /** Nach dem Freischalten steht die nächste Figur oben da: alle Rollkästen zurück, die Warteschlange zeigt sie. */
   const nachObenRef = useRef(false);
   useEffect(() => {
     if (!nachObenRef.current) return;
@@ -457,16 +463,52 @@ export function WerkstattSeite() {
       };
       setLokal(ohne);
       setNamen(ohne);
-      if (a === "geprueft") {
-        // Chris, 29.12.: nach „Fertig“ direkt die nächste offene; nur wenn gespeichert wurde (sonst wirft `senden`).
-        const weiter = naechster(id);
-        setMeldung(`${name} ${eigen ? "ist fertig" : "ist geprüft"}.${weiter ? "" : " Damit sind alle Figuren fertig."}`);
-      } else if (a === "zurueckstellen") {
+      if (a === "zurueckstellen") {
         setMeldung(`${name} ist zurückgestellt.`);
         if (!eigen) naechster(id);
       }
     } catch (grund) {
       setMeldung(grund instanceof Error ? grund.message : "Nicht gespeichert");
+    }
+  };
+
+  /**
+   * Ein Klick (Chris, 29.12.): speichern, als geprüft setzen und freischalten. Die nächste Figur steht sofort da,
+   * das Speichern läuft im Hintergrund weiter; die Warteschlange zeigt, was noch läuft.
+   */
+  const freischalten = async () => {
+    if (!akt || !werte || laufendRef.current.has(akt.id)) return;
+    const id = akt.id;
+    const name = (eigen ? eigenerName.trim() : akt.name) || "Die Figur";
+    const offen = eigen ? [...(eigenerName.trim() ? [] : ["Name"]), ...fehlendeAngaben(werte)] : [];
+    if (offen.length) {
+      setMeldung(`Noch nicht freigeschaltet, es fehlt: ${offen.join(", ")}`);
+      return;
+    }
+    const ohneBild = akt.bildUrl ? "" : " Das Bild fehlt noch.";
+    const paket = eigen ? { name: eigenerName, werte } : { werte };
+    const merke = () => setLaufend(new Set(laufendRef.current));
+    verwerfeGeplantes(id);
+    laufendRef.current.add(id);
+    merke();
+    naechster(id);
+    setMeldung(`${name} wird freigeschaltet …`);
+    try {
+      await senden(id, "geprueft", paket);
+      const ohne = <T,>(l: Record<string, T>) => {
+        const rest = { ...l };
+        delete rest[id];
+        return rest;
+      };
+      setLokal(ohne);
+      setNamen(ohne);
+      await sendeFreigabe(id, "freischalten");
+      setMeldung(`${name} ist freigeschaltet und ab dem nächsten neuen Spiel dabei.${ohneBild}`);
+    } catch (grund) {
+      setMeldung(`${name} ist nicht freigeschaltet: ${grund instanceof Error ? grund.message : "keine Antwort vom Server"}`);
+    } finally {
+      laufendRef.current.delete(id);
+      merke();
     }
   };
 
@@ -509,10 +551,9 @@ export function WerkstattSeite() {
           : ["im Spiel, unverändert", "green"];
   // Alte Spieler haben vereinzelt Angaben außerhalb der Listen; die bleiben wählbar statt still umzuspringen.
   const fremd = (wert: string, liste: string[]) => (wert && !liste.includes(wert) ? <option value={wert}>{wert}</option> : null);
-  // Eigene Figur: was bis „Fertig“ noch fehlt.
+  // Eigene Figur: was bis zum Freischalten noch fehlt.
   const fehlt = akt?.eigen && werte ? [...(eigenerName.trim() ? [] : ["Name"]), ...fehlendeAngaben(werte)] : [];
-  const nameGeprueft = akt?.eigen ? eigenerName.replace(/\s+/g, " ").trim() === akt.name : true;
-  const nameVergeben = Boolean(akt?.eigen && nameGeprueft && akt.eigen.namen.vergeben.length);
+  const schonFrei = Boolean(akt?.freigabe && !akt.freigabe.veraltet && akt.status === "geprueft" && !lokal[akt.id] && (namen[akt.id] ?? akt.name) === akt.name);
   const rechnung = akt ? rechnungen[akt.id] : undefined;
   // Eigene Figur ohne Ausgangstext hat keinen Text-Reiter; ohne Bild steht der Prompt vorn.
   const sicht: Reiter = akt?.eigen && !akt.originalText && reiter === "text" ? (akt.bildUrl ? "kurz" : "prompt") : reiter;
@@ -553,7 +594,7 @@ export function WerkstattSeite() {
             ) : null}
             {daten.eintraege.map((e) => {
               const w = lokal[e.id] ?? e.werte;
-              const [status, farbe] = statusText(e);
+              const [status, farbe] = laufend.has(e.id) ? ["wird freigeschaltet …", "gold"] : statusText(e);
               return (
                 <button key={e.id} type="button" className="ww-q" aria-current={e.id === akt.id} onClick={() => { setAktId(e.id); setZeig(null); setMeldung(null); setLoeschFrage(null); }}>
                   <Bild eintrag={e} />
@@ -828,7 +869,7 @@ export function WerkstattSeite() {
               {rechnung && !imSpiel ? `${rechnung.andereSpieler.verschoben.toLocaleString("de-DE")} andere Spieler verschieben sich, jeder um höchstens ${zahl(rechnung.andereSpieler.groessteAenderung, 2)} C.` : ""}
             </p>
             <div className="ww-warn" role="status">
-              {warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : meldung ? meldung : fehlt.length && akt.status === "zur_pruefung" ? `Noch offen für „Fertig“: ${fehlt.join(", ")}` : ""}
+              {warnung.length ? `Nicht gespeichert: ${warnung.join(" · ")}` : meldung ? meldung : fehlt.length && akt.status === "zur_pruefung" ? `Noch offen fürs Freischalten: ${fehlt.join(", ")}` : ""}
             </div>
             {imSpiel ? (
               <div className="ww-fuss">
@@ -862,17 +903,11 @@ export function WerkstattSeite() {
                 <button type="button" disabled={!darf || warnung.length > 0} onClick={() => void aktion("oeffnen")}>Wieder zur Prüfung</button>
               )}
               {akt.freigabe ? (
-                <button type="button" disabled={!darf} title="Neue Spiele beginnen ohne die Figur. Spiele, die sie schon haben, behalten sie." onClick={() => void freigeben("zuruecknehmen")}>Zurücknehmen</button>
+                <button type="button" disabled={!darf} title="Neue Spiele beginnen ohne die Figur. Spiele, die sie schon haben, behalten sie." onClick={() => void zuruecknehmen()}>Zurücknehmen</button>
               ) : null}
-              {akt.status === "geprueft" && (!akt.freigabe || akt.freigabe.veraltet) ? (
-                <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || Boolean(lokal[akt.id])} title="Ab dem nächsten neuen Spiel dabei. Laufende Spiele bleiben unverändert." onClick={() => void freigeben("freischalten")}>
-                  {akt.freigabe ? "Änderungen freischalten" : "Freischalten"}
-                </button>
-              ) : (
-              <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || akt.status === "geprueft" || fehlt.length > 0 || nameVergeben || !nameGeprueft} title={darf ? "Ins Spiel kommt die Figur erst mit dem Freischalten." : "Nur Chris"} onClick={() => void aktion("geprueft")}>
-                {akt.freigabe && akt.status === "geprueft" ? "Ist freigeschaltet" : eigen ? (akt.status === "geprueft" ? "Ist fertig" : "Fertig") : akt.status === "geprueft" ? "Ist geprüft" : "Passt, nächster"}
+              <button type="button" className="ww-ja" disabled={!darf || warnung.length > 0 || schonFrei || laufend.has(akt.id)} title={darf ? "Ab dem nächsten neuen Spiel dabei. Laufende Spiele bleiben unverändert." : "Nur Chris"} onClick={() => void freischalten()}>
+                {laufend.has(akt.id) ? "Wird freigeschaltet …" : schonFrei ? "Ist freigeschaltet" : akt.freigabe ? "Änderungen freischalten" : "Freischalten"}
               </button>
-              )}
             </div>
             )}
           </section>

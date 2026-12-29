@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -123,6 +124,19 @@ describe("Werkstatt direkt", () => {
       expect(apiBrauchtAnmeldung(p, env, "POST")).toBe(true);
     }
   });
+
+    it("hat keine Obergrenze: auch weit über 100 offene Figuren werden angenommen und angezeigt", async () => {
+      const { legeDirektAb } = await import("@/lib/werkstatt/eigene");
+      const { bildPrompt, name: _n, format: _f, status: _s, ...werte } = figur;
+      const vorher = ladeAlles().eintraege.length;
+      for (let i = 0; i < 120; i++) {
+        // Weit auseinander, damit die Namensprüfung keine zwei für ähnlich hält.
+        const name = `Probe ${createHash("sha1").update(String(i)).digest("hex").replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!).slice(0, 14)}`;
+        const r = legeDirektAb({ name, werte: werte as never, mappe: { bildPrompt } });
+        expect(r.ok, JSON.stringify(r)).toBe(true);
+      }
+      expect(ladeAlles().eintraege.length).toBe(vorher + 120);
+    }, 120_000);
 });
 
 describe("Werkstatt Bildbeschreibung", () => {
