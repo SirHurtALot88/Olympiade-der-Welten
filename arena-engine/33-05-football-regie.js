@@ -15,7 +15,7 @@
     return false;
   }
 
-  const FB_RG=Object.freeze({zielS:140, luftS:16, vor:1.7, nach:1.9, ganzVor:0.8, ganzNach:0.9,
+  const FB_RG=Object.freeze({blende:0.16, blendeStark:0.38, zielS:140, luftS:16, vor:1.7, nach:1.9, ganzVor:0.8, ganzNach:0.9,
     spiel:Object.freeze({lauf:2.6,screen:2.4,kurz:2.8,mittel:3.2,tief:3.8,fg:2.6,punt:2.6})});
   const FB_RG_ANSAGE=Object.freeze({lauf:"Lauf durch die Mitte",screen:"Screen Pass (kurz und flach)",kurz:"kurzer Pass",mittel:"mittlerer Pass",tief:"tiefer Pass",fg:"Field Goal",punt:"Punt (Ball weit wegschießen)"});
   let fbRg=null, fbRgKnopf=null, fbRgModus=null;
@@ -124,7 +124,7 @@
     beteiligt.forEach(u=>R.gesehen.add(u));
     R.gezeigtS+=vorS+spiel+nachS;
     R.szene={s,fb,e,art,t:0,vor:vorS,spiel,nach:nachS,verbucht:false,punkte:vor.punkte,luecke:fbRgLueckenText(R.luecke,fb),grund};
-    R.luecke=null; R.schnitt=0.35;
+    R.luecke=null; R.schnitt=FB_RG.blende;
     calloutAus(); { const h=typeof document!=="undefined"&&document.getElementById("hudEinblender"); if(h)h.hidden=true; }   // Banner uebersprungener Zuege nicht stehen lassen
     fbRgPlan(R.szene,vor.z);
     floats.length=0;
@@ -150,6 +150,21 @@
       return pkte[pkte.length-1][1];
     };
   }
+  // Vor dem Snap niemand uebereinander: in Bild-Richtungen messen (Iso-Raute: quer = x-y, hoch = x+y) und nur quer zum Feld (y) auseinanderruecken,
+  // damit keiner die Anspiellinie wechselt. Reine Anzeige.
+  function fbRgFaechern(start){
+    const mx=1/fbIsoYardPx(), my=53.3/(H-100), alle=[...start.values()];
+    for(let r=0;r<40;r++){
+      let fest=true;
+      for(let i=0;i<alle.length;i++)for(let j=i+1;j<alle.length;j++){
+        const a=alle[i], b=alle[j], dx=(a.x-b.x)*mx, dy=(a.y-b.y)*my;
+        if(Math.abs(dx-dy)*0.5>=1.6||Math.abs(dx+dy)*0.25>=3.4)continue;
+        const s=a.y>=b.y?1:-1, schritt=0.3/my;
+        a.y=fbRgKlemm(a.x,a.y+s*schritt).y; b.y=fbRgKlemm(b.x,b.y-s*schritt).y; fest=false;
+      }
+      if(fest)break;
+    }
+  }
   function fbRgPlan(Z,zaehler){
     const {s,fb,e}=Z, zf=s.zumFeld, yd=(FIELD().spielfeldR-FIELD().spielfeldL)/100, los=s.losX;
     const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side], mitte=H/2;
@@ -159,6 +174,7 @@
       const p=s.plaetze[u.id]||{x:u.x,y:u.y}, seite=u.side===fb.side?-1:1, d=(p.x-los)*zf*seite;
       start.set(u,fbRgKlemm(d<2*yd?los+seite*zf*2*yd:p.x,p.y));
     }
+    fbRgFaechern(start);
     const wege=new Map(), eng=new Map(), ereig=[];   // eng: Figur -> Gegner im Block; ereig: {p,art,u,v}
     const center=off[0];
     let passer=null, traeger=null, ball=null, ende=null;
@@ -215,7 +231,8 @@
           const ab=e.typ==="interception"?{x:-zf*4,y:-seite*6}:e.typ==="incomplete"?{x:zf*13,y:-seite*8}:{x:zf*4,y:-seite*34};
           const d42=lauf(0.42), d74=lauf(0.74);
           const dw=[[0,start.get(D)],[0.42,{x:d42.x+zf*26,y:d42.y-seite*18}],[0.74,{x:d74.x+ab.x,y:d74.y+ab.y}]];
-          dw.push(e.typ==="komplett"?[1,{x:ende.x-zf*20,y:ende.y-seite*26}]:[1,{x:d74.x+ab.x+(e.typ==="interception"?-zf*30:0),y:d74.y+ab.y}]);
+          if(e.typ==="komplett"&&K===D){ const an={x:ende.x+zf*15,y:ende.y-4}; dw.push([0.95,an],[1,an]); }   // der Deckende ist auch der Stopper: direkt dran
+          else dw.push(e.typ==="komplett"?[1,{x:ende.x-zf*20,y:ende.y-seite*26}]:[1,{x:d74.x+ab.x+(e.typ==="interception"?-zf*30:0),y:d74.y+ab.y}]);
           fertig(D,dw);
         }
         if(K&&K!==D){ fertig(K,[[0,start.get(K)],[0.6,P(Math.max(e.yards,fang)+2,C.y-seite*40)],[0.95,{x:ende.x+zf*15,y:ende.y-4}],[1,{x:ende.x+zf*15,y:ende.y-4}]]); }
@@ -238,6 +255,10 @@
     }
     // LINIENDUELLE wie in der Rechnung (fbLinienDuelle): gleiche Paarung, Sieger aus den Zaehlern.
     let siege=0, paare=0;
+    const linie={w:0,v:0};
+    for(const u of off){ const a=zaehler.get(u)||[0,0]; linie.w+=(u.fbBlockSiege||0)-a[0]; }
+    for(const u of def){ const a=zaehler.get(u)||[0,0]; linie.v+=(u.fbDruck||0)-a[1]; }
+    Z.linie=linie;
     if(!kick){
       const lauf=e.typ==="lauf"||(e.typ==="fumble"&&!e.fangFumble&&!e.sackFumble);
       const deckung=lauf?(e.erstTackler||e.verteidiger):(e.typ==="komplett"?e.deckung:e.verteidiger);
@@ -344,18 +365,45 @@
     return {kopf:VEREIN[fb.side].name+" am Ball · "+fb.down+". Versuch, noch "+fbRgZuGo(fb.toGo),
       mitte:"Ansage: "+(FB_RG_ANSAGE[s.spielTyp]||s.spielTyp)+abwehr, unten:fbRgSpot(fb.spot)+" · "+stand};
   }
+  // DER GRUND, DER DEN AUSSCHLAG GAB -- nur aus Groessen, die in die Aufloesung des Zuges eingehen (resolveLaufNfl/resolvePassNfl, 33-02):
+  // Linienduelle (hier die exakten Zaehler dieses Zuges) und die Werte-Vergleiche Passgenauigkeit / Fangsicherheit / Deckung / Laufkraft /
+  // Tackle-Staerke. Spricht kein Vergleich fuer den Ausgang, sagt die Zeile genau das (es war der Wurf der Wuerfel), statt etwas zu erfinden.
+  function fbRgGrund(Z){
+    const e=Z.e, L=Z.linie||{w:0,v:0}, n=(u)=>u?u.n:"", w=(u,k)=>u&&u[k]||0;
+    const paare=L.w+L.v, lineWeg=paare&&L.v>L.w, lineHaelt=paare&&L.w>L.v;
+    if(e.typ==="lauf"){
+      const gut=(e.yards||0)>=4, st=w(e.spieler,"LAUFKRAFT")-w(e.erstTackler||e.verteidiger,"ABWEHR_LAUF");
+      if(e.gebrochen)return n(e.spieler)+" ist kräftiger als der Griff";
+      if(gut)return lineHaelt?"Die Blocker machen die Lücke frei":st>0?n(e.spieler)+" ist stärker als "+n(e.verteidiger):"Trotz voller Abwehr durchgekommen";
+      return lineWeg?"Die Abwehr macht vorn dicht":st<0?n(e.verteidiger)+" ist stärker":"Kein Platz zum Laufen";
+    }
+    if(e.typ==="sack")return lineWeg?"Die Blocker halten nicht":n(e.verteidiger)+" setzt sich allein durch";
+    if(e.typ==="fumble"){
+      if(e.sackFumble)return w(e.verteidiger,"ABWEHR_PASS")>w(e.spieler,"BALLSICHERHEIT")?"Der Zugriff ist härter als sein Griff":"Pech: der Ball rutscht weg";
+      return w(e.verteidiger,"ABWEHR_LAUF")>w(e.spieler,"BALLSICHERHEIT")?"Der Tackle ist härter als sein Griff":"Pech: der Ball rutscht weg";
+    }
+    const passer=e.fangFumble?e.passer:e.spieler, deck=e.typ==="komplett"?e.deckung:e.verteidiger;
+    if(e.typ==="interception")return w(deck,"ABWEHR_PASS")>w(passer,"PASSGENAUIGKEIT")?n(deck)+" liest den Wurf":lineWeg?"Wurf unter Druck":"Ein seltener Fehlwurf";
+    const fang=w(e.receiver,"BALLSICHERHEIT")-w(deck,"ABWEHR_PASS");
+    if(e.typ==="incomplete")return lineWeg?"Der Druck stört den Wurf":fang<0?n(deck)+" deckt zu eng":"Der Wurf kommt nicht an";
+    const vor=lineWeg?"Trotz Druck: ":"";
+    if(fang>0)return vor+n(e.receiver)+" fängt sicherer, als "+n(deck)+" deckt";
+    if(w(passer,"PASSGENAUIGKEIT")>w(deck,"ABWEHR_PASS"))return vor+n(passer)+" wirft genau";
+    if(lineHaelt)return "Die Blocker geben Zeit zum Werfen";
+    return vor+"Schwerer Ball, trotzdem gefangen";
+  }
   function fbRgNachText(Z){
     const e=Z.e, fb=Z.fb, y=e.yards||0, n=(u)=>u?u.n:"";
     const td=(e.typ==="lauf"||e.typ==="komplett")&&fb.spot-y<=0;
-    const line=Z.paare?(Z.siege*2>Z.paare?"Line gewinnt "+Z.siege+" von "+Z.paare+" Duellen":"Abwehr gewinnt "+(Z.paare-Z.siege)+" von "+Z.paare+" Duellen an der Line"):"";
+    const grund=fbRgGrund(Z);
     const weiter=td?"Sechs Punkte!":y>=fb.toGo?"Neuer 1. Versuch.":fb.down>=fb.max?"Vierter Versuch gescheitert: Ball weg.":"Noch "+fbRgZuGo(fb.toGo-y)+".";
     const yt=(y>0?"+":"")+y+" Yards";
-    if(e.typ==="komplett")return {kopf:td?"TOUCHDOWN!":"Pass kommt an: "+yt, mitte:n(e.receiver)+" fängt vor "+n(e.deckung)+(td?"":", Tackle von "+n(e.verteidiger)), unten:line+" · "+weiter, farbe:td||y>=fb.toGo?"#7fe08a":"#ffd23a"};
-    if(e.typ==="incomplete")return {kopf:"Pass unvollständig", mitte:n(e.verteidiger)+" deckt "+n(e.receiver)+", der Ball fällt zu Boden", unten:line+(fb.down>=fb.max?" · Ball weg.":" · Noch "+fbRgZuGo(fb.toGo)+"."), farbe:"#ff9a6a"};
-    if(e.typ==="interception")return {kopf:"INTERCEPTION!", mitte:n(e.verteidiger)+" ist vor "+n(e.receiver)+" am Ball und fängt den Wurf von "+n(e.spieler)+" ab", unten:line+" · Ballwechsel", farbe:"#ff6a6a"};
-    if(e.typ==="sack")return {kopf:"SACK: "+yt, mitte:n(e.verteidiger)+" kommt durch und holt "+n(e.spieler)+" vor dem Wurf", unten:line+" · "+weiter, farbe:"#ff6a6a"};
-    if(e.typ==="fumble")return {kopf:"FUMBLE! Ball verloren", mitte:n(e.spieler)+" lässt beim Tackle von "+n(e.verteidiger)+" den Ball fallen", unten:line, farbe:"#ff6a6a"};
-    if(e.typ==="lauf")return {kopf:td?"TOUCHDOWN!":"Lauf: "+yt, mitte:e.gebrochen?n(e.spieler)+" reißt sich von "+n(e.erstTackler)+" los"+(td?"":", dann holt ihn "+n(e.verteidiger)):n(e.spieler)+(td?" läuft durch bis in die Endzone":" wird von "+n(e.verteidiger)+" gestoppt"), unten:line+" · "+weiter, farbe:td||y>=fb.toGo?"#7fe08a":"#ffd23a"};
+    if(e.typ==="komplett")return {kopf:td?"TOUCHDOWN!":"Pass kommt an: "+yt, mitte:e.verteidiger===e.deckung&&!td?n(e.receiver)+" fängt, "+n(e.verteidiger)+" stoppt ihn":n(e.receiver)+" fängt vor "+n(e.deckung)+(td?"":", "+n(e.verteidiger)+" stoppt ihn"), unten:grund+" · "+weiter, farbe:td||y>=fb.toGo?"#7fe08a":"#ffd23a"};
+    if(e.typ==="incomplete")return {kopf:"Pass unvollständig", mitte:n(e.verteidiger)+" deckt "+n(e.receiver)+", der Ball fällt zu Boden", unten:grund+(fb.down>=fb.max?" · Ball weg.":" · Noch "+fbRgZuGo(fb.toGo)+"."), farbe:"#ff9a6a"};
+    if(e.typ==="interception")return {kopf:"ABGEFANGEN!", mitte:n(e.verteidiger)+" ist vor "+n(e.receiver)+" am Ball und fängt den Wurf von "+n(e.spieler)+" ab", unten:grund+" · Ballwechsel", farbe:"#ff6a6a"};
+    if(e.typ==="sack")return {kopf:"SACK: "+yt, mitte:n(e.verteidiger)+" holt "+n(e.spieler)+" noch vor dem Wurf", unten:grund+" · "+weiter, farbe:"#ff6a6a"};
+    if(e.typ==="fumble")return {kopf:"BALL VERLOREN!", mitte:n(e.spieler)+" lässt ihn fallen, als "+n(e.verteidiger)+" zupackt", unten:grund, farbe:"#ff6a6a"};
+    if(e.typ==="lauf")return {kopf:td?"TOUCHDOWN!":"Lauf: "+yt, mitte:e.gebrochen?n(e.spieler)+" reißt sich von "+n(e.erstTackler)+" los"+(td?"":", dann holt ihn "+n(e.verteidiger)):n(e.spieler)+(td?" läuft durch bis in die Endzone":" wird von "+n(e.verteidiger)+" gestoppt"), unten:grund+" · "+weiter, farbe:td||y>=fb.toGo?"#7fe08a":"#ffd23a"};
     if(e.typ==="fg")return {kopf:e.erfolg?"FIELD GOAL: 3 Punkte":"Field Goal verschossen", mitte:"Schuss aus "+Math.round(e.distanz)+" Yards", unten:e.erfolg?"Zwischen die Stangen.":"Ball wechselt die Seite.", farbe:e.erfolg?"#7fe08a":"#ff9a6a"};
     return {kopf:"Punt: "+y+" Yards", mitte:fbRgKurz(fb.side)+" gibt den Ball weit zurück", unten:"Ballwechsel", farbe:"#ffd23a"};
   }
@@ -371,11 +419,18 @@
     ctx.fillStyle="#b9c2d4"; ctx.fillText(t.unten,W/2,y+62,w-16);
     ctx.restore();
   }
-  function fbRgName(kr,punkte,u,farbe,vorsatz){
+  // Schild frei setzen: unter der Figur, sonst darueber, rechts oder links -- dort, wo keine andere Figur und kein anderes Schild steht.
+  function fbRgName(kr,punkte,u,farbe,vorsatz,belegt){
     const q=punkte.find(o=>o.u===u); if(!q)return;
     ctx.save(); ctx.font="800 15px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    const text=(vorsatz||"")+u.n, w=ctx.measureText(text).width+12, y=q.py+38*kr.fig;
-    ctx.fillStyle="rgba(8,11,17,.88)"; ctx.fillRect(q.px-w/2,y-10,w,20); ctx.fillStyle=farbe; ctx.fillRect(q.px-w/2,y-10,w,2); ctx.fillText(text,q.px,y);
+    const text=(vorsatz||"")+u.n, w=ctx.measureText(text).width+12, f=kr.fig;
+    const orte=[[0,38],[0,62],[0,-92],[w/2+30,-20],[-w/2-30,-20],[w/2+30,38],[-w/2-30,38],[0,-116]].map(([dx,dy])=>[q.px+dx*(Math.abs(dx)>0?1:f),q.py+dy*f]);
+    const frei=([x,y])=>x-w/2>4&&x+w/2<W-4&&y>14&&y<H-70
+      &&!punkte.some(o=>Math.abs(o.px-x)<w/2+18*f&&y+10>o.py-72*f&&y-10<o.py+28*f)
+      &&!(belegt||[]).some(o=>Math.abs(o.x-x)<(o.w+w)/2+4&&Math.abs(o.y-y)<22);
+    const [x,y]=orte.find(frei)||orte[0];
+    if(belegt)belegt.push({x,y,w});
+    ctx.fillStyle="rgba(8,11,17,.88)"; ctx.fillRect(x-w/2,y-10,w,20); ctx.fillStyle=farbe; ctx.fillRect(x-w/2,y-10,w,2); ctx.fillText(text,x,y);
     ctx.restore();
   }
   // Laufweg vor dem Snap: gestrichelt, vom Empfaenger bzw. Laeufer.
@@ -391,7 +446,7 @@
       ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle="#ffd23a"; ctx.beginPath(); ctx.arc(letzt[0],letzt[1],6,0,6.3); ctx.fill(); ctx.restore();
     }
   }
-  function fbRgMarken(kr,punkte){
+  function fbRgMarken(kr,punkte,schilder){
     const Z=fbRgSzene(); if(!Z)return false;
     // Die App haelt "On Fire"/"Laeuft nicht" zurueck, solange eine Szene laeuft (sie lagen ueber der Ansage-Karte). draw() loescht die Marke je Bild.
     if(cv.dataset)cv.dataset.duellTafel="1";
@@ -399,8 +454,8 @@
     if(Z.t<Z.vor){
       fbRgLinie(kr,Z);
       if(Z.e.typ!=="fg"&&Z.e.typ!=="punt"){
-        fbRgName(kr,punkte,Z.passer||Z.traeger,"#ffd23a",Z.passer?"Wirft: ":"Läuft: ");
-        const ziel=Z.e.fangFumble?Z.e.spieler:Z.e.receiver; if(Z.passer&&ziel&&ziel!==Z.passer&&Z.e.typ!=="sack"&&!Z.e.sackFumble)fbRgName(kr,punkte,ziel,"#ffd23a","Ziel: ");
+        const belegt=(schilder||[]).slice(); fbRgName(kr,punkte,Z.passer||Z.traeger,"#ffd23a",Z.passer?"Wirft: ":"Läuft: ",belegt);
+        const ziel=Z.e.fangFumble?Z.e.spieler:Z.e.receiver; if(Z.passer&&ziel&&ziel!==Z.passer&&Z.e.typ!=="sack"&&!Z.e.sackFumble)fbRgName(kr,punkte,ziel,"#ffd23a","Ziel: ",belegt);
       }
       { const h=document.getElementById("hudEinblender"); if(h&&!h.hidden)h.hidden=true; }
       fbRgTafel(8,fbRgVorText(Z),"#ffd23a",420);
@@ -412,7 +467,7 @@
       if(wer&&Z.t<Z.vor+Z.spiel)fbRgName(kr,punkte,wer,"#ffd23a");
       for(const k of Z.ereig){
         const seit=(p-k.p)*Z.spiel; if(p<k.p||seit>0.9)continue;
-        const wort={tackle:"TACKLE",sack:"SACK!",fumble:"FUMBLE!",bruch:"LOSGERISSEN!",fang:"GEFANGEN",faellt:"FALLEN LASSEN",interception:"ABGEFANGEN!",gut:"DURCH!",daneben:"DANEBEN",punt:"PUNT"}[k.art];
+        const wort={tackle:"GESTOPPT!",sack:"SACK!",fumble:"BALL VERLOREN!",bruch:"LOSGERISSEN!",fang:"GEFANGEN",faellt:"NICHT GEFANGEN",interception:"ABGEFANGEN!",gut:"DURCH!",daneben:"DANEBEN",punt:"PUNT"}[k.art];
         const q=punkte.find(o=>o.u===k.u), o=q?[q.px,q.py]:k.ort?kernPunkt(kr,k.ort.x,k.ort.y):null;
         if(!wort||!o)continue;
         if(k.art==="tackle"||k.art==="sack"||k.art==="bruch"){
@@ -427,7 +482,7 @@
       else if(Z.t<Z.vor+1.0){ ctx.save(); ctx.font="800 20px 'RaniraSeason',Georgia,serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; 
         const t=VEREIN[Z.fb.side].name+": "+(FB_RG_ANSAGE[Z.s.spielTyp]||""); const w=ctx.measureText(t).width+28; ctx.fillStyle="rgba(8,11,17,.86)"; ctx.fillRect(W/2-w/2,8,w,32); ctx.fillStyle=farbe; ctx.fillRect(W/2-w/2,37,w,3); ctx.fillStyle="#f4f1e8"; ctx.fillText(t,W/2,23); ctx.restore(); }
     }
-    if(fbRg.schnitt>0){ ctx.save(); ctx.fillStyle="rgba(6,8,14,"+Math.min(0.9,fbRg.schnitt/0.35).toFixed(2)+")"; ctx.fillRect(0,0,W,H); ctx.restore(); }
+    if(fbRg.schnitt>0){ ctx.save(); ctx.fillStyle="rgba(6,8,14,"+(FB_RG.blendeStark*Math.min(1,fbRg.schnitt/FB_RG.blende)).toFixed(2)+")"; ctx.fillRect(0,0,W,H); ctx.restore(); }
     return true;
   }
   // Pruef- und Aufnahmehilfe (reine Anzeige): ein Anzeigebild weiter, wie loop() es taete.

@@ -371,13 +371,12 @@
     ctx.save();
     const Z=fbRgSzene(), s=Z?Z.s:fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(Z&&!fbIsoLinien.get(s))fbIsoLinien.set(s,{los:s.losX,fd:Z.fb.toGo<Z.fb.spot?fkLosX(Z.fb.side,Z.fb.spot-Z.fb.toGo):null});
-    const linie=s?fbIsoLinien.get(s):null;
+    const linie=s?fbIsoLinien.get(s):null, belegt=[];
     if(linie){
-      const belegt=[];
       fbIsoSchildAn(kr,linie.los,"ANSPIELLINIE","#5aa4ff",belegt,punkte);
       if(linie.fd!=null)fbIsoSchildAn(kr,linie.fd,"NEUER 1. VERSUCH","#ffd23a",belegt,punkte);
     }
-    if(Z){ ctx.restore(); fbRgMarken(kr,punkte); return; }
+    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); return; }
     const l=fbIsoLage();
     if(l.kontakt&&!fbDsBild()){
       const a=punkte.find(q=>q.u===l.traeger), b=punkte.find(q=>q.u===l.greifer);
@@ -385,7 +384,7 @@
         const mx=(a.px+b.px)/2, my=(a.py+b.py)/2, r=Math.min(1,l.s.t/0.35);
         ctx.fillStyle="rgba(214,196,150,"+(0.5*(1-r*0.8)).toFixed(2)+")";
         for(let i=0;i<7;i++){ const w=i*0.9; ctx.beginPath(); ctx.arc(mx+Math.cos(w)*(10+22*r),my-4+Math.sin(w)*(5+9*r),4+3*r,0,6.3); ctx.fill(); }
-        if(l.e.typ!=="sack")fbIsoWort(a.px,a.py-70*kr.fig,"TACKLE","#fff1d0");
+        if(l.e.typ!=="sack")fbIsoWort(a.px,a.py-70*kr.fig,"GESTOPPT!","#fff1d0");
       }
     }
     if(!fbDsBild()&&l.e&&l.e.typ==="incomplete"&&l.phase>=1){ const p=kernPunkt(kr,fsBall.x,H/2); fbIsoWort(p[0],p[1]-26,"UNVOLLSTÄNDIG","#ffe2b8"); }
