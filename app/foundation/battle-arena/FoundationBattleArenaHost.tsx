@@ -1135,6 +1135,7 @@ export default function FoundationBattleArenaHost({
             gastTeamId,
             gameState.matchdayState?.matchdayId ?? null,
             verletzungsstandHeute,
+            sheetsByPlayerId,
           ),
           ...(arenaStrategieByDisciplineId ? { strategieByDisciplineId: arenaStrategieByDisciplineId } : {}),
           miniDmFfaTeams,

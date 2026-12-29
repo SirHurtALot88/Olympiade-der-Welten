@@ -47,6 +47,8 @@ export type GegnerTabProps = {
   disziplinName: string;
   plaetze: GegnerTabPlatz[];
   gegner: GegnerSchaetzung;
+  /** Die Paare stehen nach Stärke (Bester gegen Besten), nicht nach Platz. */
+  bestenPaarung?: boolean;
   gruppe: { art: "pod" | "duell"; gegnerNamen: string[]; gegnerTeamIds?: string[] } | null;
   rivalen: Array<{ teamId: string; teamName: string; rank: number }>;
   /** Namen als Links (22.12.): Spieler- und Teamprofil; ohne Rückruf bleibt der Name Text. */
@@ -254,7 +256,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
 
       {gegnerSeite && !istPod ? (
         <section className="gg-block">
-          <span className="bc-gk"><span>Platz gegen Platz</span><span>{geschaetzt?.spannen ? "aus deinem Scouting" : `geschätzt ± ${ZAHL.format(geschaetzt?.unschaerfe ?? 0)}`}</span></span>
+          <span className="bc-gk"><span>{p.bestenPaarung ? "Bester gegen Besten" : "Platz gegen Platz"}</span><span>{geschaetzt?.spannen ? "aus deinem Scouting" : `geschätzt ± ${ZAHL.format(geschaetzt?.unschaerfe ?? 0)}`}</span></span>
           <div className="gg-schnitt" data-testid="elm-gegner-schnitt">
             <span>Seite im Schnitt (Ø Stärke)</span>
             <b className="bc-t">Wir {eigenSchnitt != null ? Math.round(eigenSchnitt) : "–"}</b>
@@ -281,9 +283,9 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                   <strong className="bc-t">{g?.spanne ? minMaxText(g.spanne) : "?"}</strong>
                   <span className="gg-duell__nm">
                     <PassendText as="b" mindest={0.72} title={g?.spielerName ?? undefined}>{g?.spielerName ? spielerLink(g.spielerId, g.spielerName) : "unbekannt"}</PassendText>
-                    <small title="Derselbe Platz wie links: gleiche Rolle auf beiden Seiten">
-                      {pl.rolle}
-                      {g?.spanne ? ` · Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : " · nicht erkennbar"}
+                    <small title={p.bestenPaarung ? "Gegner im Duell: nach Stärke zugeordnet (Scouting-Mitte), nicht nach Platz" : "Derselbe Platz wie links: gleiche Rolle auf beiden Seiten"}>
+                      {p.bestenPaarung ? "" : pl.rolle}
+                      {g?.spanne ? `${p.bestenPaarung ? "" : " · "}Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : `${p.bestenPaarung ? "" : " · "}nicht erkennbar`}
                     </small>
                   </span>
                   {g?.spielerName ? <SpielerKreis klasse="gg-por" spielerId={g.spielerId} url={portraitVon(g.spielerId)} name={g.spielerName} blick="west" /> : <span className="gg-por is-leer" />}

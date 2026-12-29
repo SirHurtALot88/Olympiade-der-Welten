@@ -840,6 +840,7 @@ function SpielerZelle({
           ) : null}
           {zelle.className ?? "–"}
           {zelle.race ? <small>· {zelle.race}</small> : null}
+          {zelle.rolle ? <small data-testid="arena-vorstellung-rolle">· {zelle.rolle}</small> : null}
         </div>
         {zelle.verletzt && !eigen ? (
           <div className="chips">
