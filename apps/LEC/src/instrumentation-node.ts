@@ -26,6 +26,7 @@ import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 import { protokolliere } from "./lib/protokoll/lauf";
 import { repariereHaengende } from "./lib/einstellen/entwuerfe";
 import { starteSpeicherTakt } from "./lib/speicher/verlauf";
+import { starteLadezeitMessung } from "./lib/speicher/ladezeiten";
 import { erkenneErstattungen } from "./lib/orders/erstattungDb";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -40,6 +41,8 @@ function runShop() {
 if (process.env.NODE_ENV === "production") {
   // Arbeitsspeicher je Hintergrundlauf messen (Chris 28.12.2026), sichtbar unter GET /api/speicher.
   starteSpeicherTakt();
+  // Ladezeit je Seite und Schnittstelle (Chris 29.12.2026), ebenfalls unter GET /api/speicher.
+  void starteLadezeitMessung().catch(() => undefined);
   void aktiviereWal()
     .then((m) => console.log(`[db] Journal-Modus: ${m}`))
     .catch((e: unknown) => console.error("[db] WAL nicht aktiviert:", e));
