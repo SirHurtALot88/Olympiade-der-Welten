@@ -14,6 +14,7 @@
  * könnte (Bonus-/Malus-Ranganpassungen) — zwei Schritte, zwei verschiedene "Endränge" im selben
  * Saisonabschluss.
  */
+import { EINNAHMEN_FANS, einnahmenFansAktivFuer } from "@/lib/resolve/einnahmen-fans";
 import type { ApronSettlementLogRecord, GameState } from "@/lib/data/olyDataTypes";
 import { randomUUID } from "@/lib/utils/random-id";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
@@ -284,7 +285,7 @@ export function previewApronSettlement(gameState: GameState): ApronSettlementPre
     return { seasonId, lines: null, rows: [], topf: 0, zahlerCount: 0, empfaengerCount: 0, canApply: false, blockingReasons, warnings, alreadyApplied };
   }
 
-  return {
+  return mitAusschuettungsDeckel(gameState, {
     seasonId,
     // Anzeige-Kompromiss: EIN `lines`-Feld fuer Leser, die noch keine Liga kennen — Liga 1, wenn
     // vorhanden (gleiche Reihenfolge wie `apronLinesSnapshot` oben). Die tatsaechliche Abrechnung
@@ -298,7 +299,24 @@ export function previewApronSettlement(gameState: GameState): ApronSettlementPre
     blockingReasons,
     warnings,
     alreadyApplied,
-  };
+  });
+}
+
+/**
+ * STRAFTOPF (Regel `einnahmenFans`, 29.12.): je sparsamem Klub hoechstens `apronAusschuettungMax` C, was darueber liegt, geht zu gleichen Teilen an ALLE Klubs (beide Ligen).
+ * Die Summe der Ausschuettungen bleibt der Topf. Vorschau, Buchung und Anzeige lesen dieselbe Vorschau.
+ */
+function mitAusschuettungsDeckel(gameState: GameState, preview: ApronSettlementPreview): ApronSettlementPreview {
+  if (!einnahmenFansAktivFuer(gameState) || preview.rows.length === 0) return preview;
+  const max = EINNAHMEN_FANS.apronAusschuettungMax;
+  const ueber = preview.rows.reduce((s, r) => s + Math.max(0, r.ausgleich - max), 0);
+  if (!(ueber > 0)) return preview;
+  const jeKlub = ueber / preview.rows.length;
+  const rows = preview.rows.map((r) => {
+    const ausgleich = Math.min(r.ausgleich, max) + jeKlub;
+    return { ...r, ausgleich, nettoDelta: ausgleich - r.abgabe };
+  });
+  return { ...preview, rows };
 }
 
 export function applyApronSettlement(input: {

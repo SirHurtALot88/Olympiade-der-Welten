@@ -77,6 +77,8 @@ export type GeldRestEingabe = {
   /** Fuer die Gehaltsbremse: die anerkannten Kosten beider Ligen der Vorsaison. */
   kostenVorher?: number | null;
   bremse?: number;
+  /** Liga 1 zu Liga 2 je Klub; fehlt = `GELD_REST.schere`. */
+  schere?: number;
   /** Leichtes Wachstum: die heute fortgeschriebene Grundlinie (Kosten der ersten Regel-Saison mal Wachstum). Fehlt = nur die echten Kosten. */
   grundlinie?: number | null;
   /** Stempel `geldPlanKosten`: Zinsen, Wartung, Ereignisse und Behandlung der Vorsaison; kommt ganz zum Soll (nicht in Grundlinie oder Bremse). */
@@ -121,7 +123,8 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
   const nebenkosten = zahl(e.nebenkosten ?? 0);
   const vorstandAusgleich = zahl(e.vorstandAusgleich ?? 0);
   const soll = Math.max(0, kostenAnerkannt + nebenkosten + vorstandAusgleich + (faktor - 1) * kassen);
-  const w1 = GELD_REST.schere * Math.max(0, l1.klubs);
+  const schere = e.schere ?? GELD_REST.schere;
+  const w1 = schere * Math.max(0, l1.klubs);
   const w2 = Math.max(0, l2.klubs);
   const gewicht = w1 + w2;
   const sollJeLiga: JeLiga = gewicht > 0 ? { 1: (soll * w1) / gewicht, 2: (soll * w2) / gewicht } : { 1: 0, 2: 0 };
@@ -145,7 +148,7 @@ export function berechneGeldRest(e: GeldRestEingabe): GeldRestErgebnis {
     ...(nebenkosten !== 0 ? { nebenkosten: r1(nebenkosten) } : {}),
     ...(vorstandAusgleich !== 0 ? { vorstandAusgleich: r1(vorstandAusgleich) } : {}),
     kassen: r1(kassen),
-    schere: GELD_REST.schere,
+    schere,
     planEigen: { 1: r1(zahl(l1.planEigen)), 2: r1(zahl(l2.planEigen)) },
     sollJeLiga: { 1: r1(sollJeLiga[1]), 2: r1(sollJeLiga[2]) },
     restJeLiga: rest,

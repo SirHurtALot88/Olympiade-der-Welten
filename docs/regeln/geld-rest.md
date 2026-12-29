@@ -102,3 +102,17 @@ Transfers, gegen den Faktor, auch im Ausland. Das 12-Saisons-Rechenmodell ist St
 ## Noch offen
 
 Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0; Nachsteuern über den Folgefaktor ist gestrichen), Anzeige der Liga-Bilanz, Ausland.
+
+## Fans und Marketing tragen mehr (Stempel `einnahmenFans`, 29.12., nur neue Spiele)
+
+Chris 29.12.: „wenn die Gehälter zu hoch sind, müssten wir eher an sowas drehen wie Sponsoren, Fan- und Marketing-Einnahmen … Und dann ist auch der Absturz vielleicht nicht so hart.“ und „Liga 1 und 2 bleiben auf jeden Fall bei 1,75 … die Schere darf … nicht so krass auseinanderlaufen.“
+
+Modul `lib/resolve/einnahmen-fans.ts` (alle Zahlen in `EINNAHMEN_FANS`), Rückweg `OLY_EINNAHMEN_FANS=alt`, Notbremse `alt-sofort`.
+
+- **Tickets, Dauerkarten und Marketing × 1,25** (`fanEinnahmenFaktorFuer`, Buchung, Plan und Anzeige). TV-Geld und fester Sponsor sinken um dieselbe Summe; die Gesamtsumme bleibt.
+- **Saison 1 plant die Vorstandsprämien mit 6 / 5,5 C** (gezahlt wurden 6,2 / 5,5, geplant waren 10 / 9,5). In Saison 2 entfällt dafür der Ausgleich aus `geldLuecken`.
+- **Aufsteiger** bekommen im ersten Jahr mindestens das TV-Geld von Rang 14 von 20; der Aufschlag kommt aus dem Platzgeld der übrigen Liga-1-Klubs.
+- **Straftopf:** höchstens 8 C je sparsamem Klub, der Rest zu gleichen Teilen an alle Klubs.
+- **Ausland unverändert:** unsere Summe bleibt, darum verschiebt sich das Verhältnis nicht.
+
+**Rechnung an den Ständen „mit Wochen“ (29.12., S1–S5, ein Lauf, ohne Verhaltensänderung):** Gehalt/Einnahmen und Abstand oben/unten je Liga ändern sich kaum, Absteiger fallen etwa wie bisher (Jahr 1 rund −9 bis −10 %, gegen den Schnitt aller Klubs −17 bis −19 %). Die Regel verschiebt Einnahmen zum Klub, sie löst die Schere nicht.
