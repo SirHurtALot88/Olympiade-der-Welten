@@ -412,7 +412,9 @@ export default function EreignisBrief({
               <small>
                 {eintrag.pflicht
                   ? offen
-                    ? "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
+                    ? eintrag.fristSpieltage != null
+                      ? "„Weiter“ geht erst wieder, wenn du geantwortet hast. Wird der Spieltag ohne dich gespielt, gilt die vorsichtige Antwort."
+                      : "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
                     : "Abgehandelt. „Weiter“ ist wieder frei."
                   : offen
                     ? `Noch ${restFrist} Spieltag${restFrist === 1 ? "" : "e"}. Sonst gilt „${standard?.label ?? "Abwarten"}“.`

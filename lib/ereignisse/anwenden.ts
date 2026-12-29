@@ -24,6 +24,7 @@ import { merke } from "@/lib/merkliste/merkliste-service";
 import { kapitaensWechselStatus, setTeamCaptain } from "@/lib/morale/team-captain-service";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
+import { bucheSchicksalWahl } from "@/lib/schicksal/schicksal-takt";
 import { legeScoutAuftragAn } from "@/lib/scouting/scout-auftraege";
 
 const rund = (x: number, stellen = 2) => Math.round(x * 10 ** stellen) / 10 ** stellen;
@@ -103,7 +104,9 @@ export function istBezahlbar(gameState: GameState, teamId: string, option: Ereig
 export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): GameState {
   let stand = gameState;
   for (const f of folgen) {
-    if (f.art === "kasse") {
+    if (f.art === "schicksal") {
+      stand = bucheSchicksalWahl(stand, eintrag.teamId, f.schicksalId, f.wahl);
+    } else if (f.art === "kasse") {
       stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === eintrag.teamId ? { ...t, cash: rund((t.cash ?? 0) - f.betrag) } : t)) };
     } else if (f.art === "moral") {
       stand = bucheMoral(stand, f.spielerIds, f.punkte);

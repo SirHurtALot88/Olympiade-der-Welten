@@ -6657,6 +6657,8 @@ export type SeasonState = {
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */
   ereignisBuch?: import("@/lib/ereignisse/typen").EreignisBuch | null;
+  /** SCHICKSALSTAGE (lib/schicksal/schicksal-kern.ts): ausgerufene Weltereignisse, Wahl je Klub. */
+  schicksal?: import("@/lib/schicksal/schicksal-kern").SchicksalStand | null;
   /** VERLETZUNGS_QUOTE (22.12., lib/resolve/verletzungs-quote.ts): Wechselliste der laufenden Saison. */
   verletzungsQuote?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TRAININGS_HAERTE (22.12., lib/resolve/trainings-haerte.ts): Wechselliste der laufenden Saison. */

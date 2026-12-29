@@ -9,6 +9,8 @@ import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
+import { schicksalBrief } from "@/lib/schicksal/schicksal-briefe";
+import { bucheSchicksalNachSpieltag, rufeSchicksalAus, schicksalFuerSpieltag, schicksalKiWahl } from "@/lib/schicksal/schicksal-takt";
 import { verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
 import { beantworteEreignis, bucheFolgen, bucheMoral, istBezahlbar, kostenVon, wirkungFuer } from "@/lib/ereignisse/anwenden";
@@ -82,6 +84,8 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  const schicksal = eintrag.platz === "schicksal" ? schicksalFuerSpieltag(gameState, eintrag.spieltag) : null;
+  if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
   const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
@@ -156,7 +160,7 @@ export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: Er
 function legeBriefEin(
   gameState: GameState,
   ctx: EreignisKontext,
-  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[] },
+  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[]; pflicht?: boolean },
   brief: EreignisBrief,
   platz: EreignisEintrag["platz"],
   team: Team,
@@ -170,7 +174,7 @@ function legeBriefEin(
     ebene: vorlage.ebene,
     absender: vorlage.absender,
     art: vorlage.art,
-    pflicht: vorlage.art === "schlagzeile",
+    pflicht: vorlage.pflicht ?? vorlage.art === "schlagzeile",
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
@@ -209,6 +213,13 @@ function zieheFuerTeam(gameState: GameState, ctx: EreignisKontext, team: Team): 
   const laenge = gameState.season.matchdayIds?.length || 20;
   const eigene = ereignisEintraege(gameState).filter((e) => e.teamId === ctx.teamId && e.seasonId === ctx.seasonId && !e.nachtrag);
   if (eigene.some((e) => e.spieltag === ctx.spieltag)) return gameState;
+
+  // SCHICKSALSTAG: ersetzt an seinem Tag den Welt-Brief. Pflicht, aber mit Frist: bleibt er liegen, gilt die vorsichtige Antwort.
+  const schicksal = schicksalFuerSpieltag(gameState, ctx.spieltag);
+  if (schicksal && schicksal.vorsichtig[ctx.teamId]) {
+    const brief = schicksalBrief(gameState, schicksal, ctx.teamId);
+    return legeBriefEin(gameState, ctx, { nr: `SCH-${schicksal.art}`, ebene: "welt", absender: "liga_zeitung", art: "brief", pflicht: true }, { ...brief, fristSpieltage: 1 }, "schicksal", team);
+  }
 
   // Welt zuerst: alle faelligen Meldungen des Spieltags in EINEM Pflicht-Brief (takt-liga-welt.ts). Ein Einbruch mitten in der Saison (W05) ist nicht gebaut.
   const welt = weltBriefFuer(gameState, ctx);
@@ -365,7 +376,7 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
   const laenge = gameState.season.matchdayIds?.length || 20;
   if (!ereignisseAktivFuer(gameState) || input.spieltag < 2 || input.spieltag > laenge) return gameState;
   const seasonId = aktuelleSaisonId(gameState);
-  let stand = gameState;
+  let stand = rufeSchicksalAus(gameState, input);
   for (const team of gameState.teams) {
     if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
     const aktuell = stand.teams.find((t) => t.teamId === team.teamId)!;
@@ -398,6 +409,8 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   });
   stand = zahleVorschussZurueck(stand, input.gewertet);
   stand = schliesseAbgelaufene(stand, input.saveId, input.naechster);
+  // Erst nach den Fristen: dann steht die (notfalls vorsichtige) Wahl.
+  stand = bucheSchicksalNachSpieltag(stand, input.gewertet);
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   stand = rechneLigaWeltAb(stand, input);
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
