@@ -10,6 +10,7 @@
  * AUSLAND (Chris 22.12.): bei Auftraegen von Menschen fragt der Vermittler auch die Auslandsklubs (`sucheAuslandsKaeufer`, dieselbe Suche wie
  * fuer die Transferliste); bei gleichem Preis gewinnt das Team aus unseren Ligen. KI-Auftraege bleiben in unseren Ligen.
  */
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { kiNotAusland } from "@/lib/contracts/kader-ersatz";
 import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
@@ -185,6 +186,11 @@ export function fuehreVermittlerAuftraegeAus(input: {
   /** Nur diese Kaderplaetze (Auftrag im offenen Fenster): fremde Auftraege bleiben bis zum Spieltagsabschluss liegen. */
   nur?: readonly string[];
 }): VermittlerAuftragErgebnis[] {
+  // Jeder Verkauf und Kauf schreibt sonst den ganzen Spielstand (bei 39 Auftraegen rund 2 Minuten); gesammelt wird einmal geschrieben.
+  return gesammeltSpeichern(input.saveId, () => vermittlerAuftraegeImStand(input));
+}
+
+function vermittlerAuftraegeImStand(input: Parameters<typeof fuehreVermittlerAuftraegeAus>[0]): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
