@@ -2315,8 +2315,8 @@ export function buildContractNegotiationPreview(input: NegotiationPreviewInput):
     const ohneAlles = roundMoney(ohne / Math.max(0.5, schonDrin), 2) ?? ohne;
     const ziel = ohne * rechnung.faktor;
     const grenze = wunschUntergrenze({ ohneAlles, gehalt: wunschLage.gehaltHeute, laesstNach: wunschLage.laesstNach });
-    // Nie teurer als ohne die Regel, auch nicht durch die Untergrenze.
-    expectedSalary = roundMoney(Math.min(ohne * (1 - bleibeHeute), Math.max(ziel, grenze)), 2) ?? ohne;
+    // Die Untergrenze gilt auch fuer den Nachlass, den der KI-Abschluss schon kannte; teurer als ohne Nachlass wird es nie.
+    expectedSalary = roundMoney(Math.min(ohne, Math.max(ziel, grenze)), 2) ?? ohne;
     const faktor = ohne > 0 ? expectedSalary / ohne : 1;
     const bleibeFaktor = Math.min(1, Math.max(faktor, 1 - rechnung.bleibe));
     if (bleibeFaktor < 1 && nachlass) {
