@@ -179,6 +179,7 @@ import { kiBeobachterFuer } from "@/lib/resolve/ki-beobachter";
 import { kiFensterPlanFuer } from "@/lib/resolve/ki-fenster-plan";
 import { interesseStufenFuer } from "@/lib/resolve/interesse-stufen";
 import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
+import { draftApronFuer } from "@/lib/resolve/draft-apron";
 import { kiDraftAlterFuer } from "@/lib/resolve/ki-draft-alter";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
@@ -607,6 +608,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiFensterPlan", "kiFensterPlan", kiFensterPlanFuer(gs, md)),
     z("interesseStufen", "interesseStufen", interesseStufenFuer(gs, md)),
     z("kiDraftPlan", "kiDraftPlan", kiDraftPlanFuer(gs, md)),
+    z("draftApron", "draftApron", draftApronFuer(gs, md)),
     z("kiDraftAlter", "kiDraftAlter", kiDraftAlterFuer(gs, md)),
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
     z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),

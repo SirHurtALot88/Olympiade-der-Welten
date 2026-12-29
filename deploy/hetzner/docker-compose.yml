@@ -753,6 +753,8 @@ services:
       # KLUB_PLAN (27.12.): ein Plan je KI-Klub, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_KLUB_PLAN: ${OLY_KLUB_PLAN:-}
       OLY_KI_DRAFT_PLAN: ${OLY_KI_DRAFT_PLAN:-}
+      # Startdraft: KI plant das Gehalt nach den Apron-Linien (leer = neu, "alt"/"alt-sofort" = Rueckweg).
+      OLY_DRAFT_APRON: ${OLY_DRAFT_APRON:-}
       OLY_KI_DRAFT_ALTER: ${OLY_KI_DRAFT_ALTER:-}
       # transfer-geld-sofort (lib/resolve/transfer-geld-sofort.ts, nur neue Spiele): leer = Geld fliesst mit der Bestaetigung, "alt" = Rueckweg (erst im Fenster), "alt-sofort" = Notbremse.
       OLY_TRANSFER_GELD_SOFORT: ${OLY_TRANSFER_GELD_SOFORT:-}

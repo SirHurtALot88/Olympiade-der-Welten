@@ -9,7 +9,7 @@ Nur neue Spiele (`ursprung: "neu"`). Rückweg `OLY_KI_GELD=alt`, Notbremse `alt-
 - Keine harte Gehaltssperre; frei ist die Kasse über der Rücklage, Gehalt über den Einnahmen zahlt die Kasse mit (Apron eingerechnet). Mensch und KI gleich.
 - Rücklage je GM-Charakter und Finanzwert (`lib/ai/gm-reserve.ts`), Kaderziel 16 für KI-Klubs (`lib/ai/ki-geld-ziel.ts`); in neuen Spielen nur, wenn die Startkasse es trägt (`ki-draft-plan.md`).
 - **Offensive GMs** (Star-Jäger, Zocker, Rivalen; dazu Tüftler, Talentbauer, Baumeister, Breitensammler ab Ehrgeiz 7) planen auf die Kasse am Saisonende: Ziel 22 C, nie unter 12 C nach dem Draft, geschätzte Einnahmen = planbar zu Draft-Beginn plus 14 C. Je Pick höherer Mindestpreis.
-- **Sparer** (`bargain_hunter`, z. B. Cash Creators): Gehaltssumme bleibt unter der geschätzten 2. Apron-Linie (Chris 22.12.); 16 Spieler gehen vor.
+- **Sparer** (`bargain_hunter`, z. B. Cash Creators): Gehaltssumme bleibt unter der geschätzten 2. Apron-Linie (Chris 22.12.); 16 Spieler gehen vor. Neue Spiele mit `draftApron` (29.12.): Grenze an der 1. Linie für alle KI-Klubs, `ki-draft-plan.md`.
 - Bekannt: Klubs, deren Stars besonders viel Sponsorengeld bringen (Mayhem Mavericks), enden trotzdem höher (rund 49 C). Der Sponsor ist beim Draft noch nicht gewählt.
 
 ## Gebäude
