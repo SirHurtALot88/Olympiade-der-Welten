@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAddItem, merkmaleFuerFrei, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { istFrei, textZuHtml } from "./entwuerfe";
+import { buildReviseFrei } from "./korrigiereGesendet";
 
 const vorlage = {
   merkmale: [
@@ -35,5 +36,15 @@ describe("freie Entwürfe (Konvolut)", () => {
     const d: AngebotsDaten = { titel: "T", preis: 29.99, menge: 1, kartenzustand: "Near Mint oder besser", beschreibung: "x", bildUrl: "u", steuersatz: "19", shopKategorieId: null, merkmale: [], uuid: "a".repeat(32) };
     expect(buildAddItem(v, { ...d, preisvorschlag: true }, true)).toContain("<BestOfferEnabled>true</BestOfferEnabled>");
     expect(buildAddItem(v, d, true)).toContain("<BestOfferEnabled>false</BestOfferEnabled>");
+  });
+
+  it("setzt alle Bilder und die Shop-Kategorie, nichts sonst", () => {
+    const x = buildReviseFrei("123", ["https://a/1.jpg", "https://a/2.jpg"], "99");
+    expect(x.match(/<PictureURL>/g)).toHaveLength(2);
+    expect(x).toContain("<StoreCategoryID>99</StoreCategoryID>");
+    expect(x).not.toMatch(/<Title>|<StartPrice>|<ItemSpecifics>/);
+    const v = { kategorieId: "183454", versandProfil: { id: "1" }, rueckgabeProfil: { id: "2" }, zahlungsProfil: { id: "3" }, beschreibung: "", conditionDescriptors: [], merkmale: [] } as unknown as Vorlage;
+    const d: AngebotsDaten = { titel: "T", preis: 29.99, menge: 1, kartenzustand: "Near Mint oder besser", beschreibung: "x", bildUrl: "https://a/1.jpg", weitereBildUrls: ["https://a/2.jpg"], steuersatz: "19", shopKategorieId: null, merkmale: [], uuid: "a".repeat(32) };
+    expect(buildAddItem(v, d, true).match(/<PictureURL>/g)).toHaveLength(2);
   });
 });
