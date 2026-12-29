@@ -130,7 +130,7 @@ export function fuehreKiFruehVerlaengerungenAus(input: { saveId: string; persist
     const ziel = art === "talent" ? KI_FRUEH.TALENT_LAUFZEIT : art === "absicherung" ? mindest : Math.max(KI_FRUEH.STAR_LAUFZEIT, mindest);
     // Erst die lange Bindung, sonst die kuerzeste, die der Spieler vielleicht noch nimmt.
     let grund = "blockiert";
-    const hoechst = art === "talent" ? KI_FRUEH.TALENT_LAUFZEIT : KI_FRUEH.STAR_LAUFZEIT;
+    const hoechst = art === "talent" || starsHaltenAktivFuer(save.gameState) ? KI_FRUEH.TALENT_LAUFZEIT : KI_FRUEH.STAR_LAUFZEIT;
     const erste = art === "absicherung" ? [Math.max(ziel, mindest)] : gestaffelteLaufzeiten(save.gameState, teamId, playerId, Math.max(ziel, mindest), mindest, Math.max(mindest, hoechst)).slice(0, 2);
     for (const laufzeit of [...new Set([...erste, mindest])]) {
       const vorschau = previewContractRenewalAction({ save, teamId, playerId, action: "renew", contractLength: laufzeit });
