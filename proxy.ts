@@ -28,6 +28,8 @@ export function apiBrauchtAnmeldung(pathname: string, env: NodeJS.ProcessEnv = p
   if (p === "/api/bug-report" && method.toUpperCase() === "GET") return false;
   // PC-Abgleich (24.12.): die Route prueft selbst einen Schluessel je Geraet (`lib/pc-abgleich/geraete.ts`) und antwortet ohne Schalter 404.
   if (pcAbgleichRolle(env) === "server" && p.startsWith("/api/pc-abgleich/")) return false;
+  // Werkstatt direkt (29.12.): die Route prueft selbst einen eigenen Schluessel und antwortet ohne ihn 404 (`lib/werkstatt/direkt-schluessel.ts`).
+  if (p === "/api/werkstatt/direkt") return false;
   return true;
 }
 

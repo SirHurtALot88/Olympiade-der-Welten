@@ -18,6 +18,8 @@ export const KONTOAUSZUG_ART_TEXT: Record<KontoauszugArt, string> = {
   gebaeude_einnahme_spieltag: "Gebäude-Einnahme",
   gebaeude_unterhalt_spieltag: "Gebäude-Unterhalt",
   marketing_spieltag: "Marketing",
+  reisekosten: "Auswärtsfahrten",
+  reisetopf: "Reisetopf der Liga",
   scouting_auftrag_spieltag: "Scouting-Aufträge",
   kredit_zins_spieltag: "Kreditzins",
   strafzins_spieltag: "Strafzinsen",

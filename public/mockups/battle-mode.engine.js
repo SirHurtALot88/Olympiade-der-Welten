@@ -76445,10 +76445,23 @@
     return null;
   }
   // Die Welt-Beschreibung fuer einen Seed-Schluessel: "fest" (oder keine passende Strecke) = der unveraenderte Eintrag
+  // VORRAT (28.12., Wartezeit beim Zeitfahren): die Streckensuche ist eine reine Funktion ihrer Argumente und der teuerste Teil der Rechnung. Der Server rechnet sie
+  // nach dem vorigen Spieltag im Hintergrund (lib/battle/zeitfahren-strecken-vorrat.ts) und legt sie hier hinein. Schluessel = ALLE Argumente: passt er nicht, wird
+  // wie ohne Vorrat gesucht. `__olyZfStreckenMelde` (nur beim Vorrechnen) bekommt jede neu gefundene Strecke (auch "keine", null).
+  const zfHStreckeKopie=(r)=>r?{...r,punkte:Array.from(r.punkte,p=>[p[0],p[1]]),schlucht:{...r.schlucht}}:null;
+  function zfHStreckeHolen(hash,zonen,WB,HB,EXT,S,gross){
+    const w=typeof window!=="undefined"?window:null, vorrat=w&&w.__olyZfStrecken, melde=w&&w.__olyZfStreckenMelde;
+    if(!vorrat&&!melde)return zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross);
+    const schluessel=JSON.stringify([hash,zonen,WB,HB,EXT,S,gross]);
+    if(vorrat&&Object.prototype.hasOwnProperty.call(vorrat,schluessel))return zfHStreckeKopie(vorrat[schluessel]);
+    const r=zfHStreckeBauen(hash,zonen,WB,HB,EXT,S,gross);
+    if(melde)melde(schluessel,zfHStreckeKopie(r));
+    return r;
+  }
   const ZF_AB_KARTE=Object.freeze([104,72]), ZF_AB_LAENGE=Object.freeze([280,300]), ZF_AB_LAENGE_NOT=Object.freeze([250,280]);   // S1: Karte in Kacheln (Konzept Abschnitt 2: 104 x 72), Weglaenge des erzeugten Weges in m (das Konzept nennt etwa 490; mit drei Kurvenzonen und 11,5 m Abstand zwischen den Wegteilen passen in die Karte 300 bis 340, notfalls 260 bis 300)
   function zfHThemaFuerSeed(thema,schluessel){
     if(schluessel==="fest")return thema;
-    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeBauen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
+    const G=thema.gemalt, h=kulisseHash(schluessel)>>>0, gross=zfAbAn(), WB0=gross?ZF_AB_KARTE[0]:G.WB+8, HB0=gross?ZF_AB_KARTE[1]:G.HB+4, str=zfHStreckeHolen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,gross?ZF_AB_LAENGE:null)||(gross?zfHStreckeHolen(h,BA().gelaende||[],WB0,HB0,6,G.schlucht,ZF_AB_LAENGE_NOT):null);   // erzeugte Strecken bekommen eine etwas groessere Welt (72 x 52 statt 64 x 48): mehr Platz fuer verschiedene Formen
     if(!str)return thema;
     str.WB=WB0; str.HB=HB0;
     const R=zfHMul(h^0x5bd1e995), sv=1+(h&0xfff), WB=WB0, HB=HB0;
@@ -97004,6 +97017,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // in das window.__arena-Literal (am Ende der IIFE, alle Namen sind dann initialisiert). Dieselben Schluessel,
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenTimeTrial(){ return {
+    // VORRAT (28.12., 61-09 zfHStreckeHolen): baut nacheinander nur die Karten aller Etappen des Spiels `saat` (kein Rennschritt), damit ihre Strecken an `__olyZfStreckenMelde` gehen. Wertet nichts.
+    zfStreckenVorrat:(saat)=>{
+      const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
+      try{ M.bau(saat); if(zfRfEcht()){ zfSimWelt(); for(let i=1;i<ZF_RF_ETAPPEN_N;i++){ zfRfIdx=i; zfRfUebergang=true; bauSpurt(zfRfSaatEtappe(i)); zfSimWelt(); } } } finally { stumm=false; M.zurueck(g); }
+    },
     // ZEITFAHREN-RUNDFAHRT (61-12): Messhebel zeitfahrenRundfahrt([{art,typ,gebiet}x3]|null) VOR dem Bau (gibt den vorigen Wert zurueck); Stand der laufenden Rundfahrt.
     // PAAR-MARKE (20.12., 61-12): Rueckweg-Hebel false = keine Marke (Karten und Kamera bleiben); null/true = an. Lesesonde: Log der gezeigten Paar-Karten mit Abstaenden. Schreibt sonst nichts.
     zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },

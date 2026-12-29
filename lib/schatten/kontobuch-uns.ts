@@ -58,6 +58,8 @@ const OHNE_TRANSFER: Record<Exclude<KontoauszugArt, "transfer_kauf" | "transfer_
   gebaeude_einnahme_spieltag: { klasse: "quelle", loch: false, text: "Gebäude-Einnahmen" },
   gebaeude_unterhalt_spieltag: { klasse: "senke", loch: false, text: "Gebäude-Unterhalt" },
   marketing_spieltag: { klasse: "quelle", loch: false, text: "Marketing" },
+  reisekosten: { klasse: "umlauf", loch: false, text: "Auswärtsfahrten in den Reisetopf" },
+  reisetopf: { klasse: "umlauf", loch: false, text: "Reisetopf der Liga (ganz zurück)" },
   scouting_auftrag_spieltag: { klasse: "senke", loch: false, text: "Scouting-Aufträge" },
   tickets_spieltag: { klasse: "quelle", loch: false, text: "Ticket-Einnahmen" },
   dauerkarten: { klasse: "quelle", loch: false, text: "Dauerkarten" },

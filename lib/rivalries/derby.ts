@@ -5,10 +5,12 @@
  * Rivalitaeten-Ledger. EINE Quelle fuer den Ausgang: die Tagespunkte beider Klubs, wie die Spieltagswertung sie zeigt.
  * Moral und Stimmung wirken nur in Spielen mit dem Teil "derby" der Regel `menschenRegel`.
  */
-import type { DerbyEintrag, GameState } from "@/lib/data/olyDataTypes";
+import type { DerbyEintrag, DerbyPokal, GameState } from "@/lib/data/olyDataTypes";
 import { aktuelleSaisonId, aktuellerSpieltag } from "@/lib/ereignisse/buch";
+import { klubWert } from "@/lib/klub/klub-beziehung";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { buildTeamRivalryLedger } from "@/lib/rivalries/team-rivalries";
+import { sindNachbarn } from "@/lib/welt/klub-heimat";
 
 /** Ab dieser Intensitaet ist eine Paarung ein Derby (Zuschauer, Fest vor dem Derby, Moral und Stimmung). */
 export const DERBY_AB_INTENSITAET = 2;
@@ -19,22 +21,141 @@ export const DERBY_MORAL_DAUER = 4;
 /** So viel staerker zaehlt der Ergebnis-Anteil der Fan-Stimmung. */
 export const DERBY_STIMMUNG_FAKTOR = 1.5;
 
-const DERBY_MEMO = new WeakMap<object, Map<string, number>>();
+/*
+ * LEBENDIGE DERBYS (28.12., Teil `derby-lebendig`). Die feste Tabelle ist der Startwert, Nachbarn starten gereizt unter der
+ * Schwelle, echte Ereignisse (Zuendstoff, gebucht in `derby-lage.ts`) heben die Staerke, ohne neuen Zuendstoff kuehlt sie ab.
+ * Alle Zahlen ungemessene Startwerte. Ohne den Teil rechnet alles wie vorher.
+ */
+export const DERBY_LEBENDIG = {
+  /** Staerke zweier Nachbarn, die sich nicht moegen, ohne jeden Vorfall (Schwelle 2). */
+  nachbarStart: 1.2,
+  /** Unter Nachbarn zaehlt jeder Vorfall so viel mehr. */
+  nachbarFaktor: 1.5,
+  /** Zuendstoff je Vorfall, weich gebremst (`zuendstoffDazu`). */
+  zuendstoff: { eng: 0.8, weggeschnappt: 1.2, wortbruch: 2.5 },
+  /** Je gewertetem Spieltag bleibt so viel Zuendstoff. */
+  abkuehlen: 0.95,
+  /** Jedes weitere Derby eines Klubs in derselben Saison wirkt schwaecher: 1 / (1 + n × diesen Wert). */
+  abnutzung: 0.2,
+  /** Klubs moegen sich, wenn beide Richtungen mindestens so hoch stehen (Skala −5 bis +5). */
+  freundAb: 1,
+  /** Zuschauerfaktor eines Nachbarschaftstreffens unter Freunden. */
+  freundFaktor: 1.2,
+  /** Wanderpokal: Moral fuer Sieger und Verlierer, zusaetzlicher Ergebnis-Anteil der Fan-Stimmung. */
+  pokalMoral: 1,
+  pokalStimmung: 0.25,
+} as const;
+
+const L = DERBY_LEBENDIG;
+
+export function derbyLebendig(gameState: GameState, matchdayId?: string | null): boolean {
+  return menschenTeilAktiv(gameState, "derby-lebendig", matchdayId);
+}
+
+export function derbyPaar(teamA: string, teamB: string): string {
+  return teamA < teamB ? `${teamA}|${teamB}` : `${teamB}|${teamA}`;
+}
+
+/** Moegen sich die beiden? Dann gibt es zwischen ihnen keinen Zuendstoff. */
+export function sindDerbyFreunde(gameState: GameState, teamA: string, teamB: string): boolean {
+  return klubWert(gameState, teamA, teamB) >= L.freundAb && klubWert(gameState, teamB, teamA) >= L.freundAb;
+}
+
+/** Nachbarn, die sich moegen: mehr Zuschauer, kein Hass. Nur mit dem Teil `derby-lebendig`. */
+export function nachbarschaftsFreunde(gameState: GameState, teamA: string, teamB: string): boolean {
+  return derbyLebendig(gameState) && sindNachbarn(teamA, teamB) && sindDerbyFreunde(gameState, teamA, teamB) && derbyIntensitaetZwischen(gameState, teamA, teamB) < DERBY_AB_INTENSITAET;
+}
+
+/** Ab der Schwelle ganze Stufen (die Zuschauertabelle kennt nur 2 bis 5), darunter zwei Nachkommastellen. */
+function stufe(wert: number): number {
+  return wert >= DERBY_AB_INTENSITAET ? Math.floor(wert) : Math.round(wert * 100) / 100;
+}
+
+const DERBY_MEMO = new WeakMap<object, { lage: unknown; beziehung: unknown; lebendig: boolean; matrix: Map<string, number> }>();
 export function derbyMatrix(gameState: GameState): Map<string, number> {
+  const lebendig = derbyLebendig(gameState);
+  const lage = lebendig ? gameState.seasonState.derbyLage : null;
+  const beziehung = lebendig ? gameState.seasonState.klubBeziehung : null;
   const gemerkt = DERBY_MEMO.get(gameState.teams);
-  if (gemerkt) return gemerkt;
-  const aus = new Map<string, number>();
-  DERBY_MEMO.set(gameState.teams, aus);
-  for (const e of buildTeamRivalryLedger(gameState)) {
-    aus.set(`${e.teamAId}|${e.teamBId}`, e.intensity);
-    aus.set(`${e.teamBId}|${e.teamAId}`, e.intensity);
+  if (gemerkt && gemerkt.lebendig === lebendig && gemerkt.lage === lage && gemerkt.beziehung === beziehung) return gemerkt.matrix;
+  const matrix = new Map<string, number>();
+  DERBY_MEMO.set(gameState.teams, { lage, beziehung, lebendig, matrix });
+  const setze = (a: string, b: string, wert: number) => {
+    matrix.set(`${a}|${b}`, wert);
+    matrix.set(`${b}|${a}`, wert);
+  };
+  const tabelle = new Map<string, number>();
+  for (const e of buildTeamRivalryLedger(gameState)) tabelle.set(derbyPaar(e.teamAId, e.teamBId), e.intensity);
+  if (!lebendig) {
+    for (const [paar, wert] of tabelle) setze(...(paar.split("|") as [string, string]), wert);
+    return matrix;
   }
-  return aus;
+  const ids = gameState.teams.map((t) => t.teamId);
+  for (let i = 0; i < ids.length; i += 1) {
+    for (let j = i + 1; j < ids.length; j += 1) {
+      const a = ids[i]!;
+      const b = ids[j]!;
+      const paar = derbyPaar(a, b);
+      let basis = tabelle.get(paar) ?? 0;
+      if (basis < L.nachbarStart && sindNachbarn(a, b) && !sindDerbyFreunde(gameState, a, b)) basis = L.nachbarStart;
+      const wert = basis + (lage?.paare[paar]?.z ?? 0);
+      if (wert > 0) setze(a, b, stufe(wert));
+    }
+  }
+  return matrix;
 }
 
 /** Derby-Intensitaet zweier Teams, dieselbe Erkennung wie beim Heimspiel (auch fuer das Fest vor dem Derby, Marketing-Aktionen). */
 export function derbyIntensitaetZwischen(gameState: GameState, teamId: string, gegnerId: string): number {
   return derbyMatrix(gameState).get(`${teamId}|${gegnerId}`) ?? 0;
+}
+
+/**
+ * War diese Paarung an einem GEWERTETEN Spieltag ein Derby? Mit lebendigen Derbys kann sich die Staerke seitdem geaendert
+ * haben, dann gilt das Buch; sonst die Erkennung.
+ */
+export function derbyGewesen(gameState: GameState, teamId: string, gegnerId: string, matchdayId: string): boolean {
+  if (derbyLebendig(gameState)) {
+    const saison = aktuelleSaisonId(gameState);
+    return (gameState.seasonState.derbyBuch ?? []).some((e) => e.seasonId === saison && e.matchdayId === matchdayId && e.teamId === teamId && e.rivaleTeamId === gegnerId);
+  }
+  return derbyIntensitaetZwischen(gameState, teamId, gegnerId) >= DERBY_AB_INTENSITAET;
+}
+
+/** Wie stark ein Derby dieses Klubs an diesem Spieltag noch wirkt (1 = das erste der Saison). */
+export function derbyAbnutzung(gameState: GameState, teamId: string, matchdayId: string | null | undefined): number {
+  if (!matchdayId || !derbyLebendig(gameState)) return 1;
+  const tage: string[] = gameState.season?.matchdayIds ?? [];
+  const heute = tage.indexOf(matchdayId);
+  if (heute < 0) return 1;
+  const saison = aktuelleSaisonId(gameState);
+  const vorher = (gameState.seasonState.derbyBuch ?? []).filter((e) => e.teamId === teamId && e.seasonId === saison && tage.indexOf(e.matchdayId) < heute).length;
+  return 1 / (1 + vorher * L.abnutzung);
+}
+
+/** Der Wanderpokal dieser Paarung, falls es ihn gibt. */
+export function derbyPokal(gameState: GameState, teamA: string, teamB: string): DerbyPokal | null {
+  if (!derbyLebendig(gameState)) return null;
+  return gameState.seasonState.derbyLage?.paare[derbyPaar(teamA, teamB)]?.pokal ?? null;
+}
+
+/** Ungerundete Staerke einer Paarung (nur zum Sortieren der Anzeige). */
+export function derbyHitze(gameState: GameState, teamId: string, gegnerId: string): number {
+  const stufe = derbyIntensitaetZwischen(gameState, teamId, gegnerId);
+  const z = derbyLebendig(gameState) ? (gameState.seasonState.derbyLage?.paare[derbyPaar(teamId, gegnerId)]?.z ?? 0) : 0;
+  return stufe + z / 100;
+}
+
+/** Ab dieser Stufe heisst ein Rivale aus der Ferne „Erzrivale“. */
+export const ERZRIVALE_AB = 4;
+
+/**
+ * Wie die Paarung heisst. Mit lebendigen Derbys ist „Derby“ nur das Duell unter Nachbarn, weiter entfernte Klubs sind
+ * „Erzrivale“ bzw. „Rivale“ nach Staerke. Nur die Bezeichnung: die Wirkung ist fuer alle gleich.
+ */
+export function derbyBezeichnung(gameState: GameState, teamId: string, gegnerId: string): "Derby" | "Erzrivale" | "Rivale" {
+  if (!derbyLebendig(gameState) || sindNachbarn(teamId, gegnerId)) return "Derby";
+  return derbyIntensitaetZwischen(gameState, teamId, gegnerId) >= ERZRIVALE_AB ? "Erzrivale" : "Rivale";
 }
 
 /** Alle Teams, gegen die ein Derby zaehlt, die schaerfsten zuerst. */
@@ -58,7 +179,15 @@ export function derbyGegnerAm(gameState: GameState, teamId: string, matchdayId: 
 }
 
 /** Hover am Derby-Schild: was auf dem Spiel steht. */
-export const DERBY_ANSAGE = `Derby. Sieg: Kader +${DERBY_MORAL_PUNKTE} Moral, Niederlage: −${DERBY_MORAL_PUNKTE}.`;
+export function derbyAnsage(gameState: GameState, teamId: string, gegnerId: string | null, matchdayId?: string | null): string {
+  const pokal = gegnerId ? derbyPokal(gameState, teamId, gegnerId) : null;
+  const punkte = !menschenTeilAktiv(gameState, "derby")
+    ? 0
+    : Math.round(DERBY_MORAL_PUNKTE * derbyAbnutzung(gameState, teamId, matchdayId) * 10) / 10;
+  const zahl = (wert: number) => wert.toLocaleString("de-DE");
+  const moral = punkte ? ` Sieg: Kader +${zahl(punkte)} Moral, Niederlage: −${zahl(punkte)}.` : "";
+  return `${gegnerId ? derbyBezeichnung(gameState, teamId, gegnerId) : "Derby"}.${moral}${pokal ? ` Es geht um: ${pokal.name}.` : ""}`;
+}
 
 export type DerbyErgebnis = { rivaleTeamId: string; ausgang: DerbyEintrag["ausgang"] };
 
@@ -88,16 +217,20 @@ export function derbyAm(gameState: GameState, teamId: string, matchdayId: string
  * eigenen Tagespunkte in die andere Richtung zeigen als das Derby (Vierergruppen): ein verlorenes Derby hebt nie mehr.
  */
 export function derbyStimmungFaktor(gameState: GameState, teamId: string, matchdayId: string, deltaPunkte: number | null): number {
-  if (deltaPunkte == null || !menschenTeilAktiv(gameState, "derby", matchdayId)) return 1;
-  const ausgang = derbyAm(gameState, teamId, matchdayId)?.ausgang;
-  if ((ausgang === "sieg" && deltaPunkte > 2) || (ausgang === "niederlage" && deltaPunkte < 2)) return DERBY_STIMMUNG_FAKTOR;
-  return 1;
+  if (deltaPunkte == null) return 1;
+  const mitDerby = menschenTeilAktiv(gameState, "derby", matchdayId);
+  if (!mitDerby && !derbyLebendig(gameState, matchdayId)) return 1;
+  const derby = derbyAm(gameState, teamId, matchdayId);
+  const passt = (derby?.ausgang === "sieg" && deltaPunkte > 2) || (derby?.ausgang === "niederlage" && deltaPunkte < 2);
+  if (!derby || !passt) return 1;
+  const pokal = derbyPokal(gameState, teamId, derby.rivaleTeamId) ? L.pokalStimmung : 0;
+  return 1 + ((mitDerby ? DERBY_STIMMUNG_FAKTOR - 1 : 0) + pokal) * derbyAbnutzung(gameState, teamId, matchdayId);
 }
 
 /** Aktueller Moral-Nachhall der Derbys eines Teams in dieser Saison (linear verblassend). */
 export function derbyMoralPunkte(gameState: GameState, teamId: string): number {
   const buch = gameState.seasonState.derbyBuch;
-  if (!buch?.length || !menschenTeilAktiv(gameState, "derby")) return 0;
+  if (!buch?.length || (!menschenTeilAktiv(gameState, "derby") && !derbyLebendig(gameState))) return 0;
   const saison = aktuelleSaisonId(gameState);
   const heute = aktuellerSpieltag(gameState);
   let summe = 0;

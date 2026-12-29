@@ -41,7 +41,7 @@ export function KalenderWochen(props: { zellen: KalenderZelle[]; wahlNr?: number
                       {z.gegner ? <Bild src={z.gegner.logoUrl} kuerzel={z.gegner.logoInitials} className="skal-zlogo" /> : <span className="skal-zlogo skal-leer" />}
                       <b>{z.spieltag}</b>
                       <em className={z.punkte != null && z.punkte >= 4 ? "is-gut" : ""}>
-                        {z.punkte != null ? `+${punkteText(z.punkte)}` : z.stand === "jetzt" ? "jetzt" : z.derby ? "Derby" : " "}
+                        {z.punkte != null ? `+${punkteText(z.punkte)}` : z.stand === "jetzt" ? "jetzt" : z.derby ? (z.derbyWort ?? "Derby") : " "}
                       </em>
                     </>
                   ) : (
