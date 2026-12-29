@@ -274,10 +274,10 @@
         const kx=v.s.ziel.x-dir*30, ky=v.s.ziel.y+2, hin=c<0.65?weich(c/0.35):1-weich((c-0.65)/0.35);
         o.dx=(kx-o.x)*hin; o.dy=(ky-o.y)*hin;
         if(S.ausgang==="abgeprallt")o.dx-=dir*36*bogen((c-0.38)/0.3);
-        if(S.ausgang==="ausgewichen")o.dx+=dir*22*bogen((c-0.3)/0.4);
+        if(S.ausgang==="ausgewichen")o.dx+=dir*8*bogen((c-0.3)/0.4);
       } else {
         if(S.ausgang==="treffer"||S.ausgang==="foul")o.dx=dir*34*bogen((c-0.38)/0.6);
-        if(S.ausgang==="ausgewichen")o.dy=-28*bogen((c-0.25)/0.55);
+        if(S.ausgang==="ausgewichen"){ const k=bogen((c-0.25)/0.55); o.dx=dir*28*k; o.dy=-12*k; }   // zur Seite, nicht hinter den Angreifer
       }
       if(S.ausgang==="haenger"&&c>0.32&&c<0.7)o.dx+=Math.sin(c*70)*4;
     }
@@ -656,10 +656,14 @@
     if(neu){ g={u:neu.u,side:neu.u.side,d:neu.s.d,idx:neu.s.idx,seit:clk,block:ispyAnzeigeBlock}; o=neu; }
     isi.reg=g;
     if(!g||!o){ for(const x of liste)x.szene=false; return null; }
-    const partner=o.stoss?o.stoss.gegner:null;
-    for(const x of liste)x.szene=x===o||x===partner||(x.s.idx===g.idx&&x.phase!=="start"&&x.phase!=="gehen");
+    const nah=isiNah(o), partner=nah?o.stoss.gegner:null;
+    // Waehrend des Schubsers sind nur die zwei Beteiligten deutlich, auch wenn weitere am selben Fundort stehen.
+    for(const x of liste)x.szene=x===o||x===partner||(!nah&&x.s.idx===g.idx&&x.phase!=="start"&&x.phase!=="gehen");
     return {o,idx:g.idx,partner,neben:new Set()};
   }
+  // Stehen die zwei des Schubsers JETZT im Bild nebeneinander? Nur dann nennt der Satz beide (nicht beim Anlauf oder Rueckweg).
+  const ISI_NAH=62;
+  function isiNah(o){ const s=o&&o.stoss; return !!s&&s.c>=0.3&&s.c<=0.85&&Math.hypot(o.x-s.gegner.x,o.y-s.gegner.y)<=ISI_NAH; }
   // Freies Feld der Leinwand zwischen Punktestand und Spielerlisten (in Leinwand-Koordinaten).
   function isiFreiesFeld(){
     const hud=isiHudFlaechen({l:0,r:W,t:0,b:H});
@@ -696,7 +700,7 @@
   function isiSatz(art,reg){
     if(!reg)return null;
     const o=reg.o, r=o.r, n=o.u.n, team=VEREIN[o.u.side].name;
-    if(o.stoss){
+    if(isiNah(o)){
       const S=o.stoss.S, a=S.rolle==="taeter"?n:o.stoss.gegner.u.n, v=S.rolle==="taeter"?o.stoss.gegner.u.n:n;
       return {treffer:a+" schubst "+v+" vom Platz weg!",ausgewichen:v+" weicht "+a+" aus.",abgeprallt:a+" will "+v+" wegdrängen und prallt ab.",
         haenger:a+" und "+v+" rangeln um den Platz.",foul:"Foul von "+a+" an "+v+"!"}[S.ausgang]||null;
@@ -710,12 +714,19 @@
     const was=n+" "+(ok?art.erfolgWort:r.grund?"scheitert: "+r.grund:r.punkte>0?"kommt voran":r.ereignis||art.failWort);
     return was+(r.punkte>0?": +"+r.punkte+" Punkte für "+team+".":" – keine Punkte.");
   }
+  // Der Stand, den die Anzeige der App oben GERADE ZEIGT (sie holt ihn viertelsekuendlich): unten muss dieselbe Zahl stehen.
+  // Ohne App (Testansicht) null, dann zaehlt die laufende Summe.
+  function isiStandOben(){
+    if(typeof document==="undefined"||!document.querySelector)return null;
+    const z=[".pt.h",".pt.g"].map(k=>{ const e=document.querySelector(".oly-hud-erlebnis .hud.sb "+k), t=e?String(e.textContent||"").trim():""; return /^\d+$/.test(t)?+t:null; });
+    return z[0]==null||z[1]==null?null:z;
+  }
   // Satzleiste unten (ungezoomt): oben die Handlung, darunter immer die Fuehrung.
   function isiLeiste(satz,farbeSatz){
     if(!TEILNEHMER.length)return;
-    const f=isiFreiesFeld(), pkt=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
+    const f=isiFreiesFeld(), pkt=isiStandOben()||[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+(u.summe||0),0));
     const vorn=pkt[0]===pkt[1]?null:pkt[0]>pkt[1]?0:1;
-    const stand=vorn==null?"Gleichstand "+pkt[0]+" : "+pkt[1]:VEREIN[vorn].name+" führt mit "+Math.abs(pkt[0]-pkt[1])+" Punkten ("+pkt[vorn]+" : "+pkt[1-vorn]+")";
+    const stand=vorn==null?"Gleichstand "+pkt[0]+" : "+pkt[1]: "Führung: "+VEREIN[vorn].name+", +"+Math.abs(pkt[0]-pkt[1])+" ("+pkt[vorn]+" : "+pkt[1-vorn]+")";
     const cx=(f.l+f.r)/2, breit=f.r-f.l-24;
     let px=22; setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT);
     while(satz&&px>15&&ctx.measureText(satz).width>breit-24){ px--; setzeFont(ctx,"800 "+px+"px "+ISI_SCHRIFT); }
@@ -840,6 +851,8 @@
       }
       dinge.push({y:o.y+(o.stoss?1:0),zeichne:()=>{ ctx.save(); if(o.blass)ctx.globalAlpha=0.28; isiFigur(o,o.k8,o.geht); ctx.restore(); }});
       belegt.push({l:o.x-15,r:o.x+15,t:o.y-50,b:o.y+9,o});
+      // Portraet ueber Figuren ohne eigenes Bild (Gesichtsmarke): kein Schild und kein Name darueber.
+      if(ohneEigeneFigur(o.u.n))belegt.push({l:o.x-15,r:o.x+15,t:o.y-94,b:o.y-50,marke:true});
     }
     // Wege: waehrend "gehen" gestrichelt bis zum Fach (gelb bei Reaktion auf einen gegnerischen Fund).
     ctx.save(); ctx.lineCap="round";
@@ -855,7 +868,7 @@
     else if(reg)isiLicht(orte,reg,liste.filter(o=>o.szene));
 
     // ---- Fundort-Schilder: Sterne, Faehigkeit und Punktwert; darunter der Balken je Fach ----
-    const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
+    const frei=(k,selbst)=>belegt.reduce((a,o)=>(selbst&&o.o===selbst)?a:a+(o.marke?4:1)*Math.max(0,Math.min(k.r,o.r)-Math.max(k.l,o.l))*Math.max(0,Math.min(k.b,o.b)-Math.max(k.t,o.t)),0);
     if(gem)for(const {p,faecher} of schilder)if(faecher.length&&hell(p.idx)){ const x=faecher[0].fach.x, y=faecher[0].fach.y+17; belegt.push({l:x-36,r:x+64,t:y-3,b:y+10}); }
     const szene=isiDsFokus(), nurBalken=szene&&isi.ds.nach===szene?szene.idx:null;
     for(const {p,faecher} of schilder){
@@ -866,7 +879,7 @@
         const sterne="★".repeat(Math.max(1,Math.min(3,(!gem&&reg.o.r&&reg.o.r.stufe)||fc.stufe||1))), text=zeile(!gem&&reg.o.r?Object.assign({},fc,{stufe:reg.o.r.stufe||fc.stufe}):fc);
         setzeFont(ctx,"700 11px "+ISI_SCHRIFT);
         const w=ctx.measureText(sterne+"  "+text).width+10, cx=gleich||!gem?p.x:fc.fach.x+(fc.side===0?-8:8);
-        const kasten=[[0,-54],[0,-66],[0,19],[-34,-58],[34,-58],[0,-80],[0,30],[-44,19],[44,19]].map(([dx,dy])=>({l:cx+dx-w/2,r:cx+dx+w/2,t:p.y+dy,b:p.y+dy+14}));
+        const kasten=[[0,-54],[0,-66],[0,19],[-34,-58],[34,-58],[0,-80],[0,30],[-44,19],[44,19],[0,-112],[-(w/2+30),-70],[w/2+30,-70],[-(w/2+30),-40],[w/2+30,-40],[0,46]].map(([dx,dy])=>({l:cx+dx-w/2,r:cx+dx+w/2,t:p.y+dy,b:p.y+dy+14}));
         let k=kasten[0], beste=Infinity; for(const q of kasten){ const d=frei(q); if(d<beste){ beste=d; k=q; } if(!d)break; }
         belegt.push(k); k.schild=true;
         isiTafel(k.l,k.t,w,14,gleich||!gem?"rgba(242,215,90,.6)":farben[fc.side]);
@@ -990,7 +1003,7 @@
     }
     ctx.restore();
     const ansage=gem?isiAnsage(orte,fok):null;
-    isiLeiste(gem?ansage&&ansage.satz:isiSatz(art,reg),ansage?ansage.farbe:reg&&!reg.o.stoss&&reg.o.phase==="ergebnis"&&reg.o.r&&reg.o.r.ereignis===art.erfolgWort?"#8fe39a":null);
+    isiLeiste(gem?ansage&&ansage.satz:isiSatz(art,reg),ansage?ansage.farbe:reg&&!isiNah(reg.o)&&reg.o.phase==="ergebnis"&&reg.o.r&&reg.o.r.ereignis===art.erfolgWort?"#8fe39a":null);
   }
 
   function sondenIspyIso(){ return {
