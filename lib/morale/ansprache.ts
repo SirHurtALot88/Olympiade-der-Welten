@@ -12,8 +12,10 @@
  *
  * EINE Funktion fuer Mensch und KI (`bucheAnsprache`): gleiche Zahl, gleiche Folgen. Rein, ohne Zufall.
  */
-import type { AnspracheEintrag, GameState, Player, PlayerMoraleState } from "@/lib/data/olyDataTypes";
+import type { AnspracheEintrag, GameState, Player, PlayerMoraleState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
+import { saat } from "@/lib/ereignisse/helfer";
 import { antwortRechtVon } from "@/lib/ereignisse/takt";
+import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { FORM_LERN_RATE } from "@/lib/morale/form-moral-modifikator";
 import { assessPlayerMorale } from "@/lib/morale/player-morale-service";
 import { pflegeFall } from "@/lib/morale/wechsel-pflege";
@@ -158,6 +160,24 @@ export function reicheVersprechenNach(gameState: GameState, input: { teamId: str
 
 /** Formziel im Vergleich zur Moral: so schwer wiegt es fuer die KI. */
 const KI_FORM_GEWICHT = 0.4;
+/** Ab dieser Moral gilt eine Ansprache als nicht dringend (Teil `ansprache-takt`, ungemessen). */
+export const KI_ANSPRACHE_DRINGEND = 50;
+/** Anteil der Spieltage, an denen ein Sportchef ohne Druck das Gespraech sucht. */
+export const KI_ANSPRACHE_ANTEIL: Partial<Record<TeamGeneralManagerArchetype, number>> = {
+  culture_keeper: 80,
+  talent_builder: 60,
+  systems_tinkerer: 50,
+  depth_spammer: 45,
+  rivalry_hawk: 45,
+  star_chaser: 35,
+  facility_architect: 25,
+  bargain_hunter: 20,
+};
+
+function kiSprichtHeute(gameState: GameState, teamId: string, matchdayId: string): boolean {
+  const archetyp = getTeamGeneralManager(gameState, teamId)?.profile.archetype;
+  return saat(`${gameState.season.id}|${matchdayId}|${teamId}|ansprache`) % 100 < ((archetyp && KI_ANSPRACHE_ANTEIL[archetyp]) || 40);
+}
 
 /**
  * Die beste Ansprache eines Klubs: groesster Nutzen, bei Gleichstand der Unzufriedenste. Ohne Nutzen keine. Mit Teil `wechsel-pflege`
@@ -198,6 +218,8 @@ export function kiAnsprachen(gameState: GameState, input: { matchdayId: string; 
     if (eintraege.some((e) => e.teamId === team.teamId && e.matchdayId === input.matchdayId)) continue;
     const wahl = kiWahl(stand, team.teamId, eintraege, spieler);
     if (!wahl) continue;
+    // 29.12. (`ansprache-takt`): ohne Druck spricht ein KI-Klub nur so oft, wie es zu seinem Sportchef passt.
+    if (recht === "ki" && !wahl.sorge && wahl.moral >= KI_ANSPRACHE_DRINGEND && menschenTeilAktiv(stand, "ansprache-takt", input.matchdayId) && !kiSprichtHeute(stand, team.teamId, input.matchdayId)) continue;
     // Versprechen (M8) geben nur KI-Klubs, nie die KI im Namen eines Menschen.
     const spieltag = (stand.season.matchdayIds?.indexOf(input.matchdayId) ?? -1) + 1;
     const versprechen = recht === "ki" && spieltag > 0 ? kiVersprechen(stand, { teamId: team.teamId, playerId: wahl.playerId, moral: wahl.moral, spieltag, legtAngebotVor: input.legtAngebotVor }) : null;

@@ -48,11 +48,13 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "herz" = Das Herz spricht mit: Heimkehr zum Herzensklub, Treue und Wanderlust (lib/wechsel/herz.ts)
  *   "frust" = Frustausraster und Streit mit den eigenen Leuten, nur zusammen mit Dirty Sport (arena-engine/20-09, lib/morale/frust.ts)
  *   "schicksal" = Schicksalstage: Weltereignisse mit befristeter Wirkung (lib/schicksal/schicksal-kern.ts)
+ *   "endspurt" = Briefe in den letzten Spieltagen, nur mit echtem Anlass (lib/ereignisse/katalog-endspurt.ts)
+ *   "ansprache-takt" = KI-Klubs sprechen nach Sportchef-Charakter seltener, wenn nichts draengt (lib/morale/ansprache.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
  *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch", "nachfolger", "schicksal"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -74,6 +76,8 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "presse", // Presse P1: Er packt aus (nur laufende Saison, ohne Vorgeschichte)
   "nachfolger", // K0: Nachfolger statt Wiedergeburt
   "schicksal", // Schicksalstage
+  "endspurt", // 29.12.: Endspurt-Briefe
+  "ansprache-takt", // 29.12.: KI-Ansprache seltener
 ];
 
 export type MenschenRegel = "alt" | "neu";

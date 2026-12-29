@@ -46,7 +46,7 @@ describe("menschen-regel: Stempel, Teile und Rueckweg", () => {
   });
 
   it("ein neues Spiel bekommt genau die gebauten Teile", () => {
-    expect([...MENSCHEN_TEILE].sort()).toEqual(["abschiedssaison", "ansage", "beziehungen", "chronik", "derby", "derby-lebendig", "form", "freundschaft-moral", "frust", "gespraech", "gespraech-zwei", "herz", "kabine", "kabine-paare", "karriere", "moral-verhalten", "nachfolger", "presse", "reisen", "schicksal", "spieler-tisch", "sponsortermin", "staerke", "versprechen", "verzicht", "wechsel-am-tisch", "wechsel-pflege", "wiedersehen", "zwei-ja"]);
+    expect([...MENSCHEN_TEILE].sort()).toEqual(["abschiedssaison", "ansage", "ansprache-takt", "beziehungen", "chronik", "derby", "derby-lebendig", "endspurt", "form", "freundschaft-moral", "frust", "gespraech", "gespraech-zwei", "herz", "kabine", "kabine-paare", "karriere", "moral-verhalten", "nachfolger", "presse", "reisen", "schicksal", "spieler-tisch", "sponsortermin", "staerke", "versprechen", "verzicht", "wechsel-am-tisch", "wechsel-pflege", "wiedersehen", "zwei-ja"]);
     const gs = stempleMenschenRegelNeuesSpiel(spielstand());
     expect(gs.seasonState.menschenRegel).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: [...MENSCHEN_TEILE], nachruesten: true });
     expect(menschenTeilAktiv(gs, "gibt-es-nicht")).toBe(false);

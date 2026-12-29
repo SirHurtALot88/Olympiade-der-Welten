@@ -161,7 +161,7 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
-  platz: EreignisEbene | "kabine" | "schicksal" | "nachtrag";
+  platz: EreignisEbene | "kabine" | "schicksal" | "endspurt" | "nachtrag";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
@@ -186,6 +186,8 @@ export type EreignisEintrag = {
   zurueck?: number;
   antwort?: EreignisAntwort | null;
   zusage?: EreignisZusage | null;
+  /** Quittung eines Versprechens (ZE1): die Moral zum Ausgang, nur Anzeige (gebucht wird an der Zusage). */
+  ausgangMoral?: number;
   wette?: EreignisWette | null;
 };
 
