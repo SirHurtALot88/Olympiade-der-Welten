@@ -3,6 +3,7 @@
  * nach jeder Woche, jedem Spieltag und jedem Kontrollpunkt werden die Eintraege der Buecher eingesammelt (viele leben nur eine Saison).
  * Eine Funktion mit 0 wird auffaellig markiert. Rein (nur lesen), mit Kunstdaten pruefbar (`tests/saisonlauf-funktionen.test.ts`).
  */
+import { istLinienTraeger, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 import { ATTRIBUTE } from "./saisonlauf-bericht";
@@ -83,7 +84,53 @@ export type SaisonKennzahlen = {
   klassen: { unsere: Record<string, number>; ausland: Record<string, number>; frei: Record<string, number> };
   ausland: { spielerMitEinsatz: number; einsaetze: number; playerPunkte: number; bisSpieltag: number };
   marktwerte: Record<string, { n: number; aktiv: number; median: number; bestesZehntel: number }>;
+  /** Klub-Linie (`docs/regeln/klub-philosophie.md`): T von L Klubs mit Linie in den Top 5; F standen am Start nicht dort. */
+  linien?: { mitLinie: number; steht: number; startOffen: number; neuStehend: number; kaeufeLinie: number };
+  /** Die Staerksten der Welt zum Start: Wechsel zwischen unseren Ligen und dem Ausland. */
+  starke?: { zuUns: number; insAusland: number; netto: number; beiUns: number };
 };
+
+/** So viele Spieler gelten als stark (Attributsumme, weltweit), wie beim Liga-Ansehen. */
+const STARKE = 300;
+
+/** Vergleichsstand vom Saisonbeginn (bzw. vom Ende der Vorsaison, damit das Fenster dazwischen mitzaehlt). */
+export type SaisonStart = { offen: string[]; transferIds: string[]; starkeUnsere: string[]; starkeAusland: string[] };
+
+const attributSumme = (p: GameState["players"][number]) => ATTRIBUTE.reduce((a, k) => a + Number((p.attributeSheetStats as unknown as Obj | undefined)?.[k] ?? 0), 0);
+const kaderUnsere = (g: GameState) => new Set(g.rosters.map((r) => r.playerId));
+const kaderAusland = (g: GameState) => new Set((g.schattenWelt?.teams ?? []).flatMap((t) => t.spieler.map((s) => s.p)));
+
+export function saisonStart(g: GameState): SaisonStart {
+  const unsere = kaderUnsere(g);
+  const ausland = kaderAusland(g);
+  const starke = g.players.map((p) => ({ id: p.id, s: attributSumme(p) })).sort((a, b) => b.s - a.s || a.id.localeCompare(b.id)).slice(0, STARKE);
+  return {
+    offen: g.teams.filter((t) => philosophieFuer(g, t.teamId)?.steht === false).map((t) => t.teamId),
+    transferIds: (g.transferHistory as unknown as Obj[]).map((e) => schluessel(e)),
+    starkeUnsere: starke.filter((x) => unsere.has(x.id)).map((x) => x.id),
+    starkeAusland: starke.filter((x) => ausland.has(x.id)).map((x) => x.id),
+  };
+}
+
+function linienUndStarke(g: GameState, start: SaisonStart): Pick<SaisonKennzahlen, "linien" | "starke"> {
+  const linien = g.teams.flatMap((t) => {
+    const ph = philosophieFuer(g, t.teamId);
+    return ph ? [{ teamId: t.teamId, steht: ph.steht }] : [];
+  });
+  const offen = new Set(start.offen);
+  const alt = new Set(start.transferIds);
+  const kaeufeLinie = (g.transferHistory as unknown as Obj[]).filter(
+    (e) => !alt.has(schluessel(e)) && e.transferType === "buy" && offen.has(e.toTeamId) && istLinienTraeger(g, e.toTeamId, e.playerId),
+  ).length;
+  const unsere = kaderUnsere(g);
+  const ausland = kaderAusland(g);
+  const zuUns = start.starkeAusland.filter((id) => unsere.has(id)).length;
+  const insAusland = start.starkeUnsere.filter((id) => ausland.has(id)).length;
+  return {
+    linien: { mitLinie: linien.length, steht: linien.filter((l) => l.steht).length, startOffen: offen.size, neuStehend: linien.filter((l) => l.steht && offen.has(l.teamId)).length, kaeufeLinie },
+    starke: { zuUns, insAusland, netto: zuUns - insAusland, beiUns: saisonStart(g).starkeUnsere.length },
+  };
+}
 
 export type Kohorten = Record<"jung_unsere" | "jung_ausland" | "alt_unsere" | "alt_ausland", string[]>;
 
@@ -179,6 +226,7 @@ export function kennzahlen(input: {
   /** Gehalt zu Einnahmen je Liga, gemessen waehrend der Saison (vor Auf-/Abstieg). */
   gehaltZuEinnahmen: Record<string, number>;
   helfer: Helfer;
+  start?: SaisonStart;
 }): SaisonKennzahlen {
   const { g, helfer: h } = input;
   const unsereTeams = new Set(g.teams.map((t) => t.teamId));
@@ -220,6 +268,7 @@ export function kennzahlen(input: {
     klassen,
     ausland: input.ausland,
     marktwerte,
+    ...(input.start ? linienUndStarke(g, input.start) : {}),
   };
 }
 
@@ -268,6 +317,10 @@ export function kennzahlenAlsMarkdown(k: SaisonKennzahlen[]): string {
       zeile("Weltstaerke: Attributsumme je Spieler", (x) => x.weltStaerke.attributSumme),
       zeile("Weltstaerke: Rating je Spieler", (x) => x.weltStaerke.rating),
       ...schluesselVon((x) => x.gehaltZuEinnahmen).map((l) => zeile(`Gehalt zu Einnahmen ${l} (%)`, (x) => x.gehaltZuEinnahmen[l] ?? "-")),
+      zeile("Klubs mit Linie in den Top 5 ihrer Hauptachse", (x) => (x.linien ? `${x.linien.steht}/${x.linien.mitLinie}` : "-")),
+      zeile("Davon am Start noch nicht: jetzt Top 5 / Kaeufe auf der Linie", (x) => (x.linien ? `${x.linien.neuStehend}/${x.linien.startOffen} / ${x.linien.kaeufeLinie}` : "-")),
+      zeile("Starke Spieler: aus dem Ausland zu uns / von uns ins Ausland (netto)", (x) => (x.starke ? `${x.starke.zuUns} / ${x.starke.insAusland} (${x.starke.netto})` : "-")),
+      zeile(`Von den ${STARKE} Staerksten bei uns`, (x) => x.starke?.beiUns ?? "-"),
       zeile("Ausland: Spieler mit Einsatz", (x) => x.ausland.spielerMitEinsatz),
       zeile("Ausland: Einsaetze", (x) => x.ausland.einsaetze),
       zeile("Ausland: Playerpunkte", (x) => x.ausland.playerPunkte),

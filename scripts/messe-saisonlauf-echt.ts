@@ -409,6 +409,10 @@ async function main() {
   const kennzahlenDatei = path.join(ordner, "kennzahlen.json");
   const alleKennzahlen: import("./saisonlauf-funktionen").SaisonKennzahlen[] = fs.existsSync(kennzahlenDatei) ? JSON.parse(fs.readFileSync(kennzahlenDatei, "utf8")) : [];
   const funktionsTexte: string[] = [];
+  // Vergleichsstand fuer Klub-Linien und Wechsel starker Spieler; bleibt ueber Fortsetzungen erhalten.
+  const startDatei = path.join(ordner, "saisonstart-stand.json");
+  let startStand: import("./saisonlauf-funktionen").SaisonStart = fs.existsSync(startDatei) ? JSON.parse(fs.readFileSync(startDatei, "utf8")) : funktionen.saisonStart(stand());
+  fs.writeFileSync(startDatei, JSON.stringify(startStand));
   const { WochenProtokoll } = await import("./saisonlauf-protokoll");
   const protokoll = new WochenProtokoll(stand());
   let wochenLog: import("./saisonlauf-wochen").WochenLog = { wochen: [], marktRunden: 0 };
@@ -442,7 +446,9 @@ async function main() {
     const text = funktionen.funktionenAlsMarkdown(saison, zaehler) + (fehler.length ? `\n### Verschluckte Fehler\n${fehler.join("\n")}\n` : "");
     fs.writeFileSync(path.join(ordner, `funktionen-s${saison}.md`), text);
     funktionsTexte.push(text);
-    const neu = funktionen.kennzahlen({ g: stand(), saison, seasonId, kohorten, ausland, gehaltZuEinnahmen, helfer });
+    const neu = funktionen.kennzahlen({ g: stand(), saison, seasonId, kohorten, ausland, gehaltZuEinnahmen, helfer, start: startStand });
+    startStand = funktionen.saisonStart(stand());
+    fs.writeFileSync(startDatei, JSON.stringify(startStand));
     const i = alleKennzahlen.findIndex((k) => k.saison === saison);
     if (i >= 0) alleKennzahlen[i] = neu;
     else alleKennzahlen.push(neu);
