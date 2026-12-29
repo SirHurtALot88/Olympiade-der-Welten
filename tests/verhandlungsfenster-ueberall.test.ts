@@ -73,11 +73,7 @@ describe("jeder Einstieg oeffnet denselben Verhandlungstisch", () => {
       const text = lies(datei);
       return text.includes("/api/contracts/renewal") && /action: "renew"/.test(text);
     });
-    // Der Vertrag-Reiter liest nur die Forderung vor (`dryRun: true`, nie ein Bestaetigungs-Token).
-    const nurLesend = "app/foundation/spielerprofil/vertrag/useVerlaengerungsForderung.ts";
-    expect(lies(nurLesend)).toMatch(/action: "renew"[^}]*dryRun: true/);
-    expect(lies(nurLesend)).not.toMatch(/dryRun: false|confirmToken/);
-    expect(schreiber.filter((datei) => datei !== nurLesend)).toEqual([ABSCHIEDSWOCHE, "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"]);
+    expect(schreiber).toEqual([ABSCHIEDSWOCHE, "app/foundation/transfermarkt-modern/VerhandlungsTisch.tsx"]);
   });
   it("die Abschiedswoche verhandelt nicht selbst: kein eigenes Angebot, „Verhandeln“ ist derselbe Tisch", () => {
     const woche = lies(ABSCHIEDSWOCHE);
