@@ -24,6 +24,7 @@ import { steuerTakt } from "./lib/tax/steuerTakt";
 import { abschlussLauf } from "./lib/cache/nachtlauf";
 import { beendeteAuslisten } from "./lib/ebay/beendeteAuslisten";
 import { protokolliere } from "./lib/protokoll/lauf";
+import { repariereHaengende } from "./lib/einstellen/entwuerfe";
 import { starteSpeicherTakt } from "./lib/speicher/verlauf";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -41,6 +42,10 @@ if (process.env.NODE_ENV === "production") {
   void aktiviereWal()
     .then((m) => console.log(`[db] Journal-Modus: ${m}`))
     .catch((e: unknown) => console.error("[db] WAL nicht aktiviert:", e));
+  // Hängende „sendet“-Einträge (Deploy mitten im Einstellen): nach dem Start sofort und danach alle 2 Minuten mit eBay abgleichen (nie doppelt anlegen,
+  // der Entwurf hat eine feste UUID). Chris 29.12.: sie sollen sich selbst lösen, nicht erst beim Öffnen der Seite.
+  setTimeout(() => void repariereHaengende(prisma, fetch, new Date(), 0).catch(() => 0), 20_000);
+  setInterval(() => void repariereHaengende(prisma).catch(() => 0), 2 * 60_000);
   // Kurz warten, bis der Server steht (Migrationen laufen schon vorher in start-hosted.sh).
   setTimeout(() => {
     // Billbee-Vollabruf beim Start nur, wenn der letzte länger als 20 Stunden her ist (sonst reicht der nächtliche Lauf).

@@ -481,8 +481,9 @@ export interface PruefErgebnis {
  * Hängengebliebene „sendet“-Einträge (Serverneustart mitten im Einstellen, älter als 3 Minuten): erst bei eBay nachsehen, ob das Angebot schon
  * online ist (dann als eingestellt übernehmen), sonst als Fehler zurück auf „erneut prüfen“. Doppelt anlegen geht nicht (UUID je Entwurf).
  */
-export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date()): Promise<number> {
-  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - 3 * 60_000) } } });
+export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date(), minuten = 3): Promise<number> {
+  // Beim Serverstart minuten=0: in einem frisch gestarteten Prozess kann nichts mehr senden, alles „sendet“ ist von einem Neustart unterbrochen.
+  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - minuten * 60_000) } } });
   if (alt.length === 0) return 0;
   let aktive: Awaited<ReturnType<typeof fetchActiveListings>> | null = null;
   try {
