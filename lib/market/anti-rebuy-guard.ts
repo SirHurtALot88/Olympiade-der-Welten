@@ -1,4 +1,5 @@
 import type { GameState, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
+import { kiRueckholSperre } from "@/lib/market/haltefrist";
 import { LOCAL_TRANSFER_WINDOW_PHASE } from "@/lib/market/transfer-window-policy";
 
 export const RECENTLY_SOLD_SAME_PRESEASON_BLOCKER = "recently_sold_same_preseason";
@@ -26,14 +27,16 @@ function isCurrentPreseasonSale(entry: TransferHistoryEntry, seasonId: string) {
 const SPERRE_CACHE = new WeakMap<object, Map<string, Map<string, Map<string, RecentlySoldPlayer>>>>();
 
 export function buildRecentlySoldByTeam(gameState: GameState, seasonId = gameState.season.id) {
-  const schluessel = seasonId;
+  const schluessel = `${seasonId}|${gameState.matchdayState?.matchdayId}|${gameState.gamePhase}`;
   const cacheTraeger = gameState.transferHistory as unknown as object;
   const zwischen = SPERRE_CACHE.get(cacheTraeger);
   const treffer = zwischen?.get(schluessel);
   if (treffer) return treffer;
   const byTeam = new Map<string, Map<string, RecentlySoldPlayer>>();
   for (const entry of gameState.transferHistory) {
-    if (!isCurrentPreseasonSale(entry, seasonId) || !entry.fromTeamId) {
+    // HALTEFRIST: fuer KI-Klubs zaehlt jeder Verkauf innerhalb der Haltefrist, auch aus der Vorsaison.
+    const rueckhol = entry.transferType === "sell" && entry.fromTeamId != null && kiRueckholSperre(gameState, entry.fromTeamId, entry.playerId);
+    if ((!rueckhol && !isCurrentPreseasonSale(entry, seasonId)) || !entry.fromTeamId) {
       continue;
     }
 
