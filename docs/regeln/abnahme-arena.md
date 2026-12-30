@@ -396,3 +396,11 @@ laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Absei
 - Wörtlich: „die stehen biem sprungball und bully auch noch falsch da stehen doch immer 2 leute gegenüber“, „der eishockey schläger wird manchmal falsch ru mgehalten“, „ich habe das gefühl du nutzt nur 4 statt 8 richtungen“.
 - Bei jedem Anspiel stehen sich zwei Center Gesicht zu Gesicht gegenüber, die übrigen in ihrer Hälfte; der Puck fällt sichtbar, dann läuft das Spiel. Reine Anzeige (`61-32`, `hkBuTakt`): die Ticks werden angehalten, nicht verändert.
 - Hockey zeichnet acht Richtungen; der Schläger richtet sich immer nach der gezeichneten Richtung.
+
+## Nur die neuen Fassungen (Chris, 30.12.)
+
+Wörtlich: „bitte keine alten disziplinen mehr verbessern NUR die aus den neuesten mockups!“ und „bitte prüfe wo noch alte visuals für die diszis verwendet werden und deaktiviere diese, NUR die neuen mockups“.
+
+- **Gewichtheben:** Das Hantel-Duell ist stillgelegt (`stillgelegt` in `FORMAT_VARIANTEN`): es wird nicht gezogen, ungespielte Spieltage wechseln beim Laden auf „Die Schicht“, gebuchte bleiben abspielbar. Rückweg `OLY_GEWICHTHEBEN_HANTEL=an`. Das Tauziehen kommt als weiteres Format in die Ziehung.
+- **Testansicht** (`arena-testansicht-formate.ts`): jede neue Fassung eines neuen Spiels gehört dort hinein.
+- **Mockup-Seite** (`battle-mode.html` direkt): zeigt die neuen Fassungen. Aufnahmen per Skript hängen `?neu=1` an, sonst bleibt der automatisierte Browser auf dem Motor-Grundstand (Sonden, Messungen). Große Staffel und Rundfahrt gibt es dort nicht; dafür Testansicht oder echte App nehmen.

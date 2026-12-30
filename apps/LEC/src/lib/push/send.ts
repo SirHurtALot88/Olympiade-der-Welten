@@ -9,6 +9,8 @@ export interface PushMessage {
   url: string;
   /** Gleiches Etikett ersetzt eine fruehere Meldung, statt sie zu stapeln. */
   tag?: string;
+  /** Grosses Bild in der Meldung (relativer Link, siehe bild.ts). */
+  image?: string;
 }
 
 export interface PushResult {

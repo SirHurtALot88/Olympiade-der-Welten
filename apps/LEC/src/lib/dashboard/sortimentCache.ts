@@ -67,7 +67,14 @@ export async function computeSortimentData(prisma: PrismaClient): Promise<Sortim
  * höchstens `staleMs` alt. Nach einer Änderung durch den Benutzer (`veraltet()`, z. B. Preis gesetzt, Marktwert von Hand) wird dagegen
  * immer frisch gerechnet, damit die Änderung sofort zu sehen ist.
  */
-export function createSortimentCache(compute: () => Promise<SortimentData>, signature: () => string, now: () => number = Date.now, maxAgeMs = MAX_AGE_MS, staleMs = 0) {
+export function createSortimentCache(
+  compute: () => Promise<SortimentData>,
+  signature: () => string,
+  now: () => number = Date.now,
+  maxAgeMs = MAX_AGE_MS,
+  staleMs = 0,
+  hintergrundAbstandMs = 0,
+) {
   let entry: { sig: string; at: number; promise: Promise<SortimentData>; fertig: boolean } | null = null;
   let benutzerAenderung = false;
   let hintergrund: Promise<unknown> | null = null;
@@ -98,7 +105,9 @@ export function createSortimentCache(compute: () => Promise<SortimentData>, sign
       if (entry && entry.sig === sig && t - entry.at < maxAgeMs) return entry.promise;
       const alt = entry;
       if (staleMs > 0 && alt && alt.fertig && !benutzerAenderung && t - alt.at < staleMs) {
-        if (!hintergrund) {
+        // Hintergrund-Rechnung höchstens alle `hintergrundAbstandMs` (Chris 30.12.2026, Performance): Billbee-Abgleich, Bestellungen und
+        // Marktwerte ändern das Kennzeichen jede Minute; jede Rechnung blockiert den Server ~2,5 s. Gemessen 30.12.: 157 Rechnungen in 30 Min.
+        if (!hintergrund && t - alt.at >= hintergrundAbstandMs) {
           const gen = ++generation;
           const promise = compute();
           hintergrund = promise
@@ -153,6 +162,7 @@ export function loadSortimentCached(prisma: PrismaClient): Promise<SortimentData
       Date.now,
       MAX_AGE_MS,
       SORTIMENT_HOECHSTENS_ALT_MS,
+      HINTERGRUND_ABSTAND_MS,
     );
     alle.set(prisma, c);
   }
@@ -162,14 +172,21 @@ export function loadSortimentCached(prisma: PrismaClient): Promise<SortimentData
 /** So alt darf der Stand höchstens sein, den Seiten nach einer Hintergrund-Änderung sofort zeigen (während neu gerechnet wird). */
 export const SORTIMENT_HOECHSTENS_ALT_MS = 15 * 60_000;
 
+/** Nach einer Hintergrund-Änderung wird frühestens so lange nach der letzten Rechnung im Hintergrund neu gerechnet. */
+export const HINTERGRUND_ABSTAND_MS = 3 * 60_000;
+
 /** Nach einer Benutzer-Änderung aufrufen: die nächste Seite rechnet frisch. */
 export function sortimentVeraltet(): void {
   globalThis.__lecSortimentCache?.veraltet();
   vorrechnenBald();
 }
 
-/** Nach einer Benutzer-Änderung so lange warten, ob noch eine kommt, dann schon im Hintergrund frisch rechnen. */
-export const VORRECHNEN_NACH_MS = 400;
+/**
+ * Nach einer Benutzer-Änderung so lange warten, ob noch eine kommt, dann schon im Hintergrund frisch rechnen. 30.12.2026: von 400 ms auf 8 s,
+ * weil Chris beim Preise-Setzen jede Sekunde eine Änderung macht (3 Preise gleichzeitig) und sonst nach fast jedem Preis 2,5 s gerechnet wurde,
+ * was alle anderen Anfragen (Heute, Preise, Häkchen) mit ausgebremst hat. Öffnet Chris vorher eine Seite, rechnet sie wie bisher selbst frisch.
+ */
+export const VORRECHNEN_NACH_MS = 8_000;
 let vorrechnenTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
