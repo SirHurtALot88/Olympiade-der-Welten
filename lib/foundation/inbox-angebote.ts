@@ -8,6 +8,7 @@
  * Alles ist reine Info-Schwere und haelt nie einen Spieltag auf. Rein, schwere Rechnungen (Richtpreis) gibt es hier nicht: der Vorschlag fuer eine
  * Gegenforderung kommt aus Gebot und Marktwert. Kein React.
  */
+import { klubWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
 import { umworbenSatz } from "@/lib/foundation/saison-woche/markt-runden";
 import { transferGeldSofortAktivFuer } from "@/lib/resolve/transfer-geld-sofort";
@@ -197,8 +198,8 @@ function nachfassMeldungen(input: Eingabe): GameInboxItem[] {
         title: e.art === "spaeter" ? `${kaeufer} gibt bei ${name} nicht auf` : `${kaeufer} zieht sich bei ${name} zurück`,
         description:
           e.art === "spaeter"
-            ? `${kaeufer} legt im Moment nicht nach, will es wegen ${name} aber später noch einmal versuchen.`
-            : `${kaeufer} bietet in dieser Saison nicht mehr für ${name} und sieht sich anderswo um.${ersatzName ? ` Stattdessen hat ${kaeufer} jetzt ${ersatzName} geholt.` : ""}`,
+            ? kurzmeldung("angebot_spaeter", `angebot:${e.id}`, { ...klubWerte(e.kaeuferTeamId, kaeufer), name })
+            : `${kurzmeldung("angebot_aufgegeben", `angebot:${e.id}`, { ...klubWerte(e.kaeuferTeamId, kaeufer), name })}${ersatzName ? ` Stattdessen ${klubWerte(e.kaeuferTeamId, kaeufer).mehrzahl ? "haben" : "hat"} ${klubWerte(e.kaeuferTeamId, kaeufer).klub} jetzt ${ersatzName} geholt.` : ""}`,
         ctaLabel: "Zum Spieler",
         targetView: "playerProfile",
         targetParams: { team: teamId, player: e.playerId, playerId: e.playerId },

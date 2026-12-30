@@ -1,8 +1,9 @@
+import { gebaeudeWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import { sponsorWartetAufDraft } from "@/lib/resolve/sponsor-nach-draft";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
-import { transferMeldungstext } from "@/lib/foundation/inbox-meldungstext";
+import { meldungZahl } from "@/lib/foundation/inbox-meldungstext";
 import { istSponsorPlatzhalterZiel } from "@/lib/sponsors/sponsor-platzhalter-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { berechneZielKurs, kursZuStatus } from "@/lib/board/ziel-kurs";
@@ -178,7 +179,7 @@ export function groupInboxItemsForDisplay(items: GameInboxItem[]) {
     }
     const template = [...group].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))[0]!;
     const facilityLabels = group
-      .map((item) => item.description.replace(/: (Stufe|Level|Der Ausbau) .+$/, ""))
+      .map((item) => item.title.replace(/ (fertiggestellt|ausgebaut|zurückgestuft)$/, ""))
       .slice(0, 3)
       .join(" · ");
     result.push({
@@ -571,11 +572,11 @@ function buildPlayerHealthInboxTasks(input: {
           severity: imAufstellung ? "critical" : "info",
           title: diagnose ? `Verletzter Spieler: ${diagnose.diagnose}` : "Verletzter Spieler",
           // `injuryUntilMatchday` ist ein Bezeichner („matchday-9"), kein Text fuer Menschen.
-          description: `${getPlayerName(input.gameState, entry.playerId)} fehlt${diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : ""}${
-            availability.injuryUntilMatchday
-              ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}`
-              : ""
-          }.${causeDetail}`,
+          description: `${kurzmeldung("verletzt", `verletzt:${seasonId}:${matchdayId}:${entry.playerId}`, {
+            name: getPlayerName(input.gameState, entry.playerId),
+            mit: diagnose ? ` mit ${diagnose.diagnose} (${diagnose.schwereName}, ${diagnose.ursacheText})` : "",
+            bis: availability.injuryUntilMatchday ? ` bis ${resolveMatchdayDisplayLabel(input.gameState, availability.injuryUntilMatchday)}` : "",
+          })}${causeDetail}`,
           targetView: "lineup",
           targetParams: { team: input.team.teamId, player: entry.playerId },
           ctaLabel: "Aufstellung prüfen",
@@ -631,7 +632,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "warning",
           severity: "warning",
           title: "Spielpause empfohlen",
-          description: `${plan.playerName}: hohe Belastung — für den nächsten Spieltag pausieren.`,
+          description: kurzmeldung("pause", `pause:${seasonId}:${matchdayId}:${plan.playerId}`, { name: plan.playerName }),
           targetView: "lineup",
           targetParams: { team: input.team.teamId, player: plan.playerId },
           ctaLabel: "Aufstellung prüfen",
@@ -674,7 +675,6 @@ function buildPlayerHealthInboxTasks(input: {
     const wunschModus = plan.trainingDemandPreferred;
     const aktuellerModus = input.playerById.get(plan.playerId)?.trainingMode ?? "mittel";
     if (wunschModus && wunschModus !== aktuellerModus) {
-      const wunschWort = { leicht: "leichtes", mittel: "mittleres", hart: "hartes" }[wunschModus];
       items.push(
         createItem({
           // Der Wunsch steckt in der Kennung: eine abgelehnte oder erfüllte Meldung verdeckt keinen späteren, anderen Wunsch.
@@ -687,7 +687,7 @@ function buildPlayerHealthInboxTasks(input: {
           category: "training",
           severity: "info",
           title: `Trainingswunsch: ${wunschModus}`,
-          description: `${plan.playerName} wünscht ${wunschWort} Training (aktuell ${aktuellerModus}).`,
+          description: kurzmeldung(`wunsch_${wunschModus}`, `wunsch:${seasonId}:${plan.playerId}:${wunschModus}`, { name: plan.playerName, aktuell: aktuellerModus }),
           targetView: "trainingCompact",
           targetParams: { team: input.team.teamId, player: plan.playerId, wunsch: wunschModus, aktuell: aktuellerModus },
           ctaLabel: "Training steuern",
@@ -1401,7 +1401,10 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
           category: "transfer",
           severity: "info",
           title: "Scouting-Fortschritt",
-          description: `${resolvePlayerDisplayName(input.gameState, entry.playerId)}: Wissen ${entry.certainty} % — der Bericht wird genauer.`,
+          description: kurzmeldung("wissen", `wissen:${entry.playerId}:${milestone}`, {
+            name: resolvePlayerDisplayName(input.gameState, entry.playerId),
+            wissen: entry.certainty,
+          }),
           targetView: "market",
           targetParams: { team: teamId, player: entry.playerId },
           source: "scout_intel_pipeline",
@@ -1570,7 +1573,11 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         category: "transfer",
         severity: "info",
         title: transfer.transferType === "buy" ? "Transfer gekauft" : "Transfer verkauft",
-        description: transferMeldungstext(getPlayerName(input.gameState, transfer.playerId), transfer.fee, transfer.salary),
+        description: kurzmeldung(transfer.transferType === "buy" ? "transfer_kauf" : "transfer_verkauf", `transfer_news:${transfer.id}`, {
+          name: getPlayerName(input.gameState, transfer.playerId),
+          abloese: meldungZahl(transfer.fee),
+          gehalt: meldungZahl(transfer.salary),
+        }),
         targetView: "history",
         targetParams: { team: teamId, player: transfer.playerId },
         source: "transfer_history",
@@ -1648,10 +1655,11 @@ function buildNews(input: BuildGameInboxInput, visibleTeamIds: Set<string>, crea
         category: "facility",
         severity: "info",
         title: `${facilityName} ${event.source === "facility_build_completed" ? "fertiggestellt" : event.nextLevel > event.previousLevel ? "ausgebaut" : "zurückgestuft"}`,
-        description:
-          event.source === "facility_build_completed"
-            ? `${facilityName}: Der Ausbau ist fertig, ab dem nächsten Spieltag gilt Stufe ${event.nextLevel} (vorher ${event.previousLevel}).`
-            : `${facilityName}: Stufe ${event.previousLevel} → ${event.nextLevel}.`,
+        description: kurzmeldung(
+          event.source === "facility_build_completed" ? "gebaeude_fertig" : event.nextLevel > event.previousLevel ? "gebaeude_ausgebaut" : "gebaeude_zurueck",
+          `facility_news:${event.eventId}`,
+          { ...gebaeudeWerte(facilityName), alt: event.previousLevel, neu: event.nextLevel },
+        ),
         targetView: "trainingV2",
         targetParams: { team: event.teamId, panel: "facilities" },
         source: "facility_events",

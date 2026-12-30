@@ -8,6 +8,9 @@
  * - L03: „groesster Sprung“ fehlt, zur Halbserie gibt es dafuer keine belastbare Zahl.
  * - L03 und L24 stehen in EINEM Bericht je Halbserie; wer mehrfach geehrt wird, bekommt die Moral einmal.
  */
+import { ligaRaenge } from "@/lib/arena/arena-stand";
+import { halbserieTexte } from "@/lib/ereignisse/halbserie-texte";
+import { gedaechtnisVon } from "@/lib/text/textbausteine";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { kader, teamName } from "@/lib/ereignisse/helfer";
@@ -293,22 +296,30 @@ export function besteDerHalbserie(gameState: GameState, halbserie: 1 | 2): Beste
 }
 
 /** Der Bericht fuer EINEN Klub: Text fuer alle gleich, Moral nur fuer die eigenen Geehrten. */
-export function besteBericht(gameState: GameState, teamId: string, halbserie: 1 | 2, beste: BesteDerHalbserie) {
+export function besteBericht(gameState: GameState, teamId: string, halbserie: 1 | 2, beste: BesteDerHalbserie, saat: string) {
   const spieler = spielerKarte(gameState);
   const name = (id: string) => spieler.get(id)?.name ?? id;
   const zahl = (x: number) => x.toLocaleString("de-DE", { maximumFractionDigits: 1 });
   const geehrt = [...new Set([...beste.team, ...(beste.helfer ? [beste.helfer] : [])].filter((x) => x.teamId === teamId).map((x) => x.playerId))];
   const folgen: EreignisFolge[] = geehrt.length ? [{ art: "moral", spielerIds: geehrt, punkte: 3, wer: aufzaehlung(geehrt.map(name)) }] : [];
   const erster = beste.team[0]!;
+  const texte = halbserieTexte(
+    {
+      saat,
+      halbserie,
+      rang: ligaRaenge(gameState).get(teamId)?.rang ?? null,
+      liste: beste.team.map((x) => `${name(x.playerId)} (${teamName(gameState, x.teamId)})`),
+      beste: { spieler: name(erster.playerId), klub: teamName(gameState, erster.teamId), punkte: zahl(erster.pp), eigen: erster.teamId === teamId },
+      helfer: beste.helfer ? { name: name(beste.helfer.playerId), klub: teamName(gameState, beste.helfer.teamId) } : null,
+      eigene: geehrt.map(name),
+    },
+    gedaechtnisVon(gameState, teamId),
+  );
   return {
-    titel: halbserie === 1 ? "Die Besten der ersten Halbserie" : "Die Besten der zweiten Halbserie",
+    titel: texte.titel,
     spielerId: erster.playerId,
-    text: [
-      `Das Team der Halbserie nach Leistungspunkten: ${aufzaehlung(beste.team.map((x) => `${name(x.playerId)} (${teamName(gameState, x.teamId)})`))}.`,
-      `Spieler der Halbserie ist ${name(erster.playerId)} mit ${zahl(erster.pp)} Punkten.`,
-      ...(beste.helfer ? [`Am meisten geholfen hat ${name(beste.helfer.playerId)} von ${teamName(gameState, beste.helfer.teamId)}.`] : []),
-      geehrt.length ? `Von euch ${geehrt.length === 1 ? "ist" : "sind"} ${aufzaehlung(geehrt.map(name))} dabei.` : "Von euch ist diesmal niemand dabei.",
-    ],
+    text: texte.absaetze,
+    textIds: texte.ids,
     kacheln: beste.team.slice(0, 3).map((x, i) => ({ label: `${i + 1}. ${name(x.playerId)}`, wert: `${zahl(x.pp)} PP` })),
     folgen,
   };
