@@ -1,5 +1,9 @@
   function zeichneSpurt(){
     if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveZeichnen(); return; }   // Takeshi-Pool (63-12): eigene Iso-Welt
+    // <hash-aus> CLIMBING MAUERSTURM (65-07): eigene Buehne, reine Anzeige
+    if(bahnMauersturmAktiv){ mauersturmZeichnen(); return; }
+    if(cv.dataset.mwb){ delete cv.dataset.mwb; cv.title=""; }
+    // </hash-aus>
     // <hash-aus> SPURT ISO (65-03): nur mit Schalter, reine Anzeige
     if(spiIsoAn()){ spiZeichnen(); return; }
     if(stiAn()){ stiZeichnen(); return; }

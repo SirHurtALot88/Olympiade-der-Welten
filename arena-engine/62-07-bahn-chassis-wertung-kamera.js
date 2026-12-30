@@ -288,6 +288,7 @@
         return z.platz?"Ziel "+z.platz:(done?"nicht im Ziel":"läuft");},
         farbe:v=>v==="raus"||v==="nicht im Ziel"?"var(--crit)":(v.startsWith&&(v.startsWith("Ziel")||v.startsWith("Rang")))?"var(--ok)":null},
       {id:"eig",  kopf:"Eig", wert:z=>z.eig?Math.round(z.eig):null}];
+    if(bahnMauersturmAktiv&&bahnDisc==="climbing")return mwbWertungsTabelle();   // Mauersturm (65-07): Hoehe statt Zieleinlauf
     return {namen:"Läufer", zeilen, spalten,
       sortierung:(a,b)=>((bahnZeit(a.u)??99)-(bahnZeit(b.u)??99))||(b.u.pos-a.u.pos),
       fuss:mitHindernissen?("„Ø"+hw.slice(0,4)+"\" ist die Zeit an den "+hwMz[1]+
