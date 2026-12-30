@@ -75,12 +75,18 @@ function AutoPickZeile({ mein, minKader, imNachzug, onSchalte }: { mein: NonNull
     : fehlt > 0
       ? `An: dein GM füllt die ${fehlt} fehlenden Pflichtplätze.`
       : "Alle Pflichtplätze sind voll.";
+  const rest = mein.autoDraftRest;
   return (
     <div className="autopick-zeile">
       <span title={titel}>{imNachzug && fehlt > 0 ? "Auto-Pick: Pflichtplätze füllen" : "Auto-Pick"}</span>
       <button type="button" className={`schalter${mein.autoPick ? " an" : ""}`} disabled={gesperrt} onClick={() => onSchalte(!mein.autoPick)} title={titel} data-testid="draft-autopick">
         <i />
       </button>
+      {rest != null ? (
+        <small data-testid="draft-autopick-rest" title="Dein GM plant mit 90 % deines Transferbudgets, damit du nach dem Draft noch bei anderen Klubs kaufen kannst. Der Pflichtkader geht vor.">
+          {rest > 0 ? `Lässt mindestens ${rest.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C Transferbudget für später frei` : "Für später bleibt kein Transferbudget: der Pflichtkader braucht alles"}
+        </small>
+      ) : null}
     </div>
   );
 }
