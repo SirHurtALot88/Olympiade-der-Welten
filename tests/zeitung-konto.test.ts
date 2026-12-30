@@ -93,6 +93,13 @@ describe("Arenabote: Heiß und kalt", () => {
     expect(kalt.map((k) => k.spieler.id)).toEqual(["p1"]);
   });
 
+  it("sortiert nach Zuwachs, nicht nach dem höchsten Wert", () => {
+    // p0 ist oben, legt aber kaum zu; p1 springt; p2 springt, bleibt aber unter der Mindestleistung; p3 bricht ein.
+    const werte: [number, number][] = [[4.3, 4.6], [1.3, 3.9], [0.1, 1.2], [4, 0.5]];
+    const { heiss } = heissUndKalt(lage(14, (i, tag) => (werte[i] ?? [2, 2])[tag > 10 ? 1 : 0]!));
+    expect(heiss.map((k) => k.spieler.id)).toEqual(["p1", "p0"]);
+  });
+
   it("braucht genug Spieltage davor", () => {
     expect(heissUndKalt(lage(7, () => 1)).heiss).toEqual([]);
   });

@@ -88,9 +88,11 @@ export function heissUndKalt(lage: Lage): { heiss: Kurve[]; kalt: Kurve[] } {
     const davor = summe(e.je, (nr) => nr < ab);
     return { spieler: e.spieler, klubId: e.klubId, zuletzt, davor, jeZuletzt: n ? zuletzt / n : 0, jeDavor: nDavor ? davor / nDavor : 0, n, nDavor };
   });
+  // Heiß heißt: der größte Zuwachs gegenüber vorher, nicht der höchste Wert; dazu eine kleine Mindestleistung (kein Sprung von 0,1 auf 0,8).
+  const zuwachs = (x: (typeof alle)[number]) => x.jeZuletzt - x.jeDavor;
   const heiss = alle
-    .filter((x) => x.n >= FENSTER - 1)
-    .sort((a, b) => b.jeZuletzt - a.jeZuletzt || b.zuletzt - a.zuletzt || a.spieler.id.localeCompare(b.spieler.id))
+    .filter((x) => x.n >= FENSTER - 1 && x.nDavor >= FENSTER - 1 && x.jeZuletzt >= 1.5 && zuwachs(x) > 0)
+    .sort((a, b) => zuwachs(b) - zuwachs(a) || b.jeZuletzt - a.jeZuletzt || a.spieler.id.localeCompare(b.spieler.id))
     .slice(0, 3);
   // Kalt heißt: immer dabei, vorher ein fester Lieferant und jetzt deutlich (unter 70 %) darunter. Wer fehlte, steht hier nicht.
   const abfall = (x: (typeof alle)[number]) => x.jeDavor - x.jeZuletzt;
@@ -169,9 +171,9 @@ function z92(lage: Lage): Kandidat[] {
   });
   const titel: Text[] = [
     satz`${H.spieler.n} läuft heiß, ${K.spieler.n} sucht den Anschluss.`,
-    satz`Niemand sammelt gerade wie ${H.spieler.n}.`,
+    satz`Niemand legt gerade so zu wie ${H.spieler.n}.`,
     satz`Wo ist ${K.spieler.n} geblieben?`,
-    satz`${H.spieler.n} oben, ${K.spieler.n} im Funkloch.`,
+    satz`${H.spieler.n} im Aufwind, ${K.spieler.n} im Funkloch.`,
     satz`Die Form kommt und geht: ${H.spieler.n} und ${K.spieler.n}.`,
     satz`${K.spieler.n} wartet auf den Knoten, der platzt.`,
   ];
@@ -189,8 +191,8 @@ function z92(lage: Lage): Kandidat[] {
         const t = frisch(lage, "Z92t", titel);
         const x = frisch(lage, "Z92x", [
             satz`Der Schnitt der letzten ${zahlwort(FENSTER)} Spieltage gegen alles, was davor kam. So sieht man, wer gerade anders spielt als sonst.`,
-            satz`${H.spieler.n} kommt zuletzt auf ${pp1(H.jeZuletzt)} PP je Spieltag. ${K.spieler.n} war bei jedem der ${zahlwort(FENSTER)} Spieltage dabei und schafft ${pp1(K.jeZuletzt)}.`,
-            satz`Die Saisonwertung vergisst langsam. Hier zählt nur, wer gerade liefert.`,
+            satz`${H.spieler.n} hat sich von ${pp1(H.jeDavor)} auf ${pp1(H.jeZuletzt)} PP je Spieltag gesteigert. ${K.spieler.n} war bei jedem der ${zahlwort(FENSTER)} Spieltage dabei und fiel von ${pp1(K.jeDavor)} auf ${pp1(K.jeZuletzt)}.`,
+            satz`Die Saisonwertung vergisst langsam. Hier zählt, wer sich zuletzt am stärksten verändert hat.`,
             satz`${K.spieler.n} holte bisher im Schnitt ${pp1(K.jeDavor)} PP je Spieltag. Zuletzt waren es ${pp1(K.jeZuletzt)}.`,
             satz`In der Kabine ${klub(lage, H.klubId).bei} ist die Laune gut. Bei ${K.spieler.n} wird derzeit weniger gelacht.`,
         ]);
@@ -200,7 +202,7 @@ function z92(lage: Lage): Kandidat[] {
         textIds: [t.id, x.id],
         liste: {
           zeilen: [kopf("Heiß"), ...heiss.map(zeileVon), kopf("Kalt"), ...kalt.map(zeileVon)],
-          fuss: `PP je Spieltag mit Einsatz, letzte ${zahlwort(FENSTER)} Spieltage; „vorher“ ist der Schnitt davor.`,
+          fuss: `PP je Spieltag mit Einsatz, letzte ${zahlwort(FENSTER)} Spieltage; „vorher“ ist der Schnitt davor. Sortiert nach Zuwachs und Rückgang.`,
         },
         };
       },
