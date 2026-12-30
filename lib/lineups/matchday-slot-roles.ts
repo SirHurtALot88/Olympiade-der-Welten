@@ -792,7 +792,7 @@ function buildGeneratedSlotRoles(
       label: theme.label,
       // Matrix-Stand speed-tdm: Speed hat im Gewichtheben kein Gewicht mehr, Power uebernimmt (30.12.).
       description:
-        stand === "speed-tdm" && disciplineId === "gewichtheben" && theme.roleId === "technicallift"
+        stand !== "alt" && disciplineId === "gewichtheben" && theme.roleId === "technicallift"
           ? "Belohnt saubere Ausführung über Dexterity und Power."
           : theme.description,
       majorPositiveAttribute,

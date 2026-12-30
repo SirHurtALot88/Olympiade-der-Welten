@@ -30,7 +30,7 @@ import {
   officialDisciplineWeightOrder,
   playerGeneratorAttributeKeys,
 } from "@/lib/player-generator/official-discipline-weights";
-import { MATRIX_TAUSCH } from "@/lib/player-generator/matrix-stand";
+import { MATRIX_TAUSCH_JE_STAND, type MatrixStandNeu } from "@/lib/player-generator/matrix-stand";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 
@@ -205,21 +205,21 @@ function battlefieldSlotsJeKBlock(): string {
 
 // MATRIX-STAND "speed-tdm" (30.12., lib/player-generator/matrix-stand.ts): nur die getauschten Disziplinen, als zweiter Satz.
 // `matrixStandAnwenden()` im Motor legt ihn je Spiel ueber BASIS_JE_DISC und SLOTS_JE_DISC.
-function matrixTauschBlock(): string {
-  const zeilen = Object.keys(MATRIX_TAUSCH).map((id) => {
-    const profil = Object.entries(resolveDisciplineWeightProfile(id, "speed-tdm"))
+function matrixTauschBlock(stand: MatrixStandNeu, name: string): string {
+  const zeilen = Object.keys(MATRIX_TAUSCH_JE_STAND[stand]).map((id) => {
+    const profil = Object.entries(resolveDisciplineWeightProfile(id, stand))
       .filter(([, v]) => (v ?? 0) > 0)
       .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
       .map(([k, v]) => `${k}:${zahl(v ?? 0)}`)
       .join(",");
     const n = slotZahl(id);
-    const slots = resolveSlotRolesForDiscipline(id, id, n, "speed-tdm").map((r) => {
+    const slots = resolveSlotRolesForDiscipline(id, id, n, stand).map((r) => {
       const langeId = String((r as unknown as Record<string, unknown>).roleId ?? "");
       return `        ${rolleEintrag(r, langeId.replace(new RegExp(`^${id}-${n}-`), ""))}`;
     });
     return `    ${JSON.stringify(id)}:{basis:{${profil}},slots:[\n${slots.join(",\n")}\n    ]}`;
   });
-  return `  const MATRIX_SPEED_TDM={\n${zeilen.join(",\n")}\n  };`;
+  return `  const ${name}={\n${zeilen.join(",\n")}\n  };`;
 }
 
 function bericht(): string {
@@ -260,7 +260,8 @@ const block = [
   slotBlock(),
   miniDmFfaSlotsJeKBlock(),
   battlefieldSlotsJeKBlock(),
-  matrixTauschBlock(),
+  matrixTauschBlock("speed-tdm", "MATRIX_SPEED_TDM"),
+  matrixTauschBlock("tdm-power", "MATRIX_TDM_POWER"),
   MARKER_ZU,
 ].join("\n");
 

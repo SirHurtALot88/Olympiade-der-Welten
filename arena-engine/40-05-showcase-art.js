@@ -48,6 +48,17 @@
         NERVEN:       {spirit:49,determination:42,health:9},
         PUBLIKUM:     {charisma:84,torment:6,health:10},
         AUSDAUER:     {spirit:40,determination:35,health:25}
+      },
+      // MATRIX-STAND tdm-power (30.12., Chris: Tausch mit TDM): charisma 27 -> 30, power 11 -> 8. SPITZENMOMENT gibt Power an Charisma ab, das
+      // Publikum haengt etwas staerker an Charisma; sonst wie `rezept`.
+      rezeptTdmPower:{
+        GRUNDLAGE:    {charisma:47,spirit:28,determination:25},
+        TECHNIK:      {intelligence:53,dexterity:47},
+        WAGNIS:       {torment:10,power:52,speed:38},
+        SPITZENMOMENT:{power:32,speed:42,charisma:26},
+        NERVEN:       {spirit:49,determination:42,health:9},
+        PUBLIKUM:     {charisma:90,torment:4,health:6},
+        AUSDAUER:     {spirit:40,determination:35,health:25}
       }
     },
 

@@ -1,6 +1,7 @@
 // TDM Fallen und Sammeln (30.12.): kleine Sonde fuer rho, Ausschaltungen und Pp mit den Stempeln tdmFaellt/tdmSammeln.
 //   node scripts/miss-tdm-fallen-sammeln.mjs <n je Paar> <je Seite> [Pp-Laeufe]
 //   NUR=vorher|beide  waehlt die Fassung, STAMM=0|1 rechnet nur einen der zwei Pp-Saatstaemme (zum Verteilen auf Prozesse).
+//   MATRIX=alt|speed-tdm|tdm-power (Vorgabe speed-tdm), ANTEILE=an schaltet den Stempel tdmAnteile zu.
 //   ATTR=speed,power  hebt in der Pp-Messung nur diese Attribute (exakt dieselben Saaten), AUS=<ordner> legt die rohen Gewinne je
 //   Attribut als JSON ab. Auswerten: node scripts/miss-tdm-einfluss-zusammen.mjs <ordner>
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +17,7 @@ const kader = [...teams.values()];
 const paare = []; for (let a = 0; a < kader.length; a++) for (let b = a + 1; b < kader.length; b++) paare.push([a, b]);
 const N = Number(process.argv[2] || 4), K = Number(process.argv[3] || 6), PPN = Number(process.argv[4] || 0);
 const seite = await oeffneNodeSeite(R + "/public/mockups");
-await seite.evaluate(() => { const a = window.__arena; a.matrixStand("speed-tdm"); a.kampfRegel("neu"); a.tdmFormat("respawn"); a.kampfLeicht("an"); a.tdmRollen("an"); });
+await seite.evaluate(({ matrix, anteile }) => { const a = window.__arena; a.matrixStand(matrix); if (anteile) a.tdmAnteile(anteile); a.kampfRegel("neu"); a.tdmFormat("respawn"); a.kampfLeicht("an"); a.tdmRollen("an"); }, { matrix: process.env.MATRIX || "speed-tdm", anteile: process.env.ANTEILE || null });
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
 const mit = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 const rang = (a) => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]); const r = []; for (let i = 0; i < o.length; ) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; for (let k = i; k < j; k++) r[o[k][1]] = (i + j - 1) / 2; i = j; } return r; };

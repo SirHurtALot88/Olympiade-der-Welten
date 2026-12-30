@@ -19,3 +19,21 @@ describe("Matrix-Stand speed-tdm", () => {
     }
   });
 });
+
+describe("Matrix-Stand tdm-power", () => {
+  it("gibt TDM mehr Power aus Charisma, Showcase genau umgekehrt", () => {
+    expect([matrixGewicht("power", "tdm", "tdm-power"), matrixGewicht("charisma", "tdm", "tdm-power"), matrixGewicht("speed", "tdm", "tdm-power")]).toEqual([25, 7, 6]);
+    expect([matrixGewicht("power", "showcase", "tdm-power"), matrixGewicht("charisma", "showcase", "tdm-power")]).toEqual([8, 30]);
+    expect(matrixZeile("gewichtheben", "tdm-power")).toEqual(matrixZeile("gewichtheben", "speed-tdm"));
+  });
+
+  it("lässt Zeilen bei 100 und alle Spaltensummen gleich", () => {
+    for (const id of officialDisciplineWeightOrder) {
+      expect(playerGeneratorAttributeKeys.reduce((s, a) => s + matrixGewicht(a, id, "tdm-power"), 0)).toBe(100);
+    }
+    for (const attribut of playerGeneratorAttributeKeys) {
+      const summe = (stand: "alt" | "tdm-power") => officialDisciplineWeightOrder.reduce((s, id) => s + matrixGewicht(attribut, id, stand), 0);
+      expect(summe("tdm-power")).toBe(summe("alt"));
+    }
+  });
+});

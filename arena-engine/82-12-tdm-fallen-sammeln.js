@@ -12,10 +12,19 @@
   // FAELLT SCHNELLER (Variante B): weniger Grundleben, der Lebensvorsprung ueber der Mitte zaehlt nur zu einem Viertel, der Schadensvorsprung
   // 1,3-fach, Deckung wirkt weniger. Alles weiche Faktoren, kein Deckel.
   const TDM_FAELLT=Object.freeze({stand:85, standVorsprung:0.25, wuchtVorsprung:1.3, deckung:2});
+  // ANTEILE (30.12., Stempel tdmAnteile, nur neue Spiele): gemessen zaehlten Spirit (Deckung) und Health (Lebensvorsprung) unter "faellt schneller"
+  // deutlich weniger als in der Matrix (7,4 statt 12 bzw. 15,6 statt 20). Deckung und Lebensvorsprung wirken wieder mehr, dafuer etwas weniger
+  // Grundleben, damit gleich schnell gefallen wird. Messhebel `window.__arena.tdmAnteile("an"|"aus"|{stand,standVorsprung,deckung}|null)`.
+  const TDM_ANTEILE=Object.freeze({stand:70, standVorsprung:0.4, wuchtVorsprung:1.3, deckung:3.5});
+  let TDM_ANTEILE_EXPLIZIT=null;
+  function tdmFaelltWerte(){
+    if(TDM_ANTEILE_EXPLIZIT&&typeof TDM_ANTEILE_EXPLIZIT==="object")return Object.assign({},TDM_ANTEILE,TDM_ANTEILE_EXPLIZIT);
+    return tdmRegelAn(TDM_ANTEILE_EXPLIZIT,"tdmAnteile")?TDM_ANTEILE:TDM_FAELLT;
+  }
   function tdmFaelltParameter(P){
     if(!tdmFaelltAktiv())return P;
-    const Q=JSON.parse(JSON.stringify(P));
-    Q.stand=TDM_FAELLT.stand; Q.hebel.deckung=TDM_FAELLT.deckung; Q.standVorsprung=TDM_FAELLT.standVorsprung; Q.wuchtVorsprung=TDM_FAELLT.wuchtVorsprung;
+    const Q=JSON.parse(JSON.stringify(P)), V=tdmFaelltWerte();
+    Q.stand=V.stand; Q.hebel.deckung=V.deckung; Q.standVorsprung=V.standVorsprung; Q.wuchtVorsprung=V.wuchtVorsprung;
     return Q;
   }
   const tdmVorsprung=(k,faktor)=>faktor!=null&&k>0?k*faktor:k;

@@ -13,31 +13,46 @@ import {
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
 
-export type MatrixStand = "alt" | "speed-tdm";
+export type MatrixStand = "alt" | "speed-tdm" | "tdm-power";
+export type MatrixStandNeu = Exclude<MatrixStand, "alt">;
 
-/** Aufschlag auf die offizielle Matrix im Stand "speed-tdm". Summe je Disziplin und je Attribut ist 0. */
-export const MATRIX_TAUSCH: Readonly<Partial<Record<OfficialDisciplineWeightId, Partial<Record<PlayerGeneratorAttributeKey, number>>>>> = {
-  tdm: { power: -6, speed: 6 },
-  gewichtheben: { speed: -6, power: 6 },
+type Tausch = Readonly<Partial<Record<OfficialDisciplineWeightId, Partial<Record<PlayerGeneratorAttributeKey, number>>>>>;
+
+/**
+ * Aufschlag auf die offizielle Matrix je Stand. Summe je Disziplin und je Attribut ist 0.
+ * "tdm-power" (30.12., Chris: Vorschlag 1) enthaelt "speed-tdm" und dazu: TDM power 22 -> 25, charisma 10 -> 7; Showcase power 11 -> 8,
+ * charisma 27 -> 30.
+ */
+export const MATRIX_TAUSCH_JE_STAND: Readonly<Record<MatrixStandNeu, Tausch>> = {
+  "speed-tdm": {
+    tdm: { power: -6, speed: 6 },
+    gewichtheben: { speed: -6, power: 6 },
+  },
+  "tdm-power": {
+    tdm: { power: -3, speed: 6, charisma: -3 },
+    gewichtheben: { speed: -6, power: 6 },
+    showcase: { power: -3, charisma: 3 },
+  },
 };
 
 export type MatrixStandQuelle = { seasonState?: { matrixStand?: string | null } | null } | null | undefined;
 
 export function matrixStandFuer(gameState: MatrixStandQuelle): MatrixStand {
-  return gameState?.seasonState?.matrixStand === "speed-tdm" ? "speed-tdm" : "alt";
+  const stand = gameState?.seasonState?.matrixStand;
+  return stand === "speed-tdm" || stand === "tdm-power" ? stand : "alt";
 }
 
 export function matrixGewicht(attribut: PlayerGeneratorAttributeKey, disziplinId: string, stand: MatrixStand): number {
   const id = disziplinId as OfficialDisciplineWeightId;
   const grund = officialDisciplineWeightTable[attribut]?.[id] ?? 0;
-  return stand === "speed-tdm" ? grund + (MATRIX_TAUSCH[id]?.[attribut] ?? 0) : grund;
+  return stand === "alt" ? grund : grund + (MATRIX_TAUSCH_JE_STAND[stand][id]?.[attribut] ?? 0);
 }
 
 /** Matrixzeile einer Disziplin, nur Attribute mit Gewicht > 0 (Konvention wie `officialDisciplineWeightMatrix`). */
 export function matrixZeile(disziplinId: string, stand: MatrixStand): Partial<Record<PlayerGeneratorAttributeKey, number>> {
   const id = disziplinId as OfficialDisciplineWeightId;
   const grund = officialDisciplineWeightMatrix[id] ?? {};
-  const tausch = stand === "speed-tdm" ? MATRIX_TAUSCH[id] : undefined;
+  const tausch = stand === "alt" ? undefined : MATRIX_TAUSCH_JE_STAND[stand][id];
   if (!tausch) return grund;
   const aus: Partial<Record<PlayerGeneratorAttributeKey, number>> = { ...grund };
   for (const [a, d] of Object.entries(tausch) as Array<[PlayerGeneratorAttributeKey, number]>) {
@@ -50,8 +65,9 @@ export function matrixZeile(disziplinId: string, stand: MatrixStand): Partial<Re
 
 const ALT_WOERTER = ["alt", "aus", "0", "false", "nein", "off"];
 
-/** Der Stand, mit dem ein NEUES Spiel beginnt (Rueckweg `OLY_MATRIX_STAND=alt`, gelesen beim Anlegen). */
+/** Der Stand, mit dem ein NEUES Spiel beginnt (Rueckweg `OLY_MATRIX_STAND=speed-tdm` bzw. `=alt`, gelesen beim Anlegen). */
 export function matrixStandNeuesSpiel(): MatrixStand {
   const wort = (process.env["NEXT_PUBLIC_OLY_MATRIX_STAND"] ?? process.env["OLY_MATRIX_STAND"] ?? "").trim().toLowerCase();
-  return ALT_WOERTER.includes(wort) ? "alt" : "speed-tdm";
+  if (ALT_WOERTER.includes(wort)) return "alt";
+  return wort === "speed-tdm" ? "speed-tdm" : "tdm-power";
 }

@@ -1022,6 +1022,8 @@ services:
       OLY_TDM_SAMMELN: ${OLY_TDM_SAMMELN:-}
       # bestechung (lib/resolve/bestechung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_BESTECHUNG: ${OLY_BESTECHUNG:-}
+      # tdm-anteile (lib/resolve/tdm-anteile.ts): TDM Spirit und Health zaehlen wieder mehr, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_ANTEILE: ${OLY_TDM_ANTEILE:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

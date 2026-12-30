@@ -188,7 +188,7 @@ if (HK_MODUS) console.log(`Hockey-Modus: ${HK_MODUS}`);
 if (BB_FORMAT) await seite.evaluate((w) => window.__arena.basketballFormat(w), BB_FORMAT.startsWith("{") ? JSON.parse(BB_FORMAT) : BB_FORMAT);
 if (BB_FORMAT) console.log(`Basketball-Format: ${BB_FORMAT}`);
 if (GH_FORMAT) await seite.evaluate((w) => window.__arena.gewichthebenFormat(w), GH_FORMAT.startsWith("{") ? JSON.parse(GH_FORMAT) : GH_FORMAT);
-// OLY_MESS_MATRIX_STAND=alt|speed-tdm (30.12.): Messhebel `matrixStand` (Speed ins TDM, Power ans Gewichtheben).
+// OLY_MESS_MATRIX_STAND=alt|speed-tdm|tdm-power (30.12.): Messhebel `matrixStand`.
 if (process.env.OLY_MESS_MATRIX_STAND) await seite.evaluate((w) => window.__arena.matrixStand(w), process.env.OLY_MESS_MATRIX_STAND);
 if (GH_FORMAT) console.log(`Gewichtheben-Format: ${GH_FORMAT}`);
 if (FB_FORMAT) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT.startsWith("{") ? JSON.parse(FB_FORMAT) : FB_FORMAT);

@@ -72,6 +72,7 @@ import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fal
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
 import { tdmSammelnFuer, tdmSammelnUmschlag } from "@/lib/resolve/tdm-sammeln";
+import { tdmAnteileFuer, tdmAnteileUmschlag } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
@@ -212,7 +213,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
   /** MATRIX-STAND (30.12., lib/player-generator/matrix-stand.ts): nur neue Spiele, nur TDM, Gewichtheben, "alle". */
-  matrixStand?: "speed-tdm";
+  matrixStand?: "speed-tdm" | "tdm-power";
   /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
   arenaKern?: "alt";
   /** TDM-FORMAT (13.12., lib/resolve/tdm-format.ts, P7): nur der Rueckweg "serie" (das Best of 3) reist mit; ohne Feld rechnet der Motor das Respawn-Format. Nur TDM und "alle". */
@@ -255,6 +256,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   tdmRollen?: "an";
   tdmFaellt?: "an";
   tdmSammeln?: "an";
+  tdmAnteile?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
   minidmFallen?: "an";
@@ -373,6 +375,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof tdmFaelltFuer>[0] &
     Parameters<typeof tdmSammelnFuer>[0] &
+    Parameters<typeof tdmAnteileFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
     Parameters<typeof schiriNachsichtFuer>[0] &
@@ -424,7 +427,7 @@ export function arenaFormatByDisciplineId(
   const rollen = disziplin === "tdm" || disziplin === "alle" ? tdmRollenAufstellungUmschlag(gameState, matchdayId) : {};
   const mitRollen = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
   // TDM FAELLT SCHNELLER / SAMMELN (30.12.): nur TDM (und "alle"); nur die neuen Regeln reisen mit.
-  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId) } : {};
+  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId), ...tdmAnteileUmschlag(gameState, matchdayId) } : {};
   const mitLeicht = fs.tdmFaellt || fs.tdmSammeln ? { ...(mitRollen ?? {}), ...fs } : mitRollen;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};
@@ -461,7 +464,7 @@ export function arenaFormatByDisciplineId(
   const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
   const mitKoennen = koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
   // MATRIX-STAND (30.12.): nur TDM, Gewichtheben (und "alle"); nur der neue Stand reist mit, ohne Feld rechnet der Motor die offizielle Matrix.
-  const matrix = disziplin === "tdm" || disziplin === "gewichtheben" || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
+  const matrix = disziplin === "tdm" || disziplin === "gewichtheben" || disziplin === "showcase" || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
   const mitMatrix = matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
   // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): nur mit Fall an diesem Spieltag, sonst bleibt der Umschlag wie vorher.
   const beutel = bestechungUmschlag(gameState as unknown as GameState, disziplin, matchdayId);

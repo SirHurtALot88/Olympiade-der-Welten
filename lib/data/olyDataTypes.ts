@@ -6390,6 +6390,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TDM_ANTEILE (30.12., lib/resolve/tdm-anteile.ts): Wechselliste der laufenden Saison. */
+  tdmAnteile?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** BESTECHUNG (lib/resolve/bestechung-spieltag.ts): die gebuchten Faelle der laufenden und der vorigen Saison. */
   bestechungsBuch?: { faelle: BestechungsEintrag[] } | null;
   /** BESTECHUNG (30.12., lib/resolve/bestechung.ts): Wechselliste der laufenden Saison. */
@@ -6961,7 +6963,7 @@ export type SeasonState = {
   /** Attribute gleichmäßig verteilt und Persönlichkeit gestreckt (nur beim Anlegen, `lib/alter/attribut-verteilung.ts`). */
   attributVerteilung?: "gleich" | null;
   /** Tausch Speed/Power zwischen TDM und Gewichtheben (nur beim Anlegen, `lib/player-generator/matrix-stand.ts`). */
-  matrixStand?: "speed-tdm" | null;
+  matrixStand?: "speed-tdm" | "tdm-power" | null;
   attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
