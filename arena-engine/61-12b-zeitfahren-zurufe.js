@@ -126,6 +126,11 @@
     return f;
   }
   const zfZrZehr=(u)=>{ const f=zfZrTempo(u); return f<=1?1:f*f*f; };
+  // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
+  function zfZrNahFrisch(u){
+    if(disc!=="time-trial"||!zrAn()||!u)return false;
+    return LAEUFER.some(v=>{ const m=zrMarke(v); return m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)&&Math.abs(v.pos-u.pos)*zfRfL()<=8; });
+  }
   // Bild (61-12 zfRfSchattenAlle): in jeder Etappe; Zeichnung aus dem Kern, Fusspunkt und Etikett-Platz aus der Iso-Welt
   function zfZrZeichnen(liste){
     if(disc!=="time-trial"||!zrAn()||stumm)return;

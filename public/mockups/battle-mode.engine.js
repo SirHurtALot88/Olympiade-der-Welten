@@ -80898,6 +80898,7 @@ function hypot(...werte) {
     const kh=zfKnAn()?zfKontaktHalt():null;
     for(const k of zfPaarKarten()){
       if(kh&&((kh.a===k.a&&kh.b===k.b)||(kh.a===k.b&&kh.b===k.a)))continue;   // Kontakt-Marke zeichnet dasselbe schon
+      if(zfZrNahFrisch(k.a)||zfZrNahFrisch(k.b))continue;   // der Zuruf hat Vorrang
       const ea=l.find(e=>e[0]===k.a), eb=l.find(e=>e[0]===k.b);
       const fh0=ea?52.5*ea[3]:0;
       let eintrag=zfPaarLog.find(q=>q.key===k.key);
@@ -81173,6 +81174,11 @@ function hypot(...werte) {
     return f;
   }
   const zfZrZehr=(u)=>{ const f=zfZrTempo(u); return f<=1?1:f*f*f; };
+  // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
+  function zfZrNahFrisch(u){
+    if(disc!=="time-trial"||!zrAn()||!u)return false;
+    return LAEUFER.some(v=>{ const m=zrMarke(v); return m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)&&Math.abs(v.pos-u.pos)*zfRfL()<=8; });
+  }
   // Bild (61-12 zfRfSchattenAlle): in jeder Etappe; Zeichnung aus dem Kern, Fusspunkt und Etikett-Platz aus der Iso-Welt
   function zfZrZeichnen(liste){
     if(disc!=="time-trial"||!zrAn()||stumm)return;
@@ -100307,6 +100313,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function zfSwRufZeichnen(liste,textF){
     const R=zfSwRennen(), r=R.ruf; if(!r||rennT>=r.bis||rennT<r.t0)return;
+    if(r.art!=="eigen"&&zfZrNahFrisch(r.u)){ R.ruf=null; R.sperre=0; R.satz=null; return; }   // Zuruf hat Vorrang: keine widersprechende Blase daneben
     const q=liste.find((m)=>m.u.id===r.u.id);
     const drin=q&&q.x>20&&q.x<W-20&&q.y>60&&q.y<H-60;
     if(!drin){ if(!r.gesehen){ R.ruf=null; R.sperre=0; R.satz=null; } return; }   // Sprecher nicht im Bild: kein Ruf (der Platz wird frei)

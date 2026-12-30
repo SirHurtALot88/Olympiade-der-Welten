@@ -1178,6 +1178,7 @@
     const kh=zfKnAn()?zfKontaktHalt():null;
     for(const k of zfPaarKarten()){
       if(kh&&((kh.a===k.a&&kh.b===k.b)||(kh.a===k.b&&kh.b===k.a)))continue;   // Kontakt-Marke zeichnet dasselbe schon
+      if(zfZrNahFrisch(k.a)||zfZrNahFrisch(k.b))continue;   // der Zuruf hat Vorrang
       const ea=l.find(e=>e[0]===k.a), eb=l.find(e=>e[0]===k.b);
       const fh0=ea?52.5*ea[3]:0;
       let eintrag=zfPaarLog.find(q=>q.key===k.key);
