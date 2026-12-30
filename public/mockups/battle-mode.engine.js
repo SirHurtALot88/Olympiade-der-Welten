@@ -93959,7 +93959,7 @@ function hypot(...werte) {
     MS.t=0;
     const F={seil:new Set(ph.kletterer), gekappt:false, wuerfe:[], dran:0, haken:null};
     MS.laufend=F;
-    for(const k of ph.kletterer){ k.y=0; k.x=k.spur; k.seil=F; }
+    for(const k of ph.kletterer){ k.y=0; k.x=k.spur; k.seil=F; k.geklettert=true; }
     // Oberster Haken: ueber der Seilschaft an der Mauerkrone.
     F.haken={x:ph.kletterer.reduce((s,k)=>s+k.spur,0)/Math.max(1,ph.kletterer.length), y:P.hoehe};
     ph.verteidiger.forEach((v,i)=>{
@@ -93967,7 +93967,7 @@ function hypot(...werte) {
       v.y=P.hoehe; v.x=i*1.4-0.4; v.lad=P.ersterWurf[0]+rr()*(P.ersterWurf[1]-P.ersterWurf[0]); v.hand=0;
     });
     msNotiere("durchgang",null,null,null,{seite:ph.seite, seil:ph.seil+1,
-      kletterer:ph.kletterer.map(k=>k.id), verteidiger:ph.verteidiger.map(v=>v.id)});
+      kletterer:ph.kletterer.map(k=>k.id), verteidiger:ph.verteidiger.map(v=>v.id), stand:msMeter()});
   }
 
   const msAktiv=(k)=>!k.verletzt&&k.oben==null;
@@ -94188,10 +94188,16 @@ function hypot(...werte) {
       k.seil=null; k.weich=null; k.x=k.spur;
     }
     MS.dauern.push(msRund(MS.t));
-    msNotiere("ende",null,null,null,{dauer:msRund(MS.t)});
+    msNotiere("ende",null,null,null,{dauer:msRund(MS.t), stand:msMeter()});
   }
 
-  function msHoehe(k){ return Math.max(0,(k.ende??k.y)-k.strafe); }
+  // Wer noch nicht geklettert ist, steht zum Verteidigen oben auf der Mauer (y = 12) und hat 0 Hoehenmeter.
+  function msHoehe(k){ return Math.max(0,(k.ende??(k.geklettert?k.y:0))-k.strafe); }
+  function msMeter(){
+    const m=[0,0];
+    for(const u of LAEUFER){ const k=MS.A.get(u.id); if(k)m[u.seite]+=msHoehe(k); }
+    return m.map(x=>Math.round(x*10)/10);
+  }
   function msWertTeile(k){
     const P=MS_P;
     const n=MS.A.size||1;
@@ -94207,9 +94213,8 @@ function hypot(...werte) {
   }
   // Teamstand: Summe der Hoehenmeter (eine Nachkommastelle), Laeuferpunkte aus der Rangliste wie jede Bahn.
   function msTeamstand(){
-    const w=bahnRangliste(), m=[0,0];
-    for(const u of LAEUFER){ const k=MS.A.get(u.id); if(k)m[u.seite]+=msHoehe(k); }
-    const seiten=w.vorStart?[0,0]:m.map(x=>Math.round(x*10)/10);
+    const w=bahnRangliste();
+    const seiten=w.vorStart?[0,0]:msMeter();
     return {seiten, suffix:"Höhenmeter", punkte:w.punkte, gewertet:true, vorStart:!!w.vorStart,
       bannerZusatz:Math.abs(seiten[0]-seiten[1])>0?"mit "+Math.abs(Math.round((seiten[0]-seiten[1])*10)/10)+" Höhenmetern Vorsprung":null};
   }
