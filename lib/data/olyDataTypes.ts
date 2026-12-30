@@ -6407,6 +6407,10 @@ export type SeasonState = {
   tauziehen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPURT_DRAENGELN (30.12., lib/resolve/spurt-draengeln.ts): Wechselliste der laufenden Saison. */
   spurtDraengeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TDM_SAMMELN (30.12., lib/resolve/tdm-sammeln.ts): Wechselliste der laufenden Saison. */
+  tdmSammeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TDM_FAELLT (30.12., lib/resolve/tdm-faellt.ts): Wechselliste der laufenden Saison. */
+  tdmFaellt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TV_LEISTUNG (30.12., lib/resolve/tv-leistung.ts): Wechselliste der laufenden Saison. */

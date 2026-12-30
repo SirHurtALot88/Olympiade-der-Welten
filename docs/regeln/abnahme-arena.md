@@ -426,3 +426,12 @@ Wörtlich: „bitte keine alten disziplinen mehr verbessern NUR die aus den neue
 - **Gewichtheben:** Das Hantel-Duell ist stillgelegt (`stillgelegt` in `FORMAT_VARIANTEN`): es wird nicht gezogen, ungespielte Spieltage wechseln beim Laden auf „Die Schicht“, gebuchte bleiben abspielbar. Rückweg `OLY_GEWICHTHEBEN_HANTEL=an`. Das Tauziehen kommt als weiteres Format in die Ziehung.
 - **Testansicht** (`arena-testansicht-formate.ts`): jede neue Fassung eines neuen Spiels gehört dort hinein.
 - **Mockup-Seite** (`battle-mode.html` direkt): zeigt die neuen Fassungen. Aufnahmen per Skript hängen `?neu=1` an, sonst bleibt der automatisierte Browser auf dem Motor-Grundstand (Sonden, Messungen). Große Staffel und Rundfahrt gibt es dort nicht; dafür Testansicht oder echte App nehmen.
+
+## TDM: schneller fallen und gesammelt zurückkehren (Chris, 30.12.)
+
+Chris, 30.12., wörtlich: „wenn das schwächer team immer einzeln gekillt wird kann das passieren Dann sollen die sich sammeln bevor sie rein gehen Spawn Camping ist ja auch verboten“.
+
+- Stempel `tdmFaellt` (Rückweg `OLY_TDM_FAELLT=alt`) und `tdmSammeln` (Rückweg `OLY_TDM_SAMMELN=alt`), nur neue Spiele. Baustein `arena-engine/82-12-tdm-fallen-sammeln.js`.
+- Fallen: Lebensvorsprung über dem Schnitt x0,25, Wucht-Vorsprung x1,3, Deckung 2, Grundleben 85. Eigene PP-Anker (`scripts/werte-tdm-respawn-anker.ts --faellt`).
+- Sammeln: in Unterzahl oder bei 3 Ausschaltungen Rückstand, höchstens 4 Takte (10 s), nicht in den letzten 30 s. Sammelnde und frisch Zurückgekehrte werden nicht angegriffen. Nach 5 Takten ohne Treffer gehen die Angreifer direkt auf ihr Ziel (gegen gegenseitiges Zurückweichen).
+- **Pp ≤25 nicht eingehalten, vorher wie nachher, Schlussmessung offen** (30.12., kleiner Lauf, zwei Saatstämme): 6 gegen 6 vorher 52,1 / 42,8, nachher 36,7 / 65,8; 3 gegen 3 vorher 68,0 / 39,8, nachher 42,1 / 34,1. Sonde: `scripts/miss-tdm-fallen-sammeln.mjs`.
