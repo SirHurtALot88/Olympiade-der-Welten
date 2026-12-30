@@ -21,6 +21,7 @@ import { ABSCHIED_TEIL, ansageBekannt, zieheAnsage } from "@/lib/alter/abschieds
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { bucheKarriereAus } from "@/lib/alter/karriere-aus";
+import { ohnePraegungsMerker } from "@/lib/persoenlichkeit/praegung";
 import { grosseSaisonZugesagt } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { hash, lebenslaufAlter, strom, ziehVerdeckterVerlauf, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
 import { mitVolk } from "@/lib/alter/volk-alterung";
@@ -425,6 +426,8 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       leidenFrueher: undefined,
       attributAbzuege: undefined,
       verletzungsSchaeden: undefined,
+      // PRAEGUNG (30.12.): was er erlebt hat, gehoert zum alten Leben; das neue startet bei seiner Veranlagung.
+      praegung: undefined,
     });
     neueLaeufe.set(e.playerId, {
       playerId: e.playerId,
@@ -472,6 +475,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
     seasonState: {
       ...gameState.seasonState,
       karriereBuch: buchNeu,
+      ...(gameState.seasonState.praegungStand ? { praegungStand: ohnePraegungsMerker(gameState.seasonState.praegungStand, idSet) } : {}),
       ...(klubBuch ? { klubBuch: { ...klubBuch, paare: Object.fromEntries(Object.entries(klubBuch.paare).filter(([id]) => !idSet.has(id))) } } : {}),
       // Verletzungen und Sperren des alten Lebens enden mit ihm.
       playerAvailabilityState: gameState.seasonState.playerAvailabilityState?.filter((v) => !idSet.has(v.playerId)),
