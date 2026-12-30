@@ -79,7 +79,7 @@ Arbeitsordner: `/mnt/project-files/creator/werkstatt/` (`listen.json`, `massstab
 - Jeder Wert braucht in `belege` ein Zitat oder `"annahme": true` mit Grund.
 - Von Chris verstellte Werte nie überschreiben.
 - Götter und Prime Evil nur auf Wunsch.
-- Pixel-Figur für die Arena nur mit Chris' Freigabe.
+- Vorgabe von Chris (30.12.): „Eine neue Figur ist erst fertig, wenn sie alle 8 Richtungen und alle aktuellen Animationen hat (Lauf, Angriff, Treffer, Tod; gezeichnet S, SO, O, NO, N, der Rest wird gespiegelt).“ Bestellt wird bei PixelLab nur mit seiner Freigabe (`pixellab.md`).
 
 ## Werte
 
