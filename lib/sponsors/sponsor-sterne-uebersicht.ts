@@ -120,6 +120,8 @@ export type SterneFarbZeile = {
   rolle: "hausfarbe" | "frei" | null;
   /** Heute verdient (nach dem Stichtag) bzw. grobe Erwartung bei diesem Platz (davor). */
   betrag: number;
+  /** Vor dem Stichtag: `betrag` ist nur geschätzt, gebucht wird nach den Farbpunkten am Saisonende. */
+  geschaetzt: boolean;
   punkte: number;
   platzUnterPartnern: number | null;
   teilnehmer: number;
@@ -293,6 +295,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       ligaGroesse: n,
       rolle: vertragFarben[0] === f ? "hausfarbe" : vertragFarben[1] === f ? "frei" : null,
       betrag: eigene ? eigene.betrag : r1(topf * anteil),
+      geschaetzt: !eigene,
       punkte: eingefroren ? farbPunkteVon(gameState, teamId, f) : 0,
       platzUnterPartnern: eigene?.platz ?? null,
       teilnehmer: zeilen.length,
