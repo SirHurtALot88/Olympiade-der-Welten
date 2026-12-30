@@ -237,7 +237,7 @@ export function StartEntwicklung({
               <h3>Am meisten bewegt</h3>
               {entwicklung.bewegt.length > 0 ? (
                 // Mit der Töpfe-Tabelle ist nur für zwei Zeilen Platz (kein Scrollen in der Tafel).
-                entwicklung.bewegt.slice(0, toepfe ? 2 : 3).map((a) => (
+                entwicklung.bewegt.slice(0, Math.max(1, (toepfe ? 2 : 3) - (verletzungsPunkte > 0 ? 1 : 0))).map((a) => (
                   <div key={a.attribut} className={`sps-zl ${achseKlasse(achseVonAttribut(a.attribut as PlayerGeneratorAttributeKey))}`} title={`Zu Saisonbeginn ${a.start != null ? zahl(a.start, 1) : "–"} · heute ${zahl(a.jetzt, 1)}`}>
                     <span className="sps-mv">{ATTRIBUT_LABEL[a.attribut as PlayerGeneratorAttributeKey]}</span>
                     <b>
