@@ -20,6 +20,7 @@ import { WeltUmschalter } from "@/app/foundation/welt-ansicht/WeltTeile";
 import WeltBestenliste from "@/app/foundation/welt-ansicht/WeltBestenliste";
 import WeltTabelle from "@/app/foundation/welt-ansicht/WeltTabelle";
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { ppEffizienzRechner } from "@/lib/foundation/bestenlisten/effizienz";
 import { baueSaisonSpieler, baueSaisonTeams } from "@/lib/foundation/bestenlisten/saison-modell";
 import { baueSpielerBestenliste } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { baueTeamBestenliste } from "@/lib/foundation/bestenlisten/team-modell";
@@ -66,6 +67,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const spielerModell = useMemo(() => (gameState ? baueSpielerBestenliste(gameState) : null), [gameState]);
   const teamModell = useMemo(() => (gameState ? baueTeamBestenliste(gameState) : null), [gameState]);
   const saisonSpieler = useMemo(() => (gameState && spielerModell ? baueSaisonSpieler(gameState, spielerModell) : null), [gameState, spielerModell]);
+  const effizienz = useMemo(() => (gameState ? ppEffizienzRechner(gameState, ownTeamId) : null), [gameState, ownTeamId]);
   const saisonTeams = useMemo(() => (gameState && teamModell ? baueSaisonTeams(gameState, teamModell) : null), [gameState, teamModell]);
   const ligaVon = useMemo(
     () => (teamId: string | null) => {
@@ -135,7 +137,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
           zeit === "ewig" ? (
             <SpielerEwig modell={spielerModell} teams={teams} ownTeamId={ownTeamId} onSpieler={onOpenPlayer} />
           ) : (
-            <SaisonSpieler modell={spielerModell} saison={saisonSpieler} teams={teams} ligaVon={ligaVon} zweiLigen={zweiLigen} ownTeamId={ownTeamId} onSpieler={onOpenPlayer} />
+            <SaisonSpieler modell={spielerModell} saison={saisonSpieler} teams={teams} ligaVon={ligaVon} zweiLigen={zweiLigen} ownTeamId={ownTeamId} effizienz={effizienz!} onSpieler={onOpenPlayer} />
           )
         ) : zeit === "ewig" ? (
           <TeamsEwig modell={teamModell} disziplinen={spielerModell.disziplinen} ownTeamId={ownTeamId} />

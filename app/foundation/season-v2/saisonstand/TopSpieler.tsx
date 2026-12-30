@@ -11,6 +11,7 @@ import { DIkon, PlatzWechsel, TeamWappen, zahl, type SaisonKontext } from "@/app
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
+import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, ppEffizienzRechner } from "@/lib/foundation/bestenlisten/effizienz";
 import { baueSaisonSpieler } from "@/lib/foundation/bestenlisten/saison-modell";
 import { baueSpielerBestenliste } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { topNachPp, topNachStaerke, type TopZeile } from "@/lib/season/saisonstand-top-spieler";
@@ -51,6 +52,14 @@ export default function TopSpieler({
     return liste.map((z, i) => ({ ...z, rang: i + 1 }));
   }, [vorSaison, bestenliste, gameState, ownTeamId, modell]);
 
+  // PP je Marktwert aus derselben Rechenstelle wie Bestenliste und Zeitung; unter den Mindest-Einsätzen keine Zahl.
+  const effizienz = useMemo(() => {
+    if (vorSaison) return new Map<string, ReturnType<ReturnType<typeof ppEffizienzRechner>>["jeMarktwert"]>();
+    const rechne = ppEffizienzRechner(gameState, ownTeamId);
+    const mindest = effizienzMindestEinsaetze(bestenliste.saison.spieltage.length);
+    const einsaetze = new Map(bestenliste.saison.zeilen.map((x) => [x.spieler.playerId, x.einsaetze.length] as const));
+    return new Map(zehn.map((z) => [z.playerId, (einsaetze.get(z.playerId) ?? 0) >= mindest ? rechne(z.playerId, z.wert).jeMarktwert : null] as const));
+  }, [vorSaison, gameState, ownTeamId, bestenliste, zehn]);
   const [sort, setSort] = useState<Sort>({ k: "rang", d: 1 });
   const hatForm = !vorSaison && !schmal;
   const formSumme = (z: TopZeile) => z.form.reduce((s, f) => s + (f.pp ?? 0), 0);
@@ -63,8 +72,9 @@ export default function TopSpieler({
     vorSaison
       ? { k: "wert", kopf: "Stärke", breite: "4em", titel: "Stärke heute", erklaerung: "Eigene Spieler genau, fremde nur, was du weißt.", wert: (z) => z.wert }
       : { k: "wert", kopf: "PP", breite: "2.9em", titel: "Player Points", erklaerung: "Diese Saison, wie in der Bestenliste.", wert: (z) => z.wert },
+    ...(vorSaison || schmal ? [] : [{ k: "ppmw", kopf: "PP/MW", breite: "4.2em", titel: "Player Points je 1 C Marktwert", erklaerung: "Hat sich die Ablöse gelohnt? Player Points der Saison geteilt durch den heutigen Marktwert; höher ist besser. Fremde nur als Spanne.", wert: (z) => effizienzSortWert(effizienz.get(z.playerId) ?? null) } satisfies TSpalte]),
     ...(hatForm ? [{ k: "form", kopf: "Form", breite: "3.4em", art: "mi", titel: "Form", erklaerung: "PP je Spieltag, die letzten fünf, der neueste rechts.", wert: formSumme } satisfies TSpalte] : []),
-    { k: "beste", kopf: "Beste", breite: "7.2em", art: "li", aufsteigend: true, titel: "Beste Disziplin", erklaerung: vorSaison ? "Nach dem, was du über den Spieler weißt." : "Disziplin mit den meisten PP dieser Saison.", wert: (z) => (z.beste ? ctx.disziplin(z.beste.disziplinId).name : null) },
+    { k: "beste", kopf: "Beste", breite: vorSaison ? "7.2em" : "2.8em", art: vorSaison ? "li" : "mi", aufsteigend: true, titel: "Beste Disziplin", erklaerung: vorSaison ? "Nach dem, was du über den Spieler weißt." : "Disziplin mit den meisten PP dieser Saison.", wert: (z) => (z.beste ? ctx.disziplin(z.beste.disziplinId).name : null) },
   ];
   const spalten = alleSpalten.filter((s) => !schmal || s.k !== "beste");
   const aktiv = spalten.find((s) => s.k === sort.k) ?? spalten[0]!;
@@ -97,17 +107,18 @@ export default function TopSpieler({
                   </span>
                   <span className="mi">{team ? <TeamWappen team={team} /> : "–"}</span>
                   <span className="staerke">{z.staerke ? (z.staerke.von === z.staerke.bis ? zahl(z.staerke.von) : `${zahl(z.staerke.von)}–${zahl(z.staerke.bis)}`) : zahl(z.wert)}</span>
+                  {vorSaison || schmal ? null : <span>{effizienzText(effizienz.get(z.playerId) ?? null)}</span>}
                   {hatForm ? (
-                    <Tz className="mi" inhalt={<TipInhalt titel={`Form · ${z.name}`} zeilen={z.form.map((f) => ({ l: `Spieltag ${f.spieltag}`, w: f.pp == null ? "–" : `${zahl(f.pp)} PP` }))} />}>
+                    <Tz className="mi bl-luft" inhalt={<TipInhalt titel={`Form · ${z.name}`} zeilen={z.form.map((f) => ({ l: `Spieltag ${f.spieltag}`, w: f.pp == null ? "–" : `${zahl(f.pp)} PP` }))} />}>
                       <span className="bl-vl" style={{ gridTemplateColumns: `repeat(${z.form.length}, 1fr)` }}>
                         {z.form.map((f) => (f.pp == null ? <i key={f.spieltag} className="leer" /> : <i key={f.spieltag} style={{ height: `${Math.max(8, Math.min(100, Math.round((f.pp / maxPp) * 100)))}%` }} />))}
                       </span>
                     </Tz>
                   ) : null}
                   {schmal ? null : disziplin ? (
-                    <Tz className="li ssn-bd" ausrichtung="rechts" inhalt={<TipInhalt titel={disziplin.name} zeilen={z.beste?.pp == null ? [] : [{ l: "PP dieser Saison", w: zahl(z.beste.pp) }]} />}>
+                    <Tz className={vorSaison ? "li ssn-bd" : "mi ssn-bd"} ausrichtung="rechts" inhalt={<TipInhalt titel={disziplin.name} zeilen={z.beste?.pp == null ? [] : [{ l: "PP dieser Saison", w: zahl(z.beste.pp) }]} />}>
                       <DIkon d={disziplin} />
-                      <span>{disziplin.name}</span>
+                      {vorSaison ? <span>{disziplin.name}</span> : null}
                     </Tz>
                   ) : <span className="mi bl-m0">–</span>}
                 </div>
