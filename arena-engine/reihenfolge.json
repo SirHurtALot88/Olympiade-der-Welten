@@ -338,6 +338,13 @@
       "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
     },
     {
+      "datei": "34-06-hockey-verletzung.js",
+      "anker": "  // ================== HOCKEY: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Verletzung als Moment im Hockey (hkVm*): Plan aus p.vm, Moment am Check oder Unfall, Uhr steht, Ausscheiden, Schild, Nachlese"
+    },
+    {
       "datei": "34-05-basketball-dirty-sport.js",
       "anker": "  // ================== BASKETBALL: FOUL, ELLBOGEN, GERANGEL, FRUST (28.",
       "davor": 0,
