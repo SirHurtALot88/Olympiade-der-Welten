@@ -425,6 +425,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       leiden: undefined,
       leidenFrueher: undefined,
       attributAbzuege: undefined,
+      verletzungsSchaeden: undefined,
       // PRAEGUNG (30.12.): was er erlebt hat, gehoert zum alten Leben; das neue startet bei seiner Veranlagung.
       praegung: undefined,
     });
