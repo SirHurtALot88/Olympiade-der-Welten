@@ -25,6 +25,7 @@ describe("Regel nachtraeglich einschalten", () => {
       seasonId: "season-1",
       wechsel: [{ ab: null, format: "neu" }],
       ursprung: "neu",
+      neun: true,
     });
     expect(nachher.seasonState.leidenBehandlung).toBe(vorher.seasonState.leidenBehandlung);
     expect(vorher.seasonState.charakterAnweisungen?.wechsel[0].format).toBe("alt");
