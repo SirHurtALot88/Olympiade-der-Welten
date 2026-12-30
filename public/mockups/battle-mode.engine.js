@@ -51797,6 +51797,116 @@ function hypot(...werte) {
     }
   }
   // </hash-aus>
+  // <hash-aus> ================== WERTE SICHTBAR (30.12., Chris: „alle Disziplinen, alle Stats auch nutzen") ==================
+  // Reine Anzeige: welcher Wert entscheidet gerade? Liest nur bereits Enthuelltes und den Attributbogen, kein rr(), kein Feld an
+  // Teilnehmern. HOECHSTENS EINE Aussage gleichzeitig, danach eine Pause. Gelungen = gruen mit Haken, misslungen = rot mit Kreuz.
+  const WSI=Object.freeze({dauerS:2.8, pauseS:3.2, ruheS:6});
+  const WSI_NAMEN=Object.freeze({intelligence:"INTELLIGENZ", awareness:"ÜBERSICHT", determination:"ENTSCHLOSSENHEIT", will:"WILLENSKRAFT",
+    dexterity:"GESCHICK", charisma:"CHARISMA", health:"GESUNDHEIT", stamina:"AUSDAUER"});
+  const wsiBogen=new WeakMap();
+  function wsiWert(u,k){
+    let a=wsiBogen.get(u);
+    if(!a){ const p=(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); a=(p&&p.a)||{}; wsiBogen.set(u,a); }
+    const v=a[k]; return typeof v==="number"&&isFinite(v)?v:50;
+  }
+  const wsiSt={akt:null, frei:0, t:0, gesehen:new Set(), gesagt:new Set(), zahl:Object.create(null)};
+  // Laeuft die Buehne rueckwaerts (neues Spiel, Zurueckspulen), faengt alles von vorn an.
+  function wsiUhr(){
+    if(buehneT<wsiSt.t-0.001){ wsiSt.akt=null; wsiSt.frei=0; wsiSt.gesehen.clear(); wsiSt.gesagt.clear(); wsiSt.zahl=Object.create(null); }
+    wsiSt.t=buehneT;
+  }
+  // Die laufende Aussage {u,attr,gut,satz,t0,q} oder null.
+  function wsiAktiv(){
+    wsiUhr();
+    const m=wsiSt.akt; if(!m||done)return null;
+    const q=buehneT-m.t0; if(q<0||q>=WSI.dauerS)return null;
+    m.q=q; return m;
+  }
+  // `liste`: Kandidaten {u,attr,gut,satz,prio,key}. Jeder `key` wird nur einmal geprueft; gezeigt wird der deutlichste, seltene Werte zuerst.
+  // Dieselbe Aussage ueber dieselbe Figur faellt nur einmal je Spiel; Alltaegliches (prio unter 5) erst nach laengerer Ruhe.
+  function wsiMelde(liste){
+    wsiUhr();
+    const frisch=liste.filter(c=>c&&!wsiSt.gesehen.has(c.key));
+    for(const c of frisch)wsiSt.gesehen.add(c.key);
+    if(!running||done||buehneT<wsiSt.frei||!frisch.length)return;
+    let best=null, bv=-1e9;
+    for(const c of frisch){ if(wsiSt.gesagt.has(c.u.id+"|"+c.satz)||(c.prio<5&&buehneT<wsiSt.frei+WSI.ruheS))continue; const v=c.prio+Math.abs(wsiWert(c.u,c.attr)-55)/10-(wsiSt.zahl[c.attr]||0)*1.5; if(v>bv){ bv=v; best=c; } }
+    if(!best)return;
+    wsiSt.gesagt.add(best.u.id+"|"+best.satz); wsiSt.akt={...best, t0:buehneT+(best.spaeter||0), q:0}; wsiSt.zahl[best.attr]=(wsiSt.zahl[best.attr]||0)+1;
+    wsiSt.frei=buehneT+(best.spaeter||0)+WSI.dauerS+WSI.pauseS;
+  }
+  // Schild in Bildschirm-Pixeln: (x, y) ist der Punkt ueber dem Kopf. Es bleibt immer ganz in `F` {l,r,o,u}; waere oben kein Platz,
+  // rueckt es neben die Figur. Oben der Wert, darunter ein kurzer Satz.
+  function wsiSchild(x,y,m,mass,F){
+    const k=mass||1, rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr];
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; const w1=ctx.measureText(kopf).width;
+    ctx.font="700 "+14*k+"px 'Barlow Condensed',sans-serif"; const w=Math.max(w1,ctx.measureText(m.satz).width)+18*k, h=38*k;
+    const seitlich=y-h<F.o;
+    if(seitlich){ x+=(x<(F.l+F.r)/2?1:-1)*(w/2+40); y=F.o+h; }
+    x=Math.max(F.l+w/2+2,Math.min(F.r-w/2-2,x)); y=Math.max(F.o+h,Math.min(F.u,y));
+    ctx.fillStyle="rgba(10,13,20,.94)"; ctx.fillRect(x-w/2,y-h,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x-w/2,y-h,w,h);
+    if(!seitlich){ ctx.beginPath(); ctx.moveTo(x-6*k,y); ctx.lineTo(x,y+8*k); ctx.lineTo(x+6*k,y); ctx.closePath(); ctx.fillStyle=rand; ctx.fill(); }
+    ctx.fillStyle="#f2efe6"; ctx.fillText(m.satz,x,y-11*k);
+    ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle=rand; ctx.fillText(kopf,x,y-28*k);
+    ctx.restore();
+  }
+
+  // ---------------- Speed-Schach: was der letzte enthuellte Zug von `u` ueber einen Wert erzaehlt ----------------
+  const wsiSatz=(u,attr,gut,satz,prio,key)=>({u,attr,gut,satz,prio,key});
+  function wsiSchachZug(art,u,key){
+    const r=u.runden[u.aktuell]; if(!r||r.gestoert)return [];
+    const gut=r.ereignis===art.erfolgWort, lokal=bnLokal(art,u.aktuell), NB=bnBlockN(art);
+    const v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    const W=(k)=>wsiWert(u,k), aus=[];
+    const nimm=(attr,g,satz,prio)=>aus.push(wsiSatz(u,attr,g,satz,prio,key+":"+attr));
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S){
+      if(gut&&W("will")>=58)nimm("will",true,"ruhige Hand in Zeitnot",9);
+      if(!gut&&W("will")<55)nimm("will",false,"die Hand zittert",9);
+      if(gut&&W("dexterity")>=68)nimm("dexterity",true,"blitzschnell an der Uhr",8);
+      if(!gut&&W("dexterity")<48)nimm("dexterity",false,"stößt fast eine Figur um",8);
+    }
+    const stark=W("intelligence")>=W("awareness")?"intelligence":"awareness";
+    const schwach=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    if(lokal>=2&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=30){
+      if(gut&&W(stark)>=55)nimm(stark,true,stark==="intelligence"?"sieht die Gabel kommen":"hat die Drohung gesehen",8);
+      if(!gut&&W(schwach)<60)nimm(schwach,false,schwach==="intelligence"?"rechnet falsch":"übersieht die Dame",8);
+      for(const c of aus)if(c.prio===8&&c.attr!=="dexterity")c.spaeter=2.2;   // erst nach dem grossen KIPP-ZUG-Banner: nur eine Aussage zugleich
+    } else {
+      if(gut&&W(stark)>=72)nimm(stark,true,stark==="intelligence"?"rechnet drei Züge voraus":"liest das ganze Brett",4);
+      if(!gut&&W(schwach)<45)nimm(schwach,false,schwach==="intelligence"?"verrechnet sich":"übersieht eine Figur",4);
+    }
+    if(v<=-60&&lokal>=5){
+      if(gut&&W("determination")>=60)nimm("determination",true,"gibt noch nicht auf",7);
+      if(!gut&&W("determination")<48)nimm("determination",false,"winkt innerlich ab",7);
+    }
+    if(lokal>=NB-3){
+      if(!gut&&W("will")<48)nimm("will",false,"wird müde",6);
+      if(gut&&W("will")>=72)nimm("will",true,"hält die Spannung",5);
+      if(gut&&W("determination")>=72)nimm("determination",true,"beißt sich fest",5);
+    }
+    if(gut&&v>=50&&W("charisma")>=62)nimm("charisma",true,"grinst den Gegner an",5);
+    if(!gut&&v<=-50&&W("charisma")<40)nimm("charisma",false,"wirkt verunsichert",3);
+    return aus;
+  }
+  // Die Nahaufnahme (46-20: Fehlgriff, Zeitnot, Zoegern) benennt immer den Wert dahinter.
+  function wsiSchachNah(n){
+    const u=n.u, W=(k)=>wsiWert(u,k);
+    if(n.art==="zeitnot")return W("will")>=55?wsiSatz(u,"will",true,"Zeitnot, aber ruhige Hand"):wsiSatz(u,"will",false,"Zeitnot, die Hand zittert");
+    if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
+    const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // Haltung zur Aussage: Versatz der sitzenden Figur (zum Brett `zu` vor, sonst zurueck/zittern).
+  function wsiHaltung(m,u,q,mitte){
+    if(!m||m.u!==u)return null;
+    const e=Math.min(1,m.q/0.35,(WSI.dauerS-m.q)/0.35), dx=mitte[0]-q[0], dy=mitte[1]-q[1], l=Math.hypot(dx,dy)||1;
+    const zittern=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
+    const vor=m.gut?(m.attr==="charisma"?0:16):(zittern?0:-13);
+    return {dx:dx/l*vor*e+(zittern?Math.sin(buehneT*38)*3.4*e:0), dy:dy/l*vor*e*(u.side===1?0.3:1)+(m.gut||zittern?0:6*e),
+      jubel:m.gut&&m.attr==="charisma", pose:!m.gut&&m.attr==="dexterity"&&m.q<0.9?"treffer":null, prog:m.q};
+  }
+  // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
   // docs/design/showcase-talentshow-konzept-17-09.md, Abschnitt 5, "PR S0 — Geruest und
   // Act-Ableitung". Diese PR ist die erste von vieren (S0-S3) und baut NUR das Geruest:
@@ -59111,6 +59221,14 @@ function hypot(...werte) {
       return {t,a,b,st,zug,ende,endeP,blatt,note};
     });
     const blasen=[], nervListe=[];
+    // Werte sichtbar (45-18): aus dem gerade ausgefuehrten Zug der gezeigten Bretter; hoechstens eine Aussage.
+    if(!szene&&!gross)wsiMelde(gezeigt.flatMap(G=>{
+      if(!G.zug||G.zug.p<1||G.ende||(fokusI>=0&&G.t.i!==fokusI))return [];   // nur, was die Kamera gerade zeigt
+      const u=G.st.halb%2===1?G.a:G.b;
+      return wsiSchachZug(art,u,G.t.i+":"+G.st.partieNr+":"+G.st.halb);
+    }));
+    const wsi=szene||gross?null:wsiAktiv();
+    let wsiOrt=null;
     for(const G of gezeigt.slice().sort((p,q)=>(p.t.x+p.t.y)-(q.t.x+q.t.y))){
       const {t,a,b,st,zug,ende,endeP,blatt,note}=G;
       const mitte=P(t.x,t.y,SCI.TISCH), licht=sciMomentStaerke(t.i);
@@ -59134,10 +59252,13 @@ function hypot(...werte) {
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
-        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
+        const h=o||ende?null:wsiHaltung(wsi,u,q,mitte);
+        const x=q[0]+(o?o.dx||0:h?h.dx:zittern), y=q[1]+(o?o.dy||0:h?h.dy:0);
+        const pose=(o&&o.pose)||(h&&h.pose);
+        if(pose)schDsFigur(u,x,y,k8,farben[seite],pose,o&&o.pose?o.prog:h.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite)||!!(h&&h.jubel));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
+        else if(h)wsiOrt=[x,y-122];
+        else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -59166,13 +59287,12 @@ function hypot(...werte) {
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
-        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        wsiOrt=[q[0],y+24];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene||gross?[]:gezeigt){
+    for(const G of szene||gross||wsi?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -59204,6 +59324,9 @@ function hypot(...werte) {
     });
     if(!szene&&!fiImHud())sciBrettListe(art,paare,farben);
     schDsKopf(szene,F,farben);
+    // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
+    const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,Math.max(1.1,Math.min(1.5,z*0.75)),{l:8,r:fiImHud()?W-8:W-230,o:Math.max(64,F.o+40),u:F.u-SCI.TAFEL_H-6}); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
@@ -59218,6 +59341,7 @@ function hypot(...werte) {
     ctx.restore();
   }
   function sondenSchachIso(){ return {
+    wsiStand:()=>{ const m=wsiAktiv(); return m?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz, t:buehneT}:null; },
     schachBild:(m)=>{ const vorher=sciWunsch; sciWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     schachIsoStand:()=>{ if(!schachIsoAktiv()||!TEILNEHMER.length)return null;
       const w=schachWelleJetzt(), bretter=w?w.bretter:[schachFokus];

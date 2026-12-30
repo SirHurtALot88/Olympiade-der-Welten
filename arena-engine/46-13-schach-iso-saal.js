@@ -500,6 +500,14 @@
       return {t,a,b,st,zug,ende,endeP,blatt,note};
     });
     const blasen=[], nervListe=[];
+    // Werte sichtbar (45-18): aus dem gerade ausgefuehrten Zug der gezeigten Bretter; hoechstens eine Aussage.
+    if(!szene&&!gross)wsiMelde(gezeigt.flatMap(G=>{
+      if(!G.zug||G.zug.p<1||G.ende||(fokusI>=0&&G.t.i!==fokusI))return [];   // nur, was die Kamera gerade zeigt
+      const u=G.st.halb%2===1?G.a:G.b;
+      return wsiSchachZug(art,u,G.t.i+":"+G.st.partieNr+":"+G.st.halb);
+    }));
+    const wsi=szene||gross?null:wsiAktiv();
+    let wsiOrt=null;
     for(const G of gezeigt.slice().sort((p,q)=>(p.t.x+p.t.y)-(q.t.x+q.t.y))){
       const {t,a,b,st,zug,ende,endeP,blatt,note}=G;
       const mitte=P(t.x,t.y,SCI.TISCH), licht=sciMomentStaerke(t.i);
@@ -523,10 +531,13 @@
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
-        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
+        const h=o||ende?null:wsiHaltung(wsi,u,q,mitte);
+        const x=q[0]+(o?o.dx||0:h?h.dx:zittern), y=q[1]+(o?o.dy||0:h?h.dy:0);
+        const pose=(o&&o.pose)||(h&&h.pose);
+        if(pose)schDsFigur(u,x,y,k8,farben[seite],pose,o&&o.pose?o.prog:h.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite)||!!(h&&h.jubel));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
+        else if(h)wsiOrt=[x,y-122];
+        else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -555,13 +566,12 @@
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
-        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        wsiOrt=[q[0],y+24];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene||gross?[]:gezeigt){
+    for(const G of szene||gross||wsi?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -593,6 +603,9 @@
     });
     if(!szene&&!fiImHud())sciBrettListe(art,paare,farben);
     schDsKopf(szene,F,farben);
+    // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
+    const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,Math.max(1.1,Math.min(1.5,z*0.75)),{l:8,r:fiImHud()?W-8:W-230,o:Math.max(64,F.o+40),u:F.u-SCI.TAFEL_H-6}); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
@@ -607,6 +620,7 @@
     ctx.restore();
   }
   function sondenSchachIso(){ return {
+    wsiStand:()=>{ const m=wsiAktiv(); return m?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz, t:buehneT}:null; },
     schachBild:(m)=>{ const vorher=sciWunsch; sciWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     schachIsoStand:()=>{ if(!schachIsoAktiv()||!TEILNEHMER.length)return null;
       const w=schachWelleJetzt(), bretter=w?w.bretter:[schachFokus];
