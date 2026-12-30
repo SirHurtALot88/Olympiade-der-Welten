@@ -4,7 +4,7 @@
  * SAISONSTAND, was Kacheln, Tabelle und rechte Spalte gemeinsam lesen. Kopfkachel, Hover und Spaltenkopf kommen aus den
  * Bausteinen der Bestenlisten (`app/foundation/bestenliste/teile.tsx`), damit beide Seiten gleich aussehen.
  */
-import { Wappen } from "@/app/foundation/bestenliste/teile";
+import { TipInhalt, Tz, Wappen } from "@/app/foundation/bestenliste/teile";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import type { SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
@@ -55,6 +55,15 @@ export const punkteWort = (n: number) => (n === 1 ? "Punkt" : "Punkte");
 export function TeamWappen({ team, className }: { team: Team; className?: string }) {
   const z = team.zeile;
   return <Wappen team={{ logoSrc: z.logoUrl ?? null, initials: z.logoInitials, name: z.teamName }} className={className ?? "bl-wp"} />;
+}
+
+/** Platzänderung seit dem letzten Spieltag: grünes ▲, rotes ▼, „–“ unverändert oder unbekannt. Eine Optik für Tabelle und die zehn Besten. */
+export function PlatzWechsel({ wechsel, vorPlatz, platz, name }: { wechsel: number | null; vorPlatz: number | null; platz: number; name: string }) {
+  return (
+    <Tz className={`mi ssn-wx ${wechsel != null && wechsel > 0 ? "hoch" : wechsel != null && wechsel < 0 ? "runter" : "bl-leise"}`} inhalt={wechsel == null ? null : <TipInhalt titel={`Veränderung · ${name}`} zeilen={[{ l: "Am Spieltag davor", w: `Platz ${vorPlatz}` }, { l: "Heute", w: `Platz ${platz}` }]} />}>
+      {wechsel == null || wechsel === 0 ? "–" : `${wechsel > 0 ? "▲" : "▼"}${Math.abs(wechsel)}`}
+    </Tz>
+  );
 }
 
 /** Rang als farbiges Kästchen (Farbe nach Anteil der besseren Plätze im Feld). */
