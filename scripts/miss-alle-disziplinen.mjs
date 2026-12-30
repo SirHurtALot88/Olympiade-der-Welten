@@ -157,6 +157,10 @@ const ZF_STRECKE_SCHALTER = zfStreckeArg ? zfStreckeArg.slice("--zeitfahren-stre
 // gilt "alt" (kein Kontakt, bit-gleich zu vorher), weil der Umschlag in der Messung fehlt.
 const bahnKontaktArg = roheArgs.find((a) => a.startsWith("--bahn-kontakt="));
 const BAHN_KONTAKT_SCHALTER = bahnKontaktArg ? bahnKontaktArg.slice("--bahn-kontakt=".length) : null;
+// --spurt-draengeln=neu|alt (30.12.): Messhebel `spurtDraengeln` des Motors (Draengeln mit Wirkung im Huerdenlauf). Ohne den Schalter gilt
+// "alt", weil der Umschlag in der Messung fehlt. Nur mit --ohne-cache messen.
+const drgArg = roheArgs.find((a) => a.startsWith("--spurt-draengeln="));
+const DRG_SCHALTER = drgArg ? drgArg.slice("--spurt-draengeln=".length) : null;
 // --zeitfahren-typ=flach|bergig|kopfstein|dirt|klassisch (14.12., Streckentypen): Messhebel `zeitfahrenTyp` des Motors (arena-engine/61-11). Ohne den
 // Schalter gilt die Klassik-Strecke (bit-gleich zu vorher), weil der Umschlag in der Messung fehlt.
 const zfTypArg = roheArgs.find((a) => a.startsWith("--zeitfahren-typ="));
@@ -184,7 +188,7 @@ const SPIELZEIT_SCHALTER = spielzeitArg ? spielzeitArg.slice("--spielzeit=".leng
 const GAST_MODUS = gastModusAusArgs(roheArgs);
 const GAST_SORTIERT = GAST_MODUS === "sym";
 const CACHE_SCHALTER = cacheSchalterAusArgs(roheArgs);
-const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--bahn-kontakt=") && !a.startsWith("--zeitfahren-typ=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
+const rest = roheArgs.filter((a) => !IST_CACHE_SCHALTER(a) && !IST_GAST_SCHALTER(a) && !a.startsWith("--dauer=") && !a.startsWith("--spielzeit=") && !a.startsWith("--basketball-format=") && !a.startsWith("--gewichtheben-format=") && !a.startsWith("--football-format=") && !a.startsWith("--takeshi-kurs=") && !a.startsWith("--buehne-inhalt=") && !a.startsWith("--zeitfahren-strecke=") && !a.startsWith("--bahn-kontakt=") && !a.startsWith("--spurt-draengeln=") && !a.startsWith("--zeitfahren-typ=") && !a.startsWith("--basketball-puste=") && !a.startsWith("--basketball-regel=") && !a.startsWith("--hockey-rollen=") && !a.startsWith("--hockey-modus=") &&!a.startsWith("--breaking-format=") && a !== "--einzelkader" && a !== "--node" && a !== "--bootstrap-unsicherheit" && !a.startsWith("--je-seite=") && !a.startsWith("--mutatoren=") && !a.startsWith("--kulisse=") && !IST_BUEHNE_SCHALTER(a) && !IST_STAFFEL_PAAR_SCHALTER(a) && !IST_KONTAKT_SCHALTER(a) && !IST_STRATEGIE_SCHALTER(a));
 const SPIELE = Number(rest[0] || 24);
 const NUR = rest.slice(1);
 
@@ -233,6 +237,7 @@ try {
   if (FB_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(FB_FORMAT_SCHALTER) : FB_FORMAT_SCHALTER);
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);
+  if (DRG_SCHALTER) await seite.evaluate((w) => window.__arena.spurtDraengeln(w), DRG_SCHALTER);
   if (BAHN_KONTAKT_SCHALTER) await seite.evaluate((w) => window.__arena.bahnKontakt(w), BAHN_KONTAKT_SCHALTER);
   if (ZF_TYP_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenTyp(w), ZF_TYP_SCHALTER.startsWith("{") ? JSON.parse(ZF_TYP_SCHALTER) : ZF_TYP_SCHALTER);
   if (TK_KURS_SCHALTER) await seite.evaluate((w) => window.__arena.takeshiKurs(w), TK_KURS_SCHALTER.startsWith("{") ? JSON.parse(TK_KURS_SCHALTER) : TK_KURS_SCHALTER);

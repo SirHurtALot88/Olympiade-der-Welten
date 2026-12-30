@@ -284,6 +284,7 @@
   }
   function zfSwRufZeichnen(liste,textF){
     const R=zfSwRennen(), r=R.ruf; if(!r||rennT>=r.bis||rennT<r.t0)return;
+    if(r.art!=="eigen"&&zfZrNahFrisch(r.u)){ R.ruf=null; R.sperre=0; R.satz=null; return; }   // Zuruf hat Vorrang: keine widersprechende Blase daneben
     const q=liste.find((m)=>m.u.id===r.u.id);
     const drin=q&&q.x>20&&q.x<W-20&&q.y>60&&q.y<H-60;
     if(!drin){ if(!r.gesehen){ R.ruf=null; R.sperre=0; R.satz=null; } return; }   // Sprecher nicht im Bild: kein Ruf (der Platz wird frei)

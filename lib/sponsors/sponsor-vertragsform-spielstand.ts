@@ -8,7 +8,8 @@ import type { GameState, TeamSponsorContract } from "@/lib/data/olyDataTypes";
 import { eigeneSponsorenAktivFuer } from "@/lib/resolve/eigene-sponsoren";
 import { geldRestFuer } from "@/lib/resolve/geld-rest";
 import { gueltigerSponsorStempel, sponsorSterneAktiv } from "@/lib/resolve/sponsor-regel";
-import { sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorSternGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorVertragsformAktivFuer } from "@/lib/resolve/sponsor-vertragsform";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import { ligageldAktiv } from "@/lib/sponsors/ligageld-spielstand";
@@ -39,8 +40,14 @@ export function profilMitBetraegen(gameState: GameState, teamId: string, profil:
   const w = basis ?? vertragsformBasis(gameState, teamId);
   if (w == null) return profil;
   const mix = sponsorMixAktivFuer(gameState);
-  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form, mix, profil.typWerte).bonusMax * 10) / 10;
-  return zielMax === profil.zielMax && Boolean(profil.mix) === mix ? profil : { ...profil, zielMax, ...(mix ? { mix: true } : {}) };
+  const gewicht = mix ? sponsorSternGewichtFuer(gameState) : SPONSOR_MIX.sternGewicht;
+  // Am Angebot steht das Gewicht nur, wenn es vom alten abweicht.
+  const sternGewicht = gewicht === SPONSOR_MIX.sternGewicht ? undefined : gewicht;
+  const zielMax = Math.round(vertragsformZahlen(w, profil.sterne, profil.form, mix, profil.typWerte, sternGewicht).bonusMax * 10) / 10;
+  if (zielMax === profil.zielMax && Boolean(profil.mix) === mix && profil.sternGewicht === sternGewicht) return profil;
+  const neu: SponsorSterneProfil = { ...profil, zielMax, ...(mix ? { mix: true } : {}), sternGewicht };
+  if (sternGewicht == null) delete neu.sternGewicht;
+  return neu;
 }
 
 /**

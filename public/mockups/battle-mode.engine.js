@@ -15683,6 +15683,166 @@ function hypot(...werte) {
       meldungen:d.protokoll.filter(e=>["abwinken","zoff","eigenrempler","ruhig","aufbau","wut","alleingang"].includes(e.art)).map(e=>[Math.round(e.t),e.art,e.a,e.b]),
       figuren:[...d.figuren.values()].map(f=>({name:f.name, seite:f.seite, frust:Math.round(f.frust), reizbar:Math.round(f.reizbar), reaktion:f.reaktion, eig:f.eig, mo:f.p&&f.p.mo, cw:!!(f.p&&f.p.cw)}))};
   }
+  // ==================== ZURUFE / EINGRIFFE DES MANAGERS: GEMEINSAMER KERN (30.12., docs/regeln/eingriffe-zurufe.md, docs/design/eingriffe-im-spiel-16-12.md) ====================
+  // Chris 30.12.: Zurufe wie "Angriff!" und "Bleib im Feld!", spaeter in ALLEN Disziplinen. Hier steht alles, was jede Disziplin gleich macht: Vorrat, Sperre, Hoer-Wurf, Rufliste,
+  // Haltung, Co-Trainer-Takt und die Bruecke zur App. Eine Disziplin meldet nur ihren ANSCHLUSS an (ZR_ANSCHLUSS["id"]={...}, Muster 61-12b). Ohne Anschluss oder ohne Stempel
+  // (Umschlag formatByDisciplineId.eingriffe="neu") liefert alles hier 1/falsch/null. Kein rr(), kein Math.random(), kein Feld an Figur-Objekten.
+  //
+  // GEZEIGT = GEBUCHT: gebucht wird Saat plus Rufliste. Ein Ruf ist {seite, e (Abschnitt: Etappe, Halbzeit ...), t (Spieluhr in Sim-s), art "zuruf"|"haltung"|"uebernahme", befehl, n (Figur-Name)}.
+  // Er wirkt, sobald die Spieluhr des Abschnitts t erreicht. Live haengt der Manager ihn 1 Anzeige-s IN DIE ZUKUNFT, darum rechnet der Nachlauf (Server) exakt dasselbe.
+  // Die Liste kommt mit `echterKader.zurufeByDisciplineId` (Spielstand) und ueberlebt jeden Neubau des Spiels.
+  // CO-TRAINER: eine Seite ohne Listen-Eintrag bis "jetzt" ruft selbst (KI und abwesende Menschen; gleicher Vorrat, gleiche Sperre, gleicher Hoer-Wurf). Wer zuschaut, uebernimmt
+  // ("uebernahme", befehl "selbst"; die App schickt das beim Anpfiff) und kann dem Co-Trainer das Rufen wiedergeben (befehl "co").
+  // Ein angenommener Ruf verfaellt nie still: beim Wirken zaehlen nur noch harte Gruende (im Ziel, nicht gestartet), nicht die Kraft.
+  const ZR=Object.freeze({
+    vorrat:3, sperreS:20, warteS:1, zeigS:3.0, kameraS:2.6, kiP:0.3,
+    // Hoer-Wurf: 70 % + (Professionalitaet - 50) x 0,5 Prozentpunkte, Naturell +-12, Kapitaen mit Fuehrung +5, geklemmt 30..95 %
+    hoerGrund:0.70, hoerProf:0.005, passt:0.12, kapitaen:0.05, hoerMin:0.30, hoerMax:0.95
+  });
+  const ZR_ANSCHLUSS={};                 // Disziplin-ID -> Anschluss
+  let ZR_QA=null;                        // Messhebel/Test: false = aus, true = an (auch ohne Umschlag), null = Regel
+  let zrAbKi=false;                      // true: kein Co-Trainer (nur Test/Sonde)
+  const zrListen={};                     // Disziplin -> Rufliste (Umschlag plus live gerufene)
+  let zrZ=null;                          // Stand des laufenden Spiels: genutzt, haltung, letzte, log
+  const zrE=new WeakMap();               // je Spiel-Abschnitt (Schluessel: Figurenliste): {fertig:Set, takt}
+  const zrMarken=new WeakMap();          // je Figur: letzter Ruf {befehl,t,hoert,wort?}
+  const zrA=()=>ZR_ANSCHLUSS[disc]||null;
+  const zrAn=()=>{
+    const A=zrA(); if(!A||!A.aktiv())return false;
+    if(ZR_QA!=null)return !!ZR_QA;
+    const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.eingriffe==="neu";
+  };
+  const zrListe=()=>{
+    let l=zrListen[disc];
+    if(!l){ const r=echterKader&&echterKader.zurufeByDisciplineId&&echterKader.zurufeByDisciplineId[disc]; l=zrListen[disc]=Array.isArray(r)?r.map(x=>({...x})):[]; }
+    return l;
+  };
+  // Neues Spiel (nicht: naechster Abschnitt)
+  function zrNeu(){ zrZ={genutzt:[[],[]], haltung:[null,null], letzte:[null,null], log:[]}; }
+  function zrSichern(){ return zrZ?{genutzt:zrZ.genutzt.map(a=>a.slice()),haltung:zrZ.haltung.slice(),letzte:zrZ.letzte.slice(),log:zrZ.log.slice()}:null; }
+  function zrZurueck(a){ zrZ=a?{genutzt:a.genutzt.map(x=>x.slice()),haltung:a.haltung.slice(),letzte:a.letzte.slice(),log:a.log.slice()}:null; }
+  const zrStand0=()=>{ if(!zrZ)zrNeu(); return zrZ; };
+  const zrAbschnittStand=(A)=>{ const k=A.figuren(); let E=zrE.get(k); if(!E){ E={fertig:new Set(),takt:-1}; zrE.set(k,E); } return E; };
+  const zrHaltung=(seite)=>zrAn()?(zrStand0().haltung[seite]||zrA().haltungStandard):null;
+  const zrVorrat=(seite)=>Math.max(0,ZR.vorrat-zrStand0().genutzt[seite].length);
+  const zrSperreBis=(seite)=>{ const l=zrStand0().letzte[seite], A=zrA(); return l&&l.e===A.abschnitt()?l.t+A.simVon(ZR.sperreS):0; };
+  const zrMarke=(u)=>zrMarken.get(u)||null;
+  function zrHoerChance(u,befehl){
+    const A=zrA(), p=A.spieler(u), w=(k)=>chaWert(p,k), n=A.naturell(befehl,w);
+    let c=ZR.hoerGrund+(w("PRO")-50)*ZR.hoerProf;
+    if(n.ja)c+=ZR.passt; if(n.nein)c-=ZR.passt;
+    const k=A.kapitaen(u.seite); if(k&&k!==u&&chaWert(A.spieler(k),"FUE")>=70)c+=ZR.kapitaen;
+    return Math.max(ZR.hoerMin,Math.min(ZR.hoerMax,c));
+  }
+  const zrHoerWort=(c)=>c>=0.85?"hört fast immer":c>=0.70?"hört meist":c>=0.50?"mal so, mal so":"hört selten";
+  // Ist der Ruf jetzt moeglich? null = ja, sonst Grund (Anzeige und Rechnung lesen dieselbe Funktion). "frei" = Haltungswechsel, waehrend die Uhr steht (t=0).
+  function zrGrund(seite,r,wirken){
+    if(!zrAn())return "Zurufe sind aus";
+    if(r.art==="uebernahme")return null;
+    const A=zrA(), Z=zrStand0(), frei=r.art==="haltung"&&r.t===0;
+    if(r.art==="haltung"){
+      const h=A.haltungen(); if(!h||!h[r.befehl])return "gibt es hier nicht";
+      if((Z.haltung[seite]||A.haltungStandard)===r.befehl)return "gilt schon";
+    } else if(r.art==="zuruf"){
+      if(!A.befehle()[r.befehl])return "passt jetzt nicht";
+      const u=A.figur(seite,r.n); if(!u)return "kein Spieler";
+      const g=A.grund(u,r.befehl,r.t,wirken); if(g)return g;
+    } else return "unbekannt";
+    if(frei)return null;
+    if(zrVorrat(seite)<=0)return "Vorrat leer";
+    if(r.t<zrSperreBis(seite))return "Sperre";
+    return null;
+  }
+  function zrWirkt(r,quelle){
+    const A=zrA(), seite=r.seite, frei=r.art==="haltung"&&r.t===0, t=A.uhr();
+    if(zrGrund(seite,{...r,t:frei?0:t},true)!=null)return false;
+    if(r.art==="uebernahme")return true;
+    const Z=zrStand0();
+    if(!frei){ Z.genutzt[seite].push({e:A.abschnitt(),t}); Z.letzte[seite]={e:A.abschnitt(),t}; }
+    let u=null, hoert=true, folge=null;
+    if(r.art==="haltung")Z.haltung[seite]=r.befehl;
+    else {
+      u=A.figur(seite,r.n);
+      hoert=kernHash(A.saat(),chaNamenZahl(u.n)^Math.imul(A.abschnitt()+1,7919),Math.round(t*60)+r.befehl.length*131)<zrHoerChance(u,r.befehl);
+      zrMarken.set(u,{befehl:r.befehl,t,hoert});
+      if(hoert)folge=A.wirke(u,r.befehl)||null;
+    }
+    const wort=r.art==="haltung"?A.haltungen()[r.befehl]:A.alleBefehle[r.befehl];
+    Z.log.push({e:A.abschnitt(),t,seite,n:u?u.n:null,art:r.art,befehl:r.befehl,hoert,wer:quelle,...(folge?{folge}:{})});
+    if(!stumm)A.zeige({seite,u,wort,hoert,quelle,uebrig:zrVorrat(seite)});
+    return true;
+  }
+  // Coacht die Seite selbst? Es zaehlt ihr letzter Eintrag (bis `alle`: auch wartende)
+  const zrMensch=(seite,alle)=>{
+    const A=zrA(), e=A.abschnitt(), t=A.uhr(); let l=null;
+    for(const x of zrListe()){ if(x.seite===seite&&(alle||x.e<e||(x.e===e&&x.t<=t)))l=x; }
+    return !!l&&!(l.art==="uebernahme"&&l.befehl==="co");
+  };
+  // Jeder Rechenschritt der Disziplin: faellige Rufe, dann (einmal je Anzeige-Sekunde) der Co-Trainer
+  function zrSchritt(){
+    if(!zrAn())return;
+    const A=zrA(); zrStand0(); const E=zrAbschnittStand(A), e=A.abschnitt(), t=A.uhr();
+    for(const r of zrListe()){ if(r.e!==e||E.fertig.has(r)||r.t>t)continue; E.fertig.add(r); zrWirkt(r,"manager"); }
+    const takt=Math.floor(t/A.simVon(1));
+    if(takt===E.takt)return;
+    E.takt=takt; if(zrAbKi||t<=A.simVon(4))return;
+    for(const seite of [0,1]){
+      if(zrMensch(seite)||zrVorrat(seite)<=0||t<zrSperreBis(seite))continue;
+      if(kernHash(A.saat(),seite*977+e*7919,takt)>=ZR.kiP)continue;
+      A.ki(seite,(r)=>{ const x={seite,e,t:A.uhr(),...r}; if(zrGrund(seite,x)!=null)return false; return zrWirkt(x,"cotrainer"); });
+    }
+  }
+  // ---- BRUECKE ZUR APP (window.__arena.zurufStand / zuruf / zurufeSetzen) ----
+  function zrBrueckeStand(){
+    if(!zrAn())return {an:false};
+    const A=zrA(), Z=zrStand0(), befehle=A.befehle(), t=A.uhr();
+    return {an:true, disziplin:disc, abschnitt:A.abschnitt(), abschnittName:A.abschnittName(), t, fertig:A.vorbei(), pause:A.pause(), befehle, haltungen:A.haltungen(), vorratMax:ZR.vorrat,
+      seiten:[0,1].map(seite=>({seite, name:VEREIN[seite]?VEREIN[seite].name:"", vorrat:zrVorrat(seite), sperreS:Math.max(0,Math.ceil(A.anzeigeS(Math.max(0,zrSperreBis(seite)-t)))), haltung:Z.haltung[seite]||A.haltungStandard, mensch:zrMensch(seite,true),
+        figuren:A.liste(seite).map(u=>({...A.karte(u), n:u.n,
+          befehle:Object.fromEntries(Object.keys(befehle).map(b=>[b,{hoert:zrHoerWort(zrHoerChance(u,b)),grund:zrGrund(seite,{art:"zuruf",befehl:b,n:u.n,t:t+A.simVon(ZR.warteS)})}]))}))})),
+      log:Z.log.slice(-6)};
+  }
+  // Manager ruft live: haengt den Ruf in die Zukunft und gibt ihn zurueck (die App speichert genau diesen Eintrag)
+  function zrRufen(seite,ruf){
+    if(!zrAn())return {fehler:"Zurufe sind aus"};
+    const A=zrA(); if(A.vorbei())return {fehler:"Das Spiel ist vorbei"};
+    const t=A.uhr(), r={seite,e:A.abschnitt(),t:ruf.art==="uebernahme"?t:(ruf.art==="haltung"&&A.pause()?0:t+A.simVon(ZR.warteS)),art:ruf.art,befehl:ruf.befehl||"",n:ruf.n||null};
+    const grund=zrGrund(seite,r); if(grund!=null)return {fehler:grund};
+    const frei=r.art==="haltung"&&r.t===0, l=zrListe();
+    // ein schon wartender Ruf derselben Seite sperrt wie ein gewirkter
+    if(r.art!=="uebernahme"&&!frei&&l.some(x=>x.seite===seite&&x.e===r.e&&x.art!=="uebernahme"&&x.t>t))return {fehler:"Sperre"};
+    l.push(r);
+    if(A.vorRuf)A.vorRuf();
+    if(frei){ zrAbschnittStand(A).fertig.add(r); zrWirkt(r,"manager"); }
+    return {ruf:{...r}};
+  }
+  // Rufe von ausserhalb (anderer Mensch, Neuladen): neue uebernehmen. Liegt einer in der Vergangenheit, meldet `neuBauen` (die App baut den Motor neu auf).
+  function zrSetzen(liste){
+    if(!zrAn()||!Array.isArray(liste))return {neu:0,neuBauen:false};
+    const A=zrA(), l=zrListe(), key=(x)=>[x.seite,x.e,x.t,x.art,x.befehl,x.n].join("|"), da=new Set(l.map(key));
+    let neu=0, alt=false;
+    for(const x of liste){ if(da.has(key(x)))continue; l.push({...x}); neu++; if(x.e<A.abschnitt()||(x.e===A.abschnitt()&&x.t<=A.uhr()))alt=true; }
+    return {neu,neuBauen:alt&&A.uhr()>0};
+  }
+  function zrQa(q){ if(q&&"an" in q)ZR_QA=q.an; if(q&&"cotrainer" in q)zrAbKi=q.cotrainer===false; if(q&&"liste" in q)zrListen[disc]=q.liste?q.liste.map(x=>({...x})):[]; return {an:ZR_QA,cotrainer:!zrAbKi,liste:zrListe().slice()}; }
+  // ---- BILD (gemeinsam): Ruf-Wellen am Boden und Etikett ueber dem Kopf. `marken` = {befehl:[WORT, Farbe]}; die Disziplin liefert Fusspunkt, Figurhoehe und Etikett-Platz. ----
+  function zrZeichneMarke(o){
+    const {x,fy,fh,farbe,txt,frisch,alter,gehoert,etikett}=o;
+    ctx.save(); ctx.lineCap="round";
+    if(frisch){
+      for(let i=0;i<3;i++){ const q=(alter+i/3)%1; ctx.globalAlpha=(1-q)*0.85; ctx.strokeStyle=farbe; ctx.lineWidth=Math.max(2,0.035*fh);
+        ctx.beginPath(); ctx.ellipse(x,fy,(0.2+q*0.55)*fh,(0.1+q*0.28)*fh,0,0,Math.PI*2); ctx.stroke(); }
+    } else { ctx.globalAlpha=0.85; ctx.strokeStyle=farbe; ctx.lineWidth=Math.max(2,0.03*fh); ctx.setLineDash([6,5]); ctx.beginPath(); ctx.ellipse(x,fy,0.26*fh,0.13*fh,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.globalAlpha=1;
+    if(etikett){
+      const fs=Math.max(12,Math.round(0.17*fh)); ctx.font="800 "+fs+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const w=ctx.measureText(txt).width+fs, h=Math.round(fs*1.3), p=etikett(w,h);
+      ctx.fillStyle="rgba(12,14,20,0.88)"; ctx.fillRect(Math.round(p.x-w/2),Math.round(p.y-h/2),Math.round(w),h);
+      ctx.strokeStyle=farbe; ctx.lineWidth=2; if(!gehoert)ctx.setLineDash([4,3]); ctx.strokeRect(Math.round(p.x-w/2)+0.5,Math.round(p.y-h/2)+0.5,Math.round(w),h); ctx.setLineDash([]);
+      ctx.fillStyle=farbe; ctx.fillText(txt,p.x,p.y+1);
+    }
+    ctx.restore();
+  }
   // ===================================================================================
   // DAS BUeHNE-CHASSIS.
   //
@@ -33147,6 +33307,13 @@ function hypot(...werte) {
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
     return f==="schicht";
   }
+  // DAS SEIL / TAUZIEHEN (30.12.): gezogen ueber den Umschlag `gewichthebenFormat:"seil"` (nur neue Spiele, lib/resolve/tauziehen.ts)
+  // oder ueber den Messhebel `gewichthebenFormat("seil")`.
+  function ghSeilGewaehlt(){
+    if(GH_FORMAT_EXPLIZIT!=null)return GH_FORMAT_EXPLIZIT==="seil";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
+    return f==="seil";
+  }
   function ghSandsackFlag(){
     const f=BUEHNE_FLAGS.gewichthebenSandsack;
     if(f>0)return f;
@@ -34527,7 +34694,7 @@ function hypot(...werte) {
     hebenLetzteAktivNr=null; hebenBauchbindeSeitMs=0; hebenBauchbindeBisMs=0;
     hebenZwischenstandGezeigt.clear(); hebenZwischenstandDuell=null; hebenZwischenstandSeitMs=0; hebenZwischenstandBisMs=0;
     hebenKreideKnallBisT=-Infinity;
-    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
+    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null; SEIL=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
     duellQueueNacheinander=false; schachRemisPlan=null; schachWellen=null;
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
@@ -34819,6 +34986,7 @@ function hypot(...werte) {
     // (docs/design/gewichtheben-sandsack-wegc-parallel-stationen-05-10.md), s. baueSandsackParallel().
     // DIE SCHICHT (29.11.): Aufstellungs-Slot je Spieler fuer die Solo-Duelle (Slot i gegen Slot i), nur im Schicht-Format.
     if(art.heben&&ghSandsackFlag()===10)[mineGeordnet,gegnerGeordnet].forEach((arr,side)=>arr.forEach((p,i)=>{ const t=TEILNEHMER.find(x=>x.side===side&&x.n===p.n); if(t)t.schichtSlot=i; }));
+    if(art.heben&&ghSeilGewaehlt()){ baueSeil(art,mine,gegner); return; }
     if(art.heben&&ghSandsackFlag()>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }
@@ -39627,6 +39795,236 @@ function hypot(...werte) {
    };
   }
 
+  // ==================== GEWICHTHEBEN: DAS SEIL, MODELL (30.12.) ====================
+  // Mockup A „Das Seil“: beide Teams an EINEM Seil, Fahne in der Mitte; wer sie ueber die eigene Linie zieht, gewinnt den Zug.
+  // DREI Zuege: 1 alle am Seil, 2 Einzelduell (je Team der staerkste, frischeste Zieher), 3 Entscheidung mit neuer Aufstellung.
+  // Alle drei werden gezogen, es gewinnt die Seite mit mehr Zuegen. Erreichbar NUR ueber window.__arena.gewichthebenFormat("seil"),
+  // kein Stempel, keine Ziehung: ohne den Hebel laeuft jede Zeile wie vorher.
+  // Das ganze Spiel wird beim Bau gerechnet (SEIL.bilder je 0,1 s) und vom Bild nur abgelesen: Bild = Wertung. Kein rr(), nur kernHash.
+  // MATRIX ohne Speed (Tausch 6 % Speed gegen Power fuer neue Spiele; Pp 8,7/15,6 am 30.12., alte Matrix 20/22): Power 34 Zugkraft (mit Biss, Wille, Gesundheit gemischt) · Charisma 23 Takt beim Ruck · Gesundheit 16
+  // Stand und Puste · Entschlossenheit 12 Biss · Wille 7 Griff · Geschick 6 Stand gegen Ausrutschen · Ausdauer 2 Erholung.
+  let SEIL=null;
+  const SEIL_KONF=Object.freeze({dt:0.1, takt:2.4, tempo:0.2,
+    abstand:0.82, vorn:1.15,          // Meter: Abstand der Zieher am Seil, vorderster Zieher zur Fahne
+    rammWeg:1.3, rammReichweite:1.4, // s je Richtung, Meter bis zum Treffer (Naehe-Regel)
+    pause:4.0, nach:2.8              // s Aufstellungs-Pause vor Zug 2/3 und Nachlauf je Zug (Verlierer wird nach vorn gerissen)
+  });
+  const SEIL_ZUEGE=Object.freeze([
+    Object.freeze({art:"alle", name:"Alle am Seil", ziel:3.0, maxZeit:36}),
+    Object.freeze({art:"duell", name:"Einzelduell", ziel:2.0, maxZeit:22}),
+    Object.freeze({art:"entscheidung", name:"Entscheidung", ziel:3.0, maxZeit:36})
+  ]);
+  const SEIL_WORT=Object.freeze({ziehen:"ZIEHT", ruck:"HAU-RUCK!", stemmen:"STEMMT", nachlassen:"LÄSST NACH"});
+  const seilW=(a,b)=>kernHash(seed|0,a,b);
+  function seilKraefte(u){
+    const a=u.attr||{}, w=(k)=>Math.max(1,Math.min(99,a[k]==null?40:a[k]));
+    return {zug:w("power")*0.55+w("determination")*0.2+w("will")*0.15+w("health")*0.1, takt:w("charisma"), stand:w("health")*0.65+w("dexterity")*0.35,
+      puste:w("health")*0.75+w("stamina")*0.25, biss:w("determination"), griff:w("will")*0.6+w("dexterity")*0.4, erholung:w("stamina")*0.4+w("health")*0.6};
+  }
+  function baueSeil(art,mine,gegner){
+    const K=SEIL_KONF, dt=K.dt;
+    const teams=[0,1].map(side=>{
+      const leute=TEILNEHMER.filter(u=>u.side===side);
+      // Aufstellung: der Kraeftigste hinten als Anker (Tendenz, keine Rolle mit Deckel); Reihenfolge 0 = vorn an der Fahne.
+      const reihe=leute.map(u=>({u,k:seilKraefte(u),cw:((side===0?mine:gegner).find(p=>p.n===u.n)||{}).cw||null})).sort((x,y)=>x.k.zug-y.k.zug||x.u.id-y.u.id);
+      reihe.forEach((z,i)=>{ z.platz=i; z.puste=100; z.arbeit=0; z.abgeloest=false; z.sturz=null; z.gang=null; z.griffAus=0; z.duell=false; });
+      const ansager=reihe.slice().sort((x,y)=>y.k.takt-x.k.takt||x.u.id-y.u.id)[0]||null;
+      return {side, reihe, ansager, aktion:"ziehen", rammbockDa:false, ramm:null};
+    });
+    const bilder=[], ereignisse=[], zuege=[];
+    let t=0, zi=0;
+    const meld=(typ,o)=>{ ereignisse.push(Object.assign({t:+t.toFixed(2),zi,typ},o||{})); };
+    const agg=(z)=>z.cw&&typeof z.cw.AGG==="number"?z.cw.AGG:50;
+    const frei=(z)=>!z.sturz&&!z.gang&&t>=z.griffAus;
+    const posRel=(z)=>K.vorn+z.platz*K.abstand;   // Abstand zur Fahne entlang des Seils
+    for(zi=0;zi<SEIL_ZUEGE.length;zi++){
+      const Z=SEIL_ZUEGE[zi], duell=Z.art==="duell";
+      // PUSTE zwischen den Zuegen: Erholung aus Ausdauer und Gesundheit.
+      if(zi>0)for(const T of teams)for(const z of T.reihe)z.puste=Math.min(100,z.puste+40+z.k.erholung*0.35);
+      for(const T of teams){ T.rammbockDa=false; T.ramm=null; T.aktion="ziehen"; for(const z of T.reihe){ z.abgeloest=false; z.sturz=null; z.gang=null; z.griffAus=0; z.duell=false; } }
+      // ENTSCHEIDUNG: neue Aufstellung -- wer jetzt am meisten Kraft UEBRIG hat, geht nach hinten als Anker.
+      if(Z.art==="entscheidung")for(const T of teams){
+        const reihe=T.reihe.slice().sort((a,b)=>a.k.zug*(0.5+a.puste/200)-b.k.zug*(0.5+b.puste/200)||a.u.id-b.u.id);
+        reihe.forEach((z,i)=>{ z.platz=i; });
+      }
+      // EINZELDUELL: je Team der staerkste, frischeste Zieher.
+      let duellanten=null;
+      if(duell){
+        duellanten=teams.map(T=>T.reihe.slice().sort((a,b)=>b.k.zug*(0.5+b.puste/200)-a.k.zug*(0.5+a.puste/200)||a.u.id-b.u.id)[0]);
+        duellanten.forEach(z=>{ z.duell=true; });
+      }
+      const dabei=(T)=>duell?T.reihe.filter(z=>z.duell):T.reihe;
+      const vorne=(T)=>dabei(T).slice().sort((a,b)=>a.platz-b.platz).find(z=>!z.gang&&!z.sturz)||null;
+      const anker=teams.map(T=>T.reihe.slice().sort((a,b)=>b.platz-a.platz)[0]);
+      let x=0, sieger=null, takt=-1, zt=0;
+      // BILD: x = Fahne in m (negativ = Seite 0 vorn), s = Abstand zur Fahne, bank = steht neben der Bahn und feuert an.
+      const bild=(ph,extra)=>{
+        const verl=sieger==null?null:1-sieger, k=ph==="ende"?Math.min(1,extra/0.9):0;
+        bilder.push({x:+x.toFixed(3), zi, ph, akt:[teams[0].aktion,teams[1].aktion], phase:+(zt%K.takt).toFixed(2), takt,
+          z:teams.map(T=>T.reihe.map(z=>{
+            const bank=duell&&!z.duell;
+            let s=z.gang&&!z.gang.ramm?z.gang.a+(z.gang.b-z.gang.a)*Math.min(1,(t-z.gang.von)/(z.gang.bis-z.gang.von)):duell&&z.duell?K.vorn:posRel(z);
+            let sturz=z.sturz?{p:(t-z.sturz.von)/(z.sturz.bis-z.sturz.von),art:z.sturz.art}:null;
+            // NACH DEM ZUG: die Verlierer werden nach vorn gerissen und liegen.
+            if(ph==="ende"&&verl===T.side&&!bank){ s=Math.max(0.6,s-k*0.7); sturz={p:Math.min(0.6,0.05+k*0.55),art:"nach vorn"}; }
+            return {id:z.u.id, s:+s.toFixed(3), puste:Math.round(z.puste), im:!!z.imTakt&&T.aktion==="ruck", sturz, bank,
+              jubel:ph==="ende"&&sieger===T.side, gang:z.gang?(z.gang.ramm?"ramm":"wechsel"):null, lose:ph==="zug"&&t<z.griffAus, arbeit:+z.arbeit.toFixed(1)};
+          })),
+          ramm:teams.map(T=>T.ramm&&ph==="zug"?{id:T.ramm.l.u.id, ziel:T.ramm.ziel.u.id, p:Math.max(0,Math.min(1,(t-T.ramm.von)/K.rammWeg)), zurueck:Math.max(0,Math.min(1,(t-T.ramm.trifft-0.5)/K.rammWeg)), treffer:T.ramm.getroffen}:null)});
+      };
+      // PAUSE vor Zug 2 und 3: Aufstellung wird gezeigt, noch zieht niemand.
+      meld("aufstellen",{was:Z.art, wer:duellanten?duellanten.map(z=>z.u.n):anker.map(z=>z.u.n)});
+      const pause=zi===0?1.6:K.pause;
+      for(let i=0;i<Math.round(pause/dt);i++){ bild("pause",0); t+=dt; }
+      const von=t;
+      meld("start",{was:Z.art});
+      while(zt<Z.maxZeit&&sieger==null){
+        const neuTakt=Math.floor(zt/K.takt);
+        if(neuTakt!==takt){
+          takt=neuTakt;
+          const tk=takt+zi*100;
+          // ENTSCHEIDUNG je Team und Takt: aus Lage (Fahne, Puste) und Ansager, gewuerfelt aus der Spielsaat.
+          for(const T of teams){
+            const L=dabei(T), vor=T.side===0?-x:x, puste=L.reduce((s,z)=>s+z.puste,0)/Math.max(1,L.length);
+            const an=duell?L[0]:T.ansager, mut=an?(agg(an)-50)/100:0;
+            const g={ziehen:1.0, ruck:takt<1?0:(puste>40?0.75+mut+Math.max(0,-vor)*0.15:0.15), stemmen:puste<55?1.2:(vor>1?0.55:0.15), nachlassen:takt<2?0:0.14+(an?(an.k.griff-50)/400:0)};
+            const summe=g.ziehen+g.ruck+g.stemmen+g.nachlassen;
+            let w=seilW(1000+tk,T.side)*summe, wahl="ziehen";
+            for(const k of ["ziehen","ruck","stemmen","nachlassen"]){ if(w<g[k]){ wahl=k; break; } w-=g[k]; }
+            T.aktion=wahl;
+            // RUCK: jeder trifft den Takt oder nicht (Ansager-Charisma fuehrt, das eigene Charisma und der Biss helfen).
+            for(const z of T.reihe){
+              const p=Math.max(0.15,Math.min(0.95,0.22+(an?an.k.takt:40)*0.003+z.k.takt*0.0035+z.k.biss*0.001));
+              z.imTakt=wahl==="ruck"&&seilW(2000+tk,z.u.id)<p;
+            }
+            meld("aktion",{side:T.side,was:wahl,wer:an?an.u.n:null,mit:L.filter(z=>z.imTakt&&frei(z)).length});
+          }
+          // NACHLASSEN trifft einen RUCK: der Gegner zieht ins Leere und stolpert.
+          for(const T of teams){
+            const G=teams[1-T.side];
+            if(T.aktion!=="nachlassen"||G.aktion!=="ruck")continue;
+            meld("leer",{side:T.side,gegen:G.side});
+            for(const z of dabei(G)){
+              if(!frei(z))continue;
+              const p=Math.max(0.06,0.42-z.k.stand*0.0035)+(z.puste<40?0.1:0);
+              if(seilW(3000+tk,z.u.id)<p){ z.sturz={bis:t+1.8,von:t,art:"nach vorn"}; meld("sturz",{side:G.side,wer:z.u.n,grund:"ins Leere gezogen"}); }
+            }
+          }
+          for(const T of teams){
+            const G=teams[1-T.side];
+            for(const z of dabei(T)){
+              if(!frei(z))continue;
+              // AUSRUTSCHEN unter dem Ruck des Gegners.
+              if(G.aktion==="ruck"&&T.aktion!=="nachlassen"&&z.puste<70&&seilW(4000+tk,z.u.id)<Math.max(0.01,0.2-z.k.stand*0.0025)){
+                z.sturz={bis:t+2.0,von:t,art:"weg"}; meld("sturz",{side:T.side,wer:z.u.n,grund:"ausgerutscht"}); continue; }
+              // GRIFF rutscht bei leerer Puste.
+              if(z.puste<30&&seilW(5000+tk,z.u.id)<0.2*(1-z.k.griff/110)){ z.griffAus=t+1.4; meld("griff",{side:T.side,wer:z.u.n}); }
+            }
+            if(duell)continue;
+            // ABLOESUNG: der Vorderste ist leer und geht nach hinten durchatmen, die anderen ruecken auf.
+            const v=vorne(T);
+            if(v&&T.aktion!=="ruck"&&!v.abgeloest&&v.puste<34&&T.reihe.length>1&&frei(v)){
+              v.abgeloest=true; const alt=v.platz, neu=T.reihe.length-1;
+              v.gang={von:t,bis:t+2.4,a:K.vorn+alt*K.abstand,b:K.vorn+neu*K.abstand};
+              for(const z of T.reihe)if(z!==v&&z.platz>alt)z.platz--;
+              v.platz=neu; meld("abloesung",{side:T.side,wer:v.u.n});
+            }
+            // RAMMBOCK: das zurueckliegende Team, einmal je Zug. Der Laeufer laesst los und rennt den vordersten Gegner an.
+            const vor=T.side===0?-x:x;
+            if(!T.rammbockDa&&!T.ramm&&vor<-1.1&&T.reihe.length>2){
+              const l=T.reihe.filter(frei).sort((a,b)=>(b.k.biss+agg(b))-(a.k.biss+agg(a))||a.u.id-b.u.id)[0];
+              const ziel=vorne(G);
+              if(l&&ziel&&seilW(6000+tk,T.side)<0.18+(agg(l)+l.k.biss-100)/400){
+                T.rammbockDa=true; T.ramm={l,ziel,von:t,trifft:t+K.rammWeg,bis:t+K.rammWeg*2+0.5,getroffen:false};
+                l.gang={von:t,bis:T.ramm.bis,ramm:true}; meld("rammstart",{side:T.side,wer:l.u.n,ziel:ziel.u.n});
+              }
+            }
+          }
+        }
+        // RAMMBOCK: Treffer (beide stehen dann direkt voreinander, K.rammReichweite).
+        for(const T of teams){
+          const R=T.ramm; if(!R||R.getroffen||t<R.trifft)continue;
+          R.getroffen=true;
+          const p=Math.max(0.25,Math.min(0.85,0.55+(R.l.k.zug-R.ziel.k.stand)*0.006));
+          const sitzt=frei(R.ziel)&&seilW(6500+takt+zi*100,R.l.u.id)<p;
+          if(sitzt){ R.ziel.sturz={bis:t+2.2,von:t,art:"weg"}; R.l.arbeit+=7; }
+          meld("ramm",{side:T.side,wer:R.l.u.n,ziel:R.ziel.u.n,sitzt});
+        }
+        // KRAFT, Puste, Seil.
+        const kraft=[0,0], halt=[0,0], anteil=[new Map(),new Map()];
+        for(const T of teams){
+          const phase=zt%K.takt;
+          for(const z of T.reihe){
+            if(z.sturz&&t>=z.sturz.bis)z.sturz=null;
+            if(z.gang&&t>=z.gang.bis){ if(z.gang.ramm&&T.ramm&&T.ramm.l===z)T.ramm=null; z.gang=null; }
+            if(duell&&!z.duell){ z.puste=Math.min(100,z.puste+dt*2); continue; }
+            if(!frei(z)){ if(z.gang&&!z.gang.ramm)z.puste=Math.min(100,z.puste+dt*9); continue; }
+            const frisch=0.45+0.55*Math.sqrt(Math.max(0,z.puste)/100);
+            let m=1.0, verbrauch=3.6;
+            if(T.aktion==="stemmen"){ m=0.55; verbrauch=-(1.0+z.k.erholung*0.016); }
+            else if(T.aktion==="nachlassen"){ m=0.3; verbrauch=0.4; }
+            else if(T.aktion==="ruck"){
+              const fenster=phase>0.5&&phase<1.7;
+              m=fenster?(z.imTakt?1.75+z.k.takt*0.0035:0.75):0.7; verbrauch=fenster?7.5:2.2;
+            }
+            // Charisma feuert den eigenen Zug an (nicht nur im Ruck-Takt).
+            const f=(6+z.k.zug)*frisch*m*(0.62+z.k.takt/130);
+            kraft[T.side]+=f; anteil[T.side].set(z,f);
+            halt[T.side]+=(T.aktion==="stemmen"?z.k.stand*1.9:z.k.stand*0.45);
+            if(verbrauch>0)verbrauch*=Math.max(0.55,1.45-z.k.puste/110);
+            z.puste=Math.max(0,Math.min(100,z.puste-verbrauch*dt));
+          }
+        }
+        const F0=kraft[0], F1=kraft[1], netto=F0-F1, verlierer=netto>0?1:0;
+        // Stand und Fersen bremsen die Seite, die gerade gezogen wird.
+        const bremse=Math.max(0.3,1-halt[verlierer]/Math.max(1,dabei(teams[verlierer]).length)/190);
+        const v=K.tempo*netto/Math.max(1,F0+F1)*2.6*bremse;
+        // SCHLUSSPHASE: nach der Haelfte der Zugzeit gibt das Seil leichter nach; der Zug soll auf dem Seil entschieden werden.
+        x-=v*(1+Math.max(0,zt-Z.maxZeit*0.45)/9)*dt;   // Seite 0 zieht nach links (negativ), Seite 1 nach rechts
+        // ARBEIT je Spieler: was er an Kraft ins Seil bringt, mehr wert, wenn es sein Team gerade voranbringt.
+        // Halten (Gesundheit) zaehlt mit, wer voran zieht nur leicht mehr: der Beitrag haengt am Spieler, nicht am Spielverlauf.
+        for(const T of teams){
+          const voran=(T.side===0?v:-v)>0;
+          for(const [z,f] of anteil[T.side])z.arbeit+=(f+z.k.stand*(T.aktion==="stemmen"?0.55:0.2))*dt*(voran?1.06:0.95)*0.02;
+        }
+        t+=dt; zt+=dt;
+        if(Math.abs(x)>=Z.ziel){ sieger=x<0?0:1; }
+        bild("zug",0);
+      }
+      if(sieger==null&&Math.abs(x)>0.05)sieger=x<0?0:1;
+      const ende=t;
+      meld("ende",{side:sieger,x:+x.toFixed(2)});
+      for(const T of teams){ T.ramm=null; for(const z of T.reihe){ z.gang=null; z.sturz=null; } }
+      for(let i=0;i<Math.round(K.nach/dt);i++){ t+=dt; bild("ende",(i+1)*dt); }
+      zuege.push({art:Z.art, name:Z.name, ziel:Z.ziel, von:+von.toFixed(2), ende:+ende.toFixed(2), sieger, x:+x.toFixed(2),
+        duellanten:duellanten?duellanten.map(z=>z.u.n):null, anker:anker.map(z=>z.u.n)});
+    }
+    zi=SEIL_ZUEGE.length-1;
+    // SIEGER: mehr Zuege; bei Gleichstand (Zug ohne Sieger) die groessere gesamte Seilstrecke, sonst das Los.
+    const punkte=[0,1].map(sd=>zuege.filter(z=>z.sieger===sd).length), strecke=zuege.reduce((s,z)=>s+z.x,0);
+    const sieger=punkte[0]!==punkte[1]?(punkte[0]>punkte[1]?0:1):Math.abs(strecke)>0.01?(strecke<0?0:1):(seilW(9000,1)<0.5?0:1);
+    // SPIELERWERT: Zugarbeit je Zugzeit, auf 60 s gerechnet -- ein langes, enges Spiel hebt sonst alle ueber die Erwartung.
+    const zugzeit=zuege.reduce((s,z)=>s+(z.ende-z.von),0), faktor=60/Math.max(1,zugzeit);
+    for(const T of teams)for(const z of T.reihe){ z.u.runden=[]; z.u.aktuell=-1; z.u.summe=Math.round(z.arbeit*faktor); z.u.duellGewonnen=T.side===sieger; }
+    buehneQueue=[];
+    SEIL={faktor, t:0, T:+t.toFixed(2), bilder, ereignisse, zuege, sieger, punkte, teams:teams.map(T=>({side:T.side, namen:T.reihe.map(z=>z.u.n), ansager:T.ansager?T.ansager.u.n:null})), fertig:false, gemeldet:0};
+  }
+  const seilBildJetzt=()=>SEIL&&SEIL.bilder[Math.max(0,Math.min(SEIL.bilder.length-1,Math.floor(SEIL.t/SEIL_KONF.dt)))];
+  // Stand fuer Kopf/Endstand: gewonnene Zuege, ein Zug erst, wenn sein Ende gezeigt ist.
+  function seilStand(){ const s=SEIL; if(!s)return [0,0]; const aus=done||s.fertig;
+    return [0,1].map(sd=>s.zuege.filter(z=>z.sieger===sd&&(aus||s.t>=z.ende)).length); }
+  const seilArbeit=(u)=>{ const f=seilBildJetzt(); if(!f)return 0; const e=f.z[u.side].find(z=>z.id===u.id); return e?Math.round(e.arbeit*SEIL.faktor):0; };
+  // Zeit laeuft nur in der Szene (kein rr()). Ein Nachlauf von 3 s haelt das Siegerbild.
+  function stepSeil(dt){
+    if(!SEIL)return;
+    SEIL.t=Math.min(SEIL.T+3,SEIL.t+dt);
+    // SPIELVERLAUF: je Zug eine Zeile, sobald sein Ende gezeigt ist (nur Anzeige, kein rr()).
+    while(SEIL.gemeldet<SEIL.zuege.length&&SEIL.t>=SEIL.zuege[SEIL.gemeldet].ende){
+      const z=SEIL.zuege[SEIL.gemeldet++], wort="Zug "+SEIL.gemeldet+" ("+z.name+")";
+      feed(z.sieger==null?-1:z.sieger,wort+(z.sieger==null?": keiner holt ihn":": "+VEREIN[z.sieger].name+" holt ihn"),true);
+    }
+    if(SEIL.t>=SEIL.T+3)SEIL.fertig=true;
+  }
   // ================== SCHATZSUCHE: DER I-SPY-TICK-RECHNER (PR 1 + PR 2) ==================
   // I-Spy-Konzept (docs/design/i-spy-schatzsuche-konzept-21-09.md) Abschnitt 1, 1.4, 1.5,
   // 1.6, 2.1, 2.2, 3, 3.4 + Opus-Gegencheck (docs/design/i-spy-opus-gegencheck-21-09.md)
@@ -43049,7 +43447,7 @@ function hypot(...werte) {
     // sprang als Ganzes auf die Tafeln, "LETZTE MINUTE" und der 10..1-Countdown liefen eine
     // Minute zu frueh. Reine Anzeigezeit: jeder runden[]-Eintrag ist laengst gerechnet, kein rr(),
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
-    if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
+    if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)&&!(SEIL&&!SEIL.fertig)
       &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0)
       &&!(BB().showcase&&showcaseJuryHaelt())&&!(BB().duett&&typeof eisRegieHaelt==="function"&&eisRegieHaelt()))done=true;
   }
@@ -43299,6 +43697,7 @@ function hypot(...werte) {
     // false, dann erreicht dieser Zweig stepHeben() direkt darunter unveraendert.
     // WEG C PARALLEL (Stufe 3): die Flag-10-Schicht im echten Spiel. Nur mit gebauter Szene
     // (Live-Pfad, s. build()) — bei jedem anderen Flag und in jedem Messlauf ist sie null.
+    if(art.heben && SEIL){ stepSeil(dt); return; }
     if(art.heben && SANDSACK_PAR_SZENE){ stepSandsackParSzene(dt); return; }
     if(art.heben && sandsackVorschauAktiv && typeof stepSandsackVorschau==="function"){ stepSandsackVorschau(dt); return; }
     // <hash-aus> Iso-Eishalle (46-14): kurze Halte nach Sturz und Paarwertung, nur Anzeige
@@ -46076,6 +46475,12 @@ function hypot(...werte) {
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
       // Verletzungen und Begegnungen dieses Baus, gelesen bevor `M.zurueck()` neu aufbaut.
       const nachlese=buehneNachlese();
+      if(SEIL){
+        const S=SEIL, n=S.ereignisse.reduce((o,e)=>{const k=e.typ==="aktion"?e.was:e.typ; o[k]=(o[k]||0)+1; return o;},{});
+        const info={T:S.T, zuege:S.zuege.map(z=>({art:z.art, sieger:z.sieger, x:z.x, dauer:+(z.ende-z.von).toFixed(1)})), sieger:S.sieger, n};
+        M.zurueck(g);
+        return {disziplin:bd, seiten:S.punkte.slice(), boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
+      }
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
         // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
@@ -46132,6 +46537,7 @@ function hypot(...werte) {
       if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
       else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
       else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(m==="seil")GH_FORMAT_EXPLIZIT="seil";
       else if(typeof m==="object"){
         GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
         // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.
@@ -49606,6 +50012,9 @@ function hypot(...werte) {
       const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
+    } else if(BB().heben&&SEIL){
+      const rest=Math.ceil(Math.max(0,SEIL.T-SEIL.t)-1e-9);
+      document.getElementById("clock").textContent=Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){
       // WEG C PARALLEL (Stufe 3): die Schichtuhr zaehlt die verbleibende Zeit bis zur Hupe.
       const sz=SANDSACK_PAR_SZENE, tau=sspTau(sz), rest=done?0:(tau<0?sz.T:Math.max(0,sz.T-tau));
@@ -49771,6 +50180,8 @@ function hypot(...werte) {
       // Chris' Entscheidung (Task #74): Silo-kg, nicht Arbeitswert.
       // DIE SCHICHT (29.11.): Stand im gewaehlten Mass (Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot), wie Banner und Buchung.
       document.getElementById("score").textContent=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))).text;
+    } else if(BB().heben&&SEIL){
+      const z=seilStand(); document.getElementById("score").textContent=z[0]+" : "+z[1];
     } else if(BB().heben){
       // Der Punktestand zaehlt GEWONNENE DUELLE, wie Chris es wollte — bei sechs Slots
       // also bis 6:0, und ein 3:3 ist moeglich. Entschieden wird es dann ueber die
@@ -51389,6 +51800,7 @@ function hypot(...werte) {
     // gegated, s. Kommentar bei buehnenBewegung() oben -- bei jedem echten Spielstand false.
     // WEG C PARALLEL (Stufe 3): Buehnenbild der Schicht, nur mit gebauter Szene.
     // <hash-aus> Gewichtheben-Iso (46-15): Standard fuer Schicht und Hantel-Duell, alte Ansicht per ?hebeniso=0
+    if(art.heben&&SEIL){ seilZeichnen(); return; }
     if(art.heben&&hebenIsoAktiv()){ hebenIsoZeichnen(); return; }
     // </hash-aus>
     if(art.heben && SANDSACK_PAR_SZENE){ zeichneSandsackParBuehne(art); return; }
@@ -62302,12 +62714,378 @@ function hypot(...werte) {
   function sondenHebenIso(){ return {
     hebenBild:(m)=>{ const vorher=hbiWunsch; hbiWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     hebenIsoStand:()=>{ if(!hebenIsoAktiv()||!TEILNEHMER.length)return null;
+      if(SEIL)return {modus:"seil",t:SEIL.t,T:SEIL.T,fertig:!!SEIL.fertig,done,ereignisse:SEIL.ereignisse};
       const sz=SANDSACK_PAR_SZENE;
       if(sz)return {modus:"schicht",t:sz.t,abschnitt:sspAbschnitt(sz),tau:sspTau(sz),stand:sspStand(),fertig:!!sz.fertig,done};
       const zug=letzterHebenZug;
       return {modus:"hantel",duell:zug?zug.u.duellNr:0,phase:zug?zug.u.vizPhase:null,uebung:zug?zug.r.uebung:null,versuch:zug?zug.r.versuch:0,gueltig:zug?zug.r.gueltig:null,done,buehneT};
     }
   }; }
+  // </hash-aus>
+  // <hash-aus> GEWICHTHEBEN SEIL-BILD (30.12., Probe): reine Anzeige, liest nur SEIL (41-05), kein rr(), kein Feld an Teilnehmern.
+  // ==================== DAS SEIL: ISOMETRISCH, EIGENE KULISSE ====================
+  // Seilachse schraeg durch die Halle (Seite 0 oben links, Seite 1 unten rechts); Meter -> Bild ueber seilP(s, quer). Alle Figuren,
+  // beide Teams und das Seil sind zusammen im Bild; bei Sturz, Rammbock und Abloesung faehrt die Kamera nah an Akteur und Ziel.
+  const SEILB=Object.freeze({CX:620, Y0:322, K:64, STEIG:0.28, FIG:1.5});
+  const seilbSt={kam:null,letzteT:null};
+  const seilP=(s,quer)=>({x:SEILB.CX+s*SEILB.K-(quer||0)*SEILB.K*0.45, y:SEILB.Y0+s*SEILB.K*SEILB.STEIG+(quer||0)*SEILB.K*0.5});
+  const seilKurz=(n)=>String(n||"").split(" ")[0];
+  const seilKomma=(v)=>Math.abs(v).toFixed(1).replace(".",",");
+  // Ereignis -> [Dauer s, Zoom gegenueber dem Ruhebild]
+  const SEILB_FOKUS=Object.freeze({sturz:[1.8,1.5], ramm:[2.0,1.6], rammstart:[1.4,1.4], griff:[1.2,1.4], leer:[1.2,1.3]});
+  // Alle Figuren eines Bildes mit Meterposition: {side, id, u, s, quer, z, bild}
+  function seilbFiguren(f){
+    const out=[], ziel=SEIL.zuege[f.zi].ziel;
+    for(const side of [0,1]){
+      const dir=side===0?-1:1;
+      let bankNr=0;
+      for(const e of f.z[side]){
+        const u=TEILNEHMER.find(t=>t.side===side&&t.id===e.id); if(!u)continue;
+        // Bank (Einzelduell): neben der Bahn, feuert an; steht nicht am Seil.
+        // Hinter der Siegfahne aufgereiht: Fahne und Ziellinie bleiben frei.
+        if(e.bank){ out.push({side,id:e.id,u,s:dir*(ziel+1.3+bankNr*0.75),quer:-2.2,e,ramm:null}); bankNr++; continue; }
+        let s=f.x+dir*e.s, quer=0, ramm=null;
+        const R=f.ramm[side];
+        if(R&&R.id===e.id){
+          const zs=f.z[1-side].find(o=>o.id===R.ziel);
+          if(zs){ const zielS=f.x-dir*zs.s+dir*0.62, k=R.zurueck>0?1-R.zurueck:R.p;
+            s=s+(zielS-s)*k; quer=Math.sin(Math.min(1,k)*Math.PI)*0.9+(k>0.85?0.18:0); ramm={k, schlag:R.treffer&&R.zurueck===0, zurueck:R.zurueck>0}; }
+        } else if(e.gang==="wechsel"){ quer=1.0; }
+        out.push({side,id:e.id,u,s,quer,e,ramm});
+      }
+    }
+    return out;
+  }
+  // EIGENE KULISSE: freier Iso-Boden und eine Wand PARALLEL zum Seil (dahinter Publikum), damit keine Figur in einer Wand steht.
+  // (Die Ecken der Lastenlager-Halle aus 46-15 schnitten die lange Seilschraege.) Alles in Weltkoordinaten, gleiche Bilder wie dort.
+  function seilbKulisse(farben,kurz){
+    const boden=hbiBild("boden"), stein=hbiBild("stein"), WQ=-3.1, A=-24, B=24, HOCH=92;
+    ctx.fillStyle="#6b5a43"; ctx.fillRect(-1600,-900,4400,2800);
+    if(boden){ const m=32, t=HBI.T; ctx.save(); ctx.translate(SEILB.CX,SEILB.Y0); ctx.transform(t*0.5/m,t*0.25/m,-t*0.5/m,t*0.25/m,0,0);
+      ctx.fillStyle=ctx.createPattern(boden,"repeat"); ctx.fillRect(-90*m,-90*m,180*m,180*m); ctx.restore(); }
+    ctx.fillStyle="rgba(30,18,30,.34)"; ctx.fillRect(-1600,-900,4400,2800);
+    const a=seilP(A,WQ), b=seilP(B,WQ);
+    const flaeche=(h0,h1,fill)=>hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h1],[a.x,a.y-h1]],fill);
+    flaeche(HOCH,1100,"#0d0c10");
+    seilbTribuene(WQ,HOCH);
+    if(stein){ ctx.save(); hbiPoly(ctx,[[a.x,a.y],[b.x,b.y],[b.x,b.y-HOCH],[a.x,a.y-HOCH]]); ctx.clip();
+      ctx.translate(a.x,a.y-HOCH); ctx.transform(1,(b.y-a.y)/(b.x-a.x),0,1,0,0); ctx.scale(1,1); ctx.fillStyle=ctx.createPattern(stein,"repeat"); ctx.fillRect(0,0,b.x-a.x,HOCH); ctx.restore(); }
+    else flaeche(0,HOCH,"#4c4852");
+    flaeche(0,HOCH,"rgba(14,12,26,.5)"); flaeche(HOCH-12,HOCH,"#2a1f16"); flaeche(HOCH-14,HOCH-12,"#5a4330"); flaeche(0,10,"rgba(0,0,0,.45)");
+    for(let i=-7;i<=7;i++){
+      const q=seilP(i*2.6,WQ);
+      if(i%2===0){ const sd=i<0?0:1; hbiPoly(ctx,[[q.x-20,q.y-78],[q.x+20,q.y-64],[q.x+20,q.y-22],[q.x,q.y-18],[q.x-20,q.y-36]],farben[sd],"rgba(0,0,0,.6)",2);
+        hbiText(kurz[sd],q.x,q.y-50,"#f4ecd8",15,"center"); }
+      else hbiStelle("fackel",q.x,q.y+6,0.95,false,0.86);
+    }
+    // Publikum vor der Wand, Lagergut an ihrem Fuss
+    for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=hbiBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im||(i%9)===4)continue;
+      ctx.drawImage(im,Math.round(q.x-30),Math.round(q.y-32+((i%3)-1)*2),58,35); }
+  }
+  // RAENGE UEBER DER MAUER: ansteigende Stufen mit denselben Zuschauerbildern, nach oben dunkler, darueber Nachthimmel.
+  function seilbTribuene(WQ,HOCH){
+    const A=-22, B=22, STUFE=34, REIHEN=13;
+    const a=seilP(A,WQ), b=seilP(B,WQ);
+    for(let r=REIHEN-1;r>=0;r--){
+      const h0=HOCH+r*STUFE, hell=1-r/(REIHEN+2);
+      hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-STUFE],[a.x,a.y-h0-STUFE]],"rgb("+Math.round(20+38*hell)+","+Math.round(16+26*hell)+","+Math.round(24+22*hell)+")");
+      ctx.globalAlpha=Math.max(0.18,hell*0.9);
+      for(let i=0;i<64;i++){ const sM=-22+i*0.7+((r%2)*0.35), q=seilP(sM,WQ); if(kernHash(i,r+3,11)<0.14)continue;
+        const im=hbiBild(kernHash(i,r,17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+        const hop=Math.max(0,Math.sin(SEIL.t*3.5+i*1.3+r))*1.6;
+        ctx.drawImage(im,Math.round(q.x-27),Math.round(q.y-h0-31-hop),54,33); }
+      ctx.globalAlpha=1;
+      hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-6],[a.x,a.y-h0-6]],"rgba(94,68,48,"+(0.35+0.5*hell).toFixed(2)+")");
+    }
+    // Dachkante und Nachthimmel
+    const oben=HOCH+REIHEN*STUFE;
+    hbiPoly(ctx,[[a.x,a.y-oben],[b.x,b.y-oben],[b.x,b.y-oben-18],[a.x,a.y-oben-18]],"#3a2a1d");
+    hbiPoly(ctx,[[a.x,a.y-oben-18],[b.x,b.y-oben-18],[b.x,b.y-oben-900],[a.x,a.y-oben-900]],"#141a2e");
+    ctx.fillStyle="rgba(230,236,255,.55)";
+    for(let i=0;i<90;i++){ const sM=-22+kernHash(i,41,3)*44, q=seilP(sM,WQ), h=oben+30+kernHash(i,43,7)*260; ctx.fillRect(q.x,q.y-h,2+(i%3===0?1:0),2); }
+    for(let i=-7;i<=7;i+=2){ const q=seilP(i*2.6,WQ); hbiStelle("fackel",q.x,q.y-oben+8,0.8,false,0.86); }
+  }
+  function seilbLinie(sM,farbe,breit,strich){
+    const a=seilP(sM,-1.35), b=seilP(sM,1.35);
+    ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=breit; if(strich)ctx.setLineDash(strich); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore();
+  }
+  // ZUGBAHN: festgetretene Bahn mit Randlinien, Mittellinie, Siegmarken (Fahnen in Teamfarbe) und Schlammgrube in der Mitte.
+  function seilbBahn(f,farben,kurz,ziel){
+    const L=ziel+4.4, Q=1.35, poly=(s0,s1,q0,q1,fill)=>{ const a=seilP(s0,q0), b=seilP(s1,q0), c=seilP(s1,q1), d=seilP(s0,q1); hbiPoly(ctx,[[a.x,a.y],[b.x,b.y],[c.x,c.y],[d.x,d.y]],fill); };
+    poly(-L,L,-Q,Q,"rgba(196,160,110,.22)");
+    for(const q of [-Q,Q]){ const a=seilP(-L,q), b=seilP(L,q); ctx.strokeStyle="rgba(244,236,216,.55)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    // Zone hinter der Siegmarke in Teamfarbe
+    ctx.save(); ctx.globalAlpha=0.2; poly(-L,-ziel,-Q,Q,farben[0]); poly(ziel,L,-Q,Q,farben[1]); ctx.restore();
+    // Schlammgrube: nasser Rand, dunkle Mitte, Glanz
+    const m=seilP(0,0), oval=(sm,qm,fill)=>{ ctx.fillStyle=fill; ctx.beginPath();
+      for(let i=0;i<=28;i++){ const w=i/28*6.2832, rr0=1+(kernHash(i%28,21,5)-0.5)*0.22, p=seilP(Math.cos(w)*sm*rr0,Math.sin(w)*qm*rr0); if(i)ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }
+      ctx.closePath(); ctx.fill(); };
+    oval(0.82,1.22,"#4a3320"); oval(0.64,1.0,"#2c1d11"); oval(0.3,0.5,"rgba(120,96,70,.35)");
+    for(let i=0;i<7;i++){ const p=seilP((kernHash(i,31,2)-0.5)*0.8,(kernHash(i,37,4)-0.5)*1.3); ctx.fillStyle="rgba(190,166,128,.45)"; ctx.fillRect(p.x-3,p.y,6+i%3*3,2); }
+    seilbLinie(0,"rgba(244,236,216,.9)",3,[12,8]); seilbLinie(-ziel,farben[0],8); seilbLinie(ziel,farben[1],8);
+  }
+  function seilbSiegfahnen(farben,kurz,ziel){
+    const Q=1.35;
+    for(const sd of [0,1]){
+      const q=seilP((sd?1:-1)*ziel,-Q-0.15), w=Math.sin(SEIL.t*3+sd*2)*3;
+      ctx.strokeStyle="#2b1d10"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x,q.y-70); ctx.stroke();
+      hbiPoly(ctx,[[q.x,q.y-70],[q.x+40,q.y-62+w],[q.x,q.y-48]],farben[sd],"rgba(0,0,0,.6)",1.5);
+      hbiText("SIEG "+kurz[sd],q.x,q.y-82,farben[sd],15,"center");
+    }
+  }
+  // Rutschspuren: wohin die Fersen der gezogenen Seite in diesem Zug geschleift wurden (aus den gerechneten Bildern).
+  function seilbSpuren(f){
+    const jetzt=Math.max(0,Math.min(SEIL.bilder.length-1,Math.floor(SEIL.t/SEIL_KONF.dt)));
+    let start=jetzt; while(start>0&&SEIL.bilder[start-1].zi===f.zi&&SEIL.bilder[start-1].ph!=="pause")start--;
+    let lo=0, hi=0; for(let i=start;i<=jetzt;i++){ const x=SEIL.bilder[i].x; if(x<lo)lo=x; if(x>hi)hi=x; }
+    // Seite 1 wird nach links gezogen (x<0), Seite 0 nach rechts (x>0): Furche vom Startplatz bis zum weitesten Punkt.
+    for(const [side,weg] of [[1,lo],[0,hi]]){
+      if(Math.abs(weg)<0.25)continue;
+      for(const e of f.z[side]){ if(e.bank||e.gang)continue; const s0=(side?1:-1)*e.s;
+        for(const q of [-0.16,0.2]){ const a=seilP(s0,q), b=seilP(s0+weg,q); ctx.strokeStyle="rgba(58,38,20,.55)"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(a.x,a.y+3); ctx.lineTo(b.x,b.y+3); ctx.stroke(); }
+      }
+    }
+  }
+  // Publikum vorn: Reihe vor der Bahn, weit genug unter dem Seil, damit niemand verdeckt wird.
+  function seilbPublikumVorn(f){
+    const laut=f.ph==="ende";
+    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=hbiBild(kernHash(i,13,9)<0.5?"pub_a":"pub_b"); if(!im||(i%7)===3)continue;
+      const hop=Math.max(0,Math.sin(SEIL.t*(laut?11:4)+i*1.7))*(laut?7:2);
+      ctx.drawImage(im,Math.round(q.x-33),Math.round(q.y-30-hop+((i%3)-1)*3),66,40); }
+  }
+  function seilbStaub(x,y,t,n,a){
+    for(let i=0;i<n;i++){ const p=(t*1.7+i*0.37)%1; ctx.fillStyle="rgba(214,188,140,"+(a*(1-p)).toFixed(3)+")";
+      ctx.beginPath(); ctx.arc(x+(kernHash(i,11,3)-0.5)*30*(0.4+p),y-p*9+(kernHash(i,5,2)-0.5)*6,3+p*5,0,6.2832); ctx.fill(); }
+  }
+  // Freier Streifen der Leinwand: die Spielerkarten der App liegen links und rechts darueber (SEITEN_RAND_L/R, Host misst).
+  const seilbFrei=()=>({// Waagrecht darf das Seil bis unter die Seitenkarten reichen: die enden ueber der Seilschraege.
+    l:30+SEITEN_RAND_L*0.45, r:W-30-SEITEN_RAND_R*0.15, o:150, u:H-96});
+  function seilbKamera(figs,f,t,dtBild){
+    let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+    for(const g of figs){ if(g.e.bank)continue; const p=seilP(g.s,g.quer); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y-84*SEILB.FIG); maxY=Math.max(maxY,p.y+34); }
+    const F=seilbFrei();
+    // RUHE: das ganze Seil bildfuellend.
+    const basis=Math.max(0.6,Math.min(1.9,Math.min((F.r-F.l-30)/(maxX-minX+60),(F.u-F.o)/(maxY-minY))));
+    let z=basis, cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+    const nah=(ps,faktor,k)=>{ if(!ps.length)return; cx+=(ps.reduce((a,p)=>a+p.x,0)/ps.length-cx)*k; cy+=(ps.reduce((a,p)=>a+p.y,0)/ps.length-44-cy)*k; z=basis*faktor; };
+    const vorn=()=>figs.filter(g=>!g.e.bank).sort((a,b)=>Math.abs(a.s-f.x)-Math.abs(b.s-f.x)).slice(0,4).map(g=>seilP(g.s,g.quer));
+    const zg=SEIL.zuege[f.zi];
+    const ev=[...SEIL.ereignisse].reverse().find(e=>e.zi===f.zi&&SEILB_FOKUS[e.typ]&&t>=e.t&&t<e.t+SEILB_FOKUS[e.typ][0]);
+    if(f.ph==="ende"){
+      // ENTSCHEIDUNG: nah auf die Fahne und die vorderen Verlierer, die nach vorn gerissen werden.
+      nah(vorn(),1.55,0.85);
+    } else if(f.ph==="pause"){
+      z=basis*0.92; cy+=44/z;
+    } else if(f.ph==="zug"&&zg.art!=="duell"&&t>=zg.von+2){
+      // ZUG 1 und 3: nah an die Vorderleute; nur Rammbock und Sturz verschieben den Blick.
+      const namen=ev?[ev.wer,ev.ziel].filter(Boolean):[];
+      const ziele=namen.length?figs.filter(g=>namen.includes(g.u.n)):[];
+      if(ziele.length)nah(ziele.map(g=>seilP(g.s,g.quer)),Math.max(1.5,SEILB_FOKUS[ev.typ][1]),0.6);
+      else nah(figs.filter(g=>!g.e.bank).sort((a,b)=>Math.abs(a.s-f.x)-Math.abs(b.s-f.x)).slice(0,6).map(g=>seilP(g.s,g.quer)),1.45,0.9);
+    } else if(f.ph==="zug"&&ev){
+      const namen=[ev.wer,ev.ziel].filter(Boolean);
+      nah(namen.length?figs.filter(g=>namen.includes(g.u.n)).map(g=>seilP(g.s,g.quer)):vorn(),SEILB_FOKUS[ev.typ][1],0.75);
+    } else if(f.ph==="zug"&&Math.abs(f.x)>zg.ziel*0.72){
+      nah(vorn(),1.45,0.7);
+    } else if(f.ph==="zug"&&(f.akt[0]==="ruck"||f.akt[1]==="ruck")){
+      nah(vorn(),1.2,0.4);
+    } else if(f.ph==="zug"&&zg.art==="duell"){
+      nah(vorn().slice(0,2),1.3,0.9);
+    }
+    const sanft=!running||dtBild<0||dtBild>1?1:1-Math.exp(-3.2*dtBild), c=seilbSt.kam||{x:cx,y:cy,z};
+    seilbSt.kam={x:c.x+(cx-c.x)*sanft, y:c.y+(cy-c.y)*sanft, z:c.z+(z-c.z)*sanft};
+    return seilbSt.kam;
+  }
+  function seilbFigurZeichnen(g,f,t,farbe){
+    const e=g.e, p=seilP(g.s,g.quer), sk=SEILB.FIG*(0.94+0.12*Math.max(0,Math.min(1,(p.y-170)/260)));
+    const dir=g.side===0?-1:1, blick=g.side===0?3:1, aktion=f.akt[g.side];
+    const amSeil=!g.ramm&&e.gang!=="wechsel"&&!e.bank;
+    let neig=0, hop=0;
+    if(e.bank){ hop=Math.max(0,Math.sin(t*5+g.id*2))*(e.jubel?12:4); }
+    else if(e.jubel&&!e.sturz){ hop=Math.max(0,Math.sin(t*9+g.id*2))*10; neig=0; }
+    else if(e.sturz){ const k=Math.min(1,e.sturz.p*3.5), auf=Math.max(0,(e.sturz.p-0.75)*4); neig=(e.sturz.art==="nach vorn"?-dir:dir)*1.3*k*(1-auf); }
+    else if(amSeil&&!e.lose){
+      neig=dir*(f.ph==="pause"?0.04:aktion==="stemmen"?0.55:aktion==="ruck"?(f.phase>0.5&&f.phase<1.7?(e.im?0.7:0.22):0.14):aktion==="nachlassen"?0.02:0.36);
+      if(aktion==="ruck"&&e.im&&f.phase>0.5&&f.phase<1.7)hop=Math.sin((f.phase-0.5)/1.2*Math.PI)*3;
+    }
+    const laeuft=g.ramm?(!g.ramm.schlag):e.gang==="wechsel";
+    const zieht=f.ph==="zug"&&amSeil&&aktion==="ziehen";
+    hbiSchatten(p.x,p.y,19*sk,7*sk,0.36);
+    const extra={vizAniPhase:laeuft?(t*3.2)%1:(zieht?((t*1.4+g.id*0.17)%1):0), vizPuste:e.puste/100};
+    if(g.ramm&&g.ramm.schlag)extra.lunge=0.5;
+    const blickJetzt=g.ramm&&g.ramm.zurueck?(g.side===0?1:3):e.gang==="wechsel"?(g.side===0?1:3):blick;
+    ctx.save(); ctx.translate(p.x,p.y-hop); ctx.rotate(neig); ctx.translate(-p.x,-(p.y-hop));
+    const kopf=hbiFigur(g.u,p.x,p.y-hop,sk,blickJetzt,extra,false);
+    ctx.restore();
+    g.p=p; g.sk=sk; g.kopf=kopf; g.neig=neig;
+    // Fersen eingegraben: kleine Keile vor den Fuessen
+    if(f.ph==="zug"&&amSeil&&!e.sturz&&aktion==="stemmen"){ ctx.fillStyle="#6b4c2e"; for(const o of [-9,9]){ ctx.beginPath(); ctx.moveTo(p.x+o-4,p.y+3); ctx.lineTo(p.x+o+4,p.y+3); ctx.lineTo(p.x+o-dir*5,p.y-6); ctx.fill(); } }
+    if(f.ph==="zug"&&amSeil&&!e.sturz&&((aktion==="ruck"&&e.im&&f.phase>0.55&&f.phase<1.6)||aktion==="stemmen"))seilbStaub(p.x+dir*(-10),p.y+6,t+g.id,6,0.6);
+    if(e.sturz&&e.sturz.p<0.6)seilbStaub(p.x+dir*10,p.y,t,9,0.7);
+    if(e.lose){ ctx.fillStyle="#bfe0ff"; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(p.x-dir*(14+i*7),p.y-34*sk+((t*3+i*0.3)%1)*14,2.2,0,6.2832); ctx.fill(); } }
+  }
+  function seilbHand(g){ return {x:g.p.x+(g.side===0?1:-1)*11*g.sk+Math.sin(g.neig)*30*g.sk, y:g.p.y-30*g.sk}; }
+  function seilbSeil(figs,f,t){
+    // Ankerpunkte: Haende der Ziehenden (Reihenfolge entlang der Achse) und die Fahne in der Mitte.
+    const punkte=figs.filter(g=>!g.ramm&&!g.e.bank&&g.e.gang!=="wechsel"&&!g.e.sturz&&!g.e.lose).map(g=>({s:g.s,side:g.side,h:seilbHand(g)}));
+    const mitte=seilP(f.x,0); punkte.push({s:f.x,side:-1,h:{x:mitte.x,y:mitte.y-34}});
+    punkte.sort((a,b)=>a.s-b.s);
+    const schlaff=[0,1].map(sd=>f.akt[sd]==="nachlassen"), ruck=(f.akt[0]==="ruck"||f.akt[1]==="ruck")&&f.phase>0.5&&f.phase<1.7;
+    const weg=()=>{ ctx.beginPath();
+      punkte.forEach((q,i)=>{ if(!i){ ctx.moveTo(q.h.x,q.h.y); return; }
+        const a=punkte[i-1], seite=q.s<=f.x?0:1, durch=schlaff[seite]?16:(ruck?Math.sin(t*46+i)*2.2:3.5);
+        ctx.quadraticCurveTo((a.h.x+q.h.x)/2,(a.h.y+q.h.y)/2+durch,q.h.x,q.h.y); }); };
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.strokeStyle="#3a2813"; ctx.lineWidth=8; weg(); ctx.stroke();
+    ctx.strokeStyle=ruck?"#ffdf9a":"#c9a267"; ctx.lineWidth=4.5; weg(); ctx.stroke();
+    ctx.strokeStyle="rgba(58,40,19,.55)"; ctx.lineWidth=4.5; ctx.setLineDash([3,7]); weg(); ctx.stroke();
+    ctx.restore();
+  }
+  function seilbFahne(f,farben){
+    const m=seilP(f.x,0), farbe=f.x<-0.15?farben[0]:f.x>0.15?farben[1]:"#f4ecd8";
+    ctx.save(); ctx.strokeStyle="#2b1d10"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(m.x,m.y-4); ctx.lineTo(m.x,m.y-92); ctx.stroke();
+    ctx.fillStyle=farbe; ctx.strokeStyle="rgba(0,0,0,.6)"; ctx.lineWidth=1.5; const w=Math.sin(SEIL.t*5)*4;
+    ctx.beginPath(); ctx.moveTo(m.x,m.y-92); ctx.lineTo(m.x+34,m.y-84+w); ctx.lineTo(m.x,m.y-70); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function seilbRuf(x,y,text,farbe,px){ hbiText(text,x,y,farbe,px,"center",HBI_SERIF); }
+  function seilbRufText(ev){
+    return ev.typ==="aktion"?(ev.was==="ruck"?"HAU-RUCK!":ev.was==="stemmen"?"FERSEN!":ev.was==="nachlassen"?"los!":null)
+      :ev.typ==="sturz"?(ev.grund==="ausgerutscht"?"AUSGERUTSCHT":"INS LEERE"):ev.typ==="griff"?"GRIFF!":ev.typ==="abloesung"?"Wechsel":ev.typ==="rammstart"?"RAMMBOCK!":ev.typ==="ramm"?(ev.sitzt?"UMGERANNT":"steht!"):null;
+  }
+  function seilbSatz(ev,namen){
+    const tm=(sd)=>namen[sd];
+    if(ev.typ==="start")return ev.was==="duell"?"Griff gefasst: Mann gegen Mann.":ev.was==="entscheidung"?"Der letzte Zug läuft.":"Griff gefasst. Los!";
+    if(ev.typ==="aktion"){
+      if(ev.was==="ruck")return SEIL.zuege[ev.zi].art==="duell"?seilKurz(ev.wer)+" setzt zum HAU-RUCK an"+(ev.mit?".":", verpasst aber den Takt."):(ev.wer?seilKurz(ev.wer)+" ruft den Takt: ":"")+"HAU-RUCK bei "+tm(ev.side)+" ("+ev.mit+" im Takt).";
+      if(ev.was==="stemmen")return tm(ev.side)+" gräbt die Fersen ein.";
+      if(ev.was==="nachlassen")return tm(ev.side)+" lässt plötzlich nach.";
+      return null;
+    }
+    if(ev.typ==="leer")return "Der Ruck geht ins Leere: "+tm(ev.side)+" hat nachgelassen.";
+    if(ev.typ==="sturz")return seilKurz(ev.wer)+" ("+tm(ev.side)+") "+(ev.grund==="ausgerutscht"?"rutscht aus.":"stolpert ins Leere.");
+    if(ev.typ==="griff")return seilKurz(ev.wer)+" rutscht das Seil aus den Händen.";
+    if(ev.typ==="abloesung")return seilKurz(ev.wer)+" ist leer und geht nach hinten durchatmen.";
+    if(ev.typ==="rammstart")return seilKurz(ev.wer)+" lässt los und rennt auf "+seilKurz(ev.ziel)+" zu!";
+    if(ev.typ==="ramm")return ev.sitzt?"Rammbock! "+seilKurz(ev.ziel)+" geht zu Boden.":seilKurz(ev.ziel)+" hält dem Rammbock stand.";
+    if(ev.typ==="ende")return ev.side==null?"Unentschieden am Seil.":Math.abs(ev.x)>=SEIL.zuege[ev.zi].ziel?"Die Fahne ist drüben: Zug an "+tm(ev.side)+"!":"Zeit um: Zug an "+tm(ev.side)+" mit "+seilKomma(ev.x)+" m Vorsprung.";
+    return null;
+  }
+  const SEILB_GEWICHT=Object.freeze({ende:9,ramm:8,rammstart:7,sturz:6,leer:5,abloesung:4,griff:3,start:2,aktion:1});
+  // Kleine Fahnenleiste oben rechts im freien Streifen (dort ist ueber der Seilschraege nichts); Puste steht je Figur am Fuss.
+  // Titel und Zugstand oben (mittig im freien Streifen): TAUZIEHEN, ein Kasten je Zug (Farbe = Gewinner), darunter die Seillage.
+  function seilbTafel(f,farben,namen,kurz,t){
+    // Unten links: oben liegt der Kopf der App, unten mittig die Bedienleiste, unten rechts endet das Seil.
+    const F=seilbFrei(), wT=Math.min(330,F.r-F.l), x0=12, y0=H-176;
+    hbiTafelKasten(x0,y0,wT,100);
+    const z=seilStand(), zg=SEIL.zuege[f.zi], ziel=zg.ziel;
+    hbiZeile("TAUZIEHEN",x0+wT/2,y0+15,"#f2c34d",20,wT-130,HBI_SERIF);
+    hbiText(kurz[0]+" "+z[0],x0+14,y0+15,farben[0],20,"left"); hbiText(z[1]+" "+kurz[1],x0+wT-14,y0+15,farben[1],20,"right");
+    const bw=(wT-28-16)/3;
+    SEIL.zuege.forEach((q,i)=>{
+      const bx=x0+14+i*(bw+8), by=y0+28, fertig=t>=q.ende||done, aktiv=i===f.zi&&!fertig;
+      ctx.fillStyle=fertig&&q.sieger!=null?farben[q.sieger]:"rgba(255,255,255,.08)"; ctx.globalAlpha=fertig?0.85:1; ctx.fillRect(bx,by,bw,24); ctx.globalAlpha=1;
+      if(aktiv){ ctx.strokeStyle="#f2c34d"; ctx.lineWidth=2.5; ctx.strokeRect(bx+1,by+1,bw-2,22); }
+      hbiZeile((i+1)+" · "+(fertig&&q.sieger!=null?kurz[q.sieger]:q.art==="alle"?"Alle":q.art==="duell"?"Duell":"Finale"),bx+bw/2,by+12.5,fertig||aktiv?"#fff":"#b9b2a2",15,bw-8);
+    });
+    const gx=x0+22, gw=wT-44, gy=y0+68;
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(gx,gy,gw,7);
+    ctx.fillStyle=farben[0]; ctx.fillRect(gx,gy-4,5,15); ctx.fillStyle=farben[1]; ctx.fillRect(gx+gw-5,gy-4,5,15);
+    ctx.fillStyle="rgba(244,236,216,.6)"; ctx.fillRect(gx+gw/2-1,gy-4,2,15);
+    const mx=gx+gw/2+Math.max(-1,Math.min(1,f.x/ziel))*gw/2;
+    ctx.fillStyle="#f2c34d"; ctx.beginPath(); ctx.moveTo(mx,gy+3); ctx.lineTo(mx-8,gy-9); ctx.lineTo(mx+8,gy-9); ctx.fill();
+    const fuehrt=f.x<-0.05?0:f.x>0.05?1:null;
+    hbiZeile(fuehrt==null?"Gleichstand am Seil":namen[fuehrt]+" +"+seilKomma(f.x)+" m von "+seilKomma(ziel)+" m",x0+wT/2,y0+88,fuehrt==null?"#f4ecd8":farben[fuehrt],16,wT-20);
+  }
+  // Ansage vor jedem Zug: wer zieht gegen wen bzw. wer ist neuer Anker.
+  function seilbAnsage(f,farben){
+    const zg=SEIL.zuege[f.zi], F=seilbFrei(), mitte=(F.l+F.r)/2, y=H-170, w=Math.min(500,F.r-F.l-40);
+    hbiTafelKasten(mitte-w/2,y,w,72,"rgba(242,195,77,.8)");
+    hbiZeile("ZUG "+(f.zi+1)+": "+zg.name.toUpperCase(),mitte,y+20,"#f2c34d",24,w-24,HBI_SERIF);
+    if(zg.duellanten){
+      hbiZeile(seilKurz(zg.duellanten[0]),mitte-w/4,y+50,farben[0],22,w/2-50);
+      hbiZeile("gegen",mitte,y+50,"#f4ecd8",17,60);
+      hbiZeile(seilKurz(zg.duellanten[1]),mitte+w/4,y+50,farben[1],22,w/2-50);
+    } else if(zg.art==="entscheidung"){
+      hbiZeile("Neue Aufstellung. Anker: "+seilKurz(zg.anker[0])+" und "+seilKurz(zg.anker[1]),mitte,y+50,"#f4ecd8",19,w-24);
+    } else hbiZeile("Sechs gegen sechs. Anker: "+seilKurz(zg.anker[0])+" und "+seilKurz(zg.anker[1]),mitte,y+50,"#f4ecd8",19,w-24);
+  }
+  function seilZeichnen(){
+    hbiBilderStart();
+    if(!hebenPublikumAn){ tonLoopStart("gewichtheben"); hebenPublikumAn=true; }
+    const f=seilBildJetzt(); if(!f)return;
+    const t=SEIL.t, farben=[css("--home")||"#f2a03d",css("--away")||"#45b0c9"];
+    const kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
+    const namen=[(VEREIN[0]&&VEREIN[0].name)||kurz[0],(VEREIN[1]&&VEREIN[1].name)||kurz[1]];
+    const dtBild=seilbSt.letzteT==null?99:t-seilbSt.letzteT; seilbSt.letzteT=t;
+    const figs=seilbFiguren(f), kam=seilbKamera(figs,f,t,dtBild);
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.fillStyle="#0d0c10"; ctx.fillRect(0,0,W,H);
+    ctx.save();
+    const F=seilbFrei();
+    ctx.translate((F.l+F.r)/2,(F.o+F.u)/2); ctx.scale(kam.z,kam.z); ctx.translate(-kam.x,-kam.y);
+    const zg=SEIL.zuege[f.zi];
+    seilbKulisse(farben,kurz);
+    seilbBahn(f,farben,kurz,zg.ziel);
+    seilbSpuren(f);
+    for(const g of figs)if(g.e.bank)seilbFigurZeichnen(g,f,t,farben[g.side]);
+    seilbSiegfahnen(farben,kurz,zg.ziel);
+    figs.sort((a,b)=>seilP(a.s,a.quer).y-seilP(b.s,b.quer).y);
+    // Erst die Figuren, dann das Seil davor (es liegt in den Haenden), Laeufer neben dem Seil zuletzt.
+    for(const g of figs)if(g.quer<=0.3&&!g.e.bank)seilbFigurZeichnen(g,f,t,farben[g.side]);
+
+    seilbFahne(f,farben);
+    for(const g of figs)if(g.quer>0.3){ g.p=seilP(g.s,g.quer); g.sk=SEILB.FIG; g.neig=0; }
+    seilbSeil(figs,f,t);
+    for(const g of figs)if(g.quer>0.3)seilbFigurZeichnen(g,f,t,farben[g.side]);
+    seilbPublikumVorn(f);
+    for(const g of figs){
+      const px=g.p.x, py=g.p.y;
+      hbiText(seilKurz(g.u.n),px,py+14,farben[g.side],14,"center");
+      if(g.e.bank)continue;
+      ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(px-15,py+22,30,4); ctx.fillStyle=g.e.puste<34?"#ff7a5c":"#8fe08a"; ctx.fillRect(px-15,py+22,30*g.e.puste/100,4);
+    }
+    // Aufprall des Rammbocks: Stern am Getroffenen
+    for(const ev of SEIL.ereignisse){
+      const alter=t-ev.t; if(ev.typ!=="ramm"||alter<0||alter>0.6)continue;
+      const ziel=figs.find(g=>g.u.n===ev.ziel); if(!ziel)continue;
+      const x=ziel.p.x+(ziel.side===0?22:-22), y=ziel.p.y-34*ziel.sk, r=18+alter*60;
+      ctx.save(); ctx.strokeStyle="rgba(255,236,170,"+(1-alter/0.6).toFixed(3)+")"; ctx.lineWidth=4; ctx.lineCap="round";
+      for(let i=0;i<8;i++){ const a=i*Math.PI/4+0.3; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4); ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); ctx.stroke(); }
+      ctx.restore();
+    }
+    // Rufe an der Figur: je Team nur einer gleichzeitig; rutschen mehrere, steht eine Zahl da.
+    for(const side of [0,1]){
+      const aktiv=[];
+      for(const ev of SEIL.ereignisse){
+        const alter=t-ev.t; if(alter<0||alter>1.5)continue;
+        const wer=figs.find(g=>g.u.n===(ev.typ==="ramm"?ev.ziel:ev.wer)); if(!wer||wer.side!==side)continue;
+        const text=seilbRufText(ev); if(text)aktiv.push({ev,wer,text,alter});
+      }
+      if(!aktiv.length)continue;
+      const top=aktiv.reduce((a,c)=>(SEILB_GEWICHT[c.ev.typ]||0)>=(SEILB_GEWICHT[a.ev.typ]||0)?c:a);
+      let text=top.text, x=top.wer.p.x, y=top.wer.p.y-86*top.wer.sk;
+      if(top.ev.typ==="sturz"){
+        const leute=[...new Set(aktiv.filter(a=>a.ev.typ==="sturz").map(a=>a.wer))];
+        if(leute.length>1){ text=leute.length+(aktiv.every(a=>a.ev.typ!=="sturz"||a.ev.grund==="ausgerutscht")?" rutschen aus":" stürzen");
+          x=leute.reduce((s,g)=>s+g.p.x,0)/leute.length; y=Math.min(...leute.map(g=>g.p.y-86*g.sk)); }
+      }
+      seilbRuf(x,y-top.alter*14,text,top.ev.typ==="aktion"?"#ffd66b":"#ff9d7a",top.ev.typ==="aktion"&&top.ev.was!=="ruck"?16:21);
+    }
+    ctx.restore();
+    seilbTafel(f,farben,namen,kurz,t);
+    const F2=seilbFrei();
+    if(f.ph==="pause"){ seilbAnsage(f,farben); ctx.restore(); return; }
+    // Satz unten: das wichtigste der letzten Sekunden dieses Zugs.
+    let satz=null, best=0;
+    for(const ev of SEIL.ereignisse){ if(ev.zi!==f.zi||ev.t>t||t-ev.t>2.6)continue; const g=SEILB_GEWICHT[ev.typ]||0, txt=seilbSatz(ev,namen); if(txt&&g>=best){ best=g; satz=txt; } }
+    if(satz){ ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=Math.min(F2.r-F2.l,ctx.measureText(satz).width+32);
+      hbiTafelKasten((F2.l+F2.r)/2-bw/2,H-104,bw,34); hbiZeile(satz,(F2.l+F2.r)/2,H-86,"#f4ecd8",20,bw-20); }
+    if(f.ph==="ende"&&zg.sieger!=null){
+      const letzter=f.zi===SEIL.zuege.length-1;
+      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,180,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
+    }
+    ctx.restore();
+  }
   // </hash-aus>
   // <hash-aus> I-SPY ISO (23.12.): isometrische Halle fuer die Schatzsuche. Nur Anzeige: liest, was stepSchatzsuche()/stepBuehne() schon
   // geschrieben bzw. enthuellt haben (u.vizIspy*, u.runden, u.aktuell), kein rr(), kein neues Feld an Teilnehmern (nur WeakMaps).
@@ -79234,6 +80012,7 @@ function hypot(...werte) {
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
       if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfZwSzeneAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund="Zuruf an "+fok.n; }
       if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
@@ -81171,7 +81950,7 @@ function hypot(...werte) {
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
-    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0;
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu();
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
@@ -81274,10 +82053,10 @@ function hypot(...werte) {
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
-    zfAbsZurueck(a.abs);
+    zfAbsZurueck(a.abs); zrZurueck(a.zr);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn; zfKaFlag=!!a.ka;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
@@ -81556,7 +82335,7 @@ function hypot(...werte) {
   // langsam nach vorn wandern und ausblenden (vier Striche neben den beiden Figuren, weiss bis 0,8 bzw. 1,0 im Feld, ein Pixelblock dick, mit kuehlem Schatten darunter, damit sie auf Schnee zu sehen sind). Sie liegen auf der Linie zum Vordermann und reichen nie ueber ihn hinaus.
   const zfRfStreifen=[];   // je Bild: Laeufer im Windschatten samt Bildort, gezeichnet nach dem Gelaende (siehe zfRfSchattenAlle)
   function zfRfSchattenMerken(u,x,y,sk,arg){ zfRfStreifen.push([u,x,y,sk,arg]); }
-  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfPaarMarkeZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
+  function zfRfSchattenAlle(){ const l=zfRfStreifen.splice(0,zfRfStreifen.length); if(zfRfSchattenAn()){ zfRfR6Geister(l); for(const e of l)zfRfSchattenZeichnen(e[0],e[1],e[2],e[3],e[4]); } zfBzZeichnen(l); zfKoMarkeZeichnen(l); zfPaarMarkeZeichnen(l); zfZrZeichnen(l); zfSchiriZeichnen(); }   // B3b: danach die Faeden der Beziehungen (nur Anzeige)
   function zfRfSchattenZeichnen(u,x,y,sk,arg){
     zfRfR6Zeichnen(u,x,y,sk,arg);   // R6: Ring, Staub und Etikett beim Angriff
     const s=zfRfSog.get(u); if(!s||u.fertig!=null)return;
@@ -81648,12 +82427,12 @@ function hypot(...werte) {
     R.lagen.forEach((lage,li)=>{
       for(const u of aktiv){
         const s=zfRfR6W.get(u);
-        if(s.atk||rennT<s.cd||s.n>=K.jeLaeufer||s.ent.has(lage.id)||u.pos<lage.von||u.pos>lage.bis)continue;
+        if(s.atk||zfZrHaelt(u)||zfZrOpfert(u)||rennT<s.cd||s.n>=K.jeLaeufer||s.ent.has(lage.id)||u.pos<lage.von||u.pos>lage.bis)continue;
         if(aktivA>=K.gleichzeitig)continue;
         const rf=zfRfR6Rf(u); s.ent.add(lage.id);
         if(rf<K.kraftMin)continue;
         const fuehrt=u===spitze&&zweit&&(u.pos-zweit.pos)*zfRfL()>1.5?0.5:1;
-        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfChaNeig(u,"angriff");
+        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfChaNeig(u,"angriff")*(zfZrHaltung(u.seite)==="frei"?ZF_ZR.freiAngriff:1);
         if(kernHash(R.saat,u.id*131+li,0xA77A)>=p)continue;
         s.atk={art:"angriff",t0:rennT,bis:rennT+D,lage,mit:null,gruppe:[u],jagdGeprueft:false}; s.n++; aktivA++; R.z.angriff++;
         if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Angriff!",life:1.3,crit:true,_laeufer:u.id});
@@ -81661,7 +82440,7 @@ function hypot(...werte) {
         // 3. Mitgehen: wer jetzt direkt am Angreifer dran ist, entscheidet sofort
         let mit=0;
         for(const o of aktiv){
-          const so=zfRfR6W.get(o); if(o===u||so.atk||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
+          const so=zfRfR6W.get(o); if(o===u||so.atk||zfZrHaelt(o)||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
           const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
           const pm=(so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u))*zfChaNeig(o,"mitgehen");   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
@@ -81679,7 +82458,7 @@ function hypot(...werte) {
       const solo=zfRfSolo(), vorn=new Set(a.gruppe.map(o=>o.seite));
       for(const seite of [0,1]){
         if(!solo&&vorn.has(seite))continue;
-        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
+        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&!zfZrHaelt(o)&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
           .sort((p,q)=>(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
         let n=0;
         for(const o of kand){
@@ -81835,7 +82614,7 @@ function hypot(...werte) {
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb; };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u); };
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){
@@ -81859,7 +82638,7 @@ function hypot(...werte) {
       if(g.length>=3&&!sf.aus&&taugt(front)&&front.pos>=K.ab0){
         if(sf.fuehrt==null)sf.fuehrt=rennT;
         const leer=zfRfR7Rf(front)<K.kraftFuehr, reif=rennT-sf.fuehrt>=zfSimVon(K.fuehrS)*zfBzFuehrFaktor(front,g[1]);   // B3b: Persoenlichkeit und Beziehung zum Naechsten verschieben die Fuehrungszeit leicht
-        if((reif||leer)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
+        if((reif||leer||zfZrHaelt(front)||zfZrHaltung(front.seite)==="frei")&&!zfZrOpfert(front)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
           const n=BAHNEN_N(), seite=((front.bahnZ+0.5)/n-0.5)<0?-1:1;
           sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null,mit:g[1]}; R.nAbl++;
           const naechst=g[1];
@@ -82296,6 +83075,7 @@ function hypot(...werte) {
     const kh=zfKnAn()?zfKontaktHalt():null;
     for(const k of zfPaarKarten()){
       if(kh&&((kh.a===k.a&&kh.b===k.b)||(kh.a===k.b&&kh.b===k.a)))continue;   // Kontakt-Marke zeichnet dasselbe schon
+      if(zfZrNahFrisch(k.a)||zfZrNahFrisch(k.b))continue;   // der Zuruf hat Vorrang
       const ea=l.find(e=>e[0]===k.a), eb=l.find(e=>e[0]===k.b);
       const fh0=ea?52.5*ea[3]:0;
       let eintrag=zfPaarLog.find(q=>q.key===k.key);
@@ -82442,6 +83222,260 @@ function hypot(...werte) {
     }
     for(const sk of Object.keys(o))if(o[sk]!==R[sk])for(const at of Object.keys(o[sk]))if(o[sk][at]<0)o[sk][at]=0;
     return o;
+  }
+  // ==================== ZURUFE IM ZEITFAHREN: ANSCHLUSS AN DEN GEMEINSAMEN KERN (30.12., 20-10, docs/regeln/eingriffe-zurufe.md) ====================
+  // NUR in der Rundfahrt. Feld-Etappen: Angriff!, Bleib im Feld!, Opfere dich! und drei Haltungen. Zeitfahr-Etappe: Volles Risiko!. Die Rufe greifen in Entscheidungen ein, die die Fahrer ohnehin
+  // treffen (R6 Angriff/Mitgehen/Jagd, R7 Fuehrungsarbeit); der Preis kommt aus dem Rennen selbst (Kraft in dritter Potenz, Luecke, Rutscher). Ohne Regel ist jeder Faktor exakt 1.
+  const ZF_ZR=Object.freeze({
+    tempoHaltung:1.03, tempoKraftMin:0.35, freiAngriff:1.5,
+    opferAus:0.15, opferNah:1.2, opferWeit:4, opferZieh:1.08, opferWarte:0.96, opferJagd:1.07, jagdAbM:6,
+    feldBis:0.88, zuSpaetAb:0.93,
+    risikoTempo:1.05, rutschP:0.34, rutschTempo:0.45, rutschS:1.6,
+    kiKraft:0.6
+  });
+  const ZF_ZR_FELD=Object.freeze({angriff:"Angriff!", feld:"Bleib im Feld!", opfern:"Opfere dich!"});
+  const ZF_ZR_ZEIT=Object.freeze({risiko:"Volles Risiko!"});
+  const ZF_ZR_HALTUNG=Object.freeze({kapitaen:"Für den Kapitän", tempo:"Tempo machen", frei:"Freie Fahrt"});
+  const ZF_ZR_MARKE=Object.freeze({angriff:["ANGRIFF","#ff8c1e"], feld:["IM FELD","#8cc8ff"], opfern:["OPFERT SICH","#d9a8ff"], risiko:["RISIKO","#ff5a4d"]});
+  const zfZrW=new WeakMap();         // je Laeufer (nur diese Etappe): {halt, opfer, risiko, rutschBis, sektor, rutschT}
+  const zfZrVon=(u)=>{ let s=zfZrW.get(u); if(!s){ s={halt:false,opfer:false,risiko:false,rutschBis:0,sektor:null,rutschT:-99}; zfZrW.set(u,s); } return s; };
+  const zfZrS=(u)=>zrAn()?zfZrW.get(u):null;
+  const zfZrHaelt=(u)=>{ const s=zfZrS(u); return !!(s&&s.halt&&u.pos<ZF_ZR.feldBis); };
+  const zfZrOpfert=(u)=>{ const s=zfZrS(u); return !!(s&&s.opfer&&zfRfR6Rf(u)>=ZF_ZR.opferAus&&!u.leer); };
+  const zfZrHaltung=(seite)=>zrAn()?zrHaltung(seite):"kapitaen";
+  const zfZrKapitaen=(seite)=>LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
+  // ---- SPUERBARE FOLGEN (30.12., Stempel zurufWirkung; Chris: "hat das spuerbar mal positive und mal negative Auswirkungen?") ----
+  // Jeder Ruf hat eine passende Lage aus Kraft und Rennstand. Passt er, gewinnt der Fahrer (beim Opfern der Kapitaen) rund `sekunden` Anzeige-s bis ins Ziel, passt er nicht, verliert er sie.
+  // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
+  // Verbrauch: der Faktor kostet KEINE zusaetzliche Kraft (sonst fraesse die dritte Potenz den Gewinn). Ohne Stempel liefert zfZwAn() falsch und alles rechnet wie vorher.
+  const ZF_ZW=Object.freeze({sekunden:9, minus:8, fMax:1.35, fMin:0.74, frisch:1.0, muede:0.82, leer:0.6, frueh:0.15, halb:0.3, gruppeM:5, kapNahM:10, kapWeitM:15,
+    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kameraS:5.5, kiFehler:0.4});
+  let ZF_ZW_QA=null;   // Messhebel/Test: false = aus, true = an, null = Umschlag
+  const zfZwAn=()=>zrAn()&&(ZF_ZW_QA!=null?!!ZF_ZW_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufWirkung==="neu"));
+  const zfZwAktiv=(u)=>{ const s=zfZrS(u); return !!(s&&s.zw); };
+  // Restzeit in Anzeige-s beim aktuellen Tempo
+  function zfZwRestS(u){
+    const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():W-170, v=u.v>1?u.v:tempoVon(u);
+    return bahnRealSek((1-u.pos)*strecke/Math.max(1,v));
+  }
+  const zfZwFaktor=(u,sek)=>{ const T=Math.max(1,zfZwRestS(u)); return sek>=0?Math.min(ZF_ZW.fMax,T/Math.max(T/ZF_ZW.fMax,T-sek)):Math.max(ZF_ZW.fMin,T/(T-sek)); };
+  const zfZwGruppe=(u)=>LAEUFER.some(o=>o!==u&&o.fertig==null&&!o.raus&&(o.startT||0)<=rennT&&Math.abs(o.pos-u.pos)*zfRfL()<=ZF_ZW.gruppeM);
+  let zfZwLetzte=null;   // Urteil des zuletzt gewirkten Rufs (nur Protokoll)
+  // Setzt die Folge an `u` (anteil +1 = voller Gewinn, -1 = voller Verlust). Ein zweiter Gewinn auf demselben Fahrer je Etappe zaehlt nicht (kein Dauervorteil durch Nachrufen).
+  function zfZwSetzen(u,anteil,wort,einbruch){
+    const s=zfZrVon(u); if(anteil>0&&s.gewonnen)return false;
+    zfZwLetzte={wort,anteil,n:u.n,kraft:Math.round(zfRfR6Rf(u)*100),pos:+u.pos.toFixed(2)};
+    if(anteil>0)s.gewonnen=true;
+    s.zw={f:zfZwFaktor(u,anteil*(anteil>0?ZF_ZW.sekunden:ZF_ZW.minus)), ab:einbruch?rennT+zfSimVon(ZF_ZW.antrittS):rennT, t0:rennT, gut:anteil>0, wort, einbruch:!!einbruch, gemeldet:!einbruch};
+    if(!einbruch)zfZwMelde(u,s.zw);
+    return true;
+  }
+  function zfZwMelde(u,z){
+    if(stumm)return;
+    schwebe({...laeuferSchwebeXY(u,-48),txt:z.wort,life:2.4,crit:true,_laeufer:u.id});
+    feedEreignis(u.seite,u.n+(z.gut?" nutzt den Zuruf: ":" zahlt für den Zuruf: ")+z.wort);
+  }
+  // Kraft im Vergleich zum Feld (1 = Schnitt): die Kraft aller sinkt im Rennen, darum zaehlt der Abstand zum Feld, nicht eine feste Zahl
+  const zfZwSchnitt=()=>{ const a=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT); return a.length?a.reduce((p,u)=>p+zfRfR6Rf(u),0)/a.length:1; };
+  const zfZwRel=(u)=>zfRfR6Rf(u)/Math.max(0.05,zfZwSchnitt());
+  // Die Lage, wie sie der Manager am Knopf sieht (ohne Urteil)
+  function zfZwLage(u){
+    const z=zfZrSchwer(u.pos), art=z?(z.art==="kurve"?"Kurven":z.art==="abfahrt"?"Abfahrt":z.art==="dirt"?"Dirt":"Pflaster"):((BA().gelaende||[]).some(g=>g.art==="steigung"&&u.pos>=g.von&&u.pos<=g.bis)?"Anstieg":"flach");
+    return "Feld im Schnitt "+Math.round(zfZwSchnitt()*100)+" % · "+art+" · "+Math.round(u.pos*100)+" % gefahren"+(zfRfGridAn()?(zfZwGruppe(u)?" · in der Gruppe":" · allein"):"");
+  }
+  // Urteil im Moment, in dem der Ruf wirkt
+  function zfZwUrteil(u,befehl){
+    const K=ZF_ZW, rf=zfZwRel(u);
+    if(befehl==="angriff"){
+      if(rf<K.muede||u.pos<K.frueh)zfZwSetzen(u,-1,"BRICHT EIN",true);
+      else zfZwSetzen(u,rf>=K.frisch?1:K.halb,"ZIEHT DURCH");
+    } else if(befehl==="feld"){
+      if(rf<=K.muede){ if(zfZwGruppe(u)){ u.reserve=Math.min(u.reserveMax,u.reserve+K.erholung*u.reserveMax); zfZwSetzen(u,1,"NEUE KRAFT"); } else zfZwSetzen(u,-K.halb,"KEIN FELD DA"); }
+      else if(rf>=K.frisch)zfZwSetzen(u,-1,"VERBUMMELT");
+    } else if(befehl==="opfern"){
+      const k=zfZrKapitaen(u.seite); if(!k||k===u||k.fertig!=null||k.raus)return;
+      const d=Math.abs(k.pos-u.pos)*zfRfL();
+      if(rf<K.leer||d>K.kapWeitM){ zfZwSetzen(u,K.helfer,"ZU SCHWACH"); zfZwSetzen(k,-1,d>K.kapWeitM?"WARTET VERGEBENS":"AUSGEBREMST"); }
+      else if(rf>=0.9&&d<=K.kapNahM){ if(zfZwSetzen(k,1,"AM HINTERRAD")){ const kl=zfZwLetzte; zfZwSetzen(u,K.helfer,"OPFERT SICH"); zfZwLetzte=kl; } }
+      else zfZwSetzen(k,K.halb,"ETWAS HILFE");
+    } else if(befehl==="risiko"){
+      const ner=chaWert(kontaktSpielerMap.get(u),"NER");
+      if(ner<K.risikoNerArm||rf<K.leer){ const s=zfZrVon(u); s.rutschBis=rennT+zfSimVon(K.rutschS); s.rutschT=rennT; s.sicher=false; zfZwSetzen(u,-1,"VERSCHÄTZT"); }
+      else { const gut=ner>=K.risikoNer; zfZrVon(u).sicher=gut; zfZwSetzen(u,gut?1:K.halb,"VOLL AM LIMIT"); }
+    }
+  }
+  // schwerer Abschnitt fuer "Volles Risiko": Kurve, Abfahrt oder Belag
+  function zfZrSchwer(pos){
+    for(const z of (BA().gelaende||[]))if((z.art==="kurve"||z.art==="abfahrt")&&pos>=z.von&&pos<=z.bis)return z;
+    for(const z of (BA().belag||[]))if(pos>=z.von&&pos<=z.bis)return z;
+    return null;
+  }
+  // Co-Trainer: feste Lage-Regeln (Kern fragt hoechstens einmal je Anzeige-Sekunde)
+  function zfZrKi(seite,rufe){
+    const eigen=LAEUFER.filter(u=>u.seite===seite&&u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.05&&u.pos<0.86); if(!eigen.length)return;
+    // Der Co-Trainer liegt auch mal daneben: ein Teil seiner Rufe geht ohne Blick auf die Lage an irgendeinen Fahrer (sonst gewaenne die KI aus jedem Ruf)
+    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<ZF_ZW.kiFehler){
+      const arten=Object.keys(zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT), h=Math.floor(kernHash(zfRfSaat0^0x2B41,seite+zfRfIdx*31,Math.floor(rennT*10))*997);
+      rufe({art:"zuruf",befehl:arten[h%arten.length],n:eigen[(h>>2)%eigen.length].n}); return;
+    }
+    if(!zfRfGridAn()){
+      // Zeitfahren: auf einem schweren Abschnitt mit guten Nerven alles riskieren
+      const u=eigen.find(o=>!zfZrVon(o).risiko&&!(zfZwAn()&&zfZwRel(o)<ZF_ZW.leer)&&chaWert(kontaktSpielerMap.get(o),"NER")>=60&&zfZrSchwer(o.pos)); if(u)rufe({art:"zuruf",befehl:"risiko",n:u.n});
+      return;
+    }
+    const lebt=LAEUFER.filter(u=>u.fertig==null&&!u.raus), spitze=Math.max(...lebt.map(u=>u.pos)), vorn=Math.max(...eigen.map(u=>u.pos));
+    if((spitze-vorn)*zfRfL()>ZF_ZR.jagdAbM){
+      const kap=zfZrKapitaen(seite), helfer=eigen.filter(u=>u!==kap&&!zfZrOpfert(u)&&(zfZwAn()?zfZwRel(u)>=0.9:zfRfR6Rf(u)>=ZF_ZR.kiKraft)&&!(zfZwAn()&&(!kap||zfZrVon(kap).gewonnen||Math.abs(kap.pos-u.pos)*zfRfL()>ZF_ZW.kapNahM))).sort((a,b)=>zfRfR6Rf(b)-zfRfR6Rf(a))[0];
+      if(helfer&&rufe({art:"zuruf",befehl:"opfern",n:helfer.n}))return;
+      rufe({art:"haltung",befehl:"tempo"}); return;
+    }
+    // Unter den spuerbaren Folgen ruft der Co-Trainer nur, was zur Lage passt
+    if(zfZwAn()){
+      const muede=eigen.filter(u=>!zfZrVon(u).gewonnen&&zfZwRel(u)<ZF_ZW.muede&&zfZwGruppe(u)).sort((a,b)=>zfRfR6Rf(a)-zfRfR6Rf(b))[0];
+      if(muede&&rufe({art:"zuruf",befehl:"feld",n:muede.n}))return;
+    }
+    const R=zfRfR6Rennen();
+    const lage=(u)=>R.lagen.some(l=>u.pos>=l.von&&u.pos<=l.bis);
+    const angreifer=eigen.filter(u=>!zfRfR6Von(u).atk&&!zfZrHaelt(u)&&(zfZwAn()?zfZwRel(u)>=ZF_ZW.frisch:zfRfR6Rf(u)>=ZF_ZR.kiKraft&&lage(u))&&!(zfZwAn()&&(u.pos<ZF_ZW.frueh||zfZrVon(u).gewonnen))).sort((a,b)=>zfRfR6Von(b).nei-zfRfR6Von(a).nei)[0];
+    if(angreifer&&rufe({art:"zuruf",befehl:"angriff",n:angreifer.n}))return;
+    // Ist ein eigener Fahrer mit Abstand vorn, sollen die anderen sparen
+    const erster=eigen.slice().sort((a,b)=>b.pos-a.pos)[0], fremd=lebt.filter(u=>u.seite!==seite).sort((a,b)=>b.pos-a.pos)[0];
+    if(!zfZwAn()&&erster&&fremd&&(erster.pos-fremd.pos)*zfRfL()>4){
+      const u=eigen.find(o=>o!==erster&&!zfZrHaelt(o)&&zfRfR6Rf(o)<0.75); if(u)rufe({art:"zuruf",befehl:"feld",n:u.n});
+    }
+  }
+  ZR_ANSCHLUSS["time-trial"]={
+    aktiv:()=>zfRfAn(),
+    saat:()=>zfRfSaat0, abschnitt:()=>zfRfIdx, abschnittName:()=>"Etappe "+(zfRfIdx+1)+" von "+ZF_RF_ETAPPEN_N+(zfRfGridAn()?" · Straße":" · Zeitfahren"),
+    uhr:()=>rennT, simVon:(s)=>zfSimVon(s), anzeigeS:(t)=>bahnRealSek(t),
+    pause:()=>!!zfRfTafel||rennT<=0, vorbei:()=>!!done&&zfRfIdx>=ZF_RF_ETAPPEN_N-1,
+    figuren:()=>LAEUFER,
+    liste:(seite)=>LAEUFER.filter(u=>u.seite===seite).sort((a,b)=>(zfRfSlot.get(a)??9)-(zfRfSlot.get(b)??9)),
+    figur:(seite,n)=>LAEUFER.find(o=>o.seite===seite&&o.n===n)||null,
+    spieler:(u)=>kontaktSpielerMap.get(u), kapitaen:(seite)=>zfZrKapitaen(seite),
+    karte:(u)=>({kraft:Math.round(zfRfR6Rf(u)*100), fertig:u.fertig!=null, raus:!!u.raus, ...(zfZwAn()&&u.fertig==null&&!u.raus?{lage:zfZwLage(u)}:{})}),
+    befehle:()=>zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT, alleBefehle:{...ZF_ZR_FELD,...ZF_ZR_ZEIT},
+    haltungen:()=>zfRfGridAn()||zfRfTafel||rennT<=0?ZF_ZR_HALTUNG:null, haltungStandard:"kapitaen",
+    naturell:(b,w)=>b==="angriff"?{ja:w("EHR")>=65||w("AGG")>=65,nein:w("NER")<=35}
+      :b==="feld"?{ja:w("TEA")>=65,nein:w("EHR")>=70||w("RAM")>=70}
+      :b==="opfern"?{ja:w("TEA")>=65||w("LOY")>=65,nein:w("EHR")>=70||w("RAM")>=70}
+      :{ja:w("EHR")>=65||w("AGG")>=65,nein:w("NER")<=35},
+    grund:(u,befehl,t,wirken)=>{
+      if(u.fertig!=null||u.raus)return "schon im Ziel"; if((u.startT||0)>t)return "noch nicht gestartet";
+      if(!wirken&&u.pos>ZF_ZR.zuSpaetAb)return "gleich im Ziel";   // bis der Ruf wirkt (1 s), waere er sonst zu spaet
+      if(befehl==="opfern"&&zfZwAn()&&zfZrKapitaen(u.seite)===u)return "ist der Kapitän";
+      if(!wirken&&befehl==="angriff"&&(u.leer||zfRfR6Rf(u)<ZF_RF_R6.kraftEnde))return "zu leer";
+      return null;
+    },
+    wirke:(u,befehl)=>{
+      const s=zfZrVon(u);
+      const neu=zfZwAn(); if(neu){ s.sicher=false; }
+      if(befehl==="angriff"){
+        const v=zfRfR6Von(u); s.halt=false; s.opfer=false;
+        v.atk={art:"angriff",t0:rennT,bis:rennT+zfSimVon(ZF_RF_R6.dauerS),lage:{id:"ruf",typ:"aus",ort:"auf Zuruf"},mit:null,gruppe:[u],jagdGeprueft:false,ruf:true}; v.n++;
+      } else if(befehl==="feld"){ s.halt=true; s.opfer=false; zfRfR6Von(u).atk=null; }
+      else if(befehl==="opfern"){ s.opfer=true; s.halt=false; zfRfR6Von(u).atk=null; }
+      else if(befehl==="risiko"){ s.risiko=true; s.sektor=null; }
+      if(neu){ zfZwLetzte=null; zfZwUrteil(u,befehl); return zfZwLetzte; }
+    },
+    ki:zfZrKi,
+    // Wer selbst ruft, braucht das ganze Rennen: das Best-of (64-12, vorab gerechnet) ueberspringt Rufgelegenheiten. Der Umschalter bleibt, nichts wird gemerkt.
+    vorRuf:()=>{ zfBoModus=true; if(zfBo){ zfBo.halt=0; zfBo.karte=null; } zfBoKnopfPflegen(); },
+    zeige:({seite,u,wort,hoert,quelle,uebrig})=>{
+      const kurz=VEREIN[seite]?VEREIN[seite].kurz:"", wer=u||zfZrKapitaen(seite);
+      zfRfR6Ereignis(zfRfR6Rennen(),"angriff",wer,"Zuruf",u?(hoert?u.n+": "+wort:u.n+" hört nicht"):"Team: "+wort,[["Befehl",wort],["Team",kurz],["Rufe übrig",String(uebrig)]]);
+      feedEreignis(seite,(quelle==="manager"?"Zuruf":"Co-Trainer")+": "+(u?u.n+" · ":"")+wort+(hoert?"":" (hört nicht)"));
+      if(u){
+        if(!hoert){ if(zfIso())zfSwRuf(u,null,"eigen"); schwebe({...laeuferSchwebeXY(u,-34),txt:"HÖRT NICHT",life:2.0,_laeufer:u.id}); }
+        else schwebe({...laeuferSchwebeXY(u,-34),txt:wort,life:1.8,crit:true,_laeufer:u.id});
+      }
+    }
+  };
+  // Jeder Rechenschritt (64-02, vor R6): Rufe und Co-Trainer (Kern), dann die Rutscher bei vollem Risiko
+  function zfZrSchritt(){
+    if(disc!=="time-trial"||!zrAn())return;
+    zrSchritt();
+    for(const u of LAEUFER){
+      const s=zfZrW.get(u); if(!s||u.fertig!=null||u.raus)continue;
+      // Einbruch: erst der kurze Antritt, dann ist die Kraft weg
+      if(s.zw&&s.zw.einbruch&&!s.zw.gemeldet&&rennT>=s.zw.ab){ s.zw.gemeldet=true; s.zw.f=zfZwFaktor(u,-ZF_ZW.minus); u.reserve*=ZF_ZW.einbruchKraft; if(zfRfR6An())zfRfR6Von(u).atk=null; zfZwMelde(u,s.zw); }
+      if(!s.risiko||(s.sicher&&zfZwAn()))continue;
+      const z=zfZrSchwer(u.pos); if(!z||s.sektor===z)continue; s.sektor=z;
+      const ner=chaWert(kontaktSpielerMap.get(u),"NER");
+      if(kernHash(zfRfSaat0,chaNamenZahl(u.n),Math.round(z.von*1000)+zfRfIdx*31)<ZF_ZR.rutschP*(1.3-ner/130)){
+        s.rutschBis=rennT+zfSimVon(zfZwAn()?ZF_ZW.rutschS:ZF_ZR.rutschS); s.rutschT=rennT;
+        if(!stumm){ schwebe({...laeuferSchwebeXY(u,-34),txt:"rutscht!",life:1.6,crit:true,_laeufer:u.id}); feedEreignis(u.seite,u.n+" verliert beim vollen Risiko die Linie und rutscht."); }
+      }
+    }
+  }
+  // Tempo (63-07) und Verbrauch (64-02): ohne Regel exakt 1
+  function zfZrTempo(u){ return zfZrGrundTempo(u)*zfZwTempo(u); }
+  function zfZwTempo(u){
+    if(!zrAn()||disc!=="time-trial")return 1;
+    const s=zfZrW.get(u), z=s&&s.zw; if(!z)return 1;
+    return z.einbruch&&rennT<z.ab?ZF_ZW.antritt:z.f;
+  }
+  function zfZrGrundTempo(u){
+    if(!zrAn()||disc!=="time-trial")return 1;
+    const s=zfZrW.get(u);
+    let f=1;
+    if(zfRfGridAn()&&zfZrHaltung(u.seite)==="tempo"&&zfRfR6Rf(u)>ZF_ZR.tempoKraftMin)f*=ZF_ZR.tempoHaltung;
+    if(!s)return f;
+    if(s.rutschBis>rennT)return f*ZF_ZR.rutschTempo;
+    if(s.risiko&&!s.zw&&zfZrSchwer(u.pos))f*=ZF_ZR.risikoTempo;
+    if(zfZrOpfert(u)){
+      const k=zfZrKapitaen(u.seite), d=k&&k!==u&&k.fertig==null?(u.pos-k.pos)*zfRfL():ZF_ZR.opferNah;
+      f*=d<ZF_ZR.opferNah?ZF_ZR.opferZieh:(d>ZF_ZR.opferWeit?ZF_ZR.opferWarte:1);
+      // eine Gruppe ohne eigenes Team ist weg: nachjagen
+      let eigenVorn=0, spitze=0; for(const o of LAEUFER){ if(o.fertig!=null)continue; if(o.pos>spitze)spitze=o.pos; if(o.seite===u.seite&&o.pos>eigenVorn)eigenVorn=o.pos; }
+      if((spitze-eigenVorn)*zfRfL()>ZF_ZR.jagdAbM)f=Math.max(f,ZF_ZR.opferJagd);
+    }
+    return f;
+  }
+  const zfZrZehr=(u)=>{ const f=zfZrGrundTempo(u); return f<=1?1:f*f*f; };
+  // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
+  function zfZrNahFrisch(u){
+    if(disc!=="time-trial"||!zrAn()||!u)return false;
+    return LAEUFER.some(v=>{ const m=zrMarke(v); return m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)&&Math.abs(v.pos-u.pos)*zfRfL()<=8; });
+  }
+  // Bild (61-12 zfRfSchattenAlle): in jeder Etappe; Zeichnung aus dem Kern, Fusspunkt und Etikett-Platz aus der Iso-Welt
+  // Folge-Wort fest ueber dem Namen: nur dem Namensschild ausweichen, nie seitlich (grosse Meldekaesten zaehlen nicht)
+  function zfZwUeberName(x,y,fh,w,h){
+    const bx=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    const namen=zfEtik.filter(o=>bx>o.x0&&bx<o.x1&&o.y1-o.y0<fh*0.6&&o.y1>y-fh*1.9&&o.y0<y-fh*0.8);
+    const oben=Math.max(0,Math.min(y-fh*1.18-h,...namen.map(o=>o.y0-2-h)));
+    zfEtik.push({x0:bx-w/2,x1:bx+w/2,y0:oben,y1:oben+h});
+    return {x:bx,y:oben+h/2};
+  }
+  function zfZrZeichnen(liste){
+    if(disc!=="time-trial"||!zrAn()||stumm)return;
+    for(const e of liste){
+      const [u,x,y,sk]=e; if(u.fertig!=null)continue;
+      const s=zfZrW.get(u), m=zrMarke(u), rutsch=s&&s.rutschT>=0&&rennT<s.rutschT+zfSimVon(ZF_ZR.rutschS+0.6);
+      const frisch=rutsch||(m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)), dauer=s?(zfZrHaelt(u)?"feld":(zfZrOpfert(u)?"opfern":(s.risiko?"risiko":null))):null;
+      if(!frisch&&!dauer&&!(s&&s.zw))continue;
+      const zw=s&&s.zw, art=rutsch?"risiko":(frisch?m.befehl:dauer);
+      // Folge des Rufs: solange sie frisch ist, steht ihr Wort an der Figur (gruen = gewonnen, rot = bezahlt)
+      const folge=zw&&zw.gemeldet&&rennT>=Math.max(zw.t0,zw.ab)&&rennT<Math.max(zw.t0,zw.ab)+zfSimVon(5);
+      // nach einem verlorenen Ruf kein Dauerschild dieses Rufs (ein blaues "IM FELD" liest sich sonst wie ein Erfolg)
+      if(zw&&!zw.gut&&!folge&&!frisch&&!rutsch&&m&&m.befehl===art&&zw.t0>=m.t)continue;
+      const mk=folge?[zw.wort,zw.gut?"#6ee182":"#ff5a4d"]:ZF_ZR_MARKE[art]; if(!mk)continue;
+      const fh=52.5*sk, gehoert=!frisch||rutsch||m.hoert;
+      zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch&&!folge?"RUTSCHT":(gehoert?mk[0]:"HÖRT NICHT"),frisch:!!frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
+        etikett:folge&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh)?(w,h)=>zfZwUeberName(x,y,fh,w,h):(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+    }
+  }
+  // Regie (64-06): kurz nach einem Ruf gehoert die Kamera dem Gerufenen (bei "Opfere dich" mit dem Kapitaen)
+  // Unter den spuerbaren Folgen schneidet die Iso-Kamera sofort auf den Gerufenen (ohne Schnittsperre), sonst ist die Folge vorbei (nur Bild)
+  function zfZwSzeneAuf(id){ if(!zfZwAn())return false; const u=LAEUFER.find(o=>o.id===id), m=u&&zrMarke(u); return !!m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZF_ZW.kameraS); }
+  function zfZrRegie(fahrende){
+    if(disc!=="time-trial"||!zrAn())return null;
+    let best=null, bm=null;
+    // unter den spuerbaren Folgen laenger (die Folge braucht einen Moment, und ein Kontakt-Halt kann davor liegen)
+    for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(zfZwAn()?ZF_ZW.kameraS:ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
+    if(!best)return null;
+    const k=bm.befehl==="opfern"?zfZrKapitaen(best.seite):null, duell=k&&k!==best&&Math.abs(k.pos-best.pos)*zfRfL()<=4?k.id:null;
+    return {id:best.id,duell,regel:5,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht")};
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
   // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
@@ -91914,7 +92948,9 @@ function hypot(...werte) {
            // ZEITFAHREN-RUNDFAHRT R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint; ausserhalb einer Feld-Etappe exakt *1
            *zfRfR6Tempo(u)
            // R7 (61-12): Tempo-Angleichung im Hauptfeld und Abloesung; ausserhalb einer Feld-Etappe exakt *1
-           *zfRfR7Tempo(u);
+           *zfRfR7Tempo(u)
+           // ZURUFE (61-12b): ohne Regel exakt *1
+           *zfZrTempo(u);
   }
 
   // ===================================================================================
@@ -92094,9 +93130,11 @@ function hypot(...werte) {
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);
-      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       // SPIELZEIT "kurz": die (einzige) Zwischenwelle scheidet alle bis auf vier aus statt je zwei.
       const rausN=finale?(aktiv.length-2):(SZ.hatzZwischenwellen>0?aktiv.length-4:Math.min(2,aktiv.length-2));
+      // DRAENGELN MIT WIRKUNG (30.12., Stempel spurtDraengeln): gerechnete Aufstellung der Welle, Rangeleien unter Nachbarn mit Abzug auf die Note.
+      const hdr=spurtDrgAktiv()?hdrWelle(welleIdx,aktiv,bewertet,aktiv.length-rausN):null;
+      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
       // Innerhalb der Rausgruppe: der schwaechste (Index 0, Note am niedrigsten) bekommt den
       // schlechtesten noch freien Rang.
@@ -92105,7 +93143,7 @@ function hypot(...werte) {
       if(SZ.hatzZwischenwellen>0){ for(let i=0;i<raus.length;i++)raus[i].u.hatzRang=naechsterRang--; }
       else for(let i=0;i<raus.length;i++)raus[raus.length-1-i].u.hatzRang=naechsterRang--;
       t+=HATZ_WELLEN_DAUER;
-      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false});
+      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false, hdr});
       aktiv=bleibt.map(x=>x.u); letzteBleibt=bleibt;
       if(!finale)t+=HATZ_NEUORDNUNG_DAUER;
       welleIdx++;
@@ -92120,6 +93158,116 @@ function hypot(...werte) {
     else for(let i=0;i<rest.length;i++)rest[rest.length-1-i].u.hatzRang=naechsterRang--;
     for(const u of LAEUFER)if(u.hatzRang==null)u.hatzRang=naechsterRang--; // Sicherheitsnetz
   }
+  // ===================================================================================
+  // DIE HATZ, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"),
+  // Stempel spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele. BILD = WERTUNG: je Welle eine GERECHNETE AUFSTELLUNG (Platz nach der
+  // vorlaeufigen Wellen-Note, vier Reihen quer), gerauft wird nur unter Gegnern, die darin hoechstens SPURT_NAEHE.maxM auseinander sind. Die Folge
+  // geht von der Wellen-Note ab; wer wie viel verliert, faellt im Bild sichtbar zurueck. Die Anzeige (65-03) zeichnet genau diese Lage. Zufall nur
+  // aus dem eigenen Strom, die Noten-Wuerfe (rr) bleiben unveraendert. Laengen in Metern, p = Anteil der Welle (0..1), quer relativ zur Bahnmitte.
+  const HDR=Object.freeze({reihe:0.7, spur:0.8, auf:0.2, ab:0.22, bis:0.72, ab2:0.24, bis2:0.55, fertigAb:0.8, fertigIn:0.17, lust:0.9, pause:0.12, dauer:0.03, kraft:0.006,
+    // Folge je Ausgang: Abzug auf die Note (opfer/selbst) und Rueckfall im Bild in Metern
+    folge:Object.freeze({abgedraengt:{opfer:0.04, om:0.7}, strauchelt:{opfer:0.08, om:1.2}, foul:{opfer:0.015, om:0.3, selbst:0.1, sm:1.0},
+      haelt:{selbst:0.02, sm:0.4}, leer:{selbst:0.015, sm:0.3}})});
+  const hdrGlatt=(a)=>{ const t=Math.max(0,Math.min(1,a)); return t*t*(3-2*t); };
+  // Versatz zum Fallgitter am Wellenende nach dem Platz in der Welle (0 = bester): wer durchkommt liegt davor, wer rausfliegt dahinter.
+  const hatzOff=(rang,durchN,feldN)=>rang<durchN?4.8-rang*(3.2/Math.max(1,durchN-1)):-1.3-(rang-durchN)*(4.7/Math.max(1,feldN-durchN-1));
+  const hdrAnteil=(p)=>0.85*p+0.15*p*p*(3-2*p);
+  const hdrImGange=(d,p)=>p>=d.p&&p<d.p+HDR.dauer;
+  // Lage eines Laeufers in Welle W zum Anteil p: x = Meter relativ zum gemeinsamen Vortrieb, q = Meter quer.
+  function hdrLage(W,id,p){
+    const e=W.je.get(id); if(!e)return null;
+    const f=hdrAnteil(p), bleibt=e.r0*(1-f);
+    let dip=0, q=e.q0+(e.slot-e.q0)*hdrGlatt(p/HDR.auf), neig=0, rempelt=null;
+    for(const d of W.duelle){
+      if(d.id!==id&&d.ziel!==id)continue;
+      const ich=d.id===id, m=ich?d.sm:d.om;
+      if(m)dip+=m*hdrGlatt((p-d.p-HDR.dauer/2)/0.04);
+      if(hdrImGange(d,p)){
+        // Schulterduell: die beiden gehen aufeinander zu (bis auf halben Abstand) und neigen sich zueinander
+        const k=Math.sin(Math.PI*(p-d.p)/HDR.dauer), a=W.je.get(d.id), b=W.je.get(d.ziel), sg=(ich?1:-1)*(a.slot>=b.slot?1:-1);
+        q-=sg*k*Math.max(0,Math.abs(a.slot-b.slot)-0.55)/2; neig=sg*0.2*k;
+        rempelt={id:ich?d.ziel:d.id, bis:d.p+HDR.dauer, weicht:ich?d.weicht:!d.weicht};
+      }
+    }
+    const A=bleibt+e.offA*p-dip, B=bleibt+e.offB*p, s=hdrGlatt((p-HDR.fertigAb)/HDR.fertigIn);
+    return {x:A+(B-A)*s, q, neig, duell:rempelt};
+  }
+  // Eine Welle aufstellen und ausraufen. `bewertet` (aufsteigend nach Note) wird mit den Abzuegen neu sortiert.
+  function hdrWelle(k,aktiv,bewertet,durchN){
+    let R=k?spurtDrgRennen.get(LAEUFER):null;
+    if(!R){ R={s:(seed^0x48445231)>>>0, log:[], z:new WeakMap(), vorher:new Map(), faellig:[]}; spurtDrgRennen.set(LAEUFER,R); }
+    const n=aktiv.length, W={je:new Map(), duelle:[]}, beste=[...bewertet].reverse();
+    beste.forEach((x,i)=>{
+      const u=x.u, alt=R.vorher.get(u.id), off=hatzOff(i,durchN,n);
+      W.je.set(u.id,{r0:alt?alt.off:0, q0:alt?alt.q:(u.bahnZ+0.5-LAEUFER.length/2)*HDR.spur, offA:off, offB:off, slot:(((i+k)%4)-1.5)*HDR.reihe});
+    });
+    const S=n+2, hoechstens=Math.floor(n/2)+1, dran=new Map(), abzug=new Map();
+    // wer schon eine Folge davongetragen oder angerichtet hat, ist fuer diese Welle durch; wer nur gerangelt hat, darf mit Abstand noch einmal
+    const frei=(id,p)=>{ const d=dran.get(id); return !d||(d.leer&&p-d.p>=HDR.pause); };
+    // ab der zweiten Welle laufen die Uebriggebliebenen erst spaet wieder beieinander (sie starten mit ihren Abstaenden vom Gitter)
+    const von=k?HDR.ab2:HDR.ab, bis=k?HDR.bis2:HDR.bis;
+    const zuschlag=(id,v)=>{ if(v)abzug.set(id,(abzug.get(id)||0)+v); };
+    for(let j=0;j<S;j++){
+      const p=von+(bis-von)*(j+0.2+0.6*spurtDrgRr(R))/S;
+      if(W.duelle.length>=hoechstens)break;
+      if(spurtDrgRr(R)>=HDR.lust)continue;
+      const lage=new Map(aktiv.map(u=>[u.id,hdrLage(W,u.id,p)])), paare=[];
+      for(const u of aktiv){
+        if(!frei(u.id,p))continue;
+        const a=lage.get(u.id); let ziel=null, best=9e9;
+        for(const o of aktiv){
+          if(o.seite===u.seite||!frei(o.id,p))continue;
+          const b=lage.get(o.id), d=Math.hypot(b.x-a.x,b.q-a.q);
+          if(d<=SPURT_NAEHE.maxM&&(d<best||(d===best&&o.id<ziel.id))){ best=d; ziel=o; }
+        }
+        if(ziel){ const pr=kontaktProfilBahn(u,{s3:true}); paare.push({u,o:ziel,pr,d:best,g:Math.max(1,pr.kb)}); }
+      }
+      if(!paare.length)continue;
+      // wer haerter und aggressiver ist, faengt oefter an
+      let w=spurtDrgRr(R)*paare.reduce((s,x)=>s+x.g,0), wahl=paare[paare.length-1];
+      for(const x of paare){ w-=x.g; if(w<=0){ wahl=x; break; } }
+      const {u,o,pr}=wahl, art=spurtDrgAusgang(R,u,o,pr).art, F=HDR.folge[art];
+      const leer=art==="haelt"||art==="leer"; dran.set(u.id,{p,leer}); dran.set(o.id,{p,leer});
+      zuschlag(u.id,(F.selbst||0)+HDR.kraft); zuschlag(o.id,F.opfer||0);
+      const d={id:u.id, ziel:o.id, p, art, sm:F.sm||0, om:F.om||0, weicht:!(art==="abgedraengt"||art==="strauchelt"), abstandM:wahl.d};
+      W.duelle.push(d);
+    }
+    for(const x of bewertet)x.score*=1-(abzug.get(x.u.id)||0);
+    bewertet.sort((a,b)=>a.score-b.score);
+    [...bewertet].reverse().forEach((x,i)=>{
+      const e=W.je.get(x.u.id); e.offB=hatzOff(i,durchN,n);
+      R.vorher.set(x.u.id,{off:e.offB, q:e.slot});
+    });
+    for(const u of aktiv){ const l=hdrLage(W,u.id,0); R.z.set(u,{x:l.x,q:l.q,neig:0,duell:null}); }
+    return W;
+  }
+  // SPIELVERLAUF (nur unter der Regel): je Fallgitter zwei Zeilen, wer durchkam und wer gepackt wurde. Vor dem Setzen von u.raus aufrufen.
+  function hdrGitterMelden(w,letzte){
+    const weg=new Set(w.rausIds), nachRang=(a,b)=>(a.hatzRang||99)-(b.hatzRang||99), namen=(l)=>l.map(u=>u.n).join(", ");
+    const durch=LAEUFER.filter(u=>!u.raus&&!weg.has(u.id)).sort(nachRang), gepackt=LAEUFER.filter(u=>weg.has(u.id)).sort(nachRang);
+    const wo=letzte?"Zieltor":"Fallgitter "+(w.welle+1);
+    const zeilen=[wo+" \u2014 "+(letzte?"im Ziel: ":"durch: ")+namen(durch), wo+" \u2014 gepackt: "+namen(gepackt)];
+    // am Zieltor die Sieger zuletzt: die juengste grosse Zeile wird die "Szene des Spiels"
+    for(const z of letzte?zeilen.reverse():zeilen)feed(-1,z,true,undefined,"gitter");
+  }
+  // Je Schritt: die gezeigte Lage fortschreiben (65-03 liest sie ueber spurtDrgVon) und faellige Rangeleien melden.
+  function hdrSchritt(){
+    const R=spurtDrgStand(); if(!R||!HATZ_WELLEN||!HATZ_WELLEN[0].hdr)return;
+    const k=HATZ_WELLEN.findIndex(w=>rennT<w.ende), w=HATZ_WELLEN[k<0?HATZ_WELLEN.length-1:k];
+    const p=Math.max(0,Math.min(1,(rennT-(w.ende-HATZ_WELLEN_DAUER))/HATZ_WELLEN_DAUER));
+    for(const u of LAEUFER){
+      if(u.raus||u.fertig!=null)continue;
+      const l=hdrLage(w.hdr,u.id,p); if(l)R.z.set(u,l);
+    }
+    for(const d of w.hdr.duelle){
+      if(d.gemeldet||p<d.p)continue;
+      d.gemeldet=true;
+      const u=LAEUFER.find(x=>x.id===d.id), o=LAEUFER.find(x=>x.id===d.ziel); if(!u||!o)continue;
+      u.tackles++; if(d.art==="abgedraengt"||d.art==="strauchelt")o.getackelt++;
+      R.log.push({t:rennT, id:u.id, ziel:o.id, art:d.art, hatz:true, welle:w.welle, abstandM:d.abstandM});
+      spurtDrgMelden(d.art,u,o,true);   // Hatz: auch ein Abdraengen ist ein Hoehepunkt (es kostet Plaetze)
+    }
+  }
   function hatzAktuelleWelle(){
     if(!HATZ_WELLEN)return null;
     return HATZ_WELLEN.find(w=>!w.revealed)||HATZ_WELLEN[HATZ_WELLEN.length-1]||null;
@@ -92127,10 +93275,12 @@ function hypot(...werte) {
   function stepSpurtHatz(dt){
     if(done)return;
     rennT+=dt;
+    hdrSchritt();   // Draengeln: Lage und faellige Rangeleien (ohne Stempel sofort zurueck)
     const letzte=HATZ_WELLEN[HATZ_WELLEN.length-1];
     for(const w of HATZ_WELLEN){
       if(w.revealed||rennT<w.ende)continue;
       w.revealed=true;
+      if(w.hdr)hdrGitterMelden(w,w===letzte);
       for(const id of w.rausIds){
         const u=LAEUFER.find(x=>x.id===id); if(!u)continue;
         // `u.fertig`=Rang (s. Kopfkommentar), `u.raus`/`u.stolper` sind reine Anzeige --
@@ -94042,6 +95192,8 @@ function hypot(...werte) {
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
     if(zfElNachlauf(dt))return;   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): ist die Spitze im Ziel, wird der Rest des Felds mit denselben Schritten zu Ende gerechnet (sonst false)
     rennT+=dt;
+    zfZrSchritt();   // ZURUFE (61-12b): faellige Rufe, Co-Trainer, Rutscher (sonst sofort zurueck)
+    if(BA().spurt)spurtDrgSchritt(dt);   // 64-07: gerechnete Querlage und Draengeln (ohne Stempel sofort zurueck)
     zfRfR6Schritt(dt);   // R6 (61-12): Angriffe, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (sonst sofort zurueck)
     zfRfR7Schritt(dt);   // R7 (61-12): Gruppen, Tempo-Angleichung im Hauptfeld, Fuehrungsarbeit und Abloesung (sonst sofort zurueck)
     // BAHN-KONTAKT (H4b): Begegnungen, Sperren und Wiedereinstiege des Zeitfahrens, nur mit Stempel (zfKoAn), s. 64-06.
@@ -94120,6 +95272,7 @@ function hypot(...werte) {
       }
 
       u.v=tempoVon(u);
+      if(BA().spurt)u.v*=spurtDrgTempo(u);   // 64-07: laufende Bremse aus dem Draengeln (ohne Stempel immer 1)
       u.v*=zfVmTempo(u);   // 64-09: Ausgeschiedene und Verunglueckte stehen, sonst 1
       if(zfKoAn)u.v*=zfKoTempo(u);   // BAHN-KONTAKT: in der Sperre (Rausschub, Sturz, Hilfe) steht er bzw. laeuft gebremst
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
@@ -94178,7 +95331,8 @@ function hypot(...werte) {
       if(BA().gelaende)zehr*=gelaendeZehrFaktor(u.pos);
       if(zfAbsListe)zehr*=zfAbsZehr(u);   // S2 (61-13): Schnee kostet Kraft
       zehr*=zfRfR6Zehr(u);                // R6 (61-12): Angriff und Schlusssprint kosten die dritte Potenz des Mehrtempos (sonst exakt 1)
-      zehr*=zfRfR7Zehr(u);                // R7 (61-12): Mehrtempo beim Mitziehen kostet, Zurueckhalten und Abloesung sparen (dritte Potenz, sonst exakt 1)
+      zehr*=zfRfR7Zehr(u);
+      zehr*=zfZrZehr(u);                  // ZURUFE (61-12b): Opfern, Tempo machen und Risiko kosten die dritte Potenz (sonst exakt 1)                // R7 (61-12): Mehrtempo beim Mitziehen kostet, Zurueckhalten und Abloesung sparen (dritte Potenz, sonst exakt 1)
       if(u.kraft>0)zehr*=1.15;             // gerade getackelt oder selbst gerempelt
       if(u.stolper>0)zehr*=1.4;            // Wiederaufnehmen kostet extra
       if(u.huerde>0)zehr*=0.4;             // Stopp am Hindernis: ein Fuenftel bis die Haelfte, nicht Volllast
@@ -94624,7 +95778,7 @@ function hypot(...werte) {
       // die Olympiade ist ein Vereinsspiel, und die Boxscore-Spalten sind seitenweise
       // gedacht. Beide Felder bleiben im Motor, sind in BAHN_ART nicht gesetzt.
       const TA=BA();
-      let tackleOk=TA.tackle && u.tackleCd<=0 && !(u.huerde>0) && u.WUCHT>(TA.tackleAb??45);
+      let tackleOk=TA.tackle && !(TA.spurt&&spurtDrgAn()) && u.tackleCd<=0 && !(u.huerde>0) && u.WUCHT>(TA.tackleAb??45);
       if(tackleOk && TA.tackleFenster){
         const naechste=HUERDEN_N().find(hh=>hh>u.pos);
         tackleOk=naechste!=null && (naechste-u.pos)<=TA.tackleFenster;
@@ -100786,6 +101940,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const lauf=(id)=>fahrende.find(o=>o.id===id);
     // Fuehrungswechsel auf der Strecke (zfFuehrungPruefen, nur Anzeige-Zustand in Z)
     if(Z.fw&&rennT<Z.fw.bis){ const n=lauf(Z.fw.neu), a=lauf(Z.fw.alt); if(n&&a)return {id:n.id,duell:a.id,regel:5,art:"fw",grund:(zfRfGridAn()?"Führungswechsel · ":"Überholt · ")+n.n+" zieht an "+a.n+" vorbei"}; }
+    // ZURUFE (61-12b): wer gerade gerufen wurde, ist im Bild
+    { const zr=zfZrRegie(fahrende); if(zr)return zr; }
     // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
     if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag){ ag.art="angriff"; return ag; } }
     // Engstes Duell: ein Verfolger dicht hinter dem Vordermann (bis 12 m), bevorzugt wer aufholt und in der Spitzengruppe bzw. um einen Platz kaempft
@@ -100856,7 +102012,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
+    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||(zfZwAn()?zfZrRegie(fahrende):null)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
@@ -100931,6 +102087,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    // ZURUFE (Kern 20-10): Stand, Rufen, Rufe von ausserhalb; zurufeQa nur Test/Aufnahme (an true/false/null, cotrainer:false schaltet den Co-Trainer ab, liste ersetzt die Rufe)
+    zurufStand:()=>zrBrueckeStand(),
+    zuruf:(seite,ruf)=>zrRufen(seite,ruf),
+    zurufeSetzen:(liste)=>zrSetzen(liste),
+    zurufProtokoll:()=>zrZ?zrZ.log.slice():[],
+    zurufeQa:(q)=>zrQa(q),
+    // 30.12., nur Messen/Test: faehrt die gesetzte Rundfahrt stumm zu Ende und gibt Gesamtzeiten (Anzeige-s), Rufprotokoll und Etappendauern (Spieluhr) zurueck; aendert am laufenden Spiel nichts.
+    zurufWirkungProbe:(saat)=>{
+      const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
+      try{ M.bau(saat); M.lauf(); return {zeit:Object.fromEntries(LAEUFER.map(u=>{ const v=bahnZeit(u); return [zfRfSchluessel(u),v==null?null:+bahnRealSek(v).toFixed(2)]; })), log:zrZ?zrZ.log.slice():[], dauer:zfRfDauer.concat([rennT]).map(d=>+d.toFixed(2))}; }
+      finally { stumm=false; M.zurueck(g); }
+    },
+    zurufWirkungQa:(v)=>{ const vorher=ZF_ZW_QA; ZF_ZW_QA=(v===true||v===false)?v:null; return vorher; },   // 30.12.: Messhebel spuerbare Folgen (null = Umschlag)
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenKarte:(v)=>{ const vorher=ZF_KA_QA; ZF_KA_QA=(v===true||v===false)?v:null; return vorher; },   // Echte Karte (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
@@ -101561,6 +102730,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function zfSwRufZeichnen(liste,textF){
     const R=zfSwRennen(), r=R.ruf; if(!r||rennT>=r.bis||rennT<r.t0)return;
+    if(r.art!=="eigen"&&zfZrNahFrisch(r.u)){ R.ruf=null; R.sperre=0; R.satz=null; return; }   // Zuruf hat Vorrang: keine widersprechende Blase daneben
     const q=liste.find((m)=>m.u.id===r.u.id);
     const drin=q&&q.x>20&&q.x<W-20&&q.y>60&&q.y<H-60;
     if(!drin){ if(!r.gesehen){ R.ruf=null; R.sperre=0; R.satz=null; } return; }   // Sprecher nicht im Bild: kein Ruf (der Platz wird frei)
@@ -102259,6 +103429,157 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function spurtAbstandM(u,o){ return Math.hypot((o.pos-u.pos)*SPURT_NAEHE.weltM,(o.bahnZ-u.bahnZ)*SPURT_NAEHE.spurM); }
 
+  // ---- SPURT, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"), Stempel
+  // spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele; hier der Huerdenlauf, die Hatz steht in 63-08. Unter der Regel ist die QUERLAGE GERECHNET (Meter, dieselbe
+  // Welt wie die Iso-Bahn: Spuren 0,95 m): nach dem Start laeuft das Feld zusammen, webt, schert zum Ueberholen aus, niemand laeuft durch einen anderen.
+  // Die Anzeige (65-03) zeichnet genau diese Lage. Gedraengt wird nur, wenn zwei GEGNER gerechnet hoechstens SPURT_NAEHE.maxM beieinander sind; das
+  // ersetzt den alten Rempler. Durchsetzen Kraft/Qual/Entschlossenheit, Stehenbleiben Geschick/Wille/Gesundheit, Ausweichen Wahrnehmung/Geschick;
+  // Haerte und Aggressivitaet der Persoenlichkeit = wie oft, wenig Disziplin = mehr Fouls. Jeder Versuch kostet Kraft, ein Fehlversuch wirft den
+  // Angreifer selbst zurueck. Zufall nur aus dem eigenen Strom; Zustand je Rennen in einer WeakMap am LAEUFER-Feld, kein Feld am Laeufer.
+  const SPURT_DRG=Object.freeze({spur:0.95, ab:4, voll:14, sep:0.74, lang:1.15, hPulk:1.5, hRaus:2.3, rampe:14, weben:0.2, raus:0.45, vor:5,
+    bis:0.95, rate:9, cd:1.0, schon:0.7, dauerDuell:0.22, puste:4, bremse:0.5,
+    ausBasis:0.12, foulBasis:0.11, strauchelAnteil:0.26,
+    tFehl:0.2, tLeer:0.15, tDraengMin:0.2, tDraengSpanne:0.2, tStrauchel:0.6, tFoul:0.8, tFoulOpfer:0.15});
+  let spurtDrgExplizit=null;          // Messhebel window.__arena.spurtDraengeln("neu"|"alt"|null)
+  const spurtDrgRennen=new WeakMap(); // LAEUFER-Feld eines Rennens -> {s, log, z: WeakMap je Laeufer}
+  function spurtDrgAktiv(){
+    if(spurtDrgExplizit)return spurtDrgExplizit==="neu";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.spurtDraengeln;
+    return f==="ja";
+  }
+  const spurtDrgAn=()=>spurtDrgAktiv()&&!!BA().spurt&&!bahnHatzAktiv&&!bahnHyroxAktiv;
+  const spurtDrgStand=()=>spurtDrgRennen.get(LAEUFER)||null;
+  const spurtDrgVon=(u)=>{ const R=spurtDrgStand(); return R?R.z.get(u)||null:null; };
+  function spurtDrgRr(R){
+    R.s=(R.s+0x6D2B79F5)>>>0;
+    let z=R.s;
+    z=Math.imul(z^(z>>>15),z|1);
+    z^=z+Math.imul(z^(z>>>7),z|61);
+    return ((z^(z>>>14))>>>0)/4294967296;
+  }
+  // Tempo-Faktor der laufenden Bremse (1 = keine); gelesen von stepSpurt() direkt nach tempoVon().
+  function spurtDrgTempo(u){ const m=spurtDrgVon(u); return m&&rennT<m.bremsBis?SPURT_DRG.bremse:1; }
+  // `verlust` Sekunden Zeit: so lange auf halbem Tempo, dass am Ende `verlust` fehlt.
+  function spurtDrgBremsen(m,verlust){ m.bremsBis=Math.max(rennT,m.bremsBis)+verlust/(1-SPURT_DRG.bremse); }
+  const spurtDrgAttr=(u,k)=>{ const a=zfKoAttr.get(u)||{}; return Number.isFinite(a[k])?a[k]:50; };
+  const spurtDrgDurch=(u)=>0.4*spurtDrgAttr(u,"power")+0.3*spurtDrgAttr(u,"torment")+0.3*spurtDrgAttr(u,"determination");
+  const spurtDrgSteh=(u)=>0.4*spurtDrgAttr(u,"dexterity")+0.4*spurtDrgAttr(u,"will")+0.2*spurtDrgAttr(u,"health");
+  const spurtDrgAus=(u)=>0.5*spurtDrgAttr(u,"awareness")+0.5*spurtDrgAttr(u,"dexterity");
+  const spurtDrgKlemme=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // Einmal je Schritt, VOR der Laeufer-Schleife von stepSpurt(): Querlage fortschreiben, dann die Zweikaempfe.
+  function spurtDrgSchritt(dt){
+    if(!spurtDrgAn())return;
+    let R=spurtDrgRennen.get(LAEUFER);
+    if(!R){ R={s:(seed^0x44524731)>>>0, log:[], z:new WeakMap(), breite:LAEUFER.length*SPURT_DRG.spur}; spurtDrgRennen.set(LAEUFER,R); }
+    const D=SPURT_DRG, L=SPURT_NAEHE.weltM, mitte=R.breite/2, engen=(BA().hindernisse||[]).map(h=>h*L+0.6);
+    const liste=[];
+    for(const u of LAEUFER){
+      let m=R.z.get(u);
+      const x=u.pos*L;
+      if(!m){ m={q:(u.bahnZ+0.5)*D.spur, x, dx:0, neig:0, cd:0, schon:-1, bremsBis:-1, duell:null, ueber:null, lo:0, hi:R.breite}; R.z.set(u,m); }
+      m.dx=spurtDrgKlemme(x-m.x,0,3); m.x=x;
+      if(u.fertig!=null||u.raus)continue;
+      const los=spurtDrgKlemme((x-D.ab)/(D.voll-D.ab),0,1);
+      let nah=9e9; for(const e of engen){ const d=Math.abs(x-e); if(d<nah)nah=d; }
+      // VOR DER HUERDE FAECHERT DAS FELD AUF (jeder an sein Stueck), dazwischen laeuft es zusammen -- sonst stapeln sich zwoelf an einer Station.
+      m.fach=spurtDrgKlemme((D.rampe-nah)/(D.rampe*0.6),0,1);
+      const voll=mitte-0.35, hh=voll+(D.hRaus-voll)*los*(1-m.fach);
+      m.los=los; m.lo=mitte-hh; m.hi=mitte+hh;
+      liste.push({u,m,q0:(u.bahnZ+0.5)*D.spur});
+    }
+    const vorn=[...liste].sort((a,b)=>b.m.x-a.m.x||a.u.id-b.u.id);
+    const je=new Map(liste.map(a=>[a.u.id,a]));
+    for(const a of vorn){
+      const m=a.m, u=a.u;
+      if(m.duell&&rennT>m.duell.bis){ m.duell=null; }
+      let ziel, rate=D.weben;
+      const partner=m.duell&&je.get(m.duell.id);
+      if(m.los>0.5&&!m.ueber)for(const b of vorn){
+        const w=b.m.x-m.x; if(b===a||w<=0.2||w>D.vor||Math.abs(b.m.q-m.q)>1||(u.v||0)<=(b.u.v||0)*1.01)continue;
+        const seite=m.q-b.m.q>0.05?1:(m.q-b.m.q<-0.05?-1:(m.hi-b.m.q>b.m.q-m.lo?1:-1));
+        m.ueber={id:b.u.id,seite:(b.m.q+seite*1.3>m.hi||b.m.q+seite*1.3<m.lo)?-seite:seite}; break;
+      }
+      const v=m.ueber&&je.get(m.ueber.id);
+      if(m.ueber&&!v)m.ueber=null;
+      m.neig=0;
+      if(partner){
+        // Schulterduell: erst hineindraengen, dann loesen (der Verlierer bzw. der Abgeprallte wird weggedrueckt)
+        const sg=m.q>=partner.m.q?1:-1, t=1-(m.duell.bis-rennT)/D.dauerDuell;
+        if(t<0.45){ ziel=partner.m.q+sg*0.6; rate=0.6; m.neig=sg*0.2; }
+        else if(m.duell.weicht){ ziel=m.q+sg*0.6; rate=0.5; m.neig=sg*-0.16; }
+        else ziel=m.q;
+      } else if(v){
+        const w=m.x-v.m.x; rate=D.raus;
+        ziel=w<D.lang+0.1?v.m.q+m.ueber.seite*1.3:v.m.q;
+        if(w>4.5||w<-D.vor-2||(w>D.lang&&Math.abs(m.q-v.m.q)<0.2))m.ueber=null;
+      } else {
+        ziel=mitte+(kernHash(u.id,Math.floor((m.x+u.id*7)/17),97)-0.5)*2*D.hPulk;   // Weben: alle paar Meter ein neuer Platz (fester Streuwert)
+      }
+      ziel=a.q0+(ziel-a.q0)*m.los;
+      if(m.fach>0&&!partner){ ziel+=(a.q0-ziel)*m.fach; rate=Math.max(rate,0.7*m.fach); }
+      const s=rate*m.dx; m.q+=spurtDrgKlemme(ziel-m.q,-s,s);
+    }
+    // Niemand laeuft durch einen anderen: laengs naeher als `lang` heisst quer mindestens `sep`.
+    for(let n=0;n<8;n++)for(let i=0;i<vorn.length;i++)for(let j=i+1;j<vorn.length;j++){
+      const a=vorn[i], b=vorn[j], d=Math.abs(a.m.x-b.m.x); if(d>=D.lang)continue;
+      const soll=D.sep*Math.min(1,(D.lang-d)/(D.lang*0.4)), dq=b.m.q-a.m.q, fehlt=soll-Math.abs(dq); if(fehlt<=0)continue;
+      const sg=dq>0.001?1:(dq<-0.001?-1:(b.q0>=a.q0?1:-1));
+      const aq=spurtDrgKlemme(a.m.q-sg*fehlt/2,a.m.lo,a.m.hi), rest=fehlt-Math.abs(aq-a.m.q);
+      a.m.q=aq; b.m.q=spurtDrgKlemme(b.m.q+sg*rest,b.m.lo,b.m.hi);
+    }
+    // ---- ZWEIKAEMPFE
+    for(const a of liste){
+      const u=a.u, m=a.m;
+      if(m.los<1||u.huerde>0||u.stolper>0||m.duell||rennT<m.cd||rennT<m.bremsBis||u.pos>=D.bis)continue;
+      let ziel=null, best=9e9;
+      for(const b of liste){
+        const o=b.u, n=b.m;
+        if(o.seite===u.seite||o.huerde>0||o.stolper>0||n.duell||n.los<1||rennT<n.schon||o.pos>=D.bis)continue;
+        if(Math.abs(n.x-m.x)>D.lang||Math.abs(n.q-m.q)>1.05)continue;
+        const d=Math.hypot(n.x-m.x,n.q-m.q);
+        if(d<=SPURT_NAEHE.maxM&&(d<best||(d===best&&o.id<ziel.u.id))){ best=d; ziel=b; }
+      }
+      if(!ziel)continue;
+      const pr=kontaktProfilBahn(u,{s3:true});
+      if(spurtDrgRr(R)>=D.rate*(pr.kb/50)*dt)continue;
+      spurtDrgVersuch(R,u,m,ziel.u,ziel.m,pr,best);
+    }
+  }
+  // Ein Versuch: kostet den Angreifer Puste; Ausgang aus den Attributen beider und dem eigenen Strom.
+  function spurtDrgVersuch(R,u,m,o,n,pr,abstandM){
+    const D=SPURT_DRG;
+    u.reserve=Math.max(0,u.reserve-D.puste); u.tackles++;
+    const {art,p}=spurtDrgAusgang(R,u,o,pr);
+    let verlust=0, selbst=0;
+    if(art==="foul"){ selbst=D.tFoul; verlust=D.tFoulOpfer; }
+    else if(art==="leer")selbst=D.tLeer;
+    else if(art==="haelt")selbst=D.tFehl;
+    else { verlust=art==="strauchelt"?D.tStrauchel:D.tDraengMin+D.tDraengSpanne*p; o.getackelt++; }
+    if(selbst)spurtDrgBremsen(m,selbst);
+    if(verlust)spurtDrgBremsen(n,verlust);
+    m.cd=rennT+D.cd; n.schon=rennT+D.schon;
+    m.ueber=n.ueber=null;
+    const bis=rennT+D.dauerDuell, opferWeicht=art==="abgedraengt"||art==="strauchelt";
+    m.duell={id:o.id,bis,weicht:!opferWeicht}; n.duell={id:u.id,bis,weicht:opferWeicht};
+    R.log.push({t:rennT, id:u.id, ziel:o.id, art, verlust, selbst, abstandM});
+    spurtDrgMelden(art,u,o);
+  }
+  // Ausgang eines Versuchs aus den Attributen beider und dem eigenen Strom (Huerdenlauf und Hatz).
+  function spurtDrgAusgang(R,u,o,pr){
+    const D=SPURT_DRG, durch=spurtDrgDurch(u), steh=spurtDrgSteh(o);
+    if(spurtDrgRr(R)<D.foulBasis*(pr.ha/50)*((100-pr.di)/50))return {art:"foul"};
+    if(spurtDrgRr(R)<spurtDrgKlemme(D.ausBasis+(spurtDrgAus(o)-durch)*0.004,0.05,0.35))return {art:"leer"};
+    const p=spurtDrgKlemme(0.64+(durch-steh)*0.012,0.1,0.9);
+    if(spurtDrgRr(R)>=p)return {art:"haelt"};
+    return {art:spurtDrgRr(R)<D.strauchelAnteil?"strauchelt":"abgedraengt",p};
+  }
+  function spurtDrgMelden(art,u,o,hatz){
+    if(art==="foul")feed(u.seite,u.n+" foult "+o.n+" — Zeit verloren.",true,undefined,"rempler");
+    else if(art==="strauchelt")feed(u.seite,u.n+" bringt "+o.n+" zum Straucheln.",true,undefined,"rempler");
+    else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",!!hatz,undefined,hatz?"rempler":undefined);
+    else feedRoutine(o.seite,art==="leer"?o.n+" sieht "+u.n+" kommen und weicht aus.":o.n+" hält gegen "+u.n+" stand — "+u.n+" verliert selbst den Tritt.");
+  }
+
   // ===================================================================================
   // SONDEN SPURT (Hatz, HYROX) (Phase 2 Schritt 3, 06.12.): die Mess- und Lesesonden dieser Disziplin aus
   // `window.__arena`, vorher im Objektliteral in 90-03-sonden-export-bootstrap.js. Rumpf jeder Eigenschaft
@@ -102280,6 +103601,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // TACKLE-NAEHE: Messhebel und Lesezugriff auf die Versuche des laufenden bzw. zuletzt gerechneten Rennens.
     spurtTackleNaehe:(v)=>{ const vorher=spurtNaeheExplizit; spurtNaeheExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
     spurtTackleLog:()=>spurtTackleLog.map(e=>({...e})),
+    // DRAENGELN MIT WIRKUNG: Messhebel, Versuche des laufenden Rennens und die gerechnete Lage (x, q in Metern).
+    spurtDraengeln:(v)=>{ const vorher=spurtDrgExplizit; spurtDrgExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
+    spurtDraengelLog:()=>(spurtDrgStand()?spurtDrgStand().log:[]).map(e=>({...e})),
+    // Plan eines anderen Rennens (Saat), ohne den sichtbaren Stand zu aendern (Sichern, Bauen, Zurueck).
+    spurtDraengelPlanSaat:(saat)=>{ const M=MOTOREN.spurt, g=M.sichern(); if(M.vorher)M.vorher(); M.bau(saat);
+      const aus=bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]; M.zurueck(g); return aus; },
+    spurtDraengelPlan:()=>(bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({ende:w.ende,dauer:HATZ_WELLEN_DAUER,finale:w.finale,raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]),
+    spurtDraengelLage:()=>LAEUFER.map(u=>{ const m=spurtDrgVon(u); return {id:u.id,n:u.n,seite:u.seite,x:u.pos*SPURT_NAEHE.weltM,q:m?m.q:null,fertig:u.fertig??null}; }),
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
     // die Kombinationsgewichte INNERHALB einer Browser-Sitzung durchzuprobieren, ohne die
@@ -102420,7 +103749,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
               stillstand:laeuferT?+(stehT/laeuferT).toFixed(4):0,
               saeule:rennT?+(saeuleT/rennT).toFixed(4):0,
               restPuste:+(LAEUFER.reduce((s,u)=>s+(u.reserveMax?u.reserve/u.reserveMax:0),0)/feld).toFixed(4),
-              einbrueche:einbr, stuerze:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0), joker});
+              einbrueche:einbr, stuerze:LAEUFER.reduce((s,u)=>s+(u.gestolpert||0),0), joker,
+              draengeln:(spurtDrgStand()?spurtDrgStand().log:[]).map(e=>({...e})), zeitFaktor:zeitFaktor(),
+              zeiten:LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,t:u.fertig}))});
           }
         }
       } finally {
@@ -104917,7 +106248,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(BA().spurt&&u.fertig==null)spurtSpikesZeichnen(u,x,y,parcSpriteArg);
       ctx.restore();
       if(zfIsoAn&&zfKoAn)zfKoEffektZeichnen(u,x,y,sk0);   // BAHN-KONTAKT (H4b, Anzeige): Treffer-Blitz, Staub, Lavaspritzer
-      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
+      if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()||(disc==="time-trial"&&zrAn())))zfRfSchattenMerken(u,x,y,sk0,parcSpriteArg);   // R5 (61-12): feine Luftstriche zum Vordermann im Windschatten (nur Bild)
       if(zfIsoAn)zfSwMarke(u,x,y,sk0,parcSpriteArg,zfBlick?zfBlick.tx:0);   // 64-11: Atem, Schweiss, Ruf, Jubel an der Figur (nur Bild)
       if(zfIsoAn&&zfAbAn())zfSpezMarke(u,x,y,sk0,parcSpriteArg);   // S3: Pfeil ueber dem Spezialisten am Beginn seines Abschnitts (nur Bild)
       if(zfIsoAn&&zfAbsListe)zfAbsMarke(u,x,y,sk0);   // S2: Ring und Pfeil Angreifer -> Getackelter an der Engstelle (nur Bild)
@@ -105088,7 +106419,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }finally{ delete ctx.fillText; delete ctx.strokeText; }
     if(zfIsoAn)zfIsoSzeneRest();                          // Requisiten und Kacheln vor dem letzten Laeufer
     if(zfIsoAn)zfSupportKarteTakt();                      // 64-06 (20.12.): die Support-Karte steht nur, solange Akteur und Ziel im Bild stehen (nur Anzeige)
-    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
+    if(zfIsoAn&&(zfRfSchattenAn()||zfBzFadenAn()||zfSchiriZeigt()||(zfKnAn()&&zfKontaktHalt())||zfPaarMarkeSteht()||(disc==="time-trial"&&zrAn())))zfRfSchattenAlle();       // R5 (61-12): Luftstriche ZULETZT, sonst deckt das Gelaende vor dem Laeufer sie wieder zu
     if(zfIsoAn)zfVmObenZeichnen();                          // 64-09: Verletzte (Figur am Boden, Marke) ueber allem
     if(istHyroxHalle())zeichneHyroxArenaSchilder();
     // <hash-aus> O44 (13.12.): ETIKETTEN-ENTZERRUNG FUER ALLE BAHN-DISZIPLINEN (Takeshi-Pulk, Hatz, Staffel-Warteraum, Zeitfahren ...).
@@ -105459,6 +106790,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiKam={x:0,y:0,T:0,zeit:0,rennT:-1};
   const spiStoesse=new Map();         // id des Remplenden -> {ziel, ab (Wanduhr ms), ein (Sekunden Anlauf)}
   let spiGelesen=0;                   // schon ausgewertete Eintraege des Versuchs-Protokolls
+  let spiDrgRennen=null, spiDrgGelesen=0;
   const spiZaehler=new Map();         // id -> {d: durchbruch, g: gestolpert} beim letzten Bild
   const spiAusgang=new Map();         // "id|station" -> "durch" | "sturz"
   const spiKaputt=new Map();          // "spur|station" -> "durch" | "sturz" (Hindernis liegt bzw. haengt schief)
@@ -105472,7 +106804,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiFokusAn=()=>spiFokus.ids&&(jetztMs()-spiFokus.ab)/1000<SPI_FOKUS;
   function spiFokusSetzen(ids,text,art){
     if(spiFokusAn()&&(jetztMs()-spiFokus.ab)/1000<1.4&&!(art==="rempler"&&spiFokus.art!=="rempler"))return;
-    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null;
+    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null; spiFokus.drg=null;
   }
 
   function spiWunsch(){
@@ -105504,6 +106836,178 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiSpurY=(bz)=>(spiBreite()-spiBahnN()*spiSpur())/2+(bz+0.5)*spiSpur();
   // Zoomgrenzen nach der Leinwandhoehe (Pixel je Meter): die Figur (1,82 m) soll rund ein Fuenftel bis ein Viertel der Hoehe messen.
   const spiZmin=()=>Math.max(SPI.zMin,H*0.108), spiZmax=()=>Math.max(SPI.zMax,H*0.15);
+  // ---- PULK UND FREIE LAUFLINIE (30.12., Chris: „man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln“), reine Anzeige.
+  // Gerechnet wird weiter auf den Spuren (u.bahnZ, u.pos). Im Bild: (1) nach dem Start ein Pulk um die Bahnmitte, hoechstens `breit` nebeneinander, wer
+  // nicht mehr daneben passt, rueckt eine Reihe nach hinten (hoechstens `versatz` m hinter seiner gerechneten Stelle, die Reihenfolge bleibt, vor Ziel und
+  // Gitter geht der Versatz auf 0); (2) Ueberholen: ausscheren, vorbeiziehen, vor dem anderen einscheren; (3) Schulterduell, nur wenn beide gerechnet
+  // hoechstens SPURT_NAEHE.maxM auseinander sind: zueinander neigen, wegdruecken, der Hintere weicht einen Schritt aus (ohne Wirkung auf die Zeit);
+  // (4) vor Huerden und Gitter verengt es sich. Niemand laeuft durch einen anderen: laengs naeher als `lang` heisst quer mindestens `sep`, die
+  // Reihenfolge quer bleibt dabei. Quer geht es je Meter Vortrieb, nicht je Sekunde. Feste Spuren: ?spurtlinie=0 bzw. localStorage "olyArenaSpurtLinie"="0".
+  const SPF=Object.freeze({ab:4, voll:14, sep:0.74, lang:1.15, breit:3, eng:2, hPulk:1.3, hRaus:2.3, hEng:0.95, rampe:6, versatz:3.2, schieb:0.45,
+    weben:0.2, raus:0.45, vor:5, paar:0.6, duell:1.2, ruhe:14});
+  const spiFrei_={lauf:new Map(), t:-1, duelle:0};
+  let spiFreiWunsch=null;
+  const spiFreiAn=()=>{
+    if(spurtDrgAn()||sphDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
+    if(spiFreiWunsch===null){
+      spiFreiWunsch=true;
+      try{ const q=new URLSearchParams(window.location.search).get("spurtlinie"); if((q||window.localStorage.getItem("olyArenaSpurtLinie"))==="0")spiFreiWunsch=false; }catch(err){}
+    }
+    return spiFreiWunsch;
+  };
+  const spiFreiLeer=()=>{ spiFrei_.lauf.clear(); spiFrei_.t=-1; spiFrei_.duelle=0; };
+  const spiAnteil=(v)=>Math.max(0,Math.min(1,v));
+  // liste: {id, x (gerechnet), v, q0 (Spur), fest}; o: {B, engen:[x], ende:(x)=>0..1 (Versatz abbauen), pulk:bool}
+  function spiLoese(liste,o){
+    const L=spiFrei_.lauf, je=new Map(), mitte=o.B/2, jetzt=jetztMs();
+    for(const a of liste){
+      let m=L.get(a.id); if(!m){ m={x:a.x,q:a.q0,off:0,ueber:null,duell:null,ruhe:0,neig:0}; L.set(a.id,m); }
+      a.m=m; a.dx=Math.max(0,Math.min(3,a.x-m.x)); m.x=a.x; je.set(a.id,a);
+      a.los=spiAnteil((a.x-SPF.ab)/(SPF.voll-SPF.ab));
+      let nah=9e9; for(const e of o.engen){ const d=Math.abs(a.x-e); if(d<nah)nah=d; }
+      a.eng=o.pulk?spiAnteil((SPF.rampe-nah)/(SPF.rampe*0.6)):0;
+      const h=SPF.hRaus+(SPF.hEng-SPF.hRaus)*a.eng, voll=mitte-0.35, hh=voll+(h-voll)*a.los;
+      a.lo=mitte-(o.pulk?hh:voll); a.hi=mitte+(o.pulk?hh:voll);
+    }
+    // Reihen: von vorn nach hinten; wo schon `breit` nebeneinander sind, geht der Naechste eine Reihe zurueck
+    const gesetzt=[];
+    for(const a of [...liste].sort((p,q)=>q.x-p.x||p.id-q.id)){
+      let xs=a.x; const breit=a.eng>0.5?SPF.eng:SPF.breit;
+      if(o.pulk&&!a.fest)for(let n=0;n<8;n++){
+        const nb=gesetzt.filter(v=>Math.abs(v-xs)<SPF.lang); if(nb.length<breit)break; xs=Math.min(...nb)-SPF.lang-0.02;
+      }
+      gesetzt.push(xs);
+      const ende=o.ende(a.x), soll=Math.min(SPF.versatz,a.x-xs)*a.los*ende, s=SPF.schieb*a.dx;
+      // hart gedeckelt: an Ziel und Gitter (ende 0) gibt es keinen Versatz, auch nicht waehrend des langsamen Abbaus
+      a.m.off=a.fest?0:Math.max(0,Math.min(a.x,SPF.versatz*ende,a.m.off+Math.max(-s,Math.min(s,soll-a.m.off))));
+      a.xd=a.x-a.m.off;
+    }
+    // REIHENFOLGE: niemand erscheint vor jemandem, der gerechnet vor ihm liegt. Von hinten nach vorn wird der Vordere notfalls vorgezogen (nie ueber
+    // seine gerechnete Stelle hinaus, denn wer hinter ihm liegt, steht auch gerechnet dahinter); zurueck springt dabei keiner.
+    let hinten=-9e9;
+    for(const a of [...liste].sort((p,q)=>p.x-q.x||p.id-q.id)){ if(a.xd<hinten){ a.xd=Math.min(a.x,hinten); a.m.off=a.x-a.xd; } hinten=a.xd; }
+    const reihe=[...liste].sort((a,b)=>b.xd-a.xd||a.id-b.id);
+    // Schulterduelle
+    let laufend=0;
+    for(const a of liste){
+      const d=a.m.duell; if(!d)continue;
+      const b=je.get(d.id);
+      if(!b||a.fest||b.fest||jetzt-d.ab>SPF.duell*1000||Math.abs(a.xd-b.xd)>SPF.lang){ a.m.duell=null; a.m.ruhe=a.x+SPF.ruhe; }
+      else laufend+=0.5;
+    }
+    if(o.pulk)for(let i=0;i<reihe.length&&laufend<3;i++)for(let j=i+1;j<reihe.length&&laufend<3;j++){
+      const a=reihe[i], b=reihe[j];
+      if(a.fest||b.fest||a.m.duell||b.m.duell||a.los<1||b.los<1||a.x<a.m.ruhe||b.x<b.m.ruhe)continue;
+      if(Math.abs(a.xd-b.xd)>0.75||Math.abs(a.m.q-b.m.q)>1.05||Math.abs(a.x-b.x)>SPURT_NAEHE.maxM)continue;
+      a.m.duell={id:b.id,ab:jetzt,weicht:false}; b.m.duell={id:a.id,ab:jetzt,weicht:true}; a.m.ueber=b.m.ueber=null; laufend++; spiFrei_.duelle++;
+    }
+    for(const a of reihe){
+      if(a.fest){ a.m.neig=0; continue; }
+      let ziel, rate=SPF.weben;
+      const d=a.m.duell, partner=d&&je.get(d.id);
+      // Ueberholen: Zustand merken, damit ausscheren, vorbeiziehen und einscheren zusammenhaengen
+      if(a.los>0.5&&!a.m.ueber)for(const b of reihe){
+        const w=b.xd-a.xd; if(b===a||w<=0.2||w>SPF.vor||Math.abs(b.m.q-a.m.q)>1||(a.v||0)<=(b.v||0)*1.01)continue;
+        const seite=a.m.q-b.m.q>0.05?1:(a.m.q-b.m.q<-0.05?-1:(a.hi-b.m.q>b.m.q-a.lo?1:-1));
+        a.m.ueber={id:b.id,seite:(b.m.q+seite*1.3>a.hi||b.m.q+seite*1.3<a.lo)?-seite:seite}; break;
+      }
+      const u=a.m.ueber&&je.get(a.m.ueber.id);
+      if(a.m.ueber&&!u)a.m.ueber=null;
+      if(partner){
+        const sg=a.m.q>=partner.m.q?1:-1, t=(jetzt-d.ab)/1000/SPF.duell;
+        if(t<0.45){ ziel=partner.m.q+sg*SPF.paar; rate=0.6; a.m.neig=sg*0.2*spiAnteil(t/0.2); }     // +q liegt im Bild links unten: nach innen neigen
+        else if(d.weicht){ ziel=a.m.q+sg*0.6; rate=0.5; a.m.neig=sg*-0.16*(1-spiAnteil((t-0.7)/0.3)); }  // wird weggedrueckt, macht einen Schritt
+        else { ziel=a.m.q; a.m.neig=sg*0.14*(1-spiAnteil((t-0.6)/0.3)); }
+      } else if(u){
+        a.m.neig=0;
+        const w=a.xd-u.xd; rate=SPF.raus;
+        ziel=w<SPF.lang+0.1?u.m.q+a.m.ueber.seite*1.3:u.m.q;
+        if(w>4.5||w<-SPF.vor-2||(w>SPF.lang&&Math.abs(a.m.q-u.m.q)<0.2))a.m.ueber=null;
+      } else {
+        a.m.neig=0;
+        // Weben: alle paar Meter ein neuer Platz im Pulk (fester Streuwert, kein Zufall)
+        const seg=Math.floor((a.x+a.id*7)/17);
+        ziel=mitte+(kernHash(a.id,seg,97)-0.5)*2*SPF.hPulk;
+        if(!o.pulk)ziel=a.q0;
+      }
+      ziel=a.q0+(ziel-a.q0)*a.los;
+      const s=rate*a.dx; a.m.q+=Math.max(-s,Math.min(s,ziel-a.m.q));
+    }
+    const klemm=(a,q)=>Math.max(a.lo,Math.min(a.hi,q));
+    for(let n=0;n<14;n++){
+      for(let i=0;i<reihe.length;i++)for(let j=i+1;j<reihe.length;j++){
+        const a=reihe[i], b=reihe[j], d=Math.abs(a.xd-b.xd); if(d>=SPF.lang)continue;
+        const paar=a.m.duell&&a.m.duell.id===b.id, soll=(paar?SPF.paar:SPF.sep)*Math.min(1,(SPF.lang-d)/(SPF.lang*0.4));
+        const dq=b.m.q-a.m.q, fehlt=soll-Math.abs(dq); if(fehlt<=0)continue;
+        const sg=dq>0.001?1:(dq<-0.001?-1:(b.q0>=a.q0?1:-1));
+        // wer am Rand steht, kann nicht ausweichen: dann geht der andere den ganzen Weg
+        const aq=klemm(a,a.m.q-sg*fehlt/2), rest=fehlt-Math.abs(aq-a.m.q);
+        a.m.q=aq; b.m.q=klemm(b,b.m.q+sg*rest);
+        const offen=soll-Math.abs(b.m.q-a.m.q); if(offen>0.001)a.m.q=klemm(a,a.m.q-sg*offen);
+      }
+    }
+  }
+  // Wie viel Versatz an der Stelle x erlaubt ist (0..1): vor der Ziellinie bzw. um jedes Fallgitter herum gar keiner.
+  const spiEndeZiel=(L)=>(x)=>spiAnteil((L-8-x)/18);
+  const spiEndeGitter=(gitter)=>(x)=>{ const g=gitter.find(v=>v>x-6); return g==null?0:spiAnteil((g-x-4)/16); };
+  // Ein Takt je Bild (Huerden und Hatz): Lage aller Laeufer fortschreiben.
+  function spiFreiTakt(){
+    if(rennT<=0||rennT<spiFrei_.t-0.5)spiFreiLeer();
+    spiFrei_.t=rennT;
+    if(!spiFreiAn())return;
+    if(spurtDrgAn()||sphDrgAn()){ spiFreiAusRechnung(); return; }
+    const hatz=bahnHatzAktiv, gitter=hatz&&HATZ_WELLEN?HATZ_WELLEN.map((w,k)=>sphGitterX(k)):[];
+    spiLoese(LAEUFER.map(u=>({id:u.id, x:hatz?sphLauf(u).x:spiGrundX(u), v:u.v||0, q0:spiSpurY(u.bahnZ), fest:!!u.raus||u.fertig!=null||(hatz&&!sphLauf(u).laeuft&&rennT>1)})),
+      {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(), ende:hatz?spiEndeGitter(gitter):spiEndeZiel(SPI.L)});
+  }
+  // DRAENGELN MIT WIRKUNG (64-07): keine eigene Anzeige-Lage, sondern die gerechnete (ohne Versatz nach hinten). Duelle gibt es nur aus der Rechnung.
+  function spiFreiAusRechnung(){
+    const L=spiFrei_.lauf;
+    for(const u of LAEUFER){
+      const g=spurtDrgVon(u); if(!g)continue;
+      let m=L.get(u.id); if(!m){ m={x:0,q:g.q,off:0,ueber:null,duell:null,ruhe:0,neig:0}; L.set(u.id,m); }
+      m.q=g.q+(bahnHatzAktiv?spiBreite()/2:0); m.neig=g.neig; m.off=0; m.x=g.x;   // Hatz (63-08): quer relativ zur Bahnmitte
+      if(!g.duell)m.duell=null;
+      else if(!m.duell||m.duell.bis!==g.duell.bis){ m.duell={id:g.duell.id,bis:g.duell.bis,ab:jetztMs(),weicht:g.duell.weicht}; if(!g.duell.weicht)spiFrei_.duelle++; }
+    }
+  }
+  // Neue Zweikaempfe aus dem Protokoll der Rechnung: mit Folge nah heran und beschriften, ohne Folge bleibt es beim Schulterduell im Feld.
+  const SPI_DRG_WORT=Object.freeze({abgedraengt:"ABGEDRÄNGT", strauchelt:"STRAUCHELT", foul:"FOUL"});
+  const spiSek=(v)=>"−"+v.toFixed(1).replace(".",",")+" s";
+  const spiDrgZeit=(v)=>Number.isFinite(v)?"  "+spiSek(v*zeitFaktor()):"";   // die Hatz kennt keine Zeiten, nur Plaetze
+  function spiDraengeln(){
+    const R=spurtDrgStand(); if(!R)return;
+    if(R!==spiDrgRennen){ spiDrgRennen=R; spiDrgGelesen=0; }
+    for(;spiDrgGelesen<R.log.length;spiDrgGelesen++){
+      const e=R.log[spiDrgGelesen];
+      if(!SPI_DRG_WORT[e.art]||rennT-e.t>0.5)continue;
+      const a=LAEUFER.find(x=>x.id===e.id), z=LAEUFER.find(x=>x.id===e.ziel); if(!a||!z)continue;
+      const foul=e.art==="foul";
+      spiFokusSetzen([a.id,z.id],spiLang(a)+" gegen "+spiLang(z),"rempler");
+      if(spiFokus.ids&&spiFokus.ids[0]===a.id&&spiFokus.ids[1]===z.id){ spiFokus.drg={
+        wort:SPI_DRG_WORT[e.art], a:foul?"foult"+spiDrgZeit(e.selbst):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt":"abgedrängt")+spiDrgZeit(e.verlust)};
+        // Band oben genau dann und nur fuer das Paar, auf das die Kamera schaut.
+        callout(foul?a.n+" foult "+z.n+(e.hatz?" — das kostet Plätze.":" — Zeit verloren."):e.art==="strauchelt"?a.n+" bringt "+z.n+" zum Straucheln.":a.n+" drängt "+z.n+" ab.",undefined,highlightTitel("rempler"),a.seite===1?1:0,"rempler"); }
+    }
+  }
+  const spiEngen=()=>(BA().hindernisse||[]).map(h=>h*SPI.L+SPI.hinter);
+  const spiM=(u)=>spiFreiAn()?spiFrei_.lauf.get(u.id):null;
+  const spiLinieY=(u)=>{ const m=spiM(u); return m?m.q:spiSpurY(u.bahnZ); };
+  const spiVersatz=(u)=>{ const m=spiM(u); return m?m.off:0; };
+  const spiNeig=(u)=>{ const m=spiM(u); return m?m.neig:0; };
+  // Stoss im Schulterduell: kurzer Funken zwischen den beiden, im Moment des Wegdrueckens.
+  function spiDuellZeichnen(ort){
+    if(!spiFreiAn())return;
+    for(const u of LAEUFER){
+      const d=spiM(u)&&spiM(u).duell; if(!d||d.weicht)continue;
+      const t=(jetztMs()-d.ab)/1000/SPF.duell; if(t<0.3||t>0.7)continue;
+      const b=LAEUFER.find(v=>v.id===d.id); if(!b)continue;
+      const oa=ort(u), ob=ort(b), p=spiP((oa.x+ob.x)/2,(oa.y+ob.y)/2), r=spiKam.T*(0.16+(t-0.3)*0.5), yy=p[1]-spiKam.T*0.95;
+      ctx.save(); ctx.globalAlpha=Math.max(0,1-(t-0.3)/0.4); ctx.lineWidth=3; ctx.strokeStyle="#ffe27a";
+      for(let k=0;k<7;k++){ const w=k*0.9+0.3; ctx.beginPath(); ctx.moveTo(p[0]+Math.cos(w)*r*0.45,yy+Math.sin(w)*r*0.45); ctx.lineTo(p[0]+Math.cos(w)*r,yy+Math.sin(w)*r); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
   // Welche Seite gehoert dem Betrachter? Das HUD meldet sie (ArenaHudErlebnis, aktives Team); ohne Meldung (Sonden, Zuschauer) ist nichts hervorgehoben.
   const spiEigen=(u)=>{ const s=window.__olyArenaEigeneSeite; return (s===0||s===1)&&u.seite===s; };
   const spiLang=(u)=>String(u.n||"").slice(0,16);
@@ -105530,11 +107034,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Namensschild: Platz plus Name. Ausgeschrieben fuer die Fuehrenden und das eigene Team, sonst Kuerzel. Eigenes Team: hellerer, dickerer Rand.
   function spiSchildText(u,platz,voll){ return (platz!=null?platz+" ":"")+(voll?spiLang(u):kernKuerzel(u)); }
   // Weltstelle eines Laeufers. Eingelaufene rollen in ihrer Spur hinter die Linie aus (je Platz etwas weiter vorn, der Erste am weitesten).
-  function spiGrundOrt(u){
+  function spiGrundX(u){
     const platz=rennFertig.indexOf(u);
-    const x=platz>=0?SPI.L+1.4+Math.max(0,LAEUFER.length-1-platz)*0.4:Math.max(0,Math.min(1,u.pos))*SPI.L;
-    return {x,y:spiSpurY(u.bahnZ)};
+    return platz>=0?SPI.L+1.4+Math.max(0,LAEUFER.length-1-platz)*0.4:Math.max(0,Math.min(1,u.pos))*SPI.L;
   }
+  function spiGrundOrt(u){ return {x:spiGrundX(u)-spiVersatz(u),y:spiLinieY(u)}; }
+  // Querfach (frueher: Spur), in dem ein Laeufer gerade ist: daran haengt, welches Huerdenstueck er umreisst.
+  const spiFach=(y)=>Math.max(0,Math.min(spiBahnN()-1,Math.round((y-spiSpurY(0))/spiSpur())));
   // Rempler nach Wanduhr: Anlauf s.ein Sekunden (laenger bei groesserem Abstand), 1 s direkt nebeneinander, 0,8 s zurueck. Anteil 0..1.
   function spiStossAnteil(s){
     const t=(jetztMs()-s.ab)/1000;
@@ -105543,12 +107049,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // SCHULTER AN SCHULTER (29.12.): beim Rempler mit echter Naehe (hoechstens SPURT_NAEHE.maxM, gerechnet) zeigt das Bild die beiden fuer den Moment
   // direkt nebeneinander (Mitte der beiden, SPI_PAAR m Spurabstand). Schild und Ringe gibt es nur, solange sie so dastehen. Reine Anzeige.
   const SPI_PAAR=1.3, SPI_PAAR_HALTEN=1.8, SPI_PAAR_ZURUECK=0.45;
+  // gerechneter Abstand der beiden: unter dem Draengeln aus der gerechneten Querlage, sonst aus den Spuren.
+  function spiAbstandM(a,z){
+    const g=spurtDrgVon(a), h=spurtDrgVon(z);
+    if(sphDrgAn()&&g&&h)return Math.hypot(h.x-g.x,h.q-g.q);
+    return spurtDrgAn()&&g&&h?Math.hypot((z.pos-a.pos)*SPURT_NAEHE.weltM,h.q-g.q):spurtAbstandM(a,z);
+  }
   function spiPaarAnteil(){
     if(spiFokus.art!=="rempler"||!spiFokusAn())return 0;
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return 0;
     const t=(jetztMs()-spiFokus.ab)/1000;
     // laeuft die Rechnung die beiden auseinander, wird frueher geloest (nicht zusammenhalten, was nicht mehr zusammen ist)
-    if(spiFokus.ende==null&&spurtAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
+    if(spiFokus.ende==null&&spiAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
     const bis=spiFokus.ende??SPI_PAAR_HALTEN;
     return t<0.15?t/0.15:(t<bis?1:Math.max(0,1-(t-bis)/SPI_PAAR_ZURUECK));
   }
@@ -105561,13 +107073,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(k0>0&&spiFokus.ids.includes(u.id)){
       const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(x=>x.id===id)), ao=spiGrundOrt(a), zo=spiGrundOrt(z);
       const oben=(ao.y<=zo.y?a:z)===u, mx=(ao.x+zo.x)/2, my=(ao.y+zo.y)/2;
-      return {x:o.x+(mx-o.x)*k0, y:o.y+(my+(oben?-SPI_PAAR/2:SPI_PAAR/2)-o.y)*k0};
+      const halb=spiFreiAn()?SPF.paar/2:SPI_PAAR/2;
+      let px=mx;
+      if(spiFreiAn()){   // zusammenruecken nur so weit, dass keiner an einem Dritten vorbei rutscht
+        for(const v of LAEUFER){ if(spiFokus.ids.includes(v.id)||v.fertig!=null||v.raus)continue;
+          const d=spiGrundX(v)-spiGrundX(u); if(d>0)px=Math.min(px,spiGrundOrt(v).x); else if(d<0)px=Math.max(px,spiGrundOrt(v).x); }
+      }
+      return {x:o.x+(px-o.x)*k0, y:o.y+(my+(oben?-halb:halb)-o.y)*k0};
     }
     for(const [id,s] of spiStoesse){
       if(u.id!==id&&u.id!==s.ziel)continue;
       const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
       const ao=spiGrundOrt(a), zo=spiGrundOrt(z), k=spiStossAnteil(s);
-      if(nah)return u===z?o:{x:o.x, y:o.y+(zo.y-ao.y)*0.45*k};     // echte Naehe: nur der Ausfallschritt des Taeters, sonst bleibt alles, wo gerechnet
+      if(nah||spiFreiAn())return u===z?o:{x:o.x, y:o.y+(zo.y-ao.y)*0.45*k};     // echte Naehe: nur der Ausfallschritt des Taeters, sonst bleibt alles, wo gerechnet
       const treff=ao.x<=zo.x?ao.x+(zo.x-ao.x)*0.7:ao.x-(ao.x-zo.x)*0.7;   // alter Rueckweg: beide auf dieselbe Hoehe, der Taeter macht 70 % des Wegs
       if(u===z)return {x:o.x+(treff+0.15-o.x)*k, y:o.y};
       const dy=ao.y<=zo.y?-0.95:0.95;
@@ -105593,7 +107111,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const alt=spiZaehler.get(u.id)||{d:0,g:0}, d=u.durchbruch||0, g=u.gestolpert||0;
       if(d>alt.d||g>alt.g){
         let st=-1; (BA().hindernisse||[]).forEach((h,i)=>{ if(h<=u.pos+1e-6)st=i; });
-        if(st>=0){ const art=g>alt.g?"sturz":"durch"; spiAusgang.set(u.id+"|"+st,art); spiKaputt.set(Math.round(u.bahnZ)+"|"+st,art);
+        if(st>=0&&spiGrundOrt(u).x<BA().hindernisse[st]*SPI.L+SPI.hinter-0.8)continue;
+        if(st>=0){ const art=g>alt.g?"sturz":"durch"; spiAusgang.set(u.id+"|"+st,art); spiKaputt.set(spiFach(spiLinieY(u))+"|"+st,art);
           const wo=(BA().hindernisNamen||[])[st];
           spiFokusSetzen([u.id],spiLang(u)+(art==="sturz"?" st\u00fcrzt":" bricht durch")+(wo?" \u2013 "+wo:""),art); }
       }
@@ -105618,7 +107137,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function spiNeu(){
     spiGelesen=0; spiStoesse.clear(); spiZaehler.clear(); spiAusgang.clear(); spiKaputt.clear();
     spiFuehrung.id=null; spiFuehrung.neu=null; spiZielfoto.text=""; spiFokus.ids=null;
-    sphAufgedeckt.clear();
+    sphAufgedeckt.clear(); spiFreiLeer();
   }
   // Welt (Meter) -> Bild
   function spiP(x,y){ const T=spiKam.T; return [W*0.5+T*0.5*((x-y)-(spiKam.x-spiKam.y)), H*0.55+T*0.25*((x+y)-(spiKam.x+spiKam.y))]; }
@@ -105695,7 +107214,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const x0=Math.max(-4,v.xa), x1=Math.min(SPI.L+8,v.xb);
     flaeche(x0,-0.45,x1,B+0.45,spiFuell("bahn",2,"#b8874a"));
     flaeche(x0,-0.45,x1,B+0.45,"rgba(70,34,10,.16)");
-    for(let i=1;i<spiBahnN();i++){ const y=spiSpurY(i-0.5); flaeche(x0,y-0.025,x1,y+0.025,"rgba(255,246,222,.3)"); }
+    // freie Lauflinie: Spuren gibt es nur am Start, dahinter die gestrichelte Freigabelinie
+    for(let i=1;i<spiBahnN();i++){ const y=spiSpurY(i-0.5); flaeche(x0,y-0.025,spiFreiAn()?Math.min(x1,SPF.voll):x1,y+0.025,"rgba(255,246,222,.3)"); }
+    if(spiFreiAn())for(let y=-0.3;y<B+0.3;y+=0.7)flaeche(SPF.voll-0.06,y,SPF.voll+0.06,Math.min(B+0.3,y+0.4),"#f0c35a");
     for(const y of [-0.45,B+0.31])flaeche(x0,y,x1,y+0.14,"#efe6d2");
     // Zehnermarken quer ueber die Bahn
     for(let m=10;m<SPI.L;m+=10)flaeche(m-0.04,-0.3,m+0.04,B+0.3,"rgba(255,246,222,.45)");
@@ -105709,7 +107230,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(x+2<v.xa||x-2>v.xb)return;
       if(art==="wasser"){ flaeche(x-0.9,-0.1,x+0.9,B+0.1,"#3a2c1e"); flaeche(x-0.7,0.05,x+0.7,B-0.05,spiFuell("wasser",1.4,"#2b6fa8")); return; }
       for(let b=0;b<spiBahnN();b++){
-        const ym=spiSpurY(b), r=spiSpur()*0.36;
+        const ym=spiSpurY(b), r=spiSpur()*(spiFreiAn()?0.5:0.36);
+        if(spiFreiAn()&&!spiImKorridor(ym))continue;
         flaeche(x-0.12,ym-r-0.04,x+0.55,ym+r+0.04,"rgba(30,16,4,.36)");
         for(const y of [ym-r,ym+r])flaeche(x-0.22,y-0.07,x+0.22,y+0.07,"#2a1c10");
       }
@@ -105771,6 +107293,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(art==="durch")for(let k=0;k<5;k++){ const z=kernHash(k,Math.round(x*3),Math.round(ym*7)), p=spiP(x+0.3+z*1.1,ym+(k/4-0.5)*r*2.2);
       ctx.fillStyle=k%2?"#7a5230":"#c9a06a"; ctx.fillRect(Math.round(p[0]),Math.round(p[1]-z*6),4,3); }
   }
+  // Unter dem Draengeln (64-07) faechert das Feld an jeder Station auf: dort steht die volle Breite, ohne Trichter.
+  const spiImKorridor=(y)=>spurtDrgAn()||Math.abs(y-spiBreite()/2)<SPF.hEng+0.8;
   function spiStationen(v){
     const liste=[], arten=BA().hindernisBilder||[], fh=SPI.figHoehe*spiKam.T;
     (BA().hindernisse||[]).forEach((h,i)=>{
@@ -105778,10 +107302,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const x=h*SPI.L+SPI.hinter;   // knapp hinter der Pruefstelle: der Laeufer steht am Hindernis, nicht darin
       if(x+3<v.xa||x-3>v.xb)return;
       const im=spiBild(e.d); if(!im)return;
+      // Verengung: links und rechts laeuft ein Zaun schraeg auf das Hindernis zu
+      if(spiFreiAn()&&!spurtDrgAn())for(const sg of [-1,1])for(let k=0;k<=9;k++){
+        const f=k/9, zx=x-SPF.rampe+f*SPF.rampe, zy=spiBreite()/2+sg*(spiBreite()/2+0.3-f*(spiBreite()/2+0.3-SPF.hEng-0.75));
+        liste.push({t:zx+zy,zeichne:()=>spiStell("zaun",zx,zy,0.6,0.85)});
+      }
       for(let b=0;b<spiBahnN();b++){
-        const ym=spiSpurY(b), kaputt=spiKaputt.get(b+"|"+i), r=spiSpur()*0.36;
+        if(spiFreiAn()&&!spiImKorridor(spiSpurY(b)))continue;
+        const ym=spiSpurY(b), kaputt=spiKaputt.get(b+"|"+i), r=spiSpur()*(spiFreiAn()?0.5:0.36);
         liste.push({t:x+ym+(kaputt==="durch"?0.4:0), zeichne:()=>{
-          if(e.hebe)for(const y of [ym+r,ym-r]){ const p=spiP(x,y), hp=(e.hebe+e.h*0.7)*fh*(kaputt?0.55:1);
+          // bei freier Lauflinie steht die Stange quer ueber die ganze Bahn: Pfosten nur aussen und in der Mitte
+          if(e.hebe)for(const y of spiFreiAn()?[...(!spiImKorridor(spiSpurY(b-1))||b===0?[ym-r]:[]),...(!spiImKorridor(spiSpurY(b+1))||b===spiBahnN()-1?[ym+r]:[])]:[ym+r,ym-r]){ const p=spiP(x,y), hp=(e.hebe+e.h*0.7)*fh*(kaputt?0.55:1);
             ctx.fillStyle="#2a1c10"; ctx.fillRect(Math.round(p[0]-3),Math.round(p[1]-hp),5,Math.round(hp));
             ctx.fillStyle="#8a6238"; ctx.fillRect(Math.round(p[0]-1),Math.round(p[1]-hp),2,Math.round(hp)); }
           if(kaputt)spiHindernisKaputt(im,e,x,ym,kaputt,fh);
@@ -105892,7 +107423,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:laeuft?3.6:0,vy:laeuft?1.8:0,vizBlick:3,vizBlick8:1,
       vizAniPhase:laeuft?u.vizSchritt:undefined, lunge:u.lungeVis>0?0.15:0, down:liegt, vizSturz:liegt,
       hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},p[0],p[1]-hub,
-      sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck),liegt,paar&&u.stolper>0?0.3:(pose.art==="sprung"?0.14*Math.min(1,pose.hub*2):0));
+      sk*(1+0.12*pose.duck),sk*(1-0.42*pose.duck),liegt,paar&&u.stolper>0?0.3:(pose.art==="sprung"?0.14*Math.min(1,pose.hub*2):(liegt?0:spiNeig(u))));
     ctx.restore();
     // Spritzer beim Sturz in den Wassergraben
     if(u.stolper>0&&(BA().hindernisse||[]).some((h,i)=>(BA().hindernisBilder||[])[i]==="wasser"&&Math.abs(o.x-(h*SPI.L+SPI.hinter))<1.4))
@@ -105958,8 +107489,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const u=s.u, fuehrt=los&&s.platz===0, voll=s.eigen||s.fokus||(los&&s.platz<3);
       let text=spiSchildText(u,los?s.platz+1:null,voll);
       // Haben sich beide gegenseitig gerempelt (Versuchs-Protokoll), bleibt es bei den Namen: keine Richtung behaupten.
+      if(s.fokus&&spiFokus.art==="rempler"&&spiFokus.drg)text+="  "+(u.id===spiFokus.ids[0]?spiFokus.drg.a:spiFokus.drg.z);
       const beide=!!fok&&spurtTackleLog.some(e=>e.id===spiFokus.ids[1]&&e.ziel===spiFokus.ids[0]);
-      if(s.fokus&&spiFokus.art==="rempler"&&fok&&!beide){
+      if(s.fokus&&spiFokus.art==="rempler"&&!spiFokus.drg&&fok&&!beide){
         const aus=u.id===spiFokus.ids[1]&&floats.find(f=>f._laeufer===u.id&&/^(getackelt|gerammt|h\u00e4lt stand|weicht aus)/i.test(f.txt||""));   // Ausgang aus der Rechnung
         text+=u.id===spiFokus.ids[0]?"  rempelt":"  "+(aus?aus.txt:"wird gerempelt");
       }
@@ -105992,7 +107524,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
     const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y);
     // unter den Fuessen: oben stehen die Namensschilder
-    const t="REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
+    const t=spiFokus.drg?spiFokus.drg.wort:"REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
     const x=spiInnen((pa[0]+pz[0])/2,spiPx()*8), [w,h]=spiPille(t,x,y,{px,bg:"#c0392b",col:"#fff",rand:"#ffd75a"});
     spiBelegt.push({id:null,x,y,w,h});
   }
@@ -106003,7 +107535,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Der Vorfall steht unten: oben liegen die Einblender des Hauses (Fuehrungswechsel, On Fire) und wuerden ihn verdecken.
     if(spiFokusAn()){ if(spiFokus.art!=="rempler")spiSatz(spiFokus.text+"!",H-spiPx()-22,{bg:"#c0392b",col:"#fff",rand:"#f0c35a",px:spiPx()+5}); return; }   // Rempler: Schild an den Figuren (spiRemplerSchild)
     if(rennFertig.length)return;
-    const rang=spiRang(), ab=(u)=>"+"+Math.max(0,spiGrundOrt(rang[0]).x-spiGrundOrt(u).x).toFixed(1).replace(".",",")+" m";
+    const rang=spiRang(), ab=(u)=>"+"+Math.max(0,spiGrundX(rang[0])-spiGrundX(u)).toFixed(1).replace(".",",")+" m";
     spiSatz("1. "+spiLang(rang[0])+(rang[1]?"   \u00b7   2. "+spiLang(rang[1])+" "+ab(rang[1]):"")+(rang[2]?"   \u00b7   3. "+spiLang(rang[2])+" "+ab(rang[2]):""),y,{rand:"#f0c35a",col:"#f4e6c4"});
   }
   function spiStationsSchilder(){
@@ -106065,8 +107597,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Was die Ansicht gerade zeigt (nur lesen): Aktionen je Laeufer, laufende Rempler mit Abstand im Bild, Fuehrung, Ziel.
   function spiStand(){
-    return { rennT, fertig:rennFertig.length,
-      lage:LAEUFER.map(u=>({n:u.n,seite:u.seite,x:+spiOrt(u).x.toFixed(3),raus:!!u.raus,fertig:u.fertig??null})),
+    const rp=spiFokusAn()&&spiFokus.drg?spiFokus.ids.map(id=>(LAEUFER.find(u=>u.id===id)||{}).n):null;
+    return { rennT, fertig:rennFertig.length, duelle:spiFrei_.duelle, rempelPaar:rp, bande:remplerBandeZuletzt,
+      lage:LAEUFER.map(u=>({n:u.n,seite:u.seite,x:+spiOrt(u).x.toFixed(3),y:+spiOrt(u).y.toFixed(3),xr:+(bahnHyroxAktiv?spiOrt(u).x:spiOrt(u).x+spiVersatz(u)).toFixed(3),raus:!!u.raus,fertig:u.fertig??null})),
       aktionen:LAEUFER.map(u=>{ const o=spiOrt(u), p=spiPose(u,o); const q=spiP(o.x,o.y); return {n:u.n,x:+o.x.toFixed(2),y:+o.y.toFixed(2),bild:[Math.round(q[0]),Math.round(q[1])],tat:p.art,sturz:u.stolper>0}; }).filter(a=>a.tat||a.sturz),
       rempler:[...spiStoesse].map(([id,s])=>{ const a=LAEUFER.find(u=>u.id===id), z=LAEUFER.find(u=>u.id===s.ziel); if(!a||!z)return null;
         const ao=spiOrt(a), zo=spiOrt(z); return {taeter:a.n,ziel:z.n,abstandM:+Math.hypot(ao.x-zo.x,ao.y-zo.y).toFixed(2),anteil:+spiStossAnteil(s).toFixed(2)}; }).filter(Boolean),
@@ -106078,8 +107611,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(bahnHatzAktiv){ sphZeichnen(); return; }
     if(bahnHyroxAktiv){ hxZeichnen(); return; }
     spiRempler();
+    spiDraengeln();
     spiAusgaenge();
     spiEreignisse();
+    spiFreiTakt();
     spiKameraTakt();
     spiBelegt.length=0;
     const v=spiSicht();
@@ -106097,6 +107632,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     spiRemplerMarke();
     spiKoerper.length=0;
     for(const d of dinge)d.zeichne();
+    spiDuellZeichnen(spiOrt);
     spiStationsSchilder();
     spiMarken();
     spiLageSatz();
@@ -106133,6 +107669,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return {feld,durch:feld,gepackt:[]};
   }
+  const sphDrgAn=()=>bahnHatzAktiv&&!!HATZ_WELLEN&&!!HATZ_WELLEN[0].hdr;
   const sphDauerSeit=(k)=>sphAufgedeckt.has(k)?(jetztMs()-sphAufgedeckt.get(k))/1000:-1;
   // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1)}. Alle laufen bis zum Gitter, die Schwaecheren fallen dabei
   // nach und nach zurueck: wer durchkommt, ist vor dem Fall durch (1,6 bis 4,8 m dahinter), wer rausfliegt, steht davor (1,3 bis 6 m).
@@ -106151,7 +107688,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const off=i>=0?4.8-i*(3.2/Math.max(1,durch.length-1)):-1.3-j*(4.7/Math.max(1,gepackt.length-1));
       const p=Math.min(1,(T-t0)/HATZ_WELLEN_DAUER);
       const spaet=p*p*(3-2*p), start=-(feld.indexOf(u)%2)*1.5*Math.max(0,1-p*12)*(k?0:1);
-      x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
+      // Unter spurtDraengeln rechnet die Aufstellung (63-08, hdrLage) Versatz und Rueckfall; sonst die reine Anzeige-Regel.
+      if(w.hdr)x=(k?sphGitterX(k-1):0)*(1-hdrAnteil(p))+gx*hdrAnteil(p)+hdrLage(w.hdr,u.id,p).x+start;
+      else x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
       laeuft=p<1&&T>t0;
       if(j>=0){ if(T>=w.ende){ raus=k; laeuft=false; } break; }
       feld=durch;
@@ -106167,8 +107706,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return sphLauf(b).x-sphLauf(a).x;
   }
   function sphOrt(u){
-    const l=sphLauf(u), y=spiSpurY(u.bahnZ);
-    return {x:l.x, y:y+(l.laeuft?Math.sin(l.x*0.35+u.id*1.7)*0.12:0)};
+    const l=sphLauf(u), y=spiLinieY(u);
+    return {x:l.x-spiVersatz(u), y:y+(l.laeuft&&!spiFreiAn()?Math.sin(l.x*0.35+u.id*1.7)*0.12:0)};
   }
   // Die Jaeger: waehrend der Welle zwei hinter dem Feld; nach dem Fallgitter je Gepacktem einer, der von der Wandseite herankommt.
   function sphJaeger(){
@@ -106260,6 +107799,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const hob=s<0?2.25:Math.max(0,2.25*(1-s/SPH.sturz));
     for(const yc of [-1.0,B+1.0])dinge.push({t:gx+yc,zeichne:()=>{ sphBlock(gx-0.45,gx+0.45,yc-0.4,yc+0.4,0,SPH.torH,SPH_TON[0]); sphBlock(gx-0.55,gx+0.55,yc-0.5,yc+0.5,SPH.torH,SPH.torH+0.35,SPH_TON[2]); }});
     const balken=(x,y,z0,z1,farbe,dick)=>{ const a=sphP(x,y,z0), b=sphP(x,y,z1); ctx.strokeStyle=farbe; ctx.lineWidth=dick; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); };
+    // Verengung vor dem Gitter: zwei Reihen Steinbrocken laufen schraeg aufs Tor zu
+    if(spiFreiAn())for(const sg of [-1,1])for(let i=0;i<=7;i++){
+      const f=i/7, bx=gx-SPF.rampe-0.5+f*SPF.rampe, by=B/2+sg*(B/2+0.4-f*(B/2+0.4-SPF.hEng-0.85)), h=0.35+0.3*kernHash(k*9+i,sg+2,61);
+      dinge.push({t:bx+by,zeichne:()=>sphBlock(bx-0.3,bx+0.3,by-0.3,by+0.3,0,h,SPH_TON[(i+k)%3])});
+    }
     const dick=Math.max(2,spiKam.T*0.07), schritt=0.42, n=Math.ceil((B+1.2)/schritt);
     for(let i=0;i<n;i++){
       const y=-0.6+(i+0.5)*(B+1.2)/n, yb=-0.6+(i+1)*(B+1.2)/n, ya=-0.6+i*(B+1.2)/n;
@@ -106308,6 +107852,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
     const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
     ctx.save();
+    // Rangelei im Bild: die Unbeteiligten treten zurueck, damit man die zwei im Pulk erkennt.
+    if(sphDrgAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()&&!spiFokus.ids.includes(u.id))ctx.globalAlpha=0.42;
     if(l.laeuft)for(let i=0;i<3;i++){ const f=((l.x*0.4+i/3)%1+1)%1,   // am Start ist x kurz negativ (zweite Reihe): nie ein negativer Radius
         q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
@@ -106315,7 +107861,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(p[0],p[1],spiKam.T*0.31,spiKam.T*0.155,0,0,6.283); ctx.stroke();
     spiSprite(u,{n:u.n,id:u.id,side:u.seite,vx:l.laeuft?3.6:0,vy:l.laeuft?1.8:0,vizBlick:3,vizBlick8:1,
       vizAniPhase:l.laeuft?Math.max(0,l.x/1.1)+u.id*0.37:undefined, down:liegt, vizSturz:liegt, hp:1,max:1,groesse:Math.max(SPI.gMin,Math.min(SPI.gMax,u.groesse||SPI.gMax))},
-      p[0],p[1],sk,sk*(liegt&&!ohneEigeneFigur(u.n)?0.82:1),liegt,0);   // gepackt: geduckt bzw. (Ersatzfigur) liegend
+      p[0],p[1],sk,sk*(liegt&&!ohneEigeneFigur(u.n)?0.82:1),liegt,liegt?0:spiNeig(u));   // gepackt: geduckt bzw. (Ersatzfigur) liegend
     ctx.restore();
   }
   // Schilder: Platz im Feld (Lage im Bild = gerechnete Wellen-Note). In der Gruppe nur der Fuehrende, das eigene Team und wer am Abgrund steht
@@ -106333,26 +107879,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(let i=0;i<=8;i++){ const y=-1.4+(B+2.8)*i/8, p=sphP(gx,y,SPH.torH+0.4); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*1.1}); }
       for(const y of [-1.0,B+1.0]){ const p=sphP(gx,y,SPH.torH/2); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*SPH.torH}); }
     }
+    // Rangelei mit Folge: wie im Huerdenlauf nur die zwei Beteiligten beschriften.
+    const fok=spiFokusAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()?spiFokus.ids:null;
     const reihe=daten.map(d=>{
       const u=d.u, p=spiP(d.o.x,d.o.y), liegt=d.l.raus>=0&&sphDauerSeit(d.l.raus)>=SPH.jagd, seit=d.l.raus>=0?sphDauerSeit(d.l.raus)-SPH.jagd:-1;
       const fertig=d.l.raus>=0||ende, eigen=spiEigen(u), rang=offen.findIndex(o=>o.u===u);
       const platz=fertig?(u.hatzRang||null):(laeuftSchon&&rang>=0?rang+1:null);
       const vorn=!fertig&&laeuftSchon&&rang===0, abgrund=!fertig&&laeuftSchon&&(offen.length<=4||rang===kommenDurch-1||rang===kommenDurch);
       const durch=ende&&d.l.raus<0, frisch=seit>=0&&seit<2.2;
-      const prio=durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1)));
-      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
+      const fokus=!!fok&&fok.includes(u.id), prio=fok?(fokus?0:-1):(durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1))));
+      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,fokus,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
     }).filter(s=>s.prio>=0&&s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>a.prio-b.prio||(a.platz||99)-(b.platz||99)||a.u.id-b.u.id);
     for(const s of reihe){
       const u=s.u, voll=s.eigen||s.durch||s.abgrund||s.prio===0;
-      let text=spiSchildText(u,s.platz,voll); if(s.frisch)text="GEPACKT  "+text;
-      const gr=voll?px:px-2;
+      let text=spiSchildText(u,s.platz,voll||s.fokus); if(s.frisch)text="GEPACKT  "+text;
+      if(s.fokus)text+="  "+(u.id===spiFokus.ids[0]?spiFokus.drg.a:spiFokus.drg.z);
+      const gr=s.fokus?px+3:(voll?px:px-2);
       setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=gr+7;
       const ort=spiPlatz(gelegt,u.id,s.x,s.y,w,h); if(!ort)continue;
       const [x,y]=ort; gelegt.push({x,y,w,h});
       const erster=!s.durch&&s.platz===1&&s.l.raus<0;
-      spiStrich(x,y,h,s.x,s.y+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
-      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined)),col:s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined))});
+      spiStrich(x,y,h,s.x,s.y+spiKam.T*(s.fokus?0.7:0.2),bahnSeitenFarbe(u.seite));   // im Fokus bis auf die Brust, nicht auf den Hintermann
+      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.fokus?"#c0392b":(s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined))),col:s.fokus?"#fff":(s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined)))});
     }
   }
   // Die Welle, die gerade zu sehen ist: nach dem Fall bleibt sie SPH.fest Sekunden im Bild (Zugriff), dann die naechste (mit Atempause davor).
@@ -106376,6 +107925,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(n&&durch.length&&gepackt.length){ const a=durch[durch.length-1], b=gepackt[0], na=n.get(a.id), nb=n.get(b.id);
           if(na>0&&(na-nb)/na<0.04)spiSatz("Um Haaresbreite: "+spiLang(a)+" schafft es, "+spiLang(b)+" nicht",y+2,{px:px+2,col:"#f4e6c4",rand:"#f0c35a"}); }
       }
+    } else if(sphDrgAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiFokusAn()){
+      // waehrend einer Rangelei gehoert die obere Mitte dem Band ("REMPLER ..."), die Wellen-Zeile wuerde darunter liegen
     } else if(rennT<t0){
       spiSatz("ATEMPAUSE  \u00b7  noch "+feld.length+" im Rennen  \u00b7  Endspurt in "+Math.ceil(bahnRealSek(t0-rennT))+" s",y,{px:px+5,rand:"#f0c35a",col:"#f4e6c4"});
       spiListe("Dabei: ",feld.map(spiLang),H-px-12,{col:"#f0c35a",rand:"#f0c35a"});
@@ -106406,6 +107957,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sphKameraTakt(){
     const B=spiBreite(), fh=SPI.figHoehe, {k,w,s,t0}=sphAktiveWelle(), gx=sphGitterX(k), {durch,feld}=sphWelle(k);
     // Platz oben fuer die Ueberschrift, unten (Fall, Atempause) fuer die Namenslisten.
+    // Rangelei mit Folge: nah an die beiden (wie im Huerdenlauf), ausser das Gitter faellt gerade.
+    if(s<0&&spiFokusAn()&&spiFokus.art==="rempler"){
+      const pk=[];
+      for(const id of spiFokus.ids){ const u=LAEUFER.find(v=>v.id===id); if(!u)continue; const o=sphOrt(u);
+        for(const [x,y,hoch] of [[o.x-2.2,o.y,fh+0.9],[o.x+2.2,o.y,0]]){ pk.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pk.push([0.5*(x-y),0.25*(x+y)-hoch]); } }
+      if(pk.length){ spiKamEinstellen(pk,hudBandUnten()+spiPx()*2+22,spiZmin(),H*0.17,0.35); return; }
+    }
     const oben=hudBandUnten()+spiPx()*2+26, unten=s>=0?(spiPx()+8)*3+6:(rennT<t0?spiPx()+22:SPI.unten);
     const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-unten;
     const kiste=(liste,extra)=>{ const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
@@ -106446,6 +108004,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sphZeichnen(){
     if(!HATZ_WELLEN)return;
     HATZ_WELLEN.forEach((w,k)=>{ if(rennT<w.ende)sphAufgedeckt.delete(k); else if(!sphAufgedeckt.has(k))sphAufgedeckt.set(k,jetztMs()); });
+    spiDraengeln();
+    spiFreiTakt();
     sphKameraTakt();
     ctx.save();
     // Wucht beim Zuschlagen des Gitters: kurzes Beben (reine Wanduhr-Anzeige)
@@ -106476,7 +108036,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     sphTafeln();
     zeichneEffekte(1/60);
     spiKreise();
+    spiDuellZeichnen(sphOrt);
+    if(sphDrgAn())spiRemplerMarke();
     sphSchilder();
+    if(sphDrgAn())spiRemplerSchild();
     spiSchwebe();
     sprRgTafel();
     ctx.globalAlpha=1;
@@ -106488,7 +108051,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Fall samt Zugriff und der Neustart der Welle. Der Plan folgt aus der fertig gerechneten Choreografie (sphLauf), kein rr().
   // Rueckweg: ?spurtregie=0, localStorage olySpurtRegie="0"; Knopf "Ganzes Spiel" zeigt alles. Werte in Zuschauer-Sekunden.
   // ===================================================================================
-  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, minSchnitt:8, tafel:1.6});
+  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, vorDuell:3, nachDuell:5, minSchnitt:8, tafel:1.6});
   let sprRg=null, sprRgKnopf=null, sprRgModus=null;
   const sprRgAn=()=>{
     try{
@@ -106521,6 +108084,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const t0=w.ende-HATZ_WELLEN_DAUER;
       if(k>0)roh.push([t0-s(SPR_RG.vorWelle),t0+s(SPR_RG.nachWelle)]);
       roh.push([w.ende-s(SPR_RG.vorGitter),w.ende+s(SPR_RG.nachGitter)]);
+      if(w.hdr)for(const d of w.hdr.duelle)if(SPI_DRG_WORT[d.art]){ const td=t0+d.p*HATZ_WELLEN_DAUER; roh.push([td-s(SPR_RG.vorDuell),td+s(SPR_RG.nachDuell)]); }
       // Positionswechsel in der Welle (nach dem Auffaechern am Start): jeder Tausch zweier Nachbarn
       let vorher=null;
       for(let t=t0+0.1*HATZ_WELLEN_DAUER;t<w.ende;t+=0.02){
@@ -106578,11 +108142,71 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function hxPx(u){
     const i=rennFertig.indexOf(u);
     if(i>=0){ const P=HYROX_PFERCH; return {x:P.spX[i%2], y:P.y+Math.floor(i/2)*P.dy, z:null}; }
-    const z=hyroxZustand(u), p=hyroxAnzeigeXY(z.s,u.bahnZ,z.gruppe);
+    const z=hyroxZustand(u), roh=hxLinie(u,z)||hyroxAnzeigeXY(z.s,u.bahnZ,z.gruppe), o=spiFreiAn()&&hxSchieb.get(u.id);
+    const p=o?{x:roh.x+o[0]*HXI.sx, y:roh.y+o[1]*HXI.sy}:roh;
     // Start: alle stehen rechnerisch auf derselben Stelle. Das Bild faechert sie hinter der Linie in zwei Reihen auf und zieht sie auf den ersten Metern zusammen.
     const eng=z.art==="lauf"&&z.lauf===1?Math.max(0,1-z.s/0.07):0;
     if(eng>0){ const i=LAEUFER.indexOf(u); return {x:p.x-eng*(Math.floor(i/2)*44+8), y:p.y+eng*((i%2)*34-17), z}; }
     return {x:p.x, y:p.y, z};
+  }
+  // HYROX, freie Lauflinie nur auf den Laufstuecken (an den Geraeten bleibt jeder auf seinem Platz): innen laufen, zum Ueberholen nach aussen.
+  const HX_QUER=23/HXI.sx;   // halbe nutzbare Ringbreite in Metern (Ring 56 px)
+  function hxLinie(u,z){
+    const m=spiFreiAn()&&z.art==="lauf"&&spiFrei_.lauf.get(u.id); if(!m)return null;
+    const r=hallenXY(z.s), q=m.q*HXI.sx;
+    return {x:r.x+r.nx*q, y:r.y+r.ny*q};
+  }
+  function hxFreiTakt(){
+    if(rennT<=0||rennT<spiFrei_.t-0.5){ spiFreiLeer(); hxSchieb.clear(); }
+    spiFrei_.t=rennT;
+    if(!spiFreiAn()||!HYROX_WEG)return;
+    const R=HYROX_RING, liste=[];
+    for(const u of LAEUFER){
+      const z=hyroxZustand(u), spur=((u.bahnZ+0.5)/BAHNEN_N()-0.5)*2*HX_QUER;
+      if(z.art!=="lauf"||rennFertig.includes(u)){ spiFrei_.lauf.delete(u.id); continue; }
+      const r=hallenXY(z.s), innen=((R.l+R.r)/2-r.x)*r.nx+((R.o+R.u)/2-r.y)*r.ny>0?1:-1;
+      // beim Wiedereintritt auf ein Laufstueck beginnt die Linie auf der eigenen Spur
+      liste.push({id:u.id, x:z.s*HYROX_WEG.len/HXI.sx, v:u.hyroxZeit?100-u.hyroxZeit:0, q0:spur, innen:innen*HX_QUER*0.8, fest:false});
+    }
+    hxLinien(liste);
+    hxEntzerren();
+  }
+  // Ringbreite: innen laufen, zum Ueberholen nach aussen, nebeneinander mit Abstand.
+  function hxLinien(liste){
+    const L=spiFrei_.lauf;
+    for(const a of liste){ let m=L.get(a.id); if(!m){ m={x:a.x,q:a.q0,off:0,duell:null,neig:0}; L.set(a.id,m); } a.m=m; a.dx=Math.max(0,Math.min(3,a.x-m.x)); m.x=a.x; }
+    for(const a of liste){
+      let ziel=a.innen;
+      for(const b of liste){ const d=b.x-a.x; if(b!==a&&d>0.2&&d<4&&a.v>b.v&&Math.abs(b.m.q-a.m.q)<0.7){ ziel=-a.innen; break; } }
+      const s=0.3*a.dx; a.m.q+=Math.max(-s,Math.min(s,ziel-a.m.q));
+    }
+  }
+  // Nichts liegt uebereinander (Geraete mit mehreren Leuten, Ueberrundete): wer naeher als HX_ABSTAND steht, wird weich auseinandergeschoben.
+  const HX_ABSTAND=1.05, hxSchieb=new Map();
+  function hxEntzerren(){
+    const l=LAEUFER.filter(u=>!rennFertig.includes(u)).map(u=>{
+      const alt=hxSchieb.get(u.id)||[0,0]; hxSchieb.delete(u.id);
+      const p=hxPx(u), x=p.x/HXI.sx, y=p.y/HXI.sy, o=[alt[0]*0.93,alt[1]*0.93];
+      const z=hyroxZustand(u), lauf=z.art==="lauf";
+      let t=null;
+      if(lauf){ const a=hallenXY(z.s), b=hallenXY(Math.min(1,z.s+0.004)), dx=(b.x-a.x)/HXI.sx, dy=(b.y-a.y)/HXI.sy, d=Math.hypot(dx,dy); if(d>1e-6)t=[dx/d,dy/d]; }
+      return {u,x,y,o,t,s:z.s*HYROX_WEG.len/HXI.sx};
+    });
+    for(let n=0;n<24;n++)for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
+      const a=l[i], b=l[j]; let dx=b.x+b.o[0]-a.x-a.o[0], dy=b.y+b.o[1]-a.y-a.o[1], d=Math.hypot(dx,dy);
+      if(d>=HX_ABSTAND)continue;
+      // gleiche Stelle: feste Richtung aus den Kennnummern
+      if(d<0.02){ const w=kernHash(a.u.id,b.u.id,13)*6.283; dx=Math.cos(w); dy=Math.sin(w); d=1; }
+      const s=(HX_ABSTAND-Math.hypot(b.x+b.o[0]-a.x-a.o[0],b.y+b.o[1]-a.y-a.o[1]))/2/d;
+      a.o[0]-=dx*s; a.o[1]-=dy*s; b.o[0]+=dx*s; b.o[1]+=dy*s;
+    }
+    // Reihenfolge auf der Laufstrecke: laengs nur zurueck, und der Vordere nie hinter den Hinteren
+    let hinten=-9e9;
+    for(const a of l.filter(v=>v.t).sort((p,q)=>p.s-q.s||p.u.id-q.u.id)){
+      const laengs=a.o[0]*a.t[0]+a.o[1]*a.t[1], neu=Math.min(a.s,Math.max(hinten,a.s+Math.min(0,laengs)));
+      a.o[0]+=a.t[0]*(neu-a.s-laengs); a.o[1]+=a.t[1]*(neu-a.s-laengs); hinten=neu;
+    }
+    for(const a of l)hxSchieb.set(a.u.id,a.o);
   }
   const hxOrt=(u)=>{ const p=hxPx(u); return hxM(p.x,p.y); };
   function hxRang(){
@@ -106729,6 +108353,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
   function hxZeichnen(){
+    hxFreiTakt();
     hxKameraTakt();
     spiBelegt.length=0; spiKoerper.length=0;
     hxBoden();
@@ -108452,8 +110077,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // das Titelwort gross oben (.cotitel, dieselbe Schrift/Grossschreibung wie .esieger), der
   // bisherige Satz rutscht als Caption darunter (.cosatz), die Kommentar-Caption (`em`)
   // bleibt die dritte, kleinste Zeile. Ohne Titel exakt das alte Bild.
+  let remplerBandeZuletzt="";
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
+    if(kind==="rempler")remplerBandeZuletzt=txt;   // fuer Sonden: was das grosse Band zuletzt ueber eine Rangelei sagte
     if(kind==="verletzt")calloutVerletztBis=jetztMs()+3400; else if(kind!=="endstand"&&jetztMs()<calloutVerletztBis)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
@@ -108582,6 +110209,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     entscheidend:"SPIELENTSCHEIDEND",
     grosserTreffer:"GROSSER TREFFER",
     kontrollpunkt:"KONTROLLPUNKT",
+    gitter:"FALLGITTER",
     bund:"BÜNDNIS",
     verrat:"VERRAT",
     zielansage:"ZIELANSAGE",
@@ -108868,6 +110496,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // <hash-aus> Penaltyschiessen Iso (23.12.): der Ruf steht am Tor (61-35), nur der Sting unten spielt weiter.
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
+      // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
+      else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&(spurtDrgAn()||sphDrgAn())&&spiIsoAn()){ /* Kamera zeigt das Band */ }
+      else if(kind==="gitter"){ /* Hatz-Fallgitter: die Arena zeigt es selbst (65-03), hier nur Spielverlauf und Hoehepunkte */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
@@ -109154,7 +110785,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:(SANDSACK_PAR_SZENE&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -111872,6 +113503,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
         basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
           basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      if(boKarteSteht())basis.ohneEinblender=true;   // Best-of (71-09): kein "laeuft heiss" ueber der Lagekarte
       return basis;
     }
     if(chassis==="buehne"){
@@ -111890,6 +113522,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
       // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
       const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
+      if(art.heben&&SEIL){ basis.fortschritt=done?1:kl01(SEIL.t/Math.max(1,SEIL.T)); basis.gewichthebenFormat="seil"; basis.seilDauer=Math.round(SEIL.T); }
       if(schicht){
         const sz=SANDSACK_PAR_SZENE, tau=done?sz.T:Math.max(0,sspTau(sz));
         basis.fortschritt=done?1:kl01(tau/Math.max(1,sz.T));
@@ -111914,9 +113547,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
+        const wert=art.heben?(SEIL?seilArbeit(u):done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
-        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
+        // Tauziehen: die Zugarbeit waechst mit dem Spiel (keine Versuche) -- Fortschritt = gespielter Anteil, Hochrechnung als Summe.
+        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:(art.heben&&SEIL?basis.fortschritt:eigen)), art:art.heben&&!SEIL?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
       }
       // GEWICHTHEBEN-DUELLE (06.12., docs/design/heben-duell-leiste-06-12.md): die Duell-Leiste des HUD zeigt die Paarung des Motors
@@ -112113,6 +113747,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // </hash-aus>
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
+      // <hash-aus> Gemeinsames Best-of (71-09): zuletzt, damit es die uebrig gebliebene Anzeige-Zeit zaehlt.
+      acc=boTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
@@ -113112,6 +114749,228 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     leinwand.addEventListener("mouseleave",()=>{ kampfHoverId=null; });
   }
 
+  // <hash-aus> KERN-BEST-OF (30.12., Chris "eher 1-2 minuten bei allen diszis"): EIN Baustein fuer alle Disziplinen.
+  // REINE ANZEIGE: die Rechnung tickt exakt wie ohne (dieselben anzeigeSechzigstel()), kein rr(), kein Feld an Spielerobjekten.
+  // Ablauf: beim Anpfiff einmal stumm im Voraus rechnen (MOTOREN[disc], danach frisch aufbauen), daraus die Szenen waehlen, live dazwischen stumm
+  // vorrechnen und nach jedem Sprung kurz eine Lagekarte zeigen (Zeit, Stand, Fuehrung, Abstand). Weicht der Stand vom Vorlauf ab, gibt es keine
+  // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
+  // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
+  const BO_DISZ=Object.freeze({
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
+  });
+  // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
+  const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  const boAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyBestof")==="0");
+    }catch(e){ return true; }
+  };
+  const boGanz=()=>{ if(boModus==null){ try{ boModus=localStorage.getItem("olyBestofGanz")==="1"; }catch(e){ boModus=false; } } return boModus; };
+  const boPasst=()=>!!BO_DISZ[disc]&&!!MOTOREN[disc]&&boAn()&&!schnelldurchAktiv;
+  function boKarteSteht(){ return !!bo&&bo.halt>0; }
+  const boStand=()=>{ const s=hudErlebnisStand().seiten; return s&&Number.isFinite(s[0])&&Number.isFinite(s[1])?[s[0],s[1]]:null; };
+
+  // ---- AUSWAHL (reine Funktionen, testbar) -------------------------------------------------------------------------------------------------
+  // `proben` = [{n,a,b,v,w}] (Tick, Stand, Verletzte, Wert je Spieler) in Reihenfolge, `ende` = letzter Tick, `cfg` = {lauf,klar} aus BO_DISZ.
+  // Rueckgabe {momente, klarAb}. rang 1 (Pflicht): neue Fuehrung, Ausgleich, Entscheidung, Lauf, Verletzung. rang 2: sonstiger Punkt, grosser Wertsprung.
+  function boMomente(proben,ende,cfg){
+    const c=cfg||{lauf:Infinity,klar:Infinity}, aus=[], letzte=proben[proben.length-1];
+    const sprung=(p,q)=>(q.w||[]).reduce((m,x,i)=>Math.max(m,Math.abs(x-((p.w||[])[i]??x))),0);
+    const spruenge=proben.slice(1).map((q,i)=>sprung(proben[i],q)).filter(x=>x>0).sort((x,y)=>x-y);
+    const grosserSprung=spruenge.length?spruenge[Math.floor(spruenge.length*0.8)]:Infinity;
+    const vorz=(p)=>Math.sign(p.a-p.b), sieger=letzte?vorz(letzte):0;
+    // Entscheidung: der letzte Wechsel auf die Siegerfuehrung. Entschieden: ab hier bleibt der Vorsprung bis zum Ende mindestens `klar`.
+    let entscheidung=-1, klarAb=Infinity;
+    for(let i=1;i<proben.length;i++)if(sieger&&vorz(proben[i])===sieger&&vorz(proben[i-1])!==sieger)entscheidung=i;
+    for(let i=proben.length-1;i>0&&sieger&&(proben[i].a-proben[i].b)*sieger>=c.klar;i--)klarAb=proben[i].n;
+    let lauf=null;
+    const laufEnde=()=>{ if(lauf&&lauf.punkte>=c.lauf&&lauf.anzahl>1)aus.push({n:lauf.von,bisN:lauf.bis,ns:lauf.ns,g:10+lauf.punkte/c.lauf+(lauf.nach?6:0),rang:1,art:"lauf"}); lauf=null; };
+    for(let i=1;i<proben.length;i++){
+      const p=proben[i-1], q=proben[i], da=q.a-p.a, db=q.b-p.b, d=Math.abs(da)+Math.abs(db), verletzt=q.v>p.v;
+      if(verletzt)aus.push({n:q.n,g:18,rang:1,art:"verletzt"});
+      if(!d){ const s=sprung(p,q); if(!verletzt&&s>=grosserSprung)aus.push({n:q.n,g:1+Math.min(1,s/grosserSprung-1),rang:2,art:"aktion"}); continue; }
+      const seite=da>0&&db<=0?0:db>0&&da<=0?1:-1;
+      if(!lauf||lauf.seite!==seite){ laufEnde(); if(seite>=0)lauf={seite,von:q.n,bis:q.n,punkte:0,anzahl:0,nach:false,ns:[]}; }
+      if(lauf){ lauf.punkte+=d; lauf.anzahl++; lauf.bis=q.n; lauf.ns.push(q.n); if(i===entscheidung)lauf.nach=true; }
+      const vorher=vorz(p), jetzt=vorz(q);
+      if(i===entscheidung)aus.push({n:q.n,g:20,rang:1,art:"entscheidung"});
+      else if(jetzt!==vorher)aus.push({n:q.n,g:(jetzt?9:8)+3*q.n/ende,rang:1,art:jetzt?"fuehrung":"ausgleich"});
+      else aus.push({n:q.n,g:2+Math.min(2,d/4)+(q.n>ende*0.8&&Math.abs(q.a-q.b)<c.klar?3:0),rang:2,art:"punkt"});
+    }
+    laufEnde();
+    return {momente:aus,klarAb};
+  }
+  // Fenster in Ticks. `t` = Ticks je Anzeige-Sekunde. Start und Schluss stehen fest, dann die Pflichtmomente nach Gewicht, dann der Rest (Haeufung im
+  // selben Zehntel zaehlt weniger). Nach der Entscheidung kommt nur noch eine Szene (und jede Verletzung) vor dem Schluss.
+  function boFenster(auswahl,ende,t){
+    if(ende<=BO.ganzBis*t)return [{von:0,bis:ende}];
+    const klarAb=auswahl.klarAb??Infinity, schluss=ende-(klarAb<ende-BO.ende*t?BO.endeKlar:BO.ende)*t;
+    let wahl=[{von:0,bis:BO.start*t},{von:schluss,bis:ende}];
+    const vereint=(liste)=>{ const aus=[]; for(const f of [...liste].sort((a,b)=>a.von-b.von)){ const v=aus[aus.length-1]; if(v&&f.von<=v.bis+BO.sprung*t)v.bis=Math.max(v.bis,f.bis); else aus.push({von:f.von,bis:f.bis}); } return aus; };
+    const laenge=(liste)=>vereint(liste).reduce((a,f)=>a+(f.bis-f.von)/t,0);
+    const fenster=(a,b)=>({von:Math.max(0,a-BO.vor*t),bis:Math.min(ende,b+BO.nach*t)});
+    const zehntel={}; let nachher=0;
+    const offen=auswahl.momente.slice();
+    while(offen.length){
+      let best=-1, bw=-Infinity;
+      offen.forEach((m,i)=>{ const w=m.rang===1?1000+m.g:m.g-2.5*(zehntel[Math.floor(10*m.n/ende)]||0); if(w>bw){ bw=w; best=i; } });
+      const m=offen.splice(best,1)[0], bisN=m.bisN??m.n;
+      const spaet=m.n>klarAb&&m.art!=="verletzt";
+      if(spaet&&(nachher>=1||bisN>=schluss))continue;
+      let neu=[fenster(m.n,bisN)];
+      if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
+      if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
+      const summe=laenge(wahl.concat(neu));
+      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe===laenge(wahl))continue;
+      wahl=wahl.concat(neu); if(spaet)nachher++;
+      const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
+    }
+    return vereint(wahl);
+  }
+  // Die drei Zeilen der Lagekarte aus Stand, Namen und dem Stand beim letzten Bild.
+  function boLageText(stand,namen,einheit,seit){
+    const d=Math.abs(stand[0]-stand[1]), vorn=stand[0]>stand[1]?0:1;
+    const zahl=(x)=>(Math.round(x*10)/10).toString().replace(".",",");
+    const stands=namen[0]+" "+zahl(stand[0])+" : "+zahl(stand[1])+" "+namen[1];
+    const fuehrt=d<0.05?"Gleichstand":namen[vorn]+" führt mit "+zahl(d)+" "+(zahl(d)==="1"?einheit.ein:einheit.mehr);
+    let inzwischen="";
+    if(seit){
+      const a=stand[0]-seit[0], b=stand[1]-seit[1];
+      if(a>0||b>0)inzwischen="Seit der letzten Szene: "+namen[0]+" +"+zahl(a)+", "+namen[1]+" +"+zahl(b);
+    }
+    return {stands,fuehrt,inzwischen};
+  }
+
+  // ---- ANZEIGE ------------------------------------------------------------------------------------------------------------------------------
+  // Alles wegraeumen, was stumme Laeufe (Vorlauf, Sprung) stehen lassen: Pausentafel (verriete den Stand!), Banner, Einblender, Stinger, Schwebetexte.
+  // Auch vor der Lagekarte, damit Karte und Banner nie uebereinander liegen.
+  function boAufraeumen(){
+    vpSichtbarBis=0;
+    const vp=typeof document!=="undefined"&&document.getElementById("viertelpause"); if(vp)vp.hidden=true;
+    floats.length=0; calloutAus(); hudEinblenderWeg(); stingerAus();
+  }
+  function boKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=!!BO_DISZ[disc]&&boAn();
+    if(!boKnopf||!boKnopf.isConnected){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      boKnopf=document.createElement("button"); boKnopf.type="button"; boKnopf.className="btn g"; boKnopf.id="bestof";
+      boKnopf.title="Best-of (die entscheidenden Szenen) oder das ganze Spiel zeigen";
+      boKnopf.onclick=()=>{ boModus=!boGanz(); try{ localStorage.setItem("olyBestofGanz",boModus?"1":"0"); }catch(e){} if(bo)bo.halt=0; boKarte(null); boKnopfPflegen(); };
+      vor.parentNode.insertBefore(boKnopf,vor.nextSibling);
+    }
+    const text=boGanz()?"Ganzes Spiel":"Best-of";
+    if(boKnopf.textContent!==text)boKnopf.textContent=text;
+    boKnopf.hidden=!sichtbar;
+  }
+  // Karte ueber der Leinwand (DOM, damit sie fuer jedes Chassis gleich ist).
+  function boKarte(k){
+    if(typeof document==="undefined")return;
+    if(!k){ if(boKarteEl)boKarteEl.remove(); boKarteEl=null; return; }
+    const eltern=cv.parentNode; if(!eltern)return;
+    if(!boKarteEl||!boKarteEl.isConnected){
+      boKarteEl=document.createElement("div"); boKarteEl.id="bestofkarte";
+      boKarteEl.style.cssText="position:absolute;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;white-space:nowrap;padding:.5em 1.2em;border-radius:12px;background:rgba(12,14,22,.93);border:2px solid rgba(217,169,74,.9);font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f8f2e2;line-height:1.3";
+      if(getComputedStyle(eltern).position==="static")eltern.style.position="relative";
+      eltern.appendChild(boKarteEl);
+    }
+    boKarteEl.style.left=(cv.offsetLeft+cv.offsetWidth/2)+"px";
+    boKarteEl.style.top=(cv.offsetTop+cv.offsetHeight*0.2)+"px";
+    boKarteEl.style.fontSize=Math.max(13,Math.min(30,cv.clientWidth*0.021))+"px";
+    boKarteEl.textContent="";
+    [[k.kopf,"#cbb98f",".8em"],[k.stands,"#ffd45a","1.35em"],[k.fuehrt,"#f8f2e2","1em"],[k.inzwischen,"#cbb98f",".8em"]].forEach(([t,f,g])=>{
+      if(!t)return; const z=document.createElement("div"); z.textContent=t; z.style.color=f; z.style.fontSize=g; boKarteEl.appendChild(z);
+    });
+  }
+  const boUhrText=()=>{ const e=document.getElementById("clock"); return e?(e.textContent||"").trim():""; };
+
+  // ---- VORLAUF ------------------------------------------------------------------------------------------------------------------------------
+  // Ein Spiel stumm im Voraus: Proben sammeln, danach dasselbe Spiel frisch aufstellen (dieselbe gebuchte Saat).
+  function boVorlauf(){
+    const M=MOTOREN[disc], saat=gebuchteSaatFuerAktuelleDisziplin(), zf=zeitFaktor();
+    const t=60/anzeigeBremse();
+    const g=M.sichern(), alt={stumm,schnell:schnelldurchAktiv,ticker:tickerSendeT,ticks:ticksSeitReset,acc:bahnSimAcc};
+    const proben=[]; let n=0;
+    stumm=true; schnelldurchAktiv=true;
+    try{
+      if(M.vorher)M.vorher(); M.bau(saat); bahnSimAcc=0;
+      const probe=()=>{ const h=hudErlebnisStand(), s=h.seiten; if(s&&Number.isFinite(s[0])&&Number.isFinite(s[1]))proben.push({n,a:s[0],b:s[1],v:momentVerletzt.size,w:h.spieler.map(x=>+x.wert||0)}); };
+      probe();
+      while(!done&&n<60*1200){ anzeigeSechzigstel(zf); n++; if(n%BO.messen===0)probe(); }
+      probe();
+    } finally {
+      M.zurueck(g);
+      stumm=alt.stumm; schnelldurchAktiv=alt.schnell; tickerSendeT=alt.ticker; ticksSeitReset=alt.ticks;
+    }
+    build(saat); bahnSimAcc=alt.acc;
+    boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
+    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+  }
+
+  // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
+  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  function boTakt(acc,zugabe){
+    boKnopfPflegen();
+    if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
+    const anfang=ticksSeitReset===0;
+    if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
+      boKarte(null);
+      if(!anfang){ bo=null; return acc; }   // mitten im Spiel gibt es kein Drehbuch: ganz zeigen
+      bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
+    }
+    const R=bo, rest=acc-zugabe;
+    if(!R.dreh){
+      // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
+      if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
+      try{ R.dreh=boVorlauf(); }
+      catch(err){ try{ console.warn("Best-of: "+(err&&err.message||err)); }catch{} R.dreh={proben:[],ende:0,t:60,fenster:[]}; }
+      R.kader=SQUAD; boKarte(null); return rest;
+    }
+    if(R.halt>0){ R.halt-=zugabe; if(R.halt<=0){ R.halt=0; boKarte(null); } return rest; }
+    const D=R.dreh, F=D.fenster;
+    while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
+    const f=F[R.i];
+    if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
+    R.n+=Math.floor(acc*60+1e-9);
+    return acc;
+  }
+  function boSpringen(f){
+    const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
+    schnelldurchAktiv=true;
+    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    finally{ schnelldurchAktiv=alt; }
+    updateHudFeldspiel(); boAufraeumen();
+    const s=boStand();
+    // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
+    let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }
+    let danach=null; for(const p of D.proben)if(p.n>=R.n){ danach=p; break; }
+    const gleich=(p)=>p&&Math.abs(p.a-s[0])<0.05&&Math.abs(p.b-s[1])<0.05;
+    if(!s||!(gleich(soll)||gleich(danach))){ try{ console.warn("Best-of: Stand weicht vom Vorlauf ab, ganzes Spiel"); }catch{} R.dreh={proben:[],ende:D.ende,t:D.t,fenster:[]}; return; }
+    const text=boLageText(s,[VEREIN[0].name,VEREIN[1].name],BO_DISZ[disc],R.seit||vorher);
+    R.seit=D.fenster[R.i+1]?(()=>{ let q=null; for(const p of D.proben){ if(p.n>f.bis)break; q=p; } return q?[q.a,q.b]:s; })():s;
+    boKarte({kopf:boUhrText(),...text});
+    R.halt=BO.karte;
+  }
+  // Waechter (tests/arena-bestof.test.ts): Vorlauf wie beim Anpfiff, danach darf nichts vom Ergebnis zu sehen oder gemerkt sein.
+  function sondenBestofProbe(d){
+    if(!BO_DISZ[d]||!MOTOREN[d])return null;
+    const vorher=disc; disc=d;
+    try{
+      build(gebuchteSaatFuerAktuelleDisziplin()); ticksSeitReset=0;
+      const dreh=boVorlauf(), vp=document.getElementById("viertelpause"), letzte=dreh.proben[dreh.proben.length-1];
+      return {endstand:[letzte.a,letzte.b],stand:boStand(),done,pause:!!(vp&&!vp.hidden)||vpSichtbarBis>0,merker:HIGHLIGHTS.length+momentVerletzt.size+floats.length,
+        endeVorgemerkt:!!endstandNachlauf,fenster:dreh.fenster.length,ende:dreh.ende/dreh.t};
+    } finally { disc=vorher; }
+  }
+  // Messen/Tests (window.__arena.bestofStand).
+  function sondenBestofStand(){ return bo?{n:bo.n,i:bo.i,halt:+(bo.halt||0).toFixed(2),ganz:boGanz(),fenster:bo.dreh?bo.dreh.fenster.map(f=>({von:+(f.von/bo.dreh.t).toFixed(1),s:+((f.bis-f.von)/bo.dreh.t).toFixed(1)})):null,
+      ende:bo.dreh?+(bo.dreh.ende/bo.dreh.t).toFixed(1):null}:null; }
+  // </hash-aus>
   // SPRITE IN DER KADERLEISTE (Chris, 30.08.: "bei den health Bars unten noch jeweils das
   // sprite vom spieler sichtbar waere ... dann erkennt man die leute auch so wieder").
   // Gegenstueck zur Namens-Reduktion auf dem Feld (s. NAME_NAH_RADIUS): wenn dort nur noch
@@ -114337,7 +116196,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Zweige, die BUEHNE_ART kennt (heben/duell/gauntlet/generisch).
     const art=BB();
     // WERTUNGSMODUS (28.11.): abweichender Modus -> derselbe Stand, den die Buchung liest.
-    if(!(art.heben&&SANDSACK_PAR_SZENE)&&wmAnders(buehneDisc))return wmBuehneStand();
+    if(!(art.heben&&(SANDSACK_PAR_SZENE||SEIL))&&wmAnders(buehneDisc))return wmBuehneStand();
+    if(art.heben&&SEIL){ const z=seilStand(); return {a:z[0],b:z[1],text:z[0]+" : "+z[1]}; }
     if(art.heben&&SANDSACK_PAR_SZENE){
       // WEG C PARALLEL (Stufe 3): SILO-KG im Bild (Chris' Entscheidung, Task #74 — nicht mehr
       // Arbeitswert). Nach `done` der Sieger der Mechanik (Silo-kg, dann Saecke, dann Los) —
@@ -114378,6 +116238,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // meinen -- dieselben vier Zweige, dieselben `art.*`-Flags, die buehneStand() zwei
   // Funktionen oberhalb schon kennt. Reiner Textbaustein fuer den Sieger-Banner.
   function buehneEinheitLabel(art){
+    if(art.heben&&SEIL)return "Züge";
     if(art.heben&&SANDSACK_PAR_SZENE)return ghSchichtModus()==="solo"?WM_TEXT.solo:"Silo-kg";
     // WERTUNGSMODUS (28.11.): der Banner nennt den Modus ("3 : 3 · Solo-Duelle", "287 : 271 · kg · Team-Score").
     if(wmAnders(buehneDisc))return wmMarke(buehneDisc,wmBuehneStand().einheit);
@@ -124817,7 +126678,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // das Bild der Schicht. Bei Flag != 10 immer null.
       // BUEHNE MEHR INHALT (29.11.): Bloecke der gesicherten Disziplin und der Zwischenstand-Zustand mitgesichert, sonst stuende
       // ein Live-Spiel nach einer Mess-Sonde mit der Blockzahl des Messlaufs da.
-      sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, kontaktSeed,
+      sichern:()=>({disc, buehneDisc, TEILNEHMER, buehneT, buehneZeiger, buehneQueue, buehneAkt, done, LASTEN_FINALE, SANDSACK_WEGC, SANDSACK_PAR_FILM, SANDSACK_PAR_SZENE, SEIL, kontaktSeed,
         inhaltBloecke:BUEHNE_ART[buehneDisc]&&BUEHNE_ART[buehneDisc].rundenNBasis!=null?BUEHNE_ART[buehneDisc].bloecke:null,
         hebenVersuche:buehneDisc==="gewichtheben"&&BUEHNE_ART[buehneDisc]?BUEHNE_ART[buehneDisc].rundenN/2:null,
         blockZustand:{buehneBlockGrenzen, buehneBlockPauseBis, buehneBlockPauseGedient, buehneZwischenstand, buehneUhrAbzug}, schachWellen}),
@@ -124829,7 +126690,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
                     buehneT=a.buehneT; buehneZeiger=a.buehneZeiger; buehneQueue=a.buehneQueue; schachWellen=a.schachWellen??null;
                     buehneAkt=a.buehneAkt; done=a.done; LASTEN_FINALE=a.LASTEN_FINALE;
                     SANDSACK_WEGC=a.SANDSACK_WEGC??null;
-                    SANDSACK_PAR_FILM=a.SANDSACK_PAR_FILM??null; SANDSACK_PAR_SZENE=a.SANDSACK_PAR_SZENE??null;},
+                    SANDSACK_PAR_FILM=a.SANDSACK_PAR_FILM??null; SANDSACK_PAR_SZENE=a.SANDSACK_PAR_SZENE??null; SEIL=a.SEIL??null;},
       vorher:()=>{disc=bd; buehneDisc=bd;},
       bau:(saat)=>{buehneDisc=bd; bauBuehne(saat);},
       // Tag-Team (22.11.): das Fenster richtet sich nach der Warteschlange (ein Anschlag je rundenDauer), sonst wuerde ein langer Kampf nach
@@ -129404,6 +131265,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
     ...sondenFechtRegie(),
+    bestofStand:()=>sondenBestofStand(),
+    bestofProbe:(d)=>sondenBestofProbe(d),
     ...sondenZfBestof(),
     ...sondenTennisIso(),
     // <hash-aus>

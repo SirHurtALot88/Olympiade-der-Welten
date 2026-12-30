@@ -25,6 +25,7 @@ import { gueltigerSponsorStempel } from "@/lib/resolve/sponsor-regel";
 import { kiBonusGewicht, SPONSOR_VERTRAGSFORM, vertragsformenVerteilen, vertragsformSternfaktor } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { kiTypGewicht, mitBoden, mitLeistung, sponsorTypenVerteilen, sponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
 import { sponsorTypenAktivFuer, sponsorTypLage } from "@/lib/sponsors/sponsor-typen-spielstand";
+import { sponsorSternGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
 import { SPONSOR_MARKEN_STERNE } from "@/lib/sponsors/sponsor-marken-sterne";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
@@ -207,9 +208,10 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
     const m = SPONSOR_MARKEN_STERNE[gewaehlt[slot]!.id]!;
     return vertragsformZielTyp(Math.max(2, m.sterne) as SponsorSterne, m.blick);
   };
+  const sternGewicht = sponsorSternGewichtFuer(gameState);
   /** Bestes Angebot ohne Typen (Faktor auf die Basis) fuer den Boden. */
   const bestesOhneTypen = typen
-    ? Math.max(...da.map((s, i) => vertragsformSternfaktor(SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, true) * SPONSOR_VERTRAGSFORM.formen[formen![i]!].wagnis))
+    ? Math.max(...da.map((s, i) => vertragsformSternfaktor(SPONSOR_MARKEN_STERNE[gewaehlt[s]!.id]!.sterne, true, sternGewicht) * SPONSOR_VERTRAGSFORM.formen[formen![i]!].wagnis))
     : 0;
   const liga: 1 | 2 = gameState.seasonState.leagueByTeamId?.[teamId] === "liga2" ? 2 : 1;
   // Spiele mit Saisonkalender (27.12.): nie zweimal dasselbe Ziel auf den drei Karten.
@@ -250,7 +252,7 @@ export function baueSterneAngebote(gameState: GameState, teamId: string, globalU
       profil.typ = typ;
       profil.typWerte =
         typ === "sicher" || typ === "foerderer"
-          ? mitBoden(mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung), lage!, bestesOhneTypen, vertragsformSternfaktor(m.sterne, true), SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, m.sterne) as SponsorSterne])
+          ? mitBoden(mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung), lage!, bestesOhneTypen, vertragsformSternfaktor(m.sterne, true, sternGewicht), SPONSOR_VERTRAGSFORM.erfolgsquote[liga][Math.max(2, m.sterne) as SponsorSterne])
           : mitLeistung(sponsorTypWerte(typ, lage!), lage!.leistung);
       profil.form = typ === "werbe" ? "ausgewogen" : typ === "ziel" ? "risiko" : "sicher";
       profil.zielTyp = typZiel(slot);

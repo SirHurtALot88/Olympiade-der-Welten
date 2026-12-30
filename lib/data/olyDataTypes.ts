@@ -4800,7 +4800,7 @@ export type DisciplineResultRecord = {
   /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nach welchem Modus diese Duell-Zeile gebucht ist. Fehlt = heutige Zuordnung. */
   wertungsModus?: "team" | "solo" | null;
   /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
-  gewichthebenFormat?: "schicht" | null;
+  gewichthebenFormat?: "schicht" | "seil" | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan docs/design/battle-arena-auto-run-anbindung-plan-16-10.md
    * Abschnitt 3.2 Punkt 3, PR 1): additiv und optional wie `momente` -- aeltere Zeilen (vor dieser
@@ -6390,12 +6390,31 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ZURUF_WIRKUNG (30.12., lib/resolve/zuruf-wirkung.ts): Wechselliste der laufenden Saison. */
+  zurufWirkung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * ZURUFE IM SPIEL (30.12., lib/resolve/eingriffe-zurufe.ts): die gerufenen Befehle je Spieltag, Disziplin und Team, in Rufreihenfolge.
+   * `fertig` = das Team hat das Spiel zu Ende gesehen, danach gilt kein Ruf mehr.
+   */
+  zurufe?: Record<string, Record<string, Record<string, { liste: Array<{ e: number; t: number; art: "zuruf" | "haltung" | "uebernahme"; befehl: string; n?: string | null }>; fertig?: boolean }>>> | null;
+  /** EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegtes Spiel. */
+  eingriffeRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPONSOR_STERNE_GEWICHT (30.12., lib/resolve/sponsor-sterne-gewicht.ts): Wechselliste der laufenden Saison. */
+  sponsorSterneGewicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPONSOR_ZIEL_TAUSCH (30.12., lib/resolve/sponsor-ziel-tausch.ts): Wechselliste der laufenden Saison. */
+  sponsorZielTausch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TAUZIEHEN (30.12., lib/resolve/tauziehen.ts): Wechselliste der laufenden Saison. */
+  tauziehen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPURT_DRAENGELN (30.12., lib/resolve/spurt-draengeln.ts): Wechselliste der laufenden Saison. */
+  spurtDraengeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TDM_SAMMELN (30.12., lib/resolve/tdm-sammeln.ts): Wechselliste der laufenden Saison. */
   tdmSammeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** TDM_FAELLT (30.12., lib/resolve/tdm-faellt.ts): Wechselliste der laufenden Saison. */
   tdmFaellt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TV_LEISTUNG (30.12., lib/resolve/tv-leistung.ts): Wechselliste der laufenden Saison. */
+  tvLeistung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
   verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
@@ -6518,7 +6537,7 @@ export type SeasonState = {
   /** KI_KLUB_PFLEGE (29.12., lib/resolve/ki-klub-pflege.ts): Wechselliste der laufenden Saison. */
   kiKlubPflege?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** HALTEFRIST (29.12., lib/resolve/haltefrist.ts): KI-Klubs halten Zugaenge; `ursprung: "neu"` = neues Spiel mit der Regel. */
-  haltefrist?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  haltefrist?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" | "neu2" } | null;
   /** KI_TRAINING_LAGE (27.12., lib/resolve/ki-training-lage.ts): Wechselliste der laufenden Saison. */
   kiTrainingLage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KLUB_ABMACHUNGEN (27.12., lib/resolve/klub-abmachungen.ts): Wechselliste der laufenden Saison. */
@@ -6740,6 +6759,7 @@ export type SeasonState = {
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Startdraft: KI plant das Gehalt nach den geschätzten Apron-Linien ihrer Liga (`lib/resolve/draft-apron.ts`). */
   draftApron?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  draftRestgeld?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** START_ZIELE (22.12., lib/resolve/start-ziele.ts): Wechselliste der laufenden Saison. */
   startZiele?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

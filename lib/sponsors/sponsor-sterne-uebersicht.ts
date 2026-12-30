@@ -37,7 +37,8 @@ import {
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
-import { sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorSternGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenAktivFuer } from "@/lib/sponsors/sponsor-typen-spielstand";
 import { SPONSOR_VERTRAGSFORM, vertragsformSternfaktor, vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { profilMitBetraegen, vertragsformBasis, vertragsformGilt } from "@/lib/sponsors/sponsor-vertragsform-spielstand";
@@ -159,6 +160,8 @@ export type SterneUebersicht = {
   vertragsformen: boolean;
   /** Regel `sponsorMix`: Sockel, Marketing-Wert und Ziel (mit Vertragsform). */
   sponsorMix: boolean;
+  /** Regel `sponsorSterneGewicht`: die Sterne zaehlen wieder mehr (nur Text). */
+  sterneZaehlenMehr: boolean;
   /** Regel `sponsorTypen`: Sicher / Förderer, Werbepartner, Zielsponsor. */
   sponsorTypen: boolean;
   sterneTabelle: Array<{ sterne: SponsorSterne; label: string; faktor: number; fest: string; leistung: string; praemie: string; ziel: number; laufzeit: string; treue: string; termine: number }>;
@@ -508,6 +511,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ohneRang,
     vertragsformen,
     sponsorMix: vertragsformen && sponsorMixAktivFuer(gameState),
+    sterneZaehlenMehr: sponsorSternGewichtFuer(gameState) > SPONSOR_MIX.sternGewicht,
     sponsorTypen: vertragsformen && sponsorTypenAktivFuer(gameState),
     sterneTabelle: STERNE_LISTE.map((st) => {
       const x = SPONSOR_STERNE.stufen[st];
@@ -517,12 +521,12 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       return {
         sterne: st,
         label: x.label,
-        faktor: vertragsformen ? vertragsformSternfaktor(st, sponsorMixAktivFuer(gameState)) - 1 : x.faktor,
+        faktor: vertragsformen ? vertragsformSternfaktor(st, sponsorMixAktivFuer(gameState), sponsorSternGewichtFuer(gameState)) - 1 : x.faktor,
         fest: ohneRang ? "ja" : st === 3 ? "ja*" : ja("fest"),
         leistung: ohneRang ? "nein" : ja("leistung"),
         praemie: ohneRang ? "nein" : st === 3 ? "ja*" : ja("praemie"),
         // Vertragsform: der „Bonus bis zu“ dieses Klubs in der Form „Ausgewogen“.
-        ziel: basis != null ? r1(vertragsformZahlen(basis, st, "ausgewogen", sponsorMixAktivFuer(gameState)).bonusMax) : treueRegel && ohneRang && t.liga === 2 ? SPONSOR_LIGA2.zielMax[st] : zielMaxFuer(st, ohneRang),
+        ziel: basis != null ? r1(vertragsformZahlen(basis, st, "ausgewogen", sponsorMixAktivFuer(gameState), undefined, sponsorSternGewichtFuer(gameState)).bonusMax) : treueRegel && ohneRang && t.liga === 2 ? SPONSOR_LIGA2.zielMax[st] : zielMaxFuer(st, ohneRang),
         laufzeit: `${x.laufzeiten[0]}–${x.laufzeiten[x.laufzeiten.length - 1]}`,
         treue: treue[1] > 0 || treue[2] > 0 ? `+${zahl(treue[1]).replace(",0", "")} / +${zahl(treue[2]).replace(",0", "")}` : "keine",
         termine: x.termine,

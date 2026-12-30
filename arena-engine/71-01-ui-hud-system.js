@@ -977,6 +977,7 @@
         // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
         basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
           basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      if(boKarteSteht())basis.ohneEinblender=true;   // Best-of (71-09): kein "laeuft heiss" ueber der Lagekarte
       return basis;
     }
     if(chassis==="buehne"){
@@ -995,6 +996,7 @@
       // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
       // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
       const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
+      if(art.heben&&SEIL){ basis.fortschritt=done?1:kl01(SEIL.t/Math.max(1,SEIL.T)); basis.gewichthebenFormat="seil"; basis.seilDauer=Math.round(SEIL.T); }
       if(schicht){
         const sz=SANDSACK_PAR_SZENE, tau=done?sz.T:Math.max(0,sspTau(sz));
         basis.fortschritt=done?1:kl01(tau/Math.max(1,sz.T));
@@ -1019,9 +1021,10 @@
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
+        const wert=art.heben?(SEIL?seilArbeit(u):done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
-        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
+        // Tauziehen: die Zugarbeit waechst mit dem Spiel (keine Versuche) -- Fortschritt = gespielter Anteil, Hochrechnung als Summe.
+        basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:(art.heben&&SEIL?basis.fortschritt:eigen)), art:art.heben&&!SEIL?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
       }
       // GEWICHTHEBEN-DUELLE (06.12., docs/design/heben-duell-leiste-06-12.md): die Duell-Leiste des HUD zeigt die Paarung des Motors
@@ -1218,6 +1221,9 @@
       // </hash-aus>
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
+      // <hash-aus> Gemeinsames Best-of (71-09): zuletzt, damit es die uebrig gebliebene Anzeige-Zeit zaehlt.
+      acc=boTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine

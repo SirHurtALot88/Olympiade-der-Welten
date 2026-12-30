@@ -25,6 +25,7 @@ import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
+import { sponsorZielTauschFuer } from "@/lib/resolve/sponsor-ziel-tausch";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
@@ -94,6 +95,7 @@ import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfartNachtragFuer } from "@/lib/resolve/kampfart-nachtrag";
 import { spurtTackleNaeheFuer } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnFuer } from "@/lib/resolve/spurt-draengeln";
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
@@ -187,6 +189,7 @@ import { kiFensterPlanFuer } from "@/lib/resolve/ki-fenster-plan";
 import { interesseStufenFuer } from "@/lib/resolve/interesse-stufen";
 import { kiDraftPlanFuer } from "@/lib/resolve/ki-draft-plan";
 import { draftApronFuer } from "@/lib/resolve/draft-apron";
+import { draftRestgeldFuer } from "@/lib/resolve/draft-restgeld";
 import { kiDraftAlterFuer } from "@/lib/resolve/ki-draft-alter";
 import { klubGedaechtnisFuer } from "@/lib/resolve/klub-gedaechtnis";
 import { vermittlerBieterFuer } from "@/lib/resolve/vermittler-bieter";
@@ -242,13 +245,17 @@ import { kaeuferEinstiegFuer } from "@/lib/resolve/kaeufer-einstieg";
 import { kapitaenVerletztFuer } from "@/lib/resolve/kapitaen-verletzt";
 import { marktwertVerletzungFuer } from "@/lib/resolve/marktwert-verletzung";
 import { sozialBausteinFuer } from "@/lib/resolve/sozial-baustein";
+import { zurufWirkungFuer } from "@/lib/resolve/zuruf-wirkung";
+import { eingriffeRegelFuer } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
 import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
 import { tvAufschlagFuer } from "@/lib/resolve/tv-aufschlag";
+import { tvLeistungFuer } from "@/lib/resolve/tv-leistung";
 import { auslandAufAbstiegFuer } from "@/lib/resolve/ausland-auf-abstieg";
 import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorSterneGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
@@ -261,6 +268,7 @@ import { einsatzPpFuer } from "@/lib/resolve/einsatz-pp";
 import { streitZeitFuer } from "@/lib/resolve/streit-zeit";
 import { wettessenKoennenFuer } from "@/lib/resolve/wettessen-koennen";
 import { wettessenGerichteFuer } from "@/lib/resolve/wettessen-gerichte";
+import { tauziehenFuer } from "@/lib/resolve/tauziehen";
 import { ispyGemeinsamFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
@@ -516,6 +524,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
+    z("sponsorZielTausch", "sponsorZielTausch", sponsorZielTauschFuer(gs, md)),
     z("kiVertragsMass", "kiVertragsMass", kiVertragsMassFuer(gs, md)),
     z("abstiegsKlausel", "abstiegsKlausel", abstiegsKlauselFuer(gs, md)),
     z("verletzungsSchaden", "verletzungsSchaden", verletzungsSchadenFuer(gs, md)),
@@ -574,13 +583,17 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kapitaenVerletzt", "kapitaenVerletzt", kapitaenVerletztFuer(gs, md)),
     z("marktwertVerletzung", "marktwertVerletzung", marktwertVerletzungFuer(gs, md)),
     z("sozialBaustein", "sozialBaustein", sozialBausteinFuer(gs, md)),
+    z("eingriffeRegel", "eingriffeRegel", eingriffeRegelFuer(gs, md)),
+    z("zurufWirkung", "zurufWirkung", zurufWirkungFuer(gs, md)),
     z("charakterAnweisungen", "charakterAnweisungen", charakterAnweisungenFuer(gs, md)),
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("einnahmenFans", "einnahmenFans", einnahmenFansFuer(gs, md)),
     z("tvAufschlag", "tvAufschlag", tvAufschlagFuer(gs, md)),
+    z("tvLeistung", "tvLeistung", tvLeistungFuer(gs, md)),
     z("auslandAufAbstieg", "auslandAufAbstieg", auslandAufAbstiegFuer(gs, md)),
     z("sponsorMix", "sponsorMix", sponsorMixFuer(gs, md)),
+    z("sponsorSterneGewicht", "sponsorSterneGewicht", sponsorSterneGewichtFuer(gs, md)),
     z("sponsorTypen", "sponsorTypen", sponsorTypenFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
@@ -593,6 +606,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("wettessenKoennen", "wettessenKoennen", wettessenKoennenFuer(gs, md)),
     z("ausweichen", "ausweichen", ausweichenFuer(gs, md)),
     z("wettessenGerichte", "wettessenGerichte", wettessenGerichteFuer(gs, md)),
+    z("tauziehen", "tauziehen", tauziehenFuer(gs, md)),
     z("ispyGemeinsam", "ispyGemeinsam", ispyGemeinsamFuer(gs, md)),
     z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
@@ -652,6 +666,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("interesseStufen", "interesseStufen", interesseStufenFuer(gs, md)),
     z("kiDraftPlan", "kiDraftPlan", kiDraftPlanFuer(gs, md)),
     z("draftApron", "draftApron", draftApronFuer(gs, md)),
+    z("draftRestgeld", "draftRestgeld", draftRestgeldFuer(gs, md)),
     z("kiDraftAlter", "kiDraftAlter", kiDraftAlterFuer(gs, md)),
     z("klubGedaechtnis", "klubGedaechtnis", klubGedaechtnisFuer(gs, md)),
     z("vermittlerBieter", "vermittlerBieter", vermittlerBieterFuer(gs, md)),
@@ -720,6 +735,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("kampfartNachtrag", "kampfartNachtrag", kampfartNachtragFuer(gs, md)),
     z("spurtTackleNaehe", "spurtTackleNaehe", spurtTackleNaeheFuer(gs, md)),
+    z("spurtDraengeln", "spurtDraengeln", spurtDraengelnFuer(gs, md)),
     z("duellPaarung", "duellPaarung", duellPaarungFuer(gs, md)),
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),

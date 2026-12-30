@@ -259,7 +259,9 @@ export type HudMotorStand = {
   duellText?: string | null;
   duellDurchgang?: string | null;
   /** Gewichtheben (29.11.): "schicht", wenn der Spieltag als Sandsack-Schicht laeuft. */
-  gewichthebenFormat?: "schicht";
+  gewichthebenFormat?: "schicht" | "seil";
+  /** Tauziehen (30.12.): gespielte Sekunden der drei Zuege (die Uhr zaehlt je Zug herunter). */
+  seilDauer?: number;
   /** Football (30.11.): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft. */
   footballFormat?: "goalline";
   /**
@@ -707,7 +709,7 @@ function hudWertungsMassKern(
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
-  formatVariante?: "dreier" | "schicht" | "goalline" | "doppel" | null,
+  formatVariante?: "dreier" | "schicht" | "seil" | "goalline" | "doppel" | null,
   /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
   tdmSerie?: boolean | "respawn" | null,
 ): Omit<HudWertungsMass, "folge"> {
@@ -732,6 +734,10 @@ function hudWertungsMassKern(
           ? "Gewertet werden Solo-Duelle: je Runde gewinnt das Team mit der höheren Gunst, ein Gleichstand zählt ½. Der Spielstand oben sind die gewonnenen Runden."
           : "Gewertet wird der Team-Score: die Gunst aller Runden zählt zusammen. Der Spielstand oben ist die Gunst-Summe, gleiche Summe = Unentschieden."),
     };
+  }
+  if (disciplineId === "gewichtheben" && formatVariante === "seil") {
+    return { art: "summe", zeichen: "Σ", marke: "Gewonnene Züge",
+      satz: "Tauziehen: erst ziehen alle, dann ein Einzelduell, dann die Entscheidung. Wer die meisten Züge holt, gewinnt." };
   }
   if (disciplineId === "gewichtheben" && formatVariante === "schicht") {
     return modus === "team"

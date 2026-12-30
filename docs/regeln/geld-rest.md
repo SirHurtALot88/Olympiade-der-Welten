@@ -125,7 +125,7 @@ Gilt mit Vertragsformen, für eigene und KI-Klubs, nur in neuen Spielen. Die Spo
 
 - **Sockel und Marketing:** innerhalb der Liga 70 % gleich, 30 % nach Marketing-Wert (Beliebtheit 0 bis 100: halb Identität des Klubs, halb Werbewert des Kaders, gedämpft). Ruf, Fans und Stars verteilen hier nichts mehr.
 - **Ziele:** rund 10 % des Basiswerts (Sicher die Hälfte, Risiko das Anderthalbfache; der Startwert 20 % ließ über drei Saisons noch 12 C zwischen den fünf größten Gewinnern und Verlierern, 10 % rund 7 C), unabhängig von den Sternen. Die Latten hängen wie bisher am Ausgangsstand des Klubs.
-- **Sterne:** nur noch ein Fünftel des bisherigen Geldunterschieds.
+- **Sterne:** in Spielen vor dem 30.12. ein Fünftel des bisherigen Geldunterschieds; neue Spiele 0,55 (Stempel `sponsorSterneGewicht`, `sponsor-vertragsform.md`, „Sterne zählen wieder mehr“).
 - Rückweg `OLY_SPONSOR_MIX=alt`, Notbremse `alt-sofort`. Stellschrauben `sponsor.marketinganteil`, `sponsor.zielanteil`, `sponsor.sterngewicht`.
 
 ## Etwas mehr TV-Geld (Stempel `tvAufschlag`, 29.12., nur neue Spiele)
@@ -137,3 +137,12 @@ Chris 29.12.: „brauchen wir noch n bisschen mehr cash? wenn dnan würd ich den
 - Der Betrag ist fest (kein Weltfaktor, kein Lohnwachstum) und wird nach Wertungsrang verteilt wie das übrige TV-Geld: Spitze bekommt mehr als der Schnitt, Letzte weniger.
 - Gilt nur zusammen mit `geldRest`. Modul `lib/resolve/tv-aufschlag.ts`, Rückweg `OLY_TV_AUFSCHLAG=alt`, Notbremse `alt-sofort`. Stellschraube `wirtschaft.tvaufschlag`.
 
+
+## Laufende Saison zählt zur Hälfte (Stempel `tvLeistung`, 30.12., nur neue Spiele)
+
+Chris 29.12.: Leistung soll sich lohnen; mehr Geld nur über TV-Geld.
+
+- **Regel:** In der TV-Wertung (Ligageld `laufend`) zählt die laufende Saison mit 10 statt 5, also so viel wie die vier Vorjahre (4:3:2:1) zusammen. TV-Summe je Liga und Schere 1,75 bleiben, es ist reine Umverteilung nach Tabellenplatz. Planung (nur Vorjahre) und Ausland bleiben.
+- **Befund Lauf 4 (100 Klub-Saisons je Liga):** Die Platzgruppen-Tabelle („Platz 1–5 gewinnt am wenigsten“) vergleicht teure mit billigen Kadern. Je 100 C mehr Kaderwert am Start wächst der Wert rund 26 C (Liga 1) bzw. 18 C (Liga 2) weniger. Bei gleichem Start-Kaderwert bringt jeder bessere Platz +2,2 C (Liga 1) und +1,0 C (Liga 2) Wert je Saison. Das laufende Geld je Platz ist in Liga 1 dabei rund 0 (TV +0,7, Sponsor +0,2, Vorstand +0,6, Apron −0,5, Gehälter −0,1, Tickets −0,4, Marketing −0,2).
+- **Rechnung an Lauf 4 (ohne Verhaltensänderung):** TV je Platz bei gleichem Kader 0,67 → 0,87 C (Liga 1), 0,30 → 0,41 C (Liga 2); Streuung der Wertveränderung 70,7 → 71,9. Kleine Wirkung.
+- Rückweg `OLY_TV_LEISTUNG=alt`, Notbremse `alt-sofort`. Modul `lib/resolve/tv-leistung.ts`, Gewichte `LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG`.

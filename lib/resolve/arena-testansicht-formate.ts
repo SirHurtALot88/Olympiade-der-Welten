@@ -48,6 +48,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       showcaseRegel: wechsel("neu"),
       duellPaarung: wechsel("neu"),       // 29.12.: Einzelduelle Bester gegen Besten, wie in einem neuen Spiel
       spurtTackleNaehe: wechsel("neu"),   // 23.12.: Spurt-Rempler nur bei echter Naehe, wie in einem neuen Spiel
+      spurtDraengeln: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Draengeln mit Wirkung, wie in einem neuen Spiel
       fechtenPlanke: wechsel("neu"),   // 22.12.: Fechten in der Testansicht wie in einem neuen Spiel (Planke mit Wortgefecht, Durchgaenge)
       juryRegel: wechsel("neu"),
       minidmFallen: wechsel("neu"),   // 28.12.: Fallen und Beute in Mini-DM
@@ -57,6 +58,8 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       spielerBeziehungenRegel: wechsel("neu"),
       sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel
       charakterAnweisungen: { ...wechsel("neu"), neun: true },   // 23.12./30.12.: Anweisungen und alle neun Charakterwerte wie in einem neuen Spiel
+      eingriffeRegel: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Zurufe wie in einem neuen Spiel
+      zurufWirkung: wechsel("neu"),   // 30.12.: spuerbare Folgen der Zurufe
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),

@@ -127,15 +127,15 @@ export function duellErgebnisAnzeige(input: {
   skala?: readonly [number, number] | null;
   /** Der gebuchte Wertungsmodus der Zeile (`wertungsModus`), falls vorhanden. */
   wertungsModus?: WertungsModus | null;
-  /** Gewichtheben: "schicht" = Silo-kg (echte Kilogramm), sonst Hantel = Sinclair-Zweikampf-Summe. */
-  gewichthebenFormat?: "schicht" | null;
+  /** Gewichtheben: "schicht" = Silo-kg (echte Kilogramm), "seil" = gewonnene Züge (Tauziehen), sonst Hantel (Sinclair). */
+  gewichthebenFormat?: "schicht" | "seil" | null;
 }): DuellErgebnisAnzeige {
   const roh = duellErgebnisAnzeigeOhneModus(input);
   const modus = input.wertungsModus === "team" || input.wertungsModus === "solo" ? input.wertungsModus : null;
   if (!modus) return { ...roh, wertungsModus: null, modusZusatz: null };
   const teamEinheit =
     input.disciplineId === "gewichtheben"
-      ? (input.gewichthebenFormat === "schicht" ? "kg" : "Sinclair")
+      ? (input.gewichthebenFormat === "schicht" ? "kg" : input.gewichthebenFormat === "seil" ? "Züge" : "Sinclair")
       : (input.disciplineId && WERTUNGS_MODUS_TABELLE[input.disciplineId]?.teamEinheit) || roh.einheit;
   // Zeit-/Besiegt-Zeilen behalten ihre eigene Einheit (die Zahl ist eine Zeit bzw. besiegte Gegner).
   const basis = roh.art === "punkte" ? teamEinheit : roh.einheit;

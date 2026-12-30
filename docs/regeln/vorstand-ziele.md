@@ -23,3 +23,6 @@ Konstanten in `lib/board/ziel-pool.ts`, grob am Live-Abbild vom 27.12. geeicht (
 ## Code
 
 Auswahl und Zählung `lib/board/ziel-pool.ts`, Einbau `lib/board/team-season-objectives-service.ts`, Stempel `lib/resolve/vorstand-ziel-pool.ts`, Vorstandstyp `lib/finance/vorstand-charakter.ts`, Karte `app/foundation/office/OfficeVorstandTab.tsx`. Tests `tests/vorstand-ziel-pool*.test.ts`.
+
+## Sponsorziel ohne Vertragsziel (30.12., Stempel `sponsorZielTausch`, nur neue Spiele)
+Stellt der unterschriebene Vertrag kein Sponsorziel, wird „Sponsoren zufriedenstellen“ nicht vergeben. War es vor der Unterschrift schon vergeben (Vorstandsziele entstehen vorher), tritt das nächste passende Pool-Ziel an seine Stelle. Rückweg `OLY_SPONSOR_ZIEL_TAUSCH=alt`.

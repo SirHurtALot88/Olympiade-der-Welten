@@ -20,7 +20,7 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftWunschHalt, LigaDraftWunschSperre, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
 import { wunschLaeuft, wunschReihenfolge } from "@/lib/draft/wunsch-reihenfolge";
-import { bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
+import { autoDraftPlanFuer, bewerteKiPick, freieSpieler, standFuerAnzeige, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
@@ -203,6 +203,8 @@ export type LigaDraftAnsicht = {
     freigabeAbloese: number;
     /** Freier Transfertopf des Vorstands, dieselbe Zahl wie „Transfer“ in der Kopfzeile. `null`: der Vorstand deckelt nicht. */
     transferFrei: number | null;
+    /** Transferbudget, das der Auto-Draft fuer spaetere Kaeufe liegen laesst (Stempel `draftRestgeld`); weniger, wenn der Mindestkader mehr braucht. `null`: Regel aus. */
+    autoDraftRest: number | null;
     /** Was `maxAbloese` gerade begrenzt: unter dem Pflichtkader nur die Kasse (samt Reserve), danach auch der Transfertopf. */
     abloeseGrenzeArt: "kasse" | "topf";
     pflichtKader: number;
@@ -351,6 +353,13 @@ export async function fuelleDraftVorschau(input: {
     kiBewertungGemerkt(gameState, saveId, draft, teamId, pool, zielwerte);
   }
   return true;
+}
+
+function autoDraftRestFuer(gameState: GameState, draft: LigaDraftZustand, teamId: string, kasse: number): number | null {
+  const plan = autoDraftPlanFuer(gameState, draft, teamId);
+  if (!plan || plan.rest <= 0) return null;
+  const ausgegeben = (draft.teams[teamId]?.startKasse ?? kasse) - kasse;
+  return Math.round(Math.max(0, Math.min(plan.rest, plan.planKasse + plan.rest - ausgegeben)) * 100) / 100;
 }
 
 /** Wunsch-Kadergroesse des Teams (siehe `LigaDraftAnsicht.mein.kaderOpt`). */
@@ -551,7 +560,7 @@ export function baueLigaDraftAnsicht(input: {
     const imNachzugOffen = betrachter.status === "nachzug" && draft.status === "nachzug";
     const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader);
     // Vorstands-Freigabe: dieselbe Grenze wie die harte Sperre im Kaufweg. Unter dem Pflichtkader sperrt der Vorstand nie.
-    const rahmen = kaufRahmen(gameState, teamId);
+    const rahmen = kaufRahmen(standFuerAnzeige(gameState, teamId), teamId);
     const grenze = rahmen.grenzeFuer(kader, 0, 0);
     const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : abloeseGrenze(rahmen, kader, true);
@@ -600,6 +609,7 @@ export function baueLigaDraftAnsicht(input: {
       freigabeGehalt: Number.isFinite(vorstandGehalt) ? Math.round(Math.max(0, vorstandGehalt) * 100) / 100 : null,
       gehaltAusnahmeBisMw: mindestkaderAusnahmeAktivFuer(gameState) && kader < mindestkaderZielFuer(gameState, teamId) ? MINDESTKADER_AUSNAHME_MW_MAX : null,
       transferFrei,
+      autoDraftRest: autoDraftRestFuer(gameState, draft, teamId, kasse),
       abloeseGrenzeArt: vorstandAbloese < kasse - reserve ? "topf" : "kasse",
       pflichtKader: rahmen.pflichtKader,
       // Dieselbe „Transfer frei“-Zahl wie in der Kopfzeile (ohne den an Gebäude gebundenen Teil).

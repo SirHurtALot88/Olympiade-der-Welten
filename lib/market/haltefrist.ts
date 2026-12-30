@@ -13,7 +13,7 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { createDefaultTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { listenEintragFuer } from "@/lib/market/transferliste";
-import { haltefristAktivFuer } from "@/lib/resolve/haltefrist";
+import { haltefristAktivFuer, haltefristGestreutFuer } from "@/lib/resolve/haltefrist";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { isSeasonOne, isSeasonOneDraftBuySource } from "@/lib/season/transfer-season-policy";
 
@@ -21,6 +21,11 @@ import { isSeasonOne, isSeasonOneDraftBuySource } from "@/lib/season/transfer-se
 export const HALTEFRIST_WERTE = {
   /** So viele Transferfenster (Saisonmitte, Saisonwechsel) muss er bleiben: 2 = eine Saison. */
   fenster: 2,
+  /** Gestreut (30.12.): je Kauf zwischen so vielen Fenstern, 3 bis 4 = anderthalb bis zwei Saisons. */
+  gestreutVon: 3,
+  gestreutBis: 4,
+  /** Laeuft der Vertrag vorher aus, darf der Klub bei diesem Anteil der Kaeufe doch im letzten Fenster davor verkaufen. */
+  letzteChance: 0.5,
   /** Ein Angebot ab diesem Vielfachen dessen, was er gekostet hat (mindestens Marktwert beim Kauf), darf den Klub umstimmen. */
   angebotFaktor: 1.15,
   /** Ab diesem Wert „mit Gewinn weiterdrehen“ im Strategieprofil (0 bis 10) handelt ein Klub aus Ueberzeugung und haelt keine Frist. */
@@ -84,6 +89,30 @@ function istHaendler(gameState: GameState, teamId: string): boolean {
   return wert;
 }
 
+/** Fester Wuerfel je Kauf (FNV-1a), 0 bis 1: derselbe Spielstand rechnet immer dasselbe. */
+function wuerfel(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+/**
+ * Wie viele Fenster der Klub diesen Zugang haelt. Fest: 2. Gestreut (30.12.): je Kauf 3 oder 4, damit nicht alle genau eine Saison spaeter
+ * gehen. Waere der Vertrag dann schon ausgelaufen, gibt ihn die Haelfte der Kaeufe im letzten Fenster davor frei (sonst verlaengern oder ziehen lassen).
+ */
+export function haltefristFenster(gameState: GameState, zugang: TransferHistoryEntry): number {
+  const { fenster, gestreutVon, gestreutBis, letzteChance } = HALTEFRIST_WERTE;
+  if (!haltefristGestreutFuer(gameState)) return fenster;
+  const kauf = `${zugang.toTeamId}|${zugang.playerId}|${zugang.seasonId}|${zugang.matchdayId}`;
+  const dauer = gestreutVon + Math.floor(wuerfel(kauf) * (gestreutBis - gestreutVon + 1));
+  const laufzeit = zugang.remainingContractLength;
+  if (!laufzeit) return dauer;
+  // Ein Winterkauf zaehlt die angebrochene Saison mit: sein letztes Fenster liegt eines frueher.
+  const letztes = Math.max(fenster, laufzeit * 2 - 1 - (fensterVon(gameState, zugang.seasonId, zugang.matchdayId) % 2));
+  return dauer > letztes && wuerfel(`letzte|${kauf}`) < letzteChance ? letztes : dauer;
+}
+
 /**
  * Haelt der KI-Klub den Spieler noch fest? `angebot`: was gerade geboten wird (ohne Angebot zaehlt nur die Lage des Klubs).
  * EINE gemeinsame Frage fuer alle Verkaufswege (auch „Stars halten“). Ausnahmen: Kasse im Minus, Haendler-Klub, Fehlkauf (Chris 22.12.,
@@ -93,7 +122,7 @@ export function haltefristSperrt(gameState: GameState, teamId: string, playerId:
   if (!haltefristAktivFuer(gameState) || !istKiKlub(gameState, teamId)) return false;
   const zugang = verlaufVon(gameState).zugang.get(`${teamId}|${playerId}`);
   if (!zugang || istDraftZugang(zugang)) return false; // Startkader (Draft) und eigene Leute ohne Zugang: frei
-  if (fensterJetzt(gameState) - fensterVon(gameState, zugang.seasonId, zugang.matchdayId) >= HALTEFRIST_WERTE.fenster) return false;
+  if (fensterJetzt(gameState) - fensterVon(gameState, zugang.seasonId, zugang.matchdayId) >= haltefristFenster(gameState, zugang)) return false;
   if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < 0) return false;
   if (istHaendler(gameState, teamId)) return false;
   if (listenEintragFuer(gameState, teamId, playerId)?.grund === "fehlkauf") return false;
@@ -134,5 +163,7 @@ export function schonGewechseltImFenster(gameState: GameState, playerId: string)
 export function kiRueckholSperre(gameState: GameState, teamId: string, playerId: string): boolean {
   if (!haltefristAktivFuer(gameState) || !istKiKlub(gameState, teamId)) return false;
   const abgang = verlaufVon(gameState).abgang.get(`${teamId}|${playerId}`);
-  return abgang != null && fensterJetzt(gameState) - fensterVon(gameState, abgang.seasonId, abgang.matchdayId) < HALTEFRIST_WERTE.fenster;
+  // Gestreut: auch das Zurueckholen wartet mindestens anderthalb Saisons, sonst liegt es genau eine Saison spaeter.
+  const frist = haltefristGestreutFuer(gameState) ? HALTEFRIST_WERTE.gestreutVon : HALTEFRIST_WERTE.fenster;
+  return abgang != null && fensterJetzt(gameState) - fensterVon(gameState, abgang.seasonId, abgang.matchdayId) < frist;
 }

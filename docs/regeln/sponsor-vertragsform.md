@@ -40,6 +40,14 @@ Ziel = voller Bonus, halbe Strecke = halber Bonus, darunter nichts, nie ein Abzu
 
 Wert = Fest + Gewicht × Erfolgsquote × Bonus (+ Treue, Hausfarbe). Gewicht aus Risikobereitschaft plus Streuung (`SPONSOR_VERTRAGSFORM.ki`), damit sich die drei Formen etwa gleich verteilen; leere Kasse nimmt Sicher.
 
+## Sterne zählen wieder mehr (Stempel `sponsorSterneGewicht`, 30.12.)
+
+Chris 30.12.: die Sponsor-Sterne sollen „definitiv“ wieder mehr zählen. Unter `sponsorMix` bleibt statt 0,2 jetzt **0,55** des Sternunterschieds (`SPONSOR_MIX.sternGewichtNeu`). Beispiel Basiswert 22 C: 1 Stern 17,2 statt 20,2; 5 Sterne 28,1 statt 24,2 (ohne `sponsorMix` 13,2 und 33).
+
+- Nur neue Spiele, wirkt nur zusammen mit `sponsorMix`. Rückweg `OLY_SPONSOR_STERNE_GEWICHT=alt`, Notbremse `alt-sofort`; unterschriebene Verträge behalten ihre Zahlen. Das Gewicht steht am Angebot (`sternGewicht`), sonst `sponsorSternGewichtFuer(gameState)`.
+- Kein Ausgleich und keine neue Normierung: die höhere Sponsorsumme fängt das TV-Geld auf (gewollt).
+- **Befund** (gerechnet an drei Ständen, Sponsor+TV je Klub und Saison): 5-Sterne-Klubs +0,5 bis +3,3 C, 1-Stern +0,3 bis −2,2 C, Gesamtgeld unverändert, Sponsorsumme je Liga +4 bis +9 %, TV je Klub −0,4 bis −1,5 C.
+
 ## Sponsor-Typen (Stempel `sponsorTypen`, 29.12.)
 
 Chris 29.12.: „bei Sponsoren hätte ich gerne auch irgendwie größere Unterschiede. Nicht, dass die irgendwie gefühlt immer so dasselbe bringen und dann die Boni dann so krass sind, weil es muss ja auch […] sein, dass die schwächeren Teams auch ein bisschen was erreichen können. Und Sponsoren springen ja eigentlich auch ganz gerne mal auf gute Marketingwerte.“
