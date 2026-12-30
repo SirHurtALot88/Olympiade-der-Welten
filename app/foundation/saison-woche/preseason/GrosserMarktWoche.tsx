@@ -248,6 +248,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       .sort((a, b) => b.nachherBest - b.vorher - (a.nachherBest - a.vorher) || a.vorher - b.vorher)[0] ?? null;
   }, [gameState, teamId, angebotSpielerId]);
 
+  /** Wie oft „Zum Angebot“ geklickt wurde; jeder Klick lässt den Hinweis neu aufleuchten. */
+  const [gezeigt, setGezeigt] = useState<{ angebotId: string; klick: number } | null>(null);
   const zeige = (id: string) => () => {
     document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus();
   };
@@ -283,7 +285,9 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           oeffnen: () => {
             // Liegt gerade ein Spieler aus „Zu haben“ offen, erst zurück zum Angebot.
             zh.oeffnen(null);
-            requestAnimationFrame(zeige("dpre-angebot"));
+            // Das Angebot steht meist schon im Bild: ohne sichtbares Zeichen wirkte der goldene Knopf wie ein Hänger (Prüfrun 30.12.).
+            setGezeigt((v) => ({ angebotId: angebot.id, klick: (v?.klick ?? 0) + 1 }));
+            requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#dpre-angebot .dpre-knoepfe button")?.focus());
           },
         },
       ]
@@ -378,6 +382,12 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 </button>
               </form>
             ) : (
+            <>
+            {gezeigt?.angebotId === angebot.id ? (
+              <p className="dpre-hier" key={gezeigt.klick} role="status" data-testid="preseason-angebot-hier">
+                Hier antwortest du auf das Angebot.
+              </p>
+            ) : null}
             <div className="dpre-knoepfe">
               <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen", fremd != null)}>
                 {c(angebot.betrag)} annehmen
@@ -397,6 +407,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 Absagen
               </button>
             </div>
+            </>
             )}
             {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} {fremd ? "sofort" : "am Ende dieser Runde"}.</p> : null}
             {angebote.length > 1 ? <p className="dpre-hinweis">{angebote.length === 2 ? "Danach wartet noch ein Angebot." : `Danach warten noch ${angebote.length - 1} Angebote.`}</p> : null}

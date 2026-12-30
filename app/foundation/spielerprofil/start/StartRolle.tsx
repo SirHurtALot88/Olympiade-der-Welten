@@ -45,7 +45,7 @@ export function StartRolle({
       }
     >
       {data.ausland ? (
-        <div className="sps-leer">Keine Daten aus der Auslandsliga.</div>
+        <div className="sps-leer">Für die Auslandsliga wird keine Rolle geführt.</div>
       ) : modell.nebel ? (
         <div className="sps-leer">Die Rolle im Kader ist ohne Scouting nicht sichtbar.</div>
       ) : !rolle ? (

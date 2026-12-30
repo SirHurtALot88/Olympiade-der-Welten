@@ -48,6 +48,7 @@ import {
   pruefZielText,
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
+import { vorschlaegeJePlatz } from "@/lib/lineups/vorschlaege-je-platz";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
@@ -1392,6 +1393,11 @@ export default function EinsatzlisteModern(props: Props) {
         })}
       </div>
     ) : null;
+  /** Vorschlag je freiem Platz der gezeigten Disziplin: jeder Spieler höchstens einmal. */
+  const vorschlaege = vorschlaegeJePlatz(
+    slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).map((s) => ({ key: s.key, kandidaten: kandidatenFuer(s.key) })),
+    (id) => pausenGruende.has(id),
+  );
   const platzKarte = (slot: (typeof slots)[number]) => {
     const id = selections[slot.key] ?? "";
     const karte = id ? rosterCardByActivePlayerId.get(id) ?? null : null;
@@ -1412,7 +1418,7 @@ export default function EinsatzlisteModern(props: Props) {
           ? `Nur ${f1(urteil.abstand)} schwächer als der beste Platz, aber ${f1(urteil.ersparnis)} weniger Ausdauer.`
           : `${f1(urteil.abstand)} schwächer als der beste Platz.`
       : "";
-    const bester = !id ? kandidatenFuer(slot.key)[0] ?? null : null;
+    const bester = !id ? vorschlaege.get(slot.key) ?? null : null;
     const ist = platzWahl?.key === slot.key;
     const istSpieler = id !== "" && spielerWahl === id;
     // Klick auf die Karte: der Spieler wird nur angesehen; der leere Platz nimmt den gewählten Spieler oder wird selbst gewählt.
@@ -1641,7 +1647,7 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={`Beste Besetzung: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
+                data-bc-tip={`Vorschlag: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAssignPlayer(slot.key, bester.id);
