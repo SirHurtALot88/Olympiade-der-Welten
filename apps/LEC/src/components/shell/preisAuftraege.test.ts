@@ -42,6 +42,61 @@ describe("Preise im Hintergrund", () => {
     expect(zwischen).toEqual(["Prüfe bei eBay …"]);
   });
 
+  it("nach 502 und altem Preis bei eBay: sendet einmal selbst neu", async () => {
+    let posts = 0;
+    let preisBeiEbay = 8.99;
+    vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts++;
+        if (posts === 1) return new Response("Bad Gateway", { status: 502 });
+        preisBeiEbay = 6.99;
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      return new Response(JSON.stringify({ ok: true, preis: preisBeiEbay }));
+    });
+    const r = await setzePreisBeiEbay("a", 6.99, undefined, async () => undefined);
+    expect(r).toMatchObject({ ok: true });
+    expect(r.text).toMatch(/beim zweiten Senden/);
+    expect(posts).toBe(2);
+  });
+
+  it("Neustart: wartet, bis LEC wieder antwortet, und sendet dann selbst", async () => {
+    let posts = 0;
+    let gets = 0;
+    let preisBeiEbay = 8.99;
+    vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts++;
+        if (posts === 1) return new Response("Bad Gateway", { status: 502 });
+        preisBeiEbay = 6.99;
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      gets++;
+      if (gets <= 10) throw new TypeError("Failed to fetch");
+      return new Response(JSON.stringify({ ok: true, preis: preisBeiEbay }));
+    });
+    const zwischen: string[] = [];
+    const r = await setzePreisBeiEbay("a", 6.99, (t) => zwischen.push(t), async () => undefined);
+    expect(r).toMatchObject({ ok: true });
+    expect(posts).toBe(2);
+    expect(zwischen.some((t) => /Neustart/.test(t))).toBe(true);
+  });
+
+  it("zweimal nicht angekommen: Fehler mit Grund, kein drittes Senden", async () => {
+    let posts = 0;
+    vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts++;
+        return new Response("Bad Gateway", { status: 502 });
+      }
+      return new Response(JSON.stringify({ ok: true, preis: 8.99 }));
+    });
+    const r = await setzePreisBeiEbay("a", 6.99, undefined, async () => undefined);
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/auch nicht beim zweiten Senden.*8,99/);
+    expect(posts).toBe(2);
+  });
+
   it("Meldung von LEC (z. B. eBay lehnt ab) kommt direkt als Fehler zurück", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: "price_failed", message: "Angebot beendet" }), { status: 422 }));
     expect(await setzePreisBeiEbay("a", 6.99, undefined, async () => undefined)).toEqual({ ok: false, text: "Angebot beendet" });

@@ -1,0 +1,76 @@
+/**
+ * ANZEIGE DES FOLGESCHADENS (rein): was eine Verletzung gekostet hat, was zurueckkommt und was bleibt. Zahlen sieht nur der eigene Klub
+ * (Fremde sehen die Diagnose in der Verletzungsliste, nicht die Punkte). Postfach und Akte lesen dieselbe Funktion (gezeigt = gebucht).
+ */
+import type { GameState, PlayerGeneratorAttributeName, VerletzungsSchadenRecord } from "@/lib/data/olyDataTypes";
+import { verletzungsSchadenAktivFuer } from "@/lib/resolve/verletzungs-schaden";
+import { spieltageText } from "@/lib/verletzung/verletzungs-anzeige";
+import { ARTEN, type VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
+import { restAbzug } from "@/lib/verletzung/verletzungs-schaden";
+import { SCHWERE_NAME } from "@/lib/verletzung/verletzungs-tabelle";
+
+export type SchadenAttribut = { attribut: PlayerGeneratorAttributeName; name: string; verloren: number; kommtZurueck: number; bleibt: number; heute: number };
+
+export type SchadenAnsicht = {
+  id: string;
+  seit: VerletzungsSchadenRecord["seit"];
+  fertig: VerletzungsSchadenRecord["fertig"];
+  titel: string;
+  schwereName: string;
+  attribute: SchadenAttribut[];
+  verloren: number;
+  kommtZurueck: number;
+  bleibt: number;
+  heute: number;
+  /** „Kommt ab der Rückkehr über 2 Spieltage zurück“, „Noch 1 Spieltag Erholung“ oder „Erholung abgeschlossen“. */
+  stand: string;
+};
+
+const rund = (w: number) => Math.round(w * 10) / 10;
+export const punkteZahl = (w: number) => w.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const summe = (liste: readonly SchadenAttribut[], feld: "verloren" | "kommtZurueck" | "bleibt" | "heute") => rund(liste.reduce((s, a) => s + a[feld], 0));
+
+export function schadenAnsichtVon(eintrag: VerletzungsSchadenRecord): SchadenAnsicht {
+  const heute = restAbzug(eintrag, eintrag.schritt);
+  const ende = restAbzug(eintrag, eintrag.dauer);
+  const attribute = (Object.entries(eintrag.verlust) as Array<[PlayerGeneratorAttributeName, number]>).map(([attribut, verloren]) => ({
+    attribut,
+    name: gross(attribut),
+    verloren: rund(verloren),
+    kommtZurueck: rund(verloren - (ende[attribut] ?? 0)),
+    bleibt: rund(ende[attribut] ?? 0),
+    heute: rund(heute[attribut] ?? 0),
+  }));
+  const offen = eintrag.dauer - eintrag.schritt;
+  return {
+    id: eintrag.id,
+    seit: eintrag.seit,
+    fertig: eintrag.fertig,
+    titel: eintrag.diagnose ?? ARTEN[eintrag.art as VerletzungsArt]?.name ?? "Verletzung",
+    schwereName: SCHWERE_NAME[eintrag.schwere],
+    attribute,
+    verloren: summe(attribute, "verloren"),
+    kommtZurueck: summe(attribute, "kommtZurueck"),
+    bleibt: summe(attribute, "bleibt"),
+    heute: summe(attribute, "heute"),
+    stand: eintrag.fertig
+      ? "Erholung abgeschlossen"
+      : eintrag.schritt === 0
+        ? `Erholung nach der Rückkehr über ${spieltageText(eintrag.dauer)}`
+        : `Noch ${spieltageText(offen)} Erholung`,
+  };
+}
+
+/** Alle Folgeschaeden eines Spielers des eigenen Klubs, juengster zuerst; leer fuer Fremde oder ohne Regel. */
+export function verletzungsSchaedenFuer(gameState: GameState | null | undefined, playerId: string, viewerTeamId: string | null | undefined): SchadenAnsicht[] {
+  if (!gameState || !viewerTeamId || !verletzungsSchadenAktivFuer(gameState)) return [];
+  if (!gameState.rosters.some((r) => r.playerId === playerId && r.teamId === viewerTeamId)) return [];
+  const eintraege = gameState.players.find((p) => p.id === playerId)?.verletzungsSchaeden ?? [];
+  return eintraege.map(schadenAnsichtVon).reverse();
+}
+
+/** Zeile je Attribut: „Speed −18,2 (kommt 12,1 zurück, bleibt 6,1)“. */
+export function schadenZeilen(a: SchadenAnsicht): string {
+  return a.attribute.map((z) => `${z.name} −${punkteZahl(z.verloren)}`).join(" · ");
+}
