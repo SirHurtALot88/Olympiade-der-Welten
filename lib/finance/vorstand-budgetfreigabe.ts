@@ -236,16 +236,9 @@ function resolveVorstandFreigabeRoh(gameState: GameState, teamId: string): Vorst
   if (typeof gespeichert !== "number" || !Number.isFinite(gespeichert)) {
     return { teamId, stufe: "hoch", anteil: 1, vertrauen: null, grund: "ohne_vertrauenswert" };
   }
-  // Vertrauenskosten des Anzapfens wirken erst bei der naechsten Festlegung (naechste Saison): bis dahin zaehlt der Wert ohne sie.
-  // Steht das Anzapf-Ziel schon im Bestand, ist sein Abzug im gespeicherten Wert enthalten: dann wird er hier zurueckgerechnet.
+  // Vertrauenskosten des Anzapfens wirken erst bei der naechsten Festlegung: sie stecken bis zur Abrechnung nicht im Wert (`ERST_BEI_ABRECHNUNG`).
   const zustand = gameState.seasonState.vorstandBudget?.[teamId];
-  const kostenImWert =
-    zustand &&
-    zustand.seasonId === gameState.season?.id &&
-    (gameState.seasonState.teamSeasonObjectives ?? []).some(
-      (o) => o.teamId === teamId && o.seasonId === gameState.season?.id && o.objectiveId === "vorstand-ruecklage-angezapft",
-    );
-  const wert = gespeichert + (kostenImWert ? zustand!.vertrauensKosten ?? 0 : 0);
+  const wert = gespeichert;
   const stufenTabelle = vorstandStufenFuer(gameState);
   const { stufe, anteil } = stufeFuerVertrauen(wert, stufenTabelle);
   // BUDGET-HEBEL (13.12.): Schritte −2 … +2 auf der Leiter 50/70/80/90/100/110 %. Ersetzt unter der Regel „Bescheiden“/„Ehrgeizig“ (je eine Stufe).

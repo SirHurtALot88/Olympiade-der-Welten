@@ -227,11 +227,20 @@ export function kampfLinie(liga: 1 | 2, grenzen: { aufstiegBis: number; gefahrVo
 
 export type Paarung = readonly [string, string];
 
+/** Was die Paarungsliste von einem Team braucht (`SaisonTeam` erfüllt das). */
+export type PaarTeam = {
+  id: string;
+  platz: number;
+  punkte: number | null;
+  disziplinRang: Record<string, number>;
+  zeile: { teamName: string; logoUrl?: string | null; logoInitials: string; isSelected?: boolean };
+};
+
 /**
  * Reihenfolge der Paarungen: das Spiel des gewählten Teams, dann die Spiele seiner direkten Konkurrenten (höchstens `abstand`
  * Punkte entfernt), dann der Rest; innerhalb jeder Gruppe nach dem besten Platz.
  */
-export function ordnePaarungen<Z>(paarungen: readonly Paarung[], teams: ReadonlyMap<string, SaisonTeam<Z>>, wahlId: string | null, abstand = 3) {
+export function ordnePaarungen(paarungen: readonly Paarung[], teams: ReadonlyMap<string, Pick<PaarTeam, "id" | "platz" | "punkte">>, wahlId: string | null, abstand = 3) {
   const wahl = wahlId ? teams.get(wahlId) ?? null : null;
   const nah = (id: string) => {
     const t = teams.get(id);
