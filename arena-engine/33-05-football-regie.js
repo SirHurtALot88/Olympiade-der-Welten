@@ -55,7 +55,7 @@
     const alt=schnelldurchAktiv; schnelldurchAktiv=true;
     try{ anzeigeSechzigstel(zeitFaktor()); stepFloats(); } finally{ schnelldurchAktiv=alt; }
   }
-  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!spielpauseHaelt();
+  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!fbVmHaelt()&&!spielpauseHaelt();
   const fbRgSnap=()=>fsLive.phase==="snap"?fsLive.snap:null;
   // Zaehlerstand der Linienduelle vor dem Wurf: daraus liest die Regie, wer sein Duell gewonnen hat.
   function fbRgZaehler(){ const m=new Map(); for(const u of FSTEAM[0].concat(FSTEAM[1]))m.set(u,[u.fbBlockSiege||0,u.fbDruck||0]); return m; }
@@ -66,6 +66,7 @@
     if(zugabe==null||!fbRgPasst())return acc;
     const R=fbRgMerk();
     if(fbDsHaelt()){ R.szene=null; return acc; }   // Streit nach dem Pfiff: normal weiter, die Uhr steht schon
+    if(fbVmHaelt()&&!R.szene)return acc;   // 33-06: die Verletzungs-Szene laeuft in der normalen Ansicht (nach dem gezeigten Zug)
     R.uhr+=zugabe; R.schnitt=Math.max(0,R.schnitt-zugabe);
     if(R.szene){
       const Z=R.szene; Z.t+=zugabe;
@@ -167,7 +168,10 @@
   }
   function fbRgPlan(Z,zaehler){
     const {s,fb,e}=Z, zf=s.zumFeld, yd=(FIELD().spielfeldR-FIELD().spielfeldL)/100, los=s.losX;
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side], mitte=H/2;
+    // Wer in DIESEM Zug genannt ist, spielt ihn mit, auch wenn er sich gerade darin verletzt hat (raus erst danach).
+    const dabei=(side)=>{ const t=fbVmTeam(side); if(t===FSTEAM[side])return t; const g=Object.values(e);
+      return FSTEAM[side].filter(u=>t.includes(u)||g.includes(u)); };
+    const off=dabei(fb.side), def=dabei(1-fb.side), mitte=H/2;
     const P=(yards,y)=>fbRgKlemm(los+zf*yards*yd,y);
     const start=new Map();
     for(const u of off.concat(def)){
@@ -337,7 +341,7 @@
   }
   function fbRgPassen(){
     const Z=fbRgSzene(); if(!Z)return null;
-    const p=fbRgP(Z), dazu=(a)=>a.map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });
+    const p=fbRgP(Z), dazu=(a)=>a.filter(u=>Z.wege.has(u)).map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });   // Ausgefallene (33-06) haben keinen Weg
     const b=fbRgBall(), ball=b?[[b.x,b.y]]:[];
     if(Z.t<Z.vor){ const alle=dazu(FSTEAM[0].concat(FSTEAM[1])); if(Z.ball.ziel)alle.push([Z.ball.ziel.x,Z.ball.ziel.y]); return alle; }
     const kern=[Z.passer,Z.traeger].concat(Z.ereig.flatMap(k=>[k.u,k.v])).filter(Boolean);

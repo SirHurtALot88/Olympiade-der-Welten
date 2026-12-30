@@ -25,6 +25,7 @@ import { wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
 import { wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
+import { kampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
@@ -232,6 +233,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "i-spy" && ispyRuheAktivFuer(input.gameState, input.matchdayId) ? { ispyRuhe: "ruhig" } : {}),
       // DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur angeschlossene Disziplinen neuer Spiele; sonst bleibt der Hash.
       ...dirtySportUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      ...kampfartUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       ...streitZeitUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       ...wettessenGerichteUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       ...wettessenKoennenUmschlag(input.gameState, input.disciplineId, input.matchdayId),

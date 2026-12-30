@@ -832,7 +832,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   ≈ +{zahlDe(farbErwartungVon(u, profil?.hausfarbe), 1)}
                   <small>C</small>
                 </b>
-                <span>{v ? `${v.farben.map((f) => f.toUpperCase()).join(" + ")}, nach Farbpunkten` : "nach Farbpunkten"}</span>
+                <span>{v ? `${v.farben.map((f) => f.toUpperCase()).join(" + ")}, ` : ""}Schätzung nach eurer Farbstärke</span>
               </div>
             </div>
           ) : (
@@ -1167,10 +1167,10 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <section className="st-karte st-ziel">
         <header>
           <h2>Sponsorziel{v ? ` von ${v.markeName}` : ""}</h2>
-          <span className="st-gk">anteilig, kein Abzug bei Verfehlen</span>
+          {v ? null : <span className="st-gk">anteilig, kein Abzug bei Verfehlen</span>}
         </header>
         <div className="st-inh">
-          <p className="st-aufgabe">{v ? (v.profil ? "Kein Ziel: eine lokale Marke stellt keine Auflagen." : "Dieser Vertrag stammt aus der Topf-Saison und hat kein Sterne-Ziel.") : "Noch kein Vertrag."}</p>
+          <p className="st-aufgabe">{v ? (v.profil ? (v.profil.sterne === 1 ? "Kein Ziel: eine lokale Marke stellt keine Auflagen." : "Kein Ziel: dieser Vertrag stellt keine Auflagen.") : "Dieser Vertrag stammt aus der Topf-Saison und hat kein Sterne-Ziel.") : "Noch kein Vertrag."}</p>
         </div>
       </section>
     );
@@ -1391,7 +1391,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
             </div>
             <div>
               <span>
-                Farb-Partner<small>Prognose · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
+                Farb-Partner<small>Stand heute · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
               </span>
               <b className="bc-t plus">+{zahlDe(h.farbe, 1)} C</b>
             </div>
@@ -1498,8 +1498,8 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                   </i>
                 </span>
                 <span className="re">
-                  <b className="bc-t">{C(f.betrag)}</b>
-                  <small>Topf {zahlDe(f.topf, 0)} C</small>
+                  <b className="bc-t">{f.geschaetzt ? "≈ " : ""}{C(f.betrag)}</b>
+                  <small>{f.geschaetzt ? "geschätzt · " : ""}Topf {zahlDe(f.topf, 0)} C</small>
                 </span>
               </div>
             ))}
