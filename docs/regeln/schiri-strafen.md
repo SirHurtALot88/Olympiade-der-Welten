@@ -10,14 +10,14 @@ Chris 29.12. (Entscheidungskarte): **„Nach Gehalt, wie vorgeschlagen.“** Nur
 
 ## Wer zahlt, wohin das Geld geht
 
-- Hausregel je Team: `klub` (Standard) oder `spieler` (`seasonState.kartenStrafenStand.hausregel`). Einen Schalter in der App gibt es noch nicht.
+- Hausregel je Team: `klub` (Standard) oder `spieler` (`seasonState.kartenStrafenStand.hausregel`). Schalter im Gespräch und im Kontoauszug (`HausregelSchalter.tsx`, `POST /api/ereignisse/hausregel`); er gilt ab der nächsten Karte.
 - Zahlt der Spieler, wird der Betrag vom Gehalt einbehalten (Spieler haben keine Kasse); die Klubkasse bleibt unberührt.
 - Alle Strafen gehen in den Topf ihrer Liga und in derselben Buchung zu gleichen Teilen an deren Klubs zurück.
 - Welt: beim Klub als Zahler ist die Summe je Liga null. Beim Spieler als Zahler wächst die Kassensumme um den Betrag, der sonst als Gehalt das Spiel verlassen hätte; die Geldregel zieht ihn in der Folgesaison vom Soll ab (`geld-plan-nebenkosten.ts`, nur unter `geldPlanKosten`).
 
 ## Code
 
-`lib/resolve/karten-strafe-buchung.ts` (Rechnung, Buchung aus `bucheKartenNachSpieltag`, idempotent mit den Karten), Stempel `lib/resolve/karten-strafen.ts`, Kontoauszug-Arten `strafe_karte`, `strafe_einbehalt`, `strafen_topf`. Der alte Brief S01 (fest 2 C) kommt unter der Regel nicht. Offen: Gespräch (Schritt 2) und Anzeige (Schritt 3), Bauplan `strafen-persoenlichkeit-29-12` im Projektordner.
+`lib/resolve/karten-strafe-buchung.ts` (Rechnung, Buchung aus `bucheKartenNachSpieltag`, idempotent mit den Karten), Stempel `lib/resolve/karten-strafen.ts`, Kontoauszug-Arten `strafe_karte`, `strafe_einbehalt`, `strafen_topf`. Der alte Brief S01 (fest 2 C) kommt unter der Regel nicht. Anzeige (Schritt 3): `app/foundation/gespraech/KartenGespraechFenster.tsx`, Texte in `karten-modell.ts`. Bauplan `strafen-persoenlichkeit-29-12` im Projektordner.
 
 ## Gespräch (Schritt 2)
 

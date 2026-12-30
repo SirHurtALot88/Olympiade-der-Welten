@@ -11,6 +11,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { NamenLink } from "@/components/foundation/broadcast";
 import AufschubKnopf, { versprechenAusGespraech } from "@/app/foundation/gespraech/AufschubKnopf";
 import GespraechFenster from "@/app/foundation/gespraech/GespraechFenster";
+import KartenGespraechFenster from "@/app/foundation/gespraech/KartenGespraechFenster";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
@@ -156,9 +157,10 @@ export default function EreignisBrief({
   const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
 
   // Das Gespraech unter vier Augen hat eine eigene Seite (Lebendige Welt Schritt 5b).
-  const gespraech = eintrag.katalogNr === "S91" && eintrag.art !== "bericht" && Boolean(spieler);
+  const kartenGespraech = eintrag.platz === "karte" && Boolean(spieler);
+  const gespraech = (kartenGespraech || eintrag.katalogNr === "S91") && eintrag.art !== "bericht" && Boolean(spieler);
   const [gespraechOffen, setGespraechOffen] = useState<string | null>(null);
-  const aufschubFuer = gespraech ? versprechenAusGespraech(gameState, eintrag) : eintrag.zusage?.status === "offen" ? eintrag.id : null;
+  const aufschubFuer = gespraech && !kartenGespraech ? versprechenAusGespraech(gameState, eintrag) : eintrag.zusage?.status === "offen" ? eintrag.id : null;
 
   // Wurde der Brief gerade eben beantwortet, rueckt das Ergebnis in den Blick.
   const ergebnis = useRef<HTMLDivElement>(null);
@@ -167,6 +169,8 @@ export default function EreignisBrief({
     if (!offen && warOffen.current === eintrag.id) ergebnis.current?.scrollIntoView({ block: "nearest" });
     warOffen.current = offen ? eintrag.id : null;
   }, [offen, eintrag.id]);
+
+  const Fenster = kartenGespraech ? KartenGespraechFenster : GespraechFenster;
 
   return (
     <>
@@ -275,7 +279,7 @@ export default function EreignisBrief({
           </div>
         ) : null}
         {gespraechOffen === eintrag.id && spieler ? (
-          <GespraechFenster
+          <Fenster
             eintrag={eintrag}
             gameState={gameState}
             spieler={spieler}

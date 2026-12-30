@@ -11,7 +11,7 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     case "schicksal":
       return { text: f.text, ton: f.ton };
     case "karte": {
-      const betrag = `${zahl((f.klubstrafe ? 2 : 1) * f.cent / 100)} C`;
+      const betrag = `${((f.klubstrafe ? 2 : 1) * f.cent / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
       const text = f.klubstrafe ? `${f.wer} zahlt doppelt: ${betrag}` : f.zahler === "spieler" ? `${f.wer} zahlt selbst: ${betrag}` : `der Klub zahlt ${betrag}`;
       return { text, ton: f.zahler === "spieler" ? "p" : "m" };
     }
