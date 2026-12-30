@@ -111,3 +111,10 @@ describe("Koop-Startpaket", () => {
     expect(koopStartAnwenden({ upsert: [{ appid: 1, vorbereitung: "Tutorial" }, {}] })?.upsert).toHaveLength(1);
   });
 });
+
+describe("Koop-Startpaket Zeiten", () => {
+  it("übernimmt Tutorial- und Koop-Minuten, unbekannt bleibt null", () => {
+    expect(koopStartEintrag({ appid: 3, tutorialMin: 20, koopAbMin: 90, koopAbText: "nach Mission 1.2" })).toMatchObject({ tutorialMin: 20, koopAbMin: 90, koopAbText: "nach Mission 1.2" });
+    expect(koopStartEintrag({ appid: 3, figur: "x" })).toMatchObject({ tutorialMin: null, koopAbMin: null });
+  });
+});

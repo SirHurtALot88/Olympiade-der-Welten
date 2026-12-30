@@ -41,6 +41,9 @@ export function entferneAuftrag(id: number) {
 
 export const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
+/** So oft fragt LEC nach einem Fehler beim Server nach (erst nach 1,5 s, dann alle 5 s, zusammen gut 3 Minuten). */
+export const PRUEF_VERSUCHE = 40;
+
 export type SetzErgebnis = { ok: true; text: string; hinweise?: string[] } | { ok: false; text: string };
 
 /**
@@ -67,8 +70,11 @@ export async function setzePreisBeiEbay(
   }
   const grund = status ? `Server antwortet mit Fehler ${status}` : "Keine Verbindung zum Server";
   zwischen?.("Prüfe bei eBay …");
-  for (let i = 0; i < 4; i++) {
-    await warte(i === 0 ? 1500 : 4000);
+  // Bis zu gut 3 Minuten warten (Chris 30.12.2026: viele 502 auf einmal beim Neustart durch ein Update): solange LEC nicht antwortet, läuft
+  // vermutlich gerade ein Neustart. Danach bei eBay nachsehen und, falls nötig, selbst neu senden.
+  for (let i = 0; i < PRUEF_VERSUCHE; i++) {
+    await warte(i === 0 ? 1500 : 5000);
+    if (i === 2) zwischen?.("LEC antwortet gerade nicht (Neustart?), warte und sende dann …");
     try {
       const r = await fetch(url, { cache: "no-store" });
       const b = (await r.json().catch(() => null)) as { preis?: number | null } | null;
