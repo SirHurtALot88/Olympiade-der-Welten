@@ -1118,12 +1118,16 @@
   }
   // KONTAKT-MARKE (Stempel zeitfahrenKontaktNaehe, 20.12., PM-Sichtung: im Pulk war nicht zu erkennen, WER wen trifft): solange die Kamera einen Kontakt haelt, steht unter den beiden Figuren je ein Ring
   // (Akteur warm orange, Ziel weiss) und zwischen ihnen eine duenne Linie am Boden. Nur Anzeige: liest den Halt (zfKontaktHalt), schreibt nur auf die Leinwand. Beide Figuren muessen im Bild stehen.
+  const ZF_KO_MARKE_MAX_FIG=1.5, zfKoMarkeAus=new WeakSet();
   function zfKoMarkeZeichnen(l){
     if(!zfKnAn())return;
     const kh=zfKontaktHalt(); if(!kh)return;
     const ea=l.find(e=>e[0]===kh.a), eb=l.find(e=>e[0]===kh.b); if(!ea||!eb)return;
     const fh=52.5*ea[3], ax=ea[1], ay=ea[2]+0.1*fh, bx=eb[1], by=eb[2]+0.1*fh;   // y der Liste liegt etwas ueber dem Standring der Figur: +0,1 Figurenhoehe auf den Boden
     if(!zfFreiImBild(ax,ay,fh)||!zfFreiImBild(bx,by,fh))return;
+    // Nur solange die beiden nebeneinander stehen: faellt der Getroffene zurueck, verschwinden Ringe, Linie und Schild (und kommen fuer diesen Kontakt nicht wieder).
+    if(zfKoMarkeAus.has(kh))return;
+    if(Math.hypot(bx-ax,by-ay)>ZF_KO_MARKE_MAX_FIG*fh){ zfKoMarkeAus.add(kh); return; }
     const rest=kh.bis-rennT, dt=rennT-kh.t0, blende=Math.max(1e-3,zfSimVon(0.25)), alpha=Math.max(0,Math.min(1,Math.min(dt/blende+0.5,rest/blende))), rx=Math.max(14,0.3*fh), ry=rx*0.38, lw=Math.max(2,Math.round(0.05*fh));
     ctx.save(); ctx.globalAlpha=alpha*0.95; ctx.lineCap="round";
     ctx.strokeStyle="rgba(8,10,16,0.55)"; ctx.lineWidth=lw+1.5; ctx.setLineDash([Math.max(3,0.08*fh),Math.max(3,0.08*fh)]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
