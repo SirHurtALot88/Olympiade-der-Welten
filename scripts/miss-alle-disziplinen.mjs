@@ -194,6 +194,13 @@ if (!EINZELKADER) {
   if (geladen) { kaderFamilie = geladen.familie; kaderQuelle = geladen.quelle; }
 }
 
+// Mit OLY_MESS_MATRIX_STAND: gespeicherte Eignungen der getauschten Disziplinen weglassen, damit die "reine Eignung" beider
+// Staende gleich (aus den Attributen mit der jeweiligen Matrix) gerechnet wird -- fuer alt und speed-tdm vergleichbar.
+if (process.env.OLY_MESS_MATRIX_STAND && kaderFamilie) {
+  const ohne = (o) => { if (Array.isArray(o)) o.forEach(ohne); else if (o && typeof o === "object") { if (o.d && o.a) { delete o.d.tdm; delete o.d.gewichtheben; } else Object.values(o).forEach(ohne); } };
+  ohne(kaderFamilie);
+}
+
 // try/finally: ein abgestuerzter Browser (page.goto/evaluate wirft) darf keinen Chromium-
 // Prozess hinterlassen — sonst sammeln sich Zombie-Prozesse an, die dem naechsten Lauf den
 // Speicher/die Festplatte wegnehmen (selbst beobachtet: ein abgebrochener Lauf ohne diesen
@@ -221,6 +228,8 @@ try {
   if (HK_MODUS_SCHALTER) await seite.evaluate((w) => window.__arena.hockeyModus(w), HK_MODUS_SCHALTER.startsWith("{") ? JSON.parse(HK_MODUS_SCHALTER) : HK_MODUS_SCHALTER);
   if (BB_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.basketballFormat(w), BB_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BB_FORMAT_SCHALTER) : BB_FORMAT_SCHALTER);
   if (GH_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.gewichthebenFormat(w), GH_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(GH_FORMAT_SCHALTER) : GH_FORMAT_SCHALTER);
+  // OLY_MESS_MATRIX_STAND=alt|speed-tdm (30.12.): Messhebel `matrixStand` (Speed ins TDM, Power ans Gewichtheben).
+  if (process.env.OLY_MESS_MATRIX_STAND) await seite.evaluate((w) => window.__arena.matrixStand(w), process.env.OLY_MESS_MATRIX_STAND);
   if (FB_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.footballFormat(w), FB_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(FB_FORMAT_SCHALTER) : FB_FORMAT_SCHALTER);
   if (BR_FORMAT_SCHALTER) await seite.evaluate((w) => window.__arena.breakingFormat(w), BR_FORMAT_SCHALTER.startsWith("{") ? JSON.parse(BR_FORMAT_SCHALTER) : BR_FORMAT_SCHALTER);
   if (ZF_STRECKE_SCHALTER) await seite.evaluate((w) => window.__arena.zeitfahrenStrecke(w), ZF_STRECKE_SCHALTER.startsWith("{") ? JSON.parse(ZF_STRECKE_SCHALTER) : ZF_STRECKE_SCHALTER);

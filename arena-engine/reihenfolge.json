@@ -1627,6 +1627,13 @@
       "inhalt": "TDM-Lauffluss (30.12., hash-aus): jede Figur laeuft in eigenem Rhythmus und Tempo zwischen ihren Aktionen (nur Anzeige); Rueckweg localStorage tdmlauf=alt"
     },
     {
+      "datei": "82-11-tdm-tempo.js",
+      "anker": "  // TDM-LAUFTEMPO (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Lauftempo aus Speed und Ausdauer (tdmTempoFaktor), nur unter dem Matrix-Stand speed-tdm"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,
