@@ -6,8 +6,8 @@
  * der am ehesten dazu passt.“ Entscheidungen 16.12.: neun Werte von 1 bis 100 passen, Hitzkopf erst ab Aggressivitaet 80, Fuehrung fliesst in
  * die Kapitaenswahl, Zahlen nie per Scouting (nur im eigenen Kader, spaeter), Nervenstaerke nur Verhalten.
  *
- * REIN: ein Spieler rein, Werte und Begriff raus. Kein Spielstand, keine Regel, nichts wird gespeichert (die Veranlagung wird gerechnet; nur
- * eine spaetere Praegung, Scheibe P6, wuerde im Spielstand liegen). Die Matrix steht als Daten in `data/source/persoenlichkeit-matrix.json`,
+ * REIN: ein Spieler rein, Werte und Begriff raus. Kein Spielstand, keine Regel; die Veranlagung wird gerechnet, nur die Praegung
+ * (Scheibe P6, `player.praegung`, `praegung.ts`) liegt im Spielstand und wird hier addiert. Die Matrix steht als Daten in `data/source/persoenlichkeit-matrix.json`,
  * Aenderungswuensche an einzelnen Traits sind eine Zeile dort.
  *
  *   Wert = 50 + Traits + Attribute + Unterklassen + Klasse + Gesinnung      (begrenzt auf 1 bis 100)
@@ -95,7 +95,7 @@ const normUnterklasse = (t: string | null | undefined) => String(t ?? "").toLowe
 const TRAIT_ALIAS: Record<string, string> = { maniupulative: "manipulative" };
 
 export type PersoenlichkeitsSpieler = Pick<Player, "traitsPositive" | "traitsNegative"> &
-  Partial<Pick<Player, "className" | "subclasses" | "alignment" | "persoenlichkeit" | "persoenlichkeitVersatz">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
+  Partial<Pick<Player, "className" | "subclasses" | "alignment" | "persoenlichkeit" | "persoenlichkeitVersatz" | "praegung">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
 
 function leer(): PersoenlichkeitsWerte {
   return { AGG: 0, PRO: 0, EHR: 0, NER: 0, FAI: 0, LOY: 0, TEA: 0, RAM: 0, FUE: 0 };
@@ -116,7 +116,9 @@ export type WertHerleitung = {
   gesinnung: number;
   /** Ausprägung neuer Spiele (Streckung beim Anlegen); 0 ohne. */
   auspraegung: number;
-  /** Am Spieler festgelegte Zahl; dann ist `wert` sie und nicht die Summe der Quellen. */
+  /** Praegung durch das Erlebte (`lib/persoenlichkeit/praegung.ts`), ganze Punkte; 0 ohne. Kommt auch auf festgelegte Werte. */
+  praegung: number;
+  /** Am Spieler festgelegte Zahl; dann ist `wert` sie (plus Praegung) und nicht die Summe der Quellen. */
   festgelegt?: number;
   /** Einzelne Traits, die diesen Wert bewegen (groesster Ausschlag zuerst). */
   traitBeitraege: Array<{ name: string; delta: number }>;
@@ -169,7 +171,7 @@ function rechneQuellen(p: PersoenlichkeitsSpieler) {
     addiere(gesinnung, M.gesinnung.recht[recht]);
     addiere(gesinnung, M.gesinnung.moral[moral]);
   }
-  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege, fest: p.persoenlichkeit, versatz: p.persoenlichkeitVersatz };
+  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege, fest: p.persoenlichkeit, versatz: p.persoenlichkeitVersatz, praegung: p.praegung };
 }
 
 /** Die neun Werte 1 bis 100 (50 = Mitte). Fehlende Felder zaehlen als nicht vorhanden, nie als Fehler. */
@@ -182,7 +184,9 @@ function herleitungsWerte(q: ReturnType<typeof rechneQuellen>): Persoenlichkeits
   for (const k of PERSOENLICHKEITS_WERTE) {
     // Reihenfolge der Summanden wie bisher (Traits, Klasse, Unterklassen, Attribute, Gesinnung), damit die Rundung nie abweicht.
     const v = q.traits[k] + q.klasse[k] + q.unterklassen[k] + q.attribute[k] + q.gesinnung[k];
-    aus[k] = q.fest?.[k] ?? klemme(rundeGerade(klemme(50 + v, 1, 100)) + (q.versatz?.[k] ?? 0), 1, 100);
+    const ohne = q.fest?.[k] ?? klemme(rundeGerade(klemme(50 + v, 1, 100)) + (q.versatz?.[k] ?? 0), 1, 100);
+    const praegung = Math.round(q.praegung?.[k] ?? 0);
+    aus[k] = praegung ? klemme(ohne + praegung, 1, 100) : ohne;
   }
   return aus;
 }
@@ -201,6 +205,7 @@ export function persoenlichkeitsHerleitung(p: PersoenlichkeitsSpieler): Persoenl
       attribute: Math.round(q.attribute[k] * 10) / 10,
       gesinnung: q.gesinnung[k],
       auspraegung: q.versatz?.[k] ?? 0,
+      praegung: Math.round(q.praegung?.[k] ?? 0),
       traitBeitraege: [...q.beitraege[k]].sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta)),
       ...(q.fest?.[k] === undefined ? {} : { festgelegt: q.fest[k] }),
       wert: werte[k],

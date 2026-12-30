@@ -126,7 +126,7 @@ export function EigenSeite({
         ...teile.filter(([, v]) => Math.abs(v) >= 0.5).map(([n, v]) => [n, vz(Math.round(v))] as [string, string]),
         ...(h.festgelegt === undefined ? [] : [["Festgelegt", String(h.festgelegt)] as [string, string]]),
         ["Heute", String(w.wert)],
-        ["Veränderung", "noch keine"],
+        ["Veränderung", h.praegung !== 0 ? vz(h.praegung) : "noch keine"],
         ["Kader-Schnitt", String(w.kaderSchnitt)],
         ["Rang im Kader", `${w.rang}. von ${sicht.rolle.kader}`],
       ],

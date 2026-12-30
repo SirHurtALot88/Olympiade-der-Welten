@@ -666,7 +666,8 @@
     // zusammenlaufen, sobald mehrere Kaempfer die Ansage uebernommen haben, und zwar schon
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
-    for(const u of U){
+    const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
+    for(const u of ohneLinien?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -744,9 +745,14 @@
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
+    // <hash-aus> TDM-Duellsicht (82-09): Ringe und Pfeil des gezeigten Paars liegen unter den Figuren.
+    const duell=kr&&typeof tdmDuellSicht==="function"?tdmDuellSicht():null;
+    if(duell)tdmDuellBodenMarken(kr,duell);
+    // </hash-aus>
     // VERLETZUNG ALS MOMENT: solange die Meldung steht, werden Verursacher und Verletzter zuletzt gezeichnet (niemand verdeckt sie).
     const vm=tdmVmSteht(); let vmBild=null;
     let reihe=kr?kernTiefeSortiert(kr,U):U;
+    if(duell)reihe=reihe.filter(u=>u!==duell.a&&u!==duell.z).concat(reihe.filter(u=>u===duell.a||u===duell.z));   // das Paar zuletzt: niemand verdeckt es
     if(vm){ const vorn=[vm.a,vm.z].filter(u=>u&&!tdmStrafeAus.has(u)); reihe=reihe.filter(u=>!vorn.includes(u)).concat(vorn); }
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
@@ -757,8 +763,9 @@
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,vm&&u===vm.z?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
+        if(duell)x+=tdmDuellVersatz(kr,duell,u);
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
@@ -793,6 +800,7 @@
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
+      if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -840,8 +848,10 @@
       // Name UND Status ALS BLOCK nach unten, wenn diese Figur einer schon gezeichneten zu
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
-      const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,c,kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
+      // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
+      const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
+      const nameTxt=imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
+      const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
@@ -857,7 +867,7 @@
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
       const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
-      const statusTxt=u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
+      const statusTxt=imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
       const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
@@ -879,6 +889,7 @@
       }
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
+    if(duell)tdmDuellDunkel(kr,duell);
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -935,7 +946,7 @@
         if(l.aus)continue;
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
-          const pw=l.hb+2, ph=7.5;
+          const pw=l.hb+2, ph=duell&&l.zeile===0?11:7.5;
           ctx.save(); ctx.globalAlpha=Math.min(1,l.alpha*1.1); ctx.fillStyle="rgba(5,7,12,.9)";
           ctx.beginPath(); ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3); ctx.fill();
           ctx.globalAlpha=l.alpha; ctx.lineWidth=1.5; ctx.strokeStyle=l.farbe; ctx.stroke(); ctx.restore();
@@ -1042,10 +1053,12 @@
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     // <hash-aus> T1 (18.12.): Textblasen im TDM-Gedraenge begrenzen und ordnen (82-05); reine Anzeige, Hebel tdmTextblasen("alt") zeichnet wie bisher.
     const tbAn=tdmZeilen&&tdmTextblasenAktiv();
-    if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen);
+    const gefiltert=duell?floats.filter(f=>tdmDuellText(duell,f)):floats;   // Duellsicht: nur Texte des gezeigten Paars
+    const texte=tdmZeilen?tdmRufeBegrenzen(gefiltert):gefiltert;   // hoechstens ein Ruf (82-09)
+    if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen,texte);
     // </hash-aus>
     ctx.textAlign="center";
-    for(const f of floats){
+    for(const f of texte){
       // <hash-aus> T1: Text der geordneten Textblasen (82-05) zeichnen oder weglassen
       if(tbAn){ const tb=tdmTbInfo.get(f); if(tb){ if(!tb.weg)tdmTbZeichne(ctx,f,tb); continue; } }
       // </hash-aus>
@@ -1111,6 +1124,8 @@
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
+    if(duell)tdmDuellKreuze(kr,duell);
+    if(kr&&tdmReplayAktiv()&&tdmReplay.respawn)tdmDuellBand();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
