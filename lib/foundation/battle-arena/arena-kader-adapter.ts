@@ -3,7 +3,7 @@ import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { spielerGroesse } from "@/lib/data/playerSizeData";
 import { beziehungenVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
-import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
+import { charakterAnweisungenFuer, charakterNeunAktivFuer } from "@/lib/resolve/charakter-anweisungen";
 import { dirtySportAktivFuer, frustAktivFuer } from "@/lib/resolve/dirty-sport";
 import { gespeicherterKapitaen, kapitaensBindeFuer } from "@/lib/morale/kapitaens-binde";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -243,6 +243,7 @@ export function buildArenaTeam(
   };
   const beziehungen = spielerBeziehungenRegelAktivFuer(gameState) ? spielerBeziehungenVon(gameState) : null;
   const mitCharakter = charakterAnweisungenFuer(gameState) === "neu";
+  const mitNeun = charakterNeunAktivFuer(gameState);
   // DIRTY SPORT (lib/resolve/dirty-sport.ts): Streitlust, Skrupel, Beistand und Frust lesen zusaetzlich Nervenstaerke, Fairness, Loyalitaet, Ehrgeiz, Fuehrung und Rampenlicht; ohne die Regel bleibt der Umschlag wie bisher.
   const mitDirtySport = dirtySportAktivFuer(gameState);
   // FRUST (arena-engine/20-09): schlechte Moral platzt eher, der Kapitaen geht dazwischen.
@@ -265,7 +266,7 @@ export function buildArenaTeam(
     }
     if (mitCharakter || mitDirtySport) {
       const w = berechnePersoenlichkeitsWerte(player);
-      arenaSpieler.cw = mitDirtySport ? { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG, NER: w.NER, FAI: w.FAI, LOY: w.LOY, EHR: w.EHR, FUE: w.FUE, RAM: w.RAM } : { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
+      arenaSpieler.cw = mitDirtySport || mitNeun ? { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG, NER: w.NER, FAI: w.FAI, LOY: w.LOY, EHR: w.EHR, FUE: w.FUE, RAM: w.RAM } : { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
     }
     if (moralVon) {
       const moral = moralVon.get(playerId);
