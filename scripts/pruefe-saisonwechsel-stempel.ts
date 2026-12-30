@@ -402,6 +402,7 @@ import { archivSaisonsFuer } from "@/lib/resolve/archiv-saisons";
 import { kiDraftStoryFuer } from "@/lib/resolve/ki-draft-story";
 import { kiDraftLoreFuer } from "@/lib/resolve/ki-draft-lore";
 import { kiLoreMarktFuer } from "@/lib/resolve/ki-lore-markt";
+import { bestechungFuer } from "@/lib/resolve/bestechung";
 import { kiDraftTabelleFuer } from "@/lib/resolve/ki-draft-tabelle";
 
 const t0 = Date.now();
@@ -856,6 +857,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiKreditAnfrage", "kiKreditAnfrage", kiKreditAnfrageFuer(gs, md)),
     z("kiVorstandVerhandlung", "kiVorstandVerhandlung", kiVorstandVerhandlungFuer(gs, md)),
     z("bauzeitRegel", "bauzeitRegel", `${bauzeitRegelFuer(gs, md)} wirkt=${bauzeitWirktFuer(gs, md)}`),
+    z("bestechung", "bestechung", bestechungFuer(gs, md)),
   ];
   return { saison: gs.season.id, spieltag: md ?? "–", zeilen };
 }

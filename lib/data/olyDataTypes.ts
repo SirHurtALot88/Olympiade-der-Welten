@@ -6390,6 +6390,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BESTECHUNG (30.12., lib/resolve/bestechung.ts): Wechselliste der laufenden Saison. */
+  bestechung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZURUF_WIRKUNG (30.12., lib/resolve/zuruf-wirkung.ts): Wechselliste der laufenden Saison. */
   zurufWirkung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

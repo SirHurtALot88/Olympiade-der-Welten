@@ -3,7 +3,7 @@
 - **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.**
-- **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
+- **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Regel-Verweis.
 - Neue Chris-Regel: wörtlich mit Datum nach `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
 ## Grundsatz: keine harten Deckel (Chris, 20.12.)
@@ -136,7 +136,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |ESLint-Regeln, Altlastliste|`docs/regeln/lint-regeln.md`|`oly/*` meldet|
 |Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`, `tempo-waechter.md`|Zeit|
 |Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“|`docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md`|Markt|
-|I-Spy, Dirty Sport, Tauziehen|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`eingriffe-zurufe.md`, `tauziehen.md`|Streit|
+|I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`bestechung.md`,`eingriffe-zurufe.md`, `tauziehen.md`|Streit|
 |Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele)|`docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md`|Vorstandsziele, Sponsorwahl|
 |Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen|`docs/regeln/ereignisse.md`, `marketing-aktionen.md`|Ereignisse, Postfach|
 |Arenabote|`docs/regeln/zeitung.md`|Zeitung|
