@@ -92,7 +92,7 @@ export default function WochenSeite({
   });
   const saisonNr = Number(gameState.season.id.match(/\d+/)?.[0] ?? 1);
   const kopf = wochenKopfDaten(kalender, saisonNr);
-  const kopfSchluessel = JSON.stringify([kopf, knopf.kopfLabel, knopf.art, fertig.laeuft]);
+  const kopfSchluessel = JSON.stringify([kopf, knopf.kopfLabel, knopf.art, knopf.aufgabe?.status, fertig.laeuft]);
   useEffect(() => {
     if (!kopf) return;
     setWochenKopf({
@@ -103,6 +103,7 @@ export default function WochenSeite({
         onClick: () => onKnopfRef.current(),
         busy: fertig.laeuft,
         gesperrt: knopf.art === "gesperrt",
+        status: knopf.aufgabe?.status,
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- der Schlüssel fasst alles zusammen, was die Kopfzeile zeigt
