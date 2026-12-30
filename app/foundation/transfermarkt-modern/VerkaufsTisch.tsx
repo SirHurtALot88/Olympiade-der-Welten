@@ -154,6 +154,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
               auftrag: vermittlerAuftrag,
               anzahl: (vermittler.auftraege ?? []).length,
               max: vermittler.max ?? 3,
+              sperre: vermittler?.sperre ?? null,
               busy: vermittlung.busy,
               beauftragen: vermittlung.beauftragen,
               zurueck: vermittlung.zurueck,
