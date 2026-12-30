@@ -299,8 +299,8 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
                     <Tz className={`staerke${an("pp")}`} inhalt={tipSpieltage(x, "Player Points", ppPlatz)}>{z(x.s.pp)}</Tz>
                     <span className={an("schnitt")}><WertKaestchen wert={x.s.e ? x.s.pp / x.s.e : null} feld={basis.alleSchnitte} skala="absolut" text={z(x.s.e ? x.s.pp / x.s.e : null, 2)} ohneHover /></span>
                     <span className={an("ppmw")}>{effizienzText(effizienzJe.get(x.spieler.key)?.jeMarktwert ?? null)}</span>
-                    <span className={an("ppgehalt")}>{effizienzText(effizienzJe.get(x.spieler.key)?.jeGehalt ?? null)}</span>
-                    <Tz className="mi" inhalt={tipSpieltage(x, "Spieltag für Spieltag", ppPlatz)}>
+                    <span className={an("ppgehalt")}>{effizienzText(effizienzJe.get(x.spieler.key)?.jeGehalt ?? null, 1)}</span>
+                    <Tz className="mi bl-luft" inhalt={tipSpieltage(x, "Spieltag für Spieltag", ppPlatz)}>
                       <span className="bl-vl" style={{ gridTemplateColumns: `repeat(${spieltage.length}, 1fr)` }}>
                         {spieltage.map((t) => {
                           const e = x.einsaetze.filter((q) => q.spieltag === t);

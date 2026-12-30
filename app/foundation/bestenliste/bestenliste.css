@@ -95,6 +95,8 @@
 .bl-lz > span.li { justify-content: flex-start; }
 .bl-lz > span.mi { justify-content: center; }
 .bl-lz > span.klick { cursor: pointer; }
+/* Balken direkt nach einer Zahlenspalte: Abstand im eigenen Feld, die Namensspalte bleibt gleich breit. */
+.bl-lz > span.bl-luft { padding-left: 0.85em; }
 .bl-lz > span.staerke { font-weight: 700; }
 .bl-lz > span.punkte { font-weight: 700; color: var(--bl-creme); }
 .bl-lz > span.sortsp { background: rgba(244, 230, 196, 0.05); font-weight: 700; }

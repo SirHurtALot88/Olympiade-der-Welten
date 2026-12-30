@@ -38,13 +38,17 @@ export function effizienzSortWert(w: EffizienzWert | null): number | null {
   return w?.von ?? null;
 }
 
-const eineStelle = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const mitStellen = (x: number, stellen: number) => x.toLocaleString("de-DE", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
 
-/** „2,4“, verschleiert „1,8–2,6“ oder „ab 3,1“, ohne Zahl „–“. */
-export function effizienzText(w: EffizienzWert | null): string {
+/**
+ * Genau bekannt „0,92“ (`genauStellen`, beim Marktwert zwei, sonst steht fast ueberall 0,9), verschleiert „1,8–2,6“ oder „ab 3,1“, ohne Zahl „–“.
+ * Beim Gehalt `genauStellen = 1` mitgeben (Zahlen um 5 bis 15).
+ */
+export function effizienzText(w: EffizienzWert | null, genauStellen = 2): string {
   if (!w) return "–";
-  if (w.bis == null) return `ab ${eineStelle(w.von)}`;
-  const [von, bis] = [eineStelle(w.von), eineStelle(w.bis)];
+  if (w.bis == null) return `ab ${mitStellen(w.von, 1)}`;
+  if (w.von === w.bis) return mitStellen(w.von, genauStellen);
+  const [von, bis] = [mitStellen(w.von, 1), mitStellen(w.bis, 1)];
   return von === bis ? von : `${von}–${bis}`;
 }
 

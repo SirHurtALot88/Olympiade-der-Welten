@@ -5,7 +5,8 @@ import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, ppJePreis 
 describe("Player Points je Marktwert und Gehalt", () => {
   it("genauer Preis ergibt eine Zahl", () => {
     const w = ppJePreis(24, { von: 10, bis: 10 });
-    expect(effizienzText(w)).toBe("2,4");
+    expect(effizienzText(w)).toBe("2,40");
+    expect(effizienzText(w, 1)).toBe("2,4");
     expect(effizienzSortWert(w)).toBeCloseTo(2.4);
   });
 

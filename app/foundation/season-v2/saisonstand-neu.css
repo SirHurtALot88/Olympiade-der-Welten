@@ -103,6 +103,7 @@
 .ssn-topsp .ssn-di { margin: 0; }
 .ssn-topsp .ssn-di img { width: 1.35em; height: 1.35em; }
 .ssn-topsp .bl-lz > span.ssn-bd { gap: 0.3em; padding-left: 0.5em; color: var(--bl-leise); overflow: hidden; }
+.ssn-topsp .bl-lz > span.bl-luft { padding-left: 0.6em; }
 .ssn-bd > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ssn-top--schmal .bl-lz > span, .ssn-top--schmal .bl-kp > span { padding-left: 0.05em; padding-right: 0.05em; }
 .ssn-rechts--ohne-top { grid-template-rows: minmax(0, 1fr) auto; }

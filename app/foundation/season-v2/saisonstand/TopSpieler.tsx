@@ -109,7 +109,7 @@ export default function TopSpieler({
                   <span className="staerke">{z.staerke ? (z.staerke.von === z.staerke.bis ? zahl(z.staerke.von) : `${zahl(z.staerke.von)}–${zahl(z.staerke.bis)}`) : zahl(z.wert)}</span>
                   {vorSaison || schmal ? null : <span>{effizienzText(effizienz.get(z.playerId) ?? null)}</span>}
                   {hatForm ? (
-                    <Tz className="mi" inhalt={<TipInhalt titel={`Form · ${z.name}`} zeilen={z.form.map((f) => ({ l: `Spieltag ${f.spieltag}`, w: f.pp == null ? "–" : `${zahl(f.pp)} PP` }))} />}>
+                    <Tz className="mi bl-luft" inhalt={<TipInhalt titel={`Form · ${z.name}`} zeilen={z.form.map((f) => ({ l: `Spieltag ${f.spieltag}`, w: f.pp == null ? "–" : `${zahl(f.pp)} PP` }))} />}>
                       <span className="bl-vl" style={{ gridTemplateColumns: `repeat(${z.form.length}, 1fr)` }}>
                         {z.form.map((f) => (f.pp == null ? <i key={f.spieltag} className="leer" /> : <i key={f.spieltag} style={{ height: `${Math.max(8, Math.min(100, Math.round((f.pp / maxPp) * 100)))}%` }} />))}
                       </span>
