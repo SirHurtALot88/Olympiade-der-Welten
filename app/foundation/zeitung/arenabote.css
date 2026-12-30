@@ -402,6 +402,13 @@
 .arb-liste b {
   white-space: nowrap;
 }
+.arb-liste li.kopf {
+  margin-top: 0.4em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.86em;
+}
 
 .arb .arb-knopf {
   display: inline-block;

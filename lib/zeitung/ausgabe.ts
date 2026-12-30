@@ -6,11 +6,13 @@
  * selben Platz steht.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gedaechtnisVon, type TextGedaechtnis } from "@/lib/text/textbausteine";
 import { loreKurzFuer } from "@/lib/lore/spieler-lore";
 import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
-import { alsKlartext, fassungsWahl, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
+import { alsKlartext, fassungsWahl, mitGelesen, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten, presseKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
+import { kontoKandidaten } from "@/lib/zeitung/bausteine-konto";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
 import { warumKandidaten } from "@/lib/zeitung/bausteine-warum";
@@ -44,7 +46,7 @@ export function ausgabeArt(saison: Pick<Saison, "halbzeit" | "letzterSpieltag">,
   return nr === saison.letzterSpieltag ? "saisonende" : nr === saison.halbzeit ? "halbzeit" : "normal";
 }
 
-function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set<string>, versuch: { n: number }): Lage {
+function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set<string>, versuch: { n: number }, gedaechtnis: TextGedaechtnis): Lage {
   const i = saison.tage.indexOf(tag);
   const davor = i > 0 ? saison.tage[i - 1]! : null;
   return {
@@ -55,6 +57,7 @@ function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set
     vorher: davor ? tabelle(saison, saison.klubs, davor.nr) : null,
     w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte, zitiert, versuch),
     vorher8,
+    gedaechtnis,
     art: ausgabeArt(saison, tag.nr),
   };
 }
@@ -86,7 +89,7 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
-    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l), ...presseKandidaten(l)];
+    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l), ...presseKandidaten(l), ...kontoKandidaten(l)];
     if (!auswahlNeu) return alle;
     const ereignisse = ereignisKandidaten(l, !neben);
     // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
@@ -194,6 +197,8 @@ export function baueReihe(
     (gameState.seasonState.zeitungsArchiv ?? []).filter((e) => e.seasonId === gameState.season.id).map((e) => [e.nr, e.meldungen]),
   );
   let vorige = new Map<string, Platz>();
+  // Eingefrorene Ausgaben stehen schon im Gedaechtnis des Spielstands, frisch gebaute kommen hier dazu.
+  let gedaechtnis = gedaechtnisVon(gameState, "zeitung");
   const vorher8: Vorgeschichte = { texte: [], geruechte: [], ausgaben: [] };
   const reihe: Array<{ nr: number; meldungen: Meldung[]; neu: boolean }> = [];
   for (const [i, tag] of saison.tage.entries()) {
@@ -225,7 +230,7 @@ export function baueReihe(
     };
     const meldungen =
       gedruckt ??
-      fuelle(baueLage(saison, tag, vorher8, zitiert, versuch), nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch) : null, vorige).map(({ k, platz }) => {
+      fuelle(baueLage(saison, tag, vorher8, zitiert, versuch, gedaechtnis), nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch, gedaechtnis) : null, vorige).map(({ k, platz }) => {
         // Im Aufmacher über einen Spieler steht, wer das ist; sonst nirgends.
         const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? (saison.spieler(k.spieler[0]!)?.roh.lore?.kurz ?? loreKurzFuer(k.spieler[0]!)) : null;
         return mitPortraets(
@@ -242,6 +247,7 @@ export function baueReihe(
         );
       });
     reihe.push({ nr: tag.nr, meldungen, neu: !gedruckt });
+    if (!gedruckt) gedaechtnis = mitGelesen(gedaechtnis, meldungen.flatMap((m) => m.textIds ?? []));
     vorher8.ausgaben = [...vorher8.ausgaben, { nr: tag.nr, meldungen }];
     vorige = new Map(meldungen.map((m) => [m.z, m.platz]));
     vorher8.texte = [...vorher8.texte, meldungen.map(lesetext).join("\n")].slice(-8);

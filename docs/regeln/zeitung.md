@@ -70,3 +70,13 @@ Chris, wörtlich (28.12.): „Bei siren packt aus ist die Frage was packt sie au
 - „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
 - Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.
 - Zwei Meldungen am selben Spieltag (auch in verschiedenen Ligen) bekommen nie dieselbe Überschrift oder denselben Schlusssatz (die Fassung zählt über den Rang beider Ligen).
+
+## Mehr Abwechslung, Preisschild, Heiß und kalt (30.12.)
+
+Chris, wörtlich (30.12.): „davon bräuchten wir ne menge texte und auch die vom arenaboten müssten erweitert werden und überlegt werden was dort noch gezeigt werden könnte“.
+
+- **Wiederholschutz:** neue Fassungen laufen über `frisch(lage, schluessel, fassungen)` (`baustein.ts`, Kern `lib/text/textbausteine.ts`, Gedächtnis `seasonState.textGedaechtnis.zeitung`). Listen nur hinten verlängern, die Kennung ist die Stelle.
+- **Vorschau** (`lib/zeitung/vorschau.ts`): Titel und Text nach Lage (Start, gleich, Spitze, führt, knapp, Gefälle, Feld).
+- **Das Preisschild** (Z91, nach Spieltag 6, 12, 17): Ablöse gegen geholte PP, nur Zukäufe der laufenden Saison mit genug Einsätzen. **Heiß und kalt** (Z92, nach 9, 13, 18): PP je Spieltag mit Einsatz, letzte vier gegen davor, sortiert nach Zuwachs bzw. Rückgang (heiß erst ab 1,5 PP).
+- **Nie Gehälter, nie Punkte je Marktwert oder Gehalt:** beides ist bei fremden Klubs im Scouting-Nebel, die Zeitung ist für alle gleich. Die Ablöse ist öffentlich.
+- Neue Fassungen gelten für neu gedruckte Ausgaben; eingefrorene bleiben, wie sie sind.
