@@ -911,7 +911,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                   const w = fokusWirkungen.find((x) => x.disziplinId === d);
                   const v = eigeneKaderStaerken[d] ?? 20;
                   const vn = w?.staerkeNachherMitte ?? v;
-                  const r = w?.vorher ?? 0;
+                  // Ohne gewählten Spieler (Suche ohne Treffer) gibt es keine Wirkung; der Rang des eigenen Teams steht trotzdem.
+                  const r = w?.vorher ?? staerkeRaenge[d]!;
                   const b = bedarf[d];
                   const u = bedarfUrteil({ eintrag: b, schnittVorkommen: bedarfSchnitt, rang: r, ligaGroesse: ligaTeamIds.length });
                   const achse = achseDerDisziplin(d);
@@ -947,7 +948,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               </div>
               )}
               <div className="mfuss" data-testid="tm-bedarf-hinweis">
-                <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? "–"}. {fokusBedarf.text}</span>
+                <span><b>{disziplinNamen[disziplin]}</b>: {spielplanLang(bedarf[disziplin], slotsGesamt)} · Rang {fokusWirkungen.find((x) => x.disziplinId === disziplin)?.vorher ?? staerkeRaenge[disziplin]}. {fokusBedarf.text}</span>
                 <span className="stumm" data-testid="tm-slots-legende" tabIndex={0} title={staerkeAnsicht === "liga" ? "Streifen = alle Teams, stärkstes links, gold = ich · Rang 1 = stärkstes Team" : "Spieltag = wann sie drankommt · Slots = Einsatzplätze je Auftritt · goldene Zahl = 5 oder 6 Slots, Sieg bringt 3 Punkte"} style={{ cursor: "help" }}>Legende ⓘ</span>
               </div>
             </section>

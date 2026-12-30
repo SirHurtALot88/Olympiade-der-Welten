@@ -6,6 +6,7 @@
  * Trainingswunsch und Angebote zwischen Teams speichern nicht, was man gewaehlt hat. Dafuer steht eine Marke in der Gelesen-Liste des
  * Managers (`antwort|<art>|<brief>`), derselbe raumsichere Schreibweg wie „gelesen“.
  */
+import { vorabSchonGebucht } from "@/lib/finance/transfer-geld-vorab";
 import { pronomen } from "@/lib/text/pronomen";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { KI_KREDIT_ANFRAGE_QUELLE, kiKreditZahl } from "@/lib/finance/ki-kredit-anfrage-lesen";
@@ -180,11 +181,13 @@ function auslandsErgebnis(gameState: GameState, item: GameInboxItem): AntwortErg
     const daten = auslandsAngebotHoverDaten(gameState, a);
     const erloes = a.erloes ?? a.betrag - a.restgehalt - (a.vermittlerGebuehr ?? 0);
     const vollzogen = a.status === "vollzogen";
+    // TRANSFER_GELD_SOFORT: ist mit der Einigung schon gezahlt worden, steht das Geld bereits in der Kasse (Probelauf 30.12.).
+    const bezahlt = vorabSchonGebucht(gameState, "ausland", a.id);
     return {
       wer,
       wahl: `An ${a.kaeuferName} verkaufen`,
       wirkung: [
-        { text: `Kasse +${auslandsZahl(erloes)} C${vollzogen ? "" : " im Fenster"}`, ton: "p" },
+        { text: `Kasse +${auslandsZahl(erloes)} C${vollzogen ? "" : bezahlt ? " mit der Einigung" : " im Fenster"}`, ton: "p" },
         { text: `${name} ${vollzogen ? "ist gewechselt" : "verlässt das Team"}`, ton: "n" },
       ],
       saetze: [

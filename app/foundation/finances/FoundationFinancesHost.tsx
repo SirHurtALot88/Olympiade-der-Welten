@@ -75,6 +75,7 @@ export default function FoundationFinancesHost({ gameState, teamId, viewerOwnerI
       onOpenOffice={onOpenOffice}
       kannVerwalten={kannVerwalten}
       onKreditAufnehmen={onKreditAufnehmen}
+      saveId={saveId}
       onKreditAbloesen={onKreditAbloesen}
       startAnsicht={startAnsicht}
     />
