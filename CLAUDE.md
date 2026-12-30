@@ -1,10 +1,10 @@
 # Olympiade der Welten — Kontext für Agenten
 ## Pflege
-- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie ganz; Fachliches in `docs/regeln/*.md`.
+- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
 - **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
-- Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
+- Neue Chris-Regel: wörtlich mit Datum nach `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
 ## Grundsatz: keine harten Deckel (Chris, 20.12.)
 - **Keine Hardcaps.** Alles dynamisch, über Bremsen und Boosts ausbalanciert; Ausreißer sind gewollt (Wunderkinder explodieren, andere werden nur ordentlich, nicht jeder erreicht sein Potenzial). Jedes neue Spiel entwickelt sich anders, auch der Draft (`spiel-bibel.md`, „Grundsatz“).
@@ -128,7 +128,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel|`docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md`|Geld, Transfers, Verträge, Sponsoren|
 |PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve|`docs/regeln/pixellab.md`|jede Bestellung, jedes neue Bildasset|
 |Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel|`docs/regeln/ui-stil.md`|jeder Seiten-, HUD- oder Arena-Bau|
-|Werte-Schild (Attribute sichtbar)|`docs/regeln/werte-sichtbar.md`|Arena-Anzeige|
+|Werte-Schild|`docs/regeln/werte-sichtbar.md`|Anzeige|
 |Sicht-Wächter, Freund/Rivale, Charakter|`docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md`|Abnahme, Kontakt, Kamera, Blick|
 |Server, Spielstände, Meldungen, Spiegel, Deploy|`docs/regeln/server-betrieb.md`, `spieler-ausgaben.md`|jeder Zugriff darauf|
 |Modelle, Mehrspieler, PR/Merge, CI-Weiche|`docs/regeln/arbeitsweise.md`|Mehrspieler-Bezug, Mergen, neuer CI-Job|
