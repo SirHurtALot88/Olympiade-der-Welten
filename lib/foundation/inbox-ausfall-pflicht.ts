@@ -120,7 +120,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
     // Sperre: gilt am kommenden Spieltag (Rot oder fünfte Gelbe, ein Spieltag).
     const sperre = sperreFuer(gameState, eintrag.playerId, matchdayId);
     if (sperre) {
-      const grund = sperre.grund === "rot" ? "Rote Karte" : "Fünfte Gelbe Karte";
+      const grund = sperre.grund === "bestechung" ? "Schiri bestochen" : sperre.grund === "rot" ? "Rote Karte" : "Fünfte Gelbe Karte";
       const nummer = spieltagNummer(gameState, matchdayId);
       const zurueck = nummer != null && nummer < (gameState.season.matchdayIds?.length ?? 0) ? `Spieltag ${nummer + 1}` : null;
       lege(
@@ -129,7 +129,7 @@ export function buildAusfallPflichtMeldungen(input: AusfallEingabe): GameInboxIt
         `ausfall_sperre:${input.saveId}:${seasonId}:${team.teamId}:${eintrag.playerId}:${sperre.gebuchtSaisonId}:${sperre.gebuchtMatchdayId}`,
         {
           title: `Gesperrt: ${spieler.name}`,
-          description: `${spieler.name} ist wegen ${sperre.grund === "rot" ? "der Roten Karte" : "der fünften Gelben Karte"} am nächsten Spieltag gesperrt (1 Spieltag) und kann nicht eingesetzt werden. Training und Moral laufen weiter.`,
+          description: `${spieler.name} ist wegen ${sperre.grund === "bestechung" ? "der Schiri-Bestechung" : sperre.grund === "rot" ? "der Roten Karte" : "der fünften Gelben Karte"} am nächsten Spieltag gesperrt (1 Spieltag) und kann nicht eingesetzt werden. Training und Moral laufen weiter.`,
           spieltage: 1,
           zurueck,
           grund,

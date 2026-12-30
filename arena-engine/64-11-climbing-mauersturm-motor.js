@@ -260,7 +260,14 @@
     v.plan=null;
   }
 
-  const msNachladen=(B,v)=>(MS_P.nachladen-MS_P.nachladenSpeed*v.a.speed/100)/(1+MS_P.nachladenJeKopf*Math.max(0,B.kletterer.length-1));
+  // BESTECHUNG (20-07): der gekaufte Schiri auf der gegnerischen Burg laesst den Werfer der bestochenen Seite frueher zum naechsten Stein greifen. Nur mit Schiris (ab 3 je Team).
+  const msBeutel=(B,v)=>{
+    if(!B.schiris.length)return 1;
+    if(!MS.bst)MS.bst=bestechSeiten(LAEUFER);
+    const b=MS.bst.get(v.u.seite);
+    return b&&b.a==="wirkt"?BESTECH.nachladen:1;
+  };
+  const msNachladen=(B,v)=>msBeutel(B,v)*(MS_P.nachladen-MS_P.nachladenSpeed*v.a.speed/100)/(1+MS_P.nachladenJeKopf*Math.max(0,B.kletterer.length-1));
 
   function msWerfen(B,v,dt){
     const P=MS_P, a=v.a;

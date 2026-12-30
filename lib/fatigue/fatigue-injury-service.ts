@@ -420,7 +420,7 @@ export type PlayerAvailabilityView = PlayerAvailabilityStateRecord & {
    * (`isUnavailable` und `blocker` tragen es mit, damit Aufstellung, Wertung und KI ihn ausschliessen), aber NICHT verletzt: `injuryStatus` bleibt, Training laeuft weiter.
    * Nur fuer die Anzeige und die Texte („Gesperrt“ statt „Verletzt“). Fehlt ohne Sperre.
    */
-  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" | "torwache" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "bestechung" | "neuzugang" | "leiden" | "torwache" } | null;
 };
 
 export type PlayerAvailabilityViewOptions = {

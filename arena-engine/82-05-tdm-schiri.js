@@ -129,7 +129,9 @@
   // ---- Der Schiri im Gefecht ---------------------------------------------------------------------------------------
   // Zustand je Gefecht. Ort in Leinwandpunkten: er steht am vorderen Rand der Buehne, folgt dem Schwerpunkt der Stehenden, und stellt sich nach einem Pfiff neben die Szene.
   function tdmSchNeu(saat,F){
-    const idx=tdmSchWaehle(saat,"tdm",""), mx=(F.x0+F.x1)/2;
+    // BESTECHUNG: dann pfeift der Schiri, mit dem die Rechnung gerechnet hat.
+    const bst=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung, soll=bst&&bst.schiri?TDM_SCH_POOL.findIndex(s=>s.id===bst.schiri.tdm):-1;
+    const idx=soll>=0?soll:tdmSchWaehle(saat,"tdm",""), mx=(F.x0+F.x1)/2;
     return {idx, c:TDM_SCH_POOL[idx], saat, z:{stand:{},protokoll:[]}, x:mx, y:TDM_SCHIRI.randY, ex:mx, ey:TDM_SCHIRI.randY, pause:new Map(), offen:[], pfiffe:[], frei:[], dreck:[], gepfiffen:false};
   }
   const tdmSchRund=(v)=>Math.round(v*10)/10;
@@ -233,7 +235,13 @@
       abstandM:+dm.toFixed(3), inRechnung:true, imBild:true, haerte, beziehung:((A.beziehung&&A.beziehung[Z.n])||0)*100,
       schiriAbstandM:erz?2:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:erz?1:tdmSchSicht(S,kaempfer,A,Z,mx,my), zeitstrafeS:TDM_SCHIRI.zeitSek};
     const vorher=S.z.stand[A.idx];
-    const r=tdmSchBewerte(erz?Object.assign({},S.c,{sehschaerfe:1}):S.c,S.z,ev,S.saat);   // Aufnahme: der Schiri sieht es immer
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners manchmal sicher (BESTECH.grenz).
+    if(!S.bst)S.bst=bestechSeiten(kaempfer,S.saat);
+    let c=S.c, grenz=null;
+    for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===A.side)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
+    if(grenz)c=Object.assign({},S.c,{sehschaerfe:1,bestechlichkeit:0});
+    const r=tdmSchBewerte(erz?Object.assign({},S.c,{sehschaerfe:1}):c,S.z,grenz?Object.assign({},ev,{schiriAbstandM:2,sicht:1}):ev,S.saat);   // Aufnahme: der Schiri sieht es immer
+    if(grenz&&r.entscheidung!=="sauber"&&r.entscheidung!=="keine-interaktion")grenz.grenz=false;
     if((r.entscheidung==="verwarnung"||r.entscheidung==="zeitstrafe"||r.entscheidung==="platzverweis")&&tdmSchNachsicht(S,vorher,r.protokoll.schwere,ev.zeitS+"|"+A.idx+"|"+Z.idx)){
       // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer. Ereignis `foul-frei` mit `ermahnt` (keine Karte), damit alle Abnehmer es ohne Strafe lesen.
       if(vorher)S.z.stand[A.idx]=vorher; else delete S.z.stand[A.idx];

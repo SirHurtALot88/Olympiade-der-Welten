@@ -6390,6 +6390,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BESTECHUNG (lib/resolve/bestechung-spieltag.ts): die gebuchten Faelle der laufenden und der vorigen Saison. */
+  bestechungsBuch?: { faelle: BestechungsEintrag[] } | null;
   /** BESTECHUNG (30.12., lib/resolve/bestechung.ts): Wechselliste der laufenden Saison. */
   bestechung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZURUF_WIRKUNG (30.12., lib/resolve/zuruf-wirkung.ts): Wechselliste der laufenden Saison. */
@@ -7370,7 +7372,7 @@ export type SeasonState = {
       gelbOffenSaisonId: string | null;
       sperren: number;
     }>;
-    sperren: Array<{ spielerId: string; grund: "rot" | "gelb5"; gebuchtSaisonId: string; gebuchtMatchdayId: string; sperreSaisonId: string | null; sperreMatchdayId: string | null }>;
+    sperren: Array<{ spielerId: string; grund: "rot" | "gelb5" | "bestechung"; gebuchtSaisonId: string; gebuchtMatchdayId: string; sperreSaisonId: string | null; sperreMatchdayId: string | null }>;
     gebucht?: string[];
   } | null;
   /** JURY_REGEL (15.12., lib/resolve/jury-regel.ts): Wechselliste der laufenden Saison. */
@@ -7940,6 +7942,21 @@ export type LineupZurufAnweisung = {
 export type LineupDraftModifiers = {
   d1: LineupDraftModifierSide;
   d2: LineupDraftModifierSide;
+};
+
+export type BestechungsEintrag = {
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  spielerId: string;
+  disziplinId: string;
+  schiriId: string;
+  zeitpunkt: "vorher" | "im-spiel";
+  preisCent: number;
+  ausgang: "wirkt" | "geld-weg" | "auffliegt";
+  spaeterAufgeflogen: boolean;
+  /** Fliegt erst nach dem naechsten gewerteten Spieltag auf. */
+  offen?: boolean;
 };
 
 export type LineupDraft = {

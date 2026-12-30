@@ -23,6 +23,7 @@ import { waehleKulisseFuerFixture } from "@/lib/battle/arena-kulisse";
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
+import { bestechungUmschlag } from "@/lib/resolve/bestechung-spieltag";
 import { dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
@@ -34,7 +35,7 @@ import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
 import { begegnungenAusProtokoll, type Begegnung } from "@/lib/beziehungen/begegnungen";
 import { einsatzAusKontakten, einsatzAusProtokoll, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
-import { hartKartenAusProtokoll, kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
+import { beutelAusProtokoll, hartKartenAusProtokoll, kartenAusProtokoll, type Karte } from "@/lib/resolve/schiri-karten";
 import { arenaVorfaelleAusProtokoll, type ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import {
   replayAufstellungBeide,
@@ -999,6 +1000,12 @@ export function baueArenaFixtureErgebnisse(
             const treffer = zuordnung.get(name);
             return treffer ? { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId } : null;
           });
+    karten.push(
+      ...beutelAusProtokoll(ergebnis.dsKarten, (name) => {
+        const treffer = zuordnung.get(name);
+        return treffer ? { playerId: treffer.playerId, teamId: treffer.side === "home" ? vorbereitet[index].homeTeamId : vorbereitet[index].awayTeamId } : null;
+      }),
+    );
     const verletzungen = arenaVorfaelleAusProtokoll(ergebnis.verletzungen, (name) => zuordnung.get(name)?.playerId ?? null);
     // EINSATZ-PP: Dirty-Sport-Kern bzw. im Zeitfahren die Koerperkontakte.
     const einsatz = disziplin === "time-trial" ? einsatzAusKontakten(begegnungen) : einsatzAusProtokoll(ergebnis.einsatz, (name) => zuordnung.get(name)?.playerId ?? null);
@@ -1433,10 +1440,11 @@ function podEinsatz(roh: unknown, namenJeTeam: ReadonlyArray<ReadonlyMap<string,
 }
 
 function podKarten(roh: unknown, teamIds: readonly string[], namenJeTeam: ReadonlyArray<ReadonlyMap<string, string>>): { karten?: Karte[] } {
-  const karten = hartKartenAusProtokoll(roh, (name) => {
+  const idVonName = (name: string) => {
     const treffer = namenJeTeam.flatMap((namen, seite) => (namen.has(name) ? [{ playerId: namen.get(name)!, teamId: teamIds[seite] ?? null }] : []));
     return treffer.length === 1 ? treffer[0]! : null;
-  });
+  };
+  const karten = [...hartKartenAusProtokoll(roh, idVonName), ...beutelAusProtokoll(roh, idVonName)];
   return karten.length > 0 ? { karten } : {};
 }
 
@@ -1780,7 +1788,7 @@ export function bahnPodFormatUmschlag(
   // TAKESHI-POOL (18.12., Scheibe 3b): nur "pool" reist mit; unter "alt" bleibt der Umschlag Zeichen fuer Zeichen der alte.
   // SOZIAL-BAUSTEIN (23.12.): dieselbe Regel wie in der Anzeige (`arenaFormatByDisciplineId`).
   // STOEREN UND STREIT (28.12.): wie in der Anzeige nur mit dem Stempel dirtySport.
-  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md), ...dirtySportUmschlag(gameState, disciplineId, md) };
+  return { takeshiKurs: takeshiKursFuer(gameState, md), ...takeshiPoolUmschlag(gameState, md), ...sozialBausteinUmschlag(gameState, disciplineId, md), ...dirtySportUmschlag(gameState, disciplineId, md), ...bestechungUmschlag(gameState, disciplineId, md) };
 }
 
 /**

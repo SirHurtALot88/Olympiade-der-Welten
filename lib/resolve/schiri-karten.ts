@@ -25,6 +25,8 @@ export type KartenArt = "gelb" | "zeit" | "rot";
 /** Eine Karte, einem Spieler zugeordnet (IDs, nicht Namen). `vorfall` ist die Art des Vergehens (Zeitfahren: raus/sturz/abprall; TDM: camp/heiler/falle). */
 export type Karte = {
   art: KartenArt;
+  /** KEINE Karte: der Motor meldet, dass im Spiel der Beutel gewandert ist (`beutelAusProtokoll`, Regel `bestechung`). */
+  beutel?: boolean;
   /** Aus dem harten Spiel (Dirty Sport), s. `hartKartenAusProtokoll`. */
   hart?: boolean;
   spielerId: string;
@@ -91,6 +93,13 @@ export function hartKartenAusProtokoll(roh: unknown, idVonName: (name: string) =
   return kartenAusProtokoll(zeilen, idVonName).map((karte) => ({ ...karte, hart: true }));
 }
 
+/** Im Spiel bestochen: die Zeilen mit `beutel` aus dem Dirty-Sport-Kern als Merker-Eintraege (keine Karte, nichts im Kartenkonto). */
+export function beutelAusProtokoll(roh: unknown, idVonName: (name: string) => { playerId: string; teamId: string | null } | null): Karte[] {
+  if (!Array.isArray(roh)) return [];
+  const zeilen = (roh as Array<{ name?: unknown; beutel?: unknown } | null>).filter((z) => Boolean(z?.beutel)).map((z) => ({ art: "gelb", a: z!.name }));
+  return kartenAusProtokoll(zeilen, idVonName).map((karte) => ({ ...karte, beutel: true }));
+}
+
 /** Prueft ein durchgereichtes Feld (Vorlauf-Ablage, Preview) und gibt nur wohlgeformte Karten zurueck. */
 export function leseKarten(roh: unknown): Karte[] {
   if (!Array.isArray(roh)) return [];
@@ -104,6 +113,7 @@ export function leseKarten(roh: unknown): Karte[] {
       teamId: typeof z.teamId === "string" ? z.teamId : null,
       gegnerId: typeof z.gegnerId === "string" ? z.gegnerId : null,
       vorfall: typeof z.vorfall === "string" ? z.vorfall : null,
+      ...(z.beutel ? { beutel: true } : {}),
     });
   }
   return aus;
@@ -207,7 +217,7 @@ export function bucheKartenNachSpieltag<T extends KartenBuchbar>(gameState: T, q
   for (const zeile of zeilen) {
     const schluessel = kartenGebuchtSchluessel(seasonId, matchdayId, zeile.disciplineId);
     if (gebucht.has(schluessel)) continue;
-    const karten = leseKarten(zeile.karten);
+    const karten = leseKarten(zeile.karten).filter((k) => !k.beutel);
     if (karten.length === 0) continue;
     strafen.push({ disziplinId: zeile.disciplineId, karten, kontoVorher: konto });
     konto = bucheKartenListe(konto, karten, { seasonId, matchdayId, disziplinId: zeile.disciplineId, naechsterSpieltagId }).konto;
