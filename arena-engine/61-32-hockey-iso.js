@@ -304,27 +304,39 @@
     ctx.beginPath(); ctx.moveTo(a[0],a[1]-3); ctx.lineTo(b[0],b[1]-3); ctx.stroke();
     ctx.restore();
   }
-  // ---- Schlaeger: Griff in den Haenden, Kelle auf dem Eis in Laufrichtung (stehend zum gegnerischen Tor) -------------------------
+  // ---- Schlaeger: Griff in den Haenden, Schaft schraeg nach vorn, Kelle flach auf dem Eis in Blickrichtung ----------------------
+  // Die Richtung ist IMMER die, in die die Figur gerade gezeichnet wird (acht Richtungen, kernBlick8Gezeichnet), damit Figur und
+  // Schlaeger nie auseinanderlaufen. Gehalten wird auf der rechten Koerperseite; zeigt sie von der Kamera weg, liegt er dahinter.
+  function hkIsoStockRichtung(kr,u){
+    const k=kernBlick8Gezeichnet.get(u);
+    if(k!=null)return k;
+    const dx=korbXVon(u.side)-u.x;   // noch nie gezeichnet: zum gegnerischen Tor
+    return ((Math.round(Math.atan2(kr.m[1]*dx,kr.m[0]*dx)/(Math.PI/4))%8)+8)%8;
+  }
   function hkIsoStock(kr,u,px,py){
-    const s=feldIsoSpur.get(u), laeuft=s&&(s.dx||s.dy), tw=stehtImTor(u);
-    let dx=laeuft&&!tw?s.dx:korbXVon(u.side)-u.x, dy=laeuft&&!tw?s.dy:0, weit=1, hoch=0;
     const flug=hkIsoSchussFlug(), ph=flug?flug.t/flug.dauer:0, zweikampf=hkIsoKontakte().find(z=>z.art==="steal"&&z.von===u);
-    if(zweikampf){ dx=zweikampf.zu.x-u.x; dy=zweikampf.zu.y-u.y; weit=1.35; }
-    else if(flug&&flug.schuetze===u&&ph<0.5){ dx=korbXVon(u.side)-u.x; dy=H/2-u.y; if(ph<0.12){ dx=-dx; dy=-dy; hoch=30; } else { weit=1.25; hoch=12; } }
-    else if(flug&&flug.hockey.torwart===u&&ph>0.55){ dx=fsBall.x-u.x; dy=fsBall.y-u.y; weit=1.3; }
-    let vx=kr.m[0]*dx+kr.m[2]*dy, vy=kr.m[1]*dx+kr.m[3]*dy; const n=Math.hypot(vx,vy)||1; vx/=n; vy/=n;
-    const f=kr.fig, lauf=vx>=0?1:-1;
-    // Die Kelle liegt immer NEBEN dem Koerper auf dem Eis (mindestens 30 Punkte seitlich), sonst laege der Puck auf der Figur.
-    const lage=(seite,tiefer)=>({vx,vy,seite,
-      gx:px+seite*3*f, gy:py-23*f,                        // Haende vor dem Bauch
-      hx:px+seite*(Math.max(Math.abs(vx)*18*weit,18)+7)*f, hy:py+(Math.max(vy*9*weit,-3)+2-hoch+tiefer)*f,          // Ferse der Kelle (beim Schuss angehoben)
-      bx:px+seite*(Math.max(Math.abs(vx)*29*weit,30)+9)*f, by:py+(Math.max(vy*15*weit,-4)+2-hoch*1.2+tiefer)*f});   // Kellenspitze
-    if(hoch||fsBall.traegerId!==u.id)return lage(lauf,0);
-    // Wer den Puck fuehrt: die Lage waehlen, bei der er in keiner Nachbarfigur liegt (und dabei bleiben, solange das so ist).
-    const lagen=[[lauf,0],[lauf,14],[-lauf,0],[-lauf,14],[lauf,28],[-lauf,28]];
-    const frei=([s,t])=>{ const l=lage(s,t); return hkIsoAufEis(kr,l.bx+s*5*f,l.by)&&!hkIsoVerdeckt(u,l.bx+s*5*f,l.by,f); };
+    let weit=1, hoch=0, zurueck=false;
+    if(zweikampf)weit=1.35;
+    else if(flug&&flug.schuetze===u&&ph<0.5){ if(ph<0.12){ zurueck=true; hoch=30; } else { weit=1.25; hoch=12; } }
+    else if(flug&&flug.hockey.torwart===u&&ph>0.55)weit=1.3;
+    const k=hkIsoStockRichtung(kr,u), w=k*Math.PI/4, c=zurueck?-Math.cos(w):Math.cos(w), s=zurueck?-Math.sin(w):Math.sin(w);
+    const f=kr.fig, g=Math.min(FELD_ISO_MAX_GROESSE,Math.max(0.85,groesseFaktor(u.groesse)));
+    const nw=c<-0.3&&s<-0.3;   // nach Nordwesten laege die rechte Seite ganz hinter dem Koerper: dort links gehalten
+    const lage=(seite,reich)=>{
+      const hand=nw?-seite:seite;
+      const rx=-Math.sin(w)*hand, ry=Math.cos(w)*0.5*hand, hinten=s*11+ry*13<-3;
+      // hinter dem Koerper weiter zur Seite, sonst verschwaende er bei breiten Figuren ganz
+      const quer=13+(hinten?20*Math.max(0,-s):0), hx=px+(c*19*weit*reich+rx*quer)*g*f, hy=py+(s*11*weit*reich+ry*13+2-hoch)*g*f;
+      return {hand,vx:c,vy:s,hinten,
+        gx:px+(c*4+rx*6)*g*f, gy:py-(23-s*2)*g*f,
+        hx,hy, bx:hx+(c*12-rx*8*Math.abs(s))*f, by:hy+(s*7-hoch*0.2)*f};
+    };
+    if(hoch||fsBall.traegerId!==u.id)return lage(1,1);
+    // Wer den Puck fuehrt: Vorhand oder Rueckhand, nah oder weit -- die erste Lage, in der der Puck auf dem Eis und frei liegt.
+    const lagen=[[1,1],[1,1.3],[-1,1],[-1,1.3]];
+    const frei=([h,r])=>{ const l=lage(h,r); return hkIsoAufEis(kr,l.bx,l.by)&&!hkIsoVerdeckt(u,l.bx,l.by,f); };
     const alt=hkIsoSeiteMerk.get(u);
-    let wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
+    const wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
     hkIsoSeiteMerk.set(u,wahl);
     return lage(wahl[0],wahl[1]);
   }
@@ -352,7 +364,7 @@
     if(P){ const sturz=P.pose==="tod", down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
       try{ hkDsFigurMalen(kr,u,px,py,P,zeichnen); if(!sturz&&!hkDsOhneStock(u))hkIsoStockMalen(kr,u,px,py); } finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
       return; }
-    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
+    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).hinten;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
     // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
     const down=u.down, vs=u.vizSturz;
@@ -381,7 +393,7 @@
       // gefuehrt: am Schlaegerblatt
       return {x:tr.x,y:tr.y,h:0,traeger:tr.id,zeichne:(kr2,px,py)=>{
         const k=hkIsoStock(kr2,tr,px-11*kr2.fig,py);
-        hkIsoPuckMalen(k.bx+k.seite*5*kr2.fig,k.by,g,false);
+        hkIsoPuckMalen(k.bx+k.vx*6*kr2.fig,k.by+k.vy*3*kr2.fig,g,false);
       }};
     }
     const f=fsLive&&fsLive.ball.flug;
