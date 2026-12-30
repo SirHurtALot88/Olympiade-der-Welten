@@ -977,6 +977,7 @@
         // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
         basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
           basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      if(boKarteSteht())basis.ohneEinblender=true;   // Best-of (71-09): kein "laeuft heiss" ueber der Lagekarte
       return basis;
     }
     if(chassis==="buehne"){

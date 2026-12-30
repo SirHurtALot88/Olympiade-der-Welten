@@ -418,6 +418,7 @@
     ...sondenFechtIso(),
     ...sondenFechtRegie(),
     bestofStand:()=>sondenBestofStand(),
+    bestofProbe:(d)=>sondenBestofProbe(d),
     ...sondenZfBestof(),
     ...sondenTennisIso(),
     // <hash-aus>
