@@ -358,5 +358,17 @@
    "text": "staggers, the blue emblem flickers out, she sinks to her knees and topples onto her back, lying still",
    "nord": "staggers, sinks to her knees and topples forward away from the camera, lying still, plain dark coat seen from behind, nothing glows"
   }
+ },
+ "lumen-serene": {
+  "subjekt": "a woman with short dark hair and large cream feathered angel wings, wearing a flowing light cream robe dress",
+  "subjekt_ruecken": "a woman with short dark hair seen from directly behind: two large cream feathered angel wings and the back of a flowing light cream robe dress",
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "jolts forward away from the camera as if struck in the back, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "tod": {
+   "text": "is struck down, staggers, sinks and collapses to the ground onto her side, her wings folding over her, and lies completely still. Only the figure moves, the air around it stays empty.",
+   "nord": "is struck down, staggers, sinks to her knees and falls forward away from the camera face down, her wings spreading limp on the ground, and lies completely still. Only the figure moves, the air around it stays empty."
+  }
  }
 }

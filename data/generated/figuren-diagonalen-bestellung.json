@@ -9240,5 +9240,69 @@
   "diff": 0.0,
   "zeit": "08:12:38",
   "action_description": "walks away from the camera with a steady stride, arms swinging naturally, then returns to the starting pose"
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "97fdc102-cabe-4edb-b39d-926ca556ad69",
+  "jobs": [
+   "acff05f6-baca-4754-b0f0-2ac75d3b65f5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 797.032,
+  "guthaben_nachher": 797.032,
+  "diff": 0.0,
+  "zeit": "08:48:27",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty."
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "97fdc102-cabe-4edb-b39d-926ca556ad69",
+  "jobs": [
+   "85662832-d8c7-4d11-a038-04e6b03f3de6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 797.032,
+  "guthaben_nachher": 797.032,
+  "diff": 0.0,
+  "zeit": "08:48:29",
+  "action_description": "jolts forward away from the camera as if struck in the back, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty."
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "88dd63b4-3e45-46a9-8927-48349c287586",
+  "jobs": [
+   "008b55c6-2a2e-4881-a950-4dc1341460ed"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 797.032,
+  "guthaben_nachher": 797.032,
+  "diff": 0.0,
+  "zeit": "08:48:31",
+  "action_description": "is struck down, staggers, sinks and collapses to the ground onto her side, her wings folding over her, and lies completely still. Only the figure moves, the air around it stays empty."
+ },
+ {
+  "slug": "lumen-serene",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "88dd63b4-3e45-46a9-8927-48349c287586",
+  "jobs": [
+   "f25c3c41-dc72-4e9a-8476-0c541346a6b6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 797.032,
+  "guthaben_nachher": 797.032,
+  "diff": 0.0,
+  "zeit": "08:48:33",
+  "action_description": "is struck down, staggers, sinks to her knees and falls forward away from the camera face down, her wings spreading limp on the ground, and lies completely still. Only the figure moves, the air around it stays empty."
  }
 ]
