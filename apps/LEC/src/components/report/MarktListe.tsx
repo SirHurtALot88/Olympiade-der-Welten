@@ -1,11 +1,11 @@
 "use client";
 
 import { Erklaerung } from "@/components/shell/Erklaerung";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterSortiere, START_FILTER, START_SORT, type MarktFilter, type MarktSort, type MarktZeile, type Richtung, type SortKey } from "@/lib/report/marktZeilen";
 import { MarktZeileAnsicht } from "./MarktZeileAnsicht";
-import { setzeErledigt, useVkUebernehmen } from "./useVkUebernehmen";
+import { NEU_LADEN_NACH_MS, setzeErledigt, useVkUebernehmen } from "./useVkUebernehmen";
 
 /** So viele Zeilen zeigt die Liste zuerst; Sortierung und Filter wirken weiter auf alle. */
 const ZEILEN_ZUERST = 40;
@@ -21,6 +21,12 @@ const KOEPFE: { key: SortKey; text: string; rechts?: boolean }[] = [
 /** Linke Spalte der Seite „Heute“: die Marktwert-Änderungen der letzten 14 Tage, je Karte eine Zeile, mit Filter, Sortierung, VK-Übernahme und der Gruppe „Erst prüfen“. */
 export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen: MarktZeile[]; abweichungen?: MarktZeile[]; anzahlGesamt?: number }) {
   const router = useRouter();
+  // Nach „Gecheckt“ erst neu laden, wenn eine Weile nichts mehr abgehakt wurde (Chris 30.12.2026: „müsste ZACK fertig sein“): die Zeile ist
+  // sofort weg, das Neuladen von „Heute“ dauert dagegen gemessen 10 bis 18 s und lief bisher nach JEDEM Haken.
+  const neuLaden = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (neuLaden.current) clearTimeout(neuLaden.current);
+  }, []);
   const [filter, setFilter] = useState<MarktFilter>(START_FILTER);
   const [sort, setSort] = useState<MarktSort>(START_SORT);
   const [haken, setHaken] = useState<Record<string, boolean>>({});
@@ -58,7 +64,13 @@ export function MarktListe({ zeilen, abweichungen = [], anzahlGesamt }: { zeilen
       setHaken((h) => ({ ...h, [z.articleId]: !v }));
       setWeg((w) => (v ? w.filter((x) => x.articleId !== z.articleId) : [...w, z]));
       setHakenFehler(`${z.name}: nicht gespeichert, bitte noch einmal.`);
-    } else router.refresh();
+    } else {
+      if (neuLaden.current) clearTimeout(neuLaden.current);
+      neuLaden.current = setTimeout(() => {
+        neuLaden.current = null;
+        router.refresh();
+      }, NEU_LADEN_NACH_MS);
+    }
     setHakenBusy(null);
   }
   const zeile = (z: MarktZeile) => (
