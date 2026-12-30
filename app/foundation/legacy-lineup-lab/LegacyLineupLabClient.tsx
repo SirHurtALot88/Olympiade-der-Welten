@@ -5285,53 +5285,6 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
    * (verletzt, Captain-Seite, kein Wert in der Disziplin); was durchfaellt, bleibt wie es war.
    * Ein Spieler steht danach hoechstens einmal (Validator: `duplicate_player_usage`).
    */
-  /** Die heute fälligen Minuskarten zur gezeigten Aufstellung legen (Wahl wie bei den KI-Teams, Server). */
-  async function legePflichtKarten(entriesZurWahl: LegacyLineupEntryInput[]) {
-    if (!context || isReadOnly || source === "prisma" || festNachAbgabe()) return;
-    try {
-      const query = withRoomQuery(new URLSearchParams(params));
-      const response = await fetch(`/api/lineups/legacy/pflichtkarten?${query.toString()}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ entries: entriesZurWahl, modifiers }),
-      });
-      const ergebnis = (await response.json()) as { modifiers?: LineupDraftModifiers; gelegt?: number; fehlen?: number };
-      if (!response.ok || !ergebnis.modifiers || !ergebnis.gelegt) {
-        if (!response.ok || (ergebnis.fehlen ?? 0) > 0) setErrors(["Pflichtkarten bitte von Hand legen."]);
-        return;
-      }
-      const neu = ergebnis.modifiers;
-      setPreview(null);
-      setMatchdayScorePreview(null);
-      setVisibleScoreboardSide(null);
-      setDraft(null);
-      setModifiers(neu);
-      for (const side of ["d1", "d2"] as const) {
-        const alt = modifiers[side];
-        if (alt.primaryFormCardId === neu[side].primaryFormCardId && alt.secondaryFormCardId === neu[side].secondaryFormCardId) continue;
-        const discipline = side === "d1" ? context.matchdayContract?.discipline1 : context.matchdayContract?.discipline2;
-        await handleSaveFormCardPlan({
-          matchdayId: params.matchdayId,
-          disciplineSide: side,
-          disciplineId: discipline?.disciplineId ?? null,
-          primaryFormCardId: neu[side].primaryFormCardId ?? null,
-          secondaryFormCardId: neu[side].secondaryFormCardId ?? null,
-        });
-      }
-      setMessage(ergebnis.gelegt === 1 ? "1 Pflichtkarte gelegt." : `${ergebnis.gelegt} Pflichtkarten gelegt.`);
-    } catch {
-      setErrors(["Pflichtkarten bitte von Hand legen."]);
-    }
-  }
-
-  // „Beste Aufstellung“ legt fällige Karten mit: erst im nächsten Durchlauf, damit die neue Verteilung schon in `entries` steht.
-  const [pflichtAuftrag, setPflichtAuftrag] = useState(0);
-  useEffect(() => {
-    if (pflichtAuftrag > 0 && minuskarten?.pflicht) void legePflichtKarten(entries);
-    // Nur auf den Klick reagieren, nicht auf jede Änderung der Aufstellung.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pflichtAuftrag]);
-
   function applyLineupAssignments(nextSelections: Record<string, string>, label: string, detail: string) {
     if (festNachAbgabe()) return;
     const geprueft: Record<string, string> = { ...nextSelections };
@@ -6090,6 +6043,53 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       setFormCardPlanPendingKey(null);
     }
   }
+
+  /** Die heute fälligen Minuskarten zur gezeigten Aufstellung legen (Wahl wie bei den KI-Teams, Server). */
+  async function legePflichtKarten(entriesZurWahl: LegacyLineupEntryInput[]) {
+    if (!context || isReadOnly || source === "prisma" || festNachAbgabe()) return;
+    try {
+      const query = withRoomQuery(new URLSearchParams(params));
+      const response = await fetch(`/api/lineups/legacy/pflichtkarten?${query.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: entriesZurWahl, modifiers }),
+      });
+      const ergebnis = (await response.json()) as { modifiers?: LineupDraftModifiers; gelegt?: number; fehlen?: number };
+      if (!response.ok || !ergebnis.modifiers || !ergebnis.gelegt) {
+        if (!response.ok || (ergebnis.fehlen ?? 0) > 0) setErrors(["Pflichtkarten bitte von Hand legen."]);
+        return;
+      }
+      const neu = ergebnis.modifiers;
+      setPreview(null);
+      setMatchdayScorePreview(null);
+      setVisibleScoreboardSide(null);
+      setDraft(null);
+      setModifiers(neu);
+      for (const side of ["d1", "d2"] as const) {
+        const alt = modifiers[side];
+        if (alt.primaryFormCardId === neu[side].primaryFormCardId && alt.secondaryFormCardId === neu[side].secondaryFormCardId) continue;
+        const discipline = side === "d1" ? context.matchdayContract?.discipline1 : context.matchdayContract?.discipline2;
+        await handleSaveFormCardPlan({
+          matchdayId: params.matchdayId,
+          disciplineSide: side,
+          disciplineId: discipline?.disciplineId ?? null,
+          primaryFormCardId: neu[side].primaryFormCardId ?? null,
+          secondaryFormCardId: neu[side].secondaryFormCardId ?? null,
+        });
+      }
+      setMessage(ergebnis.gelegt === 1 ? "1 Pflichtkarte gelegt." : `${ergebnis.gelegt} Pflichtkarten gelegt.`);
+    } catch {
+      setErrors(["Pflichtkarten bitte von Hand legen."]);
+    }
+  }
+
+  // „Beste Aufstellung“ legt fällige Karten mit: erst im nächsten Durchlauf, damit die neue Verteilung schon in `entries` steht.
+  const [pflichtAuftrag, setPflichtAuftrag] = useState(0);
+  useEffect(() => {
+    if (pflichtAuftrag > 0 && minuskarten?.pflicht) void legePflichtKarten(entries);
+    // Nur auf den Klick reagieren, nicht auf jede Änderung der Aufstellung.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pflichtAuftrag]);
 
   function queueFormCardPlanSave(input: {
     matchdayId: string;
