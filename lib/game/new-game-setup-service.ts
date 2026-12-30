@@ -760,7 +760,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     const wahl = normalizeDelegationTeamWahl(input.delegationByTeam?.[teamId]);
     const setting = teamControlSettings[teamId];
     if (!wahl || !setting) continue;
-    const { delegation: _bisher, ...ohne } = setting;
+    const ohne = { ...setting };
+    delete ohne.delegation;
     const istVoreinstellung = !wahl.bereiche && wahl.stufe === defaultDelegationStufeForOwner(setting.ownerId);
     // Voreinstellung: wie angelegt (Chris/Franky ohne Feld, Ramona mit ihrer Halbautomatik).
     teamControlSettings[teamId] = !istVoreinstellung
