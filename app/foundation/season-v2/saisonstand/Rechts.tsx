@@ -4,7 +4,7 @@
  * SAISONSTAND, rechte Spalte: der nächste Spieltag mit allen Paarungen der Liga und das gewählte Team mit Lage und Restprogramm
  * (darüber die zehn besten Spieler, `TopSpieler.tsx`). Vorlage: Mockup 22.12. Fremde Kader erscheinen nur als Rang (Scouting-Nebel).
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { TipInhalt, Tz } from "@/app/foundation/bestenliste/teile";
 import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
@@ -142,14 +142,14 @@ export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: Saison
           </Tz>
         ) : null}
       </div>
-      <div className="ssn-rp">
+      <div className="ssn-rp" style={{ "--rp": Math.max(1, Math.min(KARTEN, team.rest.length)) } as CSSProperties}>
         {team.rest.slice(0, KARTEN).map((r) => {
           const g = modell.nachId.get(r.gegnerId);
           if (!g) return null;
           const disziplinen = ctx.plan.get(r.st)?.disziplinen ?? [];
           return (
             <Tz key={r.st} className={`ssn-rpk${r.st === ctx.naechster?.nr ? " als" : ""}`} inhalt={<SpielTip ctx={ctx} a={team} b={g} nr={r.st} />} onClick={() => ctx.waehle(g.id)} ausrichtung="rechts">
-              <span className="ssn-stnr">Spieltag {r.st}</span>
+              <span className="ssn-stnr"><span className="lang">Spieltag </span><span className="kurz">ST </span>{r.st}</span>
               <TeamWappen team={g} />
               <RangKaestchen rang={gegnerRang(g.id)} groesse={n} />
               <span className="ssn-dz">

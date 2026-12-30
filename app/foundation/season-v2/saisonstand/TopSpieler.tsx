@@ -7,7 +7,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { naechsterSort, Portrait, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, TeamWappen, zahl, type SaisonKontext } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, PlatzWechsel, TeamWappen, zahl, type SaisonKontext } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
@@ -57,6 +57,7 @@ export default function TopSpieler({
   const maxPp = Math.max(0.1, ...zehn.flatMap((z) => z.form.map((f) => f.pp ?? 0)));
   const alleSpalten: TSpalte[] = [
     { k: "rang", kopf: "#", breite: schmal ? "1.5em" : "1.9em", art: "mi", aufsteigend: true, titel: "Rang", wert: (z) => z.rang },
+    ...(vorSaison ? [] : [{ k: "wechsel", kopf: "±", breite: schmal ? "1.7em" : "1.9em", art: "mi", titel: "Veränderung", erklaerung: "Plätze gewonnen oder verloren am letzten Spieltag, gezählt unter allen Spielern der Liga.", wert: (z) => z.wechsel } satisfies TSpalte]),
     { k: "name", kopf: "Spieler", breite: "minmax(0, 1fr)", art: "li", aufsteigend: true, titel: "Spieler", erklaerung: "Klick auf den Namen öffnet die Spielerakte.", wert: (z) => z.name },
     { k: "klub", kopf: "Klub", breite: schmal ? "1.9em" : "2.4em", art: "mi", aufsteigend: true, titel: "Klub", wert: (z) => modell.nachId.get(z.teamId)?.zeile.teamName ?? "" },
     vorSaison
@@ -89,6 +90,7 @@ export default function TopSpieler({
               return (
                 <div key={z.playerId} role="row" className={`bl-lz${z.teamId === ownTeamId ? " mein" : ""}`} data-testid="ssn-top-zeile" data-player-id={z.playerId}>
                   <span className="mi ssn-rang">{z.rang}</span>
+                  {vorSaison ? null : <PlatzWechsel wechsel={z.wechsel} vorPlatz={z.vorRang} platz={z.rang} name={z.name} />}
                   <span className="li">
                     <Portrait s={z} />
                     <NamenLink als="span" className="bl-nm ssn-spn" onOpen={() => onSpieler(z.playerId)} titel={`${z.name} · Spielerakte öffnen`}>{z.name}</NamenLink>
