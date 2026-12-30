@@ -95,6 +95,7 @@ import { staffelStreckeFuer } from "@/lib/resolve/staffel-strecke";
 import { fechtenPlankeFuer } from "@/lib/resolve/fechten-planke";
 import { kampfartNachtragFuer } from "@/lib/resolve/kampfart-nachtrag";
 import { spurtTackleNaeheFuer } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnFuer } from "@/lib/resolve/spurt-draengeln";
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
@@ -732,6 +733,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("fechtenPlanke", "fechtenPlanke", fechtenPlankeFuer(gs, md)),
     z("kampfartNachtrag", "kampfartNachtrag", kampfartNachtragFuer(gs, md)),
     z("spurtTackleNaehe", "spurtTackleNaehe", spurtTackleNaeheFuer(gs, md)),
+    z("spurtDraengeln", "spurtDraengeln", spurtDraengelnFuer(gs, md)),
     z("duellPaarung", "duellPaarung", duellPaarungFuer(gs, md)),
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),

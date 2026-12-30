@@ -75,6 +75,7 @@ import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
 import { ispyGemeinsamFuer, ispyGemeinsamUmschlag } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnFuer, spurtDraengelnUmschlag } from "@/lib/resolve/spurt-draengeln";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { eingriffeRegelFuer, eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
@@ -302,6 +303,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   spurtFormat?: SpurtFormat;
   /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
   spurtTackleNaehe?: "nah";
+  spurtDraengeln?: "ja";
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
   streitZeit?: "neu";
@@ -347,6 +349,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
+    Parameters<typeof spurtDraengelnFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof ispyRuheFuer>[0] &
     Parameters<typeof ispyGemeinsamFuer>[0] &
@@ -498,7 +501,7 @@ function arenaFormatOhneModus(
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
     // SPIELZEIT-REGEL (30.11.): Hatz haengt an der Regel, auch wenn der Motor das Format ohne Ziehung per Hash waehlt -- sie reist immer mit.
-    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spurtDraengelnUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   }
   if (disziplin === "alle") {
     return {
@@ -528,6 +531,7 @@ function arenaFormatOhneModus(
       ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
       ...spurtTackleNaeheUmschlag(gameState, matchdayId),
+      ...spurtDraengelnUmschlag(gameState, matchdayId),
     };
   }
   return undefined;
