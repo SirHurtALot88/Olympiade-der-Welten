@@ -12,6 +12,7 @@ Chris 30.12.: „alle Disziplinen, alle Stats auch nutzen“ und man soll sehen,
 ## Schild
 
 - Zwei Zeilen: „✓/✗ WERT“ in Grün bzw. Rot, darunter „**Name**: Satz“. Ohne Namen ist im Gedränge nicht klar, wer gemeint ist.
+- Attributnamen wie in der Spielerakte (Charisma, Awareness, Determination, Will, Health, Stamina, Dexterity …), aus `WSI_NAMEN`, das ein Test an `PROGRESSION_ATTRIBUTE_LABEL` bindet. Die Sätze bleiben deutsch.
 - `wsiSchild(ax, ay, m, k, F, sperr, breit)` in Bildschirm-Pixeln nach allem anderen zeichnen (Kamera herausrechnen).
 
 ## Zeiger
@@ -22,7 +23,7 @@ Chris 30.12.: „alle Disziplinen, alle Stats auch nutzen“ und man soll sehen,
 ## Abstand
 
 - `F` ist die freie Fläche der Disziplin (ohne Seitenleisten und Tafeln unten).
-- `sperr`: Spielstand mit Uhr (`wsiSperren()`), Namensschilder, Zahlen. Ein Schild ragt nie hinein; es wandert über, neben oder unter die Figur.
+- `sperr`: Spielstand mit Uhr (`wsiSperren()`), Namensschilder, Zahlen und das Spielgerät (im Schach das Brett, `sciSperrBrett`). Ist neben oder über der Figur Platz, steht das Schild dort und nicht auf dem Spielfeld. Ein Schild ragt nie hinein; es wandert über, neben oder unter die Figur.
 - Die Kamera muss bei der Figur bleiben, solange das Schild steht (Muster Wettessen in `weGbKamera`), sonst blitzt es nur kurz auf.
 
 ## Haltung

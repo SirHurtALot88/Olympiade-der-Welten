@@ -2,8 +2,10 @@
   // Reine Anzeige: welcher Wert entscheidet gerade? Liest nur bereits Enthuelltes und den Attributbogen, kein rr(), kein Feld an
   // Teilnehmern. HOECHSTENS EINE Aussage gleichzeitig, danach eine Pause. Gelungen = gruen mit Haken, misslungen = rot mit Kreuz.
   const WSI=Object.freeze({dauerS:2.8, pauseS:3.2, ruheS:6});
-  const WSI_NAMEN=Object.freeze({intelligence:"INTELLIGENZ", awareness:"ÜBERSICHT", determination:"ENTSCHLOSSENHEIT", will:"WILLENSKRAFT",
-    dexterity:"GESCHICK", charisma:"CHARISMA", health:"GESUNDHEIT", stamina:"AUSDAUER"});
+  // Dieselben Namen wie in der Spielerakte (PROGRESSION_ATTRIBUTE_LABEL, lib/training/klassen-texte.ts; der Test
+  // tests/arena-werte-schild-namen.test.ts haelt beide gleich). Die Saetze bleiben deutsch.
+  const WSI_NAMEN=Object.freeze({intelligence:"Intelligence", awareness:"Awareness", determination:"Determination", will:"Will",
+    dexterity:"Dexterity", charisma:"Charisma", health:"Health", stamina:"Stamina"});
   const wsiBogen=new WeakMap();
   function wsiWert(u,k){
     let a=wsiBogen.get(u);
@@ -43,13 +45,13 @@
   // rechts, links daneben, darunter. Genommen wird der erste, der ganz in `F` {l,r,o,u} liegt und keine Sperrzone {x,y,w,h}
   // (Spielstand, Tafeln, Zahlen) beruehrt.
   function wsiSchild(ax,ay,m,k,F,sperr,breit){
-    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr], text=String(m.u.n||"?")+": "+m.satz;
+    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr].toUpperCase(), text=String(m.u.n||"?")+": "+m.satz;
     const gross="800 "+19*k+"px 'Barlow Condensed',sans-serif", klein="700 "+16*k+"px 'Barlow Condensed',sans-serif";
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.font=gross; const w1=ctx.measureText(kopf).width;
     ctx.font=klein; const w=Math.max(w1,ctx.measureText(text).width)+20*k, h=44*k;
     const s2=Math.max(34*k,(breit||0)+14*k);   // neben der Figur: an ihrer Breite vorbei, sonst deckt das Schild sie zu
-    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
+    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax-s2-w,ay-h-18*k],[ax+s2,ay-h-18*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
     const frei=([x,y])=>x>=F.l&&x+w<=F.r&&y>=F.o&&y+h<=F.u&&!(sperr||[]).some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y);
     let o=orte.find(frei);
     if(!o)o=[Math.max(F.l,Math.min(F.r-w,ax-w/2)),Math.max(F.o,Math.min(F.u-h,ay-h-18*k))];
