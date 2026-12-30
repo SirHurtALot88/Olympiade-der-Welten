@@ -87,6 +87,8 @@
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
       case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
+      case "sammeln": return {text:w+" wartet auf die Mitspieler",grund:w+" auf die Mitspieler wartet"};
+      case "sturm": { const s=teams&&teams[e.side]?teams[e.side]:(e.side===0?"Heim":"Gast"); return {text:s+" geht gemeinsam rein",grund:s+" gemeinsam reingeht"}; }
       case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
       case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
       case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};
@@ -107,7 +109,7 @@
       let letzterKo=null;
       tk.ereignisse.forEach((e,ei)=>{
         const info=tdmEreignisInfo(e); if(!info)return;
-        const figuren=(e.typ==="seite-raus")?null:[e.wer,e.ziel].filter(i=>i!=null);
+        const figuren=(e.typ==="seite-raus")?null:(e.typ==="sturm"&&e.alle)?e.alle.slice():[e.wer,e.ziel].filter(i=>i!=null);
         let ort=null;
         const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
         const ps=(figuren||[]).map(pos).filter(Boolean);

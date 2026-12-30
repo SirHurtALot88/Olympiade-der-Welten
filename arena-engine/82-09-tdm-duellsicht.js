@@ -28,7 +28,25 @@
       plan.push({von,bis,zeit:wahl.zeit,a:wahl.ort.figuren[0],z:wahl.ort.figuren[1],spanne:wahl.ort.spanne,text:wahl.text,ortName:wahl.ortName,id:wahl.id});
       ende=bis;
     }
-    return plan;
+    return tdmDuellMitAufbruch(plan,ereignisse,anker);
+  }
+  // GEMEINSAMER AUFBRUCH (30.12.): fuer die Dauer des Rufs gehoert das Bild der ganzen Gruppe, ohne Abdunkeln. Faellt in dieser Zeit ein Ausfall, eine
+  // Verletzung oder eine Falle, steht die Totale (beides zu sehen). Ohne "sturm"-Ereignisse bleibt der Plan, wie er war.
+  function tdmDuellMitAufbruch(plan,ereignisse,anker){
+    let r=plan, ende=-1e9;
+    for(const e of (ereignisse||[]).filter(e=>e.meta&&e.meta.typ==="sturm"&&e.ort&&e.ort.figuren&&e.ort.figuren.length>1).sort((p,q)=>p.zeit-q.zeit)){
+      const von=Math.max(ende,e.zeit-0.3), bis=e.zeit+2.8; if(von>=e.zeit+1)continue;
+      const weit=anker.some(x=>TDM_DUELL_RANG[x.meta.typ]>=2&&x.zeit>=von&&x.zeit<=bis);
+      const rest=[];
+      for(const s of r){
+        if(s.bis<=von||s.von>=bis){ rest.push(s); continue; }
+        if(s.von<von)rest.push(Object.assign({},s,{bis:von}));
+        if(s.bis>bis)rest.push(Object.assign({},s,{von:bis}));
+      }
+      rest.push({von,bis,zeit:e.zeit,gruppe:e.ort.figuren.slice(),weit,a:e.ort.figuren[0],z:e.ort.figuren[1],text:e.text,ortName:e.ortName,id:e.id});
+      r=rest.sort((p,q)=>p.von-q.von); ende=bis;
+    }
+    return r;
   }
   // Der Abschnitt zur Uhrzeit: der letzte begonnene (in einer Luecke bleibt das Bild beim vorigen Paar), null vor dem ersten.
   function tdmDuellBei(plan,uhr){
@@ -135,11 +153,32 @@
     return {angreifer:d.a.n, ziel:d.z.n, angreiferSeite:d.a.side, zielSeite:d.z.side, entschieden:gefallen, satz:gefallen?d.seg.text:d.a.n+" greift "+d.z.n+" an"};
   }
 
+  // Kamera des gemeinsamen Aufbruchs: Mitte der Gruppe in mittlerer Naehe; passt sie nicht ins Bild, die Totale. Keine Duell-Marken, niemand abgedunkelt.
+  function tdmAufbruchKamera(basis,uhr,dtU,knapp,seg){
+    tdmDuellJetzt=null;
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, leute=seg.gruppe.map(i=>U[i]).filter(u=>u&&!u.down);
+    const zoom=REGIE_NAEHEN.mittel.zoom, sicht=tdmRegieSicht(basis).mittel*REGIE_REGELN.fahrtAnteil;
+    let gx=b.breite/2, gy=b.tiefe/2, weit=knapp||seg.weit||!leute.length;
+    if(leute.length){
+      gx=leute.reduce((s,u)=>s+u.x*mx,0)/leute.length; gy=leute.reduce((s,u)=>s+u.y*my,0)/leute.length;
+      if(leute.some(u=>Math.hypot(u.x*mx-gx,u.y*my-gy)>sicht))weit=true;
+      const ni=b.innen||0; gx=Math.max(ni,Math.min(b.breite-ni,gx)); gy=Math.max(ni,Math.min(b.tiefe-ni,gy));
+    }
+    const naehe=weit?"weit":"mittel", text=seg.text, ziel={gx,gy,figuren:seg.gruppe.slice()};
+    regieZ={aktuell:{naehe,ziel,text,grund:text,ortName:seg.ortName,etiketten:[],wichtigkeit:0,ereignisId:seg.id,seit:seg.von,art:"duell"},
+      letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe,ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
+    if(weit){ regieKam=null; return basis; }
+    if(!regieKam||regieKam.id==null||(regieKam.id!==seg.id&&Math.hypot(gx-regieKam.gx,gy-regieKam.gy)>sicht)){ regieKam={naehe,gx,gy,id:seg.id,sx:gx,sy:gy}; }
+    else{ regieKam.sx=gx; regieKam.sy=gy; regieKam.id=seg.id; const q=1-Math.exp(-dtU*TDM_DUELL.fahrtRate*1.6); regieKam.gx+=(gx-regieKam.gx)*q; regieKam.gy+=(gy-regieKam.gy)*q; }
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
   // Kamera des Duells: Ergebnis ist die abgeleitete Kamera oder die Totale `basis`. Zustand: regieDuell (Plan je Gefecht) und regieKam (Mitte) in 82-04.
   let tdmDuellGefecht=null, tdmDuellAbschnitte=[];
   function tdmDuellKamera(basis,uhr,dtU,knapp){
     if(tdmDuellGefecht!==regieEv){ tdmDuellGefecht=regieEv; tdmDuellAbschnitte=tdmDuellPlan(regieEv); }
     const seg=tdmDuellBei(tdmDuellAbschnitte,uhr), a=seg&&U[seg.a], z=seg&&U[seg.z];
+    if(seg&&seg.gruppe&&uhr<=seg.bis)return tdmAufbruchKamera(basis,uhr,dtU,knapp,seg);
     const alt=tdmDuellJetzt&&seg&&tdmDuellJetzt.seg===seg?tdmDuellJetzt.ort:[null,null];
     tdmDuellJetzt=seg&&a&&z?{seg,ort:[a.down?alt[0]:{x:a.x,y:a.y},z.down?alt[1]:{x:z.x,y:z.y}]}:null;
     const zoom=REGIE_NAEHEN.mittel.zoom, sicht=tdmRegieSicht(basis).mittel*REGIE_REGELN.fahrtAnteil;

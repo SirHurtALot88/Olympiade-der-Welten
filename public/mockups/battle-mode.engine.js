@@ -107881,6 +107881,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let reihe=kr?kernTiefeSortiert(kr,U):U;
     if(duell)reihe=reihe.filter(u=>u!==duell.a&&u!==duell.z).concat(reihe.filter(u=>u===duell.a||u===duell.z));   // das Paar zuletzt: niemand verdeckt es
     if(vm){ const vorn=[vm.a,vm.z].filter(u=>u&&!tdmStrafeAus.has(u)); reihe=reihe.filter(u=>!vorn.includes(u)).concat(vorn); }
+    // TDM Sammeln (82-12): die Gruppe aufgefaechert und zuletzt gezeichnet (niemand und nichts verdeckt sie); nur Bild.
+    const samV=kr&&disc==="tdm"&&typeof tdmSamVersatz==="function"?tdmSamVersatz(kr):null;
+    if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
@@ -107890,9 +107893,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))||(samV&&samV.has(u))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
         if(duell)x+=tdmDuellVersatz(kr,duell,u);
+        if(samV)x+=samV.get(u)||0;
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
@@ -120997,6 +121001,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "zielwechsel": return {text:w+" wechselt das Ziel: jetzt "+z,grund:w+" das Ziel wechselt und jetzt "+z+" jagt"};
       case "heilen": return et.indexOf("rettung")>=0?{text:w+" rettet "+z+" mit einer Heilung",grund:w+" "+z+" mit einer Heilung rettet"}:{text:w+" heilt "+z,grund:w+" "+z+" heilt"};
       case "abfang": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return {text:w+" fängt den Schlag"+(v?" von "+v:"")+" für "+z+" ab",grund:w+" den Schlag"+(v?" von "+v:"")+" für "+z+" abfängt"}; }
+      case "sammeln": return {text:w+" wartet auf die Mitspieler",grund:w+" auf die Mitspieler wartet"};
+      case "sturm": { const s=teams&&teams[e.side]?teams[e.side]:(e.side===0?"Heim":"Gast"); return {text:s+" geht gemeinsam rein",grund:s+" gemeinsam reingeht"}; }
       case "rueckkehr": return {text:w+" kehrt zurück ins Spiel",grund:w+" zurück ins Spiel kehrt"};
       case "schutz-ende": return {text:w+" hat den Schutz verloren",grund:w+" den Schutz verloren hat"};
       case "schlussphase": return {text:"Letzte 30 Sekunden: keine Rückkehr mehr",grund:"die letzten 30 Sekunden begonnen haben"};
@@ -121017,7 +121023,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       let letzterKo=null;
       tk.ereignisse.forEach((e,ei)=>{
         const info=tdmEreignisInfo(e); if(!info)return;
-        const figuren=(e.typ==="seite-raus")?null:[e.wer,e.ziel].filter(i=>i!=null);
+        const figuren=(e.typ==="seite-raus")?null:(e.typ==="sturm"&&e.alle)?e.alle.slice():[e.wer,e.ziel].filter(i=>i!=null);
         let ort=null;
         const pos=(i)=>tk.k&&tk.k[i]&&tk.k[i].x!=null?{gx:tk.k[i].x*mx,gy:tk.k[i].y*my}:null;
         const ps=(figuren||[]).map(pos).filter(Boolean);
@@ -121286,7 +121292,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       plan.push({von,bis,zeit:wahl.zeit,a:wahl.ort.figuren[0],z:wahl.ort.figuren[1],spanne:wahl.ort.spanne,text:wahl.text,ortName:wahl.ortName,id:wahl.id});
       ende=bis;
     }
-    return plan;
+    return tdmDuellMitAufbruch(plan,ereignisse,anker);
+  }
+  // GEMEINSAMER AUFBRUCH (30.12.): fuer die Dauer des Rufs gehoert das Bild der ganzen Gruppe, ohne Abdunkeln. Faellt in dieser Zeit ein Ausfall, eine
+  // Verletzung oder eine Falle, steht die Totale (beides zu sehen). Ohne "sturm"-Ereignisse bleibt der Plan, wie er war.
+  function tdmDuellMitAufbruch(plan,ereignisse,anker){
+    let r=plan, ende=-1e9;
+    for(const e of (ereignisse||[]).filter(e=>e.meta&&e.meta.typ==="sturm"&&e.ort&&e.ort.figuren&&e.ort.figuren.length>1).sort((p,q)=>p.zeit-q.zeit)){
+      const von=Math.max(ende,e.zeit-0.3), bis=e.zeit+2.8; if(von>=e.zeit+1)continue;
+      const weit=anker.some(x=>TDM_DUELL_RANG[x.meta.typ]>=2&&x.zeit>=von&&x.zeit<=bis);
+      const rest=[];
+      for(const s of r){
+        if(s.bis<=von||s.von>=bis){ rest.push(s); continue; }
+        if(s.von<von)rest.push(Object.assign({},s,{bis:von}));
+        if(s.bis>bis)rest.push(Object.assign({},s,{von:bis}));
+      }
+      rest.push({von,bis,zeit:e.zeit,gruppe:e.ort.figuren.slice(),weit,a:e.ort.figuren[0],z:e.ort.figuren[1],text:e.text,ortName:e.ortName,id:e.id});
+      r=rest.sort((p,q)=>p.von-q.von); ende=bis;
+    }
+    return r;
   }
   // Der Abschnitt zur Uhrzeit: der letzte begonnene (in einer Luecke bleibt das Bild beim vorigen Paar), null vor dem ersten.
   function tdmDuellBei(plan,uhr){
@@ -121393,11 +121417,32 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {angreifer:d.a.n, ziel:d.z.n, angreiferSeite:d.a.side, zielSeite:d.z.side, entschieden:gefallen, satz:gefallen?d.seg.text:d.a.n+" greift "+d.z.n+" an"};
   }
 
+  // Kamera des gemeinsamen Aufbruchs: Mitte der Gruppe in mittlerer Naehe; passt sie nicht ins Bild, die Totale. Keine Duell-Marken, niemand abgedunkelt.
+  function tdmAufbruchKamera(basis,uhr,dtU,knapp,seg){
+    tdmDuellJetzt=null;
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, leute=seg.gruppe.map(i=>U[i]).filter(u=>u&&!u.down);
+    const zoom=REGIE_NAEHEN.mittel.zoom, sicht=tdmRegieSicht(basis).mittel*REGIE_REGELN.fahrtAnteil;
+    let gx=b.breite/2, gy=b.tiefe/2, weit=knapp||seg.weit||!leute.length;
+    if(leute.length){
+      gx=leute.reduce((s,u)=>s+u.x*mx,0)/leute.length; gy=leute.reduce((s,u)=>s+u.y*my,0)/leute.length;
+      if(leute.some(u=>Math.hypot(u.x*mx-gx,u.y*my-gy)>sicht))weit=true;
+      const ni=b.innen||0; gx=Math.max(ni,Math.min(b.breite-ni,gx)); gy=Math.max(ni,Math.min(b.tiefe-ni,gy));
+    }
+    const naehe=weit?"weit":"mittel", text=seg.text, ziel={gx,gy,figuren:seg.gruppe.slice()};
+    regieZ={aktuell:{naehe,ziel,text,grund:text,ortName:seg.ortName,etiketten:[],wichtigkeit:0,ereignisId:seg.id,seit:seg.von,art:"duell"},
+      letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe,ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
+    if(weit){ regieKam=null; return basis; }
+    if(!regieKam||regieKam.id==null||(regieKam.id!==seg.id&&Math.hypot(gx-regieKam.gx,gy-regieKam.gy)>sicht)){ regieKam={naehe,gx,gy,id:seg.id,sx:gx,sy:gy}; }
+    else{ regieKam.sx=gx; regieKam.sy=gy; regieKam.id=seg.id; const q=1-Math.exp(-dtU*TDM_DUELL.fahrtRate*1.6); regieKam.gx+=(gx-regieKam.gx)*q; regieKam.gy+=(gy-regieKam.gy)*q; }
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
   // Kamera des Duells: Ergebnis ist die abgeleitete Kamera oder die Totale `basis`. Zustand: regieDuell (Plan je Gefecht) und regieKam (Mitte) in 82-04.
   let tdmDuellGefecht=null, tdmDuellAbschnitte=[];
   function tdmDuellKamera(basis,uhr,dtU,knapp){
     if(tdmDuellGefecht!==regieEv){ tdmDuellGefecht=regieEv; tdmDuellAbschnitte=tdmDuellPlan(regieEv); }
     const seg=tdmDuellBei(tdmDuellAbschnitte,uhr), a=seg&&U[seg.a], z=seg&&U[seg.z];
+    if(seg&&seg.gruppe&&uhr<=seg.bis)return tdmAufbruchKamera(basis,uhr,dtU,knapp,seg);
     const alt=tdmDuellJetzt&&seg&&tdmDuellJetzt.seg===seg?tdmDuellJetzt.ort:[null,null];
     tdmDuellJetzt=seg&&a&&z?{seg,ort:[a.down?alt[0]:{x:a.x,y:a.y},z.down?alt[1]:{x:z.x,y:z.y}]}:null;
     const zoom=REGIE_NAEHEN.mittel.zoom, sicht=tdmRegieSicht(basis).mittel*REGIE_REGELN.fahrtAnteil;
@@ -121599,7 +121644,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const seit=Math.min(...gruppe.map(k=>k.sam.seit));
       if(zu||gruppe.length>=TDM_SAMMELN.genug||t-seit>=TDM_SAMMELN.maxTakte||!unterwegs(seit+TDM_SAMMELN.maxTakte)){
         for(const k of gruppe)k.sam=null;
-        if(gruppe.length>=2)ereignisse.push({typ:"sturm", side:s, wer:gruppe[0].idx, n:gruppe.length});
+        if(gruppe.length>=2)ereignisse.push({typ:"sturm", side:s, wer:gruppe[0].idx, n:gruppe.length, alle:gruppe.map(k=>k.idx)});
       }
     }
   }
@@ -121636,30 +121681,73 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
-  // <hash-aus> SAMMELN IM BILD (reine Anzeige): Ruf an der Figur, Bodenring um die Wartenden und ihr gemeinsamer Aufbruch.
+  // <hash-aus> SAMMELN IM BILD (reine Anzeige): Bodenring um die Wartenden, beim Aufbruch ein Ring unter jedem, der mitgeht. Immer hoechstens EINE Beschriftung
+  // fuer den Aufbruch ("ZUSAMMEN REIN!") oder die Wartenden ("SAMMELN n"), in der Farbe des eigenen Teams. Die Kamera dazu steckt in 82-09.
+  const TDM_STURM_SEK=2.8;   // Zuschauersekunden: so lange stehen Ringe und Ruf nach dem Aufbruch
   function tdmSamAnzeige(e,still){
-    if(still)return;
-    const Z=U[e.wer]; if(!Z)return;
-    if(e.typ==="sammeln"){ schwebe({x:Z.x,y:Z.y-42,txt:"Sammeln!",life:1.3,crit:true}); return; }
+    if(still||e.typ!=="sturm")return;
     const verein=VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite";
-    schwebe({x:Z.x,y:Z.y-42,txt:"Zusammen rein!",life:1.4,crit:true});
     feedEreignis(e.side,verein+" hat sich gesammelt und geht zu "+e.n+" gemeinsam vor.");
   }
-  // Die Wartenden des gezeigten Taktes: ein gemeinsamer Ring am Boden je Seite, beschriftet "SAMMELN n".
+  function tdmSamSchild(cx,y,txt,farbe,groesse){
+    ctx.font="800 "+groesse+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    const w=ctx.measureText(txt).width+18, h=groesse+8;
+    ctx.fillStyle="rgba(10,13,19,.92)"; ctx.fillRect(cx-w/2,y-h/2,w,h);
+    ctx.lineWidth=2; ctx.strokeStyle=farbe; ctx.strokeRect(cx-w/2,y-h/2,w,h);
+    ctx.fillStyle=farbe; ctx.fillText(txt,cx,y+1);
+  }
+  // Was in diesem Bild zu zeigen ist: der juengste noch sichtbare Aufbruch (mit seinem Alter 0..1) und die Wartenden je Seite.
+  function tdmSamStand(R){
+    const D=tdmTaktSek(R), tl=t-(R.tStart||0)-TDM_REPLAY_ANMARSCH; if(tl<0)return null;
+    const takte=R.g.gefecht.takte, takt=Math.min(takte.length,1+Math.floor(tl/D)), tk=takte[takt-1]; if(!tk)return null;
+    const fenster=TDM_STURM_SEK/Math.max(0.01,zeitFaktor());
+    let sturm=null, alter=0;
+    for(let i=takt-1;i>=0&&!sturm&&tl-i*D-0.02*D<=fenster;i--){
+      sturm=takte[i].ereignisse.find(e=>e.typ==="sturm"&&tl>=i*D+0.02*D)||null;
+      if(sturm)alter=(tl-i*D-0.02*D)/fenster;
+    }
+    const wartend=[0,1].map(s=>U.map((u,i)=>i).filter(i=>U[i].side===s&&!U[i].down&&tk.k[i]&&tk.k[i].sm));
+    return {sturm,alter,wartend};
+  }
+  // NUR BILD: wer gemeinsam wartet oder losgeht, wird quer zum Blick aufgefaechert, damit keiner den anderen verdeckt. Die Rechnung bleibt, wo sie ist;
+  // gegen Ende des Rufs laeuft der Versatz aus. Ergebnis je Figur (Objekt aus U) -> Bildpunkte waagerecht.
+  function tdmSamVersatz(kr){
+    const m=new Map(), R=tdmReplay; if(!kr||!R||!R.respawn||!tdmReplayAktiv())return m;
+    const z=tdmSamStand(R); if(!z)return m;
+    const faecher=(leute,f)=>{
+      const l=leute.map(i=>U[i]).filter(u=>u&&!u.down).map(u=>({u,x:kernPunkt(kr,u.x,u.y)[0]})).sort((a,b)=>a.x-b.x); if(l.length<2)return;
+      const mitte=l.reduce((a,o)=>a+o.x,0)/l.length, abstand=kr.ringRx*3.2;
+      l.forEach((o,i)=>m.set(o.u,(mitte+(i-(l.length-1)/2)*abstand-o.x)*f));
+    };
+    for(const l of z.wartend)faecher(l,1);
+    if(z.sturm&&z.sturm.alle)faecher(z.sturm.alle,Math.max(0,Math.min(1,(1-z.alter)/0.4)));
+    return m;
+  }
   function zeichneTdmSammeln(R,pkt){
-    const D=tdmTaktSek(R), tl=t-(R.tStart||0)-TDM_REPLAY_ANMARSCH; if(tl<0)return;
-    const takt=Math.min(R.g.gefecht.takte.length,1+Math.floor(tl/D)), tk=R.g.gefecht.takte[takt-1]; if(!tk)return;
+    const z=tdmSamStand(R); if(!z)return;
+    const kr=kernAktuell, versatz=tdmSamVersatz(kr), sturm=z.sturm;
+    const ort=(u)=>{ const p=pkt(u.x,u.y); return [p[0]+(versatz.get(u)||0),p[1]]; };
+    const hoch=kr&&kr.ringRx?kr.ringRx*7:100;   // das Schild steht ueber den Koepfen
+    ctx.save();
     for(let s=0;s<2;s++){
-      const orte=[]; U.forEach((u,i)=>{ if(u.side===s&&!u.down&&tk.k[i]&&tk.k[i].sm)orte.push(pkt(u.x,u.y)); });
+      const orte=z.wartend[s].map(i=>ort(U[i]));
       if(!orte.length)continue;
       const cx=orte.reduce((a,p)=>a+p[0],0)/orte.length, cy=orte.reduce((a,p)=>a+p[1],0)/orte.length;
       const rx=Math.max(34,...orte.map(p=>Math.abs(p[0]-cx)+30)), ry=Math.max(16,...orte.map(p=>Math.abs(p[1]-cy)+14));
-      ctx.save(); ctx.setLineDash([8,6]); ctx.lineWidth=3; ctx.strokeStyle=kampfSeitenFarbe(s); ctx.lineDashOffset=-jetztMs()/60;
+      ctx.setLineDash([8,6]); ctx.lineWidth=3; ctx.strokeStyle=kampfSeitenFarbe(s); ctx.lineDashOffset=-jetztMs()/60;
       ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
-      const txt="SAMMELN "+orte.length; ctx.font="800 15px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-      const w=ctx.measureText(txt).width+16, y=cy+ry+12;
-      ctx.fillStyle="rgba(10,13,19,.9)"; ctx.fillRect(cx-w/2,y-10,w,20); ctx.fillStyle="#f6e08a"; ctx.fillText(txt,cx,y+1); ctx.restore();
+      if(!sturm)tdmSamSchild(cx,Math.min(...orte.map(p=>p[1]))-hoch,"SAMMELN "+orte.length,kampfSeitenFarbe(s),15);
     }
+    if(sturm&&sturm.alle){
+      const orte=sturm.alle.map(i=>U[i]).filter(u=>u&&!u.down).map(ort);
+      if(orte.length){
+        const farbe=kampfSeitenFarbe(sturm.side), rx=kr&&kr.ringRx?kr.ringRx*1.5:24, ry=kr&&kr.ringRy?kr.ringRy*1.5:11;
+        for(const p of orte){ ctx.lineWidth=7; ctx.strokeStyle="rgba(8,10,14,.8)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,Math.PI*2); ctx.stroke(); ctx.lineWidth=4; ctx.strokeStyle=farbe; ctx.stroke(); }
+        const cx=orte.reduce((a,p)=>a+p[0],0)/orte.length;
+        tdmSamSchild(cx,Math.min(...orte.map(p=>p[1]))-hoch,"ZUSAMMEN REIN!",farbe,22);
+      }
+    }
+    ctx.restore();
   }
   // </hash-aus>
   // ===================================================================================
