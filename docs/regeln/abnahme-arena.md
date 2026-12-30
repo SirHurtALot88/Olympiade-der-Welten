@@ -408,3 +408,4 @@ Chris, 30.12., wörtlich: „wenn das schwächer team immer einzeln gekillt wird
 - Stempel `tdmFaellt` (Rückweg `OLY_TDM_FAELLT=alt`) und `tdmSammeln` (Rückweg `OLY_TDM_SAMMELN=alt`), nur neue Spiele. Baustein `arena-engine/82-12-tdm-fallen-sammeln.js`.
 - Fallen: Lebensvorsprung über dem Schnitt x0,25, Wucht-Vorsprung x1,3, Deckung 2, Grundleben 85. Eigene PP-Anker (`scripts/werte-tdm-respawn-anker.ts --faellt`).
 - Sammeln: in Unterzahl oder bei 3 Ausschaltungen Rückstand, höchstens 4 Takte (10 s), nicht in den letzten 30 s. Sammelnde und frisch Zurückgekehrte werden nicht angegriffen. Nach 5 Takten ohne Treffer gehen die Angreifer direkt auf ihr Ziel (gegen gegenseitiges Zurückweichen).
+- **Pp ≤25 nicht eingehalten, vorher wie nachher, Schlussmessung offen** (30.12., kleiner Lauf, zwei Saatstämme): 6 gegen 6 vorher 52,1 / 42,8, nachher 36,7 / 65,8; 3 gegen 3 vorher 68,0 / 39,8, nachher 42,1 / 34,1. Sonde: `scripts/miss-tdm-fallen-sammeln.mjs`.
