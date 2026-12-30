@@ -5,6 +5,8 @@ import { LeidenIcon } from "@/components/foundation/leiden";
 import "@/components/foundation/leiden/leiden.css";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import "@/components/foundation/verletzung/verletzungs-schaden.css";
+import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { deltaKlasse, deltaTon, formatDelta } from "@/components/foundation/broadcast/Delta";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ACHSEN, ATTRIBUT_LABEL } from "@/lib/foundation/spielerprofil-modell";
@@ -32,6 +34,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
   // Leiden des eigenen Spielers: welches Attribut ist wie stark vermindert.
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const leiden = leidenAnsichtFuer(modell.gameState, data.playerId, betrachterTeamId);
+  const schaeden = verletzungsSchaedenFuer(modell.gameState, data.playerId, betrachterTeamId);
   return (
     <Tafel titel="Attribute" rechts={<SkalaSchild skala="fest" name="Bereiche: Disziplinen · Attribute echt" />} testId="spielerprofil-attribute" className="sps-attribute">
       <div className="sps-vier">
@@ -53,6 +56,14 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                   <div key={attribut} className="sps-az" data-attribut={attribut}>
                     <span className="n">
                       {ATTRIBUT_LABEL[attribut]}
+                      {schaeden.map((s) => {
+                        const weg = s.attribute.find((a) => a.attribut === attribut && a.heute > 0);
+                        return weg ? (
+                          <span key={s.id} className="vschaden-attribut" title={`${s.titel}: −${zahl(weg.heute, 1)} Punkte, ${zahl(weg.bleibt, 1)} bleiben`} data-testid="verletzung-attribut">
+                            ✚
+                          </span>
+                        ) : null;
+                      })}
                       {(leiden.art === "bekannt" ? leiden.eintraege : []).map((e) => {
                         const weg = e.abzug.find((a) => a.attribut === attribut);
                         return weg ? (

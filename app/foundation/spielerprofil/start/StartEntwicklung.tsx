@@ -12,6 +12,7 @@ import { rundeSummentreu } from "@/lib/foundation/spielerprofil-verlaeufe";
 import { DeltaPfeil } from "./StartAttribute";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { zuwachsToepfeFuerSpieler } from "@/lib/training/zuwachs-toepfe-spieler";
 import type { ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 
@@ -136,6 +137,7 @@ export function StartEntwicklung({
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const leiden = leidenAnsichtFuer(modell.gameState, playerId, betrachterTeamId);
   const leidenPunkte = leiden.art === "bekannt" ? leiden.eintraege.flatMap((e) => e.abzug).reduce((summe, a) => summe + a.punkte, 0) : 0;
+  const verletzungsPunkte = verletzungsSchaedenFuer(modell.gameState, playerId, betrachterTeamId).reduce((summe, s) => summe + s.heute, 0);
   const eigen = betrachterTeamId != null && modell.gameState?.rosters.some((r) => r.playerId === playerId && r.teamId === betrachterTeamId) === true;
   const toepfe = useMemo(
     () => (eigen && !modell.nebel && modell.gameState ? zuwachsToepfeFuerSpieler(modell.gameState, playerId) : null),
@@ -221,6 +223,14 @@ export function StartEntwicklung({
                   <span>Leiden (heute)</span>
                   <b>
                     <DeltaPfeil wert={-leidenPunkte} />
+                  </b>
+                </div>
+              ) : null}
+              {verletzungsPunkte > 0 ? (
+                <div className="sps-zl" data-testid="spielerprofil-entwicklung-verletzung" title="Heutiger Abzug durch Verletzungen. Ein Teil kommt zurück, der Rest bleibt.">
+                  <span>Verletzung (heute)</span>
+                  <b>
+                    <DeltaPfeil wert={-verletzungsPunkte} />
                   </b>
                 </div>
               ) : null}

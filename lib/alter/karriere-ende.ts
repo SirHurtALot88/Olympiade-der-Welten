@@ -424,6 +424,7 @@ export function gebeWiedergeburten<T extends GameState>(saveId: string, gameStat
       leiden: undefined,
       leidenFrueher: undefined,
       attributAbzuege: undefined,
+      verletzungsSchaeden: undefined,
     });
     neueLaeufe.set(e.playerId, {
       playerId: e.playerId,

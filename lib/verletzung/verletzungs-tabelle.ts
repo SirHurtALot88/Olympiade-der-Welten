@@ -30,20 +30,20 @@ export type SchwereZeile = {
   pSchaden: number;
   /** Ab V4: Anteil des Primaerattributs, der verloren geht (Fassung 3: 8 / 21 / 42 %); das Zweitattribut verliert `ZWEITATTRIBUT_ANTEIL` davon. */
   anteilPrimaer: number;
-  /** Ab V4: Erholungsdauer nach der Rueckkehr in Spieltagen (Reha-Gebaeude verkuerzt ab V7). */
+  /** Erholungsdauer nach der Rueckkehr in Spieltagen (Chris 22.12.: 1 bis 3). */
   erholungSpieltage: number;
 };
 
 export const SCHWERE: Record<VerletzungsSchwere, SchwereZeile> = {
   leicht: { dauerMin: 1, dauerMax: 1, anteil: 0.7, pSchaden: 0, anteilPrimaer: 0, erholungSpieltage: 0 },
-  mittel: { dauerMin: 2, dauerMax: 3, anteil: 0.235, pSchaden: 0.12, anteilPrimaer: 0.08, erholungSpieltage: 10 },
-  schwer: { dauerMin: 4, dauerMax: 8, anteil: 0.05, pSchaden: 0.4, anteilPrimaer: 0.21, erholungSpieltage: 10 },
-  sehr_schwer: { dauerMin: 9, dauerMax: 16, anteil: 0.015, pSchaden: 0.75, anteilPrimaer: 0.42, erholungSpieltage: 20 },
+  mittel: { dauerMin: 2, dauerMax: 3, anteil: 0.235, pSchaden: 0.12, anteilPrimaer: 0.08, erholungSpieltage: 1 },
+  schwer: { dauerMin: 4, dauerMax: 8, anteil: 0.05, pSchaden: 0.4, anteilPrimaer: 0.21, erholungSpieltage: 2 },
+  sehr_schwer: { dauerMin: 9, dauerMax: 16, anteil: 0.015, pSchaden: 0.75, anteilPrimaer: 0.42, erholungSpieltage: 3 },
 };
 
-/** Ab V4: das Zweitattribut verliert die Haelfte des Primaerverlusts; die Haelfte des Verlusts kommt zurueck, die andere bleibt als Narbe; Streuung des Zufallsfaktors (Log-Normal). */
+/** Das Zweitattribut verliert die Haelfte des Primaerverlusts; 50 bis 100 % des Verlusts kommen zurueck (Chris 22.12.), der Rest bleibt; Streuung des Zufallsfaktors (Log-Normal). */
 export const ZWEITATTRIBUT_ANTEIL = 0.5;
-export const ERHOLBAR_ANTEIL = 0.5;
+export const ERHOLUNG_ANTEIL = { von: 0.5, bis: 1 } as const;
 export const SCHADEN_STREUUNG = 0.4;
 
 /** Wirkt die Schwere ab Moment als Ausscheiden (Beitrag danach 0), als halbe Leistung oder gar nicht? Ab V2 gelesen. */
