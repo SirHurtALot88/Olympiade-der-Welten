@@ -1753,7 +1753,7 @@
       // </hash-aus>
       // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
       else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&(spurtDrgAn()||sphDrgAn())&&spiIsoAn()){ /* Kamera zeigt das Band */ }
-      else if(kind==="mauersturm"){ /* Mauersturm (65-07): die Buehne zeigt es selbst, nur Spielverlauf und Hoehepunkte */ }
+      else if(kind==="mauersturm"||kind==="mauersturm-moment"){ /* Mauersturm (65-07): die Buehne zeigt es selbst, nur Spielverlauf und Hoehepunkte */ }
       else if(kind==="gitter"){ /* Hatz-Fallgitter: die Arena zeigt es selbst (65-03), hier nur Spielverlauf und Hoehepunkte */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);

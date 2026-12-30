@@ -502,6 +502,8 @@
   // Zieleinlauf), weil die Dosierung genau solche Ereignisse absichtlich selten und damit
   // bedeutsam macht. Kein neues Tracking, kein rr()-Aufruf -- reiner Leser von HIGHLIGHTS.
   function waehleSzeneDesSpielsGenerisch(){
+    // Mauersturm (65-07): lieber der letzte Absturz oder die letzte Ankunft als ein Fuehrungswechsel.
+    for(let i=HIGHLIGHTS.length-1;i>=0;i--)if(HIGHLIGHTS[i].kind==="mauersturm-moment")return HIGHLIGHTS[i];
     for(let i=HIGHLIGHTS.length-1;i>=0;i--){
       const h=HIGHLIGHTS[i];
       // die generische Sieg-/Endstand-Zeile jedes Chassis enthaelt immer "gewinnt " oder

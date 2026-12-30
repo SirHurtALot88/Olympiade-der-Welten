@@ -107942,17 +107942,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(MWB.vMS!==MS){ MWB.vMS=MS; MWB.vI=0; MWB.vFuehrt=-1; }
     const P=MS.protokoll||[];
     const name=(id)=>{ const q=mwbSpieler(id); return q?mwbKurz((q.k||q.werfer).u.n):"Der Schiri"; };
-    const melde=(seite,txt)=>feed(seite,txt,true,undefined,"mauersturm");
+    // Hoehepunkte sind nur Abstuerze und Ankuenfte (kind "mauersturm-moment", daraus waehlt 71-08 die Szene des Spiels) und Fuehrungswechsel; Treffer nur unter "Alles".
+    const melde=(seite,txt)=>feed(seite,txt,true,undefined,"mauersturm-moment"), treffer=(seite,txt)=>feed(seite,txt,false,undefined,"mauersturm");
     for(;MWB.vI<P.length;MWB.vI++){
       const e=P[MWB.vI];
-      if(e.art==="treffer")melde(e.schiri?-1:1-e.burg,(e.schiri?"Der Schiri":name(e.a))+" trifft "+name(e.z)+(MWB_WAFFE[e.waffe]?" ("+MWB_WAFFE[e.waffe]+")":"")+".");
+      if(e.art==="treffer")treffer(e.schiri?-1:1-e.burg,(e.schiri?"Der Schiri":name(e.a))+" trifft "+name(e.z)+(MWB_WAFFE[e.waffe]?" ("+MWB_WAFFE[e.waffe]+")":"")+".");
       else if(e.art==="sturz")melde(e.burg,name(e.a)+" stürzt ab.");
       else if(e.art==="abriss")melde(e.burg,name(e.a)+" reißt "+name(e.z)+" mit: Absturz am Seil.");
       else if(e.art==="oben")melde(e.burg,name(e.a)+" ist oben angekommen.");
     }
     const m=[0,1].map(b=>mwbStandSumme(MS.burgen[b])), d=m[0]-m[1];
     if(Math.abs(d)>=0.5){ const f=d>0?0:1;
-      if(f!==MWB.vFuehrt){ if(MWB.vFuehrt>=0)melde(f,"Führungswechsel: "+hudSeitenName(f)+" liegt jetzt vorn ("+mwbDe(m[f])+" zu "+mwbDe(m[1-f])+" m)."); MWB.vFuehrt=f; } }
+      if(f!==MWB.vFuehrt){ if(MWB.vFuehrt>=0)feed(f,"Führungswechsel: "+hudSeitenName(f)+" liegt jetzt vorn ("+mwbDe(m[f])+" zu "+mwbDe(m[1-f])+" m).",true,undefined,"mauersturm"); MWB.vFuehrt=f; } }
   }
   function mauersturmZeichnen(){
     if(!MS||!MS.burgen)return;
@@ -112702,7 +112703,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // </hash-aus>
       // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
       else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&(spurtDrgAn()||sphDrgAn())&&spiIsoAn()){ /* Kamera zeigt das Band */ }
-      else if(kind==="mauersturm"){ /* Mauersturm (65-07): die Buehne zeigt es selbst, nur Spielverlauf und Hoehepunkte */ }
+      else if(kind==="mauersturm"||kind==="mauersturm-moment"){ /* Mauersturm (65-07): die Buehne zeigt es selbst, nur Spielverlauf und Hoehepunkte */ }
       else if(kind==="gitter"){ /* Hatz-Fallgitter: die Arena zeigt es selbst (65-03), hier nur Spielverlauf und Hoehepunkte */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);
@@ -117706,6 +117707,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Zieleinlauf), weil die Dosierung genau solche Ereignisse absichtlich selten und damit
   // bedeutsam macht. Kein neues Tracking, kein rr()-Aufruf -- reiner Leser von HIGHLIGHTS.
   function waehleSzeneDesSpielsGenerisch(){
+    // Mauersturm (65-07): lieber der letzte Absturz oder die letzte Ankunft als ein Fuehrungswechsel.
+    for(let i=HIGHLIGHTS.length-1;i>=0;i--)if(HIGHLIGHTS[i].kind==="mauersturm-moment")return HIGHLIGHTS[i];
     for(let i=HIGHLIGHTS.length-1;i>=0;i--){
       const h=HIGHLIGHTS[i];
       // die generische Sieg-/Endstand-Zeile jedes Chassis enthaelt immer "gewinnt " oder

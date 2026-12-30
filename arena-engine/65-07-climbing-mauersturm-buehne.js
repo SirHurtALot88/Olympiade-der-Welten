@@ -667,17 +667,18 @@
     if(MWB.vMS!==MS){ MWB.vMS=MS; MWB.vI=0; MWB.vFuehrt=-1; }
     const P=MS.protokoll||[];
     const name=(id)=>{ const q=mwbSpieler(id); return q?mwbKurz((q.k||q.werfer).u.n):"Der Schiri"; };
-    const melde=(seite,txt)=>feed(seite,txt,true,undefined,"mauersturm");
+    // Hoehepunkte sind nur Abstuerze und Ankuenfte (kind "mauersturm-moment", daraus waehlt 71-08 die Szene des Spiels) und Fuehrungswechsel; Treffer nur unter "Alles".
+    const melde=(seite,txt)=>feed(seite,txt,true,undefined,"mauersturm-moment"), treffer=(seite,txt)=>feed(seite,txt,false,undefined,"mauersturm");
     for(;MWB.vI<P.length;MWB.vI++){
       const e=P[MWB.vI];
-      if(e.art==="treffer")melde(e.schiri?-1:1-e.burg,(e.schiri?"Der Schiri":name(e.a))+" trifft "+name(e.z)+(MWB_WAFFE[e.waffe]?" ("+MWB_WAFFE[e.waffe]+")":"")+".");
+      if(e.art==="treffer")treffer(e.schiri?-1:1-e.burg,(e.schiri?"Der Schiri":name(e.a))+" trifft "+name(e.z)+(MWB_WAFFE[e.waffe]?" ("+MWB_WAFFE[e.waffe]+")":"")+".");
       else if(e.art==="sturz")melde(e.burg,name(e.a)+" stürzt ab.");
       else if(e.art==="abriss")melde(e.burg,name(e.a)+" reißt "+name(e.z)+" mit: Absturz am Seil.");
       else if(e.art==="oben")melde(e.burg,name(e.a)+" ist oben angekommen.");
     }
     const m=[0,1].map(b=>mwbStandSumme(MS.burgen[b])), d=m[0]-m[1];
     if(Math.abs(d)>=0.5){ const f=d>0?0:1;
-      if(f!==MWB.vFuehrt){ if(MWB.vFuehrt>=0)melde(f,"Führungswechsel: "+hudSeitenName(f)+" liegt jetzt vorn ("+mwbDe(m[f])+" zu "+mwbDe(m[1-f])+" m)."); MWB.vFuehrt=f; } }
+      if(f!==MWB.vFuehrt){ if(MWB.vFuehrt>=0)feed(f,"Führungswechsel: "+hudSeitenName(f)+" liegt jetzt vorn ("+mwbDe(m[f])+" zu "+mwbDe(m[1-f])+" m).",true,undefined,"mauersturm"); MWB.vFuehrt=f; } }
   }
   function mauersturmZeichnen(){
     if(!MS||!MS.burgen)return;
