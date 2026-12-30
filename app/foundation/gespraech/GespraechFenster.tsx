@@ -137,7 +137,8 @@ export default function GespraechFenster({
             <b>{art.kopf}</b> {art.motto}
           </p>
         ) : null}
-        <blockquote>{eintrag.text?.[0]}</blockquote>
+        {(eintrag.text?.length ?? 0) > 1 ? <p className="gz-szene">{eintrag.text![0]}</p> : null}
+        <blockquote>{eintrag.text?.at(-1)}</blockquote>
       </aside>
 
       <main className="gz-mitte">
@@ -162,6 +163,7 @@ export default function GespraechFenster({
                     <span>
                       <b>{o.label}</b>
                       <small>{o.id === "gebaeude" ? `Trainingszentrum auf ${o.detail}.` : o.detail}</small>
+                      {o.satz ? <small className="gz-satz">{o.satz}</small> : null}
                     </span>
                     {folge || !bezahlbar ? (
                       <span className="gz-folge">
@@ -196,6 +198,7 @@ export default function GespraechFenster({
                 {gegeben?.detail ? <small>{gegeben.detail}</small> : null}
               </span>
             </div>
+            {gegeben?.reaktion ? <p className="gz-reaktion" data-testid="gespraech-reaktion">{gegeben.reaktion.text}</p> : null}
             <h4>Das ist passiert</h4>
             <div className="gz-marken">
               {eintrag.antwort?.wirkung.length ? (

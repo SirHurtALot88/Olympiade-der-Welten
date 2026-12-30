@@ -6865,6 +6865,8 @@ export type SeasonState = {
   ereignisse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EREIGNISSE: die Briefe und ihre Antworten (lib/ereignisse/typen.ts). */
   ereignisBuch?: import("@/lib/ereignisse/typen").EreignisBuch | null;
+  /** TEXTBAUSTEINE (30.12., lib/text/textbausteine.ts): gelesene Textbausteine je Bereich (Postfach: Team-ID). Nur Anzeige. */
+  textGedaechtnis?: Record<string, import("@/lib/text/textbausteine").TextGedaechtnis> | null;
   /** SCHICKSALSTAGE (lib/schicksal/schicksal-kern.ts): ausgerufene Weltereignisse, Wahl je Klub. */
   schicksal?: import("@/lib/schicksal/schicksal-kern").SchicksalStand | null;
   /** VERLETZUNGS_QUOTE (22.12., lib/resolve/verletzungs-quote.ts): Wechselliste der laufenden Saison. */

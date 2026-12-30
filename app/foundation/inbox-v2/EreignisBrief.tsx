@@ -338,6 +338,7 @@ export default function EreignisBrief({
                       {!bezahlbar ? <span className="ibx-mk ibx-krit">Kasse reicht nicht</span> : null}
                     </b>
                     {detail ? <small>{detail}</small> : null}
+                    {option.satz ? <small><i>{option.satz}</i></small> : null}
                     {marken.length ? (
                       <span className="ibx-fo">
                         {marken.map((m) => (
@@ -364,6 +365,8 @@ export default function EreignisBrief({
             <div className="ibx-wahl ibx-ev-gewaehlt">
               <b>{gewaehlteOption?.label ?? "Ohne Folge verfallen"}</b>
               {gewaehlteOption?.detail ? <small>{gewaehlteOption.detail}</small> : null}
+              {gewaehlteOption?.satz && eintrag.antwort.von === "mensch" ? <small data-testid="ereignis-satz">{gewaehlteOption.satz}</small> : null}
+              {gewaehlteOption?.reaktion ? <p data-testid="ereignis-reaktion">{gewaehlteOption.reaktion.text}</p> : null}
               <span className="ibx-ev-wirkung" data-testid="ereignis-wirkung">
                 <span>Das ist passiert</span>
                 {eintrag.antwort.wirkung.length ? (
