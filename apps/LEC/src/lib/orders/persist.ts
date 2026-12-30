@@ -3,6 +3,7 @@ import { matchSaleBySetCode, packCountOf, type OrderMeta, type SaleRow } from ".
 import { rarityFromTitle } from "../market/rarity";
 import { laterOf, recordPurchases } from "../billbee/purchases";
 import { archiviereBestellungen } from "./erstattungDb";
+import { sortimentVeraltet } from "../dashboard/sortimentCache";
 
 /** Ein Verkauf, dem ein Artikel zugeordnet ist (oder nicht: articleId null). */
 export interface ResolvedSale {
@@ -140,6 +141,8 @@ export async function applyStockChange(prisma: PrismaClient, articleId: string, 
   }
   if (hadApiRun) await prisma.stockMovement.create({ data: { articleId, before, after, ek: after > before && purchase?.ek != null && purchase.ek > 0 ? purchase.ek : null } });
   await prisma.article.update({ where: { id: articleId }, data: { stock: after, ...(after > before ? { reorderedAt: null, reorderedQty: null, reorderedEk: null } : {}) } });
+  // Bestand geändert (Verkauf, Zugang): Artikelansicht und Sortiment rechnen frisch, nicht den bis zu 15 Minuten alten Zwischenspeicher zeigen (Chris 30.12.2026).
+  sortimentVeraltet();
 }
 
 export const KAEUFER_KEY = "bestellungen.kaeufer";
