@@ -362,6 +362,7 @@
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
   function hkIsoStellung(u){
+    const vm=hkVmStellung(u); if(vm)return vm;   // 34-06: Verletzten und Gegner freistellen
     if(!stehtImTor(u))return null;
     const tx=korbXVon(1-u.side), x=tx+(tx<MID?1:-1)*HK_TW_TIEFE;
     return Math.hypot(u.x-x,u.y-H/2)>70?{x,y:H/2}:null;
@@ -635,7 +636,7 @@
   }
   const hkIsoGanz=()=>hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
-  const hkIsoWortFuer=(t)=>t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
+  const hkIsoWortFuer=(t)=>hkVmWortWeg()?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
   function hkIsoTorWort(f,q){
     if(f.txt!=="TOR!")return null;
@@ -661,6 +662,6 @@
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
     T:30, Tmin:11, fig:1.15, get rand(){ if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkVmFokus()?1.9:hkDsZoom(),blass:hkDsBlass,platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
