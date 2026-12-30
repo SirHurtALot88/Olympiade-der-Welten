@@ -13597,6 +13597,79 @@ function hypot(...werte) {
   function chaStoss(u,ziel){ const e=chaStand.get(u); if(!e)return 1; let f=1+(e.agg-50)/CHA.wesen.stossAgg; if(e.folgt&&e.an==="jagd"&&e.beute===ziel)f*=1.5; return f; }
   // Name -> Zahl fuer den Wurf (Laeufer haben keine feste Kaempfer-Nummer)
   function chaNamenZahl(n){ let h=0; const s=String(n||""); for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))|0; return h; }
+  // ==================== CHARAKTER: ALLE NEUN WERTE (30.12., Chris: "Prio"): WER SIND SIE, UND WAS TUN SIE DESHALB ====================
+  // Regel: docs/regeln/charakter-anweisungen.md (Abschnitt "Neun Werte"). Gemeinsamer Baustein, je Disziplin ein kleiner Anschluss (heute nur TDM, 82-01/82-02/82-05).
+  // GRUNDREGEL (persoenlichkeit-kern): Persoenlichkeit bestimmt, WAS jemand tut, nie WIE GUT. Also nur Entscheidungen (Ziel, Abdrehen, Zoegern, Prahlen, Decken, Dreck), keine Zahl auf Wucht oder Deckung.
+  // AGG, TEA, PRO wirken schon ueber 20-06 (Angreifen/Rempeln, Schuetzen/Heilen, Folgen). Neu: EHR, NER, FAI, LOY, RAM, FUE.
+  // Stempel: Umschlag `charakterNeun` (nur Spiele, die damit angelegt wurden). Ohne ihn ist jeder Zuschlag 0 und jeder Faktor 1. Zufall nur ueber den Wuerfel des Gefechts (kein rr()).
+  const CHN=Object.freeze({
+    auffaellig:0.26,          // ab 63 bzw. unter 37 (wie PERSOENLICHKEIT_AUFFAELLIG)
+    ziel:Object.freeze({ehr:0.6, ram:0.55, fai:0.35, faiWankt:0.4, fue:0.45}),
+    fuehrerNah:180,           // px: nur wer den Anfuehrer neben sich hat, hoert ihn
+    rueckzug:Object.freeze({ner:0.35, loy:0.3, ehr:0.2}),
+    zoegern:Object.freeze({p:0.3, pause:6, druckStand:0.5, druckNah:140}),
+    pose:Object.freeze({p:0.45, pause:24}),
+    schutz:Object.freeze({loy:0.6, freund:0.4}),
+    dreck:Object.freeze({fai:0.3, agg:0.1, pro:0.1}),
+    melden:3                  // hoechstens eine Entscheidungs-Meldung alle 3 Takte im ganzen Gefecht (weniger hektisch)
+  });
+  function chaNeunAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.charakter==="neu"&&f.charakterNeun==="neu"; }
+  const chaNeunStand=new WeakMap();   // Figur -> {z, zoegerBis, stehtTakt, gemeldet}
+  let chaNeunLetzte=-99;
+  const chaNeunStart=()=>{ chaNeunLetzte=-99; };
+  function chaNeunSetzen(u,p){
+    if(!chaNeunAn())return null;
+    const z={}; for(const k of ["AGG","PRO","EHR","NER","FAI","LOY","TEA","RAM","FUE"])z[k]=Math.max(-1,Math.min(1,(chaWert(p,k)-50)/50));
+    const e={z, zoegerBis:0, poseBis:0, stehtTakt:-1, gemeldet:new Set()}; chaNeunStand.set(u,e); return e;
+  }
+  const chaNeunVon=(u)=>chaNeunStand.get(u)||null;
+  // WARTET AUF DIE ANDEREN (+) ODER RENNT ALLEIN LOS (-): fuer das Sammeln vor dem Angriff (eigener Auftrag), -1..1.
+  function chaNeunWartet(u){ const e=chaNeunStand.get(u); if(!e)return 0; const z=e.z; return Math.max(-1,Math.min(1,(z.TEA+z.PRO+0.5*z.FUE-z.AGG-z.EHR-0.5*z.RAM)/3)); }
+  // Wer fuehrt: die auffaellig fuehrungsstarke Figur derselben Seite (stehend), sonst niemand. `lebt` sagt, wer noch steht.
+  function chaNeunFuehrer(seite){
+    let best=null, bw=CHN.auffaellig;
+    for(const u of seite){ const e=chaNeunStand.get(u); if(e&&e.z.FUE>=bw){ bw=e.z.FUE; best=u; } }
+    return best;
+  }
+  // ZIELWAHL: Zuschlag je Anlass. `l` = {angeschlagen 0..1, stern 0..1, meute (Mitspieler schon dran), wankt, gerufen (Ziel des Anfuehrers in der Naehe)}.
+  function chaNeunZiel(u,l){
+    const e=chaNeunStand.get(u); if(!e)return null;
+    const z=e.z, W=CHN.ziel;
+    const ehrgeiz=l.angeschlagen>0.5?W.ehr*Math.max(0,z.EHR)*l.angeschlagen:0;                  // Ehrgeizige wollen den Abschluss
+    const rampe=W.ram*z.RAM*(l.stern-0.5);                                                     // Rampenlicht sucht den Staerksten, die Scheuen meiden ihn
+    const fair=-W.fai*z.FAI*Math.min(2,l.meute)-(l.wankt?W.faiWankt*z.FAI:0);                  // faire stuerzen sich nicht zu dritt auf einen, unfaire gern
+    const fuehrt=l.gerufen?W.fue*(0.6+0.4*Math.max(0,(z.TEA+z.PRO)/2)):0;                      // "Auf den da!"
+    return {u:ehrgeiz+rampe+fair+fuehrt, teile:{ehrgeiz, rampe, fair, fuehrt}};
+  }
+  // ABDREHEN: Faktor auf die Schwelle, ab der man sich zurueckzieht (>1 = frueher). Nervoese frueher; Treue bleiben bei ihren Leuten, Ehrgeizige noch etwas laenger.
+  function chaNeunRueckzug(u,kamerad){
+    const e=chaNeunStand.get(u); if(!e)return 1;
+    const z=e.z, R=CHN.rueckzug;
+    return (1-R.ner*z.NER)*(kamerad?1-R.loy*Math.max(0,z.LOY):1)*(1-R.ehr*Math.max(0,z.EHR));
+  }
+  // ZOEGERN: nervoese Figuren unter Druck verlieren manchmal einen Zug (Schwaeche).
+  function chaNeunZoegert(u,t,druck,wurf){
+    const e=chaNeunStand.get(u); if(!e||!druck||t<=e.zoegerBis||e.z.NER>-CHN.auffaellig)return false;
+    if(wurf>=CHN.zoegern.p*-e.z.NER)return false;
+    e.zoegerBis=t+CHN.zoegern.pause; e.stehtTakt=t; return true;
+  }
+  // PRAHLEN: Rampenlicht-Typen lassen sich nach einem Ausschalten feiern und setzen den naechsten Zug aus (Profis eher nicht).
+  function chaNeunPose(u,t,wurf){
+    const e=chaNeunStand.get(u); if(!e||e.z.RAM<CHN.auffaellig||t<=e.poseBis)return false;
+    if(wurf>=CHN.pose.p*e.z.RAM*(1-0.5*Math.max(0,e.z.PRO)))return false;
+    e.stehtTakt=t+1; e.poseBis=t+CHN.pose.pause; return true;
+  }
+  const chaNeunSteht=(u,t)=>{ const e=chaNeunStand.get(u); return !!e&&e.stehtTakt===t; };
+  // DECKEN: Treue werfen sich eher dazwischen, erst recht fuer Freunde.
+  function chaNeunSchutz(u,freund){ const e=chaNeunStand.get(u); if(!e)return 1; const l=e.z.LOY; return Math.max(0.4,1+CHN.schutz.loy*l+(freund?CHN.schutz.freund*Math.max(0,l):0)); }
+  // DRECK: Zuschlag auf die Foul-Neigung (Fairness vor allem).
+  function chaNeunDreck(u){ const e=chaNeunStand.get(u); if(!e)return 0; const D=CHN.dreck; return -D.fai*e.z.FAI+D.agg*e.z.AGG-D.pro*e.z.PRO; }
+  // MELDUNG fuer die Anzeige: je Figur und Anlass einmal je Spiel, hoechstens alle `melden` Takte (ausser `immer`: was einen Zug kostet, sieht man jedes Mal).
+  function chaNeunMelden(ereignisse,u,wer,art,t,ziel,immer){
+    const e=chaNeunStand.get(u); if(!e)return;
+    if(!immer){ if(e.gemeldet.has(art)||t-chaNeunLetzte<CHN.melden)return; e.gemeldet.add(art); chaNeunLetzte=t; }
+    ereignisse.push({typ:"wesen", wer, art, ...(ziel!=null?{ziel}:{})});
+  }
   // ==================== DIRTY-SPORT-BAUSTEIN (27.12.): STOSSEN, RANGELN, DUELL, BESCHUETZEN ====================
   // Einmal gebaut, fuer alle Disziplinen. Anschluss (sechs Fragen): docs/regeln/dirty-sport.md. Zahlen und Woerter stehen NUR hier; das Bild dazu in 20-08.
   // SPIELER SUCHEN DIE KONFRONTATION SELBST (Chris 27.12.): jeder hat eine STREITLUST aus Persoenlichkeit und Eigenschaften (kein neuer Wert). Er sucht Streit und laeuft zum
@@ -52010,6 +52083,137 @@ function hypot(...werte) {
     }
   }
   // </hash-aus>
+  // <hash-aus> ================== WERTE SICHTBAR (30.12., Chris: „alle Disziplinen, alle Stats auch nutzen") ==================
+  // Reine Anzeige: welcher Wert entscheidet gerade? Liest nur bereits Enthuelltes und den Attributbogen, kein rr(), kein Feld an
+  // Teilnehmern. HOECHSTENS EINE Aussage gleichzeitig, danach eine Pause. Gelungen = gruen mit Haken, misslungen = rot mit Kreuz.
+  const WSI=Object.freeze({dauerS:2.8, pauseS:3.2, ruheS:6});
+  // Dieselben Namen wie in der Spielerakte (PROGRESSION_ATTRIBUTE_LABEL, lib/training/klassen-texte.ts; der Test
+  // tests/arena-werte-schild-namen.test.ts haelt beide gleich). Die Saetze bleiben deutsch.
+  const WSI_NAMEN=Object.freeze({intelligence:"Intelligence", awareness:"Awareness", determination:"Determination", will:"Will",
+    dexterity:"Dexterity", charisma:"Charisma", health:"Health", stamina:"Stamina"});
+  const wsiBogen=new WeakMap();
+  function wsiWert(u,k){
+    let a=wsiBogen.get(u);
+    if(!a){ const p=(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); a=(p&&p.a)||{}; wsiBogen.set(u,a); }
+    const v=a[k]; return typeof v==="number"&&isFinite(v)?v:50;
+  }
+  const wsiSt={akt:null, frei:0, t:0, gesehen:new Set(), gesagt:new Set(), zahl:Object.create(null)};
+  // Laeuft die Buehne rueckwaerts (neues Spiel, Zurueckspulen), faengt alles von vorn an.
+  function wsiUhr(){
+    if(buehneT<wsiSt.t-0.001){ wsiSt.akt=null; wsiSt.frei=0; wsiSt.gesehen.clear(); wsiSt.gesagt.clear(); wsiSt.zahl=Object.create(null); }
+    wsiSt.t=buehneT;
+  }
+  // Die laufende Aussage {u,attr,gut,satz,t0,q} oder null.
+  function wsiAktiv(){
+    wsiUhr();
+    const m=wsiSt.akt; if(!m||done)return null;
+    const q=buehneT-m.t0; if(q<0||q>=WSI.dauerS)return null;
+    m.q=q; return m;
+  }
+  // `liste`: Kandidaten {u,attr,gut,satz,prio,key}. Jeder `key` wird nur einmal geprueft; gezeigt wird der deutlichste, seltene Werte zuerst.
+  // Dieselbe Aussage ueber dieselbe Figur faellt nur einmal je Spiel; Alltaegliches (prio unter 5) erst nach laengerer Ruhe.
+  function wsiMelde(liste){
+    wsiUhr();
+    const frisch=liste.filter(c=>c&&!wsiSt.gesehen.has(c.key));
+    for(const c of frisch)wsiSt.gesehen.add(c.key);
+    if(!running||done||buehneT<wsiSt.frei||!frisch.length)return;
+    let best=null, bv=-1e9;
+    for(const c of frisch){ if(wsiSt.gesagt.has(c.u.id+"|"+c.satz)||(c.prio<5&&buehneT<wsiSt.frei+WSI.ruheS))continue; const v=c.prio+Math.abs(wsiWert(c.u,c.attr)-55)/10-(wsiSt.zahl[c.attr]||0)*1.5; if(v>bv){ bv=v; best=c; } }
+    if(!best)return;
+    wsiSt.gesagt.add(best.u.id+"|"+best.satz); wsiSt.akt={...best, t0:buehneT+(best.spaeter||0), q:0}; wsiSt.zahl[best.attr]=(wsiSt.zahl[best.attr]||0)+1;
+    wsiSt.frei=buehneT+(best.spaeter||0)+WSI.dauerS+WSI.pauseS;
+  }
+  // Zonen, in die kein Schild ragt: Spielstand mit Uhr oben Mitte, die Teamkarten oben links und rechts.
+  const wsiSperren=()=>[{x:W/2-190,y:0,w:380,h:96},{x:0,y:0,w:250,h:86},{x:W-250,y:0,w:250,h:86}];
+  // DAS SCHILD (Regeln: docs/regeln/werte-sichtbar.md), in Bildschirm-Pixeln. (ax, ay) = Scheitel der Figur, zu der es gehoert.
+  // Oben "✓/✗ WERT", darunter "Name: Satz"; ein Zeiger fuehrt bis an den Kopf. Plaetze in dieser Reihenfolge: ueber dem Kopf,
+  // rechts, links daneben, darunter. Genommen wird der erste, der ganz in `F` {l,r,o,u} liegt und keine Sperrzone {x,y,w,h}
+  // (Spielstand, Tafeln, Zahlen) beruehrt.
+  function wsiSchild(ax,ay,m,k,F,sperr,breit){
+    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr].toUpperCase(), text=String(m.u.n||"?")+": "+m.satz;
+    const gross="800 "+19*k+"px 'Barlow Condensed',sans-serif", klein="700 "+16*k+"px 'Barlow Condensed',sans-serif";
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=gross; const w1=ctx.measureText(kopf).width;
+    ctx.font=klein; const w=Math.max(w1,ctx.measureText(text).width)+20*k, h=44*k;
+    const s2=Math.max(34*k,(breit||0)+14*k);   // neben der Figur: an ihrer Breite vorbei, sonst deckt das Schild sie zu
+    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax-s2-w,ay-h-18*k],[ax+s2,ay-h-18*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
+    const frei=([x,y])=>x>=F.l&&x+w<=F.r&&y>=F.o&&y+h<=F.u&&!(sperr||[]).some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y);
+    let o=orte.find(frei);
+    if(!o)o=[Math.max(F.l,Math.min(F.r-w,ax-w/2)),Math.max(F.o,Math.min(F.u-h,ay-h-18*k))];
+    const x=o[0], y=o[1];
+    // Zeiger: vom Rand des Schilds bis an den Scheitel
+    const px=Math.max(x+8*k,Math.min(x+w-8*k,ax)), py=Math.max(y,Math.min(y+h,ay)), tx=ax, ty=ay+2*k;
+    ctx.lineCap="round"; ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=6*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.strokeStyle=rand; ctx.lineWidth=3*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.fillStyle=rand; ctx.beginPath(); ctx.arc(tx,ty,4.5*k,0,6.2832); ctx.fill();
+    ctx.fillStyle="rgba(10,13,20,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x,y,w,h);
+    ctx.font=gross; ctx.fillStyle=rand; ctx.fillText(kopf,x+w/2,y+13*k);
+    ctx.font=klein; ctx.fillStyle="#f2efe6"; ctx.fillText(text,x+w/2,y+31*k);
+    ctx.restore();
+  }
+
+  // HALTUNG (nur aus vorhandenen Bildern): die ganze Figur kippt um ihre Fuesse. `vor` = Richtung zum Tisch (+1 rechts, -1 links).
+  // Gelungen: beugt sich vor und federt (Charisma: huepft). Misslungen: sackt zurueck und wird kleiner; Nerven (Wille, Geschick,
+  // Charisma) zittern und schuetteln sich sichtbar.
+  function wsiKippe(m,vor){
+    const q=m.q, e=Math.max(0,Math.min(1,q/0.3,(WSI.dauerS-q)/0.3));
+    const nerv=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
+    if(m.gut)return {a:vor*0.24*e, sy:1, dx:0, dy:-Math.abs(Math.sin(q*7))*(m.attr==="charisma"?12:4)*e};
+    if(nerv)return {a:Math.sin(q*24)*0.16*e, sy:1-0.06*e, dx:Math.sin(q*41)*4*e, dy:0};
+    return {a:-vor*0.26*e, sy:1-0.14*e, dx:0, dy:3*e};
+  }
+  // Zeichnet `bild()` mit der Kippe um den Fusspunkt (fx, fy).
+  function wsiGekippt(t,fx,fy,bild){
+    if(!t){ bild(); return; }
+    ctx.save(); ctx.translate(fx+t.dx,fy+t.dy); ctx.rotate(t.a); ctx.scale(1,t.sy); ctx.translate(-fx,-fy); bild(); ctx.restore();
+  }
+
+  // ---------------- Speed-Schach: was der letzte enthuellte Zug von `u` ueber einen Wert erzaehlt ----------------
+  const wsiSatz=(u,attr,gut,satz,prio,key)=>({u,attr,gut,satz,prio,key});
+  function wsiSchachZug(art,u,key){
+    const r=u.runden[u.aktuell]; if(!r||r.gestoert)return [];
+    const gut=r.ereignis===art.erfolgWort, lokal=bnLokal(art,u.aktuell), NB=bnBlockN(art);
+    const v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    const W=(k)=>wsiWert(u,k), aus=[];
+    const nimm=(attr,g,satz,prio)=>aus.push(wsiSatz(u,attr,g,satz,prio,key+":"+attr));
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S){
+      if(gut&&W("will")>=58)nimm("will",true,"ruhige Hand in Zeitnot",9);
+      if(!gut&&W("will")<55)nimm("will",false,"die Hand zittert",9);
+      if(gut&&W("dexterity")>=68)nimm("dexterity",true,"blitzschnell an der Uhr",8);
+      if(!gut&&W("dexterity")<48)nimm("dexterity",false,"stößt fast eine Figur um",8);
+    }
+    const stark=W("intelligence")>=W("awareness")?"intelligence":"awareness";
+    const schwach=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    if(lokal>=2&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=30){
+      if(gut&&W(stark)>=55)nimm(stark,true,stark==="intelligence"?"sieht die Gabel kommen":"hat die Drohung gesehen",8);
+      if(!gut&&W(schwach)<60)nimm(schwach,false,schwach==="intelligence"?"rechnet falsch":"übersieht die Dame",8);
+      for(const c of aus)if(c.prio===8&&c.attr!=="dexterity")c.spaeter=2.2;   // erst nach dem grossen KIPP-ZUG-Banner: nur eine Aussage zugleich
+    } else {
+      if(gut&&W(stark)>=72)nimm(stark,true,stark==="intelligence"?"rechnet drei Züge voraus":"liest das ganze Brett",4);
+      if(!gut&&W(schwach)<45)nimm(schwach,false,schwach==="intelligence"?"verrechnet sich":"übersieht eine Figur",4);
+    }
+    if(v<=-60&&lokal>=5){
+      if(gut&&W("determination")>=60)nimm("determination",true,"gibt noch nicht auf",7);
+      if(!gut&&W("determination")<48)nimm("determination",false,"winkt innerlich ab",7);
+    }
+    if(lokal>=NB-3){
+      if(!gut&&W("will")<48)nimm("will",false,"wird müde",6);
+      if(gut&&W("will")>=72)nimm("will",true,"hält die Spannung",5);
+      if(gut&&W("determination")>=72)nimm("determination",true,"beißt sich fest",5);
+    }
+    if(gut&&v>=50&&W("charisma")>=62)nimm("charisma",true,"grinst den Gegner an",5);
+    if(!gut&&v<=-50&&W("charisma")<40)nimm("charisma",false,"wirkt verunsichert",3);
+    return aus;
+  }
+  // Die Nahaufnahme (46-20: Fehlgriff, Zeitnot, Zoegern) benennt immer den Wert dahinter.
+  function wsiSchachNah(n){
+    const u=n.u, W=(k)=>wsiWert(u,k);
+    if(n.art==="zeitnot")return W("will")>=55?wsiSatz(u,"will",true,"Zeitnot, aber ruhige Hand"):wsiSatz(u,"will",false,"Zeitnot, die Hand zittert");
+    if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
+    const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
   // docs/design/showcase-talentshow-konzept-17-09.md, Abschnitt 5, "PR S0 — Geruest und
   // Act-Ableitung". Diese PR ist die erste von vieren (S0-S3) und baut NUR das Geruest:
@@ -58948,6 +59152,24 @@ function hypot(...werte) {
     }catch(e){ /* Leinwand gesperrt oder noch nichts geladen: alter Anker */ }
     return null;
   }
+  // Scheitel: oberste deckende Zeile relativ zum Zeichenanker, wie sciSohle (fuer das Werte-Schild, 45-18).
+  const sciScheitel=new Map();
+  function sciKopf(u,k8){
+    const key=u.n+"|"+k8+"|"+(pixelFigurBereit(u.n)?1:0); let t=sciScheitel.get(key);
+    if(t===undefined){
+      t=null;
+      try{
+        const n=192, c=document.createElement("canvas"); c.width=n; c.height=n;
+        const g=c.getContext("2d",{willReadFrequently:true}), jubel=u.vizJubel; u.vizJubel=false;
+        try{ zeichneSpriteKoerper(g,u,96,120,false); } finally{ u.vizJubel=jubel; }
+        const d=g.getImageData(0,0,n,n).data;
+        for(let y=0;y<n&&t==null;y++){ let z=0; for(let x=60;x<132;x++)if(d[(y*n+x)*4+3]>200)z++; if(z>=3)t=y-120; }
+      }catch(e){}
+      sciScheitel.set(key,t);
+    }
+    const sohle=sciSohle(u,k8), anker=sohle==null?-19:1-sohle;
+    return (anker+(t==null?-50:t))*SCI.FIG*sciMass(u);
+  }
   // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
   function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
@@ -59155,6 +59377,14 @@ function hypot(...werte) {
   }
   // Ein Brett mit beiden Figuren und Namensschildern, relativ zur Tischmitte am Boden (bei Zoom 1).
   const SCI_EINHEIT=Object.freeze({x:190,oben:172,unten:112});
+  // Die Tischplatte als Sperrzone fuers Werte-Schild: die Raute in acht waagerechten Streifen.
+  function sciSperrBrett(t,P,bild){
+    const h=SCI.S/2+SCI.RAND, e=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>bild(P(t.x+x,t.y+y,SCI.TISCH)));
+    const xs=e.map(q=>q[0]), ys=e.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const w=x1-x0, ho=(y1-y0)/8, aus=[];
+    for(let i=0;i<8;i++){ const b=w*Math.min(1,1-Math.min(Math.abs(2*i/8-1),Math.abs(2*(i+1)/8-1))); aus.push({x:x0+(w-b)/2,y:y0+i*ho,w:b,h:ho}); }
+    return aus;
+  }
   function sciTischPlatz(anzahl){
     const d=SCI.PAAR/2;
     return anzahl>1?[{x:-d,y:d},{x:d,y:-d}]:[{x:0,y:0}];
@@ -59324,6 +59554,14 @@ function hypot(...werte) {
       return {t,a,b,st,zug,ende,endeP,blatt,note};
     });
     const blasen=[], nervListe=[];
+    // Werte sichtbar (45-18): aus dem gerade ausgefuehrten Zug der gezeigten Bretter; hoechstens eine Aussage.
+    if(!szene&&!gross)wsiMelde(gezeigt.flatMap(G=>{
+      if(!G.zug||G.zug.p<1||G.ende||(fokusI>=0&&G.t.i!==fokusI))return [];   // nur, was die Kamera gerade zeigt
+      const u=G.st.halb%2===1?G.a:G.b;
+      return wsiSchachZug(art,u,G.t.i+":"+G.st.partieNr+":"+G.st.halb);
+    }));
+    const wsi=szene||gross?null:wsiAktiv();
+    let wsiOrt=null;
     for(const G of gezeigt.slice().sort((p,q)=>(p.t.x+p.t.y)-(q.t.x+q.t.y))){
       const {t,a,b,st,zug,ende,endeP,blatt,note}=G;
       const mitte=P(t.x,t.y,SCI.TISCH), licht=sciMomentStaerke(t.i);
@@ -59347,10 +59585,12 @@ function hypot(...werte) {
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
-        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
+        const h=!o&&!ende&&wsi&&wsi.u===u?wsiKippe(wsi,seite===0?1:-1):null;
+        const x=q[0]+(o?o.dx||0:h?0:zittern), y=q[1]+(o?o.dy||0:0);
+        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else wsiGekippt(h,x,y,()=>sciFigur(u,x,y,k8,farben[seite],jubel(seite)));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
+        else if(h){ const hy=sciKopf(u,k8)*h.sy; wsiOrt=[x+h.dx-hy*Math.sin(h.a),y+h.dy+hy*Math.cos(h.a)]; }
+        else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -59379,13 +59619,12 @@ function hypot(...werte) {
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
-        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        wsiOrt=[q[0],q[1]+sciKopf(gross.u,s?3:0)];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene||gross?[]:gezeigt){
+    for(const G of szene||gross||wsi?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -59417,6 +59656,9 @@ function hypot(...werte) {
     });
     if(!szene&&!fiImHud())sciBrettListe(art,paare,farben);
     schDsKopf(szene,F,farben);
+    // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
+    const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:8,r:fiImHud()?W-8:F.r,o:8,u:F.u-SCI.TAFEL_H-6},wsiSperren().concat(fiImHud()?[{x:0,y:0,w:SEITEN_RAND_L,h:SEITEN_UNTEN_L},{x:W-SEITEN_RAND_R,y:0,w:SEITEN_RAND_R,h:SEITEN_UNTEN_R}]:[],gezeigt.flatMap(G=>sciSperrBrett(G.t,P,bild)))); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
@@ -59431,6 +59673,7 @@ function hypot(...werte) {
     ctx.restore();
   }
   function sondenSchachIso(){ return {
+    wsiStand:()=>{ const m=wsiAktiv(); return m?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz, t:buehneT}:null; },
     schachBild:(m)=>{ const vorher=sciWunsch; sciWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     schachIsoStand:()=>{ if(!schachIsoAktiv()||!TEILNEHMER.length)return null;
       const w=schachWelleJetzt(), bretter=w?w.bretter:[schachFokus];
@@ -116272,6 +116515,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const standMax=Math.max(...feinde.map(B=>B.stand))||1;
     const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
     let best=null, bestWert=-Infinity;
+    // NEUN WERTE (20-10): Anfuehrer der eigenen Seite in Hoerweite; sein Ziel vom letzten Takt ist der Zuruf.
+    const chn=chaNeunVon(A), fuehrer=chn?chaNeunFuehrer(verbuendete):null, hoert=fuehrer&&kzwDist(A,fuehrer)<=CHN.fuehrerNah;
+    let ohne=null, ohneWert=-Infinity, teileBest=null, teileOhne=null;
     feinde.forEach((B,i)=>{
       const naehe=1-Math.min(1,d[i]/K.naehe);
       const ang=1-B.stand/Math.max(1e-9,B.stand0);
@@ -116336,9 +116582,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art==="mini-dm"&&A.rolle==null&&A.beziehung)wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // Sozial-Baustein: Freund als Gegner weniger gern, Rivale lieber (nur mit Stempel gesetzt)
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
-      if(wk>bestWert){ bestWert=wk; best=B; }
+      let z=null;
+      if(chn){
+        z=chaNeunZiel(A,{angeschlagen:ang, stern:staerke, meute:verbuendete.filter(C=>C.kzwZiel===B.kzwI).length, wankt:B.stand<B.stand0*0.3, gerufen:!!hoert&&fuehrer.kzwZiel===B.kzwI});
+        if(wk>ohneWert){ ohneWert=wk; ohne=B; teileOhne=z.teile; }
+        wk+=z.u;
+      }
+      if(wk>bestWert){ bestWert=wk; best=B; teileBest=z&&z.teile; }
     });
-    return {ziel:best, schwach:false};
+    let grund=null;
+    if(chn&&best!==ohne&&teileBest){   // der Charakter hat die Wahl gedreht: der groesste Anteil ist der Anlass
+      let art=null, mw=0; for(const k in teileBest){ const d2=teileBest[k]-teileOhne[k]; if(d2>mw){ mw=d2; art=k; } }
+      if(art==="fair"&&chn.z.FAI<0)art="meute";
+      if(art)grund={art, fuehrer:art==="fuehrt"?fuehrer:null};
+    }
+    return grund?{ziel:best, schwach:false, grund}:{ziel:best, schwach:false};
   }
   // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
   function chaZiel(A,B,d,alle){
@@ -116403,11 +116661,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const bedrohung=Math.min(1,0.6*E.length);
         const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
         const risiko=L.risiko*(1-D.stand/D.stand0)*4;
-        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
+        const u=lage*neig("schuetzen",D)*chaNeunSchutz(D,kzwBeziehung(D,W)>0)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
         if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
       }
       const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
-      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      if(best&&bestU>uAng){ if(chaNeunVon(D)&&chaNeunVon(D).z.LOY>=CHN.auffaellig)x.treu=true; x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
       else D.kzwSchutzFuer=null;
     }
   }
@@ -116510,7 +116768,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&!(A.kzwRueckWarte>0)){
+        const ab0=ab*chaNeig(A,"rueckzug"), kamerad=chaNeunVon(A)&&alle.some(k=>k!==A&&!k.raus&&k.side===A.side&&kzwDist(A,k)<=CHN.fuehrerNah), ab1=ab0*chaNeunRueckzug(A,kamerad);
+        if(anteil<ab1){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; if(anteil>=ab0)x.nervoes=true; }
+        else if(anteil<ab0&&kamerad)x.bleibt=true;
+      }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }
@@ -117221,6 +117483,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
+    chaNeunStart();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
@@ -117279,9 +117542,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(A.raus)continue;
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
-        const {ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
+        const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
-        angriffe.push({A,ziel,schwach});
+        angriffe.push({A,ziel,schwach,...(grund?{grund,grundZiel:ziel}:{})});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
       if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
@@ -117300,10 +117563,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const frontAn=stuetz&&tdmFrontAktiv();   // P8c: Rueckzug braucht den Heiler (Heilen gilt), Front-Linie und Ausweichen gelten mit
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
+      // NEUN WERTE (20-10): was der Charakter in diesem Takt entschieden hat (nur gemeldet, wenn die Wahl so stehen blieb) und wer unter Druck zoegert.
+      for(const x of angriffe){
+        const A=x.A; if(!chaNeunVon(A))continue;
+        if(x.grund&&x.ziel===x.grundZiel){
+          const F=x.grund.fuehrer;
+          if(F)chaNeunMelden(ereignisse,F,F.idx,"fuehrt",t,x.ziel.idx);
+          else chaNeunMelden(ereignisse,A,A.idx,x.grund.art,t,x.ziel.idx);
+        }
+        if(x.treu&&x.schutz)chaNeunMelden(ereignisse,A,A.idx,"treu",t,x.schutz.idx);
+        if(x.nervoes)chaNeunMelden(ereignisse,A,A.idx,"weicht",t);
+        if(x.bleibt)chaNeunMelden(ereignisse,A,A.idx,"bleibt",t);
+        const eng=(s)=>kaempfer.filter(k=>!k.raus&&(k.side===A.side)===s&&kzwDist(A,k)<=CHN.zoegern.druckNah).length;
+        const druck=A.stand<A.stand0*CHN.zoegern.druckStand||eng(false)>eng(true);
+        if(!x.rueck&&!x.weg&&chaNeunZoegert(A,t,druck,wurf(A.idx,t,CHA_ZWECK+17)))chaNeunMelden(ereignisse,A,A.idx,"zoegert",t,null,true);
+      }
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
-      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
-      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
+      const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -117454,6 +117732,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
         if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
+        if(bester&&!bester.raus&&bester.stand>0&&chaNeunPose(bester,t,wurf(bester.idx,t,CHA_ZWECK+18)))chaNeunMelden(ereignisse,bester,bester.idx,"pose",t,null,true);
       }
       if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
       if(VM)tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,false);
@@ -117507,6 +117786,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
         // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): nur unter dem Stempel; der Wurf "hoert die Figur?" kommt aus der Spielsaat (kein rr()).
+        chaNeunSetzen(kf,p);
         if(chaAn())chaSetzen(kf,p,place[p.n]&&place[p.n].d==="tdm"?place[p.n].anweisung:null,kf.rolle!=null?kzwKoerperArt(kf):null,kf.pers,mdffaZufall(saatN,kf.idx,0,CHA_ZWECK));
         if(kampfLeichtAktiv()){ klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator); kpZ(kf).ar=kpAusdauerRegen(gehoben(p),kf.eigOhneMutator); }   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
@@ -117875,6 +118155,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
       case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
@@ -118055,6 +118336,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const A=U[e.wer]; if(!A||still||e.folgt)return;
     schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
+  }
+  // NEUN WERTE (20-10): der Charakter hat etwas entschieden -- ein kurzes Wort an der Figur (keine Plakette), dazu eine Geste, die man ohne Text sieht.
+  const TDM_WESEN=Object.freeze({
+    ehrgeiz:["Der ist fällig!",(A,Z)=>A+" will den Abschluss und geht auf den angeschlagenen "+Z+"."],
+    rampe:["Der gehört mir!",(A,Z)=>A+" sucht sich den Star: "+Z+"."],
+    fair:["Eins gegen eins",(A,Z)=>A+" stürzt sich nicht mit den anderen auf einen und nimmt "+Z+" allein."],
+    meute:["Alle drauf!",(A,Z)=>A+" fällt mit über "+Z+" her."],
+    fuehrt:["Auf den da!",(A,Z)=>A+" gibt das Ziel vor: "+Z+"."],
+    treu:["Finger weg!",(A,Z)=>A+" lässt "+Z+" nicht im Stich."],
+    weicht:["wird nervös",(A)=>A+" bekommt Angst und dreht früh ab."],
+    bleibt:["bleibt dran",(A)=>A+" bleibt angeschlagen bei den Seinen."],
+    zoegert:["zögert",(A)=>A+" verliert die Nerven und zögert."],
+    pose:["Habt ihr das gesehen?",(A)=>A+" lässt sich feiern, statt weiterzukämpfen."]
+  });
+  function tdmKoerperWesen(e,still){
+    const A=U[e.wer], Z=e.ziel!=null?U[e.ziel]:null, w=TDM_WESEN[e.art]; if(!A||!w||still||A.down)return;
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:A});
+    if(e.art==="zoegert"){ const R=tdmReplay, D=R?tdmTaktSek(R):1.7; TDM_TAUMEL_BIS.set(A,{ab:t, bis:t+0.9*D, dx:0.35, dy:0, ruck:0.2*D}); }   // wankt kurz, ohne Sterne
+    if(e.art==="pose"){ A.lunge=Math.max(A.lunge||0,0.3); tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:1400, farbe:"#ffd86b", fig:A}); }
+    if(Z&&(e.art==="ehrgeiz"||e.art==="rampe"||e.art==="meute"||e.art==="fair"||e.art==="fuehrt")){ if(e.art!=="fuehrt")A.tgt=Z; tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:800, farbe:kampfSeitenFarbe(A.side)}); }
+    feedEreignis(A.side,w[1](A.n,Z?Z.n:""));
   }
   function tdmKoerperRempler(e,still){
     if(still)return;
@@ -118524,6 +118826,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "wesen": tdmKoerperWesen(e,still); break;   // neun Werte (20-10)
       case "anweisung": tdmKoerperAnweisung(e,still); break;   // Charakter und Anweisungen (20-06): Ruf an der Figur, wenn sie nicht hoert
       case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
       case "puste": tdmKoerperPuste(e,still); break;   // K3: ausser Atem / bei Atem
@@ -119851,10 +120154,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Wer gefallen ist, geht zum Tor zurueck: fuer Bild und Kamera zaehlt dann die Stelle, an der er zuletzt stand.
     return a&&z?{a,z,seg:d.seg,halt:d,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
   }
-  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Persoenlichkeits- und Statuswoerter nicht.
+  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Statuswoerter nicht; die Charakterwoerter (20-10) immer.
   function tdmDuellText(d,f){
     if(f._schiri||f.ansage)return true;
     if(f.ruf)return f.ruf===d.a||f.ruf===d.z;
+    if(f.wesen)return true;   // neun Charakterwerte (20-10): selten, und jede Wirkung muss an ihrer Figur zu sehen sein, auch abseits des Duells
     if(!f.crit&&!/^[−+-]?\d/.test(f.txt))return false;
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);
@@ -120290,7 +120594,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const pSicht=erz?1:tdmSchWahrnehmung(S.c,{schiriAbstandM:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:tdmSchSicht(S,kaempfer,A,Z,mx,my)});
     const risiko=pSicht*tdmDreckStrafGewicht(S,A,cfg.haerte)*D.risikoFaktor;
     const nutzen=cfg.nutzen+D.nutzenFaktor*gewinn+bonus;
-    const neig=tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)*D.neigGewicht;
+    const neig=(tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)+chaNeunDreck(A))*D.neigGewicht;
     let vorn=-1e9; for(let s=0;s<punkte.length;s++)if(s!==A.side)vorn=Math.max(vorn,punkte[s]);
     const rueck=tdmSchKl(vorn-punkte[A.side],-3,3)*D.rueckstand, spaet=tdmSchKl(t/Q.takte,0,1)*D.schluss;
     const score=nutzen+neig+rueck+spaet-risiko+(tdmSchWurf(S.saat,"dreck|"+art+"|"+t+"|"+A.idx+"|"+Z.idx)-0.5)*D.rausch;
@@ -120670,6 +120974,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
     else if(f.ruf){ I.k="aktion"; I.p=1; I.pers=true; I.dy=30; }   // Charakter-Ruf: hoch genug, dass der Stiel zum Rufer zu sehen ist
     else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
+    else if(f.wesen){ I.k="aktion"; I.p=2; I.pers=true; }   // neun Charakterwerte (20-10): Wort ohne Plakette, darf im Gedraenge nicht wegfallen
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
@@ -120778,7 +121083,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function tdmTbBild(kr,cx,namen,liste){
     const texte=liste||floats;
-    const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
+    const geom=(f,I)=>{ const r=f.ruf||f.wesen, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf und Charakterwort (20-10): folgt der laufenden Figur
       if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});

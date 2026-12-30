@@ -145,6 +145,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md` | Geld, Transfers, Verträge, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
+|Werte-Schild (Attribute sichtbar)|`docs/regeln/werte-sichtbar.md`|Arena-Anzeige|
 | Sicht-Wächter, Freund/Rivale, Charakter | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | Abnahme, Kontakt, Kamera, Blick |
 | Server, Spielstände, Meldungen, Spiegel, Deploy | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff darauf |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |

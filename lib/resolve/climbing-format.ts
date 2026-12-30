@@ -281,6 +281,8 @@ export type ArenaFormatByDisciplineId = {
   /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
   sozialBaustein?: "neu";
   charakter?: "neu";
+  /** Alle neun Charakterwerte (30.12.), nur zusammen mit `charakter`. */
+  charakterNeun?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */

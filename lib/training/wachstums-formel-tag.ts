@@ -2,6 +2,7 @@
  * WACHSTUMSFORMEL AM SPIELSTAND (22.12., Stempel `wachstumsFormel`, Zahlen und Kurven in `wachstums-formel.ts`). Eine Stelle fuer Buchung, Prognose und Anzeige.
  */
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
+import { ohneVerletzungsAbzug } from "@/lib/verletzung/verletzungs-abzug";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { getCachedPlayerRatingContractMap, getMarketValueBracketId, type PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { ligaAnsehenAusbildung } from "@/lib/liga/liga-ansehen";
@@ -45,7 +46,7 @@ export function wachstumsFaktorenFuer(gameState: GameState, player: Player, attr
   const lauf = lebenslaufFuerSpieler(gameState, player.id);
   const stand = (attribute ?? (player.attributeSheetStats as unknown as Attribute | undefined)) ?? {};
   const potenzial = resolvePlayerPotentialRecordForProgression({ gameState, player })?.hiddenPotentialScore;
-  const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(stand));
+  const staerke = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(ohneVerletzungsAbzug(stand, player)));
   const schub = nachwuchsSchubFuer(gameState, spieltagId ?? null) === "neu" ? nachwuchsSchub(alter, lauf?.entwicklung) : 1;
   const a = alterFaktor(alter, lauf?.verlauf, lauf?.entwicklung) * schub;
   const tempo = WACHSTUMS_FORMEL.lerntempo[(lauf?.entwicklung ?? "normal") as keyof typeof WACHSTUMS_FORMEL.lerntempo] ?? 1;
