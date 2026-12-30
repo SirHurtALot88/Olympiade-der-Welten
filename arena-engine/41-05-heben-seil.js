@@ -4,7 +4,7 @@
   // Alle drei werden gezogen, es gewinnt die Seite mit mehr Zuegen. Erreichbar NUR ueber window.__arena.gewichthebenFormat("seil"),
   // kein Stempel, keine Ziehung: ohne den Hebel laeuft jede Zeile wie vorher.
   // Das ganze Spiel wird beim Bau gerechnet (SEIL.bilder je 0,1 s) und vom Bild nur abgelesen: Bild = Wertung. Kein rr(), nur kernHash.
-  // MATRIX ohne Speed (Tausch 6 % Speed gegen Power fuer neue Spiele): Power 34 Zugkraft · Charisma 23 Takt beim Ruck · Gesundheit 16
+  // MATRIX ohne Speed (Tausch 6 % Speed gegen Power fuer neue Spiele; Pp 8,7/15,6 am 30.12., alte Matrix 20/22): Power 34 Zugkraft (mit Biss, Wille, Gesundheit gemischt) · Charisma 23 Takt beim Ruck · Gesundheit 16
   // Stand und Puste · Entschlossenheit 12 Biss · Wille 7 Griff · Geschick 6 Stand gegen Ausrutschen · Ausdauer 2 Erholung.
   let SEIL=null;
   const SEIL_KONF=Object.freeze({dt:0.1, takt:2.4, tempo:0.2,
@@ -21,7 +21,7 @@
   const seilW=(a,b)=>kernHash(seed|0,a,b);
   function seilKraefte(u){
     const a=u.attr||{}, w=(k)=>Math.max(1,Math.min(99,a[k]==null?40:a[k]));
-    return {zug:w("power")*0.85+w("determination")*0.15, takt:w("charisma"), stand:w("health")*0.65+w("dexterity")*0.35,
+    return {zug:w("power")*0.55+w("determination")*0.2+w("will")*0.15+w("health")*0.1, takt:w("charisma"), stand:w("health")*0.65+w("dexterity")*0.35,
       puste:w("health")*0.75+w("stamina")*0.25, biss:w("determination"), griff:w("will")*0.6+w("dexterity")*0.4, erholung:w("stamina")*0.4+w("health")*0.6};
   }
   function baueSeil(art,mine,gegner){
