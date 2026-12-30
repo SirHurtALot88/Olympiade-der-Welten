@@ -109,7 +109,7 @@ function folgeSatz(gameState: GameState, ich: string, gegen: string, p: Gespraec
     case "bericht":
       return spalte === "gebe"
         ? `${name} wissen dann über ${spielerName(gameState, p.playerId)} so viel wie du.`
-        : `Du weisst dann über ${spielerName(gameState, p.playerId)} so viel wie sie (${wissenProzent(gameState, gegen, p.playerId)} %).`;
+        : `Du weißt dann über ${spielerName(gameState, p.playerId)} so viel wie sie (${wissenProzent(gameState, gegen, p.playerId)} %).`;
     case "nicht_abwerben":
       return `Keiner bietet diese Saison beim anderen. ${mensch ? "Ein Bruch steht in der Akte." : "Bietest du trotzdem, ist dein Wort gebrochen."}`;
     case "vorkaufsrecht":
