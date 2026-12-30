@@ -419,7 +419,7 @@ const CHECKLISTE: ReadonlyArray<{ praefix: string; label: string }> = [
   { praefix: "lineup_not_submitted:", label: "Aufstellung bestätigt" },
   { praefix: "formcards_open:", label: "Formkarten-Pool erstellt" },
   { praefix: "training_missing:", label: "Training gesetzt" },
-  { praefix: "captain_missing:", label: "Kapitän gewählt" },
+  { praefix: "captain_missing:", label: "Teamkapitän gewählt" },
   { praefix: "sponsor_choice_missing:", label: "Sponsor gewählt" },
 ];
 

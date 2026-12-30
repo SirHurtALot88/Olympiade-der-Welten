@@ -148,7 +148,7 @@
     const esser=[];
     k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue;
       const G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
-      let wert=G.spei?100:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
+      let wert=G.spei?100:G.gewalt?90:r.mauerNeu?85:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
       wert+=((i*2+(vorn?1:0)+ri*5)%12)*0.01;   // Gleichstand: jede Runde ein anderer Platz
       esser.push({u,i,vorn,r,G,g,wert}); } });
     if(!esser.length)return null;
@@ -182,6 +182,12 @@
       let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
       const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
       if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    // Steht ein Werte-Schild (45-18), bleibt die Kamera bei seiner Figur, damit man es lesen kann.
+    const w=wsiAktiv();
+    if(w&&w.ri!=null){
+      let e=null; k.paare.forEach((p,i)=>{ if(p.heim===w.u)e={u:w.u,i,vorn:false}; else if(p.gast===w.u)e={u:w.u,i,vorn:true}; });
+      if(e){ f=mitte(e,null); ziel=e; gegenbild=null; }
     }
     weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte

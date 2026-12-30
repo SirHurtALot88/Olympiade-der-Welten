@@ -2285,7 +2285,7 @@ function FoundationTeamsDetailPanel({
                               ) : (
                                 <span
                                   className={`team-contract-lz-chip ${getContractLengthHeatBandClass(row.restlaufzeitSaisons)}`}
-                                  title={`Läuft noch ${formatWholeNumber(row.restlaufzeitSaisons)} Saison${row.restlaufzeitSaisons === 1 ? "" : "en"}.`}
+                                  title={`Läuft noch ${formatWholeNumber(row.restlaufzeitSaisons)} Saison${row.restlaufzeitSaisons === 1 ? "" : "s"}.`}
                                 >
                                   {/* Die ABGELEITETE Restlaufzeit. `contractLength` ist ein Countdown, der am
                                       Saisonende gesenkt wird, während die Saison noch läuft — er zeigt dort

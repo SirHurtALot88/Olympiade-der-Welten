@@ -180,19 +180,22 @@
     let t=0;
     const belast=new Map();
     const nSerien=R.serien*2;
+    fbVmGoallineStart();   // 33-06: angeschlagen ins Spiel
     for(let s=0;s<nSerien;s++){
-      const off=s%2, O=FSTEAM[off], D=FSTEAM[1-off];
+      const off=s%2; let O=fbVmTeam(off), D=fbVmTeam(1-off);
       const linie=R.linieMin+Math.floor(rr()*(R.linieMax-R.linieMin+1)); // 1..5 Yards bis zur Torlinie
       const serie={nr:s,seite:off,linie,t0:t,versuche:[],td:false,ende:0};
       belast.clear();
       let rem=linie;
       for(let d=1;d<=R.downs;d++){
+        O=fbVmTeam(off); D=fbVmTeam(1-off);
         const c=((Math.floor(s/2)*R.downs+d-1)+(off?1:0))%O.length; // Laeufer rotiert durch den ganzen Kader
         const aufstell=d===1?(s===0?R.vorlauf:R.wechsel):R.aufstell;
         const v=gfVersuch(O,D,c,rem,d,belast);
         v.serie=s; v.seite=off; v.t0=t; v.tSnap=t+aufstell+0.35; v.tEnde=v.tSnap+R.lauf; v.tFertig=v.tEnde+R.ergebnis;
         v.O=O; v.D=D; v.letzter=(d===R.downs)||v.td;
         gfBahn(v);
+        fbVmGoalline(v,(s+(d-1)/R.downs)/nSerien);   // 33-06: Verletzungs-Moment dieses Versuchs (Pause nach dem Lauf)
         serie.versuche.push(v); GF.ereignisse.push(v);
         t=v.tFertig;
         // Ermuedung: alle Beteiligten, je nach STAND/BEISSEN.
@@ -372,10 +375,44 @@
       });
     }
   }
+  // ---- VERLETZUNG ALS MOMENT (33-06): beim Bau entschieden, beim Abspielen gemeldet. Ohne Plan ohne jede Wirkung. ----------------------------
+  function fbVmGoallineStart(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; GF.wege.set(u,[{t:0,x:p.x,y:p.y}]); }
+    }
+  }
+  // Zweikampf dieses Versuchs: Laeufer gegen Tackler, sonst ein Block-Paar (beide stehen in Rechnung und Bild Brust an Brust). Ueberfaellig: Unfall.
+  function fbVmGoalline(v,anteil){
+    if(!fbVm)return;
+    let wahl=null;
+    for(const u of [...v.O,...v.D]){
+      const e=fbVm.je.get(u); if(!e||e.fertig||anteil<Math.min(e.plan.ab,FB_VM.spaetestens))continue;
+      const cu=v.O[v.c], block=v.bl.find(b=>(b.o===u||b.d===u)&&v.pro[b.j]===b);
+      const von=u===cu?v.T:u===v.T?cu:block?(block.o===u?block.d:block.o):null;
+      if(von){ wahl=[u,von]; break; }
+      if(!wahl&&anteil>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null];
+    }
+    if(!wahl)return;
+    v.vm=fbVmVerletze(wahl[0],wahl[1],anteil,wahl[1]?0.9:null);
+    if(v.vm.raus)fbVm.je.get(v.vm.u).seit=Infinity;   // liegt erst, wenn der Versuch gezeigt ist
+    v.tFertig+=FB_VM.halt;
+  }
+  // Ausgeschiedene gehen nach der Szene an die Seitenlinie und bleiben dort liegen (Kippen: 61-34).
+  function fbVmAbseitsSetzen(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      if(!fbVmRaus(u)||fsT<fbVm.je.get(u).seit+FB_VM.halt)continue;
+      const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; u.vx=0; u.vy=0;
+    }
+  }
   // ---- Buchung beim Abspielen: ein Versuch wird verbucht, wenn sein Ergebnis steht (tEnde).
   function gfVerbucheBis(t){
     while(GF.zeiger<GF.ereignisse.length&&GF.ereignisse[GF.zeiger].tEnde<=t+1e-9){
       const v=GF.ereignisse[GF.zeiger++], R=GF_REGEL;
+      if(v.vm){ fbVm.je.get(v.vm.u).seit=v.tEnde; fbVmMelden(v.vm); }   // 33-06
       const yR=hsKl(v.yard/R.yardNorm,0,1);
       const bisJa=v.bisse?(v.bisse.ok?1:0):0.5;
       for(const u of [...v.O,...v.D]){ const z=GF.zahl.get(u); if(z){ z.versuche++; z.erw+=v.kredit.get(u)||0; } }
@@ -477,6 +514,7 @@
       u.vizArt=null; u.vizArtProg=0; u.lunge=0;
       GF_KIPPE.set(u,0);
     }
+    fbVmAbseitsSetzen();   // 33-06
     if(!v)return;
     // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
     const pv=v.vorher;
