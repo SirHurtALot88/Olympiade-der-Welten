@@ -1411,6 +1411,15 @@
       "inhalt": "Zeitfahren: Schwaeche an der Figur (Atem, Schweiss, Vorbeugen, Humpeln), Einbruch-Moment, Rufe, Jubel (nur Anzeige)"
     },
     {
+      "datei": "64-12-zeitfahren-bestof.js",
+      "anker": "  // <hash-aus> ZEITFAHREN-BEST-OF",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Best-of-Regie (Vorlauf, Szenenwahl, Spruenge, Lagekarte, Knopf); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "64-10-zeitfahren-ton.js",
       "anker": "  // ==================== ZEITFAHREN: KLANGKULISSE",
       "davor": 0,
