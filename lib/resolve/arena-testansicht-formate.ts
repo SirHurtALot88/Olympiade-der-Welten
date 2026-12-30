@@ -55,6 +55,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       spielerBeziehungenRegel: wechsel("neu"),
       sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel
       charakterAnweisungen: { ...wechsel("neu"), neun: true },   // 23.12./30.12.: Anweisungen und alle neun Charakterwerte wie in einem neuen Spiel
+      eingriffeRegel: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Zurufe wie in einem neuen Spiel
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),

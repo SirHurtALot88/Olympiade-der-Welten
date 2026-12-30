@@ -6390,6 +6390,13 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /**
+   * ZURUFE IM SPIEL (30.12., lib/resolve/eingriffe-zurufe.ts): die gerufenen Befehle je Spieltag, Disziplin und Team, in Rufreihenfolge.
+   * `fertig` = das Team hat das Spiel zu Ende gesehen, danach gilt kein Ruf mehr.
+   */
+  zurufe?: Record<string, Record<string, Record<string, { liste: Array<{ e: number; t: number; art: "zuruf" | "haltung" | "uebernahme"; befehl: string; n?: string | null }>; fertig?: boolean }>>> | null;
+  /** EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegtes Spiel. */
+  eingriffeRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */

@@ -1011,6 +1011,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const lauf=(id)=>fahrende.find(o=>o.id===id);
     // Fuehrungswechsel auf der Strecke (zfFuehrungPruefen, nur Anzeige-Zustand in Z)
     if(Z.fw&&rennT<Z.fw.bis){ const n=lauf(Z.fw.neu), a=lauf(Z.fw.alt); if(n&&a)return {id:n.id,duell:a.id,regel:5,art:"fw",grund:(zfRfGridAn()?"Führungswechsel · ":"Überholt · ")+n.n+" zieht an "+a.n+" vorbei"}; }
+    // ZURUFE (61-12b): wer gerade gerufen wurde, ist im Bild
+    { const zr=zfZrRegie(fahrende); if(zr)return zr; }
     // R6 (61-12): ein laufender Angriff ist eine sichtbare Aktion: Zweier-Einstellung Angreifer und Begleiter bzw. Feld, Regel 5
     if(zfRfGridAn()){ const ag=zfRfR6Regie(fahrende); if(ag){ ag.art="angriff"; return ag; } }
     // Engstes Duell: ein Verfolger dicht hinter dem Vordermann (bis 12 m), bevorzugt wer aufholt und in der Spitzengruppe bzw. um einen Platz kaempft
@@ -1156,6 +1158,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zfPaarMarke:(v)=>{ if(v!==undefined)zfPaarMarkeQa=(v===false)?false:null; return {qa:zfPaarMarkeQa,steht:zfPaarKarten().map(k=>({art:k.art,akteur:k.a.n,ziel:k.b.n,wort:k.wort,bis:+k.bis.toFixed(2)})),log:zfPaarLog.slice()}; },
     zeitfahrenRundfahrt:(satz)=>{ const vorher=ZF_RF_QA; ZF_RF_QA=Array.isArray(satz)?satz:null; return vorher; },
     zeitfahrenRundfahrtStand:()=>zfRfStand(),
+    // ZURUFE (Kern 20-10): Stand, Rufen, Rufe von ausserhalb; zurufeQa nur Test/Aufnahme (an true/false/null, cotrainer:false schaltet den Co-Trainer ab, liste ersetzt die Rufe)
+    zurufStand:()=>zrBrueckeStand(),
+    zuruf:(seite,ruf)=>zrRufen(seite,ruf),
+    zurufeSetzen:(liste)=>zrSetzen(liste),
+    zurufProtokoll:()=>zrZ?zrZ.log.slice():[],
+    zurufeQa:(q)=>zrQa(q),
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenKarte:(v)=>{ const vorher=ZF_KA_QA; ZF_KA_QA=(v===true||v===false)?v:null; return vorher; },   // Echte Karte (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)

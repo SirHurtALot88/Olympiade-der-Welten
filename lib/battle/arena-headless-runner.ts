@@ -1,4 +1,5 @@
 import type { ErgebnisAnzeigeZahl } from "@/lib/resolve/ergebnis-anzeige-typen";
+import { zurufeUmschlag, type ZurufUmschlagEintrag } from "@/lib/resolve/eingriffe-zurufe";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -556,6 +557,7 @@ export type VorbereitetesFixture = {
    * fuer die eigene Disziplin gesetzt -- derselbe Umschlag-Teil, den der Host fuer die Anzeige setzt (gezeigt = gebucht).
    * Fehlt fuer jede andere Disziplin, deren Umschlag damit Zeichen fuer Zeichen der alte bleibt.
    */
+  zurufeByDisciplineId?: Record<string, ZurufUmschlagEintrag[]>;
   formatByDisciplineId?: { wettessenKoennen?: "neu"; streitZeit?: "neu"; wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; schiriNachsicht?: "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
 };
 
@@ -721,6 +723,7 @@ export function bereiteFixturesVor(
       kulisseByDisciplineId: kulisse && disziplin ? { [disziplin]: kulisse.id } : {},
       ...(strategie ? { strategieByDisciplineId: strategie } : {}),
       ...(format ? { formatByDisciplineId: format } : {}),
+      ...zurufeUmschlag(gameState, disziplin, fixture.matchdayId ?? gameState.matchdayState?.matchdayId ?? null, fixture.homeTeamId, fixture.awayTeamId),
     };
   });
 }
@@ -776,6 +779,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
+    zurufeByDisciplineId?: Record<string, unknown>;
     formatByDisciplineId?: { wettessenKoennen?: "neu"; streitZeit?: "neu"; wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; schiriNachsicht?: "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
   }[];
   disziplin: string;
@@ -821,6 +825,7 @@ async function simuliereFixturesImBrowser(payload: {
     aufstellung: ArenaAufstellung;
     kulisseByDisciplineId: Record<string, string>;
     strategieByDisciplineId?: ArenaStrategieByDisciplineId;
+    zurufeByDisciplineId?: Record<string, unknown>;
     formatByDisciplineId?: { wettessenKoennen?: "neu"; streitZeit?: "neu"; wettessenGerichte?: "an"; climbing?: "standard" | "canyon"; climbingRoute?: "kurz" | "lang"; hockey?: "alt" | "neu" | "rollen"; hockeyModus?: "shootout"; footballFormat?: "goalline"; basketballFormat?: "dreier"; gewichthebenFormat?: "schicht"; basketball?: "alt" | "neu" | "defense" | "rang"; breaking?: "gauntlet" | "tagteam"; einMass?: "alt" | "neu"; wertungsModus?: Record<string, "team" | "solo">; kampf?: "alt" | "neu"; zeitfahrenStrecke?: "alt" | "lang" | "dicht"; bahnKontakt?: "neu"; schiri?: "an" | "neu"; schiriNachsicht?: "neu"; zeitfahrenTyp?: "flach" | "bergig" | "kopfstein" | "dirt"; zeitfahrenRundfahrt?: Array<{ art: "zeitfahren" | "feld"; typ: "klassisch" | "flach" | "bergig" | "kopfstein" | "dirt"; gebiet: string }>; streckenAbschnitte?: "abschnitte"; zeitfahrenEtappenProfil?: "neu"; zeitfahrenEtappenLaenge?: "neu"; zeitfahrenKontaktNaehe?: "neu"; zeitfahrenKarte?: "echt"; staffelStrecke?: "gelaende"; takeshiKurs?: "alt" | "lang" | "weit"; takeshiPool?: "pool"; sozialBaustein?: "neu"; showcase?: "alt" | "neu"; wettessen?: "alt" | "neu"; speedSchach?: "alt" | "neu"; spielzeit?: "alt" | "kurz"; spurtFormat?: "klassisch" | "hatz" | "hyrox"; gastRueckfall?: "alt"; arenaKern?: "alt"; ispyRuhe?: "ruhig"; dirtySport?: "neu"; frust?: "neu"; ispyGemeinsam?: "an" };
   }) => {
     fenster.__olyArenaKader = {
@@ -832,6 +837,7 @@ async function simuliereFixturesImBrowser(payload: {
       // Nur mit Vorlage gesetzt (Spread), sonst exakt der alte Umschlag.
       ...(kader.strategieByDisciplineId ? { strategieByDisciplineId: kader.strategieByDisciplineId } : {}),
       ...(kader.formatByDisciplineId ? { formatByDisciplineId: kader.formatByDisciplineId } : {}),
+      ...(kader.zurufeByDisciplineId ? { zurufeByDisciplineId: kader.zurufeByDisciplineId } : {}),
     };
     delete fenster.__arena;
     document.querySelectorAll("script[data-oly-headless-engine]").forEach((el) => el.remove());
@@ -1117,13 +1123,14 @@ export async function runArenaFixtures(
       kulisseByDisciplineId: vorbereitet[0].kulisseByDisciplineId,
       ...(vorbereitet[0].strategieByDisciplineId ? { strategieByDisciplineId: vorbereitet[0].strategieByDisciplineId } : {}),
       ...(vorbereitet[0].formatByDisciplineId ? { formatByDisciplineId: vorbereitet[0].formatByDisciplineId } : {}),
+      ...(vorbereitet[0].zurufeByDisciplineId ? { zurufeByDisciplineId: vorbereitet[0].zurufeByDisciplineId } : {}),
     });
 
     await page.goto(pathToFileURL(seitenPfad).href);
 
     const chassis = waehleArenaChassis(disziplin);
     const rohErgebnisse = await page.evaluate(simuliereFixturesImBrowser, {
-      fixtures: vorbereitet.map(({ heim, gast, seed, aufstellung, kulisseByDisciplineId, strategieByDisciplineId, formatByDisciplineId }) => ({
+      fixtures: vorbereitet.map(({ heim, gast, seed, aufstellung, kulisseByDisciplineId, strategieByDisciplineId, formatByDisciplineId, zurufeByDisciplineId }) => ({
         heim,
         gast,
         seed,
@@ -1131,6 +1138,7 @@ export async function runArenaFixtures(
         kulisseByDisciplineId,
         ...(strategieByDisciplineId ? { strategieByDisciplineId } : {}),
         ...(formatByDisciplineId ? { formatByDisciplineId } : {}),
+        ...(zurufeByDisciplineId ? { zurufeByDisciplineId } : {}),
       })),
       disziplin,
       mutatoren,
