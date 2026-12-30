@@ -170,14 +170,9 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 
 ### Kader, Draft und Sponsor
 
-<<<<<<< HEAD
-- **Vision:** Jedes neue Spiel anders; die Teams folgen ihrer Identität, nicht der Abdeckung aller Disziplinen. Lücken und Teams ohne Star sind erlaubt. Kader **14 bis 16** (Chris, 24.12.).
-- **Heute:** Mindestkader **12** überall, höchstens 16 plus 2 Entwicklungsplätze bis 23. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird der Vertrag verhandelt, mit Wunschliste; zu zweit kann gleichzeitig gedraftet werden. Lässt ein Mensch seinen GM draften, bleiben rund 10 % des Transferbudgets für spätere Käufe frei, der Mindestkader geht vor (`draft-geld.md`, neue Spiele). **Sponsoren:** ein bis fünf Sterne (60 bis 150 %), je mehr Sterne desto schwerer; Angebote Sicher, Ausgewogen oder Risiko, Boni anteilig (`sponsor-vertragsform.md`).
-=======
 - **Vision:** Jedes neue Spiel anders; die Teams folgen ihrer Identität. Lücken und Teams ohne Star sind erlaubt. Kader **14 bis 16** (Chris, 24.12.).
-- **Heute:** Mindestkader **12**, höchstens 16 plus 2 Entwicklungsplätze bis 23; arme KI-Klubs bleiben nach dem Draft bei 14 bis 15. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird jeder Vertrag verhandelt (Laufzeit 1 bis 5), mit Wunschliste; die KI beachtet Alter und Apron. Gleichzeitiges Draften zu zweit ist zurückgestellt (Chris, 23.12.).
+- **Heute:** Mindestkader **12**, höchstens 16 plus 2 Entwicklungsplätze bis 23; arme KI-Klubs bleiben nach dem Draft bei 14 bis 15. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird jeder Vertrag verhandelt (Laufzeit 1 bis 5), mit Wunschliste; die KI beachtet Alter und Apron. Lässt ein Mensch seinen GM draften, bleiben rund 10 % des Transferbudgets für spätere Käufe frei, der Mindestkader geht vor (`draft-geld.md`, neue Spiele). Gleichzeitiges Draften zu zweit ist zurückgestellt (Chris, 23.12.).
 - **Sponsoren** (neue Spiele, `sponsor-vertragsform.md`): etwa 60 % fest für alle, 30 % nach Marketing-Wert, 10 % Ziele, die auch Schwache schaffen können (Chris, 29.12.). Drei Angebotstypen (Sicher bzw. Förderer, Werbepartner, Zielsponsor) und eine kleine Stufe nach Vorjahresplatz. Die Sterne wirken nur noch zu einem Fünftel.
->>>>>>> origin/main
 
 ### Transfers und Verhandlung
 
