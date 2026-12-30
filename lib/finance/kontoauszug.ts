@@ -72,6 +72,9 @@ export type KontoauszugArt =
   /** Auswärtsfahrt (28.12., Teil `reisen`) und Rückzahlung aus dem Reisetopf der Liga; je Liga zusammen null. */
   | "reisekosten"
   | "reisetopf"
+  | "strafe_karte"
+  | "strafe_einbehalt"
+  | "strafen_topf"
   /** Scouting-Aufträge (13.12.): Gebühr je Spieltag für jeden bezahlten Auftrag (der erste ist gratis). */
   | "scouting_auftrag_spieltag"
   | "tickets_spieltag"
@@ -479,6 +482,22 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
   }
   for (const t of gameState.seasonState.reisen?.topf ?? []) {
     add(t.t, { seasonId: t.s, matchdayId: t.m, phase: "saison", art: "reisetopf", quelle: "reisen", zeit: null, text: "Rückzahlung aus dem Reisetopf der Liga", betrag: t.c / 100 });
+  }
+
+  // 8d) GELDSTRAFEN FUER KARTEN (Regel `kartenStrafen`): jede Strafe, das einbehaltene Gehalt (Spieler zahlt) und der Anteil aus dem Liga-Topf.
+  const strafenStand = gameState.seasonState.kartenStrafenStand;
+  if (strafenStand?.strafen?.length || strafenStand?.topf?.length) {
+    const spielerName = new Map(gameState.players.map((p) => [p.id, p.name] as const));
+    const wort = { gelb: "Gelb", zeit: "Zeitstrafe", rot: "Rot" } as const;
+    for (const s of strafenStand.strafen ?? []) {
+      const basis = { seasonId: s.s, matchdayId: s.m, phase: "saison" as const, quelle: "kartenStrafen", zeit: null };
+      const name = spielerName.get(s.p) ?? "Spieler";
+      add(s.t, { ...basis, art: "strafe_karte", text: `Geldstrafe ${wort[s.art]}: ${name}`, betrag: -s.c / 100 });
+      if (s.z === "spieler") add(s.t, { ...basis, art: "strafe_einbehalt", text: `Vom Gehalt einbehalten: ${name}`, betrag: s.c / 100 });
+    }
+    for (const t of strafenStand.topf ?? []) {
+      add(t.t, { seasonId: t.s, matchdayId: t.m, phase: "saison", art: "strafen_topf", quelle: "kartenStrafen", zeit: null, text: "Anteil an den Geldstrafen der Liga", betrag: t.c / 100 });
+    }
   }
 
   const out = new Map<string, TeamKontoauszug>();

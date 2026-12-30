@@ -1,0 +1,114 @@
+/**
+ * GELDSTRAFEN FUER KARTEN (Regel `kartenStrafen`, Stempel in `lib/resolve/karten-strafen.ts`): Rechnung und Buchung.
+ *
+ * Strafe = Spieltagslohn (Jahresgehalt / 20, Jahresgehalt mindestens 1 C) mal Art (Gelb ¼, Zeitstrafe ½, Rot 2), je frueherer Karte
+ * derselben Saison +50 % auf die naechste. Gerechnet in Cent.
+ *
+ * Wer zahlt, sagt die Hausregel des Teams: `klub` (Standard) oder `spieler`. Zahlt der Spieler, wird der Betrag vom Gehalt einbehalten
+ * (Spieler haben keine Kasse): die Klubkasse bekommt ihn gutgeschrieben und gibt ihn sofort weiter, unterm Strich zahlt sie nichts.
+ * Jede Strafe geht in den Topf ihrer Liga und wird noch in derselben Buchung zu gleichen Teilen an alle Klubs der Liga verteilt.
+ *
+ * Idempotent ueber den Schluessel der Karten-Buchung: gerufen wird nur aus `bucheKartenNachSpieltag` fuer neu gebuchte Karten.
+ */
+import type { GameState, KartenStrafeZahler, KartenStrafenStand } from "@/lib/data/olyDataTypes";
+import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { verteileCent } from "@/lib/reisen/reisen-buch";
+import { kartenStrafenAktivFuer } from "@/lib/resolve/karten-strafen";
+import type { Karte, KartenArt, KartenKonto } from "@/lib/resolve/schiri-karten";
+import { getLeagueOf } from "@/lib/season/league-split";
+
+/** Anteil am Spieltagslohn je Kartenart. */
+export const STRAFE_ANTEIL: Record<KartenArt, number> = { gelb: 0.25, zeit: 0.5, rot: 2 };
+/** Aufschlag je frueherer Karte derselben Saison. */
+export const STRAFE_AUFSCHLAG_JE_KARTE = 0.5;
+export const STRAFE_SPIELTAGE_JE_GEHALT = 20;
+export const STRAFE_MINDEST_JAHRESGEHALT = 1;
+
+/** Die Strafe einer Karte in Cent. `frueher` = Zahl der Karten, die der Spieler in dieser Saison schon hatte. */
+export function strafeCent(art: KartenArt, jahresgehalt: number, frueher: number): number {
+  const gehalt = Math.max(STRAFE_MINDEST_JAHRESGEHALT, Number.isFinite(jahresgehalt) ? jahresgehalt : 0);
+  return Math.round((gehalt / STRAFE_SPIELTAGE_JE_GEHALT) * STRAFE_ANTEIL[art] * (1 + STRAFE_AUFSCHLAG_JE_KARTE * Math.max(0, frueher)) * 100);
+}
+
+export function strafenHausregelVon(gameState: Pick<GameState, "seasonState">, teamId: string): KartenStrafeZahler {
+  return gameState.seasonState.kartenStrafenStand?.hausregel?.[teamId] === "spieler" ? "spieler" : "klub";
+}
+
+/** Setzt die Hausregel eines Teams (die Anzeige dazu kommt mit dem Gespraech). */
+export function setzeStrafenHausregel<T extends Pick<GameState, "seasonState">>(gameState: T, teamId: string, zahler: KartenStrafeZahler): T {
+  const stand = gameState.seasonState.kartenStrafenStand ?? {};
+  return { ...gameState, seasonState: { ...gameState.seasonState, kartenStrafenStand: { ...stand, hausregel: { ...stand.hausregel, [teamId]: zahler } } } };
+}
+
+export type StrafenZeile = {
+  disziplinId: string;
+  karten: readonly Karte[];
+  /** Das Kartenkonto VOR dieser Buchung: daraus die Zahl der frueheren Karten der Saison. */
+  kontoVorher: KartenKonto;
+};
+
+type StrafenBuchbar = Pick<GameState, "seasonState" | "season" | "teams" | "players" | "rosters">;
+
+/** Nur die laufende und die vorige Saison behalten (wie bei den Reisen), damit der Spielstand nicht mit den Jahren waechst. */
+function gekuerzt(stand: KartenStrafenStand, seasonId: string): KartenStrafenStand {
+  const saisons = new Set([...new Set([...(stand.strafen ?? []).map((z) => z.s), seasonId])].slice(-2));
+  return { ...stand, strafen: (stand.strafen ?? []).filter((z) => saisons.has(z.s)), topf: (stand.topf ?? []).filter((z) => saisons.has(z.s)) };
+}
+
+/** Bucht die Strafen der neu gebuchten Karten eines Spieltags. Ohne gueltige Regel oder ohne Karten dieselbe Referenz. */
+export function bucheKartenStrafen<T extends StrafenBuchbar>(gameState: T, matchdayId: string, zeilen: readonly StrafenZeile[]): T {
+  if (zeilen.length === 0 || !gameState.teams || !kartenStrafenAktivFuer(gameState, matchdayId)) return gameState;
+  const seasonId = gameState.season.id;
+  const teamIds = new Set(gameState.teams.map((t) => t.teamId));
+  const spieler = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
+  const strafen: NonNullable<KartenStrafenStand["strafen"]> = [];
+  /** Karten je Spieler in dieser Saison, fortlaufend ueber die Disziplinen dieser Buchung. */
+  const anzahl = new Map<string, number>();
+  for (const zeile of zeilen) {
+    for (const karte of zeile.karten) {
+      const eintraege = (gameState.rosters ?? []).filter((r) => r.playerId === karte.spielerId);
+      const eintrag = eintraege.find((r) => r.teamId === karte.teamId) ?? eintraege[0] ?? null;
+      const teamId = karte.teamId ?? eintrag?.teamId ?? null;
+      let frueher = anzahl.get(karte.spielerId);
+      if (frueher === undefined) {
+        const saison = zeile.kontoVorher.spieler[karte.spielerId]?.saisons[seasonId];
+        frueher = saison ? saison.gelb + saison.zeit + saison.rot : 0;
+      }
+      anzahl.set(karte.spielerId, frueher + 1);
+      if (!teamId || !teamIds.has(teamId)) continue;
+      const gehalt = resolvePlayerEconomyContract({ player: spieler.get(karte.spielerId) ?? null, rosterEntry: eintrag }).salary ?? 0;
+      strafen.push({ s: seasonId, m: matchdayId, d: zeile.disziplinId, t: teamId, p: karte.spielerId, art: karte.art, c: strafeCent(karte.art, gehalt, frueher), z: strafenHausregelVon(gameState, teamId) });
+    }
+  }
+  if (strafen.length === 0) return gameState;
+
+  const kasse = new Map<string, number>();
+  const dazu = (teamId: string, cent: number) => kasse.set(teamId, (kasse.get(teamId) ?? 0) + cent);
+  const topfJeLiga = new Map<string, number>();
+  const ligaVon = (teamId: string) => getLeagueOf(gameState as unknown as GameState, teamId) ?? "liga";
+  for (const s of strafen) {
+    // Zahlt der Spieler, bleibt die Klubkasse unberuehrt: einbehaltenes Gehalt rein, Strafe raus.
+    if (s.z === "klub") dazu(s.t, -s.c);
+    topfJeLiga.set(ligaVon(s.t), (topfJeLiga.get(ligaVon(s.t)) ?? 0) + s.c);
+  }
+  const stand = gameState.seasonState.kartenStrafenStand ?? {};
+  const topf = [...(stand.topf ?? [])];
+  for (const [liga, cent] of topfJeLiga) {
+    const ids = [...teamIds].filter((id) => ligaVon(id) === liga).sort();
+    const anteile = verteileCent(cent, ids.map(() => 1));
+    ids.forEach((id, i) => {
+      const c = anteile[i]!;
+      if (!c) return;
+      dazu(id, c);
+      const k = topf.findIndex((z) => z.s === seasonId && z.m === matchdayId && z.t === id);
+      if (k >= 0) topf[k] = { ...topf[k]!, c: topf[k]!.c + c };
+      else topf.push({ s: seasonId, m: matchdayId, t: id, c });
+    });
+  }
+  const neu = gekuerzt({ ...stand, strafen: [...(stand.strafen ?? []), ...strafen], topf }, seasonId);
+  return {
+    ...gameState,
+    teams: gameState.teams.map((t) => (kasse.get(t.teamId) ? { ...t, cash: Math.round(((t.cash ?? 0) + kasse.get(t.teamId)! / 100) * 100) / 100 } : t)),
+    seasonState: { ...gameState.seasonState, kartenStrafenStand: neu },
+  };
+}
