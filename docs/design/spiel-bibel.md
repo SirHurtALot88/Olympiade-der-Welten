@@ -66,6 +66,10 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 8. **Varianten:** Mindestens zwei klar verschiedene Varianten. **Reihenfolge** (Chris, 23.12.): erst alle 20 Disziplinen in **einer** guten Fassung, die zweiten Varianten danach. Über die Varianten hinweg gibt es Team- und Solo-Wertung. Ergibt Solo keinen Sinn, kommt eine dritte Variante dazu (Basketball: Streetball 1v1).
 9. **Mehrere Wege zum Erfolg:** Primär- und Nebenweg über verschiedene Attribute, Eignungsmatrix unangetastet.
 
+**Gilt für jede Disziplin** (Chris, 30.12.; noch nicht überall gebaut): Zurufe, Ton, Charakterfolgen, Verletzungen und Best-of; alle Attribute sollen überall mitspielen. Es zählen nur noch die neuesten Disziplin-Fassungen, alte werden abgeschaltet (im Bau, PR #3799). Fertige Figuren haben immer alle 8 Blickrichtungen und alle aktuellen Animationen.
+
+**TDM** (Chris, 30.12., im Bau, neue Spiele): Das schwächere Team sammelt sich, bevor es reingeht; Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“; Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich).
+
 ## Maßstab je Disziplin (Chris, 23.12.)
 
 - **Ziel: etwa 80 % je Disziplin in einer guten Fassung**, mit sichtbaren Aktionen, Anzeige und voll eingebunden.
@@ -127,7 +131,7 @@ Je System: **Vision** (was Chris will), **Heute** (was gilt oder gebaut ist), **
 
 - **Vision:** Eine Verletzung wiegt schwerer als ein Tod, Permatod gibt es nicht. Schwere Verletzungen können **Attribute kosten, passend zur Art** (Knie trifft Tempo). Die Verletzung geschieht **in der Disziplin und im Bild** (Chris, 23.12.); danach zählt der Verletzte nicht die ganze Disziplin voll. Keine Hardcaps.
 - **Heute** (neue Spiele): zwei Arten. **Einsatzverletzungen** mit Art und vier Schweregraden, Chris' Richtung „zwischen Fußball und Rugby, Tendenz Rugby“: rund 6 je Team und Saison, davon 0,35 schwere (Modellrechnung 22.12., kein Messlauf), auch im Ausland. Dazu **Erschöpfungsverletzungen** (ein Spieltag Ausfall, etwa 250 bis 300 je Saison in zwei Ligen). Der **Moment** wirkt in Wertung und Bild (vorher voll, danach 50 % bzw. 0) in TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben, Großer Staffel und Hockey. **Reha-Zentrum:** je Stufe −6 % Dauer und Chance. Regeln: `verletzung-folgen.md`, `verletzungs-quote.md`.
-- **Offen:** **Schwere Verletzungen kosten Attribute**: entschieden (21.12.), im Bau (PR #3782). Der Moment in den übrigen Disziplinen.
+- **Offen:** **Schwere Verletzungen kosten Attribute**: entschieden (21.12.), im Bau (PR #3782). Der Werteverlust erholt sich nur zu 20 bis 50 %, nie ganz (Chris, 30.12.). Der Moment in den übrigen Disziplinen.
 
 ### Langzeit-Leiden
 
@@ -160,7 +164,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 ### Gehalt und Vorstand
 
 - **Vision:** Gehalt ist **dynamisch** (Gebiet, Leistungsklasse, Wesen, Reiz des Klubs). Wer unbedingt kommen will, gibt spürbar nach. **Erst das Geld, dann das Gehalt.** Kein harter Gehaltsdeckel; der Vorstand straft nie mit Geld.
-- **Heute:** Das Gehalt liest den Leistungswert. Die persönliche Lage wirkt um höchstens ±30 %; wer altersbedingt nachlässt, bekommt höchstens 2 Saisons. **Liga-Klausel** in jedem neuen Vertrag (neue Spiele): Abstieg −25 %, Aufstieg +33 % Gehalt. **Spielerwünsche** und Nachlass für Spieler, die zu uns wollen (`spieler-wuensche.md`, `gehalts-nachlass.md`). Die KI verlangt nie über 2 × MW, ab 50 C 1,6 × (alle Stände).
+- **Heute:** Das Gehalt liest den Leistungswert. KI-Klubs haben beim Kauf eine Gehaltsgrenze als Pleiteschutz (darüber nur Tausch; bleibt so, 30.12.). Die persönliche Lage wirkt um höchstens ±30 %; wer altersbedingt nachlässt, bekommt höchstens 2 Saisons. **Liga-Klausel** in jedem neuen Vertrag (neue Spiele): Abstieg −25 %, Aufstieg +33 % Gehalt. **Spielerwünsche** und Nachlass für Spieler, die zu uns wollen (`spieler-wuensche.md`, `gehalts-nachlass.md`). Die KI verlangt nie über 2 × MW, ab 50 C 1,6 × (alle Stände).
 - **Vorstand:** Verhandlungstisch zum Zusammenstellen (`verhandlungstisch.md`, alle Stände). Die Saison hat ein Saisonziel plus Nebenziele (`vorstand-ziele.md`); Sommergeld wird nach der Abrechnung sofort frei.
 - **Apron** (Luxusabgabe) ist scharf: in neuen Spielen ab dem 1,15- bzw. 1,35-Fachen des Median-Gehalts, sonst 1,00 bzw. 1,15; schon im Startdraft berücksichtigt.
 
@@ -284,4 +288,4 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Offene Fragen** (Messrunde, Breaking, Wettessen, Eingreifen, Zufallsereignisse, mehr Risiko der KI in guten Jahren u. a.) stehen gesammelt in `plan/arbeitsliste-ab-26-12.md` im Projektordner.
 - Pflicht für 1.0 gegen Ausbau trennen: welche Punkte je Disziplin müssen sein, welche sind Kür (Maßstab oben).
 - KI-Schwierigkeitsgrade: Konzept freigegeben, Bau offen.
-- **Widersprüche zwischen Vorgabe und Spiel (30.12.):** Sterne der Sponsoren wirken nur noch zu einem Fünftel (Chris 24.12.: „größere Unterschiede je nach 1-5 sterne“); der KI-Geldplan setzt eine harte Gehaltsgrenze beim Kauf (Grundsatz „keine harten Deckel“); Volk-Alterung, Alters-Risiko und Nachwuchs-Schub greifen ab dem nächsten Saisonwechsel auch in laufenden Spielen (später am 29.12. kam „neue Regeln nur für neue Spiele“ dazu).
+- **Sponsor-Sterne:** Sie wirken nur noch zu einem Fünftel (Chris, 24.12., wollte „größere Unterschiede je nach 1-5 sterne“). Die Frage liegt bei Chris; bis zur Antwort gilt seine Vorgabe vom 29.12. (mehr nach Marketing-Wert).
