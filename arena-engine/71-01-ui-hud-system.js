@@ -1100,6 +1100,7 @@
       basis.fortschritt=p;
       basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
       basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      if(bahnMauersturmAktiv&&disc==="climbing")basis.climbingFormat="mauersturm";   // Kopfband: Höhenmeter statt Platzpunkte
       // EIN MASS (29.11., Abgleich Arena-HUD Punkt 1): ob `seiten` die Punktesumme ist (Zeiten nur Info) oder -- alte Regel
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);

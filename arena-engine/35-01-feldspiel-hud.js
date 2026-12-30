@@ -117,7 +117,6 @@
     // Leinwand (zeichneBfPodTafel) Namen, Stand und Uhr.
     bug.hidden=(!!done&&!endstandNachlauf)||bfPodAktiv();
     if(bahnPodAnzeigeAktiv())bug.hidden=true; // Bahn-Pod: dieselbe Rolle hat zeichneBahnPodTafel
-    if(bahnMauersturmAktiv&&disc==="climbing")bug.hidden=true; // Mauersturm (65-07): Kopf steht in der Leinwand
     if(bug.hidden){
       // B2: das Lauf-Band haengt lose neben #bbug (eigenes Overlay-Element, s.o.) und
       // wuerde ohne diesen fruehen Reset einen Lauf vom Schlusspfiff bis in den
@@ -193,6 +192,8 @@
         if(wett){ const uhr=document.createElement("b"); uhr.textContent=clockTxt; mitteBau.appendChild(uhr); }
         else mitteBau.appendChild(document.createTextNode(clockTxt));
       }
+      // Mauersturm (65-07): Einheit, Durchgang und Fuehrung unter dem Stand
+      if(bahnMauersturmAktiv&&disc==="climbing"){ const klein=document.createElement("small"); klein.textContent=mwbBugZeile(); mitteBau.appendChild(klein); }
       if(wett){
         const klein=document.createElement("small");
         klein.textContent=wettessenMinuteText();

@@ -3,7 +3,7 @@
   // Objekten der Rechnung (nur eigene Speicher in mwbSt). Alles Gezeigte ist gerechnet; die Anzeige glaettet nur (Sturz faellt statt zu
   // springen, Ausweichen gleitet, Kamera). Die Raeume: Welt in Weltpixeln (P(x,y,z) in Metern), Kamera darueber, HUD in Leinwand-Punkten.
   // Seilgroessen und Durchgangszahl kommen aus MS.phasen, nichts ist auf drei Kletterer festgelegt.
-  const MWB=Object.freeze({PPM:28, KX:24, OX:1100, OY:800, WB:2400, HB:1500, FIG:58, X0:4.0, SX:2.9, ZUG:0.5});
+  const MWB=Object.freeze({PPM:28, KX:24, OX:1100, OY:800, WB:2400, HB:1500, FIG:58, X0:3.4, SX:3.4, ZUG:0.5, TAUSCH:2.4});
   const mwbP=(x,y,z)=>[(x-y)*MWB.KX, (x+y)*MWB.KX/2-(z||0)*MWB.PPM];
   const mwbKl=(v,a,b)=>v<a?a:v>b?b:v;
   const mwbLerp=(a,b,t)=>a+(b-a)*t;
@@ -16,7 +16,8 @@
   // ---------------- eigener Speicher (nur Anzeige) ----------------
   let mwbSt=null;
   function mwbNeu(){
-    return {fuer:MS, sicht:new Map(), wurfX:new WeakMap(), geist:[], gelesen:0, ereignisse:[], kam:null, kamT:0, stufe:0, halte:null};
+    return {fuer:MS, sicht:new Map(), wurfX:new WeakMap(), geist:[], gelesen:0, ereignisse:[], kam:null, kamT:0, stufe:0, halte:null,
+      werfer:new Map(), stoss:new WeakMap(), tausch:null};
   }
   const mwbZustand=()=>{ if(!mwbSt||mwbSt.fuer!==MS)mwbSt=mwbNeu(); return mwbSt; };
   function mwbSicht(k){
@@ -24,10 +25,22 @@
     if(!s){ s={x:k.x,y:k.y,fall:null,quer:null,steigt:-9}; S.sicht.set(k.id,s); }
     return s;
   }
+  // SEILWECHSEL: nach der Pause steht die Rechnung kurz still (rennT bleibt stehen, Ergebnis unberuehrt), die neue Seilschaft laeuft
+  // an die Wand, die neuen Verteidiger kommen oben an. Aufruf vor stepMauersturm (64-02).
+  function mwbTauschHalt(dt){
+    if(!MS||done||MS.pi<1||MS.pause>0||MS.t>0)return false;
+    const S=mwbZustand();
+    if(!S.tausch||S.tausch.pi!==MS.pi){ S.tausch={pi:MS.pi,t:0}; S.werfer.clear(); S.halte=null; }
+    if(S.tausch.t>=MWB.TAUSCH)return false;
+    S.tausch.t+=dt; mwbWerferSchritt(dt);
+    return true;
+  }
+  const mwbTausch=()=>{ const S=mwbZustand(), T=S.tausch; return T&&T.pi===MS.pi&&T.t<MWB.TAUSCH&&MS.t<=0&&MS.pause<=0?T:null; };
   // Takt neben stepMauersturm (64-02): merkt Spruenge (Sturz, Ausweichen) und die Hoehen je Durchgang (Geist). Rechnet nichts um.
   function mwbMitschreiben(){
-    if(!MS||done)return;
+    if(!MS)return;
     const S=mwbZustand(), ph=MS.phasen[MS.pi];
+    mwbEreignisseLesen();
     for(const k of ph.kletterer){
       const s=mwbSicht(k);
       if(s.y-k.y>0.15)s.fall={von:s.y,t:rennT};
@@ -35,11 +48,53 @@
       if(k.y>s.y+1e-4)s.steigt=rennT;
       s.x=k.x; s.y=k.y;
     }
+    mwbWerferSchritt(1/60);
     if(MS.pause<=0&&ph.kletterer.length){
       const g=S.geist[MS.pi]||(S.geist[MS.pi]=[]), i=Math.floor(MS.t*5);
       if(g[i]==null)g[i]=ph.kletterer.reduce((a,k)=>a+k.y,0)/ph.kletterer.length;
     }
   }
+  // VERTEIDIGER (nur Anzeige): wohin er laeuft. Leiter wegdruecken und Seil kappen tut er nur direkt an der Stelle -- er laeuft sichtbar hin
+  // (schon beim Ausholen, wenn sein naechstes Ziel auf der Leiter steht), und der Stoss beginnt erst, wenn er dort ist.
+  function mwbWerferZiele(ph){
+    const P=MS_P, F=MS.laufend, L=ph.verteidiger, offen=ph.kletterer.filter(msAktiv);
+    const obenX=ph.kletterer.filter(k=>k.oben!=null).map(k=>mwbOrt(k).x), rechts=Math.min(11.4,...obenX.map(x=>x-1.7));
+    const fest=new Map();   // v -> {x, event}
+    L.forEach((v,i)=>{
+      const st=mwbLetztes("leiter",1.8,e=>e.a===v.id), kap=mwbLetztes("kappen",2.8,e=>e.a===v.id)||mwbLetztes("kappen_rot",3.0,e=>e.a===v.id);
+      if(kap){ fest.set(v,{x:mwbWx(F.haken.x),ev:kap}); return; }
+      if(st){ const k=mwbKletterer(st.z); if(k){ fest.set(v,{x:mwbWx(k.spur),ev:st}); return; } }
+      if(!v.rot&&!v.verletzt&&v.lad<1.1&&offen.length){ const z=offen[(F.dran+i)%offen.length]; if(z.y>=P.leiter[0]-0.2&&z.y<=P.leiter[1])fest.set(v,{x:mwbWx(z.spur),ev:null}); }
+    });
+    // die Uebrigen verteilt, mit Abstand zueinander und zu denen, die an ihrer Stelle stehen
+    const belegt=[...fest.values()].map(q=>q.x), frei=L.filter(v=>!fest.has(v)).sort((a,b)=>a.x-b.x||L.indexOf(a)-L.indexOf(b));
+    const max=Math.max(3.6,rechts);   // rechts bleibt Platz fuer die Glocke und die Angekommenen
+    let letzte=-9;
+    for(const v of frei){
+      let x=mwbKl(Math.max(mwbKl(mwbWx(v.x),1.2,max),letzte+2.15),1.2,max+3);
+      for(let n=0;n<4;n++){ const b=belegt.find(q=>Math.abs(q-x)<1.9); if(b==null)break; x=b+1.95; }
+      letzte=x; fest.set(v,{x,ev:null,lose:true});
+    }
+    const lose=frei.map(v=>fest.get(v)), zuviel=lose.length?lose[lose.length-1].x-max:0;
+    if(zuviel>0)for(const q of lose){ q.x-=zuviel; for(let n=0;n<4;n++){ const b=belegt.find(o=>Math.abs(o-q.x)<1.8); if(b==null)break; q.x=b-1.95; } }
+    return fest;
+  }
+  function mwbWerferSchritt(dt){
+    const S=mwbZustand(), ph=MS.phasen[MS.pi], ziele=mwbWerferZiele(ph), tausch=mwbTausch();
+    for(const v of ph.verteidiger){
+      const z=ziele.get(v); let s=S.werfer.get(v.id);
+      if(!s){ s={x:tausch?(z.x>6?13.4:0.9):z.x,geht:0}; S.werfer.set(v.id,s); }
+      const d=z.x-s.x, weg=Math.min(Math.abs(d),(tausch?5.5:9)*dt);
+      s.x+=Math.sign(d)*weg; s.geht=Math.abs(d)>0.06?Math.sign(d):0;
+      if(z.ev&&!S.stoss.has(z.ev)&&Math.abs(z.x-s.x)<0.06)S.stoss.set(z.ev,rennT);
+    }
+  }
+  const mwbWerferX=(v)=>{ const s=mwbZustand().werfer.get(v.id); if(s)return s; const z=mwbWerferZiele(MS.phasen[MS.pi]).get(v); return {x:z?z.x:mwbWx(v.x),geht:0}; };
+  // Zeit seit dem sichtbaren Beginn einer Handlung (erst, wenn der Verteidiger an der Stelle ist); null = er laeuft noch
+  const mwbSeit=(e)=>{ const t=mwbZustand().stoss.get(e); return t==null?null:rennT-t; };
+  // 8 Blickrichtungen aus einem Weg in der Welt (Meter): Bildschirm rechts = Osten, unten = Sueden
+  function mwbRichtung(dx,dy){ const sx=(dx-dy)*MWB.KX, sy=(dx+dy)*MWB.KX/2, w=Math.atan2(sy,sx); return ["east","south-east","south","south-west","west","north-west","north","north-east"][((Math.round(w/(Math.PI/4))%8)+8)%8]; }
+
   // gezeigte Lage eines Kletterers: Fuesse (x,y,z in Metern), Zustand
   function mwbOrt(k){
     const s=mwbSicht(k), P=MS_P;
@@ -62,8 +117,13 @@
     const sitzt=k.verletzt||(k.rast>0);
     if(sitzt&&P.absaetze.some(h=>Math.abs(z-h)<0.1))y=0.62;
     if(k.oben!=null&&!faellt){                                                       // oben: ein paar Schritte zur Seite auf den Wehrgang
-      const ph=MS.phasen[MS.pi], i=Math.max(0,ph.kletterer.indexOf(k)), w=mwbSm((MS.t-k.oben)/0.9);
-      x=mwbLerp(x,11.4+i*1.15,w); y=mwbLerp(y,-0.02,w); z=P.hoehe+0.35*w;
+      const ph=MS.phasen[MS.pi], rang=ph.kletterer.filter(o=>o.oben!=null&&(o.oben<k.oben||(o.oben===k.oben&&o.id<k.id))).length, w=mwbSm((MS.t-k.oben)/0.9);
+      x=mwbLerp(x,12.1-rang*1.5,w); y=mwbLerp(y,-0.02,w); z=P.hoehe+0.35*w;
+    }
+    const T=mwbTausch();
+    if(T){   // Seilwechsel: die neue Seilschaft kommt aus dem Lager an die Wand
+      const i=Math.max(0,MS.phasen[MS.pi].kletterer.indexOf(k)), seite=k.u.seite, ax=(seite?15.2:-2.2)+i*1.55, ay=(seite?3.8:6.2)-i*1.15, w=mwbSm(T.t/(MWB.TAUSCH-0.4));
+      return {x:mwbLerp(ax,x,w),y:mwbLerp(ay,y,w),z:0,faellt:false,pendel:0,steigt:false,geht:w<0.999?mwbRichtung(x-ax,y-ay):null};
     }
     return {x,y,z,faellt,pendel,steigt:rennT-s.steigt<0.12};
   }
@@ -149,8 +209,11 @@
     for(let i=0;i<16;i++){ let x=hsh(i,1,11)*392, y=hsh(i,2,11)*330; for(let j=0;j<14;j++){ w.fillStyle="rgba(14,8,12,.65)"; w.fillRect(Math.floor(x),Math.floor(y),1,2); y+=1.6; x+=(hsh(i,j,12)-0.5)*4; } }
     const holz=mwbCanvas(64,64), h=holz.getContext("2d");
     for(let y=0;y<64;y+=8){ h.fillStyle=["#7a4f30","#6d452a","#855836","#73492c"][(y/8)%4]; h.fillRect(0,y,64,8); h.fillStyle="#3a2316"; h.fillRect(0,y+7,64,1); h.fillStyle="#9a6d45"; h.fillRect(0,y,64,1); h.fillRect(((y*7)%64),y,1,8); }
-    const stein1=mwbCanvas(17,15), s1=stein1.getContext("2d"); s1.imageSmoothingEnabled=true; s1.drawImage(mwbBild("bloecke"),28,0,36,33,0,0,17,15);
-    mwbPixel(stein1,(a,i)=>{ a[i+3]=a[i+3]>110?255:0; const l=(a[i]+a[i+1]+a[i+2])/3; a[i]=l*0.98; a[i+1]=l*0.92; a[i+2]=l*0.95; });
+    const stein0=mwbCanvas(11,10), s0=stein0.getContext("2d"); s0.imageSmoothingEnabled=false; s0.drawImage(mwbBild("bloecke"),28,0,36,33,0,0,11,10);
+    mwbPixel(stein0,(a,i)=>{ a[i+3]=a[i+3]>110?255:0; const l=(a[i]+a[i+1]+a[i+2])/3; a[i]=mwbKl(l*1.12+12,0,255); a[i+1]=mwbKl(l*1.04+8,0,255); a[i+2]=mwbKl(l*0.98+10,0,255); });
+    // 1-Pixel-Umriss, damit der Brocken vor dem Mauerwerk lesbar bleibt
+    const stein1=mwbCanvas(13,13), s1=stein1.getContext("2d"), um0=mwbPixel(mwbKopie(stein0),(a,i)=>{ a[i]=16; a[i+1]=9; a[i+2]=14; });
+    s1.imageSmoothingEnabled=false; for(const [dx,dy] of [[0,1],[2,1],[1,0],[1,2]])s1.drawImage(um0,dx,dy); s1.drawImage(stein0,1,1);
     const um=(r,g2,b)=>mwbPixel(mwbKopie(mwbBild("standarte")),(a,i)=>{ if(a[i]>a[i+1]*1.7&&a[i]>a[i+2]*1.4){ const l=a[i]/150; a[i]=mwbKl(r*l,0,255); a[i+1]=mwbKl(g2*l,0,255); a[i+2]=mwbKl(b*l,0,255); } });
     const stand=[um(214,126,36),um(44,138,170)];
     let karte=mwbKopie(mwbBild("karte"));
@@ -283,7 +346,7 @@
   function mwbSatz(e){
     const a=mwbName(e.a), z=mwbName(e.z);
     switch(e.art){
-      case "durchgang": return (e.seite?"Gast":"Heim")+", Seil "+e.seil+" an der Mauer. "+(e.seite?"Heim":"Gast")+" steht oben.";
+      case "durchgang": return hudSeitenName(e.seite)+", Seil "+e.seil+" an der Mauer. "+hudSeitenName(1-e.seite)+" steht oben.";
       case "stein_wurf": return a+" wirft einen Stein auf "+z+".";
       case "oel_wurf": return a+" kippt Öl auf "+z+".";
       case "stein_treffer": return "Treffer! "+z+" wird gebremst.";
@@ -313,14 +376,14 @@
     switch(e.art){
       case "stein_wurf": case "oel_wurf": werfer(e.ax); kletterer(e.zx,e.zy); kletterer((e.wx-0),e.wy); break;
       case "stein_treffer": case "oel_treffer": case "stein_vorbei": case "oel_vorbei": werfer(e.ax); kletterer(e.zx,e.zy); break;
-      case "leiter": werfer(e.ax); kletterer(e.zx,e.zy); break;
+      case "leiter": werfer(mwbKletterer(e.z).spur); kletterer(e.zx,e.zy); break;
       case "halt": kletterer(e.ax,e.ay); kletterer(e.zx,e.zy); kletterer(e.zx,msAbsatzUnter(e.zy)); break;
       case "abriss": kletterer(e.ax,e.ay); kletterer(e.zx,e.zy); kletterer(e.ax,msAbsatzUnter(e.ay)); kletterer(e.zx,msAbsatzUnter(e.zy)); break;
       case "sturz": kletterer(e.ax,e.ay); kletterer(e.ax,msAbsatzUnter(e.ay)); break;
-      case "kappen": case "kappen_rot": werfer(e.ax); kletterer(e.zx,e.zy); kletterer(e.zx,msAbsatzUnter(e.zy)); pts.push(mwbP(mwbWx(MS.laufend.haken.x),0.3,P.hoehe));
+      case "kappen": case "kappen_rot": werfer(MS.laufend.haken.x); kletterer(e.zx,e.zy); kletterer(e.zx,msAbsatzUnter(e.zy)); pts.push(mwbP(mwbWx(MS.laufend.haken.x),0.3,P.hoehe));
         if(e.art==="kappen_rot")pts.push(mwbP(-1.0,-0.9,16.4)); break;
       case "verletzt": kletterer(e.zx,e.zy); if(e.a!==e.z)werfer(e.ax); break;
-      case "oben": kletterer(e.ax,e.ay); pts.push(mwbP(12.6,0,14.4)); break;
+      case "oben": kletterer(e.ax,e.ay); pts.push(mwbP(13.9,0,14.2),mwbP(9.0,0,14.2)); break;
       case "zug": case "rast": kletterer(e.ax,e.ay); kletterer(e.zx,e.zy); break;
       case "ausweichen": kletterer(e.ax,e.ay); werfer(e.zx); break;
     }
@@ -337,32 +400,42 @@
   const mwbLetztes=(art,dauer,test)=>{ const L=mwbZustand().ereignisse; for(let i=L.length-1;i>=0;i--){ const x=L[i]; if(rennT-x.t>dauer)break; if(x.e.art===art&&x.e.phase===MS.pi+1&&(!test||test(x.e)))return x.e; } return null; };
 
   // ---------------- Kamera ----------------
+  // Das Standard-HUD (Score-Bug oben, Bedienleiste unten) liegt ueber der Leinwand: Kamera und Schilder halten Abstand dazu.
   function mwbHudMasse(){
     let s=1; try{ const v=parseFloat(getComputedStyle(cv).getPropertyValue("--hud-skala")); if(v>0.3&&v<2)s=v; }catch(e){}
-    // Die Bedienleiste liegt in der Standalone-Ansicht ueber dem unteren Rand der Leinwand: HUD und Kamera enden darueber
-    let leiste=0;
-    try{ const cb=cv.getBoundingClientRect(); if(cb.height&&cv.parentElement)for(const k of cv.parentElement.querySelectorAll(":scope > .ctrl")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top>cb.top+cb.height*0.5&&kb.top<cb.bottom)leiste=Math.max(leiste,(cb.bottom-kb.top)*(H/cb.height)); } }catch(e){}
-    return {s, leiste, kol:Math.round(196*s), oben:Math.round(66*s), unten:Math.round(30*s+leiste)};
+    let leiste=0, oben=0, kl=8, kr=8;
+    try{ const cb=cv.getBoundingClientRect();
+      if(cb.height&&cb.width&&cv.parentElement){
+        const fy=H/cb.height, fx=W/cb.width, mass=(sel)=>{ const e=document.querySelector(sel); if(!e||e.hidden)return null; const r=e.getBoundingClientRect(); return r.width&&r.height&&r.bottom>cb.top&&r.top<cb.bottom?r:null; };
+        for(const k of cv.parentElement.querySelectorAll(":scope > .ctrl")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top>cb.top+cb.height*0.5&&kb.top<cb.bottom)leiste=Math.max(leiste,(cb.bottom-kb.top)*fy); }
+        for(const sel of ["#bbug",".oly-hud-erlebnis .hud.sb"]){ const b=mass(sel); if(b&&b.top<cb.top+cb.height*0.4)oben=Math.max(oben,(b.bottom-cb.top)*fy); }
+        const l=mass(".oly-hud-erlebnis .kol.l"), r=mass(".oly-hud-erlebnis .kol.r");   // Spielerkarten links und rechts
+        if(l)kl=Math.max(kl,(l.right-cb.left)*fx+4); if(r)kr=Math.max(kr,(cb.right-r.left)*fx+4);
+      }
+    }catch(e){}
+    return {s, leiste, kl, kr, oben:Math.round(Math.max(oben+6,10*s)), unten:Math.round(42*s+leiste)};
   }
   function mwbRahmen(pts,M,minW,minH,zMax){
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const p of pts){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }
-    const l=M.kol+6, r=W-M.kol-6, t=M.oben, b=H-M.unten;
+    const l=M.kl+6, r=W-M.kr-6, t=M.oben, b=H-M.unten;
     const bw=Math.max(x1-x0+30,minW), bh=Math.max(y1-y0+22,minH);
-    const z=mwbKl(Math.min((r-l)/bw,(b-t)/bh),0.45,zMax);
-    return {x:(x0+x1)/2-((l+r)/2-W/2)/z, y:(y0+y1)/2-((t+b)/2-H/2)/z, z};
+    const z=Math.max(W/(MWB.WB-20),mwbKl(Math.min((r-l)/bw,(b-t)/bh),0.45,zMax));   // nie ueber den Rand der gemalten Welt hinaus
+    return {x:mwbKl((x0+x1)/2-((l+r)/2-W/2)/z,-MWB.OX+W/2/z,MWB.WB-MWB.OX-W/2/z), y:(y0+y1)/2-((t+b)/2-H/2)/z, z};
   }
   function mwbKamZiel(M){
     const S=mwbZustand(), ph=MS.phasen[MS.pi];
     const ganz=[mwbP(-4.6,5.6,0),mwbP(-1.3,-1.1,17.2),mwbP(14.6,-1,13),mwbP(14.6,2,-0.4),mwbP(3,3.2,0)];
-    if(rennT<1.2||done||(MS.pause>0&&MS.pause<=0.7))return mwbRahmen(ganz,M,600,420,1.5);
-    const stark=mwbAktiv(3), alle=stark.length?stark:mwbAktiv(1);
+    if(rennT<1.2||done||mwbTausch()||(MS.pause>0&&MS.pause<=0.7))return mwbRahmen(ganz,M,600,420,1.5);
+    const stark=mwbAktiv(3), alle=stark.length?stark:mwbAktiv(2);
     if(alle.length){
       const pts=[]; for(const x of alle)for(const p of x.pts)pts.push(p);
+      // die Verteidiger bleiben ganz im Bild (nichts am oberen Rand abgeschnitten)
+      if(pts.length)for(const v of ph.verteidiger)if(!v.rot){ const x=mwbWerferX(v).x; pts.push(mwbP(x,-0.7,MS_P.hoehe+0.2),mwbP(x,-0.7,MS_P.hoehe+3.0)); }
       if(pts.length){
         // Stillhalten: der Ausschnitt bleibt, solange alles Noetige drin ist und er nicht viel weiter ist als noetig
-        const soll=mwbRahmen(pts,M,300,250,1.55), h=S.halte;
-        const drin=h&&pts.every(p=>{ const x=(p[0]-h.x)*h.z+W/2, y=(p[1]-h.y)*h.z+H/2; return x>=M.kol&&x<=W-M.kol&&y>=M.oben*0.7&&y<=H-M.unten*0.6; });
-        if(h&&h.pi===MS.pi&&drin&&rennT>=h.seit&&(h.z>soll.z*0.62||rennT-h.seit<1.6))return h;
+        const soll=mwbRahmen(pts,M,420,400,1.25), h=S.halte;
+        const drin=h&&pts.every(p=>{ const x=(p[0]-h.x)*h.z+W/2, y=(p[1]-h.y)*h.z+H/2; return x>=M.kl&&x<=W-M.kr&&y>=M.oben*0.7&&y<=H-M.unten*0.6; });
+        if(h&&h.pi===MS.pi&&drin&&rennT>=h.seit&&(h.z>soll.z*0.78||rennT-h.seit<3.2))return h;
         return (S.halte={x:soll.x,y:soll.y,z:soll.z,seit:rennT,pi:MS.pi});
       }
     }
@@ -370,12 +443,12 @@
     let tief=MS_P.hoehe; for(const k of ph.kletterer)if(k.oben==null&&!k.verletzt)tief=Math.min(tief,k.y);
     const stufe=tief<3.4?0:tief<7.4?2.5:5;
     if(Math.abs(stufe-S.stufe)>0.1)S.stufe=stufe;
-    return mwbRahmen([mwbP(1.0,0.5,S.stufe-0.2),mwbP(12,0.5,S.stufe-0.2),mwbP(2,-0.6,14.9),mwbP(12,-0.6,14.6)],M,340,300,1.3);
+    return mwbRahmen([mwbP(1.0,0.5,S.stufe-0.2),mwbP(12,0.5,S.stufe-0.2),mwbP(2,-0.6,14.9),mwbP(12,-0.6,14.6)],M,420,400,1.25);
   }
   function mwbKamera(M){
-    const S=mwbZustand(), ziel=mwbKamZiel(M), dt=rennT-S.kamT; S.kamT=rennT;
+    const S=mwbZustand(), ziel=mwbKamZiel(M), jetzt=performance.now()/1000, dt=jetzt-S.kamT; S.kamT=jetzt;   // Wandzeit: die Kamera faehrt auch beim Seilwechsel und am Ende
     if(!S.kam||dt<0||dt>0.6||rennT<=0)S.kam={x:ziel.x,y:ziel.y,z:ziel.z};
-    else if(dt>0){ const k=1-Math.exp(-dt*4), C=S.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z=C.z*Math.exp(Math.log(ziel.z/C.z)*k); }
+    else if(dt>0){ const k=1-Math.exp(-dt*2.6), C=S.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z=C.z*Math.exp(Math.log(ziel.z/C.z)*k); }
     return S.kam;
   }
 
@@ -390,7 +463,7 @@
   function mwbLeitern(g,ph){
     const P=MS_P, z0=P.leiter[0]-0.4, z1=P.hoehe+0.05;
     for(const k of ph.kletterer){
-      const ev=mwbLetztes("leiter",1.4,e=>e.z===k.id), r=ev?rennT-ev.t:9, kipp=ev?Math.sin(mwbKl(r/1.2,0,1)*Math.PI)*0.75:0;
+      const ev=mwbLetztes("leiter",1.8,e=>e.z===k.id), r=ev?mwbSeit(ev):null, kipp=r!=null?Math.sin(mwbKl(r/1.2,0,1)*Math.PI)*0.75:0;
       const wx=mwbWx(k.spur), pkt=(z,dx)=>mwbP(wx+dx,0.08+kipp*(z-z0)/(z1-z0),z);
       for(const dx of [-0.34,0.34])mwbLinie(g,pkt(z0,dx),pkt(z1,dx),"#24140a",5);
       for(let z=z0+0.25;z<z1;z+=0.42){ mwbLinie(g,pkt(z,-0.34),pkt(z,0.34),"#24140a",4); mwbLinie(g,pkt(z,-0.34),pkt(z,0.34),"#c08a50",2); }
@@ -426,14 +499,6 @@
     for(let i=0;i<=14;i++){ const r=i/14; pts.push(mwbP(mwbLerp(a.x,b.x,r),mwbLerp(a.y,b.y,r)+Math.sin(r*Math.PI)*0.1,Math.max(0.05,mwbLerp(a.z,b.z,r)-Math.sin(r*Math.PI)*haeng))); }
     for(let i=1;i<pts.length;i++)mwbLinie(g,pts[i-1],pts[i],"#1a1008",straff?4:3);
     for(let i=1;i<pts.length;i++)mwbLinie(g,pts[i-1],pts[i],straff?"#ffe9b0":farbe,straff?2:1);
-  }
-
-  // Verteidiger: gezeigte Querlage (nie zwei ineinander)
-  function mwbWerferLagen(ph){
-    const L=ph.verteidiger.map((v,i)=>({v,i,x:mwbKl(mwbWx(v.x),0.8,12.6)})).sort((a,b)=>a.x-b.x||a.i-b.i);
-    for(let i=1;i<L.length;i++)if(L[i].x-L[i-1].x<1.7)L[i].x=L[i-1].x+1.7;
-    const zuviel=L.length?L[L.length-1].x-12.6:0; if(zuviel>0)for(const q of L)q.x-=zuviel;
-    return new Map(L.map(q=>[q.v,q.x]));
   }
 
   // ---------------- Lager (Wartende), Publikum, Fahnen ----------------
@@ -477,26 +542,33 @@
     kranz(1);
     { const a=mwbP(-2.5,-1.6,14.2); mwbLinie(g,a,[a[0],a[1]-62],"#241a1c",3); for(let i=0;i<34;i+=2){ const w=Math.sin(rennT*5+i*0.25)*2.4*i/34; g.fillStyle=i%8<4?"#b8404a":"#d2545a"; g.fillRect(a[0]+2+i,a[1]-62+w,2,17-i*0.3); } }
 
-    // ----- Verteidiger hinter den Zinnen
-    const wx=mwbWerferLagen(ph), verteidiger=[];
+    // ----- Verteidiger hinter den Zinnen (wer an einer Leiter oder am Haken handelt, steht vorn an der Kante, s. unten)
+    const verteidiger=[], vorn=[], tausch=mwbTausch();
     for(const v of ph.verteidiger){
-      const x=wx.get(v), wurf=mwbLetztes("stein_wurf",0.8,e=>e.a===v.id)||mwbLetztes("oel_wurf",1.2,e=>e.a===v.id), stange=mwbLetztes("leiter",1.0,e=>e.a===v.id);
-      const kap=mwbLetztes("kappen",2.2,e=>e.a===v.id)||mwbLetztes("kappen_rot",2.2,e=>e.a===v.id);
-      const akt=wurf||stange||kap, ziel=akt?mwbKletterer(akt.z):null;
+      const sicht=mwbWerferX(v), x=sicht.x, wurf=mwbLetztes("stein_wurf",0.8,e=>e.a===v.id)||mwbLetztes("oel_wurf",1.2,e=>e.a===v.id), stange=mwbLetztes("leiter",1.8,e=>e.a===v.id);
+      const kap=mwbLetztes("kappen",2.8,e=>e.a===v.id)||mwbLetztes("kappen_rot",3.0,e=>e.a===v.id);
+      const hand=kap||stange, seit=hand?mwbSeit(hand):null, akt=hand||wurf, ziel=akt?mwbKletterer(akt.z):null;
       const zielX=ziel?mwbOrt(ziel).x:x;
       let o={dir:zielX>x+0.7?"south-east":"south-west", saum:farbe[1-ph.seite]};
-      if(akt){ o.art="angriff"; o.frame=Math.min(5,Math.floor((rennT-akt.t)*8)+2); }
-      else if(!v.verletzt&&!v.rot&&v.lad<0.45){ o.art="angriff"; o.frame=v.lad>0.22?1:2; }          // holt aus: der Wurf folgt, wenn lad abgelaufen ist
       let y=-0.72, z=P.hoehe;
-      if(kap){ y=-0.05; z=P.hoehe-0.3; o.rot=-0.4; }
-      const weg=(v.rot&&!kap)?0:1;
-      verteidiger.push({v,x,y,z,o,weg});
-      if(weg){ const p=mwbP(x,y,z); if(!kap){ mwbGlut(g,p[0],p[1],15,7,"14,8,22",0.5); mwbFigur(g,v,p[0],p[1],o); } }
+      if(sicht.geht){ o.dir=mwbRichtung(sicht.geht,0); o.art="walk"; o.frame=Math.floor((tausch?tausch.t:rennT)*9); }
+      else if(hand){ o.dir="south"; y=-0.3; z=P.hoehe+0.05; if(seit!=null){ o.art="angriff"; o.frame=Math.min(5,Math.floor(seit*8)+2); o.rot=kap?-0.4:0; } }
+      else if(wurf){ o.art="angriff"; o.frame=Math.min(5,Math.floor((rennT-wurf.t)*8)+2); }
+      else if(!v.verletzt&&!v.rot&&v.lad<0.45&&!tausch){ o.art="angriff"; o.frame=v.lad>0.22?1:2; }          // holt aus: der Wurf folgt, wenn lad abgelaufen ist
+      const weg=(v.rot&&!kap)?0:1, q={v,x,y,z,o,weg,hand,stange,kap,seit};
+      verteidiger.push(q);
+      if(weg){ const p=mwbP(x,y,z); if(hand&&!sicht.geht)vorn.push(q); else { mwbGlut(g,p[0],p[1],15,7,"14,8,22",0.5); mwbFigur(g,v,p[0],p[1],o); } }
     }
     g.drawImage(T.zinnen,-MWB.OX,-MWB.OY);
+    // wer handelt, steht vorn an der Kante (die Kletterer davor werden danach gezeichnet und bleiben sichtbar)
+    for(const q of vorn){ const p=mwbP(q.x,q.y,q.z); g.save(); g.beginPath(); g.rect(p[0]-90,p[1]-140,180,145); g.clip(); mwbGlut(g,p[0],p[1],15,7,"14,8,22",0.5); mwbFigur(g,q.v,p[0],p[1],q.o); g.restore(); }
+    // Glocke am Ziel: hinter allen, die an der Kante stehen
+    const laeutet=!!mwbLetztes("oben",1.8);
+    { const p=mwbP(13.75,-0.2,P.hoehe+0.75), im=mwbBild("glocke"); g.fillStyle="#3a2416"; g.fillRect(p[0]-22,p[1]-44,4,44); g.fillRect(p[0]+17,p[1]-44,4,44); if(im){ g.save(); g.translate(p[0],p[1]-46); if(laeutet)g.rotate(Math.sin(rennT*17)*0.28); g.drawImage(im,-23,0); g.restore(); }
+      if(laeutet)for(let i=0;i<3;i++){ const r=(rennT*1.6+i/3)%1; g.strokeStyle="rgba(255,226,130,"+(1-r)+")"; g.lineWidth=2; g.beginPath(); g.arc(p[0],p[1]-24,22+r*46,0,7); g.stroke(); } }
 
     const orte=ph.kletterer.map(k=>mwbOrt(k));
-    const spurMax=Math.max(...ph.kletterer.map(k=>k.spur)), ax0=mwbWx(-1.0), ax1=Math.min(12.8,mwbWx(spurMax)+1.6);
+    const spurMax=Math.max(...ph.kletterer.map(k=>k.spur)), ax0=0.8, ax1=Math.min(12.8,mwbWx(spurMax)+1.6);
     // Geist: mittlere Hoehe der vorigen Seilschaft der Gegner zur selben Zeit
     const vor=MS.pi%2===1?mwbZustand().geist[MS.pi-1]:null;
     if(vor&&vor.length&&MS.pause<=0){
@@ -506,10 +578,11 @@
         schilder.push({x:b[0]+34,y:b[1]-4,text:"Geist "+mwbDe(h)+" m",farbe:f}); }
     }
     // Oel und Steine: was unterwegs ist (F.wuerfe) und was eben ankam (Protokoll)
-    const S=mwbZustand(), wuerfe=F.wuerfe.map(w=>{ let st=S.wurfX.get(w); if(st==null){ st=wx.get(w.von)??mwbWx(w.von.x); S.wurfX.set(w,st); } const flug=(w.art==="oel"?P.oel:P.stein).flug; return {w,start:st,r:mwbKl(1-w.rest/flug,0,1)}; });
+    const S=mwbZustand(), wuerfe=F.wuerfe.map(w=>{ let st=S.wurfX.get(w); if(st==null){ st=mwbWerferX(w.von).x; S.wurfX.set(w,st); } const flug=(w.art==="oel"?P.oel:P.stein).flug; return {w,start:st,r:mwbKl(1-w.rest/flug,0,1)}; });
     for(const q of wuerfe)if(q.w.art==="oel")mwbOelLauf(g,{x:q.start,ziel:mwbWx(q.w.x)},mwbWurfZiel(q.w)[2]-0.6,q.r,1);
-    for(const art of ["oel_treffer","oel_vorbei"]){ const e=mwbLetztes(art,1.4); if(e){ const vx=wx.get(mwbKletterer(e.a))??mwbWx(e.ax); mwbOelLauf(g,{x:vx,ziel:mwbWx(e.wx)},e.wy+0.4,1,mwbKl((1.4-(rennT-e.t))/0.8,0,1)); } }
-    for(const q of wuerfe)mwbSchatten(g,mwbWx(q.w.x),Math.min(P.hoehe,q.w.y)+0.9,q.r,q.w.radius,false);
+    for(const art of ["oel_treffer","oel_vorbei"]){ const e=mwbLetztes(art,1.4); if(e){ const vx=mwbWerferX(mwbKletterer(e.a)).x; mwbOelLauf(g,{x:vx,ziel:mwbWx(e.wx)},e.wy+0.4,1,mwbKl((1.4-(rennT-e.t))/0.8,0,1)); } }
+    const einschlag=(q)=>q.w.art==="stein"&&msAktiv(q.w.ziel);
+    for(const q of wuerfe)if(einschlag(q))mwbSchatten(g,mwbWx(q.w.x),mwbWurfZiel(q.w)[2],q.r,q.w.radius*0.75,false);
     // Figurenschatten auf der Mauer
     g.save(); mwbVieleck(g,[[0,0,0],[14,0,0],[14,0,P.hoehe],[0,0,P.hoehe]],null); g.clip();
     ph.kletterer.forEach((k,i)=>{ const o=orte[i]; if(k.oben!=null)return; const p=mwbP(o.x,o.y,o.z), w=4+o.y*12; mwbFigur(g,k,p[0]+w,p[1]+2+o.y*3,{dir:"north-east",silhouette:"#0c0618",alpha:0.45}); });
@@ -522,13 +595,14 @@
     dinge.push({rang:-1,male:()=>ph.kletterer.forEach((k,i)=>{ const o=orte[i]; const n=Math.floor(k.y/MWB.ZUG)+1; for(let j=1;j<=Math.min(n,2*P.hoehe);j++){ const p=mwbP(mwbWx(k.spur)+(j%2?0.42:-0.42),0.1,j*MWB.ZUG+1.4); if(j*MWB.ZUG+1.4>P.leiter[0]-0.4)break; g.fillStyle="#2a1f22"; g.fillRect((p[0]|0)-4,(p[1]|0)-2,9,6); g.fillStyle=j>=n-1?"#f3e2b8":"#c9b49a"; g.fillRect((p[0]|0)-3,(p[1]|0)-1,7,4); } })});
     ph.kletterer.forEach((k,i)=>{
       const o=orte[i];
-      dinge.push({rang:(o.y>0.45||k.oben!=null)?90+o.z:o.z+0.1,male:()=>{
+      dinge.push({rang:(o.y>0.45||k.oben!=null||o.geht)?90+o.z+o.y*0.01:o.z+0.1,male:()=>{
         const p=mwbP(o.x,o.y,o.z), oben=k.oben!=null, sitzt=k.verletzt&&!o.faellt, rastet=k.rast>0&&!o.faellt, steht=o.z<0.05||rastet||oben||sitzt;
         if(steht)mwbGlut(g,p[0],p[1],16,7,"10,6,18",0.6);
         const phase=(k.y/MWB.ZUG)%1, seite=Math.floor(k.y/MWB.ZUG)%2;
         const treffer=mwbLetztes("stein_treffer",0.5,e=>e.z===k.id);
         let opt={dir:"north-east",frame:0};
-        if(sitzt)opt={dir:"south"};
+        if(o.geht)opt={dir:o.geht,art:"walk",frame:Math.floor(mwbTausch().t*9)};
+        else if(sitzt)opt={dir:"south"};
         else if(o.faellt)opt={dir:"north-east",art:"treffer",frame:Math.floor(rennT*10),rot:Math.sin(rennT*7)*0.3};
         else if(treffer)opt={dir:"north-east",art:"treffer",frame:Math.floor((rennT-treffer.t)*14),rot:Math.sin(rennT*30)*0.12};
         else if(oben)opt={dir:"south"};
@@ -545,7 +619,7 @@
 
     // ----- Seile (am Guertel), Haken
     const huefte=(o)=>({x:o.x+0.02,y:o.y+0.02,z:o.z+0.85});
-    const amSeil=ph.kletterer.map((k,i)=>({k,o:orte[i]})).filter(q=>!F.gekappt&&!q.k.ab&&!q.k.verletzt&&q.k.oben==null&&F.seil.has(q.k));
+    const amSeil=ph.kletterer.map((k,i)=>({k,o:orte[i]})).filter(q=>!q.o.geht&&!F.gekappt&&!q.k.ab&&!q.k.verletzt&&q.k.oben==null&&F.seil.has(q.k));
     const halt=mwbLetztes("halt",1.6)||mwbLetztes("abriss",1.6), zug=mwbLetztes("zug",1.6);
     for(let i=0;i+1<amSeil.length;i++){
       const a=amSeil[i], b=amSeil[i+1], beteiligt=(e)=>e&&((e.a===a.k.id&&e.z===b.k.id)||(e.a===b.k.id&&e.z===a.k.id));
@@ -554,162 +628,99 @@
     }
     const hk=mwbP(mwbWx(F.haken.x),0.38,P.hoehe-0.2);
     g.fillStyle="#14121a"; g.fillRect(hk[0]-4,hk[1]-4,9,9); g.fillStyle="#d7dde6"; g.fillRect(hk[0]-2,hk[1]-2,5,5);
-    const kap=mwbLetztes("kappen",2.8)||mwbLetztes("kappen_rot",3.0);
-    if(kap){
-      // der Verteidiger beugt sich ueber die Zinne, das Messer am obersten Haken
-      const v=verteidiger.find(q=>q.v.id===kap.a); if(v){ const p=mwbP(v.x,v.y,v.z); g.save(); g.beginPath(); g.rect(p[0]-90,p[1]-140,180,131); g.clip(); mwbFigur(g,v.v,p[0],p[1],v.o); g.restore(); }
-      const r=rennT-kap.t, x=hk[0]+3+Math.sin(rennT*20)*(r<0.6?3:0), y=hk[1]+6;
-      mwbLinie(g,[x-6,y+4],[x+8,y-6],"#10131a",6); mwbLinie(g,[x-6,y+4],[x+8,y-6],"#f2f6ff",3); mwbLinie(g,[x+8,y-6],[x+15,y-11],"#6a3c1c",5);
-      if(kap.art==="kappen")mwbLinie(g,hk,[hk[0]+Math.sin(rennT*7)*3,hk[1]+16],"#ffe9b0",3);
+    // Haende am Ziel: der Verteidiger steht vorn an der Kante -- Stoss gegen den Leiterkopf, Messer am obersten Haken
+    for(const q of vorn){
+      const p=mwbP(q.x,q.y,q.z);
+      if(q.seit==null)continue;
+      if(q.kap){
+        const x=hk[0]+3+Math.sin(rennT*20)*(q.seit<0.6?3:0), y=hk[1]+6;
+        mwbLinie(g,[x-6,y+4],[x+8,y-6],"#10131a",6); mwbLinie(g,[x-6,y+4],[x+8,y-6],"#f2f6ff",3); mwbLinie(g,[x+8,y-6],[x+15,y-11],"#6a3c1c",5);
+        if(q.kap.art==="kappen")mwbLinie(g,hk,[hk[0]+Math.sin(rennT*7)*3,hk[1]+16],"#ffe9b0",3);
+      } else if(q.stange&&q.seit<1.2){
+        // kurze Forke: von den Haenden an den Holm der Leiter, die er gerade wegdrueckt
+        const k=mwbKletterer(q.stange.z), kipp=Math.sin(mwbKl(q.seit/1.2,0,1)*Math.PI)*0.75, ziel=mwbP(mwbWx(k.spur),0.08+kipp,P.hoehe-0.1), r=mwbKl(q.seit/0.2,0,1), a=[p[0],p[1]-24];
+        const b=[mwbLerp(a[0],ziel[0],r),mwbLerp(a[1],ziel[1],r)];
+        mwbLinie(g,a,b,"#24140a",5); mwbLinie(g,a,b,"#c9a46a",3); mwbLinie(g,[b[0]-7,b[1]],[b[0]+7,b[1]],"#24140a",5); mwbLinie(g,[b[0]-6,b[1]],[b[0]+6,b[1]],"#d7dde6",2);
+      }
     }
-    // Leiterstange
-    { const e=mwbLetztes("leiter",0.9); if(e){ const v=verteidiger.find(q=>q.v.id===e.a), k=mwbKletterer(e.z); if(v&&k){ const o=mwbOrt(k), r=mwbKl((rennT-e.t)/0.3,0,1), a=mwbP(v.x-0.2,-0.4,P.hoehe+1.2), b=mwbP(o.x,o.y+0.1,o.z+1.2);
-          mwbLinie(g,a,[mwbLerp(a[0],b[0],r),mwbLerp(a[1],b[1],r)],"#24140a",4); mwbLinie(g,a,[mwbLerp(a[0],b[0],r),mwbLerp(a[1],b[1],r)],"#c9a46a",2); } } }
     // Steine im Flug (Spur, Brocken) und Einschlag
-    const brocken=(q,dreh)=>{ const p=mwbP(q[0],q[1],q[2]), im=T.stein1, f=1.7; g.save(); g.imageSmoothingEnabled=false; g.translate(Math.round(p[0]),Math.round(p[1])); g.rotate(Math.round(dreh*2)/2); g.drawImage(im,-im.width*f/2,-im.height*f/2,im.width*f,im.height*f); g.restore(); };
+    const brocken=(q,dreh)=>{ const p=mwbP(q[0],q[1],q[2]), im=T.stein1; g.save(); g.imageSmoothingEnabled=false; g.translate(Math.round(p[0]),Math.round(p[1])); g.rotate((Math.floor(dreh)%4)*Math.PI/2); g.drawImage(im,-6.5,-6.5); g.restore(); };
     for(const q of wuerfe)if(q.w.art==="stein"){
       const start=[q.start,-0.6,P.hoehe+2.4], ziel=mwbWurfZiel(q.w);
-      for(let j=1;j<=6;j++){ const r=q.r-j*0.035; if(r<0)break; const c=mwbP(...mwbBahn(start,ziel,r)); g.fillStyle="rgba(255,226,180,"+(0.55-j*0.08)+")"; g.fillRect(c[0]-3+j*0.3,c[1]-3+j*0.3,7-j,7-j); }
-      brocken(mwbBahn(start,ziel,q.r),rennT*9);
+      for(let j=1;j<=6;j++){ const r=q.r-j*0.035; if(r<0)break; const c=mwbP(...mwbBahn(start,ziel,r)); g.fillStyle="rgba(255,226,180,"+(0.55-j*0.08)+")"; g.fillRect(Math.round(c[0])-2,Math.round(c[1])-2,Math.max(1,5-j),Math.max(1,5-j)); }
+      brocken(mwbBahn(start,ziel,q.r),rennT*11);
     }
     for(const art of ["stein_treffer","stein_vorbei"]){ const e=mwbLetztes(art,0.7); if(!e)continue;
       const r=rennT-e.t, z=[mwbWx(e.wx),0.45,e.wy+1.0], treffer=art==="stein_treffer";
-      const q=[z[0]+r*(treffer?0.9:0.25),z[1]+r*0.6,z[2]+(treffer?2.0*r:-2.5*r)-8.5*r*r]; if(q[2]>0.2)brocken(q,rennT*9);
+      const q=[z[0]+r*(treffer?0.9:0.25),z[1]+r*0.6,z[2]+(treffer?2.0*r:-2.5*r)-8.5*r*r]; if(q[2]>0.2)brocken(q,rennT*11);
+      if(!treffer&&r<0.35){ const p=mwbP(z[0],z[1],z[2]), f=r/0.35; for(let i=0;i<10;i++){ const w=i/10*6.28, d=3+f*11; g.fillStyle="rgba(214,196,170,"+(1-f)+")"; g.fillRect(Math.round(p[0]+Math.cos(w)*d),Math.round(p[1]+Math.sin(w)*d*0.7),3,3); } }
       if(treffer&&r<0.6){ const f=r/0.6, p=mwbP(z[0],z[1],z[2]); for(let i=0;i<22;i++){ const w=i/22*6.28, d=6+f*(20+mwbHash(i,1,93)*16); g.fillStyle="rgba("+(i%3?"214,196,170":"255,236,180")+","+(1-f)+")"; g.fillRect(p[0]+Math.cos(w)*d,p[1]+Math.sin(w)*d*0.7,4-f*2,4-f*2); } }
     }
-    for(const q of wuerfe)mwbSchatten(g,mwbWx(q.w.x),Math.min(P.hoehe,q.w.y)+0.9,q.r,q.w.radius,true);
+    for(const q of wuerfe)if(einschlag(q))mwbSchatten(g,mwbWx(q.w.x),mwbWurfZiel(q.w)[2],q.r,q.w.radius*0.75,true);
     // Kessel an der Kante, waehrend Oel fliesst
     { const im=mwbBild("fass"); for(const q of wuerfe)if(q.w.art==="oel"&&im){ const p=mwbP(q.start+0.05,0,P.hoehe+0.45); g.save(); g.translate(p[0],p[1]); g.rotate(-mwbSm(q.r*4)*1.9); g.drawImage(im,-im.width*0.31,-im.height*0.43,im.width*0.62,im.height*0.62); g.restore(); } }
 
-    // Glocke am Ziel
-    const laeutet=!!mwbLetztes("oben",1.8);
-    { const p=mwbP(12.7,0.02,P.hoehe+0.98), im=mwbBild("glocke"); g.fillStyle="#3a2416"; g.fillRect(p[0]-22,p[1]-44,4,44); g.fillRect(p[0]+17,p[1]-44,4,44); if(im){ g.save(); g.translate(p[0],p[1]-46); if(laeutet)g.rotate(Math.sin(rennT*17)*0.28); g.drawImage(im,-23,0); g.restore(); }
-      if(laeutet)for(let i=0;i<3;i++){ const r=(rennT*1.6+i/3)%1; g.strokeStyle="rgba(255,226,130,"+(1-r)+")"; g.lineWidth=2; g.beginPath(); g.arc(p[0],p[1]-24,22+r*46,0,7); g.stroke(); } }
     mwbLager(g,T,farbe,new Set(ph.kletterer.concat(ph.verteidiger)));
     // rote Karte beim Schiri
     if(rot&&rennT-rot.t>0.3){ const p=mwbP(-1.0,-0.9,14.25), bh=40*mwbSm((rennT-rot.t-0.3)*4), bw=bh*T.karte.width/T.karte.height; mwbLinie(g,[p[0]+9,p[1]-32],[p[0]+24,p[1]-38],"#d9a888",4); g.drawImage(T.karte,p[0]+21,p[1]-38-bh,bw,bh); }
     // Hoehenmarken
     for(const z of [...P.absaetze,P.hoehe]){ const a=mwbP(1.0,0.04,z), b=mwbP(1.7,0.04,z); mwbLinie(g,a,b,"#f4e6c4",2); schilder.push({x:a[0]-6,y:a[1]-9,text:z+" m",farbe:"rgba(244,230,196,.45)",fest:true}); }
-    // Namensschilder nur fuer die Beteiligten
-    const stark=mwbAktiv(2);
-    if(stark.length){
-      const ids=new Set(); for(const x of stark){ ids.add(x.e.a); ids.add(x.e.z); }
-      for(const id of ids){
-        const k=mwbKletterer(id); if(!k)continue;
-        const i=ph.kletterer.indexOf(k);
-        if(i>=0){ const o=orte[i], p=mwbP(o.x,o.y,o.z); schilder.push({x:p[0],y:p[1]+13,text:k.u.n,farbe:farbe[ph.seite],fett:true,unten:true}); }
-        else { const v=verteidiger.find(q=>q.v===k); if(v&&v.weg){ const p=mwbP(v.x,v.y,v.z); schilder.push({x:p[0],y:p[1]-MWB.FIG-16,text:k.u.n,farbe:farbe[1-ph.seite],fett:true}); } }
-      }
-    }
+    // Namensschilder: jeder, der gerade klettert oder oben steht
+    ph.kletterer.forEach((k,i)=>{ const o=orte[i], p=mwbP(o.x,o.y,o.z), hoch=k.oben!=null; schilder.push({x:p[0],y:hoch?p[1]-MWB.FIG-12:p[1]+13,text:k.u.n,farbe:farbe[ph.seite],fett:true,unten:!hoch}); });
+    for(const q of verteidiger)if(q.weg){ const p=mwbP(q.x,q.y,q.z); schilder.push({x:p[0],y:p[1]-MWB.FIG-10,text:q.v.u.n,farbe:farbe[1-ph.seite],fett:true}); }
     return schilder;
   }
 
-  // ---------------- HUD (Leinwand-Punkte) ----------------
-  const mwbPortraits=new Map();
-  function mwbPortrait(name){
-    let c=mwbPortraits.get(name); if(c)return c;
-    const z=pixelFigurBereit(name); if(!z)return null;
-    const e=pixelGrundBild(z), m=e.mass, seite=Math.max(20,Math.round(m.hoehe*0.55));
-    c=mwbCanvas(48,48); try{ c.getContext("2d").drawImage(e.im,m.mitteX-seite/2,m.oben-2,seite,seite,0,0,48,48); }catch(err){ return null; }
-    mwbPortraits.set(name,c); return c;
-  }
-  function mwbKasten(x,y,w,h,r,fuell,rand){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fillStyle=fuell; ctx.fill(); if(rand){ ctx.strokeStyle=rand; ctx.lineWidth=1; ctx.stroke(); } }
-  function mwbText(t,x,y,px,farbe,align,gewicht,schrift,max){
-    setzeFont(ctx,(gewicht||700)+" "+Math.round(px)+"px "+(schrift||"'Barlow Condensed',sans-serif")); ctx.fillStyle=farbe; ctx.textAlign=align||"left"; ctx.textBaseline="middle";
-    let s=String(t); if(max){ while(s.length>3&&ctx.measureText(s).width>max)s=s.slice(0,-2)+"…"; } ctx.fillText(s,x,y); return ctx.measureText(s).width;
-  }
-  function mwbStatus(k,klettert){
-    if(k.rot)return "Rot, muss von der Mauer";
-    if(k.verletzt)return "verletzt, sitzt";
-    if(klettert){
-      if(MS.t<0.6&&k.y<0.05)return "bereit";
-      if(k.oben!=null)return "am Ziel";
-      if(mwbOrt(k).faellt)return "stürzt";
-      const halt=mwbLetztes("halt",1.6); if(halt&&halt.a===k.id)return "hält "+mwbName(halt.z); if(halt&&halt.z===k.id)return "hängt im Seil";
-      if(k.rast>0)return "rastet auf dem Absatz";
-      if(k.oel>0)return "rutscht im Öl";
-      if(k.pause>0)return "gebremst";
-      if(k.zog)return "zieht den Partner";
-      if(k.ab)return "vom Seil ab, klettert frei";
-      return "klettert";
-    }
-    if(mwbLetztes("leiter",1.0,e=>e.a===k.id))return "stößt an der Leiter";
-    if(mwbLetztes("kappen",2.2,e=>e.a===k.id))return "kappt das Seil";
-    if(MS.laufend.wuerfe.some(w=>w.von===k))return mwbLetztes("oel_wurf",2,e=>e.a===k.id)?"kippt Öl":"wirft";
-    if(k.lad<0.45)return "holt aus";
-    return "lädt nach";
-  }
-  function mwbHoehe(k){ return Math.max(0,(k.ende??k.y)-k.strafe); }
-  // Teamstand in Hoehenmetern: nur wer schon dran war oder gerade klettert (Verteidiger stehen auf 12 m, das zaehlt nicht)
+  // ---------------- Schlanke Anzeige in der Leinwand ----------------
+  // Stand, Uhr, Knoepfe, Spielerkarten: das normale Arena-HUD. Hier nur, was es nicht zeigt: Namen und Marken in der Welt, der Ereignissatz
+  // und kurz die Tafel bei Start, Seilwechsel und Durchgangsende.
+  const mwbHoehe=(k)=>Math.max(0,(k.ende??k.y)-k.strafe);
+  // Live-Stand in Hoehenmetern: nur wer schon dran war oder gerade klettert (Verteidiger stehen auf 12 m, das zaehlt nicht).
+  // Am Ende gilt msTeamstand() unveraendert (gebuchte Zahl).
   function mwbStand(){
     const s=[0,0];
-    MS.phasen.forEach((p,i)=>{ if(i<=MS.pi)for(const k of p.kletterer)s[k.u.seite]+=i===MS.pi&&MS.pause<=0&&!done?Math.max(0,k.y-k.strafe):mwbHoehe(k); });
-    return s;
+    MS.phasen.forEach((p,i)=>{ if(i<=MS.pi)for(const k of p.kletterer)s[k.u.seite]+=i===MS.pi&&MS.pause<=0?Math.max(0,k.y-k.strafe):mwbHoehe(k); });
+    return s.map(x=>Math.round(x*10)/10);
+  }
+  // Zusatz zur Stand-Zeile des HUD (klsuffix): Einheit und Durchgang, in einer Solo-Saison auch der Meterstand
+  function mwbSuffix(mitStand){
+    if(!MS)return "Höhenmeter";
+    const st=mwbStand();
+    return "Höhenmeter"+(mitStand?" "+mwbDe(st[0])+" : "+mwbDe(st[1]):"")+" · Durchgang "+(MS.pi+1)+" von "+MS.phasen.length;
+  }
+  // Zeile unter Stand und Uhr im Score-Bug (35-01)
+  function mwbBugZeile(){
+    if(!MS)return "";
+    const st=mwbStand(), d=st[0]-st[1], lage=MS.pi===0?hudSeitenName(MS.phasen[0].seite)+" legt vor":Math.abs(d)<0.05?"Gleichauf":hudSeitenName(d>0?0:1)+" führt mit "+mwbDe(Math.abs(d))+" m";
+    return lage;
+  }
+  function mwbKasten(x,y,w,h,r,fuell,rand){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fillStyle=fuell; ctx.fill(); if(rand){ ctx.strokeStyle=rand; ctx.lineWidth=1; ctx.stroke(); } }
+  function mwbText(t,x,y,px,farbe,align,gewicht,schrift){
+    setzeFont(ctx,(gewicht||700)+" "+Math.round(px)+"px "+(schrift||"'Barlow Condensed',sans-serif")); ctx.fillStyle=farbe; ctx.textAlign=align||"left"; ctx.textBaseline="middle"; ctx.fillText(String(t),x,y);
   }
   function mwbHud(M,farbe,schilder,kam){
-    const s=M.s, ph=MS.phasen[MS.pi], stand=mwbStand(), nurEins=(t)=>t;
+    const s=M.s, ph=MS.phasen[MS.pi], name=(i)=>hudSeitenName(i);
     // Namensschilder und Hoehenmarken (Weltorte -> Leinwand)
     const gesetzt=[];
     for(const q of schilder.map(t=>({...t,x:(t.x-kam.x)*kam.z+W/2,y:(t.y-kam.y)*kam.z+H/2})).sort((a,b)=>b.y-a.y)){
-      if(q.fest&&(q.y<M.oben||q.y>H-M.unten||q.x<M.kol||q.x>W-M.kol))continue;
+      if(q.y<(q.fest?M.oben:0)||q.y>H+(q.fest?-M.unten:20)||q.x<0||q.x>W)continue;   // wer nicht im Bild ist, bekommt kein Schild am Rand
       const px=(q.fett?14:12)*s; setzeFont(ctx,"700 "+Math.round(px)+"px 'Barlow Condensed',sans-serif");
-      const w=ctx.measureText(q.text).width+px*0.9, h=px*1.4, x=mwbKl(q.x,M.kol+w/2+4,W-M.kol-w/2-4); let y=mwbKl(q.y,M.oben+h/2,H-M.unten-h/2);
-      for(let i=0;i<6;i++){ if(!gesetzt.some(o=>Math.abs(o.x-x)<(o.w+w)/2+2&&Math.abs(o.y-y)<h+1))break; y+=q.unten?h+2:-(h+2); }
+      const w=ctx.measureText(q.text).width+px*0.9, h=px*1.4, x=mwbKl(q.x,M.kl+w/2+4,W-M.kr-w/2-4); let y=mwbKl(q.y,M.oben+h/2,H-M.unten-h/2);
+      for(let i=0;i<6;i++){ if(!gesetzt.some(o=>Math.abs(o.x-x)<(o.w+w)/2+2&&Math.abs(o.y-y)<h+1))break; y+=q.unten?h+2:-(h+2); if(y<M.oben+h/2){ q.unten=true; y+=2*(h+2); } if(y>H-M.unten-h/2){ q.unten=false; y-=2*(h+2); } }
       gesetzt.push({x,y,w});
       mwbKasten(x-w/2,y-h/2,w,h,h*0.28,q.fett?q.farbe:"rgba(10,12,20,.82)",q.farbe);
       mwbText(q.text,x,y+1,px,q.fett?"#140d05":"#f6f1e4","center");
     }
-    // Kopf: Hoehenmeter beider Teams
-    const bw=430*s, bx=W/2-bw/2, by=4*s, bh=36*s;
-    mwbKasten(bx,by,bw,bh,5*s,"rgba(10,11,20,.9)","rgba(244,230,196,.25)");
-    ctx.fillStyle=farbe[0]; ctx.fillRect(bx+6*s,by+bh-3*s,bw*0.38,2.5*s); ctx.fillStyle=farbe[1]; ctx.fillRect(bx+bw-6*s-bw*0.38,by+bh-3*s,bw*0.38,2.5*s);
-    const name=(i)=>i?"Gast":"Heim";
-    mwbText(name(0),bx+12*s,by+17*s,19*s,"#f6f1e4","left",400,"RaniraSeason,serif");
-    mwbText(mwbDe(stand[0])+" m",bx+bw*0.33,by+17*s,22*s,"#ffffff","center",700);
-    mwbText(mwbDe(stand[1])+" m",bx+bw*0.67,by+17*s,22*s,"#ffffff","center",700);
-    mwbText(name(1),bx+bw-12*s,by+17*s,19*s,"#f6f1e4","right",400,"RaniraSeason,serif");
-    const rest=Math.max(0,Math.ceil(MS_P.dauer-MS.t));
-    mwbText("Durchgang "+(MS.pi+1)+" von "+MS.phasen.length,W/2,by+12*s,13*s,"#f6f1e4","center");
-    mwbText(MS.pause>0||done?"Ende":"noch "+rest+" s",W/2,by+27*s,12*s,"#f0c35a","center");
-    // Fuehrung: eine Zeile darunter
-    const d=stand[0]-stand[1];
-    let lage="";
-    if(MS.pi===0)lage=name(ph.seite)+" legt vor";
-    else lage=Math.abs(d)<0.05?"Gleichauf":name(d>0?0:1)+" führt mit "+mwbDe(Math.abs(d))+" m";
-    { setzeFont(ctx,"700 "+Math.round(13*s)+"px 'Barlow Condensed',sans-serif"); const w=ctx.measureText(lage).width+20*s; mwbKasten(W/2-w/2,by+bh+2*s,w,18*s,9*s,"rgba(10,11,20,.85)"); mwbText(lage,W/2,by+bh+11.5*s,13*s,"#f6f1e4","center"); }
-    // Spalten: Kletterer links, Verteidiger rechts (Name, Hoehe, Kraft, was er tut)
-    const zeilenH=Math.min(46*s,(H-M.unten-30*s)/Math.max(1,Math.max(ph.kletterer.length,ph.verteidiger.length))), kw=M.kol-10*s;
-    const spalte=(x,titel,liste,klettert,teamFarbe)=>{
-      mwbKasten(x,4*s,kw,22*s+liste.length*zeilenH,5*s,"rgba(10,11,20,.86)","rgba(244,230,196,.2)");
-      mwbText(titel,x+8*s,15*s,12*s,teamFarbe,"left",800);
-      liste.forEach((k,i)=>{
-        const y=26*s+i*zeilenH, p=30*s, aus=k.verletzt||k.rot;
-        ctx.globalAlpha=aus?0.55:1;
-        mwbKasten(x+6*s,y+2*s,p,p,4*s,"#1b1d2c",teamFarbe);
-        const bild=mwbPortrait(k.u.n); if(bild){ ctx.imageSmoothingEnabled=false; ctx.drawImage(bild,x+7*s,y+3*s,p-2*s,p-2*s); }
-        else mwbText(String(k.u.n).slice(0,2).toUpperCase(),x+6*s+p/2,y+2*s+p/2,14*s,"#f6f1e4","center",800);
-        const tx=x+6*s+p+6*s, tw=x+kw-6*s-tx;
-        const hoehe=klettert?mwbDe(MS.pause>0||done?mwbHoehe(k):Math.max(0,k.y-k.strafe))+" m":"";
-        mwbText(k.u.n,tx,y+8*s,13.5*s,"#ffffff","left",700,null,tw-(hoehe?36*s:0));
-        if(hoehe)mwbText(hoehe,x+kw-6*s,y+8*s,13*s,"#f0c35a","right");
-        const kr=mwbKl(klettert?k.kraft/Math.max(1,k.voll):k.wurf/Math.max(0.01,k.voll*MS_P.wurfAnteil/(1-MS_P.wurfAnteil)),0,1);
-        mwbKasten(tx,y+16*s,tw,5*s,2*s,"rgba(255,255,255,.14)");
-        if(kr>0.01)mwbKasten(tx,y+16*s,tw*kr,5*s,2*s,kr<0.3?"#ff6058":kr<0.55?"#f3b54a":"#62d394");
-        mwbText(mwbStatus(k,klettert),tx,y+29*s,11*s,"#b9bdd0","left",600,null,tw);
-        ctx.globalAlpha=1;
-      });
-    };
-    spalte(5*s,name(ph.seite).toUpperCase()+" KLETTERT",ph.kletterer,true,farbe[ph.seite]);
-    spalte(W-5*s-kw,name(1-ph.seite).toUpperCase()+" WIRFT",ph.verteidiger,false,farbe[1-ph.seite]);
     // Ereignissatz unten
     let satz="", best=-1;
     for(const x of mwbZustand().ereignisse){ if(x.e.phase!==MS.pi+1||rennT<x.t-1e-6||rennT>x.t+Math.max(2.2,x.ende-x.t))continue; const pr=x.prio+(x.e.art==="durchgang"?2:0); if(pr>=best){ best=pr; satz=mwbSatz(x.e); } }
-    if(rennT<=0)satz="Es zählen nur Höhenmeter.";
-    if(satz){ setzeFont(ctx,"700 "+Math.round(16*s)+"px 'Barlow Condensed',sans-serif"); const w=ctx.measureText(satz).width+26*s; mwbKasten(W/2-w/2,H-M.leiste-27*s,w,23*s,6*s,"rgba(10,11,20,.9)","rgba(244,230,196,.25)"); mwbText(satz,W/2,H-M.leiste-15*s,16*s,"#f6f1e4","center"); }
-    // Tafeln: Auftakt und Ende eines Durchgangs
-    const tafel=(titel,zeile,unten)=>{ const tw=330*s, th=(unten?84:62)*s, x=W/2-tw/2, y=H*0.36; mwbKasten(x,y,tw,th,8*s,"rgba(10,11,20,.92)","rgba(240,195,90,.6)"); mwbText(titel,W/2,y+22*s,26*s,"#f6f1e4","center",400,"RaniraSeason,serif"); mwbText(zeile,W/2,y+46*s,15*s,"#f6f1e4","center",700,null,tw-16*s); if(unten)mwbText(unten,W/2,y+66*s,14*s,"#f0c35a","center",700,null,tw-16*s); };
-    if(rennT<=0)tafel("Mauersturm",(hudSeitenName(0))+" gegen "+hudSeitenName(1),"Eine Seilschaft klettert, die Gegner werfen.");
-    else if((MS.pause>0&&MS.pause<=0.7)||done)tafel("Durchgang "+(MS.pi+1)+" zu Ende",name(ph.seite)+": "+mwbDe(ph.kletterer.reduce((a,k)=>a+mwbHoehe(k),0))+" m erklettert",null);
+    if(satz&&rennT>0){ setzeFont(ctx,"700 "+Math.round(16*s)+"px 'Barlow Condensed',sans-serif"); const w=ctx.measureText(satz).width+26*s; mwbKasten(W/2-w/2,H-M.leiste-27*s,w,23*s,6*s,"rgba(10,11,20,.9)","rgba(244,230,196,.25)"); mwbText(satz,W/2,H-M.leiste-15*s,16*s,"#f6f1e4","center"); }
+    // Tafel: Start, Seilwechsel, Ende eines Durchgangs
+    const tafel=(titel,zeile)=>{ setzeFont(ctx,"700 "+Math.round(15*s)+"px 'Barlow Condensed',sans-serif"); const tw=Math.max(300*s,ctx.measureText(zeile).width+28*s), x=M.kl+10*s, y=Math.max(M.oben+10*s,H*0.37), mx=x+tw/2; mwbKasten(x,y,tw,62*s,8*s,"rgba(10,11,20,.92)","rgba(240,195,90,.6)"); mwbText(titel,mx,y+22*s,26*s,"#f6f1e4","center",400,"RaniraSeason,serif"); mwbText(zeile,mx,y+46*s,15*s,"#f6f1e4","center"); };
+    const T=mwbTausch();
+    if(rennT<=0)tafel("Mauersturm",name(0)+" gegen "+name(1));
+    else if(T)tafel("Seilwechsel",name(ph.seite)+" klettert jetzt, "+name(1-ph.seite)+" steht oben.");
+    else if((MS.pause>0&&MS.pause<=0.7)||done)tafel("Durchgang "+(MS.pi+1)+" zu Ende",name(ph.seite)+": "+mwbDe(ph.kletterer.reduce((a,k)=>a+mwbHoehe(k),0))+" m erklettert");
   }
 
   function mauersturmZeichnen(){
@@ -717,6 +728,8 @@
     mwbBilderLaden();
     mwbEreignisseLesen();
     for(const k of MS.phasen[MS.pi].kletterer)mwbSicht(k);
+    // Erklaerung nur beim Darueberfahren
+    if(cv.dataset.mwb!=="1"){ cv.dataset.mwb="1"; cv.title="Mauersturm: Eine Seilschaft klettert, die Gegner stehen oben und werfen. Es zählen nur Höhenmeter."; }
     const farbe=mwbFarben(), M=mwbHudMasse();
     ctx.save();
     ctx.imageSmoothingEnabled=false;

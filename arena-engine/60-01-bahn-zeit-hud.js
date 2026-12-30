@@ -398,8 +398,12 @@
   function bahnTeamstand(){
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
-    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
-    if(bahnMauersturmAktiv)return msTeamstand();   // Teamstand = Summe der Hoehenmeter
+    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc)){
+      const s=wmBahnStand();
+      // Mauersturm in einer Solo-Duelle-Saison: gebucht wird wie bei jeder Bahn die Paarung, die Hoehenmeter stehen als Zeile dabei
+      return bahnMauersturmAktiv&&!done?{...s, suffix:s.suffix+" · "+mwbSuffix(true)}:s;
+    }
+    if(bahnMauersturmAktiv){ const t=msTeamstand(); return {...t, gewertet:done&&t.gewertet, seiten:done||t.vorStart?t.seiten:mwbStand(), suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?String(Math.round(v*10)/10).replace(".",","):v}; }   // Teamstand = Summe der Hoehenmeter; live ohne die oben wartenden Verteidiger
     if(BA().wertung==="rang"){
       const w=bahnRangliste();
       // BANNERZUSATZ (Punkt 17, 30.09.): NUR fuer den Sieger-Banner-Text unten in
@@ -858,6 +862,7 @@
               (gleichZehntel?" — zeitgleich auf die Zehntel, die genauere Zeit entscheidet":diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
           }
         }
+      } else if(bahnMauersturmAktiv){ /* Mauersturm: die Fuehrung steht in Hoehenmetern im Score-Bug (65-07), keine Rang-Meldung je Laeufer */
       } else {
         const fuehrer=bahnRangliste().reihe[0];
         if(fuehrer){
@@ -996,7 +1001,7 @@
     } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
       textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color="";
     } else {
-      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]));
+      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel&&!bahnMauersturmAktiv?" · ":" : ")+fmtSeite(stand.seiten[1]));
       scoreEl0.style.color="";
     }
     if(done&&!bahnEndeGemeldet){
