@@ -183,10 +183,12 @@
         naechsterAngriff(traeger.side);
         ballUebernehmen(anspiel);
         fsLive.angriffSeit=0;
+        const vmFoul=hkVmFaellig(decker,traeger); if(vmFoul)hkVmSetzen(vmFoul[0],vmFoul[1]);   // 34-06
         return true;
       }
       traeger.taumeltBis=fsT+HK_TAUMEL;
-      hkDsCheck(decker,traeger,false); // 34-04: der Check ist der Anlass fuer Streit und Beschuetzen
+      const vmHier=hkVmFaellig(decker,traeger);   // 34-06: wird der Check zum Verletzungs-Moment, gibt es daraus keinen Streit
+      if(!vmHier)hkDsCheck(decker,traeger,false); // 34-04: der Check ist der Anlass fuer Streit und Beschuetzen
       // Sturz statt Tod: s. Kommentar im Foul-Zweig direkt oberhalb.
       traeger.down=true; traeger.downBis=fsT+HK_STURZ; vizSturzSetzen(traeger,true);
       decker.checks++;
@@ -224,6 +226,7 @@
       const winkel=rr()*Math.PI*2, streu=16+rr()*24;
       fsLive.ball.frei=haltePuckImFeld({x:traeger.x+Math.cos(winkel)*streu,
         y:traeger.y+Math.sin(winkel)*streu, vonSeite:traeger.side});
+      if(vmHier)hkVmSetzen(vmHier[0],vmHier[1]);
       return true;
     }
     return false;

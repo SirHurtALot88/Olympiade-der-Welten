@@ -338,6 +338,13 @@
       "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
     },
     {
+      "datei": "34-06-hockey-verletzung.js",
+      "anker": "  // ================== HOCKEY: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Verletzung als Moment im Hockey (hkVm*): Plan aus p.vm, Moment am Check oder Unfall, Uhr steht, Ausscheiden, Schild, Nachlese"
+    },
+    {
       "datei": "34-05-basketball-dirty-sport.js",
       "anker": "  // ================== BASKETBALL: FOUL, ELLBOGEN, GERANGEL, FRUST (28.",
       "davor": 0,
@@ -742,6 +749,13 @@
       "davor": 0,
       "disziplinen": ["wettessen"],
       "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
+    },
+    {
+      "datei": "45-18-buehne-werte-sichtbar.js",
+      "anker": "  // <hash-aus> ================== WERTE SICHTBAR",
+      "davor": 0,
+      "disziplinen": ["speed-schach", "wettessen"],
+      "inhalt": "Werte sichtbar: eine Aussage je Zeit (Wert, Satz, Haltung), reine Anzeige"
     },
     {
       "datei": "46-01-showcase-talentshow-acts.js",
@@ -1618,6 +1632,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Duellsicht (30.12., hash-aus): Kameraplan ein Duell nach dem anderen (tdmDuellPlan), Marken fuer Angreifer und Ziel, Abdunkeln, Satz fuers HUD; Rueckweg ?tdmregie=alt"
+    },
+    {
+      "datei": "82-10-tdm-lauffluss.js",
+      "anker": "  // <hash-aus> TDM-LAUFFLUSS (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Lauffluss (30.12., hash-aus): jede Figur laeuft in eigenem Rhythmus und Tempo zwischen ihren Aktionen (nur Anzeige); Rueckweg localStorage tdmlauf=alt"
     },
     {
       "datei": "82-05-tdm-schiri.js",

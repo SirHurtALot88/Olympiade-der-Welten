@@ -15,15 +15,20 @@ export interface LadezeitZeile {
   maxMs: number;
   letzteMs: number;
   letzte: string;
+  /** Antworten mit Status ab 500. */
+  fehler: number;
 }
 
 interface Eintrag {
   anzahl: number;
+  fehler: number;
   zeiten: number[];
   letzte: number;
 }
 
 const BEHALTEN = 100;
+/** Ruhende Verbindungen so lange offen halten: länger als Caddys 2 Minuten, damit nie Node zuerst schließt (Chris 30.12.2026, „nicht gespeichert“). */
+export const KEEP_ALIVE_MS = 130_000;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -45,14 +50,15 @@ export function pfadGruppe(url: string): string | null {
 }
 
 /** Eine gemessene Anfrage merken. */
-export function merkeLadezeit(gruppe: string, ms: number, jetzt: number = Date.now()): void {
+export function merkeLadezeit(gruppe: string, ms: number, jetzt: number = Date.now(), status = 200): void {
   const m = speicher();
   let e = m.get(gruppe);
   if (!e) {
-    e = { anzahl: 0, zeiten: [], letzte: jetzt };
+    e = { anzahl: 0, fehler: 0, zeiten: [], letzte: jetzt };
     m.set(gruppe, e);
   }
   e.anzahl++;
+  if (status >= 500) e.fehler++;
   e.zeiten.push(Math.round(ms));
   if (e.zeiten.length > BEHALTEN) e.zeiten.shift();
   e.letzte = jetzt;
@@ -65,7 +71,7 @@ export function ladezeiten(): LadezeitZeile[] {
   return [...speicher()]
     .map(([pfad, e]) => {
       const s = [...e.zeiten].sort((a, b) => a - b);
-      return { pfad, anzahl: e.anzahl, medianMs: quantil(s, 0.5), p90Ms: quantil(s, 0.9), maxMs: s[s.length - 1] ?? 0, letzteMs: e.zeiten[e.zeiten.length - 1] ?? 0, letzte: new Date(e.letzte).toISOString() };
+      return { pfad, anzahl: e.anzahl, medianMs: quantil(s, 0.5), p90Ms: quantil(s, 0.9), maxMs: s[s.length - 1] ?? 0, letzteMs: e.zeiten[e.zeiten.length - 1] ?? 0, letzte: new Date(e.letzte).toISOString(), fehler: e.fehler };
     })
     .sort((a, b) => b.medianMs - a.medianMs);
 }
@@ -92,13 +98,21 @@ export async function starteLadezeitMessung(): Promise<void> {
   http.Server.prototype.emit = function (this: unknown, ereignis: string | symbol, ...args: unknown[]) {
     if (ereignis === "request") {
       try {
+        // Ruhende Verbindungen länger offen halten als Caddy davor (siehe start-hosted.sh); headersTimeout muss darüber liegen.
+        const srv = this as { keepAliveTimeout?: number; headersTimeout?: number };
+        if ((srv.keepAliveTimeout ?? 0) < KEEP_ALIVE_MS) srv.keepAliveTimeout = KEEP_ALIVE_MS;
+        if ((srv.headersTimeout ?? 0) <= KEEP_ALIVE_MS) srv.headersTimeout = KEEP_ALIVE_MS + 1000;
+      } catch {
+        // nur Einstellung
+      }
+      try {
         const [req, res] = args as [IncomingMessage, ServerResponse];
         const gruppe = anfrageGruppe(req);
         if (gruppe) {
           const start = performance.now();
           res.once("finish", () => {
             try {
-              merkeLadezeit(gruppe, performance.now() - start);
+              merkeLadezeit(gruppe, performance.now() - start, Date.now(), res.statusCode);
             } catch {
               // nur Messung
             }
