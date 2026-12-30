@@ -80,14 +80,17 @@
 /* Paarungsliste wie im Saisonstand; die Farben des Saisonstands kommen hier aus den Farben der Startseite. */
 .hm-paare{display:flex;flex-direction:column;flex:0 1 auto;min-height:6em;--bl-creme:var(--creme);--bl-gold:var(--gold);--bl-linie-2:var(--linie-2)}
 .hm-paare .bl-wp{object-fit:cover;border-radius:.2em;flex:none}
-.hm button.hm-du{border:1px solid var(--linie);border-radius:.45em;padding:.35em .7em;display:grid;grid-template-columns:2.1em auto minmax(0,1fr) auto auto;column-gap:.6em;align-items:center;flex:none;min-width:0}
+.hm button.hm-du{border:1px solid var(--linie);border-radius:.45em;padding:.3em .6em;display:grid;grid-template-columns:2.1em minmax(0,1fr) auto auto;column-gap:.6em;align-items:center;flex:none;min-width:0;text-align:left}
 .hm button.hm-du+.hm-du{margin-top:.4em}
 .hm button.hm-du:hover{border-color:var(--linie-2)}
 .hm-dbild{width:2.1em;height:2.1em;filter:brightness(1.5);object-fit:contain}
-.hm-du h4{font:italic 400 1.15em/1.15 var(--haus);color:var(--creme);white-space:nowrap}
-.hm-dinfo{color:var(--leise);font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hm-dn{min-width:0;display:block}
+.hm-du h4{font:italic 400 1.1em/1.1 var(--haus);color:var(--creme);white-space:nowrap}
+.hm-dinfo{display:block;color:var(--leise);font-size:.8em;line-height:1.15;white-space:nowrap}
 .hm-dinfo b{color:var(--tinte);font-weight:600} .hm-dinfo b.hm-drei{color:var(--stufe-gruen)}
-.hm-dauf{display:flex;align-items:center;gap:.2em}
+.hm-dfeld{display:flex;align-items:center;gap:.55em}
+.hm-dfeld>span{display:flex;align-items:center;gap:.2em;color:var(--leise);font-size:.9em;font-variant-numeric:tabular-nums}
+.hm-dfeld>span.hm-wir{color:var(--gold)}
 .hm-dstand{color:var(--leise);font-size:.86em;white-space:nowrap}
 .hm-dstand.hm-minus{color:var(--stufe-rot)}
 .hm-wp{width:1.5em;height:1.5em;border-radius:.2em;object-fit:cover;flex:none}

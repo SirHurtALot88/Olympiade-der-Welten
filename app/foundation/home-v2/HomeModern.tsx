@@ -383,17 +383,33 @@ function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps
   );
   const besetzt = k.einsatz ? k.einsatz.gesetzt : spieler.length;
   const plaetzeText = plaetze != null ? `${plaetze} Plätze` : null;
+  const g = sd.naechster?.gegner;
+  const duell = [
+    ...(sd.eigene ? [{ teamId: sd.eigene.teamId, name: p.teamName, logoUrl: p.teamLogoUrl, logoInitials: p.teamLogoInitials, rang: k.rangEigen, istEigen: true }] : []),
+    ...(g ? [{ teamId: g.teamId, name: g.name, logoUrl: g.logoUrl, logoInitials: g.logoInitials, rang: k.rangGegner, istEigen: false }] : []),
+  ];
+  const feld = [...(k.art === "duell" ? duell : k.gruppe)].sort((a, b) => (a.rang ?? 999) - (b.rang ?? 999));
   return (
     <HoverKarte<HTMLButtonElement> inhalt={hover} seitlich="rechts">
       {(h) => (
         <button {...h} type="button" className="hm-du" onClick={p.onOpenLineup}>
           <Ikon id={k.disciplineId} name={k.name} className="hm-dbild" />
-          <h4>{k.name}</h4>
-          <span className="hm-dinfo">
-            {plaetzeText ? <><b className={k.siegPunkte >= 3 && (plaetze ?? 0) >= 5 ? "hm-drei" : ""} data-testid={(plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{plaetzeText}</b> · </> : null}
-            Sieg {formatPunkte(k.siegPunkte)} Punkte
+          <span className="hm-dn">
+            <h4>{k.name}</h4>
+            <span className="hm-dinfo">
+              {plaetzeText ? <><b className={k.siegPunkte >= 3 && (plaetze ?? 0) >= 5 ? "hm-drei" : ""} data-testid={(plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{plaetzeText}</b> · </> : null}
+              Sieg {formatPunkte(k.siegPunkte)} P.
+            </span>
           </span>
-          <span className="hm-dauf">{spieler.slice(0, 6).map((s) => <Gesicht key={s.playerId} s={s} />)}</span>
+          {/* Wer in dieser Disziplin wirklich gegeneinander antritt (Vierergruppe oder die zwei Teams), stärkster Kader zuerst. */}
+          <span className="hm-dfeld">
+            {feld.map((t) => (
+              <span key={t.teamId} className={t.istEigen ? "hm-wir" : ""} title={t.name} data-testid="hm-dfeld-team">
+                <Wappen url={t.logoUrl} initials={t.logoInitials} className="hm-wp" />
+                <b>{t.rang ? `${t.rang}.` : "–"}</b>
+              </span>
+            ))}
+          </span>
           <span className={`hm-dstand${k.einsatz && besetzt < k.einsatz.benoetigt ? " hm-minus" : ""}`}>
             {k.einsatz ? `${besetzt} von ${k.einsatz.benoetigt} besetzt` : spieler.length ? `${spieler.length} aufgestellt` : "nicht aufgestellt"}
           </span>
