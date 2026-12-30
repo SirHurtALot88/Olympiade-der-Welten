@@ -32,6 +32,14 @@ function modell(gs: GameState) {
 describe("Finanzseite: Prognose-Linie", () => {
   const basis = stempleFinanzenJeSpieltagBeimAnlegen(createFreshSeasonOneGameState());
 
+  it("eine Buchung für einen späteren Spieltag steckt schon in der Kasse: die Station „heute“ zeigt die Kasse (30.12.)", () => {
+    const spaeter = { id: "t-spaeter", playerId: "p-x", seasonId: basis.season.id, matchdayId: basis.season.matchdayIds[2], transferType: "buy", fromTeamId: null, toTeamId: TEAM, fee: 3, salary: 0, happenedAt: "2026-12-30T00:00:00.000Z" };
+    const gs = { ...basis, transferHistory: [...(basis.transferHistory ?? []), spaeter] } as unknown as GameState;
+    const m = modell(gs);
+    expect(m.verlauf[0]!.kasse).toBeCloseTo(m.kasse, 2);
+    expect(m.verlauf[0]!.zeilen.length).toBeGreaterThan(modell(basis).verlauf[0]!.zeilen.length);
+  });
+
   it("der Endbalken ist Kasse Ende minus Kasse des letzten Spieltags", () => {
     const m = modell(basis);
     const ende = m.verlauf[m.verlauf.length - 1]!;

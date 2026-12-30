@@ -54,7 +54,7 @@ function spielstand(seasonId: string, gebucht: string[] = [], extra: Record<stri
     },
   } as never;
 }
-const SCHALTER = ["OLY_FORMAT_VARIANTEN", "NEXT_PUBLIC_OLY_FORMAT_VARIANTEN", "OLY_HOCKEY_MODUS", "NEXT_PUBLIC_OLY_HOCKEY_MODUS"] as const;
+const SCHALTER = ["OLY_FORMAT_VARIANTEN", "NEXT_PUBLIC_OLY_FORMAT_VARIANTEN", "OLY_HOCKEY_MODUS", "NEXT_PUBLIC_OLY_HOCKEY_MODUS", "OLY_GEWICHTHEBEN_HANTEL"] as const;
 const vorher = Object.fromEntries(SCHALTER.map((k) => [k, process.env[k]]));
 afterEach(() => {
   for (const k of SCHALTER) {
@@ -97,7 +97,7 @@ describe("Ziehung je Spiel", () => {
       return n;
     };
     const gesamt = 400 * IDS.length;
-    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2], ["basketball", 2], ["gewichtheben", 2], ["football", 2]] as const) {
+    for (const [d, k] of [["spurt", 3], ["hockey", 2], ["breaking", 2], ["basketball", 2], ["gewichtheben", 1], ["football", 2]] as const) {
       const n = zaehle(d);
       expect(Object.keys(n)).toHaveLength(k);
       for (const anzahl of Object.values(n)) expect(Math.abs(anzahl / gesamt - 1 / k)).toBeLessThan(0.02);
@@ -260,6 +260,24 @@ describe("Disziplinen lesen die Ziehung", () => {
       expect(wertungsModusFuer(gs, "gewichtheben", "md-5")).toBe(modus);
       expect(u.wertungsModus?.gewichtheben).toBe(modus === "team" ? "team" : undefined);
     }
+  });
+
+  it("Hantel-Duell stillgelegt (30.12.): ungespielte Spieltage wechseln auf die Schicht, gebuchte bleiben", () => {
+    const basis = stempelVon(stempleFormatVarianten(spielstand("season-11")));
+    const alt = { ...basis, ziehung: { ...basis.ziehung, "md-5": { gewichtheben: "hantel" }, "md-15": { gewichtheben: "hantel" } } };
+    const g = stempleFormatVarianten(spielstand("season-11", IDS.slice(0, 8), { formatVarianten: alt }));
+    expect(stempelVon(g).ziehung["md-5"]!.gewichtheben).toBe("hantel");
+    expect(stempelVon(g).ziehung["md-15"]!.gewichtheben).toBe("schicht");
+    expect(formatVarianteFuer(g, "gewichtheben", "md-15")).toBe("schicht");
+    expect(stempleFormatVarianten(g)).toBe(g);
+  });
+
+  it("Rueckweg OLY_GEWICHTHEBEN_HANTEL=an: der Stempel bleibt, wie er ist", () => {
+    process.env.OLY_GEWICHTHEBEN_HANTEL = "an";
+    const basis = stempelVon(stempleFormatVarianten(spielstand("season-11")));
+    const alt = { ...basis, ziehung: { ...basis.ziehung, "md-15": { gewichtheben: "hantel" } } };
+    const g = stempleFormatVarianten(spielstand("season-11", [], { formatVarianten: alt }));
+    expect(stempelVon(g).ziehung["md-15"]!.gewichtheben).toBe("hantel");
   });
 
   it("Wertungsmodus: erlaubt das Format den Saison-Modus nicht, gilt Team-Score", () => {

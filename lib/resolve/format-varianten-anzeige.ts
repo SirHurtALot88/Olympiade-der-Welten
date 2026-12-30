@@ -18,6 +18,7 @@ import { tauziehenInDerZiehung } from "@/lib/resolve/tauziehen";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import {
   FORMAT_VARIANTEN,
+  ziehbareFormate,
   basketballFormatVarianteFuer,
   footballFormatVarianteFuer,
   zeitfahrenTypVarianteFuer,
@@ -104,7 +105,7 @@ export function formatAnzeigeFuer(
   const herkunft = disziplinId === "tdm"
     ? "Format dieser Saison (Respawn ist das Hauptformat, das Best of 3 der Rückweg)."
     : gezogen
-    ? `Format zu Saisonbeginn für dieses Spiel gezogen (${FORMAT_VARIANTEN[disziplinId]!.formate.filter((x) => x.id !== "seil" || tauziehenInDerZiehung(gameState as never) || f.id === "seil").map((x) => x.name).join(" / ")}, gleich wahrscheinlich).`
+    ? `Format zu Saisonbeginn für dieses Spiel gezogen (${ziehbareFormate(disziplinId).filter((x) => x.id !== "seil" || tauziehenInDerZiehung(gameState as never) || f.id === "seil").map((x) => x.name).join(" / ")}, gleich wahrscheinlich).`
     : "Format dieser Saison.";
   return {
     disziplinId,

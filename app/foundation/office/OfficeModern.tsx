@@ -75,7 +75,8 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
     );
   }
   const s = m.stand;
-  const aufKurs = m.ziele.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
+  const gezaehlt = m.ziele.filter((z) => !z.ohneWirkung);
+  const aufKurs = gezaehlt.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
   const fordert = vorstandFordertAlleAufEineKarte(gameState, teamId);
   const fragen = (b: VorstandBitteArt) => {
     setStartBitte(b);
@@ -101,7 +102,7 @@ export default function OfficeModern({ gameState, teamId, onVorstandAktion, kann
       wert: m.vertrauen == null ? "—" : zahl(m.vertrauen, 1),
       satz: (
         <>
-          Vertrauen · Freigabe <b>{prozent(s.wirksamerAnteil)}</b> · <b>{aufKurs} von {m.ziele.length}</b> Zielen auf Kurs
+          Vertrauen · Freigabe <b>{prozent(s.wirksamerAnteil)}</b> · <b>{aufKurs} von {gezaehlt.length}</b> Zielen auf Kurs
         </>
       ),
     },
