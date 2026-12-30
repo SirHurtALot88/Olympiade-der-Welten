@@ -3659,6 +3659,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               rivalTeamIds={activeTeamRivalIds}
               isLoading={seasonStandingsLoading}
               weltQuelle={gameState}
+              saveId={activeSaveId || null}
+              ownTeamId={activeManagerTeamId ?? selectedTeamId ?? null}
               onChangeSeason={(seasonId) => {
                 setSeasonOverviewSeasonId(seasonId);
                 void reloadSeasonStandingsOverview(seasonId);
