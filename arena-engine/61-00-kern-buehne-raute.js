@@ -151,6 +151,10 @@
   // Liefert den blickAus()-Schluessel (0 hinten, 1 links, 2 vorn, 3 rechts). Die Quelle ist die Laufrichtung, im Angriff die
   // Richtung zum Ziel, im Stehen die zum Ziel oder zum Gegner. Mit acht Richtungen aendert sich nur BLICK_STUFEN (10-01) und
   // diese Funktion fragt den Sektor ab (blickSektor); die Zeichnung selbst wuesste dann den Streifen ohne weiteres Zutun.
+  // ACHT RICHTUNGEN (30.12., zuerst Hockey): solange `kernBlickAcht` gesetzt ist, waehlt kernBlickWahl() aus acht Sektoren und
+  // setzt fuer diesen Zeichenaufruf u.vizBlick8 (11-01 nimmt den Diagonal-Streifen, wo die Figur einen hat). Nur Anzeige.
+  let kernBlickAcht=false;
+  const kernBlick8Gezeichnet=new WeakMap();
   function kernBlickWahl(kr,u){
     let dx=u.vx||0, dy=u.vy||0;
     const geht=Math.abs(dx)+Math.abs(dy)>=3;
@@ -159,7 +163,9 @@
       else if(!geht){ dx=(u.side%2===0)?1:-1; dy=0; }
     }
     const sx=kr.m[0]*dx+kr.m[2]*dy, sy=kr.m[1]*dx+kr.m[3]*dy;   // Richtung im Bild
-    const r=blickAusWinkel(u,sx,sy);
+    let r;
+    if(kernBlickAcht){ const a=blickAusWinkel8(u,sx,sy); u.vizBlick8=a.k; kernBlick8Gezeichnet.set(u,a.k); r=a.r4; }
+    else r=blickAusWinkel(u,sx,sy);
     kernBlickGezeichnet.set(u,r);
     return r;
   }
@@ -169,6 +175,7 @@
   // Simulation, das Zeichnen laeuft ausserhalb ihres Schritts.
   // `feldspiel` (22.12., Feld-Iso 61-30): an zeichneSprite durchgereicht, damit Baukasten-Figuren ihre Sportkleidung behalten.
   function kernFigurZeichnen(kr,u,x,y,feldspiel){
+    const k8Alt=u.vizBlick8;
     const r=kernBlickWahl(kr,u);
     const vx0=u.vx, vy0=u.vy;
     const geht=Math.abs(vx0||0)+Math.abs(vy0||0)>=3, sp=geht?12:2.9;
@@ -178,7 +185,7 @@
     try{
       ctx.translate(x,y+kr.koerperHoch); ctx.scale(kr.fig,kr.fig);
       zeichneSprite(ctx,u,0,-kr.koerperHoch,feldspiel);
-    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(kernBlickAcht){ if(k8Alt===undefined)delete u.vizBlick8; else u.vizBlick8=k8Alt; } }
   }
 
   // ---- Tiefensortierung ------------------------------------------------------------------------------------

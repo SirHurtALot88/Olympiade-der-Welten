@@ -210,6 +210,7 @@
     },
     // CLIMBING: Sonden und Messhebel stehen in 64-01-climbing-canyon-motor (`sondenClimbing()`, Phase 2 Schritt 3, 06.12.).
     ...sondenClimbing(),
+    ...sondenMauersturm(),
     // FORMAT-FUNDAMENT SPURT (s. BAHN_FLAGS/baueHatz, 08.11.): dasselbe Muster wie
     // buehneFlags direkt darueber, nur fuer die Bahn. {spurtFormat:"hatz"} schaltet "Die
     // Hatz" fuer den naechsten bauSpurt()-Aufruf an dieser Seite ein, {spurtFormat:"klassisch"}
@@ -223,7 +224,7 @@
         BAHN_FLAGS.hyroxAnsicht=neu.hyroxAnsicht;
       // CLIMBING-FORMAT (Canyon-Bau 18.11.): {climbingFormat:"canyon"|"standard"} setzt es ausdruecklich,
       // {climbingFormat:null} gibt die Wahl an den Kader-Umschlag bzw. die Vorgabe "canyon" zurueck.
-      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"))
+      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"||neu.climbingFormat==="mauersturm"))
         { BAHN_FLAGS.climbingFormat=neu.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
       if(neu&&typeof neu==="object"&&neu.climbingFormat===null)
         { BAHN_FLAGS.climbingFormat="canyon"; BAHN_FLAGS.climbingFormatExplizit=false; }
@@ -724,8 +725,11 @@
       const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlen Punkte (Tennis) bzw. Treffer (Fechten) aller Plaetze/Bahnen.
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
+      const nachlese=buehneNachlese();   // Verletzung als Moment (44-12), vor dem Zurueckstellen lesen
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore};
+      const r={disziplin:bd, seiten, boxscore};
+      if(nachlese.verletzungen)r.verletzungen=nachlese.verletzungen;
+      return r;
     },
     // EIN-MASS-SONDE (0b, 28.11., tests/wertung-ein-mass.test.ts): spielt ein Duell GENAU wie spieleBuehneDuell() (gleicher
     // bau(), gleiche Schrittweite, kein stumm-Wechsel -- also dieselben rr()-Ziehungen) und liest dabei rein lesend alle 30

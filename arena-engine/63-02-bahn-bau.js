@@ -384,6 +384,10 @@
     bahnCanyonLang=bahnCanyonAktiv&&canyonRouteWaehlen()==="lang";
     CANYON=null;
     if(bahnCanyonAktiv)baueCanyon();
+    // CLIMBING-FORMAT "MAUERSTURM" (30.12., 64-11): nur Rechnung.
+    bahnMauersturmAktiv=!!(art.climbing&&climbingFormatWaehlen()==="mauersturm");
+    MS=null;
+    if(bahnMauersturmAktiv)baueMauersturm();
   }
 
   // Wie schnell einer GERADE laeuft. Antritt traegt die ersten Sekunden, danach uebernimmt

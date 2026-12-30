@@ -22,6 +22,7 @@ describe("ordnerOf (Chris' Ordnerstruktur)", () => {
     expect(ordnerOf("Starlight Rare", "Synchro")).toBe(ORDNER.hoch);
     expect(ordnerOf("Platinum Secret Rare", "Zauber")).toBe(ORDNER.hoch);
     expect(ordnerOf("Collector's Rare", null)).toBe(ORDNER.hoch);
+    expect(ordnerOf("Quarter Century Secret Rare", "Synchro")).toBe(ORDNER.hoch);
   });
   it("Secret-Monster, farbige Monster, normale Monster, Zauber/Fallen", () => {
     expect(ordnerOf("Secret Rare", "Effekt")).toBe(ORDNER.secretMonster);
