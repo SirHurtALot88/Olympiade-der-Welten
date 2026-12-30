@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * SAISONSTAND (22.12.), von Chris freigegeben: Kopf in einer Zeile, acht Kacheln zur Lage der Liga, alle Teams ohne Rollen, rechts das Rennen,
+ * SAISONSTAND (22.12.), von Chris freigegeben: Kopf in einer Zeile, acht Kacheln zur Lage der Liga, alle Teams ohne Rollen, rechts „Deine Konkurrenten“,
  * der nächste Spieltag mit allen Paarungen und das gewählte Team mit Restprogramm. Vorlage: public/mockups/saisonstand-22-12/ (PR 3073),
  * Doku docs/design/saisonstand-22-12.md. Disziplin-Matrix und Saisonverlauf stehen im selben Rahmen und füllen die Höhe.
  *
@@ -50,9 +50,12 @@ import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
 import Kacheln from "@/app/foundation/season-v2/saisonstand/Kacheln";
 import Tabelle, { type TabellenExtra } from "@/app/foundation/season-v2/saisonstand/Tabelle";
 import Verlauf from "@/app/foundation/season-v2/saisonstand/Verlauf";
-import Erwartet from "@/app/foundation/season-v2/saisonstand/Erwartet";
+import Erwartet, { type LigaPrognose } from "@/app/foundation/season-v2/saisonstand/Erwartet";
 import { leseSaisonstandWunsch, loescheSaisonstandWunsch } from "@/lib/foundation/saisonstand-wunsch";
-import { Rennen, Spieltag, TeamTafel } from "@/app/foundation/season-v2/saisonstand/Rechts";
+import Konkurrenten from "@/app/foundation/season-v2/saisonstand/Konkurrenten";
+import { baueSpielplanModell } from "@/lib/foundation/spielplan-modell";
+import { prognoseEnde } from "@/lib/foundation/spielplan-prognose";
+import { Spieltag, TeamTafel } from "@/app/foundation/season-v2/saisonstand/Rechts";
 import type { SaisonKontext, SpieltagsPlan, Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
@@ -361,6 +364,17 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const teamKurz = (id: string) => standingsRows.find((z) => z.teamId === id);
   const duellSatz = (teamId: string) => (isSeasonEnded || isArchived ? playoffSatz(teamId, playoffDuelle) : null);
 
+  // Prognose zum Saisonende: EINE Rechnung für „Erwartet“ und „Deine Konkurrenten“ (dieselbe wie „Dein Weg“).
+  const spielplanModell = useMemo(
+    () => (erwartetMoeglich ? baueSpielplanModell({ gameState: weltQuelle!, saveId, ownTeamId, uebersichtFuer: spieltage!.getUebersicht }) : null),
+    [erwartetMoeglich, weltQuelle, saveId, ownTeamId, spieltage],
+  );
+  const prognose = useMemo<LigaPrognose | null>(() => {
+    if (!spielplanModell) return null;
+    const p = prognoseEnde(spielplanModell, ligaNr);
+    return { platz: p.platz, ende: p.ende, heute: new Map([...p.ende.keys()].map((id) => [id, spielplanModell.teamVon.get(id)?.tabellenPunkte ?? 0] as const)) };
+  }, [spielplanModell, ligaNr]);
+
   /* ------------------------------ Tabelle ------------------------------ */
   const tabelle = (
     <section className="bl-tafel ssn-tafel-liste" {...tastenListe('[data-testid="ssm-zeile"]', { haupt: true })}>
@@ -386,8 +400,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         </div>
       </header>
       {!hatWertung && !isSeasonEnded ? <div className="bl-leg" data-testid="ssm-leer">Noch keine Wertung in dieser Saison. Die Reihenfolge sind die Startplätze aus dem Endstand der Vorsaison.</div> : null}
-      {erwartet ? (
-        <Erwartet ctx={ctx} gameState={weltQuelle!} saveId={saveId} ownTeamId={ownTeamId} uebersichtFuer={spieltage!.getUebersicht} wahlId={gewaehlt?.id ?? null} />
+      {erwartet && prognose ? (
+        <Erwartet ctx={ctx} prognose={prognose} wahlId={gewaehlt?.id ?? null} />
       ) : (
         <Tabelle ctx={ctx} extra={extra} ansicht={satz} wahlId={gewaehlt?.id ?? null} />
       )}
@@ -593,7 +607,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     : aufstiegPlayoff && !isArchived && hatLiga && hatWertung
       ? playoffPaarungenNachTabelle(standingsRows, ligaGroesse)
       : [];
-  // Das große Playoff-Feld steht rechts, sobald es etwas zu spielen oder zu zeigen gibt; vorher genügt die Vorschau am Rennen.
+  // Das große Playoff-Feld steht rechts, sobald es etwas zu spielen oder zu zeigen gibt; vorher genügt die Vorschau bei den Konkurrenten.
   const playoffOben = !fremd && playoffPaarungen.length > 0 && Boolean(playoffDuelle?.length || playoffSerie?.length || isSeasonEnded || !naechster);
   const playoffBlock = playoffOben ? (
     <SaisonstandPlayoff
@@ -655,7 +669,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
       </div>
       <div className={`bl-seite${fremd ? " bl-seite--voll" : ""}`}>
         {!fremd ? <Kacheln ctx={ctx} eigenes={eigenesKachel} /> : null}
-        <div className="bl-haupt ssn-haupt">
+        <div className={`bl-haupt ssn-haupt${ansichtJetzt === "tabelle" ? " ssn-haupt--halb" : ""}`}>
           {fremd && weltQuelle ? (
             <div className="ssn-inhalt">
               <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} />
@@ -669,15 +683,15 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           )}
           {fremd && weltQuelle ? (
             <aside className="ssn-rechts ssn-rechts--frei wlt-rand" aria-label="Auslandsliga im Überblick" data-testid="welt-rand">
-              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={12} kompakt onSpieler={onOpenPlayer} />
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={16} onSpieler={onOpenPlayer} />
             </aside>
           ) : (
-            <aside className={`ssn-rechts${playoffOben ? " ssn-rechts--playoff" : ""}`} aria-label="Rennen, Spieltag und gewähltes Team" {...tastenBereich()}>
+            <aside className={`ssn-rechts${playoffOben ? " ssn-rechts--playoff" : ""}`} aria-label="Konkurrenten, Spieltag und gewähltes Team" {...tastenBereich()}>
               {playoffOben ? (
                 playoffBlock
               ) : (
                 <>
-                  <Rennen ctx={ctx} wahlId={gewaehlt?.id ?? null} vorschau={playoffVorschau} />
+                  <Konkurrenten ctx={ctx} ownTeamId={ownTeamId ?? eigene?.teamId ?? null} gewaehltId={kartenTeamId} wahlId={gewaehlt?.id ?? null} ende={prognose?.ende ?? null} vorschau={playoffVorschau} schmal={ansichtJetzt !== "tabelle"} />
                   <Spieltag ctx={ctx} paarungen={paarungen} wahlId={gewaehlt?.id ?? null} />
                 </>
               )}

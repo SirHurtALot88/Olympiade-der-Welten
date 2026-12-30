@@ -97,7 +97,7 @@ export default function WeltTabelle({
         const gm = weltKlubGm(gameState, z.klubId);
         if (!gm) return <span className="wlt-leise">–</span>;
         return (
-          <span className="wlt-name" data-testid="welt-gm" data-bc-tip={`${gm.satz} Achtet im Kader auf: ${gm.achtetAuf}.${gm.wechsel ? ` Seit Saison ${gm.wechsel.seit} im Amt, Vorgänger: ${gm.wechsel.vorher}.` : ""}`}>
+          <span className="wlt-name" data-testid="welt-gm" data-bc-tip={`${gm.rasse} · ${gmTitelDeutsch(gm)}. ${gm.satz} Achtet im Kader auf: ${gm.achtetAuf}.${gm.wechsel ? ` Seit Saison ${gm.wechsel.seit} im Amt, Vorgänger: ${gm.wechsel.vorher}.` : ""}`}>
             <b>{gm.name}</b>
             <small>{gm.rasse} · {gmTitelDeutsch(gm)}</small>
           </span>
