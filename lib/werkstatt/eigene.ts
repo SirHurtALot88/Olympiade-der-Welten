@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import type { WerkstattKampfart } from "@/lib/werkstatt/kampfart-feld";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -49,6 +50,8 @@ export type Mappe = Partial<
 > & {
   /** Bildbeschreibung wie in `spieler-optik.json`; geht beim Freischalten nach `player_optik` (`optik.ts`). */
   optik?: Record<string, unknown>;
+  /** Nahkampf, Fernkampf …, Waffe, Rüstung, Element (`kampfart-feld.ts`). */
+  kampfart?: WerkstattKampfart;
 };
 type Ablage = { version: 1; figuren: Record<string, Figur> };
 
@@ -218,6 +221,17 @@ function mische(stand: WerkstattWerte, basis: WerkstattWerte, neu: Partial<Werks
   return { werte: werte as WerkstattWerte, basis: naechste as WerkstattWerte, behalten };
 }
 
+/** Festgelegte Kampfart je Spieler-ID der freigeschalteten Figuren. */
+export function werkstattKampfarten(): Record<string, WerkstattKampfart> {
+  const { figuren } = lese();
+  return Object.fromEntries(
+    Object.values(leseFreigaben().figuren).flatMap((f) => {
+      const kampfart = figuren[f.werkstattId]?.mappe?.kampfart;
+      return kampfart ? [[f.playerId, kampfart] as const] : [];
+    }),
+  );
+}
+
 /** Bildbeschreibungen je Spieler-ID für freigeschaltete Figuren: aus der Ablage, bei Vorschlägen aus dem Repo aus `optik/<id>.json`. */
 export function werkstattOptik(): Record<string, Record<string, unknown>> {
   const { figuren } = lese();
@@ -249,11 +263,12 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
   // Gleicher Name einer eigenen Figur heißt: dieselbe Figur ergänzen, nie doppeln.
   let id = eingabe.id ?? (name ? Object.entries(ablage.figuren).find(([, f]) => !f.geloeschtAm && f.name && vergleicheNamen(name, f.name) === "gleich")?.[0] : undefined);
   const neu = id === undefined;
-  const nurOptik = Boolean(eingabe.mappe.optik) && Object.keys(eingabe.mappe).length === 1 && Object.keys(eingabe.werte).length === 0;
-  if (nurOptik && id !== undefined) {
+  const beiwerk = Object.keys(eingabe.mappe);
+  const nurBeiwerk = beiwerk.length > 0 && beiwerk.every((k) => k === "optik" || k === "kampfart") && Object.keys(eingabe.werte).length === 0;
+  if (nurBeiwerk && id !== undefined) {
     const vorhanden = lebend(ablage, id);
     if (vorhanden) {
-      vorhanden.mappe = { ...vorhanden.mappe, optik: eingabe.mappe.optik };
+      vorhanden.mappe = { ...vorhanden.mappe, ...eingabe.mappe };
       schreibe(ablage);
       return { ok: true, id, name: vorhanden.name, neu: false, behalten: [], hinweise: [] };
     }
