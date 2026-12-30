@@ -51,7 +51,6 @@ import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import {
   officialDisciplineWeightOrder,
-  officialDisciplineWeightTable,
   playerGeneratorAttributeKeys,
   type OfficialDisciplineWeightId,
 } from "@/lib/player-generator/official-discipline-weights";
@@ -84,6 +83,7 @@ import { altersAbbauTag, entfaltungTag, kaderTalentTag } from "@/lib/training/en
 import type { TagesQuellen } from "@/lib/training/zuwachs-quellen";
 
 import { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor, trainingJeSpieltagFuer } from "@/lib/training/training-je-spieltag-schalter";
+import { matrixGewicht, matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export { isTrainingJeSpieltagAktiv, resolveTrainingJeSpieltagFaktor };
 
@@ -112,13 +112,14 @@ export function istMatrixDisziplin(disziplinId: string | null | undefined): disz
  */
 export function schwersteMatrixAttribute(
   disziplinId: string,
+  stand: MatrixStand,
   anzahl = 3,
 ): Array<{ attribute: PlayerGeneratorAttributeName; matrixGewicht: number }> {
   if (!istMatrixDisziplin(disziplinId)) return [];
   return playerGeneratorAttributeKeys
     .map((attribute, index) => ({
       attribute: attribute as PlayerGeneratorAttributeName,
-      matrixGewicht: officialDisciplineWeightTable[attribute][disziplinId] ?? 0,
+      matrixGewicht: matrixGewicht(attribute, disziplinId, stand),
       index,
     }))
     .filter((eintrag) => eintrag.matrixGewicht > 0)
@@ -132,8 +133,8 @@ export function schwersteMatrixAttribute(
  * anderen in Matrix-Reihenfolge 25 % und 15 %. Hat eine Disziplin weniger als drei Attribute mit
  * Gewicht, werden die Anteile auf die vorhandenen normiert. Unbekannte Disziplin: leeres Profil.
  */
-export function trainingsProfilFuerZiel(ziel: Pick<PlayerTrainingsZiel, "disziplinId" | "weg">): TrainingsProfilEintrag[] {
-  const top = schwersteMatrixAttribute(ziel.disziplinId, 3);
+export function trainingsProfilFuerZiel(ziel: Pick<PlayerTrainingsZiel, "disziplinId" | "weg">, stand: MatrixStand): TrainingsProfilEintrag[] {
+  const top = schwersteMatrixAttribute(ziel.disziplinId, stand, 3);
   if (top.length === 0) return [];
   const weg = Math.min(Math.max(0, Math.floor(ziel.weg ?? 0)), top.length - 1);
   const reihenfolge = [top[weg]!, ...top.filter((_, index) => index !== weg)];
@@ -154,13 +155,13 @@ export type TrainingsWegOption = {
 };
 
 /** Alle waehlbaren Wege einer Disziplin (Primaerweg und bis zu zwei Nebenwege). */
-export function wegeFuerDisziplin(disziplinId: string): TrainingsWegOption[] {
-  const top = schwersteMatrixAttribute(disziplinId, 3);
+export function wegeFuerDisziplin(disziplinId: string, stand: MatrixStand): TrainingsWegOption[] {
+  const top = schwersteMatrixAttribute(disziplinId, stand, 3);
   return top.map((eintrag, index) => ({
     weg: index as TrainingsWeg,
     art: index === 0 ? "primaer" : "neben",
     hauptAttribut: eintrag.attribute,
-    profil: trainingsProfilFuerZiel({ disziplinId, weg: index as TrainingsWeg }),
+    profil: trainingsProfilFuerZiel({ disziplinId, weg: index as TrainingsWeg }, stand),
   }));
 }
 
@@ -297,7 +298,7 @@ export function berechneSpieltagsZuwachs(input: {
   saisonStart?: Partial<Record<PlayerGeneratorAttributeName, number>> | null;
 }): SpieltagsZuwachs | null {
   if (!hatVollenAttributbogen(input.player)) return null;
-  const profil = trainingsProfilFuerZiel(input.ziel);
+  const profil = trainingsProfilFuerZiel(input.ziel, matrixStandFuer(input.gameState));
   if (profil.length === 0) return null;
   const modus = input.modus ?? normalizeMode(input.player.trainingMode);
   // TRAININGSHAERTE (22.12.): wer muede ist, gewinnt durch hartes Training nichts dazu (Menge, Entfaltung und Kurve wie bei "mittel"; die Erschoepfung kostet weiter "hart").
@@ -676,7 +677,7 @@ export function bewerteTrainingsZiele(kontext: TrainingsZielKontext, player: Pla
     const offen = kontext.offeneAuftritte.get(disziplinId) ?? 0;
     // Wurzel: ein schon einmal gespielter Termin halbiert den Wert nicht (sonst springt die KI nach jedem Auftritt).
     const wichtigkeit = offen > 0 ? Math.sqrt(offen) : 0.25;
-    const wege = wegeFuerDisziplin(disziplinId);
+    const wege = wegeFuerDisziplin(disziplinId, matrixStandFuer(kontext.gameState));
     let besterWeg: TrainingsWeg = 0;
     let besterWegFaktor = -1;
     for (const option of wege) {
@@ -788,7 +789,7 @@ function letzterTrainierterEintrag(player: Player, seasonId: string): TrainingsS
 export function gesetztesTrainingsZiel(player: Player): PlayerTrainingsZiel | null {
   const ziel = player.trainingsZiel;
   if (!ziel || !istMatrixDisziplin(ziel.disziplinId)) return null;
-  const wege = schwersteMatrixAttribute(ziel.disziplinId, 3).length;
+  const wege = schwersteMatrixAttribute(ziel.disziplinId, "alt", 3).length;
   const weg = Math.floor(Number(ziel.weg));
   if (!Number.isFinite(weg) || weg < 0 || weg >= wege) return null;
   return { disziplinId: ziel.disziplinId, weg: weg as TrainingsWeg, ...(ziel.gesetztAm ? { gesetztAm: ziel.gesetztAm } : {}) };
@@ -1053,7 +1054,7 @@ export function setzeTrainingsZiel(
   let neu: PlayerTrainingsZiel | null = null;
   if (ziel) {
     if (!istMatrixDisziplin(ziel.disziplinId)) throw new Error(`trainingsziel_disziplin_unbekannt:${ziel.disziplinId}`);
-    const wege = schwersteMatrixAttribute(ziel.disziplinId, 3).length;
+    const wege = schwersteMatrixAttribute(ziel.disziplinId, "alt", 3).length;
     const weg = Math.floor(Number(ziel.weg));
     if (!Number.isFinite(weg) || weg < 0 || weg >= wege) throw new Error(`trainingsziel_weg_ungueltig:${ziel.weg}`);
     neu = { disziplinId: ziel.disziplinId, weg: weg as TrainingsWeg, gesetztAm: jetzt };

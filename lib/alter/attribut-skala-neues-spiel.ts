@@ -16,6 +16,7 @@ import { anteilWert, ATTRIBUT_SKALA_ANTEILE, ATTRIBUT_SKALA_ZIELE, knotenGueltig
 import { attributSkalaFuer, type AttributSkalaAnker } from "@/lib/resolve/attribut-skala";
 import { rebuildLeagueDisciplineRatings } from "@/lib/player-formulas/discipline-rating-engine";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 function stats(player: Pick<Player, "attributeSheetStats">): Attribute | null {
   const s = player.attributeSheetStats as unknown as Attribute | undefined | null;
@@ -71,7 +72,7 @@ export function streckeNeuesSpiel<T extends GameState>(gameState: T): T {
   };
   return {
     ...gameState,
-    players: rebuildLeagueDisciplineRatings(spielerNeu),
+    players: rebuildLeagueDisciplineRatings(spielerNeu, matrixStandFuer(gameState)),
     ...(neuePotenziale.size > 0 ? { playerPotential: (gameState.playerPotential ?? []).map((r) => neuePotenziale.get(r.playerId) ?? r) } : {}),
     seasonState: { ...gameState.seasonState, attributSkalaAnker: anker },
   } as T;

@@ -13085,6 +13085,24 @@ function hypot(...werte) {
       {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
     ]
   };
+  const MATRIX_SPEED_TDM={
+    "tdm":{basis:{power:22,health:20,stamina:14,spirit:12,charisma:10,determination:6,intelligence:6,speed:6,awareness:2,torment:2},slots:[
+        {id:"vanguard",label:"Vanguard",text:"Oeffnet Teamfights mit Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:27.4,health:23.4,stamina:11.8,spirit:10.1,charisma:8.4,determination:5.1,speed:5.1,intelligence:5.1,awareness:1.8,torment:1.8}},
+        {id:"skirmisher",label:"Skirmisher",text:"Sucht schnelle Picks und haelt Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{stamina:19.4,power:19.2,health:17.5,spirit:15.4,charisma:8.8,determination:5.3,speed:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
+        {id:"shotcaller",label:"Shotcaller",text:"Ordnet den Fight über Intelligence und Charisma.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:20.1,health:18.3,charisma:14.4,stamina:12.8,spirit:11,intelligence:8.7,determination:5.5,speed:5.5,awareness:1.9,torment:1.9}},
+        {id:"holdline",label:"Hold Line",text:"Stabilisiert knappe Phasen mit Health und Determination.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:19.5,stamina:12.4,spirit:10.7,charisma:8.9,determination:8.7,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"rallypoint",label:"Rally Point",text:"Hebt Team-Momentum über Spirit und Charisma.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:19.4,health:17.7,spirit:17.3,charisma:13.4,stamina:12.4,determination:5.4,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"breaker",label:"Breaker",text:"Bricht Widerstand mit Power und Torment.",gross:"power",klein:"speed",last:"awareness",mueh:"high",profil:{power:26.4,health:17.8,stamina:15.2,speed:9.3,spirit:7.5,intelligence:6.2,determination:6,charisma:6,awareness:2.8,torment:2.8}}
+    ]},
+    "gewichtheben":{basis:{power:34,charisma:23,health:16,determination:12,will:7,dexterity:6,stamina:2},slots:[
+        {id:"poweropener",label:"Power Opener",text:"Setzt die Basis über maximale Power.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:39.4,health:19.4,charisma:18.8,determination:9.9,will:5.8,dexterity:5,stamina:1.8}},
+        {id:"safelift",label:"Safe Lift",text:"Sichert Punkte über Health und Determination.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:29.7,health:21.4,charisma:20.1,determination:15.4,will:6.2,dexterity:5.3,stamina:1.8}},
+        {id:"pressurelift",label:"Pressure Lift",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:37.4,charisma:28.4,health:12.6,determination:9.5,will:5.6,dexterity:4.8,stamina:1.7}},
+        {id:"technicallift",label:"Technical Lift",text:"Belohnt saubere Ausfuehrung über Dexterity und Power.",gross:"dexterity",klein:"power",last:"power",mueh:"medium",profil:{power:33,charisma:22.3,health:15.6,determination:11.7,dexterity:8.7,will:6.8,stamina:2}},
+        {id:"gripanchor",label:"Grip Anchor",text:"Haelt über Will und Determination, wenn es eng wird.",gross:"determination",klein:"will",last:"health",mueh:"medium",profil:{power:31.2,charisma:21.1,determination:15.4,health:14.7,will:10.1,dexterity:5.6,stamina:1.9}},
+        {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{power:33.3,charisma:27.3,health:12.3,determination:10.2,will:7.5,dexterity:6.7,stamina:2.8}}
+    ]}
+  };
   // >>> ENDE GENERIERT: arena-daten
   // PP_MATRIX_JE_DISC — die GESPERRTE Eignungsmatrix fuer die Pp-Pflichtpruefung, CLAUDE.md
   // woertlich: "die Pp-Pflichtpruefung laeuft ausdruecklich gegen die Matrix, nicht gegen den
@@ -13167,6 +13185,20 @@ function hypot(...werte) {
   // slotsVon(d) der einzige Weg, byte-identisch. Sortiert wie slotsVon (SLOT_ZUSATZ.pos), damit
   // der Reihum-Rueckfall ohne Aufstellung wie bisher dem Eignungsbesten den vordersten Slot gibt.
   // k=1 (nur in Messsonden denkbar) nimmt den ersten Slot der Zweier-Liste.
+  // MATRIX-STAND (30.12., nur neue Spiele): Umschlag `formatByDisciplineId.matrixStand="speed-tdm"` legt MATRIX_SPEED_TDM ueber die
+  // Matrixzeilen und Slot-Rollen von TDM und Gewichtheben; ohne Feld gelten die offiziellen Zeilen. Messhebel `window.__arena.matrixStand`.
+  let MATRIX_STAND_HEBEL=null, matrixStandJetzt="alt";
+  const MATRIX_ALT={};
+  for(const d in MATRIX_SPEED_TDM)MATRIX_ALT[d]={basis:BASIS_JE_DISC[d],slots:SLOTS_JE_DISC[d]};
+  function matrixStandAnwenden(){
+    const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId;
+    const stand=MATRIX_STAND_HEBEL||(f&&f.matrixStand)||"alt";
+    if(stand===matrixStandJetzt)return;
+    matrixStandJetzt=stand;
+    const satz=stand==="speed-tdm"?MATRIX_SPEED_TDM:MATRIX_ALT;
+    for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];satz[d].slots.forEach(s2=>{SLOTVON[s2.id]=s2;});}   // SLOTVON mit: sonst rechnet der Slot-Aufschlag noch mit den alten Profilen
+  }
+  matrixStandAnwenden();
   const BF_SLOTS_SORT={};
   function bfSlotsFuer(d,k){
     if(d!=="battlefield"||typeof BATTLEFIELD_SLOTS_JE_K==="undefined")return null;
@@ -32023,6 +32055,15 @@ function hypot(...werte) {
         NERVEN:   {charisma:35,will:35,determination:20,health:10},
         ANSAGE:   {charisma:53,power:8,will:13,dexterity:9,health:10,speed:7},
         ERHOLUNG: {stamina:40,health:35,will:25}
+      },
+      // MATRIX-STAND speed-tdm (30.12., Chris „Tausch mit Gewichtheben, 6 %“): Speed hat hier kein Matrixgewicht mehr,
+      // Power 28 -> 34. Speeds Anteil in TECHNIK und ANSAGE uebernimmt Power (explosive Kraft); sonst wie `rezept`.
+      rezeptSpeedTdm:{
+        LAST:     {power:60,health:25,determination:15},
+        TECHNIK:  {dexterity:45,determination:20,power:75},
+        NERVEN:   {charisma:35,will:35,determination:20,health:10},
+        ANSAGE:   {charisma:53,power:15,will:13,dexterity:9,health:10},
+        ERHOLUNG: {stamina:40,health:35,will:25}
       }
     },
 
@@ -34685,7 +34726,7 @@ function hypot(...werte) {
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -68542,6 +68583,7 @@ function hypot(...werte) {
   const slotsDerReihe=(row,d)=>slotsVon(d||"tdm").filter(sl=>slotReihe(sl.id)===row);
 
   function build(saat){
+    matrixStandAnwenden();
     // ZIELANSAGE zurueck auf Anfang — VOR den Weichen nach unten, damit ein Wechsel der
     // Disziplin (renderDbar ruft reset()) keine Ansage aus einem alten Kampf mitschleppt.
     // Die beiden Zeilen sind fuer Feldspiel/Buehne/Bahn wirkungslos: dort fragt sie niemand.
@@ -119727,7 +119769,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
   // T1a: der Ort, an dem ein Fliehender nach SEINEM Schritt dieses Taktes steht (hoechstens `schritt`, ausser Atem 25 % weniger) -- dorthin laeuft sein Verfolger, nicht zum alten Platz.
   function kzwFliehOrt(k,alt,neuOrt,K){
-    const a=alt.get(k), z=neuOrt.get(k)||a, dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy), sch=KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt, f=dd>sch?sch/dd:1;
+    const a=alt.get(k), z=neuOrt.get(k)||a, dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy), sch=(KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt)*tdmTempoFaktor(k), f=dd>sch?sch/dd:1;
     return {x:a.x+dx*f, y:a.y+dy*f};
   }
   function kzwBewegen(art,angriffe,alle,koerper,verh){
@@ -119856,7 +119898,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(k.raus)continue;
       const z=neuOrt.get(k)||alt.get(k); platz.set(k,z);
       const a=alt.get(k), dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy);
-      const sch=KZW_PUSTE_AN&&KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt;   // K3: ausser Atem = 25 % langsamer
+      const sch=(KZW_PUSTE_AN&&KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt)*tdmTempoFaktor(k);   // K3: ausser Atem = 25 % langsamer; TDM-Lauftempo (82-11)
       const f=dd>sch?sch/dd:1;
       k.x=a.x+dx*f; k.y=a.y+dy*f;
     }
@@ -119979,7 +120021,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const kanal=kanalMit(dvGrund), weg=kanalMit(dvWeg);
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
-    return {
+    const kf={
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
       wucht:P.wucht*klemme(1+kanal(H.wucht,["power","torment"]),0.2,3),
@@ -119996,6 +120038,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       raus:false, rausTakt:null, atemWeg:false, wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, schwachstellen:0}
     };
+    tdmTempoSetzen(kf,attr);
+    return kf;
   }
 
   // ARENA-KERN, SCHRITT P1 (13.12., docs/design/tdm-benchmark-bau-13-12.md): JEDES TDM-Ereignis traegt eine WICHTIGKEIT (1 bis 10) und ETIKETTEN (Woerter).
@@ -120535,8 +120579,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         for(const x of angriffe){
           const A=x.A, z=kpZ(A), taumelt=steht(A), o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
           let kost=0;
+          const schrA=schr*tdmTempoFaktor(A);
           if(!taumelt){
-            if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schr))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schr)kost=KK.kosten.lauf;
+            if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schrA))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schrA)kost=KK.kosten.lauf;
             if(x.reicht&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
           }
           const reg=KK.ruhe.grund+KK.ruhe.spanne*z.ar/100;
@@ -123346,6 +123391,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
   }
 
+  // TDM-LAUFTEMPO (30.12., Chris „Tausch mit Gewichtheben, 6 %“): wie weit eine Figur je Takt kommt, haengt an Speed (80 %) und etwas
+  // Ausdauer (20 %). Nur wenn Speed in der TDM-Matrix Gewicht hat (Matrix-Stand speed-tdm, neue Spiele); sonst ist der Faktor genau 1 und
+  // alles rechnet wie bisher. Kein Wuerfelaufruf. Die Lauf-Anzeige (82-10) liest denselben Faktor.
+  const TDM_TEMPO={speed:0.8, stamina:0.2, mitte:50, halb:35, spanne:0.15};   // 35 Punkte ueber/unter der Mitte = volle +-15 %
+  const TDM_TEMPO_WERT=new WeakMap();   // Kaempfer -> Faktor (nicht am Objekt: der Fingerabdruck bliebe sonst nicht gleich)
+  let TDM_TEMPO_HEBEL=null;             // Messhebel `window.__arena.tdmTempoSpanne(x)`
+  function tdmTempoSetzen(kf,attr){
+    if(!((BASIS_JE_DISC.tdm&&BASIS_JE_DISC.tdm.speed)>0))return;
+    const wert=TDM_TEMPO.speed*(attr.speed||0)+TDM_TEMPO.stamina*(attr.stamina||0);
+    const spanne=TDM_TEMPO_HEBEL!=null?TDM_TEMPO_HEBEL:TDM_TEMPO.spanne;
+    TDM_TEMPO_WERT.set(kf,1+spanne*Math.max(-1,Math.min(1,(wert-TDM_TEMPO.mitte)/TDM_TEMPO.halb)));
+  }
+  function tdmTempoFaktor(kf){ return TDM_TEMPO_WERT.get(kf)??1; }
   // ===================================================================================
   // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
   // Chris 15.12.: „Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein.“ Gilt NUR im Format Respawn und NUR unter dem Kader-Umschlag
@@ -132107,6 +132165,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     bahnPlaene:()=>LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,plan:u.plan,
       ab:+u.ab.toFixed(4),pos:+u.pos.toFixed(4),ansagen:u.ansagen||0})),
     setDisc:(d)=>{ disc=d; reset(); },
+    tdmTempoSpanne:(x)=>{ TDM_TEMPO_HEBEL=x==null?null:+x; return true; },
+    matrixStand:(stand)=>{ const vorher=MATRIX_STAND_HEBEL; MATRIX_STAND_HEBEL=stand||null; matrixStandAnwenden(); return vorher; },
     // LIVE-STAND (Welle 1): Sonde und Schalter fuer Tests/Screenshots -- reine Anzeige.
     // liveStandProbe() liest frisch (dieselbe Funktion wie die Anzeige), liveStand({modus,reiter,ohnePrognose}) schaltet.
     blutProbe:(o)=>blutProbe(o), // BLUT-EFFEKTE (07.12.): Listenstand, Stoff je Kaempfer, Schalter, Effekt ausloesen (nur Anzeige)

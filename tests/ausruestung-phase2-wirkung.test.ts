@@ -111,11 +111,11 @@ afterEach(() => {
 
 describe("Wirkung: Formel", () => {
   it("Bauplan-Beispiel Amarie/Gewichtheben: Baer 5x28% + 5x6% = 1,7; Pfau 6x23% + 4x12% = 1,9; zusammen 3,6", () => {
-    const w1 = wirkungAusTeilen([BAER], "gewichtheben", REGEL_AN);
+    const w1 = wirkungAusTeilen([BAER], "gewichtheben", REGEL_AN, false, "alt");
     expect(w1.eignungDelta).toBe(1.7);
-    const w2 = wirkungAusTeilen([PFAU], "gewichtheben", REGEL_AN);
+    const w2 = wirkungAusTeilen([PFAU], "gewichtheben", REGEL_AN, false, "alt");
     expect(w2.eignungDelta).toBe(1.9);
-    const beide = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN);
+    const beide = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, false, "alt");
     expect(beide.eignungDelta).toBe(3.6);
     // Eine Rundung am Ende (roh 3,56), nicht je Affix.
     expect(beide.schritte.roh).toBeCloseTo(3.56, 9);
@@ -123,7 +123,7 @@ describe("Wirkung: Formel", () => {
   });
 
   it("Zerlegung je Affix: Punkte x Gewicht, Spalte gilt/gilt nicht; die Summe der Beitraege ergibt den Aufschlag", () => {
-    const w = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN);
+    const w = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, false, "alt");
     const m = officialDisciplineWeightMatrix.gewichtheben;
     const power = w.zeilen.find((z) => z.attribut === "power")!;
     expect(power).toMatchObject({ punkte: 5, gewicht: m.power, gilt: true });
@@ -135,41 +135,41 @@ describe("Wirkung: Formel", () => {
 
   it("Rundung auf eine Nachkommastelle (0,35 -> 0,4), Abzug zaehlt voll mit", () => {
     expect(rundeEine(0.35)).toBe(0.4);
-    expect(wirkungAusTeilen([teil("x", "robe", "standard", [attr("will", 5)])], "gewichtheben", REGEL_AN).eignungDelta).toBe(0.4);
+    expect(wirkungAusTeilen([teil("x", "robe", "standard", [attr("will", 5)])], "gewichtheben", REGEL_AN, false, "alt").eignungDelta).toBe(0.4);
     const zweischneidig = teil("z", "helm", "selten", [attr("power", 6, { malus: { attribut: "health", wert: -4 } })]);
     // 6 x 28% - 4 x 16% = 1,68 - 0,64 = 1,04 -> 1,0
-    expect(wirkungAusTeilen([zweischneidig], "gewichtheben", REGEL_AN).eignungDelta).toBe(1.0);
+    expect(wirkungAusTeilen([zweischneidig], "gewichtheben", REGEL_AN, false, "alt").eignungDelta).toBe(1.0);
   });
 
   it("Deckel +8,0: zwei perfekt passende legendaere Teile werden gedeckelt, gedeckelt=true", () => {
-    const w = wirkungAusTeilen([KRISTALL, KRISTALL2], "gewichtheben", REGEL_AN);
+    const w = wirkungAusTeilen([KRISTALL, KRISTALL2], "gewichtheben", REGEL_AN, false, "alt");
     expect(w.schritte.gerundet).toBeGreaterThan(8);
     expect(w.eignungDelta).toBe(8);
     expect(w.gedeckelt).toBe(true);
     // Unter dem Deckel greift er nie.
-    expect(wirkungAusTeilen([BAER], "gewichtheben", REGEL_AN).gedeckelt).toBe(false);
+    expect(wirkungAusTeilen([BAER], "gewichtheben", REGEL_AN, false, "alt").gedeckelt).toBe(false);
   });
 
   it("Regler (Start 1,0) skaliert den Aufschlag nach dem Deckel", () => {
-    expect(wirkungAusTeilen([BAER, PFAU], "gewichtheben", { deckel: 8, regler: 0.5 }).eignungDelta).toBe(1.8);
-    expect(wirkungAusTeilen([KRISTALL, KRISTALL2], "gewichtheben", { deckel: 8, regler: 0.5 }).eignungDelta).toBe(4);
-    expect(wirkungAusTeilen([BAER, PFAU], "gewichtheben", { deckel: 8, regler: 0 }).eignungDelta).toBe(0);
+    expect(wirkungAusTeilen([BAER, PFAU], "gewichtheben", { deckel: 8, regler: 0.5 }, false, "alt").eignungDelta).toBe(1.8);
+    expect(wirkungAusTeilen([KRISTALL, KRISTALL2], "gewichtheben", { deckel: 8, regler: 0.5 }, false, "alt").eignungDelta).toBe(4);
+    expect(wirkungAusTeilen([BAER, PFAU], "gewichtheben", { deckel: 8, regler: 0 }, false, "alt").eignungDelta).toBe(0);
   });
 
   it("Verletzung: in der Verletzungs-Disziplin zaehlt die Ausruestung zur Haelfte", () => {
-    const voll = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, false);
-    const halb = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, true);
+    const voll = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, false, "alt");
+    const halb = wirkungAusTeilen([BAER, PFAU], "gewichtheben", REGEL_AN, true, "alt");
     expect(halb.eignungDelta).toBe(voll.eignungDelta / 2);
     expect(halb.verletzt).toBe(true);
   });
 
   it("eingeschraenkte Affixe gelten nur in ihrer Farbe bzw. Disziplin und sagen, warum nicht", () => {
     const eng = teil("e", "schuhe", "selten", [attr("speed", 6, { nur: { farbe: "spe" } }), attr("power", 6, { nur: { disziplin: "gewichtheben" } })]);
-    const heben = wirkungAusTeilen([eng], "gewichtheben", REGEL_AN);
+    const heben = wirkungAusTeilen([eng], "gewichtheben", REGEL_AN, false, "alt");
     expect(heben.zeilen.find((z) => z.attribut === "speed")).toMatchObject({ gilt: false, beitrag: 0 });
     expect(heben.zeilen.find((z) => z.attribut === "speed")!.grund).toMatch(/SPE/);
     expect(heben.zeilen.find((z) => z.attribut === "power")!.gilt).toBe(true);
-    const tdm = wirkungAusTeilen([eng], "tdm", REGEL_AN);
+    const tdm = wirkungAusTeilen([eng], "tdm", REGEL_AN, false, "alt");
     expect(tdm.zeilen.find((z) => z.attribut === "power")!.gilt).toBe(false);
   });
 });
@@ -416,7 +416,7 @@ describe("Mehrspieler: Team A rüstet nie Team B aus", () => {
     expect(JSON.stringify(fuerRamona)).not.toContain('"baer"');
     // Der Browser von Ramona kann die Wirkung des fremden Teams aus dem offenen Teil lesen.
     const browser = { ...g, ausruestung: fuerRamona } as GameState;
-    expect(ausruestungWirkung(browser, "T-H1", "p1", "gewichtheben", "s1-md-1", { env: REGEL_ENV }).eignungDelta).toBe(wirkungAusTeilen([PFAU], "gewichtheben", REGEL_AN).eignungDelta);
+    expect(ausruestungWirkung(browser, "T-H1", "p1", "gewichtheben", "s1-md-1", { env: REGEL_ENV }).eignungDelta).toBe(wirkungAusTeilen([PFAU], "gewichtheben", REGEL_AN, false, "alt").eignungDelta);
   });
 });
 

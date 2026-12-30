@@ -25,6 +25,7 @@ import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-d
 import rankToDisciplineStatJson from "@/references/formulas/rank-to-discipline-stat.json";
 import type { RankToDisciplineStatRow } from "@/lib/player-formulas/discipline-rating-engine";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type EignungsModus = "liga" | "schaetzung";
 
@@ -141,6 +142,7 @@ export function berechneEignungNachAttributen(input: {
   players: Player[];
   playerId: string;
   neueAttribute: PlayerGeneratorAttributes;
+  matrixStand: MatrixStand;
 }): EignungsErgebnis | null {
   const { players, playerId, neueAttribute } = input;
   const ich = players.find((p) => p.id === playerId);
@@ -152,9 +154,9 @@ export function berechneEignungNachAttributen(input: {
   const vollstaendig = mitBogen.length >= players.length * LIGA_VOLLSTAENDIG_ANTEIL;
 
   if (vollstaendig) {
-    const heuteEngine = buildLeagueDisciplineRatingsWithAttributeOverrides(players, {}).get(playerId) ?? {};
+    const heuteEngine = buildLeagueDisciplineRatingsWithAttributeOverrides(players, input.matrixStand, {}).get(playerId) ?? {};
     const nachherEngine =
-      buildLeagueDisciplineRatingsWithAttributeOverrides(players, { [playerId]: neueAttribute }).get(playerId) ?? {};
+      buildLeagueDisciplineRatingsWithAttributeOverrides(players, input.matrixStand, { [playerId]: neueAttribute }).get(playerId) ?? {};
     const heute: Record<string, number> = {};
     const nachher: Record<string, number> = {};
     for (const id of Object.keys(heuteEngine)) {
@@ -175,11 +177,11 @@ export function berechneEignungNachAttributen(input: {
     for (const p of mitBogen) {
       const stat = p.disciplineRatings?.[id];
       if (typeof stat !== "number" || !Number.isFinite(stat)) continue;
-      const roh = calculateRawDisciplineScore(attributbogenVon(p)!, id);
+      const roh = calculateRawDisciplineScore(attributbogenVon(p)!, id, input.matrixStand);
       if (roh != null) punkte.push({ roh, stat });
     }
-    const rohJetzt = calculateRawDisciplineScore(meinBogen, id);
-    const rohNeu = calculateRawDisciplineScore(neueAttribute, id);
+    const rohJetzt = calculateRawDisciplineScore(meinBogen, id, input.matrixStand);
+    const rohNeu = calculateRawDisciplineScore(neueAttribute, id, input.matrixStand);
     heute[id] = basis;
     if (rohJetzt == null || rohNeu == null) {
       nachher[id] = basis;

@@ -37,6 +37,7 @@ import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles
 import { kiKraefteAktivFuer } from "@/lib/resolve/ki-kraefte";
 import { MATCHDAY_FATIGUE_LOAD } from "@/lib/fatigue/fatigue-injury-service";
 import { getPlayerFatigueLoadMultiplier } from "@/lib/traits/cosmetic-trait-soft-effects";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 type CaptainSuggestionCandidate = {
   disciplineId: string;
@@ -800,6 +801,7 @@ export function ordneKiSpielerAufPlaetze(input: {
     slotCount: input.slotCount,
     altGrundlast: MATCHDAY_FATIGUE_LOAD,
     platzNummern: input.platzNummern,
+    matrixStand: matrixStandFuer(input.context.gameState),
     spieler: input.playerIds.map((playerId) => {
       const roster = rosterById.get(playerId);
       return {
@@ -859,6 +861,7 @@ function umstellenReicht(input: {
     input.disciplineId,
     getDisciplineName(input.context, input.disciplineId),
     Math.max(input.slotCount, reihe.length),
+    matrixStandFuer(input.context.gameState),
   )[reihe.indexOf(input.starterId)];
   const roster = input.context.rosterPlayers?.find((entry) => entry.id === input.starterId);
   if (!role || !roster) return false;

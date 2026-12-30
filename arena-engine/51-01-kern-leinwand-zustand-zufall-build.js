@@ -443,6 +443,7 @@
   const slotsDerReihe=(row,d)=>slotsVon(d||"tdm").filter(sl=>slotReihe(sl.id)===row);
 
   function build(saat){
+    matrixStandAnwenden();
     // ZIELANSAGE zurueck auf Anfang — VOR den Weichen nach unten, damit ein Wechsel der
     // Disziplin (renderDbar ruft reset()) keine Ansage aus einem alten Kampf mitschleppt.
     // Die beiden Zeilen sind fuer Feldspiel/Buehne/Bahn wirkungslos: dort fragt sie niemand.

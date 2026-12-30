@@ -99,7 +99,7 @@ describe("Fix 1: L je Einsatz gegen den Median der eigenen Disziplin", () => {
       },
     },
   });
-  const l = (id: string) => leistungFuerTag({ index: idx, matchdayId: "md-1", player: mk(id), verlauf: undefined });
+  const l = (id: string) => leistungFuerTag({ index: idx, matchdayId: "md-1", player: mk(id), verlauf: undefined, stand: "alt" });
 
   it("wer nur eine Disziplin spielt, wird nicht bestraft: ein zusaetzlicher Einsatz auf dem Median aendert L nicht", () => {
     expect(summe(l("einer"))).toBeGreaterThan(0);
@@ -120,7 +120,7 @@ describe("Fix 2: der negative Schwung und die negative Saisonleistung sind gedec
     const idx = index(Object.fromEntries(IDS.map((m) => [m, { median: { gewichtheben: 10 }, spieler: { s: { gewichtheben: 0 } } }])));
     const verlauf: Array<Pick<TrainingsSpieltagEintrag, "m" | "s" | "z" | "p" | "a">> = [];
     for (const m of IDS) {
-      const l = leistungFuerTag({ index: idx, matchdayId: m, player: mk("s"), verlauf });
+      const l = leistungFuerTag({ index: idx, matchdayId: m, player: mk("s"), verlauf, stand: "alt" });
       // Training und Abbau bis dahin ziehen das Netto ins Minus, damit der Schwung voll greift.
       verlauf.push({ m, s: "t", p: l, a: { power: 0.6 } });
     }
@@ -132,7 +132,7 @@ describe("Fix 2: der negative Schwung und die negative Saisonleistung sind gedec
   it("die Grenze gilt nur fuer den negativen Anteil: gute Spieltage werden nicht abgeschnitten", () => {
     const idx = index({ "md-1": { median: { gewichtheben: 2 }, spieler: { g: { gewichtheben: 8 } } } });
     const voll = [{ m: "md-0", s: "t" as const, p: { power: -ENTWICKLUNGS_PARAMETER_STANDARD.negativSaisonGrenze } }];
-    expect(summe(leistungFuerTag({ index: idx, matchdayId: "md-1", player: mk("g"), verlauf: voll }))).toBeGreaterThan(0);
+    expect(summe(leistungFuerTag({ index: idx, matchdayId: "md-1", player: mk("g"), verlauf: voll, stand: "alt" }))).toBeGreaterThan(0);
   });
 });
 
@@ -234,8 +234,8 @@ describe("Fix 5: Leistungs-Erwartung aus der Vorsaison statt L = 0", () => {
     const a = (r: ReturnType<typeof prognose>) => r.attributeBreakdown.reduce((x, e) => x + e.regression, 0);
     expect(t(gut)).toBeCloseTo(t(ohne), 6);
     expect(a(gut)).toBeCloseTo(a(ohne), 6);
-    expect(leistungsErwartungJeTag(spieler(mitErwartung(null)))).toBeNull();
-    expect(leistungsErwartungJeTag(spieler(mitErwartung(1.5)))).not.toBeNull();
+    expect(leistungsErwartungJeTag(spieler(mitErwartung(null)), "alt")).toBeNull();
+    expect(leistungsErwartungJeTag(spieler(mitErwartung(1.5)), "alt")).not.toBeNull();
   });
 });
 

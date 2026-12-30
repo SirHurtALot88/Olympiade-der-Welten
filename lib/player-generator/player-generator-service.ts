@@ -40,6 +40,7 @@ import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score
 import { mapAxisPoStarsToNumericCeiling } from "@/lib/scouting/player-attribute-ceiling-service";
 import { buildPlayerAxisStarProfile } from "@/lib/scouting/player-axis-star-rating";
 import { buildPlayerPotentialCeilingProfile } from "@/lib/scouting/player-potential-ceiling-service";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 type PlayerGeneratorCatalog = {
   classes: string[];
@@ -826,6 +827,7 @@ function deriveDisciplineRatings(
   attributes: PlayerGeneratorAttributes,
   catalogPlayers: Player[],
   warnings: string[],
+  stand: MatrixStand,
 ) {
   if (catalogPlayers.length === 0) {
     warnings.push("Kein Liga-Katalog fuer Disziplin-Ranking vorhanden.");
@@ -844,6 +846,7 @@ function deriveDisciplineRatings(
 
   const ratingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(
     [...catalogPlayers, draftPlayer],
+    stand,
     { [DRAFT_DISCIPLINE_PLAYER_ID]: attributes },
   );
 
@@ -1073,10 +1076,11 @@ function buildDisciplineOutlook(
   disciplines: Discipline[],
   attributes: PlayerGeneratorAttributes,
   disciplineRatings: Record<string, number>,
+  stand: MatrixStand,
 ) {
   return disciplines
     .map((discipline) => {
-      const roles = resolveSlotRolesForDiscipline(discipline.id, discipline.name, 6) as MatchdaySlotRoleDefinition[];
+      const roles = resolveSlotRolesForDiscipline(discipline.id, discipline.name, 6, stand) as MatchdaySlotRoleDefinition[];
       const scoredSlots = roles.map((role) => {
         const profile = role.slotWeightProfile ?? role.baseWeightProfile ?? null;
         const entries = Object.entries(profile ?? {}) as Array<[PlayerGeneratorAttributeKey, number]>;
@@ -1839,6 +1843,7 @@ function buildCandidate(input: {
   disciplines: Discipline[];
   seedVariant: string;
   teamContext?: PlayerGeneratorTeamContext | null;
+  matrixStand?: MatrixStand;
 }) {
   const generatorInput = input.generatorInput;
   const rng = createSeededRng(input.seedVariant);
@@ -1854,7 +1859,7 @@ function buildCandidate(input: {
   const subclasses = pickSubclasses(catalog, generatorInput, classSuggestion.className, roleProfile, archetypeConstraint, rng);
   const traits = pickTraits(catalog, generatorInput, roleProfile, archetypeConstraint, rng);
   const disciplineWarnings: string[] = [];
-  const disciplineRatings = deriveDisciplineRatings(input.disciplines, attributes, input.players, disciplineWarnings);
+  const disciplineRatings = deriveDisciplineRatings(input.disciplines, attributes, input.players, disciplineWarnings, input.matrixStand ?? "alt");
   const pps = derivePps(disciplineRatings);
   const ovr = deriveGeneratorOvr(axes);
   const potential = buildDraftPotential({
@@ -1873,7 +1878,7 @@ function buildCandidate(input: {
     traitsPositive: traits.traitsPositive,
     traitsNegative: traits.traitsNegative,
   });
-  const disciplineOutlook = buildDisciplineOutlook(input.disciplines, attributes, disciplineRatings);
+  const disciplineOutlook = buildDisciplineOutlook(input.disciplines, attributes, disciplineRatings, input.matrixStand ?? "alt");
   const marketValueEstimate = estimateDraftMarketValue({
     ovr,
     pps,
@@ -1992,6 +1997,7 @@ function selectBestCandidate(input: {
   disciplines: Discipline[];
   strictMode?: boolean;
   teamContext?: PlayerGeneratorTeamContext | null;
+  matrixStand?: MatrixStand;
 }) {
   const seed = input.generatorInput.seed?.trim() || `draft-${Date.now()}`;
   const attempts = input.strictMode ? 10 : 6;
@@ -2001,6 +2007,7 @@ function selectBestCandidate(input: {
     disciplines: input.disciplines,
     seedVariant: `${seed}::pass-0`,
     teamContext: input.teamContext,
+    matrixStand: input.matrixStand,
   });
 
   for (let index = 1; index < attempts; index += 1) {
@@ -2010,6 +2017,7 @@ function selectBestCandidate(input: {
       disciplines: input.disciplines,
       seedVariant: `${seed}::pass-${index}`,
       teamContext: input.teamContext,
+      matrixStand: input.matrixStand,
     });
     if (candidate.qualityScore > best.qualityScore) {
       best = candidate;
@@ -2036,6 +2044,7 @@ export function generatePlayerDraft(input: {
   players: Player[];
   disciplines: Discipline[];
   teamContext?: PlayerGeneratorTeamContext | null;
+  matrixStand?: MatrixStand;
   draftId?: string;
   createdAt?: string;
 }): PlayerGeneratorDraft {
@@ -2056,6 +2065,7 @@ export function generatePlayerDraft(input: {
     players: input.players,
     disciplines: input.disciplines,
     teamContext: input.teamContext,
+    matrixStand: input.matrixStand,
   });
 
   return {
@@ -2077,6 +2087,7 @@ export function tightenPlayerGeneratorDraft(input: {
   players: Player[];
   disciplines: Discipline[];
   teamContext?: PlayerGeneratorTeamContext | null;
+  matrixStand?: MatrixStand;
 }): PlayerGeneratorDraft {
   const best = selectBestCandidate({
     generatorInput: input.draft.input,
@@ -2103,11 +2114,12 @@ export function recalculatePlayerGeneratorDraft(input: {
   players: Player[];
   disciplines: Discipline[];
   teamContext?: PlayerGeneratorTeamContext | null;
+  matrixStand?: MatrixStand;
 }): PlayerGeneratorDraft {
   const disciplineWarnings: string[] = [];
   const attributes = input.draft.generated.attributes;
   const axes = deriveAxesFromAttributes(attributes);
-  const disciplineRatings = deriveDisciplineRatings(input.disciplines, attributes, input.players, disciplineWarnings);
+  const disciplineRatings = deriveDisciplineRatings(input.disciplines, attributes, input.players, disciplineWarnings, input.matrixStand ?? "alt");
   const pps = derivePps(disciplineRatings);
   const ovr = deriveGeneratorOvr(axes);
   // Recompute potential too: recalculate can be called after a manual attribute
@@ -2129,7 +2141,7 @@ export function recalculatePlayerGeneratorDraft(input: {
     traitsPositive: input.draft.generated.traitsPositive,
     traitsNegative: input.draft.generated.traitsNegative,
   });
-  const disciplineOutlook = buildDisciplineOutlook(input.disciplines, attributes, disciplineRatings);
+  const disciplineOutlook = buildDisciplineOutlook(input.disciplines, attributes, disciplineRatings, input.matrixStand ?? "alt");
   const projectedRole = deriveProjectedRole(ovr, pps);
   const economyProjection = buildEconomyProjection({
     generatorInput: input.draft.input,

@@ -185,7 +185,7 @@ function caSnapshot(gs: GameState): Record<string, number> {
 /** Eignung je Kaderspieler: Mittel ueber alle Disziplinen, ligaweit gegen ALLE Spieler gerechnet (derselbe Weg wie die Buchung). */
 function eignungSnapshot(gs: GameState): Record<string, number> {
   const ids = new Set(gs.rosters.map((r) => r.playerId));
-  const alle = buildLeagueDisciplineRatingsWithAttributeOverrides(gs.players, {});
+  const alle = buildLeagueDisciplineRatingsWithAttributeOverrides(gs.players, "alt", {});
   const out: Record<string, number> = {};
   for (const id of ids) {
     const werte = Object.values(alle.get(id) ?? {}).filter((w) => Number.isFinite(w));

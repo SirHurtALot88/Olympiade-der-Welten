@@ -92,6 +92,7 @@ import type {
   ResolvePreviewStatus,
   TeamResolvePreview,
 } from "@/lib/resolve/legacy-matchday-resolve-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 function rankDescending<T>(items: T[], scoreAccessor: (item: T) => number) {
   return [...items]
@@ -565,6 +566,7 @@ export function buildLegacyMatchdayResolvePreview(
         teamCaptain?.effects.rivalryPressureReductionPct ?? null,
       );
       const slotRoleBreakdown = calculateSideSlotRoleModifierBreakdown({
+        matrixStand: matrixStandFuer(context.gameState),
         disciplineId: meta.disciplineId,
         disciplineSide: meta.disciplineSide,
         entries: sideEntries.map((entry) => ({ playerId: entry.playerId, slotIndex: entry.slotIndex })),

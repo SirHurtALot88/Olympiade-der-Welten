@@ -34,6 +34,7 @@ import {
   hatVollenAttributbogen,
   type TrainingsZielKontext,
 } from "@/lib/training/spieltag-training";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * Per-matchday training accumulation (anti-cheese Teil B, B.4).
@@ -315,7 +316,7 @@ function bucheMatchdayTraining(input: {
         if (entwicklungNeu && zuwachs && attributeSheetStats) {
           const einheiten = new Map<string, number>();
           const leistung: AttributWerte = ppIndex
-            ? leistungFuerTag({ index: ppIndex, matchdayId, player: spielerJetzt, verlauf, einheiten, parameter: entwicklungsParameterFuer(gameState), formel: leistungFormelFuerTag(gameState, spielerJetzt, verlauf, matchdayId), positivFaktor: kaderTrainingFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId), negativFaktor: kaderSymmetrieFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId) })
+            ? leistungFuerTag({ stand: matrixStandFuer(gameState), index: ppIndex, matchdayId, player: spielerJetzt, verlauf, einheiten, parameter: entwicklungsParameterFuer(gameState), formel: leistungFormelFuerTag(gameState, spielerJetzt, verlauf, matchdayId), positivFaktor: kaderTrainingFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId), negativFaktor: kaderSymmetrieFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId) })
             : {};
           if (ppIndex) {
             if (einheiten.size > 0) eintrag.y = Object.fromEntries([...einheiten].map(([id, e]) => [id, Math.round(e * 1000) / 1000]));
@@ -460,7 +461,7 @@ function schliesseOffeneZuwaechseEinesSpielers(
       }
       const einheiten = new Map<string, number>();
       const index = ppTagesIndex(input.gameState);
-      const l = leistungFuerTag({ index, matchdayId: e.m, player, verlauf: alle.slice(0, position), einheiten, parameter: entwicklungsParameterFuer(input.gameState), formel: leistungFormelFuerTag(input.gameState, { ...player, attributeSheetStats: stats }, alle.slice(0, position), e.m), positivFaktor: kaderTrainingFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m), negativFaktor: kaderSymmetrieFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m) });
+      const l = leistungFuerTag({ stand: matrixStandFuer(input.gameState), index, matchdayId: e.m, player, verlauf: alle.slice(0, position), einheiten, parameter: entwicklungsParameterFuer(input.gameState), formel: leistungFormelFuerTag(input.gameState, { ...player, attributeSheetStats: stats }, alle.slice(0, position), e.m), positivFaktor: kaderTrainingFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m), negativFaktor: kaderSymmetrieFaktorFuer(input.gameState, player.id, e.m) * wachstumsQuelleFuer(input.gameState, "leistung", e.m) });
       const saisonRest = saisonRestFuer({ gameState: input.gameState, player: { ...player, attributeSheetStats: stats }, spieltagId: e.m, haerte: e.i ? { modus: e.i, muede: e.k === true } : undefined });
       const tag = fuehreTagZusammen({ vorher: pickAttributes(stats), deckel, t: e.z ?? {}, a: e.a ?? {}, l, saisonRest });
       const fertig: TrainingsSpieltagEintrag = { ...e };
@@ -556,7 +557,7 @@ function pickAttributes(stats: NonNullable<Player["attributeSheetStats"]>): Part
  * laufenden Saison, Transfers, eingefrorene Bewertungen).
  */
 export function withRefreshedDisciplineRatings(gameState: GameState): GameState {
-  const ratingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, {});
+  const ratingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, matrixStandFuer(gameState), {});
   let geaendert = false;
   const players = gameState.players.map((player) => {
     const next = ratingsByPlayerId.get(player.id);

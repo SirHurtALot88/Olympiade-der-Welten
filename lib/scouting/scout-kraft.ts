@@ -26,6 +26,7 @@ import {
   SCOUT_VERGESSEN,
   SCOUT_WELTSTARS,
 } from "@/lib/scouting/scout-kraft-zahlen";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export function scoutKraftJeSpieltag(buerostufe: number): number {
   const index = Math.min(SCOUT_KRAFT_JE_STUFE.length - 1, Math.max(0, Math.floor(Number.isFinite(buerostufe) ? buerostufe : 0)));
@@ -74,8 +75,8 @@ export function scoutWeltstars(gameState: GameState): ReadonlySet<string> {
 }
 
 /** Die Attribute, die in einer Disziplin zählen, das schwerste zuerst. */
-export function disziplinAttribute(disziplinId: string): PlayerGeneratorAttributeKey[] {
-  return (Object.entries(resolveDisciplineWeightProfile(disziplinId)) as Array<[PlayerGeneratorAttributeKey, number]>)
+export function disziplinAttribute(disziplinId: string, stand: MatrixStand): PlayerGeneratorAttributeKey[] {
+  return (Object.entries(resolveDisciplineWeightProfile(disziplinId, stand)) as Array<[PlayerGeneratorAttributeKey, number]>)
     .filter(([, gewicht]) => gewicht > 0)
     .sort((a, b) => b[1] - a[1])
     .map(([attribut]) => attribut);

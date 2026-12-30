@@ -16,6 +16,7 @@ import { EINSATZ_QUOTE_MITTEL, gesamtwertAusAttributen, verteileEntfaltung } fro
 import { verteileLeistung } from "@/lib/training/entwicklung-tag";
 import { resolveSeasonTotalMatchdaysForProgression } from "@/lib/training/organic-season-progression";
 import { WACHSTUMS_FORMEL, alterFaktor, gueteFaktor, nachwuchsSchub, potenzialFaktor } from "@/lib/training/wachstums-formel";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 type Attribute = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -129,5 +130,5 @@ export function leistungErwartungFormelJeTag(gameState: GameState, player: Playe
   const guete = annahme?.guete ?? (heute ? gueteFaktor(heute.rang, heute.von) : 1 + (einsaetze > 0 ? eintraege.reduce((a, [, x]) => a + x.summe, 0) / einsaetze : 0));
   const menge = quote * ((attributSkalaFaktorFuer(gameState) * WACHSTUMS_FORMEL.leistungVoll) / WACHSTUMS_FORMEL.einsaetzeVoll) * faktoren.gesamt * guete;
   if (einsaetze <= 0) return Object.fromEntries(PROGRESSION_ATTRIBUTE_ORDER.map((a) => [a, menge / PROGRESSION_ATTRIBUTE_ORDER.length])) as Attribute;
-  return verteileLeistung(new Map(eintraege.map(([id, x]) => [id, (menge * x.n) / einsaetze])));
+  return verteileLeistung(new Map(eintraege.map(([id, x]) => [id, (menge * x.n) / einsaetze])), matrixStandFuer(gameState));
 }

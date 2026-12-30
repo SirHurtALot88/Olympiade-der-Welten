@@ -82,6 +82,7 @@ import { eingriffeRegelFuer, eingriffeUmschlag } from "@/lib/resolve/eingriffe-r
 import { charakterAnweisungenFuer, charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -206,6 +207,8 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
 export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
+  /** MATRIX-STAND (30.12., lib/player-generator/matrix-stand.ts): nur neue Spiele, nur TDM, Gewichtheben, "alle". */
+  matrixStand?: "speed-tdm";
   /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
   arenaKern?: "alt";
   /** TDM-FORMAT (13.12., lib/resolve/tdm-format.ts, P7): nur der Rueckweg "serie" (das Best of 3) reist mit; ohne Feld rechnet der Motor das Respawn-Format. Nur TDM und "alle". */
@@ -364,7 +367,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
-    Parameters<typeof battlefieldBundFuer>[0],
+    Parameters<typeof battlefieldBundFuer>[0] &
+    Parameters<typeof matrixStandFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -438,7 +442,10 @@ export function arenaFormatByDisciplineId(
   const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
   const mitGerichten = gerichte.wettessenGerichte ? { ...(mitStreit ?? {}), ...gerichte } : mitStreit;
   const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
-  return koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
+  const mitKoennen = koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
+  // MATRIX-STAND (30.12.): nur TDM, Gewichtheben (und "alle"); nur der neue Stand reist mit, ohne Feld rechnet der Motor die offizielle Matrix.
+  const matrix = disziplin === "tdm" || disziplin === "gewichtheben" || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
+  return matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

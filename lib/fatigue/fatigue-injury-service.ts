@@ -69,6 +69,7 @@ import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type Arena
 import { NACH_DEM_MOMENT } from "@/lib/verletzung/verletzungs-tabelle";
 import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
 import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielstand";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export const FATIGUE_INJURY_SOURCE = "fatigue_injury_risk_v1" as const;
 export const FATIGUE_INJURY_REHEARSAL_SOURCE = "fatigue_injury_rehearsal_v1" as const;
@@ -1247,7 +1248,7 @@ export function buildMatchdaySlotRoleResolver(gameState: GameState, matchdayId: 
     const cacheKey = `${entry.disciplineId}::${slotCount}`;
     let roles = cache.get(cacheKey);
     if (!roles) {
-      roles = resolveSlotRolesForDiscipline(entry.disciplineId, entry.disciplineId, slotCount);
+      roles = resolveSlotRolesForDiscipline(entry.disciplineId, entry.disciplineId, slotCount, matrixStandFuer(gameState));
       cache.set(cacheKey, roles);
     }
     return roles[entry.slotIndex] ?? null;

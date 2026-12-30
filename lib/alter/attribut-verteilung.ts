@@ -100,9 +100,9 @@ function mitPersoenlichkeit(alt: Player, neu: Player, fest: ReadonlySet<string> 
 /** Verteilt die ganze Welt neu. Spieler ohne die zwölf Attribute bleiben dieselben Objekte. */
 export function verteileWelt(welt: readonly Player[], fest: Festgehalten = new Map()): Player[] {
   const attribute = neueAttribute(welt, fest);
-  const alteRatings = buildLeagueDisciplineRatingsForPlayers([...welt]);
+  const alteRatings = buildLeagueDisciplineRatingsForPlayers([...welt], "alt");
   const mitAttributen = welt.map((p) => (attribute.has(p.id) ? { ...p, attributeSheetStats: { ...p.attributeSheetStats!, ...attribute.get(p.id)! } } : p));
-  const neueRatings = buildLeagueDisciplineRatingsForPlayers(mitAttributen);
+  const neueRatings = buildLeagueDisciplineRatingsForPlayers(mitAttributen, "alt");
 
   const gewertet = mitAttributen.map((p, i) => {
     const alt = welt[i]!;

@@ -8,7 +8,6 @@ import {
 import {
   officialDisciplineWeightLabels,
   officialDisciplineWeightOrder,
-  officialDisciplineWeightTable,
   playerGeneratorAttributeKeys,
   type OfficialDisciplineWeightId,
 } from "@/lib/player-generator/official-discipline-weights";
@@ -20,6 +19,7 @@ import {
   getDevelopmentXpForLevel,
 } from "@/lib/training/development-level-curve";
 import type { PlayerDevelopmentRoute, PlayerProgressionForecast, PlayerRegressionRisk } from "@/lib/training/training-plan-types";
+import { matrixGewicht, matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export { DEVELOPMENT_POINTS_PER_LEVEL };
 export const DEVELOPMENT_XP_PER_LEVEL = getDevelopmentXpForLevel(1);
@@ -423,12 +423,12 @@ export function buildDevelopmentLevelSummary(input: {
   };
 }
 
-function getTopDisciplineDeltas(attribute: PlayerGeneratorAttributeName, steps: number): DevelopmentDisciplineDelta[] {
+function getTopDisciplineDeltas(attribute: PlayerGeneratorAttributeName, steps: number, stand: MatrixStand): DevelopmentDisciplineDelta[] {
   return officialDisciplineWeightOrder
     .map((disciplineId) => ({
       disciplineId,
       label: officialDisciplineWeightLabels[disciplineId],
-      delta: round((officialDisciplineWeightTable[attribute][disciplineId] / 100) * steps, 2),
+      delta: round((matrixGewicht(attribute, disciplineId, stand) / 100) * steps, 2),
     }))
     .filter((entry) => entry.delta !== 0)
     .sort((left, right) => Math.abs(right.delta) - Math.abs(left.delta))
@@ -459,6 +459,7 @@ export function buildUpgradePreview(input: {
   affinity: AttributeAffinityProfile;
   economy?: ReturnType<typeof resolvePlayerEconomyContract> | null;
   potentialRecord?: PlayerPotentialRecord | null;
+  matrixStand: MatrixStand;
 }): DevelopmentAttributePreview[] {
   const economy = input.economy ?? resolvePlayerEconomyContract({ playerId: input.player.id, player: input.player, rosterEntry: null });
   return playerGeneratorAttributeKeys.map((attributeKey) => {
@@ -489,7 +490,7 @@ export function buildUpgradePreview(input: {
       trainingPointsBefore: input.level.trainingPointsAvailable,
       trainingPointsAfter: cost.finalCost != null && canAfford ? input.level.trainingPointsAvailable - cost.finalCost : null,
       attributeDelta: nextValue != null && currentValue != null ? nextValue - currentValue : 0,
-      topDisciplineDeltas: getTopDisciplineDeltas(attribute, nextValue != null && currentValue != null ? nextValue - currentValue : 0),
+      topDisciplineDeltas: getTopDisciplineDeltas(attribute, nextValue != null && currentValue != null ? nextValue - currentValue : 0, input.matrixStand),
       currentRatingDelta,
       marketValuePreviewDelta,
       expectedSalaryPreviewDelta,
@@ -739,6 +740,7 @@ export function buildPlayerDevelopmentLevelupModel(input: {
     affinity,
     economy,
     potentialRecord: input.potentialRecord,
+    matrixStand: matrixStandFuer(input.gameState),
   });
   const regressionEvent = buildRegressionEventPreview({ player: input.player, level, forecast: input.forecast, affinity });
   const aiAllocation = buildAiTrainingPointAllocation({
