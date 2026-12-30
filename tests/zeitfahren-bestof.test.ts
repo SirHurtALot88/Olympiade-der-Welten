@@ -63,7 +63,8 @@ describe("Zeitfahren Best-of: Saetze", () => {
     const p = platz([oben], 600, 150, 1920, 1080);
     expect(p.n).toBe(0);
     expect(p.x + 600 <= oben.l || p.x >= oben.r || p.y >= oben.u || p.y + 150 <= oben.o).toBe(true);
-    expect(platz([], 600, 150, 1920, 1080)).toMatchObject({ x: 660, y: 162 });
+    expect(platz([], 600, 150, 1920, 1080)).toMatchObject({ x: 660, y: 184 });
+    for (const y of [0, 300, 600, 900]) expect(platz([{ l: 0, r: 1920, o: 0, u: y }], 600, 150, 1920, 1080).y + 150).toBeLessThanOrEqual(1080 * 0.81 + 1);
   });
   it("nimmt vor der Aktion nichts vorweg", () => {
     expect(zeile("sturz", "A", "B", false)).toBe("A und B Seite an Seite");

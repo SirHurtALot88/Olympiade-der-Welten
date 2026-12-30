@@ -99234,6 +99234,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const da=(id)=>id==null||fahrende.some(o=>o.id===id), cur=Z.shot, curOk=!!cur&&da(cur.id)&&da(cur.duell);
       const gleich=!!cur&&w.id===cur.id&&w.duell===cur.duell;
       if(gleich&&curOk)Z.shot=w;
+      else if(curOk&&w.art==="bestof"&&cur.art==="bestof"&&w.id===cur.id)Z.shot=w;   // Best-of: ist der Partner aus dem Bild, verschwindet sein Name sofort (die Kamera bleibt beim selben Fahrer)
       else if(!curOk||(cur.art==="einbruch"&&w.art!=="einbruch")||(w.regel<=3&&cur.regel>3)||(w.art==="angriff"&&cur.art!=="angriff")||(w.art==="jubel"&&cur.art!=="jubel")||rennT-Z.seit>=zfSimVon(ZF_REGIE.minS)){
         if(!cur||cur.id!==w.id||cur.duell!==w.duell)Z.wechsel++;
         Z.shot=w; Z.seit=rennT; if(w.abl)Z.ablT=rennT;
@@ -100227,9 +100228,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       satz:jetzt?(jetzt.leer?jetzt.n+" ist eingebrochen und ringt nach Luft":jetzt.n+" ist unterwegs und jagt die Zeit"):"Alle sind im Ziel"};
   }
   // Wohin mit der Karte (reine Funktion, testbar): der erste Platz, der keine Figur verdeckt, sonst der mit der kleinsten Verdeckung. `figuren` = [{l,r,o,u,gewicht}] in Bildpunkten.
-  // Oben unter der Punkteleiste und unten ueber der Untertitelzeile; links stehen Rangliste und Minikarte, darum nur Mitte und rechts.
+  // Die Leinwand beginnt schon unter der Punkteleiste. Oben zuerst (ab 0,17: hoeher stuende die Karte gespiegelt im weichen Rand ueber dem Bild), dann unten ueber der Untertitelzeile; links stehen Rangliste und Minikarte, darum nur Mitte und rechts.
   function zfBoKartePlatz(figuren,b,h,W0,H0){
-    const xs=[(W0-b)/2, W0-b-W0*0.02, W0*0.19], ys=[H0*0.15, H0*0.69, H0*0.27, H0*0.57, H0*0.42];
+    const xs=[(W0-b)/2, W0-b-W0*0.02, W0*0.19], ys=[H0*0.17, H0*0.81-h, H0*0.3, H0*0.48, H0*0.39];   // unten hoechstens bis 0,81: darunter stehen Untertitel und Zeitleiste
     let best=null;
     for(const y of ys)for(const x0 of xs){
       const x=Math.max(0,Math.min(W0-b,x0));
