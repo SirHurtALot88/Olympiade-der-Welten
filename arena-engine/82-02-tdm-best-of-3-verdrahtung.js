@@ -1823,7 +1823,7 @@
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still){ sfx(disc,"ausschaltung"); blutTod(U_(e.wer),Z); } tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); if(!still)sfx(disc,"ausschaltung"); tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
