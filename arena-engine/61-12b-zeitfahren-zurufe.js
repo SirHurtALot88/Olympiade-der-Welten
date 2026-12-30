@@ -147,5 +147,5 @@
     for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
     if(!best)return null;
     const k=bm.befehl==="opfern"?zfZrKapitaen(best.seite):null, duell=k&&k!==best&&Math.abs(k.pos-best.pos)*zfRfL()<=4?k.id:null;
-    return {id:best.id,duell,regel:2,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht")};
+    return {id:best.id,duell,regel:5,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht")};
   }
