@@ -35,7 +35,7 @@ describe("eingriffe-regel: Stempel und Rueckweg", () => {
   it("neues Spiel bekommt die Regel, Umschlag nur fuer Zeitfahren und alle", () => {
     const gs = stempleEingriffeRegelNeuesSpiel(spielstand());
     expect(eingriffeRegelFuer(gs, "md-1")).toBe("neu");
-    for (const d of ["time-trial", "alle"]) expect(eingriffeUmschlag(gs, d, "md-1")).toEqual({ eingriffe: "neu" });
+    for (const d of ["time-trial", "alle"]) expect(eingriffeUmschlag(gs, d, "md-1")).toEqual({ eingriffe: "neu", zurufWirkung: "neu" });
     expect(eingriffeUmschlag(gs, "hockey", "md-1")).toEqual({});
   });
 

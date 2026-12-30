@@ -1083,7 +1083,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
+    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||(zfZwAn()?zfZrRegie(fahrende):null)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.

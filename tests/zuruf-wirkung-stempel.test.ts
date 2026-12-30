@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eingriffeUmschlag, stempleEingriffeRegelNeuesSpiel } from "@/lib/resolve/eingriffe-regel";
 import { zurufWirkungFuer, zurufWirkungSchalter, stempleZurufWirkung } from "@/lib/resolve/zuruf-wirkung";
 
 const ENV = ["OLY_ZURUF_WIRKUNG", "NEXT_PUBLIC_OLY_ZURUF_WIRKUNG"] as const;
@@ -57,8 +58,12 @@ describe("zuruf-wirkung: Stempel und Rueckweg", () => {
     expect(zurufWirkungFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
-  it("Manager-Spielstand wird nicht gestempelt", () => {
-    const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
-    expect(stempleZurufWirkung(gs)).toBe(gs);
+  it("Umschlag: nur zusammen mit den Zurufen, Rueckweg nimmt nur die Folgen weg", () => {
+    const gs = stempleZurufWirkung(stempleEingriffeRegelNeuesSpiel(spielstand()));
+    expect(eingriffeUmschlag(gs, "time-trial", "md-1")).toEqual({ eingriffe: "neu", zurufWirkung: "neu" });
+    process.env.OLY_ZURUF_WIRKUNG = "alt";
+    const zurueck = stempleZurufWirkung(gs);
+    expect(eingriffeUmschlag(zurueck, "time-trial", "md-1")).toEqual({ eingriffe: "neu" });
+    expect(eingriffeUmschlag(spielstand(), "time-trial", "md-1")).toEqual({});
   });
 });

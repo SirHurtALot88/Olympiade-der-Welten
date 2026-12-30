@@ -24,7 +24,7 @@
   // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
   // Verbrauch: der Faktor kostet KEINE zusaetzliche Kraft (sonst fraesse die dritte Potenz den Gewinn). Ohne Stempel liefert zfZwAn() falsch und alles rechnet wie vorher.
   const ZF_ZW=Object.freeze({sekunden:9, minus:8, fMax:1.35, fMin:0.74, frisch:1.0, muede:0.82, leer:0.6, frueh:0.15, halb:0.3, gruppeM:5, kapNahM:10, kapWeitM:15,
-    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kiFehler:0.4});
+    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kameraS:5.5, kiFehler:0.4});
   let ZF_ZW_QA=null;   // Messhebel/Test: false = aus, true = an, null = Umschlag
   const zfZwAn=()=>zrAn()&&(ZF_ZW_QA!=null?!!ZF_ZW_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufWirkung==="neu"));
   const zfZwAktiv=(u)=>{ const s=zfZrS(u); return !!(s&&s.zw); };
@@ -231,10 +231,13 @@
     }
   }
   // Regie (64-06): kurz nach einem Ruf gehoert die Kamera dem Gerufenen (bei "Opfere dich" mit dem Kapitaen)
+  // Unter den spuerbaren Folgen schneidet die Iso-Kamera sofort auf den Gerufenen (ohne Schnittsperre), sonst ist die Folge vorbei (nur Bild)
+  function zfZwSzeneAuf(id){ if(!zfZwAn())return false; const u=LAEUFER.find(o=>o.id===id), m=u&&zrMarke(u); return !!m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZF_ZW.kameraS); }
   function zfZrRegie(fahrende){
     if(disc!=="time-trial"||!zrAn())return null;
     let best=null, bm=null;
-    for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
+    // unter den spuerbaren Folgen laenger (die Folge braucht einen Moment, und ein Kontakt-Halt kann davor liegen)
+    for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(zfZwAn()?ZF_ZW.kameraS:ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
     if(!best)return null;
     const k=bm.befehl==="opfern"?zfZrKapitaen(best.seite):null, duell=k&&k!==best&&Math.abs(k.pos-best.pos)*zfRfL()<=4?k.id:null;
     return {id:best.id,duell,regel:5,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht")};

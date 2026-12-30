@@ -78311,6 +78311,7 @@ function hypot(...werte) {
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
       if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfZwSzeneAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund="Zuruf an "+fok.n; }
       if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];
@@ -81547,7 +81548,7 @@ function hypot(...werte) {
   // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
   // Verbrauch: der Faktor kostet KEINE zusaetzliche Kraft (sonst fraesse die dritte Potenz den Gewinn). Ohne Stempel liefert zfZwAn() falsch und alles rechnet wie vorher.
   const ZF_ZW=Object.freeze({sekunden:9, minus:8, fMax:1.35, fMin:0.74, frisch:1.0, muede:0.82, leer:0.6, frueh:0.15, halb:0.3, gruppeM:5, kapNahM:10, kapWeitM:15,
-    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kiFehler:0.4});
+    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kameraS:5.5, kiFehler:0.4});
   let ZF_ZW_QA=null;   // Messhebel/Test: false = aus, true = an, null = Umschlag
   const zfZwAn=()=>zrAn()&&(ZF_ZW_QA!=null?!!ZF_ZW_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufWirkung==="neu"));
   const zfZwAktiv=(u)=>{ const s=zfZrS(u); return !!(s&&s.zw); };
@@ -81754,10 +81755,13 @@ function hypot(...werte) {
     }
   }
   // Regie (64-06): kurz nach einem Ruf gehoert die Kamera dem Gerufenen (bei "Opfere dich" mit dem Kapitaen)
+  // Unter den spuerbaren Folgen schneidet die Iso-Kamera sofort auf den Gerufenen (ohne Schnittsperre), sonst ist die Folge vorbei (nur Bild)
+  function zfZwSzeneAuf(id){ if(!zfZwAn())return false; const u=LAEUFER.find(o=>o.id===id), m=u&&zrMarke(u); return !!m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZF_ZW.kameraS); }
   function zfZrRegie(fahrende){
     if(disc!=="time-trial"||!zrAn())return null;
     let best=null, bm=null;
-    for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
+    // unter den spuerbaren Folgen laenger (die Folge braucht einen Moment, und ein Kontakt-Halt kann davor liegen)
+    for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(zfZwAn()?ZF_ZW.kameraS:ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
     if(!best)return null;
     const k=bm.befehl==="opfern"?zfZrKapitaen(best.seite):null, duell=k&&k!==best&&Math.abs(k.pos-best.pos)*zfRfL()<=4?k.id:null;
     return {id:best.id,duell,regel:5,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht")};
@@ -100166,7 +100170,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
+    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||(zfZwAn()?zfZrRegie(fahrende):null)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
