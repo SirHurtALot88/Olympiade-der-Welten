@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { buchePraegungSaisonende } from "@/lib/persoenlichkeit/praegung";
 import { fuehreNachrueckRunden } from "@/lib/ai/mehr-wechsel-runden";
 import { fuehreAngeboteAus } from "@/lib/market/angebot-vorgang";
 import { gleicheTransferGeldAbUndSpeichere } from "@/lib/market/transfer-geld-sofort";
@@ -622,6 +623,19 @@ function computeSeasonTransitionAdvance(
    * Saison schon gelaufen ist. Der Aufruf im Saisonstart bleibt deshalb unveraendert stehen und
    * faengt Spielstaende ab, die diesen Hop nie gesehen haben.
    */
+  /**
+   * PRAEGUNG (30.12., Stempel `praegung`): einmal je Saison, solange Kader, Kapitaen, Ergebnisse und Gespraeche noch stehen, also VOR Karriereende,
+   * Vertrags-Tick und Verkaeufen. Idempotent; ohne Regel dieselbe Referenz. Ein Fehler sperrt den Weg nicht (der Saisonstart holt es nach).
+   */
+  if (currentStep === "player_development") {
+    try {
+      const gepraegt = buchePraegungSaisonende(progressionSave.gameState);
+      if (gepraegt !== progressionSave.gameState) progressionSave = { ...progressionSave, gameState: gepraegt };
+    } catch (error) {
+      progressionWarnings = [...progressionWarnings, `praegung_failed:${error instanceof Error ? error.message : "unknown"}`];
+    }
+  }
+
   /**
    * KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): die Charaktere, die am Spieltag 10 ihr Karriereende gezogen haben, verlassen jetzt Kader und Auslandsklub. Der Vertrag endet OHNE
    * Zahlung. Es steht VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert oder mit Abloese verkauft) und NACH der Entwicklung und dem Marktwert-Freeze (seine letzte Staerke steht fest).
