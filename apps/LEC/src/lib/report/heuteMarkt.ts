@@ -73,6 +73,12 @@ export function safeCm(row: Pick<HeuteRow, "setCode" | "nameRaw" | "codeName"> &
   }
 }
 
+/** Vorschläge mit höchstens 1 € Unterschied nur bei einem jetzigen VK von 4,99, 5,99 oder 6,99 € (Chris 30.12.2026); größere Schritte immer. */
+export function einEuroSchrittErlaubt(price: number, vorschlag: number): boolean {
+  if (Math.abs(vorschlag - price) > 1.005) return true;
+  return [4.99, 5.99, 6.99].some((p) => Math.abs(price - p) < 0.005);
+}
+
 /** Eine Änderung des Marktwerts als Zeile: VK jetzt und Vorschlag über denselben Preis-Schritt wie Preisrunde und Artikel (gezeigt = gebucht). */
 export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
   const row = ctx.rows.get(a.articleId);
@@ -81,11 +87,17 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
   const price = ps?.price ?? (row?.listingVk != null && row.listingVk > 0 ? row.listingVk : null);
   let vorschlag: number | null = null;
   let grund: string;
-  if (a.pruefen) grund = "erst Zuordnung prüfen";
+  // Unsichere Zuordnung (Rang-Rückfall, Mittelwert, v-Nummer): kein Preisvorschlag, erst die Zuordnung prüfen (MAMS-DE002 v2 Full Art, 30.12.2026)
+  const pruefen = a.pruefen || row?.market?.unsicher === true;
+  if (pruefen) grund = "erst Zuordnung prüfen";
   else if (!ps) grund = vkGrund({ price, recommended: null, action: null, reason: "", stock });
   else {
     vorschlag = vorschlagZurEmpfehlung(ps.price, ps.recommended, ps.step.action, ps.step.newPrice);
-    grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock, neu: vorschlag });
+    // Chris 30.12.2026: 1-€-Änderungen nur bei Artikeln mit VK 4,99, 5,99 oder 6,99 €; sonst lohnt der kleine Schritt den Klick nicht.
+    if (vorschlag != null && !einEuroSchrittErlaubt(ps.price, vorschlag)) {
+      grund = "1-€-Schritt nur bei VK 4,99 bis 6,99 €";
+      vorschlag = null;
+    } else grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock, neu: vorschlag });
   }
   return {
     articleId: a.articleId,
@@ -99,7 +111,7 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     pct: a.pct,
     trend: a.trend,
     gemeldet: a.gemeldet,
-    pruefen: a.pruefen,
+    pruefen,
     vk: price,
     vorschlag,
     ek: letzterEk(row, ctx.letzterEinkauf?.get(a.articleId), ctx.ekBeimVerkauf?.get(a.articleId)),

@@ -329,7 +329,9 @@ export function resolveMarket(
       // „v2“ und höher im Titel (Chris, z. B. Full Art bei MAMS): Hat Cardmarket mehr Produkte als die Kartendatenbank Seltenheiten kennt,
       // gibt der Rang-Rückfall der Stufe das billigste Produkt, das ist die v1. Eine v2 bekäme damit deren Preis; dann lieber keinen Wert (Spanne).
       const vTitel = title ? Number(title.toLowerCase().match(/(?<![a-z0-9])v(\d)(?![a-z0-9])/)?.[1]) : NaN;
-      if (vTitel >= 2 && cands.length > (index.raritiesByCode.get(en)?.length ?? cands.length)) return spread("rang_mehrdeutig", cands);
+      // v2 oder höher, „Full Art“ oder „FA“ im Titel: der Rang-Rückfall kennt nur eine Version je Seltenheit, also nie eindeutig (MAMS-DE002 UR v2 Full Art, 30.12.2026)
+      const sonderDruck = vTitel >= 2 || /\b(?:full\s*art|FA)\b/i.test(title ?? "");
+      if (sonderDruck && cands.length > 1) return spread("rang_mehrdeutig", cands);
       const ranked = resolveByRank(index, en, rarity, cands);
       if (ranked) {
         if (ranked.length === 1) {

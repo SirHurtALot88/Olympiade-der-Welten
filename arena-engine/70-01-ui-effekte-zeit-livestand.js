@@ -1700,6 +1700,7 @@
       // seinen grossen Titel, die HIGHLIGHTS-Buchung traegt `kind` unveraendert weiter
       // (renderHighlights()/renderSzeneDesSpiels() lesen den Titel erst beim Endstand nach).
       HIGHLIGHTS.push({side,txt,t:anzeigeT,kind,akteur});
+      klangMoment(kind); // Publikum der gemeinsamen Klangkulisse (61-50)
       const titel=highlightTitel(kind);
       let vz=verzoegerungMs, pausierbar=false;
       if(!vz&&kind!=="schiri"&&typeof zfSchiriWarteMs==="function"){ vz=zfSchiriWarteMs(); pausierbar=vz>0; }   // 61-14 (Zeitfahren): waehrend das Urteil des Schiris steht, wartet jede andere grosse Meldung (eine Meldung je Moment), mit der Pause des Rennens

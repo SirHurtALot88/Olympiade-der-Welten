@@ -4,6 +4,8 @@ import { KlassenwechselListe } from "@/app/foundation/spielerprofil/karriere/Kla
 import { useMemo } from "react";
 
 import { LeidenAkte } from "@/components/foundation/leiden";
+import { VerletzungsSchadenAkte } from "@/components/foundation/verletzung/VerletzungsSchadenAkte";
+import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -82,7 +84,8 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
   const fremd = Boolean(modell?.fremdesTeam || modell?.nebel || data.attributeVisibility !== "exact");
   // Leiden stehen mit den Verletzungen: Anlass, Wirkung und Behandlung im Klartext.
   const mitLeiden = leidenAnsichtFuer(modell?.gameState, data.playerId, betrachterTeamId).art !== "nichts";
-  const mitVerletzungen = daten.verletzungen.length > 0 || mitLeiden;
+  const schaeden = verletzungsSchaedenFuer(modell?.gameState, data.playerId, betrachterTeamId);
+  const mitVerletzungen = daten.verletzungen.length > 0 || mitLeiden || schaeden.length > 0;
   // Die Geschichte steht im Reiter Charakter; nur wenn es den nicht gibt, hier.
   const geschichte = charakterReiter ? null : (daten.geschichte ?? data.flavorDe);
   const heute = daten.weg[daten.weg.length - 1];
@@ -104,7 +107,12 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
         <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} zeilen={hoch ? 2 : 3} />
-        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden ? <LeidenAkte gameState={modell?.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} /> : undefined} /> : null}
+        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden || schaeden.length > 0 ? (
+          <>
+            <VerletzungsSchadenAkte schaeden={schaeden} />
+            {mitLeiden ? <LeidenAkte gameState={modell?.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} /> : null}
+          </>
+        ) : undefined} /> : null}
         {klassenWechsel.length ? (
           <Tafel titel="Klassenwechsel" testId="spielerprofil-klassen" className="kr-klassen-tafel" koerperClass="kr-scroll">
             <KlassenwechselListe eintraege={klassenWechsel} />
