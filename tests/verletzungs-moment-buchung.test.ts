@@ -183,7 +183,7 @@ describe("Verletzung als Moment: Plan", () => {
   const einsatz = { schwere: "schwer" as const, diagnose: "Kreuzbandriss", moment: 0.4, disziplinId: "tdm" };
 
   it("nur angeschlossene Disziplinen; schwer heisst raus, die zweite Disziplin startet angeschlagen", () => {
-    expect(planeVerletzungsMoment({ einsatz: { ...einsatz, disziplinId: "football" }, ausdauer: null })).toBeNull();
+    expect(planeVerletzungsMoment({ einsatz: { ...einsatz, disziplinId: "basketball" }, ausdauer: null })).toBeNull();
     const wurf = planeVerletzungsMoment({ einsatz, ausdauer: null })!;
     expect(wurf).toMatchObject({ disziplinId: "tdm", ab: 0.4, faktor: 0, name: "Kreuzbandriss" });
     const plan = planFuerSpieler(wurf, ["d1", "d2"], (s) => (s === "d1" ? "tdm" : "time-trial"));

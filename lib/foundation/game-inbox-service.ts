@@ -63,6 +63,7 @@ import {
 import { buildAusfallPflichtMeldungen } from "@/lib/foundation/inbox-ausfall-pflicht";
 import { buildKlassenMeldungen } from "@/lib/training/klassen-meldungen";
 import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
+import { buildVerletzungsSchadenMeldungen } from "@/lib/verletzung/verletzungs-schaden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
 import { buildMarketingAktionMeldungen } from "@/lib/marketing/marketing-aktionen-meldung";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
@@ -718,6 +719,8 @@ function buildFlowItem(input: BuildGameInboxInput, createdAt: string): GameInbox
       team: step.teamId ?? input.activeTeamId ?? null,
       panel: step.targetPanel ?? null,
     },
+    // Ohne Knopf stand unter „Handeln“ nur „Hier ist nichts zu entscheiden“.
+    ctaLabel: step.status === "completed" ? null : step.cta.replace(/^Weiter: /, ""),
     source: "game_flow_controller",
     createdAt,
   });
@@ -1304,6 +1307,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       ...buildMarketingAktionMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, controlMode, createdAt }),
       // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
       ...buildLeidenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // FOLGESCHADEN (V4): Verletzung kostet Werte, Erholung abgeschlossen. Nur Information.
+      ...buildVerletzungsSchadenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // KLASSEN-AUSGLEICH (29.12.): wer zum Saisonstart die Klasse gewechselt hat. Nur Information.
       ...buildKlassenMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
       // SCOUT-KRAFT (22.12.): fertige Suchprofile, ungelesen rot.
@@ -2264,7 +2269,7 @@ export const INBOX_DECISION_CATEGORIES = [
 export const INBOX_CHRONICLE_CATEGORIES = ["news", "result"] as const;
 
 /** Reine Information (Postfach 21.11.): zählt nicht als offene Aufgabe, steht in der Info-Bahn. */
-const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden", "klassen_wechsel"]);
+const INBOX_INFO_ONLY_SOURCES = new Set(["vorstand_freigabe", "baufreigabe", "moral_gekippt", "player_return", "ki_interesse", "player_leiden", "player_verletzungsschaden", "klassen_wechsel"]);
 
 export function isGameInboxDecisionItem(item: GameInboxItem) {
   if (isGameInboxChronicleOnlySource(item.source) || INBOX_INFO_ONLY_SOURCES.has(item.source)) {

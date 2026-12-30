@@ -87,4 +87,25 @@ describe("Sortiment-Zwischenspeicher: alter Stand nach Hintergrund-Änderung (Ch
     const neu = await c.get();
     expect(neu.band[0].m).toBe(2);
   });
+
+  it("rechnet nach Hintergrund-Änderungen höchstens alle hintergrundAbstandMs neu (30.12.: 157 Rechnungen in 30 Min)", async () => {
+    let n = 0;
+    const compute = vi.fn(async () => ({ ...data(), band: [{ m: ++n, min: 0, opt: 0 }] }));
+    let sig = "a";
+    let t = 0;
+    const c = createSortimentCache(compute, () => sig, () => t, 60_000, 600_000, 180_000);
+    await c.get();
+    sig = "b";
+    t = 30_000;
+    expect((await c.get()).band[0].m).toBe(1);
+    sig = "c";
+    t = 90_000;
+    expect((await c.get()).band[0].m).toBe(1);
+    expect(compute).toHaveBeenCalledTimes(1);
+    t = 200_000;
+    await c.get();
+    expect(compute).toHaveBeenCalledTimes(2);
+    await new Promise((r) => setTimeout(r, 0));
+    expect((await c.get()).band[0].m).toBe(2);
+  });
 });

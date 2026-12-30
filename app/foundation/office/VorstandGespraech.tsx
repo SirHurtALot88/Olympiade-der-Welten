@@ -492,7 +492,7 @@ export function VorstandGespraech({
           .map((z) => {
             const mt = BEREICH_MARKE[z.bereich] ?? z.bereich;
             const n = zielTauschAngebote(gameState, teamId, z.id, charakter).length;
-            const lage = z.anzeigeStatus === "completed" ? "erreicht" : z.anzeigeStatus === "failed" ? "verfehlt" : z.anzeigeStatus === "at_risk" ? "gefährdet" : "offen";
+            const lage = z.ohneWirkung ? "keine Wirkung" : z.anzeigeStatus === "completed" ? "erreicht" : z.anzeigeStatus === "failed" ? "verfehlt" : z.anzeigeStatus === "at_risk" ? "gefährdet" : "offen";
             return (
               <button key={z.id} type="button" className={`og-karte${zielId === z.id ? " is-an" : ""}`} disabled={!darf} onClick={() => { setZielId(z.id); setAngebotId(undefined); setSchritt("ersatz"); }} data-testid={`office-ziel-${z.id}`}>
                 <span className="og-marken">
@@ -502,8 +502,14 @@ export function VorstandGespraech({
                 <strong>{zielKlartext(z.label)}</strong>
                 {werte([["Marke", z.soll], ["Stand", z.ist], ["Angebote", String(n)]])}
                 <span className="og-lohn">
-                  <span className="is-gut">Erreicht +{de(z.plus, 2)} Vertrauen</span>
-                  <span className="is-schlecht">Verfehlt −{de(z.minus, 2)}</span>
+                  {z.ohneWirkung ? (
+                    <span>keine Wirkung</span>
+                  ) : (
+                    <>
+                      <span className="is-gut">Erreicht +{de(z.plus, 2)} Vertrauen</span>
+                      <span className="is-schlecht">Verfehlt −{de(z.minus, 2)}</span>
+                    </>
+                  )}
                 </span>
                 <span className="ov-chip is-gold">Dieses tauschen</span>
               </button>
@@ -815,7 +821,7 @@ export function VorstandGespraech({
             </div>
             <div className="og-angebote" data-testid="office-laufende-ziele">
               {m.ziele.map((z) => {
-                const lage = z.anzeigeStatus === "completed" ? "erreicht" : z.anzeigeStatus === "failed" ? "verfehlt" : z.anzeigeStatus === "at_risk" ? "gefährdet" : "auf Kurs";
+                const lage = z.ohneWirkung ? "keine Wirkung" : z.anzeigeStatus === "completed" ? "erreicht" : z.anzeigeStatus === "failed" ? "verfehlt" : z.anzeigeStatus === "at_risk" ? "gefährdet" : "auf Kurs";
                 const warn = z.anzeigeStatus === "failed" || z.anzeigeStatus === "at_risk";
                 return (
                   <div key={z.id} className="og-stand" tabIndex={0} data-bc-tip={z.kursGrund}>
@@ -828,7 +834,7 @@ export function VorstandGespraech({
                       </span>
                     </span>
                     <span className="og-stand__v">
-                      <b className="is-gut">+{de(z.plus)}</b>
+                      {z.ohneWirkung ? null : <b className="is-gut">+{de(z.plus)}</b>}
                       {z.minus > 0 ? <b className="is-schlecht">−{de(z.minus)}</b> : null}
                     </span>
                   </div>

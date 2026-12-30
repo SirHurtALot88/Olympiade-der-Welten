@@ -11657,7 +11657,627 @@ function hypot(...werte) {
     "Zynara":"arkan"
   };
   // </hash-aus>
+  // NACHTRAG (30.12.): nachgetragene Figuren, gemischt nur unter dem Stempel kampfartNachtrag (Aufruf unter dem Block).
+  const KAMPFNACHTRAG={
+    "Abakus":["magie","zauber",0,"arkan"],"Absolute Zero":["nahkampf","schwert",3,null],"Abyss":["nahkampf","keule",3,null],"Abyssal":["nahkampf","klauen",2,null],
+    "Abyssal Harvester":["assassine","dolch",2,null],"Abyssis":["assassine","dolch",3,null],"Abysswarden":["nahkampf","hammer",3,null],"Acid":["magie","zauber",3,"gift"],
+    "Acolyte":["magie","zauber",2,"feuer"],"Ada Morrow":["nahkampf","faeuste",0,null],"Admiral Tidesurge":["nahkampf","faeuste",1,null],"Adria":["magie","zauber",1,"licht"],
+    "Adriana":["nahkampf","schwert",1,null],"Aegon":["nahkampf","schwert",3,null],"Aelia":["magie","zauber",2,"schatten"],"Aelira Skyleap":["assassine","dolch",1,null],
+    "Aelthrys Virell":["assassine","dolch",1,null],"Aelwyn Stormbraid":["nahkampf","schwert",2,null],"Aerin":["fernkampf","schusswaffe",2,null],"Aerthalion":["magie","zauber",1,"feuer"],
+    "Aethara":["magie","zauber",1,"licht"],"Aetherion":["magie","zauber",3,"licht"],"Agent 888":["fernkampf","schusswaffe",2,null],"Agent Conan":["fernkampf","schusswaffe",3,null],
+    "Agent Wave":["fernkampf","schusswaffe",3,null],"Agent X9":["fernkampf","schusswaffe",2,null],"Ai":["magie","zauber",0,"licht"],"Aida":["nahkampf","schwert",1,null],
+    "Aira":["magie","zauber",0,"licht"],"AJK":["assassine","dolch",2,null],"Akaryu":["nahkampf","faeuste",1,null],"Akasha":["magie","zauber",0,"arkan"],
+    "Akatsuki":["assassine","schwert",1,null],"Akla Shadowhand":["assassine","schwert",1,null],"Alaric":["magie","zauber",1,"feuer"],"Alchemist":["magie","zauber",0,"feuer"],
+    "Aldric":["magie","zauber",1,"arkan"],"Alexnegrea":["fernkampf","schusswaffe",2,null],"Alfred":["magie","zauber",1,"arkan"],"Alfredo Wutklinge":["nahkampf","hammer",3,null],
+    "Alistair":["nahkampf","schwert",0,null],"Aliya":["nahkampf","schwert",2,null],"Alladin":["nahkampf","dolch",1,null],"Alma":["nahkampf","faeuste",0,null],
+    "Alphatron":["nahkampf","faeuste",3,null],"Altanaa":["nahkampf","faeuste",0,null],"Alucard":["magie","zauber",2,"feuer"],"Alysara":["magie","stab",1,"schatten"],
+    "Amalthe Tintenlos":["magie","zauber",0,"arkan"],"Amalur":["nahkampf","schwert",3,null],"Amara Goldschwinge":["magie","zauber",0,"licht"],"Amarra":["magie","stab",1,"licht"],
+    "Amelie Briochard":["nahkampf","schwert",3,null],"Amorhasi":["nahkampf","klauen",0,null],"Amotti":["nahkampf","faeuste",0,null],"Amriel":["nahkampf","schwert",1,null],
+    "Amumu":["magie","zauber",2,"arkan"],"Amun-Shek":["nahkampf","klauen",3,null],"Amystheta":["magie","zauber",0,"arkan"],"Anansi Travel":["nahkampf","klauen",1,null],
+    "Anba":["magie","zauber",1,"arkan"],"Andarna":["magie","zauber",1,"arkan"],"Aneirin Wysaxisys":["heiler","zauber",2,"feuer"],"Aneteya":["nahkampf","schwert",2,null],
+    "Angel":["magie","zauber",1,"arkan"],"Anger":["nahkampf","faeuste",2,null],"Ankh-Baset":["nahkampf","faeuste",3,null],"Anksunamun":["magie","stab",0,"feuer"],
+    "Annie":["magie","zauber",1,"feuer"],"Anthraxis":["magie","zauber",3,"eis"],"Anubis":["magie","stab",1,"arkan"],"Anuqa":["nahkampf","dolch",2,null],
+    "Anwyl":["magie","zauber",1,"blitz"],"Aolion":["heiler","zauber",1,"licht"],"Applejack":["nahkampf","klauen",0,null],"Aquarius":["magie","stab",1,"arkan"],
+    "Aquatitan":["nahkampf","faeuste",0,null],"Aquiris":["magie","zauber",1,"eis"],"Aquna":["nahkampf","speer",2,null],"Aralith":["heiler","zauber",0,"eis"],
+    "Aramis":["nahkampf","schwert",2,null],"Arcana":["magie","stab",1,"licht"],"Arcanis":["magie","stab",1,"eis"],"Archangel Raphael":["nahkampf","schwert",2,null],
+    "Archivar Vael":["nahkampf","klauen",1,null],"Archmage Phoenix":["magie","zauber",1,"feuer"],"Archon Velkhar":["magie","zauber",3,"blitz"],"Ardarel":["nahkampf","faeuste",0,null],
+    "Ares":["nahkampf","speer",3,null],"Argentix":["nahkampf","faeuste",3,null],"Arhu":["nahkampf","klauen",2,null],"Aria":["nahkampf","dolch",1,null],
+    "Arla":["nahkampf","faeuste",2,null],"Arlong":["nahkampf","axt",3,null],"Armaruk":["magie","zauber",0,"feuer"],"Armida":["nahkampf","schwert",2,null],
+    "Armorer Thorga":["nahkampf","faeuste",2,null],"Artemis":["nahkampf","schwert",3,null],"Arty":["fernkampf","kanone",3,null],"Aschgrimm":["fernkampf","schusswaffe",3,null],
+    "Asharae":["magie","zauber",1,"blitz"],"Ashtui":["magie","zauber",0,"eis"],"Aslan":["nahkampf","klauen",3,null],"Assassin":["assassine","dolch",1,null],
+    "Astaroth":["nahkampf","speer",3,null],"Astarra":["nahkampf","speer",2,null],"Astkopf Baumarm":["nahkampf","faeuste",2,null],"Astragor":["magie","zauber",2,"arkan"],
+    "Astrobot":["fernkampf","schusswaffe",3,null],"Asvara":["nahkampf","axt",2,null],"Athos":["nahkampf","schwert",2,null],"Augmentis":["fernkampf","schusswaffe",2,null],
+    "Auraclystis":["magie","zauber",0,"licht"],"Aurel":["nahkampf","schwert",2,null],"Aurelia":["nahkampf","schwert",1,null],"Aurelia Rosethorn":["magie","zauber",1,"arkan"],
+    "Aurelis":["magie","zauber",0,"feuer"],"Aurelius":["magie","zauber",0,"licht"],"Avalon":["nahkampf","schwert",3,null],"Avelyne":["heiler","zauber",2,"licht"],
+    "Avenea":["assassine","dolch",0,null],"Axiom Prime":["fernkampf","kanone",3,null],"Ayame":["assassine","schwert",1,null],"Aysel":["magie","zauber",0,"eis"],
+    "Ayumi":["nahkampf","faeuste",0,null],"Azariel":["nahkampf","faeuste",0,null],"Azmodan":["magie","zauber",1,"feuer"],"Azriel":["nahkampf","speer",2,null],
+    "Aztec":["nahkampf","keule",3,null],"Azuraea Voss":["magie","zauber",0,"arkan"],"Azure Knight":["nahkampf","schwert",2,null],"Azwraith":["magie","stab",1,"arkan"],
+    "Baby E":["nahkampf","klauen",0,null],"Badmona":["assassine","schwert",2,null],"Bael":["nahkampf","schwert",3,null],"Baghiri":["nahkampf","speer",2,null],
+    "Bajang":["nahkampf","schwert",1,null],"Balduin Zwirbelbart":["nahkampf","schwert",2,null],"Balphagore":["nahkampf","faeuste",3,null],"Balthagur Law":["nahkampf","klauen",3,null],
+    "Balthazar Noire":["nahkampf","faeuste",3,null],"Balthézar Biss":["nahkampf","klauen",2,null],"Bamuth":["magie","zauber",2,"arkan"],"Banished":["magie","zauber",3,"feuer"],
+    "Barbara":["nahkampf","faeuste",1,null],"Bargrom":["assassine","keule",0,null],"Baroness Bella":["nahkampf","axt",3,null],"Baroness Featherthorn":["magie","zauber",0,"arkan"],
+    "Barracus":["assassine","dolch",2,null],"Bartzahn":["nahkampf","klauen",0,null],"Basilisk Barbarian":["nahkampf","axt",3,null],"Bastian Ironwall":["nahkampf","speer",3,null],
+    "Bastion":["nahkampf","faeuste",3,null],"Batman":["nahkampf","faeuste",2,null],"Battleborn":["nahkampf","axt",3,null],"Baumkopf Holzfaust":["nahkampf","hammer",2,null],
+    "Baumwise Baumbart":["nahkampf","faeuste",3,null],"Baz":["assassine","dolch",0,null],"Beast":["nahkampf","klauen",2,null],"Beast Keeper Morga":["fernkampf","schusswaffe",2,null],
+    "Beasts of Bremorak":["nahkampf","klauen",2,null],"Bebop":["nahkampf","axt",1,null],"Behemoth":["nahkampf","faeuste",1,null],"Bela Woolweather":["nahkampf","dolch",0,null],
+    "Bellamor":["nahkampf","faeuste",0,null],"Belma":["magie","zauber",1,"arkan"],"Belmont":["fernkampf","armbrust",3,null],"Berrybelle":["heiler","zauber",1,"licht"],
+    "Big Red Machine":["nahkampf","speer",3,null],"Bird Guardian":["nahkampf","schwert",2,null],"Bittersweet":["assassine","dolch",1,null],"Bjarnor":["magie","stab",1,"arkan"],
+    "Black":["magie","stab",1,"schatten"],"Black Angel":["assassine","schwert",2,null],"Blackbeard":["fernkampf","schusswaffe",1,null],"Blackbone":["nahkampf","schwert",3,null],
+    "Blackthorn":["nahkampf","dolch",1,null],"Blaze":["fernkampf","schusswaffe",3,null],"Blaze Brogan":["nahkampf","faeuste",0,null],"Blaze Hornax":["fernkampf","kanone",2,null],
+    "Blazebean":["nahkampf","faeuste",2,null],"Blazehoof":["nahkampf","klauen",0,null],"Bleet":["magie","zauber",1,"gift"],"Blitzy":["magie","zauber",2,"blitz"],
+    "Blizzard":["nahkampf","schwert",3,null],"Bloodcaller":["magie","zauber",1,"feuer"],"Bloodhorn":["nahkampf","hammer",1,null],"Bloodhowl":["nahkampf","schwert",2,null],
+    "Bloodmoon":["nahkampf","stab",2,"feuer"],"Bloodraven":["nahkampf","schwert",2,null],"Bloodreign":["nahkampf","schwert",3,null],"Bloodseeker":["nahkampf","schwert",1,null],
+    "Bloodspire":["nahkampf","schwert",2,null],"Bloodthorn":["assassine","schwert",2,null],"Bloodveil":["magie","stab",1,"arkan"],"Bloodwraith":["nahkampf","faeuste",0,null],
+    "Bloopik":["nahkampf","klauen",0,null],"Blossom":["fernkampf","schusswaffe",0,null],"Blud":["heiler","zauber",1,"licht"],"Blue Meanie":["assassine","dolch",2,null],
+    "Blump":["nahkampf","faeuste",0,null],"Blutschwinge":["nahkampf","dolch",2,null],"Bonebrew":["magie","zauber",0,"feuer"],"Bonecrusher":["nahkampf","hammer",1,null],
+    "Bonehead":["nahkampf","schwert",3,null],"Boneshaman Shakka":["heiler","stab",1,"schatten"],"Bonestalker":["magie","zauber",1,"gift"],"Bonewheel":["magie","zauber",1,"feuer"],
+    "Boombox X":["nahkampf","faeuste",3,null],"Boomla":["nahkampf","faeuste",1,null],"Boreas":["nahkampf","klauen",0,null],"Borgar":["nahkampf","schwert",3,null],
+    "Borgrim Sweatbeard":["nahkampf","axt",1,null],"Borin Nimblefist":["nahkampf","dolch",2,null],"Boris Wolkow":["nahkampf","faeuste",1,null],"Borun":["nahkampf","klauen",0,null],
+    "Boulderclash":["nahkampf","keule",1,null],"Brak Stormbearer":["nahkampf","axt",2,null],"Brakar Coldbrew":["nahkampf","keule",1,null],"Brakk":["nahkampf","faeuste",3,null],
+    "Brakk Ironfist":["nahkampf","sense",3,null],"Brakkon":["nahkampf","axt",2,null],"Brakwasser":["heiler","zauber",0,"licht"],"Brand":["nahkampf","faeuste",3,null],
+    "Brandon":["magie","stab",2,"arkan"],"Brangorr Moosbart":["heiler","stab",0,"gift"],"Brannus":["nahkampf","schild",3,null],"Brask":["fernkampf","kanone",3,null],
+    "Braugh":["nahkampf","axt",2,null],"Bravor Gildetusk":["magie","zauber",0,"arkan"],"Braxis":["nahkampf","stab",2,"arkan"],"Braxthor":["nahkampf","schwert",3,null],
+    "Braz":["nahkampf","axt",2,null],"Bree":["nahkampf","speer",3,null],"Brenda":["nahkampf","hammer",3,null],"Brick":["nahkampf","faeuste",3,null],
+    "Brickvania":["nahkampf","schwert",3,null],"Brikka Coppertrail":["nahkampf","faeuste",1,null],"Brimbor":["magie","zauber",2,"feuer"],"Britney":["nahkampf","axt",1,null],
+    "Brogdan":["nahkampf","sense",1,null],"Brogg Ohnegrund":["nahkampf","faeuste",3,null],"Broken":["magie","zauber",2,"feuer"],"Bromrik Ironluck":["nahkampf","axt",3,null],
+    "Brondulin":["magie","zauber",3,"arkan"],"Bronny G":["nahkampf","faeuste",0,null],"Brontus":["fernkampf","schusswaffe",3,null],"Broodmother":["nahkampf","klauen",1,null],
+    "Brother Li":["nahkampf","schwert",1,null],"Brother Malrik":["heiler","zauber",1,"feuer"],"Brown Arrow":["fernkampf","bogen",2,null],"Brugg Listauge":["nahkampf","keule",0,null],
+    "Bruiser":["nahkampf","faeuste",3,null],"Bruna":["heiler","keule",0,"licht"],"Brutus":["nahkampf","schwert",3,null],"Bruxor":["nahkampf","hammer",3,null],
+    "Brynde":["nahkampf","speer",3,null],"Bryndra":["nahkampf","hammer",2,null],"Brynhild":["nahkampf","axt",2,null],"Brynn":["nahkampf","faeuste",1,null],
+    "Buckbeak":["nahkampf","klauen",0,null],"Bud Vance":["fernkampf","schusswaffe",2,null],"Bulwark":["nahkampf","schwert",3,null],"Bumm":["nahkampf","keule",2,null],
+    "Bunnyblade":["assassine","schwert",0,null],"Burnhammer":["nahkampf","hammer",3,null],"Burning Voice":["heiler","zauber",1,"feuer"],"Bylialle":["magie","zauber",1,"arkan"],
+    "Bytebane":["nahkampf","faeuste",0,null],"Bzial":["nahkampf","schwert",2,null],"Caelathra":["magie","stab",1,"feuer"],"Caelion Duskryn":["nahkampf","dolch",1,null],
+    "Calamity":["magie","zauber",2,"feuer"],"Calm":["heiler","zauber",3,"licht"],"Calm H Dale":["nahkampf","schwert",0,null],"Calypso":["nahkampf","klauen",0,null],
+    "Candice":["fernkampf","bogen",2,null],"Caprea":["magie","zauber",1,"arkan"],"Captain Beakson":["nahkampf","dolch",1,null],"Captain Crowe":["fernkampf","schusswaffe",1,null],
+    "Captain Gadget":["nahkampf","dolch",2,null],"Captain Hollow":["fernkampf","schusswaffe",1,null],"Captain Morrow":["nahkampf","dolch",1,null],"Captain Payton":["nahkampf","schwert",1,null],
+    "Captain Pups":["nahkampf","dolch",0,null],"Cara":["nahkampf","schwert",2,null],"Cardmaster":["magie","zauber",1,"arkan"],"Cari":["nahkampf","faeuste",3,null],
+    "Carlito Suge":["nahkampf","klauen",0,null],"Carnivore":["nahkampf","klauen",0,null],"Casir Chai":["magie","zauber",0,"feuer"],"Cassian Vey":["magie","zauber",0,"schatten"],
+    "Cassius Embercrown":["nahkampf","schwert",3,null],"Catastor":["magie","zauber",3,"feuer"],"Cauliflex":["nahkampf","faeuste",2,null],"Cave Stalker":["assassine","dolch",2,null],
+    "Cawny":["magie","zauber",1,"arkan"],"Celestafish":["nahkampf","speer",1,null],"Celestus":["magie","zauber",2,"licht"],"Celina":["nahkampf","schwert",1,null],
+    "Cell":["assassine","dolch",3,null],"Centaur":["nahkampf","speer",2,null],"CEO-X9":["nahkampf","faeuste",3,null],"Chad Thunderjaw":["nahkampf","hammer",1,null],
+    "Chainbreaker":["nahkampf","faeuste",0,null],"Chainmaster":["nahkampf","peitsche",2,null],"Chainsaw":["nahkampf","peitsche",2,null],"Chaoslord":["nahkampf","peitsche",3,null],
+    "Charnak":["nahkampf","faeuste",2,null],"Chaska Envy":["nahkampf","faeuste",0,null],"Chastity":["fernkampf","schusswaffe",1,null],"Cheeseburger":["nahkampf","klauen",0,null],
+    "Cheetahr":["fernkampf","schusswaffe",1,null],"Chef":["nahkampf","keule",0,null],"Chen Wei":["fernkampf","schusswaffe",1,null],"Chern Arzael":["magie","zauber",1,"arkan"],
+    "Cherubino":["nahkampf","faeuste",0,null],"Chief Boghar Orryx":["nahkampf","faeuste",0,null],"Chillmind":["magie","stab",3,"arkan"],"Chiron":["magie","stab",1,"arkan"],
+    "Chitinus":["nahkampf","klauen",3,null],"Chromalekh":["magie","zauber",0,"feuer"],"Chromasyl":["nahkampf","klauen",1,null],"Chrome":["nahkampf","schwert",2,null],
+    "Chronicle":["magie","stab",2,"licht"],"Chrono Blaze":["assassine","dolch",1,null],"Chuck Spark":["nahkampf","faeuste",0,null],"Chuckles":["assassine","dolch",1,null],
+    "Cick Nage":["nahkampf","keule",0,null],"Cinder Halo":["nahkampf","faeuste",2,null],"Cinder Vellain":["assassine","dolch",0,null],"Cipher":["fernkampf","schusswaffe",0,null],
+    "Ciphernode":["fernkampf","schusswaffe",2,null],"Citrine Miri":["nahkampf","faeuste",2,null],"Clamora":["nahkampf","klauen",3,null],"Clarissa":["fernkampf","schusswaffe",1,null],
+    "Clarity":["fernkampf","schusswaffe",1,null],"Claudelio Feelgood":["magie","zauber",0,"arkan"],"Clausar Heez":["nahkampf","klauen",0,null],"Clawstrike":["nahkampf","klauen",1,null],
+    "Cleo":["nahkampf","speer",1,null],"Clockwork Oracle":["nahkampf","faeuste",2,null],"Cloud Strife":["fernkampf","schusswaffe",2,null],"Codebreaker":["magie","zauber",0,"licht"],
+    "Coffrex":["magie","stab",2,"gift"],"Cohan":["nahkampf","axt",1,null],"Coincharm":["magie","zauber",0,"arkan"],"Col O'Neil":["fernkampf","schusswaffe",3,null],
+    "Col Williams":["fernkampf","schusswaffe",3,null],"Cole":["fernkampf","schusswaffe",1,null],"Cole McRae":["fernkampf","schusswaffe",0,null],"Colossus":["nahkampf","hammer",3,null],
+    "Com Shepard":["fernkampf","schusswaffe",2,null],"Com Valsharess":["nahkampf","schwert",1,null],"Conflux":["magie","zauber",0,"feuer"],"Conqueror":["nahkampf","schwert",3,null],
+    "Contempt":["nahkampf","faeuste",2,null],"Controller":["magie","zauber",3,"feuer"],"Core":["nahkampf","faeuste",3,null],"Cornelius":["magie","stab",1,"licht"],
+    "Corven Duskveil":["assassine","dolch",0,null],"Count Dr Acula":["magie","zauber",1,"feuer"],"Courage":["nahkampf","faeuste",1,null],"CP 113":["nahkampf","schwert",3,null],
+    "Cpl Redfield":["fernkampf","schusswaffe",2,null],"Cpt Bloodstone":["nahkampf","schwert",3,null],"Cpt Johnson":["fernkampf","schusswaffe",2,null],"Cpt Redeemer":["fernkampf","kanone",3,null],
+    "Cpt Sleepers":["fernkampf","schusswaffe",2,null],"Craden":["nahkampf","schwert",2,null],"Crawford":["nahkampf","schwert",1,null],"Crawler":["nahkampf","klauen",3,null],
+    "Crazeslice":["nahkampf","schwert",2,null],"Creeper":["nahkampf","faeuste",3,null],"Creepy Hollows":["fernkampf","schusswaffe",0,null],"Crescent Moon":["nahkampf","sense",2,null],
+    "Crimson Cloak":["assassine","schwert",2,null],"Crimson Flake":["nahkampf","dolch",1,null],"Crimson Shadow":["assassine","schwert",1,null],"Crimson Sorcha":["nahkampf","schwert",2,null],
+    "Cronus":["magie","zauber",2,"eis"],"Crout":["nahkampf","schwert",1,null],"Crowthar":["fernkampf","schusswaffe",1,null],"Cruciel":["nahkampf","stab",2,"licht"],
+    "Crusader":["nahkampf","stab",2,"licht"],"Cryptis":["nahkampf","schwert",1,null],"Crysta":["magie","zauber",0,"feuer"],"Crystal":["nahkampf","faeuste",3,null],
+    "Crytos":["fernkampf","schusswaffe",3,null],"Cupid":["fernkampf","bogen",1,null],"Cybel":["nahkampf","faeuste",3,null],"Cyclops":["nahkampf","faeuste",2,null],
+    "Cyrik":["magie","zauber",1,"licht"],"Cyrxa":["nahkampf","klauen",1,null],"Dad Space":["fernkampf","schusswaffe",3,null],"Dagger":["assassine","dolch",1,null],
+    "Dahal":["nahkampf","klauen",1,null],"Daisy":["nahkampf","schwert",1,null],"Dakka Dakka":["fernkampf","kanone",3,null],"Dana":["heiler","stab",1,"licht"],
+    "Dante":["fernkampf","schusswaffe",0,null],"Dante Wickmore":["fernkampf","schusswaffe",0,null],"Dara Donnerhüfte":["nahkampf","hammer",2,null],"Darina":["nahkampf","schwert",1,null],
+    "Darius":["nahkampf","axt",3,null],"Darius Kade":["fernkampf","schusswaffe",2,null],"Darius Qorl":["magie","zauber",0,"arkan"],"Darkflame":["magie","stab",1,"feuer"],
+    "Darkveil":["assassine","dolch",1,null],"Darkwing":["nahkampf","faeuste",2,null],"David":["nahkampf","sense",0,null],"Dawn":["nahkampf","schwert",2,null],
+    "Dawnblade":["nahkampf","schwert",1,null],"Daywalker":["magie","zauber",1,"schatten"],"Deadblade":["assassine","schwert",2,null],"Deadwood":["nahkampf","faeuste",3,null],
+    "Death Servant":["nahkampf","sense",0,null],"Deathknight Monk":["nahkampf","faeuste",2,null],"Deathwish":["nahkampf","faeuste",1,null],"Decay":["magie","zauber",1,"arkan"],
+    "Dedal":["fernkampf","kanone",3,null],"Dee":["assassine","dolch",0,null],"Deep":["nahkampf","klauen",0,null],"Deepwave":["nahkampf","speer",2,null],
+    "Delara":["magie","stab",3,"feuer"],"Demikas":["fernkampf","schusswaffe",2,null],"Depholia":["magie","zauber",2,"arkan"],"Despair":["assassine","dolch",0,null],
+    "Destiny":["fernkampf","schusswaffe",3,null],"Devilhat":["magie","zauber",2,"feuer"],"Dexter Monroe":["fernkampf","schusswaffe",0,null],"Dgash'r":["nahkampf","schwert",3,null],
+    "Diablo":["nahkampf","faeuste",2,null],"Dice":["fernkampf","schusswaffe",1,null],"Dicke Berta":["fernkampf","kanone",3,null],"Diethelm Dunkelwald":["fernkampf","schusswaffe",3,null],
+    "Diliaai":["magie","zauber",2,"licht"],"Diligence":["nahkampf","klauen",0,null],"Din Wiesel":["assassine","dolch",0,null],"Dire Wulf":["nahkampf","klauen",3,null],
+    "Disco Dagmar":["nahkampf","faeuste",0,null],"Divinity":["nahkampf","schwert",2,null],"Doc Orion Primalis":["nahkampf","klauen",2,null],"Doktor Quirlath":["heiler","dolch",0,"licht"],
+    "Dominion":["magie","zauber",3,"licht"],"Dominion Leech":["magie","zauber",0,"feuer"],"Don Kikeriki":["nahkampf","klauen",0,null],"Don Promillo":["magie","zauber",0,"arkan"],
+    "Donatello":["nahkampf","dolch",3,null],"Donnernaht":["nahkampf","klauen",3,null],"Doom":["nahkampf","sense",1,null],"Doombringer":["nahkampf","axt",3,null],
+    "Doomrage":["nahkampf","schwert",3,null],"Dorga":["nahkampf","faeuste",0,null],"Dorian Voss":["nahkampf","schwert",3,null],"Dorogon":["magie","stab",2,"feuer"],
+    "Doubt":["fernkampf","schusswaffe",0,null],"Dr Absolum Weyr":["heiler","zauber",0,"licht"],"Dr Algernon Phelt":["magie","zauber",0,"feuer"],"Dr Doom":["nahkampf","schwert",2,null],
+    "Dr Elias Merrin":["magie","zauber",0,"eis"],"Dr Eliphas Crane":["magie","zauber",0,"arkan"],"Dr Lucian Veyl":["heiler","zauber",0,"licht"],"Dr Marius Fellhart":["magie","zauber",0,"arkan"],
+    "Dr Mireya Krov":["fernkampf","schusswaffe",2,null],"Dr Silas Wren":["heiler","zauber",0,"licht"],"Dr Strangelove":["magie","zauber",1,"schatten"],"Draculon Prime":["magie","zauber",2,"arkan"],
+    "Draela":["assassine","schwert",2,null],"Dragonfly":["fernkampf","schusswaffe",2,null],"Dragonslayer":["nahkampf","axt",3,null],"Dragonslayer Beatrice":["nahkampf","schwert",3,null],
+    "Dragonslayer Kanami":["nahkampf","schwert",3,null],"Drak'Thul":["assassine","sense",3,null],"Drakar":["nahkampf","hammer",3,null],"Drake":["nahkampf","speer",3,null],
+    "Drakkon":["nahkampf","schwert",3,null],"Drakovar":["nahkampf","schwert",3,null],"Draktuzz":["fernkampf","schusswaffe",3,null],"Drakuliss":["magie","zauber",2,"licht"],
+    "Dralak":["nahkampf","axt",2,null],"Dralinda":["magie","zauber",0,"arkan"],"Draven":["nahkampf","sense",3,null],"Drax":["nahkampf","axt",2,null],
+    "Draxxar":["nahkampf","axt",3,null],"Drazara":["nahkampf","schwert",2,null],"Drazor":["nahkampf","peitsche",3,null],"Dream Sucker":["magie","zauber",0,"licht"],
+    "Dreamscape":["magie","stab",1,"licht"],"Dreamseer":["magie","zauber",0,"licht"],"Dreknar":["nahkampf","klauen",3,null],"Drezzan":["nahkampf","faeuste",0,null],
+    "Drifty":["nahkampf","dolch",1,null],"Drillbit":["nahkampf","faeuste",3,null],"Drogon":["nahkampf","klauen",3,null],"Dromon":["magie","zauber",2,"arkan"],
+    "Droskar":["nahkampf","klauen",3,null],"Drought":["nahkampf","faeuste",3,null],"Drownda":["magie","zauber",0,"eis"],"Drowned Mirror":["assassine","dolch",2,null],
+    "Drukk":["nahkampf","faeuste",0,null],"Drurshazax":["nahkampf","klauen",2,null],"Drythorn":["assassine","speer",2,null],"Dschinn":["magie","zauber",0,"feuer"],
+    "Dualflame":["nahkampf","klauen",3,null],"Dualis":["magie","zauber",0,"feuer"],"Duck Norris":["nahkampf","dolch",1,null],"Dughmok":["nahkampf","faeuste",3,null],
+    "Duk":["nahkampf","schwert",3,null],"Duke du Dip":["nahkampf","faeuste",0,null],"Duke Mihawk":["nahkampf","schwert",2,null],"Dunehunter":["fernkampf","bogen",1,null],
+    "Duradel":["nahkampf","axt",3,null],"Duriel":["nahkampf","klauen",3,null],"Durosa":["magie","zauber",1,"eis"],"Dusk":["fernkampf","schusswaffe",2,null],
+    "Dustbuster":["nahkampf","sense",2,null],"Eagle Eye":["magie","stab",2,"schatten"],"Eagleblade":["nahkampf","schwert",0,null],"Eberon Mourngrave":["magie","zauber",0,"feuer"],
+    "Echo":["nahkampf","schwert",2,null],"Edana":["magie","zauber",0,"schatten"],"Eddy":["assassine","schwert",1,null],"Edgar":["nahkampf","klauen",0,null],
+    "Edward Bonehands":["nahkampf","klauen",0,null],"Eero Kivimäki":["nahkampf","axt",0,null],"Eirlys Silbergrat":["nahkampf","klauen",1,null],"Elaine Marlowe":["magie","zauber",0,"arkan"],
+    "Elandor":["nahkampf","klauen",1,null],"Elandra":["nahkampf","schwert",3,null],"Elaris":["magie","stab",1,"feuer"],"Elderwood":["heiler","zauber",3,"licht"],
+    "Elderwynn":["heiler","zauber",1,"licht"],"Eldewyn Stormcaller":["magie","stab",1,"blitz"],"Eldor":["nahkampf","faeuste",0,null],"Elena":["fernkampf","bogen",1,null],
+    "Elenai":["heiler","zauber",0,"eis"],"Elfriede":["fernkampf","bogen",1,null],"Elias Crow":["fernkampf","schusswaffe",0,null],"Elion":["magie","zauber",1,"arkan"],
+    "Ellira":["magie","stab",2,"schatten"],"Ellowyn":["nahkampf","faeuste",0,null],"Elona":["fernkampf","bogen",1,null],"Eluna":["nahkampf","faeuste",0,null],
+    "Elvira":["magie","stab",1,"arkan"],"Elvris":["fernkampf","schusswaffe",2,null],"Elyna Silberblatt":["nahkampf","dolch",1,null],"Ember":["fernkampf","schusswaffe",2,null],
+    "Ember White":["magie","zauber",1,"feuer"],"Emberaxe":["nahkampf","axt",3,null],"Emberbrain":["magie","zauber",0,"feuer"],"Emberlash":["nahkampf","faeuste",1,null],
+    "Emerald":["nahkampf","klauen",3,null],"Emperor Dracula":["magie","zauber",3,"feuer"],"Empress Kaela":["nahkampf","faeuste",0,null],"Enchantress":["fernkampf","bogen",1,null],
+    "Ents Wrath":["nahkampf","faeuste",1,null],"Envy":["nahkampf","speer",0,null],"Erebus":["magie","zauber",2,"schatten"],"Erishu":["nahkampf","schwert",2,null],
+    "Eros-Tek 7":["magie","zauber",0,"licht"],"Eryndal":["nahkampf","dolch",1,null],"Eryndor":["nahkampf","faeuste",0,null],"Eryndra":["magie","zauber",1,"schatten"],
+    "Eryxia":["magie","zauber",0,"eis"],"Erzengel Tamriel":["nahkampf","faeuste",0,null],"Eshtan":["magie","zauber",0,"eis"],"Espresso":["nahkampf","schwert",1,null],
+    "Esulkar":["nahkampf","axt",2,null],"Ethelia":["magie","zauber",0,"eis"],"Ethereal":["nahkampf","faeuste",0,null],"Ethereon":["magie","zauber",1,"eis"],
+    "Ethyra":["assassine","schwert",1,null],"Euthyrios the Fallen":["nahkampf","faeuste",0,null],"Evelyn Whitmoore":["magie","zauber",0,"licht"],"Evie":["magie","zauber",2,"feuer"],
+    "Exekutor":["nahkampf","sense",2,null],"Exhaustion":["nahkampf","faeuste",2,null],"Exor":["nahkampf","klauen",0,null],"Ezekai":["nahkampf","axt",3,null],
+    "Fable":["nahkampf","schwert",1,null],"Faceless":["magie","zauber",1,"arkan"],"Faceless Outcast":["nahkampf","sense",2,null],"Faceless Void":["nahkampf","axt",0,null],
+    "Falcoc Ehrbach":["nahkampf","schwert",2,null],"Faldrin":["magie","stab",1,"feuer"],"Fallen King":["nahkampf","schwert",2,null],"Fanglash":["nahkampf","klauen",3,null],
+    "Fanyne":["nahkampf","schwert",2,null],"Fassade":["magie","zauber",1,"feuer"],"Fate":["nahkampf","schwert",2,null],"Faxtar":["assassine","schwert",2,null],
+    "Faye Tality":["fernkampf","schusswaffe",2,null],"Fear":["assassine","dolch",1,null],"Fenela":["nahkampf","sense",2,null],"Fenja":["nahkampf","faeuste",2,null],
+    "Ferda Rotzahn":["fernkampf","kanone",3,null],"Ferdinand Lionfist":["nahkampf","schwert",3,null],"Ferrin":["nahkampf","faeuste",1,null],"Ferrox":["nahkampf","hammer",2,null],
+    "Fhyar":["magie","zauber",1,"schatten"],"Fiepke Rohrsang":["magie","instrument",0,"arkan"],"Finca":["magie","zauber",2,"schatten"],"Fiora":["nahkampf","schwert",2,null],
+    "Fipps":["fernkampf","schusswaffe",1,null],"Firedunk":["nahkampf","faeuste",0,null],"Firen":["nahkampf","schwert",2,null],"Firesmith John":["nahkampf","hammer",0,null],
+    "Fizzwick":["magie","zauber",0,"arkan"],"Flamehoof":["magie","zauber",1,"feuer"],"Flamerider":["nahkampf","schwert",3,null],"Flasharia Somnala":["magie","zauber",0,"licht"],
+    "Fleshbreed":["nahkampf","speer",2,null],"Fleshkeeper":["nahkampf","schwert",3,null],"Flexlord":["nahkampf","faeuste",0,null],"Flickwerk":["assassine","dolch",0,null],
+    "Flinkbrand":["assassine","dolch",1,null],"Flintwick":["nahkampf","dolch",2,null],"Floodhair":["nahkampf","klauen",1,null],"Flora":["nahkampf","faeuste",1,null],
+    "Forar":["nahkampf","speer",2,null],"Forgeclaw":["nahkampf","faeuste",3,null],"Forgemaster Raga":["nahkampf","hammer",1,null],"Frankenhulk":["nahkampf","axt",2,null],
+    "Frankie Malone":["nahkampf","faeuste",0,null],"Frau Rumselbums":["magie","zauber",1,"arkan"],"Fred":["nahkampf","schwert",3,null],"Freya":["nahkampf","keule",1,null],
+    "Fridolin Staubpfad":["nahkampf","schwert",3,null],"Frostbane":["fernkampf","bogen",1,null],"Frostborn":["nahkampf","axt",2,null],"Frostfang":["nahkampf","klauen",2,null],
+    "Frostfiend":["magie","zauber",0,"eis"],"Frostina Glacius":["magie","zauber",1,"eis"],"Frostsong":["magie","stab",1,"eis"],"Frostthorn":["magie","zauber",1,"eis"],
+    "Frostveil":["magie","zauber",1,"eis"],"Frostweaver":["magie","zauber",0,"eis"],"Frozen":["magie","zauber",1,"eis"],"Frozen Heart":["magie","stab",2,"eis"],
+    "Fuerstin Xyrissa":["nahkampf","schwert",1,null],"Fussel":["magie","zauber",0,"gift"],"Future":["assassine","schwert",3,null],"Fynra":["assassine","schwert",1,null],
+    "Fyppil":["nahkampf","dolch",1,null],"Fyrda":["heiler","stab",1,"licht"],"G'Harbu":["magie","zauber",2,"eis"],"Gabriel":["nahkampf","schwert",2,null],
+    "Gabriel van Hellsing":["nahkampf","schwert",1,null],"Gaius":["nahkampf","speer",2,null],"Galene":["heiler","zauber",0,"feuer"],"Galgenweide":["nahkampf","peitsche",2,null],
+    "Galor V":["nahkampf","faeuste",0,null],"Galwin":["nahkampf","faeuste",2,null],"Gamedod":["nahkampf","faeuste",0,null],"Gandalf":["magie","stab",0,"feuer"],
+    "Gargonth":["nahkampf","klauen",0,null],"Garim Steelshade":["fernkampf","schusswaffe",2,null],"Garka":["nahkampf","faeuste",3,null],"Garmel":["nahkampf","axt",1,null],
+    "Garnet":["nahkampf","klauen",3,null],"Garrison":["nahkampf","faeuste",3,null],"Garruk Flaregrin":["assassine","schwert",1,null],"Gas":["assassine","dolch",0,null],
+    "Gazhul":["nahkampf","klauen",0,null],"Gearbloom":["magie","zauber",2,"arkan"],"Geargrinder":["nahkampf","faeuste",3,null],"Gearroot":["heiler","zauber",3,"gift"],
+    "Gearstrike":["nahkampf","schwert",2,null],"Geiger":["nahkampf","axt",0,null],"Gemini":["fernkampf","bogen",1,null],"General Ardan":["nahkampf","faeuste",2,null],
+    "General Cataedra":["nahkampf","faeuste",3,null],"General Ironscar":["nahkampf","keule",3,null],"General Maldred":["nahkampf","schwert",3,null],"General Warhammer":["nahkampf","schwert",3,null],
+    "Geralt":["nahkampf","dolch",2,null],"Gertrude":["nahkampf","schwert",1,null],"Ghorok":["nahkampf","keule",1,null],"Ghostflame":["magie","zauber",1,"feuer"],
+    "Ghostrider":["nahkampf","schwert",3,null],"Ghoulspirit":["magie","zauber",2,"feuer"],"Girdy":["nahkampf","klauen",0,null],"Glacioris":["magie","zauber",0,"eis"],
+    "Gladiator":["nahkampf","faeuste",1,null],"Glados":["fernkampf","schusswaffe",2,null],"Glanzschritt Grinsgold":["nahkampf","stab",3,"arkan"],"Glass Seraphim":["magie","zauber",1,"feuer"],
+    "Glassfang":["nahkampf","klauen",1,null],"Glaswaechter":["nahkampf","faeuste",3,null],"Glimm":["magie","zauber",0,"licht"],"Glimmbiss":["assassine","dolch",1,null],
+    "Glimmerkuss Lichtlot":["heiler","zauber",0,"licht"],"Glimps":["nahkampf","faeuste",0,null],"Glint":["assassine","dolch",1,null],"Glitch":["magie","zauber",1,"arkan"],
+    "Glockenfraß":["nahkampf","faeuste",1,null],"Gloomtounge":["nahkampf","klauen",0,null],"Glorbo":["nahkampf","klauen",0,null],"Glory Stab":["nahkampf","dolch",0,null],
+    "Glurg IT":["nahkampf","klauen",0,null],"Glutonis":["nahkampf","klauen",2,null],"Glutton Slice":["magie","zauber",0,"feuer"],"Gluttony":["nahkampf","sense",2,null],
+    "Glyndia":["nahkampf","stab",2,"licht"],"Gnar":["nahkampf","speer",1,null],"Gnash":["nahkampf","axt",2,null],"Gnaurr":["nahkampf","klauen",1,null],
+    "Gobo":["assassine","schwert",2,null],"God of Endings":["nahkampf","schwert",0,null],"God of Gambit":["magie","zauber",2,"feuer"],"Goddess Ran":["nahkampf","faeuste",1,null],
+    "Goldeater":["nahkampf","klauen",3,null],"Golden":["nahkampf","faeuste",3,null],"Goldfinger":["magie","zauber",0,"feuer"],"Goldie":["magie","stab",0,"eis"],
+    "Goldtooth":["magie","zauber",2,"arkan"],"Gollum":["nahkampf","faeuste",0,null],"Gor Mul":["nahkampf","klauen",0,null],"Gor'Than Prime":["nahkampf","hammer",3,null],
+    "Goran":["nahkampf","faeuste",3,null],"Gorath":["nahkampf","faeuste",3,null],"Goreborn Kark":["nahkampf","klauen",0,null],"Gorehook":["nahkampf","peitsche",2,null],
+    "Gorlin Stonebread":["magie","zauber",2,"arkan"],"Gorn":["nahkampf","klauen",1,null],"Goro":["nahkampf","schwert",3,null],"Gorok Saltfin":["nahkampf","klauen",2,null],
+    "Gortash":["nahkampf","schwert",3,null],"Gorven":["heiler","zauber",0,"licht"],"Gothstatue":["nahkampf","faeuste",3,null],"Gourmatron":["magie","zauber",2,"arkan"],
+    "Graefin Frostveil":["magie","stab",0,"eis"],"Graf von Knoblauch":["nahkampf","faeuste",2,null],"Grak Steinhaut":["nahkampf","axt",3,null],"Grakthar":["magie","stab",2,"schatten"],
+    "Grandine":["nahkampf","faeuste",3,null],"Granzor":["nahkampf","klauen",3,null],"Grask":["assassine","dolch",2,null],"Grasshopper M-VI":["fernkampf","kanone",3,null],
+    "Grathar":["nahkampf","klauen",3,null],"Gravehammer":["nahkampf","faeuste",3,null],"Gravemother":["nahkampf","faeuste",3,null],"Greed":["nahkampf","faeuste",3,null],
+    "Greed Malgrin":["magie","zauber",0,"feuer"],"Greg":["nahkampf","faeuste",1,null],"Greifer":["nahkampf","hammer",1,null],"Grelok":["nahkampf","schwert",2,null],
+    "Grenadier Grukk":["fernkampf","kanone",3,null],"Greyhus":["fernkampf","schusswaffe",3,null],"Grim Blackwarden":["magie","zauber",0,"feuer"],"Grimbeard":["nahkampf","hammer",3,null],
+    "Grimbolt Ironscar":["nahkampf","axt",3,null],"Grimgold":["magie","zauber",0,"feuer"],"Grimlock":["nahkampf","faeuste",0,null],"Grimma":["nahkampf","keule",3,null],
+    "Grimmelda":["heiler","stab",0,"gift"],"Grimwhisker":["nahkampf","faeuste",0,null],"Grimwhisper":["nahkampf","sense",0,null],"Grindel":["heiler","stab",0,"gift"],
+    "Grip":["nahkampf","faeuste",3,null],"Grizz Molok":["fernkampf","schusswaffe",1,null],"Gro'Lix":["nahkampf","speer",0,null],"Groknak":["nahkampf","schwert",2,null],
+    "Grolok Stonewhisper":["magie","stab",1,"schatten"],"Gromdor":["nahkampf","axt",2,null],"Gronn":["nahkampf","faeuste",3,null],"Groot":["nahkampf","klauen",3,null],
+    "Grugga":["nahkampf","faeuste",1,null],"Grugosh":["nahkampf","faeuste",1,null],"Gruk'Zar":["nahkampf","faeuste",0,null],"Grulgor":["nahkampf","faeuste",3,null],
+    "Grulma":["magie","stab",1,"arkan"],"Grumban":["assassine","hammer",2,null],"Grumbar":["nahkampf","keule",2,null],"Grumelda":["magie","zauber",2,"arkan"],
+    "Gruml Yetkins":["nahkampf","klauen",0,null],"Grumpy":["nahkampf","faeuste",0,null],"Grunt":["nahkampf","axt",3,null],"Gruntlax":["nahkampf","faeuste",0,null],
+    "Grusha":["nahkampf","axt",2,null],"Grutmok Frittentief":["magie","zauber",2,"feuer"],"Guardian Hauler":["nahkampf","faeuste",3,null],"Gucide":["magie","stab",3,"feuer"],
+    "Gulp":["nahkampf","faeuste",2,null],"Gundam VX 11":["nahkampf","schwert",3,null],"Gunjao":["magie","zauber",1,"arkan"],"Gunsmith Orrin":["fernkampf","schusswaffe",3,null],
+    "Gurga Hopfenhau":["nahkampf","axt",1,null],"Guzran":["nahkampf","schwert",3,null],"Gyford Driftwood":["nahkampf","schwert",0,null],"Hades":["nahkampf","sense",3,null],
+    "Hagina":["magie","zauber",1,"licht"],"Haku":["nahkampf","speer",2,null],"Haldra":["magie","stab",0,"eis"],"Haley":["nahkampf","schwert",1,null],
+    "Halo Snack":["heiler","zauber",0,"licht"],"Halrik":["nahkampf","schwert",2,null],"Hannah":["magie","stab",0,"licht"],"Hardingburg":["nahkampf","dolch",2,null],
+    "Harlan Quayne":["nahkampf","faeuste",0,null],"Harlan Voss":["fernkampf","schusswaffe",1,null],"Harlequin":["nahkampf","klauen",0,null],"Harleya":["nahkampf","dolch",1,null],
+    "Harrak":["heiler","instrument",1,"blitz"],"Harrow":["nahkampf","schwert",3,null],"Harvey Dent":["magie","zauber",3,"feuer"],"Hassassin":["assassine","dolch",1,null],
+    "Hateblast":["nahkampf","schwert",2,null],"Hatsuko":["assassine","schwert",2,null],"Hausmeister Grump":["nahkampf","faeuste",0,null],"Hayato Strife":["nahkampf","schwert",2,null],
+    "Haze":["magie","zauber",0,"eis"],"Headohweh":["assassine","dolch",2,null],"Hearthscale":["nahkampf","keule",1,null],"Hearthwanderer":["nahkampf","faeuste",2,null],
+    "Hedda Silberguss":["nahkampf","hammer",1,null],"Hel":["magie","stab",2,"arkan"],"Helena":["nahkampf","schwert",2,null],"Helga":["magie","zauber",3,"arkan"],
+    "Helix":["fernkampf","schusswaffe",3,null],"Hell Architect":["nahkampf","faeuste",3,null],"Hellfire":["assassine","speer",3,null],"Hellspawn":["magie","stab",2,"feuer"],
+    "Hera":["magie","stab",1,"licht"],"Herzog Pomodoro":["nahkampf","faeuste",1,null],"Herzogin Araleth":["nahkampf","hammer",3,null],"Heskar Ruum":["magie","zauber",0,"arkan"],
+    "Hestrom":["nahkampf","speer",1,null],"Hexglow":["magie","zauber",0,"schatten"],"Hexiron":["fernkampf","kanone",3,null],"Hideous":["magie","zauber",2,"feuer"],
+    "Highpriestess Caladriel":["magie","zauber",2,"eis"],"Hiisi":["nahkampf","schwert",3,null],"Hikari":["nahkampf","faeuste",1,null],"Hildra":["magie","stab",1,"arkan"],
+    "Hodor":["magie","zauber",2,"blitz"],"Hollmth":["nahkampf","schwert",3,null],"Hollow Choir":["magie","zauber",3,"blitz"],"Hollowblood":["magie","zauber",1,"feuer"],
+    "Holloweye":["nahkampf","schwert",2,null],"Holo Naiara":["nahkampf","faeuste",2,null],"HoneySting":["nahkampf","axt",1,null],"Hook":["assassine","dolch",2,null],
+    "Hosi":["nahkampf","axt",3,null],"Hraakta Beertooth":["nahkampf","klauen",2,null],"Hruud Variant":["magie","zauber",1,"arkan"],"Huggie":["heiler","zauber",1,"licht"],
+    "Hummingbird":["nahkampf","speer",2,null],"Hunfrey":["nahkampf","faeuste",2,null],"Huntress":["fernkampf","bogen",1,null],"Husk":["nahkampf","speer",0,null],
+    "Icyfire":["nahkampf","schwert",3,null],"Idol":["magie","zauber",0,"arkan"],"Igneel":["nahkampf","schwert",2,null],"Ignis":["magie","zauber",3,"feuer"],
+    "Ilara Deepwater":["magie","zauber",1,"arkan"],"Ileana":["magie","zauber",3,"feuer"],"Ilirana":["heiler","zauber",1,"licht"],"Illidan":["nahkampf","faeuste",3,null],
+    "Illie":["nahkampf","schwert",1,null],"Illusax":["nahkampf","axt",3,null],"Ilvathra":["magie","stab",1,"blitz"],"Inanna":["magie","zauber",2,"arkan"],
+    "Inarios":["magie","zauber",1,"arkan"],"Incuboss":["magie","zauber",0,"schatten"],"Indicus":["nahkampf","stab",2,"feuer"],"Infernal Core":["magie","zauber",3,"arkan"],
+    "Inferno Rax":["fernkampf","kanone",3,null],"Innuendo":["magie","stab",2,"licht"],"Inora the Witch":["magie","zauber",2,"blitz"],"Inquisitor":["nahkampf","schwert",1,null],
+    "Ionar":["magie","zauber",0,"arkan"],"Iron Giant":["nahkampf","faeuste",3,null],"Iron Golem":["nahkampf","faeuste",3,null],"Ironbeard":["nahkampf","keule",1,null],
+    "Ironblight":["nahkampf","axt",3,null],"Ironbrew":["magie","zauber",3,"arkan"],"Ironclad":["nahkampf","faeuste",3,null],"Ironfist":["fernkampf","schusswaffe",2,null],
+    "Ironfox":["assassine","dolch",1,null],"Irongear":["magie","zauber",1,"arkan"],"Ironhide":["nahkampf","axt",3,null],"Ironhorn":["nahkampf","hammer",2,null],
+    "Ironprayer":["nahkampf","hammer",3,null],"Ironreach":["nahkampf","faeuste",3,null],"Isaac":["nahkampf","stab",3,"blitz"],"Isabella":["nahkampf","schwert",2,null],
+    "Ishtar":["magie","stab",1,"feuer"],"Isla Frostclaw":["nahkampf","axt",2,null],"Isolde Thornmere":["fernkampf","bogen",2,null],"Isra":["magie","zauber",0,"arkan"],
+    "Isva":["heiler","zauber",1,"eis"],"Ithren":["magie","zauber",0,"arkan"],"Ivan":["nahkampf","faeuste",2,null],"Ivo Nebelkranich":["nahkampf","klauen",0,null],
+    "Ivory":["nahkampf","faeuste",1,null],"Ivy":["nahkampf","faeuste",1,null],"Ivy Sentinel":["nahkampf","schwert",3,null],"Ixali":["nahkampf","hammer",2,null],
+    "Ixcana Talyona":["nahkampf","schwert",2,null],"Izara":["nahkampf","faeuste",1,null],"Iznogud":["nahkampf","axt",2,null],"J-Drip":["fernkampf","schusswaffe",1,null],
+    "Jack Jazzrabbit":["fernkampf","schusswaffe",2,null],"Jack Wolfhide":["nahkampf","schwert",2,null],"Jade Skull":["magie","stab",1,"feuer"],"Jaina":["magie","stab",1,"eis"],
+    "Jarissa":["magie","zauber",0,"schatten"],"Jasmin T":["magie","zauber",0,"arkan"],"Jasmine Jackal":["nahkampf","speer",2,null],"Jason":["nahkampf","schwert",3,null],
+    "Jasper Kane":["nahkampf","faeuste",2,null],"Jaxson":["assassine","dolch",1,null],"Jeanne d'Arc":["nahkampf","speer",3,null],"Jensit":["magie","zauber",2,"arkan"],
+    "Jerome Vessel":["magie","zauber",1,"arkan"],"Jesse":["nahkampf","schwert",1,null],"Jill Rayner":["assassine","dolch",0,null],"Jin":["assassine","schwert",1,null],
+    "Jinju":["assassine","speer",1,null],"Jinrai":["nahkampf","faeuste",1,null],"Jinx":["nahkampf","faeuste",1,null],"Johnny":["nahkampf","speer",3,null],
+    "Jon Schnee":["nahkampf","schwert",2,null],"Joshi":["assassine","dolch",3,null],"Joy":["magie","zauber",0,"licht"],"Jucki Mutti":["magie","zauber",0,"arkan"],
+    "Judia Hopara":["assassine","dolch",1,null],"Juggernaught":["nahkampf","schwert",3,null],"Juggler":["magie","zauber",2,"schatten"],"Julian":["nahkampf","dolch",2,null],
+    "Juliette":["nahkampf","faeuste",1,null],"Jurok Donaito":["fernkampf","schusswaffe",3,null],"Juto":["nahkampf","schwert",2,null],"Ka'Rhan":["nahkampf","axt",1,null],
+    "Ka'Thuun":["magie","stab",0,"eis"],"Kadis":["nahkampf","schwert",2,null],"Kael":["nahkampf","schwert",3,null],"Kael'Thor":["magie","zauber",3,"feuer"],
+    "Kael'Tor":["magie","zauber",1,"feuer"],"Kaela Stormshield":["nahkampf","keule",3,null],"Kaelen Draugrim":["nahkampf","klauen",0,null],"Kaelir":["magie","stab",1,"feuer"],
+    "Kaelyth":["magie","zauber",0,"feuer"],"Kaerie":["nahkampf","sense",2,null],"Kagehana":["assassine","schwert",1,null],"Kaia":["magie","zauber",2,"eis"],
+    "Kaidan Alenko":["nahkampf","axt",3,null],"Kaito":["assassine","dolch",1,null],"Kaiyana":["nahkampf","speer",1,null],"Kaizen":["nahkampf","faeuste",1,null],
+    "Kalindra":["assassine","dolch",3,null],"Kallistra":["nahkampf","axt",2,null],"Kalmar":["fernkampf","kanone",1,null],"Kalyssa":["nahkampf","keule",1,null],
+    "Kane":["magie","zauber",0,"feuer"],"Kappes":["nahkampf","axt",1,null],"Kara Steelheart":["nahkampf","schwert",3,null],"Karanak":["nahkampf","sense",3,null],
+    "Kargath":["nahkampf","faeuste",3,null],"Karilda":["nahkampf","schwert",2,null],"Karina":["magie","zauber",1,"arkan"],"Kark Logistics":["nahkampf","faeuste",1,null],
+    "Karnath":["nahkampf","klauen",0,null],"Karrunk":["nahkampf","klauen",0,null],"Karthogg":["magie","stab",3,"licht"],"Kashivan":["magie","zauber",1,"feuer"],
+    "Kastor":["nahkampf","klauen",3,null],"Kat":["nahkampf","faeuste",0,null],"Kayle":["nahkampf","speer",1,null],"Kaylen":["nahkampf","dolch",1,null],
+    "Ked Arat":["nahkampf","schwert",3,null],"Keeva Delacroix":["magie","zauber",0,"feuer"],"Keira":["nahkampf","schwert",1,null],"Keldarion Valcrest":["nahkampf","schwert",2,null],
+    "Keldrim":["fernkampf","bogen",2,null],"Kelha":["magie","zauber",0,"arkan"],"Kelly":["nahkampf","schwert",1,null],"Kendra":["nahkampf","speer",2,null],
+    "Kenji":["nahkampf","faeuste",0,null],"Kerrigan":["magie","zauber",2,"arkan"],"Kerven":["assassine","dolch",2,null],"Kesh":["nahkampf","faeuste",0,null],
+    "Kesha":["magie","zauber",0,"licht"],"Kethra Redcrest":["nahkampf","klauen",2,null],"Ketilsson":["nahkampf","axt",2,null],"Kettenbrecher":["nahkampf","peitsche",3,null],
+    "Kevivan der Drollige":["nahkampf","faeuste",3,null],"Keyrant":["magie","zauber",0,"arkan"],"Khaleesi":["nahkampf","faeuste",0,null],"Khalid":["nahkampf","speer",3,null],
+    "Kibo":["nahkampf","speer",3,null],"Kim":["magie","zauber",1,"feuer"],"Kindle":["nahkampf","stab",2,"feuer"],"Kindness":["nahkampf","klauen",0,null],
+    "King Arthur":["nahkampf","schwert",3,null],"King Calen":["nahkampf","schwert",1,null],"King Cern":["nahkampf","faeuste",0,null],"King Jarhova":["nahkampf","faeuste",2,null],
+    "King Mondo":["nahkampf","faeuste",3,null],"King Zurnox":["magie","zauber",1,"arkan"],"Kip Prakti":["assassine","dolch",0,null],"Kiriya":["nahkampf","faeuste",0,null],
+    "Kisei":["assassine","dolch",1,null],"Kitsuna":["magie","zauber",0,"feuer"],"Klaff":["nahkampf","klauen",2,null],"Klickmaul":["fernkampf","schusswaffe",2,null],
+    "Klimggr":["nahkampf","hammer",3,null],"Klingenkelch":["nahkampf","schwert",3,null],"Klo-Dibbuk":["magie","zauber",0,"schatten"],"Klöppel":["nahkampf","keule",0,null],
+    "Klotz":["nahkampf","hammer",2,null],"Knarz Moorschnabel":["nahkampf","klauen",1,null],"Knochenjaeger":["magie","zauber",1,"schatten"],"Knubbel Schmorhelm":["nahkampf","keule",2,null],
+    "Knubbelwurz":["magie","zauber",2,"licht"],"Kobe":["magie","zauber",3,"licht"],"Kohan":["nahkampf","keule",2,null],"Kohasji":["nahkampf","dolch",1,null],
+    "Kol'Gar":["nahkampf","faeuste",0,null],"Koladar":["nahkampf","schwert",3,null],"Kolvir":["nahkampf","schwert",2,null],"Konstantin Schillerkopf":["nahkampf","faeuste",0,null],
+    "Korr'Skreel":["fernkampf","kanone",3,null],"Korrak":["nahkampf","schwert",3,null],"Kortikula":["nahkampf","klauen",2,null],"Kossir":["nahkampf","axt",1,null],
+    "Kragar":["nahkampf","hammer",2,null],"Kraghor":["nahkampf","hammer",3,null],"Krähenmutter":["magie","zauber",0,"schatten"],"Krane":["nahkampf","klauen",0,null],
+    "Krang":["assassine","schwert",2,null],"Kranha":["magie","zauber",2,"schatten"],"Krass'Thul":["nahkampf","axt",3,null],"Krax":["assassine","schwert",3,null],
+    "Krexil Vorr":["magie","zauber",2,"arkan"],"Krixel":["nahkampf","faeuste",1,null],"Krogar":["nahkampf","keule",0,null],"Krolina":["magie","zauber",1,"arkan"],
+    "Kronos":["magie","stab",1,"feuer"],"Krume":["nahkampf","speer",1,null],"Krun":["nahkampf","axt",1,null],"Krusty":["nahkampf","schwert",1,null],
+    "Kryntheron":["nahkampf","klauen",3,null],"Kuckuck":["assassine","dolch",1,null],"Kumo":["assassine","schwert",2,null],"Kuntimong":["nahkampf","klauen",3,null],
+    "Kurator Drusk":["nahkampf","klauen",3,null],"Kurbel":["nahkampf","hammer",1,null],"Kuro":["assassine","peitsche",1,null],"Kuro Ren":["assassine","dolch",0,null],
+    "Kvaltigar":["nahkampf","axt",3,null],"Kyoren":["assassine","dolch",1,null],"Kyras":["magie","zauber",0,"eis"],"Kyrion":["magie","stab",0,"licht"],
+    "Labyrinth":["nahkampf","dolch",2,null],"Lacriel":["nahkampf","keule",3,null],"Lady Anna":["magie","stab",0,"eis"],"Lady Arachnelle":["fernkampf","schusswaffe",1,null],
+    "Lady Arthas":["nahkampf","faeuste",1,null],"Lady Death":["nahkampf","sense",2,null],"Lady Delirium":["magie","zauber",0,"arkan"],"Lady Gwynn":["nahkampf","schwert",3,null],
+    "Lady Marrowbelle":["assassine","axt",1,null],"Lady Steelthorn":["nahkampf","dolch",0,null],"Laester Schwestern":["magie","zauber",1,"feuer"],"Lana":["magie","zauber",1,"arkan"],
+    "Lanaya":["nahkampf","speer",1,null],"Lancelot":["nahkampf","dolch",3,null],"Larek":["magie","zauber",1,"arkan"],"Lareth":["nahkampf","speer",1,null],
+    "Larion Buntschwinge":["nahkampf","klauen",0,null],"Larissa":["nahkampf","schwert",1,null],"Lasse":["nahkampf","axt",2,null],"Laurie":["assassine","dolch",1,null],
+    "Lava Colossos":["nahkampf","faeuste",3,null],"Lazarus":["magie","stab",1,"schatten"],"LD":["nahkampf","schwert",3,null],"Le Chuck":["nahkampf","dolch",0,null],
+    "Le Filou":["assassine","dolch",1,null],"Leah":["magie","zauber",0,"arkan"],"LeBro'G":["magie","zauber",0,"licht"],"Leech":["nahkampf","klauen",0,null],
+    "Leela Spalding":["fernkampf","bogen",1,null],"Legend Killer":["fernkampf","schusswaffe",3,null],"Legolas":["fernkampf","bogen",2,null],"Lenny Brickshaw":["fernkampf","schusswaffe",1,null],
+    "Lenrin":["magie","zauber",0,"feuer"],"Leomon":["nahkampf","klauen",0,null],"Leona":["nahkampf","speer",3,null],"Leonardo":["assassine","schwert",3,null],
+    "Leucrota":["nahkampf","schwert",2,null],"Levishark":["nahkampf","speer",3,null],"Lewis":["nahkampf","schwert",3,null],"Lexa":["fernkampf","schusswaffe",0,null],
+    "Leyla":["nahkampf","stab",2,"arkan"],"Liaje":["magie","zauber",3,"feuer"],"Libellus":["nahkampf","klauen",1,null],"Liberty":["fernkampf","schusswaffe",2,null],
+    "Lich":["magie","stab",3,"schatten"],"Lil’ Clout":["nahkampf","faeuste",0,null],"Lilim":["nahkampf","dolch",2,null],"Lilith":["nahkampf","speer",2,null],
+    "Liluth Xilric":["nahkampf","schwert",1,null],"Limm":["heiler","zauber",1,"licht"],"Lina":["magie","zauber",1,"feuer"],"Lion's Mother":["magie","stab",2,"arkan"],
+    "Liora":["magie","zauber",0,"licht"],"Liora Mondschein":["magie","stab",1,"licht"],"Liorra":["magie","zauber",1,"arkan"],"Lira":["nahkampf","schwert",2,null],
+    "Lira Schattenflug":["assassine","dolch",1,null],"Liriel":["nahkampf","faeuste",0,null],"Lirith":["magie","zauber",0,"feuer"],"Lisa":["fernkampf","schusswaffe",2,null],
+    "Lita":["magie","zauber",2,"feuer"],"Lithael":["nahkampf","speer",0,null],"Liumehl":["magie","zauber",1,"feuer"],"Livia":["nahkampf","hammer",3,null],
+    "Llanowar":["magie","zauber",1,"arkan"],"Lobberto Crustalino":["magie","zauber",2,"arkan"],"Lohat":["nahkampf","schwert",2,null],"Lok Than":["nahkampf","schwert",3,null],
+    "Loki":["nahkampf","faeuste",1,null],"Loom":["magie","zauber",0,"eis"],"Lord Balish":["nahkampf","schwert",3,null],"Lord Belqua":["magie","stab",1,"feuer"],
+    "Lord Lunaris":["fernkampf","schusswaffe",0,null],"Lord Mortivus":["magie","zauber",0,"eis"],"Lord Parmeggiano":["nahkampf","klauen",0,null],"Lord Schnauznase":["magie","zauber",0,"arkan"],
+    "Lord Stark":["nahkampf","faeuste",3,null],"Lord Vaeloryx Amarant":["nahkampf","schwert",1,null],"Lorena":["fernkampf","bogen",1,null],"Los Toecitos":["nahkampf","faeuste",1,null],
+    "Lotalku":["nahkampf","klauen",2,null],"Lotte Lance":["nahkampf","keule",2,null],"Love":["heiler","zauber",0,"licht"],"Lt Bones":["fernkampf","schusswaffe",2,null],
+    "Lt Kai Leng":["fernkampf","schusswaffe",2,null],"Lucien":["magie","zauber",0,"feuer"],"Lucien Beurreclair":["magie","zauber",0,"arkan"],"Lucinda":["magie","zauber",0,"schatten"],
+    "Lucius Coldgrave":["magie","zauber",0,"schatten"],"Lull":["heiler","zauber",0,"schatten"],"Lumbrak":["nahkampf","axt",1,null],"Lume Dovahr":["magie","zauber",0,"feuer"],
+    "Lumea":["magie","zauber",0,"gift"],"Lumen":["nahkampf","dolch",2,null],"Lumen Konstruktor":["nahkampf","faeuste",2,null],"Lumina":["magie","stab",1,"licht"],
+    "Lunablade":["nahkampf","schwert",2,null],"Lunara":["magie","zauber",1,"arkan"],"Lunara Drift":["magie","zauber",0,"licht"],"Lune":["magie","zauber",0,"blitz"],
+    "Lunessa":["magie","zauber",0,"feuer"],"Lust":["magie","zauber",0,"licht"],"Lustmolch":["magie","zauber",0,"feuer"],"Lutgardis Preserver of Dead":["nahkampf","sense",2,null],
+    "Luthor":["nahkampf","faeuste",2,null],"Luxariel":["magie","zauber",0,"feuer"],"Lyndra Dunkelglanz":["nahkampf","faeuste",2,null],"Lyo":["nahkampf","faeuste",1,null],
+    "Lyra":["nahkampf","schwert",3,null],"Lyraeth Vael":["magie","zauber",2,"arkan"],"Lyranael":["nahkampf","faeuste",3,null],"Lyrion":["nahkampf","instrument",0,null],
+    "Lyrna":["magie","zauber",1,"eis"],"Lysander":["assassine","dolch",0,null],"Lysara":["nahkampf","schwert",2,null],"Lysira":["assassine","dolch",1,null],
+    "Lyssa Steelheart":["fernkampf","kanone",3,null],"Lyssandra Vehl":["nahkampf","schwert",1,null],"Lyssara":["nahkampf","speer",2,null],"Maansrune":["nahkampf","faeuste",3,null],
+    "Macbeth":["nahkampf","hammer",3,null],"Mad Maniac":["nahkampf","klauen",3,null],"Madame Celestine Mondschein":["magie","zauber",0,"arkan"],"Madame Gigazilla":["nahkampf","klauen",2,null],
+    "Madame Lucindra":["magie","zauber",0,"arkan"],"Madness Rider":["nahkampf","schwert",3,null],"Madonkey":["magie","stab",0,"licht"],"Madonna":["assassine","dolch",0,null],
+    "Madrot":["nahkampf","faeuste",2,null],"Maelis Virelle":["magie","stab",0,"schatten"],"Maeltharion":["magie","zauber",1,"blitz"],"Maestro Cadenza":["magie","zauber",1,"arkan"],
+    "Magehoof":["nahkampf","axt",2,null],"Magina":["magie","zauber",1,"blitz"],"Magnor Redmaw":["fernkampf","kanone",3,null],"Maj Carter":["nahkampf","schwert",2,null],
+    "Maj Duston Clark":["fernkampf","kanone",3,null],"Makena":["magie","zauber",1,"schatten"],"Malagreth":["nahkampf","faeuste",2,null],"Malakar":["magie","stab",1,"eis"],
+    "Malakar Thorne":["nahkampf","klauen",2,null],"Malarik":["heiler","zauber",0,"licht"],"Malee Glanzfang":["nahkampf","hammer",1,null],"Malek the Devourer":["nahkampf","klauen",3,null],
+    "Malgorr":["nahkampf","axt",2,null],"Malira":["heiler","zauber",0,"feuer"],"Malphas":["assassine","klauen",1,null],"Malrik":["magie","zauber",1,"feuer"],
+    "Malrik Rotmaul":["heiler","klauen",0,"licht"],"Maltherion":["magie","zauber",1,"schatten"],"Malvozar Sweetblood":["nahkampf","keule",3,null],"Mamkred":["nahkampf","stab",3,"licht"],
+    "Mara":["magie","zauber",0,"arkan"],"Marcus":["nahkampf","speer",3,null],"Mariella Virell":["nahkampf","dolch",0,null],"Marina":["magie","zauber",2,"schatten"],
+    "Marion Vox":["nahkampf","schwert",2,null],"Maris":["magie","stab",1,"arkan"],"Marissa":["nahkampf","sense",2,null],"Marla":["nahkampf","axt",2,null],
+    "Marrow":["magie","zauber",0,"eis"],"Martin Rehn":["nahkampf","faeuste",0,null],"Mary Slayblade":["nahkampf","schwert",1,null],"Marzanna":["heiler","zauber",0,"licht"],
+    "Maskjaw":["assassine","speer",1,null],"Master Linelia":["nahkampf","schwert",0,null],"Matika":["nahkampf","faeuste",3,null],"Matrona":["magie","zauber",1,"schatten"],
+    "Mauler":["nahkampf","faeuste",3,null],"Maw":["nahkampf","klauen",0,null],"Maya":["fernkampf","bogen",2,null],"Mayor Leonis Dravahn":["nahkampf","klauen",2,null],
+    "Mazzikin":["nahkampf","schwert",2,null],"Mecharius":["magie","zauber",1,"arkan"],"Mechatron":["nahkampf","hammer",3,null],"Medic Matlat":["nahkampf","faeuste",2,null],
+    "Medivh":["magie","stab",1,"arkan"],"Medusa":["nahkampf","schwert",2,null],"Megabyte":["fernkampf","schusswaffe",2,null],"Megoosa":["nahkampf","klauen",0,null],
+    "Mehlach der Nachtbäcker":["nahkampf","keule",1,null],"Mei Hua":["heiler","zauber",1,"licht"],"Meira":["nahkampf","stab",0,"licht"],"Melancholy":["heiler","zauber",0,"licht"],
+    "Melanie Knox":["magie","zauber",1,"schatten"],"Meliara":["nahkampf","faeuste",2,null],"Melina":["magie","stab",1,"feuer"],"Melwynn":["nahkampf","faeuste",0,null],
+    "Mercy":["assassine","schwert",3,null],"Merlin":["magie","stab",1,"eis"],"Merman":["nahkampf","speer",1,null],"Metalicana":["nahkampf","klauen",3,null],
+    "Methusalem":["magie","zauber",0,"arkan"],"Mia":["magie","zauber",1,"schatten"],"Michael":["nahkampf","stab",2,"feuer"],"Michaela Trotz":["nahkampf","schwert",3,null],
+    "Michelangelo":["assassine","schwert",3,null],"Micro":["fernkampf","schusswaffe",3,null],"Midnight":["assassine","dolch",1,null],"Miette & Monsieur Molle":["nahkampf","klauen",2,null],
+    "Miko Pflaumenblüte":["nahkampf","klauen",0,null],"Milchor":["assassine","dolch",1,null],"Mildred Flufflegs":["nahkampf","klauen",2,null],"Milton":["nahkampf","schwert",3,null],
+    "Mimic":["nahkampf","klauen",2,null],"Mimiix":["magie","zauber",0,"arkan"],"Mindlove":["magie","zauber",1,"licht"],"Mindweaver":["magie","zauber",1,"licht"],
+    "Mindwire":["magie","zauber",2,"arkan"],"Minecrawler":["nahkampf","klauen",1,null],"Minerva":["magie","zauber",0,"arkan"],"Mino":["nahkampf","axt",3,null],
+    "Minzarella":["magie","zauber",0,"arkan"],"Mirabelle":["fernkampf","schusswaffe",0,null],"Miracle":["magie","zauber",3,"eis"],"Mirage":["nahkampf","dolch",1,null],
+    "Miranda":["nahkampf","faeuste",0,null],"Miranthra":["nahkampf","faeuste",1,null],"Mirava":["magie","zauber",0,"eis"],"Mirel":["assassine","dolch",0,null],
+    "Mirella":["nahkampf","schwert",1,null],"Mirran Crusader":["nahkampf","speer",3,null],"Mirrora":["magie","zauber",1,"arkan"],"Mirrorborn":["magie","zauber",2,"licht"],
+    "Mirrorz":["assassine","dolch",2,null],"Miss Behave":["magie","zauber",1,"eis"],"Miss Steele":["nahkampf","schwert",2,null],"Mistake":["nahkampf","klauen",0,null],
+    "Mister Glubsch":["nahkampf","stab",0,"arkan"],"Mister Grinwell":["magie","zauber",0,"arkan"],"Mistfalcon":["nahkampf","speer",2,null],"Mistress Zoey":["nahkampf","dolch",1,null],
+    "Miststalker":["fernkampf","schusswaffe",2,null],"Misty":["magie","stab",0,"feuer"],"Mitsuhiko":["nahkampf","faeuste",0,null],"Mjollnir":["nahkampf","axt",2,null],
+    "Mobile Craft M-I":["fernkampf","kanone",3,null],"Moby":["nahkampf","klauen",2,null],"Mogrosh":["nahkampf","stab",0,"arkan"],"Mogul Khan":["nahkampf","keule",3,null],
+    "Mohnia":["magie","zauber",1,"feuer"],"Mokalka":["nahkampf","klauen",3,null],"Moknar":["nahkampf","peitsche",3,null],"Molbaal":["magie","zauber",1,"feuer"],
+    "Molbologna":["nahkampf","klauen",0,null],"Molch":["fernkampf","schusswaffe",1,null],"Molgrath":["magie","zauber",0,"eis"],"Moloss":["magie","zauber",0,"schatten"],
+    "Molten Boar":["nahkampf","klauen",3,null],"Monarch Hawk":["nahkampf","klauen",2,null],"Mondzahn":["nahkampf","klauen",3,null],"Monk Hans":["nahkampf","schwert",0,null],
+    "Moonga":["nahkampf","axt",2,null],"Moonscythe":["nahkampf","sense",1,null],"Moonshade":["magie","stab",0,"schatten"],"Moontail":["magie","zauber",1,"eis"],
+    "Moorlight Mara":["heiler","zauber",0,"eis"],"Moosbert":["nahkampf","klauen",0,null],"Morak":["assassine","dolch",2,null],"Morana Moorhaar":["magie","zauber",0,"gift"],
+    "Morblat":["magie","zauber",0,"arkan"],"Mordax the Ripper":["fernkampf","kanone",3,null],"Mordiane Dornfeld":["nahkampf","sense",2,null],"Morgana":["magie","zauber",2,"blitz"],
+    "Morganna":["magie","stab",1,"schatten"],"Morgra":["nahkampf","klauen",2,null],"Morgrath":["magie","zauber",1,"arkan"],"Morgrin":["nahkampf","axt",2,null],
+    "Morkel":["nahkampf","faeuste",0,null],"Morphosis":["heiler","zauber",1,"licht"],"Morrah Aasmutter":["heiler","stab",1,"gift"],"Morthal":["nahkampf","faeuste",3,null],
+    "Morthrax":["nahkampf","faeuste",3,null],"Mortimer Haas":["nahkampf","stab",0,"arkan"],"Mortred":["magie","zauber",2,"feuer"],"Morvane":["magie","zauber",2,"arkan"],
+    "Morvath":["magie","zauber",3,"gift"],"Morvik":["nahkampf","klauen",0,null],"Morvina Silberlöffel":["magie","zauber",0,"arkan"],"Morvyn Redshroud":["assassine","klauen",2,null],
+    "Mossbart":["nahkampf","stab",2,"arkan"],"Mossis":["nahkampf","faeuste",1,null],"Mother Gravekiss":["magie","zauber",1,"arkan"],"Motte":["assassine","dolch",1,null],
+    "Mr Spuck":["nahkampf","faeuste",0,null],"Mummy":["magie","stab",1,"feuer"],"Munara":["magie","zauber",1,"eis"],"Mupfel":["nahkampf","faeuste",0,null],
+    "Murkavon":["nahkampf","faeuste",2,null],"Murya":["nahkampf","dolch",1,null],"Mushniedel":["nahkampf","faeuste",3,null],"Mutter Eibe":["nahkampf","keule",3,null],
+    "Mycorg":["nahkampf","faeuste",2,null],"Myrelith":["nahkampf","klauen",1,null],"Myriaclaw":["nahkampf","klauen",3,null],"Myrmidia":["magie","zauber",0,"arkan"],
+    "Myron":["nahkampf","klauen",0,null],"Myrthos":["nahkampf","faeuste",2,null],"Mysterio":["fernkampf","bogen",3,null],"Na'Vi":["nahkampf","faeuste",2,null],
+    "Nachflüsterer":["magie","zauber",0,"schatten"],"Nadir":["nahkampf","schwert",3,null],"Nael Deep":["nahkampf","klauen",0,null],"Naevra Stillbrand":["assassine","dolch",1,null],
+    "Nahtbald":["assassine","dolch",0,null],"Naida":["nahkampf","faeuste",0,null],"Namaru Nightborn":["magie","zauber",0,"schatten"],"Namora":["magie","zauber",2,"arkan"],
+    "Naotsugu":["nahkampf","schwert",3,null],"Nargol":["nahkampf","faeuste",0,null],"Narkesh":["nahkampf","faeuste",0,null],"Naryxia":["assassine","schwert",1,null],
+    "Narziss":["magie","zauber",0,"arkan"],"Naso":["nahkampf","klauen",2,null],"Natalie":["nahkampf","hammer",3,null],"Natsuki":["assassine","dolch",1,null],
+    "Nauthera":["magie","stab",1,"feuer"],"Nautilus":["nahkampf","klauen",3,null],"Nautiron":["nahkampf","faeuste",3,null],"Nazgul":["nahkampf","schwert",1,null],
+    "Nazuna":["fernkampf","bogen",2,null],"Neci":["nahkampf","sense",1,null],"Necron":["nahkampf","faeuste",1,null],"Nectargrave":["magie","zauber",1,"arkan"],
+    "Neige":["magie","zauber",0,"schatten"],"Nekhtaris":["nahkampf","sense",2,null],"Nekra":["magie","stab",2,"blitz"],"Nemamiah":["magie","zauber",1,"blitz"],
+    "Nemroluma":["nahkampf","sense",1,null],"Neniel":["nahkampf","klauen",1,null],"Neon Doom":["magie","stab",0,"licht"],"Neos":["nahkampf","faeuste",3,null],
+    "Neptarion":["nahkampf","speer",3,null],"Nereza Schweigefeder":["magie","zauber",0,"schatten"],"Nerithis":["nahkampf","klauen",0,null],"Nerivyn":["heiler","zauber",0,"licht"],
+    "Nero Cacaoa":["heiler","zauber",1,"licht"],"Neron":["nahkampf","schwert",3,null],"Neryth":["nahkampf","klauen",2,null],"Nessi":["nahkampf","faeuste",0,null],
+    "Nether":["magie","zauber",2,"feuer"],"Nevara":["nahkampf","klauen",2,null],"Nia":["nahkampf","faeuste",1,null],"Nibbin":["magie","zauber",0,"gift"],
+    "Nicky Furious":["fernkampf","schusswaffe",2,null],"Níðhild":["nahkampf","klauen",1,null],"Nightbane":["assassine","schwert",2,null],"Nightfang":["assassine","schwert",1,null],
+    "Nightflame":["magie","zauber",0,"feuer"],"Nightingale":["magie","zauber",0,"arkan"],"Nightmare":["nahkampf","faeuste",3,null],"Nightowl":["nahkampf","speer",1,null],
+    "Nightrax":["nahkampf","faeuste",3,null],"Nightswatch Guardian Crow":["nahkampf","schwert",2,null],"Nightwish":["assassine","dolch",0,null],"Nimblepaw":["nahkampf","klauen",0,null],
+    "Nimbus":["magie","zauber",1,"blitz"],"Nimue":["nahkampf","klauen",1,null],"Ninimini":["nahkampf","speer",2,null],"Nior Tonicveil":["magie","zauber",1,"arkan"],
+    "Nira":["fernkampf","schusswaffe",1,null],"Nixa":["nahkampf","schwert",1,null],"Nobbe":["magie","zauber",0,"arkan"],"Noctra Corviscourge":["magie","stab",0,"schatten"],
+    "Noir":["fernkampf","schusswaffe",0,null],"Nomad":["nahkampf","schwert",3,null],"Nortrom":["nahkampf","axt",3,null],"Nova":["fernkampf","schusswaffe",1,null],
+    "Noxim":["magie","zauber",1,"eis"],"Noyan":["nahkampf","faeuste",0,null],"Nuckelavee":["nahkampf","klauen",0,null],"Null-Forge Palatine":["fernkampf","kanone",3,null],
+    "Nullmourn":["nahkampf","schwert",0,null],"Number 68":["nahkampf","faeuste",3,null],"Nurgle":["nahkampf","schwert",1,null],"Nyara":["magie","zauber",1,"schatten"],
+    "Nyara Solenne":["nahkampf","faeuste",1,null],"Nyk Vildren":["magie","zauber",0,"licht"],"Nylith":["magie","zauber",0,"licht"],"Nyriss":["heiler","zauber",2,"schatten"],
+    "Nysera":["assassine","schwert",0,null],"Nysha":["magie","zauber",0,"arkan"],"Nyssa":["magie","stab",2,"schatten"],"Nyssara":["assassine","dolch",2,null],
+    "Nythra":["magie","zauber",1,"feuer"],"Nyx":["assassine","dolch",1,null],"Nyxa Crystalpact":["magie","zauber",2,"arkan"],"Nyxara":["magie","zauber",0,"arkan"],
+    "Nyxara Vesk":["assassine","dolch",1,null],"Oathbearer":["nahkampf","hammer",1,null],"Obliterator":["nahkampf","hammer",3,null],"Observer":["magie","zauber",3,"arkan"],
+    "Officer Elex":["fernkampf","schusswaffe",2,null],"Oghren":["nahkampf","axt",3,null],"Oghrim Bighammer":["nahkampf","hammer",3,null],"Oktavar Knochentakt":["magie","zauber",0,"schatten"],
+    "Oktopussa":["magie","zauber",0,"arkan"],"Olaf":["nahkampf","speer",2,null],"Old Kessrak":["fernkampf","schusswaffe",3,null],"Ombrelle Nahtmund":["magie","zauber",0,"schatten"],
+    "Omega M-300":["fernkampf","kanone",3,null],"One Zero Two":["nahkampf","speer",3,null],"Oneira":["magie","zauber",0,"arkan"],"Onyx":["assassine","dolch",0,null],
+    "Orbis":["magie","zauber",0,"licht"],"Orbitak":["nahkampf","faeuste",3,null],"Orina the Swift":["nahkampf","speer",1,null],"Orinex":["magie","zauber",2,"licht"],
+    "Orion":["nahkampf","schwert",3,null],"Orlana":["nahkampf","schwert",3,null],"Ornala":["assassine","dolch",0,null],"Orren Li":["assassine","dolch",0,null],
+    "Ortwin":["nahkampf","speer",2,null],"Oruk":["nahkampf","axt",3,null],"Orvel Grimhart":["nahkampf","faeuste",1,null],"Oskar Tausendblick":["nahkampf","klauen",0,null],
+    "Osonia":["nahkampf","hammer",2,null],"Ossek":["nahkampf","stab",0,"arkan"],"Ossuar":["fernkampf","schusswaffe",3,null],"Othturnuk":["nahkampf","schwert",2,null],
+    "Oumé":["nahkampf","faeuste",2,null],"Overlord":["magie","zauber",3,"schatten"],"Pacific Rim":["nahkampf","faeuste",3,null],"Pain":["nahkampf","schwert",3,null],
+    "Pan":["nahkampf","dolch",0,null],"Pandora":["fernkampf","schusswaffe",1,null],"Pantina":["nahkampf","faeuste",1,null],"Pantomas":["nahkampf","faeuste",0,null],
+    "Parker Wayne":["nahkampf","faeuste",1,null],"Passion":["magie","zauber",0,"schatten"],"Patience":["nahkampf","faeuste",1,null],"Pawn":["nahkampf","schwert",2,null],
+    "Peacemaker":["nahkampf","hammer",3,null],"Peacock":["heiler","zauber",0,"licht"],"Pebbles":["nahkampf","faeuste",3,null],"Pentaclops":["nahkampf","faeuste",2,null],
+    "Perla":["nahkampf","faeuste",2,null],"Petrus":["nahkampf","schwert",3,null],"Pfandfrau":["assassine","dolch",0,null],"Phaerl Torynore":["nahkampf","faeuste",1,null],
+    "Phantom":["magie","zauber",0,"eis"],"Pherrix":["magie","zauber",0,"schatten"],"Philip Marlowe":["fernkampf","schusswaffe",1,null],"Phyne":["nahkampf","schwert",1,null],
+    "Pikeheart":["nahkampf","peitsche",0,null],"Pinequill":["nahkampf","faeuste",3,null],"Ping":["nahkampf","sense",3,null],"Pinkleaf Glimmerzahn":["magie","stab",0,"arkan"],
+    "Pinktide":["nahkampf","klauen",1,null],"Pippa Federflick":["heiler","zauber",0,"licht"],"Pit Boss Garrak":["nahkampf","faeuste",2,null],"Piu Piu":["nahkampf","faeuste",0,null],
+    "PJ":["nahkampf","klauen",0,null],"Pockel":["nahkampf","faeuste",1,null],"Poffel":["nahkampf","faeuste",0,null],"Poisontouch":["nahkampf","schwert",3,null],
+    "Police Bot":["nahkampf","faeuste",3,null],"Polydeukes":["magie","zauber",2,"arkan"],"Polyforma PM":["fernkampf","schusswaffe",0,null],"Pooka":["nahkampf","klauen",1,null],
+    "Poroslav":["magie","zauber",1,"arkan"],"Porthos":["nahkampf","schwert",2,null],"Poxnora":["magie","zauber",2,"feuer"],"Pride":["magie","zauber",2,"blitz"],
+    "Pride Lumiere":["nahkampf","faeuste",0,null],"Priestess Viola":["heiler","zauber",0,"licht"],"Prince Charming":["nahkampf","faeuste",2,null],"Prince Dale":["nahkampf","schwert",3,null],
+    "Princess":["magie","stab",1,"feuer"],"Princess Anfalen":["fernkampf","bogen",1,null],"Princess Gemvein":["nahkampf","faeuste",0,null],"Princess Pride":["nahkampf","faeuste",1,null],
+    "Prism Leviathan":["magie","zauber",1,"licht"],"Prismash":["nahkampf","faeuste",3,null],"Probe Neun":["nahkampf","klauen",3,null],"Prof Noctwing":["magie","zauber",1,"arkan"],
+    "Prof Schnappnadel":["magie","zauber",0,"blitz"],"Professor Knabberich":["magie","zauber",0,"arkan"],"Professor Wiggle":["magie","zauber",0,"arkan"],"Prophet":["nahkampf","schwert",2,null],
+    "Psychomantis":["nahkampf","faeuste",2,null],"Psychovore":["magie","zauber",0,"blitz"],"Pudgrim":["nahkampf","klauen",0,null],"Punisher":["nahkampf","axt",3,null],
+    "Punktum":["nahkampf","axt",2,null],"Puppet Master":["magie","zauber",0,"schatten"],"Purity":["nahkampf","schwert",3,null],"Purzelwurm":["nahkampf","klauen",0,null],
+    "Pvt Deadman":["fernkampf","schusswaffe",2,null],"Pvt Facepalm":["fernkampf","schusswaffe",2,null],"Pvt Melinda":["fernkampf","schusswaffe",2,null],"Pvt Neverthere":["fernkampf","schusswaffe",3,null],
+    "Pyramid Head":["nahkampf","schwert",1,null],"Pyras":["nahkampf","faeuste",1,null],"Pyre Fyre":["nahkampf","faeuste",3,null],"Pyro Guardian":["nahkampf","schwert",3,null],
+    "Pyroclaw":["nahkampf","faeuste",2,null],"Pyrodrivus":["fernkampf","kanone",3,null],"Pyronomicon":["nahkampf","schwert",3,null],"Qamar ibn Sahir":["magie","zauber",0,"arkan"],
+    "Qiai":["nahkampf","faeuste",3,null],"Qrythalon":["nahkampf","klauen",3,null],"Quakehorn":["nahkampf","hammer",3,null],"Quartermaster Silas":["nahkampf","hammer",3,null],
+    "Quarzblossom":["magie","zauber",1,"arkan"],"Quecksilver":["nahkampf","schwert",3,null],"Queen Abyssalia":["nahkampf","speer",2,null],"Queen Fjorna":["nahkampf","faeuste",1,null],
+    "Queen Grolthar":["nahkampf","faeuste",0,null],"Queen Nykthara":["magie","zauber",0,"feuer"],"Queen Silverblood":["nahkampf","schwert",2,null],"Quill":["nahkampf","schwert",1,null],
+    "Quina":["nahkampf","speer",2,null],"Quinn":["magie","zauber",1,"licht"],"Quinton Waddleton":["nahkampf","klauen",0,null],"Qunya":["magie","zauber",1,"arkan"],
+    "Ra":["magie","stab",0,"licht"],"Raal":["magie","zauber",0,"feuer"],"Radegas der Braune":["magie","stab",2,"arkan"],"Ragar Hoofluck":["nahkampf","klauen",0,null],
+    "Ragetooth":["nahkampf","klauen",1,null],"Ragna Aschenfels":["nahkampf","faeuste",1,null],"Ragnar":["nahkampf","schwert",1,null],"Ragnar Ache":["nahkampf","dolch",1,null],
+    "Rahir":["nahkampf","axt",2,null],"Raid Captain Druzka":["nahkampf","schwert",3,null],"Raisin":["magie","stab",0,"arkan"],"Rakash":["nahkampf","faeuste",3,null],
+    "Raksh":["nahkampf","klauen",2,null],"Ralle":["nahkampf","faeuste",0,null],"Rampage":["fernkampf","kanone",3,null],"Ramses":["magie","stab",3,"arkan"],
+    "Raphael":["assassine","dolch",3,null],"Rapidkill":["assassine","dolch",2,null],"Raquel":["magie","zauber",1,"arkan"],"Rargath":["nahkampf","klauen",3,null],
+    "Rasca Blutbeere":["nahkampf","axt",2,null],"Rask":["nahkampf","faeuste",1,null],"Raskor":["assassine","dolch",0,null],"Ratatomb":["fernkampf","schusswaffe",2,null],
+    "Rattle-17":["nahkampf","schwert",3,null],"Ravena die Lesende":["magie","zauber",1,"feuer"],"Ravenia B":["nahkampf","schwert",1,null],"Ravenna Chainsong":["nahkampf","schwert",2,null],
+    "Raventhorn":["assassine","schwert",1,null],"Ravithel":["nahkampf","faeuste",2,null],"Rawmove":["nahkampf","faeuste",0,null],"Rax Venter":["nahkampf","klauen",2,null],
+    "Razka":["nahkampf","schwert",1,null],"Razorclaw":["assassine","dolch",0,null],"Red Reaper":["nahkampf","schwert",3,null],"Red Riding Hood":["nahkampf","schwert",2,null],
+    "Red XVIII":["nahkampf","faeuste",2,null],"Redcap":["nahkampf","axt",2,null],"Reefstalker":["nahkampf","klauen",1,null],"Regent Ash'Nera":["nahkampf","faeuste",3,null],
+    "Reinhold":["nahkampf","faeuste",1,null],"Renna Dorro":["fernkampf","bogen",2,null],"Retiarius":["nahkampf","speer",2,null],"Rex Sales":["nahkampf","klauen",0,null],
+    "Rex Salvage":["magie","zauber",3,"arkan"],"Reynald":["nahkampf","axt",3,null],"Rezarick":["nahkampf","schwert",2,null],"Rhaegor":["nahkampf","schwert",3,null],
+    "Rhage":["nahkampf","schwert",1,null],"Rhyas":["magie","zauber",1,"feuer"],"Rhyla":["assassine","dolch",1,null],"Rhyne":["assassine","dolch",2,null],
+    "Richelle Foy":["magie","zauber",0,"feuer"],"Rieze":["magie","zauber",0,"eis"],"Riffscale":["nahkampf","klauen",1,null],"Rifle Bot-Z":["fernkampf","schusswaffe",3,null],
+    "Rikar":["assassine","sense",1,null],"Riley":["nahkampf","schwert",2,null],"Rilo":["nahkampf","keule",3,null],"Rina Firefist":["nahkampf","faeuste",2,null],
+    "Riot":["nahkampf","faeuste",3,null],"Ripper":["nahkampf","faeuste",3,null],"Riptide":["assassine","schwert",2,null],"Rita Repulsa":["magie","stab",2,"arkan"],
+    "Roamin":["nahkampf","schwert",3,null],"Robin Hood":["fernkampf","bogen",1,null],"Robobob":["fernkampf","schusswaffe",3,null],"Robofighter":["fernkampf","kanone",3,null],
+    "Roc":["nahkampf","klauen",0,null],"Rochade":["magie","zauber",0,"arkan"],"Rocky":["nahkampf","faeuste",3,null],"Rogar Stonefist":["nahkampf","hammer",3,null],
+    "Rollo":["nahkampf","axt",2,null],"Rooftrellen":["nahkampf","faeuste",3,null],"Rosavelle Heartshade":["nahkampf","faeuste",0,null],"Rosavene":["magie","zauber",0,"arkan"],
+    "Rose":["nahkampf","schwert",2,null],"Roselyn":["assassine","klauen",0,null],"Rosi":["nahkampf","faeuste",0,null],"Rostkaiser":["nahkampf","stab",3,"blitz"],
+    "Rotheronis":["nahkampf","klauen",0,null],"Rothgor":["nahkampf","faeuste",3,null],"Roxy Rabenkralle":["nahkampf","klauen",1,null],"Roz":["heiler","zauber",1,"licht"],
+    "Rubina Sturmschwinge":["nahkampf","klauen",1,null],"Rubrael":["nahkampf","faeuste",3,null],"Ruby Ashen":["nahkampf","faeuste",1,null],"Ruby Hood":["fernkampf","bogen",2,null],
+    "Rugana":["nahkampf","dolch",2,null],"Rumbarrel":["nahkampf","faeuste",3,null],"Rumbel":["nahkampf","klauen",0,null],"Runeflame":["magie","stab",2,"feuer"],
+    "Runehand":["magie","zauber",0,"arkan"],"Runenhuhn":["magie","zauber",0,"arkan"],"Runeweaver":["magie","stab",2,"licht"],"Rustfang":["nahkampf","faeuste",3,null],
+    "Rusthook":["nahkampf","axt",1,null],"Rustrow":["nahkampf","peitsche",3,null],"Rusty":["nahkampf","faeuste",3,null],"Rusty Vargo":["nahkampf","peitsche",3,null],
+    "Ruthgal":["nahkampf","speer",3,null],"Rykal Windspeer":["nahkampf","speer",2,null],"Rylialle":["magie","stab",1,"arkan"],"Ryujin":["nahkampf","klauen",1,null],
+    "Ryuko Matoi":["nahkampf","dolch",2,null],"Ryze":["assassine","dolch",2,null],"Sabertooth":["nahkampf","klauen",1,null],"Sable":["magie","zauber",1,"feuer"],
+    "Sackmann":["assassine","dolch",1,null],"Sacrilegium":["magie","zauber",0,"eis"],"Safety Fuerst":["nahkampf","klauen",2,null],"Sahrek":["magie","zauber",0,"arkan"],
+    "Sam Fisher":["fernkampf","schusswaffe",2,null],"Samira":["nahkampf","schwert",3,null],"Samsuin":["nahkampf","dolch",2,null],"Samurai Shogun":["fernkampf","schusswaffe",3,null],
+    "Sanchez":["nahkampf","faeuste",1,null],"Sandman":["magie","zauber",1,"arkan"],"Sandwraith":["fernkampf","schusswaffe",2,null],"Sandy":["nahkampf","schwert",2,null],
+    "Sanguine":["nahkampf","speer",2,null],"Saphira":["magie","zauber",1,"feuer"],"Saphira Velin":["magie","zauber",0,"eis"],"Saquar":["nahkampf","faeuste",1,null],
+    "Saran":["heiler","zauber",3,"licht"],"Sarena":["nahkampf","faeuste",0,null],"Sareth":["nahkampf","speer",3,null],"Sareth Velon":["assassine","dolch",0,null],
+    "Sathor Vellari":["assassine","dolch",1,null],"Savage":["nahkampf","faeuste",0,null],"Scaenlan Merrigold":["magie","zauber",0,"schatten"],"Scale":["nahkampf","speer",1,null],
+    "Scalewager":["nahkampf","klauen",1,null],"Scar":["nahkampf","faeuste",2,null],"Scarebrood":["nahkampf","faeuste",3,null],"Scarecrow":["nahkampf","sense",1,null],
+    "Scarlet":["nahkampf","schwert",1,null],"Scarletta":["magie","zauber",0,"feuer"],"Scarwing":["nahkampf","faeuste",0,null],"Schacker":["assassine","klauen",0,null],
+    "Schattenfaust":["nahkampf","faeuste",2,null],"Schlickmutter":["heiler","stab",0,"gift"],"Schlinger":["magie","zauber",0,"feuer"],"Schlurbl":["magie","zauber",0,"gift"],
+    "Schmackes":["nahkampf","keule",0,null],"Schorf":["nahkampf","peitsche",1,null],"Scorpio":["fernkampf","schusswaffe",3,null],"Scorpion King":["nahkampf","klauen",3,null],
+    "Scox":["fernkampf","schusswaffe",3,null],"Scruffy":["nahkampf","klauen",1,null],"Scylla":["nahkampf","klauen",2,null],"Scytherider":["nahkampf","sense",0,null],
+    "Seargrin":["nahkampf","dolch",0,null],"Seeker":["nahkampf","schwert",2,null],"Seekermaw":["nahkampf","sense",3,null],"Segregator":["nahkampf","stab",3,"arkan"],
+    "Sekei":["fernkampf","bogen",1,null],"Selene Dusk":["nahkampf","schwert",1,null],"Selene Unicorn":["heiler","zauber",1,"licht"],"Selina":["nahkampf","schwert",1,null],
+    "Selira Dawnveil":["magie","zauber",0,"arkan"],"Selphie Rohice":["fernkampf","bogen",2,null],"Selthar":["fernkampf","schusswaffe",1,null],"Seluna":["magie","zauber",0,"licht"],
+    "Selune":["magie","zauber",0,"feuer"],"Selvara":["magie","zauber",0,"feuer"],"Sentinel":["nahkampf","schwert",2,null],"Sentinel Ark":["nahkampf","faeuste",3,null],
+    "Septunia":["nahkampf","faeuste",1,null],"Ser Aldros Varn":["nahkampf","schwert",3,null],"Ser Geekfried":["nahkampf","schwert",3,null],"Ser Siegfried":["nahkampf","schwert",3,null],
+    "Ser Starkens":["nahkampf","schwert",2,null],"Sera Nightglare":["assassine","dolch",0,null],"Seranis":["magie","zauber",1,"arkan"],"Seraphelle Duskwing":["nahkampf","faeuste",2,null],
+    "Seraphim Muffinier":["magie","zauber",0,"feuer"],"Seraphina":["nahkampf","speer",1,null],"Seraphine":["assassine","dolch",1,null],"Seraphine Mondknie":["assassine","dolch",1,null],
+    "Seraphis":["magie","stab",1,"arkan"],"Seraphyne":["magie","zauber",1,"feuer"],"Serene":["magie","zauber",1,"schatten"],"Seressa":["assassine","dolch",1,null],
+    "Sereth":["magie","zauber",0,"arkan"],"Seriel Morven":["nahkampf","schwert",3,null],"Serilith":["magie","zauber",0,"arkan"],"Seron":["nahkampf","schwert",0,null],
+    "Serpentis":["fernkampf","bogen",1,null],"Serqet":["magie","stab",0,"arkan"],"Serrah Kol":["assassine","dolch",0,null],"Serris":["assassine","dolch",0,null],
+    "Sethra":["nahkampf","klauen",1,null],"Sethrekh":["magie","stab",2,"blitz"],"Severiel":["magie","zauber",0,"arkan"],"Sgt Attin":["fernkampf","schusswaffe",3,null],
+    "Sgt Dreadnought":["nahkampf","peitsche",3,null],"Sgt Guny":["fernkampf","schusswaffe",1,null],"Sgt Hammer":["nahkampf","hammer",3,null],"Sgt Valfiel":["nahkampf","faeuste",3,null],
+    "Shaco":["nahkampf","dolch",1,null],"Shade":["nahkampf","schwert",2,null],"Shadow Fiend":["nahkampf","schwert",2,null],"Shadowbane":["nahkampf","hammer",3,null],
+    "Shadowflame":["magie","zauber",0,"licht"],"Shadowgrave":["nahkampf","klauen",0,null],"Shadowhunter":["fernkampf","schusswaffe",3,null],"Shadowmask":["assassine","stab",2,"schatten"],
+    "Shadowspectre":["magie","zauber",2,"feuer"],"Shadowvision":["fernkampf","schusswaffe",0,null],"Shael'Yn":["magie","zauber",0,"arkan"],"Shagath":["nahkampf","schwert",2,null],
+    "Shaiya":["nahkampf","schwert",3,null],"Shame":["heiler","zauber",0,"licht"],"Shanto":["assassine","schwert",1,null],"Sharko Beach":["nahkampf","klauen",0,null],
+    "Sharpshadow":["fernkampf","schusswaffe",1,null],"Sharza":["magie","stab",1,"arkan"],"Shellrider":["nahkampf","faeuste",0,null],"Shen":["assassine","schwert",1,null],
+    "Shira Windtail":["heiler","zauber",1,"licht"],"Shirarn":["nahkampf","klauen",3,null],"Shiro":["nahkampf","klauen",2,null],"Shirokami":["nahkampf","klauen",0,null],
+    "Shivers":["assassine","dolch",2,null],"Shiyome":["nahkampf","faeuste",1,null],"Shogunspirit":["nahkampf","schwert",3,null],"Shredder":["nahkampf","schwert",3,null],
+    "Shreek-9":["fernkampf","kanone",1,null],"Shroomgator":["nahkampf","klauen",2,null],"Sichelmutter":["nahkampf","sense",2,null],"Sieb":["assassine","dolch",1,null],
+    "Siechwart":["heiler","zauber",1,"gift"],"Sierra":["nahkampf","faeuste",2,null],"Sikuq Frostbane":["nahkampf","axt",3,null],"Silas":["nahkampf","schwert",3,null],
+    "Silencer":["nahkampf","stab",3,"schatten"],"Silent":["magie","zauber",1,"licht"],"Silent Noel":["assassine","dolch",0,null],"Silver Bullet":["assassine","dolch",2,null],
+    "Silverback":["nahkampf","klauen",1,null],"Silverfang":["fernkampf","schusswaffe",1,null],"Silvershade":["fernkampf","schusswaffe",2,null],"Silvio Aramant":["nahkampf","klauen",0,null],
+    "Silvio Egelschnitt":["assassine","dolch",0,null],"Simba":["nahkampf","axt",3,null],"Sindbad":["nahkampf","schwert",2,null],"Sindragosa":["nahkampf","klauen",3,null],
+    "Sir Ascelin":["nahkampf","schwert",3,null],"Sir Bors":["nahkampf","schwert",3,null],"Sir Crackemore":["nahkampf","schwert",1,null],"Sir Galahad":["nahkampf","schild",3,null],
+    "Sir Gawain":["nahkampf","schwert",3,null],"Sir Iwein":["nahkampf","schwert",3,null],"Sir Keie":["nahkampf","schild",3,null],"Sir Kist von Krach":["magie","zauber",2,"schatten"],
+    "Sir Lancelot":["nahkampf","schwert",3,null],"Sir Mordred":["nahkampf","schwert",3,null],"Sir Pudding":["nahkampf","klauen",0,null],"Sir Sonnenmut":["nahkampf","schwert",3,null],
+    "Sir Tristan":["nahkampf","schwert",2,null],"Sir Varrus":["nahkampf","schwert",3,null],"Siralune":["nahkampf","klauen",0,null],"Sirenya":["magie","zauber",1,"eis"],
+    "Sis Agatha Pike":["heiler","zauber",0,"licht"],"Sitilia":["magie","zauber",1,"arkan"],"Siva":["magie","zauber",1,"feuer"],"Sivatha":["magie","zauber",1,"arkan"],
+    "SK11":["nahkampf","faeuste",3,null],"Skarath":["nahkampf","klauen",0,null],"Skargath":["magie","zauber",3,"gift"],"Skeletor":["nahkampf","schwert",3,null],
+    "Skira":["nahkampf","speer",1,null],"Skittercrown":["nahkampf","klauen",2,null],"Skiv Talonflare":["nahkampf","klauen",1,null],"Skorath":["magie","zauber",1,"schatten"],
+    "Skorr":["nahkampf","speer",1,null],"Skrag":["nahkampf","axt",2,null],"Skrythrax":["nahkampf","klauen",3,null],"Skryx":["nahkampf","klauen",2,null],
+    "Skrzat":["nahkampf","axt",3,null],"Skyblade":["nahkampf","schwert",2,null],"Skybreaker":["fernkampf","schusswaffe",3,null],"Skynd":["nahkampf","sense",0,null],
+    "Skysplitter Strider":["assassine","dolch",1,null],"Skywolf":["nahkampf","klauen",0,null],"SL-32":["fernkampf","kanone",3,null],"Slaughterella":["magie","zauber",1,"arkan"],
+    "Slaver Drukkar":["fernkampf","bogen",2,null],"Sleipnir":["nahkampf","klauen",0,null],"Slick":["nahkampf","dolch",1,null],"Slippery Man":["nahkampf","faeuste",0,null],
+    "Slither":["nahkampf","schwert",3,null],"Slugger":["nahkampf","keule",1,null],"Slytheriss":["assassine","dolch",1,null],"Smash":["nahkampf","klauen",2,null],
+    "Smokie":["nahkampf","faeuste",0,null],"Snake":["magie","zauber",3,"arkan"],"Snarl":["nahkampf","keule",1,null],"Snikka":["assassine","dolch",1,null],
+    "Sofia":["magie","zauber",1,"arkan"],"Solace Pyros":["nahkampf","faeuste",0,null],"Solan Helios":["nahkampf","klauen",2,null],"Solara":["magie","stab",0,"arkan"],
+    "Solesta":["magie","zauber",0,"feuer"],"Solveil":["heiler","zauber",0,"licht"],"Soria Brandt":["nahkampf","faeuste",0,null],"Sorin Dragan":["fernkampf","schusswaffe",2,null],
+    "Souffleuse":["magie","zauber",0,"schatten"],"Soul Reaper":["nahkampf","sense",0,null],"Souleater":["nahkampf","klauen",2,null],"Souledge":["nahkampf","schwert",3,null],
+    "Soulhate":["magie","zauber",3,"feuer"],"Soulreaver":["magie","zauber",1,"feuer"],"Sovereign":["nahkampf","hammer",3,null],"Spectre":["nahkampf","faeuste",3,null],
+    "Speedfrenzy":["assassine","dolch",0,null],"Spiderwalker M-III":["fernkampf","kanone",3,null],"Spinebuster":["nahkampf","schwert",3,null],"Spitter":["nahkampf","faeuste",0,null],
+    "Splinter":["nahkampf","schwert",1,null],"Splinterarrow":["fernkampf","bogen",1,null],"Splitt":["assassine","dolch",2,null],"Splitter":["nahkampf","faeuste",3,null],
+    "Spor Vibesoda":["nahkampf","klauen",3,null],"Sporn":["nahkampf","keule",2,null],"Springer":["nahkampf","klauen",3,null],"Sprocket":["magie","zauber",1,"arkan"],
+    "Ssa'Rukk Deeptrail":["nahkampf","schwert",2,null],"Ssilraak":["magie","zauber",1,"arkan"],"Stachelmax":["nahkampf","axt",3,null],"Stalker":["fernkampf","schusswaffe",2,null],
+    "Stalkstride":["fernkampf","schusswaffe",3,null],"Stan":["magie","zauber",0,"arkan"],"Stan the Warlord":["nahkampf","schwert",3,null],"Star Guardian Nimbus":["magie","zauber",0,"arkan"],
+    "Static":["magie","zauber",0,"blitz"],"Statueli":["fernkampf","bogen",2,null],"Steam Machine":["nahkampf","faeuste",3,null],"Steamjaw":["nahkampf","faeuste",3,null],
+    "Steelclaw":["nahkampf","klauen",2,null],"Stellis":["magie","zauber",1,"schatten"],"Sting":["nahkampf","schwert",1,null],"Stone":["nahkampf","speer",3,null],
+    "Stone Cold":["nahkampf","klauen",3,null],"Stone Dragon":["nahkampf","klauen",3,null],"Stone Giant":["nahkampf","faeuste",3,null],"Stone Golem":["nahkampf","faeuste",3,null],
+    "Stoneforge":["heiler","zauber",3,"licht"],"Stonespire":["nahkampf","klauen",3,null],"Stoneveil":["magie","zauber",3,"eis"],"Storm":["nahkampf","schwert",2,null],
+    "Stormblade":["nahkampf","schwert",1,null],"Storyteller":["magie","zauber",1,"arkan"],"Stranger":["nahkampf","schwert",2,null],"Straylight":["fernkampf","schusswaffe",3,null],
+    "Striker":["fernkampf","kanone",3,null],"Sturla":["nahkampf","schwert",2,null],"Sturmina":["magie","zauber",0,"blitz"],"Stylekill":["nahkampf","stab",1,"schatten"],
+    "Suekh":["heiler","zauber",1,"eis"],"Sugar":["magie","zauber",0,"schatten"],"Suikazura":["nahkampf","schwert",3,null],"Summer":["nahkampf","peitsche",1,null],
+    "Sunahime":["nahkampf","faeuste",1,null],"Sunisa Sturmlotse":["nahkampf","klauen",1,null],"Sunwatch":["nahkampf","faeuste",0,null],"Sveinn":["nahkampf","hammer",1,null],
+    "Swantje Silberschwinge":["magie","zauber",0,"licht"],"Sweet Aggressiva":["nahkampf","faeuste",0,null],"Swiftshade":["nahkampf","faeuste",1,null],"Swiftstrike":["nahkampf","schwert",1,null],
+    "Switchblade":["nahkampf","schwert",2,null],"Swordfanatic Aseus":["nahkampf","schwert",1,null],"Swordfish IX":["nahkampf","schwert",3,null],"Swordmaster Yanya":["nahkampf","schwert",1,null],
+    "Sylinex":["assassine","dolch",1,null],"Syltharion":["assassine","dolch",1,null],"Sylva Highstakes":["nahkampf","faeuste",0,null],"Sylvanas Windrunner":["fernkampf","bogen",1,null],
+    "Sylvanis":["magie","stab",2,"arkan"],"Syndra":["magie","stab",1,"arkan"],"Szel":["nahkampf","faeuste",3,null],"Szex Scaleshield":["magie","stab",2,"arkan"],
+    "Szyrrak":["assassine","klauen",2,null],"Takeshi":["fernkampf","bogen",2,null],"Tala":["nahkampf","klauen",2,null],"Talinara":["nahkampf","schwert",1,null],
+    "Talizora":["nahkampf","faeuste",2,null],"Tallow":["magie","zauber",0,"feuer"],"Talon":["assassine","dolch",2,null],"Talya Schattenriss":["fernkampf","bogen",2,null],
+    "Talyra":["heiler","zauber",1,"licht"],"Tank":["fernkampf","kanone",3,null],"Tao":["magie","stab",0,"eis"],"Tarakor":["nahkampf","speer",1,null],
+    "Targosh":["fernkampf","bogen",1,null],"Tarsk":["nahkampf","speer",2,null],"Tassius":["nahkampf","faeuste",0,null],"Tata":["magie","zauber",0,"feuer"],
+    "Taurus":["fernkampf","bogen",1,null],"Techblade":["fernkampf","schusswaffe",2,null],"Teerblut":["nahkampf","faeuste",0,null],"Telinya":["nahkampf","schwert",2,null],
+    "Telthona":["magie","zauber",1,"schatten"],"Temperance":["heiler","zauber",0,"licht"],"Tempest":["nahkampf","faeuste",0,null],"Tendril":["magie","stab",3,"arkan"],
+    "Tentacula Divine":["magie","zauber",0,"arkan"],"Tentakulus":["nahkampf","klauen",3,null],"Tenzin":["magie","stab",0,"arkan"],"Tera":["nahkampf","faeuste",2,null],
+    "Terminator":["nahkampf","faeuste",3,null],"Terra":["nahkampf","faeuste",3,null],"Terrorblade":["assassine","schwert",3,null],"Tessa":["magie","zauber",2,"eis"],
+    "Thal'Zhar":["nahkampf","klauen",3,null],"Thalassia":["nahkampf","klauen",0,null],"Thalgar":["nahkampf","klauen",1,null],"Thalindra":["magie","zauber",0,"arkan"],
+    "Thalmer Ironaxe":["nahkampf","axt",3,null],"Thalric":["nahkampf","axt",3,null],"Thalrok":["nahkampf","speer",3,null],"Thamior":["nahkampf","schwert",2,null],
+    "Thanat":["fernkampf","schusswaffe",2,null],"Tharee":["nahkampf","axt",1,null],"Thargan":["nahkampf","axt",2,null],"Thargrim":["nahkampf","faeuste",2,null],
+    "Thargul":["fernkampf","armbrust",2,null],"Tharnika":["magie","zauber",2,"arkan"],"Tharnok":["magie","zauber",3,"gift"],"Tharok":["nahkampf","faeuste",3,null],
+    "Tharok the Hollow":["magie","zauber",0,"licht"],"Tharvox":["assassine","klauen",1,null],"Thaylara":["magie","zauber",0,"feuer"],"The D":["assassine","dolch",2,null],
+    "The Mask":["nahkampf","schwert",2,null],"The Mountain":["nahkampf","hammer",3,null],"Theffania":["heiler","zauber",0,"eis"],"Theon Graufreud":["fernkampf","bogen",1,null],
+    "Theriak":["nahkampf","keule",2,null],"Therius Pillenschieber":["nahkampf","faeuste",0,null],"Thildra":["magie","stab",1,"arkan"],"Thompson":["nahkampf","axt",2,null],
+    "Thor":["nahkampf","hammer",3,null],"Thorganna":["nahkampf","hammer",3,null],"Thorgara":["nahkampf","hammer",3,null],"Thorin":["magie","zauber",0,"licht"],
+    "Thorn":["nahkampf","faeuste",2,null],"Thorne Hollowgaze":["nahkampf","schwert",3,null],"Thornshade":["assassine","dolch",1,null],"Thorunn Herzhammer":["nahkampf","hammer",2,null],
+    "Thosch":["nahkampf","axt",1,null],"Thraxis":["nahkampf","klauen",2,null],"Thresh":["nahkampf","axt",3,null],"Thressa":["nahkampf","faeuste",2,null],
+    "Thrizala":["nahkampf","faeuste",3,null],"Thromli":["magie","stab",2,"arkan"],"Thron von Igzarak":["nahkampf","stab",0,"schatten"],"Thrya":["magie","stab",1,"arkan"],
+    "Thrysska":["nahkampf","klauen",2,null],"Thunder":["fernkampf","kanone",2,null],"Thunderhorn":["nahkampf","keule",1,null],"Thunderjaw":["nahkampf","speer",3,null],
+    "Thyra":["nahkampf","schwert",1,null],"Thyrisha":["nahkampf","stab",2,"eis"],"Tiamat":["nahkampf","klauen",3,null],"Tickett":["nahkampf","faeuste",0,null],
+    "Tidecaller":["nahkampf","speer",0,null],"Tidecrusher":["nahkampf","speer",2,null],"Tiefenvater":["nahkampf","klauen",2,null],"Tiffany Blaze":["nahkampf","faeuste",0,null],
+    "Tigress":["nahkampf","speer",1,null],"Tiklar":["nahkampf","klauen",1,null],"Tilda":["magie","stab",0,"arkan"],"Timeloss":["fernkampf","schusswaffe",1,null],
+    "Timeus":["nahkampf","schwert",3,null],"Tinkerwing":["magie","zauber",1,"arkan"],"Tiny":["nahkampf","keule",3,null],"Tirana":["nahkampf","speer",2,null],
+    "Tirion":["nahkampf","klauen",0,null],"Titan A-50":["fernkampf","kanone",3,null],"Titanius":["nahkampf","schwert",3,null],"Tiwyn Lancester":["nahkampf","faeuste",2,null],
+    "Tjark Nachtruf":["assassine","speer",1,null],"Toasty":["nahkampf","dolch",3,null],"Todjath":["nahkampf","klauen",2,null],"Toganis":["magie","zauber",0,"feuer"],
+    "Toko":["magie","zauber",1,"arkan"],"Tomahawk":["fernkampf","schusswaffe",3,null],"Tomebinder":["magie","zauber",3,"feuer"],"Tommy Rourke":["nahkampf","faeuste",0,null],
+    "Tömör":["magie","zauber",0,"licht"],"Tony Spark":["nahkampf","schwert",1,null],"Toothless":["nahkampf","klauen",1,null],"Topfer":["magie","zauber",0,"arkan"],
+    "Torgar":["nahkampf","peitsche",1,null],"Torrin":["magie","zauber",1,"feuer"],"Totemus":["heiler","zauber",0,"licht"],"Tralgant":["nahkampf","klauen",3,null],
+    "Trantor":["nahkampf","sense",1,null],"Travis":["nahkampf","axt",3,null],"Triangle":["nahkampf","schwert",3,null],"Trimon":["nahkampf","klauen",0,null],
+    "Trinity":["magie","zauber",0,"arkan"],"Tririath":["nahkampf","klauen",3,null],"Trish":["nahkampf","schwert",2,null],"Triss'Krr":["nahkampf","klauen",0,null],
+    "Triton":["nahkampf","speer",0,null],"Trixa":["magie","zauber",0,"schatten"],"Troedeloe":["nahkampf","faeuste",1,null],"Trude":["heiler","speer",0,"gift"],
+    "Trunkel":["nahkampf","faeuste",0,null],"Tungdril":["nahkampf","stab",3,"gift"],"Turboroll":["nahkampf","klauen",3,null],"Tuzer Bitterbelt":["nahkampf","hammer",3,null],
+    "Twitchblade":["nahkampf","schwert",1,null],"Two Coin":["magie","zauber",0,"arkan"],"Tynk":["magie","zauber",1,"arkan"],"Tyrael":["nahkampf","schwert",3,null],
+    "Tyrande":["fernkampf","bogen",1,null],"Udalf":["magie","stab",1,"feuer"],"Ug-Ugg":["nahkampf","keule",1,null],"Ugth'taok":["nahkampf","faeuste",2,null],
+    "Ukash":["nahkampf","klauen",2,null],"Ulfsaar":["nahkampf","sense",3,null],"Ulgur":["magie","zauber",1,"gift"],"Ulmira Leuchtfraß":["magie","zauber",0,"licht"],
+    "Ulrim":["nahkampf","axt",3,null],"Ulth":["magie","zauber",0,"schatten"],"Ultralisk":["nahkampf","klauen",0,null],"Umbra Seraph":["nahkampf","klauen",2,null],
+    "Umbros":["nahkampf","faeuste",3,null],"Undgutis Duschdas":["magie","zauber",0,"licht"],"Undying":["nahkampf","faeuste",3,null],"Unholy Fury":["magie","zauber",2,"feuer"],
+    "Urgash Flatterfang":["nahkampf","faeuste",0,null],"Urgoth":["magie","zauber",2,"arkan"],"Ursana":["nahkampf","faeuste",2,null],"Uther":["nahkampf","schwert",3,null],
+    "Uzzi":["magie","zauber",0,"arkan"],"V1L4":["fernkampf","schusswaffe",2,null],"Vacumor":["nahkampf","faeuste",3,null],"Vadash":["nahkampf","axt",2,null],
+    "Vader":["nahkampf","schwert",3,null],"Vaerion Nightbloom":["heiler","zauber",0,"schatten"],"Valakas":["nahkampf","klauen",3,null],"Valeheart":["nahkampf","schwert",3,null],
+    "Valeria":["magie","zauber",0,"licht"],"Valeria Ashcroft":["fernkampf","schusswaffe",2,null],"Valeria Bloodfang":["nahkampf","axt",1,null],"Valeria Cruz":["nahkampf","faeuste",1,null],
+    "Valgur Dampfkern":["fernkampf","kanone",3,null],"Valindra":["nahkampf","schwert",2,null],"Valira":["nahkampf","speer",0,null],"Valrik":["magie","stab",2,"feuer"],
+    "Valyra":["nahkampf","faeuste",1,null],"Vampiria":["assassine","speer",0,null],"Vane":["assassine","schwert",1,null],"Vareon":["nahkampf","schwert",0,null],
+    "Varima":["assassine","dolch",1,null],"Variska":["fernkampf","kanone",3,null],"Varka":["nahkampf","schwert",2,null],"Varkas Noct":["assassine","klauen",0,null],
+    "Varkessa":["magie","zauber",0,"arkan"],"Varkul One-Eye":["nahkampf","schwert",3,null],"Varkun":["nahkampf","faeuste",0,null],"Varrg-Mortis":["nahkampf","peitsche",3,null],
+    "Varrus":["nahkampf","schwert",3,null],"Vasdrotdir Undemshield":["nahkampf","axt",3,null],"Vashlon Haesslon":["assassine","dolch",2,null],"Vashtara":["magie","stab",1,"feuer"],
+    "Vask":["magie","zauber",0,"arkan"],"Vasko Škraban":["nahkampf","schwert",1,null],"Vax'Lita":["nahkampf","axt",2,null],"Vee Valor":["magie","zauber",0,"licht"],
+    "Veit Dali":["heiler","zauber",1,"licht"],"Vel'Shara":["nahkampf","faeuste",1,null],"Vel'Zhara":["assassine","dolch",1,null],"Vela Chrysal":["magie","zauber",0,"licht"],
+    "Velanis":["assassine","dolch",1,null],"Velanya":["assassine","dolch",1,null],"Velda":["nahkampf","schwert",1,null],"Velmara":["nahkampf","schwert",1,null],
+    "Velmira":["magie","zauber",0,"licht"],"Velmor Krein":["magie","zauber",0,"eis"],"Veloria Spinblade":["assassine","dolch",1,null],"Velouria Gleamcoil":["heiler","zauber",1,"licht"],
+    "Velthara":["nahkampf","klauen",0,null],"Velthira":["magie","stab",1,"blitz"],"Velthra":["nahkampf","klauen",1,null],"Velthraxis":["magie","zauber",1,"schatten"],
+    "Velvet Assassin":["assassine","dolch",2,null],"Velveta":["assassine","klauen",1,null],"Velvra":["magie","zauber",0,"feuer"],"Velyra Morthaen":["magie","zauber",1,"schatten"],
+    "Venomkiss":["assassine","dolch",1,null],"Venyssa":["nahkampf","faeuste",1,null],"Verdant Spike":["nahkampf","hammer",3,null],"Veredon":["nahkampf","faeuste",2,null],
+    "Veridian":["fernkampf","schusswaffe",0,null],"Verrik":["assassine","dolch",0,null],"Vertessa":["nahkampf","schwert",3,null],"Vesha Mal'kira":["magie","zauber",0,"schatten"],
+    "Vespara":["nahkampf","faeuste",1,null],"Vesper":["heiler","zauber",0,"schatten"],"Vesper Nightlance":["fernkampf","schusswaffe",3,null],"Vetrova":["nahkampf","sense",1,null],
+    "Vex Payload":["fernkampf","kanone",2,null],"Vexa":["magie","zauber",0,"schatten"],"Vexblade":["nahkampf","faeuste",1,null],"Vexeria":["nahkampf","schwert",2,null],
+    "Vexor":["fernkampf","schusswaffe",3,null],"Veyla":["heiler","zauber",0,"feuer"],"Veyra":["magie","zauber",1,"feuer"],"Veyra Dornwind":["nahkampf","klauen",1,null],
+    "Vezar":["magie","zauber",0,"licht"],"Vhyssra die Vielmündige":["magie","zauber",0,"schatten"],"Vi":["fernkampf","schusswaffe",1,null],"Victor":["nahkampf","schwert",3,null],
+    "Viktor Frankenstein":["magie","zauber",0,"arkan"],"Viktor Shadowsmith":["nahkampf","klauen",0,null],"Vilemaw":["nahkampf","klauen",3,null],"Vilesoul":["magie","zauber",1,"schatten"],
+    "Vilore":["nahkampf","faeuste",0,null],"Vince Valor":["magie","zauber",0,"arkan"],"Vincent Velocite":["magie","zauber",0,"eis"],"Vindicator":["fernkampf","kanone",3,null],
+    "Violar":["magie","zauber",2,"eis"],"Violet":["nahkampf","faeuste",1,null],"VIP Wal":["magie","zauber",0,"arkan"],"Viper":["nahkampf","faeuste",3,null],
+    "Vira":["nahkampf","hammer",3,null],"Virelux":["nahkampf","klauen",1,null],"Virethra":["heiler","zauber",1,"licht"],"Virexya":["magie","zauber",1,"arkan"],
+    "Visceral Host":["nahkampf","klauen",0,null],"Viscula":["nahkampf","klauen",2,null],"Vivienne":["nahkampf","schwert",1,null],"Vixen":["magie","zauber",1,"eis"],
+    "Vladimar HR":["nahkampf","faeuste",0,null],"Voidshard":["magie","zauber",3,"blitz"],"Voidwalker":["magie","stab",1,"arkan"],"Voidweaver":["magie","stab",1,"arkan"],
+    "Volcanoth":["nahkampf","klauen",3,null],"Voliwolf":["nahkampf","klauen",1,null],"Volt Skyscale":["assassine","dolch",1,null],"Voodoo Jester":["magie","zauber",1,"schatten"],
+    "Vor'Zagh":["nahkampf","faeuste",3,null],"Vorath":["nahkampf","klauen",3,null],"Vorg":["nahkampf","klauen",3,null],"Vorgnar":["nahkampf","klauen",0,null],
+    "Vorka":["nahkampf","axt",2,null],"Vorogon":["nahkampf","keule",3,null],"Vorrin":["magie","zauber",2,"blitz"],"Vorro":["fernkampf","schusswaffe",0,null],
+    "Vortex Carnelis":["nahkampf","klauen",3,null],"Vortex Dancer":["assassine","dolch",1,null],"Vortex-01":["fernkampf","schusswaffe",2,null],"Vox":["assassine","dolch",1,null],
+    "Vragna":["fernkampf","schusswaffe",1,null],"Vraska":["nahkampf","klauen",2,null],"Vrax Xil":["heiler","zauber",0,"licht"],"Vrenna Goldbiss":["nahkampf","faeuste",1,null],
+    "Vul'Raka":["nahkampf","peitsche",1,null],"Vurza":["magie","zauber",0,"feuer"],"VX88":["fernkampf","schusswaffe",2,null],"Vynaera":["nahkampf","klauen",2,null],
+    "Vynara":["nahkampf","faeuste",2,null],"Vynwyn":["magie","zauber",0,"eis"],"Vyrax":["assassine","dolch",0,null],"Vyrmaul":["nahkampf","klauen",2,null],
+    "Wailing Forge":["nahkampf","hammer",1,null],"Wailingmist":["heiler","zauber",0,"eis"],"War":["nahkampf","schwert",3,null],"War Druid":["magie","stab",3,"arkan"],
+    "War Drummer Talka":["nahkampf","faeuste",1,null],"War Golem":["nahkampf","schwert",3,null],"War Machine":["nahkampf","peitsche",3,null],"Warbeast":["nahkampf","schwert",3,null],
+    "Warbell":["nahkampf","faeuste",3,null],"Warchief Gralka":["nahkampf","axt",2,null],"Warpriest":["nahkampf","hammer",3,null],"Wartusk":["nahkampf","keule",2,null],
+    "Watschi":["magie","zauber",0,"feuer"],"Wayward":["magie","zauber",0,"arkan"],"Weizenbert":["nahkampf","klauen",0,null],"Westwing":["nahkampf","faeuste",0,null],
+    "Whisperfen":["assassine","dolch",0,null],"Whispering Wraith":["magie","stab",1,"schatten"],"Whispersting":["assassine","dolch",0,null],"Whisperwind":["magie","stab",0,"licht"],
+    "White Wing":["nahkampf","schwert",1,null],"Widowmaker":["fernkampf","schusswaffe",2,null],"Wight":["nahkampf","schwert",2,null],"Wildfire":["magie","zauber",2,"blitz"],
+    "Wildheart":["nahkampf","keule",2,null],"Wildspark":["nahkampf","faeuste",1,null],"William Wallace":["nahkampf","schwert",2,null],"Wimmel":["nahkampf","klauen",0,null],
+    "Windstrider":["fernkampf","bogen",2,null],"Winion":["magie","zauber",0,"schatten"],"Winterblossom":["magie","zauber",0,"feuer"],"Wise":["magie","zauber",2,"feuer"],
+    "Witch Doctor":["magie","zauber",2,"arkan"],"Witch King":["nahkampf","schwert",3,null],"Witch Misa":["magie","zauber",1,"arkan"],"Witchblade":["nahkampf","schwert",1,null],
+    "Witchi Tigri":["magie","zauber",2,"arkan"],"Wolfcaller":["magie","zauber",2,"eis"],"Wolfdancer":["magie","zauber",0,"eis"],"Wolfheart":["nahkampf","schwert",2,null],
+    "Wonder":["magie","zauber",1,"arkan"],"Worlddestroyer Illada":["magie","zauber",2,"feuer"],"Wraith":["magie","zauber",2,"schatten"],"Wrath":["nahkampf","schwert",2,null],
+    "Wundenflor Herzschweif":["magie","zauber",0,"arkan"],"Wurggart":["nahkampf","klauen",0,null],"Wurschti":["nahkampf","schwert",3,null],"Wurzel":["assassine","axt",2,null],
+    "Wurzelbund":["heiler","zauber",1,"licht"],"Wyatt":["nahkampf","dolch",2,null],"X'Toph Kolomb'rax":["magie","zauber",2,"arkan"],"Xal'Thara":["magie","zauber",0,"licht"],
+    "Xal'thrix":["nahkampf","klauen",2,null],"Xandir":["magie","stab",2,"blitz"],"Xandrix":["magie","stab",1,"arkan"],"Xara":["nahkampf","klauen",2,null],
+    "Xarok":["fernkampf","schusswaffe",0,null],"Xarthus":["magie","zauber",0,"blitz"],"Xavier":["nahkampf","schwert",3,null],"Xel'Varon":["magie","zauber",2,"arkan"],
+    "Xel'Vorr":["nahkampf","klauen",2,null],"Xena":["nahkampf","axt",2,null],"Xeraxis":["nahkampf","klauen",1,null],"Xha'Veth":["nahkampf","klauen",2,null],
+    "Xira":["assassine","schwert",1,null],"Xix":["nahkampf","klauen",2,null],"Xochiquibana":["magie","zauber",0,"arkan"],"Xondir":["magie","stab",1,"arkan"],
+    "XR-KAROT-01":["nahkampf","faeuste",3,null],"Xuyara":["nahkampf","stab",1,"licht"],"Xy’rel of the Abyss":["magie","zauber",0,"eis"],"Xynthera":["magie","zauber",0,"arkan"],
+    "Xyra":["nahkampf","schwert",2,null],"XYZ-9000":["nahkampf","faeuste",3,null],"Yaezakura":["nahkampf","speer",3,null],"Yamikani":["fernkampf","kanone",3,null],
+    "Yargad Coalfoot":["nahkampf","hammer",3,null],"Yasuo Windthrift":["nahkampf","schwert",1,null],"Yayashin":["fernkampf","bogen",1,null],"Yilvina":["assassine","dolch",1,null],
+    "Ylvana":["fernkampf","bogen",1,null],"Ymir":["nahkampf","klauen",1,null],"Ynara":["nahkampf","speer",1,null],"Yntuscyra":["nahkampf","schwert",2,null],
+    "Yoshida":["nahkampf","schwert",1,null],"Yoshio Itoi":["nahkampf","faeuste",0,null],"Yrgrim":["nahkampf","stab",3,"feuer"],"Yrsa Stillschwinge":["nahkampf","keule",1,null],
+    "Yskel":["magie","zauber",0,"schatten"],"Yulivee":["fernkampf","bogen",2,null],"Yuno Vintari":["assassine","dolch",3,null],"Yuuri Shadowhand":["nahkampf","schwert",1,null],
+    "Zack":["nahkampf","schwert",2,null],"Zagruassihz":["nahkampf","klauen",3,null],"Zahariel":["nahkampf","axt",3,null],"Zahir Marketing":["magie","zauber",2,"feuer"],
+    "Zahira Bloodmoon":["nahkampf","axt",2,null],"Zalithar":["magie","zauber",0,"arkan"],"Zalrath":["fernkampf","schusswaffe",2,null],"Zaltheris":["nahkampf","faeuste",1,null],
+    "Zamriel":["nahkampf","faeuste",0,null],"Zapata":["fernkampf","schusswaffe",0,null],"Zapfer":["nahkampf","faeuste",0,null],"Zaphyra":["magie","zauber",0,"eis"],
+    "Zara":["magie","stab",0,"arkan"],"Zarco":["assassine","schwert",1,null],"Zargron":["nahkampf","axt",2,null],"Zari":["magie","zauber",1,"arkan"],
+    "Zarixx":["nahkampf","klauen",0,null],"Zarlak Coffeecrush":["nahkampf","klauen",1,null],"Zarynthra":["magie","stab",1,"feuer"],"Zaryon":["magie","stab",3,"eis"],
+    "Zaza Stardust":["magie","zauber",0,"arkan"],"Zé Krawall":["nahkampf","faeuste",0,null],"Zed":["assassine","schwert",2,null],"Zelda":["fernkampf","bogen",1,null],
+    "Zelkor":["nahkampf","klauen",0,null],"Zelvaira":["nahkampf","peitsche",1,null],"Zelyra":["assassine","dolch",1,null],"Zen":["nahkampf","faeuste",1,null],
+    "Zenith":["heiler","zauber",1,"licht"],"Zenthros":["nahkampf","hammer",3,null],"Zephiroth":["nahkampf","faeuste",3,null],"Zephron":["nahkampf","faeuste",0,null],
+    "Zephyr":["fernkampf","schusswaffe",1,null],"Zephyros":["nahkampf","klauen",2,null],"Zeronis Prime":["fernkampf","kanone",3,null],"ZeroOne":["assassine","schwert",2,null],
+    "Zeto Kaiman":["magie","zauber",0,"feuer"],"Zeus":["magie","zauber",0,"blitz"],"Zharok":["nahkampf","klauen",3,null],"Zherak":["fernkampf","schusswaffe",1,null],
+    "Zianyn":["nahkampf","schwert",3,null],"Zilli":["nahkampf","speer",1,null],"Zirkelmaul":["nahkampf","speer",0,null],"Zitrakthul":["nahkampf","dolch",0,null],
+    "Zizzik":["magie","zauber",0,"arkan"],"Znake":["nahkampf","klauen",1,null],"Zoey":["fernkampf","schusswaffe",1,null],"Zöllner":["magie","stab",3,"schatten"],
+    "Zor'Ghul":["magie","zauber",0,"eis"],"Zor'ka":["nahkampf","faeuste",1,null],"Zorath":["nahkampf","klauen",0,null],"Zorvix":["nahkampf","klauen",1,null],
+    "Zorya Kestrel":["fernkampf","bogen",1,null],"Zul'Zakar":["magie","stab",1,"gift"],"Zuleika Nachtkrämer":["heiler","zauber",0,"feuer"],"Zunder":["fernkampf","kanone",1,null],
+    "Zura Shieldbelt":["nahkampf","faeuste",3,null],"Zygmunt Vlekk":["assassine","dolch",0,null],"Zylara":["assassine","dolch",1,null],"Zynera":["nahkampf","klauen",1,null],
+    "Zynxi":["nahkampf","klauen",0,null],"Zyra'Kash":["nahkampf","faeuste",1,null],"Zyretha":["magie","zauber",2,"feuer"],"Zyrix":["nahkampf","klauen",0,null],
+    "Zytheron":["nahkampf","faeuste",3,null]
+  };
   // >>> ENDE GENERIERT: kampfrollen
+  // KAMPFART-NACHTRAG (30.12.): einmal je Motor in die Tabellen oben gemischt, damit alle Leser (82-02, 46-16, 61-22) dasselbe sehen.
+  // Ohne Umschlag-Feld passiert nichts, laufende Spielstaende rechnen bit-gleich. `kampfartEigen` sind Figuren neuer Spiele, die
+  // ihre Kampfart selbst im Spielstand tragen (Werkstatt, Player.kampfart); Handeintraege oben gehen immer vor.
+  (function mischeKampfart(){
+    const f=(echterKader&&echterKader.formatByDisciplineId)||{};
+    const quellen=[f.kampfartNachtrag==="an"?KAMPFNACHTRAG:null,f.kampfartEigen||null];
+    for(const q of quellen){
+      if(!q)continue;
+      for(const n of Object.keys(q)){
+        if(Object.prototype.hasOwnProperty.call(KAMPFROLLEN,n))continue;
+        KAMPFROLLEN[n]=[q[n][0],q[n][1]];
+        KAMPFRUESTUNG[n]=q[n][2];
+        if(q[n][3])KAMPFELEMENT[n]=q[n][3];
+      }
+    }
+  })();
   let KERN_ROLLEN_HEBEL=null;
   function arenaKernRollenHebel(r){ const vorher=KERN_ROLLEN_HEBEL; KERN_ROLLEN_HEBEL=(r==="alt"||r==="neu")?r:null; return vorher; }
   function kampfRollenAktiv(){
@@ -13565,6 +14185,79 @@ function hypot(...werte) {
   function chaStoss(u,ziel){ const e=chaStand.get(u); if(!e)return 1; let f=1+(e.agg-50)/CHA.wesen.stossAgg; if(e.folgt&&e.an==="jagd"&&e.beute===ziel)f*=1.5; return f; }
   // Name -> Zahl fuer den Wurf (Laeufer haben keine feste Kaempfer-Nummer)
   function chaNamenZahl(n){ let h=0; const s=String(n||""); for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))|0; return h; }
+  // ==================== CHARAKTER: ALLE NEUN WERTE (30.12., Chris: "Prio"): WER SIND SIE, UND WAS TUN SIE DESHALB ====================
+  // Regel: docs/regeln/charakter-anweisungen.md (Abschnitt "Neun Werte"). Gemeinsamer Baustein, je Disziplin ein kleiner Anschluss (heute nur TDM, 82-01/82-02/82-05).
+  // GRUNDREGEL (persoenlichkeit-kern): Persoenlichkeit bestimmt, WAS jemand tut, nie WIE GUT. Also nur Entscheidungen (Ziel, Abdrehen, Zoegern, Prahlen, Decken, Dreck), keine Zahl auf Wucht oder Deckung.
+  // AGG, TEA, PRO wirken schon ueber 20-06 (Angreifen/Rempeln, Schuetzen/Heilen, Folgen). Neu: EHR, NER, FAI, LOY, RAM, FUE.
+  // Stempel: Umschlag `charakterNeun` (nur Spiele, die damit angelegt wurden). Ohne ihn ist jeder Zuschlag 0 und jeder Faktor 1. Zufall nur ueber den Wuerfel des Gefechts (kein rr()).
+  const CHN=Object.freeze({
+    auffaellig:0.26,          // ab 63 bzw. unter 37 (wie PERSOENLICHKEIT_AUFFAELLIG)
+    ziel:Object.freeze({ehr:0.6, ram:0.55, fai:0.35, faiWankt:0.4, fue:0.45}),
+    fuehrerNah:180,           // px: nur wer den Anfuehrer neben sich hat, hoert ihn
+    rueckzug:Object.freeze({ner:0.35, loy:0.3, ehr:0.2}),
+    zoegern:Object.freeze({p:0.3, pause:6, druckStand:0.5, druckNah:140}),
+    pose:Object.freeze({p:0.45, pause:24}),
+    schutz:Object.freeze({loy:0.6, freund:0.4}),
+    dreck:Object.freeze({fai:0.3, agg:0.1, pro:0.1}),
+    melden:3                  // hoechstens eine Entscheidungs-Meldung alle 3 Takte im ganzen Gefecht (weniger hektisch)
+  });
+  function chaNeunAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.charakter==="neu"&&f.charakterNeun==="neu"; }
+  const chaNeunStand=new WeakMap();   // Figur -> {z, zoegerBis, stehtTakt, gemeldet}
+  let chaNeunLetzte=-99;
+  const chaNeunStart=()=>{ chaNeunLetzte=-99; };
+  function chaNeunSetzen(u,p){
+    if(!chaNeunAn())return null;
+    const z={}; for(const k of ["AGG","PRO","EHR","NER","FAI","LOY","TEA","RAM","FUE"])z[k]=Math.max(-1,Math.min(1,(chaWert(p,k)-50)/50));
+    const e={z, zoegerBis:0, poseBis:0, stehtTakt:-1, gemeldet:new Set()}; chaNeunStand.set(u,e); return e;
+  }
+  const chaNeunVon=(u)=>chaNeunStand.get(u)||null;
+  // WARTET AUF DIE ANDEREN (+) ODER RENNT ALLEIN LOS (-): fuer das Sammeln vor dem Angriff (eigener Auftrag), -1..1.
+  function chaNeunWartet(u){ const e=chaNeunStand.get(u); if(!e)return 0; const z=e.z; return Math.max(-1,Math.min(1,(z.TEA+z.PRO+0.5*z.FUE-z.AGG-z.EHR-0.5*z.RAM)/3)); }
+  // Wer fuehrt: die auffaellig fuehrungsstarke Figur derselben Seite (stehend), sonst niemand. `lebt` sagt, wer noch steht.
+  function chaNeunFuehrer(seite){
+    let best=null, bw=CHN.auffaellig;
+    for(const u of seite){ const e=chaNeunStand.get(u); if(e&&e.z.FUE>=bw){ bw=e.z.FUE; best=u; } }
+    return best;
+  }
+  // ZIELWAHL: Zuschlag je Anlass. `l` = {angeschlagen 0..1, stern 0..1, meute (Mitspieler schon dran), wankt, gerufen (Ziel des Anfuehrers in der Naehe)}.
+  function chaNeunZiel(u,l){
+    const e=chaNeunStand.get(u); if(!e)return null;
+    const z=e.z, W=CHN.ziel;
+    const ehrgeiz=l.angeschlagen>0.5?W.ehr*Math.max(0,z.EHR)*l.angeschlagen:0;                  // Ehrgeizige wollen den Abschluss
+    const rampe=W.ram*z.RAM*(l.stern-0.5);                                                     // Rampenlicht sucht den Staerksten, die Scheuen meiden ihn
+    const fair=-W.fai*z.FAI*Math.min(2,l.meute)-(l.wankt?W.faiWankt*z.FAI:0);                  // faire stuerzen sich nicht zu dritt auf einen, unfaire gern
+    const fuehrt=l.gerufen?W.fue*(0.6+0.4*Math.max(0,(z.TEA+z.PRO)/2)):0;                      // "Auf den da!"
+    return {u:ehrgeiz+rampe+fair+fuehrt, teile:{ehrgeiz, rampe, fair, fuehrt}};
+  }
+  // ABDREHEN: Faktor auf die Schwelle, ab der man sich zurueckzieht (>1 = frueher). Nervoese frueher; Treue bleiben bei ihren Leuten, Ehrgeizige noch etwas laenger.
+  function chaNeunRueckzug(u,kamerad){
+    const e=chaNeunStand.get(u); if(!e)return 1;
+    const z=e.z, R=CHN.rueckzug;
+    return (1-R.ner*z.NER)*(kamerad?1-R.loy*Math.max(0,z.LOY):1)*(1-R.ehr*Math.max(0,z.EHR));
+  }
+  // ZOEGERN: nervoese Figuren unter Druck verlieren manchmal einen Zug (Schwaeche).
+  function chaNeunZoegert(u,t,druck,wurf){
+    const e=chaNeunStand.get(u); if(!e||!druck||t<=e.zoegerBis||e.z.NER>-CHN.auffaellig)return false;
+    if(wurf>=CHN.zoegern.p*-e.z.NER)return false;
+    e.zoegerBis=t+CHN.zoegern.pause; e.stehtTakt=t; return true;
+  }
+  // PRAHLEN: Rampenlicht-Typen lassen sich nach einem Ausschalten feiern und setzen den naechsten Zug aus (Profis eher nicht).
+  function chaNeunPose(u,t,wurf){
+    const e=chaNeunStand.get(u); if(!e||e.z.RAM<CHN.auffaellig||t<=e.poseBis)return false;
+    if(wurf>=CHN.pose.p*e.z.RAM*(1-0.5*Math.max(0,e.z.PRO)))return false;
+    e.stehtTakt=t+1; e.poseBis=t+CHN.pose.pause; return true;
+  }
+  const chaNeunSteht=(u,t)=>{ const e=chaNeunStand.get(u); return !!e&&e.stehtTakt===t; };
+  // DECKEN: Treue werfen sich eher dazwischen, erst recht fuer Freunde.
+  function chaNeunSchutz(u,freund){ const e=chaNeunStand.get(u); if(!e)return 1; const l=e.z.LOY; return Math.max(0.4,1+CHN.schutz.loy*l+(freund?CHN.schutz.freund*Math.max(0,l):0)); }
+  // DRECK: Zuschlag auf die Foul-Neigung (Fairness vor allem).
+  function chaNeunDreck(u){ const e=chaNeunStand.get(u); if(!e)return 0; const D=CHN.dreck; return -D.fai*e.z.FAI+D.agg*e.z.AGG-D.pro*e.z.PRO; }
+  // MELDUNG fuer die Anzeige: je Figur und Anlass einmal je Spiel, hoechstens alle `melden` Takte (ausser `immer`: was einen Zug kostet, sieht man jedes Mal).
+  function chaNeunMelden(ereignisse,u,wer,art,t,ziel,immer){
+    const e=chaNeunStand.get(u); if(!e)return;
+    if(!immer){ if(e.gemeldet.has(art)||t-chaNeunLetzte<CHN.melden)return; e.gemeldet.add(art); chaNeunLetzte=t; }
+    ereignisse.push({typ:"wesen", wer, art, ...(ziel!=null?{ziel}:{})});
+  }
   // ==================== DIRTY-SPORT-BAUSTEIN (27.12.): STOSSEN, RANGELN, DUELL, BESCHUETZEN ====================
   // Einmal gebaut, fuer alle Disziplinen. Anschluss (sechs Fragen): docs/regeln/dirty-sport.md. Zahlen und Woerter stehen NUR hier; das Bild dazu in 20-08.
   // SPIELER SUCHEN DIE KONFRONTATION SELBST (Chris 27.12.): jeder hat eine STREITLUST aus Persoenlichkeit und Eigenschaften (kein neuer Wert). Er sucht Streit und laeuft zum
@@ -17452,6 +18145,7 @@ function hypot(...werte) {
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     hkVmNeu(); // 34-06: Verletzungs-Moment je Spiel neu
+    fbVmNeu(); // 33-06
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
     bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     hkNeuesSpiel(); // HOCKEY-ROLLEN (28.11.): Regel dieses Spiels, Zaehler und Rollen (WeakMaps)
@@ -17682,6 +18376,7 @@ function hypot(...werte) {
       // FOOTBALL-GOAL-LINE-STAND (30.11.): die fuenf Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
       if(gfBau)GF_SKILL.set(spielerNeu,gfSkillVon(attr));
       hkVmSpieler(spielerNeu,p,R2); // 34-06
+      fbVmSpieler(spielerNeu,p,R2); // 33-06
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -21316,19 +22011,22 @@ function hypot(...werte) {
     let t=0;
     const belast=new Map();
     const nSerien=R.serien*2;
+    fbVmGoallineStart();   // 33-06: angeschlagen ins Spiel
     for(let s=0;s<nSerien;s++){
-      const off=s%2, O=FSTEAM[off], D=FSTEAM[1-off];
+      const off=s%2; let O=fbVmTeam(off), D=fbVmTeam(1-off);
       const linie=R.linieMin+Math.floor(rr()*(R.linieMax-R.linieMin+1)); // 1..5 Yards bis zur Torlinie
       const serie={nr:s,seite:off,linie,t0:t,versuche:[],td:false,ende:0};
       belast.clear();
       let rem=linie;
       for(let d=1;d<=R.downs;d++){
+        O=fbVmTeam(off); D=fbVmTeam(1-off);
         const c=((Math.floor(s/2)*R.downs+d-1)+(off?1:0))%O.length; // Laeufer rotiert durch den ganzen Kader
         const aufstell=d===1?(s===0?R.vorlauf:R.wechsel):R.aufstell;
         const v=gfVersuch(O,D,c,rem,d,belast);
         v.serie=s; v.seite=off; v.t0=t; v.tSnap=t+aufstell+0.35; v.tEnde=v.tSnap+R.lauf; v.tFertig=v.tEnde+R.ergebnis;
         v.O=O; v.D=D; v.letzter=(d===R.downs)||v.td;
         gfBahn(v);
+        fbVmGoalline(v,(s+(d-1)/R.downs)/nSerien);   // 33-06: Verletzungs-Moment dieses Versuchs (Pause nach dem Lauf)
         serie.versuche.push(v); GF.ereignisse.push(v);
         t=v.tFertig;
         // Ermuedung: alle Beteiligten, je nach STAND/BEISSEN.
@@ -21508,10 +22206,44 @@ function hypot(...werte) {
       });
     }
   }
+  // ---- VERLETZUNG ALS MOMENT (33-06): beim Bau entschieden, beim Abspielen gemeldet. Ohne Plan ohne jede Wirkung. ----------------------------
+  function fbVmGoallineStart(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; GF.wege.set(u,[{t:0,x:p.x,y:p.y}]); }
+    }
+  }
+  // Zweikampf dieses Versuchs: Laeufer gegen Tackler, sonst ein Block-Paar (beide stehen in Rechnung und Bild Brust an Brust). Ueberfaellig: Unfall.
+  function fbVmGoalline(v,anteil){
+    if(!fbVm)return;
+    let wahl=null;
+    for(const u of [...v.O,...v.D]){
+      const e=fbVm.je.get(u); if(!e||e.fertig||anteil<Math.min(e.plan.ab,FB_VM.spaetestens))continue;
+      const cu=v.O[v.c], block=v.bl.find(b=>(b.o===u||b.d===u)&&v.pro[b.j]===b);
+      const von=u===cu?v.T:u===v.T?cu:block?(block.o===u?block.d:block.o):null;
+      if(von){ wahl=[u,von]; break; }
+      if(!wahl&&anteil>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null];
+    }
+    if(!wahl)return;
+    v.vm=fbVmVerletze(wahl[0],wahl[1],anteil,wahl[1]?0.9:null);
+    if(v.vm.raus)fbVm.je.get(v.vm.u).seit=Infinity;   // liegt erst, wenn der Versuch gezeigt ist
+    v.tFertig+=FB_VM.halt;
+  }
+  // Ausgeschiedene gehen nach der Szene an die Seitenlinie und bleiben dort liegen (Kippen: 61-34).
+  function fbVmAbseitsSetzen(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      if(!fbVmRaus(u)||fsT<fbVm.je.get(u).seit+FB_VM.halt)continue;
+      const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; u.vx=0; u.vy=0;
+    }
+  }
   // ---- Buchung beim Abspielen: ein Versuch wird verbucht, wenn sein Ergebnis steht (tEnde).
   function gfVerbucheBis(t){
     while(GF.zeiger<GF.ereignisse.length&&GF.ereignisse[GF.zeiger].tEnde<=t+1e-9){
       const v=GF.ereignisse[GF.zeiger++], R=GF_REGEL;
+      if(v.vm){ fbVm.je.get(v.vm.u).seit=v.tEnde; fbVmMelden(v.vm); }   // 33-06
       const yR=hsKl(v.yard/R.yardNorm,0,1);
       const bisJa=v.bisse?(v.bisse.ok?1:0):0.5;
       for(const u of [...v.O,...v.D]){ const z=GF.zahl.get(u); if(z){ z.versuche++; z.erw+=v.kredit.get(u)||0; } }
@@ -21613,6 +22345,7 @@ function hypot(...werte) {
       u.vizArt=null; u.vizArtProg=0; u.lunge=0;
       GF_KIPPE.set(u,0);
     }
+    fbVmAbseitsSetzen();   // 33-06
     if(!v)return;
     // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
     const pv=v.vorher;
@@ -22625,7 +23358,7 @@ function hypot(...werte) {
     return {typ:"punt",spot,yards};
   }
   function loeseFootballZug(spielTyp,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);   // 33-06: ohne Ausgeschiedene
     if(spielTyp==="fg")return resolveFieldgoal(fb.spot,bestimmeKicker(off));
     if(spielTyp==="punt")return resolvePunt(fb.spot,fb.puntNetto,bestimmeKicker(off));
     if(spielTyp==="lauf")return resolveLaufNfl(off,def,fb);
@@ -22769,6 +23502,7 @@ function hypot(...werte) {
     const fb=fsLive.football, erg=s.ergebnis;
     if(!fb||!erg)return null;
     const p=s.plaetze[u.id]; if(!p)return null;
+    if(fbVmRaus(u))return p;
     if(s.spielTyp==="fg"||s.spielTyp==="punt")return fkEngageZiel(u,s,phase); // Schutzformation, kein Ballfuehrer
     if(erg.typ==="sack"){
       const zx=s.losX-s.zumFeld*12*Math.min(1,phase*2);
@@ -22892,7 +23626,7 @@ function hypot(...werte) {
     else if(verteidiger)verteidiger.fbKonv=(verteidiger.fbKonv||0)+1;
   }
   function vollziehFootballErgebnis(erg,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);
     if(erg.typ==="fg"){
       if(erg.erfolg){
         fsPunkte[fb.side]+=3;
@@ -23101,11 +23835,11 @@ function hypot(...werte) {
     const offTab=(spielTyp==="fg"||spielTyp==="punt")?SLOTS_FOOTBALL_OFF.weit:SLOTS_FOOTBALL_OFF[formOff];
     const defTab=SLOTS_FOOTBALL_DEF[formDef];
     const plaetze={};
-    FSTEAM[fb.side].forEach((u,i)=>{
+    fbVmTeam(fb.side).forEach((u,i)=>{
       const s=offTab[i%offTab.length];
       plaetze[u.id]=fkClamp(losX-zumFeld*s.tiefe,H/2+s.breite);
     });
-    FSTEAM[1-fb.side].forEach((u,i)=>{
+    fbVmTeam(1-fb.side).forEach((u,i)=>{
       const s=defTab[i%defTab.length];
       plaetze[u.id]=fkClamp(losX+zumFeld*s.tiefe,H/2+s.breite);
     });
@@ -23117,7 +23851,8 @@ function hypot(...werte) {
     // resolveLauf — dieser Slice ruehrt NICHT an, wer wirft, nur woher der Ball optisch
     // startet). `plaetze[...]` steht hier schon fest (reine Geometrie, kein rr()), also rein
     // lesend uebernommen — faellt auf losX/H/2 zurueck, falls Slot 0 je keinen Platz hat.
-    const qbSlotSpieler=FSTEAM[fb.side][0];
+    if(fbVm)for(const team of FSTEAM)for(const u of team)if(fbVmRaus(u))plaetze[u.id]=fbVmAbseits(u);   // 33-06
+    const qbSlotSpieler=fbVmTeam(fb.side)[0];
     const qbSlotPlatz=qbSlotSpieler&&plaetze[qbSlotSpieler.id];
     const vizSnapX=qbSlotPlatz?qbSlotPlatz.x:losX, vizSnapY=qbSlotPlatz?qbSlotPlatz.y:H/2;
     fsLive.snap={stufe:"formation",t:0,spielTyp,formOff,formDef,losX,zumFeld,plaetze,
@@ -23182,6 +23917,7 @@ function hypot(...werte) {
       const dauer=FK_ZUG_DAUER[s.spielTyp]||1.0;
       const phase=Math.min(1,s.t/dauer);
       animiereFootballZug(s,phase);
+      if(phase>=1&&!s.fbVmGeprueft&&!GF){ s.fbVmGeprueft=true; if(fbVmNachZug(s)){ s.fbDsGeprueft=true; return; } }   // 33-06: kein Streit aus diesem Zug
       if(phase>=1&&!s.fbDsGeprueft&&fbDsAn()&&!GF){ s.fbDsGeprueft=true; if(fbDsNachPfiff(s))return; }   // 33-04
       if(phase>=1){ vollziehFootballErgebnis(s.ergebnis,fb); s.stufe="nach"; s.t=0; }
       return;
@@ -23291,7 +24027,7 @@ function hypot(...werte) {
     fsLive.football=null;
     for(const team of FSTEAM)for(const u of team)u.hatBall=false;
     fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.ball.frei=null;
-    const erg=loeseKickoffReturn(FSTEAM[seite],FSTEAM[1-seite]);
+    const erg=loeseKickoffReturn(fbVmTeam(seite),fbVmTeam(1-seite));
     // VIZ, GROB VEREINFACHT (wie der Rest der Kick-Visualisierung, s. fkKickHoch-Kommentar):
     // Abschlag vom Mittelfeld der kickenden Seite, Landung beim Fangpunkt der empfangenden
     // Seite — echte Kickoff-/Deckungsformationen sind nicht Teil dieser Runde.
@@ -23355,7 +24091,7 @@ function hypot(...werte) {
       // Touchback: wie vorher ueber spielmacherLos() (bit-identischer Ballfuehrer-Zug wie am
       // Spielbeginn). Rueckgabe: der Returner selbst ist der Ballfuehrer, mit dem die naechste
       // Serie beginnt — keine zweite, zusaetzliche Ballfuehrer-Ziehung noetig oder sinnvoll.
-      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(FSTEAM[k.seite]):k.erg.spieler);
+      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(fbVmTeam(k.seite)):k.erg.spieler);
       fsLive.football={side:k.seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
       starteSnap();
     }
@@ -23375,7 +24111,7 @@ function hypot(...werte) {
   function beginneFootballSerie(seite){
     if(fkNaechsterSpot==null){ starteKickoff(seite); return; }
     const d=FB().live.downs;
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(istFootball()?fbVmTeam(seite):FSTEAM[seite]));
     const spot=Math.max(1,Math.min(99,fkNaechsterSpot));
     fkNaechsterSpot=null;
     fsLive.football={side:seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
@@ -23842,7 +24578,7 @@ function hypot(...werte) {
     const alt=schnelldurchAktiv; schnelldurchAktiv=true;
     try{ anzeigeSechzigstel(zeitFaktor()); stepFloats(); } finally{ schnelldurchAktiv=alt; }
   }
-  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!spielpauseHaelt();
+  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!fbVmHaelt()&&!spielpauseHaelt();
   const fbRgSnap=()=>fsLive.phase==="snap"?fsLive.snap:null;
   // Zaehlerstand der Linienduelle vor dem Wurf: daraus liest die Regie, wer sein Duell gewonnen hat.
   function fbRgZaehler(){ const m=new Map(); for(const u of FSTEAM[0].concat(FSTEAM[1]))m.set(u,[u.fbBlockSiege||0,u.fbDruck||0]); return m; }
@@ -23853,6 +24589,7 @@ function hypot(...werte) {
     if(zugabe==null||!fbRgPasst())return acc;
     const R=fbRgMerk();
     if(fbDsHaelt()){ R.szene=null; return acc; }   // Streit nach dem Pfiff: normal weiter, die Uhr steht schon
+    if(fbVmHaelt()&&!R.szene)return acc;   // 33-06: die Verletzungs-Szene laeuft in der normalen Ansicht (nach dem gezeigten Zug)
     R.uhr+=zugabe; R.schnitt=Math.max(0,R.schnitt-zugabe);
     if(R.szene){
       const Z=R.szene; Z.t+=zugabe;
@@ -23954,7 +24691,10 @@ function hypot(...werte) {
   }
   function fbRgPlan(Z,zaehler){
     const {s,fb,e}=Z, zf=s.zumFeld, yd=(FIELD().spielfeldR-FIELD().spielfeldL)/100, los=s.losX;
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side], mitte=H/2;
+    // Wer in DIESEM Zug genannt ist, spielt ihn mit, auch wenn er sich gerade darin verletzt hat (raus erst danach).
+    const dabei=(side)=>{ const t=fbVmTeam(side); if(t===FSTEAM[side])return t; const g=Object.values(e);
+      return FSTEAM[side].filter(u=>t.includes(u)||g.includes(u)); };
+    const off=dabei(fb.side), def=dabei(1-fb.side), mitte=H/2;
     const P=(yards,y)=>fbRgKlemm(los+zf*yards*yd,y);
     const start=new Map();
     for(const u of off.concat(def)){
@@ -24124,7 +24864,7 @@ function hypot(...werte) {
   }
   function fbRgPassen(){
     const Z=fbRgSzene(); if(!Z)return null;
-    const p=fbRgP(Z), dazu=(a)=>a.map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });
+    const p=fbRgP(Z), dazu=(a)=>a.filter(u=>Z.wege.has(u)).map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });   // Ausgefallene (33-06) haben keinen Weg
     const b=fbRgBall(), ball=b?[[b.x,b.y]]:[];
     if(Z.t<Z.vor){ const alle=dazu(FSTEAM[0].concat(FSTEAM[1])); if(Z.ball.ziel)alle.push([Z.ball.ziel.x,Z.ball.ziel.y]); return alle; }
     const kern=[Z.passer,Z.traeger].concat(Z.ereig.flatMap(k=>[k.u,k.v])).filter(Boolean);
@@ -24286,6 +25026,163 @@ function hypot(...werte) {
     };
   }
   // </hash-aus>
+  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.) ==================
+  // Anschluss an den gemeinsamen Baustein aus 11-02 (`verletzungsPlan`, `verletzungsSatz`, `vmVorfall`, `momentVerletzt`), Muster Hockey (34-06).
+  // Regel `verletzungsMoment`, Doku docs/regeln/verletzung-folgen.md. Ohne `p.vm.football` im Kader ist `fbVm` null und beide Formate (Spiel 33-02,
+  // Goal Line 32-03) laufen Zeichen fuer Zeichen wie vorher (kein rr(), keine Spielerfelder).
+  // SPIEL: der Moment haengt an einem Zweikampf nach `ab` (Lauf, Fang, Sack, Fumble: Traeger und Zupackender hoechstens 2 m auseinander), kommt bis
+  // `ab`+fenster keiner, ein Unfall ohne Fremdeinwirkung am Ende eines Spielzugs. Die Uhr steht fuer die Szene, der Zug wird danach gebucht.
+  // GOAL LINE: die Partie wird vorab gerechnet, der Moment entsteht dort beim Bau (Laeufer/Tackler oder Block-Paar), die Szene ist eine Pause im Zeitplan.
+  // Halbe Kraft: Teilwerte mal Faktor. Schwer: scheidet aus (die Mannschaft spielt mit einem weniger) und steht danach an der Seitenlinie.
+  const FB_VM=Object.freeze({fenster:0.3, spaetestens:0.9, halt:3.4, kontakt:0.7, gross:4, nahM:2, abstandM:1.3, platzM:5});
+  let fbVm=null;
+  function fbVmNeu(){ if(fbVm)momentVerletzt.clear(); fbVm=null; }
+  function fbVmSpieler(u,p,teilwerte){
+    const plan=feldspielDisc==="football"?verletzungsPlan(p,"football"):null; if(!plan)return;
+    if(!fbVm){ momentVerletzt.clear(); fbVm={je:new WeakMap(), offen:[], liste:[], szene:null, uhr:0}; }
+    fbVm.je.set(u,{plan, keys:Object.keys(teilwerte), fertig:false, raus:false, seit:0}); fbVm.offen.push(u);
+  }
+  const fbVmRaus=(u)=>!!(fbVm&&fbVm.je.get(u)&&fbVm.je.get(u).raus);
+  // Wer noch mitspielt. Ohne Ausfall dieselbe Liste (gleiche Referenz), damit die Lotterien unveraendert ziehen.
+  const fbVmTeam=(side)=>fbVm&&FSTEAM[side].some(fbVmRaus)?FSTEAM[side].filter(u=>!fbVmRaus(u)):FSTEAM[side];
+  const fbVmAnteil=()=>fsT/(spieldauerVon("football")||280);
+  function fbVmSchwaechen(u,faktor){
+    const m=(w)=>Math.max(1,Math.round(w*faktor));
+    for(const k of fbVm.je.get(u).keys)if(typeof u[k]==="number")u[k]=m(u[k]);
+    const g=GF_SKILL.get(u); if(g)GF_SKILL.set(u,Object.fromEntries(Object.entries(g).map(([k,v])=>[k,v*faktor])));
+  }
+  // Der Moment selbst (ohne Bild). `von` = Verursacher oder null (Unfall).
+  function fbVmVerletze(u,von,anteil,abstandM){
+    const e=fbVm.je.get(u), art=von?"treffer":"unfall";
+    e.fertig=true; if(e.plan.faktor<=0)e.raus=true; else fbVmSchwaechen(u,e.plan.faktor);
+    return {u, von:von||null, art, raus:e.raus, name:e.plan.name, vorfall:vmVorfall(u.n,von?von.n:null,art,fbVm.liste.length+1,anteil,e.plan,von?abstandM:null)};
+  }
+  function fbVmMelden(z){
+    fbVm.liste.push(z.vorfall); momentVerletzt.add(z.u.n);
+    // Das grosse Band erst NACH der Szene, damit es den Verletzten nicht verdeckt (Ticker sofort).
+    feed(z.u.side,verletzungsSatz(z.u.n,z.von?z.von.n:null,z.art,z.name,z.raus),true,undefined,"verletzt",Math.round(FB_VM.halt*1000),z.u.n);
+  }
+  // Platz an der Seitenlinie (vorn), je Seite auf der eigenen Haelfte.
+  const fbVmAbseits=(u)=>GF?{x:GF_XG()-GF_YPX()*(2+(u.id%3)), y:H*0.86}:{x:MID+(u.side===0?-1:1)*(150+(u.id%3)*34), y:FIELD().u-8};
+  // Meter je Leinwandpunkt im jeweiligen Format.
+  const fbVmMass=()=>GF?{mx:0.9144/GF_YPX(), my:0.9144/GFI_QUER}:fbDsMass();
+
+  // ---- Format SPIEL ----------------------------------------------------------------------------------------------------------------------
+  // Schon angeschlagen ins Spiel (zweite Disziplin): vor dem ersten Snap wirksam.
+  function fbVmTakt(){
+    if(!fbVm||GF)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; }
+    }
+  }
+  // Nach dem Zug, vor der Buchung: steht ein Moment an? true = Szene beginnt, die Uhr steht.
+  function fbVmNachZug(s){
+    if(!fbVm||fbVm.szene)return false;
+    const a=fbVmAnteil(), e0=s.ergebnis;
+    const kampf=e0&&s.spielTyp!=="fg"&&s.spielTyp!=="punt"&&(e0.typ==="lauf"||e0.typ==="komplett"||e0.typ==="sack"||e0.typ==="fumble");
+    const traeger=kampf?(e0.typ==="komplett"?e0.receiver:e0.spieler):null, greifer=kampf?e0.verteidiger:null;
+    const M=fbDsMass(), abstand=traeger&&greifer?Math.hypot((traeger.x-greifer.x)*M.mx,(traeger.y-greifer.y)*M.my):null;
+    let wahl=null;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||a<e.plan.ab)continue;
+      if(abstand!=null&&abstand<=FB_VM.nahM&&(u===traeger||u===greifer)){ wahl=[u,u===traeger?greifer:traeger,abstand]; break; }
+      if(!wahl&&a>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null,null];
+    }
+    if(!wahl)return false;
+    const z=fbVmVerletze(wahl[0],wahl[1],a,wahl[2]); z.alter=0; fbVm.szene=z; fbVmMelden(z);
+    return true;
+  }
+  const fbVmHaelt=()=>!!(fbVm&&fbVm.szene&&!GF);
+  const fbVmUhr=()=>fbVm&&!GF?fbVm.uhr:0;
+  function fbVmHaltSchritt(dt){
+    fbVm.szene.alter+=dt; fbVm.uhr+=dt;
+    bewegeSpielerLive(dt); bewegeSchiri(dt);
+    const z=fbVm.szene;
+    if(z.alter<FB_VM.halt)return;
+    fbVm.je.get(z.u).seit=fsT; fbVm.szene=null;
+    if(z.raus){ const p=fbVmAbseits(z.u); z.u.x=p.x; z.u.y=p.y; z.u.vx=0; z.u.vy=0; z.u.hatBall=false; }
+  }
+
+  // ---- Bild (beide Formate) ----------------------------------------------------------------------------------------------------------------
+  // Die laufende Szene: im Spiel aus der angehaltenen Uhr, im Goal-Line-Stand aus der Pause nach dem Versuch.
+  function fbVmSzene(){
+    if(!fbVm)return null;
+    if(!GF)return fbVm.szene;
+    for(const v of GF.ereignisse){
+      const z=v.vm; if(z&&fsT>=v.tEnde&&fsT<v.tEnde+FB_VM.halt)return Object.assign(z,{alter:fsT-v.tEnde});
+    }
+    return null;
+  }
+  const fbVmAlter=(z)=>z.alter-FB_VM.kontakt;
+  // Kipp-Grad der liegenden Figur 0..1 (Zuschauersekunden seit dem Kontakt).
+  function fbVmKipp(z){
+    const a=fbVmAlter(z); if(a<0)return 0;
+    if(a<0.45)return a/0.45;
+    const auf=FB_VM.halt-FB_VM.kontakt-0.6;
+    return z.raus||a<auf?1:Math.max(0,1-(a-auf)/0.45);
+  }
+  // Fuer die Iso-Pose: undefined = nichts Besonderes, sonst Pose (auch null = stehen).
+  function fbVmPose(u){
+    if(!fbVm)return undefined;
+    const z=fbVmSzene();
+    if(z){
+      if(u===z.u){ const k=fbVmKipp(z); return k>0?{sturz:true,kipp:k}:null; }
+      if(u===z.von&&fbVmAlter(z)<0.35)return {angriff:z.u};
+      return null;
+    }
+    return fbVmRaus(u)&&(!GF||fsT>=(fbVm.je.get(u).seit||0))?{sturz:true,kipp:1}:undefined;
+  }
+  // Bild-Ort waehrend der Szene (nur Zeichnung): der Verursacher steht direkt daneben, alle anderen ruecken weg.
+  function fbVmStellung(u){
+    const z=fbVmSzene(); if(!z||z.u===u)return null;
+    const M=fbVmMass(), o=z.u, dx=(u.x-o.x)*M.mx, dy=(u.y-o.y)*M.my, d=Math.hypot(dx,dy), F=GF?null:FIELD();
+    let ziel, rx=d>0.01?dx/d:(u.side===0?-1:1), ry=d>0.01?dy/d:0;
+    if(z.von===u){
+      const q=Math.min(1,z.alter/FB_VM.kontakt);
+      ziel=FB_VM.abstandM*(1.6-0.6*q); rx=o.side===0?1:-1; ry=0;
+    } else if(d<FB_VM.platzM)ziel=FB_VM.platzM;
+    else return null;
+    const x=o.x+rx*ziel/M.mx, y=o.y+ry*ziel/M.my;
+    return F?{x:Math.max(F.l+14,Math.min(F.r-14,x)), y:Math.max(F.o+14,Math.min(F.u-10,y))}:{x,y};
+  }
+  const fbVmBlass=(u)=>{ const z=fbVmSzene(); return !!(z&&z.u!==u&&z.von!==u); };
+  function fbVmFokus(){
+    const z=fbVmSzene(); if(!z)return null;
+    const p=[[z.u.x-60,z.u.y-50],[z.u.x+60,z.u.y+35]];
+    if(z.von){ const o=fbVmStellung(z.von)||z.von; p.push([o.x,o.y]); }
+    return p;
+  }
+  // Schild an der Figur: in der Szene "VERLETZT", kurz danach "ANGESCHLAGEN" bzw. "AUSGESCHIEDEN", dann nur noch ein kleines rotes Kreuz.
+  function fbVmSchild(kr,punkte){
+    if(!fbVm)return;
+    const z=fbVmSzene();
+    for(const u of fbVm.offen){
+      const szene=!!(z&&z.u===u), e=fbVm.je.get(u);
+      if(!szene&&!momentVerletzt.has(u.n))continue;
+      if(szene&&fbVmAlter(z)<0)continue;
+      const p=punkte.find(q=>q.u===u); if(!p)continue;
+      if(!szene&&fsT-e.seit>=FB_VM.gross){
+        const x=p.px+23, y=p.py+19*kr.fig;
+        ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(x-7,y-7,14,14); ctx.strokeStyle="#fff"; ctx.lineWidth=1.4; ctx.strokeRect(x-7,y-7,14,14);
+        ctx.fillStyle="#fff"; ctx.fillRect(x-4.5,y-1.5,9,3); ctx.fillRect(x-1.5,y-4.5,3,9);
+        continue;
+      }
+      const liegt=szene&&fbVmKipp(z)>0.6;
+      const text=szene?"VERLETZT":e.raus?"AUSGESCHIEDEN":"ANGESCHLAGEN", gr=szene?22:13, y=p.py+(szene?-(liegt?70:94):40)*kr.fig;
+      ctx.font="800 "+gr+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const br=ctx.measureText(text).width+14, tx=Math.max(br/2+4,Math.min(W-br/2-4,p.px));
+      ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(tx-br/2,y-gr*0.75,br,gr*1.5); ctx.strokeStyle="#fff"; ctx.lineWidth=1.6; ctx.strokeRect(tx-br/2,y-gr*0.75,br,gr*1.5);
+      ctx.fillStyle="#fff"; ctx.fillText(text,tx,y+0.5);
+      if(!szene||!z.name)continue;
+      // Darunter die Diagnose (im Zusammenschnitt verschluckt der naechste Zug das Band aus dem Ticker).
+      ctx.font="700 16px 'Barlow Condensed',sans-serif";
+      const bn=ctx.measureText(z.name).width+12, yn=y+gr*0.75+11;
+      ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(tx-bn/2,yn-10,bn,20); ctx.fillStyle="#fff"; ctx.fillText(z.name,tx,yn+0.5);
+    }
+  }
+  const fbVmNachlese=()=>fbVm?fbVm.liste.map(v=>({...v})):[];
   function initFeldspielLive(art){
     fsZuege=[]; fsZeiger=0;
     for(const team of FSTEAM)for(const u of team){
@@ -27430,6 +28327,7 @@ function hypot(...werte) {
       if(!aufDemEis(u)){ const z=strafbankZiel(u); zx=z.x; zy=z.y; tempoMul=1.3; }
       else if(stehtImTor(u)){ const z=torwartZiel(u); zx=z.x; zy=z.y; tempoMul=1.15; }
       if(hkVm){ const z=hkVmZiel(u); if(z){ zx=z.x; zy=z.y; } }   // 34-06: liegt bzw. wird an die Bande gezogen
+      if(fbVm&&!GF&&fbVmRaus(u)){ const z=fbVmAbseits(u); zx=z.x; zy=z.y; }   // 33-06: ausgeschieden, an der Seitenlinie
       if(u.taumeltBis>fsT)tempoMul*=HK_TAUMEL_TEMPO;
       // PUSTE AUFS TEMPO (Chris: „oder langsamer wird"). Dieselbe Bauform wie `leer`/`nerv`
       // in tempoVon auf der Bahn: ein Faktor, der bei vollem Vorrat exakt 1 ist und bei
@@ -27545,8 +28443,10 @@ function hypot(...werte) {
     }
     if(fbDsHaelt()){ fbDsHaltSchritt(dt); return; }   // 33-04: Streit nach dem Pfiff, die Uhr steht
     if(hkVmHaelt()){ hkVmHaltSchritt(dt); return; }   // 34-06: Verletzung, die Uhr steht
+    if(fbVmHaelt()){ fbVmHaltSchritt(dt); return; }   // 33-06: Verletzung im Football, die Uhr steht
     fsT+=dt;
     hkVmTakt(); // 34-06
+    fbVmTakt(); // 33-06
     if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
     if(bbDsAn()&&!done&&fsT<(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ bbDsTakt(dt); if(fsLive.phase!=="laufend"){ bewegeSpielerLive(dt); return; } } // BASKETBALL DIRTY SPORT (34-05)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
@@ -51565,15 +52465,20 @@ function hypot(...werte) {
     ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
     wiHocker(k,x,y);
     if(akt.mauer||akt.eimer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const wh=akt.wsi?wsiKippe(akt.wsi,1):null;
     const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
     const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
     const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
     ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
+    if(wh){ ctx.translate(boden[0]+wh.dx,sitz[1]+wh.dy); ctx.rotate(wh.a); ctx.scale(1,wh.sy); ctx.translate(-boden[0],-sitz[1]); }   // Haltung: um die Sitzflaeche kippen
     ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
     if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)"; else if(akt.farbe)ctx.filter=akt.farbe;
     zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
-    return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+    // Scheitel nach der Haltung (fuer das Werte-Schild)
+    const hx=dx, hy=fussY+dy-hoch-sitz[1], a=wh?wh.a:0, sy=wh?wh.sy:1;
+    const scheitel=[boden[0]+(wh?wh.dx:0)+hx*Math.cos(a)-hy*sy*Math.sin(a), sitz[1]+(wh?wh.dy:0)+hx*Math.sin(a)+hy*sy*Math.cos(a)];
+    return {x:boden[0],kopf:fussY-hoch,boden:boden[1],scheitel};
   }
   // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
   function wiGriffTeller(k,x,vorn,akt){
@@ -51654,13 +52559,22 @@ function hypot(...werte) {
     const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
     const ger=weGbAktiv(), aktion=(u,i)=>ger?weGbAkt(u,i):wiAktion(u,i,art);
+    // Werte sichtbar (45-18): nur, wenn kein Streit laeuft und nur ueber wen die Kamera gerade zeigt; hoechstens eine Aussage.
+    const countdown=wettessenRestSek(art), ruhig=ger&&!(countdown!=null&&countdown<=11)&&(!B||(!B.teil.size&&!B.steht.size&&B.zoom<=1.001));
+    if(ruhig)wsiMelde(TEILNEHMER.flatMap(u=>{
+      if(nah&&u!==weGbKamera.ziel)return [];
+      const st=weGbStand(u); return st?wsiWettessenRunde(art,u,st):[];
+    }));
+    let wsi=ruhig?wsiAktiv():null;
+    if(wsi&&wsi.ri==null)wsi=null;   // nur Wettessen-Aussagen; die Kamera haelt solange auf der Figur (45-17)
     const akte=k.paare.map((p,i)=>({heim:p.heim?aktion(p.heim,i):null,gast:p.gast?aktion(p.gast,i):null}));
+    if(wsi)k.paare.forEach((p,i)=>{ if(p.heim===wsi.u)akte[i].heim={...akte[i].heim,wsi}; else if(p.gast===wsi.u)akte[i].gast={...akte[i].gast,wsi}; });
     const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
       if(B&&B.steht.has(u)){ wiHocker(k,x,(vorn?1:-1)*WI.SITZ); return; }   // er steht gerade: nur der leere Hocker
       ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35; else if(nah&&vorn&&nah.verdeckt.has(u))ctx.globalAlpha=0.42;
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
-      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+      schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));
@@ -51702,7 +52616,7 @@ function hypot(...werte) {
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
-    if(ger){ weGbHand(k,schilder); if(!B||!B.teil.size)weGbBlasen(schilder); }
+    if(ger){ weGbHand(k,schilder); if((!B||!B.teil.size)&&!wsi)weGbBlasen(schilder); }
     weDsWelt(k,B,farben);
     ctx.restore();   // Ende der Kamera: ab hier Bildschirm-Koordinaten
     weDsOben(k,B,farben);
@@ -51711,8 +52625,20 @@ function hypot(...werte) {
     const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
     if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
     zeichneWettessenCountdown(art);
+    // Werte sichtbar: in Bildschirm-Pixeln, der Zeiger am Scheitel des Essers (Kamera herausgerechnet).
+    if(wsi){
+      const s=schilder.find(x=>x.u===wsi.u);
+      if(s){
+        const [px,py]=s.scheitel, sx=nah?W/2+(px-nah.fx)*nah.zoom:px, sy=nah?H/2+(py-nah.fy)*nah.zoom:py;
+        // Namen, Staende und "+N" aller Esser bleiben frei.
+        const z=nah?nah.zoom:1, zone=(x,y,w,h)=>({x:(nah?W/2+(x-nah.fx)*z:x)-w*z/2,y:(nah?H/2+(y-nah.fy)*z:y)-h*z/2,w:w*z,h:h*z});
+        const zahlen=schilder.flatMap(t=>[zone(t.x,t.oben?t.y-16:t.y,Math.min(13,t.u.n.length)*5+14,13),zone(t.x,t.oben?t.y:t.y+16,48,15)]);
+        if(sx>0&&sx<W&&sy>0&&sy<H)wsiSchild(sx,sy,wsi,0.9,{l:fiImHud()?Math.max(8,SEITEN_RAND_L):8,r:fiImHud()?W-Math.max(8,SEITEN_RAND_R):W-8,o:8,u:H-145},wsiSperren().concat(zahlen),k.T*WI.FIGB*z*0.5);
+      }
+    }
   }
   function sondenWettessenIso(){ return {
+    wsiStandWettessen:()=>{ const m=wsiAktiv(); return m&&m.ri!=null?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz}:null; },
     // Ansicht umschalten ("iso" oder "alt"), nur fuer diese Seite; ohne Argument nur lesen.
     wettessenIsoQa:(v)=>{ if(v!=null){ wiAn=v==="iso"; try{ draw(); }catch(e){} } return wiAn?"iso":"alt"; },
   }; }
@@ -51867,7 +52793,7 @@ function hypot(...werte) {
     const esser=[];
     k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue;
       const G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
-      let wert=G.spei?100:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
+      let wert=G.spei?100:G.gewalt?90:r.mauerNeu?85:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
       wert+=((i*2+(vorn?1:0)+ri*5)%12)*0.01;   // Gleichstand: jede Runde ein anderer Platz
       esser.push({u,i,vorn,r,G,g,wert}); } });
     if(!esser.length)return null;
@@ -51901,6 +52827,12 @@ function hypot(...werte) {
       let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
       const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
       if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    // Steht ein Werte-Schild (45-18), bleibt die Kamera bei seiner Figur, damit man es lesen kann.
+    const w=wsiAktiv();
+    if(w&&w.ri!=null){
+      let e=null; k.paare.forEach((p,i)=>{ if(p.heim===w.u)e={u:w.u,i,vorn:false}; else if(p.gast===w.u)e={u:w.u,i,vorn:true}; });
+      if(e){ f=mitte(e,null); ziel=e; gegenbild=null; }
     }
     weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
@@ -51967,6 +52899,155 @@ function hypot(...werte) {
       ctx.strokeStyle=farbe; ctx.lineWidth=1.2; ctx.stroke();
       ctx.fillStyle=farbe; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,x,y+0.5); ctx.restore();
     }
+  }
+  // </hash-aus>
+  // <hash-aus> ================== WERTE SICHTBAR (30.12., Chris: „alle Disziplinen, alle Stats auch nutzen") ==================
+  // Reine Anzeige: welcher Wert entscheidet gerade? Liest nur bereits Enthuelltes und den Attributbogen, kein rr(), kein Feld an
+  // Teilnehmern. HOECHSTENS EINE Aussage gleichzeitig, danach eine Pause. Gelungen = gruen mit Haken, misslungen = rot mit Kreuz.
+  const WSI=Object.freeze({dauerS:2.8, pauseS:3.2, ruheS:6});
+  // Dieselben Namen wie in der Spielerakte (PROGRESSION_ATTRIBUTE_LABEL, lib/training/klassen-texte.ts; der Test
+  // tests/arena-werte-schild-namen.test.ts haelt beide gleich). Die Saetze bleiben deutsch.
+  const WSI_NAMEN=Object.freeze({intelligence:"Intelligence", awareness:"Awareness", determination:"Determination", will:"Will",
+    dexterity:"Dexterity", charisma:"Charisma", health:"Health", stamina:"Stamina"});
+  const wsiBogen=new WeakMap();
+  function wsiWert(u,k){
+    let a=wsiBogen.get(u);
+    if(!a){ const p=(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); a=(p&&p.a)||{}; wsiBogen.set(u,a); }
+    const v=a[k]; return typeof v==="number"&&isFinite(v)?v:50;
+  }
+  const wsiSt={akt:null, frei:0, t:0, gesehen:new Set(), gesagt:new Set(), zahl:Object.create(null)};
+  // Laeuft die Buehne rueckwaerts (neues Spiel, Zurueckspulen), faengt alles von vorn an.
+  function wsiUhr(){
+    if(buehneT<wsiSt.t-0.001){ wsiSt.akt=null; wsiSt.frei=0; wsiSt.gesehen.clear(); wsiSt.gesagt.clear(); wsiSt.zahl=Object.create(null); }
+    wsiSt.t=buehneT;
+  }
+  // Die laufende Aussage {u,attr,gut,satz,t0,q} oder null.
+  function wsiAktiv(){
+    wsiUhr();
+    const m=wsiSt.akt; if(!m||done)return null;
+    const q=buehneT-m.t0; if(q<0||q>=WSI.dauerS)return null;
+    m.q=q; return m;
+  }
+  // `liste`: Kandidaten {u,attr,gut,satz,prio,key}. Jeder `key` wird nur einmal geprueft; gezeigt wird der deutlichste, seltene Werte zuerst.
+  // Dieselbe Aussage ueber dieselbe Figur faellt nur einmal je Spiel; Alltaegliches (prio unter 5) erst nach laengerer Ruhe.
+  function wsiMelde(liste){
+    wsiUhr();
+    const frisch=liste.filter(c=>c&&!wsiSt.gesehen.has(c.key));
+    for(const c of frisch)wsiSt.gesehen.add(c.key);
+    if(!running||done||buehneT<wsiSt.frei||!frisch.length)return;
+    let best=null, bv=-1e9;
+    for(const c of frisch){ if(wsiSt.gesagt.has(c.u.id+"|"+c.satz)||(c.prio<5&&buehneT<wsiSt.frei+WSI.ruheS))continue; const v=c.prio+Math.abs(wsiWert(c.u,c.attr)-55)/10-(wsiSt.zahl[c.attr]||0)*1.5; if(v>bv){ bv=v; best=c; } }
+    if(!best)return;
+    wsiSt.gesagt.add(best.u.id+"|"+best.satz); wsiSt.akt={...best, t0:buehneT+(best.spaeter||0), q:0}; wsiSt.zahl[best.attr]=(wsiSt.zahl[best.attr]||0)+1;
+    wsiSt.frei=buehneT+(best.spaeter||0)+WSI.dauerS+WSI.pauseS;
+  }
+  // Zonen, in die kein Schild ragt: Spielstand mit Uhr oben Mitte, die Teamkarten oben links und rechts.
+  const wsiSperren=()=>[{x:W/2-190,y:0,w:380,h:96},{x:0,y:0,w:250,h:86},{x:W-250,y:0,w:250,h:86}];
+  // DAS SCHILD (Regeln: docs/regeln/werte-sichtbar.md), in Bildschirm-Pixeln. (ax, ay) = Scheitel der Figur, zu der es gehoert.
+  // Oben "✓/✗ WERT", darunter "Name: Satz"; ein Zeiger fuehrt bis an den Kopf. Plaetze in dieser Reihenfolge: ueber dem Kopf,
+  // rechts, links daneben, darunter. Genommen wird der erste, der ganz in `F` {l,r,o,u} liegt und keine Sperrzone {x,y,w,h}
+  // (Spielstand, Tafeln, Zahlen) beruehrt.
+  function wsiSchild(ax,ay,m,k,F,sperr,breit){
+    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr].toUpperCase(), text=String(m.u.n||"?")+": "+m.satz;
+    const gross="800 "+19*k+"px 'Barlow Condensed',sans-serif", klein="700 "+16*k+"px 'Barlow Condensed',sans-serif";
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=gross; const w1=ctx.measureText(kopf).width;
+    ctx.font=klein; const w=Math.max(w1,ctx.measureText(text).width)+20*k, h=44*k;
+    const s2=Math.max(34*k,(breit||0)+14*k);   // neben der Figur: an ihrer Breite vorbei, sonst deckt das Schild sie zu
+    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax-s2-w,ay-h-18*k],[ax+s2,ay-h-18*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
+    const frei=([x,y])=>x>=F.l&&x+w<=F.r&&y>=F.o&&y+h<=F.u&&!(sperr||[]).some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y);
+    let o=orte.find(frei);
+    if(!o)o=[Math.max(F.l,Math.min(F.r-w,ax-w/2)),Math.max(F.o,Math.min(F.u-h,ay-h-18*k))];
+    const x=o[0], y=o[1];
+    // Zeiger: vom Rand des Schilds bis an den Scheitel
+    const px=Math.max(x+8*k,Math.min(x+w-8*k,ax)), py=Math.max(y,Math.min(y+h,ay)), tx=ax, ty=ay+2*k;
+    ctx.lineCap="round"; ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=6*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.strokeStyle=rand; ctx.lineWidth=3*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.fillStyle=rand; ctx.beginPath(); ctx.arc(tx,ty,4.5*k,0,6.2832); ctx.fill();
+    ctx.fillStyle="rgba(10,13,20,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x,y,w,h);
+    ctx.font=gross; ctx.fillStyle=rand; ctx.fillText(kopf,x+w/2,y+13*k);
+    ctx.font=klein; ctx.fillStyle="#f2efe6"; ctx.fillText(text,x+w/2,y+31*k);
+    ctx.restore();
+  }
+
+  // HALTUNG (nur aus vorhandenen Bildern): die ganze Figur kippt um ihre Fuesse. `vor` = Richtung zum Tisch (+1 rechts, -1 links).
+  // Gelungen: beugt sich vor und federt (Charisma: huepft). Misslungen: sackt zurueck und wird kleiner; Nerven (Wille, Geschick,
+  // Charisma) zittern und schuetteln sich sichtbar.
+  function wsiKippe(m,vor){
+    const q=m.q, e=Math.max(0,Math.min(1,q/0.3,(WSI.dauerS-q)/0.3));
+    const nerv=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
+    if(m.gut)return {a:vor*0.24*e, sy:1, dx:0, dy:-Math.abs(Math.sin(q*7))*(m.attr==="charisma"?12:4)*e};
+    if(nerv)return {a:Math.sin(q*24)*0.16*e, sy:1-0.06*e, dx:Math.sin(q*41)*4*e, dy:0};
+    return {a:-vor*0.26*e, sy:1-0.14*e, dx:0, dy:3*e};
+  }
+  // Zeichnet `bild()` mit der Kippe um den Fusspunkt (fx, fy).
+  function wsiGekippt(t,fx,fy,bild){
+    if(!t){ bild(); return; }
+    ctx.save(); ctx.translate(fx+t.dx,fy+t.dy); ctx.rotate(t.a); ctx.scale(1,t.sy); ctx.translate(-fx,-fy); bild(); ctx.restore();
+  }
+
+  // ---------------- Speed-Schach: was der letzte enthuellte Zug von `u` ueber einen Wert erzaehlt ----------------
+  const wsiSatz=(u,attr,gut,satz,prio,key)=>({u,attr,gut,satz,prio,key});
+  function wsiSchachZug(art,u,key){
+    const r=u.runden[u.aktuell]; if(!r||r.gestoert)return [];
+    const gut=r.ereignis===art.erfolgWort, lokal=bnLokal(art,u.aktuell), NB=bnBlockN(art);
+    const v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    const W=(k)=>wsiWert(u,k), aus=[];
+    const nimm=(attr,g,satz,prio)=>aus.push(wsiSatz(u,attr,g,satz,prio,key+":"+attr));
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S){
+      if(gut&&W("will")>=58)nimm("will",true,"ruhige Hand in Zeitnot",9);
+      if(!gut&&W("will")<55)nimm("will",false,"die Hand zittert",9);
+      if(gut&&W("dexterity")>=68)nimm("dexterity",true,"blitzschnell an der Uhr",8);
+      if(!gut&&W("dexterity")<48)nimm("dexterity",false,"stößt fast eine Figur um",8);
+    }
+    const stark=W("intelligence")>=W("awareness")?"intelligence":"awareness";
+    const schwach=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    if(lokal>=2&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=30){
+      if(gut&&W(stark)>=55)nimm(stark,true,stark==="intelligence"?"sieht die Gabel kommen":"hat die Drohung gesehen",8);
+      if(!gut&&W(schwach)<60)nimm(schwach,false,schwach==="intelligence"?"rechnet falsch":"übersieht die Dame",8);
+      for(const c of aus)if(c.prio===8&&c.attr!=="dexterity")c.spaeter=2.2;   // erst nach dem grossen KIPP-ZUG-Banner: nur eine Aussage zugleich
+    } else {
+      if(gut&&W(stark)>=72)nimm(stark,true,stark==="intelligence"?"rechnet drei Züge voraus":"liest das ganze Brett",4);
+      if(!gut&&W(schwach)<45)nimm(schwach,false,schwach==="intelligence"?"verrechnet sich":"übersieht eine Figur",4);
+    }
+    if(v<=-60&&lokal>=5){
+      if(gut&&W("determination")>=60)nimm("determination",true,"gibt noch nicht auf",7);
+      if(!gut&&W("determination")<48)nimm("determination",false,"winkt innerlich ab",7);
+    }
+    if(lokal>=NB-3){
+      if(!gut&&W("will")<48)nimm("will",false,"wird müde",6);
+      if(gut&&W("will")>=72)nimm("will",true,"hält die Spannung",5);
+      if(gut&&W("determination")>=72)nimm("determination",true,"beißt sich fest",5);
+    }
+    if(gut&&v>=50&&W("charisma")>=62)nimm("charisma",true,"grinst den Gegner an",5);
+    if(!gut&&v<=-50&&W("charisma")<40)nimm("charisma",false,"wirkt verunsichert",3);
+    return aus;
+  }
+  // Die Nahaufnahme (46-20: Fehlgriff, Zeitnot, Zoegern) benennt immer den Wert dahinter.
+  function wsiSchachNah(n){
+    const u=n.u, W=(k)=>wsiWert(u,k);
+    if(n.art==="zeitnot")return W("will")>=55?wsiSatz(u,"will",true,"Zeitnot, aber ruhige Hand"):wsiSatz(u,"will",false,"Zeitnot, die Hand zittert");
+    if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
+    const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // ---------------- Wettessen: was diese Runde am Platz ueber einen Wert erzaehlt (`st` = weGbStand) ----------------
+  function wsiWettessenRunde(art,u,st){
+    const r=st.r, G=st.G, g=st.g; if(!g||G.gestoert||r.gestoert)return [];
+    const W=(k)=>wsiWert(u,k), aus=[], key=u.id+":"+st.ri;
+    const nimm=(attr,gut,satz,prio,ab)=>{ if(st.ph>=ab)aus.push({u,attr,gut,satz,prio,ri:st.ri,key:key+":"+attr+":"+satz}); };
+    const stark=W("health")>=W("stamina")?"health":"stamina", schwach=W("health")<=W("stamina")?"health":"stamina";
+    const ende=r.punkte?G.fertig:(G.ende||0.86), hinten=bnBlockVon(art,st.ri)===2;
+    if(G.gewalt)nimm("determination",true,"stopft den letzten Bissen rein",9,ende-0.18);
+    if(!r.punkte&&r.knapp&&!G.spei&&W("determination")<55)nimm("determination",false,"gibt beim letzten Bissen auf",8,ende-0.05);
+    if(G.spei&&W("health")<60)nimm("health",false,"der Magen streikt",8,ende);
+    if(r.mauer&&!r.punkte&&!G.spei&&W(schwach)<60)nimm(schwach,false,"da passt nichts mehr rein",8,G.start+0.12);
+    if(r.mauer&&r.punkte&&W(stark)>=65)nimm(stark,true,"ist voll und isst trotzdem weiter",6,G.start+0.12);
+    if((g.s==="gross"||g.s==="riesig")&&r.punkte&&G.need<0.8&&W(stark)>=65)
+      nimm(stark,true,stark==="health"?"Riesenmagen, passt locker rein":"schaufelt ohne Pause weg",6,G.start+0.14);
+    if(hinten&&r.punkte&&W("stamina")>=68)nimm("stamina",true,"hat hinten raus noch Luft",5,G.start+0.14);
+    if(hinten&&!r.punkte&&!G.spei&&W("stamina")<55)nimm("stamina",false,"kaut nur noch, es geht nicht mehr",6,G.start+0.2);
+    return aus;
   }
   // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
@@ -57633,24 +58714,79 @@ function hypot(...werte) {
   const tiH=(u,k)=>kuerHash(u.id,k*13+5);
   const tiSeite=(s)=>s===0?-1:1;
   const tiK=(v,a,b)=>v<a?a:v>b?b:v;
+
+  // Wie der Punkt endet: nur aus den feststehenden Punkten beider Seiten. `lang` (lange Ballwechsel an): ein Ass ist die Ausnahme statt fast jeder zweite Punkt --
+  // nur bei sehr grossem Abstand oder in jedem fuenften deutlichen Aufschlagpunkt, sonst wird derselbe Punkt nach einem Ballwechsel als Winner gezeigt.
+  function tiArt(pa,lang){
+    const r=[pa.ra,pa.rb], S=pa.ra.aufschlag, W=pa.ra.punktGewinner, L=1-W;
+    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
+    const deutlich=S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6, ass=deutlich&&(!lang||vorsprung>=48||tiH(pa.a,pa.p*5+77)<0.2);
+    const art=ass?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
+    return {S,W,L,art,vorsprung};
+  }
+  // ---------------- LANGE BALLWECHSEL (30.12., Chris: gute Spieler sollen den Ball hin und her spielen) ----------------
+  // REINE ANZEIGE, nur im Zusammenschnitt/"Ganzes Spiel": wer den Punkt holt und wie er endet (tiArt) bleibt, hier wird nur gewaehlt, wie viele Schlaege davor liegen
+  // und welche. Die Laenge haengt am Tennis-Wert des SCHWAECHEREN der beiden (u.eig), am Abstand der beiden und an der Knappheit des Punkts; etwa jeder siebte Ballwechsel
+  // bleibt kurz, Asse bleiben ein Schlag. Kein rr(). Rueckweg: ?tennisrally=0 oder localStorage olyTennisRally="0" (dann 2 bis 5 Schlaege wie zuvor).
+  // zielS: kleiner als TI_RG.zielS, weil ein langer Ballwechsel mehr Zeit braucht -- lieber weniger Punkte zeigen als ein laengeres Spiel
+  const TI_RL=Object.freeze({zielS:138,eigVon:26,eigBis:62,extraMax:5,kurz:0.12,abstandFrei:8,abstandVoll:36,
+    // Dauer je Schlagart als Vielfaches von TI_RG.schlag: Stopp, Lob und Rettung sind langsam (der Gegner muss hinkommen), Druckbaelle schnell
+    tempo:Object.freeze({grund:1,druck:0.88,winkel:1.14,stopp:1.5,lob:1.75,rettung:1.55}),
+    bogen:Object.freeze({druck:14,winkel:30,stopp:30,lob:125,rettung:92}),
+    wort:Object.freeze({druck:"Druck!",winkel:"Winkel!",stopp:"Stopp!",lob:"Lob!",rettung:"Gerettet!"})});
+  let tiRlWunsch=null;                                // nur Sonde: true | false
+  function tiRlAn(){
+    if(tiRlWunsch!=null)return tiRlWunsch;
+    try{ const q=typeof location!=="undefined"&&/[?&]tennisrally=([01])\b/.exec(location.search||""); if(q)return q[1]==="1"; }catch(e){}
+    return tiRgSpeicher("olyTennisRally",true);
+  }
+  const tiEig=(u)=>Number.isFinite(u&&u.eig)?u.eig:50;
+  // {n, typen[i], guete}: Schlagzahl und Art je Schlag (0 = Aufschlag). Reine Funktion des Paars.
+  function tiWechsel(pa){
+    const {S,W,art,vorsprung}=tiArt(pa,true), u=[pa.a,pa.b], p=pa.p, h=(k)=>tiH(u[k%2],p*11+k+101);
+    const letzter=(art==="netz"||art==="aus")?1-W:W, basis=art==="ass"?1:(letzter===S?3:2);
+    const ea=tiEig(pa.a), eb=tiEig(pa.b);
+    const guete=tiK((Math.min(ea,eb)-TI_RL.eigVon)/(TI_RL.eigBis-TI_RL.eigVon),0,1);
+    const gleich=1-0.7*tiK((Math.abs(ea-eb)-TI_RL.abstandFrei)/(TI_RL.abstandVoll-TI_RL.abstandFrei),0,1);
+    const eng=vorsprung<14?1.2:vorsprung>=40?0.7:1;
+    const extra=art==="ass"||h(1)<TI_RL.kurz?0:Math.round(tiK(TI_RL.extraMax*guete*gleich*eng+(h(2)-0.45)*2.2,0,TI_RL.extraMax));
+    const n=basis+2*extra;
+    const typen=new Array(n).fill("grund");
+    for(let i=1;i<n-1&&guete>0.2;i++){
+      const w=h(i*3+7), davor=typen[i-1];
+      if(davor==="stopp")typen[i]=w<0.55?"lob":"grund";                                   // wer den Stopp erlaeuft, hebt oft ueber den Gegner
+      else if((davor==="druck"||davor==="winkel")&&w<0.55)typen[i]="rettung";             // unter Druck: hoher Rettungsball
+      else if(davor==="rettung")typen[i]=w<0.6?"druck":"winkel";                          // die Antwort darauf setzt nach
+      else if(w<0.17)typen[i]="winkel";
+      else if(w<0.32)typen[i]="druck";
+      else if(w<0.32+0.12*guete&&i<n-2)typen[i]="stopp";
+      else if(w>0.96&&guete>0.5)typen[i]="lob";
+    }
+    return {n,typen,guete};
+  }
+  const tiTempo=(typ)=>TI_RL.tempo[typ]||1;
+  // Dauer des Ballwechsels in Zuschauer-Sekunden (fuer das Zeitbudget des Zusammenschnitts).
+  function tiWechselZeit(pa){ const w=tiWechsel(pa); return TI_RG.aufschlag+w.typen.slice(0,-1).reduce((z,c)=>z+tiTempo(c)*TI_RG.schlag,0)+0.3; }
   let tiPlaene=new WeakMap();
   function tiPlan(pa){
     let pl=tiPlaene.get(pa); if(pl)return pl;
     const {a,b,ra,rb,ri,p}=pa, u=[a,b];
     const S=ra.aufschlag, W=ra.punktGewinner, L=1-W, R=1-S;
     const r=[ra,rb];
-    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
-    const art=(S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6)?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
+    const rg=tiRgInfo(pa);
+    const art=tiArt(pa,!!rg&&tiRlAn()).art;
     const fehler=art==="netz"||art==="aus", letzter=fehler?L:W;
     // REGIE (29.12.): laengere, gut sichtbare Ballwechsel in echtem Tempo (keine Zeitlupe: ein Ball braucht 0,6 s ueber den Platz); die Schlagzahl bleibt passend zum Ausgang.
-    const rg=tiRgInfo(pa);
     const lang=rg?tiH(u[0],p*3+1)<0.6:false;
-    const n=art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
+    const wechsel=rg&&tiRlAn()?tiWechsel(pa):null;
+    const n=wechsel?wechsel.n:art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
     const zd=zeitFaktor()||1;
     const SL=rg?TI_RG.schlag/zd:TI.SCHLAG, K=SL/TI.SCHLAG, AUF=rg?TI_RG.aufschlag/zd:TI.AUFSCHLAG;
     const lead=rg?rg.lead:(pa.neuDuell?TI.LEAD_DUELL:TI.LEAD), ts=lead+AUF;
-    const tEnt=ts+(n-1)*SL+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
-    const D=rg?tEnt+rg.halt:ts+(n-1)*SL+TI.ENDE;
+    const typen=wechsel?wechsel.typen:null, T0=[ts];
+    for(let i=1;i<n;i++)T0.push(typen?T0[i-1]+SL*tiTempo(typen[i-1]):ts+i*SL);
+    const tEnt=T0[n-1]+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
+    const D=rg?tEnt+rg.halt:T0[n-1]+TI.ENDE;
     const h=(k)=>tiH(u[k%2],p*7+k);
     const einstand=(pa.vorher[0]+pa.vorher[1])%2===0?1:-1;      // Einstand- oder Vorteilseite wechselt je Punkt
     // Stellungen beim Aufschlag
@@ -57662,8 +58798,8 @@ function hypot(...werte) {
     const schlaege=[];
     let wer=S, von={x:pos[S].x,y:pos[S].y};
     for(let i=0;i<n;i++){
-      const t0=ts+i*SL, gg=1-wer, letzte=i===n-1;
-      const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte};
+      const t0=T0[i], gg=1-wer, letzte=i===n-1, typ=typen?typen[i]:"grund", sd=SL*tiTempo(typ);
+      const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte,typ};
       let ly, lx;
       if(letzte&&art==="netz"){
         ly=tiK(von.y*0.4+(h(i)-0.5)*3,-3.6,3.6);
@@ -57687,14 +58823,19 @@ function hypot(...werte) {
       } else {
         // Ball kommt zurueck: Aufschlag ins diagonale Feld, sonst tief ins Feld des Gegners, hoechstens 3,4 m Laufweg
         if(s.aufschlag){ lx=tiSeite(gg)*(3.6+h(i)*2.3); ly=tiSeite(S)*einstand*(0.8+h(i+1)*2.6); }
+        else if(typ==="winkel"){ lx=tiSeite(gg)*(4.6+h(i)*1.8); ly=(pos[gg].y>0?-1:1)*(TI.EY-0.3); }          // kurz und weit nach aussen, weg vom Gegner
+        else if(typ==="druck"){ lx=tiSeite(gg)*(10.2+h(i)*1.2); ly=tiK(pos[gg].y+(h(i+1)-0.5)*3,-TI.EY+0.3,TI.EY-0.3); }
+        else if(typ==="stopp"){ lx=tiSeite(gg)*(1.3+h(i)*1.0); ly=(h(i+1)-0.5)*5.4; }                            // knapp hinters Netz
+        else if(typ==="lob"){ lx=tiSeite(gg)*(10.2+h(i)*1.2); ly=(h(i+1)-0.5)*5.4; }
         else { lx=tiSeite(gg)*(6.2+h(i)*3.6); ly=tiK(pos[gg].y+(h(i+1)-0.5)*6.4,-TI.EY+0.3,TI.EY-0.3); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+SL*0.6; s.t2=t0+SL;
-        const nach={x:tiSeite(gg)*tiK(Math.abs(lx)+2.4,7.4,TI.X+0.5),y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
+        s.ziel={x:lx,y:ly}; s.t1=t0+sd*(typ==="lob"||typ==="rettung"?0.72:0.6); s.t2=t0+sd;
+        const nach={x:tiSeite(gg)*(typ==="stopp"?Math.abs(lx)+0.9:tiK(Math.abs(lx)+(typ==="winkel"||typ==="druck"?1.2:2.4),typ==="winkel"?6:7.4,TI.X+0.5)),
+          y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
         tracks[gg].push([t0+0.02,pos[gg].x,pos[gg].y],[s.t2,nach.x,nach.y]); pos[gg]=nach;
       }
       // der Schlagende laeuft nach dem Schlag Richtung Mitte zurueck
       const k=pos[wer];
-      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+SL,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
+      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+sd,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
       schlaege.push(s);
       wer=gg; von={x:pos[wer].x,y:pos[wer].y};
     }
@@ -57777,8 +58918,8 @@ function hypot(...werte) {
       const neu=!vorGezeigt||vorGezeigt.d!==d;
       const lead=ganz?(neu?TI_RG.ganzLeadNeu:TI_RG.ganzLead):(neu?TI_RG.leadNeu:TI_RG.lead);
       const halt=ganz?(gross?TI_RG.ganzHaltGross:TI_RG.ganzHalt):(gross?TI_RG.haltGross:TI_RG.halt);
-      const dauer=lead+halt+2.0;
-      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
+      const dauer=lead+halt+(tiRlAn()?tiWechselZeit(pa):2.0);
+      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:tiRlAn()?TI_RL.zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
       const zd=zeitFaktor()||1;
       const x={zeigen,stufe,entschNr:entschNr.get(d)||0,fuehrer:duellball?fuehr:-1,lead:lead/zd,halt:halt/zd,neu,duellball,entscheidend,erste,letzte,nr:i+1,von:n,luecke:null};
       info[pa.p]=x;
@@ -57928,7 +59069,7 @@ function hypot(...werte) {
     if(cv.dataset)cv.dataset.duellTafel="1";
     if(entschieden){
       const s=pl.W;
-      tiRgKarte(tiRgKopfText(pl,pa),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
+      tiRgKarte(tiRgKopfText(pl,pa)+(tiRlAn()&&pl.n>=5?"  ("+pl.n+" Schläge)":""),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
       return;
     }
     if(t<pl.ts){
@@ -57943,7 +59084,8 @@ function hypot(...werte) {
     }
     // waehrend des Ballwechsels: nur eine schmale Zeile, der Platz bleibt frei
     ctx.save(); ctx.font="800 18px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S]), w=ctx.measureText(z).width+30;
+    const nr=pl.schlaege.reduce((z2,c)=>t>=c.t0?c.i+1:z2,1);
+    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S])+(tiRlAn()?"   ·   "+nr+". Schlag":""), w=ctx.measureText(z).width+30;
     ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(), lx=tiRgX(w,y,28); ctx.fillRect(lx,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,lx+w/2,y+14); ctx.restore();
   }
 
@@ -58177,7 +59319,7 @@ function hypot(...werte) {
     const ziel=tiP(kr,s.ziel.x,s.ziel.y,0);
     if(t<s.t1){
       const k=(t-s.t0)/(s.t1-s.t0);
-      return {p:bogen(von,ziel,s.aufschlag?16:(pl.ecke>6?58:30),k),schatten:lerp(vonB,ziel,k)};
+      return {p:bogen(von,ziel,s.aufschlag?16:(TI_RL.bogen[s.typ]||(pl.ecke>6?58:30)),k),schatten:lerp(vonB,ziel,k)};
     }
     if(!s.letzte){
       const n=S[s.i+1], an=tiTreffPunkt(kr,u[n.wer],n.von,-tiSeite(n.wer),false), k=tiK((t-s.t1)/(n.t0-s.t1),0,1);
@@ -58298,13 +59440,20 @@ function hypot(...werte) {
       // Aufschlaeger UND Rueckschlaeger (samt Doppelpartnern) sind immer ganz im Bild, ueber der Bedienleiste; die Tafel weicht ihnen seitlich aus (tiRgX).
       const laeuft=t>=pl.lead, pts=[];
       const figur=(o)=>{ const f=tiP(kr,o.x,o.y,0), k=tiP(kr,o.x,o.y,3.2), b=(f[1]-k[1])*0.45; pts.push([f[0]-b,f[1]+34],[f[0]+b,k[1]]); };
+      const ruhig=laeuft&&pl.n>=5&&tiRlAn();
       for(const sp of [0,1]){
-        figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
+        if(ruhig)for(const k of pl.tracks[sp])figur({x:k[1],y:k[2]});       // alle Laufziele des Wechsels: die Kamera steht, statt bei jedem Schlag zu pumpen
+        else figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
         if(pa.d.seiten[sp].length>1)figur(tiPartnerOrt(pl,sp));
       }
-      for(const sl of pl.schlaege)if(laeuft&&t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+      for(const sl of pl.schlaege)if(laeuft&&(ruhig||t>=sl.t0-0.05)&&sl.ziel){
+        pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+        if(ruhig&&sl.typ==="lob"){ const m=tiP(kr,(sl.von.x+sl.ziel.x)/2,(sl.von.y+sl.ziel.y)/2,0); pts.push([m[0],m[1]-TI_RL.bogen.lob-20]); }
+      }
       const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
-      const oben=tiRgOben()+10, unten=tiRgUnten();
+      // Unter der Tafel beginnt das freie Bild: Ansage (mit Lueckenzeile 104 px) und Ergebnis (76 px) sind hoch, waehrend des Ballwechsels bleibt nur die schmale Zeile.
+      const tafel=!laeuft?(rg.luecke?104:76):t>=pl.tEnt?76:28;
+      const oben=tiRgOben()+tafel+14, unten=tiRgUnten();
       zz=tiK(Math.min(W*0.8/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)/Math.max(1,Math.max(...ys)-Math.min(...ys))),0.72,laeuft?1.65:1);
       zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
     }
@@ -58398,6 +59547,17 @@ function hypot(...werte) {
       if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+15*Z.z+16,text:o.zettel,farbe:"#c9ced9"});
     }
     feldIsoSchilder(schilder);
+    // Schlagwort am Schlagenden (Stopp, Lob, Druck, Winkel, Rettung) und je Schlag ein Aufschlag-Ton
+    if(rg&&!inPause&&!entschieden&&t>=pl.ts&&tiRlAn()){
+      const akt=pl.schlaege.reduce((z,c)=>t>=c.t0?c:z,null);
+      if(akt){
+        const marke=p*100+akt.i;
+        if(running&&akt.i>0&&tiSt.schlagTon!==marke){ tiSt.schlagTon=marke; sfx("tennis","aufschlag"); }
+        const wort=TI_RL.wort[akt.typ], alter=(t-akt.t0)*(zeitFaktor()||1);
+        if(wort&&alter<0.6){ const q=sicht(tiP(kr,akt.von.x,akt.von.y,3.5));
+          ctx.save(); ctx.globalAlpha=tiK((0.6-alter)*5,0,1); tiText(wort,tiK(q[0],60,W-60),Math.max(tiRgOben()+44,q[1]),akt.typ==="rettung"?"#7fe0a0":"#ffd23a",24,"center","'RaniraSeason',Georgia,serif"); ctx.restore(); }
+      }
+    }
 
     // Entscheidung: am laufenden Ball, waehrend des Anlaufs noch die des vorigen
     if(!inPause){
@@ -58445,6 +59605,13 @@ function hypot(...werte) {
   function tiBodenIso(){ ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H); }
   function sondenTennisIso(){ return {
     tennisBild:(m)=>{ const vorher=tiWunsch; tiWunsch=m==="iso"||m==="alt"?m:null; if(disc==="tennis"&&!running)draw(); return vorher; },
+    // Sonde (30.12.): Schlagzahl je Ballwechsel neu gegen alt, mit den Tennis-Werten beider Spieler; dazu die Dauer des Zusammenschnitts. Aendert nichts am Lauf.
+    tennisWechsel:()=>{ const L=tiListe(); if(!L)return null; return L.paare.map(pa=>{ const w=tiWechsel(pa), e=tiArt(pa,true);
+      const v=tiArt(pa,false); return {ea:tiEig(pa.a),eb:tiEig(pa.b),art:e.art,artAlt:v.art,n:w.n,alt:v.art==="ass"?1:(((v.art==="netz"||v.art==="aus")?v.L:v.W)===v.S?3:2),typen:w.typen}; }); },
+    // Sonde: Laenge des Zusammenschnitts in Zuschauer-Sekunden mit (true) oder ohne (false) lange Ballwechsel.
+    tennisZeit:(rally)=>{ const L=tiListe(); if(!L)return null; const vorher=tiSt.rgLauf; tiRlWunsch=!!rally; tiSt.rgLauf=true; tiPlaene=new WeakMap(); tiRgPlanen();
+      const g=L.paare.filter(pa=>tiSt.rg.info[pa.p].zeigen), s=g.reduce((z,pa)=>z+tiPlan(pa).D,0)*(zeitFaktor()||1);
+      tiRlWunsch=null; tiSt.rgLauf=vorher; tiSt.rg=null; tiPlaene=new WeakMap(); return {gezeigt:g.length,von:L.paare.length,sek:Math.round(s)}; },
     tennisRegie:()=>{ const L=tiListe(); return L&&tiSt.rg?L.paare.map(pa=>({p:pa.p,d:pa.d.nr,...tiSt.rg.info[pa.p]})):null; },
     tennisIsoStand:()=>{ const L=tennisIsoAktiv()?tiLage():null; return L?{p:L.p,paare:L.L.paare.length,t:L.t,D:L.pl.D,lead:L.pl.lead,ts:L.pl.ts,art:L.pl.art,n:L.pl.n,aufschlag:L.pl.S,gewinner:L.pl.W,duell:L.pa.d.nr,neuDuell:L.pa.neuDuell,stand:L.pa.nachher,schlaege:L.pl.schlaege.map(s=>({wer:s.wer,t0:s.t0,t1:s.t1})),zeiger:buehneZeiger,done}:null; }
   }; }
@@ -58907,6 +60074,24 @@ function hypot(...werte) {
     }catch(e){ /* Leinwand gesperrt oder noch nichts geladen: alter Anker */ }
     return null;
   }
+  // Scheitel: oberste deckende Zeile relativ zum Zeichenanker, wie sciSohle (fuer das Werte-Schild, 45-18).
+  const sciScheitel=new Map();
+  function sciKopf(u,k8){
+    const key=u.n+"|"+k8+"|"+(pixelFigurBereit(u.n)?1:0); let t=sciScheitel.get(key);
+    if(t===undefined){
+      t=null;
+      try{
+        const n=192, c=document.createElement("canvas"); c.width=n; c.height=n;
+        const g=c.getContext("2d",{willReadFrequently:true}), jubel=u.vizJubel; u.vizJubel=false;
+        try{ zeichneSpriteKoerper(g,u,96,120,false); } finally{ u.vizJubel=jubel; }
+        const d=g.getImageData(0,0,n,n).data;
+        for(let y=0;y<n&&t==null;y++){ let z=0; for(let x=60;x<132;x++)if(d[(y*n+x)*4+3]>200)z++; if(z>=3)t=y-120; }
+      }catch(e){}
+      sciScheitel.set(key,t);
+    }
+    const sohle=sciSohle(u,k8), anker=sohle==null?-19:1-sohle;
+    return (anker+(t==null?-50:t))*SCI.FIG*sciMass(u);
+  }
   // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
   function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
@@ -59114,6 +60299,14 @@ function hypot(...werte) {
   }
   // Ein Brett mit beiden Figuren und Namensschildern, relativ zur Tischmitte am Boden (bei Zoom 1).
   const SCI_EINHEIT=Object.freeze({x:190,oben:172,unten:112});
+  // Die Tischplatte als Sperrzone fuers Werte-Schild: die Raute in acht waagerechten Streifen.
+  function sciSperrBrett(t,P,bild){
+    const h=SCI.S/2+SCI.RAND, e=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>bild(P(t.x+x,t.y+y,SCI.TISCH)));
+    const xs=e.map(q=>q[0]), ys=e.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const w=x1-x0, ho=(y1-y0)/8, aus=[];
+    for(let i=0;i<8;i++){ const b=w*Math.min(1,1-Math.min(Math.abs(2*i/8-1),Math.abs(2*(i+1)/8-1))); aus.push({x:x0+(w-b)/2,y:y0+i*ho,w:b,h:ho}); }
+    return aus;
+  }
   function sciTischPlatz(anzahl){
     const d=SCI.PAAR/2;
     return anzahl>1?[{x:-d,y:d},{x:d,y:-d}]:[{x:0,y:0}];
@@ -59283,6 +60476,14 @@ function hypot(...werte) {
       return {t,a,b,st,zug,ende,endeP,blatt,note};
     });
     const blasen=[], nervListe=[];
+    // Werte sichtbar (45-18): aus dem gerade ausgefuehrten Zug der gezeigten Bretter; hoechstens eine Aussage.
+    if(!szene&&!gross)wsiMelde(gezeigt.flatMap(G=>{
+      if(!G.zug||G.zug.p<1||G.ende||(fokusI>=0&&G.t.i!==fokusI))return [];   // nur, was die Kamera gerade zeigt
+      const u=G.st.halb%2===1?G.a:G.b;
+      return wsiSchachZug(art,u,G.t.i+":"+G.st.partieNr+":"+G.st.halb);
+    }));
+    const wsi=szene||gross?null:wsiAktiv();
+    let wsiOrt=null;
     for(const G of gezeigt.slice().sort((p,q)=>(p.t.x+p.t.y)-(q.t.x+q.t.y))){
       const {t,a,b,st,zug,ende,endeP,blatt,note}=G;
       const mitte=P(t.x,t.y,SCI.TISCH), licht=sciMomentStaerke(t.i);
@@ -59306,10 +60507,12 @@ function hypot(...werte) {
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
-        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
+        const h=!o&&!ende&&wsi&&wsi.u===u?wsiKippe(wsi,seite===0?1:-1):null;
+        const x=q[0]+(o?o.dx||0:h?0:zittern), y=q[1]+(o?o.dy||0:0);
+        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else wsiGekippt(h,x,y,()=>sciFigur(u,x,y,k8,farben[seite],jubel(seite)));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
+        else if(h){ const hy=sciKopf(u,k8)*h.sy; wsiOrt=[x+h.dx-hy*Math.sin(h.a),y+h.dy+hy*Math.cos(h.a)]; }
+        else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -59338,13 +60541,12 @@ function hypot(...werte) {
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
-        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        wsiOrt=[q[0],q[1]+sciKopf(gross.u,s?3:0)];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene||gross?[]:gezeigt){
+    for(const G of szene||gross||wsi?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -59376,6 +60578,9 @@ function hypot(...werte) {
     });
     if(!szene&&!fiImHud())sciBrettListe(art,paare,farben);
     schDsKopf(szene,F,farben);
+    // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
+    const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:8,r:fiImHud()?W-8:F.r,o:8,u:F.u-SCI.TAFEL_H-6},wsiSperren().concat(fiImHud()?[{x:0,y:0,w:SEITEN_RAND_L,h:SEITEN_UNTEN_L},{x:W-SEITEN_RAND_R,y:0,w:SEITEN_RAND_R,h:SEITEN_UNTEN_R}]:[],gezeigt.flatMap(G=>sciSperrBrett(G.t,P,bild)))); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
@@ -59390,6 +60595,7 @@ function hypot(...werte) {
     ctx.restore();
   }
   function sondenSchachIso(){ return {
+    wsiStand:()=>{ const m=wsiAktiv(); return m?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz, t:buehneT}:null; },
     schachBild:(m)=>{ const vorher=sciWunsch; sciWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     schachIsoStand:()=>{ if(!schachIsoAktiv()||!TEILNEHMER.length)return null;
       const w=schachWelleJetzt(), bretter=w?w.bretter:[schachFokus];
@@ -66632,6 +67838,11 @@ function hypot(...werte) {
           return baueEinheit(p,k.side,1,idxSeite,seitenGroesse,i,k.slot,
             order[p.n]||slotOrd(k.slot),zielOf[p.n],d,SLOTVON[k.slot]);
         });
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): Schaden, Heilung und Regeneration des Protokolls stehen in den Lebenspunkten des GEFECHTS (`stand0`), nicht in `LP*LEBEN_JE_LP`
+        // von baueEinheit(); ohne diese Zeilen war der Balken 2- bis 20-mal zu gross. Gelesen wird der Stand VOR dem ersten Takt (`k.stand0` kann eine Verletzung im Gefecht aendern).
+        const startTdm=(g.gefechte&&g.gefechte.length?g.gefechte[0]:g).gefecht.start;
+        U.forEach((u,i)=>{ const s=startTdm&&startTdm.k[i]; if(s&&s.stand>0)u.hp=u.max=s.stand; });
+        // </hash-aus>
         tdmReplayStarten(g);
       }
       return;
@@ -83608,6 +84819,7 @@ function hypot(...werte) {
     return {s,e,phase,traeger,greifer,kontakt};
   }
   function fbIsoPose(u){
+    const vm=fbVmPose(u); if(vm!==undefined&&(!fbRgSzene()||fbVmRaus(u)))return vm;   // 33-06
     if(fbRgSzene())return fbRgPose(u);
     const P=fbDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35)}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu};
@@ -83621,6 +84833,8 @@ function hypot(...werte) {
   // Vor dem Snap steht jede Reihe sichtbar auf ihrer Seite: wer naeher als 2 Yards an der Anspiellinie steht, wird so weit abgesetzt.
   function fbIsoStellung(u){
     if(fbRgSzene())return fbRgStellung(u);
+    if(fbVmSzene())return fbVmStellung(u);   // 33-06
+    if(fbVmRaus(u))return null;
     if(fbDsLaeuft()){ const r=fbDsRingOrt(u); if(r)return r; }
     const s=fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(!s||s.stufe!=="formation")return null;
@@ -83632,7 +84846,7 @@ function hypot(...werte) {
   // Ball: Bodenpunkt, Hoehe und Traeger aus demselben Zug, den die alte Ansicht zeichnet
   function fbIsoBallLage(){
     if(fbRgSzene())return fbRgBall();
-    if(!fsBall.sichtbar)return null;
+    if(!fsBall.sichtbar||fbVmSzene())return null;
     // Steht die Uhr fuer einen Streit, hat der Schiri den Ball (gezeichnet in seiner Hand, s. fbDsMarken): keiner rauft mit Ball.
     if(fbDsBild())return null;
     const l=fbIsoLage(), s=l.s, k=fsLive&&fsLive.phase==="kickoff"?fsLive.kickoff:null;
@@ -83701,6 +84915,7 @@ function hypot(...werte) {
   }
   function fbIsoMarken(kr,punkte){
     ctx.save();
+    if(fbVmSzene()&&!fbRgSzene()){ fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     const Z=fbRgSzene(), s=Z?Z.s:fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(Z&&!fbIsoLinien.get(s))fbIsoLinien.set(s,{los:s.losX,fd:Z.fb.toGo<Z.fb.spot?fkLosX(Z.fb.side,Z.fb.spot-Z.fb.toGo):null});
     const linie=s?fbIsoLinien.get(s):null, belegt=[];
@@ -83708,7 +84923,7 @@ function hypot(...werte) {
       fbIsoSchildAn(kr,linie.los,"ANSPIELLINIE","#5aa4ff",belegt,punkte);
       if(linie.fd!=null)fbIsoSchildAn(kr,linie.fd,"NEUER 1. VERSUCH","#ffd23a",belegt,punkte);
     }
-    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); return; }
+    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); fbVmSchild(kr,punkte); return; }
     const l=fbIsoLage();
     if(l.kontakt&&!fbDsBild()){
       const a=punkte.find(q=>q.u===l.traeger), b=punkte.find(q=>q.u===l.greifer);
@@ -83722,10 +84937,12 @@ function hypot(...werte) {
     if(!fbDsBild()&&l.e&&l.e.typ==="incomplete"&&l.phase>=1){ const p=kernPunkt(kr,fsBall.x,H/2); fbIsoWort(p[0],p[1]-26,"UNVOLLSTÄNDIG","#ffe2b8"); }
     ctx.restore();
     fbDsMarken(kr,punkte);
+    fbVmSchild(kr,punkte);
   }
 
   // ---- Kamera: alle zwoelf und der Ball im Bild; nach einem Touchdown kurz nah beim Laeufer -----------------------------------
   function fbIsoPassen(){
+    const vmF=!fbRgSzene()&&fbVmFokus(); if(vmF)return vmF;   // 33-06
     const streit=fbDsFokus(); if(streit)return streit.teil.map(u=>[u.x,u.y]);
     const regie=fbRgPassen(); if(regie)return regie;
     const td=floats.find(f=>f.txt==="TOUCHDOWN!"&&f.life>0.7&&f._spieler!=null), held=td?fbIsoMann(td._spieler):null;
@@ -83741,11 +84958,11 @@ function hypot(...werte) {
     mass:()=>({mx:1/fbIsoYardPx(), my:53.3/(H-100)}),
     passen:fbIsoPassen,
     hintergrund:fbIsoHintergrund, boden:fbIsoBoden, dinge:fbIsoDinge, ball:fbIsoBall, pose:fbIsoPose, stellung:fbIsoStellung, marken:fbIsoMarken,
-    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbDsZoom(), blickFest:fbRgBlick,
-    get laufGezeigt(){ return !!fbRgSzene(); }, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
-    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr(),
+    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbVmSzene()?2.1:fbDsZoom(), blickFest:fbRgBlick,
+    get laufGezeigt(){ return !!fbRgSzene(); }, blass:(u)=>fbVmBlass(u)||fbDsBlass(u), platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
+    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr()+fbVmUhr(),
     // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
-    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
+    get rand(){ if(fbVmSzene()&&!fbRgSzene())return {seite:70, oben:Math.round(H*0.22), unten:110}; const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
@@ -84671,7 +85888,8 @@ function hypot(...werte) {
     return (u.side===v.seite?-1:1)*GFI_PAAR*staerke;
   }
   function gfiStellung(u){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const vmZ=fbVmSzene(); if(vmZ)return vmZ.u===u?null:fbVmStellung(u);   // 33-06
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmRaus(u))return null;
     let dx=fsT<v.tSnap?0:gfiVersatz(u,v,hsKl((fsT-v.tSnap)/GF_ZEIG.prall,0,1));
     const pv=v.vorher;
     if(pv&&fsT<pv.tFertig+0.5)dx+=gfiVersatz(u,pv,1-hsKl((fsT-pv.tFertig)/0.5,0,1));
@@ -84699,7 +85917,8 @@ function hypot(...werte) {
   }
   // Kippen (Tackle, zurueckgeworfen, liegen) um die Fuesse, Winkel aus 32-03.
   function gfiFigur(kr,u,px,py,zeichnen){
-    const w=GF_KIPPE.get(u)||0;
+    let w=GF_KIPPE.get(u)||0;
+    { const z=fbVmSzene(); if(z&&z.u===u)w=-fbVmKipp(z)*GF_ZEIG.liegt; else if(fbVmRaus(u)&&fsT>=fbVm.je.get(u).seit)w=-GF_ZEIG.liegt; }   // 33-06
     if(w){ ctx.translate(px,py-6); ctx.rotate(w); ctx.translate(-px,-(py-6)); }
     PIXEL_NUR_SCHUBSEN=true;   // Blocken und Tackeln ohne Geschoss
     try{ zeichnen(); }finally{ PIXEL_NUR_SCHUBSEN=false; }
@@ -84707,6 +85926,7 @@ function hypot(...werte) {
 
   // ---- Kamera: der ganze Versuch samt Torlinie; beim Tackle kurz nah auf Laeufer und Tackler -----------------------------------------
   function gfiPassen(){
+    const vmF=fbVmFokus(); if(vmF)return vmF;   // 33-06
     const v=gfVersuchJetzt(fsT);
     if(v&&fsT>=v.tK-0.45&&fsT<v.tFertig-0.4){
       const c=gfiLaeufer(v), a=gfiOrt(c), b=gfiOrt(v.T);
@@ -84819,7 +86039,7 @@ function hypot(...werte) {
 
   // ---- Ball: liegt vor dem Center, fliegt beim Snap zum Laeufer, steckt dann in seinem Arm ------------------------------------------
   function gfiBall(kr){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmSzene())return null;
     const c=gfiLaeufer(v), ziel=gfiOrt(c), von=v.snapVon||{x:v.ballX0,y:gfiY0()};
     // vor dem Snap liegt der Ball direkt vor dem Center (32-03: snapVon = Center + 0,36 Yard und 14 Punkte quer, quer las er sich beim Gegner)
     let x=von.x-GF_YPX()*0.12, y=von.y-14, h=0, traeger=null;
@@ -84893,6 +86113,7 @@ function hypot(...werte) {
   }
   function gfiMarken(kr,punkte){
     const v=gfVersuchJetzt(fsT); if(!v)return;
+    if(fbVmSzene()){ ctx.save(); fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     ctx.save();
     const torOrte=[], massOrte=[];
     for(const q of [-5,4.9,-3.6,3.4,-6.2,6.2,-2,2])torOrte.push([gfiX(0),gfiY(q)]);
@@ -84918,6 +86139,7 @@ function hypot(...werte) {
       ctx.font="800 "+(gross?28:19)+"px 'RaniraSeason',Georgia,serif";
       gfiRuf(txt,farbe,gross?28:19,c,t||c,kr,punkte);
     }
+    fbVmSchild(kr,punkte);
     ctx.restore();
   }
   feldIsoAnmelden("football",{
@@ -84927,7 +86149,8 @@ function hypot(...werte) {
     mass:()=>({mx:1/GF_YPX(), my:1/GFI_QUER}),
     passen:gfiPassen,
     hintergrund:gfiHintergrund, boden:gfiBoden, dinge:gfiDinge, ball:gfiBall, stellung:gfiStellung, blick:gfiBlick, blickFest:gfiBlickFest,
-    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken
+    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken,
+    zoom:()=>fbVmSzene()?1.35:1, blass:fbVmBlass
   });
   // Lesesonde (Sichtpruefung): Abstaende der Kontakte dieses Versuchs in Metern (Rechnung = u.x/u.y, Bild = gezeigte Stelle) und die Bildpunkte.
   function gfiStand(){
@@ -92457,6 +93680,9 @@ function hypot(...werte) {
     canyonHudProbe:()=>canyonHudProbe(),
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
+    climbingTiefeQa:(an)=>{ if(an!==undefined){ ciTiefeQa=an===null?null:!!an; ciSt.frei=null; try{ if(!running)draw(); }catch(e){} } return ciTiefeAktiv(); },
+    // Lesesonde: wo die Kletterer auf der Iso-Wand gerade gezeichnet werden (Weltpunkte, Fuesse)
+    climbingIsoOrte:()=>ciSt.figOrte||[],
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;
@@ -102211,6 +103437,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingIso")==="0");
     }catch(e){ return true; }
   }
+  // PLATZ AN DER WAND (30.12., Chris: "die leute kommen nicht aneinander vorbei, alles stapelt sich"): Spuren nebeneinander und Tiefe,
+  // Ueberholen aussen herum, Warten mit Grund, Einblender und Bedienleiste aus dem Bild. Zurueck: ?climbingTiefe=alt oder
+  // localStorage "olyClimbingTiefe"="0" (Sonde climbingTiefeQa(false)).
+  let ciTiefeQa=null;
+  function ciTiefeAktiv(){
+    if(ciTiefeQa!==null)return ciTiefeQa;
+    try{
+      const m=/[?&]climbingTiefe=(neu|alt)\b/.exec((typeof location!=="undefined"&&location.search)||"");
+      if(m)return m[1]==="neu";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingTiefe")==="0");
+    }catch(e){ return true; }
+  }
   // Raute: Wandachse u laeuft nach rechts unten (K), Tiefe d (aus der Wand heraus) nach links unten, v ist die Hoehe (nach unten positiv).
   const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95});
   const ciP=(u,v,d)=>[u*CI.SU+(d||0)*CI.DX, u*CI.SU*CI.K+v*CI.SV+(d||0)*CI.DY];
@@ -102242,7 +103480,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
   const ciSt={regie:{gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}, bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), versatz:new Map(), spur:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -102284,7 +103522,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     c.strokeStyle=T.kante; c.lineWidth=1.3; c.beginPath(); vorn.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke();
   }
   // Klettergriffe und Kreidespur entlang eines Wegs (Punkte in Wandbild-Koordinaten)
-  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr){
+  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr,nurGriffe){
     const bild=ciDa(blatt), P=[];
     for(let i=0;i+1<pts.length;i++){
       const [a,b]=[pts[i],pts[i+1]], n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
@@ -102293,8 +103531,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     P.push(pts[pts.length-1]);
     const Q=P.map(q=>ciPunkt(q[0],q[1],0));
     c.lineCap="round"; c.lineJoin="round";
+    if(!nurGriffe){
     c.strokeStyle="rgba(20,8,6,.45)"; c.lineWidth=7; c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke();
     c.strokeStyle=farbe; c.lineWidth=2.6; c.setLineDash([3,9]); c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke(); c.setLineDash([]);
+    }
     let weg=abstand*.5, a=saat|0;
     for(let i=1;i<Q.length;i++){
       weg+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);
@@ -102361,6 +103601,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ciRoute(c,[[fuss,FUSS-12],[oben,B+14]],CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],K.u.id*977+13+g*57,42,15);
     }
     for(const w of ["kraft","technik","ausdauer"])ciRoute(c,w==="ausdauer"?W3[w].slice(1):W3[w].slice(1),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*31+w.length*7,30,19);
+    // Breite Routen: je zwei Griffreihen daneben, damit zwei Kletterer nebeneinander Halt haben
+    if(ciTiefeAktiv())for(const w of ["kraft","technik","ausdauer"])for(const du of [-29,29])
+      ciRoute(c,W3[w].slice(1).map(q=>[q[0]+du,q[1]+(du>0?6:-4)]),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*131+du+w.length*11,42,15,true);
     // Seilbruecke des Technikwegs und Leiter des Ausdauerwegs
     const bruecke=canyonSatzBild(g,"bruecke")||ciDa("canyon_seilbruecke");
     if(bruecke){ const a=ciPunkt(an["886,52"][0]+ox,an["886,52"][1],10), b=ciPunkt(an["1062,58"][0]+ox,an["1062,58"][1],10), len=Math.hypot(b[0]-a[0],b[1]-a[1])+14, bh=Math.min(34,bruecke.naturalHeight*len/bruecke.naturalWidth);
@@ -102431,23 +103674,37 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let t=ciKlemm(hudBandUnten()+2,4,H*.4);
     // In der App steht der Spielstand als eigene Tafel ueber der Leinwand: dort zaehlt seine echte Unterkante.
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=cv.getBoundingClientRect(); if(sb&&cb.height){ const sr=sb.getBoundingClientRect(); if(sr.height)t=ciKlemm((sr.bottom-cb.top)*(H/cb.height)+4,4,H*.4); } }catch(e){}
-    ciSt.frei={l,r,t,b:H-4};
+    let b=H-4;
+    if(ciTiefeAktiv())try{
+      const cb=cv.getBoundingClientRect(), raum=cv.parentElement;
+      if(cb.height&&raum){
+        for(const k of raum.querySelectorAll(":scope > .ctrl")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top>cb.top+cb.height*.5&&kb.top<cb.bottom)b=Math.min(b,(kb.top-cb.top)*(H/cb.height)-4); }
+        for(const k of raum.querySelectorAll(".ls-band")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top<cb.top+cb.height*.3&&kb.bottom>cb.top)t=Math.max(t,(kb.bottom-cb.top)*(H/cb.height)+4); }
+      }
+    }catch(e){}
+    ciSt.frei={l,r,t,b:Math.max(b,t+H*.5)};
     return ciSt.frei;
+  }
+  // Freie Flaeche der Kamera: unter dem FUEHRT-Band (seine letzte Unterkante), damit die gezeigten Kletterer nicht dahinter liegen
+  function ciKamFrei(){
+    const F=ciFrei();
+    if(!ciTiefeAktiv()||!ciSt.standKante)return F;
+    return {l:F.l, r:F.r, b:F.b, t:Math.max(F.t,Math.min(ciSt.standKante,F.b-H*.45))};
   }
   // Bildausschnitt eines Gebiets von der Oberkante bis zur Startlinie
   function ciGebietZiel(g){
-    const F=ciFrei(), ox=g*CANYON_LANG.IX;
+    const F=ciKamFrei(), ox=g*CANYON_LANG.IX;
     const x0=ciP(ox-30,0,95)[0], x1=ciP(ox+CANYON_BILD.B+30,0,-CI.DECKE*.6)[0];
     const y0=ciP(ox-30,-34,-CI.DECKE*.7)[1], y1=ciP(ox+CANYON_BILD.B*.9,CI.BODEN,100)[1];
     return {x:(x0+x1)/2, y:(y0+y1)/2, z:Math.min((F.r-F.l)/(x1-x0),(F.b-F.t)/(y1-y0))};
   }
   function ciTotaleZiel(){
     if(!bahnCanyonLang)return ciGebietZiel(0);
-    const F=ciFrei(), R=ciWeltRahmen();
+    const F=ciKamFrei(), R=ciWeltRahmen();
     return {x:R.x0+R.w/2, y:R.y0+R.h/2, z:Math.min((F.r-F.l)/(R.w-200),(F.b-F.t)/(R.h-60))};
   }
   function ciRahmenUm(pts,zMin,zMax,randX,randY){
-    const F=ciFrei();
+    const F=ciKamFrei();
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const p of pts){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }
     const z=ciKlemm(Math.min((F.r-F.l)/(x1-x0+randX),(F.b-F.t)/(y1-y0+randY)),zMin,Math.max(zMin,zMax));
@@ -102489,7 +103746,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return R.moment&&uz<R.moment.bis?R.moment:null;
   }
   // Zoom so, dass eine Figur den Anteil h der Bildhoehe einnimmt
-  const ciNah=(h)=>H*h/CI.FIG;
+  // (Mit Tiefe: gemessen an der freien Flaeche -- in einem kleinen Fenster mit Leisten darueber wuerden die Figuren sonst alles fuellen)
+  const ciNah=(h)=>(ciTiefeAktiv()?Math.min(H,(ciKamFrei().b-ciKamFrei().t)*1.12):H)*h/CI.FIG;
   function ciKamZiel(alle,uz){
     const sz=ciDs(), R=ciSt.regie, M=ciRegie(alle,uz);
     R.fokus=[]; R.art="";
@@ -102669,10 +103927,63 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let reihe=0; for(const q of l.slice().sort((a,b)=>a.x-b.x))if((q.seg==="band"||q.seg==="boden")&&!q.o.hang){ if(reihe++&1){ q.y+=CI.FIG*.17; q.hy+=CI.FIG*.17; } }
     for(const q of sichten.values())if(q.sturz){ const v=ciSt.versatz.get(q.K.u.id)||0; q.x+=v*(1-q.sturz.t); if(q.haken)q.haken[0]+=v*.5; }
   }
+  // SPUREN: jeder bekommt einen eigenen Platz neben (Wand, Kamin, Leiter), vor (Boden, Tiefe aus der Wand) oder ueber und unter der
+  // gebuchten Stelle (Quergang). Die Spur bleibt, solange sie frei ist; wer ueberholt, geht aussen herum (vor allen anderen).
+  // Nur Anzeige: die Rechnung, die Reihenfolge und die Hoehe der Kletterer bleiben.
+  const CI_PLATZ={
+    wand:  [[0,0],[-46,0],[46,0],[-88,10],[88,10],[-46,-34],[46,-34],[-130,4],[130,4],[0,66],[-88,-48],[88,-48]],
+    quer:  [[0,0],[-20,-66],[-44,34],[24,-66],[-50,0],[50,0],[-64,-60],[-88,36],[70,-62],[-96,0],[96,0],[0,62],[-140,0],[140,0]],
+    boden: [[0,0],[-42,38],[46,0],[-46,0],[4,40],[-84,74],[-88,36],[88,0],[-88,0],[42,38],[132,0],[-132,0],[-40,76],[176,0],[-176,0]]
+  };
+  const CI_QUER={band:1,grat:1,dach:1,bruecke:1,block:1};
+  // Breite der gezeichneten Figur (Weltpunkte): ein Golem braucht mehr Platz als ein Laeufer
+  function ciBreite(name){
+    try{ const z=pixelFigurBereit(name), g=z&&pixelGrundBild(z), m=g&&g.mass; if(m&&!m.geschaetzt)return ciKlemm(m.breite*CI.FIG/Math.max(1,m.hoehe)*.82,46,92); }catch(e){}
+    return 52;
+  }
+  function ciSpuren(sichten,dt,sprung,uz){
+    const bei=(a,b)=>{ const A=a.K, B=b.K; return (A.gegner&&A.gegner===B&&A.zustand==="rangelt")||(B.gegner&&B.gegner===A&&B.zustand==="rangelt")
+      ||((A.zustand==="zieht"||A.schiebt>0||B.zustand==="zieht"||B.schiebt>0)&&A.seil===B.seil); };
+    const fest=(q)=>q.K.wartet||q.o.hang||q.K.zustand==="rast"?1:0;
+    const l=[...sichten.values()].filter(q=>q.K.ziel==null&&!q.sturz).sort((a,b)=>(fest(b)-fest(a))||(a.K.u.id-b.K.u.id));   // feste Reihenfolge: sonst tauschen zwei bei jedem Fuehrungswechsel die Spur
+    if(sprung)ciSt.spur.clear();
+    const gesetzt=[];
+    for(const q of l){
+      const id=q.K.u.id, art=q.seg==="boden"?"boden":CI_QUER[q.seg]?"quer":"wand", P=CI_PLATZ[art];
+      let S=ciSt.spur.get(id);
+      const breit=ciBreite(q.K.u.n), neu=!S; if(neu){ S={art,i:0,seit:-9,dx:0,dy:0,aussen:-9}; ciSt.spur.set(id,S); }
+      if(S.art!==art){ S.art=art; S.i=0; S.seit=-9; }
+      const stoer=(i)=>{ const x=q.x+P[i][0], y=q.y+P[i][1]; let n=0;
+        for(const g of gesetzt){ const eng=bei(q,g.q), bx=(breit+g.breit)/2*(eng?.5:1), by=eng?44:70, ux=bx-Math.abs(x-g.x), uy=by-Math.abs(y-g.y); if(ux>0&&uy>0)n+=ux*uy; }
+        return n; };
+      // erst die bisherige Spur, nach einer ruhigen Sekunde zurueck zur Mitte, dann die naechste freie
+      let wahl=-1;
+      if(S.i!==0&&uz-S.seit>1.2&&stoer(0)===0)wahl=0; else if(stoer(S.i)===0)wahl=S.i;
+      else { let best=1e18; for(let i=0;i<P.length;i++){ const n=stoer(i), w=n<1?Math.hypot(P[i][0]-S.dx,P[i][1]-S.dy):1e6+n; if(w<best){ best=w; wahl=i; } } }   // freie Spur mit dem kuerzesten Weg
+      if(wahl!==S.i){ S.i=wahl; S.seit=uz; }
+      const zx=P[S.i][0], zy=P[S.i][1];
+      gesetzt.push({q,breit,x:q.x+zx,y:q.y+zy});
+      const k=neu||sprung?1:1-Math.exp(-dt*7);
+      S.dx+=(zx-S.dx)*k; S.dy+=(zy-S.dy)*k;
+      // Weg zur neuen Spur fuehrt aussen herum: kurz aus der Wand heraus (Tiefe), vorn und etwas groesser
+      const unterwegs=Math.min(1,Math.hypot(zx-S.dx,zy-S.dy)/60), vorbei=uz<S.aussen?Math.min(1,(S.aussen-uz)/.4):0, raus=Math.max(unterwegs*.6,vorbei)*34;
+      q.x+=S.dx-raus*.62; q.y+=S.dy+raus*.55; q.hy+=S.dy+raus*.55; q.gross=1+raus/34*.1; q.vorn=raus>4?1:0;
+      if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]+Math.min(0,S.dy*.6)];
+    }
+    for(const q of sichten.values())if(q.sturz){ const S=ciSt.spur.get(q.K.u.id); if(!S)continue; q.x+=S.dx*(1-q.sturz.t); q.y+=S.dy*(1-q.sturz.t); if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]]; }
+  }
+  // Warum wartet er? Nur, was die Rechnung sagt: Engstelle, belegte Schluesselstelle oder der Vordermann.
+  function ciWarteGrund(K){
+    const s=K.pfad[K.si], n=K.pfad[K.si+1];
+    if((n&&n.eng)||s.eng)return "Engstelle";
+    if((n&&n.schluessel)||s.schluessel)return "Schlüsselstelle";
+    return "Vordermann";
+  }
   function ciFigur(s){
     const K=s.K, o=s.o, u=K.u, z=pixelFigurBereit(u.n), FIG=CI.FIG;
     ctx.save();
     ctx.translate(s.x,s.y);
+    if(s.gross&&s.gross!==1)ctx.scale(s.gross,s.gross);
     if(o.hang||(s.steil&&s.seg!=="band")){ ctx.translate(0,-FIG*.82); ctx.rotate(o.rot); ctx.translate(0,FIG*.82); } else ctx.rotate(o.rot);
     if(o.spiegel)ctx.scale(-1,1);
     const pb=z?canyonPoseBild(z,o.bild):null;
@@ -102686,7 +103997,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         sx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,0,0,m.fw,m.fh);
         sx.globalCompositeOperation="source-in"; sx.fillStyle="#140810"; sx.fillRect(0,0,160,160);
         ctx.globalAlpha=.45; ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9),-m.unten*sk+5,m.fw*sk,m.fh*sk);
+        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9)*(s.vorn?2.2:1),-m.unten*sk+(s.vorn?11:5),m.fw*sk,m.fh*sk);
         ctx.globalAlpha=1;
       }catch(e){ ctx.globalAlpha=1; }
       ctx.imageSmoothingEnabled=false;
@@ -102738,6 +104049,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q={x:ciKlemm(t.sx-r+dx,F.l,F.r-r*2),y:ciKlemm(t.sy-r*2+dy,F.t,F.b-r*2),w:r*2,h:r*2}; if(!trifft(q)){ a=q; break; } }
       if(!a)continue;
       gesetzt.push(a);
+      const K=t.s.K;
+      if(ciTiefeAktiv()&&K.wartet&&K.warteLauf/CANYON_P.tempo*zeitFaktor()>.5){
+        setzeFont(ctx,zf); const txt="wartet: "+ciWarteGrund(K), tw=ctx.measureText(txt).width+10*k;
+        const q={x:ciKlemm(a.x+r*2+2,F.l,F.r-tw),y:a.y+1,w:tw,h:r*2-2};
+        if(!trifft(q)){ gesetzt.push(q); ctx.fillStyle="rgba(9,12,18,.85)"; ctx.fillRect(q.x,q.y,q.w,q.h); ctx.fillStyle="#ffe08a"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,q.x+tw/2,q.y+q.h/2+.5); }
+      }
       ctx.fillStyle="rgba(9,12,18,.85)"; ctx.beginPath(); ctx.arc(a.x+r,a.y+r,r,0,7); ctx.fill();
       ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.stroke();
       ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,zf); ctx.fillText(String(platz),a.x+r,a.y+r+.5);
@@ -102800,6 +104117,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Zwischen Spielstand und Leinwand spiegelt die Seite den oberen Bildrand weich weiter: Balken um diese Luecke tiefer, sonst steht er dort doppelt
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=sb&&cv.getBoundingClientRect(); if(cb&&cb.height){ const luecke=(cb.top-sb.getBoundingClientRect().bottom)*(H/cb.height); if(luecke>2)y+=Math.min(luecke+3,34); } }catch(e){}
     try{ const ein=document.querySelector(".oly-hud-erlebnis .hud.einb"), cb=ein&&cv.getBoundingClientRect(); if(cb&&cb.height){ const er=ein.getBoundingClientRect(), u=(er.bottom-cb.top)*(H/cb.height); if(er.height&&u+10>y&&(er.top-cb.top)*(H/cb.height)<y+h)y=Math.min(u+10,H*.4); } }catch(e){}
+    const halb=CI.FIG*(ciSt.kam?ciSt.kam.z:1)*.45;
+    const drunter=ciTiefeAktiv()&&[...ciSt.orte.values()].some(p=>p[0]+halb*.6>x&&p[0]-halb*.6<x+w&&p[1]+halb>y&&p[1]-halb<y+h);
+    ctx.save(); if(drunter)ctx.globalAlpha=.4;
     ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     if(rennT>0.05){
@@ -102810,7 +104130,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         setzeFont(ctx,zf); ctx.fillStyle="#9aa7ba"; ctx.fillText(marke,mitte-rw/2+mw/2-4*k,y+h/2+1); }
     }
     setzeFont(ctx,zf); ctx.fillStyle="#b9c3d4"; ctx.fillText(abstand,x+w/2,y+h/2);
-    ciSt.standUnten=y+h+3;
+    ctx.restore();
+    ciSt.standUnten=y+h+3; ciSt.standKante=y+h+6;
     return {x,y,w,h};
   }
   // Der Satz unten: was gerade passiert ist, solange die Kamera darauf haelt.
@@ -102827,7 +104148,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Hoehenleiste: je Gebiet eine Saeule, ein Punkt je Kletterer in Teamfarbe
   function ciHoehenleiste(alle){
-    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92, x=F.r-w-2, y=F.b-h-22;
+    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92;
+    let x=F.r-w-2, y=F.b-h-22;
+    if(ciTiefeAktiv()){
+      let platz=null;
+      try{
+        const k=document.querySelector(".oly-hud-erlebnis .kol.r"), cb=cv.getBoundingClientRect(), kb=k&&k.getBoundingClientRect();
+        if(kb&&kb.width&&cb.width){
+          const unten=Math.max(kb.top,...[...k.children].map(c=>c.getBoundingClientRect().bottom));
+          const q={x:(kb.right-cb.left)*(W/cb.width)-w-4, y:(unten-cb.top)*(H/cb.height)+10};
+          if(q.y+h<=H-6&&q.x>=F.r-4)platz=q;
+        }
+      }catch(e){}
+      if(!platz)return;
+      x=platz.x; y=platz.y;
+    }
     ctx.fillStyle="rgba(9,12,18,.82)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     for(let g=0;g<n;g++){
@@ -103010,8 +104345,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
     ciBilderLaden();
+    if(ciTiefeAktiv()&&hudEinblenderOffen)hudEinblenderWeg();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.spur=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
@@ -103021,11 +104357,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const k=!ciSt.kam||schnitt||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
-    const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
+    const F=ciKamFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
     const zuSchirm=(p)=>[mx+(p[0]-C.x)*z, my+(p[1]-C.y)*z];
     // Ereignisse lesen
     while(ciSt.gelesen<CANYON.ereignisse.length){
       const e=CANYON.ereignisse[ciSt.gelesen++];
+      if(e.typ==="ueberholt"){ const S=ciSt.spur.get(e.id); if(S)S.aussen=uz+1.4; }
       if(e.typ==="ziel"){ ciSt.glockeT=uz; ciSt.jubel=uz+1.6; ciSt.wellen.push({r:10,a:.95}); }
       if(rennT-e.t<0.5)ciSt.rufe.push({e,t0:uz});
     }
@@ -103042,7 +104379,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt
     ctx.save();
     ctx.translate(mx,my); ctx.scale(z,z); ctx.translate(-C.x,-C.y);
-    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
+    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+(ciTiefeAktiv()?"t":"")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
     if(!ciSt.bake||ciSt.schluessel!==schl){ ciSt.bake=ciBacken(alle); ciSt.schluessel=schl; }
     ctx.drawImage(ciSt.bake.c,ciSt.bake.R.x0,ciSt.bake.R.y0);
     if(bahnCanyonLang)ciUebergaenge();
@@ -103053,14 +104390,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     { const gl=canyonGlocke(); ciFahne(ciFaecher(gl[0],gl[1])-70,gl[1]+6,-26,"#f0c35a","ZIEL",uz,96); }
     for(let g=0;g<ciGebiete()-1;g++){ const q=CANYON_GELAENDE[g].glocke; ciFahne(ciFaecher(g*CANYON_LANG.IX+q[0],q[1])+28,q[1]+4,-24,"#e8e0c8","GIPFEL "+(g+1),uz,90); }
     const sichten=new Map(alle.map(K=>[K,ciSicht(K,uz)]));
-    ciEntzerren(sichten,dt,roh>1.5||roh<0);
+    if(ciTiefeAktiv())ciSpuren(sichten,dt,roh>1.5||roh<0,uz); else ciEntzerren(sichten,dt,roh>1.5||roh<0);
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
     const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
     if(dsSz){ ciDsRahmen(dsSz,sichten); ciDsBeiseite(dsSz,sichten,dsVorn); }
+    ciSt.figOrte=[...sichten.values()].map(q=>({id:q.K.u.id,x:q.x,y:q.y,zustand:q.K.zustand,wartet:!!q.K.wartet,seg:q.seg,ziel:q.K.ziel!=null,sturz:!!q.sturz,szene:!!q.dsSzene}));
     ciSeile(alle,sichten);
     const fokus=new Set(dsSz?[]:ciSt.regie.fokus);
     for(const s of sichten.values()){ s.fokus=fokus.has(s.K.u.id); s.matt=fokus.size>0&&!s.fokus&&!s.sturz; }
-    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||(a.y-b.y));
+    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||((a.vorn||0)-(b.vorn||0))||(a.y-b.y));
     for(const s of reihe)if(!s.sturz&&!s.dsSzene){
       // Lichtschein hinter den beiden, um die es geht (gold = fuehrt): sitzt am Koerper, auch wenn die Figur haengt oder schwingt
       if(s.fokus){ const gold=ciSt.regie.S&&ciSt.regie.S.erster===s.K, my2=s.y-CI.FIG*.55, gl=ctx.createRadialGradient(s.x,my2,CI.FIG*.12,s.x,my2,CI.FIG*.78);
@@ -105750,6 +107088,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // schuetzt, eine Kuppel; wer trifft, einen Hieb. Kommt ein neuer Skill dazu, bekommt er
   // automatisch das Bild, das zu seiner Wirkung passt.
   let EFFEKTE=[];
+  // <hash-aus> LEBENSBALKEN TDM: Nachlauf je Figur (reine Anzeige).
+  const TDM_BALKEN_NACH=new WeakMap();
+  // </hash-aus>
   function effekt(o){ if(!stumm)EFFEKTE.push({t:0,dauer:o.dauer||0.45,...o}); }
   function effektFuer(u,sk,ziele){
     const z=ziele&&ziele[0];
@@ -106483,6 +107824,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     const spaeteLabels=[];
     const hpStufenTags=[];
+    // <hash-aus> LEBENSBALKEN TDM (30.12., Chris: der Verlust war nicht zu sehen): Merkliste, gezeichnet nach allen Figuren (reine Anzeige).
+    const tdmBalken=[];
+    // </hash-aus>
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
@@ -106565,6 +107909,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ctx.fillStyle=css("--ok");ctx.fillRect(x-w/2,y+33,w*(u.sp/Math.max(1,u.spMax)),2);
         }
       }
+      // <hash-aus>
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
       // Schrift; auf Sand und Rasen verschwand sie. Ein Rand kostet nichts und macht sie
@@ -106631,6 +107978,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     if(duell)tdmDuellDunkel(kr,duell);
+    // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
+    // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.
+    if(tdmBalken.length){
+      ctx.save(); ctx.globalAlpha=1;
+      const massstab=Math.max(1,Math.min(1.15,kr.fig||1));
+      for(const {u,x,y} of tdmBalken){
+        const paar=(duell&&(u===duell.a||u===duell.z))||(vm&&(u===vm.a||u===vm.z));
+        const w=Math.round((paar?54:40)*massstab), h=Math.round((paar?8:6)*massstab), p=Math.max(0,Math.min(1,u.hp/u.max));
+        let m=TDM_BALKEN_NACH.get(u);
+        if(!m||p>=m.wert||t<m.t)m={wert:p,t};
+        else{ const dt=t-m.t; m.wert=Math.max(p,m.wert-Math.max(0,dt)*0.45); m.t=t; }
+        TDM_BALKEN_NACH.set(u,m);
+        const bx=Math.round(x-w/2), by=Math.round(y+26);
+        ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(bx-3,by-3,w+6,h+6);
+        ctx.fillStyle="#07090d"; ctx.fillRect(bx-2,by-2,w+4,Math.max(h+4,11));
+        ctx.fillStyle="#f4efe2"; ctx.fillRect(bx,by,w*m.wert,h);
+        ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
+      }
+      ctx.restore();
+    }
+    // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -116230,6 +117598,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const standMax=Math.max(...feinde.map(B=>B.stand))||1;
     const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
     let best=null, bestWert=-Infinity;
+    // NEUN WERTE (20-10): Anfuehrer der eigenen Seite in Hoerweite; sein Ziel vom letzten Takt ist der Zuruf.
+    const chn=chaNeunVon(A), fuehrer=chn?chaNeunFuehrer(verbuendete):null, hoert=fuehrer&&kzwDist(A,fuehrer)<=CHN.fuehrerNah;
+    let ohne=null, ohneWert=-Infinity, teileBest=null, teileOhne=null;
     feinde.forEach((B,i)=>{
       const naehe=1-Math.min(1,d[i]/K.naehe);
       const ang=1-B.stand/Math.max(1e-9,B.stand0);
@@ -116294,9 +117665,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art==="mini-dm"&&A.rolle==null&&A.beziehung)wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // Sozial-Baustein: Freund als Gegner weniger gern, Rivale lieber (nur mit Stempel gesetzt)
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
-      if(wk>bestWert){ bestWert=wk; best=B; }
+      let z=null;
+      if(chn){
+        z=chaNeunZiel(A,{angeschlagen:ang, stern:staerke, meute:verbuendete.filter(C=>C.kzwZiel===B.kzwI).length, wankt:B.stand<B.stand0*0.3, gerufen:!!hoert&&fuehrer.kzwZiel===B.kzwI});
+        if(wk>ohneWert){ ohneWert=wk; ohne=B; teileOhne=z.teile; }
+        wk+=z.u;
+      }
+      if(wk>bestWert){ bestWert=wk; best=B; teileBest=z&&z.teile; }
     });
-    return {ziel:best, schwach:false};
+    let grund=null;
+    if(chn&&best!==ohne&&teileBest){   // der Charakter hat die Wahl gedreht: der groesste Anteil ist der Anlass
+      let art=null, mw=0; for(const k in teileBest){ const d2=teileBest[k]-teileOhne[k]; if(d2>mw){ mw=d2; art=k; } }
+      if(art==="fair"&&chn.z.FAI<0)art="meute";
+      if(art)grund={art, fuehrer:art==="fuehrt"?fuehrer:null};
+    }
+    return grund?{ziel:best, schwach:false, grund}:{ziel:best, schwach:false};
   }
   // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
   function chaZiel(A,B,d,alle){
@@ -116361,11 +117744,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const bedrohung=Math.min(1,0.6*E.length);
         const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
         const risiko=L.risiko*(1-D.stand/D.stand0)*4;
-        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
+        const u=lage*neig("schuetzen",D)*chaNeunSchutz(D,kzwBeziehung(D,W)>0)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
         if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
       }
       const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
-      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      if(best&&bestU>uAng){ if(chaNeunVon(D)&&chaNeunVon(D).z.LOY>=CHN.auffaellig)x.treu=true; x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
       else D.kzwSchutzFuer=null;
     }
   }
@@ -116468,7 +117851,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&!(A.kzwRueckWarte>0)){
+        const ab0=ab*chaNeig(A,"rueckzug"), kamerad=chaNeunVon(A)&&alle.some(k=>k!==A&&!k.raus&&k.side===A.side&&kzwDist(A,k)<=CHN.fuehrerNah), ab1=ab0*chaNeunRueckzug(A,kamerad);
+        if(anteil<ab1){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; if(anteil>=ab0)x.nervoes=true; }
+        else if(anteil<ab0&&kamerad)x.bleibt=true;
+      }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }
@@ -117179,6 +118566,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
+    chaNeunStart();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
@@ -117237,9 +118625,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(A.raus)continue;
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
-        const {ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
+        const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
-        angriffe.push({A,ziel,schwach});
+        angriffe.push({A,ziel,schwach,...(grund?{grund,grundZiel:ziel}:{})});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
       if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
@@ -117258,10 +118646,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const frontAn=stuetz&&tdmFrontAktiv();   // P8c: Rueckzug braucht den Heiler (Heilen gilt), Front-Linie und Ausweichen gelten mit
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
+      // NEUN WERTE (20-10): was der Charakter in diesem Takt entschieden hat (nur gemeldet, wenn die Wahl so stehen blieb) und wer unter Druck zoegert.
+      for(const x of angriffe){
+        const A=x.A; if(!chaNeunVon(A))continue;
+        if(x.grund&&x.ziel===x.grundZiel){
+          const F=x.grund.fuehrer;
+          if(F)chaNeunMelden(ereignisse,F,F.idx,"fuehrt",t,x.ziel.idx);
+          else chaNeunMelden(ereignisse,A,A.idx,x.grund.art,t,x.ziel.idx);
+        }
+        if(x.treu&&x.schutz)chaNeunMelden(ereignisse,A,A.idx,"treu",t,x.schutz.idx);
+        if(x.nervoes)chaNeunMelden(ereignisse,A,A.idx,"weicht",t);
+        if(x.bleibt)chaNeunMelden(ereignisse,A,A.idx,"bleibt",t);
+        const eng=(s)=>kaempfer.filter(k=>!k.raus&&(k.side===A.side)===s&&kzwDist(A,k)<=CHN.zoegern.druckNah).length;
+        const druck=A.stand<A.stand0*CHN.zoegern.druckStand||eng(false)>eng(true);
+        if(!x.rueck&&!x.weg&&chaNeunZoegert(A,t,druck,wurf(A.idx,t,CHA_ZWECK+17)))chaNeunMelden(ereignisse,A,A.idx,"zoegert",t,null,true);
+      }
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
-      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
-      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
+      const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -117412,6 +118815,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
         if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
+        if(bester&&!bester.raus&&bester.stand>0&&chaNeunPose(bester,t,wurf(bester.idx,t,CHA_ZWECK+18)))chaNeunMelden(ereignisse,bester,bester.idx,"pose",t,null,true);
       }
       if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
       if(VM)tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,false);
@@ -117465,6 +118869,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
         // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): nur unter dem Stempel; der Wurf "hoert die Figur?" kommt aus der Spielsaat (kein rr()).
+        chaNeunSetzen(kf,p);
         if(chaAn())chaSetzen(kf,p,place[p.n]&&place[p.n].d==="tdm"?place[p.n].anweisung:null,kf.rolle!=null?kzwKoerperArt(kf):null,kf.pers,mdffaZufall(saatN,kf.idx,0,CHA_ZWECK));
         if(kampfLeichtAktiv()){ klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator); kpZ(kf).ar=kpAusdauerRegen(gehoben(p),kf.eigOhneMutator); }   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
@@ -117777,6 +119182,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wer faellt, hat einen leeren Balken (auch in Karte und Summe).
+    tg.hp=0;
+    // </hash-aus>
     if(still)return;
     const ersteAusschaltung=!ersteAusschaltungVergeben;
     ersteAusschaltungVergeben=true;
@@ -117833,6 +119241,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
       case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
@@ -118014,6 +119423,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
+  // NEUN WERTE (20-10): der Charakter hat etwas entschieden -- ein kurzes Wort an der Figur (keine Plakette), dazu eine Geste, die man ohne Text sieht.
+  const TDM_WESEN=Object.freeze({
+    ehrgeiz:["Der ist fällig!",(A,Z)=>A+" will den Abschluss und geht auf den angeschlagenen "+Z+"."],
+    rampe:["Der gehört mir!",(A,Z)=>A+" sucht sich den Star: "+Z+"."],
+    fair:["Eins gegen eins",(A,Z)=>A+" stürzt sich nicht mit den anderen auf einen und nimmt "+Z+" allein."],
+    meute:["Alle drauf!",(A,Z)=>A+" fällt mit über "+Z+" her."],
+    fuehrt:["Auf den da!",(A,Z)=>A+" gibt das Ziel vor: "+Z+"."],
+    treu:["Finger weg!",(A,Z)=>A+" lässt "+Z+" nicht im Stich."],
+    weicht:["wird nervös",(A)=>A+" bekommt Angst und dreht früh ab."],
+    bleibt:["bleibt dran",(A)=>A+" bleibt angeschlagen bei den Seinen."],
+    zoegert:["zögert",(A)=>A+" verliert die Nerven und zögert."],
+    pose:["Habt ihr das gesehen?",(A)=>A+" lässt sich feiern, statt weiterzukämpfen."]
+  });
+  function tdmKoerperWesen(e,still){
+    const A=U[e.wer], Z=e.ziel!=null?U[e.ziel]:null, w=TDM_WESEN[e.art]; if(!A||!w||still||A.down)return;
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:A});
+    if(e.art==="zoegert"){ const R=tdmReplay, D=R?tdmTaktSek(R):1.7; TDM_TAUMEL_BIS.set(A,{ab:t, bis:t+0.9*D, dx:0.35, dy:0, ruck:0.2*D}); }   // wankt kurz, ohne Sterne
+    if(e.art==="pose"){ A.lunge=Math.max(A.lunge||0,0.3); tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:1400, farbe:"#ffd86b", fig:A}); }
+    if(Z&&(e.art==="ehrgeiz"||e.art==="rampe"||e.art==="meute"||e.art==="fair"||e.art==="fuehrt")){ if(e.art!=="fuehrt")A.tgt=Z; tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:800, farbe:kampfSeitenFarbe(A.side)}); }
+    feedEreignis(A.side,w[1](A.n,Z?Z.n:""));
+  }
   function tdmKoerperRempler(e,still){
     if(still)return;
     const A=U[e.wer], B=U[e.ziel]; if(!A||!B)return;
@@ -118123,6 +119553,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wie beim Treffer, leer erst mit dem Fall.
+    if(Z.hp-d<1&&!Z.down&&Z.hp>0){ Z.hp=1+d; }
+    // </hash-aus>
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
@@ -118472,6 +119905,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): das K.o. steht am Ende des Taktes; bis dahin bleibt ein Rest, damit der Balken genau mit dem Fall leer ist.
+        if(Z.hp<1&&!Z.down)Z.hp=1;
+        // </hash-aus>
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
@@ -118482,6 +119918,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "wesen": tdmKoerperWesen(e,still); break;   // neun Werte (20-10)
       case "anweisung": tdmKoerperAnweisung(e,still); break;   // Charakter und Anweisungen (20-06): Ruf an der Figur, wenn sie nicht hoert
       case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
       case "puste": tdmKoerperPuste(e,still); break;   // K3: ausser Atem / bei Atem
@@ -119809,10 +121246,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Wer gefallen ist, geht zum Tor zurueck: fuer Bild und Kamera zaehlt dann die Stelle, an der er zuletzt stand.
     return a&&z?{a,z,seg:d.seg,halt:d,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
   }
-  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Persoenlichkeits- und Statuswoerter nicht.
+  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Statuswoerter nicht; die Charakterwoerter (20-10) immer.
   function tdmDuellText(d,f){
     if(f._schiri||f.ansage)return true;
     if(f.ruf)return f.ruf===d.a||f.ruf===d.z;
+    if(f.wesen)return true;   // neun Charakterwerte (20-10): selten, und jede Wirkung muss an ihrer Figur zu sehen sein, auch abseits des Duells
     if(!f.crit&&!/^[−+-]?\d/.test(f.txt))return false;
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);
@@ -120235,7 +121673,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const pSicht=erz?1:tdmSchWahrnehmung(S.c,{schiriAbstandM:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:tdmSchSicht(S,kaempfer,A,Z,mx,my)});
     const risiko=pSicht*tdmDreckStrafGewicht(S,A,cfg.haerte)*D.risikoFaktor;
     const nutzen=cfg.nutzen+D.nutzenFaktor*gewinn+bonus;
-    const neig=tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)*D.neigGewicht;
+    const neig=(tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)+chaNeunDreck(A))*D.neigGewicht;
     let vorn=-1e9; for(let s=0;s<punkte.length;s++)if(s!==A.side)vorn=Math.max(vorn,punkte[s]);
     const rueck=tdmSchKl(vorn-punkte[A.side],-3,3)*D.rueckstand, spaet=tdmSchKl(t/Q.takte,0,1)*D.schluss;
     const score=nutzen+neig+rueck+spaet-risiko+(tdmSchWurf(S.saat,"dreck|"+art+"|"+t+"|"+A.idx+"|"+Z.idx)-0.5)*D.rausch;
@@ -120615,6 +122053,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
     else if(f.ruf){ I.k="aktion"; I.p=1; I.pers=true; I.dy=30; }   // Charakter-Ruf: hoch genug, dass der Stiel zum Rufer zu sehen ist
     else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
+    else if(f.wesen){ I.k="aktion"; I.p=2; I.pers=true; }   // neun Charakterwerte (20-10): Wort ohne Plakette, darf im Gedraenge nicht wegfallen
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
@@ -120723,7 +122162,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function tdmTbBild(kr,cx,namen,liste){
     const texte=liste||floats;
-    const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
+    const geom=(f,I)=>{ const r=f.ruf||f.wesen, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf und Charakterwort (20-10): folgt der laufenden Figur
       if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
@@ -127858,7 +129297,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       M.lauf();
       const wert=M.wert();
       const namen=M.namen();
-      const verletzungen=hkVmNachlese();   // Verletzung als Moment (34-06), ohne Plan leer
+      const verletzungen=hkVmNachlese().concat(fbVmNachlese());   // Verletzung als Moment (34-06, 33-06), ohne Plan leer
       const begegnungen=dsNachlese();   // Frust im eigenen Team (20-09): nur Nachlese, ohne die Regel leer
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
