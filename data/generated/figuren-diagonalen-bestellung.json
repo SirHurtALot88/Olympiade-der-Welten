@@ -14926,5 +14926,1157 @@
    "2fc2630c-2ac4-416f-85bf-7585fcb4f355"
   ],
   "action_description": "walks up and away into the distance, seen from behind three quarter view, only the back of the head and back visible in every frame, the face is hidden in every frame, never turns, calm steady stride, then returns to the starting pose."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "adefe8e2-c227-48dc-888c-6831514b0060",
+  "jobs": [
+   "34bc52fa-b790-48ff-b54d-cda92e1335ba"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:33",
+  "action_description": "The mermaid raises her hand, t... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "adefe8e2-c227-48dc-888c-6831514b0060",
+  "jobs": [
+   "03df7649-510b-44e6-bd41-e97416b820de"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:37",
+  "action_description": "seen from behind, never turns around, face never visible: The mermaid raises her hand, t... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "a4a9cb39-39b5-45ee-9bc0-d189f53416fa",
+  "jobs": [
+   "f1d74762-8620-406f-a39d-6f4340a843b7"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:38",
+  "action_description": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "a4a9cb39-39b5-45ee-9bc0-d189f53416fa",
+  "jobs": [
+   "09825d99-730b-4002-bcca-cad722a981a8"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:41",
+  "action_description": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "17e8cff9-c193-4d7e-866c-e2d596e522f7",
+  "jobs": [
+   "c30467fd-856b-4af7-b4df-f8722d4a4717"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:43",
+  "action_description": "sways and sinks down, lying stretched out on the ground with her tail, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tidesinger",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "17e8cff9-c193-4d7e-866c-e2d596e522f7",
+  "jobs": [
+   "bff567fa-eb84-4260-b2dd-eefea8e20607"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:44",
+  "action_description": "seen from behind, never turns around, face never visible: sways and sinks down, lying stretched out on the ground with her tail, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "c3591e41-d094-4b7b-b163-62d44fb5600d",
+  "jobs": [
+   "04340485-d1f0-4863-b85b-86778980e588"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:46",
+  "action_description": "lunges forward and rakes with long bony claws in a double slash, green light flaring, then recoils. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "c3591e41-d094-4b7b-b163-62d44fb5600d",
+  "jobs": [
+   "b84b9c1a-37e7-41c2-90a2-9a63b0ac3bd6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:49",
+  "action_description": "seen from behind, never turns around, face never visible: lunges forward and rakes with long bony claws in a double slash, green light flaring, then recoils. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "a5ef2ee6-eaa3-434d-8264-2a3d6a42cb2a",
+  "jobs": [
+   "b5dc692e-b4d8-429c-a546-add44c949482"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:51",
+  "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "a5ef2ee6-eaa3-434d-8264-2a3d6a42cb2a",
+  "jobs": [
+   "fcae2079-af82-43c3-a01a-bddfec79058e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 358.032,
+  "diff": 0.0,
+  "zeit": "10:50:53",
+  "action_description": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "337ac22a-3f12-4c4f-8cab-84ce1172262d",
+  "jobs": [
+   "6ceb3e19-43d0-415b-8dc7-0a93e9708c47"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 358.032,
+  "guthaben_nachher": 344.032,
+  "diff": 14.0,
+  "zeit": "10:51:35",
+  "action_description": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "tremble",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "337ac22a-3f12-4c4f-8cab-84ce1172262d",
+  "jobs": [
+   "d2fb0b2a-38e0-40a0-8330-780bedd92922"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:37",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "066bd832-419c-40ed-bdab-95890c1c33a8",
+  "jobs": [
+   "a9bf4168-82f6-4382-ba50-6c77619ac519"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:40",
+  "action_description": "raises the pistol and fires one shot forward with a red muzzle flash, then lowers it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "066bd832-419c-40ed-bdab-95890c1c33a8",
+  "jobs": [
+   "b90b8df4-a33c-47e1-8ecc-11f7a95853ab"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:42",
+  "action_description": "seen from behind, never turns around, face never visible: raises the pistol and fires one shot forward with a red muzzle flash, then lowers it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "5ba7acb6-9669-46a2-a942-beb28d01b7c2",
+  "jobs": [
+   "c61891e0-0bdd-4945-9bb1-f373627c4a4a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:44",
+  "action_description": "jolts forward as if struck in the back, the tattered coat whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "5ba7acb6-9669-46a2-a942-beb28d01b7c2",
+  "jobs": [
+   "dbcbb998-22f1-4253-b7f6-688110853a54"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:46",
+  "action_description": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the tattered coat whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "09b5f049-9530-488b-acf2-0e757a7c0463",
+  "jobs": [
+   "f4563426-bbc8-49e4-8614-7e246b8c9180"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:48",
+  "action_description": "is struck down and sinks into the ground until only his hooded head and hands remain, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "umbra",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "09b5f049-9530-488b-acf2-0e757a7c0463",
+  "jobs": [
+   "713dd840-179c-4f9f-b701-29323fc7f783"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:50",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down and sinks into the ground until only his hooded head and hands remain, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "daa1b3a9-02a8-4512-90c2-c76c9514f6d7",
+  "jobs": [
+   "22bfde19-3350-48c0-bbbc-537779fd0751"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:53",
+  "action_description": "opens her glowing spellbook wide and releases a burst of golden light from its pages forward, then closes it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "daa1b3a9-02a8-4512-90c2-c76c9514f6d7",
+  "jobs": [
+   "9044fd5b-92a0-4fe0-b069-02a252fc3c23"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 344.032,
+  "diff": 0.0,
+  "zeit": "10:51:56",
+  "action_description": "seen from behind, never turns around, face never visible: opens her glowing spellbook wide and releases a burst of golden light from its pages forward, then closes it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "88ccd076-6d03-477b-a32b-0b50ff7c3ffc",
+  "jobs": [
+   "006efc1a-ea06-4f14-860c-1fba6c18ea94"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 344.032,
+  "guthaben_nachher": 343.032,
+  "diff": 1.0,
+  "zeit": "10:51:58",
+  "action_description": "hunches forward and sways, knees buckling for a moment, her hair flies, then straightens back into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "88ccd076-6d03-477b-a32b-0b50ff7c3ffc",
+  "jobs": [
+   "aac64b8c-2de9-449a-bdf8-1b0ea55ef5fa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 343.032,
+  "guthaben_nachher": 341.032,
+  "diff": 2.0,
+  "zeit": "10:51:59",
+  "action_description": "seen from behind, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, her hair flies, then straightens back into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "25697ae1-2470-4077-a39c-1ffa5896947f",
+  "jobs": [
+   "cd7574ab-659f-4a41-ade7-3bbf21a9df3a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 341.032,
+  "guthaben_nachher": 340.032,
+  "diff": 1.0,
+  "zeit": "10:52:01",
+  "action_description": "the golden glow fades, she drops the spellbook and falls forward onto her stomach, face down, blonde hair spread over the green dress, no blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "untaught-scribe",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "25697ae1-2470-4077-a39c-1ffa5896947f",
+  "jobs": [
+   "f74a585c-aaed-43eb-b125-7a7d6806c4cf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 340.032,
+  "guthaben_nachher": 339.032,
+  "diff": 1.0,
+  "zeit": "10:52:03",
+  "action_description": "seen from behind, never turns around, face never visible: the golden glow fades, she drops the spellbook and falls forward onto her stomach, face down, blonde hair spread over the green dress, no blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "9c0cf430-33a1-4452-b336-d970cd9f8129",
+  "jobs": [
+   "296feacf-f74f-47e7-986a-2e988e05720e"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 339.032,
+  "guthaben_nachher": 337.032,
+  "diff": 2.0,
+  "zeit": "10:52:06",
+  "action_description": "thrusts the glowing blue energy shield forward in a blazing bash, wings flaring, then draws it back. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "9c0cf430-33a1-4452-b336-d970cd9f8129",
+  "jobs": [
+   "dad384a5-35fa-4e58-b0ec-4b9062d90023"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 337.032,
+  "guthaben_nachher": 337.032,
+  "diff": 0.0,
+  "zeit": "10:52:09",
+  "action_description": "seen from behind, never turns around, face never visible: thrusts the glowing blue energy shield forward in a blazing bash, wings flaring, then draws it back. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "87c78896-bca9-4f2d-afe1-682f78bd4a05",
+  "jobs": [
+   "f0ae1554-7b33-4e95-9c23-2c313d91c9e2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 337.032,
+  "guthaben_nachher": 337.032,
+  "diff": 0.0,
+  "zeit": "10:52:11",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "87c78896-bca9-4f2d-afe1-682f78bd4a05",
+  "jobs": [
+   "8df81a17-e5c7-4c17-9c7f-544f016d03b2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 337.032,
+  "guthaben_nachher": 336.032,
+  "diff": 1.0,
+  "zeit": "10:52:13",
+  "action_description": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "d75324e1-8335-47c2-9838-005d17bada53",
+  "jobs": [
+   "4fc2f8dc-e559-4b03-b72d-f651749f15aa"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 336.032,
+  "guthaben_nachher": 335.032,
+  "diff": 1.0,
+  "zeit": "10:52:14",
+  "action_description": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "valara",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "d75324e1-8335-47c2-9838-005d17bada53",
+  "jobs": [
+   "6e9562c4-6b08-4bed-b957-f4396b5b1013"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 335.032,
+  "guthaben_nachher": 335.032,
+  "diff": 0.0,
+  "zeit": "10:52:16",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "cc7e0d87-f3cc-402f-be42-7995225e7871",
+  "jobs": [
+   "688c9901-a8d0-4598-a727-8062e1494bcf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 334.032,
+  "guthaben_nachher": 333.032,
+  "diff": 1.0,
+  "zeit": "10:52:18",
+  "action_description": "raises her paper form and dark shadow ribbons lash out from her dress, then retract. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "cc7e0d87-f3cc-402f-be42-7995225e7871",
+  "jobs": [
+   "df8bc1d0-1b77-4810-acb2-dbd971b289e5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 332.032,
+  "guthaben_nachher": 332.032,
+  "diff": 0.0,
+  "zeit": "10:52:20",
+  "action_description": "seen from behind, never turns around, face never visible: raises her paper form and dark shadow ribbons lash out from her dress, then retract. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "475dd024-4a81-4f02-9c8b-7413c236e7a0",
+  "jobs": [
+   "259886c5-c689-47e3-a78f-9960ddfd937f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 332.032,
+  "guthaben_nachher": 317.032,
+  "diff": 15.0,
+  "zeit": "10:53:03",
+  "action_description": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "475dd024-4a81-4f02-9c8b-7413c236e7a0",
+  "jobs": [
+   "275f06d0-15e8-4ae3-838b-660b9e2a7af5"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:05",
+  "action_description": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "ab02dd32-3ff3-45bb-b478-0ed93c3b8867",
+  "jobs": [
+   "78eab304-6d74-495f-ba21-145e8fba31af"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:07",
+  "action_description": "turns pale and transparent and fades away into thin mist until nothing is left. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "verla-compliance",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "ab02dd32-3ff3-45bb-b478-0ed93c3b8867",
+  "jobs": [
+   "fd311305-4736-49c0-a449-38a1fadf4333"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:09",
+  "action_description": "seen from behind, never turns around, face never visible: turns pale and transparent and fades away into thin mist until nothing is left. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "ea33a015-dc1f-476d-87b0-31955c2ed74d",
+  "jobs": [
+   "71604ef8-3e39-4f02-a08f-8985f7ac5dfe"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:12",
+  "action_description": "steps forward and throws a fast straight punch with a blue energy flash, then returns to stance. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "ea33a015-dc1f-476d-87b0-31955c2ed74d",
+  "jobs": [
+   "c48e7b40-2a11-4d9a-8df5-14084df93bed"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:15",
+  "action_description": "seen from behind, never turns around, face never visible: steps forward and throws a fast straight punch with a blue energy flash, then returns to stance. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "9c2b1a59-974e-430c-87d6-ae9ea7cc120b",
+  "jobs": [
+   "916d6509-2a1b-4c73-a6db-b7664f4ef045"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 317.032,
+  "diff": 0.0,
+  "zeit": "10:53:17",
+  "action_description": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "9c2b1a59-974e-430c-87d6-ae9ea7cc120b",
+  "jobs": [
+   "20a9ea3e-23c3-48fa-a706-4ab3685a7d32"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 317.032,
+  "guthaben_nachher": 316.032,
+  "diff": 1.0,
+  "zeit": "10:53:19",
+  "action_description": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "d5a53f29-54b1-4c9d-b03e-93ad1c605b2a",
+  "jobs": [
+   "2d693e53-235e-4d99-bb36-282c51d4079f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 316.032,
+  "guthaben_nachher": 316.032,
+  "diff": 0.0,
+  "zeit": "10:53:20",
+  "action_description": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vexon",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "d5a53f29-54b1-4c9d-b03e-93ad1c605b2a",
+  "jobs": [
+   "35331452-6bc5-4437-be5f-bd08d7c1a1a4"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 316.032,
+  "guthaben_nachher": 315.032,
+  "diff": 1.0,
+  "zeit": "10:53:22",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "6f0ea7a6-e1a3-4bcd-ae13-dca2e5bf439c",
+  "jobs": [
+   "41836381-0ee1-42bd-95d7-6492e51e005f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 315.032,
+  "guthaben_nachher": 315.032,
+  "diff": 0.0,
+  "zeit": "10:53:25",
+  "action_description": "spreads its wings and fires a bright white camera flash forward, then folds its wings. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "6f0ea7a6-e1a3-4bcd-ae13-dca2e5bf439c",
+  "jobs": [
+   "90608bf7-78ca-4df5-a362-45062fbc81a1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 315.032,
+  "guthaben_nachher": 315.032,
+  "diff": 0.0,
+  "zeit": "10:53:28",
+  "action_description": "seen from behind, never turns around, face never visible: spreads its wings and fires a bright white camera flash forward, then folds its wings. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "b35585ba-641b-4ca6-a146-57f2268c7724",
+  "jobs": [
+   "50d3ef2d-028a-44a3-973e-2b75a1b62fe2"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 315.032,
+  "guthaben_nachher": 314.032,
+  "diff": 1.0,
+  "zeit": "10:53:30",
+  "action_description": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "b35585ba-641b-4ca6-a146-57f2268c7724",
+  "jobs": [
+   "8455cbe1-c688-435b-9fe3-f968f60a98f1"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 314.032,
+  "guthaben_nachher": 311.032,
+  "diff": 3.0,
+  "zeit": "10:53:32",
+  "action_description": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "a4821ee9-171c-407d-b921-ea4558381f3d",
+  "jobs": [
+   "0324cc06-47b3-4dc3-9a9b-fc02cca4eb95"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 309.032,
+  "guthaben_nachher": 309.032,
+  "diff": 0.0,
+  "zeit": "10:53:34",
+  "action_description": "its camera screen cracks and it topples over onto its side, black oil leaking. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "vigil",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "a4821ee9-171c-407d-b921-ea4558381f3d",
+  "jobs": [
+   "a8dd9ffb-a681-4c94-a34d-097e4f9af47f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 309.032,
+  "guthaben_nachher": 309.032,
+  "diff": 0.0,
+  "zeit": "10:53:36",
+  "action_description": "seen from behind, never turns around, face never visible: its camera screen cracks and it topples over onto its side, black oil leaking. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "8a3186bd-bbd7-4da2-b7de-83048be00cb5",
+  "jobs": [
+   "6d9b3549-746e-4c2b-a12b-56283eaeca70"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 309.032,
+  "guthaben_nachher": 309.032,
+  "diff": 0.0,
+  "zeit": "10:53:38",
+  "action_description": "swings the flaming dark axe in a wide horizontal sweep with a trail of fire, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "8a3186bd-bbd7-4da2-b7de-83048be00cb5",
+  "jobs": [
+   "c0845f36-0ca0-41ff-89af-116f2fec940a"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 309.032,
+  "guthaben_nachher": 307.032,
+  "diff": 2.0,
+  "zeit": "10:53:41",
+  "action_description": "seen from behind, never turns around, face never visible: swings the flaming dark axe in a wide horizontal sweep with a trail of fire, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "fb25d5cb-95c8-4b75-b105-0052a7c7b60d",
+  "jobs": [
+   "93567b48-e9ae-4d8f-b15d-2c36cdf834e0"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 307.032,
+  "guthaben_nachher": 305.032,
+  "diff": 2.0,
+  "zeit": "10:53:43",
+  "action_description": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "fb25d5cb-95c8-4b75-b105-0052a7c7b60d",
+  "jobs": [
+   "fa98eed4-7794-416e-8440-49dd10428e79"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 305.032,
+  "guthaben_nachher": 304.032,
+  "diff": 1.0,
+  "zeit": "10:53:45",
+  "action_description": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "c761d56a-42a5-4d2e-b8c3-176e2eb1bd63",
+  "jobs": [
+   "5bf9fe9a-7d74-466d-a4c3-2b0d1264018c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 304.032,
+  "guthaben_nachher": 304.032,
+  "diff": 0.0,
+  "zeit": "10:53:47",
+  "action_description": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "voryne-darkclaw",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "c761d56a-42a5-4d2e-b8c3-176e2eb1bd63",
+  "jobs": [
+   "0485e923-1535-4914-b780-c98727478523"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 304.032,
+  "guthaben_nachher": 302.032,
+  "diff": 2.0,
+  "zeit": "10:53:49",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "4c8edb82-4005-4ad0-8045-3e9d9f9cdef4",
+  "jobs": [
+   "8163a6a0-395a-4649-87bf-91445d3116af"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 302.032,
+  "guthaben_nachher": 302.032,
+  "diff": 0.0,
+  "zeit": "10:53:52",
+  "action_description": "raises her hand and hurls a blue flame bolt forward, then lowers it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "4c8edb82-4005-4ad0-8045-3e9d9f9cdef4",
+  "jobs": [
+   "289b79d3-add0-4030-9aa4-4b401164bfa6"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 302.032,
+  "guthaben_nachher": 301.032,
+  "diff": 1.0,
+  "zeit": "10:53:55",
+  "action_description": "seen from behind, never turns around, face never visible: raises her hand and hurls a blue flame bolt forward, then lowers it. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "2077c53d-bdc5-4b1e-8509-2405efccf2ab",
+  "jobs": [
+   "0c5da23d-9a85-4aee-9db7-12cbe62f7d95"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 301.032,
+  "guthaben_nachher": 300.032,
+  "diff": 1.0,
+  "zeit": "10:53:56",
+  "action_description": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "2077c53d-bdc5-4b1e-8509-2405efccf2ab",
+  "jobs": [
+   "ab27dbd5-b87b-4f6a-aad9-928aba743977"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 299.032,
+  "guthaben_nachher": 298.032,
+  "diff": 1.0,
+  "zeit": "10:53:58",
+  "action_description": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "06903f1b-7f5a-4327-972e-a144ae6e359b",
+  "jobs": [
+   "2085d566-8b02-4f3e-8d6e-7440c2aacbcd"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 298.032,
+  "guthaben_nachher": 297.032,
+  "diff": 1.0,
+  "zeit": "10:54:00",
+  "action_description": "the blue flames go out, she sinks forward onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wingless",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "06903f1b-7f5a-4327-972e-a144ae6e359b",
+  "jobs": [
+   "054c38e1-ee30-49ab-b14d-c744a827aefc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 297.032,
+  "guthaben_nachher": 296.032,
+  "diff": 1.0,
+  "zeit": "10:54:02",
+  "action_description": "seen from behind, never turns around, face never visible: the blue flames go out, she sinks forward onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "fde47932-cbed-42e4-bc0b-d74ba824a85d",
+  "jobs": [
+   "4d2cf6c0-26fd-4fbd-acd9-98e0264c659b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 296.032,
+  "guthaben_nachher": 296.032,
+  "diff": 0.0,
+  "zeit": "10:54:05",
+  "action_description": "spreads her arms as a ring of small glowing green fish swirls around her, then they vanish. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "fde47932-cbed-42e4-bc0b-d74ba824a85d",
+  "jobs": [
+   "bb531c31-4f9b-4f1b-b39a-99cd581a790c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 296.032,
+  "guthaben_nachher": 296.032,
+  "diff": 0.0,
+  "zeit": "10:54:07",
+  "action_description": "seen from behind, never turns around, face never visible: spreads her arms as a ring of small glowing green fish swirls around her, then they vanish. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "350cca2f-6568-4812-9491-32423f972589",
+  "jobs": [
+   "f36be1e1-4154-46ab-a2c8-f38d84026ffc"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 296.032,
+  "guthaben_nachher": 295.032,
+  "diff": 1.0,
+  "zeit": "10:54:09",
+  "action_description": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "350cca2f-6568-4812-9491-32423f972589",
+  "jobs": [
+   "619f61cd-2327-489c-a4a4-c9873baa578f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 295.032,
+  "guthaben_nachher": 295.032,
+  "diff": 0.0,
+  "zeit": "10:54:11",
+  "action_description": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "69f72d2c-9095-4a45-9501-7a3e9a6d2e72",
+  "jobs": [
+   "d9679dca-3175-4373-860a-2374cad5ad6f"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 294.032,
+  "guthaben_nachher": 291.032,
+  "diff": 3.0,
+  "zeit": "10:54:13",
+  "action_description": "her kelp body wilts and turns brown, she collapses forward into a heap of limp seaweed, no blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "wu-tang",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "69f72d2c-9095-4a45-9501-7a3e9a6d2e72",
+  "jobs": [
+   "c9f8a006-06d6-4121-9b53-68eb3144514c"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 291.032,
+  "guthaben_nachher": 291.032,
+  "diff": 0.0,
+  "zeit": "10:54:15",
+  "action_description": "seen from behind, never turns around, face never visible: her kelp body wilts and turns brown, she collapses forward into a heap of limp seaweed, no blood, lies still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "5756ce78-700e-4bd1-864c-a682f4434c79",
+  "jobs": [
+   "d1431eb1-2836-4ae7-a1d2-072bbc0295a3"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 291.032,
+  "guthaben_nachher": 290.032,
+  "diff": 1.0,
+  "zeit": "10:54:17",
+  "action_description": "dashes forward and slashes with both curved daggers in a crossing cut, then returns to a low crouch. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "angriff",
+  "richtung": "north-east",
+  "gid": "5756ce78-700e-4bd1-864c-a682f4434c79",
+  "jobs": [
+   "54f019d7-68ea-4fdd-9b5c-ce5d1d9d5955"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 290.032,
+  "guthaben_nachher": 290.032,
+  "diff": 0.0,
+  "zeit": "10:54:20",
+  "action_description": "seen from behind, never turns around, face never visible: dashes forward and slashes with both curved daggers in a crossing cut, then returns to a low crouch. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "treffer",
+  "richtung": "south-east",
+  "gid": "f107a28d-4c2a-4233-9d5c-1ea9378e7083",
+  "jobs": [
+   "898b9af2-95e5-4eab-872a-446a2e8cef3b"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 290.032,
+  "guthaben_nachher": 290.032,
+  "diff": 0.0,
+  "zeit": "10:54:22",
+  "action_description": "jolts forward as if struck in the back, the dark cloth whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "treffer",
+  "richtung": "north-east",
+  "gid": "f107a28d-4c2a-4233-9d5c-1ea9378e7083",
+  "jobs": [
+   "9256f1bd-c57c-4e26-84ef-932013c85436"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 290.032,
+  "guthaben_nachher": 275.032,
+  "diff": 15.0,
+  "zeit": "10:55:04",
+  "action_description": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the dark cloth whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "tod",
+  "richtung": "south-east",
+  "gid": "2bff5dd3-2b15-4fec-88a1-12ceaee46067",
+  "jobs": [
+   "3423e7cf-2de2-43ee-b455-0eb7451f7699"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 275.032,
+  "guthaben_nachher": 275.032,
+  "diff": 0.0,
+  "zeit": "10:55:06",
+  "action_description": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+ },
+ {
+  "slug": "yinen",
+  "art": "tod",
+  "richtung": "north-east",
+  "gid": "2bff5dd3-2b15-4fec-88a1-12ceaee46067",
+  "jobs": [
+   "41db4679-9f1c-4a31-a204-032a35894dcf"
+  ],
+  "status": "processing",
+  "note": null,
+  "guthaben_vorher": 275.032,
+  "guthaben_nachher": 275.032,
+  "diff": 0.0,
+  "zeit": "10:55:07",
+  "action_description": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
  }
 ]
