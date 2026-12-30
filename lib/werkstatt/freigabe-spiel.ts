@@ -5,6 +5,8 @@
  */
 import type { LorePaar, LoreStufe } from "@/lib/beziehungen/lore-beziehungen";
 import { verteileWelt, type Festgehalten } from "@/lib/alter/attribut-verteilung";
+import { hatKampfartEintrag } from "@/lib/kampf/kampfart-eintrag";
+import { leiteKampfartAb, type KampfartOptik } from "@/lib/kampf/kampfart-ableiten";
 import { attachPlayerPortraitPath } from "@/lib/data/playerPortraitMap";
 import { enrichPlayerDerivedStats } from "@/lib/data/playerStatsAdapter";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -17,7 +19,7 @@ import { ergaenzeWerkstattBeziehungen } from "@/lib/resolve/lore-beziehungen-reg
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { aktiveFreigaben, leseFreigaben, type Freigabe, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
 import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
-import { ladeAlles } from "@/lib/werkstatt/eigene";
+import { ladeAlles, werkstattOptik } from "@/lib/werkstatt/eigene";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { mitRamonaPersoenlichkeit } from "@/lib/werkstatt/ramona-bestand";
 import { werkstattWirtschaft } from "@/lib/werkstatt/rechnung";
@@ -28,7 +30,7 @@ const BEZIEHUNG_QUELLE = "werkstatt";
 const TALENT_ANTEIL: Record<WerkstattPotenzial, number> = { niedrig: 0.1, mittel: 0.45, hoch: 0.8, "sehr hoch": 0.97 };
 const runde = (x: number) => Number(x.toFixed(2));
 /** Der Teil der Figur, den das Spiel als Spieler kennt; Zahlen aus denselben Formeln wie in der Werkstatt. */
-export function figurAlsSpieler(f: Freigabe): Player {
+export function figurAlsSpieler(f: Freigabe, optik?: KampfartOptik): Player {
   const w = f.werte;
   const { eignung, marktwert, gehalt } = werkstattWirtschaft(w);
   const werte = Object.values(eignung);
@@ -70,6 +72,8 @@ export function figurAlsSpieler(f: Freigabe): Player {
     imageSource: null,
     bracketLabel: null,
   };
+  // Kampfart (30.12.): steht die Figur nicht in kampfrollen.json, trägt sie sie selbst, aus Bildbeschreibung und Unterklassen.
+  if (!hatKampfartEintrag(f.name)) roh.kampfart = leiteKampfartAb(w.subclasses, optik);
   return enrichPlayerDerivedStats(attachPlayerPortraitPath(applyLeagueDisciplineRatingsToPlayer(roh, new Map([[roh.id, eignung]]))));
 }
 
@@ -107,9 +111,10 @@ function neueWelt(players: Player[], ablage: FreigabeAblage): { liste: Player[];
     return b ? spielerMitAenderungen(mit, b.aenderungen) : mit;
   });
   const vorhanden = new Set(players.flatMap((p) => [p.id, p.name]));
+  const optik = werkstattOptik();
   const figuren = aktiveFreigaben(ablage)
     .filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name))
-    .map(figurAlsSpieler);
+    .map((f) => figurAlsSpieler(f, optik[f.playerId] as KampfartOptik | undefined));
   if (!attributVerteilungAn()) return { liste: geaendert, figuren };
   const alle = verteileWelt([...geaendert, ...figuren], festgehalten(players, ablage));
   return { liste: alle.slice(0, geaendert.length), figuren: alle.slice(geaendert.length) };

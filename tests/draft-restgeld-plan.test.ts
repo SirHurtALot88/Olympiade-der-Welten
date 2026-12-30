@@ -10,7 +10,7 @@ vi.mock("@/lib/finance/vorstand-budget-gespraech", () => ({
 vi.mock("@/lib/finance/vorstand-budgetfreigabe", () => ({ kaufRahmen: () => ({ abloeseFrei: mocks.frei }) }));
 vi.mock("@/lib/resolve/draft-restgeld", () => ({ draftRestgeldAktivFuer: () => mocks.aktiv }));
 
-import { autoDraftPlanFuer } from "@/lib/draft/liga-draft-ki";
+import { autoDraftPlanFuer, teurererSchlusspick } from "@/lib/draft/liga-draft-ki";
 
 const draft = (art: "mensch" | "ki", startKasse = 500) =>
   ({ teams: { "M-M": { art, startKasse, startKaderIds: [] } }, verlauf: [] }) as unknown as LigaDraftZustand;
@@ -35,5 +35,21 @@ describe("Restgeld beim Auto-Draft", () => {
     expect(autoDraftPlanFuer(stand, draft("mensch"), "M-M")).toEqual({ planKasse: 400, rest: 0 });
     mocks.topf = undefined;
     expect(autoDraftPlanFuer(stand, draft("mensch"), "M-M")).toBeNull();
+  });
+});
+
+describe("Restgeld: letzter Pick stockt auf", () => {
+  const s = (playerId: string, marketValue: number, salary = 1) => ({ playerId, marketValue, salary });
+  const pool = [s("klein", 5), s("mittel", 20), s("gross", 30), s("zu-teuer", 50), s("gehalt", 34, 20)];
+  const basis = { best: pool[0]!, pool, offenePlaetze: 1, frei: 35, gehaltFrei: 10 };
+
+  it("nimmt den teuersten, der in Geld und Gehalt passt", () => {
+    expect(teurererSchlusspick(basis)?.playerId).toBe("gross");
+  });
+
+  it("ändert nichts vor dem letzten Platz oder ohne freies Geld", () => {
+    expect(teurererSchlusspick({ ...basis, offenePlaetze: 2 })).toBeNull();
+    expect(teurererSchlusspick({ ...basis, offenePlaetze: 0 })).toBeNull();
+    expect(teurererSchlusspick({ ...basis, frei: 5 })).toBeNull();
   });
 });

@@ -347,7 +347,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const { weiter } = eingabe;
   return {
     seite,
-    breadcrumb: sicht === "woche" ? { group: `Vor ${wochenName}`, view: "Deine Woche" } : { group: `Woche von ${wochenName}`, view: "Start" },
+    breadcrumb: sicht === "woche" ? { group: `Vor ${wochenName}`, view: "Deine Woche" } : { group: wocheArt === "spieltag" ? `Woche von ${wochenName}` : wochenName, view: "Start" },
     saisonKopf: {
       klein: `Saison ${saisonNr} · ${wochenName}`,
       gross: `Woche ${woche} / ${kalender.wochen.length}`,

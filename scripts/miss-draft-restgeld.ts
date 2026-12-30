@@ -39,6 +39,12 @@ async function main() {
   // Die Zahl, die im Draft steht („Transfer frei“): darf sich durch das Einschalten nicht aendern.
   const freiAlle = () => menschen.map((id) => `${id} ${baueLigaDraftAnsicht({ gameState: persistence.getSaveById(saveId)!.gameState, saveId, betrachterTeamId: id } as never)?.mein?.transferFrei}`).join(", ");
   console.log(`  Transfer frei vor Auto-Draft: ${freiAlle()}`);
+  const { autoDraftPlanFuer: planVorher } = await import("@/lib/draft/liga-draft-ki");
+  const basisJe = new Map(menschen.map((id) => {
+    const g = persistence.getSaveById(saveId)!.gameState;
+    const p = planVorher(g, g.seasonState.ligaDraft!, id);
+    return [id, p ? p.planKasse + p.rest : 0] as const;
+  }));
   for (const teamId of menschen) setzeMenschAutoPick({ persistence, saveId, teamId, an: true } as never);
   console.log(`  Transfer frei nach Einschalten: ${freiAlle()}`);
   for (let i = 0; i < 2000; i += 1) {
@@ -66,7 +72,7 @@ async function main() {
   };
   for (const id of menschen) {
     const z = zeile(id);
-    console.log(`  Mensch ${id} ${getLeagueOf(gs, id)} | Kader ${z.kader} | ausgegeben ${z.aus.toFixed(1)} von Kasse ${z.startKasse.toFixed(0)} | Kasse ${z.cash.toFixed(1)} | Transfer frei ${z.frei.toFixed(1)} | MW Kader ${z.mw.toFixed(0)} | beste 6 Ø ${z.beste6.toFixed(1)}`);
+    console.log(`  Mensch ${id} ${getLeagueOf(gs, id)} | Kader ${z.kader} | ausgegeben ${z.aus.toFixed(1)} von Kasse ${z.startKasse.toFixed(0)} | Kasse ${z.cash.toFixed(1)} | Transfer frei ${z.frei.toFixed(1)} | Budget ${(basisJe.get(id) ?? 0).toFixed(0)}, davon frei ${basisJe.get(id) ? (((basisJe.get(id)! - z.aus) / basisJe.get(id)!) * 100).toFixed(0) : "?"} % | MW Kader ${z.mw.toFixed(0)} | beste 6 Ø ${z.beste6.toFixed(1)}`);
   }
   const ki = ids.filter((id) => !menschen.includes(id)).map(zeile);
   const schnitt = (f: (z: (typeof ki)[number]) => number) => (ki.reduce((s, z) => s + f(z), 0) / ki.length).toFixed(1);

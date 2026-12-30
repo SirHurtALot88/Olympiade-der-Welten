@@ -34,7 +34,7 @@ import {
   type ZielBereich,
   type ZielEntwurf,
 } from "@/lib/board/vorstand-ziele-erweitert";
-import { zielPoolGruppenText } from "@/lib/board/ziel-pool";
+import { SPONSOR_ZIEL_OHNE_STAND, zielPoolGruppenText, zielPoolKeyVon } from "@/lib/board/ziel-pool";
 import { vorstandZielPoolAktivFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { restlaufzeit } from "@/lib/contracts/vertragslaufzeit";
@@ -69,6 +69,8 @@ export type OfficeZiel = {
   lageSchlecht: boolean;
   /** Verlängern-Ziel ohne Unterschrift: „Offen“, zählt nicht als „auf Kurs“. */
   unterschriftFehlt: boolean;
+  /** Sponsorziel ohne Ziel im Vertrag: bringt und kostet nichts, zählt nirgends mit. */
+  ohneWirkung: boolean;
   ist: string;
   soll: string;
   plus: number;
@@ -267,6 +269,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     const erfuelltWert = o.objectiveId === "vorstand-gespraech-einfrieren" ? 0 : o.objectiveId === GESPRAECH_ZUSATZ_ID && zusatzLohn != null ? zusatzLohn : tabelle ? tabelle.erfuellt : delta > 0 ? delta : 0.3;
     // Eine gehaltene Ruecklage kann man nicht brechen: verfehlt kostet nichts.
     const verfehltWert = freiwillig || o.objectiveId === "vorstand-budget-ruecklage-voll" ? 0 : o.objectiveId === GESPRAECH_ZUSATZ_ID ? ZUSATZZIEL_VERFEHLT_VERTRAUEN : tabelle ? tabelle.verfehlt : Math.min(0, delta) || -0.3;
+    const ohneWirkung = zielPoolKeyVon(o) === "sponsor" && o.currentValue === SPONSOR_ZIEL_OHNE_STAND;
     let szenario = {
       verfehlt: verfehltWert,
       // „Bleibt es wie heute“: was auf Kurs ist, zählt als erfüllt; sonst, was der heutige Stand bucht.
@@ -297,8 +300,10 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     } else if (o.objectiveId === GESPRAECH_VERTRAUEN_ID) {
       szenario = { verfehlt: delta, heute: delta, erfuellt: delta };
     }
+    if (ohneWirkung) szenario = { verfehlt: 0, heute: 0, erfuellt: 0 };
     return {
       id: o.objectiveId,
+      ohneWirkung,
       bereich: bereichDesZiels(o),
       bereichText: zielPoolGruppenText(o),
       label: o.label,
@@ -314,8 +319,8 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
       ist: wert(o.currentValue),
       // Ohne Liga-Werte (vor dem Draft hat niemand Gehalt) ist der Zielrang der Gehaltsquote nur ein Platzhalter "1".
       soll: wert(o.objectiveId === "finance-salary-ratio" && o.currentValue == null ? null : o.targetValue),
-      plus: r2(anzeigeStatus === "failed" || o.objectiveId === GESPRAECH_VERTRAUEN_ID ? 0 : erfuelltWert),
-      minus: r2(Math.abs(verfehltWert)),
+      plus: ohneWirkung ? 0 : r2(anzeigeStatus === "failed" || o.objectiveId === GESPRAECH_VERTRAUEN_ID ? 0 : erfuelltWert),
+      minus: ohneWirkung ? 0 : r2(Math.abs(verfehltWert)),
       freiwillig,
       art: form.art,
       rang: form.rang,
@@ -391,7 +396,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     Math.min(10, Math.max(1, Math.round((grundwert + ziele.reduce((a, z) => a + z.szenario[wahl], 0)) * 10) / 10));
   const geschafft = sichtbar.filter((o) => {
     const z = ziele.find((x) => x.id === o.objectiveId);
-    return z?.anzeigeStatus === "completed" || z?.anzeigeStatus === "open";
+    return !z?.ohneWirkung && (z?.anzeigeStatus === "completed" || z?.anzeigeStatus === "open");
   });
   const hochrechnung: OfficeModell["hochrechnung"] = {
     verfehlt: amEnde("verfehlt"),
@@ -399,7 +404,7 @@ export function buildOfficeModell(gameState: GameState, teamId: string): OfficeM
     erfuellt: amEnde("erfuellt"),
     zielGeld: r2(geschafft.reduce((a, o) => a + (o.rewardCash ?? 0), 0)),
     erfuelltZahl: geschafft.length,
-    gesamt: sichtbar.length,
+    gesamt: ziele.filter((z) => !z.ohneWirkung).length,
   };
 
   // Raenge in der eigenen Liga (Rang 1 ist immer der beste; Kosten: das guenstigste Team).
