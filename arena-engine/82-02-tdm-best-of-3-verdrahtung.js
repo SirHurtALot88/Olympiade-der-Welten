@@ -1507,7 +1507,7 @@
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
         ctx.globalAlpha=1-a; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p1[0],p1[1],14+b*6,w-0.7,w+0.7); ctx.stroke();
         ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.6; for(let k=-1;k<=1;k++){ const q=w+k*0.45, r0=16+b*4, r1=r0+7+b*8; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(q)*r0,p1[1]+Math.sin(q)*r0); ctx.lineTo(p1[0]+Math.cos(q)*r1,p1[1]+Math.sin(q)*r1); ctx.stroke(); }
-      }else if(f.typ==="ziel"){
+      }else if(f.typ==="ziel"&&!(typeof tdmDuellSicht==="function"&&tdmDuellSicht())){
         // heller Zielstrich mit Pfeilspitze, Ring am neuen Ziel; blendet nach 0,9 s aus
         const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, b=Math.min(1,a/0.4);
         ctx.globalAlpha=Math.max(0,1-Math.max(0,(a-0.5)/0.5)); ctx.strokeStyle=f.farbe; ctx.lineWidth=3;
@@ -1924,6 +1924,7 @@
   // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
+    if(typeof tdmDuellSicht==="function"&&tdmDuellSicht())return;   // 30.12.: im Duell zeigt der Pfeil am Boden (82-09), wer wen angreift
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
     // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
     // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).

@@ -117,6 +117,29 @@ export default function ArenaHudRegie() {
   const woerter = regieEtikettWoerter(stand.etiketten);
   const f = stand.fenster;
   const fWoerter = f ? regieEtikettWoerter(f.etiketten) : [];
+  const karte = (
+    <Karte
+      karte={stand.karte}
+      text={stand.kartenText}
+      onKlick={(sx, sy) => arena()?.regieFrei?.({ sx, sy })}
+      stil={untenStil}
+    />
+  );
+  // Duellsicht: ein Satz in der Mitte unten statt Regie-Feld und kleinem Fenster.
+  if (stand.duellModus) {
+    return (
+      <>
+        {/* Inhalt schreibt die Engine im selben Bild wie die Namensschilder (82-09, tdmDuellBand); hier steht nur der leere Rahmen. */}
+        <div className="hud rg-duell glas" data-testid="arena-regie-duell" style={{ ...untenStil, visibility: "hidden" }}>
+          <b className="wer" data-testid="arena-regie-angreifer" />
+          <span className="pfeil" aria-hidden="true">→</span>
+          <b className="ziel" data-testid="arena-regie-ziel" />
+          <p data-testid="arena-regie-text" />
+        </div>
+        {karte}
+      </>
+    );
+  }
   return (
     <>
       <div className="hud rg-spalte" data-testid="arena-regie" data-modus={stand.modus} data-naehe={stand.naehe} style={untenStil}>
@@ -155,12 +178,7 @@ export default function ArenaHudRegie() {
           </span>
         </div>
       </div>
-      <Karte
-        karte={stand.karte}
-        text={stand.kartenText}
-        onKlick={(sx, sy) => arena()?.regieFrei?.({ sx, sy })}
-        stil={untenStil}
-      />
+      {karte}
     </>
   );
 }
