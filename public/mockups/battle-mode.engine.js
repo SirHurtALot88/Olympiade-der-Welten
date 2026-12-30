@@ -105755,6 +105755,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // schuetzt, eine Kuppel; wer trifft, einen Hieb. Kommt ein neuer Skill dazu, bekommt er
   // automatisch das Bild, das zu seiner Wirkung passt.
   let EFFEKTE=[];
+  // <hash-aus> LEBENSBALKEN TDM: Nachlauf je Figur (reine Anzeige).
+  const TDM_BALKEN_NACH=new WeakMap();
+  // </hash-aus>
   function effekt(o){ if(!stumm)EFFEKTE.push({t:0,dauer:o.dauer||0.45,...o}); }
   function effektFuer(u,sk,ziele){
     const z=ziele&&ziele[0];
@@ -106488,6 +106491,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     const spaeteLabels=[];
     const hpStufenTags=[];
+    // <hash-aus> LEBENSBALKEN TDM (30.12., Chris: der Verlust war nicht zu sehen): Merkliste, gezeichnet nach allen Figuren (reine Anzeige).
+    const tdmBalken=[];
+    // </hash-aus>
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
@@ -106570,6 +106576,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ctx.fillStyle=css("--ok");ctx.fillRect(x-w/2,y+33,w*(u.sp/Math.max(1,u.spMax)),2);
         }
       }
+      // <hash-aus>
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
       // Schrift; auf Sand und Rasen verschwand sie. Ein Rand kostet nichts und macht sie
@@ -106636,6 +106645,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     if(duell)tdmDuellDunkel(kr,duell);
+    // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
+    // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.
+    if(tdmBalken.length){
+      ctx.save(); ctx.globalAlpha=1;
+      const massstab=Math.max(1,Math.min(1.15,kr.fig||1));
+      for(const {u,x,y} of tdmBalken){
+        const paar=(duell&&(u===duell.a||u===duell.z))||(vm&&(u===vm.a||u===vm.z));
+        const w=Math.round((paar?54:40)*massstab), h=Math.round((paar?8:6)*massstab), p=Math.max(0,Math.min(1,u.hp/u.max));
+        let m=TDM_BALKEN_NACH.get(u);
+        if(!m||p>=m.wert||t<m.t)m={wert:p,t};
+        else{ const dt=t-m.t; m.wert=Math.max(p,m.wert-Math.max(0,dt)*0.45); m.t=t; }
+        TDM_BALKEN_NACH.set(u,m);
+        const bx=Math.round(x-w/2), by=Math.round(y+26);
+        ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(bx-3,by-3,w+6,h+6);
+        ctx.fillStyle="#07090d"; ctx.fillRect(bx-2,by-2,w+4,Math.max(h+4,11));
+        ctx.fillStyle="#f4efe2"; ctx.fillRect(bx,by,w*m.wert,h);
+        ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
+      }
+      ctx.restore();
+    }
+    // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
