@@ -4,16 +4,16 @@
 
 ## Stempel
 
-`seasonState.verletzungsFolgen` (`lib/resolve/verletzungs-folgen.ts`, Abfrage nur `verletzungsFolgenFuer` bzw. `verletzungsFolgenAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Karriereende). Rückweg `OLY_VERLETZUNG_FOLGEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort` (keine Einsatzverletzung mehr, sofort für jeden Spielstand). Der Moment (V2) hat den eigenen Stempel `verletzungsMoment` (unten), `schaden` (V4) kommt mit seinem Schritt. **Keine Messung ohne Chris' Ja.**
+`seasonState.verletzungsFolgen` (`lib/resolve/verletzungs-folgen.ts`, Abfrage nur `verletzungsFolgenFuer` bzw. `verletzungsFolgenAktivFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`, Muster Karriereende). Rückweg `OLY_VERLETZUNG_FOLGEN=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort` (keine Einsatzverletzung mehr, sofort für jeden Spielstand). Der Moment (V2) hat den eigenen Stempel `verletzungsMoment` (unten), der Folgeschaden (V4) den Stempel `verletzungsSchaden` (unten). **Keine Messung ohne Chris' Ja.**
 
 ## Stand der Schritte (Bauplan V1 bis V10, je eine PR)
 
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | V1 | Schwere, Dauer, Art, Moment (nur Rechnung) | gebaut |
-| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben und Große Staffel (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
+| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben, Große Staffel und Hockey (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
 | V3 | Benannte Verletzungen und Anzeige (Inbox, Profil, Listen) | gebaut (Arena-Kommentar folgt mit V9) |
-| V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
+| V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe), Anzeige in Akte und Postfach | gebaut (Abschnitt „Folgeschaden“ unten) |
 | V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
 | V5, V6, V8 bis V10 | Marktwert/Potenzial, Anfälligkeit, KI-Bewertung von Reha, Wächter, Zeitfahren und TDM im Bild | offen |
 
@@ -67,6 +67,7 @@
 - **Diagnose passt zur Folge:** wird mit halber Kraft weitergemacht, zieht der Moment statt Kollaps, Ohnmacht oder Gehirnerschütterung eine harmlosere Diagnose derselben Stufe (`weiterspielbareDiagnose`), bis das Ausscheiden dafür gebaut ist (Aufgabe 2.7). Gebucht wird der gezeigte Name.
 - **Danach:** Ereignis und Spielerakte tragen Disziplin und Verursacher (`verursacherId`, `verursacherName`, `vorfallArt`).
 - **Stempel:** `seasonState.verletzungsMoment` (`lib/resolve/verletzungs-moment.ts`), Standard `neu`, **nur neue Spiele**, nur Battle-Modus und zusammen mit `verletzungsFolgen`. Rückweg `OLY_VERLETZUNG_MOMENT=alt`, Notbremse `alt-sofort`.
+- **Hockey (30.12., `34-06`, nur Feldspiel, nicht im Penaltyschießen):** Moment am ersten sitzenden Bodycheck nach dem Zeitpunkt, an dem Opfer oder Checker den Plan hat und beide höchstens 2 m auseinander stehen; sonst nach spätestens 35 % Spielzeit ein Unfall. Die Spieluhr steht für die Szene (wie bei einer Unterbrechung), die Kamera fährt heran, Unbeteiligte werden blass und rücken weg, der Gegner steht daneben, das Schild sitzt an der Figur, das große Band kommt erst danach, unter dem Namen bleibt „ANGESCHLAGEN“ bzw. „AUSGESCHIEDEN“. Schwer: Der Spieler wird an die Bande gezogen, sein Team spielt in Unterzahl; fällt der Torwart aus, geht der beste verbliebene Feldspieler ins Tor. Wächter `tests/verletzungs-moment-hockey.test.ts`, Aufnahme `scripts/aufnahme-hockey-verletzung.mjs`, Film aus der App `scripts/aufnahme-hockey-verletzung-app.mjs`.
 - **Neue Disziplin anschließen:** in `MOMENT_DISZIPLINEN` eintragen, Motor liest `spieler.vm`, meldet `r.verletzungen`. Auslöser je Disziplin: `ausloeserFuer`.
 - **Wächter:** `tests/verletzungs-moment-motor.test.ts`, `tests/verletzungs-moment-buchung.test.ts`, `tests/verletzungs-moment-stempel.test.ts`.
 
@@ -78,7 +79,22 @@
 - **Chance:** die Gefahr der Einsatzverletzung wird mit `1 − Minderung` multipliziert. Dieselbe Wurfzahl entscheidet wie ohne Reha, es verschwindet also nur ein Teil der Verletzungen, keine kommt dazu (Schwere, Art und Moment der übrigen bleiben gleich).
 - **Dauer:** erst die Dauer der Schwere wie bisher, dann `Dauer × (1 − Minderung)`, gerundet **per Los** aus derselben festen Saat (Beispiel Stufe 1, Dauer 3: 2,82, also 82 % der Fälle 3 und 18 % der Fälle 2). 1 Spieltag bleibt 1, keine Verletzung wird kürzer als 1. Das Ereignis trägt die gekürzte Dauer; der Wurf liefert zusätzlich `dauerOhneReha`.
 - **Die alte Reha-Erholung bleibt** (+4 bis +24 je Spieltag gegen Ermüdung und damit gegen Ausdauerverletzungen) und wirkt nicht noch einmal doppelt: die 6-%-Regel gilt nur für die Einsatzverletzung. Die Ausdauerverletzung ist fest 1 Spieltag und hat daher keine Dauer, die zu kürzen wäre.
-- **Nicht in diesem Schritt:** die Erholungsphase nach der Rückkehr (10 bzw. 20 Spieltage) ist erst ab V4 gebaut; die Reha-Leiter soll sie dann mit derselben Rechnung verkürzen (Vorschlag aus dem Konzept, Chris entscheidet). Die KI bewertet Reha schon über den Verletzungsdruck im Plan, eine eigene Aufwertung kommt mit V8.
+- **Nicht in diesem Schritt:** die Erholung des Folgeschadens (V4, 1 bis 3 Spieltage) kürzt die Reha nicht. Die KI bewertet Reha schon über den Verletzungsdruck im Plan, eine eigene Aufwertung kommt mit V8.
 - **Stempel:** `seasonState.rehaVerletzung` (`lib/resolve/reha-verletzung.ts`, Abfragen `rehaVerletzungFuer`, `rehaVerletzungAktivFuer`, `rehaMinderungWirktFuer`), **nur neue Spiele** (Marke `ursprung: "neu"`). Wirkt nur zusammen mit `verletzungsFolgen` = „neu“, weil es sonst keine Einsatzverletzung gibt. Rückweg `OLY_REHA_VERLETZUNG=alt` (ab dem nächsten gewerteten Spieltag), Notbremse `alt-sofort`.
 - **Anzeige = Buchung:** am Gebäude steht hinter dem Katalogtext „· −18 % Verletzungsdauer und -chance“ (Karte, Stufenleiter, Ausbau-Vorschau), aber nur, wo `rehaMinderungWirktFuer` wahr ist (`lib/facilities/reha-wirkung-anzeige.ts`, Zeilenfeld `rehaAktiv`). Die Stufenzahl ist nominal wie alle Katalogtexte; der Zustand skaliert die Wirkung im Wurf.
 - **Wächter:** `tests/reha-verletzung-rechnung.test.ts` (Leiter, Los-Rundung, Wurf: −30 % Chance, keine erfundene Verletzung, bit-gleich ohne Minderung), `tests/reha-verletzung-buchung.test.ts` (Saison: weniger Fälle und Ausfalltage, Stempel alt und Notbremse, Replay), `tests/reha-verletzung-stempel.test.ts`, `tests/reha-verletzung-rundreise.test.ts`, `tests/reha-verletzung-anzeige.test.ts`. Keine Messläufe (Messung nur nach Chris' Ja).
+
+## Folgeschaden (Stempel `verletzungsSchaden`, V4, Chris 30.12.)
+
+**Chris:** „Schwere Verletzungen kosten noch keine Werte“, Prio (30.12.). Schaden passend zur Art (20./21.12.), keine Hardcaps. **22.12.:** vorübergehende Schwächung, „regeneration von 50-100% möglich über 1-3 Spieltage nach der Verletzung“; das ersetzt die Erholung über 10 bzw. 20 Spieltage aus Fassung 3. **30.12. (gilt für schwer und sehr schwer):** „Bei einer schweren Verletzung soll es nicht zu 100% zurückkommen, 50.“ und „20-50% reg“.
+
+- **Wer:** nur die Einsatzverletzung ab „mittel“, unsere Klubs und das Ausland. Leicht, Erschöpfung und Training kosten nie (Trainingsverletzungen treffen nur Alte, die schon abbauen).
+- **Wie viel** (`verletzungs-tabelle.ts`): Chance 12 / 40 / 75 %, Primärattribut der Art 8 / 21 / 42 % des Werts, Zweitattribut die Hälfte, mal Zufall (log-normal, Mittel 1). Zurück kommen (gewürfelt) bei mittel 50 bis 100 %, bei schwer und sehr schwer 20 bis 50 %, gleichmäßig über 1 / 2 / 3 Spieltage nach der Rückkehr.
+- **Gerechnet** (30.12., nur die Würfelrechnung, 40 Klubs, 240 Einsatzverletzungen je Saison, Attribute aus dem Live-Stand, kein Saisonlauf): 14 Fälle mit Schaden je Saison, 183 verlorene Punkte, 104 bleibend. Je Fall verloren / bleibend / Marktwert bleibend: mittel 5,4 / 1,3 / −1 %, schwer 14,2 / 9,3 / −5 %, sehr schwer 28,8 / 18,7 / −11 %. Nach zehn Saisons höchstens rund 1.040 bleibende Punkte, 0,3 % aller Attributpunkte der 40 Klubs (Karriereenden nehmen davon wieder heraus).
+- **Konto:** `setzeAttributAbzug(…, "verletzung", …)`, derselbe Bogen für Wertung, Arena, KI, Marktwert. Verlauf je Fall in `player.verletzungsSchaeden`.
+- **Kein doppelter Abbau, kein Nachholen:** der gemerkte Saisonstart wandert mit (die Bremsen der Entwicklung sehen den Verlust nicht), und Entfaltung wie Wachstumsformel messen die Luft zum Potenzial ohne den Abzug (`verletzungs-abzug.ts`).
+- **Anzeige:** Akte (Karriere, „Verlorene Werte“; Marke an den Attributen; Zeile „Verletzung (heute)“), Postfach (beim Schaden und nach der Erholung). Zahlen nur für den eigenen Klub.
+- **Buchung:** `bucheVerletzungsSchadenNachSpieltag`, nach Leiden, vor dem Marktwert. Auslandsverletzungen kommen am Spieltag danach an; die vom letzten Spieltag einer Saison bleiben ohne Schaden.
+- **Schalter:** neue Spiele; Rückweg `OLY_VERLETZUNG_SCHADEN=alt` (gibt alle Abzüge zurück), Notbremse `alt-sofort`. Wirkt nur zusammen mit `verletzungsFolgen`.
+- **Offen:** Anfälligkeit (V6), Potenzial-Anzeige (V5).
+- **Wächter:** `tests/verletzungs-schaden-buchung.test.ts`, `tests/verletzungs-schaden-stempel.test.ts`.

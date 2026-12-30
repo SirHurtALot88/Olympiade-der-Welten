@@ -19,6 +19,7 @@ import "@/components/report/heute.css";
 import "@/components/report/heute-markt.css";
 import "@/components/tax/tax.css";
 import { prisma } from "@/lib/db/client";
+import { merkeLadezeit } from "@/lib/speicher/ladezeiten";
 import { dayKey } from "@/lib/orders/days";
 import { liveMorningReport } from "@/lib/report/load";
 import { loadHeuteMarkt } from "@/lib/report/heuteMarkt";
@@ -218,6 +219,8 @@ async function Fusszeile() {
   await Promise.allSettled([ladeDone(), ladeLive(), ladeMarkt(), ladeSortimentLage(), ladeBestellungen()]);
   const { zeiten, start } = jetzt();
   const gesamtMs = Date.now() - start;
+  // Teile auch unter GET /api/speicher → ladezeiten (Chris 29.12.2026, Performance), damit Agenten ohne Anmeldung sehen, was bremst.
+  for (const [n, ms] of zeiten) merkeLadezeit(`(heute) ${n}`, ms);
   if (gesamtMs > 1500) console.log(`[heute] ${gesamtMs} ms (${zeiten.map(([n, ms]) => `${n} ${ms}`).join(", ")})`);
   const s = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
   return (

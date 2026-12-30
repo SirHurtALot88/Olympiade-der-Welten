@@ -229,3 +229,19 @@ describe("alter Code in 25th-Set (29.12.2026)", () => {
     expect(r.quality === "eindeutig" ? r.idProduct : null).toBe(11);
   });
 });
+
+describe("Rang-Rückfall und Sonderdrucke (30.12.2026)", () => {
+  const ygoR = [{ name: "Sondercard", card_sets: [{ set_code: "NEWX-EN002", set_rarity: "Ultra Rare" }, { set_code: "NEWX-EN002", set_rarity: "Secret Rare" }] }];
+  const prodsR = [
+    { idProduct: 21, name: "Sondercard", idExpansion: 300, dateAdded: "2026-06-01 00:00:00" },
+    { idProduct: 22, name: "Sondercard", idExpansion: 300, dateAdded: "2026-06-01 00:00:00" },
+  ];
+  const idxR = buildCatalogIndex(ygoR, prodsR, [price(21, 1), price(22, 60)]);
+  it("v2 oder Full Art im Titel: nie eindeutig", () => {
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard UR v2 NM", {}).quality).toBe("mehrdeutig");
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard Ultra Rare Full Art NM", {}).quality).toBe("mehrdeutig");
+  });
+  it("ohne Sonderdruck bleibt der Rang-Rückfall eindeutig", () => {
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard Ultra Rare NM", {}).quality).toBe("eindeutig");
+  });
+});

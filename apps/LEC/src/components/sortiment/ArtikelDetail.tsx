@@ -531,7 +531,7 @@ export function ArtikelDetail({ row: zeile, imageSrc, onClose, onRefresh }: { ro
             info={[
               "Spanne für 25 bis 33 % Marge auf den EK, Preise auf ,99. Das ist die Zielspanne; der Preisschritt (+1/−1 €) steht in der Preisrunde.",
               m?.capped ? "Oben begrenzt durch den Marktwert." : null,
-              m?.staleDiscount ? `Um ${Math.round(m.staleDiscount * 100)} % gesenkt, weil seit ${m.daysSinceSale} Tagen kein Verkauf.` : null,
+              m?.staleDiscount ? `Um ${Math.round(m.staleDiscount * 100)} % gesenkt, ${m.staleSeitEinstellen ? `weil die Karte seit ${m.staleTage} Tagen eingestellt ist und nie verkauft wurde.` : `weil seit ${m.daysSinceSale} Tagen kein Verkauf.`}` : null,
               m?.dynamicVk != null ? `Dynamischer VK ${eur(m.dynamicVk)}: ${m.dynamicNote ?? ""}.` : null,
             ].filter(Boolean).join(" ")}
           />
