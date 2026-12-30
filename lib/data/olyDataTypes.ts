@@ -6138,9 +6138,14 @@ export type SommerUrteil = {
 /** Wer die Geldstrafe einer Karte traegt: die Klubkasse (Standard) oder der Spieler (vom Gehalt einbehalten). */
 export type KartenStrafeZahler = "klub" | "spieler";
 
+export type KartenAntwort = "passt" | "ruegen" | "selbst" | "klubstrafe";
+export type KartenHaltung = "einsichtig" | "normal" | "stur";
+
 export type KartenStrafenStand = {
   /** Je Karte eine Zeile. `s` Saison, `m` Spieltag, `d` Disziplin, `t` Team, `p` Spieler, `c` Strafe in Cent. */
-  strafen?: Array<{ s: string; m: string; d: string; t: string; p: string; art: "gelb" | "zeit" | "rot"; c: number; z: KartenStrafeZahler }>;
+  strafen?: Array<{ s: string; m: string; d: string; t: string; p: string; art: "gelb" | "zeit" | "rot"; c: number; z: KartenStrafeZahler; g?: true; k?: number }>;
+  /** Gefuehrte Gespraeche (`g` an der Strafe): Antwort und Haltung, merkt sich die Praegung (Schritt 5). */
+  gespraeche?: Array<{ s: string; m: string; t: string; p: string; a: KartenAntwort; h: KartenHaltung }>;
   /** Rueckzahlung aus dem Liga-Topf je Team und Spieltag (Cent). */
   topf?: Array<{ s: string; m: string; t: string; c: number }>;
   /** Hausregel je Team; ohne Eintrag zahlt der Klub. */

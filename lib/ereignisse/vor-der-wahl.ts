@@ -14,6 +14,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
   switch (f.art) {
     case "schicksal":
       return f.tat ?? null;
+    case "karte":
+      return f.klubstrafe ? `${f.wer} zahlt doppelt` : f.zahler === "spieler" ? `${f.wer} zahlt selbst` : "der Klub zahlt";
     case "kasse":
       return f.betrag > 0 ? `kostet ${betrag(f.betrag)} C ${f.an}` : null;
     case "rate":

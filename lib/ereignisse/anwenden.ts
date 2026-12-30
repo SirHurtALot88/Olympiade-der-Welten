@@ -15,6 +15,7 @@ import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
 import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
+import { entscheideKartenStrafe, ungleichesMass } from "@/lib/resolve/karten-strafe-buchung";
 import { bucheVersprechen, pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
@@ -57,6 +58,7 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
   return option.folgen.flatMap<EreignisFolge>((f) => {
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
     if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
+    if (f.art === "karte") return [f, ...ungleichesMass(gameState, eintrag.teamId, f)];
     if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
     // Nur wenn ein Suchprofil wirklich angelegt werden kann (Regel an, Platz frei).
     if (f.art === "suchauftrag") return fuehrtMensch(gameState, eintrag.teamId) && nachfolgerSuche(gameState, eintrag.teamId, f.className).ok ? [f] : [];
@@ -106,6 +108,8 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
   for (const f of folgen) {
     if (f.art === "schicksal") {
       stand = bucheSchicksalWahl(stand, eintrag.teamId, f.schicksalId, f.wahl);
+    } else if (f.art === "karte") {
+      stand = entscheideKartenStrafe(stand, eintrag.teamId, f);
     } else if (f.art === "kasse") {
       stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === eintrag.teamId ? { ...t, cash: rund((t.cash ?? 0) - f.betrag) } : t)) };
     } else if (f.art === "moral") {

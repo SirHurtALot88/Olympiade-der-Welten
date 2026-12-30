@@ -10,7 +10,10 @@
  *
  * Idempotent ueber den Schluessel der Karten-Buchung: gerufen wird nur aus `bucheKartenNachSpieltag` fuer neu gebuchte Karten.
  */
-import type { GameState, KartenStrafeZahler, KartenStrafenStand } from "@/lib/data/olyDataTypes";
+import type { GameState, KartenAntwort, KartenHaltung, KartenStrafeZahler, KartenStrafenStand } from "@/lib/data/olyDataTypes";
+import { beziehungFuer, spielerBeziehungenVon, stufeFuerWert } from "@/lib/beziehungen/spieler-beziehungen";
+import type { EreignisFolge } from "@/lib/ereignisse/typen";
+import { traitsVon } from "@/lib/market/kaderrolle";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { verteileCent } from "@/lib/reisen/reisen-buch";
 import { kartenStrafenAktivFuer } from "@/lib/resolve/karten-strafen";
@@ -52,7 +55,32 @@ type StrafenBuchbar = Pick<GameState, "seasonState" | "season" | "teams" | "play
 /** Nur die laufende und die vorige Saison behalten (wie bei den Reisen), damit der Spielstand nicht mit den Jahren waechst. */
 function gekuerzt(stand: KartenStrafenStand, seasonId: string): KartenStrafenStand {
   const saisons = new Set([...new Set([...(stand.strafen ?? []).map((z) => z.s), seasonId])].slice(-2));
-  return { ...stand, strafen: (stand.strafen ?? []).filter((z) => saisons.has(z.s)), topf: (stand.topf ?? []).filter((z) => saisons.has(z.s)) };
+  return { ...stand, gespraeche: (stand.gespraeche ?? []).filter((z) => saisons.has(z.s)), strafen: (stand.strafen ?? []).filter((z) => saisons.has(z.s)), topf: (stand.topf ?? []).filter((z) => saisons.has(z.s)) };
+}
+
+/** Verteilt `cent` zu gleichen Teilen an die Klubs einer Liga und schreibt die Topf-Zeilen fort. */
+function verteileTopf(
+  topf: NonNullable<KartenStrafenStand["topf"]>,
+  dazu: (teamId: string, cent: number) => void,
+  ligaTeams: string[],
+  cent: number,
+  seasonId: string,
+  matchdayId: string,
+): void {
+  const ids = [...ligaTeams].sort();
+  const anteile = verteileCent(cent, ids.map(() => 1));
+  ids.forEach((id, i) => {
+    const c = anteile[i]!;
+    if (!c) return;
+    dazu(id, c);
+    const k = topf.findIndex((z) => z.s === seasonId && z.m === matchdayId && z.t === id);
+    if (k >= 0) topf[k] = { ...topf[k]!, c: topf[k]!.c + c };
+    else topf.push({ s: seasonId, m: matchdayId, t: id, c });
+  });
+}
+
+function mitKasse<T extends Pick<GameState, "teams">>(gameState: T, kasse: Map<string, number>): T["teams"] {
+  return gameState.teams.map((t) => (kasse.get(t.teamId) ? { ...t, cash: Math.round(((t.cash ?? 0) + kasse.get(t.teamId)! / 100) * 100) / 100 } : t));
 }
 
 /** Bucht die Strafen der neu gebuchten Karten eines Spieltags. Ohne gueltige Regel oder ohne Karten dieselbe Referenz. */
@@ -93,22 +121,68 @@ export function bucheKartenStrafen<T extends StrafenBuchbar>(gameState: T, match
   }
   const stand = gameState.seasonState.kartenStrafenStand ?? {};
   const topf = [...(stand.topf ?? [])];
-  for (const [liga, cent] of topfJeLiga) {
-    const ids = [...teamIds].filter((id) => ligaVon(id) === liga).sort();
-    const anteile = verteileCent(cent, ids.map(() => 1));
-    ids.forEach((id, i) => {
-      const c = anteile[i]!;
-      if (!c) return;
-      dazu(id, c);
-      const k = topf.findIndex((z) => z.s === seasonId && z.m === matchdayId && z.t === id);
-      if (k >= 0) topf[k] = { ...topf[k]!, c: topf[k]!.c + c };
-      else topf.push({ s: seasonId, m: matchdayId, t: id, c });
-    });
-  }
+  for (const [liga, cent] of topfJeLiga) verteileTopf(topf, dazu, [...teamIds].filter((id) => ligaVon(id) === liga), cent, seasonId, matchdayId);
   const neu = gekuerzt({ ...stand, strafen: [...(stand.strafen ?? []), ...strafen], topf }, seasonId);
   return {
     ...gameState,
-    teams: gameState.teams.map((t) => (kasse.get(t.teamId) ? { ...t, cash: Math.round(((t.cash ?? 0) + kasse.get(t.teamId)! / 100) * 100) / 100 } : t)),
+    teams: mitKasse(gameState, kasse),
     seasonState: { ...gameState.seasonState, kartenStrafenStand: neu },
   };
+}
+
+/* ---------- Gespraech (Schritt 2): entscheidet fuer EINE Karte statt der Hausregel ---------- */
+
+export type KartenStrafeZeile = NonNullable<KartenStrafenStand["strafen"]>[number];
+export type KartenEntscheidung = Extract<EreignisFolge, { art: "karte" }>;
+
+const zeileZu = (z: KartenStrafeZeile, f: KartenEntscheidung, teamId: string) =>
+  z.s === f.seasonId && z.m === f.matchdayId && z.d === f.disziplinId && z.p === f.spielerId && z.t === teamId && z.art === f.karte && z.c === f.cent;
+
+/** Wie teuer kam es den Spieler? 0 Klub zahlt, 1 Spieler zahlt, 2 Spieler zahlt doppelt. */
+const haerte = (z: Pick<KartenStrafeZeile, "z" | "k">) => (z.z === "spieler" ? (z.k ? 2 : 1) : 0);
+
+/**
+ * Bucht die Antwort eines Gespraechs: der Zahler der Karte wechselt (statt ein zweites Mal zu buchen), eine Klubstrafe geht in gleicher
+ * Hoehe vom Gehalt in den Liga-Topf. Jede Strafe nimmt genau ein Gespraech an.
+ */
+export function entscheideKartenStrafe<T extends StrafenBuchbar>(gameState: T, teamId: string, f: KartenEntscheidung): T {
+  const stand = gameState.seasonState.kartenStrafenStand;
+  const i = stand?.strafen?.findIndex((z) => !z.g && zeileZu(z, f, teamId)) ?? -1;
+  if (!stand || i < 0) return gameState;
+  const zeile = stand.strafen![i]!;
+  const kasse = new Map<string, number>();
+  const dazu = (id: string, cent: number) => kasse.set(id, (kasse.get(id) ?? 0) + cent);
+  if (zeile.z !== f.zahler) dazu(teamId, f.zahler === "spieler" ? zeile.c : -zeile.c);
+  const topf = [...(stand.topf ?? [])];
+  if (f.klubstrafe) {
+    const liga = getLeagueOf(gameState as unknown as GameState, teamId) ?? "liga";
+    const ids = gameState.teams.map((t) => t.teamId).filter((id) => (getLeagueOf(gameState as unknown as GameState, id) ?? "liga") === liga);
+    verteileTopf(topf, dazu, ids, zeile.c, zeile.s, zeile.m);
+  }
+  const strafen = stand.strafen!.map((z, n) => (n === i ? { ...z, z: f.zahler, g: true as const, ...(f.klubstrafe ? { k: z.c } : {}) } : z));
+  const gespraeche = [...(stand.gespraeche ?? []), { s: zeile.s, m: zeile.m, t: teamId, p: zeile.p, a: f.antwort as KartenAntwort, h: f.haltung as KartenHaltung }];
+  return { ...gameState, teams: mitKasse(gameState, kasse), seasonState: { ...gameState.seasonState, kartenStrafenStand: { ...stand, strafen, gespraeche, topf } } };
+}
+
+/**
+ * GLEICHES MASS: kam mit derselben Karte ein anderer Spieler des Klubs billiger (oder teurer) davon, verlieren faire Mitspieler 1 Moral,
+ * ebenso enge Freunde (Freund, Bund) des haerter Bestraften. Verglichen wird mit Karten, deren Zahler feststeht.
+ */
+export function ungleichesMass(gameState: StrafenBuchbar, teamId: string, f: KartenEntscheidung): EreignisFolge[] {
+  const neu = f.klubstrafe ? 2 : f.zahler === "spieler" ? 1 : 0;
+  const andere = (gameState.seasonState.kartenStrafenStand?.strafen ?? []).filter(
+    (z) => z.s === f.seasonId && z.t === teamId && z.art === f.karte && z.p !== f.spielerId && (z.g || z.m !== f.matchdayId) && haerte(z) !== neu,
+  );
+  if (!andere.length) return [];
+  const hart = new Set(andere.map((z) => (haerte(z) > neu ? z.p : f.spielerId)));
+  const beziehungen = spielerBeziehungenVon(gameState);
+  const spieler = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
+  const ids = (gameState.rosters ?? [])
+    .filter((r) => r.teamId === teamId && r.playerId !== f.spielerId && !hart.has(r.playerId) && spieler.has(r.playerId))
+    .map((r) => r.playerId)
+    .filter((id) => {
+      if (traitsVon(spieler.get(id)!).includes("fair")) return true;
+      return Boolean(beziehungen) && [...hart].some((h) => ["freund", "bund"].includes(stufeFuerWert(beziehungFuer(beziehungen, id, h))));
+    });
+  return ids.length ? [{ art: "moral", spielerIds: ids, punkte: -1, wer: "Mitspieler", grund: "nicht gleiches Maß" }] : [];
 }

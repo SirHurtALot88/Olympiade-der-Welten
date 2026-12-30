@@ -492,8 +492,8 @@ function rechneKontoauszuege(gameState: GameState, seasonId?: string | null): Ma
     for (const s of strafenStand.strafen ?? []) {
       const basis = { seasonId: s.s, matchdayId: s.m, phase: "saison" as const, quelle: "kartenStrafen", zeit: null };
       const name = spielerName.get(s.p) ?? "Spieler";
-      add(s.t, { ...basis, art: "strafe_karte", text: `Geldstrafe ${wort[s.art]}: ${name}`, betrag: -s.c / 100 });
-      if (s.z === "spieler") add(s.t, { ...basis, art: "strafe_einbehalt", text: `Vom Gehalt einbehalten: ${name}`, betrag: s.c / 100 });
+      add(s.t, { ...basis, art: "strafe_karte", text: `Geldstrafe ${wort[s.art]}${s.k ? " mit Klubstrafe" : ""}: ${name}`, betrag: -(s.c + (s.k ?? 0)) / 100 });
+      if (s.z === "spieler") add(s.t, { ...basis, art: "strafe_einbehalt", text: `Vom Gehalt einbehalten: ${name}`, betrag: (s.c + (s.k ?? 0)) / 100 });
     }
     for (const t of strafenStand.topf ?? []) {
       add(t.t, { seasonId: t.s, matchdayId: t.m, phase: "saison", art: "strafen_topf", quelle: "kartenStrafen", zeit: null, text: "Anteil an den Geldstrafen der Liga", betrag: t.c / 100 });

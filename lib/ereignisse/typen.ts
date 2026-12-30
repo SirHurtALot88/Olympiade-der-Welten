@@ -43,6 +43,21 @@ export type KabinenZusage =
 export type EreignisFolge =
   /** `betrag` > 0 kostet das Team Geld (C). Wird genau einmal gebucht. */
   | { art: "kasse"; betrag: number; an: string }
+  /** KARTEN-GESPRAECH (Regel `kartenStrafen`): wer diese eine Karte zahlt; ersetzt die Hausregel. `cent` = gebuchte Strafe der Karte. */
+  | {
+      art: "karte";
+      seasonId: string;
+      matchdayId: string;
+      disziplinId: string;
+      spielerId: string;
+      wer: string;
+      karte: "gelb" | "zeit" | "rot";
+      cent: number;
+      zahler: "klub" | "spieler";
+      klubstrafe: boolean;
+      antwort: "passt" | "ruegen" | "selbst" | "klubstrafe";
+      haltung: "einsichtig" | "normal" | "stur";
+    }
   /** SCHICKSALSTAGE: legt die Wahl im Zustand `seasonState.schicksal` ab (einzige Buchung); `text` = die fertige Folgenzeile,
    *  `tat` = was schon vor der Wahl dastehen darf. */
   | { art: "schicksal"; schicksalId: string; wahl: string; text: string; ton: "p" | "m" | "n"; tat?: string }
@@ -161,7 +176,7 @@ export type EreignisEintrag = {
   spieltag: number;
   matchdayId: string;
   /** Welcher Takt-Platz verbraucht wurde (Welt-Briefe: "welt", Kabinen-Briefe: "kabine"). */
-  platz: EreignisEbene | "kabine" | "schicksal" | "endspurt" | "nachtrag";
+  platz: EreignisEbene | "kabine" | "schicksal" | "endspurt" | "nachtrag" | "karte";
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner), bleibt auch im schlanken KI-Eintrag. */
   partnerId?: string;
   /** Gespraech (S91): worueber er sich beschwert. Bleibt auch im schlanken KI-Eintrag. */
