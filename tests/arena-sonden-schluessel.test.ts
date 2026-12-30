@@ -33,6 +33,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenBattlefield: "battlefield",
   sondenClimbing: "climbing",
   sondenMauersturm: "climbing",
+  sondenMauersturmBuehne: "climbing",
   sondenSpurt: "spurt",
   sondenIspy: "i-spy",
   sondenStaffel: "staffel",

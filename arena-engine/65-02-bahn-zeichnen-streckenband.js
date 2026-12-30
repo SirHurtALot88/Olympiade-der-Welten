@@ -1,4 +1,8 @@
   function zeichneSpurt(){
+    // <hash-aus> CLIMBING MAUERSTURM (65-07): eigene Buehne, reine Anzeige (erst, wenn die Rechnung zwei Burgen fuehrt)
+    if(bahnMauersturmAktiv&&MS&&MS.burgen){ mauersturmZeichnen(); return; }
+    if(cv.dataset.mwb){ delete cv.dataset.mwb; cv.title=""; }
+    // </hash-aus>
     if(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle"){ tkLiveZeichnen(); return; }   // Takeshi-Pool (63-12): eigene Iso-Welt
     // <hash-aus> SPURT ISO (65-03): nur mit Schalter, reine Anzeige
     if(spiIsoAn()){ spiZeichnen(); return; }
