@@ -6401,6 +6401,8 @@ export type SeasonState = {
   eingriffeRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_STERNE_GEWICHT (30.12., lib/resolve/sponsor-sterne-gewicht.ts): Wechselliste der laufenden Saison. */
   sponsorSterneGewicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** SPONSOR_ZIEL_TAUSCH (30.12., lib/resolve/sponsor-ziel-tausch.ts): Wechselliste der laufenden Saison. */
+  sponsorZielTausch?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */

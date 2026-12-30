@@ -25,6 +25,7 @@ import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
+import { sponsorZielTauschFuer } from "@/lib/resolve/sponsor-ziel-tausch";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
@@ -517,6 +518,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
+    z("sponsorZielTausch", "sponsorZielTausch", sponsorZielTauschFuer(gs, md)),
     z("kiVertragsMass", "kiVertragsMass", kiVertragsMassFuer(gs, md)),
     z("abstiegsKlausel", "abstiegsKlausel", abstiegsKlauselFuer(gs, md)),
     z("verletzungsSchaden", "verletzungsSchaden", verletzungsSchadenFuer(gs, md)),
