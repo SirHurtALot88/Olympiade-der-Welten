@@ -10,7 +10,7 @@
   });
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
   const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
-  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null, boHaeltBild=false;
   const boAn=()=>{
     try{
       const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
@@ -162,9 +162,10 @@
   }
 
   // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
-  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  // Gezaehlt wird an EINER Stelle: bo.n = ticksSeitReset (anzeigeSechzigstel), egal wer die Ticks ausfuehrt (loop(), ein Sprung, eine Zeremonie).
+  // boHaeltBild (Karte, Vorlauf, Sprung): in diesem Bild gibt loop() den Zeremonien (Bully, ruhiger Aufbau) keine Zeit.
   function boTakt(acc,zugabe){
-    boKnopfPflegen();
+    boKnopfPflegen(); boHaeltBild=false;
     if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
     const anfang=ticksSeitReset===0;
     if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
@@ -173,6 +174,8 @@
       bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
     }
     const R=bo, rest=acc-zugabe;
+    R.n=ticksSeitReset;
+    boHaeltBild=true;
     if(!R.dreh){
       // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
       if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
@@ -185,15 +188,20 @@
     while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
     const f=F[R.i];
     if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
-    R.n+=Math.floor(acc*60+1e-9);
+    boHaeltBild=false;
     return acc;
+  }
+  // Nach einem Sprung darf keine Zeremonie aus dem uebersprungenen Stueck nachgespielt werden. Jede mit eigenem Zustand haengt hier ihren Haken ein.
+  function boZeremonienVergessen(){
+    if(typeof hkBuVergessen==="function")hkBuVergessen();
+    if(typeof bbRuheVergessen==="function")bbRuheVergessen();
   }
   function boSpringen(f){
     const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
     schnelldurchAktiv=true;
-    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    try{ while(!done&&ticksSeitReset<f.von){ anzeigeSechzigstel(zf); stepFloats(); } R.n=ticksSeitReset; }
     finally{ schnelldurchAktiv=alt; }
-    updateHudFeldspiel(); boAufraeumen();
+    updateHudFeldspiel(); boAufraeumen(); boZeremonienVergessen();
     const s=boStand();
     // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
     let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }

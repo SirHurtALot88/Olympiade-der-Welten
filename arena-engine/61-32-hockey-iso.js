@@ -379,8 +379,13 @@
     if(!anlass&&hkBu.offen&&!vm&&!pause&&!hkDsLaeuft()){ anlass=hkBu.offen; hkBu.offen=null; }
     return anlass;
   }
+  // Sprung (Best-of, Schnelldurchlauf): laufendes und vorgemerktes Bully verwerfen, verpasste Anlaesse gelten als gesehen.
+  function hkBuVergessen(){
+    hkBu.szene=null; hkBu.nach=null; hkBu.offen=null; hkBu.vm=false;
+    if(hkBu.live===fsLive&&fsLive){ hkBu.n=fsZuege.length; hkBu.viertel=fsLive.viertel; hkBu.pause=fsLive.phase==="viertelpause"; }
+  }
   function hkBuTakt(acc,zugabe){
-    if(zugabe==null||!istHockey()||HS||done||sondenAktiv||schnelldurchAktiv||!fsLive){ if(schnelldurchAktiv){ hkBu.szene=null; hkBu.nach=null; if(hkBu.live===fsLive)hkBu.n=fsZuege.length; } return acc; }
+    if(zugabe==null||!istHockey()||HS||done||sondenAktiv||schnelldurchAktiv||!fsLive){ if(schnelldurchAktiv)hkBuVergessen(); return acc; }
     if(hkBu.live!==fsLive){
       hkBu={live:fsLive,uhr:0,szene:null,n:fsZuege.length,viertel:fsLive.viertel,pause:false,vm:false,offen:null,nach:null,log:[]};
       if(fsT<0.2)hkBuStart({art:"anfang"},new Map());
