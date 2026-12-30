@@ -85,6 +85,7 @@
   // reicht das gebuchte Format des Spieltags im Kader-Umschlag herein (`formatByDisciplineId.climbing`,
   // gesetzt von Host, Chromium- und Node-Runner aus demselben Saison-Stempel, lib/resolve/climbing-format.ts)
   // -- ein schon gewerteter Spieltag mit dem alten Format bleibt so auch in der Wiedergabe "standard".
+  // "mauersturm" (30.12., 64-11): nur die Rechnung, im Spiel nur ueber den Kader-Umschlag, sobald die Buehne gebaut ist.
   // `climbingFormatExplizit`: true, sobald jemand das Format AUSDRUECKLICH setzt (startFlags/bahnFlags);
   // dann gilt es vor dem Umschlag (Messskripte, Fingerabdruck, Format-Chips der Testansicht).
   const BAHN_FLAGS={spurtFormat:"klassisch", hyroxAnsicht:"halle", spurtFormatExplizit:false, climbingFormat:"canyon", climbingFormatExplizit:false};
@@ -95,7 +96,7 @@
     }
     if(startFlags&&typeof startFlags==="object"&&(startFlags.hyroxAnsicht==="bahn"||startFlags.hyroxAnsicht==="halle"))
       BAHN_FLAGS.hyroxAnsicht=startFlags.hyroxAnsicht;
-    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"))
+    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"||startFlags.climbingFormat==="mauersturm"))
       { BAHN_FLAGS.climbingFormat=startFlags.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
   }catch(e){}
   const BAHN_ART={

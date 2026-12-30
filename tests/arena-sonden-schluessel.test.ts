@@ -32,6 +32,7 @@ const SONDEN_JE_DISZIPLIN: Record<string, string> = {
   sondenTimeTrial: "time-trial",
   sondenBattlefield: "battlefield",
   sondenClimbing: "climbing",
+  sondenMauersturm: "climbing",
   sondenSpurt: "spurt",
   sondenIspy: "i-spy",
   sondenStaffel: "staffel",
