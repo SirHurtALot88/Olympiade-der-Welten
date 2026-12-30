@@ -4798,7 +4798,7 @@ export type DisciplineResultRecord = {
   /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): nach welchem Modus diese Duell-Zeile gebucht ist. Fehlt = heutige Zuordnung. */
   wertungsModus?: "team" | "solo" | null;
   /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
-  gewichthebenFormat?: "schicht" | null;
+  gewichthebenFormat?: "schicht" | "seil" | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan docs/design/battle-arena-auto-run-anbindung-plan-16-10.md
    * Abschnitt 3.2 Punkt 3, PR 1): additiv und optional wie `momente` -- aeltere Zeilen (vor dieser
@@ -6388,6 +6388,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TAUZIEHEN (30.12., lib/resolve/tauziehen.ts): Wechselliste der laufenden Saison. */
+  tauziehen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
   verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */

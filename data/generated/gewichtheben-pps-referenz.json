@@ -317,5 +317,108 @@
    }
   }
  },
- "spielzeitHinweis": "2026-11-30 Spielzeit-Regel kurz (docs/design/lange-disziplinen-kuerzen-30-11.md): `feldgroessen` = alte Referenz mal das Verhaeltnis kurz/alt der Motor-Quantile (scripts/miss-spielzeit-anker-proxy.mjs), `feldgroessenSpielzeitAlt` = die Referenz bis zum 30.11."
+ "spielzeitHinweis": "2026-11-30 Spielzeit-Regel kurz (docs/design/lange-disziplinen-kuerzen-30-11.md): `feldgroessen` = alte Referenz mal das Verhaeltnis kurz/alt der Motor-Quantile (scripts/miss-spielzeit-anker-proxy.mjs), `feldgroessenSpielzeitAlt` = die Referenz bis zum 30.11.",
+ "feldgroessenSeil": {
+  "2": {
+   "n": 2,
+   "iMittel": 83,
+   "iKrass": 172.205,
+   "quantile": {
+    "p1": 38,
+    "p5": 45,
+    "p10": 53,
+    "p25": 66,
+    "p50": 83,
+    "p75": 107,
+    "p90": 128.1,
+    "p95": 146.05,
+    "p99": 166,
+    "p99_5": 172.205,
+    "p99_9": 180.369
+   },
+   "spielerwerte": 960,
+   "fixtures": 240
+  },
+  "3": {
+   "n": 3,
+   "iMittel": 75,
+   "iKrass": 164.61,
+   "quantile": {
+    "p1": 26,
+    "p5": 35,
+    "p10": 40,
+    "p25": 55,
+    "p50": 75,
+    "p75": 97,
+    "p90": 118,
+    "p95": 137.05,
+    "p99": 158,
+    "p99_5": 164.61,
+    "p99_9": 175.561
+   },
+   "spielerwerte": 1440,
+   "fixtures": 240
+  },
+  "4": {
+   "n": 4,
+   "iMittel": 67,
+   "iKrass": 161.81,
+   "quantile": {
+    "p1": 25,
+    "p5": 32,
+    "p10": 38,
+    "p25": 50,
+    "p50": 67,
+    "p75": 90,
+    "p90": 114,
+    "p95": 127.1,
+    "p99": 157,
+    "p99_5": 161.81,
+    "p99_9": 175
+   },
+   "spielerwerte": 1920,
+   "fixtures": 240
+  },
+  "5": {
+   "n": 5,
+   "iMittel": 62,
+   "iKrass": 161.005,
+   "quantile": {
+    "p1": 22,
+    "p5": 29,
+    "p10": 34,
+    "p25": 47,
+    "p50": 62,
+    "p75": 84,
+    "p90": 109.1,
+    "p95": 122,
+    "p99": 155.01,
+    "p99_5": 161.005,
+    "p99_9": 173.601
+   },
+   "spielerwerte": 2400,
+   "fixtures": 240
+  },
+  "6": {
+   "n": 6,
+   "iMittel": 58,
+   "iKrass": 159,
+   "quantile": {
+    "p1": 17.79,
+    "p5": 25,
+    "p10": 31,
+    "p25": 43,
+    "p50": 58,
+    "p75": 79,
+    "p90": 105,
+    "p95": 119,
+    "p99": 155.21,
+    "p99_5": 159,
+    "p99_9": 173.242
+   },
+   "spielerwerte": 2880,
+   "fixtures": 240
+  }
+ },
+ "seilHinweis": "30.12. Tauziehen: Spielerwert = Zugarbeit (u.summe), aus dem Motor gezogen mit scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt) --format=seil."
 }

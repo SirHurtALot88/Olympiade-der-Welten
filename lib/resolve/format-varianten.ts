@@ -28,6 +28,7 @@
  * Rein, synchron, ohne node:-Importe (laeuft auch im Browser). Importiert keine andere Stempel-Datei (kein Zyklus):
  * hockey-modus.ts, breaking-format.ts und wertungs-modus.ts lesen DIESE Datei.
  */
+import { tauziehenAktivFuer, tauziehenInDerZiehung } from "@/lib/resolve/tauziehen";
 import type { SeasonState } from "@/lib/data/olyDataTypes";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 
@@ -162,6 +163,10 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
         id: "schicht", name: "Die Schicht", kurzName: "Schicht", modi: ["team", "solo"],
         kurz: "Sandsack-Schicht: alle gleichzeitig an drei Stationen, 150 Sekunden; es zählt das Silo-kg.",
       },
+      {
+        id: "seil", name: "Tauziehen", modi: ["team"],
+        kurz: "Drei Züge am Seil: erst alle, dann ein Einzelduell, dann die Entscheidung; wer zwei Züge holt, gewinnt.",
+      },
     ],
   },
   // ZEITFAHREN-STRECKENTYP (14.12., docs/design/zeitfahren-streckentypen-14-12.md): je Spiel gezogen wie jedes Format. "klassisch" ist die
@@ -220,10 +225,12 @@ export function ziehe(text: string, n: number): number {
 }
 
 /** DIE ZIEHUNG EINES SPIELS: alle Formate der Disziplin gleich wahrscheinlich. Rein und deterministisch. */
-export function zieheFormat(seasonId: string, matchdayId: string, disziplinId: string): string {
+export function zieheFormat(seasonId: string, matchdayId: string, disziplinId: string, mitTauziehen = false): string {
   const d = FORMAT_VARIANTEN[disziplinId];
   if (!d || d.formate.length === 0) return "";
-  return d.formate[ziehe(`format|${seasonId}|${matchdayId}|${disziplinId}`, d.formate.length)]!.id;
+  // „Tauziehen“ (30.12.) nimmt nur in neuen Spielen teil; sonst bleibt die Ziehung unveraendert.
+  const formate = mitTauziehen ? d.formate : d.formate.filter((f) => f.id !== "seil");
+  return formate[ziehe(`format|${seasonId}|${matchdayId}|${disziplinId}`, formate.length)]!.id;
 }
 
 /** Saison-Modus fuer Formate mit mehr Modi als der Standard (Hockey-Shootout): einmal je Saison gezogen. */
@@ -339,7 +346,7 @@ export function zieheSaison(
   const disziplinen = freigegebeneFormatDisziplinen();
   const ziehung: Record<string, Record<string, string>> = {};
   for (const [md, d] of spieleDerSaison(gameState, seasonId, disziplinen)) {
-    (ziehung[md] ??= {})[d] = variantenGesperrt(d) ? FORMAT_VARIANTEN[d]!.standard : zieheFormat(seasonId, md, d);
+    (ziehung[md] ??= {})[d] = variantenGesperrt(d) ? FORMAT_VARIANTEN[d]!.standard : zieheFormat(seasonId, md, d, tauziehenInDerZiehung(gameState as never));
   }
   const wertung: Record<string, FormatWertungsModus> = {};
   for (const d of disziplinen) if (FORMAT_VARIANTEN[d]?.soloAnteil) wertung[d] = zieheFormatWertung(seasonId, d);
@@ -450,7 +457,8 @@ export function formatVarianteFuer(
   if (eigener) return eigener(gameState, md);
   if (!md || !formatVariantenRegieren(gameState, disziplinId, md)) return standard;
   const s = stempelVon(gameState)!;
-  const f = s.ziehung?.[md]?.[disziplinId] ?? zieheFormat(s.seasonId, md, disziplinId);
+  const f = s.ziehung?.[md]?.[disziplinId] ?? zieheFormat(s.seasonId, md, disziplinId, tauziehenInDerZiehung(gameState as never));
+  if (f === "seil" && !tauziehenAktivFuer(gameState as never, md)) return "schicht";
   return formatEintrag(disziplinId, f) ? f : standard;
 }
 
@@ -512,16 +520,17 @@ export function footballFormatUmschlag(gameState: StempelQuelle, matchdayId?: st
   return footballFormatVarianteFuer(gameState, matchdayId) ? { footballFormat: "goalline" } : {};
 }
 
-/** GEWICHTHEBEN: "schicht", wenn dieses Spiel als Sandsack-Schicht gezogen ist (und der Stempel es regiert), sonst `null`. */
-export function gewichthebenFormatVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): "schicht" | null {
-  return formatVariantenRegieren(gameState, "gewichtheben", matchdayId) && formatVarianteFuer(gameState, "gewichtheben", matchdayId) === "schicht"
-    ? "schicht"
-    : null;
+/** GEWICHTHEBEN: "schicht" bzw. "seil", wenn dieses Spiel so gezogen ist (und der Stempel es regiert), sonst `null` (Hantel). */
+export function gewichthebenFormatVarianteFuer(gameState: StempelQuelle, matchdayId?: string | null): "schicht" | "seil" | null {
+  if (!formatVariantenRegieren(gameState, "gewichtheben", matchdayId)) return null;
+  const f = formatVarianteFuer(gameState, "gewichtheben", matchdayId);
+  return f === "schicht" || f === "seil" ? f : null;
 }
 
-/** Der Umschlag-Teil: `{ gewichthebenFormat: "schicht" }` nur in der Schicht -- ein Hantel-Umschlag bleibt byte-gleich. */
-export function gewichthebenFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { gewichthebenFormat?: "schicht" } {
-  return gewichthebenFormatVarianteFuer(gameState, matchdayId) ? { gewichthebenFormat: "schicht" } : {};
+/** Der Umschlag-Teil: `{ gewichthebenFormat }` nur in Schicht und Tauziehen -- ein Hantel-Umschlag bleibt byte-gleich. */
+export function gewichthebenFormatUmschlag(gameState: StempelQuelle, matchdayId?: string | null): { gewichthebenFormat?: "schicht" | "seil" } {
+  const f = gewichthebenFormatVarianteFuer(gameState, matchdayId);
+  return f ? { gewichthebenFormat: f } : {};
 }
 
 export type ZeitfahrenTyp = "flach" | "bergig" | "kopfstein" | "dirt";

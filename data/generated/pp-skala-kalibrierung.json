@@ -1365,6 +1365,43 @@
       "zellenRoh": 10,
       "zensiert": 0,
       "abgeleitet": "29.11. Regel rollen (Pp-Runde: Rezept der Regel, Defensive je Feldspielerzahl): aus hockeyRollenAlt mit den Motor-Verhaeltnissen (scripts/miss-hockey-rollen-anker.mjs, Torwart mit der Feldspieler-Referenz), docs/design/hockey-rollen-bau-28-11.md"
+    },
+    "gewichthebenSeil": {
+      "feldgroessen": {
+        "2": {
+          "rTop": 5.01,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "3": {
+          "rTop": 5.38,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "4": {
+          "rTop": 5.46,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "5": {
+          "rTop": 5.7,
+          "rMed": 1.38,
+          "zellen": 1
+        },
+        "6": {
+          "rTop": 5.55,
+          "rMed": 1.37,
+          "zellen": 1
+        }
+      },
+      "rTop": 5.46,
+      "rMed": 1.38,
+      "faktor": 0.9158,
+      "medianTagesbester": 5.46,
+      "zellen": 5,
+      "zellenRoh": 5,
+      "zensiert": 0,
+      "abgeleitet": "Seil: aus dem Motor gemessen, scripts/miss-gewichtheben-schicht-anker.mjs 48 (Kader-Familie live-save, Saatstrom 500000, OLY_FORM_MODUS=echt) --format=seil: je Feldgroesse rTop = Median der Tagesbesten aus 16 Duellen, rMed = Median aller Einsaetze, Modus roh mit der Format-Referenz (gewichtheben-pps-referenz.json feldgroessenSeil)"
     }
   },
   "battlefieldQuellen": {

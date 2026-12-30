@@ -206,18 +206,25 @@
     // SIEGER: mehr Zuege; bei Gleichstand (Zug ohne Sieger) die groessere gesamte Seilstrecke, sonst das Los.
     const punkte=[0,1].map(sd=>zuege.filter(z=>z.sieger===sd).length), strecke=zuege.reduce((s,z)=>s+z.x,0);
     const sieger=punkte[0]!==punkte[1]?(punkte[0]>punkte[1]?0:1):Math.abs(strecke)>0.01?(strecke<0?0:1):(seilW(9000,1)<0.5?0:1);
-    for(const T of teams)for(const z of T.reihe){ z.u.runden=[]; z.u.aktuell=-1; z.u.summe=Math.round(z.arbeit); z.u.duellGewonnen=T.side===sieger; }
+    // SPIELERWERT: Zugarbeit je Zugzeit, auf 60 s gerechnet -- ein langes, enges Spiel hebt sonst alle ueber die Erwartung.
+    const zugzeit=zuege.reduce((s,z)=>s+(z.ende-z.von),0), faktor=60/Math.max(1,zugzeit);
+    for(const T of teams)for(const z of T.reihe){ z.u.runden=[]; z.u.aktuell=-1; z.u.summe=Math.round(z.arbeit*faktor); z.u.duellGewonnen=T.side===sieger; }
     buehneQueue=[];
-    SEIL={t:0, T:+t.toFixed(2), bilder, ereignisse, zuege, sieger, punkte, teams:teams.map(T=>({side:T.side, namen:T.reihe.map(z=>z.u.n), ansager:T.ansager?T.ansager.u.n:null})), fertig:false, gemeldet:0};
+    SEIL={faktor, t:0, T:+t.toFixed(2), bilder, ereignisse, zuege, sieger, punkte, teams:teams.map(T=>({side:T.side, namen:T.reihe.map(z=>z.u.n), ansager:T.ansager?T.ansager.u.n:null})), fertig:false, gemeldet:0};
   }
   const seilBildJetzt=()=>SEIL&&SEIL.bilder[Math.max(0,Math.min(SEIL.bilder.length-1,Math.floor(SEIL.t/SEIL_KONF.dt)))];
   // Stand fuer Kopf/Endstand: gewonnene Zuege, ein Zug erst, wenn sein Ende gezeigt ist.
   function seilStand(){ const s=SEIL; if(!s)return [0,0]; const aus=done||s.fertig;
     return [0,1].map(sd=>s.zuege.filter(z=>z.sieger===sd&&(aus||s.t>=z.ende)).length); }
-  const seilArbeit=(u)=>{ const f=seilBildJetzt(); if(!f)return 0; const e=f.z[u.side].find(z=>z.id===u.id); return e?Math.round(e.arbeit):0; };
+  const seilArbeit=(u)=>{ const f=seilBildJetzt(); if(!f)return 0; const e=f.z[u.side].find(z=>z.id===u.id); return e?Math.round(e.arbeit*SEIL.faktor):0; };
   // Zeit laeuft nur in der Szene (kein rr()). Ein Nachlauf von 3 s haelt das Siegerbild.
   function stepSeil(dt){
     if(!SEIL)return;
     SEIL.t=Math.min(SEIL.T+3,SEIL.t+dt);
+    // SPIELVERLAUF: je Zug eine Zeile, sobald sein Ende gezeigt ist (nur Anzeige, kein rr()).
+    while(SEIL.gemeldet<SEIL.zuege.length&&SEIL.t>=SEIL.zuege[SEIL.gemeldet].ende){
+      const z=SEIL.zuege[SEIL.gemeldet++], wort="Zug "+SEIL.gemeldet+" ("+z.name+")";
+      feed(z.sieger==null?-1:z.sieger,wort+(z.sieger==null?": keiner holt ihn":": "+VEREIN[z.sieger].name+" holt ihn"),true);
+    }
     if(SEIL.t>=SEIL.T+3)SEIL.fertig=true;
   }

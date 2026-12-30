@@ -68,7 +68,7 @@ describe("Registry", () => {
   it("freigegeben sind Spurt, Hockey, Breaking, Basketball, Gewichtheben, Football, Zeitfahren", () => {
     expect(freigegebeneFormatDisziplinen().sort()).toEqual(["basketball", "breaking", "football", "gewichtheben", "hockey", "spurt", "time-trial"]);
     expect(FORMAT_VARIANTEN.basketball!.formate.map((f) => f.id)).toEqual(["spiel", "dreier"]);
-    expect(FORMAT_VARIANTEN.gewichtheben!.formate.map((f) => f.id)).toEqual(["hantel", "schicht"]);
+    expect(FORMAT_VARIANTEN.gewichtheben!.formate.map((f) => f.id)).toEqual(["hantel", "schicht", "seil"]);
     expect(FORMAT_VARIANTEN.football!.formate.map((f) => f.id)).toEqual(["spiel", "goalline"]);
     for (const [, e] of Object.entries(FORMAT_VARIANTEN)) expect(e.formate[0]!.id).toBe(e.standard);
     expect(FORMAT_VARIANTEN.spurt!.formate.map((f) => f.id)).toEqual(["klassisch", "hatz", "hyrox"]);

@@ -11,13 +11,15 @@
   const SEILB_FOKUS=Object.freeze({sturz:[1.8,1.5], ramm:[2.0,1.6], rammstart:[1.4,1.4], griff:[1.2,1.4], leer:[1.2,1.3]});
   // Alle Figuren eines Bildes mit Meterposition: {side, id, u, s, quer, z, bild}
   function seilbFiguren(f){
-    const out=[];
+    const out=[], ziel=SEIL.zuege[f.zi].ziel;
     for(const side of [0,1]){
       const dir=side===0?-1:1;
+      let bankNr=0;
       for(const e of f.z[side]){
         const u=TEILNEHMER.find(t=>t.side===side&&t.id===e.id); if(!u)continue;
         // Bank (Einzelduell): neben der Bahn, feuert an; steht nicht am Seil.
-        if(e.bank){ out.push({side,id:e.id,u,s:dir*(e.s+1.0),quer:-2.2,e,ramm:null}); continue; }
+        // Hinter der Siegfahne aufgereiht: Fahne und Ziellinie bleiben frei.
+        if(e.bank){ out.push({side,id:e.id,u,s:dir*(ziel+1.3+bankNr*0.75),quer:-2.2,e,ramm:null}); bankNr++; continue; }
         let s=f.x+dir*e.s, quer=0, ramm=null;
         const R=f.ramm[side];
         if(R&&R.id===e.id){
@@ -41,6 +43,7 @@
     const a=seilP(A,WQ), b=seilP(B,WQ);
     const flaeche=(h0,h1,fill)=>hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h1],[a.x,a.y-h1]],fill);
     flaeche(HOCH,1100,"#0d0c10");
+    seilbTribuene(WQ,HOCH);
     if(stein){ ctx.save(); hbiPoly(ctx,[[a.x,a.y],[b.x,b.y],[b.x,b.y-HOCH],[a.x,a.y-HOCH]]); ctx.clip();
       ctx.translate(a.x,a.y-HOCH); ctx.transform(1,(b.y-a.y)/(b.x-a.x),0,1,0,0); ctx.scale(1,1); ctx.fillStyle=ctx.createPattern(stein,"repeat"); ctx.fillRect(0,0,b.x-a.x,HOCH); ctx.restore(); }
     else flaeche(0,HOCH,"#4c4852");
@@ -54,6 +57,29 @@
     // Publikum vor der Wand, Lagergut an ihrem Fuss
     for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=hbiBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im||(i%9)===4)continue;
       ctx.drawImage(im,Math.round(q.x-30),Math.round(q.y-32+((i%3)-1)*2),58,35); }
+  }
+  // RAENGE UEBER DER MAUER: ansteigende Stufen mit denselben Zuschauerbildern, nach oben dunkler, darueber Nachthimmel.
+  function seilbTribuene(WQ,HOCH){
+    const A=-22, B=22, STUFE=34, REIHEN=13;
+    const a=seilP(A,WQ), b=seilP(B,WQ);
+    for(let r=REIHEN-1;r>=0;r--){
+      const h0=HOCH+r*STUFE, hell=1-r/(REIHEN+2);
+      hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-STUFE],[a.x,a.y-h0-STUFE]],"rgb("+Math.round(20+38*hell)+","+Math.round(16+26*hell)+","+Math.round(24+22*hell)+")");
+      ctx.globalAlpha=Math.max(0.18,hell*0.9);
+      for(let i=0;i<64;i++){ const sM=-22+i*0.7+((r%2)*0.35), q=seilP(sM,WQ); if(kernHash(i,r+3,11)<0.14)continue;
+        const im=hbiBild(kernHash(i,r,17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+        const hop=Math.max(0,Math.sin(SEIL.t*3.5+i*1.3+r))*1.6;
+        ctx.drawImage(im,Math.round(q.x-27),Math.round(q.y-h0-31-hop),54,33); }
+      ctx.globalAlpha=1;
+      hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-6],[a.x,a.y-h0-6]],"rgba(94,68,48,"+(0.35+0.5*hell).toFixed(2)+")");
+    }
+    // Dachkante und Nachthimmel
+    const oben=HOCH+REIHEN*STUFE;
+    hbiPoly(ctx,[[a.x,a.y-oben],[b.x,b.y-oben],[b.x,b.y-oben-18],[a.x,a.y-oben-18]],"#3a2a1d");
+    hbiPoly(ctx,[[a.x,a.y-oben-18],[b.x,b.y-oben-18],[b.x,b.y-oben-900],[a.x,a.y-oben-900]],"#141a2e");
+    ctx.fillStyle="rgba(230,236,255,.55)";
+    for(let i=0;i<90;i++){ const sM=-22+kernHash(i,41,3)*44, q=seilP(sM,WQ), h=oben+30+kernHash(i,43,7)*260; ctx.fillRect(q.x,q.y-h,2+(i%3===0?1:0),2); }
+    for(let i=-7;i<=7;i+=2){ const q=seilP(i*2.6,WQ); hbiStelle("fackel",q.x,q.y-oben+8,0.8,false,0.86); }
   }
   function seilbLinie(sM,farbe,breit,strich){
     const a=seilP(sM,-1.35), b=seilP(sM,1.35);
@@ -73,6 +99,9 @@
     oval(0.82,1.22,"#4a3320"); oval(0.64,1.0,"#2c1d11"); oval(0.3,0.5,"rgba(120,96,70,.35)");
     for(let i=0;i<7;i++){ const p=seilP((kernHash(i,31,2)-0.5)*0.8,(kernHash(i,37,4)-0.5)*1.3); ctx.fillStyle="rgba(190,166,128,.45)"; ctx.fillRect(p.x-3,p.y,6+i%3*3,2); }
     seilbLinie(0,"rgba(244,236,216,.9)",3,[12,8]); seilbLinie(-ziel,farben[0],8); seilbLinie(ziel,farben[1],8);
+  }
+  function seilbSiegfahnen(farben,kurz,ziel){
+    const Q=1.35;
     for(const sd of [0,1]){
       const q=seilP((sd?1:-1)*ziel,-Q-0.15), w=Math.sin(SEIL.t*3+sd*2)*3;
       ctx.strokeStyle="#2b1d10"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x,q.y-70); ctx.stroke();
@@ -123,6 +152,12 @@
       nah(vorn(),1.55,0.85);
     } else if(f.ph==="pause"){
       z=basis*0.92; cy+=44/z;
+    } else if(f.ph==="zug"&&zg.art!=="duell"&&t>=zg.von+2){
+      // ZUG 1 und 3: nah an die Vorderleute; nur Rammbock und Sturz verschieben den Blick.
+      const namen=ev?[ev.wer,ev.ziel].filter(Boolean):[];
+      const ziele=namen.length?figs.filter(g=>namen.includes(g.u.n)):[];
+      if(ziele.length)nah(ziele.map(g=>seilP(g.s,g.quer)),Math.max(1.5,SEILB_FOKUS[ev.typ][1]),0.6);
+      else nah(figs.filter(g=>!g.e.bank).sort((a,b)=>Math.abs(a.s-f.x)-Math.abs(b.s-f.x)).slice(0,6).map(g=>seilP(g.s,g.quer)),1.45,0.9);
     } else if(f.ph==="zug"&&ev){
       const namen=[ev.wer,ev.ziel].filter(Boolean);
       nah(namen.length?figs.filter(g=>namen.includes(g.u.n)).map(g=>seilP(g.s,g.quer)):vorn(),SEILB_FOKUS[ev.typ][1],0.75);
@@ -189,6 +224,10 @@
     ctx.beginPath(); ctx.moveTo(m.x,m.y-92); ctx.lineTo(m.x+34,m.y-84+w); ctx.lineTo(m.x,m.y-70); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   function seilbRuf(x,y,text,farbe,px){ hbiText(text,x,y,farbe,px,"center",HBI_SERIF); }
+  function seilbRufText(ev){
+    return ev.typ==="aktion"?(ev.was==="ruck"?"HAU-RUCK!":ev.was==="stemmen"?"FERSEN!":ev.was==="nachlassen"?"los!":null)
+      :ev.typ==="sturz"?(ev.grund==="ausgerutscht"?"AUSGERUTSCHT":"INS LEERE"):ev.typ==="griff"?"GRIFF!":ev.typ==="abloesung"?"Wechsel":ev.typ==="rammstart"?"RAMMBOCK!":ev.typ==="ramm"?(ev.sitzt?"UMGERANNT":"steht!"):null;
+  }
   function seilbSatz(ev,namen){
     const tm=(sd)=>namen[sd];
     if(ev.typ==="start")return ev.was==="duell"?"Griff gefasst: Mann gegen Mann.":ev.was==="entscheidung"?"Der letzte Zug läuft.":"Griff gefasst. Los!";
@@ -264,9 +303,11 @@
     seilbKulisse(farben,kurz);
     seilbBahn(f,farben,kurz,zg.ziel);
     seilbSpuren(f);
+    for(const g of figs)if(g.e.bank)seilbFigurZeichnen(g,f,t,farben[g.side]);
+    seilbSiegfahnen(farben,kurz,zg.ziel);
     figs.sort((a,b)=>seilP(a.s,a.quer).y-seilP(b.s,b.quer).y);
     // Erst die Figuren, dann das Seil davor (es liegt in den Haenden), Laeufer neben dem Seil zuletzt.
-    for(const g of figs)if(g.quer<=0.3)seilbFigurZeichnen(g,f,t,farben[g.side]);
+    for(const g of figs)if(g.quer<=0.3&&!g.e.bank)seilbFigurZeichnen(g,f,t,farben[g.side]);
 
     seilbFahne(f,farben);
     for(const g of figs)if(g.quer>0.3){ g.p=seilP(g.s,g.quer); g.sk=SEILB.FIG; g.neig=0; }
@@ -288,14 +329,23 @@
       for(let i=0;i<8;i++){ const a=i*Math.PI/4+0.3; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4); ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); ctx.stroke(); }
       ctx.restore();
     }
-    // Rufe an der Figur
-    for(const ev of SEIL.ereignisse){
-      const alter=t-ev.t; if(alter<0||alter>1.5)continue;
-      const wer=figs.find(g=>g.u.n===(ev.typ==="ramm"?ev.ziel:ev.wer)); if(!wer)continue;
-      const hoch=wer.p.y-86*wer.sk-alter*14;
-      const text=ev.typ==="aktion"?(ev.was==="ruck"?"HAU-RUCK!":ev.was==="stemmen"?"FERSEN!":ev.was==="nachlassen"?"los!":null)
-        :ev.typ==="sturz"?(ev.grund==="ausgerutscht"?"AUSGERUTSCHT":"INS LEERE"):ev.typ==="griff"?"GRIFF!":ev.typ==="abloesung"?"Wechsel":ev.typ==="rammstart"?"RAMMBOCK!":ev.typ==="ramm"?(ev.sitzt?"UMGERANNT":"steht!"):null;
-      if(text)seilbRuf(wer.p.x,hoch,text,ev.typ==="aktion"?"#ffd66b":"#ff9d7a",ev.typ==="aktion"&&ev.was!=="ruck"?16:21);
+    // Rufe an der Figur: je Team nur einer gleichzeitig; rutschen mehrere, steht eine Zahl da.
+    for(const side of [0,1]){
+      const aktiv=[];
+      for(const ev of SEIL.ereignisse){
+        const alter=t-ev.t; if(alter<0||alter>1.5)continue;
+        const wer=figs.find(g=>g.u.n===(ev.typ==="ramm"?ev.ziel:ev.wer)); if(!wer||wer.side!==side)continue;
+        const text=seilbRufText(ev); if(text)aktiv.push({ev,wer,text,alter});
+      }
+      if(!aktiv.length)continue;
+      const top=aktiv.reduce((a,c)=>(SEILB_GEWICHT[c.ev.typ]||0)>=(SEILB_GEWICHT[a.ev.typ]||0)?c:a);
+      let text=top.text, x=top.wer.p.x, y=top.wer.p.y-86*top.wer.sk;
+      if(top.ev.typ==="sturz"){
+        const leute=[...new Set(aktiv.filter(a=>a.ev.typ==="sturz").map(a=>a.wer))];
+        if(leute.length>1){ text=leute.length+(aktiv.every(a=>a.ev.typ!=="sturz"||a.ev.grund==="ausgerutscht")?" rutschen aus":" stürzen");
+          x=leute.reduce((s,g)=>s+g.p.x,0)/leute.length; y=Math.min(...leute.map(g=>g.p.y-86*g.sk)); }
+      }
+      seilbRuf(x,y-top.alter*14,text,top.ev.typ==="aktion"?"#ffd66b":"#ff9d7a",top.ev.typ==="aktion"&&top.ev.was!=="ruck"?16:21);
     }
     ctx.restore();
     seilbTafel(f,farben,namen,kurz,t);
