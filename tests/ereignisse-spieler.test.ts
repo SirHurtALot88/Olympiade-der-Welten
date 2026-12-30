@@ -272,6 +272,12 @@ describe("Spieler-Ereignisse: eigene Hebel", () => {
     expect(kasse(waehle("S01", "einspruch"))).toBeCloseTo(48.7, 5);
   });
 
+  it("S01: kommt mit Kartenstrafen nach Gehalt nicht mehr", () => {
+    const gs = STRAFE(spielstand());
+    gs.seasonState.kartenStrafen = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    expect(zustellen("S01", gs)).toBeNull();
+  });
+
   it("S05: die Binde wandert wirklich, die Beziehung leidet", () => {
     const gs = waehle("S05", "binde");
     expect(gs.teamCaptains!.find((c) => c.teamId === TEAM)!.playerId).toBe("p1");

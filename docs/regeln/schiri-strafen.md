@@ -17,4 +17,4 @@ Chris 29.12. (Entscheidungskarte): **„Nach Gehalt, wie vorgeschlagen.“** Nur
 
 ## Code
 
-`lib/resolve/karten-strafe-buchung.ts` (Rechnung, Buchung aus `bucheKartenNachSpieltag`, idempotent mit den Karten), Stempel `lib/resolve/karten-strafen.ts`, Kontoauszug-Arten `strafe_karte`, `strafe_einbehalt`, `strafen_topf`. Offen: Gespräch (Schritt 2, ersetzt Brief S01 mit festen 2 C) und Anzeige (Schritt 3), Bauplan `strafen-persoenlichkeit-29-12` im Projektordner.
+`lib/resolve/karten-strafe-buchung.ts` (Rechnung, Buchung aus `bucheKartenNachSpieltag`, idempotent mit den Karten), Stempel `lib/resolve/karten-strafen.ts`, Kontoauszug-Arten `strafe_karte`, `strafe_einbehalt`, `strafen_topf`. Der alte Brief S01 (fest 2 C) kommt unter der Regel nicht. Offen: Gespräch (Schritt 2) und Anzeige (Schritt 3), Bauplan `strafen-persoenlichkeit-29-12` im Projektordner.
