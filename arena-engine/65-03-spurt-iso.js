@@ -122,10 +122,15 @@
         const nb=gesetzt.filter(v=>Math.abs(v-xs)<SPF.lang); if(nb.length<breit)break; xs=Math.min(...nb)-SPF.lang-0.02;
       }
       gesetzt.push(xs);
-      const soll=Math.min(SPF.versatz,a.x-xs)*a.los*o.ende(a.x), s=SPF.schieb*a.dx;
-      a.m.off=a.fest?0:Math.min(a.x,a.m.off+Math.max(-s,Math.min(s,soll-a.m.off)));
+      const ende=o.ende(a.x), soll=Math.min(SPF.versatz,a.x-xs)*a.los*ende, s=SPF.schieb*a.dx;
+      // hart gedeckelt: an Ziel und Gitter (ende 0) gibt es keinen Versatz, auch nicht waehrend des langsamen Abbaus
+      a.m.off=a.fest?0:Math.max(0,Math.min(a.x,SPF.versatz*ende,a.m.off+Math.max(-s,Math.min(s,soll-a.m.off))));
       a.xd=a.x-a.m.off;
     }
+    // REIHENFOLGE: niemand erscheint vor jemandem, der gerechnet vor ihm liegt. Von hinten nach vorn wird der Vordere notfalls vorgezogen (nie ueber
+    // seine gerechnete Stelle hinaus, denn wer hinter ihm liegt, steht auch gerechnet dahinter); zurueck springt dabei keiner.
+    let hinten=-9e9;
+    for(const a of [...liste].sort((p,q)=>p.x-q.x||p.id-q.id)){ if(a.xd<hinten){ a.xd=Math.min(a.x,hinten); a.m.off=a.x-a.xd; } hinten=a.xd; }
     const reihe=[...liste].sort((a,b)=>b.xd-a.xd||a.id-b.id);
     // Schulterduelle
     let laufend=0;
@@ -187,6 +192,9 @@
       }
     }
   }
+  // Wie viel Versatz an der Stelle x erlaubt ist (0..1): vor der Ziellinie bzw. um jedes Fallgitter herum gar keiner.
+  const spiEndeZiel=(L)=>(x)=>spiAnteil((L-8-x)/18);
+  const spiEndeGitter=(gitter)=>(x)=>{ const g=gitter.find(v=>v>x-6); return g==null?0:spiAnteil((g-x-4)/16); };
   // Ein Takt je Bild (Huerden und Hatz): Lage aller Laeufer fortschreiben.
   function spiFreiTakt(){
     if(rennT<=0||rennT<spiFrei_.t-0.5)spiFreiLeer();
@@ -194,8 +202,7 @@
     if(!spiFreiAn())return;
     const hatz=bahnHatzAktiv, gitter=hatz&&HATZ_WELLEN?HATZ_WELLEN.map((w,k)=>sphGitterX(k)):[];
     spiLoese(LAEUFER.map(u=>({id:u.id, x:hatz?sphLauf(u).x:spiGrundX(u), v:u.v||0, q0:spiSpurY(u.bahnZ), fest:!!u.raus||u.fertig!=null||(hatz&&!sphLauf(u).laeuft&&rennT>1)})),
-      {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(),
-       ende:hatz?(x)=>{ const g=gitter.find(v=>v>x-6); return g==null?0:spiAnteil((g-x-4)/16); }:(x)=>spiAnteil((SPI.L-8-x)/18)});
+      {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(), ende:hatz?spiEndeGitter(gitter):spiEndeZiel(SPI.L)});
   }
   const spiEngen=()=>(BA().hindernisse||[]).map(h=>h*SPI.L+SPI.hinter);
   const spiM=(u)=>spiFreiAn()?spiFrei_.lauf.get(u.id):null;
@@ -275,13 +282,18 @@
       const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(x=>x.id===id)), ao=spiGrundOrt(a), zo=spiGrundOrt(z);
       const oben=(ao.y<=zo.y?a:z)===u, mx=(ao.x+zo.x)/2, my=(ao.y+zo.y)/2;
       const halb=spiFreiAn()?SPF.paar/2:SPI_PAAR/2;
-      return {x:o.x+(mx-o.x)*k0, y:o.y+(my+(oben?-halb:halb)-o.y)*k0};
+      let px=mx;
+      if(spiFreiAn()){   // zusammenruecken nur so weit, dass keiner an einem Dritten vorbei rutscht
+        for(const v of LAEUFER){ if(spiFokus.ids.includes(v.id)||v.fertig!=null||v.raus)continue;
+          const d=spiGrundX(v)-spiGrundX(u); if(d>0)px=Math.min(px,spiGrundOrt(v).x); else if(d<0)px=Math.max(px,spiGrundOrt(v).x); }
+      }
+      return {x:o.x+(px-o.x)*k0, y:o.y+(my+(oben?-halb:halb)-o.y)*k0};
     }
     for(const [id,s] of spiStoesse){
       if(u.id!==id&&u.id!==s.ziel)continue;
       const a=LAEUFER.find(x=>x.id===id), z=LAEUFER.find(x=>x.id===s.ziel); if(!a||!z)continue;
       const ao=spiGrundOrt(a), zo=spiGrundOrt(z), k=spiStossAnteil(s);
-      if(nah)return u===z?o:{x:o.x, y:o.y+(zo.y-ao.y)*0.45*k};     // echte Naehe: nur der Ausfallschritt des Taeters, sonst bleibt alles, wo gerechnet
+      if(nah||spiFreiAn())return u===z?o:{x:o.x, y:o.y+(zo.y-ao.y)*0.45*k};     // echte Naehe: nur der Ausfallschritt des Taeters, sonst bleibt alles, wo gerechnet
       const treff=ao.x<=zo.x?ao.x+(zo.x-ao.x)*0.7:ao.x-(ao.x-zo.x)*0.7;   // alter Rueckweg: beide auf dieselbe Hoehe, der Taeter macht 70 % des Wegs
       if(u===z)return {x:o.x+(treff+0.15-o.x)*k, y:o.y};
       const dy=ao.y<=zo.y?-0.95:0.95;
@@ -1358,7 +1370,10 @@
     const l=LAEUFER.filter(u=>!rennFertig.includes(u)).map(u=>{
       const alt=hxSchieb.get(u.id)||[0,0]; hxSchieb.delete(u.id);
       const p=hxPx(u), x=p.x/HXI.sx, y=p.y/HXI.sy, o=[alt[0]*0.93,alt[1]*0.93];
-      return {u,x,y,o};
+      const z=hyroxZustand(u), lauf=z.art==="lauf";
+      let t=null;
+      if(lauf){ const a=hallenXY(z.s), b=hallenXY(Math.min(1,z.s+0.004)), dx=(b.x-a.x)/HXI.sx, dy=(b.y-a.y)/HXI.sy, d=Math.hypot(dx,dy); if(d>1e-6)t=[dx/d,dy/d]; }
+      return {u,x,y,o,t,s:z.s*HYROX_WEG.len/HXI.sx};
     });
     for(let n=0;n<24;n++)for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){
       const a=l[i], b=l[j]; let dx=b.x+b.o[0]-a.x-a.o[0], dy=b.y+b.o[1]-a.y-a.o[1], d=Math.hypot(dx,dy);
@@ -1367,6 +1382,12 @@
       if(d<0.02){ const w=kernHash(a.u.id,b.u.id,13)*6.283; dx=Math.cos(w); dy=Math.sin(w); d=1; }
       const s=(HX_ABSTAND-Math.hypot(b.x+b.o[0]-a.x-a.o[0],b.y+b.o[1]-a.y-a.o[1]))/2/d;
       a.o[0]-=dx*s; a.o[1]-=dy*s; b.o[0]+=dx*s; b.o[1]+=dy*s;
+    }
+    // Reihenfolge auf der Laufstrecke: laengs nur zurueck, und der Vordere nie hinter den Hinteren
+    let hinten=-9e9;
+    for(const a of l.filter(v=>v.t).sort((p,q)=>p.s-q.s||p.u.id-q.u.id)){
+      const laengs=a.o[0]*a.t[0]+a.o[1]*a.t[1], neu=Math.min(a.s,Math.max(hinten,a.s+Math.min(0,laengs)));
+      a.o[0]+=a.t[0]*(neu-a.s-laengs); a.o[1]+=a.t[1]*(neu-a.s-laengs); hinten=neu;
     }
     for(const a of l)hxSchieb.set(a.u.id,a.o);
   }
