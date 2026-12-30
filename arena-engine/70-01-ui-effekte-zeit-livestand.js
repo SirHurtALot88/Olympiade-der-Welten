@@ -612,6 +612,7 @@
     // <hash-aus> Marke der Kopfleiste (61-35) gilt nur fuer das Bild, das sie gezeichnet hat.
     if(cv.dataset&&cv.dataset.fortsetzungOhneKopf)delete cv.dataset.fortsetzungOhneKopf;
     if(cv.dataset&&cv.dataset.duellTafel)delete cv.dataset.duellTafel;
+    if(cv.dataset&&cv.dataset.fortsetzungRuhig)delete cv.dataset.fortsetzungRuhig;
     if(cv.dataset&&cv.dataset.einblenderMax)delete cv.dataset.einblenderMax;
     // </hash-aus>
     // <hash-aus> BATTLEFIELD ISO (22.12., 61-22): eigene Raute fuer den Fuenf-Punkte-Pod, nur mit Schalter; alles darunter bleibt die alte Ansicht.
@@ -1752,6 +1753,7 @@
       // </hash-aus>
       // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
       else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&(spurtDrgAn()||sphDrgAn())&&spiIsoAn()){ /* Kamera zeigt das Band */ }
+      else if(kind==="mauersturm"||kind==="mauersturm-moment"){ /* Mauersturm (65-07): die Buehne zeigt es selbst, nur Spielverlauf und Hoehepunkte */ }
       else if(kind==="gitter"){ /* Hatz-Fallgitter: die Arena zeigt es selbst (65-03), hier nur Spielverlauf und Hoehepunkte */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);
@@ -2041,7 +2043,7 @@
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:((disc==="basketball"&&typeof bbRuheAn==="function"&&!bbRuheAn())?0.93:(ZEIT_DEHNUNG[disc]||1)))))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="climbing"&&bahnMauersturmAktiv)||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:((disc==="basketball"&&typeof bbRuheAn==="function"&&!bbRuheAn())?0.93:(ZEIT_DEHNUNG[disc]||1)))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt

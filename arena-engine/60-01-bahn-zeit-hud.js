@@ -203,7 +203,7 @@
         if(!!a.aktiv!==!!b.aktiv)return a.aktiv?-1:1;
         return (a.bein??0)-(b.bein??0);
       }
-      if(bahnMauersturmAktiv)return msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
+      if(bahnMauersturmAktiv)return MS.burgen?mwbWert(b)-mwbWert(a):msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
       const fa=a.fertig!=null, fb=b.fertig!=null;
       if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
@@ -397,7 +397,9 @@
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
     // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
-    if(bahnMauersturmAktiv)return msTeamstand();
+    if(bahnMauersturmAktiv){ const t=MS.burgen?mwbTeamstand():msTeamstand(); return {...t, gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?mwbDe(v)+" m":v,
+      // Spalten der Endtafel (renderEndstandBahn): statt einer Zielzeit Hoehe, gehaltene Stuerze und Treffer
+      zeitKopf:"Höhe", zeitVon:(u)=>mwbDe((mwbWerte(u)||{}).hoehe||0)+" m", wechselKopf:"Halt", wechselVon:(u)=>String((mwbWerte(u)||{}).halt||0), gesamtKopf:"Treffer", gesamtVon:(u)=>String((mwbWerte(u)||{}).treffer||0)}; }
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
     if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
@@ -859,6 +861,7 @@
               (gleichZehntel?" — zeitgleich auf die Zehntel, die genauere Zeit entscheidet":diff!=null&&diff>0?" — −"+fmtDauer(diff):"")+".",true,undefined,"hotSeat");
           }
         }
+      } else if(bahnMauersturmAktiv){ /* Mauersturm: die Fuehrung steht in Hoehenmetern im Score-Bug (65-07), keine Rang-Meldung je Laeufer */
       } else {
         const fuehrer=bahnRangliste().reihe[0];
         if(fuehrer){
@@ -997,7 +1000,7 @@
     } else if(!done&&BA().wertung==="zeit"&&!stand.einMass){
       textWenn(scoreEl0,"Kopf an Kopf"); scoreEl0.style.color="";
     } else {
-      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel?" · ":" : ")+fmtSeite(stand.seiten[1]));
+      textWenn(scoreEl0,fmtSeite(stand.seiten[0])+(rangSpiel&&!bahnMauersturmAktiv?" · ":" : ")+fmtSeite(stand.seiten[1]));
       scoreEl0.style.color="";
     }
     if(done&&!bahnEndeGemeldet){

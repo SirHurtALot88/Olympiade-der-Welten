@@ -889,3 +889,6 @@ html[data-oly-arena-voll="1"][data-oly-arena-voll="1"],
 @keyframes ohe-puls-ein{from{opacity:0}to{opacity:1}}
 .oly-hud-erlebnis:has(.zftafel) .zfmeld{visibility:hidden}
 .oly-hud-erlebnis .zt-zusatz{margin:0;font-size:calc(.85*var(--r));color:var(--leise)}
+
+/* Climbing-Mauersturm: Höhenmeter mit Nachkommastelle machen den Stand breit, lange Klubnamen sollen trotzdem ganz stehen. */
+.oly-hud-erlebnis.mauersturm .sb .tm b{font-size:calc(1.14*var(--r))}

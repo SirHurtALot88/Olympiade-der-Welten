@@ -55,6 +55,8 @@ export type HudMotorSpieler = {
     zz?: { nr: number; zeit: number };
     /** Spurt-Hatz (29.12.): dort gibt es keine Laufzeit. `rang` = Endplatz (sobald entschieden), `gitter` = an welchem Fallgitter gepackt. */
     hatz?: { rang: number | null; gitter: number | null; welle: number; wellen: number };
+    /** Climbing-Mauersturm (30.12.): erreichte Höhe (m), gehaltene Stürze, gelandete und kassierte Treffer; `rolle` im laufenden Durchgang. */
+    mauer?: { hoehe: number; rang?: number; halt: number; treffer: number; kassiert: number; geklettert: boolean; oben: boolean; verletzt: boolean; rolle: "klettert" | "wirft" | "wartet" | "fertig" };
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
@@ -264,6 +266,8 @@ export type HudMotorStand = {
   seilDauer?: number;
   /** Football (30.11.): "goalline", wenn der Spieltag als Goal-Line-Stand laeuft. */
   footballFormat?: "goalline";
+  /** Climbing (30.12.): "mauersturm", wenn die Arena die Burgmauer spielt (Stand = Höhenmeter). */
+  climbingFormat?: "mauersturm";
   /**
    * Showcase, Doppelbuehne (Nachbesserung S2, 18.12.): Lesestand fuer das Kopfband, aus showcaseGunstStand/showcaseDoppelStand (Motor 46-07 `showcaseHudBlock`), dieselbe Quelle wie Kopf, Zwischenstand und Buchung.
    * Eine Runde je Act-Paar (so viele wie die groesste Teamgroesse, 2 bis 6); `gunst` je Runde nur ueber bereits gezeigte Durchgaenge, `null` solange die Runde nicht begonnen hat. Fehlt ausserhalb der Doppelbuehne.
@@ -309,6 +313,14 @@ export const HUD_ZUSTAND_TEXT: Readonly<Record<HudZustand, string>> = {
   kalt: "läuft nicht",
   wartet: "wartet",
   angeschlagen: "Angeschlagen",
+};
+
+/** Mauersturm: dieselben Zustände in den Worten der Mauer (nur die beiden lauten ändern sich). */
+export const HUD_ZUSTAND_TEXT_MAUERSTURM: Readonly<Record<HudZustand, string>> = {
+  ...HUD_ZUSTAND_TEXT,
+  fire: "Stürmt hoch",
+  kalt: "hängt fest",
+  wartet: "verteidigt",
 };
 
 /**
@@ -697,6 +709,7 @@ export function hudWertungsMass(...a: Parameters<typeof hudWertungsMassKern>): H
   if (istPod) return { ...kern, folge: "" };
   // Doppelbuehne (S2): kein Duell-Paarungs-Satz („Starke gleichen einen schwachen Spieler aus“), die Erklaerung steht im Hover
   if (disciplineId === "showcase" && formatVariante === "doppel") return { ...kern, folge: "" };
+  if (disciplineId === "climbing" && formatVariante === "mauersturm") return { ...kern, folge: "" };
   const m = modus ?? WERTUNGS_MODUS_TABELLE[disciplineId]?.heute ?? null;
   return { ...kern, folge: wertungsModusAnzeige(disciplineId, m, playerCount, tdmSerie)?.folge ?? "" };
 }
@@ -709,7 +722,7 @@ function hudWertungsMassKern(
   /** Hockey (29.11.): "shootout" -> der Satz des Shootouts (Mockup public/mockups/hockey-shootout-29-11.html). */
   hockeyModus?: "shootout" | null,
   /** Format-Variante des Spiels (29.11.): "dreier" (Basketball) bzw. "schicht" (Gewichtheben) -> der Satz dieses Formats. */
-  formatVariante?: "dreier" | "schicht" | "seil" | "goalline" | "doppel" | null,
+  formatVariante?: "dreier" | "schicht" | "seil" | "goalline" | "doppel" | "mauersturm" | null,
   /** TDM (05.12.): `false` = Einzelgefecht statt Serie, `"respawn"` = Format Respawn (13.12.; `tdmSerieFuer`). */
   tdmSerie?: boolean | "respawn" | null,
 ): Omit<HudWertungsMass, "folge"> {
@@ -719,6 +732,12 @@ function hudWertungsMassKern(
           satz: "Dreier-Shootout: Slot gegen Slot nach Treffer-Punkten in 30 Sekunden, über alle Durchgänge. Gleich viele gewonnene Duelle = Unentschieden." }
       : { art: "summe", zeichen: "Σ", marke: "Team-Score",
           satz: "Dreier-Shootout: alle Treffer-Punkte zählen zusammen (Ball 1, Moneyball 2, 3-Punkte-Ball 3). Die Wurfgüte zählt nicht fürs Ergebnis. Gleiche Summe = Unentschieden." };
+  }
+  if (disciplineId === "climbing" && formatVariante === "mauersturm") {
+    return modus === "solo"
+      ? { art: "duell", zeichen: "1v1", marke: "Solo-Duelle", satz: "Mauersturm: Slot gegen Slot nach Höhe und Würfen." }
+      : { art: "summe", zeichen: "Σ", marke: "Höhenmeter", satz: "Mauersturm: die Höhenmeter aller Kletterer zählen zusammen.",
+          erklaerung: "Beide Teams klettern gleichzeitig, jedes an seiner Burg. Oben werfen ein Gegner und die Schiris. Gewertet werden nur die Höhenmeter am Ende; gleiche Summe = Unentschieden." };
   }
   if (disciplineId === "showcase" && formatVariante === "doppel") {
     // Doppelbuehne (S2): ernstes Etikett, kurzer Satz im Band, die Erklaerung nur als Hover (Spielvokabular wie lib/resolve/showcase-regel.ts)

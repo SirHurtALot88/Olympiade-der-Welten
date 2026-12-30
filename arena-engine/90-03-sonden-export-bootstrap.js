@@ -1528,6 +1528,7 @@
     bahnPlaene:()=>LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,plan:u.plan,
       ab:+u.ab.toFixed(4),pos:+u.pos.toFixed(4),ansagen:u.ansagen||0})),
     setDisc:(d)=>{ disc=d; reset(); },
+    ...sondenMauersturmBuehne(),
     tdmTempoSpanne:(x)=>{ TDM_TEMPO_HEBEL=x==null?null:+x; return true; },
     matrixStand:(stand)=>{ const vorher=MATRIX_STAND_HEBEL; MATRIX_STAND_HEBEL=stand||null; matrixStandAnwenden(); return vorher; },
     // LIVE-STAND (Welle 1): Sonde und Schalter fuer Tests/Screenshots -- reine Anzeige.

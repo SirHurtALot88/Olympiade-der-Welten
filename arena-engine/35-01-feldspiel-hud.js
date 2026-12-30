@@ -192,6 +192,8 @@
         if(wett){ const uhr=document.createElement("b"); uhr.textContent=clockTxt; mitteBau.appendChild(uhr); }
         else mitteBau.appendChild(document.createTextNode(clockTxt));
       }
+      // Mauersturm (65-07): Einheit, Durchgang und Fuehrung unter dem Stand
+      if(bahnMauersturmAktiv&&disc==="climbing"){ const klein=document.createElement("small"); klein.textContent=mwbBugZeile(); mitteBau.appendChild(klein); }
       if(wett){
         const klein=document.createElement("small");
         klein.textContent=wettessenMinuteText();
