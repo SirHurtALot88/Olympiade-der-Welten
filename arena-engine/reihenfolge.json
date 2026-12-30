@@ -1606,6 +1606,13 @@
       "inhalt": "TDM-Duellsicht (30.12., hash-aus): Kameraplan ein Duell nach dem anderen (tdmDuellPlan), Marken fuer Angreifer und Ziel, Abdunkeln, Satz fuers HUD; Rueckweg ?tdmregie=alt"
     },
     {
+      "datei": "82-10-tdm-lauffluss.js",
+      "anker": "  // <hash-aus> TDM-LAUFFLUSS (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Lauffluss (30.12., hash-aus): jede Figur laeuft in eigenem Rhythmus und Tempo zwischen ihren Aktionen (nur Anzeige); Rueckweg localStorage tdmlauf=alt"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,
