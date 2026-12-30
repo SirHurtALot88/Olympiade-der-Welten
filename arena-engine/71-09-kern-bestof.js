@@ -5,12 +5,13 @@
   // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
   // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
   const BO_DISZ=Object.freeze({
-    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12,ziel:72},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
     "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
   });
+  // ziel je Disziplin (optional): Basketball weniger Szenen, weil der ruhige Aufbau (61-37) die Halte oben drauflegt (sonst rund 2:00).
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
   const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
-  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null, boHaeltBild=false;
   const boAn=()=>{
     try{
       const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
@@ -74,7 +75,7 @@
       if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
       if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
       const summe=laenge(wahl.concat(neu));
-      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe>(auswahl.ziel??BO.ziel)*(m.rang===1?1.1:1))continue;
       if(summe===laenge(wahl))continue;
       wahl=wahl.concat(neu); if(spaet)nachher++;
       const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
@@ -158,13 +159,14 @@
     }
     build(saat); bahnSimAcc=alt.acc;
     boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
-    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+    return {proben,ende:n,t,fenster:boFenster({...boMomente(proben,n,BO_DISZ[disc]),ziel:BO_DISZ[disc].ziel},n,t)};
   }
 
   // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
-  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  // Gezaehlt wird an EINER Stelle: bo.n = ticksSeitReset (anzeigeSechzigstel), egal wer die Ticks ausfuehrt (loop(), ein Sprung, eine Zeremonie).
+  // boHaeltBild (Karte, Vorlauf, Sprung): in diesem Bild gibt loop() den Zeremonien (Bully, ruhiger Aufbau) keine Zeit.
   function boTakt(acc,zugabe){
-    boKnopfPflegen();
+    boKnopfPflegen(); boHaeltBild=false;
     if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
     const anfang=ticksSeitReset===0;
     if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
@@ -173,6 +175,8 @@
       bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
     }
     const R=bo, rest=acc-zugabe;
+    R.n=ticksSeitReset;
+    boHaeltBild=true;
     if(!R.dreh){
       // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
       if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
@@ -185,15 +189,20 @@
     while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
     const f=F[R.i];
     if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
-    R.n+=Math.floor(acc*60+1e-9);
+    boHaeltBild=false;
     return acc;
+  }
+  // Nach einem Sprung darf keine Zeremonie aus dem uebersprungenen Stueck nachgespielt werden. Jede mit eigenem Zustand haengt hier ihren Haken ein.
+  function boZeremonienVergessen(){
+    if(typeof hkBuVergessen==="function")hkBuVergessen();
+    if(typeof bbRuheVergessen==="function")bbRuheVergessen();
   }
   function boSpringen(f){
     const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
     schnelldurchAktiv=true;
-    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    try{ while(!done&&ticksSeitReset<f.von){ anzeigeSechzigstel(zf); stepFloats(); } R.n=ticksSeitReset; }
     finally{ schnelldurchAktiv=alt; }
-    updateHudFeldspiel(); boAufraeumen();
+    updateHudFeldspiel(); boAufraeumen(); boZeremonienVergessen();
     const s=boStand();
     // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
     let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }

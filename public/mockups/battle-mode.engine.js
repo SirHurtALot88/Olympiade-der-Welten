@@ -72988,6 +72988,10 @@ function hypot(...werte) {
   // Liefert den blickAus()-Schluessel (0 hinten, 1 links, 2 vorn, 3 rechts). Die Quelle ist die Laufrichtung, im Angriff die
   // Richtung zum Ziel, im Stehen die zum Ziel oder zum Gegner. Mit acht Richtungen aendert sich nur BLICK_STUFEN (10-01) und
   // diese Funktion fragt den Sektor ab (blickSektor); die Zeichnung selbst wuesste dann den Streifen ohne weiteres Zutun.
+  // ACHT RICHTUNGEN (30.12., zuerst Hockey): solange `kernBlickAcht` gesetzt ist, waehlt kernBlickWahl() aus acht Sektoren und
+  // setzt fuer diesen Zeichenaufruf u.vizBlick8 (11-01 nimmt den Diagonal-Streifen, wo die Figur einen hat). Nur Anzeige.
+  let kernBlickAcht=false;
+  const kernBlick8Gezeichnet=new WeakMap();
   function kernBlickWahl(kr,u){
     let dx=u.vx||0, dy=u.vy||0;
     const geht=Math.abs(dx)+Math.abs(dy)>=3;
@@ -72996,7 +73000,9 @@ function hypot(...werte) {
       else if(!geht){ dx=(u.side%2===0)?1:-1; dy=0; }
     }
     const sx=kr.m[0]*dx+kr.m[2]*dy, sy=kr.m[1]*dx+kr.m[3]*dy;   // Richtung im Bild
-    const r=blickAusWinkel(u,sx,sy);
+    let r;
+    if(kernBlickAcht){ const a=blickAusWinkel8(u,sx,sy); u.vizBlick8=a.k; kernBlick8Gezeichnet.set(u,a.k); r=a.r4; }
+    else r=blickAusWinkel(u,sx,sy);
     kernBlickGezeichnet.set(u,r);
     return r;
   }
@@ -73006,6 +73012,7 @@ function hypot(...werte) {
   // Simulation, das Zeichnen laeuft ausserhalb ihres Schritts.
   // `feldspiel` (22.12., Feld-Iso 61-30): an zeichneSprite durchgereicht, damit Baukasten-Figuren ihre Sportkleidung behalten.
   function kernFigurZeichnen(kr,u,x,y,feldspiel){
+    const k8Alt=u.vizBlick8;
     const r=kernBlickWahl(kr,u);
     const vx0=u.vx, vy0=u.vy;
     const geht=Math.abs(vx0||0)+Math.abs(vy0||0)>=3, sp=geht?12:2.9;
@@ -73015,7 +73022,7 @@ function hypot(...werte) {
     try{
       ctx.translate(x,y+kr.koerperHoch); ctx.scale(kr.fig,kr.fig);
       zeichneSprite(ctx,u,0,-kr.koerperHoch,feldspiel);
-    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(kernBlickAcht){ if(k8Alt===undefined)delete u.vizBlick8; else u.vizBlick8=k8Alt; } }
   }
 
   // ---- Tiefensortierung ------------------------------------------------------------------------------------
@@ -85417,8 +85424,8 @@ function hypot(...werte) {
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt){
-    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt,gang){
+    const s=gang||feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
@@ -85432,8 +85439,9 @@ function hypot(...werte) {
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
     ctx.save();
     if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
+    const acht=kernBlickAcht; kernBlickAcht=istHockey();
     try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch+laufFussVersatz(u)*k2.fig,spieler); }
-    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
+    finally { kernBlickAcht=acht; ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -85573,7 +85581,8 @@ function hypot(...werte) {
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt);
+      const gang=cfg.gang?cfg.gang(q.u):null;
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt,gang);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -86355,7 +86364,7 @@ function hypot(...werte) {
   }
   function bbIsoStellung(u){
     const d=bbIsoDunkStand();
-    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u);
+    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u)||bbRuheStellung(u);
   }
   const bbIsoReb=new WeakMap();   // Figur -> {n,t0}: Sprung beim Rebound (Zaehler gestiegen)
   function bbIsoSprungMeter(u){
@@ -86364,6 +86373,7 @@ function hypot(...werte) {
     if(!r){ r={n:u.rebounds||0,t0:-9}; bbIsoReb.set(u,r); }
     if((u.rebounds||0)!==r.n){ if((u.rebounds||0)>r.n)r.t0=bkAnzeigeUhr; r.n=u.rebounds||0; }
     const tr=bkAnzeigeUhr-r.t0; if(tr>=0&&tr<0.55)return Math.sin(tr/0.55*Math.PI)*0.75;
+    const rh=bbRuheSprung(u); if(rh)return rh;
     const l=bbIsoLage();
     if(l&&l.art==="block"&&u===l.a)return Math.sin(Math.min(1,Math.max(0,(1.1-l.life)/0.65+0.25))*Math.PI)*0.9;
     if(typeof laufwegeVon==="function"&&laufwegeVon()){
@@ -86379,6 +86389,7 @@ function hypot(...werte) {
   // Wer steht, schaut: die Abwehr auf den Gegenspieler, der Angriff auf den Ball (ohne Ballbesitz: zum Korb, s. 61-00).
   function bbIsoBlick(u){
     if(!fsLive||fsLive.phase!=="laufend")return null;
+    const rb=bbRuheBlick(u); if(rb)return rb;
     if(u.side!==fsLive.amBall)return u.deckt||null;
     const t=fsLive.ball.traeger;
     return t&&t!==u?t:null;
@@ -86394,6 +86405,7 @@ function hypot(...werte) {
   // ---- Ball -------------------------------------------------------------------------------------------------------------------
   let bbIsoSchweif=[];
   function bbIsoBallLage(){
+    if(bbRuheTipp())return Object.assign({traeger:null},bbRuheTippBall());
     const nl=bkNachlaufBall();
     if(nl)return {x:nl.x,y:nl.y,h:nl.z/BK_FIBA.mz,traeger:null};
     if(!fsBall.sichtbar)return null;
@@ -86401,8 +86413,11 @@ function hypot(...werte) {
     if(d&&d.flug){ const kx=korbXVon(d.u.side), k=d.p*d.p; return {x:d.x+(kx-d.x)*k,y:d.y+(H/2-d.y)*k,h:d.hoch+1.55+(3.25-d.hoch-1.55)*k,traeger:null}; }
     const t=bbIsoMann(fsBall.traegerId);
     if(t){
+      const rr_=bbRuheBall(t); if(rr_)return {x:rr_.x,y:rr_.y,h:rr_.h,traeger:rr_.h<1.3&&bbRuhe.finte!=="pass"?t.id:null};
       const dip=Math.max(0,Math.min(BK_DRIBBEL_AMPLITUDE,fsBall.y-t.y-18));
-      return {x:t.x,y:t.y,h:1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88,traeger:t.id};
+      // Dribbeln im Anzeige-Takt: die Wiedergabe laeuft halb so schnell, der Ball soll trotzdem normal prellen.
+      const takt=bbRuheAn()?0.17+0.88*Math.abs(Math.sin((fsT+bbRuheUhr)*zeitFaktor()*Math.PI/0.55)):1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88;
+      return {x:t.x,y:t.y,h:takt,traeger:t.id};
     }
     if(!fl&&fsLive&&fsLive.ball.frei)return {x:fsBall.x,y:fsBall.y,h:0.2+Math.abs(Math.sin(bkAnzeigeUhr*8))*0.45,traeger:null};
     return {x:fsBall.x,y:fsBall.y,h:(fsBall.z!=null?fsBall.z:26)/BK_FIBA.mz,traeger:null,fern:!!(fl&&fl.fern)};
@@ -86569,6 +86584,8 @@ function hypot(...werte) {
     ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=3.8; ctx.strokeText(text,x,y); ctx.fillStyle=farbe; ctx.fillText(text,x,y);
   }
   function bbIsoMarken(kr,punkte){
+    const rw=bbRuheWort(), rq=rw&&punkte.find(q=>q.u===rw.u);
+    if(rq)bbIsoWort(rq.px,rq.py-88*kr.fig,rw.text,css("--warn"),false);
     ctx.save();
     for(const e of bkFx)if(bkAnzeigeUhr>=e.t0)bkFxTonEinmal(e);
     ctx.save(); ctx.globalCompositeOperation="lighter";
@@ -86644,6 +86661,8 @@ function hypot(...werte) {
     const f0=bbDsFokus();
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell||f0.streit?22:45;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
+    // Sprungball: nah am Mittelkreis
+    if(bbRuheTipp())return [...bbRuheTippPlanJetzt().values()].map(p=>[p.x,p.y]);
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);
@@ -86665,7 +86684,8 @@ function hypot(...werte) {
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
     sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
     zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur,
-    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)
+    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)+bbRuheUhr,
+    get laufGezeigt(){ return bbRuheAn(); }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -86944,6 +86964,223 @@ function hypot(...werte) {
     aktiv:()=>!!BD,
     fenster:()=>[{x:0,w:W/2,cfg:BD_ISO_TEILE[0]},{x:W/2,w:W/2,cfg:BD_ISO_TEILE[1]}]
   });
+  // </hash-aus>
+  // <hash-aus> BASKETBALL RUHIGER AUFBAU (30.12., Chris "keiner nimmt sich mal Zeit, schaut sich um, passt oder versucht Fakes"): reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
+  // Die Rechnung HAELT kurz an (es tickt kein Schritt), waehrend die Buehne zeigt: der Ballfuehrer dribbelt und schaut sich um oder taeuscht an,
+  // die anderen loesen sich (kleiner Cut) und ihr Verteidiger geht mit. Alle Versaetze enden wieder bei 0, danach laeuft die gebuchte Aktion
+  // unveraendert weiter. Ergebnis, Statistik und Spieluhr sind dieselben wie ohne. Keine Zeitlupe: waehrend des Haltens steht nur die Spieluhr.
+  // Nicht im Schnelldurchlauf, nicht beim stummen Vorrechnen (Best-of), nicht im Fastbreak. Rueckweg: ?bbruhe=0 bzw. localStorage olyBbRuhe="0".
+  // Dazu (Chris: "Tempo 1x ist immer noch viel zu schnell, alle wuseln wild rum"): Wiedergabe halb so schnell (ZEIT_DEHNUNG 70-01) und die
+  // STELLUNG: wer weder Ball noch Zweikampf hat, haelt in der Anzeige seinen Platz und laeuft erst los, wenn die Rechnung ihn deutlich woanders
+  // hat, dann gerade durch. So fallen die vielen kleinen Haken weg; die Figur ist nie weiter als BBR_WEG.lag von ihrer Rechen-Stelle.
+  // Und der SPRUNGBALL (reine Anzeige vor dem ersten Schritt).
+  // Laengen in Anzeige-Sekunden bei Tempo 1.
+  const BBR_AUFBAU=1.7, BBR_FINTE=1.0, BBR_CUT=1.4, BBR_BISS=0.7, BBR_SPRUNG=3.0;
+  const BBR_WEG={tot:1.8, halt:0.35, vmax:4, k:1.5, a:5, lag:2.6, nah:12, schnell:9};   // Meter, Meter je Sekunde (Uhr der Buehne)
+  let bbRuhe=null, bbRuheMerk=null, bbRuheUhr=0;   // bbRuheUhr: Summe der Haltezeit, damit die Lauf-Bilder auch im Halt weiterlaufen
+  const bbRuheAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]bbruhe=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyBbRuhe")==="0");
+    }catch(e){ return true; }
+  };
+  const bbRuheLaeuft=()=>!!bbRuhe&&!!fsLive&&fsLive===bbRuhe.live;
+  const bbRuheHuegel=(p)=>p<=0||p>=1?0:Math.sin(p*Math.PI);
+  const bbRuheStreu=(a,b)=>{ const x=Math.sin(a*91.7+b*47.3)*43758.5453; return x-Math.floor(x); };
+
+  // Aus loop() (71-01): nimmt die in diesem Bild dazugekommene Zeit `zugabe` wieder aus `acc`, solange gehalten wird.
+  function bbRuheTakt(acc,zugabe){
+    if(disc!=="basketball"||BD||!fsLive||done||schnelldurchAktiv||stumm||!bbRuheAn()||!(typeof feldIsoCfg==="function"&&feldIsoCfg())){ bbRuhe=null; return acc; }
+    if(zugabe==null)return acc;
+    if(!bbRuheMerk||bbRuheMerk.live!==fsLive||fsT<bbRuheMerk.t)bbRuheMerk={live:fsLive,t:fsT,traeger:null,seite:null,n:0,besitz:0};
+    const M=bbRuheMerk; M.t=fsT;
+    if(!bbRuhe&&!M.tipp&&fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"){
+      M.tipp=true;
+      bbRuhe={art:"tipp",live:fsLive,u:fsLive.ball.traeger,t:0,dauer:BBR_SPRUNG,schau:0,finte:null,decker:null,cutter:[]};
+    }
+    if(bbRuhe){
+      bbRuhe.t+=zugabe; bbRuheUhr+=zugabe;
+      if(bbRuhe.t<bbRuhe.dauer&&fsLive===bbRuhe.live&&(bbRuhe.art==="tipp"||fsLive.ball.traeger===bbRuhe.u))return acc-zugabe;
+      bbRuhe=null; return acc;
+    }
+    if(fsLive.phase!=="laufend"||(typeof bbDsLaeuft==="function"&&bbDsLaeuft()))return acc;
+    const u=fsLive.ball.traeger;
+    if(!u){ if(fsLive.ball.frei)M.traeger=null; return acc; }
+    if(u===M.traeger)return acc;
+    if(fsLive.amBall!==M.seite){ M.seite=fsLive.amBall; M.n=0; M.besitz++; }
+    // Erst vorne (im Angriffs-Halbfeld) wird aufgebaut; der Gegenstoss bleibt schnell.
+    if(Math.abs(u.x-korbXVon(u.side))>W*0.42)return acc;
+    M.traeger=u;
+    const fb=fsLive.fastbreak;
+    if(fb&&fb.seite===u.side&&fsT<fb.bis){ M.n=2; return acc; }
+    if(M.n>=2)return acc;
+    const decker=FSTEAM[1-u.side].find(v=>v.deckt===u)||null, nah=!!decker&&bbIsoMeter(u,decker)<BB_ISO_NAH;
+    const w=bbRuheStreu(M.besitz,u.slotIdx||0);
+    // Erste Ballannahme: umschauen (oft mit Finte am Ende). Spaeter im selben Angriff: nur eine Finte, und nur gegen einen nahen Verteidiger.
+    if(M.n>0&&(!nah||w<0.4))return acc;
+    const mit=FSTEAM[u.side].filter(o=>o!==u).sort((a,b)=>bbRuheStreu(M.besitz,a.slotIdx||0)-bbRuheStreu(M.besitz,b.slotIdx||0));
+    if(!mit.length)return acc;
+    const finte=nah&&(M.n>0||w<0.7)?["wurf","pass","schritt"][Math.floor(bbRuheStreu(u.slotIdx||0,M.besitz+3)*3)]:null;
+    const schau=M.n===0?BBR_AUFBAU:0;
+    bbRuhe={live:fsLive,u,decker:nah?decker:null,a:mit[0],b:mit[1]||mit[0],cutter:mit.slice(0,2),finte,schau,t:0,dauer:schau+(finte?BBR_FINTE:0),besitz:M.besitz};
+    M.n++;
+    return acc-zugabe;
+  }
+
+  // ---- Was die Buehne waehrend des Haltens anders zeigt ----------------------------------------------------------------------------------
+  const bbRuheFinteP=()=>bbRuhe.finte?(bbRuhe.t-bbRuhe.schau)/BBR_FINTE:-1;
+  const bbRuheRichtung=(von,nach)=>{ const mx=(nach.x-von.x)/BK_FIBA.mx, my=(nach.y-von.y)/BK_FIBA.my, l=Math.hypot(mx,my)||1; return [mx/l,my/l,l]; };
+  // ---- Sprungball: je ein Center im Mittelkreis direkt gegenueber, die anderen ausserhalb des Kreises auf ihrer eigenen Seite -------------
+  function bbRuheTippPlan(){
+    const plan=new Map(), mitte={x:W/2,y:H/2};
+    for(let side=0;side<2;side++){
+      const s=korbXVon(side)>W/2?-1:1;   // eigene Haelfte
+      const team=FSTEAM[side].slice().sort((a,b)=>(a.slotIdx||0)-(b.slotIdx||0));
+      // Stellen in Bild-Metern (quer, tief), alle ausserhalb des Kreises; keiner steht vor oder hinter den Springern.
+      const stellen=[[2.6,0],[1.6,-1.15],[1.6,1.15],[3.6,-0.8],[3.6,0.8]];
+      const ort=(qu,ti)=>({x:mitte.x+(qu+2*ti)*BK_FIBA.mx,y:mitte.y+(2*ti-qu)*BK_FIBA.my});
+      team.forEach((u,i)=>{
+        if(i===0){ plan.set(u,Object.assign(ort(s*0.75,0),{springer:true,seite:s})); return; }
+        const q=stellen[(i-1)%stellen.length];
+        plan.set(u,Object.assign(ort(s*q[0],q[1]),{seite:s}));
+      });
+    }
+    return plan;
+  }
+  // Schon vor dem ersten Schritt (auch waehrend des Countdowns) stehen alle so, danach waehrend des Halts.
+  const bbRuheTipp=()=>!!fsLive&&disc==="basketball"&&!BD&&bbRuheAn()&&((fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"&&!done)||(bbRuheLaeuft()&&bbRuhe.art==="tipp"));
+  const bbRuheTippPlanJetzt=()=>{ let p=bbRuhePlan.get(fsLive); if(!p){ p=bbRuheTippPlan(); bbRuhePlan.set(fsLive,p); } return p; };
+  const bbRuhePlan=new WeakMap();
+  const bbRuheTippZeit=()=>bbRuheLaeuft()&&bbRuhe.art==="tipp"?bbRuhe.t/bbRuhe.dauer:0;
+  const bbRuheTippPaar=()=>[...bbRuheTippPlanJetzt()].filter(e=>e[1].springer).map(e=>e[0]);
+
+  // ---- Stellung: ruhige Anzeige-Position je Figur ----------------------------------------------------------------------------------------
+  let bbRuheOrt=new WeakMap();
+  // Wer gerade handelt, steht an seiner gerechneten Stelle (Ballfuehrer samt nahem Verteidiger, Passempfaenger, Zweikampf, loser Ball).
+  function bbRuheGebunden(u){
+    if(fsLive.phase!=="laufend")return true;
+    const t=fsLive.ball.traeger, fl=fsLive.ball.flug, frei=fsLive.ball.frei;
+    if(u===t||(fl&&u===fl.ziel)||(t&&u.deckt===t&&bbIsoMeter(u,t)<BB_ISO_NAH)||(frei&&bbIsoMeter(u,frei)<3))return true;
+    const l=bbIsoLage(); return !!l&&(u===l.a||u===l.b);
+  }
+  function bbRuheGlatt(u){
+    if(!fsLive)return null;
+    if(!bbRuheAn())return null;
+    if(bbDsLaeuft()){ bbRuheOrt.delete(u); return null; }
+    const jetzt=fsT+bbRuheUhr;
+    let s=bbRuheOrt.get(u);
+    if(bbRuheTipp()){
+      const p=bbRuheTippPlanJetzt().get(u);
+      if(p){ bbRuheOrt.set(u,{live:fsLive,t:jetzt,x:p.x/BK_FIBA.mx,y:p.y/BK_FIBA.my,v:0,go:true,extra:12}); return {x:p.x,y:p.y}; }
+    }
+    const tx=u.x/BK_FIBA.mx, ty=u.y/BK_FIBA.my;
+    if(!s||s.live!==fsLive||jetzt<s.t||jetzt-s.t>1.5){ s={live:fsLive,t:jetzt,x:tx,y:ty,v:0,go:false,extra:0}; bbRuheOrt.set(u,s); return null; }
+    const dt=jetzt-s.t; s.t=jetzt;
+    if(dt>0){
+      const P=BBR_WEG, dx=tx-s.x, dy=ty-s.y, d=Math.hypot(dx,dy);
+      if(bbRuheGebunden(u)){
+        const schritt=Math.min(d*Math.min(1,dt*P.nah),P.schnell*dt);
+        if(d>0){ s.x+=dx/d*schritt; s.y+=dy/d*schritt; }
+        s.go=false; s.v=0;
+      }else{
+        if(!s.go&&d>P.tot)s.go=true;
+        if(s.go){
+          s.v+=Math.max(-P.a*dt,Math.min(P.a*dt,Math.min(P.vmax,d*P.k)-s.v));
+          const schritt=Math.min(d,Math.max(0,s.v)*dt);
+          if(d>0){ s.x+=dx/d*schritt; s.y+=dy/d*schritt; }
+          if(d<P.halt){ s.go=false; s.v=0; }
+        }
+        s.extra=Math.max(0,s.extra-3*dt);
+        const r=Math.hypot(tx-s.x,ty-s.y), max=Math.max(P.lag,s.extra);
+        if(r>max){ s.x=tx-(tx-s.x)*max/r; s.y=ty-(ty-s.y)*max/r; }
+      }
+    }
+    return {x:s.x*BK_FIBA.mx,y:s.y*BK_FIBA.my};
+  }
+  // Fuer die Buehne: ruhige Stelle plus die Bewegung des laufenden Halts.
+  function bbRuheStellung(u){
+    const g=bbRuheGlatt(u), v=bbRuheVersatz(u);
+    if(!v)return g;
+    return {x:(g?g.x:u.x)+v.x,y:(g?g.y:u.y)+v.y};
+  }
+
+  // Verschiebung (in Feld-Punkten) waehrend eines Halts; am Anfang und Ende 0.
+  function bbRuheVersatz(u){
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
+    const R=bbRuhe, korb={x:korbXVon(R.u.side),y:H/2};
+    let dx=0, dy=0;
+    const schieb=(ziel,m)=>{ const r=bbRuheRichtung(u,ziel); dx+=r[0]*m; dy+=r[1]*m; };
+    // Mitspieler loesen sich nacheinander (V-Cut: kurz zum Ball oder zum Korb und zurueck), ihr Verteidiger geht einen Moment spaeter mit.
+    if(R.schau){
+      R.cutter.forEach((c,i)=>{
+        const start=i*R.schau*0.38, p=(R.t-start)/(R.schau*0.6);
+        const ziel=i===0?R.u:korb;
+        if(u===c)schieb(ziel,BBR_CUT*bbRuheHuegel(p));
+        else if(u.deckt===c&&u!==R.decker){ const r=bbRuheRichtung(c,ziel), m=BBR_CUT*0.85*bbRuheHuegel(p-0.12); dx+=r[0]*m; dy+=r[1]*m; }
+      });
+    }
+    const pf=bbRuheFinteP();
+    if(pf>0&&(u===R.u||u===R.decker)){
+      const spitze=bbRuheHuegel(pf/0.6), nach=bbRuheHuegel((pf-0.12)/0.75);
+      if(R.finte==="schritt"){
+        const r=bbRuheRichtung(R.u,korb), m=u===R.u?0.55*spitze:BBR_BISS*0.8*nach;
+        dx+=r[0]*m; dy+=r[1]*m;
+      }else if(R.finte==="pass"&&u===R.decker){
+        const r=bbRuheRichtung(R.u,R.a); dx+=r[0]*BBR_BISS*nach; dy+=r[1]*BBR_BISS*nach;
+      }else if(R.finte==="wurf"&&u===R.decker){
+        const r=bbRuheRichtung(R.decker,R.u); dx+=r[0]*0.3*nach; dy+=r[1]*0.3*nach;
+      }
+    }
+    return dx||dy?{x:dx*BK_FIBA.mx,y:dy*BK_FIBA.my}:null;
+  }
+  // Blick des Ballfuehrers: erst zum einen, dann zum anderen Mitspieler, dann zum Korb; bei der Passfinte zum Ziel und wieder weg.
+  function bbRuheBlick(u){
+    if(bbRuheTipp()){
+      // Quer im Bild zur Mitte schauen (die Engine rechnet die Richtung von der Rechen-Stelle aus, nicht von der gezeigten).
+      const p=bbRuheTippPlanJetzt().get(u);
+      return p?{x:u.x-p.seite*10*BK_FIBA.mx,y:u.y+p.seite*10*BK_FIBA.my}:null;
+    }
+    if(!bbRuheLaeuft()||u!==bbRuhe.u)return null;
+    const R=bbRuhe, korb={x:korbXVon(R.u.side),y:H/2}, pf=bbRuheFinteP();
+    if(pf>0)return R.finte==="pass"?(pf<0.55?R.a:R.b):korb;
+    const p=R.t/(R.schau||1);
+    return p<0.36?R.a:p<0.72?R.b:korb;
+  }
+  // Ball des Ballfuehrers: ruhiges Dribbeln, bei der Finte hoch ueber den Kopf bzw. kurz Richtung Mitspieler und zurueck.
+  // Sprungball: hochgeworfen, am hoechsten Punkt tippt der Center der ballbesitzenden Seite ihn zu seinem Mitspieler.
+  function bbRuheTippBall(){
+    const p=bbRuheTippZeit(), mitte={x:W/2,y:H/2};
+    if(p<0.6){ const q=Math.max(0,(p-0.2)/0.4); return {x:mitte.x,y:mitte.y,h:1.3+2.1*Math.sin(q*Math.PI/2)}; }
+    const t=fsLive.ball.traeger, ziel=t&&bbRuheTippPlanJetzt().get(t)||mitte, q=Math.min(1,(p-0.6)/0.3);
+    return {x:mitte.x+(ziel.x-mitte.x)*q,y:mitte.y+(ziel.y-mitte.y)*q,h:3.4+(1.1-3.4)*q};
+  }
+  function bbRuheBall(t){
+    if(!bbRuheLaeuft()||t!==bbRuhe.u)return null;
+    const R=bbRuhe, pf=bbRuheFinteP(), g=bbRuheStellung(t), o=g||t;
+    if(pf>0&&R.finte==="wurf")return {x:o.x,y:o.y,h:1.05+1.35*bbRuheHuegel(pf/0.85)};
+    if(pf>0&&R.finte==="pass"){ const r=bbRuheRichtung(t,R.a), m=1.1*bbRuheHuegel(pf/0.6); return {x:o.x+r[0]*m*BK_FIBA.mx,y:o.y+r[1]*m*BK_FIBA.my,h:1.2}; }
+    return {x:o.x,y:o.y,h:0.17+0.88*Math.abs(Math.sin(R.t*Math.PI/0.55))};
+  }
+  // Der Verteidiger springt auf die Wurffinte.
+  function bbRuheSprung(u){
+    if(bbRuheTipp()){ const p=bbRuheTippPlanJetzt().get(u); return p&&p.springer?0.9*bbRuheHuegel((bbRuheTippZeit()-0.35)/0.4):0; }
+    if(!bbRuheLaeuft()||u!==bbRuhe.decker||bbRuhe.finte!=="wurf")return 0;
+    return 0.55*bbRuheHuegel((bbRuheFinteP()-0.25)/0.55);
+  }
+  // Nach einem Sprung des Best-of (71-09): den laufenden Halt und die gefilterten Stellungen verwerfen, nichts Altes nachspielen.
+  function bbRuheVergessen(){
+    bbRuhe=null; bbRuheOrt=new WeakMap();
+    bbRuheMerk=fsLive?{live:fsLive,t:fsT,traeger:fsLive.ball.traeger,seite:fsLive.amBall,n:2,besitz:0,tipp:true}:null;
+  }
+  // Wort an der Figur, damit die Finte lesbar ist.
+  function bbRuheWort(){
+    // Beim Sprungball kein Wort an der Figur: die Anpfiff-Ansage nennt ihn schon.
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
+    const pf=bbRuheFinteP();
+    if(pf<0.15||pf>0.95)return null;
+    return {u:bbRuhe.u,text:{wurf:"Wurffinte",pass:"Passfinte",schritt:"Antäuschen"}[bbRuhe.finte]};
+  }
   // </hash-aus>
   // <hash-aus> FOOTBALL GOAL LINE ISO (23.12.): der Goal-Line-Stand auf der Feld-Iso-Buehne (61-30); reine Anzeige aus GF (32-03), kein rr(), zaehlt nicht zum Motor-Hash.
   // ==================== GOAL LINE IN DER RAUTE: TORRAUM, TORLINIE, LINIENDUELLE, TACKLE ==========================================================
@@ -87478,11 +87715,12 @@ function hypot(...werte) {
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s&&feldIsoSchiriBereit()){
-      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
+      const ref=hkBuSchiri()||s;
+      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=ref.x; u.y=ref.y; u.tgt=hkBuSzene()?hkBuSzene().punkt:null;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
-      const p=kernPunkt(kr,s.x,s.y);
+      const p=kernPunkt(kr,u.x,u.y);
       // der Schiedsrichter verdeckt niemanden: steht er bei einem Spieler, wird er durchscheinend
-      const nah=FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
+      const nah=!hkBuSzene()&&FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
       liste.push({t:nah?-3e6:p[1],zeichne:()=>{ ctx.save(); ctx.globalAlpha=nah?0.6:1; feldIsoSchatten(p[0],p[1],12*kr.fig); hkIsoEigenerStock=true; try{ feldIsoFigur(kr,u,p[0],p[1]); } finally{ hkIsoEigenerStock=false; } ctx.restore(); }});
     }
     return liste;
@@ -87500,7 +87738,7 @@ function hypot(...werte) {
   // Alle laufenden Zweikaempfe: [{art:"check"|"steal", von, zu}]
   function hkIsoKontakte(){
     const out=[];
-    if(done||!fsLive)return out;
+    if(done||!fsLive||hkBuSzene())return out;
     for(const u of FSTEAM[0].concat(FSTEAM[1])){
       if(u.wuchtVis>0){ const v=hkIsoOpfer(u,u.wuchtZielX,u.wuchtZielY); if(v)out.push({art:"check",von:u,zu:v,rest:u.wuchtVis/HK_CHECK_VIS}); }
       else if(u.steckVis>0){ const v=hkIsoOpfer(u,u.steckZielX,u.steckZielY); if(v)out.push({art:"steal",von:u,zu:v,rest:u.steckVis/HK_STEAL_VIS}); }
@@ -87510,6 +87748,7 @@ function hypot(...werte) {
   const hkIsoSchussFlug=()=>{ const f=fsLive&&!done?fsLive.ball.flug:null; return f&&f.hockey&&f.art!=="pass"?f:null; };
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
+    if(hkBuSzene())return null;
     const P=hkDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:P.pose==="ausweich"?(P.steht?{angriff:P.zu,rempelt:true,ds:P}:{ds:P}):{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,rempelt:isiDsRempler(u),ds:P};
     for(const k of hkIsoKontakte()){
@@ -87524,6 +87763,209 @@ function hypot(...werte) {
     return null;
   }
 
+  // ---- BULLY (30.12., Chris: "da stehen doch immer 2 leute gegenueber"): reine Anzeige --------------------------------------------
+  // Die Rechnung setzt nach Tor, Fanghand, Pfiff und Pause nur den Puck neu. Die Anzeige haelt dafuer die Ticks an (loop(), 71-01),
+  // stellt beide Teams wie beim echten Anspiel auf, laesst den Puck fallen und gibt ihn dem, der ihn auch in der Rechnung hat.
+  // Gelesen wird nur (fsZuege, fsLive.viertel, hkVm); kein Feld am Spieler wird dauerhaft veraendert, kein rr().
+  const HK_BU={vor:{tor:1.0,halt:0.35,sofort:0}, auf:0.75, set:{kurz:0.3,lang:0.9}, fall:0.3, sieg:0.45, zurueck:0.6, meter:1.6};
+  let hkBu={live:null,uhr:0,szene:null,n:0,viertel:1,pause:false,vm:false,offen:null,nach:null,log:[]};
+  const hkBuSzene=()=>!done&&hkBu.live===fsLive?hkBu.szene:null;
+  const hkBuGlatt=(x)=>{ const t=Math.max(0,Math.min(1,x)); return t*t*(3-2*t); };
+  const hkBuAlle=()=>FSTEAM[0].concat(FSTEAM[1]);
+  function hkBuPunkte(){
+    const k=RINK(), mitte=(k.o+k.u)/2, br=k.r-k.l, p=[{x:MID,y:mitte}];
+    for(const x of [korbXVon(1)+br*0.105,korbXVon(0)-br*0.105])for(const d of [-1,1])p.push({x,y:mitte+d*(k.u-k.o)*0.28});
+    return p;
+  }
+  // Aufstellung zum Anspielpunkt: die Center Gesicht zu Gesicht, alle anderen auf der eigenen Seite des Punkts.
+  function hkBuAufstellung(punkt,center,start){
+    const k=RINK(), m=hkIsoMass(), ziel=new Map(), mittig=Math.abs(punkt.x-MID)<1;
+    for(const side of [0,1]){
+      const vor=Math.sign(korbXVon(side)-korbXVon(1-side))||1, tx=korbXVon(1-side);   // vor = zum gegnerischen Tor, tx = eigenes
+      const rand=(o)=>{
+        let x=Math.max(k.l+22,Math.min(k.r-22,o.x)), y=Math.max(k.o+22,Math.min(k.u-22,o.y));
+        const dx=(x-tx)*m.mx, dy=(y-H/2)*m.my, d=Math.hypot(dx,dy);
+        if(d<2.8){ const s=2.8/Math.max(0.1,d); x=tx+dx*s/m.mx; y=H/2+dy*s/m.my; }
+        return {x,y};
+      };
+      const bei=(vorwaerts,quer)=>rand({x:punkt.x+vor*vorwaerts/m.mx, y:punkt.y+quer/m.my});
+      const c=center[side];
+      if(c)ziel.set(c,bei(-HK_BU.meter,0));
+      const rest=[];
+      for(const u of FSTEAM[side]){
+        if(u===c)continue;
+        if(u.strafeBis>fsT||!aufDemEis(u)){ ziel.set(u,start.get(u)); continue; }
+        if(stehtImTor(u)){ ziel.set(u,{x:tx+vor*HK_TW_TIEFE,y:H/2}); continue; }
+        rest.push(u);
+      }
+      rest.sort((a,b)=>(start.get(b).x-start.get(a).x)*vor);
+      const fluegel=rest.slice(0,2).sort((a,b)=>start.get(a).y-start.get(b).y), hinten=rest.slice(2).sort((a,b)=>start.get(a).y-start.get(b).y);
+      const quer=mittig?6.2:5.4;
+      fluegel.forEach((u,i)=>ziel.set(u,bei(-2.3,(i?1:-1)*quer)));
+      // an einem Bullypunkt vor einem Tor stehen die Verteidiger zur Eismitte versetzt, nicht in der Bande
+      const zurMitte=mittig?0:Math.sign(H/2-punkt.y), tief=mittig?8.5:(Math.abs(punkt.x-tx)*m.mx<12?4.6:8);
+      hinten.forEach((u,i)=>ziel.set(u,bei(-tief-(i>1?3:0),mittig?(i%2?1:-1)*4.2:zurMitte*(i%2?8.5:2.6))));
+    }
+    return ziel;
+  }
+  function hkBuStart(anlass,start){
+    const alle=hkBuAlle(), punkte=hkBuPunkte(), m=hkIsoMass();
+    const halter=hkIsoMann(fsBall.traegerId!=null?fsBall.traegerId:null);
+    const ort=(u)=>start.get(u)||{x:u.x,y:u.y};
+    const nah=(p)=>punkte.slice().sort((a,b)=>Math.hypot((a.x-p.x)*m.mx,(a.y-p.y)*m.my)-Math.hypot((b.x-p.x)*m.mx,(b.y-p.y)*m.my))[0];
+    let punkt=punkte[0], sieger=null;
+    if(anlass.art==="bully"){ sieger=anlass.sieger; punkt=nah({x:sieger.x,y:sieger.y}); }
+    else if(anlass.art==="strafe"){
+      // Anspiel in der Zone des Bestraften, auf der Seite des Fouls
+      const t=anlass.taeter, zone=punkte.slice(1).filter(p=>Math.abs(p.x-korbXVon(1-t.side))<Math.abs(p.x-korbXVon(t.side)));
+      const o=ort(anlass.opfer||t);
+      punkt=zone.sort((a,b)=>Math.abs(a.y-o.y)-Math.abs(b.y-o.y))[0]||punkt;
+    }
+    else if(anlass.art==="verletzung")punkt=nah(anlass.ort);
+    const feld=(side)=>FSTEAM[side].filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!(u.strafeBis>fsT));
+    const center=[0,1].map(side=>{
+      const l=feld(side);
+      if(sieger&&sieger.side===side)return sieger;
+      if(sieger)return l.sort((a,b)=>Math.hypot(ort(a).x-punkt.x,ort(a).y-punkt.y)-Math.hypot(ort(b).x-punkt.x,ort(b).y-punkt.y))[0]||null;
+      return l.sort((a,b)=>b.TECHNIK-a.TECHNIK)[0]||null;
+    });
+    const seite=sieger?sieger.side:halter?halter.side:null;
+    const vor=anlass.art==="bully"?(anlass.tor?HK_BU.vor.tor:HK_BU.vor.halt):HK_BU.vor.sofort;
+    const lang=anlass.art!=="bully"||anlass.tor;
+    const von=new Map(alle.map(u=>[u,anlass.art==="anfang"?null:ort(u)]));
+    const ziel=hkBuAufstellung(punkt,center,new Map(alle.map(u=>[u,ort(u)])));
+    hkBu.szene={t:0,anlass:anlass.art,tor:!!anlass.tor,punkt,center,seite,halter,von,ziel,vor,auf:anlass.art==="anfang"?0:HK_BU.auf,
+      set:lang?HK_BU.set.lang:HK_BU.set.kurz, fall:HK_BU.fall, sieg:HK_BU.sieg};
+    const z=hkBu.szene; z.dauer=z.vor+z.auf+z.set+z.fall+z.sieg;
+    hkBu.nach=null;
+    hkBu.log.push({art:anlass.art,tor:!!anlass.tor,t:+fsT.toFixed(2),dauer:+z.dauer.toFixed(2),punkt:{x:Math.round(punkt.x),y:Math.round(punkt.y)},
+      center:center.map(u=>u&&u.n),seite});
+  }
+  // Nach jedem Tick: gab es eine Unterbrechung? Liefert den Anlass oder null.
+  function hkBuPruefen(){
+    let anlass=null;
+    for(;hkBu.n<fsZuege.length;hkBu.n++){
+      const e=fsZuege[hkBu.n];
+      if(e.art==="bully"&&e.spieler){ anlass={art:"bully",sieger:e.spieler,tor:!!hkIsoTorFloat()&&Math.abs(e.spieler.x-MID)<80}; hkBu.offen=null; }
+      else if(e.art==="strafe"&&e.verteidiger)hkBu.offen={art:"strafe",taeter:e.verteidiger,opfer:e.spieler};
+    }
+    const pause=fsLive.phase==="viertelpause";
+    if(hkBu.pause&&!pause){ anlass={art:"pause"}; hkBu.offen=null; }
+    hkBu.pause=pause;
+    const vm=hkVmHaelt();
+    if(vm)hkBu.vm={x:hkVm.szene.u.x,y:hkVm.szene.u.y};
+    else if(hkBu.vm){ hkBu.offen={art:"verletzung",ort:hkBu.vm}; hkBu.vm=false; }
+    // Pfiff waehrend eines Streits: erst wenn die Szene vorbei ist
+    if(!anlass&&hkBu.offen&&!vm&&!pause&&!hkDsLaeuft()){ anlass=hkBu.offen; hkBu.offen=null; }
+    return anlass;
+  }
+  // Sprung (Best-of, Schnelldurchlauf): laufendes und vorgemerktes Bully verwerfen, verpasste Anlaesse gelten als gesehen.
+  function hkBuVergessen(){
+    hkBu.szene=null; hkBu.nach=null; hkBu.offen=null; hkBu.vm=false;
+    if(hkBu.live===fsLive&&fsLive){ hkBu.n=fsZuege.length; hkBu.viertel=fsLive.viertel; hkBu.pause=fsLive.phase==="viertelpause"; }
+  }
+  function hkBuTakt(acc,zugabe){
+    if(zugabe==null||!istHockey()||HS||done||sondenAktiv||schnelldurchAktiv||!fsLive){ if(schnelldurchAktiv)hkBuVergessen(); return acc; }
+    if(hkBu.live!==fsLive){
+      hkBu={live:fsLive,uhr:0,szene:null,n:fsZuege.length,viertel:fsLive.viertel,pause:false,vm:false,offen:null,nach:null,log:[]};
+      if(fsT<0.2)hkBuStart({art:"anfang"},new Map());
+    }
+    const z=hkBu.szene;
+    if(z){
+      z.t+=zugabe; hkBu.uhr+=zugabe;
+      if(z.t>=z.dauer){ hkBu.szene=null; hkBu.nach={t:0,von:new Map(hkBuAlle().map(u=>[u,z.ziel.get(u)]))}; }
+      return acc-zugabe;
+    }
+    if(hkBu.nach){ hkBu.nach.t+=zugabe; if(hkBu.nach.t>=HK_BU.zurueck)hkBu.nach=null; }
+    viSchnappAn=true;
+    try{
+      while(acc>=1/60){
+        const vorher=new Map(hkBuAlle().map(u=>[u,hkIsoStellungRoh(u)]));
+        anzeigeSechzigstel(zeitFaktor()); acc-=1/60;
+        if(done)break;
+        const anlass=hkBuPruefen();
+        if(anlass){ hkBuStart(anlass,vorher); return 0; }
+      }
+    } finally { viSchnappAn=false; }
+    return acc;
+  }
+  // Wo eine Figur waehrend des Bullys bzw. auf dem Weg zurueck ins Spiel gezeigt wird; null = dort, wo die Rechnung sie hat.
+  function hkBuStellung(u){
+    if(done||hkBu.live!==fsLive)return null;
+    const z=hkBu.szene;
+    if(z){
+      const a=z.von.get(u), b=z.ziel.get(u); if(!b)return null;
+      if(!a)return b;
+      const q=hkBuGlatt((z.t-z.vor)/(z.auf||1));
+      return {x:a.x+(b.x-a.x)*q, y:a.y+(b.y-a.y)*q};
+    }
+    const n=hkBu.nach, a=n&&n.von.get(u); if(!a)return null;
+    const q=hkBuGlatt(n.t/HK_BU.zurueck);
+    return {x:a.x+(u.x-a.x)*q, y:a.y+(u.y-a.y)*q};
+  }
+  // Schlittschuh-Schritt auf dem Weg zum Punkt, sonst Stand (die Laufspur der Rechnung steht ja).
+  function hkBuGang(u){
+    const z=hkBuSzene(); if(!z)return null;
+    const a=z.von.get(u), b=z.ziel.get(u), q=(z.t-z.vor)/(z.auf||1);
+    if(!a||!b||q<=0||q>=1)return {dx:0,dy:0};
+    const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+    return d>25?{dx:dx/d*12,dy:dy/d*12}:{dx:0,dy:0};
+  }
+  // Blickziel im Stand, in den Koordinaten der Rechnung (feldIsoFigur rechnet vom Standort u.x/u.y aus).
+  const hkIsoZuPunkt=(u,von,zu)=>({x:u.x+(zu.x-von.x), y:u.y+(zu.y-von.y)});
+  function hkIsoBlickFest(u){
+    const z=hkBuSzene();
+    if(z){
+      const b=z.ziel.get(u); if(!b||hkBuGang(u).dx||hkBuGang(u).dy||z.t<z.vor)return null;
+      return hkIsoZuPunkt(u,b,z.punkt);
+    }
+    if(!fsLive||done)return null;
+    const k=hkIsoKontakte().find(c=>c.art==="steal"&&c.von===u); if(k)return {x:k.zu.x,y:k.zu.y};
+    const f=hkIsoSchussFlug();
+    if(f&&f.schuetze===u&&f.t/f.dauer<0.5)return {x:korbXVon(u.side),y:H/2};
+    if(stehtImTor(u)&&fsBall.sichtbar)return hkIsoZuPunkt(u,hkIsoOrt(u),fsBall);
+    return null;
+  }
+  // Wer steht, schaut zum Puck.
+  const hkIsoBlick=(u)=>fsBall.sichtbar&&fsBall.traegerId!==u.id?{x:fsBall.x,y:fsBall.y}:{x:korbXVon(u.side),y:H/2};
+  function hkBuSchiri(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const k=RINK();
+    return {x:z.punkt.x,y:Math.max(k.o+14,z.punkt.y-3.1/hkIsoMass().my)};
+  }
+  function hkBuPuck(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const t=z.t-z.vor-z.auf, p=z.punkt;
+    let x=p.x, y=p.y, h=1.5;
+    if(t>=z.set&&t<z.set+z.fall){ const q=(t-z.set)/z.fall; h=1.5*(1-q*q); }
+    else if(t>=z.set+z.fall){
+      h=0;
+      // der Sieger zieht ihn zu sich; hat ihn in der Rechnung ein anderer, geht der Pass weiter zu dem
+      const q=(t-z.set-z.fall)/z.sieg, c=z.seite!=null?z.center[z.seite]:null, a=c&&z.ziel.get(c), b=z.halter&&z.ziel.get(z.halter);
+      if(a){
+        const weiter=b&&z.halter!==c, k1=hkBuGlatt((q-0.2)/(weiter?0.35:0.8));
+        x=p.x+(a.x-p.x)*0.6*k1; y=p.y+(a.y-p.y)*0.6*k1;
+        if(weiter&&q>0.55){ const k2=hkBuGlatt((q-0.55)/0.45); x+=(b.x-x)*k2; y+=(b.y-y)*k2; }
+      }
+    }
+    return {x,y,h:0,traeger:null,zeichne:(kr)=>{ const s=fbIsoHoch(kr,x,y,h); hkIsoPuckMalen(s[0],s[1],1.1*kr.fig,false); }};
+  }
+  function hkBuPassen(){
+    const z=hkBuSzene(); if(!z)return null;
+    if(z.t<z.vor)return null;
+    // Nah am Punkt: die beiden Center und ihre Fluegel gross, die Verteidiger am Rand des Bildes.
+    const m=hkIsoMass(), p=[[z.punkt.x,z.punkt.y]];
+    for(const [dx,dy] of [[-7,0],[7,0],[0,-6],[0,6]])p.push([z.punkt.x+dx/m.mx,z.punkt.y+dy/m.my]);
+    return p;
+  }
+  const hkBuNah=()=>{ const z=hkBuSzene(); return !!z&&z.t>=z.vor; };
+  // Lesesonde fuer Aufnahmen: laufende Szene und alle bisherigen Bullys.
+  function hkBuStand(){
+    const z=hkBuSzene();
+    return {szene:z?{art:z.anlass,tor:z.tor,t:+z.t.toFixed(2),dauer:z.dauer,vor:z.vor,auf:z.auf,set:z.set,fall:z.fall,
+      stellen:hkBuAlle().map(u=>{ const o=hkIsoStellung(u)||u; return {n:u.n,side:u.side,center:z.center.includes(u),x:o.x,y:o.y}; }),punkt:z.punkt}:null,log:hkBu.log.slice()};
+  }
+  const hkIsoStellungRoh=(u)=>{ const o=hkIsoStellung(u)||u; return {x:o.x,y:o.y}; };
   // ---- Puck -------------------------------------------------------------------------------------------------------------
   let hkIsoSpurAlt=null;   // letzter Schussweg, verblasst nach dem Aufloesen (nur Anzeige)
   function hkIsoPuckMalen(px,py,g,frei){
@@ -87547,27 +87989,39 @@ function hypot(...werte) {
     ctx.beginPath(); ctx.moveTo(a[0],a[1]-3); ctx.lineTo(b[0],b[1]-3); ctx.stroke();
     ctx.restore();
   }
-  // ---- Schlaeger: Griff in den Haenden, Kelle auf dem Eis in Laufrichtung (stehend zum gegnerischen Tor) -------------------------
+  // ---- Schlaeger: Griff in den Haenden, Schaft schraeg nach vorn, Kelle flach auf dem Eis in Blickrichtung ----------------------
+  // Die Richtung ist IMMER die, in die die Figur gerade gezeichnet wird (acht Richtungen, kernBlick8Gezeichnet), damit Figur und
+  // Schlaeger nie auseinanderlaufen. Gehalten wird auf der rechten Koerperseite; zeigt sie von der Kamera weg, liegt er dahinter.
+  function hkIsoStockRichtung(kr,u){
+    const k=kernBlick8Gezeichnet.get(u);
+    if(k!=null)return k;
+    const dx=korbXVon(u.side)-u.x;   // noch nie gezeichnet: zum gegnerischen Tor
+    return ((Math.round(Math.atan2(kr.m[1]*dx,kr.m[0]*dx)/(Math.PI/4))%8)+8)%8;
+  }
   function hkIsoStock(kr,u,px,py){
-    const s=feldIsoSpur.get(u), laeuft=s&&(s.dx||s.dy), tw=stehtImTor(u);
-    let dx=laeuft&&!tw?s.dx:korbXVon(u.side)-u.x, dy=laeuft&&!tw?s.dy:0, weit=1, hoch=0;
     const flug=hkIsoSchussFlug(), ph=flug?flug.t/flug.dauer:0, zweikampf=hkIsoKontakte().find(z=>z.art==="steal"&&z.von===u);
-    if(zweikampf){ dx=zweikampf.zu.x-u.x; dy=zweikampf.zu.y-u.y; weit=1.35; }
-    else if(flug&&flug.schuetze===u&&ph<0.5){ dx=korbXVon(u.side)-u.x; dy=H/2-u.y; if(ph<0.12){ dx=-dx; dy=-dy; hoch=30; } else { weit=1.25; hoch=12; } }
-    else if(flug&&flug.hockey.torwart===u&&ph>0.55){ dx=fsBall.x-u.x; dy=fsBall.y-u.y; weit=1.3; }
-    let vx=kr.m[0]*dx+kr.m[2]*dy, vy=kr.m[1]*dx+kr.m[3]*dy; const n=Math.hypot(vx,vy)||1; vx/=n; vy/=n;
-    const f=kr.fig, lauf=vx>=0?1:-1;
-    // Die Kelle liegt immer NEBEN dem Koerper auf dem Eis (mindestens 30 Punkte seitlich), sonst laege der Puck auf der Figur.
-    const lage=(seite,tiefer)=>({vx,vy,seite,
-      gx:px+seite*3*f, gy:py-23*f,                        // Haende vor dem Bauch
-      hx:px+seite*(Math.max(Math.abs(vx)*18*weit,18)+7)*f, hy:py+(Math.max(vy*9*weit,-3)+2-hoch+tiefer)*f,          // Ferse der Kelle (beim Schuss angehoben)
-      bx:px+seite*(Math.max(Math.abs(vx)*29*weit,30)+9)*f, by:py+(Math.max(vy*15*weit,-4)+2-hoch*1.2+tiefer)*f});   // Kellenspitze
-    if(hoch||fsBall.traegerId!==u.id)return lage(lauf,0);
-    // Wer den Puck fuehrt: die Lage waehlen, bei der er in keiner Nachbarfigur liegt (und dabei bleiben, solange das so ist).
-    const lagen=[[lauf,0],[lauf,14],[-lauf,0],[-lauf,14],[lauf,28],[-lauf,28]];
-    const frei=([s,t])=>{ const l=lage(s,t); return hkIsoAufEis(kr,l.bx+s*5*f,l.by)&&!hkIsoVerdeckt(u,l.bx+s*5*f,l.by,f); };
+    let weit=1, hoch=0, zurueck=false;
+    if(zweikampf)weit=1.35;
+    else if(flug&&flug.schuetze===u&&ph<0.5){ if(ph<0.12){ zurueck=true; hoch=30; } else { weit=1.25; hoch=12; } }
+    else if(flug&&flug.hockey.torwart===u&&ph>0.55)weit=1.3;
+    const k=hkIsoStockRichtung(kr,u), w=k*Math.PI/4, c=zurueck?-Math.cos(w):Math.cos(w), s=zurueck?-Math.sin(w):Math.sin(w);
+    const f=kr.fig, g=Math.min(FELD_ISO_MAX_GROESSE,Math.max(0.85,groesseFaktor(u.groesse)));
+    const nw=c<-0.3&&s<-0.3;   // nach Nordwesten laege die rechte Seite ganz hinter dem Koerper: dort links gehalten
+    const lage=(seite,reich)=>{
+      const hand=nw?-seite:seite;
+      const rx=-Math.sin(w)*hand, ry=Math.cos(w)*0.5*hand, hinten=s*11+ry*13<-3;
+      // hinter dem Koerper weiter zur Seite, sonst verschwaende er bei breiten Figuren ganz
+      const quer=13+(hinten?20*Math.max(0,-s):0), hx=px+(c*19*weit*reich+rx*quer)*g*f, hy=py+(s*11*weit*reich+ry*13+2-hoch)*g*f;
+      return {hand,vx:c,vy:s,hinten,
+        gx:px+(c*4+rx*6)*g*f, gy:py-(23-s*2)*g*f,
+        hx,hy, bx:hx+(c*12-rx*8*Math.abs(s))*f, by:hy+(s*7-hoch*0.2)*f};
+    };
+    if(hoch||fsBall.traegerId!==u.id||hkBuSzene())return lage(1,1);
+    // Wer den Puck fuehrt: Vorhand oder Rueckhand, nah oder weit -- die erste Lage, in der der Puck auf dem Eis und frei liegt.
+    const lagen=[[1,1],[1,1.3],[-1,1],[-1,1.3]];
+    const frei=([h,r])=>{ const l=lage(h,r); return hkIsoAufEis(kr,l.bx,l.by)&&!hkIsoVerdeckt(u,l.bx,l.by,f); };
     const alt=hkIsoSeiteMerk.get(u);
-    let wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
+    const wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
     hkIsoSeiteMerk.set(u,wahl);
     return lage(wahl[0],wahl[1]);
   }
@@ -87590,12 +88044,17 @@ function hypot(...werte) {
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
+    if(hkBuSzene()&&!(u.strafeBis>fsT)){   // Bully: alle stehen, auch wer in der Rechnung noch liegt
+      const down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
+      try{ const hinten=hkIsoStock(kr,u,px,py).hinten; if(hinten)hkIsoStockMalen(kr,u,px,py); zeichnen(); if(!hinten)hkIsoStockMalen(kr,u,px,py); }
+      finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
+      return; }
     if(hkVmFigur(u,px,py,zeichnen))return;   // 34-06: verletzt, die Figur kippt bzw. bleibt liegen
     const P=hkDsPose(u);
     if(P){ const sturz=P.pose==="tod", down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
       try{ hkDsFigurMalen(kr,u,px,py,P,zeichnen); if(!sturz&&!hkDsOhneStock(u))hkIsoStockMalen(kr,u,px,py); } finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
       return; }
-    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
+    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).hinten;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
     // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
     const down=u.down, vs=u.vizSturz;
@@ -87605,6 +88064,7 @@ function hypot(...werte) {
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
   function hkIsoStellung(u){
+    const bu=hkBuStellung(u); if(bu)return bu;
     const vm=hkVmStellung(u); if(vm)return vm;   // 34-06: Verletzten und Gegner freistellen
     if(!stehtImTor(u))return null;
     const tx=korbXVon(1-u.side), x=tx+(tx<MID?1:-1)*HK_TW_TIEFE;
@@ -87612,6 +88072,7 @@ function hypot(...werte) {
   }
   function hkIsoBall(kr){
     if(done)return null;
+    const bu=hkBuPuck(); if(bu)return bu;
     const tor=hkIsoTorFloat(), held=tor&&tor.life>1.1?hkIsoMann(tor._spieler):null;
     const g=1.1*kr.fig;
     if(held){
@@ -87624,7 +88085,7 @@ function hypot(...werte) {
       // gefuehrt: am Schlaegerblatt
       return {x:tr.x,y:tr.y,h:0,traeger:tr.id,zeichne:(kr2,px,py)=>{
         const k=hkIsoStock(kr2,tr,px-11*kr2.fig,py);
-        hkIsoPuckMalen(k.bx+k.seite*5*kr2.fig,k.by,g,false);
+        hkIsoPuckMalen(k.bx+k.vx*6*kr2.fig,k.by+k.vy*3*kr2.fig,g,false);
       }};
     }
     const f=fsLive&&fsLive.ball.flug;
@@ -87794,6 +88255,7 @@ function hypot(...werte) {
     const q=(u)=>punkte.find(p=>p.u===u), k=RINK();
     ctx.save();
     // Puste unter den Figuren, Fokus-Gegner (die Rollenbuchstaben der alten Ansicht fallen weg: ohne Erklaerung unverstaendlich)
+    { const b=hkBuSzene(); if(b&&b.t>=b.vor+b.auf&&b.t<b.vor+b.auf+b.set+b.fall){ const q2=fbIsoHoch(kr,b.punkt.x,b.punkt.y,2.9); fbIsoWort(q2[0],q2[1],"BULLY","#ffd23a"); } }
     for(const p of punkte){
       const u=p.u;
       if(u.pusteMax>0){
@@ -87860,6 +88322,7 @@ function hypot(...werte) {
   const hkIsoOrt=(u)=>hkIsoStellung(u)||u;   // die gezeigte Stelle
   function hkIsoPassen(){
     const alle=FSTEAM[0].concat(FSTEAM[1]);
+    const bu=hkBuPassen(); if(bu)return bu;
     // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
     const vmF=hkVmFokus(); if(vmF)return vmF;   // 34-06: Verletzung, die Kamera haelt drauf
     const f0=hkDsFokus();
@@ -87877,18 +88340,19 @@ function hypot(...werte) {
     for(const seite of [0,1])if(Math.abs(b.x-korbXVon(seite))<300)punkte.push([korbXVon(seite),H/2]);
     return punkte;
   }
-  const hkIsoGanz=()=>hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
+  const hkIsoGanz=()=>hkBuSzene()||hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
-  const hkIsoWortFuer=(t)=>hkVmWortWeg()?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
+  const hkIsoWortFuer=(t)=>hkVmWortWeg()||(hkBuNah()&&(t==="TOR!"||t==="SAVE!"))?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
   function hkIsoTorWort(f,q){
-    if(f.txt!=="TOR!")return null;
+    if(f.txt!=="TOR!"||hkBuNah())return null;   // Aufstellung zum Anspiel steht: Tor-Wort ist weg
     ctx.save(); ctx.strokeStyle="#ffd34d"; ctx.lineWidth=3; ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));
     ctx.beginPath(); ctx.ellipse(q.px,q.py-2,24,11,0,0,6.3); ctx.stroke(); ctx.restore();
     return "TOR! "+q.u.n;
   }
   // Lesesonde (Sichtpruefung, Aufnahmen): was gerade laeuft. Read-only.
   function sondenHockeyIso(){ return {
+    hockeyBully:()=>hkBuStand(),
     hockeyIsoStand:()=>{
       if(!fsLive)return null;
       const f=fsLive.ball.flug;
@@ -87903,9 +88367,10 @@ function hypot(...werte) {
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:11, fig:1.15, get rand(){ if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
+    uhr:()=>fsT+hkBu.uhr, gang:hkBuGang, blick:hkIsoBlick, blickFest:hkIsoBlickFest,
+    T:30, Tmin:11, fig:1.15, get rand(){ if(hkBuNah())return {seite:70,oben:150,unten:120}; if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkBuNah()?1.7:hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:()=>hkBuNah()?7:hkDsTempo(), marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
   // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -110693,7 +111158,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // die Uhr im HUD zaehlt weiter Simulationssekunden ("1:30"). Wer es schneller will, nimmt
     // 2x. Reine Praesentation wie oben: Sonden laufen nie durch zeitFaktor(), der
     // Wertungs-Fingerabdruck ist unveraendert (nachgemessen).
-    basketball:0.93,
+    // 30.12. AUF 2 (Chris: "tempo 1x ist immer noch viel zu schnell beim basketball, alle wuseln wild rum"): Figuren liefen bei 0,93 im Median
+    // rund 6 m/s. Die Laenge faengt das Best-of ab. Rueckweg zusammen mit dem ruhigen Aufbau (?bbruhe=0 -> wieder 0,93).
+    basketball:2,
     // Hockey bekommt denselben Faktor aus demselben Grund (Chris' Fund zur Hektik auf dem
     // Court): 240 s Simulationszeit werden damit zu rund 8 Minuten Zuschauzeit. Eishockey
     // ist im Original schneller als Basketball, aber die Lesbarkeit auf einem 1240x470
@@ -110781,7 +111248,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:((disc==="basketball"&&typeof bbRuheAn==="function"&&!bbRuheAn())?0.93:(ZEIT_DEHNUNG[disc]||1)))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -110986,6 +111453,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
+      // Basketball (30.12.): beim Sprungball stehen zwei im Mittelkreis -- die Ansage rueckt darueber (battle-mode.css `.oben`).
+      o.classList.toggle("oben",disc==="basketball");
       const dl=document.getElementById("anpfiffDisc");
       if(dl)dl.textContent=(DISCS[disc]?DISCS[disc].label:disc);
     }
@@ -113744,8 +114213,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
-      // <hash-aus> Gemeinsames Best-of (71-09): zuletzt, damit es die uebrig gebliebene Anzeige-Zeit zaehlt.
-      acc=boTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // <hash-aus> Gemeinsames Best-of (71-09) VOR den Zeremonien: haelt es das Bild (Karte, Sprung), bekommen sie keine Zeit.
+      let zeremonieZeit=spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse();
+      acc=boTakt(acc,zeremonieZeit); if(boHaeltBild)zeremonieZeit=null;
+      // Hockey-Bully (61-32): haelt die Anzeige-Zeit fuer Aufstellung und Einwurf an; die Ticks selbst bleiben dieselben.
+      acc=hkBuTakt(acc,zeremonieZeit);
+      // Basketball ruhiger Aufbau (61-37): haelt die Anzeige-Zeit fuer Umschauen, Finten und Sprungball an; die Ticks bleiben dieselben.
+      acc=bbRuheTakt(acc,zeremonieZeit);
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
@@ -114752,12 +115226,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
   // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
   const BO_DISZ=Object.freeze({
-    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12,ziel:72},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
     "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
   });
+  // ziel je Disziplin (optional): Basketball weniger Szenen, weil der ruhige Aufbau (61-37) die Halte oben drauflegt (sonst rund 2:00).
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
   const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
-  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null, boHaeltBild=false;
   const boAn=()=>{
     try{
       const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
@@ -114821,7 +115296,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
       if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
       const summe=laenge(wahl.concat(neu));
-      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe>(auswahl.ziel??BO.ziel)*(m.rang===1?1.1:1))continue;
       if(summe===laenge(wahl))continue;
       wahl=wahl.concat(neu); if(spaet)nachher++;
       const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
@@ -114905,13 +115380,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     build(saat); bahnSimAcc=alt.acc;
     boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
-    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+    return {proben,ende:n,t,fenster:boFenster({...boMomente(proben,n,BO_DISZ[disc]),ziel:BO_DISZ[disc].ziel},n,t)};
   }
 
   // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
-  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  // Gezaehlt wird an EINER Stelle: bo.n = ticksSeitReset (anzeigeSechzigstel), egal wer die Ticks ausfuehrt (loop(), ein Sprung, eine Zeremonie).
+  // boHaeltBild (Karte, Vorlauf, Sprung): in diesem Bild gibt loop() den Zeremonien (Bully, ruhiger Aufbau) keine Zeit.
   function boTakt(acc,zugabe){
-    boKnopfPflegen();
+    boKnopfPflegen(); boHaeltBild=false;
     if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
     const anfang=ticksSeitReset===0;
     if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
@@ -114920,6 +115396,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
     }
     const R=bo, rest=acc-zugabe;
+    R.n=ticksSeitReset;
+    boHaeltBild=true;
     if(!R.dreh){
       // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
       if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
@@ -114932,15 +115410,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
     const f=F[R.i];
     if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
-    R.n+=Math.floor(acc*60+1e-9);
+    boHaeltBild=false;
     return acc;
+  }
+  // Nach einem Sprung darf keine Zeremonie aus dem uebersprungenen Stueck nachgespielt werden. Jede mit eigenem Zustand haengt hier ihren Haken ein.
+  function boZeremonienVergessen(){
+    if(typeof hkBuVergessen==="function")hkBuVergessen();
+    if(typeof bbRuheVergessen==="function")bbRuheVergessen();
   }
   function boSpringen(f){
     const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
     schnelldurchAktiv=true;
-    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    try{ while(!done&&ticksSeitReset<f.von){ anzeigeSechzigstel(zf); stepFloats(); } R.n=ticksSeitReset; }
     finally{ schnelldurchAktiv=alt; }
-    updateHudFeldspiel(); boAufraeumen();
+    updateHudFeldspiel(); boAufraeumen(); boZeremonienVergessen();
     const s=boStand();
     // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
     let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }
