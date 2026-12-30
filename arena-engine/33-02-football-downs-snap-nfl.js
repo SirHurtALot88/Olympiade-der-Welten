@@ -512,7 +512,7 @@
     return {typ:"punt",spot,yards};
   }
   function loeseFootballZug(spielTyp,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);   // 33-06: ohne Ausgeschiedene
     if(spielTyp==="fg")return resolveFieldgoal(fb.spot,bestimmeKicker(off));
     if(spielTyp==="punt")return resolvePunt(fb.spot,fb.puntNetto,bestimmeKicker(off));
     if(spielTyp==="lauf")return resolveLaufNfl(off,def,fb);
@@ -656,6 +656,7 @@
     const fb=fsLive.football, erg=s.ergebnis;
     if(!fb||!erg)return null;
     const p=s.plaetze[u.id]; if(!p)return null;
+    if(fbVmRaus(u))return p;
     if(s.spielTyp==="fg"||s.spielTyp==="punt")return fkEngageZiel(u,s,phase); // Schutzformation, kein Ballfuehrer
     if(erg.typ==="sack"){
       const zx=s.losX-s.zumFeld*12*Math.min(1,phase*2);
@@ -779,7 +780,7 @@
     else if(verteidiger)verteidiger.fbKonv=(verteidiger.fbKonv||0)+1;
   }
   function vollziehFootballErgebnis(erg,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);
     if(erg.typ==="fg"){
       if(erg.erfolg){
         fsPunkte[fb.side]+=3;
@@ -988,11 +989,11 @@
     const offTab=(spielTyp==="fg"||spielTyp==="punt")?SLOTS_FOOTBALL_OFF.weit:SLOTS_FOOTBALL_OFF[formOff];
     const defTab=SLOTS_FOOTBALL_DEF[formDef];
     const plaetze={};
-    FSTEAM[fb.side].forEach((u,i)=>{
+    fbVmTeam(fb.side).forEach((u,i)=>{
       const s=offTab[i%offTab.length];
       plaetze[u.id]=fkClamp(losX-zumFeld*s.tiefe,H/2+s.breite);
     });
-    FSTEAM[1-fb.side].forEach((u,i)=>{
+    fbVmTeam(1-fb.side).forEach((u,i)=>{
       const s=defTab[i%defTab.length];
       plaetze[u.id]=fkClamp(losX+zumFeld*s.tiefe,H/2+s.breite);
     });
@@ -1004,7 +1005,8 @@
     // resolveLauf — dieser Slice ruehrt NICHT an, wer wirft, nur woher der Ball optisch
     // startet). `plaetze[...]` steht hier schon fest (reine Geometrie, kein rr()), also rein
     // lesend uebernommen — faellt auf losX/H/2 zurueck, falls Slot 0 je keinen Platz hat.
-    const qbSlotSpieler=FSTEAM[fb.side][0];
+    if(fbVm)for(const team of FSTEAM)for(const u of team)if(fbVmRaus(u))plaetze[u.id]=fbVmAbseits(u);   // 33-06
+    const qbSlotSpieler=fbVmTeam(fb.side)[0];
     const qbSlotPlatz=qbSlotSpieler&&plaetze[qbSlotSpieler.id];
     const vizSnapX=qbSlotPlatz?qbSlotPlatz.x:losX, vizSnapY=qbSlotPlatz?qbSlotPlatz.y:H/2;
     fsLive.snap={stufe:"formation",t:0,spielTyp,formOff,formDef,losX,zumFeld,plaetze,
@@ -1069,6 +1071,7 @@
       const dauer=FK_ZUG_DAUER[s.spielTyp]||1.0;
       const phase=Math.min(1,s.t/dauer);
       animiereFootballZug(s,phase);
+      if(phase>=1&&!s.fbVmGeprueft&&!GF){ s.fbVmGeprueft=true; if(fbVmNachZug(s)){ s.fbDsGeprueft=true; return; } }   // 33-06: kein Streit aus diesem Zug
       if(phase>=1&&!s.fbDsGeprueft&&fbDsAn()&&!GF){ s.fbDsGeprueft=true; if(fbDsNachPfiff(s))return; }   // 33-04
       if(phase>=1){ vollziehFootballErgebnis(s.ergebnis,fb); s.stufe="nach"; s.t=0; }
       return;
@@ -1178,7 +1181,7 @@
     fsLive.football=null;
     for(const team of FSTEAM)for(const u of team)u.hatBall=false;
     fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.ball.frei=null;
-    const erg=loeseKickoffReturn(FSTEAM[seite],FSTEAM[1-seite]);
+    const erg=loeseKickoffReturn(fbVmTeam(seite),fbVmTeam(1-seite));
     // VIZ, GROB VEREINFACHT (wie der Rest der Kick-Visualisierung, s. fkKickHoch-Kommentar):
     // Abschlag vom Mittelfeld der kickenden Seite, Landung beim Fangpunkt der empfangenden
     // Seite — echte Kickoff-/Deckungsformationen sind nicht Teil dieser Runde.
@@ -1242,7 +1245,7 @@
       // Touchback: wie vorher ueber spielmacherLos() (bit-identischer Ballfuehrer-Zug wie am
       // Spielbeginn). Rueckgabe: der Returner selbst ist der Ballfuehrer, mit dem die naechste
       // Serie beginnt — keine zweite, zusaetzliche Ballfuehrer-Ziehung noetig oder sinnvoll.
-      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(FSTEAM[k.seite]):k.erg.spieler);
+      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(fbVmTeam(k.seite)):k.erg.spieler);
       fsLive.football={side:k.seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
       starteSnap();
     }
@@ -1262,7 +1265,7 @@
   function beginneFootballSerie(seite){
     if(fkNaechsterSpot==null){ starteKickoff(seite); return; }
     const d=FB().live.downs;
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(istFootball()?fbVmTeam(seite):FSTEAM[seite]));
     const spot=Math.max(1,Math.min(99,fkNaechsterSpot));
     fkNaechsterSpot=null;
     fsLive.football={side:seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};

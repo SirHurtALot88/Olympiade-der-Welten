@@ -358,7 +358,7 @@ export function buildLeagueAchievements(input: {
     label: "Erste Saison abgeschlossen",
     description: "Beende deine erste komplette Saison.",
     state: seasonsCompleted >= 1 ? "reached" : "locked",
-    detail: seasonsCompleted >= 1 ? `${formatNlNumber(seasonsCompleted, 0)} Saison${seasonsCompleted === 1 ? "" : "en"} gespielt` : null,
+    detail: seasonsCompleted >= 1 ? `${formatNlNumber(seasonsCompleted, 0)} Saison${seasonsCompleted === 1 ? "" : "s"} gespielt` : null,
     contextLabel: null,
     progressLabel: seasonsCompleted >= 1 ? null : "Läuft in der aktuellen Saison",
     targetLabel: seasonsCompleted >= 1 ? null : "Ziel: 1 Saison abschließen",

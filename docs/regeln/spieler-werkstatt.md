@@ -132,3 +132,13 @@ Zweiter Reiter in der Werkstatt (`lib/werkstatt/luecken.ts`, `GET /api/werkstatt
 `lib/werkstatt/rechnung.ts` stellt die Figur zum Spieler-Bestand und ruft die Spielformeln auf (`POST /api/werkstatt/rechne`). Keine eigene Formel.
 
 Die Kachel „Gehalt je Saison“ zeigt das übliche Vertragsgehalt eines neuen Spiels (`vertragsgehalt.ts`, `grundGehaltFuer`), die Forderung nur als Hover (Chris, 29.12.: „sind die gehälter im spiel wirklich so hoch?“).
+
+## Kampfart (30.12.)
+
+Chris, 30.12.: „Haben wir die neuen charaktere auch mit tags verarbeitet? ob die ranged oder melee sind etc? wennn nicht noch bitte nachholen“.
+
+Kampfart (nahkampf, fernkampf, magie, heiler, assassine), Waffe, Rüstung und Element stehen je Name in `data/generated/kampfrollen.json`: „figuren“ (788, von Hand), „nachtrag“ (205 Werkstatt-Figuren, einzeln angesehen; 2.196 ältere, mit `leiteKampfartAb` abgeleitet, `sicher: false`). Korrigieren: Zeile ändern, `node scripts/generiere-kampfrollen.mjs --schreiben`, `node scripts/engine-zusammensetzen.mjs`.
+
+- Die Tags geben die Heilung, das Bild die Kampfart (Chris, 13.12.).
+- Die Kampfart geht in die Wertung ein (TDM, Mini-DM, Battlefield, I-Spy). Der Nachtrag wirkt in neuen Spielen ab Saison 1, in laufenden ab dem nächsten Saisonwechsel (Stempel `seasonState.kampfartNachtrag`, Rückweg `OLY_KAMPFART_NACHTRAG=alt`).
+- **Neue Werkstatt-Figuren bekommen sie von selbst:** ohne Eintrag leitet `lib/kampf/kampfart-ableiten.ts` sie beim Anlegen eines neuen Spiels aus Bildbeschreibung und Unterklassen ab (`Player.kampfart`). Ohne Bildbeschreibung zählen nur die Unterklassen, also die Bildbeschreibung mitliefern.

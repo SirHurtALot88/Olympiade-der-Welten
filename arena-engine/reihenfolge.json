@@ -129,6 +129,15 @@
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
     },
     {
+      "datei": "20-10-kern-charakter-neun.js",
+      "anker": "  // ==================== CHARAKTER: ALLE NEUN WERTE (30.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Charakter-Baustein 2: EHR, NER, FAI, LOY, RAM, FUE als Entscheidungen (Zielwahl, Abdrehen, Zoegern, Prahlen, Decken, Dreck); Stempel charakterNeun; docs/regeln/charakter-anweisungen.md"
+    },
+    {
       "datei": "20-07-kern-dirty-sport.js",
       "anker": "  // ==================== DIRTY-SPORT-BAUSTEIN (27.",
       "davor": 0,
@@ -315,6 +324,13 @@
       "davor": 0,
       "disziplinen": ["football"],
       "inhalt": "Football-Zusammenschnitt: Auswahl der Spielzuege, Choreografie (Ansage, Blocks, Wurf, Tackle), Ergebnis-Einblendung; reine Anzeige (hash-aus)"
+    },
+    {
+      "datei": "33-06-football-verletzung.js",
+      "anker": "  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Verletzung als Moment im Football (fbVm*), Spiel und Goal Line: Plan aus p.vm, Moment am Zweikampf oder Unfall, Szene, Ausscheiden, Schild, Nachlese"
     },
     {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",

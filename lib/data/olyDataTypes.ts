@@ -1436,6 +1436,8 @@ export type LeidenEreignisRecord = {
 };
 
 export type Player = {
+  /** Kampfart der Figur (30.12.): nur, wenn sie keinen Eintrag in `data/generated/kampfrollen.json` hat (Werkstatt, neue Spiele). */
+  kampfart?: { rolle: "nahkampf" | "fernkampf" | "magie" | "heiler" | "assassine"; waffe: string; ruestung: "keine" | "leicht" | "mittel" | "schwer"; element?: string };
   id: string;
   name: string;
   portraitPath?: string | null;
@@ -6395,6 +6397,8 @@ export type SeasonState = {
   zurufe?: Record<string, Record<string, Record<string, { liste: Array<{ e: number; t: number; art: "zuruf" | "haltung" | "uebernahme"; befehl: string; n?: string | null }>; fertig?: boolean }>>> | null;
   /** EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegtes Spiel. */
   eingriffeRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
+  kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
   verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */

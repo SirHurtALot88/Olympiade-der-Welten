@@ -91,6 +91,20 @@ type ArenaHuelle = {
   scriptSrcs: string[];
 };
 
+/** localStorage-Schluessel, mit denen der Motor auf eine alte Ansicht zurueckfaellt. */
+const ALTE_ANSICHT_SPEICHER = [
+  "olyBreakingIso",
+  "olyTennisIso",
+  "olySchachIso",
+  "olyEisIso",
+  "olyHebenIso",
+  "olyIspyIso",
+  "olyClimbingIso",
+  "olyFeldIso",
+  "wettessenAnsicht",
+  "olyArenaSpurtAnsicht",
+] as const;
+
 let huelleCache: Promise<ArenaHuelle> | null = null;
 
 function ladeArenaHuelle(): Promise<ArenaHuelle> {
@@ -384,7 +398,8 @@ export default function FoundationBattleArenaHost({
   const bahnPodStaffelTreffer = useMemo(() => {
     const matchdayId = gameState.matchdayState?.matchdayId;
     if (ohnePods || !podBezugTeamId || !matchdayId || !saveId || saveId === "loading-save") return null;
-    return findeArenaPodMitVorschau(gameState, podBezugTeamId, matchdayId, "staffel", {
+    // TESTANSICHT: die grosse Staffel wie in einem neuen Spiel (arena-testansicht-formate.ts); im Spieltag gilt der Stempel.
+    return findeArenaPodMitVorschau(spieltag == null ? mitNeuenFormaten(gameState) : gameState, podBezugTeamId, matchdayId, "staffel", {
       saveId,
       nurHeute: spieltag != null,
     });
@@ -1315,6 +1330,14 @@ export default function FoundationBattleArenaHost({
         },
       };
       motorLiefBereitsRef.current = true;
+      // ALTE ANSICHTEN (Chris, 30.12.: "NUR die neuen mockups"): im Browser gespeicherte Rueckwege auf alte Buehnen
+      // aufraeumen, sonst zeigt ein Geraet weiter das alte Bild. Die Adress-Schalter des Motors bleiben als Notweg.
+      try {
+        for (const schluessel of ALTE_ANSICHT_SPEICHER) window.localStorage.removeItem(schluessel);
+      } catch {
+        // ohne localStorage gibt es nichts aufzuraeumen
+      }
+
       for (const src of huelle.scriptSrcs) {
         const script = document.createElement("script");
         script.src = src;
