@@ -147,7 +147,7 @@
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);

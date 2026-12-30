@@ -55,6 +55,7 @@ import {
   buildLeagueRankContext,
   type LeagueRankContext,
 } from "@/lib/player-formulas/discipline-rating-engine";
+import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type SeasonEndXpSpendPreviewPlayer = {
   playerId: string;
@@ -250,9 +251,9 @@ function buildRosterLeaguePlayers(gameState: GameState): Player[] {
 }
 
 const leagueRankContextCache = new WeakMap<Player[], LeagueRankContext | null>();
-function getLeagueRankContext(leaguePlayers: Player[]): LeagueRankContext | null {
+function getLeagueRankContext(leaguePlayers: Player[], stand: MatrixStand): LeagueRankContext | null {
   if (leagueRankContextCache.has(leaguePlayers)) return leagueRankContextCache.get(leaguePlayers) ?? null;
-  const context = buildLeagueRankContext(leaguePlayers);
+  const context = buildLeagueRankContext(leaguePlayers, stand);
   leagueRankContextCache.set(leaguePlayers, context);
   return context;
 }
@@ -703,13 +704,13 @@ function buildPreviewPlayer(input: {
     : input.save.gameState.players;
   // Saisonwechsel-Tempo (23.11.): im Schnellweg rankt jeder Spieler die Roster-Liga zweimal komplett neu (20 Disziplinen x
   // Sortierung). Ein einmal je Liga gebauter Rangkontext liefert dasselbe Ergebnis per Binaersuche (bit-gleich).
-  const rankContext = input.fastDisciplineLeague ? getLeagueRankContext(leaguePlayers) : null;
+  const rankContext = input.fastDisciplineLeague ? getLeagueRankContext(leaguePlayers, matrixStandFuer(input.save.gameState)) : null;
   const ratingsFor = (attributes: PlayerGeneratorAttributes | null) => {
     if (!attributes) return input.player.disciplineRatings ?? {};
     if (rankContext) {
       return buildLeagueDisciplineRatingsForOverride(rankContext, input.player.id, attributes) ?? input.player.disciplineRatings ?? {};
     }
-    return buildPreviewDisciplineRatingsFromAttributes({ player: input.player, attributesAfter: attributes, leaguePlayers });
+    return buildPreviewDisciplineRatingsFromAttributes({ player: input.player, attributesAfter: attributes, leaguePlayers, matrixStand: matrixStandFuer(input.save.gameState) });
   };
   const previewDisciplineRatings = ratingsFor(attributesAfter);
   const baselineDisciplineRatings = ratingsFor(attributesBefore);
@@ -1110,10 +1111,12 @@ export function applySeasonEndXpSpend(
   } else {
     disciplineRatingsAfterByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(
       save.gameState.players,
+      matrixStandFuer(save.gameState),
       attributeOverridesAfter,
     );
     disciplineRatingsBeforeByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(
       save.gameState.players,
+      matrixStandFuer(save.gameState),
       attributeOverridesBefore,
     );
   }
@@ -1419,7 +1422,7 @@ export function finalizeSeasonEndProgressionLeagueEconomy(input: {
   disciplineBaselinesBefore?: Map<string, Record<string, number>>;
 }): GameState {
   const progressedSet = new Set(input.progressedPlayerIds);
-  const disciplineRatingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(input.gameState.players, {});
+  const disciplineRatingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(input.gameState.players, matrixStandFuer(input.gameState), {});
 
   const nextPlayers = input.gameState.players.map((player) => {
     const nextDisciplineRatings = disciplineRatingsByPlayerId.get(player.id) ?? player.disciplineRatings ?? {};

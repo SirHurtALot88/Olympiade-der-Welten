@@ -2,6 +2,7 @@ import type { GameState, PlayerGeneratorAttributeName, PlayerGeneratorAttributes
 import type { PlayerAttributeCeilingPreview } from "@/lib/foundation/player-potential-display-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { attributbogenVon, berechneEignungNachAttributen } from "@/lib/training/eignung-aus-attributen";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * MAXIMALES POTENZIAL JE DISZIPLIN (Chris, 21.12.): die Eignung, die ein Spieler hätte, wenn jedes Attribut seine Obergrenze erreicht.
@@ -29,7 +30,7 @@ export function maxEignungJeDisziplin(
     if (decke == null) return null;
     maximal[name] = Math.max(maximal[name] ?? 0, decke);
   }
-  const ergebnis = berechneEignungNachAttributen({ players: gameState.players, playerId, neueAttribute: maximal as unknown as PlayerGeneratorAttributes });
+  const ergebnis = berechneEignungNachAttributen({ players: gameState.players, matrixStand: matrixStandFuer(gameState), playerId, neueAttribute: maximal as unknown as PlayerGeneratorAttributes });
   if (!ergebnis) return null;
   return new Map(Object.entries(ergebnis.nachher));
 }

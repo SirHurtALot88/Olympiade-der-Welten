@@ -130,8 +130,8 @@ describe("kaderSymmetrie: Faktor je Spieler und beide Seiten der Leistung", () =
 
   it("Prognose der erwarteten Leistung nimmt dasselbe Fenster auf beiden Seiten", () => {
     const spieler = { leistungsErwartung: { seasonId: "season-1", tage: 10, jeDisziplin: { tdm: { n: 10, summe: -10 } } }, traitsPositive: [] } as never;
-    const ohne = leistungsErwartungJeTag(spieler, undefined, 0.5, undefined);
-    const mitFenster = leistungsErwartungJeTag(spieler, undefined, 0.5, 0.5);
+    const ohne = leistungsErwartungJeTag(spieler, "alt", undefined, 0.5, undefined);
+    const mitFenster = leistungsErwartungJeTag(spieler, "alt", undefined, 0.5, 0.5);
     for (const [attribut, wert] of Object.entries(ohne ?? {})) {
       expect(wert).toBeLessThan(0);
       expect((mitFenster ?? {})[attribut as keyof typeof mitFenster]).toBeCloseTo((wert as number) * 0.5, 8);

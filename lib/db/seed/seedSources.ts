@@ -59,7 +59,7 @@ export const DISCIPLINE_WEIGHT_SEED_SOURCES = [
 // `legacy-lineup-*`-Diensten gelesen wird; liefe sie der Rating-Rechnung davon, haette man
 // wieder zwei Ordnungen desselben Kaders (s. lib/player-generator/spiel-eignung-overrides.ts).
 export const disciplineWeightSeedRows: DisciplineWeightSeedRow[] = foundationSeedDisciplines.flatMap((discipline) => {
-  const weights = resolveDisciplineWeightProfile(discipline.id);
+  const weights = resolveDisciplineWeightProfile(discipline.id, "alt");
   const source = hasSpielEignungOverride(discipline.id)
     ? SPIEL_EIGNUNG_OVERRIDE_SOURCE
     : OFFICIAL_DISCIPLINE_WEIGHT_SOURCE;

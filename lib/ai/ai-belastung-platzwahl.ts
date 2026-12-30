@@ -31,6 +31,7 @@ import {
   resolveSlotRolesForDiscipline,
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type PlatzwahlSpieler = {
   playerId: string;
@@ -102,6 +103,7 @@ export function ordneSpielerAufPlaetze(input: {
   spieler: PlatzwahlSpieler[];
   altGrundlast: number;
   lastGewicht?: number;
+  matrixStand: MatrixStand;
   /**
    * Echte Platznummern, auf die die Spieler verteilt werden (aufsteigend, Länge = Spielerzahl). Fehlt es: 0..n-1.
    * Gebraucht bei Teil-Delegation: der Mensch hat einige Plätze selbst besetzt, die KI füllt nur die freien — die
@@ -116,6 +118,7 @@ export function ordneSpielerAufPlaetze(input: {
     input.disciplineId,
     input.disciplineName ?? input.disciplineId,
     Math.max(input.slotCount, n, ...plaetze.map((platz) => platz + 1)),
+    input.matrixStand,
   );
   const matrix = input.spieler.map((spieler) =>
     Array.from({ length: n }, (_, slot) =>

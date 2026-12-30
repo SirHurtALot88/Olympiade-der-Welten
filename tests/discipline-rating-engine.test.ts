@@ -71,7 +71,7 @@ describe("discipline-rating-engine", () => {
 
   it("uses weighted attribute sum without dividing by weight count", () => {
     const attrs = makeAttributes({ speed: 80, dexterity: 70, awareness: 60 });
-    const score = calculateRawDisciplineScore(attrs, "tennis");
+    const score = calculateRawDisciplineScore(attrs, "tennis", "alt");
     expect(score).toBeGreaterThan(50 * 3);
     expect(score).not.toBeCloseTo((80 + 70 + 60) / 3, 0);
   });
@@ -83,7 +83,7 @@ describe("discipline-rating-engine", () => {
     const strong = makePlayer("strong", makeAttributes({ speed: 90, dexterity: 88, awareness: 86 }));
     const mid = makePlayer("mid", makeAttributes({ speed: 70, dexterity: 68, awareness: 66 }));
     const weak = makePlayer("weak", makeAttributes({ speed: 40, dexterity: 38, awareness: 36 }));
-    const ratings = buildLeagueDisciplineRatingsWithAttributeOverrides([strong, mid, weak], {});
+    const ratings = buildLeagueDisciplineRatingsWithAttributeOverrides([strong, mid, weak], "alt", {});
 
     expect(ratings.get("strong")?.tennis).toBe(100);
     expect(ratings.get("mid")?.tennis).toBeLessThan(ratings.get("strong")?.tennis ?? 999);
@@ -106,7 +106,7 @@ describe("discipline-rating-engine", () => {
     const { buildRawDisciplineScoresByPlayerId } = await import("@/lib/player-formulas/discipline-rating-engine");
     const strong = makePlayer("strong", makeAttributes({ speed: 90, dexterity: 88, awareness: 86 }));
     const weak = makePlayer("weak", makeAttributes({ speed: 40, dexterity: 38, awareness: 36 }));
-    const rawScores = buildRawDisciplineScoresByPlayerId([strong, weak]);
+    const rawScores = buildRawDisciplineScoresByPlayerId([strong, weak], "alt");
     expect(rawScores.get("strong")?.tennis).toBeGreaterThan(rawScores.get("weak")?.tennis ?? 0);
     expect(rawScores.get("strong")?.tennis).toBeGreaterThan(100);
   });
@@ -115,7 +115,7 @@ describe("discipline-rating-engine", () => {
     const { rebuildLeagueDisciplineRatings } = await import("@/lib/player-formulas/discipline-rating-engine");
     const strong = makePlayer("strong", makeAttributes({ speed: 90, dexterity: 88, awareness: 86 }));
     strong.coreStats = { pow: 10, spe: 10, men: 10, soc: 10 };
-    const [rebuilt] = rebuildLeagueDisciplineRatings([strong, makePlayer("weak", makeAttributes({ speed: 40, dexterity: 38, awareness: 36 }))]);
+    const [rebuilt] = rebuildLeagueDisciplineRatings([strong, makePlayer("weak", makeAttributes({ speed: 40, dexterity: 38, awareness: 36 }))], "alt");
     expect(rebuilt.coreStats.spe).toBeGreaterThan(50);
     expect(rebuilt.coreStats.pow).toBeGreaterThan(10);
   });
@@ -137,11 +137,11 @@ describe("Rangkontext fuer einzelne Ueberschreibungen (Saisonwechsel-Tempo 23.11
     const liga = Array.from({ length: 60 }, (_, i) => makePlayer(`p${i}`, attr()));
     // Gleichstand erzwingen: zwei identische Spieler.
     liga[1] = makePlayer("p1", liga[0]!.attributeSheetStats as PlayerGeneratorAttributes);
-    const kontext = buildLeagueRankContext(liga)!;
+    const kontext = buildLeagueRankContext(liga, "alt")!;
     expect(kontext).not.toBeNull();
     for (const spieler of liga) {
       for (const neu of [attr(), liga[5]!.attributeSheetStats as PlayerGeneratorAttributes, spieler.attributeSheetStats as PlayerGeneratorAttributes]) {
-        const alt = buildLeagueDisciplineRatingsWithAttributeOverrides(liga, { [spieler.id]: neu }).get(spieler.id);
+        const alt = buildLeagueDisciplineRatingsWithAttributeOverrides(liga, "alt", { [spieler.id]: neu }).get(spieler.id);
         expect(buildLeagueDisciplineRatingsForOverride(kontext, spieler.id, neu)).toEqual(alt);
       }
     }

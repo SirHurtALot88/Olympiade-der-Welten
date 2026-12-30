@@ -12465,6 +12465,24 @@ function hypot(...werte) {
       {id:"moraleanchor",label:"Morale Anchor",text:"Haelt Linien über Spirit und Charisma zusammen — drängt gegnerischen Eroberungsfortschritt an eigenen Punkten am stärksten zurück.",gross:"health",klein:"spirit",last:"torment",mueh:"medium",profil:{charisma:23.9,spirit:20.1,health:12.6,power:10.4,torment:7.8,intelligence:7.2,determination:6.1,stamina:6.1,awareness:5.9}}
     ]
   };
+  const MATRIX_SPEED_TDM={
+    "tdm":{basis:{power:22,health:20,stamina:14,spirit:12,charisma:10,determination:6,intelligence:6,speed:6,awareness:2,torment:2},slots:[
+        {id:"vanguard",label:"Vanguard",text:"Oeffnet Teamfights mit Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:27.4,health:23.4,stamina:11.8,spirit:10.1,charisma:8.4,determination:5.1,speed:5.1,intelligence:5.1,awareness:1.8,torment:1.8}},
+        {id:"skirmisher",label:"Skirmisher",text:"Sucht schnelle Picks und haelt Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{stamina:19.4,power:19.2,health:17.5,spirit:15.4,charisma:8.8,determination:5.3,speed:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
+        {id:"shotcaller",label:"Shotcaller",text:"Ordnet den Fight über Intelligence und Charisma.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:20.1,health:18.3,charisma:14.4,stamina:12.8,spirit:11,intelligence:8.7,determination:5.5,speed:5.5,awareness:1.9,torment:1.9}},
+        {id:"holdline",label:"Hold Line",text:"Stabilisiert knappe Phasen mit Health und Determination.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:19.5,stamina:12.4,spirit:10.7,charisma:8.9,determination:8.7,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"rallypoint",label:"Rally Point",text:"Hebt Team-Momentum über Spirit und Charisma.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:19.4,health:17.7,spirit:17.3,charisma:13.4,stamina:12.4,determination:5.4,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"breaker",label:"Breaker",text:"Bricht Widerstand mit Power und Torment.",gross:"power",klein:"speed",last:"awareness",mueh:"high",profil:{power:26.4,health:17.8,stamina:15.2,speed:9.3,spirit:7.5,intelligence:6.2,determination:6,charisma:6,awareness:2.8,torment:2.8}}
+    ]},
+    "gewichtheben":{basis:{power:34,charisma:23,health:16,determination:12,will:7,dexterity:6,stamina:2},slots:[
+        {id:"poweropener",label:"Power Opener",text:"Setzt die Basis über maximale Power.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:39.4,health:19.4,charisma:18.8,determination:9.9,will:5.8,dexterity:5,stamina:1.8}},
+        {id:"safelift",label:"Safe Lift",text:"Sichert Punkte über Health und Determination.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:29.7,health:21.4,charisma:20.1,determination:15.4,will:6.2,dexterity:5.3,stamina:1.8}},
+        {id:"pressurelift",label:"Pressure Lift",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:37.4,charisma:28.4,health:12.6,determination:9.5,will:5.6,dexterity:4.8,stamina:1.7}},
+        {id:"technicallift",label:"Technical Lift",text:"Belohnt saubere Ausfuehrung über Dexterity und Power.",gross:"dexterity",klein:"power",last:"power",mueh:"medium",profil:{power:33,charisma:22.3,health:15.6,determination:11.7,dexterity:8.7,will:6.8,stamina:2}},
+        {id:"gripanchor",label:"Grip Anchor",text:"Haelt über Will und Determination, wenn es eng wird.",gross:"determination",klein:"will",last:"health",mueh:"medium",profil:{power:31.2,charisma:21.1,determination:15.4,health:14.7,will:10.1,dexterity:5.6,stamina:1.9}},
+        {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{power:33.3,charisma:27.3,health:12.3,determination:10.2,will:7.5,dexterity:6.7,stamina:2.8}}
+    ]}
+  };
   // >>> ENDE GENERIERT: arena-daten
   // PP_MATRIX_JE_DISC — die GESPERRTE Eignungsmatrix fuer die Pp-Pflichtpruefung, CLAUDE.md
   // woertlich: "die Pp-Pflichtpruefung laeuft ausdruecklich gegen die Matrix, nicht gegen den
@@ -12547,6 +12565,20 @@ function hypot(...werte) {
   // slotsVon(d) der einzige Weg, byte-identisch. Sortiert wie slotsVon (SLOT_ZUSATZ.pos), damit
   // der Reihum-Rueckfall ohne Aufstellung wie bisher dem Eignungsbesten den vordersten Slot gibt.
   // k=1 (nur in Messsonden denkbar) nimmt den ersten Slot der Zweier-Liste.
+  // MATRIX-STAND (30.12., nur neue Spiele): Umschlag `formatByDisciplineId.matrixStand="speed-tdm"` legt MATRIX_SPEED_TDM ueber die
+  // Matrixzeilen und Slot-Rollen von TDM und Gewichtheben; ohne Feld gelten die offiziellen Zeilen. Messhebel `window.__arena.matrixStand`.
+  let MATRIX_STAND_HEBEL=null, matrixStandJetzt="alt";
+  const MATRIX_ALT={};
+  for(const d in MATRIX_SPEED_TDM)MATRIX_ALT[d]={basis:BASIS_JE_DISC[d],slots:SLOTS_JE_DISC[d]};
+  function matrixStandAnwenden(){
+    const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId;
+    const stand=MATRIX_STAND_HEBEL||(f&&f.matrixStand)||"alt";
+    if(stand===matrixStandJetzt)return;
+    matrixStandJetzt=stand;
+    const satz=stand==="speed-tdm"?MATRIX_SPEED_TDM:MATRIX_ALT;
+    for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];}
+  }
+  matrixStandAnwenden();
   const BF_SLOTS_SORT={};
   function bfSlotsFuer(d,k){
     if(d!=="battlefield"||typeof BATTLEFIELD_SLOTS_JE_K==="undefined")return null;
@@ -30791,6 +30823,15 @@ function hypot(...werte) {
         NERVEN:   {charisma:35,will:35,determination:20,health:10},
         ANSAGE:   {charisma:53,power:8,will:13,dexterity:9,health:10,speed:7},
         ERHOLUNG: {stamina:40,health:35,will:25}
+      },
+      // MATRIX-STAND speed-tdm (30.12., Chris „Tausch mit Gewichtheben, 6 %“): Speed hat hier kein Matrixgewicht mehr,
+      // Power 28 -> 34. Speeds Anteil in TECHNIK und ANSAGE uebernimmt Power (explosive Kraft); sonst wie `rezept`.
+      rezeptSpeedTdm:{
+        LAST:     {power:60,health:25,determination:15},
+        TECHNIK:  {dexterity:45,determination:20,power:75},
+        NERVEN:   {charisma:35,will:35,determination:20,health:10},
+        ANSAGE:   {charisma:53,power:15,will:13,dexterity:9,health:10},
+        ERHOLUNG: {stamina:40,health:35,will:25}
       }
     },
 
@@ -33446,7 +33487,7 @@ function hypot(...werte) {
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -66386,6 +66427,7 @@ function hypot(...werte) {
   const slotsDerReihe=(row,d)=>slotsVon(d||"tdm").filter(sl=>slotReihe(sl.id)===row);
 
   function build(saat){
+    matrixStandAnwenden();
     // ZIELANSAGE zurueck auf Anfang — VOR den Weichen nach unten, damit ein Wechsel der
     // Disziplin (renderDbar ruft reset()) keine Ansage aus einem alten Kampf mitschleppt.
     // Die beiden Zeilen sind fuer Feldspiel/Buehne/Bahn wirkungslos: dort fragt sie niemand.
@@ -128374,6 +128416,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     bahnPlaene:()=>LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,plan:u.plan,
       ab:+u.ab.toFixed(4),pos:+u.pos.toFixed(4),ansagen:u.ansagen||0})),
     setDisc:(d)=>{ disc=d; reset(); },
+    matrixStand:(stand)=>{ const vorher=MATRIX_STAND_HEBEL; MATRIX_STAND_HEBEL=stand||null; matrixStandAnwenden(); return vorher; },
     // LIVE-STAND (Welle 1): Sonde und Schalter fuer Tests/Screenshots -- reine Anzeige.
     // liveStandProbe() liest frisch (dieselbe Funktion wie die Anzeige), liveStand({modus,reiter,ohnePrognose}) schaltet.
     blutProbe:(o)=>blutProbe(o), // BLUT-EFFEKTE (07.12.): Listenstand, Stoff je Kaempfer, Schalter, Effekt ausloesen (nur Anzeige)

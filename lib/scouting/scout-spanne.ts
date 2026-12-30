@@ -17,6 +17,7 @@
  */
 import { resolveDisciplineWeightProfile, type DisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { playerGeneratorAttributeKeys, type PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 /** Wie gut ein Attribut bekannt ist: gar nicht, als Bereich („A-B“), als Note („A“) oder mit genauem Wert. */
 export type AttributStand = "unbekannt" | "bereich" | "note" | "genau";
@@ -157,9 +158,10 @@ type GewichtListe = ReadonlyArray<[PlayerGeneratorAttributeKey, number]>;
 
 /** Gewichte je Disziplin einmal als Liste: Matrix und Overrides sind feste Konstanten, je Aufruf zu kopieren war ein Hauptposten. */
 const GEWICHT_LISTEN = new Map<string, GewichtListe>();
-function gewichtListeFuer(disziplinId: string): GewichtListe {
-  let liste = GEWICHT_LISTEN.get(disziplinId);
-  if (!liste) GEWICHT_LISTEN.set(disziplinId, (liste = Object.entries(resolveDisciplineWeightProfile(disziplinId)) as GewichtListe));
+function gewichtListeFuer(disziplinId: string, stand: MatrixStand): GewichtListe {
+  const schluessel = `${stand}|${disziplinId}`;
+  let liste = GEWICHT_LISTEN.get(schluessel);
+  if (!liste) GEWICHT_LISTEN.set(schluessel, (liste = Object.entries(resolveDisciplineWeightProfile(disziplinId, stand)) as GewichtListe));
   return liste;
 }
 
@@ -258,6 +260,7 @@ export type SpielerSpannenEingabe = {
   attributAchsen?: Partial<Record<SpannenAchse, { wert: number | null | undefined; attribute: readonly PlayerGeneratorAttributeKey[] }>>;
   /** Die Gesamt-Spanne (`ovr`) weglassen, wenn der Aufrufer sie nicht liest (KI-Sicht); dann ist sie `null`. */
   ohneOvr?: boolean;
+  matrixStand: MatrixStand;
 };
 
 export type SpielerSpannen = {
@@ -271,8 +274,8 @@ export type SpielerSpannen = {
 
 const endlich = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
-export function disziplinSpanne(eingabe: { playerId: string; saat?: string; disziplinId: string; wert: number; wissen: AttributWissen }): Spanne {
-  const anteil = anteilAus(eingabe.wissen, gewichtListeFuer(eingabe.disziplinId));
+export function disziplinSpanne(eingabe: { playerId: string; saat?: string; disziplinId: string; wert: number; wissen: AttributWissen; matrixStand: MatrixStand }): Spanne {
+  const anteil = anteilAus(eingabe.wissen, gewichtListeFuer(eingabe.disziplinId, eingabe.matrixStand));
   return spanneUm(eingabe.wert, spannenBreite("eignung", anteil), { playerId: eingabe.playerId, groesse: eingabe.disziplinId, saat: eingabe.saat });
 }
 
@@ -286,7 +289,7 @@ export function spielerSpannen(eingabe: SpielerSpannenEingabe): SpielerSpannen {
   const ohneWissen = Object.keys(wissen).length === 0;
   const anteilVon = (disziplinId: string): number => {
     let anteil = anteile.get(disziplinId);
-    if (anteil === undefined) anteile.set(disziplinId, (anteil = ohneWissen ? 1 : anteilAus(wissen, gewichtListeFuer(disziplinId))));
+    if (anteil === undefined) anteile.set(disziplinId, (anteil = ohneWissen ? 1 : anteilAus(wissen, gewichtListeFuer(disziplinId, eingabe.matrixStand))));
     return anteil;
   };
   const disziplinen: Record<string, Spanne> = {};

@@ -117,7 +117,7 @@ describe("Bausteine: Gewichte 60/40, Diligent 75/25, Leistung und Schwung", () =
   });
 
   it("verteileLeistung: nach Matrixgewicht JEDER gespielten Disziplin, Summe bleibt erhalten, Vorzeichen bleiben, Matrix nur gelesen", () => {
-    const verteilt = verteileLeistung(new Map([["gewichtheben", 10]]));
+    const verteilt = verteileLeistung(new Map([["gewichtheben", 10]]), "alt");
     const summe = Object.values(verteilt).reduce((a, b) => a + (b ?? 0), 0);
     expect(summe).toBeCloseTo(10, 6);
     const gesamt = playerGeneratorAttributeKeys.reduce((s, a) => s + officialDisciplineWeightTable[a].gewichtheben, 0);
@@ -125,10 +125,10 @@ describe("Bausteine: Gewichte 60/40, Diligent 75/25, Leistung und Schwung", () =
       expect(verteilt[a] ?? 0).toBeCloseTo((10 * officialDisciplineWeightTable[a].gewichtheben) / gesamt, 6);
     }
     // Zwei Einsaetze mit verschiedenem Vorzeichen: jeder nach seiner Disziplin, die Summe ist die Summe der Einheiten.
-    const gemischt = verteileLeistung(new Map([["gewichtheben", 6], ["tennis", -2]]));
+    const gemischt = verteileLeistung(new Map([["gewichtheben", 6], ["tennis", -2]]), "alt");
     expect(Object.values(gemischt).reduce((a, b) => a + (b ?? 0), 0)).toBeCloseTo(4, 6);
-    expect(verteileLeistung(new Map([["gewichtheben", 3]]), 2)).toEqual(
-      Object.fromEntries(Object.entries(verteileLeistung(new Map([["gewichtheben", 6]]))).map(([k, v]) => [k, v])),
+    expect(verteileLeistung(new Map([["gewichtheben", 3]]), "alt", 2)).toEqual(
+      Object.fromEntries(Object.entries(verteileLeistung(new Map([["gewichtheben", 6]]), "alt")).map(([k, v]) => [k, v])),
     );
   });
 
@@ -150,7 +150,7 @@ describe("Bausteine: Gewichte 60/40, Diligent 75/25, Leistung und Schwung", () =
       ]),
     };
     const mk = (id: string) => ({ id, traitsPositive: [] }) as unknown as Player;
-    const summe = (id: string) => Object.values(leistungFuerTag({ index, matchdayId: "md-1", player: mk(id), verlauf: undefined })).reduce((a, b) => a + (b ?? 0), 0);
+    const summe = (id: string) => Object.values(leistungFuerTag({ index, matchdayId: "md-1", player: mk(id), verlauf: undefined, stand: "alt" })).reduce((a, b) => a + (b ?? 0), 0);
     expect(summe("gut")).toBeGreaterThan(0);
     expect(summe("gleich")).toBe(0);
     expect(summe("schwach")).toBeLessThan(0);

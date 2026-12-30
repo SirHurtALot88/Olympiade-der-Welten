@@ -22,6 +22,7 @@ import {
 } from "@/lib/training/spieltag-training";
 import { ligaMitspieler, ligaRang } from "@/lib/training/training-heatmap";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /** `rang` = Ligaplatz am Saisonende (Prognose), `rangHeute` = Ligaplatz heute, beide 1 = bester. */
 export type SaisonendeZelle = { eignung: number; rang: number | null; rangHeute: number | null };
@@ -179,9 +180,9 @@ async function rechne(
   const schluessel = signaturen.join("\u0001");
   if (merker.welt?.schluessel !== schluessel) {
     // Eignung ist ein Rang über ALLE Spieler: heute und am Saisonende mit derselben Engine, nur die Änderung auf den gespeicherten Wert.
-    const heute = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, {});
+    const heute = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, matrixStandFuer(gameState), {});
     await input.pause?.();
-    const spaeter = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, projiziert);
+    const spaeter = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players, matrixStandFuer(gameState), projiziert);
     const ende = new Map<string, Record<string, number>>();
     for (const p of gameState.players) {
       const nachher = spaeter.get(p.id);

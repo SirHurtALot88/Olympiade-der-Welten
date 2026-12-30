@@ -19,6 +19,7 @@ import { vorliebeArt } from "@/lib/training/trainings-vorlieben";
 import type { TrainingSteuerung } from "../TabEntwicklung";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { baueTrainingsPlanWirkung } from "./trainingsplan-wirkung";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 const ACHSEN_NAME = { pow: "Kraft", spe: "Tempo", men: "Kopf", soc: "Auftreten" } as const;
 
@@ -57,7 +58,7 @@ export function TrainingsplanFenster({ data, modell, training, onZu }: { data: P
   const gesperrt = training.readOnly || !training.onSetZiel;
   const vorlieben = trainingsVorliebenAktivFuer(gameState);
   const namen = new Map(gameState.disciplines.map((d) => [d.id, d.name] as const));
-  const wege = ziel ? wegeFuerDisziplin(ziel.disziplinId) : [];
+  const wege = ziel ? wegeFuerDisziplin(ziel.disziplinId, matrixStandFuer(gameState)) : [];
 
   return (
     <div className="ew-plan" role="dialog" aria-label={`Trainingsplan für ${data.name}`} data-testid="spielerprofil-trainingsplan-fenster">

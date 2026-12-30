@@ -6899,6 +6899,8 @@ export type SeasonState = {
    */
   /** Attribute gleichmäßig verteilt und Persönlichkeit gestreckt (nur beim Anlegen, `lib/alter/attribut-verteilung.ts`). */
   attributVerteilung?: "gleich" | null;
+  /** Tausch Speed/Power zwischen TDM und Gewichtheben (nur beim Anlegen, `lib/player-generator/matrix-stand.ts`). */
+  matrixStand?: "speed-tdm" | null;
   attributSkalaAnker?: { mittelAlt: number[]; mittelNeu: number[]; gesamtAlt: number[]; gesamtNeu: number[]; faktor: number } | null;
   /** LOHN_GEBIET (21.12., lib/resolve/lohn-gebiet.ts): Wechselliste der laufenden Saison. */
   lohnGebiet?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

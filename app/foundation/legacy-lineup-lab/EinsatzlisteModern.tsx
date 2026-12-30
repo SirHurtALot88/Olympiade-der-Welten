@@ -117,6 +117,7 @@ import { saisonAnzeige } from "@/lib/season/season-label";
 import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
 import { leseSeitenWert } from "@/lib/foundation/seiten-stand";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 type Props = LineupNewLookProps;
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
@@ -614,7 +615,7 @@ export default function EinsatzlisteModern(props: Props) {
     for (const s of SEITEN) {
       const seiteSchaetzung = seiten[s];
       if (!paarSeiten[s] || !seiteSchaetzung) continue;
-      const rollen = resolveSlotRolesForDiscipline(seiteSchaetzung.disciplineId, null, slotsJeSeite[s].length);
+      const rollen = resolveSlotRolesForDiscipline(seiteSchaetzung.disciplineId, null, slotsJeSeite[s].length, matrixStandFuer(gs));
       const eigene = slotsJeSeite[s].map((slot) => {
         const karte = selections[slot.key] ? rosterCardByActivePlayerId.get(selections[slot.key]!) : null;
         const player = karte ? gs.players.find((x) => x.id === karte.id) : null;
