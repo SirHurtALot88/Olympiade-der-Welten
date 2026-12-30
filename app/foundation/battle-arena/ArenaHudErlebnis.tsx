@@ -615,6 +615,8 @@ export default function ArenaHudErlebnis({
   const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
   const gemeldetRef = useRef(new Map<string, HudZustand>());
   const gezeigtRef = useRef(0); // Einblender in diesem Spiel
+  // Mauersturm (30.12.): je Spieler höchstens ein Einblender im Spiel, und nie zwei kurz hintereinander.
+  const mauerEinblRef = useRef<{ wer: Set<string>; zuletzt: number }>({ wer: new Set(), zuletzt: 0 });
   const letzteSignatur = useRef("");
   const letzterFortschritt = useRef(0);
 
@@ -1047,7 +1049,7 @@ export default function ArenaHudErlebnis({
   useEffect(() => {
     erwartungCache.current.clear();
     verlaufRef.current.clear();
-    gemeldetRef.current.clear(); gezeigtRef.current = 0;
+    gemeldetRef.current.clear(); gezeigtRef.current = 0; mauerEinblRef.current = { wer: new Set(), zuletzt: 0 };
   }, [disc, playerCount, ppSkala, regel, dauerFaktor, tagesFaktor, tagQuantile]);
   const erwartungFuer = useCallback(
     (eignung: number | null, torwart: boolean) => {
@@ -1326,8 +1328,12 @@ export default function ArenaHudErlebnis({
         // Manche Disziplinen begrenzen die Einblender je Spiel (Motor: cv.dataset.einblenderMax; Wettessen 2).
         const daten = document.getElementById("cv")?.dataset;
         const hoechstens = Number(daten?.einblenderMax ?? Infinity);
-        if (stand.laeuft && !daten?.duellTafel && gezeigtRef.current < hoechstens) {
+        const mauer = mauerEinblRef.current;
+        const mauerZu = stand.climbingFormat === "mauersturm" && (mauer.wer.has(x.key) || Date.now() - mauer.zuletzt < 12000);
+        if (stand.laeuft && !daten?.duellTafel && gezeigtRef.current < hoechstens && !mauerZu) {
           gezeigtRef.current += 1;
+          mauer.wer.add(x.key);
+          mauer.zuletzt = Date.now();
           setEinblender({ key: x.key, zustand: x.zustand, bis: Date.now() + 2800, impact: x.impact, delta: x.delta });
         }
       } else if (x.zustand !== "fire" && x.zustand !== "kalt") gemeldetRef.current.delete(x.key);
