@@ -17663,7 +17663,7 @@ function hypot(...werte) {
         // Feldpositionswert. Ausserhalb von Football immer 0 und ungelesen.
         epa:0,
         x:0,y:0};
-      if(feldspielDisc==="hockey"||(feldspielDisc==="football"&&dsAn()))kontaktSpielerMap.set(spielerNeu,p); // 34-04, 33-04: Charakter, Attribute und Beziehungen fuer den Streit (WeakMap, kein Spielerfeld)
+      if(feldspielDisc==="hockey"||((feldspielDisc==="football"||feldspielDisc==="basketball")&&dsAn()))kontaktSpielerMap.set(spielerNeu,p); // 34-04, 33-04, 34-05: Charakter, Attribute und Beziehungen fuer den Streit (WeakMap, kein Spielerfeld)
       // BASKETBALL-REGEL "DEFENSE" (28.11.): Antizipation der Help Defense -- zweites Rezept auf denselben Attributen
       // (inkl. Slot-/Form-Aufschlag), in der WeakMap statt am Spielerobjekt (Fingerabdruck).
       if(bbR)bbDef(spielerNeu).antiz=mische({a:attr},bbR.antiz);
@@ -28380,10 +28380,10 @@ function hypot(...werte) {
   //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
   const BB_DS=Object.freeze({
     zuschauer:0.93,          // Zuschauersekunden je Spielsekunde (ZEIT_DEHNUNG.basketball)
-    haeufigkeit:0.04,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
+    haeufigkeit:0.06,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
     rangeleiAb:18, duellAb:36, duellLust:3, schutzFrueh:0.8,
     dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), abschirmen:3, duell:Object.freeze([6,8])}),
-    ruheS:25, duelleJeSpiel:1,
+    ruheS:18, duelleJeSpiel:1,
     foulAntwort:0.5, foulAntwortHart:0.75, hartM:2.6, sternAufschlag:0.2,
     ellbogen:0.09,           // je Rebound mit Gegnern Koerper an Koerper, mal Streitlust/50
     abstandM:1.3, duellAbstandM:2.0, schutzM:1.0, tempo:1.1,
@@ -106098,7 +106098,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // zusammenlaufen, sobald mehrere Kaempfer die Ansage uebernommen haben, und zwar schon
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
-    for(const u of U){
+    const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
+    for(const u of ohneLinien?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -106176,9 +106177,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
+    // <hash-aus> TDM-Duellsicht (82-09): Ringe und Pfeil des gezeigten Paars liegen unter den Figuren.
+    const duell=kr&&typeof tdmDuellSicht==="function"?tdmDuellSicht():null;
+    if(duell)tdmDuellBodenMarken(kr,duell);
+    // </hash-aus>
     // VERLETZUNG ALS MOMENT: solange die Meldung steht, werden Verursacher und Verletzter zuletzt gezeichnet (niemand verdeckt sie).
     const vm=tdmVmSteht(); let vmBild=null;
     let reihe=kr?kernTiefeSortiert(kr,U):U;
+    if(duell)reihe=reihe.filter(u=>u!==duell.a&&u!==duell.z).concat(reihe.filter(u=>u===duell.a||u===duell.z));   // das Paar zuletzt: niemand verdeckt es
     if(vm){ const vorn=[vm.a,vm.z].filter(u=>u&&!tdmStrafeAus.has(u)); reihe=reihe.filter(u=>!vorn.includes(u)).concat(vorn); }
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
@@ -106189,8 +106195,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,vm&&u===vm.z?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
+        if(duell)x+=tdmDuellVersatz(kr,duell,u);
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
@@ -106225,6 +106232,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
+      if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -106272,8 +106280,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Name UND Status ALS BLOCK nach unten, wenn diese Figur einer schon gezeichneten zu
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
-      const nameTxt=kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,c,kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
+      // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
+      const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
+      const nameTxt=imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
+      const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
@@ -106289,7 +106299,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
       const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
-      const statusTxt=u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
+      const statusTxt=imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
       const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
@@ -106311,6 +106321,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
+    if(duell)tdmDuellDunkel(kr,duell);
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -106367,7 +106378,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(l.aus)continue;
         ctx.globalAlpha=l.alpha;ctx.font=l.fontStr;
         if(kr&&l.hb){   // Schild: dunkle Plakette mit Rand in der Teamfarbe, damit die Kuerzel auf Sand, Blut und Sprites lesbar bleiben (TDM T4-Rest, 20.12.)
-          const pw=l.hb+2, ph=7.5;
+          const pw=l.hb+2, ph=duell&&l.zeile===0?11:7.5;
           ctx.save(); ctx.globalAlpha=Math.min(1,l.alpha*1.1); ctx.fillStyle="rgba(5,7,12,.9)";
           ctx.beginPath(); ctx.roundRect(l.x-pw,l.y-ph,pw*2,ph*2,3); ctx.fill();
           ctx.globalAlpha=l.alpha; ctx.lineWidth=1.5; ctx.strokeStyle=l.farbe; ctx.stroke(); ctx.restore();
@@ -106474,10 +106485,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     // <hash-aus> T1 (18.12.): Textblasen im TDM-Gedraenge begrenzen und ordnen (82-05); reine Anzeige, Hebel tdmTextblasen("alt") zeichnet wie bisher.
     const tbAn=tdmZeilen&&tdmTextblasenAktiv();
-    if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen);
+    const gefiltert=duell?floats.filter(f=>tdmDuellText(duell,f)):floats;   // Duellsicht: nur Texte des gezeigten Paars
+    const texte=tdmZeilen?tdmRufeBegrenzen(gefiltert):gefiltert;   // hoechstens ein Ruf (82-09)
+    if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen,texte);
     // </hash-aus>
     ctx.textAlign="center";
-    for(const f of floats){
+    for(const f of texte){
       // <hash-aus> T1: Text der geordneten Textblasen (82-05) zeichnen oder weglassen
       if(tbAn){ const tb=tdmTbInfo.get(f); if(tb){ if(!tb.weg)tdmTbZeichne(ctx,f,tb); continue; } }
       // </hash-aus>
@@ -106543,6 +106556,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
+    if(duell)tdmDuellKreuze(kr,duell);
+    if(kr&&tdmReplayAktiv()&&tdmReplay.respawn)tdmDuellBand();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
@@ -118060,7 +118075,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
         ctx.globalAlpha=1-a; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p1[0],p1[1],14+b*6,w-0.7,w+0.7); ctx.stroke();
         ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.6; for(let k=-1;k<=1;k++){ const q=w+k*0.45, r0=16+b*4, r1=r0+7+b*8; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(q)*r0,p1[1]+Math.sin(q)*r0); ctx.lineTo(p1[0]+Math.cos(q)*r1,p1[1]+Math.sin(q)*r1); ctx.stroke(); }
-      }else if(f.typ==="ziel"){
+      }else if(f.typ==="ziel"&&!(typeof tdmDuellSicht==="function"&&tdmDuellSicht())){
         // heller Zielstrich mit Pfeilspitze, Ring am neuen Ziel; blendet nach 0,9 s aus
         const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, b=Math.min(1,a/0.4);
         ctx.globalAlpha=Math.max(0,1-Math.max(0,(a-0.5)/0.5)); ctx.strokeStyle=f.farbe; ctx.lineWidth=3;
@@ -118477,6 +118492,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
+    if(typeof tdmDuellSicht==="function"&&tdmDuellSicht())return;   // 30.12.: im Duell zeigt der Pfeil am Boden (82-09), wer wen angreift
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
     // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
     // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).
@@ -119490,7 +119506,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // Aufruf aus kernBuehneBereit() (61-00) in jedem Bild: Regie-Schritt rechnen und die Kamera liefern. `basis` ist die Totale.
   function kernRegieKameraFuer(basis){
-    if(!basis||!tdmRegieAktiv()){ regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
+    if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
@@ -119501,11 +119517,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const n=[0,0]; for(const k of R.g.kaempfer)if(k.side<2)n[k.side]++; regieAnfang=n;
     }
     // Zwischenstand-Tafel und Spielende: Totale, nichts planen.
-    if(R.tafel>0||done){ regieZ=regieNeu(uhr); regieKam=null; return basis; }
+    if(R.tafel>0||done){ tdmDuellJetzt=null; regieZ=regieNeu(uhr); regieKam=null; return basis; }
     const sicht=tdmRegieSicht(basis);
     const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
+    if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    tdmDuellJetzt=null;
     regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
     const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;
     if(k.naehe==="weit"){ regieKam=null; return basis; }
@@ -119521,7 +119540,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
 
   // Das kleine Fenster (Bild im Bild): Boden und Figuren um das zweitwichtigste Geschehen, in den Rahmen, den das HUD angibt. Nach allem anderen gezeichnet (Aufruf am Ende von draw()).
   function kernRegieOben(basisOderAbgeleitet){
-    if(!regieZ||!regieFensterRect||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
+    if(!regieZ||!regieFensterRect||tdmDuellJetzt||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
     const basis=kernKameraSpeicher&&kernKameraSpeicher.kr; if(!basis)return;
     const r=regieFensterRect, x=Math.round(r.x*W), y=Math.round(r.y*H), bw=Math.round(r.b*W), bh=Math.round(r.h*H);
     if(!(bw>20&&bh>12))return;
@@ -119594,6 +119613,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       regie:{einstellung:nm(ak.naehe),ortName:ak.ortName,text:ak.text,grund:ak.grund,etiketten:ak.etiketten.slice(),wichtigkeit:ak.wichtigkeit},
       ansage:z.ansage?{inSek:Math.max(0,z.geplant.cutZeit-regieUhr),text:z.ansage.text,naehe:z.ansage.naehe}:null,
       fenster:fk(z.fensterAus),
+      duell:tdmDuellStand(), duellModus:ak.art==="duell",
       karte:tdmRegieKarte(basis),
       kartenText:KERN_BUEHNEN.tdm.breite+" × "+KERN_BUEHNEN.tdm.tiefe+" m · "+nm(k.naehe).toLowerCase()
     };
@@ -119623,6 +119643,176 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
+  // </hash-aus>
+  // <hash-aus> TDM-DUELLSICHT (30.12., Chris: "weniger hektisch"): reine Anzeige (Kameraplan, Marken, Satz); kein rr(), kein Feld an Kaempfer- oder Einheitenobjekten.
+  // ==================== TDM: EIN DUELL NACH DEM ANDEREN ====================
+  // Die Kamera bleibt bei EINEM Paar (Angreifer und Ziel), mindestens rund 4,5 s, in derselben Naehe. Nur diese zwei tragen Namen (Gold = greift an, Rot = Ziel),
+  // der Rest des Bildes ist abgedunkelt, unten steht ein Satz. Der Plan kommt aus dem vorab gerechneten Gefecht (Ereignisstrom der Regie, 82-04): Uhr in Zuschauersekunden.
+  // Rueckweg: ?tdmregie=alt (die alte Regie mit Wichtigkeit und kleinem Fenster).
+  const TDM_DUELL=Object.freeze({
+    vorSek:5.0,       // so lange vor dem entscheidenden Ereignis darf das Paar ins Bild
+    mindestVorSek:2.7,// mindestens so lange davor (sonst sieht man die Annaeherung nicht)
+    nachSek:1.8,      // so lange bleibt das Paar nach dem Ereignis stehen
+    wahlSek:1.5,      // unter den Ereignissen kurz nach dem ersten gewinnt das wichtigere
+    totzone:0.7,      // Bodenmeter: kleinere Bewegungen des Paars verschieben die Kamera nicht
+    fahrtRate:2.4,    // Kamerafahrt je Sekunde (Anteil des Restwegs)
+  });
+  const TDM_DUELL_RANG=Object.freeze({verletzung:3,"foul-gelb":3,"foul-zeit":3,"foul-rot":3,ko:2,falle:2,schwachstelle:1,taumeln:1});
+  const tdmDuellAlt=typeof location!=="undefined"&&/[?&]tdmregie=alt(&|$)/.test(location.search||"");
+
+  // Reine Funktion: Ereignisse (wie aus tdmRegieEreignisseAus) -> Abschnitte {von, bis, zeit, a, z, spanne, text, id}, zeitlich geordnet und ohne Ueberlappung.
+  function tdmDuellPlan(ereignisse){
+    const anker=(ereignisse||[]).filter(e=>e.meta&&TDM_DUELL_RANG[e.meta.typ]&&e.ort&&e.ort.figuren&&e.ort.figuren.length===2&&e.ort.figuren[0]!==e.ort.figuren[1])
+      .slice().sort((p,q)=>p.zeit-q.zeit);
+    const plan=[]; let ende=-1e9;
+    for(;;){
+      const erstes=anker.find(e=>e.zeit>=ende+TDM_DUELL.mindestVorSek);
+      if(!erstes)break;
+      let wahl=erstes;
+      for(const e of anker)if(e.zeit>erstes.zeit&&e.zeit<=erstes.zeit+TDM_DUELL.wahlSek&&TDM_DUELL_RANG[e.meta.typ]>TDM_DUELL_RANG[wahl.meta.typ])wahl=e;
+      const von=Math.max(ende,wahl.zeit-TDM_DUELL.vorSek), bis=wahl.zeit+TDM_DUELL.nachSek;
+      plan.push({von,bis,zeit:wahl.zeit,a:wahl.ort.figuren[0],z:wahl.ort.figuren[1],spanne:wahl.ort.spanne,text:wahl.text,ortName:wahl.ortName,id:wahl.id});
+      ende=bis;
+    }
+    return plan;
+  }
+  // Der Abschnitt zur Uhrzeit: der letzte begonnene (in einer Luecke bleibt das Bild beim vorigen Paar), null vor dem ersten.
+  function tdmDuellBei(plan,uhr){
+    let r=null;
+    for(const s of plan){ if(s.von>uhr)break; r=s; }
+    return r;
+  }
+
+  // Gezeigtes Paar dieses Bildes (gesetzt von kernRegieKameraFuer): null heisst Totale ohne Marken.
+  let tdmDuellJetzt=null;
+  function tdmDuellSicht(){
+    const d=tdmDuellJetzt; if(!d||disc!=="tdm")return null;
+    const a=U[d.seg.a], z=U[d.seg.z];
+    // Wer gefallen ist, geht zum Tor zurueck: fuer Bild und Kamera zaehlt dann die Stelle, an der er zuletzt stand.
+    return a&&z?{a,z,seg:d.seg,halt:d,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
+  }
+  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Persoenlichkeits- und Statuswoerter nicht.
+  function tdmDuellText(d,f){
+    if(f._schiri||f.ansage)return true;
+    if(f.ruf)return f.ruf===d.a||f.ruf===d.z;
+    if(!f.crit&&!/^[−+-]?\d/.test(f.txt))return false;
+    const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
+    return nah(d.pa)||nah(d.pz);
+  }
+  // HOECHSTENS EIN RUF zur gleichen Zeit, und derselbe Wortlaut nicht gleich noch einmal. Nur die Anzeige: die Texte selbst bleiben, sie werden hier nur nicht gezeigt.
+  const TDM_RUF_PAUSE_MS=9000;
+  let tdmRufAktiv=null;
+  const tdmRufWeg=new WeakSet(), tdmRufZuletzt=new Map();   // Ruf-Text -> bis wann gesperrt
+  function tdmRufeBegrenzen(liste){
+    const ms=jetztMs();
+    if(tdmRufAktiv&&(tdmRufAktiv.life<=0.05||liste.indexOf(tdmRufAktiv)<0))tdmRufAktiv=null;
+    return liste.filter(f=>{
+      if(!f.ruf)return true;
+      if(f===tdmRufAktiv){ tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
+      if(tdmRufWeg.has(f))return false;
+      if(!tdmRufAktiv&&!(tdmRufZuletzt.get(f.txt)>ms)){ tdmRufAktiv=f; tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
+      tdmRufWeg.add(f); return false;
+    });
+  }
+  // AUSEINANDERRUECKEN: stehen die beiden im Bild voreinander, werden sie seitlich um das Fehlende auseinandergeschoben (nur Bild, die Rechnung bleibt). Die Seite wird je Abschnitt festgehalten, damit nichts springt.
+  function tdmDuellVersatz(kr,d,u){
+    const i=u===d.a?0:u===d.z?1:-1; if(i<0)return 0;
+    if(d.a.down||d.z.down)return 0;
+    const pa=kernKoerper(kr,d.pa.x,d.pa.y), pz=kernKoerper(kr,d.pz.x,d.pz.y), breit=kr.ringRx*3.4, hoch=kr.ringRx*5;
+    const dx=pz[0]-pa[0], dy=Math.abs(pz[1]-pa[1]);
+    if(Math.abs(dx)>=breit||dy>=hoch)return 0;
+    if(!d.halt.seite)d.halt.seite=dx<0?-1:1;
+    const fehlt=Math.max(0,breit-dx*d.halt.seite)*Math.min(1,(hoch-dy)/(hoch*0.35));
+    return (i===1?1:-1)*d.halt.seite*fehlt/2;
+  }
+  // SATZ UND SCHILDER IM SELBEN BILD: die Engine schreibt das Duell-Band (ArenaHudRegie) selbst, im selben draw() wie die Namen.
+  function tdmDuellBand(){
+    if(typeof document==="undefined"||!document.querySelector)return;
+    const el=document.querySelector('[data-testid="arena-regie-duell"]'); if(!el)return;
+    const d=tdmDuellStand(), sig=d?d.angreifer+"|"+d.ziel+"|"+d.satz:"";
+    el.style.visibility=d?"visible":"hidden";
+    if(el.dataset.sig===sig)return;
+    el.dataset.sig=sig; el.classList.toggle("entschieden",!!(d&&d.entschieden));
+    const setze=(id,text)=>{ const k=el.querySelector('[data-testid="'+id+'"]'); if(k)k.textContent=text; };
+    setze("arena-regie-angreifer",d?d.angreifer:""); setze("arena-regie-ziel",d?d.ziel:""); setze("arena-regie-text",d?d.satz:"");
+  }
+  const TDM_DUELL_GOLD="#ffd45a", TDM_DUELL_ROT="#ff5d4f";
+  // Unter den Figuren: Ringe am Boden und ein Pfeil vom Angreifer zum Ziel.
+  function tdmDuellBodenMarken(kr,d){
+    const pa=kernPunkt(kr,d.pa.x,d.pa.y), pz=kernPunkt(kr,d.pz.x,d.pz.y), rx=kr.ringRx*1.45, ry=kr.ringRy*1.45;
+    pa[0]+=tdmDuellVersatz(kr,d,d.a); pz[0]+=tdmDuellVersatz(kr,d,d.z);
+    ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
+    const ring=(p,farbe)=>{ ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,6.283); ctx.fillStyle=farbe; ctx.globalAlpha=.22; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle="rgba(8,10,14,.8)"; ctx.lineWidth=6; ctx.stroke(); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.stroke(); };
+    ring(pa,TDM_DUELL_GOLD); ring(pz,TDM_DUELL_ROT);
+    const dx=pz[0]-pa[0], dy=pz[1]-pa[1], len=Math.hypot(dx,dy), frei=rx*1.1;
+    if(len>2*frei+12&&!d.a.down){
+      const ux=dx/len, uy=dy/len, x0=pa[0]+ux*frei, y0=pa[1]+uy*frei, x1=pz[0]-ux*frei, y1=pz[1]-uy*frei;
+      const strich=(farbe,breite)=>{ ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.moveTo(x1-ux*14-uy*10,y1-uy*14+ux*10); ctx.lineTo(x1,y1); ctx.lineTo(x1-ux*14+uy*10,y1-uy*14-ux*10); ctx.stroke(); };
+      strich("rgba(8,10,14,.8)",8); strich(TDM_DUELL_GOLD,4);
+    }
+    ctx.restore();
+  }
+  // Ueber den Figuren, unter den Namen: alles ausserhalb des Paars wird dunkler.
+  function tdmDuellDunkel(kr,d){
+    const pa=kernKoerper(kr,d.pa.x,d.pa.y), pz=kernKoerper(kr,d.pz.x,d.pz.y);
+    const mx=(pa[0]+pz[0])/2, my=(pa[1]+pz[1])/2, r0=Math.hypot(pz[0]-pa[0],pz[1]-pa[1])/2+75*kr.fig, r1=r0+110*kr.fig;
+    const g=ctx.createRadialGradient(mx,my,r0,mx,my,r1);
+    g.addColorStop(0,"rgba(4,6,10,0)"); g.addColorStop(1,"rgba(4,6,10,.5)");
+    ctx.save(); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); ctx.restore();
+  }
+  // Ueber allem: wer im Duell gefallen ist, bekommt an seiner Fallstelle ein Kreuz mit Namen (die Figur selbst ist schon auf dem Weg zum Tor).
+  function tdmDuellKreuze(kr,d){
+    for(const [u,o,farbe] of [[d.a,d.pa,TDM_DUELL_GOLD],[d.z,d.pz,TDM_DUELL_ROT]]){
+      if(!u.down||o===u)continue;
+      const p=kernKoerper(kr,o.x,o.y), g=Math.max(14,13*kr.fig);
+      ctx.save(); ctx.lineCap="round";
+      for(const [f,b] of [["rgba(8,10,14,.9)",11],[farbe,6]]){ ctx.strokeStyle=f; ctx.lineWidth=b; ctx.beginPath(); ctx.moveTo(p[0]-g,p[1]-g); ctx.lineTo(p[0]+g,p[1]+g); ctx.moveTo(p[0]+g,p[1]-g); ctx.lineTo(p[0]-g,p[1]+g); ctx.stroke(); }
+      ctx.font="400 17px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineWidth=4; ctx.strokeStyle="rgba(8,10,14,.9)"; ctx.lineJoin="round";
+      const t=u.n+" ist raus"; ctx.strokeText(t,p[0],p[1]+g+16); ctx.fillStyle=farbe; ctx.fillText(t,p[0],p[1]+g+16);
+      ctx.restore();
+    }
+  }
+  // Lesesonde fuers HUD (ueber tdmRegieStand): wer gegen wen, ein Satz. Vor dem Ereignis wird nur angesagt, der Ausgang kommt erst, wenn er faellt.
+  function tdmDuellStand(){
+    const d=tdmDuellSicht(); if(!d)return null;
+    const gefallen=regieUhr>=d.seg.zeit;
+    return {angreifer:d.a.n, ziel:d.z.n, angreiferSeite:d.a.side, zielSeite:d.z.side, entschieden:gefallen, satz:gefallen?d.seg.text:d.a.n+" greift "+d.z.n+" an"};
+  }
+
+  // Kamera des Duells: Ergebnis ist die abgeleitete Kamera oder die Totale `basis`. Zustand: regieDuell (Plan je Gefecht) und regieKam (Mitte) in 82-04.
+  let tdmDuellGefecht=null, tdmDuellAbschnitte=[];
+  function tdmDuellKamera(basis,uhr,dtU,knapp){
+    if(tdmDuellGefecht!==regieEv){ tdmDuellGefecht=regieEv; tdmDuellAbschnitte=tdmDuellPlan(regieEv); }
+    const seg=tdmDuellBei(tdmDuellAbschnitte,uhr), a=seg&&U[seg.a], z=seg&&U[seg.z];
+    const alt=tdmDuellJetzt&&seg&&tdmDuellJetzt.seg===seg?tdmDuellJetzt.ort:[null,null];
+    tdmDuellJetzt=seg&&a&&z?{seg,ort:[a.down?alt[0]:{x:a.x,y:a.y},z.down?alt[1]:{x:z.x,y:z.y}]}:null;
+    const zoom=REGIE_NAEHEN.mittel.zoom, sicht=tdmRegieSicht(basis).mittel*REGIE_REGELN.fahrtAnteil;
+    // Totale: vor dem ersten Duell, beim knappen Ende und wenn die beiden nicht in ein Bild passen (Fernschuss).
+    const weit=!tdmDuellJetzt||knapp||(seg.spanne!=null&&seg.spanne/2>sicht);
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    let gx=b.breite/2, gy=b.tiefe/2;
+    if(tdmDuellJetzt){
+      // Mitte zwischen beiden; ist einer noch weit weg (laeuft an, wartet am Tor), bleibt die Kamera beim Ziel.
+      const pa=a.down&&tdmDuellJetzt.ort[0]?tdmDuellJetzt.ort[0]:a, pz=z.down&&tdmDuellJetzt.ort[1]?tdmDuellJetzt.ort[1]:z;
+      const weg=Math.hypot((pa.x-pz.x)*mx,(pa.y-pz.y)*my)/2>sicht;
+      gx=weg?pz.x*mx:(pa.x+pz.x)/2*mx; gy=weg?pz.y*my:(pa.y+pz.y)/2*my;
+      const ni=b.innen||0; gx=Math.max(ni,Math.min(b.breite-ni,gx)); gy=Math.max(ni,Math.min(b.tiefe-ni,gy));
+    }
+    const ziel=tdmDuellJetzt?{gx,gy,figuren:[seg.a,seg.z]}:null, naehe=weit?"weit":"mittel";
+    const text=tdmDuellJetzt?seg.text:"Lage im Überblick";
+    regieZ={aktuell:{naehe,ziel,text,grund:text,ortName:tdmDuellJetzt?seg.ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:tdmDuellJetzt?seg.id:null,seit:tdmDuellJetzt?seg.von:uhr,art:"duell"},
+      letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe,ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
+    if(weit){ regieKam=null; return basis; }
+    if(!regieKam||regieKam.id==null||(regieKam.id!==seg.id&&Math.hypot(gx-regieKam.gx,gy-regieKam.gy)>sicht)){ regieKam={naehe,gx,gy,id:seg.id,sx:gx,sy:gy}; }   // weit entfernt: ein Schnitt
+    else{
+      // Totzone: das Sollziel rueckt erst nach, wenn das Paar sich spuerbar bewegt; dann faehrt die Kamera weich hin.
+      if(regieKam.id!==seg.id||Math.hypot(gx-regieKam.sx,gy-regieKam.sy)>TDM_DUELL.totzone){ regieKam.sx=gx; regieKam.sy=gy; regieKam.id=seg.id; }
+      const q=1-Math.exp(-dtU*TDM_DUELL.fahrtRate);
+      regieKam.gx+=(regieKam.sx-regieKam.gx)*q; regieKam.gy+=(regieKam.sy-regieKam.gy)*q;
+    }
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);   // etwas ueber der Mitte: das untere Namensschild bleibt ueber dem Satzkasten
+    return regieKrAbgeleitet;
+  }
   // </hash-aus>
   // ===================================================================================
   // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
@@ -120298,7 +120488,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return aus;
   }
-  function tdmTbBild(kr,cx,namen){
+  function tdmTbBild(kr,cx,namen,liste){
+    const texte=liste||floats;
     const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
       if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
@@ -120307,8 +120498,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const r of tdmTbTafelHind())hind.push(r);   // T6/T7 (20.12.): Einblender-Tafeln (First Blood, Stand, Uhr) sind Hindernisse, Texte stehen nie darunter
     hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
-    tdmTbPlan(floats,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
-    tdmTbPlakettenSammeln(floats);
+    tdmTbPlan(texte,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
+    tdmTbPlakettenSammeln(texte);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
   // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).

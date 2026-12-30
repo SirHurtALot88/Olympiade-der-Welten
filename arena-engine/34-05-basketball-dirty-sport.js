@@ -12,10 +12,10 @@
   //  - IMPACT: wer stoert oder einen Stoss abwehrt, bekommt das erwartbar Verhinderte (nach der Eignung des Gegners) in seinen Wert.
   const BB_DS=Object.freeze({
     zuschauer:0.93,          // Zuschauersekunden je Spielsekunde (ZEIT_DEHNUNG.basketball)
-    haeufigkeit:0.04,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
+    haeufigkeit:0.06,        // wie oft einer von sich aus Streit sucht (Foul und Rebound sind die Hauptanlaesse)
     rangeleiAb:18, duellAb:36, duellLust:3, schutzFrueh:0.8,
     dauer:Object.freeze({rangelei:Object.freeze([2.5,4]), abschirmen:3, duell:Object.freeze([6,8])}),
-    ruheS:25, duelleJeSpiel:1,
+    ruheS:18, duelleJeSpiel:1,
     foulAntwort:0.5, foulAntwortHart:0.75, hartM:2.6, sternAufschlag:0.2,
     ellbogen:0.09,           // je Rebound mit Gegnern Koerper an Koerper, mal Streitlust/50
     abstandM:1.3, duellAbstandM:2.0, schutzM:1.0, tempo:1.1,

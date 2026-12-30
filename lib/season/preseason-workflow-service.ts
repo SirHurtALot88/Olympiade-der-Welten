@@ -1,4 +1,5 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { buchePraegungSaisonende } from "@/lib/persoenlichkeit/praegung";
 import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
 import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
@@ -604,7 +605,15 @@ function buildNextSeasonGameState(
   }
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): normalerweise lief es schon im Schritt Spielerentwicklung des Assistenten (idempotent ueber das Buch). Wer den Saisonwechsel
   // ohne den Assistenten erreicht (Sim, Schnellpfad), bekommt es hier nachgeholt, VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert). Ohne Regel dieselbe Referenz.
-  const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, inputSaveVorKarriereEnde.gameState);
+  // PRAEGUNG (30.12.): lief normalerweise im Assistenten (idempotent); wer ihn ueberspringt, bekommt sie hier, VOR Karriereende und Vertrags-Tick.
+  // Ein Fehler sperrt den Saisonstart nicht: dann geht es mit dem unveraenderten Stand weiter.
+  let gameStateGepraegt = inputSaveVorKarriereEnde.gameState;
+  try {
+    gameStateGepraegt = buchePraegungSaisonende(inputSaveVorKarriereEnde.gameState);
+  } catch (error) {
+    console.warn(`praegung_failed:${error instanceof Error ? error.message : "unknown"}`);
+  }
+  const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, gameStateGepraegt);
   const inputSave: PersistedSaveGame =
     gameStateMitKarriereEnden === inputSaveVorKarriereEnde.gameState ? inputSaveVorKarriereEnde : { ...inputSaveVorKarriereEnde, gameState: gameStateMitKarriereEnden };
   // KERN DES SAISON-LOOPS: Vertragsalterung GENAU EINMAL pro echtem Saisonübergang anwenden. Der Tick
