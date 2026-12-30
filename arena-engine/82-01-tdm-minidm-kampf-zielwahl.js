@@ -685,7 +685,7 @@
   // wer seinen Platz erreicht hat (`x.reicht`) -- sonst laeuft er an. Setzt k.x/k.y.
   // T1a: der Ort, an dem ein Fliehender nach SEINEM Schritt dieses Taktes steht (hoechstens `schritt`, ausser Atem 25 % weniger) -- dorthin laeuft sein Verfolger, nicht zum alten Platz.
   function kzwFliehOrt(k,alt,neuOrt,K){
-    const a=alt.get(k), z=neuOrt.get(k)||a, dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy), sch=KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt, f=dd>sch?sch/dd:1;
+    const a=alt.get(k), z=neuOrt.get(k)||a, dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy), sch=(KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt)*tdmTempoFaktor(k), f=dd>sch?sch/dd:1;
     return {x:a.x+dx*f, y:a.y+dy*f};
   }
   function kzwBewegen(art,angriffe,alle,koerper,verh){
@@ -814,7 +814,7 @@
       if(k.raus)continue;
       const z=neuOrt.get(k)||alt.get(k); platz.set(k,z);
       const a=alt.get(k), dx=z.x-a.x, dy=z.y-a.y, dd=Math.hypot(dx,dy);
-      const sch=KZW_PUSTE_AN&&KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt;   // K3: ausser Atem = 25 % langsamer
+      const sch=(KZW_PUSTE_AN&&KZW_PUSTE_LEER.has(k)?K.schritt*(1-KZW_PUSTE.malus):K.schritt)*tdmTempoFaktor(k);   // K3: ausser Atem = 25 % langsamer; TDM-Lauftempo (82-11)
       const f=dd>sch?sch/dd:1;
       k.x=a.x+dx*f; k.y=a.y+dy*f;
     }

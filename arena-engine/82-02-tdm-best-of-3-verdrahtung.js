@@ -48,7 +48,7 @@
     const kanal=kanalMit(dvGrund), weg=kanalMit(dvWeg);
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
     const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
-    return {
+    const kf={
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
       wucht:P.wucht*klemme(1+kanal(H.wucht,["power","torment"]),0.2,3),
@@ -65,6 +65,8 @@
       raus:false, rausTakt:null, atemWeg:false, wert:0,
       st:{treffer:0, schlaege:0, wucht:0, kos:0, schwachstellen:0}
     };
+    tdmTempoSetzen(kf,attr);
+    return kf;
   }
 
   // ARENA-KERN, SCHRITT P1 (13.12., docs/design/tdm-benchmark-bau-13-12.md): JEDES TDM-Ereignis traegt eine WICHTIGKEIT (1 bis 10) und ETIKETTEN (Woerter).
@@ -604,8 +606,9 @@
         for(const x of angriffe){
           const A=x.A, z=kpZ(A), taumelt=steht(A), o=vorOrt.get(A), d=Math.hypot(A.x-o.x,A.y-o.y);
           let kost=0;
+          const schrA=schr*tdmTempoFaktor(A);
           if(!taumelt){
-            if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schr))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schr)kost=KK.kosten.lauf;
+            if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schrA))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schrA)kost=KK.kosten.lauf;
             if(x.reicht&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
           }
           const reg=KK.ruhe.grund+KK.ruhe.spanne*z.ar/100;
