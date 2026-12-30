@@ -58198,7 +58198,9 @@ function hypot(...werte) {
         if(ruhig&&sl.typ==="lob"){ const m=tiP(kr,(sl.von.x+sl.ziel.x)/2,(sl.von.y+sl.ziel.y)/2,0); pts.push([m[0],m[1]-TI_RL.bogen.lob-20]); }
       }
       const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
-      const oben=tiRgOben()+10, unten=tiRgUnten();
+      // Unter der Tafel beginnt das freie Bild: Ansage (mit Lueckenzeile 104 px) und Ergebnis (76 px) sind hoch, waehrend des Ballwechsels bleibt nur die schmale Zeile.
+      const tafel=!laeuft?(rg.luecke?104:76):t>=pl.tEnt?76:28;
+      const oben=tiRgOben()+tafel+14, unten=tiRgUnten();
       zz=tiK(Math.min(W*0.8/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)/Math.max(1,Math.max(...ys)-Math.min(...ys))),0.72,laeuft?1.65:1);
       zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
     }
