@@ -262,6 +262,7 @@ const block = [
   battlefieldSlotsJeKBlock(),
   matrixTauschBlock("speed-tdm", "MATRIX_SPEED_TDM"),
   matrixTauschBlock("tdm-power", "MATRIX_TDM_POWER"),
+  matrixTauschBlock("max30", "MATRIX_MAX30"),
   MARKER_ZU,
 ].join("\n");
 
