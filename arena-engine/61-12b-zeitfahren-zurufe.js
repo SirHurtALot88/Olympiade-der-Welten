@@ -214,6 +214,14 @@
     return LAEUFER.some(v=>{ const m=zrMarke(v); return m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)&&Math.abs(v.pos-u.pos)*zfRfL()<=8; });
   }
   // Bild (61-12 zfRfSchattenAlle): in jeder Etappe; Zeichnung aus dem Kern, Fusspunkt und Etikett-Platz aus der Iso-Welt
+  // Folge-Wort fest ueber dem Namen: nur dem Namensschild ausweichen, nie seitlich (grosse Meldekaesten zaehlen nicht)
+  function zfZwUeberName(x,y,fh,w,h){
+    const bx=Math.max(w/2+2,Math.min(W-w/2-2,x));
+    const namen=zfEtik.filter(o=>bx>o.x0&&bx<o.x1&&o.y1-o.y0<fh*0.6&&o.y1>y-fh*1.9&&o.y0<y-fh*0.8);
+    const oben=Math.max(0,Math.min(y-fh*1.18-h,...namen.map(o=>o.y0-2-h)));
+    zfEtik.push({x0:bx-w/2,x1:bx+w/2,y0:oben,y1:oben+h});
+    return {x:bx,y:oben+h/2};
+  }
   function zfZrZeichnen(liste){
     if(disc!=="time-trial"||!zrAn()||stumm)return;
     for(const e of liste){
@@ -224,10 +232,12 @@
       const zw=s&&s.zw, art=rutsch?"risiko":(frisch?m.befehl:dauer);
       // Folge des Rufs: solange sie frisch ist, steht ihr Wort an der Figur (gruen = gewonnen, rot = bezahlt)
       const folge=zw&&zw.gemeldet&&rennT>=Math.max(zw.t0,zw.ab)&&rennT<Math.max(zw.t0,zw.ab)+zfSimVon(5);
+      // nach einem verlorenen Ruf kein Dauerschild dieses Rufs (ein blaues "IM FELD" liest sich sonst wie ein Erfolg)
+      if(zw&&!zw.gut&&!folge&&!frisch&&!rutsch&&m&&m.befehl===art&&zw.t0>=m.t)continue;
       const mk=folge?[zw.wort,zw.gut?"#6ee182":"#ff5a4d"]:ZF_ZR_MARKE[art]; if(!mk)continue;
       const fh=52.5*sk, gehoert=!frisch||rutsch||m.hoert;
       zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch&&!folge?"RUTSCHT":(gehoert?mk[0]:"HÖRT NICHT"),frisch:!!frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
-        etikett:(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+        etikett:folge&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh)?(w,h)=>zfZwUeberName(x,y,fh,w,h):(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
     }
   }
   // Regie (64-06): kurz nach einem Ruf gehoert die Kamera dem Gerufenen (bei "Opfere dich" mit dem Kapitaen)
