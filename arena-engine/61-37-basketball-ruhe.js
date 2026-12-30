@@ -89,7 +89,7 @@
   const bbRuheTippPaar=()=>[...bbRuheTippPlanJetzt()].filter(e=>e[1].springer).map(e=>e[0]);
 
   // ---- Stellung: ruhige Anzeige-Position je Figur ----------------------------------------------------------------------------------------
-  const bbRuheOrt=new WeakMap();
+  let bbRuheOrt=new WeakMap();
   // Wer gerade handelt, steht an seiner gerechneten Stelle (Ballfuehrer samt nahem Verteidiger, Passempfaenger, Zweikampf, loser Ball).
   function bbRuheGebunden(u){
     if(fsLive.phase!=="laufend")return true;
@@ -200,6 +200,11 @@
     if(bbRuheTipp()){ const p=bbRuheTippPlanJetzt().get(u); return p&&p.springer?0.9*bbRuheHuegel((bbRuheTippZeit()-0.35)/0.4):0; }
     if(!bbRuheLaeuft()||u!==bbRuhe.decker||bbRuhe.finte!=="wurf")return 0;
     return 0.55*bbRuheHuegel((bbRuheFinteP()-0.25)/0.55);
+  }
+  // Nach einem Sprung des Best-of (71-09): den laufenden Halt und die gefilterten Stellungen verwerfen, nichts Altes nachspielen.
+  function bbRuheVergessen(){
+    bbRuhe=null; bbRuheOrt=new WeakMap();
+    bbRuheMerk=fsLive?{live:fsLive,t:fsT,traeger:fsLive.ball.traeger,seite:fsLive.amBall,n:2,besitz:0,tipp:true}:null;
   }
   // Wort an der Figur, damit die Finte lesbar ist.
   function bbRuheWort(){
