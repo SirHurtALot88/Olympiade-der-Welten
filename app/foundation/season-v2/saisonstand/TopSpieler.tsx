@@ -21,7 +21,6 @@ export default function TopSpieler({
   ctx,
   gameState,
   ownTeamId,
-  vorschau = [],
   schmal = false,
   onSpieler,
   onBestenliste,
@@ -29,8 +28,6 @@ export default function TopSpieler({
   ctx: SaisonKontext;
   gameState: GameState;
   ownTeamId: string | null;
-  /** Playoff-Paarungen nach heutigem Stand. */
-  vorschau?: readonly string[];
   /** Schmale rechte Spalte (Matrix, Verlauf): ohne Form und beste Disziplin, damit die Namen ganz bleiben. */
   schmal?: boolean;
   onSpieler: (playerId: string) => void;
@@ -81,11 +78,6 @@ export default function TopSpieler({
           {onBestenliste ? <button type="button" onClick={onBestenliste} data-testid="ssn-top-bestenliste" title="Zur Bestenliste">{titel} ›</button> : titel}
         </h2>
         <small>{vorSaison ? `Liga ${ctx.liga} · nach Kaderwerten, noch kein Spieltag` : `Liga ${ctx.liga} · Player Points der Saison`}</small>
-        {vorschau.length > 0 ? (
-          <Tz className="ssn-schild" inhalt={<TipInhalt titel="Playoff nach heutigem Stand" zeilen={vorschau.map((t, i) => ({ l: `Duell ${i + 1}`, w: t }))} fuss="Best of 3 nach dem letzten Spieltag." />} ausrichtung="rechts">
-            Playoff heute
-          </Tz>
-        ) : null}
       </header>
       <div className="ssn-topsp" style={{ "--sp": spalten.map((s) => s.breite).join(" ") } as CSSProperties}>
         {[zeilen.slice(0, haelfte), zeilen.slice(haelfte)].map((haelfteZeilen, h) => (
