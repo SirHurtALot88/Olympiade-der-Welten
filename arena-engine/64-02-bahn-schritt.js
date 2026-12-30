@@ -14,6 +14,7 @@
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
     if(zfElNachlauf(dt))return;   // 20.12. (61-12, Stempel zeitfahrenEtappenLaenge): ist die Spitze im Ziel, wird der Rest des Felds mit denselben Schritten zu Ende gerechnet (sonst false)
     rennT+=dt;
+    if(BA().spurt)spurtDrgSchritt(dt);   // 64-07: gerechnete Querlage und Draengeln (ohne Stempel sofort zurueck)
     zfRfR6Schritt(dt);   // R6 (61-12): Angriffe, Mitgehen, Nachjagen, Schlusssprint der Feld-Etappe (sonst sofort zurueck)
     zfRfR7Schritt(dt);   // R7 (61-12): Gruppen, Tempo-Angleichung im Hauptfeld, Fuehrungsarbeit und Abloesung (sonst sofort zurueck)
     // BAHN-KONTAKT (H4b): Begegnungen, Sperren und Wiedereinstiege des Zeitfahrens, nur mit Stempel (zfKoAn), s. 64-06.
@@ -92,6 +93,7 @@
       }
 
       u.v=tempoVon(u);
+      if(BA().spurt)u.v*=spurtDrgTempo(u);   // 64-07: laufende Bremse aus dem Draengeln (ohne Stempel immer 1)
       u.v*=zfVmTempo(u);   // 64-09: Ausgeschiedene und Verunglueckte stehen, sonst 1
       if(zfKoAn)u.v*=zfKoTempo(u);   // BAHN-KONTAKT: in der Sperre (Rausschub, Sturz, Hilfe) steht er bzw. laeuft gebremst
       // STAFFEL "MARKE UND ZUG": Zug-Bilanz des Angreifers (nur Buchhaltung/Anzeige), staffelZugBilanz() (64-03).
@@ -596,7 +598,7 @@
       // die Olympiade ist ein Vereinsspiel, und die Boxscore-Spalten sind seitenweise
       // gedacht. Beide Felder bleiben im Motor, sind in BAHN_ART nicht gesetzt.
       const TA=BA();
-      let tackleOk=TA.tackle && u.tackleCd<=0 && !(u.huerde>0) && u.WUCHT>(TA.tackleAb??45);
+      let tackleOk=TA.tackle && !(TA.spurt&&spurtDrgAn()) && u.tackleCd<=0 && !(u.huerde>0) && u.WUCHT>(TA.tackleAb??45);
       if(tackleOk && TA.tackleFenster){
         const naechste=HUERDEN_N().find(hh=>hh>u.pos);
         tackleOk=naechste!=null && (naechste-u.pos)<=TA.tackleFenster;

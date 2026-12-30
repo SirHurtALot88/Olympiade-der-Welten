@@ -26,6 +26,7 @@ import { wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnUmschlag } from "@/lib/resolve/spurt-draengeln";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
@@ -196,6 +197,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur unter "neu" -- ein Vorlauf mit der alten Reichweite behaelt seinen Hash.
       ...(input.disciplineId === "spurt" ? spurtTackleNaeheUmschlag(input.gameState, input.matchdayId) : {}),
+      ...(input.disciplineId === "spurt" ? spurtDraengelnUmschlag(input.gameState, input.matchdayId) : {}),
       // BASKETBALL-DREIER (29.11.): nur im Dreier-Shootout -- ein Standard-Vorlauf behaelt seinen Hash.
       ...(input.disciplineId === "basketball" ? basketballFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // FOOTBALL-GOAL-LINE-STAND (30.11.): nur im Goal-Line-Stand -- ein Standard-Vorlauf behaelt seinen Hash.

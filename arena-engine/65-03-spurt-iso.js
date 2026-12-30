@@ -37,6 +37,7 @@
   const spiKam={x:0,y:0,T:0,zeit:0,rennT:-1};
   const spiStoesse=new Map();         // id des Remplenden -> {ziel, ab (Wanduhr ms), ein (Sekunden Anlauf)}
   let spiGelesen=0;                   // schon ausgewertete Eintraege des Versuchs-Protokolls
+  let spiDrgRennen=null, spiDrgGelesen=0;
   const spiZaehler=new Map();         // id -> {d: durchbruch, g: gestolpert} beim letzten Bild
   const spiAusgang=new Map();         // "id|station" -> "durch" | "sturz"
   const spiKaputt=new Map();          // "spur|station" -> "durch" | "sturz" (Hindernis liegt bzw. haengt schief)
@@ -50,7 +51,7 @@
   const spiFokusAn=()=>spiFokus.ids&&(jetztMs()-spiFokus.ab)/1000<SPI_FOKUS;
   function spiFokusSetzen(ids,text,art){
     if(spiFokusAn()&&(jetztMs()-spiFokus.ab)/1000<1.4&&!(art==="rempler"&&spiFokus.art!=="rempler"))return;
-    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null;
+    spiFokus.ids=ids; spiFokus.text=text; spiFokus.art=art; spiFokus.ab=jetztMs(); spiFokus.ende=null; spiFokus.drg=null;
   }
 
   function spiWunsch(){
@@ -94,6 +95,7 @@
   const spiFrei_={lauf:new Map(), t:-1, duelle:0};
   let spiFreiWunsch=null;
   const spiFreiAn=()=>{
+    if(spurtDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
     if(spiFreiWunsch===null){
       spiFreiWunsch=true;
       try{ const q=new URLSearchParams(window.location.search).get("spurtlinie"); if((q||window.localStorage.getItem("olyArenaSpurtLinie"))==="0")spiFreiWunsch=false; }catch(err){}
@@ -200,9 +202,37 @@
     if(rennT<=0||rennT<spiFrei_.t-0.5)spiFreiLeer();
     spiFrei_.t=rennT;
     if(!spiFreiAn())return;
+    if(spurtDrgAn()){ spiFreiAusRechnung(); return; }
     const hatz=bahnHatzAktiv, gitter=hatz&&HATZ_WELLEN?HATZ_WELLEN.map((w,k)=>sphGitterX(k)):[];
     spiLoese(LAEUFER.map(u=>({id:u.id, x:hatz?sphLauf(u).x:spiGrundX(u), v:u.v||0, q0:spiSpurY(u.bahnZ), fest:!!u.raus||u.fertig!=null||(hatz&&!sphLauf(u).laeuft&&rennT>1)})),
       {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(), ende:hatz?spiEndeGitter(gitter):spiEndeZiel(SPI.L)});
+  }
+  // DRAENGELN MIT WIRKUNG (64-07): keine eigene Anzeige-Lage, sondern die gerechnete (ohne Versatz nach hinten). Duelle gibt es nur aus der Rechnung.
+  function spiFreiAusRechnung(){
+    const L=spiFrei_.lauf;
+    for(const u of LAEUFER){
+      const g=spurtDrgVon(u); if(!g)continue;
+      let m=L.get(u.id); if(!m){ m={x:0,q:g.q,off:0,ueber:null,duell:null,ruhe:0,neig:0}; L.set(u.id,m); }
+      m.q=g.q; m.neig=g.neig; m.off=0; m.x=g.x;
+      if(!g.duell)m.duell=null;
+      else if(!m.duell||m.duell.bis!==g.duell.bis){ m.duell={id:g.duell.id,bis:g.duell.bis,ab:jetztMs(),weicht:g.duell.weicht}; if(!g.duell.weicht)spiFrei_.duelle++; }
+    }
+  }
+  // Neue Zweikaempfe aus dem Protokoll der Rechnung: mit Folge nah heran und beschriften, ohne Folge bleibt es beim Schulterduell im Feld.
+  const SPI_DRG_WORT=Object.freeze({abgedraengt:"ABGEDRÄNGT", strauchelt:"STRAUCHELT", foul:"FOUL"});
+  const spiSek=(v)=>"−"+v.toFixed(1).replace(".",",")+" s";
+  function spiDraengeln(){
+    const R=spurtDrgStand(); if(!R)return;
+    if(R!==spiDrgRennen){ spiDrgRennen=R; spiDrgGelesen=0; }
+    for(;spiDrgGelesen<R.log.length;spiDrgGelesen++){
+      const e=R.log[spiDrgGelesen];
+      if(!SPI_DRG_WORT[e.art]||rennT-e.t>0.5)continue;
+      const a=LAEUFER.find(x=>x.id===e.id), z=LAEUFER.find(x=>x.id===e.ziel); if(!a||!z)continue;
+      const foul=e.art==="foul";
+      spiFokusSetzen([a.id,z.id],spiLang(a)+" gegen "+spiLang(z),"rempler");
+      if(spiFokus.ids&&spiFokus.ids[0]===a.id&&spiFokus.ids[1]===z.id)spiFokus.drg={
+        wort:SPI_DRG_WORT[e.art], a:foul?"foult  "+spiSek(e.selbst*zeitFaktor()):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt  ":"abgedrängt  ")+spiSek(e.verlust*zeitFaktor())};
+    }
   }
   const spiEngen=()=>(BA().hindernisse||[]).map(h=>h*SPI.L+SPI.hinter);
   const spiM=(u)=>spiFreiAn()?spiFrei_.lauf.get(u.id):null;
@@ -263,12 +293,17 @@
   // SCHULTER AN SCHULTER (29.12.): beim Rempler mit echter Naehe (hoechstens SPURT_NAEHE.maxM, gerechnet) zeigt das Bild die beiden fuer den Moment
   // direkt nebeneinander (Mitte der beiden, SPI_PAAR m Spurabstand). Schild und Ringe gibt es nur, solange sie so dastehen. Reine Anzeige.
   const SPI_PAAR=1.3, SPI_PAAR_HALTEN=1.8, SPI_PAAR_ZURUECK=0.45;
+  // gerechneter Abstand der beiden: unter dem Draengeln aus der gerechneten Querlage, sonst aus den Spuren.
+  function spiAbstandM(a,z){
+    const g=spurtDrgVon(a), h=spurtDrgVon(z);
+    return spurtDrgAn()&&g&&h?Math.hypot((z.pos-a.pos)*SPURT_NAEHE.weltM,h.q-g.q):spurtAbstandM(a,z);
+  }
   function spiPaarAnteil(){
     if(spiFokus.art!=="rempler"||!spiFokusAn())return 0;
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return 0;
     const t=(jetztMs()-spiFokus.ab)/1000;
     // laeuft die Rechnung die beiden auseinander, wird frueher geloest (nicht zusammenhalten, was nicht mehr zusammen ist)
-    if(spiFokus.ende==null&&spurtAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
+    if(spiFokus.ende==null&&spiAbstandM(a,z)>SPURT_NAEHE.maxM*2)spiFokus.ende=Math.min(SPI_PAAR_HALTEN,Math.max(0.7,t));
     const bis=spiFokus.ende??SPI_PAAR_HALTEN;
     return t<0.15?t/0.15:(t<bis?1:Math.max(0,1-(t-bis)/SPI_PAAR_ZURUECK));
   }
@@ -696,8 +731,9 @@
       const u=s.u, fuehrt=los&&s.platz===0, voll=s.eigen||s.fokus||(los&&s.platz<3);
       let text=spiSchildText(u,los?s.platz+1:null,voll);
       // Haben sich beide gegenseitig gerempelt (Versuchs-Protokoll), bleibt es bei den Namen: keine Richtung behaupten.
+      if(s.fokus&&spiFokus.art==="rempler"&&spiFokus.drg)text+="  "+(u.id===spiFokus.ids[0]?spiFokus.drg.a:spiFokus.drg.z);
       const beide=!!fok&&spurtTackleLog.some(e=>e.id===spiFokus.ids[1]&&e.ziel===spiFokus.ids[0]);
-      if(s.fokus&&spiFokus.art==="rempler"&&fok&&!beide){
+      if(s.fokus&&spiFokus.art==="rempler"&&!spiFokus.drg&&fok&&!beide){
         const aus=u.id===spiFokus.ids[1]&&floats.find(f=>f._laeufer===u.id&&/^(getackelt|gerammt|h\u00e4lt stand|weicht aus)/i.test(f.txt||""));   // Ausgang aus der Rechnung
         text+=u.id===spiFokus.ids[0]?"  rempelt":"  "+(aus?aus.txt:"wird gerempelt");
       }
@@ -730,7 +766,7 @@
     const [a,z]=spiFokus.ids.map(id=>LAEUFER.find(u=>u.id===id)); if(!a||!z)return;
     const pa=spiP(spiOrt(a).x,spiOrt(a).y), pz=spiP(spiOrt(z).x,spiOrt(z).y);
     // unter den Fuessen: oben stehen die Namensschilder
-    const t="REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
+    const t=spiFokus.drg?spiFokus.drg.wort:"REMPLER", px=spiPx()+4, y=Math.min(H-20,Math.max(pa[1],pz[1])+spiKam.T*0.55);
     const x=spiInnen((pa[0]+pz[0])/2,spiPx()*8), [w,h]=spiPille(t,x,y,{px,bg:"#c0392b",col:"#fff",rand:"#ffd75a"});
     spiBelegt.push({id:null,x,y,w,h});
   }
@@ -816,6 +852,7 @@
     if(bahnHatzAktiv){ sphZeichnen(); return; }
     if(bahnHyroxAktiv){ hxZeichnen(); return; }
     spiRempler();
+    spiDraengeln();
     spiAusgaenge();
     spiEreignisse();
     spiFreiTakt();
