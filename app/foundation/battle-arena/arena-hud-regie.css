@@ -24,6 +24,15 @@
 .oly-hud-erlebnis .rg-fu{position:absolute;left:0;right:0;bottom:0;padding:calc(.9*var(--r)) calc(.6*var(--r)) calc(.3*var(--r));background:linear-gradient(0deg,rgba(6,8,12,.92),rgba(6,8,12,0));font:600 calc(.76*var(--r))/1.2 var(--zahl);color:var(--tinte)}
 .oly-hud-erlebnis .rg-fu em{font-style:normal;color:var(--stumm);letter-spacing:.04em}
 
+/* Duell-Band (30.12.): wer gegen wen und ein Satz, mittig unten. Gold greift an, Rot ist das Ziel (dieselben Farben wie die Marken in der Leinwand, 82-09). */
+.oly-hud-erlebnis .hud.rg-duell{left:50%;transform:translateX(-50%);bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;column-gap:calc(.9*var(--r));row-gap:calc(.2*var(--r));min-width:calc(24*var(--r));max-width:calc(36*var(--r));padding:calc(.5*var(--r)) calc(1.2*var(--r));z-index:6;text-align:center}
+.oly-hud-erlebnis .rg-duell b{font:400 calc(1.55*var(--r))/1.1 var(--haus);font-style:italic;white-space:nowrap}
+.oly-hud-erlebnis .rg-duell .wer{color:#ffd45a;text-align:right}
+.oly-hud-erlebnis .rg-duell .ziel{color:#ff5d4f;text-align:left}
+.oly-hud-erlebnis .rg-duell .pfeil{font:700 calc(1.4*var(--r))/1 var(--zahl);color:var(--creme)}
+.oly-hud-erlebnis .rg-duell p{grid-column:1/-1;margin:0;font:600 calc(1.05*var(--r))/1.2 var(--zahl);color:var(--tinte)}
+.oly-hud-erlebnis.hudklein .rg-duell,.oly-hud-erlebnis.ohne-karten .rg-duell,.oly-hud-erlebnis.sp-verdeckt .rg-duell{display:none!important}
+
 /* Karte */
 .oly-hud-erlebnis .hud.rg-karte{right:calc(20.5*var(--r));bottom:max(var(--rg-unten,0px),calc(3.7*var(--r)));width:calc(12.5*var(--r));padding:calc(.3*var(--r)) calc(.5*var(--r)) calc(.4*var(--r));z-index:5}
 .oly-hud-erlebnis .rg-kk{display:flex;justify-content:space-between;align-items:baseline;gap:calc(.5*var(--r));margin-bottom:calc(.2*var(--r))}

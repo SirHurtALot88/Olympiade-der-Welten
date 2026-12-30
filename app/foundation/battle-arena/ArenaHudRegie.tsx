@@ -117,6 +117,31 @@ export default function ArenaHudRegie() {
   const woerter = regieEtikettWoerter(stand.etiketten);
   const f = stand.fenster;
   const fWoerter = f ? regieEtikettWoerter(f.etiketten) : [];
+  const karte = (
+    <Karte
+      karte={stand.karte}
+      text={stand.kartenText}
+      onKlick={(sx, sy) => arena()?.regieFrei?.({ sx, sy })}
+      stil={untenStil}
+    />
+  );
+  // Duellsicht: ein Satz in der Mitte unten statt Regie-Feld und kleinem Fenster.
+  const d = stand.duell;
+  if (d || stand.duellModus) {
+    return (
+      <>
+        {d ? (
+          <div className={`hud rg-duell glas ${d.entschieden ? "entschieden" : ""}`} data-testid="arena-regie-duell" style={untenStil}>
+            <b className="wer" data-testid="arena-regie-angreifer">{d.angreifer}</b>
+            <span className="pfeil" aria-hidden="true">→</span>
+            <b className="ziel" data-testid="arena-regie-ziel">{d.ziel}</b>
+            <p data-testid="arena-regie-text">{d.satz}</p>
+          </div>
+        ) : null}
+        {karte}
+      </>
+    );
+  }
   return (
     <>
       <div className="hud rg-spalte" data-testid="arena-regie" data-modus={stand.modus} data-naehe={stand.naehe} style={untenStil}>
@@ -155,12 +180,7 @@ export default function ArenaHudRegie() {
           </span>
         </div>
       </div>
-      <Karte
-        karte={stand.karte}
-        text={stand.kartenText}
-        onKlick={(sx, sy) => arena()?.regieFrei?.({ sx, sy })}
-        stil={untenStil}
-      />
+      {karte}
     </>
   );
 }
