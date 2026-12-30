@@ -244,3 +244,12 @@ export function mitPotenzialKopf(
 }
 
 type AttributWerteZahl = Parameters<typeof gesamtwertAusAttributen>[0];
+
+/**
+ * Das Wort unter der Stärke im Profilkopf (Probelauf 30.12.: „am Limit“, obwohl die Prognose +16 zeigte). Das Potenzial ist kein Deckel, sondern eine
+ * weiche Bremse: wer laut Prognose noch zulegt, steht nicht am Limit.
+ */
+export function potenzialKurzwort(luft: number | null, bisText: string, prognoseRest: number | null): string {
+  if (luft != null && luft >= 0.05) return `bis ${bisText}`;
+  return prognoseRest != null && prognoseRest >= 0.5 ? "wächst noch" : "am Limit";
+}
