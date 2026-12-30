@@ -94,20 +94,26 @@
     g.restore();
   }
   // Wurzel/Ranke: dicke, sich verjuengende Linie mit Dornen und Blaettern, in Flaechenkoordinaten
-  function mwbRanke(g,pts,w0,w1,saat){
+  function mwbRanke(g,pts,w0,w1,saat,schlicht){   // schlicht: nur Holz und wenige Dornen (ruhige Mauerflaeche, Chris 30.12.)
     const n=pts.length-1;
     for(const [farbe,plus] of [["#14100a",3],["#4a3522",0],["#6b5031",-3]]){
       for(let i=0;i<n;i++){ const b=mwbLerp(w0,w1,i/n)+plus; if(b<1)continue; g.strokeStyle=farbe; g.lineWidth=b; g.lineCap="round"; g.beginPath(); g.moveTo(pts[i][0],pts[i][1]); g.lineTo(pts[i+1][0],pts[i+1][1]); g.stroke(); }
     }
     for(let i=1;i<n;i++){
+      if(schlicht&&i%5!==2)continue;
       const [x,y]=pts[i], s=mwbHash(i,saat,5)>0.5?1:-1, b=mwbLerp(w0,w1,i/n);
       g.fillStyle="#e7d3a8"; g.beginPath(); g.moveTo(x+s*b*0.45,y-3); g.lineTo(x+s*(b*0.45+9),y-7); g.lineTo(x+s*b*0.45,y+3); g.fill();
-      if(mwbHash(i,saat,6)>0.45){ g.fillStyle=mwbHash(i,saat,7)>0.5?"#4f8a35":"#70a43c"; g.beginPath(); g.ellipse(x-s*(b*0.55+4),y+2,7,4,s*0.5,0,7); g.fill(); }
-      if(mwbHash(i,saat,8)>0.85){ g.fillStyle="#e0455f"; g.beginPath(); g.arc(x-s*4,y-5,4,0,7); g.fill(); g.fillStyle="#ffd36a"; g.fillRect(x-s*4-1,y-6,2,2); }
+      if(!schlicht&&mwbHash(i,saat,6)>0.45){ g.fillStyle=mwbHash(i,saat,7)>0.5?"#4f8a35":"#70a43c"; g.beginPath(); g.ellipse(x-s*(b*0.55+4),y+2,7,4,s*0.5,0,7); g.fill(); }
+      if(!schlicht&&mwbHash(i,saat,8)>0.85){ g.fillStyle="#e0455f"; g.beginPath(); g.arc(x-s*4,y-5,4,0,7); g.fill(); g.fillStyle="#ffd36a"; g.fillRect(x-s*4-1,y-6,2,2); }
     }
   }
   const mwbKurve=(von,bis,n,wellen,amp,saat)=>{ const L=[]; for(let i=0;i<=n;i++){ const r=i/n; L.push([mwbLerp(von[0],bis[0],r)+Math.sin(r*wellen+saat)*amp*(0.3+r*0.7), mwbLerp(von[1],bis[1],r)+Math.cos(r*wellen*1.3+saat)*amp*0.4]); } return L; };
 
+  // Blattbueschel mit hoechstens einer Bluete (Rand und Krone der Dornenburg)
+  function mwbBueschel(g,x,y,r,saat,bluete){
+    for(let i=0;i<26;i++){ const a=mwbHash(i,1,saat)*6.28, d=Math.sqrt(mwbHash(i,2,saat))*r; g.fillStyle=["#24421f","#35602a","#4b7d33"][(mwbHash(i,3,saat)*3)|0]; g.beginPath(); g.ellipse(x+Math.cos(a)*d,y+Math.sin(a)*d*0.6,8,5,mwbHash(i,4,saat)*3,0,7); g.fill(); }
+    if(bluete){ g.fillStyle="#e0455f"; g.beginPath(); g.arc(x+4,y-3,5,0,7); g.fill(); g.fillStyle="#ffd36a"; g.fillRect(x+3,y-4,3,3); }
+  }
   function mwbDorn(g,a,b,breite){
     const dx=b[0]-a[0], dy=b[1]-a[1], l=Math.hypot(dx,dy)||1, nx=-dy/l*breite/2, ny=dx/l*breite/2;
     g.beginPath(); g.moveTo(a[0]+nx,a[1]+ny); g.lineTo(b[0],b[1]); g.lineTo(a[0]-nx,a[1]-ny); g.closePath(); g.fillStyle="#d9c393"; g.fill(); g.strokeStyle="#160f08"; g.lineWidth=2; g.stroke();
@@ -139,7 +145,7 @@
       rg.putImageData(d,0,0);
     }catch(e){}
     const t=(fr,fg,fb,pr,pg,pb)=>mwbPixel(mwbKopie(roh,128,128),(a,i)=>{ const l=(a[i]+a[i+1]+a[i+2])/3; a[i]=mwbKl(l*fr+(a[i]-l)*0.6+pr,0,255); a[i+1]=mwbKl(l*fg+(a[i+1]-l)*0.6+pg,0,255); a[i+2]=mwbKl(l*fb+(a[i+2]-l)*0.6+pb,0,255); });
-    return {uhr:t(1.34,1.05,0.66,26,10,0), dorn:t(0.74,0.92,0.82,-4,8,8)};
+    return {uhr:t(1.34,1.05,0.66,26,10,0), dorn:t(0.66,0.84,0.80,6,15,17)};
   }
   function mwbBurgBacken(art,stein){
     const c=mwbCanvas(MWB.BW,MWB.BH), g=c.getContext("2d"); g.translate(MWB.OX,MWB.OY);
@@ -147,6 +153,8 @@
     const holz=mwbCanvas(64,64), h=holz.getContext("2d");
     for(let y=0;y<64;y+=8){ h.fillStyle=uhr?["#8a5a2e","#7a4f28","#94643a","#83552d"][(y/8)%4]:["#5a4026","#4c361f","#644a2c","#533b23"][(y/8)%4]; h.fillRect(0,y,64,8); h.fillStyle="#2a1a10"; h.fillRect(0,y+7,64,1); h.fillStyle=uhr?"#c99a55":"#7c6038"; h.fillRect(0,y,64,1); }
     const messing=mwbCanvas(32,32), m=messing.getContext("2d"); m.fillStyle="#b8842c"; m.fillRect(0,0,32,32); m.fillStyle="#e0b455"; m.fillRect(0,0,32,3); m.fillStyle="#7d5718"; m.fillRect(0,29,32,3); m.fillStyle="#f4d488"; m.fillRect(6,12,3,3); m.fillRect(22,12,3,3); m.fillStyle="#6a4712"; m.fillRect(6,15,3,1); m.fillRect(22,15,3,1);
+    // heller Stein fuer die Oberkante der Dornenburg: die Mauerlinie muss gegen Himmel und Wiese lesbar sein
+    const hell=mwbCanvas(32,32), he=hell.getContext("2d"); he.fillStyle="#b9c6c0"; he.fillRect(0,0,32,32); he.fillStyle="#dbe6dc"; he.fillRect(0,0,32,4); he.fillStyle="#55655f"; he.fillRect(0,28,32,4); he.fillRect(0,0,2,32);
     const zinne=(x0,x1,y0,y1,z0,z1,tex,opt)=>mwbQuader(g,x0,x1,y0,y1,z0,z1,tex,opt);
     const glut=mwbGlut;
     // Felssockel: die Mauer steht auf einem Felsen mit waagrechtem Fuss, so fuellt die Burg auch den unteren Bildteil
@@ -179,19 +187,19 @@
         for(const v of [0.6*s, 4.35*s, 8.35*s]){ q.fillStyle="#1d0f06"; q.fillRect(0,v-7,ww,14); q.fillStyle="#b8842c"; q.fillRect(0,v-5,ww,10); q.fillStyle="#e8bf62"; q.fillRect(0,v-5,ww,2); for(let x=8;x<ww;x+=22){ q.fillStyle="#f6dc96"; q.fillRect(x,v-2,4,4); q.fillStyle="#6a4712"; q.fillRect(x,v+2,4,1); } }
         for(const [x,v0,v1] of [[3.9,0.6,7.4],[8.05,4.35,12],[12.6,0.6,4.35]]){ q.fillStyle="#1d0f06"; q.fillRect(x*s-8,v0*s,16,(v1-v0)*s); q.fillStyle="#a8542a"; q.fillRect(x*s-6,v0*s,12,(v1-v0)*s); q.fillStyle="#e28a50"; q.fillRect(x*s-4,v0*s,3,(v1-v0)*s); for(let v=v0*s+18;v<v1*s;v+=46){ q.fillStyle="#1d0f06"; q.fillRect(x*s-10,v-5,20,10); q.fillStyle="#d9a441"; q.fillRect(x*s-9,v-4,18,8); } }
       } else {
-        // Moos und lebende Wurzeln, von unten und oben her
-        for(let i=0;i<2600;i++){ const n=Math.floor(i/130), cx=mwbHash(n,1,9)*ww, cy=n<11?hh-mwbHash(n,2,9)*44:mwbHash(n,2,9)*hh, x=cx+(mwbHash(i,3,9)-0.5)*40, y=cy+(mwbHash(i,4,9)-0.5)*(mwbHash(i,6,9)*22); q.fillStyle=["#3f6030","#5c8236","#2d4a26","#77983f"][Math.floor(mwbHash(i,5,9)*4)]; q.fillRect(Math.floor(x),Math.floor(y),3,3); }
-        const wu=(a,b,w0,w1,saat,amp)=>mwbRanke(q,mwbKurve([a[0]*s,a[1]*s],[b[0]*s,b[1]*s],22,9,amp,saat),w0,w1,saat);
-        // dichtes Geflecht: die Wand SIND die Wurzeln
-        for(let i=0;i<26;i++){ const x0=(i+mwbHash(i,1,45))*0.55-0.4, x1=x0+(mwbHash(i,2,45)-0.5)*5.5, y1=mwbHash(i,3,45)*5; wu([x0,12.2],[x1,y1],17+mwbHash(i,4,45)*12,6,20+i,9+mwbHash(i,5,45)*14); }
-        for(let i=0;i<9;i++){ const y=0.5+i*1.4; wu([-0.2,y+mwbHash(i,1,46)],[13.6,y+(mwbHash(i,2,46)-0.5)*3],11,8,60+i,11); }
-        wu([0.2,12],[1.7,2.4],26,7,1,14); wu([0.4,12],[3.6,7.3],18,5,2,16); wu([12.4,12],[10.2,3.1],28,7,3,14); wu([12.4,11.2],[7.4,9.0],20,5,4,12); wu([4.4,12],[6.6,6.0],15,4,5,18); wu([12.4,0.2],[8.6,1.6],14,4,6,10); wu([0.0,0.4],[4.2,1.1],13,4,7,10);
+        // RUHIGE Steinmauer (Chris, 30.12.: „schwer zu erkennen“): klare Steinreihen, wenige dicke Wurzeln als grosse Formen, Moos nur am Fuss
+        for(let v=0,z=0;v<hh;v+=0.75*s,z++){ q.fillStyle="rgba(6,12,14,.62)"; q.fillRect(0,v,ww,3); q.fillStyle="rgba(214,232,226,.2)"; q.fillRect(0,v+3,ww,2);
+          for(let x=(z%2)*0.8*s;x<ww;x+=1.6*s){ q.fillStyle="rgba(6,12,14,.55)"; q.fillRect(x,v,3,0.75*s); q.fillStyle="rgba(214,232,226,.14)"; q.fillRect(x+3,v+5,2,0.75*s-6); } }
+        for(let i=0;i<260;i++){ const x=mwbHash(i,1,9)*ww, y=hh-mwbHash(i,2,9)*mwbHash(i,6,9)*40; q.fillStyle=["#3f6030","#2d4a26","#56783a"][(mwbHash(i,5,9)*3)|0]; q.fillRect(Math.floor(x),Math.floor(y),7,4); }
+        const wu=(a,b,w0,w1,saat,amp)=>mwbRanke(q,mwbKurve([a[0]*s,a[1]*s],[b[0]*s,b[1]*s],22,7,amp,saat),w0,w1,saat,true);
+        wu([0.2,12],[1.9,2.6],26,8,1,12); wu([12.4,12],[10.4,3.4],26,8,3,12); wu([5.2,12],[7.4,6.2],20,6,5,14); wu([-0.2,1.4],[4.6,0.3],14,7,7,8);
       }
-      const gr=q.createLinearGradient(0,0,0,hh); gr.addColorStop(0,uhr?"rgba(255,186,100,.22)":"rgba(150,255,190,.08)"); gr.addColorStop(0.45,"rgba(255,160,110,.02)"); gr.addColorStop(1,"rgba(20,16,50,.38)"); q.fillStyle=gr; q.fillRect(0,0,ww,hh);
+      if(!uhr){ q.fillStyle="rgba(8,12,22,.16)"; q.fillRect(0,0,ww,hh); }   // die Wand bleibt hinter den Figuren
+      const gr=q.createLinearGradient(0,0,0,hh); gr.addColorStop(0,uhr?"rgba(255,186,100,.22)":"rgba(210,235,255,.12)"); gr.addColorStop(0.45,"rgba(255,160,110,.02)"); gr.addColorStop(1,"rgba(20,16,50,.38)"); q.fillStyle=gr; q.fillRect(0,0,ww,hh);
     }});
     // Seitenflaeche am offenen Ende und Wehrgang oben
     mwbFlaeche(g,stein,[L,0,H],[0,-1,0],[0,0,-1],2.6,H,{farbe:"rgba(16,12,42,.56)"});
-    mwbFlaeche(g,uhr?holz:stein,[0,-2.6,H],[1,0,0],[0,1,0],L,2.6,{farbe:uhr?"rgba(255,206,150,.14)":"rgba(120,200,120,.16)",mal:(q,ww,hh)=>{ const gr=q.createLinearGradient(0,0,0,hh*0.5); gr.addColorStop(0,"rgba(16,10,30,.55)"); gr.addColorStop(1,"rgba(16,10,30,0)"); q.fillStyle=gr; q.fillRect(0,0,ww,hh); }});
+    mwbFlaeche(g,uhr?holz:stein,[0,-2.6,H],[1,0,0],[0,1,0],L,2.6,{farbe:uhr?"rgba(255,206,150,.14)":"rgba(14,10,28,.34)",mal:(q,ww,hh)=>{ const gr=q.createLinearGradient(0,0,0,hh*0.5); gr.addColorStop(0,"rgba(16,10,30,.55)"); gr.addColorStop(1,"rgba(16,10,30,0)"); q.fillStyle=gr; q.fillRect(0,0,ww,hh); }});
     mwbVieleck(g,[[L,0,0],[L,0,H]],null,"rgba(255,214,160,.55)",2);
     // hintere Zinnen
     if(uhr)zinne(0,L,-2.6,-2.35,H,H+0.4,stein,{});
@@ -201,12 +209,14 @@
     // Gesims unter der Krone
     for(let x=0.35;uhr&&x<L-0.2;x+=0.95)mwbQuader(g,x,x+0.34,0,0.3,H-0.5,H-0.15,stein,{});
     if(uhr)mwbQuader(g,0,L+0.1,0,0.34,H-0.15,H+0.05,messing,{});
-    else mwbWulst(g,H,0.2,73);
+    else mwbQuader(g,0,L+0.1,0,0.34,H-0.3,H+0.05,hell,{});
     // Sockel
     mwbFlaeche(g,stein,[0,0,1.1],[1,0,0],[0,0.5,-0.78],L,1.35,{farbe:uhr?"rgba(255,200,140,.16)":"rgba(70,150,80,.3)"});
     mwbVieleck(g,[[0,0,1.1],[L,0,1.1]],null,"rgba(255,226,170,.6)",2); mwbVieleck(g,[[0,0.65,0],[L,0.65,0]],null,"rgba(12,8,16,.8)",2);
     // Dornenburg: Stacheln und Wurzelarme ueber den Umriss hinaus
     if(!uhr){
+      mwbVieleck(g,[[0,0,H],[L,0,H],[L,0,0],[0,0,0]],null,"rgba(8,8,14,.9)",4);
+      for(let i=0;i<6;i++){ const p=mwbP(L-0.1,0.05,1.2+i*2.1); mwbBueschel(g,p[0],p[1],24,120+i,i%3===1); }
       for(let z=0.8;z<H;z+=0.9){ const a=mwbP(L,-0.3-mwbHash(z*10,1,3)*1.8,z); mwbDorn(g,a,[a[0]+14+mwbHash(z*10,2,3)*16,a[1]-6-mwbHash(z*10,3,3)*14],6); }
       mwbRanke(g,mwbKurve(mwbP(L-0.2,0,0.3),mwbP(L+1.6,0.8,0.0),14,7,7,4),17,4,81);
       mwbRanke(g,mwbKurve(mwbP(L,-1.6,H-1.0),mwbP(L+0.9,-1.6,H+1.6),12,7,8,2),14,3,82);
@@ -243,9 +253,10 @@
     // vordere Zinnen als eigene Ebene (Werfer und Schiris stehen dahinter)
     const vorn=mwbCanvas(MWB.BW,MWB.BH), v=vorn.getContext("2d"); v.translate(MWB.OX,MWB.OY);
     if(uhr)mwbQuader(v,0,L,-0.34,0.02,H,H+0.3,stein,{});
-    if(!uhr){ mwbWulst(v,H+0.15,-0.16,75); mwbDornKrone(v,-0.16,H+0.2,0.62,76); }
+    if(!uhr){ mwbQuader(v,0,L,-0.34,0.02,H,H+0.24,hell,{});
+      for(let x=1.4,i=0;x<L-0.8;x+=3.4,i++){ const p=mwbP(x,-0.1,H+0.3); mwbBueschel(v,p[0],p[1],20,110+i,i%2===0); mwbDorn(v,[p[0]+14,p[1]-2],[p[0]+26,p[1]-16],7); } }
     for(let x=0.3;uhr&&x<L-0.6;x+=2.35){ if(uhr){ mwbQuader(v,x,x+0.5,-0.34,0.02,H+0.3,H+0.66,stein,{}); mwbQuader(v,x+0.03,x+0.47,-0.34,0.02,H+0.66,H+0.76,messing,{}); }
-      else { mwbQuader(v,x,x+0.42,-0.34,0.02,H+0.3,H+0.62,stein,{vorne:"rgba(70,140,70,.34)"}); const p=mwbP(x+0.2,-0.1,H+0.62); v.fillStyle="#58863a"; v.beginPath(); v.ellipse(p[0],p[1]-2,8,4,0,0,7); v.fill(); } }
+      }
     return {hinten:c, vorn, stein, holz, messing};
   }
 
