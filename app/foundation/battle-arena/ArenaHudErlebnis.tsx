@@ -37,6 +37,7 @@ import {
   hochrechnung,
   HUD_ZUSTAND_REGEL,
   HUD_ZUSTAND_TEXT,
+  HUD_ZUSTAND_TEXT_MAUERSTURM,
   hudWertungsMass,
   grosseStaffelMass,
   hudZustand,
@@ -1159,6 +1160,9 @@ export default function ArenaHudErlebnis({
         const d = sortierteDuelle?.find((dd) => dd.brett === x.brett) ?? null;
         if (d && duellVorn(d, x.seite)) x.zustand = "schw";
       }
+      // MAUERSTURM: wer noch nicht an der Mauer war und nichts getroffen hat, wartet -- über ihn gibt es noch keine Aussage.
+      const mw = (x as SpielerModell & { _s: HudMotorStand["spieler"][number] })._s.live?.mauer;
+      if (mw && !stand.done && !mw.geklettert && mw.treffer === 0) x.zustand = "wartet";
       if ((x as SpielerModell & { _s: { verletzt?: boolean } })._s.verletzt) x.zustand = "angeschlagen";
     }
     const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
@@ -1215,6 +1219,16 @@ export default function ArenaHudErlebnis({
         else if (z.zeit == null) x.zeile = <>{z.pos < 0.1 ? "gerade gestartet" : "unterwegs"} · {Math.round(z.pos * 100)} % der Strecke</>;
         else if (z.platz === 1 || z.vorder == null) x.zeile = z.art === "ziel" ? <b className="t">Bestzeit</b> : <>auf Kurs <b className="t">Bestzeit</b></>;
         else x.zeile = <><b className="t">+{de1(z.zumVorder ?? 0)} s</b> auf {z.vorder}</>;
+      } else if (stand.chassis === "bahn" && s.live?.mauer) {
+        // MAUERSTURM (30.12.): Höhe statt Strecke, dazu was der Spieler geleistet hat.
+        const m = s.live.mauer;
+        const taten = [m.halt ? `${m.halt}× gehalten` : null, m.treffer ? `${m.treffer} Treffer` : null].filter(Boolean).join(" · ");
+        x.zeile = m.geklettert
+          ? <><b className="t">{de1(m.hoehe)} m</b>{m.oben ? " · oben" : m.verletzt ? " · verletzt" : ""} · {taten || anteil}</>
+          : m.rolle === "wirft"
+            ? <>wirft von oben{taten ? ` · ${taten}` : ""}</>
+            : <>wartet auf die Mauer{taten ? ` · ${taten}` : ""}</>;
+        x.wartet = !m.geklettert && m.rolle === "wartet" && !stand.done && !taten;
       } else if (stand.chassis === "bahn" && s.live?.platz != null) {
         // ZEITFAHREN (28.11., docs/design/zeitfahren-laenger-28-11.md Abschnitt 4): Live-Platz, Prognose und Abstand des Fahrenden
         // (wie die Blase im Bild), im Ziel Zeit und Platz, auf der Rampe die Startuhr.
@@ -1462,6 +1476,7 @@ export default function ArenaHudErlebnis({
   const tabZeile = (teamId: string) => kontext?.tabelle.find((z) => z.teamId === teamId) ?? null;
   const p = stand.fortschritt;
   const { spieler, alle, mass, e1, istPod } = modell;
+  const zustandTexte = stand?.climbingFormat === "mauersturm" ? HUD_ZUSTAND_TEXT_MAUERSTURM : HUD_ZUSTAND_TEXT;
   // Breaking: angezeigt werden die besiegten Gegner wie in der Buchung statt der noch Stehenden; E1 rechnet im Modell weiter ueber die Stehenden.
   const zahlen = stand.besiegt ?? modell.zahlen;
   // REPLAY OHNE ABLAGE (06.12.): das gebuchte Ergebnis des eigenen Spiels in Heim-Orientierung, fuer den ehrlichen Hinweis.
@@ -1786,7 +1801,7 @@ export default function ArenaHudErlebnis({
           {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
-            <span className={`zu ${x.zustand}`}>{HUD_ZUSTAND_TEXT[x.zustand]}</span>
+            <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>
             {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>
         </span>
@@ -1923,12 +1938,12 @@ export default function ArenaHudErlebnis({
     : null;
 
   const leistungBlatt = (
-    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? HUD_ZUSTAND_TEXT[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? zustandTexte[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
   );
 
   const spielendeOffen = stand.done && !tafelnAus;
   const overlay = (
-    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"} ${kampfAn ? "kampf" : ""}`} data-testid="arena-hud-erlebnis" {...(kampfAn ? { "data-hud-kampf": "1" } : {})}>
+    <div className={`oly-hud-erlebnis ${klein ? "hudklein" : ""} ${spielendeOffen ? "sp-verdeckt" : ""} ${istPod ? "pod" : ""} ${karten ? "" : "ohne-karten"} ${kampfAn ? "kampf" : ""} ${stand.climbingFormat === "mauersturm" ? "mauersturm" : ""}`} data-testid="arena-hud-erlebnis" {...(kampfAn ? { "data-hud-kampf": "1" } : {})}>
       <Symbole />
       <div className="hud eck l">
         <a className="glas" onClick={() => setBlatt("spieltag")}>
@@ -2125,7 +2140,7 @@ export default function ArenaHudErlebnis({
       ) : einb && einblender && !stand.ohneEinblender && !(typeof document !== "undefined" && document.getElementById("cv")?.dataset.duellTafel) ? (
         <div className={`hud einb auf ${einblender.zustand === "kalt" ? "kalt" : ""}`}>
           <Por src={einb.portrait} name={einb.n} />
-          <b>{einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>
+          <b>{stand.climbingFormat === "mauersturm" ? (einblender.zustand === "fire" ? "Stürmt die Mauer!" : "Kommt nicht hoch") : einblender.zustand === "fire" ? "On Fire!" : "Läuft nicht"}</b>
           <span>
             <b>
               {einb.n} · {team(einb.seite)?.shortCode}
