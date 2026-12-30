@@ -34,6 +34,7 @@ import {
 import { PlatzLegende } from "@/app/foundation/bestenliste/SpielerEwig";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/bestenlisten/saisons";
+import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, type PpEffizienz } from "@/lib/foundation/bestenlisten/effizienz";
 import type { BlSaisonSpieler, BlSaisonSpielerModell } from "@/lib/foundation/bestenlisten/saison-modell";
 import type { BlSpieler, BlSpielerModell, BlSpielerSaison, BlZelle } from "@/lib/foundation/bestenlisten/spieler-modell";
 
@@ -44,13 +45,15 @@ type Props = {
   ligaVon: (teamId: string | null) => 1 | 2 | null;
   zweiLigen: boolean;
   ownTeamId: string | null;
+  /** Rechner für PP je Marktwert und Gehalt (Nebel: fremde Spieler als Spanne). */
+  effizienz: (spielerId: string, pp: number) => PpEffizienz;
   onSpieler?: (spielerId: string) => void;
 };
 
 type Zeige = "alle" | "1" | "2" | "mein";
 type Zeile = BlSaisonSpieler & { s: BlSpielerSaison };
 
-export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLigen, ownTeamId, onSpieler }: Props) {
+export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLigen, ownTeamId, effizienz, onSpieler }: Props) {
   const [sort, setSort] = useState<Sort>({ k: "pp", d: -1 });
   const [zeige, setZeige] = useState<Zeige>("alle");
   const [bereich, setBereich] = useState<BlAchse | "alle">("alle");
@@ -85,6 +88,9 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
 
   const istMein = (x: BlSaisonSpieler) => x.spieler.teamId === ownTeamId;
 
+  const ppMin = effizienzMindestEinsaetze(gespielt);
+  const effizienzJe = useMemo(() => new Map(zeilen.map((x) => [x.spieler.key, x.s.e >= ppMin ? effizienz(x.spieler.playerId, x.s.pp) : null] as const)), [zeilen, effizienz, ppMin]);
+
   const WERTE: Record<string, (x: Zeile) => number | string | null> = {
     name: (x) => x.spieler.name,
     delta: (x) => (x.rangVorher == null ? null : x.rangVorher - x.rang),
@@ -92,6 +98,8 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
     eins: (x) => x.s.e,
     pp: (x) => x.s.pp,
     schnitt: (x) => (x.s.e ? x.s.pp / x.s.e : null),
+    ppmw: (x) => effizienzSortWert(effizienzJe.get(x.spieler.key)?.jeMarktwert ?? null),
+    ppgehalt: (x) => effizienzSortWert(effizienzJe.get(x.spieler.key)?.jeGehalt ?? null),
     pow: (x) => x.achsen.pow,
     spe: (x) => x.achsen.spe,
     men: (x) => x.achsen.men,
@@ -114,7 +122,7 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
       .filter(({ x }) => bereich === "alle" || x.spieler.achse === bereich)
       .slice(0, 100);
     // WERTE liest nur die Zeilen selbst (und die Teamnamen).
-  }, [zeilen, sort, zeige, bereich, ownTeamId, ligaVon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [zeilen, sort, zeige, bereich, ownTeamId, ligaVon, effizienzJe]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const spieltage = useMemo(() => Array.from({ length: saison.spieltageGesamt }, (_, i) => i + 1), [saison.spieltageGesamt]);
 
@@ -127,6 +135,8 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
     { k: "eins", kopf: "Eins.", breite: "2.6em", titel: "Einsätze" },
     { k: "pp", kopf: "PP", breite: "3.4em", titel: "Player Points", erklaerung: "Diese Saison, beide Ligen." },
     { k: "schnitt", kopf: "Ø Eins.", breite: "3.5em", titel: "Ø je Einsatz" },
+    { k: "ppmw", kopf: "PP/MW", breite: "4.6em", titel: "Player Points je 1 C Marktwert", erklaerung: `Hat sich die Ablöse gelohnt? Player Points dieser Saison geteilt durch den heutigen Marktwert; höher ist besser. Fremde nur als Spanne. Ab ${anzahlEinsaetzen(ppMin)}.` },
+    { k: "ppgehalt", kopf: "PP/Geh.", breite: "4.6em", titel: "Player Points je 1 C Gehalt", erklaerung: `Was er im laufenden Betrieb liefert: Player Points dieser Saison geteilt durch das Saisongehalt; höher ist besser. Fremde nur so genau, wie du ihr Gehalt kennst („ab“). Ab ${anzahlEinsaetzen(ppMin)}.` },
     { k: "verlauf", kopf: "Spieltag für Spieltag", breite: "9.5em", art: "mi", titel: "Spieltag für Spieltag", erklaerung: "Gold: bester Einsatz. Blau: Spieler des Spieltags. Lücke: nicht eingesetzt.", sortierbar: false },
     ...BL_ACHSEN.map((a) => ({ k: a, kopf: <><AchsenStrich achse={a} />{BL_ACHSE_LABEL[a]}</>, breite: "3em", titel: `Player Points in ${BL_ACHSE_LABEL[a]}` })),
     { k: "mp", kopf: "Med.-Pkt.", breite: "3.8em", titel: "Medaillenpunkte" },
@@ -288,6 +298,8 @@ export default function SaisonSpieler({ modell, saison, teams, ligaVon, zweiLige
                     <Tz className={an("eins")} inhalt={tipSpieltage(x, "Einsätze", ppPlatz)}>{x.s.e}</Tz>
                     <Tz className={`staerke${an("pp")}`} inhalt={tipSpieltage(x, "Player Points", ppPlatz)}>{z(x.s.pp)}</Tz>
                     <span className={an("schnitt")}><WertKaestchen wert={x.s.e ? x.s.pp / x.s.e : null} feld={basis.alleSchnitte} skala="absolut" text={z(x.s.e ? x.s.pp / x.s.e : null, 2)} ohneHover /></span>
+                    <span className={an("ppmw")}>{effizienzText(effizienzJe.get(x.spieler.key)?.jeMarktwert ?? null)}</span>
+                    <span className={an("ppgehalt")}>{effizienzText(effizienzJe.get(x.spieler.key)?.jeGehalt ?? null)}</span>
                     <Tz className="mi" inhalt={tipSpieltage(x, "Spieltag für Spieltag", ppPlatz)}>
                       <span className="bl-vl" style={{ gridTemplateColumns: `repeat(${spieltage.length}, 1fr)` }}>
                         {spieltage.map((t) => {
