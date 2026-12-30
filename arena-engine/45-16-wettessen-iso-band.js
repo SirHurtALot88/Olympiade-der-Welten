@@ -161,15 +161,20 @@
     ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
     wiHocker(k,x,y);
     if(akt.mauer||akt.eimer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const wh=akt.wsi?wsiKippe(akt.wsi,1):null;
     const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
     const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
     const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
     ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
+    if(wh){ ctx.translate(boden[0]+wh.dx,sitz[1]+wh.dy); ctx.rotate(wh.a); ctx.scale(1,wh.sy); ctx.translate(-boden[0],-sitz[1]); }   // Haltung: um die Sitzflaeche kippen
     ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
     if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)"; else if(akt.farbe)ctx.filter=akt.farbe;
     zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
-    return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+    // Scheitel nach der Haltung (fuer das Werte-Schild)
+    const hx=dx, hy=fussY+dy-hoch-sitz[1], a=wh?wh.a:0, sy=wh?wh.sy:1;
+    const scheitel=[boden[0]+(wh?wh.dx:0)+hx*Math.cos(a)-hy*sy*Math.sin(a), sitz[1]+(wh?wh.dy:0)+hx*Math.sin(a)+hy*sy*Math.cos(a)];
+    return {x:boden[0],kopf:fussY-hoch,boden:boden[1],scheitel};
   }
   // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
   function wiGriffTeller(k,x,vorn,akt){
@@ -250,13 +255,22 @@
     const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
     const ger=weGbAktiv(), aktion=(u,i)=>ger?weGbAkt(u,i):wiAktion(u,i,art);
+    // Werte sichtbar (45-18): nur, wenn kein Streit laeuft und nur ueber wen die Kamera gerade zeigt; hoechstens eine Aussage.
+    const countdown=wettessenRestSek(art), ruhig=ger&&!(countdown!=null&&countdown<=11)&&(!B||(!B.teil.size&&!B.steht.size&&B.zoom<=1.001));
+    if(ruhig)wsiMelde(TEILNEHMER.flatMap(u=>{
+      if(nah&&u!==weGbKamera.ziel)return [];
+      const st=weGbStand(u); return st?wsiWettessenRunde(art,u,st):[];
+    }));
+    let wsi=ruhig?wsiAktiv():null;
+    if(wsi&&wsi.ri==null)wsi=null;   // nur Wettessen-Aussagen; die Kamera haelt solange auf der Figur (45-17)
     const akte=k.paare.map((p,i)=>({heim:p.heim?aktion(p.heim,i):null,gast:p.gast?aktion(p.gast,i):null}));
+    if(wsi)k.paare.forEach((p,i)=>{ if(p.heim===wsi.u)akte[i].heim={...akte[i].heim,wsi}; else if(p.gast===wsi.u)akte[i].gast={...akte[i].gast,wsi}; });
     const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
       if(B&&B.steht.has(u)){ wiHocker(k,x,(vorn?1:-1)*WI.SITZ); return; }   // er steht gerade: nur der leere Hocker
       ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35; else if(nah&&vorn&&nah.verdeckt.has(u))ctx.globalAlpha=0.42;
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
-      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+      schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));
@@ -298,7 +312,7 @@
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
-    if(ger){ weGbHand(k,schilder); if(!B||!B.teil.size)weGbBlasen(schilder); }
+    if(ger){ weGbHand(k,schilder); if((!B||!B.teil.size)&&!wsi)weGbBlasen(schilder); }
     weDsWelt(k,B,farben);
     ctx.restore();   // Ende der Kamera: ab hier Bildschirm-Koordinaten
     weDsOben(k,B,farben);
@@ -307,8 +321,20 @@
     const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
     if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
     zeichneWettessenCountdown(art);
+    // Werte sichtbar: in Bildschirm-Pixeln, der Zeiger am Scheitel des Essers (Kamera herausgerechnet).
+    if(wsi){
+      const s=schilder.find(x=>x.u===wsi.u);
+      if(s){
+        const [px,py]=s.scheitel, sx=nah?W/2+(px-nah.fx)*nah.zoom:px, sy=nah?H/2+(py-nah.fy)*nah.zoom:py;
+        // Namen, Staende und "+N" aller Esser bleiben frei.
+        const z=nah?nah.zoom:1, zone=(x,y,w,h)=>({x:(nah?W/2+(x-nah.fx)*z:x)-w*z/2,y:(nah?H/2+(y-nah.fy)*z:y)-h*z/2,w:w*z,h:h*z});
+        const zahlen=schilder.flatMap(t=>[zone(t.x,t.oben?t.y-16:t.y,Math.min(13,t.u.n.length)*5+14,13),zone(t.x,t.oben?t.y:t.y+16,48,15)]);
+        if(sx>0&&sx<W&&sy>0&&sy<H)wsiSchild(sx,sy,wsi,0.9,{l:fiImHud()?Math.max(8,SEITEN_RAND_L):8,r:fiImHud()?W-Math.max(8,SEITEN_RAND_R):W-8,o:8,u:H-145},wsiSperren().concat(zahlen),k.T*WI.FIGB*z*0.5);
+      }
+    }
   }
   function sondenWettessenIso(){ return {
+    wsiStandWettessen:()=>{ const m=wsiAktiv(); return m&&m.ri!=null?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz}:null; },
     // Ansicht umschalten ("iso" oder "alt"), nur fuer diese Seite; ohne Argument nur lesen.
     wettessenIsoQa:(v)=>{ if(v!=null){ wiAn=v==="iso"; try{ draw(); }catch(e){} } return wiAn?"iso":"alt"; },
   }; }

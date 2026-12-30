@@ -51565,15 +51565,20 @@ function hypot(...werte) {
     ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
     wiHocker(k,x,y);
     if(akt.mauer||akt.eimer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const wh=akt.wsi?wsiKippe(akt.wsi,1):null;
     const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
     const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
     const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
     ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
+    if(wh){ ctx.translate(boden[0]+wh.dx,sitz[1]+wh.dy); ctx.rotate(wh.a); ctx.scale(1,wh.sy); ctx.translate(-boden[0],-sitz[1]); }   // Haltung: um die Sitzflaeche kippen
     ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
     if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)"; else if(akt.farbe)ctx.filter=akt.farbe;
     zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
-    return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+    // Scheitel nach der Haltung (fuer das Werte-Schild)
+    const hx=dx, hy=fussY+dy-hoch-sitz[1], a=wh?wh.a:0, sy=wh?wh.sy:1;
+    const scheitel=[boden[0]+(wh?wh.dx:0)+hx*Math.cos(a)-hy*sy*Math.sin(a), sitz[1]+(wh?wh.dy:0)+hx*Math.sin(a)+hy*sy*Math.cos(a)];
+    return {x:boden[0],kopf:fussY-hoch,boden:boden[1],scheitel};
   }
   // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
   function wiGriffTeller(k,x,vorn,akt){
@@ -51654,13 +51659,22 @@ function hypot(...werte) {
     const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
     const ger=weGbAktiv(), aktion=(u,i)=>ger?weGbAkt(u,i):wiAktion(u,i,art);
+    // Werte sichtbar (45-18): nur, wenn kein Streit laeuft und nur ueber wen die Kamera gerade zeigt; hoechstens eine Aussage.
+    const countdown=wettessenRestSek(art), ruhig=ger&&!(countdown!=null&&countdown<=11)&&(!B||(!B.teil.size&&!B.steht.size&&B.zoom<=1.001));
+    if(ruhig)wsiMelde(TEILNEHMER.flatMap(u=>{
+      if(nah&&u!==weGbKamera.ziel)return [];
+      const st=weGbStand(u); return st?wsiWettessenRunde(art,u,st):[];
+    }));
+    let wsi=ruhig?wsiAktiv():null;
+    if(wsi&&wsi.ri==null)wsi=null;   // nur Wettessen-Aussagen; die Kamera haelt solange auf der Figur (45-17)
     const akte=k.paare.map((p,i)=>({heim:p.heim?aktion(p.heim,i):null,gast:p.gast?aktion(p.gast,i):null}));
+    if(wsi)k.paare.forEach((p,i)=>{ if(p.heim===wsi.u)akte[i].heim={...akte[i].heim,wsi}; else if(p.gast===wsi.u)akte[i].gast={...akte[i].gast,wsi}; });
     const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
       if(B&&B.steht.has(u)){ wiHocker(k,x,(vorn?1:-1)*WI.SITZ); return; }   // er steht gerade: nur der leere Hocker
       ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35; else if(nah&&vorn&&nah.verdeckt.has(u))ctx.globalAlpha=0.42;
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
-      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+      schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));
@@ -51702,7 +51716,7 @@ function hypot(...werte) {
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
-    if(ger){ weGbHand(k,schilder); if(!B||!B.teil.size)weGbBlasen(schilder); }
+    if(ger){ weGbHand(k,schilder); if((!B||!B.teil.size)&&!wsi)weGbBlasen(schilder); }
     weDsWelt(k,B,farben);
     ctx.restore();   // Ende der Kamera: ab hier Bildschirm-Koordinaten
     weDsOben(k,B,farben);
@@ -51711,8 +51725,20 @@ function hypot(...werte) {
     const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
     if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
     zeichneWettessenCountdown(art);
+    // Werte sichtbar: in Bildschirm-Pixeln, der Zeiger am Scheitel des Essers (Kamera herausgerechnet).
+    if(wsi){
+      const s=schilder.find(x=>x.u===wsi.u);
+      if(s){
+        const [px,py]=s.scheitel, sx=nah?W/2+(px-nah.fx)*nah.zoom:px, sy=nah?H/2+(py-nah.fy)*nah.zoom:py;
+        // Namen, Staende und "+N" aller Esser bleiben frei.
+        const z=nah?nah.zoom:1, zone=(x,y,w,h)=>({x:(nah?W/2+(x-nah.fx)*z:x)-w*z/2,y:(nah?H/2+(y-nah.fy)*z:y)-h*z/2,w:w*z,h:h*z});
+        const zahlen=schilder.flatMap(t=>[zone(t.x,t.oben?t.y-16:t.y,Math.min(13,t.u.n.length)*5+14,13),zone(t.x,t.oben?t.y:t.y+16,48,15)]);
+        if(sx>0&&sx<W&&sy>0&&sy<H)wsiSchild(sx,sy,wsi,0.9,{l:fiImHud()?Math.max(8,SEITEN_RAND_L):8,r:fiImHud()?W-Math.max(8,SEITEN_RAND_R):W-8,o:8,u:H-145},wsiSperren().concat(zahlen),k.T*WI.FIGB*z*0.5);
+      }
+    }
   }
   function sondenWettessenIso(){ return {
+    wsiStandWettessen:()=>{ const m=wsiAktiv(); return m&&m.ri!=null?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz}:null; },
     // Ansicht umschalten ("iso" oder "alt"), nur fuer diese Seite; ohne Argument nur lesen.
     wettessenIsoQa:(v)=>{ if(v!=null){ wiAn=v==="iso"; try{ draw(); }catch(e){} } return wiAn?"iso":"alt"; },
   }; }
@@ -51867,7 +51893,7 @@ function hypot(...werte) {
     const esser=[];
     k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue;
       const G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
-      let wert=G.spei?100:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
+      let wert=G.spei?100:G.gewalt?90:r.mauerNeu?85:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
       wert+=((i*2+(vorn?1:0)+ri*5)%12)*0.01;   // Gleichstand: jede Runde ein anderer Platz
       esser.push({u,i,vorn,r,G,g,wert}); } });
     if(!esser.length)return null;
@@ -51901,6 +51927,12 @@ function hypot(...werte) {
       let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
       const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
       if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    // Steht ein Werte-Schild (45-18), bleibt die Kamera bei seiner Figur, damit man es lesen kann.
+    const w=wsiAktiv();
+    if(w&&w.ri!=null){
+      let e=null; k.paare.forEach((p,i)=>{ if(p.heim===w.u)e={u:w.u,i,vorn:false}; else if(p.gast===w.u)e={u:w.u,i,vorn:true}; });
+      if(e){ f=mitte(e,null); ziel=e; gegenbild=null; }
     }
     weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
@@ -52098,6 +52130,24 @@ function hypot(...werte) {
     if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
     const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
     return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // ---------------- Wettessen: was diese Runde am Platz ueber einen Wert erzaehlt (`st` = weGbStand) ----------------
+  function wsiWettessenRunde(art,u,st){
+    const r=st.r, G=st.G, g=st.g; if(!g||G.gestoert||r.gestoert)return [];
+    const W=(k)=>wsiWert(u,k), aus=[], key=u.id+":"+st.ri;
+    const nimm=(attr,gut,satz,prio,ab)=>{ if(st.ph>=ab)aus.push({u,attr,gut,satz,prio,ri:st.ri,key:key+":"+attr+":"+satz}); };
+    const stark=W("health")>=W("stamina")?"health":"stamina", schwach=W("health")<=W("stamina")?"health":"stamina";
+    const ende=r.punkte?G.fertig:(G.ende||0.86), hinten=bnBlockVon(art,st.ri)===2;
+    if(G.gewalt)nimm("determination",true,"stopft den letzten Bissen rein",9,ende-0.18);
+    if(!r.punkte&&r.knapp&&!G.spei&&W("determination")<55)nimm("determination",false,"gibt beim letzten Bissen auf",8,ende-0.05);
+    if(G.spei&&W("health")<60)nimm("health",false,"der Magen streikt",8,ende);
+    if(r.mauer&&!r.punkte&&!G.spei&&W(schwach)<60)nimm(schwach,false,"da passt nichts mehr rein",8,G.start+0.12);
+    if(r.mauer&&r.punkte&&W(stark)>=65)nimm(stark,true,"ist voll und isst trotzdem weiter",6,G.start+0.12);
+    if((g.s==="gross"||g.s==="riesig")&&r.punkte&&G.need<0.8&&W(stark)>=65)
+      nimm(stark,true,stark==="health"?"Riesenmagen, passt locker rein":"schaufelt ohne Pause weg",6,G.start+0.14);
+    if(hinten&&r.punkte&&W("stamina")>=68)nimm("stamina",true,"hat hinten raus noch Luft",5,G.start+0.14);
+    if(hinten&&!r.punkte&&!G.spei&&W("stamina")<55)nimm("stamina",false,"kaut nur noch, es geht nicht mehr",6,G.start+0.2);
+    return aus;
   }
   // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
