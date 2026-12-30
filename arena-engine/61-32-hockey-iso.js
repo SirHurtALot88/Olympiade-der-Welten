@@ -235,11 +235,12 @@
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s&&feldIsoSchiriBereit()){
-      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
+      const ref=hkBuSchiri()||s;
+      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=ref.x; u.y=ref.y; u.tgt=hkBuSzene()?hkBuSzene().punkt:null;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
-      const p=kernPunkt(kr,s.x,s.y);
+      const p=kernPunkt(kr,u.x,u.y);
       // der Schiedsrichter verdeckt niemanden: steht er bei einem Spieler, wird er durchscheinend
-      const nah=FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
+      const nah=!hkBuSzene()&&FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
       liste.push({t:nah?-3e6:p[1],zeichne:()=>{ ctx.save(); ctx.globalAlpha=nah?0.6:1; feldIsoSchatten(p[0],p[1],12*kr.fig); hkIsoEigenerStock=true; try{ feldIsoFigur(kr,u,p[0],p[1]); } finally{ hkIsoEigenerStock=false; } ctx.restore(); }});
     }
     return liste;
@@ -257,7 +258,7 @@
   // Alle laufenden Zweikaempfe: [{art:"check"|"steal", von, zu}]
   function hkIsoKontakte(){
     const out=[];
-    if(done||!fsLive)return out;
+    if(done||!fsLive||hkBuSzene())return out;
     for(const u of FSTEAM[0].concat(FSTEAM[1])){
       if(u.wuchtVis>0){ const v=hkIsoOpfer(u,u.wuchtZielX,u.wuchtZielY); if(v)out.push({art:"check",von:u,zu:v,rest:u.wuchtVis/HK_CHECK_VIS}); }
       else if(u.steckVis>0){ const v=hkIsoOpfer(u,u.steckZielX,u.steckZielY); if(v)out.push({art:"steal",von:u,zu:v,rest:u.steckVis/HK_STEAL_VIS}); }
@@ -267,6 +268,7 @@
   const hkIsoSchussFlug=()=>{ const f=fsLive&&!done?fsLive.ball.flug:null; return f&&f.hockey&&f.art!=="pass"?f:null; };
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
+    if(hkBuSzene())return null;
     const P=hkDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:P.pose==="ausweich"?(P.steht?{angriff:P.zu,rempelt:true,ds:P}:{ds:P}):{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,rempelt:isiDsRempler(u),ds:P};
     for(const k of hkIsoKontakte()){
@@ -281,6 +283,204 @@
     return null;
   }
 
+  // ---- BULLY (30.12., Chris: "da stehen doch immer 2 leute gegenueber"): reine Anzeige --------------------------------------------
+  // Die Rechnung setzt nach Tor, Fanghand, Pfiff und Pause nur den Puck neu. Die Anzeige haelt dafuer die Ticks an (loop(), 71-01),
+  // stellt beide Teams wie beim echten Anspiel auf, laesst den Puck fallen und gibt ihn dem, der ihn auch in der Rechnung hat.
+  // Gelesen wird nur (fsZuege, fsLive.viertel, hkVm); kein Feld am Spieler wird dauerhaft veraendert, kein rr().
+  const HK_BU={vor:{tor:1.0,halt:0.35,sofort:0}, auf:0.75, set:{kurz:0.3,lang:0.9}, fall:0.3, sieg:0.45, zurueck:0.6, meter:1.6};
+  let hkBu={live:null,uhr:0,szene:null,n:0,viertel:1,pause:false,vm:false,offen:null,nach:null,log:[]};
+  const hkBuSzene=()=>!done&&hkBu.live===fsLive?hkBu.szene:null;
+  const hkBuGlatt=(x)=>{ const t=Math.max(0,Math.min(1,x)); return t*t*(3-2*t); };
+  const hkBuAlle=()=>FSTEAM[0].concat(FSTEAM[1]);
+  function hkBuPunkte(){
+    const k=RINK(), mitte=(k.o+k.u)/2, br=k.r-k.l, p=[{x:MID,y:mitte}];
+    for(const x of [korbXVon(1)+br*0.105,korbXVon(0)-br*0.105])for(const d of [-1,1])p.push({x,y:mitte+d*(k.u-k.o)*0.28});
+    return p;
+  }
+  // Aufstellung zum Anspielpunkt: die Center Gesicht zu Gesicht, alle anderen auf der eigenen Seite des Punkts.
+  function hkBuAufstellung(punkt,center,start){
+    const k=RINK(), m=hkIsoMass(), ziel=new Map(), mittig=Math.abs(punkt.x-MID)<1;
+    for(const side of [0,1]){
+      const vor=Math.sign(korbXVon(side)-korbXVon(1-side))||1, tx=korbXVon(1-side);   // vor = zum gegnerischen Tor, tx = eigenes
+      const rand=(o)=>{
+        let x=Math.max(k.l+22,Math.min(k.r-22,o.x)), y=Math.max(k.o+22,Math.min(k.u-22,o.y));
+        const dx=(x-tx)*m.mx, dy=(y-H/2)*m.my, d=Math.hypot(dx,dy);
+        if(d<2.8){ const s=2.8/Math.max(0.1,d); x=tx+dx*s/m.mx; y=H/2+dy*s/m.my; }
+        return {x,y};
+      };
+      const bei=(vorwaerts,quer)=>rand({x:punkt.x+vor*vorwaerts/m.mx, y:punkt.y+quer/m.my});
+      const c=center[side];
+      if(c)ziel.set(c,bei(-HK_BU.meter,0));
+      const rest=[];
+      for(const u of FSTEAM[side]){
+        if(u===c)continue;
+        if(u.strafeBis>fsT||!aufDemEis(u)){ ziel.set(u,start.get(u)); continue; }
+        if(stehtImTor(u)){ ziel.set(u,{x:tx+vor*HK_TW_TIEFE,y:H/2}); continue; }
+        rest.push(u);
+      }
+      rest.sort((a,b)=>(start.get(b).x-start.get(a).x)*vor);
+      const fluegel=rest.slice(0,2).sort((a,b)=>start.get(a).y-start.get(b).y), hinten=rest.slice(2).sort((a,b)=>start.get(a).y-start.get(b).y);
+      const quer=mittig?6.2:5.4;
+      fluegel.forEach((u,i)=>ziel.set(u,bei(-2.3,(i?1:-1)*quer)));
+      // an einem Bullypunkt vor einem Tor stehen die Verteidiger zur Eismitte versetzt, nicht in der Bande
+      const zurMitte=mittig?0:Math.sign(H/2-punkt.y), tief=mittig?8.5:(Math.abs(punkt.x-tx)*m.mx<12?4.6:8);
+      hinten.forEach((u,i)=>ziel.set(u,bei(-tief-(i>1?3:0),mittig?(i%2?1:-1)*4.2:zurMitte*(i%2?8.5:2.6))));
+    }
+    return ziel;
+  }
+  function hkBuStart(anlass,start){
+    const alle=hkBuAlle(), punkte=hkBuPunkte(), m=hkIsoMass();
+    const halter=hkIsoMann(fsBall.traegerId!=null?fsBall.traegerId:null);
+    const ort=(u)=>start.get(u)||{x:u.x,y:u.y};
+    const nah=(p)=>punkte.slice().sort((a,b)=>Math.hypot((a.x-p.x)*m.mx,(a.y-p.y)*m.my)-Math.hypot((b.x-p.x)*m.mx,(b.y-p.y)*m.my))[0];
+    let punkt=punkte[0], sieger=null;
+    if(anlass.art==="bully"){ sieger=anlass.sieger; punkt=nah({x:sieger.x,y:sieger.y}); }
+    else if(anlass.art==="strafe"){
+      // Anspiel in der Zone des Bestraften, auf der Seite des Fouls
+      const t=anlass.taeter, zone=punkte.slice(1).filter(p=>Math.abs(p.x-korbXVon(1-t.side))<Math.abs(p.x-korbXVon(t.side)));
+      const o=ort(anlass.opfer||t);
+      punkt=zone.sort((a,b)=>Math.abs(a.y-o.y)-Math.abs(b.y-o.y))[0]||punkt;
+    }
+    else if(anlass.art==="verletzung")punkt=nah(anlass.ort);
+    const feld=(side)=>FSTEAM[side].filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!(u.strafeBis>fsT));
+    const center=[0,1].map(side=>{
+      const l=feld(side);
+      if(sieger&&sieger.side===side)return sieger;
+      if(sieger)return l.sort((a,b)=>Math.hypot(ort(a).x-punkt.x,ort(a).y-punkt.y)-Math.hypot(ort(b).x-punkt.x,ort(b).y-punkt.y))[0]||null;
+      return l.sort((a,b)=>b.TECHNIK-a.TECHNIK)[0]||null;
+    });
+    const seite=sieger?sieger.side:halter?halter.side:null;
+    const vor=anlass.art==="bully"?(anlass.tor?HK_BU.vor.tor:HK_BU.vor.halt):HK_BU.vor.sofort;
+    const lang=anlass.art!=="bully"||anlass.tor;
+    const von=new Map(alle.map(u=>[u,anlass.art==="anfang"?null:ort(u)]));
+    const ziel=hkBuAufstellung(punkt,center,new Map(alle.map(u=>[u,ort(u)])));
+    hkBu.szene={t:0,anlass:anlass.art,tor:!!anlass.tor,punkt,center,seite,halter,von,ziel,vor,auf:anlass.art==="anfang"?0:HK_BU.auf,
+      set:lang?HK_BU.set.lang:HK_BU.set.kurz, fall:HK_BU.fall, sieg:HK_BU.sieg};
+    const z=hkBu.szene; z.dauer=z.vor+z.auf+z.set+z.fall+z.sieg;
+    hkBu.nach=null;
+    hkBu.log.push({art:anlass.art,tor:!!anlass.tor,t:+fsT.toFixed(2),dauer:+z.dauer.toFixed(2),punkt:{x:Math.round(punkt.x),y:Math.round(punkt.y)},
+      center:center.map(u=>u&&u.n),seite});
+  }
+  // Nach jedem Tick: gab es eine Unterbrechung? Liefert den Anlass oder null.
+  function hkBuPruefen(){
+    let anlass=null;
+    for(;hkBu.n<fsZuege.length;hkBu.n++){
+      const e=fsZuege[hkBu.n];
+      if(e.art==="bully"&&e.spieler){ anlass={art:"bully",sieger:e.spieler,tor:!!hkIsoTorFloat()&&Math.abs(e.spieler.x-MID)<80}; hkBu.offen=null; }
+      else if(e.art==="strafe"&&e.verteidiger)hkBu.offen={art:"strafe",taeter:e.verteidiger,opfer:e.spieler};
+    }
+    const pause=fsLive.phase==="viertelpause";
+    if(hkBu.pause&&!pause){ anlass={art:"pause"}; hkBu.offen=null; }
+    hkBu.pause=pause;
+    const vm=hkVmHaelt();
+    if(vm)hkBu.vm={x:hkVm.szene.u.x,y:hkVm.szene.u.y};
+    else if(hkBu.vm){ hkBu.offen={art:"verletzung",ort:hkBu.vm}; hkBu.vm=false; }
+    // Pfiff waehrend eines Streits: erst wenn die Szene vorbei ist
+    if(!anlass&&hkBu.offen&&!vm&&!pause&&!hkDsLaeuft()){ anlass=hkBu.offen; hkBu.offen=null; }
+    return anlass;
+  }
+  function hkBuTakt(acc,zugabe){
+    if(zugabe==null||!istHockey()||HS||done||sondenAktiv||schnelldurchAktiv||!fsLive){ if(schnelldurchAktiv){ hkBu.szene=null; hkBu.nach=null; if(hkBu.live===fsLive)hkBu.n=fsZuege.length; } return acc; }
+    if(hkBu.live!==fsLive){
+      hkBu={live:fsLive,uhr:0,szene:null,n:fsZuege.length,viertel:fsLive.viertel,pause:false,vm:false,offen:null,nach:null,log:[]};
+      if(fsT<0.2)hkBuStart({art:"anfang"},new Map());
+    }
+    const z=hkBu.szene;
+    if(z){
+      z.t+=zugabe; hkBu.uhr+=zugabe;
+      if(z.t>=z.dauer){ hkBu.szene=null; hkBu.nach={t:0,von:new Map(hkBuAlle().map(u=>[u,z.ziel.get(u)]))}; }
+      return acc-zugabe;
+    }
+    if(hkBu.nach){ hkBu.nach.t+=zugabe; if(hkBu.nach.t>=HK_BU.zurueck)hkBu.nach=null; }
+    viSchnappAn=true;
+    try{
+      while(acc>=1/60){
+        const vorher=new Map(hkBuAlle().map(u=>[u,hkIsoStellungRoh(u)]));
+        anzeigeSechzigstel(zeitFaktor()); acc-=1/60;
+        if(done)break;
+        const anlass=hkBuPruefen();
+        if(anlass){ hkBuStart(anlass,vorher); return 0; }
+      }
+    } finally { viSchnappAn=false; }
+    return acc;
+  }
+  // Wo eine Figur waehrend des Bullys bzw. auf dem Weg zurueck ins Spiel gezeigt wird; null = dort, wo die Rechnung sie hat.
+  function hkBuStellung(u){
+    if(done||hkBu.live!==fsLive)return null;
+    const z=hkBu.szene;
+    if(z){
+      const a=z.von.get(u), b=z.ziel.get(u); if(!b)return null;
+      if(!a)return b;
+      const q=hkBuGlatt((z.t-z.vor)/(z.auf||1));
+      return {x:a.x+(b.x-a.x)*q, y:a.y+(b.y-a.y)*q};
+    }
+    const n=hkBu.nach, a=n&&n.von.get(u); if(!a)return null;
+    const q=hkBuGlatt(n.t/HK_BU.zurueck);
+    return {x:a.x+(u.x-a.x)*q, y:a.y+(u.y-a.y)*q};
+  }
+  // Schlittschuh-Schritt auf dem Weg zum Punkt, sonst Stand (die Laufspur der Rechnung steht ja).
+  function hkBuGang(u){
+    const z=hkBuSzene(); if(!z)return null;
+    const a=z.von.get(u), b=z.ziel.get(u), q=(z.t-z.vor)/(z.auf||1);
+    if(!a||!b||q<=0||q>=1)return {dx:0,dy:0};
+    const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+    return d>25?{dx:dx/d*12,dy:dy/d*12}:{dx:0,dy:0};
+  }
+  // Blickziel im Stand, in den Koordinaten der Rechnung (feldIsoFigur rechnet vom Standort u.x/u.y aus).
+  const hkIsoZuPunkt=(u,von,zu)=>({x:u.x+(zu.x-von.x), y:u.y+(zu.y-von.y)});
+  function hkIsoBlickFest(u){
+    const z=hkBuSzene();
+    if(z){
+      const b=z.ziel.get(u); if(!b||hkBuGang(u).dx||hkBuGang(u).dy||z.t<z.vor)return null;
+      return hkIsoZuPunkt(u,b,z.punkt);
+    }
+    if(!fsLive||done)return null;
+    const k=hkIsoKontakte().find(c=>c.art==="steal"&&c.von===u); if(k)return {x:k.zu.x,y:k.zu.y};
+    const f=hkIsoSchussFlug();
+    if(f&&f.schuetze===u&&f.t/f.dauer<0.5)return {x:korbXVon(u.side),y:H/2};
+    if(stehtImTor(u)&&fsBall.sichtbar)return hkIsoZuPunkt(u,hkIsoOrt(u),fsBall);
+    return null;
+  }
+  // Wer steht, schaut zum Puck.
+  const hkIsoBlick=(u)=>fsBall.sichtbar&&fsBall.traegerId!==u.id?{x:fsBall.x,y:fsBall.y}:{x:korbXVon(u.side),y:H/2};
+  function hkBuSchiri(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const k=RINK();
+    return {x:z.punkt.x,y:Math.max(k.o+14,z.punkt.y-3.1/hkIsoMass().my)};
+  }
+  function hkBuPuck(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const t=z.t-z.vor-z.auf, p=z.punkt;
+    let x=p.x, y=p.y, h=1.5;
+    if(t>=z.set&&t<z.set+z.fall){ const q=(t-z.set)/z.fall; h=1.5*(1-q*q); }
+    else if(t>=z.set+z.fall){
+      h=0;
+      // der Sieger zieht ihn zu sich; hat ihn in der Rechnung ein anderer, geht der Pass weiter zu dem
+      const q=(t-z.set-z.fall)/z.sieg, c=z.seite!=null?z.center[z.seite]:null, a=c&&z.ziel.get(c), b=z.halter&&z.ziel.get(z.halter);
+      if(a){
+        const weiter=b&&z.halter!==c, k1=hkBuGlatt((q-0.2)/(weiter?0.35:0.8));
+        x=p.x+(a.x-p.x)*0.6*k1; y=p.y+(a.y-p.y)*0.6*k1;
+        if(weiter&&q>0.55){ const k2=hkBuGlatt((q-0.55)/0.45); x+=(b.x-x)*k2; y+=(b.y-y)*k2; }
+      }
+    }
+    return {x,y,h:0,traeger:null,zeichne:(kr)=>{ const s=fbIsoHoch(kr,x,y,h); hkIsoPuckMalen(s[0],s[1],1.1*kr.fig,false); }};
+  }
+  function hkBuPassen(){
+    const z=hkBuSzene(); if(!z)return null;
+    if(z.t<z.vor)return null;
+    // Nah am Punkt: die beiden Center und ihre Fluegel gross, die Verteidiger am Rand des Bildes.
+    const m=hkIsoMass(), p=[[z.punkt.x,z.punkt.y]];
+    for(const [dx,dy] of [[-7,0],[7,0],[0,-6],[0,6]])p.push([z.punkt.x+dx/m.mx,z.punkt.y+dy/m.my]);
+    return p;
+  }
+  const hkBuNah=()=>{ const z=hkBuSzene(); return !!z&&z.t>=z.vor; };
+  // Lesesonde fuer Aufnahmen: laufende Szene und alle bisherigen Bullys.
+  function hkBuStand(){
+    const z=hkBuSzene();
+    return {szene:z?{art:z.anlass,tor:z.tor,t:+z.t.toFixed(2),dauer:z.dauer,vor:z.vor,auf:z.auf,set:z.set,fall:z.fall,
+      stellen:hkBuAlle().map(u=>{ const o=hkIsoStellung(u)||u; return {n:u.n,side:u.side,center:z.center.includes(u),x:o.x,y:o.y}; }),punkt:z.punkt}:null,log:hkBu.log.slice()};
+  }
+  const hkIsoStellungRoh=(u)=>{ const o=hkIsoStellung(u)||u; return {x:o.x,y:o.y}; };
   // ---- Puck -------------------------------------------------------------------------------------------------------------
   let hkIsoSpurAlt=null;   // letzter Schussweg, verblasst nach dem Aufloesen (nur Anzeige)
   function hkIsoPuckMalen(px,py,g,frei){
@@ -331,7 +531,7 @@
         gx:px+(c*4+rx*6)*g*f, gy:py-(23-s*2)*g*f,
         hx,hy, bx:hx+(c*12-rx*8*Math.abs(s))*f, by:hy+(s*7-hoch*0.2)*f};
     };
-    if(hoch||fsBall.traegerId!==u.id)return lage(1,1);
+    if(hoch||fsBall.traegerId!==u.id||hkBuSzene())return lage(1,1);
     // Wer den Puck fuehrt: Vorhand oder Rueckhand, nah oder weit -- die erste Lage, in der der Puck auf dem Eis und frei liegt.
     const lagen=[[1,1],[1,1.3],[-1,1],[-1,1.3]];
     const frei=([h,r])=>{ const l=lage(h,r); return hkIsoAufEis(kr,l.bx,l.by)&&!hkIsoVerdeckt(u,l.bx,l.by,f); };
@@ -359,6 +559,11 @@
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
+    if(hkBuSzene()&&!(u.strafeBis>fsT)){   // Bully: alle stehen, auch wer in der Rechnung noch liegt
+      const down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
+      try{ const hinten=hkIsoStock(kr,u,px,py).hinten; if(hinten)hkIsoStockMalen(kr,u,px,py); zeichnen(); if(!hinten)hkIsoStockMalen(kr,u,px,py); }
+      finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
+      return; }
     if(hkVmFigur(u,px,py,zeichnen))return;   // 34-06: verletzt, die Figur kippt bzw. bleibt liegen
     const P=hkDsPose(u);
     if(P){ const sturz=P.pose==="tod", down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
@@ -374,6 +579,7 @@
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
   function hkIsoStellung(u){
+    const bu=hkBuStellung(u); if(bu)return bu;
     const vm=hkVmStellung(u); if(vm)return vm;   // 34-06: Verletzten und Gegner freistellen
     if(!stehtImTor(u))return null;
     const tx=korbXVon(1-u.side), x=tx+(tx<MID?1:-1)*HK_TW_TIEFE;
@@ -381,6 +587,7 @@
   }
   function hkIsoBall(kr){
     if(done)return null;
+    const bu=hkBuPuck(); if(bu)return bu;
     const tor=hkIsoTorFloat(), held=tor&&tor.life>1.1?hkIsoMann(tor._spieler):null;
     const g=1.1*kr.fig;
     if(held){
@@ -563,6 +770,7 @@
     const q=(u)=>punkte.find(p=>p.u===u), k=RINK();
     ctx.save();
     // Puste unter den Figuren, Fokus-Gegner (die Rollenbuchstaben der alten Ansicht fallen weg: ohne Erklaerung unverstaendlich)
+    { const b=hkBuSzene(); if(b&&b.t>=b.vor+b.auf&&b.t<b.vor+b.auf+b.set+b.fall){ const q2=fbIsoHoch(kr,b.punkt.x,b.punkt.y,2.9); fbIsoWort(q2[0],q2[1],"BULLY","#ffd23a"); } }
     for(const p of punkte){
       const u=p.u;
       if(u.pusteMax>0){
@@ -629,6 +837,7 @@
   const hkIsoOrt=(u)=>hkIsoStellung(u)||u;   // die gezeigte Stelle
   function hkIsoPassen(){
     const alle=FSTEAM[0].concat(FSTEAM[1]);
+    const bu=hkBuPassen(); if(bu)return bu;
     // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
     const vmF=hkVmFokus(); if(vmF)return vmF;   // 34-06: Verletzung, die Kamera haelt drauf
     const f0=hkDsFokus();
@@ -646,7 +855,7 @@
     for(const seite of [0,1])if(Math.abs(b.x-korbXVon(seite))<300)punkte.push([korbXVon(seite),H/2]);
     return punkte;
   }
-  const hkIsoGanz=()=>hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
+  const hkIsoGanz=()=>hkBuSzene()||hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
   const hkIsoWortFuer=(t)=>hkVmWortWeg()?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
@@ -658,6 +867,7 @@
   }
   // Lesesonde (Sichtpruefung, Aufnahmen): was gerade laeuft. Read-only.
   function sondenHockeyIso(){ return {
+    hockeyBully:()=>hkBuStand(),
     hockeyIsoStand:()=>{
       if(!fsLive)return null;
       const f=fsLive.ball.flug;
@@ -672,8 +882,9 @@
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:11, fig:1.15, get rand(){ if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
+    uhr:()=>fsT+hkBu.uhr, gang:hkBuGang, blick:hkIsoBlick, blickFest:hkIsoBlickFest,
+    T:30, Tmin:11, fig:1.15, get rand(){ if(hkBuNah())return {seite:70,oben:150,unten:120}; if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkBuNah()?1.7:hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:()=>hkBuNah()?7:hkDsTempo(), marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>

@@ -1216,6 +1216,9 @@
       // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
       acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
+      // <hash-aus> Hockey-Bully (61-32): haelt die Anzeige-Zeit fuer Aufstellung und Einwurf an; die Ticks selbst bleiben dieselben.
+      acc=hkBuTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
