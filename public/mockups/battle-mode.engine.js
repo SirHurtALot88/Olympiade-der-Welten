@@ -94023,6 +94023,9 @@ function hypot(...werte) {
     leiter:[8.6,11.4],                                       // hier steht man auf der Leiter (reicht bis an die Mauerkrone)
     // Griffe je Sekunde: m/s = sockel + spanne * Mix/100
     tempoSockel:-0.17, tempoSpanne:0.75, tempoMin:0.04,     // steil: die Besseren sollen meistens gewinnen (Rangtreue)
+    // Gesamt-Faktor aufs Tempo, je Kopf ueber 2 etwas hoeher (mehr Verteidiger, laengeres Seil): oben ankommen soll spannend oft gelingen.
+    // Faktor statt Sockel, damit die Verhaeltnisse zwischen den Kletterern bleiben; die Durchgangszeit bleibt 50 s.
+    tempoFaktor:1.14, tempoFaktorJeKopf:0.025,
     // Mischungen und Fehlgriff-Zahlen sind auf die Matrix abgestimmt (docs/regeln/abnahme-arena.md "Mauersturm") -- bewusst NICHT gleich der Matrix.
     tempoMix:{stamina:.21, determination:.12, speed:.19, dexterity:.14, health:.13, power:.07, awareness:.09, will:.05},
     // Kraft: Vorrat = basis + Mix*spanne; Verbrauch je Meter = zehr * (1,45 - 0,9 * Griff/100)
@@ -94032,6 +94035,7 @@ function hypot(...werte) {
     muedeAb:0.3, muedeBoden:0.28, muedeSpanne:0.75,          // unter 30 % Kraft: Tempo * (boden + spanne * Determination/100)
     rastRate:8, rastMax:3.5,
     // Verteidiger: Nachladen, Bedenkzeit ("rat"), Lauf auf der Krone
+    zweierWurf:0.75,                                          // Wurfwirkung nur bei 2 Verteidigern (Faktor)
     nachladen:7, nachladenSpeed:2.6, ersterWurf:[0.8,2.6], wurfKraft:3, muedeWurf:0.35, bedenken:0.7,
     ratBasis:0.2, ratAwareness:0.7,                          // Anteil der Wuerfe mit kluger Wahl
     partnerNah:1.5,                                          // Zu-zweit-Wuerfe (oel, balken)
@@ -94094,7 +94098,9 @@ function hypot(...werte) {
     }
     const reihen=[0,1].map(s=>canyonSlotReihe(LAEUFER.filter(u=>u.seite===s)).map(u=>A.get(u.id)));
     reihen.forEach(r=>r.forEach((k,j)=>{ k.spur=j*P.spur; k.x=k.spur; }));
-    MS={A, phasen:msPlan(reihen), pi:0, t:0, pause:0, laufend:null, protokoll:[], seilMax:0, dauern:[]};
+    const tempoF=P.tempoFaktor+P.tempoFaktorJeKopf*Math.max(0,Math.max(reihen[0].length,reihen[1].length)-2);
+    const zweier=[reihen[0].length===2, reihen[1].length===2];
+    MS={A, tempoF, zweier, phasen:msPlan(reihen), pi:0, t:0, pause:0, laufend:null, protokoll:[], seilMax:0, dauern:[]};
     msPhaseStarten();
   }
 
@@ -94303,7 +94309,7 @@ function hypot(...werte) {
     msRat(ph,F,v,offen);
   }
 
-  const msStaerke=(v)=>(v.wurf<MS_P.wurfKraft?MS_P.muedeWurf+(1-MS_P.muedeWurf)*v.a.determination/100:1)*(0.75+0.5*v.a.power/100);
+  const msStaerke=(v)=>(v.wurf<MS_P.wurfKraft?MS_P.muedeWurf+(1-MS_P.muedeWurf)*v.a.determination/100:1)*(0.75+0.5*v.a.power/100)*(MS.zweier[v.u.seite]?MS_P.zweierWurf:1);
 
   function msSchleudern(ph,F,v,offen){
     const P=MS_P, a=v.a, plan=v.plan;
@@ -94414,7 +94420,7 @@ function hypot(...werte) {
 
   function msTempo(k){
     const P=MS_P;
-    let v=Math.max(P.tempoMin,P.tempoSockel+P.tempoSpanne*msMix(k.a,P.tempoMix)/100);
+    let v=Math.max(P.tempoMin,(P.tempoSockel+P.tempoSpanne*msMix(k.a,P.tempoMix)/100)*MS.tempoF);
     if(k.kraft<P.muedeAb*k.voll)v*=Math.min(1,P.muedeBoden+P.muedeSpanne*k.a.determination/100);
     if(k.oel>0)v*=0.45+0.45*k.a.will/100;
     if(k.bienen>0)v*=P.bienen.tempo;

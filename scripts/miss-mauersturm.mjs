@@ -5,6 +5,7 @@
 //   node scripts/miss-mauersturm.mjs [--spiele=24] [--pp=8] [--groessen=2,3,4,5,6] [--familie=5] [--pp-familie=1] [--param='{"kopf":0}']
 //
 // Voller Lauf: --spiele=48 --pp=24 --pp-familie=5. `--pp=0` laesst die Pp-Messung aus.
+// `--staemme=0,10000000` waehlt die Saatstaemme der Pp-Messung.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { oeffneNodeSeite } from "./lib/node-arena-seite.mjs";
@@ -21,7 +22,7 @@ const GROESSEN = arg("groessen", "2,3,4,5,6").split(",").map(Number);
 const FAMILIE_N = Number(arg("familie", 5));
 const PP_FAMILIE = Number(arg("pp-familie", 1));
 const PARAM = arg("param", null);
-const SAATSTAEMME = [0, 10_000_000];
+const SAATSTAEMME = arg("staemme", "0,10000000").split(",").map(Number);
 
 const start = Date.now();
 const geladen = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
@@ -50,6 +51,7 @@ try {
     const dauern = [];
     const aktionen = {};
     let oben = 0, starter = 0;
+    const wurfarten = [];
     for (const v of familie) {
       const erg = await seite.evaluate(
         ([kader, n]) => {
@@ -63,7 +65,8 @@ try {
               const art = e.art === "wurf" || e.art === "treffer" ? `${e.art}:${e.waffe}` : e.art;
               z[art] = (z[art] || 0) + 1;
             }
-            out.push({ s: r.seiten, t: m.zeit, z, oben: m.laeufer.filter((l) => l.oben != null).length, starter: m.laeufer.length });
+            const arten = new Set(m.protokoll.filter((e) => e.art === "wurf").map((e) => e.waffe)).size;
+            out.push({ arten, s: r.seiten, t: m.zeit, z, oben: m.laeufer.filter((l) => l.oben != null).length, starter: m.laeufer.length });
           }
           return out;
         },
@@ -73,6 +76,7 @@ try {
         if (r.s[0] > r.s[1]) heim++; else if (r.s[1] > r.s[0]) gast++; else remis++;
         mh += r.s[0]; mg += r.s[1]; dauern.push(r.t);
         oben += r.oben; starter += r.starter;
+        wurfarten.push(r.arten);
         for (const a in r.z) aktionen[a] = (aktionen[a] || 0) + r.z[a];
       }
     }
@@ -108,11 +112,11 @@ try {
         (pp.length ? pp.map((p) => p.abw.toFixed(1)).join(" / ") : "-"),
     );
     console.log(
-      `      oben angekommen ${((100 * oben) / starter).toFixed(0)}%; je Spiel: ` +
+      `      oben angekommen ${((100 * oben) / starter).toFixed(0)}%; Wurfarten je Spiel ${(wurfarten.reduce((s, x) => s + x, 0) / spiele).toFixed(2)} (min ${Math.min(...wurfarten)}); je Spiel: ` +
         Object.keys(aktionen).filter((a) => a !== "durchgang" && a !== "ende").sort().map((a) => `${a} ${(aktionen[a] / spiele).toFixed(2)}`).join(", "),
     );
     if (pp.length) {
-      const a = Object.keys(pp[0].anteil).map((n) => `${n} ${((pp[0].anteil[n] + pp[1].anteil[n]) / 2).toFixed(1)}`);
+      const a = Object.keys(pp[0].anteil).map((n) => `${n} ${(pp.reduce((s, p) => s + p.anteil[n], 0) / pp.length).toFixed(1)}`);
       console.log("      Anteile: " + a.join(", "));
     }
   }
