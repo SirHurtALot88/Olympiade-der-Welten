@@ -10,8 +10,9 @@ import { TipInhalt, Tz } from "@/app/foundation/bestenliste/teile";
 import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
 import { DIkon, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
+import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
 import { restprogramme } from "@/lib/season/saisonstand-konkurrenten";
-import { ordnePaarungen, type Paarung } from "@/lib/season/saisonstand-liga-modell";
+import type { Paarung } from "@/lib/season/saisonstand-liga-modell";
 
 /* ------------------------------------------------------------------ Nächster Spieltag ------------------------------------------------------------------ */
 
@@ -25,61 +26,22 @@ export function Spieltag({ ctx, paarungen, wahlId }: { ctx: SaisonKontext; paaru
       </section>
     );
   }
-  const n = modell.groesse;
-  const { reihe, nah, ersterRest } = ordnePaarungen(paarungen, modell.nachId, wahlId);
-  const [d1, d2] = naechster.disziplinen;
   return (
     <section className="bl-tafel ssn-spieltag" data-testid="ssm-naechster-gegner">
       <header>
         <h2>Spieltag {naechster.nr}</h2>
         <small>{naechster.disziplinen.map((d, i) => <span key={d.id}>{i > 0 ? " und " : ""}<DIkon d={d} />{d.name}</span>)}</small>
-        <Tz
-          className="ssn-schild"
-          ausrichtung="rechts"
-          inhalt={<TipInhalt titel="Balken in der Mitte" zeilen={[...(d1 ? [{ l: "Oben", w: d1.name }] : []), ...(d2 ? [{ l: "Unten", w: d2.name }] : []), { l: "Richtung", w: "zum stärkeren Kader" }, { l: "Länge", w: "Vorsprung im Stärke-Rang" }, { l: "Grün und rot", w: "Vorteil und Nachteil des gewählten Teams" }, { l: "Goldener Punkt", w: "höchstens 3 Punkte Abstand" }]} fuss="Oben steht das Spiel des gewählten Teams, darunter die seiner direkten Konkurrenten." />}
-        >
-          Kaderstärke
-        </Tz>
+        <BalkenSchild disziplinen={naechster.disziplinen} />
       </header>
-      <div className="ssn-paare">
-        {reihe.map(([h, g], i) => {
-          const a = modell.nachId.get(h);
-          const b = modell.nachId.get(g);
-          if (!a || !b) return null;
-          const haupt = h === wahlId || g === wahlId;
-          const tip = <SpielTip ctx={ctx} a={a} b={b} nr={naechster.nr} />;
-          const zelle = (klasse: string, kind: ReactNode, waehlt?: string) => (
-            <Tz className={klasse} inhalt={tip} onClick={waehlt ? () => ctx.waehle(waehlt) : undefined} ausrichtung="rechts">{kind}</Tz>
-          );
-          const balken = (d: (typeof naechster.disziplinen)[number]) => {
-            const ra = a.disziplinRang[d.id];
-            const rb = b.disziplinRang[d.id];
-            // Positiv = der Gastgeber ist stärker (kleinerer Rang).
-            const diff = ra && rb ? rb - ra : 0;
-            const breite = `${Math.min(100, (Math.abs(diff) / Math.max(n - 1, 1)) * 100).toFixed(0)}%`;
-            const ton = (links: boolean) => (!haupt ? "" : (h === wahlId) === links ? "gut" : "schlecht");
-            return (
-              <>
-                <span className="li">{diff > 0 ? <b className={ton(true)} style={{ width: breite }} /> : null}</span>
-                <DIkon d={d} />
-                <span>{diff < 0 ? <b className={ton(false)} style={{ width: breite }} /> : null}</span>
-              </>
-            );
-          };
-          const name = (t: Team, klasse: string) => `${klasse}${nah(t.id) ? " kon" : ""}${t.zeile.isSelected ? " ich" : ""}`;
-          return (
-            <div key={`${h}-${g}`} className={`ssn-paar${haupt ? " haupt" : ""}${i === ersterRest ? " luft" : ""}`} data-testid="ssm-showdown-paarung">
-              {zelle("rl", <RangKaestchen rang={a.platz} groesse={n} />)}
-              {zelle(name(a, "nl"), <b>{a.zeile.teamName}</b>, h)}
-              {zelle("mi", <TeamWappen team={a} />, h)}
-              {zelle("mi", <span className="ssn-tor">{naechster.disziplinen.map((d) => <span className="ssn-torzeile" key={d.id}>{balken(d)}</span>)}</span>)}
-              {zelle("mi", <TeamWappen team={b} />, g)}
-              {zelle(name(b, "nr"), <b>{b.zeile.teamName}</b>, g)}
-              {zelle("ssn-rechts", <RangKaestchen rang={b.platz} groesse={n} />)}
-            </div>
-          );
-        })}
-      </div>
+      <PaarListe
+        paarungen={paarungen}
+        nachId={modell.nachId}
+        groesse={modell.groesse}
+        disziplinen={naechster.disziplinen}
+        wahlId={wahlId}
+        tip={(a, b) => <SpielTip ctx={ctx} a={a} b={b} nr={naechster.nr} />}
+        waehle={ctx.waehle}
+      />
     </section>
   );
 }

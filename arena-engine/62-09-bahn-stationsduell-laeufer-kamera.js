@@ -564,6 +564,8 @@
   // "canyon". Host, Chromium-Runner und Node-Motor reichen denselben Umschlag herein: gezeigt = gebucht.
   function climbingFormatWaehlen(){
     if(BAHN_FLAGS.climbingFormatExplizit)return BAHN_FLAGS.climbingFormat;
+    // MAUERSTURM (30.12.): eigenes Umschlag-Feld; die App setzt es erst, wenn die Buehne gebaut ist (lib/resolve/climbing-mauersturm.ts).
+    if(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbingMauersturm==="neu")return "mauersturm";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbing;
     return (f==="standard"||f==="canyon")?f:BAHN_FLAGS.climbingFormat;
   }

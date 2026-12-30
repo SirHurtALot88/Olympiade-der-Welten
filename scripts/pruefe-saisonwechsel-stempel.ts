@@ -99,6 +99,8 @@ import { spurtDraengelnFuer } from "@/lib/resolve/spurt-draengeln";
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
+import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { kiDraftClaudeFuer } from "@/lib/resolve/ki-draft-claude";
 import { arenaStartFuer } from "@/lib/resolve/arena-start";
@@ -256,6 +258,7 @@ import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
 import { sponsorSterneGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
+import { climbingMauersturmFuer } from "@/lib/resolve/climbing-mauersturm";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
 import { schiriNachsichtFuer } from "@/lib/resolve/schiri-nachsicht";
 import { kartenStrafenFuer } from "@/lib/resolve/karten-strafen";
@@ -519,6 +522,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
@@ -739,6 +743,8 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("tdmRollenAufstellung", "tdmRollenAufstellung", tdmRollenAufstellungFuer(gs, md)),
+    z("tdmFaellt", "tdmFaellt", tdmFaelltFuer(gs, md)),
+    z("tdmSammeln", "tdmSammeln", tdmSammelnFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),
     z("transferMitte", "transferMitte", transferMitteFuer(gs, md)),
     z("verhandlungRegel", "verhandlungRegel", verhandlungRegelFuer(gs, md)),

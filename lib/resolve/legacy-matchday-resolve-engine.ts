@@ -1582,8 +1582,8 @@ export function buildLegacyMatchdayResolvePreview(
                 : disciplineId === "breaking" && breakingFormatFuer(base.gameState, base.matchdayId) === "gauntlet"
                   ? "gauntletAlt"
                   : // TDM-FORMAT RESPAWN (13.12., lib/resolve/tdm-format.ts): Margen in Ausschaltungen (`duellRespawn`).
-                    tdmAnkerRespawn(base.gameState, disciplineId, base.matchdayId) === "respawn"
-                    ? "respawn"
+                    tdmAnkerRespawn(base.gameState, disciplineId, base.matchdayId)
+                    ? tdmAnkerRespawn(base.gameState, disciplineId, base.matchdayId)!
                   : // BEST OF 3 (01.12., lib/resolve/dauer-nach-kadergroesse.ts): TDM-Spieltag mit der Serie -> Margen in gewonnenen Gefechten.
                     dauerAnkerVariante(base.gameState, disciplineId, base.matchdayId) === "serie"
                     ? "serie"

@@ -11,6 +11,7 @@ import { gehaltUeberGrenze } from "@/lib/finance/klub-geldplan";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { createDefaultTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
+import { NULA_BUY_TRANSFER_SOURCE } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { listenEintragFuer } from "@/lib/market/transferliste";
 import { haltefristAktivFuer, haltefristGestreutFuer } from "@/lib/resolve/haltefrist";
@@ -46,16 +47,38 @@ function fensterJetzt(gameState: GameState): number {
   return fensterVon(gameState, gameState.season.id, gameState.matchdayState?.matchdayId, isSeasonEndPhase(gameState.gamePhase ?? "season_active"));
 }
 
+const DRAFT_PICKS = new WeakMap<object, Set<string>>();
+
+/** Die Picks des Draft-Verlaufs als "Klub|Spieler". Ein Mensch-Pick steht im Transferverlauf wie ein Marktkauf, nur hier ist er erkennbar. */
+function draftPicks(gameState: GameState): Set<string> {
+  const verlauf = gameState.seasonState.ligaDraft?.verlauf;
+  if (!verlauf) return new Set();
+  let picks = DRAFT_PICKS.get(verlauf);
+  if (!picks) {
+    picks = new Set(verlauf.filter((v) => v.art === "pick").map((v) => `${v.teamId}|${v.playerId}`));
+    DRAFT_PICKS.set(verlauf, picks);
+  }
+  return picks;
+}
+
 /**
- * Startkader: in Saison 1 vor dem ersten Spieltag gedraftet oder aufgefuellt. Steht als "buy" im Verlauf, ist aber kein Kauf im Sinne der Frist.
- * Dieselbe Quelle (`ai_roster_fill`) traegt spaeteres Auffuellen (ab Spieltag 2 oder ab Saison 2) — das bleibt gesperrt.
+ * Startkader: in Saison 1 vor dem ersten Spieltag gedraftet oder aufgefuellt (auch Nula). Steht als "buy" im Verlauf, ist aber kein Kauf im Sinne
+ * der Frist und kein Wechsel. KI-Picks tragen die Quelle `ai_roster_fill`, Menschen-Picks nur die Marktquelle, dafuer stehen sie im Draft-Verlauf.
+ * Dieselbe Quelle `ai_roster_fill` traegt spaeteres Auffuellen (ab Spieltag 2 oder ab Saison 2) — das bleibt gesperrt.
  */
-function istDraftZugang(e: TransferHistoryEntry): boolean {
-  return isSeasonOne(e.seasonId) && (nummer(e.matchdayId) || 1) === 1 && isSeasonOneDraftBuySource(e.source);
+function istDraftZugang(gameState: GameState, e: TransferHistoryEntry): boolean {
+  if (!isSeasonOne(e.seasonId) || (nummer(e.matchdayId) || 1) !== 1) return false;
+  return isSeasonOneDraftBuySource(e.source) || e.source === NULA_BUY_TRANSFER_SOURCE || draftPicks(gameState).has(`${e.toTeamId}|${e.playerId}`);
 }
 
 type Verlauf = { zugang: Map<string, TransferHistoryEntry>; abgang: Map<string, TransferHistoryEntry> };
 const VERLAUF = new WeakMap<object, Verlauf>();
+
+/** Der Verlauf ist nicht sortiert (neue Buchungen stehen teils vorn, teils hinten): es zaehlt das juengste Fenster, nicht die Reihenfolge. */
+function merkeJuengsten(gameState: GameState, map: Map<string, TransferHistoryEntry>, key: string, e: TransferHistoryEntry) {
+  const bisher = map.get(key);
+  if (!bisher || fensterVon(gameState, e.seasonId, e.matchdayId) >= fensterVon(gameState, bisher.seasonId, bisher.matchdayId)) map.set(key, e);
+}
 
 /** Je Verlaufs-Array einmal: letzter Zugang und letzter Verkauf je Klub und Spieler. */
 function verlaufVon(gameState: GameState): Verlauf {
@@ -64,8 +87,8 @@ function verlaufVon(gameState: GameState): Verlauf {
   if (!v) {
     v = { zugang: new Map(), abgang: new Map() };
     for (const e of gameState.transferHistory ?? []) {
-      if (e.transferType === "buy" && e.toTeamId) v.zugang.set(`${e.toTeamId}|${e.playerId}`, e);
-      if (e.transferType === "sell" && e.fromTeamId) v.abgang.set(`${e.fromTeamId}|${e.playerId}`, e);
+      if (e.transferType === "buy" && e.toTeamId) merkeJuengsten(gameState, v.zugang, `${e.toTeamId}|${e.playerId}`, e);
+      if (e.transferType === "sell" && e.fromTeamId) merkeJuengsten(gameState, v.abgang, `${e.fromTeamId}|${e.playerId}`, e);
     }
     VERLAUF.set(traeger, v);
   }
@@ -121,7 +144,7 @@ export function haltefristFenster(gameState: GameState, zugang: TransferHistoryE
 export function haltefristSperrt(gameState: GameState, teamId: string, playerId: string, angebot?: number | null): boolean {
   if (!haltefristAktivFuer(gameState) || !istKiKlub(gameState, teamId)) return false;
   const zugang = verlaufVon(gameState).zugang.get(`${teamId}|${playerId}`);
-  if (!zugang || istDraftZugang(zugang)) return false; // Startkader (Draft) und eigene Leute ohne Zugang: frei
+  if (!zugang || istDraftZugang(gameState, zugang)) return false; // Startkader (Draft) und eigene Leute ohne Zugang: frei
   if (fensterJetzt(gameState) - fensterVon(gameState, zugang.seasonId, zugang.matchdayId) >= haltefristFenster(gameState, zugang)) return false;
   if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < 0) return false;
   if (istHaendler(gameState, teamId)) return false;
@@ -138,25 +161,28 @@ function fensterPlatz(gameState: GameState, seasonId: string, matchdayId: string
   return saisonende || spieltag >= (gameState.season?.matchdayIds?.length || 20) ? `${nummer(seasonId) + 1}:1` : `${nummer(seasonId)}:${spieltag}`;
 }
 
-const LETZTER = new WeakMap<object, Map<string, TransferHistoryEntry>>();
+const WECHSEL = new WeakMap<object, Map<string, TransferHistoryEntry[]>>();
 
 /**
  * HOECHSTENS EIN WECHSEL JE FENSTER (Chris 29.12.), fuer ALLE Klubs, auch die von Menschen: ist der Spieler in diesem Fenster schon gewechselt
- * (angekommen oder ins Ausland gegangen)? Vertrag aufloesen bleibt moeglich.
+ * (angekommen oder ins Ausland gegangen)? Der Startdraft ist kein Wechsel. Vertrag aufloesen bleibt moeglich.
  */
 export function schonGewechseltImFenster(gameState: GameState, playerId: string): boolean {
   if (!haltefristAktivFuer(gameState)) return false;
   const traeger = gameState.transferHistory as unknown as object;
-  let letzter = LETZTER.get(traeger);
-  if (!letzter) {
-    letzter = new Map();
-    for (const e of gameState.transferHistory ?? []) if (e.transferType === "buy" || (e.transferType === "sell" && e.zielKlubId)) letzter.set(e.playerId, e);
-    LETZTER.set(traeger, letzter);
+  let wechsel = WECHSEL.get(traeger);
+  if (!wechsel) {
+    wechsel = new Map();
+    for (const e of gameState.transferHistory ?? []) {
+      if (e.transferType !== "buy" && !(e.transferType === "sell" && e.zielKlubId)) continue;
+      const liste = wechsel.get(e.playerId);
+      if (liste) liste.push(e);
+      else wechsel.set(e.playerId, [e]);
+    }
+    WECHSEL.set(traeger, wechsel);
   }
-  const e = letzter.get(playerId);
-  if (!e) return false;
   const jetzt = fensterPlatz(gameState, gameState.season.id, gameState.matchdayState?.matchdayId, isSeasonEndPhase(gameState.gamePhase ?? "season_active"));
-  return fensterPlatz(gameState, e.seasonId, e.matchdayId) === jetzt;
+  return (wechsel.get(playerId) ?? []).some((e) => fensterPlatz(gameState, e.seasonId, e.matchdayId) === jetzt && !istDraftZugang(gameState, e));
 }
 
 /** Hat dieser KI-Klub den Spieler innerhalb der Frist selbst verkauft? Dann holt er ihn nicht zurueck. */

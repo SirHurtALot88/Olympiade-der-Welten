@@ -27,6 +27,16 @@ Konzept `/mnt/project-files/plan/markt-klubbeziehungen-27-12/konzept.md`, Abschn
 - 8 % Gebühr wie bisher. Verkauft wird nur mit Zusage (`vermittlerAngebot`); Angebot, Gegenforderung und Wechseltermin wie gehabt.
 - **Aufträge ohne Mindestpreis** (vor der Regel erteilt) laufen unverändert.
 
+## Nur wer wirklich kaufen kann (30.12.)
+
+Aus dem Prüflauf: ein Klub mit vollem Kader stand als Käufer da, „Annehmen“ tat scheinbar nichts; drei Klubs boten rund 23 C, sagten aber als Klub
+nein (`zwei-ja.md`), und der Text nannte nur den Preis.
+
+- Bei Aufträgen von Menschen macht der Vermittler je Bieter ein **Probe-Anlegen** (`vermittlerKaeuferGrund`: `legeAngebotAn` plus die Prüfung des
+  Annehmens `zusageHindernis`). Wer scheitert, ist kein Bieter, der nächste rückt nach; „Niemand beißt an“ nennt den Grund.
+- **Fällt der Platz oder das Geld nachträglich weg,** verfällt das Angebot und der Vermittler sucht sofort neu (`erneuereVermittlerAngebote`:
+  beim Öffnen der Seite, beim abgelehnten Annehmen und je Spieltag). Jede Ablehnung steht als Satz beim Vermittler (`vermittler-ablehnung.ts`).
+
 ## Anzeige
 
 `VermittlerBieterWege.tsx`, eingehängt über `VerkaufsWege.tsx` (Verkaufsfenster, Kaderansicht, „Wer ihn will“). Selbst verhandeln nennt keine

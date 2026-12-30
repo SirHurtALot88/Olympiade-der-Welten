@@ -97,6 +97,8 @@ export default function VerkaufsWege(props: {
     anzahl: number;
     max: number;
     busy: boolean;
+    /** Ablehnung bzw. Fehler der letzten Aktion, direkt beim Vermittler. */
+    meldung?: string | null;
     beauftragen: (mindestPreis?: number) => void;
     /** Stempel `vermittlerBieter`. */
     bieter?: VermittlerBieterAnsicht | null;
@@ -120,9 +122,12 @@ export default function VerkaufsWege(props: {
   const v = props.vermittler;
   const vorschau = vermittlerVorschau(props.transferliste, v?.auftrag);
   const wege = !abloese?.abloesefrei ? (v?.wege ?? null) : null;
+  const meldung = v?.meldung ? <div className="hin w" role="alert" data-testid="tm-vermittler-meldung">{v.meldung}</div> : null;
   // VERMITTLER_BIETER (27.12.): ein Weg-Wähler statt der zwei Preiskästen, damit nur eine Rechnung Zahlen nennt.
   if (v?.regelAktiv && v.bieter && !abloese?.abloesefrei) {
     return (
+      <>
+      {meldung}
       <VermittlerBieterWege
         name={props.name}
         gender={props.gender}
@@ -145,6 +150,7 @@ export default function VerkaufsWege(props: {
         onZurueck={v.zurueck}
         onAntwort={v.antworte}
       />
+      </>
     );
   }
   return (
@@ -153,6 +159,7 @@ export default function VerkaufsWege(props: {
         <div className="z" title={`Was ${props.name} heute wert ist: aus Stärke, Leistung, Alter und Potenzial.`}><span>Marktwert</span><b className="t">{betragC(props.marktwert)}</b></div>
         <div className="z" title={`So viel hast du für ${pr.ihn} bezahlt.`}><span>Gekauft für</span><b className="t">{betragC(kaufpreis)}</b></div>
       </div>
+      {meldung}
       {v?.regelAktiv ? (
         <VermittlerKasten
           name={props.name}

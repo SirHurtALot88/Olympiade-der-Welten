@@ -58,6 +58,7 @@ import { schiriNachsichtFuer, schiriNachsichtUmschlag } from "@/lib/resolve/schi
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { climbingMauersturmUmschlag } from "@/lib/resolve/climbing-mauersturm";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
@@ -68,6 +69,8 @@ import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
+import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
+import { tdmSammelnFuer, tdmSammelnUmschlag } from "@/lib/resolve/tdm-sammeln";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
@@ -221,6 +224,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   ispyRuhe?: "ruhig";
   ispyGemeinsam?: "an";
   climbing?: ClimbingFormat;
+  /** MAUERSTURM (30.12., lib/resolve/climbing-mauersturm.ts): nur die neue Regel reist mit (Climbing und "alle"); noch nie, solange die Buehne fehlt. */
+  climbingMauersturm?: "neu";
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
   /** HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur gesetzt, wenn der Spieltag als Shootout laeuft. */
@@ -247,6 +252,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   kampfLeicht?: "an";
   /** TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn ("an", nur TDM und "alle", nur mit kampfLeicht wirksam); fehlt unter "alt" (Umschlag byte-gleich). */
   tdmRollen?: "an";
+  tdmFaellt?: "an";
+  tdmSammeln?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
   minidmFallen?: "an";
@@ -342,6 +349,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriAktivFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
+    Parameters<typeof climbingMauersturmUmschlag>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
     Parameters<typeof dauerRegelFuer>[0] &
@@ -362,6 +370,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof charakterAnweisungenFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
+    Parameters<typeof tdmFaelltFuer>[0] &
+    Parameters<typeof tdmSammelnFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
     Parameters<typeof schiriNachsichtFuer>[0] &
@@ -372,7 +382,10 @@ export function arenaFormatByDisciplineId(
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
-  const mitModus = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
+  const ohneMauersturm = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
+  // MAUERSTURM (30.12.): nur Climbing (und "alle"); nur die neue Regel reist mit, sonst bleibt der Umschlag wie vorher.
+  const sturm = disziplin === "climbing" || disziplin === "alle" ? climbingMauersturmUmschlag(gameState, matchdayId) : {};
+  const mitModus = sturm.climbingMauersturm ? { ...(ohneMauersturm ?? {}), ...sturm } : ohneMauersturm;
   // GAST-RUECKFALL (07.12.): gilt fuer jede Disziplin; nur der Rueckweg "alt" reist mit, unter "neu" bleibt der Umschlag wie vorher.
   const rueckfall = disziplin ? gastRueckfallUmschlag(gameState, matchdayId) : {};
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
@@ -408,7 +421,10 @@ export function arenaFormatByDisciplineId(
   const mitLeicht0 = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
   // TDM ROLLEN-STAFFEL (20.12., T2): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const rollen = disziplin === "tdm" || disziplin === "alle" ? tdmRollenAufstellungUmschlag(gameState, matchdayId) : {};
-  const mitLeicht = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
+  const mitRollen = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
+  // TDM FAELLT SCHNELLER / SAMMELN (30.12.): nur TDM (und "alle"); nur die neuen Regeln reisen mit.
+  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId) } : {};
+  const mitLeicht = fs.tdmFaellt || fs.tdmSammeln ? { ...(mitRollen ?? {}), ...fs } : mitRollen;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};
   const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;

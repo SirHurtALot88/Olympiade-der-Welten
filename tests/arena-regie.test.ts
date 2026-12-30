@@ -296,12 +296,12 @@ describe("TDM-Regie: Ereignisstrom, Zeitpunkt und echte Gefechte", () => {
     expect(quelle).toContain(":0.9);");
     // Format Respawn (P7): dieselben Zeitpunkte in tdmRespZeitpunkt (82-02) und in tdmRegieZeitpunkt (82-04)
     const resp = /function tdmRespZeitpunkt\(e,R\)\{[\s\S]*?\n  \}/.exec(quelle)![0];
-    expect(resp).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;');
+    expect(resp).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;');
     expect(resp).toContain('case "schutz-ende": return R.g.gefecht.regel.schutz;');
     expect(resp).toContain('case "ko": return 0.98;');
     const regie = readFileSync(path.join(process.cwd(), "arena-engine", "82-04-tdm-regie.js"), "utf8");
     expect(regie).toContain("KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*f:0.12+0.66*f):0.9");
-    expect(regie).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;');
+    expect(regie).toContain('case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;');
     expect(regie).toContain('case "schutz-ende": return resp.schutz;');
     expect(regie).toContain('case "ko": return 0.98;');
   });

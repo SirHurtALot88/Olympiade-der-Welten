@@ -68,14 +68,14 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 
 **Gilt für jede Disziplin** (Chris, 30.12.; noch nicht überall gebaut): Zurufe, Ton, Charakterfolgen, Verletzungen und Best-of; alle Attribute sollen überall mitspielen. Es zählen nur noch die neuesten Disziplin-Fassungen, alte werden abgeschaltet (im Bau, PR #3799). Fertige Figuren haben immer alle 8 Blickrichtungen und alle aktuellen Animationen.
 
-**TDM** (Chris, 30.12., im Bau, neue Spiele): Das schwächere Team sammelt sich, bevor es reingeht; Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“; Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich).
+**TDM** (Chris, 30.12., neue Spiele): Das Team in Unterzahl oder im Rückstand sammelt sich, bevor es wieder reingeht (gebaut, Stempel `tdmSammeln`); Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“ (gebaut, Stempel `tdmFaellt`); Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich).
 
 ## Maßstab je Disziplin (Chris, 23.12.)
 
 - **Ziel: etwa 80 % je Disziplin in einer guten Fassung**, mit sichtbaren Aktionen, Anzeige und voll eingebunden.
 - **Alle Systeme wirken in jeder Disziplin**, auch gleich in ersten Fassungen neuer Disziplinen: Verletzungen passend zur Disziplin (im Bild, nicht erst danach), Freundschaft und Feindschaft, Charakter und Anweisungen. Alles nur bei echter Nähe.
 - **Die letzten 10 % kommen später:** Kommentare, Sprachaufnahmen und teure Animationen.
-- **Stand 30.12.:** Alle 20 haben eine neue isometrische Bühne und eine Anzeige; im Mittel rund die Hälfte des Ziels (29.12.: 52 %). Tauziehen (Gewichtheben, drei Züge) gibt es in neuen Spielen. Groß fehlen noch: Wagen (Battlefield), Rundlauf (Tennis), Boulder-Halle (Climbing), Lebendschach, Football mit Graben und Korb, Casting (Showcase). Verletzungen im Bild, Freundschaften und Anweisungen fehlen in den meisten Disziplinen. Im Projektordner: `plan/disziplin-fassungen-30-12.md`.
+- **Stand 30.12.:** Alle 20 haben eine neue isometrische Bühne und eine Anzeige; im Mittel rund die Hälfte des Ziels (29.12.: 52 %). Tauziehen (Gewichtheben, drei Züge) gibt es in neuen Spielen. Groß fehlen noch: Wagen (Battlefield), Rundlauf (Tennis), Boulder-Halle (Climbing), Lebendschach, Football mit Graben und Korb, Casting (Showcase). Verletzungen im Bild, Freundschaften und Anweisungen fehlen in den meisten Disziplinen. Das Climbing-Format „Mauersturm“ (2 gegen 2 bis 6 gegen 6: ein Seil je Team, das andere Team verteidigt mit begrenztem Wurfvorrat und berät sich, Kletterer warnen, schirmen und helfen einander) ist gebaut als Rechnung, noch aus (`abnahme-arena.md`). Im Projektordner: `plan/disziplin-fassungen-30-12.md`.
 
 ## Arena als Sportübertragung
 

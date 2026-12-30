@@ -68,7 +68,9 @@ export function vormerkGrundText(grund: string | null | undefined): string {
   if (code === "verkauf_nicht_moeglich") return "der Verkauf ging nicht";
   if (code === "kauf_nicht_moeglich") return "der Kauf ging nicht";
   if (code === "unverkaeuflich") return "der Spieler ist unverkäuflich";
-  if (istFrischVerlaengertGrund(code)) return "sein Vertrag wurde gerade verlängert";
+  if (code.endsWith(":fenster")) return "in diesem Transferfenster schon gewechselt";
+  if (code.endsWith(":leihe")) return "der Spieler ist gerade verliehen";
+  if (istFrischVerlaengertGrund(code)) return "der Vertrag wurde gerade verlängert";
   if (code.startsWith("player_sold_this_season_unavailable")) return "der Spieler ist nach dem Abgang noch gesperrt (bis zum Fenster der nächsten Saison)";
   if (code.startsWith("phase_blocked:")) return "das Fenster war gerade nicht offen";
   if (code.includes("cash") || code.includes("budget") || code.includes("insufficient")) return "die Kasse reicht nicht";

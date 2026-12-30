@@ -31,7 +31,7 @@
       hyroxCamStationIdx, hyroxCamNaechsterSchnitt, hyroxCamGruppe,
       // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `hyroxCamZiel` und `HYROX_WEG`
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
-      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON,
+      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON, bahnMauersturmAktiv, MS,
       // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
       bahnZfStrecke, bahnZfTyp,
       // TAKESHI-KURS (29.11.): ebenso der Kurs des sichtbaren Rennens (Route, Fallen, Faktor).
@@ -45,6 +45,7 @@
     hyroxCamGruppe=a.hyroxCamGruppe??null;
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
     bahnCanyonAktiv=!!a.bahnCanyonAktiv; bahnCanyonLang=!!a.bahnCanyonLang; CANYON=a.CANYON??null;
+    bahnMauersturmAktiv=!!a.bahnMauersturmAktiv; MS=a.MS??null;
     bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
     if(a.bahnZfTyp){ bahnZfTyp=a.bahnZfTyp; zfTypSetzen(BAHN_ART["time-trial"],bahnZfTyp); }
     bahnTkKurs=a.bahnTkKurs||TK_KURS_KONSTANTE.alt; bahnTkArt=a.bahnTkArt||null;
@@ -186,6 +187,9 @@
         // dieselbe Regel fuer die Messfunktion nach: Zeit zuerst, darunter Hoechstmarke.
         // NUR fuer Climbing (`BAHN_ART[bd].climbing`) — jede andere Bahn faellt in den
         // `else`-Zweig, Zeichen fuer Zeichen die alte Zeile.
+        if(bahnMauersturmAktiv){
+          const o={}; bahnRangliste().reihe.forEach((u,pl)=>{o[u.n]=-(pl+1);}); return o;
+        }
         if(BAHN_ART[bd].climbing){
           const cmp=(a,b)=>{
             const fa=bahnZeit(a), fb=bahnZeit(b);

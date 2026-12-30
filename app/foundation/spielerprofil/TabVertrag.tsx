@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
+import { frischVerlaengertGrund, frischVerlaengertKurz, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { ForderungsKnoepfe } from "@/app/foundation/shared/ForderungsMarke";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { KonkurrenzKasten } from "@/app/foundation/shared/KonkurrenzKasten";
@@ -593,7 +593,7 @@ function MitVertrag({
       id: "verkaufen",
       knopf: "Verkaufen",
       gesperrt: !aktionen.darfHandeln,
-      marke: frisch ? { art: "zu", text: "gerade verlängert" } : { art: "gold", text: verkaufWann },
+      marke: frisch ? { art: "zu", text: frischVerlaengertKurz(frisch) } : { art: "gold", text: verkaufWann },
       gross: vkRund ?? "–",
       grossText: "bringt ein Verkauf heute",
       fakten: [
@@ -614,7 +614,7 @@ function MitVertrag({
         id: "liste",
         knopf: liste.gelistet ? "Liste ändern" : "Transferliste",
         gesperrt: !aktionen.darfHandeln || Boolean(frisch),
-        marke: frisch ? { art: "zu", text: "gerade verlängert" } : liste.gelistet ? { art: "gold", text: "steht drauf" } : { art: "gut", text: "geht jetzt" },
+        marke: frisch ? { art: "zu", text: frischVerlaengertKurz(frisch) } : liste.gelistet ? { art: "gold", text: "steht drauf" } : { art: "gut", text: "geht jetzt" },
         gross: liste.wunschpreis != null ? c(liste.wunschpreis) : "Wunschpreis",
         grossText: liste.wunschpreis != null ? "dein Wunschpreis" : "legst du fest",
         fakten: [["Angebote", "ins Postfach"], ["Sichtbar", "für alle Klubs"], ["Wechsel", "im Fenster"]],
@@ -687,7 +687,7 @@ function MitVertrag({
         knopf: "Angebot machen",
         art: "haupt",
         gesperrt,
-        marke: frisch ? { art: "zu", text: "gerade verlängert" } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: kaufWann },
+        marke: frisch ? { art: "zu", text: frischVerlaengertKurz(frisch) } : gebot ? { art: "gold", text: ANGEBOT_STATUS_TEXT[gebot.status] } : { art: "gold", text: kaufWann },
         gross: gebot ? gebotText(gebot, (w) => zahl1(w)) : vkRund ?? "–",
         grossText: gebot ? "dein Gebot" : "Ablöse an den Klub",
         fakten: [

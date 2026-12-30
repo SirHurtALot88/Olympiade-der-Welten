@@ -102,7 +102,7 @@
 /* Nächster Spieltag */
 .ssn-spieltag header > small { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; overflow: hidden; }
 .ssn-spieltag header > small > span { display: inline-flex; align-items: center; gap: 0.15em; }
-.ssn-paare { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 1.9em minmax(6em, 0.6fr) 1.9em minmax(0, 1fr) 2.4em; grid-auto-rows: minmax(0, 1fr); flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; font-size: 0.97em; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
+.ssn-paare { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) 1.9em 6em 1.9em minmax(0, 1fr) 2.4em; grid-auto-rows: minmax(0, 1fr); flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; font-size: 0.97em; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
 .ssn-paar { display: contents; }
 .ssn-paar > span { display: flex; align-items: center; min-width: 0; min-height: 1.75em; white-space: nowrap; border-top: 1px solid rgba(244, 230, 196, 0.07); cursor: pointer; }
 .ssn-paar:first-child > span { border-top-color: transparent; }
@@ -168,6 +168,7 @@
 @media (min-width: 1101px) {
   .ssn .ssn-haupt.ssn-haupt--halb { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+.ssn-haupt--halb .ssn-paare { grid-template-columns: 2.4em minmax(0, 1fr) 1.9em minmax(6em, 0.6fr) 1.9em minmax(0, 1fr) 2.4em; }
 .ssn-haupt--halb .ssn-tabelle { font-size: 0.92em; }
 /* Halbe Breite: engere Innenabstände und Zeichen, damit kein Klubname abgeschnitten wird. */
 .ssn-haupt--halb .ssn-tabelle .bl-lz > span { padding: 0 0.15em; }

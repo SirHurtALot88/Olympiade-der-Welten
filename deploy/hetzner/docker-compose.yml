@@ -778,6 +778,7 @@ services:
       OLY_MORAL_LEISTUNG: ${OLY_MORAL_LEISTUNG:-}
       # platz-leistung (lib/resolve/platz-leistung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_PLATZ_LEISTUNG: ${OLY_PLATZ_LEISTUNG:-}
+      OLY_CLIMBING_MAUERSTURM: ${OLY_CLIMBING_MAUERSTURM:-}
       # ki-verkauf-leistung (lib/resolve/ki-verkauf-leistung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_VERKAUF_LEISTUNG: ${OLY_KI_VERKAUF_LEISTUNG:-}
       # startplatz-liga (lib/resolve/startplatz-liga.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
@@ -1015,6 +1016,10 @@ services:
       OLY_ZURUF_WIRKUNG: ${OLY_ZURUF_WIRKUNG:-}
       # sponsor-ziel-tausch (lib/resolve/sponsor-ziel-tausch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPONSOR_ZIEL_TAUSCH: ${OLY_SPONSOR_ZIEL_TAUSCH:-}
+      # tdm-faellt (lib/resolve/tdm-faellt.ts): TDM-Kaempfer fallen schneller, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_FAELLT: ${OLY_TDM_FAELLT:-}
+      # tdm-sammeln (lib/resolve/tdm-sammeln.ts): TDM in Unterzahl gemeinsam vor, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_SAMMELN: ${OLY_TDM_SAMMELN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

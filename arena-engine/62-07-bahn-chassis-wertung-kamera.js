@@ -151,6 +151,7 @@
   // BAHN_FLAGS.climbingFormat==="canyon" gebauten Climbing-Rennens true. `CANYON` haelt den ganzen
   // Format-Zustand (Kletterer-Zustand je Laeufer-id, Seilschaften, Ereignisse), s. baueCanyon().
   let bahnCanyonAktiv=false, CANYON=null;
+  let bahnMauersturmAktiv=false, MS=null;   // Climbing-Format Mauersturm (64-11)
   // CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): true, wenn das Canyon-Rennen auf der langen Route (drei Gebiete) laeuft.
   let bahnCanyonLang=false;
   // HALLENRUNDE (Hallenrunde-PR, Design-Dokument Abschnitt 6/7.2): die Wegtabelle der

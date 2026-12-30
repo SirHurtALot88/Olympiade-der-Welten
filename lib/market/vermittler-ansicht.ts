@@ -8,14 +8,14 @@ import { mindestVorschlag, vermittlerBieterRegel, vermittlerVersuche } from "@/l
 import { VERMITTLER_GEBUEHR, vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
 import { vermittlerAngebotStand } from "@/lib/market/vermittler-stand";
-import { verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
+import { verkauftNurNachZusage, vermittlerKaeuferGrund } from "@/lib/market/vermittler-angebot";
 import { verkaufsChancen } from "@/lib/schatten/auslands-angebote";
 
 export type BieterZeile = { teamId: string; name: string; ausland: boolean; preis: number; gewinnt: boolean };
 
 export type VermittlerErgebnisAnsicht =
   | { art: "bieter"; bieter: BieterZeile[]; gebuehr: number; netto: number }
-  | { art: "keiner"; mindestPreis: number; gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number };
+  | { art: "keiner"; mindestPreis: number; gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number; klubNein: number; spielerNein: number; sonstNein: number };
 
 export type VermittlerBieterAnsicht = {
   playerId: string;
@@ -68,13 +68,15 @@ function ergebnisFuer(gameState: GameState, teamId: string, playerId: string, au
   const angebote = auftrag.angebote ?? [];
   if (!da) {
     const u = auftrag.umfrage;
-    return { art: "keiner", mindestPreis: auftrag.mindestPreis ?? 0, gefragt: u?.gefragt ?? 0, ohneBedarf: u?.ohneBedarf ?? 0, ohneGeld: u?.ohneGeld ?? 0, zuTeuer: u?.zuTeuer ?? 0, kaderVoll: u?.kaderVoll ?? 0 };
+    return { art: "keiner", mindestPreis: auftrag.mindestPreis ?? 0, gefragt: u?.gefragt ?? 0, ohneBedarf: u?.ohneBedarf ?? 0, ohneGeld: (u?.ohneGeld ?? 0) + (u?.keinGeldFrei ?? 0), zuTeuer: u?.zuTeuer ?? 0, kaderVoll: u?.kaderVoll ?? 0, klubNein: u?.klubNein ?? 0, spielerNein: u?.spielerNein ?? 0, sonstNein: u?.sonstNein ?? 0 };
   }
   // Gezeigt = gebucht: der Sieger ist der Klub mit dem Angebot im Postfach, dahinter nur, wer weniger zahlt.
   const name = (id: string, ausland?: string) => ausland ?? gameState.teams.find((t) => t.teamId === id)?.name ?? id;
   const sieger: BieterZeile = { teamId: da.klubId, name: da.klubName, ausland: da.ausland, preis: da.betrag, gewinnt: true };
   const andere = angebote
     .filter((a) => a.teamId !== da.klubId && a.preis <= da.betrag)
+    // Wer inzwischen keinen Platz mehr hat, wird nicht mehr als Bieter genannt.
+    .filter((a) => da.status !== "offen" || a.ausland || !vermittlerKaeuferGrund(gameState, teamId, a.teamId, playerId, a.preis, a.zb))
     .map((a) => ({ teamId: a.teamId, name: a.ausland ? `${name(a.teamId, a.ausland)} (Ausland)` : name(a.teamId), ausland: Boolean(a.ausland), preis: a.preis, gewinnt: false }));
   const gebuehr = vermittlerGebuehrAuf(da.betrag);
   return { art: "bieter", bieter: [sieger, ...andere], gebuehr, netto: Math.round((da.betrag - gebuehr) * 100) / 100 };

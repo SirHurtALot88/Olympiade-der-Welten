@@ -13,7 +13,9 @@ const SEITE = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
 const TABELLE = teil("Tabelle");
 const RECHTS = teil("Rechts");
 const SPIELTIP = teil("SpielTip");
-const ALLES = [SEITE, TABELLE, RECHTS, SPIELTIP, teil("Kacheln"), teil("gemeinsam")].join("\n");
+// Die Paarungsliste teilt sich der Saisonstand seit dem 30.12. mit der Startseite.
+const PAARE = teil("PaarListe");
+const ALLES = [SEITE, TABELLE, RECHTS, PAARE, SPIELTIP, teil("Kacheln"), teil("gemeinsam")].join("\n");
 const MODELL = lies("lib/season/saisonstand-liga-modell.ts");
 const CSS = lies("app/foundation/season-v2/saisonstand-neu.css");
 const CLIENT = lies("app/foundation/season-v2/SeasonStandingsV2Client.tsx");
@@ -105,10 +107,12 @@ describe("Saisonstand modern: Verträge", () => {
   });
   it("Stärkevergleich nur als Rang der Kaderstärke (Nebel), ehrlich benannt", () => {
     expect(MODELL).toContain("disziplinRang");
-    expect(RECHTS).toContain("a.disziplinRang[d.id]");
-    expect(RECHTS).toContain("Kaderstärke");
+    expect(RECHTS).toContain("<PaarListe");
+    expect(PAARE).toContain("a.disziplinRang[d.id]");
+    expect(PAARE).toContain("Kaderstärke");
     expect(SPIELTIP).toContain("Verglichen wird der Rang der Kaderstärke");
     expect(SPIELTIP).not.toContain("teamStrengthValueByTeamId");
     expect(RECHTS).not.toContain("teamStrengthValueByTeamId");
+    expect(PAARE).not.toContain("teamStrengthValueByTeamId");
   });
 });

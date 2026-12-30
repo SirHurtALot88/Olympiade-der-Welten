@@ -18,3 +18,8 @@ Der Abgleich rechnet die Ziele aller Klubs nur noch, wenn sich etwas geändert h
 - Wer die Rechnung ein ausgenommenes Feld lesen lässt, macht den Mitleser in `tests/vertrauen-merker.test.ts` rot und streicht es dort aus der Liste.
 - Einträge großer Listen (Spieler, Leistungen, Ergebnisse, Archiv) werden je Objekt einmal gehasht: sie werden neu gebaut, nie im Objekt geändert.
 - Schalter `OLY_VERTRAUEN_MERKEN=aus` (wie vorher), `=pruefen` (rechnet trotzdem und meldet Abweichungen).
+
+## Vorstandstisch: Vorschau und Buchung (30.12.)
+
+- Die Kosten von „Notrücklage anzapfen“ wirken erst bei der nächsten Festlegung (`ERST_BEI_ABRECHNUNG`), nicht in der laufenden Saison.
+- Ein Zieltausch oder höheres Ziel zählt weiter sofort. Die Vorschau am Tisch rechnet das mit (`lib/board/vertrauen-vorschau.ts`): gezeigt = gebucht.

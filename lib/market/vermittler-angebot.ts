@@ -8,6 +8,7 @@
  */
 import type { AngebotVorgangRecord, GameState } from "@/lib/data/olyDataTypes";
 import { angebotVorgangAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
+import { zusageHindernis } from "@/lib/market/handschlag-pruefung";
 import { angebotLebt, hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { verkaufsWurf } from "@/lib/market/verkaufs-chance";
 import { abloeseRatenAktivFuer } from "@/lib/resolve/abloese-raten";
@@ -45,6 +46,49 @@ function ratenVorschlag(gameState: GameState, kaeuferTeamId: string, playerId: s
   return { raten: 2, sofort: Math.round(preis * 50) / 100 };
 }
 
+const vermittlerGebot = (gameState: GameState, kaeuferTeamId: string, playerId: string, preis: number, zb?: number | null) => ({
+  kaeuferTeamId,
+  playerId,
+  betrag: preis,
+  anbieterart: "ki" as const,
+  vermittler: true,
+  ...(zb != null ? { kiZahlung: Math.max(zb, preis) } : {}),
+  ...ratenVorschlag(gameState, kaeuferTeamId, playerId, preis),
+});
+
+/**
+ * KANN DIESER KLUB ÜBERHAUPT KÄUFER SEIN (30.12.)? `null` = ja, sonst der Grund. Keine zweite Regel: es ist ein Probe-Anlegen (`legeAngebotAn`) mit
+ * derselben Prüfung wie beim Annehmen (`zusageHindernis`). Rein, gespeichert wird nichts. Wer hier scheitert, wird gar nicht erst als Käufer genannt.
+ */
+export function vermittlerKaeuferGrund(gameState: GameState, verkaeuferTeamId: string, kaeuferTeamId: string, playerId: string, preis: number, zb?: number | null): string | null {
+  // Ohne die schon liegenden Vermittler-Angebote für ihn: sonst schlösse sich der heutige Bieter selbst aus.
+  const angebote = (gameState.seasonState.angebote ?? []).filter((a) => !(a.vermittler && a.verkaeuferTeamId === verkaeuferTeamId && a.playerId === playerId && a.status === "offen"));
+  const ohne: GameState = { ...gameState, seasonState: { ...gameState.seasonState, angebote } };
+  const probe = legeAngebotAn(ohne, vermittlerGebot(ohne, kaeuferTeamId, playerId, preis, zb));
+  if (!probe.ok) return probe.grund;
+  const hindert = zusageHindernis(probe.gameState, probe.angebot);
+  return hindert === "kader_voll" ? "kaeufer_kein_platz" : hindert ? "kaeufer_kein_geld" : null;
+}
+
+/** Offene Vermittler-Angebote, die der Käufer inzwischen nicht mehr halten kann, verfallen. Ohne Fall dieselbe Referenz. */
+export function verfalleUnhaltbareVermittlerAngebote(gameState: GameState): GameState {
+  if (!verkauftNurNachZusage(gameState)) return gameState;
+  const weg = new Map<string, string>();
+  for (const a of gameState.seasonState.angebote ?? []) {
+    if (!a.vermittler || a.status !== "offen" || a.seasonId !== gameState.season.id) continue;
+    const hindert = zusageHindernis(gameState, a);
+    if (hindert) weg.set(a.id, hindert === "kader_voll" ? "kaeufer_kein_platz" : "kaeufer_kein_geld");
+  }
+  if (weg.size === 0) return gameState;
+  return {
+    ...gameState,
+    seasonState: {
+      ...gameState.seasonState,
+      angebote: (gameState.seasonState.angebote ?? []).map((a) => (weg.has(a.id) ? { ...a, status: "verfallen" as const, grund: weg.get(a.id)!, reserviert: 0 } : a)),
+    },
+  };
+}
+
 /**
  * Fuer jeden Auftrag eines Menschen ohne laufendes Angebot das beste neue ins Postfach legen (aus `vermittler.angebote`, beste zuerst).
  * Rein; ohne Aenderung dieselbe Referenz.
@@ -67,15 +111,9 @@ export function legeVermittlerAngebote(gameState: GameState): GameState {
         stand = neu;
         break;
       }
-      const ergebnis = legeAngebotAn(stand, {
-        kaeuferTeamId: bieter.teamId,
-        playerId: v.playerId,
-        betrag: bieter.preis,
-        anbieterart: "ki",
-        vermittler: true,
-        ...(bieter.zb != null ? { kiZahlung: Math.max(bieter.zb, bieter.preis) } : {}),
-        ...ratenVorschlag(stand, bieter.teamId, v.playerId, bieter.preis),
-      });
+      const gebot = vermittlerGebot(stand, bieter.teamId, v.playerId, bieter.preis, bieter.zb);
+      if (vermittlerKaeuferGrund(stand, v.teamId, bieter.teamId, v.playerId, bieter.preis, bieter.zb)) continue;
+      const ergebnis = legeAngebotAn(stand, gebot);
       if (!ergebnis.ok) continue;
       stand = ergebnis.gameState;
       break;

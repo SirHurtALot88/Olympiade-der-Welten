@@ -1383,6 +1383,13 @@
       "inhalt": "Climbing: Fingertritt oder lassen, Seil halten, Wut nach dem Abrutschen, Pause an der Wand (Dirty-Sport-Baustein 20-07); Stempel dirtySport"
     },
     {
+      "datei": "64-11-climbing-mauersturm-motor.js",
+      "anker": "  // ==================== CLIMBING: MAUERSTURM (Rec",
+      "davor": 0,
+      "disziplinen": ["climbing"],
+      "inhalt": "Climbing-Format Mauersturm (nur Rechnung): Seile, Durchgaenge, Verteidiger, Protokoll, msTeamstand/msWert; Sonden sondenMauersturm"
+    },
+    {
       "datei": "64-02-bahn-schritt.js",
       "anker": "  function stepSpurt(dt){",
       "davor": 0,
@@ -1715,6 +1722,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Lauftempo aus Speed und Ausdauer (tdmTempoFaktor), nur unter dem Matrix-Stand speed-tdm"
+    },
+    {
+      "datei": "82-12-tdm-fallen-sammeln.js",
+      "anker": "  // TDM FAELLT SCHNELLER UND SAMMELT SICH (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
     },
     {
       "datei": "82-05-tdm-schiri.js",
