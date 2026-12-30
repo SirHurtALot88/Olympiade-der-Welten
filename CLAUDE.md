@@ -156,7 +156,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Arenabote|`docs/regeln/zeitung.md`|jede Zeitungsänderung|
 | Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 |Backup|`docs/regeln/backup.md`|Dropbox|
-|Spieler-Werkstatt|`docs/regeln/spieler-werkstatt.md`|neue Spieler|
+|Spieler-Werkstatt; neues Figurenfeld immer auch in `figur-vorlage.md`|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|
 | 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 |Schatten-Welt, Auslandsangebote| `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 |Verhandlung| `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Ablöse |
