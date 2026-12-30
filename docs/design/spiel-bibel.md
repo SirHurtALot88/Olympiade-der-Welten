@@ -68,7 +68,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 
 **Gilt für jede Disziplin** (Chris, 30.12.; noch nicht überall gebaut): Zurufe, Ton, Charakterfolgen, Verletzungen und Best-of; alle Attribute sollen überall mitspielen. Es zählen nur noch die neuesten Disziplin-Fassungen, alte werden abgeschaltet (im Bau, PR #3799). Fertige Figuren haben immer alle 8 Blickrichtungen und alle aktuellen Animationen.
 
-**TDM** (Chris, 30.12., im Bau, neue Spiele): Das schwächere Team sammelt sich, bevor es reingeht; Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“; Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich).
+**TDM** (Chris, 30.12., neue Spiele): Das Team in Unterzahl oder im Rückstand sammelt sich, bevor es wieder reingeht (gebaut, Stempel `tdmSammeln`); Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“ (gebaut, Stempel `tdmFaellt`); Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich).
 
 ## Maßstab je Disziplin (Chris, 23.12.)
 

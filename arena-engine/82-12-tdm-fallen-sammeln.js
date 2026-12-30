@@ -22,7 +22,7 @@
   // SAMMELN: liegt die Seite in Unterzahl oder klar hinten, wartet ein Zurueckgekehrter vor dem eigenen Tor auf Mitspieler, die in Kuerze
   // zurueckkommen, und geht mit ihnen gemeinsam vor. Hoechstens `maxTakte`, nie in die letzten 30 Sekunden hinein. Wer sammelt, ist noch nicht im
   // Kampf (schlaegt nicht und ist kein Ziel); ebenso ist der frisch Zurueckgekehrte unter Schutz kein Ziel: am Tor wird niemand abgefangen.
-  const TDM_SAMMELN=Object.freeze({maxTakte:4, genug:3, rueckstand:3, vor:85, spreiz:46});
+  const TDM_SAMMELN=Object.freeze({maxTakte:4, genug:3, rueckstand:3, vor:85, spreiz:46, stille:5});
   function tdmSamTakt(kaempfer,t,Q,punkte,ereignisse,N){
     const zu=t>Q.rueckLetzt;
     for(let s=0;s<N;s++){
@@ -64,6 +64,18 @@
         const dx=zx-k.x, dy=zy-k.y, d=Math.hypot(dx,dy), f=d>KZW.tdm.schritt?KZW.tdm.schritt/d:1;
         k.x+=dx*f; k.y+=dy*f; k.kzwZiel=null;
       });
+    }
+  }
+
+  // KEIN STILLSTAND: faellt `stille` Takte lang kein Treffer (gegenseitiges Zurueckweichen: Beschuetzer bleiben bei ihren Schuetzen, Schuetzen hinter
+  // den Beschuetzern), geht jeder Angreifer geradewegs auf sein Ziel zu, bis wieder getroffen wird. `alt` = Orte vom Taktbeginn.
+  function tdmSamDrang(angriffe,alt){
+    for(const x of angriffe){
+      const A=x.A; if(x.heilen||x.reicht)continue;
+      const a=alt.get(A), z=x.ziel, reich=kzwKoerperArt(A)==="fern"?KZW_KOERPER.fern.reich:KZW_KOERPER.flaeche.nahMax;
+      const dx=z.x-a.x, dy=z.y-a.y, d=Math.hypot(dx,dy)||1, weg=Math.min(KZW.tdm.schritt,Math.max(0,d-reich*0.8));
+      A.x=Math.round((a.x+dx/d*weg)*10)/10; A.y=Math.round((a.y+dy/d*weg)*10)/10;
+      delete x.schutz; delete x.bez; x.linie=false; x.reicht=kzwDist(A,z)<=reich;
     }
   }
 

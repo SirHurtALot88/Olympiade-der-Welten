@@ -118285,8 +118285,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 1) ZIELWAHL, auf dem Stand vom Taktbeginn.
       const angriffe=[];
       for(const A of kaempfer){
-        if(A.raus||A.sam)continue;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side&&!(SAM&&(B.sam||B.schutz)));
+        if(A.raus)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
         let ziel, schwach=false;
         if(neu){
@@ -118624,7 +118624,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
     const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
-    let gespielt=0;
+    let gespielt=0, letzterTreffer=0;
     for(let t=1;t<=Q.takte+Q.verl;t++){
       if(rausTakt.some(x=>x!=null))break;                  // eine Seite ist ausgeloescht (nur nach der letzten Rueckkehr moeglich)
       if(t>Q.takte&&fuehrende().length<2)break;            // Verlaengerung nur bei Gleichstand, die naechste Ausschaltung entscheidet
@@ -118669,8 +118669,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
-        if(A.raus)continue;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
+        if(A.raus||A.sam)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side&&!(SAM&&(B.sam||B.schutz)));
         if(!feinde.length)continue;
         const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
@@ -118714,7 +118714,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
       const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
+      const drang=SAM&&koerper&&t-letzterTreffer>TDM_SAMMELN.stille?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
+      if(drang)tdmSamDrang(angriffe,drang);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       if(SAM)tdmSamBewegen(kaempfer,N,F);
       // K3 PUSTE: Kosten dieses Taktes aus dem tatsaechlichen Weg und der Aktion (Schlag/Schuss/Heilen nur, wenn er sie auch ausfuehrt), Erholung, Meldungen. Wer taumelt, steht und erholt sich voll.
@@ -118878,6 +118880,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // PRAESENZ nur auf dem Feld (wer in diesem Takt fiel, bekommt sie nicht, wie im alten Format).
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
       // Der Schutz endet 1,5 s nach der Rueckkehr, also noch in diesem Takt.
+      if(SAM&&ereignisse.some(e=>e.typ==="treffer"||e.typ==="schwachstelle"))letzterTreffer=t;
       const schutzEnde=kaempfer.filter(k=>k.schutz);
       for(const k of schutzEnde)if(!k.raus)ereignisse.push({typ:"schutz-ende", wer:k.idx});
       if(kern)tdmTaktMarkieren(ereignisse,koKontext);
@@ -121576,7 +121579,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // SAMMELN: liegt die Seite in Unterzahl oder klar hinten, wartet ein Zurueckgekehrter vor dem eigenen Tor auf Mitspieler, die in Kuerze
   // zurueckkommen, und geht mit ihnen gemeinsam vor. Hoechstens `maxTakte`, nie in die letzten 30 Sekunden hinein. Wer sammelt, ist noch nicht im
   // Kampf (schlaegt nicht und ist kein Ziel); ebenso ist der frisch Zurueckgekehrte unter Schutz kein Ziel: am Tor wird niemand abgefangen.
-  const TDM_SAMMELN=Object.freeze({maxTakte:4, genug:3, rueckstand:3, vor:85, spreiz:46});
+  const TDM_SAMMELN=Object.freeze({maxTakte:4, genug:3, rueckstand:3, vor:85, spreiz:46, stille:5});
   function tdmSamTakt(kaempfer,t,Q,punkte,ereignisse,N){
     const zu=t>Q.rueckLetzt;
     for(let s=0;s<N;s++){
@@ -121618,6 +121621,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const dx=zx-k.x, dy=zy-k.y, d=Math.hypot(dx,dy), f=d>KZW.tdm.schritt?KZW.tdm.schritt/d:1;
         k.x+=dx*f; k.y+=dy*f; k.kzwZiel=null;
       });
+    }
+  }
+
+  // KEIN STILLSTAND: faellt `stille` Takte lang kein Treffer (gegenseitiges Zurueckweichen: Beschuetzer bleiben bei ihren Schuetzen, Schuetzen hinter
+  // den Beschuetzern), geht jeder Angreifer geradewegs auf sein Ziel zu, bis wieder getroffen wird. `alt` = Orte vom Taktbeginn.
+  function tdmSamDrang(angriffe,alt){
+    for(const x of angriffe){
+      const A=x.A; if(x.heilen||x.reicht)continue;
+      const a=alt.get(A), z=x.ziel, reich=kzwKoerperArt(A)==="fern"?KZW_KOERPER.fern.reich:KZW_KOERPER.flaeche.nahMax;
+      const dx=z.x-a.x, dy=z.y-a.y, d=Math.hypot(dx,dy)||1, weg=Math.min(KZW.tdm.schritt,Math.max(0,d-reich*0.8));
+      A.x=Math.round((a.x+dx/d*weg)*10)/10; A.y=Math.round((a.y+dy/d*weg)*10)/10;
+      delete x.schutz; delete x.bez; x.linie=false; x.reicht=kzwDist(A,z)<=reich;
     }
   }
 

@@ -173,8 +173,8 @@
       // 1) ZIELWAHL, auf dem Stand vom Taktbeginn.
       const angriffe=[];
       for(const A of kaempfer){
-        if(A.raus||A.sam)continue;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side&&!(SAM&&(B.sam||B.schutz)));
+        if(A.raus)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
         let ziel, schwach=false;
         if(neu){
@@ -512,7 +512,7 @@
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
     const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
-    let gespielt=0;
+    let gespielt=0, letzterTreffer=0;
     for(let t=1;t<=Q.takte+Q.verl;t++){
       if(rausTakt.some(x=>x!=null))break;                  // eine Seite ist ausgeloescht (nur nach der letzten Rueckkehr moeglich)
       if(t>Q.takte&&fuehrende().length<2)break;            // Verlaengerung nur bei Gleichstand, die naechste Ausschaltung entscheidet
@@ -557,8 +557,8 @@
       // 1) ZIELWAHL auf dem Stand vom Taktbeginn (wie das alte Gefecht; wer nicht auf dem Feld steht, wird weder gewaehlt noch waehlt er).
       const angriffe=[];
       for(const A of kaempfer){
-        if(A.raus)continue;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
+        if(A.raus||A.sam)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side&&!(SAM&&(B.sam||B.schutz)));
         if(!feinde.length)continue;
         const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
@@ -602,7 +602,9 @@
       const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
       const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
+      const drang=SAM&&koerper&&t-letzterTreffer>TDM_SAMMELN.stille?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
+      if(drang)tdmSamDrang(angriffe,drang);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       if(SAM)tdmSamBewegen(kaempfer,N,F);
       // K3 PUSTE: Kosten dieses Taktes aus dem tatsaechlichen Weg und der Aktion (Schlag/Schuss/Heilen nur, wenn er sie auch ausfuehrt), Erholung, Meldungen. Wer taumelt, steht und erholt sich voll.
@@ -766,6 +768,7 @@
       // PRAESENZ nur auf dem Feld (wer in diesem Takt fiel, bekommt sie nicht, wie im alten Format).
       for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
       // Der Schutz endet 1,5 s nach der Rueckkehr, also noch in diesem Takt.
+      if(SAM&&ereignisse.some(e=>e.typ==="treffer"||e.typ==="schwachstelle"))letzterTreffer=t;
       const schutzEnde=kaempfer.filter(k=>k.schutz);
       for(const k of schutzEnde)if(!k.raus)ereignisse.push({typ:"schutz-ende", wer:k.idx});
       if(kern)tdmTaktMarkieren(ereignisse,koKontext);

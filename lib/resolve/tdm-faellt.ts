@@ -30,10 +30,11 @@ const kern = definiereRegelStempel<TdmFaellt>({
 /** Der Wert, den der Schalter fuer kuenftige Spieltage verlangt. */
 export const tdmFaelltSchalter = kern.schalter;
 
-type Quelle = RegelStempelQuelle & { seasonState?: { tdmFaellt?: TdmFaelltStempel | null } | null };
+type Quelle = RegelStempelQuelle;
+const stempelVon = (gameState: Quelle): TdmFaelltStempel | null | undefined => gameState?.seasonState?.tdmFaellt as TdmFaelltStempel | null | undefined;
 type Stand = Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null };
 
-const istRegelSpiel = (gameState: Quelle): boolean => gameState?.seasonState?.tdmFaellt?.ursprung === "neu";
+const istRegelSpiel = (gameState: Quelle): boolean => stempelVon(gameState)?.ursprung === "neu";
 
 /** Ein Spiel, das nie mit der Regel angelegt wurde, bleibt `alt`, egal was der Server sagt. */
 const wirksamerSchalter = (gameState: Quelle): TdmFaellt => (istRegelSpiel(gameState) ? kern.schalter() : "alt");
@@ -66,7 +67,7 @@ export function stempleTdmFaelltNeuesSpiel<T extends Stand>(gameState: T): T {
 
 /** Die Regel eines Spieltags (EINE Quelle fuer Host, Runner und Motor). Ohne gueltigen Stempel der Saison: Wert der Vorsaison, sonst `alt`. */
 export function tdmFaelltFuer(gameState: Quelle, matchdayId?: string | null): TdmFaellt {
-  const stempel = gameState?.seasonState?.tdmFaellt;
+  const stempel = stempelVon(gameState);
   const saisonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
   if (stempel && saisonId && stempel.seasonId === saisonId && stempel.wechsel?.length) return kern.fuer(gameState, matchdayId);
   return wirksamerSchalter(gameState);
