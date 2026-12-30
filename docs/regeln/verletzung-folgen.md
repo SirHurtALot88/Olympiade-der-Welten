@@ -11,7 +11,7 @@
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | V1 | Schwere, Dauer, Art, Moment (nur Rechnung) | gebaut |
-| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben und Große Staffel (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
+| V2 | Moment in der Wertung (vor dem Moment voll, danach 50 % bzw. 0) | gebaut für TDM, Zeitfahren, Mini-DM, Breaking, Gewichtheben, Große Staffel und Hockey (Abschnitt „Moment in der Arena“), weitere Disziplinen offen |
 | V3 | Benannte Verletzungen und Anzeige (Inbox, Profil, Listen) | gebaut (Arena-Kommentar folgt mit V9) |
 | V4 | Folgeschaden buchen (Attribut-Konto, Erholung, Narbe) | offen |
 | V7 (Teil Reha) | Reha-Zentrum senkt Dauer und Chance der Einsatzverletzung, 6 % je Stufe (Stempel `rehaVerletzung`, Abschnitt „Reha“ unten) | gebaut |
@@ -67,6 +67,7 @@
 - **Diagnose passt zur Folge:** wird mit halber Kraft weitergemacht, zieht der Moment statt Kollaps, Ohnmacht oder Gehirnerschütterung eine harmlosere Diagnose derselben Stufe (`weiterspielbareDiagnose`), bis das Ausscheiden dafür gebaut ist (Aufgabe 2.7). Gebucht wird der gezeigte Name.
 - **Danach:** Ereignis und Spielerakte tragen Disziplin und Verursacher (`verursacherId`, `verursacherName`, `vorfallArt`).
 - **Stempel:** `seasonState.verletzungsMoment` (`lib/resolve/verletzungs-moment.ts`), Standard `neu`, **nur neue Spiele**, nur Battle-Modus und zusammen mit `verletzungsFolgen`. Rückweg `OLY_VERLETZUNG_MOMENT=alt`, Notbremse `alt-sofort`.
+- **Hockey (30.12., `34-06`, nur Feldspiel, nicht im Penaltyschießen):** Moment am ersten sitzenden Bodycheck nach dem Zeitpunkt, an dem Opfer oder Checker den Plan hat und beide höchstens 2 m auseinander stehen; sonst nach spätestens 35 % Spielzeit ein Unfall. Die Spieluhr steht für die Szene (wie bei einer Unterbrechung), die Kamera fährt heran, Unbeteiligte werden blass und rücken weg, der Gegner steht daneben, das Schild sitzt an der Figur, das große Band kommt erst danach, unter dem Namen bleibt „ANGESCHLAGEN“ bzw. „AUSGESCHIEDEN“. Schwer: Der Spieler wird an die Bande gezogen, sein Team spielt in Unterzahl; fällt der Torwart aus, geht der beste verbliebene Feldspieler ins Tor. Wächter `tests/verletzungs-moment-hockey.test.ts`, Aufnahme `scripts/aufnahme-hockey-verletzung.mjs`, Film aus der App `scripts/aufnahme-hockey-verletzung-app.mjs`.
 - **Neue Disziplin anschließen:** in `MOMENT_DISZIPLINEN` eintragen, Motor liest `spieler.vm`, meldet `r.verletzungen`. Auslöser je Disziplin: `ausloeserFuer`.
 - **Wächter:** `tests/verletzungs-moment-motor.test.ts`, `tests/verletzungs-moment-buchung.test.ts`, `tests/verletzungs-moment-stempel.test.ts`.
 
