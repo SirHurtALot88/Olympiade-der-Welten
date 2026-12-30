@@ -120429,7 +120429,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function tdmTbBild(kr,cx,namen,liste){
     const texte=liste||floats;
-    const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
+    const geom=(f,I)=>{ const r=f.ruf||f.wesen, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf und Charakterwort (20-10): folgt der laufenden Figur
       if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
     for(const p of namen)hind.push({x0:p.x-p.halbBreite,x1:p.x+p.halbBreite,y0:p.y-12,y1:p.y+5});
