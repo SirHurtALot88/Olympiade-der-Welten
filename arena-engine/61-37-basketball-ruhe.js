@@ -203,8 +203,8 @@
   }
   // Wort an der Figur, damit die Finte lesbar ist.
   function bbRuheWort(){
-    if(bbRuheTipp())return bbRuheTippZeit()<0.5?{u:bbRuheTippPaar()[0],text:"Sprungball"}:null;
-    if(!bbRuheLaeuft())return null;
+    // Beim Sprungball kein Wort an der Figur: die Anpfiff-Ansage nennt ihn schon.
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
     const pf=bbRuheFinteP();
     if(pf<0.15||pf>0.95)return null;
     return {u:bbRuhe.u,text:{wurf:"Wurffinte",pass:"Passfinte",schritt:"Antäuschen"}[bbRuhe.finte]};

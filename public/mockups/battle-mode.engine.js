@@ -84563,8 +84563,8 @@ function hypot(...werte) {
   }
   // Wort an der Figur, damit die Finte lesbar ist.
   function bbRuheWort(){
-    if(bbRuheTipp())return bbRuheTippZeit()<0.5?{u:bbRuheTippPaar()[0],text:"Sprungball"}:null;
-    if(!bbRuheLaeuft())return null;
+    // Beim Sprungball kein Wort an der Figur: die Anpfiff-Ansage nennt ihn schon.
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
     const pf=bbRuheFinteP();
     if(pf<0.15||pf>0.95)return null;
     return {u:bbRuhe.u,text:{wurf:"Wurffinte",pass:"Passfinte",schritt:"Antäuschen"}[bbRuhe.finte]};
@@ -107860,6 +107860,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
+      // Basketball (30.12.): beim Sprungball stehen zwei im Mittelkreis -- die Ansage rueckt darueber (battle-mode.css `.oben`).
+      o.classList.toggle("oben",disc==="basketball");
       const dl=document.getElementById("anpfiffDisc");
       if(dl)dl.textContent=(DISCS[disc]?DISCS[disc].label:disc);
     }

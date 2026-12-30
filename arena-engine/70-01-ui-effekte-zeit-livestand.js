@@ -2205,6 +2205,8 @@
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
+      // Basketball (30.12.): beim Sprungball stehen zwei im Mittelkreis -- die Ansage rueckt darueber (battle-mode.css `.oben`).
+      o.classList.toggle("oben",disc==="basketball");
       const dl=document.getElementById("anpfiffDisc");
       if(dl)dl.textContent=(DISCS[disc]?DISCS[disc].label:disc);
     }
