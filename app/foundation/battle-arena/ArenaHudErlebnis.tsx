@@ -1505,7 +1505,9 @@ export default function ArenaHudErlebnis({
     stand.done || fuehrt == null
       ? null
       : stand.einMass && zahlen
-        ? `${fuehrtKurz} führt · ${mauer ? zahlText(Math.abs(zahlen[0] - zahlen[1])) : `${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`}`
+        ? mauer
+          ? `${fuehrtKurz} führt · ${zahlText(Math.abs(zahlen[0] - zahlen[1]))}`
+          : `${fuehrtKurz} führt · ${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`
         : !parseStand(stand.stand) && stand.stand
           ? `${fuehrtKurz} führt · ${stand.stand.replace(/^\+/, "")}`
           : null;

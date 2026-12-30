@@ -197,6 +197,7 @@
   // Nullsummenspiel, anders als im Kampf/auf der Buehne, wo ein additiver Beitrag
   // existiert.
   function WERTUNG_RENNEN(art){
+    if(bahnMauersturmAktiv&&typeof MS!=="undefined"&&MS&&MS.burgen)return mwbWertungsTabelle();   // Mauersturm: Hoehe, Halt, Treffer statt Griffe und Zielzeit (65-07)
     const H=()=>HUERDEN_N(), hw=art.hindernisWort||"Hürde", wucht=(art.lang||{}).WUCHT||"Wucht";
     // Mehrzahl ausgeschrieben: "Griff"+"n" ergab "griffn" (Spieltest 22.12.).
     const hwMz={"Hürde":["Hürden","Hürden"],"Griff":["Griffe","Griffen"],"Falle":["Fallen","Fallen"],"Wechsel":["Wechsel","Wechseln"]}[hw]||[hw,hw];

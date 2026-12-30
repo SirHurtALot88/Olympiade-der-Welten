@@ -927,7 +927,8 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
         <div>
           <small>Endstand</small>
           <b>
-            {p.zahlText[0]} <i>:</i> {p.zahlText[1]}
+            {/* Hoehenmeter (Mauersturm): die Einheit nur einmal, sonst laeuft die Kachel in die Nachbarkachel */}
+            {p.zahlText[1].endsWith(" m") ? p.zahlText[0].replace(/ m$/, "") : p.zahlText[0]} <i>:</i> {p.zahlText[1]}
           </b>
           <em>{p.formatText ?? p.discName}</em>
         </div>

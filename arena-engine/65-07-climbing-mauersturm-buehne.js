@@ -366,6 +366,8 @@
     if(q.fall){ const r=t-q.fall.t, zf=q.fall.von-9*r*r; if(zf>z){ z=zf; faellt=true; } else if(r<2.4)pendel=Math.sin(r*5.5)*0.28*Math.exp(-r*1.3); }
     return {x:mwbWx(x+pendel),y:0.3,z:Math.max(0,z),faellt,pendel};
   }
+  // Flugzeit eines Wurfs: die Rechnung (64-11) fuehrt sie je Waffe, die nachgestellte Szene je Wurf
+  const mwbDauer=(w)=>w.dauer||(MS_P&&MS_P[w.art]&&MS_P[w.art].flug)||2;
   // Ereignisse der letzten `dauer` Sekunden auf Burg b
   const mwbJetzt=(b,art,dauer)=>(MS.protokoll||[]).filter(e=>e.burg===b&&(!art||art.includes(e.art))&&MS.t-e.t>=0&&MS.t-e.t<dauer);
 
@@ -374,7 +376,9 @@
   const mwbFarben=()=>[css("--home")||"#F2A03D", css("--away")||"#45B0C9"];
   const mwbKopfZiel=(w)=>[mwbWx(w.x),0.45,Math.min(MWB.H,w.y)+1.1];
   // wo ein Werfer bzw. Schiri auf der Krone steht (lokal)
-  const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),0.9,MWB.L-0.9);
+  const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),2.5,MWB.L-2.5);   // die Enden der Krone gehoeren den Schiris
+  // Schiris haben feste Plaetze an den Enden, damit sie nie mit dem Werfer oder untereinander verschmelzen
+  const mwbSchiriX=(i)=>i===0?MWB.L-0.9:0.9;
   const mwbMeterSchnitt=(F)=>F.kletterer.length?F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)/F.kletterer.length:0;
   const mwbKurz=(n)=>{ const w=String(n).split(/[\s-]+/).filter(x=>!/^(the|von|van|de|der|sir)$/i.test(x)); const t=(w[0]==="King"&&w[1])?w[1]:w[0]; const g=String(n); return g.length<=13?g:t.length>12?t.slice(0,11)+".":t; };
   function mwbStandSumme(F){ return Math.round(F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)*10)/10; }
@@ -396,8 +400,8 @@
     // ----- oben: Werfer (Gegenseite) und Schiris, hinter den vorderen Zinnen
     const wuerfe=F.wuerfe||[], oben=[];
     const werfer=F.werfer;
-    if(werfer){ const w=wuerfe.find(q=>q.von===werfer&&q.rest>q.dauer-0.45), plan=werfer.plan; oben.push({v:werfer,x:mwbObenX(werfer),schiri:false,w,plan}); }
-    for(const s of F.schiris||[]){ oben.push({v:s,x:mwbObenX(s),schiri:true,w:wuerfe.find(q=>q.von===s&&q.rest>q.dauer-0.45),plan:s.plan}); }
+    if(werfer){ const w=wuerfe.find(q=>q.von===werfer&&q.rest>mwbDauer(q)-0.45), plan=werfer.plan; oben.push({v:werfer,x:mwbObenX(werfer),schiri:false,w,plan}); }
+    for(const [i,s] of (F.schiris||[]).entries()){ oben.push({v:s,x:mwbSchiriX(i),schiri:true,w:wuerfe.find(q=>q.von===s&&q.rest>mwbDauer(q)-0.45),plan:s.plan}); }
     for(const q of oben){
       const ziel=q.w?q.w.ziel:q.plan&&q.plan.ziel, zx=ziel?mwbWx(ziel.x):q.x, dir=zx>q.x+0.7?"south-east":zx<q.x-0.7?"south-west":"south";
       const p=mwbP(q.x,-0.75,P.H);
@@ -437,7 +441,7 @@
     F.kletterer.map((k,i)=>({k,o:orte[i]})).sort((a,c)=>a.o.z-c.o.z).forEach(({k,o})=>{
       const p=mwbP(o.x,o.y,o.z);
       g.save(); g.translate(p[0],p[1]); g.scale(1,0.45); g.fillStyle=farbe[b]; g.globalAlpha=0.75; g.beginPath(); g.arc(0,0,17,0,7); g.fill(); g.globalAlpha=1; g.strokeStyle="#0a0610"; g.lineWidth=3; g.stroke(); g.restore();
-      const zielt=wuerfe.some(w=>w.ziel===k&&w.rest<w.dauer-0.35), treffer=mwbJetzt(b,["treffer"],0.7).some(e=>e.z===k.id), sitzt=k.pause>0.2;
+      const zielt=wuerfe.some(w=>w.ziel===k&&w.rest<mwbDauer(w)-0.35), treffer=mwbJetzt(b,["treffer"],0.7).some(e=>e.z===k.id), sitzt=k.pause>0.2;
       const steigt=!sitzt&&!o.faellt&&k.y<P.H-0.05&&!zielt, takt=(k.y/0.5)%1, seite=Math.floor(k.y/0.5)%2, ruck=steigt?Math.sin(Math.min(1,takt/0.72)*Math.PI):0;
       let fig={dir:zielt?"north":"north-east",saum:farbe[b],art:null,frame:0,rot:(seite?0.14:-0.08)*(steigt?1:0),streck:1+ruck*0.09};
       if(o.faellt)fig=Object.assign(fig,{art:"treffer",frame:(t*10)|0,rot:Math.sin(t*9)*0.45,streck:1});
@@ -462,29 +466,44 @@
     // Wurfgut im Flug: Bogen von der Krone zum Ziel
     for(const w of wuerfe){
       const q=oben.find(o=>o.v===w.von); if(!q)continue;
-      const start=[q.x,-0.6,P.H+1.6], ziel=mwbKopfZiel(w), r=mwbKl(1-w.rest/(w.dauer||2),0.04,1);
+      const start=[q.x,-0.6,P.H+1.6], ziel=mwbKopfZiel(w), r=mwbKl(1-w.rest/mwbDauer(w),0.04,1);
       const pos=(r)=>{ const k=[ziel[0],0.75,start[2]-0.4]; if(r<0.34){ const u=r/0.34; return [mwbLerp(start[0],k[0],u),mwbLerp(start[1],k[1],u),mwbLerp(start[2],k[2],u)+Math.sin(u*Math.PI)*0.6]; } const u=(r-0.34)/0.66; return [ziel[0],mwbLerp(k[1],ziel[1],u),mwbLerp(k[2],ziel[2],u*u)]; };
       for(let j=1;j<28;j++){ const c=mwbP(...pos(j/28)); if(j%2)continue; g.fillStyle="#1a0604"; g.fillRect(Math.round(c[0])-3,Math.round(c[1])-3,7,7); g.fillStyle=j/28<r?"#fff0c4":"#ff8a4c"; g.fillRect(Math.round(c[0])-2,Math.round(c[1])-2,5,5); }
       for(let j=1;j<=7;j++){ const rj=r-j*0.04; if(rj<0)break; const c=mwbP(...pos(rj)); g.fillStyle="rgba(255,226,180,"+(0.7-j*0.08)+")"; g.fillRect(Math.round(c[0])-4,Math.round(c[1])-4,9-j,9-j); }
       const c=mwbP(...pos(r)); mwbWaffe(g,w.art,b,c[0],c[1],w.art==="balken"?1:1.25,w.art==="stein"?0.5:w.art==="fass"?0.8:0.15);
     }
+    // Zurueckgeworfene Steine fliegen vom Kletterer hinauf zum Werfer
+    for(const q of F.rueck||[]){ const o=mwbOrt(b,q.von), u=mwbKl(1-q.rest/((MS_P&&MS_P.zurueckFlug)||0.8),0,1), a=mwbP(o.x,o.y,o.z+1.6), z=mwbP(mwbObenX(q.ziel),-0.75,P.H+1.4);
+      mwbWaffe(g,"stein",b,mwbLerp(a[0],z[0],u),mwbLerp(a[1],z[1],u)-Math.sin(u*Math.PI)*40,1.25,u*9); }
+    // Rote Karte: wer das Seil gekappt hat und gesehen wurde, steht mit der Karte vor dem Schiri
+    if(werfer&&werfer.rot){ const x=mwbObenX(werfer), p=mwbP(x,-0.75,P.H), sx=p[0]+P.FIG*0.45, sy=p[1]-P.FIG*0.95;
+      g.fillStyle="#1a0604"; g.fillRect(sx-11,sy-16,22,32); g.fillStyle="#e23b2e"; g.fillRect(sx-8,sy-13,16,26);
+      const im=mwbBild("__schiri/south"); if(im){ const h=im.naturalHeight, s2=P.FIG*1.15/h; g.drawImage(im,0,0,h,h,sx+14-h*s2/2,p[1]-h*s2*0.86,h*s2,h*s2); }
+      mwbZurWelt(b,[sx,sy-30],schilder,{text:"Rote Karte!",farbe:"#ff7a6a",art:"ruf"}); }
+
     // ----- Folgen: Einschlag, Fehlwurf, Rufe (alles aus dem Protokoll)
     const kl=(id)=>F.kletterer.find(k=>k.id===id);
     for(const e of mwbJetzt(b,["treffer","vorbei"],0.8)){
-      const k=kl(e.z); if(!k)continue; const rr2=t-e.t, p=mwbP(mwbWx(e.x!=null?e.x:k.x),0.45,(e.y!=null?e.y:k.y)+1.1), farben=e.art==="vorbei"?["200,210,225","160,170,190"]:e.waffe==="oel"?["240,168,24","255,226,122"]:e.waffe==="bienen"?["255,210,26","60,40,8"]:e.waffe==="fass"?["214,150,80","255,214,140"]:["255,236,180","214,160,110"];
+      const k=kl(e.z); if(!k)continue; const rr2=t-e.t, p=mwbP(mwbWx(e.wx!=null?e.wx:k.x),0.45,(e.wy!=null?e.wy:k.y)+1.1), farben=e.art==="vorbei"?["200,210,225","160,170,190"]:e.waffe==="oel"?["240,168,24","255,226,122"]:e.waffe==="bienen"?["255,210,26","60,40,8"]:e.waffe==="fass"?["214,150,80","255,214,140"]:["255,236,180","214,160,110"];
       if(rr2<0.6){ const f=rr2/0.6, n=e.art==="vorbei"?10:34; for(let i=0;i<n;i++){ const w=i/n*6.28, d=8+f*(e.art==="vorbei"?20:30+mwbHash(i,1,93)*30); g.fillStyle="rgba("+farben[i%2]+","+(1-f)+")"; g.fillRect(p[0]+Math.cos(w)*d,p[1]+Math.sin(w)*d*0.7,7-f*4,i%5?7-f*4:13-f*7); }
         if(e.art==="treffer"&&rr2<0.18){ g.fillStyle="rgba(255,255,255,"+(0.8-rr2*4)+")"; g.beginPath(); g.arc(p[0],p[1],30,0,7); g.fill(); } }
       if(e.art==="vorbei"){ mwbWaffe(g,e.waffe,b,p[0]+rr2*40,p[1]+rr2*rr2*260,1,rr2*9); }
     }
     const wort={treffer:{stein:"Getroffen!",oel:"Im Harz!",fass:"Fass!",bienen:"Bienen!",balken:"Balken!"}};
     const ruf=(k,text,farbeT,dy)=>{ const o=mwbOrt(b,k), p=mwbP(o.x,o.y,o.z); mwbZurWelt(b,[p[0],p[1]-P.FIG-(dy||6)],schilder,{text,farbe:farbeT,art:"ruf"}); };
-    for(const e of mwbJetzt(b,["treffer","vorbei","halt","warnung","ausweichen","oben"],1.3)){
-      const k=kl(e.art==="halt"||e.art==="warnung"||e.art==="ausweichen"||e.art==="oben"?e.a:e.z); if(!k)continue;
+    for(const e of mwbJetzt(b,["treffer","vorbei","halt","warnung","ausweichen","oben","schild","raeuberleiter","zurueck","leiter","verletzt","abriss"],1.3)){
+      const k=kl(e.art==="treffer"||e.art==="vorbei"||e.art==="leiter"||e.art==="verletzt"?e.z:e.a); if(!k)continue;
       if(e.art==="treffer")ruf(k,e.waffe==="oel"&&uhr?"Im Öl!":wort.treffer[e.waffe]||"Getroffen!","#ffd25a",14);
       else if(e.art==="vorbei")ruf(k,"Daneben!","#cfd8e6",14);
       else if(e.art==="halt")ruf(k,"Gehalten!","#8fe38f");
       else if(e.art==="warnung")ruf(k,"Achtung!","#ffe27a");
       else if(e.art==="ausweichen")ruf(k,"Weg da!","#ffffff",14);
+      else if(e.art==="schild")ruf(k,"Schild!","#bfe6ff");
+      else if(e.art==="raeuberleiter")ruf(k,"Räuberleiter!","#8fe38f");
+      else if(e.art==="zurueck")ruf(k,"Gefangen!","#8fe38f",14);
+      else if(e.art==="leiter")ruf(k,"Leiter weg!","#ff9d6a",14);
+      else if(e.art==="verletzt")ruf(k,"Verletzt!","#ff7a6a",30);
+      else if(e.art==="abriss")ruf(k,"Mitgerissen!","#ff9d6a",30);
       else ruf(k,"Oben!","#ffe27a",22);
     }
 
@@ -544,8 +563,11 @@
     return {x:(x0+x1)/2-((l+r)/2-W/2)/z, y:(y0+y1)/2-((t+b)/2-H/2)/z, z};
   }
   function mwbNah(){
-    const e=(MS.protokoll||[]).filter(e=>(e.art==="sturz"||(e.art==="treffer"&&e.waffe==="fass"))&&MS.t>=e.t-1.0&&MS.t<e.t+1.7).pop();
-    return e?{burg:e.burg,y:e.y!=null?e.y:6}:null;
+    // Nahaufnahme bei Sturz, Mitreissen, Fass-Treffer und roter Karte; bei Fass und Balken schon, waehrend sie noch fliegen
+    const e=(MS.protokoll||[]).filter(e=>!e.schiri&&(e.art==="sturz"||e.art==="abriss"||e.art==="kappen_rot"||(e.art==="treffer"&&e.waffe==="fass"))&&MS.t>=e.t-1.0&&MS.t<e.t+1.7).pop();
+    if(e)return {burg:e.burg,y:e.art==="kappen_rot"?MWB.H-3:e.zy!=null?e.zy:e.y!=null?e.y:6};
+    for(const F of MS.burgen){ const w=(F.wuerfe||[]).find(w=>!(w.von&&w.von.schiri)&&(w.art==="fass"||w.art==="balken")&&w.rest<0.9); if(w)return {burg:F.seite,y:w.y}; }
+    return null;
   }
   function mwbKamera(M){
     const S=mwbZustand(), breit=MWB.ABSTAND+MWB.L*MWB.EX+52, n=mwbNah();
@@ -695,6 +717,7 @@
   // Die Sichtung startet die Szene; ab dann laeuft sie ueber den normalen Schritt (64-02) und das HUD liest sie wie eine Rechnung.
   function mwbProbeStarten(k){ MS=mwbProbeStand(k||6); bahnMauersturmAktiv=true; rennT=0; done=false; mwbSt=null; }
   function sondenMauersturmBuehne(){ return {
+    mauersturmLage:()=>MS&&MS.burgen?{t:MS.t,done,protokoll:MS.protokoll.map(e=>Object.assign({},e)),stand:[0,1].map(b=>mwbStandSumme(MS.burgen[b]))}:null,
     mauersturmProbe:(k)=>{ mwbProbeStarten(k); mauersturmZeichnen(); return true; },
     mauersturmStandbild:(k,bei)=>{ mwbProbeStarten(k); const ziel=bei!=null?bei:16.6; while(MS.t<ziel-1e-9){ mwbProbeSchritt(0.05); rennT=MS.t; } mauersturmZeichnen(); return !!mwbGebacken; },
     mauersturmSzene:(k,bis)=>{ if(!MS||!MS.probe||bis<MS.t-1e-6)mwbProbeStarten(k); while(MS.t<bis-1e-9){ mwbProbeSchritt(Math.min(0.05,bis-MS.t)); rennT=MS.t; mwbKamera(mwbHudMasse()); } mauersturmZeichnen(); return MS.protokoll.length; },
