@@ -261,20 +261,26 @@
     ciSt.frei={l,r,t,b:Math.max(b,t+H*.5)};
     return ciSt.frei;
   }
+  // Freie Flaeche der Kamera: unter dem FUEHRT-Band (seine letzte Unterkante), damit die gezeigten Kletterer nicht dahinter liegen
+  function ciKamFrei(){
+    const F=ciFrei();
+    if(!ciTiefeAktiv()||!ciSt.standKante)return F;
+    return {l:F.l, r:F.r, b:F.b, t:Math.max(F.t,Math.min(ciSt.standKante,F.b-H*.45))};
+  }
   // Bildausschnitt eines Gebiets von der Oberkante bis zur Startlinie
   function ciGebietZiel(g){
-    const F=ciFrei(), ox=g*CANYON_LANG.IX;
+    const F=ciKamFrei(), ox=g*CANYON_LANG.IX;
     const x0=ciP(ox-30,0,95)[0], x1=ciP(ox+CANYON_BILD.B+30,0,-CI.DECKE*.6)[0];
     const y0=ciP(ox-30,-34,-CI.DECKE*.7)[1], y1=ciP(ox+CANYON_BILD.B*.9,CI.BODEN,100)[1];
     return {x:(x0+x1)/2, y:(y0+y1)/2, z:Math.min((F.r-F.l)/(x1-x0),(F.b-F.t)/(y1-y0))};
   }
   function ciTotaleZiel(){
     if(!bahnCanyonLang)return ciGebietZiel(0);
-    const F=ciFrei(), R=ciWeltRahmen();
+    const F=ciKamFrei(), R=ciWeltRahmen();
     return {x:R.x0+R.w/2, y:R.y0+R.h/2, z:Math.min((F.r-F.l)/(R.w-200),(F.b-F.t)/(R.h-60))};
   }
   function ciRahmenUm(pts,zMin,zMax,randX,randY){
-    const F=ciFrei();
+    const F=ciKamFrei();
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const p of pts){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }
     const z=ciKlemm(Math.min((F.r-F.l)/(x1-x0+randX),(F.b-F.t)/(y1-y0+randY)),zMin,Math.max(zMin,zMax));
@@ -317,7 +323,7 @@
   }
   // Zoom so, dass eine Figur den Anteil h der Bildhoehe einnimmt
   // (Mit Tiefe: gemessen an der freien Flaeche -- in einem kleinen Fenster mit Leisten darueber wuerden die Figuren sonst alles fuellen)
-  const ciNah=(h)=>(ciTiefeAktiv()?Math.min(H,(ciFrei().b-ciFrei().t)*1.12):H)*h/CI.FIG;
+  const ciNah=(h)=>(ciTiefeAktiv()?Math.min(H,(ciKamFrei().b-ciKamFrei().t)*1.12):H)*h/CI.FIG;
   function ciKamZiel(alle,uz){
     const sz=ciDs(), R=ciSt.regie, M=ciRegie(alle,uz);
     R.fokus=[]; R.art="";
@@ -687,6 +693,9 @@
     // Zwischen Spielstand und Leinwand spiegelt die Seite den oberen Bildrand weich weiter: Balken um diese Luecke tiefer, sonst steht er dort doppelt
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=sb&&cv.getBoundingClientRect(); if(cb&&cb.height){ const luecke=(cb.top-sb.getBoundingClientRect().bottom)*(H/cb.height); if(luecke>2)y+=Math.min(luecke+3,34); } }catch(e){}
     try{ const ein=document.querySelector(".oly-hud-erlebnis .hud.einb"), cb=ein&&cv.getBoundingClientRect(); if(cb&&cb.height){ const er=ein.getBoundingClientRect(), u=(er.bottom-cb.top)*(H/cb.height); if(er.height&&u+10>y&&(er.top-cb.top)*(H/cb.height)<y+h)y=Math.min(u+10,H*.4); } }catch(e){}
+    const halb=CI.FIG*(ciSt.kam?ciSt.kam.z:1)*.45;
+    const drunter=ciTiefeAktiv()&&[...ciSt.orte.values()].some(p=>p[0]+halb*.6>x&&p[0]-halb*.6<x+w&&p[1]+halb>y&&p[1]-halb<y+h);
+    ctx.save(); if(drunter)ctx.globalAlpha=.4;
     ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     if(rennT>0.05){
@@ -697,7 +706,8 @@
         setzeFont(ctx,zf); ctx.fillStyle="#9aa7ba"; ctx.fillText(marke,mitte-rw/2+mw/2-4*k,y+h/2+1); }
     }
     setzeFont(ctx,zf); ctx.fillStyle="#b9c3d4"; ctx.fillText(abstand,x+w/2,y+h/2);
-    ciSt.standUnten=y+h+3;
+    ctx.restore();
+    ciSt.standUnten=y+h+3; ciSt.standKante=y+h+6;
     return {x,y,w,h};
   }
   // Der Satz unten: was gerade passiert ist, solange die Kamera darauf haelt.
@@ -714,7 +724,21 @@
   }
   // Hoehenleiste: je Gebiet eine Saeule, ein Punkt je Kletterer in Teamfarbe
   function ciHoehenleiste(alle){
-    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92, x=F.r-w-2, y=F.b-h-22;
+    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92;
+    let x=F.r-w-2, y=F.b-h-22;
+    if(ciTiefeAktiv()){
+      let platz=null;
+      try{
+        const k=document.querySelector(".oly-hud-erlebnis .kol.r"), cb=cv.getBoundingClientRect(), kb=k&&k.getBoundingClientRect();
+        if(kb&&kb.width&&cb.width){
+          const unten=Math.max(kb.top,...[...k.children].map(c=>c.getBoundingClientRect().bottom));
+          const q={x:(kb.right-cb.left)*(W/cb.width)-w-4, y:(unten-cb.top)*(H/cb.height)+10};
+          if(q.y+h<=H-6&&q.x>=F.r-4)platz=q;
+        }
+      }catch(e){}
+      if(!platz)return;
+      x=platz.x; y=platz.y;
+    }
     ctx.fillStyle="rgba(9,12,18,.82)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     for(let g=0;g<n;g++){
@@ -909,7 +933,7 @@
     const k=!ciSt.kam||schnitt||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
-    const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
+    const F=ciKamFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
     const zuSchirm=(p)=>[mx+(p[0]-C.x)*z, my+(p[1]-C.y)*z];
     // Ereignisse lesen
     while(ciSt.gelesen<CANYON.ereignisse.length){
