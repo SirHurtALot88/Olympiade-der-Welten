@@ -8,10 +8,11 @@ import { getDatabase } from "@/lib/persistence/sqlite";
 import { werkstattOptik } from "@/lib/werkstatt/eigene";
 
 /** Die Felder eines Eintrags in `data/generated/spieler-optik.json`. */
-const FELDER = new Set([
+export const OPTIK_FELDER = [
   "wesen", "wesenFrei", "geschlecht", "koerperbau", "groesse", "gesicht", "mimik", "haareKopf", "ruestung", "waffen", "kleidung", "farben",
   "pose", "wirkung", "hintergrund", "besonderheiten", "schlagworte", "sicherheit", "alter", "bildstil", "wiedererkennung", "fanWirkung", "detail",
-]);
+] as const;
+const FELDER = new Set<string>(OPTIK_FELDER);
 const HOECHSTENS_ZEICHEN = 8000;
 
 export function istOptikEintrag(x: unknown): boolean {
