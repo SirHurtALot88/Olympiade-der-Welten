@@ -60,6 +60,28 @@ describe("Preise im Hintergrund", () => {
     expect(posts).toBe(2);
   });
 
+  it("Neustart: wartet, bis LEC wieder antwortet, und sendet dann selbst", async () => {
+    let posts = 0;
+    let gets = 0;
+    let preisBeiEbay = 8.99;
+    vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        posts++;
+        if (posts === 1) return new Response("Bad Gateway", { status: 502 });
+        preisBeiEbay = 6.99;
+        return new Response(JSON.stringify({ ok: true }));
+      }
+      gets++;
+      if (gets <= 10) throw new TypeError("Failed to fetch");
+      return new Response(JSON.stringify({ ok: true, preis: preisBeiEbay }));
+    });
+    const zwischen: string[] = [];
+    const r = await setzePreisBeiEbay("a", 6.99, (t) => zwischen.push(t), async () => undefined);
+    expect(r).toMatchObject({ ok: true });
+    expect(posts).toBe(2);
+    expect(zwischen.some((t) => /Neustart/.test(t))).toBe(true);
+  });
+
   it("zweimal nicht angekommen: Fehler mit Grund, kein drittes Senden", async () => {
     let posts = 0;
     vi.stubGlobal("fetch", async (_u: string, init?: RequestInit) => {
