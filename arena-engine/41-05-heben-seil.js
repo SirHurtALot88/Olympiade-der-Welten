@@ -8,7 +8,7 @@
   // Stand und Puste · Entschlossenheit 12 Biss · Wille 7 Griff · Geschick 6 Stand gegen Ausrutschen · Ausdauer 2 Erholung.
   let SEIL=null;
   const SEIL_KONF=Object.freeze({dt:0.1, takt:2.4, tempo:0.2,
-    abstand:0.95, vorn:1.2,          // Meter: Abstand der Zieher am Seil, vorderster Zieher zur Fahne
+    abstand:0.82, vorn:1.15,          // Meter: Abstand der Zieher am Seil, vorderster Zieher zur Fahne
     rammWeg:1.3, rammReichweite:1.4, // s je Richtung, Meter bis zum Treffer (Naehe-Regel)
     pause:4.0, nach:2.8              // s Aufstellungs-Pause vor Zug 2/3 und Nachlauf je Zug (Verlierer wird nach vorn gerissen)
   });

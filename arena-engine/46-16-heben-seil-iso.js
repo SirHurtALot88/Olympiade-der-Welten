@@ -17,7 +17,7 @@
       for(const e of f.z[side]){
         const u=TEILNEHMER.find(t=>t.side===side&&t.id===e.id); if(!u)continue;
         // Bank (Einzelduell): neben der Bahn, feuert an; steht nicht am Seil.
-        if(e.bank){ out.push({side,id:e.id,u,s:dir*e.s,quer:1.9,e,ramm:null}); continue; }
+        if(e.bank){ out.push({side,id:e.id,u,s:dir*(e.s+1.0),quer:-2.2,e,ramm:null}); continue; }
         let s=f.x+dir*e.s, quer=0, ramm=null;
         const R=f.ramm[side];
         if(R&&R.id===e.id){
@@ -105,7 +105,8 @@
       ctx.beginPath(); ctx.arc(x+(kernHash(i,11,3)-0.5)*30*(0.4+p),y-p*9+(kernHash(i,5,2)-0.5)*6,3+p*5,0,6.2832); ctx.fill(); }
   }
   // Freier Streifen der Leinwand: die Spielerkarten der App liegen links und rechts darueber (SEITEN_RAND_L/R, Host misst).
-  const seilbFrei=()=>({l:SEITEN_RAND_L+30, r:W-SEITEN_RAND_R-30, o:150, u:H-96});
+  const seilbFrei=()=>({// Waagrecht darf das Seil bis unter die Seitenkarten reichen: die enden ueber der Seilschraege.
+    l:30+SEITEN_RAND_L*0.45, r:W-30-SEITEN_RAND_R*0.15, o:150, u:H-96});
   function seilbKamera(figs,f,t,dtBild){
     let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
     for(const g of figs){ if(g.e.bank)continue; const p=seilP(g.s,g.quer); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y-84*SEILB.FIG); maxY=Math.max(maxY,p.y+34); }
@@ -192,7 +193,7 @@
     const tm=(sd)=>namen[sd];
     if(ev.typ==="start")return ev.was==="duell"?"Griff gefasst: Mann gegen Mann.":ev.was==="entscheidung"?"Der letzte Zug läuft.":"Griff gefasst. Los!";
     if(ev.typ==="aktion"){
-      if(ev.was==="ruck")return (ev.wer?seilKurz(ev.wer)+" ruft den Takt: ":"")+"HAU-RUCK bei "+tm(ev.side)+" ("+ev.mit+" im Takt).";
+      if(ev.was==="ruck")return SEIL.zuege[ev.zi].art==="duell"?seilKurz(ev.wer)+" setzt zum HAU-RUCK an"+(ev.mit?".":", verpasst aber den Takt."):(ev.wer?seilKurz(ev.wer)+" ruft den Takt: ":"")+"HAU-RUCK bei "+tm(ev.side)+" ("+ev.mit+" im Takt).";
       if(ev.was==="stemmen")return tm(ev.side)+" gräbt die Fersen ein.";
       if(ev.was==="nachlassen")return tm(ev.side)+" lässt plötzlich nach.";
       return null;
@@ -210,8 +211,8 @@
   // Kleine Fahnenleiste oben rechts im freien Streifen (dort ist ueber der Seilschraege nichts); Puste steht je Figur am Fuss.
   // Titel und Zugstand oben (mittig im freien Streifen): TAUZIEHEN, ein Kasten je Zug (Farbe = Gewinner), darunter die Seillage.
   function seilbTafel(f,farben,namen,kurz,t){
-    // Unten rechts: oben liegt der Kopf der App, unten mittig die Bedienleiste.
-    const F=seilbFrei(), wT=Math.min(330,F.r-F.l), x0=W-wT-12, y0=H-176;
+    // Unten links: oben liegt der Kopf der App, unten mittig die Bedienleiste, unten rechts endet das Seil.
+    const F=seilbFrei(), wT=Math.min(330,F.r-F.l), x0=12, y0=H-176;
     hbiTafelKasten(x0,y0,wT,100);
     const z=seilStand(), zg=SEIL.zuege[f.zi], ziel=zg.ziel;
     hbiZeile("TAUZIEHEN",x0+wT/2,y0+15,"#f2c34d",20,wT-130,HBI_SERIF);
@@ -307,7 +308,7 @@
       hbiTafelKasten((F2.l+F2.r)/2-bw/2,H-104,bw,34); hbiZeile(satz,(F2.l+F2.r)/2,H-86,"#f4ecd8",20,bw-20); }
     if(f.ph==="ende"&&zg.sieger!=null){
       const letzter=f.zi===SEIL.zuege.length-1;
-      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,208,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
+      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,180,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
     }
     ctx.restore();
   }
