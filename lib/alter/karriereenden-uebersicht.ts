@@ -5,6 +5,7 @@
  * (gezeigt = gebucht). Die Ausführung (Vertragsende ohne Zahlung, Kader und Auslandsklub verlassen) läuft im Hop `player_development`; diese Datei zeigt, was dort
  * gebucht wurde. Der Nebel bleibt: Gründe und Weiter-Chance nur bei eigenen Spielern, nie eine Zahl aus dem verdeckten Lebenslauf bei Fremden.
  */
+import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
 import type { GameState, KarriereEndeEntscheidung } from "@/lib/data/olyDataTypes";
 import { baueAchievements, disziplinListe, archivierteSaisons, saisonKurz } from "@/lib/awards/awards-historie";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -103,7 +104,7 @@ export type KarriereendenUebersicht = {
 const ligaNr = (tier: string | null | undefined): 1 | 2 | null => (tier === "liga1" ? 1 : tier === "liga2" ? 2 : null);
 
 /** Der Klub-Kontext eines Eintrags: Olympiade-Team, Auslandsklub oder nichts. */
-function klubVon(gameState: GameState, e: KarriereEndeEntscheidung) {
+function klubVon(gameState: GameState, e: KarriereEndeEntscheidung, saison: number) {
   if (e.teamId) {
     const team = gameState.teams.find((t) => t.teamId === e.teamId);
     return {
@@ -118,7 +119,7 @@ function klubVon(gameState: GameState, e: KarriereEndeEntscheidung) {
   }
   const stamm = e.auslandKlubId ? weltKlub(e.auslandKlubId) : null;
   if (stamm) {
-    return { welt: stamm.kontinent as KontinentId, teamId: null, name: stamm.name, kurz: stamm.kuerzel, logoUrl: null, farbe: stamm.farben[0] ?? null, liga: stamm.ligaStufe };
+    return { welt: stamm.kontinent as KontinentId, teamId: null, name: stamm.name, kurz: stamm.kuerzel, logoUrl: null, farbe: stamm.farben[0] ?? null, liga: ligaDesKlubs(gameState.schattenWelt, stamm, saison) };
   }
   return { welt: "ohne" as const, teamId: null, name: null as string | null, kurz: null as string | null, logoUrl: null, farbe: null as string | null, liga: null };
 }
@@ -150,7 +151,7 @@ export function baueKarriereendenUebersicht(gameState: GameState, activeTeamId: 
     const spieler = spielerVon.get(e.playerId);
     if (!spieler) continue;
     const lauf = lebenslaufFuerSpieler(gameState, e.playerId);
-    const klub = klubVon(gameState, e);
+    const klub = klubVon(gameState, e, buch.saison);
     const eigen = !!activeTeamId && e.teamId === activeTeamId;
     const staerke = letzte ? leseOvrLiga(letzte, e.playerId) : null;
     const achievements = baueAchievements(gameState, e.playerId);

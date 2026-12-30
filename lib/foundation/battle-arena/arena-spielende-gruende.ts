@@ -12,6 +12,7 @@ export type GrundEintrag = {
   formSystematisch?: number | null;
   slotRoleShare?: number | null;
   finalPlayerScore?: number | null;
+  einsatzPp?: number | null;
 };
 
 /** Rohwerte je Spieler aus der Vorschau (im Kontext des HUD abgelegt). */
@@ -23,10 +24,12 @@ export type GrundRoh = {
   formPct: number | null;
   /** Rollen-Anteil des Slots in Prozent auf den Spielerwert; `null` ohne Angabe. */
   rollePct: number | null;
+  /** Einsatz-PP (lib/resolve/einsatz-pp.ts); fehlt ohne Zuschlag. */
+  einsatz?: number;
 };
 
 export type GrundMarke = {
-  id: "verletzt" | "form" | "kapitaen" | "gegner" | "rolle";
+  id: "einsatz" | "verletzt" | "form" | "kapitaen" | "gegner" | "rolle";
   text: string;
   ton: "plus" | "minus";
   titel: string;
@@ -53,8 +56,9 @@ export function grundRohAusEintrag(e: GrundEintrag): GrundRoh | null {
   const kapitaen = e.isCaptain === true && typeof e.captainBonus === "number" && Number.isFinite(e.captainBonus) ? e.captainBonus : null;
   const formPct = prozentVom(e.formSystematisch, e.finalPlayerScore);
   const rollePct = prozentVom(e.slotRoleShare, e.finalPlayerScore);
-  if (!verletzt && kapitaen == null && formPct == null && rollePct == null) return null;
-  return { verletzt, kapitaen, formPct, rollePct };
+  const einsatz = typeof e.einsatzPp === "number" && e.einsatzPp > 0 ? e.einsatzPp : null;
+  if (!verletzt && kapitaen == null && formPct == null && rollePct == null && einsatz == null) return null;
+  return { verletzt, kapitaen, formPct, rollePct, ...(einsatz != null ? { einsatz } : {}) };
 }
 
 export type GegnerVergleich = { eigen: number; gegner: number; namen: string[] };
@@ -81,6 +85,9 @@ export function gegnerVergleichFuer(
 
 export function baueGruende(roh: GrundRoh | null | undefined, gegner?: GegnerVergleich | null): GrundMarke[] {
   const l: GrundMarke[] = [];
+  if (roh?.einsatz) {
+    l.push({ id: "einsatz", text: `Einsatz ${mitVorzeichen(roh.einsatz, 1)}`, ton: "plus", titel: `Harter Einsatz (gestört, beschützt, dazwischengegangen): ${mitVorzeichen(roh.einsatz, 1)} PP extra.` });
+  }
   if (roh?.verletzt) {
     l.push({ id: "verletzt", text: `Verletzt ${MINUS}50 %`, ton: "minus", titel: "Verletzt: in dieser Disziplin nur 50 % der Basisleistung." });
   }

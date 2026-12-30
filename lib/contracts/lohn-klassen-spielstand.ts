@@ -11,6 +11,7 @@
  * DIE AUSLANDSWELT folgt derselben Kurve: ihr Gehalt ist `0,22 × MW × Geldkraft` (`gehaltZiel` im Kern) mal dem Verhaeltnis „Niveau jetzt zu Niveau beim Start“
  * (`lohnKlassenRelativFuer` in `gehaltskurve.ts`, vom Kern ueber `mitLohnKurve` gelesen), ohne eigene Normierung. Beim Start ist das Verhaeltnis 1, sie aendert sich nur mit den Niveaus.
  */
+import { stammDerWelt } from "@/lib/schatten/ausland-liga";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { resolveTeamApronAmbition, resolveTeamApronSalaryCeiling } from "@/lib/ai/ai-cash-salary-target-service";
 import { estimateTeamAnnualRevenue } from "@/lib/finance/loan-service";
@@ -106,7 +107,7 @@ export function messeLohnDruck(gameState: GameState): Druck {
   });
 
   // Die Klubs der Auslandswelt, nach derselben Regel (Budget aus ihren Einnahmen, neutraler Ehrgeiz).
-  const stammVon = new Map(SCHATTEN_STAMM.map((s) => [s.id, s] as const));
+  const stammVon = new Map(stammDerWelt(SCHATTEN_STAMM, gameState.schattenWelt).map((s) => [s.id, s] as const));
   const fremde: Klub[] = [];
   for (const t of gameState.schattenWelt?.teams ?? []) {
     const stamm = stammVon.get(t.id);

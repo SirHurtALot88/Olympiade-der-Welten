@@ -12,7 +12,7 @@ type Eingabe = { saveId: string; gameState: GameState; team: Team; createdAt: st
 export function buildKlubGespraechMeldungen(input: Eingabe): GameInboxItem[] {
   const { gameState, team } = input;
   if (!klubGespraechAktivFuer(gameState)) return [];
-  const basis = (itemId: string, title: string, description: string): GameInboxItem => ({
+  const basis = (itemId: string, title: string, description: string, gegen?: string): GameInboxItem => ({
     itemId: `klubgespraech:${input.saveId}:${itemId}`,
     saveId: input.saveId,
     seasonId: gameState.season.id,
@@ -24,12 +24,12 @@ export function buildKlubGespraechMeldungen(input: Eingabe): GameInboxItem[] {
     description,
     ctaLabel: "Zur Klub-Akte",
     targetView: "klubAkte",
-    targetParams: { team: team.teamId },
+    targetParams: { team: team.teamId, ...(gegen ? { gegen } : {}) },
     status: "open",
     createdAt: input.createdAt,
     source: "klubgespraech",
   });
-  const items = offeneAnrufe(gameState, team.teamId).map((a) => basis(a.id, `${teamName(gameState, a.vonTeamId)} rufen an`, a.satz));
+  const items = offeneAnrufe(gameState, team.teamId).map((a) => basis(a.id, `${teamName(gameState, a.vonTeamId)} rufen an`, a.satz, a.vonTeamId));
   const woche = gespraechsWoche(gameState);
   for (const recht of laufendeAbmachungen(gameState, team.teamId)) {
     if (recht.art !== "vorkaufsrecht" || recht.nehmerTeamId !== team.teamId) continue;

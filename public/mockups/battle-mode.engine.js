@@ -13792,6 +13792,22 @@ function hypot(...werte) {
     const n=(u)=>u!=null?dsVon(d,u).name:null;
     d.verhindert.push({t:+d.t.toFixed(2), art, taeter:n(taeter), opfer:n(opfer), sek:sek!=null?+sek.toFixed(2):null, abgewehrtVon:n(abgewehrtVon), folge:folge||null});
   }
+  // EINSATZ-PP (29.12., lib/resolve/einsatz-pp.ts): wer im zuletzt gebauten Spiel wie oft gelungen gestoert, beschuetzt oder dazwischengegangen ist. Reine Nachlese fuer die
+  // Runner (kein rr(), keine Wertung); die App entscheidet mit ihrem Stempel, ob daraus PP werden. Lesen VERBRAUCHT (dsLetzte=null), damit kein Spiel das naechste erbt.
+  function dsEinsatzListe(d){
+    const z=new Map(), plus=(n)=>{ if(n)z.set(n,(z.get(n)||0)+1); };
+    if(d){
+      for(const v of d.verhindert)if(v.art!=="strafe")plus(v.art==="schutz"?v.abgewehrtVon:v.taeter);
+      // Speed-Schach bucht seine Szenen nur als Ereignis (ohne `verhindert`): gelungen zaehlt fuer den Stoerer, abgewehrt bzw. beruhigt fuer den Helfer.
+      if(String(d.c&&d.c.saat).startsWith("schach-ds|"))for(const e of d.ereignisse){
+        if(e.art==="trick"&&e.ausgang==="gelungen")plus(e.wer); else if(e.retter)plus(e.retter);
+      }
+    }
+    return [...z].map(([name,n])=>({name,n}));
+  }
+  // Karten je Figur, aus den Zaehlern von `dsKarte` (gilt auch, wo die Disziplin ihren eigenen Schiri hat). VOR `__olyEinsatzLesen` lesen, verbraucht nichts.
+  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); return l; };
+  if(typeof window!=="undefined")window.__olyEinsatzLesen=()=>{ const l=dsEinsatzListe(dsLetzte); dsLetzte=null; return l; };
   // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
   // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.
   function dsEreignis(d,art,wer,gegen,e={}){
@@ -19664,6 +19680,11 @@ function hypot(...werte) {
     if(R.dauerMax>0&&tw.pusteMax>0)g-=R.dauerMax*(1-pusteAnteil(tw));
     return g;
   }
+  // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Reihe einer Seite nach dem Duell-Rang der Aufstellung; ohne Rang unveraendert.
+  function duellReihe(team){
+    const rang=(u)=>{ const e=place[u.n]; return e&&e.paar!=null?e.paar:null; };
+    return team.some(u=>rang(u)!=null)?[...team].sort((a,b)=>(rang(a)??99)-(rang(b)??99)):team;
+  }
   function hsBauen(){
     const R=HS_REGEL;
     bestimmeTorwaerter();
@@ -19685,7 +19706,7 @@ function hypot(...werte) {
     const seiten=[0,1].map(s=>{
       const team=FSTEAM[s]||[];
       const tw=team.find(u=>u.torwart)||null;
-      return {tw,schuetzen:team.filter(u=>!u.torwart)};
+      return {tw,schuetzen:duellReihe(team.filter(u=>!u.torwart))};
     });
     // Torwart des Gegners fuer Schuetze i: der feste Torwart; ohne ihn (2 je Seite) der Spieler mit dem Gegen-Index.
     const twFuer=(s,i)=>{
@@ -20575,7 +20596,8 @@ function hypot(...werte) {
     BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
       n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
     for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
-    const A=FSTEAM[0], B=FSTEAM[1];
+    // BESTER GEGEN BESTEN (29.12.): mit Duell-Rang (`paar`) tritt Rang i gegen Rang i an, ohne ihn bleibt die Reihenfolge.
+    const A=duellReihe(FSTEAM[0]), B=duellReihe(FSTEAM[1]);
     const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
     const maxS=Math.max(A.length,B.length);
     let nr=0;
@@ -33454,7 +33476,9 @@ function hypot(...werte) {
     // beiden Kopien. Fuer die Ersatzbank (bereits nach Diszi-Wert sortiert, kein echter Slot)
     // ist `slotFuer` von Anfang an index-basiert -- der Sort hier ist dort ein No-Op.
     const slotRang=(s)=>{const pos=slotListe.findIndex(x=>x.id===s);return pos>=0?pos:slotListe.length;};
-    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:slotRang(slotFuer(p,i))})).sort((x,y)=>x.r-y.r).map(x=>x.p);
+    // BESTER GEGEN BESTEN (29.12.): traegt die Aufstellung einen Duell-Rang (`paar`, nur Fechten/Tennis/Schach unter der Regel), paart er statt des Slots.
+    const paarRang=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc&&place[p.n].paar!=null)?place[p.n].paar:slotRang(slotFuer(p,i));
+    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:paarRang(p,i)})).sort((x,y)=>x.r-y.r).map(x=>x.p);
     const mineGeordnet=nachSlotgeordnet(mine), gegnerGeordnet=nachSlotgeordnet(gegner);
     let id=0;
     // BEIDE SEITEN GLEICH BAUEN — derselbe Fehler wie im Feldspiel vor seiner Korrektur:
@@ -56026,6 +56050,14 @@ function hypot(...werte) {
     return {ans:a,T,ex,ey,fig:T*0.0178,zoom};
   }
   const fiP=(kr,x,y,z)=>[kr.ex+kr.T*(kr.ans.a*x+kr.ans.c*y), kr.ey+kr.T*(kr.ans.b*x+kr.ans.d*y)-(z||0)*kr.T];
+  // Sturz (29.12.): der Sieger auf der Planke bleibt unter der Anzeige sichtbar. Reicht der Platz bis zur Lava nicht, rueckt die Kamera ab.
+  function fiSiegerFrei(ziel,siegerX,impX){
+    const kr=fiKr(ziel.zoom,ziel.cx,ziel.cy,ziel.cz,ziel.ax,ziel.ay);
+    const kopf=fiP(kr,siegerX,FI.YM,0)[1]-1.9*kr.T-ziel.ay, unten=fiP(kr,impX,FI.YM,-FI.TIEFE)[1]-ziel.ay;
+    if(ziel.ay+kopf>=H*0.34)return;
+    const s=Math.min(1,H*0.40/(unten-kopf));
+    ziel.zoom*=s; ziel.ay=H*0.34-kopf*s;
+  }
   function fiBacken(farben,kurz){
     const F=FI, TB=F.TB, AX0=(F.WY1-F.WX0)*TB/2+TB, AY0=-(F.WX0+F.WY0)*TB/4+(F.WAND+0.6)*TB;
     const AW=Math.ceil(AX0+(F.WX1-F.WY0)*TB/2+TB), AH=Math.ceil(AY0+(F.WX1+F.WY1)*TB/4+(F.TIEFE+1.2)*TB);
@@ -56402,7 +56434,7 @@ function hypot(...werte) {
     const totale={zoom:0.86,cx:15,cy:7.6,cz:0,ax:W/2,ay:H*0.52};
     if(L.phase==="ein"&&L.einT<0.45&&L.p>0)ziel=totale;
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
-      ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; }
+      ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; fiSiegerFrei(ziel,sturzV.kante-sturzV.dir*1.9,sturzV.impX); }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
     const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
     if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
@@ -64544,6 +64576,8 @@ function hypot(...werte) {
         // jeweiligen Disziplin an ist (BUEHNE_FLAGS). Fehlt es (jeder heutige Aufrufer), ist
         // `place[n]` exakt das alte {d,slot}.
         place[n]=typeof e.haltung==="string"?{d:e.d,slot:e.slot,haltung:e.haltung}:{d:e.d,slot:e.slot};
+        // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Duell-Rang im eigenen Team, nur unter der Regel gesetzt.
+        if(Number.isInteger(e.paar)&&e.paar>=0)place[n].paar=e.paar;
         // STAFFEL O7 "EINGESPIELTE PAARE" (11.10., lib/season/staffel-wechsel-paar-bonus-service.ts):
         // drei weitere optionale Felder, nur am NEHMER eines Paares mit Geschichte gesetzt —
         // Bonus auf Q, Name des erwarteten Gebers, "eingespielt". Uebernommen nur vollstaendig
@@ -65388,7 +65422,7 @@ function hypot(...werte) {
     basketball:[
       {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
       {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
-      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Eins gegen eins"},
     ],
   };
   function formatAuswahlJetzt(){

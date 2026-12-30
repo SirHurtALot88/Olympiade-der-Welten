@@ -56,9 +56,11 @@ import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-stor
 import { setEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
+import { duellPaarungGilt, gegnerAufPaarPlaetze } from "@/lib/lineups/duell-paarung";
+import { eignungImSlot } from "@/lib/lineups/slot-eignung";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
-import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
+import { resolveSlotRoleShortId, resolveSlotRolesForDiscipline, type MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
@@ -592,6 +594,41 @@ export default function EinsatzlisteModern(props: Props) {
       return { status: "unbekannt", grund: "Gegner noch nicht bekannt" };
     }
   }, [context, slots]);
+
+  // BESTER GEGEN BESTEN (29.12.): in den Einzelduell-Disziplinen steht dem eigenen Platz der Gegner gegenueber, gegen den er laut Paarung antritt
+  // (Staerkster gegen Staerksten, lib/lineups/duell-paarung.ts), nicht der gleiche Platz.
+  const paarSeiten = useMemo(
+    () =>
+      Object.fromEntries(
+        SEITEN.map((s) => {
+          const id = (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.disciplineId ?? null;
+          return [s, Boolean(context?.gameState && duellPaarungGilt(context.gameState, id, context.matchday.id))];
+        }),
+      ) as Record<Seite, boolean>,
+    [context],
+  );
+  const gegnerGepaart = useMemo<GegnerSchaetzung>(() => {
+    const gs = context?.gameState;
+    if (gegner.status !== "geschaetzt" || !gs) return gegner;
+    const seiten = { ...gegner.seiten };
+    for (const s of SEITEN) {
+      const seiteSchaetzung = seiten[s];
+      if (!paarSeiten[s] || !seiteSchaetzung) continue;
+      const rollen = resolveSlotRolesForDiscipline(seiteSchaetzung.disciplineId, null, slotsJeSeite[s].length);
+      const eigene = slotsJeSeite[s].map((slot) => {
+        const karte = selections[slot.key] ? rosterCardByActivePlayerId.get(selections[slot.key]!) : null;
+        const player = karte ? gs.players.find((x) => x.id === karte.id) : null;
+        const staerke = player
+          ? eignungImSlot({ disciplineId: seiteSchaetzung.disciplineId, player, stats: karte?.attributeStats ?? player.attributeSheetStats, role: rollen[slot.slotIndex] ?? null }).eignung
+          : null;
+        return { slotIndex: slot.slotIndex, staerke };
+      });
+      const kopf = slotsJeSeite[s].length;
+      const torwart = seiteSchaetzung.disciplineId === "hockey" ? slotsJeSeite[s].findIndex((slot) => resolveSlotRoleShortId("hockey", null, slot.slotIndex, kopf) === "goaltender") : -1;
+      seiten[s] = { ...seiteSchaetzung, slots: gegnerAufPaarPlaetze(eigene, seiteSchaetzung.slots, torwart >= 0 ? slotsJeSeite[s][torwart]!.slotIndex : undefined) };
+    }
+    return { ...gegner, seiten };
+  }, [gegner, paarSeiten, context, slotsJeSeite, selections, rosterCardByActivePlayerId]);
 
   const formation = useMemo(() => {
     const karte = {} as Record<Seite, GelegteFormation>;
@@ -1667,7 +1704,7 @@ export default function EinsatzlisteModern(props: Props) {
     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
     return (
-      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · ${paarSeiten[seite] ? "dein Gegner im Duell (Bester gegen Besten) für" : "gleicher Platz wie dein"} ${slotName(slot.key)}`}>
         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
         <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
         <span className="elm-geist__txt">
@@ -2249,7 +2286,7 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---- Kontext: Gegner ---- */
   const duellSlots = slotsJeSeite[seite];
-  const gegnerSeite = gegner.status === "geschaetzt" ? gegner.seiten[seite] ?? null : null;
+  const gegnerSeite = gegnerGepaart.status === "geschaetzt" ? gegnerGepaart.seiten[seite] ?? null : null;
   const gruppeEintrag = spieltagsGegner?.find((eintrag) => eintrag.disciplineSide === seite) ?? null;
   const rivalen = (dSeite?.disciplineId ? context.teamPowerWindows?.[dSeite.disciplineId]?.top8Rivals : null) ?? [];
   const formMoralTab = (() => {
@@ -2394,7 +2431,8 @@ export default function EinsatzlisteModern(props: Props) {
           eigenWert: eigenId ? eignung(eigenId, seite) : null,
         };
       })}
-      gegner={gegner}
+      gegner={gegnerGepaart}
+      bestenPaarung={paarSeiten[seite]}
       gruppe={gruppeEintrag}
       rivalen={rivalen.map((r) => ({ teamId: r.teamId, teamName: r.teamName, rank: r.rank }))}
       onOpenPlayer={(playerId, activePlayerId) => onOpenPlayer(playerId, activePlayerId)}

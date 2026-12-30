@@ -177,7 +177,9 @@
     // beiden Kopien. Fuer die Ersatzbank (bereits nach Diszi-Wert sortiert, kein echter Slot)
     // ist `slotFuer` von Anfang an index-basiert -- der Sort hier ist dort ein No-Op.
     const slotRang=(s)=>{const pos=slotListe.findIndex(x=>x.id===s);return pos>=0?pos:slotListe.length;};
-    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:slotRang(slotFuer(p,i))})).sort((x,y)=>x.r-y.r).map(x=>x.p);
+    // BESTER GEGEN BESTEN (29.12.): traegt die Aufstellung einen Duell-Rang (`paar`, nur Fechten/Tennis/Schach unter der Regel), paart er statt des Slots.
+    const paarRang=(p,i)=>(place[p.n]&&place[p.n].d===buehneDisc&&place[p.n].paar!=null)?place[p.n].paar:slotRang(slotFuer(p,i));
+    const nachSlotgeordnet=(arr)=>arr.map((p,i)=>({p,r:paarRang(p,i)})).sort((x,y)=>x.r-y.r).map(x=>x.p);
     const mineGeordnet=nachSlotgeordnet(mine), gegnerGeordnet=nachSlotgeordnet(gegner);
     let id=0;
     // BEIDE SEITEN GLEICH BAUEN — derselbe Fehler wie im Feldspiel vor seiner Korrektur:

@@ -20,6 +20,7 @@ import type { GeldFreigabe, KaufPruefung } from "@/lib/market/transfermarkt-geld
 import { saisonsText } from "@/lib/contracts/vertragsende";
 import { vertragsKennung, type VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { ContractShape } from "@/lib/data/olyDataTypes";
+import { pronomen } from "@/lib/text/pronomen";
 
 export type DraftAntwort = {
   art: "gegen" | "nein";
@@ -86,6 +87,8 @@ export function useDraftAngebot(input: {
   teamId: string | null;
   teamName: string;
   name: string;
+  /** `player.gender`: fuer „Er/Sie will mehr“. */
+  geschlecht?: string | null;
   source: "sqlite" | "prisma";
   roomContext: FoundationRoomContext | null | undefined;
   /** Stand des Drafts: ein neuer Stand rechnet die Vorschau neu. */
@@ -274,7 +277,7 @@ export function useDraftAngebot(input: {
         }
         if (schritt === "gegen_gehalt") {
           const gegen = stand.neg.counterSalary ?? null;
-          aendere({ antwort: { art: "gegen", titel: stand.neg.concededFromLastCounter ? "Er kommt dir entgegen" : "Er will mehr", text: `${name} will eher ${betragC(gegen)} je Saison.`, gegenGehalt: gegen } });
+          aendere({ antwort: { art: "gegen", titel: stand.neg.concededFromLastCounter ? `${pronomen(input.geschlecht).Er} kommt dir entgegen` : `${pronomen(input.geschlecht).Er} will mehr`, text: `${name} will eher ${betragC(gegen)} je Saison.`, gegenGehalt: gegen } });
           await merkeErgebnis("countered", stand.neg);
           return;
         }

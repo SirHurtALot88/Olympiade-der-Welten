@@ -13,6 +13,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSkalaFaktorFuer, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
@@ -68,6 +69,9 @@ export type GebuchterSpieltagRechnung = {
   jeAttribut: { training: Werte; grund: Werte; leistung: Werte; abbau: Werte };
 };
 
+/** Unsicheres Potenzial: kleinste Potenzialbremse, durch die ein gebuchter Tag fuer die Anzeige geteilt wird. */
+export const RECHNUNG_BREMSE_MIN = 0.25;
+
 /**
  * Die schon gebuchten Spieltage der laufenden Saison, Tag fuer Tag zerlegt. Der Faktor eines Tages haengt am Stand VOR dem Tag (Potenzialbremse), den wir aus
  * dem Saisonstart und dem Verlauf zurueckrechnen. Offene (halb gewertete) Tage zaehlen nicht.
@@ -81,7 +85,12 @@ export function gebuchteSpieltageRechnung(gameState: GameState, player: Player):
   for (const eintrag of akku.verlauf ?? []) {
     if (eintrag.o) continue;
     if (eintrag.s === "t") {
-      const faktor = wachstumsFaktorenFuer(gameState, player, stand, eintrag.m)?.gesamt;
+      const faktoren = wachstumsFaktorenFuer(gameState, player, stand, eintrag.m);
+      // UNSICHERES POTENZIAL: gebucht ist mit dem verborgenen Wert, hier steht nur die Schaetzung. Bremst die (fast) ganz, waehrend doch
+      // etwas ankam, verriete das Zurueckteilen den wahren Wert (Faktor ueber der Schaetzung, riesige Mengen) -> Untergrenze.
+      const faktor = faktoren && potenzialUnsicherFuer(gameState) === "neu"
+        ? faktoren.alter * faktoren.ansehen * Math.max(faktoren.potenzial, RECHNUNG_BREMSE_MIN)
+        : faktoren?.gesamt;
       if (faktor != null) {
         const z = (eintrag.z ?? {}) as Werte;
         const p = (eintrag.p ?? {}) as Werte;

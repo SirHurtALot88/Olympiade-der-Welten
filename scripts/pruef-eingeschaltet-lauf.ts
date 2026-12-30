@@ -18,6 +18,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { loadLocalLegacyLineupContext, saveLocalLegacyLineupDraft } from "@/lib/lineups/legacy-lineup-local-service";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { MATCHDAY_AUTO_RUN_CONFIRM_TOKEN, runLocalMatchdayAutoRun } from "@/lib/season/matchday-auto-run-service";
+import { pruefeArena } from "./saisonlauf-arena-pruefung";
 import { ADVANCE_MATCHDAY_CONFIRM_TOKEN, executeMatchdayAdvance } from "@/lib/season/matchday-progress-service";
 import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 
@@ -76,6 +77,7 @@ function histoNeu(vorher: GameState, nachher: GameState) {
 }
 
 async function main() {
+  let arenaGeprueft = false;
   const saveId = arg("--save");
   const tage = Number(arg("--tage", "5"));
   if (!saveId) throw new Error("--save <saveId> fehlt");
@@ -137,6 +139,8 @@ async function main() {
       console.log(`FEHLER Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 400)}`);
       break;
     }
+    pruefeArena(persistence.getSaveById(saveId)!.gameState, seasonId, matchdayId, !arenaGeprueft);
+    arenaGeprueft = true;
     // Das Fenster zur Saisonmitte laeuft detached im Hintergrund (Minuten): warten und Dauer messen.
     const mitteKey = `${seasonId}@mitte`;
     const tM = Date.now();

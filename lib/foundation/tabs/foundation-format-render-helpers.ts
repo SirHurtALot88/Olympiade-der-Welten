@@ -445,6 +445,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   zwei_ja_spieler_nein: "Der Spieler sagt nein. Die Gründe stehen bei „Was er denkt“.",
   zwei_ja_klub_nein: "Der Klub will ihn nicht.",
   zwei_ja_nogo: "Er ist ein Kartensammler. Kommt er, kostet das Zusammenhalt in der Kabine.",
+  kauf_ohne_neuen_vertrag: "Der Spieler unterschreibt keinen Vertrag über die Saison hinaus, so teuer kauft ihn der Klub nicht.",
   insufficient_cash_handgeld: "Die Kasse reicht für die Ablöse, aber nicht mehr für das Handgeld bei der Unterschrift.",
   vorstand_transferbudget_nicht_freigegeben: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
   vorstand_gehaltsbudget_nicht_freigegeben: "Das Gehalt passt nicht mehr ins freigegebene Gehaltsbudget des Vorstands.",

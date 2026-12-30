@@ -151,6 +151,8 @@
         // jeweiligen Disziplin an ist (BUEHNE_FLAGS). Fehlt es (jeder heutige Aufrufer), ist
         // `place[n]` exakt das alte {d,slot}.
         place[n]=typeof e.haltung==="string"?{d:e.d,slot:e.slot,haltung:e.haltung}:{d:e.d,slot:e.slot};
+        // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Duell-Rang im eigenen Team, nur unter der Regel gesetzt.
+        if(Number.isInteger(e.paar)&&e.paar>=0)place[n].paar=e.paar;
         // STAFFEL O7 "EINGESPIELTE PAARE" (11.10., lib/season/staffel-wechsel-paar-bonus-service.ts):
         // drei weitere optionale Felder, nur am NEHMER eines Paares mit Geschichte gesetzt —
         // Bonus auf Q, Name des erwarteten Gebers, "eingespielt". Uebernommen nur vollstaendig
@@ -995,7 +997,7 @@
     basketball:[
       {id:"auto",label:"Automatisch",hinweis:"wie im Spiel (nach Saat)"},
       {id:"feld",label:"Feldspiel",hinweis:"5 gegen 5, Viertel"},
-      {id:"dreier",label:"Dreier-Shootout",hinweis:"Slot gegen Slot"},
+      {id:"dreier",label:"Dreier-Shootout",hinweis:"Eins gegen eins"},
     ],
   };
   function formatAuswahlJetzt(){

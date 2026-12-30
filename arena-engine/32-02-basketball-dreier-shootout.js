@@ -167,7 +167,8 @@
     BD={wege:new Map(),wuerfe:[],fenster:[],zahl:new Map(),zeiger:0,dauer:0,
       n:Math.max(FSTEAM[0].length,FSTEAM[1].length),wertung:bdWertungsModus(),punkte:[0,0]};
     for(const team of FSTEAM)for(const u of team)BD.zahl.set(u,{wuerfe:0,treffer:0,punkte:0,xp:0,money:0,moneyT:0,tief:0,tiefT:0,schnell:0,serie:0});
-    const A=FSTEAM[0], B=FSTEAM[1];
+    // BESTER GEGEN BESTEN (29.12.): mit Duell-Rang (`paar`) tritt Rang i gegen Rang i an, ohne ihn bleibt die Reihenfolge.
+    const A=duellReihe(FSTEAM[0]), B=duellReihe(FSTEAM[1]);
     const durch=R.durchgaenge[BD.n]!=null?R.durchgaenge[BD.n]:(BD.n<=2?3:BD.n<=4?2:1);
     const maxS=Math.max(A.length,B.length);
     let nr=0;

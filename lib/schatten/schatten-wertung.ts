@@ -39,6 +39,8 @@ export type WertungPaarung = { a: string; b: string };
 export type WertungEingabe = {
   welt: SchattenWeltDaten;
   stamm: readonly SchattenTeamStamm[];
+  /** AUF-/ABSTIEG: Stamm mit den Ligen der VORSAISON (gleiche Reihenfolge), fuer deren Abschlussplaetze; ohne Angabe `stamm`. */
+  stammVorsaison?: readonly SchattenTeamStamm[];
   saison: number;
   plan: WertungPlan;
   /** Eignung eines Spielers in einer Disziplin (0 bis 100); unbekannt = 0. */
@@ -191,7 +193,7 @@ export function rechneSchattenSpieltag(input: WertungEingabe): SchattenWeltDaten
     const alt = wertung;
     wertung = leereWertung(saison, stamm.length);
     if (alt && alt.bisSpieltag > 0) {
-      const platz = plaetzeAusTabelle(alt.tabelle, stamm);
+      const platz = plaetzeAusTabelle(alt.tabelle, input.stammVorsaison ?? stamm);
       wertung.vorsaison = { saison: alt.saison, platz };
       // Mehrjahreswertung des Ligagelds: die abgeschlossene Saison kommt vorne in die Historie (hoechstens fuenf), nie doppelt.
       wertung.platzHistorie = [{ saison: alt.saison, platz }, ...(alt.platzHistorie ?? []).filter((h) => h.saison !== alt.saison)].slice(0, 5);

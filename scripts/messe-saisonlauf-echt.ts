@@ -30,6 +30,7 @@
  */
 import { mindestkaderAusnahmeFaelle } from "@/lib/resolve/mindestkader-ausnahme";
 import { loadEnvConfig } from "@next/env";
+import { pruefeArena } from "./saisonlauf-arena-pruefung";
 import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
@@ -83,6 +84,7 @@ const nachZahl = <K extends string>(liste: Array<{ [k in K]?: string | null }>, 
 type Historie = Array<{ grund?: string | null; fromTeamId?: string | null; toTeamId?: string | null; source?: string | null; transferType?: string | null; fee?: number | null; salary?: number | null; playerId?: string }>;
 
 async function main() {
+  let arenaGeprueft = false;
   const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
   const { kickoffLeagueSetupDraft } = await import("@/lib/game/league-setup-draft-service");
   const { applyNewGameSetup, previewNewGameSetup } = await import("@/lib/game/new-game-setup-service");
@@ -492,6 +494,8 @@ async function main() {
       const weiter = await executeMatchdayAdvance({ saveId, seasonId, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
       tage += 1;
+      pruefeArena(stand(), seasonId, matchdayId, !arenaGeprueft);
+      arenaGeprueft = true;
       console.log(`Spieltag ${matchdayId} gebucht (${sek(tTage)} s seit Saisonbeginn)`);
       const tM = Date.now();
       const st = await warteMitteFenster(seasonId);
@@ -626,6 +630,7 @@ async function main() {
       if (!lauf.ok) throw new Error(`Auto-Run ${matchdayId}: ${lauf.blockingReasons.join(" | ").slice(0, 300)}`);
       const weiter = await executeMatchdayAdvance({ saveId, seasonId: seasonIdN, source: "sqlite", execute: true, confirm: ADVANCE_MATCHDAY_CONFIRM_TOKEN }, persistence);
       if (!weiter.ok || !weiter.applied) throw new Error(`Spieltagswechsel nach ${matchdayId}: ${weiter.blockingReasons.join(" | ").slice(0, 300)}`);
+      pruefeArena(persistence.getSaveById(saveId)!.gameState, seasonIdN, matchdayId, tag === 1);
       console.log(`S2 Spieltag ${tag}/${bisSpieltag} (${matchdayId}) gebucht`);
       await warteMitteFenster(seasonIdN);
       if (mitspieler) {

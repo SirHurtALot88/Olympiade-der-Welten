@@ -8,6 +8,7 @@
  * Fog of War: die Seite gehoert dem aktiven Manager (`teamId`). Das Kreditregister der Liga ist oeffentlich und exakt (PM-Entscheidung
  * 22.11.), die Kasse fremder Teams bleibt verborgen: sie steht in keiner Zeile dieses Modells.
  */
+import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { istAuslandKlubId, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
@@ -274,7 +275,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   const phase = evaluateGamePhaseAction(gameState, "credit_take");
 
   const bankZinsFuer = (id: string) =>
-    computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5, leitzins: leitzinsFuer(gameState) }).interestRatePerSeason;
+    computeLoanTerms({ principal: 1, termSeasons: 1, finances: gameState.teamIdentities.find((i) => i.teamId === id)?.finances ?? 5, leitzins: leitzinsFuer(gameState), halbiert: klubGeldplanAktivFuer(gameState) }).interestRatePerSeason;
   const liga: LigaZeile[] = gameState.teams.map((t) => {
     const rate = getTeamAnnualLoanInstallment(gameState, t.teamId);
     const plan = erwarteteEinnahmenFuer(gameState, t.teamId);
@@ -311,7 +312,7 @@ export function baueKreditSeitenModell(gameState: GameState, teamId: string): Kr
   let notkredit: KreditSeitenModell["notkredit"] = null;
   if (team.cash < -0.01) {
     const fehlbetrag = r1(-team.cash);
-    const terms = computeLoanTerms({ principal: fehlbetrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: finanzwert, leitzins: leitzinsFuer(gameState) });
+    const terms = computeLoanTerms({ principal: fehlbetrag, termSeasons: INSOLVENCY_BACKSTOP_TERM_SEASONS, finances: finanzwert, leitzins: leitzinsFuer(gameState), halbiert: klubGeldplanAktivFuer(gameState) });
     notkredit = {
       fehlbetrag,
       saisons: INSOLVENCY_BACKSTOP_TERM_SEASONS,
@@ -453,7 +454,7 @@ export function baueKreditVorschau(
   );
   if (!sim.ok || !sim.loan) {
     const grund = sim.reason === "over_capacity" ? "rahmen" : "ungueltig";
-    return { ...leer, sperre: sim.reason === "over_capacity" ? "Über dem Kreditrahmen." : "Dieser Kredit ist so nicht möglich.", sperreGrund: grund };
+    return { ...leer, sperre: sim.reason === "over_capacity" ? "Über dem Kreditrahmen." : sim.reason === "debt_cap_income" ? "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab." : "Dieser Kredit ist so nicht möglich.", sperreGrund: grund };
   }
 
   const nach = sim.gameState;

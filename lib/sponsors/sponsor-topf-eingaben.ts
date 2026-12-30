@@ -31,6 +31,7 @@ import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-ver
 import { beliebtheitZutat, rufTraege, starsWert, type MarkenZutaten } from "@/lib/sponsors/eigene-sponsoren-marke";
 import { rufFuer } from "@/lib/sponsors/sponsor-sterne-eingaben";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
+import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 import {
   SPONSOR_TOPF,
   SPONSOR_TOPF_LIGEN,
@@ -225,8 +226,8 @@ export function teamPlanPosten(gameState: GameState, teamId: string): { kosten: 
   const zins = getTeamAnnualLoanInterest(gameState, teamId);
   const liga = sponsorLigaVon(gameState, teamId);
   // LIGA-FAKTOR (07.12.): Tickets und Marketing tragen den Faktor schon selbst; im Topf (T = F x Summe(B - P)) steht P OHNE Faktor, sonst zaehlte er doppelt.
-  const tickets = ticketsSaisonbetrag(gameState, teamId) / einnahmenFaktorFuer(gameState, "arena");
-  const marketing = (marketingAktiv(gameState) ? marketingJahresbetrag(gameState, teamId) : 0) / einnahmenFaktorFuer(gameState, "marketing");
+  const tickets = ticketsSaisonbetrag(gameState, teamId) / fanEinnahmenFaktorFuer(gameState, "arena");
+  const marketing = (marketingAktiv(gameState) ? marketingJahresbetrag(gameState, teamId) : 0) / fanEinnahmenFaktorFuer(gameState, "marketing");
   const medaillen = medaillenAktiv(gameState) ? planMedaillen(liga) : 0;
   const zeilen = {
     gebaeudeEinnahme: gebaeude.income,
@@ -364,7 +365,7 @@ function mitVertragsformGrund(gameState: GameState, ergebnis: TopfErgebnis, samm
     const stand = ergebnis.teams[teamId];
     if (!tv || !profil?.form || !stand || !sponsorSterneAktiv(gameState)) continue;
     const basis = geldRest?.grundJeTeam[teamId] ?? stand.grundbetrag;
-    const fest = tv.zugesagt?.seasonId === gameState.seasonState.seasonId ? tv.zugesagt.garantie : vertragsformZahlen(basis, profil.sterne, profil.form).fest;
+    const fest = tv.zugesagt?.seasonId === gameState.seasonState.seasonId ? tv.zugesagt.garantie : vertragsformZahlen(basis, profil.sterne, profil.form, profil.mix, profil.typWerte).fest;
     const grundbetrag = Math.round((fest / SPONSOR_STERNE.wagnis.fest) * 100) / 100;
     teams ??= { ...ergebnis.teams };
     mehr += grundbetrag - stand.grundbetrag;

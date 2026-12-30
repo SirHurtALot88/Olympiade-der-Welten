@@ -62,6 +62,9 @@ function bauSpielstand(opts: {
     season: { id: "s1", matchdayIds: [MD], currentMatchday: 1 },
     seasonState: {
       standings: {},
+      // Diese Tests pruefen die Ausrichtung nach Slot; "Bester gegen Besten" (29.12.) hat eigene Tests (duell-paarung-*).
+      seasonId: "s1",
+      duellPaarung: { seasonId: "s1", wechsel: [{ ab: null, format: "alt" }] },
       lineupDrafts: teamIds.map((t) => ({
         lineupId: `l-${t}`,
         saveId: "save",

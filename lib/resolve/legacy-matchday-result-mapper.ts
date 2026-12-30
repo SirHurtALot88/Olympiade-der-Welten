@@ -156,6 +156,7 @@ export type PlayerDisciplinePerformanceWritePayload = {
   storyWeight: number | null;
   /** s. `PlayerDisciplinePerformanceRecord.erwartetePp` / `.wertTeile`. */
   erwartetePp?: number;
+  einsatzPp?: number;
   wertTeile?: EinsatzWertTeile;
 };
 
@@ -353,6 +354,7 @@ export function mapLegacyMatchdayResolvePreviewToResultPayload(
         isMvpCandidate: player.isMvpCandidate,
         storyWeight: player.storyWeight ?? null,
         ...(player.erwartetePp != null ? { erwartetePp: player.erwartetePp } : {}),
+        ...(player.einsatzPp ? { einsatzPp: player.einsatzPp } : {}),
         ...(player.wertTeile ? { wertTeile: player.wertTeile } : {}),
       })),
   );

@@ -319,7 +319,9 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
         <header>
           <h2>{vertrag ? "Dein Sponsor" : angebote.length === 1 ? "Ein Angebot" : "Drei Sponsoren, eine Unterschrift"}</h2>
           <small>
-            {angebote.length > 1 && angebote.every((k) => k.arten.length === 1 && k.arten[0]!.art === "fest")
+            {angebote.some((k) => k.typ)
+              ? "Sicheres Geld, Werbung oder ein Ziel"
+              : angebote.length > 1 && angebote.every((k) => k.arten.length === 1 && k.arten[0]!.art === "fest")
               ? "Alle zahlen sicher, der Unterschied liegt im Ziel"
               : "Laufzeit und Farben regelt deine Assistentin mit"}
           </small>
@@ -342,18 +344,21 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
                   <SponsorWappenBild quelle={{ sponsorParentBrandId: karte.parentId, name: karte.name }} name={karte.name} />
                   <h3>{karte.name}</h3>
                   {karte.sterne ? <span className="dpre-sterne" aria-label={`${karte.sterne} Sterne`}>{"★".repeat(karte.sterne)}</span> : null}
-                  <div className="dpre-arten" role="group" aria-label="Vertragsart">
-                    {karte.arten.map((x) => (
-                      <button
-                        key={x.art}
-                        type="button"
-                        aria-pressed={x.art === art.art}
-                        onClick={() => setArtWahl((alt) => ({ ...alt, [karte.offerId]: x.art }))}
-                      >
-                        {TAGS[x.art]}
-                      </button>
-                    ))}
-                  </div>
+                  {karte.typ ? <span className="dpre-tag">{karte.typ}</span> : null}
+                  {karte.typ && karte.arten.length === 1 ? null : (
+                    <div className="dpre-arten" role="group" aria-label="Vertragsart">
+                      {karte.arten.map((x) => (
+                        <button
+                          key={x.art}
+                          type="button"
+                          aria-pressed={x.art === art.art}
+                          onClick={() => setArtWahl((alt) => ({ ...alt, [karte.offerId]: x.art }))}
+                        >
+                          {TAGS[x.art]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <dl>
                     <div>
                       <dt>fest</dt>

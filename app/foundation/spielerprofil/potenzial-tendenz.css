@@ -1,0 +1,5 @@
+.spr .potenzial-tendenz { flex: none; margin-top: 0.2em; padding-top: 0.15em; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.78em; line-height: 1.15; }
+.spr .potenzial-tendenz p { margin: 0; }
+.spr .potenzial-tendenz b.is-hoch { color: #6fd08c; }
+.spr .potenzial-tendenz b.is-runter { color: #ff7a6b; }
+.spr .potenzial-tendenz .is-hinweis { opacity: 0.7; }

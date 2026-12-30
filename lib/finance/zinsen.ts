@@ -33,28 +33,49 @@ export const ZINSEN = {
   klubNachlassBuendnisMax: 0.5, // @stellschraube wirtschaft.klubzinsbuendnis
 } as const;
 
+/**
+ * KLUB_GELDPLAN (29.12.), Chris: „dann passen wir die an und halbieren die […] unser Standardsatz zu 10 und in Einzelfaellen geht es dann hoch, auch auf 13 und in
+ * den besten Faellen koennen wir auch mal 7 oder 8 machen.“ Leitzins um 10 % (Wirtschaft 8 bis 12), Bank je Klub 7 bis 13 %, Dispo doppelt, hoechstens 20 %.
+ */
+export const ZINSEN_GELDPLAN = {
+  leitzinsStart: 0.1, // @stellschraube
+  leitzinsMin: 0.08,
+  leitzinsMax: 0.12,
+  leitzinsJeFaktor: 1 / 6,
+  bankMin: 0.07, // @stellschraube
+  bankMax: 0.13,
+  dispoMax: 0.2,
+  guthabenBeiMin: 0.005,
+  guthabenBeiMax: 0.03,
+} as const;
+
 export type ZinsSaetze = { leitzins: number; dispo: number; guthaben: number };
 
 const r4 = (w: number) => Math.round(w * 10000) / 10000;
-const klemme = (w: number) => Math.min(ZINSEN.leitzinsMax, Math.max(ZINSEN.leitzinsMin, w));
+type LeitzinsBereich = { leitzinsStart: number; leitzinsMin: number; leitzinsMax: number; leitzinsJeFaktor: number; guthabenBeiMin: number; guthabenBeiMax: number; dispoMax?: number };
+const bereich = (halbiert: boolean): LeitzinsBereich => (halbiert ? ZINSEN_GELDPLAN : ZINSEN);
+const klemme = (w: number, b: LeitzinsBereich) => Math.min(b.leitzinsMax, Math.max(b.leitzinsMin, w));
 
 /** Wohin der Leitzins bei diesem Wirtschaftsfaktor strebt. */
-export function leitzinsZiel(faktor: number): number {
+export function leitzinsZiel(faktor: number, halbiert = false): number {
   const f = Number.isFinite(faktor) && faktor > 0 ? faktor : 1;
-  return r4(klemme(ZINSEN.leitzinsStart + (f - 1) * ZINSEN.leitzinsJeFaktor));
+  const b = bereich(halbiert);
+  return r4(klemme(b.leitzinsStart + (f - 1) * b.leitzinsJeFaktor, b));
 }
 
 /** Leitzins der neuen Saison: nur ein Teil des Weges vom alten Satz zum Ziel der beendeten Saison. */
-export function naechsterLeitzins(alt: number, faktorBeendeteSaison: number): number {
-  return r4(klemme(alt + (leitzinsZiel(faktorBeendeteSaison) - alt) * ZINSEN.nachlauf));
+export function naechsterLeitzins(alt: number, faktorBeendeteSaison: number, halbiert = false): number {
+  return r4(klemme(alt + (leitzinsZiel(faktorBeendeteSaison, halbiert) - alt) * ZINSEN.nachlauf, bereich(halbiert)));
 }
 
-export function zinsSaetze(leitzins: number): ZinsSaetze {
-  const spanne = (klemme(leitzins) - ZINSEN.leitzinsMin) / (ZINSEN.leitzinsMax - ZINSEN.leitzinsMin);
+export function zinsSaetze(leitzins: number, halbiert = false): ZinsSaetze {
+  const b = bereich(halbiert);
+  const satz = klemme(leitzins, b);
+  const spanne = (satz - b.leitzinsMin) / (b.leitzinsMax - b.leitzinsMin);
   return {
-    leitzins: r4(klemme(leitzins)),
-    dispo: r4(klemme(leitzins) * ZINSEN.dispoVielfaches),
-    guthaben: r4(ZINSEN.guthabenBeiMin + spanne * (ZINSEN.guthabenBeiMax - ZINSEN.guthabenBeiMin)),
+    leitzins: r4(satz),
+    dispo: r4(Math.min(satz * ZINSEN.dispoVielfaches, b.dispoMax ?? Number.POSITIVE_INFINITY)),
+    guthaben: r4(b.guthabenBeiMin + spanne * (b.guthabenBeiMax - b.guthabenBeiMin)),
   };
 }
 

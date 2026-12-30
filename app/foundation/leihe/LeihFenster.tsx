@@ -12,6 +12,8 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { LEIHE_EREIGNIS, type LeiheRufDaten } from "@/lib/foundation/leihe-ruf";
 import type { LeiheAnsicht, LeiheWunsch } from "@/lib/leihe/leihe-ansicht";
 
+import { pronomen } from "@/lib/text/pronomen";
+
 import "../verhandlung/angebots-tisch.css";
 import "./leihe.css";
 
@@ -103,6 +105,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
   const b = a.bedingungen;
   const k = a.kosten;
   const leihen = a.richtung === "leihen";
+  const pr = pronomen(a.wahl?.geschlecht);
   const aendern = (teil: LeiheWunsch) => {
     const neu: LeiheWunsch = { richtung: a.richtung, playerId: a.wahl?.id ?? null, gebuehr: b.gebuehr, kaufOptionPreis: b.kaufOption ?? undefined, dauer: b.dauer, gehaltsAnteil: b.gehaltsAnteil, einsatzVersprechen: b.einsatzVersprechen, kaufOption: b.kaufOption != null, rueckruf: b.rueckruf, ...teil };
     // Ein anderer Spieler, Richtung oder Dauer beginnt wieder beim Listenpreis.
@@ -162,7 +165,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
                   {s.bild ? <OptimizedMediaImage src={s.bild} alt="" className="klein" /> : <span className="klein" />}
                   <span>
                     <b>{s.name}</b>
-                    <small>{s.sperre ?? [`${s.alter ?? "?"} Jahre`, s.staerkste, s.einsaetze].filter(Boolean).join(" · ")}</small>
+                    <small>{s.sperre ?? [s.nichtHin ? "will nicht dorthin" : null, `${s.alter ?? "?"} Jahre`, s.staerkste, s.einsaetze].filter(Boolean).join(" · ")}</small>
                   </span>
                 </button>
               </li>
@@ -183,7 +186,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
               </div>
               {b.winterMoeglich && b.dauer === "saisonende" ? (
                 <div className="pk">
-                  <span><b>Rückruf im Winter</b><small>der Verleiher darf ihn holen</small></span>
+                  <span><b>Rückruf im Winter</b><small>der Verleiher darf {pr.ihn} holen</small></span>
                   <Wahl wert={b.rueckruf} optionen={[[false, "Nein"], [true, "Vereinbart"]]} onWahl={(rueckruf) => aendern({ rueckruf })} />
                 </div>
               ) : null}
@@ -196,7 +199,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
                 </div>
               </div>
               <div className="pk">
-                <span><b>Wer zahlt sein Gehalt</b><small>{k ? `${zahl(k.gehaltJeSaison)} C je Saison` : ""}</small></span>
+                <span><b>Wer zahlt {pr.sein()} Gehalt</b><small>{k ? `${zahl(k.gehaltJeSaison)} C je Saison` : ""}</small></span>
                 <div className="reg">
                   <button type="button" aria-label="Weniger Gehaltsanteil" onClick={() => aendern({ gehaltsAnteil: Math.max(0.5, b.gehaltsAnteil - 0.1) })}>−</button>
                   <div className="sch"><i style={{ width: `${Math.round(b.gehaltsAnteil * 100)}%` }} /></div>
@@ -206,11 +209,11 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
               </div>
               <div className="pk">
                 <span><b>Einsätze versprechen?</b><small>gehalten: halbe Gebühr zurück</small></span>
-                <Wahl wert={b.einsatzVersprechen} optionen={[[false, "Nein"], [true, "Er spielt oft"]]} onWahl={(einsatzVersprechen) => aendern({ einsatzVersprechen })} />
+                <Wahl wert={b.einsatzVersprechen} optionen={[[false, "Nein"], [true, `${pr.Er} spielt oft`]]} onWahl={(einsatzVersprechen) => aendern({ einsatzVersprechen })} />
               </div>
               {b.optionPreis != null ? (
                 <div className="pk">
-                  <span><b>Kaufoption im Sommer</b><small>nur wenn er es auch will</small></span>
+                  <span><b>Kaufoption im Sommer</b><small>nur wenn {pr.er} es auch will</small></span>
                   <Wahl wert={b.kaufOption != null} optionen={[[false, "Keine"], [true, `Für ${b.optionPreis} C`]]} onWahl={(kaufOption) => aendern({ kaufOption })} />
                 </div>
               ) : null}
@@ -221,7 +224,7 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
                   <div><small>Gehalt für die Zeit</small><b>{zahl(k.gehaltAusleiher)} C</b></div>
                   <em>=</em>
                   <div><small>{leihen ? "Kostet dich" : "Kostet den Ausleiher"}</small><b className="gold">{zahl(k.summe)} C</b></div>
-                  <p>{b.einsatzVersprechen ? `Spielt er oft, gibt es ${zahl(k.haelfte)} C zurück. Sitzt er nur, kostet es ${zahl(k.gebuehr)} C extra.` : "Ohne Versprechen gibt es nichts zurück."}</p>
+                  <p>{b.einsatzVersprechen ? `Spielt ${pr.er} oft, gibt es ${zahl(k.haelfte)} C zurück. Sitzt ${pr.er} nur, kostet es ${zahl(k.gebuehr)} C extra.` : "Ohne Versprechen gibt es nichts zurück."}</p>
                 </div>
               ) : null}
             </>
@@ -265,21 +268,23 @@ export function LeiheFenster({ ruf, sende, onZu, onKlub }: { ruf: LeiheRufDaten;
             </>
           ) : null}
           {/* Mit laufenden Leihen wird es eng: dann weicht die Erklärung, damit der Knopf unten ganz bleibt. */}
-          {a.laufend.length ? null : (
+          {a.laufend.length || !a.wahl ? null : (
             <>
             <h2>Was beide davon haben</h2>
             <ul className="folgen">
-              <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? "bekommst Verstärkung, ohne ihn zu kaufen." : "bekommen Verstärkung, ohne ihn zu kaufen."}</li>
-              <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? "bekommen ihn mit Spielpraxis zurück." : "bekommst ihn mit Spielpraxis zurück."}</li>
-              {a.wahl && !a.sperre ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören ihm.</li> : null}
+              <li><b>{leihen ? "Du" : a.partner.name}</b> {leihen ? `bekommst Verstärkung, ohne ${pr.ihn} zu kaufen.` : `bekommen Verstärkung, ohne ${pr.ihn} zu kaufen.`}</li>
+              <li><b>{leihen ? a.partner.name : "Du"}</b> {leihen ? `bekommen ${pr.ihn} mit Spielpraxis zurück.` : `bekommst ${pr.ihn} mit Spielpraxis zurück.`}</li>
+              {a.wahl && !a.sperre ? <li><b>{a.wahl.name}</b> spielt endlich. Punkte und Medaillen gehören {pr.ihm}.</li> : null}
             </ul>
             </>
           )}
           <h2>Geliehen heißt geliehen</h2>
           <p className="leise">
             {a.ausland && !leihen
-              ? "Verkaufen und weiterverleihen geht nicht. Im Ausland trainiert er nicht bei dir, er entwickelt sich dort mit seinen Einsätzen."
-              : "Verkaufen und weiterverleihen geht nicht. Seine Entwicklung nimmt er mit nach Hause."}
+              ? `Verkaufen und weiterverleihen geht nicht. Im Ausland trainiert ${pr.er} nicht bei dir, ${pr.er} entwickelt sich dort mit ${pr.sein("en")} Einsätzen.`
+              : a.wahl
+                ? `Verkaufen und weiterverleihen geht nicht. ${pr.Sein("e")} Entwicklung nimmt ${pr.er} mit nach Hause.`
+                : "Verkaufen und weiterverleihen geht nicht. Die Entwicklung geht mit zum eigenen Klub zurück."}
           </p>
           {a.laufend.length ? (
             <>

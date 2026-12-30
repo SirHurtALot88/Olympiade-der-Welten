@@ -20,6 +20,7 @@ import { baueLigaLage, schwaechenFuer, type LigaLage } from "@/lib/ai/klub-plan-
 import { fehlkaufKandidaten } from "@/lib/ai/ki-fehlkauf";
 import { kiGeldKaderZiel } from "@/lib/ai/ki-geld-ziel";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { istTalentKern } from "@/lib/ai/ki-klub-pflege";
 import { achsWerte, istLinienTraeger, PHILOSOPHIE, philosophieFaktor, philosophieFuer, schwaechenGewicht } from "@/lib/ai/klub-philosophie";
 import { CATEGORY_TO_AXIS } from "@/lib/ai/organic-squad/types";
 import { aufgegebenVon } from "@/lib/market/ki-nachfassen-merken";
@@ -42,6 +43,7 @@ import type {
 import { getTeamAnnualLoanInstallment, getTeamAnnualLoanInterest, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib/finance/finanzen-je-spieltag";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { geldplanGilt, klubGeldplan } from "@/lib/finance/klub-geldplan";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
 import { berechneVorstandBudgetStand, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gespielteSpieltage, gesamtSpieltage } from "@/lib/contracts/verlaengerung-in-saison";
@@ -172,6 +174,14 @@ export function klubPlanToepfeFuer(
   const verlaengern = Math.floor(frei * anteile.verlaengern);
   let kaufen = Math.floor(frei * anteile.kaufen);
   let bauen = frei - verlaengern - kaufen;
+  // KLUB_GELDPLAN: gekauft wird hoechstens, was der eine Geldplan uebrig laesst.
+  if (geldplanGilt(gameState)) {
+    const planGeld = cent(klubGeldplan(gameState, teamId).kaufGeld);
+    if (kaufen > planGeld) {
+      gesperrt += kaufen - planGeld;
+      kaufen = planGeld;
+    }
+  }
   if (!naechste) {
     const vorstand = berechneVorstandBudgetStand(gameState, teamId);
     if (vorstand.gedeckelt) {
@@ -292,10 +302,10 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
     let grund: KlubPlanKaderZeile["grund"] = "kern";
     if (fehlkaeufe.has(id)) [urteil, grund] = ["abgeben", "fehlkauf"];
     // KLUB_PHILOSOPHIE: wer die Linie traegt, zaehlt zum Kern (ungern abgeben).
-    else if (kern.has(id) || stamm || (k.loest && k.stamm >= 2) || istLinienTraeger(gameState, teamId, id)) {
+    else if (kern.has(id) || stamm || (k.loest && k.stamm >= 2) || istLinienTraeger(gameState, teamId, id) || istTalentKern(gameState, teamId, id)) {
       if (kern.has(id) && alt && laeuftAus && k.stamm < KLUB_PLAN_WERTE.stammAb) continue; // alternder Star mit Vertragsende: offen
       urteil = laeuftAus ? "verlaengern" : "halten";
-      grund = kern.has(id) ? "kern" : stamm ? "stamm" : "schwaeche";
+      grund = kern.has(id) ? "kern" : stamm ? "stamm" : istTalentKern(gameState, teamId, id) ? "talent" : "schwaeche";
     } else if (talent && k.stamm >= 1) [urteil, grund] = [laeuftAus ? "verlaengern" : "halten", "talent"];
     else if (alt && k.stamm <= 2) [urteil, grund] = ["abgeben", "alt"];
     else if (k.stamm === 0 && !talent && k.gehalt >= median * 0.8) [urteil, grund] = ["abgeben", "sitzt"];
@@ -313,7 +323,7 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
   if (fehlbetrag > 0) {
     let erloes = zeilen.filter((z) => z.urteil === "abgeben").reduce((s, z) => s + (z.mindestpreis ?? 0), 0);
     const teuerste = kader
-      .filter((k) => !kern.has(k.spieler.id) && !istLinienTraeger(gameState, teamId, k.spieler.id) && !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
+      .filter((k) => !kern.has(k.spieler.id) && !istLinienTraeger(gameState, teamId, k.spieler.id) && !istTalentKern(gameState, teamId, k.spieler.id) && !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
       .sort((a, b) => b.gehalt / Math.max(1, b.stamm + 1) - a.gehalt / Math.max(1, a.stamm + 1) || a.spieler.id.localeCompare(b.spieler.id));
     for (const k of teuerste) {
       if (erloes >= fehlbetrag) break;
@@ -330,7 +340,7 @@ function kaderUrteile(gameState: GameState, teamId: string, kader: EigenerSpiele
   if (linie && !linie.steht && !linie.grundbedarf) {
     const raus = kader
       .filter((k) => !kern.has(k.spieler.id) && k.stamm < KLUB_PLAN_WERTE.stammAb && !(k.alter != null && k.alter <= KLUB_PLAN_WERTE.talentBis))
-      .filter((k) => !zeilen.some((z) => z.playerId === k.spieler.id && z.urteil !== "halten") && !istLinienTraeger(gameState, teamId, k.spieler.id))
+      .filter((k) => !zeilen.some((z) => z.playerId === k.spieler.id && z.urteil !== "halten") && !istLinienTraeger(gameState, teamId, k.spieler.id) && !istTalentKern(gameState, teamId, k.spieler.id))
       .filter((k) => achsWerte(k.spieler)[linie.haupt] <= (linie.eigen[PHILOSOPHIE.beste - 1] ?? 0))
       .filter((k) => !istUnverkaeuflich(gameState, k.spieler.id) && !istFrischVerlaengert(gameState, k.spieler.id))
       .sort((a, b) => b.gehalt / Math.max(1, b.stamm + 1) - a.gehalt / Math.max(1, a.stamm + 1) || a.spieler.id.localeCompare(b.spieler.id))

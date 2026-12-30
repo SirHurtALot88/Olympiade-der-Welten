@@ -25,6 +25,7 @@
  * NUR BATTLE-MODE: `isLeagueSplitActive(gameState)` muss `true` sein (`leagueByTeamId` gesetzt und
  * nicht leer) — jeder Manager-Mode-/Legacy-Save liefert `applicable: false` und bleibt unangetastet.
  */
+import { wendeAbstiegsKlauselAn } from "@/lib/contracts/abstiegs-klausel";
 import type { GameState, LeagueMovementLogRecord, LeagueMovementPlayoffRecord, Team } from "@/lib/data/olyDataTypes";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import {
@@ -347,11 +348,17 @@ export function applyLeagueMovementOnce(
     ...(result.playoff && result.playoff.length > 0 ? { playoff: playoffFuerProtokoll(result.playoff) satisfies LeagueMovementPlayoffRecord[] } : {}),
     ...(result.playoffHinweis ? { playoffHinweis: result.playoffHinweis } : {}),
   };
+  // ABSTIEGSKLAUSEL: Gehaelter ab der neuen Saison; alle Buchungen der alten sind zu diesem Zeitpunkt durch.
+  const mitKlausel = wendeAbstiegsKlauselAn(movedGameState, {
+    seasonId: input.seasonId,
+    absteiger: logRecord.relegatedTeamIds,
+    aufsteiger: logRecord.promotedTeamIds,
+  });
   return {
     gameState: {
-      ...movedGameState,
+      ...mitKlausel,
       seasonState: {
-        ...movedGameState.seasonState,
+        ...mitKlausel.seasonState,
         leagueMovementLogs: [logRecord, ...(movedGameState.seasonState.leagueMovementLogs ?? [])],
       },
     },

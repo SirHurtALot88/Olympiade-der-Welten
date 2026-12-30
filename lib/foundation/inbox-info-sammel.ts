@@ -12,6 +12,8 @@ type SammelRegel = {
   titel: (briefe: GameInboxItem[]) => string;
   targetView: string;
   ctaLabel: string;
+  /** Vorschau-Text je Brief, wo die Titel alle gleich sind. */
+  zeile?: (brief: GameInboxItem) => string;
 };
 
 const REGELN: Record<string, SammelRegel> = {
@@ -29,6 +31,19 @@ const REGELN: Record<string, SammelRegel> = {
   scout_geruecht: { titel: (b) => `Scouting-Gerüchte: ${b.length}`, targetView: "scoutingCenterV2", ctaLabel: "Scouting öffnen" },
   facility_events: { titel: (b) => `Gebäude: ${b.length} Meldungen`, targetView: "trainingV2", ctaLabel: "Gebäude ansehen" },
   cash_prize_apply_logs: { titel: (b) => `Abrechnungen: ${b.length} Buchungen`, targetView: "prize", ctaLabel: "Abrechnung ansehen" },
+  // 29.12.: die Wiederholungen, die am Saisonende und -start die Liste füllten.
+  "story:season_recap": { titel: (b) => `Saisonrückblick: ${b.length} Schlagzeilen`, targetView: "history", ctaLabel: "Verlauf öffnen" },
+  moral_gekippt: { titel: (b) => `Moral gekippt: ${b.length} Spieler`, targetView: "trainingCompact", ctaLabel: "Zum Training" },
+  player_return: { titel: (b) => `Wieder einsetzbar: ${b.length} Spieler`, targetView: "lineup", ctaLabel: "Zur Taktik" },
+  // Die Vorschau nennt je Termin den freigegebenen Betrag (bzw. „keine neue Baufreigabe“).
+  baufreigabe: { titel: (b) => `Vorstand: ${b.length} Kassenstürze`, targetView: "finances", ctaLabel: "Zu den Finanzen" },
+  "story:sponsor_payout_log": {
+    titel: (b) => `Sponsor: ${b.length} Auszahlungen`,
+    targetView: "finances",
+    ctaLabel: "Zu den Finanzen",
+    // Die Titel sind alle gleich („Sponsor-Meilenstein“), erst der Text nennt Betrag und Anlass.
+    zeile: (item) => item.description.replace(/^[^:]+: Sponsor-Auszahlung /, "").replace(/\.$/, "").replace(/(\d)\.(\d)/g, "$1,$2"),
+  },
 };
 
 export function istSammelbarerInfoBrief(item: GameInboxItem): boolean {
@@ -44,7 +59,7 @@ export function infoSammelBrief(briefe: GameInboxItem[], spielerName?: (playerId
   const erster = briefe[0]!;
   const regel = REGELN[erster.source]!;
   const namen = Array.from(new Set(briefe.map((b) => (b.playerId ? spielerName?.(b.playerId) : undefined)).filter((n): n is string => Boolean(n))));
-  const vorschau = namen.length > 0 ? namen : briefe.map((b) => b.title.replace(/^Gerücht: /, ""));
+  const vorschau = namen.length > 0 ? namen : briefe.map((b) => regel.zeile?.(b) ?? b.title.replace(/^(Gerücht|Vorstand|Schlagzeile): /, ""));
   const rest = vorschau.length - 4;
   return {
     ...erster,

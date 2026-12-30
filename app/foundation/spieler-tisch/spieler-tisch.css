@@ -45,6 +45,27 @@
 .stt-regler input{flex:1;min-width:0;accent-color:#f0c35a}
 .stt-regler output{min-width:calc(132 * var(--s));text-align:right;font-size:calc(31 * var(--s));font-weight:600;color:#fff}
 
+/* Wünsche (29.12.): eine Zeile je Wunsch, darunter die Rechnung zu seiner Forderung. */
+.stt-wuensche{flex:0 0 auto;margin-top:calc(8 * var(--s))}
+.stt-wuensche h3{font:400 calc(25 * var(--s))/1.2 var(--schrift-haus);color:#f4e7c6}
+.stt-wunschzeile{display:grid;grid-template-columns:calc(30 * var(--s)) calc(330 * var(--s)) minmax(0,1fr) calc(92 * var(--s));align-items:center;gap:calc(12 * var(--s));padding:calc(5 * var(--s)) 0;border-bottom:1px solid #1d2430}
+.stt-wunschzeile>i{display:grid;place-items:center;width:calc(26 * var(--s));height:calc(26 * var(--s));border:1px solid #4a5468;border-radius:calc(5 * var(--s));font-style:normal;font-weight:700}
+.stt-wunschzeile.erfuellt>i{border-color:#4f9d6c;background:#4f9d6c;color:#07110b}
+.stt-wunschzeile b{display:block;font-size:calc(19 * var(--s));line-height:1.2}
+.stt-wunschzeile small{display:block;color:#c9a35b;font-size:calc(14 * var(--s));line-height:1.2}
+.stt-wunschzeile output{text-align:right;font-size:calc(21 * var(--s));font-weight:600;color:#6b7488}
+.stt-wunschzeile.erfuellt output{color:#6fd08f}
+.stt-wunschzeile .stt-knoepfe{flex-wrap:wrap;gap:calc(5 * var(--s))}
+.stt-wunschzeile .stt-wahl{flex:1 1 30%;min-height:calc(36 * var(--s));padding:calc(3 * var(--s)) calc(6 * var(--s));font-size:calc(16 * var(--s))}
+.stt-stand{color:#9aa3b4}
+.stt-rechnung{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(14 * var(--s));margin-top:auto;padding:calc(9 * var(--s)) calc(20 * var(--s)) calc(3 * var(--s))}
+.stt-rechnung b{display:block;font-size:calc(24 * var(--s));color:#fff;white-space:nowrap}
+.stt-rechnung small{display:block;color:#9aa3b4;font-size:calc(13 * var(--s));line-height:1.2}
+.stt-rechnung .ab b{color:#6fd08f}
+.stt-rechnung .aus b{color:#8a93a5}
+.stt-rechnung .gleich{text-align:right}
+.stt-rechnung .gleich b{color:#f0c35a}
+.stt-rechnung+.stt-summe{margin-top:calc(6 * var(--s))}
 .stt-summe{display:flex;align-items:center;justify-content:space-between;gap:calc(20 * var(--s));margin-top:auto;padding:calc(13 * var(--s)) calc(20 * var(--s));border:1px solid #2a3344;border-radius:calc(7 * var(--s));background:#0a0d13}
 .stt-summe small{display:block;color:#c6ccd8;font-size:calc(14 * var(--s))}
 .stt-summe b{font-size:calc(24 * var(--s));color:#fff}
