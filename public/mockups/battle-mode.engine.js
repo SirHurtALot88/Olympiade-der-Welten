@@ -92148,6 +92148,9 @@ function hypot(...werte) {
     canyonHudProbe:()=>canyonHudProbe(),
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
+    climbingTiefeQa:(an)=>{ if(an!==undefined){ ciTiefeQa=an===null?null:!!an; ciSt.frei=null; try{ if(!running)draw(); }catch(e){} } return ciTiefeAktiv(); },
+    // Lesesonde: wo die Kletterer auf der Iso-Wand gerade gezeichnet werden (Weltpunkte, Fuesse)
+    climbingIsoOrte:()=>ciSt.figOrte||[],
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;
@@ -101902,6 +101905,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingIso")==="0");
     }catch(e){ return true; }
   }
+  // PLATZ AN DER WAND (30.12., Chris: "die leute kommen nicht aneinander vorbei, alles stapelt sich"): Spuren nebeneinander und Tiefe,
+  // Ueberholen aussen herum, Warten mit Grund, Einblender und Bedienleiste aus dem Bild. Zurueck: ?climbingTiefe=alt oder
+  // localStorage "olyClimbingTiefe"="0" (Sonde climbingTiefeQa(false)).
+  let ciTiefeQa=null;
+  function ciTiefeAktiv(){
+    if(ciTiefeQa!==null)return ciTiefeQa;
+    try{
+      const m=/[?&]climbingTiefe=(neu|alt)\b/.exec((typeof location!=="undefined"&&location.search)||"");
+      if(m)return m[1]==="neu";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingTiefe")==="0");
+    }catch(e){ return true; }
+  }
   // Raute: Wandachse u laeuft nach rechts unten (K), Tiefe d (aus der Wand heraus) nach links unten, v ist die Hoehe (nach unten positiv).
   const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95});
   const ciP=(u,v,d)=>[u*CI.SU+(d||0)*CI.DX, u*CI.SU*CI.K+v*CI.SV+(d||0)*CI.DY];
@@ -101933,7 +101948,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
   const ciSt={regie:{gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}, bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), versatz:new Map(), spur:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -101975,7 +101990,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     c.strokeStyle=T.kante; c.lineWidth=1.3; c.beginPath(); vorn.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke();
   }
   // Klettergriffe und Kreidespur entlang eines Wegs (Punkte in Wandbild-Koordinaten)
-  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr){
+  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr,nurGriffe){
     const bild=ciDa(blatt), P=[];
     for(let i=0;i+1<pts.length;i++){
       const [a,b]=[pts[i],pts[i+1]], n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
@@ -101984,8 +101999,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     P.push(pts[pts.length-1]);
     const Q=P.map(q=>ciPunkt(q[0],q[1],0));
     c.lineCap="round"; c.lineJoin="round";
+    if(!nurGriffe){
     c.strokeStyle="rgba(20,8,6,.45)"; c.lineWidth=7; c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke();
     c.strokeStyle=farbe; c.lineWidth=2.6; c.setLineDash([3,9]); c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke(); c.setLineDash([]);
+    }
     let weg=abstand*.5, a=saat|0;
     for(let i=1;i<Q.length;i++){
       weg+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);
@@ -102052,6 +102069,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ciRoute(c,[[fuss,FUSS-12],[oben,B+14]],CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],K.u.id*977+13+g*57,42,15);
     }
     for(const w of ["kraft","technik","ausdauer"])ciRoute(c,w==="ausdauer"?W3[w].slice(1):W3[w].slice(1),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*31+w.length*7,30,19);
+    // Breite Routen: je zwei Griffreihen daneben, damit zwei Kletterer nebeneinander Halt haben
+    if(ciTiefeAktiv())for(const w of ["kraft","technik","ausdauer"])for(const du of [-29,29])
+      ciRoute(c,W3[w].slice(1).map(q=>[q[0]+du,q[1]+(du>0?6:-4)]),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*131+du+w.length*11,42,15,true);
     // Seilbruecke des Technikwegs und Leiter des Ausdauerwegs
     const bruecke=canyonSatzBild(g,"bruecke")||ciDa("canyon_seilbruecke");
     if(bruecke){ const a=ciPunkt(an["886,52"][0]+ox,an["886,52"][1],10), b=ciPunkt(an["1062,58"][0]+ox,an["1062,58"][1],10), len=Math.hypot(b[0]-a[0],b[1]-a[1])+14, bh=Math.min(34,bruecke.naturalHeight*len/bruecke.naturalWidth);
@@ -102122,7 +102142,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let t=ciKlemm(hudBandUnten()+2,4,H*.4);
     // In der App steht der Spielstand als eigene Tafel ueber der Leinwand: dort zaehlt seine echte Unterkante.
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=cv.getBoundingClientRect(); if(sb&&cb.height){ const sr=sb.getBoundingClientRect(); if(sr.height)t=ciKlemm((sr.bottom-cb.top)*(H/cb.height)+4,4,H*.4); } }catch(e){}
-    ciSt.frei={l,r,t,b:H-4};
+    let b=H-4;
+    if(ciTiefeAktiv())try{
+      const cb=cv.getBoundingClientRect(), raum=cv.parentElement;
+      if(cb.height&&raum){
+        for(const k of raum.querySelectorAll(":scope > .ctrl")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top>cb.top+cb.height*.5&&kb.top<cb.bottom)b=Math.min(b,(kb.top-cb.top)*(H/cb.height)-4); }
+        for(const k of raum.querySelectorAll(".ls-band")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top<cb.top+cb.height*.3&&kb.bottom>cb.top)t=Math.max(t,(kb.bottom-cb.top)*(H/cb.height)+4); }
+      }
+    }catch(e){}
+    ciSt.frei={l,r,t,b:Math.max(b,t+H*.5)};
     return ciSt.frei;
   }
   // Bildausschnitt eines Gebiets von der Oberkante bis zur Startlinie
@@ -102180,7 +102208,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return R.moment&&uz<R.moment.bis?R.moment:null;
   }
   // Zoom so, dass eine Figur den Anteil h der Bildhoehe einnimmt
-  const ciNah=(h)=>H*h/CI.FIG;
+  // (Mit Tiefe: gemessen an der freien Flaeche -- in einem kleinen Fenster mit Leisten darueber wuerden die Figuren sonst alles fuellen)
+  const ciNah=(h)=>(ciTiefeAktiv()?Math.min(H,(ciFrei().b-ciFrei().t)*1.12):H)*h/CI.FIG;
   function ciKamZiel(alle,uz){
     const sz=ciDs(), R=ciSt.regie, M=ciRegie(alle,uz);
     R.fokus=[]; R.art="";
@@ -102360,10 +102389,63 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let reihe=0; for(const q of l.slice().sort((a,b)=>a.x-b.x))if((q.seg==="band"||q.seg==="boden")&&!q.o.hang){ if(reihe++&1){ q.y+=CI.FIG*.17; q.hy+=CI.FIG*.17; } }
     for(const q of sichten.values())if(q.sturz){ const v=ciSt.versatz.get(q.K.u.id)||0; q.x+=v*(1-q.sturz.t); if(q.haken)q.haken[0]+=v*.5; }
   }
+  // SPUREN: jeder bekommt einen eigenen Platz neben (Wand, Kamin, Leiter), vor (Boden, Tiefe aus der Wand) oder ueber und unter der
+  // gebuchten Stelle (Quergang). Die Spur bleibt, solange sie frei ist; wer ueberholt, geht aussen herum (vor allen anderen).
+  // Nur Anzeige: die Rechnung, die Reihenfolge und die Hoehe der Kletterer bleiben.
+  const CI_PLATZ={
+    wand:  [[0,0],[-46,0],[46,0],[-88,10],[88,10],[-46,-34],[46,-34],[-130,4],[130,4],[0,66],[-88,-48],[88,-48]],
+    quer:  [[0,0],[-20,-66],[-44,34],[24,-66],[-50,0],[50,0],[-64,-60],[-88,36],[70,-62],[-96,0],[96,0],[0,62],[-140,0],[140,0]],
+    boden: [[0,0],[-42,38],[46,0],[-46,0],[4,40],[-84,74],[-88,36],[88,0],[-88,0],[42,38],[132,0],[-132,0],[-40,76],[176,0],[-176,0]]
+  };
+  const CI_QUER={band:1,grat:1,dach:1,bruecke:1,block:1};
+  // Breite der gezeichneten Figur (Weltpunkte): ein Golem braucht mehr Platz als ein Laeufer
+  function ciBreite(name){
+    try{ const z=pixelFigurBereit(name), g=z&&pixelGrundBild(z), m=g&&g.mass; if(m&&!m.geschaetzt)return ciKlemm(m.breite*CI.FIG/Math.max(1,m.hoehe)*.82,46,92); }catch(e){}
+    return 52;
+  }
+  function ciSpuren(sichten,dt,sprung,uz){
+    const bei=(a,b)=>{ const A=a.K, B=b.K; return (A.gegner&&A.gegner===B&&A.zustand==="rangelt")||(B.gegner&&B.gegner===A&&B.zustand==="rangelt")
+      ||((A.zustand==="zieht"||A.schiebt>0||B.zustand==="zieht"||B.schiebt>0)&&A.seil===B.seil); };
+    const fest=(q)=>q.K.wartet||q.o.hang||q.K.zustand==="rast"?1:0;
+    const l=[...sichten.values()].filter(q=>q.K.ziel==null&&!q.sturz).sort((a,b)=>(fest(b)-fest(a))||(a.K.u.id-b.K.u.id));   // feste Reihenfolge: sonst tauschen zwei bei jedem Fuehrungswechsel die Spur
+    if(sprung)ciSt.spur.clear();
+    const gesetzt=[];
+    for(const q of l){
+      const id=q.K.u.id, art=q.seg==="boden"?"boden":CI_QUER[q.seg]?"quer":"wand", P=CI_PLATZ[art];
+      let S=ciSt.spur.get(id);
+      const breit=ciBreite(q.K.u.n), neu=!S; if(neu){ S={art,i:0,seit:-9,dx:0,dy:0,aussen:-9}; ciSt.spur.set(id,S); }
+      if(S.art!==art){ S.art=art; S.i=0; S.seit=-9; }
+      const stoer=(i)=>{ const x=q.x+P[i][0], y=q.y+P[i][1]; let n=0;
+        for(const g of gesetzt){ const eng=bei(q,g.q), bx=(breit+g.breit)/2*(eng?.5:1), by=eng?44:70, ux=bx-Math.abs(x-g.x), uy=by-Math.abs(y-g.y); if(ux>0&&uy>0)n+=ux*uy; }
+        return n; };
+      // erst die bisherige Spur, nach einer ruhigen Sekunde zurueck zur Mitte, dann die naechste freie
+      let wahl=-1;
+      if(S.i!==0&&uz-S.seit>1.2&&stoer(0)===0)wahl=0; else if(stoer(S.i)===0)wahl=S.i;
+      else { let best=1e18; for(let i=0;i<P.length;i++){ const n=stoer(i), w=n<1?Math.hypot(P[i][0]-S.dx,P[i][1]-S.dy):1e6+n; if(w<best){ best=w; wahl=i; } } }   // freie Spur mit dem kuerzesten Weg
+      if(wahl!==S.i){ S.i=wahl; S.seit=uz; }
+      const zx=P[S.i][0], zy=P[S.i][1];
+      gesetzt.push({q,breit,x:q.x+zx,y:q.y+zy});
+      const k=neu||sprung?1:1-Math.exp(-dt*7);
+      S.dx+=(zx-S.dx)*k; S.dy+=(zy-S.dy)*k;
+      // Weg zur neuen Spur fuehrt aussen herum: kurz aus der Wand heraus (Tiefe), vorn und etwas groesser
+      const unterwegs=Math.min(1,Math.hypot(zx-S.dx,zy-S.dy)/60), vorbei=uz<S.aussen?Math.min(1,(S.aussen-uz)/.4):0, raus=Math.max(unterwegs*.6,vorbei)*34;
+      q.x+=S.dx-raus*.62; q.y+=S.dy+raus*.55; q.hy+=S.dy+raus*.55; q.gross=1+raus/34*.1; q.vorn=raus>4?1:0;
+      if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]+Math.min(0,S.dy*.6)];
+    }
+    for(const q of sichten.values())if(q.sturz){ const S=ciSt.spur.get(q.K.u.id); if(!S)continue; q.x+=S.dx*(1-q.sturz.t); q.y+=S.dy*(1-q.sturz.t); if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]]; }
+  }
+  // Warum wartet er? Nur, was die Rechnung sagt: Engstelle, belegte Schluesselstelle oder der Vordermann.
+  function ciWarteGrund(K){
+    const s=K.pfad[K.si], n=K.pfad[K.si+1];
+    if((n&&n.eng)||s.eng)return "Engstelle";
+    if((n&&n.schluessel)||s.schluessel)return "Schlüsselstelle";
+    return "Vordermann";
+  }
   function ciFigur(s){
     const K=s.K, o=s.o, u=K.u, z=pixelFigurBereit(u.n), FIG=CI.FIG;
     ctx.save();
     ctx.translate(s.x,s.y);
+    if(s.gross&&s.gross!==1)ctx.scale(s.gross,s.gross);
     if(o.hang||(s.steil&&s.seg!=="band")){ ctx.translate(0,-FIG*.82); ctx.rotate(o.rot); ctx.translate(0,FIG*.82); } else ctx.rotate(o.rot);
     if(o.spiegel)ctx.scale(-1,1);
     const pb=z?canyonPoseBild(z,o.bild):null;
@@ -102377,7 +102459,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         sx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,0,0,m.fw,m.fh);
         sx.globalCompositeOperation="source-in"; sx.fillStyle="#140810"; sx.fillRect(0,0,160,160);
         ctx.globalAlpha=.45; ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9),-m.unten*sk+5,m.fw*sk,m.fh*sk);
+        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9)*(s.vorn?2.2:1),-m.unten*sk+(s.vorn?11:5),m.fw*sk,m.fh*sk);
         ctx.globalAlpha=1;
       }catch(e){ ctx.globalAlpha=1; }
       ctx.imageSmoothingEnabled=false;
@@ -102429,6 +102511,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q={x:ciKlemm(t.sx-r+dx,F.l,F.r-r*2),y:ciKlemm(t.sy-r*2+dy,F.t,F.b-r*2),w:r*2,h:r*2}; if(!trifft(q)){ a=q; break; } }
       if(!a)continue;
       gesetzt.push(a);
+      const K=t.s.K;
+      if(ciTiefeAktiv()&&K.wartet&&K.warteLauf/CANYON_P.tempo*zeitFaktor()>.5){
+        setzeFont(ctx,zf); const txt="wartet: "+ciWarteGrund(K), tw=ctx.measureText(txt).width+10*k;
+        const q={x:ciKlemm(a.x+r*2+2,F.l,F.r-tw),y:a.y+1,w:tw,h:r*2-2};
+        if(!trifft(q)){ gesetzt.push(q); ctx.fillStyle="rgba(9,12,18,.85)"; ctx.fillRect(q.x,q.y,q.w,q.h); ctx.fillStyle="#ffe08a"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,q.x+tw/2,q.y+q.h/2+.5); }
+      }
       ctx.fillStyle="rgba(9,12,18,.85)"; ctx.beginPath(); ctx.arc(a.x+r,a.y+r,r,0,7); ctx.fill();
       ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.stroke();
       ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,zf); ctx.fillText(String(platz),a.x+r,a.y+r+.5);
@@ -102701,8 +102789,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
     ciBilderLaden();
+    if(ciTiefeAktiv()&&hudEinblenderOffen)hudEinblenderWeg();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.spur=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
@@ -102717,6 +102806,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Ereignisse lesen
     while(ciSt.gelesen<CANYON.ereignisse.length){
       const e=CANYON.ereignisse[ciSt.gelesen++];
+      if(e.typ==="ueberholt"){ const S=ciSt.spur.get(e.id); if(S)S.aussen=uz+1.4; }
       if(e.typ==="ziel"){ ciSt.glockeT=uz; ciSt.jubel=uz+1.6; ciSt.wellen.push({r:10,a:.95}); }
       if(rennT-e.t<0.5)ciSt.rufe.push({e,t0:uz});
     }
@@ -102733,7 +102823,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt
     ctx.save();
     ctx.translate(mx,my); ctx.scale(z,z); ctx.translate(-C.x,-C.y);
-    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
+    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+(ciTiefeAktiv()?"t":"")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
     if(!ciSt.bake||ciSt.schluessel!==schl){ ciSt.bake=ciBacken(alle); ciSt.schluessel=schl; }
     ctx.drawImage(ciSt.bake.c,ciSt.bake.R.x0,ciSt.bake.R.y0);
     if(bahnCanyonLang)ciUebergaenge();
@@ -102744,14 +102834,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     { const gl=canyonGlocke(); ciFahne(ciFaecher(gl[0],gl[1])-70,gl[1]+6,-26,"#f0c35a","ZIEL",uz,96); }
     for(let g=0;g<ciGebiete()-1;g++){ const q=CANYON_GELAENDE[g].glocke; ciFahne(ciFaecher(g*CANYON_LANG.IX+q[0],q[1])+28,q[1]+4,-24,"#e8e0c8","GIPFEL "+(g+1),uz,90); }
     const sichten=new Map(alle.map(K=>[K,ciSicht(K,uz)]));
-    ciEntzerren(sichten,dt,roh>1.5||roh<0);
+    if(ciTiefeAktiv())ciSpuren(sichten,dt,roh>1.5||roh<0,uz); else ciEntzerren(sichten,dt,roh>1.5||roh<0);
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
     const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
     if(dsSz){ ciDsRahmen(dsSz,sichten); ciDsBeiseite(dsSz,sichten,dsVorn); }
+    ciSt.figOrte=[...sichten.values()].map(q=>({id:q.K.u.id,x:q.x,y:q.y,zustand:q.K.zustand,wartet:!!q.K.wartet,seg:q.seg,ziel:q.K.ziel!=null,sturz:!!q.sturz,szene:!!q.dsSzene}));
     ciSeile(alle,sichten);
     const fokus=new Set(dsSz?[]:ciSt.regie.fokus);
     for(const s of sichten.values()){ s.fokus=fokus.has(s.K.u.id); s.matt=fokus.size>0&&!s.fokus&&!s.sturz; }
-    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||(a.y-b.y));
+    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||((a.vorn||0)-(b.vorn||0))||(a.y-b.y));
     for(const s of reihe)if(!s.sturz&&!s.dsSzene){
       // Lichtschein hinter den beiden, um die es geht (gold = fuehrt): sitzt am Koerper, auch wenn die Figur haengt oder schwingt
       if(s.fokus){ const gold=ciSt.regie.S&&ciSt.regie.S.erster===s.K, my2=s.y-CI.FIG*.55, gl=ctx.createRadialGradient(s.x,my2,CI.FIG*.12,s.x,my2,CI.FIG*.78);
