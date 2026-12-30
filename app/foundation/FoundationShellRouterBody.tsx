@@ -1599,7 +1599,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           if (wochenKopf) {
             const { takt } = wochenKopf;
-            return { label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt };
+            return { label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt, statusText: takt.status };
           }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.

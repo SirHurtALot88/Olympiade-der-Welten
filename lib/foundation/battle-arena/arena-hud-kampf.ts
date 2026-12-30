@@ -130,6 +130,11 @@ export function kampfSupportText(support: number | null | undefined): string {
 /** Puste-Schwellen wie im Motor (`KZW_PUSTE`): unter 30 ausser Atem, ab 50 wieder bei Atem. Nur zur Anzeige. */
 export const KAMPF_PUSTE_SCHWELLE = { leer: 30, zurueck: 50 } as const;
 
+/** Farbe des Lebensbalkens: ueber der Haelfte gruen, ueber einem Viertel gelb, darunter rot. */
+export function kampfLebenStufe(leben: number): "gut" | "halb" | "knapp" {
+  return leben > 0.5 ? "gut" : leben > 0.25 ? "halb" : "knapp";
+}
+
 /** Zustand des Puste-Balkens: `leer` (ausser Atem, Wucht und Tempo je -25 %), `knapp` (unter 50), `voll`; `null` ohne Wert. */
 export function kampfPusteStufe(puste: number | null | undefined): "leer" | "knapp" | "voll" | null {
   if (puste == null || !Number.isFinite(puste)) return null;
