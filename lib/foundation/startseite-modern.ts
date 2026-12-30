@@ -9,6 +9,7 @@
  *
  * React-frei, damit Papierform-Regel, Ampel, Liga-Tabelle und Saisonbilanz ohne Rendering prüfbar sind.
  */
+import { platzRaenge, type Paarung, type PaarTeam } from "@/lib/season/saisonstand-liga-modell";
 import { playoffErgebnisFuer, playoffSatz } from "@/lib/season/auf-abstieg";
 import { mitPlayoffRegel } from "@/lib/season/playoff-anzeige";
 import { spieltagKurz, spieltagStand } from "@/lib/season/spieltag-stand";
@@ -169,6 +170,8 @@ export type NaechsterSpieltag = {
   heim: boolean | null;
   gegner: { teamId: string; name: string; logoUrl: string | null; logoInitials: string; rang: number | null; punkte: number | null; bilanz: SaisonBilanz | null } | null;
   karten: SpieltagsKarte[];
+  /** Alle Paarungen der eigenen Liga an diesem Spieltag. */
+  liga?: { teams: PaarTeam[]; paarungen: Paarung[] };
 };
 
 export type DisziplinKachel = {
@@ -468,6 +471,26 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
     };
   };
 
+  /* ---- Alle Paarungen der Liga mit Platz und Kaderstärke-Rang (wie rechts im Saisonstand) */
+  const ligaPaarungen = (uebersicht: SpieltagsUebersicht | null, disziplinIds: readonly string[]): NonNullable<NaechsterSpieltag["liga"]> => {
+    const raenge = new Map(
+      disziplinIds.map((id) => [
+        id,
+        platzRaenge(new Map(ligaRows.flatMap((r) => { const w = staerkeById.get(r.teamId)?.scorePack.disciplines[id]; return w != null && w > 0 ? [[r.teamId, w] as const] : []; }))),
+      ] as const),
+    );
+    const teams = ligaRows.map((r, i): PaarTeam => ({
+      id: r.teamId,
+      platz: r.rank ?? i + 1,
+      punkte: r.points,
+      disziplinRang: Object.fromEntries([...raenge].flatMap(([id, m]) => (m.has(r.teamId) ? [[id, m.get(r.teamId)!]] : []))),
+      zeile: { teamName: r.teamName, logoUrl: r.logoUrl, logoInitials: r.logoInitials, isSelected: r.teamId === teamId },
+    }));
+    const da = new Set(teams.map((t) => t.id));
+    const paarungen = (uebersicht?.paarungen ?? []).flatMap((f): Paarung[] => (da.has(f.homeTeamId) && da.has(f.awayTeamId) ? [[f.homeTeamId, f.awayTeamId]] : []));
+    return { teams, paarungen };
+  };
+
   /* ---- Nächster Spieltag */
   const uebersichtFuer = eingabe.uebersichtFuer ?? ((m: string) => buildSpieltagsUebersicht(gameState, m, { saveId }));
   const naechsteId = !saisonEnde && gesamtSpieltage > 0 ? gameState.season.matchdayIds[Math.min(gespielteSpieltage, gesamtSpieltage - 1)] ?? null : null;
@@ -540,7 +563,7 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
           });
         }
       }
-      naechster = { matchdayId: naechsteId, nummer: nummerAusId(gameState, naechsteId), heim, gegner, karten };
+      naechster = { matchdayId: naechsteId, nummer: nummerAusId(gameState, naechsteId), heim, gegner, karten, liga: ligaPaarungen(uebersicht, dieseDisziplinen) };
     } else {
       naechster = { nummer: nummerAusId(gameState, naechsteId), heim: null, gegner: null, karten: [] };
     }

@@ -14,10 +14,12 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
-import { passeAn, PassendText } from "@/components/foundation/PassendText";
+import { PassendText } from "@/components/foundation/PassendText";
 import { formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
+import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
+import { PaarTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import type { HomeV2ClientProps } from "@/app/foundation/home-v2/home-v2-types";
 import { duelleText, sunText, zonenKlasse, ZONEN_WORT, type LigaZeile, type SpieltagsKarte, type StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import {
@@ -30,6 +32,8 @@ import {
 } from "@/lib/foundation/startseite-neu";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { BELASTUNG_GRENZEN_7 } from "@/lib/foundation/stufen-farbe";
+import "@/app/foundation/bestenliste/bestenliste.css";
+import "@/app/foundation/season-v2/saisonstand-neu.css";
 import "./home-modern.css";
 
 type Daten = StartseiteDaten & { neu?: StartseiteNeu | null };
@@ -354,6 +358,7 @@ function Kacheln({ p, sd, neu, zuTun }: { p: HomeV2ClientProps; sd: Daten; neu: 
 
 /* ------------------------------------------------------------------ Nächstes Spiel */
 
+/** Eine Disziplin des Spieltags als Zeile: was sie bringt und wie weit die Aufstellung ist. Ränge stehen im Hover. */
 function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps; sd: Daten; k: SpieltagsKarte; spieler: StartSpieler[]; ohneKader: boolean }) {
   // Ohne Kader gibt es keine Kaderstärke: keine Ränge, kein Anteil, kein Wort dazu.
   const k = ohneKader ? { ...roh, rangEigen: null, rangGegner: null, anteil: null, papier: null, gruppe: roh.gruppe.map((g) => ({ ...g, rang: null })) } : roh;
@@ -368,6 +373,8 @@ function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps
         ["Ein Sieg bringt", `${formatPunkte(k.siegPunkte)} Punkte`],
         ["Deine Kaderstärke", k.rangEigen ? `Rang ${k.rangEigen} von ${n}` : "–"],
         ...(k.art === "duell" ? ([[`Kaderstärke ${gegnerName}`, k.rangGegner ? `Rang ${k.rangGegner} von ${n}` : "–"], ["Erwarteter Anteil", k.anteil != null ? `${de(k.anteil, 0)} %` : "–"]] as Array<[ReactNode, ReactNode]>) : []),
+        ...(k.papier ? ([["Papierform", k.papier.wort]] as Array<[ReactNode, ReactNode]>) : []),
+        ...k.gruppe.map((g) => [g.name, g.rang ? `Rang ${g.rang}` : "–"] as [ReactNode, ReactNode]),
         ["Aufgestellt", spieler.length ? spieler.map((s) => s.name).join(", ") : "noch niemand"],
         ...(k.einsatz?.formkarten.length ? ([["Formkarte", k.einsatz.formkarten.join(" + ")]] as Array<[ReactNode, ReactNode]>) : []),
       ]}
@@ -375,50 +382,21 @@ function Disziplin({ p, sd, k: roh, spieler, ohneKader }: { p: HomeV2ClientProps
     />
   );
   const besetzt = k.einsatz ? k.einsatz.gesetzt : spieler.length;
+  const plaetzeText = plaetze != null ? `${plaetze} Plätze` : null;
   return (
     <HoverKarte<HTMLButtonElement> inhalt={hover} seitlich="rechts">
       {(h) => (
         <button {...h} type="button" className="hm-du" onClick={p.onOpenLineup}>
           <Ikon id={k.disciplineId} name={k.name} className="hm-dbild" />
-          <div className="hm-dn">
-            <h4>{k.name}</h4>
-            <span>
-              {plaetze != null ? <><b className={k.siegPunkte >= 3 && (plaetze ?? 0) >= 5 ? "hm-drei" : ""} data-testid={plaetze >= 5 ? "hm-karte-gross" : undefined}>{plaetze} Plätze</b> · </> : null}
-              ein Sieg bringt {formatPunkte(k.siegPunkte)} Punkte
-            </span>
-          </div>
-          {k.papier ? <Chip ton={k.papier.ton === "plus" ? "gut" : k.papier.ton === "minus" ? "schlecht" : ""}>{k.papier.wort}</Chip> : <span />}
-          {k.art === "duell" ? (
-            <>
-              <div className="hm-dv">
-                <span>du {k.rangEigen ? <WertKaestchen wert={k.rangEigen} skala="liga" feld={feldBis(n)} wenigerIstBesser ohneHover text={`${k.rangEigen}.`} /> : "–"}</span>
-                <div className="hm-anteil"><i style={{ width: `${(k.anteil ?? 50).toFixed(1)}%` }} /></div>
-                <span>{k.rangGegner ? <WertKaestchen wert={k.rangGegner} skala="liga" feld={feldBis(n)} wenigerIstBesser ohneHover text={`${k.rangGegner}.`} /> : "–"} Gegner</span>
-              </div>
-              <div className="hm-da">
-                <span>{k.anteil != null ? `${de(k.anteil, 0)} %` : "–"}</span>
-                <span className="hm-ul">erwarteter Anteil</span>
-                <span>{k.anteil != null ? `${de(100 - k.anteil, 0)} %` : "–"}</span>
-              </div>
-            </>
-          ) : (
-            <div className="hm-pod">
-              {k.gruppe.map((g) => (
-                <span key={g.teamId} className={g.istEigen ? "hm-wir" : ""}>
-                  <Wappen url={g.logoUrl} initials={g.logoInitials} className="hm-wp" />
-                  <span className="hm-pn">{g.name}</span>
-                  <b>{g.rang ? `${g.rang}.` : "–"}</b>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="hm-dauf">
-            <span className="hm-ul">Deine Aufstellung</span>
-            {spieler.slice(0, 8).map((s) => <Gesicht key={s.playerId} s={s} />)}
-            <span className={k.einsatz && besetzt < k.einsatz.benoetigt ? "hm-minus" : ""}>
-              {k.einsatz ? `${besetzt} von ${k.einsatz.benoetigt} Plätzen besetzt` : spieler.length ? `${spieler.length} aufgestellt` : "noch nicht aufgestellt"}
-            </span>
-          </div>
+          <h4>{k.name}</h4>
+          <span className="hm-dinfo">
+            {plaetzeText ? <><b className={k.siegPunkte >= 3 && (plaetze ?? 0) >= 5 ? "hm-drei" : ""} data-testid={(plaetze ?? 0) >= 5 ? "hm-karte-gross" : undefined}>{plaetzeText}</b> · </> : null}
+            Sieg {formatPunkte(k.siegPunkte)} Punkte
+          </span>
+          <span className="hm-dauf">{spieler.slice(0, 6).map((s) => <Gesicht key={s.playerId} s={s} />)}</span>
+          <span className={`hm-dstand${k.einsatz && besetzt < k.einsatz.benoetigt ? " hm-minus" : ""}`}>
+            {k.einsatz ? `${besetzt} von ${k.einsatz.benoetigt} besetzt` : spieler.length ? `${spieler.length} aufgestellt` : "nicht aufgestellt"}
+          </span>
         </button>
       )}
     </HoverKarte>
@@ -451,82 +429,33 @@ function Saisonbilanz({ p, sd }: { p: HomeV2ClientProps; sd: Daten }) {
   );
 }
 
-/** Beide Vereinsnamen gleich groß: jeden einpassen, dann beide auf die kleinere Größe setzen. */
-function useGleichGrosseNamen(wurzel: { current: HTMLElement | null }) {
-  useLayoutEffect(() => {
-    const el = wurzel.current;
-    if (!el) return;
-    let rahmen = 0;
-    const gleiche = () => {
-      const namen = [...el.querySelectorAll<HTMLElement>("[data-hm-name]")];
-      // Erst einzeilig; passt ein Name auch verkleinert nicht, brechen beide auf zwei Zeilen um (statt winzig zu werden).
-      const einpassen = (umbruch: string) =>
-        namen.forEach((name) => {
-          name.style.whiteSpace = umbruch;
-          passeAn(name, 0.8);
-        });
-      einpassen("");
-      // Gemessen am Namen selbst: die Kursiv-Zugabe des Namens-Links zählt nicht als Abschneiden.
-      const gekappt = (name: HTMLElement) => {
-        const inhalt = name.querySelector<HTMLElement>(".bc-name") ?? name;
-        return inhalt.scrollWidth > inhalt.clientWidth;
-      };
-      if (namen.some(gekappt)) einpassen("normal");
-      const klein = Math.min(...namen.map((name) => parseFloat(getComputedStyle(name).fontSize)));
-      if (Number.isFinite(klein)) namen.forEach((name) => (name.style.fontSize = `${klein.toFixed(2)}px`));
-    };
-    const neu = () => {
-      cancelAnimationFrame(rahmen);
-      rahmen = requestAnimationFrame(gleiche);
-    };
-    gleiche();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(neu) : null;
-    ro?.observe(el);
-    void document.fonts?.ready.then(neu);
-    return () => {
-      cancelAnimationFrame(rahmen);
-      ro?.disconnect();
-    };
-  });
-}
-
 function NaechstesSpiel({ p, sd, neu }: { p: HomeV2ClientProps; sd: Daten; neu: StartseiteNeu | null }) {
-  const paarung = useRef<HTMLDivElement>(null);
-  useGleichGrosseNamen(paarung);
   if (sd.saisonEnde && sd.bilanzEnde) return <Saisonbilanz p={p} sd={sd} />;
   const n = sd.naechster;
   const g = n?.gegner ?? null;
-  const e = sd.eigene;
-  const stand = (rang: number | null | undefined, punkte: number | null | undefined) =>
-    rang != null && sd.hatWertung ? `${rang}. der Liga · ${formatPunkte(punkte ?? 0)} Punkte` : "Saisonstart";
   const ort = n?.heim == null ? null : n.heim ? "Heimspiel in deiner Arena" : `Auswärts bei ${g?.name ?? "dem Gegner"}`;
+  const liga = n?.liga;
+  const nachId = new Map((liga?.teams ?? []).map((t) => [t.id, t] as const));
+  const disziplinen = (n?.karten ?? []).map((k) => ({ id: k.disciplineId, name: k.name, kurz: k.name, punkte: k.siegPunkte }));
   return (
     <Tafel
       titel="Nächstes Spiel"
       testId="hm-spieltag"
       klasse="hm-naechst"
       unter={n ? `Spieltag ${n.nummer}${ort ? ` · ${ort}` : ""}` : undefined}
-      rechts={n && n.karten.length ? <Chip>{n.karten.length} Disziplinen</Chip> : null}
+      rechts={disziplinen.length ? <BalkenSchild disziplinen={disziplinen} /> : null}
     >
-      {g ? (
-        <div className="hm-match" ref={paarung}>
-          <div className="hm-ms">
-            <Wappen url={p.teamLogoUrl} initials={p.teamLogoInitials} className="hm-gross-wp" />
-            <div>
-              <h3><span data-hm-name title={p.teamName}><TeamName p={p} teamId={e?.teamId}>{p.teamName}</TeamName></span></h3>
-              <span>{stand(e?.rang, e?.punkte)}</span>
-              {e?.bilanz ? <small>{sunText(e.bilanz)}</small> : null}
-            </div>
-          </div>
-          <span className="hm-gegen">gegen</span>
-          <div className="hm-ms hm-re">
-            <Wappen url={g.logoUrl} initials={g.logoInitials} className="hm-gross-wp" />
-            <div>
-              <h3><span data-hm-name title={g.name}><TeamName p={p} teamId={g.teamId}>{g.name}</TeamName></span></h3>
-              <span>{stand(g.rang, g.punkte)}</span>
-              {g.bilanz ? <small>{sunText(g.bilanz)}</small> : null}
-            </div>
-          </div>
+      {liga && liga.paarungen.length > 0 ? (
+        <div className="hm-paare">
+          <PaarListe
+            paarungen={liga.paarungen}
+            nachId={nachId}
+            groesse={liga.teams.length}
+            disziplinen={disziplinen}
+            wahlId={sd.eigene?.teamId ?? null}
+            tip={(a, b) => <PaarTip nr={n!.nummer} a={a} b={b} disziplinen={disziplinen} />}
+            waehle={(teamId) => p.onOpenTeam?.(teamId)}
+          />
         </div>
       ) : (
         <p className="hm-leer">Für diesen Spieltag ist noch keine Paarung bekannt.</p>
