@@ -358,7 +358,8 @@
       if(!e.unten){
         // Kontur in Teamfarbe (Teamring am Boden zeichnet der Aufrufer)
         if(!mdiKonturLeinwand){ mdiKonturLeinwand=document.createElement("canvas"); mdiKonturLeinwand.width=200; mdiKonturLeinwand.height=200; }
-        bfd5Kontur(u,0,-19,farbe,g,mdiKonturLeinwand);
+        u.vizRandFarbe=farbe;
+        if(!pixelFigurBereit(u.n))bfd5Kontur(u,0,-19,farbe,g,mdiKonturLeinwand);
       }
       zeichneSprite(g,u,0,-19);
     }finally{ g.restore(); }

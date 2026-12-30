@@ -378,6 +378,79 @@
   // Nur Anzeige (Football Goal Line, 61-34): solange true, spielt "angriff" nicht den eigenen Streifen (er traegt bei Zauberern und
   // Schuetzen ein Geschoss), sondern die Schubsbewegung aus der Grundpose.
   let PIXEL_NUR_SCHUBSEN=false;
+  // <hash-aus> TEAMRAND (30.12.), reine Anzeige: ein duenner Rand in Teamfarbe (aussen dunkel abgesetzt) um die Pixel-Figur, dazu eine
+  // flache Bodenscheibe. Der Rand ist ein Ring OHNE Inneres: die Figur wird nie eingefaerbt, auch wenn sie durchscheinend gezeichnet ist.
+  // Je Bild, Farbe und Groessenstufe einmal gerechnet. Alle Disziplinen; `?teamrand=0` schaltet ab.
+  // `u.vizRandFarbe` gibt eine eigene Farbe vor (Mini-DM). Halb durchsichtige Figuren behalten einen kraeftigeren Rand.
+  const TEAMRAND_FARB_PX=2.2, TEAMRAND_DUNKEL_PX=1.2, TEAMRAND_STUFE=4;
+  const teamRandSpeicher=new WeakMap();
+  const teamRandAn=()=>!(typeof location!=="undefined"&&(location.search||"").indexOf("teamrand=0")>=0);
+  const teamRandSeite=(u)=>u.side!=null?u.side:u.seite;
+  function teamRandBild(e,f,k,farbe){
+    let je=teamRandSpeicher.get(e.im);
+    if(!je){ je=new Map(); teamRandSpeicher.set(e.im,je); }
+    const schluessel=farbe+"|"+f+"|"+k;
+    let c=je.get(schluessel);
+    if(c!==undefined)return c;
+    if(je.size>200)je.clear();
+    const m=e.mass, innen=TEAMRAND_FARB_PX, aussen=TEAMRAND_FARB_PX+TEAMRAND_DUNKEL_PX, rand=Math.ceil(aussen)+1;
+    const w=Math.ceil(m.fw*k)+2*rand, h=Math.ceil(m.fh*k)+2*rand;
+    try{
+      const flaeche=()=>{ const l=document.createElement("canvas"); l.width=w; l.height=h; const x=l.getContext("2d"); x.imageSmoothingEnabled=false; return [l,x]; };
+      const bild=(x,dx,dy)=>x.drawImage(e.im,f*m.fw,0,m.fw,m.fh,rand+dx,rand+dy,m.fw*k,m.fh*k);
+      const saum=(weite,ton)=>{
+        const [l,x]=flaeche();
+        for(let i=0;i<12;i++){ const a=i*Math.PI/6; bild(x,Math.cos(a)*weite,Math.sin(a)*weite); }
+        x.globalCompositeOperation="source-in"; x.fillStyle=ton; x.fillRect(0,0,w,h);
+        return l;
+      };
+      const [l,x]=flaeche();
+      x.drawImage(saum(aussen,"rgba(8,11,17,.9)"),0,0);
+      x.drawImage(saum(innen,farbe),0,0);
+      x.globalCompositeOperation="destination-out"; bild(x,0,0);
+      c={l,rand};
+    }catch(err){ c=null; }
+    je.set(schluessel,c);
+    return c;
+  }
+  // Im Koordinatensystem der Figur (nach translate/scale von `zeichneBild`), `s` = Figur-Einheiten je Quellpunkt.
+  function teamRandZeichnen(ctx,u,e,f,s){
+    const seite=teamRandSeite(u);
+    if(seite==null||u.n===SCHIRI_FIGUR||!teamRandAn())return;
+    const t2=ctx.getTransform(), geraet=Math.hypot(t2.a,t2.b)||1;
+    const k=Math.max(1,Math.round(s*geraet*TEAMRAND_STUFE))/TEAMRAND_STUFE, farbe=u.vizRandFarbe||(istBahn(disc)?bahnSeitenFarbe(seite):kampfSeitenFarbe(seite));
+    if(!farbe)return;
+    const r=teamRandBild(e,f,k,farbe);
+    if(!r)return;
+    const m=e.mass, q=s/k;
+    const deck=ctx.globalAlpha;
+    if(deck>0.2&&deck<1)ctx.globalAlpha=Math.min(1,deck+0.3);
+    ctx.drawImage(r.l,-m.mitteX*s-r.rand*q,-m.unten*s-r.rand*q,r.l.width*q,r.l.height*q);
+    ctx.globalAlpha=deck;
+  }
+  // Flache Scheibe unter den Fuessen (Figuren ohne eigenes Pixelbild haben so ebenfalls ein Zeichen).
+  function teamRandBoden(c,px,py,farbe,r){
+    if(!teamRandAn())return;
+    c.save();
+    c.beginPath(); c.ellipse(px,py,r,r*0.5,0,0,Math.PI*2);
+    c.globalAlpha*=0.42; c.fillStyle=farbe; c.fill();
+    c.restore();
+    c.save(); c.strokeStyle="rgba(8,11,17,.75)"; c.lineWidth=1.4; c.beginPath(); c.ellipse(px,py,r+2,(r+2)*0.5,0,0,Math.PI*2); c.stroke(); c.restore();
+  }
+  // BALLBESITZ (alle Ballspiele): Ring, Schild und Rand bleiben in Teamfarbe (Gelb laege zu nah am Orange des Heimteams); stattdessen
+  // ein weisser Aussenring und ein kleines weisses Dreieck ueber dem Kopf.
+  function ballBesitzRing(c,px,py,r){
+    c.save();
+    for(const [ton,breite] of [["rgba(8,11,17,.9)",5.5],["#ffffff",2.8]]){ c.strokeStyle=ton; c.lineWidth=breite; c.beginPath(); c.ellipse(px,py,r,r*0.5,0,0,Math.PI*2); c.stroke(); }
+    c.restore();
+  }
+  function ballBesitzZeichen(c,px,y,g){
+    const b=8*g, h=9*g, hub=Math.sin(jetztMs()/220)*1.5*g;
+    c.save(); c.beginPath(); c.moveTo(px-b,y-h+hub); c.lineTo(px+b,y-h+hub); c.lineTo(px,y+hub); c.closePath();
+    c.lineJoin="round"; c.strokeStyle="rgba(8,11,17,.95)"; c.lineWidth=3.5; c.stroke(); c.fillStyle="#ffffff"; c.fill();
+    c.restore();
+  }
+  // </hash-aus>
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
     const fig=z.fig;
     const grund=z.bilder.get("south.png")||z.bilder.get(fig.r[0]+".png");
@@ -440,6 +513,9 @@
       ctx.translate(x+(dx||0),fussY-hub+(dy||0));
       if(winkel)ctx.rotate(winkel);
       if(spiegeln)ctx.scale(-1,1);
+      // <hash-aus>
+      teamRandZeichnen(ctx,u,e,f,s);
+      // </hash-aus>
       try{ ctx.drawImage(e.im,f*m.fw,0,m.fw,m.fh,-m.mitteX*s,-m.unten*s,m.fw*s,m.fh*s); }catch(err){}
       ctx.restore();
     };
