@@ -72,7 +72,8 @@
       const team=FSTEAM[side].slice().sort((a,b)=>(a.slotIdx||0)-(b.slotIdx||0));
       const winkel=[-62,62,-28,28,0];
       team.forEach((u,i)=>{
-        if(i===0){ plan.set(u,{x:mitte.x+s*0.8*BK_FIBA.mx,y:mitte.y,springer:true}); return; }
+        // Die Springer stehen im Bild waagrecht nebeneinander (Raute: Bild-y = (dx+dy)/4), so schauen sie sich sichtbar an.
+        if(i===0){ plan.set(u,{x:mitte.x+s*0.75*BK_FIBA.mx,y:mitte.y-s*0.75*BK_FIBA.my,springer:true}); return; }
         const w=winkel[(i-1)%winkel.length]*Math.PI/180, r=i>3?4.2:3;
         plan.set(u,{x:mitte.x+s*Math.cos(w)*r*BK_FIBA.mx,y:mitte.y+Math.sin(w)*r*BK_FIBA.my});
       });
