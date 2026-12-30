@@ -95,7 +95,7 @@
   const spiFrei_={lauf:new Map(), t:-1, duelle:0};
   let spiFreiWunsch=null;
   const spiFreiAn=()=>{
-    if(spurtDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
+    if(spurtDrgAn()||sphDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
     if(spiFreiWunsch===null){
       spiFreiWunsch=true;
       try{ const q=new URLSearchParams(window.location.search).get("spurtlinie"); if((q||window.localStorage.getItem("olyArenaSpurtLinie"))==="0")spiFreiWunsch=false; }catch(err){}
@@ -202,7 +202,7 @@
     if(rennT<=0||rennT<spiFrei_.t-0.5)spiFreiLeer();
     spiFrei_.t=rennT;
     if(!spiFreiAn())return;
-    if(spurtDrgAn()){ spiFreiAusRechnung(); return; }
+    if(spurtDrgAn()||sphDrgAn()){ spiFreiAusRechnung(); return; }
     const hatz=bahnHatzAktiv, gitter=hatz&&HATZ_WELLEN?HATZ_WELLEN.map((w,k)=>sphGitterX(k)):[];
     spiLoese(LAEUFER.map(u=>({id:u.id, x:hatz?sphLauf(u).x:spiGrundX(u), v:u.v||0, q0:spiSpurY(u.bahnZ), fest:!!u.raus||u.fertig!=null||(hatz&&!sphLauf(u).laeuft&&rennT>1)})),
       {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(), ende:hatz?spiEndeGitter(gitter):spiEndeZiel(SPI.L)});
@@ -213,7 +213,7 @@
     for(const u of LAEUFER){
       const g=spurtDrgVon(u); if(!g)continue;
       let m=L.get(u.id); if(!m){ m={x:0,q:g.q,off:0,ueber:null,duell:null,ruhe:0,neig:0}; L.set(u.id,m); }
-      m.q=g.q; m.neig=g.neig; m.off=0; m.x=g.x;
+      m.q=g.q+(bahnHatzAktiv?spiBreite()/2:0); m.neig=g.neig; m.off=0; m.x=g.x;   // Hatz (63-08): quer relativ zur Bahnmitte
       if(!g.duell)m.duell=null;
       else if(!m.duell||m.duell.bis!==g.duell.bis){ m.duell={id:g.duell.id,bis:g.duell.bis,ab:jetztMs(),weicht:g.duell.weicht}; if(!g.duell.weicht)spiFrei_.duelle++; }
     }
@@ -221,6 +221,7 @@
   // Neue Zweikaempfe aus dem Protokoll der Rechnung: mit Folge nah heran und beschriften, ohne Folge bleibt es beim Schulterduell im Feld.
   const SPI_DRG_WORT=Object.freeze({abgedraengt:"ABGEDRÄNGT", strauchelt:"STRAUCHELT", foul:"FOUL"});
   const spiSek=(v)=>"−"+v.toFixed(1).replace(".",",")+" s";
+  const spiDrgZeit=(v)=>Number.isFinite(v)?"  "+spiSek(v*zeitFaktor()):"";   // die Hatz kennt keine Zeiten, nur Plaetze
   function spiDraengeln(){
     const R=spurtDrgStand(); if(!R)return;
     if(R!==spiDrgRennen){ spiDrgRennen=R; spiDrgGelesen=0; }
@@ -231,9 +232,9 @@
       const foul=e.art==="foul";
       spiFokusSetzen([a.id,z.id],spiLang(a)+" gegen "+spiLang(z),"rempler");
       if(spiFokus.ids&&spiFokus.ids[0]===a.id&&spiFokus.ids[1]===z.id){ spiFokus.drg={
-        wort:SPI_DRG_WORT[e.art], a:foul?"foult  "+spiSek(e.selbst*zeitFaktor()):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt  ":"abgedrängt  ")+spiSek(e.verlust*zeitFaktor())};
+        wort:SPI_DRG_WORT[e.art], a:foul?"foult"+spiDrgZeit(e.selbst):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt":"abgedrängt")+spiDrgZeit(e.verlust)};
         // Band oben genau dann und nur fuer das Paar, auf das die Kamera schaut.
-        callout(foul?a.n+" foult "+z.n+" — Zeit verloren.":e.art==="strauchelt"?a.n+" bringt "+z.n+" zum Straucheln.":a.n+" drängt "+z.n+" ab.",undefined,highlightTitel("rempler"),a.seite===1?1:0,"rempler"); }
+        callout(foul?a.n+" foult "+z.n+(e.hatz?" — das kostet Plätze.":" — Zeit verloren."):e.art==="strauchelt"?a.n+" bringt "+z.n+" zum Straucheln.":a.n+" drängt "+z.n+" ab.",undefined,highlightTitel("rempler"),a.seite===1?1:0,"rempler"); }
     }
   }
   const spiEngen=()=>(BA().hindernisse||[]).map(h=>h*SPI.L+SPI.hinter);
@@ -298,6 +299,7 @@
   // gerechneter Abstand der beiden: unter dem Draengeln aus der gerechneten Querlage, sonst aus den Spuren.
   function spiAbstandM(a,z){
     const g=spurtDrgVon(a), h=spurtDrgVon(z);
+    if(sphDrgAn()&&g&&h)return Math.hypot(h.x-g.x,h.q-g.q);
     return spurtDrgAn()&&g&&h?Math.hypot((z.pos-a.pos)*SPURT_NAEHE.weltM,h.q-g.q):spurtAbstandM(a,z);
   }
   function spiPaarAnteil(){
@@ -914,6 +916,7 @@
     }
     return {feld,durch:feld,gepackt:[]};
   }
+  const sphDrgAn=()=>bahnHatzAktiv&&!!HATZ_WELLEN&&!!HATZ_WELLEN[0].hdr;
   const sphDauerSeit=(k)=>sphAufgedeckt.has(k)?(jetztMs()-sphAufgedeckt.get(k))/1000:-1;
   // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1)}. Alle laufen bis zum Gitter, die Schwaecheren fallen dabei
   // nach und nach zurueck: wer durchkommt, ist vor dem Fall durch (1,6 bis 4,8 m dahinter), wer rausfliegt, steht davor (1,3 bis 6 m).
@@ -932,7 +935,9 @@
       const off=i>=0?4.8-i*(3.2/Math.max(1,durch.length-1)):-1.3-j*(4.7/Math.max(1,gepackt.length-1));
       const p=Math.min(1,(T-t0)/HATZ_WELLEN_DAUER);
       const spaet=p*p*(3-2*p), start=-(feld.indexOf(u)%2)*1.5*Math.max(0,1-p*12)*(k?0:1);
-      x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
+      // Unter spurtDraengeln rechnet die Aufstellung (63-08, hdrLage) Versatz und Rueckfall; sonst die reine Anzeige-Regel.
+      if(w.hdr)x=(k?sphGitterX(k-1):0)*(1-hdrAnteil(p))+gx*hdrAnteil(p)+hdrLage(w.hdr,u.id,p).x+start;
+      else x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
       laeuft=p<1&&T>t0;
       if(j>=0){ if(T>=w.ende){ raus=k; laeuft=false; } break; }
       feld=durch;
@@ -1094,6 +1099,8 @@
     const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
     const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
     ctx.save();
+    // Rangelei im Bild: die Unbeteiligten treten zurueck, damit man die zwei im Pulk erkennt.
+    if(sphDrgAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()&&!spiFokus.ids.includes(u.id))ctx.globalAlpha=0.42;
     if(l.laeuft)for(let i=0;i<3;i++){ const f=((l.x*0.4+i/3)%1+1)%1,   // am Start ist x kurz negativ (zweite Reihe): nie ein negativer Radius
         q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
@@ -1119,26 +1126,29 @@
       for(let i=0;i<=8;i++){ const y=-1.4+(B+2.8)*i/8, p=sphP(gx,y,SPH.torH+0.4); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*1.1}); }
       for(const y of [-1.0,B+1.0]){ const p=sphP(gx,y,SPH.torH/2); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*SPH.torH}); }
     }
+    // Rangelei mit Folge: wie im Huerdenlauf nur die zwei Beteiligten beschriften.
+    const fok=spiFokusAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()?spiFokus.ids:null;
     const reihe=daten.map(d=>{
       const u=d.u, p=spiP(d.o.x,d.o.y), liegt=d.l.raus>=0&&sphDauerSeit(d.l.raus)>=SPH.jagd, seit=d.l.raus>=0?sphDauerSeit(d.l.raus)-SPH.jagd:-1;
       const fertig=d.l.raus>=0||ende, eigen=spiEigen(u), rang=offen.findIndex(o=>o.u===u);
       const platz=fertig?(u.hatzRang||null):(laeuftSchon&&rang>=0?rang+1:null);
       const vorn=!fertig&&laeuftSchon&&rang===0, abgrund=!fertig&&laeuftSchon&&(offen.length<=4||rang===kommenDurch-1||rang===kommenDurch);
       const durch=ende&&d.l.raus<0, frisch=seit>=0&&seit<2.2;
-      const prio=durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1)));
-      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
+      const fokus=!!fok&&fok.includes(u.id), prio=fok?(fokus?0:-1):(durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1))));
+      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,fokus,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
     }).filter(s=>s.prio>=0&&s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>a.prio-b.prio||(a.platz||99)-(b.platz||99)||a.u.id-b.u.id);
     for(const s of reihe){
       const u=s.u, voll=s.eigen||s.durch||s.abgrund||s.prio===0;
-      let text=spiSchildText(u,s.platz,voll); if(s.frisch)text="GEPACKT  "+text;
-      const gr=voll?px:px-2;
+      let text=spiSchildText(u,s.platz,voll||s.fokus); if(s.frisch)text="GEPACKT  "+text;
+      if(s.fokus)text+="  "+(u.id===spiFokus.ids[0]?spiFokus.drg.a:spiFokus.drg.z);
+      const gr=s.fokus?px+3:(voll?px:px-2);
       setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=gr+7;
       const ort=spiPlatz(gelegt,u.id,s.x,s.y,w,h); if(!ort)continue;
       const [x,y]=ort; gelegt.push({x,y,w,h});
       const erster=!s.durch&&s.platz===1&&s.l.raus<0;
-      spiStrich(x,y,h,s.x,s.y+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
-      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined)),col:s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined))});
+      spiStrich(x,y,h,s.x,s.y+spiKam.T*(s.fokus?0.7:0.2),bahnSeitenFarbe(u.seite));   // im Fokus bis auf die Brust, nicht auf den Hintermann
+      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.fokus?"#c0392b":(s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined))),col:s.fokus?"#fff":(s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined)))});
     }
   }
   // Die Welle, die gerade zu sehen ist: nach dem Fall bleibt sie SPH.fest Sekunden im Bild (Zugriff), dann die naechste (mit Atempause davor).
@@ -1192,6 +1202,13 @@
   function sphKameraTakt(){
     const B=spiBreite(), fh=SPI.figHoehe, {k,w,s,t0}=sphAktiveWelle(), gx=sphGitterX(k), {durch,feld}=sphWelle(k);
     // Platz oben fuer die Ueberschrift, unten (Fall, Atempause) fuer die Namenslisten.
+    // Rangelei mit Folge: nah an die beiden (wie im Huerdenlauf), ausser das Gitter faellt gerade.
+    if(s<0&&spiFokusAn()&&spiFokus.art==="rempler"){
+      const pk=[];
+      for(const id of spiFokus.ids){ const u=LAEUFER.find(v=>v.id===id); if(!u)continue; const o=sphOrt(u);
+        for(const [x,y,hoch] of [[o.x-2.2,o.y,fh+0.9],[o.x+2.2,o.y,0]]){ pk.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pk.push([0.5*(x-y),0.25*(x+y)-hoch]); } }
+      if(pk.length){ spiKamEinstellen(pk,hudBandUnten()+spiPx()*2+22,spiZmin(),H*0.17,0.35); return; }
+    }
     const oben=hudBandUnten()+spiPx()*2+26, unten=s>=0?(spiPx()+8)*3+6:(rennT<t0?spiPx()+22:SPI.unten);
     const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-unten;
     const kiste=(liste,extra)=>{ const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
@@ -1232,6 +1249,7 @@
   function sphZeichnen(){
     if(!HATZ_WELLEN)return;
     HATZ_WELLEN.forEach((w,k)=>{ if(rennT<w.ende)sphAufgedeckt.delete(k); else if(!sphAufgedeckt.has(k))sphAufgedeckt.set(k,jetztMs()); });
+    spiDraengeln();
     spiFreiTakt();
     sphKameraTakt();
     ctx.save();
@@ -1264,7 +1282,9 @@
     zeichneEffekte(1/60);
     spiKreise();
     spiDuellZeichnen(sphOrt);
+    if(sphDrgAn())spiRemplerMarke();
     sphSchilder();
+    if(sphDrgAn())spiRemplerSchild();
     spiSchwebe();
     sprRgTafel();
     ctx.globalAlpha=1;
@@ -1276,7 +1296,7 @@
   // Fall samt Zugriff und der Neustart der Welle. Der Plan folgt aus der fertig gerechneten Choreografie (sphLauf), kein rr().
   // Rueckweg: ?spurtregie=0, localStorage olySpurtRegie="0"; Knopf "Ganzes Spiel" zeigt alles. Werte in Zuschauer-Sekunden.
   // ===================================================================================
-  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, minSchnitt:8, tafel:1.6});
+  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, vorDuell:3, nachDuell:5, minSchnitt:8, tafel:1.6});
   let sprRg=null, sprRgKnopf=null, sprRgModus=null;
   const sprRgAn=()=>{
     try{
@@ -1309,6 +1329,7 @@
       const t0=w.ende-HATZ_WELLEN_DAUER;
       if(k>0)roh.push([t0-s(SPR_RG.vorWelle),t0+s(SPR_RG.nachWelle)]);
       roh.push([w.ende-s(SPR_RG.vorGitter),w.ende+s(SPR_RG.nachGitter)]);
+      if(w.hdr)for(const d of w.hdr.duelle)if(SPI_DRG_WORT[d.art]){ const td=t0+d.p*HATZ_WELLEN_DAUER; roh.push([td-s(SPR_RG.vorDuell),td+s(SPR_RG.nachDuell)]); }
       // Positionswechsel in der Welle (nach dem Auffaechern am Start): jeder Tausch zweier Nachbarn
       let vorher=null;
       for(let t=t0+0.1*HATZ_WELLEN_DAUER;t<w.ende;t+=0.02){

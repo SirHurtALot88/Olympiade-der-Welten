@@ -91072,9 +91072,11 @@ function hypot(...werte) {
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);
-      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       // SPIELZEIT "kurz": die (einzige) Zwischenwelle scheidet alle bis auf vier aus statt je zwei.
       const rausN=finale?(aktiv.length-2):(SZ.hatzZwischenwellen>0?aktiv.length-4:Math.min(2,aktiv.length-2));
+      // DRAENGELN MIT WIRKUNG (30.12., Stempel spurtDraengeln): gerechnete Aufstellung der Welle, Rangeleien unter Nachbarn mit Abzug auf die Note.
+      const hdr=spurtDrgAktiv()?hdrWelle(welleIdx,aktiv,bewertet,aktiv.length-rausN):null;
+      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
       // Innerhalb der Rausgruppe: der schwaechste (Index 0, Note am niedrigsten) bekommt den
       // schlechtesten noch freien Rang.
@@ -91083,7 +91085,7 @@ function hypot(...werte) {
       if(SZ.hatzZwischenwellen>0){ for(let i=0;i<raus.length;i++)raus[i].u.hatzRang=naechsterRang--; }
       else for(let i=0;i<raus.length;i++)raus[raus.length-1-i].u.hatzRang=naechsterRang--;
       t+=HATZ_WELLEN_DAUER;
-      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false});
+      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false, hdr});
       aktiv=bleibt.map(x=>x.u); letzteBleibt=bleibt;
       if(!finale)t+=HATZ_NEUORDNUNG_DAUER;
       welleIdx++;
@@ -91098,6 +91100,107 @@ function hypot(...werte) {
     else for(let i=0;i<rest.length;i++)rest[rest.length-1-i].u.hatzRang=naechsterRang--;
     for(const u of LAEUFER)if(u.hatzRang==null)u.hatzRang=naechsterRang--; // Sicherheitsnetz
   }
+  // ===================================================================================
+  // DIE HATZ, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"),
+  // Stempel spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele. BILD = WERTUNG: je Welle eine GERECHNETE AUFSTELLUNG (Platz nach der
+  // vorlaeufigen Wellen-Note, vier Reihen quer), gerauft wird nur unter Gegnern, die darin hoechstens SPURT_NAEHE.maxM auseinander sind. Die Folge
+  // geht von der Wellen-Note ab; wer wie viel verliert, faellt im Bild sichtbar zurueck. Die Anzeige (65-03) zeichnet genau diese Lage. Zufall nur
+  // aus dem eigenen Strom, die Noten-Wuerfe (rr) bleiben unveraendert. Laengen in Metern, p = Anteil der Welle (0..1), quer relativ zur Bahnmitte.
+  const HDR=Object.freeze({reihe:0.7, spur:0.8, auf:0.2, ab:0.22, bis:0.72, ab2:0.24, bis2:0.55, fertigAb:0.8, fertigIn:0.17, lust:0.9, pause:0.12, dauer:0.03, kraft:0.006,
+    // Folge je Ausgang: Abzug auf die Note (opfer/selbst) und Rueckfall im Bild in Metern
+    folge:Object.freeze({abgedraengt:{opfer:0.04, om:0.7}, strauchelt:{opfer:0.08, om:1.2}, foul:{opfer:0.015, om:0.3, selbst:0.1, sm:1.0},
+      haelt:{selbst:0.02, sm:0.4}, leer:{selbst:0.015, sm:0.3}})});
+  const hdrGlatt=(a)=>{ const t=Math.max(0,Math.min(1,a)); return t*t*(3-2*t); };
+  // Versatz zum Fallgitter am Wellenende nach dem Platz in der Welle (0 = bester): wer durchkommt liegt davor, wer rausfliegt dahinter.
+  const hatzOff=(rang,durchN,feldN)=>rang<durchN?4.8-rang*(3.2/Math.max(1,durchN-1)):-1.3-(rang-durchN)*(4.7/Math.max(1,feldN-durchN-1));
+  const hdrAnteil=(p)=>0.85*p+0.15*p*p*(3-2*p);
+  const hdrImGange=(d,p)=>p>=d.p&&p<d.p+HDR.dauer;
+  // Lage eines Laeufers in Welle W zum Anteil p: x = Meter relativ zum gemeinsamen Vortrieb, q = Meter quer.
+  function hdrLage(W,id,p){
+    const e=W.je.get(id); if(!e)return null;
+    const f=hdrAnteil(p), bleibt=e.r0*(1-f);
+    let dip=0, q=e.q0+(e.slot-e.q0)*hdrGlatt(p/HDR.auf), neig=0, rempelt=null;
+    for(const d of W.duelle){
+      if(d.id!==id&&d.ziel!==id)continue;
+      const ich=d.id===id, m=ich?d.sm:d.om;
+      if(m)dip+=m*hdrGlatt((p-d.p-HDR.dauer/2)/0.04);
+      if(hdrImGange(d,p)){
+        // Schulterduell: die beiden gehen aufeinander zu (bis auf halben Abstand) und neigen sich zueinander
+        const k=Math.sin(Math.PI*(p-d.p)/HDR.dauer), a=W.je.get(d.id), b=W.je.get(d.ziel), sg=(ich?1:-1)*(a.slot>=b.slot?1:-1);
+        q-=sg*k*Math.max(0,Math.abs(a.slot-b.slot)-0.55)/2; neig=sg*0.2*k;
+        rempelt={id:ich?d.ziel:d.id, bis:d.p+HDR.dauer, weicht:ich?d.weicht:!d.weicht};
+      }
+    }
+    const A=bleibt+e.offA*p-dip, B=bleibt+e.offB*p, s=hdrGlatt((p-HDR.fertigAb)/HDR.fertigIn);
+    return {x:A+(B-A)*s, q, neig, duell:rempelt};
+  }
+  // Eine Welle aufstellen und ausraufen. `bewertet` (aufsteigend nach Note) wird mit den Abzuegen neu sortiert.
+  function hdrWelle(k,aktiv,bewertet,durchN){
+    let R=k?spurtDrgRennen.get(LAEUFER):null;
+    if(!R){ R={s:(seed^0x48445231)>>>0, log:[], z:new WeakMap(), vorher:new Map(), faellig:[]}; spurtDrgRennen.set(LAEUFER,R); }
+    const n=aktiv.length, W={je:new Map(), duelle:[]}, beste=[...bewertet].reverse();
+    beste.forEach((x,i)=>{
+      const u=x.u, alt=R.vorher.get(u.id), off=hatzOff(i,durchN,n);
+      W.je.set(u.id,{r0:alt?alt.off:0, q0:alt?alt.q:(u.bahnZ+0.5-LAEUFER.length/2)*HDR.spur, offA:off, offB:off, slot:(((i+k)%4)-1.5)*HDR.reihe});
+    });
+    const S=n+2, hoechstens=Math.floor(n/2)+1, dran=new Map(), abzug=new Map();
+    // wer schon eine Folge davongetragen oder angerichtet hat, ist fuer diese Welle durch; wer nur gerangelt hat, darf mit Abstand noch einmal
+    const frei=(id,p)=>{ const d=dran.get(id); return !d||(d.leer&&p-d.p>=HDR.pause); };
+    // ab der zweiten Welle laufen die Uebriggebliebenen erst spaet wieder beieinander (sie starten mit ihren Abstaenden vom Gitter)
+    const von=k?HDR.ab2:HDR.ab, bis=k?HDR.bis2:HDR.bis;
+    const zuschlag=(id,v)=>{ if(v)abzug.set(id,(abzug.get(id)||0)+v); };
+    for(let j=0;j<S;j++){
+      const p=von+(bis-von)*(j+0.2+0.6*spurtDrgRr(R))/S;
+      if(W.duelle.length>=hoechstens)break;
+      if(spurtDrgRr(R)>=HDR.lust)continue;
+      const lage=new Map(aktiv.map(u=>[u.id,hdrLage(W,u.id,p)])), paare=[];
+      for(const u of aktiv){
+        if(!frei(u.id,p))continue;
+        const a=lage.get(u.id); let ziel=null, best=9e9;
+        for(const o of aktiv){
+          if(o.seite===u.seite||!frei(o.id,p))continue;
+          const b=lage.get(o.id), d=Math.hypot(b.x-a.x,b.q-a.q);
+          if(d<=SPURT_NAEHE.maxM&&(d<best||(d===best&&o.id<ziel.id))){ best=d; ziel=o; }
+        }
+        if(ziel){ const pr=kontaktProfilBahn(u,{s3:true}); paare.push({u,o:ziel,pr,d:best,g:Math.max(1,pr.kb)}); }
+      }
+      if(!paare.length)continue;
+      // wer haerter und aggressiver ist, faengt oefter an
+      let w=spurtDrgRr(R)*paare.reduce((s,x)=>s+x.g,0), wahl=paare[paare.length-1];
+      for(const x of paare){ w-=x.g; if(w<=0){ wahl=x; break; } }
+      const {u,o,pr}=wahl, art=spurtDrgAusgang(R,u,o,pr).art, F=HDR.folge[art];
+      const leer=art==="haelt"||art==="leer"; dran.set(u.id,{p,leer}); dran.set(o.id,{p,leer});
+      zuschlag(u.id,(F.selbst||0)+HDR.kraft); zuschlag(o.id,F.opfer||0);
+      const d={id:u.id, ziel:o.id, p, art, sm:F.sm||0, om:F.om||0, weicht:!(art==="abgedraengt"||art==="strauchelt"), abstandM:wahl.d};
+      W.duelle.push(d);
+    }
+    for(const x of bewertet)x.score*=1-(abzug.get(x.u.id)||0);
+    bewertet.sort((a,b)=>a.score-b.score);
+    [...bewertet].reverse().forEach((x,i)=>{
+      const e=W.je.get(x.u.id); e.offB=hatzOff(i,durchN,n);
+      R.vorher.set(x.u.id,{off:e.offB, q:e.slot});
+    });
+    for(const u of aktiv){ const l=hdrLage(W,u.id,0); R.z.set(u,{x:l.x,q:l.q,neig:0,duell:null}); }
+    return W;
+  }
+  // Je Schritt: die gezeigte Lage fortschreiben (65-03 liest sie ueber spurtDrgVon) und faellige Rangeleien melden.
+  function hdrSchritt(){
+    const R=spurtDrgStand(); if(!R||!HATZ_WELLEN||!HATZ_WELLEN[0].hdr)return;
+    const k=HATZ_WELLEN.findIndex(w=>rennT<w.ende), w=HATZ_WELLEN[k<0?HATZ_WELLEN.length-1:k];
+    const p=Math.max(0,Math.min(1,(rennT-(w.ende-HATZ_WELLEN_DAUER))/HATZ_WELLEN_DAUER));
+    for(const u of LAEUFER){
+      if(u.raus||u.fertig!=null)continue;
+      const l=hdrLage(w.hdr,u.id,p); if(l)R.z.set(u,l);
+    }
+    for(const d of w.hdr.duelle){
+      if(d.gemeldet||p<d.p)continue;
+      d.gemeldet=true;
+      const u=LAEUFER.find(x=>x.id===d.id), o=LAEUFER.find(x=>x.id===d.ziel); if(!u||!o)continue;
+      u.tackles++; if(d.art==="abgedraengt"||d.art==="strauchelt")o.getackelt++;
+      R.log.push({t:rennT, id:u.id, ziel:o.id, art:d.art, hatz:true, welle:w.welle, abstandM:d.abstandM});
+      spurtDrgMelden(d.art,u,o);
+    }
+  }
   function hatzAktuelleWelle(){
     if(!HATZ_WELLEN)return null;
     return HATZ_WELLEN.find(w=>!w.revealed)||HATZ_WELLEN[HATZ_WELLEN.length-1]||null;
@@ -91105,6 +91208,7 @@ function hypot(...werte) {
   function stepSpurtHatz(dt){
     if(done)return;
     rennT+=dt;
+    hdrSchritt();   // Draengeln: Lage und faellige Rangeleien (ohne Stempel sofort zurueck)
     const letzte=HATZ_WELLEN[HATZ_WELLEN.length-1];
     for(const w of HATZ_WELLEN){
       if(w.revealed||rennT<w.ende)continue;
@@ -101237,7 +101341,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function spurtAbstandM(u,o){ return Math.hypot((o.pos-u.pos)*SPURT_NAEHE.weltM,(o.bahnZ-u.bahnZ)*SPURT_NAEHE.spurM); }
 
   // ---- SPURT, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"), Stempel
-  // spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele, nur Huerdenlauf. Unter der Regel ist die QUERLAGE GERECHNET (Meter, dieselbe
+  // spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele; hier der Huerdenlauf, die Hatz steht in 63-08. Unter der Regel ist die QUERLAGE GERECHNET (Meter, dieselbe
   // Welt wie die Iso-Bahn: Spuren 0,95 m): nach dem Start laeuft das Feld zusammen, webt, schert zum Ueberholen aus, niemand laeuft durch einen anderen.
   // Die Anzeige (65-03) zeichnet genau diese Lage. Gedraengt wird nur, wenn zwei GEGNER gerechnet hoechstens SPURT_NAEHE.maxM beieinander sind; das
   // ersetzt den alten Rempler. Durchsetzen Kraft/Qual/Entschlossenheit, Stehenbleiben Geschick/Wille/Gesundheit, Ausweichen Wahrnehmung/Geschick;
@@ -101356,18 +101460,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function spurtDrgVersuch(R,u,m,o,n,pr,abstandM){
     const D=SPURT_DRG;
     u.reserve=Math.max(0,u.reserve-D.puste); u.tackles++;
-    const durch=spurtDrgDurch(u), steh=spurtDrgSteh(o);
-    let art, verlust=0, selbst=0;
-    if(spurtDrgRr(R)<D.foulBasis*(pr.ha/50)*((100-pr.di)/50)){ art="foul"; selbst=D.tFoul; verlust=D.tFoulOpfer; }
-    else if(spurtDrgRr(R)<spurtDrgKlemme(D.ausBasis+(spurtDrgAus(o)-durch)*0.004,0.05,0.35)){ art="leer"; selbst=D.tLeer; }
-    else {
-      const p=spurtDrgKlemme(0.64+(durch-steh)*0.012,0.1,0.9);
-      if(spurtDrgRr(R)<p){
-        if(spurtDrgRr(R)<D.strauchelAnteil){ art="strauchelt"; verlust=D.tStrauchel; }
-        else { art="abgedraengt"; verlust=D.tDraengMin+D.tDraengSpanne*p; }
-        o.getackelt++;
-      } else { art="haelt"; selbst=D.tFehl; }
-    }
+    const {art,p}=spurtDrgAusgang(R,u,o,pr);
+    let verlust=0, selbst=0;
+    if(art==="foul"){ selbst=D.tFoul; verlust=D.tFoulOpfer; }
+    else if(art==="leer")selbst=D.tLeer;
+    else if(art==="haelt")selbst=D.tFehl;
+    else { verlust=art==="strauchelt"?D.tStrauchel:D.tDraengMin+D.tDraengSpanne*p; o.getackelt++; }
     if(selbst)spurtDrgBremsen(m,selbst);
     if(verlust)spurtDrgBremsen(n,verlust);
     m.cd=rennT+D.cd; n.schon=rennT+D.schon;
@@ -101375,6 +101473,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const bis=rennT+D.dauerDuell, opferWeicht=art==="abgedraengt"||art==="strauchelt";
     m.duell={id:o.id,bis,weicht:!opferWeicht}; n.duell={id:u.id,bis,weicht:opferWeicht};
     R.log.push({t:rennT, id:u.id, ziel:o.id, art, verlust, selbst, abstandM});
+    spurtDrgMelden(art,u,o);
+  }
+  // Ausgang eines Versuchs aus den Attributen beider und dem eigenen Strom (Huerdenlauf und Hatz).
+  function spurtDrgAusgang(R,u,o,pr){
+    const D=SPURT_DRG, durch=spurtDrgDurch(u), steh=spurtDrgSteh(o);
+    if(spurtDrgRr(R)<D.foulBasis*(pr.ha/50)*((100-pr.di)/50))return {art:"foul"};
+    if(spurtDrgRr(R)<spurtDrgKlemme(D.ausBasis+(spurtDrgAus(o)-durch)*0.004,0.05,0.35))return {art:"leer"};
+    const p=spurtDrgKlemme(0.64+(durch-steh)*0.012,0.1,0.9);
+    if(spurtDrgRr(R)>=p)return {art:"haelt"};
+    return {art:spurtDrgRr(R)<D.strauchelAnteil?"strauchelt":"abgedraengt",p};
+  }
+  function spurtDrgMelden(art,u,o){
     if(art==="foul")feed(u.seite,u.n+" foult "+o.n+" — Zeit verloren.",true,undefined,"rempler");
     else if(art==="strauchelt")feed(u.seite,u.n+" bringt "+o.n+" zum Straucheln.",true,undefined,"rempler");
     else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",false);
@@ -101405,6 +101515,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // DRAENGELN MIT WIRKUNG: Messhebel, Versuche des laufenden Rennens und die gerechnete Lage (x, q in Metern).
     spurtDraengeln:(v)=>{ const vorher=spurtDrgExplizit; spurtDrgExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
     spurtDraengelLog:()=>(spurtDrgStand()?spurtDrgStand().log:[]).map(e=>({...e})),
+    // Plan eines anderen Rennens (Saat), ohne den sichtbaren Stand zu aendern (Sichern, Bauen, Zurueck).
+    spurtDraengelPlanSaat:(saat)=>{ const M=MOTOREN.spurt, g=M.sichern(); if(M.vorher)M.vorher(); M.bau(saat);
+      const aus=bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]; M.zurueck(g); return aus; },
+    spurtDraengelPlan:()=>(bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({ende:w.ende,dauer:HATZ_WELLEN_DAUER,finale:w.finale,raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]),
     spurtDraengelLage:()=>LAEUFER.map(u=>{ const m=spurtDrgVon(u); return {id:u.id,n:u.n,seite:u.seite,x:u.pos*SPURT_NAEHE.weltM,q:m?m.q:null,fertig:u.fertig??null}; }),
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,
@@ -104533,7 +104647,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const spiFrei_={lauf:new Map(), t:-1, duelle:0};
   let spiFreiWunsch=null;
   const spiFreiAn=()=>{
-    if(spurtDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
+    if(spurtDrgAn()||sphDrgAn())return true;   // Draengeln mit Wirkung: die Querlage ist gerechnet, das Bild muss sie zeigen
     if(spiFreiWunsch===null){
       spiFreiWunsch=true;
       try{ const q=new URLSearchParams(window.location.search).get("spurtlinie"); if((q||window.localStorage.getItem("olyArenaSpurtLinie"))==="0")spiFreiWunsch=false; }catch(err){}
@@ -104640,7 +104754,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(rennT<=0||rennT<spiFrei_.t-0.5)spiFreiLeer();
     spiFrei_.t=rennT;
     if(!spiFreiAn())return;
-    if(spurtDrgAn()){ spiFreiAusRechnung(); return; }
+    if(spurtDrgAn()||sphDrgAn()){ spiFreiAusRechnung(); return; }
     const hatz=bahnHatzAktiv, gitter=hatz&&HATZ_WELLEN?HATZ_WELLEN.map((w,k)=>sphGitterX(k)):[];
     spiLoese(LAEUFER.map(u=>({id:u.id, x:hatz?sphLauf(u).x:spiGrundX(u), v:u.v||0, q0:spiSpurY(u.bahnZ), fest:!!u.raus||u.fertig!=null||(hatz&&!sphLauf(u).laeuft&&rennT>1)})),
       {B:spiBreite(), pulk:true, engen:hatz?gitter:spiEngen(), ende:hatz?spiEndeGitter(gitter):spiEndeZiel(SPI.L)});
@@ -104651,7 +104765,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const u of LAEUFER){
       const g=spurtDrgVon(u); if(!g)continue;
       let m=L.get(u.id); if(!m){ m={x:0,q:g.q,off:0,ueber:null,duell:null,ruhe:0,neig:0}; L.set(u.id,m); }
-      m.q=g.q; m.neig=g.neig; m.off=0; m.x=g.x;
+      m.q=g.q+(bahnHatzAktiv?spiBreite()/2:0); m.neig=g.neig; m.off=0; m.x=g.x;   // Hatz (63-08): quer relativ zur Bahnmitte
       if(!g.duell)m.duell=null;
       else if(!m.duell||m.duell.bis!==g.duell.bis){ m.duell={id:g.duell.id,bis:g.duell.bis,ab:jetztMs(),weicht:g.duell.weicht}; if(!g.duell.weicht)spiFrei_.duelle++; }
     }
@@ -104659,6 +104773,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Neue Zweikaempfe aus dem Protokoll der Rechnung: mit Folge nah heran und beschriften, ohne Folge bleibt es beim Schulterduell im Feld.
   const SPI_DRG_WORT=Object.freeze({abgedraengt:"ABGEDRÄNGT", strauchelt:"STRAUCHELT", foul:"FOUL"});
   const spiSek=(v)=>"−"+v.toFixed(1).replace(".",",")+" s";
+  const spiDrgZeit=(v)=>Number.isFinite(v)?"  "+spiSek(v*zeitFaktor()):"";   // die Hatz kennt keine Zeiten, nur Plaetze
   function spiDraengeln(){
     const R=spurtDrgStand(); if(!R)return;
     if(R!==spiDrgRennen){ spiDrgRennen=R; spiDrgGelesen=0; }
@@ -104669,9 +104784,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const foul=e.art==="foul";
       spiFokusSetzen([a.id,z.id],spiLang(a)+" gegen "+spiLang(z),"rempler");
       if(spiFokus.ids&&spiFokus.ids[0]===a.id&&spiFokus.ids[1]===z.id){ spiFokus.drg={
-        wort:SPI_DRG_WORT[e.art], a:foul?"foult  "+spiSek(e.selbst*zeitFaktor()):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt  ":"abgedrängt  ")+spiSek(e.verlust*zeitFaktor())};
+        wort:SPI_DRG_WORT[e.art], a:foul?"foult"+spiDrgZeit(e.selbst):"drängt", z:foul?"gefoult":(e.art==="strauchelt"?"strauchelt":"abgedrängt")+spiDrgZeit(e.verlust)};
         // Band oben genau dann und nur fuer das Paar, auf das die Kamera schaut.
-        callout(foul?a.n+" foult "+z.n+" — Zeit verloren.":e.art==="strauchelt"?a.n+" bringt "+z.n+" zum Straucheln.":a.n+" drängt "+z.n+" ab.",undefined,highlightTitel("rempler"),a.seite===1?1:0,"rempler"); }
+        callout(foul?a.n+" foult "+z.n+(e.hatz?" — das kostet Plätze.":" — Zeit verloren."):e.art==="strauchelt"?a.n+" bringt "+z.n+" zum Straucheln.":a.n+" drängt "+z.n+" ab.",undefined,highlightTitel("rempler"),a.seite===1?1:0,"rempler"); }
     }
   }
   const spiEngen=()=>(BA().hindernisse||[]).map(h=>h*SPI.L+SPI.hinter);
@@ -104736,6 +104851,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // gerechneter Abstand der beiden: unter dem Draengeln aus der gerechneten Querlage, sonst aus den Spuren.
   function spiAbstandM(a,z){
     const g=spurtDrgVon(a), h=spurtDrgVon(z);
+    if(sphDrgAn()&&g&&h)return Math.hypot(h.x-g.x,h.q-g.q);
     return spurtDrgAn()&&g&&h?Math.hypot((z.pos-a.pos)*SPURT_NAEHE.weltM,h.q-g.q):spurtAbstandM(a,z);
   }
   function spiPaarAnteil(){
@@ -105352,6 +105468,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return {feld,durch:feld,gepackt:[]};
   }
+  const sphDrgAn=()=>bahnHatzAktiv&&!!HATZ_WELLEN&&!!HATZ_WELLEN[0].hdr;
   const sphDauerSeit=(k)=>sphAufgedeckt.has(k)?(jetztMs()-sphAufgedeckt.get(k))/1000:-1;
   // Der Weg eines Laeufers zum Zeitpunkt rennT: {x, laeuft, raus (Wellenindex oder -1)}. Alle laufen bis zum Gitter, die Schwaecheren fallen dabei
   // nach und nach zurueck: wer durchkommt, ist vor dem Fall durch (1,6 bis 4,8 m dahinter), wer rausfliegt, steht davor (1,3 bis 6 m).
@@ -105370,7 +105487,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const off=i>=0?4.8-i*(3.2/Math.max(1,durch.length-1)):-1.3-j*(4.7/Math.max(1,gepackt.length-1));
       const p=Math.min(1,(T-t0)/HATZ_WELLEN_DAUER);
       const spaet=p*p*(3-2*p), start=-(feld.indexOf(u)%2)*1.5*Math.max(0,1-p*12)*(k?0:1);
-      x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
+      // Unter spurtDraengeln rechnet die Aufstellung (63-08, hdrLage) Versatz und Rueckfall; sonst die reine Anzeige-Regel.
+      if(w.hdr)x=(k?sphGitterX(k-1):0)*(1-hdrAnteil(p))+gx*hdrAnteil(p)+hdrLage(w.hdr,u.id,p).x+start;
+      else x+=(gx-x)*(0.85*p+0.15*spaet)+off*p+start;   // die Luecken gehen gleichmaessig auf: man sieht, wer nicht mithaelt
       laeuft=p<1&&T>t0;
       if(j>=0){ if(T>=w.ende){ raus=k; laeuft=false; } break; }
       feld=durch;
@@ -105532,6 +105651,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const l=sphLauf(u), o=sphOrt(u), p=spiP(o.x,o.y), sk=spiKam.T*SPI.figJeT, farbe=bahnSeitenFarbe(u.seite);
     const liegt=l.raus>=0&&sphDauerSeit(l.raus)>=SPH.jagd;
     ctx.save();
+    // Rangelei im Bild: die Unbeteiligten treten zurueck, damit man die zwei im Pulk erkennt.
+    if(sphDrgAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()&&!spiFokus.ids.includes(u.id))ctx.globalAlpha=0.42;
     if(l.laeuft)for(let i=0;i<3;i++){ const f=((l.x*0.4+i/3)%1+1)%1,   // am Start ist x kurz negativ (zweite Reihe): nie ein negativer Radius
         q=spiP(o.x-0.35-f*1.3,o.y+(i-1)*0.14);
       ctx.fillStyle="rgba(214,196,160,"+(0.45*(1-f)).toFixed(3)+")"; ctx.beginPath(); ctx.arc(q[0],q[1]-spiKam.T*(0.04+f*0.12),spiKam.T*(0.05+f*0.1),0,6.283); ctx.fill(); }
@@ -105557,26 +105678,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(let i=0;i<=8;i++){ const y=-1.4+(B+2.8)*i/8, p=sphP(gx,y,SPH.torH+0.4); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*1.1}); }
       for(const y of [-1.0,B+1.0]){ const p=sphP(gx,y,SPH.torH/2); gelegt.push({id:null,x:p[0],y:p[1],w:spiKam.T*0.9,h:spiKam.T*SPH.torH}); }
     }
+    // Rangelei mit Folge: wie im Huerdenlauf nur die zwei Beteiligten beschriften.
+    const fok=spiFokusAn()&&spiFokus.art==="rempler"&&spiFokus.drg&&spiRemplerNah()?spiFokus.ids:null;
     const reihe=daten.map(d=>{
       const u=d.u, p=spiP(d.o.x,d.o.y), liegt=d.l.raus>=0&&sphDauerSeit(d.l.raus)>=SPH.jagd, seit=d.l.raus>=0?sphDauerSeit(d.l.raus)-SPH.jagd:-1;
       const fertig=d.l.raus>=0||ende, eigen=spiEigen(u), rang=offen.findIndex(o=>o.u===u);
       const platz=fertig?(u.hatzRang||null):(laeuftSchon&&rang>=0?rang+1:null);
       const vorn=!fertig&&laeuftSchon&&rang===0, abgrund=!fertig&&laeuftSchon&&(offen.length<=4||rang===kommenDurch-1||rang===kommenDurch);
       const durch=ende&&d.l.raus<0, frisch=seit>=0&&seit<2.2;
-      const prio=durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1)));
-      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
+      const fokus=!!fok&&fok.includes(u.id), prio=fok?(fokus?0:-1):(durch||vorn?0:(frisch?1:(eigen?2:(abgrund?3:-1))));
+      return {u,l:d.l,liegt,eigen,platz,durch,frisch,abgrund,fokus,prio,x:p[0],y:p[1]-(liegt?spiKam.T*0.9:hoch)};
     }).filter(s=>s.prio>=0&&s.x>=SEITEN_RAND_L+8&&s.x<=W-SEITEN_RAND_R-8).sort((a,b)=>a.prio-b.prio||(a.platz||99)-(b.platz||99)||a.u.id-b.u.id);
     for(const s of reihe){
       const u=s.u, voll=s.eigen||s.durch||s.abgrund||s.prio===0;
-      let text=spiSchildText(u,s.platz,voll); if(s.frisch)text="GEPACKT  "+text;
-      const gr=voll?px:px-2;
+      let text=spiSchildText(u,s.platz,voll||s.fokus); if(s.frisch)text="GEPACKT  "+text;
+      if(s.fokus)text+="  "+(u.id===spiFokus.ids[0]?spiFokus.drg.a:spiFokus.drg.z);
+      const gr=s.fokus?px+3:(voll?px:px-2);
       setzeFont(ctx,"700 "+gr+"px 'Barlow Condensed','Arial Narrow',sans-serif");
       const w=ctx.measureText(text).width+11, h=gr+7;
       const ort=spiPlatz(gelegt,u.id,s.x,s.y,w,h); if(!ort)continue;
       const [x,y]=ort; gelegt.push({x,y,w,h});
       const erster=!s.durch&&s.platz===1&&s.l.raus<0;
-      spiStrich(x,y,h,s.x,s.y+spiKam.T*0.2,bahnSeitenFarbe(u.seite));
-      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined)),col:s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined))});
+      spiStrich(x,y,h,s.x,s.y+spiKam.T*(s.fokus?0.7:0.2),bahnSeitenFarbe(u.seite));   // im Fokus bis auf die Brust, nicht auf den Hintermann
+      spiPille(text,x,y,{px:gr,rand:s.eigen?"#ffffff":bahnSeitenFarbe(u.seite),bg:s.fokus?"#c0392b":(s.durch||erster?"#f0c35a":(s.frisch?"#c0392b":(s.liegt?"rgba(40,40,46,.92)":undefined))),col:s.fokus?"#fff":(s.durch||erster?"#1a1206":(s.frisch?"#fff":(s.liegt?"#b9c0cc":undefined)))});
     }
   }
   // Die Welle, die gerade zu sehen ist: nach dem Fall bleibt sie SPH.fest Sekunden im Bild (Zugriff), dann die naechste (mit Atempause davor).
@@ -105630,6 +105754,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sphKameraTakt(){
     const B=spiBreite(), fh=SPI.figHoehe, {k,w,s,t0}=sphAktiveWelle(), gx=sphGitterX(k), {durch,feld}=sphWelle(k);
     // Platz oben fuer die Ueberschrift, unten (Fall, Atempause) fuer die Namenslisten.
+    // Rangelei mit Folge: nah an die beiden (wie im Huerdenlauf), ausser das Gitter faellt gerade.
+    if(s<0&&spiFokusAn()&&spiFokus.art==="rempler"){
+      const pk=[];
+      for(const id of spiFokus.ids){ const u=LAEUFER.find(v=>v.id===id); if(!u)continue; const o=sphOrt(u);
+        for(const [x,y,hoch] of [[o.x-2.2,o.y,fh+0.9],[o.x+2.2,o.y,0]]){ pk.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pk.push([0.5*(x-y),0.25*(x+y)-hoch]); } }
+      if(pk.length){ spiKamEinstellen(pk,hudBandUnten()+spiPx()*2+22,spiZmin(),H*0.17,0.35); return; }
+    }
     const oben=hudBandUnten()+spiPx()*2+26, unten=s>=0?(spiPx()+8)*3+6:(rennT<t0?spiPx()+22:SPI.unten);
     const frei=Math.max(W*0.5,W-60-SEITEN_RAND_L-SEITEN_RAND_R), freiH=H-oben-unten;
     const kiste=(liste,extra)=>{ const pkt=[], punkt=(x,y,hoch)=>{ pkt.push([0.5*(x-y),0.25*(x+y)]); if(hoch)pkt.push([0.5*(x-y),0.25*(x+y)-hoch]); };
@@ -105670,6 +105801,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function sphZeichnen(){
     if(!HATZ_WELLEN)return;
     HATZ_WELLEN.forEach((w,k)=>{ if(rennT<w.ende)sphAufgedeckt.delete(k); else if(!sphAufgedeckt.has(k))sphAufgedeckt.set(k,jetztMs()); });
+    spiDraengeln();
     spiFreiTakt();
     sphKameraTakt();
     ctx.save();
@@ -105702,7 +105834,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zeichneEffekte(1/60);
     spiKreise();
     spiDuellZeichnen(sphOrt);
+    if(sphDrgAn())spiRemplerMarke();
     sphSchilder();
+    if(sphDrgAn())spiRemplerSchild();
     spiSchwebe();
     sprRgTafel();
     ctx.globalAlpha=1;
@@ -105714,7 +105848,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Fall samt Zugriff und der Neustart der Welle. Der Plan folgt aus der fertig gerechneten Choreografie (sphLauf), kein rr().
   // Rueckweg: ?spurtregie=0, localStorage olySpurtRegie="0"; Knopf "Ganzes Spiel" zeigt alles. Werte in Zuschauer-Sekunden.
   // ===================================================================================
-  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, minSchnitt:8, tafel:1.6});
+  const SPR_RG=Object.freeze({start:14, vorGitter:22, nachGitter:10, vorWelle:3, nachWelle:7, vorWechsel:4, nachWechsel:3, vorDuell:3, nachDuell:5, minSchnitt:8, tafel:1.6});
   let sprRg=null, sprRgKnopf=null, sprRgModus=null;
   const sprRgAn=()=>{
     try{
@@ -105747,6 +105881,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const t0=w.ende-HATZ_WELLEN_DAUER;
       if(k>0)roh.push([t0-s(SPR_RG.vorWelle),t0+s(SPR_RG.nachWelle)]);
       roh.push([w.ende-s(SPR_RG.vorGitter),w.ende+s(SPR_RG.nachGitter)]);
+      if(w.hdr)for(const d of w.hdr.duelle)if(SPI_DRG_WORT[d.art]){ const td=t0+d.p*HATZ_WELLEN_DAUER; roh.push([td-s(SPR_RG.vorDuell),td+s(SPR_RG.nachDuell)]); }
       // Positionswechsel in der Welle (nach dem Auffaechern am Start): jeder Tausch zweier Nachbarn
       let vorher=null;
       for(let t=t0+0.1*HATZ_WELLEN_DAUER;t<w.ende;t+=0.02){

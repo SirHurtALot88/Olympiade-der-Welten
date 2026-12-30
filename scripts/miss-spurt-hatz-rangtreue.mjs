@@ -32,7 +32,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SEITE = pathToFileURL(path.join(WURZEL, "public/mockups/battle-mode.html")).href;
 const KADERFAMILIE_PFAD = process.env.OLY_KADER_FAMILIE
   || path.join(WURZEL, "data/generated/kaderfamilie-live-save.json");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = "/opt/pw-browsers/chromium";
 
 const SPIELE = Number(process.argv[2] || 24);
 
@@ -52,6 +52,8 @@ try {
   // miss-alle-disziplinen.mjs (und damit wie die Abnahmezahlen in disziplin-abnahme.json).
   // Ohne die Variable unveraendert (Ersatzkarte).
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
+  // DRAENGELN MIT WIRKUNG (30.12., Stempel spurtDraengeln): OLY_DRG=neu|alt setzt den Messhebel des Motors (ohne: alt, der Umschlag fehlt in der Messung).
+  if (process.env.OLY_DRG) await seite.evaluate((w) => window.__arena.spurtDraengeln(w), process.env.OLY_DRG);
 
   if (!kaderFamilie) {
     const gebaut = await baueSynthetischeKaderFamilie(seite);

@@ -84,9 +84,11 @@
     while(aktiv.length>2){
       const finale=aktiv.length<=4;
       const bewertet=aktiv.map(u=>({u,score:hatzWelleScore(u,finale)})).sort((a,b)=>a.score-b.score);
-      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       // SPIELZEIT "kurz": die (einzige) Zwischenwelle scheidet alle bis auf vier aus statt je zwei.
       const rausN=finale?(aktiv.length-2):(SZ.hatzZwischenwellen>0?aktiv.length-4:Math.min(2,aktiv.length-2));
+      // DRAENGELN MIT WIRKUNG (30.12., Stempel spurtDraengeln): gerechnete Aufstellung der Welle, Rangeleien unter Nachbarn mit Abzug auf die Note.
+      const hdr=spurtDrgAktiv()?hdrWelle(welleIdx,aktiv,bewertet,aktiv.length-rausN):null;
+      hatzNoten.set(welleIdx,new Map(bewertet.map(x=>[x.u.id,x.score])));
       const raus=bewertet.slice(0,rausN), bleibt=bewertet.slice(rausN);
       // Innerhalb der Rausgruppe: der schwaechste (Index 0, Note am niedrigsten) bekommt den
       // schlechtesten noch freien Rang.
@@ -95,7 +97,7 @@
       if(SZ.hatzZwischenwellen>0){ for(let i=0;i<raus.length;i++)raus[i].u.hatzRang=naechsterRang--; }
       else for(let i=0;i<raus.length;i++)raus[raus.length-1-i].u.hatzRang=naechsterRang--;
       t+=HATZ_WELLEN_DAUER;
-      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false});
+      HATZ_WELLEN.push({welle:welleIdx, finale, ende:t, rausIds:raus.map(x=>x.u.id), revealed:false, hdr});
       aktiv=bleibt.map(x=>x.u); letzteBleibt=bleibt;
       if(!finale)t+=HATZ_NEUORDNUNG_DAUER;
       welleIdx++;
@@ -110,6 +112,107 @@
     else for(let i=0;i<rest.length;i++)rest[rest.length-1-i].u.hatzRang=naechsterRang--;
     for(const u of LAEUFER)if(u.hatzRang==null)u.hatzRang=naechsterRang--; // Sicherheitsnetz
   }
+  // ===================================================================================
+  // DIE HATZ, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"),
+  // Stempel spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele. BILD = WERTUNG: je Welle eine GERECHNETE AUFSTELLUNG (Platz nach der
+  // vorlaeufigen Wellen-Note, vier Reihen quer), gerauft wird nur unter Gegnern, die darin hoechstens SPURT_NAEHE.maxM auseinander sind. Die Folge
+  // geht von der Wellen-Note ab; wer wie viel verliert, faellt im Bild sichtbar zurueck. Die Anzeige (65-03) zeichnet genau diese Lage. Zufall nur
+  // aus dem eigenen Strom, die Noten-Wuerfe (rr) bleiben unveraendert. Laengen in Metern, p = Anteil der Welle (0..1), quer relativ zur Bahnmitte.
+  const HDR=Object.freeze({reihe:0.7, spur:0.8, auf:0.2, ab:0.22, bis:0.72, ab2:0.24, bis2:0.55, fertigAb:0.8, fertigIn:0.17, lust:0.9, pause:0.12, dauer:0.03, kraft:0.006,
+    // Folge je Ausgang: Abzug auf die Note (opfer/selbst) und Rueckfall im Bild in Metern
+    folge:Object.freeze({abgedraengt:{opfer:0.04, om:0.7}, strauchelt:{opfer:0.08, om:1.2}, foul:{opfer:0.015, om:0.3, selbst:0.1, sm:1.0},
+      haelt:{selbst:0.02, sm:0.4}, leer:{selbst:0.015, sm:0.3}})});
+  const hdrGlatt=(a)=>{ const t=Math.max(0,Math.min(1,a)); return t*t*(3-2*t); };
+  // Versatz zum Fallgitter am Wellenende nach dem Platz in der Welle (0 = bester): wer durchkommt liegt davor, wer rausfliegt dahinter.
+  const hatzOff=(rang,durchN,feldN)=>rang<durchN?4.8-rang*(3.2/Math.max(1,durchN-1)):-1.3-(rang-durchN)*(4.7/Math.max(1,feldN-durchN-1));
+  const hdrAnteil=(p)=>0.85*p+0.15*p*p*(3-2*p);
+  const hdrImGange=(d,p)=>p>=d.p&&p<d.p+HDR.dauer;
+  // Lage eines Laeufers in Welle W zum Anteil p: x = Meter relativ zum gemeinsamen Vortrieb, q = Meter quer.
+  function hdrLage(W,id,p){
+    const e=W.je.get(id); if(!e)return null;
+    const f=hdrAnteil(p), bleibt=e.r0*(1-f);
+    let dip=0, q=e.q0+(e.slot-e.q0)*hdrGlatt(p/HDR.auf), neig=0, rempelt=null;
+    for(const d of W.duelle){
+      if(d.id!==id&&d.ziel!==id)continue;
+      const ich=d.id===id, m=ich?d.sm:d.om;
+      if(m)dip+=m*hdrGlatt((p-d.p-HDR.dauer/2)/0.04);
+      if(hdrImGange(d,p)){
+        // Schulterduell: die beiden gehen aufeinander zu (bis auf halben Abstand) und neigen sich zueinander
+        const k=Math.sin(Math.PI*(p-d.p)/HDR.dauer), a=W.je.get(d.id), b=W.je.get(d.ziel), sg=(ich?1:-1)*(a.slot>=b.slot?1:-1);
+        q-=sg*k*Math.max(0,Math.abs(a.slot-b.slot)-0.55)/2; neig=sg*0.2*k;
+        rempelt={id:ich?d.ziel:d.id, bis:d.p+HDR.dauer, weicht:ich?d.weicht:!d.weicht};
+      }
+    }
+    const A=bleibt+e.offA*p-dip, B=bleibt+e.offB*p, s=hdrGlatt((p-HDR.fertigAb)/HDR.fertigIn);
+    return {x:A+(B-A)*s, q, neig, duell:rempelt};
+  }
+  // Eine Welle aufstellen und ausraufen. `bewertet` (aufsteigend nach Note) wird mit den Abzuegen neu sortiert.
+  function hdrWelle(k,aktiv,bewertet,durchN){
+    let R=k?spurtDrgRennen.get(LAEUFER):null;
+    if(!R){ R={s:(seed^0x48445231)>>>0, log:[], z:new WeakMap(), vorher:new Map(), faellig:[]}; spurtDrgRennen.set(LAEUFER,R); }
+    const n=aktiv.length, W={je:new Map(), duelle:[]}, beste=[...bewertet].reverse();
+    beste.forEach((x,i)=>{
+      const u=x.u, alt=R.vorher.get(u.id), off=hatzOff(i,durchN,n);
+      W.je.set(u.id,{r0:alt?alt.off:0, q0:alt?alt.q:(u.bahnZ+0.5-LAEUFER.length/2)*HDR.spur, offA:off, offB:off, slot:(((i+k)%4)-1.5)*HDR.reihe});
+    });
+    const S=n+2, hoechstens=Math.floor(n/2)+1, dran=new Map(), abzug=new Map();
+    // wer schon eine Folge davongetragen oder angerichtet hat, ist fuer diese Welle durch; wer nur gerangelt hat, darf mit Abstand noch einmal
+    const frei=(id,p)=>{ const d=dran.get(id); return !d||(d.leer&&p-d.p>=HDR.pause); };
+    // ab der zweiten Welle laufen die Uebriggebliebenen erst spaet wieder beieinander (sie starten mit ihren Abstaenden vom Gitter)
+    const von=k?HDR.ab2:HDR.ab, bis=k?HDR.bis2:HDR.bis;
+    const zuschlag=(id,v)=>{ if(v)abzug.set(id,(abzug.get(id)||0)+v); };
+    for(let j=0;j<S;j++){
+      const p=von+(bis-von)*(j+0.2+0.6*spurtDrgRr(R))/S;
+      if(W.duelle.length>=hoechstens)break;
+      if(spurtDrgRr(R)>=HDR.lust)continue;
+      const lage=new Map(aktiv.map(u=>[u.id,hdrLage(W,u.id,p)])), paare=[];
+      for(const u of aktiv){
+        if(!frei(u.id,p))continue;
+        const a=lage.get(u.id); let ziel=null, best=9e9;
+        for(const o of aktiv){
+          if(o.seite===u.seite||!frei(o.id,p))continue;
+          const b=lage.get(o.id), d=Math.hypot(b.x-a.x,b.q-a.q);
+          if(d<=SPURT_NAEHE.maxM&&(d<best||(d===best&&o.id<ziel.id))){ best=d; ziel=o; }
+        }
+        if(ziel){ const pr=kontaktProfilBahn(u,{s3:true}); paare.push({u,o:ziel,pr,d:best,g:Math.max(1,pr.kb)}); }
+      }
+      if(!paare.length)continue;
+      // wer haerter und aggressiver ist, faengt oefter an
+      let w=spurtDrgRr(R)*paare.reduce((s,x)=>s+x.g,0), wahl=paare[paare.length-1];
+      for(const x of paare){ w-=x.g; if(w<=0){ wahl=x; break; } }
+      const {u,o,pr}=wahl, art=spurtDrgAusgang(R,u,o,pr).art, F=HDR.folge[art];
+      const leer=art==="haelt"||art==="leer"; dran.set(u.id,{p,leer}); dran.set(o.id,{p,leer});
+      zuschlag(u.id,(F.selbst||0)+HDR.kraft); zuschlag(o.id,F.opfer||0);
+      const d={id:u.id, ziel:o.id, p, art, sm:F.sm||0, om:F.om||0, weicht:!(art==="abgedraengt"||art==="strauchelt"), abstandM:wahl.d};
+      W.duelle.push(d);
+    }
+    for(const x of bewertet)x.score*=1-(abzug.get(x.u.id)||0);
+    bewertet.sort((a,b)=>a.score-b.score);
+    [...bewertet].reverse().forEach((x,i)=>{
+      const e=W.je.get(x.u.id); e.offB=hatzOff(i,durchN,n);
+      R.vorher.set(x.u.id,{off:e.offB, q:e.slot});
+    });
+    for(const u of aktiv){ const l=hdrLage(W,u.id,0); R.z.set(u,{x:l.x,q:l.q,neig:0,duell:null}); }
+    return W;
+  }
+  // Je Schritt: die gezeigte Lage fortschreiben (65-03 liest sie ueber spurtDrgVon) und faellige Rangeleien melden.
+  function hdrSchritt(){
+    const R=spurtDrgStand(); if(!R||!HATZ_WELLEN||!HATZ_WELLEN[0].hdr)return;
+    const k=HATZ_WELLEN.findIndex(w=>rennT<w.ende), w=HATZ_WELLEN[k<0?HATZ_WELLEN.length-1:k];
+    const p=Math.max(0,Math.min(1,(rennT-(w.ende-HATZ_WELLEN_DAUER))/HATZ_WELLEN_DAUER));
+    for(const u of LAEUFER){
+      if(u.raus||u.fertig!=null)continue;
+      const l=hdrLage(w.hdr,u.id,p); if(l)R.z.set(u,l);
+    }
+    for(const d of w.hdr.duelle){
+      if(d.gemeldet||p<d.p)continue;
+      d.gemeldet=true;
+      const u=LAEUFER.find(x=>x.id===d.id), o=LAEUFER.find(x=>x.id===d.ziel); if(!u||!o)continue;
+      u.tackles++; if(d.art==="abgedraengt"||d.art==="strauchelt")o.getackelt++;
+      R.log.push({t:rennT, id:u.id, ziel:o.id, art:d.art, hatz:true, welle:w.welle, abstandM:d.abstandM});
+      spurtDrgMelden(d.art,u,o);
+    }
+  }
   function hatzAktuelleWelle(){
     if(!HATZ_WELLEN)return null;
     return HATZ_WELLEN.find(w=>!w.revealed)||HATZ_WELLEN[HATZ_WELLEN.length-1]||null;
@@ -117,6 +220,7 @@
   function stepSpurtHatz(dt){
     if(done)return;
     rennT+=dt;
+    hdrSchritt();   // Draengeln: Lage und faellige Rangeleien (ohne Stempel sofort zurueck)
     const letzte=HATZ_WELLEN[HATZ_WELLEN.length-1];
     for(const w of HATZ_WELLEN){
       if(w.revealed||rennT<w.ende)continue;

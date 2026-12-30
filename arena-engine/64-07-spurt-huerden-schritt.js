@@ -170,7 +170,7 @@
   function spurtAbstandM(u,o){ return Math.hypot((o.pos-u.pos)*SPURT_NAEHE.weltM,(o.bahnZ-u.bahnZ)*SPURT_NAEHE.spurM); }
 
   // ---- SPURT, DRAENGELN MIT WIRKUNG (30.12., Chris: "man muss nicht auf seiner startlane bleiben sondern kann auch draengeln und rangeln"), Stempel
-  // spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele, nur Huerdenlauf. Unter der Regel ist die QUERLAGE GERECHNET (Meter, dieselbe
+  // spurtDraengeln (lib/resolve/spurt-draengeln.ts), nur neue Spiele; hier der Huerdenlauf, die Hatz steht in 63-08. Unter der Regel ist die QUERLAGE GERECHNET (Meter, dieselbe
   // Welt wie die Iso-Bahn: Spuren 0,95 m): nach dem Start laeuft das Feld zusammen, webt, schert zum Ueberholen aus, niemand laeuft durch einen anderen.
   // Die Anzeige (65-03) zeichnet genau diese Lage. Gedraengt wird nur, wenn zwei GEGNER gerechnet hoechstens SPURT_NAEHE.maxM beieinander sind; das
   // ersetzt den alten Rempler. Durchsetzen Kraft/Qual/Entschlossenheit, Stehenbleiben Geschick/Wille/Gesundheit, Ausweichen Wahrnehmung/Geschick;
@@ -289,18 +289,12 @@
   function spurtDrgVersuch(R,u,m,o,n,pr,abstandM){
     const D=SPURT_DRG;
     u.reserve=Math.max(0,u.reserve-D.puste); u.tackles++;
-    const durch=spurtDrgDurch(u), steh=spurtDrgSteh(o);
-    let art, verlust=0, selbst=0;
-    if(spurtDrgRr(R)<D.foulBasis*(pr.ha/50)*((100-pr.di)/50)){ art="foul"; selbst=D.tFoul; verlust=D.tFoulOpfer; }
-    else if(spurtDrgRr(R)<spurtDrgKlemme(D.ausBasis+(spurtDrgAus(o)-durch)*0.004,0.05,0.35)){ art="leer"; selbst=D.tLeer; }
-    else {
-      const p=spurtDrgKlemme(0.64+(durch-steh)*0.012,0.1,0.9);
-      if(spurtDrgRr(R)<p){
-        if(spurtDrgRr(R)<D.strauchelAnteil){ art="strauchelt"; verlust=D.tStrauchel; }
-        else { art="abgedraengt"; verlust=D.tDraengMin+D.tDraengSpanne*p; }
-        o.getackelt++;
-      } else { art="haelt"; selbst=D.tFehl; }
-    }
+    const {art,p}=spurtDrgAusgang(R,u,o,pr);
+    let verlust=0, selbst=0;
+    if(art==="foul"){ selbst=D.tFoul; verlust=D.tFoulOpfer; }
+    else if(art==="leer")selbst=D.tLeer;
+    else if(art==="haelt")selbst=D.tFehl;
+    else { verlust=art==="strauchelt"?D.tStrauchel:D.tDraengMin+D.tDraengSpanne*p; o.getackelt++; }
     if(selbst)spurtDrgBremsen(m,selbst);
     if(verlust)spurtDrgBremsen(n,verlust);
     m.cd=rennT+D.cd; n.schon=rennT+D.schon;
@@ -308,6 +302,18 @@
     const bis=rennT+D.dauerDuell, opferWeicht=art==="abgedraengt"||art==="strauchelt";
     m.duell={id:o.id,bis,weicht:!opferWeicht}; n.duell={id:u.id,bis,weicht:opferWeicht};
     R.log.push({t:rennT, id:u.id, ziel:o.id, art, verlust, selbst, abstandM});
+    spurtDrgMelden(art,u,o);
+  }
+  // Ausgang eines Versuchs aus den Attributen beider und dem eigenen Strom (Huerdenlauf und Hatz).
+  function spurtDrgAusgang(R,u,o,pr){
+    const D=SPURT_DRG, durch=spurtDrgDurch(u), steh=spurtDrgSteh(o);
+    if(spurtDrgRr(R)<D.foulBasis*(pr.ha/50)*((100-pr.di)/50))return {art:"foul"};
+    if(spurtDrgRr(R)<spurtDrgKlemme(D.ausBasis+(spurtDrgAus(o)-durch)*0.004,0.05,0.35))return {art:"leer"};
+    const p=spurtDrgKlemme(0.64+(durch-steh)*0.012,0.1,0.9);
+    if(spurtDrgRr(R)>=p)return {art:"haelt"};
+    return {art:spurtDrgRr(R)<D.strauchelAnteil?"strauchelt":"abgedraengt",p};
+  }
+  function spurtDrgMelden(art,u,o){
     if(art==="foul")feed(u.seite,u.n+" foult "+o.n+" — Zeit verloren.",true,undefined,"rempler");
     else if(art==="strauchelt")feed(u.seite,u.n+" bringt "+o.n+" zum Straucheln.",true,undefined,"rempler");
     else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",false);
@@ -338,6 +344,10 @@
     // DRAENGELN MIT WIRKUNG: Messhebel, Versuche des laufenden Rennens und die gerechnete Lage (x, q in Metern).
     spurtDraengeln:(v)=>{ const vorher=spurtDrgExplizit; spurtDrgExplizit=(v==="neu"||v==="alt")?v:null; return vorher; },
     spurtDraengelLog:()=>(spurtDrgStand()?spurtDrgStand().log:[]).map(e=>({...e})),
+    // Plan eines anderen Rennens (Saat), ohne den sichtbaren Stand zu aendern (Sichern, Bauen, Zurueck).
+    spurtDraengelPlanSaat:(saat)=>{ const M=MOTOREN.spurt, g=M.sichern(); if(M.vorher)M.vorher(); M.bau(saat);
+      const aus=bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]; M.zurueck(g); return aus; },
+    spurtDraengelPlan:()=>(bahnHatzAktiv&&HATZ_WELLEN?HATZ_WELLEN.map(w=>({ende:w.ende,dauer:HATZ_WELLEN_DAUER,finale:w.finale,raus:[...w.rausIds],duelle:w.hdr?w.hdr.duelle.map(d=>({...d})):[]})):[]),
     spurtDraengelLage:()=>LAEUFER.map(u=>{ const m=spurtDrgVon(u); return {id:u.id,n:u.n,seite:u.seite,x:u.pos*SPURT_NAEHE.weltM,q:m?m.q:null,fertig:u.fertig??null}; }),
     // KALIBRIERUNGS-SCHNITTSTELLE "DIE HATZ" (nur Messung/QA, s. HATZ_W/HATZ_RAUSCHEN nahe
     // stepSpurt): erlaubt scripts/messe-spurt-hatz-einfluss.mjs/miss-spurt-hatz-rangtreue.mjs,

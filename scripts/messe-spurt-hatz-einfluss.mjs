@@ -27,7 +27,7 @@ import { existsSync } from "node:fs";
 const laeufe = Number(process.argv[2] || 192);
 const saatVersatz = Number(process.argv[3] || 0);
 const pfad = resolve(dirname(fileURLToPath(import.meta.url)), "..", "public", "mockups", "battle-mode.html");
-const fest = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+const fest = "/opt/pw-browsers/chromium";
 
 const browser = await chromium.launch(existsSync(fest) ? { executablePath: fest } : {});
 const seite = await browser.newPage();
@@ -46,6 +46,8 @@ await seite.waitForFunction(() => window.__arena && window.__arena.einflussVon &
 // Szenario je Seite statt der Ersatzkarte (dieselbe Basis wie messe-arena-einfluss.mjs). Ohne die
 // Variable unveraendert.
 if (process.env.OLY_FORM_MODUS) await seite.evaluate((m) => window.__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
+// DRAENGELN MIT WIRKUNG (30.12., Stempel spurtDraengeln): OLY_DRG=neu|alt setzt den Messhebel des Motors (ohne: alt, der Umschlag fehlt in der Messung).
+if (process.env.OLY_DRG) await seite.evaluate((w) => window.__arena.spurtDraengeln(w), process.env.OLY_DRG);
 
 await seite.evaluate(() => window.__arena.bahnFlags({ spurtFormat: "hatz" }));
 
