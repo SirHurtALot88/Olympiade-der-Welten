@@ -1399,6 +1399,27 @@ export type AttributAbzugRecord = {
   werte: Partial<Record<PlayerGeneratorAttributeName, number>>;
 };
 
+/** Ein Folgeschaden aus einer Verletzung (Stempel `verletzungsSchaden`, lib/verletzung/verletzungs-schaden-spieltag.ts). Was noch abgezogen ist, steht im Abzug-Konto. */
+export type VerletzungsSchadenRecord = {
+  /** Kennung des Verletzungs-Ereignisses. */
+  id: string;
+  seit: { seasonId: string; matchdayId: string };
+  /** Letzter Spieltag des Ausfalls; `null` = bis Saisonende. */
+  ausBis: string | null;
+  diagnose: string | null;
+  art: string;
+  schwere: "mittel" | "schwer" | "sehr_schwer";
+  /** Am Tag der Verletzung verlorene Attributpunkte. */
+  verlust: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Anteil davon, der zurueckkommt (0,5 bis 1). */
+  zurueckAnteil: number;
+  /** Erholungs-Spieltage nach der Rueckkehr und wie viele davon gelaufen sind. */
+  dauer: number;
+  schritt: number;
+  zuletzt?: string;
+  fertig?: { seasonId: string; matchdayId: string };
+};
+
 /** Leiden-Meldung der laufenden Saison (Postfach). */
 export type LeidenEreignisRecord = {
   id: string;
@@ -1562,6 +1583,8 @@ export type Player = {
   leidenFrueher?: import("@/lib/leiden/leiden-icons").LeidenId[];
   /** ABZUG-KONTO: was wegen Leiden (später auch Verletzungsfolgen, V4) gerade von den Attributwerten abgezogen ist. */
   attributAbzuege?: AttributAbzugRecord[];
+  /** FOLGESCHAEDEN aus Verletzungen (Stempel `verletzungsSchaden`), auch die ausgeheilten; fehlt = keine. */
+  verletzungsSchaeden?: VerletzungsSchadenRecord[];
   lastOrganicProgression?: {
     seasonId: string;
     classBefore: string;
@@ -6369,6 +6392,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
+  verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
   praegung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (lib/persoenlichkeit/praegung.ts): Merker der Saisonende-Buchung. */
