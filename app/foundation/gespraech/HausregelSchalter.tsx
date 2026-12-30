@@ -51,16 +51,16 @@ export default function HausregelSchalter({ teamId: fest }: { teamId?: string | 
   }
 
   return (
-    <div className="hr" data-testid="hausregel">
+    <div className="hausregel" data-testid="hausregel">
       <span data-bc-tip="Gilt für alle Karten, über die du nicht selbst entscheidest: ab jetzt und für offene Gespräche.">Hausregel bei Karten</span>
-      <span className="hr-wahl" role="radiogroup" aria-label="Hausregel bei Karten">
+      <span className="hausregel-wahl" role="radiogroup" aria-label="Hausregel bei Karten">
         {WAHL.map((w) => (
           <button
             key={w.id}
             type="button"
             role="radio"
             aria-checked={aktuell === w.id}
-            className={aktuell === w.id ? "hr-an" : ""}
+            className={aktuell === w.id ? "hausregel-an" : ""}
             onClick={() => void setze(w.id)}
             disabled={gesperrt}
             data-bc-tip={w.tipp}
