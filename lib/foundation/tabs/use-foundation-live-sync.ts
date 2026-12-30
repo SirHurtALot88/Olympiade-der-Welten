@@ -12,6 +12,7 @@ import { isFoundationNavigationQuiet, markFoundationNavigationQuiet } from "@/li
 import { shouldRefreshSeasonOverviewOnReload } from "@/lib/foundation/tabs/use-standings-preview-feed";
 import { getClientSocket } from "@/lib/socket/client";
 import { getRoomFlowStep, mapRoomFlowViewToFoundationViewId } from "@/lib/room/room-flow-controller";
+import { istStandAbgleichPausiert } from "@/lib/foundation/stand-abgleich";
 import { mitspielerAktionText, mitspielerBereicheText } from "@/lib/room/mitspieler-hinweis";
 import type { OlyRoomState, RoomRealtimeEvent } from "@/types/game";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
@@ -259,6 +260,11 @@ export function useFoundationLiveSync(input: UseFoundationLiveSyncInput) {
         title: `${actorName}: ${mitspielerAktionText(event.type, affectedViews)}`,
         detail: mitspielerBereicheText(affectedViews),
       });
+
+      // LAUFENDER DRAFT (31.12.): die Draft-Seite fragt ihren Stand selbst alle 3 s ab und hat den Abgleich deshalb ausgesetzt. Den ganzen
+      // Spielstand samt Marktlisten nach jedem Pick des Mitspielers zu holen, bremste den Server für beide. Nach dem Draft holt der
+      // Versions-Abgleich alles nach.
+      if (istStandAbgleichPausiert()) return;
 
       if (schautZu((roomContext as { roomCode?: string } | null)?.roomCode)) {
         nachholenRef.current = true;
