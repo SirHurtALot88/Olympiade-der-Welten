@@ -43,11 +43,15 @@
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
     ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; const w1=ctx.measureText(kopf).width;
     ctx.font="700 "+14*k+"px 'Barlow Condensed',sans-serif"; const w=Math.max(w1,ctx.measureText(m.satz).width)+18*k, h=38*k;
-    const seitlich=y-h<F.o;
-    if(seitlich){ x+=(x<(F.l+F.r)/2?1:-1)*(w/2+40); y=F.o+h; }
+    const seitlich=y-h<F.o, x0=x;
+    if(seitlich){ x+=(x<(F.l+F.r)/2?1:-1)*(w/2+30*k); y=Math.max(F.o+h,y+h); }
     x=Math.max(F.l+w/2+2,Math.min(F.r-w/2-2,x)); y=Math.max(F.o+h,Math.min(F.u,y));
     ctx.fillStyle="rgba(10,13,20,.94)"; ctx.fillRect(x-w/2,y-h,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x-w/2,y-h,w,h);
-    if(!seitlich){ ctx.beginPath(); ctx.moveTo(x-6*k,y); ctx.lineTo(x,y+8*k); ctx.lineTo(x+6*k,y); ctx.closePath(); ctx.fillStyle=rand; ctx.fill(); }
+    // Pfeil zur Figur: unten, oder an der Seite, wenn das Schild neben ihr steht.
+    ctx.fillStyle=rand; ctx.beginPath();
+    if(seitlich){ const s=x0<x?-1:1, kx=x+s*w/2; ctx.moveTo(kx,y-h/2-6*k); ctx.lineTo(kx+s*9*k,y-h/2); ctx.lineTo(kx,y-h/2+6*k); }
+    else { ctx.moveTo(x-6*k,y); ctx.lineTo(x,y+8*k); ctx.lineTo(x+6*k,y); }
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle="#f2efe6"; ctx.fillText(m.satz,x,y-11*k);
     ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle=rand; ctx.fillText(kopf,x,y-28*k);
     ctx.restore();
