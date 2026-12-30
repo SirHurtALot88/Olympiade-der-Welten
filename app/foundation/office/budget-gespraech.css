@@ -95,7 +95,7 @@
 .bgs .vfolgen div{flex:1;display:flex;justify-content:space-between;align-items:center;gap:calc(.5 * var(--bgu));font-size:calc(1.03 * var(--bgu));color:var(--leise);border-bottom:1px dashed var(--linie)}
 .bgs .vfolgen div:last-child{border-bottom:0}
 .bgs .vfolgen div b{font-weight:700;font-size:calc(1.2 * var(--bgu));white-space:nowrap}
-.bgs .gegen-v{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r);padding:calc(.55 * var(--bgu)) calc(.7 * var(--bgu));background:var(--flaeche-2)}
+.bgs .gegen-v{flex:1;min-height:max-content;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r);padding:calc(.55 * var(--bgu)) calc(.7 * var(--bgu));background:var(--flaeche-2)}
 .bgs .gegen-v div{flex:1;display:flex;justify-content:space-between;align-items:center;font-size:calc(1.03 * var(--bgu));color:var(--leise);border-bottom:1px dashed var(--linie)}
 .bgs .gegen-v div:last-child{border-bottom:0}
 .bgs .gegen-v div b{font-weight:700;font-size:calc(1.2 * var(--bgu))}
@@ -193,6 +193,14 @@
 .bgs .tisch img{width:calc(1.9 * var(--bgu));height:calc(1.9 * var(--bgu));border-radius:4px;object-fit:cover}
 .bgs .tisch b{font-weight:600;color:var(--tinte);display:block;line-height:1.1}
 .bgs .tisch small{color:var(--stumm);font-size:calc(.8 * var(--bgu))}
+/* Ab drei Zeilen (mehrere eigene Klubs): eine Zeile je Klub, sonst läuft die Liste in die Tabelle darüber. */
+.bgs .tisch.eng{gap:calc(.2 * var(--bgu))}
+.bgs .tisch.eng div{padding:calc(.12 * var(--bgu)) calc(.5 * var(--bgu));grid-template-columns:calc(1.4 * var(--bgu)) minmax(0,1fr) auto}
+.bgs .tisch.eng img{width:calc(1.4 * var(--bgu));height:calc(1.4 * var(--bgu))}
+.bgs .tisch.eng small{display:none}
+.bgs .tisch.eng b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgs .kb:has(>.tisch.eng){gap:calc(.3 * var(--bgu))}
+.bgs .kb:has(>.tisch.eng)>div{padding-top:calc(.3 * var(--bgu));padding-bottom:calc(.3 * var(--bgu))}
 .bgs .blatt{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:calc(.75 * var(--bgu))}
 .bgs .blatt .spalte{display:flex;flex-direction:column;gap:calc(.75 * var(--bgu));min-height:0}
 .bgs .gtopf{flex:1;display:flex;flex-direction:column;border:1px solid var(--linie);border-radius:var(--r);background:var(--flaeche-2);padding:calc(.875 * var(--bgu)) calc(1 * var(--bgu));position:relative;overflow:hidden}

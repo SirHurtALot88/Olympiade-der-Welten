@@ -16,7 +16,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
-import { isBereichDelegiert, isDelegationStufe } from "@/lib/foundation/team-delegation";
+import { isBereichDelegiert, isDelegationStufe, normalizeDelegationTeamWahl, type DelegationTeamWahl } from "@/lib/foundation/team-delegation";
 
 type NewGameRequestBody = {
   presetId?: NewGamePresetId;
@@ -34,6 +34,8 @@ type NewGameRequestBody = {
   leagueByTeamId?: Record<string, LeagueTier>;
   // Delegationsstufe je Mensch und Fog of War (30.11., neuer Start-Weg). Unbekannte Werte werden in `normalizeBody` verworfen.
   delegationByOwner?: Partial<Record<"chris" | "franky" | "ramona", DelegationStufe>>;
+  // Delegation je Team (31.12.): Stufe plus abweichende Bereiche, geht der Stufe je Mensch vor.
+  delegationByTeam?: Record<string, DelegationTeamWahl>;
   scoutingNebelAus?: boolean;
   sandbox?: boolean;
   saveName?: string;
@@ -50,6 +52,16 @@ function normalizeDelegationByOwner(roh: NewGameRequestBody["delegationByOwner"]
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+function normalizeDelegationByTeam(roh: NewGameRequestBody["delegationByTeam"]) {
+  if (!roh || typeof roh !== "object") return undefined;
+  const out: Record<string, DelegationTeamWahl> = {};
+  for (const [teamId, eintrag] of Object.entries(roh)) {
+    const wahl = normalizeDelegationTeamWahl(eintrag);
+    if (wahl) out[teamId] = wahl;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function normalizeBody(body: NewGameRequestBody) {
   return {
     presetId: body.presetId ?? "solo_1",
@@ -61,6 +73,7 @@ function normalizeBody(body: NewGameRequestBody) {
     ramonaTeamIds: body.ramonaTeamIds,
     leagueByTeamId: body.leagueByTeamId,
     delegationByOwner: normalizeDelegationByOwner(body.delegationByOwner),
+    delegationByTeam: normalizeDelegationByTeam(body.delegationByTeam),
     scoutingNebelAus: body.scoutingNebelAus === true,
     sandbox: Boolean(body.sandbox),
     saveName: body.saveName,

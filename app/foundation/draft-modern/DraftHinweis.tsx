@@ -23,6 +23,7 @@ import { StartSchrittKette, StartZielZeile } from "@/app/foundation/start-ziele/
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { budgetWartetText, ersterEigenerPickText, fehlerText, MASKOTTCHEN_ERKLAERUNG, naechsterPickText, draftAntwortFehler, SERVER_WEG, wiederholeWennServerWeg } from "./draft-format";
 import { baueDraftLeseParameter, baueDraftPostKoerper } from "./draft-protokoll";
+import { weitereKlubsHinweis } from "./draft-eigener-zug";
 import { kiFortschrittText, taktFortschritt, type KiFortschritt } from "./ki-fortschritt";
 import { pausiereStandAbgleich } from "@/lib/foundation/stand-abgleich";
 import { SCHRITT_KNOPF, SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen, type TeamOffen } from "./start-offen";
@@ -40,10 +41,13 @@ export function StartWahlDialog({
   onScouting,
   ziele,
   meinPick,
+  weitereKlubs,
   sonderPick,
 }: {
   /** `ersterEigenerPickText`: wann man selbst das erste Mal zieht. */
   meinPick?: string | null;
+  /** Mehrere eigene Klubs: die Wahl gilt für alle. */
+  weitereKlubs?: string | null;
   /** 1 = Runde 1 hat einen Pick mehr als Teams (Nula für P-S, Sonderregel). */
   sonderPick?: boolean;
   /** START-ZIELE (22.12.): Schritt 3, ueberspringbar. */
@@ -71,6 +75,7 @@ export function StartWahlDialog({
           {meinPick ? <>Runde 1 hat {teams} Picks, es gibt bis zu {maxRunden} Runden. </> : <>Runde 1 hat {teams} Picks (bis zu {maxRunden} Runden). </>}{sonderPick ? <span data-testid="draft-maskottchen-hinweis">Einer davon steht schon fest: {MASKOTTCHEN_ERKLAERUNG} </span> : null}Noch ist nichts
           gepickt, und kein KI-Team pickt, bevor du gewählt hast.
         </p>
+        {weitereKlubs ? <p data-testid="draft-startwahl-klubs"><strong>{weitereKlubs}</strong></p> : null}
         <div className="drf-wahl-optionen">
           <button type="button" className="drf-wahl-opt haupt" disabled={busy} onClick={() => onWahl("spielen")} data-testid="draft-startwahl-spielen">
             <b>Draft spielen</b>
@@ -356,6 +361,7 @@ export function DraftHinweis({
         teams={ansicht.teams.length + ansicht.anzeigeVersatz}
         maxRunden={ansicht.regeln.maxRunden}
         meinPick={meinPick}
+        weitereKlubs={weitereKlubsHinweis(ansicht, teamId)}
         sonderPick={ansicht.anzeigeVersatz === 1}
         busy={busy}
         fehler={fehler}

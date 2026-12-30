@@ -1200,13 +1200,21 @@ export function setzeMenschStartWahl(input: {
     const team = pruefeMenschTeam(draft, input.teamId);
     if (team.startWahl !== "offen") return draft;
     if (draft.status !== "laeuft") throw new LigaDraftFehler("draft_laeuft_nicht");
+    // Die Wahl gilt für alle eigenen Teams mit offener Wahl (30.12.): sonst wartete der Draft auf die übrigen Klubs desselben
+    // Menschen, und die Seite bot keinen Weg dorthin („Warten auf Mitspieler“, gemessen mit drei Klubs).
+    const eigene = Object.values(draft.teams).filter(
+      (t) => t.teamId === input.teamId || (team.ownerId != null && t.art === "mensch" && t.ownerId === team.ownerId && t.startWahl === "offen"),
+    );
     let naechster: LigaDraftZustand = {
       ...draft,
-      teams: { ...draft.teams, [input.teamId]: { ...team, startWahl: input.wahl } },
+      teams: { ...draft.teams, ...Object.fromEntries(eigene.map((t) => [t.teamId, { ...t, startWahl: input.wahl }])) },
       aktualisiertAm: jetztIso(),
     };
-    if (input.wahl === "selbst" && team.status === "aktiv") {
-      naechster = bucheUeberspringen({ draft: naechster, gameState: ctx.save.gameState, teamId: input.teamId, variante: "A", jetzt: jetztIso() });
+    if (input.wahl === "selbst") {
+      for (const t of eigene) {
+        if (t.status !== "aktiv") continue;
+        naechster = bucheUeberspringen({ draft: naechster, gameState: ctx.save.gameState, teamId: t.teamId, variante: "A", jetzt: jetztIso() });
+      }
     }
     setzeDraftImKontext(ctx, naechster);
     return naechster;
