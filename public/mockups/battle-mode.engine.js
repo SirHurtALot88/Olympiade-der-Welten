@@ -13565,6 +13565,79 @@ function hypot(...werte) {
   function chaStoss(u,ziel){ const e=chaStand.get(u); if(!e)return 1; let f=1+(e.agg-50)/CHA.wesen.stossAgg; if(e.folgt&&e.an==="jagd"&&e.beute===ziel)f*=1.5; return f; }
   // Name -> Zahl fuer den Wurf (Laeufer haben keine feste Kaempfer-Nummer)
   function chaNamenZahl(n){ let h=0; const s=String(n||""); for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))|0; return h; }
+  // ==================== CHARAKTER: ALLE NEUN WERTE (30.12., Chris: "Prio"): WER SIND SIE, UND WAS TUN SIE DESHALB ====================
+  // Regel: docs/regeln/charakter-anweisungen.md (Abschnitt "Neun Werte"). Gemeinsamer Baustein, je Disziplin ein kleiner Anschluss (heute nur TDM, 82-01/82-02/82-05).
+  // GRUNDREGEL (persoenlichkeit-kern): Persoenlichkeit bestimmt, WAS jemand tut, nie WIE GUT. Also nur Entscheidungen (Ziel, Abdrehen, Zoegern, Prahlen, Decken, Dreck), keine Zahl auf Wucht oder Deckung.
+  // AGG, TEA, PRO wirken schon ueber 20-06 (Angreifen/Rempeln, Schuetzen/Heilen, Folgen). Neu: EHR, NER, FAI, LOY, RAM, FUE.
+  // Stempel: Umschlag `charakterNeun` (nur Spiele, die damit angelegt wurden). Ohne ihn ist jeder Zuschlag 0 und jeder Faktor 1. Zufall nur ueber den Wuerfel des Gefechts (kein rr()).
+  const CHN=Object.freeze({
+    auffaellig:0.26,          // ab 63 bzw. unter 37 (wie PERSOENLICHKEIT_AUFFAELLIG)
+    ziel:Object.freeze({ehr:0.6, ram:0.55, fai:0.35, faiWankt:0.4, fue:0.45}),
+    fuehrerNah:180,           // px: nur wer den Anfuehrer neben sich hat, hoert ihn
+    rueckzug:Object.freeze({ner:0.35, loy:0.3, ehr:0.2}),
+    zoegern:Object.freeze({p:0.3, pause:6, druckStand:0.5, druckNah:140}),
+    pose:Object.freeze({p:0.45, pause:24}),
+    schutz:Object.freeze({loy:0.6, freund:0.4}),
+    dreck:Object.freeze({fai:0.3, agg:0.1, pro:0.1}),
+    melden:3                  // hoechstens eine Entscheidungs-Meldung alle 3 Takte im ganzen Gefecht (weniger hektisch)
+  });
+  function chaNeunAn(){ const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId; return !!f&&f.charakter==="neu"&&f.charakterNeun==="neu"; }
+  const chaNeunStand=new WeakMap();   // Figur -> {z, zoegerBis, stehtTakt, gemeldet}
+  let chaNeunLetzte=-99;
+  const chaNeunStart=()=>{ chaNeunLetzte=-99; };
+  function chaNeunSetzen(u,p){
+    if(!chaNeunAn())return null;
+    const z={}; for(const k of ["AGG","PRO","EHR","NER","FAI","LOY","TEA","RAM","FUE"])z[k]=Math.max(-1,Math.min(1,(chaWert(p,k)-50)/50));
+    const e={z, zoegerBis:0, poseBis:0, stehtTakt:-1, gemeldet:new Set()}; chaNeunStand.set(u,e); return e;
+  }
+  const chaNeunVon=(u)=>chaNeunStand.get(u)||null;
+  // WARTET AUF DIE ANDEREN (+) ODER RENNT ALLEIN LOS (-): fuer das Sammeln vor dem Angriff (eigener Auftrag), -1..1.
+  function chaNeunWartet(u){ const e=chaNeunStand.get(u); if(!e)return 0; const z=e.z; return Math.max(-1,Math.min(1,(z.TEA+z.PRO+0.5*z.FUE-z.AGG-z.EHR-0.5*z.RAM)/3)); }
+  // Wer fuehrt: die auffaellig fuehrungsstarke Figur derselben Seite (stehend), sonst niemand. `lebt` sagt, wer noch steht.
+  function chaNeunFuehrer(seite){
+    let best=null, bw=CHN.auffaellig;
+    for(const u of seite){ const e=chaNeunStand.get(u); if(e&&e.z.FUE>=bw){ bw=e.z.FUE; best=u; } }
+    return best;
+  }
+  // ZIELWAHL: Zuschlag je Anlass. `l` = {angeschlagen 0..1, stern 0..1, meute (Mitspieler schon dran), wankt, gerufen (Ziel des Anfuehrers in der Naehe)}.
+  function chaNeunZiel(u,l){
+    const e=chaNeunStand.get(u); if(!e)return null;
+    const z=e.z, W=CHN.ziel;
+    const ehrgeiz=l.angeschlagen>0.5?W.ehr*Math.max(0,z.EHR)*l.angeschlagen:0;                  // Ehrgeizige wollen den Abschluss
+    const rampe=W.ram*z.RAM*(l.stern-0.5);                                                     // Rampenlicht sucht den Staerksten, die Scheuen meiden ihn
+    const fair=-W.fai*z.FAI*Math.min(2,l.meute)-(l.wankt?W.faiWankt*z.FAI:0);                  // faire stuerzen sich nicht zu dritt auf einen, unfaire gern
+    const fuehrt=l.gerufen?W.fue*(0.6+0.4*Math.max(0,(z.TEA+z.PRO)/2)):0;                      // "Auf den da!"
+    return {u:ehrgeiz+rampe+fair+fuehrt, teile:{ehrgeiz, rampe, fair, fuehrt}};
+  }
+  // ABDREHEN: Faktor auf die Schwelle, ab der man sich zurueckzieht (>1 = frueher). Nervoese frueher; Treue bleiben bei ihren Leuten, Ehrgeizige noch etwas laenger.
+  function chaNeunRueckzug(u,kamerad){
+    const e=chaNeunStand.get(u); if(!e)return 1;
+    const z=e.z, R=CHN.rueckzug;
+    return (1-R.ner*z.NER)*(kamerad?1-R.loy*Math.max(0,z.LOY):1)*(1-R.ehr*Math.max(0,z.EHR));
+  }
+  // ZOEGERN: nervoese Figuren unter Druck verlieren manchmal einen Zug (Schwaeche).
+  function chaNeunZoegert(u,t,druck,wurf){
+    const e=chaNeunStand.get(u); if(!e||!druck||t<=e.zoegerBis||e.z.NER>-CHN.auffaellig)return false;
+    if(wurf>=CHN.zoegern.p*-e.z.NER)return false;
+    e.zoegerBis=t+CHN.zoegern.pause; e.stehtTakt=t; return true;
+  }
+  // PRAHLEN: Rampenlicht-Typen lassen sich nach einem Ausschalten feiern und setzen den naechsten Zug aus (Profis eher nicht).
+  function chaNeunPose(u,t,wurf){
+    const e=chaNeunStand.get(u); if(!e||e.z.RAM<CHN.auffaellig||t<=e.poseBis)return false;
+    if(wurf>=CHN.pose.p*e.z.RAM*(1-0.5*Math.max(0,e.z.PRO)))return false;
+    e.stehtTakt=t+1; e.poseBis=t+CHN.pose.pause; return true;
+  }
+  const chaNeunSteht=(u,t)=>{ const e=chaNeunStand.get(u); return !!e&&e.stehtTakt===t; };
+  // DECKEN: Treue werfen sich eher dazwischen, erst recht fuer Freunde.
+  function chaNeunSchutz(u,freund){ const e=chaNeunStand.get(u); if(!e)return 1; const l=e.z.LOY; return Math.max(0.4,1+CHN.schutz.loy*l+(freund?CHN.schutz.freund*Math.max(0,l):0)); }
+  // DRECK: Zuschlag auf die Foul-Neigung (Fairness vor allem).
+  function chaNeunDreck(u){ const e=chaNeunStand.get(u); if(!e)return 0; const D=CHN.dreck; return -D.fai*e.z.FAI+D.agg*e.z.AGG-D.pro*e.z.PRO; }
+  // MELDUNG fuer die Anzeige: je Figur und Anlass einmal je Spiel, hoechstens alle `melden` Takte (ausser `immer`: was einen Zug kostet, sieht man jedes Mal).
+  function chaNeunMelden(ereignisse,u,wer,art,t,ziel,immer){
+    const e=chaNeunStand.get(u); if(!e)return;
+    if(!immer){ if(e.gemeldet.has(art)||t-chaNeunLetzte<CHN.melden)return; e.gemeldet.add(art); chaNeunLetzte=t; }
+    ereignisse.push({typ:"wesen", wer, art, ...(ziel!=null?{ziel}:{})});
+  }
   // ==================== DIRTY-SPORT-BAUSTEIN (27.12.): STOSSEN, RANGELN, DUELL, BESCHUETZEN ====================
   // Einmal gebaut, fuer alle Disziplinen. Anschluss (sechs Fragen): docs/regeln/dirty-sport.md. Zahlen und Woerter stehen NUR hier; das Bild dazu in 20-08.
   // SPIELER SUCHEN DIE KONFRONTATION SELBST (Chris 27.12.): jeder hat eine STREITLUST aus Persoenlichkeit und Eigenschaften (kein neuer Wert). Er sucht Streit und laeuft zum
@@ -115904,6 +115977,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const standMax=Math.max(...feinde.map(B=>B.stand))||1;
     const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
     let best=null, bestWert=-Infinity;
+    // NEUN WERTE (20-10): Anfuehrer der eigenen Seite in Hoerweite; sein Ziel vom letzten Takt ist der Zuruf.
+    const chn=chaNeunVon(A), fuehrer=chn?chaNeunFuehrer(verbuendete):null, hoert=fuehrer&&kzwDist(A,fuehrer)<=CHN.fuehrerNah;
+    let ohne=null, ohneWert=-Infinity, teileBest=null, teileOhne=null;
     feinde.forEach((B,i)=>{
       const naehe=1-Math.min(1,d[i]/K.naehe);
       const ang=1-B.stand/Math.max(1e-9,B.stand0);
@@ -115968,9 +116044,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(art==="mini-dm"&&A.rolle==null&&A.beziehung)wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // Sozial-Baustein: Freund als Gegner weniger gern, Rivale lieber (nur mit Stempel gesetzt)
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
-      if(wk>bestWert){ bestWert=wk; best=B; }
+      let z=null;
+      if(chn){
+        z=chaNeunZiel(A,{angeschlagen:ang, stern:staerke, meute:verbuendete.filter(C=>C.kzwZiel===B.kzwI).length, wankt:B.stand<B.stand0*0.3, gerufen:!!hoert&&fuehrer.kzwZiel===B.kzwI});
+        if(wk>ohneWert){ ohneWert=wk; ohne=B; teileOhne=z.teile; }
+        wk+=z.u;
+      }
+      if(wk>bestWert){ bestWert=wk; best=B; teileBest=z&&z.teile; }
     });
-    return {ziel:best, schwach:false};
+    let grund=null;
+    if(chn&&best!==ohne&&teileBest){   // der Charakter hat die Wahl gedreht: der groesste Anteil ist der Anlass
+      let art=null, mw=0; for(const k in teileBest){ const d2=teileBest[k]-teileOhne[k]; if(d2>mw){ mw=d2; art=k; } }
+      if(art==="fair"&&chn.z.FAI<0)art="meute";
+      if(art)grund={art, fuehrer:art==="fuehrt"?fuehrer:null};
+    }
+    return grund?{ziel:best, schwach:false, grund}:{ziel:best, schwach:false};
   }
   // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
   function chaZiel(A,B,d,alle){
@@ -116035,11 +116123,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const bedrohung=Math.min(1,0.6*E.length);
         const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
         const risiko=L.risiko*(1-D.stand/D.stand0)*4;
-        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
+        const u=lage*neig("schuetzen",D)*chaNeunSchutz(D,kzwBeziehung(D,W)>0)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
         if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
       }
       const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
-      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      if(best&&bestU>uAng){ if(chaNeunVon(D)&&chaNeunVon(D).z.LOY>=CHN.auffaellig)x.treu=true; x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
       else D.kzwSchutzFuer=null;
     }
   }
@@ -116142,7 +116230,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&!(A.kzwRueckWarte>0)){
+        const ab0=ab*chaNeig(A,"rueckzug"), kamerad=chaNeunVon(A)&&alle.some(k=>k!==A&&!k.raus&&k.side===A.side&&kzwDist(A,k)<=CHN.fuehrerNah), ab1=ab0*chaNeunRueckzug(A,kamerad);
+        if(anteil<ab1){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; if(anteil>=ab0)x.nervoes=true; }
+        else if(anteil<ab0&&kamerad)x.bleibt=true;
+      }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }
@@ -116853,6 +116945,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
+    chaNeunStart();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
@@ -116911,9 +117004,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(A.raus)continue;
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
-        const {ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
+        const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
-        angriffe.push({A,ziel,schwach});
+        angriffe.push({A,ziel,schwach,...(grund?{grund,grundZiel:ziel}:{})});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
       if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
@@ -116932,10 +117025,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const frontAn=stuetz&&tdmFrontAktiv();   // P8c: Rueckzug braucht den Heiler (Heilen gilt), Front-Linie und Ausweichen gelten mit
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
+      // NEUN WERTE (20-10): was der Charakter in diesem Takt entschieden hat (nur gemeldet, wenn die Wahl so stehen blieb) und wer unter Druck zoegert.
+      for(const x of angriffe){
+        const A=x.A; if(!chaNeunVon(A))continue;
+        if(x.grund&&x.ziel===x.grundZiel){
+          const F=x.grund.fuehrer;
+          if(F)chaNeunMelden(ereignisse,F,F.idx,"fuehrt",t,x.ziel.idx);
+          else chaNeunMelden(ereignisse,A,A.idx,x.grund.art,t,x.ziel.idx);
+        }
+        if(x.treu&&x.schutz)chaNeunMelden(ereignisse,A,A.idx,"treu",t,x.schutz.idx);
+        if(x.nervoes)chaNeunMelden(ereignisse,A,A.idx,"weicht",t);
+        if(x.bleibt)chaNeunMelden(ereignisse,A,A.idx,"bleibt",t);
+        const eng=(s)=>kaempfer.filter(k=>!k.raus&&(k.side===A.side)===s&&kzwDist(A,k)<=CHN.zoegern.druckNah).length;
+        const druck=A.stand<A.stand0*CHN.zoegern.druckStand||eng(false)>eng(true);
+        if(!x.rueck&&!x.weg&&chaNeunZoegert(A,t,druck,wurf(A.idx,t,CHA_ZWECK+17)))chaNeunMelden(ereignisse,A,A.idx,"zoegert",t,null,true);
+      }
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
-      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
-      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
+      const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -117086,6 +117194,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
         if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
+        if(bester&&!bester.raus&&bester.stand>0&&chaNeunPose(bester,t,wurf(bester.idx,t,CHA_ZWECK+18)))chaNeunMelden(ereignisse,bester,bester.idx,"pose",t,null,true);
       }
       if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
       if(VM)tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,false);
@@ -117138,6 +117247,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
         // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): nur unter dem Stempel; der Wurf "hoert die Figur?" kommt aus der Spielsaat (kein rr()).
+        chaNeunSetzen(kf,p);
         if(chaAn())chaSetzen(kf,p,place[p.n]&&place[p.n].d==="tdm"?place[p.n].anweisung:null,kf.rolle!=null?kzwKoerperArt(kf):null,kf.pers,mdffaZufall(saatN,kf.idx,0,CHA_ZWECK));
         if(kampfLeichtAktiv()){ klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator); kpZ(kf).ar=kpAusdauerRegen(gehoben(p),kf.eigOhneMutator); }   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
@@ -117506,6 +117616,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
       case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
@@ -117686,6 +117797,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const A=U[e.wer]; if(!A||still||e.folgt)return;
     schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
+  }
+  // NEUN WERTE (20-10): der Charakter hat etwas entschieden -- ein kurzes Wort an der Figur (keine Plakette), dazu eine Geste, die man ohne Text sieht.
+  const TDM_WESEN=Object.freeze({
+    ehrgeiz:["Der ist fällig!",(A,Z)=>A+" will den Abschluss und geht auf den angeschlagenen "+Z+"."],
+    rampe:["Der gehört mir!",(A,Z)=>A+" sucht sich den Star: "+Z+"."],
+    fair:["Eins gegen eins",(A,Z)=>A+" stürzt sich nicht mit den anderen auf einen und nimmt "+Z+" allein."],
+    meute:["Alle drauf!",(A,Z)=>A+" fällt mit über "+Z+" her."],
+    fuehrt:["Auf den da!",(A,Z)=>A+" gibt das Ziel vor: "+Z+"."],
+    treu:["Finger weg!",(A,Z)=>A+" lässt "+Z+" nicht im Stich."],
+    weicht:["wird nervös",(A)=>A+" bekommt Angst und dreht früh ab."],
+    bleibt:["bleibt dran",(A)=>A+" bleibt angeschlagen bei den Seinen."],
+    zoegert:["zögert",(A)=>A+" verliert die Nerven und zögert."],
+    pose:["Habt ihr das gesehen?",(A)=>A+" lässt sich feiern, statt weiterzukämpfen."]
+  });
+  function tdmKoerperWesen(e,still){
+    const A=U[e.wer], Z=e.ziel!=null?U[e.ziel]:null, w=TDM_WESEN[e.art]; if(!A||!w||still||A.down)return;
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:true});
+    if(e.art==="zoegert"){ const R=tdmReplay, D=R?tdmTaktSek(R):1.7; TDM_TAUMEL_BIS.set(A,{ab:t, bis:t+0.9*D, dx:0.35, dy:0, ruck:0.2*D}); }   // wankt kurz, ohne Sterne
+    if(e.art==="pose"){ A.lunge=Math.max(A.lunge||0,0.3); tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:1400, farbe:"#ffd86b", fig:A}); }
+    if(Z&&(e.art==="ehrgeiz"||e.art==="rampe"||e.art==="meute"||e.art==="fair"||e.art==="fuehrt")){ if(e.art!=="fuehrt")A.tgt=Z; tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:800, farbe:kampfSeitenFarbe(A.side)}); }
+    feedEreignis(A.side,w[1](A.n,Z?Z.n:""));
   }
   function tdmKoerperRempler(e,still){
     if(still)return;
@@ -118155,6 +118287,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "wesen": tdmKoerperWesen(e,still); break;   // neun Werte (20-10)
       case "anweisung": tdmKoerperAnweisung(e,still); break;   // Charakter und Anweisungen (20-06): Ruf an der Figur, wenn sie nicht hoert
       case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
       case "puste": tdmKoerperPuste(e,still); break;   // K3: ausser Atem / bei Atem
@@ -119616,7 +119749,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const pSicht=erz?1:tdmSchWahrnehmung(S.c,{schiriAbstandM:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:tdmSchSicht(S,kaempfer,A,Z,mx,my)});
     const risiko=pSicht*tdmDreckStrafGewicht(S,A,cfg.haerte)*D.risikoFaktor;
     const nutzen=cfg.nutzen+D.nutzenFaktor*gewinn+bonus;
-    const neig=tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)*D.neigGewicht;
+    const neig=(tdmSchNeigung(A.pers,TDM_SCH_DI.get(A),((A.beziehung&&A.beziehung[Z.n])||0)*100)+chaNeunDreck(A))*D.neigGewicht;
     let vorn=-1e9; for(let s=0;s<punkte.length;s++)if(s!==A.side)vorn=Math.max(vorn,punkte[s]);
     const rueck=tdmSchKl(vorn-punkte[A.side],-3,3)*D.rueckstand, spaet=tdmSchKl(t/Q.takte,0,1)*D.schluss;
     const score=nutzen+neig+rueck+spaet-risiko+(tdmSchWurf(S.saat,"dreck|"+art+"|"+t+"|"+A.idx+"|"+Z.idx)-0.5)*D.rausch;
@@ -119996,6 +120129,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(/^Neues Ziel/.test(f.txt)){ I.k="status"; I.p=3; I.stat=true; }
     else if(f.ruf){ I.k="aktion"; I.p=1; I.pers=true; I.dy=30; }   // Charakter-Ruf: hoch genug, dass der Stiel zum Rufer zu sehen ist
     else if(f.pers){ I.k="aktion"; I.p=4; I.pers=true; }   // T6: Persoenlichkeitswort auf der Plakette (Aktion, nach allen Aktionswoertern)
+    else if(f.wesen){ I.k="aktion"; I.p=2; I.pers=true; }   // neun Charakterwerte (20-10): Wort ohne Plakette, darf im Gedraenge nicht wegfallen
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
