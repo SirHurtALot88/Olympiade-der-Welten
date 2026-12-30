@@ -673,7 +673,8 @@
     }
     return aus;
   }
-  function tdmTbBild(kr,cx,namen){
+  function tdmTbBild(kr,cx,namen,liste){
+    const texte=liste||floats;
     const geom=(f,I)=>{ const r=f.ruf, q=r&&kr?kernPunkt(kr,r.x,r.y):null, p=q?[q[0],q[1]-kr.koerperHoch-52*kr.fig]:kr?kernFloatPunkt(kr,f):r?[r.x,r.y-52]:[f.x,f.y];   // Ruf: folgt der laufenden Figur
       if(r)I.fussY=q?q[1]-kr.koerperHoch-30*kr.fig:r.y-30; cx.font=I.schrift+" 'RaniraSeason',Georgia,'Times New Roman',serif"; return {x:p[0],fy:p[1],hb:cx.measureText(I.txt).width/2+7}; };
     const hind=[];
@@ -682,8 +683,8 @@
     for(const r of tdmTbTafelHind())hind.push(r);   // T6/T7 (20.12.): Einblender-Tafeln (First Blood, Stand, Uhr) sind Hindernisse, Texte stehen nie darunter
     hind.push(tdmUhrZone());   // Uhr oben Mitte: keine Einblendung darunter (PM-Sichtung 20.12.)
     tdmTbLetzteHind=hind;
-    tdmTbPlan(floats,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
-    tdmTbPlakettenSammeln(floats);
+    tdmTbPlan(texte,geom,hind,typeof tdmTaumelKaesten==="function"?tdmTaumelKaesten(kr):null);
+    tdmTbPlakettenSammeln(texte);
   }
   // EINBLENDUNGEN LESBAR (20.12.): Aktionswoerter (Abgefangen!, Pappwand bricht!, Schubser! ...) stehen auf einer dunklen Plakette mit hellem Rand in der Farbe des Worts; sie bleiben bis kurz vor Schluss voll deckend
   // (vorher blendete schon das erste Leben aus und das rote Wort ging im Boden unter). Wurde der Text zeilenweise nach oben versetzt, haelt ein Stiel mit Punkt ihn an seiner Figur (Akteur bleibt erkennbar).

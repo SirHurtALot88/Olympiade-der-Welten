@@ -1608,6 +1608,13 @@
       "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
     },
     {
+      "datei": "82-09-tdm-duellsicht.js",
+      "anker": "  // <hash-aus> TDM-DUELLSICHT (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Duellsicht (30.12., hash-aus): Kameraplan ein Duell nach dem anderen (tdmDuellPlan), Marken fuer Angreifer und Ziel, Abdunkeln, Satz fuers HUD; Rueckweg ?tdmregie=alt"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,
