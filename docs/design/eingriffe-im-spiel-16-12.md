@@ -1,6 +1,6 @@
 # Eingriffe des Managers im Spiel (Konzept 16.12.)
 
-Stand: **nur Konzept und Mockup, kein Spielcode.** Chris hat am 16.12. die Grundzüge entschieden (Abschnitt 12), der Bau läuft in den Scheiben aus Abschnitt 11.
+Stand: **gebaut am 30.12. für das Zeitfahren (Zurufe, Haltung, Co-Trainer, Mehrspieler), Regeln in `docs/regeln/eingriffe-zurufe.md`.** Alles Weitere unten ist noch Konzept. Chris hat am 16.12. die Grundzüge entschieden (Abschnitt 12), der Bau läuft in den Scheiben aus Abschnitt 11.
 Mockup: `public/mockups/eingriffe-im-spiel-16-12.html` (`?d=rundfahrt|tdm&szene=1..5&still=1`), Bilder: `/mnt/project-files/eingriffe/`.
 
 Quellen: Spiel-Bibel Abschnitt „Manager, Eingriffe, KI“, Interview Abschnitt 4 und Zwischenrunde 09.12. (Live-Eingriffe bei vorab gerechneten Partien), Rundfahrt R6/R7 (`zeitfahren-rundfahrt-14-12.md` Abschnitt 19 und 20), TDM P8a bis P9 (`tdm-benchmark-bau-13-12.md`), Persönlichkeitswerte (`persoenlichkeitswerte-16-12.md`).

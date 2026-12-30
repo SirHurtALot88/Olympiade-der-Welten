@@ -75,7 +75,9 @@
            // ZEITFAHREN-RUNDFAHRT R6 (61-12): Angriff, Mitgehen, Nachjagen, Schlusssprint; ausserhalb einer Feld-Etappe exakt *1
            *zfRfR6Tempo(u)
            // R7 (61-12): Tempo-Angleichung im Hauptfeld und Abloesung; ausserhalb einer Feld-Etappe exakt *1
-           *zfRfR7Tempo(u);
+           *zfRfR7Tempo(u)
+           // ZURUFE (61-12b): ohne Regel exakt *1
+           *zfZrTempo(u);
   }
 
   // ===================================================================================

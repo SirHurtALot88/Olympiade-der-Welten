@@ -156,6 +156,13 @@
       "inhalt": "Frustausraster und Streit im eigenen Team: Ausloeser (Lage gegen Erwartung, Patzer), Abwinken, Anschreien, Rempler, Alleingang, Aufgeben, Beruhigen, Aufbauen, Begegnungen; Stempel frust; docs/regeln/dirty-sport.md"
     },
     {
+      "datei": "20-10-kern-zurufe.js",
+      "anker": "  // ==================== ZURUFE / EINGRIFFE DES MANAGERS: GEMEINSAMER KERN",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Zurufe des Managers (Kern, 30.12.): Vorrat, Sperre, Hoer-Wurf, Rufliste, Haltung, Co-Trainer-Takt, Bruecke zur App, Ruf-Zeichnung; Anschluss je Disziplin in ZR_ANSCHLUSS"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -1053,6 +1060,13 @@
       "davor": 0,
       "disziplinen": ["time-trial"],
       "inhalt": "Zeitfahren Rundfahrt (R1): Satz aus drei Etappen aus dem Umschlag, Etappen nacheinander im selben Spiel, Gesamtzeit als Summe (bahnZeit), Sichern/Zurueck, Stand"
+    },
+    {
+      "datei": "61-12b-zeitfahren-zurufe.js",
+      "anker": "  // ==================== ZURUFE IM ZEITFAHREN: ANSCHLUSS AN DEN GEMEINSAMEN KERN",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zurufe im Zeitfahren (30.12.): Befehle, Haltungen, Wirkung auf Tempo/Angriff/Fuehrung, Co-Trainer-Regeln, Ruf-Bild und Regie"
     },
     {
       "datei": "61-13-zeitfahren-abschnitte.js",

@@ -76,6 +76,7 @@ import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
+import { eingriffeRegelFuer, eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer, charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
@@ -278,6 +279,7 @@ export type ArenaFormatByDisciplineId = {
   /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
   sozialBaustein?: "neu";
   charakter?: "neu";
+  eingriffe?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -343,6 +345,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof ispyGemeinsamFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
+    Parameters<typeof eingriffeRegelFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
@@ -410,9 +413,12 @@ export function arenaFormatByDisciplineId(
   // CHARAKTER UND ANWEISUNGEN (23.12.): nur TDM, Zeitfahren (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const charakter = charakterAnweisungenUmschlag(gameState, disziplin, matchdayId);
   const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  // ZURUFE (30.12.): nur Zeitfahren (und "alle"); nur die neue Regel reist mit.
+  const eingriffe = eingriffeUmschlag(gameState, disziplin, matchdayId);
+  const mitEingriffe = eingriffe.eingriffe ? { ...(mitCharakter ?? {}), ...eingriffe } : mitCharakter;
   // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
   const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
-  const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const mitDirty = dirty.dirtySport ? { ...(mitEingriffe ?? {}), ...dirty } : mitEingriffe;
   // STREIT_ZEIT (28.12.): nur Wettessen; ohne Feld bleibt der Umschlag wie vorher.
   const streit = streitZeitUmschlag(gameState, disziplin, matchdayId);
   const mitStreit = streit.streitZeit ? { ...(mitDirty ?? {}), ...streit } : mitDirty;
