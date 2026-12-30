@@ -50,7 +50,7 @@ export const ORDNER = {
 } as const;
 export type Ordner = (typeof ORDNER)[keyof typeof ORDNER];
 
-const HOCH = /(starlight|platinum|ultimate|collector|ghost|grand master)/i;
+const HOCH = /(starlight|quarter century|25th|platinum|ultimate|collector|ghost|grand master)/i;
 const SECRET = /secret/i;
 const FARBIG: Kartenart[] = ["Synchro", "Xyz", "Fusion", "Link", "Ritual", "Pendel"];
 
