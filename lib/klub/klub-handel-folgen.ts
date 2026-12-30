@@ -152,7 +152,7 @@ export function kiAnrufEntwurf(gameState: GameState, ki: string, mensch: string)
   if (offen) {
     if (offen.groesse === "klein") {
       const id = gesucht();
-      if (id) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Was weisst du über ${spielerName(gameState, id)}?` };
+      if (id) return { gebe: [{ art: "bericht", playerId: id }], bekomme: [{ art: "einloesen", gefallenId: offen.id }], satz: `Du schuldest mir noch etwas. Was weißt du über ${spielerName(gameState, id)}?` };
     } else if (!abwerbenGeht) {
       // Obergrenze erreicht: der Gefallen bleibt liegen.
     } else if (!laufendeAbmachungen(gameState, mensch, ki).some((a) => a.art === "nicht_abwerben")) {

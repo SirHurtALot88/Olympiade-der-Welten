@@ -2728,14 +2728,14 @@ function buildTeamObjectives(input: {
     );
     if (!vergeben && (!team.humanControlled || isInitialSeason || storedConfidence >= 5.0)) return null;
     const erfuellt = storedConfidence >= 5.0;
-    const currentPct = roundValue(storedConfidence * 10, 0);
+    const vertrauenText = storedConfidence.toFixed(1).replace(".", ",");
     return {
       objectiveId: "board-confidence-budget-cut",
       category: "finance",
       label: "Vorstandsvertrauen wiederherstellen",
       detail: erfuellt
-        ? `Board Confidence ${currentPct}% — Ziel ≥ 50% erreicht.`
-        : `Board Confidence ${currentPct}% — Ziel ≥ 50%. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
+        ? `Vertrauen ${vertrauenText}, Ziel mindestens 5: erreicht.`
+        : `Vertrauen ${vertrauenText}, Ziel mindestens 5. Fehlgeschlagene Saisonziele haben das Vertrauen des Vorstands geschwächt.`,
       // Chris 18.11.: der Vorstand verhaengt keine Geldstrafen. Bei geschwaechtem Vertrauen gibt er weniger Budget frei
       // (Quote, siehe `resolveVorstandFreigabe`); das Geld bleibt auf dem Konto.
       actionHint: erfuellt
