@@ -73,6 +73,10 @@ Login, Besitzer `ramona_local`). **Jede neue Seite und jede neue Mechanik** muss
 Konzept, Lückenliste und offene Fragen: `docs/design/mehrspieler-delegation-18-11.md`. Ramonas Passwort steht nur auf
 dem Server (`OLY_USER_RAMONA_PASSWORD` in `deploy/hetzner/.env`), nie im Repo.
 
+## Bibel aktuell halten (30.12.)
+
+Jeder PR, der eine Spielregel neu einführt oder ändert, ändert im selben PR den passenden Abschnitt in `docs/design/spiel-bibel.md`: was gilt, warum, welche Zahl, ob nur in neuen Spielen. Altes wird ersetzt, nicht danebengestellt. Was noch nicht auf `main` ist, steht dort als „im Bau“.
+
 ## PRs mergen — Agenten dürfen das jetzt selbst
 
 Chris am 10.11., wörtlich, nachdem ich noch dachte das Mergen bliebe sein Schritt: „ne das ist
