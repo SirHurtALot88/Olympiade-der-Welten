@@ -1494,6 +1494,7 @@
       "inhalt": "Climbing-Canyon: zeichnen, Kamera-Modi, HUD-Profil; Balance-Ring (climbingBalanceRingZeichnen)"
     },
     {"datei": "65-05-climbing-iso.js", "anker": "  // <hash-aus> CLIMBING ISO-WAND", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing auf der neuen Buehne: isometrische Wand, Absaetze, Publikum, Regie-Kamera, Schilder (reine Anzeige, hash-aus; alte Ansicht ?climbing=alt)"},
+    {"datei": "65-07-climbing-mauersturm-buehne.js", "anker": "  // <hash-aus> CLIMBING MAUERSTURM -- BUEHNE", "davor": 0, "disziplinen": ["climbing"], "inhalt": "Climbing-Format Mauersturm: Buehne (Burgmauer, Kamera, HUD), reine Anzeige zur Rechnung 64-11 (hash-aus)"},
     {
       "datei": "65-02-bahn-zeichnen-streckenband.js",
       "anker": "  function zeichneSpurt(){",
