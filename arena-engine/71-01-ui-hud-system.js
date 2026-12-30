@@ -1103,6 +1103,7 @@
       basis.fortschritt=p;
       basis.seiten=st&&st.seiten?[st.seiten[0],st.seiten[1]]:null;
       basis.zusatz=st&&st.zusatz?String(st.zusatz):null;
+      if(bahnMauersturmAktiv&&disc==="climbing")basis.climbingFormat="mauersturm";   // Kopfband: Höhenmeter statt Platzpunkte
       // EIN MASS (29.11., Abgleich Arena-HUD Punkt 1): ob `seiten` die Punktesumme ist (Zeiten nur Info) oder -- alte Regel
       // des Zeitfahrens -- die Zeitsumme entscheidet. Das HUD zeigt den Stand im gebuchten Mass.
       basis.einMass=!!(st&&st.einMass);
@@ -1150,6 +1151,7 @@
           opferSek:+bahnRealSek(ts.opferS).toFixed(2),gespartSek:+bahnRealSek(ts.gespartS).toFixed(2)}:null;
         // Zeitfahren: der Live-Wert der Karte (Impact) ist der Punktwert des Live-Platzes der Anzeige (Fahrende stehen mit ihrer Hochrechnung
         // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
+        if(bahnMauersturmAktiv&&disc==="climbing")live={mauer:mwbWerte(u)};   // Karten: Hoehe, Halten, Treffer (65-07)
         const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
         basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
           art:"stand", live, ...(team?{team}:{}), ...(momentVerletzt.has(u.n)?{verletzt:true}:{})});
