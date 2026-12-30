@@ -108,7 +108,7 @@ export function leiteKampfartAb(subclasses: readonly string[], optik?: KampfartO
   const rolle = ROLLEN.reduce((beste, r) => (punkte[r] > punkte[beste] ? r : beste), "nahkampf" as KampfRolle);
 
   let waffe = bild.waffe;
-  if (rolle === "fernkampf") waffe = waffe && (FERN_WAFFEN.has(waffe) || waffe === "speer") ? waffe : "schusswaffe";
+  if (rolle === "fernkampf") waffe = waffe && FERN_WAFFEN.has(waffe) ? waffe : "schusswaffe";
   else if (rolle === "magie" || rolle === "heiler") waffe = waffe === "stab" || waffe === "instrument" ? waffe : "zauber";
   else if (!waffe || FERN_WAFFEN.has(waffe) || waffe === "zauber") {
     waffe = rolle === "assassine" ? "dolch" : KLAUEN_WESEN.has(optik?.wesen ?? "") ? "klauen" : "faeuste";

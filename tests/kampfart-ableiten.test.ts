@@ -20,4 +20,11 @@ describe("Kampfart: Nachtrag und Ableitung", () => {
       if (daten.nachtrag[p.name]?.rolle === "heiler") expect(p.subclasses.some((s) => HEIL.has(s)), p.name).toBe(true);
     }
   });
+
+  it("Kampfart und Waffe widersprechen sich nicht: Fernkampf nur mit Fernwaffe, Nahkampf, Assassine und Heiler ohne", () => {
+    const fern = new Set(["armbrust", "bogen", "kanone", "schusswaffe"]);
+    const alle = { ...daten.figuren, ...daten.nachtrag } as Record<string, { rolle: string; waffe: string }>;
+    const widerspruch = Object.entries(alle).filter(([, e]) => (e.rolle === "fernkampf" ? !fern.has(e.waffe) : e.rolle !== "magie" && fern.has(e.waffe)));
+    expect(widerspruch.map(([n]) => n)).toEqual([]);
+  });
 });
