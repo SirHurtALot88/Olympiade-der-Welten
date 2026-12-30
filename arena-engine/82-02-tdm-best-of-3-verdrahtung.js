@@ -1112,6 +1112,9 @@
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wer faellt, hat einen leeren Balken (auch in Karte und Summe).
+    tg.hp=0;
+    // </hash-aus>
     if(still)return;
     const ersteAusschaltung=!ersteAusschaltungVergeben;
     ersteAusschaltungVergeben=true;
@@ -1480,6 +1483,9 @@
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wie beim Treffer, leer erst mit dem Fall.
+    if(Z.hp-d<1&&!Z.down&&Z.hp>0){ Z.hp=1+d; }
+    // </hash-aus>
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
@@ -1829,6 +1835,9 @@
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): das K.o. steht am Ende des Taktes; bis dahin bleibt ein Rest, damit der Balken genau mit dem Fall leer ist.
+        if(Z.hp<1&&!Z.down)Z.hp=1;
+        // </hash-aus>
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});

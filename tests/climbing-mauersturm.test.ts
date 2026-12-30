@@ -14,7 +14,7 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
 type Spieler = { n: string; d: Record<string, number> };
 type Eintrag = {
   t: number; phase: number; art: string; a: number; z: number; ax: number | null; ay: number | null; zx: number | null; zy: number | null;
-  abstand: number | null; wx?: number; wy?: number; seite?: number; kletterer?: number[]; verteidiger?: number[];
+  abstand: number | null; stand?: number[]; wx?: number; wy?: number; seite?: number; kletterer?: number[]; verteidiger?: number[];
 };
 type Messung = {
   zeit: number; dauern: number[]; seilMax: number; seiten: number[]; protokoll: Eintrag[];
@@ -78,6 +78,17 @@ describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
     expect(m.laeufer.length).toBe(2 * k);
     expect(m.dauern.length).toBe(m.phasen.length);
     for (const d of m.dauern) expect(d).toBeLessThanOrEqual(25.05);
+  });
+
+  it("Live-Stand: vor dem eigenen Klettern 0 m, auch wer oben verteidigt; letzter Stand = Endstand", () => {
+    const { seiten, m } = lauf(heim(), gast(), 4711);
+    const staende = m.protokoll.filter((e) => e.art === "durchgang" || e.art === "ende");
+    expect(staende.length).toBe(m.phasen.length * 2);
+    expect(staende[0].stand).toEqual([0, 0]);
+    expect(staende[2].stand![1], "Gast hat in Durchgang 2 noch nicht geklettert").toBeLessThanOrEqual(0);
+    // Beim Start eines Durchgangs zaehlt genau, was beim Ende des vorigen stand.
+    for (let i = 2; i < staende.length; i += 2) expect(staende[i].stand).toEqual(staende[i - 1].stand);
+    expect(staende[staende.length - 1].stand).toEqual(seiten);
   });
 
   it("Seil hoechstens 3 m, Kontakte nur bei echter Naehe", () => {

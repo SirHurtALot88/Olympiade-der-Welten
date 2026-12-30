@@ -56,7 +56,7 @@ import {
   type HudZustand,
   type NebelStufeHud,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
-import { kampfFormatBanner, kampfHoverZeilen, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
+import { kampfFormatBanner, kampfHoverZeilen, kampfLebenStufe, kampfProfilGilt, kampfPusteStufe, kampfRolleVon, kampfSupportText, kampfWartetText, type HudKampfSpieler, type HudKampfStand } from "@/lib/foundation/battle-arena/arena-hud-kampf";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import type { GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
 import {
@@ -1811,9 +1811,16 @@ export default function ArenaHudErlebnis({
           ) : (
             <Spark werte={x.verlauf} erwartung={x.erwartung} farbe={FARBE[x.zustand]} />
           )}
+          {/* LEBEN (30.12., Chris: der einzige Balken war die Puste): Hauptbalken der Karte; der helle Rest laeuft nach einem Treffer nach, gefallen = leer und grau */}
+          {k && k.leben != null ? (
+            <span className={`lb ${k.raus ? "tot" : kampfLebenStufe(k.leben)}`} role="meter" aria-label="Leben" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((k.raus ? 0 : k.leben) * 100)} title={k.raus ? "Leben: ausgeschaltet" : `Leben: ${Math.ceil(k.leben * 100)} %`} data-testid="arena-kampf-leben">
+              <s style={{ width: `${(k.raus ? 0 : k.leben) * 100}%` }} />
+              <i style={{ width: `${(k.raus ? 0 : k.leben) * 100}%` }} />
+            </span>
+          ) : null}
           {/* PUSTE-BALKEN (T1a): nur mit der Puste-Regel (Stempel kampfLeicht); blau = bei Atem, gelb = knapp, rot unter 30 = ausser Atem (Wucht und Tempo je -25 %) */}
           {k && kampfPusteStufe(k.puste) ? (
-            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} data-testid="arena-kampf-puste">
+            <span className={`pu ${kampfPusteStufe(k.puste)}`} role="meter" aria-label="Puste" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(k.puste ?? 0)} title={`Puste (Atem): ${Math.round(k.puste ?? 0)} von 100. Unter 30 sind Wucht und Tempo um ein Viertel kleiner.`} data-testid="arena-kampf-puste">
               <small>Puste</small>
               <span className="pb"><i style={{ width: `${Math.max(0, Math.min(100, k.puste ?? 0))}%` }} /></span>
             </span>

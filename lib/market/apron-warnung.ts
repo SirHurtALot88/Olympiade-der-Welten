@@ -224,7 +224,8 @@ export function apronWarnungText(w: ApronWarnung): { titel: string; satz: string
   return {
     titel,
     satz: `${lage} ${kosten}${ausgleich}${deckel}`,
-    kurz: `${zahl(w.ueber)} C darüber · ${w.ruht ? "Abgabe ruht diese Saison" : `etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison`}`,
+ // Mit Summe: die Balken daneben zeigen nur Gehälter, der Apron zählt das Handgeld je Vertragsjahr mit (Prüfrun 30.12.: „11,5“ gegen 7,9 im Bild).
+    kurz: `${zahl(w.summe)} C zählen (mit Handgeld je Jahr), ${zahl(w.ueber)} C darüber · ${w.ruht ? "Abgabe ruht diese Saison" : `etwa ${zahl(w.kosten)} C Cash${w.schonDarueber ? " zusätzlich" : ""} je Saison`}`,
     hinweis: w.vorlaeufig
       ? "Geschätzt: Die Linien wandern noch mit den Gehältern der Liga. Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld."
       : "Abgerechnet wird am Saisonende, höchstens das halbe Wertungsgeld.",

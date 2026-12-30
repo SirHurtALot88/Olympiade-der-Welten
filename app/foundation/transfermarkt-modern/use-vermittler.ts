@@ -24,6 +24,8 @@ export type VermittlerAntwort = {
   angebot?: VermittlerAngebotAnzeige | null;
   /** VERKAUFSWEGE: Chancen beider Wege fuer den gewaehlten Spieler. */
   wege?: VerkaufsWegeAnzeige | null;
+  /** Grund, aus dem der Vermittler für diesen Spieler gerade nicht losgeschickt werden kann. */
+  sperre?: string | null;
   /** Stempel `vermittlerBieter`: Mindestpreis, Chance und Bieter. */
   bieter?: VermittlerBieterAnsicht | null;
   /** Nur nach einem Auftrag im offenen Fenster: was der Vermittler sofort erreicht hat. */
