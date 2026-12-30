@@ -281,6 +281,7 @@ export default function EinsatzlisteModern(props: Props) {
     onAssignPlayer,
     onClearSlot,
     onApplyAssignments,
+    onBesteAufstellung,
     onUndo,
     undoInfo,
     isReadOnly,
@@ -743,6 +744,7 @@ export default function EinsatzlisteModern(props: Props) {
   const verteile = (modus: "optimieren" | "auffuellen") => {
     if (festgelegt) return meldung(festHinweis);
     if (!kannBedienen || !onApplyAssignments) return;
+    if (modus === "optimieren") onBesteAufstellung?.();
     const verteilung = (teil: { modus: typeof modus; selections: Readonly<Record<string, string>>; ausgeschlossen: ReadonlySet<string> }) =>
       berechneVerteilung({
         slots: slots.map((slot) => ({ key: slot.key, side: slot.disciplineSide })),

@@ -170,6 +170,8 @@ export type LineupNewLookProps = Pick<
    * mit derselben Sperrlogik wie `updateSelection` und legt einen Undo-Punkt an.
    */
   onApplyAssignments?: (nextSelections: Record<string, string>, label: string, detail: string) => void;
+  /** „Beste Aufstellung“ gedrückt: fällige Pflichtkarten mitlegen. */
+  onBesteAufstellung?: () => void;
   /** Slot, der gerade real zugewiesen wurde (Client-State, ~900ms Lebenszeit). */
   recentlyAssignedSlotKey: string | null;
   /** Undo-Snapshot-Metadaten aus dem Client (null = nichts rückgängig zu machen). */

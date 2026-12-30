@@ -24,18 +24,24 @@ export type AbgabeFrageInhalt = {
   /** Warnung, wenn weder Formkarte noch Kapitän gesetzt sind. */
   warnung?: string | null;
   jaText: string;
+  /** Dritter Knopf (z. B. „Karten automatisch legen“); er ist dann der Vorschlag (Fokus und Enter). */
+  zusatzText?: string | null;
+  /** Erklärung zur Warnung, nur beim Zeigen mit der Maus. */
+  warnungTipp?: string | null;
 };
 
-type OffeneFrage = AbgabeFrageInhalt & { antwort: (ja: boolean) => void };
+export type AbgabeAntwort = boolean | "zusatz";
 
-export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promise<boolean>; dialog: ReactNode } {
+type OffeneFrage = AbgabeFrageInhalt & { antwort: (ja: AbgabeAntwort) => void };
+
+export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promise<AbgabeAntwort>; dialog: ReactNode } {
   const [offen, setOffen] = useState<OffeneFrage | null>(null);
   const offenRef = useRef<OffeneFrage | null>(null);
   offenRef.current = offen;
 
   const frage = useCallback(
     (inhalt: AbgabeFrageInhalt) =>
-      new Promise<boolean>((fertig) => {
+      new Promise<AbgabeAntwort>((fertig) => {
         // Eine zweite Frage, solange die erste offen ist, beantwortet die erste mit „Nein“.
         offenRef.current?.antwort(false);
         const neu: OffeneFrage = {
@@ -66,10 +72,10 @@ export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promis
         event.stopPropagation();
         offen.antwort(false);
       } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
-        // Enter = abgeben (auf einem Knopf löst der Knopf selbst aus).
+        // Enter = abgeben bzw. der vorgeschlagene dritte Knopf (auf einem Knopf löst der Knopf selbst aus).
         event.preventDefault();
         event.stopPropagation();
-        offen.antwort(true);
+        offen.antwort(offen.zusatzText ? "zusatz" : true);
       }
     };
     window.addEventListener("keydown", beiTaste, true);
@@ -92,7 +98,7 @@ export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promis
     >
       <div className="bc-pan__koerper abgabe-frage__koerper">
         {offen.warnung ? (
-          <p className="abgabe-frage__warnung" data-testid="abgabe-frage-warnung">
+          <p className="abgabe-frage__warnung" data-testid="abgabe-frage-warnung" data-bc-tip={offen.warnungTipp ?? undefined} title={offen.warnungTipp ?? undefined}>
             {offen.warnung}
           </p>
         ) : null}
@@ -108,13 +114,24 @@ export function useAbgabeFrage(): { frage: (inhalt: AbgabeFrageInhalt) => Promis
           </button>
           <button
             type="button"
-            className="bc-btn bc-btn--haupt"
+            className={offen.zusatzText ? "bc-btn" : "bc-btn bc-btn--haupt"}
             onClick={() => offen.antwort(true)}
-            autoFocus
+            autoFocus={!offen.zusatzText}
             data-testid="abgabe-frage-ja"
           >
             {offen.jaText}
           </button>
+          {offen.zusatzText ? (
+            <button
+              type="button"
+              className="bc-btn bc-btn--haupt"
+              onClick={() => offen.antwort("zusatz")}
+              autoFocus
+              data-testid="abgabe-frage-zusatz"
+            >
+              {offen.zusatzText}
+            </button>
+          ) : null}
         </div>
       </div>
     </BcSheet>

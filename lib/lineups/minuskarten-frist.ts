@@ -26,6 +26,8 @@ export type MinuskartenFrist = {
   heuteFrei: number;
   /** Strafe, die auch bei bestem Legen ab jetzt nicht mehr zu vermeiden ist. */
   sicherePunkte: number;
+  /** Was mindestens fällig wird, wenn die heutigen Pflichtkarten liegen bleiben (die kleinsten offenen Werte). */
+  verpasstPunkte: number;
 };
 
 const SEITEN = ["d1", "d2"] as const;
@@ -37,7 +39,7 @@ function seitenJeSpieltag(gameState: GameState, matchdayId: string): number {
 }
 
 /** Die Einsatzliste rechnet mit dem, was gerade auf dem Schirm liegt, auch bevor es gespeichert ist. */
-function mitHeutigerWahl(gameState: GameState, teamId: string, modifiers: LineupDraftModifiers): GameState {
+export function mitHeutigerWahl(gameState: GameState, teamId: string, modifiers: LineupDraftModifiers): GameState {
   const seasonId = gameState.season.id;
   const matchdayId = gameState.matchdayState.matchdayId;
   const drafts = gameState.seasonState.lineupDrafts ?? [];
@@ -110,6 +112,7 @@ export function minuskartenFristFuer(
     heutePflicht: Math.min(heuteFrei, Math.max(0, offen - spaeter)),
     heuteFrei,
     sicherePunkte: punkte(offeneWerte.slice(0, zuViele)),
+    verpasstPunkte: punkte(offeneWerte.slice(0, Math.min(heuteFrei, Math.max(0, offen - spaeter)))),
   };
 }
 
@@ -124,6 +127,17 @@ export function minuskartenPflichtText(frist: MinuskartenFrist | null): { titel:
   const sicher = frist.sicherePunkte > 0 ? ` ${frist.sicherePunkte} Strafpunkte sind schon sicher.` : "";
   return { titel, satz: `${karten(frist.offen)} noch offen${kosten} Lege sie in der Aufstellung bei den Formkarten.${sicher}` };
 }
+
+/** Warnung beim Abgeben, wenn heute Pflichtkarten fehlen; sonst `null`. */
+export function pflichtKartenWarnung(anzahl: number, punkte: number): string | null {
+  if (anzahl <= 0) return null;
+  const fehlt = anzahl === 1 ? "1 Pflichtkarte fehlt" : `${anzahl} Pflichtkarten fehlen`;
+  return punkte > 0 ? `${fehlt} · kostet am Saisonende ${punkte} Punkte` : fehlt;
+}
+
+/** Erklärung zur Warnung, nur beim Zeigen mit der Maus. */
+export const PFLICHTKARTEN_ERKLAERUNG =
+  "Jede Minuskarte muss bis Saisonende gelegt werden. Je Spieltag passt nur eine je Disziplin, was heute fehlt, lässt sich nicht nachholen.";
 
 /** Ab jetzt muss gelegt werden (oder es passen schon nicht mehr alle unter): der Hinweis wird in Warnfarbe gezeigt. */
 export function minuskartenDringend(frist: MinuskartenFrist | null): boolean {

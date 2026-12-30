@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
+import { pflichtKartenOffen } from "@/lib/ai/pflichtkarten";
 import { mittelRundeOffen } from "@/lib/ai/ki-mittelrunde";
 import { schliesseAnsage } from "@/lib/ansage/ansage";
 import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve-snapshot";
@@ -230,14 +231,24 @@ export async function PUT(request: Request) {
      * fast nie Absicht und braucht eine deutlichere Rueckfrage.
      */
     const commitment = describeLineupCommitment(body.entries, body.modifiers);
+    // Fehlende Pflichtkarten (30.12.): die Oberfläche warnt damit vor dem Abgeben. Ein Fehler hier hält die Abgabe nicht auf.
+    let pflicht = { fehlen: 0, punkte: 0 };
+    if (!body.confirmLock) {
+      try {
+        pflicht = pflichtKartenOffen({ gameState: save.gameState, params, entries: body.entries, modifiers: body.modifiers });
+      } catch (error) {
+        console.warn("[lineups] Pflichtkarten nicht geprüft", params.teamId, error);
+      }
+    }
     if (!body.confirmLock && body.nurNachfragen) {
-      return NextResponse.json({ confirmationRequired: true, commitment, warnings: [], blockingReasons: [] });
+      return NextResponse.json({ confirmationRequired: true, commitment, pflicht, warnings: [], blockingReasons: [] });
     }
     if (!body.confirmLock) {
       return NextResponse.json(
         {
           error: "lineup_lock_confirmation_required",
           commitment,
+          pflicht,
           warnings: [],
           blockingReasons: [],
         },
