@@ -134,7 +134,7 @@ export default function ContractOfferClient({
             <select className="input" value={contractLength} onChange={(event) => onContractLengthChange(Number(event.target.value))}>
               {[1, 2, 3, 4, 5].map((value) => (
                 <option key={`contract-length-${value}`} value={value}>
-                  {value} Saison{value > 1 ? "en" : ""}
+                  {value} Saison{value > 1 ? "s" : ""}
                 </option>
               ))}
             </select>

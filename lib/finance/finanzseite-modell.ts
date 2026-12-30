@@ -172,6 +172,14 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
       else (zeilenNachSt.get(t) ?? zeilenNachSt.set(t, []).get(t)!).push(z);
     } else startZeilen.push(z);
   }
+  // Was schon fuer einen spaeteren Spieltag gebucht ist, steckt bereits in der Kasse: es gehoert zum letzten gespielten Stand (bzw. zum Start),
+  // sonst zeigt die Station „heute“ einen anderen Betrag als die Kasse im Kopf.
+  for (const [t, zs] of [...zeilenNachSt].sort((a, b) => a[0] - b[0])) {
+    if (t <= aktuell) continue;
+    if (aktuell >= 1) (zeilenNachSt.get(aktuell) ?? zeilenNachSt.set(aktuell, []).get(aktuell)!).push(...zs);
+    else startZeilen.push(...zs);
+    zeilenNachSt.delete(t);
+  }
   const summe = (zs: KontoauszugZeile[]) => r2(zs.reduce((x, z) => x + z.betrag, 0));
   const bisherSumme = summe(kontoauszug.zeilen.filter((z) => z.phase !== "saisonende"));
   const endeSumme = summe(endeZeilen);
