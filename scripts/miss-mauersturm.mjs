@@ -1,6 +1,6 @@
 // MESSUNG CLIMBING-FORMAT "MAUERSTURM" (30.12., docs/regeln/abnahme-arena.md "Mauersturm"). Node-Motor, kein Chromium.
 // Je Teamgroesse (2..6 je Seite): rho in EINEM Spiel (Median ueber die Kader-Familie, Gast sym sortiert, gegen die reine Eignung,
-// Schranke 0,75), Heim/Gast-Siege, Pp-Abweichung zur Matrix (zwei Saatstaemme) und Spieldauer (Sim-s).
+// Schranke 0,75), Heim/Gast-Siege, Pp-Abweichung zur Matrix (zwei Saatstaemme), Spieldauer (Sim-s) und je Aktion die Anzahl je Spiel.
 //
 //   node scripts/miss-mauersturm.mjs [--spiele=24] [--pp=8] [--groessen=2,3,4,5,6] [--familie=5] [--pp-familie=1] [--param='{"kopf":0}']
 //
@@ -48,6 +48,8 @@ try {
     // Siege, Meter und Dauer aus dem gebuchten Weg (spieleBahn).
     let heim = 0, gast = 0, remis = 0, mh = 0, mg = 0;
     const dauern = [];
+    const aktionen = {};
+    let oben = 0, starter = 0;
     for (const v of familie) {
       const erg = await seite.evaluate(
         ([kader, n]) => {
@@ -55,7 +57,13 @@ try {
           const out = [];
           for (let i = 0; i < n; i++) {
             const r = window.__arena.spieleBahn("climbing", 1337 + i * 7919);
-            out.push({ s: r.seiten, t: window.__arena.mauersturmMessung().zeit });
+            const m = window.__arena.mauersturmMessung();
+            const z = {};
+            for (const e of m.protokoll) {
+              const art = e.art === "wurf" || e.art === "treffer" ? `${e.art}:${e.waffe}` : e.art;
+              z[art] = (z[art] || 0) + 1;
+            }
+            out.push({ s: r.seiten, t: m.zeit, z, oben: m.laeufer.filter((l) => l.oben != null).length, starter: m.laeufer.length });
           }
           return out;
         },
@@ -64,6 +72,8 @@ try {
       for (const r of erg) {
         if (r.s[0] > r.s[1]) heim++; else if (r.s[1] > r.s[0]) gast++; else remis++;
         mh += r.s[0]; mg += r.s[1]; dauern.push(r.t);
+        oben += r.oben; starter += r.starter;
+        for (const a in r.z) aktionen[a] = (aktionen[a] || 0) + r.z[a];
       }
     }
     const spiele = heim + gast + remis;
@@ -96,6 +106,10 @@ try {
         `${median(werte.map((w) => w.saison)).toFixed(3)}      ${heim}:${gast}:${remis} (${((100 * heim) / spiele).toFixed(0)}%)   ` +
         `${(mh / spiele).toFixed(1)}/${(mg / spiele).toFixed(1)}     ${median(dauern).toFixed(1)}/${dauern[dauern.length - 1].toFixed(1)}       ` +
         (pp.length ? pp.map((p) => p.abw.toFixed(1)).join(" / ") : "-"),
+    );
+    console.log(
+      `      oben angekommen ${((100 * oben) / starter).toFixed(0)}%; je Spiel: ` +
+        Object.keys(aktionen).filter((a) => a !== "durchgang" && a !== "ende").sort().map((a) => `${a} ${(aktionen[a] / spiele).toFixed(2)}`).join(", "),
     );
     if (pp.length) {
       const a = Object.keys(pp[0].anteil).map((n) => `${n} ${((pp[0].anteil[n] + pp[1].anteil[n]) / 2).toFixed(1)}`);
