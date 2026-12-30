@@ -85,7 +85,7 @@ export type DisciplineResultWritePayload = {
   /** WERTUNGSMODUS (28.11.): Team-Score oder Solo-Duelle dieser Arena-Zeile. */
   wertungsModus?: "team" | "solo" | null;
   /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
-  gewichthebenFormat?: "schicht" | null;
+  gewichthebenFormat?: "schicht" | "seil" | null;
   /** SICHTBARE ARENA-AUSFÄLLE -- s. Kommentar an `DisciplineTeamResolvePreview.arenaAusfall`. */
   arenaAusfall?: ArenaAusfall | null;
   /**

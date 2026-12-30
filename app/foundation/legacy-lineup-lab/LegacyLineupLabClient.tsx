@@ -148,6 +148,7 @@ import {
   formatMoraleDelta,
   type LineupMoraleDecision,
 } from "@/lib/lineups/lineup-audit";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 // Perf/DX (#57): these three sub-views are each only rendered behind a single
 // runtime condition (newLook flag, focusV2 variant) — never all
@@ -2012,11 +2013,13 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       context?.matchdayContract?.discipline1?.disciplineId ?? null,
       context?.matchdayContract?.discipline1?.displayName ?? null,
       context?.matchdayContract?.discipline1?.requiredPlayers ?? null,
+      matrixStandFuer(context?.gameState),
     );
     const d2Roles = resolveSlotRolesForDiscipline(
       context?.matchdayContract?.discipline2?.disciplineId ?? null,
       context?.matchdayContract?.discipline2?.displayName ?? null,
       context?.matchdayContract?.discipline2?.requiredPlayers ?? null,
+      matrixStandFuer(context?.gameState),
     );
 
     return new Map<string, MatchdaySlotRoleDefinition | null>(
@@ -2034,6 +2037,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     context?.matchdayContract?.discipline2?.disciplineId,
     context?.matchdayContract?.discipline2?.displayName,
     context?.matchdayContract?.discipline2?.requiredPlayers,
+    context?.gameState,
     slots,
   ]);
 

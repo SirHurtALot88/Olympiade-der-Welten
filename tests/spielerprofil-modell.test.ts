@@ -183,7 +183,7 @@ describe("Spielerprofil-Modell: Scouting-Nebel", () => {
       attributeVisibility: "scouted",
       attributeStats: [],
       disciplineValues: [{ id: "tennis", label: "Tennis", category: "mental", value: 80 }],
-    } as never);
+    } as never, 3, "alt");
     expect(experte).toEqual([]);
   });
 });
@@ -193,7 +193,7 @@ describe("Spielerprofil-Modell: Primär- und Nebenweg", () => {
     ({ attributeStats: Object.entries(werte).map(([key, value]) => ({ key, value })) }) as never;
 
   it("Primärweg: das Attribut mit dem höchsten Matrixgewicht trägt auch den Spieler", () => {
-    const weg = bestimmeWeg("gewichtheben", attributWerteAusDaten(stats({ power: 95, health: 40, determination: 40 })));
+    const weg = bestimmeWeg("gewichtheben", attributWerteAusDaten(stats({ power: 95, health: 40, determination: 40 })), "alt");
     expect(weg.primaerAttribut).toBe("power");
     expect(weg.istPrimaer).toBe(true);
   });
@@ -201,7 +201,7 @@ describe("Spielerprofil-Modell: Primär- und Nebenweg", () => {
   it("Nebenweg: ein anderes Attribut trägt die Eignung", () => {
     const weg = bestimmeWeg(
       "gewichtheben",
-      attributWerteAusDaten(stats({ power: 10, health: 95, determination: 95, stamina: 95 })),
+      attributWerteAusDaten(stats({ power: 10, health: 95, determination: 95, stamina: 95 })), "alt",
     );
     expect(weg.primaerAttribut).toBe("power");
     expect(weg.tragendesAttribut).not.toBe("power");

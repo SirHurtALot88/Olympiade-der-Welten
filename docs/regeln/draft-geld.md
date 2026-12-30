@@ -48,3 +48,16 @@ Die Stars der armen Gebiete sind weg (Vesperia Liga 1 0 Stars ab MW 40, Brumeval
 `tests/draft-geld-stempel.test.ts`, `tests/ausland-kader-stempel.test.ts`, `tests/draft-geld-ausland-kader.test.ts` (Faktor je Liga im Draft, nach dem Draft 1, Zielkader je Gebiet und Liga, Höchstkader 18, ohne Stempel wie vorher); Messung `OLY_LIGA_FORMAT=40 OLY_GELD_DB=/tmp/x.sqlite node_modules/.bin/tsx scripts/schatten/messe-geld-gebiet.ts --draft [--draft-geld=1.6,2.1]` (rund 5 Minuten, Wegwerf-Datenbank), danach in Sekunden `--welt=neu [--kader=alt] [--reichtum=liga2:0.55] [--soll=AUR:16.5/14.5] [--start=...]` auf demselben Draft, und `scripts/schatten/messe-draft-unsere-liga.ts` für unsere Ligen (Kader, Stars, Gehalt zu festen Einnahmen, Kasse). Zwei Drafts gleichzeitig laufen auf 4 Kernen. Keine Saisonläufe; die Schlussmessung (Saison 1 bis 5) nur nach Chris' Ja.
 
 Tutorial-Satz: kein Tutorial-Satz betroffen. Wertung unberührt (Fingerabdruck unverändert, kein Lauf nötig).
+
+## 4. Restgeld beim Auto-Draft (Stempel `draftRestgeld`, `lib/resolve/draft-restgeld.ts`, 30.12.)
+
+**Anlass:** Haiku-Prüflauf 30.12.: nach dem Auto-Draft waren 0,0 C Transferbudget frei, kein Kauf bei anderen Klubs möglich. **Chris 30.12.** auf die Frage „Soll der Auto-Draft etwa 10 % Budget übrig lassen?“: „ja ist ok“.
+
+- Lässt ein **Mensch** seinen GM draften, plant dieser mit **90 %** des Transferbudgets (`autoDraftPlanFuer` in `lib/draft/liga-draft-ki.ts`): Budget aus dem Budget-Gespräch, sonst die Freigabe zu Draft-Beginn, höchstens die Startkasse.
+- **Der Mindestkader geht vor:** unter 12 Spielern gilt die Kasse, der Kader wird voll und der Rest kleiner.
+- KI-Klubs und von Hand gewählte Picks sind nicht berührt; der Kaufweg selbst sperrt nichts Neues.
+- Die Geld-Anzeige im Draft ändert sich nicht durch das Einschalten des Auto-Drafts (vorher rechnete sie dann mit der kleinen GM-Rücklage, „Transfer frei“ sprang nach oben).
+- Anzeige im Draft: unter dem Auto-Pick-Schalter und im Dialog „Draft überspringen“.
+- Nur neue Spiele (`ursprung`). Rückweg `OLY_DRAFT_RESTGELD=alt`, Notbremse `alt-sofort`, Abfrage nur `draftRestgeldAktivFuer(gameState)`.
+- **10 % sind die Untergrenze, nicht das Ziel nach oben** (Koordinator 30.12.: rund 8 bis 13 % sollen übrig bleiben). Der Planer hatte die Vorstands-Rücklage ein zweites Mal abgezogen (13 bis 30 % Rest); jetzt bekommt er den Abzug im Deckel zurück und hält keine zweite Notrücklage. Was beim letzten Platz bis zum Zielkader noch über den 10 % liegt, geht in einen teureren Spieler (`teurererSchlusspick`, gerechnet mit dem echten Kaufpreis, nie über die Kaufsperre).
+- Messung (`scripts/miss-draft-restgeld.ts`, sechs Teams vom GM gedraftet, je zwei Läufe; der Draft streut je Lauf): vorher 0 C frei. Jetzt bleiben bei fünf Teams 10 bis 13 % frei, Kader 13 bis 16 wie ohne Regel. **C-C 18 %:** hier gibt die Kaufsperre des Vorstands nur rund 236 von 287 C frei (am Ende noch 1,3 C je Kauf), mehr kann niemand ausgeben. Kader-Marktwert gegenüber „ohne Regel“ etwa 2 bis 16 % niedriger. Ein bloßer Ausgabendeckel bei unverändertem Plan wurde verworfen (Kader 12 statt 16), Aufstocken über mehrere Schlusspicks auch (Kader bis zu 2 Plätze kleiner).

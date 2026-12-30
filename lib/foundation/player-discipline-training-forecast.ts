@@ -6,6 +6,7 @@ import type {
 } from "@/lib/data/olyDataTypes";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
 import type { PlayerSeasonTrainingForecast } from "@/lib/foundation/player-matchday-training-history";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * Was das Saison-Training in den DISZIPLINEN bewirkt.
@@ -109,8 +110,8 @@ export function buildPlayerDisciplineTrainingForecast(input: {
   // Zwei Läufe über DIESELBE Engine. Der Bezugspunkt kommt bewusst nicht aus
   // `player.disciplineRatings`: der gespeicherte Wert kann aus einem anderen Ligastand stammen,
   // und eine Differenz aus zwei verschiedenen Quellen wäre keine.
-  const baselineRatings = buildLeagueDisciplineRatingsWithAttributeOverrides(players);
-  const projectedRatings = buildLeagueDisciplineRatingsWithAttributeOverrides(players, {
+  const baselineRatings = buildLeagueDisciplineRatingsWithAttributeOverrides(players, matrixStandFuer(gameState));
+  const projectedRatings = buildLeagueDisciplineRatingsWithAttributeOverrides(players, matrixStandFuer(gameState), {
     [player.id]: projectedAttributes,
   });
 

@@ -117,7 +117,7 @@ describe("Entwicklung: Datenaufbereitung", () => {
     expect(zielGleich({ disziplinId: "football", weg: 1 }, { disziplinId: "football", weg: 0 })).toBe(false);
     expect(zielGleich(null, null)).toBe(true);
     expect(zielLabel("eiskunstlauf")).toBe("Eiskunst");
-    const wege = wegeFuerDisziplin("football");
+    const wege = wegeFuerDisziplin("football", "alt");
     expect(wege[0]?.art).toBe("primaer");
     expect(wege.length).toBeGreaterThan(1);
     expect(wege[1]?.art).toBe("neben");

@@ -37,6 +37,7 @@ import { entwicklungsParameter, entwicklungsParameterFuer, leistungsFaktor } fro
 import { istDiligent, mittleresZJeEinsatz, skalierePositiv, verteileLeistung } from "@/lib/training/entwicklung-tag";
 import { gueteFaktor } from "@/lib/training/wachstums-formel";
 import { leistungFormelFuerTag, mvsKlassenRaenge } from "@/lib/training/wachstums-formel-tag";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type ForecastEinsatz = {
   disziplinId: string;
@@ -268,13 +269,13 @@ export function erwarteteEinsatzLeistung(input: {
   const formel = leistungFormelFuerTag(gameState, player, input.bisher, matchdayId);
   if (formel) {
     const menge = formel.basis * erwarteteGuete(gameState, player);
-    return menge > 0 ? verteileLeistung(new Map([[disziplinId, menge]])) : {};
+    return menge > 0 ? verteileLeistung(new Map([[disziplinId, menge]]), matrixStandFuer(gameState)) : {};
   }
   const einheit = erwarteteEinheit(gameState, player);
   if (einheit === 0) return {};
   const faktor = leistungsFaktor(istDiligent(player), entwicklungsParameterFuer(gameState));
   return skalierePositiv(
-    verteileLeistung(new Map([[disziplinId, einheit]]), faktor),
+    verteileLeistung(new Map([[disziplinId, einheit]]), matrixStandFuer(gameState), faktor),
     kaderTrainingFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId),
     kaderSymmetrieFaktorFuer(gameState, player.id, matchdayId) * wachstumsQuelleFuer(gameState, "leistung", matchdayId),
   );

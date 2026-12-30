@@ -45,25 +45,25 @@ const kurz = (roleId: string, k: number) => roleId.replace(`battlefield-${k}-`, 
 
 describe("Battlefield: eigene Rollenzusammensetzung je Kadergroesse", () => {
   it.each(KS)("k=%i hat die festgelegte Zusammensetzung, k verschiedene Rollen", (k) => {
-    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k);
+    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k, "alt");
     expect(rollen.map((r) => kurz(r.roleId, k))).toEqual(ERWARTET[k]);
     expect(new Set(rollen.map((r) => r.roleId)).size).toBe(k);
   });
 
   it("bei 2 Spielern stehen weder Commander noch Spotter auf dem Platz (vorher: genau diese zwei)", () => {
-    const ids = resolveSlotRolesForDiscipline("battlefield", "Battlefield", 2).map((r) => kurz(r.roleId, 2));
+    const ids = resolveSlotRolesForDiscipline("battlefield", "Battlefield", 2, "alt").map((r) => kurz(r.roleId, 2));
     expect(ids).not.toContain("commander");
     expect(ids).not.toContain("spotter");
   });
 
   it("bei 6 Spielern stehen alle sechs Battlefield-Rollen auf dem Platz", () => {
-    const ids = resolveSlotRolesForDiscipline("battlefield", "Battlefield", 6).map((r) => kurz(r.roleId, 6));
+    const ids = resolveSlotRolesForDiscipline("battlefield", "Battlefield", 6, "alt").map((r) => kurz(r.roleId, 6));
     expect([...ids].sort()).toEqual(["commander", "disruptor", "fieldcontrol", "moraleanchor", "siegecore", "spotter"]);
   });
 
   it.each(KS)("k=%i: der Mittelwert der Slot-Profile ist exakt die Matrix (die Gewichte passen)", (k) => {
-    const basis = resolveDisciplineWeightProfile("battlefield");
-    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k);
+    const basis = resolveDisciplineWeightProfile("battlefield", "alt");
+    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k, "alt");
     for (const [attribut, gewicht] of Object.entries(basis)) {
       if (!gewicht) continue;
       const mittel = rollen.reduce((s, r) => s + ((r.slotWeightProfile as Record<string, number>)[attribut] ?? 0), 0) / k;
@@ -72,8 +72,8 @@ describe("Battlefield: eigene Rollenzusammensetzung je Kadergroesse", () => {
   });
 
   it.each(KS)("k=%i: jeder Slot ist ein echtes Profil (kein Attribut negativ, Fokusattribute ueber der Matrix)", (k) => {
-    const basis = resolveDisciplineWeightProfile("battlefield") as Record<string, number>;
-    for (const rolle of resolveSlotRolesForDiscipline("battlefield", "Battlefield", k)) {
+    const basis = resolveDisciplineWeightProfile("battlefield", "alt") as Record<string, number>;
+    for (const rolle of resolveSlotRolesForDiscipline("battlefield", "Battlefield", k, "alt")) {
       const profil = rolle.slotWeightProfile as Record<string, number>;
       for (const wert of Object.values(profil)) expect(wert).toBeGreaterThanOrEqual(0);
       expect(profil[rolle.majorPositiveAttribute]).toBeGreaterThan(basis[rolle.majorPositiveAttribute]! - 0.01);
@@ -81,7 +81,7 @@ describe("Battlefield: eigene Rollenzusammensetzung je Kadergroesse", () => {
   });
 
   it.each(KS)("k=%i: resolveSlotRoleShortId folgt mit Kadergroesse derselben Reihenfolge wie die Aufstellung", (k) => {
-    const lang = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k).map((r) => kurz(r.roleId, k));
+    const lang = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k, "alt").map((r) => kurz(r.roleId, k));
     const kurzIds = Array.from({ length: k }, (_, i) => resolveSlotRoleShortId("battlefield", null, i, k));
     expect(kurzIds).toEqual(lang);
     expect(resolveSlotRoleShortIdsForSlotCount("battlefield", null, k)).toEqual(lang);
@@ -97,9 +97,9 @@ describe("Battlefield: eigene Rollenzusammensetzung je Kadergroesse", () => {
     expect(hasSlotCountSpecificRoles("battlefield", null)).toBe(true);
     for (const d of ["tdm", "mini-dm", "hockey", "basketball", "football"]) {
       expect(hasSlotCountSpecificRoles(d, null)).toBe(false);
-      const sechs = resolveSlotRolesForDiscipline(d, d, 6).map((r) => r.roleId.replace(`${d}-6-`, ""));
+      const sechs = resolveSlotRolesForDiscipline(d, d, 6, "alt").map((r) => r.roleId.replace(`${d}-6-`, ""));
       for (const k of KS) {
-        const rollen = resolveSlotRolesForDiscipline(d, d, k).map((r) => r.roleId.replace(`${d}-${k}-`, ""));
+        const rollen = resolveSlotRolesForDiscipline(d, d, k, "alt").map((r) => r.roleId.replace(`${d}-${k}-`, ""));
         expect(rollen).toEqual(sechs.slice(0, k));
         for (let i = 0; i < k; i++) {
           expect(resolveSlotRoleShortId(d, null, i, k)).toBe(resolveSlotRoleShortId(d, null, i));
@@ -107,8 +107,8 @@ describe("Battlefield: eigene Rollenzusammensetzung je Kadergroesse", () => {
       }
     }
     // Hockeys Torwart-Regel haengt an slice(0, k): bei 2 kein Torwart, ab 3 immer.
-    expect(resolveSlotRolesForDiscipline("hockey", "hockey", 2).some((r) => r.roleId.endsWith("goaltender"))).toBe(false);
-    expect(resolveSlotRolesForDiscipline("hockey", "hockey", 3).some((r) => r.roleId.endsWith("goaltender"))).toBe(true);
+    expect(resolveSlotRolesForDiscipline("hockey", "hockey", 2, "alt").some((r) => r.roleId.endsWith("goaltender"))).toBe(false);
+    expect(resolveSlotRolesForDiscipline("hockey", "hockey", 3, "alt").some((r) => r.roleId.endsWith("goaltender"))).toBe(true);
   });
 });
 
@@ -128,7 +128,7 @@ describe("Battlefield: der Motor spielt dieselben Rollen (BATTLEFIELD_SLOTS_JE_K
   it.each(KS)("k=%i: dieselben Rollen-Ids in derselben Reihenfolge und dieselben Profile wie die Aufstellung", (k) => {
     const kBlock = block.slice(block.indexOf(`    ${k}:[`), k < 6 ? block.indexOf(`    ${k + 1}:[`) : undefined);
     const eintraege = [...kBlock.matchAll(/\{id:"([a-z]+)".*?profil:\{([^}]*)\}\}/g)];
-    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k);
+    const rollen = resolveSlotRolesForDiscipline("battlefield", "Battlefield", k, "alt");
     expect(eintraege.map((m) => m[1])).toEqual(rollen.map((r) => kurz(r.roleId, k)));
     eintraege.forEach((m, i) => {
       const profil = Object.fromEntries(m[2]!.split(",").map((p) => p.split(":")).map(([a, v]) => [a, Number(v)]));

@@ -124,7 +124,7 @@ export function SkipDialog({ k, onZu, onWahl }: { k: DraftKontext; onZu: () => v
           <div className="sopt">
             <em>Variante B</em>
             <h3>Auto-Draft: mein GM pickt für mich</h3>
-            <p>Dein Team bleibt in der Reihenfolge. Dein GM pickt nach <b>Bedarf und Kasse</b> und hält die Pflichtplätze frei.</p>
+            <p>Dein Team bleibt in der Reihenfolge. Dein GM pickt nach <b>Bedarf und Kasse</b> und hält die Pflichtplätze frei.{k.ansicht.mein?.autoDraftRest ? <> Mindestens <b data-testid="draft-skip-rest">{k.ansicht.mein.autoDraftRest.toLocaleString("de-DE", { maximumFractionDigits: 0 })} C</b> Transferbudget lässt er für spätere Käufe frei.</> : null}</p>
             <ul><li><i>+</i>du bist sofort drin und spielbereit</li><li><i>+</i>dein Team pickt an seinem Platz, nicht aus dem Rest</li><li className="m"><i>−</i>du entscheidest nicht selbst; nachverpflichten geht danach am Markt</li></ul>
             <button type="button" className="knopf haupt" onClick={() => onWahl("B")} data-testid="draft-skip-b">Auto-Draft starten</button>
           </div>

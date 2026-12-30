@@ -76,7 +76,7 @@ const zielKontext = baueTrainingsZielKontext(basis);
 const ziele = new Map(kader.map((e) => [e.player.id, bestimmeTrainingsZiel(zielKontext, e.player)] as const));
 const routeVon = (player: Player) => {
   const ziel = ziele.get(player.id)?.ziel;
-  return ziel ? routeFuerProfil(trainingsProfilFuerZiel(ziel)) : null;
+  return ziel ? routeFuerProfil(trainingsProfilFuerZiel(ziel, "alt")) : null;
 };
 
 function netto(g: GameState, player: Player): number {

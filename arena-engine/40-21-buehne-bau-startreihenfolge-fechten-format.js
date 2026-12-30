@@ -115,7 +115,7 @@
     hebenLetzteAktivNr=null; hebenBauchbindeSeitMs=0; hebenBauchbindeBisMs=0;
     hebenZwischenstandGezeigt.clear(); hebenZwischenstandDuell=null; hebenZwischenstandSeitMs=0; hebenZwischenstandBisMs=0;
     hebenKreideKnallBisT=-Infinity;
-    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
+    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null; SEIL=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
     duellQueueNacheinander=false; schachRemisPlan=null; schachWellen=null;
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
@@ -147,7 +147,7 @@
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -407,6 +407,7 @@
     // (docs/design/gewichtheben-sandsack-wegc-parallel-stationen-05-10.md), s. baueSandsackParallel().
     // DIE SCHICHT (29.11.): Aufstellungs-Slot je Spieler fuer die Solo-Duelle (Slot i gegen Slot i), nur im Schicht-Format.
     if(art.heben&&ghSandsackFlag()===10)[mineGeordnet,gegnerGeordnet].forEach((arr,side)=>arr.forEach((p,i)=>{ const t=TEILNEHMER.find(x=>x.side===side&&x.n===p.n); if(t)t.schichtSlot=i; }));
+    if(art.heben&&ghSeilGewaehlt()){ baueSeil(art,mine,gegner); return; }
     if(art.heben&&ghSandsackFlag()>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }

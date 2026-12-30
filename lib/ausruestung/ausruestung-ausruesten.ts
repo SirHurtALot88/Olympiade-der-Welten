@@ -15,6 +15,7 @@ import { ausruestungRegelFuer, naechsterOffenerSpieltag } from "@/lib/ausruestun
 import { wirkungAusTeilen } from "@/lib/ausruestung/ausruestung-wirkung";
 import type { Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
 import { getMatchdayScoringProgress, getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export const PLAETZE_JE_SPIELER = 2;
 export type Platz = 0 | 1;
@@ -338,14 +339,14 @@ export function automatischAusruesten(gameState: GameState, teamId: string, opts
       if (!imKader(aktuell, teamId, pid)) continue;
       const getragen = teileVon(t, pid);
       const jetzt = getragen.filter((x): x is Teil => !!x);
-      const summeJetzt = disz.reduce((s, d) => s + wirkungAusTeilen(jetzt, d, regel).eignungDelta, 0);
+      const summeJetzt = disz.reduce((s, d) => s + wirkungAusTeilen(jetzt, d, regel, false, matrixStandFuer(gameState)).eignungDelta, 0);
       for (const platz of [0, 1] as const) {
         if (getragen[platz]) continue;
         const anderes = getragen[platz === 0 ? 1 : 0];
         for (const teil of teile) {
           if (anderes && anderes.familie === teil.familie) continue;
           const mit = [...jetzt, teil];
-          const gewinn = disz.reduce((s, d) => s + wirkungAusTeilen(mit, d, regel).eignungDelta, 0) - summeJetzt;
+          const gewinn = disz.reduce((s, d) => s + wirkungAusTeilen(mit, d, regel, false, matrixStandFuer(gameState)).eignungDelta, 0) - summeJetzt;
           if (gewinn < 0.05) continue;
           if (!beste || gewinn > beste.gewinn + 1e-9 || (Math.abs(gewinn - beste.gewinn) <= 1e-9 && teil.id < beste.teil.id)) beste = { gewinn, teil, pid, platz };
         }

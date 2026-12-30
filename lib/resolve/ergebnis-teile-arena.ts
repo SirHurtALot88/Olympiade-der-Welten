@@ -11,6 +11,7 @@ import { berechneSlotAufschlag, resolveSlotRolesForDiscipline } from "@/lib/line
 import { buildFormMoralMultipliers, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
 import { schliesseErgebnisTeile, type ErgebnisTeile, type ErgebnisTeileSpieler } from "@/lib/resolve/ergebnis-teile";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type ArenaTeileEintrag = { playerId: string; slotIndex: number; injuryApplied?: boolean; mutatorHits?: number | null };
 
@@ -30,7 +31,7 @@ export function baueErgebnisTeileArena(input: {
   try {
     const formMoral = isFormMoralEnabled() ? buildFormMoralMultipliers(gameState, teamId) : null;
     const disziplinName = (gameState.disciplines ?? []).find((d) => d.id === disciplineId)?.name ?? null;
-    const rollen = resolveSlotRolesForDiscipline(disciplineId, disziplinName, input.plaetze);
+    const rollen = resolveSlotRolesForDiscipline(disciplineId, disziplinName, input.plaetze, matrixStandFuer(gameState));
     const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
     const eintragVon = new Map(input.eintraege.map((e) => [e.playerId, e] as const));
     const verletzt = input.eintraege.filter((e) => e.injuryApplied).map((e) => e.playerId);

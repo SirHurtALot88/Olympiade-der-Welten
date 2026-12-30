@@ -33,6 +33,7 @@ import {
   buildStaffelWechselPaarBonusByNehmer,
   STAFFEL_DISCIPLINE_ID,
 } from "@/lib/season/staffel-wechsel-paar-bonus-service";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * DAS ROHR VON DER AUFSTELLUNG ZUR ARENA.
@@ -265,7 +266,7 @@ export function buildArenaAufstellung(
     aufstellung[name] = { d: eintrag.disciplineId, slot };
     if (duellPaarungGilt(gameState, eintrag.disciplineId, matchdayId)) {
       const spieler = spielerVonId.get(spielerId);
-      const rolle = resolveSlotRolesForDiscipline(eintrag.disciplineId, null, kadergroesseVon(eintrag.disciplineId, eintrag.disciplineSide))[eintrag.slotIndex] ?? null;
+      const rolle = resolveSlotRolesForDiscipline(eintrag.disciplineId, null, kadergroesseVon(eintrag.disciplineId, eintrag.disciplineSide), matrixStandFuer(gameState))[eintrag.slotIndex] ?? null;
       const staerke = spieler
         ? eignungImSlot({ disciplineId: eintrag.disciplineId, player: spieler, stats: attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats, role: rolle }).eignung
         : null;

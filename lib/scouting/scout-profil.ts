@@ -26,6 +26,7 @@ import { disziplinAttribute } from "@/lib/scouting/scout-kraft";
 import { scoutPotenzialRechenwert } from "@/lib/scouting/scout-potenzial-wert";
 import { SCOUT_ACHSEN_DISZIPLINEN } from "@/lib/scouting/scout-sicht";
 import { spielerSpannen, type Spanne } from "@/lib/scouting/scout-spanne";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export const SCOUT_PROFIL_ALTER: ReadonlyArray<{ id: ScoutProfilAlter; label: string; von: number; bis: number }> = [
   { id: "u21", label: "U21", von: 0, bis: 20 },
@@ -151,7 +152,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
     const disziplinWerte = { ...(player.disciplineRatings ?? {}), ...(player.currentDisciplineValues ?? {}) };
     const achsen = Object.fromEntries(achsenDisziplinen.map(([achse, disziplinIds]) => [achse, { wert: player.coreStats?.[achse] ?? null, disziplinIds }]));
     const staerke = skala?.jeSpieler.get(player.id) ?? null;
-    const spannen = spielerSpannen({ playerId: player.id, saat, wissen: {}, disziplinen: disziplinWerte, staerke, achsen });
+    const spannen = spielerSpannen({ playerId: player.id, saat, wissen: {}, matrixStand: matrixStandFuer(gameState), disziplinen: disziplinWerte, staerke, achsen });
     let potenzialMitte: number | null | undefined;
     // Marktwert, Gehalt, Fit und Söldner-Zug erst bei Bedarf: je Lauf werden sie nur für einen Teil des Felds gefragt, das Gehalt oft gar nicht.
     let mw: number | undefined;
@@ -165,7 +166,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
       get potenzial() {
         if (potenzialMitte === undefined) {
           const wahr = gemerktesPotenzial(gameState, player);
-          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat, wissen: {}, disziplinen: {}, staerke, potenzial: wahr }).potenzial);
+          potenzialMitte = wahr == null ? null : mitte(spielerSpannen({ playerId: player.id, saat, wissen: {}, matrixStand: matrixStandFuer(gameState), disziplinen: {}, staerke, potenzial: wahr }).potenzial);
         }
         return potenzialMitte;
       },
@@ -290,5 +291,5 @@ export function profilFokusAttribute(gameState: GameState, profil: ScoutProfilSu
     ...(profil.disziplinen ?? []),
     ...gameState.disciplines.filter((d) => (profil.bereiche ?? []).some((a) => SCOUT_ACHSEN_DISZIPLINEN[a] === d.category)).map((d) => d.id),
   ];
-  return [...new Set(ids.flatMap((id) => disziplinAttribute(id)))];
+  return [...new Set(ids.flatMap((id) => disziplinAttribute(id, matrixStandFuer(gameState))))];
 }

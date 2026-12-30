@@ -93,12 +93,12 @@ const slotRoleByKey = new Map(
     const d1Roles = resolveSlotRolesForDiscipline(
       typedContext.matchdayContract?.discipline1?.disciplineId ?? null,
       typedContext.matchdayContract?.discipline1?.displayName ?? null,
-      typedContext.matchdayContract?.discipline1?.requiredPlayers ?? null,
+      typedContext.matchdayContract?.discipline1?.requiredPlayers ?? null, "alt",
     );
     const d2Roles = resolveSlotRolesForDiscipline(
       typedContext.matchdayContract?.discipline2?.disciplineId ?? null,
       typedContext.matchdayContract?.discipline2?.displayName ?? null,
-      typedContext.matchdayContract?.discipline2?.requiredPlayers ?? null,
+      typedContext.matchdayContract?.discipline2?.requiredPlayers ?? null, "alt",
     );
     const role = slot.disciplineSide === "d1" ? d1Roles[slot.slotIndex] ?? null : d2Roles[slot.slotIndex] ?? null;
     return [slot.key, role] as const;

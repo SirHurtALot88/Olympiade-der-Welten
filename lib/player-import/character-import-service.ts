@@ -210,6 +210,7 @@ function materializeStatsPlayerFromBrief(
     leaguePlayers.some((player) => player.id === playerId)
       ? leaguePlayers.map((player) => (player.id === playerId ? { ...player, ...draftPlayer } : player))
       : [...leaguePlayers, { ...draftPlayer, marketValue: 0, salaryDemand: 0, displayMarketValue: 0, displaySalary: 0 }],
+    "alt",
   ).find((player) => player.id === playerId);
 
   if (!ranked) {

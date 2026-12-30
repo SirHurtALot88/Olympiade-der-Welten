@@ -75,11 +75,14 @@ import { ispyRuheFuer, ispyRuheUmschlag } from "@/lib/resolve/ispy-ruhe";
 import { ispyGemeinsamFuer, ispyGemeinsamUmschlag } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeFuer, fechtenPlankeUmschlag } from "@/lib/resolve/fechten-planke";
 import { spurtTackleNaeheFuer, spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnFuer, spurtDraengelnUmschlag } from "@/lib/resolve/spurt-draengeln";
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
+import { eingriffeRegelFuer, eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer, charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type ClimbingFormat = "standard" | "canyon";
 
@@ -204,6 +207,8 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
 export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
+  /** MATRIX-STAND (30.12., lib/player-generator/matrix-stand.ts): nur neue Spiele, nur TDM, Gewichtheben, "alle". */
+  matrixStand?: "speed-tdm";
   /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
   arenaKern?: "alt";
   /** TDM-FORMAT (13.12., lib/resolve/tdm-format.ts, P7): nur der Rueckweg "serie" (das Best of 3) reist mit; ohne Feld rechnet der Motor das Respawn-Format. Nur TDM und "alle". */
@@ -279,8 +284,11 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
   sozialBaustein?: "neu";
   charakter?: "neu";
+  eingriffe?: "neu";
   /** Alle neun Charakterwerte (30.12.), nur zusammen mit `charakter`. */
   charakterNeun?: "neu";
+  /** ZURUF_WIRKUNG (30.12.): spuerbare Folgen der Zurufe; nur zusammen mit `eingriffe`. */
+  zurufWirkung?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -298,6 +306,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   spurtFormat?: SpurtFormat;
   /** SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur die neue Regel reist mit; ohne Feld tackelt der Spurt wie vorher (bis 7 m und 1,6 Spuren). */
   spurtTackleNaehe?: "nah";
+  spurtDraengeln?: "ja";
   /** DIRTY_SPORT (27.12., lib/resolve/dirty-sport.ts): nur fuer angeschlossene Disziplinen neuer Spiele; fehlt sonst. */
   dirtySport?: "neu";
   streitZeit?: "neu";
@@ -310,7 +319,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
-  gewichthebenFormat?: "schicht";
+  gewichthebenFormat?: "schicht" | "seil";
 };
 
 export function arenaFormatByDisciplineId(
@@ -343,11 +352,13 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
+    Parameters<typeof spurtDraengelnFuer>[0] &
     Parameters<typeof basketballReboundFuer>[0] &
     Parameters<typeof ispyRuheFuer>[0] &
     Parameters<typeof ispyGemeinsamFuer>[0] &
     Parameters<typeof takeshiPoolFuer>[0] &
     Parameters<typeof sozialBausteinFuer>[0] &
+    Parameters<typeof eingriffeRegelFuer>[0] &
     Parameters<typeof charakterAnweisungenFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
@@ -356,7 +367,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
-    Parameters<typeof battlefieldBundFuer>[0],
+    Parameters<typeof battlefieldBundFuer>[0] &
+    Parameters<typeof matrixStandFuer>[0],
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
@@ -418,16 +430,22 @@ export function arenaFormatByDisciplineId(
   // CHARAKTER UND ANWEISUNGEN (23.12.): nur TDM, Zeitfahren (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const charakter = charakterAnweisungenUmschlag(gameState, disziplin, matchdayId);
   const mitCharakter = charakter.charakter ? { ...(mitBund ?? {}), ...charakter } : mitBund;
+  // ZURUFE (30.12.): nur Zeitfahren (und "alle"); nur die neue Regel reist mit.
+  const eingriffe = eingriffeUmschlag(gameState, disziplin, matchdayId);
+  const mitEingriffe = eingriffe.eingriffe ? { ...(mitCharakter ?? {}), ...eingriffe } : mitCharakter;
   // DIRTY_SPORT (27.12.): nur angeschlossene Disziplinen; ohne Feld bleibt der Umschlag wie vorher.
   const dirty = dirtySportUmschlag(gameState, disziplin, matchdayId);
-  const mitDirty = dirty.dirtySport ? { ...(mitCharakter ?? {}), ...dirty } : mitCharakter;
+  const mitDirty = dirty.dirtySport ? { ...(mitEingriffe ?? {}), ...dirty } : mitEingriffe;
   // STREIT_ZEIT (28.12.): nur Wettessen; ohne Feld bleibt der Umschlag wie vorher.
   const streit = streitZeitUmschlag(gameState, disziplin, matchdayId);
   const mitStreit = streit.streitZeit ? { ...(mitDirty ?? {}), ...streit } : mitDirty;
   const gerichte = wettessenGerichteUmschlag(gameState, disziplin, matchdayId);
   const mitGerichten = gerichte.wettessenGerichte ? { ...(mitStreit ?? {}), ...gerichte } : mitStreit;
   const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
-  return koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
+  const mitKoennen = koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
+  // MATRIX-STAND (30.12.): nur TDM, Gewichtheben (und "alle"); nur der neue Stand reist mit, ohne Feld rechnet der Motor die offizielle Matrix.
+  const matrix = disziplin === "tdm" || disziplin === "gewichtheben" || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
+  return matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);
@@ -490,7 +508,7 @@ function arenaFormatOhneModus(
   if (disziplin === "spurt") {
     const spurt = spurtFormatUmschlag(gameState, matchdayId);
     // SPIELZEIT-REGEL (30.11.): Hatz haengt an der Regel, auch wenn der Motor das Format ohne Ziehung per Hash waehlt -- sie reist immer mit.
-    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
+    return { ...(spurt.spurtFormat ? spurt : {}), ...spurtTackleNaeheUmschlag(gameState, matchdayId), ...spurtDraengelnUmschlag(gameState, matchdayId), ...spielzeitUmschlag(gameState, matchdayId, disziplin) };
   }
   if (disziplin === "alle") {
     return {
@@ -520,6 +538,7 @@ function arenaFormatOhneModus(
       ...spielzeitUmschlagAlle(gameState, matchdayId),
       ...spurtFormatUmschlag(gameState, matchdayId),
       ...spurtTackleNaeheUmschlag(gameState, matchdayId),
+      ...spurtDraengelnUmschlag(gameState, matchdayId),
     };
   }
   return undefined;

@@ -243,7 +243,7 @@ describe("Buchung = Vorschau (eine Formel)", () => {
   });
 
   it("ein resistenter Spieler trägt einen harten Platz leichter als ein schwacher", () => {
-    const roles = resolveSlotRolesForDiscipline("mini-dm", "mini-dm", 5);
+    const roles = resolveSlotRolesForDiscipline("mini-dm", "mini-dm", 5, "alt");
     const hart = roles.find((r) => r.fatigueProfile === "high")!;
     const last = (resistenz: number) =>
       berechneEinsatzLast({ regel: "v2", altGrundlast: 16, traitMultiplikator: 1, einsatzMultiplikator: 1, slot: { stufe: hart.fatigueProfile, resistenz } });
@@ -325,7 +325,7 @@ describe("KI-Platzwahl", () => {
     let pwKi = 0;
     let pwL = 0;
     for (const [disziplin, n] of [["mini-dm", 5], ["basketball", 3], ["hockey", 6], ["tdm", 4]] as const) {
-      const roles = resolveSlotRolesForDiscipline(disziplin, disziplin, n);
+      const roles = resolveSlotRolesForDiscipline(disziplin, disziplin, n, "alt");
       for (let t = 0; t < 32; t += 1) {
         const spieler = liga.rosters
           .filter((r) => r.teamId === `T-${t}`)
@@ -339,9 +339,9 @@ describe("KI-Platzwahl", () => {
             },
             { pw: 0, last: 0 },
           );
-        const pw = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16, lastGewicht: 0 }));
-        const ki = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16 }));
-        const nurLast = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16, lastGewicht: 1000 }));
+        const pw = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16, lastGewicht: 0, matrixStand: "alt" }));
+        const ki = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16, matrixStand: "alt" }));
+        const nurLast = summe(ordneSpielerAufPlaetze({ disciplineId: disziplin, slotCount: n, spieler, altGrundlast: 16, lastGewicht: 1000, matrixStand: "alt" }));
         lastPw += pw.last;
         lastKi += ki.last;
         lastL += nurLast.last;
@@ -408,14 +408,14 @@ describe("KI-Platzwahl", () => {
         disciplineName: disziplin === "basketball" ? "Basketball" : "Mini DM",
         slotCount: 3,
         altGrundlast: 16,
-        spieler: a.map((id) => ({ playerId: id, attributeStats: k1.rosterPlayers.find((p) => p.id === id)!.attributeStats, lastFaktor: 1 })),
+        spieler: a.map((id) => ({ playerId: id, attributeStats: k1.rosterPlayers.find((p) => p.id === id)!.attributeStats, lastFaktor: 1 })), matrixStand: "alt",
       });
       expect(n).toEqual(erwartet);
     }
   });
 
   it("der Platzwert bleibt bestimmend: die Last wiegt 0,25 Punkte Platzwert je Lastpunkt", () => {
-    const role = resolveSlotRolesForDiscipline("basketball", "basketball", 3)[0]!;
+    const role = resolveSlotRolesForDiscipline("basketball", "basketball", 3, "alt")[0]!;
     const a = kiPlatzwert({ role, spieler: { playerId: "a", attributeStats: null, lastFaktor: 1 }, altGrundlast: 16 });
     expect(a.wert).toBeCloseTo(a.rollenAufschlag - 0.25 * a.last, 9);
   });

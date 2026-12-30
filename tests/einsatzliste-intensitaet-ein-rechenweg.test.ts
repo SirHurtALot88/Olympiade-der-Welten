@@ -37,7 +37,7 @@ const rosterCardByActivePlayerId = new Map(rosterCards.filter((p) => Boolean(p.a
 const slotRoleByKey = new Map(
   slots.map((slot) => {
     const d = slot.disciplineSide === "d1" ? typedContext.matchdayContract?.discipline1 : typedContext.matchdayContract?.discipline2;
-    const rollen = resolveSlotRolesForDiscipline(d?.disciplineId ?? null, d?.displayName ?? null, d?.requiredPlayers ?? null);
+    const rollen = resolveSlotRolesForDiscipline(d?.disciplineId ?? null, d?.displayName ?? null, d?.requiredPlayers ?? null, "alt");
     return [slot.key, rollen[slot.slotIndex] ?? null] as const;
   }),
 );

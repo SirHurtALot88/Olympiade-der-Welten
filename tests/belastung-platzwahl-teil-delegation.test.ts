@@ -17,18 +17,18 @@ describe("KI-Platzwahl mit echten Platznummern", () => {
   const drei = [spieler("a", 90), spieler("b", 20), spieler("c", 55)];
 
   it("ohne Platznummern = Plätze 0..n-1 (bisheriges Verhalten)", () => {
-    const ohne = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei });
-    const mit = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, platzNummern: [0, 1, 2] });
+    const ohne = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, matrixStand: "alt" });
+    const mit = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, platzNummern: [0, 1, 2], matrixStand: "alt" });
     expect(mit).toEqual(ohne);
   });
 
   it("liefert eine Permutation der KI-Spieler, auch für hintere Plätze einer vollen Aufstellung", () => {
-    const res = ordneSpielerAufPlaetze({ ...basis, slotCount: 6, spieler: drei, platzNummern: [3, 4, 5] });
+    const res = ordneSpielerAufPlaetze({ ...basis, slotCount: 6, spieler: drei, platzNummern: [3, 4, 5], matrixStand: "alt" });
     expect([...res].sort()).toEqual(["a", "b", "c"]);
   });
 
   it("falsche Länge der Platznummern fällt auf 0..n-1 zurück", () => {
-    const ohne = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei });
-    expect(ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, platzNummern: [4] })).toEqual(ohne);
+    const ohne = ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, matrixStand: "alt" });
+    expect(ordneSpielerAufPlaetze({ ...basis, slotCount: 3, spieler: drei, platzNummern: [4], matrixStand: "alt" })).toEqual(ohne);
   });
 });

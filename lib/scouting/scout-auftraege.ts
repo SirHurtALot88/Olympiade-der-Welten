@@ -86,6 +86,7 @@ import { getEffectiveScoutingLevel, getPlayerRevealConfidence, getScoutingOffice
 import { scoutDuellSicherheit } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufe, scoutSichtStempel, scoutWissenSicherheit } from "@/lib/scouting/scout-wissen";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 const ACHSEN: readonly ScoutAuftragAchse[] = ["pow", "spe", "men", "soc"];
 const ATTRIBUTE: readonly ScoutAttributName[] = [
@@ -628,13 +629,13 @@ export function scoutZielAnzeigen(gameState: GameState, teamId: string, auftrag:
 }
 
 /** Unter den Scouting-Spannen (Regel `scoutSpannen`): das Attribut-Wissen dieses Teams, ohne Büro; `null` = alte Bereiche. */
-type SpannenWissen = { saat: string; wissen: AttributWissen } | null;
+type SpannenWissen = { saat: string; wissen: AttributWissen; matrixStand: MatrixStand } | null;
 
 function spannenWissen(gameState: GameState, teamId: string, playerId: string, sicherheit: number): SpannenWissen {
   if (isScoutingNebelAus(gameState) || !scoutNurSpannen(gameState, teamId, playerId)) return null;
   const prozent = Math.max(sicherheit, scoutWissenProzentFuer(gameState, teamId, playerId));
   const saat = mitSpannenSaat(gameState, teamId);
-  return { saat, wissen: attributWissenFuerAnteil(prozent, playerId, saat) };
+  return { saat, wissen: attributWissenFuerAnteil(prozent, playerId, saat), matrixStand: matrixStandFuer(gameState) };
 }
 
 /** Der gezeigte Bereich eines Ziels: unter den Spannen dieselbe Rechnung wie in Profil und Markt. */
@@ -642,7 +643,7 @@ function zielBereich(player: Player, ziel: VerdecktesZiel, stufe: number, nebelA
   if (!spannen) return sichtbarerBereich(wahrerWert(player, ziel), stufe, nebelAus);
   if (ziel.art === "disziplin") {
     const wert = player.currentDisciplineValues?.[ziel.schluessel] ?? wahrerWert(player, ziel);
-    return disziplinSpanne({ playerId: player.id, saat: spannen.saat, disziplinId: ziel.schluessel, wert, wissen: spannen.wissen });
+    return disziplinSpanne({ playerId: player.id, saat: spannen.saat, disziplinId: ziel.schluessel, wert, wissen: spannen.wissen, matrixStand: spannen.matrixStand });
   }
   const attribut = ziel.schluessel as PlayerGeneratorAttributeKey;
   const spanne = attributSpanne({ playerId: player.id, saat: spannen.saat, attribut, wert: wahrerWert(player, ziel), stand: spannen.wissen[attribut] ?? "unbekannt" });
@@ -997,8 +998,8 @@ function nachEindruck(spieler: readonly Player[], bereich: ScoutAuftragBereich, 
 }
 
 /** Welche Attribute ein Profil zuerst ansehen will: die seiner gesuchten Stärken und Disziplinen. */
-function profilAttribute(ziele: readonly VerdecktesZiel[]): PlayerGeneratorAttributeKey[] {
-  const attribute = ziele.flatMap((ziel) => (ziel.art === "attribut" ? [ziel.schluessel as PlayerGeneratorAttributeKey] : disziplinAttribute(ziel.schluessel)));
+function profilAttribute(ziele: readonly VerdecktesZiel[], stand: MatrixStand): PlayerGeneratorAttributeKey[] {
+  const attribute = ziele.flatMap((ziel) => (ziel.art === "attribut" ? [ziel.schluessel as PlayerGeneratorAttributeKey] : disziplinAttribute(ziel.schluessel, stand)));
   return [...new Set(attribute)];
 }
 
@@ -1048,7 +1049,7 @@ function laufeScoutKraft(gameState: GameState, optionen: ScoutAuftragLaufOptione
             kandidaten: auftrag.filter.profil
               ? profilReihenfolge(kontext.profilFeld(), auftrag.filter.profil, feld).map((p) => p.id)
               : nachEindruck(feld, bereich, ziele, sicht, lore),
-            zuerst: auftrag.filter.profil ? profilFokusAttribute(gameState, auftrag.filter.profil) : profilAttribute(ziele),
+            zuerst: auftrag.filter.profil ? profilFokusAttribute(gameState, auftrag.filter.profil) : profilAttribute(ziele, matrixStandFuer(gameState)),
             funde: auftrag.funde.map((f) => f.playerId),
           },
         },

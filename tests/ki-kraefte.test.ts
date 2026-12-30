@@ -94,14 +94,14 @@ describe("kiKraefte: der Müde wird auf den leichten Platz umgestellt", () => {
       spieler: [
         { playerId: "frisch", attributeStats: attribute, lastFaktor: 1 },
         { playerId: "muede", attributeStats: attribute, lastFaktor: 1 },
-      ],
+      ], matrixStand: "alt",
     });
     const mit = ordneSpielerAufPlaetze({
       ...eingabe,
       spieler: [
         { playerId: "frisch", attributeStats: attribute, lastFaktor: 1, lastKosten: kiRisikoKosten({ ...basis, heute: 0, vorschau: [] }) },
         { playerId: "muede", attributeStats: attribute, lastFaktor: 1, lastKosten: kiRisikoKosten(basis) },
-      ],
+      ], matrixStand: "alt",
     });
     expect(mit[0]).toBe("muede");
     expect(ohne[0]).toBe("frisch");

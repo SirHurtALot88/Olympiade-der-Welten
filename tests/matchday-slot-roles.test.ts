@@ -11,7 +11,7 @@ import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engi
 
 describe("matchday slot roles", () => {
   it("loads the expected roles for Fechten", () => {
-    const roles = resolveSlotRolesForDiscipline("fechten", "Fechten", 5);
+    const roles = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt");
 
     expect(roles).toHaveLength(5);
     expect(roles.map((role) => role.label)).toEqual([
@@ -24,14 +24,14 @@ describe("matchday slot roles", () => {
   });
 
   it("loads the expected roles for Mini DM", () => {
-    const roles = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2);
+    const roles = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt");
 
     expect(roles).toHaveLength(2);
     expect(roles.map((role) => role.label)).toEqual(["Frontliner", "Finisher"]);
   });
 
   it("defines two positive attributes and one strain attribute per role", () => {
-    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[0];
+    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[0];
 
     expect(role.majorPositiveAttribute).toBe("dexterity");
     expect(role.minorPositiveAttribute).toBe("speed");
@@ -39,7 +39,7 @@ describe("matchday slot roles", () => {
   });
 
   it("builds projected range from base, role, intensity and fatigue", () => {
-    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[0];
+    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[0];
     const projected = calculateMatchdayProjectedPreview({
       baseScore: 65,
       role,
@@ -77,7 +77,7 @@ describe("matchday slot roles", () => {
   });
 
   it("push raises score and fatigue while conserve lowers both", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const shared = {
       baseScore: 60,
       role,
@@ -111,7 +111,7 @@ describe("matchday slot roles", () => {
   });
 
   it("warns for high fatigue push situations", () => {
-    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[1];
+    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[1];
     const projected = calculateMatchdayProjectedPreview({
       baseScore: 58,
       role,
@@ -140,7 +140,7 @@ describe("matchday slot roles", () => {
   });
 
   it("maps fatigue 16 to -5 percent performance", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const projected = calculateMatchdayProjectedPreview({
       baseScore: 80,
       role,
@@ -166,7 +166,7 @@ describe("matchday slot roles", () => {
   });
 
   it("maps fatigue 32 to -10 percent performance", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const projected = calculateMatchdayProjectedPreview({
       baseScore: 80,
       role,
@@ -192,7 +192,7 @@ describe("matchday slot roles", () => {
   });
 
   it("safe lowers output and fatigue versus normal", () => {
-    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[3];
+    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[3];
     const shared = {
       baseScore: 64,
       role,
@@ -222,7 +222,7 @@ describe("matchday slot roles", () => {
   });
 
   it("low strain attribute increases fatigue warning pressure", () => {
-    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[1];
+    const role = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[1];
     const lowStrain = calculateMatchdayProjectedPreview({
       baseScore: 58,
       role,
@@ -269,8 +269,8 @@ describe("matchday slot roles", () => {
   });
 
   it("role fatigue profile changes fatigue gain", () => {
-    const frontliner = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
-    const technician = resolveSlotRolesForDiscipline("fechten", "Fechten", 5)[3];
+    const frontliner = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
+    const technician = resolveSlotRolesForDiscipline("fechten", "Fechten", 5, "alt")[3];
     const attributeStats = {
       power: 65,
       health: 65,
@@ -313,7 +313,7 @@ describe("matchday slot roles", () => {
   });
 
   it("makes push more expensive on large disciplines than on small ones", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const shared = {
       baseScore: 66,
       role,
@@ -343,7 +343,7 @@ describe("matchday slot roles", () => {
   });
 
   it("caps per-player fatigue gain so push remains usable on large disciplines", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const projected = calculateMatchdayProjectedPreview({
       baseScore: 66,
       role,
@@ -372,7 +372,7 @@ describe("matchday slot roles", () => {
   });
 
   it("makes rivalry pressure visible as extra push variance and strain", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const shared = {
       baseScore: 65,
       role,
@@ -413,7 +413,7 @@ describe("matchday slot roles", () => {
   });
 
   it("a strong captain's rivalry pressure reduction lowers push variance and strain vs. no captain", () => {
-    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2)[0];
+    const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 2, "alt")[0];
     const attributeStats = {
       power: 70,
       health: 70,
@@ -483,7 +483,7 @@ describe("matchday slot roles", () => {
       rosterPlayers,
       disciplineScores: [{ playerId: "p-1", disciplineId: "fechten", score: 65 }],
       intensity: "normal",
-      requiredPlayers: 1,
+      requiredPlayers: 1, matrixStand: "alt",
     });
     const score = scoreLegacyLineupDisciplineSide({
       disciplineId: "fechten",
@@ -547,9 +547,9 @@ describe("matchday slot roles", () => {
     // Kein Captain-Effekt (0% Reduktion) = voller Rivalitaetsdruck.
     const zeroCaptainReduction = applyCaptainRivalryPressureReduction(rawRivalryPressure, 0);
 
-    const withoutCaptain = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: zeroCaptainReduction });
-    const withCaptain = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: reducedRivalryPressure });
-    const noRivals = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: 0 });
+    const withoutCaptain = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: zeroCaptainReduction, matrixStand: "alt" });
+    const withCaptain = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: reducedRivalryPressure, matrixStand: "alt" });
+    const noRivals = calculateSideSlotRoleModifierTotal({ ...shared, rivalryPressure: 0, matrixStand: "alt" });
 
     // Der Captain-Ruhepol hebt den echten Score gegenueber dem vollen Rivalitaetsdruck an.
     expect(reducedRivalryPressure).toBeLessThan(zeroCaptainReduction);
@@ -557,8 +557,8 @@ describe("matchday slot roles", () => {
     expect(noRivals).toBeGreaterThan(withCaptain);
 
     // Ausserhalb von Push wirkt der Rivalitaets-Score-Abzug nicht (konsistent mit rivalryLoad/-Modifier).
-    const normalFull = calculateSideSlotRoleModifierTotal({ ...shared, intensity: "normal", rivalryPressure: zeroCaptainReduction });
-    const normalNone = calculateSideSlotRoleModifierTotal({ ...shared, intensity: "normal", rivalryPressure: 0 });
+    const normalFull = calculateSideSlotRoleModifierTotal({ ...shared, intensity: "normal", rivalryPressure: zeroCaptainReduction, matrixStand: "alt" });
+    const normalNone = calculateSideSlotRoleModifierTotal({ ...shared, intensity: "normal", rivalryPressure: 0, matrixStand: "alt" });
     expect(normalFull).toBe(normalNone);
   });
 });

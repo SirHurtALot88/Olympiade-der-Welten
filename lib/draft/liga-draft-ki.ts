@@ -31,6 +31,9 @@ import { buildLeagueMarketBrackets, type LeagueMarketBrackets } from "@/lib/ai/m
 import { neigeZumStartZiel } from "@/lib/draft/start-ziel-draft-neigung";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { preisWertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { draftRestgeldAktivFuer } from "@/lib/resolve/draft-restgeld";
 import {
   applyOrganicBuyStep,
   createOrganicPlanStepState,
@@ -145,6 +148,42 @@ function bisherigeNotwege(draft: LigaDraftZustand, teamId: string): KaderplanNot
   return notwege;
 }
 
+/**
+ * Die Zahlen eines Menschen-Klubs ändern sich nicht dadurch, dass sein GM für ihn pickt (Stempel `draftRestgeld`, 30.12.): mit Auto-Pick rechnete der Vorstand mit
+ * der kleinen GM-Rücklage, „Transfer frei“ sprang beim Einschalten nach oben. Nur die Anzeige; womit der GM plant, bleibt unberührt.
+ */
+export function standFuerAnzeige(gameState: GameState, teamId: string): GameState {
+  const draft = gameState.seasonState.ligaDraft;
+  const team = draft?.teams[teamId];
+  if (!draft || !team || team.art !== "mensch" || !team.autoPick || !draftRestgeldAktivFuer(gameState)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, ligaDraft: { ...draft, teams: { ...draft.teams, [teamId]: { ...team, autoPick: false } } } } };
+}
+
+export const DRAFT_RESTGELD_ANTEIL = 0.1;
+
+/**
+ * Womit der GM eines Menschen beim Auto-Draft plant (`planKasse`) und was er dabei liegen lassen soll (`rest`). `null`: keine Grenze (KI-Team, oder
+ * nichts unterschrieben und keine Regel). Wer von Hand waehlt, ist davon nicht beruehrt; der Kaufweg bleibt wie er ist.
+ *
+ * UNTERSCHRIEBENER TRANSFERTOPF (Generalprobe 23.12.: Auto-Draft 404 C bei einem Topf von 395 C): hoechstens der Betrag aus dem Budget-Gespraech.
+ * RESTGELD (Stempel `draftRestgeld`, Chris 30.12.): davon plant der GM 10 % nicht ein, fuer spaetere Kaeufe. Der Mindestkader geht vor
+ * (`bewerteKiPick`). Ohne Budget-Gespraech zaehlt, was der Vorstand zu Draft-Beginn fuer Abloesen freigibt, hoechstens die Startkasse.
+ */
+export function autoDraftPlanFuer(gameState: GameState, draft: LigaDraftZustand, teamId: string): { planKasse: number; rest: number } | null {
+  const draftTeam = draft.teams[teamId];
+  if (!draftTeam || draftTeam.art !== "mensch") return null;
+  const restAktiv = draftRestgeldAktivFuer(gameState);
+  let topf = lesBudgetVereinbarung(gameState, teamId)?.transferTopf;
+  if (topf == null || !Number.isFinite(topf)) {
+    if (!restAktiv) return null;
+    const rahmen = kaufRahmen(standFuerAnzeige(spielstandZuDraftBeginn({ ...gameState, seasonState: { ...gameState.seasonState, ligaDraft: draft } }, draft, teamId), teamId), teamId);
+    topf = Number.isFinite(rahmen.abloeseFrei) ? rahmen.abloeseFrei : draftTeam.startKasse;
+  }
+  const basis = Math.min(draftTeam.startKasse, Math.max(0, topf));
+  const rest = restAktiv ? Math.round(basis * DRAFT_RESTGELD_ANTEIL * 100) / 100 : 0;
+  return { planKasse: basis - rest, rest };
+}
+
 export function draftSaatFuerTeam(saveId: string, teamId: string): string {
   // Dieselbe Saat wie im Blocklauf (`runOrganicTeamDraftExecute`: `${saveId}:${teamId}`) — gleicher Jitter je Spieler.
   return `${saveId}:${teamId}`;
@@ -169,31 +208,40 @@ export function bewerteKiPick(input: {
   const beginn = spielstandZuDraftBeginn(gameState, draft, teamId);
   const startTeam = beginn.teams.find((eintrag) => eintrag.teamId === teamId) as Team | undefined;
   if (!startTeam) throw new Error(`liga_draft_team_nicht_im_spielstand:${teamId}`);
-  // UNTERSCHRIEBENER TRANSFERTOPF (Generalprobe 23.12.: Auto-Draft 404 C bei einem Topf von 395 C, danach bis zur Saisonmitte kein Transfergeld): der Plan eines
-  // menschlichen Teams rechnet hoechstens mit dem Betrag aus dem Budget-Gespraech. Wer von Hand waehlt, ist davon nicht beruehrt; der Kaufweg bleibt wie er ist.
-  const topf = draftTeam.art === "mensch" ? lesBudgetVereinbarung(gameState, teamId)?.transferTopf : undefined;
-  const planKasse = topf != null && Number.isFinite(topf) ? Math.min(startTeam.cash ?? 0, Math.max(0, topf)) : null;
-  const team: Team = planKasse == null ? startTeam : { ...startTeam, cash: planKasse };
-  const startStand = planKasse == null ? beginn : { ...beginn, teams: beginn.teams.map((eintrag) => (eintrag.teamId === teamId ? team : eintrag)) };
+  const autoPlan = autoDraftPlanFuer(gameState, draft, teamId);
+  const planKasse = autoPlan?.planKasse ?? null;
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
   const startKader = draftTeam.startKaderIds
     .map((id) => spielerById.get(id))
     .filter((spieler): spieler is Player => spieler != null);
 
-  const frame = buildOrganicDraftFrame({
-    gameState: startStand,
-    team,
-    identity: startStand.teamIdentities.find((eintrag) => eintrag.teamId === teamId),
-    startingSquad: startKader,
-    candidates: input.freiePool ?? freieSpieler(gameState),
-    draftSeed: draftSaatFuerTeam(input.saveId, teamId),
-    superstarLizenz: draftTeam.superstarLizenz ?? undefined,
-    platzPreise: kaderplanAn && istKaderplanStartpoolAktiv() ? platzPreiseZuDraftBeginn(gameState, draft) : undefined,
-    // Wettbewerb um die billigen Plaetze: alle Teams, die noch in der Reihenfolge picken (ohne Nachzug und fertige).
-    platzWettbewerb: kaderplanAn
-      ? Math.max(1, Object.values(draft.teams).filter((eintrag) => eintrag.status === "aktiv").length)
-      : undefined,
-  });
+  const rahmenMit = (kasse: number | null) => {
+    const team: Team = kasse == null ? startTeam : { ...startTeam, cash: kasse };
+    const startStand = kasse == null ? beginn : { ...beginn, teams: beginn.teams.map((eintrag) => (eintrag.teamId === teamId ? team : eintrag)) };
+    return buildOrganicDraftFrame({
+      gameState: startStand,
+      team,
+      identity: startStand.teamIdentities.find((eintrag) => eintrag.teamId === teamId),
+      startingSquad: startKader,
+      candidates: input.freiePool ?? freieSpieler(gameState),
+      draftSeed: draftSaatFuerTeam(input.saveId, teamId),
+      superstarLizenz: draftTeam.superstarLizenz ?? undefined,
+      platzPreise: kaderplanAn && istKaderplanStartpoolAktiv() ? platzPreiseZuDraftBeginn(gameState, draft) : undefined,
+      // Wettbewerb um die billigen Plaetze: alle Teams, die noch in der Reihenfolge picken (ohne Nachzug und fertige).
+      platzWettbewerb: kaderplanAn
+        ? Math.max(1, Object.values(draft.teams).filter((eintrag) => eintrag.status === "aktiv").length)
+        : undefined,
+    });
+  };
+  let frame = rahmenMit(planKasse);
+  // RESTGELD: das Budget hat die Rücklage schon abgezogen. Der Rahmen zog sie von dieser Kasse ein zweites Mal ab (im Transferdeckel und als Notrücklage für
+  // Plätze über dem Mindestkader); so blieben statt 10 % oft 20 bis 30 % liegen. Deshalb: den Abzug im Deckel obendrauf (nie mehr als die Startkasse) und keine
+  // zweite Notrücklage. Ausgegeben wird trotzdem höchstens `planKasse`.
+  if (planKasse != null && (autoPlan?.rest ?? 0) > 0) {
+    const deckel = frame.planInput.economy.feeCap;
+    if (deckel != null && deckel < planKasse - 0.5) frame = rahmenMit(Math.min(startTeam.cash ?? planKasse, planKasse + (planKasse - deckel)));
+    frame.planInput.economy.notruecklage = 0;
+  }
 
   // Bisherige Draft-Picks als Käufe dieses Plans einspielen (gleiche Sicht wie im Rahmen: ohne Theme-Fit, mit Potenzial).
   const schritt = createOrganicPlanStepState(frame.planInput);
@@ -215,8 +263,35 @@ export function bewerteKiPick(input: {
   const topN = Math.max(1, input.topN ?? 3);
   const zielBereich = startZielFuer(gameState, teamId)?.bereich ?? null;
   const roh = organicBuyStep(frame.planInput, schritt, { topN: zielBereich ? Math.max(8, topN) : topN });
-  const top = neigeZumStartZiel(roh.top, zielBereich).slice(0, topN);
-  const ergebnis = { ...roh, top, best: zielBereich && roh.best && top[0] ? top[0].player : roh.best };
+  let top = neigeZumStartZiel(roh.top, zielBereich).slice(0, topN);
+  let best = zielBereich && roh.best && top[0] ? top[0].player : roh.best;
+  // RESTGELD: was über den 10 % liegt, gibt der letzte Pick bis zum Zielkader aus.
+  if (planKasse != null && (autoPlan?.rest ?? 0) > 0 && roh.kind === "buy" && best) {
+    // Gerechnet wird mit dem echten Kaufpreis (die Planersicht liegt bei teuren Spielern oft darunter).
+    const mitPreis = <T extends { playerId: string; marketValue: number }>(view: T): T => {
+      const spieler = spielerById.get(view.playerId);
+      return spieler ? { ...view, marketValue: preisWertFuer(gameState, spieler) } : view;
+    };
+    const pool = schritt.pool.map(mitPreis);
+    const teurer = teurererSchlusspick({
+      best: mitPreis(best),
+      pool,
+      offenePlaetze: frame.optTarget - kaderIds.size,
+      // Nie ueber das, was die Kaufsperre fuer diesen einen Kauf freigibt.
+      frei: Math.min(
+        planKasse - ((startTeam.cash ?? 0) - (gameState.teams.find((eintrag) => eintrag.teamId === teamId)?.cash ?? 0)),
+        kaufRahmen(gameState, teamId).grenzeFuer(kaderIds.size, 0, 0).fee,
+      ),
+      gehaltFrei: (frame.planInput.economy.gehaltsGrenze ?? Number.POSITIVE_INFINITY) - schritt.salaryTotal,
+    });
+    const gewaehlt = teurer ? schritt.pool.find((view) => view.playerId === teurer.playerId) : undefined;
+    if (gewaehlt) {
+      const teurer = gewaehlt;
+      best = teurer;
+      top = [{ playerId: teurer.playerId, utility: roh.bestUtility, player: teurer }, ...top.filter((eintrag) => eintrag.playerId !== teurer.playerId)].slice(0, topN);
+    }
+  }
+  const ergebnis = { ...roh, top, best };
   // Review S4: das Protokoll auch beim Kauf, denn scheitert der Kauf im Dienst (`kaufeMitNachruecken`), ist DAS der Ausstieg.
   // Die Notwege der bisherigen Picks dieses Teams (im Verlauf als `notweg:` gebucht) zaehlen ins Protokoll, damit es dieselbe Liste
   // fuehrt wie der Blocklauf und einen gemeldeten Fueller nicht doppelt zaehlt.
@@ -251,6 +326,28 @@ export function bewerteKiPick(input: {
     // Review K3: nur mit Kaderplan (der Builder setzt `notweg` ohnehin nur dann).
     notweg: kaderplanAn && ergebnis.kind === "buy" ? ergebnis.notweg : undefined,
   };
+}
+
+/**
+ * RESTGELD: beim letzten Platz bis zum Zielkader der teuerste freie Spieler, der noch hineinpasst (Geld und Gehalt). Früher aufzustocken machte den
+ * Kader kleiner, weil danach das Gehalt fehlte. `null` = bei der Wahl des Planers bleiben.
+ */
+export function teurererSchlusspick<T extends { playerId: string; marketValue: number; salary: number }>(input: {
+  best: T;
+  pool: readonly T[];
+  offenePlaetze: number;
+  frei: number;
+  gehaltFrei: number;
+}): T | null {
+  const { best, pool, offenePlaetze, frei, gehaltFrei } = input;
+  if (offenePlaetze !== 1) return null;
+  const gehaltGrenze = Math.max(best.salary, gehaltFrei);
+  let wahl: T | null = null;
+  for (const spieler of pool) {
+    if (spieler.marketValue <= best.marketValue || spieler.marketValue > frei || spieler.salary > gehaltGrenze) continue;
+    if (!wahl || spieler.marketValue > wahl.marketValue) wahl = spieler;
+  }
+  return wahl;
 }
 
 /** Superstar-Lizenzen zu Draft-Beginn (je Team einmal, s. `OrganicDraftPlanInput.superstarLizenz`). */

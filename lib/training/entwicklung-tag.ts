@@ -31,6 +31,7 @@ import {
   schwungFaktor,
   type EntwicklungsParameter,
 } from "@/lib/training/entwicklung-neu";
+import { matrixGewicht, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type AttributWerte = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -132,6 +133,7 @@ export function leistungsEinheitFuerTag(
 const matrixSummeCache = new Map<string, number>();
 
 function matrixSumme(disziplinId: string): number {
+  // Die Spaltensumme einer Disziplin ist in beiden Matrix-Staenden gleich (Tausch ist nullsummig).
   const gemerkt = matrixSummeCache.get(disziplinId);
   if (gemerkt != null) return gemerkt;
   let summe = 0;
@@ -141,14 +143,14 @@ function matrixSumme(disziplinId: string): number {
 }
 
 /** Verteilt die Einheit je Disziplin (mit Vorzeichen) nach dem Matrixgewicht der jeweiligen Disziplin auf die zwoelf Attribute und summiert. */
-export function verteileLeistung(jeDisziplinEinheit: ReadonlyMap<string, number>, faktor = 1): AttributWerte {
+export function verteileLeistung(jeDisziplinEinheit: ReadonlyMap<string, number>, stand: MatrixStand, faktor = 1): AttributWerte {
   const ergebnis: AttributWerte = {};
   for (const [disziplinId, einheit] of jeDisziplinEinheit) {
     if (einheit === 0) continue;
     const gesamt = matrixSumme(disziplinId);
     if (gesamt <= 0) continue;
     for (const attribute of ATTRIBUTE) {
-      const gewicht = (officialDisciplineWeightTable[attribute] as Record<string, number>)[disziplinId] ?? 0;
+      const gewicht = matrixGewicht(attribute, disziplinId, stand);
       if (gewicht > 0) ergebnis[attribute] = (ergebnis[attribute] ?? 0) + einheit * faktor * (gewicht / gesamt);
     }
   }
@@ -215,6 +217,7 @@ export function leistungFuerTag(input: {
    * Die gemerkten Einheiten sind dann `guete - 1` je Disziplin.
    */
   formel?: { basis: number; guete: number } | null;
+  stand: MatrixStand;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
   if (!roh) return {};
@@ -223,13 +226,13 @@ export function leistungFuerTag(input: {
     const disziplinen = [...roh.jeDisziplin.keys()];
     if (input.einheiten) for (const id of disziplinen) input.einheiten.set(id, guete - 1);
     if (!(basis > 0) || !(guete > 0) || disziplinen.length === 0) return {};
-    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * guete) / disziplinen.length] as const)));
+    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * guete) / disziplinen.length] as const)), input.stand);
   }
   if (input.einheiten) for (const [disziplinId, einheit] of roh.jeDisziplin) input.einheiten.set(disziplinId, einheit);
   if (roh.einheit === 0) return {};
   const p = input.parameter ?? entwicklungsParameter();
   const faktor = leistungsFaktor(istDiligent(input.player), p) * schwungFaktor(nettoBisher(input.verlauf, input.matchdayId), roh.einheit, p);
-  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, faktor), input.positivFaktor, input.negativFaktor);
+  const verteilt = skalierePositiv(verteileLeistung(roh.jeDisziplin, input.stand, faktor), input.positivFaktor, input.negativFaktor);
   // Saisongrenze fuer den negativen Anteil: nur die negativen Attributteile dieses Tages zaehlen gegen den Rest der Grenze.
   let negativHeute = 0;
   for (const wert of Object.values(verteilt)) if ((wert ?? 0) < 0) negativHeute -= wert ?? 0;
@@ -317,6 +320,7 @@ export function mittleresZJeEinsatz(erwartung: Player["leistungsErwartung"] | nu
  */
 export function leistungsErwartungJeTag(
   player: Pick<Player, "leistungsErwartung" | "traitsPositive">,
+  stand: MatrixStand,
   parameter: EntwicklungsParameter = entwicklungsParameter(),
   positivFaktor?: number,
   negativFaktor?: number,
@@ -325,7 +329,7 @@ export function leistungsErwartungJeTag(
   if (!e || e.tage <= 0) return null;
   const jeDisziplin = new Map<string, number>();
   for (const [disziplinId, z] of Object.entries(e.jeDisziplin)) jeDisziplin.set(disziplinId, z.summe / e.tage);
-  return skalierePositiv(verteileLeistung(jeDisziplin, leistungsFaktor(istDiligent(player), parameter)), positivFaktor, negativFaktor);
+  return skalierePositiv(verteileLeistung(jeDisziplin, stand, leistungsFaktor(istDiligent(player), parameter)), positivFaktor, negativFaktor);
 }
 
 const abbauFaktorCache = new WeakMap<object, Map<string, { seasonId: string; wert: number }>>();

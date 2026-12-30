@@ -311,7 +311,7 @@ async function main() {
       d.id,
       basis.players.map((p) => {
         const attrs = attrsOf(p);
-        return { playerId: p.id, score: attrs ? calculateRawDisciplineScore(attrs as never, d.id as OfficialDisciplineWeightId) : null };
+        return { playerId: p.id, score: attrs ? calculateRawDisciplineScore(attrs as never, d.id as OfficialDisciplineWeightId, "alt") : null };
       }),
     );
   }
@@ -505,7 +505,7 @@ async function main() {
 
           // --- TEIL B, echte Bedingungen: NUR bei der einen gewaehlten Feldgroesse (s. Kopfkommentar). ---
           if (n !== PP_FELDGROESSE || TEIL_B_UEBERSPRINGEN) continue;
-          const profil = resolveDisciplineWeightProfile(dp.disciplineId);
+          const profil = resolveDisciplineWeightProfile(dp.disciplineId, "alt");
           const matrixSumme = Object.values(profil).reduce((s, w) => s + Math.max(0, w ?? 0), 0);
           if (matrixSumme <= 0) continue;
           const alleRaw = rohScoreJeDisziplin.get(dp.disciplineId)!;
@@ -541,9 +541,9 @@ async function main() {
               // Seiten (Basislinie UND Anhebung) ueber DIESELBE Neuherleitung rechnen und nur das
               // DELTA additiv auf den echten, historischen Basiswert legen. Ein Attribut mit Gewicht
               // 0 liefert dann exakt Delta = 0, nicht mehr den Mismatch-Sprung.
-              const basisRoh = calculateRawDisciplineScore(attrsBasis as never, dp.disciplineId as OfficialDisciplineWeightId);
+              const basisRoh = calculateRawDisciplineScore(attrsBasis as never, dp.disciplineId as OfficialDisciplineWeightId, "alt");
               const angehoben = { ...attrsBasis, [attr]: Math.min(99, attrsBasis[attr]! + 15) };
-              const liftRoh = calculateRawDisciplineScore(angehoben as never, dp.disciplineId as OfficialDisciplineWeightId);
+              const liftRoh = calculateRawDisciplineScore(angehoben as never, dp.disciplineId as OfficialDisciplineWeightId, "alt");
               if (basisRoh == null || liftRoh == null) continue;
               const rangVon = (roh: number) => {
                 const rawMit = alleRaw.map((e) => (e.playerId === ziel.playerId ? { ...e, score: roh } : e));
@@ -699,7 +699,7 @@ async function main() {
 
   const teilB: Record<string, unknown> = {};
   for (const d of gewaehlt) {
-    const profil = resolveDisciplineWeightProfile(d.id);
+    const profil = resolveDisciplineWeightProfile(d.id, "alt");
     const matrixSumme = Object.values(profil).reduce((s, w) => s + Math.max(0, w ?? 0), 0);
     if (matrixSumme <= 0) { teilB[d.id] = { hinweis: "keine Gewichte" }; continue; }
     const proStrom = SAATSTROEME.map((strom) => {

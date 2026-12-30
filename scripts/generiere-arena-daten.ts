@@ -30,6 +30,7 @@ import {
   officialDisciplineWeightOrder,
   playerGeneratorAttributeKeys,
 } from "@/lib/player-generator/official-discipline-weights";
+import { MATRIX_TAUSCH } from "@/lib/player-generator/matrix-stand";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import { resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 
@@ -95,7 +96,7 @@ function matrixBlock(): string {
     // 28, nicht officialDisciplineWeightTable["tdm"].power. Ich hatte es andersherum
     // angenommen und bekam zwanzig leere Matrizen — lautlos, weil eine leere Zeile kein
     // Fehler ist. resolveDisciplineWeightProfile liefert bereits nach Disziplin sortiert.
-    const profil = resolveDisciplineWeightProfile(id);
+    const profil = resolveDisciplineWeightProfile(id, "alt");
     const w = Object.fromEntries(
       playerGeneratorAttributeKeys.map((k) => [k, profil[k] ?? 0]),
     ) as Record<string, number>;
@@ -144,7 +145,7 @@ function slotBlock(): string {
   const zeilen: string[] = [];
   for (const id of officialDisciplineWeightOrder) {
     const n = slotZahl(id);
-    const rollen = resolveSlotRolesForDiscipline(id, id, n);
+    const rollen = resolveSlotRolesForDiscipline(id, id, n, "alt");
     if (!rollen.length) continue;
     const eintraege = rollen.map((r) => {
       // KURZE KENNUNG. Die Quelle liefert "tdm-6-vanguard"; der Entwurf spricht seine
@@ -171,7 +172,7 @@ function slotBlock(): string {
 function miniDmFfaSlotsJeKBlock(): string {
   const zeilen: string[] = [];
   for (let k = 2; k <= 6; k += 1) {
-    const rollen = resolveSlotRolesForDiscipline("mini-dm", "mini-dm", k);
+    const rollen = resolveSlotRolesForDiscipline("mini-dm", "mini-dm", k, "alt");
     const eintraege = rollen.map((r) => {
       const langeId = String((r as Record<string, unknown>).roleId ?? "");
       const kurzeId = langeId.replace(new RegExp(`^mini-dm-${k}-`), "");
@@ -191,7 +192,7 @@ function miniDmFfaSlotsJeKBlock(): string {
 function battlefieldSlotsJeKBlock(): string {
   const zeilen: string[] = [];
   for (let k = 2; k <= 6; k += 1) {
-    const rollen = resolveSlotRolesForDiscipline("battlefield", "battlefield", k);
+    const rollen = resolveSlotRolesForDiscipline("battlefield", "battlefield", k, "alt");
     const eintraege = rollen.map((r) => {
       const langeId = String((r as Record<string, unknown>).roleId ?? "");
       const kurzeId = langeId.replace(new RegExp(`^battlefield-${k}-`), "");
@@ -202,11 +203,30 @@ function battlefieldSlotsJeKBlock(): string {
   return `  const BATTLEFIELD_SLOTS_JE_K={\n${zeilen.join(",\n")}\n  };`;
 }
 
+// MATRIX-STAND "speed-tdm" (30.12., lib/player-generator/matrix-stand.ts): nur die getauschten Disziplinen, als zweiter Satz.
+// `matrixStandAnwenden()` im Motor legt ihn je Spiel ueber BASIS_JE_DISC und SLOTS_JE_DISC.
+function matrixTauschBlock(): string {
+  const zeilen = Object.keys(MATRIX_TAUSCH).map((id) => {
+    const profil = Object.entries(resolveDisciplineWeightProfile(id, "speed-tdm"))
+      .filter(([, v]) => (v ?? 0) > 0)
+      .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
+      .map(([k, v]) => `${k}:${zahl(v ?? 0)}`)
+      .join(",");
+    const n = slotZahl(id);
+    const slots = resolveSlotRolesForDiscipline(id, id, n, "speed-tdm").map((r) => {
+      const langeId = String((r as unknown as Record<string, unknown>).roleId ?? "");
+      return `        ${rolleEintrag(r, langeId.replace(new RegExp(`^${id}-${n}-`), ""))}`;
+    });
+    return `    ${JSON.stringify(id)}:{basis:{${profil}},slots:[\n${slots.join(",\n")}\n    ]}`;
+  });
+  return `  const MATRIX_SPEED_TDM={\n${zeilen.join(",\n")}\n  };`;
+}
+
 function bericht(): string {
   const z: string[] = [];
   z.push("Disziplin        Slots  Attribute mit Gewicht > 0 (absteigend)");
   for (const id of officialDisciplineWeightOrder) {
-    const profil = resolveDisciplineWeightProfile(id);
+    const profil = resolveDisciplineWeightProfile(id, "alt");
     const w = Object.fromEntries(
       playerGeneratorAttributeKeys.map((k) => [k, profil[k] ?? 0]),
     ) as Record<string, number>;
@@ -240,6 +260,7 @@ const block = [
   slotBlock(),
   miniDmFfaSlotsJeKBlock(),
   battlefieldSlotsJeKBlock(),
+  matrixTauschBlock(),
   MARKER_ZU,
 ].join("\n");
 

@@ -70,8 +70,8 @@
 // und `node scripts/miss-alle-disziplinen.mjs 48 <disziplin>` danach neu gefahren wurde.
 // ===================================================================================
 
+import { matrixZeile, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 import {
-  officialDisciplineWeightMatrix,
   type OfficialDisciplineWeightId,
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
@@ -139,10 +139,10 @@ export function hasSpielEignungOverride(disciplineId: string): boolean {
  * Rueckgabe enthaelt nur Attribute mit Gewicht > 0 (eine Null ist eine Aussage, kein
  * Rauschen — dieselbe Konvention wie `officialDisciplineWeightMatrix`).
  */
-export function resolveDisciplineWeightProfile(disciplineId: string): DisciplineWeightProfile {
+export function resolveDisciplineWeightProfile(disciplineId: string, stand: MatrixStand): DisciplineWeightProfile {
   const override = getSpielEignungOverride(disciplineId);
   if (override) return { ...override };
-  return { ...(officialDisciplineWeightMatrix[disciplineId as OfficialDisciplineWeightId] ?? {}) };
+  return { ...matrixZeile(disciplineId, stand) };
 }
 
 /** Herkunftsvermerk fuer die DB-Zeilen (`DisciplineWeight.source`). */

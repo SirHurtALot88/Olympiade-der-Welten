@@ -99,6 +99,7 @@ import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung
 import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type Entwurf = Record<
   string,
@@ -266,7 +267,9 @@ function Kaderliste({
   onDetails,
   formwochen,
   formwochenOffen,
+  matrixStand,
 }: {
+  matrixStand: MatrixStand;
   onDetails?: (id: string, entryId: string) => void;
   /** Spieler mit gewählter Formwoche (auch noch nicht übernommen). */
   formwochen: ReadonlySet<string> | null;
@@ -377,7 +380,7 @@ function Kaderliste({
           const zb = ziel ? bereichVonDisziplin(ziel.disziplinId) : null;
           const geaendert = Boolean(e);
           const hauptAttribut = ziel
-            ? (wegeFuerDisziplin(ziel.disziplinId)[ziel.weg]?.hauptAttribut ??
+            ? (wegeFuerDisziplin(ziel.disziplinId, matrixStand)[ziel.weg]?.hauptAttribut ??
               null)
             : null;
           const sp = spJeSpieler.get(z.playerId) ?? 0;
@@ -2007,6 +2010,7 @@ export default function PlanR2({
   return (
     <div className="tr2 tr2-plan" data-testid="training-plan">
       <Kaderliste
+        matrixStand={matrixStandFuer(gameState)}
         zeilen={zeilen}
         spJeSpieler={spJeSpieler}
         gewaehlt={zeile.playerId}

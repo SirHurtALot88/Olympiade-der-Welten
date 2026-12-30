@@ -29,6 +29,7 @@ import {
 } from "@/lib/fatigue/fatigue-injury-service";
 import { buildSeasonSeededDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { accumulateMatchdayTrainingProgress } from "@/lib/training/matchday-training-accumulator";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 // Kadergrößen wie in tests/injury-basisfall-korridor.test.ts (Live-Spielstand, 32 Teams, Ø 10,6).
 export const ROSTER_SIZES = [
@@ -284,6 +285,7 @@ export function runKorridorSeason(saveId: string, slots: Slots, optionen: Korrid
         disciplineId,
         slotCount,
         altGrundlast: MATCHDAY_FATIGUE_LOAD,
+        matrixStand: matrixStandFuer(gameState),
         lastGewicht: art === "platzwert" ? 0 : art === "last" ? 1000 : BELASTUNG_KI_LASTGEWICHT,
         spieler: ids.map((id) => ({ playerId: id, attributeStats: playerById.get(id)?.attributeSheetStats ?? null, lastFaktor: 1 })),
       });
