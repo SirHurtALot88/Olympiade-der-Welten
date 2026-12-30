@@ -14,9 +14,9 @@ describe("Karten-Gespräch, Anzeige", () => {
   });
 
   it("erklärt die Strafe mit Aufschlag", () => {
-    const text = strafeErklaerung(lage);
+    const text = strafeErklaerung(lage).join(" | ");
     expect(text).toContain("4 Karten davor");
-    expect(text).toContain("mal 3");
-    expect(text).toContain("Zusammen 6 Spieltagslöhne = 0,5 C.");
+    expect(text).toContain("×3");
+    expect(text).toContain("Zusammen 6 Spieltagslöhne = 0,5 C");
   });
 });

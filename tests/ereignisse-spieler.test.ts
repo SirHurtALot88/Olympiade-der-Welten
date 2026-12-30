@@ -21,6 +21,7 @@ import { ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { standDrin } from "@/lib/ereignisse/katalog-spieler";
 import { EREIGNIS_VORLAGEN, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
 import { antwortRechtVon, ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
+import { stelleHausregelUm } from "@/lib/ereignisse/karten-gespraech";
 import { bucheKartenStrafen } from "@/lib/resolve/karten-strafe-buchung";
 import type { KartenArt } from "@/lib/resolve/schiri-karten";
 import { gmWert, spielerKandidaten, spielerKiOption } from "@/lib/ereignisse/takt-spieler";
@@ -554,6 +555,17 @@ describe("Karten-Gespraech (Schritt 2)", () => {
       expect(zweite.ok).toBe(false);
     }
     expect(antworte(offen, "klubstrafe").seasonState.kartenStrafenStand!.strafen![0]).toMatchObject({ z: "spieler", k: 200, g: true });
+  });
+
+  it("Hausregel umstellen: offene Gespraeche wechseln Zahler und Standardantwort, beantwortete bleiben", () => {
+    const offen = nach(mitKarte());
+    const um = stelleHausregelUm(offen, TEAM, "spieler");
+    expect(um.seasonState.kartenStrafenStand!.strafen![0]).toMatchObject({ z: "spieler" });
+    expect(gespraeche(um)[0]!.standardOptionId).toBe("selbst");
+    expect(kasse(um)! - kasse(offen)!).toBeCloseTo(2, 5);
+    expect(kasse(stelleHausregelUm(um, TEAM, "klub"))).toBeCloseTo(kasse(offen)!, 5);
+    const beantwortet = antworte(offen, "passt");
+    expect(stelleHausregelUm(beantwortet, TEAM, "spieler").seasonState.kartenStrafenStand!.strafen).toEqual(beantwortet.seasonState.kartenStrafenStand!.strafen);
   });
 
   it("Kontoauszug zeigt, was wirklich gebucht wurde", () => {

@@ -77,11 +77,11 @@ export default function KartenGespraechFenster({
     setLaeuft(false);
   }
 
-  const zeilen: Array<{ label: string; wert: string; schlecht?: boolean; tipp?: string }> = [
+  const zeilen: Array<{ label: string; wert: string; schlecht?: boolean; tipp?: string[] }> = [
     { label: KARTE_NAME[lage.art], wert: geld(lage.strafeCent), schlecht: true, tipp: strafeErklaerung(lage) },
     { label: "Karten in der Saison", wert: String(lage.kartenSaison) },
     { label: "Strafen in der Saison", wert: geld(lage.strafenSaisonCent) },
-    ...(lage.gehalt != null ? [{ label: "Gehalt je Saison", wert: `${lage.gehalt.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C` }] : []),
+    ...(lage.gehalt != null ? [{ label: "Gehalt je Saison", wert: `${lage.gehalt.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C` }] : []),
     ...(lage.gesperrt ? [{ label: "Gesperrt", wert: "1 Spieltag", schlecht: true }] : []),
     { label: "Moral", wert: String(lage.moral), schlecht: lage.moral < 40 },
   ];
@@ -113,7 +113,8 @@ export default function KartenGespraechFenster({
         <p className="gz-art">
           <b>{HALTUNG_KOPF[haltung]}</b>
         </p>
-        <blockquote>{ZITAT[haltung]}</blockquote>
+        {/* Nach der Antwort passt der erste Satz nicht mehr; was folgt, steht in der Mitte. */}
+        {offen ? <blockquote>{ZITAT[haltung]}</blockquote> : null}
       </aside>
 
       <main className="gz-mitte">
@@ -140,7 +141,7 @@ export default function KartenGespraechFenster({
                       <b>{antwortTitel(id, spieler)}</b>
                       <small>{`${p.Er} ${REAKTION[id][haltung]}`}</small>
                     </span>
-                    <span className="gz-kostet">Klub {geld(klub ? lage.strafeCent : 0)}</span>
+                    <span className="gz-kostet">{klub ? `Klub ${geld(lage.strafeCent)}` : `${p.Er} ${geld((id === "klubstrafe" ? 2 : 1) * lage.strafeCent)}`}</span>
                   </button>
                 );
               })}
@@ -180,7 +181,7 @@ export default function KartenGespraechFenster({
         )}
         <div className="gz-hausregel">
           <HausregelSchalter teamId={eintrag.teamId} />
-          <small>Stand jetzt, für die nächsten Karten. Diese Karte ist schon gebucht{offen ? ", deine Antwort ändert sie." : "."}</small>
+          <small>{offen ? "Gilt auch für diese Karte, solange du nicht geantwortet hast." : "Gilt für die nächsten Karten."}</small>
         </div>
       </main>
 
@@ -188,9 +189,17 @@ export default function KartenGespraechFenster({
         <section className="gz-block">
           <h3>Worum es geht</h3>
           {zeilen.map((z) => (
-            <div key={z.label} className={`gz-zeile${z.tipp ? " gz-mit-tipp" : ""}`} data-bc-tip={z.tipp} tabIndex={z.tipp ? 0 : undefined}>
+            <div key={z.label} className={`gz-zeile${z.tipp ? " gz-mit-tipp" : ""}`} tabIndex={z.tipp ? 0 : undefined}>
               <span>{z.label}</span>
               <strong className={z.schlecht ? "gz-schlecht" : ""}>{z.wert}</strong>
+              {z.tipp ? (
+                <div className="gz-erklaert" role="tooltip" data-testid="strafe-erklaerung">
+                  <b>So entsteht die Strafe</b>
+                  {z.tipp.map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                </div>
+              ) : null}
             </div>
           ))}
         </section>

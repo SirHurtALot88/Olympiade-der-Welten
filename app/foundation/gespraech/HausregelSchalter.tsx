@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * HAUSREGEL BEI KARTEN (Regel `kartenStrafen`): „Klub zahlt“ oder „Spieler zahlt“, je Team. Gilt fuer jede Karte ab jetzt; schon gebuchte
- * Strafen bleiben. Geschrieben wird allein vom Server (`POST /api/ereignisse/hausregel`).
+ * HAUSREGEL BEI KARTEN (Regel `kartenStrafen`): „Klub zahlt“ oder „Spieler zahlt“, je Team. Gilt fuer jede Karte ab jetzt und fuer offene
+ * Karten-Gespraeche; alle anderen gebuchten Strafen bleiben. Geschrieben wird allein vom Server (`POST /api/ereignisse/hausregel`).
  */
 import { useState } from "react";
 
@@ -52,7 +52,7 @@ export default function HausregelSchalter({ teamId: fest }: { teamId?: string | 
 
   return (
     <div className="hr" data-testid="hausregel">
-      <span data-bc-tip="Gilt für alle Karten, über die du nicht selbst entscheidest, ab der nächsten Karte.">Hausregel bei Karten</span>
+      <span data-bc-tip="Gilt für alle Karten, über die du nicht selbst entscheidest: ab jetzt und für offene Gespräche.">Hausregel bei Karten</span>
       <span className="hr-wahl" role="radiogroup" aria-label="Hausregel bei Karten">
         {WAHL.map((w) => (
           <button

@@ -10,7 +10,7 @@ Chris 29.12. (Entscheidungskarte): **„Nach Gehalt, wie vorgeschlagen.“** Nur
 
 ## Wer zahlt, wohin das Geld geht
 
-- Hausregel je Team: `klub` (Standard) oder `spieler` (`seasonState.kartenStrafenStand.hausregel`). Schalter im Gespräch und im Kontoauszug (`HausregelSchalter.tsx`, `POST /api/ereignisse/hausregel`); er gilt ab der nächsten Karte.
+- Hausregel je Team: `klub` (Standard) oder `spieler` (`seasonState.kartenStrafenStand.hausregel`). Schalter im Gespräch und im Kontoauszug (`HausregelSchalter.tsx`, `POST /api/ereignisse/hausregel`); er gilt ab der nächsten Karte und wechselt den Zahler aller Karten, deren Gespräch noch offen ist (`stelleHausregelUm`).
 - Zahlt der Spieler, wird der Betrag vom Gehalt einbehalten (Spieler haben keine Kasse); die Klubkasse bleibt unberührt.
 - Alle Strafen gehen in den Topf ihrer Liga und in derselben Buchung zu gleichen Teilen an deren Klubs zurück.
 - Welt: beim Klub als Zahler ist die Summe je Liga null. Beim Spieler als Zahler wächst die Kassensumme um den Betrag, der sonst als Gehalt das Spiel verlassen hätte; die Geldregel zieht ihn in der Folgesaison vom Soll ab (`geld-plan-nebenkosten.ts`, nur unter `geldPlanKosten`).

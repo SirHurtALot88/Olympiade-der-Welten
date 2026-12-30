@@ -4,7 +4,7 @@
  */
 import type { GameState, KartenAntwort, KartenHaltung, Player } from "@/lib/data/olyDataTypes";
 import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
-import { moralVon } from "@/lib/ereignisse/helfer";
+import { kartenMoral } from "@/lib/ereignisse/karten-gespraech";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { STRAFE_ANTEIL, STRAFE_AUFSCHLAG_JE_KARTE, STRAFE_MINDEST_JAHRESGEHALT, STRAFE_SPIELTAGE_JE_GEHALT } from "@/lib/resolve/karten-strafe-buchung";
 import type { KartenArt } from "@/lib/resolve/schiri-karten";
@@ -18,7 +18,8 @@ export const karteVon = (eintrag: EreignisEintrag, optionId?: string): KarteFolg
   return (option?.folgen.find((f) => f.art === "karte") as KarteFolge | undefined) ?? null;
 };
 
-export const geld = (cent: number) => `${(cent / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
+/** Eine Nachkommastelle wie im Kontoauszug; Kleinstbetraege unter 0,05 C mit zwei, damit nie „0 C“ fuer eine echte Strafe steht. */
+export const geld = (cent: number) => `${(cent / 100).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: cent > 0 && cent < 5 ? 2 : 1 })} C`;
 
 const zahlText = (x: number) => x.toLocaleString("de-DE", { maximumFractionDigits: 2 });
 
@@ -86,24 +87,23 @@ export function kartenLage(gameState: GameState, eintrag: EreignisEintrag, spiel
     strafenSaisonCent: saison.reduce((s, z) => s + z.c + (z.k ?? 0), 0),
     gehalt: resolvePlayerEconomyContract({ player: spieler, rosterEntry: roster }).salary ?? null,
     gesperrt: (konto?.sperren ?? []).some((s) => s.spielerId === spieler.id && s.gebuchtSaisonId === karte.seasonId && s.gebuchtMatchdayId === karte.matchdayId),
-    moral: Math.round(moralVon(gameState, spieler.id)),
+    moral: kartenMoral(gameState, spieler.id, eintrag.teamId),
     gebucht: zeile?.z ?? "klub",
   };
 }
 
-/** „So entsteht die Strafe“, fuer den Hover. */
-export function strafeErklaerung(lage: KartenLage): string {
+/** „So entsteht die Strafe“, Zeile fuer Zeile (wie in der Skizze). */
+export function strafeErklaerung(lage: KartenLage): string[] {
   const anteil = STRAFE_ANTEIL[lage.art];
   const faktor = 1 + STRAFE_AUFSCHLAG_JE_KARTE * lage.frueher;
-  const loehne = (x: number) => (x === 1 ? "1 Spieltagslohn" : x < 1 ? `${zahlText(x)} Spieltagslohn` : `${zahlText(x)} Spieltagslöhne`);
-  const teile = [
-    "So entsteht die Strafe.",
-    `${KARTE_NAME[lage.art]}: ${loehne(anteil)}.`,
+  const loehne = (x: number) => (x <= 1 ? `${zahlText(x)} Spieltagslohn` : `${zahlText(x)} Spieltagslöhne`);
+  return [
+    `${KARTE_NAME[lage.art]}: ${loehne(anteil)}`,
     lage.frueher > 0
-      ? `${lage.frueher === 1 ? "1 Karte davor" : `${lage.frueher} Karten davor`}: jede macht sie 50 % teurer, also mal ${zahlText(faktor)}.`
-      : "Erste Karte der Saison, kein Aufschlag.",
-    `Zusammen ${loehne(anteil * faktor)} = ${geld(lage.strafeCent)}.`,
-    `Ein Spieltagslohn ist das Jahresgehalt geteilt durch ${STRAFE_SPIELTAGE_JE_GEHALT} (mindestens ${STRAFE_MINDEST_JAHRESGEHALT} C Gehalt). Das Geld geht in den Topf der Liga.`,
+      ? `${lage.frueher === 1 ? "1 Karte" : `${lage.frueher} Karten`} davor: jede +50 %, also ×${zahlText(faktor)}`
+      : "Erste Karte der Saison: kein Aufschlag",
+    `Zusammen ${loehne(anteil * faktor)} = ${geld(lage.strafeCent)}`,
+    `Spieltagslohn: Jahresgehalt geteilt durch ${STRAFE_SPIELTAGE_JE_GEHALT} (mindestens ${STRAFE_MINDEST_JAHRESGEHALT} C Gehalt)`,
+    "Das Geld geht in den Topf der Liga.",
   ];
-  return teile.join(" ");
 }

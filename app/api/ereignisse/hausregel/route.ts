@@ -3,9 +3,9 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { stelleHausregelUm } from "@/lib/ereignisse/karten-gespraech";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
-import { setzeStrafenHausregel } from "@/lib/resolve/karten-strafe-buchung";
 import { kartenStrafenAktivFuer } from "@/lib/resolve/karten-strafen";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
@@ -26,7 +26,7 @@ type HausregelBody = {
 
 /**
  * Hausregel bei Karten („Klub zahlt“ / „Spieler zahlt“), je Team. Schreibweg wie die Antwort auf einen Brief: frisch lesen, das Team muss
- * dem Aufrufer gehören. Schon gebuchte Strafen bleiben unverändert.
+ * dem Aufrufer gehören. Mit dem Zahler wechseln nur Karten, deren Gespräch noch offen ist; alle anderen gebuchten Strafen bleiben.
  */
 export async function POST(request: Request) {
   try {
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     });
     if (!writeAuth.allowed) return NextResponse.json({ ok: false, reason: writeAuth.reason }, { status: writeAuth.status });
 
-    persistence.saveSingleplayerState(saveId, setzeStrafenHausregel(save.gameState, teamId, zahler));
+    persistence.saveSingleplayerState(saveId, stelleHausregelUm(save.gameState, teamId, zahler));
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
       teamId,

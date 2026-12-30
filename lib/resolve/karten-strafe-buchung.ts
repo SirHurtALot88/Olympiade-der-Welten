@@ -37,7 +37,7 @@ export function strafenHausregelVon(gameState: Pick<GameState, "seasonState">, t
   return gameState.seasonState.kartenStrafenStand?.hausregel?.[teamId] === "spieler" ? "spieler" : "klub";
 }
 
-/** Setzt die Hausregel eines Teams (die Anzeige dazu kommt mit dem Gespraech). */
+/** Setzt die Hausregel eines Teams (die App ruft `stelleHausregelUm` aus `karten-gespraech.ts`). */
 export function setzeStrafenHausregel<T extends Pick<GameState, "seasonState">>(gameState: T, teamId: string, zahler: KartenStrafeZahler): T {
   const stand = gameState.seasonState.kartenStrafenStand ?? {};
   return { ...gameState, seasonState: { ...gameState.seasonState, kartenStrafenStand: { ...stand, hausregel: { ...stand.hausregel, [teamId]: zahler } } } };
@@ -162,6 +162,19 @@ export function entscheideKartenStrafe<T extends StrafenBuchbar>(gameState: T, t
   const strafen = stand.strafen!.map((z, n) => (n === i ? { ...z, z: f.zahler, g: true as const, ...(f.klubstrafe ? { k: z.c } : {}) } : z));
   const gespraeche = [...(stand.gespraeche ?? []), { s: zeile.s, m: zeile.m, t: teamId, p: zeile.p, a: f.antwort as KartenAntwort, h: f.haltung as KartenHaltung }];
   return { ...gameState, teams: mitKasse(gameState, kasse), seasonState: { ...gameState.seasonState, kartenStrafenStand: { ...stand, strafen, gespraeche, topf } } };
+}
+
+/**
+ * HAUSREGEL UMGESTELLT, Gespraech noch offen: fuer diese eine Karte wechselt der Zahler mit (ohne Gespraechs-Eintrag, `g` bleibt leer),
+ * damit „ohne Antwort gilt die Hausregel“ stimmt.
+ */
+export function wechsleKartenZahler<T extends StrafenBuchbar>(gameState: T, teamId: string, f: KartenEntscheidung, zahler: KartenStrafeZahler): T {
+  const stand = gameState.seasonState.kartenStrafenStand;
+  const i = stand?.strafen?.findIndex((z) => !z.g && zeileZu(z, f, teamId)) ?? -1;
+  if (!stand || i < 0 || stand.strafen![i]!.z === zahler) return gameState;
+  const kasse = new Map([[teamId, zahler === "spieler" ? stand.strafen![i]!.c : -stand.strafen![i]!.c]]);
+  const strafen = stand.strafen!.map((z, n) => (n === i ? { ...z, z: zahler } : z));
+  return { ...gameState, teams: mitKasse(gameState, kasse), seasonState: { ...gameState.seasonState, kartenStrafenStand: { ...stand, strafen } } };
 }
 
 /**
