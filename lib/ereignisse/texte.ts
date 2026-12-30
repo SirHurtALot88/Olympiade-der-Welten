@@ -10,6 +10,11 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
   switch (f.art) {
     case "schicksal":
       return { text: f.text, ton: f.ton };
+    case "karte": {
+      const betrag = `${((f.klubstrafe ? 2 : 1) * f.cent / 100).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: f.cent < 5 ? 2 : 1 })} C`;
+      const text = f.klubstrafe ? `${f.wer} zahlt doppelt: ${betrag}` : f.zahler === "spieler" ? `${f.wer} zahlt selbst: ${betrag}` : `der Klub zahlt ${betrag}`;
+      return { text, ton: f.zahler === "spieler" ? "p" : "m" };
+    }
     case "kasse":
       return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":

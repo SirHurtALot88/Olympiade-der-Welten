@@ -6135,6 +6135,23 @@ export type SommerUrteil = {
   angelegtAm?: string;
 };
 
+/** Wer die Geldstrafe einer Karte traegt: die Klubkasse (Standard) oder der Spieler (vom Gehalt einbehalten). */
+export type KartenStrafeZahler = "klub" | "spieler";
+
+export type KartenAntwort = "passt" | "ruegen" | "selbst" | "klubstrafe";
+export type KartenHaltung = "einsichtig" | "normal" | "stur";
+
+export type KartenStrafenStand = {
+  /** Je Karte eine Zeile. `s` Saison, `m` Spieltag, `d` Disziplin, `t` Team, `p` Spieler, `c` Strafe in Cent. */
+  strafen?: Array<{ s: string; m: string; d: string; t: string; p: string; art: "gelb" | "zeit" | "rot"; c: number; z: KartenStrafeZahler; g?: true; k?: number }>;
+  /** Gefuehrte Gespraeche (`g` an der Strafe): Antwort und Haltung, merkt sich die Praegung (Schritt 5). */
+  gespraeche?: Array<{ s: string; m: string; t: string; p: string; a: KartenAntwort; h: KartenHaltung }>;
+  /** Rueckzahlung aus dem Liga-Topf je Team und Spieltag (Cent). */
+  topf?: Array<{ s: string; m: string; t: string; c: number }>;
+  /** Hausregel je Team; ohne Eintrag zahlt der Klub. */
+  hausregel?: Record<string, KartenStrafeZahler>;
+};
+
 export type SeasonState = {
   seasonId: string;
   schedule: Fixture[];
@@ -6334,6 +6351,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KARTEN_STRAFEN (30.12., lib/resolve/karten-strafen.ts): Wechselliste der laufenden Saison. */
+  kartenStrafen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KARTEN_STRAFEN (lib/resolve/karten-strafe-buchung.ts): gebuchte Geldstrafen, Rueckzahlungen aus dem Liga-Topf und die Hausregel je Team. */
+  kartenStrafenStand?: KartenStrafenStand | null;
   /** KAUF_MIT_VERTRAG (29.12., lib/resolve/kauf-mit-vertrag.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegt. */
   kaufMitVertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPONSOR_TYPEN (29.12., lib/resolve/sponsor-typen.ts): Wechselliste der laufenden Saison. */

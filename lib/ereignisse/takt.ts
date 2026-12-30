@@ -21,6 +21,7 @@ import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
 import { endspurtKandidaten, endspurtKiOption } from "@/lib/ereignisse/katalog-endspurt";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
+import { kartenGespraechKi, kartenGespraecheFuer } from "@/lib/ereignisse/karten-gespraech";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
 import { meldeZusageEnde, type ZusageEnde } from "@/lib/ereignisse/zusage-ende";
@@ -85,6 +86,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, saveId: string): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  if (eintrag.platz === "karte") return kartenGespraechKi(gameState, eintrag, team);
   const schicksal = eintrag.platz === "schicksal" ? schicksalFuerSpieltag(gameState, eintrag.spieltag) : null;
   if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
   const endspurtWahl = endspurtKiOption(gameState, eintrag, team, saveId, delegierterMensch);
@@ -172,13 +174,15 @@ function legeBriefEin(
   const matchdayId = gameState.season.matchdayIds?.[ctx.spieltag - 1] ?? "";
   const mitFrist = vorlage.art === "brief";
   const eintrag: EreignisEintrag = {
-    id: `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:${nr}`,
+    id: `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:${nr}${platz === "karte" ? `:${brief.spielerId}` : ""}`,
     katalogNr: nr,
     ebene: vorlage.ebene,
     absender: vorlage.absender,
     art: vorlage.art,
     pflicht: vorlage.pflicht ?? vorlage.art === "schlagzeile",
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
+    // Karten-Gespraeche sind ein Zusatz-Brief: sie belegen keinen Platz im Brief-Takt.
+    ...(platz === "karte" ? { nachtrag: true } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
     ...(brief.partnerId ? { partnerId: brief.partnerId } : {}),
@@ -207,6 +211,16 @@ function legeBriefEin(
     const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team, ctx.saveId), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
     stand = antwort.gameState;
     if (recht === "ki") stand = verschlanke(stand, eintrag.id);
+  }
+  return stand;
+}
+
+/** KARTEN-GESPRAECHE: fester eigener Platz, auch wenn der Spieler-Platz belegt ist; je Spieler und Spieltag hoechstens eines. */
+function stelleKartenGespraecheZu(gameState: GameState, ctx: EreignisKontext, team: Team): GameState {
+  let stand = gameState;
+  for (const brief of kartenGespraecheFuer(gameState, ctx)) {
+    if (ereignisEintraege(stand).some((e) => e.id === `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:S01:${brief.spielerId}`)) continue;
+    stand = legeBriefEin(stand, { ...ctx, gameState: stand }, { nr: "S01", ebene: "spieler", absender: "vorstand", art: "brief" }, brief, "karte", team);
   }
   return stand;
 }
@@ -391,6 +405,7 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
     if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
     const aktuell = stand.teams.find((t) => t.teamId === team.teamId)!;
     stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
+    stand = stelleKartenGespraecheZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
     // WORT_ZAEHLT: ein schwaecher gewordener Spieler fragt nach; kein Briefplatz, nur mit echtem Anlass.
     stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S90", "nachtrag", aktuell) ?? stand;
     // GESPRAECH_ZWEI: „Hast du kurz Zeit?“; kein Briefplatz, hoechstens ein offenes Gespraech je Klub.

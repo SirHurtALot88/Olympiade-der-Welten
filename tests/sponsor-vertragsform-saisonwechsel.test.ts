@@ -114,6 +114,22 @@ describe("Saisonwechsel: Sponsorangebote und Geldplan", () => {
     expect(saison1.nebenkosten).toBeUndefined();
   });
 
+  it("Kartenstrafe, die der Spieler zahlt, senkt nach dem Saisonwechsel das Soll um genau diesen Betrag (Klub zahlt: nichts)", async () => {
+    const mitStrafe = (z: "klub" | "spieler") => {
+      const gs = abgeschlossen(spielstand());
+      const saison = gs.seasonState.seasonId;
+      const teamId = gs.teams[0]!.teamId;
+      gs.seasonState.kartenStrafenStand = {
+        strafen: [{ s: saison, m: "md-1", d: "tdm", t: teamId, p: gs.rosters.find((r) => r.teamId === teamId)!.playerId, art: "rot", c: 500, z }],
+        topf: [{ s: saison, m: "md-1", t: teamId, c: 500 }],
+      };
+      return gs;
+    };
+    const klub = (await wechsle(mitStrafe("klub"))).seasonState.geldRestStand!;
+    const spieler = (await wechsle(mitStrafe("spieler"))).seasonState.geldRestStand!;
+    expect((spieler.nebenkosten ?? 0) - (klub.nebenkosten ?? 0)).toBeCloseTo(-5, 5);
+  });
+
   it("Nebenkosten stehen ganz im Soll (nicht in Grundlinie oder Bremse)", () => {
     const liga = { klubs: 16, kosten: 1000, kassen: 500, planEigen: 100, tvAlt: 2, festAlt: 1 };
     const ohne = berechneGeldRest({ faktor: 1, liga: { 1: liga, 2: liga } });

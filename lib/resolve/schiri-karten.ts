@@ -7,7 +7,7 @@
  * Ein Spieler hat je Spieltag hoechstens EINE Sperre (Rot und fuenfte Gelbe am selben Tag sind ein Spieltag, nicht zwei).
  *
  * WIRKUNG: gesperrt heisst nicht einsetzbar, genau wie verletzt (Mensch, KI, Auto-Auffuellen, Wertung): `getPlayerAvailabilityView` fragt `sperreFuer`
- * und setzt `isUnavailable`; die Anzeige sagt „Gesperrt“, nicht „Verletzt“. Keine Geldstrafen (Chris 16.12.), kein Punktabzug, nichts an der Wertung der Disziplin.
+ * und setzt `isUnavailable`; die Anzeige sagt „Gesperrt“, nicht „Verletzt“. Geldstrafen nur unter der Regel `kartenStrafen` (Chris 29.12., `karten-strafe-buchung.ts`), kein Punktabzug, nichts an der Wertung der Disziplin.
  * Training und Moral laufen weiter (der Spieler ist nicht verletzt).
  *
  * GEZEIGT = GEBUCHT, STEMPEL: gebucht wird nur an Spieltagen, an denen der Stempel `schiriRegel` gilt (`schiriAktivFuer`); ohne Karten im Spielstand gibt es keine Sperre.
@@ -17,6 +17,7 @@
  * `karten` -> `bucheKartenNachSpieltag` in der Apply-Kette (neben der Beziehungs-Buchung). Idempotent je Spieltag und Disziplin.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { bucheKartenStrafen, type StrafenZeile } from "@/lib/resolve/karten-strafe-buchung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 
 export type KartenArt = "gelb" | "zeit" | "rot";
@@ -185,7 +186,7 @@ export type KartenSpieltagQuelle = {
   disciplinePreviews: ReadonlyArray<{ disciplineId: string; disciplineSide: "d1" | "d2"; karten?: readonly Karte[] | null }>;
 };
 
-type KartenBuchbar = Pick<GameState, "seasonState" | "season"> & { scenarioMeta?: { gameMode?: string | null } | null };
+type KartenBuchbar = Pick<GameState, "seasonState" | "season" | "teams" | "players" | "rosters"> & { scenarioMeta?: { gameMode?: string | null } | null };
 
 /**
  * SPIELTAG BUCHEN (aus der Apply-Kette in `lib/resolve/legacy-matchday-result-apply-service.ts`): bucht die Karten der NEU geschriebenen Seiten dieses Spieltags.
@@ -202,11 +203,13 @@ export function bucheKartenNachSpieltag<T extends KartenBuchbar>(gameState: T, q
   let konto: KartenKonto = gameState.seasonState.kartenKonto ?? leeresKartenKonto();
   const gebucht = new Set((konto.gebucht ?? []).filter((k) => k.startsWith(`${seasonId}:`)));
   let veraendert = false;
+  const strafen: StrafenZeile[] = [];
   for (const zeile of zeilen) {
     const schluessel = kartenGebuchtSchluessel(seasonId, matchdayId, zeile.disciplineId);
     if (gebucht.has(schluessel)) continue;
     const karten = leseKarten(zeile.karten);
     if (karten.length === 0) continue;
+    strafen.push({ disziplinId: zeile.disciplineId, karten, kontoVorher: konto });
     konto = bucheKartenListe(konto, karten, { seasonId, matchdayId, disziplinId: zeile.disciplineId, naechsterSpieltagId }).konto;
     gebucht.add(schluessel);
     veraendert = true;
@@ -222,7 +225,8 @@ export function bucheKartenNachSpieltag<T extends KartenBuchbar>(gameState: T, q
     const i = ids.indexOf(s.sperreMatchdayId ?? "");
     return i < 0 || i > erledigtBis;
   });
-  return { ...gameState, seasonState: { ...gameState.seasonState, kartenKonto: { ...konto, sperren, gebucht: [...gebucht] } } };
+  const mitKonto = { ...gameState, seasonState: { ...gameState.seasonState, kartenKonto: { ...konto, sperren, gebucht: [...gebucht] } } };
+  return bucheKartenStrafen(mitKonto, matchdayId, strafen);
 }
 
 /**
