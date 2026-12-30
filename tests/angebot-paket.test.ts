@@ -65,6 +65,30 @@ describe("Angebots-Paket (S1)", () => {
     expect(paket.kasseFrei).toBeCloseTo(team.cash, 1);
   });
 
+  it("eine offene Zusage mindert den Transfertopf im Paket (Probelauf 30.12.)", () => {
+    const frisch = stempleVerhandlungRegel(stempleHandgeldRegel(createFreshSeasonOneGameState()));
+    // Ab Saison 2 deckelt der Vorstand die Töpfe, erst dann gibt es `rahmen`.
+    const basis = { ...frisch, season: { ...frisch.season, id: "season-2" } } as GameState;
+    const persistence = inMemory(basis, "paket-zusage");
+    const runContext = createLocalTransfermarktRunContext({ save: persistence.getSaveById("paket-zusage")!, persistence });
+    const gs = persistence.getSaveById("paket-zusage")!.gameState;
+    const team = gs.teams[0]!;
+    const items = listLocalTransfermarktFreeAgents({ saveId: "paket-zusage", seasonId: gs.season.id, teamId: team.teamId, limit: 5, localRunContext: runContext }).items;
+    const [zugesagt, ziel] = items;
+    const mitZusage: GameState = {
+      ...gs,
+      seasonState: {
+        ...gs.seasonState,
+        kaufVormerkungen: [{ id: "v1", teamId: team.teamId, playerId: zugesagt!.playerId, seasonId: gs.season.id, reserviert: 5, zusage: { abloese: 5, gehalt: 7, jahresGehaelter: [7] } }],
+      },
+    } as unknown as GameState;
+    const ohne = angebotPaketFuer(gs, "paket-zusage", team.teamId, ziel!.playerId, 10, runContext)!;
+    const mit = angebotPaketFuer(mitZusage, "paket-zusage", team.teamId, ziel!.playerId, 10, runContext)!;
+    expect(ohne.rahmen).not.toBeNull();
+    expect(mit.rahmen!.abloeseFrei).toBeCloseTo(Math.max(0, ohne.rahmen!.abloeseFrei - 5), 1);
+    expect(mit.kasseFrei).toBeCloseTo(ohne.kasseFrei - 5, 1);
+  });
+
   it("ohne die Regel Handgeld ist es 0; ein unbekannter Spieler gibt kein Paket statt eines Fehlers", () => {
     process.env.OLY_HANDGELD = "alt";
     const persistence = inMemory(stempleVerhandlungRegel(stempleHandgeldRegel(createFreshSeasonOneGameState())), "paket2");

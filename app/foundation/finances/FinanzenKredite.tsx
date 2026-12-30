@@ -13,6 +13,7 @@
 
 import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useServerAngebote } from "./use-kredit-angebote";
 
 import { BcIcon } from "@/components/foundation/broadcast";
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
@@ -494,7 +495,9 @@ function NeuerKredit({
   m,
   kannVerwalten,
   onAufnehmen,
+  saveId,
 }: {
+  saveId?: string;
   k: NonNullable<ReturnType<typeof baueKreditSeitenModell>>;
   gameState: GameState;
   m: FinanzSeiteModell;
@@ -511,12 +514,13 @@ function NeuerKredit({
   const betrag = Math.max(1, Math.min(max, betragRoh));
   const betragSpaet = useDeferredValue(betrag);
   const kein = k.rahmenFrei < 1 && !k.saisonKredit;
+  const angebote = useServerAngebote(kein ? undefined : saveId, k.teamId, betragSpaet, laufzeit, gameState);
   const v = useMemo(
-    () => (kein ? null : baueKreditVorschau(gameState, k.teamId, { betrag: betragSpaet, laufzeit, geberId: geberWahl, guvAktuell: m.guvPrognose })),
-    [gameState, k.teamId, betragSpaet, laufzeit, geberWahl, m.guvPrognose, kein],
+    () => (kein ? null : baueKreditVorschau(gameState, k.teamId, { betrag: betragSpaet, laufzeit, geberId: geberWahl, guvAktuell: m.guvPrognose, angebote: angebote.liste })),
+    [gameState, k.teamId, betragSpaet, laufzeit, geberWahl, m.guvPrognose, kein, angebote.liste],
   );
   const sperre = !kannVerwalten ? "Nur lesbar: dieses Team gehört dir nicht oder die Seite ist gesperrt." : !onAufnehmen ? "Aufnahme nicht verfügbar." : (v?.sperre ?? k.phaseSperre);
-  const gesperrt = kein || !v?.gewaehlt || !!sperre || busy;
+  const gesperrt = kein || !v?.gewaehlt || !!sperre || busy || angebote.laedt;
   const qNeu = v?.quoteNeu ?? 0;
   const qAlt = v?.quoteAlt ?? k.schuldendienst;
 
@@ -615,7 +619,7 @@ function NeuerKredit({
             {laufzeit === 1 ? "Saison" : "Saisons"} · {laufzeit * k.n} Raten
           </span>
         </div>
-        <div className="kre-ang" data-testid="kre-angebote">
+        <div className="kre-ang" data-testid="kre-angebote" aria-busy={angebote.laedt} style={angebote.laedt ? { opacity: 0.4 } : undefined}>
           <div className="kre-anh">
             <span style={{ width: "1.9em" }} />
             <span>Geber</span>
@@ -727,7 +731,7 @@ function NeuerKredit({
           </span>
           <button type="button" className="kre-btn kre-ja" disabled={gesperrt} onClick={aufnehmen} data-testid="kre-aufnehmen">
             <BcIcon name="check" />
-            {z1(betrag)} C aufnehmen
+            {angebote.laedt ? "Angebote laden …" : `${z1(betrag)} C aufnehmen`}
           </button>
         </div>
       </div>
@@ -946,7 +950,10 @@ export default function FinanzenKredite({
   kannVerwalten = false,
   onAufnehmen,
   onAbloesen,
+  saveId,
 }: {
+  /** Für die Angebotsliste vom Server; ohne (Tests) rechnet die Seite selbst. */
+  saveId?: string;
   gameState: GameState;
   teamId: string;
   m: FinanzSeiteModell;
@@ -959,7 +966,7 @@ export default function FinanzenKredite({
   return (
     <div className="kre-work" data-testid="finanzen-kredite">
       <LaufendeKredite k={k} gameState={gameState} kannVerwalten={kannVerwalten} onAbloesen={onAbloesen} />
-      <NeuerKredit k={k} gameState={gameState} m={m} kannVerwalten={kannVerwalten} onAufnehmen={onAufnehmen} />
+      <NeuerKredit k={k} gameState={gameState} m={m} kannVerwalten={kannVerwalten} onAufnehmen={onAufnehmen} saveId={saveId} />
       <LigaVergleich k={k} />
     </div>
   );

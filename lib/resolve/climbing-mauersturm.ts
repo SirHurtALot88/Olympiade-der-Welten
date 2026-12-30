@@ -3,7 +3,7 @@
  *
  * Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“ und „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“.
  *
- *   "neu"  Climbing als Mauersturm (Seilschaft klettert, Gegner werfen oben; Motor `arena-engine/64-11`).
+ *   "neu"  Climbing als Mauersturm (zwei Burgen, je Team wirft einer beim Gegner, dazu Schiris; Motor `arena-engine/64-11`).
  *   "alt"  das bisherige Climbing (`climbingFormat`, `climbingRoute`).
  *
  * NOCH AUS: bisher ist nur die Rechnung gebaut. Solange `MAUERSTURM_BUEHNE_GEBAUT` false ist, antwortet `climbingMauersturmFuer`
