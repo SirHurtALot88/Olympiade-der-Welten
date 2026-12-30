@@ -129,6 +129,15 @@
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
     },
     {
+      "datei": "20-10-kern-charakter-neun.js",
+      "anker": "  // ==================== CHARAKTER: ALLE NEUN WERTE (30.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Charakter-Baustein 2: EHR, NER, FAI, LOY, RAM, FUE als Entscheidungen (Zielwahl, Abdrehen, Zoegern, Prahlen, Decken, Dreck); Stempel charakterNeun; docs/regeln/charakter-anweisungen.md"
+    },
+    {
       "datei": "20-07-kern-dirty-sport.js",
       "anker": "  // ==================== DIRTY-SPORT-BAUSTEIN (27.",
       "davor": 0,
@@ -749,6 +758,13 @@
       "davor": 0,
       "disziplinen": ["wettessen"],
       "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
+    },
+    {
+      "datei": "45-18-buehne-werte-sichtbar.js",
+      "anker": "  // <hash-aus> ================== WERTE SICHTBAR",
+      "davor": 0,
+      "disziplinen": ["speed-schach", "wettessen"],
+      "inhalt": "Werte sichtbar: eine Aussage je Zeit (Wert, Satz, Haltung), reine Anzeige"
     },
     {
       "datei": "46-01-showcase-talentshow-acts.js",
