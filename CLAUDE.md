@@ -26,7 +26,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
 - **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
 
-## Abnahme jeder Disziplin (Details und Werkzeuge: `docs/regeln/abnahme-arena.md`)
+## Abnahme jeder Disziplin (Details: `docs/regeln/abnahme-arena.md`)
 
 - **Ein Spiel, nicht eine Saison, für alle zwanzig Disziplinen** (Chris, 02.09.): Die Abnahmezahl ist **rho in EINEM Spiel: harte Mindestschranke 0,75 (seit 17.11.), Ziel über 0,80, angestrebt 0,85.** Gemessen nur gegen die **reine Eignung** (ohne Form, Moral, Formkarten, Ausrüstung, Zurufe; Chris, 22.11.).
 - **Mehr Ereignisse helfen fast nie; wer rho heben will, arbeitet an der Validität (Rezept, Kanäle), nicht an der Uhr.** Sonden `scripts/miss-alle-disziplinen.mjs` (`--node`), Wächter `pruefe-rangtreue-schranke.mjs`; weitere in `abnahme-arena.md`.
@@ -105,7 +105,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 - **Zustände je Team/Manager getrennt** (Merkliste, Scouting, Fog of War, Vorstands-Freigabe, Trainingsplan, Formkarten-Plan).
 - **Delegierbar** (`isBereichDelegiert`, `lib/foundation/team-delegation.ts`): Voll selbst / Halbautomatik / Voll KI; die KI füllt nur, was der Mensch nicht gesetzt hat; ein Spieltag wartet nie auf einen abwesenden Menschen mit delegiertem Bereich.
 
-## Rollen der Modelle
+## Modelle
 
 **Opus führt** (Ziele, kleine Fragen selbst entscheiden, Bugs, Agenten prüfen, PRs grün mergen; nur Grundsatzfragen an Chris), **Sonnet baut** (Umsetzung, Doku, Tests, Screenshots). Design, Mockups, Konzepte: Opus (Chris, 24.12.; Fable ruht bis zu neuem Modell). Als Agent sonst Opus nur für Reviews (Wertung, Arena-Engine). Priorität: Assets und HUD/UI vor neuen Posen.
 
@@ -119,7 +119,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 - **Bestellregeln:** Kosten vorher schätzen, `/balance` lesen, `usage.generations` protokollieren, **ein POST nie wiederholen**, `flock /tmp/pixellab-bestell.lock`, Stilprobe zuerst, nichts zur Laufzeit von PixelLab nachladen, alles lokal unter `public/sprites/`. Rahmen und Reserve in `pixellab.md`.
 - Tod-Animationen passend zum Charakter (auch blutig/brutal), kein 0815-Umkippen.
 
-## Weitere Verbote
+## Verbote
 
 - **Breaking ist Folter (Schmerz zufügen, aushalten, wechseln bis einer aufgibt), NICHT Breakdance**; nie Breakdance recherchieren.
 - **Kein Force-Push** auf `main` oder fremde Branches; PRs nicht ohne grüne CI mergen.
@@ -135,7 +135,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 - **CI-Stufen** (22.12., `arbeitsweise.md`): PRs schnell (Auswahl), Kern-/Infra-Dateien oder Label `volle-ci` voll (Entwürfe nur mit Label); `test-and-smoke` wartet auf alle Jobs; nach Merge ohne volle Prüfung die `main`-CI ansehen.
 - Speicher knapp, Vitest nur gezielt: `npx vitest run <datei> --pool=forks --maxWorkers=2`.
 
-## Fachregeln (nur lesen, wenn das Thema dran ist)
+## Fachregeln (nur bei Bedarf lesen)
 
 | Thema | Datei | Wann lesen |
 |---|---|---|
