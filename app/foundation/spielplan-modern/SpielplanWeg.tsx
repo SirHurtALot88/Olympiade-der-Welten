@@ -7,6 +7,7 @@
  */
 import { Fragment } from "react";
 
+import { wuenscheErwarteteTabelle } from "@/lib/foundation/saisonstand-wunsch";
 import { erwartungTag } from "@/lib/foundation/spielplan-prognose";
 
 import { formatPunkte } from "@/lib/standings/punkte-format";
@@ -99,10 +100,15 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
           );
         })}
       </div>
-      <div
+      <button
+        type="button"
         className="spl-wfuss"
-        data-bc-tip={"Prognose:\nSiegchance aus dem Rang-Abstand\ndazu die bisherige Ausbeute\ngestrichelt = erwartet"}
-        tabIndex={0}
+        data-testid="spielplan-weg-fuss"
+        data-bc-tip={"Zur erwarteten Abschlusstabelle\nPrognose:\nSiegchance aus dem Rang-Abstand\ndazu die bisherige Ausbeute\ngestrichelt = erwartet"}
+        onClick={() => {
+          wuenscheErwarteteTabelle(ctx.liga);
+          ctx.onNavigate?.("seasonV2");
+        }}
       >
         <span className="spl-erw klein">erwartet</span>
         <span className="gk">Saisonende</span>
@@ -115,7 +121,8 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
         ) : (
           <span className="gk">–</span>
         )}
-      </div>
+        <span className="mehr">Tabelle ›</span>
+      </button>
     </section>
   );
 }
