@@ -4,7 +4,9 @@ Chris 30.12.: „… dass manchmal Spieler eigenmächtig versuchen, Schiris zu b
 
 Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel. Rückweg `OLY_BESTECHUNG=alt`. Konzept-Seite: https://claude.ai/artifact/4yWiEHTxpfcbcJQ3C13En7
 
-**Stand: Schritt 2 von 6, Wirkung noch ausgeschaltet.** Schiri, Sperre und Liga-Strafe sind angeschlossen, wirken aber erst, wenn Schritt 3 (Kabinenbrief) `BESTECHUNG_WIRKUNG.an` in `lib/resolve/bestechung-spieltag.ts` auf `true` setzt; bis dahin gilt das für neue und laufende Spiele. Geld, Kabinenbrief und Bild fehlen noch. Alle Zahlen sind Startwerte.
+**Stand: Schritt 3 von 6.** Schiri, Sperre, Liga-Strafe und Kabinenbrief wirken zusammen. Bild fehlt noch. Alle Zahlen sind Startwerte.
+
+Der Stempel liegt seit Schritt 3 in `seasonState.bestechungBrief`. Spiele, die vorher angelegt wurden und schon einen gewerteten Spieltag haben, bekommen Wirkung und Brief erst ab dem nächsten Saisonwechsel. Ohne Ereignis-Briefe (`ereignisse`) passiert nichts, weil sonst die Erklärung fehlte.
 
 ## Rechnung
 
@@ -48,6 +50,22 @@ Ein Fall „wirkt, vor dem Anpfiff“ je Spiel, also der stärkste Fall. „Kipp
 | Zeitfahren | 0 | 0,08 (14,30) |
 | Speed-Schach | 0 | 0 (Karten ändern dort das Ergebnis nicht) |
 
+## Kabinenbrief (B01, Schritt 3)
+
+Nach dem gewerteten Spieltag liegt je Fall ein Brief im Postfach (zusätzlich, er belegt keinen Platz im Brief-Takt), am letzten Spieltag ebenfalls. Text aus den am 30.12. freigegebenen Bausteinen (`lib/ereignisse/bestechung-texte*.ts`); Absätze mit „vor dem Spiel“ fallen weg, wenn mitten im Spiel bestochen wurde. Vor der Wahl stehen nur die Kosten da.
+
+| Antwort | Geld | Moral einsichtig / normal / stur | Neigung | Prägung (Saisonende) |
+|---|---|---|---|---|
+| Zahlen und loben | Klubkasse zahlt den Preis | +3 / +6 / +8 | ×1,5 | Fairness −8, Teamgeist +2 |
+| Zahlen und verbieten | Klubkasse | 0 / −2 / −6 | ×0,5 | Fairness +8, Loyalität +2 |
+| Nicht zahlen | Spieler bleibt auf den Kosten | −6 / −10 / −14 | ×0,75 | Fairness +4, Loyalität −4 |
+| Nicht zahlen und bestrafen | dazu der Preis in den Liga-Topf (wie die Klubstrafe bei Karten) | −8 / −15 / −22 | ×0,4 | Fairness +8, stur: Loyalität −6 |
+
+- Nach einem Sieg beim Nichtzahlen noch −4 Moral. Ergebnis = Duell der Disziplin.
+- Zweimal in einer Saison nicht bezahlt: Wechselwunsch bis zum Saisonwechsel (`wechselWuensche`, `beschwerde: "bestechung"`).
+- Neigung wirkt ab dem Spieltag nach der Antwort (die laufende Arena bleibt unverändert). Prägung läuft mit den normalen Bremsen und Grenzen (±10 je Saison); der eigene Erziehungs-Topf ist Schritt 6.
+- KI-Klubs: Manieren ab 8 bestrafen, ab 5,5 verbieten, bis 3 loben, sonst nicht zahlen (auch, wenn die Kasse nicht reicht). Delegierte Manager: nicht zahlen. Ohne Antwort nach der Frist: nicht zahlen.
+
 ## Noch nicht gebaut
 
-3 Kabinenbrief mit Geld, Moral, Prägung, 4 Bild, 5 Erziehungs-Briefe, 6 Erziehungs-Topf und Eigenschaftswechsel.
+4 Bild, 5 Erziehungs-Briefe, 6 Erziehungs-Topf und Eigenschaftswechsel.

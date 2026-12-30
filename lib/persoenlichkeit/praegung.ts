@@ -189,6 +189,14 @@ export function sammlePraegungsAnlaesse(gameState: GameState): Gesammelt {
     ausfall.set(e.playerId, (ausfall.get(e.playerId) ?? 0) + (e.unavailableForMatchdays ?? 1));
   }
 
+  // Kabinenbrief nach einer Bestechung: die Antwort erzieht (Grundwerte, Alter und Bremsen wie bei jedem Anlass).
+  for (const f of gameState.seasonState.bestechungsBuch?.faelle ?? []) {
+    if (f.seasonId !== saisonId || !f.antwort) continue;
+    const wege: Array<[PersoenlichkeitsWert, number]> =
+      f.antwort === 1 ? [["FAI", -8], ["TEA", 2]] : f.antwort === 2 ? [["FAI", 8], ["LOY", 2]] : f.antwort === 3 ? [["FAI", 4], ["LOY", -4]] : f.haltung === "stur" ? [["LOY", -6]] : [["FAI", 8]];
+    for (const [wert, punkte] of wege) merke(f.spielerId, `bestechung-${f.antwort}`, wert, punkte, "Antwort nach der Bestechung");
+  }
+
   // Meister je Liga und Auszeichnungen (ein Fehler im Rueckblick darf die uebrige Praegung nie mitreissen).
   let meister = new Set<string>();
   const ausgezeichnet = new Set<string>();
