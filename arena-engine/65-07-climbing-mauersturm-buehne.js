@@ -377,7 +377,23 @@
   // wo ein Werfer bzw. Schiri auf der Krone steht (lokal)
   const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),2.4,MWB.L-5.2);   // die Plaetze daneben gehoeren den Schiris
   // Schiris haben feste Plaetze an den Enden, damit sie nie mit dem Werfer oder untereinander verschmelzen
-  const mwbSchiriX=(i)=>i===0?0.9:MWB.L-3.4;   // nicht ganz aussen: dort liegen die Spielerkarten darueber
+  // Wer oben angekommen ist, steht in Reihe am rechten Ende der Krone; Schiris und Werfer ruecken dafuer zusammen (30.12.: Angekommene
+  // verdeckten Werfer und Schiri). Nur Anzeige.
+  function mwbObenPlaetze(F){
+    const oben=new Map(), da=F.kletterer.filter(k=>k.oben!=null&&!k.verletzt).sort((a,c)=>a.oben-c.oben);
+    da.forEach((k,i)=>oben.set(k,MWB.L-0.5-i*1.25));
+    const links=da.length?MWB.L-0.5-(da.length-1)*1.25:Infinity, zweiter=(F.schiris||[]).length>1;
+    // Zweiter Schiri und Werfer stehen hinter der Mauerkante: wer kurz darunter haengt, verdeckt sie, also weichen beide auf die naechste freie Stelle aus (falls es eine gibt).
+    const haengtHoch=F.kletterer.filter(k=>k.oben==null&&k.y>=10.5).map(k=>mwbWx(k.x)).concat([...oben.values()],[mwbSchiriX(0)]);
+    const ausweichen=(x,belegt,min,max)=>{ const frei=(q)=>belegt.every(h=>Math.abs(h-q)>=1.3); if(frei(x))return x;
+      for(let i=1;i<=30;i++){ const q=[x-i*0.2,x+i*0.2].find(v=>v>=min&&v<=max&&frei(v)); if(q!=null)return q; } return x; };
+    const s1=ausweichen(Math.max(mwbSchiriX(0)+1.8,Math.min(mwbSchiriX(1),links-1.6)),haengtHoch,mwbSchiriX(0)+1.8,MWB.L-2);
+    let w=F.werfer?mwbObenX(F.werfer):0;
+    if(da.length)w=Math.max(mwbSchiriX(0)+1.6,Math.min(w,zweiter?s1-1.9:links-1.7));
+    if(F.werfer)w=ausweichen(w,haengtHoch.concat(zweiter?[s1]:[]),2.4,MWB.L-2);
+    return {oben, werfer:w, schiri:(i)=>i===0?mwbSchiriX(0):s1};
+  }
+  const mwbSchiriX=(i)=>i===0?1.6:MWB.L-3.4;   // nicht ganz aussen: dort liegen die Spielerkarten darueber
   const mwbMeterSchnitt=(F)=>F.kletterer.length?F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)/F.kletterer.length:0;
   const mwbKurz=(n)=>{ const w=String(n).split(/[\s-]+/).filter(x=>!/^(the|von|van|de|der|sir)$/i.test(x)); const t=(w[0]==="King"&&w[1])?w[1]:w[0]; const g=String(n); return g.length<=13?g:t.length>12?t.slice(0,11)+".":t; };
   function mwbStandSumme(F){ return Math.round(F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)*10)/10; }
@@ -398,9 +414,9 @@
 
     // ----- oben: Werfer (Gegenseite) und Schiris, hinter den vorderen Zinnen
     const wuerfe=F.wuerfe||[], oben=[];
-    const werfer=F.werfer;
-    if(werfer){ const w=wuerfe.find(q=>q.von===werfer&&q.rest>mwbDauer(q)-0.45), plan=werfer.plan; oben.push({v:werfer,x:mwbObenX(werfer),schiri:false,w,plan}); }
-    for(const [i,s] of (F.schiris||[]).entries()){ oben.push({v:s,x:mwbSchiriX(i),schiri:true,w:wuerfe.find(q=>q.von===s&&q.rest>mwbDauer(q)-0.45),plan:s.plan}); }
+    const werfer=F.werfer, platz=mwbObenPlaetze(F);
+    if(werfer){ const w=wuerfe.find(q=>q.von===werfer&&q.rest>mwbDauer(q)-0.45), plan=werfer.plan; oben.push({v:werfer,x:platz.werfer,schiri:false,w,plan}); }
+    for(const [i,s] of (F.schiris||[]).entries()){ oben.push({v:s,x:platz.schiri(i),schiri:true,w:wuerfe.find(q=>q.von===s&&q.rest>mwbDauer(q)-0.45),plan:s.plan}); }
     for(const q of oben){
       const ziel=q.w?q.w.ziel:q.plan&&q.plan.ziel, zx=ziel?mwbWx(ziel.x):q.x, dir=zx>q.x+0.7?"south-east":zx<q.x-0.7?"south-west":"south";
       const p=mwbP(q.x,-0.75,P.H);
@@ -424,7 +440,7 @@
       const a=mwbP(0.3,0.57,h); mwbZurWelt(b,[a[0],a[1]-2],schilder,{text:h+" m",farbe:"#f4e6c4",art:"hoehe"}); }
 
     // ----- Kletterer: Schatten, Ring in Teamfarbe, Figur
-    const orte=F.kletterer.map(k=>mwbOrt(b,k));
+    const orte=F.kletterer.map(k=>{ const o=mwbOrt(b,k); return platz.oben.has(k)?Object.assign({},o,{x:platz.oben.get(k)}):o; });
     // Schattenring unter dem, was kommt
     for(const w of wuerfe){ const z=mwbKopfZiel(w), p=mwbP(z[0],0.03,z[2]-1.0), rx=Math.max(0.7,w.radius||0.7)*MWB.EX*0.8;
       g.save(); g.translate(p[0],p[1]); g.transform(1,MWB.EY/MWB.EX,0,1,0,0); g.fillStyle="rgba(6,2,10,.45)"; g.beginPath(); g.ellipse(0,0,rx,rx*0.62,0,0,7); g.fill(); g.setLineDash([7,4]); g.strokeStyle="rgba(26,6,4,.85)"; g.lineWidth=4; g.stroke(); g.strokeStyle="#ff5a3c"; g.lineWidth=2; g.stroke(); g.setLineDash([]); g.restore(); }
@@ -457,7 +473,7 @@
       mwbZurWelt(b,[p[0],p[1]+12],schilder,{text:mwbKurz(k.u.n),farbe:farbe[b],art:"name",kopf:p[1]-P.FIG-8,mitte:p[1]-P.FIG*0.4});
     });
     // Seil am Guertel, VOR den Figuren (wir sehen sie von hinten)
-    const haengt=F.kletterer.map((k,i)=>({k,o:orte[i]})).filter(q=>!q.k.verletzt&&!q.k.ab);
+    const haengt=F.kletterer.map((k,i)=>({k,o:orte[i]})).filter(q=>!q.k.verletzt&&!q.k.ab&&q.k.oben==null);
     const huefte=(o)=>[o.x+0.02,0.3,o.x+0.02,o.z+0.95];
     const kette=(a,z)=>seil([a.x,0.3,a.x,a.z+0.95],[z.x,0.3,z.x,z.z+0.95],farbe[b]);
     for(let i=1;i<haengt.length;i++)kette(haengt[i-1].o,haengt[i].o);
@@ -472,10 +488,10 @@
       const c=mwbP(...pos(r)); mwbWaffe(g,w.art,b,c[0],c[1],w.art==="balken"?1:1.25,w.art==="stein"?0.5:w.art==="fass"?0.8:0.15);
     }
     // Zurueckgeworfene Steine fliegen vom Kletterer hinauf zum Werfer
-    for(const q of F.rueck||[]){ const o=mwbOrt(b,q.von), u=mwbKl(1-q.rest/((MS_P&&MS_P.zurueckFlug)||0.8),0,1), a=mwbP(o.x,o.y,o.z+1.6), z=mwbP(mwbObenX(q.ziel),-0.75,P.H+1.4);
+    for(const q of F.rueck||[]){ const o=mwbOrt(b,q.von), u=mwbKl(1-q.rest/((MS_P&&MS_P.zurueckFlug)||0.8),0,1), a=mwbP(o.x,o.y,o.z+1.6), z=mwbP(platz.werfer,-0.75,P.H+1.4);
       mwbWaffe(g,"stein",b,mwbLerp(a[0],z[0],u),mwbLerp(a[1],z[1],u)-Math.sin(u*Math.PI)*40,1.25,u*9); }
     // Rote Karte: wer das Seil gekappt hat und gesehen wurde, steht mit der Karte vor dem Schiri
-    if(werfer&&werfer.rot){ const x=mwbObenX(werfer), p=mwbP(x,-0.75,P.H), sx=p[0]+P.FIG*0.45, sy=p[1]-P.FIG*0.95;
+    if(werfer&&werfer.rot){ const x=platz.werfer, p=mwbP(x,-0.75,P.H), sx=p[0]+P.FIG*0.45, sy=p[1]-P.FIG*0.95;
       g.fillStyle="#1a0604"; g.fillRect(sx-11,sy-16,22,32); g.fillStyle="#e23b2e"; g.fillRect(sx-8,sy-13,16,26);
       const im=mwbBild("__schiri/south"); if(im){ const h=im.naturalHeight, s2=P.FIG*1.15/h; g.drawImage(im,0,0,h,h,sx+14-h*s2/2,p[1]-h*s2*0.86,h*s2,h*s2); }
       mwbZurWelt(b,[sx,sy-30],schilder,{text:"Rote Karte!",farbe:"#ff7a6a",art:"ruf"}); }
@@ -570,7 +586,7 @@
   }
   function mwbKamera(M){
     const S=mwbZustand(), breit=MWB.ABSTAND+MWB.L*MWB.EX+52, n=mwbNah();
-    const obenW=-(12*MWB.PPM+Math.max(78,MWB.FIG*0.82-22)), untenW=MWB.FUSS+22;
+    const obenW=-(12*MWB.PPM+Math.max(78,MWB.FIG+34)), untenW=MWB.FUSS+22;
     // ganze Breite: die Karten decken nur die oberen Ecken (Himmel); Schilder weichen ihnen aus
     const weit=mwbRahmen(M,-breit,breit,obenW,untenW);
     let ziel=weit;
@@ -610,6 +626,7 @@
       const w=ctx.measureText(q.text).width+px*0.8, h=px*1.3;
       const x0=sx(q.x), y0=sy(q.y);
       const orte=q.art==="name"?[[x0,y0],[x0-w/2-24*kam.z,sy(q.mitte+(q.y-q.y))],[x0+w/2+24*kam.z,sy(q.mitte)],[x0,sy(q.kopf)],[x0-w/2-24*kam.z,y0],[x0+w/2+24*kam.z,y0],[x0,y0+h+2],[x0,sy(q.kopf)-h-2]]
+        :q.art==="schiri"?[[x0,y0],[x0,y0-h-2]]   // "Schiri" steht immer ueber dem Kopf
         :q.anker==="links"?[[x0+w/2,y0],[x0+w/2,y0-h-2]]:q.anker==="rechts"?[[x0-w/2,y0],[x0-w/2,y0-h-2]]:[[x0,y0],[x0,y0-h-2],[x0+w*0.7,y0],[x0-w*0.7,y0],[x0,y0-2*h-4]];
       const passt=(o,streng)=>{ const a={x:mwbKl(o[0],M.kl+w/2+2,W-M.kr-w/2-2),y:mwbKl(o[1],M.oben+h/2,H-M.unten-h/2),w,h}; if(gesetzt.some(g2=>trifft(a,g2)))return null; if(streng&&figuren.some(f=>trifft(a,f)))return null; return a; };
       let a=null; for(const o of orte){ a=passt(o,q.art==="name"); if(a)break; }
@@ -643,8 +660,28 @@
     MWB_VOLK.forEach(([k,x,dy],i)=>{ const im=mwbBild(k); if(!im)return; const w=im.width*F, h=im.height*F, huepf=k.indexOf("jubel")===0?Math.round(Math.abs(Math.sin(t*5+i*1.7))*5):0;
       mwbGlut(g,x,MWB.FUSS+dy+14,w*0.5,14,"10,6,18",0.55); g.drawImage(im,Math.round(x-w/2),Math.round(MWB.FUSS+dy+18-h-huepf),w,h); });
   }
+  // SPIELVERLAUF (30.12.): Treffer, Abstuerze, Ankuenfte und Fuehrungswechsel aus dem Protokoll der Rechnung als Hoehepunkte ins Protokoll
+  // (#feed, liest die Endtafel). Kein Band ueber dem Bild (kind "mauersturm", 70-01): die Buehne zeigt das Ereignis selbst. Nur Anzeige.
+  const MWB_WAFFE={stein:"Stein",oel:"Öl",fass:"Fass",bienen:"Bienenkorb",balken:"Balken"};
+  function mwbVerlauf(){
+    if(MWB.vMS!==MS){ MWB.vMS=MS; MWB.vI=0; MWB.vFuehrt=-1; }
+    const P=MS.protokoll||[];
+    const name=(id)=>{ const q=mwbSpieler(id); return q?mwbKurz((q.k||q.werfer).u.n):"Der Schiri"; };
+    const melde=(seite,txt)=>feed(seite,txt,true,undefined,"mauersturm");
+    for(;MWB.vI<P.length;MWB.vI++){
+      const e=P[MWB.vI];
+      if(e.art==="treffer")melde(e.schiri?-1:1-e.burg,(e.schiri?"Der Schiri":name(e.a))+" trifft "+name(e.z)+(MWB_WAFFE[e.waffe]?" ("+MWB_WAFFE[e.waffe]+")":"")+".");
+      else if(e.art==="sturz")melde(e.burg,name(e.a)+" stürzt ab.");
+      else if(e.art==="abriss")melde(e.burg,name(e.a)+" reißt "+name(e.z)+" mit: Absturz am Seil.");
+      else if(e.art==="oben")melde(e.burg,name(e.a)+" ist oben angekommen.");
+    }
+    const m=[0,1].map(b=>mwbStandSumme(MS.burgen[b])), d=m[0]-m[1];
+    if(Math.abs(d)>=0.5){ const f=d>0?0:1;
+      if(f!==MWB.vFuehrt){ if(MWB.vFuehrt>=0)melde(f,"Führungswechsel: "+hudSeitenName(f)+" liegt jetzt vorn ("+mwbDe(m[f])+" zu "+mwbDe(m[1-f])+" m)."); MWB.vFuehrt=f; } }
+  }
   function mauersturmZeichnen(){
     if(!MS||!MS.burgen)return;
+    mwbVerlauf();
     mwbBilderLaden();
     cv.dataset.fortsetzungRuhig="1";   // ueber und unter der Leinwand nur Himmel bzw. Wiese, keine Spiegelung
     if(cv.dataset.mwb!=="1"){ cv.dataset.mwb="1"; cv.title="Mauersturm: Beide Teams klettern gleichzeitig an ihrer Burg. Oben werfen ein Gegner und die Schiris. Es zählen nur Höhenmeter."; }

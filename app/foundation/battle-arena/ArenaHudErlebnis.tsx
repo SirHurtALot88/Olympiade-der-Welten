@@ -1227,8 +1227,8 @@ export default function ArenaHudErlebnis({
         const taten = [m.halt ? `${m.halt}× gehalten` : null, m.treffer ? `${m.treffer} Treffer` : null].filter(Boolean).join(" · ");
         x.zeile = m.geklettert
           ? <><b className="t">{de1(m.hoehe)} m</b>{m.rang ? ` · Rang ${m.rang}` : ""}{m.oben ? " · oben" : m.verletzt ? " · verletzt" : ""} · {taten || anteil}</>
-          : m.rolle === "wirft"
-            ? <>wirft von oben{taten ? ` · ${taten}` : ""}</>
+          : m.rolle === "wirft" || m.rolle === "fertig"
+            ? <>{m.rolle === "fertig" ? "warf" : "wirft"} von oben{taten ? ` · ${taten}` : ""}</>
             : <>wartet auf die Mauer{taten ? ` · ${taten}` : ""}</>;
         x.wartet = !m.geklettert && m.rolle === "wartet" && !stand.done && !taten;
       } else if (stand.chassis === "bahn" && s.live?.platz != null) {

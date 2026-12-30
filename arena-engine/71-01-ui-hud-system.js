@@ -1153,7 +1153,13 @@
         // dort, wo sie landen), nicht der Startreihenfolge; am Ende identisch mit bahnRangliste.
         if(bahnMauersturmAktiv&&disc==="climbing")live={mauer:mwbWerte(u)};   // Karten: Hoehe, Halten, Treffer (65-07)
         const zfE=zfA&&!zfA.alleFertig?zfA.reihe.find(e=>e.n===u.n&&e.seite===u.seite):null;
-        basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:(u.fertig!=null?1:kl01(u.pos)),
+        // MAUERSTURM (30.12.): der Werfer klettert nicht (u.pos bleibt 0), sein Live-Impact stand deshalb bis zum Schluss auf der Erwartung und
+        // sprang erst auf der Endtafel. Sein Fortschritt ist der des Laufs: Uhr oder mittlere Hoehe der Kletterer, je nachdem was weiter ist. Nur Anzeige.
+        const msW=bahnMauersturmAktiv&&disc==="climbing"&&MS&&MS.A&&MS.A.get(u.id)&&MS.A.get(u.id).werfer;
+        let pos=u.fertig!=null?1:kl01(u.pos);
+        if(msW){ const kl=LAEUFER.filter(o=>{ const m=MS.A.get(o.id); return m&&!m.werfer; });
+          pos=kl01(Math.max(MS.t/MS_P.dauer, kl.length?kl.reduce((a,o)=>a+(o.fertig!=null?1:kl01(o.pos)),0)/kl.length:0)); }
+        basis.spieler.push({n:u.n, seite:u.seite, wert:zfE?zfE.punkte:(punkte?(punkte.get(u.id)??0):0), fortschritt:done?1:pos,
           art:"stand", live, ...(team?{team}:{}), ...(momentVerletzt.has(u.n)?{verletzt:true}:{})});
       }
       // <hash-aus> SPURT ISO (65-03): ab dem ersten Zieleinlauf tragen Reihenfolge und Meldung das Bild, die Marke "On Fire" entfaellt. Reine Anzeige.
