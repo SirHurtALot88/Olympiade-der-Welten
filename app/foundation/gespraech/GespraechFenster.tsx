@@ -196,6 +196,7 @@ export default function GespraechFenster({
               <span>
                 <b>{gegeben?.label ?? "Keine Antwort"}</b>
                 {gegeben?.detail ? <small>{gegeben.detail}</small> : null}
+                {gegeben?.satz && eintrag.antwort?.von === "mensch" ? <small className="gz-satz">{gegeben.satz}</small> : null}
               </span>
             </div>
             {gegeben?.reaktion ? <p className="gz-reaktion" data-testid="gespraech-reaktion">{gegeben.reaktion.text}</p> : null}
