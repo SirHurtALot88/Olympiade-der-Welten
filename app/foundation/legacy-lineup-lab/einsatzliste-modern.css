@@ -1395,7 +1395,7 @@ button.elm-pr:hover {
 .elm .elm-wmband.is-solo b { color: var(--bc-akzent, #8ab4ff); }
 .elm .elm-wmband i { display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; border-radius: 50%; border: 1px solid currentColor; font: 700 0.8em/1 var(--schrift-zahl); font-style: normal; opacity: 0.7; }
 
-/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke oben am Kader-Bild und in der Kopfzeile der Platzkarte. */
+/* VERSPROCHENE EINSÄTZE (22.12.): kleine goldene Marke in der Kaderzeile und in der Kopfzeile der Platzkarte. */
 .elm .elm-zusage {
   flex: none;
   padding: 0 5px;
@@ -1412,16 +1412,12 @@ button.elm-pr:hover {
   white-space: nowrap;
   cursor: help;
 }
+/* In der zweiten Zeile neben der Klasse: über dem Porträt verdeckte sie das Bild und war oben am Listenrand abgeschnitten (30.12.). */
 .elm .elm-zusage--kader {
-  position: absolute;
-  left: 50%;
-  top: -6px;
-  transform: translateX(-50%);
-  height: 13px;
-  padding: 0 3px;
-  font-size: 10px;
+  height: 14px;
+  padding: 0 4px;
+  font-size: 10.5px;
   letter-spacing: 0;
-  z-index: 2;
 }
 .elm .elm-zusage--slot {
   position: relative;
