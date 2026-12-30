@@ -45745,10 +45745,10 @@ function hypot(...werte) {
             z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
             zo.reakt={typ:"treffer",t0:fechtUhr};
             if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
-            sfx("fechten","klingen"); sfx("fechten","treffer");
+            klangDegen((u===a?b:a).n);
           } else if(ak.abwehr==="parade"){
             zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
-            sfx("fechten","klingen"); sfx("fechten","halt");
+            klangParade(); sfx("fechten","halt");
           } else {
             sfx("fechten","halt");
           }
@@ -57017,6 +57017,7 @@ function hypot(...werte) {
     bikSt.plus=bikSt.plus.filter(e=>buehneT-e.t0<1.4);
     if(bikSt.bruch&&buehneT-bikSt.bruch.t0>BIK.LIEGT)bikSt.bruch=null;
   }
+  const bikGehoert=new WeakSet();   // nur Ton: je Anschlag genau ein Klang
   // Der gerade laufende Schlag: Fortschritt 0..1, Treffer bei 0,5. Erst, wenn beide am Platz stehen.
   function bikSchlag(L){
     if(L.ansatz!=null)return {e:{u:L.opfer,haelt:true},q:0.35*L.ansatz,ausholen:L.ansatz};
@@ -57195,6 +57196,7 @@ function hypot(...werte) {
       }
     }
     if(sch&&sch.ausholen==null&&v&&q>=0.5&&q<1.5){
+      if(q<0.8&&stufe!=null&&!bikGehoert.has(sch.e)){ bikGehoert.add(sch.e); klangFolter(FOLTER_GERAETE[stufe].name,sch.e.u.n); }
       ctx.save(); ctx.translate(v.mx,v.my); ctx.scale(1.3,1.3); ctx.translate(-v.mx,-v.my); bikWirkung(v,t,fam,stufe,q); ctx.restore();   // grosser Aufprall
     }
     return teile;
@@ -72082,7 +72084,9 @@ function hypot(...werte) {
     }
   }
   // Geschosse und Treffereffekte (nach den Figuren)
+  let bfiTonT=null, bfiTonPlan=null;
   function bfiWirkungen(kr,liste,plan){
+    const vorT=bfiTonPlan===plan?bfiTonT:null; bfiTonPlan=plan; bfiTonT=t;
     const je=new Map(liste.map(e=>[e.u.bfIdx,e])), brust=26*kr.fig;
     for(const p of plan.liste){
       const e=p.e;
@@ -72092,6 +72096,9 @@ function hypot(...werte) {
         const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
         const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
         const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
+        const fern=!bfiNah(A.u);   // Ton: Angriff beim Abschuss bzw. Ausholen, Einschlag beim sichtbaren Treffer
+        if(tkKante(vorT,t,p.t-(fern?vor:0.15)))klangAngriff(A.u.n,fern);
+        if(!daneben&&tkKante(vorT,t,p.t))klangEinschlag(A.u.n,Z.u.n,fern);
         if(!bfiNah(A.u)&&!A.u.down&&t<=p.t+(daneben?0.14:0)){
           const q=Math.min(1.35,(t-(p.t-vor))/vor), x=a[0]+(zx-a[0])*q, y=a[1]-brust+(zy-(a[1]-brust))*q-Math.sin(Math.min(1,q)*Math.PI)*14;
           const w=Math.atan2(zy-(a[1]-brust)-Math.cos(Math.min(1,q)*Math.PI)*40,zx-a[0]), art=bfiGeschoss(A.u), c=kampfSeitenFarbe(A.u.side);
@@ -72873,6 +72880,20 @@ function hypot(...werte) {
 
   // ---- Wirkungen -------------------------------------------------------------------------------------------------------
   const MDI_BRUST=40;
+  // Ton (nur Anzeige): Angriff beim Abschuss bzw. Ausholen, Einschlag genau beim sichtbaren Hieb.
+  const mdiTonUhr=new WeakMap();
+  function mdiKlang(liste,je,z,now){
+    const vor=mdiTonUhr.has(z)?mdiTonUhr.get(z):null; mdiTonUhr.set(z,now);
+    for(const A of liste){
+      const l=A.k.lunge; if(!l||A.unten)continue;
+      const fern=mdiFern(A.k), an=l.t+0.08;
+      if(tkKante(vor,now,an-(fern?0.34:0.15)))klangAngriff(A.k.n,fern);
+    }
+    for(const f of z.effekte){
+      if(f.art!=="hieb"||!tkKante(vor,now,f.t))continue;
+      const A=je.get(f.von), Z=je.get(f.side); if(A&&Z)klangEinschlag(A.k.n,Z.k.n,mdiFern(A.k));
+    }
+  }
   function mdiGeschosse(g,liste,je,z,now,farben){
     for(const A of liste){
       const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
@@ -73182,6 +73203,7 @@ function hypot(...werte) {
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
     g.drawImage(mdiSt.gitter,0,0,1240,470);
+    mdiKlang(liste,je,z,now);
     mdiGeschosse(g,liste,je,z,now,farben);
     mdiTreffer(g,je,z,now);
     if(z.effekte.some(e=>e.art==="ring"&&now>=e.t&&now<e.t+0.7)){ g.save(); mdiPfad(g,[MDI_T,MDI_R,MDI_B,MDI_L]); g.globalAlpha=0.14; g.fillStyle="#ff5a52"; g.fill(); g.restore(); }
@@ -73592,7 +73614,7 @@ function hypot(...werte) {
   // den Ball, und macht die Stille zwischen zwei Dribbeln nicht leer.
   const bkLoop={publikum:null};
   function bkLoopLautstaerkeAnwenden(){
-    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16);
+    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16*KL_BK_PUBLIKUM);
     kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
   }
   function bkLoopStart(){
@@ -74432,14 +74454,14 @@ function hypot(...werte) {
     const p=ziel=>({datei:"publikum_stadion.mp3",ziel});
     return {tdm:p(-41),"mini-dm":p(-41),battlefield:p(-41),football:p(-43),hockey:p(-43),spurt:p(-43),staffel:p(-43),
       "takeshis-castle":p(-43),showcase:p(-44),wettessen:p(-43),gewichtheben:p(-44),eiskunstlauf:p(-45),tennis:p(-48),
-      fechten:p(-47),"speed-schach":p(-52),breaking:{datei:"hoellenschlund_hoehle.mp3",ziel:-43},
+      fechten:p(-47),"speed-schach":p(-52),breaking:p(-45),
       "i-spy":{datei:"hoellenschlund_hoehle.mp3",ziel:-47},climbing:{datei:"hoellenschlund_wind.mp3",ziel:-43}};
   })();
   const KL_REAKTION={
-    jubel:{datei:"jubel_kurz.mp3",ziel:-31,schwall:1,abstand:6},
-    raunen:{datei:"raunen.mp3",ziel:-33,schwall:0.5,abstand:12},
-    applaus:{datei:"applaus.mp3",ziel:-31,schwall:0.6,abstand:6},
-    grossjubel:{datei:"jubel_lang.mp3",ziel:-30,schwall:1,abstand:8}
+    jubel:{datei:"jubel_kurz.mp3",ziel:-35,schwall:1,abstand:6},
+    raunen:{datei:"raunen.mp3",ziel:-38,schwall:0.5,abstand:12},
+    applaus:{datei:"applaus.mp3",ziel:-35,schwall:0.6,abstand:6},
+    grossjubel:{datei:"jubel_lang.mp3",ziel:-34,schwall:1,abstand:8}
   };
   // Welche Reaktion zu welcher grossen Meldung (`kind` aus feed()). null = still (zu haeufig oder eigener Ton).
   const KL_KIND={tor:"jubel",touchdown:"jubel",fieldGoal:"jubel",dreier:"jubel",dunk:"jubel",korb:"jubel",undEins:"jubel",
@@ -74455,10 +74477,12 @@ function hypot(...werte) {
     return name?{name,...KL_REAKTION[name]}:null;
   }
   // Schwall (0..1) hebt die Umgebung um bis zu 5 dB und klingt in gut 4 Sekunden ab.
-  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel+5*Math.max(0,Math.min(1,schwall))); }
+  // Chris 30.12.: Hintergrund leiser, Treffer und Aktionen sollen klar darueber liegen.
+  const KL_ORT_LEISER=8;
+  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel-KL_ORT_LEISER+5*Math.max(0,Math.min(1,schwall))); }
   // Synth-Toene liefen mit voller Lautstaerke (gemessen -4 bis -18 LUFS), die Aufnahmen bei etwa -30: ein Faktor gleicht an.
   const KL_SYNTH=0.2;
-  const KL_BK=0.35; // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
+  const KL_BK=0.35; const KL_BK_PUBLIKUM=0.4; // Hallenpublikum im Basketball ebenfalls leiser // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
   // Mindestabstand je Ton in Wandsekunden. Ohne ihn feuerten einzelne Ereignisse im Dauerfeuer (Wettessen 468 Klaenge in 40 s).
   const KL_ABSTAND={"wettessen":0.9,"eiskunstlauf":0.8,"takeshis-castle":0.7,"i-spy":0.7,"showcase":0.6,
     "showcase|applaus":8,"eiskunstlauf|sturz":3,"takeshis-castle|sturz":2,"gewichtheben|klatschen":0.1,"eiskunstlauf|kufe":0.3,
@@ -74545,6 +74569,110 @@ function hypot(...werte) {
     klSchwall=0; klEndeBis=0; klGespielt=false; klLetzt=jetztMs()/1000;
     klTimer=setInterval(klSchritt,50);
   }
+  // ==================== TREFFER-KLANG NACH WAFFE UND RUESTUNG (nur Ton, 30.12.) ====================
+  // <hash-aus> nur Ton: liest Waffe (KAMPFROLLEN) und Ruestungsstufe (KAMPFRUESTUNG), kein rr(), keine Felder am Spiel.
+  // Chris 30.12.: je getroffener Ruestung ein anderer Klang, je Waffe ein anderer Angriff. Dateien unter
+  // public/sound/treffer/ sind einzeln austauschbar (gleicher Name, kein Code; Wunschliste docs/design/klang-wunschliste.md).
+
+  // <rein> -- Tabellen und Auswahl ohne Engine-Zustand (Test tests/treffer-klang.test.ts wertet genau diesen Block aus)
+  const TK_PFAD="/sound/treffer/";
+  const TK_SATZ={haut:3,leder:3,kette:3,platte:3,klinge_hieb:3,wucht:2,pfeil_ein:3,bogen:3,schuss:3,kanone:3,zauber:3,zauber_ein:2,
+    heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1};
+  // Ruestungsstufe 0 keine (Stoff, Haut), 1 leicht (Leder, Fell), 2 mittel (Kette, Schuppen, Chitin), 3 schwer (Platte, Stein, Metall).
+  const TK_RUESTUNG=["haut","leder","kette","platte"];
+  // Je Waffe: Klang beim Angriff, Zusatz beim Einschlag (liegt ueber dem Ruestungsklang) und dessen Lautstaerke.
+  const TK_WAFFE={
+    schwert:{angriff:"schwung",zusatz:"klinge_hieb",z:0.8}, dolch:{angriff:"schwung",zusatz:"klinge_hieb",z:0.7},
+    axt:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9}, sense:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9},
+    speer:{angriff:"schwung",zusatz:"klinge_hieb",z:0.6}, klauen:{angriff:"schwung",zusatz:"klinge_hieb",z:0.5},
+    hammer:{angriff:"schwung",zusatz:"wucht",z:1}, keule:{angriff:"schwung",zusatz:"wucht",z:0.9},
+    schild:{angriff:"schwung",zusatz:"parade",z:0.5}, faeuste:{angriff:"schwung",zusatz:null,z:0},
+    instrument:{angriff:"schwung",zusatz:"wucht",z:0.5}, peitsche:{angriff:"peitsche",zusatz:null,z:0},
+    bogen:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true}, armbrust:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true},
+    schusswaffe:{angriff:"schuss",zusatz:null,z:0,fern:true}, kanone:{angriff:"kanone",zusatz:"wucht",z:0.8,fern:true},
+    zauber:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}, stab:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}
+  };
+  // fern=true: das Bild zeigt ein Geschoss. Passt die Waffe nicht dazu (Schwert, aber Fernrolle), fliegt im Bild eine
+  // Zauberkugel; umgekehrt schlaegt ein Nahkaempfer mit Stab oder Zauber zu wie mit einer Keule.
+  function tkArt(waffe,fern){
+    const w=TK_WAFFE[waffe]?waffe:"faeuste";
+    if(fern===true&&!TK_WAFFE[w].fern)return TK_WAFFE.zauber;
+    if(fern===false&&TK_WAFFE[w].fern)return w==="zauber"||w==="stab"?TK_WAFFE.keule:TK_WAFFE.faeuste;
+    return TK_WAFFE[w];
+  }
+  function tkAngriffTeile(waffe,fern){ return [{satz:tkArt(waffe,fern).angriff,laut:0.8}]; }
+  function tkEinschlagTeile(waffe,stufe,fern){
+    const a=tkArt(waffe,fern), s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
+    const l=[{satz:s,laut:1}];
+    if(a.zusatz)l.push({satz:a.zusatz,laut:a.z*(stufe>=3&&a.zusatz==="klinge_hieb"?0.4:0.8)});
+    return l;
+  }
+  // Folterbank (Breaking): je Geraet ein eigener Klang ueber dem Koerper des Opfers.
+  const TK_GERAET={STRICK:"leder",RUTE:"peitsche",PEITSCHE:"peitsche",DAUMENSCHRAUBE:"knirsch",ZANGE:"knirsch",BRANDEISEN:"zisch",
+    KEIL:"wucht",NAGELKEULE:"wucht","SÄGE":"saege",VORSCHLAGHAMMER:"wucht"};
+  function tkGeraetTeile(name,stufe){
+    const s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
+    return [{satz:TK_GERAET[name]||"wucht",laut:1},{satz:s,laut:0.6}];
+  }
+  // </rein>
+
+  // Breaking: die alten Rausch- und Synth-Toene ("komische Hintergrundgeraeusche", Chris 30.12.) weg, die Folterbank klingt
+  // jetzt aus den Geraete-Klaengen.
+  if(TON_KATALOG.breaking)for(const k of ["hieb","freeze","abbruch","herzschlag"])delete TON_KATALOG.breaking[k];
+  const tkPool={}, tkZaehler={}, tkZuletzt={};
+  let tkLaeuft=[];
+  const TK_PEGEL=0.5;
+  const tkEigen=(o,n)=>Object.prototype.hasOwnProperty.call(o,n)?o[n]:null;
+  const tkWaffe=(name)=>{ const e=tkEigen(KAMPFROLLEN,name); return e?e[1]:"faeuste"; };
+  const tkStufe=(name)=>tkEigen(KAMPFRUESTUNG,name)||0;
+  function tkDatei(satz){
+    const n=TK_SATZ[satz]||1, i=tkZaehler[satz]=((tkZaehler[satz]??-1)+1)%n;
+    return TK_PFAD+satz+"_"+(i+1)+".mp3";
+  }
+  function tkSpiel(teile,was){
+    try{
+      if(!klMoeglich()||document.hidden||!running)return;
+      const jetzt=jetztMs()/1000;
+      for(const t of teile){
+        // Gegen Dauerfeuer: derselbe Klang hoechstens alle 70 ms, zusammen hoechstens 8 gleichzeitig.
+        if(jetzt-(tkZuletzt[t.satz]??-1e9)<0.07)continue;
+        tkLaeuft=tkLaeuft.filter(a=>!a.paused&&!a.ended);
+        if(tkLaeuft.length>=8)return;
+        tkZuletzt[t.satz]=jetzt;
+        const datei=tkDatei(t.satz);
+        const pool=tkPool[datei]||(tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;}));
+        const a=pool.find(x=>x.paused||x.ended)||pool[0];
+        a.currentTime=0; a.volume=Math.min(1,bkPegel(TK_PEGEL*t.laut*klDuck()));
+        const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+        tkLaeuft.push(a);
+        klLog({was,datei:datei.slice(TK_PFAD.length),pegel:+a.volume.toFixed(3)});
+      }
+    }catch(e){}
+  }
+  // Vorladen, sobald die erste Kampfszene laeuft: sonst kaeme der erste Treffer zu spaet.
+  let tkGeladen=false;
+  function tkVorladen(){
+    if(tkGeladen||!klMoeglich())return; tkGeladen=true;
+    for(const satz in TK_SATZ)for(let i=1;i<=TK_SATZ[satz];i++){
+      const datei=TK_PFAD+satz+"_"+i+".mp3";
+      if(!tkPool[datei])tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;});
+    }
+  }
+  const tkNach=(ms,f)=>{ if(ms>0&&typeof window!=="undefined"&&window.setTimeout)window.setTimeout(f,ms); else f(); };
+  // Aufrufe aus den Disziplinen. `fern` sagt, ob im Bild ein Geschoss fliegt (undefined = nach der Waffe).
+  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern),"angriff:"+tkWaffe(name)); }
+  function klangEinschlag(angreifer,ziel,fern,ms){
+    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
+  }
+  function klangParade(ms){ tkNach(ms,()=>tkSpiel([{satz:"parade",laut:0.8}],"parade")); }
+  function klangHeil(){ tkSpiel([{satz:"heil",laut:0.5}],"heil"); }
+  function klangFolter(geraet,opfer){ tkVorladen(); tkSpiel(tkGeraetTeile(geraet,tkStufe(opfer)),"folter:"+geraet+">"+TK_RUESTUNG[tkStufe(opfer)]); }
+  // Fechten: alle fuehren den Degen, die Ruestung des Getroffenen bleibt die eigene.
+  function klangDegen(ziel){ tkSpiel(tkEinschlagTeile("dolch",tkStufe(ziel),false),"einschlag:degen>"+TK_RUESTUNG[tkStufe(ziel)]); }
+  // Fuer Bilder, die jeden Takt neu gezeichnet werden: true genau dann, wenn die Uhr den Zeitpunkt seit dem letzten Bild
+  // ueberschritten hat. Spruenge (Spulen, Neustart) loesen nichts aus.
+  const tkKante=(vorher,jetzt,t)=>vorher!=null&&vorher<t&&jetzt>=t&&jetzt-vorher<0.3;
+  // </hash-aus>
   // ================== TAKESHI'S CASTLE: ZEHN FALLEN-BILDER ==================
   // (docs/design/takeshi-schach-optik-gameplay-plan-05-09.md, Teil B.3/B.6.) Typ und
   // Durchgang bestimmen das Bild: Station i<7 zeigt die erste Fassung, i>=7 die zweite —
@@ -100530,7 +100658,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zftSchleifenSchritt(ziele,dtS){
     for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
     for(const [d,s] of zftSchleifen){
-      const ziel=Math.min(1,bkPegel((ziele[d]||0)*zftKommentarDuck())), vor=s.pegel;
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5*zftKommentarDuck())), vor=s.pegel;
       const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
       s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
       if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }
@@ -117790,7 +117918,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const ra=tdmKoerperRolle(e.wer), rz=tdmKoerperRolle(e.ziel);
     if(ra==null)return;
     const treffer=e.typ!=="daneben";
+    klangAngriff(A.n,tdmKoerperFern(ra));
     if(tdmKoerperFern(ra)){
+      if(treffer)klangEinschlag(A.n,Z.n,true,TDM_FLUG_MS);
       const vfx=tdmVfxFuer(A,ra);
       tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
       if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
@@ -117798,9 +117928,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
+      klangEinschlag(A.n,Z.n,false,70);
       const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
       tdmKoerperFx[tdmKoerperFx.length-1].ab+=70;
     }else if(rz==="nahkampf"||rz==="assassine"){   // Fehlschlag gegen einen Nahkaempfer: Block
+      klangParade(70);
       tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
       Z.lunge=Math.max(Z.lunge||0,0.12);
     }
@@ -117892,6 +118024,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     H.lunge=Math.max(H.lunge||0,0.1);
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
+    klangHeil();
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
     tdmPersWort(H,"heilen");
@@ -117905,6 +118038,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
+    klangParade(120);
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
@@ -118324,7 +118458,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still){ sfx(disc,"ausschaltung"); blutTod(U_(e.wer),Z); } tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }

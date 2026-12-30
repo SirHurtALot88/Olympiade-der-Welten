@@ -115,10 +115,10 @@
             z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
             zo.reakt={typ:"treffer",t0:fechtUhr};
             if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
-            sfx("fechten","klingen"); sfx("fechten","treffer");
+            klangDegen((u===a?b:a).n);
           } else if(ak.abwehr==="parade"){
             zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
-            sfx("fechten","klingen"); sfx("fechten","halt");
+            klangParade(); sfx("fechten","halt");
           } else {
             sfx("fechten","halt");
           }
