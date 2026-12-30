@@ -490,9 +490,9 @@
       const nachlese=buehneNachlese();
       if(SEIL){
         const S=SEIL, n=S.ereignisse.reduce((o,e)=>{const k=e.typ==="aktion"?e.was:e.typ; o[k]=(o[k]||0)+1; return o;},{});
-        const info={T:S.T, x:S.bilder[S.bilder.length-1].x, n};
+        const info={T:S.T, zuege:S.zuege.map(z=>({art:z.art, sieger:z.sieger, x:z.x, dauer:+(z.ende-z.von).toFixed(1)})), sieger:S.sieger, n};
         M.zurueck(g);
-        return {disziplin:bd, seiten:[S.sieger===0?1:0,S.sieger===1?1:0], boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
+        return {disziplin:bd, seiten:S.punkte.slice(), boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
       }
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;

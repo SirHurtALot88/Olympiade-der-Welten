@@ -38689,18 +38689,25 @@ function hypot(...werte) {
    };
   }
 
-  // ==================== GEWICHTHEBEN: DAS SEIL, MODELL (30.12., Probe) ====================
-  // Mockup A „Das Seil“ (public/mockups/gewichtheben-varianten-15-12.html): beide Teams an EINEM Seil, Fahne in der Mitte; wer sie
-  // 3 m ueber die eigene Linie zieht, gewinnt den Zug. PROBE: genau ein Zug. Erreichbar NUR ueber window.__arena.gewichthebenFormat("seil"),
+  // ==================== GEWICHTHEBEN: DAS SEIL, MODELL (30.12.) ====================
+  // Mockup A „Das Seil“: beide Teams an EINEM Seil, Fahne in der Mitte; wer sie ueber die eigene Linie zieht, gewinnt den Zug.
+  // DREI Zuege: 1 alle am Seil, 2 Einzelduell (je Team der staerkste, frischeste Zieher), 3 Entscheidung mit neuer Aufstellung.
+  // Alle drei werden gezogen, es gewinnt die Seite mit mehr Zuegen. Erreichbar NUR ueber window.__arena.gewichthebenFormat("seil"),
   // kein Stempel, keine Ziehung: ohne den Hebel laeuft jede Zeile wie vorher.
-  // Der ganze Zug wird beim Bau gerechnet (SEIL.bilder je 0,1 s) und vom Bild nur abgelesen: Bild = Wertung. Kein rr(), nur kernHash.
+  // Das ganze Spiel wird beim Bau gerechnet (SEIL.bilder je 0,1 s) und vom Bild nur abgelesen: Bild = Wertung. Kein rr(), nur kernHash.
   // MATRIX ohne Speed (Tausch 6 % Speed gegen Power fuer neue Spiele): Power 34 Zugkraft · Charisma 23 Takt beim Ruck · Gesundheit 16
   // Stand und Puste · Entschlossenheit 12 Biss · Wille 7 Griff · Geschick 6 Stand gegen Ausrutschen · Ausdauer 2 Erholung.
   let SEIL=null;
-  const SEIL_KONF=Object.freeze({dt:0.1, takt:2.4, ziel:3.0, maxZeit:75, tempo:0.19,
+  const SEIL_KONF=Object.freeze({dt:0.1, takt:2.4, tempo:0.2,
     abstand:0.95, vorn:1.2,          // Meter: Abstand der Zieher am Seil, vorderster Zieher zur Fahne
-    rammWeg:1.3, rammReichweite:1.4  // s je Richtung, Meter bis zum Treffer (Naehe-Regel)
+    rammWeg:1.3, rammReichweite:1.4, // s je Richtung, Meter bis zum Treffer (Naehe-Regel)
+    pause:4.0, nach:2.8              // s Aufstellungs-Pause vor Zug 2/3 und Nachlauf je Zug (Verlierer wird nach vorn gerissen)
   });
+  const SEIL_ZUEGE=Object.freeze([
+    Object.freeze({art:"alle", name:"Alle am Seil", ziel:3.0, maxZeit:36}),
+    Object.freeze({art:"duell", name:"Einzelduell", ziel:2.0, maxZeit:22}),
+    Object.freeze({art:"entscheidung", name:"Entscheidung", ziel:3.0, maxZeit:36})
+  ]);
   const SEIL_WORT=Object.freeze({ziehen:"ZIEHT", ruck:"HAU-RUCK!", stemmen:"STEMMT", nachlassen:"LÄSST NACH"});
   const seilW=(a,b)=>kernHash(seed|0,a,b);
   function seilKraefte(u){
@@ -38714,141 +38721,190 @@ function hypot(...werte) {
       const leute=TEILNEHMER.filter(u=>u.side===side);
       // Aufstellung: der Kraeftigste hinten als Anker (Tendenz, keine Rolle mit Deckel); Reihenfolge 0 = vorn an der Fahne.
       const reihe=leute.map(u=>({u,k:seilKraefte(u),cw:((side===0?mine:gegner).find(p=>p.n===u.n)||{}).cw||null})).sort((x,y)=>x.k.zug-y.k.zug||x.u.id-y.u.id);
-      reihe.forEach((z,i)=>{ z.platz=i; z.puste=100; z.arbeit=0; z.abgeloest=false; z.sturz=null; z.gang=null; z.griffAus=0; });
+      reihe.forEach((z,i)=>{ z.platz=i; z.puste=100; z.arbeit=0; z.abgeloest=false; z.sturz=null; z.gang=null; z.griffAus=0; z.duell=false; });
       const ansager=reihe.slice().sort((x,y)=>y.k.takt-x.k.takt||x.u.id-y.u.id)[0]||null;
       return {side, reihe, ansager, aktion:"ziehen", rammbockDa:false, ramm:null};
     });
-    const bilder=[], ereignisse=[];
-    let x=0, t=0, sieger=null, takt=-1;
-    const meld=(typ,o)=>{ ereignisse.push(Object.assign({t:+t.toFixed(2),typ},o||{})); };
+    const bilder=[], ereignisse=[], zuege=[];
+    let t=0, zi=0;
+    const meld=(typ,o)=>{ ereignisse.push(Object.assign({t:+t.toFixed(2),zi,typ},o||{})); };
     const agg=(z)=>z.cw&&typeof z.cw.AGG==="number"?z.cw.AGG:50;
     const frei=(z)=>!z.sturz&&!z.gang&&t>=z.griffAus;
-    const vorne=(T)=>T.reihe.slice().sort((a,b)=>a.platz-b.platz).find(z=>!z.gang&&!z.sturz)||null;
     const posRel=(z)=>K.vorn+z.platz*K.abstand;   // Abstand zur Fahne entlang des Seils
-    meld("start",{text:"Griff gefasst. Zug 1: alle am Seil."});
-    while(t<K.maxZeit&&sieger==null){
-      const neuTakt=Math.floor(t/K.takt);
-      if(neuTakt!==takt){
-        takt=neuTakt;
-        // ENTSCHEIDUNG je Team und Takt: aus Lage (Fahne, Puste) und Ansager, gewuerfelt aus der Spielsaat.
-        for(const T of teams){
-          const vor=T.side===0?-x:x, puste=T.reihe.reduce((s,z)=>s+z.puste,0)/Math.max(1,T.reihe.length);
-          const an=T.ansager, mut=an?(agg(an)-50)/100:0;
-          const g={ziehen:1.0, ruck:takt<1?0:(puste>40?0.75+mut+Math.max(0,-vor)*0.15:0.15), stemmen:puste<55?1.2:(vor>1?0.55:0.15), nachlassen:takt<2?0:0.14+(an?(an.k.griff-50)/400:0)};
-          const summe=g.ziehen+g.ruck+g.stemmen+g.nachlassen;
-          let w=seilW(1000+takt,T.side)*summe, wahl="ziehen";
-          for(const k of ["ziehen","ruck","stemmen","nachlassen"]){ if(w<g[k]){ wahl=k; break; } w-=g[k]; }
-          T.aktion=wahl;
-          // RUCK: jeder trifft den Takt oder nicht (Ansager-Charisma fuehrt, das eigene Charisma und der Biss helfen).
-          for(const z of T.reihe){
-            const p=Math.max(0.15,Math.min(0.95,0.22+(an?an.k.takt:40)*0.003+z.k.takt*0.0035+z.k.biss*0.001));
-            z.imTakt=wahl==="ruck"&&seilW(2000+takt,z.u.id)<p;
+    for(zi=0;zi<SEIL_ZUEGE.length;zi++){
+      const Z=SEIL_ZUEGE[zi], duell=Z.art==="duell";
+      // PUSTE zwischen den Zuegen: Erholung aus Ausdauer und Gesundheit.
+      if(zi>0)for(const T of teams)for(const z of T.reihe)z.puste=Math.min(100,z.puste+40+z.k.erholung*0.35);
+      for(const T of teams){ T.rammbockDa=false; T.ramm=null; T.aktion="ziehen"; for(const z of T.reihe){ z.abgeloest=false; z.sturz=null; z.gang=null; z.griffAus=0; z.duell=false; } }
+      // ENTSCHEIDUNG: neue Aufstellung -- wer jetzt am meisten Kraft UEBRIG hat, geht nach hinten als Anker.
+      if(Z.art==="entscheidung")for(const T of teams){
+        const reihe=T.reihe.slice().sort((a,b)=>a.k.zug*(0.5+a.puste/200)-b.k.zug*(0.5+b.puste/200)||a.u.id-b.u.id);
+        reihe.forEach((z,i)=>{ z.platz=i; });
+      }
+      // EINZELDUELL: je Team der staerkste, frischeste Zieher.
+      let duellanten=null;
+      if(duell){
+        duellanten=teams.map(T=>T.reihe.slice().sort((a,b)=>b.k.zug*(0.5+b.puste/200)-a.k.zug*(0.5+a.puste/200)||a.u.id-b.u.id)[0]);
+        duellanten.forEach(z=>{ z.duell=true; });
+      }
+      const dabei=(T)=>duell?T.reihe.filter(z=>z.duell):T.reihe;
+      const vorne=(T)=>dabei(T).slice().sort((a,b)=>a.platz-b.platz).find(z=>!z.gang&&!z.sturz)||null;
+      const anker=teams.map(T=>T.reihe.slice().sort((a,b)=>b.platz-a.platz)[0]);
+      let x=0, sieger=null, takt=-1, zt=0;
+      // BILD: x = Fahne in m (negativ = Seite 0 vorn), s = Abstand zur Fahne, bank = steht neben der Bahn und feuert an.
+      const bild=(ph,extra)=>{
+        const verl=sieger==null?null:1-sieger, k=ph==="ende"?Math.min(1,extra/0.9):0;
+        bilder.push({x:+x.toFixed(3), zi, ph, akt:[teams[0].aktion,teams[1].aktion], phase:+(zt%K.takt).toFixed(2), takt,
+          z:teams.map(T=>T.reihe.map(z=>{
+            const bank=duell&&!z.duell;
+            let s=z.gang&&!z.gang.ramm?z.gang.a+(z.gang.b-z.gang.a)*Math.min(1,(t-z.gang.von)/(z.gang.bis-z.gang.von)):duell&&z.duell?K.vorn:posRel(z);
+            let sturz=z.sturz?{p:(t-z.sturz.von)/(z.sturz.bis-z.sturz.von),art:z.sturz.art}:null;
+            // NACH DEM ZUG: die Verlierer werden nach vorn gerissen und liegen.
+            if(ph==="ende"&&verl===T.side&&!bank){ s=Math.max(0.6,s-k*0.7); sturz={p:Math.min(0.6,0.05+k*0.55),art:"nach vorn"}; }
+            return {id:z.u.id, s:+s.toFixed(3), puste:Math.round(z.puste), im:!!z.imTakt&&T.aktion==="ruck", sturz, bank,
+              jubel:ph==="ende"&&sieger===T.side, gang:z.gang?(z.gang.ramm?"ramm":"wechsel"):null, lose:ph==="zug"&&t<z.griffAus, arbeit:+z.arbeit.toFixed(1)};
+          })),
+          ramm:teams.map(T=>T.ramm&&ph==="zug"?{id:T.ramm.l.u.id, ziel:T.ramm.ziel.u.id, p:Math.max(0,Math.min(1,(t-T.ramm.von)/K.rammWeg)), zurueck:Math.max(0,Math.min(1,(t-T.ramm.trifft-0.5)/K.rammWeg)), treffer:T.ramm.getroffen}:null)});
+      };
+      // PAUSE vor Zug 2 und 3: Aufstellung wird gezeigt, noch zieht niemand.
+      meld("aufstellen",{was:Z.art, wer:duellanten?duellanten.map(z=>z.u.n):anker.map(z=>z.u.n)});
+      const pause=zi===0?1.6:K.pause;
+      for(let i=0;i<Math.round(pause/dt);i++){ bild("pause",0); t+=dt; }
+      const von=t;
+      meld("start",{was:Z.art});
+      while(zt<Z.maxZeit&&sieger==null){
+        const neuTakt=Math.floor(zt/K.takt);
+        if(neuTakt!==takt){
+          takt=neuTakt;
+          const tk=takt+zi*100;
+          // ENTSCHEIDUNG je Team und Takt: aus Lage (Fahne, Puste) und Ansager, gewuerfelt aus der Spielsaat.
+          for(const T of teams){
+            const L=dabei(T), vor=T.side===0?-x:x, puste=L.reduce((s,z)=>s+z.puste,0)/Math.max(1,L.length);
+            const an=duell?L[0]:T.ansager, mut=an?(agg(an)-50)/100:0;
+            const g={ziehen:1.0, ruck:takt<1?0:(puste>40?0.75+mut+Math.max(0,-vor)*0.15:0.15), stemmen:puste<55?1.2:(vor>1?0.55:0.15), nachlassen:takt<2?0:0.14+(an?(an.k.griff-50)/400:0)};
+            const summe=g.ziehen+g.ruck+g.stemmen+g.nachlassen;
+            let w=seilW(1000+tk,T.side)*summe, wahl="ziehen";
+            for(const k of ["ziehen","ruck","stemmen","nachlassen"]){ if(w<g[k]){ wahl=k; break; } w-=g[k]; }
+            T.aktion=wahl;
+            // RUCK: jeder trifft den Takt oder nicht (Ansager-Charisma fuehrt, das eigene Charisma und der Biss helfen).
+            for(const z of T.reihe){
+              const p=Math.max(0.15,Math.min(0.95,0.22+(an?an.k.takt:40)*0.003+z.k.takt*0.0035+z.k.biss*0.001));
+              z.imTakt=wahl==="ruck"&&seilW(2000+tk,z.u.id)<p;
+            }
+            meld("aktion",{side:T.side,was:wahl,wer:an?an.u.n:null,mit:L.filter(z=>z.imTakt&&frei(z)).length});
           }
-          meld("aktion",{side:T.side,was:wahl,wer:an?an.u.n:null,mit:T.reihe.filter(z=>z.imTakt&&frei(z)).length});
-        }
-        // NACHLASSEN trifft einen RUCK: der Gegner zieht ins Leere und stolpert.
-        for(const T of teams){
-          const G=teams[1-T.side];
-          if(T.aktion!=="nachlassen"||G.aktion!=="ruck")continue;
-          meld("leer",{side:T.side,gegen:G.side});
-          for(const z of G.reihe){
-            if(!frei(z))continue;
-            const p=Math.max(0.06,0.42-z.k.stand*0.0035)+(z.puste<40?0.1:0);
-            if(seilW(3000+takt,z.u.id)<p){ z.sturz={bis:t+1.8,von:t,art:"nach vorn"}; meld("sturz",{side:G.side,wer:z.u.n,grund:"ins Leere gezogen"}); }
+          // NACHLASSEN trifft einen RUCK: der Gegner zieht ins Leere und stolpert.
+          for(const T of teams){
+            const G=teams[1-T.side];
+            if(T.aktion!=="nachlassen"||G.aktion!=="ruck")continue;
+            meld("leer",{side:T.side,gegen:G.side});
+            for(const z of dabei(G)){
+              if(!frei(z))continue;
+              const p=Math.max(0.06,0.42-z.k.stand*0.0035)+(z.puste<40?0.1:0);
+              if(seilW(3000+tk,z.u.id)<p){ z.sturz={bis:t+1.8,von:t,art:"nach vorn"}; meld("sturz",{side:G.side,wer:z.u.n,grund:"ins Leere gezogen"}); }
+            }
           }
-        }
-        for(const T of teams){
-          const G=teams[1-T.side];
-          for(const z of T.reihe){
-            if(!frei(z))continue;
-            // AUSRUTSCHEN unter dem Ruck des Gegners.
-            if(G.aktion==="ruck"&&T.aktion!=="nachlassen"&&z.puste<70&&seilW(4000+takt,z.u.id)<Math.max(0.01,0.2-z.k.stand*0.0025)){
-              z.sturz={bis:t+2.0,von:t,art:"weg"}; meld("sturz",{side:T.side,wer:z.u.n,grund:"ausgerutscht"}); continue; }
-            // GRIFF rutscht bei leerer Puste.
-            if(z.puste<30&&seilW(5000+takt,z.u.id)<0.2*(1-z.k.griff/110)){ z.griffAus=t+1.4; meld("griff",{side:T.side,wer:z.u.n}); }
-          }
-          // ABLOESUNG: der Vorderste ist leer und geht nach hinten durchatmen, die anderen ruecken auf.
-          const v=vorne(T);
-          if(v&&T.aktion!=="ruck"&&!v.abgeloest&&v.puste<34&&T.reihe.length>1&&frei(v)){
-            v.abgeloest=true; const alt=v.platz, neu=T.reihe.length-1;
-            v.gang={von:t,bis:t+2.4,a:K.vorn+alt*K.abstand,b:K.vorn+neu*K.abstand};
-            for(const z of T.reihe)if(z!==v&&z.platz>alt)z.platz--;
-            v.platz=neu; meld("abloesung",{side:T.side,wer:v.u.n});
-          }
-          // RAMMBOCK: das zurueckliegende Team, einmal je Zug. Der Laeufer laesst los und rennt den vordersten Gegner an.
-          const vor=T.side===0?-x:x;
-          if(!T.rammbockDa&&!T.ramm&&vor<-1.1&&T.reihe.length>2){
-            const l=T.reihe.filter(frei).sort((a,b)=>(b.k.biss+agg(b))-(a.k.biss+agg(a))||a.u.id-b.u.id)[0];
-            const ziel=vorne(G);
-            if(l&&ziel&&seilW(6000+takt,T.side)<0.18+(agg(l)+l.k.biss-100)/400){
-              T.rammbockDa=true; T.ramm={l,ziel,von:t,trifft:t+K.rammWeg,bis:t+K.rammWeg*2+0.5,getroffen:false};
-              l.gang={von:t,bis:T.ramm.bis,ramm:true}; meld("rammstart",{side:T.side,wer:l.u.n,ziel:ziel.u.n});
+          for(const T of teams){
+            const G=teams[1-T.side];
+            for(const z of dabei(T)){
+              if(!frei(z))continue;
+              // AUSRUTSCHEN unter dem Ruck des Gegners.
+              if(G.aktion==="ruck"&&T.aktion!=="nachlassen"&&z.puste<70&&seilW(4000+tk,z.u.id)<Math.max(0.01,0.2-z.k.stand*0.0025)){
+                z.sturz={bis:t+2.0,von:t,art:"weg"}; meld("sturz",{side:T.side,wer:z.u.n,grund:"ausgerutscht"}); continue; }
+              // GRIFF rutscht bei leerer Puste.
+              if(z.puste<30&&seilW(5000+tk,z.u.id)<0.2*(1-z.k.griff/110)){ z.griffAus=t+1.4; meld("griff",{side:T.side,wer:z.u.n}); }
+            }
+            if(duell)continue;
+            // ABLOESUNG: der Vorderste ist leer und geht nach hinten durchatmen, die anderen ruecken auf.
+            const v=vorne(T);
+            if(v&&T.aktion!=="ruck"&&!v.abgeloest&&v.puste<34&&T.reihe.length>1&&frei(v)){
+              v.abgeloest=true; const alt=v.platz, neu=T.reihe.length-1;
+              v.gang={von:t,bis:t+2.4,a:K.vorn+alt*K.abstand,b:K.vorn+neu*K.abstand};
+              for(const z of T.reihe)if(z!==v&&z.platz>alt)z.platz--;
+              v.platz=neu; meld("abloesung",{side:T.side,wer:v.u.n});
+            }
+            // RAMMBOCK: das zurueckliegende Team, einmal je Zug. Der Laeufer laesst los und rennt den vordersten Gegner an.
+            const vor=T.side===0?-x:x;
+            if(!T.rammbockDa&&!T.ramm&&vor<-1.1&&T.reihe.length>2){
+              const l=T.reihe.filter(frei).sort((a,b)=>(b.k.biss+agg(b))-(a.k.biss+agg(a))||a.u.id-b.u.id)[0];
+              const ziel=vorne(G);
+              if(l&&ziel&&seilW(6000+tk,T.side)<0.18+(agg(l)+l.k.biss-100)/400){
+                T.rammbockDa=true; T.ramm={l,ziel,von:t,trifft:t+K.rammWeg,bis:t+K.rammWeg*2+0.5,getroffen:false};
+                l.gang={von:t,bis:T.ramm.bis,ramm:true}; meld("rammstart",{side:T.side,wer:l.u.n,ziel:ziel.u.n});
+              }
             }
           }
         }
-      }
-      // RAMMBOCK: Treffer (beide stehen dann direkt voreinander, K.rammReichweite).
-      for(const T of teams){
-        const R=T.ramm; if(!R||R.getroffen||t<R.trifft)continue;
-        R.getroffen=true;
-        const p=Math.max(0.25,Math.min(0.85,0.55+(R.l.k.zug-R.ziel.k.stand)*0.006));
-        const sitzt=frei(R.ziel)&&seilW(6500+takt,R.l.u.id)<p;
-        if(sitzt){ R.ziel.sturz={bis:t+2.2,von:t,art:"weg"}; R.l.arbeit+=14; }
-        meld("ramm",{side:T.side,wer:R.l.u.n,ziel:R.ziel.u.n,sitzt});
-      }
-      // KRAFT, Puste, Seil.
-      const kraft=[0,0], halt=[0,0], anteil=[[],[]];
-      for(const T of teams){
-        const phase=t%K.takt;
-        for(const z of T.reihe){
-          if(z.sturz&&t>=z.sturz.bis)z.sturz=null;
-          if(z.gang&&t>=z.gang.bis){ if(z.gang.ramm&&T.ramm&&T.ramm.l===z)T.ramm=null; z.gang=null; }
-          if(!frei(z)){ if(z.gang&&!z.gang.ramm)z.puste=Math.min(100,z.puste+dt*9); anteil[T.side].push(0); continue; }
-          const frisch=0.45+0.55*Math.sqrt(Math.max(0,z.puste)/100);
-          let m=1.0, verbrauch=3.6;
-          if(T.aktion==="stemmen"){ m=0.55; verbrauch=-(1.0+z.k.erholung*0.016); }
-          else if(T.aktion==="nachlassen"){ m=0.3; verbrauch=0.4; }
-          else if(T.aktion==="ruck"){
-            const fenster=phase>0.5&&phase<1.7;
-            m=fenster?(z.imTakt?1.75+z.k.takt*0.0035:0.75):0.7; verbrauch=fenster?7.5:2.2;
-          }
-          // Charisma feuert den eigenen Zug an (nicht nur im Ruck-Takt).
-          const f=(6+z.k.zug)*frisch*m*(0.78+z.k.takt/230);
-          kraft[T.side]+=f; anteil[T.side].push(f);
-          halt[T.side]+=(T.aktion==="stemmen"?z.k.stand*1.9:z.k.stand*0.45);
-          if(verbrauch>0)verbrauch*=Math.max(0.55,1.45-z.k.puste/110);
-          z.puste=Math.max(0,Math.min(100,z.puste-verbrauch*dt));
+        // RAMMBOCK: Treffer (beide stehen dann direkt voreinander, K.rammReichweite).
+        for(const T of teams){
+          const R=T.ramm; if(!R||R.getroffen||t<R.trifft)continue;
+          R.getroffen=true;
+          const p=Math.max(0.25,Math.min(0.85,0.55+(R.l.k.zug-R.ziel.k.stand)*0.006));
+          const sitzt=frei(R.ziel)&&seilW(6500+takt+zi*100,R.l.u.id)<p;
+          if(sitzt){ R.ziel.sturz={bis:t+2.2,von:t,art:"weg"}; R.l.arbeit+=7; }
+          meld("ramm",{side:T.side,wer:R.l.u.n,ziel:R.ziel.u.n,sitzt});
         }
+        // KRAFT, Puste, Seil.
+        const kraft=[0,0], halt=[0,0], anteil=[new Map(),new Map()];
+        for(const T of teams){
+          const phase=zt%K.takt;
+          for(const z of T.reihe){
+            if(z.sturz&&t>=z.sturz.bis)z.sturz=null;
+            if(z.gang&&t>=z.gang.bis){ if(z.gang.ramm&&T.ramm&&T.ramm.l===z)T.ramm=null; z.gang=null; }
+            if(duell&&!z.duell){ z.puste=Math.min(100,z.puste+dt*2); continue; }
+            if(!frei(z)){ if(z.gang&&!z.gang.ramm)z.puste=Math.min(100,z.puste+dt*9); continue; }
+            const frisch=0.45+0.55*Math.sqrt(Math.max(0,z.puste)/100);
+            let m=1.0, verbrauch=3.6;
+            if(T.aktion==="stemmen"){ m=0.55; verbrauch=-(1.0+z.k.erholung*0.016); }
+            else if(T.aktion==="nachlassen"){ m=0.3; verbrauch=0.4; }
+            else if(T.aktion==="ruck"){
+              const fenster=phase>0.5&&phase<1.7;
+              m=fenster?(z.imTakt?1.75+z.k.takt*0.0035:0.75):0.7; verbrauch=fenster?7.5:2.2;
+            }
+            // Charisma feuert den eigenen Zug an (nicht nur im Ruck-Takt).
+            const f=(6+z.k.zug)*frisch*m*(0.62+z.k.takt/130);
+            kraft[T.side]+=f; anteil[T.side].set(z,f);
+            halt[T.side]+=(T.aktion==="stemmen"?z.k.stand*1.9:z.k.stand*0.45);
+            if(verbrauch>0)verbrauch*=Math.max(0.55,1.45-z.k.puste/110);
+            z.puste=Math.max(0,Math.min(100,z.puste-verbrauch*dt));
+          }
+        }
+        const F0=kraft[0], F1=kraft[1], netto=F0-F1, verlierer=netto>0?1:0;
+        // Stand und Fersen bremsen die Seite, die gerade gezogen wird.
+        const bremse=Math.max(0.3,1-halt[verlierer]/Math.max(1,dabei(teams[verlierer]).length)/190);
+        const v=K.tempo*netto/Math.max(1,F0+F1)*2.6*bremse;
+        // SCHLUSSPHASE: nach der Haelfte der Zugzeit gibt das Seil leichter nach; der Zug soll auf dem Seil entschieden werden.
+        x-=v*(1+Math.max(0,zt-Z.maxZeit*0.45)/9)*dt;   // Seite 0 zieht nach links (negativ), Seite 1 nach rechts
+        // ARBEIT je Spieler: was er an Kraft ins Seil bringt, mehr wert, wenn es sein Team gerade voranbringt.
+        // Halten (Gesundheit) zaehlt mit, wer voran zieht nur leicht mehr: der Beitrag haengt am Spieler, nicht am Spielverlauf.
+        for(const T of teams){
+          const voran=(T.side===0?v:-v)>0;
+          for(const [z,f] of anteil[T.side])z.arbeit+=(f+z.k.stand*(T.aktion==="stemmen"?0.55:0.2))*dt*(voran?1.06:0.95)*0.02;
+        }
+        t+=dt; zt+=dt;
+        if(Math.abs(x)>=Z.ziel){ sieger=x<0?0:1; }
+        bild("zug",0);
       }
-      const F0=kraft[0], F1=kraft[1], netto=F0-F1, verlierer=netto>0?1:0;
-      // Stand und Fersen bremsen die Seite, die gerade gezogen wird.
-      const bremse=Math.max(0.3,1-halt[verlierer]/Math.max(1,teams[verlierer].reihe.length)/190);
-      const v=K.tempo*netto/Math.max(1,F0+F1)*2.6*bremse;
-      // SCHLUSSPHASE: nach 30 s sind alle muede, das Seil gibt leichter nach; der Zug soll auf dem Seil entschieden werden, nicht an der Uhr.
-      x-=v*(1+Math.max(0,t-30)/14)*dt;   // Seite 0 zieht nach links (negativ), Seite 1 nach rechts
-      // ARBEIT je Spieler: was er an Kraft ins Seil bringt, mehr wert, wenn es sein Team gerade voranbringt.
-      // Halten (Gesundheit) zaehlt mit, wer voran zieht nur leicht mehr: der Beitrag haengt am Spieler, nicht am Spielverlauf.
-      for(const T of teams){
-        const voran=(T.side===0?v:-v)>0;
-        T.reihe.forEach((z,i)=>{ const f=anteil[T.side][i]||0; if(f>0)z.arbeit+=(f+z.k.stand*(T.aktion==="stemmen"?0.55:0.2))*dt*(voran?1.06:0.95)*0.04; });
-      }
-      t+=dt;
-      if(Math.abs(x)>=K.ziel){ sieger=x<0?0:1; }
-      bilder.push({x:+x.toFixed(3), akt:[teams[0].aktion,teams[1].aktion], phase:+(t%K.takt).toFixed(2), takt,
-        z:teams.map(T=>T.reihe.map(z=>({id:z.u.id, s:z.gang&&!z.gang.ramm?z.gang.a+(z.gang.b-z.gang.a)*Math.min(1,(t-z.gang.von)/(z.gang.bis-z.gang.von)):posRel(z),
-          puste:Math.round(z.puste), im:!!z.imTakt&&T.aktion==="ruck", sturz:z.sturz?{p:(t-z.sturz.von)/(z.sturz.bis-z.sturz.von),art:z.sturz.art}:null,
-          gang:z.gang?(z.gang.ramm?"ramm":"wechsel"):null, lose:t<z.griffAus, arbeit:+z.arbeit.toFixed(1)}))),
-        ramm:teams.map(T=>T.ramm?{id:T.ramm.l.u.id, ziel:T.ramm.ziel.u.id, p:Math.max(0,Math.min(1,(t-T.ramm.von)/K.rammWeg)), zurueck:Math.max(0,Math.min(1,(t-T.ramm.trifft-0.5)/K.rammWeg)), treffer:T.ramm.getroffen}:null)});
+      if(sieger==null&&Math.abs(x)>0.05)sieger=x<0?0:1;
+      const ende=t;
+      meld("ende",{side:sieger,x:+x.toFixed(2)});
+      for(const T of teams){ T.ramm=null; for(const z of T.reihe){ z.gang=null; z.sturz=null; } }
+      for(let i=0;i<Math.round(K.nach/dt);i++){ t+=dt; bild("ende",(i+1)*dt); }
+      zuege.push({art:Z.art, name:Z.name, ziel:Z.ziel, von:+von.toFixed(2), ende:+ende.toFixed(2), sieger, x:+x.toFixed(2),
+        duellanten:duellanten?duellanten.map(z=>z.u.n):null, anker:anker.map(z=>z.u.n)});
     }
-    if(sieger==null&&Math.abs(x)>0.05)sieger=x<0?0:1;
-    meld("ende",{side:sieger,x:+x.toFixed(2)});
+    zi=SEIL_ZUEGE.length-1;
+    // SIEGER: mehr Zuege; bei Gleichstand (Zug ohne Sieger) die groessere gesamte Seilstrecke, sonst das Los.
+    const punkte=[0,1].map(sd=>zuege.filter(z=>z.sieger===sd).length), strecke=zuege.reduce((s,z)=>s+z.x,0);
+    const sieger=punkte[0]!==punkte[1]?(punkte[0]>punkte[1]?0:1):Math.abs(strecke)>0.01?(strecke<0?0:1):(seilW(9000,1)<0.5?0:1);
     for(const T of teams)for(const z of T.reihe){ z.u.runden=[]; z.u.aktuell=-1; z.u.summe=Math.round(z.arbeit); z.u.duellGewonnen=T.side===sieger; }
     buehneQueue=[];
-    SEIL={t:0, T:+t.toFixed(2), bilder, ereignisse, sieger, teams:teams.map(T=>({side:T.side, namen:T.reihe.map(z=>z.u.n), ansager:T.ansager?T.ansager.u.n:null})), fertig:false, gemeldet:0};
+    SEIL={t:0, T:+t.toFixed(2), bilder, ereignisse, zuege, sieger, punkte, teams:teams.map(T=>({side:T.side, namen:T.reihe.map(z=>z.u.n), ansager:T.ansager?T.ansager.u.n:null})), fertig:false, gemeldet:0};
   }
   const seilBildJetzt=()=>SEIL&&SEIL.bilder[Math.max(0,Math.min(SEIL.bilder.length-1,Math.floor(SEIL.t/SEIL_KONF.dt)))];
-  // Stand fuer Kopf/Endstand: gewonnene Zuege, erst wenn der Zug gezeigt ist.
-  function seilStand(){ const s=SEIL; const aus=!!(s&&(done||s.fertig)); return [aus&&s.sieger===0?1:0, aus&&s.sieger===1?1:0]; }
+  // Stand fuer Kopf/Endstand: gewonnene Zuege, ein Zug erst, wenn sein Ende gezeigt ist.
+  function seilStand(){ const s=SEIL; if(!s)return [0,0]; const aus=done||s.fertig;
+    return [0,1].map(sd=>s.zuege.filter(z=>z.sieger===sd&&(aus||s.t>=z.ende)).length); }
   const seilArbeit=(u)=>{ const f=seilBildJetzt(); if(!f)return 0; const e=f.z[u.side].find(z=>z.id===u.id); return e?Math.round(e.arbeit):0; };
   // Zeit laeuft nur in der Szene (kein rr()). Ein Nachlauf von 3 s haelt das Siegerbild.
   function stepSeil(dt){
@@ -45308,9 +45364,9 @@ function hypot(...werte) {
       const nachlese=buehneNachlese();
       if(SEIL){
         const S=SEIL, n=S.ereignisse.reduce((o,e)=>{const k=e.typ==="aktion"?e.was:e.typ; o[k]=(o[k]||0)+1; return o;},{});
-        const info={T:S.T, x:S.bilder[S.bilder.length-1].x, n};
+        const info={T:S.T, zuege:S.zuege.map(z=>({art:z.art, sieger:z.sieger, x:z.x, dauer:+(z.ende-z.von).toFixed(1)})), sieger:S.sieger, n};
         M.zurueck(g);
-        return {disziplin:bd, seiten:[S.sieger===0?1:0,S.sieger===1?1:0], boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
+        return {disziplin:bd, seiten:S.punkte.slice(), boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
       }
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
@@ -61248,15 +61304,16 @@ function hypot(...werte) {
   }; }
   // </hash-aus>
   // <hash-aus> GEWICHTHEBEN SEIL-BILD (30.12., Probe): reine Anzeige, liest nur SEIL (41-05), kein rr(), kein Feld an Teilnehmern.
-  // ==================== DAS SEIL: ISOMETRISCH, IN DERSELBEN HALLE WIE DAS LASTENLAGER (46-15) ====================
+  // ==================== DAS SEIL: ISOMETRISCH, EIGENE KULISSE ====================
   // Seilachse schraeg durch die Halle (Seite 0 oben links, Seite 1 unten rechts); Meter -> Bild ueber seilP(s, quer). Alle Figuren,
   // beide Teams und das Seil sind zusammen im Bild; bei Sturz, Rammbock und Abloesung faehrt die Kamera nah an Akteur und Ziel.
-  const SEILB=Object.freeze({CX:620, Y0:322, K:64, STEIG:0.36, FIG:1.12});
+  const SEILB=Object.freeze({CX:620, Y0:322, K:64, STEIG:0.28, FIG:1.5});
   const seilbSt={kam:null,letzteT:null};
   const seilP=(s,quer)=>({x:SEILB.CX+s*SEILB.K-(quer||0)*SEILB.K*0.45, y:SEILB.Y0+s*SEILB.K*SEILB.STEIG+(quer||0)*SEILB.K*0.5});
   const seilKurz=(n)=>String(n||"").split(" ")[0];
   const seilKomma=(v)=>Math.abs(v).toFixed(1).replace(".",",");
-  const SEILB_FOKUS=Object.freeze({sturz:1.8, ramm:2.0, rammstart:1.4});
+  // Ereignis -> [Dauer s, Zoom gegenueber dem Ruhebild]
+  const SEILB_FOKUS=Object.freeze({sturz:[1.8,1.5], ramm:[2.0,1.6], rammstart:[1.4,1.4], griff:[1.2,1.4], leer:[1.2,1.3]});
   // Alle Figuren eines Bildes mit Meterposition: {side, id, u, s, quer, z, bild}
   function seilbFiguren(f){
     const out=[];
@@ -61264,6 +61321,8 @@ function hypot(...werte) {
       const dir=side===0?-1:1;
       for(const e of f.z[side]){
         const u=TEILNEHMER.find(t=>t.side===side&&t.id===e.id); if(!u)continue;
+        // Bank (Einzelduell): neben der Bahn, feuert an; steht nicht am Seil.
+        if(e.bank){ out.push({side,id:e.id,u,s:dir*e.s,quer:1.9,e,ramm:null}); continue; }
         let s=f.x+dir*e.s, quer=0, ramm=null;
         const R=f.ramm[side];
         if(R&&R.id===e.id){
@@ -61305,41 +61364,99 @@ function hypot(...werte) {
     const a=seilP(sM,-1.35), b=seilP(sM,1.35);
     ctx.save(); ctx.strokeStyle=farbe; ctx.lineWidth=breit; if(strich)ctx.setLineDash(strich); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.restore();
   }
+  // ZUGBAHN: festgetretene Bahn mit Randlinien, Mittellinie, Siegmarken (Fahnen in Teamfarbe) und Schlammgrube in der Mitte.
+  function seilbBahn(f,farben,kurz,ziel){
+    const L=ziel+4.4, Q=1.35, poly=(s0,s1,q0,q1,fill)=>{ const a=seilP(s0,q0), b=seilP(s1,q0), c=seilP(s1,q1), d=seilP(s0,q1); hbiPoly(ctx,[[a.x,a.y],[b.x,b.y],[c.x,c.y],[d.x,d.y]],fill); };
+    poly(-L,L,-Q,Q,"rgba(196,160,110,.22)");
+    for(const q of [-Q,Q]){ const a=seilP(-L,q), b=seilP(L,q); ctx.strokeStyle="rgba(244,236,216,.55)"; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    // Zone hinter der Siegmarke in Teamfarbe
+    ctx.save(); ctx.globalAlpha=0.2; poly(-L,-ziel,-Q,Q,farben[0]); poly(ziel,L,-Q,Q,farben[1]); ctx.restore();
+    // Schlammgrube: nasser Rand, dunkle Mitte, Glanz
+    const m=seilP(0,0), oval=(sm,qm,fill)=>{ ctx.fillStyle=fill; ctx.beginPath();
+      for(let i=0;i<=28;i++){ const w=i/28*6.2832, rr0=1+(kernHash(i%28,21,5)-0.5)*0.22, p=seilP(Math.cos(w)*sm*rr0,Math.sin(w)*qm*rr0); if(i)ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }
+      ctx.closePath(); ctx.fill(); };
+    oval(0.82,1.22,"#4a3320"); oval(0.64,1.0,"#2c1d11"); oval(0.3,0.5,"rgba(120,96,70,.35)");
+    for(let i=0;i<7;i++){ const p=seilP((kernHash(i,31,2)-0.5)*0.8,(kernHash(i,37,4)-0.5)*1.3); ctx.fillStyle="rgba(190,166,128,.45)"; ctx.fillRect(p.x-3,p.y,6+i%3*3,2); }
+    seilbLinie(0,"rgba(244,236,216,.9)",3,[12,8]); seilbLinie(-ziel,farben[0],8); seilbLinie(ziel,farben[1],8);
+    for(const sd of [0,1]){
+      const q=seilP((sd?1:-1)*ziel,-Q-0.15), w=Math.sin(SEIL.t*3+sd*2)*3;
+      ctx.strokeStyle="#2b1d10"; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x,q.y-70); ctx.stroke();
+      hbiPoly(ctx,[[q.x,q.y-70],[q.x+40,q.y-62+w],[q.x,q.y-48]],farben[sd],"rgba(0,0,0,.6)",1.5);
+      hbiText("SIEG "+kurz[sd],q.x,q.y-82,farben[sd],15,"center");
+    }
+  }
+  // Rutschspuren: wohin die Fersen der gezogenen Seite in diesem Zug geschleift wurden (aus den gerechneten Bildern).
+  function seilbSpuren(f){
+    const jetzt=Math.max(0,Math.min(SEIL.bilder.length-1,Math.floor(SEIL.t/SEIL_KONF.dt)));
+    let start=jetzt; while(start>0&&SEIL.bilder[start-1].zi===f.zi&&SEIL.bilder[start-1].ph!=="pause")start--;
+    let lo=0, hi=0; for(let i=start;i<=jetzt;i++){ const x=SEIL.bilder[i].x; if(x<lo)lo=x; if(x>hi)hi=x; }
+    // Seite 1 wird nach links gezogen (x<0), Seite 0 nach rechts (x>0): Furche vom Startplatz bis zum weitesten Punkt.
+    for(const [side,weg] of [[1,lo],[0,hi]]){
+      if(Math.abs(weg)<0.25)continue;
+      for(const e of f.z[side]){ if(e.bank||e.gang)continue; const s0=(side?1:-1)*e.s;
+        for(const q of [-0.16,0.2]){ const a=seilP(s0,q), b=seilP(s0+weg,q); ctx.strokeStyle="rgba(58,38,20,.55)"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); ctx.moveTo(a.x,a.y+3); ctx.lineTo(b.x,b.y+3); ctx.stroke(); }
+      }
+    }
+  }
+  // Publikum vorn: Reihe vor der Bahn, weit genug unter dem Seil, damit niemand verdeckt wird.
+  function seilbPublikumVorn(f){
+    const laut=f.ph==="ende";
+    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=hbiBild(kernHash(i,13,9)<0.5?"pub_a":"pub_b"); if(!im||(i%7)===3)continue;
+      const hop=Math.max(0,Math.sin(SEIL.t*(laut?11:4)+i*1.7))*(laut?7:2);
+      ctx.drawImage(im,Math.round(q.x-33),Math.round(q.y-30-hop+((i%3)-1)*3),66,40); }
+  }
   function seilbStaub(x,y,t,n,a){
     for(let i=0;i<n;i++){ const p=(t*1.7+i*0.37)%1; ctx.fillStyle="rgba(214,188,140,"+(a*(1-p)).toFixed(3)+")";
       ctx.beginPath(); ctx.arc(x+(kernHash(i,11,3)-0.5)*30*(0.4+p),y-p*9+(kernHash(i,5,2)-0.5)*6,3+p*5,0,6.2832); ctx.fill(); }
   }
   // Freier Streifen der Leinwand: die Spielerkarten der App liegen links und rechts darueber (SEITEN_RAND_L/R, Host misst).
-  const seilbFrei=()=>({l:SEITEN_RAND_L+30, r:W-SEITEN_RAND_R-30, o:10, u:H-46});
+  const seilbFrei=()=>({l:SEITEN_RAND_L+30, r:W-SEITEN_RAND_R-30, o:110, u:H-46});
   function seilbKamera(figs,f,t,dtBild){
     let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-    for(const g of figs){ const p=seilP(g.s,g.quer); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y-92*SEILB.FIG); maxY=Math.max(maxY,p.y+28); }
+    for(const g of figs){ if(g.e.bank)continue; const p=seilP(g.s,g.quer); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y-84*SEILB.FIG); maxY=Math.max(maxY,p.y+34); }
     const F=seilbFrei();
-    const basis=Math.max(0.6,Math.min(1.45,Math.min((F.r-F.l-40)/(maxX-minX+40),(F.u-F.o)/(maxY-minY))));
+    // RUHE: das ganze Seil bildfuellend.
+    const basis=Math.max(0.6,Math.min(1.9,Math.min((F.r-F.l-30)/(maxX-minX+60),(F.u-F.o)/(maxY-minY))));
     let z=basis, cx=(minX+maxX)/2, cy=(minY+maxY)/2;
-    // Nur Sturz und Rammbock ziehen die Kamera naeher; beide Teams bleiben dabei moeglichst im Bild.
-    const ev=[...SEIL.ereignisse].reverse().find(e=>SEILB_FOKUS[e.typ]&&t>=e.t&&t<e.t+SEILB_FOKUS[e.typ]);
-    if(ev){
-      const namen=[ev.wer,ev.ziel].filter(Boolean), ps=figs.filter(g=>namen.includes(g.u.n)).map(g=>seilP(g.s,g.quer));
-      if(ps.length){ const k=0.6; cx+=(ps.reduce((a,p)=>a+p.x,0)/ps.length-cx)*k; cy+=(ps.reduce((a,p)=>a+p.y,0)/ps.length-36-cy)*k; z=basis*1.45; }
+    const nah=(ps,faktor,k)=>{ if(!ps.length)return; cx+=(ps.reduce((a,p)=>a+p.x,0)/ps.length-cx)*k; cy+=(ps.reduce((a,p)=>a+p.y,0)/ps.length-44-cy)*k; z=basis*faktor; };
+    const vorn=()=>figs.filter(g=>!g.e.bank).sort((a,b)=>Math.abs(a.s-f.x)-Math.abs(b.s-f.x)).slice(0,4).map(g=>seilP(g.s,g.quer));
+    const zg=SEIL.zuege[f.zi];
+    const ev=[...SEIL.ereignisse].reverse().find(e=>e.zi===f.zi&&SEILB_FOKUS[e.typ]&&t>=e.t&&t<e.t+SEILB_FOKUS[e.typ][0]);
+    if(f.ph==="ende"){
+      // ENTSCHEIDUNG: nah auf die Fahne und die vorderen Verlierer, die nach vorn gerissen werden.
+      nah(vorn(),1.55,0.85);
+    } else if(f.ph==="pause"){
+      z=basis*0.92; cy+=44/z;
+    } else if(f.ph==="zug"&&ev){
+      const namen=[ev.wer,ev.ziel].filter(Boolean);
+      nah(namen.length?figs.filter(g=>namen.includes(g.u.n)).map(g=>seilP(g.s,g.quer)):vorn(),SEILB_FOKUS[ev.typ][1],0.75);
+    } else if(f.ph==="zug"&&Math.abs(f.x)>zg.ziel*0.72){
+      nah(vorn(),1.45,0.7);
+    } else if(f.ph==="zug"&&(f.akt[0]==="ruck"||f.akt[1]==="ruck")){
+      nah(vorn(),1.2,0.4);
+    } else if(f.ph==="zug"&&zg.art==="duell"){
+      nah(vorn().slice(0,2),1.3,0.9);
     }
-    const sanft=!running||dtBild<0||dtBild>1?1:1-Math.exp(-4*dtBild), c=seilbSt.kam||{x:cx,y:cy,z};
+    const sanft=!running||dtBild<0||dtBild>1?1:1-Math.exp(-3.2*dtBild), c=seilbSt.kam||{x:cx,y:cy,z};
     seilbSt.kam={x:c.x+(cx-c.x)*sanft, y:c.y+(cy-c.y)*sanft, z:c.z+(z-c.z)*sanft};
     return seilbSt.kam;
   }
   function seilbFigurZeichnen(g,f,t,farbe){
     const e=g.e, p=seilP(g.s,g.quer), sk=SEILB.FIG*(0.94+0.12*Math.max(0,Math.min(1,(p.y-170)/260)));
     const dir=g.side===0?-1:1, blick=g.side===0?3:1, aktion=f.akt[g.side];
-    const amSeil=!g.ramm&&e.gang!=="wechsel";
+    const amSeil=!g.ramm&&e.gang!=="wechsel"&&!e.bank;
     let neig=0, hop=0;
-    if(e.sturz){ const k=Math.min(1,e.sturz.p*3.5), auf=Math.max(0,(e.sturz.p-0.75)*4); neig=(e.sturz.art==="nach vorn"?-dir:dir)*1.3*k*(1-auf); }
+    if(e.bank){ hop=Math.max(0,Math.sin(t*5+g.id*2))*(e.jubel?12:4); }
+    else if(e.jubel&&!e.sturz){ hop=Math.max(0,Math.sin(t*9+g.id*2))*10; neig=0; }
+    else if(e.sturz){ const k=Math.min(1,e.sturz.p*3.5), auf=Math.max(0,(e.sturz.p-0.75)*4); neig=(e.sturz.art==="nach vorn"?-dir:dir)*1.3*k*(1-auf); }
     else if(amSeil&&!e.lose){
-      neig=dir*(aktion==="stemmen"?0.34:aktion==="ruck"?(f.phase>0.5&&f.phase<1.7?(e.im?0.46:0.16):0.1):aktion==="nachlassen"?0.02:0.22);
+      neig=dir*(f.ph==="pause"?0.04:aktion==="stemmen"?0.55:aktion==="ruck"?(f.phase>0.5&&f.phase<1.7?(e.im?0.7:0.22):0.14):aktion==="nachlassen"?0.02:0.36);
       if(aktion==="ruck"&&e.im&&f.phase>0.5&&f.phase<1.7)hop=Math.sin((f.phase-0.5)/1.2*Math.PI)*3;
     }
     const laeuft=g.ramm?(!g.ramm.schlag):e.gang==="wechsel";
+    const zieht=f.ph==="zug"&&amSeil&&aktion==="ziehen";
     hbiSchatten(p.x,p.y,19*sk,7*sk,0.36);
-    const extra={vizAniPhase:laeuft?(t*3.2)%1:(amSeil&&aktion==="ziehen"?0.25:0), vizPuste:e.puste/100};
+    const extra={vizAniPhase:laeuft?(t*3.2)%1:(zieht?((t*1.4+g.id*0.17)%1):0), vizPuste:e.puste/100};
     if(g.ramm&&g.ramm.schlag)extra.lunge=0.5;
     const blickJetzt=g.ramm&&g.ramm.zurueck?(g.side===0?1:3):e.gang==="wechsel"?(g.side===0?1:3):blick;
     ctx.save(); ctx.translate(p.x,p.y-hop); ctx.rotate(neig); ctx.translate(-p.x,-(p.y-hop));
@@ -61347,15 +61464,15 @@ function hypot(...werte) {
     ctx.restore();
     g.p=p; g.sk=sk; g.kopf=kopf; g.neig=neig;
     // Fersen eingegraben: kleine Keile vor den Fuessen
-    if(amSeil&&!e.sturz&&aktion==="stemmen"){ ctx.fillStyle="#6b4c2e"; for(const o of [-9,9]){ ctx.beginPath(); ctx.moveTo(p.x+o-4,p.y+3); ctx.lineTo(p.x+o+4,p.y+3); ctx.lineTo(p.x+o-dir*5,p.y-6); ctx.fill(); } }
-    if(amSeil&&aktion==="ruck"&&e.im&&f.phase>0.55&&f.phase<1.6)seilbStaub(p.x,p.y+4,t+g.id,4,0.5);
+    if(f.ph==="zug"&&amSeil&&!e.sturz&&aktion==="stemmen"){ ctx.fillStyle="#6b4c2e"; for(const o of [-9,9]){ ctx.beginPath(); ctx.moveTo(p.x+o-4,p.y+3); ctx.lineTo(p.x+o+4,p.y+3); ctx.lineTo(p.x+o-dir*5,p.y-6); ctx.fill(); } }
+    if(f.ph==="zug"&&amSeil&&!e.sturz&&((aktion==="ruck"&&e.im&&f.phase>0.55&&f.phase<1.6)||aktion==="stemmen"))seilbStaub(p.x+dir*(-10),p.y+6,t+g.id,6,0.6);
     if(e.sturz&&e.sturz.p<0.6)seilbStaub(p.x+dir*10,p.y,t,9,0.7);
     if(e.lose){ ctx.fillStyle="#bfe0ff"; for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(p.x-dir*(14+i*7),p.y-34*sk+((t*3+i*0.3)%1)*14,2.2,0,6.2832); ctx.fill(); } }
   }
-  function seilbHand(g){ return {x:g.p.x+(g.side===0?1:-1)*13*g.sk+Math.sin(g.neig)*30*g.sk, y:g.p.y-30*g.sk}; }
+  function seilbHand(g){ return {x:g.p.x+(g.side===0?1:-1)*11*g.sk+Math.sin(g.neig)*30*g.sk, y:g.p.y-30*g.sk}; }
   function seilbSeil(figs,f,t){
     // Ankerpunkte: Haende der Ziehenden (Reihenfolge entlang der Achse) und die Fahne in der Mitte.
-    const punkte=figs.filter(g=>!g.ramm&&g.e.gang!=="wechsel"&&!g.e.sturz&&!g.e.lose).map(g=>({s:g.s,side:g.side,h:seilbHand(g)}));
+    const punkte=figs.filter(g=>!g.ramm&&!g.e.bank&&g.e.gang!=="wechsel"&&!g.e.sturz&&!g.e.lose).map(g=>({s:g.s,side:g.side,h:seilbHand(g)}));
     const mitte=seilP(f.x,0); punkte.push({s:f.x,side:-1,h:{x:mitte.x,y:mitte.y-34}});
     punkte.sort((a,b)=>a.s-b.s);
     const schlaff=[0,1].map(sd=>f.akt[sd]==="nachlassen"), ruck=(f.akt[0]==="ruck"||f.akt[1]==="ruck")&&f.phase>0.5&&f.phase<1.7;
@@ -61378,7 +61495,7 @@ function hypot(...werte) {
   function seilbRuf(x,y,text,farbe,px){ hbiText(text,x,y,farbe,px,"center",HBI_SERIF); }
   function seilbSatz(ev,namen){
     const tm=(sd)=>namen[sd];
-    if(ev.typ==="start")return ev.text;
+    if(ev.typ==="start")return ev.was==="duell"?"Griff gefasst: Mann gegen Mann.":ev.was==="entscheidung"?"Der letzte Zug läuft.":"Griff gefasst. Los!";
     if(ev.typ==="aktion"){
       if(ev.was==="ruck")return (ev.wer?seilKurz(ev.wer)+" ruft den Takt: ":"")+"HAU-RUCK bei "+tm(ev.side)+" ("+ev.mit+" im Takt).";
       if(ev.was==="stemmen")return tm(ev.side)+" gräbt die Fersen ein.";
@@ -61391,22 +61508,46 @@ function hypot(...werte) {
     if(ev.typ==="abloesung")return seilKurz(ev.wer)+" ist leer und geht nach hinten durchatmen.";
     if(ev.typ==="rammstart")return seilKurz(ev.wer)+" lässt los und rennt auf "+seilKurz(ev.ziel)+" zu!";
     if(ev.typ==="ramm")return ev.sitzt?"Rammbock! "+seilKurz(ev.ziel)+" geht zu Boden.":seilKurz(ev.ziel)+" hält dem Rammbock stand.";
-    if(ev.typ==="ende")return ev.side==null?"Unentschieden am Seil.":Math.abs(ev.x)>=SEIL_KONF.ziel?"Die Fahne ist drüben: Zug an "+tm(ev.side)+"!":"Zeit um: Zug an "+tm(ev.side)+" mit "+seilKomma(ev.x)+" m Vorsprung.";
+    if(ev.typ==="ende")return ev.side==null?"Unentschieden am Seil.":Math.abs(ev.x)>=SEIL.zuege[ev.zi].ziel?"Die Fahne ist drüben: Zug an "+tm(ev.side)+"!":"Zeit um: Zug an "+tm(ev.side)+" mit "+seilKomma(ev.x)+" m Vorsprung.";
     return null;
   }
   const SEILB_GEWICHT=Object.freeze({ende:9,ramm:8,rammstart:7,sturz:6,leer:5,abloesung:4,griff:3,start:2,aktion:1});
   // Kleine Fahnenleiste oben rechts im freien Streifen (dort ist ueber der Seilschraege nichts); Puste steht je Figur am Fuss.
-  function seilbTafel(f,farben,namen){
-    const F=seilbFrei(), wT=300, x0=F.r-wT, y0=F.o;
-    hbiTafelKasten(x0,y0,wT,62);
-    const gx=x0+16, gw=wT-32, gy=y0+22, ziel=SEIL_KONF.ziel;
+  // Titel und Zugstand oben (mittig im freien Streifen): TAUZIEHEN, ein Kasten je Zug (Farbe = Gewinner), darunter die Seillage.
+  function seilbTafel(f,farben,namen,kurz,t){
+    const F=seilbFrei(), wT=Math.min(470,F.r-F.l), x0=(F.l+F.r)/2-wT/2, y0=74;
+    hbiTafelKasten(x0,y0,wT,100);
+    const z=seilStand(), zg=SEIL.zuege[f.zi], ziel=zg.ziel;
+    hbiZeile("TAUZIEHEN",x0+wT/2,y0+15,"#f2c34d",22,wT-160,HBI_SERIF);
+    hbiText(kurz[0]+" "+z[0],x0+14,y0+15,farben[0],20,"left"); hbiText(z[1]+" "+kurz[1],x0+wT-14,y0+15,farben[1],20,"right");
+    const bw=(wT-28-16)/3;
+    SEIL.zuege.forEach((q,i)=>{
+      const bx=x0+14+i*(bw+8), by=y0+28, fertig=t>=q.ende||done, aktiv=i===f.zi&&!fertig;
+      ctx.fillStyle=fertig&&q.sieger!=null?farben[q.sieger]:"rgba(255,255,255,.08)"; ctx.globalAlpha=fertig?0.85:1; ctx.fillRect(bx,by,bw,24); ctx.globalAlpha=1;
+      if(aktiv){ ctx.strokeStyle="#f2c34d"; ctx.lineWidth=2.5; ctx.strokeRect(bx+1,by+1,bw-2,22); }
+      hbiZeile((i+1)+" · "+q.name+(fertig&&q.sieger!=null?": "+kurz[q.sieger]:""),bx+bw/2,by+12.5,fertig||aktiv?"#fff":"#b9b2a2",15,bw-8);
+    });
+    const gx=x0+22, gw=wT-44, gy=y0+68;
     ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(gx,gy,gw,7);
-    ctx.fillStyle=farben[0]; ctx.fillRect(gx,gy-4,4,15); ctx.fillStyle=farben[1]; ctx.fillRect(gx+gw-4,gy-4,4,15);
+    ctx.fillStyle=farben[0]; ctx.fillRect(gx,gy-4,5,15); ctx.fillStyle=farben[1]; ctx.fillRect(gx+gw-5,gy-4,5,15);
     ctx.fillStyle="rgba(244,236,216,.6)"; ctx.fillRect(gx+gw/2-1,gy-4,2,15);
     const mx=gx+gw/2+Math.max(-1,Math.min(1,f.x/ziel))*gw/2;
-    ctx.fillStyle="#f2c34d"; ctx.beginPath(); ctx.moveTo(mx,gy+3); ctx.lineTo(mx-7,gy-10); ctx.lineTo(mx+7,gy-10); ctx.fill();
+    ctx.fillStyle="#f2c34d"; ctx.beginPath(); ctx.moveTo(mx,gy+3); ctx.lineTo(mx-8,gy-9); ctx.lineTo(mx+8,gy-9); ctx.fill();
     const fuehrt=f.x<-0.05?0:f.x>0.05?1:null;
-    hbiZeile(fuehrt==null?"Gleichstand am Seil":namen[fuehrt]+" +"+seilKomma(f.x)+" m von "+seilKomma(ziel)+" m",x0+wT/2,y0+45,fuehrt==null?"#f4ecd8":farben[fuehrt],16,wT-20);
+    hbiZeile(fuehrt==null?"Gleichstand am Seil":namen[fuehrt]+" +"+seilKomma(f.x)+" m von "+seilKomma(ziel)+" m",x0+wT/2,y0+88,fuehrt==null?"#f4ecd8":farben[fuehrt],16,wT-20);
+  }
+  // Ansage vor jedem Zug: wer zieht gegen wen bzw. wer ist neuer Anker.
+  function seilbAnsage(f,farben){
+    const zg=SEIL.zuege[f.zi], F=seilbFrei(), mitte=(F.l+F.r)/2, y=F.u-92, w=Math.min(520,F.r-F.l);
+    hbiTafelKasten(mitte-w/2,y,w,72,"rgba(242,195,77,.8)");
+    hbiZeile("ZUG "+(f.zi+1)+": "+zg.name.toUpperCase(),mitte,y+20,"#f2c34d",24,w-24,HBI_SERIF);
+    if(zg.duellanten){
+      hbiZeile(seilKurz(zg.duellanten[0]),mitte-w/4,y+50,farben[0],22,w/2-50);
+      hbiZeile("gegen",mitte,y+50,"#f4ecd8",17,60);
+      hbiZeile(seilKurz(zg.duellanten[1]),mitte+w/4,y+50,farben[1],22,w/2-50);
+    } else if(zg.art==="entscheidung"){
+      hbiZeile("Neue Aufstellung. Anker: "+seilKurz(zg.anker[0])+" und "+seilKurz(zg.anker[1]),mitte,y+50,"#f4ecd8",19,w-24);
+    } else hbiZeile("Sechs gegen sechs. Anker: "+seilKurz(zg.anker[0])+" und "+seilKurz(zg.anker[1]),mitte,y+50,"#f4ecd8",19,w-24);
   }
   function seilZeichnen(){
     hbiBilderStart();
@@ -61422,26 +61563,30 @@ function hypot(...werte) {
     ctx.save();
     const F=seilbFrei();
     ctx.translate((F.l+F.r)/2,(F.o+F.u)/2); ctx.scale(kam.z,kam.z); ctx.translate(-kam.x,-kam.y);
+    const zg=SEIL.zuege[f.zi];
     seilbKulisse(farben,kurz);
-    // Ziellinien beider Seiten und die Mitte
-    seilbLinie(0,"rgba(244,236,216,.75)",3,[10,8]); seilbLinie(-SEIL_KONF.ziel,farben[0],6); seilbLinie(SEIL_KONF.ziel,farben[1],6);
+    seilbBahn(f,farben,kurz,zg.ziel);
+    seilbSpuren(f);
     figs.sort((a,b)=>seilP(a.s,a.quer).y-seilP(b.s,b.quer).y);
     // Erst die Figuren, dann das Seil davor (es liegt in den Haenden), Laeufer neben dem Seil zuletzt.
     for(const g of figs)if(g.quer<=0.3)seilbFigurZeichnen(g,f,t,farben[g.side]);
+
     seilbFahne(f,farben);
     for(const g of figs)if(g.quer>0.3){ g.p=seilP(g.s,g.quer); g.sk=SEILB.FIG; g.neig=0; }
     seilbSeil(figs,f,t);
     for(const g of figs)if(g.quer>0.3)seilbFigurZeichnen(g,f,t,farben[g.side]);
+    seilbPublikumVorn(f);
     for(const g of figs){
       const px=g.p.x, py=g.p.y;
-      hbiText(seilKurz(g.u.n),px,py+13,farben[g.side],13,"center");
+      hbiText(seilKurz(g.u.n),px,py+14,farben[g.side],14,"center");
+      if(g.e.bank)continue;
       ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(px-15,py+22,30,4); ctx.fillStyle=g.e.puste<34?"#ff7a5c":"#8fe08a"; ctx.fillRect(px-15,py+22,30*g.e.puste/100,4);
     }
     // Aufprall des Rammbocks: Stern am Getroffenen
     for(const ev of SEIL.ereignisse){
       const alter=t-ev.t; if(ev.typ!=="ramm"||alter<0||alter>0.6)continue;
       const ziel=figs.find(g=>g.u.n===ev.ziel); if(!ziel)continue;
-      const x=ziel.p.x+(ziel.side===0?18:-18), y=ziel.p.y-34*ziel.sk, r=14+alter*46;
+      const x=ziel.p.x+(ziel.side===0?22:-22), y=ziel.p.y-34*ziel.sk, r=18+alter*60;
       ctx.save(); ctx.strokeStyle="rgba(255,236,170,"+(1-alter/0.6).toFixed(3)+")"; ctx.lineWidth=4; ctx.lineCap="round";
       for(let i=0;i<8;i++){ const a=i*Math.PI/4+0.3; ctx.beginPath(); ctx.moveTo(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4); ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); ctx.stroke(); }
       ctx.restore();
@@ -61456,15 +61601,18 @@ function hypot(...werte) {
       if(text)seilbRuf(wer.p.x,hoch,text,ev.typ==="aktion"?"#ffd66b":"#ff9d7a",ev.typ==="aktion"&&ev.was!=="ruck"?16:21);
     }
     ctx.restore();
-    seilbTafel(f,farben,namen);
-    // Satz unten: das wichtigste der letzten Sekunden
-    let satz=null, best=0;
-    for(const ev of SEIL.ereignisse){ if(ev.t>t||t-ev.t>2.6)continue; const g=SEILB_GEWICHT[ev.typ]||0, txt=seilbSatz(ev,namen); if(txt&&g>=best){ best=g; satz=txt; } }
-    if(t>=SEIL.T){ const ev=SEIL.ereignisse[SEIL.ereignisse.length-1]; satz=seilbSatz(ev,namen); }
+    seilbTafel(f,farben,namen,kurz,t);
     const F2=seilbFrei();
-    if(satz){ ctx.font="700 18px 'Barlow Condensed',sans-serif"; const bw=Math.min(F2.r-F2.l,ctx.measureText(satz).width+32);
-      hbiTafelKasten(F2.l,H-40,bw,32); hbiZeile(satz,F2.l+bw/2,H-23,"#f4ecd8",18,bw-20); }
-    if(t>=SEIL.T&&SEIL.sieger!=null)hbiZeile("ZUG AN "+String(namen[SEIL.sieger]).toUpperCase(),(F2.l+F2.r)/2,96,farben[SEIL.sieger],34,F2.r-F2.l-40,HBI_SERIF);
+    if(f.ph==="pause"){ seilbAnsage(f,farben); ctx.restore(); return; }
+    // Satz unten: das wichtigste der letzten Sekunden dieses Zugs.
+    let satz=null, best=0;
+    for(const ev of SEIL.ereignisse){ if(ev.zi!==f.zi||ev.t>t||t-ev.t>2.6)continue; const g=SEILB_GEWICHT[ev.typ]||0, txt=seilbSatz(ev,namen); if(txt&&g>=best){ best=g; satz=txt; } }
+    if(satz){ ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=Math.min(F2.r-F2.l,ctx.measureText(satz).width+32);
+      hbiTafelKasten((F2.l+F2.r)/2-bw/2,H-42,bw,34); hbiZeile(satz,(F2.l+F2.r)/2,H-24,"#f4ecd8",20,bw-20); }
+    if(f.ph==="ende"&&zg.sieger!=null){
+      const letzter=f.zi===SEIL.zuege.length-1;
+      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,196,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
+    }
     ctx.restore();
   }
   // </hash-aus>
