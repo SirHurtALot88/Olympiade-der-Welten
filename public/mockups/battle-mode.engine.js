@@ -14607,7 +14607,7 @@ function hypot(...werte) {
     return [...z].map(([name,n])=>({name,n}));
   }
   // Karten je Figur, aus den Zaehlern von `dsKarte` (gilt auch, wo die Disziplin ihren eigenen Schiri hat). VOR `__olyEinsatzLesen` lesen, verbraucht nichts.
-  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); return l; };
+  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); if(dsLetzte&&dsLetzte.bstGemeldet)for(const n of dsLetzte.bstGemeldet)l.push({name:n, beutel:1}); return l; };
   if(typeof window!=="undefined")window.__olyEinsatzLesen=()=>{ const l=dsEinsatzListe(dsLetzte); dsLetzte=null; return l; };
   // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
   // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.
@@ -14693,6 +14693,52 @@ function hypot(...werte) {
   function dsFremdUrteil(d,u,sorte,gegen,grund,gewirkt){
     return DS_KARTE_VON[d.c.urteil({u,gegen,sorte,grund,gewirkt:!!gewirkt,abstandM:dsAbstandM(d,u,gegen)})]||null;
   }
+  // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): `formatByDisciplineId.bestechung.faelle` = [{d,n,a,w}]. Nur Faelle der laufenden Disziplin; ohne Umschlag null
+  // und alles rechnet Zeichen fuer Zeichen wie vorher (kein rr(), eigener Wurf). Gilt auch fuer TDM, Zeitfahren, Climbing-Mauersturm und die Buehnen-Note.
+  const BESTECH=Object.freeze({
+    uebersehen:0.6,   // so oft schaut der gekaufte Schiri bei einem Pfiff gegen die bestochene Seite doch weg
+    sicht:0.4,        // Faktor auf die Sehschaerfe der namentlichen Schiris (TDM, Zeitfahren)
+    note:1.03,        // Showcase und Eiskunstlauf: Punktrichter, hoechstens 3 % auf die Leistung
+    nachladen:0.75    // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+  });
+  const BESTECH_NOTE=new Set(["showcase","eiskunstlauf"]);
+  function bestechFaelle(){
+    if(typeof echterKader==="undefined")return [];   // Kern allein (Uebungsszene, Tests): ohne Motor keine Bestechung
+    const b=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung;
+    return b&&b.faelle?b.faelle.filter(f=>f.d===disc):[];
+  }
+  // Seite -> Fall, aus Figuren mit `name`/`n` und `seite`/`side`. `aktiv` = schon vor dem Anpfiff gekauft, `grenz` = der erste Grenzfall des Gegners steht noch aus.
+  function bestechSeiten(leute){
+    const faelle=bestechFaelle(), aus=new Map();
+    if(!faelle.length)return aus;
+    for(const u of leute){
+      const n=u.name??u.n, f=faelle.find(x=>x.n===n);
+      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"});
+    }
+    return aus;
+  }
+  const DS_HAERTER=Object.freeze({ermahnung:"verwarnung", verwarnung:"zeitstrafe", zeitstrafe:"platzverweis", platzverweis:"platzverweis"});
+  // Was der gekaufte Schiri aus dem Urteil macht. `karte` = sein ehrliches Urteil (oder null).
+  function dsBestochen(d,u,sorte,gewirkt,karte){
+    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values()); d.bstGemeldet=new Set(); }
+    if(!d.bst.size||BESTECH_NOTE.has(disc))return karte;
+    const f=dsVon(d,u), eigen=d.bst.get(f.seite);
+    if(eigen&&!eigen.aktiv){
+      // IM SPIEL: der Beutel wandert erst, wenn der Schiri gegen ihn pfeift (er steht dann bei ihm). Ohne Pfiff verfaellt der Fall.
+      if(karte&&eigen.n===f.name){
+        eigen.aktiv=true; d.bstGemeldet.add(eigen.n);
+        return eigen.a==="wirkt"?"ermahnung":eigen.a==="auffliegt"?DS_HAERTER[karte]:karte;
+      }
+    } else if(eigen&&eigen.a==="wirkt"){
+      return karte&&tdmSchWurf(d.c.saat,"bestechung|"+d.t.toFixed(2)+"|"+f.name)<BESTECH.uebersehen?null:karte;
+    }
+    for(const [seite,b] of d.bst){
+      if(seite===f.seite||!b.aktiv||!b.grenz)continue;
+      b.grenz=false;
+      return karte||(sorte==="krass"?"platzverweis":sorte==="heimlich"?(gewirkt?"zeitstrafe":"verwarnung"):"ermahnung");
+    }
+    return karte;
+  }
   // Hat er es gesehen, und was folgt? sorte "dreckig" | "heimlich" | "krass". Uebersehen heisst nicht vergessen: Spannung und Frust steigen so oder so.
   function dsUrteil(d,u,sorte,gegen,{grund,gewirkt}={}){
     const f=dsVon(d,u), G=dsVon(d,gegen);
@@ -14703,6 +14749,7 @@ function hypot(...werte) {
       const sieht=Math.min(1,(d.c.sehChance?d.c.sehChance(u,sorte):DS.schiri.sieht)+(f.ermahnt||f.gelb?DS.schiri.imBlick:0));
       if(d.rr()<sieht)karte=sorte==="krass"?"platzverweis":sorte==="heimlich"?(gewirkt?"zeitstrafe":"verwarnung"):"ermahnung";
     }
+    karte=dsBestochen(d,u,sorte,gewirkt,karte);
     if(!karte){
       const r=d.schiriF;
       if(r&&r.art==="frei"&&!r.offen.length){ const o=d.c.ort(u); r.art="weg"; r.t=0; r.geht=false; r.blick={x:2*r.x-o.x, y:2*r.y-o.y}; }
@@ -15135,9 +15182,9 @@ function hypot(...werte) {
     if(regel!=="keine"){
       const erster=s.anfaenger, zweiter=erster===s.a?s.b:s.a;
       const karte=(u,vorschlag,g)=>{
-        if(!d.c.urteil)return dsKarte(d,u,vorschlag,"duell",g);
-        const k=dsFremdUrteil(d,u,"duell",g,"duell",true);
-        return k&&dsKarte(d,u,k,"duell",g,null,true);
+        // Auch die Karte fuers Duell ist ein Pfiff: der gekaufte Schiri (dsBestochen) kann sie fallen lassen.
+        const k=dsBestochen(d,u,"duell",true,d.c.urteil?dsFremdUrteil(d,u,"duell",g,"duell",true):vorschlag);
+        return k&&dsKarte(d,u,k,"duell",g,null,!!d.c.urteil);
       };
       const ge=karte(erster,"verwarnung",zweiter), gz=karte(zweiter,regel==="beide"?"verwarnung":"ermahnung",erster);
       if(ge&&ge!=="ermahnung")gelb.push(erster);
@@ -34859,6 +34906,8 @@ function hypot(...werte) {
       // Kulissen-Profil ist ow===null und R2 bleibt unangetastet (bit-identisch).
       const ow=kulisseId?kulisseOW(gehoben(p),buehneDisc,kulisseId):null;
       if(ow!=null)for(const k in R2)R2[k]=Math.max(1,Math.min(99,R2[k]+ow));
+      // BESTECHUNG (20-07): Punktrichter in Showcase und Eiskunstlauf, hoechstens 3 % auf die Leistung.
+      if(BESTECH_NOTE.has(buehneDisc)&&bestechFaelle().some(f=>f.a==="wirkt"&&f.n===p.n))for(const k in R2)R2[k]=Math.min(99,R2[k]*BESTECH.note);
       // Q3 (Broadcast-Optik-Dokument 27-09, Abschnitt 3, "Spieler-Kamera"): reines
       // Anzeige-Metadatenfeld fuer die Bauchbinde -- der zugewiesene Slot ist bereits
       // vorab bekannt (steht schon in der Aufstellung, bevor der Kampf beginnt) und
@@ -84457,7 +84506,8 @@ function hypot(...werte) {
     if(!S||S.qa!==ZF_SCHIRI_QA){
       const qa=ZF_SCHIRI_QA&&typeof ZF_SCHIRI_QA==="object"?ZF_SCHIRI_QA:{};
       const saat=zfKoR?zfKoR.saat:0;
-      let schiri=qa.id?(ZF_SCHIRI_POOL.find(p=>p.id===qa.id)||ZF_SCHIRI_POOL[0]):zfSchiriWahl(saat,"time-trial","");
+      const bst=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung, soll=bst&&bst.schiri?ZF_SCHIRI_POOL.find(p=>p.id===bst.schiri["time-trial"]):null;   // BESTECHUNG: der Schiri der Rechnung
+      let schiri=qa.id?(ZF_SCHIRI_POOL.find(p=>p.id===qa.id)||ZF_SCHIRI_POOL[0]):(soll||zfSchiriWahl(saat,"time-trial",""));
       if(qa.sehen)schiri=Object.assign({},schiri,{sehschaerfe:1,bestechlichkeit:0});
       const figur=schiri.figur||"__schiri";
       S={qa:ZF_SCHIRI_QA,saat,schiri,figur,stand:new Map(),protokoll:[],pos:0.02,seite:-1,vel:0,pfiff:null,ereignisse:[],nr:0,vomPlatz:[],
@@ -84503,7 +84553,13 @@ function hypot(...werte) {
       abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const vorher=zfSchiriStandVon(S.stand,e.aktor.id);
-    const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
+    if(!S.bst)S.bst=bestechSeiten(LAEUFER);
+    let c=S.schiri, grenz=null;
+    for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===a.seite)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
+    if(grenz){ c=Object.assign({},S.schiri,{sehschaerfe:1,bestechlichkeit:0}); e.schiriAbstandM=Math.min(e.schiriAbstandM,2); }
+    const r=zfSchiriBewerte(c,S.stand,S.protokoll,e,S.saat);
+    if(grenz&&r.entscheidung!=="sauber"&&r.entscheidung!=="keine-interaktion")grenz.grenz=false;
     const milde=!!r.anzeige&&r.anzeige.art==="schiri-pfiff"&&zfSchiriNachsicht(S,r,vorher,e.zeitS+"|"+e.aktor.id+"|"+e.ziel.id);
     if(milde){   // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer
       S.stand.set(e.aktor.id,vorher); r.entscheidung=r.protokoll.entscheidung="ermahnung"; r.zeitstrafeS=0; r.vomPlatz=false;
@@ -96244,7 +96300,14 @@ function hypot(...werte) {
     v.plan=null;
   }
 
-  const msNachladen=(B,v)=>(MS_P.nachladen-MS_P.nachladenSpeed*v.a.speed/100)/(1+MS_P.nachladenJeKopf*Math.max(0,B.kletterer.length-1));
+  // BESTECHUNG (20-07): der gekaufte Schiri auf der gegnerischen Burg laesst den Werfer der bestochenen Seite frueher zum naechsten Stein greifen. Nur mit Schiris (ab 3 je Team).
+  const msBeutel=(B,v)=>{
+    if(!B.schiris.length)return 1;
+    if(!MS.bst)MS.bst=bestechSeiten(LAEUFER);
+    const b=MS.bst.get(v.u.seite);
+    return b&&b.a==="wirkt"?BESTECH.nachladen:1;
+  };
+  const msNachladen=(B,v)=>msBeutel(B,v)*(MS_P.nachladen-MS_P.nachladenSpeed*v.a.speed/100)/(1+MS_P.nachladenJeKopf*Math.max(0,B.kletterer.length-1));
 
   function msWerfen(B,v,dt){
     const P=MS_P, a=v.a;
@@ -125309,7 +125372,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Der Schiri im Gefecht ---------------------------------------------------------------------------------------
   // Zustand je Gefecht. Ort in Leinwandpunkten: er steht am vorderen Rand der Buehne, folgt dem Schwerpunkt der Stehenden, und stellt sich nach einem Pfiff neben die Szene.
   function tdmSchNeu(saat,F){
-    const idx=tdmSchWaehle(saat,"tdm",""), mx=(F.x0+F.x1)/2;
+    // BESTECHUNG: dann pfeift der Schiri, mit dem die Rechnung gerechnet hat.
+    const bst=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung, soll=bst&&bst.schiri?TDM_SCH_POOL.findIndex(s=>s.id===bst.schiri.tdm):-1;
+    const idx=soll>=0?soll:tdmSchWaehle(saat,"tdm",""), mx=(F.x0+F.x1)/2;
     return {idx, c:TDM_SCH_POOL[idx], saat, z:{stand:{},protokoll:[]}, x:mx, y:TDM_SCHIRI.randY, ex:mx, ey:TDM_SCHIRI.randY, pause:new Map(), offen:[], pfiffe:[], frei:[], dreck:[], gepfiffen:false};
   }
   const tdmSchRund=(v)=>Math.round(v*10)/10;
@@ -125413,7 +125478,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       abstandM:+dm.toFixed(3), inRechnung:true, imBild:true, haerte, beziehung:((A.beziehung&&A.beziehung[Z.n])||0)*100,
       schiriAbstandM:erz?2:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:erz?1:tdmSchSicht(S,kaempfer,A,Z,mx,my), zeitstrafeS:TDM_SCHIRI.zeitSek};
     const vorher=S.z.stand[A.idx];
-    const r=tdmSchBewerte(erz?Object.assign({},S.c,{sehschaerfe:1}):S.c,S.z,ev,S.saat);   // Aufnahme: der Schiri sieht es immer
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
+    if(!S.bst)S.bst=bestechSeiten(kaempfer);
+    let c=S.c, grenz=null;
+    for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===A.side)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
+    if(grenz)c=Object.assign({},S.c,{sehschaerfe:1,bestechlichkeit:0});
+    const r=tdmSchBewerte(erz?Object.assign({},S.c,{sehschaerfe:1}):c,S.z,grenz?Object.assign({},ev,{schiriAbstandM:2,sicht:1}):ev,S.saat);   // Aufnahme: der Schiri sieht es immer
+    if(grenz&&r.entscheidung!=="sauber"&&r.entscheidung!=="keine-interaktion")grenz.grenz=false;
     if((r.entscheidung==="verwarnung"||r.entscheidung==="zeitstrafe"||r.entscheidung==="platzverweis")&&tdmSchNachsicht(S,vorher,r.protokoll.schwere,ev.zeitS+"|"+A.idx+"|"+Z.idx)){
       // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer. Ereignis `foul-frei` mit `ermahnt` (keine Karte), damit alle Abnehmer es ohne Strafe lesen.
       if(vorher)S.z.stand[A.idx]=vorher; else delete S.z.stand[A.idx];

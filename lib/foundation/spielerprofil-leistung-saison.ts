@@ -115,7 +115,7 @@ export type SaisonZeile = {
   kapitaen: boolean;
   spielerDesSpieltags: boolean;
   /** An diesem Spieltag ausgelöste Sperre (einzelne gelbe Karten sind je Spieltag nicht gespeichert). */
-  sperreAusgeloest: "rot" | "gelb5" | null;
+  sperreAusgeloest: "rot" | "gelb5" | "bestechung" | null;
   support: NonNullable<PlayerDisciplinePerformanceRecord["support"]> | null;
   /** Verletzung, die an diesem Spieltag eingetreten ist. */
   verletzung: { diagnose: string | null; schwere: string | null; spieltage: number } | null;

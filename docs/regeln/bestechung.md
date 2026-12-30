@@ -4,7 +4,7 @@ Chris 30.12.: „… dass manchmal Spieler eigenmächtig versuchen, Schiris zu b
 
 Neue Spiele ab Saison 1, laufende ab dem nächsten Saisonwechsel. Rückweg `OLY_BESTECHUNG=alt`. Konzept-Seite: https://claude.ai/artifact/4yWiEHTxpfcbcJQ3C13En7
 
-**Stand: Schritt 1 von 6.** Nur die Rechnung (`lib/bestechung/bestechung.ts`); noch liest sie kein Spielweg. Alle Zahlen sind ungemessene Vorschläge.
+**Stand: Schritt 2 von 6.** Die Rechnung wirkt auf Schiri, Sperre und Liga-Strafe; Geld, Kabinenbrief und Bild fehlen noch. Alle Zahlen sind Startwerte.
 
 ## Rechnung
 
@@ -21,6 +21,17 @@ Von 602 Kaderspielern kommen 208 in Frage (je Team in der Mitte 6, höchstens 10
 
 Anlässe für die Erziehung werden noch nicht gespeichert und sind deshalb nicht gezählt. Gezählt sind die Einsätze in Disziplinen mit Schiri, auf 20 Spieltage hochgerechnet: je Spieler in der Mitte 8, im oberen Viertel 12. Vier Anlässe je Saison verlangen beim Stammspieler also an jedem dritten Einsatz einen.
 
+## Am Spieltag (Schritt 2, `lib/resolve/bestechung-spieltag.ts`)
+
+- Fälle werden aus den Aufstellungen gerechnet (gezeigt = gebucht). Die Charakterwerte zählen hier **ohne Attributbögen**, weil der Browser die fremder Klubs nicht hat. „Nach einer Niederlage 9 %“ ist noch nicht angeschlossen, es gilt 7 %.
+- Zusätzlich muss in der Disziplin der Schiri gelten (`schiriRegel` bzw. `dirtySport`).
+- Zum Motor reist `formatByDisciplineId.bestechung` (auch im Eingabe-Hash), nur wenn an dem Spieltag etwas zu tun ist.
+- **Wirkt:** Pfiffe gegen die bestochene Seite fallen zu 60 % weg (auch Duell-Karten), in TDM und Zeitfahren sieht der Schiri sie mit 40 % seiner Sehschärfe. Den ersten Grenzfall des Gegners pfeift er sicher. Showcase und Eiskunstlauf: 3 % auf die Leistung. Mauersturm: der eigene Werfer lädt in 75 % der Zeit nach.
+- **Im Spiel:** erst wenn der Schiri gegen den Spieler pfeift. Wirkt: Ermahnung. Geld weg: Karte bleibt. Fliegt auf: eine Stufe härter. Ohne Pfiff verfällt der Fall. Mauersturm: immer vor dem Anpfiff.
+- **Fliegt auf:** nach dem komplett gewerteten Spieltag 1 Spieltag Sperre (`kartenKonto`, Grund `bestechung`), doppelter Preis aus der Klubkasse in den Liga-Topf. „Später“: einen gewerteten Spieltag danach (am letzten Spieltag sofort).
+- Gebuchte Fälle stehen in `seasonState.bestechungsBuch`.
+- **Tabellenabzug ab dem 3. Fall ist nicht gebaut:** bei höchstens 2 Fällen je Team und Saison kann er nie eintreten.
+
 ## Noch nicht gebaut
 
-2 Schiri-Anschluss und Strafe, 3 Kabinenbrief mit Geld, Moral, Prägung, 4 Bild, 5 Erziehungs-Briefe, 6 Erziehungs-Topf und Eigenschaftswechsel.
+3 Kabinenbrief mit Geld, Moral, Prägung, 4 Bild, 5 Erziehungs-Briefe, 6 Erziehungs-Topf und Eigenschaftswechsel.

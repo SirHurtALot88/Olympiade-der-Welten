@@ -31,6 +31,7 @@
  * Schalters; eine neue Saison (Stempel einer anderen Saison) beginnt mit dem Format des Schalters. Nur
  * Battle-Spielstaende (der Manager-Modus kennt die Arena nicht).
  */
+import { bestechungUmschlag, type BestechungsUmschlag } from "@/lib/resolve/bestechung-spieltag";
 import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import { streitZeitFuer, streitZeitUmschlag } from "@/lib/resolve/streit-zeit";
 import { wettessenKoennenFuer, wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
@@ -207,7 +208,7 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
  * Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts), fuer Basketball die Puste-Regel (22.11., lib/resolve/basketball-puste.ts); "alle" (Host, der die Disziplin je Spieltag wechselt)
  * traegt alle drei. Jede andere Disziplin: kein Umschlag.
  */
-export type ArenaFormatByDisciplineId = KampfartUmschlag & {
+export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag & {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
   /** MATRIX-STAND (30.12., lib/player-generator/matrix-stand.ts): nur neue Spiele, nur TDM, Gewichtheben, "alle". */
@@ -461,7 +462,10 @@ export function arenaFormatByDisciplineId(
   const mitKoennen = koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
   // MATRIX-STAND (30.12.): nur TDM, Gewichtheben (und "alle"); nur der neue Stand reist mit, ohne Feld rechnet der Motor die offizielle Matrix.
   const matrix = disziplin === "tdm" || disziplin === "gewichtheben" || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
-  return matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
+  const mitMatrix = matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
+  // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): nur mit Fall an diesem Spieltag, sonst bleibt der Umschlag wie vorher.
+  const beutel = bestechungUmschlag(gameState as unknown as GameState, disziplin, matchdayId);
+  return beutel.bestechung ? { ...(mitMatrix ?? {}), ...beutel } : mitMatrix;
 }
 
 const KERN_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "alle"]);

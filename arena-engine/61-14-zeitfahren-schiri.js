@@ -111,7 +111,8 @@
     if(!S||S.qa!==ZF_SCHIRI_QA){
       const qa=ZF_SCHIRI_QA&&typeof ZF_SCHIRI_QA==="object"?ZF_SCHIRI_QA:{};
       const saat=zfKoR?zfKoR.saat:0;
-      let schiri=qa.id?(ZF_SCHIRI_POOL.find(p=>p.id===qa.id)||ZF_SCHIRI_POOL[0]):zfSchiriWahl(saat,"time-trial","");
+      const bst=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung, soll=bst&&bst.schiri?ZF_SCHIRI_POOL.find(p=>p.id===bst.schiri["time-trial"]):null;   // BESTECHUNG: der Schiri der Rechnung
+      let schiri=qa.id?(ZF_SCHIRI_POOL.find(p=>p.id===qa.id)||ZF_SCHIRI_POOL[0]):(soll||zfSchiriWahl(saat,"time-trial",""));
       if(qa.sehen)schiri=Object.assign({},schiri,{sehschaerfe:1,bestechlichkeit:0});
       const figur=schiri.figur||"__schiri";
       S={qa:ZF_SCHIRI_QA,saat,schiri,figur,stand:new Map(),protokoll:[],pos:0.02,seite:-1,vel:0,pfiff:null,ereignisse:[],nr:0,vomPlatz:[],
@@ -157,7 +158,13 @@
       abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const vorher=zfSchiriStandVon(S.stand,e.aktor.id);
-    const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
+    if(!S.bst)S.bst=bestechSeiten(LAEUFER);
+    let c=S.schiri, grenz=null;
+    for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===a.seite)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
+    if(grenz){ c=Object.assign({},S.schiri,{sehschaerfe:1,bestechlichkeit:0}); e.schiriAbstandM=Math.min(e.schiriAbstandM,2); }
+    const r=zfSchiriBewerte(c,S.stand,S.protokoll,e,S.saat);
+    if(grenz&&r.entscheidung!=="sauber"&&r.entscheidung!=="keine-interaktion")grenz.grenz=false;
     const milde=!!r.anzeige&&r.anzeige.art==="schiri-pfiff"&&zfSchiriNachsicht(S,r,vorher,e.zeitS+"|"+e.aktor.id+"|"+e.ziel.id);
     if(milde){   // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer
       S.stand.set(e.aktor.id,vorher); r.entscheidung=r.protokoll.entscheidung="ermahnung"; r.zeitstrafeS=0; r.vomPlatz=false;

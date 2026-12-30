@@ -1,3 +1,4 @@
+import { bucheBestechungNachSpieltag } from "@/lib/resolve/bestechung-spieltag";
 import { stempleSponsorZielTausch } from "@/lib/resolve/sponsor-ziel-tausch";
 import { stempleAbstiegsKlausel } from "@/lib/resolve/abstiegs-klausel";
 import { fuehreKaderWertBuch } from "@/lib/contracts/kader-ersatz";
@@ -1333,7 +1334,11 @@ export class LegacyMatchdayResultApplyService {
       neuGeschriebeneSeiten as Array<"d1" | "d2">,
     ), prepared.preview, params.matchdayId, beziehungsSeiten);
     const nextGameStateOhneKarten = bucheFrustNachSpieltag(nextGameStateOhneFrust, prepared.preview, params.matchdayId, beziehungsSeiten);
-    const nextGameState = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
+    const nextGameStateOhneBeutel = bucheKartenNachSpieltag(nextGameStateOhneKarten, prepared.preview, params.matchdayId, neuGeschriebeneSeiten as Array<"d1" | "d2">);
+    // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): erst beim komplett gewerteten Spieltag; ohne die Regel dieselbe Referenz.
+    const nextGameState = beziehungsSeiten.length
+      ? bucheBestechungNachSpieltag(nextGameStateOhneBeutel, save.gameState, prepared.preview, params.matchdayId)
+      : nextGameStateOhneBeutel;
     /**
      * DIE GEBUCHTE RECHNUNG WIRD GESTEMPELT — damit die Buehne danach SIE zeigt und nicht neu
      * rechnet.

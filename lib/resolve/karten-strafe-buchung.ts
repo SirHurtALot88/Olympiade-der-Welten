@@ -59,7 +59,7 @@ function gekuerzt(stand: KartenStrafenStand, seasonId: string): KartenStrafenSta
 }
 
 /** Verteilt `cent` zu gleichen Teilen an die Klubs einer Liga und schreibt die Topf-Zeilen fort. */
-function verteileTopf(
+export function verteileTopf(
   topf: NonNullable<KartenStrafenStand["topf"]>,
   dazu: (teamId: string, cent: number) => void,
   ligaTeams: string[],
@@ -79,7 +79,7 @@ function verteileTopf(
   });
 }
 
-function mitKasse<T extends Pick<GameState, "teams">>(gameState: T, kasse: Map<string, number>): T["teams"] {
+export function mitKasse<T extends Pick<GameState, "teams">>(gameState: T, kasse: Map<string, number>): T["teams"] {
   return gameState.teams.map((t) => (kasse.get(t.teamId) ? { ...t, cash: Math.round(((t.cash ?? 0) + kasse.get(t.teamId)! / 100) * 100) / 100 } : t));
 }
 

@@ -239,7 +239,7 @@
     return [...z].map(([name,n])=>({name,n}));
   }
   // Karten je Figur, aus den Zaehlern von `dsKarte` (gilt auch, wo die Disziplin ihren eigenen Schiri hat). VOR `__olyEinsatzLesen` lesen, verbraucht nichts.
-  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); return l; };
+  if(typeof window!=="undefined")window.__olyDsKartenLesen=()=>{ const l=[]; if(dsLetzte)for(const f of dsLetzte.figuren.values())if(f.z.gelb||f.z.zeitstrafe||f.z.rot)l.push({name:f.name, gelb:f.z.gelb, zeit:f.z.zeitstrafe, rot:f.z.rot}); if(dsLetzte&&dsLetzte.bstGemeldet)for(const n of dsLetzte.bstGemeldet)l.push({name:n, beutel:1}); return l; };
   if(typeof window!=="undefined")window.__olyEinsatzLesen=()=>{ const l=dsEinsatzListe(dsLetzte); dsLetzte=null; return l; };
   // EREIGNIS NACH AUSSEN: jede Szene meldet, wer gegen wen, wer wen gerettet hat und wie es ausging (Namen). Daraus werden SPAETER Beziehungen gebucht (besser oder
   // schlechter); der Kern bucht nichts und kennt dafuer keine Zahlen. Felder: art, wer (fing an), gegen, retter, gerettet, sieger, ausgang, fair, dreckig, nachgetreten.
@@ -325,6 +325,52 @@
   function dsFremdUrteil(d,u,sorte,gegen,grund,gewirkt){
     return DS_KARTE_VON[d.c.urteil({u,gegen,sorte,grund,gewirkt:!!gewirkt,abstandM:dsAbstandM(d,u,gegen)})]||null;
   }
+  // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): `formatByDisciplineId.bestechung.faelle` = [{d,n,a,w}]. Nur Faelle der laufenden Disziplin; ohne Umschlag null
+  // und alles rechnet Zeichen fuer Zeichen wie vorher (kein rr(), eigener Wurf). Gilt auch fuer TDM, Zeitfahren, Climbing-Mauersturm und die Buehnen-Note.
+  const BESTECH=Object.freeze({
+    uebersehen:0.6,   // so oft schaut der gekaufte Schiri bei einem Pfiff gegen die bestochene Seite doch weg
+    sicht:0.4,        // Faktor auf die Sehschaerfe der namentlichen Schiris (TDM, Zeitfahren)
+    note:1.03,        // Showcase und Eiskunstlauf: Punktrichter, hoechstens 3 % auf die Leistung
+    nachladen:0.75    // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+  });
+  const BESTECH_NOTE=new Set(["showcase","eiskunstlauf"]);
+  function bestechFaelle(){
+    if(typeof echterKader==="undefined")return [];   // Kern allein (Uebungsszene, Tests): ohne Motor keine Bestechung
+    const b=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.bestechung;
+    return b&&b.faelle?b.faelle.filter(f=>f.d===disc):[];
+  }
+  // Seite -> Fall, aus Figuren mit `name`/`n` und `seite`/`side`. `aktiv` = schon vor dem Anpfiff gekauft, `grenz` = der erste Grenzfall des Gegners steht noch aus.
+  function bestechSeiten(leute){
+    const faelle=bestechFaelle(), aus=new Map();
+    if(!faelle.length)return aus;
+    for(const u of leute){
+      const n=u.name??u.n, f=faelle.find(x=>x.n===n);
+      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"});
+    }
+    return aus;
+  }
+  const DS_HAERTER=Object.freeze({ermahnung:"verwarnung", verwarnung:"zeitstrafe", zeitstrafe:"platzverweis", platzverweis:"platzverweis"});
+  // Was der gekaufte Schiri aus dem Urteil macht. `karte` = sein ehrliches Urteil (oder null).
+  function dsBestochen(d,u,sorte,gewirkt,karte){
+    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values()); d.bstGemeldet=new Set(); }
+    if(!d.bst.size||BESTECH_NOTE.has(disc))return karte;
+    const f=dsVon(d,u), eigen=d.bst.get(f.seite);
+    if(eigen&&!eigen.aktiv){
+      // IM SPIEL: der Beutel wandert erst, wenn der Schiri gegen ihn pfeift (er steht dann bei ihm). Ohne Pfiff verfaellt der Fall.
+      if(karte&&eigen.n===f.name){
+        eigen.aktiv=true; d.bstGemeldet.add(eigen.n);
+        return eigen.a==="wirkt"?"ermahnung":eigen.a==="auffliegt"?DS_HAERTER[karte]:karte;
+      }
+    } else if(eigen&&eigen.a==="wirkt"){
+      return karte&&tdmSchWurf(d.c.saat,"bestechung|"+d.t.toFixed(2)+"|"+f.name)<BESTECH.uebersehen?null:karte;
+    }
+    for(const [seite,b] of d.bst){
+      if(seite===f.seite||!b.aktiv||!b.grenz)continue;
+      b.grenz=false;
+      return karte||(sorte==="krass"?"platzverweis":sorte==="heimlich"?(gewirkt?"zeitstrafe":"verwarnung"):"ermahnung");
+    }
+    return karte;
+  }
   // Hat er es gesehen, und was folgt? sorte "dreckig" | "heimlich" | "krass". Uebersehen heisst nicht vergessen: Spannung und Frust steigen so oder so.
   function dsUrteil(d,u,sorte,gegen,{grund,gewirkt}={}){
     const f=dsVon(d,u), G=dsVon(d,gegen);
@@ -335,6 +381,7 @@
       const sieht=Math.min(1,(d.c.sehChance?d.c.sehChance(u,sorte):DS.schiri.sieht)+(f.ermahnt||f.gelb?DS.schiri.imBlick:0));
       if(d.rr()<sieht)karte=sorte==="krass"?"platzverweis":sorte==="heimlich"?(gewirkt?"zeitstrafe":"verwarnung"):"ermahnung";
     }
+    karte=dsBestochen(d,u,sorte,gewirkt,karte);
     if(!karte){
       const r=d.schiriF;
       if(r&&r.art==="frei"&&!r.offen.length){ const o=d.c.ort(u); r.art="weg"; r.t=0; r.geht=false; r.blick={x:2*r.x-o.x, y:2*r.y-o.y}; }
@@ -767,9 +814,9 @@
     if(regel!=="keine"){
       const erster=s.anfaenger, zweiter=erster===s.a?s.b:s.a;
       const karte=(u,vorschlag,g)=>{
-        if(!d.c.urteil)return dsKarte(d,u,vorschlag,"duell",g);
-        const k=dsFremdUrteil(d,u,"duell",g,"duell",true);
-        return k&&dsKarte(d,u,k,"duell",g,null,true);
+        // Auch die Karte fuers Duell ist ein Pfiff: der gekaufte Schiri (dsBestochen) kann sie fallen lassen.
+        const k=dsBestochen(d,u,"duell",true,d.c.urteil?dsFremdUrteil(d,u,"duell",g,"duell",true):vorschlag);
+        return k&&dsKarte(d,u,k,"duell",g,null,!!d.c.urteil);
       };
       const ge=karte(erster,"verwarnung",zweiter), gz=karte(zweiter,regel==="beide"?"verwarnung":"ermahnung",erster);
       if(ge&&ge!=="ermahnung")gelb.push(erster);

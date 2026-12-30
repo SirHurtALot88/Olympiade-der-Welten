@@ -204,6 +204,8 @@
       // Kulissen-Profil ist ow===null und R2 bleibt unangetastet (bit-identisch).
       const ow=kulisseId?kulisseOW(gehoben(p),buehneDisc,kulisseId):null;
       if(ow!=null)for(const k in R2)R2[k]=Math.max(1,Math.min(99,R2[k]+ow));
+      // BESTECHUNG (20-07): Punktrichter in Showcase und Eiskunstlauf, hoechstens 3 % auf die Leistung.
+      if(BESTECH_NOTE.has(buehneDisc)&&bestechFaelle().some(f=>f.a==="wirkt"&&f.n===p.n))for(const k in R2)R2[k]=Math.min(99,R2[k]*BESTECH.note);
       // Q3 (Broadcast-Optik-Dokument 27-09, Abschnitt 3, "Spieler-Kamera"): reines
       // Anzeige-Metadatenfeld fuer die Bauchbinde -- der zugewiesene Slot ist bereits
       // vorab bekannt (steht schon in der Aufstellung, bevor der Kampf beginnt) und
