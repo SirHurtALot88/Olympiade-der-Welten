@@ -20,22 +20,23 @@
     leiter:[8.6,11.4],                                       // hier steht man auf der Leiter (reicht bis an die Mauerkrone)
     // Griffe je Sekunde: m/s = sockel + spanne * Mix/100
     tempoSockel:-0.4, tempoSpanne:1.45, tempoMin:0.06,     // steil: die Besseren sollen meistens gewinnen (Rangtreue)
-    tempoMix:{stamina:.26, determination:.16, speed:.12, dexterity:.12, health:.10, power:.08, awareness:.08, will:.08},
+    // Mischungen und Fehlgriff-Zahlen sind auf die Matrix abgestimmt (docs/regeln/abnahme-arena.md "Mauersturm") -- bewusst NICHT gleich der Matrix.
+    tempoMix:{stamina:.21, determination:.12, speed:.19, dexterity:.14, health:.13, power:.07, awareness:.09, will:.05},
     // Kraft: Vorrat = basis + Mix*spanne; Verbrauch je Meter = zehr * (1,45 - 0,9 * Griff/100)
-    kraftBasis:14, kraftSpanne:1.0, kraftMix:{stamina:.55, determination:.12, health:.12, will:.10, power:.11},
-    zehr:8, griffMix:{stamina:.35, will:.25, power:.20, dexterity:.20},
+    kraftBasis:14, kraftSpanne:1.0, kraftMix:{stamina:.52, determination:.09, health:.21, will:.10, power:.08},
+    zehr:8, griffMix:{stamina:.31, will:.25, power:.13, dexterity:.31},
     wurfAnteil:0.2,
-    muedeAb:0.3, muedeBoden:0.20, muedeSpanne:0.85,          // unter 30 % Kraft: Tempo * (boden + spanne * Determination/100)
+    muedeAb:0.3, muedeBoden:0.28, muedeSpanne:0.75,          // unter 30 % Kraft: Tempo * (boden + spanne * Determination/100)
     rastRate:8, rastMax:3.5,
     // Verteidiger
     nachladen:7, nachladenSpeed:2.6, ersterWurf:[0.8,2.6], wurfKraft:7, muedeWurf:0.35,
     stein:{flug:1.2, radius:0.6}, oel:{flug:1.8, radius:0.8, dauer:2, anteil:0.22},
     zielFehler:1.5, ausweichBasis:0.05, ausweichWeg:0.9, lauf:2.0,
-    trefferPause:0.12, trefferPauseHealth:0.5, trefferKraft:1.5, trefferKraftHealth:7,
-    kopf:0.006,                                              // Stein am Kopf (mal 1,3 - Health/100)
+    trefferPause:0.08, trefferPauseHealth:0.5, trefferKraft:1.0, trefferKraftHealth:7,
+    kopf:0.003,                                              // Stein am Kopf (mal 1,3 - Health/100)
     leiterPause:0.9, leiterKraft:5, leiterReichweite:1.0,
     // Fehlgriff je gewonnenem Meter
-    rutschBasis:0.05, rutschDex:0.047, rutschMuede:0.04, rutschOel:0.09,
+    rutschBasis:0.03, rutschDex:0.028, rutschMuede:0.025, rutschOel:0.09,
     haltBasis:0.7, haltPower:0.6, pendelPause:1.4, haltKraft:6,
     // Seil: Vorderer zieht (kostet Kraft) oder wartet
     zugAb:0.35, zugRate:0.10, zugPower:0.22, zugKraft:3.5,
@@ -320,7 +321,8 @@
       const muede=k.kraft<P.muedeAb*k.voll, will=1.2-a.will/100;
       const p=Math.max(0.008,P.rutschBasis-P.rutschDex*a.dexterity/100)+(muede?P.rutschMuede*will:0)+(k.oel>0?P.rutschOel*will:0);
       // Fehlgriff-Konto statt Wurf je Meter: gleich oft wie erwartet, ohne Pech in Serie.
-      if((k.rutschKonto+=p)>=1){ k.rutschKonto-=1; msAbsturz(ph,F,k); }
+      // Nach dem Sturz sofort am Seil nachziehen: sonst saehe der naechste im selben Tick ein ueberdehntes Seil (Zug ueber mehr als 3 m).
+      if((k.rutschKonto+=p)>=1){ k.rutschKonto-=1; msAbsturz(ph,F,k); msSeilKlemmen(ph,F); }
     }
   }
 
