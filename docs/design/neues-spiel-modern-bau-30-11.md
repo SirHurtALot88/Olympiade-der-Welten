@@ -17,6 +17,8 @@ Entscheidungen des PM, so umgesetzt: (1) Stufe je Mensch und Fog of War sind bei
 
 Entfernt: Solo-Karte und LobbyCard-Raster der alten Startseite, die Reiter „Spielstände“ und „Neues Spiel“ der Einstellungen samt CSS, der Wizard-Zustand und die Handler in der Shell (`use-foundation-page-state.ts`, `use-foundation-shell-router-body-scope.tsx`), die Aktivität „Neues Spiel“, tote Klassen in `globals.css`. Alte Adressen (`tab=saves`, `newGame=1`) leiten auf `/` bzw. `/?v=neu`.
 
+**Ergänzt 31.12. (Chris):** Die Stufe wird nicht mehr je Mensch, sondern je eigenem Klub gewählt, mit einem Satz „Selbst / KI“ und aufklappbaren Schaltern je Bereich (`delegationByTeam`, geschrieben in `delegation.stufe`/`bereiche` wie in den Einstellungen; vor Budget-Gespräch und Draft). `delegationByOwner` bleibt für Skripte.
+
 ## Beim Bau gefundene Fehler
 
 - **Fog of War ging beim Speichern verloren.** `buildScenarioMeta` baut `scenarioMeta` bei jedem Schreiben aus einer festen Liste neu; `scoutingNebelAus` fehlte. Der Schalter in den Einstellungen meldete „gespeichert“ und war nach dem Laden wieder an. Behoben in `lib/persistence/scenario-meta.ts`, Test in `tests/neues-spiel-start-modern.test.ts`.

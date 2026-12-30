@@ -5,6 +5,7 @@
  * Drei Teile: (1) die reinen Regeln der Oberfläche (Klubwahl, Liste), (2) was beim Anlegen wirklich im Spielstand landet (Delegationsstufe, Fog of War,
  * Regelstand aus dem echten Setup) und (3) ein Struktur-Wächter, der die alte Fassung draußen und die neue Fassung im Mockup-Stil hält.
  */
+import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -125,6 +126,28 @@ describe("Was beim Anlegen im Spielstand landet", () => {
     expect(gewaehlt.preview.delegationByOwner).toEqual({ chris: "voll_ki", franky: "halbautomatik", ramona: "voll_selbst" });
     // KI-Teams bekommen nie eine Delegation.
     expect(g["A-A"]?.delegation).toBeUndefined();
+  }, 120_000);
+
+  it("Delegation je Team: geht der Stufe je Mensch vor, nur Abweichungen von der Stufe bleiben als Einzelschalter", () => {
+    const stand = buildNewGameStateFromBaseline({
+      presetId: "custom",
+      chrisTeamIds: ["M-M", "M-S", "R-R"],
+      delegationByTeam: {
+        "M-M": { stufe: "voll_selbst" },
+        "M-S": { stufe: "halbautomatik" },
+        "R-R": { stufe: "halbautomatik", bereiche: { training: "selbst", sponsor: "ki" } },
+        "A-A": { stufe: "voll_ki" },
+      },
+    });
+    const g = stand.gameState.seasonState.teamControlSettings ?? {};
+    expect(g["M-M"]?.delegation).toBeUndefined();
+    expect(g["M-S"]?.delegation).toEqual({ stufe: "halbautomatik" });
+    expect(g["R-R"]?.delegation).toEqual({ stufe: "halbautomatik", bereiche: { training: "selbst" } });
+    // Fremde (KI-)Teams lassen sich nicht delegieren.
+    expect(g["A-A"]?.delegation).toBeUndefined();
+    // Vorstand ist schon beim Anlegen delegiert: das Gespraech der KI steht, das selbst gefuehrte fehlt.
+    expect(lesBudgetVereinbarung(stand.gameState, "M-S")).not.toBeNull();
+    expect(lesBudgetVereinbarung(stand.gameState, "M-M")).toBeNull();
   }, 120_000);
 
   it("Fog of War: nur wenn aus, wird das Feld geschrieben; Standard lässt es weg", () => {

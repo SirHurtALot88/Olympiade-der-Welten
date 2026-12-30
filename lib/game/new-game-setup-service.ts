@@ -270,7 +270,7 @@ import { stempleLoreBeziehungenNeuesSpiel } from "@/lib/resolve/lore-beziehungen
 import { stempleAlterRegel } from "@/lib/resolve/alter-regel";
 import { weltBoerseUebergangAktiv } from "@/lib/resolve/welt-boerse";
 import { ergaenzeLebenslaeufe } from "@/lib/alter/lebenslauf";
-import { RAMONA_OWNER_ID, defaultDelegationStufeForOwner, isDelegationStufe } from "@/lib/foundation/team-delegation";
+import { RAMONA_OWNER_ID, defaultDelegationStufeForOwner, isDelegationStufe, normalizeDelegationTeamWahl, type DelegationTeamWahl } from "@/lib/foundation/team-delegation";
 import { formatGermanDateTime } from "@/lib/utils/format-datetime";
 import {
   buildOwnershipForPreset,
@@ -321,6 +321,11 @@ export type NewGameSetupInput = {
    * in den Einstellungen (`TeamControlSettings.delegation`), nur wenn die Wahl von der Voreinstellung abweicht.
    */
   delegationByOwner?: Partial<Record<"chris" | "franky" | "ramona", DelegationStufe>>;
+  /**
+   * DELEGATION JE TEAM beim Anlegen (31.12., Chris: je Team einstellen, was automatisch laeuft). Geht `delegationByOwner` vor; nur
+   * menschliche Teams dieses Spiels, unbekannte Eintraege werden ignoriert.
+   */
+  delegationByTeam?: Record<string, DelegationTeamWahl>;
   /** Fog of War aus (`scenarioMeta.scoutingNebelAus`). Fehlt oder false: Nebel an (Standard); dann wird kein Feld geschrieben. */
   scoutingNebelAus?: boolean;
   sandbox?: boolean;
@@ -748,6 +753,22 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
       if (gewaehlt === defaultDelegationStufeForOwner(setting.ownerId)) continue;
       teamControlSettings[teamId] = { ...setting, delegation: { stufe: gewaehlt } };
     }
+  }
+
+  // JE TEAM (31.12.): geht der Stufe je Mensch vor. Ebenfalls VOR Budget-Gespraech und Draft, damit die KI von Anfang an richtig fuehrt.
+  for (const teamId of [...chrisTeamIds, ...frankyTeamIds, ...ramonaTeamIds]) {
+    const wahl = normalizeDelegationTeamWahl(input.delegationByTeam?.[teamId]);
+    const setting = teamControlSettings[teamId];
+    if (!wahl || !setting) continue;
+    const ohne = { ...setting };
+    delete ohne.delegation;
+    const istVoreinstellung = !wahl.bereiche && wahl.stufe === defaultDelegationStufeForOwner(setting.ownerId);
+    // Voreinstellung: wie angelegt (Chris/Franky ohne Feld, Ramona mit ihrer Halbautomatik).
+    teamControlSettings[teamId] = !istVoreinstellung
+      ? { ...ohne, delegation: wahl }
+      : setting.ownerId === RAMONA_OWNER_ID
+        ? { ...ohne, delegation: { stufe: wahl.stufe } }
+        : ohne;
   }
 
   const resetGameState = baselineReset.ok ? baselineReset.gameState : baseGameState;

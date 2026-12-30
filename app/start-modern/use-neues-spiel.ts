@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
+import type { DelegationBereich, DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
-import { defaultDelegationStufeForOwner, RAMONA_OWNER_ID } from "@/lib/foundation/team-delegation";
+import { DELEGATION_STUFEN, defaultDelegationStufeForOwner, RAMONA_OWNER_ID, type DelegationTeamWahl } from "@/lib/foundation/team-delegation";
 import type { NewGamePresetId, NewGameSetupApplyResult, NewGameSetupPreview } from "@/lib/game/new-game-setup-service";
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 import { TEAM_COUNT_TOTAL, type LeagueTier } from "@/lib/season/league-split";
@@ -27,6 +27,8 @@ type ApiAntwort = {
   error?: string;
 };
 
+const BESITZER_ID: Record<MenschWer, string> = { chris: DEFAULT_ACTIVE_OWNER_ID, franky: FRANKY_OWNER_ID, ramona: RAMONA_OWNER_ID };
+
 export type NeuesSpielZustand = ReturnType<typeof useNeuesSpiel>;
 
 function gleich(a: string[], b: string[]) {
@@ -42,13 +44,16 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   const [besitz, setBesitz] = useState<KlubBesitz>({});
   const [ligaOverride, setLigaOverride] = useState<Record<string, LeagueTier> | null>(null);
   const [pinsel, setPinsel] = useState<Wer>("chris");
-  const [stufe, setStufeRoh] = useState<Record<MenschWer, DelegationStufe>>({
-    chris: defaultDelegationStufeForOwner(DEFAULT_ACTIVE_OWNER_ID),
-    franky: defaultDelegationStufeForOwner(FRANKY_OWNER_ID),
-    ramona: defaultDelegationStufeForOwner(RAMONA_OWNER_ID),
-  });
+  // Wahl je Klub (31.12.); Schluessel "wer:teamId", damit ein umverteilter Klub nicht die Wahl des Vorgaengers erbt.
+  const [teamWahl, setTeamWahl] = useState<Record<string, DelegationTeamWahl>>({});
+  const wahlFuer = useCallback(
+    (wer: MenschWer, teamId: string): DelegationTeamWahl =>
+      teamWahl[`${wer}:${teamId}`] ?? { stufe: defaultDelegationStufeForOwner(BESITZER_ID[wer]) },
+    [teamWahl],
+  );
   // Zu Beginn zugeklappt: rechts braucht der Klub-Steckbrief den Platz (23.12.).
-  const [offen, setOffen] = useState<MenschWer | null>(null);
+  /** Klub, dessen Bereiche aufgeklappt sind. */
+  const [offen, setOffen] = useState<string | null>(null);
   const [vorschau, setVorschau] = useState<NewGameSetupPreview | null>(null);
   /** Schluessel der Eingabe, zu der `vorschau` gehoert. */
   const [vorschauSchluessel, setVorschauSchluessel] = useState<string | null>(null);
@@ -80,12 +85,14 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
       frankyTeamIds: teamIdsVon(besitz, "franky"),
       ...(ramona.length > 0 ? { ramonaTeamIds: ramona } : {}),
       ...(modus === "battle" && ligaOverride ? { leagueByTeamId: ligaOverride } : {}),
-      delegationByOwner: stufe,
+      delegationByTeam: Object.fromEntries(
+        (["chris", "franky", "ramona"] as const).flatMap((wer) => teamIdsVon(besitz, wer).map((id) => [id, wahlFuer(wer, id)] as const)),
+      ),
       scoutingNebelAus: nebelAus,
       sandbox,
       saveName: name.trim() || undefined,
     };
-  }, [besitz, ligaOverride, modus, nebelAus, name, presetId, sandbox, stufe]);
+  }, [besitz, ligaOverride, modus, nebelAus, name, presetId, sandbox, wahlFuer]);
   const schluessel = useMemo(() => JSON.stringify(nutzlast), [nutzlast]);
 
   const rufeApi = useCallback(
@@ -154,9 +161,15 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     setNebelAusRoh(v);
     verwirfPruefung();
   };
-  const setStufe = (wer: MenschWer, s: DelegationStufe) => {
-    setStufeRoh((alt) => ({ ...alt, [wer]: s }));
-    setOffen(wer);
+  const setStufe = (wer: MenschWer, teamId: string, stufe: DelegationStufe) => {
+    // Neue Stufe setzt die Einzelschalter zurueck, wie ein Klick auf die Stufe in den Einstellungen.
+    setTeamWahl((alt) => ({ ...alt, [`${wer}:${teamId}`]: { stufe } }));
+    verwirfPruefung();
+  };
+  const schalteBereich = (wer: MenschWer, teamId: string, bereich: DelegationBereich) => {
+    const { stufe, bereiche } = wahlFuer(wer, teamId);
+    const naechste = (bereiche?.[bereich] ?? DELEGATION_STUFEN[stufe][bereich]) === "ki" ? "selbst" : "ki";
+    setTeamWahl((alt) => ({ ...alt, [`${wer}:${teamId}`]: { stufe, bereiche: { ...bereiche, [bereich]: naechste } } }));
     verwirfPruefung();
   };
 
@@ -271,7 +284,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     besitz,
     ligaOverride,
     pinsel,
-    stufe,
+    wahlFuer,
     offen,
     vorschau,
     /** Die gezeigte Vorschau gehoert noch zu einem anderen Modus oder einer anderen Liga-Verteilung. */
@@ -291,6 +304,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     setSandbox,
     setNebelAus,
     setStufe,
+    schalteBereich,
     setPinsel,
     setOffen,
     klick,
