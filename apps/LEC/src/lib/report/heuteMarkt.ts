@@ -87,7 +87,9 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
   const price = ps?.price ?? (row?.listingVk != null && row.listingVk > 0 ? row.listingVk : null);
   let vorschlag: number | null = null;
   let grund: string;
-  if (a.pruefen) grund = "erst Zuordnung prüfen";
+  // Unsichere Zuordnung (Rang-Rückfall, Mittelwert, v-Nummer): kein Preisvorschlag, erst die Zuordnung prüfen (MAMS-DE002 v2 Full Art, 30.12.2026)
+  const pruefen = a.pruefen || row?.market?.unsicher === true;
+  if (pruefen) grund = "erst Zuordnung prüfen";
   else if (!ps) grund = vkGrund({ price, recommended: null, action: null, reason: "", stock });
   else {
     vorschlag = vorschlagZurEmpfehlung(ps.price, ps.recommended, ps.step.action, ps.step.newPrice);
@@ -109,7 +111,7 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     pct: a.pct,
     trend: a.trend,
     gemeldet: a.gemeldet,
-    pruefen: a.pruefen,
+    pruefen,
     vk: price,
     vorschlag,
     ek: letzterEk(row, ctx.letzterEinkauf?.get(a.articleId), ctx.ekBeimVerkauf?.get(a.articleId)),
