@@ -128,4 +128,22 @@
     const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
     return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
   }
+  // ---------------- Wettessen: was diese Runde am Platz ueber einen Wert erzaehlt (`st` = weGbStand) ----------------
+  function wsiWettessenRunde(art,u,st){
+    const r=st.r, G=st.G, g=st.g; if(!g||G.gestoert||r.gestoert)return [];
+    const W=(k)=>wsiWert(u,k), aus=[], key=u.id+":"+st.ri;
+    const nimm=(attr,gut,satz,prio,ab)=>{ if(st.ph>=ab)aus.push({u,attr,gut,satz,prio,ri:st.ri,key:key+":"+attr+":"+satz}); };
+    const stark=W("health")>=W("stamina")?"health":"stamina", schwach=W("health")<=W("stamina")?"health":"stamina";
+    const ende=r.punkte?G.fertig:(G.ende||0.86), hinten=bnBlockVon(art,st.ri)===2;
+    if(G.gewalt)nimm("determination",true,"stopft den letzten Bissen rein",9,ende-0.18);
+    if(!r.punkte&&r.knapp&&!G.spei&&W("determination")<55)nimm("determination",false,"gibt beim letzten Bissen auf",8,ende-0.05);
+    if(G.spei&&W("health")<60)nimm("health",false,"der Magen streikt",8,ende);
+    if(r.mauer&&!r.punkte&&!G.spei&&W(schwach)<60)nimm(schwach,false,"da passt nichts mehr rein",8,G.start+0.12);
+    if(r.mauer&&r.punkte&&W(stark)>=65)nimm(stark,true,"ist voll und isst trotzdem weiter",6,G.start+0.12);
+    if((g.s==="gross"||g.s==="riesig")&&r.punkte&&G.need<0.8&&W(stark)>=65)
+      nimm(stark,true,stark==="health"?"Riesenmagen, passt locker rein":"schaufelt ohne Pause weg",6,G.start+0.14);
+    if(hinten&&r.punkte&&W("stamina")>=68)nimm("stamina",true,"hat hinten raus noch Luft",5,G.start+0.14);
+    if(hinten&&!r.punkte&&!G.spei&&W("stamina")<55)nimm("stamina",false,"kaut nur noch, es geht nicht mehr",6,G.start+0.2);
+    return aus;
+  }
   // </hash-aus>

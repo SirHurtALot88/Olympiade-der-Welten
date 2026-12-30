@@ -63,6 +63,8 @@ export default function VermittlerBieterWege(props: {
   vorschau?: ReactNode;
   onTransferliste: (() => void) | undefined;
   playerId: string | null;
+  /** Schon vor dem Klick bekannter Grund, aus dem der Auftrag nicht gebucht würde. */
+  sperrGrund?: string | null;
   onLosschicken: (mindestPreis: number) => void;
   onZurueck: () => void;
   onAntwort: (antwort: "annehmen" | "ablehnen", angebot: VermittlerImPostfach) => void;
@@ -76,7 +78,7 @@ export default function VermittlerBieterWege(props: {
   const stelle = (um: number) => setWunsch({ playerId: ansicht.playerId, wert: Math.max(0.5, Math.round((mindest + um) * 2) / 2) });
   const e = ansicht.ergebnis;
   const voll = props.anzahl >= props.max;
-  const sperre = !props.darfVerwalten ? "Dieses Team ist nur zum Ansehen freigegeben." : props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : null;
+  const sperre = !props.darfVerwalten ? "Dieses Team ist nur zum Ansehen freigegeben." : props.verletzt ? VERMITTLER_GRUND.verletzt : voll ? VERMITTLER_GRUND.zu_viele : (props.sperrGrund ?? null);
   const liste = props.gameState && props.playerId ? (
     <TransferlisteKnopf gameState={props.gameState} playerId={props.playerId} onOeffnen={props.onTransferliste} className="knopf" />
   ) : null;
