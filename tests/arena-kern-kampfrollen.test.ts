@@ -214,3 +214,21 @@ describe("Arena-Kern P2: Zugriffe im Motor", () => {
     }
   });
 });
+
+/**
+ * KAMPFART-NACHTRAG (30.12.): die nachgetragenen Figuren wirken nur mit Umschlag-Feld; ohne Feld rechnet der Motor wie vorher.
+ */
+describe("Kampfart-Nachtrag im Motor", () => {
+  const nachtrag = (daten as unknown as { nachtrag: Record<string, { rolle: string; waffe: string }> }).nachtrag;
+  const [name, eintrag] = Object.entries(nachtrag).find(([, e]) => e.rolle === "magie")!;
+  const figur: Spieler = { n: name, sub: [] };
+  const neuling: Spieler = { n: "Nicht In Der Datei", sub: [] };
+
+  it("ohne Feld altes Raten, mit Feld die nachgetragene Kampfart; eigene Kampfart aus dem Spielstand reist mit", async () => {
+    const ohne = await oeffne({});
+    expect(ohne.kampfRolle(figur)).toBe("nahkampf");
+    const mit = await oeffne({ kampfartNachtrag: "an", kampfartEigen: { [neuling.n]: ["fernkampf", "bogen", 1, null] } });
+    expect([mit.kampfRolle(figur), mit.kampfWaffe(figur)]).toEqual([eintrag.rolle, eintrag.waffe]);
+    expect([mit.kampfRolle(neuling), mit.kampfWaffe(neuling)]).toEqual(["fernkampf", "bogen"]);
+  }, 60_000);
+});

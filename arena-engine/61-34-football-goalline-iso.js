@@ -17,7 +17,8 @@
     return (u.side===v.seite?-1:1)*GFI_PAAR*staerke;
   }
   function gfiStellung(u){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const vmZ=fbVmSzene(); if(vmZ)return vmZ.u===u?null:fbVmStellung(u);   // 33-06
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmRaus(u))return null;
     let dx=fsT<v.tSnap?0:gfiVersatz(u,v,hsKl((fsT-v.tSnap)/GF_ZEIG.prall,0,1));
     const pv=v.vorher;
     if(pv&&fsT<pv.tFertig+0.5)dx+=gfiVersatz(u,pv,1-hsKl((fsT-pv.tFertig)/0.5,0,1));
@@ -45,7 +46,8 @@
   }
   // Kippen (Tackle, zurueckgeworfen, liegen) um die Fuesse, Winkel aus 32-03.
   function gfiFigur(kr,u,px,py,zeichnen){
-    const w=GF_KIPPE.get(u)||0;
+    let w=GF_KIPPE.get(u)||0;
+    { const z=fbVmSzene(); if(z&&z.u===u)w=-fbVmKipp(z)*GF_ZEIG.liegt; else if(fbVmRaus(u)&&fsT>=fbVm.je.get(u).seit)w=-GF_ZEIG.liegt; }   // 33-06
     if(w){ ctx.translate(px,py-6); ctx.rotate(w); ctx.translate(-px,-(py-6)); }
     PIXEL_NUR_SCHUBSEN=true;   // Blocken und Tackeln ohne Geschoss
     try{ zeichnen(); }finally{ PIXEL_NUR_SCHUBSEN=false; }
@@ -53,6 +55,7 @@
 
   // ---- Kamera: der ganze Versuch samt Torlinie; beim Tackle kurz nah auf Laeufer und Tackler -----------------------------------------
   function gfiPassen(){
+    const vmF=fbVmFokus(); if(vmF)return vmF;   // 33-06
     const v=gfVersuchJetzt(fsT);
     if(v&&fsT>=v.tK-0.45&&fsT<v.tFertig-0.4){
       const c=gfiLaeufer(v), a=gfiOrt(c), b=gfiOrt(v.T);
@@ -165,7 +168,7 @@
 
   // ---- Ball: liegt vor dem Center, fliegt beim Snap zum Laeufer, steckt dann in seinem Arm ------------------------------------------
   function gfiBall(kr){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmSzene())return null;
     const c=gfiLaeufer(v), ziel=gfiOrt(c), von=v.snapVon||{x:v.ballX0,y:gfiY0()};
     // vor dem Snap liegt der Ball direkt vor dem Center (32-03: snapVon = Center + 0,36 Yard und 14 Punkte quer, quer las er sich beim Gegner)
     let x=von.x-GF_YPX()*0.12, y=von.y-14, h=0, traeger=null;
@@ -239,6 +242,7 @@
   }
   function gfiMarken(kr,punkte){
     const v=gfVersuchJetzt(fsT); if(!v)return;
+    if(fbVmSzene()){ ctx.save(); fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     ctx.save();
     const torOrte=[], massOrte=[];
     for(const q of [-5,4.9,-3.6,3.4,-6.2,6.2,-2,2])torOrte.push([gfiX(0),gfiY(q)]);
@@ -264,6 +268,7 @@
       ctx.font="800 "+(gross?28:19)+"px 'RaniraSeason',Georgia,serif";
       gfiRuf(txt,farbe,gross?28:19,c,t||c,kr,punkte);
     }
+    fbVmSchild(kr,punkte);
     ctx.restore();
   }
   feldIsoAnmelden("football",{
@@ -273,7 +278,8 @@
     mass:()=>({mx:1/GF_YPX(), my:1/GFI_QUER}),
     passen:gfiPassen,
     hintergrund:gfiHintergrund, boden:gfiBoden, dinge:gfiDinge, ball:gfiBall, stellung:gfiStellung, blick:gfiBlick, blickFest:gfiBlickFest,
-    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken
+    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken,
+    zoom:()=>fbVmSzene()?1.35:1, blass:fbVmBlass
   });
   // Lesesonde (Sichtpruefung): Abstaende der Kontakte dieses Versuchs in Metern (Rechnung = u.x/u.y, Bild = gezeigte Stelle) und die Bildpunkte.
   function gfiStand(){
