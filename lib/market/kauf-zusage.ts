@@ -113,6 +113,30 @@ export function zugesagteSpieler(gameState: Partial<Pick<GameState, "seasonState
   return new Set((gameState.seasonState?.kaufVormerkungen ?? []).filter((eintrag) => eintrag.zusage != null).map((eintrag) => eintrag.playerId));
 }
 
+/**
+ * Die zugesagten, noch nicht gebuchten Neuzugänge eines Teams mit ihren Jahresgehältern (Zusage oder schon bezahlter Wechsel).
+ * Für Anzeigen, die den Kader „nach dem Kauf“ zeigen (Verhandlungsfenster, Probelauf 30.12.). `ohnePlayerId`: über ihn wird gerade verhandelt.
+ */
+export function zugesagteZugaenge(gameState: GameState, teamId: string, ohnePlayerId?: string | null): Array<{ playerId: string; jahresGehaelter: number[] }> {
+  const imKader = new Set(gameState.rosters.filter((e) => e.teamId === teamId).map((e) => e.playerId));
+  const ergebnis = new Map<string, number[]>();
+  if (!gameState.seasonState) return [];
+  for (const eintrag of zusagen(gameState)) {
+    if (eintrag.teamId !== teamId) continue;
+    const zusage = eintrag.zusage!;
+    ergebnis.set(eintrag.playerId, zusage.jahresGehaelter?.length ? zusage.jahresGehaelter : [zusage.gehalt]);
+  }
+  for (const plan of offeneVorabPlaene(gameState)) {
+    const gebunden = plan.vorab!.gebunden;
+    if (!gebunden?.kader || plan.kaeuferTeamId !== teamId || ergebnis.has(plan.playerId)) continue;
+    const einig = (gameState.seasonState.angebote ?? []).find((a) => a.id === plan.vorab!.dealId)?.spieler?.einig;
+    ergebnis.set(plan.playerId, Array.from({ length: Math.max(1, einig?.laufzeit ?? 1) }, () => gebunden.gehalt));
+  }
+  return [...ergebnis]
+    .filter(([playerId]) => playerId !== ohnePlayerId && !imKader.has(playerId))
+    .map(([playerId, jahresGehaelter]) => ({ playerId, jahresGehaelter }));
+}
+
 export type ZusagenReserviert = {
   /** Ablöse plus Handgeld: so viel Kasse ist festgehalten. */
   kasse: number;

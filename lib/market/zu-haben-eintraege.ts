@@ -14,6 +14,7 @@ import { nurNochAbloesefrei } from "@/lib/market/vorvertrag-lesen";
 import { getSoldPlayerSeasonBan } from "@/lib/market/transfer-sold-cooldown";
 import { spielerSchonBezahlt } from "@/lib/finance/transfer-geld-vorab";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
+import { zugesagteSpieler, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
@@ -73,7 +74,9 @@ export function zuHabenLage(gameState: GameState, teamId: string) {
   const gehaltFrei = stand.gedeckelt ? stand.gehalt.frei : null;
   const erloesFrei = stand.gedeckelt ? stand.erloesFrei : 1;
   const kader = entwicklungsKaderVon(gameState, teamId);
-  const platz = Math.max(0, kader.normalMax - kader.groesse) || kader.frei;
+  // Zugesagte Neuzugänge belegen ihren Platz schon (Probelauf 30.12.).
+  const zugesagt = zusagenReserviert(gameState, teamId).kader;
+  const platz = Math.max(0, (Math.max(0, kader.normalMax - kader.groesse) || kader.frei) - zugesagt);
   const angebot = angeboteAnVerkaeufer(gameState, teamId)
     .filter((a) => a.status === "offen")
     .sort((a, b) => b.betrag - a.betrag)[0];
@@ -96,10 +99,11 @@ export function zuHabenVorauswahl(gameState: GameState, teamId: string, items: r
   const vergeben = new Set(angeboteDerSaison(gameState).filter((a) => a.kaeuferTeamId !== teamId && a.status === "angenommen").map((a) => a.playerId));
   const mitErloesBis = lage.angebot ? lage.frei + lage.angebot.betrag * lage.erloesFrei : lage.frei;
 
+  const schonZugesagt = zugesagteSpieler(gameState);
   let schwach: Set<string> | null = null;
   const liste = items.flatMap((item) => {
     const info = item.transferliste;
-    if (!info || info.quelle !== "ki" || info.schnaeppchen == null || meinKader.has(item.playerId)) return [];
+    if (!info || info.quelle !== "ki" || info.schnaeppchen == null || meinKader.has(item.playerId) || schonZugesagt.has(item.playerId)) return [];
     const preis = info.nimmtAb ?? info.richtpreis;
     const eigenes = meine.has(item.playerId);
     if (!eigenes) {

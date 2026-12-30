@@ -6,6 +6,7 @@
  * Angebot aus dem Plan der Server-Vorschau. Die Ausstiegskosten rechnen wie `aufloesungsJahreFuer` (`abgabe-aufloesung.ts`), nur für einen
  * Zeitpunkt in der Zukunft; `tests/tisch-gehaltsverlauf.test.ts` hält beide gleich.
  */
+import { zugesagteZugaenge } from "@/lib/market/kauf-zusage";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { offeneSpieltageFuer } from "@/lib/finance/abfindungs-raten";
@@ -62,11 +63,8 @@ export function gehaltsVerlauf(input: {
   const vertraege = gameState.rosters
     .filter((e) => e.teamId === teamId && e.playerId !== playerId && !verkauft.has(e.playerId))
     .map((e) => ({ heute: zahl(e.salary), jahre: resolveRemainingSalaryScheduleForBuyout({ rosterEntry: e, gameState }).map((j) => zahl(j.salary)) }));
-  const imKader = new Set(gameState.rosters.filter((e) => e.teamId === teamId).map((e) => e.playerId));
   const zugangVersatz = zusageFensterLage(gameState)?.fenster === "wechsel" && !ende ? 1 : 0;
-  const zusagen = (gameState.seasonState.kaufVormerkungen ?? [])
-    .filter((v) => v.teamId === teamId && v.seasonId === gameState.season.id && v.zusage != null && v.playerId !== playerId && !imKader.has(v.playerId))
-    .map((v) => v.zusage!.jahresGehaelter.map(zahl));
+  const zusagen = zugesagteZugaenge(gameState, teamId, playerId).map((z) => z.jahresGehaelter.map(zahl));
 
   return Array.from({ length: input.saisons ?? VERLAUF_SAISONS }, (_, k) => {
     let bestand = 0;

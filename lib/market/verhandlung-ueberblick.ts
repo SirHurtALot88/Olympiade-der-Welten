@@ -6,6 +6,7 @@
  *   bzw. mit beiden Rändern (Rang von bis). Nie ein wahrer Wert hinter der Spanne.
  * - `einsatzBlick`: Einsätze der Saison gegen die möglichen und die PP der letzten Spieltage (gebucht, nichts neu gerechnet).
  */
+import { zugesagteZugaenge } from "@/lib/market/kauf-zusage";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { mittelBeste6, type PpSpieltag } from "@/lib/foundation/spielerprofil-modell";
 
@@ -67,7 +68,10 @@ export function baueKaderBlick(
   const spielerNachId = new Map(gameState.players.map((spieler) => [spieler.id, spieler] as const));
   const kader = gameState.rosters
     .filter((eintrag) => eintrag.teamId === meinTeamId && eintrag.playerId !== playerId)
-    .map((eintrag) => spielerNachId.get(eintrag.playerId))
+    .map((eintrag) => eintrag.playerId)
+    // Zugesagte Neuzugänge gehören zum Kader „danach“.
+    .concat(zugesagteZugaenge(gameState, meinTeamId, playerId).map((zugang) => zugang.playerId))
+    .map((id) => spielerNachId.get(id))
     .filter((spieler): spieler is Player => Boolean(spieler));
   const nebel = breite > 0;
   const zeilen: KaderBlickDisziplin[] = [];
