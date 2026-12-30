@@ -217,6 +217,7 @@
     bikSt.plus=bikSt.plus.filter(e=>buehneT-e.t0<1.4);
     if(bikSt.bruch&&buehneT-bikSt.bruch.t0>BIK.LIEGT)bikSt.bruch=null;
   }
+  const bikGehoert=new WeakSet();   // nur Ton: je Anschlag genau ein Klang
   // Der gerade laufende Schlag: Fortschritt 0..1, Treffer bei 0,5. Erst, wenn beide am Platz stehen.
   function bikSchlag(L){
     if(L.ansatz!=null)return {e:{u:L.opfer,haelt:true},q:0.35*L.ansatz,ausholen:L.ansatz};
@@ -395,6 +396,7 @@
       }
     }
     if(sch&&sch.ausholen==null&&v&&q>=0.5&&q<1.5){
+      if(q<0.8&&stufe!=null&&!bikGehoert.has(sch.e)){ bikGehoert.add(sch.e); klangFolter(FOLTER_GERAETE[stufe].name,sch.e.u.n); }
       ctx.save(); ctx.translate(v.mx,v.my); ctx.scale(1.3,1.3); ctx.translate(-v.mx,-v.my); bikWirkung(v,t,fam,stufe,q); ctx.restore();   // grosser Aufprall
     }
     return teile;
