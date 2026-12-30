@@ -59,7 +59,7 @@ import {
   type MatchdaySlotRoleDefinition,
 } from "@/lib/lineups/matchday-slot-roles";
 import { calculatePerPlayerFormModifier } from "@/lib/lineups/legacy-lineup-modifiers";
-import { minuskartenFristFuer, minuskartenHinweis } from "@/lib/lineups/minuskarten-frist";
+import { minuskartenFristFuer, minuskartenHinweis, PFLICHTKARTEN_ERKLAERUNG, pflichtKartenWarnung } from "@/lib/lineups/minuskarten-frist";
 import { describeLineupRosterShortfall, isLineupArenaReady } from "@/lib/lineups/lineup-roster-shortfall";
 import { applyPlannedFormCardsToModifiers } from "@/lib/foundation/form-board-plan-service";
 import { kaufphasenRueckfrage } from "@/lib/foundation/discipline-stage/kaufphasen-warnung";
@@ -4093,6 +4093,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         confirmationRequired?: boolean;
         versionVorher?: number | null;
         commitment?: { hasFormCards: boolean; hasCaptain: boolean; isEmptyCommitment: boolean };
+        pflicht?: { fehlen: number; punkte: number };
       };
 
       /**
@@ -4111,14 +4112,16 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               commitment?.hasFormCards ? "Formkarte(n) gesetzt" : "keine Formkarte",
               commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän für diesen Spieltag",
             ].join(" · ");
+        const pflichtWarnung = pflichtKartenWarnung(payload.pflicht?.fehlen ?? 0, payload.pflicht?.punkte ?? 0);
         setAbgabeWartetAufJa(true);
         const confirmed = await abgabeFrage.frage({
           titel: "Aufstellung abgeben?",
           zeilen: [einsatz],
           warnung:
             [
+              pflichtWarnung,
               fensterRueckfrage(),
-              commitment?.isEmptyCommitment
+              commitment?.isEmptyCommitment && !pflichtWarnung
                 ? "Ohne Formkarte und ohne Kapitän ist das fast nie Absicht und danach nicht mehr zu ändern."
                 : null,
             ]
@@ -4126,9 +4129,17 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               .join(" ") || null,
           hinweis:
             "Danach lassen sich Aufstellung, Kapitän und Formkarten für diesen Spieltag nicht mehr ändern.",
-          jaText: "Abgeben und festlegen",
+          jaText: pflichtWarnung ? "Trotzdem abgeben" : "Abgeben und festlegen",
+          zusatzText: pflichtWarnung ? "Karten automatisch legen" : null,
+          warnungTipp: pflichtWarnung ? PFLICHTKARTEN_ERKLAERUNG : null,
         });
         setAbgabeWartetAufJa(false);
+        if (confirmed === "zusatz") {
+          // Legen und zeigen, nicht gleich festlegen: abgegeben wird erst mit dem nächsten „Abgeben“.
+          setMessage("");
+          await legePflichtKarten(entriesToSave);
+          return false;
+        }
         if (!confirmed) {
           setMessage("");
           setWarnings([]);
@@ -4281,11 +4292,11 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
       }
       appendRoomContextToParams(query, roomContext);
 
-      const sendeStapel = (confirmLock: boolean) =>
+      const sendeStapel = (confirmLock: boolean, pflichtKarten = false) =>
         fetch(`/api/lineups/legacy/batch?${query.toString()}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(withRoomContextBody({ teams: stapel, confirmLock, nurNachfragen: !confirmLock }, roomContext)),
+          body: JSON.stringify(withRoomContextBody({ teams: stapel, confirmLock, nurNachfragen: !confirmLock, pflichtKarten }, roomContext)),
         });
 
       let response = await sendeStapel(false);
@@ -4294,6 +4305,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         commitments?: Array<{
           teamId: string;
           commitment?: { hasFormCards?: boolean; hasCaptain?: boolean; isEmptyCommitment?: boolean };
+          pflicht?: { fehlen: number; punkte: number };
         }>;
       };
 
@@ -4329,10 +4341,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
             const herkunft = eigeneEntwuerfeFuerOffeneTeams.has(eintrag.teamId)
               ? "deine Aufstellung"
               : "KI-Vorschlag";
-            return `• ${nameFuerTeam(eintrag.teamId) ?? eintrag.teamId} — ${herkunft} — ${einsatz}`;
+            const fehlt = pflichtKartenWarnung(eintrag.pflicht?.fehlen ?? 0, eintrag.pflicht?.punkte ?? 0);
+            return `• ${nameFuerTeam(eintrag.teamId) ?? eintrag.teamId} — ${herkunft} — ${einsatz}${fehlt ? ` — ${fehlt}` : ""}`;
           })
           .join("\n");
         const uebrig = stapel.length - commitments.length;
+        const pflichtFehlt = commitments.some((eintrag) => (eintrag.pflicht?.fehlen ?? 0) > 0);
         const bestaetigt = await abgabeFrage.frage({
           titel: `${commitments.length} Aufstellungen abgeben?`,
           zeilen: zeilen.split("\n"),
@@ -4342,13 +4356,15 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               .join(" ") || null,
           hinweis:
             "Danach lassen sich Aufstellung, Kapitän und Formkarten dieser Teams für diesen Spieltag nicht mehr ändern.",
-          jaText: "Alle abgeben und festlegen",
+          jaText: pflichtFehlt ? "Trotzdem abgeben" : "Alle abgeben und festlegen",
+          zusatzText: pflichtFehlt ? "Karten automatisch legen und abgeben" : null,
+          warnungTipp: pflichtFehlt ? PFLICHTKARTEN_ERKLAERUNG : null,
         });
         if (!bestaetigt) {
           setMessage("");
           return;
         }
-        response = await sendeStapel(true);
+        response = await sendeStapel(true, bestaetigt === "zusatz");
         payload = (await response.json().catch(() => ({}))) as typeof payload;
       }
 
@@ -6028,6 +6044,53 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     }
   }
 
+  /** Die heute fälligen Minuskarten zur gezeigten Aufstellung legen (Wahl wie bei den KI-Teams, Server). */
+  async function legePflichtKarten(entriesZurWahl: LegacyLineupEntryInput[]) {
+    if (!context || isReadOnly || source === "prisma" || festNachAbgabe()) return;
+    try {
+      const query = withRoomQuery(new URLSearchParams(params));
+      const response = await fetch(`/api/lineups/legacy/pflichtkarten?${query.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ entries: entriesZurWahl, modifiers }),
+      });
+      const ergebnis = (await response.json()) as { modifiers?: LineupDraftModifiers; gelegt?: number; fehlen?: number };
+      if (!response.ok || !ergebnis.modifiers || !ergebnis.gelegt) {
+        if (!response.ok || (ergebnis.fehlen ?? 0) > 0) setErrors(["Pflichtkarten bitte von Hand legen."]);
+        return;
+      }
+      const neu = ergebnis.modifiers;
+      setPreview(null);
+      setMatchdayScorePreview(null);
+      setVisibleScoreboardSide(null);
+      setDraft(null);
+      setModifiers(neu);
+      for (const side of ["d1", "d2"] as const) {
+        const alt = modifiers[side];
+        if (alt.primaryFormCardId === neu[side].primaryFormCardId && alt.secondaryFormCardId === neu[side].secondaryFormCardId) continue;
+        const discipline = side === "d1" ? context.matchdayContract?.discipline1 : context.matchdayContract?.discipline2;
+        await handleSaveFormCardPlan({
+          matchdayId: params.matchdayId,
+          disciplineSide: side,
+          disciplineId: discipline?.disciplineId ?? null,
+          primaryFormCardId: neu[side].primaryFormCardId ?? null,
+          secondaryFormCardId: neu[side].secondaryFormCardId ?? null,
+        });
+      }
+      setMessage(ergebnis.gelegt === 1 ? "1 Pflichtkarte gelegt." : `${ergebnis.gelegt} Pflichtkarten gelegt.`);
+    } catch {
+      setErrors(["Pflichtkarten bitte von Hand legen."]);
+    }
+  }
+
+  // „Beste Aufstellung“ legt fällige Karten mit: erst im nächsten Durchlauf, damit die neue Verteilung schon in `entries` steht.
+  const [pflichtAuftrag, setPflichtAuftrag] = useState(0);
+  useEffect(() => {
+    if (pflichtAuftrag > 0 && minuskarten?.pflicht) void legePflichtKarten(entries);
+    // Nur auf den Klick reagieren, nicht auf jede Änderung der Aufstellung.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pflichtAuftrag]);
+
   function queueFormCardPlanSave(input: {
     matchdayId: string;
     disciplineSide: "d1" | "d2";
@@ -6381,6 +6444,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
         onFocusNextOpenSlot={focusNextOpenSlot}
         onAutoFillOpenSlots={handleAutoFillOpenSlots}
         onApplyAssignments={applyLineupAssignments}
+        onBesteAufstellung={() => setPflichtAuftrag((n) => n + 1)}
         onSaveDraft={() => void handleSaveDraft()}
         getDisciplineIntensity={getDisciplineIntensity}
         onUpdateDisciplineIntensity={updateDisciplineIntensityStage}

@@ -7,6 +7,7 @@ import { ensureMatchdayResolveSnapshot } from "@/lib/foundation/matchday-resolve
 import { kickoffArenaVorlauf } from "@/lib/battle/arena-vorlauf-service";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { describeLineupCommitment } from "@/lib/lineups/matchday-lineup-lock";
+import { pflichtKartenAufSpielstand, pflichtKartenOffen } from "@/lib/ai/pflichtkarten";
 import { saveLocalLegacyLineupDraftBatch } from "@/lib/lineups/legacy-lineup-local-service";
 import type { LineupDraftModifiers } from "@/lib/data/olyDataTypes";
 import type { LegacyLineupEntryInput } from "@/lib/lineups/legacy-lineup-types";
@@ -65,6 +66,8 @@ export async function PUT(request: Request) {
     confirmLock?: boolean;
     /** Nur nachfragen, was festgelegt würde: Antwort 200 statt 409 (wie im Einzelweg). */
     nurNachfragen?: boolean;
+    /** „Karten automatisch legen“: fehlende Pflichtkarten je Team vor dem Sperren legen. */
+    pflichtKarten?: boolean;
   };
   if (!Array.isArray(body.teams) || body.teams.length === 0) {
     return NextResponse.json({ error: "teams array is required and must not be empty." }, { status: 400 });
@@ -139,10 +142,26 @@ export async function PUT(request: Request) {
    * der 409-Weg bestehen (fuer Client-Code, der genau wie beim Einzelweg erst nachfragt), nur
    * fuer den ganzen Stapel auf einmal statt einmal je Team.
    */
+  // Fehlende Pflichtkarten (30.12.), nur für die berechtigten Teams. Ein Fehler hier hält die Abgabe nicht auf.
+  const pruefePflicht = (team: BatchTeamInput) => {
+    try {
+      return pflichtKartenOffen({
+        gameState: save.gameState,
+        params: { saveId, seasonId, matchdayId, teamId: team.teamId },
+        entries: team.entries,
+        modifiers: team.modifiers,
+      });
+    } catch (error) {
+      console.warn("[lineups] Pflichtkarten nicht geprüft", team.teamId, error);
+      return { fehlen: 0, punkte: 0 };
+    }
+  };
+
   if (!body.confirmLock) {
     const commitments = authorizedTeams.map((team) => ({
       teamId: team.teamId,
       commitment: describeLineupCommitment(team.entries, team.modifiers ?? null),
+      pflicht: pruefePflicht(team),
     }));
     if (body.nurNachfragen) {
       return NextResponse.json({ confirmationRequired: true, commitments, warnings: [], blockingReasons: [] });
@@ -164,6 +183,14 @@ export async function PUT(request: Request) {
           modifiers = ergaenzeDelegierteFormkarten({ gameState: save.gameState, params, entries: team.entries, modifiers }) ?? undefined;
         } catch (error) {
           console.warn("[lineups] delegierte Formkarten nicht nachgelegt", team.teamId, error);
+        }
+        if (body.pflichtKarten) {
+          try {
+            const ergebnis = pflichtKartenAufSpielstand({ gameState: save.gameState, params, entries: team.entries, modifiers });
+            if (ergebnis.gelegt > 0) modifiers = ergebnis.modifiers;
+          } catch (error) {
+            console.warn("[lineups] Pflichtkarten nicht gelegt", team.teamId, error);
+          }
         }
         return { params, entries: team.entries, modifiers };
       }),
