@@ -676,6 +676,13 @@
       "inhalt": "Fechten Planke mit Wortgefecht (Stempel fechtenPlanke): Front und Durchgaenge, Wortgang mit Torment/Awareness/Gunst, Trefferchance-Bonus, laufender Stand, Messhebel und Sonde"
     },
     {
+      "datei": "44-12-fechten-verletzung.js",
+      "anker": "  // ================== FECHTEN: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["fechten"],
+      "inhalt": "Verletzung als Moment auf der Planke: gekuerzte Gaenge, Ausfall, Vorfall mit Verursacher, Sturzpose und Schild"
+    },
+    {
       "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,
@@ -1050,6 +1057,13 @@
       "inhalt": "Gemeinsame Klangkulisse aller Disziplinen: Umgebung je Spielort, Publikumsreaktionen (klangMoment), Aufnahmen statt Synth"
     },
     {
+      "datei": "61-51-kern-treffer-klang.js",
+      "anker": "  // ==================== TREFFER-KLANG NACH WAFFE UND RUESTUNG",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Treffer-Klaenge nach Waffe und Ruestung (klangAngriff, klangEinschlag, klangParade, klangFolter), Dateien public/sound/treffer/"
+    },
+    {
       "datei": "61-02-takeshi-fallen.js",
       "anker": "  // ================== TAKESHI'S CASTLE: ZEH",
       "davor": 0,
@@ -1189,6 +1203,15 @@
         "basketball"
       ],
       "inhalt": "Basketball-Dreier Iso (23.12., hash-aus): zwei Halbfelder auf der Feld-Iso-Buehne, Ballstaender, Flug, Treffer und Fehlwurf am Korb, Werfer-Anzeigen"
+    },
+    {
+      "datei": "61-37-basketball-ruhe.js",
+      "anker": "  // <hash-aus> BASKETBALL RUHIGER AUFBAU (30.12., Chris \"keiner nimmt sich mal Zeit, schaut sich um, passt oder versucht Fakes\"): reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball ruhiger Aufbau (30.12., hash-aus): kurze Anzeige-Halte mit Umschauen, Finten, kleinen Cuts; Rueckweg ?bbruhe=0"
     },
     {
       "datei": "61-34-football-goalline-iso.js",

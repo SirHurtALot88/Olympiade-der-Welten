@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // Gemeinsame Klangkulisse (arena-engine/61-50): Tabellen und Auswahl aus dem <rein>-Block, ohne Engine.
 const quelle = readFileSync(path.join(process.cwd(), "arena-engine", "61-50-kern-klang.js"), "utf8");
 const block = quelle.slice(quelle.indexOf("// <rein>"), quelle.indexOf("// </rein>"));
-const rein = new Function(`${block}\nreturn {KL_ORT,KL_LUFS,KL_DATEIEN,KL_REAKTION,klPegel,klOrtPegel,klReaktion,klDarf,KL_SYNTH};`)() as any;
+const rein = new Function(`${block}\nreturn {KL_ORT,KL_LUFS,KL_DATEIEN,KL_REAKTION,klPegel,klOrtPegel,klReaktion,klDarf,KL_SYNTH,KL_ORT_LEISER};`)() as any;
 const da = (datei: string) => existsSync(path.join(process.cwd(), "public/sound/grundstock", datei));
 
 const DISZIPLINEN = [
@@ -37,7 +37,7 @@ describe("Gemeinsame Klangkulisse", () => {
     for (const o of Object.values(rein.KL_ORT) as any[]) {
       expect(rein.klOrtPegel(o, 0)).toBeLessThanOrEqual(0.2);
       expect(rein.klOrtPegel(o, 1)).toBeGreaterThan(rein.klOrtPegel(o, 0));
-      expect(o.ziel + 5).toBeLessThan(rein.KL_REAKTION.raunen.ziel);
+      expect(o.ziel - rein.KL_ORT_LEISER + 5).toBeLessThan(rein.KL_REAKTION.raunen.ziel);
     }
   });
 

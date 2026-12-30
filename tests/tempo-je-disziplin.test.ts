@@ -92,14 +92,15 @@ describe("Tempo je Disziplin", () => {
     }
   });
 
-  it("Basketball (Benchmark) und der Battlefield-Pod liegen im Band 3-6 min, ohne Ausnahme (Chris 29.11.)", () => {
-    // SPIELDAUER RUNDE 2 (29.11., docs/design/spieldauer-runde2-29-11.md): Basketball nicht mehr 9:34, sondern ~6 min bei 1x; der
-    // Battlefield-Pod ~3:30 statt 7:32. Danach gilt das Band 180-360 s fuer alle Disziplinen.
+  it("Basketball (Benchmark) ist ruhig mit begruendeter Dauer-Ausnahme, der Battlefield-Pod liegt im Band 3-6 min", () => {
+    // 30.12. (Chris: "Tempo 1x ist immer noch viel zu schnell"): loest die 6-Minuten-Vorgabe vom 29.11. fuer Basketball ab -- ganzes Spiel ~10 min,
+    // gezeigt wird das Best-of (1-2 min). docs/design/basketball-ruhig-30-12.md
     const bb = MESSUNG.disziplinen.basketball!;
-    expect(bb.ausnahmeDauer, "basketball: keine Ausnahme mehr").toBeUndefined();
+    expect(bb.ausnahmeDauer, "basketball: Ausnahme begruendet").toContain("30.12.");
     expect(bb.quelle).toBe("dehnung");
     expect(bb.nachher.dauerS!).toBeGreaterThanOrEqual(180);
-    expect(bb.nachher.dauerS!).toBeLessThanOrEqual(360);
+    expect(bb.nachher.dauerS!).toBeLessThanOrEqual(660);
+    expect(bb.nachher.laufMittel!).toBeLessThanOrEqual(3);
     expect(MESSUNG.pods?.battlefield?.dauerS, "Battlefield-Pod").toBeGreaterThanOrEqual(180);
     expect(MESSUNG.pods?.battlefield?.dauerS, "Battlefield-Pod").toBeLessThanOrEqual(360);
     // Die Pod-Dehnung des Battlefields steht in der Engine (nur Anzeige, das Duell behaelt ZEIT_DEHNUNG.battlefield).
