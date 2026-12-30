@@ -928,9 +928,12 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
           <small>Endstand</small>
           <b>
             {/* Hoehenmeter (Mauersturm): die Einheit nur einmal, sonst laeuft die Kachel in die Nachbarkachel */}
-            {p.zahlText[1].endsWith(" m") ? p.zahlText[0].replace(/ m$/, "") : p.zahlText[0]} <i>:</i> {p.zahlText[1]}
+            {p.zahlText[0].replace(/ m$/, "")} <i>:</i> {p.zahlText[1].replace(/ m$/, "")}
           </b>
-          <em>{p.formatText ?? p.discName}</em>
+          <em>
+            {p.formatText ?? p.discName}
+            {p.zahlText[1].endsWith(" m") ? " · Höhenmeter" : ""}
+          </em>
         </div>
         {/* Manche Disziplinen führen keine Spieldauer (z. B. Basketball mit Vierteluhr): dann keine leere Kachel. */}
         {p.dauer ? (

@@ -107299,7 +107299,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const MWB_PFAD=Object.freeze({stein:"tdm/stein_oben.png", wiese:"boden_wiese.png", erde:"boden_erde.png", pflaster:"boden_pflaster.png",
     bloecke:"climbing/canyon_bloecke.png", fass:"falle_fass.png", standarte:"takeshi-hof/hof_standarte.png", fackel:"takeshi-hof/hof_fackel.png",
     zelt:"vielfalt/viel-zelt.png", faesser:"vielfalt/viel-faesser.png", kisten:"vielfalt/viel-kisten.png", feuer:"vielfalt/viel-lagerfeuer.png",
-    volk_a:"tdm/publikum_sitz_a.png", volk_b:"tdm/publikum_sitz_b.png", jubel:"tdm/publikum_jubel_a.png",
+    volk_a:"tdm/publikum_sitz_a.png", volk_b:"tdm/publikum_sitz_b.png", jubel:"tdm/publikum_jubel_a.png", jubel_b:"tdm/publikum_jubel_b.png",
     b1:"baum_1.png", b2:"baum_2.png", b3:"baum_3.png"});
   const mwbBilder={}; let mwbGebacken=null, mwbGeladen=false;
   function mwbBilderLaden(){
@@ -107554,7 +107554,6 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Lager und Publikum am Rand
     const ding=(k,x,y,f)=>{ const im=mwbBild(k); if(!im)return; mwbGlut(g,x,y-3,im.width*f*0.5,im.width*f*0.22,"12,8,20",0.55); g.drawImage(im,Math.round(x-im.width*f/2),Math.round(y-im.height*f),Math.round(im.width*f),Math.round(im.height*f)); };
     ding("zelt",-600,110,1.2); ding("zelt",610,120,1.1); ding("kisten",-520,200,0.9); ding("faesser",535,205,0.9);
-    ding("volk_a",-545,135,1.2); ding("volk_b",-470,235,1.25); ding("volk_b",500,140,1.2); ding("volk_a",430,240,1.25);
     
     return c;
   }
@@ -107651,9 +107650,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const mwbFarben=()=>[css("--home")||"#F2A03D", css("--away")||"#45B0C9"];
   const mwbKopfZiel=(w)=>[mwbWx(w.x),0.45,Math.min(MWB.H,w.y)+1.1];
   // wo ein Werfer bzw. Schiri auf der Krone steht (lokal)
-  const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),2.5,MWB.L-2.5);   // die Enden der Krone gehoeren den Schiris
+  const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),2.4,MWB.L-5.2);   // die Plaetze daneben gehoeren den Schiris
   // Schiris haben feste Plaetze an den Enden, damit sie nie mit dem Werfer oder untereinander verschmelzen
-  const mwbSchiriX=(i)=>i===0?MWB.L-0.9:0.9;
+  const mwbSchiriX=(i)=>i===0?0.9:MWB.L-3.4;   // nicht ganz aussen: dort liegen die Spielerkarten darueber
   const mwbMeterSchnitt=(F)=>F.kletterer.length?F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)/F.kletterer.length:0;
   const mwbKurz=(n)=>{ const w=String(n).split(/[\s-]+/).filter(x=>!/^(the|von|van|de|der|sir)$/i.test(x)); const t=(w[0]==="King"&&w[1])?w[1]:w[0]; const g=String(n); return g.length<=13?g:t.length>12?t.slice(0,11)+".":t; };
   function mwbStandSumme(F){ return Math.round(F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)*10)/10; }
@@ -107684,7 +107683,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(q.schiri){
         const key=q.w?"__schiri/south":"__schiri/south-east", im=mwbBild(key);
         if(im){ const h=im.naturalHeight, n=Math.max(1,Math.round(im.naturalWidth/h)), f=n>1?Math.floor(t*9)%n:0, s=P.FIG*1.15/h; g.save(); g.translate(p[0],p[1]); if(dir==="south-west")g.scale(-1,1); g.drawImage(im,f*h,0,h,h,-h*s/2,-h*s*0.86,h*s,h*s); g.restore(); }
-      } else mwbFigur(g,q.v,p[0],p[1],{dir,saum:farbe[1-b],art:q.w||q.plan?"angriff":null,frame:q.w?4:1+((t*5|0)%2),rot:q.w?0.14:q.plan?-0.08:Math.sin(t*1.7+b)*0.04});
+      } else mwbFigur(g,q.v,p[0],p[1],{hoch:P.FIG*0.82,dir,saum:farbe[1-b],art:q.w||q.plan?"angriff":null,frame:q.w?4:1+((t*5|0)%2),rot:q.w?0.14:q.plan?-0.08:Math.sin(t*1.7+b)*0.04});
     }
     g.drawImage(T.vorn,-P.OX,-P.OY);
     // Vorrat hinten auf dem Wehrgang: was noch da ist
@@ -107783,7 +107782,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
 
     // Namen oben
-    for(const q of oben){ const p=mwbP(q.x,-0.75,P.H); mwbZurWelt(b,[p[0],p[1]-P.FIG-12],schilder,q.schiri?{text:"Schiri",farbe:"#f4f0e6",art:"schiri"}:{text:mwbKurz(q.v.u.n)+" wirft",farbe:farbe[1-b],art:"name"}); }
+    for(const q of oben){ const p=mwbP(q.x,-0.75,P.H); mwbZurWelt(b,[p[0],p[1]-P.FIG*(q.schiri?1:0.82)-12],schilder,q.schiri?{text:"Schiri",farbe:"#f4f0e6",art:"schiri"}:{text:mwbKurz(q.v.u.n)+" wirft",farbe:farbe[1-b],art:"name"}); }
     g.restore();
   }
 
@@ -107846,7 +107845,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function mwbKamera(M){
     const S=mwbZustand(), breit=MWB.ABSTAND+MWB.L*MWB.EX+52, n=mwbNah();
-    const obenW=-(12*MWB.PPM+74), untenW=MWB.FUSS+10;
+    const obenW=-(12*MWB.PPM+Math.max(78,MWB.FIG*0.82-22)), untenW=MWB.FUSS+22;
     // ganze Breite: die Karten decken nur die oberen Ecken (Himmel); Schilder weichen ihnen aus
     const weit=mwbRahmen(M,-breit,breit,obenW,untenW);
     let ziel=weit;
@@ -107911,6 +107910,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     mwbText(Math.abs(d)<0.05?"Gleichauf":(d>0?"◀ ":"")+mwbDe(Math.abs(d))+" m"+(d<0?" ▶":""),W/2,y+52*s,22*s,Math.abs(d)<0.05?"#f6f1e4":farbe[d>0?0:1],"center");
   }
 
+  // Zuschauer am Fuss der Felsen, so gross wie die Figuren daneben (Chris, 30.12.: „zuschauer sind bisschen klein vs die spieler“).
+  // Nur nahe der Mitte: dort haengen die Kletterer hoch ueber ihnen. Wer jubelt, huepft.
+  const MWB_VOLK=Object.freeze([["jubel",-150,0],["volk_a",-318,4],["jubel_b",-486,2],["jubel_b",150,2],["volk_b",318,4],["jubel",486,0]]);
+  function mwbVolkZeichnen(g,t){
+    const F=2.6;
+    MWB_VOLK.forEach(([k,x,dy],i)=>{ const im=mwbBild(k); if(!im)return; const w=im.width*F, h=im.height*F, huepf=k.indexOf("jubel")===0?Math.round(Math.abs(Math.sin(t*5+i*1.7))*5):0;
+      mwbGlut(g,x,MWB.FUSS+dy+14,w*0.5,14,"10,6,18",0.55); g.drawImage(im,Math.round(x-w/2),Math.round(MWB.FUSS+dy+18-h-huepf),w,h); });
+  }
   function mauersturmZeichnen(){
     if(!MS||!MS.burgen)return;
     mwbBilderLaden();
@@ -107926,6 +107933,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.drawImage(mwbGebacken.land,MWB_LAND.x0,MWB_LAND.y0);
     mwbBurgZeichnen(ctx,0,farbe,schilder);
     mwbBurgZeichnen(ctx,1,farbe,schilder);
+    mwbVolkZeichnen(ctx,rennT);
     ctx.restore();
     const vg=ctx.createRadialGradient(W/2,H*0.52,H*0.45,W/2,H*0.52,W*0.62); vg.addColorStop(0,"rgba(10,8,24,0)"); vg.addColorStop(1,"rgba(10,8,24,.45)"); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     mwbSchilder(M,kam.burg!=null?schilder.filter(q=>q.burg===kam.burg):schilder,kam);
