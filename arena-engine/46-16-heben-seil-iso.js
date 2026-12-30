@@ -105,7 +105,7 @@
       ctx.beginPath(); ctx.arc(x+(kernHash(i,11,3)-0.5)*30*(0.4+p),y-p*9+(kernHash(i,5,2)-0.5)*6,3+p*5,0,6.2832); ctx.fill(); }
   }
   // Freier Streifen der Leinwand: die Spielerkarten der App liegen links und rechts darueber (SEITEN_RAND_L/R, Host misst).
-  const seilbFrei=()=>({l:SEITEN_RAND_L+30, r:W-SEITEN_RAND_R-30, o:110, u:H-46});
+  const seilbFrei=()=>({l:SEITEN_RAND_L+30, r:W-SEITEN_RAND_R-30, o:150, u:H-96});
   function seilbKamera(figs,f,t,dtBild){
     let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
     for(const g of figs){ if(g.e.bank)continue; const p=seilP(g.s,g.quer); minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x); minY=Math.min(minY,p.y-84*SEILB.FIG); maxY=Math.max(maxY,p.y+34); }
@@ -210,17 +210,18 @@
   // Kleine Fahnenleiste oben rechts im freien Streifen (dort ist ueber der Seilschraege nichts); Puste steht je Figur am Fuss.
   // Titel und Zugstand oben (mittig im freien Streifen): TAUZIEHEN, ein Kasten je Zug (Farbe = Gewinner), darunter die Seillage.
   function seilbTafel(f,farben,namen,kurz,t){
-    const F=seilbFrei(), wT=Math.min(470,F.r-F.l), x0=(F.l+F.r)/2-wT/2, y0=74;
+    // Unten rechts: oben liegt der Kopf der App, unten mittig die Bedienleiste.
+    const F=seilbFrei(), wT=Math.min(330,F.r-F.l), x0=W-wT-12, y0=H-176;
     hbiTafelKasten(x0,y0,wT,100);
     const z=seilStand(), zg=SEIL.zuege[f.zi], ziel=zg.ziel;
-    hbiZeile("TAUZIEHEN",x0+wT/2,y0+15,"#f2c34d",22,wT-160,HBI_SERIF);
+    hbiZeile("TAUZIEHEN",x0+wT/2,y0+15,"#f2c34d",20,wT-130,HBI_SERIF);
     hbiText(kurz[0]+" "+z[0],x0+14,y0+15,farben[0],20,"left"); hbiText(z[1]+" "+kurz[1],x0+wT-14,y0+15,farben[1],20,"right");
     const bw=(wT-28-16)/3;
     SEIL.zuege.forEach((q,i)=>{
       const bx=x0+14+i*(bw+8), by=y0+28, fertig=t>=q.ende||done, aktiv=i===f.zi&&!fertig;
       ctx.fillStyle=fertig&&q.sieger!=null?farben[q.sieger]:"rgba(255,255,255,.08)"; ctx.globalAlpha=fertig?0.85:1; ctx.fillRect(bx,by,bw,24); ctx.globalAlpha=1;
       if(aktiv){ ctx.strokeStyle="#f2c34d"; ctx.lineWidth=2.5; ctx.strokeRect(bx+1,by+1,bw-2,22); }
-      hbiZeile((i+1)+" · "+q.name+(fertig&&q.sieger!=null?": "+kurz[q.sieger]:""),bx+bw/2,by+12.5,fertig||aktiv?"#fff":"#b9b2a2",15,bw-8);
+      hbiZeile((i+1)+" · "+(fertig&&q.sieger!=null?kurz[q.sieger]:q.art==="alle"?"Alle":q.art==="duell"?"Duell":"Finale"),bx+bw/2,by+12.5,fertig||aktiv?"#fff":"#b9b2a2",15,bw-8);
     });
     const gx=x0+22, gw=wT-44, gy=y0+68;
     ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(gx,gy,gw,7);
@@ -233,7 +234,7 @@
   }
   // Ansage vor jedem Zug: wer zieht gegen wen bzw. wer ist neuer Anker.
   function seilbAnsage(f,farben){
-    const zg=SEIL.zuege[f.zi], F=seilbFrei(), mitte=(F.l+F.r)/2, y=F.u-92, w=Math.min(520,F.r-F.l);
+    const zg=SEIL.zuege[f.zi], F=seilbFrei(), mitte=(F.l+F.r)/2, y=H-170, w=Math.min(500,F.r-F.l-40);
     hbiTafelKasten(mitte-w/2,y,w,72,"rgba(242,195,77,.8)");
     hbiZeile("ZUG "+(f.zi+1)+": "+zg.name.toUpperCase(),mitte,y+20,"#f2c34d",24,w-24,HBI_SERIF);
     if(zg.duellanten){
@@ -303,10 +304,10 @@
     let satz=null, best=0;
     for(const ev of SEIL.ereignisse){ if(ev.zi!==f.zi||ev.t>t||t-ev.t>2.6)continue; const g=SEILB_GEWICHT[ev.typ]||0, txt=seilbSatz(ev,namen); if(txt&&g>=best){ best=g; satz=txt; } }
     if(satz){ ctx.font="700 20px 'Barlow Condensed',sans-serif"; const bw=Math.min(F2.r-F2.l,ctx.measureText(satz).width+32);
-      hbiTafelKasten((F2.l+F2.r)/2-bw/2,H-42,bw,34); hbiZeile(satz,(F2.l+F2.r)/2,H-24,"#f4ecd8",20,bw-20); }
+      hbiTafelKasten((F2.l+F2.r)/2-bw/2,H-104,bw,34); hbiZeile(satz,(F2.l+F2.r)/2,H-86,"#f4ecd8",20,bw-20); }
     if(f.ph==="ende"&&zg.sieger!=null){
       const letzter=f.zi===SEIL.zuege.length-1;
-      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,196,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
+      hbiZeile(letzter?String(namen[SEIL.sieger]).toUpperCase()+" GEWINNT "+Math.max(...SEIL.punkte)+" : "+Math.min(...SEIL.punkte):"ZUG AN "+String(namen[zg.sieger]).toUpperCase(),(F2.l+F2.r)/2,208,farben[letzter?SEIL.sieger:zg.sieger],36,F2.r-F2.l-40,HBI_SERIF);
     }
     ctx.restore();
   }
