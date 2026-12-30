@@ -15,7 +15,7 @@
   let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
   const tiSt={rgLauf:false,rg:null,pn:-1,liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
   const TI_BILDER=Object.freeze({
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_a:"../sprites/arena/publikum/wald/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/wald/publikum_sitz_b.png", pub_ja:"../sprites/arena/publikum/wald/publikum_jubel_a.png", pub_jb:"../sprites/arena/publikum/wald/publikum_jubel_b.png",
     schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
     schiri:"../sprites/figuren/__schiri/south-west.png", pfiff:"../sprites/figuren/__schiri/pfiff-south.png"});
   function tiBilderStart(){

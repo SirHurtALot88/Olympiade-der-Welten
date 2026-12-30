@@ -1285,7 +1285,7 @@
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
     if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
-    if(art.wettessen)return wettessenMenuWahl.n;
+    if(art.wettessen)return wettessenEinheitName();
     return "Punkte";
   }
   function renderEndstandBuehne(){

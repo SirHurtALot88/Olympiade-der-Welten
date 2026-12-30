@@ -28,8 +28,8 @@
   const SPI_DEKO=Object.freeze({
     rasen:"../sprites/arena/rasen.png", bahn:"../sprites/arena/bahn_ocker.png", wasser:"../sprites/arena/boden_see.png",
     zaun:"../sprites/arena/zaun_holz.png",
-    pub0:"../sprites/arena/tdm/publikum_sitz_a.png", pub1:"../sprites/arena/takeshi-iso/publikum_sitz_b.png",
-    pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
+    pub0:"../sprites/arena/publikum/wald/publikum_sitz_a.png", pub1:"../sprites/arena/publikum/wald/publikum_sitz_b.png",
+    pub2:"../sprites/arena/publikum/wald/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
   });
   let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst iso)
   let spiWunschGelesen=null;

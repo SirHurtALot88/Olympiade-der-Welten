@@ -86,6 +86,8 @@
   let wettessenMenuWahl=WETTESSEN_MENU[0];
   function wettessenWuerstchen(summe){ return Math.round((summe/wettessenMenuWahl.skala)*2)/2; }
   function wettessenWuerstchenText(w){ return Number.isInteger(w)?String(w):w.toFixed(1).replace(".",","); }
+  // Name der Zaehl-Einheit im Bild (30.12.): in der Iso-Halle wechselt das Gericht je Gang (45-16), gezaehlt wird darum "Stück".
+  const wettessenEinheitName=()=>(wettessenIsoAktiv()&&!weGerAn())?"Stück":wettessenMenuWahl.n;
   // ANZEIGE-SUMME (W-B1, Broadcast-Optik Buehne-Auftritt 27.09.): `u.summe` springt bei
   // Wettessen einmal je Minute um den GANZEN Minutenwert (buehneGruppenGroesse enthuellt
   // die ganze Gruppe auf einmal, s. Kommentar bei stepBuehne()). Diese Funktion zaehlt die
@@ -503,7 +505,7 @@
       ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle=c;
       ctx.fillText(u.n.length>18?u.n.slice(0,17)+"…":u.n,tx,mitteY-5);
       ctx.font="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#dfe6ef";
-      ctx.fillText(wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)))+" "+wettessenMenuWahl.n,tx,mitteY+9);
+      ctx.fillText(wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)))+" "+wettessenEinheitName(),tx,mitteY+9);
     };
     zeile(erster,true); zeile(zweiter,false);
 

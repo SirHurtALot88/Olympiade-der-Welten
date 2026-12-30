@@ -14,7 +14,7 @@
     zug:new Map(),blatt:new Map(),ende:new Map(),moment:null,welle:null,fokus:null,nah:null};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
   const SCI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png", uhr:"../sprites/arena/schach/schachuhr.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/orbital/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/orbital/publikum_sitz_b.png"});
   function sciBilderStart(){
     if(sciSt.gestartet)return; sciSt.gestartet=true;
     for(const n of Object.keys(SCI_BILDER)){

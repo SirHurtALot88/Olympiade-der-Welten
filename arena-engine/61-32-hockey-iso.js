@@ -45,7 +45,7 @@
   // ---- Hinter dem Eis: Hallenboden, Tribuenen mit gemischtem Publikum (dieselben Bilder wie im Breaking-Kerker), Fahnen in Teamfarben ----
   let hkIsoPubBilder=null;
   function hkIsoPublikum(){
-    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz_a","sitz_b","jubel_a","jubel_b"].map(n=>feldIsoBild("/sprites/arena/tdm/publikum_"+n+".png"));
+    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz_a","sitz_b","jubel_a","jubel_b"].map(n=>feldIsoBild("/sprites/arena/publikum/frost/publikum_"+n+".png"));
     return hkIsoPubBilder;
   }
   function hkIsoFahne(kr,x,y,h,farbe,takt){

@@ -23,7 +23,7 @@
   const MDI_WAND=34;                                  // Hoehe der hinteren Mauer
 
   const MDI_DATEIEN=Object.freeze({dreck:"tdm/boden_dreck_dunkel.png",sand:"tdm/boden_sand_ocker.png",mauer:"tdm/mauer_front.png",stein:"tdm/stein_oben.png",
-    pub1:"tdm/publikum_sitz_a.png",pub2:"tdm/publikum_sitz_b.png",pub3:"tdm/publikum_jubel_a.png",pub4:"tdm/publikum_jubel_b.png",schutz:"tdm/fx_schutzbogen.png"});
+    pub1:"publikum/moor/publikum_sitz_a.png",pub2:"publikum/moor/publikum_sitz_b.png",pub3:"publikum/moor/publikum_jubel_a.png",pub4:"publikum/moor/publikum_jubel_b.png",schutz:"tdm/fx_schutzbogen.png"});
   const mdiSt={bild:Object.create(null),fertig:0,gestartet:false,boden:null,bodenSchluessel:"",gitter:null};
   function mdiBilderStart(){
     bfiBilderStart();

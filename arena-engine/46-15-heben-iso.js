@@ -18,7 +18,7 @@
     silo:"../sprites/arena/gewichtheben/heben-silo.png", sack:"../sprites/arena/gewichtheben/heben-sack.png",
     palette:"../sprites/arena/vielfalt/viel-sandsaecke.png", kisten:"../sprites/arena/vielfalt/viel-kisten.png", faesser:"../sprites/arena/vielfalt/viel-faesser.png",
     fackel:"../sprites/arena/vielfalt/viel-fackel.png", bank:"../sprites/arena/takeshi-iso/bank.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/dschungel/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/dschungel/publikum_sitz_b.png"});
   function hbiBilderStart(){
     if(hbiSt.gestartet)return; hbiSt.gestartet=true;
     for(const n of Object.keys(HBI_BILDER)){

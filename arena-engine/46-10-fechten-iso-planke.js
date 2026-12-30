@@ -20,7 +20,7 @@
   const FI_BILDER=Object.freeze({
     lava:"../sprites/welten/hoellenschlund-iso/boden.png", klippe:"../sprites/welten/hoellenschlund-iso/w_klippe.png", stein:"../sprites/arena/tdm/stein_oben.png",
     pflaster:"../sprites/arena/boden_pflaster.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
-    pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_sa:"../sprites/arena/publikum/hoelle/publikum_sitz_a.png", pub_sb:"../sprites/arena/publikum/hoelle/publikum_sitz_b.png", pub_ja:"../sprites/arena/publikum/hoelle/publikum_jubel_a.png", pub_jb:"../sprites/arena/publikum/hoelle/publikum_jubel_b.png",
     fackel:"../sprites/arena/fackel.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", statue:"../sprites/welten/hoelle/daemonenstatue.png",
     fall:"../sprites/welten/hoelle/lavafall.png", licht:"../sprites/arena/tdm/fx_respawn_licht.png"});
   function fiBilderStart(){

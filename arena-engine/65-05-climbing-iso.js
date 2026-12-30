@@ -87,8 +87,8 @@
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
-    for(const [n,pfad] of [["pub_a","../sprites/arena/tdm/publikum_sitz_a.png"],["pub_b","../sprites/arena/tdm/publikum_sitz_b.png"],
-      ["jub_a","../sprites/arena/tdm/publikum_jubel_a.png"],["jub_b","../sprites/arena/tdm/publikum_jubel_b.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
+    for(const [n,pfad] of [["pub_a","../sprites/arena/publikum/wueste/publikum_sitz_a.png"],["pub_b","../sprites/arena/publikum/wueste/publikum_sitz_b.png"],
+      ["jub_a","../sprites/arena/publikum/wueste/publikum_jubel_a.png"],["jub_b","../sprites/arena/publikum/wueste/publikum_jubel_b.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
       ciSt.bilder[n]=engineBild(pfad);
   }
   const ciBild=(n)=>{ const im=ciSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };

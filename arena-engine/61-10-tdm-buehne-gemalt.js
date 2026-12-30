@@ -27,7 +27,7 @@
     saeule_h0:"saeule_heil_a.png", saeule_h1:"saeule_heil_b.png", saeule_b0:"saeule_bruch_a.png", saeule_b1:"saeule_bruch_b.png",
     barri0:"barrikade_a.png", barri1:"barrikade_b.png", kabine:"kabine.png",
     tor_heim_zu:"tor_heim_zu.png", tor_heim_offen:"tor_heim_offen.png", tor_gast_zu:"tor_gast_zu.png", tor_gast_offen:"tor_gast_offen.png",
-    pub_j0:"publikum_jubel_a.png", pub_j1:"publikum_jubel_b.png", pub_s0:"publikum_sitz_a.png", pub_s1:"publikum_sitz_b.png",
+    pub_j0:"../publikum/moor/publikum_jubel_a.png", pub_j1:"../publikum/moor/publikum_jubel_b.png", pub_s0:"../publikum/moor/publikum_sitz_a.png", pub_s1:"../publikum/moor/publikum_sitz_b.png",
     fx_zauberkreis:"fx_zauberkreis.png", fx_heilstrahl:"fx_heilstrahl.png", fx_heilpuls:"fx_heilpuls.png", fx_schutzbogen:"fx_schutzbogen.png",
     fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png",
     // Thema frost (15.12.): nur Boden und Props sind neu (PixelLab, Unterordner eis/); Mauer, Tore, Kabine, Publikum, Effekte sind die der Sand-Arena

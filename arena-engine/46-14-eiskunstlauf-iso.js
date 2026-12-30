@@ -30,7 +30,7 @@
   const eisP=(k,gx,gy,z)=>[k.ex+k.T*(gx-gy)*0.5, k.ey+k.T*(gx+gy)*0.25-(z||0)*k.T/EIS.T0];
   function eisIsoBilderStart(){
     if(eisIsoSt.gestartet)return; eisIsoSt.gestartet=true;
-    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/tdm/publikum_sitz_a.png",pub_b:"../sprites/arena/tdm/publikum_sitz_b.png",jubel:"../sprites/arena/tdm/publikum_jubel_a.png",
+    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/publikum/frost/publikum_sitz_a.png",pub_b:"../sprites/arena/publikum/frost/publikum_sitz_b.png",jubel:"../sprites/arena/publikum/frost/publikum_jubel_a.png",
       kiss:"../sprites/arena/eiskunst/kiss-and-cry.png",jury:"../sprites/arena/showcase/showcase-jurypult.png"};
     for(const n of Object.keys(q)){
       const im=engineBild(q[n]); eisIsoSt.bilder[n]=im;

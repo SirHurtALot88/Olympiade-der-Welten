@@ -1,0 +1,125 @@
+{
+ "dschungel": {
+  "paket": "PixelLab",
+  "figuren": [
+   "dschungel_affe",
+   "dschungel_papagei",
+   "dschungel_chamaeleon",
+   "dschungel_tiki"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "frost": {
+  "paket": "PixelLab",
+  "figuren": [
+   "frost_yeti",
+   "frost_pinguin",
+   "frost_schneemann",
+   "frost_eisfee",
+   "wald_fuchs",
+   "hoelle_brutalo",
+   "dschungel_papagei",
+   "orbital_astronaut"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "himmel": {
+  "paket": "PixelLab",
+  "figuren": [
+   "himmel_putto",
+   "himmel_chorengel",
+   "himmel_wolkenschaf",
+   "himmel_sonnenwisp"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "hoelle": {
+  "paket": "PixelLab",
+  "figuren": [
+   "hoelle_brutalo",
+   "hoelle_imp",
+   "hoelle_golem",
+   "hoelle_kultist",
+   "hoelle_schaedel",
+   "hoelle_teufelin",
+   "hoelle_wasserspeier",
+   "hoelle_hund"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "moor": {
+  "paket": "PixelLab",
+  "figuren": [
+   "moor_frosch",
+   "moor_krokodil",
+   "moor_zombie",
+   "moor_irrlicht",
+   "hoelle_golem"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "orbital": {
+  "paket": "PixelLab",
+  "figuren": [
+   "orbital_alien",
+   "orbital_astronaut",
+   "orbital_cyborg",
+   "orbital_droide",
+   "orbital_tentakel"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "tafel": {
+  "paket": "PixelLab",
+  "figuren": [
+   "moor_frosch",
+   "hoelle_brutalo",
+   "wald_igel",
+   "frost_yeti",
+   "moor_krokodil",
+   "wald_fuchs",
+   "hoelle_golem",
+   "dschungel_affe"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "wald": {
+  "paket": "PixelLab",
+  "figuren": [
+   "wald_ent",
+   "wald_eule",
+   "wald_fuchs",
+   "wald_igel",
+   "wald_pilz"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ },
+ "wueste": {
+  "paket": "PixelLab",
+  "figuren": [
+   "wueste_kaktus",
+   "wueste_mumie",
+   "wueste_schakal",
+   "wueste_skorpion"
+  ],
+  "gebaut_mit": "scripts/baue-publikum-mischung.py",
+  "generationen": 0,
+  "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"
+ }
+}
