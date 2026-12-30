@@ -660,7 +660,7 @@ export function angebotPaketFuer(
     const kaeufer = rechen.teams.find((team) => team.teamId === kaeuferTeamId);
     const kader = rechen.rosters.filter((eintrag) => eintrag.teamId === kaeuferTeamId).length;
     const rahmen = kaufRahmen(rechen, kaeuferTeamId);
-    // Offene Zusagen belegen schon Platz und Gehaltstopf (Probelauf 30.12.), wie in der Markt-Leiste.
+    // Offene Zusagen belegen schon Platz, Transfertopf und Gehaltstopf (Probelauf 30.12.), wie in der Markt-Leiste.
     const gebunden = zusagenReserviert(gameState, kaeuferTeamId, playerId);
     const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader + gebunden.kader, 0, 0) : null;
     return {
@@ -677,7 +677,7 @@ export function angebotPaketFuer(
           .filter((angebot) => angebot.playerId === playerId && angebotLebt(angebot))
           .reduce((summe, angebot) => summe + (angebot.reserviert ?? 0), 0),
       ),
-      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(abloeseGrenze(rahmen, kader, true)), gehaltFrei: runde(Math.max(0, Math.max(rahmen.gehaltFrei, grenze.salary) - gebunden.gehalt)) } : null,
+      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(Math.max(0, abloeseGrenze(rahmen, kader, true) - gebunden.abloese)), gehaltFrei: runde(Math.max(0, Math.max(rahmen.gehaltFrei, grenze.salary) - gebunden.gehalt)) } : null,
       unterPflichtkader: kader + gebunden.kader < rahmen.pflichtKader,
     };
   } catch {

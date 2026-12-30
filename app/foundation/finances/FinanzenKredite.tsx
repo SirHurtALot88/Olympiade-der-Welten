@@ -619,7 +619,7 @@ function NeuerKredit({
             {laufzeit === 1 ? "Saison" : "Saisons"} · {laufzeit * k.n} Raten
           </span>
         </div>
-        <div className="kre-ang" data-testid="kre-angebote">
+        <div className="kre-ang" data-testid="kre-angebote" aria-busy={angebote.laedt} style={angebote.laedt ? { opacity: 0.4 } : undefined}>
           <div className="kre-anh">
             <span style={{ width: "1.9em" }} />
             <span>Geber</span>
@@ -731,7 +731,7 @@ function NeuerKredit({
           </span>
           <button type="button" className="kre-btn kre-ja" disabled={gesperrt} onClick={aufnehmen} data-testid="kre-aufnehmen">
             <BcIcon name="check" />
-            {z1(betrag)} C aufnehmen
+            {angebote.laedt ? "Angebote laden …" : `${z1(betrag)} C aufnehmen`}
           </button>
         </div>
       </div>
