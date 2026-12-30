@@ -45,10 +45,11 @@
     // Wer gefallen ist, geht zum Tor zurueck: fuer Bild und Kamera zaehlt dann die Stelle, an der er zuletzt stand.
     return a&&z?{a,z,seg:d.seg,halt:d,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
   }
-  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Persoenlichkeits- und Statuswoerter nicht.
+  // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Statuswoerter nicht; die Charakterwoerter (20-10) immer.
   function tdmDuellText(d,f){
     if(f._schiri||f.ansage)return true;
     if(f.ruf)return f.ruf===d.a||f.ruf===d.z;
+    if(f.wesen)return true;   // neun Charakterwerte (20-10): selten, und jede Wirkung muss an ihrer Figur zu sehen sein, auch abseits des Duells
     if(!f.crit&&!/^[−+-]?\d/.test(f.txt))return false;
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);

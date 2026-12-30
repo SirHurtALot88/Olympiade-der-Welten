@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   charakterAnweisungenFuer,
   charakterAnweisungenUmschlag,
+  charakterNeunAktivFuer,
   stempleCharakterAnweisungen,
   stempleCharakterAnweisungenNeuesSpiel,
 } from "@/lib/resolve/charakter-anweisungen";
 
-const ENV = ["OLY_CHARAKTER", "NEXT_PUBLIC_OLY_CHARAKTER"] as const;
+const ENV = ["OLY_CHARAKTER", "NEXT_PUBLIC_OLY_CHARAKTER", "OLY_CHARAKTER_NEUN"] as const;
 const gemerkt: Record<string, string | undefined> = {};
 
 function spielstand(gewertet: string[] = []) {
@@ -37,7 +38,7 @@ describe("charakter-anweisungen: Stempel und Rueckweg", () => {
   it("neues Spiel bekommt die Regel, Umschlag nur fuer TDM, Zeitfahren und alle", () => {
     const gs = stempleCharakterAnweisungenNeuesSpiel(spielstand());
     expect(charakterAnweisungenFuer(gs, "md-1")).toBe("neu");
-    for (const d of ["tdm", "time-trial", "alle"]) expect(charakterAnweisungenUmschlag(gs, d, "md-1")).toEqual({ charakter: "neu" });
+    for (const d of ["tdm", "time-trial", "alle"]) expect(charakterAnweisungenUmschlag(gs, d, "md-1")).toEqual({ charakter: "neu", charakterNeun: "neu" });
     expect(charakterAnweisungenUmschlag(gs, "hockey", "md-1")).toEqual({});
   });
 
@@ -59,5 +60,17 @@ describe("charakter-anweisungen: Stempel und Rueckweg", () => {
     const gs = stempleCharakterAnweisungenNeuesSpiel(spielstand());
     process.env.OLY_CHARAKTER = "alt-sofort";
     expect(charakterAnweisungenFuer(gs, "md-1")).toBe("alt");
+  });
+
+  it("neun Werte: nur neue Spiele, Rueckweg OLY_CHARAKTER_NEUN, alte Stempel bleiben ohne", () => {
+    const gs = stempleCharakterAnweisungenNeuesSpiel(spielstand());
+    expect(charakterNeunAktivFuer(stempleCharakterAnweisungen(gs), "md-1")).toBe(true);
+    process.env.OLY_CHARAKTER_NEUN = "alt";
+    expect(charakterAnweisungenUmschlag(gs, "tdm", "md-1")).toEqual({ charakter: "neu" });
+    delete process.env.OLY_CHARAKTER_NEUN;
+    // vor dem 30.12. angelegt: Regel "neu", aber ohne die Marke
+    const alt = spielstand() as unknown as { seasonState: Record<string, unknown> };
+    alt.seasonState.charakterAnweisungen = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    for (const g of [stempleCharakterAnweisungen(alt as never), stempleCharakterAnweisungenNeuesSpiel(alt as never)]) expect(charakterNeunAktivFuer(g, "md-1")).toBe(false);
   });
 });
