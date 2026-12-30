@@ -74,16 +74,16 @@
     if(r.art==="uebernahme")return true;
     const Z=zrStand0();
     if(!frei){ Z.genutzt[seite].push({e:A.abschnitt(),t}); Z.letzte[seite]={e:A.abschnitt(),t}; }
-    let u=null, hoert=true;
+    let u=null, hoert=true, folge=null;
     if(r.art==="haltung")Z.haltung[seite]=r.befehl;
     else {
       u=A.figur(seite,r.n);
       hoert=kernHash(A.saat(),chaNamenZahl(u.n)^Math.imul(A.abschnitt()+1,7919),Math.round(t*60)+r.befehl.length*131)<zrHoerChance(u,r.befehl);
       zrMarken.set(u,{befehl:r.befehl,t,hoert});
-      if(hoert)A.wirke(u,r.befehl);
+      if(hoert)folge=A.wirke(u,r.befehl)||null;
     }
     const wort=r.art==="haltung"?A.haltungen()[r.befehl]:A.alleBefehle[r.befehl];
-    Z.log.push({e:A.abschnitt(),t,seite,n:u?u.n:null,art:r.art,befehl:r.befehl,hoert,wer:quelle});
+    Z.log.push({e:A.abschnitt(),t,seite,n:u?u.n:null,art:r.art,befehl:r.befehl,hoert,wer:quelle,...(folge?{folge}:{})});
     if(!stumm)A.zeige({seite,u,wort,hoert,quelle,uebrig:zrVorrat(seite)});
     return true;
   }

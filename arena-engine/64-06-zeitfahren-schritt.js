@@ -1083,7 +1083,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Tabelle laeuft ab (oder wird von Halt/Zieleinlauf verdraengt)
     if(Z.tabelle&&(rennT>=Z.tabelle.bis||halt))Z.tabelle=null;
     zfFuehrungPruefen(Z,fahrende);
-    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
+    const w=(bahnFokusAuto&&!halt)?(zfBoRegie(fahrende)||(zfZwAn()?zfZrRegie(fahrende):null)||zfSwRegie(fahrende)||zfRegieWahl(Z,A,fahrende,offen)):null;
     if(w&&bahnFokusAuto&&!halt){
       if(w.regel===2||w.regel===3)Z.halt=Object.assign({},w);          // bleibt bis ins Ziel, kein Schnitt weg von einem Zieleinlauf
       // EINE EINSTELLUNG HAELT: mindestens 4 s Anzeigezeit (hoechstens ein Schnitt je 4 s). Sofort nur, wenn jemand aus der Einstellung nicht mehr faehrt, bei Entscheidung/Zieleinlauf oder einem neuen Angriff.
@@ -1164,6 +1164,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zurufeSetzen:(liste)=>zrSetzen(liste),
     zurufProtokoll:()=>zrZ?zrZ.log.slice():[],
     zurufeQa:(q)=>zrQa(q),
+    // 30.12., nur Messen/Test: faehrt die gesetzte Rundfahrt stumm zu Ende und gibt Gesamtzeiten (Anzeige-s), Rufprotokoll und Etappendauern (Spieluhr) zurueck; aendert am laufenden Spiel nichts.
+    zurufWirkungProbe:(saat)=>{
+      const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
+      try{ M.bau(saat); M.lauf(); return {zeit:Object.fromEntries(LAEUFER.map(u=>{ const v=bahnZeit(u); return [zfRfSchluessel(u),v==null?null:+bahnRealSek(v).toFixed(2)]; })), log:zrZ?zrZ.log.slice():[], dauer:zfRfDauer.concat([rennT]).map(d=>+d.toFixed(2))}; }
+      finally { stumm=false; M.zurueck(g); }
+    },
+    zurufWirkungQa:(v)=>{ const vorher=ZF_ZW_QA; ZF_ZW_QA=(v===true||v===false)?v:null; return vorher; },   // 30.12.: Messhebel spuerbare Folgen (null = Umschlag)
     zeitfahrenKontaktNaehe:(v)=>{ const vorher=ZF_KN_QA; ZF_KN_QA=(v===true||v===false)?v:null; return vorher; },   // Kontakt-Naehe (61-12/64-06): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenKarte:(v)=>{ const vorher=ZF_KA_QA; ZF_KA_QA=(v===true||v===false)?v:null; return vorher; },   // Echte Karte (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
     zeitfahrenEtappenProfil:(v)=>{ const vorher=ZF_EP_QA; ZF_EP_QA=(v===true||v===false)?v:null; return vorher; },   // Etappen-Profil (61-12): Messhebel null|true|false VOR dem Bau (gibt den vorigen Wert zurueck)
