@@ -88,6 +88,7 @@ export type FinanzenModernProps = {
   kannVerwalten?: boolean;
   /** Schreibweg Kredit aufnehmen und ablösen (Reiter Kredite); beide laufen serverseitig durch den Raum-Schreibschutz. */
   onKreditAufnehmen?: KreditAufnahmeFn;
+  saveId?: string;
   onKreditAbloesen?: KreditAbloeseFn;
   /** Reiter, mit dem die Seite aufgeht (Tests und Sprunglinks); sonst die Übersicht. */
   startAnsicht?: FinanzenAnsicht;
@@ -1826,6 +1827,7 @@ export default function FinanzenModern({
   onOpenOffice,
   kannVerwalten = false,
   onKreditAufnehmen,
+  saveId,
   onKreditAbloesen,
   startAnsicht = "uebersicht",
   startKontext = "lage",
@@ -2008,7 +2010,7 @@ export default function FinanzenModern({
         }
       />
       {ansicht === "kredite" ? (
-        <FinanzenKredite gameState={gameState} teamId={teamId} m={m} kannVerwalten={kannVerwalten} onAufnehmen={onKreditAufnehmen} onAbloesen={onKreditAbloesen} />
+        <FinanzenKredite saveId={saveId} gameState={gameState} teamId={teamId} m={m} kannVerwalten={kannVerwalten} onAufnehmen={onKreditAufnehmen} onAbloesen={onKreditAbloesen} />
       ) : (
       <div className="fin-work">
         <section className="fin-pan" aria-label="Finanzen">

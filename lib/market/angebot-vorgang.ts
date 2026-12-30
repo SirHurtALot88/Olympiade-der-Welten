@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { haltefristSperrt, kiRueckholSperre } from "@/lib/market/haltefrist";
 import { beginneVorgemerkt, gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
@@ -659,7 +660,9 @@ export function angebotPaketFuer(
     const kaeufer = rechen.teams.find((team) => team.teamId === kaeuferTeamId);
     const kader = rechen.rosters.filter((eintrag) => eintrag.teamId === kaeuferTeamId).length;
     const rahmen = kaufRahmen(rechen, kaeuferTeamId);
-    const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader, 0, 0) : null;
+    // Offene Zusagen belegen schon Platz und Gehaltstopf (Probelauf 30.12.), wie in der Markt-Leiste.
+    const gebunden = zusagenReserviert(gameState, kaeuferTeamId, playerId);
+    const grenze = rahmen.gedeckelt ? rahmen.grenzeFuer(kader + gebunden.kader, 0, 0) : null;
     return {
       gehalt: runde(Math.max(gehalt, mindest)),
       laufzeit: wunschLaufzeit,
@@ -674,8 +677,8 @@ export function angebotPaketFuer(
           .filter((angebot) => angebot.playerId === playerId && angebotLebt(angebot))
           .reduce((summe, angebot) => summe + (angebot.reserviert ?? 0), 0),
       ),
-      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(abloeseGrenze(rahmen, kader, true)), gehaltFrei: runde(Math.max(rahmen.gehaltFrei, grenze.salary)) } : null,
-      unterPflichtkader: kader < rahmen.pflichtKader,
+      rahmen: rahmen.gedeckelt && grenze ? { abloeseFrei: runde(abloeseGrenze(rahmen, kader, true)), gehaltFrei: runde(Math.max(0, Math.max(rahmen.gehaltFrei, grenze.salary) - gebunden.gehalt)) } : null,
+      unterPflichtkader: kader + gebunden.kader < rahmen.pflichtKader,
     };
   } catch {
     return null;

@@ -53,3 +53,17 @@ describe("Antwort auf einen Brief", () => {
     expect(nein?.wirkung.map((w) => w.text).join(" · ")).toContain("keine neue Anfrage bei Nachbarn");
   });
 });
+
+describe("Auslandsverkauf im Postfach (Probelauf 30.12.)", () => {
+  const angebot = { id: "a1", seasonId: "season-1", teamId: "T1", playerId: "p1", kaeuferId: "AUS", kaeuferName: "Stubborn Stags", betrag: 10.8, restgehalt: 0, status: "angenommen", entscheidung: "mensch" };
+  const item = { source: "auslands_angebot", targetParams: { angebotId: "a1" }, itemId: "x" } as unknown as GameInboxItem;
+  const kasse = (plaene: unknown[]) =>
+    antwortErgebnis({ season: { id: "season-1" }, players: [], rosters: [], teams: [], seasonState: { auslandsAngebotListe: [angebot], abloeseRatenPlaene: plaene } } as unknown as GameState, item, null)!.wirkung[0]!.text;
+
+  it("sagt nicht „im Fenster“, wenn das Geld mit der Einigung geflossen ist", () => {
+    expect(kasse([{ id: "abloese-vorab:ausland:season-1:a1" }])).toBe("Kasse +10,8 C mit der Einigung");
+  });
+  it("bleibt bei „im Fenster“, solange nichts gezahlt ist", () => {
+    expect(kasse([])).toBe("Kasse +10,8 C im Fenster");
+  });
+});
