@@ -1,11 +1,13 @@
 // TDM Fallen und Sammeln (30.12.): kleine Sonde fuer rho, Ausschaltungen und Pp mit den Stempeln tdmFaellt/tdmSammeln.
 //   node scripts/miss-tdm-fallen-sammeln.mjs <n je Paar> <je Seite> [Pp-Laeufe]
 //   NUR=vorher|beide  waehlt die Fassung, STAMM=0|1 rechnet nur einen der zwei Pp-Saatstaemme (zum Verteilen auf Prozesse).
-import { readFileSync } from "node:fs";
+//   ATTR=speed,power  hebt in der Pp-Messung nur diese Attribute (exakt dieselben Saaten), AUS=<ordner> legt die rohen Gewinne je
+//   Attribut als JSON ab. Auswerten: node scripts/miss-tdm-einfluss-zusammen.mjs <ordner>
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 const R = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const { oeffneNodeSeite } = await import(R + "/scripts/lib/node-arena-seite.mjs");
+const { oeffneNodeSeite } = await import(pathToFileURL(R + "/scripts/lib/node-arena-seite.mjs").href);
 const fam = JSON.parse(readFileSync(R + "/data/generated/kaderfamilie-live-save.json", "utf8")).varianten;
 const ohne = (o) => { if (Array.isArray(o)) o.forEach(ohne); else if (o && typeof o === "object") { if (o.d && o.a) delete o.d.tdm; else Object.values(o).forEach(ohne); } };
 ohne(fam);
@@ -49,5 +51,15 @@ for (const [name, f, s] of [["vorher", "aus", "aus"], ["nur fallen", "an", "aus"
     erst.push(first ?? 240); leer.push(maxRuhe * 2.5);
   }
   console.log(name.padEnd(12), JSON.stringify({ spiele: ev.length, rhoMed: +med(rho).toFixed(3), kos: +mit(kos).toFixed(1), erstFall: +mit(erst).toFixed(1), starkStark: +mit(stark).toFixed(1), dauerSek: +mit(sek).toFixed(0), marge: +mit(margen).toFixed(1), einseitigPct: +(100 * mit(verh)).toFixed(1), schutzTreffer: +(schutzTreffer / ev.length).toFixed(1), torTrefferPct: +(100 * torTreffer / treffer).toFixed(1), sammelSek: +mit(sam).toFixed(1), sammelMax: Math.max(0, ...sam), stuerme: +(sturm.length / ev.length).toFixed(1), laengstePause: Math.max(...leer) }));
-  if (PPN) { const r = await seite.evaluate(({ n, K, staemme }) => { const a = window.__arena; return staemme.map((v) => a.einflussVon("tdm", n, undefined, v, undefined, K, K).abweichungPp); }, { n: PPN, K, staemme: process.env.STAMM ? [Number(process.env.STAMM) * 10000000] : [0, 10000000] }); console.log("   Pp", r); }
+  if (!PPN) continue;
+  const staemme = process.env.STAMM ? [Number(process.env.STAMM) * 10000000] : [0, 10000000];
+  const attribute = process.env.ATTR ? process.env.ATTR.split(",") : null;
+  const pp = [];
+  for (const versatz of staemme) {
+    const e = await seite.evaluate(({ n, K, versatz, attribute }) => { const a = window.__arena; const r = a.einflussVon("tdm", n, undefined, versatz, undefined, K, attribute ? { attribute } : undefined); return { reihen: r.reihen, pp: r.abweichungPp, matrix: a.matrix("tdm") }; }, { n: PPN, K, versatz, attribute });
+    if (process.env.AUS) { mkdirSync(process.env.AUS, { recursive: true }); writeFileSync(resolve(process.env.AUS, `${name.replace(" ", "-")}-v${versatz}-${attribute ? attribute.join("+") : "alle"}.json`), JSON.stringify({ fassung: name, versatz, n: PPN, jeSeite: K, matrix: e.matrix, gewinn: Object.fromEntries(e.reihen.map((x) => [x.attribut, x.gewinn])) })); }
+    pp.push(attribute ? null : e.pp);
+  }
+  // Mit ATTR waere die Gesamtzahl falsch (Anteile nur ueber die gehobenen Attribute), deshalb dann keine Ausgabe.
+  if (!attribute) console.log("   Pp", pp);
 }
