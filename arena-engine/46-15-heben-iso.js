@@ -816,6 +816,7 @@
   function sondenHebenIso(){ return {
     hebenBild:(m)=>{ const vorher=hbiWunsch; hbiWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     hebenIsoStand:()=>{ if(!hebenIsoAktiv()||!TEILNEHMER.length)return null;
+      if(SEIL)return {modus:"seil",t:SEIL.t,T:SEIL.T,fertig:!!SEIL.fertig,done,ereignisse:SEIL.ereignisse};
       const sz=SANDSACK_PAR_SZENE;
       if(sz)return {modus:"schicht",t:sz.t,abschnitt:sspAbschnitt(sz),tau:sspTau(sz),stand:sspStand(),fertig:!!sz.fertig,done};
       const zug=letzterHebenZug;

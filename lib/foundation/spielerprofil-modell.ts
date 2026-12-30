@@ -27,6 +27,7 @@ import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
 import { verletzungsAngabeFuer, type VerletzungsAngabe } from "@/lib/verletzung/verletzungs-anzeige";
 import { nebelKorb } from "@/lib/foundation/nebel-korb";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 /* ------------------------------------------------------------------ Achsen und Attribute */
 
@@ -130,8 +131,9 @@ export type DisziplinWeg = {
 export function bestimmeWeg(
   disziplinId: string,
   werte: Partial<Record<PlayerGeneratorAttributeKey, number | null>>,
+  stand: MatrixStand,
 ): DisziplinWeg {
-  const profil = resolveDisciplineWeightProfile(disziplinId);
+  const profil = resolveDisciplineWeightProfile(disziplinId, stand);
   let primaer: PlayerGeneratorAttributeKey | null = null;
   let primaerGewicht = 0;
   let tragend: PlayerGeneratorAttributeKey | null = null;
@@ -166,8 +168,9 @@ export function bestimmeWeg(
 export function beitraegeJeAttribut(
   disziplinId: string,
   werte: Partial<Record<PlayerGeneratorAttributeKey, number | null>>,
+  stand: MatrixStand,
 ): Array<{ attribut: PlayerGeneratorAttributeKey; gewicht: number; wert: number | null; beitrag: number | null }> {
-  const profil = resolveDisciplineWeightProfile(disziplinId);
+  const profil = resolveDisciplineWeightProfile(disziplinId, stand);
   return playerGeneratorAttributeKeys
     .filter((attribut) => (profil[attribut] ?? 0) > 0)
     .map((attribut) => {
@@ -602,7 +605,8 @@ export type ExperteIn = {
 /** Die besten Disziplinen des Spielers (nach Eignung), mit Primär-/Nebenweg. Im Nebel leer. */
 export function bestimmeExperte(
   data: Pick<PlayerDetailDrawerData, "disciplineValues" | "attributeStats" | "attributeVisibility" | "scoutSpannen">,
-  anzahl = 4,
+  anzahl: number,
+  stand: MatrixStand,
 ): ExperteIn[] {
   if (hatNebel(data)) return [];
   const werte = attributWerteAusDaten(data);
@@ -615,7 +619,7 @@ export function bestimmeExperte(
       label: zeile.label,
       achse: achseVonKategorie(zeile.category),
       wert: zeile.value as number,
-      weg: bestimmeWeg(zeile.id, werte),
+      weg: bestimmeWeg(zeile.id, werte, stand),
     }));
 }
 

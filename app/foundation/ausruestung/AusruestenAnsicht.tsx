@@ -47,6 +47,7 @@ import { TeilIcon, MiniTeil, SELTENHEIT_FARBE } from "@/app/foundation/ausruestu
 
 import "./ruhm-truhen.css";
 import "./ausruesten-ansicht.css";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type AusruestenAktionFn = (input: AusruestungAktion) => Promise<{ ok: boolean; reason: string | null; meldung: string }>;
 
@@ -850,5 +851,5 @@ const materialName = (m: string) => (MATERIAL_LABEL as Record<string, string>)[m
 
 /** Aufschlag EINES Teils allein in einer Disziplin (mit Deckel und Regler der Regel): die Zahl auf den Chips im Platz. */
 function wirkungAusTeilenFuer(gameState: GameState, teil: Teil, disziplinId: string, tag: string | null): number {
-  return wirkungAusTeilen([teil], disziplinId, ausruestungRegelFuer(gameState, tag)).eignungDelta;
+  return wirkungAusTeilen([teil], disziplinId, ausruestungRegelFuer(gameState, tag), false, matrixStandFuer(gameState)).eignungDelta;
 }

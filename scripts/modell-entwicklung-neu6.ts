@@ -138,9 +138,9 @@ async function main() {
 
   // ── echte Marktwert-Kette ──
   const mwJeRang = (mwTabelle as Array<{ rank: number; disciplineMarketValue: number }>).map((x) => x.disciplineMarketValue);
-  const grund = buildLeagueDisciplineRatingsWithAttributeOverrides(roh as never, {});
+  const grund = buildLeagueDisciplineRatingsWithAttributeOverrides(roh as never, "alt", {});
   const stat = new Map(roh.map((p) => [p.id, grund.get(p.id) ?? p.disciplineRatings] as const));
-  const ctx = buildLeagueRankContext(roh as never)!;
+  const ctx = buildLeagueRankContext(roh as never, "alt")!;
   const sortiert: Record<string, number[]> = {};
   for (const d of officialDisciplineWeightOrder) sortiert[d] = roh.map((p) => stat.get(p.id)![d] ?? -1).sort((a, b) => b - a);
   const groesser = (liste: number[], x: number) => {

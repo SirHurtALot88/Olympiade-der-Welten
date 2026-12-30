@@ -59,6 +59,13 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
     return f==="schicht";
   }
+  // DAS SEIL / TAUZIEHEN (30.12.): gezogen ueber den Umschlag `gewichthebenFormat:"seil"` (nur neue Spiele, lib/resolve/tauziehen.ts)
+  // oder ueber den Messhebel `gewichthebenFormat("seil")`.
+  function ghSeilGewaehlt(){
+    if(GH_FORMAT_EXPLIZIT!=null)return GH_FORMAT_EXPLIZIT==="seil";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
+    return f==="seil";
+  }
   function ghSandsackFlag(){
     const f=BUEHNE_FLAGS.gewichthebenSandsack;
     if(f>0)return f;

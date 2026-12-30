@@ -41,6 +41,7 @@ import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/officia
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import type { Spanne } from "@/lib/scouting/scout-spanne";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /** Bereich (Farbe) je Ecke, wie im Mockup. */
 export const ECKE_BEREICH: Record<NetzGruppeId, AchseId> = {
@@ -384,7 +385,7 @@ export function baueDisziplinenModell(eingabe: DisziplinenEingabe): DisziplinenM
     const delta = nebel ? null : zeile?.disciplineDelta ?? null;
 
     /* Getragen von: verdeckt nach Gewicht (offen), sonst nach Beitrag. */
-    const beitraege = beitraegeJeAttribut(id, nebel ? {} : werte);
+    const beitraege = beitraegeJeAttribut(id, nebel ? {} : werte, matrixStandFuer(gameState));
     const attributStats = new Map(data.attributeStats.map((s) => [s.key, s] as const));
     const attribute: TragendesAttribut[] = beitraege.map((b) => {
       const stat = attributStats.get(b.attribut);

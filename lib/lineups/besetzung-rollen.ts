@@ -21,6 +21,7 @@
  */
 import type { PlayerGeneratorAttributeKey } from "@/lib/player-generator/official-discipline-weights";
 import { resolveSlotRoleShortId, resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
+import { type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export const BESETZUNG_MIN = 2;
 export const BESETZUNG_MAX = 6;
@@ -266,10 +267,10 @@ export function rollenTabelle(disziplinId: string, teamGroesse: number, variante
 }
 
 /** Die vorhandenen Slot-Rollen aus `matchday-slot-roles.ts` in derselben Form (nur Lesen, ersetzt nichts). `null` bei unbekannter Disziplin. */
-export function bestandsRollen(disziplinId: string, teamGroesse: number): BesetzungRolle[] | null {
+export function bestandsRollen(disziplinId: string, teamGroesse: number, stand: MatrixStand = "alt"): BesetzungRolle[] | null {
   pruefeTeamGroesse(teamGroesse);
   if (resolveSlotRoleShortId(disziplinId, disziplinId, 0, teamGroesse) === null) return null;
-  return resolveSlotRolesForDiscipline(disziplinId, disziplinId, teamGroesse).map((rolle, slot) => ({
+  return resolveSlotRolesForDiscipline(disziplinId, disziplinId, teamGroesse, stand).map((rolle, slot) => ({
     slot,
     rolle: rolle.roleId,
     titel: rolle.label,

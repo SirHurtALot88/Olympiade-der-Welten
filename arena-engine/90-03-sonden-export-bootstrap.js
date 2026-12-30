@@ -1525,6 +1525,8 @@
     bahnPlaene:()=>LAEUFER.map(u=>({id:u.id,n:u.n,seite:u.seite,plan:u.plan,
       ab:+u.ab.toFixed(4),pos:+u.pos.toFixed(4),ansagen:u.ansagen||0})),
     setDisc:(d)=>{ disc=d; reset(); },
+    tdmTempoSpanne:(x)=>{ TDM_TEMPO_HEBEL=x==null?null:+x; return true; },
+    matrixStand:(stand)=>{ const vorher=MATRIX_STAND_HEBEL; MATRIX_STAND_HEBEL=stand||null; matrixStandAnwenden(); return vorher; },
     // LIVE-STAND (Welle 1): Sonde und Schalter fuer Tests/Screenshots -- reine Anzeige.
     // liveStandProbe() liest frisch (dieselbe Funktion wie die Anzeige), liveStand({modus,reiter,ohnePrognose}) schaltet.
     blutProbe:(o)=>blutProbe(o), // BLUT-EFFEKTE (07.12.): Listenstand, Stoff je Kaempfer, Schalter, Effekt ausloesen (nur Anzeige)

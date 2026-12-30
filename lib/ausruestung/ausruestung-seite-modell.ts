@@ -6,7 +6,6 @@
  * Mehrspieler: alles bekommt die `teamId` des AKTIVEN Teams; fremde Teams kennt der Browser nur ueber `ausruestung.offen` (Getragenes).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { officialDisciplineWeightMatrix } from "@/lib/player-generator/official-discipline-weights";
 import { ATTRIBUT_LABEL, AUSRUESTUNG_ATTRIBUTE, DISZIPLIN_FARBE, DISZIPLIN_LABEL, STUFEN } from "@/lib/ausruestung/ausruestung-katalog";
 import {
   aufgestellteSpieler,
@@ -30,6 +29,7 @@ import {
 import type { AusruestungAttribut, DisziplinFarbe, Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
+import { matrixStandFuer, matrixZeile } from "@/lib/player-generator/matrix-stand";
 
 type Env = Record<string, string | undefined>;
 
@@ -139,7 +139,7 @@ export function kaderZeilen(gameState: GameState, teamId: string, disz: readonly
 /** Der Aufschlag EINES Teils allein fuer einen Spieler in einer Disziplin (mit Deckel und Regler der Regel). */
 export function einzelNutzen(gameState: GameState, teil: Teil, disziplinId: string, matchdayId?: string | null, env: Env = process.env): number {
   const regel = ausruestungRegelFuer(gameState, matchdayId ?? naechsterOffenerSpieltag(gameState), env);
-  return wirkungAusTeilen([teil], disziplinId, regel).eignungDelta;
+  return wirkungAusTeilen([teil], disziplinId, regel, false, matrixStandFuer(gameState)).eignungDelta;
 }
 
 export type LagerTeilZeile = { teil: Teil; traeger: { playerId: string; name: string; platz: Platz } | null; jeDisziplin: number[]; sortWert: number; familieBlockiert: boolean };
@@ -182,7 +182,7 @@ export type AttributZeile = { attribut: AusruestungAttribut; label: string; wert
 /** Die zwoelf Attribute eines Spielers mit dem Aufschlag aus der Wirkung und dem Matrixgewicht der Disziplin (Matrix nur gelesen). */
 export function attributZeilen(gameState: GameState, playerId: string, disziplinId: string, wirkung: AusruestungWirkungErgebnis): AttributZeile[] {
   const p = spielerVon(gameState, playerId);
-  const matrix = officialDisciplineWeightMatrix[disziplinId as keyof typeof officialDisciplineWeightMatrix] ?? {};
+  const matrix = matrixZeile(disziplinId, matrixStandFuer(gameState)) as Partial<Record<AusruestungAttribut, number>>;
   const stats = (p?.attributeSheetStats ?? {}) as Partial<Record<string, number | null>>;
   return AUSRUESTUNG_ATTRIBUTE.map((attribut) => ({
     attribut,

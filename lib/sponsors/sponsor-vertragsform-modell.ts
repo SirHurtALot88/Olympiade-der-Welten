@@ -58,15 +58,15 @@ export type VertragsformZahlen = {
   erwartung: number;
 };
 
-/** Sternfaktor auf den Sponsorwert; unter `sponsorMix` bleibt nur ein Teil des Unterschieds. */
-export function vertragsformSternfaktor(sterne: SponsorSterne, mix = false): number {
+/** Sternfaktor auf den Sponsorwert; unter `sponsorMix` bleibt nur der Anteil `sternGewicht` des Unterschieds (`sponsorSternGewichtFuer`). */
+export function vertragsformSternfaktor(sterne: SponsorSterne, mix = false, sternGewicht: number = SPONSOR_MIX.sternGewicht): number {
   const f = SPONSOR_VERTRAGSFORM.sternfaktor[sterne];
-  return mix ? 1 + (f - 1) * SPONSOR_MIX.sternGewicht : f;
+  return mix ? 1 + (f - 1) * sternGewicht : f;
 }
 
 /** Die Zahlen eines Angebots aus dem Basiswert des Klubs (3 Sterne). Ungerundet; gerundet wird beim Zeigen bzw. Buchen. `mix` = Regel `sponsorMix`. */
-export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt, mix = false, typ?: SponsorTypWerte): VertragsformZahlen {
-  const wert = Math.max(0, basis) * vertragsformSternfaktor(sterne, mix);
+export function vertragsformZahlen(basis: number, sterne: SponsorSterne, form: SponsorVertragsformArt, mix = false, typ?: SponsorTypWerte, sternGewicht?: number): VertragsformZahlen {
+  const wert = Math.max(0, basis) * vertragsformSternfaktor(sterne, mix, sternGewicht);
   // Regel `sponsorTypen`: die Faktoren des Angebots ersetzen Form und 1-Stern-Sonderfall.
   if (typ) {
     const fest = wert * typ.fest;

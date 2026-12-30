@@ -68,6 +68,7 @@ import { istPlayoffSpieltagId, playoffSicht } from "@/lib/season/playoff-spielst
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { DEFAULT_ACTIVE_OWNER_ID, canLocalUserManageTeam } from "@/lib/foundation/team-control-settings";
 import { canFoundationLocalUserManageTeam } from "@/lib/foundation/foundation-admin-dev-flags";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 function roundScore(value: number) {
   return Number(value.toFixed(2));
@@ -500,7 +501,7 @@ function getSharedLineupContextBase(gameState: GameState, params: LegacyLineupKe
   }
 
   const localDisciplineWeights = requiredDisciplineIds.flatMap((disciplineId) => {
-    const weightProfile = resolveDisciplineWeightProfile(disciplineId);
+    const weightProfile = resolveDisciplineWeightProfile(disciplineId, matrixStandFuer(normalizedGameState));
     return playerGeneratorAttributeKeys
       .map((attributeKey) => ({
         disciplineId,

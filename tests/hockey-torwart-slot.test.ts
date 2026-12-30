@@ -31,14 +31,14 @@ function mittelwertProAttribut(rollen: ReturnType<typeof resolveSlotRolesForDisc
 
 describe("Hockey-Torwart-Slot", () => {
   it("bei 2 Spielern gibt es KEINEN Torwart — Chris' ausdrueckliche Ausnahme", () => {
-    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", 2);
+    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", 2, "alt");
     expect(rollen).toHaveLength(2);
     expect(rollen.map((rolle) => rolle.label)).toEqual(["Power Forward", "Defensive Wall"]);
     expect(rollen.some((rolle) => rolle.label === GOALTENDER_LABEL)).toBe(false);
   });
 
   it.each([3, 4, 5, 6])("bei %i Spielern erscheint GENAU EIN Torwart-Slot, an dritter Stelle", (spielerzahl) => {
-    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl);
+    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl, "alt");
     expect(rollen).toHaveLength(spielerzahl);
 
     const torwartSlots = rollen.filter((rolle) => rolle.label === GOALTENDER_LABEL);
@@ -49,7 +49,7 @@ describe("Hockey-Torwart-Slot", () => {
   it("Captain Line faellt bei 6 Spielern aus der Liste — der Torwart hat ihren Platz verdraengt", () => {
     // `buildGeneratedSlotRoles` klemmt auf `slice(0, 6)`; das siebte Thema (Captain Line) wird
     // nie ausgegeben, seit der Torwart an dritter Stelle steht (Plan 3.4, Punkt 1+2).
-    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", 6);
+    const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", 6, "alt");
     expect(rollen.map((rolle) => rolle.label)).toEqual([
       "Power Forward",
       "Defensive Wall",
@@ -64,7 +64,7 @@ describe("Hockey-Torwart-Slot", () => {
   it.each([3, 4, 5, 6])(
     "der Torwart ist 'sehr defensiv': health und awareness klar ueber jeder Feldrolle und ueber der Basis-Matrix (n=%i)",
     (spielerzahl) => {
-      const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl);
+      const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl, "alt");
       const torwart = rollen.find((rolle) => rolle.label === GOALTENDER_LABEL);
       expect(torwart).toBeDefined();
 
@@ -86,7 +86,7 @@ describe("Hockey-Torwart-Slot", () => {
   it.each([1, 2, 3, 4, 5, 6])(
     "das Mittel aller Slot-Profile trifft die Hockey-Matrix weiter auf <=0,2 Pp (n=%i)",
     (spielerzahl) => {
-      const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl);
+      const rollen = resolveSlotRolesForDiscipline("hockey", "Hockey", spielerzahl, "alt");
       const mittel = mittelwertProAttribut(rollen);
 
       for (const attribut of playerGeneratorAttributeKeys) {

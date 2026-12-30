@@ -11,7 +11,7 @@
 //                  data/generated/{ergebnis-skala-kalibrierung,pp-skala-kalibrierung,gewichtheben-pps-referenz}.json ein.
 //
 //   OLY_FORM_MODUS=echt node scripts/miss-gewichtheben-schicht-anker.mjs [spieleJeVariante=48] [--e1] [--pp] [--json=datei]
-//        [--groessen=2,3,4,5,6]
+//        [--groessen=2,3,4,5,6] [--format=seil]   (seil = Tauziehen, 30.12.: nur Team, Marge in gewonnenen Zuegen, Spielerwert Zugarbeit)
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,7 @@ const GROESSEN = (wert("groessen") || "2,3,4,5,6").split(",").map(Number).filter
 const ALLES = !args.some((a) => a === "--e1" || a === "--pp");
 const E1 = ALLES || args.includes("--e1"), PP = ALLES || args.includes("--pp");
 const JSON_AUS = wert("json");
+const SEIL = wert("format") === "seil";
 const SAAT0 = Number(wert("saat") ?? 500000);
 
 const familie = ladeKaderFamilieAusDatei(path.join(WURZEL, "data/generated/kaderfamilie-live-save.json"));
@@ -43,10 +44,10 @@ const q = (l, p) => { const s = [...l].sort((a, b) => a - b); if (!s.length) ret
 const r3 = (x) => Math.round(x * 1000) / 1000;
 let z0 = 12345; const rnd = () => { z0 = (z0 * 1664525 + 1013904223) >>> 0; return z0 / 4294967296; };
 
-const aus = { gemessenAm: new Date().toISOString(), spieleJeVariante: N, varianten: familie.familie.length, saat0: SAAT0, groessen: {} };
-for (const wertung of E1 ? ["team", "solo"] : ["team"]) {
+const aus = { format: SEIL ? "seil" : "schicht", gemessenAm: new Date().toISOString(), spieleJeVariante: N, varianten: familie.familie.length, saat0: SAAT0, groessen: {} };
+for (const wertung of E1 && !SEIL ? ["team", "solo"] : ["team"]) {
   for (const g of GROESSEN) {
-    await seite.evaluate((m) => window.__arena.gewichthebenFormat(m), { wertung });
+    await seite.evaluate((m) => window.__arena.gewichthebenFormat(m), SEIL ? "seil" : { wertung });
     const x = await seite.evaluate(([n, fam, j, s0]) => window.__arena.disziplinProbe("gewichtheben", { n, kaderFamilie: fam, jeSeite: j, seitenDiag: true, saat0: s0 }),
       [N, familie.familie, g, SAAT0]);
     const margen = [], werte = [], spiele = [];

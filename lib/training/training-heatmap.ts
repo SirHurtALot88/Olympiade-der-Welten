@@ -31,7 +31,6 @@ import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import {
   officialDisciplineWeightLabels,
-  officialDisciplineWeightTable,
 } from "@/lib/player-generator/official-discipline-weights";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import {
@@ -45,6 +44,7 @@ import {
 } from "@/lib/training/spieltag-training";
 import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixGewicht, matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type HeatmapMass = "sp" | "eignung" | "luft";
 export type Bereich = "pow" | "spe" | "men" | "soc";
@@ -170,7 +170,7 @@ export function projiziereZelle(input: {
 }): HeatmapZelle | null {
   const { gameState, ziel, modus } = input;
   let player = input.player;
-  const profil = trainingsProfilFuerZiel(ziel);
+  const profil = trainingsProfilFuerZiel(ziel, matrixStandFuer(gameState));
   if (profil.length === 0 || !hatVollenAttributbogen(player)) return null;
   const startStats = player.attributeSheetStats as NonNullable<
     Player["attributeSheetStats"]
@@ -214,7 +214,7 @@ export function projiziereZelle(input: {
     }
     player = { ...player, attributeSheetStats: stats };
   }
-  const top = schwersteMatrixAttribute(ziel.disziplinId, 3);
+  const top = schwersteMatrixAttribute(ziel.disziplinId, matrixStandFuer(gameState), 3);
   const weg = Math.min(
     Math.max(0, Math.floor(ziel.weg ?? 0)),
     top.length - 1,
@@ -226,9 +226,7 @@ export function projiziereZelle(input: {
     if (z > 0)
       eignung +=
         (z *
-          (officialDisciplineWeightTable[a]?.[
-            ziel.disziplinId as keyof (typeof officialDisciplineWeightTable)[typeof a]
-          ] ?? 0)) /
+          matrixGewicht(a, ziel.disziplinId, matrixStandFuer(gameState))) /
         100;
   }
   const hauptDeckel = deckel[haupt];
@@ -316,7 +314,7 @@ export function baueZielHeatmap(input: {
   // Standardreihenfolge der Disziplinen (Chris, 19.12.): immer dieselbe, nie nach Wert sortiert.
   for (const disziplinId of DISZIPLINEN_GEORDNET) {
     const zellen: HeatmapZelle[] = [];
-    for (const option of wegeFuerDisziplin(disziplinId)) {
+    for (const option of wegeFuerDisziplin(disziplinId, matrixStandFuer(gameState))) {
       const zelle = projiziereZelle({
         gameState,
         player,

@@ -4,6 +4,7 @@ import {
   officialDisciplineWeightOrder,
   type OfficialDisciplineWeightId,
 } from "@/lib/player-generator/official-discipline-weights";
+import type { MatrixStand } from "@/lib/player-generator/matrix-stand";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
 import rankToDisciplineStatJson from "@/references/formulas/rank-to-discipline-stat.json";
 
@@ -36,8 +37,9 @@ function isFiniteNumber(value: unknown): value is number {
 export function calculateRawDisciplineScore(
   attributes: PlayerGeneratorAttributes,
   disciplineId: OfficialDisciplineWeightId,
+  stand: MatrixStand,
 ) {
-  const profile = resolveDisciplineWeightProfile(disciplineId);
+  const profile = resolveDisciplineWeightProfile(disciplineId, stand);
   let weighted = 0;
   let hasWeight = false;
   for (const [attribute, weight] of Object.entries(profile)) {
@@ -103,6 +105,7 @@ function readPlayerAttributes(player: Player): PlayerGeneratorAttributes | null 
 
 export function buildLeagueDisciplineRatingsWithAttributeOverrides(
   players: Player[],
+  stand: MatrixStand,
   attributeOverridesByPlayerId: ReadonlyMap<string, PlayerGeneratorAttributes> | Record<string, PlayerGeneratorAttributes> = {},
   table: RankToDisciplineStatRow[] = rankToDisciplineStatTable,
 ): Map<string, Record<string, number>> {
@@ -120,11 +123,12 @@ export function buildLeagueDisciplineRatingsWithAttributeOverrides(
     }
   }
 
-  return buildLeagueDisciplineRatingsFromAttributeMap(players, playerAttributes, table);
+  return buildLeagueDisciplineRatingsFromAttributeMap(players, stand, playerAttributes, table);
 }
 
 function buildLeagueDisciplineRatingsFromAttributeMap(
   players: Player[],
+  stand: MatrixStand,
   playerAttributes: Map<string, PlayerGeneratorAttributes>,
   table: RankToDisciplineStatRow[],
 ) {
@@ -135,7 +139,7 @@ function buildLeagueDisciplineRatingsFromAttributeMap(
       players.map((player) => ({
         playerId: player.id,
         score: playerAttributes.has(player.id)
-          ? calculateRawDisciplineScore(playerAttributes.get(player.id)!, disciplineId)
+          ? calculateRawDisciplineScore(playerAttributes.get(player.id)!, disciplineId, stand)
           : null,
       })),
     );
@@ -155,6 +159,7 @@ function buildLeagueDisciplineRatingsFromAttributeMap(
 /** Raw weighted attribute sums per discipline (same ranking input as discipline stats). */
 export function buildRawDisciplineScoresByPlayerId(
   players: Player[],
+  stand: MatrixStand,
   attributeOverridesByPlayerId: ReadonlyMap<string, PlayerGeneratorAttributes> | Record<string, PlayerGeneratorAttributes> = {},
 ): Map<string, Record<string, number>> {
   const overrides =
@@ -177,7 +182,7 @@ export function buildRawDisciplineScoresByPlayerId(
     if (!attributes) continue;
     const scores: Record<string, number> = {};
     for (const disciplineId of officialDisciplineWeightOrder) {
-      const score = calculateRawDisciplineScore(attributes, disciplineId);
+      const score = calculateRawDisciplineScore(attributes, disciplineId, stand);
       if (score != null) {
         scores[disciplineId] = score;
       }
@@ -199,12 +204,13 @@ export function buildRawDisciplineScoresByPlayerId(
  * Punktzahl, ohne den eigenen alten Eintrag) — exakt dieselbe Wettbewerbsrang-Regel wie `buildCompetitionRanks`.
  */
 export type LeagueRankContext = {
+  stand: MatrixStand;
   leagueIds: Set<string>;
   ownScoresByPlayerId: Map<string, Partial<Record<OfficialDisciplineWeightId, number>>>;
   sortedDescendingByDiscipline: Map<OfficialDisciplineWeightId, number[]>;
 };
 
-export function buildLeagueRankContext(players: Player[]): LeagueRankContext | null {
+export function buildLeagueRankContext(players: Player[], stand: MatrixStand): LeagueRankContext | null {
   const leagueIds = new Set<string>();
   const ownScoresByPlayerId = new Map<string, Partial<Record<OfficialDisciplineWeightId, number>>>();
   const sortedDescendingByDiscipline = new Map<OfficialDisciplineWeightId, number[]>();
@@ -217,7 +223,7 @@ export function buildLeagueRankContext(players: Player[]): LeagueRankContext | n
     if (!attributes) continue;
     const scores: Partial<Record<OfficialDisciplineWeightId, number>> = {};
     for (const disciplineId of officialDisciplineWeightOrder) {
-      const score = calculateRawDisciplineScore(attributes, disciplineId);
+      const score = calculateRawDisciplineScore(attributes, disciplineId, stand);
       if (score != null && Number.isFinite(score)) {
         scores[disciplineId] = score;
         sortedDescendingByDiscipline.get(disciplineId)!.push(score);
@@ -226,7 +232,7 @@ export function buildLeagueRankContext(players: Player[]): LeagueRankContext | n
     ownScoresByPlayerId.set(player.id, scores);
   }
   for (const list of sortedDescendingByDiscipline.values()) list.sort((left, right) => right - left);
-  return { leagueIds, ownScoresByPlayerId, sortedDescendingByDiscipline };
+  return { stand, leagueIds, ownScoresByPlayerId, sortedDescendingByDiscipline };
 }
 
 function countStrictlyGreaterSorted(sortedDescending: number[], value: number) {
@@ -252,7 +258,7 @@ export function buildLeagueDisciplineRatingsForOverride(
   const ratings: Record<string, number> = {};
   let any = false;
   for (const disciplineId of officialDisciplineWeightOrder) {
-    const score = calculateRawDisciplineScore(attributes, disciplineId);
+    const score = calculateRawDisciplineScore(attributes, disciplineId, context.stand);
     if (score == null || !Number.isFinite(score)) continue;
     let greater = countStrictlyGreaterSorted(context.sortedDescendingByDiscipline.get(disciplineId)!, score);
     const ownScore = own?.[disciplineId];
@@ -268,9 +274,10 @@ export function buildLeagueDisciplineRatingsForOverride(
 /** Rebuild displayed discipline stats for all players via league rank → stat table. */
 export function buildLeagueDisciplineRatingsForPlayers(
   players: Player[],
+  stand: MatrixStand,
   table: RankToDisciplineStatRow[] = rankToDisciplineStatTable,
 ): Map<string, Record<string, number>> {
-  return buildLeagueDisciplineRatingsWithAttributeOverrides(players, {}, table);
+  return buildLeagueDisciplineRatingsWithAttributeOverrides(players, stand, {}, table);
 }
 
 export function buildCoreStatsFromDisciplineRatings(
@@ -328,7 +335,7 @@ export function applyLeagueDisciplineRatingsToPlayer(
   };
 }
 
-export function rebuildLeagueDisciplineRatings(players: Player[]): Player[] {
-  const ratingsByPlayerId = buildLeagueDisciplineRatingsForPlayers(players);
+export function rebuildLeagueDisciplineRatings(players: Player[], stand: MatrixStand): Player[] {
+  const ratingsByPlayerId = buildLeagueDisciplineRatingsForPlayers(players, stand);
   return players.map((player) => applyLeagueDisciplineRatingsToPlayer(player, ratingsByPlayerId));
 }

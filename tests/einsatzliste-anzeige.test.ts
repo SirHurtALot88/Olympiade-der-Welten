@@ -35,7 +35,7 @@ describe("Einsatzliste-Anzeige (Paket 1)", () => {
   it("Kürzel sind in jeder der zwanzig Disziplinen und bei jeder Kadergröße eindeutig", () => {
     for (const disciplineId of officialDisciplineWeightOrder) {
       for (let k = 1; k <= 6; k += 1) {
-        const labels = resolveSlotRolesForDiscipline(disciplineId, null, k).map((role) => role.label);
+        const labels = resolveSlotRolesForDiscipline(disciplineId, null, k, "alt").map((role) => role.label);
         const kuerzel = slotKuerzelFuerListe(labels);
         expect(new Set(kuerzel).size, `${disciplineId} k=${k}: ${kuerzel.join(",")}`).toBe(labels.length);
         for (const eintrag of kuerzel) expect(eintrag).toMatch(/^[A-ZÄÖÜ0-9]{2}$/u);

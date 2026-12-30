@@ -942,9 +942,11 @@ export default function ArenaHudErlebnis({
     return typeof d?.playerCount === "number" ? d.playerCount : null;
   }, [gameState.seasonState?.disciplineSchedule, gameState.disciplines, matchdayId, disc]);
   const ppSkala = useMemo(() => ppSkalaModus(gameState, matchdayId), [gameState, matchdayId]);
-  const regel = useMemo((): "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" => {
+  const regel = useMemo((): "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "seil" | "goalline" | "spielzeitAlt" => {
     // FORMAT-VARIANTEN (29.11.): als Sandsack-Schicht gezogenes Gewichtheben-Spiel -> Referenz und Anker der Schicht.
     // FORMAT-VARIANTEN (30.11.): als Goal-Line-Stand gezogenes Football-Spiel -> Referenz und Anker des Goal-Line-Stands.
+    // TAUZIEHEN: laeuft der Motor das Seil (auch in der Testansicht), gelten dessen Referenz und Anker.
+    if (disc === "gewichtheben" && stand?.gewichthebenFormat === "seil") return "seil";
     if (disc === "football") return footballFormatVarianteFuer(gameState, matchdayId) ?? "neu";
     // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): alte Spielzeit (Gewichtheben, Basketball) -> die Anker davor.
     if (disc === "gewichtheben") return gewichthebenFormatVarianteFuer(gameState, matchdayId) ?? (spielzeitAnkerVariante(gameState, disc) === "spielzeitAlt" ? "spielzeitAlt" : "neu");
@@ -966,7 +968,7 @@ export default function ArenaHudErlebnis({
     // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): ein Block -> alte Referenz und Anker.
     if (istBuehneInhaltDisziplin(disc)) return buehneInhaltFuer(gameState, disc, matchdayId) === "alt" ? "alt" : "neu";
     return "neu";
-  }, [gameState, matchdayId, disc]);
+  }, [gameState, matchdayId, disc, stand?.gewichthebenFormat]);
   const modus = useMemo(() => wertungsModusFuer(gameState, disc, matchdayId), [gameState, disc, matchdayId]);
   // PROFIL KAMPF (TDM-Benchmark P3): nur TDM und nur hinter dem Stempel `arenaKern` (derselbe Stempel wie im Motor-Umschlag, gezeigt = gebucht).
   // Bei Stempel „alt“ sieht TDM aus wie vorher. Das Profil traegt nur Anzeige (Rolle, Ausschaltungen, Support-Spalte), nie Wertung.
@@ -1014,7 +1016,7 @@ export default function ArenaHudErlebnis({
   // Impact UND Erwartung auf derselben Skala (typischer Faktor der Disziplin), sonst lag die Erwartung 30 bis 40 % zu niedrig.
   const tagesanker = useMemo(() => ppTagesankerFuer(gameState, matchdayId), [gameState, matchdayId]);
   const feldQuantile = useMemo(
-    () => arenaErwartungsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
+    () => arenaErwartungsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "seil" ? "seil" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
     [disc, playerCount, regel, dauerFaktor],
   );
   const ppUngedeckelt = useCallback(
@@ -1037,7 +1039,7 @@ export default function ArenaHudErlebnis({
   // Wiederholung mit heutigem Spielstand („heute“) bleibt die gezogene Referenz.
   const tagQuantile = useMemo(() => (wiedergabe === "heute" ? null : tagesPpQuantile(kontext?.tagesPp ?? [])), [kontext?.tagesPp, wiedergabe]);
   const quantileFuer = useCallback(
-    (torwart: boolean) => arenaErwartungsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
+    (torwart: boolean) => arenaErwartungsQuantile(disc, playerCount, arenaPpsRolle(disc, torwart, regel), regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "seil" ? "seil" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
     [disc, playerCount, regel, dauerFaktor],
   );
   const erwartungCache = useRef(new Map<string, { pp: number; wert: number }>());
@@ -1254,7 +1256,7 @@ export default function ArenaHudErlebnis({
     const n0Feld = spieler.filter((x) => x.seite === 0).length;
     const n1Feld = spieler.filter((x) => x.seite === 1).length;
     const anzahlRegel = matchdayId == null && n0Feld > 0 && n0Feld === n1Feld ? n0Feld : playerCount;
-    const massRoh = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
+    const massRoh = hudWertungsMass(disc, stand.wertungsModus ?? modus, anzahlRegel, istPod, stand.hockeyModus ?? (regel === "shootout" ? "shootout" : null), stand.basketballFormat ?? stand.gewichthebenFormat ?? stand.footballFormat ?? (regel === "goalline" ? "goalline" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "seil" ? "seil" : stand.showcase ? "doppel" : null), tdmSerieFuer(gameState, disc, matchdayId));
     const mass = stand.staffelGross ? grosseStaffelMass(massRoh, stand.staffelGross.teams) : massRoh;
     let e1: [number, number] | null = null;
     if (zahlen && !istPod) {
@@ -1270,6 +1272,7 @@ export default function ArenaHudErlebnis({
       const dreier = disc === "basketball" && (stand.basketballFormat === "dreier" || regel === "dreier");
       // GEWICHTHEBEN „DIE SCHICHT“ (29.11.): Margen in kg (Team-Score) bzw. gewonnenen Duellen (Solo-Duelle).
       const schicht = disc === "gewichtheben" && (stand.gewichthebenFormat === "schicht" || regel === "schicht");
+      const seil = disc === "gewichtheben" && (stand.gewichthebenFormat === "seil" || regel === "seil");
       // FOOTBALL-GOAL-LINE-STAND (30.11.): Margen des Goal-Line-Stands (Touchdowns bzw. gewonnene Duelle).
       const goalline = disc === "football" && (stand.footballFormat === "goalline" || (regel as string) === "goalline");
       // BEST OF 3 (01.12.): TDM-Serie -> Anker `duellSerie` (Seitenstand = gewonnene Gefechte, E1 aus dem Leistungsabstand), wie die Buchung.
@@ -1284,7 +1287,7 @@ export default function ArenaHudErlebnis({
         seiten: [a, b],
         leistungEigen: mittel(0),
         leistungGegner: mittel(1),
-        variante: tdmRespawn ? "respawn" : tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
+        variante: seil ? "seil" : tdmRespawn ? "respawn" : tdmSerie ? "serie" : goalline ? ((stand.wertungsModus ?? modus) === "solo" ? "goallineSolo" : "goalline") : schicht ? ((stand.wertungsModus ?? modus) === "solo" ? "schichtSolo" : "schicht") : dreier ? ((stand.wertungsModus ?? modus) === "solo" ? "dreierSolo" : "dreier") : shootout ? ((stand.wertungsModus ?? modus) === "solo" ? "shootoutSolo" : "shootout") : anders ? "modusAnders" : undefined,
       }).ergebnis;
     }
     // Am Ende steht das gebuchte Ergebnis da (gezeigt = gebucht), sobald es vorliegt -- nicht im Replay auf dem heutigen
@@ -2424,7 +2427,7 @@ export default function ArenaHudErlebnis({
         stand.besiegt ? "besiegte Gegner" : null,
       ].filter(Boolean).join(" · ") || null}
       massMarke={{ zeichen: mass.zeichen, marke: mass.marke }}
-      dauer={stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
+      dauer={stand.seilDauer ? `${Math.floor(stand.seilDauer / 60)}:${String(stand.seilDauer % 60).padStart(2, "0")}` : stand.zf?.rundfahrt ? null : kampfStand?.format?.gespieltSek ? `${Math.floor(kampfStand.format.gespieltSek / 60)}:${String(kampfStand.format.gespieltSek % 60).padStart(2, "0")}` : /^\d+:\d{2}/.test(stand.uhr ?? "") ? stand.uhr.split(" ")[0]! : null}
       spieler={spieler}
       duelle={stand.duelle}
       liveSpieltag={liveSpieltag}

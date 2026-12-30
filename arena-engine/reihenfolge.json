@@ -165,6 +165,13 @@
       "inhalt": "Frustausraster und Streit im eigenen Team: Ausloeser (Lage gegen Erwartung, Patzer), Abwinken, Anschreien, Rempler, Alleingang, Aufgeben, Beruhigen, Aufbauen, Begegnungen; Stempel frust; docs/regeln/dirty-sport.md"
     },
     {
+      "datei": "20-10-kern-zurufe.js",
+      "anker": "  // ==================== ZURUFE / EINGRIFFE DES MANAGERS: GEMEINSAMER KERN",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Zurufe des Managers (Kern, 30.12.): Vorrat, Sperre, Hoer-Wurf, Rufliste, Haltung, Co-Trainer-Takt, Bruecke zur App, Ruf-Zeichnung; Anschluss je Disziplin in ZR_ANSCHLUSS"
+    },
+    {
       "datei": "30-01-feldspiel-art-kopf.js",
       "anker": "  // DAS BUeHNE-CHASSIS.",
       "davor": 1,
@@ -585,6 +592,13 @@
       "inhalt": "Flag-10-Schicht sichtbar, Die Schicht (Spieldauer, Wertung im einen Mass)"
     },
     {
+      "datei": "41-05-heben-seil.js",
+      "anker": "  // ==================== GEWICHTHEBEN: DAS SEIL, MODELL",
+      "davor": 0,
+      "disziplinen": ["gewichtheben"],
+      "inhalt": "Das Seil (Tauziehen): gerechneter Zug, Stand, Buehnen-Schritt"
+    },
+    {
       "datei": "42-01-ispy-motor.js",
       "anker": "  // ================== SCHATZSUCHE: DER I-SP",
       "davor": 0,
@@ -891,6 +905,13 @@
       "inhalt": "Gewichtheben: isometrisches Lastenlager (Die Schicht und Hantel-Duell in derselben Halle), Standard, Rueckweg ?hebeniso=0 bzw. localStorage olyHebenIso=0; nur Anzeige, hash-aus"
     },
     {
+      "datei": "46-16-heben-seil-iso.js",
+      "anker": "  // <hash-aus> GEWICHTHEBEN SEIL-BILD",
+      "davor": 0,
+      "disziplinen": ["gewichtheben"],
+      "inhalt": "Das Seil: isometrisches Bild des Zugs (nur Anzeige)"
+    },
+    {
       "datei": "46-15-ispy-iso.js",
       "anker": "  // <hash-aus> I-SPY ISO",
       "davor": 0,
@@ -1090,6 +1111,13 @@
       "davor": 0,
       "disziplinen": ["time-trial"],
       "inhalt": "Zeitfahren Rundfahrt (R1): Satz aus drei Etappen aus dem Umschlag, Etappen nacheinander im selben Spiel, Gesamtzeit als Summe (bahnZeit), Sichern/Zurueck, Stand"
+    },
+    {
+      "datei": "61-12b-zeitfahren-zurufe.js",
+      "anker": "  // ==================== ZURUFE IM ZEITFAHREN: ANSCHLUSS AN DEN GEMEINSAMEN KERN",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Zurufe im Zeitfahren (30.12.): Befehle, Haltungen, Wirkung auf Tempo/Angriff/Fuehrung, Co-Trainer-Regeln, Ruf-Bild und Regie"
     },
     {
       "datei": "61-13-zeitfahren-abschnitte.js",
@@ -1664,6 +1692,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Lauffluss (30.12., hash-aus): jede Figur laeuft in eigenem Rhythmus und Tempo zwischen ihren Aktionen (nur Anzeige); Rueckweg localStorage tdmlauf=alt"
+    },
+    {
+      "datei": "82-11-tdm-tempo.js",
+      "anker": "  // TDM-LAUFTEMPO (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Lauftempo aus Speed und Ausdauer (tdmTempoFaktor), nur unter dem Matrix-Stand speed-tdm"
     },
     {
       "datei": "82-05-tdm-schiri.js",

@@ -21,6 +21,7 @@ import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklu
 import { baueTrainingsZielKontext, bestimmeTrainingsZiel, routeFuerProfil, trainingsProfilFuerZiel } from "@/lib/training/spieltag-training";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export const TRAININGSGEBAEUDE = ["training_center", "academy", "specialist_wing"] as const;
 export type TrainingsgebaeudeId = (typeof TRAININGSGEBAEUDE)[number];
@@ -168,7 +169,7 @@ export function berechneGebaeudeWirkung(input: {
     if (facilityId === "academy" && akademieNachAlter && alter != null && alter > GEBAEUDE_WERTE.akademieAlterBis) return `älter als ${GEBAEUDE_WERTE.akademieAlterBis}`;
     const ziel = ziele.get(player.id)?.ziel;
     if (!ziel) return "kein Trainingsziel";
-    if (facilityId === "specialist_wing" && routeFuerProfil(trainingsProfilFuerZiel(ziel)) !== achse) return "anderes Trainingsziel";
+    if (facilityId === "specialist_wing" && routeFuerProfil(trainingsProfilFuerZiel(ziel, matrixStandFuer(gameState))) !== achse) return "anderes Trainingsziel";
     const faktoren = wachstumsFaktorenFuer(gameState, player);
     if (faktoren && faktoren.potenzial <= 0.02) return "Potenzial erreicht";
     if (faktoren && faktoren.alter <= 0.05) return "zu alt";

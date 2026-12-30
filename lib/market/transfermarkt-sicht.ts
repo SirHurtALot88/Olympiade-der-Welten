@@ -31,10 +31,10 @@ import type { Spanne } from "@/lib/scouting/scout-spanne";
 import type { ScoutListenSicht } from "@/lib/scouting/scout-sicht";
 import { getTransfermarktTierFromPoints, type TransfermarktRatingTier } from "@/lib/market/transfermarkt-sheet-stats";
 import {
-  officialDisciplineWeightMatrix,
   type OfficialDisciplineWeightId,
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
+import { matrixZeile, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type MarktAchse = "pow" | "spe" | "men" | "soc";
 export const MARKT_ACHSEN: MarktAchse[] = ["pow", "spe", "men", "soc"];
@@ -385,8 +385,8 @@ const WEG_ZEILEN = 5;
 /** Ab diesem Tier-Index (B = 4) gilt ein Attribut als tragfähig. */
 const WEG_TRAGFAEHIG_AB = 3.5;
 
-export function bauWege(sicht: SpielerSicht, disziplinId: string): { zeilen: WegZeile[]; urteil: WegUrteil } {
-  const gewichte = officialDisciplineWeightMatrix[disziplinId as OfficialDisciplineWeightId] ?? {};
+export function bauWege(sicht: SpielerSicht, disziplinId: string, stand: MatrixStand): { zeilen: WegZeile[]; urteil: WegUrteil } {
+  const gewichte = matrixZeile(disziplinId, stand);
   const zeilen: WegZeile[] = (Object.entries(gewichte) as Array<[PlayerGeneratorAttributeKey, number]>)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, WEG_ZEILEN)

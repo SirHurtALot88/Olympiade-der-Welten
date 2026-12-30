@@ -31,6 +31,7 @@ import type {
   LegacyLineupValidationOptions,
 } from "@/lib/lineups/legacy-lineup-types";
 import { validateLegacyLineupContext } from "@/lib/lineups/legacy-lineup-validator";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 function buildDisciplineSidePlayerCounts(context: LegacyLineupLoadedContext) {
   const result: Record<string, number> = {};
@@ -226,6 +227,7 @@ export function calculateLocalLegacyLineupPreviewFromContext(
       teamCaptain?.effects.rivalryPressureReductionPct ?? null,
     );
     const slotRoleBreakdown = calculateSideSlotRoleModifierBreakdown({
+      matrixStand: matrixStandFuer(resolvedGameState),
       disciplineId,
       disciplineSide,
       entries: sideEntries.map((entry) => ({ playerId: entry.playerId, slotIndex: entry.slotIndex })),

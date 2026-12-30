@@ -88,7 +88,7 @@ describe.each([false, true])("Einsatzliste: echte Stärke = Arena-Wert (mehr Gew
   const anzahl = (seite: "d1" | "d2") => slots.filter((s) => s.disciplineSide === seite).length;
   const rolleVon = (key: string) => {
     const s = slots.find((x) => x.key === key)!;
-    return resolveSlotRolesForDiscipline(s.disciplineId, null, anzahl(s.disciplineSide))[s.slotIndex] ?? null;
+    return resolveSlotRolesForDiscipline(s.disciplineId, null, anzahl(s.disciplineSide), "alt")[s.slotIndex] ?? null;
   };
   const erster = (seite: "d1" | "d2") => entwurf.entries.find((e) => e.disciplineSide === seite)!.activePlayerId!;
   const mutatoren = { d1: ["Disciplined", "Cool"], d2: ["Loyal", "Ambitious"] };

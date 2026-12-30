@@ -86,9 +86,9 @@ import {
 import type { PlayerDevelopmentRouteSuggestion } from "@/lib/progression/player-potential-service";
 import {
   officialDisciplineWeightOrder,
-  officialDisciplineWeightTable,
   type OfficialDisciplineWeightId,
 } from "@/lib/player-generator/official-discipline-weights";
+import { matrixGewicht, matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type OrganicProgressionAttributeBreakdown = {
   attribute: PlayerGeneratorAttributeName;
@@ -914,7 +914,7 @@ function offenerAnteil(rest: EntwicklungsRest): { z: AttributWerte; a: AttributW
  *  - Ohne gebuchten Spieltag: die Erwartung aus der Vorsaison; ohne Vorsaison 0.
  * Offene Spieltage (`o`) zaehlen mit ihrem erwarteten L zum Rest.
  */
-function restLeistung(player: Player, rest: EntwicklungsRest, parameter: EntwicklungsParameter, positivFaktor?: number, negativFaktor?: number, formelErwartung?: AttributWerte | null): AttributWerte {
+function restLeistung(player: Player, stand: MatrixStand, rest: EntwicklungsRest, parameter: EntwicklungsParameter, positivFaktor?: number, negativFaktor?: number, formelErwartung?: AttributWerte | null): AttributWerte {
   const summe: AttributWerte = {};
   const addiere = (werte: AttributWerte, faktor = 1) => {
     for (const [attribute, wert] of Object.entries(werte) as Array<[PlayerGeneratorAttributeName, number]>) {
@@ -924,7 +924,7 @@ function restLeistung(player: Player, rest: EntwicklungsRest, parameter: Entwick
   const tage = rest.zukunft + rest.offen.length;
   if (tage <= 0) return summe;
   const gebucht = rest.verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = formelErwartung ?? leistungsErwartungJeTag(player, parameter, positivFaktor, negativFaktor);
+  const erwartung = formelErwartung ?? leistungsErwartungJeTag(player, stand, parameter, positivFaktor, negativFaktor);
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   if (nenner <= 0) return summe;
@@ -933,13 +933,13 @@ function restLeistung(player: Player, rest: EntwicklungsRest, parameter: Entwick
   return summe;
 }
 
-function getDisciplineWeightDistribution(disciplineId: string) {
+function getDisciplineWeightDistribution(disciplineId: string, stand: MatrixStand) {
   if (!officialDisciplineWeightOrder.includes(disciplineId as OfficialDisciplineWeightId)) {
     return null;
   }
   const id = disciplineId as OfficialDisciplineWeightId;
   const raw = Object.fromEntries(
-    PROGRESSION_ATTRIBUTE_ORDER.map((attribute) => [attribute, officialDisciplineWeightTable[attribute][id] ?? 0]),
+    PROGRESSION_ATTRIBUTE_ORDER.map((attribute) => [attribute, matrixGewicht(attribute, id, stand)]),
   ) as Record<PlayerGeneratorAttributeName, number>;
   return normalizeWeights(raw);
 }
@@ -1006,7 +1006,7 @@ function buildPerformanceDeltas(gameState: GameState, playerId: string) {
   const ppEinsatzFaktor = ppSkalaUmrechnung(gameState).einsatz;
 
   for (const record of getPerformanceRecords(gameState, playerId)) {
-    const distribution = getDisciplineWeightDistribution(record.disciplineId);
+    const distribution = getDisciplineWeightDistribution(record.disciplineId, matrixStandFuer(gameState));
     if (!distribution) continue;
     const budget = getPerformanceSetpoints(record, ppEinsatzFaktor);
     totalBudget += budget;
@@ -1372,7 +1372,7 @@ export function buildOrganicSeasonProgression(input: {
   const entNeu = entwicklungNeuFuer(input.gameState);
   const entP = entwicklungsParameterFuer(input.gameState);
   const entRest = entNeu && !input.nurTraining ? bestimmeEntwicklungsRest(input.gameState, input.player) : null;
-  const entLeistungRest = entRest ? restLeistung(input.player, entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung"), kaderSymmetrieFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung"), leistungErwartungFormelJeTag(input.gameState, input.player)) : null;
+  const entLeistungRest = entRest ? restLeistung(input.player, matrixStandFuer(input.gameState), entRest, entP, kaderTrainingFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung"), kaderSymmetrieFaktorFuer(input.gameState, input.player.id) * wachstumsQuelleFuer(input.gameState, "leistung"), leistungErwartungFormelJeTag(input.gameState, input.player)) : null;
   const entOffen = entRest ? offenerAnteil(entRest) : null;
   const entGuete = entRest ? trainingsGueteFuerSpieler(input.gameState, input.player) : null;
   const entAbbauFaktor = entRest ? ligaAbbauFaktor(input.gameState) * (entGuete?.abbauFaktor ?? 1) : 1;

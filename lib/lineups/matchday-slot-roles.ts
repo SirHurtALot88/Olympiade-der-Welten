@@ -9,6 +9,7 @@ import {
   type PlayerGeneratorAttributeKey,
 } from "@/lib/player-generator/official-discipline-weights";
 import { resolveDisciplineWeightProfile } from "@/lib/player-generator/spiel-eignung-overrides";
+import type { MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type MatchdayIntensityStage = "conserve" | "normal" | "push";
 
@@ -464,8 +465,8 @@ function roundWeight(value: number) {
 // dem Spiel-Eignungs-Override folgen, zoege der Slot-Aufschlag an Attributen, die fuer die
 // Disziplin nichts mehr wiegen. Genau die zwei Ordnungen, die der Override abschafft
 // (s. lib/player-generator/spiel-eignung-overrides.ts).
-function getBaseWeightProfile(disciplineId: OfficialDisciplineWeightId): MatchdaySlotRoleWeightProfile {
-  return resolveDisciplineWeightProfile(disciplineId);
+function getBaseWeightProfile(disciplineId: OfficialDisciplineWeightId, stand: MatrixStand): MatchdaySlotRoleWeightProfile {
+  return resolveDisciplineWeightProfile(disciplineId, stand);
 }
 
 function getPositiveAttributes(baseWeights: MatchdaySlotRoleWeightProfile) {
@@ -695,8 +696,9 @@ function buildSlotWeightProfilesWithGoaltender(
 function buildSlotWeightProfiles(
   disciplineId: OfficialDisciplineWeightId,
   selectedThemes: SlotRoleTheme[],
+  stand: MatrixStand,
 ) {
-  const baseWeights = getBaseWeightProfile(disciplineId);
+  const baseWeights = getBaseWeightProfile(disciplineId, stand);
   if (selectedThemes.length <= 1) {
     return [baseWeights];
   }
@@ -770,11 +772,12 @@ function resolveProfileAttribute(
 function buildGeneratedSlotRoles(
   disciplineId: OfficialDisciplineWeightId,
   requiredPlayers: number,
+  stand: MatrixStand,
 ) {
   const slotCount = clampNumber(Math.round(requiredPlayers), 0, MAX_SLOT_COUNT);
   const themes = resolveRoleThemesForSlotCount(disciplineId, slotCount);
-  const baseWeights = getBaseWeightProfile(disciplineId);
-  const slotProfiles = buildSlotWeightProfiles(disciplineId, themes);
+  const baseWeights = getBaseWeightProfile(disciplineId, stand);
+  const slotProfiles = buildSlotWeightProfiles(disciplineId, themes, stand);
 
   return themes.map((theme, index) => {
     const slotWeightProfile = slotProfiles[index] ?? baseWeights;
@@ -787,7 +790,11 @@ function buildGeneratedSlotRoles(
     return {
       roleId: `${disciplineId}-${slotCount}-${theme.roleId}`,
       label: theme.label,
-      description: theme.description,
+      // Matrix-Stand speed-tdm: Speed hat im Gewichtheben kein Gewicht mehr, Power uebernimmt (30.12.).
+      description:
+        stand === "speed-tdm" && disciplineId === "gewichtheben" && theme.roleId === "technicallift"
+          ? "Belohnt saubere Ausführung über Dexterity und Power."
+          : theme.description,
       majorPositiveAttribute,
       minorPositiveAttribute,
       strainAttribute,
@@ -984,11 +991,12 @@ export function resolveSlotRolesForDiscipline(
   disciplineId: string | null | undefined,
   disciplineName: string | null | undefined,
   requiredPlayers: number | null | undefined,
+  stand: MatrixStand,
 ): MatchdaySlotRoleDefinition[] {
   const slotCount = Math.max(Math.round(requiredPlayers ?? 0), 0);
   const officialDisciplineId = resolveOfficialDisciplineId(disciplineId, disciplineName);
   if (officialDisciplineId) {
-    return buildGeneratedSlotRoles(officialDisciplineId, slotCount);
+    return buildGeneratedSlotRoles(officialDisciplineId, slotCount, stand);
   }
 
   return Array.from({ length: slotCount }).map((_, index) => ({
@@ -1197,6 +1205,7 @@ const RIVALRY_RESOLVE_SCORE_DRAG_PER_UNIT = 1;
 export function calculateSideSlotRoleModifierBreakdown(input: {
   disciplineId: string;
   disciplineSide: "d1" | "d2";
+  matrixStand: MatrixStand;
   entries: Array<{ playerId: string; slotIndex: number }>;
   rosterPlayers: Array<{ id: string; attributeStats?: PlayerAttributeSheetStats | null }>;
   disciplineScores: Array<{ playerId: string; disciplineId: string; score: number }>;
@@ -1214,7 +1223,7 @@ export function calculateSideSlotRoleModifierBreakdown(input: {
     0,
   );
   const slotAnzahl = Math.max(input.requiredPlayers ?? 0, hoechsterBesetzterSlot + 1, input.entries.length);
-  const roles = resolveSlotRolesForDiscipline(input.disciplineId, input.disciplineId, slotAnzahl);
+  const roles = resolveSlotRolesForDiscipline(input.disciplineId, input.disciplineId, slotAnzahl, input.matrixStand);
   const scoreByPlayer = new Map(input.disciplineScores.map((entry) => [`${entry.playerId}::${entry.disciplineId}`, entry.score]));
   const rosterById = new Map(input.rosterPlayers.map((player) => [player.id, player]));
   const intensity = input.intensity ?? "normal";
@@ -1254,6 +1263,7 @@ export function calculateSideSlotRoleModifierBreakdown(input: {
 export function calculateSideSlotRoleModifierTotal(input: {
   disciplineId: string;
   disciplineSide: "d1" | "d2";
+  matrixStand: MatrixStand;
   entries: Array<{ playerId: string; slotIndex: number }>;
   rosterPlayers: Array<{ id: string; attributeStats?: PlayerAttributeSheetStats | null }>;
   disciplineScores: Array<{ playerId: string; disciplineId: string; score: number }>;

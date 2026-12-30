@@ -25,8 +25,8 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
         const wissen = stufe === 0 && n % 2 === 0 ? {} : attributWissenFuerStufe(stufe, playerId, "T-1");
         const ids = Object.keys(disziplinen);
         const wahr = ids.reduce((s, id) => s + disziplinen[id]!, 0) / ids.length;
-        const breiteOvr = ids.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id))), 0) / ids.length;
-        expect(spielerSpannen({ playerId, saat: "T-1", wissen, disziplinen }).ovr).toEqual(spanneUm(wahr, breiteOvr, { playerId, groesse: "ovr", saat: "T-1" }));
+        const breiteOvr = ids.reduce((s, id) => s + spannenBreite("eignung", unsicherheitsAnteil(wissen, resolveDisciplineWeightProfile(id, "alt"))), 0) / ids.length;
+        expect(spielerSpannen({ playerId, saat: "T-1", wissen, disziplinen, matrixStand: "alt" }).ovr).toEqual(spanneUm(wahr, breiteOvr, { playerId, groesse: "ovr", saat: "T-1" }));
       }
     }
   });
@@ -36,7 +36,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
       const playerId = `p${n}`;
       const wahr = (n * 7) % 101;
       for (let stufe = 0; stufe <= 5; stufe += 1) {
-        const s = disziplinSpanne({ playerId, saat: "t1", disziplinId: "tdm", wert: wahr, wissen: attributWissenFuerStufe(stufe, playerId, "t1") });
+        const s = disziplinSpanne({ playerId, saat: "t1", disziplinId: "tdm", wert: wahr, wissen: attributWissenFuerStufe(stufe, playerId, "t1"), matrixStand: "alt" });
         expect(s.von).toBeLessThanOrEqual(wahr);
         expect(s.bis).toBeGreaterThanOrEqual(wahr);
         expect(s.von).toBeGreaterThanOrEqual(0);
@@ -49,7 +49,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
       const playerId = `p${n}`;
       let vorher = { von: 0, bis: 1000 };
       for (let stufe = 0; stufe <= 5; stufe += 1) {
-        const s = disziplinSpanne({ playerId, disziplinId: "hockey", wert: 63.4, wissen: attributWissenFuerStufe(stufe, playerId) });
+        const s = disziplinSpanne({ playerId, disziplinId: "hockey", wert: 63.4, wissen: attributWissenFuerStufe(stufe, playerId), matrixStand: "alt" });
         expect(s.von).toBeGreaterThanOrEqual(vorher.von);
         expect(s.bis).toBeLessThanOrEqual(vorher.bis);
         vorher = s;
@@ -60,8 +60,8 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
 
   it("Power und Health bekannt: Disziplinen mit viel Gewicht darauf werden deutlich enger, andere kaum", () => {
     const wissen: AttributWissen = { power: "genau", health: "genau" };
-    const ohne = (id: string) => breite(disziplinSpanne({ playerId: "x", disziplinId: id, wert: 60, wissen: {} }));
-    const mit = (id: string) => breite(disziplinSpanne({ playerId: "x", disziplinId: id, wert: 60, wissen }));
+    const ohne = (id: string) => breite(disziplinSpanne({ playerId: "x", disziplinId: id, wert: 60, wissen: {}, matrixStand: "alt" }));
+    const mit = (id: string) => breite(disziplinSpanne({ playerId: "x", disziplinId: id, wert: 60, wissen, matrixStand: "alt" }));
     expect(ohne("gewichtheben")).toBeGreaterThanOrEqual(SCOUT_SPANNEN.eignung.ohneWissen);
     expect(mit("gewichtheben")).toBeLessThanOrEqual(ohne("gewichtheben") - 6);
     expect(mit("speed-schach")).toBeGreaterThan(ohne("speed-schach") - 4);
@@ -75,7 +75,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
         const playerId = `spieler-${n}`;
         const wissen = attributWissenFuerStufe(stufe, playerId, "t1");
         for (const disziplinId of officialDisciplineWeightOrder) {
-          const s = disziplinSpanne({ playerId, saat: "t1", disziplinId, wert: 50, wissen });
+          const s = disziplinSpanne({ playerId, saat: "t1", disziplinId, wert: 50, wissen, matrixStand: "alt" });
           if (s.exakt) continue;
           // Ganze Zahlen: der wahre Wert belegt eines von (Breite + 1) Feldern, anteilig auf die Zehntel verteilt.
           const felder = s.bis - s.von + 1;
@@ -108,7 +108,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
     let fehler = 0;
     for (let n = 0; n < 400; n += 1) {
       const mitten = officialDisciplineWeightOrder.map((disziplinId) => {
-        const s = disziplinSpanne({ playerId: `m${n}`, saat: "t1", disziplinId, wert: 50, wissen: {} });
+        const s = disziplinSpanne({ playerId: `m${n}`, saat: "t1", disziplinId, wert: 50, wissen: {}, matrixStand: "alt" });
         return (s.von + s.bis) / 2;
       });
       fehler += Math.abs(mitten.reduce((a, b) => a + b, 0) / mitten.length - 50);
@@ -130,8 +130,8 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
       potenzial: 66,
       achsen: { pow: { wert: 55, disziplinIds: ["tdm", "mini-dm", "gewichtheben", "breaking", "hockey"] } },
     };
-    const leer = spielerSpannen({ ...eingabe, wissen: {} });
-    const voll = spielerSpannen({ ...eingabe, wissen: Object.fromEntries(playerGeneratorAttributeKeys.map((a) => [a, "genau"])) });
+    const leer = spielerSpannen({ ...eingabe, wissen: {}, matrixStand: "alt" });
+    const voll = spielerSpannen({ ...eingabe, wissen: Object.fromEntries(playerGeneratorAttributeKeys.map((a) => [a, "genau"])), matrixStand: "alt" });
     expect(breite(leer.staerke!)).toBeGreaterThanOrEqual(SCOUT_SPANNEN.staerke.ohneWissen);
     expect(breite(voll.staerke!)).toBeLessThanOrEqual(SCOUT_SPANNEN.staerke.rest + 2);
     expect(breite(voll.potenzial!)).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
   });
 
   it("Werte über 100 bleiben in der Spanne", () => {
-    const s = disziplinSpanne({ playerId: "a", disziplinId: "tdm", wert: 112, wissen: {} });
+    const s = disziplinSpanne({ playerId: "a", disziplinId: "tdm", wert: 112, wissen: {}, matrixStand: "alt" });
     expect(s.von).toBeLessThanOrEqual(112);
     expect(s.bis).toBeGreaterThanOrEqual(112);
   });
@@ -154,7 +154,7 @@ describe("Scouting-Spannen aus Attribut-Wissen", () => {
     for (let n = 0; n < 200; n += 1) {
       const playerId = `p${n}`;
       for (const wahr of [97, 100, 2]) {
-        const s = disziplinSpanne({ playerId, disziplinId: "tdm", wert: wahr, wissen: {} });
+        const s = disziplinSpanne({ playerId, disziplinId: "tdm", wert: wahr, wissen: {}, matrixStand: "alt" });
         expect(s.bis).toBeLessThanOrEqual(SCOUT_SKALA_OBEN);
         expect(s.von).toBeGreaterThanOrEqual(0);
         expect(s.von).toBeLessThanOrEqual(wahr);
@@ -179,7 +179,7 @@ describe("Achsen als Schnitt der drei Attribute (Potenzial-Ansichten im Profil)"
           wissen: attributWissenFuerStufe(stufe, playerId),
           disziplinen: {},
           achsen: { pow: { wert: 100 - wahr, disziplinIds: ["tdm"] } },
-          attributAchsen: { pow: { wert: wahr, attribute } },
+          attributAchsen: { pow: { wert: wahr, attribute } }, matrixStand: "alt",
         }).attributAchsen.pow!;
         expect(spanne.von).toBeLessThanOrEqual(wahr);
         expect(spanne.bis).toBeGreaterThanOrEqual(wahr);

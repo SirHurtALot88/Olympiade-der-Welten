@@ -24,6 +24,7 @@ import {
   calculateRawDisciplineScore,
   mapRankToDisciplineStat,
 } from "@/lib/player-formulas/discipline-rating-engine";
+import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type SeasonEndFacilityPreviewLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
@@ -298,13 +299,14 @@ export function buildPreviewDisciplineRatingsFromAttributes(input: {
   player: Player;
   attributesAfter: PlayerGeneratorAttributes | null;
   leaguePlayers?: Player[];
+  matrixStand: MatrixStand;
 }) {
   if (!input.attributesAfter) {
     return input.player.disciplineRatings ?? {};
   }
 
   const leaguePlayers = input.leaguePlayers ?? [input.player];
-  const ratingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(leaguePlayers, {
+  const ratingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(leaguePlayers, input.matrixStand, {
     [input.player.id]: input.attributesAfter,
   });
   return ratingsByPlayerId.get(input.player.id) ?? input.player.disciplineRatings ?? {};
@@ -315,6 +317,7 @@ export function buildPreviewDisciplineRatings(input: {
   attribute: PlayerGeneratorAttributeName;
   attributeAfter: number | null;
   leaguePlayers?: Player[];
+  matrixStand: MatrixStand;
 }) {
   const attributesAfter =
     input.attributeAfter == null ? null : toGeneratorAttributes(input.player, { attribute: input.attribute, value: input.attributeAfter });
@@ -322,6 +325,7 @@ export function buildPreviewDisciplineRatings(input: {
     player: input.player,
     attributesAfter,
     leaguePlayers: input.leaguePlayers,
+    matrixStand: input.matrixStand,
   });
 }
 
@@ -559,7 +563,7 @@ export function buildSeasonEndProgressionPreview(input: {
   // per roster row was O(rosterSize x leagueSize). Instead we compute the no-override league baseline
   // once, and precompute per-discipline sorted baseline scores so a single-player attribute override
   // resolves that player's post-upgrade rank via a binary-search count (O(disciplines x log league)).
-  const leagueBaselineDisciplineRatings = buildLeagueDisciplineRatingsForPlayers(input.gameState.players);
+  const leagueBaselineDisciplineRatings = buildLeagueDisciplineRatingsForPlayers(input.gameState.players, matrixStandFuer(input.gameState));
   const baselineDisciplineScoresByPlayerId = new Map<string, Partial<Record<OfficialDisciplineWeightId, number>>>();
   const sortedBaselineScoresByDiscipline = new Map<OfficialDisciplineWeightId, number[]>();
   for (const disciplineId of officialDisciplineWeightOrder) {
@@ -570,7 +574,7 @@ export function buildSeasonEndProgressionPreview(input: {
     if (!attributes) continue;
     const scores: Partial<Record<OfficialDisciplineWeightId, number>> = {};
     for (const disciplineId of officialDisciplineWeightOrder) {
-      const score = calculateRawDisciplineScore(attributes, disciplineId);
+      const score = calculateRawDisciplineScore(attributes, disciplineId, matrixStandFuer(input.gameState));
       if (score != null) {
         scores[disciplineId] = score;
         sortedBaselineScoresByDiscipline.get(disciplineId)!.push(score);
@@ -603,7 +607,7 @@ export function buildSeasonEndProgressionPreview(input: {
     const baselineScores = baselineDisciplineScoresByPlayerId.get(player.id);
     const ratings: Record<string, number> = {};
     for (const disciplineId of officialDisciplineWeightOrder) {
-      const targetScore = calculateRawDisciplineScore(attributesAfter, disciplineId);
+      const targetScore = calculateRawDisciplineScore(attributesAfter, disciplineId, matrixStandFuer(input.gameState));
       if (targetScore == null) continue;
       const sortedScores = sortedBaselineScoresByDiscipline.get(disciplineId) ?? [];
       let strictlyGreater = countStrictlyGreater(sortedScores, targetScore);

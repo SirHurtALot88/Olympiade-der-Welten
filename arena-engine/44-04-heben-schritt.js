@@ -488,6 +488,12 @@
       // dieser Zweig exakt das bisherige Ergebnis — SANDSACK_WEGC ist dann immer null.
       // Verletzungen und Begegnungen dieses Baus, gelesen bevor `M.zurueck()` neu aufbaut.
       const nachlese=buehneNachlese();
+      if(SEIL){
+        const S=SEIL, n=S.ereignisse.reduce((o,e)=>{const k=e.typ==="aktion"?e.was:e.typ; o[k]=(o[k]||0)+1; return o;},{});
+        const info={T:S.T, zuege:S.zuege.map(z=>({art:z.art, sieger:z.sieger, x:z.x, dauer:+(z.ende-z.von).toFixed(1)})), sieger:S.sieger, n};
+        M.zurueck(g);
+        return {disziplin:bd, seiten:S.punkte.slice(), boxscore, gewichthebenFormat:"seil", seilInfo:info, ...nachlese};
+      }
       if(SANDSACK_WEGC){
         const wegc=SANDSACK_WEGC;
         // DIE SCHICHT (29.11., Flag 10 bzw. Umschlag `gewichthebenFormat:"schicht"`): EIN MASS -- Team-Score = Silo-kg je Seite, Solo-Duelle =
@@ -544,6 +550,7 @@
       if(m==null){ GH_FORMAT_EXPLIZIT=null; if(GH_JE_SEITE_VORHER!=null){ BUEHNE_ART.gewichtheben.jeSeite=GH_JE_SEITE_VORHER; GH_JE_SEITE_VORHER=null; } }
       else if(m==="standard"||m==="hantel"||m==="aus")GH_FORMAT_EXPLIZIT="standard";
       else if(m==="schicht")GH_FORMAT_EXPLIZIT="schicht";
+      else if(m==="seil")GH_FORMAT_EXPLIZIT="seil";
       else if(typeof m==="object"){
         GH_FORMAT_EXPLIZIT="schicht"; if(m.wertung==="team"||m.wertung==="solo")GH_WM_EXPLIZIT=m.wertung;
         // `jeSeite`: Kadergroesse der Anzeige (Sichtpruefung), null/Aufruf mit null stellt sie zurueck.

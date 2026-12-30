@@ -1,3 +1,4 @@
+import { eingriffeRegelFuer } from "@/lib/resolve/eingriffe-regel";
 import type { ArenaVerletzungsPlan } from "@/lib/verletzung/verletzungs-moment";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { spielerGroesse } from "@/lib/data/playerSizeData";
@@ -246,6 +247,8 @@ export function buildArenaTeam(
   const mitNeun = charakterNeunAktivFuer(gameState);
   // DIRTY SPORT (lib/resolve/dirty-sport.ts): Streitlust, Skrupel, Beistand und Frust lesen zusaetzlich Nervenstaerke, Fairness, Loyalitaet, Ehrgeiz, Fuehrung und Rampenlicht; ohne die Regel bleibt der Umschlag wie bisher.
   const mitDirtySport = dirtySportAktivFuer(gameState);
+  // Zurufe (30.12.): der Hoer-Wurf und das Naturell lesen mehr als die drei Charakterwerte
+  const mitEingriffe = eingriffeRegelFuer(gameState) === "neu";
   // FRUST (arena-engine/20-09): schlechte Moral platzt eher, der Kapitaen geht dazwischen.
   const mitFrust = frustAktivFuer(gameState);
   const moralVon = mitFrust ? new Map((gameState.playerMoraleState ?? []).map((m) => [m.playerId, m.morale])) : null;
@@ -264,9 +267,9 @@ export function buildArenaTeam(
       const bz = bezugsMap(beziehungen, playerId, spielerById);
       if (bz) arenaSpieler.bz = bz;
     }
-    if (mitCharakter || mitDirtySport) {
+    if (mitCharakter || mitDirtySport || mitEingriffe) {
       const w = berechnePersoenlichkeitsWerte(player);
-      arenaSpieler.cw = mitDirtySport || mitNeun ? { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG, NER: w.NER, FAI: w.FAI, LOY: w.LOY, EHR: w.EHR, FUE: w.FUE, RAM: w.RAM } : { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
+      arenaSpieler.cw = mitDirtySport || mitEingriffe || mitNeun ? { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG, NER: w.NER, FAI: w.FAI, LOY: w.LOY, EHR: w.EHR, FUE: w.FUE, RAM: w.RAM } : { TEA: w.TEA, PRO: w.PRO, AGG: w.AGG };
     }
     if (moralVon) {
       const moral = moralVon.get(playerId);

@@ -80,6 +80,9 @@ export function ligageldGesamt(mitte: number, platz: number, ligaGroesse: number
  */
 export const LIGAGELD_WERTUNG_GEWICHTE: readonly number[] = [5, 4, 3, 2, 1];
 
+/** Stempel `tvLeistung` (30.12.): die laufende Saison (Stelle 0) zaehlt mit 10, also so viel wie die vier Vorjahre zusammen. */
+export const LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG: readonly number[] = [10, 4, 3, 2, 1];
+
 /**
  * Gesamtplatz ueber beide Ligen: Liga 1 Platz p zaehlt p, Liga 2 Platz p zaehlt (Groesse der Liga 1) + p (Chris 21.12.: „ein Platz in Liga 2 zaehlt als 20 plus Platz“).
  * Ein ungueltiger Platz (null, NaN, kleiner 1) ergibt `null` (Saison wird ausgelassen).
@@ -94,13 +97,13 @@ export function ligageldGesamtPlatz(liga: number, platz: number | null | undefin
  * Die Wertungszahl eines Klubs: gewichteter Mittelwert seiner Gesamtplaetze, juengste Saison zuerst (`null`/`undefined` = Saison ausgelassen). Kleiner ist besser.
  * `null` ohne eine einzige Saison.
  */
-export function ligageldWertungsZahl(gesamtplaetze: ReadonlyArray<number | null | undefined>): number | null {
+export function ligageldWertungsZahl(gesamtplaetze: ReadonlyArray<number | null | undefined>, gewichte: readonly number[] = LIGAGELD_WERTUNG_GEWICHTE): number | null {
   let summe = 0;
   let gewicht = 0;
-  for (let alter = 0; alter < LIGAGELD_WERTUNG_GEWICHTE.length && alter < gesamtplaetze.length; alter += 1) {
+  for (let alter = 0; alter < gewichte.length && alter < gesamtplaetze.length; alter += 1) {
     const p = gesamtplaetze[alter];
     if (typeof p !== "number" || !Number.isFinite(p)) continue;
-    const g = LIGAGELD_WERTUNG_GEWICHTE[alter]!;
+    const g = gewichte[alter]!;
     summe += g * p;
     gewicht += g;
   }

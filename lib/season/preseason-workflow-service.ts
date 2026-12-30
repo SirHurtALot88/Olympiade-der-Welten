@@ -107,6 +107,7 @@ import {
 import { getSeasonSponsorCashTotal, previewSponsorSettlement } from "@/lib/sponsor/sponsor-settlement-service";
 import type { PlayerGeneratorAttributeName, PlayerGeneratorAttributes } from "@/lib/data/olyDataTypes";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export const PRESEASON_NEXT_SEASON_SETUP_CONFIRM_TOKEN = "APPLY_PRESEASON_NEXT_SEASON_SETUP";
 
@@ -327,6 +328,7 @@ export function applySeasonBaselineProgression(
   // attributes at once (see comment above pendingByPlayerId for why this must not run per-player).
   const leagueRatingsByPlayerId = buildLeagueDisciplineRatingsWithAttributeOverrides(
     gameState.players,
+    matrixStandFuer(gameState),
     attributesAfterByPlayerId,
   );
 

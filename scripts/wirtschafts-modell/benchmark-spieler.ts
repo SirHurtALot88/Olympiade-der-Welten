@@ -28,9 +28,9 @@ const spieler = JSON.parse(fs.readFileSync("data/generated/oly-player-stats.json
 const mwJeRang = (mwTabelle as Array<{ rank: number; disciplineMarketValue: number }>).map((x) => x.disciplineMarketValue);
 
 // Grundlage: Ligaränge je Disziplin neu gerechnet (wie das Spiel am Saisonende), Rest der Liga bleibt stehen
-const grund = buildLeagueDisciplineRatingsWithAttributeOverrides(spieler as never, {});
+const grund = buildLeagueDisciplineRatingsWithAttributeOverrides(spieler as never, "alt", {});
 const stat = new Map(spieler.map((p) => [p.id, grund.get(p.id) ?? p.disciplineRatings] as const));
-const ctx = buildLeagueRankContext(spieler as never)!;
+const ctx = buildLeagueRankContext(spieler as never, "alt")!;
 const sortiert: Record<string, number[]> = {};
 for (const d of officialDisciplineWeightOrder) sortiert[d] = spieler.map((p) => stat.get(p.id)![d] ?? -1).sort((a, b) => b - a);
 const zaehleGroesser = (liste: number[], x: number) => { let lo = 0; let hi = liste.length; while (lo < hi) { const m = (lo + hi) >>> 1; if (liste[m]! > x) lo = m + 1; else hi = m; } return lo; };

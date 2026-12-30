@@ -708,6 +708,7 @@
       const ziel=zfIsoLaeuferZiel(fok);
       if(k.id==null||!LAEUFER.some(o=>o.id===k.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; }
       if(fok.id!==k.id&&zfSwJubelAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund=fok.n+" gewinnt die Etappe"; }   // 64-11: sofort auf den jubelnden Sieger, sonst ist der Jubel vorbei, bevor die Schnittsperre faellt
+      if(fok.id!==k.id&&bahnFokusAuto&&zfZwSzeneAuf(fok.id)){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; k.grund="Zuruf an "+fok.n; }
       if(fok.id!==k.id&&bahnFokusAuto&&zfSwEinbruchAuf(fok.id)&&rennT-k.cutSeit>=1.0){ k.id=fok.id; k.x=ziel[0]; k.y=ziel[1]; k.cutSeit=rennT; k.cutBis=null; k.ansage=""; k.einstellung="Schnitt"; }   // 64-11: die kurze Einbruch-Szene (3 s) wartet nicht auf die Vorankuendigung
       if(fok.id!==k.id){
         const altU=LAEUFER.find(o=>o.id===k.id), alt=altU?zfIsoLaeuferZiel(altU):[k.x,k.y];

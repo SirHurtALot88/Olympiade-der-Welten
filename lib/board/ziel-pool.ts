@@ -114,6 +114,17 @@ type Farbe = keyof typeof FARBE_NAME;
 /** `currentValue` eines Sponsorziels ohne Sponsorziel im Vertrag: die Anzeige zeigt „keine Wirkung“ und zählt es nicht mit. */
 export const SPONSOR_ZIEL_OHNE_STAND = "ohne Ziel";
 
+/** Die Vertragsziele, die als eigenes Sponsorziel zaehlen (ohne optionale und Basis-Zeilen). */
+function echteSponsorZiele<T extends { source?: string | null; optional?: boolean | null; objectiveId?: string }>(ziele: readonly T[]): T[] {
+  return ziele.filter((z) => z.source === "sponsor_v2_contract" && !z.optional && !/-base\b|_base\b/.test(z.objectiveId ?? ""));
+}
+
+/** Ist ein Vertrag unterschrieben, der gar kein Sponsorziel stellt? Dann bringt und kostet das Vorstandsziel nichts. */
+export function sponsorVertragOhneZiel(gameState: GameState, teamId: string, sponsorZiele: readonly { source?: string | null; optional?: boolean | null; objectiveId?: string }[]): boolean {
+  if (!getTeamSponsorContract(gameState, teamId) || sponsorStand(gameState, teamId)) return false;
+  return echteSponsorZiele(sponsorZiele).length === 0;
+}
+
 export function zielPoolKeyVon(z: Pick<TeamSeasonObjectiveRecord, "objectiveId">): ZielPoolKey | null {
   const id = z.objectiveId;
   if (id === "expectation-rank") return "erwartung";
@@ -555,7 +566,7 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
           status: z.kaderOffen || vorStart ? "open" : endStatus(erreicht, offen),
         };
       }
-      const echte = sponsorZiele.filter((z) => z.source === "sponsor_v2_contract" && !z.optional && !/-base\b|_base\b/.test(z.objectiveId));
+      const echte = echteSponsorZiele(sponsorZiele);
       const soll = Math.max(1, Math.ceil(echte.length / 2));
       const ist = echte.filter((z) => z.status === "completed").length;
       // Unterschrieben, aber der Vertrag stellt kein Ziel (Sicher, Werbepartner, lokale Marke): das ist nicht „kein Sponsor“.

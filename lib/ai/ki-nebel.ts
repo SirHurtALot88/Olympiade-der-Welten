@@ -37,6 +37,7 @@ import { SCOUT_ACHSEN_DISZIPLINEN, scoutAttributWissenFuer } from "@/lib/scoutin
 import { attributWissenFuerAnteil, scoutStufeAusWissen, spanneMitte, spielerSpannen, type AttributWissen, type SpannenAchse } from "@/lib/scouting/scout-spanne";
 import { scoutDuellSicherheiten } from "@/lib/scouting/scout-duell-wissen";
 import { scoutEhemaligenStufen, scoutRecordSicherheit, scoutWissenAktivFuer } from "@/lib/scouting/scout-wissen";
+import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 /** Vielfaches der Scouting-Amplituden des Marktes. Begründung und Messung: docs/design/ki-nebel-21-11.md. */
 export const KI_NEBEL_STAERKE_STANDARD = 1;
@@ -121,6 +122,7 @@ export type KiSichtKontext = {
 export type KiSpannenKontext = {
   /** Lage-Saat der Spannen: dieselbe wie beim Menschen an der Stelle dieses Teams (Team-Id mit der Saat des Spiels). */
   saat: string;
+  matrixStand: MatrixStand;
   achsenDisziplinen: Record<SpannenAchse, string[]>;
   /** Attribut-Wissen des Teams ueber den Spieler (dieselbe Quelle wie beim Menschen) und ein Schluessel dafuer (Zwischenspeicher). */
   wissen: (playerId: string) => { wissen: () => AttributWissen; schluessel: string };
@@ -135,6 +137,7 @@ function baueKiSpannen(gameState: GameState, teamId: string, kraftProzent: Reado
   return {
     saat,
     achsenDisziplinen,
+    matrixStand: matrixStandFuer(gameState),
     wissen(playerId) {
       if (!kraftProzent) {
         const wissen = scoutAttributWissenFuer(gameState, teamId, playerId);
@@ -261,6 +264,7 @@ function kiSichtAusSpannen(
     saat: spannen.saat,
     wissen: wissen(),
     ohneOvr: true,
+    matrixStand: spannen.matrixStand,
     disziplinen,
     potenzial: wahresPotenzial != null && wahresPotenzial > 0 ? wahresPotenzial : null,
     achsen: achsenWerte,

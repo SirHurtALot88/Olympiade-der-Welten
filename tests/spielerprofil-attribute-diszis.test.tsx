@@ -34,7 +34,7 @@ function rang(ueber: Partial<DisziplinRang>): DisziplinRang {
 function modell(d: PlayerDetailDrawerData, vertragslos = false, nebel = false): SpielerprofilModell {
   const ids = d.disciplineValues.map((zeile) => zeile.id);
   const werte = Object.fromEntries(ATTRIBUTE.map((key) => [key, 60]));
-  const experte = ids.slice(0, 6).map((id, i) => ({ disziplinId: id, label: id, achse: "men" as const, wert: 80 - i, weg: bestimmeWeg(id, werte) }));
+  const experte = ids.slice(0, 6).map((id, i) => ({ disziplinId: id, label: id, achse: "men" as const, wert: 80 - i, weg: bestimmeWeg(id, werte, "alt") }));
   const disziplinen = new Map(
     ids.map(
       (id, i) =>

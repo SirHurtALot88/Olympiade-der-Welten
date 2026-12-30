@@ -77,6 +77,7 @@ import {
 import { klassenPrognose, type KlassenPrognose } from "@/lib/training/klassen-saisonwechsel";
 import { FATIGUE_LOAD_BY_MODE, getTrainingSetpointsJeSpieltag } from "@/lib/training/training-mode-presentation";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /* ------------------------------------------------------------------ Stationen der Halle */
 
@@ -284,7 +285,7 @@ export function baueTrainingZeilen(input: {
       player,
       saison ? { training: saison.training, grund: saison.grund, leistung: saison.leistung, abbau: saison.abbau } : null,
     );
-    const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel) : [];
+    const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel, matrixStandFuer(gameState)) : [];
     const verletzt = ausfall.has(row.player.id);
     // Stärke und Potenzial auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`); die Faktoren rechnen weiter wie gebucht.
     const anzeige = potenzialAnzeigeFuer(gameState, row.player.id);
@@ -838,7 +839,7 @@ export function baueDisziplinKarten(input: {
     const eignung = ich?.disciplineRatings?.[id];
     const wert = typeof eignung === "number" && Number.isFinite(eignung) ? eignung : null;
     const besser = wert == null ? 0 : kader.filter((p) => p.id !== playerId && (p.disciplineRatings?.[id] ?? 0) > wert).length;
-    const top = schwersteMatrixAttribute(id, 3);
+    const top = schwersteMatrixAttribute(id, matrixStandFuer(gameState), 3);
     return {
       disziplinId: id,
       label: officialDisciplineWeightLabels[id],
@@ -846,7 +847,7 @@ export function baueDisziplinKarten(input: {
       plaetze: kontext.slotsJeDisziplin.get(id) ?? null,
       offen: kontext.offeneAuftritte.get(id) ?? 0,
       kaderRang: wert == null ? null : besser + 1,
-      wege: wegeFuerDisziplin(id).map((w, index) => ({
+      wege: wegeFuerDisziplin(id, matrixStandFuer(gameState)).map((w, index) => ({
         weg: w.weg,
         art: w.art,
         hauptAttribut: w.hauptAttribut,

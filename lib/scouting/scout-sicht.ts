@@ -18,6 +18,7 @@ import { scoutKraftProzent, scoutKraftWissen } from "@/lib/scouting/scout-kraft"
 import { scoutEhemaligenStufe } from "@/lib/scouting/scout-wissen";
 import { attributSpanne, attributWissenFuerAnteil, spannenBreite, spanneUm, spielerSpannen, scoutStufeAusWissen, unsicherheitsAnteil, SCOUT_STUFE_AB, type AttributWissen, type SpannenAchse, type Spanne, type SpielerSpannen } from "@/lib/scouting/scout-spanne";
 import { getEffectiveRevealConfidence } from "@/lib/scouting/scouting-reveal-state";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * Ob auch die vier Bereichswerte POW/SPE/MEN/SOC fremder Spieler als Spanne erscheinen. Chris, 22.12.: „ja bei fremden auch als spanne, sonst
@@ -87,7 +88,7 @@ export function scoutSichtFuer(
   const attributAchsen = Object.fromEntries(
     (Object.keys(SCOUT_ACHSEN_DISZIPLINEN) as SpannenAchse[]).map((achse) => [achse, { wert: attributSchnitt(player, achse) ?? player.coreStats?.[achse] ?? null, attribute: ACHSEN_ATTRIBUTE[achse] }]),
   );
-  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen, disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
+  return { stufe, wissen, ...spielerSpannen({ playerId: player.id, saat: mitSpannenSaat(gameState, teamId), wissen, matrixStand: matrixStandFuer(gameState), disziplinen, staerke: angaben.staerke, potenzial: angaben.potenzial, achsen, attributAchsen }) };
 }
 
 /** Spannen für eine Liste (Transfermarkt, Scouting): dieselbe Rechnung wie im Profil, dazu die Spannen der bekannten Attribute. */

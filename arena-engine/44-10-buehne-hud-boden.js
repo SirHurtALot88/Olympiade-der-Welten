@@ -181,6 +181,9 @@
       const restSek=done?BB().rundenN*60:wettessenRestSek(BB());
       document.getElementById("clock").textContent=
         Math.floor(restSek/60)+":"+String(Math.floor(restSek%60)).padStart(2,"0");
+    } else if(BB().heben&&SEIL){
+      const rest=Math.ceil(Math.max(0,SEIL.T-SEIL.t)-1e-9);
+      document.getElementById("clock").textContent=Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0");
     } else if(BB().heben&&SANDSACK_PAR_SZENE){
       // WEG C PARALLEL (Stufe 3): die Schichtuhr zaehlt die verbleibende Zeit bis zur Hupe.
       const sz=SANDSACK_PAR_SZENE, tau=sspTau(sz), rest=done?0:(tau<0?sz.T:Math.max(0,sz.T-tau));
@@ -346,6 +349,8 @@
       // Chris' Entscheidung (Task #74): Silo-kg, nicht Arbeitswert.
       // DIE SCHICHT (29.11.): Stand im gewaehlten Mass (Team-Score = Silo-kg, Solo-Duelle = Slot gegen Slot), wie Banner und Buchung.
       document.getElementById("score").textContent=ghSchichtStand(done?Infinity:Math.max(0,sspTau(SANDSACK_PAR_SZENE))).text;
+    } else if(BB().heben&&SEIL){
+      const z=seilStand(); document.getElementById("score").textContent=z[0]+" : "+z[1];
     } else if(BB().heben){
       // Der Punktestand zaehlt GEWONNENE DUELLE, wie Chris es wollte — bei sechs Slots
       // also bis 6:0, und ein 3:3 ist moeglich. Entschieden wird es dann ueber die

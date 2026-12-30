@@ -101,7 +101,7 @@ describe("Ausrichtung: eine Zeile = ein Slot", () => {
       });
       const tafel = baueVorstellungsTafel({ gameState: gs, teamIds: ["a", "b"], ownTeamId: "a", disciplineId: "hockey", matchdayId: MD, art: "duell" });
       expect(tafel.k).toBe(k);
-      expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("hockey", null, k).map((r) => rollenName(r.label)));
+      expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("hockey", null, k, "alt").map((r) => rollenName(r.label)));
       expect(tafel.teams.every((t) => t.zellen.length === k)).toBe(true);
     }
   });
@@ -148,7 +148,7 @@ describe("Vierergruppe (Pod)", () => {
     const tafel = baueVorstellungsTafel({ gameState: gs, teamIds: ["b", "c", "a", "d"], ownTeamId: "a", disciplineId: "battlefield", matchdayId: MD, art: "pod" });
     expect(tafel.teams.map((t) => t.teamId)).toEqual(["a", "b", "c", "d"]);
     expect(tafel.k).toBe(5);
-    expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("battlefield", null, 5).map((r) => rollenName(r.label)));
+    expect(tafel.slots.map((s) => s.label)).toEqual(resolveSlotRolesForDiscipline("battlefield", null, 5, "alt").map((r) => rollenName(r.label)));
     tafel.teams.forEach((t) => expect(t.zellen).toHaveLength(5));
     expect(tafel.teams[3]!.zellen[3]).toBeNull();
     expect(tafel.teams[3]!.zellen[4]?.name).toBe("D4");
@@ -176,7 +176,7 @@ describe("Aktives Team kommt aus ownTeamId, nie fest", () => {
 });
 
 describe("Gegner: exakt, roh + Slot-Bonus, ohne Tagesmodifikatoren; Formkarte verdeckt", () => {
-  const rolle = resolveSlotRolesForDiscipline("hockey", null, 2)[0]!;
+  const rolle = resolveSlotRolesForDiscipline("hockey", null, 2, "alt")[0]!;
   const gegnerBogen = bogen(40, { power: 40, torment: 30 });
   const gs = bauSpielstand({
     teams: {
@@ -300,7 +300,7 @@ describe("Verletzte nie in einer Zelle", () => {
 
 describe("Slot-Bonus und Feldplan", () => {
   it("eignungImSlot: roh + Slot-Bonus, gerundet; ohne gespeicherten Wert Rueckfall auf das Grundprofil", () => {
-    const rolle = resolveSlotRolesForDiscipline("hockey", null, 6)[0]!;
+    const rolle = resolveSlotRolesForDiscipline("hockey", null, 6, "alt")[0]!;
     const stats = bogen(40, { power: 40 }) as never;
     const mit = eignungImSlot({ disciplineId: "hockey", player: { disciplineRatings: { hockey: 60 } } as never, stats, role: rolle });
     expect(mit.roh).toBe(60);
@@ -312,7 +312,7 @@ describe("Slot-Bonus und Feldplan", () => {
   it("Football rechnet den Slot-Bonus mit der Motor-Skala 0,35 (Drift-Wacht gegen battle-mode.engine.js)", () => {
     const motor = readFileSync(path.join(process.cwd(), "public/mockups/battle-mode.engine.js"), "utf8");
     expect(motor).toContain(`FOOTBALL_SLOT_AUFSCHLAG_SKALA=${VORSTELLUNG_FOOTBALL_SLOT_SKALA}`);
-    const rolle = resolveSlotRolesForDiscipline("football", null, 6)[0]!;
+    const rolle = resolveSlotRolesForDiscipline("football", null, 6, "alt")[0]!;
     const stats = bogen(40, { power: 50, speed: -30 }) as never;
     const voll = berechneSlotAufschlag(rolle, stats, 1)!;
     const football = eignungImSlot({ disciplineId: "football", player: { disciplineRatings: { football: 50 } } as never, stats, role: rolle });

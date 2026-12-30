@@ -15,6 +15,7 @@ import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { disziplinAttribute, duellKontakt, oeffneScoutMappe, schreibeScoutEintraege, type ScoutMappe } from "@/lib/scouting/scout-kraft";
 import { SCOUT_DUELL_GEWINN, SCOUT_DUELL_JE_TEAM_MAX, SCOUT_DUELL_MAX, SCOUT_WISSENSSTUFE } from "@/lib/scouting/scout-auftrag-tabelle";
 import { scoutWissenVerlorenStufen } from "@/lib/scouting/scout-wissen";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 type DuellEintrag = [number, number, number];
 
@@ -129,7 +130,7 @@ function lerneKraftAusDuellen(gameState: GameState, matchdayId: string, paarunge
     let team = einsaetze.get(leistung.teamId);
     if (!team) einsaetze.set(leistung.teamId, (team = new Map()));
     const bisher = team.get(leistung.playerId) ?? [];
-    team.set(leistung.playerId, [...bisher, ...disziplinAttribute(leistung.disciplineId).filter((a) => !bisher.includes(a))]);
+    team.set(leistung.playerId, [...bisher, ...disziplinAttribute(leistung.disciplineId, matrixStandFuer(gameState)).filter((a) => !bisher.includes(a))]);
   }
   const mappen = new Map<string, ScoutMappe>();
   const lerne = (lernerId: string, gegnerId: string) => {

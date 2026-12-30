@@ -223,6 +223,7 @@ export type TeamWriteAction =
   | "ansprache"
   | "reise"
   | "ansage"
+  | "zuruf"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"
   /** Winterpause: Bahnen merken, zurueckstellen, Anfragen an die KI geben (27.12., /api/winterpause). */

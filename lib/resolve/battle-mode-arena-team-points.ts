@@ -446,7 +446,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   /** PP-Skala dieser Saison (`ppSkalaModus(gameState)`, lib/resolve/pp-skala.ts); "aus" = Kurve bis 5,5. */
   ppSkala: PpSkalaModus = "aus",
   /** Regel dieses Spieltags (Hockey-Torwart bzw. Basketball-Puste); "alt" -> alte Torwart-Referenz bzw. alte Anker (gezeigt = gebucht). */
-  regel: "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "goalline" | "spielzeitAlt" = "neu",
+  regel: "alt" | "neu" | "defense" | "rang" | "rollen" | "shootout" | "dreier" | "schicht" | "seil" | "goalline" | "spielzeitAlt" = "neu",
   /** PP-Tagesanker dieses Spieltags (`ppTagesankerFuer(gameState, matchdayId)`, Saison-Stempel): ungedeckelt rechnen, dann ueber alle Spieler verteilen. */
   tagesanker: boolean = false,
   /** Nur mit Tagesanker: bekommt die C2-PP vor dem Anker (E1 liest sie, nicht die gebuchten PP). */
@@ -852,8 +852,8 @@ export async function runBattleModeArenaMatchday(
         ? // FORMAT-VARIANTEN (30.11.): Goal-Line-Stand -> eigene Referenz (`feldgroessenGoalline`) und Anker (`footballGoalline`).
           "goalline"
         : disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(gameState, matchdayId)
-        ? // FORMAT-VARIANTEN (29.11.): Sandsack-Schicht -> eigene Referenz (`feldgroessenSchicht`) und Anker (`gewichthebenSchicht`).
-          "schicht"
+        ? // FORMAT-VARIANTEN (29.11.): Sandsack-Schicht bzw. Tauziehen -> eigene Referenz und eigene Anker je Format.
+          gewichthebenFormatVarianteFuer(gameState, matchdayId)!
         : disciplineId === "gewichtheben" && spielzeitAnkerVariante(gameState, "gewichtheben") === "spielzeitAlt"
         ? // SPIELZEIT-REGEL (30.11.): drei Versuche je Uebung -> die Anker davor (`gewichthebenSpielzeitAlt`).
           "spielzeitAlt"

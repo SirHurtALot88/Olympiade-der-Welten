@@ -25,6 +25,7 @@ import {
 import { baueSaisonStartAttribute } from "@/lib/training/saison-start-attribute";
 import { prognostiziereSaisonEntwicklung } from "@/lib/training/saison-entwicklung-prognose";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type DisziplinTrainingsPrognoseZeile = {
   disziplinId: string;
@@ -150,14 +151,14 @@ export function prognostiziereDisziplinTraining(input: {
     : attributeVon(player)!;
   // Bezugspunkt ist der gespeicherte Wert (wie die Plan-Kacheln); das Delta kommt exakt aus der Engine, sobald die
   // ganze Liga im Speicher ist, sonst aus der Matrix-Rohsumme geschätzt (`eignung-aus-attributen.ts`).
-  const eignung = berechneEignungNachAttributen({ players: gameState.players, playerId: original.id, neueAttribute: projiziert });
+  const eignung = berechneEignungNachAttributen({ players: gameState.players, matrixStand: matrixStandFuer(gameState), playerId: original.id, neueAttribute: projiziert });
   if (!eignung) return null;
   const heute = eignung.heute;
   const nachher = eignung.nachher;
   // Saisonstart (21.12.): gleiche Rechnung mit den Attributen vor dem ersten gebuchten Spieltag, damit die Anzeige gebucht und Prognose auf einer Basis zeigt.
   const startRoh = baueSaisonStartAttribute(original, gameState);
   const startAttribute = startRoh ? ({ ...(original.attributeSheetStats as PlayerGeneratorAttributes), ...startRoh } as PlayerGeneratorAttributes) : null;
-  const startEignung = startAttribute ? berechneEignungNachAttributen({ players: gameState.players, playerId: original.id, neueAttribute: startAttribute }) : null;
+  const startEignung = startAttribute ? berechneEignungNachAttributen({ players: gameState.players, matrixStand: matrixStandFuer(gameState), playerId: original.id, neueAttribute: startAttribute }) : null;
   const zeilen: DisziplinTrainingsPrognoseZeile[] = Object.keys(heute).map((disziplinId) => {
     const h = heute[disziplinId] ?? 0;
     const p = nachher[disziplinId] ?? h;

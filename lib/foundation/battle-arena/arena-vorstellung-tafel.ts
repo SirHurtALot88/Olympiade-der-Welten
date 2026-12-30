@@ -36,6 +36,7 @@ import { kapitaensMomentText, type KapitaensMomentText } from "@/lib/morale/kapi
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * TAFEL DER ARENA-VORSTELLUNG (Rework 22.11., Mockup `public/mockups/arena-vorstellung-rework-22-11.html`,
@@ -364,7 +365,7 @@ export function baueVorstellungsTafel(input: {
   }
   const k = kopfzahlFuer(gameState, matchdayId, disciplineId, [...entwurfVon.values()]);
   const kopfSlotZahl = hasSlotCountSpecificRoles(disciplineId, null) ? k : undefined;
-  const rollen = resolveSlotRolesForDiscipline(disciplineId, null, k);
+  const rollen = resolveSlotRolesForDiscipline(disciplineId, null, k, matrixStandFuer(input.gameState));
   const formation = formationFuerSeite(disciplineId, k);
   const feldplanErlaubt = VORSTELLUNG_FELDPLAN_ARTEN.includes(formation.definition.feld) && !formation.rueckfall;
   const zeilenName = vorstellungZeilenName(disciplineId);

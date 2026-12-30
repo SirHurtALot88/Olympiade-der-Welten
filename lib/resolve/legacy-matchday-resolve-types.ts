@@ -255,7 +255,7 @@ export type DisciplineTeamResolvePreview = {
   /** WERTUNGSMODUS (28.11., lib/resolve/wertungs-modus.ts): Team-Score oder Solo-Duelle, nach dem diese Arena-Zeile gebucht ist. */
   wertungsModus?: "team" | "solo" | null;
   /** GEWICHTHEBEN (06.12.): "schicht" = Sandsack-Schicht (Silo-kg); fehlt = Hantel (Sinclair). Bestimmt die Einheit der Team-Summe. */
-  gewichthebenFormat?: "schicht" | null;
+  gewichthebenFormat?: "schicht" | "seil" | null;
   /**
    * Tasks #116/#118/#119/#126/#127 (Fechten/Showcase/Eiskunstlauf/Tennis/Schach
    * sequenziell+Reveal, Chris 13.10.): wie `arenaMatchSeed` nur gesetzt, wenn

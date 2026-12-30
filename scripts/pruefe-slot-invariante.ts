@@ -32,8 +32,8 @@ function pruefeDisziplinGroesse(disciplineId: OfficialDisciplineWeightId, groess
   // aus dem Override ab, also muss ihr Mittel auch wieder DORT landen. Gegen die Matrix zu
   // pruefen wuerde fuer Football eine Verletzung melden, wo genau das Gewollte passiert
   // (s. lib/player-generator/spiel-eignung-overrides.ts).
-  const matrix = resolveDisciplineWeightProfile(disciplineId);
-  const rollen = resolveSlotRolesForDiscipline(disciplineId, disciplineId, groesse);
+  const matrix = resolveDisciplineWeightProfile(disciplineId, "alt");
+  const rollen = resolveSlotRolesForDiscipline(disciplineId, disciplineId, groesse, "alt");
 
   if (rollen.length !== groesse) {
     throw new Error(`${disciplineId} @ ${groesse}: erwartete ${groesse} Rollen, bekam ${rollen.length}`);

@@ -75,7 +75,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - **Ziel: etwa 80 % je Disziplin in einer guten Fassung**, mit sichtbaren Aktionen, Anzeige und voll eingebunden.
 - **Alle Systeme wirken in jeder Disziplin**, auch gleich in ersten Fassungen neuer Disziplinen: Verletzungen passend zur Disziplin (im Bild, nicht erst danach), Freundschaft und Feindschaft, Charakter und Anweisungen. Alles nur bei echter Nähe.
 - **Die letzten 10 % kommen später:** Kommentare, Sprachaufnahmen und teure Animationen.
-- **Stand 30.12.:** Alle 20 haben eine neue isometrische Bühne und eine Anzeige; im Mittel rund die Hälfte des Ziels (29.12.: 52 %). Groß fehlen noch: Tauziehen (Gewichtheben), Wagen (Battlefield), Rundlauf (Tennis), Boulder-Halle (Climbing), Lebendschach, Football mit Graben und Korb, Casting (Showcase). Verletzungen im Bild, Freundschaften und Anweisungen fehlen in den meisten Disziplinen. Das Climbing-Format „Mauersturm“ (2 gegen 2 bis 6 gegen 6: ein Seil je Team, das andere Team verteidigt mit begrenztem Wurfvorrat und berät sich, Kletterer warnen, schirmen und helfen einander) ist gebaut als Rechnung, noch aus (`abnahme-arena.md`). Im Projektordner: `plan/disziplin-fassungen-30-12.md`.
+- **Stand 30.12.:** Alle 20 haben eine neue isometrische Bühne und eine Anzeige; im Mittel rund die Hälfte des Ziels (29.12.: 52 %). Tauziehen (Gewichtheben, drei Züge) gibt es in neuen Spielen. Groß fehlen noch: Wagen (Battlefield), Rundlauf (Tennis), Boulder-Halle (Climbing), Lebendschach, Football mit Graben und Korb, Casting (Showcase). Verletzungen im Bild, Freundschaften und Anweisungen fehlen in den meisten Disziplinen. Das Climbing-Format „Mauersturm“ (2 gegen 2 bis 6 gegen 6: ein Seil je Team, das andere Team verteidigt mit begrenztem Wurfvorrat und berät sich, Kletterer warnen, schirmen und helfen einander) ist gebaut als Rechnung, noch aus (`abnahme-arena.md`). Im Projektordner: `plan/disziplin-fassungen-30-12.md`.
 
 ## Arena als Sportübertragung
 
@@ -171,8 +171,8 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 ### Kader, Draft und Sponsor
 
 - **Vision:** Jedes neue Spiel anders; die Teams folgen ihrer Identität. Lücken und Teams ohne Star sind erlaubt. Kader **14 bis 16** (Chris, 24.12.).
-- **Heute:** Mindestkader **12**, höchstens 16 plus 2 Entwicklungsplätze bis 23; arme KI-Klubs bleiben nach dem Draft bei 14 bis 15. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird jeder Vertrag verhandelt (Laufzeit 1 bis 5), mit Wunschliste; die KI beachtet Alter und Apron. Gleichzeitiges Draften zu zweit ist zurückgestellt (Chris, 23.12.).
-- **Sponsoren** (neue Spiele, `sponsor-vertragsform.md`): etwa 60 % fest für alle, 30 % nach Marketing-Wert, 10 % Ziele, die auch Schwache schaffen können (Chris, 29.12.). Drei Angebotstypen (Sicher bzw. Förderer, Werbepartner, Zielsponsor) und eine kleine Stufe nach Vorjahresplatz. Die Sterne wirken nur noch zu einem Fünftel.
+- **Heute:** Mindestkader **12**, höchstens 16 plus 2 Entwicklungsplätze bis 23; arme KI-Klubs bleiben nach dem Draft bei 14 bis 15. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird jeder Vertrag verhandelt (Laufzeit 1 bis 5), mit Wunschliste; die KI beachtet Alter und Apron. Lässt ein Mensch seinen GM draften, bleiben rund 10 % des Transferbudgets für spätere Käufe frei, der Mindestkader geht vor (`draft-geld.md`, neue Spiele). Gleichzeitiges Draften zu zweit ist zurückgestellt (Chris, 23.12.).
+- **Sponsoren** (neue Spiele, `sponsor-vertragsform.md`): etwa 60 % fest für alle, 30 % nach Marketing-Wert, 10 % Ziele, die auch Schwache schaffen können (Chris, 29.12.). Drei Angebotstypen (Sicher bzw. Förderer, Werbepartner, Zielsponsor) und eine kleine Stufe nach Vorjahresplatz. Die Sterne zählen wieder mehr (Chris, 30.12.: „definitiv“): bei 22 C Basiswert rund 17 C mit 1 Stern und 28 C mit 5 Sternen (Stempel `sponsorSterneGewicht`).
 
 ### Transfers und Verhandlung
 
@@ -288,4 +288,3 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Offene Fragen** (Messrunde, Breaking, Wettessen, Eingreifen, Zufallsereignisse, mehr Risiko der KI in guten Jahren u. a.) stehen gesammelt in `plan/arbeitsliste-ab-26-12.md` im Projektordner.
 - Pflicht für 1.0 gegen Ausbau trennen: welche Punkte je Disziplin müssen sein, welche sind Kür (Maßstab oben).
 - KI-Schwierigkeitsgrade: Konzept freigegeben, Bau offen.
-- **Sponsor-Sterne:** Sie wirken nur noch zu einem Fünftel (Chris, 24.12., wollte „größere Unterschiede je nach 1-5 sterne“). Die Frage liegt bei Chris; bis zur Antwort gilt seine Vorgabe vom 29.12. (mehr nach Marketing-Wert).

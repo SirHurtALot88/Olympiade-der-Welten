@@ -48,6 +48,7 @@ import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score
 import type { MwAnzeige } from "@/lib/marktwert/marktwert-anzeige";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { scoutFundWissensStufe } from "@/lib/scouting/scout-auftraege";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type SpielerprofilModell = {
   gameState: GameState | null;
@@ -150,7 +151,7 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const form = rohForm && moralVerdeckt ? { ...rohForm, moral: null, moralPct: 0 } : rohForm;
     const moralGruende = gameState && !nebel && !moralVerdeckt ? moralUrsachen(gameState, data.playerId, data.teamId, 4).map((g) => ({ ...g, label: moralGrundText(g.id, g.label) })) : [];
     const marketability = gameState ? marketabilityFuerSpieler(gameState, betrachterTeamId, data.playerId, breite) : null;
-    const experte = bestimmeExperte(data, 6);
+    const experte = bestimmeExperte(data, 6, matrixStandFuer(gameState));
     const werte = attributWerteAusDaten(data);
     const beste = besteDisziplinId(data);
     const namen = new Map(data.disciplineValues.map((zeile) => [zeile.id, zeile.label] as const));

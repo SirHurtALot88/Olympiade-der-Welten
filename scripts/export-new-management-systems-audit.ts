@@ -447,7 +447,7 @@ function auditSlotRoles(issues: AuditIssue[]) {
 
   for (const disciplineId of officialDisciplineWeightOrder) {
     for (const slotCount of [2, 3, 4, 5, 6]) {
-      const roles = resolveSlotRolesForDiscipline(disciplineId, officialDisciplineWeightLabels[disciplineId], slotCount);
+      const roles = resolveSlotRolesForDiscipline(disciplineId, officialDisciplineWeightLabels[disciplineId], slotCount, "alt");
       totalRoleSets += 1;
       if (roles.length !== slotCount) {
         pushIssue(issues, "error", "slots", "slot_role_count_invalid", `${disciplineId}: ${roles.length}/${slotCount} Rollen.`);
@@ -488,7 +488,7 @@ function auditSlotRoles(issues: AuditIssue[]) {
     }
   }
 
-  const weightliftingRoles = resolveSlotRolesForDiscipline("gewichtheben", "Gewichtheben", 2);
+  const weightliftingRoles = resolveSlotRolesForDiscipline("gewichtheben", "Gewichtheben", 2, "alt");
   const normal = calculateMatchdayProjectedPreview({
     baseScore: 70,
     role: weightliftingRoles[0],
