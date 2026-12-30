@@ -571,5 +571,555 @@
   "erzeugt": "2026-12-16",
   "verwendung": "Funde auf dem Beweistisch",
   "nachbearbeitung": "unveraendert aus ispy-assets/final/deko_zettelstapel.png"
+ },
+ "horror_truhe.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed heavy grey stone sarcophagus with a carved skull on the lid and iron chains, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the heavy stone lid grinds slowly sideways and tilts off, pale green light and mist rise out of the open coffin, the stone box stays still",
+   "saat": 31201
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_truhe_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed heavy grey stone sarcophagus with a carved skull on the lid and iron chains, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the heavy stone lid grinds slowly sideways and tilts off, pale green light and mist rise out of the open coffin, the stone box stays still",
+   "saat": 31201
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_schreibtisch.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a gothic black stone altar table with an open ancient spell book, three dripping red candles and a small skull, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the pages of the book flip wildly, the book slides off and the candles topple over, papers scatter, the stone table stays still",
+   "saat": 31202
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_schreibtisch_durchsucht.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a gothic black stone altar table with an open ancient spell book, three dripping red candles and a small skull, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the pages of the book flip wildly, the book slides off and the candles topple over, papers scatter, the stone table stays still",
+   "saat": 31202
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_schrank.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall rusty iron cage with a closed barred door and a heavy padlock, bones inside, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the padlock falls off and the barred cage door swings wide open, the cage stays still",
+   "saat": 31203
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_schrank_auf.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall rusty iron cage with a closed barred door and a heavy padlock, bones inside, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the padlock falls off and the barred cage door swings wide open, the cage stays still",
+   "saat": 31203
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_stuhl.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+  "auftrag": {
+   "prompt": "a skeleton sitting slumped on a tall spiked black iron chair, chained at the wrists, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": null,
+   "saat": 31204
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_tor.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "only a tall closed black wrought iron double gate with sharp spikes between two narrow weathered dark stone pillars topped with skulls, the pillars end flat at the bottom, nothing in front, no grass, no plants, no paving, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two iron gate leaves bend, crack and swing wide open inward, the padlock breaks off, the stone pillars stay still",
+   "saat": 31305
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_tor_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "only a tall closed black wrought iron double gate with sharp spikes between two narrow weathered dark stone pillars topped with skulls, the pillars end flat at the bottom, nothing in front, no grass, no plants, no paving, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two iron gate leaves bend, crack and swing wide open inward, the padlock breaks off, the stone pillars stay still",
+   "saat": 31305
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "horror_tor_riss.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "only a tall closed black wrought iron double gate with sharp spikes between two narrow weathered dark stone pillars topped with skulls, the pillars end flat at the bottom, nothing in front, no grass, no plants, no paving, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two iron gate leaves bend, crack and swing wide open inward, the padlock breaks off, the stone pillars stay still",
+   "saat": 31305
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_truhe.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed aztec treasure casket of carved stone and gold plates with a golden sun face and turquoise inlays, on short legs, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the golden lid lifts and swings open, bright golden light and gold glitter rise out, the casket stays still",
+   "saat": 31211
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_truhe_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed aztec treasure casket of carved stone and gold plates with a golden sun face and turquoise inlays, on short legs, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the golden lid lifts and swings open, bright golden light and gold glitter rise out, the casket stays still",
+   "saat": 31211
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_schreibtisch.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a low aztec stone offering table with carved glyph tablets, an open folded codex scroll and a small jade figure, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the stone tablets slide off the table, the codex scroll unrolls and pieces scatter, the stone table stays still",
+   "saat": 31212
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_schreibtisch_durchsucht.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a low aztec stone offering table with carved glyph tablets, an open folded codex scroll and a small jade figure, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the stone tablets slide off the table, the codex scroll unrolls and pieces scatter, the stone table stays still",
+   "saat": 31212
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_schrank.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall upright round aztec calendar stone wheel with carved glyph rings mounted on a stone base, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the carved rings of the stone wheel rotate and a hidden compartment in the middle slides open with green jade glow, the base stays still",
+   "saat": 31213
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_schrank_auf.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall upright round aztec calendar stone wheel with carved glyph rings mounted on a stone base, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the carved rings of the stone wheel rotate and a hidden compartment in the middle slides open with green jade glow, the base stays still",
+   "saat": 31213
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_stuhl.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+  "auftrag": {
+   "prompt": "a large carved aztec stone head statue with a feather headdress and glowing amber eyes on a small stepped pedestal, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": null,
+   "saat": 31214
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_tor.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed aztec temple door slab with a carved feathered serpent, set in a short stepped stone arch with vines, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the heavy stone slab cracks and slides upward into the arch leaving a dark passage, dust falls, the arch stays still",
+   "saat": 31215
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_tor_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed aztec temple door slab with a carved feathered serpent, set in a short stepped stone arch with vines, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the heavy stone slab cracks and slides upward into the arch leaving a dark passage, dust falls, the arch stays still",
+   "saat": 31215
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "aztec_tor_riss.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed aztec temple door slab with a carved feathered serpent, set in a short stepped stone arch with vines, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the heavy stone slab cracks and slides upward into the arch leaving a dark passage, dust falls, the arch stays still",
+   "saat": 31215
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_truhe.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed golden jeweled reliquary shrine chest with a domed lid on a short dark marble plinth, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the domed golden lid swings open, bright white light and sparkles rise out, the plinth stays still",
+   "saat": 31401
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_truhe_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed golden jeweled reliquary shrine chest with a domed lid on a short dark marble plinth, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the domed golden lid swings open, bright white light and sparkles rise out, the plinth stays still",
+   "saat": 31401
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_schreibtisch.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a museum glass display case table with a dark wooden frame, ancient artifacts and a golden mask under the closed glass, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the glass lid bursts open, glass shards and the artifacts scatter, the wooden table stays still",
+   "saat": 31402
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_schreibtisch_durchsucht.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a museum glass display case table with a dark wooden frame, ancient artifacts and a golden mask under the closed glass, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the glass lid bursts open, glass shards and the artifacts scatter, the wooden table stays still",
+   "saat": 31402
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_schrank.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall closed museum glass cabinet with a brass frame holding old vases and relics, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the glass cabinet door swings wide open, the cabinet stays still",
+   "saat": 31403
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_schrank_auf.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall closed museum glass cabinet with a brass frame holding old vases and relics, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the glass cabinet door swings wide open, the cabinet stays still",
+   "saat": 31403
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_stuhl.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+  "auftrag": {
+   "prompt": "an empty full plate armor suit standing guard with a halberd on a small round marble pedestal, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": null,
+   "saat": 31404
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_tor.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed tall bronze museum double door with relief panels set in a short white marble arch with columns, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two bronze door leaves swing wide open inward showing a dark passage, the marble arch stays still",
+   "saat": 31405
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_tor_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed tall bronze museum double door with relief panels set in a short white marble arch with columns, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two bronze door leaves swing wide open inward showing a dark passage, the marble arch stays still",
+   "saat": 31405
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "museum_tor_riss.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed tall bronze museum double door with relief panels set in a short white marble arch with columns, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two bronze door leaves swing wide open inward showing a dark passage, the marble arch stays still",
+   "saat": 31405
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_truhe.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed heavy rusty old iron safe box with a round combination wheel, peeling paint, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the round wheel spins and the heavy safe door swings open, yellow light and banknotes spill out, the safe stays still",
+   "saat": 31501
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_truhe_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed heavy rusty old iron safe box with a round combination wheel, peeling paint, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the round wheel spins and the heavy safe door swings open, yellow light and banknotes spill out, the safe stays still",
+   "saat": 31501
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_schreibtisch.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "an old rusty metal control desk with a cracked green screen monitor, switches and loose cables, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the monitor flickers and sparks, cables snap loose and papers scatter, the metal desk stays still",
+   "saat": 31502
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_schreibtisch_durchsucht.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "an old rusty metal control desk with a cracked green screen monitor, switches and loose cables, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the monitor flickers and sparks, cables snap loose and papers scatter, the metal desk stays still",
+   "saat": 31502
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_schrank.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall closed rusty dented metal locker with vent slits and a padlock, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the padlock breaks off and the locker door swings wide open, the locker stays still",
+   "saat": 31503
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_schrank_auf.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall closed rusty dented metal locker with vent slits and a padlock, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the padlock breaks off and the locker door swings wide open, the locker stays still",
+   "saat": 31503
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_stuhl.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+  "auftrag": {
+   "prompt": "a broken mannequin sitting slumped in an old rusty wheelchair, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": null,
+   "saat": 31504
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_tor.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty steel bunker blast door with a wheel handle and faded yellow hazard stripes set in a short cracked concrete frame, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the wheel turns and the heavy steel door swings wide open leaving a dark passage, the concrete frame stays still",
+   "saat": 31505
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_tor_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty steel bunker blast door with a wheel handle and faded yellow hazard stripes set in a short cracked concrete frame, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the wheel turns and the heavy steel door swings wide open leaving a dark passage, the concrete frame stays still",
+   "saat": 31505
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "lostplace_tor_riss.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty steel bunker blast door with a wheel handle and faded yellow hazard stripes set in a short cracked concrete frame, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the wheel turns and the heavy steel door swings wide open leaving a dark passage, the concrete frame stays still",
+   "saat": 31505
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_truhe.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed mossy stone chest wrapped in thick roots with small glowing white flowers, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the roots pull back and the mossy stone lid lifts open, soft golden light and petals rise out, the stone chest stays still",
+   "saat": 31601
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_truhe_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed mossy stone chest wrapped in thick roots with small glowing white flowers, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the roots pull back and the mossy stone lid lifts open, soft golden light and petals rise out, the stone chest stays still",
+   "saat": 31601
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_schreibtisch.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a round mossy stone table with a bronze sundial, old scrolls and ivy, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the sundial topples, the scrolls unroll and leaves scatter, the stone table stays still",
+   "saat": 31602
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_schreibtisch_durchsucht.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a round mossy stone table with a bronze sundial, old scrolls and ivy, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the sundial topples, the scrolls unroll and leaves scatter, the stone table stays still",
+   "saat": 31602
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_schrank.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall thick hollow tree trunk with a small closed round wooden door and iron hinges, mushrooms on the bark, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the round wooden door swings wide open with green firefly glow inside, the tree trunk stays still",
+   "saat": 31603
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_schrank_auf.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a tall thick hollow tree trunk with a small closed round wooden door and iron hinges, mushrooms on the bark, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the round wooden door swings wide open with green firefly glow inside, the tree trunk stays still",
+   "saat": 31603
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_stuhl.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux",
+  "auftrag": {
+   "prompt": "a crouching moss covered stone gargoyle on a short cracked pillar, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": null,
+   "saat": 31604
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_tor.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty ornate garden gate overgrown with rose vines between two crumbling ivy covered stone pillars, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two gate leaves tear through the vines and swing wide open inward, the stone pillars stay still",
+   "saat": 31605
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_tor_offen.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty ornate garden gate overgrown with rose vines between two crumbling ivy covered stone pillars, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two gate leaves tear through the vines and swing wide open inward, the stone pillars stay still",
+   "saat": 31605
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
+ },
+ "ruinengarten_tor_riss.png": {
+  "paket": "PixelLab",
+  "quelle": "api.pixellab.ai /v2/create-image-pixflux + animate-pixminimax",
+  "auftrag": {
+   "prompt": "a closed rusty ornate garden gate overgrown with rose vines between two crumbling ivy covered stone pillars, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+   "bewegung": "the two gate leaves tear through the vines and swing wide open inward, the stone pillars stay still",
+   "saat": 31605
+  },
+  "datum": "2026-12-30",
+  "lizenz": "PixelLab-Abonnement, eigene Erzeugung fuer dieses Projekt"
  }
 }
