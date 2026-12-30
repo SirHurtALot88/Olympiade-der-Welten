@@ -9,4 +9,4 @@
 .vschaden th:first-child, .vschaden td:first-child { text-align: left; }
 .vschaden td.is-minus { color: #ff9a8f; }
 .vschaden td.is-plus { color: #8fe3a2; }
-.vschaden-attribut { display: inline-block; margin-left: 4px; color: #ff9a8f; font-weight: 700; cursor: help; }
+.vschaden-attribut { display: inline-block; margin-left: 4px; color: #ff9a8f; font-weight: 700; cursor: help; white-space: nowrap; }

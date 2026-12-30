@@ -99,6 +99,36 @@ describe("Folgeschaden buchen", () => {
     expect(alt.players[0]!.verletzungsSchaeden).toBeUndefined();
   });
 
+  it("Ausfall ueber das Saisonende: Schaden bleibt stehen, die Erholung beginnt in der neuen Saison", () => {
+    let gs = buche(stand([ereignis(id, { matchdayId: "md-5", unavailableUntil: "md-6", ueberhangSpieltage: 11 })]), "md-5");
+    const eintrag = gs.players[0]!.verletzungsSchaeden![0]!;
+    gs = buche(gs, "md-6"); // letzter Spieltag, er fehlt noch
+    const verletzt = speed(gs);
+    expect(verletzt).toBeCloseTo(60 - eintrag.verlust.speed!, 1);
+    // Saisonwechsel wie im Spiel: die Spieler wandern unveraendert mit, die neue Saison zaehlt wieder ab md-1.
+    gs = { ...gs, season: { ...gs.season, id: "season-2" }, seasonState: { ...gs.seasonState, seasonId: "season-2", injuryEvents: [] } } as GameState;
+    expect(speed(gs)).toBe(verletzt);
+    const neu = (md: string) => (gs = bucheVerletzungsSchadenNachSpieltag(gs, { saveId: "save", seasonId: "season-2", matchdayId: md }));
+    neu("md-1");
+    expect(speed(gs)).toBeGreaterThan(verletzt);
+    for (const md of ["md-2", "md-3"]) neu(md);
+    expect(speed(gs)).toBeCloseTo(60 - eintrag.verlust.speed! * (1 - eintrag.zurueckAnteil), 1);
+    expect(gs.players[0]!.verletzungsSchaeden![0]!.fertig?.seasonId).toBe("season-2");
+  });
+
+  it.each([
+    ["Verkauf", [{ playerId: "p1", teamId: "t2" }]],
+    ["Leihe", [{ playerId: "p1", teamId: "t2", leihe: { vonTeamId: "t1" } }]],
+    ["vertragslos", []],
+  ])("%s: Schaden und Erholung haengen am Spieler, nicht am Klub", (_fall, rosters) => {
+    let gs = buche(stand([ereignis(id)]), "md-1");
+    const eintrag = gs.players[0]!.verletzungsSchaeden![0]!;
+    gs = { ...gs, rosters } as unknown as GameState;
+    for (const md of TAGE.slice(1)) gs = buche(gs, md);
+    expect(speed(gs)).toBeCloseTo(60 - eintrag.verlust.speed! * (1 - eintrag.zurueckAnteil), 1);
+    expect(gs.players[0]!.verletzungsSchaeden![0]!.fertig).toBeDefined();
+  });
+
   it("Auslandsverletzung ab mittel kann kosten", () => {
     let getroffen = false;
     for (let tag = 1; tag <= 5 && !getroffen; tag += 1) {

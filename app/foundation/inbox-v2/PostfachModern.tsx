@@ -620,7 +620,7 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     });
   }
   // Verletzung: zusätzlich „Zum Profil“ (Chris 25.12.), hinten angehängt; die empfohlene Option bleibt vorn.
-  const verletzung = item.source === "player_health_injury" || item.source === VERLETZUNGS_SCHADEN_QUELLE || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");
+  const verletzung = item.source === "player_health_injury" || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");
   if (verletzung && item.playerId) {
     aktionen.push({ id: "zum-profil", label: "Zum Profil", detail: "Verletzung, Werte und Vertrag ansehen.", gilt: "Öffnet Seite", art: "profil" });
   }

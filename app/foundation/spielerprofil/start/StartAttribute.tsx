@@ -60,7 +60,7 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                         const weg = s.attribute.find((a) => a.attribut === attribut && a.heute > 0);
                         return weg ? (
                           <span key={s.id} className="vschaden-attribut" title={`${s.titel}: −${zahl(weg.heute, 1)} Punkte, ${zahl(weg.bleibt, 1)} bleiben`} data-testid="verletzung-attribut">
-                            ✚
+                            ✚ −{zahl(weg.heute, 0)}
                           </span>
                         ) : null;
                       })}
