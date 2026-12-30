@@ -1,6 +1,6 @@
 /**
  * CLIMBING "MAUERSTURM" (Rechnung, 30.12., docs/design/climbing-format-30-12.md, docs/regeln/abnahme-arena.md) -- Node-Motor, kein Chromium.
- * Je Teamgroesse 2..6: ein Seil je Team, jeder klettert UND verteidigt genau einmal, Wurfvorrat, Seil hoechstens 3 m, Kontakte nur bei Naehe,
+ * Je Teamgroesse 2..6: zwei Burgen gleichzeitig, ein Werfer je Burg beim Gegner, neutrale Schiris, Wurfvorrat, Seil hoechstens 3 m, Kontakte nur bei Naehe,
  * gleiche Saat = gleiches Ergebnis. Dazu Spiegel-Fairness (gleiche Kader auf beiden Seiten).
  */
 import { readFileSync } from "node:fs";
@@ -13,14 +13,14 @@ import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-moto
 
 type Spieler = { n: string; d: Record<string, number> };
 type Eintrag = {
-  t: number; phase: number; art: string; a: number; z: number; ax: number | null; ay: number | null; zx: number | null; zy: number | null;
+  t: number; burg: number; schiri?: boolean; art: string; a: number; z: number; ax: number | null; ay: number | null; zx: number | null; zy: number | null;
   abstand: number | null; b: number; waffe?: string; stand?: number[]; wx?: number; wy?: number; seite?: number; kletterer?: number[];
-  verteidiger?: number[]; vorrat?: Record<string, number>; flug?: number; radius?: number; hub?: number;
+  werfer?: number; schiris?: number[]; vorrat?: Record<string, number>; flug?: number; radius?: number; hub?: number;
 };
 type Messung = {
   zeit: number; dauern: number[]; seilMax: number; seiten: number[]; protokoll: Eintrag[];
-  phasen: { seite: number; seil: number; kletterer: string[]; verteidiger: string[] }[];
-  laeufer: { id: number; n: string; seite: number; seilNr: number; hoehe: number; wert: number; verletzt: boolean }[];
+  burgen: { seite: number; kletterer: string[]; werfer: string | null; schiris: number }[];
+  laeufer: { id: number; n: string; seite: number; seilNr: number; werfer: boolean; hoehe: number; wert: number; verletzt: boolean }[];
 };
 type Arena = {
   bahnFlags: (neu?: unknown) => Record<string, unknown>;
@@ -63,7 +63,9 @@ afterAll(() => kontext?.aufraeumen());
 const WAFFEN = ["stein", "oel", "fass", "bienen", "balken"];
 const abstandVon = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 /** Arten, die bei jeder Teamgroesse in 60 Spielen vorkommen muessen. */
-const HAEUFIG = ["durchgang", "rat", "wurf", "treffer", "vorbei", "warnung", "ausweichen", "schild", "raeuberleiter", "zug", "halt", "rast", "leiter", "ende"];
+const HAEUFIG = ["start", "rat", "wurf", "treffer", "vorbei", "ausweichen", "leiter", "rast", "ende"];
+/** Mit Seilpartner (ab 3 je Seite). */
+const HAEUFIG_SEIL = ["warnung", "schild", "raeuberleiter", "zug", "halt"];
 /** Seltene Arten: ueber alle Teamgroessen zusammen. */
 const SELTEN = ["oben", "zurueck", "zurueck_treffer", "abriss", "sturz", "verletzt", "kappen", "kappen_rot"];
 const gesehen = new Set<string>();
@@ -72,44 +74,56 @@ describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
   const heim = () => beste(familie[0].heim, k);
   const gast = () => beste(familie[0].gast, k);
 
-  it("Durchgangsplan: ein Seil je Team, jeder klettert und verteidigt genau einmal, hoechstens 50 s", () => {
+  it("zwei Burgen: je Seite ein Werfer beim Gegner, alle anderen klettern, ein Lauf von hoechstens 90 s", () => {
     const { m } = lauf(heim(), gast(), 4711);
-    expect(m.phasen.length).toBe(2);
-    expect(m.phasen.map((p) => p.seite)).toEqual([0, 1]);
+    expect(m.burgen.map((b) => b.seite)).toEqual([0, 1]);
     for (const seite of [0, 1]) {
       const namen = (seite === 0 ? heim() : gast()).map((p) => p.n).sort();
-      expect([...m.phasen[seite].kletterer].sort(), `klettert ${seite}`).toEqual(namen);
-      expect([...m.phasen[1 - seite].verteidiger].sort(), `verteidigt ${seite}`).toEqual(namen);
+      const eigene = [...m.burgen[seite].kletterer, m.burgen[1 - seite].werfer!].sort();
+      expect(eigene, `Seite ${seite}: klettert oder wirft`).toEqual(namen);
+      expect(m.burgen[seite].kletterer.length).toBe(k - 1);
+      expect(m.burgen[seite].schiris).toBe(k >= 5 ? 2 : k >= 3 ? 1 : 0);
     }
     expect(m.laeufer.length).toBe(2 * k);
-    expect(m.dauern.length).toBe(2);
-    for (const d of m.dauern) expect(d).toBeLessThanOrEqual(50.05);
+    expect(m.laeufer.filter((l) => l.werfer).map((l) => l.hoehe)).toEqual([0, 0]);
+    expect(m.dauern.length).toBe(1);
+    expect(m.dauern[0]).toBeLessThanOrEqual(90.05);
   });
 
-  it("Wurfvorrat: begrenzt, mit der Teamgroesse skaliert, nie ueberzogen", () => {
+  it("Schiris: beide Burgen bekommen zur selben Zeit denselben Wurf", () => {
+    for (let s = 0; s < 10; s += 1) {
+      const { m } = lauf(heim(), gast(), 300 + s * 7919);
+      const je = [0, 1].map((b) => m.protokoll.filter((e) => e.burg === b && e.art === "wurf" && e.schiri));
+      if (k === 2) {
+        expect(je[0].length + je[1].length).toBe(0);
+        continue;
+      }
+      const n = Math.min(je[0].length, je[1].length);
+      expect(n).toBeGreaterThan(0);
+      for (let i = 0; i < n; i += 1) expect([je[0][i].t, je[0][i].waffe]).toEqual([je[1][i].t, je[1][i].waffe]);
+    }
+  });
+
+  it("Wurfvorrat des Werfers: begrenzt, mit der Zahl der Kletterer skaliert, nie ueberzogen", () => {
     for (let s = 0; s < 20; s += 1) {
       const { m } = lauf(heim(), gast(), 200 + s * 7919);
-      for (const phase of [1, 2]) {
-        const start = m.protokoll.find((e) => e.phase === phase && e.art === "durchgang")!;
-        expect(start.vorrat).toEqual({ stein: 6 * k, oel: Math.ceil(k / 2), fass: Math.ceil(0.4 * k), bienen: Math.ceil(0.4 * k), balken: Math.ceil(0.4 * k) });
+      for (const burg of [0, 1]) {
+        const start = m.protokoll.find((e) => e.burg === burg && e.art === "start")!;
+        const c = k - 1;
+        expect(start.vorrat).toEqual({ stein: 12 + 2 * c, oel: 1 + Math.ceil(0.5 * c), fass: 1 + Math.ceil(0.4 * c), bienen: 1 + Math.ceil(0.4 * c), balken: 1 + Math.ceil(0.4 * c) });
         for (const w of WAFFEN) {
-          const wuerfe = m.protokoll.filter((e) => e.phase === phase && e.art === "wurf" && e.waffe === w).length;
-          expect(wuerfe, `${w} Phase ${phase}`).toBeLessThanOrEqual(start.vorrat![w]);
+          const wuerfe = m.protokoll.filter((e) => e.burg === burg && e.art === "wurf" && !e.schiri && e.waffe === w).length;
+          expect(wuerfe, `${w} Burg ${burg}`).toBeLessThanOrEqual(start.vorrat![w]);
         }
       }
     }
   });
 
-  it("Live-Stand: vor dem eigenen Klettern 0 m, auch wer oben verteidigt; letzter Stand = Endstand", () => {
+  it("Stand: Start 0:0, Ende = gebuchtes Ergebnis", () => {
     const { seiten, m } = lauf(heim(), gast(), 4711);
-    const staende = m.protokoll.filter((e) => e.art === "durchgang" || e.art === "ende");
-    expect(staende.length).toBe(m.phasen.length * 2);
-    expect(staende[0].stand).toEqual([0, 0]);
-    expect(staende[1].stand![1], "Gast hat im ersten Durchgang noch nicht geklettert").toBe(0);
-    expect(staende[2].stand![1], "Gast hat beim Start des zweiten Durchgangs noch nicht geklettert").toBe(0);
-    // Beim Start eines Durchgangs zaehlt genau, was beim Ende des vorigen stand.
-    for (let i = 2; i < staende.length; i += 2) expect(staende[i].stand).toEqual(staende[i - 1].stand);
-    expect(staende[staende.length - 1].stand).toEqual(seiten);
+    for (const e of m.protokoll.filter((x) => x.art === "start")) expect(e.stand).toEqual([0, 0]);
+    expect(m.protokoll[m.protokoll.length - 1].art).toBe("ende");
+    expect(m.protokoll[m.protokoll.length - 1].stand).toEqual(seiten);
   });
 
   it("Seil hoechstens 3 m, Kontakte nur bei echter Naehe, Antworten der Kletterer", () => {
@@ -124,11 +138,7 @@ describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
         expect(e.b, info).toBeTypeOf("number");
         if (e.art === "rat" || e.art === "wurf" || e.art === "treffer" || e.art === "vorbei") expect(WAFFEN, info).toContain(e.waffe);
         if (e.art === "wurf") {
-          // Zu zweit (oel, balken) nur mit Partner in <= 1,5 m; alle anderen ohne.
-          if (e.waffe === "oel" || e.waffe === "balken") {
-            expect(e.b, info).toBeGreaterThanOrEqual(0);
-            expect(e.abstand!, info).toBeLessThanOrEqual(1.501);
-          } else expect(e.b, info).toBe(-1);
+          expect(e.b, info).toBe(-1);
         }
         if (e.art === "treffer") {
           if (e.waffe === "balken") {
@@ -147,7 +157,7 @@ describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
           expect(Math.abs(e.ax! - e.zx!), info).toBeLessThanOrEqual(1.001);
         }
         if (e.art === "zurueck") {
-          expect(e.ay!, info).toBeGreaterThanOrEqual(10 - 0.001);
+          expect(e.ay!, info).toBeGreaterThanOrEqual(8 - 0.001);
           expect(Math.abs(e.ax! - e.zx!), info).toBeLessThanOrEqual(2.001);
         }
         if (e.art === "zurueck_treffer") expect(e.abstand!, info).toBeLessThanOrEqual(2.001);
@@ -162,7 +172,7 @@ describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
         if (e.art === "zug" || e.art === "halt" || e.art === "abriss") expect(abstandVon(e.ax!, e.ay!, e.zx!, e.zy!), info).toBeLessThanOrEqual(3.001);
       }
     }
-    expect(HAEUFIG.filter((a) => !arten.has(a))).toEqual([]);
+    expect([...HAEUFIG, ...(k > 2 ? HAEUFIG_SEIL : [])].filter((a) => !arten.has(a))).toEqual([]);
   }, 60_000);
 
   it("gleiche Saat = gleiches Ergebnis und Protokoll", () => {
