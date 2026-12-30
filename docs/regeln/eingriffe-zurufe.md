@@ -21,6 +21,17 @@ Konzept: `docs/design/eingriffe-im-spiel-16-12.md`. Gebaut am 30.12., angeschlos
 
 Straßen-Etappen: **Angriff!**, **Bleib im Feld!**, **Opfere dich!**, Haltung Für den Kapitän / Tempo machen / Freie Fahrt. Zeitfahr-Etappe: **Volles Risiko!** (schneller in Kurven, Abfahrten, auf Belag; Sturzgefahr bei schwachen Nerven).
 
+## Spürbare Folgen (Stempel `zurufWirkung`, 30.12.)
+
+Chris 30.12.: "hat das spürbar mal positive und mal negative auswirkungen?" Vorher änderten 16 von 165 gehörten Rufen die Zeit um mehr als 1 s.
+
+- Jeder Ruf hat eine passende Lage aus Kraft (im Vergleich zum Feld) und Rennstand. Passend: rund 8 s Gewinn bis ins Ziel, unpassend: rund 8 s Verlust (Tempofaktor auf den Rest, daher bei späten Rufen weniger).
+- Angriff: nicht unter Feld-Schnitt und nach 15 % der Strecke zahlt sich aus, müde oder zu früh: kurzer Antritt, dann Einbruch. Feld: Müde in der Gruppe tanken, Frische verbummeln. Opfern: Gewinn beim Kapitän, wenn Helfer Kraft hat und höchstens 10 m entfernt ist, sonst zahlt der Kapitän. Risiko: Nerven und Kraft, sonst Rutscher und Zeitverlust.
+- Je Fahrer und Etappe zählt nur ein Gewinn. Der Co-Trainer liegt in 40 % seiner Rufe daneben.
+- Am Knopf steht die Lage (Kraft, Feld-Schnitt, Abschnitt, Gruppe), nie das Urteil.
+- Nur neue Spiele (nur zusammen mit `eingriffeRegel`), Rückweg `OLY_ZURUF_WIRKUNG=alt`. Ohne Zuruf ändert sich nichts.
+- Messen: `window.__arena.zurufWirkungProbe(saat)` und `zurufWirkungQa(true|false|null)`.
+
 ## Die nächste Disziplin anschließen
 
 1. Neues Engine-Modul `arena-engine/…-<disziplin>-zurufe.js`, das `ZR_ANSCHLUSS["<id>"]={…}` setzt (Vorbild 61-12b: `aktiv, saat, abschnitt, uhr, figuren, befehle, haltungen, naturell, grund, wirke, ki, zeige` …), in `reihenfolge.json` eintragen.

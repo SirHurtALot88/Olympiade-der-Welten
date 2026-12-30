@@ -12,7 +12,7 @@ import "./arena-trainerbank.css";
  * `/api/arena/zurufe` genau der Eintrag, den der Motor zurueckgibt (gezeigt = gebucht). `speichern` = false: Probe im Arena-Reiter, zaehlt nicht.
  */
 type Ruf = { seite: number; e: number; t: number; art: "zuruf" | "haltung" | "uebernahme"; befehl: string; n?: string | null };
-type Figur = { n: string; kraft?: number; fertig?: boolean; raus?: boolean; befehle: Record<string, { hoert: string; grund: string | null }> };
+type Figur = { n: string; kraft?: number; lage?: string; fertig?: boolean; raus?: boolean; befehle: Record<string, { hoert: string; grund: string | null }> };
 type Seite = { seite: number; name: string; vorrat: number; sperreS: number; haltung: string; mensch: boolean; figuren: Figur[] };
 type Stand =
   | { an: false }
@@ -35,10 +35,10 @@ type Motor = {
 const motor = () => (window as unknown as { __arena?: Motor }).__arena;
 const BEFEHL_TASTEN = ["q", "w", "e", "r"];
 const ERKLAERUNG: Record<string, string> = {
-  angriff: "Der Fahrer tritt sofort an. Kostet viel Kraft; wer zu leer ist, kann nicht.",
-  feld: "Der Fahrer bleibt bis kurz vor Schluss im Feld: kein Angriff, keine Führungsarbeit, spart Kraft.",
-  opfern: "Der Fahrer arbeitet für den Kapitän, holt Lücken zu und verbraucht sich dabei.",
-  risiko: "Schneller in Kurven, Abfahrten und auf schlechtem Belag, mit Sturzgefahr bei schwachen Nerven.",
+  angriff: "Der Fahrer tritt sofort an. Mit Kraft zahlt es sich aus, müde oder gleich nach dem Start bricht er ein.",
+  feld: "Der Fahrer ruht sich in der Gruppe aus. Ein Müder tankt Kraft, ein Frischer verliert Zeit.",
+  opfern: "Der Fahrer arbeitet für den Kapitän. Das hilft nur, wenn er selbst Kraft hat und der Kapitän nah ist.",
+  risiko: "Alles auf eine Karte. Mit Nerven und Kraft schneller, sonst rutscht er und verliert Zeit.",
   kapitaen: "Alle fahren für den Kapitän (Grundeinstellung).",
   tempo: "Das Team drückt aufs Tempo und verbraucht mehr Kraft.",
   frei: "Jeder fährt für sich: mehr Angriffe, keine Führungsarbeit.",
@@ -216,6 +216,7 @@ export default function ArenaTrainerbank({
               </button>
             ))}
           </div>
+          {figur?.lage ? <div className="tb-lage">{figur.n}: Kraft {figur.kraft ?? 0} % · {figur.lage}</div> : null}
           <div className="tb-befehle">
             {Object.entries(stand.befehle).map(([id, wort], i) => {
               const lage = figur?.befehle[id];

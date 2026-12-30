@@ -280,6 +280,8 @@ export type ArenaFormatByDisciplineId = {
   sozialBaustein?: "neu";
   charakter?: "neu";
   eingriffe?: "neu";
+  /** ZURUF_WIRKUNG (30.12.): spuerbare Folgen der Zurufe; nur zusammen mit `eingriffe`. */
+  zurufWirkung?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */

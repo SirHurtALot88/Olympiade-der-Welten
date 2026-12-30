@@ -8,6 +8,7 @@
  * Abfrage nur `eingriffeRegelFuer(gameState)`, nie `process.env` in einem Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { zurufWirkungFuer } from "@/lib/resolve/zuruf-wirkung";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type EingriffeRegel = "alt" | "neu";
@@ -83,7 +84,8 @@ export function eingriffeRegelFuer(gameState: Quelle, matchdayId?: string | null
 /** Disziplinen, deren Kader-Umschlag den Stempel traegt. */
 export const EINGRIFFE_DISZIPLINEN: ReadonlySet<string> = new Set(["time-trial", "alle"]);
 
-/** Kader-Umschlag: nur die neue Regel reist mit (`formatByDisciplineId.eingriffe = "neu"`); ohne Feld rechnet der Motor wie vorher (Umschlag byte-gleich). */
-export function eingriffeUmschlag(gameState: Quelle, disziplin: string | null | undefined, matchdayId?: string | null): { eingriffe?: "neu" } {
-  return disziplin && EINGRIFFE_DISZIPLINEN.has(disziplin) && eingriffeRegelFuer(gameState, matchdayId) === "neu" ? { eingriffe: "neu" } : {};
+/** Kader-Umschlag: nur die neue Regel reist mit (`formatByDisciplineId.eingriffe = "neu"`, dazu `zurufWirkung = "neu"`, lib/resolve/zuruf-wirkung.ts); ohne Feld rechnet der Motor wie vorher (Umschlag byte-gleich). */
+export function eingriffeUmschlag(gameState: Quelle, disziplin: string | null | undefined, matchdayId?: string | null): { eingriffe?: "neu"; zurufWirkung?: "neu" } {
+  if (!disziplin || !EINGRIFFE_DISZIPLINEN.has(disziplin) || eingriffeRegelFuer(gameState, matchdayId) !== "neu") return {};
+  return zurufWirkungFuer(gameState, matchdayId) === "neu" ? { eingriffe: "neu", zurufWirkung: "neu" } : { eingriffe: "neu" };
 }

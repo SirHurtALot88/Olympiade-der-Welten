@@ -19,6 +19,66 @@
   const zfZrOpfert=(u)=>{ const s=zfZrS(u); return !!(s&&s.opfer&&zfRfR6Rf(u)>=ZF_ZR.opferAus&&!u.leer); };
   const zfZrHaltung=(seite)=>zrAn()?zrHaltung(seite):"kapitaen";
   const zfZrKapitaen=(seite)=>LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
+  // ---- SPUERBARE FOLGEN (30.12., Stempel zurufWirkung; Chris: "hat das spuerbar mal positive und mal negative Auswirkungen?") ----
+  // Jeder Ruf hat eine passende Lage aus Kraft und Rennstand. Passt er, gewinnt der Fahrer (beim Opfern der Kapitaen) rund `sekunden` Anzeige-s bis ins Ziel, passt er nicht, verliert er sie.
+  // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
+  // Verbrauch: der Faktor kostet KEINE zusaetzliche Kraft (sonst fraesse die dritte Potenz den Gewinn). Ohne Stempel liefert zfZwAn() falsch und alles rechnet wie vorher.
+  const ZF_ZW=Object.freeze({sekunden:9, minus:8, fMax:1.35, fMin:0.74, frisch:1.0, muede:0.82, leer:0.6, frueh:0.15, halb:0.3, gruppeM:5, kapNahM:10, kapWeitM:15,
+    risikoNer:50, risikoNerArm:40, antrittS:3, antritt:1.12, einbruchKraft:0.8, erholung:0.05, helfer:-0.3, rutschS:2.6, kiFehler:0.4});
+  let ZF_ZW_QA=null;   // Messhebel/Test: false = aus, true = an, null = Umschlag
+  const zfZwAn=()=>zrAn()&&(ZF_ZW_QA!=null?!!ZF_ZW_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufWirkung==="neu"));
+  const zfZwAktiv=(u)=>{ const s=zfZrS(u); return !!(s&&s.zw); };
+  // Restzeit in Anzeige-s beim aktuellen Tempo
+  function zfZwRestS(u){
+    const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():W-170, v=u.v>1?u.v:tempoVon(u);
+    return bahnRealSek((1-u.pos)*strecke/Math.max(1,v));
+  }
+  const zfZwFaktor=(u,sek)=>{ const T=Math.max(1,zfZwRestS(u)); return sek>=0?Math.min(ZF_ZW.fMax,T/Math.max(T/ZF_ZW.fMax,T-sek)):Math.max(ZF_ZW.fMin,T/(T-sek)); };
+  const zfZwGruppe=(u)=>LAEUFER.some(o=>o!==u&&o.fertig==null&&!o.raus&&(o.startT||0)<=rennT&&Math.abs(o.pos-u.pos)*zfRfL()<=ZF_ZW.gruppeM);
+  let zfZwLetzte=null;   // Urteil des zuletzt gewirkten Rufs (nur Protokoll)
+  // Setzt die Folge an `u` (anteil +1 = voller Gewinn, -1 = voller Verlust). Ein zweiter Gewinn auf demselben Fahrer je Etappe zaehlt nicht (kein Dauervorteil durch Nachrufen).
+  function zfZwSetzen(u,anteil,wort,einbruch){
+    const s=zfZrVon(u); if(anteil>0&&s.gewonnen)return false;
+    zfZwLetzte={wort,anteil,n:u.n,kraft:Math.round(zfRfR6Rf(u)*100),pos:+u.pos.toFixed(2)};
+    if(anteil>0)s.gewonnen=true;
+    s.zw={f:zfZwFaktor(u,anteil*(anteil>0?ZF_ZW.sekunden:ZF_ZW.minus)), ab:einbruch?rennT+zfSimVon(ZF_ZW.antrittS):rennT, t0:rennT, gut:anteil>0, wort, einbruch:!!einbruch, gemeldet:!einbruch};
+    if(!einbruch)zfZwMelde(u,s.zw);
+    return true;
+  }
+  function zfZwMelde(u,z){
+    if(stumm)return;
+    schwebe({...laeuferSchwebeXY(u,-48),txt:z.wort,life:2.4,crit:true,_laeufer:u.id});
+    feedEreignis(u.seite,u.n+(z.gut?" nutzt den Zuruf: ":" zahlt für den Zuruf: ")+z.wort);
+  }
+  // Kraft im Vergleich zum Feld (1 = Schnitt): die Kraft aller sinkt im Rennen, darum zaehlt der Abstand zum Feld, nicht eine feste Zahl
+  const zfZwSchnitt=()=>{ const a=LAEUFER.filter(u=>u.fertig==null&&!u.raus&&(u.startT||0)<=rennT); return a.length?a.reduce((p,u)=>p+zfRfR6Rf(u),0)/a.length:1; };
+  const zfZwRel=(u)=>zfRfR6Rf(u)/Math.max(0.05,zfZwSchnitt());
+  // Die Lage, wie sie der Manager am Knopf sieht (ohne Urteil)
+  function zfZwLage(u){
+    const z=zfZrSchwer(u.pos), art=z?(z.art==="kurve"?"Kurven":z.art==="abfahrt"?"Abfahrt":z.art==="dirt"?"Dirt":"Pflaster"):((BA().gelaende||[]).some(g=>g.art==="steigung"&&u.pos>=g.von&&u.pos<=g.bis)?"Anstieg":"flach");
+    return "Feld im Schnitt "+Math.round(zfZwSchnitt()*100)+" % · "+art+" · "+Math.round(u.pos*100)+" % gefahren"+(zfRfGridAn()?(zfZwGruppe(u)?" · in der Gruppe":" · allein"):"");
+  }
+  // Urteil im Moment, in dem der Ruf wirkt
+  function zfZwUrteil(u,befehl){
+    const K=ZF_ZW, rf=zfZwRel(u);
+    if(befehl==="angriff"){
+      if(rf<K.muede||u.pos<K.frueh)zfZwSetzen(u,-1,"BRICHT EIN",true);
+      else zfZwSetzen(u,rf>=K.frisch?1:K.halb,"ZIEHT DURCH");
+    } else if(befehl==="feld"){
+      if(rf<=K.muede){ if(zfZwGruppe(u)){ u.reserve=Math.min(u.reserveMax,u.reserve+K.erholung*u.reserveMax); zfZwSetzen(u,1,"NEUE KRAFT"); } else zfZwSetzen(u,-K.halb,"KEIN FELD DA"); }
+      else if(rf>=K.frisch)zfZwSetzen(u,-1,"VERBUMMELT");
+    } else if(befehl==="opfern"){
+      const k=zfZrKapitaen(u.seite); if(!k||k===u||k.fertig!=null||k.raus)return;
+      const d=Math.abs(k.pos-u.pos)*zfRfL();
+      if(rf<K.leer||d>K.kapWeitM){ zfZwSetzen(u,K.helfer,"ZU SCHWACH"); zfZwSetzen(k,-1,d>K.kapWeitM?"WARTET VERGEBENS":"AUSGEBREMST"); }
+      else if(rf>=0.9&&d<=K.kapNahM){ if(zfZwSetzen(k,1,"AM HINTERRAD")){ const kl=zfZwLetzte; zfZwSetzen(u,K.helfer,"OPFERT SICH"); zfZwLetzte=kl; } }
+      else zfZwSetzen(k,K.halb,"ETWAS HILFE");
+    } else if(befehl==="risiko"){
+      const ner=chaWert(kontaktSpielerMap.get(u),"NER");
+      if(ner<K.risikoNerArm||rf<K.leer){ const s=zfZrVon(u); s.rutschBis=rennT+zfSimVon(K.rutschS); s.rutschT=rennT; s.sicher=false; zfZwSetzen(u,-1,"VERSCHÄTZT"); }
+      else { const gut=ner>=K.risikoNer; zfZrVon(u).sicher=gut; zfZwSetzen(u,gut?1:K.halb,"VOLL AM LIMIT"); }
+    }
+  }
   // schwerer Abschnitt fuer "Volles Risiko": Kurve, Abfahrt oder Belag
   function zfZrSchwer(pos){
     for(const z of (BA().gelaende||[]))if((z.art==="kurve"||z.art==="abfahrt")&&pos>=z.von&&pos<=z.bis)return z;
@@ -28,24 +88,34 @@
   // Co-Trainer: feste Lage-Regeln (Kern fragt hoechstens einmal je Anzeige-Sekunde)
   function zfZrKi(seite,rufe){
     const eigen=LAEUFER.filter(u=>u.seite===seite&&u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.05&&u.pos<0.86); if(!eigen.length)return;
+    // Der Co-Trainer liegt auch mal daneben: ein Teil seiner Rufe geht ohne Blick auf die Lage an irgendeinen Fahrer (sonst gewaenne die KI aus jedem Ruf)
+    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<ZF_ZW.kiFehler){
+      const arten=Object.keys(zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT), h=Math.floor(kernHash(zfRfSaat0^0x2B41,seite+zfRfIdx*31,Math.floor(rennT*10))*997);
+      rufe({art:"zuruf",befehl:arten[h%arten.length],n:eigen[(h>>2)%eigen.length].n}); return;
+    }
     if(!zfRfGridAn()){
       // Zeitfahren: auf einem schweren Abschnitt mit guten Nerven alles riskieren
-      const u=eigen.find(o=>!zfZrVon(o).risiko&&chaWert(kontaktSpielerMap.get(o),"NER")>=60&&zfZrSchwer(o.pos)); if(u)rufe({art:"zuruf",befehl:"risiko",n:u.n});
+      const u=eigen.find(o=>!zfZrVon(o).risiko&&!(zfZwAn()&&zfZwRel(o)<ZF_ZW.leer)&&chaWert(kontaktSpielerMap.get(o),"NER")>=60&&zfZrSchwer(o.pos)); if(u)rufe({art:"zuruf",befehl:"risiko",n:u.n});
       return;
     }
     const lebt=LAEUFER.filter(u=>u.fertig==null&&!u.raus), spitze=Math.max(...lebt.map(u=>u.pos)), vorn=Math.max(...eigen.map(u=>u.pos));
     if((spitze-vorn)*zfRfL()>ZF_ZR.jagdAbM){
-      const kap=zfZrKapitaen(seite), helfer=eigen.filter(u=>u!==kap&&!zfZrOpfert(u)&&zfRfR6Rf(u)>=ZF_ZR.kiKraft).sort((a,b)=>zfRfR6Rf(b)-zfRfR6Rf(a))[0];
+      const kap=zfZrKapitaen(seite), helfer=eigen.filter(u=>u!==kap&&!zfZrOpfert(u)&&(zfZwAn()?zfZwRel(u)>=0.9:zfRfR6Rf(u)>=ZF_ZR.kiKraft)&&!(zfZwAn()&&(!kap||zfZrVon(kap).gewonnen||Math.abs(kap.pos-u.pos)*zfRfL()>ZF_ZW.kapNahM))).sort((a,b)=>zfRfR6Rf(b)-zfRfR6Rf(a))[0];
       if(helfer&&rufe({art:"zuruf",befehl:"opfern",n:helfer.n}))return;
       rufe({art:"haltung",befehl:"tempo"}); return;
     }
+    // Unter den spuerbaren Folgen ruft der Co-Trainer nur, was zur Lage passt
+    if(zfZwAn()){
+      const muede=eigen.filter(u=>!zfZrVon(u).gewonnen&&zfZwRel(u)<ZF_ZW.muede&&zfZwGruppe(u)).sort((a,b)=>zfRfR6Rf(a)-zfRfR6Rf(b))[0];
+      if(muede&&rufe({art:"zuruf",befehl:"feld",n:muede.n}))return;
+    }
     const R=zfRfR6Rennen();
     const lage=(u)=>R.lagen.some(l=>u.pos>=l.von&&u.pos<=l.bis);
-    const angreifer=eigen.filter(u=>!zfRfR6Von(u).atk&&!zfZrHaelt(u)&&zfRfR6Rf(u)>=ZF_ZR.kiKraft&&lage(u)).sort((a,b)=>zfRfR6Von(b).nei-zfRfR6Von(a).nei)[0];
+    const angreifer=eigen.filter(u=>!zfRfR6Von(u).atk&&!zfZrHaelt(u)&&(zfZwAn()?zfZwRel(u)>=ZF_ZW.frisch:zfRfR6Rf(u)>=ZF_ZR.kiKraft&&lage(u))&&!(zfZwAn()&&(u.pos<ZF_ZW.frueh||zfZrVon(u).gewonnen))).sort((a,b)=>zfRfR6Von(b).nei-zfRfR6Von(a).nei)[0];
     if(angreifer&&rufe({art:"zuruf",befehl:"angriff",n:angreifer.n}))return;
     // Ist ein eigener Fahrer mit Abstand vorn, sollen die anderen sparen
     const erster=eigen.slice().sort((a,b)=>b.pos-a.pos)[0], fremd=lebt.filter(u=>u.seite!==seite).sort((a,b)=>b.pos-a.pos)[0];
-    if(erster&&fremd&&(erster.pos-fremd.pos)*zfRfL()>4){
+    if(!zfZwAn()&&erster&&fremd&&(erster.pos-fremd.pos)*zfRfL()>4){
       const u=eigen.find(o=>o!==erster&&!zfZrHaelt(o)&&zfRfR6Rf(o)<0.75); if(u)rufe({art:"zuruf",befehl:"feld",n:u.n});
     }
   }
@@ -58,7 +128,7 @@
     liste:(seite)=>LAEUFER.filter(u=>u.seite===seite).sort((a,b)=>(zfRfSlot.get(a)??9)-(zfRfSlot.get(b)??9)),
     figur:(seite,n)=>LAEUFER.find(o=>o.seite===seite&&o.n===n)||null,
     spieler:(u)=>kontaktSpielerMap.get(u), kapitaen:(seite)=>zfZrKapitaen(seite),
-    karte:(u)=>({kraft:Math.round(zfRfR6Rf(u)*100), fertig:u.fertig!=null, raus:!!u.raus}),
+    karte:(u)=>({kraft:Math.round(zfRfR6Rf(u)*100), fertig:u.fertig!=null, raus:!!u.raus, ...(zfZwAn()&&u.fertig==null&&!u.raus?{lage:zfZwLage(u)}:{})}),
     befehle:()=>zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT, alleBefehle:{...ZF_ZR_FELD,...ZF_ZR_ZEIT},
     haltungen:()=>zfRfGridAn()||zfRfTafel||rennT<=0?ZF_ZR_HALTUNG:null, haltungStandard:"kapitaen",
     naturell:(b,w)=>b==="angriff"?{ja:w("EHR")>=65||w("AGG")>=65,nein:w("NER")<=35}
@@ -68,17 +138,20 @@
     grund:(u,befehl,t,wirken)=>{
       if(u.fertig!=null||u.raus)return "schon im Ziel"; if((u.startT||0)>t)return "noch nicht gestartet";
       if(!wirken&&u.pos>ZF_ZR.zuSpaetAb)return "gleich im Ziel";   // bis der Ruf wirkt (1 s), waere er sonst zu spaet
+      if(befehl==="opfern"&&zfZwAn()&&zfZrKapitaen(u.seite)===u)return "ist der Kapitän";
       if(!wirken&&befehl==="angriff"&&(u.leer||zfRfR6Rf(u)<ZF_RF_R6.kraftEnde))return "zu leer";
       return null;
     },
     wirke:(u,befehl)=>{
       const s=zfZrVon(u);
+      const neu=zfZwAn(); if(neu){ s.sicher=false; }
       if(befehl==="angriff"){
         const v=zfRfR6Von(u); s.halt=false; s.opfer=false;
         v.atk={art:"angriff",t0:rennT,bis:rennT+zfSimVon(ZF_RF_R6.dauerS),lage:{id:"ruf",typ:"aus",ort:"auf Zuruf"},mit:null,gruppe:[u],jagdGeprueft:false,ruf:true}; v.n++;
       } else if(befehl==="feld"){ s.halt=true; s.opfer=false; zfRfR6Von(u).atk=null; }
       else if(befehl==="opfern"){ s.opfer=true; s.halt=false; zfRfR6Von(u).atk=null; }
       else if(befehl==="risiko"){ s.risiko=true; s.sektor=null; }
+      if(neu){ zfZwLetzte=null; zfZwUrteil(u,befehl); return zfZwLetzte; }
     },
     ki:zfZrKi,
     // Wer selbst ruft, braucht das ganze Rennen: das Best-of (64-12, vorab gerechnet) ueberspringt Rufgelegenheiten. Der Umschalter bleibt, nichts wird gemerkt.
@@ -98,24 +171,33 @@
     if(disc!=="time-trial"||!zrAn())return;
     zrSchritt();
     for(const u of LAEUFER){
-      const s=zfZrW.get(u); if(!s||!s.risiko||u.fertig!=null||u.raus)continue;
+      const s=zfZrW.get(u); if(!s||u.fertig!=null||u.raus)continue;
+      // Einbruch: erst der kurze Antritt, dann ist die Kraft weg
+      if(s.zw&&s.zw.einbruch&&!s.zw.gemeldet&&rennT>=s.zw.ab){ s.zw.gemeldet=true; s.zw.f=zfZwFaktor(u,-ZF_ZW.minus); u.reserve*=ZF_ZW.einbruchKraft; if(zfRfR6An())zfRfR6Von(u).atk=null; zfZwMelde(u,s.zw); }
+      if(!s.risiko||(s.sicher&&zfZwAn()))continue;
       const z=zfZrSchwer(u.pos); if(!z||s.sektor===z)continue; s.sektor=z;
       const ner=chaWert(kontaktSpielerMap.get(u),"NER");
       if(kernHash(zfRfSaat0,chaNamenZahl(u.n),Math.round(z.von*1000)+zfRfIdx*31)<ZF_ZR.rutschP*(1.3-ner/130)){
-        s.rutschBis=rennT+zfSimVon(ZF_ZR.rutschS); s.rutschT=rennT;
+        s.rutschBis=rennT+zfSimVon(zfZwAn()?ZF_ZW.rutschS:ZF_ZR.rutschS); s.rutschT=rennT;
         if(!stumm){ schwebe({...laeuferSchwebeXY(u,-34),txt:"rutscht!",life:1.6,crit:true,_laeufer:u.id}); feedEreignis(u.seite,u.n+" verliert beim vollen Risiko die Linie und rutscht."); }
       }
     }
   }
   // Tempo (63-07) und Verbrauch (64-02): ohne Regel exakt 1
-  function zfZrTempo(u){
+  function zfZrTempo(u){ return zfZrGrundTempo(u)*zfZwTempo(u); }
+  function zfZwTempo(u){
+    if(!zrAn()||disc!=="time-trial")return 1;
+    const s=zfZrW.get(u), z=s&&s.zw; if(!z)return 1;
+    return z.einbruch&&rennT<z.ab?ZF_ZW.antritt:z.f;
+  }
+  function zfZrGrundTempo(u){
     if(!zrAn()||disc!=="time-trial")return 1;
     const s=zfZrW.get(u);
     let f=1;
     if(zfRfGridAn()&&zfZrHaltung(u.seite)==="tempo"&&zfRfR6Rf(u)>ZF_ZR.tempoKraftMin)f*=ZF_ZR.tempoHaltung;
     if(!s)return f;
     if(s.rutschBis>rennT)return f*ZF_ZR.rutschTempo;
-    if(s.risiko&&zfZrSchwer(u.pos))f*=ZF_ZR.risikoTempo;
+    if(s.risiko&&!s.zw&&zfZrSchwer(u.pos))f*=ZF_ZR.risikoTempo;
     if(zfZrOpfert(u)){
       const k=zfZrKapitaen(u.seite), d=k&&k!==u&&k.fertig==null?(u.pos-k.pos)*zfRfL():ZF_ZR.opferNah;
       f*=d<ZF_ZR.opferNah?ZF_ZR.opferZieh:(d>ZF_ZR.opferWeit?ZF_ZR.opferWarte:1);
@@ -125,7 +207,7 @@
     }
     return f;
   }
-  const zfZrZehr=(u)=>{ const f=zfZrTempo(u); return f<=1?1:f*f*f; };
+  const zfZrZehr=(u)=>{ const f=zfZrGrundTempo(u); return f<=1?1:f*f*f; };
   // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
   function zfZrNahFrisch(u){
     if(disc!=="time-trial"||!zrAn()||!u)return false;
@@ -138,10 +220,13 @@
       const [u,x,y,sk]=e; if(u.fertig!=null)continue;
       const s=zfZrW.get(u), m=zrMarke(u), rutsch=s&&s.rutschT>=0&&rennT<s.rutschT+zfSimVon(ZF_ZR.rutschS+0.6);
       const frisch=rutsch||(m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS)), dauer=s?(zfZrHaelt(u)?"feld":(zfZrOpfert(u)?"opfern":(s.risiko?"risiko":null))):null;
-      if(!frisch&&!dauer)continue;
-      const art=rutsch?"risiko":(frisch?m.befehl:dauer), mk=ZF_ZR_MARKE[art]; if(!mk)continue;
+      if(!frisch&&!dauer&&!(s&&s.zw))continue;
+      const zw=s&&s.zw, art=rutsch?"risiko":(frisch?m.befehl:dauer);
+      // Folge des Rufs: solange sie frisch ist, steht ihr Wort an der Figur (gruen = gewonnen, rot = bezahlt)
+      const folge=zw&&zw.gemeldet&&rennT>=Math.max(zw.t0,zw.ab)&&rennT<Math.max(zw.t0,zw.ab)+zfSimVon(5);
+      const mk=folge?[zw.wort,zw.gut?"#6ee182":"#ff5a4d"]:ZF_ZR_MARKE[art]; if(!mk)continue;
       const fh=52.5*sk, gehoert=!frisch||rutsch||m.hoert;
-      zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch?"RUTSCHT":(gehoert?mk[0]:"HÖRT NICHT"),frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
+      zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch&&!folge?"RUTSCHT":(gehoert?mk[0]:"HÖRT NICHT"),frisch:!!frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
         etikett:(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
     }
   }

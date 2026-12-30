@@ -39,6 +39,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       sozialBaustein: wechsel("neu"),   // 23.12.: Freund und Rivale wirken wie in einem neuen Spiel
       charakterAnweisungen: wechsel("neu"),   // 23.12.: Anweisungen und Charakter in TDM und Rundfahrt wie in einem neuen Spiel
       eingriffeRegel: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Zurufe wie in einem neuen Spiel
+      zurufWirkung: wechsel("neu"),   // 30.12.: spuerbare Folgen der Zurufe
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),
