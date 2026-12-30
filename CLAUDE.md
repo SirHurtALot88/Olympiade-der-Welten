@@ -4,7 +4,7 @@
 
 - **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
-- **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
+- **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.**
 - **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
 - Neue Chris-Regel: wörtlich mit Datum nach `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
@@ -139,7 +139,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 
 | Thema | Datei | Wann lesen |
 |---|---|---|
-|Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege|`docs/regeln/abnahme-arena.md`|Wertung, Mechanik, Rezept, Format, Dauer, Engine|
+| Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege | `docs/regeln/abnahme-arena.md` | Wertung, Mechanik, Rezept, Format, Dauer, Engine |
 | Form, Moral, Formkarten, Verletzung, PP-Skala, Training, Entwicklung, Vorlieben | `docs/regeln/wertung-spieler.md` | alles, was Spielerwerte, Form oder Training berührt |
 | Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md` | Geld, Transfers, Verträge, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
@@ -150,15 +150,15 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |
 | ESLint-Regeln, Altlastliste | `docs/regeln/lint-regeln.md` | `oly/*` meldet |
 |Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`, `tempo-waechter.md`|Zeit|
-|Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“|`docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md`|Markt|
+| Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“ | `docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md` | Markt |
 |I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`eingriffe-zurufe.md`|Streit|
-|Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele)|`docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md`|Vorstandsziele, Sponsorwahl|
-|Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen|`docs/regeln/ereignisse.md`, `marketing-aktionen.md`|Ereignisse, Postfach|
+| Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele) | `docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md` | Vorstandsziele, Sponsorwahl |
+| Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen | `docs/regeln/ereignisse.md`, `marketing-aktionen.md` | Ereignisse, Postfach |
 |Arenabote|`docs/regeln/zeitung.md`|jede Zeitungsänderung|
 | Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 |Backup|`docs/regeln/backup.md`|Dropbox|
-|Spieler-Werkstatt|`docs/regeln/spieler-werkstatt.md`|neue Spieler|
-|40 Teams, 2 × 20, `OLY_LIGA_FORMAT`|`docs/regeln/liga-format-40.md`|Teamzahl, Ligagröße, neues Spiel, Draft|
+|Spieler-Werkstatt; neue Felder in die Vorlage|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|
+| 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 |Schatten-Welt, Auslandsangebote| `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 |Verhandlung| `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Ablöse |
 |Entwicklungsplätze (2 Plätze U23)| `docs/regeln/entwicklungsplaetze.md` | Kadergröße, Kaufsperre, junge Spieler |
@@ -166,11 +166,11 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Normalpreis = Marktwert (`OLY_NORMALPREIS`)| `docs/regeln/normal-preis.md` | Ablöse, Forderung, KI-Gebote |
 |Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35| `docs/regeln/ligageld.md`, `geld-verteilung.md` | Sponsor-Topf, Apron, KI-Bauen |
 |Notreserve, Kadergeld nicht für Gebäude| `docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md` | Kasse, Gebäude-Freigabe |
-|Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`)|`docs/regeln/ki-markt-liste.md`, `transferliste.md`|Liste, KI-Verkauf, Vermittler|
+| Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`) | `docs/regeln/ki-markt-liste.md`, `transferliste.md` | Liste, KI-Verkauf, Vermittler |
 |Transferfenster| `transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md` | Angebote, Menge |
 |Prägung (`praegung`)|`docs/regeln/praegung.md`|Persönlichkeit ändert sich|
 |Spur Menschen (`menschenRegel`)| `docs/regeln/menschen.md`, `liga-ansehen.md` | Beziehungen, Derby, Ansprache, Chronik |
-|Stellschrauben (`@stellschraube`)|`docs/regeln/stellschrauben.md`|Rebalancen großer Systeme|
+| Stellschrauben (`@stellschraube`) | `docs/regeln/stellschrauben.md` | Rebalancen großer Systeme |
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
-|KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
+| KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte | `klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md` | KI |
 |Glossar: Kennung ↔ deutscher Name| `docs/regeln/glossar-namen.md` | Chris sagt „Trait“ o. ä.|
