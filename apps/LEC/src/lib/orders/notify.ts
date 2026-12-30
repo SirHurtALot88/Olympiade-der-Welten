@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { sendPushToAll, type PushMessage } from "../push/send";
+import { pushBildPfad } from "../push/bild";
 import { eur, loadOrdersContext, viewOrder } from "./view";
 
 /** Aeltere Bestellungen als diese Stunden werden nicht mehr aufs Handy gemeldet (nur als gemeldet markiert). */
@@ -8,6 +9,12 @@ export const NOTIFY_MAX_AGE_HOURS = 36;
 const MAX_SINGLE = 4;
 
 const STAR = "★";
+
+/** Bild des ersten Artikels der Bestellung (mit Bilddatei), sonst keins. */
+function bildFuer(o: ReturnType<typeof viewOrder>): string | null {
+  const it = o.items.find((i) => i.articleId && i.hasImage);
+  return it?.articleId ? pushBildPfad(it.articleId, it.imageVersion) : null;
+}
 
 function messageFor(o: ReturnType<typeof viewOrder>): PushMessage {
   const r = o.rating;
@@ -18,6 +25,7 @@ function messageFor(o: ReturnType<typeof viewOrder>): PushMessage {
     body: `${r.units} ${r.units === 1 ? "Artikel" : "Artikel"} · ${profit}${r.loss ? " · Verlust" : ""}\n${o.todo.text}`,
     url: `/bestellungen/${o.id}`,
     tag: `order-${o.id}`,
+    image: bildFuer(o) ?? undefined,
   };
 }
 
@@ -30,7 +38,7 @@ export async function notifyNewOrders(prisma: PrismaClient, now: Date = new Date
   const pending = await prisma.shopOrder.findMany({
     where: { notifiedAt: null },
     orderBy: { placedAt: "asc" },
-    include: { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true } } } } },
+    include: { items: { include: { article: { select: { currentEk: true, stock: true, imageFile: true, imageGuid: true } } } } },
   });
   if (pending.length === 0) return { notified: 0, skippedOld: 0 };
   // Zuerst markieren: wer die Zeile gewinnt, meldet.
