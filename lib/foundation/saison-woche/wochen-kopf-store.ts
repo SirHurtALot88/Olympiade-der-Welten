@@ -5,7 +5,7 @@
 import type { WochenKopfDaten } from "@/lib/foundation/saison-woche/wochen-modell";
 
 export type WochenKopf = WochenKopfDaten & {
-  takt: { label: string; title: string; onClick: () => void; busy: boolean; gesperrt: boolean };
+  takt: { label: string; title: string; onClick: () => void; busy: boolean; gesperrt: boolean; status?: string };
 };
 
 let aktuell: WochenKopf | null = null;
