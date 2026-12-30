@@ -58,6 +58,7 @@ import { AbschlussFenster, WunschBericht, WunschLaeuftFenster } from "./DraftWun
 import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
 import { useLigaDraft } from "./draft-daten";
+import { naechsterEigenerZug, weitereKlubsHinweis } from "./draft-eigener-zug";
 import DraftGeldZeile from "./DraftGeldZeile";
 import { kiFortschrittText } from "./ki-fortschritt";
 import type { DraftKontext, DraftZeile } from "./draft-kontext";
@@ -209,6 +210,19 @@ export default function LigaDraftSeite({
     fortsetzGesehen.current = ansicht.stand;
     void aktionen.kiHintergrund(true);
   }, [ansicht, draft.hintergrund, draft.busy, draft.tempo, draft.pausiert, setupFehlgeschlagen, aktionen]);
+
+  // MEHRERE EIGENE KLUBS (30.12.): ist ein anderer eigener Klub dran, wechselt die Seite dorthin (einmal je Zug), sonst stünde
+  // hier nur „Warten auf …“ ohne Weg zum Pick.
+  const gewechseltFuer = useRef<string | null>(null);
+  const { setActiveManagerTeam, setFoundationActionFeedback } = hostProps;
+  useEffect(() => {
+    if (!ansicht || ansicht.mein?.teamId !== teamId || draft.hintergrund || draft.busy || tischSpieler) return;
+    const ziel = naechsterEigenerZug(ansicht, teamId);
+    if (!ziel || gewechseltFuer.current === ziel.schluessel) return;
+    gewechseltFuer.current = ziel.schluessel;
+    setActiveManagerTeam(ziel.teamId, "manual_select");
+    setFoundationActionFeedback({ tone: "success", title: `${ziel.name} ist dran`, detail: "Du bist jetzt bei diesem Klub." });
+  }, [ansicht, teamId, draft.hintergrund, draft.busy, tischSpieler, setActiveManagerTeam, setFoundationActionFeedback]);
 
   // Waehrend der Draft laeuft, fuehrt diese Seite den Kopf selbst (unten); der allgemeine Abgleich wuerde bei jedem eigenen Zug 15 MB nachladen.
   // Ist der Draft fertig oder die Seite verlassen, greift er wieder (lib/foundation/stand-abgleich.ts).
@@ -748,6 +762,7 @@ export default function LigaDraftSeite({
   useEffect(() => () => onTakt(null), [onTakt]);
 
   const mein = ansicht?.mein ?? null;
+  const weitereKlubs = ansicht ? weitereKlubsHinweis(ansicht, teamId) : null;
   const wunschLauf = mein?.wunschliste?.lauf ?? null;
   const berichtSchluessel = teamId ? `oly-draft-wunschbericht:${activeSaveId}:${teamId}` : null;
   const berichtMarke = wunschLauf && !wunschLauf.an && wunschLauf.halt ? `${gameState.season.id}:${wunschLauf.ab}:${wunschLauf.bis}` : null;
@@ -916,6 +931,7 @@ export default function LigaDraftSeite({
             <div className="drf-start-wahl">
               <button type="button" className="drf-start-opt haupt" onClick={() => void aktionen.startWahl("spielen")} disabled={draft.busy} data-testid="draft-start-spielen">
                 <b>Draft spielen</b>
+                {weitereKlubs ? <span><strong>{weitereKlubs}</strong></span> : null}
                 <span>Du beginnst bei Pick 1 und siehst jeden KI-Pick. Bei deinem Pick {verhandlung ? "wählst du einen Spieler und verhandelst mit ihm Gehalt, Laufzeit und Vertragsform. Die Ablöse ist fest." : <>wählst du einen Spieler{laufzeitWahl ? " und die Vertragslänge" : ""} — Draft-Vertrag: {draftVertrag}, {draftGehaltSpanneAktivFuer(gameState) ? "Gehalt innerhalb der gezeigten Spanne (genau nach dem Pick)" : "Gehalt wie angezeigt"}.</>} „Vor zu meinem Pick“ überspringt die KI bis zu dir.</span>
               </button>
               <button type="button" className="drf-start-opt" onClick={() => void aktionen.startWahl("selbst")} disabled={draft.busy} data-testid="draft-start-selbst">

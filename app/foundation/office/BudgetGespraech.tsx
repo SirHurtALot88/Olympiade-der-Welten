@@ -735,10 +735,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           <div><span>Kader-Ausblick</span><b className={`t ${dl(kader - kaderV0)}`}>{kader === kaderV0 ? "gleich" : `${kader > kaderV0 ? "+" : "−"}${Math.abs(kader - kaderV0)} Spieler`}</b></div>
           <div><span>{lageTisch ? "Wenn Zusagen scheitern" : "Zusätzlich bei verfehltem Ziel"}</span><b className={`t ${dl(u.folge.nein - v0.folge.nein)}`}>{u.folge.nein ? `${vz(u.folge.nein, 2)} Vertrauen` : "nichts"}</b></div>
         </div>
-        <div className="tisch">
+        <div className={tisch.length > 2 ? "tisch eng" : "tisch"}>
           <span className="gk">Am Tisch · jeder Manager verhandelt für sich</span>
           {tisch.map((z) => (
-            <div key={z.teamId}>
+            <div key={z.teamId} title={z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
               <span><b>{z.ownerLabel} · {z.teamName}</b><small>{z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}</small></span>
