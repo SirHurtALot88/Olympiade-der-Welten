@@ -172,7 +172,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 
 - **Vision:** Jedes neue Spiel anders; die Teams folgen ihrer Identität. Lücken und Teams ohne Star sind erlaubt. Kader **14 bis 16** (Chris, 24.12.).
 - **Heute:** Mindestkader **12**, höchstens 16 plus 2 Entwicklungsplätze bis 23; arme KI-Klubs bleiben nach dem Draft bei 14 bis 15. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird jeder Vertrag verhandelt (Laufzeit 1 bis 5), mit Wunschliste; die KI beachtet Alter und Apron. Gleichzeitiges Draften zu zweit ist zurückgestellt (Chris, 23.12.).
-- **Sponsoren** (neue Spiele, `sponsor-vertragsform.md`): etwa 60 % fest für alle, 30 % nach Marketing-Wert, 10 % Ziele, die auch Schwache schaffen können (Chris, 29.12.). Drei Angebotstypen (Sicher bzw. Förderer, Werbepartner, Zielsponsor) und eine kleine Stufe nach Vorjahresplatz. Die Sterne wirken nur noch zu einem Fünftel.
+- **Sponsoren** (neue Spiele, `sponsor-vertragsform.md`): etwa 60 % fest für alle, 30 % nach Marketing-Wert, 10 % Ziele, die auch Schwache schaffen können (Chris, 29.12.). Drei Angebotstypen (Sicher bzw. Förderer, Werbepartner, Zielsponsor) und eine kleine Stufe nach Vorjahresplatz. Die Sterne zählen wieder mehr (Chris, 30.12.: „definitiv“): bei 22 C Basiswert rund 17 C mit 1 Stern und 28 C mit 5 Sternen (Stempel `sponsorSterneGewicht`).
 
 ### Transfers und Verhandlung
 
@@ -288,4 +288,3 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Offene Fragen** (Messrunde, Breaking, Wettessen, Eingreifen, Zufallsereignisse, mehr Risiko der KI in guten Jahren u. a.) stehen gesammelt in `plan/arbeitsliste-ab-26-12.md` im Projektordner.
 - Pflicht für 1.0 gegen Ausbau trennen: welche Punkte je Disziplin müssen sein, welche sind Kür (Maßstab oben).
 - KI-Schwierigkeitsgrade: Konzept freigegeben, Bau offen.
-- **Sponsor-Sterne:** Sie wirken nur noch zu einem Fünftel (Chris, 24.12., wollte „größere Unterschiede je nach 1-5 sterne“). Die Frage liegt bei Chris; bis zur Antwort gilt seine Vorgabe vom 29.12. (mehr nach Marketing-Wert).

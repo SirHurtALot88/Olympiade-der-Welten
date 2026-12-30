@@ -27,6 +27,8 @@ export const SPONSOR_MIX = {
   zielForm: { sicher: 0.5, ausgewogen: 1, risiko: 1.5 },
   /** So viel vom bisherigen Sternunterschied bleibt im Geld (die Sterne haengen am Ruf und damit am Erfolg). */
   sternGewicht: 0.2, // @stellschraube sponsor.sterngewicht
+  /** Dasselbe unter der Regel `sponsorSterneGewicht` (30.12., nur neue Spiele): die Sterne zaehlen wieder mehr. */
+  sternGewichtNeu: 0.55, // @stellschraube sponsor.sterngewichtneu
 } as const;
 
 const kern = definiereRegelStempel<SponsorMix>({

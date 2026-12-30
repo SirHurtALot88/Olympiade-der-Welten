@@ -33,6 +33,8 @@ export type SponsorZielTyp = "aushaengeschild" | "werbegeld" | "farbplatz" | "en
 export type SponsorSterneProfil = {
   /** Regel `sponsorMix`: Zielanteil am Basiswert statt an den Sternen (am Angebot festgehalten). */
   mix?: boolean;
+  /** Regel `sponsorSterneGewicht`: Gewicht des Sternunterschieds (am Angebot festgehalten; fehlt = `SPONSOR_MIX.sternGewicht`). */
+  sternGewicht?: number;
   /** Regel `sponsorTypen`: Charakter des Sponsors und seine Faktoren (am Angebot festgehalten, siehe `sponsor-typen-modell.ts`). */
   typ?: SponsorTyp;
   typWerte?: SponsorTypWerte;

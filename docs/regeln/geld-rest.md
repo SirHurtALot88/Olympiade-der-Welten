@@ -125,7 +125,7 @@ Gilt mit Vertragsformen, für eigene und KI-Klubs, nur in neuen Spielen. Die Spo
 
 - **Sockel und Marketing:** innerhalb der Liga 70 % gleich, 30 % nach Marketing-Wert (Beliebtheit 0 bis 100: halb Identität des Klubs, halb Werbewert des Kaders, gedämpft). Ruf, Fans und Stars verteilen hier nichts mehr.
 - **Ziele:** rund 10 % des Basiswerts (Sicher die Hälfte, Risiko das Anderthalbfache; der Startwert 20 % ließ über drei Saisons noch 12 C zwischen den fünf größten Gewinnern und Verlierern, 10 % rund 7 C), unabhängig von den Sternen. Die Latten hängen wie bisher am Ausgangsstand des Klubs.
-- **Sterne:** nur noch ein Fünftel des bisherigen Geldunterschieds.
+- **Sterne:** in Spielen vor dem 30.12. ein Fünftel des bisherigen Geldunterschieds; neue Spiele 0,55 (Stempel `sponsorSterneGewicht`, `sponsor-vertragsform.md`, „Sterne zählen wieder mehr“).
 - Rückweg `OLY_SPONSOR_MIX=alt`, Notbremse `alt-sofort`. Stellschrauben `sponsor.marketinganteil`, `sponsor.zielanteil`, `sponsor.sterngewicht`.
 
 ## Etwas mehr TV-Geld (Stempel `tvAufschlag`, 29.12., nur neue Spiele)

@@ -249,6 +249,7 @@ import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
 import { tvAufschlagFuer } from "@/lib/resolve/tv-aufschlag";
 import { auslandAufAbstiegFuer } from "@/lib/resolve/ausland-auf-abstieg";
 import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorSterneGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
@@ -583,6 +584,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tvAufschlag", "tvAufschlag", tvAufschlagFuer(gs, md)),
     z("auslandAufAbstieg", "auslandAufAbstieg", auslandAufAbstiegFuer(gs, md)),
     z("sponsorMix", "sponsorMix", sponsorMixFuer(gs, md)),
+    z("sponsorSterneGewicht", "sponsorSterneGewicht", sponsorSterneGewichtFuer(gs, md)),
     z("sponsorTypen", "sponsorTypen", sponsorTypenFuer(gs, md)),
     z("platzLeistung", "platzLeistung", platzLeistungFuer(gs, md)),
     z("ispyRuhe", "ispyRuhe", ispyRuheFuer(gs, md)),
