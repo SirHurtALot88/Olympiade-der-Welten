@@ -610,7 +610,7 @@
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell||f0.streit?22:45;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
     // Sprungball: nah am Mittelkreis
-    if(bbRuheTipp())return [...bbRuhe.plan.values()].map(p=>[p.x,p.y]);
+    if(bbRuheTipp())return [...bbRuheTippPlanJetzt().values()].map(p=>[p.x,p.y]);
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);

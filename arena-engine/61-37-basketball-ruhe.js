@@ -30,7 +30,7 @@
     const M=bbRuheMerk; M.t=fsT;
     if(!bbRuhe&&!M.tipp&&fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"){
       M.tipp=true;
-      bbRuhe={art:"tipp",live:fsLive,u:fsLive.ball.traeger,t:0,dauer:BBR_SPRUNG,schau:0,finte:null,decker:null,cutter:[],plan:bbRuheTippPlan()};
+      bbRuhe={art:"tipp",live:fsLive,u:fsLive.ball.traeger,t:0,dauer:BBR_SPRUNG,schau:0,finte:null,decker:null,cutter:[]};
     }
     if(bbRuhe){
       bbRuhe.t+=zugabe; bbRuheUhr+=zugabe;
@@ -72,15 +72,19 @@
       const team=FSTEAM[side].slice().sort((a,b)=>(a.slotIdx||0)-(b.slotIdx||0));
       const winkel=[-62,62,-28,28,0];
       team.forEach((u,i)=>{
-        if(i===0){ plan.set(u,{x:mitte.x+s*0.55*BK_FIBA.mx,y:mitte.y,springer:true}); return; }
+        if(i===0){ plan.set(u,{x:mitte.x+s*0.8*BK_FIBA.mx,y:mitte.y,springer:true}); return; }
         const w=winkel[(i-1)%winkel.length]*Math.PI/180, r=i>3?4.2:3;
         plan.set(u,{x:mitte.x+s*Math.cos(w)*r*BK_FIBA.mx,y:mitte.y+Math.sin(w)*r*BK_FIBA.my});
       });
     }
     return plan;
   }
-  const bbRuheTipp=()=>bbRuheLaeuft()&&bbRuhe.art==="tipp";
-  const bbRuheTippPaar=()=>[...bbRuhe.plan].filter(e=>e[1].springer).map(e=>e[0]);
+  // Schon vor dem ersten Schritt (auch waehrend des Countdowns) stehen alle so, danach waehrend des Halts.
+  const bbRuheTipp=()=>!!fsLive&&disc==="basketball"&&!BD&&bbRuheAn()&&((fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"&&!done)||(bbRuheLaeuft()&&bbRuhe.art==="tipp"));
+  const bbRuheTippPlanJetzt=()=>{ let p=bbRuhePlan.get(fsLive); if(!p){ p=bbRuheTippPlan(); bbRuhePlan.set(fsLive,p); } return p; };
+  const bbRuhePlan=new WeakMap();
+  const bbRuheTippZeit=()=>bbRuheLaeuft()&&bbRuhe.art==="tipp"?bbRuhe.t/bbRuhe.dauer:0;
+  const bbRuheTippPaar=()=>[...bbRuheTippPlanJetzt()].filter(e=>e[1].springer).map(e=>e[0]);
 
   // ---- Stellung: ruhige Anzeige-Position je Figur ----------------------------------------------------------------------------------------
   const bbRuheOrt=new WeakMap();
@@ -98,7 +102,7 @@
     const jetzt=fsT+bbRuheUhr;
     let s=bbRuheOrt.get(u);
     if(bbRuheTipp()){
-      const p=bbRuhe.plan.get(u);
+      const p=bbRuheTippPlanJetzt().get(u);
       if(p){ bbRuheOrt.set(u,{live:fsLive,t:jetzt,x:p.x/BK_FIBA.mx,y:p.y/BK_FIBA.my,v:0,go:true,extra:12}); return {x:p.x,y:p.y}; }
     }
     const tx=u.x/BK_FIBA.mx, ty=u.y/BK_FIBA.my;
@@ -164,7 +168,7 @@
   // Blick des Ballfuehrers: erst zum einen, dann zum anderen Mitspieler, dann zum Korb; bei der Passfinte zum Ziel und wieder weg.
   function bbRuheBlick(u){
     if(bbRuheTipp()){
-      const paar=bbRuheTippPaar(), i=paar.indexOf(u), p=bbRuhe.plan;
+      const paar=bbRuheTippPaar(), i=paar.indexOf(u), p=bbRuheTippPlanJetzt();
       const ziel=i>=0?p.get(paar[1-i]):{x:W/2,y:H/2};
       return ziel?{x:ziel.x,y:ziel.y}:null;
     }
@@ -177,9 +181,9 @@
   // Ball des Ballfuehrers: ruhiges Dribbeln, bei der Finte hoch ueber den Kopf bzw. kurz Richtung Mitspieler und zurueck.
   // Sprungball: hochgeworfen, am hoechsten Punkt tippt der Center der ballbesitzenden Seite ihn zu seinem Mitspieler.
   function bbRuheTippBall(){
-    const R=bbRuhe, p=R.t/R.dauer, mitte={x:W/2,y:H/2};
+    const p=bbRuheTippZeit(), mitte={x:W/2,y:H/2};
     if(p<0.6){ const q=Math.max(0,(p-0.2)/0.4); return {x:mitte.x,y:mitte.y,h:1.3+2.1*Math.sin(q*Math.PI/2)}; }
-    const ziel=R.u&&R.plan.get(R.u)||mitte, q=Math.min(1,(p-0.6)/0.3);
+    const t=fsLive.ball.traeger, ziel=t&&bbRuheTippPlanJetzt().get(t)||mitte, q=Math.min(1,(p-0.6)/0.3);
     return {x:mitte.x+(ziel.x-mitte.x)*q,y:mitte.y+(ziel.y-mitte.y)*q,h:3.4+(1.1-3.4)*q};
   }
   function bbRuheBall(t){
@@ -191,14 +195,14 @@
   }
   // Der Verteidiger springt auf die Wurffinte.
   function bbRuheSprung(u){
-    if(bbRuheTipp()){ const p=bbRuhe.plan.get(u); return p&&p.springer?0.9*bbRuheHuegel((bbRuhe.t/bbRuhe.dauer-0.35)/0.4):0; }
+    if(bbRuheTipp()){ const p=bbRuheTippPlanJetzt().get(u); return p&&p.springer?0.9*bbRuheHuegel((bbRuheTippZeit()-0.35)/0.4):0; }
     if(!bbRuheLaeuft()||u!==bbRuhe.decker||bbRuhe.finte!=="wurf")return 0;
     return 0.55*bbRuheHuegel((bbRuheFinteP()-0.25)/0.55);
   }
   // Wort an der Figur, damit die Finte lesbar ist.
   function bbRuheWort(){
+    if(bbRuheTipp())return bbRuheTippZeit()<0.5?{u:bbRuheTippPaar()[0],text:"Sprungball"}:null;
     if(!bbRuheLaeuft())return null;
-    if(bbRuhe.art==="tipp")return bbRuhe.t<bbRuhe.dauer*0.5?{u:bbRuheTippPaar()[0],text:"Sprungball"}:null;
     const pf=bbRuheFinteP();
     if(pf<0.15||pf>0.95)return null;
     return {u:bbRuhe.u,text:{wurf:"Wurffinte",pass:"Passfinte",schritt:"Antäuschen"}[bbRuhe.finte]};
