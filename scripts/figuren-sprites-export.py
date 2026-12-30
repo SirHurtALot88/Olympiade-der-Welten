@@ -175,6 +175,11 @@ def palettize(path):
         os.remove(tmp)
 
 
+# Von Hand gebaute Figuren (Cherubino, 30.12.): die Bilder im Repo sind nachbearbeitet, der PixelLab-Stand
+# ist es nicht. Der Export fasst weder Ordner noch Indexeintrag an.
+HANDGEBAUT = {"cherubino"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", default=os.path.join(ROOT, ".figuren-cache"), help="Download-Zwischenspeicher")
@@ -227,6 +232,9 @@ def main():
         if unbekannt:
             sys.exit(f"Unbekannte Slugs (nicht in player-portrait-map.json): {unbekannt}")
         slugs = set(args.nur)
+    if args.nur and HANDGEBAUT & slugs:
+        sys.exit(f"Von Hand gebaut, wird nicht exportiert: {sorted(HANDGEBAUT & slugs)}")
+    slugs -= HANDGEBAUT
     arten = json.load(open(ARTEN)) if os.path.exists(ARTEN) else {}
 
     best, alle = {}, {}
@@ -268,7 +276,8 @@ def main():
     with ThreadPoolExecutor(24) as ex:
         list(ex.map(fetch, jobs))
 
-    index = json.load(open(INDEX)) if args.nur and os.path.exists(INDEX) else {}
+    alt = json.load(open(INDEX)) if os.path.exists(INDEX) else {}
+    index = alt if args.nur else {s: alt[s] for s in HANDGEBAUT if s in alt}
     geschaetzt, uebersprungen = [], []
     for slug, d in sorted(details.items()):
         if d.get("status") and d["status"] != "completed":
