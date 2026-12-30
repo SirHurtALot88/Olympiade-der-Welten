@@ -1126,6 +1126,15 @@
       "inhalt": "Basketball-Dreier Iso (23.12., hash-aus): zwei Halbfelder auf der Feld-Iso-Buehne, Ballstaender, Flug, Treffer und Fehlwurf am Korb, Werfer-Anzeigen"
     },
     {
+      "datei": "61-37-basketball-ruhe.js",
+      "anker": "  // <hash-aus> BASKETBALL RUHIGER AUFBAU (30.12., Chris \"keiner nimmt sich mal Zeit, schaut sich um, passt oder versucht Fakes\"): reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Basketball ruhiger Aufbau (30.12., hash-aus): kurze Anzeige-Halte mit Umschauen, Finten, kleinen Cuts; Rueckweg ?bbruhe=0"
+    },
+    {
       "datei": "61-34-football-goalline-iso.js",
       "anker": "  // <hash-aus> FOOTBALL GOAL LINE ISO (23.12.): der Goal-Line-Stand auf der Feld-Iso-Buehne (61-30); reine Anzeige aus GF (32-03), kein rr(), zaehlt nicht zum Motor-Hash.",
       "davor": 0,

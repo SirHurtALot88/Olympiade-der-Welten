@@ -312,7 +312,7 @@
   }
   function bbIsoStellung(u){
     const d=bbIsoDunkStand();
-    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u);
+    return d&&d.u===u?{x:d.x,y:d.y}:bbRuheVersatz(u)||bbDsStellung(u);
   }
   const bbIsoReb=new WeakMap();   // Figur -> {n,t0}: Sprung beim Rebound (Zaehler gestiegen)
   function bbIsoSprungMeter(u){
@@ -321,6 +321,7 @@
     if(!r){ r={n:u.rebounds||0,t0:-9}; bbIsoReb.set(u,r); }
     if((u.rebounds||0)!==r.n){ if((u.rebounds||0)>r.n)r.t0=bkAnzeigeUhr; r.n=u.rebounds||0; }
     const tr=bkAnzeigeUhr-r.t0; if(tr>=0&&tr<0.55)return Math.sin(tr/0.55*Math.PI)*0.75;
+    const rh=bbRuheSprung(u); if(rh)return rh;
     const l=bbIsoLage();
     if(l&&l.art==="block"&&u===l.a)return Math.sin(Math.min(1,Math.max(0,(1.1-l.life)/0.65+0.25))*Math.PI)*0.9;
     if(typeof laufwegeVon==="function"&&laufwegeVon()){
@@ -336,6 +337,7 @@
   // Wer steht, schaut: die Abwehr auf den Gegenspieler, der Angriff auf den Ball (ohne Ballbesitz: zum Korb, s. 61-00).
   function bbIsoBlick(u){
     if(!fsLive||fsLive.phase!=="laufend")return null;
+    const rb=bbRuheBlick(u); if(rb)return rb;
     if(u.side!==fsLive.amBall)return u.deckt||null;
     const t=fsLive.ball.traeger;
     return t&&t!==u?t:null;
@@ -358,6 +360,7 @@
     if(d&&d.flug){ const kx=korbXVon(d.u.side), k=d.p*d.p; return {x:d.x+(kx-d.x)*k,y:d.y+(H/2-d.y)*k,h:d.hoch+1.55+(3.25-d.hoch-1.55)*k,traeger:null}; }
     const t=bbIsoMann(fsBall.traegerId);
     if(t){
+      const rr_=bbRuheBall(t); if(rr_)return {x:rr_.x,y:rr_.y,h:rr_.h,traeger:rr_.h<1.3&&bbRuhe.finte!=="pass"?t.id:null};
       const dip=Math.max(0,Math.min(BK_DRIBBEL_AMPLITUDE,fsBall.y-t.y-18));
       return {x:t.x,y:t.y,h:1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88,traeger:t.id};
     }
@@ -526,6 +529,8 @@
     ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=3.8; ctx.strokeText(text,x,y); ctx.fillStyle=farbe; ctx.fillText(text,x,y);
   }
   function bbIsoMarken(kr,punkte){
+    const rw=bbRuheWort(), rq=rw&&punkte.find(q=>q.u===rw.u);
+    if(rq)bbIsoWort(rq.px,rq.py-88*kr.fig,rw.text,css("--warn"),false);
     ctx.save();
     for(const e of bkFx)if(bkAnzeigeUhr>=e.t0)bkFxTonEinmal(e);
     ctx.save(); ctx.globalCompositeOperation="lighter";
@@ -622,6 +627,7 @@
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
     sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
     zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur,
-    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)
+    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)+bbRuheUhr,
+    get laufGezeigt(){ return bbRuheLaeuft(); }
   });
   // </hash-aus>
