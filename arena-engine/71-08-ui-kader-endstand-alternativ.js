@@ -1223,7 +1223,8 @@
     // Zweige, die BUEHNE_ART kennt (heben/duell/gauntlet/generisch).
     const art=BB();
     // WERTUNGSMODUS (28.11.): abweichender Modus -> derselbe Stand, den die Buchung liest.
-    if(!(art.heben&&SANDSACK_PAR_SZENE)&&wmAnders(buehneDisc))return wmBuehneStand();
+    if(!(art.heben&&(SANDSACK_PAR_SZENE||SEIL))&&wmAnders(buehneDisc))return wmBuehneStand();
+    if(art.heben&&SEIL){ const z=seilStand(); return {a:z[0],b:z[1],text:z[0]+" : "+z[1]}; }
     if(art.heben&&SANDSACK_PAR_SZENE){
       // WEG C PARALLEL (Stufe 3): SILO-KG im Bild (Chris' Entscheidung, Task #74 — nicht mehr
       // Arbeitswert). Nach `done` der Sieger der Mechanik (Silo-kg, dann Saecke, dann Los) —
@@ -1264,6 +1265,7 @@
   // meinen -- dieselben vier Zweige, dieselben `art.*`-Flags, die buehneStand() zwei
   // Funktionen oberhalb schon kennt. Reiner Textbaustein fuer den Sieger-Banner.
   function buehneEinheitLabel(art){
+    if(art.heben&&SEIL)return "Züge";
     if(art.heben&&SANDSACK_PAR_SZENE)return ghSchichtModus()==="solo"?WM_TEXT.solo:"Silo-kg";
     // WERTUNGSMODUS (28.11.): der Banner nennt den Modus ("3 : 3 · Solo-Duelle", "287 : 271 · kg · Team-Score").
     if(wmAnders(buehneDisc))return wmMarke(buehneDisc,wmBuehneStand().einheit);

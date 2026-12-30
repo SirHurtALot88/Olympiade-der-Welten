@@ -10,6 +10,7 @@
     // gegated, s. Kommentar bei buehnenBewegung() oben -- bei jedem echten Spielstand false.
     // WEG C PARALLEL (Stufe 3): Buehnenbild der Schicht, nur mit gebauter Szene.
     // <hash-aus> Gewichtheben-Iso (46-15): Standard fuer Schicht und Hantel-Duell, alte Ansicht per ?hebeniso=0
+    if(art.heben&&SEIL){ seilZeichnen(); return; }
     if(art.heben&&hebenIsoAktiv()){ hebenIsoZeichnen(); return; }
     // </hash-aus>
     if(art.heben && SANDSACK_PAR_SZENE){ zeichneSandsackParBuehne(art); return; }

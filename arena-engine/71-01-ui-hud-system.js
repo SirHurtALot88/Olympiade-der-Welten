@@ -995,6 +995,7 @@
       // DIE SCHICHT (29.11.): Fortschritt = Schichtzeit, Wertungsmodus und Duelle (Slot gegen Slot) im Mass der Buchung (ghSchichtStand).
       // Die Tragenote (`u.summe`) steht erst am Ende: bis dahin Fortschritt 0 und Art "stand" (das HUD zeigt die Erwartung), kein Spoiler.
       const schicht=!!(art.heben&&SANDSACK_PAR_SZENE);
+      if(art.heben&&SEIL){ basis.fortschritt=done?1:kl01(SEIL.t/Math.max(1,SEIL.T)); basis.gewichthebenFormat="seil"; }
       if(schicht){
         const sz=SANDSACK_PAR_SZENE, tau=done?sz.T:Math.max(0,sspTau(sz));
         basis.fortschritt=done?1:kl01(tau/Math.max(1,sz.T));
@@ -1019,7 +1020,7 @@
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
+        const wert=art.heben?(SEIL?seilArbeit(u):done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});

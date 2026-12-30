@@ -59,6 +59,8 @@
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.gewichthebenFormat;
     return f==="schicht";
   }
+  // DAS SEIL (30.12., Probe): nur ueber den Messhebel `gewichthebenFormat("seil")`, noch keine Ziehung und kein Umschlag.
+  const ghSeilGewaehlt=()=>GH_FORMAT_EXPLIZIT==="seil";
   function ghSandsackFlag(){
     const f=BUEHNE_FLAGS.gewichthebenSandsack;
     if(f>0)return f;
