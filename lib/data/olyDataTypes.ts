@@ -6388,6 +6388,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** SPONSOR_STERNE_GEWICHT (30.12., lib/resolve/sponsor-sterne-gewicht.ts): Wechselliste der laufenden Saison. */
+  sponsorSterneGewicht?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
   verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
