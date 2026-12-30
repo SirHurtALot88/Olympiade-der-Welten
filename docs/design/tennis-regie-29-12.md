@@ -18,3 +18,13 @@ Chris (29.12.): erst alle 20 Disziplinen auf eine verständliche Basis. Reine An
 - Knopf „Ganzes Spiel“ zeigt jeden Ballwechsel. Rückweg `?tennisregie=0` oder localStorage `olyTennisRegie="0"`. Quick-Sim und Sonden laufen im alten Takt.
 
 Modul: `arena-engine/46-12-tennis-iso-court.js`.
+
+## Längere Ballwechsel (30.12.)
+
+Chris (30.12.): „tennis benötigt mehr ballwechsel vor allem wenn gute spieler da sind“. Reine Anzeige: wer den Punkt holt, bleibt.
+
+- Vorher im Bild 1 bis 5 Schläge, unabhängig von der Stärke. Jetzt bis 13; die Länge hängt am Tennis-Wert des schwächeren der beiden, am Abstand der beiden und an der Knappheit des Punkts.
+- Messung am Prüfkader (4 Paarungen, 288 Ballwechsel), Schläge im Schnitt: beide stark 9,1, mittel 7,5, mit schwachem Spieler 3,8. Asse 27 statt 122.
+- Schlagarten mit Wort im Bild: Druck, Winkel, Stopp, Lob, Gerettet. Kamera steht ab 5 Schlägen ruhig.
+- Damit das Spiel nicht länger wird, zeigt der Zusammenschnitt weniger Punkte (17 bis 18 statt 26 bis 27), rechnerisch weiter rund 3 Minuten.
+- Rückweg `?tennisrally=0` oder localStorage `olyTennisRally="0"`. Sonden: `tennisWechsel()`, `tennisZeit(true|false)`.

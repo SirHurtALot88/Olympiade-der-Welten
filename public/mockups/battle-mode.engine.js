@@ -18145,6 +18145,7 @@ function hypot(...werte) {
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     hkVmNeu(); // 34-06: Verletzungs-Moment je Spiel neu
+    fbVmNeu(); // 33-06
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
     bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     hkNeuesSpiel(); // HOCKEY-ROLLEN (28.11.): Regel dieses Spiels, Zaehler und Rollen (WeakMaps)
@@ -18375,6 +18376,7 @@ function hypot(...werte) {
       // FOOTBALL-GOAL-LINE-STAND (30.11.): die fuenf Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
       if(gfBau)GF_SKILL.set(spielerNeu,gfSkillVon(attr));
       hkVmSpieler(spielerNeu,p,R2); // 34-06
+      fbVmSpieler(spielerNeu,p,R2); // 33-06
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -22009,19 +22011,22 @@ function hypot(...werte) {
     let t=0;
     const belast=new Map();
     const nSerien=R.serien*2;
+    fbVmGoallineStart();   // 33-06: angeschlagen ins Spiel
     for(let s=0;s<nSerien;s++){
-      const off=s%2, O=FSTEAM[off], D=FSTEAM[1-off];
+      const off=s%2; let O=fbVmTeam(off), D=fbVmTeam(1-off);
       const linie=R.linieMin+Math.floor(rr()*(R.linieMax-R.linieMin+1)); // 1..5 Yards bis zur Torlinie
       const serie={nr:s,seite:off,linie,t0:t,versuche:[],td:false,ende:0};
       belast.clear();
       let rem=linie;
       for(let d=1;d<=R.downs;d++){
+        O=fbVmTeam(off); D=fbVmTeam(1-off);
         const c=((Math.floor(s/2)*R.downs+d-1)+(off?1:0))%O.length; // Laeufer rotiert durch den ganzen Kader
         const aufstell=d===1?(s===0?R.vorlauf:R.wechsel):R.aufstell;
         const v=gfVersuch(O,D,c,rem,d,belast);
         v.serie=s; v.seite=off; v.t0=t; v.tSnap=t+aufstell+0.35; v.tEnde=v.tSnap+R.lauf; v.tFertig=v.tEnde+R.ergebnis;
         v.O=O; v.D=D; v.letzter=(d===R.downs)||v.td;
         gfBahn(v);
+        fbVmGoalline(v,(s+(d-1)/R.downs)/nSerien);   // 33-06: Verletzungs-Moment dieses Versuchs (Pause nach dem Lauf)
         serie.versuche.push(v); GF.ereignisse.push(v);
         t=v.tFertig;
         // Ermuedung: alle Beteiligten, je nach STAND/BEISSEN.
@@ -22201,10 +22206,44 @@ function hypot(...werte) {
       });
     }
   }
+  // ---- VERLETZUNG ALS MOMENT (33-06): beim Bau entschieden, beim Abspielen gemeldet. Ohne Plan ohne jede Wirkung. ----------------------------
+  function fbVmGoallineStart(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; GF.wege.set(u,[{t:0,x:p.x,y:p.y}]); }
+    }
+  }
+  // Zweikampf dieses Versuchs: Laeufer gegen Tackler, sonst ein Block-Paar (beide stehen in Rechnung und Bild Brust an Brust). Ueberfaellig: Unfall.
+  function fbVmGoalline(v,anteil){
+    if(!fbVm)return;
+    let wahl=null;
+    for(const u of [...v.O,...v.D]){
+      const e=fbVm.je.get(u); if(!e||e.fertig||anteil<Math.min(e.plan.ab,FB_VM.spaetestens))continue;
+      const cu=v.O[v.c], block=v.bl.find(b=>(b.o===u||b.d===u)&&v.pro[b.j]===b);
+      const von=u===cu?v.T:u===v.T?cu:block?(block.o===u?block.d:block.o):null;
+      if(von){ wahl=[u,von]; break; }
+      if(!wahl&&anteil>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null];
+    }
+    if(!wahl)return;
+    v.vm=fbVmVerletze(wahl[0],wahl[1],anteil,wahl[1]?0.9:null);
+    if(v.vm.raus)fbVm.je.get(v.vm.u).seit=Infinity;   // liegt erst, wenn der Versuch gezeigt ist
+    v.tFertig+=FB_VM.halt;
+  }
+  // Ausgeschiedene gehen nach der Szene an die Seitenlinie und bleiben dort liegen (Kippen: 61-34).
+  function fbVmAbseitsSetzen(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      if(!fbVmRaus(u)||fsT<fbVm.je.get(u).seit+FB_VM.halt)continue;
+      const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; u.vx=0; u.vy=0;
+    }
+  }
   // ---- Buchung beim Abspielen: ein Versuch wird verbucht, wenn sein Ergebnis steht (tEnde).
   function gfVerbucheBis(t){
     while(GF.zeiger<GF.ereignisse.length&&GF.ereignisse[GF.zeiger].tEnde<=t+1e-9){
       const v=GF.ereignisse[GF.zeiger++], R=GF_REGEL;
+      if(v.vm){ fbVm.je.get(v.vm.u).seit=v.tEnde; fbVmMelden(v.vm); }   // 33-06
       const yR=hsKl(v.yard/R.yardNorm,0,1);
       const bisJa=v.bisse?(v.bisse.ok?1:0):0.5;
       for(const u of [...v.O,...v.D]){ const z=GF.zahl.get(u); if(z){ z.versuche++; z.erw+=v.kredit.get(u)||0; } }
@@ -22306,6 +22345,7 @@ function hypot(...werte) {
       u.vizArt=null; u.vizArtProg=0; u.lunge=0;
       GF_KIPPE.set(u,0);
     }
+    fbVmAbseitsSetzen();   // 33-06
     if(!v)return;
     // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
     const pv=v.vorher;
@@ -23318,7 +23358,7 @@ function hypot(...werte) {
     return {typ:"punt",spot,yards};
   }
   function loeseFootballZug(spielTyp,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);   // 33-06: ohne Ausgeschiedene
     if(spielTyp==="fg")return resolveFieldgoal(fb.spot,bestimmeKicker(off));
     if(spielTyp==="punt")return resolvePunt(fb.spot,fb.puntNetto,bestimmeKicker(off));
     if(spielTyp==="lauf")return resolveLaufNfl(off,def,fb);
@@ -23462,6 +23502,7 @@ function hypot(...werte) {
     const fb=fsLive.football, erg=s.ergebnis;
     if(!fb||!erg)return null;
     const p=s.plaetze[u.id]; if(!p)return null;
+    if(fbVmRaus(u))return p;
     if(s.spielTyp==="fg"||s.spielTyp==="punt")return fkEngageZiel(u,s,phase); // Schutzformation, kein Ballfuehrer
     if(erg.typ==="sack"){
       const zx=s.losX-s.zumFeld*12*Math.min(1,phase*2);
@@ -23585,7 +23626,7 @@ function hypot(...werte) {
     else if(verteidiger)verteidiger.fbKonv=(verteidiger.fbKonv||0)+1;
   }
   function vollziehFootballErgebnis(erg,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);
     if(erg.typ==="fg"){
       if(erg.erfolg){
         fsPunkte[fb.side]+=3;
@@ -23794,11 +23835,11 @@ function hypot(...werte) {
     const offTab=(spielTyp==="fg"||spielTyp==="punt")?SLOTS_FOOTBALL_OFF.weit:SLOTS_FOOTBALL_OFF[formOff];
     const defTab=SLOTS_FOOTBALL_DEF[formDef];
     const plaetze={};
-    FSTEAM[fb.side].forEach((u,i)=>{
+    fbVmTeam(fb.side).forEach((u,i)=>{
       const s=offTab[i%offTab.length];
       plaetze[u.id]=fkClamp(losX-zumFeld*s.tiefe,H/2+s.breite);
     });
-    FSTEAM[1-fb.side].forEach((u,i)=>{
+    fbVmTeam(1-fb.side).forEach((u,i)=>{
       const s=defTab[i%defTab.length];
       plaetze[u.id]=fkClamp(losX+zumFeld*s.tiefe,H/2+s.breite);
     });
@@ -23810,7 +23851,8 @@ function hypot(...werte) {
     // resolveLauf — dieser Slice ruehrt NICHT an, wer wirft, nur woher der Ball optisch
     // startet). `plaetze[...]` steht hier schon fest (reine Geometrie, kein rr()), also rein
     // lesend uebernommen — faellt auf losX/H/2 zurueck, falls Slot 0 je keinen Platz hat.
-    const qbSlotSpieler=FSTEAM[fb.side][0];
+    if(fbVm)for(const team of FSTEAM)for(const u of team)if(fbVmRaus(u))plaetze[u.id]=fbVmAbseits(u);   // 33-06
+    const qbSlotSpieler=fbVmTeam(fb.side)[0];
     const qbSlotPlatz=qbSlotSpieler&&plaetze[qbSlotSpieler.id];
     const vizSnapX=qbSlotPlatz?qbSlotPlatz.x:losX, vizSnapY=qbSlotPlatz?qbSlotPlatz.y:H/2;
     fsLive.snap={stufe:"formation",t:0,spielTyp,formOff,formDef,losX,zumFeld,plaetze,
@@ -23875,6 +23917,7 @@ function hypot(...werte) {
       const dauer=FK_ZUG_DAUER[s.spielTyp]||1.0;
       const phase=Math.min(1,s.t/dauer);
       animiereFootballZug(s,phase);
+      if(phase>=1&&!s.fbVmGeprueft&&!GF){ s.fbVmGeprueft=true; if(fbVmNachZug(s)){ s.fbDsGeprueft=true; return; } }   // 33-06: kein Streit aus diesem Zug
       if(phase>=1&&!s.fbDsGeprueft&&fbDsAn()&&!GF){ s.fbDsGeprueft=true; if(fbDsNachPfiff(s))return; }   // 33-04
       if(phase>=1){ vollziehFootballErgebnis(s.ergebnis,fb); s.stufe="nach"; s.t=0; }
       return;
@@ -23984,7 +24027,7 @@ function hypot(...werte) {
     fsLive.football=null;
     for(const team of FSTEAM)for(const u of team)u.hatBall=false;
     fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.ball.frei=null;
-    const erg=loeseKickoffReturn(FSTEAM[seite],FSTEAM[1-seite]);
+    const erg=loeseKickoffReturn(fbVmTeam(seite),fbVmTeam(1-seite));
     // VIZ, GROB VEREINFACHT (wie der Rest der Kick-Visualisierung, s. fkKickHoch-Kommentar):
     // Abschlag vom Mittelfeld der kickenden Seite, Landung beim Fangpunkt der empfangenden
     // Seite — echte Kickoff-/Deckungsformationen sind nicht Teil dieser Runde.
@@ -24048,7 +24091,7 @@ function hypot(...werte) {
       // Touchback: wie vorher ueber spielmacherLos() (bit-identischer Ballfuehrer-Zug wie am
       // Spielbeginn). Rueckgabe: der Returner selbst ist der Ballfuehrer, mit dem die naechste
       // Serie beginnt — keine zweite, zusaetzliche Ballfuehrer-Ziehung noetig oder sinnvoll.
-      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(FSTEAM[k.seite]):k.erg.spieler);
+      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(fbVmTeam(k.seite)):k.erg.spieler);
       fsLive.football={side:k.seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
       starteSnap();
     }
@@ -24068,7 +24111,7 @@ function hypot(...werte) {
   function beginneFootballSerie(seite){
     if(fkNaechsterSpot==null){ starteKickoff(seite); return; }
     const d=FB().live.downs;
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(istFootball()?fbVmTeam(seite):FSTEAM[seite]));
     const spot=Math.max(1,Math.min(99,fkNaechsterSpot));
     fkNaechsterSpot=null;
     fsLive.football={side:seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
@@ -24535,7 +24578,7 @@ function hypot(...werte) {
     const alt=schnelldurchAktiv; schnelldurchAktiv=true;
     try{ anzeigeSechzigstel(zeitFaktor()); stepFloats(); } finally{ schnelldurchAktiv=alt; }
   }
-  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!spielpauseHaelt();
+  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!fbVmHaelt()&&!spielpauseHaelt();
   const fbRgSnap=()=>fsLive.phase==="snap"?fsLive.snap:null;
   // Zaehlerstand der Linienduelle vor dem Wurf: daraus liest die Regie, wer sein Duell gewonnen hat.
   function fbRgZaehler(){ const m=new Map(); for(const u of FSTEAM[0].concat(FSTEAM[1]))m.set(u,[u.fbBlockSiege||0,u.fbDruck||0]); return m; }
@@ -24546,6 +24589,7 @@ function hypot(...werte) {
     if(zugabe==null||!fbRgPasst())return acc;
     const R=fbRgMerk();
     if(fbDsHaelt()){ R.szene=null; return acc; }   // Streit nach dem Pfiff: normal weiter, die Uhr steht schon
+    if(fbVmHaelt()&&!R.szene)return acc;   // 33-06: die Verletzungs-Szene laeuft in der normalen Ansicht (nach dem gezeigten Zug)
     R.uhr+=zugabe; R.schnitt=Math.max(0,R.schnitt-zugabe);
     if(R.szene){
       const Z=R.szene; Z.t+=zugabe;
@@ -24647,7 +24691,10 @@ function hypot(...werte) {
   }
   function fbRgPlan(Z,zaehler){
     const {s,fb,e}=Z, zf=s.zumFeld, yd=(FIELD().spielfeldR-FIELD().spielfeldL)/100, los=s.losX;
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side], mitte=H/2;
+    // Wer in DIESEM Zug genannt ist, spielt ihn mit, auch wenn er sich gerade darin verletzt hat (raus erst danach).
+    const dabei=(side)=>{ const t=fbVmTeam(side); if(t===FSTEAM[side])return t; const g=Object.values(e);
+      return FSTEAM[side].filter(u=>t.includes(u)||g.includes(u)); };
+    const off=dabei(fb.side), def=dabei(1-fb.side), mitte=H/2;
     const P=(yards,y)=>fbRgKlemm(los+zf*yards*yd,y);
     const start=new Map();
     for(const u of off.concat(def)){
@@ -24817,7 +24864,7 @@ function hypot(...werte) {
   }
   function fbRgPassen(){
     const Z=fbRgSzene(); if(!Z)return null;
-    const p=fbRgP(Z), dazu=(a)=>a.map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });
+    const p=fbRgP(Z), dazu=(a)=>a.filter(u=>Z.wege.has(u)).map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });   // Ausgefallene (33-06) haben keinen Weg
     const b=fbRgBall(), ball=b?[[b.x,b.y]]:[];
     if(Z.t<Z.vor){ const alle=dazu(FSTEAM[0].concat(FSTEAM[1])); if(Z.ball.ziel)alle.push([Z.ball.ziel.x,Z.ball.ziel.y]); return alle; }
     const kern=[Z.passer,Z.traeger].concat(Z.ereig.flatMap(k=>[k.u,k.v])).filter(Boolean);
@@ -24979,6 +25026,163 @@ function hypot(...werte) {
     };
   }
   // </hash-aus>
+  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.) ==================
+  // Anschluss an den gemeinsamen Baustein aus 11-02 (`verletzungsPlan`, `verletzungsSatz`, `vmVorfall`, `momentVerletzt`), Muster Hockey (34-06).
+  // Regel `verletzungsMoment`, Doku docs/regeln/verletzung-folgen.md. Ohne `p.vm.football` im Kader ist `fbVm` null und beide Formate (Spiel 33-02,
+  // Goal Line 32-03) laufen Zeichen fuer Zeichen wie vorher (kein rr(), keine Spielerfelder).
+  // SPIEL: der Moment haengt an einem Zweikampf nach `ab` (Lauf, Fang, Sack, Fumble: Traeger und Zupackender hoechstens 2 m auseinander), kommt bis
+  // `ab`+fenster keiner, ein Unfall ohne Fremdeinwirkung am Ende eines Spielzugs. Die Uhr steht fuer die Szene, der Zug wird danach gebucht.
+  // GOAL LINE: die Partie wird vorab gerechnet, der Moment entsteht dort beim Bau (Laeufer/Tackler oder Block-Paar), die Szene ist eine Pause im Zeitplan.
+  // Halbe Kraft: Teilwerte mal Faktor. Schwer: scheidet aus (die Mannschaft spielt mit einem weniger) und steht danach an der Seitenlinie.
+  const FB_VM=Object.freeze({fenster:0.3, spaetestens:0.9, halt:3.4, kontakt:0.7, gross:4, nahM:2, abstandM:1.3, platzM:5});
+  let fbVm=null;
+  function fbVmNeu(){ if(fbVm)momentVerletzt.clear(); fbVm=null; }
+  function fbVmSpieler(u,p,teilwerte){
+    const plan=feldspielDisc==="football"?verletzungsPlan(p,"football"):null; if(!plan)return;
+    if(!fbVm){ momentVerletzt.clear(); fbVm={je:new WeakMap(), offen:[], liste:[], szene:null, uhr:0}; }
+    fbVm.je.set(u,{plan, keys:Object.keys(teilwerte), fertig:false, raus:false, seit:0}); fbVm.offen.push(u);
+  }
+  const fbVmRaus=(u)=>!!(fbVm&&fbVm.je.get(u)&&fbVm.je.get(u).raus);
+  // Wer noch mitspielt. Ohne Ausfall dieselbe Liste (gleiche Referenz), damit die Lotterien unveraendert ziehen.
+  const fbVmTeam=(side)=>fbVm&&FSTEAM[side].some(fbVmRaus)?FSTEAM[side].filter(u=>!fbVmRaus(u)):FSTEAM[side];
+  const fbVmAnteil=()=>fsT/(spieldauerVon("football")||280);
+  function fbVmSchwaechen(u,faktor){
+    const m=(w)=>Math.max(1,Math.round(w*faktor));
+    for(const k of fbVm.je.get(u).keys)if(typeof u[k]==="number")u[k]=m(u[k]);
+    const g=GF_SKILL.get(u); if(g)GF_SKILL.set(u,Object.fromEntries(Object.entries(g).map(([k,v])=>[k,v*faktor])));
+  }
+  // Der Moment selbst (ohne Bild). `von` = Verursacher oder null (Unfall).
+  function fbVmVerletze(u,von,anteil,abstandM){
+    const e=fbVm.je.get(u), art=von?"treffer":"unfall";
+    e.fertig=true; if(e.plan.faktor<=0)e.raus=true; else fbVmSchwaechen(u,e.plan.faktor);
+    return {u, von:von||null, art, raus:e.raus, name:e.plan.name, vorfall:vmVorfall(u.n,von?von.n:null,art,fbVm.liste.length+1,anteil,e.plan,von?abstandM:null)};
+  }
+  function fbVmMelden(z){
+    fbVm.liste.push(z.vorfall); momentVerletzt.add(z.u.n);
+    // Das grosse Band erst NACH der Szene, damit es den Verletzten nicht verdeckt (Ticker sofort).
+    feed(z.u.side,verletzungsSatz(z.u.n,z.von?z.von.n:null,z.art,z.name,z.raus),true,undefined,"verletzt",Math.round(FB_VM.halt*1000),z.u.n);
+  }
+  // Platz an der Seitenlinie (vorn), je Seite auf der eigenen Haelfte.
+  const fbVmAbseits=(u)=>GF?{x:GF_XG()-GF_YPX()*(2+(u.id%3)), y:H*0.86}:{x:MID+(u.side===0?-1:1)*(150+(u.id%3)*34), y:FIELD().u-8};
+  // Meter je Leinwandpunkt im jeweiligen Format.
+  const fbVmMass=()=>GF?{mx:0.9144/GF_YPX(), my:0.9144/GFI_QUER}:fbDsMass();
+
+  // ---- Format SPIEL ----------------------------------------------------------------------------------------------------------------------
+  // Schon angeschlagen ins Spiel (zweite Disziplin): vor dem ersten Snap wirksam.
+  function fbVmTakt(){
+    if(!fbVm||GF)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; }
+    }
+  }
+  // Nach dem Zug, vor der Buchung: steht ein Moment an? true = Szene beginnt, die Uhr steht.
+  function fbVmNachZug(s){
+    if(!fbVm||fbVm.szene)return false;
+    const a=fbVmAnteil(), e0=s.ergebnis;
+    const kampf=e0&&s.spielTyp!=="fg"&&s.spielTyp!=="punt"&&(e0.typ==="lauf"||e0.typ==="komplett"||e0.typ==="sack"||e0.typ==="fumble");
+    const traeger=kampf?(e0.typ==="komplett"?e0.receiver:e0.spieler):null, greifer=kampf?e0.verteidiger:null;
+    const M=fbDsMass(), abstand=traeger&&greifer?Math.hypot((traeger.x-greifer.x)*M.mx,(traeger.y-greifer.y)*M.my):null;
+    let wahl=null;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||a<e.plan.ab)continue;
+      if(abstand!=null&&abstand<=FB_VM.nahM&&(u===traeger||u===greifer)){ wahl=[u,u===traeger?greifer:traeger,abstand]; break; }
+      if(!wahl&&a>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null,null];
+    }
+    if(!wahl)return false;
+    const z=fbVmVerletze(wahl[0],wahl[1],a,wahl[2]); z.alter=0; fbVm.szene=z; fbVmMelden(z);
+    return true;
+  }
+  const fbVmHaelt=()=>!!(fbVm&&fbVm.szene&&!GF);
+  const fbVmUhr=()=>fbVm&&!GF?fbVm.uhr:0;
+  function fbVmHaltSchritt(dt){
+    fbVm.szene.alter+=dt; fbVm.uhr+=dt;
+    bewegeSpielerLive(dt); bewegeSchiri(dt);
+    const z=fbVm.szene;
+    if(z.alter<FB_VM.halt)return;
+    fbVm.je.get(z.u).seit=fsT; fbVm.szene=null;
+    if(z.raus){ const p=fbVmAbseits(z.u); z.u.x=p.x; z.u.y=p.y; z.u.vx=0; z.u.vy=0; z.u.hatBall=false; }
+  }
+
+  // ---- Bild (beide Formate) ----------------------------------------------------------------------------------------------------------------
+  // Die laufende Szene: im Spiel aus der angehaltenen Uhr, im Goal-Line-Stand aus der Pause nach dem Versuch.
+  function fbVmSzene(){
+    if(!fbVm)return null;
+    if(!GF)return fbVm.szene;
+    for(const v of GF.ereignisse){
+      const z=v.vm; if(z&&fsT>=v.tEnde&&fsT<v.tEnde+FB_VM.halt)return Object.assign(z,{alter:fsT-v.tEnde});
+    }
+    return null;
+  }
+  const fbVmAlter=(z)=>z.alter-FB_VM.kontakt;
+  // Kipp-Grad der liegenden Figur 0..1 (Zuschauersekunden seit dem Kontakt).
+  function fbVmKipp(z){
+    const a=fbVmAlter(z); if(a<0)return 0;
+    if(a<0.45)return a/0.45;
+    const auf=FB_VM.halt-FB_VM.kontakt-0.6;
+    return z.raus||a<auf?1:Math.max(0,1-(a-auf)/0.45);
+  }
+  // Fuer die Iso-Pose: undefined = nichts Besonderes, sonst Pose (auch null = stehen).
+  function fbVmPose(u){
+    if(!fbVm)return undefined;
+    const z=fbVmSzene();
+    if(z){
+      if(u===z.u){ const k=fbVmKipp(z); return k>0?{sturz:true,kipp:k}:null; }
+      if(u===z.von&&fbVmAlter(z)<0.35)return {angriff:z.u};
+      return null;
+    }
+    return fbVmRaus(u)&&(!GF||fsT>=(fbVm.je.get(u).seit||0))?{sturz:true,kipp:1}:undefined;
+  }
+  // Bild-Ort waehrend der Szene (nur Zeichnung): der Verursacher steht direkt daneben, alle anderen ruecken weg.
+  function fbVmStellung(u){
+    const z=fbVmSzene(); if(!z||z.u===u)return null;
+    const M=fbVmMass(), o=z.u, dx=(u.x-o.x)*M.mx, dy=(u.y-o.y)*M.my, d=Math.hypot(dx,dy), F=GF?null:FIELD();
+    let ziel, rx=d>0.01?dx/d:(u.side===0?-1:1), ry=d>0.01?dy/d:0;
+    if(z.von===u){
+      const q=Math.min(1,z.alter/FB_VM.kontakt);
+      ziel=FB_VM.abstandM*(1.6-0.6*q); rx=o.side===0?1:-1; ry=0;
+    } else if(d<FB_VM.platzM)ziel=FB_VM.platzM;
+    else return null;
+    const x=o.x+rx*ziel/M.mx, y=o.y+ry*ziel/M.my;
+    return F?{x:Math.max(F.l+14,Math.min(F.r-14,x)), y:Math.max(F.o+14,Math.min(F.u-10,y))}:{x,y};
+  }
+  const fbVmBlass=(u)=>{ const z=fbVmSzene(); return !!(z&&z.u!==u&&z.von!==u); };
+  function fbVmFokus(){
+    const z=fbVmSzene(); if(!z)return null;
+    const p=[[z.u.x-60,z.u.y-50],[z.u.x+60,z.u.y+35]];
+    if(z.von){ const o=fbVmStellung(z.von)||z.von; p.push([o.x,o.y]); }
+    return p;
+  }
+  // Schild an der Figur: in der Szene "VERLETZT", kurz danach "ANGESCHLAGEN" bzw. "AUSGESCHIEDEN", dann nur noch ein kleines rotes Kreuz.
+  function fbVmSchild(kr,punkte){
+    if(!fbVm)return;
+    const z=fbVmSzene();
+    for(const u of fbVm.offen){
+      const szene=!!(z&&z.u===u), e=fbVm.je.get(u);
+      if(!szene&&!momentVerletzt.has(u.n))continue;
+      if(szene&&fbVmAlter(z)<0)continue;
+      const p=punkte.find(q=>q.u===u); if(!p)continue;
+      if(!szene&&fsT-e.seit>=FB_VM.gross){
+        const x=p.px+23, y=p.py+19*kr.fig;
+        ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(x-7,y-7,14,14); ctx.strokeStyle="#fff"; ctx.lineWidth=1.4; ctx.strokeRect(x-7,y-7,14,14);
+        ctx.fillStyle="#fff"; ctx.fillRect(x-4.5,y-1.5,9,3); ctx.fillRect(x-1.5,y-4.5,3,9);
+        continue;
+      }
+      const liegt=szene&&fbVmKipp(z)>0.6;
+      const text=szene?"VERLETZT":e.raus?"AUSGESCHIEDEN":"ANGESCHLAGEN", gr=szene?22:13, y=p.py+(szene?-(liegt?70:94):40)*kr.fig;
+      ctx.font="800 "+gr+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const br=ctx.measureText(text).width+14, tx=Math.max(br/2+4,Math.min(W-br/2-4,p.px));
+      ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(tx-br/2,y-gr*0.75,br,gr*1.5); ctx.strokeStyle="#fff"; ctx.lineWidth=1.6; ctx.strokeRect(tx-br/2,y-gr*0.75,br,gr*1.5);
+      ctx.fillStyle="#fff"; ctx.fillText(text,tx,y+0.5);
+      if(!szene||!z.name)continue;
+      // Darunter die Diagnose (im Zusammenschnitt verschluckt der naechste Zug das Band aus dem Ticker).
+      ctx.font="700 16px 'Barlow Condensed',sans-serif";
+      const bn=ctx.measureText(z.name).width+12, yn=y+gr*0.75+11;
+      ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(tx-bn/2,yn-10,bn,20); ctx.fillStyle="#fff"; ctx.fillText(z.name,tx,yn+0.5);
+    }
+  }
+  const fbVmNachlese=()=>fbVm?fbVm.liste.map(v=>({...v})):[];
   function initFeldspielLive(art){
     fsZuege=[]; fsZeiger=0;
     for(const team of FSTEAM)for(const u of team){
@@ -28123,6 +28327,7 @@ function hypot(...werte) {
       if(!aufDemEis(u)){ const z=strafbankZiel(u); zx=z.x; zy=z.y; tempoMul=1.3; }
       else if(stehtImTor(u)){ const z=torwartZiel(u); zx=z.x; zy=z.y; tempoMul=1.15; }
       if(hkVm){ const z=hkVmZiel(u); if(z){ zx=z.x; zy=z.y; } }   // 34-06: liegt bzw. wird an die Bande gezogen
+      if(fbVm&&!GF&&fbVmRaus(u)){ const z=fbVmAbseits(u); zx=z.x; zy=z.y; }   // 33-06: ausgeschieden, an der Seitenlinie
       if(u.taumeltBis>fsT)tempoMul*=HK_TAUMEL_TEMPO;
       // PUSTE AUFS TEMPO (Chris: „oder langsamer wird"). Dieselbe Bauform wie `leer`/`nerv`
       // in tempoVon auf der Bahn: ein Faktor, der bei vollem Vorrat exakt 1 ist und bei
@@ -28238,8 +28443,10 @@ function hypot(...werte) {
     }
     if(fbDsHaelt()){ fbDsHaltSchritt(dt); return; }   // 33-04: Streit nach dem Pfiff, die Uhr steht
     if(hkVmHaelt()){ hkVmHaltSchritt(dt); return; }   // 34-06: Verletzung, die Uhr steht
+    if(fbVmHaelt()){ fbVmHaltSchritt(dt); return; }   // 33-06: Verletzung im Football, die Uhr steht
     fsT+=dt;
     hkVmTakt(); // 34-06
+    fbVmTakt(); // 33-06
     if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
     if(bbDsAn()&&!done&&fsT<(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ bbDsTakt(dt); if(fsLive.phase!=="laufend"){ bewegeSpielerLive(dt); return; } } // BASKETBALL DIRTY SPORT (34-05)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
@@ -52258,15 +52465,20 @@ function hypot(...werte) {
     ctx.strokeStyle=fuehrt?"#ffd45a":farbe; ctx.lineWidth=fuehrt?3.2:2; ctx.beginPath(); ctx.ellipse(boden[0],boden[1],k.T*0.34,k.T*0.17,0,0,6.2832); ctx.stroke();
     wiHocker(k,x,y);
     if(akt.mauer||akt.eimer)wiBildAmBoden(k,"eimer",x-0.5,y,0.5);
+    const wh=akt.wsi?wsiKippe(akt.wsi,1):null;
     const beugen=akt.griff!=null?Math.max(0,Math.sin((akt.griff-0.35)/0.5*Math.PI))*0.16:(akt.pause?-0.1:0);
     const kopfP=wiP(k,x,y-seite*beugen,WI.HOCKER), dx=kopfP[0]-sitz[0], dy=kopfP[1]-sitz[1];
     const hoch=(m.unten-m.oben)*s, fussY=sitz[1]+hoch*0.28;                  // 28 % der Figur (Beine) liegen unter der Sitzflaeche
     ctx.save(); ctx.beginPath(); ctx.rect(boden[0]-k.T,0,2*k.T,sitz[1]+k.T*0.04); ctx.clip();
+    if(wh){ ctx.translate(boden[0]+wh.dx,sitz[1]+wh.dy); ctx.rotate(wh.a); ctx.scale(1,wh.sy); ctx.translate(-boden[0],-sitz[1]); }   // Haltung: um die Sitzflaeche kippen
     ctx.translate(boden[0]+dx,fussY+dy-m.unten*s); ctx.scale(s,s);
     if(akt.mauer)ctx.filter="sepia(.8) hue-rotate(55deg) saturate(1.8)"; else if(akt.farbe)ctx.filter=akt.farbe;
     zeichneSprite(ctx,sicht,0,-19,true);
     ctx.restore();
-    return {x:boden[0],kopf:fussY-hoch,boden:boden[1]};
+    // Scheitel nach der Haltung (fuer das Werte-Schild)
+    const hx=dx, hy=fussY+dy-hoch-sitz[1], a=wh?wh.a:0, sy=wh?wh.sy:1;
+    const scheitel=[boden[0]+(wh?wh.dx:0)+hx*Math.cos(a)-hy*sy*Math.sin(a), sitz[1]+(wh?wh.dy:0)+hx*Math.sin(a)+hy*sy*Math.cos(a)];
+    return {x:boden[0],kopf:fussY-hoch,boden:boden[1],scheitel};
   }
   // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
   function wiGriffTeller(k,x,vorn,akt){
@@ -52347,13 +52559,22 @@ function hypot(...werte) {
     const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
     const ger=weGbAktiv(), aktion=(u,i)=>ger?weGbAkt(u,i):wiAktion(u,i,art);
+    // Werte sichtbar (45-18): nur, wenn kein Streit laeuft und nur ueber wen die Kamera gerade zeigt; hoechstens eine Aussage.
+    const countdown=wettessenRestSek(art), ruhig=ger&&!(countdown!=null&&countdown<=11)&&(!B||(!B.teil.size&&!B.steht.size&&B.zoom<=1.001));
+    if(ruhig)wsiMelde(TEILNEHMER.flatMap(u=>{
+      if(nah&&u!==weGbKamera.ziel)return [];
+      const st=weGbStand(u); return st?wsiWettessenRunde(art,u,st):[];
+    }));
+    let wsi=ruhig?wsiAktiv():null;
+    if(wsi&&wsi.ri==null)wsi=null;   // nur Wettessen-Aussagen; die Kamera haelt solange auf der Figur (45-17)
     const akte=k.paare.map((p,i)=>({heim:p.heim?aktion(p.heim,i):null,gast:p.gast?aktion(p.gast,i):null}));
+    if(wsi)k.paare.forEach((p,i)=>{ if(p.heim===wsi.u)akte[i].heim={...akte[i].heim,wsi}; else if(p.gast===wsi.u)akte[i].gast={...akte[i].gast,wsi}; });
     const esser=(p,i,vorn)=>{ const u=vorn?p.gast:p.heim; if(!u)return; const x=wiSitzX(k,i), akt=vorn?akte[i].gast:akte[i].heim;
       if(B&&B.steht.has(u)){ wiHocker(k,x,(vorn?1:-1)*WI.SITZ); return; }   // er steht gerade: nur der leere Hocker
       ctx.save(); if(B&&B.blass.has(u))ctx.globalAlpha=0.35; else if(nah&&vorn&&nah.verdeckt.has(u))ctx.globalAlpha=0.42;
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
-      schilder.push({u,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+      schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));
@@ -52395,7 +52616,7 @@ function hypot(...werte) {
       ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.lineJoin="round"; ctx.strokeText(fl.txt,fx,fy);
       ctx.fillStyle=fl.crit?"#7ee79b":"#fff2d0"; ctx.fillText(fl.txt,fx,fy); ctx.restore();
     }
-    if(ger){ weGbHand(k,schilder); if(!B||!B.teil.size)weGbBlasen(schilder); }
+    if(ger){ weGbHand(k,schilder); if((!B||!B.teil.size)&&!wsi)weGbBlasen(schilder); }
     weDsWelt(k,B,farben);
     ctx.restore();   // Ende der Kamera: ab hier Bildschirm-Koordinaten
     weDsOben(k,B,farben);
@@ -52404,8 +52625,20 @@ function hypot(...werte) {
     const beste=rang.find(u=>u.side===0), drueben=rang.find(u=>u.side===1);
     if(beste&&drueben){ const vor=wettessenAnzeigeSumme(beste)>=wettessenAnzeigeSumme(drueben); zeichneWettessenBand(vor?beste:drueben,vor?drueben:beste,art); }
     zeichneWettessenCountdown(art);
+    // Werte sichtbar: in Bildschirm-Pixeln, der Zeiger am Scheitel des Essers (Kamera herausgerechnet).
+    if(wsi){
+      const s=schilder.find(x=>x.u===wsi.u);
+      if(s){
+        const [px,py]=s.scheitel, sx=nah?W/2+(px-nah.fx)*nah.zoom:px, sy=nah?H/2+(py-nah.fy)*nah.zoom:py;
+        // Namen, Staende und "+N" aller Esser bleiben frei.
+        const z=nah?nah.zoom:1, zone=(x,y,w,h)=>({x:(nah?W/2+(x-nah.fx)*z:x)-w*z/2,y:(nah?H/2+(y-nah.fy)*z:y)-h*z/2,w:w*z,h:h*z});
+        const zahlen=schilder.flatMap(t=>[zone(t.x,t.oben?t.y-16:t.y,Math.min(13,t.u.n.length)*5+14,13),zone(t.x,t.oben?t.y:t.y+16,48,15)]);
+        if(sx>0&&sx<W&&sy>0&&sy<H)wsiSchild(sx,sy,wsi,0.9,{l:fiImHud()?Math.max(8,SEITEN_RAND_L):8,r:fiImHud()?W-Math.max(8,SEITEN_RAND_R):W-8,o:8,u:H-145},wsiSperren().concat(zahlen),k.T*WI.FIGB*z*0.5);
+      }
+    }
   }
   function sondenWettessenIso(){ return {
+    wsiStandWettessen:()=>{ const m=wsiAktiv(); return m&&m.ri!=null?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz}:null; },
     // Ansicht umschalten ("iso" oder "alt"), nur fuer diese Seite; ohne Argument nur lesen.
     wettessenIsoQa:(v)=>{ if(v!=null){ wiAn=v==="iso"; try{ draw(); }catch(e){} } return wiAn?"iso":"alt"; },
   }; }
@@ -52560,7 +52793,7 @@ function hypot(...werte) {
     const esser=[];
     k.paare.forEach((p,i)=>{ for(const vorn of [false,true]){ const u=vorn?p.gast:p.heim, r=u&&u.runden&&u.runden[ri]; if(!r||!r.ger)continue;
       const G=r.ger, g=G.wahl?WE_GER_ANGEBOT[ri][G.wahl-1]:null;
-      let wert=G.spei?100:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
+      let wert=G.spei?100:G.gewalt?90:r.mauerNeu?85:g&&!r.punkte?80:!g&&!G.pause?55:G.pause?30:weGbGross[g.s]*12+(g.art!=="normal"?8:0);
       wert+=((i*2+(vorn?1:0)+ri*5)%12)*0.01;   // Gleichstand: jede Runde ein anderer Platz
       esser.push({u,i,vorn,r,G,g,wert}); } });
     if(!esser.length)return null;
@@ -52594,6 +52827,12 @@ function hypot(...werte) {
       let t=Math.min(1,(ph-wechsel)/0.06); t=t*t*(3-2*t);
       const g=mitte(zwei,null); f=[f[0]+(g[0]-f[0])*t, f[1]+(g[1]-f[1])*t];
       if(t>0.5){ ziel=zwei; gegenbild=null; }
+    }
+    // Steht ein Werte-Schild (45-18), bleibt die Kamera bei seiner Figur, damit man es lesen kann.
+    const w=wsiAktiv();
+    if(w&&w.ri!=null){
+      let e=null; k.paare.forEach((p,i)=>{ if(p.heim===w.u)e={u:w.u,i,vorn:false}; else if(p.gast===w.u)e={u:w.u,i,vorn:true}; });
+      if(e){ f=mitte(e,null); ziel=e; gegenbild=null; }
     }
     weGbKamera.ziel=ziel.u;
     const zoom=1+(WE_GB.zoom-1)*m, zx=f[0], zy=f[1]+H*0.07/WE_GB.zoom;   // oben liegt das HUD: Figur etwas unter die Mitte
@@ -52791,6 +53030,24 @@ function hypot(...werte) {
     if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
     const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
     return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // ---------------- Wettessen: was diese Runde am Platz ueber einen Wert erzaehlt (`st` = weGbStand) ----------------
+  function wsiWettessenRunde(art,u,st){
+    const r=st.r, G=st.G, g=st.g; if(!g||G.gestoert||r.gestoert)return [];
+    const W=(k)=>wsiWert(u,k), aus=[], key=u.id+":"+st.ri;
+    const nimm=(attr,gut,satz,prio,ab)=>{ if(st.ph>=ab)aus.push({u,attr,gut,satz,prio,ri:st.ri,key:key+":"+attr+":"+satz}); };
+    const stark=W("health")>=W("stamina")?"health":"stamina", schwach=W("health")<=W("stamina")?"health":"stamina";
+    const ende=r.punkte?G.fertig:(G.ende||0.86), hinten=bnBlockVon(art,st.ri)===2;
+    if(G.gewalt)nimm("determination",true,"stopft den letzten Bissen rein",9,ende-0.18);
+    if(!r.punkte&&r.knapp&&!G.spei&&W("determination")<55)nimm("determination",false,"gibt beim letzten Bissen auf",8,ende-0.05);
+    if(G.spei&&W("health")<60)nimm("health",false,"der Magen streikt",8,ende);
+    if(r.mauer&&!r.punkte&&!G.spei&&W(schwach)<60)nimm(schwach,false,"da passt nichts mehr rein",8,G.start+0.12);
+    if(r.mauer&&r.punkte&&W(stark)>=65)nimm(stark,true,"ist voll und isst trotzdem weiter",6,G.start+0.12);
+    if((g.s==="gross"||g.s==="riesig")&&r.punkte&&G.need<0.8&&W(stark)>=65)
+      nimm(stark,true,stark==="health"?"Riesenmagen, passt locker rein":"schaufelt ohne Pause weg",6,G.start+0.14);
+    if(hinten&&r.punkte&&W("stamina")>=68)nimm("stamina",true,"hat hinten raus noch Luft",5,G.start+0.14);
+    if(hinten&&!r.punkte&&!G.spei&&W("stamina")<55)nimm("stamina",false,"kaut nur noch, es geht nicht mehr",6,G.start+0.2);
+    return aus;
   }
   // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
@@ -58457,24 +58714,79 @@ function hypot(...werte) {
   const tiH=(u,k)=>kuerHash(u.id,k*13+5);
   const tiSeite=(s)=>s===0?-1:1;
   const tiK=(v,a,b)=>v<a?a:v>b?b:v;
+
+  // Wie der Punkt endet: nur aus den feststehenden Punkten beider Seiten. `lang` (lange Ballwechsel an): ein Ass ist die Ausnahme statt fast jeder zweite Punkt --
+  // nur bei sehr grossem Abstand oder in jedem fuenften deutlichen Aufschlagpunkt, sonst wird derselbe Punkt nach einem Ballwechsel als Winner gezeigt.
+  function tiArt(pa,lang){
+    const r=[pa.ra,pa.rb], S=pa.ra.aufschlag, W=pa.ra.punktGewinner, L=1-W;
+    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
+    const deutlich=S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6, ass=deutlich&&(!lang||vorsprung>=48||tiH(pa.a,pa.p*5+77)<0.2);
+    const art=ass?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
+    return {S,W,L,art,vorsprung};
+  }
+  // ---------------- LANGE BALLWECHSEL (30.12., Chris: gute Spieler sollen den Ball hin und her spielen) ----------------
+  // REINE ANZEIGE, nur im Zusammenschnitt/"Ganzes Spiel": wer den Punkt holt und wie er endet (tiArt) bleibt, hier wird nur gewaehlt, wie viele Schlaege davor liegen
+  // und welche. Die Laenge haengt am Tennis-Wert des SCHWAECHEREN der beiden (u.eig), am Abstand der beiden und an der Knappheit des Punkts; etwa jeder siebte Ballwechsel
+  // bleibt kurz, Asse bleiben ein Schlag. Kein rr(). Rueckweg: ?tennisrally=0 oder localStorage olyTennisRally="0" (dann 2 bis 5 Schlaege wie zuvor).
+  // zielS: kleiner als TI_RG.zielS, weil ein langer Ballwechsel mehr Zeit braucht -- lieber weniger Punkte zeigen als ein laengeres Spiel
+  const TI_RL=Object.freeze({zielS:138,eigVon:26,eigBis:62,extraMax:5,kurz:0.12,abstandFrei:8,abstandVoll:36,
+    // Dauer je Schlagart als Vielfaches von TI_RG.schlag: Stopp, Lob und Rettung sind langsam (der Gegner muss hinkommen), Druckbaelle schnell
+    tempo:Object.freeze({grund:1,druck:0.88,winkel:1.14,stopp:1.5,lob:1.75,rettung:1.55}),
+    bogen:Object.freeze({druck:14,winkel:30,stopp:30,lob:125,rettung:92}),
+    wort:Object.freeze({druck:"Druck!",winkel:"Winkel!",stopp:"Stopp!",lob:"Lob!",rettung:"Gerettet!"})});
+  let tiRlWunsch=null;                                // nur Sonde: true | false
+  function tiRlAn(){
+    if(tiRlWunsch!=null)return tiRlWunsch;
+    try{ const q=typeof location!=="undefined"&&/[?&]tennisrally=([01])\b/.exec(location.search||""); if(q)return q[1]==="1"; }catch(e){}
+    return tiRgSpeicher("olyTennisRally",true);
+  }
+  const tiEig=(u)=>Number.isFinite(u&&u.eig)?u.eig:50;
+  // {n, typen[i], guete}: Schlagzahl und Art je Schlag (0 = Aufschlag). Reine Funktion des Paars.
+  function tiWechsel(pa){
+    const {S,W,art,vorsprung}=tiArt(pa,true), u=[pa.a,pa.b], p=pa.p, h=(k)=>tiH(u[k%2],p*11+k+101);
+    const letzter=(art==="netz"||art==="aus")?1-W:W, basis=art==="ass"?1:(letzter===S?3:2);
+    const ea=tiEig(pa.a), eb=tiEig(pa.b);
+    const guete=tiK((Math.min(ea,eb)-TI_RL.eigVon)/(TI_RL.eigBis-TI_RL.eigVon),0,1);
+    const gleich=1-0.7*tiK((Math.abs(ea-eb)-TI_RL.abstandFrei)/(TI_RL.abstandVoll-TI_RL.abstandFrei),0,1);
+    const eng=vorsprung<14?1.2:vorsprung>=40?0.7:1;
+    const extra=art==="ass"||h(1)<TI_RL.kurz?0:Math.round(tiK(TI_RL.extraMax*guete*gleich*eng+(h(2)-0.45)*2.2,0,TI_RL.extraMax));
+    const n=basis+2*extra;
+    const typen=new Array(n).fill("grund");
+    for(let i=1;i<n-1&&guete>0.2;i++){
+      const w=h(i*3+7), davor=typen[i-1];
+      if(davor==="stopp")typen[i]=w<0.55?"lob":"grund";                                   // wer den Stopp erlaeuft, hebt oft ueber den Gegner
+      else if((davor==="druck"||davor==="winkel")&&w<0.55)typen[i]="rettung";             // unter Druck: hoher Rettungsball
+      else if(davor==="rettung")typen[i]=w<0.6?"druck":"winkel";                          // die Antwort darauf setzt nach
+      else if(w<0.17)typen[i]="winkel";
+      else if(w<0.32)typen[i]="druck";
+      else if(w<0.32+0.12*guete&&i<n-2)typen[i]="stopp";
+      else if(w>0.96&&guete>0.5)typen[i]="lob";
+    }
+    return {n,typen,guete};
+  }
+  const tiTempo=(typ)=>TI_RL.tempo[typ]||1;
+  // Dauer des Ballwechsels in Zuschauer-Sekunden (fuer das Zeitbudget des Zusammenschnitts).
+  function tiWechselZeit(pa){ const w=tiWechsel(pa); return TI_RG.aufschlag+w.typen.slice(0,-1).reduce((z,c)=>z+tiTempo(c)*TI_RG.schlag,0)+0.3; }
   let tiPlaene=new WeakMap();
   function tiPlan(pa){
     let pl=tiPlaene.get(pa); if(pl)return pl;
     const {a,b,ra,rb,ri,p}=pa, u=[a,b];
     const S=ra.aufschlag, W=ra.punktGewinner, L=1-W, R=1-S;
     const r=[ra,rb];
-    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
-    const art=(S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6)?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
+    const rg=tiRgInfo(pa);
+    const art=tiArt(pa,!!rg&&tiRlAn()).art;
     const fehler=art==="netz"||art==="aus", letzter=fehler?L:W;
     // REGIE (29.12.): laengere, gut sichtbare Ballwechsel in echtem Tempo (keine Zeitlupe: ein Ball braucht 0,6 s ueber den Platz); die Schlagzahl bleibt passend zum Ausgang.
-    const rg=tiRgInfo(pa);
     const lang=rg?tiH(u[0],p*3+1)<0.6:false;
-    const n=art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
+    const wechsel=rg&&tiRlAn()?tiWechsel(pa):null;
+    const n=wechsel?wechsel.n:art==="ass"?1:(letzter===S?3:2)+(rg&&lang?2:0);
     const zd=zeitFaktor()||1;
     const SL=rg?TI_RG.schlag/zd:TI.SCHLAG, K=SL/TI.SCHLAG, AUF=rg?TI_RG.aufschlag/zd:TI.AUFSCHLAG;
     const lead=rg?rg.lead:(pa.neuDuell?TI.LEAD_DUELL:TI.LEAD), ts=lead+AUF;
-    const tEnt=ts+(n-1)*SL+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
-    const D=rg?tEnt+rg.halt:ts+(n-1)*SL+TI.ENDE;
+    const typen=wechsel?wechsel.typen:null, T0=[ts];
+    for(let i=1;i<n;i++)T0.push(typen?T0[i-1]+SL*tiTempo(typen[i-1]):ts+i*SL);
+    const tEnt=T0[n-1]+(art==="netz"?0.13:art==="aus"?0.17:0.16)*K;      // hier ist der Ballwechsel entschieden
+    const D=rg?tEnt+rg.halt:T0[n-1]+TI.ENDE;
     const h=(k)=>tiH(u[k%2],p*7+k);
     const einstand=(pa.vorher[0]+pa.vorher[1])%2===0?1:-1;      // Einstand- oder Vorteilseite wechselt je Punkt
     // Stellungen beim Aufschlag
@@ -58486,8 +58798,8 @@ function hypot(...werte) {
     const schlaege=[];
     let wer=S, von={x:pos[S].x,y:pos[S].y};
     for(let i=0;i<n;i++){
-      const t0=ts+i*SL, gg=1-wer, letzte=i===n-1;
-      const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte};
+      const t0=T0[i], gg=1-wer, letzte=i===n-1, typ=typen?typen[i]:"grund", sd=SL*tiTempo(typ);
+      const s={i,wer,t0,von:{...von},aufschlag:i===0,letzte,typ};
       let ly, lx;
       if(letzte&&art==="netz"){
         ly=tiK(von.y*0.4+(h(i)-0.5)*3,-3.6,3.6);
@@ -58511,14 +58823,19 @@ function hypot(...werte) {
       } else {
         // Ball kommt zurueck: Aufschlag ins diagonale Feld, sonst tief ins Feld des Gegners, hoechstens 3,4 m Laufweg
         if(s.aufschlag){ lx=tiSeite(gg)*(3.6+h(i)*2.3); ly=tiSeite(S)*einstand*(0.8+h(i+1)*2.6); }
+        else if(typ==="winkel"){ lx=tiSeite(gg)*(4.6+h(i)*1.8); ly=(pos[gg].y>0?-1:1)*(TI.EY-0.3); }          // kurz und weit nach aussen, weg vom Gegner
+        else if(typ==="druck"){ lx=tiSeite(gg)*(10.2+h(i)*1.2); ly=tiK(pos[gg].y+(h(i+1)-0.5)*3,-TI.EY+0.3,TI.EY-0.3); }
+        else if(typ==="stopp"){ lx=tiSeite(gg)*(1.3+h(i)*1.0); ly=(h(i+1)-0.5)*5.4; }                            // knapp hinters Netz
+        else if(typ==="lob"){ lx=tiSeite(gg)*(10.2+h(i)*1.2); ly=(h(i+1)-0.5)*5.4; }
         else { lx=tiSeite(gg)*(6.2+h(i)*3.6); ly=tiK(pos[gg].y+(h(i+1)-0.5)*6.4,-TI.EY+0.3,TI.EY-0.3); }
-        s.ziel={x:lx,y:ly}; s.t1=t0+SL*0.6; s.t2=t0+SL;
-        const nach={x:tiSeite(gg)*tiK(Math.abs(lx)+2.4,7.4,TI.X+0.5),y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
+        s.ziel={x:lx,y:ly}; s.t1=t0+sd*(typ==="lob"||typ==="rettung"?0.72:0.6); s.t2=t0+sd;
+        const nach={x:tiSeite(gg)*(typ==="stopp"?Math.abs(lx)+0.9:tiK(Math.abs(lx)+(typ==="winkel"||typ==="druck"?1.2:2.4),typ==="winkel"?6:7.4,TI.X+0.5)),
+          y:tiK(ly+(ly-von.y)*0.14,-TI.Y,TI.Y)};
         tracks[gg].push([t0+0.02,pos[gg].x,pos[gg].y],[s.t2,nach.x,nach.y]); pos[gg]=nach;
       }
       // der Schlagende laeuft nach dem Schlag Richtung Mitte zurueck
       const k=pos[wer];
-      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+SL,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
+      if(!letzte){ tracks[wer].push([t0+0.06,k.x,k.y],[t0+sd,k.x,k.y*0.45]); pos[wer]={x:k.x,y:k.y*0.45}; }
       schlaege.push(s);
       wer=gg; von={x:pos[wer].x,y:pos[wer].y};
     }
@@ -58601,8 +58918,8 @@ function hypot(...werte) {
       const neu=!vorGezeigt||vorGezeigt.d!==d;
       const lead=ganz?(neu?TI_RG.ganzLeadNeu:TI_RG.ganzLead):(neu?TI_RG.leadNeu:TI_RG.lead);
       const halt=ganz?(gross?TI_RG.ganzHaltGross:TI_RG.ganzHalt):(gross?TI_RG.haltGross:TI_RG.halt);
-      const dauer=lead+halt+2.0;
-      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
+      const dauer=lead+halt+(tiRlAn()?tiWechselZeit(pa):2.0);
+      const zeigen=ganz||(stufe!==2||pa.ra.aufschlag!==W1)&&regieWaehle(merk,{stufe,anteil:(pa.p+1)/P,zielS:tiRlAn()?TI_RL.zielS:TI_RG.zielS,luftS:TI_RG.luftS,dauer});
       const zd=zeitFaktor()||1;
       const x={zeigen,stufe,entschNr:entschNr.get(d)||0,fuehrer:duellball?fuehr:-1,lead:lead/zd,halt:halt/zd,neu,duellball,entscheidend,erste,letzte,nr:i+1,von:n,luecke:null};
       info[pa.p]=x;
@@ -58752,7 +59069,7 @@ function hypot(...werte) {
     if(cv.dataset)cv.dataset.duellTafel="1";
     if(entschieden){
       const s=pl.W;
-      tiRgKarte(tiRgKopfText(pl,pa),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
+      tiRgKarte(tiRgKopfText(pl,pa)+(tiRlAn()&&pl.n>=5?"  ("+pl.n+" Schläge)":""),tiRgGrund(pa,pl),tiRgFolge(pa,x)+"  Stand: "+punkte+".",farben[s]);
       return;
     }
     if(t<pl.ts){
@@ -58767,7 +59084,8 @@ function hypot(...werte) {
     }
     // waehrend des Ballwechsels: nur eine schmale Zeile, der Platz bleibt frei
     ctx.save(); ctx.font="800 18px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
-    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S]), w=ctx.measureText(z).width+30;
+    const nr=pl.schlaege.reduce((z2,c)=>t>=c.t0?c.i+1:z2,1);
+    const z=punkte+"   ·   Aufschlag "+tiVor(u[pl.S])+(tiRlAn()?"   ·   "+nr+". Schlag":""), w=ctx.measureText(z).width+30;
     ctx.fillStyle="rgba(8,11,17,.86)"; const y=tiRgOben(), lx=tiRgX(w,y,28); ctx.fillRect(lx,y,w,28); ctx.fillStyle="#f4f1e8"; ctx.fillText(z,lx+w/2,y+14); ctx.restore();
   }
 
@@ -59001,7 +59319,7 @@ function hypot(...werte) {
     const ziel=tiP(kr,s.ziel.x,s.ziel.y,0);
     if(t<s.t1){
       const k=(t-s.t0)/(s.t1-s.t0);
-      return {p:bogen(von,ziel,s.aufschlag?16:(pl.ecke>6?58:30),k),schatten:lerp(vonB,ziel,k)};
+      return {p:bogen(von,ziel,s.aufschlag?16:(TI_RL.bogen[s.typ]||(pl.ecke>6?58:30)),k),schatten:lerp(vonB,ziel,k)};
     }
     if(!s.letzte){
       const n=S[s.i+1], an=tiTreffPunkt(kr,u[n.wer],n.von,-tiSeite(n.wer),false), k=tiK((t-s.t1)/(n.t0-s.t1),0,1);
@@ -59122,13 +59440,20 @@ function hypot(...werte) {
       // Aufschlaeger UND Rueckschlaeger (samt Doppelpartnern) sind immer ganz im Bild, ueber der Bedienleiste; die Tafel weicht ihnen seitlich aus (tiRgX).
       const laeuft=t>=pl.lead, pts=[];
       const figur=(o)=>{ const f=tiP(kr,o.x,o.y,0), k=tiP(kr,o.x,o.y,3.2), b=(f[1]-k[1])*0.45; pts.push([f[0]-b,f[1]+34],[f[0]+b,k[1]]); };
+      const ruhig=laeuft&&pl.n>=5&&tiRlAn();
       for(const sp of [0,1]){
-        figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
+        if(ruhig)for(const k of pl.tracks[sp])figur({x:k[1],y:k[2]});       // alle Laufziele des Wechsels: die Kamera steht, statt bei jedem Schlag zu pumpen
+        else figur(laeuft?tiSpur(pl.tracks[sp],t):pl.start[sp]);
         if(pa.d.seiten[sp].length>1)figur(tiPartnerOrt(pl,sp));
       }
-      for(const sl of pl.schlaege)if(laeuft&&t>=sl.t0-0.05&&sl.ziel)pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+      for(const sl of pl.schlaege)if(laeuft&&(ruhig||t>=sl.t0-0.05)&&sl.ziel){
+        pts.push(tiP(kr,sl.ziel.x,sl.ziel.y,0));
+        if(ruhig&&sl.typ==="lob"){ const m=tiP(kr,(sl.von.x+sl.ziel.x)/2,(sl.von.y+sl.ziel.y)/2,0); pts.push([m[0],m[1]-TI_RL.bogen.lob-20]); }
+      }
       const xs=pts.map(q=>q[0]), ys=pts.map(q=>q[1]);
-      const oben=tiRgOben()+10, unten=tiRgUnten();
+      // Unter der Tafel beginnt das freie Bild: Ansage (mit Lueckenzeile 104 px) und Ergebnis (76 px) sind hoch, waehrend des Ballwechsels bleibt nur die schmale Zeile.
+      const tafel=!laeuft?(rg.luecke?104:76):t>=pl.tEnt?76:28;
+      const oben=tiRgOben()+tafel+14, unten=tiRgUnten();
       zz=tiK(Math.min(W*0.8/Math.max(1,Math.max(...xs)-Math.min(...xs)),(unten-oben)/Math.max(1,Math.max(...ys)-Math.min(...ys))),0.72,laeuft?1.65:1);
       zf=[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2-((oben+unten)/2-H/2)/zz];
     }
@@ -59222,6 +59547,17 @@ function hypot(...werte) {
       if(o.bank&&o.zettel)schilder.push({x:q[0],y:q[1]+15*Z.z+16,text:o.zettel,farbe:"#c9ced9"});
     }
     feldIsoSchilder(schilder);
+    // Schlagwort am Schlagenden (Stopp, Lob, Druck, Winkel, Rettung) und je Schlag ein Aufschlag-Ton
+    if(rg&&!inPause&&!entschieden&&t>=pl.ts&&tiRlAn()){
+      const akt=pl.schlaege.reduce((z,c)=>t>=c.t0?c:z,null);
+      if(akt){
+        const marke=p*100+akt.i;
+        if(running&&akt.i>0&&tiSt.schlagTon!==marke){ tiSt.schlagTon=marke; sfx("tennis","aufschlag"); }
+        const wort=TI_RL.wort[akt.typ], alter=(t-akt.t0)*(zeitFaktor()||1);
+        if(wort&&alter<0.6){ const q=sicht(tiP(kr,akt.von.x,akt.von.y,3.5));
+          ctx.save(); ctx.globalAlpha=tiK((0.6-alter)*5,0,1); tiText(wort,tiK(q[0],60,W-60),Math.max(tiRgOben()+44,q[1]),akt.typ==="rettung"?"#7fe0a0":"#ffd23a",24,"center","'RaniraSeason',Georgia,serif"); ctx.restore(); }
+      }
+    }
 
     // Entscheidung: am laufenden Ball, waehrend des Anlaufs noch die des vorigen
     if(!inPause){
@@ -59269,6 +59605,13 @@ function hypot(...werte) {
   function tiBodenIso(){ ctx.fillStyle="#10151d"; ctx.fillRect(0,0,W,H); }
   function sondenTennisIso(){ return {
     tennisBild:(m)=>{ const vorher=tiWunsch; tiWunsch=m==="iso"||m==="alt"?m:null; if(disc==="tennis"&&!running)draw(); return vorher; },
+    // Sonde (30.12.): Schlagzahl je Ballwechsel neu gegen alt, mit den Tennis-Werten beider Spieler; dazu die Dauer des Zusammenschnitts. Aendert nichts am Lauf.
+    tennisWechsel:()=>{ const L=tiListe(); if(!L)return null; return L.paare.map(pa=>{ const w=tiWechsel(pa), e=tiArt(pa,true);
+      const v=tiArt(pa,false); return {ea:tiEig(pa.a),eb:tiEig(pa.b),art:e.art,artAlt:v.art,n:w.n,alt:v.art==="ass"?1:(((v.art==="netz"||v.art==="aus")?v.L:v.W)===v.S?3:2),typen:w.typen}; }); },
+    // Sonde: Laenge des Zusammenschnitts in Zuschauer-Sekunden mit (true) oder ohne (false) lange Ballwechsel.
+    tennisZeit:(rally)=>{ const L=tiListe(); if(!L)return null; const vorher=tiSt.rgLauf; tiRlWunsch=!!rally; tiSt.rgLauf=true; tiPlaene=new WeakMap(); tiRgPlanen();
+      const g=L.paare.filter(pa=>tiSt.rg.info[pa.p].zeigen), s=g.reduce((z,pa)=>z+tiPlan(pa).D,0)*(zeitFaktor()||1);
+      tiRlWunsch=null; tiSt.rgLauf=vorher; tiSt.rg=null; tiPlaene=new WeakMap(); return {gezeigt:g.length,von:L.paare.length,sek:Math.round(s)}; },
     tennisRegie:()=>{ const L=tiListe(); return L&&tiSt.rg?L.paare.map(pa=>({p:pa.p,d:pa.d.nr,...tiSt.rg.info[pa.p]})):null; },
     tennisIsoStand:()=>{ const L=tennisIsoAktiv()?tiLage():null; return L?{p:L.p,paare:L.L.paare.length,t:L.t,D:L.pl.D,lead:L.pl.lead,ts:L.pl.ts,art:L.pl.art,n:L.pl.n,aufschlag:L.pl.S,gewinner:L.pl.W,duell:L.pa.d.nr,neuDuell:L.pa.neuDuell,stand:L.pa.nachher,schlaege:L.pl.schlaege.map(s=>({wer:s.wer,t0:s.t0,t1:s.t1})),zeiger:buehneZeiger,done}:null; }
   }; }
@@ -67495,6 +67838,11 @@ function hypot(...werte) {
           return baueEinheit(p,k.side,1,idxSeite,seitenGroesse,i,k.slot,
             order[p.n]||slotOrd(k.slot),zielOf[p.n],d,SLOTVON[k.slot]);
         });
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): Schaden, Heilung und Regeneration des Protokolls stehen in den Lebenspunkten des GEFECHTS (`stand0`), nicht in `LP*LEBEN_JE_LP`
+        // von baueEinheit(); ohne diese Zeilen war der Balken 2- bis 20-mal zu gross. Gelesen wird der Stand VOR dem ersten Takt (`k.stand0` kann eine Verletzung im Gefecht aendern).
+        const startTdm=(g.gefechte&&g.gefechte.length?g.gefechte[0]:g).gefecht.start;
+        U.forEach((u,i)=>{ const s=startTdm&&startTdm.k[i]; if(s&&s.stand>0)u.hp=u.max=s.stand; });
+        // </hash-aus>
         tdmReplayStarten(g);
       }
       return;
@@ -84471,6 +84819,7 @@ function hypot(...werte) {
     return {s,e,phase,traeger,greifer,kontakt};
   }
   function fbIsoPose(u){
+    const vm=fbVmPose(u); if(vm!==undefined&&(!fbRgSzene()||fbVmRaus(u)))return vm;   // 33-06
     if(fbRgSzene())return fbRgPose(u);
     const P=fbDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35)}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu};
@@ -84484,6 +84833,8 @@ function hypot(...werte) {
   // Vor dem Snap steht jede Reihe sichtbar auf ihrer Seite: wer naeher als 2 Yards an der Anspiellinie steht, wird so weit abgesetzt.
   function fbIsoStellung(u){
     if(fbRgSzene())return fbRgStellung(u);
+    if(fbVmSzene())return fbVmStellung(u);   // 33-06
+    if(fbVmRaus(u))return null;
     if(fbDsLaeuft()){ const r=fbDsRingOrt(u); if(r)return r; }
     const s=fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(!s||s.stufe!=="formation")return null;
@@ -84495,7 +84846,7 @@ function hypot(...werte) {
   // Ball: Bodenpunkt, Hoehe und Traeger aus demselben Zug, den die alte Ansicht zeichnet
   function fbIsoBallLage(){
     if(fbRgSzene())return fbRgBall();
-    if(!fsBall.sichtbar)return null;
+    if(!fsBall.sichtbar||fbVmSzene())return null;
     // Steht die Uhr fuer einen Streit, hat der Schiri den Ball (gezeichnet in seiner Hand, s. fbDsMarken): keiner rauft mit Ball.
     if(fbDsBild())return null;
     const l=fbIsoLage(), s=l.s, k=fsLive&&fsLive.phase==="kickoff"?fsLive.kickoff:null;
@@ -84564,6 +84915,7 @@ function hypot(...werte) {
   }
   function fbIsoMarken(kr,punkte){
     ctx.save();
+    if(fbVmSzene()&&!fbRgSzene()){ fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     const Z=fbRgSzene(), s=Z?Z.s:fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(Z&&!fbIsoLinien.get(s))fbIsoLinien.set(s,{los:s.losX,fd:Z.fb.toGo<Z.fb.spot?fkLosX(Z.fb.side,Z.fb.spot-Z.fb.toGo):null});
     const linie=s?fbIsoLinien.get(s):null, belegt=[];
@@ -84571,7 +84923,7 @@ function hypot(...werte) {
       fbIsoSchildAn(kr,linie.los,"ANSPIELLINIE","#5aa4ff",belegt,punkte);
       if(linie.fd!=null)fbIsoSchildAn(kr,linie.fd,"NEUER 1. VERSUCH","#ffd23a",belegt,punkte);
     }
-    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); return; }
+    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); fbVmSchild(kr,punkte); return; }
     const l=fbIsoLage();
     if(l.kontakt&&!fbDsBild()){
       const a=punkte.find(q=>q.u===l.traeger), b=punkte.find(q=>q.u===l.greifer);
@@ -84585,10 +84937,12 @@ function hypot(...werte) {
     if(!fbDsBild()&&l.e&&l.e.typ==="incomplete"&&l.phase>=1){ const p=kernPunkt(kr,fsBall.x,H/2); fbIsoWort(p[0],p[1]-26,"UNVOLLSTÄNDIG","#ffe2b8"); }
     ctx.restore();
     fbDsMarken(kr,punkte);
+    fbVmSchild(kr,punkte);
   }
 
   // ---- Kamera: alle zwoelf und der Ball im Bild; nach einem Touchdown kurz nah beim Laeufer -----------------------------------
   function fbIsoPassen(){
+    const vmF=!fbRgSzene()&&fbVmFokus(); if(vmF)return vmF;   // 33-06
     const streit=fbDsFokus(); if(streit)return streit.teil.map(u=>[u.x,u.y]);
     const regie=fbRgPassen(); if(regie)return regie;
     const td=floats.find(f=>f.txt==="TOUCHDOWN!"&&f.life>0.7&&f._spieler!=null), held=td?fbIsoMann(td._spieler):null;
@@ -84604,11 +84958,11 @@ function hypot(...werte) {
     mass:()=>({mx:1/fbIsoYardPx(), my:53.3/(H-100)}),
     passen:fbIsoPassen,
     hintergrund:fbIsoHintergrund, boden:fbIsoBoden, dinge:fbIsoDinge, ball:fbIsoBall, pose:fbIsoPose, stellung:fbIsoStellung, marken:fbIsoMarken,
-    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbDsZoom(), blickFest:fbRgBlick,
-    get laufGezeigt(){ return !!fbRgSzene(); }, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
-    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr(),
+    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbVmSzene()?2.1:fbDsZoom(), blickFest:fbRgBlick,
+    get laufGezeigt(){ return !!fbRgSzene(); }, blass:(u)=>fbVmBlass(u)||fbDsBlass(u), platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
+    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr()+fbVmUhr(),
     // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
-    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
+    get rand(){ if(fbVmSzene()&&!fbRgSzene())return {seite:70, oben:Math.round(H*0.22), unten:110}; const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
@@ -85534,7 +85888,8 @@ function hypot(...werte) {
     return (u.side===v.seite?-1:1)*GFI_PAAR*staerke;
   }
   function gfiStellung(u){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const vmZ=fbVmSzene(); if(vmZ)return vmZ.u===u?null:fbVmStellung(u);   // 33-06
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmRaus(u))return null;
     let dx=fsT<v.tSnap?0:gfiVersatz(u,v,hsKl((fsT-v.tSnap)/GF_ZEIG.prall,0,1));
     const pv=v.vorher;
     if(pv&&fsT<pv.tFertig+0.5)dx+=gfiVersatz(u,pv,1-hsKl((fsT-pv.tFertig)/0.5,0,1));
@@ -85562,7 +85917,8 @@ function hypot(...werte) {
   }
   // Kippen (Tackle, zurueckgeworfen, liegen) um die Fuesse, Winkel aus 32-03.
   function gfiFigur(kr,u,px,py,zeichnen){
-    const w=GF_KIPPE.get(u)||0;
+    let w=GF_KIPPE.get(u)||0;
+    { const z=fbVmSzene(); if(z&&z.u===u)w=-fbVmKipp(z)*GF_ZEIG.liegt; else if(fbVmRaus(u)&&fsT>=fbVm.je.get(u).seit)w=-GF_ZEIG.liegt; }   // 33-06
     if(w){ ctx.translate(px,py-6); ctx.rotate(w); ctx.translate(-px,-(py-6)); }
     PIXEL_NUR_SCHUBSEN=true;   // Blocken und Tackeln ohne Geschoss
     try{ zeichnen(); }finally{ PIXEL_NUR_SCHUBSEN=false; }
@@ -85570,6 +85926,7 @@ function hypot(...werte) {
 
   // ---- Kamera: der ganze Versuch samt Torlinie; beim Tackle kurz nah auf Laeufer und Tackler -----------------------------------------
   function gfiPassen(){
+    const vmF=fbVmFokus(); if(vmF)return vmF;   // 33-06
     const v=gfVersuchJetzt(fsT);
     if(v&&fsT>=v.tK-0.45&&fsT<v.tFertig-0.4){
       const c=gfiLaeufer(v), a=gfiOrt(c), b=gfiOrt(v.T);
@@ -85682,7 +86039,7 @@ function hypot(...werte) {
 
   // ---- Ball: liegt vor dem Center, fliegt beim Snap zum Laeufer, steckt dann in seinem Arm ------------------------------------------
   function gfiBall(kr){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmSzene())return null;
     const c=gfiLaeufer(v), ziel=gfiOrt(c), von=v.snapVon||{x:v.ballX0,y:gfiY0()};
     // vor dem Snap liegt der Ball direkt vor dem Center (32-03: snapVon = Center + 0,36 Yard und 14 Punkte quer, quer las er sich beim Gegner)
     let x=von.x-GF_YPX()*0.12, y=von.y-14, h=0, traeger=null;
@@ -85756,6 +86113,7 @@ function hypot(...werte) {
   }
   function gfiMarken(kr,punkte){
     const v=gfVersuchJetzt(fsT); if(!v)return;
+    if(fbVmSzene()){ ctx.save(); fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     ctx.save();
     const torOrte=[], massOrte=[];
     for(const q of [-5,4.9,-3.6,3.4,-6.2,6.2,-2,2])torOrte.push([gfiX(0),gfiY(q)]);
@@ -85781,6 +86139,7 @@ function hypot(...werte) {
       ctx.font="800 "+(gross?28:19)+"px 'RaniraSeason',Georgia,serif";
       gfiRuf(txt,farbe,gross?28:19,c,t||c,kr,punkte);
     }
+    fbVmSchild(kr,punkte);
     ctx.restore();
   }
   feldIsoAnmelden("football",{
@@ -85790,7 +86149,8 @@ function hypot(...werte) {
     mass:()=>({mx:1/GF_YPX(), my:1/GFI_QUER}),
     passen:gfiPassen,
     hintergrund:gfiHintergrund, boden:gfiBoden, dinge:gfiDinge, ball:gfiBall, stellung:gfiStellung, blick:gfiBlick, blickFest:gfiBlickFest,
-    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken
+    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken,
+    zoom:()=>fbVmSzene()?1.35:1, blass:fbVmBlass
   });
   // Lesesonde (Sichtpruefung): Abstaende der Kontakte dieses Versuchs in Metern (Rechnung = u.x/u.y, Bild = gezeigte Stelle) und die Bildpunkte.
   function gfiStand(){
@@ -106824,6 +107184,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // schuetzt, eine Kuppel; wer trifft, einen Hieb. Kommt ein neuer Skill dazu, bekommt er
   // automatisch das Bild, das zu seiner Wirkung passt.
   let EFFEKTE=[];
+  // <hash-aus> LEBENSBALKEN TDM: Nachlauf je Figur (reine Anzeige).
+  const TDM_BALKEN_NACH=new WeakMap();
+  // </hash-aus>
   function effekt(o){ if(!stumm)EFFEKTE.push({t:0,dauer:o.dauer||0.45,...o}); }
   function effektFuer(u,sk,ziele){
     const z=ziele&&ziele[0];
@@ -107557,6 +107920,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     const spaeteLabels=[];
     const hpStufenTags=[];
+    // <hash-aus> LEBENSBALKEN TDM (30.12., Chris: der Verlust war nicht zu sehen): Merkliste, gezeichnet nach allen Figuren (reine Anzeige).
+    const tdmBalken=[];
+    // </hash-aus>
     // KERN-BUEHNE: Figuren nach Bodentiefe (hinten zuerst), die Eck-Saeulen laufen in derselben Rangfolge mit; Ring der Figur als Raute-Ellipse.
     const rgX=kr?kr.ringRx:16, rgY=kr?kr.ringRy:6, rgX2=kr?kr.ringRx*0.8125:13, rgY2=kr?kr.ringRy*0.75:4.5;
     if(kr)kernRequisitenBereitstellen(kr);
@@ -107639,6 +108005,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ctx.fillStyle=css("--ok");ctx.fillRect(x-w/2,y+33,w*(u.sp/Math.max(1,u.spMax)),2);
         }
       }
+      // <hash-aus>
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
       // Schrift; auf Sand und Rasen verschwand sie. Ein Rand kostet nichts und macht sie
@@ -107705,6 +108074,27 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     if(duell)tdmDuellDunkel(kr,duell);
+    // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
+    // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.
+    if(tdmBalken.length){
+      ctx.save(); ctx.globalAlpha=1;
+      const massstab=Math.max(1,Math.min(1.15,kr.fig||1));
+      for(const {u,x,y} of tdmBalken){
+        const paar=(duell&&(u===duell.a||u===duell.z))||(vm&&(u===vm.a||u===vm.z));
+        const w=Math.round((paar?54:40)*massstab), h=Math.round((paar?8:6)*massstab), p=Math.max(0,Math.min(1,u.hp/u.max));
+        let m=TDM_BALKEN_NACH.get(u);
+        if(!m||p>=m.wert||t<m.t)m={wert:p,t};
+        else{ const dt=t-m.t; m.wert=Math.max(p,m.wert-Math.max(0,dt)*0.45); m.t=t; }
+        TDM_BALKEN_NACH.set(u,m);
+        const bx=Math.round(x-w/2), by=Math.round(y+26);
+        ctx.fillStyle=kampfSeitenFarbe(u.side); ctx.fillRect(bx-3,by-3,w+6,h+6);
+        ctx.fillStyle="#07090d"; ctx.fillRect(bx-2,by-2,w+4,Math.max(h+4,11));
+        ctx.fillStyle="#f4efe2"; ctx.fillRect(bx,by,w*m.wert,h);
+        ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
+      }
+      ctx.restore();
+    }
+    // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
     // allen Sprites statt unter der naechsten Figur (s. schrift() oben).
     if(spaeteLabels.length){
@@ -118888,6 +119278,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wer faellt, hat einen leeren Balken (auch in Karte und Summe).
+    tg.hp=0;
+    // </hash-aus>
     if(still)return;
     const ersteAusschaltung=!ersteAusschaltungVergeben;
     ersteAusschaltungVergeben=true;
@@ -119256,6 +119649,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wie beim Treffer, leer erst mit dem Fall.
+    if(Z.hp-d<1&&!Z.down&&Z.hp>0){ Z.hp=1+d; }
+    // </hash-aus>
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
@@ -119605,6 +120001,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): das K.o. steht am Ende des Taktes; bis dahin bleibt ein Rest, damit der Balken genau mit dem Fall leer ist.
+        if(Z.hp<1&&!Z.down)Z.hp=1;
+        // </hash-aus>
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
@@ -128994,7 +129393,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       M.lauf();
       const wert=M.wert();
       const namen=M.namen();
-      const verletzungen=hkVmNachlese();   // Verletzung als Moment (34-06), ohne Plan leer
+      const verletzungen=hkVmNachlese().concat(fbVmNachlese());   // Verletzung als Moment (34-06, 33-06), ohne Plan leer
       const begegnungen=dsNachlese();   // Frust im eigenen Team (20-09): nur Nachlese, ohne die Regel leer
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
