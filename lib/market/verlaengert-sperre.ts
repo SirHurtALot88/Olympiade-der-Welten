@@ -106,10 +106,17 @@ export function istFrischVerlaengertGrund(grund: string | null | undefined): boo
 
 /** Der Satz zur Sperre, fuer Knoepfe, Verlauf und Meldungen. */
 export function frischVerlaengertText(grund: string | null | undefined): string {
-  if (grund?.endsWith(":leihe")) return "Er ist gerade verliehen, ein Wechsel geht erst nach der Leihe";
-  if (grund?.endsWith(":fenster")) return "Er ist in diesem Transferfenster schon gewechselt, weiter geht es erst im nächsten";
+  if (grund?.endsWith(":leihe")) return "Gerade verliehen, ein Wechsel geht erst nach der Leihe";
+  if (grund?.endsWith(":fenster")) return "In diesem Transferfenster schon gewechselt, weiter geht es erst im nächsten";
   const wann = WIEDER_AB[(grund ?? "").split(":")[1] ?? ""] ?? "im nächsten Transferfenster";
   return `Vertrag gerade verlängert, Wechsel erst wieder ${wann}`;
+}
+
+/** Die kurze Marke an einem gesperrten Knopf: sagt, WARUM (gezeigt = Grund). */
+export function frischVerlaengertKurz(grund: string | null | undefined): string {
+  if (grund?.endsWith(":leihe")) return "verliehen";
+  if (grund?.endsWith(":fenster")) return "schon gewechselt";
+  return "gerade verlängert";
 }
 
 /** Der Hinweis VOR der Unterschrift; `null`, wenn die Verlaengerung nichts sperrt. */
@@ -122,7 +129,7 @@ export function verlaengernHinweis(gameState: GameState, playerId: string): stri
     (gameState.seasonState.transferliste ?? []).some((e) => e.playerId === playerId) ||
     (gameState.seasonState.angebote ?? []).some((a) => a.playerId === playerId && (a.status === "offen" || a.status === "gegenforderung")) ||
     (gameState.seasonState.auslandsAngebotListe ?? []).some((a) => a.playerId === playerId && a.status === "offen");
-  return `Nach der Unterschrift kann er erst wieder ${wann} wechseln.${offen ? " Verkaufspläne und offene Angebote für ihn enden damit." : ""}`;
+  return `Nach der Unterschrift ist ein Wechsel erst wieder ${wann} möglich.${offen ? " Verkaufspläne und offene Angebote enden damit." : ""}`;
 }
 
 /**

@@ -61,6 +61,32 @@ describe("Haltefrist", () => {
     expect(schonGewechseltImFenster(stand(3, 1, [eintrag(2, 20, "buy", "A-A")]), "p1")).toBe(true);
   });
 
+  it("der Startdraft ist kein Wechsel, weder Mensch- noch KI-Pick, auch Nula; ein Marktkauf danach schon", () => {
+    const zugang = (source: string) => ({ ...eintrag(1, 1, "buy", "A-A"), source }) as TransferHistoryEntry;
+    const draft = (verlauf: TransferHistoryEntry[]) => {
+      const s = stand(1, 1, verlauf, { mensch: true });
+      s.seasonState.ligaDraft = { verlauf: [{ art: "pick", teamId: "A-A", playerId: "p1" }] } as never;
+      return s;
+    };
+    expect(schonGewechseltImFenster(stand(1, 1, [zugang("ai_roster_fill")]), "p1")).toBe(false);
+    expect(schonGewechseltImFenster(stand(1, 1, [zugang("nula_mascot_rule_buy")]), "p1")).toBe(false);
+    // Mensch-Pick: steht wie ein Marktkauf im Verlauf, nur der Draft-Verlauf weist ihn aus.
+    expect(schonGewechseltImFenster(draft([zugang("manual_transfermarkt_buy")]), "p1")).toBe(false);
+    expect(schonGewechseltImFenster(stand(1, 1, [zugang("manual_transfermarkt_buy")]), "p1")).toBe(true);
+    // Gedraftet, abgegeben, noch vor Spieltag 1 von einem anderen Klub gekauft: das ist ein Wechsel.
+    const weiter = { ...eintrag(1, 1, "buy", "B-B"), source: "manual_transfermarkt_buy" } as TransferHistoryEntry;
+    expect(schonGewechseltImFenster(draft([weiter, zugang("manual_transfermarkt_buy")]), "p1")).toBe(true);
+  });
+
+  it("es zaehlt der juengste Eintrag, egal wie der Verlauf sortiert ist", () => {
+    const alt = eintrag(1, 1, "buy", "A-A");
+    const neu = eintrag(3, 1, "buy", "A-A");
+    for (const verlauf of [[neu, alt], [alt, neu]]) {
+      expect(schonGewechseltImFenster(stand(3, 1, verlauf), "p1")).toBe(true);
+      expect(haltefristSperrt(stand(3, 11, verlauf), "A-A", "p1")).toBe(true);
+    }
+  });
+
   it("nur neue Spiele: Laden schaltet nie auf neu", () => {
     const leer = { ...stand(2, 1, []), seasonState: { seasonId: "season-2" } } as unknown as GameState;
     expect(haltefristFuer(stempleHaltefrist(leer))).toBe("alt");
