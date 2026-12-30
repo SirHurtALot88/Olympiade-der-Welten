@@ -16,14 +16,14 @@
     const p=ziel=>({datei:"publikum_stadion.mp3",ziel});
     return {tdm:p(-41),"mini-dm":p(-41),battlefield:p(-41),football:p(-43),hockey:p(-43),spurt:p(-43),staffel:p(-43),
       "takeshis-castle":p(-43),showcase:p(-44),wettessen:p(-43),gewichtheben:p(-44),eiskunstlauf:p(-45),tennis:p(-48),
-      fechten:p(-47),"speed-schach":p(-52),breaking:{datei:"hoellenschlund_hoehle.mp3",ziel:-43},
+      fechten:p(-47),"speed-schach":p(-52),breaking:p(-45),
       "i-spy":{datei:"hoellenschlund_hoehle.mp3",ziel:-47},climbing:{datei:"hoellenschlund_wind.mp3",ziel:-43}};
   })();
   const KL_REAKTION={
-    jubel:{datei:"jubel_kurz.mp3",ziel:-31,schwall:1,abstand:6},
-    raunen:{datei:"raunen.mp3",ziel:-33,schwall:0.5,abstand:12},
-    applaus:{datei:"applaus.mp3",ziel:-31,schwall:0.6,abstand:6},
-    grossjubel:{datei:"jubel_lang.mp3",ziel:-30,schwall:1,abstand:8}
+    jubel:{datei:"jubel_kurz.mp3",ziel:-35,schwall:1,abstand:6},
+    raunen:{datei:"raunen.mp3",ziel:-38,schwall:0.5,abstand:12},
+    applaus:{datei:"applaus.mp3",ziel:-35,schwall:0.6,abstand:6},
+    grossjubel:{datei:"jubel_lang.mp3",ziel:-34,schwall:1,abstand:8}
   };
   // Welche Reaktion zu welcher grossen Meldung (`kind` aus feed()). null = still (zu haeufig oder eigener Ton).
   const KL_KIND={tor:"jubel",touchdown:"jubel",fieldGoal:"jubel",dreier:"jubel",dunk:"jubel",korb:"jubel",undEins:"jubel",
@@ -39,10 +39,12 @@
     return name?{name,...KL_REAKTION[name]}:null;
   }
   // Schwall (0..1) hebt die Umgebung um bis zu 5 dB und klingt in gut 4 Sekunden ab.
-  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel+5*Math.max(0,Math.min(1,schwall))); }
+  // Chris 30.12.: Hintergrund leiser, Treffer und Aktionen sollen klar darueber liegen.
+  const KL_ORT_LEISER=8;
+  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel-KL_ORT_LEISER+5*Math.max(0,Math.min(1,schwall))); }
   // Synth-Toene liefen mit voller Lautstaerke (gemessen -4 bis -18 LUFS), die Aufnahmen bei etwa -30: ein Faktor gleicht an.
   const KL_SYNTH=0.2;
-  const KL_BK=0.35; // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
+  const KL_BK=0.35; const KL_BK_PUBLIKUM=0.4; // Hallenpublikum im Basketball ebenfalls leiser // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
   // Mindestabstand je Ton in Wandsekunden. Ohne ihn feuerten einzelne Ereignisse im Dauerfeuer (Wettessen 468 Klaenge in 40 s).
   const KL_ABSTAND={"wettessen":0.9,"eiskunstlauf":0.8,"takeshis-castle":0.7,"i-spy":0.7,"showcase":0.6,
     "showcase|applaus":8,"eiskunstlauf|sturz":3,"takeshis-castle|sturz":2,"gewichtheben|klatschen":0.1,"eiskunstlauf|kufe":0.3,

@@ -366,6 +366,20 @@
 
   // ---- Wirkungen -------------------------------------------------------------------------------------------------------
   const MDI_BRUST=40;
+  // Ton (nur Anzeige): Angriff beim Abschuss bzw. Ausholen, Einschlag genau beim sichtbaren Hieb.
+  const mdiTonUhr=new WeakMap();
+  function mdiKlang(liste,je,z,now){
+    const vor=mdiTonUhr.has(z)?mdiTonUhr.get(z):null; mdiTonUhr.set(z,now);
+    for(const A of liste){
+      const l=A.k.lunge; if(!l||A.unten)continue;
+      const fern=mdiFern(A.k), an=l.t+0.08;
+      if(tkKante(vor,now,an-(fern?0.34:0.15)))klangAngriff(A.k.n,fern);
+    }
+    for(const f of z.effekte){
+      if(f.art!=="hieb"||!tkKante(vor,now,f.t))continue;
+      const A=je.get(f.von), Z=je.get(f.side); if(A&&Z)klangEinschlag(A.k.n,Z.k.n,mdiFern(A.k));
+    }
+  }
   function mdiGeschosse(g,liste,je,z,now,farben){
     for(const A of liste){
       const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
@@ -675,6 +689,7 @@
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
     g.drawImage(mdiSt.gitter,0,0,1240,470);
+    mdiKlang(liste,je,z,now);
     mdiGeschosse(g,liste,je,z,now,farben);
     mdiTreffer(g,je,z,now);
     if(z.effekte.some(e=>e.art==="ring"&&now>=e.t&&now<e.t+0.7)){ g.save(); mdiPfad(g,[MDI_T,MDI_R,MDI_B,MDI_L]); g.globalAlpha=0.14; g.fillStyle="#ff5a52"; g.fill(); g.restore(); }

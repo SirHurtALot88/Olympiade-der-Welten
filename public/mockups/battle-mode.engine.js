@@ -34671,7 +34671,7 @@ function hypot(...werte) {
     return r;
   }
   function bauBuehne(saat){
-    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear();
+    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear(); fechtVmNeu();
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
     tennisDruckSigmaSetzen();
@@ -34880,11 +34880,13 @@ function hypot(...werte) {
           L.ansageQuelle=vorgabe?"vorgabe":"ki";
         }
       }
+      const fvm=art.fechten&&vmPlan?fechtVmBau(L,vmPlan,art,R2):null;   // 44-12: ohne Plan null
       for(let ri=0;ri<art.rundenN;ri++){
         const rl=bnLokal(art,ri);
+        const LG=fvm&&ri>=fvm.k?fvm.schwach:L;
         if(schachUhr&&rl===0&&ri>0){ uhr=SCHACH_UHR_START; partieGeflaggt=false; partieFlaggZug=null; }
-        const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
-        const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
+        const ermued=1-Math.max(0,(60-LG.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
+        const basis=(20+LG.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
         // WAGNIS wirkt jetzt in BEIDE Richtungen, s. BUEHNE_WAGNIS_RISIKO/_ERTRAG oben.
         // STUFE 2: Ansage und Zeitnot verschieben die Erfolgschance (gedeckelt wie ueberall auf
         // 0,05-0,94). Ohne Flag ist `erfolg` exakt buehneErfolgschance(L) wie bisher.
@@ -34893,7 +34895,7 @@ function hypot(...werte) {
         const erfolg=schachAnsage
           ?Math.max(0.05,Math.min(0.94,schachAnsageErfolg(L,L.ansage)
             -(zeitnot?SCHACH_ZEITNOT_ABZUG*(1-L.NERVEN/100)*SCHACH_ZEITNOT_SKALA:0)))
-          :buehneErfolgschance(L);
+          :buehneErfolgschance(LG);
         let punkte, ereignis, knapp=false;
         // GENAU EIN rr()-AUFRUF, WIE VORHER (E0, Buehne-Auftritt-Konzeptreview 26.09.,
         // Abschnitt 2.4): der ohnehin gezogene Wert wird nur ZUSAETZLICH in `wurf` gehalten,
@@ -34906,7 +34908,7 @@ function hypot(...werte) {
         // WAGNIS-abhaengigen Erfolgschance lag.
         const wurf=rr();
         if(wurf<erfolg){
-          punkte=basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L);
+          punkte=basis+LG.SPITZENMOMENT*0.35*buehneWagnisFaktor(LG);
           ereignis=art.erfolgWort;
         } else {
           punkte=basis*art.failAbzug;
@@ -34924,6 +34926,8 @@ function hypot(...werte) {
           punkte=erw+wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
+        // FECHTEN (44-12): ausgeschieden heisst kein Treffer und keine Punkte mehr (der rr()-Verbrauch oben bleibt).
+        const fvmAus=!!fvm&&fvm.raus&&ri>=fvm.k; if(fvmAus){ punkte=0; ereignis=art.failWort; knapp=false; }
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der
         // schon gezogene `wurf`, kein zweiter rr(). Stufe 1 schreibt nur die Uhr mit; erst
         // Stufe 2 nimmt allen Zuegen NACH dem, in dem das Blaettchen fiel, die Punkte.
@@ -34955,6 +34959,7 @@ function hypot(...werte) {
         const marge=art.tennis?erfolg-wurf:undefined;
         L.runden.push(art.tennis?{punkte,ereignis,knapp,marge}
           :schachZusatz?{punkte,ereignis,knapp,...schachZusatz}:{punkte,ereignis,knapp});
+        if(fvmAus)fechtVmAusGang.add(L.runden[L.runden.length-1]);
       }
       TEILNEHMER.push(L);
     };
@@ -43370,6 +43375,7 @@ function hypot(...werte) {
       const r=u.runden[u.aktuell];
       if(BB().heben)hebenEnthuellungMerken(u,r);
       if(BB().gauntlet)gauntletEnthuellungMerken(u,r);
+      if(BB().fechten)fechtVmEnthuellen(r);   // 44-12: Verletzung als Moment
       // GEWICHTHEBEN ZAEHLT NICHT AUF. `summe` ist dort der fertige Zweikampf (bestes
       // Reissen plus bestes Stossen, s. baueHebenDuelle) — die Summe der sechs Versuche
       // waere eine Zahl, die es im Sport nicht gibt, und sie wuerde einen Heber belohnen,
@@ -47213,6 +47219,7 @@ function hypot(...werte) {
     const gang=n.aktuell+1;
     zn.gezeigt=gang;
     zn.doppelT=0; zg.doppelT=0;                // neue Aktion: ein altes Doppeltreffer-Banner verschwindet sofort
+    if(fechtVmLiegt(n)||fechtVmLiegt(gegner))return;   // 44-12: nach dem Ausfall keine Stoesse mehr
     if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
     const r=n.runden[gang]; if(!r)return;
     const erfolg=r.ereignis===art.erfolgWort;
@@ -47263,10 +47270,10 @@ function hypot(...werte) {
             z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
             zo.reakt={typ:"treffer",t0:fechtUhr};
             if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
-            sfx("fechten","klingen"); sfx("fechten","treffer");
+            klangDegen((u===a?b:a).n);
           } else if(ak.abwehr==="parade"){
             zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
-            sfx("fechten","klingen"); sfx("fechten","halt");
+            klangParade(); sfx("fechten","halt");
           } else {
             sfx("fechten","halt");
           }
@@ -47949,8 +47956,8 @@ function hypot(...werte) {
     for(let r=0;r<art.rundenN;r++){
       const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
       mensur+=diffGang/FECHTEN_MENSUR_SKALA;
-      if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
-      else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
+      if(mensur>=1&&!fechtVmAusGang.has(a.runden[r])){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
+      else if(mensur<=-1&&!fechtVmAusGang.has(b.runden[r])){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
     }
     }
     a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
@@ -47981,6 +47988,7 @@ function hypot(...werte) {
     // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
     a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
     a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
+    fechtVmGefecht(art,a,b);   // 44-12: Vorfall je Verletztem, ohne Plan nichts
   }
 
 
@@ -48093,7 +48101,7 @@ function hypot(...werte) {
       const rw1=rr(), rw2=rr();
       const sieg=heimGewinnt?ra:rb, verl=heimGewinnt?rb:ra, cS=heimGewinnt?cA:cB, cV=heimGewinnt?cB:cA;
       let flip=null;
-      if(sieg.ereignis!==erfolg&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
+      if(sieg.ereignis!==erfolg&&!fechtVmAusGang.has(sieg)&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
       if(verl.ereignis===erfolg&&rw2<PLANKE.wortBonus/cV){ verl.ereignis=fail; verl.knapp=true; flip=flip?"beide":"minus"; umschlaege++; }
       // 3) Front.
       const trifftA=ra.ereignis===erfolg, trifftB=rb.ereignis===erfolg;
@@ -48153,6 +48161,66 @@ function hypot(...werte) {
       } finally { M.zurueck(g); art.jeSeite=altJeSeite; }
     },
   }; }
+  // ================== FECHTEN: VERLETZUNG ALS MOMENT (30.12.) ==================
+  // Muster 34-06 (Hockey) und 33-06 (Football). Ohne Plan (`spieler.vm.fechten`) passiert hier nichts: kein rr(), keine Felder am Teilnehmer (alles in WeakMaps).
+  // Der Plan gibt den Anteil `ab` (0..1) und den `faktor`: ab diesem Gang ficht der Verletzte mit den gekuerzten Werten; bei faktor 0 trifft er nicht mehr
+  // (ausgeschieden) und liegt in der Schau am Ende seiner Plankenhaelfte. Gezeigt wird der Moment, wenn beide Stoesse dieses Gangs gefallen sind (Enthuellung
+  // des zweiten Fechters), gebucht wird er im Ergebnis (`r.verletzungen`).
+  let fechtVm=new WeakMap(), fechtVmGang=new WeakMap(), fechtVmAusGang=new WeakSet();   // Fechter -> {plan,k,gezeigt}; Gang-Eintrag -> Vorfall; Gaenge Ausgeschiedener
+  function fechtVmNeu(){ fechtVm=new WeakMap(); fechtVmGang=new WeakMap(); fechtVmAusGang=new WeakSet(); }
+  const fechtVmGangNr=(plan,art)=>Math.max(0,Math.min(art.rundenN-1,Math.floor(plan.ab*art.rundenN)));
+  // Beim Bau: der Teilnehmer mit Plan. Gibt die gekuerzte Kopie (nur die Sub-Skills des Rezepts) fuer die Gaenge ab `k` zurueck.
+  function fechtVmBau(L,plan,art,R2){
+    const s={...L}; for(const x in R2)if(typeof s[x]==="number")s[x]=Math.max(0,Math.min(99,Math.round(s[x]*plan.faktor*100)/100));
+    const v={plan,k:fechtVmGangNr(plan,art),stark:L,schwach:s,gezeigt:false,raus:plan.faktor<=0};
+    fechtVm.set(L,v); return v;
+  }
+  const fechtVmVon=(u)=>fechtVm.get(u)||null;
+  // Ausgeschieden und in der Schau schon gestuerzt.
+  const fechtVmLiegt=(u)=>{ const v=fechtVm.get(u); return !!(v&&v.raus&&v.gezeigt); };
+  // Nach der Gefechts-Auswertung (beide `runden[]` stehen fest): Vorfall je Verletztem mit Verursacher (Gegner, wenn sein Stoss in diesem Gang sitzt).
+  function fechtVmGefecht(art,a,b){
+    for(const [u,o] of [[a,b],[b,a]]){
+      const v=fechtVm.get(u); if(!v||v.plan.ab<=0)continue;   // schon verletzt angetreten: geschwaecht, aber kein zweiter Moment
+      const g=o.runden[v.k], sitzt=!!g&&g.ereignis===art.erfolgWort;
+      const von=sitzt?o.n:null, art2=sitzt?"treffer":"unfall";
+      const vorfall={...vmVorfall(u.n,von,art2,v.k+1,v.k/art.rundenN,v.plan,von?1.0:null), side:u.side};
+      buehneVorfaelle.push(vorfall);
+      // Die Schau: der Moment haengt am Eintrag des Gast-Fechters dieses Gangs (er wird als Zweiter enthuellt).
+      const marke=b.runden[v.k]; if(marke){ const liste=fechtVmGang.get(marke)||[]; liste.push({u,vorfall}); fechtVmGang.set(marke,liste); }
+    }
+  }
+  // Beim Enthuellen eines Gangs: faellt hier jemand?
+  function fechtVmEnthuellen(r){
+    const liste=r&&fechtVmGang.get(r); if(!liste)return;
+    for(const x of liste){ const v=fechtVm.get(x.u); v.gezeigt=true; v.t0=buehneT; buehneVmEnthuellen(x.vorfall,null); }
+  }
+  const FECHT_VM_ABGANG=1.2;   // so lange wird der Ausgeschiedene nach dem Halt von der Planke geholt
+  // 0 = liegt noch, 1 = weg von der Planke.
+  const fechtVmWeg=(u)=>{ const v=fechtVm.get(u); return v&&fechtVmLiegt(u)?Math.max(0,Math.min(1,(buehneT-v.t0-BUEHNE_VM.halt)/FECHT_VM_ABGANG)):0; };
+  // Wird gerade einer geholt? (Die Regie spult so lange nicht vor.)
+  const fechtVmAbgang=(a,b)=>[a,b].some(u=>fechtVmLiegt(u)&&fechtVmWeg(u)<1);
+  // Der laufende Moment (Buehnenzeit), mit dem Verletzten als Objekt.
+  function fechtVmSzene(a,b){
+    const s=buehneVmAktiv(); if(!s)return null;
+    const u=[a,b].find(x=>x.n===s.n&&fechtVm.has(x)); return u?{...s,u,alter:buehneT-s.t0}:null;
+  }
+  // Figur in der Iso-Planke: Sturz und Liegenbleiben bzw. Aufstehen (Angeschlagene). `dir` = Fallrichtung vom Gegner weg.
+  function fechtVmFigur(h,szene){
+    const liegt=fechtVmLiegt(h.u), jetzt=szene&&szene.u===h.u;
+    if(!liegt&&!jetzt)return;
+    const P=VM_POSE, a=jetzt?szene.alter:P.ende, pose=liegt?(a<P.fall?vmPoseAlter(a):{winkel:P.winkel,hoehe:1}):vmPoseAlter(Math.min(a,P.ende-0.01));
+    if(!pose)return;
+    h.sicht=fiRuhe(h.u,false); h.dreh=(h.side?1:-1)*pose.winkel; h.geht=false; h.z=0; h.neigung=0; h.ohneDegen=true;
+    // Ausgeschiedene werden nach dem Halt zur Galerie geholt und ausgeblendet; die Front wandert ohne sie weiter.
+    const k=liegt?fiSanft(fechtVmWeg(h.u)):0; if(k>0){ h.y-=1.6*k; h.alpha=1-k; h.schatten=false; h.ring=null; }
+  }
+  // Schild ueber dem Verletzten: "VERLETZT" und die Diagnose.
+  function fechtVmSchild(kr,q,szene){
+    const y=q[1]-kr.fig*(fechtVmLiegt(szene.u)?44:70);
+    fiText("VERLETZT",q[0],y,"#ff6a5a",Math.round(kr.fig*11),"800");
+    if(szene.name)fiText(szene.name,q[0],y+kr.fig*11,"#f2e9d8",Math.round(kr.fig*7.5),"800");
+  }
   // ================== TENNIS BEWEGT SICH (stepTennis, Feinschliff-Recherche 21-09, M2) ========
   // Scorecard-Fund (docs/design/tennis-feinschliff-recherche-21-09.md Abschnitt 3): M2 (eigene
   // Bewegungs-/Schrittlogik) stand offen, obwohl zeichneTennis() (:15962 ff., Feinschliff
@@ -58072,6 +58140,7 @@ function hypot(...werte) {
     fechtGardeU=FI.GARDE;                                   // En-garde-Abstand der Regie (stepFechten) in Einheiten
     if(done&&fiSt.endeT==null)fiSt.endeT=buehneT;
     const L=fiLage(); if(!L)return;
+    if(L.sturz&&fechtVmLiegt(L.sturz>0?L.paar.b:L.paar.a))L.sturz=0;   // 44-12: der Ausgeschiedene liegt, er faellt nicht auch noch in den Schlund
     const farben=[css("--home"),css("--away")], kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
     const bs=farben.join("|")+"|"+kurz.join("|")+"|"+fiSt.fertig;
     if(!fiSt.bake||fiSt.bakeSchluessel!==bs){ fiSt.bake=fiBacken(farben,kurz); fiSt.bakeSchluessel=bs; }
@@ -58086,7 +58155,7 @@ function hypot(...werte) {
     const rand0=F.X0+0.25, rand1=F.X1-0.25;
     if(xb>rand1){ const u=xb-rand1; xb-=u; xa-=u; } if(xa<rand0){ const u=rand0-xa; xa+=u; xb+=u; }
     // Ausfall: der Angreifer geht so weit, dass die Spitze wirklich trifft (bzw. die Klingen sich kreuzen oder sichtbar zu kurz bleiben)
-    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein";
+    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein"&&!fechtVmSzene(a,b)&&!fechtVmLiegt(a)&&!fechtVmLiegt(b);
     if(mitKlinge&&(stoss[0]||stoss[1])){
       const kr0=fiSt.kam?fiKr(fiSt.kam.zoom,0,0,0,0,0):fiKr(2.35,0,0,0,0,0), wer=[{u:a,side:0},{u:b,side:1}];
       const d=[0,1].map(i=>stoss[i]?fiAbstand(kr0.fig,kr0.T,wer[i],wer[1-i],stoss[i]):0), luecke=xb-xa;
@@ -58134,6 +58203,8 @@ function hypot(...werte) {
         h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
       }
     }
+    // VERLETZUNG ALS MOMENT (44-12): Sturzpose, Liegenbleiben
+    const vmS=fechtVmSzene(a,b); if(!L.sturz)for(const h of haupt)fechtVmFigur(h,vmS);
     // Kamera: Totale zum Einsprung, sonst nah am Paar, beim Sturz mit dem Fallenden
     const mitteX=(haupt[0].x+haupt[1].x)/2;
     let ziel={zoom:2.35,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.76};
@@ -58142,6 +58213,7 @@ function hypot(...werte) {
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
       ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; fiSiegerFrei(ziel,sturzV.kante-sturzV.dir*1.9,sturzV.impX); }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
+    if(vmS){ const h=haupt[vmS.u===a?0:1]; ziel={zoom:2.9,cx:h.x+(h.side?-0.5:0.5),cy:F.YM,cz:0,ax:W/2,ay:H*0.76}; }
     const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
     if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
     else{ const q=1-Math.exp(-Math.max(0,dt)*(sturzV&&sturzV.nah?6:4.2)); for(const k of ["zoom","cx","cy","cz","ax","ay"])fiSt.kam[k]+=(ziel[k]-fiSt.kam[k])*q; }
@@ -58185,7 +58257,7 @@ function hypot(...werte) {
     warte.sort((p,q)=>(p.x+p.y)-(q.x+q.y));
     let schild=null;
     for(const w of warte){
-      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
+      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:vmS?0.3:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
       const zeigen=fiSt.maus&&Math.abs(fiSt.maus.x-q[0])<kr.fig*16&&fiSt.maus.y>q[1]-kr.fig*58&&fiSt.maus.y<q[1]+kr.fig*6;
       if(zeigen)schild={text:w.u.n+(w.fertig?(w.remis?"  ½":w.sieg?"  ✓":"  ✗"):""),x:q[0],y:q[1]-kr.fig*56,farbe:farben[w.side]};
       else if(w.fertig)fiText(w.remis?"½":w.sieg?"✓":"✗",q[0],q[1]+kr.fig*10,farben[w.side],Math.max(9,kr.fig*7.5));
@@ -58203,17 +58275,18 @@ function hypot(...werte) {
       if(d<0.45){ const k=d/0.45, h=T*2.2*Math.sin(Math.PI*k), br=T*0.42*(1-k*0.6); ctx.fillStyle="rgba(255,150,40,"+(0.9-k*0.5)+")"; ctx.beginPath(); ctx.moveTo(q[0]-br,q[1]); ctx.quadraticCurveTo(q[0]-br*0.25,q[1]-h*0.7,q[0],q[1]-h); ctx.quadraticCurveTo(q[0]+br*0.25,q[1]-h*0.7,q[0]+br,q[1]); ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
-    fiRgZeile=L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt)?null:fiRgAktuell(L,za,zb);
+    fiRgZeile=!vmS&&!fechtVmLiegt(a)&&!fechtVmLiegt(b)&&(L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt))?null:fiRgAktuell(L,za,zb);
     if(!fiRgZeile)fiRgZeile={kopf:a.n+" gegen "+b.n,unten:L.phase==="wort"?"Wortgefecht: Wer den anderen aus dem Takt bringt, hat es leichter":"Gefecht "+(pa.bout+1),farbe:"#fbe9b4"};
     // das Paar auf der Planke
     const namen=(h,q)=>{ if(h.alpha!=null&&h.alpha<0.5)return; fiText(h.u.n,q[0]+(h.side?1:-1)*kr.fig*9,q[1]+kr.fig*17,farben[h.side],Math.max(12,Math.min(17,kr.fig*9.5))); };
     const pos=[];
     for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
       if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
-      const q=fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
+      const q=h.alpha!=null&&h.alpha<0.02?fiP(kr,h.x,h.y,h.z):fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
       if((L.phase!=="ein"||L.p===0)&&!h.ohneName)namen(h,q);
     }
     if(mitKlinge)fiKlingen(kr,pos,haupt,stoss);
+    if(vmS){ const i=vmS.u===a?0:1; if(pos[i])fechtVmSchild(kr,pos[i].b,vmS); }
     // Wer greift an: Pfeil ueber dem Angreifer, solange der Stoss noch nicht entschieden ist
     if(fiRgZeile&&fiRgZeile.angreifer!=null&&pos[fiRgZeile.angreifer]){ const q=pos[fiRgZeile.angreifer].b, hy=q[1]-kr.fig*66+Math.sin(jetztMs()/120)*3, f=kr.fig*6;
       ctx.save(); ctx.fillStyle=farben[fiRgZeile.angreifer]; ctx.strokeStyle="#0a0608"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(q[0]-f,hy-f); ctx.lineTo(q[0]+f,hy-f); ctx.lineTo(q[0],hy+f*0.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
@@ -58237,7 +58310,7 @@ function hypot(...werte) {
     }
     // Stoesse: Funke und Wort am Ziel (aus der laufenden Aktion der Regie)
     const fig=kr.fig;
-    if(!L.sturz&&L.phase!=="ein"){
+    if(!L.sturz&&L.phase!=="ein"&&!vmS){
       for(const [z,von,zu] of [[za,0,1],[zb,1,0]]){
         const ak=z.akt;
         if(ak&&fechtUhr>=ak.tTreff&&!fiSt.marken.has(ak)){ fiSt.marken.set(ak,true); fiSt.funken.push({t:buehneT,von,zu,bout:pa.bout,text:ak.doppel?"DOPPELTREFFER":ak.erfolg?"TOUCHÉ!":ak.abwehr==="parade"?"PARADE":"DANEBEN",art:ak.erfolg?"koerper":ak.abwehr==="parade"?"klinge":"luft"}); }
@@ -58246,7 +58319,7 @@ function hypot(...werte) {
     fiSt.funken=fiSt.funken.filter(f=>buehneT>=f.t&&buehneT-f.t<0.75&&f.bout===pa.bout);
     // zweimal dasselbe ohne Treffer: ein Wort statt zweier gleicher uebereinander
     const gleich=fiSt.funken.length===2&&fiSt.funken[0].art!=="koerper"&&fiSt.funken[0].text===fiSt.funken[1].text;
-    for(const [fi,f] of fiSt.funken.entries()){
+    for(const [fi,f] of (vmS?[]:fiSt.funken).entries()){
       const A=pos[f.von], B=pos[f.zu]; if(!A||!B)continue; const k=buehneT-f.t;
       if(!f.ort&&fiSt.kontakt[f.von])f.ort=[fiSt.kontakt[f.von][0]-B.b[0],fiSt.kontakt[f.von][1]-B.b[1]];
       const fx=B.b[0]+(f.ort?f.ort[0]:(A.b[0]-B.b[0])*0.18), fy=B.b[1]+(f.ort?f.ort[1]:-24*fig);
@@ -58264,7 +58337,7 @@ function hypot(...werte) {
     if(st&&!fiRgSchnitt()&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
       const g=pos[st.wort.sieger].b; fiText("Wort ✓",g[0],g[1]+fig*33,farben[st.wort.sieger],14,"800");
     }
-    if(st&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
+    if(st&&!vmS&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
       const w=st.wort, sp=w.sprecher, ko=1-sp;
       {
         const wt=fiWortTeile(pa), A=pos[sp], B=pos[ko];
@@ -58356,6 +58429,10 @@ function hypot(...werte) {
     const zeigen=new Set();
     zeigen.add(0);                                                  // Auftakt: wer gegen wen, so geht ein Gang
     li.paare.forEach(p=>{ if(p.bout===top||moment.get(p.bout)===p.p)zeigen.add(p.p); });
+    // 44-12: der Verletzungs-Gang wird immer gezeigt; nach einem Ausfall sind die kampflosen Gaenge dieses Gefechts nur noch "Inzwischen".
+    const ab=new Map();
+    for(const p of li.paare){ const l=fechtVmGang.get(p.b.runden[p.r]); if(!l)continue; zeigen.add(p.p); if(l.some(x=>x.vorfall.raus))ab.set(p.bout,p.p); }
+    for(const p of li.paare)if(ab.has(p.bout)&&p.p>ab.get(p.bout))zeigen.delete(p.p);
     const wort=new Set([0]); const erster=li.paare.find(p=>p.bout===top); if(erster)wort.add(erster.p);
     li.regie={top,moment,zeigen,wort};
     return li.regie;
@@ -58381,6 +58458,7 @@ function hypot(...werte) {
     const einmal=(k,s)=>{ if(R.erledigt.has(k))return 0; R.erledigt.add(k); R.log.push(k); return s; };
     const getroffen=(u)=>{ const z=FECHT_ZUSTAND.get(u), ak=z&&z.akt; return !!ak&&ak.beruehrt&&fechtUhr>=ak.tTreff+0.04; };
     const lp=L.paar.p;                                              // das Paar, das die Buehne gerade zeigt
+    if(buehneVmAktiv())return 0;                                   // 44-12: der Verletzungs-Moment laeuft durch, ohne Standbild
     if(P.zeigen.has(lp)){
       if(L.phase==="setzen"&&L.setzT>=1&&!fiSturz(L.paar))return einmal("g"+lp,FI_RG.gang);
       if((q===2*lp+1||q===2*lp+2)&&getroffen(L.paar.a))return einmal("t0:"+lp,FI_RG.treffer);
@@ -58416,7 +58494,7 @@ function hypot(...werte) {
       const L=fiLage();
       const p=Math.floor(buehneZeiger/2);
       // Nachlauf eines gezeigten Gangs wird ausgespielt; sonst bis zum naechsten gezeigten Gang stumm vorrechnen.
-      const nachlauf=fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);
+      const nachlauf=!!buehneVmAktiv()||!!(L&&L.paar&&fechtVmAbgang(L.paar.a,L.paar.b))||fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);   // 44-12: nie mitten aus dem Moment vorspulen
       if(!nachlauf&&p<buehneQueue.length/2){
         let ziel=p; while(2*ziel<buehneQueue.length&&!P.zeigen.has(ziel))ziel++;
         const vorWort=P.zeigen.has(p)&&!P.wort.has(p)&&!!L&&L.phase==="wort"&&buehneZeiger===2*p&&fiRgRest()>FI_RG.anti+0.1;
@@ -58466,6 +58544,8 @@ function hypot(...werte) {
   let fiRgZeile=null;
   function fiRgAktuell(L,za,zb){
     const a=L.paar.a, b=L.paar.b;
+    const vm=fechtVmSzene(a,b); if(vm)return {kopf:vm.von?"Stoß von "+vm.von+" trifft "+vm.u.n:vm.u.n+" verletzt sich ohne Fremdeinwirkung",unten:(vm.name||"Verletzung")+(vm.raus?": "+vm.u.n+" scheidet aus, "+(vm.u===a?b:a).n+" ficht kampflos weiter":": "+vm.u.n+" macht mit halber Kraft weiter"),farbe:"#ff9a6a"};
+    if(!(L.phase==="sturz"&&L.sturz)&&(fechtVmLiegt(a)||fechtVmLiegt(b))){ const l=fechtVmLiegt(a)?a:b; return {kopf:l.n+" ist ausgeschieden",unten:(l===a?b:a).n+" bekommt die übrigen Gänge kampflos",farbe:"#d0c8ba"}; }
     if(L.phase==="sturz")return {kopf:(L.sturz>0?b.n:a.n)+" fliegt von der Planke",unten:"Drei Schritte zurückgedrängt: Durchgang für "+(L.sturz>0?a.n:b.n),farbe:"#ff9a6a"};
     if(L.phase==="setzen"){
       const vor=fiFrontVor(L.vor), d=Math.sign(L.ziel-vor);
@@ -58722,6 +58802,7 @@ function hypot(...werte) {
     bikSt.plus=bikSt.plus.filter(e=>buehneT-e.t0<1.4);
     if(bikSt.bruch&&buehneT-bikSt.bruch.t0>BIK.LIEGT)bikSt.bruch=null;
   }
+  const bikGehoert=new WeakSet();   // nur Ton: je Anschlag genau ein Klang
   // Der gerade laufende Schlag: Fortschritt 0..1, Treffer bei 0,5. Erst, wenn beide am Platz stehen.
   function bikSchlag(L){
     if(L.ansatz!=null)return {e:{u:L.opfer,haelt:true},q:0.35*L.ansatz,ausholen:L.ansatz};
@@ -58900,6 +58981,7 @@ function hypot(...werte) {
       }
     }
     if(sch&&sch.ausholen==null&&v&&q>=0.5&&q<1.5){
+      if(q<0.8&&stufe!=null&&!bikGehoert.has(sch.e)){ bikGehoert.add(sch.e); klangFolter(FOLTER_GERAETE[stufe].name,sch.e.u.n); }
       ctx.save(); ctx.translate(v.mx,v.my); ctx.scale(1.3,1.3); ctx.translate(-v.mx,-v.my); bikWirkung(v,t,fam,stufe,q); ctx.restore();   // grosser Aufprall
     }
     return teile;
@@ -72991,6 +73073,10 @@ function hypot(...werte) {
   // Liefert den blickAus()-Schluessel (0 hinten, 1 links, 2 vorn, 3 rechts). Die Quelle ist die Laufrichtung, im Angriff die
   // Richtung zum Ziel, im Stehen die zum Ziel oder zum Gegner. Mit acht Richtungen aendert sich nur BLICK_STUFEN (10-01) und
   // diese Funktion fragt den Sektor ab (blickSektor); die Zeichnung selbst wuesste dann den Streifen ohne weiteres Zutun.
+  // ACHT RICHTUNGEN (30.12., zuerst Hockey): solange `kernBlickAcht` gesetzt ist, waehlt kernBlickWahl() aus acht Sektoren und
+  // setzt fuer diesen Zeichenaufruf u.vizBlick8 (11-01 nimmt den Diagonal-Streifen, wo die Figur einen hat). Nur Anzeige.
+  let kernBlickAcht=false;
+  const kernBlick8Gezeichnet=new WeakMap();
   function kernBlickWahl(kr,u){
     let dx=u.vx||0, dy=u.vy||0;
     const geht=Math.abs(dx)+Math.abs(dy)>=3;
@@ -72999,7 +73085,9 @@ function hypot(...werte) {
       else if(!geht){ dx=(u.side%2===0)?1:-1; dy=0; }
     }
     const sx=kr.m[0]*dx+kr.m[2]*dy, sy=kr.m[1]*dx+kr.m[3]*dy;   // Richtung im Bild
-    const r=blickAusWinkel(u,sx,sy);
+    let r;
+    if(kernBlickAcht){ const a=blickAusWinkel8(u,sx,sy); u.vizBlick8=a.k; kernBlick8Gezeichnet.set(u,a.k); r=a.r4; }
+    else r=blickAusWinkel(u,sx,sy);
     kernBlickGezeichnet.set(u,r);
     return r;
   }
@@ -73009,6 +73097,7 @@ function hypot(...werte) {
   // Simulation, das Zeichnen laeuft ausserhalb ihres Schritts.
   // `feldspiel` (22.12., Feld-Iso 61-30): an zeichneSprite durchgereicht, damit Baukasten-Figuren ihre Sportkleidung behalten.
   function kernFigurZeichnen(kr,u,x,y,feldspiel){
+    const k8Alt=u.vizBlick8;
     const r=kernBlickWahl(kr,u);
     const vx0=u.vx, vy0=u.vy;
     const geht=Math.abs(vx0||0)+Math.abs(vy0||0)>=3, sp=geht?12:2.9;
@@ -73018,7 +73107,7 @@ function hypot(...werte) {
     try{
       ctx.translate(x,y+kr.koerperHoch); ctx.scale(kr.fig,kr.fig);
       zeichneSprite(ctx,u,0,-kr.koerperHoch,feldspiel);
-    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; }
+    }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; if(kernBlickAcht){ if(k8Alt===undefined)delete u.vizBlick8; else u.vizBlick8=k8Alt; } }
   }
 
   // ---- Tiefensortierung ------------------------------------------------------------------------------------
@@ -74287,7 +74376,9 @@ function hypot(...werte) {
     }
   }
   // Geschosse und Treffereffekte (nach den Figuren)
+  let bfiTonT=null, bfiTonPlan=null;
   function bfiWirkungen(kr,liste,plan){
+    const vorT=bfiTonPlan===plan?bfiTonT:null; bfiTonPlan=plan; bfiTonT=t;
     const je=new Map(liste.map(e=>[e.u.bfIdx,e])), brust=26*kr.fig;
     for(const p of plan.liste){
       const e=p.e;
@@ -74297,6 +74388,9 @@ function hypot(...werte) {
         const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
         const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
         const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
+        const fern=!bfiNah(A.u);   // Ton: Angriff beim Abschuss bzw. Ausholen, Einschlag beim sichtbaren Treffer
+        if(tkKante(vorT,t,p.t-(fern?vor:0.15)))klangAngriff(A.u.n,fern);
+        if(!daneben&&tkKante(vorT,t,p.t))klangEinschlag(A.u.n,Z.u.n,fern);
         if(!bfiNah(A.u)&&!A.u.down&&t<=p.t+(daneben?0.14:0)){
           const q=Math.min(1.35,(t-(p.t-vor))/vor), x=a[0]+(zx-a[0])*q, y=a[1]-brust+(zy-(a[1]-brust))*q-Math.sin(Math.min(1,q)*Math.PI)*14;
           const w=Math.atan2(zy-(a[1]-brust)-Math.cos(Math.min(1,q)*Math.PI)*40,zx-a[0]), art=bfiGeschoss(A.u), c=kampfSeitenFarbe(A.u.side);
@@ -75078,6 +75172,20 @@ function hypot(...werte) {
 
   // ---- Wirkungen -------------------------------------------------------------------------------------------------------
   const MDI_BRUST=40;
+  // Ton (nur Anzeige): Angriff beim Abschuss bzw. Ausholen, Einschlag genau beim sichtbaren Hieb.
+  const mdiTonUhr=new WeakMap();
+  function mdiKlang(liste,je,z,now){
+    const vor=mdiTonUhr.has(z)?mdiTonUhr.get(z):null; mdiTonUhr.set(z,now);
+    for(const A of liste){
+      const l=A.k.lunge; if(!l||A.unten)continue;
+      const fern=mdiFern(A.k), an=l.t+0.08;
+      if(tkKante(vor,now,an-(fern?0.34:0.15)))klangAngriff(A.k.n,fern);
+    }
+    for(const f of z.effekte){
+      if(f.art!=="hieb"||!tkKante(vor,now,f.t))continue;
+      const A=je.get(f.von), Z=je.get(f.side); if(A&&Z)klangEinschlag(A.k.n,Z.k.n,mdiFern(A.k));
+    }
+  }
   function mdiGeschosse(g,liste,je,z,now,farben){
     for(const A of liste){
       const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
@@ -75387,6 +75495,7 @@ function hypot(...werte) {
     if(z.rundeAb!=null&&now-z.rundeAb<0.9)for(const e of liste)bfiFx("respawn",e.x,e.y,1.05,0,Math.min(1,(0.9-(now-z.rundeAb))*3),g);
     H.blut.oben(g,now);
     g.drawImage(mdiSt.gitter,0,0,1240,470);
+    mdiKlang(liste,je,z,now);
     mdiGeschosse(g,liste,je,z,now,farben);
     mdiTreffer(g,je,z,now);
     if(z.effekte.some(e=>e.art==="ring"&&now>=e.t&&now<e.t+0.7)){ g.save(); mdiPfad(g,[MDI_T,MDI_R,MDI_B,MDI_L]); g.globalAlpha=0.14; g.fillStyle="#ff5a52"; g.fill(); g.restore(); }
@@ -75797,7 +75906,7 @@ function hypot(...werte) {
   // den Ball, und macht die Stille zwischen zwei Dribbeln nicht leer.
   const bkLoop={publikum:null};
   function bkLoopLautstaerkeAnwenden(){
-    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16);
+    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16*KL_BK_PUBLIKUM);
     kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
   }
   function bkLoopStart(){
@@ -76637,14 +76746,14 @@ function hypot(...werte) {
     const p=ziel=>({datei:"publikum_stadion.mp3",ziel});
     return {tdm:p(-41),"mini-dm":p(-41),battlefield:p(-41),football:p(-43),hockey:p(-43),spurt:p(-43),staffel:p(-43),
       "takeshis-castle":p(-43),showcase:p(-44),wettessen:p(-43),gewichtheben:p(-44),eiskunstlauf:p(-45),tennis:p(-48),
-      fechten:p(-47),"speed-schach":p(-52),breaking:{datei:"hoellenschlund_hoehle.mp3",ziel:-43},
+      fechten:p(-47),"speed-schach":p(-52),breaking:p(-45),
       "i-spy":{datei:"hoellenschlund_hoehle.mp3",ziel:-47},climbing:{datei:"hoellenschlund_wind.mp3",ziel:-43}};
   })();
   const KL_REAKTION={
-    jubel:{datei:"jubel_kurz.mp3",ziel:-31,schwall:1,abstand:6},
-    raunen:{datei:"raunen.mp3",ziel:-33,schwall:0.5,abstand:12},
-    applaus:{datei:"applaus.mp3",ziel:-31,schwall:0.6,abstand:6},
-    grossjubel:{datei:"jubel_lang.mp3",ziel:-30,schwall:1,abstand:8}
+    jubel:{datei:"jubel_kurz.mp3",ziel:-35,schwall:1,abstand:6},
+    raunen:{datei:"raunen.mp3",ziel:-38,schwall:0.5,abstand:12},
+    applaus:{datei:"applaus.mp3",ziel:-35,schwall:0.6,abstand:6},
+    grossjubel:{datei:"jubel_lang.mp3",ziel:-34,schwall:1,abstand:8}
   };
   // Welche Reaktion zu welcher grossen Meldung (`kind` aus feed()). null = still (zu haeufig oder eigener Ton).
   const KL_KIND={tor:"jubel",touchdown:"jubel",fieldGoal:"jubel",dreier:"jubel",dunk:"jubel",korb:"jubel",undEins:"jubel",
@@ -76660,10 +76769,12 @@ function hypot(...werte) {
     return name?{name,...KL_REAKTION[name]}:null;
   }
   // Schwall (0..1) hebt die Umgebung um bis zu 5 dB und klingt in gut 4 Sekunden ab.
-  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel+5*Math.max(0,Math.min(1,schwall))); }
+  // Chris 30.12.: Hintergrund leiser, Treffer und Aktionen sollen klar darueber liegen.
+  const KL_ORT_LEISER=8;
+  function klOrtPegel(ort,schwall){ return klPegel(ort.datei,ort.ziel-KL_ORT_LEISER+5*Math.max(0,Math.min(1,schwall))); }
   // Synth-Toene liefen mit voller Lautstaerke (gemessen -4 bis -18 LUFS), die Aufnahmen bei etwa -30: ein Faktor gleicht an.
   const KL_SYNTH=0.2;
-  const KL_BK=0.35; // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
+  const KL_BK=0.35; const KL_BK_PUBLIKUM=0.4; // Hallenpublikum im Basketball ebenfalls leiser // Basketballs eigene Dateien (bkSfx) lagen bei -18 LUFS
   // Mindestabstand je Ton in Wandsekunden. Ohne ihn feuerten einzelne Ereignisse im Dauerfeuer (Wettessen 468 Klaenge in 40 s).
   const KL_ABSTAND={"wettessen":0.9,"eiskunstlauf":0.8,"takeshis-castle":0.7,"i-spy":0.7,"showcase":0.6,
     "showcase|applaus":8,"eiskunstlauf|sturz":3,"takeshis-castle|sturz":2,"gewichtheben|klatschen":0.1,"eiskunstlauf|kufe":0.3,
@@ -76750,6 +76861,111 @@ function hypot(...werte) {
     klSchwall=0; klEndeBis=0; klGespielt=false; klLetzt=jetztMs()/1000;
     klTimer=setInterval(klSchritt,50);
   }
+  // ==================== TREFFER-KLANG NACH WAFFE UND RUESTUNG (nur Ton, 30.12.) ====================
+  // <hash-aus> nur Ton: liest Waffe (KAMPFROLLEN) und Ruestungsstufe (KAMPFRUESTUNG), kein rr(), keine Felder am Spiel.
+  // Chris 30.12.: je getroffener Ruestung ein anderer Klang, je Waffe ein anderer Angriff. Dateien unter
+  // public/sound/treffer/ sind einzeln austauschbar (gleicher Name, kein Code; Wunschliste docs/design/klang-wunschliste.md).
+
+  // <rein> -- Tabellen und Auswahl ohne Engine-Zustand (Test tests/treffer-klang.test.ts wertet genau diesen Block aus)
+  const TK_PFAD="/sound/treffer/";
+  const TK_SATZ={haut:3,leder:3,kette:3,platte:3,klinge_hieb:3,wucht:2,pfeil_ein:3,bogen:3,schuss:3,kanone:3,zauber:3,zauber_ein:2,
+    heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1};
+  // Ruestungsstufe 0 keine (Stoff, Haut), 1 leicht (Leder, Fell), 2 mittel (Kette, Schuppen, Chitin), 3 schwer (Platte, Stein, Metall).
+  const TK_RUESTUNG=["haut","leder","kette","platte"];
+  // Je Waffe: Klang beim Angriff, Zusatz beim Einschlag (liegt ueber dem Ruestungsklang) und dessen Lautstaerke.
+  const TK_WAFFE={
+    schwert:{angriff:"schwung",zusatz:"klinge_hieb",z:0.8}, dolch:{angriff:"schwung",zusatz:"klinge_hieb",z:0.7},
+    axt:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9}, sense:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9},
+    speer:{angriff:"schwung",zusatz:"klinge_hieb",z:0.6}, klauen:{angriff:"schwung",zusatz:"klinge_hieb",z:0.5},
+    hammer:{angriff:"schwung",zusatz:"wucht",z:1}, keule:{angriff:"schwung",zusatz:"wucht",z:0.9},
+    schild:{angriff:"schwung",zusatz:"parade",z:0.5}, faeuste:{angriff:"schwung",zusatz:null,z:0},
+    instrument:{angriff:"schwung",zusatz:"wucht",z:0.5}, peitsche:{angriff:"peitsche",zusatz:null,z:0},
+    bogen:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true}, armbrust:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true},
+    schusswaffe:{angriff:"schuss",zusatz:null,z:0,fern:true}, kanone:{angriff:"kanone",zusatz:"wucht",z:0.8,fern:true},
+    zauber:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}, stab:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}
+  };
+  // fern=true: das Bild zeigt ein Geschoss. Passt die Waffe nicht dazu (Schwert, aber Fernrolle), fliegt im Bild eine
+  // Zauberkugel; umgekehrt schlaegt ein Nahkaempfer mit Stab oder Zauber zu wie mit einer Keule.
+  function tkArt(waffe,fern){
+    const w=TK_WAFFE[waffe]?waffe:"faeuste";
+    if(fern===true&&!TK_WAFFE[w].fern)return TK_WAFFE.zauber;
+    if(fern===false&&TK_WAFFE[w].fern)return w==="zauber"||w==="stab"?TK_WAFFE.keule:TK_WAFFE.faeuste;
+    return TK_WAFFE[w];
+  }
+  function tkAngriffTeile(waffe,fern){ return [{satz:tkArt(waffe,fern).angriff,laut:0.8}]; }
+  function tkEinschlagTeile(waffe,stufe,fern){
+    const a=tkArt(waffe,fern), s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
+    const l=[{satz:s,laut:1}];
+    if(a.zusatz)l.push({satz:a.zusatz,laut:a.z*(stufe>=3&&a.zusatz==="klinge_hieb"?0.4:0.8)});
+    return l;
+  }
+  // Folterbank (Breaking): je Geraet ein eigener Klang ueber dem Koerper des Opfers.
+  const TK_GERAET={STRICK:"leder",RUTE:"peitsche",PEITSCHE:"peitsche",DAUMENSCHRAUBE:"knirsch",ZANGE:"knirsch",BRANDEISEN:"zisch",
+    KEIL:"wucht",NAGELKEULE:"wucht","SÄGE":"saege",VORSCHLAGHAMMER:"wucht"};
+  function tkGeraetTeile(name,stufe){
+    const s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
+    return [{satz:TK_GERAET[name]||"wucht",laut:1},{satz:s,laut:0.6}];
+  }
+  // </rein>
+
+  // Breaking: die alten Rausch- und Synth-Toene ("komische Hintergrundgeraeusche", Chris 30.12.) weg, die Folterbank klingt
+  // jetzt aus den Geraete-Klaengen.
+  if(TON_KATALOG.breaking)for(const k of ["hieb","freeze","abbruch","herzschlag"])delete TON_KATALOG.breaking[k];
+  const tkPool={}, tkZaehler={}, tkZuletzt={};
+  let tkLaeuft=[];
+  const TK_PEGEL=0.5;
+  const tkEigen=(o,n)=>Object.prototype.hasOwnProperty.call(o,n)?o[n]:null;
+  const tkWaffe=(name)=>{ const e=tkEigen(KAMPFROLLEN,name); return e?e[1]:"faeuste"; };
+  const tkStufe=(name)=>tkEigen(KAMPFRUESTUNG,name)||0;
+  function tkDatei(satz){
+    const n=TK_SATZ[satz]||1, i=tkZaehler[satz]=((tkZaehler[satz]??-1)+1)%n;
+    return TK_PFAD+satz+"_"+(i+1)+".mp3";
+  }
+  function tkSpiel(teile,was){
+    try{
+      // Kein `running`: der Vier-Ecken-Kampf (Mini-DM) hat eine eigene Uhr. Aufgerufen wird nur aus laufenden Szenen.
+      if(!klMoeglich()||document.hidden)return;
+      const jetzt=jetztMs()/1000;
+      for(const t of teile){
+        // Gegen Dauerfeuer: derselbe Klang hoechstens alle 70 ms, zusammen hoechstens 8 gleichzeitig.
+        if(jetzt-(tkZuletzt[t.satz]??-1e9)<0.07)continue;
+        tkLaeuft=tkLaeuft.filter(a=>!a.paused&&!a.ended);
+        if(tkLaeuft.length>=8)return;
+        tkZuletzt[t.satz]=jetzt;
+        const datei=tkDatei(t.satz);
+        const pool=tkPool[datei]||(tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;}));
+        const a=pool.find(x=>x.paused||x.ended)||pool[0];
+        a.currentTime=0; a.volume=Math.min(1,bkPegel(TK_PEGEL*t.laut*klDuck()));
+        const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+        tkLaeuft.push(a);
+        klLog({was,datei:datei.slice(TK_PFAD.length),pegel:+a.volume.toFixed(3)});
+      }
+    }catch(e){}
+  }
+  // Vorladen, sobald die erste Kampfszene laeuft: sonst kaeme der erste Treffer zu spaet.
+  let tkGeladen=false;
+  function tkVorladen(){
+    if(tkGeladen||!klMoeglich())return; tkGeladen=true;
+    for(const satz in TK_SATZ)for(let i=1;i<=TK_SATZ[satz];i++){
+      const datei=TK_PFAD+satz+"_"+i+".mp3";
+      if(!tkPool[datei])tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;});
+    }
+  }
+  const tkNach=(ms,f)=>{ if(ms>0&&typeof window!=="undefined"&&window.setTimeout)window.setTimeout(f,ms); else f(); };
+  // Aufrufe aus den Disziplinen. `fern` sagt, ob im Bild ein Geschoss fliegt (undefined = nach der Waffe).
+  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern),"angriff:"+tkWaffe(name)); }
+  function klangEinschlag(angreifer,ziel,fern,ms){
+    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
+  }
+  function klangParade(ms){ tkNach(ms,()=>tkSpiel([{satz:"parade",laut:0.8}],"parade")); }
+  function klangHeil(){ tkSpiel([{satz:"heil",laut:0.5}],"heil"); }
+  function klangFolter(geraet,opfer){ tkVorladen(); tkSpiel(tkGeraetTeile(geraet,tkStufe(opfer)),"folter:"+geraet+">"+TK_RUESTUNG[tkStufe(opfer)]); }
+  // Fechten: alle fuehren den Degen, die Ruestung des Getroffenen bleibt die eigene.
+  function klangDegen(ziel){ tkSpiel(tkEinschlagTeile("dolch",tkStufe(ziel),false),"einschlag:degen>"+TK_RUESTUNG[tkStufe(ziel)]); }
+  // Fuer Bilder, die jeden Takt neu gezeichnet werden: true genau dann, wenn die Uhr den Zeitpunkt seit dem letzten Bild
+  // ueberschritten hat. Spruenge (Spulen, Neustart) loesen nichts aus.
+  const tkKante=(vorher,jetzt,t)=>vorher!=null&&vorher<t&&jetzt>=t&&jetzt-vorher<0.3;
+  // </hash-aus>
   // ================== TAKESHI'S CASTLE: ZEHN FALLEN-BILDER ==================
   // (docs/design/takeshi-schach-optik-gameplay-plan-05-09.md, Teil B.3/B.6.) Typ und
   // Durchgang bestimmen das Bild: Station i<7 zeigt die erste Fassung, i>=7 die zweite —
@@ -85420,8 +85636,8 @@ function hypot(...werte) {
   // Hoechstgroesse: Riesen wuerden Mitspieler und deren Schild verdecken, deshalb endet das Figurenmass bei FELD_ISO_MAX_GROESSE.
   const FELD_ISO_MAX_GROESSE=1.15;
   const feldIsoMass=(u)=>{ const g=groesseFaktor(u.groesse); return g>FELD_ISO_MAX_GROESSE?FELD_ISO_MAX_GROESSE/g:1; };
-  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt){
-    const s=feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
+  function feldIsoFigur(kr,u,px,py,spieler,pose,blick,ort,fest,schritt,gang){
+    const s=gang||feldIsoLauf(u,ort), alt={vx:u.vx,vy:u.vy,lunge:u.lunge,tgt:u.tgt,ani:u.vizAniPhase};
     u.vx=s.dx; u.vy=s.dy;
     if(blick&&!u.vx&&!u.vy)u.tgt=blick;
     if(pose&&pose.sturz){ u.vx=0; u.vy=0; }
@@ -85435,8 +85651,9 @@ function hypot(...werte) {
     const kipp=pose&&pose.sturz?(pose.kipp==null?1:pose.kipp)*(pose.seite||1)*1.38:0;
     ctx.save();
     if(kipp){ ctx.translate(px,py-6); ctx.rotate(kipp); ctx.translate(-px,-(py-6)); }
+    const acht=kernBlickAcht; kernBlickAcht=istHockey();
     try{ kernFigurZeichnen(k2,u,px,py-kr.koerperHoch+laufFussVersatz(u)*k2.fig,spieler); }
-    finally { ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
+    finally { kernBlickAcht=acht; ctx.restore(); u.vx=alt.vx; u.vy=alt.vy; u.lunge=alt.lunge; u.tgt=alt.tgt; if(alt.ani===undefined)delete u.vizAniPhase; else u.vizAniPhase=alt.ani; }
   }
   // Entzerrung im Bild, NUR quer zur Spielrichtung (qx,qy): die Stelle in Spielrichtung (Anspiellinie, erstes Down) bleibt die gerechnete.
   // Grosse Figuren brauchen mehr Platz.
@@ -85576,7 +85793,8 @@ function hypot(...werte) {
       q.hub=cfg.sprung?cfg.sprung(q.u):0;
       const blick=cfg.blick?cfg.blick(q.u):null;
       const fest=cfg.blickFest?cfg.blickFest(q.u):null;
-      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt);
+      const gang=cfg.gang?cfg.gang(q.u):null;
+      const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt,gang);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
       schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
     }
@@ -86358,7 +86576,7 @@ function hypot(...werte) {
   }
   function bbIsoStellung(u){
     const d=bbIsoDunkStand();
-    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u);
+    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u)||bbRuheStellung(u);
   }
   const bbIsoReb=new WeakMap();   // Figur -> {n,t0}: Sprung beim Rebound (Zaehler gestiegen)
   function bbIsoSprungMeter(u){
@@ -86367,6 +86585,7 @@ function hypot(...werte) {
     if(!r){ r={n:u.rebounds||0,t0:-9}; bbIsoReb.set(u,r); }
     if((u.rebounds||0)!==r.n){ if((u.rebounds||0)>r.n)r.t0=bkAnzeigeUhr; r.n=u.rebounds||0; }
     const tr=bkAnzeigeUhr-r.t0; if(tr>=0&&tr<0.55)return Math.sin(tr/0.55*Math.PI)*0.75;
+    const rh=bbRuheSprung(u); if(rh)return rh;
     const l=bbIsoLage();
     if(l&&l.art==="block"&&u===l.a)return Math.sin(Math.min(1,Math.max(0,(1.1-l.life)/0.65+0.25))*Math.PI)*0.9;
     if(typeof laufwegeVon==="function"&&laufwegeVon()){
@@ -86382,6 +86601,7 @@ function hypot(...werte) {
   // Wer steht, schaut: die Abwehr auf den Gegenspieler, der Angriff auf den Ball (ohne Ballbesitz: zum Korb, s. 61-00).
   function bbIsoBlick(u){
     if(!fsLive||fsLive.phase!=="laufend")return null;
+    const rb=bbRuheBlick(u); if(rb)return rb;
     if(u.side!==fsLive.amBall)return u.deckt||null;
     const t=fsLive.ball.traeger;
     return t&&t!==u?t:null;
@@ -86397,6 +86617,7 @@ function hypot(...werte) {
   // ---- Ball -------------------------------------------------------------------------------------------------------------------
   let bbIsoSchweif=[];
   function bbIsoBallLage(){
+    if(bbRuheTipp())return Object.assign({traeger:null},bbRuheTippBall());
     const nl=bkNachlaufBall();
     if(nl)return {x:nl.x,y:nl.y,h:nl.z/BK_FIBA.mz,traeger:null};
     if(!fsBall.sichtbar)return null;
@@ -86404,8 +86625,11 @@ function hypot(...werte) {
     if(d&&d.flug){ const kx=korbXVon(d.u.side), k=d.p*d.p; return {x:d.x+(kx-d.x)*k,y:d.y+(H/2-d.y)*k,h:d.hoch+1.55+(3.25-d.hoch-1.55)*k,traeger:null}; }
     const t=bbIsoMann(fsBall.traegerId);
     if(t){
+      const rr_=bbRuheBall(t); if(rr_)return {x:rr_.x,y:rr_.y,h:rr_.h,traeger:rr_.h<1.3&&bbRuhe.finte!=="pass"?t.id:null};
       const dip=Math.max(0,Math.min(BK_DRIBBEL_AMPLITUDE,fsBall.y-t.y-18));
-      return {x:t.x,y:t.y,h:1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88,traeger:t.id};
+      // Dribbeln im Anzeige-Takt: die Wiedergabe laeuft halb so schnell, der Ball soll trotzdem normal prellen.
+      const takt=bbRuheAn()?0.17+0.88*Math.abs(Math.sin((fsT+bbRuheUhr)*zeitFaktor()*Math.PI/0.55)):1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88;
+      return {x:t.x,y:t.y,h:takt,traeger:t.id};
     }
     if(!fl&&fsLive&&fsLive.ball.frei)return {x:fsBall.x,y:fsBall.y,h:0.2+Math.abs(Math.sin(bkAnzeigeUhr*8))*0.45,traeger:null};
     return {x:fsBall.x,y:fsBall.y,h:(fsBall.z!=null?fsBall.z:26)/BK_FIBA.mz,traeger:null,fern:!!(fl&&fl.fern)};
@@ -86572,6 +86796,8 @@ function hypot(...werte) {
     ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=3.8; ctx.strokeText(text,x,y); ctx.fillStyle=farbe; ctx.fillText(text,x,y);
   }
   function bbIsoMarken(kr,punkte){
+    const rw=bbRuheWort(), rq=rw&&punkte.find(q=>q.u===rw.u);
+    if(rq)bbIsoWort(rq.px,rq.py-88*kr.fig,rw.text,css("--warn"),false);
     ctx.save();
     for(const e of bkFx)if(bkAnzeigeUhr>=e.t0)bkFxTonEinmal(e);
     ctx.save(); ctx.globalCompositeOperation="lighter";
@@ -86647,6 +86873,8 @@ function hypot(...werte) {
     const f0=bbDsFokus();
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell||f0.streit?22:45;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
+    // Sprungball: nah am Mittelkreis
+    if(bbRuheTipp())return [...bbRuheTippPlanJetzt().values()].map(p=>[p.x,p.y]);
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);
@@ -86668,7 +86896,8 @@ function hypot(...werte) {
     hintergrund:bbIsoHintergrund, boden:bbIsoBoden, dinge:bbIsoDinge, ball:bbIsoBall, pose:bbIsoPose, stellung:bbIsoStellung,
     sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
     zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur,
-    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)
+    uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)+bbRuheUhr,
+    get laufGezeigt(){ return bbRuheAn(); }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL-DREIER ISO (23.12.): der Dreier-Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus BD (32-02), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -86947,6 +87176,223 @@ function hypot(...werte) {
     aktiv:()=>!!BD,
     fenster:()=>[{x:0,w:W/2,cfg:BD_ISO_TEILE[0]},{x:W/2,w:W/2,cfg:BD_ISO_TEILE[1]}]
   });
+  // </hash-aus>
+  // <hash-aus> BASKETBALL RUHIGER AUFBAU (30.12., Chris "keiner nimmt sich mal Zeit, schaut sich um, passt oder versucht Fakes"): reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
+  // Die Rechnung HAELT kurz an (es tickt kein Schritt), waehrend die Buehne zeigt: der Ballfuehrer dribbelt und schaut sich um oder taeuscht an,
+  // die anderen loesen sich (kleiner Cut) und ihr Verteidiger geht mit. Alle Versaetze enden wieder bei 0, danach laeuft die gebuchte Aktion
+  // unveraendert weiter. Ergebnis, Statistik und Spieluhr sind dieselben wie ohne. Keine Zeitlupe: waehrend des Haltens steht nur die Spieluhr.
+  // Nicht im Schnelldurchlauf, nicht beim stummen Vorrechnen (Best-of), nicht im Fastbreak. Rueckweg: ?bbruhe=0 bzw. localStorage olyBbRuhe="0".
+  // Dazu (Chris: "Tempo 1x ist immer noch viel zu schnell, alle wuseln wild rum"): Wiedergabe halb so schnell (ZEIT_DEHNUNG 70-01) und die
+  // STELLUNG: wer weder Ball noch Zweikampf hat, haelt in der Anzeige seinen Platz und laeuft erst los, wenn die Rechnung ihn deutlich woanders
+  // hat, dann gerade durch. So fallen die vielen kleinen Haken weg; die Figur ist nie weiter als BBR_WEG.lag von ihrer Rechen-Stelle.
+  // Und der SPRUNGBALL (reine Anzeige vor dem ersten Schritt).
+  // Laengen in Anzeige-Sekunden bei Tempo 1.
+  const BBR_AUFBAU=1.7, BBR_FINTE=1.0, BBR_CUT=1.4, BBR_BISS=0.7, BBR_SPRUNG=3.0;
+  const BBR_WEG={tot:1.8, halt:0.35, vmax:4, k:1.5, a:5, lag:2.6, nah:12, schnell:9};   // Meter, Meter je Sekunde (Uhr der Buehne)
+  let bbRuhe=null, bbRuheMerk=null, bbRuheUhr=0;   // bbRuheUhr: Summe der Haltezeit, damit die Lauf-Bilder auch im Halt weiterlaufen
+  const bbRuheAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]bbruhe=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyBbRuhe")==="0");
+    }catch(e){ return true; }
+  };
+  const bbRuheLaeuft=()=>!!bbRuhe&&!!fsLive&&fsLive===bbRuhe.live;
+  const bbRuheHuegel=(p)=>p<=0||p>=1?0:Math.sin(p*Math.PI);
+  const bbRuheStreu=(a,b)=>{ const x=Math.sin(a*91.7+b*47.3)*43758.5453; return x-Math.floor(x); };
+
+  // Aus loop() (71-01): nimmt die in diesem Bild dazugekommene Zeit `zugabe` wieder aus `acc`, solange gehalten wird.
+  function bbRuheTakt(acc,zugabe){
+    if(disc!=="basketball"||BD||!fsLive||done||schnelldurchAktiv||stumm||!bbRuheAn()||!(typeof feldIsoCfg==="function"&&feldIsoCfg())){ bbRuhe=null; return acc; }
+    if(zugabe==null)return acc;
+    if(!bbRuheMerk||bbRuheMerk.live!==fsLive||fsT<bbRuheMerk.t)bbRuheMerk={live:fsLive,t:fsT,traeger:null,seite:null,n:0,besitz:0};
+    const M=bbRuheMerk; M.t=fsT;
+    if(!bbRuhe&&!M.tipp&&fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"){
+      M.tipp=true;
+      bbRuhe={art:"tipp",live:fsLive,u:fsLive.ball.traeger,t:0,dauer:BBR_SPRUNG,schau:0,finte:null,decker:null,cutter:[]};
+    }
+    if(bbRuhe){
+      bbRuhe.t+=zugabe; bbRuheUhr+=zugabe;
+      if(bbRuhe.t<bbRuhe.dauer&&fsLive===bbRuhe.live&&(bbRuhe.art==="tipp"||fsLive.ball.traeger===bbRuhe.u))return acc-zugabe;
+      bbRuhe=null; return acc;
+    }
+    if(fsLive.phase!=="laufend"||(typeof bbDsLaeuft==="function"&&bbDsLaeuft()))return acc;
+    const u=fsLive.ball.traeger;
+    if(!u){ if(fsLive.ball.frei)M.traeger=null; return acc; }
+    if(u===M.traeger)return acc;
+    if(fsLive.amBall!==M.seite){ M.seite=fsLive.amBall; M.n=0; M.besitz++; }
+    // Erst vorne (im Angriffs-Halbfeld) wird aufgebaut; der Gegenstoss bleibt schnell.
+    if(Math.abs(u.x-korbXVon(u.side))>W*0.42)return acc;
+    M.traeger=u;
+    const fb=fsLive.fastbreak;
+    if(fb&&fb.seite===u.side&&fsT<fb.bis){ M.n=2; return acc; }
+    if(M.n>=2)return acc;
+    const decker=FSTEAM[1-u.side].find(v=>v.deckt===u)||null, nah=!!decker&&bbIsoMeter(u,decker)<BB_ISO_NAH;
+    const w=bbRuheStreu(M.besitz,u.slotIdx||0);
+    // Erste Ballannahme: umschauen (oft mit Finte am Ende). Spaeter im selben Angriff: nur eine Finte, und nur gegen einen nahen Verteidiger.
+    if(M.n>0&&(!nah||w<0.4))return acc;
+    const mit=FSTEAM[u.side].filter(o=>o!==u).sort((a,b)=>bbRuheStreu(M.besitz,a.slotIdx||0)-bbRuheStreu(M.besitz,b.slotIdx||0));
+    if(!mit.length)return acc;
+    const finte=nah&&(M.n>0||w<0.7)?["wurf","pass","schritt"][Math.floor(bbRuheStreu(u.slotIdx||0,M.besitz+3)*3)]:null;
+    const schau=M.n===0?BBR_AUFBAU:0;
+    bbRuhe={live:fsLive,u,decker:nah?decker:null,a:mit[0],b:mit[1]||mit[0],cutter:mit.slice(0,2),finte,schau,t:0,dauer:schau+(finte?BBR_FINTE:0),besitz:M.besitz};
+    M.n++;
+    return acc-zugabe;
+  }
+
+  // ---- Was die Buehne waehrend des Haltens anders zeigt ----------------------------------------------------------------------------------
+  const bbRuheFinteP=()=>bbRuhe.finte?(bbRuhe.t-bbRuhe.schau)/BBR_FINTE:-1;
+  const bbRuheRichtung=(von,nach)=>{ const mx=(nach.x-von.x)/BK_FIBA.mx, my=(nach.y-von.y)/BK_FIBA.my, l=Math.hypot(mx,my)||1; return [mx/l,my/l,l]; };
+  // ---- Sprungball: je ein Center im Mittelkreis direkt gegenueber, die anderen ausserhalb des Kreises auf ihrer eigenen Seite -------------
+  function bbRuheTippPlan(){
+    const plan=new Map(), mitte={x:W/2,y:H/2};
+    for(let side=0;side<2;side++){
+      const s=korbXVon(side)>W/2?-1:1;   // eigene Haelfte
+      const team=FSTEAM[side].slice().sort((a,b)=>(a.slotIdx||0)-(b.slotIdx||0));
+      // Stellen in Bild-Metern (quer, tief), alle ausserhalb des Kreises; keiner steht vor oder hinter den Springern.
+      const stellen=[[2.6,0],[1.6,-1.15],[1.6,1.15],[3.6,-0.8],[3.6,0.8]];
+      const ort=(qu,ti)=>({x:mitte.x+(qu+2*ti)*BK_FIBA.mx,y:mitte.y+(2*ti-qu)*BK_FIBA.my});
+      team.forEach((u,i)=>{
+        if(i===0){ plan.set(u,Object.assign(ort(s*0.75,0),{springer:true,seite:s})); return; }
+        const q=stellen[(i-1)%stellen.length];
+        plan.set(u,Object.assign(ort(s*q[0],q[1]),{seite:s}));
+      });
+    }
+    return plan;
+  }
+  // Schon vor dem ersten Schritt (auch waehrend des Countdowns) stehen alle so, danach waehrend des Halts.
+  const bbRuheTipp=()=>!!fsLive&&disc==="basketball"&&!BD&&bbRuheAn()&&((fsT<0.05&&fsLive.viertel===1&&fsLive.phase==="laufend"&&!done)||(bbRuheLaeuft()&&bbRuhe.art==="tipp"));
+  const bbRuheTippPlanJetzt=()=>{ let p=bbRuhePlan.get(fsLive); if(!p){ p=bbRuheTippPlan(); bbRuhePlan.set(fsLive,p); } return p; };
+  const bbRuhePlan=new WeakMap();
+  const bbRuheTippZeit=()=>bbRuheLaeuft()&&bbRuhe.art==="tipp"?bbRuhe.t/bbRuhe.dauer:0;
+  const bbRuheTippPaar=()=>[...bbRuheTippPlanJetzt()].filter(e=>e[1].springer).map(e=>e[0]);
+
+  // ---- Stellung: ruhige Anzeige-Position je Figur ----------------------------------------------------------------------------------------
+  let bbRuheOrt=new WeakMap();
+  // Wer gerade handelt, steht an seiner gerechneten Stelle (Ballfuehrer samt nahem Verteidiger, Passempfaenger, Zweikampf, loser Ball).
+  function bbRuheGebunden(u){
+    if(fsLive.phase!=="laufend")return true;
+    const t=fsLive.ball.traeger, fl=fsLive.ball.flug, frei=fsLive.ball.frei;
+    if(u===t||(fl&&u===fl.ziel)||(t&&u.deckt===t&&bbIsoMeter(u,t)<BB_ISO_NAH)||(frei&&bbIsoMeter(u,frei)<3))return true;
+    const l=bbIsoLage(); return !!l&&(u===l.a||u===l.b);
+  }
+  function bbRuheGlatt(u){
+    if(!fsLive)return null;
+    if(!bbRuheAn())return null;
+    if(bbDsLaeuft()){ bbRuheOrt.delete(u); return null; }
+    const jetzt=fsT+bbRuheUhr;
+    let s=bbRuheOrt.get(u);
+    if(bbRuheTipp()){
+      const p=bbRuheTippPlanJetzt().get(u);
+      if(p){ bbRuheOrt.set(u,{live:fsLive,t:jetzt,x:p.x/BK_FIBA.mx,y:p.y/BK_FIBA.my,v:0,go:true,extra:12}); return {x:p.x,y:p.y}; }
+    }
+    const tx=u.x/BK_FIBA.mx, ty=u.y/BK_FIBA.my;
+    if(!s||s.live!==fsLive||jetzt<s.t||jetzt-s.t>1.5){ s={live:fsLive,t:jetzt,x:tx,y:ty,v:0,go:false,extra:0}; bbRuheOrt.set(u,s); return null; }
+    const dt=jetzt-s.t; s.t=jetzt;
+    if(dt>0){
+      const P=BBR_WEG, dx=tx-s.x, dy=ty-s.y, d=Math.hypot(dx,dy);
+      if(bbRuheGebunden(u)){
+        const schritt=Math.min(d*Math.min(1,dt*P.nah),P.schnell*dt);
+        if(d>0){ s.x+=dx/d*schritt; s.y+=dy/d*schritt; }
+        s.go=false; s.v=0;
+      }else{
+        if(!s.go&&d>P.tot)s.go=true;
+        if(s.go){
+          s.v+=Math.max(-P.a*dt,Math.min(P.a*dt,Math.min(P.vmax,d*P.k)-s.v));
+          const schritt=Math.min(d,Math.max(0,s.v)*dt);
+          if(d>0){ s.x+=dx/d*schritt; s.y+=dy/d*schritt; }
+          if(d<P.halt){ s.go=false; s.v=0; }
+        }
+        s.extra=Math.max(0,s.extra-3*dt);
+        const r=Math.hypot(tx-s.x,ty-s.y), max=Math.max(P.lag,s.extra);
+        if(r>max){ s.x=tx-(tx-s.x)*max/r; s.y=ty-(ty-s.y)*max/r; }
+      }
+    }
+    return {x:s.x*BK_FIBA.mx,y:s.y*BK_FIBA.my};
+  }
+  // Fuer die Buehne: ruhige Stelle plus die Bewegung des laufenden Halts.
+  function bbRuheStellung(u){
+    const g=bbRuheGlatt(u), v=bbRuheVersatz(u);
+    if(!v)return g;
+    return {x:(g?g.x:u.x)+v.x,y:(g?g.y:u.y)+v.y};
+  }
+
+  // Verschiebung (in Feld-Punkten) waehrend eines Halts; am Anfang und Ende 0.
+  function bbRuheVersatz(u){
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
+    const R=bbRuhe, korb={x:korbXVon(R.u.side),y:H/2};
+    let dx=0, dy=0;
+    const schieb=(ziel,m)=>{ const r=bbRuheRichtung(u,ziel); dx+=r[0]*m; dy+=r[1]*m; };
+    // Mitspieler loesen sich nacheinander (V-Cut: kurz zum Ball oder zum Korb und zurueck), ihr Verteidiger geht einen Moment spaeter mit.
+    if(R.schau){
+      R.cutter.forEach((c,i)=>{
+        const start=i*R.schau*0.38, p=(R.t-start)/(R.schau*0.6);
+        const ziel=i===0?R.u:korb;
+        if(u===c)schieb(ziel,BBR_CUT*bbRuheHuegel(p));
+        else if(u.deckt===c&&u!==R.decker){ const r=bbRuheRichtung(c,ziel), m=BBR_CUT*0.85*bbRuheHuegel(p-0.12); dx+=r[0]*m; dy+=r[1]*m; }
+      });
+    }
+    const pf=bbRuheFinteP();
+    if(pf>0&&(u===R.u||u===R.decker)){
+      const spitze=bbRuheHuegel(pf/0.6), nach=bbRuheHuegel((pf-0.12)/0.75);
+      if(R.finte==="schritt"){
+        const r=bbRuheRichtung(R.u,korb), m=u===R.u?0.55*spitze:BBR_BISS*0.8*nach;
+        dx+=r[0]*m; dy+=r[1]*m;
+      }else if(R.finte==="pass"&&u===R.decker){
+        const r=bbRuheRichtung(R.u,R.a); dx+=r[0]*BBR_BISS*nach; dy+=r[1]*BBR_BISS*nach;
+      }else if(R.finte==="wurf"&&u===R.decker){
+        const r=bbRuheRichtung(R.decker,R.u); dx+=r[0]*0.3*nach; dy+=r[1]*0.3*nach;
+      }
+    }
+    return dx||dy?{x:dx*BK_FIBA.mx,y:dy*BK_FIBA.my}:null;
+  }
+  // Blick des Ballfuehrers: erst zum einen, dann zum anderen Mitspieler, dann zum Korb; bei der Passfinte zum Ziel und wieder weg.
+  function bbRuheBlick(u){
+    if(bbRuheTipp()){
+      // Quer im Bild zur Mitte schauen (die Engine rechnet die Richtung von der Rechen-Stelle aus, nicht von der gezeigten).
+      const p=bbRuheTippPlanJetzt().get(u);
+      return p?{x:u.x-p.seite*10*BK_FIBA.mx,y:u.y+p.seite*10*BK_FIBA.my}:null;
+    }
+    if(!bbRuheLaeuft()||u!==bbRuhe.u)return null;
+    const R=bbRuhe, korb={x:korbXVon(R.u.side),y:H/2}, pf=bbRuheFinteP();
+    if(pf>0)return R.finte==="pass"?(pf<0.55?R.a:R.b):korb;
+    const p=R.t/(R.schau||1);
+    return p<0.36?R.a:p<0.72?R.b:korb;
+  }
+  // Ball des Ballfuehrers: ruhiges Dribbeln, bei der Finte hoch ueber den Kopf bzw. kurz Richtung Mitspieler und zurueck.
+  // Sprungball: hochgeworfen, am hoechsten Punkt tippt der Center der ballbesitzenden Seite ihn zu seinem Mitspieler.
+  function bbRuheTippBall(){
+    const p=bbRuheTippZeit(), mitte={x:W/2,y:H/2};
+    if(p<0.6){ const q=Math.max(0,(p-0.2)/0.4); return {x:mitte.x,y:mitte.y,h:1.3+2.1*Math.sin(q*Math.PI/2)}; }
+    const t=fsLive.ball.traeger, ziel=t&&bbRuheTippPlanJetzt().get(t)||mitte, q=Math.min(1,(p-0.6)/0.3);
+    return {x:mitte.x+(ziel.x-mitte.x)*q,y:mitte.y+(ziel.y-mitte.y)*q,h:3.4+(1.1-3.4)*q};
+  }
+  function bbRuheBall(t){
+    if(!bbRuheLaeuft()||t!==bbRuhe.u)return null;
+    const R=bbRuhe, pf=bbRuheFinteP(), g=bbRuheStellung(t), o=g||t;
+    if(pf>0&&R.finte==="wurf")return {x:o.x,y:o.y,h:1.05+1.35*bbRuheHuegel(pf/0.85)};
+    if(pf>0&&R.finte==="pass"){ const r=bbRuheRichtung(t,R.a), m=1.1*bbRuheHuegel(pf/0.6); return {x:o.x+r[0]*m*BK_FIBA.mx,y:o.y+r[1]*m*BK_FIBA.my,h:1.2}; }
+    return {x:o.x,y:o.y,h:0.17+0.88*Math.abs(Math.sin(R.t*Math.PI/0.55))};
+  }
+  // Der Verteidiger springt auf die Wurffinte.
+  function bbRuheSprung(u){
+    if(bbRuheTipp()){ const p=bbRuheTippPlanJetzt().get(u); return p&&p.springer?0.9*bbRuheHuegel((bbRuheTippZeit()-0.35)/0.4):0; }
+    if(!bbRuheLaeuft()||u!==bbRuhe.decker||bbRuhe.finte!=="wurf")return 0;
+    return 0.55*bbRuheHuegel((bbRuheFinteP()-0.25)/0.55);
+  }
+  // Nach einem Sprung des Best-of (71-09): den laufenden Halt und die gefilterten Stellungen verwerfen, nichts Altes nachspielen.
+  function bbRuheVergessen(){
+    bbRuhe=null; bbRuheOrt=new WeakMap();
+    bbRuheMerk=fsLive?{live:fsLive,t:fsT,traeger:fsLive.ball.traeger,seite:fsLive.amBall,n:2,besitz:0,tipp:true}:null;
+  }
+  // Wort an der Figur, damit die Finte lesbar ist.
+  function bbRuheWort(){
+    // Beim Sprungball kein Wort an der Figur: die Anpfiff-Ansage nennt ihn schon.
+    if(!bbRuheLaeuft()||bbRuhe.art==="tipp")return null;
+    const pf=bbRuheFinteP();
+    if(pf<0.15||pf>0.95)return null;
+    return {u:bbRuhe.u,text:{wurf:"Wurffinte",pass:"Passfinte",schritt:"Antäuschen"}[bbRuhe.finte]};
+  }
   // </hash-aus>
   // <hash-aus> FOOTBALL GOAL LINE ISO (23.12.): der Goal-Line-Stand auf der Feld-Iso-Buehne (61-30); reine Anzeige aus GF (32-03), kein rr(), zaehlt nicht zum Motor-Hash.
   // ==================== GOAL LINE IN DER RAUTE: TORRAUM, TORLINIE, LINIENDUELLE, TACKLE ==========================================================
@@ -87481,11 +87927,12 @@ function hypot(...werte) {
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s&&feldIsoSchiriBereit()){
-      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=s.x; u.y=s.y;
+      const ref=hkBuSchiri()||s;
+      const u=feldIsoSchiriFigur; u.n=SCHIRI_FIGUR; u.x=ref.x; u.y=ref.y; u.tgt=hkBuSzene()?hkBuSzene().punkt:null;
       u.vizArt=s.pfiffT>0?"pfiff":null; u.vizArtProg=s.pfiffT>0?Math.min(1,(1-s.pfiffT/PFIFF_DAUER)/0.35):0;
-      const p=kernPunkt(kr,s.x,s.y);
+      const p=kernPunkt(kr,u.x,u.y);
       // der Schiedsrichter verdeckt niemanden: steht er bei einem Spieler, wird er durchscheinend
-      const nah=FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
+      const nah=!hkBuSzene()&&FSTEAM[0].concat(FSTEAM[1]).some(v=>Math.hypot(v.x-s.x,v.y-s.y)<75);
       liste.push({t:nah?-3e6:p[1],zeichne:()=>{ ctx.save(); ctx.globalAlpha=nah?0.6:1; feldIsoSchatten(p[0],p[1],12*kr.fig); hkIsoEigenerStock=true; try{ feldIsoFigur(kr,u,p[0],p[1]); } finally{ hkIsoEigenerStock=false; } ctx.restore(); }});
     }
     return liste;
@@ -87503,7 +87950,7 @@ function hypot(...werte) {
   // Alle laufenden Zweikaempfe: [{art:"check"|"steal", von, zu}]
   function hkIsoKontakte(){
     const out=[];
-    if(done||!fsLive)return out;
+    if(done||!fsLive||hkBuSzene())return out;
     for(const u of FSTEAM[0].concat(FSTEAM[1])){
       if(u.wuchtVis>0){ const v=hkIsoOpfer(u,u.wuchtZielX,u.wuchtZielY); if(v)out.push({art:"check",von:u,zu:v,rest:u.wuchtVis/HK_CHECK_VIS}); }
       else if(u.steckVis>0){ const v=hkIsoOpfer(u,u.steckZielX,u.steckZielY); if(v)out.push({art:"steal",von:u,zu:v,rest:u.steckVis/HK_STEAL_VIS}); }
@@ -87513,6 +87960,7 @@ function hypot(...werte) {
   const hkIsoSchussFlug=()=>{ const f=fsLive&&!done?fsLive.ball.flug:null; return f&&f.hockey&&f.art!=="pass"?f:null; };
   // Die Angriffs-Bilder der Figuren (Hieb samt Funken) nur beim Bodycheck: Schuss, Parade und Stockcheck zeigt der Schlaeger selbst.
   function hkIsoPose(u){
+    if(hkBuSzene())return null;
     const P=hkDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35),ds:P}:P.pose==="ausweich"?(P.steht?{angriff:P.zu,rempelt:true,ds:P}:{ds:P}):{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu,rempelt:isiDsRempler(u),ds:P};
     for(const k of hkIsoKontakte()){
@@ -87527,6 +87975,209 @@ function hypot(...werte) {
     return null;
   }
 
+  // ---- BULLY (30.12., Chris: "da stehen doch immer 2 leute gegenueber"): reine Anzeige --------------------------------------------
+  // Die Rechnung setzt nach Tor, Fanghand, Pfiff und Pause nur den Puck neu. Die Anzeige haelt dafuer die Ticks an (loop(), 71-01),
+  // stellt beide Teams wie beim echten Anspiel auf, laesst den Puck fallen und gibt ihn dem, der ihn auch in der Rechnung hat.
+  // Gelesen wird nur (fsZuege, fsLive.viertel, hkVm); kein Feld am Spieler wird dauerhaft veraendert, kein rr().
+  const HK_BU={vor:{tor:1.0,halt:0.35,sofort:0}, auf:0.75, set:{kurz:0.3,lang:0.9}, fall:0.3, sieg:0.45, zurueck:0.6, meter:1.6};
+  let hkBu={live:null,uhr:0,szene:null,n:0,viertel:1,pause:false,vm:false,offen:null,nach:null,log:[]};
+  const hkBuSzene=()=>!done&&hkBu.live===fsLive?hkBu.szene:null;
+  const hkBuGlatt=(x)=>{ const t=Math.max(0,Math.min(1,x)); return t*t*(3-2*t); };
+  const hkBuAlle=()=>FSTEAM[0].concat(FSTEAM[1]);
+  function hkBuPunkte(){
+    const k=RINK(), mitte=(k.o+k.u)/2, br=k.r-k.l, p=[{x:MID,y:mitte}];
+    for(const x of [korbXVon(1)+br*0.105,korbXVon(0)-br*0.105])for(const d of [-1,1])p.push({x,y:mitte+d*(k.u-k.o)*0.28});
+    return p;
+  }
+  // Aufstellung zum Anspielpunkt: die Center Gesicht zu Gesicht, alle anderen auf der eigenen Seite des Punkts.
+  function hkBuAufstellung(punkt,center,start){
+    const k=RINK(), m=hkIsoMass(), ziel=new Map(), mittig=Math.abs(punkt.x-MID)<1;
+    for(const side of [0,1]){
+      const vor=Math.sign(korbXVon(side)-korbXVon(1-side))||1, tx=korbXVon(1-side);   // vor = zum gegnerischen Tor, tx = eigenes
+      const rand=(o)=>{
+        let x=Math.max(k.l+22,Math.min(k.r-22,o.x)), y=Math.max(k.o+22,Math.min(k.u-22,o.y));
+        const dx=(x-tx)*m.mx, dy=(y-H/2)*m.my, d=Math.hypot(dx,dy);
+        if(d<2.8){ const s=2.8/Math.max(0.1,d); x=tx+dx*s/m.mx; y=H/2+dy*s/m.my; }
+        return {x,y};
+      };
+      const bei=(vorwaerts,quer)=>rand({x:punkt.x+vor*vorwaerts/m.mx, y:punkt.y+quer/m.my});
+      const c=center[side];
+      if(c)ziel.set(c,bei(-HK_BU.meter,0));
+      const rest=[];
+      for(const u of FSTEAM[side]){
+        if(u===c)continue;
+        if(u.strafeBis>fsT||!aufDemEis(u)){ ziel.set(u,start.get(u)); continue; }
+        if(stehtImTor(u)){ ziel.set(u,{x:tx+vor*HK_TW_TIEFE,y:H/2}); continue; }
+        rest.push(u);
+      }
+      rest.sort((a,b)=>(start.get(b).x-start.get(a).x)*vor);
+      const fluegel=rest.slice(0,2).sort((a,b)=>start.get(a).y-start.get(b).y), hinten=rest.slice(2).sort((a,b)=>start.get(a).y-start.get(b).y);
+      const quer=mittig?6.2:5.4;
+      fluegel.forEach((u,i)=>ziel.set(u,bei(-2.3,(i?1:-1)*quer)));
+      // an einem Bullypunkt vor einem Tor stehen die Verteidiger zur Eismitte versetzt, nicht in der Bande
+      const zurMitte=mittig?0:Math.sign(H/2-punkt.y), tief=mittig?8.5:(Math.abs(punkt.x-tx)*m.mx<12?4.6:8);
+      hinten.forEach((u,i)=>ziel.set(u,bei(-tief-(i>1?3:0),mittig?(i%2?1:-1)*4.2:zurMitte*(i%2?8.5:2.6))));
+    }
+    return ziel;
+  }
+  function hkBuStart(anlass,start){
+    const alle=hkBuAlle(), punkte=hkBuPunkte(), m=hkIsoMass();
+    const halter=hkIsoMann(fsBall.traegerId!=null?fsBall.traegerId:null);
+    const ort=(u)=>start.get(u)||{x:u.x,y:u.y};
+    const nah=(p)=>punkte.slice().sort((a,b)=>Math.hypot((a.x-p.x)*m.mx,(a.y-p.y)*m.my)-Math.hypot((b.x-p.x)*m.mx,(b.y-p.y)*m.my))[0];
+    let punkt=punkte[0], sieger=null;
+    if(anlass.art==="bully"){ sieger=anlass.sieger; punkt=nah({x:sieger.x,y:sieger.y}); }
+    else if(anlass.art==="strafe"){
+      // Anspiel in der Zone des Bestraften, auf der Seite des Fouls
+      const t=anlass.taeter, zone=punkte.slice(1).filter(p=>Math.abs(p.x-korbXVon(1-t.side))<Math.abs(p.x-korbXVon(t.side)));
+      const o=ort(anlass.opfer||t);
+      punkt=zone.sort((a,b)=>Math.abs(a.y-o.y)-Math.abs(b.y-o.y))[0]||punkt;
+    }
+    else if(anlass.art==="verletzung")punkt=nah(anlass.ort);
+    const feld=(side)=>FSTEAM[side].filter(u=>!stehtImTor(u)&&aufDemEis(u)&&!(u.strafeBis>fsT));
+    const center=[0,1].map(side=>{
+      const l=feld(side);
+      if(sieger&&sieger.side===side)return sieger;
+      if(sieger)return l.sort((a,b)=>Math.hypot(ort(a).x-punkt.x,ort(a).y-punkt.y)-Math.hypot(ort(b).x-punkt.x,ort(b).y-punkt.y))[0]||null;
+      return l.sort((a,b)=>b.TECHNIK-a.TECHNIK)[0]||null;
+    });
+    const seite=sieger?sieger.side:halter?halter.side:null;
+    const vor=anlass.art==="bully"?(anlass.tor?HK_BU.vor.tor:HK_BU.vor.halt):HK_BU.vor.sofort;
+    const lang=anlass.art!=="bully"||anlass.tor;
+    const von=new Map(alle.map(u=>[u,anlass.art==="anfang"?null:ort(u)]));
+    const ziel=hkBuAufstellung(punkt,center,new Map(alle.map(u=>[u,ort(u)])));
+    hkBu.szene={t:0,anlass:anlass.art,tor:!!anlass.tor,punkt,center,seite,halter,von,ziel,vor,auf:anlass.art==="anfang"?0:HK_BU.auf,
+      set:lang?HK_BU.set.lang:HK_BU.set.kurz, fall:HK_BU.fall, sieg:HK_BU.sieg};
+    const z=hkBu.szene; z.dauer=z.vor+z.auf+z.set+z.fall+z.sieg;
+    hkBu.nach=null;
+    hkBu.log.push({art:anlass.art,tor:!!anlass.tor,t:+fsT.toFixed(2),dauer:+z.dauer.toFixed(2),punkt:{x:Math.round(punkt.x),y:Math.round(punkt.y)},
+      center:center.map(u=>u&&u.n),seite});
+  }
+  // Nach jedem Tick: gab es eine Unterbrechung? Liefert den Anlass oder null.
+  function hkBuPruefen(){
+    let anlass=null;
+    for(;hkBu.n<fsZuege.length;hkBu.n++){
+      const e=fsZuege[hkBu.n];
+      if(e.art==="bully"&&e.spieler){ anlass={art:"bully",sieger:e.spieler,tor:!!hkIsoTorFloat()&&Math.abs(e.spieler.x-MID)<80}; hkBu.offen=null; }
+      else if(e.art==="strafe"&&e.verteidiger)hkBu.offen={art:"strafe",taeter:e.verteidiger,opfer:e.spieler};
+    }
+    const pause=fsLive.phase==="viertelpause";
+    if(hkBu.pause&&!pause){ anlass={art:"pause"}; hkBu.offen=null; }
+    hkBu.pause=pause;
+    const vm=hkVmHaelt();
+    if(vm)hkBu.vm={x:hkVm.szene.u.x,y:hkVm.szene.u.y};
+    else if(hkBu.vm){ hkBu.offen={art:"verletzung",ort:hkBu.vm}; hkBu.vm=false; }
+    // Pfiff waehrend eines Streits: erst wenn die Szene vorbei ist
+    if(!anlass&&hkBu.offen&&!vm&&!pause&&!hkDsLaeuft()){ anlass=hkBu.offen; hkBu.offen=null; }
+    return anlass;
+  }
+  // Sprung (Best-of, Schnelldurchlauf): laufendes und vorgemerktes Bully verwerfen, verpasste Anlaesse gelten als gesehen.
+  function hkBuVergessen(){
+    hkBu.szene=null; hkBu.nach=null; hkBu.offen=null; hkBu.vm=false;
+    if(hkBu.live===fsLive&&fsLive){ hkBu.n=fsZuege.length; hkBu.viertel=fsLive.viertel; hkBu.pause=fsLive.phase==="viertelpause"; }
+  }
+  function hkBuTakt(acc,zugabe){
+    if(zugabe==null||!istHockey()||HS||done||sondenAktiv||schnelldurchAktiv||!fsLive){ if(schnelldurchAktiv)hkBuVergessen(); return acc; }
+    if(hkBu.live!==fsLive){
+      hkBu={live:fsLive,uhr:0,szene:null,n:fsZuege.length,viertel:fsLive.viertel,pause:false,vm:false,offen:null,nach:null,log:[]};
+      if(fsT<0.2)hkBuStart({art:"anfang"},new Map());
+    }
+    const z=hkBu.szene;
+    if(z){
+      z.t+=zugabe; hkBu.uhr+=zugabe;
+      if(z.t>=z.dauer){ hkBu.szene=null; hkBu.nach={t:0,von:new Map(hkBuAlle().map(u=>[u,z.ziel.get(u)]))}; }
+      return acc-zugabe;
+    }
+    if(hkBu.nach){ hkBu.nach.t+=zugabe; if(hkBu.nach.t>=HK_BU.zurueck)hkBu.nach=null; }
+    viSchnappAn=true;
+    try{
+      while(acc>=1/60){
+        const vorher=new Map(hkBuAlle().map(u=>[u,hkIsoStellungRoh(u)]));
+        anzeigeSechzigstel(zeitFaktor()); acc-=1/60;
+        if(done)break;
+        const anlass=hkBuPruefen();
+        if(anlass){ hkBuStart(anlass,vorher); return 0; }
+      }
+    } finally { viSchnappAn=false; }
+    return acc;
+  }
+  // Wo eine Figur waehrend des Bullys bzw. auf dem Weg zurueck ins Spiel gezeigt wird; null = dort, wo die Rechnung sie hat.
+  function hkBuStellung(u){
+    if(done||hkBu.live!==fsLive)return null;
+    const z=hkBu.szene;
+    if(z){
+      const a=z.von.get(u), b=z.ziel.get(u); if(!b)return null;
+      if(!a)return b;
+      const q=hkBuGlatt((z.t-z.vor)/(z.auf||1));
+      return {x:a.x+(b.x-a.x)*q, y:a.y+(b.y-a.y)*q};
+    }
+    const n=hkBu.nach, a=n&&n.von.get(u); if(!a)return null;
+    const q=hkBuGlatt(n.t/HK_BU.zurueck);
+    return {x:a.x+(u.x-a.x)*q, y:a.y+(u.y-a.y)*q};
+  }
+  // Schlittschuh-Schritt auf dem Weg zum Punkt, sonst Stand (die Laufspur der Rechnung steht ja).
+  function hkBuGang(u){
+    const z=hkBuSzene(); if(!z)return null;
+    const a=z.von.get(u), b=z.ziel.get(u), q=(z.t-z.vor)/(z.auf||1);
+    if(!a||!b||q<=0||q>=1)return {dx:0,dy:0};
+    const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+    return d>25?{dx:dx/d*12,dy:dy/d*12}:{dx:0,dy:0};
+  }
+  // Blickziel im Stand, in den Koordinaten der Rechnung (feldIsoFigur rechnet vom Standort u.x/u.y aus).
+  const hkIsoZuPunkt=(u,von,zu)=>({x:u.x+(zu.x-von.x), y:u.y+(zu.y-von.y)});
+  function hkIsoBlickFest(u){
+    const z=hkBuSzene();
+    if(z){
+      const b=z.ziel.get(u); if(!b||hkBuGang(u).dx||hkBuGang(u).dy||z.t<z.vor)return null;
+      return hkIsoZuPunkt(u,b,z.punkt);
+    }
+    if(!fsLive||done)return null;
+    const k=hkIsoKontakte().find(c=>c.art==="steal"&&c.von===u); if(k)return {x:k.zu.x,y:k.zu.y};
+    const f=hkIsoSchussFlug();
+    if(f&&f.schuetze===u&&f.t/f.dauer<0.5)return {x:korbXVon(u.side),y:H/2};
+    if(stehtImTor(u)&&fsBall.sichtbar)return hkIsoZuPunkt(u,hkIsoOrt(u),fsBall);
+    return null;
+  }
+  // Wer steht, schaut zum Puck.
+  const hkIsoBlick=(u)=>fsBall.sichtbar&&fsBall.traegerId!==u.id?{x:fsBall.x,y:fsBall.y}:{x:korbXVon(u.side),y:H/2};
+  function hkBuSchiri(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const k=RINK();
+    return {x:z.punkt.x,y:Math.max(k.o+14,z.punkt.y-3.1/hkIsoMass().my)};
+  }
+  function hkBuPuck(){
+    const z=hkBuSzene(); if(!z||z.t<z.vor)return null;
+    const t=z.t-z.vor-z.auf, p=z.punkt;
+    let x=p.x, y=p.y, h=1.5;
+    if(t>=z.set&&t<z.set+z.fall){ const q=(t-z.set)/z.fall; h=1.5*(1-q*q); }
+    else if(t>=z.set+z.fall){
+      h=0;
+      // der Sieger zieht ihn zu sich; hat ihn in der Rechnung ein anderer, geht der Pass weiter zu dem
+      const q=(t-z.set-z.fall)/z.sieg, c=z.seite!=null?z.center[z.seite]:null, a=c&&z.ziel.get(c), b=z.halter&&z.ziel.get(z.halter);
+      if(a){
+        const weiter=b&&z.halter!==c, k1=hkBuGlatt((q-0.2)/(weiter?0.35:0.8));
+        x=p.x+(a.x-p.x)*0.6*k1; y=p.y+(a.y-p.y)*0.6*k1;
+        if(weiter&&q>0.55){ const k2=hkBuGlatt((q-0.55)/0.45); x+=(b.x-x)*k2; y+=(b.y-y)*k2; }
+      }
+    }
+    return {x,y,h:0,traeger:null,zeichne:(kr)=>{ const s=fbIsoHoch(kr,x,y,h); hkIsoPuckMalen(s[0],s[1],1.1*kr.fig,false); }};
+  }
+  function hkBuPassen(){
+    const z=hkBuSzene(); if(!z)return null;
+    if(z.t<z.vor)return null;
+    // Nah am Punkt: die beiden Center und ihre Fluegel gross, die Verteidiger am Rand des Bildes.
+    const m=hkIsoMass(), p=[[z.punkt.x,z.punkt.y]];
+    for(const [dx,dy] of [[-7,0],[7,0],[0,-6],[0,6]])p.push([z.punkt.x+dx/m.mx,z.punkt.y+dy/m.my]);
+    return p;
+  }
+  const hkBuNah=()=>{ const z=hkBuSzene(); return !!z&&z.t>=z.vor; };
+  // Lesesonde fuer Aufnahmen: laufende Szene und alle bisherigen Bullys.
+  function hkBuStand(){
+    const z=hkBuSzene();
+    return {szene:z?{art:z.anlass,tor:z.tor,t:+z.t.toFixed(2),dauer:z.dauer,vor:z.vor,auf:z.auf,set:z.set,fall:z.fall,
+      stellen:hkBuAlle().map(u=>{ const o=hkIsoStellung(u)||u; return {n:u.n,side:u.side,center:z.center.includes(u),x:o.x,y:o.y}; }),punkt:z.punkt}:null,log:hkBu.log.slice()};
+  }
+  const hkIsoStellungRoh=(u)=>{ const o=hkIsoStellung(u)||u; return {x:o.x,y:o.y}; };
   // ---- Puck -------------------------------------------------------------------------------------------------------------
   let hkIsoSpurAlt=null;   // letzter Schussweg, verblasst nach dem Aufloesen (nur Anzeige)
   function hkIsoPuckMalen(px,py,g,frei){
@@ -87550,27 +88201,39 @@ function hypot(...werte) {
     ctx.beginPath(); ctx.moveTo(a[0],a[1]-3); ctx.lineTo(b[0],b[1]-3); ctx.stroke();
     ctx.restore();
   }
-  // ---- Schlaeger: Griff in den Haenden, Kelle auf dem Eis in Laufrichtung (stehend zum gegnerischen Tor) -------------------------
+  // ---- Schlaeger: Griff in den Haenden, Schaft schraeg nach vorn, Kelle flach auf dem Eis in Blickrichtung ----------------------
+  // Die Richtung ist IMMER die, in die die Figur gerade gezeichnet wird (acht Richtungen, kernBlick8Gezeichnet), damit Figur und
+  // Schlaeger nie auseinanderlaufen. Gehalten wird auf der rechten Koerperseite; zeigt sie von der Kamera weg, liegt er dahinter.
+  function hkIsoStockRichtung(kr,u){
+    const k=kernBlick8Gezeichnet.get(u);
+    if(k!=null)return k;
+    const dx=korbXVon(u.side)-u.x;   // noch nie gezeichnet: zum gegnerischen Tor
+    return ((Math.round(Math.atan2(kr.m[1]*dx,kr.m[0]*dx)/(Math.PI/4))%8)+8)%8;
+  }
   function hkIsoStock(kr,u,px,py){
-    const s=feldIsoSpur.get(u), laeuft=s&&(s.dx||s.dy), tw=stehtImTor(u);
-    let dx=laeuft&&!tw?s.dx:korbXVon(u.side)-u.x, dy=laeuft&&!tw?s.dy:0, weit=1, hoch=0;
     const flug=hkIsoSchussFlug(), ph=flug?flug.t/flug.dauer:0, zweikampf=hkIsoKontakte().find(z=>z.art==="steal"&&z.von===u);
-    if(zweikampf){ dx=zweikampf.zu.x-u.x; dy=zweikampf.zu.y-u.y; weit=1.35; }
-    else if(flug&&flug.schuetze===u&&ph<0.5){ dx=korbXVon(u.side)-u.x; dy=H/2-u.y; if(ph<0.12){ dx=-dx; dy=-dy; hoch=30; } else { weit=1.25; hoch=12; } }
-    else if(flug&&flug.hockey.torwart===u&&ph>0.55){ dx=fsBall.x-u.x; dy=fsBall.y-u.y; weit=1.3; }
-    let vx=kr.m[0]*dx+kr.m[2]*dy, vy=kr.m[1]*dx+kr.m[3]*dy; const n=Math.hypot(vx,vy)||1; vx/=n; vy/=n;
-    const f=kr.fig, lauf=vx>=0?1:-1;
-    // Die Kelle liegt immer NEBEN dem Koerper auf dem Eis (mindestens 30 Punkte seitlich), sonst laege der Puck auf der Figur.
-    const lage=(seite,tiefer)=>({vx,vy,seite,
-      gx:px+seite*3*f, gy:py-23*f,                        // Haende vor dem Bauch
-      hx:px+seite*(Math.max(Math.abs(vx)*18*weit,18)+7)*f, hy:py+(Math.max(vy*9*weit,-3)+2-hoch+tiefer)*f,          // Ferse der Kelle (beim Schuss angehoben)
-      bx:px+seite*(Math.max(Math.abs(vx)*29*weit,30)+9)*f, by:py+(Math.max(vy*15*weit,-4)+2-hoch*1.2+tiefer)*f});   // Kellenspitze
-    if(hoch||fsBall.traegerId!==u.id)return lage(lauf,0);
-    // Wer den Puck fuehrt: die Lage waehlen, bei der er in keiner Nachbarfigur liegt (und dabei bleiben, solange das so ist).
-    const lagen=[[lauf,0],[lauf,14],[-lauf,0],[-lauf,14],[lauf,28],[-lauf,28]];
-    const frei=([s,t])=>{ const l=lage(s,t); return hkIsoAufEis(kr,l.bx+s*5*f,l.by)&&!hkIsoVerdeckt(u,l.bx+s*5*f,l.by,f); };
+    let weit=1, hoch=0, zurueck=false;
+    if(zweikampf)weit=1.35;
+    else if(flug&&flug.schuetze===u&&ph<0.5){ if(ph<0.12){ zurueck=true; hoch=30; } else { weit=1.25; hoch=12; } }
+    else if(flug&&flug.hockey.torwart===u&&ph>0.55)weit=1.3;
+    const k=hkIsoStockRichtung(kr,u), w=k*Math.PI/4, c=zurueck?-Math.cos(w):Math.cos(w), s=zurueck?-Math.sin(w):Math.sin(w);
+    const f=kr.fig, g=Math.min(FELD_ISO_MAX_GROESSE,Math.max(0.85,groesseFaktor(u.groesse)));
+    const nw=c<-0.3&&s<-0.3;   // nach Nordwesten laege die rechte Seite ganz hinter dem Koerper: dort links gehalten
+    const lage=(seite,reich)=>{
+      const hand=nw?-seite:seite;
+      const rx=-Math.sin(w)*hand, ry=Math.cos(w)*0.5*hand, hinten=s*11+ry*13<-3;
+      // hinter dem Koerper weiter zur Seite, sonst verschwaende er bei breiten Figuren ganz
+      const quer=13+(hinten?20*Math.max(0,-s):0), hx=px+(c*19*weit*reich+rx*quer)*g*f, hy=py+(s*11*weit*reich+ry*13+2-hoch)*g*f;
+      return {hand,vx:c,vy:s,hinten,
+        gx:px+(c*4+rx*6)*g*f, gy:py-(23-s*2)*g*f,
+        hx,hy, bx:hx+(c*12-rx*8*Math.abs(s))*f, by:hy+(s*7-hoch*0.2)*f};
+    };
+    if(hoch||fsBall.traegerId!==u.id||hkBuSzene())return lage(1,1);
+    // Wer den Puck fuehrt: Vorhand oder Rueckhand, nah oder weit -- die erste Lage, in der der Puck auf dem Eis und frei liegt.
+    const lagen=[[1,1],[1,1.3],[-1,1],[-1,1.3]];
+    const frei=([h,r])=>{ const l=lage(h,r); return hkIsoAufEis(kr,l.bx,l.by)&&!hkIsoVerdeckt(u,l.bx,l.by,f); };
     const alt=hkIsoSeiteMerk.get(u);
-    let wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
+    const wahl=alt&&frei(alt)?alt:lagen.find(frei)||lagen[0];
     hkIsoSeiteMerk.set(u,wahl);
     return lage(wahl[0],wahl[1]);
   }
@@ -87593,12 +88256,17 @@ function hypot(...werte) {
   }
   // Figur samt Schlaeger: zeigt die Kelle nach hinten (oben im Bild), liegt der Schlaeger hinter der Figur, sonst davor.
   function hkIsoFigurRahmen(kr,u,px,py,zeichnen){
+    if(hkBuSzene()&&!(u.strafeBis>fsT)){   // Bully: alle stehen, auch wer in der Rechnung noch liegt
+      const down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
+      try{ const hinten=hkIsoStock(kr,u,px,py).hinten; if(hinten)hkIsoStockMalen(kr,u,px,py); zeichnen(); if(!hinten)hkIsoStockMalen(kr,u,px,py); }
+      finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
+      return; }
     if(hkVmFigur(u,px,py,zeichnen))return;   // 34-06: verletzt, die Figur kippt bzw. bleibt liegen
     const P=hkDsPose(u);
     if(P){ const sturz=P.pose==="tod", down=u.down, vs=u.vizSturz; u.down=false; u.vizSturz=false; hkIsoEigenerStock=true;
       try{ hkDsFigurMalen(kr,u,px,py,P,zeichnen); if(!sturz&&!hkDsOhneStock(u))hkIsoStockMalen(kr,u,px,py); } finally{ hkIsoEigenerStock=false; u.down=down; if(vs===undefined)delete u.vizSturz; else u.vizSturz=vs; }
       return; }
-    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).vy<-0.25;
+    const sturz=!!(hkIsoPose(u)||{}).sturz, liegt=sturz||!!u.down, hinten=!liegt&&hkIsoStock(kr,u,px,py).hinten;
     if(hinten)hkIsoStockMalen(kr,u,px,py);
     // Beim Sturz kippt die Buehne die stehende Figur selbst: die Liege-Bilder der Rechnung fuer diesen Aufruf abschalten (sonst doppelt gekippt).
     const down=u.down, vs=u.vizSturz;
@@ -87608,6 +88276,7 @@ function hypot(...werte) {
   }
   // Der Torwart steht im Bild in seinem Tor, auch wenn die Rechnung ihn (Anpfiff) noch aus der Reihe dorthin fahren laesst.
   function hkIsoStellung(u){
+    const bu=hkBuStellung(u); if(bu)return bu;
     const vm=hkVmStellung(u); if(vm)return vm;   // 34-06: Verletzten und Gegner freistellen
     if(!stehtImTor(u))return null;
     const tx=korbXVon(1-u.side), x=tx+(tx<MID?1:-1)*HK_TW_TIEFE;
@@ -87615,6 +88284,7 @@ function hypot(...werte) {
   }
   function hkIsoBall(kr){
     if(done)return null;
+    const bu=hkBuPuck(); if(bu)return bu;
     const tor=hkIsoTorFloat(), held=tor&&tor.life>1.1?hkIsoMann(tor._spieler):null;
     const g=1.1*kr.fig;
     if(held){
@@ -87627,7 +88297,7 @@ function hypot(...werte) {
       // gefuehrt: am Schlaegerblatt
       return {x:tr.x,y:tr.y,h:0,traeger:tr.id,zeichne:(kr2,px,py)=>{
         const k=hkIsoStock(kr2,tr,px-11*kr2.fig,py);
-        hkIsoPuckMalen(k.bx+k.seite*5*kr2.fig,k.by,g,false);
+        hkIsoPuckMalen(k.bx+k.vx*6*kr2.fig,k.by+k.vy*3*kr2.fig,g,false);
       }};
     }
     const f=fsLive&&fsLive.ball.flug;
@@ -87797,6 +88467,7 @@ function hypot(...werte) {
     const q=(u)=>punkte.find(p=>p.u===u), k=RINK();
     ctx.save();
     // Puste unter den Figuren, Fokus-Gegner (die Rollenbuchstaben der alten Ansicht fallen weg: ohne Erklaerung unverstaendlich)
+    { const b=hkBuSzene(); if(b&&b.t>=b.vor+b.auf&&b.t<b.vor+b.auf+b.set+b.fall){ const q2=fbIsoHoch(kr,b.punkt.x,b.punkt.y,2.9); fbIsoWort(q2[0],q2[1],"BULLY","#ffd23a"); } }
     for(const p of punkte){
       const u=p.u;
       if(u.pusteMax>0){
@@ -87863,6 +88534,7 @@ function hypot(...werte) {
   const hkIsoOrt=(u)=>hkIsoStellung(u)||u;   // die gezeigte Stelle
   function hkIsoPassen(){
     const alle=FSTEAM[0].concat(FSTEAM[1]);
+    const bu=hkBuPassen(); if(bu)return bu;
     // Streit: die Kamera gehoert den Beteiligten (samt Platz fuer Koepfe und Schrift).
     const vmF=hkVmFokus(); if(vmF)return vmF;   // 34-06: Verletzung, die Kamera haelt drauf
     const f0=hkDsFokus();
@@ -87880,18 +88552,19 @@ function hypot(...werte) {
     for(const seite of [0,1])if(Math.abs(b.x-korbXVon(seite))<300)punkte.push([korbXVon(seite),H/2]);
     return punkte;
   }
-  const hkIsoGanz=()=>hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
+  const hkIsoGanz=()=>hkBuSzene()||hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
-  const hkIsoWortFuer=(t)=>hkVmWortWeg()?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
+  const hkIsoWortFuer=(t)=>hkVmWortWeg()||(hkBuNah()&&(t==="TOR!"||t==="SAVE!"))?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
   function hkIsoTorWort(f,q){
-    if(f.txt!=="TOR!")return null;
+    if(f.txt!=="TOR!"||hkBuNah())return null;   // Aufstellung zum Anspiel steht: Tor-Wort ist weg
     ctx.save(); ctx.strokeStyle="#ffd34d"; ctx.lineWidth=3; ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));
     ctx.beginPath(); ctx.ellipse(q.px,q.py-2,24,11,0,0,6.3); ctx.stroke(); ctx.restore();
     return "TOR! "+q.u.n;
   }
   // Lesesonde (Sichtpruefung, Aufnahmen): was gerade laeuft. Read-only.
   function sondenHockeyIso(){ return {
+    hockeyBully:()=>hkBuStand(),
     hockeyIsoStand:()=>{
       if(!fsLive)return null;
       const f=fsLive.ball.flug;
@@ -87906,9 +88579,10 @@ function hypot(...werte) {
   }; }
   feldIsoAnmelden("hockey",{
     aktiv:()=>!HS,   // Shootout (32-01) zeichnet weiter selbst
-    T:30, Tmin:11, fig:1.15, get rand(){ if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
+    uhr:()=>fsT+hkBu.uhr, gang:hkBuGang, blick:hkIsoBlick, blickFest:hkIsoBlickFest,
+    T:30, Tmin:11, fig:1.15, get rand(){ if(hkBuNah())return {seite:70,oben:150,unten:120}; if(hkVmFokus())return {seite:70,oben:Math.round(H*0.24),unten:110}; const f=hkDsFokus(); return {seite:70,oben:f&&f.weicht?Math.round(H*0.45):112,unten:f&&f.streit?Math.round(H*0.3):82}; }, schnell:14, ganz:hkIsoGanz, daempfung:4, abstand:54, versatz:66, frei:true, bildMitte:0.56,
     mass:hkIsoMass, passen:hkIsoPassen, wort:hkIsoWortFuer, wortUnten:hkIsoTorWort, ballOben:true,
-    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:hkDsTempo, marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
+    hintergrund:hkIsoHintergrund, boden:hkIsoBoden, dinge:hkIsoDinge, ball:hkIsoBall, pose:hkIsoPose,zoom:()=>hkBuNah()?1.7:hkVmFokus()?2.3:hkDsZoom(),blass:(u)=>hkVmBlass(u)||hkDsBlass(u),platz:hkDsPlatz,bleibt:hkDsBleibtStehen,paarAbstand:hkDsPaarAbstand,tempo:()=>hkBuNah()?7:hkDsTempo(), marken:hkIsoMarken, figur:hkIsoFigurRahmen, schritt:100, stellung:hkIsoStellung
   });
   // </hash-aus>
   // <hash-aus> HOCKEY PENALTYSCHIESSEN ISO (23.12.): der Shootout auf der Feld-Iso-Buehne (61-30); reine Anzeige aus HS (32-01), kein rr(), zaehlt nicht zum Motor-Hash.
@@ -94884,6 +95558,7 @@ function hypot(...werte) {
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
     climbingTiefeQa:(an)=>{ if(an!==undefined){ ciTiefeQa=an===null?null:!!an; ciSt.frei=null; try{ if(!running)draw(); }catch(e){} } return ciTiefeAktiv(); },
+    climbingReliefQa:(an)=>{ if(an!==undefined){ ciReliefQa=an===null?null:!!an; ciSt.bake=null; try{ if(!running)draw(); }catch(e){} } return ciReliefAktiv(); },
     // Lesesonde: wo die Kletterer auf der Iso-Wand gerade gezeichnet werden (Weltpunkte, Fuesse)
     climbingIsoOrte:()=>ciSt.figOrte||[],
     // </hash-aus>
@@ -103773,7 +104448,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function zftSchleifenSchritt(ziele,dtS){
     for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
     for(const [d,s] of zftSchleifen){
-      const ziel=Math.min(1,bkPegel((ziele[d]||0)*zftKommentarDuck())), vor=s.pegel;
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5*zftKommentarDuck())), vor=s.pegel;
       const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
       s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
       if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }
@@ -105453,7 +106128,32 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }catch(e){ return true; }
   }
   // Raute: Wandachse u laeuft nach rechts unten (K), Tiefe d (aus der Wand heraus) nach links unten, v ist die Hoehe (nach unten positiv).
-  const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95});
+  const CI={SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95};
+  // RELIEF (30.12., Chris: "noch zu 2D"): Pfeiler, Kamine und Ueberhaenge mit echter Tiefe, schraegerer Blick. Zurueck: ?climbingRelief=alt
+  // oder localStorage "olyClimbingRelief"="0" (Sonde climbingReliefQa(false)).
+  let ciReliefQa=null;
+  function ciReliefAktiv(){
+    if(ciReliefQa!==null)return ciReliefQa;
+    try{
+      const m=/[?&]climbingRelief=(neu|alt)\b/.exec((typeof location!=="undefined"&&location.search)||"");
+      if(m)return m[1]==="neu";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingRelief")==="0");
+    }catch(e){ return true; }
+  }
+  const CI_BLICK={neu:{SU:1.36, K:0.2, DX:-0.8, DY:0.57}, alt:{SU:1.45, K:0.11, DX:-0.62, DY:0.55}};
+  let ciReliefAn=false;
+  function ciBlick(){ ciReliefAn=ciReliefAktiv(); Object.assign(CI,ciReliefAn?CI_BLICK.neu:CI_BLICK.alt); }
+  // Bloecke [u0,v0,u1,v1,d] in Wandbild-Punkten je Gebiet: d>0 springt vor (Pfeiler, Ueberhang), d<0 ist ein Kamin
+  const CI_BLOECKE=[
+    [[30,110,150,600,46],[190,20,240,600,-38],[268,262,390,600,32],[318,72,452,184,54],[452,374,540,600,58],[548,10,592,330,-34],[612,196,706,352,38],[640,404,790,600,42],[712,24,790,150,46]],
+    [[50,300,170,600,40],[120,30,230,190,52],[262,12,304,330,-36],[322,380,452,600,56],[430,200,520,352,34],[574,40,640,600,44],[668,14,708,600,-38],[716,270,790,600,48]],
+    [[20,20,120,170,44],[96,250,196,600,50],[228,12,268,600,-34],[300,390,410,600,36],[356,60,500,186,56],[520,230,610,600,42],[636,18,680,340,-36],[692,60,790,330,40]]];
+  function ciRelief(u,v){
+    if(!ciReliefAn)return 0;
+    const g=bahnCanyonLang?ciKlemm(Math.floor((u+90)/CANYON_LANG.IX),0,CANYON_LANG.N-1):0, l=u-g*CANYON_LANG.IX;
+    for(const b of CI_BLOECKE[g])if(l>=b[0]&&l<=b[2]&&v>=b[1]&&v<=b[3]){ const rand=Math.min(l-b[0],b[2]-l,v-b[1],b[3]-v); return b[4]*ciKlemm(.3+rand/26,0,1); }
+    return 0;
+  }
   const ciP=(u,v,d)=>[u*CI.SU+(d||0)*CI.DX, u*CI.SU*CI.K+v*CI.SV+(d||0)*CI.DY];
   const ciKlemm=(v,a,b)=>v<a?a:v>b?b:v;
   const ciHash=(a,b)=>{ let h=Math.imul((a|0)*374761393+(b|0)*668265263,1274126177); h=(h^(h>>>13))>>>0; return (Math.imul(h,1103515245)>>>0)/4294967296; };
@@ -105480,10 +106180,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return ox+x;
   }
-  const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
+  const ciRoh=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
+  // Alles an der Wand (Griffe, Wege, Haken, Seile, Figuren) folgt dem Relief
+  const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,(d||0)+ciRelief(u,v));
 
   const ciSt={regie:{gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}, bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), versatz:new Map(), spur:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, rufe:[], wellen:[], staub:[], tief:new Map(), fels:new Map(), felsAlpha:[], orte:new Map(), versatz:new Map(), spur:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -105509,14 +106211,48 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     {plateau:"#cfe2f2",stirn:"#2c4a6b",kante:"#ffffff",bh:"#c9dcee",bd:"#6f8fb3",fuge:"rgba(20,45,80,.22)",ao:"#e4f1fb",av:"#5d81a8"},
     {plateau:"#59627a",stirn:"#20242f",kante:"#aeb9d2",bh:"#3f4a66",bd:"#20263a",fuge:"rgba(200,215,255,.10)",ao:"#c49a63",av:"#6a4a28"}];
 
+  // Ein Block ist ein Stueck Wand, das vor- oder zurueckspringt: Stirnflaeche, Flanken und Deckflaeche tragen dieselbe Pixel-Felstextur
+  // wie die Wand (nur heller oder dunkler), die Kanten sind unregelmaessig, keine Umrisslinien.
+  function ciReliefBacken(g,c,wand){
+    const ox=g*CANYON_LANG.IX;
+    const zack=(a,b,saat)=>{ const out=[], n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/24)); for(let i=0;i<n;i++){ const t=i/n, j=i?18:5; out.push([a[0]+(b[0]-a[0])*t+(ciHash(i,saat)-.5)*j, a[1]+(b[1]-a[1])*t+(ciHash(i,saat+1)-.5)*j]); } return out; };
+    const pfad=(q)=>{ c.beginPath(); q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath(); };
+    const ton=(hell)=>{ c.fillStyle=hell>0?"rgba(255,206,150,"+hell+")":"rgba(14,4,12,"+(-hell)+")"; c.fill(); };
+    // Stirnflaeche: das Wandbild an derselben Stelle, um d nach vorn geschoben
+    const stirn=(rand,d,hell)=>{ const q=rand.map(p=>ciRoh(p[0],p[1],d)); c.save(); pfad(q); c.clip();
+      const o=ciP(ox,0,d); c.transform(CI.SU,CI.SU*CI.K,0,CI.SV,o[0],o[1]); c.drawImage(wand,-40,0,CANYON_BILD.B+80,600); c.restore(); pfad(q); ton(hell); return q; };
+    // Flanke oder Deckflaeche: ein Streifen Wandtextur, in die Tiefe geschert
+    const flaeche=(A,B,C2,D,oben,saat,hell)=>{ c.save(); pfad([A,B,C2,D]); c.clip();
+      const bw=wand.width, bh=wand.height, sx=(ciHash(saat,3)*.6)*bw, sy=(ciHash(saat,5)*.6)*bh;
+      c.translate(A[0],A[1]);
+      if(oben)c.transform(CI.SU,CI.SU*CI.K,CI.DX,CI.DY,0,0); else c.transform(CI.DX,CI.DY,0,CI.SV,0,0);
+      c.drawImage(wand,sx,sy,bw*.4,bh*.4,-40,-40,CANYON_BILD.B*.55,600*.55); c.restore(); pfad([A,B,C2,D]); ton(hell); };
+    CI_BLOECKE[g].forEach((b,k)=>{
+      const [u0,v0,u1,v1,d]=b, E=[[u0+ox,v0],[u1+ox,v0],[u1+ox,v1],[u0+ox,v1]], rand=[];
+      E.forEach((a,i)=>zack(a,E[(i+1)%4],g*31+k*7+i).forEach(p=>rand.push(p)));
+      const w=rand.map(p=>ciRoh(p[0],p[1],0)), f=rand.map(p=>ciRoh(p[0],p[1],d));
+      if(d>0){
+        pfad(w.map(p=>[p[0]+d*.6,p[1]+d*.46])); ton(-.34); pfad(w.map(p=>[p[0]+d*.34,p[1]+d*.28])); ton(-.22);   // Schlagschatten, weich in zwei Stufen
+        for(let i=0;i<rand.length;i++){ const j=(i+1)%rand.length, du=rand[j][0]-rand[i][0], dv=rand[j][1]-rand[i][1], oben=du>Math.abs(dv)*.8, rechts=!oben&&dv>Math.abs(du)*.8;
+          if(oben)flaeche(w[i],w[j],f[j],f[i],true,k*5+1,.1); else if(rechts)flaeche(w[i],w[j],f[j],f[i],false,k*5+2,-.5); }
+        stirn(rand,d,.05);
+      } else {
+        c.save(); pfad(w); c.clip();
+        stirn(rand,d,-.5);
+        // Kamin: die linke Wange liegt im Schatten, die rechte faengt Licht
+        const a=ciRoh(u0+ox,v0,0), e=ciRoh(u0+ox,v1,0), a2=ciRoh(u0+ox,v0,d), e2=ciRoh(u0+ox,v1,d);
+        flaeche(a,e,e2,a2,false,k*5+3,-.66);
+        c.restore();
+      }
+    });
+  }
   // ---------------- Wand je Gebiet (einmal gebacken) ----------------
   // Felsabsatz: schmale Leiste aus dem Gestein, unregelmaessige Vorderkante -- die Kletterer haengen an der Wand, nicht auf einem Steg
   function ciAbsatz(g,c,u0,u1,v,tief,dick){
-    u0=ciFaecher(u0,v); u1=ciFaecher(u1,v);
     const T=CI_TON[g], hinten=[], vorn=[], unten=[];
     for(let i=0,u=u0;;i++,u+=26){
       const x=Math.min(u,u1), t=tief*(.55+ciHash(i,g+v)*.75), h=dick*(.7+ciHash(i,g+v+3)*.9);
-      hinten.push(ciP(x,v,0)); const q=ciP(x,v+ciHash(i,g+v+9)*3,t); vorn.push(q); unten.push([q[0]-2,q[1]+h]);
+      const r=ciRelief(x,v), fx=ciFaecher(x,v); hinten.push(ciP(fx,v,r)); const q=ciP(fx,v+ciHash(i,g+v+9)*3,r+t); vorn.push(q); unten.push([q[0]-2,q[1]+h]);
       if(x>=u1)break;
     }
     ciPoly(c,vorn.concat(unten.map(p=>[p[0],p[1]+8]).reverse()),"rgba(14,5,4,.34)");
@@ -105578,6 +106314,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       for(const [sx,dx] of [[0,-30],[CANYON_BILD.B-30,CANYON_BILD.B]]){ c.drawImage(wand,sx,0,30,600,dx,0,30,600); }
       c.drawImage(wand,0,0,CANYON_BILD.B,40,-30,-34,CANYON_BILD.B+60,36);
       c.restore();
+      if(ciReliefAn)ciReliefBacken(g,c,wand);
     }
     // Licht von links, Schatten am Fuss und an der rechten Kante
     const o0=ciP(u0,0,0), o1=ciP(u1,0,0);
@@ -105893,13 +106630,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const faellt=K.zustand==="rutsch"||K.zustand==="sturz";
     let ox=o.x, oy=o.y, extra=null;
     if(faellt){ extra=ciSturz(K,uz); ox=o.bx+0; oy=o.by; o.rot=extra.rot; }
-    const p=ciPunkt(ox,oy,4);
+    // Tiefe an der Stelle des Kletterers, ueber die Zeit geglaettet: er steigt um den Pfeiler herum statt zu springen
+    let tief=ciRelief(ox,oy);
+    { const M=ciSt.tief.get(K.u.id), dt=M?uz-M.t:-1; if(M&&dt>=0&&dt<1.5)tief=M.d+(tief-M.d)*(1-Math.exp(-dt*5)); ciSt.tief.set(K.u.id,{t:uz,d:tief}); }
+    const p=ciRoh(ox,oy,4+tief);
     const s={o, K, x:p[0], y:p[1]+(o.dy||0), steil:!!(seg&&CI_STEIL[seg.typ])&&K.ziel==null, seg:seg&&seg.typ};
     if(extra){ s.x+=extra.dx; s.y+=extra.dy; s.ruck=extra.ruck; s.schlaff=extra.schlaff; s.steil=true; o.hang=true; s.sturz=extra; }
     else if(K.zustand==="fehlgriff"){ const lang=Math.max(.1,CANYON_P.fehlgriffPause), t=ciKlemm((lang-K.pause)/lang,0,1);
       s.y+=t<.18?34*(t/.18):34*Math.exp(-(t-.18)*3.2); s.ruck=t>.16&&t<.36?1-(t-.16)*5:0; }
     else if(s.steil&&K.zustand==="los"&&!o.hang){ o.rot*=1.7; s.x+=Math.sin(o.rot*9)*2; }
-    s.hy=s.y-(o.y-o.hy)*CI.FIG/50;
+    s.hy=s.y-(o.y-o.hy)*CI.FIG/50; s.tief=tief;
+    // Unter einem Ueberhang liegt der Kletterer in dessen Schatten
+    s.schatten=ciReliefAn&&tief<20&&ciRelief(ox,oy-46)>30;
     if(s.steil){
       // Haken senkrecht ueber dem gebuchten Ort: beim Sturz bleibt er oben stehen
       const h=ciPunkt(o.bx,o.by,0); s.haken=[h[0]+(s.seg==="band"?-10:0),h[1]-CI.FIG*(faellt?1.25:1.3)];
@@ -105982,11 +106724,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if((n&&n.schluessel)||s.schluessel)return "Schlüsselstelle";
     return "Vordermann";
   }
+  const ciTiefMass=(d)=>1+ciKlemm(d||0,-40,60)/650;
   function ciFigur(s){
     const K=s.K, o=s.o, u=K.u, z=pixelFigurBereit(u.n), FIG=CI.FIG;
     ctx.save();
     ctx.translate(s.x,s.y);
     if(s.gross&&s.gross!==1)ctx.scale(s.gross,s.gross);
+    { const t=ciTiefMass(s.tief); ctx.scale(t,t); }
     if(o.hang||(s.steil&&s.seg!=="band")){ ctx.translate(0,-FIG*.82); ctx.rotate(o.rot); ctx.translate(0,FIG*.82); } else ctx.rotate(o.rot);
     if(o.spiegel)ctx.scale(-1,1);
     const pb=z?canyonPoseBild(z,o.bild):null;
@@ -106000,12 +106744,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         sx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,0,0,m.fw,m.fh);
         sx.globalCompositeOperation="source-in"; sx.fillStyle="#140810"; sx.fillRect(0,0,160,160);
         ctx.globalAlpha=.45; ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9)*(s.vorn?2.2:1),-m.unten*sk+(s.vorn?11:5),m.fw*sk,m.fh*sk);
+        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9)*(s.vorn?2.2:1),-m.unten*sk+(s.vorn?11:5)+(s.tief<0?-3:(s.tief||0)*.12),m.fw*sk,m.fh*sk);
         ctx.globalAlpha=1;
       }catch(e){ ctx.globalAlpha=1; }
       ctx.imageSmoothingEnabled=false;
       ctx.globalAlpha=s.matt?.68:1;
       try{ ctx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,-m.mitteX*sk,-m.unten*sk,m.fw*sk,m.fh*sk); }catch(e){}
+      // weiter hinten (Kamin) oder unter dem Ueberhang: dunkler, aber klar erkennbar
+      const dunkel=s.schatten?.18:s.tief<-8?.15:0;
+      if(dunkel&&ciSt.schattenLw){ try{ ctx.globalAlpha=dunkel; ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk,-m.unten*sk,m.fw*sk,m.fh*sk); }catch(e){} }
       ctx.globalAlpha=1;
     } else {
       try{ ctx.scale(.8,.8); zeichneSprite(ctx,{n:u.n,id:u.id,vx:0,vy:-4,side:u.seite,hp:1,max:1},0,-24); }catch(e){}
@@ -106345,12 +107092,34 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
   }
 
+  // Vordergrund: je ein Felsbrocken in den unteren Ecken der freien Flaeche, verschiebt sich schneller als die Wand. Steht ein Kletterer
+  // in der Ecke, verschwindet der Fels dort. Einmal gebacken (Pixel-Textur der Wand, abgedunkelt).
+  function ciFelsBild(saat,g){
+    const wand=(g?canyonSatzBild(g,"wand"):null)||ciDa("wand"); if(!wand)return null;
+    let c=ciSt.fels.get(saat); if(c&&c.wand===wand)return c.c;
+    const cv3=document.createElement("canvas"); cv3.width=220; cv3.height=150; const x=cv3.getContext("2d"); x.imageSmoothingEnabled=false;
+    x.beginPath(); x.moveTo(0,150); for(let i=1;i<14;i++)x.lineTo(220*i/14+(ciHash(i,saat)-.5)*14,150-135*Math.sin(Math.PI*i/14)*(.6+ciHash(i,saat+2)*.55)); x.lineTo(220,150); x.closePath(); x.clip();
+    x.drawImage(wand,wand.width*ciHash(saat,7)*.5,wand.height*.4,wand.width*.4,wand.height*.4,0,0,220,150);
+    x.fillStyle="rgba(16,5,14,.52)"; x.fillRect(0,0,220,150);
+    ciSt.fels.set(saat,{wand,c:cv3}); return cv3;
+  }
+  function ciVordergrund(C,z,dt){
+    const F=ciFrei(), h=Math.min(150,(F.b-F.t)*.2), w=h*1.45, halb=CI.FIG*z*.5;
+    for(const [i,links] of [[1,true],[2,false]]){
+      const bild=ciFelsBild(i,bahnCanyonLang?ciKlemm(Math.floor(C.x/(CI.SU*CANYON_LANG.IX)+.05),0,2):0); if(!bild)continue;
+      const zug=Math.sin(C.x*.006+i*2)*w*.18, x=links?F.l-w*.3+zug:F.r-w*.7+zug, y=F.b-h+4;
+      const belegt=[...ciSt.orte.values()].some(p=>p[0]+halb>x&&p[0]-halb<x+w&&p[1]+halb*1.2>y);
+      const a0=ciSt.felsAlpha[i]==null?0:ciSt.felsAlpha[i], a=belegt?0:Math.min(1,a0+(dt||0)*2); ciSt.felsAlpha[i]=a;
+      if(a<=0)continue; ctx.globalAlpha=a; ctx.drawImage(bild,x,y,w,h); ctx.globalAlpha=1;
+    }
+  }
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
+    ciBlick();
     ciBilderLaden();
     if(ciTiefeAktiv()&&hudEinblenderOffen)hudEinblenderWeg();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.spur=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.tief.clear(); ciSt.versatz=new Map(); ciSt.spur=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
@@ -106382,7 +107151,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt
     ctx.save();
     ctx.translate(mx,my); ctx.scale(z,z); ctx.translate(-C.x,-C.y);
-    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+(ciTiefeAktiv()?"t":"")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
+    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+(ciTiefeAktiv()?"t":"")+(ciReliefAn?"r":"")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
     if(!ciSt.bake||ciSt.schluessel!==schl){ ciSt.bake=ciBacken(alle); ciSt.schluessel=schl; }
     ctx.drawImage(ciSt.bake.c,ciSt.bake.R.x0,ciSt.bake.R.y0);
     if(bahnCanyonLang)ciUebergaenge();
@@ -106432,6 +107201,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ciDsEffekte(dsSz,sichten);
     }
     ctx.restore();
+    if(ciReliefAn)ciVordergrund(C,z,wandDt);
     // Bildschirm-Ebene: Hoehenmarken, Schilder, Ausrufe, Stand
     const gKam=ciKlemm(Math.floor((C.x/(CI.SU*CANYON_LANG.IX))+.05),0,ciGebiete()-1);
     ciHoehenmarken(zuSchirm,gKam);
@@ -111323,7 +112093,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // die Uhr im HUD zaehlt weiter Simulationssekunden ("1:30"). Wer es schneller will, nimmt
     // 2x. Reine Praesentation wie oben: Sonden laufen nie durch zeitFaktor(), der
     // Wertungs-Fingerabdruck ist unveraendert (nachgemessen).
-    basketball:0.93,
+    // 30.12. AUF 2 (Chris: "tempo 1x ist immer noch viel zu schnell beim basketball, alle wuseln wild rum"): Figuren liefen bei 0,93 im Median
+    // rund 6 m/s. Die Laenge faengt das Best-of ab. Rueckweg zusammen mit dem ruhigen Aufbau (?bbruhe=0 -> wieder 0,93).
+    basketball:2,
     // Hockey bekommt denselben Faktor aus demselben Grund (Chris' Fund zur Hektik auf dem
     // Court): 240 s Simulationszeit werden damit zu rund 8 Minuten Zuschauzeit. Eishockey
     // ist im Original schneller als Basketball, aber die Lesbarkeit auf einem 1240x470
@@ -111411,7 +112183,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const BF_POD_ZEIT_DEHNUNG=2.4;
   // HOCKEY-SHOOTOUT (29.11.): 20 s je Schuetze werden 20 s Zuschauzeit (die Dehnung 2 des Feldspiels gilt nicht).
   // STAFFEL „GROSS“ (18.12.): der Motor 84-02 rechnet in echten Sekunden, keine Dehnung (kein Zeitlupen-Faktor, Abspieltempo natuerlich).
-  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:(ZEIT_DEHNUNG[disc]||1))))));
+  const zeitFaktor=()=>(sgzAnschlussAktiv()||(disc==="fechten"&&fechtPlankeTaktAktiv())||(disc==="takeshis-castle"&&typeof tkLive!=="undefined"&&tkLive))?1:((disc==="hockey"&&HS)||(disc==="basketball"&&BD)||(disc==="football"&&GF))?1:((SANDSACK_PAR_SZENE||SEIL)&&istBuehne(disc))?1:((bahnCanyonAktiv&&disc==="climbing")?CANYON_ZEIT_DEHNUNG:((disc==="battlefield"&&bfPodAktiv())?BF_POD_ZEIT_DEHNUNG:((disc==="tdm"&&tdmReplay&&tdmReplay.serie)?TDM_SERIE.dehnung:((disc==="tdm"&&(startlaufAusgelassen||(tdmReplay&&tdmReplay.respawn)))?TDM_RESP.dehnung:((disc==="i-spy"&&ISPY_GEMEINSAM_SPIEL)?ISPY_GEMEINSAM.dehnung:((disc==="basketball"&&typeof bbRuheAn==="function"&&!bbRuheAn())?0.93:(ZEIT_DEHNUNG[disc]||1)))))));
 
   // SCHWEBETEXTE FORTSCHREIBEN — ausgelagert (A0.2), damit der Sonden-Modus (s.
   // window.__arena.sondenLauf() weiter unten) dieselbe Formel je TICK anwenden kann statt
@@ -111616,6 +112388,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const o=document.getElementById("anpfiff");
     if(o){
       o.hidden=false;
+      // Basketball (30.12.): beim Sprungball stehen zwei im Mittelkreis -- die Ansage rueckt darueber (battle-mode.css `.oben`).
+      o.classList.toggle("oben",disc==="basketball");
       const dl=document.getElementById("anpfiffDisc");
       if(dl)dl.textContent=(DISCS[disc]?DISCS[disc].label:disc);
     }
@@ -114374,8 +115148,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
-      // <hash-aus> Gemeinsames Best-of (71-09): zuletzt, damit es die uebrig gebliebene Anzeige-Zeit zaehlt.
-      acc=boTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // <hash-aus> Gemeinsames Best-of (71-09) VOR den Zeremonien: haelt es das Bild (Karte, Sprung), bekommen sie keine Zeit.
+      let zeremonieZeit=spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse();
+      acc=boTakt(acc,zeremonieZeit); if(boHaeltBild)zeremonieZeit=null;
+      // Hockey-Bully (61-32): haelt die Anzeige-Zeit fuer Aufstellung und Einwurf an; die Ticks selbst bleiben dieselben.
+      acc=hkBuTakt(acc,zeremonieZeit);
+      // Basketball ruhiger Aufbau (61-37): haelt die Anzeige-Zeit fuer Umschauen, Finten und Sprungball an; die Ticks bleiben dieselben.
+      acc=bbRuheTakt(acc,zeremonieZeit);
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
@@ -115382,12 +116161,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
   // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
   const BO_DISZ=Object.freeze({
-    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12,ziel:72},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
     "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
   });
+  // ziel je Disziplin (optional): Basketball weniger Szenen, weil der ruhige Aufbau (61-37) die Halte oben drauflegt (sonst rund 2:00).
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
   const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
-  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null, boHaeltBild=false;
   const boAn=()=>{
     try{
       const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
@@ -115451,7 +116231,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
       if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
       const summe=laenge(wahl.concat(neu));
-      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe>(auswahl.ziel??BO.ziel)*(m.rang===1?1.1:1))continue;
       if(summe===laenge(wahl))continue;
       wahl=wahl.concat(neu); if(spaet)nachher++;
       const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
@@ -115535,13 +116315,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     build(saat); bahnSimAcc=alt.acc;
     boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
-    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+    return {proben,ende:n,t,fenster:boFenster({...boMomente(proben,n,BO_DISZ[disc]),ziel:BO_DISZ[disc].ziel},n,t)};
   }
 
   // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
-  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  // Gezaehlt wird an EINER Stelle: bo.n = ticksSeitReset (anzeigeSechzigstel), egal wer die Ticks ausfuehrt (loop(), ein Sprung, eine Zeremonie).
+  // boHaeltBild (Karte, Vorlauf, Sprung): in diesem Bild gibt loop() den Zeremonien (Bully, ruhiger Aufbau) keine Zeit.
   function boTakt(acc,zugabe){
-    boKnopfPflegen();
+    boKnopfPflegen(); boHaeltBild=false;
     if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
     const anfang=ticksSeitReset===0;
     if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
@@ -115550,6 +116331,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
     }
     const R=bo, rest=acc-zugabe;
+    R.n=ticksSeitReset;
+    boHaeltBild=true;
     if(!R.dreh){
       // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
       if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
@@ -115562,15 +116345,20 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
     const f=F[R.i];
     if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
-    R.n+=Math.floor(acc*60+1e-9);
+    boHaeltBild=false;
     return acc;
+  }
+  // Nach einem Sprung darf keine Zeremonie aus dem uebersprungenen Stueck nachgespielt werden. Jede mit eigenem Zustand haengt hier ihren Haken ein.
+  function boZeremonienVergessen(){
+    if(typeof hkBuVergessen==="function")hkBuVergessen();
+    if(typeof bbRuheVergessen==="function")bbRuheVergessen();
   }
   function boSpringen(f){
     const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
     schnelldurchAktiv=true;
-    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    try{ while(!done&&ticksSeitReset<f.von){ anzeigeSechzigstel(zf); stepFloats(); } R.n=ticksSeitReset; }
     finally{ schnelldurchAktiv=alt; }
-    updateHudFeldspiel(); boAufraeumen();
+    updateHudFeldspiel(); boAufraeumen(); boZeremonienVergessen();
     const s=boStand();
     // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
     let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }
@@ -121911,7 +122699,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const ra=tdmKoerperRolle(e.wer), rz=tdmKoerperRolle(e.ziel);
     if(ra==null)return;
     const treffer=e.typ!=="daneben";
+    klangAngriff(A.n,tdmKoerperFern(ra));
     if(tdmKoerperFern(ra)){
+      if(treffer)klangEinschlag(A.n,Z.n,true,TDM_FLUG_MS);
       const vfx=tdmVfxFuer(A,ra);
       tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
       if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
@@ -121919,9 +122709,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
+      klangEinschlag(A.n,Z.n,false,70);
       const d=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#ffffff", treffer:true, schwach:e.typ==="schwachstelle"});
       tdmKoerperFx[tdmKoerperFx.length-1].ab+=70;
     }else if(rz==="nahkampf"||rz==="assassine"){   // Fehlschlag gegen einen Nahkaempfer: Block
+      klangParade(70);
       tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"block", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:520, farbe:"#cfe3ff"});
       Z.lunge=Math.max(Z.lunge||0,0.12);
     }
@@ -122034,6 +122826,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     H.lunge=Math.max(H.lunge||0,0.1);
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
+    klangHeil();
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
     feedEreignis(H.side,H.n+" heilt "+P.n+".");
     tdmPersWort(H,"heilen");
@@ -122047,6 +122840,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
+    klangParade(120);
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
     feedEreignis(D.side,D.n+" fängt den Schlag von "+T.n+" für "+W.n+" ab.");
     tdmPersWort(D,"abfang");
@@ -122473,7 +123267,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "atem": { const Z=U_(e.wer); if(Z){ Z.hp=Math.max(1,Math.round(Z.max*0.02));
         if(!still){ schwebe({x:Z.x,y:Z.y-40,txt:"letzter Atem",life:1.1,crit:true});
           feedEreignis(Z.side,Z.n+" bleibt mit letzter Kraft stehen."); } } break; }
-      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
+      case "ko": { const Z=U_(e.ziel); if(Z&&!Z.down){ if(!still)blutTod(U_(e.wer),Z); if(!still)sfx(disc,"ausschaltung"); tdmReplayKo(Z,U_(e.wer),still,tdmReplay.respawn?(tdmRespRueckEreignis(tdmReplay,e.ziel,takt)?+(tdmReplay.g.gefecht.regel.rueck*tdmReplay.g.gefecht.regel.taktWand).toFixed(1):null):undefined); tdmRespWartet(Z,e.ziel,takt); } break; }
       // FORMAT "RESPAWN" (P7): Rueckkehr am eigenen Tor mit vollem Leben und 1,5 s Schutz; das Ende des Schutzes; Schlussphase und Verlaengerung als Meldung (Banner im HUD).
       case "rueckkehr": { const Z=U_(e.wer); if(Z){ tdmRespZurueck(Z,e,takt,still); } break; }
       case "schutz-ende": { const Z=U_(e.wer); if(Z)Z.invuln=0; break; }
@@ -132000,8 +132794,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlen Punkte (Tennis) bzw. Treffer (Fechten) aller Plaetze/Bahnen.
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
+      const nachlese=buehneNachlese();   // Verletzung als Moment (44-12), vor dem Zurueckstellen lesen
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore};
+      const r={disziplin:bd, seiten, boxscore};
+      if(nachlese.verletzungen)r.verletzungen=nachlese.verletzungen;
+      return r;
     },
     // EIN-MASS-SONDE (0b, 28.11., tests/wertung-ein-mass.test.ts): spielt ein Duell GENAU wie spieleBuehneDuell() (gleicher
     // bau(), gleiche Schrittweite, kein stumm-Wechsel -- also dieselben rr()-Ziehungen) und liest dabei rein lesend alle 30

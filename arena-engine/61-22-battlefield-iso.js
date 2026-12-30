@@ -517,7 +517,9 @@
     }
   }
   // Geschosse und Treffereffekte (nach den Figuren)
+  let bfiTonT=null, bfiTonPlan=null;
   function bfiWirkungen(kr,liste,plan){
+    const vorT=bfiTonPlan===plan?bfiTonT:null; bfiTonPlan=plan; bfiTonT=t;
     const je=new Map(liste.map(e=>[e.u.bfIdx,e])), brust=26*kr.fig;
     for(const p of plan.liste){
       const e=p.e;
@@ -527,6 +529,9 @@
         const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
         const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
         const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
+        const fern=!bfiNah(A.u);   // Ton: Angriff beim Abschuss bzw. Ausholen, Einschlag beim sichtbaren Treffer
+        if(tkKante(vorT,t,p.t-(fern?vor:0.15)))klangAngriff(A.u.n,fern);
+        if(!daneben&&tkKante(vorT,t,p.t))klangEinschlag(A.u.n,Z.u.n,fern);
         if(!bfiNah(A.u)&&!A.u.down&&t<=p.t+(daneben?0.14:0)){
           const q=Math.min(1.35,(t-(p.t-vor))/vor), x=a[0]+(zx-a[0])*q, y=a[1]-brust+(zy-(a[1]-brust))*q-Math.sin(Math.min(1,q)*Math.PI)*14;
           const w=Math.atan2(zy-(a[1]-brust)-Math.cos(Math.min(1,q)*Math.PI)*40,zx-a[0]), art=bfiGeschoss(A.u), c=kampfSeitenFarbe(A.u.side);

@@ -73,6 +73,7 @@
       const r=u.runden[u.aktuell];
       if(BB().heben)hebenEnthuellungMerken(u,r);
       if(BB().gauntlet)gauntletEnthuellungMerken(u,r);
+      if(BB().fechten)fechtVmEnthuellen(r);   // 44-12: Verletzung als Moment
       // GEWICHTHEBEN ZAEHLT NICHT AUF. `summe` ist dort der fertige Zweikampf (bestes
       // Reissen plus bestes Stossen, s. baueHebenDuelle) — die Summe der sechs Versuche
       // waere eine Zahl, die es im Sport nicht gibt, und sie wuerde einen Heber belohnen,

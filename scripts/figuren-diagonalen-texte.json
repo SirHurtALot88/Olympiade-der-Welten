@@ -358,5 +358,1281 @@
    "text": "staggers, the blue emblem flickers out, she sinks to her knees and topples onto her back, lying still",
    "nord": "staggers, sinks to her knees and topples forward away from the camera, lying still, plain dark coat seen from behind, nothing glows"
   }
+ },
+ "lumen-serene": {
+  "subjekt": "a woman with short dark hair and large cream feathered angel wings, wearing a flowing light cream robe dress",
+  "subjekt_ruecken": "a woman with short dark hair seen from directly behind: two large cream feathered angel wings and the back of a flowing light cream robe dress",
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty.",
+   "nord": "jolts forward away from the camera as if struck in the back, her wings jolting, then steadies into the starting pose. Only the figure moves, the air around it stays empty."
+  },
+  "tod": {
+   "text": "is struck down, staggers, sinks and collapses to the ground onto her side, her wings folding over her, and lies completely still. Only the figure moves, the air around it stays empty.",
+   "nord": "is struck down, staggers, sinks to her knees and falls forward away from the camera face down, her wings spreading limp on the ground, and lies completely still. Only the figure moves, the air around it stays empty."
+  }
+ },
+ "nebrauk": {
+  "subjekt": "A giant black armored serpent dragon with no legs, spiked scales, rearing up with jaws open, full body pixel art character",
+  "subjekt_ruecken": "seen from directly behind: A giant black armored serpent dragon with no legs, spiked scales, rearing up with jaws open, full body pixel art character",
+  "angriff": {
+   "text": "rears its head back and strikes forward with its gaping toothy maw in a snapping bite, then coils back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rears its head back and strikes forward with its gaping toothy maw in a snapping bite, then coils back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, its head drops, the long coiled body slumps flat to the ground and goes still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, its head drops, the long coiled body slumps flat to the ground and goes still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "glockenfresser": {
+  "subjekt": "Glockenfresser, a Tank of race Human, archetype Apparition/Guardian/Cleric",
+  "subjekt_ruecken": "seen from directly behind: Glockenfresser, a Tank of race Human, archetype Apparition/Guardian/Cleric",
+  "angriff": {
+   "text": "winds up and slams both huge stone fists forward in a crouching heavy smash. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: winds up and slams both huge stone fists forward in a crouching heavy smash. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down and slumps forward flat onto the ground in a spreading pool of blood. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down and slumps forward flat onto the ground in a spreading pool of blood. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "umbra": {
+  "subjekt": "A dark gunslinger assassin in a deep black hood that shadows his face. His face is a dark gunmetal-grey metal skull-shaped face plate, the same dark color as the hood, with two angular glowing red eye slits and a short pointed dark jaw; NO white, NO plague doctor mask, NO bird beak, NO long nose. He",
+  "subjekt_ruecken": "seen from directly behind: A dark gunslinger assassin in a deep black hood that shadows his face. His face is a dark gunmetal-grey metal skull-shaped face plate, the same dark color as the hood, with two angular glowing red eye slits and a short pointed dark jaw; NO white, NO plague doctor mask, NO ",
+  "angriff": {
+   "text": "raises the pistol and fires one shot forward with a red muzzle flash, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises the pistol and fires one shot forward with a red muzzle flash, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if struck in the back, the tattered coat whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the tattered coat whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down and sinks into the ground until only his hooded head and hands remain, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down and sinks into the ground until only his hooded head and hands remain, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "voryne-darkclaw": {
+  "subjekt": "Voryne Darkclaw, a Berserker of race Demon, archetype Warrior/Destroyer",
+  "subjekt_ruecken": "seen from directly behind: Voryne Darkclaw, a Berserker of race Demon, archetype Warrior/Destroyer",
+  "angriff": {
+   "text": "swings the flaming dark axe in a wide horizontal sweep with a trail of fire, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: swings the flaming dark axe in a wide horizontal sweep with a trail of fire, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "knoedelsohn": {
+  "subjekt": "Knoedelsohn, a Sprinter of race Dragon, archetype Jungle/Scout",
+  "subjekt_ruecken": "seen from directly behind: Knoedelsohn, a Sprinter of race Dragon, archetype Jungle/Scout",
+  "angriff": {
+   "text": "rears its head back and spits a burst of green acid fire forward from its snout, wings flapping once, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rears its head back and spits a burst of green acid fire forward from its snout, wings flapping once, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "knisterl": {
+  "subjekt": "Knisterl, a Sprinter of race Plant, archetype Drainer/Undead/Isolated",
+  "subjekt_ruecken": "seen from directly behind: Knisterl, a Sprinter of race Plant, archetype Drainer/Undead/Isolated",
+  "angriff": {
+   "text": "flutters forward and flings a burst of glowing orange fire sparks from its hands, then flutters back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flutters forward and flings a burst of glowing orange fire sparks from its hands, then flutters back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, its wings crumple for a moment, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, its wings crumple for a moment, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its wings stop buzzing, it drops forward face down and its body crackles into glowing orange embers that fade, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its wings stop buzzing, it drops forward face down and its body crackles into glowing orange embers that fade, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "nemenlirea": {
+  "subjekt": "a slim dark violet creature with a pale bone-white face and two large curled black ram horns",
+  "subjekt_ruecken": "seen from directly behind: a slim dark violet creature with a pale bone-white face and two large curled black ram horns",
+  "angriff": {
+   "text": "lunges and rakes forward with both clawed hands in a double slash, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges and rakes forward with both clawed hands in a double slash, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "othrama": {
+  "subjekt": "a black insectoid creature with a glossy black chitin exoskeleton, a small insect head with large glowing green compound eyes and two long thin antennae, a pair of long translucent veined insect wings on its back, a thin segmented body with a small glowing green spot on the chest, long spindly limbs",
+  "subjekt_ruecken": "seen from directly behind: a black insectoid creature with a glossy black chitin exoskeleton, a small insect head with large glowing green compound eyes and two long thin antennae, a pair of long translucent veined insect wings on its back, a thin segmented body with a small glowing green spot on th",
+  "angriff": {
+   "text": "leaps up with beating wings and slashes forward with its clawed forelegs, then lands. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: leaps up with beating wings and slashes forward with its clawed forelegs, then lands. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its wings crumple, it is knocked off its feet and lies flat on the ground, lifeless. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its wings crumple, it is knocked off its feet and lies flat on the ground, lifeless. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "scavenger": {
+  "subjekt": "a huge bulky brute in a spiked iron helmet and scrap armor with a bare belly, holding a heavy sledgehammer",
+  "subjekt_ruecken": "seen from directly behind: a huge bulky brute in a spiked iron helmet and scrap armor with a bare belly, holding a heavy sledgehammer",
+  "angriff": {
+   "text": "raises the scrap sledgehammer overhead with both hands and slams it down with a heavy crushing blow, then drags it back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises the scrap sledgehammer overhead with both hands and slams it down with a heavy crushing blow, then drags it back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "riley-le-rouge": {
+  "subjekt": "A slim athletic young woman with long wavy blonde hair and a confident face. She wears ornate polished bronze-gold plate armor: a sculpted breastplate, large layered shoulder pauldrons and bracers, a bare midriff, a bronze armored skirt and dark leggings with bronze greaves. She holds a long curved ",
+  "subjekt_ruecken": "seen from directly behind: A slim athletic young woman with long wavy blonde hair and a confident face. She wears ornate polished bronze-gold plate armor: a sculpted breastplate, large layered shoulder pauldrons and bracers, a bare midriff, a bronze armored skirt and dark leggings with bronze greave",
+  "angriff": {
+   "text": "spins and slashes the curved sword in a wide white arc, then returns to guard. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: spins and slashes the curved sword in a wide white arc, then returns to guard. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if shoved hard in the back, flinches, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "falls to her knees, then collapses onto the ground with her sword beside her, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: falls to her knees, then collapses onto the ground with her sword beside her, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "phantomblade": {
+  "subjekt": "A slim young woman with short messy white hair, a black blindfold band across her eyes, a fitted black leather jacket and black leather pants, fingerless black gloves. She holds a short curved knife in each hand. Lean and agile",
+  "subjekt_ruecken": "seen from directly behind: A slim young woman with short messy white hair, a black blindfold band across her eyes, a fitted black leather jacket and black leather pants, fingerless black gloves. She holds a short curved knife in each hand. Lean and agile",
+  "angriff": {
+   "text": "slashes with both short blades in one fast wide silver arc, then returns to guard. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: slashes with both short blades in one fast wide silver arc, then returns to guard. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "drops both knives and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: drops both knives and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "nytharos": {
+  "subjekt": "Nytharos, a Berserker, archetype Beast/Jungle. A massive venomous cobra serpent creature with no limbs, a long scaled dark green and black body, a flared hood, and glowing green eyes. Full body pixel art character, coiled in a ready stance",
+  "subjekt_ruecken": "seen from directly behind: Nytharos, a Berserker, archetype Beast/Jungle. A massive venomous cobra serpent creature with no limbs, a long scaled dark green and black body, a flared hood, and glowing green eyes. Full body pixel art character, coiled in a ready stance",
+  "angriff": {
+   "text": "lunges forward and swings a heavy strike at an enemy in front, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward and swings a heavy strike at an enemy in front, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, its coils jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, no arms. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, its coils jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, no arms. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its hood folds, it slumps forward and its coils go limp in a heap, head face down, green blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its hood folds, it slumps forward and its coils go limp in a heap, head face down, green blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "jolia-noireclair": {
+  "subjekt": "Slender female black lizard warrior with a long crocodile-like black scaled head, glowing amber eyes and a row of sharp black spikes running down her head and back, wearing dark glossy black plate armor, holding two long straight dark steel swords, one in each hand. A large chocolate eclair pastry, ",
+  "subjekt_ruecken": "seen from directly behind: Slender female black lizard warrior with a long crocodile-like black scaled head, glowing amber eyes and a row of sharp black spikes running down her head and back, wearing dark glossy black plate armor, holding two long straight dark steel swords, one in each hand. A larg",
+  "angriff": {
+   "text": "slashes with both thin black blades in a fast dark sweeping cut, then returns to stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: slashes with both thin black blades in a fast dark sweeping cut, then returns to stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is run through by a blade, drops both swords, falls to her knees and collapses face down onto the eclair on her belt, crushing it, black cream and bright green lizard slime splatter into a dark green pool around her, she lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "kyori": {
+  "subjekt": "An anthropomorphic orca creature with a long finned tail instead of legs, standing upright, wielding a katana, full body pixel art character",
+  "subjekt_ruecken": "seen from directly behind: An anthropomorphic orca creature with a long finned tail instead of legs, standing upright, wielding a katana, full body pixel art character",
+  "angriff": {
+   "text": "draws the katana in one fluid motion and slashes diagonally across in a swift swordsman's cut, tail bracing, then sheathes back to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: draws the katana in one fluid motion and slashes diagonally across in a swift swordsman's cut, tail bracing, then sheathes back to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, his tail jerks, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, the lower body is a tail. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, his tail jerks, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs, the lower body is a tail. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "crumbsage": {
+  "subjekt": "a magical golem made entirely of golden-brown chocolate chip cookies, a big round cookie for a head with two glowing white eyes, a body of stacked cookies, arms and hands made of small linked cookies, the lower body tapering into a swirl of stacked cookies that floats above the ground, small glowing",
+  "subjekt_ruecken": "seen from directly behind: a magical golem made entirely of golden-brown chocolate chip cookies, a big round cookie for a head with two glowing white eyes, a body of stacked cookies, arms and hands made of small linked cookies, the lower body tapering into a swirl of stacked cookies that floats abov",
+  "angriff": {
+   "text": "raises its arms and conjures spinning cookies that burst into cyan swirls close around it. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises its arms and conjures spinning cookies that burst into cyan swirls close around it. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the blue glow dies, it cracks apart and crumbles forward into a heap of broken cookies and crumbs, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the blue glow dies, it cracks apart and crumbles forward into a heap of broken cookies and crumbs, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "ashanti": {
+  "subjekt": "A blonde elf archer wearing a fitted dark leather vest top and dark leather pants, a wide belt, carrying a wooden bow",
+  "subjekt_ruecken": "seen from directly behind: A blonde elf archer wearing a fitted dark leather vest top and dark leather pants, a wide belt, carrying a wooden bow",
+  "angriff": {
+   "text": "draws the recurve bow, aims and looses an arrow forward with a sharp snap of the string, then lowers the bow. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: draws the recurve bow, aims and looses an arrow forward with a sharp snap of the string, then lowers the bow. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: an arrow hits her, she staggers, her hand drops from the bow and she sinks to her knees, then falls onto her side while green forest leaves drift down and settle over her, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "webweaver": {
+  "subjekt": "Webweaver, a Overseer of race Construct, archetype Beast/Warlock",
+  "subjekt_ruecken": "seen from directly behind: Webweaver, a Overseer of race Construct, archetype Beast/Warlock",
+  "angriff": {
+   "text": "raises its spider legs and releases a glowing pale blue beam of magic from its hands. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises its spider legs and releases a glowing pale blue beam of magic from its hands. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its spider legs buckle and fold and it sinks to the ground, the glow fading out. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its spider legs buckle and fold and it sinks to the ground, the glow fading out. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "cadrael": {
+  "subjekt": "A slender angel woman with long flowing golden-strawberry hair, a small gold tiara and large white feathered angel wings, wearing golden armored bikini top and bottom, tall golden armored greaves, and long sheer pale gold veils flowing around her. She holds a long golden spear-staff with a glowing f",
+  "subjekt_ruecken": "seen from directly behind: A slender angel woman with long flowing golden-strawberry hair, a small gold tiara and large white feathered angel wings, wearing golden armored bikini top and bottom, tall golden armored greaves, and long sheer pale gold veils flowing around her. She holds a long golden s",
+  "angriff": {
+   "text": "sweeps her hand and hurls a small burst of orange flame forward, wings flaring. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sweeps her hand and hurls a small burst of orange flame forward, wings flaring. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the flame on her spear goes out, her wings droop and fold, she sinks forward face down, golden light pours from her back instead of blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the flame on her spear goes out, her wings droop and fold, she sinks forward face down, golden light pours from her back instead of blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "nula": {
+  "subjekt": "A heavyset, plump, clearly overweight woman with a wide round body, big soft belly, broad hips, thick arms and thick legs, a round chubby face with a double chin, messy shoulder-length dark hair with two small curved dark horns, round glasses, wearing a loose baggy dark grey sweater and dark sweatpa",
+  "subjekt_ruecken": "seen from directly behind: A heavyset, plump, clearly overweight woman with a wide round body, big soft belly, broad hips, thick arms and thick legs, a round chubby face with a double chin, messy shoulder-length dark hair with two small curved dark horns, round glasses, wearing a loose baggy dark gr",
+  "angriff": {
+   "text": "clutches her cup while a dark shadow monster with many eyes and teeth rises around her, then fades. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: clutches her cup while a dark shadow monster with many eyes and teeth rises around her, then fades. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "a black shadow with many eyes swallows her and she sinks under it, only her hands remain. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: a black shadow with many eyes swallows her and she sinks under it, only her hands remain. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "yinen": {
+  "subjekt": "a slim assassin in a black hood and face mask and black leather clothes with curved daggers",
+  "subjekt_ruecken": "seen from directly behind: a slim assassin in a black hood and face mask and black leather clothes with curved daggers",
+  "angriff": {
+   "text": "dashes forward and slashes with both curved daggers in a crossing cut, then returns to a low crouch. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: dashes forward and slashes with both curved daggers in a crossing cut, then returns to a low crouch. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if struck in the back, the dark cloth whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the dark cloth whipping, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "wingless": {
+  "subjekt": "A slender elf sorceress with very long flowing silver-white hair and bright blue eyes, wearing ornate spiky dark navy and black armor with glowing blue accents and a long dark skirt. She holds an open spellbook burning with blue flames in one hand and a swirling glowing blue magic orb above the othe",
+  "subjekt_ruecken": "seen from directly behind: A slender elf sorceress with very long flowing silver-white hair and bright blue eyes, wearing ornate spiky dark navy and black armor with glowing blue accents and a long dark skirt. She holds an open spellbook burning with blue flames in one hand and a swirling glowing bl",
+  "angriff": {
+   "text": "raises her hand and hurls a blue flame bolt forward, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises her hand and hurls a blue flame bolt forward, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the blue flames go out, she sinks forward onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the blue flames go out, she sinks forward onto her stomach, face down, silver hair spread out, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "hegrun": {
+  "subjekt": "a woman with very long golden hair in a long flowing cream and gold gown",
+  "subjekt_ruecken": "seen from directly behind: a woman with very long golden hair in a long flowing cream and gold gown",
+  "angriff": {
+   "text": "raises one hand and her small golden dragon familiar darts forward spitting a burst of golden flame, then flutters back to her shoulder. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises one hand and her small golden dragon familiar darts forward spitting a burst of golden flame, then flutters back to her shoulder. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "she faints, falls forward, face down, the long cream gown spreading around her, a few golden sparks drifting up, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: she faints, falls forward, face down, the long cream gown spreading around her, a few golden sparks drifting up, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "lilly": {
+  "subjekt": "A fierce woman with long dark brown hair with a red streak, a black eyepatch over one eye and tanned skin, wearing a fitted dark brown leather corset bodice with straps, black leather arm bands and bracers, dark trousers and boots. She holds a long bloody dagger in one hand",
+  "subjekt_ruecken": "seen from directly behind: A fierce woman with long dark brown hair with a red streak, a black eyepatch over one eye and tanned skin, wearing a fitted dark brown leather corset bodice with straps, black leather arm bands and bracers, dark trousers and boots. She holds a long bloody dagger in one han",
+  "angriff": {
+   "text": "draws her dagger, steps forward and slashes in a fast arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: draws her dagger, steps forward and slashes in a fast arc at an enemy in front, then returns to the starting pose. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is stabbed in the back, drops her dagger and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is stabbed in the back, drops her dagger and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "matcha": {
+  "subjekt": "a plump elderly elf woman with green leafy hair and a long dark green robe, holding a wooden staff and a tea cup",
+  "subjekt_ruecken": "seen from directly behind: a plump elderly elf woman with green leafy hair and a long dark green robe, holding a wooden staff and a tea cup",
+  "angriff": {
+   "text": "lifts the wooden staff and releases a burst of glowing green leaves forward, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lifts the wooden staff and releases a burst of glowing green leaves forward, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "clara": {
+  "subjekt": "A glamorous woman with very long flowing platinum-blonde hair and an ornate tall golden crown with a blue gem, gold jewelry and armbands, wearing a flowing sheer white and blue silk draped gown with gold chains. Swirling glowing blue magic energy floats around her raised hand",
+  "subjekt_ruecken": "seen from directly behind: A glamorous woman with very long flowing platinum-blonde hair and an ornate tall golden crown with a blue gem, gold jewelry and armbands, wearing a flowing sheer white and blue silk draped gown with gold chains. Swirling glowing blue magic energy floats around her raised h",
+  "angriff": {
+   "text": "gathers a ball of blue light in her raised hand and releases it in a bright star burst. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: gathers a ball of blue light in her raised hand and releases it in a bright star burst. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sways and collapses to the ground, her long hair and dress spreading around her, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sways and collapses to the ground, her long hair and dress spreading around her, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "ciacia": {
+  "subjekt": "a sleek robotic panther on four legs made of dark bronze and black metal armor plates, glowing cyan lights at its joints, glowing amber-cyan eyes in a mechanical big-cat head, powerful clawed metal paws and a long curved segmented metal tail. It stands and runs on all four legs like a big cat. No ri",
+  "subjekt_ruecken": "seen from directly behind: a sleek robotic panther on four legs made of dark bronze and black metal armor plates, glowing cyan lights at its joints, glowing amber-cyan eyes in a mechanical big-cat head, powerful clawed metal paws and a long curved segmented metal tail. It stands and runs on all four",
+  "angriff": {
+   "text": "crouches and pounces forward with a cyan claw swipe, then lands on all four legs. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: crouches and pounces forward with a cyan claw swipe, then lands on all four legs. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sparks, its legs give way and it collapses on its side, lights going out. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sparks, its legs give way and it collapses on its side, lights going out. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "lord-amaranth": {
+  "subjekt": "an undead nobleman with pale grey-green skin, sunken eyes, auburn hair and a dark red velvet coat",
+  "subjekt_ruecken": "seen from directly behind: an undead nobleman with pale grey-green skin, sunken eyes, auburn hair and a dark red velvet coat",
+  "angriff": {
+   "text": "sweeps his arm overhead casting a whirl of dark red rose petals that swirl close around him, the motion stays close around him , then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sweeps his arm overhead casting a whirl of dark red rose petals that swirl close around him, the motion stays close around him , then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "rose petals wilt and fall from him as he crumples forward onto his stomach, face down, black-red ichor, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rose petals wilt and fall from him as he crumples forward onto his stomach, face down, black-red ichor, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "sanctrix": {
+  "subjekt": "A slender cyborg angel woman with long teal-blue hair, a pale face with silver mechanical plates on her cheek and neck, one fully mechanical silver robotic arm and hand, and large white feathered angel wings, wearing a long flowing teal-green and gold gown with a pale cloak and a glowing crystal pen",
+  "subjekt_ruecken": "seen from directly behind: A slender cyborg angel woman with long teal-blue hair, a pale face with silver mechanical plates on her cheek and neck, one fully mechanical silver robotic arm and hand, and large white feathered angel wings, wearing a long flowing teal-green and gold gown with a pale cloa",
+  "angriff": {
+   "text": "thrusts her mechanical arm forward and fires a golden beam of light, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: thrusts her mechanical arm forward and fires a golden beam of light, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if struck in the back, the white wings ruffling, then steadies in the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the white wings ruffling, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "her golden glow fades, her wings droop, she falls forward, face down, white feathers floating down over her, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: her golden glow fades, her wings droop, she falls forward, face down, white feathers floating down over her, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "wu-tang": {
+  "subjekt": "a tall underwater spirit woman whose whole body is made of olive-green and golden kelp and seaweed strands, a serene face with closed eyes, a crown of branching coral antlers on her head and long dark seaweed hair, arms open at her sides, her lower body dissolving into a mass of trailing seaweed ten",
+  "subjekt_ruecken": "seen from directly behind: a tall underwater spirit woman whose whole body is made of olive-green and golden kelp and seaweed strands, a serene face with closed eyes, a crown of branching coral antlers on her head and long dark seaweed hair, arms open at her sides, her lower body dissolving into a m",
+  "angriff": {
+   "text": "spreads her arms as a ring of small glowing green fish swirls around her, then they vanish. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: spreads her arms as a ring of small glowing green fish swirls around her, then they vanish. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "her kelp body wilts and turns brown, she collapses forward into a heap of limp seaweed, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: her kelp body wilts and turns brown, she collapses forward into a heap of limp seaweed, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "elyssa-nightclaw": {
+  "subjekt": "A slender lizard woman with a green scaly reptile head and snout, golden-yellow slit eyes, green scaly skin and a long green lizard tail. She wears a dark brown leather hooded cloak with the hood up, a fitted dark brown leather armored bodice and leather gloves. She holds a long thin dagger in one c",
+  "subjekt_ruecken": "seen from directly behind: A slender lizard woman with a green scaly reptile head and snout, golden-yellow slit eyes, green scaly skin and a long green lizard tail. She wears a dark brown leather hooded cloak with the hood up, a fitted dark brown leather armored bodice and leather gloves. She holds ",
+  "angriff": {
+   "text": "drops into a low crouch and stabs forward with her dagger, then rises. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: drops into a low crouch and stabs forward with her dagger, then rises. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sinks to her knees and collapses flat onto the ground, tail limp. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sinks to her knees and collapses flat onto the ground, tail limp. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "lava-golem": {
+  "subjekt": "a huge dark red horned lava demon golem with glowing orange cracks and small flames on its shoulders",
+  "subjekt_ruecken": "seen from directly behind: a huge dark red horned lava demon golem with glowing orange cracks and small flames on its shoulders",
+  "angriff": {
+   "text": "rears back and slams both massive fists down with a burst of lava and flame, then straightens. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rears back and slams both massive fists down with a burst of lava and flame, then straightens. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "staggers and slumps down into a low heap, its flames dying out. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers and slumps down into a low heap, its flames dying out. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "nefruet-pixelwick": {
+  "subjekt": "a small mummy wrapped in beige bandages, with round black glasses and a brown coat",
+  "subjekt_ruecken": "seen from directly behind: a small mummy wrapped in beige bandages, with round black glasses and a brown coat",
+  "angriff": {
+   "text": "flings a glowing pen forward like a dart with a flash of light, then draws a new one. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flings a glowing pen forward like a dart with a flash of light, then draws a new one. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "burster": {
+  "subjekt": "a muscular red flayed demon with a skull head and long curved bone blades on both forearms",
+  "subjekt_ruecken": "seen from directly behind: a muscular red flayed demon with a skull head and long curved bone blades on both forearms",
+  "angriff": {
+   "text": "lunges forward and slashes with both forearm bone blades in a crossing cut, then recoils. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward and slashes with both forearm bone blades in a crossing cut, then recoils. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "kloeschen": {
+  "subjekt": "a pale fleshy alien grub creature, a fat segmented maggot-like worm body curled up on itself, wrinkled glossy cream-white skin with soft ring segments, a small round head at the front with a tiny sleepy face with closed eyes and a small mouth. No arms, no legs, no hands, no clothes, no hair, no inst",
+  "subjekt_ruecken": "seen from directly behind: a pale fleshy alien grub creature, a fat segmented maggot-like worm body curled up on itself, wrinkled glossy cream-white skin with soft ring segments, a small round head at the front with a tiny sleepy face with closed eyes and a small mouth. No arms, no legs, no hands, n",
+  "angriff": {
+   "text": "rears up its fat body and slams forward with a heavy wobbling headbutt, then curls back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rears up its fat body and slams forward with a heavy wobbling headbutt, then curls back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and squirms backward as if struck, its soft body rippling, then settles back down. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and squirms backward as if struck, its soft body rippling, then settles back down. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: it trembles and curls up tighter, its color fades to grey, then it deflates with a soft sigh like a balloon into a flat pale husk with a small puddle of light green fluid, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "myrkos": {
+  "subjekt": "A gaunt haggard wild-eyed man with a worn leather aviator cap and goggles pushed up on his forehead, a scruffy beard overgrown with green moss and fungus, a ragged dirty grey-brown coat and trousers and a canvas satchel bag. His other arm is a huge mutated mass of slimy grey octopus tentacles that d",
+  "subjekt_ruecken": "seen from directly behind: A gaunt haggard wild-eyed man with a worn leather aviator cap and goggles pushed up on his forehead, a scruffy beard overgrown with green moss and fungus, a ragged dirty grey-brown coat and trousers and a canvas satchel bag. His other arm is a huge mutated mass of slimy gr",
+  "angriff": {
+   "text": "whips the long grey tentacle arm around in a wide lash, leaning on his stick, then pulls it back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: whips the long grey tentacle arm around in a wide lash, leaning on his stick, then pulls it back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, his tentacles twitch, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, his tentacles twitch, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "drops his walking stick and collapses forward onto his stomach, face down, tentacles going limp, a little dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: drops his walking stick and collapses forward onto his stomach, face down, tentacles going limp, a little dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "etwas-m": {
+  "subjekt": "A heavyset stocky man in his forties with short salt-and-pepper grey-black hair and a trimmed beard, wearing a dark robe, holding a lit cigar in one hand and a glass of whiskey in the other",
+  "subjekt_ruecken": "seen from directly behind: A heavyset stocky man in his forties with short salt-and-pepper grey-black hair and a trimmed beard, wearing a dark robe, holding a lit cigar in one hand and a glass of whiskey in the other",
+  "angriff": {
+   "text": "staggers backward and falls onto his seat, dropping the glass. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward and falls onto his seat, dropping the glass. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "clutches his chest, drops the coffee mug, staggers and collapses to the ground, lying still on his back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: clutches his chest, drops the coffee mug, staggers and collapses to the ground, lying still on his back. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "teravolt": {
+  "subjekt": "a dark ghostly horned spirit with a glowing orange core and blue lightning, its lower body a trail of smoke",
+  "subjekt_ruecken": "seen from directly behind: a dark ghostly horned spirit with a glowing orange core and blue lightning, its lower body a trail of smoke",
+  "angriff": {
+   "text": "winds up and lunges forward in a swirl of blue lightning, then reforms. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: winds up and lunges forward in a swirl of blue lightning, then reforms. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "his lightning flickers out and his ghostly body sinks forward into fading dark smoke, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: his lightning flickers out and his ghostly body sinks forward into fading dark smoke, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "liluth": {
+  "subjekt": "A demon woman with large curved horns and dark bat wings, wearing a fitted deep red velvet dress with a plunging neckline and a high leg slit, dark gloves",
+  "subjekt_ruecken": "seen from directly behind: A demon woman with large curved horns and dark bat wings, wearing a fitted deep red velvet dress with a plunging neckline and a high leg slit, dark gloves",
+  "angriff": {
+   "text": "lunges forward and swings a clawed strike at an enemy in front, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward and swings a clawed strike at an enemy in front, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "bloater": {
+  "subjekt": "NOT a normal human: a huge obese undead demon brute with rotting grey-green cracked skin, an enormous swollen round belly that glows bright fiery orange from inside with dark cracks like molten lava, a small bald head with glowing yellow eyes and a gaping screaming mouth, thick heavy arms with clawe",
+  "subjekt_ruecken": "seen from directly behind: NOT a normal human: a huge obese undead demon brute with rotting grey-green cracked skin, an enormous swollen round belly that glows bright fiery orange from inside with dark cracks like molten lava, a small bald head with glowing yellow eyes and a gaping screaming mouth, ",
+  "angriff": {
+   "text": "leans back as its belly flares bright orange and vomits a burst of fire and green gas forward. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: leans back as its belly flares bright orange and vomits a burst of fire and green gas forward. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its glowing belly swells and explodes in a ring of fire, leaving a slumped smoking body. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its glowing belly swells and explodes in a ring of fire, leaving a slumped smoking body. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "verla-compliance": {
+  "subjekt": "A slim pale ghostly woman with silver-white hair in a loose bun and a pale serious face, wearing a long black high-collared Victorian dress with long sleeves. She holds a sheet of paper covered with thick black redaction bars. Her lower dress fades into swirling translucent white ghost mist",
+  "subjekt_ruecken": "seen from directly behind: A slim pale ghostly woman with silver-white hair in a loose bun and a pale serious face, wearing a long black high-collared Victorian dress with long sleeves. She holds a sheet of paper covered with thick black redaction bars. Her lower dress fades into swirling translucen",
+  "angriff": {
+   "text": "raises her paper form and dark shadow ribbons lash out from her dress, then retract. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises her paper form and dark shadow ribbons lash out from her dress, then retract. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "turns pale and transparent and fades away into thin mist until nothing is left. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: turns pale and transparent and fades away into thin mist until nothing is left. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "tidesinger": {
+  "subjekt": "A mermaid woman with NO legs: her lower body is a long teal-blue scaly fish tail with a big tail fin. Long wild silvery-grey hair, a silver crown and pale skin, wearing ornate teal and dark blue scale armor on her chest and arms with fin-like spikes. A swirling spiral of water floats above her raise",
+  "subjekt_ruecken": "seen from directly behind: A mermaid woman with NO legs: her lower body is a long teal-blue scaly fish tail with a big tail fin. Long wild silvery-grey hair, a silver crown and pale skin, wearing ornate teal and dark blue scale armor on her chest and arms with fin-like spikes. A swirling spiral of w",
+  "angriff": {
+   "text": "The mermaid raises her hand, t... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: The mermaid raises her hand, t... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sways and sinks down, lying stretched out on the ground with her tail, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sways and sinks down, lying stretched out on the ground with her tail, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "krag-zul": {
+  "subjekt": "a gigantic crystal golem built entirely from jagged dark grey and black crystal shards and rock, a massive hulking top-heavy body with enormous wide shoulders and huge crystal-shard arms and fists, short thick crystal legs, a small jagged crystal head with glowing purple eyes, glowing violet crystal",
+  "subjekt_ruecken": "seen from directly behind: a gigantic crystal golem built entirely from jagged dark grey and black crystal shards and rock, a massive hulking top-heavy body with enormous wide shoulders and huge crystal-shard arms and fists, short thick crystal legs, a small jagged crystal head with glowing purple e",
+  "angriff": {
+   "text": "raises a crystal arm and smashes the ground, purple crystal spikes bursting up in front. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises a crystal arm and smashes the ground, purple crystal spikes bursting up in front. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its crystal glow goes out and it crumbles into a low pile of dark crystal shards. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its crystal glow goes out and it crumbles into a low pile of dark crystal shards. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "rex": {
+  "subjekt": "Rex, a Warlord of race Construct, archetype Destroyer/Behemoth",
+  "subjekt_ruecken": "seen from directly behind: Rex, a Warlord of race Construct, archetype Destroyer/Behemoth",
+  "angriff": {
+   "text": "rears back and slams both massive clawed fists down with a burst of lava and embers, then straightens up. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: rears back and slams both massive clawed fists down with a burst of lava and embers, then straightens up. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if struck in the back, the orange cracks flaring for a moment, then steadies in the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, the orange cracks flaring for a moment, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its glow dims, the rocky body cracks, it sinks and collapses forward into a smoldering heap of cooling rock with fading embers, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its glow dims, the rocky body cracks, it sinks and collapses forward into a smoldering heap of cooling rock with fading embers, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "razorleaf": {
+  "subjekt": "a plant creature woman made of dry brown twisted vines and thorny leaves",
+  "subjekt_ruecken": "seen from directly behind: a plant creature woman made of dry brown twisted vines and thorny leaves",
+  "angriff": {
+   "text": "whips a long leafy vine around in a wide lash, then draws it back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: whips a long leafy vine around in a wide lash, then draws it back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is cut down and falls onto its side, green sap spilling into a puddle. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is cut down and falls onto its side, green sap spilling into a puddle. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "elea-cinnamora": {
+  "subjekt": "Elea Cinnamora, a Bard of race Elf, archetype Shaman/Druid/Jungle",
+  "subjekt_ruecken": "seen from directly behind: Elea Cinnamora, a Bard of race Elf, archetype Shaman/Druid/Jungle",
+  "angriff": {
+   "text": "gathers blue light in her hands and releases it in a bright star burst, then lowers her hands. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: gathers blue light in her hands and releases it in a bright star burst, then lowers her hands. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: she drops the pinch of cinnamon she holds, a puff of brown cinnamon dust bursts up around her, she sinks to her knees coughing and slumps onto her side, the dust slowly settling over her like sugar powder, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "myrth": {
+  "subjekt": "a pale translucent ghost girl with curly white hair, a big dark bow and a light blue dress, fading into mist",
+  "subjekt_ruecken": "seen from directly behind: a pale translucent ghost girl with curly white hair, a big dark bow and a light blue dress, fading into mist",
+  "angriff": {
+   "text": "lunges forward with a silent shriek as a whirl of playing cards bursts out of her hands, then drifts back to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward with a silent shriek as a whirl of playing cards bursts out of her hands, then drifts back to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, her ghostly wisps scatter, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, her ghostly wisps scatter, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "she fades, her ghostly body dissolves forward into pale blue wisps of smoke and a few falling playing cards, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: she fades, her ghostly body dissolves forward into pale blue wisps of smoke and a few falling playing cards, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "seraph-11": {
+  "subjekt": "a mechanical robot heron bird made of black and dark bronze metal plates, a long S-curved segmented metal neck, a small metal head with a very long sharp pointed metal beak, folded metal wings, a glowing warm orange-amber lantern core shining inside its round chest, two very long thin jointed metal ",
+  "subjekt_ruecken": "seen from directly behind: a mechanical robot heron bird made of black and dark bronze metal plates, a long S-curved segmented metal neck, a small metal head with a very long sharp pointed metal beak, folded metal wings, a glowing warm orange-amber lantern core shining inside its round chest, two ve",
+  "angriff": {
+   "text": "The mechanical heron draws its... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: The mechanical heron draws its... completing the same attack forward, then returning to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, its legs buckle and the whole mechanical heron collapses flat onto the ground on its side, long neck stretched out, orange core going dark, lies completely still. the air around it stays empty.",
+   "nord": "seen from behind, never turns around: is struck down, its legs buckle and the whole mechanical heron collapses flat onto the ground on its side, long neck stretched out, orange core going dark, lies completely still. the air around it stays empty."
+  }
+ },
+ "nelchael": {
+  "subjekt": "A gaunt undead old woman with a withered mummified skull-like face, sunken dark eyes, long thin straggly grey-white hair, shriveled rotten brown skin, and tattered ragged brown robes hanging in strips. She clutches a bundle of dry dead twigs and sticks in her bony hands. Thin, hunched and frail. Tra",
+  "subjekt_ruecken": "seen from directly behind: A gaunt undead old woman with a withered mummified skull-like face, sunken dark eyes, long thin straggly grey-white hair, shriveled rotten brown skin, and tattered ragged brown robes hanging in strips. She clutches a bundle of dry dead twigs and sticks in her bony hands. T",
+  "angriff": {
+   "text": "thrusts her claw of bones forward, raising a burst of dust and pebbles, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: thrusts her claw of bones forward, raising a burst of dust and pebbles, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sinks down and crumbles into a small heap of dry brown dust. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sinks down and crumbles into a small heap of dry brown dust. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "vexon": {
+  "subjekt": "Vexon, a Overseer of race Human, archetype Guardian/Spec Ops/Augmented",
+  "subjekt_ruecken": "seen from directly behind: Vexon, a Overseer of race Human, archetype Guardian/Spec Ops/Augmented",
+  "angriff": {
+   "text": "steps forward and throws a fast straight punch with a blue energy flash, then returns to stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: steps forward and throws a fast straight punch with a blue energy flash, then returns to stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "hartmut": {
+  "subjekt": "a bald elderly man with grey side hair, round glasses and a long brown work apron",
+  "subjekt_ruecken": "seen from directly behind: a bald elderly man with grey side hair, round glasses and a long brown work apron",
+  "angriff": {
+   "text": "swings the heavy wrench forward in a clumsy two-handed whack, then stumbles back to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: swings the heavy wrench forward in a clumsy two-handed whack, then stumbles back to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "mindtamer": {
+  "subjekt": "A thin slender pale grey alien woman, completely bald, whose head is a large transparent glass dome helmet with a visible glowing brain inside it, the brain glowing warm orange at its core. She wears a simple grey sleeveless tank-top bodysuit, bare arms and bare legs, barefoot. Small glowing orange ",
+  "subjekt_ruecken": "seen from directly behind: A thin slender pale grey alien woman, completely bald, whose head is a large transparent glass dome helmet with a visible glowing brain inside it, the brain glowing warm orange at its core. She wears a simple grey sleeveless tank-top bodysuit, bare arms and bare legs, bare",
+  "angriff": {
+   "text": "her brain dome flares orange and crackling orange lightning leaps from her fingers, then fades. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: her brain dome flares orange and crackling orange lightning leaps from her fingers, then fades. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the glowing brain in the dome flickers, the orange sparks go out one by one, a crack runs through the glass and a puff of orange mist escapes, she sinks to her knees and tips over, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "impulse": {
+  "subjekt": "Impulse, a Sprinter of race Construct, archetype Bot/Agent/Trickster",
+  "subjekt_ruecken": "seen from directly behind: Impulse, a Sprinter of race Construct, archetype Bot/Agent/Trickster",
+  "angriff": {
+   "text": "dashes forward and slashes with a glowing orange blade arm in a sweeping cut, then snaps back to stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: dashes forward and slashes with a glowing orange blade arm in a sweeping cut, then snaps back to stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "gralakar": {
+  "subjekt": "NOT a living human: a floating black wraith in long tattered flowing black rags, a skull face with glowing red eyes inside a dark hood, an exposed glowing red ribcage in its chest, long bony arms with long clawed skeletal fingers, and a lower body of tattered rags that trails off into wisps with no ",
+  "subjekt_ruecken": "seen from directly behind: NOT a living human: a floating black wraith in long tattered flowing black rags, a skull face with glowing red eyes inside a dark hood, an exposed glowing red ribcage in its chest, long bony arms with long clawed skeletal fingers, and a lower body of tattered rags that tra",
+  "angriff": {
+   "text": "lunges and rakes forward with a bony claw leaving a red slash, then floats back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges and rakes forward with a bony claw leaving a red slash, then floats back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, its rags flutter and it jerks forward, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, its rags flutter and it jerks forward, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. No legs. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "shrieks silently, its rags unravel and it collapses forward into a heap of black rags that dissolves into dark smoke, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: shrieks silently, its rags unravel and it collapses forward into a heap of black rags that dissolves into dark smoke, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "gary-the-keeper": {
+  "subjekt": "Gary the Keeper, a Hero of race Human, archetype Knight/Guardian",
+  "subjekt_ruecken": "seen from directly behind: Gary the Keeper, a Hero of race Human, archetype Knight/Guardian",
+  "angriff": {
+   "text": "lifts the greatsword with both hands and delivers a heavy overhead chop, then returns to the upright guard pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lifts the greatsword with both hands and delivers a heavy overhead chop, then returns to the upright guard pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, drops the greatsword and falls forward onto his stomach, face down, the blue cape spread over his back, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, drops the greatsword and falls forward onto his stomach, face down, the blue cape spread over his back, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "sweet-dreams": {
+  "subjekt": "Sweet Dreams, a Bard of race Human, archetype Guardian/Apparition",
+  "subjekt_ruecken": "seen from directly behind: Sweet Dreams, a Bard of race Human, archetype Guardian/Apparition",
+  "angriff": {
+   "text": "raises her golden staff and releases a burst of violet dream-magic forward, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises her golden staff and releases a burst of violet dream-magic forward, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "cyra": {
+  "subjekt": "Cyra, a Sprinter of race Human, archetype Agent/Spec Ops/Augmented",
+  "subjekt_ruecken": "seen from directly behind: Cyra, a Sprinter of race Human, archetype Agent/Spec Ops/Augmented",
+  "angriff": {
+   "text": "shoulders the black rifle and fires a short burst forward with muzzle flash, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: shoulders the black rifle and fires a short burst forward with muzzle flash, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is shot in the back, drops the rifle and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is shot in the back, drops the rifle and falls forward onto her stomach, face down, a small pool of dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "sir-ruckus": {
+  "subjekt": "a brown rabbit knight with long ears in silver plate armor with a helmet and a red cape",
+  "subjekt_ruecken": "seen from directly behind: a brown rabbit knight with long ears in silver plate armor with a helmet and a red cape",
+  "angriff": {
+   "text": "leaps forward with his red cape flying and slashes with a short sword, then lands. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: leaps forward with his red cape flying and slashes with a short sword, then lands. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "stumbles and falls flat on his belly, ears drooping, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: stumbles and falls flat on his belly, ears drooping, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "vigil": {
+  "subjekt": "a grey city pigeon bird with grey-white feathers and dark wing bars and pink bird feet, whose head is replaced by a boxy grey metal security surveillance camera with a big black glass lens, black oil dripping from the camera down its neck. It stands on two small bird feet like a real pigeon. No arms",
+  "subjekt_ruecken": "seen from directly behind: a grey city pigeon bird with grey-white feathers and dark wing bars and pink bird feet, whose head is replaced by a boxy grey metal security surveillance camera with a big black glass lens, black oil dripping from the camera down its neck. It stands on two small bird feet ",
+  "angriff": {
+   "text": "spreads its wings and fires a bright white camera flash forward, then folds its wings. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: spreads its wings and fires a bright white camera flash forward, then folds its wings. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "its camera screen cracks and it topples over onto its side, black oil leaking. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: its camera screen cracks and it topples over onto its side, black oil leaking. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "tremble": {
+  "subjekt": "Tremble, a Berserker of race Demon, archetype Maniac/Undead/Servant",
+  "subjekt_ruecken": "seen from directly behind: Tremble, a Berserker of race Demon, archetype Maniac/Undead/Servant",
+  "angriff": {
+   "text": "lunges forward and rakes with long bony claws in a double slash, green light flaring, then recoils. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward and rakes with long bony claws in a double slash, green light flaring, then recoils. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "prinzessin-valeria": {
+  "subjekt": "Prinzessin Valeria, a Bard of race Elf, archetype Ambassador/Royalty/Cleric",
+  "subjekt_ruecken": "seen from directly behind: Prinzessin Valeria, a Bard of race Elf, archetype Ambassador/Royalty/Cleric",
+  "angriff": {
+   "text": "raises the golden staff and releases a burst of white-gold light forward, gown flowing, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises the golden staff and releases a burst of white-gold light forward, gown flowing, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "abu-t": {
+  "subjekt": "a young man with short dark hair in a black tracksuit with white stripes and white sneakers",
+  "subjekt_ruecken": "seen from directly behind: a young man with short dark hair in a black tracksuit with white stripes and white sneakers",
+  "angriff": {
+   "text": "throws a fast one-two boxing punch combination with bare fists, leaning into the strike, then snaps back into his guard stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: throws a fast one-two boxing punch combination with bare fists, leaning into the strike, then snaps back into his guard stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "byrd": {
+  "subjekt": "A tiny short squat stooped old woman whose whole head is a huge shiny purple-red onion bulb with papery peeling skin and a pointed tip, small wrinkled face under it with round dark goggles. She wears colorful bead necklaces, a baggy mustard-yellow knitted cardigan, a long red floral skirt, purple ru",
+  "subjekt_ruecken": "seen from directly behind: A tiny short squat stooped old woman whose whole head is a huge shiny purple-red onion bulb with papery peeling skin and a pointed tip, small wrinkled face under it with round dark goggles. She wears colorful bead necklaces, a baggy mustard-yellow knitted cardigan, a long ",
+  "angriff": {
+   "text": "swings her small broom in a sweeping arc, scattering pink onion peels, then stands still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: swings her small broom in a sweeping arc, scattering pink onion peels, then stands still. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "wobbles, her onion head droops and she topples forward onto her stomach, face down, onion skin flakes scattered, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: wobbles, her onion head droops and she topples forward onto her stomach, face down, onion skin flakes scattered, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "kreischende-kogge": {
+  "subjekt": "a ghostly pirate galleon ship with a dark rotting wooden hull, three masts with tattered black sails, each sail showing a big glowing cyan screaming skull, small glowing orange lanterns and portholes along the hull, and eerie glowing cyan ghost mist swirling around its waterline. No arms, no legs, n",
+  "subjekt_ruecken": "seen from directly behind: a ghostly pirate galleon ship with a dark rotting wooden hull, three masts with tattered black sails, each sail showing a big glowing cyan screaming skull, small glowing orange lanterns and portholes along the hull, and eerie glowing cyan ghost mist swirling around its wat",
+  "angriff": {
+   "text": "the ghost ship shrieks and blasts a cyan beam of ghost fire forward from its skull sail. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the ghost ship shrieks and blasts a cyan beam of ghost fire forward from its skull sail. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the ghost ship sails tear away, the masts topple and it sinks down until it vanishes. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the ghost ship sails tear away, the masts topple and it sinks down until it vanishes. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "zhyrra": {
+  "subjekt": "a translucent pale green ghostly elf woman with a leaf crown, her lower body a wisp of smoke",
+  "subjekt_ruecken": "seen from directly behind: a translucent pale green ghostly elf woman with a leaf crown, her lower body a wisp of smoke",
+  "angriff": {
+   "text": "raises her hand and releases a bright pale green ring of light, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises her hand and releases a bright pale green ring of light, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "her ghostly form shrinks and sinks away into a small fading wisp. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: her ghostly form shrinks and sinks away into a small fading wisp. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "isuzu": {
+  "subjekt": "a woman with very long golden blonde hair and a cream and gold dress",
+  "subjekt_ruecken": "seen from directly behind: a woman with very long golden blonde hair and a cream and gold dress",
+  "angriff": {
+   "text": "stretches out her hand and releases a burst of green thorny vines forward, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: stretches out her hand and releases a burst of green thorny vines forward, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sinks to her knees and lies down on her side, golden hair spread out, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sinks to her knees and lies down on her side, golden hair spread out, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "valara": {
+  "subjekt": "a blue-skinned demon warrior woman with curled horns, dark wings and black armor, holding a glowing blue shield",
+  "subjekt_ruecken": "seen from directly behind: a blue-skinned demon warrior woman with curled horns, dark wings and black armor, holding a glowing blue shield",
+  "angriff": {
+   "text": "thrusts the glowing blue energy shield forward in a blazing bash, wings flaring, then draws it back. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: thrusts the glowing blue energy shield forward in a blazing bash, wings flaring, then draws it back. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "grumpp": {
+  "subjekt": "A large green frog creature standing upright on two legs like a person, full body pixel art character",
+  "subjekt_ruecken": "seen from directly behind: A large green frog creature standing upright on two legs like a person, full body pixel art character",
+  "angriff": {
+   "text": "heaves a big stone block up over its shoulder and smashes it down in front, then straightens. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: heaves a big stone block up over its shoulder and smashes it down in front, then straightens. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, his whole body wobbles, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, his whole body wobbles, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "collapses flat on its belly with legs splayed, eyes closed, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: collapses flat on its belly with legs splayed, eyes closed, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "emphi": {
+  "subjekt": "A dark sorceress woman with very long wild wavy black hair, wearing an ornate black leather gown with a corset bodice, dark lace sleeves and a long flowing skirt with a high slit, dark tattoos on her leg. She holds a tall dark twisted staff topped with a glowing blue crystal in one hand, and crackli",
+  "subjekt_ruecken": "seen from directly behind: A dark sorceress woman with very long wild wavy black hair, wearing an ornate black leather gown with a corset bodice, dark lace sleeves and a long flowing skirt with a high slit, dark tattoos on her leg. She holds a tall dark twisted staff topped with a glowing blue cryst",
+  "angriff": {
+   "text": "sweeps her staff forward as crackling blue lightning whips around her, then returns to stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sweeps her staff forward as crackling blue lightning whips around her, then returns to stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sinks to her knees and collapses into a heap under her long black hair, staff gone. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sinks to her knees and collapses into a heap under her long black hair, staff gone. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "bana": {
+  "subjekt": "A small shy young girl with long straight blonde hair, wearing a huge oversized fluffy bright yellow hoodie with the hood pulled up over her head, both hands hidden in the front pocket, baggy blue jeans and sneakers. Short and small, head bowed, eyes looking down",
+  "subjekt_ruecken": "seen from directly behind: A small shy young girl with long straight blonde hair, wearing a huge oversized fluffy bright yellow hoodie with the hood pulled up over her head, both hands hidden in the front pocket, baggy blue jeans and sneakers. Short and small, head bowed, eyes looking down",
+  "angriff": {
+   "text": "opens her mouth and screams, a yellow sound ring expanding around her, then falls silent. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: opens her mouth and screams, a yellow sound ring expanding around her, then falls silent. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, staggering half a step, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "faints, her knees give way and she tips forward onto her stomach, face down, lying curled in the yellow hoodie, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: faints, her knees give way and she tips forward onto her stomach, face down, lying curled in the yellow hoodie, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "elum-kaa": {
+  "subjekt": "Elum Kaa, a Bard of race Human, archetype Druid/Wayfarer/Servant",
+  "subjekt_ruecken": "seen from directly behind: Elum Kaa, a Bard of race Human, archetype Druid/Wayfarer/Servant",
+  "angriff": {
+   "text": "raises the wooden staff and releases a burst of green leaf light, then lowers it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises the wooden staff and releases a burst of green leaf light, then lowers it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the little birds flutter up and away, his robe sags, he sinks to his knees and lies back, then green moss, tiny sprouts and small white flowers grow out of his robe and spread over him, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "delamare": {
+  "subjekt": "Delamare, a Sprinter of race Aqua, archetype Servant/Ambassador",
+  "subjekt_ruecken": "seen from directly behind: Delamare, a Sprinter of race Aqua, archetype Servant/Ambassador",
+  "angriff": {
+   "text": "whirls around once in a sweeping splash of water with her tentacles, then settles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: whirls around once in a sweeping splash of water with her tentacles, then settles. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "sways and sinks down limp onto her tentacles, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sways and sinks down limp onto her tentacles, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "veza-null": {
+  "subjekt": "Veza-Null, a Overseer of race Human, archetype Agent/Trickster/Assassin",
+  "subjekt_ruecken": "seen from directly behind: Veza-Null, a Overseer of race Human, archetype Agent/Trickster/Assassin",
+  "angriff": {
+   "text": "gathers a small cyan orb at her chest and releases it in a bright white burst, then stands still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: gathers a small cyan orb at her chest and releases it in a bright white burst, then stands still. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "drops to her knees and curls up into a small motionless ball. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: drops to her knees and curls up into a small motionless ball. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "orichalcos": {
+  "subjekt": "A tall mysterious demon warlock whose face is hidden behind a smooth expressionless white mask framed by an ornate golden horned helmet with two pointed horns, under a black hood. He wears long black robes with a deep red sash and red inner robe, engraved bronze bracers, a brown belt and a sword at ",
+  "subjekt_ruecken": "seen from directly behind: A tall mysterious demon warlock whose face is hidden behind a smooth expressionless white mask framed by an ornate golden horned helmet with two pointed horns, under a black hood. He wears long black robes with a deep red sash and red inner robe, engraved bronze bracers, a",
+  "angriff": {
+   "text": "raises both hands as a glowing green magic circle appears and fires a green beam forward. then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: raises both hands as a glowing green magic circle appears and fires a green beam forward. then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "flinches and jerks forward as if shoved hard from behind, shoulders hunching, his robes jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flinches and jerks forward as if shoved hard from behind, shoulders hunching, his robes jerk, then steadies in the starting pose. Pure body motion only: no impact effect, no flash, no slash mark, no red color, no blood, no particles. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the green seal above him cracks, he sinks to his knees and falls forward face down, robes spread, black-red ichor, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the green seal above him cracks, he sinks to his knees and falls forward face down, robes spread, black-red ichor, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "orakelpfropf": {
+  "subjekt": "a very fat round chubby brown tabby house cat with striped fur, a white chest and short stubby legs, a grumpy sleepy face, with a clear transparent plastic cup stuck upside down over its head like a dome helmet. It walks on four short legs like a real cat. No clothes, no hands, no weapons",
+  "subjekt_ruecken": "seen from directly behind: a very fat round chubby brown tabby house cat with striped fur, a white chest and short stubby legs, a grumpy sleepy face, with a clear transparent plastic cup stuck upside down over its head like a dome helmet. It walks on four short legs like a real cat. No clothes, no h",
+  "angriff": {
+   "text": "crouches and pounces forward with a swipe of its paw, the glass jar wobbling, then sits again. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: crouches and pounces forward with a swipe of its paw, the glass jar wobbling, then sits again. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils sharply as if struck by a heavy hit, flinching, then steadies into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "flops over forward, sprawled flat on its belly, the plastic cup tipping off its head, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: flops over forward, sprawled flat on its belly, the plastic cup tipping off its head, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "untaught-scribe": {
+  "subjekt": "Untaught Scribe, a Mage of race Human, archetype Mage/Isolated",
+  "subjekt_ruecken": "seen from directly behind: Untaught Scribe, a Mage of race Human, archetype Mage/Isolated",
+  "angriff": {
+   "text": "opens her glowing spellbook wide and releases a burst of golden light from its pages forward, then closes it. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: opens her glowing spellbook wide and releases a burst of golden light from its pages forward, then closes it. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "hunches forward and sways, knees buckling for a moment, her hair flies, then straightens back into the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: hunches forward and sways, knees buckling for a moment, her hair flies, then straightens back into the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "the golden glow fades, she drops the spellbook and falls forward onto her stomach, face down, blonde hair spread over the green dress, no blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: the golden glow fades, she drops the spellbook and falls forward onto her stomach, face down, blonde hair spread over the green dress, no blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "hyperion": {
+  "subjekt": "Hyperion, a Overseer of race Human, archetype Agent/Augmented",
+  "subjekt_ruecken": "seen from directly behind: Hyperion, a Overseer of race Human, archetype Agent/Augmented",
+  "angriff": {
+   "text": "sweeps one hand forward projecting a glowing blue holographic ring blast, then returns to her stance. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: sweeps one hand forward projecting a glowing blue holographic ring blast, then returns to her stance. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: recoils backward sharply as if struck by a heavy hit, flinching, then steadies. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "his blue lines flicker out, he falls forward onto his stomach, face down, sparks from his suit, a little dark red blood, lies still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: his blue lines flicker out, he falls forward onto his stomach, face down, sparks from his suit, a little dark red blood, lies still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "harbinger": {
+  "subjekt": "Harbinger, a Rogue of race Construct, archetype Maniac/Knight/Bot",
+  "subjekt_ruecken": "seen from directly behind: Harbinger, a Rogue of race Construct, archetype Maniac/Knight/Bot",
+  "angriff": {
+   "text": "lunges forward and slashes with the glowing blue energy blade in a sweeping cut, then returns to the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: lunges forward and slashes with the glowing blue energy blade in a sweeping cut, then returns to the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: staggers backward as if shoved hard by a heavy blow, flinching, then steadies. Only a small white impact flash, nothing else flies off. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: is struck down, staggers, collapses to the ground and dies, lying still. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "lys-puppenkopf": {
+  "subjekt": "A small eerie living doll girl with pale porcelain skin, big dark sad glassy eyes with tear streaks on her cheeks and long straight brown hair, wearing a blue-grey dress with a white collar, white stockings and black shoes. Small and child-sized",
+  "subjekt_ruecken": "seen from directly behind: A small eerie living doll girl with pale porcelain skin, big dark sad glassy eyes with tear streaks on her cheeks and long straight brown hair, wearing a blue-grey dress with a white collar, white stockings and black shoes. Small and child-sized",
+  "angriff": {
+   "text": "a giant cracked crying porcelain doll head appears around her and splashes blue tears, then fades. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: a giant cracked crying porcelain doll head appears around her and splashes blue tears, then fades. the air around it stays empty, no other character in the picture."
+  },
+  "treffer": {
+   "text": "jolts forward as if struck in the back, her long hair swinging, then steadies in the starting pose. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: jolts forward as if struck in the back, her long hair swinging, then steadies in the starting pose. the air around it stays empty, no other character in the picture."
+  },
+  "tod": {
+   "text": "a giant crying porcelain doll head appears behind her as she sinks down and lies still in blue tears. the air around it stays empty, no other character in the picture.",
+   "nord": "seen from behind, never turns around, face never visible: a giant crying porcelain doll head appears behind her as she sinks down and lies still in blue tears. the air around it stays empty, no other character in the picture."
+  }
+ },
+ "__schiri-brando-bizeps": {
+  "subjekt": "Brando Bizeps, a Referee of race Human, archetype Showman. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and thick arms, hands down at his sides, fists relaxed. He wears only a black and white striped armband on hi",
+  "subjekt_ruecken": "seen from directly behind: Brando Bizeps, a Referee of race Human, archetype Showman. A very muscular shirtless adult man with short slicked-back dark hair, a square chiseled jaw and a confident grin. Bare broad chest and thick arms, hands down at his sides, fists relaxed. He wears only a black and ",
+  "walk": {
+   "text": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+   "nord": "walks away from the camera with a steady stride, seen from behind, arms swinging naturally, then returns to the starting pose"
+  }
+ },
+ "__schiri-okto-binde": {
+  "subjekt": "Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical black and white stripes, a",
+  "subjekt_ruecken": "seen from directly behind: Okto Binde, a Referee of race Half-giant, archetype Blind. A huge broad bald adult man with pale blue-grey skin, a lumpy head and stubbled jaw. A wide white cloth blindfold is wrapped around his head over BOTH eyes. He wears a short-sleeved referee shirt with bold vertical",
+  "walk": {
+   "text": "walks forward with a steady stride, arms swinging naturally, then returns to the starting pose",
+   "nord": "walks away from the camera with a steady stride, seen from behind, arms swinging naturally, then returns to the starting pose"
+  }
  }
 }

@@ -39,7 +39,7 @@ try {
   await tab.click();
   await page.waitForFunction(() => window.__arena && window.__arena.setDisc && window.__arena.kaderSetzen, null, { timeout: 180000 });
   await page.waitForTimeout(1500);
-  await page.evaluate((fam) => { const a = window.__arena; a.kaderSetzen(fam); if (fam.formatByDisciplineId.footballFormat) a.footballFormat(fam.formatByDisciplineId.footballFormat); a.setDisc(fam.disc); if (fam.saat) a.saatQa(fam.saat); if (fam.suche) { const f = []; for (let s = 1; s <= 150 && f.length < 5; s++) { const x = (a.spieleFeldspiel(fam.disc, s).verletzungen || [])[0]; if (x && x.art === "treffer") f.push(s + ":" + x.n + "<" + x.von + " " + Number(x.anteil).toFixed(2) + " " + x.abstandM.toFixed(1)); } console.log("SAAT " + f.join(" | ")); } },
+  await page.evaluate((fam) => { const a = window.__arena; a.kaderSetzen(fam); if (fam.formatByDisciplineId.footballFormat) a.footballFormat(fam.formatByDisciplineId.footballFormat); a.setDisc(fam.disc); if (fam.saat) a.saatQa(fam.saat); if (fam.suche) { const f = []; for (let s = 1; s <= 150 && f.length < 5; s++) { const x = ((fam.disc === "fechten" ? a.spieleBuehneDuell : a.spieleFeldspiel)(fam.disc, s).verletzungen || [])[0]; if (x && x.art === "treffer") f.push(s + ":" + x.n + "<" + x.von + " " + Number(x.anteil).toFixed(2) + " " + (x.abstandM || 0).toFixed(1)); } console.log("SAAT " + f.join(" | ")); } },
     { heim, gast: v.gast, saat: Number(process.env.AV_SAAT || 0), suche: !!process.env.AV_SUCHE, disc: DISC, formatByDisciplineId: FORMAT });
   if (process.env.AV_SUCHE) { await browser.close(); process.exit(0); }
   await sendungsrahmenAus(page, { countdown: true, finale: true, nachlauf: true });

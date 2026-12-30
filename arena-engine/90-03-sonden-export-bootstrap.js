@@ -725,8 +725,11 @@
       const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlen Punkte (Tennis) bzw. Treffer (Fechten) aller Plaetze/Bahnen.
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
+      const nachlese=buehneNachlese();   // Verletzung als Moment (44-12), vor dem Zurueckstellen lesen
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore};
+      const r={disziplin:bd, seiten, boxscore};
+      if(nachlese.verletzungen)r.verletzungen=nachlese.verletzungen;
+      return r;
     },
     // EIN-MASS-SONDE (0b, 28.11., tests/wertung-ein-mass.test.ts): spielt ein Duell GENAU wie spieleBuehneDuell() (gleicher
     // bau(), gleiche Schrittweite, kein stumm-Wechsel -- also dieselben rr()-Ziehungen) und liest dabei rein lesend alle 30

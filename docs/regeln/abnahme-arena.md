@@ -413,6 +413,12 @@ Offen: zurückwerfen ist selten (< 0,5 je Spiel); Spieldauer je Spiel fast immer
 
 **Veraltete Arena-Vorschau wird neu aufgesetzt, der Spieltag haengt nie (20.12., Fund aus der Live-Messung am Abbild „CF new“, Spieltag 11).** Mit dem ersten Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund und tauscht Spieler zwischen den Kadern, waehrend der Vorlauf (Chromium) noch mit dem alten Stand rechnet. Der Eingabe-Hash divergiert, der erzwungene zweite Vorlauf sieht die neuen Kader, die KI-Aufstellungen nennen aber noch Gegangene (`Missing discipline score`, Vorschau `missing_scores`) — frueher endete der Auto-Run dann ohne Buchung und ohne Sperrgrund. Jetzt setzt sich `runLocalMatchdayAutoRun` in diesem Fall bis zu `MAX_NEU_AUFSETZEN` (3) Mal neu auf (KI-Aufstellungsschritt ersetzt veraltete Entwuerfe, danach Vorschau, Vorlauf, Buchen); ist die Grenze erreicht, steht `resolve_status:<status>` als Sperrgrund. Wertung und Eingabe-Hash unveraendert. Test `tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts`. Offen: `kickoffArenaMatchdayApply` (Buchung aus der Buehne) hat dieselbe Ursache, scheitert dort aber laut (`failed`), nicht still.
 
+## Hockey: Bully und Blickrichtung (Chris, 30.12.)
+
+- Wörtlich: „die stehen biem sprungball und bully auch noch falsch da stehen doch immer 2 leute gegenüber“, „der eishockey schläger wird manchmal falsch ru mgehalten“, „ich habe das gefühl du nutzt nur 4 statt 8 richtungen“.
+- Bei jedem Anspiel stehen sich zwei Center Gesicht zu Gesicht gegenüber, die übrigen in ihrer Hälfte; der Puck fällt sichtbar, dann läuft das Spiel. Reine Anzeige (`61-32`, `hkBuTakt`): die Ticks werden angehalten, nicht verändert.
+- Hockey zeichnet acht Richtungen; der Schläger richtet sich immer nach der gezeichneten Richtung.
+
 ## Nur die neuen Fassungen (Chris, 30.12.)
 
 Wörtlich: „bitte keine alten disziplinen mehr verbessern NUR die aus den neuesten mockups!“ und „bitte prüfe wo noch alte visuals für die diszis verwendet werden und deaktiviere diese, NUR die neuen mockups“.
