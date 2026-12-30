@@ -203,6 +203,7 @@
         if(!!a.aktiv!==!!b.aktiv)return a.aktiv?-1:1;
         return (a.bein??0)-(b.bein??0);
       }
+      if(bahnMauersturmAktiv)return msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
       const fa=a.fertig!=null, fb=b.fertig!=null;
       if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
@@ -395,6 +396,8 @@
   // darum IMMER 6:6. Solange `gewertet` false ist, meldet das Rennen nur, DASS es zu Ende
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
+    // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
+    if(bahnMauersturmAktiv)return msTeamstand();
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
     if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();

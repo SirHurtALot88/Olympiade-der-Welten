@@ -21,6 +21,8 @@ Lesart: **Fassung 1** ist Burgsturm mit Seilschaft, **Fassung 2** ist die Boulde
 
 Eine Seilschaft klettert die Burgmauer hoch, die Gegner stehen oben und werfen. Danach wird getauscht. **Es zählen nur Höhenmeter**, und zwar die Höhe, auf der jeder am Ende des Durchgangs hängt. Wer stürzt, verliert Höhe. Ein Treffer bringt den Verteidigern keinen Punkt, er kostet den Kletterer Kraft und Zeit. Kein Nahkampf, keine Fahne, niemand hält ein Gebiet: das ist der Abstand zum Battlefield.
 
+> **Gültig seit 30.12. (Chris):** Jedes Team klettert an **einem Seil**, in **zwei Durchgängen zu höchstens 50 s**, von 2 gegen 2 bis 6 gegen 6. Ablauf und Seil-Tabelle darunter sind der alte Entwurf (Stand der Rechnung: `docs/regeln/abnahme-arena.md`, Mauersturm).
+
 **Ablauf (6 gegen 6).** Jedes Team teilt sich in zwei Seile zu je drei. Vier Durchgänge zu je höchstens 25 Sekunden:
 
 | Durchgang | klettert | verteidigt |

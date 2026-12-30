@@ -391,6 +391,26 @@ laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Absei
 „lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
 `OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
+**Climbing „Mauersturm“ (30.12.): als Rechnung gebaut, im Spiel noch AUS.** Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“, „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“ und
+„mauersturm braucht dann aber gute interaktion zwishcen den spielern, und dass die sich überlegen was könnte man auf den gegner drauf schmeißen oder so sonst wärs auf dauer doch lnagweilig. vllt noch das alle an einem seil bauen?“
+Motor `arena-engine/64-11-climbing-mauersturm-motor.js` (Zahlen in `MS_P_STANDARD`):
+- **Ein Seil je Team**, 2 bis 6 je Seite ohne Sonderfälle: das ganze Team klettert 12 m, das ganze andere verteidigt, dann Tausch; zwei Durchgänge je höchstens 50 s. Seil = Kette, Nachbarn höchstens 3 m
+  (Verletzte und Abgeschnittene fallen aus der Kette, wer oben ist, ist Anker). Ergebnis je Seite = Summe der Höhenmeter.
+- **Wurfvorrat** je Durchgang (n = Verteidiger): Stein 6n, Öl ⌈n/2⌉ (zu zweit), Fass, Bienen, Balken (zu zweit) je ⌈0,4n⌉. Vor jedem Wurf **„rat“** (0,7 s): wen und womit. Kluge Wahl (Anteil 0,2 + 0,7 × Awareness):
+  Öl gegen den, der hängt/rastet; ab 8 m oder in den letzten 18 s Fass gegen die Gruppe, Balken gegen den Halter; Bienen gegen den Frischen; sonst reihum Stein. Zu zweit nur mit Partner in ≤ 1,5 m.
+- **Antworten:** warnen (Seilnachbar ≤ 3 m, Ausweichen +0,25), ausweichen, Schild (≤ 1 m, Wirkung × 0,3, nicht gegen Öl/Bienen), halten/hochziehen (Seilnachbar), Räuberleiter (vom Boden/Absatz, 0,2–1,2 m höher, ≤ 1 m quer,
+  +0,9 m), zurückwerfen (nur Stein, ab 10 m, ≤ 2 m quer, Stein in ≤ 1,2 m). Seil kappen (verboten) und Leiter bleiben. Jede Aktion nur bei Nähe und mit Abstand im Protokoll
+  `{t, phase, art, a, z, b, ax, ay, zx, zy, abstand}`; Zustand `MS.laufend.wuerfe[{art: waffe}]`, `MS.laufend.vorrat`.
+- **Fair:** Kraftvorrat vorab geteilt (80 % Wand, 20 % Werfen); Verletzte verteidigen weiter (sonst träfe es nur Heim).
+- **Solo-Wert** (nur Rangfolge): Höhe + eigene Kletterarbeit (Tempo × Zeit, auch am gespannten Seil; oben: Restzeit) + Restzeit + Zug + Halt + Hilfe + Abwehr. Ohne die Kletterarbeit bricht rho ein (alle hängen am selben Seil).
+Stempel `seasonState.climbingMauersturm` (`lib/resolve/climbing-mauersturm.ts`, `climbingMauersturmFuer`): nur neue Spiele, laufende Stände bleiben beim alten Climbing;
+Rückweg `OLY_CLIMBING_MAUERSTURM=aus`, Notbremse `=aus-sofort`. Solange `MAUERSTURM_BUEHNE_GEBAUT=false`, wird nichts gestempelt und auch die Variable schaltet nichts ein;
+Sonden: `__arena.bahnFlags({climbingFormat:"mauersturm"})`, Messung `scripts/miss-mauersturm.mjs` (voller Lauf offen). Vor dem Scharfschalten: Messung (rho, Pp), PP-/Ergebnis-Anker, Bühne.
+**Oben ankommen (30.12.):** Tempo-Faktor 1,14 bei 2 je Seite, je Kopf mehr +0,025 (`tempoFaktor`, `tempoFaktorJeKopf`); Durchgang 50 s und Wand 12 m unverändert. Bei 2 gegen 2 Wurfwirkung × 0,75 (`zweierWurf`, hielt sonst die Pp-Schranke nicht).
+Nur Kleinmessung (30.12.: rho 24 Spiele × 5 Kader; Pp n=12, 1 Kader, zwei Saatstämme, bei k=2 vier) für 2..6 je Seite: rho 0,87/0,83/0,84/0,83/0,82, oben 50/43/42/36/33 %,
+Pp k=2 24/22/24/18 (Schnitt 22), k=3 18/23, k=4 18/25, k=5 17/22, k=6 15/22; Ziel < 15 nicht erreicht. Pp bei n=12 streut stark (einzelne Stämme bis ±10 und mehr), der volle Lauf ist offen.
+Offen: zurückwerfen ist selten (< 0,5 je Spiel); Spieldauer je Spiel fast immer 101,5 s.
+
 **Veraltete Arena-Vorschau wird neu aufgesetzt, der Spieltag haengt nie (20.12., Fund aus der Live-Messung am Abbild „CF new“, Spieltag 11).** Mit dem ersten Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund und tauscht Spieler zwischen den Kadern, waehrend der Vorlauf (Chromium) noch mit dem alten Stand rechnet. Der Eingabe-Hash divergiert, der erzwungene zweite Vorlauf sieht die neuen Kader, die KI-Aufstellungen nennen aber noch Gegangene (`Missing discipline score`, Vorschau `missing_scores`) — frueher endete der Auto-Run dann ohne Buchung und ohne Sperrgrund. Jetzt setzt sich `runLocalMatchdayAutoRun` in diesem Fall bis zu `MAX_NEU_AUFSETZEN` (3) Mal neu auf (KI-Aufstellungsschritt ersetzt veraltete Entwuerfe, danach Vorschau, Vorlauf, Buchen); ist die Grenze erreicht, steht `resolve_status:<status>` als Sperrgrund. Wertung und Eingabe-Hash unveraendert. Test `tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts`. Offen: `kickoffArenaMatchdayApply` (Buchung aus der Buehne) hat dieselbe Ursache, scheitert dort aber laut (`failed`), nicht still.
 
 ## Hockey: Bully und Blickrichtung (Chris, 30.12.)

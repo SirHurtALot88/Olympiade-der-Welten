@@ -1383,6 +1383,13 @@
       "inhalt": "Climbing: Fingertritt oder lassen, Seil halten, Wut nach dem Abrutschen, Pause an der Wand (Dirty-Sport-Baustein 20-07); Stempel dirtySport"
     },
     {
+      "datei": "64-11-climbing-mauersturm-motor.js",
+      "anker": "  // ==================== CLIMBING: MAUERSTURM (Rec",
+      "davor": 0,
+      "disziplinen": ["climbing"],
+      "inhalt": "Climbing-Format Mauersturm (nur Rechnung): Seile, Durchgaenge, Verteidiger, Protokoll, msTeamstand/msWert; Sonden sondenMauersturm"
+    },
+    {
       "datei": "64-02-bahn-schritt.js",
       "anker": "  function stepSpurt(dt){",
       "davor": 0,
