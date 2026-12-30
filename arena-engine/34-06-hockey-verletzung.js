@@ -6,7 +6,8 @@
   // Fremdeinwirkung. Die Uhr steht fuer die Szene. Halbe Kraft: Teilwerte mal Faktor. Schwer: liegt, wird an die Bande gezogen, Team in
   // Unterzahl; faellt der Torwart, geht der beste verbliebene Feldspieler ins Tor.
   const HK_VM=Object.freeze({fenster:0.35, spaetestens:0.93, halt:2.2, nahM:2, sek:2,
-    kontakt:0.7, platzM:6.5, abstandM:1.4});   // Bild: Sekunden bis zum Sturz (Check sichtbar), freier Kreis um das Opfer, Abstand zum Gegner
+    kontakt:0.7, platzM:6.5, abstandM:1.4,
+    gross:1.5});   // Bild: Sekunden bis zum Sturz (Check sichtbar), freier Kreis um das Opfer, Abstand zum Gegner; `gross` = Spielsekunden mit grossem Schild (~3 s Zuschauer)
   let hkVm=null;
   function hkVmNeu(){ hkVm=null; momentVerletzt.clear(); }
   // Nach dem Bau eines Spielers: Plan merken (WeakMap, kein Feld am Spieler).
@@ -67,7 +68,7 @@
     if(!hkVm)return;
     for(const u of hkVm.offen){
       const e=hkVm.je.get(u); if(e.fertig)continue;
-      if(e.plan.ab<=0){ e.fertig=true; momentVerletzt.add(u.n); if(e.plan.faktor<=0){ hkVmAusscheiden(u); zuordneSlots(u.side,liegtZurueck(u.side)); zuordneDeckung(true); } else hkVmSchwaechen(u,e.plan.faktor); continue; }
+      if(e.plan.ab<=0){ e.fertig=true; e.seit=fsT; momentVerletzt.add(u.n); if(e.plan.faktor<=0){ hkVmAusscheiden(u); zuordneSlots(u.side,liegtZurueck(u.side)); zuordneDeckung(true); } else hkVmSchwaechen(u,e.plan.faktor); continue; }
       const a=hkVmAnteil(), faellig=a>=Math.min(e.plan.ab+HK_VM.fenster,HK_VM.spaetestens);
       if(!hkVm.szene&&faellig&&((aufDemEis(u)&&!u.down)||a>=0.97))hkVmSetzen(u,null);
     }
@@ -77,7 +78,7 @@
   function hkVmHaltSchritt(dt){
     hkVm.szene.alter+=dt; hkVm.uhr+=dt;
     bewegeSpielerLive(dt);
-    if(hkVm.szene.alter>=HK_VM.halt)hkVm.szene=null;
+    if(hkVm.szene.alter>=HK_VM.halt){ hkVm.je.get(hkVm.szene.u).seit=fsT; hkVm.szene=null; }
   }
   // Laufziel: wer in der Szene liegt, bleibt liegen; wer ausgeschieden ist, wird danach unten an die Bande gezogen.
   function hkVmZiel(u){
@@ -136,7 +137,8 @@
     if(z.von)p.push([z.von.x,z.von.y]);
     return p;
   }
-  // Schild an der Figur: in der Szene "VERLETZT" direkt ueber ihr, danach dauerhaft unter dem Namen "ANGESCHLAGEN" bzw. "AUSGESCHIEDEN".
+  // Schild an der Figur: in der Szene "VERLETZT" direkt ueber ihr, kurz danach unter dem Namen "ANGESCHLAGEN" bzw. "AUSGESCHIEDEN", dann nur noch
+  // ein kleines rotes Kreuz neben dem Namensschild (verdeckt keine Nachbarn).
   function hkVmSchild(kr,q){
     if(!hkVm)return;
     for(const u of hkVm.offen){
@@ -144,6 +146,12 @@
       if(!szene&&!raus&&!momentVerletzt.has(u.n))continue;
       if(szene&&hkVmAlter()<0)continue;
       const p=q(u); if(!p)continue;
+      if(!szene&&fsT-hkVm.je.get(u).seit>=HK_VM.gross){
+        const x=p.px+23, y=p.py+19*kr.fig;
+        ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(x-7,y-7,14,14); ctx.strokeStyle="#fff"; ctx.lineWidth=1.4; ctx.strokeRect(x-7,y-7,14,14);
+        ctx.fillStyle="#fff"; ctx.fillRect(x-4.5,y-1.5,9,3); ctx.fillRect(x-1.5,y-4.5,3,9);
+        continue;
+      }
       const liegt=szene&&(hkVmPose(u)||{winkel:0}).winkel>0.6;
       const text=szene?"VERLETZT":raus?"AUSGESCHIEDEN":"ANGESCHLAGEN", gr=szene?20:13, y=p.py+(szene?-(liegt?50:74):36)*kr.fig;
       ctx.font="800 "+gr+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
