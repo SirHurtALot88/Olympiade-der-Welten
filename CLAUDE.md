@@ -4,7 +4,7 @@
 
 - **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie ganz; Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
-- **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
+- **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.**
 - **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
 - Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
@@ -157,7 +157,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Arenabote|`docs/regeln/zeitung.md`|jede Zeitungsänderung|
 | Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"` | `docs/bereiche/README.md` | vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief |
 |Backup|`docs/regeln/backup.md`|Dropbox|
-|Spieler-Werkstatt; neues Figurenfeld immer auch in `figur-vorlage.md`|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|
+|Spieler-Werkstatt; neue Felder in die Vorlage|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|
 | 40 Teams, 2 × 20, `OLY_LIGA_FORMAT` | `docs/regeln/liga-format-40.md` | Teamzahl, Ligagröße, neues Spiel, Draft |
 |Schatten-Welt, Auslandsangebote| `docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md` | Ausland, Pool, Angebote |
 |Verhandlung| `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md` | Ablöse |

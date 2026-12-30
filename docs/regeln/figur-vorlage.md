@@ -71,6 +71,8 @@ Arbeitsordner: `/mnt/project-files/creator/werkstatt/` (`listen.json`, `massstab
 | `optik.fanWirkung` | nein | ein Satz |
 | `optik.detail` | ja | **Aussehen lang**: die 12 Abschnitte `gesamteindruck`, `stil`, `groesseStatur`, `gesicht`, `haareKopfschmuck`, `mimik`, `gestikPose`, `ruestung`, `kleidung`, `waffenGegenstaende`, `farbenLichtHintergrund`, `ausstrahlungCharakter` (je 2 bis 5 Sätze, Anleitung `docs/design/spieler-optik-anleitung-18-12.md`) |
 
+Die festgelegte Kampfart gilt in neuen Spielen und geht vor der abgeleiteten. Steht der Name schon in `data/generated/kampfrollen.json`, zählt die Zeile dort.
+
 ## Feste Regeln
 
 - Nichts Neues erfinden: Rasse, Unterklassen, Eigenschaften, Gesinnung nur aus `listen.json`.
