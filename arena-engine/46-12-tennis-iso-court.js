@@ -15,7 +15,7 @@
   let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
   const tiSt={rgLauf:false,rg:null,pn:-1,liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
   const TI_BILDER=Object.freeze({
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_a:"../sprites/arena/publikum/wald/bank_sitz.png", pub_b:"../sprites/arena/publikum/wald/bank_sitz.png", pub_ja:"../sprites/arena/publikum/wald/bank_jubel.png", pub_jb:"../sprites/arena/publikum/wald/bank_jubel.png",
     schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
     schiri:"../sprites/figuren/__schiri/south-west.png", pfiff:"../sprites/figuren/__schiri/pfiff-south.png"});
   function tiBilderStart(){
@@ -506,7 +506,7 @@
         tiPoly(g,[p0,p1,q1,q0],k%2?"#3a4255":"#434c62");
         const len=Math.hypot(bis[0]-von[0],bis[1]-von[1]), nx=(bis[0]-von[0])/len, ny=(bis[1]-von[1])/len;
         for(let s2=0.9,i=0;s2<len-0.5;s2+=1.75,i++){
-          const im=tiBild(kernHash(i,k,seite+17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+          const im=publikumBank(tiBild("pub_a"),i*3+k*5+(seite>0?7:0)); if(!im)continue;
           const q=tiP(kr,von[0]+nx*s2+raus[0]*(d+0.55),von[1]+ny*s2+raus[1]*(d+0.55),h);
           g.drawImage(im,q[0]-36,q[1]-34,72,42);
         }
