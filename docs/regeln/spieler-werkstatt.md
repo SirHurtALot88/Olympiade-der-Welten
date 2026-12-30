@@ -79,6 +79,10 @@ Liest `/mnt/project-files/creator/werkstatt/` (anderer Ordner als erstes Argumen
 - Am PC (`OLY_PC_ABGLEICH=pc`) leitet `/werkstatt` auf die Website um, sonst lägen Figuren nur auf dem PC.
 - `werkstatt-einspielen.ts` sieht diese Figuren nicht. Das Freischalten prüft die Namen deshalb noch einmal (Bestand, andere Freischaltungen, andere Werkstatt-Figuren).
 
+## Vorlage für neue Figuren
+
+Was eine neue Figur braucht, steht in `figur-vorlage.md` (Chris, 30.12.). Jedes neue Figurenfeld gehört dorthin.
+
 ## Direkt ablegen (Charakter-Thread)
 
 Chris, 29.12.: „dass er mir dann das in der Werkstatt ablegt, mir ein Bildprompt macht … Also ohne Checks, weil das ist ja da gar nicht nötig.“ Für neue Figuren braucht es keinen PR, keine CI und keinen Neustart.

@@ -71110,14 +71110,11 @@ function hypot(...werte) {
   // darum IMMER 6:6. Solange `gewertet` false ist, meldet das Rennen nur, DASS es zu Ende
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
+    // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
+    if(bahnMauersturmAktiv){ const t=msTeamstand(); return {...t, gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?String(Math.round(v*10)/10).replace(".",","):v}; }
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
-    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc)){
-      const s=wmBahnStand();
-      // Mauersturm in einer Solo-Duelle-Saison: gebucht wird wie bei jeder Bahn die Paarung, die Hoehenmeter stehen als Zeile dabei
-      return bahnMauersturmAktiv&&!done?{...s, suffix:s.suffix+" · "+mwbSuffix(true)}:s;
-    }
-    if(bahnMauersturmAktiv){ const t=msTeamstand(); return {...t, gewertet:done&&t.gewertet, seiten:done||t.vorStart?t.seiten:mwbStand(), suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?String(Math.round(v*10)/10).replace(".",","):v}; }   // Teamstand = Summe der Hoehenmeter; live ohne die oben wartenden Verteidiger
+    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
     if(BA().wertung==="rang"){
       const w=bahnRangliste();
       // BANNERZUSATZ (Punkt 17, 30.09.): NUR fuer den Sieger-Banner-Text unten in
@@ -94003,27 +94000,37 @@ function hypot(...werte) {
       karten:D.d.karten.map(k=>({...k})), verhindert:D.d.verhindert.length};
   }
   // ==================== CLIMBING: MAUERSTURM (Rechnung) ====================
-  // Format "Mauersturm" (30.12., docs/design/climbing-format-30-12.md Fassung 1, docs/regeln/abnahme-arena.md "Mauersturm").
-  // Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“ und „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“.
-  // NUR RECHNUNG: keine Buehne, keine Bilder, keine Zurufe, kein Charakter. Eine Seilschaft klettert die Burgmauer, die Gegner stehen
-  // oben und werfen, danach wird getauscht. Es zaehlt die Hoehe am Ende des Durchgangs. Im Spiel AUS, bis die Buehne gebaut ist
+  // Format "Mauersturm" (30.12., docs/regeln/abnahme-arena.md "Mauersturm").
+  // Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“, „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“ und
+  // „mauersturm braucht dann aber gute interaktion zwishcen den spielern, und dass die sich überlegen was könnte man auf den gegner
+  // drauf schmeißen oder so sonst wärs auf dauer doch lnagweilig. vllt noch das alle an einem seil bauen?“
+  // NUR RECHNUNG: keine Buehne, keine Bilder. EIN Seil je Team: das ganze Team klettert, das ganze andere Team verteidigt von der
+  // Krone, dann Tausch. Es zaehlt die Hoehe am Ende des Durchgangs. Im Spiel AUS, bis die Buehne gebaut ist
   // (Konstante MAUERSTURM_BUEHNE_GEBAUT in lib/resolve/climbing-mauersturm.ts); Tests und Messung: __arena.bahnFlags({climbingFormat:"mauersturm"}).
   //
   // WERTUNG in derselben Form wie jede Bahn: u.pos/u.hoch = Endhoehe/H, u.fertig = Zeit im eigenen Durchgang (nur oben angekommen),
   // Rangpunkte aus bahnRangliste() (Reihenfolge msWert), Teamstand = Summe der Hoehenmeter (msTeamstand).
   //
-  // FAIRNESS: ein Kraftvorrat je Kletterer, aber VOR dem Spiel geteilt (Anteil `wurfAnteil` fuers Werfen, Rest fuer die Wand). So ist es
-  // gleich, ob man erst klettert oder erst wirft (bei einem Seil wuerde sonst Heim frisch klettern und Gast erst nach dem Werfen).
+  // FAIRNESS: ein Kraftvorrat je Kletterer, aber VOR dem Spiel geteilt (Anteil `wurfAnteil` fuers Werfen, Rest fuer die Wand), so ist die
+  // Reihenfolge egal. Wer sich im ersten Durchgang verletzt, klettert nicht weiter, verteidigt aber trotzdem (sonst haette nur Heim
+  // Nachteil). Wurfvorrat je Durchgang, fuer beide Seiten gleich und mit der Zahl der Verteidiger skaliert.
   //
-  // PROTOKOLL (fuer die spaetere Buehne und den Test): jeder Eintrag {t, phase, art, a, z, ax, ay, zx, zy, abstand}; a = Akteur (id),
-  // z = Ziel (id), Orte in Metern (x quer, y Hoehe), abstand = Abstand, der den Kontakt erlaubt hat. Kontakte nur bei echter Naehe.
+  // SEIL: Kette in Slot-Reihenfolge, Nachbarn hoechstens 3 m. Wer verletzt ist oder abgeschnitten wurde, faellt aus der Kette (die
+  // Kette wird dort getrennt, nicht neu geknuepft). Wer oben ist, bleibt am Seil und ist Anker.
+  //
+  // PROTOKOLL (fuer die spaetere Buehne und den Test): jeder Eintrag {t, phase (1|2), art, a, z, b, ax, ay, zx, zy, abstand}; a = Akteur
+  // (id), z = Ziel (id), b = Partner (sonst -1), Orte in Metern (x quer, y Hoehe), abstand = Abstand, der den Kontakt erlaubt hat.
+  // Kontakte nur bei echter Naehe.
   const MS_P_STANDARD={
-    hoehe:12, absaetze:[4,8], dauer:25, pause:1.5,          // Wand in m, Durchgang hoechstens 25 s
-    seil:3,                                                  // hoechstens 3 m zwischen zwei Kletterern am Seil
+    hoehe:12, absaetze:[4,8], dauer:50, pause:1.5,          // Wand in m, je Durchgang hoechstens 50 s
+    seil:3,                                                  // hoechstens 3 m zwischen Nachbarn im Seil
     spur:0.8,                                                // Quer-Abstand der Kletterlinien in m
     leiter:[8.6,11.4],                                       // hier steht man auf der Leiter (reicht bis an die Mauerkrone)
     // Griffe je Sekunde: m/s = sockel + spanne * Mix/100
-    tempoSockel:-0.4, tempoSpanne:1.45, tempoMin:0.06,     // steil: die Besseren sollen meistens gewinnen (Rangtreue)
+    tempoSockel:-0.17, tempoSpanne:0.75, tempoMin:0.04,     // steil: die Besseren sollen meistens gewinnen (Rangtreue)
+    // Gesamt-Faktor aufs Tempo, je Kopf ueber 2 etwas hoeher (mehr Verteidiger, laengeres Seil): oben ankommen soll spannend oft gelingen.
+    // Faktor statt Sockel, damit die Verhaeltnisse zwischen den Kletterern bleiben; die Durchgangszeit bleibt 50 s.
+    tempoFaktor:1.14, tempoFaktorJeKopf:0.025,
     // Mischungen und Fehlgriff-Zahlen sind auf die Matrix abgestimmt (docs/regeln/abnahme-arena.md "Mauersturm") -- bewusst NICHT gleich der Matrix.
     tempoMix:{stamina:.21, determination:.12, speed:.19, dexterity:.14, health:.13, power:.07, awareness:.09, will:.05},
     // Kraft: Vorrat = basis + Mix*spanne; Verbrauch je Meter = zehr * (1,45 - 0,9 * Griff/100)
@@ -94032,45 +94039,49 @@ function hypot(...werte) {
     wurfAnteil:0.2,
     muedeAb:0.3, muedeBoden:0.28, muedeSpanne:0.75,          // unter 30 % Kraft: Tempo * (boden + spanne * Determination/100)
     rastRate:8, rastMax:3.5,
-    // Verteidiger
-    nachladen:7, nachladenSpeed:2.6, ersterWurf:[0.8,2.6], wurfKraft:7, muedeWurf:0.35,
-    stein:{flug:1.2, radius:0.6}, oel:{flug:1.8, radius:0.8, dauer:2, anteil:0.22},
+    // Verteidiger: Nachladen, Bedenkzeit ("rat"), Lauf auf der Krone
+    zweierWurf:0.75,                                          // Wurfwirkung nur bei 2 Verteidigern (Faktor)
+    nachladen:7, nachladenSpeed:2.6, ersterWurf:[0.8,2.6], wurfKraft:3, muedeWurf:0.35, bedenken:0.7,
+    ratBasis:0.2, ratAwareness:0.7,                          // Anteil der Wuerfe mit kluger Wahl
+    partnerNah:1.5,                                          // Zu-zweit-Wuerfe (oel, balken)
+    // Waffen: Flugzeit s, Radius m (balken: halbe Breite und hoehe)
+    stein:{flug:1.2, radius:0.6}, oel:{flug:1.8, radius:0.8, dauer:2.5},
+    fass:{flug:2.0, radius:1.3, wucht:1.2}, bienen:{flug:1.6, radius:1.1, dauer:6, tempo:0.7, rutsch:0.04},
+    balken:{flug:2.2, radius:1.5, hoch:0.5, wucht:1.8, stoss:0.5},
+    // Vorrat je Durchgang: je Verteidiger steine, Sonderwaffen als Anteil der Verteidiger (aufgerundet)
+    vorratStein:6, vorratAnteil:{oel:0.5, fass:0.4, bienen:0.4, balken:0.4},
     zielFehler:1.5, ausweichBasis:0.05, ausweichWeg:0.9, lauf:2.0,
     trefferPause:0.08, trefferPauseHealth:0.5, trefferKraft:1.0, trefferKraftHealth:7,
-    kopf:0.003,                                              // Stein am Kopf (mal 1,3 - Health/100)
+    kopf:0.002,                                              // Stein am Kopf (mal 1,3 - Health/100)
     leiterPause:0.9, leiterKraft:5, leiterReichweite:1.0,
+    // Antworten der Kletterer
+    warnNah:3, warnPlus:0.25,                                // Warnen: Nachbar in <=3 m, Ausweichen +0,25
+    schildNah:1.0, schildFaktor:0.3, schildKraft:1.5, schildPause:8,
+    zurueckAb:10, zurueckQuer:2, greifNah:1.2, zurueckFlug:0.8, zurueckLaehmung:4,
+    leiterHoch:1.2, leiterQuer:1.0, leiterHub:0.9, leiterHubKraft:2,   // Raeuberleiter
     // Fehlgriff je gewonnenem Meter
     rutschBasis:0.03, rutschDex:0.028, rutschMuede:0.025, rutschOel:0.09,
     haltBasis:0.7, haltPower:0.6, pendelPause:1.4, haltKraft:6,
     // Seil: Vorderer zieht (kostet Kraft) oder wartet
-    zugAb:0.35, zugRate:0.10, zugPower:0.22, zugKraft:3.5,
+    zugAb:0.35, zugRate:0.05, zugPower:0.12, zugKraft:2.0,
     // Seil kappen (verboten): nur mit der Hand am obersten Haken (Armlaenge)
     armLaenge:0.8, kappenChance:0.006, schiriSieht:0.5, kappenStrafe:2,
-    // Solo-Wert: Hoehe + Restzeit + gezogene Meter + gehaltene Stuerze + verhinderte Meter gegenueber dem Schnitt
-    wertRest:0.08, wertZug:0.6, wertHalt:0.25, wertAbwehr:0.03
+    // Solo-Wert: Hoehe + eigene Kletterarbeit + Restzeit + Zug + Halt + Hilfe + verhinderte Meter gegenueber dem Schnitt
+    wertHoehe:1, wertArbeit:1, wertRest:0.08, wertZug:0.6, wertHalt:0.25, wertHilfe:0.25, wertAbwehr:0.03
   };
   let MS_P=JSON.parse(JSON.stringify(MS_P_STANDARD));
   let msLetzteMessung=null;   // Messwerte des zuletzt beendeten Spiels (nur Mess-/Testzugriff)
 
-  const msGruppen=(n)=>({1:[1],2:[2],3:[3],4:[2,2],5:[3,2],6:[3,3]})[n]||canyonSeilGroessen(n);
-  function msTeile(liste,groessen){ const out=[]; let i=0; for(const g of groessen){ out.push(liste.slice(i,i+g)); i+=g; } return out; }
+  const MS_WAFFEN=["stein","oel","fass","bienen","balken"];
+  const MS_ZU_ZWEIT={oel:true, balken:true};
   const msMix=(a,mix)=>{ let s=0; for(const k in mix)s+=mix[k]*a[k]; return s; };
   const msDist=(x1,y1,x2,y2)=>Math.hypot(x1-x2,y1-y2);
   const msRund=(x)=>Math.round(x*1000)/1000;
 
-  // Durchgangsplan: abwechselnd Heim und Gast, je Seil einmal. Verteidiger sind die Seile der anderen Seite in umgekehrter Reihenfolge
-  // (Tabelle im Entwurf); haben die Seiten verschieden viele Seile, wird die verteidigende Seite neu aufgeteilt -- jeder genau einmal.
-  function msPlan(seile,reihen){
-    const phasen=[], seiten=[0,1];
-    const abwehr=seiten.map(s=>{
-      const gegner=1-s, n=seile[s].length;
-      if(!n)return [];
-      if(seile[gegner].length===n)return [...seile[gegner]].reverse();
-      const r=reihen[gegner], basis=Math.floor(r.length/n), rest=r.length%n;
-      return msTeile(r,Array.from({length:n},(_,i)=>basis+(i<rest?1:0))).reverse();
-    });
-    for(let i=0;i<Math.max(seile[0].length,seile[1].length);i++)
-      for(const s of seiten)if(seile[s][i])phasen.push({seite:s, seil:i, kletterer:seile[s][i], verteidiger:abwehr[s][i]||[]});
+  // Zwei Durchgaenge: erst klettert Heim, dann Gast; das jeweils andere Team verteidigt geschlossen.
+  function msPlan(reihen){
+    const phasen=[];
+    for(const s of [0,1])if(reihen[s].length)phasen.push({seite:s, seil:0, kletterer:reihen[s], verteidiger:reihen[1-s]});
     return phasen;
   }
 
@@ -94084,19 +94095,22 @@ function hypot(...werte) {
       for(const k of ["stamina","determination","speed","dexterity","health","power","awareness","will"])a[k]=Math.max(1,Math.min(100,roh[k]??50));
       const vorrat=P.kraftBasis+msMix(a,P.kraftMix)*P.kraftSpanne;
       A.set(u.id,{u, id:u.id, a, voll:vorrat*(1-P.wurfAnteil), kraft:vorrat*(1-P.wurfAnteil), wurf:vorrat*P.wurfAnteil,
-        x:0, spur:0, y:0, pause:0, oel:0, weich:null, rast:0, rasten:{}, seil:null, seilNr:0, ab:false, verletzt:false, oben:null,
-        naechsterGriff:1, ende:null, rutschKonto:rr(), weichKonto:0.5, gezogen:0, gehalten:0, verhindert:0, strafe:0, kletterZeit:0, lad:0, hand:0, rot:false});
+        x:0, spur:0, y:0, zugMeldung:0, pause:0, oel:0, bienen:0, weich:null, rast:0, rasten:{}, ab:false, verletzt:false, oben:null,
+        naechsterGriff:1, ende:null, rutschKonto:rr(), weichKonto:0.5, ratKonto:0.5, warnKonto:0.5, schildKonto:0.5, fangKonto:0.5, leiterKonto:0.5,
+        schildBis:0, leiterStufen:{}, gehobenStufen:{}, gezogen:0, gehalten:0, verhindert:0, geholfen:0, arbeit:0, strafe:0, kletterZeit:0,
+        lad:0, hand:0, rot:false, plan:null});
       u.pos=0; u.hoch=0; u.fertig=null; u.startT=0;
     }
     const reihen=[0,1].map(s=>canyonSlotReihe(LAEUFER.filter(u=>u.seite===s)).map(u=>A.get(u.id)));
-    const seile=reihen.map(r=>r.length?msTeile(r,msGruppen(r.length)):[]);
-    seile.forEach((liste)=>liste.forEach((S,i)=>S.forEach((k,j)=>{ k.seilNr=i+1; k.spur=j*P.spur; k.x=k.spur; })));
-    MS={A, phasen:msPlan(seile,reihen), pi:0, t:0, pause:0, laufend:null, protokoll:[], seilMax:0, ziel:0, dauern:[]};
+    reihen.forEach(r=>r.forEach((k,j)=>{ k.spur=j*P.spur; k.x=k.spur; }));
+    const tempoF=P.tempoFaktor+P.tempoFaktorJeKopf*Math.max(0,Math.max(reihen[0].length,reihen[1].length)-2);
+    const zweier=[reihen[0].length===2, reihen[1].length===2];
+    MS={A, tempoF, zweier, phasen:msPlan(reihen), pi:0, t:0, pause:0, laufend:null, protokoll:[], seilMax:0, dauern:[]};
     msPhaseStarten();
   }
 
   function msNotiere(art,von,nach,abstand,extra){
-    const e={t:msRund(rennT), phase:MS.pi+1, art, a:von?von.id:-1, z:nach?nach.id:-1,
+    const e={t:msRund(rennT), phase:MS.pi+1, art, a:von?von.id:-1, z:nach?nach.id:-1, b:-1,
       ax:von?msRund(von.x):null, ay:von?msRund(von.y):null, zx:nach?msRund(nach.x):null, zy:nach?msRund(nach.y):null,
       abstand:abstand==null?null:msRund(abstand)};
     if(extra)Object.assign(e,extra);
@@ -94106,59 +94120,73 @@ function hypot(...werte) {
   function msPhaseStarten(){
     const P=MS_P, ph=MS.phasen[MS.pi];
     MS.t=0;
-    const F={seil:new Set(ph.kletterer), gekappt:false, wuerfe:[], dran:0, haken:null};
+    const n=ph.verteidiger.length, vorrat={stein:P.vorratStein*n};
+    for(const w in P.vorratAnteil)vorrat[w]=Math.ceil(P.vorratAnteil[w]*n);
+    const F={seil:new Set(ph.kletterer), wuerfe:[], rueck:[], dran:0, haken:null, vorrat};
     MS.laufend=F;
-    for(const k of ph.kletterer){ k.y=0; k.x=k.spur; k.seil=F; k.geklettert=true; }
+    for(const k of ph.kletterer){ k.y=0; k.x=k.spur; k.geklettert=true; k.zugMeldung=0; }
     // Oberster Haken: ueber der Seilschaft an der Mauerkrone.
     F.haken={x:ph.kletterer.reduce((s,k)=>s+k.spur,0)/Math.max(1,ph.kletterer.length), y:P.hoehe};
     ph.verteidiger.forEach((v,i)=>{
-      if(v.verletzt)return;   // wer verletzt auf dem Absatz sitzt, wirft nicht
-      v.y=P.hoehe; v.x=i*1.4-0.4; v.lad=P.ersterWurf[0]+rr()*(P.ersterWurf[1]-P.ersterWurf[0]); v.hand=0;
+      v.y=P.hoehe; v.x=i*1.2-0.2; v.lad=P.ersterWurf[0]+rr()*(P.ersterWurf[1]-P.ersterWurf[0]); v.hand=0; v.plan=null;
     });
     msNotiere("durchgang",null,null,null,{seite:ph.seite, seil:ph.seil+1,
-      kletterer:ph.kletterer.map(k=>k.id), verteidiger:ph.verteidiger.map(v=>v.id), stand:msMeter()});
+      kletterer:ph.kletterer.map(k=>k.id), verteidiger:ph.verteidiger.map(v=>v.id), vorrat:Object.assign({},vorrat), stand:msMeter()});
   }
 
   const msAktiv=(k)=>!k.verletzt&&k.oben==null;
-  const msAmSeil=(F,k)=>!F.gekappt&&!k.ab&&!k.verletzt&&k.oben==null&&F.seil.has(k);
+  const msAmSeil=(F,k)=>!k.ab&&!k.verletzt&&F.seil.has(k);
   const msAbsatzUnter=(y)=>{ let h=0; for(const a of MS_P.absaetze)if(a<y-0.01)h=a; return h; };
   const msMaxAbstand=(k,o)=>Math.sqrt(Math.max(0.01,MS_P.seil*MS_P.seil-(k.x-o.x)*(k.x-o.x)))-0.01;
+  // Seilnachbarn (Kettenglieder), beide noch am Seil.
+  function msNachbarn(ph,F,k){
+    if(!msAmSeil(F,k))return [];
+    const i=ph.kletterer.indexOf(k), out=[];
+    for(const o of [ph.kletterer[i-1],ph.kletterer[i+1]])if(o&&msAmSeil(F,o))out.push(o);
+    return out;
+  }
 
   // Quer ausweichen (und zurueck) nur so weit, wie das Seil es zulaesst.
   function msSeilX(ph,F,k,wunsch){
-    if(!msAmSeil(F,k))return wunsch;
     let lo=-Infinity, hi=Infinity;
-    for(const o of ph.kletterer)if(o!==k&&msAmSeil(F,o)){
+    for(const o of msNachbarn(ph,F,k)){
       const r=Math.sqrt(Math.max(0,MS_P.seil*MS_P.seil-(k.y-o.y)*(k.y-o.y)))-0.01;
       lo=Math.max(lo,o.x-r); hi=Math.min(hi,o.x+r);
     }
     return lo>hi?k.x:Math.max(lo,Math.min(hi,wunsch));
   }
-  // Seil: kein Paar am Seil weiter als 3 m (echter Abstand). Wer hoeher steht, wird gehalten bzw. mitgerissen.
+  // Seil: Nachbarn nie weiter als 3 m. Wer hoeher steht, wird gehalten bzw. mitgerissen; ein Anker oben haelt den Unteren.
   function msSeilKlemmen(ph,F){
-    const am=ph.kletterer.filter(k=>msAmSeil(F,k)).sort((a,b)=>a.y-b.y);
-    for(let i=1;i<am.length;i++){
-      let grenze=Infinity;
-      for(let j=0;j<i;j++)grenze=Math.min(grenze,am[j].y+msMaxAbstand(am[i],am[j]));
-      if(am[i].y>grenze)am[i].y=Math.max(0,grenze);
+    for(let lauf=0;lauf<ph.kletterer.length;lauf++){
+      let neu=false;
+      for(let i=1;i<ph.kletterer.length;i++){
+        const p=ph.kletterer[i-1], q=ph.kletterer[i];
+        if(!msAmSeil(F,p)||!msAmSeil(F,q))continue;
+        const hoch=p.y>q.y?p:q, tief=hoch===p?q:p, max=msMaxAbstand(p,q);
+        if(hoch.y-tief.y>max+1e-9){
+          if(hoch.oben!=null)tief.y=hoch.y-max; else hoch.y=tief.y+max;
+          neu=true;
+        }
+      }
+      if(!neu)break;
     }
   }
   function msSeilMessen(ph,F){
-    const am=ph.kletterer.filter(k=>msAmSeil(F,k));
-    for(let i=0;i<am.length;i++)for(let j=i+1;j<am.length;j++)MS.seilMax=Math.max(MS.seilMax,msDist(am[i].x,am[i].y,am[j].x,am[j].y));
+    for(let i=1;i<ph.kletterer.length;i++){
+      const p=ph.kletterer[i-1], q=ph.kletterer[i];
+      if(msAmSeil(F,p)&&msAmSeil(F,q))MS.seilMax=Math.max(MS.seilMax,msDist(p.x,p.y,q.x,q.y));
+    }
   }
 
-  function msVerletze(k,grund,von){
-    const F=k.seil;
+  function msVerletze(ph,F,k,grund,von){
     k.verletzt=true; k.y=msAbsatzUnter(k.y); k.pause=0;
     msNotiere("verletzt",von||k,k,null,{grund});
-    if(F)F.seil.delete(k);
+    F.seil.delete(k);
   }
 
   function msAbsturz(ph,F,k){
     const P=MS_P, a=k.a;
-    const partner=msAmSeil(F,k)?ph.kletterer.filter(o=>o!==k&&msAmSeil(F,o)):[];
-    partner.sort((x,y)=>msDist(k.x,k.y,x.x,x.y)-msDist(k.x,k.y,y.x,y.y));
+    const partner=msNachbarn(ph,F,k).sort((x,y)=>msDist(k.x,k.y,x.x,x.y)-msDist(k.x,k.y,y.x,y.y));
     const halter=partner[0];
     const zurueck=msAbsatzUnter(k.y);
     if(halter){
@@ -94170,31 +94198,89 @@ function hypot(...werte) {
         return;
       }
       msNotiere("abriss",k,halter,msDist(halter.x,halter.y,k.x,k.y));
-      halter.y=Math.min(halter.y,zurueck); halter.pause=Math.max(halter.pause,P.pendelPause*(1.35-halter.a.determination/100));
+      if(halter.oben==null){ halter.y=Math.min(halter.y,zurueck); halter.pause=Math.max(halter.pause,P.pendelPause*(1.35-halter.a.determination/100)); }
     } else msNotiere("sturz",k,k,null,{hoehe:msRund(k.y-zurueck)});
     const fall=k.y-zurueck;
     k.y=zurueck; k.pause=Math.max(k.pause,P.pendelPause*(1.35-a.determination/100));
-    if(!halter&&!msAmSeil(F,k)&&fall>3&&rr()<0.5*(1.2-a.health/100))msVerletze(k,"sturz");
+    if(!halter&&fall>3&&rr()<0.5*(1.2-a.health/100))msVerletze(ph,F,k,"sturz");
+  }
+
+  // ---- Verteidiger: Rat (wen, womit) ----
+  const msPartnerKandidaten=(ph,v)=>ph.verteidiger.filter(o=>o!==v&&!o.rot&&!o.plan&&Math.abs(o.x-v.x)<=MS_P.partnerNah);
+  const msReihum=(ph,F,v,offen)=>offen[(F.dran+ph.verteidiger.indexOf(v))%offen.length];
+  // Gruppe um einen Kletterer (fuer das Fass).
+  const msGruppe=(ph,k,r)=>ph.kletterer.filter(o=>msAktiv(o)&&msDist(o.x,o.y,k.x,k.y)<=r).length;
+  // Kluge Wahl: Oel gegen den, der haengt oder rastet; Grosses fuer die Schluesselstelle (oder das Ende) aufheben,
+  // dann schwer gegen den Halter bzw. Fass gegen eine Gruppe; Bienen gegen den, der noch am meisten Kraft hat.
+  function msKlugeWahl(ph,F,v,offen){
+    const P=MS_P, V=F.vorrat, paar=msPartnerKandidaten(ph,v).length>0;
+    const haengt=offen.filter(k=>k.rast>0||k.pause>0.4).sort((a,b)=>b.y-a.y)[0];
+    if(haengt&&V.oel>0&&paar)return {waffe:"oel", ziel:haengt};
+    if(haengt&&V.stein>0&&haengt.rast>0)return {waffe:"stein", ziel:haengt};
+    const schluessel=MS.t>P.dauer-18||offen.some(k=>k.y>=P.absaetze[1]);
+    if(schluessel){
+      const gruppe=offen.map(k=>({k,n:msGruppe(ph,k,P.fass.radius)})).sort((a,b)=>b.n-a.n||b.k.y-a.k.y)[0];
+      if(V.fass>0&&gruppe&&gruppe.n>=2)return {waffe:"fass", ziel:gruppe.k};
+      const halter=offen.filter(k=>msNachbarn(ph,F,k).some(o=>o.y<k.y-0.5)).sort((a,b)=>b.gezogen+b.gehalten-a.gezogen-a.gehalten||b.y-a.y)[0];
+      if(V.balken>0&&paar&&halter)return {waffe:"balken", ziel:halter};
+      const vorn=[...offen].sort((a,b)=>b.y-a.y)[0];
+      if(V.fass>0&&MS.t>P.dauer-10)return {waffe:"fass", ziel:vorn};
+      if(V.balken>0&&paar&&MS.t>P.dauer-10)return {waffe:"balken", ziel:vorn};
+    }
+    if(V.bienen>0){
+      const stark=offen.filter(k=>k.bienen<=0&&k.kraft>0.55*k.voll).sort((a,b)=>b.y-a.y)[0];
+      if(stark)return {waffe:"bienen", ziel:stark};
+    }
+    return null;
+  }
+
+  function msRat(ph,F,v,offen){
+    const P=MS_P, a=v.a;
+    let wahl=null;
+    // Kein Wurf, sondern ein Konto: wer aufmerksamer ist, waehlt oefter klug.
+    if((v.ratKonto+=P.ratBasis+P.ratAwareness*a.awareness/100)>=1){ v.ratKonto-=1; wahl=msKlugeWahl(ph,F,v,offen); }
+    if(!wahl){
+      const waffe=F.vorrat.stein>0?"stein":MS_WAFFEN.find(w=>F.vorrat[w]>0&&(!MS_ZU_ZWEIT[w]||msPartnerKandidaten(ph,v).length));
+      if(!waffe)return false;
+      wahl={waffe, ziel:msReihum(ph,F,v,offen)};
+    }
+    const partner=MS_ZU_ZWEIT[wahl.waffe]?msPartnerKandidaten(ph,v).sort((x,y)=>Math.abs(x.x-v.x)-Math.abs(y.x-v.x))[0]:null;
+    F.vorrat[wahl.waffe]--;
+    v.plan={waffe:wahl.waffe, ziel:wahl.ziel, partner, rest:P.bedenken};
+    if(partner)partner.plan={hilft:v};
+    msNotiere("rat",v,wahl.ziel,partner?Math.abs(partner.x-v.x):null,{waffe:wahl.waffe, b:partner?partner.id:-1});
+    return true;
+  }
+
+  function msPlanAbbrechen(F,v){
+    if(!v.plan)return;
+    if(v.plan.waffe){ F.vorrat[v.plan.waffe]++; if(v.plan.partner)v.plan.partner.plan=null; }
+    else if(v.plan.hilft&&v.plan.hilft.plan)v.plan.hilft.plan.partner=null;
+    v.plan=null;
   }
 
   function msWerfen(ph,F,v,dt){
     const P=MS_P, a=v.a;
-    if(v.rot||v.verletzt)return;
+    if(v.rot)return;
     const offen=ph.kletterer.filter(msAktiv);
     if(!offen.length)return;
-    // Reihum ueber die Kletterer: jeder bekommt gleich viel ab, die Besten nicht mehr als die anderen.
-    const ziel=offen[(F.dran+ph.verteidiger.indexOf(v))%offen.length];
+    if(v.plan&&v.plan.hilft){   // Partner geht zum Werfer
+      const h=v.plan.hilft, d=h.x-v.x;
+      if(Math.abs(d)>0.5)v.x+=Math.sign(d)*Math.min(Math.abs(d)-0.5,P.lauf*dt);
+      return;
+    }
+    const ziel=v.plan?v.plan.ziel:msReihum(ph,F,v,offen);
     const dx=ziel.x-v.x;
     v.x+=Math.sign(dx)*Math.min(Math.abs(dx),P.lauf*dt);
     // SEIL KAPPEN: nur mit der Hand am obersten Haken.
     const reichweite=msDist(v.x,v.y,F.haken.x,F.haken.y);
-    if(!F.gekappt&&reichweite<=P.armLaenge){
+    if(reichweite<=P.armLaenge){
       if(!v.hand){
         v.hand=1;
         const oben=offen.filter(k=>msAmSeil(F,k)&&k.y>2).sort((x,y)=>y.y-x.y)[0];
         if(oben&&rr()<P.kappenChance){
           if(rr()<P.schiriSieht){
-            v.rot=true; v.strafe+=P.kappenStrafe;
+            v.rot=true; v.strafe+=P.kappenStrafe; msPlanAbbrechen(F,v);
             msNotiere("kappen_rot",v,oben,reichweite);
           } else {
             msNotiere("kappen",v,oben,reichweite);
@@ -94202,72 +94288,177 @@ function hypot(...werte) {
             const unten=msAbsatzUnter(oben.y), fall=oben.y-unten;
             oben.y=unten; oben.pause=Math.max(oben.pause,P.pendelPause);
             v.verhindert+=fall;
-            if(fall>3&&rr()<0.5*(1.2-oben.a.health/100))msVerletze(oben,"sturz",v);
+            if(fall>3&&rr()<0.5*(1.2-oben.a.health/100))msVerletze(ph,F,oben,"sturz",v);
           }
           return;
         }
       }
     } else v.hand=0;
+    if(v.plan){
+      v.plan.rest-=dt;
+      if(v.plan.rest<=0)msSchleudern(ph,F,v,offen);
+      return;
+    }
     v.lad-=dt;
     if(v.lad>0)return;
-    const nachladen=P.nachladen-P.nachladenSpeed*a.speed/100;
-    const muede=v.wurf<P.wurfKraft;
-    const staerke=(muede?P.muedeWurf+(1-P.muedeWurf)*a.determination/100:1)*(0.75+0.5*a.power/100);
-    v.wurf=Math.max(0,v.wurf-P.wurfKraft);
-    v.lad=nachladen*(muede?1.25:1);
-    F.dran++;
-    // Leiter wegdruecken: nur wer darauf steht, nur wenn der Verteidiger an ihr steht.
+    // Leiter wegdruecken: nur wer darauf steht, nur wenn der Verteidiger an ihr steht. Kostet keinen Vorrat.
     if(ziel.y>=P.leiter[0]&&ziel.y<=P.leiter[1]&&Math.abs(v.x-ziel.x)<=P.leiterReichweite){
-      const d=Math.abs(v.x-ziel.x);
+      const d=Math.abs(v.x-ziel.x), staerke=msStaerke(v);
       msNotiere("leiter",v,ziel,d);
       const p=P.leiterPause*(1.3-ziel.a.health/100)*staerke, tempo=msTempo(ziel);
       ziel.pause=Math.max(ziel.pause,p); ziel.kraft=Math.max(0,ziel.kraft-P.leiterKraft*staerke*(1.2-ziel.a.will/100));
       v.verhindert+=p*tempo;
+      v.lad=P.nachladen-P.nachladenSpeed*a.speed/100; F.dran++;
       return;
     }
-    const oel=rr()<P.oel.anteil;
-    const art=oel?P.oel:P.stein;
+    msRat(ph,F,v,offen);
+  }
+
+  const msStaerke=(v)=>(v.wurf<MS_P.wurfKraft?MS_P.muedeWurf+(1-MS_P.muedeWurf)*v.a.determination/100:1)*(0.75+0.5*v.a.power/100)*(MS.zweier[v.u.seite]?MS_P.zweierWurf:1);
+
+  function msSchleudern(ph,F,v,offen){
+    const P=MS_P, a=v.a, plan=v.plan;
+    let waffe=plan.waffe, ziel=plan.ziel, partner=plan.partner;
+    if(!msAktiv(ziel))ziel=msReihum(ph,F,v,offen);
+    if(MS_ZU_ZWEIT[waffe]&&(!partner||Math.abs(partner.x-v.x)>P.partnerNah)){
+      // Partner nicht (mehr) zur Stelle: Vorrat zurueck, es wird ein Stein.
+      F.vorrat[waffe]++; if(partner)partner.plan=null; partner=null;
+      waffe="stein";
+      if(F.vorrat.stein<=0){ v.plan=null; v.lad=1; return; }
+      F.vorrat.stein--;
+    }
+    v.plan=null; if(partner)partner.plan=null;
+    const nachladen=P.nachladen-P.nachladenSpeed*a.speed/100;
+    const muede=v.wurf<P.wurfKraft;
+    const staerke=partner?(msStaerke(v)+msStaerke(partner))/2:msStaerke(v);
+    v.wurf=Math.max(0,v.wurf-P.wurfKraft); v.lad=nachladen*(muede?1.25:1);
+    if(partner){ partner.wurf=Math.max(0,partner.wurf-P.wurfKraft); partner.lad=Math.max(partner.lad,nachladen*0.6); }
+    F.dran++;
+    const art=P[waffe];
     const fehler=(rr()-0.5)*P.zielFehler*(1.3-a.dexterity/100)*(1.15-0.3*a.awareness/100);
-    const vorhalt=ziel.pause>0?0:msTempo(ziel)*art.flug;
-    const w={art:oel?"oel":"stein", von:v, ziel, x:ziel.x+fehler, y:Math.min(P.hoehe,ziel.y+vorhalt), rest:art.flug, staerke, radius:art.radius};
+    const vorhalt=ziel.pause>0||ziel.rast>0?0:msTempo(ziel)*art.flug;
+    const w={art:waffe, von:v, partner, ziel, x:ziel.x+fehler, y:Math.min(P.hoehe,ziel.y+vorhalt), rest:art.flug, staerke, radius:art.radius};
     F.wuerfe.push(w);
-    msNotiere(w.art+"_wurf",v,ziel,null,{wx:msRund(w.x), wy:msRund(w.y), flug:art.flug});
-    // Der Schatten an der Wand: wer ihn frueh sieht und geschickt ist, weicht seitlich aus.
-    const chance=P.ausweichBasis+0.30*ziel.a.awareness/100+0.35*ziel.a.dexterity/100;
+    msNotiere("wurf",v,ziel,partner?Math.abs(partner.x-v.x):null,{waffe, b:partner?partner.id:-1, wx:msRund(w.x), wy:msRund(w.y), flug:art.flug, radius:art.radius});
+    // WARNEN: ein Seilnachbar in Rufweite, der aufmerksam ist, ruft -- das Ziel weicht besser aus.
+    let chance=P.ausweichBasis+0.30*ziel.a.awareness/100+0.35*ziel.a.dexterity/100;
+    const rufer=msNachbarn(ph,F,ziel).filter(o=>msAktiv(o)&&o.pause<=0&&msDist(o.x,o.y,ziel.x,ziel.y)<=P.warnNah)
+      .sort((x,y)=>y.a.awareness-x.a.awareness)[0];
+    if(rufer&&(rufer.warnKonto+=0.15+0.7*rufer.a.awareness/100)>=1){
+      rufer.warnKonto-=1; chance+=P.warnPlus; rufer.geholfen+=0.5;
+      msNotiere("warnung",rufer,ziel,msDist(rufer.x,rufer.y,ziel.x,ziel.y),{waffe});
+    }
+    // Der Schatten an der Wand: wer ihn frueh sieht und geschickt ist, weicht seitlich aus. Breites weicht man schwerer aus.
+    if(waffe==="balken")chance*=0.6; else if(waffe==="fass")chance*=0.75;
     // Kein Wurf, sondern ein Konto: wer doppelt so gut ausweicht, weicht doppelt so oft aus -- ohne Glueck, das die Rangtreue kostet.
-    if(!ziel.weich&&ziel.pause<=0&&(ziel.weichKonto+=chance)>=1){
+    if(!ziel.weich&&ziel.pause<=0&&ziel.rast<=0&&(ziel.weichKonto+=chance)>=1){
       ziel.weichKonto-=1;
-      ziel.weich={rest:art.flug+0.2}; ziel.x=msSeilX(ph,F,ziel,ziel.spur+(w.x>ziel.x?-1:1)*P.ausweichWeg);
-      msNotiere("ausweichen",ziel,v,null);
+      const weg=waffe==="balken"?art.radius+0.2:Math.max(P.ausweichWeg,art.radius+0.2);
+      ziel.weich={rest:art.flug+0.2}; ziel.x=msSeilX(ph,F,ziel,ziel.spur+(w.x>ziel.x?-1:1)*weg);
+      msNotiere("ausweichen",ziel,v,null,{waffe});
     }
   }
 
+  // Schild: ein Mitkletterer in Armnaehe (<=1 m) haelt den Schild ueber das Ziel.
+  function msSchild(ph,k){
+    const P=MS_P;
+    const s=ph.kletterer.filter(o=>o!==k&&msAktiv(o)&&o.pause<=0&&o.schildBis<=MS.t&&msDist(o.x,o.y,k.x,k.y)<=P.schildNah)
+      .sort((x,y)=>y.a.will-x.a.will)[0];
+    if(!s||(s.schildKonto+=0.2+0.6*s.a.will/100)<1)return 1;
+    s.schildKonto-=1; s.schildBis=MS.t+P.schildPause;
+    s.kraft=Math.max(0,s.kraft-P.schildKraft); s.geholfen+=1;
+    msNotiere("schild",s,k,msDist(s.x,s.y,k.x,k.y));
+    return P.schildFaktor;
+  }
+
+  const msTrifft=(w,k)=>w.art==="balken"?Math.abs(k.x-w.x)<=MS_P.balken.radius&&Math.abs(k.y-w.y)<=MS_P.balken.hoch:msDist(k.x,k.y,w.x,w.y)<=w.radius;
+
   function msEinschlag(ph,F,w){
-    const P=MS_P, k=w.ziel;
-    if(!msAktiv(k))return;
-    const d=msDist(k.x,k.y,w.x,w.y);
-    if(d>w.radius){ msNotiere(w.art+"_vorbei",w.von,k,d,{wx:msRund(w.x), wy:msRund(w.y)}); return; }
-    msNotiere(w.art+"_treffer",w.von,k,d,{wx:msRund(w.x), wy:msRund(w.y)});
-    const tempo=msTempo(k);
-    if(w.art==="oel"){
-      k.oel=P.oel.dauer*w.staerke*(1.3-k.a.will/100);
-      w.von.verhindert+=k.oel*tempo*0.35;
+    const P=MS_P, v=w.von;
+    const offen=ph.kletterer.filter(msAktiv);
+    let getroffen=offen.filter(k=>msTrifft(w,k));
+    // ZURUECKWERFEN: nur nahe der Krone (ab 10 m) und nahe am Werfer (quer <= 2 m); der Stein muss in Greifweite ankommen.
+    const z=w.ziel;
+    if(w.art==="stein"&&msAktiv(z)&&z.y>=P.zurueckAb&&Math.abs(z.x-v.x)<=P.zurueckQuer&&z.pause<=0&&msDist(z.x,z.y,w.x,w.y)<=P.greifNah
+      &&(z.fangKonto+=0.2+0.4*z.a.dexterity/100+0.2*z.a.power/100)>=1){
+      z.fangKonto-=1;
+      msNotiere("zurueck",z,v,Math.abs(z.x-v.x),{waffe:w.art});
+      F.rueck.push({von:z, ziel:v, x:v.x, rest:P.zurueckFlug});
       return;
     }
-    const weg=Math.max(0,1.15-k.a.health/100);
-    const p=(P.trefferPause+P.trefferPauseHealth*weg)*w.staerke;
-    const kr=(P.trefferKraft+P.trefferKraftHealth*weg)*w.staerke;
-    k.pause=Math.max(k.pause,p); k.kraft=Math.max(0,k.kraft-kr);
-    w.von.verhindert+=p*tempo+kr/P.zehr*0.5;
-    if(rr()<P.kopf*Math.max(0,1.3-k.a.health/100))msVerletze(k,"stein",w.von);
+    // Nur Fass, Bienen und Balken treffen mehrere.
+    if(w.art==="stein"||w.art==="oel")getroffen=getroffen.includes(w.ziel)?[w.ziel]:[];
+    const wort={waffe:w.art, wx:msRund(w.x), wy:msRund(w.y), b:w.partner?w.partner.id:-1};
+    if(!getroffen.length){
+      if(msAktiv(w.ziel))msNotiere("vorbei",v,w.ziel,msDist(w.ziel.x,w.ziel.y,w.x,w.y),wort);
+      return;
+    }
+    for(const k of getroffen){
+      msNotiere("treffer",v,k,msDist(k.x,k.y,w.x,w.y),wort);
+      const schild=w.art==="oel"||w.art==="bienen"?1:msSchild(ph,k);
+      const tempo=msTempo(k);
+      const teile=w.partner?[v,w.partner]:[v];
+      const wirkt=(m)=>{ for(const t of teile)t.verhindert+=m/teile.length; };
+      if(w.art==="oel"){ k.oel=P.oel.dauer*w.staerke*(1.3-k.a.will/100); wirkt(k.oel*tempo*0.35); continue; }
+      if(w.art==="bienen"){ k.bienen=P.bienen.dauer*w.staerke*(1.3-k.a.will/100); k.rast=0; wirkt(k.bienen*tempo*(1-P.bienen.tempo)); continue; }
+      const wucht=(P[w.art].wucht||1)*schild;
+      const weg=Math.max(0,1.15-k.a.health/100);
+      const p=(P.trefferPause+P.trefferPauseHealth*weg)*w.staerke*wucht;
+      const kr=(P.trefferKraft+P.trefferKraftHealth*weg)*w.staerke*wucht;
+      k.pause=Math.max(k.pause,p); k.kraft=Math.max(0,k.kraft-kr);
+      let geraubt=p*tempo+kr/P.zehr*0.5;
+      if(w.art==="balken"){ const vor=k.y; k.y=Math.max(msAbsatzUnter(k.y),k.y-P.balken.stoss*schild); geraubt+=vor-k.y; }
+      wirkt(geraubt);
+      if(rr()<P.kopf*wucht*Math.max(0,1.3-k.a.health/100))msVerletze(ph,F,k,w.art,v);
+    }
+    msSeilKlemmen(ph,F);
+  }
+
+  function msRueckflug(ph,F,r){
+    const P=MS_P, v=r.ziel;
+    const d=Math.abs(v.x-r.x);
+    if(d<=P.zurueckQuer&&rr()<0.35+0.5*r.von.a.dexterity/100){
+      msPlanAbbrechen(F,v); v.lad=Math.max(v.lad,0)+P.zurueckLaehmung; r.von.geholfen+=2;
+      msNotiere("zurueck_treffer",r.von,v,d);
+    }
   }
 
   function msTempo(k){
     const P=MS_P;
-    let v=Math.max(P.tempoMin,P.tempoSockel+P.tempoSpanne*msMix(k.a,P.tempoMix)/100);
+    let v=Math.max(P.tempoMin,(P.tempoSockel+P.tempoSpanne*msMix(k.a,P.tempoMix)/100)*MS.tempoF);
     if(k.kraft<P.muedeAb*k.voll)v*=Math.min(1,P.muedeBoden+P.muedeSpanne*k.a.determination/100);
     if(k.oel>0)v*=0.45+0.45*k.a.will/100;
+    if(k.bienen>0)v*=P.bienen.tempo;
     return v;
+  }
+
+  // Raeuberleiter: wer auf festem Stand (Boden, Absatz) unter einem Mitkletterer steht, schiebt ihn hoch (einmal je Stufe).
+  function msRaeuberleiter(ph,F,basis){
+    const P=MS_P;
+    if(!msAktiv(basis)||basis.pause>0||basis.kraft<0.35*basis.voll)return;
+    const stufe=[0,...P.absaetze].find(h=>basis.y>=h-0.05&&basis.y<=h+0.6);
+    if(stufe===undefined||basis.leiterStufen[stufe])return;
+    const k=ph.kletterer.find(o=>o!==basis&&msAktiv(o)&&o.pause<=0&&o.rast<=0&&!o.gehobenStufen[stufe]&&
+      o.y-basis.y>=0.2&&o.y-basis.y<=P.leiterHoch&&Math.abs(o.x-basis.x)<=P.leiterQuer);
+    if(!k)return;
+    basis.leiterStufen[stufe]=1;
+    if((basis.leiterKonto+=0.3+0.6*basis.a.power/100)<1)return;
+    basis.leiterKonto-=1;
+    const abstand=msDist(basis.x,basis.y,k.x,k.y);
+    let y=Math.min(P.hoehe,k.y+P.leiterHub);
+    for(const o of msNachbarn(ph,F,k))y=Math.min(y,Math.max(k.y,o.y+msMaxAbstand(k,o)));
+    if(y-k.y<0.2)return;
+    msNotiere("raeuberleiter",basis,k,abstand,{hub:msRund(y-k.y)});
+    k.gehobenStufen[stufe]=1;
+    basis.geholfen+=y-k.y; basis.kraft=Math.max(0,basis.kraft-P.leiterHubKraft);
+    k.y=y;
+    if(k.y>=P.hoehe)msOben(F,k);
+  }
+
+  function msOben(F,k){
+    k.oben=MS.t; k.pause=0; k.rast=0;
+    k.arbeit+=msTempo(k)*Math.max(0,MS_P.dauer-MS.t);   // wer oben ist, haette in der Restzeit weitergeklettert
+    msNotiere("oben",k,k,null,{zeit:msRund(MS.t)});
   }
 
   function msKlettern(ph,F,k,dt){
@@ -94275,6 +94466,7 @@ function hypot(...werte) {
     if(!msAktiv(k))return;
     k.kletterZeit+=dt;
     if(k.oel>0)k.oel-=dt;
+    if(k.bienen>0)k.bienen-=dt;
     if(k.weich){ k.weich.rest-=dt; if(k.weich.rest<=0)k.weich=null; }
     else if(k.x!==k.spur)k.x=msSeilX(ph,F,k,k.spur);
     if(k.rast>0){
@@ -94282,24 +94474,24 @@ function hypot(...werte) {
       return;
     }
     if(k.pause>0){ k.pause-=dt; return; }
+    // Eigene Kletterarbeit: so weit waere er mit diesem Tempo gekommen (auch wenn das Seil ihn bremst) -- nur fuer den Solo-Wert.
+    k.arbeit+=msTempo(k)*dt;
     const zehrM=P.zehr*(1.45-0.9*msMix(a,P.griffMix)/100);
-    // Seil gespannt? Dann zieht der Vordere den Untersten mit oder wartet.
-    if(msAmSeil(F,k)){
-      const unten=ph.kletterer.filter(o=>o!==k&&msAmSeil(F,o)&&k.y-o.y>=msMaxAbstand(k,o)-0.02).sort((x,y)=>x.y-y.y)[0];
-      if(unten){
-        if(k.kraft>P.zugAb*k.voll){
-          const zug=(P.zugRate+P.zugPower*a.power/100)*dt;
-          const vor=unten.y; unten.y=Math.min(P.hoehe,unten.y+zug);
-          k.gezogen+=unten.y-vor; k.kraft=Math.max(0,k.kraft-P.zugKraft*dt);
-          if(!k.zog){ k.zog=1; msNotiere("zug",k,unten,msDist(k.x,k.y,unten.x,unten.y)); }
-        }
-        return;
+    // Seil gespannt? Dann zieht der Obere den Nachbarn unter sich mit (und wartet).
+    const unten=msNachbarn(ph,F,k).filter(o=>msAktiv(o)&&k.y-o.y>=msMaxAbstand(k,o)-0.02).sort((x,y)=>x.y-y.y)[0];
+    if(unten){
+      if(k.kraft>P.zugAb*k.voll){
+        const zug=(P.zugRate+P.zugPower*a.power/100)*dt;
+        const vor=unten.y; unten.y=Math.min(P.hoehe,unten.y+zug);
+        k.gezogen+=unten.y-vor; k.kraft=Math.max(0,k.kraft-P.zugKraft*dt);
+        if(MS.t>=k.zugMeldung){ k.zugMeldung=MS.t+6; msNotiere("zug",k,unten,msDist(k.x,k.y,unten.x,unten.y)); }
+        if(unten.y>=P.hoehe)msOben(F,unten);
       }
-      k.zog=0;
+      return;
     }
     const v=msTempo(k), vorher=k.y;
     let y=Math.min(P.hoehe,k.y+v*dt);
-    if(msAmSeil(F,k))for(const o of ph.kletterer)if(o!==k&&msAmSeil(F,o))y=Math.min(y,Math.max(vorher,o.y+msMaxAbstand(k,o)));
+    for(const o of msNachbarn(ph,F,k))y=Math.min(y,Math.max(vorher,o.y+msMaxAbstand(k,o)));
     k.y=y;
     k.kraft=Math.max(0,k.kraft-(y-vorher)*zehrM*(k.oel>0?1.4:1));
     // Absatz: rasten, wenn die Kraft fuer den Rest nicht reicht. Wer aufmerksam ist, schaetzt das richtig ein.
@@ -94314,16 +94506,12 @@ function hypot(...werte) {
         }
       }
     }
-    if(k.y>=P.hoehe){
-      k.oben=MS.t; F.seil.delete(k);
-      msNotiere("oben",k,k,null,{zeit:msRund(MS.t)});
-      return;
-    }
+    if(k.y>=P.hoehe){ msOben(F,k); return; }
     // Fehlgriff: je gewonnenem Meter einmal.
     if(k.y>=k.naechsterGriff){
       k.naechsterGriff=Math.floor(k.y)+1;
       const muede=k.kraft<P.muedeAb*k.voll, will=1.2-a.will/100;
-      const p=Math.max(0.008,P.rutschBasis-P.rutschDex*a.dexterity/100)+(muede?P.rutschMuede*will:0)+(k.oel>0?P.rutschOel*will:0);
+      const p=Math.max(0.008,P.rutschBasis-P.rutschDex*a.dexterity/100)+(muede?P.rutschMuede*will:0)+(k.oel>0?P.rutschOel*will:0)+(k.bienen>0?P.bienen.rutsch*will:0);
       // Fehlgriff-Konto statt Wurf je Meter: gleich oft wie erwartet, ohne Pech in Serie.
       // Nach dem Sturz sofort am Seil nachziehen: sonst saehe der naechste im selben Tick ein ueberdehntes Seil (Zug ueber mehr als 3 m).
       if((k.rutschKonto+=p)>=1){ k.rutschKonto-=1; msAbsturz(ph,F,k); msSeilKlemmen(ph,F); }
@@ -94334,7 +94522,7 @@ function hypot(...werte) {
     for(const k of ph.kletterer){
       k.ende=k.y;   // Endhoehe festhalten: beim Verteidigen steht er spaeter auf der Mauerkrone
       k.u.pos=k.u.hoch=Math.max(0,k.y/MS_P.hoehe);
-      k.seil=null; k.weich=null; k.x=k.spur;
+      k.weich=null; k.x=k.spur;
     }
     MS.dauern.push(msRund(MS.t));
     msNotiere("ende",null,null,null,{dauer:msRund(MS.t), stand:msMeter()});
@@ -94351,14 +94539,14 @@ function hypot(...werte) {
     const P=MS_P;
     const n=MS.A.size||1;
     let mittel=0; for(const o of MS.A.values())mittel+=o.verhindert/n;
-    return {hoehe:msHoehe(k), rest:k.oben==null?0:(P.dauer-k.oben)*P.wertRest, zug:k.gezogen*P.wertZug, halt:k.gehalten*P.wertHalt,
-      abwehr:(k.verhindert-mittel)*P.wertAbwehr};
+    return {hoehe:msHoehe(k)*P.wertHoehe, arbeit:k.arbeit*P.wertArbeit, rest:k.oben==null?0:(P.dauer-k.oben)*P.wertRest,
+      zug:k.gezogen*P.wertZug, halt:k.gehalten*P.wertHalt, hilfe:k.geholfen*P.wertHilfe, abwehr:(k.verhindert-mittel)*P.wertAbwehr};
   }
   // Der Wert, nach dem bahnRangliste() ordnet (Solo).
   function msWert(u){
     const k=MS&&MS.A.get(u.id); if(!k)return 0;
     const t=msWertTeile(k);
-    return t.hoehe+t.rest+t.zug+t.halt+t.abwehr;
+    return t.hoehe+t.arbeit+t.rest+t.zug+t.halt+t.hilfe+t.abwehr;
   }
   // Teamstand: Summe der Hoehenmeter (eine Nachkommastelle), Laeuferpunkte aus der Rangliste wie jede Bahn.
   function msTeamstand(){
@@ -94380,7 +94568,7 @@ function hypot(...werte) {
       phasen:MS.phasen.map(p=>({seite:p.seite, seil:p.seil+1, kletterer:p.kletterer.map(k=>k.u.n), verteidiger:p.verteidiger.map(k=>k.u.n)})),
       seiten:msTeamstand().seiten, protokoll:MS.protokoll,
       laeufer:w.reihe.map((u,i)=>{ const k=MS.A.get(u.id), t=msWertTeile(k);
-        return {id:u.id, n:u.n, seite:u.seite, seilNr:k.seilNr, platz:i+1, punkte:w.punkte.get(u.id)??0, hoehe:msRund(t.hoehe),
+        return {id:u.id, n:u.n, seite:u.seite, seilNr:1, platz:i+1, punkte:w.punkte.get(u.id)??0, hoehe:msRund(msHoehe(k)),
           oben:k.oben==null?null:msRund(k.oben), gezogen:msRund(k.gezogen), gehalten:k.gehalten, verhindert:msRund(k.verhindert),
           verletzt:k.verletzt, strafe:k.strafe, wert:msRund(msWert(u))}; })};
   }
@@ -94401,8 +94589,14 @@ function hypot(...werte) {
       w.rest-=dt;
       if(w.rest<=0){ F.wuerfe.splice(i,1); msEinschlag(ph,F,w); }
     }
+    for(let i=F.rueck.length-1;i>=0;i--){
+      const r=F.rueck[i];
+      r.rest-=dt;
+      if(r.rest<=0){ F.rueck.splice(i,1); msRueckflug(ph,F,r); }
+    }
     for(const k of ph.kletterer)msKlettern(ph,F,k,dt);
     msSeilKlemmen(ph,F);
+    for(const k of ph.kletterer)msRaeuberleiter(ph,F,k);
     msSeilMessen(ph,F);
     for(const k of ph.kletterer){ k.u.pos=k.y/MS_P.hoehe; k.u.hoch=k.u.pos; }
     if(MS.t>=MS_P.dauer-1e-9||!ph.kletterer.some(msAktiv)){
@@ -113126,6 +113320,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Hochrechnung rechnet ihn nicht ein zweites Mal hoch.
         basis.spieler.push({n:u.n, seite:s, wert:feldspielWert(u,disc), fortschritt:p, art:"summe", torwart:!!u.torwart,
           basis:(disc==="hockey"&&u.torwart)?(hkTwAn()?HK_TW_REGEL.basis:HK_TW_BASIS):0, live:null});
+      if(boKarteSteht())basis.ohneEinblender=true;   // Best-of (71-09): kein "laeuft heiss" ueber der Lagekarte
       return basis;
     }
     if(chassis==="buehne"){
@@ -113369,6 +113564,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // </hash-aus>
       // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
       acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
+      // <hash-aus> Gemeinsames Best-of (71-09): zuletzt, damit es die uebrig gebliebene Anzeige-Zeit zaehlt.
+      acc=boTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
       // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
@@ -114368,6 +114566,228 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     leinwand.addEventListener("mouseleave",()=>{ kampfHoverId=null; });
   }
 
+  // <hash-aus> KERN-BEST-OF (30.12., Chris "eher 1-2 minuten bei allen diszis"): EIN Baustein fuer alle Disziplinen.
+  // REINE ANZEIGE: die Rechnung tickt exakt wie ohne (dieselben anzeigeSechzigstel()), kein rr(), kein Feld an Spielerobjekten.
+  // Ablauf: beim Anpfiff einmal stumm im Voraus rechnen (MOTOREN[disc], danach frisch aufbauen), daraus die Szenen waehlen, live dazwischen stumm
+  // vorrechnen und nach jedem Sprung kurz eine Lagekarte zeigen (Zeit, Stand, Fuehrung, Abstand). Weicht der Stand vom Vorlauf ab, gibt es keine
+  // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
+  // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
+  const BO_DISZ=Object.freeze({
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
+  });
+  // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
+  const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
+  let bo=null, boKnopf=null, boModus=null, boKarteEl=null;
+  const boAn=()=>{
+    try{
+      const q=typeof location!=="undefined"&&/[?&]bestof=([01])\b/.exec(location.search||"");
+      if(q)return q[1]==="1";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyBestof")==="0");
+    }catch(e){ return true; }
+  };
+  const boGanz=()=>{ if(boModus==null){ try{ boModus=localStorage.getItem("olyBestofGanz")==="1"; }catch(e){ boModus=false; } } return boModus; };
+  const boPasst=()=>!!BO_DISZ[disc]&&!!MOTOREN[disc]&&boAn()&&!schnelldurchAktiv;
+  function boKarteSteht(){ return !!bo&&bo.halt>0; }
+  const boStand=()=>{ const s=hudErlebnisStand().seiten; return s&&Number.isFinite(s[0])&&Number.isFinite(s[1])?[s[0],s[1]]:null; };
+
+  // ---- AUSWAHL (reine Funktionen, testbar) -------------------------------------------------------------------------------------------------
+  // `proben` = [{n,a,b,v,w}] (Tick, Stand, Verletzte, Wert je Spieler) in Reihenfolge, `ende` = letzter Tick, `cfg` = {lauf,klar} aus BO_DISZ.
+  // Rueckgabe {momente, klarAb}. rang 1 (Pflicht): neue Fuehrung, Ausgleich, Entscheidung, Lauf, Verletzung. rang 2: sonstiger Punkt, grosser Wertsprung.
+  function boMomente(proben,ende,cfg){
+    const c=cfg||{lauf:Infinity,klar:Infinity}, aus=[], letzte=proben[proben.length-1];
+    const sprung=(p,q)=>(q.w||[]).reduce((m,x,i)=>Math.max(m,Math.abs(x-((p.w||[])[i]??x))),0);
+    const spruenge=proben.slice(1).map((q,i)=>sprung(proben[i],q)).filter(x=>x>0).sort((x,y)=>x-y);
+    const grosserSprung=spruenge.length?spruenge[Math.floor(spruenge.length*0.8)]:Infinity;
+    const vorz=(p)=>Math.sign(p.a-p.b), sieger=letzte?vorz(letzte):0;
+    // Entscheidung: der letzte Wechsel auf die Siegerfuehrung. Entschieden: ab hier bleibt der Vorsprung bis zum Ende mindestens `klar`.
+    let entscheidung=-1, klarAb=Infinity;
+    for(let i=1;i<proben.length;i++)if(sieger&&vorz(proben[i])===sieger&&vorz(proben[i-1])!==sieger)entscheidung=i;
+    for(let i=proben.length-1;i>0&&sieger&&(proben[i].a-proben[i].b)*sieger>=c.klar;i--)klarAb=proben[i].n;
+    let lauf=null;
+    const laufEnde=()=>{ if(lauf&&lauf.punkte>=c.lauf&&lauf.anzahl>1)aus.push({n:lauf.von,bisN:lauf.bis,ns:lauf.ns,g:10+lauf.punkte/c.lauf+(lauf.nach?6:0),rang:1,art:"lauf"}); lauf=null; };
+    for(let i=1;i<proben.length;i++){
+      const p=proben[i-1], q=proben[i], da=q.a-p.a, db=q.b-p.b, d=Math.abs(da)+Math.abs(db), verletzt=q.v>p.v;
+      if(verletzt)aus.push({n:q.n,g:18,rang:1,art:"verletzt"});
+      if(!d){ const s=sprung(p,q); if(!verletzt&&s>=grosserSprung)aus.push({n:q.n,g:1+Math.min(1,s/grosserSprung-1),rang:2,art:"aktion"}); continue; }
+      const seite=da>0&&db<=0?0:db>0&&da<=0?1:-1;
+      if(!lauf||lauf.seite!==seite){ laufEnde(); if(seite>=0)lauf={seite,von:q.n,bis:q.n,punkte:0,anzahl:0,nach:false,ns:[]}; }
+      if(lauf){ lauf.punkte+=d; lauf.anzahl++; lauf.bis=q.n; lauf.ns.push(q.n); if(i===entscheidung)lauf.nach=true; }
+      const vorher=vorz(p), jetzt=vorz(q);
+      if(i===entscheidung)aus.push({n:q.n,g:20,rang:1,art:"entscheidung"});
+      else if(jetzt!==vorher)aus.push({n:q.n,g:(jetzt?9:8)+3*q.n/ende,rang:1,art:jetzt?"fuehrung":"ausgleich"});
+      else aus.push({n:q.n,g:2+Math.min(2,d/4)+(q.n>ende*0.8&&Math.abs(q.a-q.b)<c.klar?3:0),rang:2,art:"punkt"});
+    }
+    laufEnde();
+    return {momente:aus,klarAb};
+  }
+  // Fenster in Ticks. `t` = Ticks je Anzeige-Sekunde. Start und Schluss stehen fest, dann die Pflichtmomente nach Gewicht, dann der Rest (Haeufung im
+  // selben Zehntel zaehlt weniger). Nach der Entscheidung kommt nur noch eine Szene (und jede Verletzung) vor dem Schluss.
+  function boFenster(auswahl,ende,t){
+    if(ende<=BO.ganzBis*t)return [{von:0,bis:ende}];
+    const klarAb=auswahl.klarAb??Infinity, schluss=ende-(klarAb<ende-BO.ende*t?BO.endeKlar:BO.ende)*t;
+    let wahl=[{von:0,bis:BO.start*t},{von:schluss,bis:ende}];
+    const vereint=(liste)=>{ const aus=[]; for(const f of [...liste].sort((a,b)=>a.von-b.von)){ const v=aus[aus.length-1]; if(v&&f.von<=v.bis+BO.sprung*t)v.bis=Math.max(v.bis,f.bis); else aus.push({von:f.von,bis:f.bis}); } return aus; };
+    const laenge=(liste)=>vereint(liste).reduce((a,f)=>a+(f.bis-f.von)/t,0);
+    const fenster=(a,b)=>({von:Math.max(0,a-BO.vor*t),bis:Math.min(ende,b+BO.nach*t)});
+    const zehntel={}; let nachher=0;
+    const offen=auswahl.momente.slice();
+    while(offen.length){
+      let best=-1, bw=-Infinity;
+      offen.forEach((m,i)=>{ const w=m.rang===1?1000+m.g:m.g-2.5*(zehntel[Math.floor(10*m.n/ende)]||0); if(w>bw){ bw=w; best=i; } });
+      const m=offen.splice(best,1)[0], bisN=m.bisN??m.n;
+      const spaet=m.n>klarAb&&m.art!=="verletzt";
+      if(spaet&&(nachher>=1||bisN>=schluss))continue;
+      let neu=[fenster(m.n,bisN)];
+      if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
+      if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
+      const summe=laenge(wahl.concat(neu));
+      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe===laenge(wahl))continue;
+      wahl=wahl.concat(neu); if(spaet)nachher++;
+      const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
+    }
+    return vereint(wahl);
+  }
+  // Die drei Zeilen der Lagekarte aus Stand, Namen und dem Stand beim letzten Bild.
+  function boLageText(stand,namen,einheit,seit){
+    const d=Math.abs(stand[0]-stand[1]), vorn=stand[0]>stand[1]?0:1;
+    const zahl=(x)=>(Math.round(x*10)/10).toString().replace(".",",");
+    const stands=namen[0]+" "+zahl(stand[0])+" : "+zahl(stand[1])+" "+namen[1];
+    const fuehrt=d<0.05?"Gleichstand":namen[vorn]+" führt mit "+zahl(d)+" "+(zahl(d)==="1"?einheit.ein:einheit.mehr);
+    let inzwischen="";
+    if(seit){
+      const a=stand[0]-seit[0], b=stand[1]-seit[1];
+      if(a>0||b>0)inzwischen="Seit der letzten Szene: "+namen[0]+" +"+zahl(a)+", "+namen[1]+" +"+zahl(b);
+    }
+    return {stands,fuehrt,inzwischen};
+  }
+
+  // ---- ANZEIGE ------------------------------------------------------------------------------------------------------------------------------
+  // Alles wegraeumen, was stumme Laeufe (Vorlauf, Sprung) stehen lassen: Pausentafel (verriete den Stand!), Banner, Einblender, Stinger, Schwebetexte.
+  // Auch vor der Lagekarte, damit Karte und Banner nie uebereinander liegen.
+  function boAufraeumen(){
+    vpSichtbarBis=0;
+    const vp=typeof document!=="undefined"&&document.getElementById("viertelpause"); if(vp)vp.hidden=true;
+    floats.length=0; calloutAus(); hudEinblenderWeg(); stingerAus();
+  }
+  function boKnopfPflegen(){
+    if(typeof document==="undefined")return;
+    const sichtbar=!!BO_DISZ[disc]&&boAn();
+    if(!boKnopf||!boKnopf.isConnected){
+      const vor=document.getElementById("spd"); if(!sichtbar||!vor||!vor.parentNode)return;
+      boKnopf=document.createElement("button"); boKnopf.type="button"; boKnopf.className="btn g"; boKnopf.id="bestof";
+      boKnopf.title="Best-of (die entscheidenden Szenen) oder das ganze Spiel zeigen";
+      boKnopf.onclick=()=>{ boModus=!boGanz(); try{ localStorage.setItem("olyBestofGanz",boModus?"1":"0"); }catch(e){} if(bo)bo.halt=0; boKarte(null); boKnopfPflegen(); };
+      vor.parentNode.insertBefore(boKnopf,vor.nextSibling);
+    }
+    const text=boGanz()?"Ganzes Spiel":"Best-of";
+    if(boKnopf.textContent!==text)boKnopf.textContent=text;
+    boKnopf.hidden=!sichtbar;
+  }
+  // Karte ueber der Leinwand (DOM, damit sie fuer jedes Chassis gleich ist).
+  function boKarte(k){
+    if(typeof document==="undefined")return;
+    if(!k){ if(boKarteEl)boKarteEl.remove(); boKarteEl=null; return; }
+    const eltern=cv.parentNode; if(!eltern)return;
+    if(!boKarteEl||!boKarteEl.isConnected){
+      boKarteEl=document.createElement("div"); boKarteEl.id="bestofkarte";
+      boKarteEl.style.cssText="position:absolute;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;white-space:nowrap;padding:.5em 1.2em;border-radius:12px;background:rgba(12,14,22,.93);border:2px solid rgba(217,169,74,.9);font-family:var(--schrift-zahl,'Barlow Condensed',sans-serif);color:#f8f2e2;line-height:1.3";
+      if(getComputedStyle(eltern).position==="static")eltern.style.position="relative";
+      eltern.appendChild(boKarteEl);
+    }
+    boKarteEl.style.left=(cv.offsetLeft+cv.offsetWidth/2)+"px";
+    boKarteEl.style.top=(cv.offsetTop+cv.offsetHeight*0.2)+"px";
+    boKarteEl.style.fontSize=Math.max(13,Math.min(30,cv.clientWidth*0.021))+"px";
+    boKarteEl.textContent="";
+    [[k.kopf,"#cbb98f",".8em"],[k.stands,"#ffd45a","1.35em"],[k.fuehrt,"#f8f2e2","1em"],[k.inzwischen,"#cbb98f",".8em"]].forEach(([t,f,g])=>{
+      if(!t)return; const z=document.createElement("div"); z.textContent=t; z.style.color=f; z.style.fontSize=g; boKarteEl.appendChild(z);
+    });
+  }
+  const boUhrText=()=>{ const e=document.getElementById("clock"); return e?(e.textContent||"").trim():""; };
+
+  // ---- VORLAUF ------------------------------------------------------------------------------------------------------------------------------
+  // Ein Spiel stumm im Voraus: Proben sammeln, danach dasselbe Spiel frisch aufstellen (dieselbe gebuchte Saat).
+  function boVorlauf(){
+    const M=MOTOREN[disc], saat=gebuchteSaatFuerAktuelleDisziplin(), zf=zeitFaktor();
+    const t=60/anzeigeBremse();
+    const g=M.sichern(), alt={stumm,schnell:schnelldurchAktiv,ticker:tickerSendeT,ticks:ticksSeitReset,acc:bahnSimAcc};
+    const proben=[]; let n=0;
+    stumm=true; schnelldurchAktiv=true;
+    try{
+      if(M.vorher)M.vorher(); M.bau(saat); bahnSimAcc=0;
+      const probe=()=>{ const h=hudErlebnisStand(), s=h.seiten; if(s&&Number.isFinite(s[0])&&Number.isFinite(s[1]))proben.push({n,a:s[0],b:s[1],v:momentVerletzt.size,w:h.spieler.map(x=>+x.wert||0)}); };
+      probe();
+      while(!done&&n<60*1200){ anzeigeSechzigstel(zf); n++; if(n%BO.messen===0)probe(); }
+      probe();
+    } finally {
+      M.zurueck(g);
+      stumm=alt.stumm; schnelldurchAktiv=alt.schnell; tickerSendeT=alt.ticker; ticksSeitReset=alt.ticks;
+    }
+    build(saat); bahnSimAcc=alt.acc;
+    boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
+    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+  }
+
+  // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
+  // bo.n zaehlt die gezeigten UND uebersprungenen Ticks; die Schleife in loop() rechnet `floor(acc*60)` Ticks, hier wird genau das mitgezaehlt.
+  function boTakt(acc,zugabe){
+    boKnopfPflegen();
+    if(zugabe==null||!boPasst()){ if(!boPasst()&&bo){ bo=null; boKarte(null); } return acc; }
+    const anfang=ticksSeitReset===0;
+    if(!bo||bo.disc!==disc||bo.kader!==SQUAD||(anfang&&bo.n>0)){
+      boKarte(null);
+      if(!anfang){ bo=null; return acc; }   // mitten im Spiel gibt es kein Drehbuch: ganz zeigen
+      bo={disc,kader:SQUAD,n:0,wartet:0,dreh:null,halt:0,i:0,seit:null};
+    }
+    const R=bo, rest=acc-zugabe;
+    if(!R.dreh){
+      // Der Vorlauf rechnet das ganze Spiel (wenige Sekunden): erst die Karte zeigen, im naechsten Bild rechnen.
+      if(R.wartet++<3){ boKarte({kopf:"Best-of",stands:"Die Regie sichtet das Spiel",fuehrt:"Gleich geht es los"}); return rest; }
+      try{ R.dreh=boVorlauf(); }
+      catch(err){ try{ console.warn("Best-of: "+(err&&err.message||err)); }catch{} R.dreh={proben:[],ende:0,t:60,fenster:[]}; }
+      R.kader=SQUAD; boKarte(null); return rest;
+    }
+    if(R.halt>0){ R.halt-=zugabe; if(R.halt<=0){ R.halt=0; boKarte(null); } return rest; }
+    const D=R.dreh, F=D.fenster;
+    while(R.i<F.length&&R.n>=F[R.i].bis)R.i++;
+    const f=F[R.i];
+    if(!boGanz()&&!done&&f&&f.von-R.n>BO.sprung*D.t){ boSpringen(f); return rest; }
+    R.n+=Math.floor(acc*60+1e-9);
+    return acc;
+  }
+  function boSpringen(f){
+    const R=bo, D=R.dreh, alt=schnelldurchAktiv, zf=zeitFaktor(), vorher=boStand();
+    schnelldurchAktiv=true;
+    try{ while(!done&&R.n<f.von){ anzeigeSechzigstel(zf); stepFloats(); R.n++; } }
+    finally{ schnelldurchAktiv=alt; }
+    updateHudFeldspiel(); boAufraeumen();
+    const s=boStand();
+    // Abgleich mit dem Vorlauf: passt der Stand nicht (z. B. Eingriff waehrend des Spiels), wird nichts mehr uebersprungen.
+    let soll=null; for(const p of D.proben){ if(p.n>R.n)break; soll=p; }
+    let danach=null; for(const p of D.proben)if(p.n>=R.n){ danach=p; break; }
+    const gleich=(p)=>p&&Math.abs(p.a-s[0])<0.05&&Math.abs(p.b-s[1])<0.05;
+    if(!s||!(gleich(soll)||gleich(danach))){ try{ console.warn("Best-of: Stand weicht vom Vorlauf ab, ganzes Spiel"); }catch{} R.dreh={proben:[],ende:D.ende,t:D.t,fenster:[]}; return; }
+    const text=boLageText(s,[VEREIN[0].name,VEREIN[1].name],BO_DISZ[disc],R.seit||vorher);
+    R.seit=D.fenster[R.i+1]?(()=>{ let q=null; for(const p of D.proben){ if(p.n>f.bis)break; q=p; } return q?[q.a,q.b]:s; })():s;
+    boKarte({kopf:boUhrText(),...text});
+    R.halt=BO.karte;
+  }
+  // Waechter (tests/arena-bestof.test.ts): Vorlauf wie beim Anpfiff, danach darf nichts vom Ergebnis zu sehen oder gemerkt sein.
+  function sondenBestofProbe(d){
+    if(!BO_DISZ[d]||!MOTOREN[d])return null;
+    const vorher=disc; disc=d;
+    try{
+      build(gebuchteSaatFuerAktuelleDisziplin()); ticksSeitReset=0;
+      const dreh=boVorlauf(), vp=document.getElementById("viertelpause"), letzte=dreh.proben[dreh.proben.length-1];
+      return {endstand:[letzte.a,letzte.b],stand:boStand(),done,pause:!!(vp&&!vp.hidden)||vpSichtbarBis>0,merker:HIGHLIGHTS.length+momentVerletzt.size+floats.length,
+        endeVorgemerkt:!!endstandNachlauf,fenster:dreh.fenster.length,ende:dreh.ende/dreh.t};
+    } finally { disc=vorher; }
+  }
+  // Messen/Tests (window.__arena.bestofStand).
+  function sondenBestofStand(){ return bo?{n:bo.n,i:bo.i,halt:+(bo.halt||0).toFixed(2),ganz:boGanz(),fenster:bo.dreh?bo.dreh.fenster.map(f=>({von:+(f.von/bo.dreh.t).toFixed(1),s:+((f.bis-f.von)/bo.dreh.t).toFixed(1)})):null,
+      ende:bo.dreh?+(bo.dreh.ende/bo.dreh.t).toFixed(1):null}:null; }
+  // </hash-aus>
   // SPRITE IN DER KADERLEISTE (Chris, 30.08.: "bei den health Bars unten noch jeweils das
   // sprite vom spieler sichtbar waere ... dann erkennt man die leute auch so wieder").
   // Gegenstueck zur Namens-Reduktion auf dem Feld (s. NAME_NAH_RADIUS): wenn dort nur noch
@@ -130446,6 +130866,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
     ...sondenFechtRegie(),
+    bestofStand:()=>sondenBestofStand(),
+    bestofProbe:(d)=>sondenBestofProbe(d),
     ...sondenZfBestof(),
     ...sondenTennisIso(),
     // <hash-aus>

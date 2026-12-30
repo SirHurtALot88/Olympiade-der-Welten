@@ -396,14 +396,11 @@
   // darum IMMER 6:6. Solange `gewertet` false ist, meldet das Rennen nur, DASS es zu Ende
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
+    // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
+    if(bahnMauersturmAktiv){ const t=msTeamstand(); return {...t, gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?String(Math.round(v*10)/10).replace(".",","):v}; }
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
-    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc)){
-      const s=wmBahnStand();
-      // Mauersturm in einer Solo-Duelle-Saison: gebucht wird wie bei jeder Bahn die Paarung, die Hoehenmeter stehen als Zeile dabei
-      return bahnMauersturmAktiv&&!done?{...s, suffix:s.suffix+" · "+mwbSuffix(true)}:s;
-    }
-    if(bahnMauersturmAktiv){ const t=msTeamstand(); return {...t, gewertet:done&&t.gewertet, seiten:done||t.vorStart?t.seiten:mwbStand(), suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?String(Math.round(v*10)/10).replace(".",","):v}; }   // Teamstand = Summe der Hoehenmeter; live ohne die oben wartenden Verteidiger
+    if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
     if(BA().wertung==="rang"){
       const w=bahnRangliste();
       // BANNERZUSATZ (Punkt 17, 30.09.): NUR fuer den Sieger-Banner-Text unten in

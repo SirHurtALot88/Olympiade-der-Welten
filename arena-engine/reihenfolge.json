@@ -1567,6 +1567,15 @@
       "inhalt": "Zielansage (Bedienseite), Kampf-Hover"
     },
     {
+      "datei": "71-09-kern-bestof.js",
+      "anker": "  // <hash-aus> KERN-BEST-OF",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Gemeinsames Best-of (Vorlauf, Szenenwahl, Spruenge, Lagekarte, Knopf); nur Anzeige, hash-aus"
+    },
+    {
       "datei": "71-08-ui-kader-endstand-alternativ.js",
       "anker": "  // SPRITE IN DER KADERLEISTE (Chris, 30.08.",
       "davor": 0,
