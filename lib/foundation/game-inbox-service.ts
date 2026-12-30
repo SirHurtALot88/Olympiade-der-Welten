@@ -718,6 +718,8 @@ function buildFlowItem(input: BuildGameInboxInput, createdAt: string): GameInbox
       team: step.teamId ?? input.activeTeamId ?? null,
       panel: step.targetPanel ?? null,
     },
+    // Ohne Knopf stand unter „Handeln“ nur „Hier ist nichts zu entscheiden“.
+    ctaLabel: step.status === "completed" ? null : step.cta.replace(/^Weiter: /, ""),
     source: "game_flow_controller",
     createdAt,
   });

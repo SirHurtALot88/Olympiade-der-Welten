@@ -422,12 +422,16 @@ export function OfficeVorstandTab({
   const kasse = Math.max(m.kasse, 0.01);
   const gehaltPuffer = s.herleitung.gehaltspuffer;
   const ruecklage = s.herleitung.ruecklageZiel;
+  // Die Aufteilung zeigt nur Geld, das da ist: Puffer und Ruecklage sind Ziele und koennen groesser als die Kasse sein.
+  const kasseDa = Math.max(0, m.kasse);
+  const pufferGedeckt = Math.min(gehaltPuffer, Math.max(0, kasseDa - frei));
+  const ruecklageGedeckt = Math.min(ruecklage, Math.max(0, kasseDa - frei - pufferGedeckt));
   const vorbehalt = Math.max(0, kasse - frei - gehaltPuffer - ruecklage);
   const teile: Array<[number, string, string]> = [
     [frei, "frei", "Frei für Ablösen und Gebäude"],
     [vorbehalt, "vorb", "Vorbehalt des Vorstands"],
-    [gehaltPuffer, "puf", "Gehaltspuffer für 7 Spieltage"],
-    [ruecklage, "rue", "Notrücklage"],
+    [pufferGedeckt, "puf", pufferGedeckt < gehaltPuffer - 0.05 ? `Gehaltspuffer für 7 Spieltage (Ziel ${zahl(gehaltPuffer, 1)} C)` : "Gehaltspuffer für 7 Spieltage"],
+    [ruecklageGedeckt, "rue", ruecklageGedeckt < ruecklage - 0.05 ? `Notrücklage (Ziel ${zahl(ruecklage, 1)} C)` : "Notrücklage"],
   ];
   const teileSumme = Math.max(0.01, teile.reduce((a, t) => a + t[0], 0));
   const gehaltGebunden = s.gehalt.ausgegeben;

@@ -6,6 +6,7 @@
  * Ziele, die es schon gab (Saisonziel, Staerke, Blamagen, Stimmung, Leistungstraeger, Staffeln), baut weiter der Service; hier nur ihre Auswahl.
  * Keine Geldstrafen. Kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
+import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import { rollenSoll } from "@/lib/morale/wort-zaehlt";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -554,6 +555,18 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
       const echte = sponsorZiele.filter((z) => z.source === "sponsor_v2_contract" && !z.optional && !/-base\b|_base\b/.test(z.objectiveId));
       const soll = Math.max(1, Math.ceil(echte.length / 2));
       const ist = echte.filter((z) => z.status === "completed").length;
+      // Unterschrieben, aber der Vertrag stellt kein Ziel (Sicher, Werbepartner, lokale Marke): das ist nicht „kein Sponsor“.
+      const ohneZiel = echte.length ? null : getTeamSponsorContract(gameState, teamId);
+      if (ohneZiel) {
+        return {
+          label: "Sponsoren zufriedenstellen",
+          detail: `Dein Vertrag mit ${ohneZiel.name} stellt kein Ziel. Dieses Vorstandsziel bringt und kostet nichts.`,
+          tipp: "Nichts zu tun. Ein Sponsorziel gibt es erst mit einem Vertrag, der eines stellt.",
+          target: "—",
+          current: "ohne Ziel",
+          status: "open",
+        };
+      }
       return {
         label: "Sponsoren zufriedenstellen",
         detail: echte.length === 1 ? "Erfülle dein Sponsorziel." : echte.length ? `Erfülle ${soll} deiner ${echte.length} Sponsorziele.` : "Erfülle die Hälfte deiner Sponsorziele.",

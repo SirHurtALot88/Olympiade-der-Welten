@@ -8,6 +8,7 @@
  * die Seite rechnet nichts ein zweites Mal. Einheit C; Gehaelter gross je Saison, klein je Spieltag.
  */
 
+import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import { spieltagText } from "@/lib/season/spieltag-kennung";
 import HausregelSchalter from "@/app/foundation/gespraech/HausregelSchalter";
 import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
@@ -1531,7 +1532,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
                 <b>{p.label}</b>
                 {p.key === "sponsor" && sponsorStand.hatVertrag ? (
                   <small data-testid="fin-saisonende-sponsor-erklaerung">
-                    {sponsorStand.posten.map((t) => `${t.label} ${zahl(t.betrag, 1)}`).join(" · ")}
+                    {sponsorStand.posten.map((t) => `${t.label} ${zahl(t.betrag, 1)}`).join(" · ")} · Stand heute
                   </small>
                 ) : null}
                 {p.key === "tvgeld" && sponsorStand.tv ? (
@@ -1585,7 +1586,7 @@ function KontextLage({ m, gameState }: { m: FinanzSeiteModell; gameState: GameSt
             <b>
               {C(m.prognoseEnde - m.prognoseSpanne, 1)} bis {C(m.prognoseEnde + m.prognoseSpanne, 1)}
             </b>
-            <small>Tiefster Stand {C(m.tiefsterStand, 1)}</small>
+            <small>Tiefster Stand ab heute {C(tiefAbHeute(m), 1)}</small>
           </span>
           <strong className="bc-t">{C(m.prognoseEnde, 1)}</strong>
         </div>
