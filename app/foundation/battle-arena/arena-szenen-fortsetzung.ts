@@ -92,6 +92,33 @@ export function maleFortsetzung(
   const { x, y, w, h } = plan.bild;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
+  // Ruhige Fortsetzung (Mauersturm, 30.12.): oben nur die Himmelsfarbe, unten nur die Wiesenfarbe, keine Spiegelung von
+  // Fahnen, Figuren und Schildern. Die Randzeile wird auf wenige Punkte gemittelt und weich gestreckt.
+  if (quelle.dataset?.fortsetzungRuhig) {
+    const probe = zwischen.ownerDocument.createElement("canvas");
+    probe.width = 6;
+    probe.height = 1;
+    const pc = probe.getContext("2d");
+    if (!pc) return false;
+    const band = (quellY: number, zielY: number, hoehe: number) => {
+      pc.clearRect(0, 0, 6, 1);
+      pc.imageSmoothingQuality = "high";
+      pc.drawImage(zwischen, 0, quellY, zw, 2, 0, 0, 6, 1);
+      ctx.drawImage(probe, 0.5, 0, 5, 1, 0, zielY, pw, hoehe);
+    };
+    const mitte = Math.round(y + h / 2);
+    band(0, 0, mitte);
+    band(zh - 2, mitte, ph - mitte);
+    ctx.drawImage(zwischen, x, y, w, h);
+    const schatten = ctx.createLinearGradient(0, y, 0, 0);
+    schatten.addColorStop(0, "rgba(6,8,12,0)");
+    schatten.addColorStop(1, "rgba(6,8,12,0.5)");
+    ctx.fillStyle = schatten;
+    ctx.fillRect(0, 0, pw, y);
+    ctx.fillStyle = "rgba(6,8,12,0.35)";
+    ctx.fillRect(0, y + h, pw, Math.max(0, ph - y - h));
+    return true;
+  }
   // Grund: die ganze Szene über die Fläche gezogen (deckt Ecken und alles, was die Spiegel nicht erreichen).
   ctx.drawImage(zwischen, 0, 0, pw, ph);
   // 22.12.: unter der Leinwand selbst deckungsgleich -- die Fläche steht per CSS um 4 % vergrößert (gegen den Unschärfe-Saum),

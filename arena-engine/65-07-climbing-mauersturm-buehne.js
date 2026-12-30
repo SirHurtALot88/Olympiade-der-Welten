@@ -4,7 +4,9 @@
   // liest MS.burgen[b] {kletterer, werfer, schiris, seil, wuerfe}, kein rr(), kein Feld an Objekten der Rechnung.
   // RAEUME: Welt in Weltpixeln; jede Burg hat eine eigene lokale Raute P(x,y,z) (x entlang der Mauer, y davor, z Hoehe in m), die rechte
   // wird normal gezeichnet ("\"), die linke gespiegelt ("/") -- so stehen beide Mauern einander gegenueber.
-  const MWB=Object.freeze({PPM:24, EX:54, EY:13, DX:19, DY:15, FIG:120, L:13, H:12, X0:1.2, SX:2.65, ABSTAND:104, BW:1180, BH:840, OX:260, OY:520, TR:30});
+  const MWB=({PPM:24, EX:54, EY:13, DX:19, DY:15, FIG:120, L:13, H:12, X0:1.2, SX:2.65, ABSTAND:104, BW:1180, BH:840, OX:260, OY:520, TR:30, FUSS:232});   // L, SX, FIG richten sich nach der Teamgroesse (mwbLayout)
+  // Kleine Teams: kuerzere Mauer und groessere Figuren, damit niemand verloren wirkt
+  function mwbLayout(n){ const g=n<=1?[10.5,2.1,165,170,2.6]:n<=3?[12,2.4,140,200,0.8]:[13,2.65,120,232,0]; MWB.L=g[0]; MWB.SX=g[1]; MWB.FIG=g[2]; MWB.FUSS=g[3]; MWB.VERSATZ=g[4]; }   // VERSATZ: Werfer rueckt entlang der Krone, damit er ganz im Bild bleibt
   const mwbP=(x,y,z)=>[x*MWB.EX-y*MWB.DX, x*MWB.EY+y*MWB.DY-(z||0)*MWB.PPM];
   const mwbKl=(v,a,b)=>v<a?a:v>b?b:v;
   const mwbLerp=(a,b,t)=>a+(b-a)*t;
@@ -126,7 +128,7 @@
   // Uhrwerk: grosse Zahnraeder auf der Wand, drehen sich (ineinandergreifend gegenlaeufig)
   const MWB_RAEDER=Object.freeze([[1.0,2.4,1.55,13,1],[3.05,1.2,0.85,9,-1.6],[11.6,7.0,1.75,15,1],[9.8,8.6,0.95,9,-1.7],[6.2,10.5,1.35,12,-0.8],[7.7,9.6,0.6,8,1.9]]);
   function mwbRaederZeichnen(g,t){
-    mwbFlaeche(g,null,[0,0,MWB.H],[1,0,0],[0,0,-1],MWB.L,MWB.H,{mal:(q,ww,hh,s)=>{ for(const [x,y,r,z,v] of MWB_RAEDER)mwbZahnrad(q,x*s,y*s,r*s,z,t*v*0.7,"#e0aa46","#9c6c1e"); }});
+    mwbFlaeche(g,null,[0,0,MWB.H],[1,0,0],[0,0,-1],MWB.L,MWB.H,{mal:(q,ww,hh,s)=>{ for(const [x,y,r,z,v] of MWB_RAEDER)if(x+r<MWB.L+0.2)mwbZahnrad(q,x*s,y*s,r*s,z,t*v*0.7,"#e0aa46","#9c6c1e"); }});
   }
 
   // ---------------- die Burgen: je einmal gebacken ----------------
@@ -147,6 +149,26 @@
     const messing=mwbCanvas(32,32), m=messing.getContext("2d"); m.fillStyle="#b8842c"; m.fillRect(0,0,32,32); m.fillStyle="#e0b455"; m.fillRect(0,0,32,3); m.fillStyle="#7d5718"; m.fillRect(0,29,32,3); m.fillStyle="#f4d488"; m.fillRect(6,12,3,3); m.fillRect(22,12,3,3); m.fillStyle="#6a4712"; m.fillRect(6,15,3,1); m.fillRect(22,15,3,1);
     const zinne=(x0,x1,y0,y1,z0,z1,tex,opt)=>mwbQuader(g,x0,x1,y0,y1,z0,z1,tex,opt);
     const glut=mwbGlut;
+    // Felssockel: die Mauer steht auf einem Felsen mit waagrechtem Fuss, so fuellt die Burg auch den unteren Bildteil
+    { const oben=[mwbP(-1.9,0,0)]; for(let x=0;x<=L+0.01;x+=L/12)oben.push(mwbP(x,0.65,0)); const ende=mwbP(L+0.35,0,0), F=MWB.FUSS, pts=oben.concat([[ende[0]+4,ende[1]-4],[ende[0]+16,F-4]]);
+      const x0=oben[0][0]+34, x1=ende[0]+16; for(let i=13;i>=0;i--)pts.push([mwbLerp(x0,x1,i/14),F+(mwbHash(i,1,91)-0.5)*16]);
+      const weg=()=>{ g.beginPath(); pts.forEach((p,i)=>g[i?"lineTo":"moveTo"](p[0],p[1])); g.closePath(); };
+      g.save(); weg(); g.clip();
+      g.fillStyle=uhr?"#4a3836":"#2f423a"; g.fillRect(-200,-60,1200,F+100);
+      // gewachsener Fels: versetzte, unregelmaessige Brocken mit Licht oben und Schatten unten
+      const toene=uhr?["#6e554a","#5d4740","#7c6152","#53403c"]:["#4c6252","#3e5347","#58705a","#364a42"];
+      for(let zeile=0,y=-50;y<F+30;zeile++,y+=30)for(let i=0,x=-170+(zeile%2)*26;x<x1+30;i++){
+        const w=30+mwbHash(i,zeile,92)*42, h=34+mwbHash(i,zeile,94)*16, j=(k)=>(mwbHash(i*7+k,zeile,95)-0.5)*14;
+        const e=[[x+j(1),y+10+j(2)],[x+w*0.45+j(3),y+j(4)],[x+w+j(5),y+8+j(6)],[x+w*0.92+j(7),y+h+j(8)],[x+w*0.3+j(9),y+h+6+j(10)],[x+j(11),y+h*0.7+j(12)]];
+        g.fillStyle=toene[(mwbHash(i,zeile,96)*4)|0]; g.beginPath(); e.forEach((p,n)=>g[n?"lineTo":"moveTo"](p[0],p[1])); g.closePath(); g.fill();
+        mwbLinie(g,e[0],e[1],"rgba(255,226,196,.28)",3); mwbLinie(g,e[1],e[2],"rgba(255,226,196,.18)",3); mwbLinie(g,e[3],e[4],"rgba(8,4,14,.55)",3); mwbLinie(g,e[4],e[5],"rgba(8,4,14,.5)",2);
+        x+=w-3;
+      }
+      for(let i=0;i<60;i++){ const x=mwbLerp(oben[0][0],x1,mwbHash(i,1,97)), y=x*MWB.EY/MWB.EX+12+mwbHash(i,2,97)*22; g.fillStyle=mwbHash(i,3,97)>0.5?"#587a34":"#35542c"; g.fillRect(x|0,y|0,6+mwbHash(i,4,97)*14|0,3); }
+      const gr=g.createLinearGradient(0,0,0,F); gr.addColorStop(0,"rgba(10,6,18,0)"); gr.addColorStop(1,"rgba(10,6,18,.42)"); g.fillStyle=gr; g.fillRect(-200,-60,1200,F+100);
+      g.restore(); weg(); g.strokeStyle="rgba(12,8,16,.85)"; g.lineWidth=2; g.stroke();
+      for(let i=0;i<90;i++){ const r=mwbHash(i,1,93), x=mwbLerp(x0,x1,r), y=F+(mwbHash(i,2,93)-0.5)*12; g.fillStyle=mwbHash(i,3,93)>0.5?"#4f7030":"#2f4a26"; g.fillRect(x|0,(y-5)|0,3,8+mwbHash(i,4,93)*5|0); }
+    }
     // Schatten der Burg auf dem Boden
     mwbVieleck(g,[[-0.6,0,0],[L,0,0],[L+1.2,1.4,0],[0,1.6,0]],"rgba(8,6,20,.45)");
     // Mauerflaeche mit Schmuck in Wandkoordinaten (s=28 je m, u entlang, v von oben)
@@ -258,7 +280,7 @@
     const ding=(k,x,y,f)=>{ const im=mwbBild(k); if(!im)return; mwbGlut(g,x,y-3,im.width*f*0.5,im.width*f*0.22,"12,8,20",0.55); g.drawImage(im,Math.round(x-im.width*f/2),Math.round(y-im.height*f),Math.round(im.width*f),Math.round(im.height*f)); };
     ding("zelt",-600,110,1.2); ding("zelt",610,120,1.1); ding("kisten",-520,200,0.9); ding("faesser",535,205,0.9);
     ding("volk_a",-545,135,1.2); ding("volk_b",-470,235,1.25); ding("volk_b",500,140,1.2); ding("volk_a",430,240,1.25);
-    ding("feuer",-80,205,0.7); ding("fackel",-132,75,1.0); ding("fackel",132,75,1.0);
+    
     return c;
   }
 
@@ -352,7 +374,7 @@
   const mwbFarben=()=>[css("--home")||"#F2A03D", css("--away")||"#45B0C9"];
   const mwbKopfZiel=(w)=>[mwbWx(w.x),0.45,Math.min(MWB.H,w.y)+1.1];
   // wo ein Werfer bzw. Schiri auf der Krone steht (lokal)
-  const mwbObenX=(v)=>mwbKl(mwbWx(v.x),0.9,MWB.L-0.9);
+  const mwbObenX=(v)=>mwbKl(mwbWx(v.x)+(MWB.VERSATZ||0),0.9,MWB.L-0.9);
   const mwbMeterSchnitt=(F)=>F.kletterer.length?F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)/F.kletterer.length:0;
   const mwbKurz=(n)=>{ const w=String(n).split(/[\s-]+/).filter(x=>!/^(the|von|van|de|der|sir)$/i.test(x)); const t=(w[0]==="King"&&w[1])?w[1]:w[0]; const g=String(n); return g.length<=13?g:t.length>12?t.slice(0,11)+".":t; };
   function mwbStandSumme(F){ return Math.round(F.kletterer.reduce((a,k)=>a+Math.max(0,k.y),0)*10)/10; }
@@ -527,7 +549,7 @@
   }
   function mwbKamera(M){
     const S=mwbZustand(), breit=MWB.ABSTAND+MWB.L*MWB.EX+52, n=mwbNah();
-    const obenW=-(12*MWB.PPM+74), untenW=MWB.L*MWB.EY+MWB.DY+16;
+    const obenW=-(12*MWB.PPM+74), untenW=MWB.FUSS+10;
     // ganze Breite: die Karten decken nur die oberen Ecken (Himmel); Schilder weichen ihnen aus
     const weit=mwbRahmen(M,-breit,breit,obenW,untenW);
     let ziel=weit;
@@ -595,9 +617,11 @@
   function mauersturmZeichnen(){
     if(!MS||!MS.burgen)return;
     mwbBilderLaden();
+    cv.dataset.fortsetzungRuhig="1";   // ueber und unter der Leinwand nur Himmel bzw. Wiese, keine Spiegelung
     if(cv.dataset.mwb!=="1"){ cv.dataset.mwb="1"; cv.title="Mauersturm: Beide Teams klettern gleichzeitig an ihrer Burg. Oben werfen ein Gegner und die Schiris. Es zählen nur Höhenmeter."; }
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.fillStyle="#171a30"; ctx.fillRect(0,0,W,H);
-    if(!mwbGebacken&&mwbAlleDa()){ const stein=mwbSteinBauen(); mwbGebacken={land:mwbLandBacken(), burgen:[mwbBurgBacken("uhr",stein.uhr),mwbBurgBacken("dorn",stein.dorn)], waffen:mwbWaffenBauen()}; }
+    mwbLayout(Math.max(MS.burgen[0].kletterer.length,MS.burgen[1].kletterer.length));
+    if(mwbAlleDa()&&(!mwbGebacken||mwbGebacken.L!==MWB.L)){ const stein=mwbSteinBauen(); mwbGebacken={L:MWB.L, land:mwbGebacken?mwbGebacken.land:mwbLandBacken(), burgen:[mwbBurgBacken("uhr",stein.uhr),mwbBurgBacken("dorn",stein.dorn)], waffen:mwbGebacken?mwbGebacken.waffen:mwbWaffenBauen()}; }
     if(!mwbGebacken){ ctx.restore(); return; }
     const farbe=mwbFarben(), M=mwbHudMasse(), kam=mwbKamera(M), schilder=[]; mwbZustand().figuren.length=0;
     ctx.save();

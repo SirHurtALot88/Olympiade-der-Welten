@@ -1491,7 +1491,9 @@ export default function ArenaHudErlebnis({
   })();
   const replayUntertitel = stand.done && wiedergabe === "heute" ? "Wiederholung · heutiger Spielstand" : stand.done && wiedergabe === "gebucht" ? "Endstand · gebuchtes Spiel" : null;
   const fuehrt = zahlen ? (zahlen[0] > zahlen[1] ? 0 : zahlen[1] > zahlen[0] ? 1 : null) : null;
-  const zahlText = (v: number) => (Number.isInteger(v) ? String(v) : de1(v));
+  // Mauersturm: Hoehenmeter immer mit einer Nachkommastelle und Einheit
+  const mauer = stand.climbingFormat === "mauersturm";
+  const zahlText = (v: number) => (mauer ? `${v.toFixed(1).replace(".", ",")} m` : Number.isInteger(v) ? String(v) : de1(v));
   // Die grossen Zahlen: IMMER der Seitenstand im Mass der Buchung (gezeigt = gebucht, Abgleich 29.11.). Zeitfahren nach
   // „Ein Mass“: Punktesumme, die Zeitsummen stehen nur als Info im Band; nach der alten Regel (Zeitsumme entscheidet) die
   // Zeitsummen, bis sie feststehen ein Strich -- eine Kachel wechselt nie ihr Mass („0 : 0“ früh, später „min“).
@@ -1503,7 +1505,7 @@ export default function ArenaHudErlebnis({
     stand.done || fuehrt == null
       ? null
       : stand.einMass && zahlen
-        ? `${fuehrtKurz} führt · ${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`
+        ? `${fuehrtKurz} führt · ${mauer ? zahlText(Math.abs(zahlen[0] - zahlen[1])) : `${de1(Math.abs(zahlen[0] - zahlen[1]))} Pkt`}`
         : !parseStand(stand.stand) && stand.stand
           ? `${fuehrtKurz} führt · ${stand.stand.replace(/^\+/, "")}`
           : null;
