@@ -4,6 +4,7 @@
  * - Welt-Meldungen eines Spieltags kommen in EINEM Pflicht-Brief. Hoechstens drei je Saison: zum Start, nach der Mitte, einmal bei Anlass.
  * - Nachtraege (zweite Rate, Rueckfluss aus dem Liga-Topf, Ausgang des Duells) sind eigene Berichte und zaehlen nicht als Brief.
  */
+import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, istOffen, mitEreignisBuch } from "@/lib/ereignisse/buch";
@@ -186,7 +187,7 @@ function bucheBeste(gameState: GameState, input: { saveId: string; gewertet: num
   for (const team of gameState.teams) {
     const id = `${saison}:${team.teamId}:L24:${halbserie}`;
     if (vorhanden.has(id) || !gameState.rosters.some((r) => r.teamId === team.teamId)) continue;
-    const b = besteBericht(stand, team.teamId, halbserie, beste);
+    const b = besteBericht(stand, team.teamId, halbserie, beste, `${input.saveId}|${id}`);
     stand = bucheBericht(stand, {
       id,
       katalogNr: "L24",
@@ -203,6 +204,10 @@ function bucheBeste(gameState: GameState, input: { saveId: string; gewertet: num
       saveId: input.saveId,
       spieltag,
     });
+    // TEXTBAUSTEINE: gemerkt wird nur, was ein Mensch lesen kann.
+    if ((gameState.seasonState.teamControlSettings?.[team.teamId]?.controlMode ?? "ai") !== "ai") {
+      stand = mitGedaechtnis(stand, team.teamId, mitGelesen(gedaechtnisVon(stand, team.teamId), b.textIds));
+    }
   }
   return stand;
 }

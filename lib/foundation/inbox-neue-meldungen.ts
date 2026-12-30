@@ -17,14 +17,15 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { klubWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
 import { kaderAmWechselAktiv, kaderBewegungenFuer, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 import { kassenPrognose, saisonKreditFaellig, saisonKrediteDerSaison, saisonKreditVorschlag } from "@/lib/finance/saison-kredit";
 import { verkaufsWarnung } from "@/lib/market/ki-direkt-ausland";
 import { ereignisMoralSeitSpieltag } from "@/lib/ereignisse/buch";
-import type { GameInboxItem, GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
-import { hatKiMerkliste, KI_MERKLISTE_STUFE_WORT, kiInteresseAnSpieler, kiMerklisteGrund } from "@/lib/ai/ki-merkliste-lesen";
+import type { GameInboxItem, GameState, KiMerklisteEintrag, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
+import { hatKiMerkliste, kiInteresseAnSpieler } from "@/lib/ai/ki-merkliste-lesen";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { vorstandStufenFuer, resolveVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassensturzText } from "@/lib/finance/vorstand-baufreigabe-kassensturz";
@@ -98,7 +99,7 @@ export function buildWiederEinsetzbarMeldungen(input: NeueMeldungenInput): GameI
       category: "news",
       severity: "info",
       title: `Wieder einsetzbar: ${spieler.name}`,
-      description: `${spieler.name} ist zurück${bis ? ` (fehlte bis ${bis})` : ""} und steht wieder für die Taktik bereit. Die Müdigkeit ist noch nicht ganz weg.`,
+      description: kurzmeldung("zurueck", `zurueck:${entry.playerId}:${sicht.injuredAtMatchdayId ?? "x"}`, { name: spieler.name, bis: bis ? ` (fehlte bis ${bis})` : "" }),
       ctaLabel: "Zur Taktik",
       targetView: "lineup",
       targetParams: { team: input.team.teamId, player: entry.playerId },
@@ -135,7 +136,13 @@ export function buildMoralGekippt(input: NeueMeldungenInput): GameInboxItem[] {
       category: "warning",
       severity: jetzt.index >= 3 ? "warning" : "info",
       title: `Moral gekippt: ${spieler.name} ist ${jetzt.wort}`,
-      description: `Moral ${Math.round(klemmeMoral(moral.morale))} nach ${Math.round(klemmeMoral(moral.vorher.morale))} zuvor (${frueher.wort} → ${jetzt.wort}).${grund}`,
+      description: `${kurzmeldung("moral", `moral:${moral.playerId}:${moral.vorher.matchdayId}:${jetzt.id}`, {
+        name: spieler.name,
+        jetzt: Math.round(klemmeMoral(moral.morale)),
+        vorher: Math.round(klemmeMoral(moral.vorher.morale)),
+        wortVorher: frueher.wort,
+        wortJetzt: jetzt.wort,
+      })}${grund}`,
       ctaLabel: "Spieler ansehen",
       targetView: "trainingCompact",
       targetParams: { team: input.team.teamId, player: moral.playerId },
@@ -183,7 +190,8 @@ export function buildKassensturzMeldungen(input: NeueMeldungenInput): GameInboxI
       category: "finance",
       severity: "info",
       title: titel,
-      description: text,
+      // Mit Freigabe steht der Betrag im Text; ohne Freigabe wechselt die Einleitung.
+      description: eintrag.betrag > 0 ? text : kurzmeldung("kassensturz_ohne", `kassensturz:${input.gameState.season.id}:${eintrag.matchdayId}`, { spieltag: eintrag.nachSpieltag, grund: text }),
       ctaLabel: eintrag.betrag > 0 ? "Zu den Gebäuden" : "Zu den Finanzen",
       targetView: eintrag.betrag > 0 ? "facilities" : "finances",
       targetParams: { team: input.team.teamId },
@@ -225,6 +233,17 @@ export function buildKiKreditAnfrageMeldungen(input: NeueMeldungenInput): GameIn
   });
 }
 
+const KI_INTERESSE_WIE = { 1: "zur Beobachtung", 2: "mit ernstem Interesse", 3: "als Wunschziel" } as const;
+
+/** Warum das KI-Team schaut, als ganzer Satz (dieselben Angaben wie `kiMerklisteGrund`). */
+function kiInteresseSatz(gameState: GameState, eintrag: KiMerklisteEintrag): string {
+  const fach = eintrag.disziplinId ? gameState.disciplines?.find((d) => d.id === eintrag.disziplinId)?.name : null;
+  if (!fach) return "Es passt dort zur Kaderplanung.";
+  if (eintrag.abgedeckt <= 0) return `Für ${fach} fehlt dort noch jemand Solides.`;
+  if (eintrag.abgedeckt === 1) return `Für ${fach} gibt es dort erst einen soliden Namen.`;
+  return `Für ${fach} soll dort nachgelegt werden.`;
+}
+
 /** Höchstzahl Interesse-Meldungen je Team, damit ein begehrter Kader das Postfach nicht flutet. */
 const KI_INTERESSE_MELDUNGEN_MAX = 5;
 
@@ -239,7 +258,6 @@ export function buildKiInteresseMeldungen(input: NeueMeldungenInput): GameInboxI
       if (teamId === input.team.teamId) continue;
       const kiTeam = input.gameState.teams.find((team) => team.teamId === teamId);
       if (!kiTeam) continue;
-      const stufeWort = KI_MERKLISTE_STUFE_WORT[eintrag.stufe];
       const seit = spieltagLabel(input.gameState, eintrag.seit);
       gefunden.push({
         stufe: eintrag.stufe,
@@ -250,7 +268,13 @@ export function buildKiInteresseMeldungen(input: NeueMeldungenInput): GameInboxI
           category: "transfer",
           severity: "info",
           title: `Interesse an ${spieler.name}: ${kiTeam.name}`,
-          description: `${kiTeam.name} hat ${spieler.name} auf der Merkliste (${stufeWort}${seit ? `, seit ${seit}` : ""}): ${kiMerklisteGrund(input.gameState, eintrag)}. Ein Hinweis, kein Angebot — es liegt nichts zur Entscheidung vor.`,
+          description: kurzmeldung("interesse", `interesse:${entry.playerId}:${teamId}:${eintrag.stufe}`, {
+            ...klubWerte(teamId, kiTeam.name),
+            name: spieler.name,
+            wie: KI_INTERESSE_WIE[eintrag.stufe],
+            seit: seit ? ` seit ${seit}` : "",
+            grund: kiInteresseSatz(input.gameState, eintrag),
+          }),
           ctaLabel: "Spieler ansehen",
           targetView: "playerProfile",
           targetParams: { team: input.team.teamId, player: entry.playerId },

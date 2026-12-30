@@ -105,7 +105,9 @@ describe("Trainingswunsch im Postfach", () => {
 
     expect(items).toHaveLength(1);
     expect(items[0]?.playerId).toBe("p-offen");
-    expect(items[0]?.description).toContain("Lazy Lou wünscht leichtes Training");
+    expect(items[0]?.title).toBe("Trainingswunsch: leicht");
+    expect(items[0]?.description).toContain("Lazy Lou");
+    expect(items[0]?.description).toMatch(/leicht/i);
     expect(items[0]?.targetView).toBe("trainingCompact");
   });
 });

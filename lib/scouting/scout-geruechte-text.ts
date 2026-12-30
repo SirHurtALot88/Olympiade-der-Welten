@@ -2,6 +2,7 @@
  * TEXT DER SCOUTING-GERÜCHTE (Liga-News, 13.12.): nur der Suchbereich eines Teams, nie Filter, Stärken oder Funde. Rein, ohne schwere Importe,
  * damit Postfach und Seite ihn lesen können, ohne die Bedarfsrechnung des Chefscouts zu laden.
  */
+import { klubWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import type { GameState, ScoutGeruecht } from "@/lib/data/olyDataTypes";
 
 const ACHSE_WORT: Record<string, string> = { pow: "Power (POW)", spe: "Speed (SPE)", men: "Mental (MEN)", soc: "Social (SOC)" };
@@ -32,6 +33,6 @@ export function scoutGeruchtText(gameState: Pick<GameState, "teams" | "disciplin
   const was = scoutGeruchtBereichWort(gameState, gerucht);
   return {
     titel: `Gerücht: ${team.name} sucht ${was}`,
-    text: `Aus der Kabine heißt es, ${team.name} lasse seine Scouts nach ${was} suchen. Mehr ist nicht bekannt: weder wen sie im Blick haben noch was sie zahlen wollen.`,
+    text: kurzmeldung("geruecht", `geruecht:${gerucht.id}`, { ...klubWerte(team.teamId, team.name), was }),
   };
 }

@@ -14,4 +14,7 @@ und dann doch wieder funktionieren.“ Und: „Dann könntest du auch ähnliche 
 - **Übergänge:** ein Baustein-Typ sagt genau eine Sache (z. B. Zahlen nur im Anliegen), damit jede Kombination passt. Jede neue Briefart
   bekommt einen Test, der alle Lagen durchrechnet (`tests/textbausteine.test.ts`).
 - Gebaut: S91 „Spieler will reden“ (`lib/ereignisse/beschwerde-texte*.ts`), Marketing-Quittung (`lib/marketing/aktions-texte*.ts`).
-  Als Nächstes: L24, S36, dann kurze Fassungen ähnlicher Meldungen.
+  L24 „Die Besten der Halbserie“ (`halbserie-texte*.ts`), S36 „Hol meinen Freund“ (`freund-texte*.ts`) und häufige Kurzmeldungen
+  (`lib/text/kurzmeldungen-daten.ts`): diese werden bei jedem Aufbau neu gebildet, die Meldungs-Kennung wählt die Fassung (kein Gedächtnis).
+  Noch nur eine Fassung: Angebots- und Verhandlungstexte, Vertrags-, Kredit- und Vorstandsziel-Meldungen, Müdigkeits- und Scout-Funde-
+  Meldungen, die übrigen Ereignis-Briefe (T32, L19, S37 und die seltenen).

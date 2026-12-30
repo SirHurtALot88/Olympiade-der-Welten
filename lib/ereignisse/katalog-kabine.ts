@@ -7,6 +7,8 @@
  * Laeuft nur auf dem Server (die Lore-Geschichte ist gross).
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
+import { freundTexte } from "@/lib/ereignisse/freund-texte";
+import { gedaechtnisVon } from "@/lib/text/textbausteine";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { passungVon, type Passung } from "@/lib/beziehungen/passung";
 import { BEZIEHUNG_STUFE_NAME, beziehungFuer, beziehungenVon, spielerBeziehungenVon, stufeFuerWert } from "@/lib/beziehungen/spieler-beziehungen";
@@ -131,12 +133,6 @@ export function fensterNah(gameState: GameState, spieltag: number): boolean {
   return (mitte != null && spieltag >= mitte - 1 && spieltag <= mitte + 1) || spieltag >= laenge - 2;
 }
 
-const WEG_SATZ: Record<WegZumFreund["art"], (f: string, klub: string) => string> = {
-  frei: (f) => `${f} ist gerade ohne Verein.`,
-  liste: (f, klub) => `${f} steht bei ${klub} auf der Transferliste.`,
-  auslauf: (f, klub) => `Der Vertrag von ${f} bei ${klub} läuft aus.`,
-  ausland: (f, klub) => `${f} spielt bei ${klub} und ließe sich herauskaufen.`,
-};
 const WEG_KACHEL: Record<WegZumFreund["art"], (klub: string) => string> = {
   frei: () => "vertragslos",
   liste: (klub) => `Transferliste, ${klub}`,
@@ -196,23 +192,38 @@ const S36: EreignisVorlage = {
       neutral: "hätte es sich anders gewünscht",
     });
     const absagePunkte = { mag: -2, neutral: -3, stoert: -5 }[absage.haltung];
+    const texte = freundTexte(
+      {
+        saat: `${ctx.saveId}|${ctx.seasonId}|${spieltag}|${p.id}|${freundId}`,
+        player: p.player,
+        freund: gameState.players.find((x) => x.id === freundId)!,
+        weg: weg.art,
+        klub: weg.klub,
+        bund: stufe === "bund",
+      },
+      gedaechtnisVon(gameState, teamId),
+    );
+    const mitText = (o: EreignisOption): EreignisOption => {
+      const antwort = o.id as "merken" | "zusagen" | "ablehnen";
+      const reaktion = texte.reaktion(antwort);
+      return { ...o, satz: texte.satz(antwort), ...(reaktion ? { reaktion } : {}) };
+    };
+
     return {
       spielerId: p.id,
       partnerId: freundId,
       // Vor dem Winterfenster darf die Antwortfrist nicht über dessen Ende hinauslaufen, sonst wäre ein spätes Wort schon gebrochen.
       ...(fenster === "mitte" ? { fristSpieltage: Math.max(1, Math.min(EREIGNIS_FRIST_SPIELTAGE, bis - spieltag + 1)) } : {}),
-      titel: `${p.name} kennt da jemanden`,
-      text: [
-        `${p.name} stand nach dem Training in deiner Tür und hat einen Namen genannt: ${freund}.`,
-        `${WEG_SATZ[weg.art](freund, weg.klub ?? "")} Die beiden ${stufe === "bund" ? "verbindet mehr als Freundschaft" : "sind befreundet"}, und ${p.name} fragt, ob ihr etwas machen könnt.`,
-      ],
+      titel: texte.titel,
+      text: texte.absaetze,
+      textIds: texte.ids,
       kacheln: [
         { label: "Beziehung", wert: BEZIEHUNG_STUFE_NAME[stufe] },
         { label: "Zu haben", wert: WEG_KACHEL[weg.art](weg.klub ?? "") },
         { label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(gameState, teamId, p.id)] },
       ],
       standardOptionId: "ablehnen",
-      optionen: [
+      optionen: ([
         {
           id: "merken",
           label: "Auf die Merkliste",
@@ -231,7 +242,7 @@ const S36: EreignisVorlage = {
           detail: `Du sagst es ${p.name} direkt.`,
           folgen: [moral(p, absagePunkte, absage.grund), { art: "vertrauen", punkte: KABINE.vertrauenAbsage }],
         },
-      ],
+      ] satisfies EreignisOption[]).map(mitText),
     } satisfies EreignisBrief;
   },
 };
