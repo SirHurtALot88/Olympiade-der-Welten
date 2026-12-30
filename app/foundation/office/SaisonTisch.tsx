@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState, VorstandBitteArt } from "@/lib/data/olyDataTypes";
+import { mitVertrauensVorschau } from "@/lib/board/vertrauen-vorschau";
 import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import type { OfficeModell } from "@/lib/finance/office-modell";
 import type { VorstandAktionFn } from "@/lib/finance/vorstand-aktion-typen";
@@ -86,7 +87,8 @@ export function SaisonTisch({
   // Die Kacheln zeigen, was der Tisch bewirkt, auch solange die Waage noch nicht aufgeht (dieselbe Buchung wie beim Unterschreiben).
   const vorschau = useMemo(() => {
     const r = wendeSaisonTisch(gameState, teamId, lage, wahl);
-    return { r, stand: r.ok ? berechneAnzeigeBudgetStand(r.gameState, teamId) : m.stand };
+    if (!r.ok || Object.keys(wahl).length === 0) return { r, stand: r.ok ? berechneAnzeigeBudgetStand(r.gameState, teamId) : m.stand };
+    return { r, stand: berechneAnzeigeBudgetStand(mitVertrauensVorschau(gameState, r.gameState, teamId), teamId) };
   }, [gameState, teamId, lage, wahl, m.stand]);
   const waage = rechneSaisonTisch(lage, wahl);
   const v = m.stand;
