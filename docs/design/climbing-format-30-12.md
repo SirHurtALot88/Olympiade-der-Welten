@@ -1,6 +1,8 @@
 # Climbing: neues Format, zwei Fassungen (30.12.)
 
-Entwurf und Mockup, nichts gerechnet, nichts an Arena oder Wertung geändert.
+**Entschieden (Chris, 30.12.): „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“.** Der Mauersturm wird das neue Climbing-Format, für jede Teamgröße von 2 gegen 2 bis 6 gegen 6. „Drei Versuche“ (Fassung 2) bleibt als Idee stehen und wird nicht gebaut.
+
+Diese Datei ist Entwurf und Mockup, hier ist nichts gerechnet und nichts an Arena oder Wertung geändert. Gebaut wird in eigenen PRs.
 
 Chris, 30.12.: „für climbing müssen wir uns was ausdenken, dass alle gleichzeitig da rum wuseln macht irgendwie keinen sinn“, dann zu den Vorschlägen (3 Burgsturm, 4 Seilschaft, 5 Boulder-Halle): „3 + 4 oder 5 könnte ich mir vorstellen“.
 
@@ -28,7 +30,19 @@ Eine Seilschaft klettert die Burgmauer hoch, die Gegner stehen oben und werfen. 
 | 3 | Heim, Seil 2 | Gast, Seil 1 |
 | 4 | Gast, Seil 2 | Heim, Seil 1 |
 
-Jeder klettert einmal und verteidigt einmal, aus demselben Kraftvorrat. Wer beim Werfen alles gibt, dem fehlt es an der Wand. Bei 5 Plätzen 3 + 2, bei 4 Plätzen 2 + 2, bei 2 und 3 Plätzen nur ein Seil und zwei Durchgänge.
+Jeder klettert einmal und verteidigt einmal, aus demselben Kraftvorrat. Wer beim Werfen alles gibt, dem fehlt es an der Wand.
+
+**Jede Teamgröße (Vorgabe von Chris):**
+
+| Spiel | Seile je Team | Durchgänge |
+|---|---|---|
+| 6 gegen 6 | 3 + 3 | 4 |
+| 5 gegen 5 | 3 + 2 | 4 |
+| 4 gegen 4 | 2 + 2 | 4 |
+| 3 gegen 3 | 3 | 2 |
+| 2 gegen 2 | 2 | 2 |
+
+Bei 2 und 3 Plätzen klettert das ganze Team an einem Seil, das ganze Gegnerteam verteidigt, dann wird getauscht. Das Mockup zeigt nur 6 gegen 6; Bühne und Abnahme müssen alle fünf Größen zeigen.
 
 **Wer führt:** Eine Marke in Teamfarbe hängt an der Mauer auf der Höhe, die der Gegner zum selben Zeitpunkt hatte („Geist“). Klettert die eigene Seilschaft darüber, führt sie. Oben im Bild steht nur ein Satz: „Heim 1,4 m vorn“.
 
@@ -117,7 +131,7 @@ Zwei gleiche Kletterblöcke stehen nebeneinander, gespiegelt. Immer ein Duell: e
 | Neue Bilder | Burg als Bühne (im Mockup aus vorhandenen Texturen gezeichnet), Kletterhaltung | Kletterblöcke (gezeichnet), Kletterhaltung |
 | Bauaufwand grob | groß: etwa 5 PRs (Bühne, Klettern mit Seil, Verteidiger, Zurufe mit Charakter und Dreck, Abnahme) | mittel: etwa 3 PRs (Bühne, Rechnung, Zurufe mit Abnahme) |
 
-**Empfehlung: Mauersturm als neues Hauptformat.** Er löst das Gewusel, ist auf den ersten Blick zu verstehen und fühlt sich nach Team an. Drei Versuche passt danach als zweites Format, das je Spiel gezogen wird, denn Kamera, Figuren und Kletterbewegung sind dieselben. Vor dem vollen Ausbau des Mauersturms zuerst nur die Rechnung bauen und messen: Fällt die Rangtreue unter 0,75, wirken Würfe schwächer, und hilft das nicht, wird Drei Versuche das Hauptformat.
+**Empfehlung (von Chris so gewählt): Mauersturm als neues Hauptformat.** Er löst das Gewusel, ist auf den ersten Blick zu verstehen und fühlt sich nach Team an. Drei Versuche passt danach als zweites Format, das je Spiel gezogen wird, denn Kamera, Figuren und Kletterbewegung sind dieselben. Vor dem vollen Ausbau des Mauersturms zuerst nur die Rechnung bauen und messen: Fällt die Rangtreue unter 0,75, wirken Würfe schwächer, und hilft das nicht, wird Drei Versuche das Hauptformat.
 
 ## Stand des Mockups
 
@@ -128,5 +142,4 @@ Zwei gleiche Kletterblöcke stehen nebeneinander, gespiegelt. Immer ein Duell: e
 
 ## Offen für Chris
 
-1. Mauersturm als Hauptformat, Drei Versuche später dazu?
-2. Eine echte Kletterhaltung je Figur braucht PixelLab und damit seine Freigabe, erst mit einer Figur als Probe.
+Eine echte Kletterhaltung je Figur braucht PixelLab und damit seine Freigabe, erst mit einer Figur als Probe. Das kommt beim Bau zur Sprache.
