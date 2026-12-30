@@ -1415,6 +1415,8 @@ export type LeidenEreignisRecord = {
 };
 
 export type Player = {
+  /** Kampfart der Figur (30.12.): nur, wenn sie keinen Eintrag in `data/generated/kampfrollen.json` hat (Werkstatt, neue Spiele). */
+  kampfart?: { rolle: "nahkampf" | "fernkampf" | "magie" | "heiler" | "assassine"; waffe: string; ruestung: "keine" | "leicht" | "mittel" | "schwer"; element?: string };
   id: string;
   name: string;
   portraitPath?: string | null;
@@ -6365,6 +6367,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
+  kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
   praegung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (lib/persoenlichkeit/praegung.ts): Merker der Saisonende-Buchung. */
