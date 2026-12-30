@@ -313,10 +313,10 @@
     if(spurtDrgRr(R)>=p)return {art:"haelt"};
     return {art:spurtDrgRr(R)<D.strauchelAnteil?"strauchelt":"abgedraengt",p};
   }
-  function spurtDrgMelden(art,u,o){
+  function spurtDrgMelden(art,u,o,hatz){
     if(art==="foul")feed(u.seite,u.n+" foult "+o.n+" — Zeit verloren.",true,undefined,"rempler");
     else if(art==="strauchelt")feed(u.seite,u.n+" bringt "+o.n+" zum Straucheln.",true,undefined,"rempler");
-    else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",false);
+    else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",!!hatz,undefined,hatz?"rempler":undefined);
     else feedRoutine(o.seite,art==="leer"?o.n+" sieht "+u.n+" kommen und weicht aus.":o.n+" hält gegen "+u.n+" stand — "+u.n+" verliert selbst den Tritt.");
   }
 

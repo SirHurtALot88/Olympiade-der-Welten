@@ -91183,6 +91183,15 @@ function hypot(...werte) {
     for(const u of aktiv){ const l=hdrLage(W,u.id,0); R.z.set(u,{x:l.x,q:l.q,neig:0,duell:null}); }
     return W;
   }
+  // SPIELVERLAUF (nur unter der Regel): je Fallgitter zwei Zeilen, wer durchkam und wer gepackt wurde. Vor dem Setzen von u.raus aufrufen.
+  function hdrGitterMelden(w,letzte){
+    const weg=new Set(w.rausIds), nachRang=(a,b)=>(a.hatzRang||99)-(b.hatzRang||99), namen=(l)=>l.map(u=>u.n).join(", ");
+    const durch=LAEUFER.filter(u=>!u.raus&&!weg.has(u.id)).sort(nachRang), gepackt=LAEUFER.filter(u=>weg.has(u.id)).sort(nachRang);
+    const wo=letzte?"Zieltor":"Fallgitter "+(w.welle+1);
+    const zeilen=[wo+" \u2014 "+(letzte?"im Ziel: ":"durch: ")+namen(durch), wo+" \u2014 gepackt: "+namen(gepackt)];
+    // am Zieltor die Sieger zuletzt: die juengste grosse Zeile wird die "Szene des Spiels"
+    for(const z of letzte?zeilen.reverse():zeilen)feed(-1,z,true,undefined,"gitter");
+  }
   // Je Schritt: die gezeigte Lage fortschreiben (65-03 liest sie ueber spurtDrgVon) und faellige Rangeleien melden.
   function hdrSchritt(){
     const R=spurtDrgStand(); if(!R||!HATZ_WELLEN||!HATZ_WELLEN[0].hdr)return;
@@ -91198,7 +91207,7 @@ function hypot(...werte) {
       const u=LAEUFER.find(x=>x.id===d.id), o=LAEUFER.find(x=>x.id===d.ziel); if(!u||!o)continue;
       u.tackles++; if(d.art==="abgedraengt"||d.art==="strauchelt")o.getackelt++;
       R.log.push({t:rennT, id:u.id, ziel:o.id, art:d.art, hatz:true, welle:w.welle, abstandM:d.abstandM});
-      spurtDrgMelden(d.art,u,o);
+      spurtDrgMelden(d.art,u,o,true);   // Hatz: auch ein Abdraengen ist ein Hoehepunkt (es kostet Plaetze)
     }
   }
   function hatzAktuelleWelle(){
@@ -91213,6 +91222,7 @@ function hypot(...werte) {
     for(const w of HATZ_WELLEN){
       if(w.revealed||rennT<w.ende)continue;
       w.revealed=true;
+      if(w.hdr)hdrGitterMelden(w,w===letzte);
       for(const id of w.rausIds){
         const u=LAEUFER.find(x=>x.id===id); if(!u)continue;
         // `u.fertig`=Rang (s. Kopfkommentar), `u.raus`/`u.stolper` sind reine Anzeige --
@@ -101484,10 +101494,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(spurtDrgRr(R)>=p)return {art:"haelt"};
     return {art:spurtDrgRr(R)<D.strauchelAnteil?"strauchelt":"abgedraengt",p};
   }
-  function spurtDrgMelden(art,u,o){
+  function spurtDrgMelden(art,u,o,hatz){
     if(art==="foul")feed(u.seite,u.n+" foult "+o.n+" — Zeit verloren.",true,undefined,"rempler");
     else if(art==="strauchelt")feed(u.seite,u.n+" bringt "+o.n+" zum Straucheln.",true,undefined,"rempler");
-    else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",false);
+    else if(art==="abgedraengt")feed(u.seite,u.n+" drängt "+o.n+" ab.",!!hatz,undefined,hatz?"rempler":undefined);
     else feedRoutine(o.seite,art==="leer"?o.n+" sieht "+u.n+" kommen und weicht aus.":o.n+" hält gegen "+u.n+" stand — "+u.n+" verliert selbst den Tritt.");
   }
 
@@ -107974,6 +107984,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     entscheidend:"SPIELENTSCHEIDEND",
     grosserTreffer:"GROSSER TREFFER",
     kontrollpunkt:"KONTROLLPUNKT",
+    gitter:"FALLGITTER",
     bund:"BÜNDNIS",
     verrat:"VERRAT",
     zielansage:"ZIELANSAGE",
@@ -108261,7 +108272,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
       // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
-      else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&spurtDrgAn()&&spiIsoAn()){ /* Kamera zeigt das Band */ }
+      else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&(spurtDrgAn()||sphDrgAn())&&spiIsoAn()){ /* Kamera zeigt das Band */ }
+      else if(kind==="gitter"){ /* Hatz-Fallgitter: die Arena zeigt es selbst (65-03), hier nur Spielverlauf und Hoehepunkte */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],

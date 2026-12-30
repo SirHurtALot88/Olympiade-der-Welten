@@ -195,6 +195,15 @@
     for(const u of aktiv){ const l=hdrLage(W,u.id,0); R.z.set(u,{x:l.x,q:l.q,neig:0,duell:null}); }
     return W;
   }
+  // SPIELVERLAUF (nur unter der Regel): je Fallgitter zwei Zeilen, wer durchkam und wer gepackt wurde. Vor dem Setzen von u.raus aufrufen.
+  function hdrGitterMelden(w,letzte){
+    const weg=new Set(w.rausIds), nachRang=(a,b)=>(a.hatzRang||99)-(b.hatzRang||99), namen=(l)=>l.map(u=>u.n).join(", ");
+    const durch=LAEUFER.filter(u=>!u.raus&&!weg.has(u.id)).sort(nachRang), gepackt=LAEUFER.filter(u=>weg.has(u.id)).sort(nachRang);
+    const wo=letzte?"Zieltor":"Fallgitter "+(w.welle+1);
+    const zeilen=[wo+" \u2014 "+(letzte?"im Ziel: ":"durch: ")+namen(durch), wo+" \u2014 gepackt: "+namen(gepackt)];
+    // am Zieltor die Sieger zuletzt: die juengste grosse Zeile wird die "Szene des Spiels"
+    for(const z of letzte?zeilen.reverse():zeilen)feed(-1,z,true,undefined,"gitter");
+  }
   // Je Schritt: die gezeigte Lage fortschreiben (65-03 liest sie ueber spurtDrgVon) und faellige Rangeleien melden.
   function hdrSchritt(){
     const R=spurtDrgStand(); if(!R||!HATZ_WELLEN||!HATZ_WELLEN[0].hdr)return;
@@ -210,7 +219,7 @@
       const u=LAEUFER.find(x=>x.id===d.id), o=LAEUFER.find(x=>x.id===d.ziel); if(!u||!o)continue;
       u.tackles++; if(d.art==="abgedraengt"||d.art==="strauchelt")o.getackelt++;
       R.log.push({t:rennT, id:u.id, ziel:o.id, art:d.art, hatz:true, welle:w.welle, abstandM:d.abstandM});
-      spurtDrgMelden(d.art,u,o);
+      spurtDrgMelden(d.art,u,o,true);   // Hatz: auch ein Abdraengen ist ein Hoehepunkt (es kostet Plaetze)
     }
   }
   function hatzAktuelleWelle(){
@@ -225,6 +234,7 @@
     for(const w of HATZ_WELLEN){
       if(w.revealed||rennT<w.ende)continue;
       w.revealed=true;
+      if(w.hdr)hdrGitterMelden(w,w===letzte);
       for(const id of w.rausIds){
         const u=LAEUFER.find(x=>x.id===id); if(!u)continue;
         // `u.fertig`=Rang (s. Kopfkommentar), `u.raus`/`u.stolper` sind reine Anzeige --
