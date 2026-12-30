@@ -56,7 +56,7 @@ export type HudMotorSpieler = {
     /** Spurt-Hatz (29.12.): dort gibt es keine Laufzeit. `rang` = Endplatz (sobald entschieden), `gitter` = an welchem Fallgitter gepackt. */
     hatz?: { rang: number | null; gitter: number | null; welle: number; wellen: number };
     /** Climbing-Mauersturm (30.12.): erreichte Höhe (m), gehaltene Stürze, gelandete und kassierte Treffer; `rolle` im laufenden Durchgang. */
-    mauer?: { hoehe: number; halt: number; treffer: number; kassiert: number; geklettert: boolean; oben: boolean; verletzt: boolean; rolle: "klettert" | "wirft" | "wartet" | "fertig" };
+    mauer?: { hoehe: number; rang?: number; halt: number; treffer: number; kassiert: number; geklettert: boolean; oben: boolean; verletzt: boolean; rolle: "klettert" | "wirft" | "wartet" | "fertig" };
   } | null;
   /** Hockey-Shootout (29.11.): Tore, Schuesse, Schussqualitaet (xG) und Torwart-Zahlen auf dem gezeigten Stand. */
   hs?: { tore: number; schuesse: number; xg: number; paraden: number; gegentore: number; twSchuesse: number; dran: boolean } | null;
@@ -318,6 +318,7 @@ export const HUD_ZUSTAND_TEXT_MAUERSTURM: Readonly<Record<HudZustand, string>> =
   ...HUD_ZUSTAND_TEXT,
   fire: "Stürmt hoch",
   kalt: "hängt fest",
+  wartet: "verteidigt",
 };
 
 /**
