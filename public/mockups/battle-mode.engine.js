@@ -17452,6 +17452,7 @@ function hypot(...werte) {
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     hkVmNeu(); // 34-06: Verletzungs-Moment je Spiel neu
+    fbVmNeu(); // 33-06
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
     bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     hkNeuesSpiel(); // HOCKEY-ROLLEN (28.11.): Regel dieses Spiels, Zaehler und Rollen (WeakMaps)
@@ -17682,6 +17683,7 @@ function hypot(...werte) {
       // FOOTBALL-GOAL-LINE-STAND (30.11.): die fuenf Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
       if(gfBau)GF_SKILL.set(spielerNeu,gfSkillVon(attr));
       hkVmSpieler(spielerNeu,p,R2); // 34-06
+      fbVmSpieler(spielerNeu,p,R2); // 33-06
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];
@@ -21316,19 +21318,22 @@ function hypot(...werte) {
     let t=0;
     const belast=new Map();
     const nSerien=R.serien*2;
+    fbVmGoallineStart();   // 33-06: angeschlagen ins Spiel
     for(let s=0;s<nSerien;s++){
-      const off=s%2, O=FSTEAM[off], D=FSTEAM[1-off];
+      const off=s%2; let O=fbVmTeam(off), D=fbVmTeam(1-off);
       const linie=R.linieMin+Math.floor(rr()*(R.linieMax-R.linieMin+1)); // 1..5 Yards bis zur Torlinie
       const serie={nr:s,seite:off,linie,t0:t,versuche:[],td:false,ende:0};
       belast.clear();
       let rem=linie;
       for(let d=1;d<=R.downs;d++){
+        O=fbVmTeam(off); D=fbVmTeam(1-off);
         const c=((Math.floor(s/2)*R.downs+d-1)+(off?1:0))%O.length; // Laeufer rotiert durch den ganzen Kader
         const aufstell=d===1?(s===0?R.vorlauf:R.wechsel):R.aufstell;
         const v=gfVersuch(O,D,c,rem,d,belast);
         v.serie=s; v.seite=off; v.t0=t; v.tSnap=t+aufstell+0.35; v.tEnde=v.tSnap+R.lauf; v.tFertig=v.tEnde+R.ergebnis;
         v.O=O; v.D=D; v.letzter=(d===R.downs)||v.td;
         gfBahn(v);
+        fbVmGoalline(v,(s+(d-1)/R.downs)/nSerien);   // 33-06: Verletzungs-Moment dieses Versuchs (Pause nach dem Lauf)
         serie.versuche.push(v); GF.ereignisse.push(v);
         t=v.tFertig;
         // Ermuedung: alle Beteiligten, je nach STAND/BEISSEN.
@@ -21508,10 +21513,44 @@ function hypot(...werte) {
       });
     }
   }
+  // ---- VERLETZUNG ALS MOMENT (33-06): beim Bau entschieden, beim Abspielen gemeldet. Ohne Plan ohne jede Wirkung. ----------------------------
+  function fbVmGoallineStart(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; GF.wege.set(u,[{t:0,x:p.x,y:p.y}]); }
+    }
+  }
+  // Zweikampf dieses Versuchs: Laeufer gegen Tackler, sonst ein Block-Paar (beide stehen in Rechnung und Bild Brust an Brust). Ueberfaellig: Unfall.
+  function fbVmGoalline(v,anteil){
+    if(!fbVm)return;
+    let wahl=null;
+    for(const u of [...v.O,...v.D]){
+      const e=fbVm.je.get(u); if(!e||e.fertig||anteil<Math.min(e.plan.ab,FB_VM.spaetestens))continue;
+      const cu=v.O[v.c], block=v.bl.find(b=>(b.o===u||b.d===u)&&v.pro[b.j]===b);
+      const von=u===cu?v.T:u===v.T?cu:block?(block.o===u?block.d:block.o):null;
+      if(von){ wahl=[u,von]; break; }
+      if(!wahl&&anteil>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null];
+    }
+    if(!wahl)return;
+    v.vm=fbVmVerletze(wahl[0],wahl[1],anteil,wahl[1]?0.9:null);
+    if(v.vm.raus)fbVm.je.get(v.vm.u).seit=Infinity;   // liegt erst, wenn der Versuch gezeigt ist
+    v.tFertig+=FB_VM.halt;
+  }
+  // Ausgeschiedene gehen nach der Szene an die Seitenlinie und bleiben dort liegen (Kippen: 61-34).
+  function fbVmAbseitsSetzen(){
+    if(!fbVm)return;
+    for(const u of fbVm.offen){
+      if(!fbVmRaus(u)||fsT<fbVm.je.get(u).seit+FB_VM.halt)continue;
+      const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; u.vx=0; u.vy=0;
+    }
+  }
   // ---- Buchung beim Abspielen: ein Versuch wird verbucht, wenn sein Ergebnis steht (tEnde).
   function gfVerbucheBis(t){
     while(GF.zeiger<GF.ereignisse.length&&GF.ereignisse[GF.zeiger].tEnde<=t+1e-9){
       const v=GF.ereignisse[GF.zeiger++], R=GF_REGEL;
+      if(v.vm){ fbVm.je.get(v.vm.u).seit=v.tEnde; fbVmMelden(v.vm); }   // 33-06
       const yR=hsKl(v.yard/R.yardNorm,0,1);
       const bisJa=v.bisse?(v.bisse.ok?1:0):0.5;
       for(const u of [...v.O,...v.D]){ const z=GF.zahl.get(u); if(z){ z.versuche++; z.erw+=v.kredit.get(u)||0; } }
@@ -21613,6 +21652,7 @@ function hypot(...werte) {
       u.vizArt=null; u.vizArtProg=0; u.lunge=0;
       GF_KIPPE.set(u,0);
     }
+    fbVmAbseitsSetzen();   // 33-06
     if(!v)return;
     // Aufstehen: wer im vorigen Versuch lag, kommt in den ersten Zehnteln des Aufstellens wieder hoch.
     const pv=v.vorher;
@@ -22625,7 +22665,7 @@ function hypot(...werte) {
     return {typ:"punt",spot,yards};
   }
   function loeseFootballZug(spielTyp,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);   // 33-06: ohne Ausgeschiedene
     if(spielTyp==="fg")return resolveFieldgoal(fb.spot,bestimmeKicker(off));
     if(spielTyp==="punt")return resolvePunt(fb.spot,fb.puntNetto,bestimmeKicker(off));
     if(spielTyp==="lauf")return resolveLaufNfl(off,def,fb);
@@ -22769,6 +22809,7 @@ function hypot(...werte) {
     const fb=fsLive.football, erg=s.ergebnis;
     if(!fb||!erg)return null;
     const p=s.plaetze[u.id]; if(!p)return null;
+    if(fbVmRaus(u))return p;
     if(s.spielTyp==="fg"||s.spielTyp==="punt")return fkEngageZiel(u,s,phase); // Schutzformation, kein Ballfuehrer
     if(erg.typ==="sack"){
       const zx=s.losX-s.zumFeld*12*Math.min(1,phase*2);
@@ -22892,7 +22933,7 @@ function hypot(...werte) {
     else if(verteidiger)verteidiger.fbKonv=(verteidiger.fbKonv||0)+1;
   }
   function vollziehFootballErgebnis(erg,fb){
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side];
+    const off=fbVmTeam(fb.side), def=fbVmTeam(1-fb.side);
     if(erg.typ==="fg"){
       if(erg.erfolg){
         fsPunkte[fb.side]+=3;
@@ -23101,11 +23142,11 @@ function hypot(...werte) {
     const offTab=(spielTyp==="fg"||spielTyp==="punt")?SLOTS_FOOTBALL_OFF.weit:SLOTS_FOOTBALL_OFF[formOff];
     const defTab=SLOTS_FOOTBALL_DEF[formDef];
     const plaetze={};
-    FSTEAM[fb.side].forEach((u,i)=>{
+    fbVmTeam(fb.side).forEach((u,i)=>{
       const s=offTab[i%offTab.length];
       plaetze[u.id]=fkClamp(losX-zumFeld*s.tiefe,H/2+s.breite);
     });
-    FSTEAM[1-fb.side].forEach((u,i)=>{
+    fbVmTeam(1-fb.side).forEach((u,i)=>{
       const s=defTab[i%defTab.length];
       plaetze[u.id]=fkClamp(losX+zumFeld*s.tiefe,H/2+s.breite);
     });
@@ -23117,7 +23158,8 @@ function hypot(...werte) {
     // resolveLauf — dieser Slice ruehrt NICHT an, wer wirft, nur woher der Ball optisch
     // startet). `plaetze[...]` steht hier schon fest (reine Geometrie, kein rr()), also rein
     // lesend uebernommen — faellt auf losX/H/2 zurueck, falls Slot 0 je keinen Platz hat.
-    const qbSlotSpieler=FSTEAM[fb.side][0];
+    if(fbVm)for(const team of FSTEAM)for(const u of team)if(fbVmRaus(u))plaetze[u.id]=fbVmAbseits(u);   // 33-06
+    const qbSlotSpieler=fbVmTeam(fb.side)[0];
     const qbSlotPlatz=qbSlotSpieler&&plaetze[qbSlotSpieler.id];
     const vizSnapX=qbSlotPlatz?qbSlotPlatz.x:losX, vizSnapY=qbSlotPlatz?qbSlotPlatz.y:H/2;
     fsLive.snap={stufe:"formation",t:0,spielTyp,formOff,formDef,losX,zumFeld,plaetze,
@@ -23182,6 +23224,7 @@ function hypot(...werte) {
       const dauer=FK_ZUG_DAUER[s.spielTyp]||1.0;
       const phase=Math.min(1,s.t/dauer);
       animiereFootballZug(s,phase);
+      if(phase>=1&&!s.fbVmGeprueft&&!GF){ s.fbVmGeprueft=true; if(fbVmNachZug(s)){ s.fbDsGeprueft=true; return; } }   // 33-06: kein Streit aus diesem Zug
       if(phase>=1&&!s.fbDsGeprueft&&fbDsAn()&&!GF){ s.fbDsGeprueft=true; if(fbDsNachPfiff(s))return; }   // 33-04
       if(phase>=1){ vollziehFootballErgebnis(s.ergebnis,fb); s.stufe="nach"; s.t=0; }
       return;
@@ -23291,7 +23334,7 @@ function hypot(...werte) {
     fsLive.football=null;
     for(const team of FSTEAM)for(const u of team)u.hatBall=false;
     fsLive.ball.traeger=null; fsLive.ball.flug=null; fsLive.ball.frei=null;
-    const erg=loeseKickoffReturn(FSTEAM[seite],FSTEAM[1-seite]);
+    const erg=loeseKickoffReturn(fbVmTeam(seite),fbVmTeam(1-seite));
     // VIZ, GROB VEREINFACHT (wie der Rest der Kick-Visualisierung, s. fkKickHoch-Kommentar):
     // Abschlag vom Mittelfeld der kickenden Seite, Landung beim Fangpunkt der empfangenden
     // Seite — echte Kickoff-/Deckungsformationen sind nicht Teil dieser Runde.
@@ -23355,7 +23398,7 @@ function hypot(...werte) {
       // Touchback: wie vorher ueber spielmacherLos() (bit-identischer Ballfuehrer-Zug wie am
       // Spielbeginn). Rueckgabe: der Returner selbst ist der Ballfuehrer, mit dem die naechste
       // Serie beginnt — keine zweite, zusaetzliche Ballfuehrer-Ziehung noetig oder sinnvoll.
-      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(FSTEAM[k.seite]):k.erg.spieler);
+      ballUebernehmen(k.erg.typ==="touchback"?spielmacherLos(fbVmTeam(k.seite)):k.erg.spieler);
       fsLive.football={side:k.seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
       starteSnap();
     }
@@ -23375,7 +23418,7 @@ function hypot(...werte) {
   function beginneFootballSerie(seite){
     if(fkNaechsterSpot==null){ starteKickoff(seite); return; }
     const d=FB().live.downs;
-    ballUebernehmen(spielmacherLos(FSTEAM[seite]));
+    ballUebernehmen(spielmacherLos(istFootball()?fbVmTeam(seite):FSTEAM[seite]));
     const spot=Math.max(1,Math.min(99,fkNaechsterSpot));
     fkNaechsterSpot=null;
     fsLive.football={side:seite,down:1,toGo:Math.min(d.distanz,spot),max:d.max,spot,puntNetto:d.puntNetto};
@@ -23842,7 +23885,7 @@ function hypot(...werte) {
     const alt=schnelldurchAktiv; schnelldurchAktiv=true;
     try{ anzeigeSechzigstel(zeitFaktor()); stepFloats(); } finally{ schnelldurchAktiv=alt; }
   }
-  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!spielpauseHaelt();
+  const fbRgOffen=()=>!done&&!fbDsHaelt()&&!fbVmHaelt()&&!spielpauseHaelt();
   const fbRgSnap=()=>fsLive.phase==="snap"?fsLive.snap:null;
   // Zaehlerstand der Linienduelle vor dem Wurf: daraus liest die Regie, wer sein Duell gewonnen hat.
   function fbRgZaehler(){ const m=new Map(); for(const u of FSTEAM[0].concat(FSTEAM[1]))m.set(u,[u.fbBlockSiege||0,u.fbDruck||0]); return m; }
@@ -23853,6 +23896,7 @@ function hypot(...werte) {
     if(zugabe==null||!fbRgPasst())return acc;
     const R=fbRgMerk();
     if(fbDsHaelt()){ R.szene=null; return acc; }   // Streit nach dem Pfiff: normal weiter, die Uhr steht schon
+    if(fbVmHaelt()&&!R.szene)return acc;   // 33-06: die Verletzungs-Szene laeuft in der normalen Ansicht (nach dem gezeigten Zug)
     R.uhr+=zugabe; R.schnitt=Math.max(0,R.schnitt-zugabe);
     if(R.szene){
       const Z=R.szene; Z.t+=zugabe;
@@ -23954,7 +23998,10 @@ function hypot(...werte) {
   }
   function fbRgPlan(Z,zaehler){
     const {s,fb,e}=Z, zf=s.zumFeld, yd=(FIELD().spielfeldR-FIELD().spielfeldL)/100, los=s.losX;
-    const off=FSTEAM[fb.side], def=FSTEAM[1-fb.side], mitte=H/2;
+    // Wer in DIESEM Zug genannt ist, spielt ihn mit, auch wenn er sich gerade darin verletzt hat (raus erst danach).
+    const dabei=(side)=>{ const t=fbVmTeam(side); if(t===FSTEAM[side])return t; const g=Object.values(e);
+      return FSTEAM[side].filter(u=>t.includes(u)||g.includes(u)); };
+    const off=dabei(fb.side), def=dabei(1-fb.side), mitte=H/2;
     const P=(yards,y)=>fbRgKlemm(los+zf*yards*yd,y);
     const start=new Map();
     for(const u of off.concat(def)){
@@ -24124,7 +24171,7 @@ function hypot(...werte) {
   }
   function fbRgPassen(){
     const Z=fbRgSzene(); if(!Z)return null;
-    const p=fbRgP(Z), dazu=(a)=>a.map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });
+    const p=fbRgP(Z), dazu=(a)=>a.filter(u=>Z.wege.has(u)).map(u=>{ const o=Z.wege.get(u)(p); return [o.x,o.y]; });   // Ausgefallene (33-06) haben keinen Weg
     const b=fbRgBall(), ball=b?[[b.x,b.y]]:[];
     if(Z.t<Z.vor){ const alle=dazu(FSTEAM[0].concat(FSTEAM[1])); if(Z.ball.ziel)alle.push([Z.ball.ziel.x,Z.ball.ziel.y]); return alle; }
     const kern=[Z.passer,Z.traeger].concat(Z.ereig.flatMap(k=>[k.u,k.v])).filter(Boolean);
@@ -24286,6 +24333,163 @@ function hypot(...werte) {
     };
   }
   // </hash-aus>
+  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.) ==================
+  // Anschluss an den gemeinsamen Baustein aus 11-02 (`verletzungsPlan`, `verletzungsSatz`, `vmVorfall`, `momentVerletzt`), Muster Hockey (34-06).
+  // Regel `verletzungsMoment`, Doku docs/regeln/verletzung-folgen.md. Ohne `p.vm.football` im Kader ist `fbVm` null und beide Formate (Spiel 33-02,
+  // Goal Line 32-03) laufen Zeichen fuer Zeichen wie vorher (kein rr(), keine Spielerfelder).
+  // SPIEL: der Moment haengt an einem Zweikampf nach `ab` (Lauf, Fang, Sack, Fumble: Traeger und Zupackender hoechstens 2 m auseinander), kommt bis
+  // `ab`+fenster keiner, ein Unfall ohne Fremdeinwirkung am Ende eines Spielzugs. Die Uhr steht fuer die Szene, der Zug wird danach gebucht.
+  // GOAL LINE: die Partie wird vorab gerechnet, der Moment entsteht dort beim Bau (Laeufer/Tackler oder Block-Paar), die Szene ist eine Pause im Zeitplan.
+  // Halbe Kraft: Teilwerte mal Faktor. Schwer: scheidet aus (die Mannschaft spielt mit einem weniger) und steht danach an der Seitenlinie.
+  const FB_VM=Object.freeze({fenster:0.3, spaetestens:0.9, halt:3.4, kontakt:0.7, gross:4, nahM:2, abstandM:1.3, platzM:5});
+  let fbVm=null;
+  function fbVmNeu(){ if(fbVm)momentVerletzt.clear(); fbVm=null; }
+  function fbVmSpieler(u,p,teilwerte){
+    const plan=feldspielDisc==="football"?verletzungsPlan(p,"football"):null; if(!plan)return;
+    if(!fbVm){ momentVerletzt.clear(); fbVm={je:new WeakMap(), offen:[], liste:[], szene:null, uhr:0}; }
+    fbVm.je.set(u,{plan, keys:Object.keys(teilwerte), fertig:false, raus:false, seit:0}); fbVm.offen.push(u);
+  }
+  const fbVmRaus=(u)=>!!(fbVm&&fbVm.je.get(u)&&fbVm.je.get(u).raus);
+  // Wer noch mitspielt. Ohne Ausfall dieselbe Liste (gleiche Referenz), damit die Lotterien unveraendert ziehen.
+  const fbVmTeam=(side)=>fbVm&&FSTEAM[side].some(fbVmRaus)?FSTEAM[side].filter(u=>!fbVmRaus(u)):FSTEAM[side];
+  const fbVmAnteil=()=>fsT/(spieldauerVon("football")||280);
+  function fbVmSchwaechen(u,faktor){
+    const m=(w)=>Math.max(1,Math.round(w*faktor));
+    for(const k of fbVm.je.get(u).keys)if(typeof u[k]==="number")u[k]=m(u[k]);
+    const g=GF_SKILL.get(u); if(g)GF_SKILL.set(u,Object.fromEntries(Object.entries(g).map(([k,v])=>[k,v*faktor])));
+  }
+  // Der Moment selbst (ohne Bild). `von` = Verursacher oder null (Unfall).
+  function fbVmVerletze(u,von,anteil,abstandM){
+    const e=fbVm.je.get(u), art=von?"treffer":"unfall";
+    e.fertig=true; if(e.plan.faktor<=0)e.raus=true; else fbVmSchwaechen(u,e.plan.faktor);
+    return {u, von:von||null, art, raus:e.raus, name:e.plan.name, vorfall:vmVorfall(u.n,von?von.n:null,art,fbVm.liste.length+1,anteil,e.plan,von?abstandM:null)};
+  }
+  function fbVmMelden(z){
+    fbVm.liste.push(z.vorfall); momentVerletzt.add(z.u.n);
+    // Das grosse Band erst NACH der Szene, damit es den Verletzten nicht verdeckt (Ticker sofort).
+    feed(z.u.side,verletzungsSatz(z.u.n,z.von?z.von.n:null,z.art,z.name,z.raus),true,undefined,"verletzt",Math.round(FB_VM.halt*1000),z.u.n);
+  }
+  // Platz an der Seitenlinie (vorn), je Seite auf der eigenen Haelfte.
+  const fbVmAbseits=(u)=>GF?{x:GF_XG()-GF_YPX()*(2+(u.id%3)), y:H*0.86}:{x:MID+(u.side===0?-1:1)*(150+(u.id%3)*34), y:FIELD().u-8};
+  // Meter je Leinwandpunkt im jeweiligen Format.
+  const fbVmMass=()=>GF?{mx:0.9144/GF_YPX(), my:0.9144/GFI_QUER}:fbDsMass();
+
+  // ---- Format SPIEL ----------------------------------------------------------------------------------------------------------------------
+  // Schon angeschlagen ins Spiel (zweite Disziplin): vor dem ersten Snap wirksam.
+  function fbVmTakt(){
+    if(!fbVm||GF)return;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||e.plan.ab>0)continue;
+      fbVmVerletze(u,null,0,null); momentVerletzt.add(u.n); e.seit=-99;
+      if(e.raus){ const p=fbVmAbseits(u); u.x=p.x; u.y=p.y; }
+    }
+  }
+  // Nach dem Zug, vor der Buchung: steht ein Moment an? true = Szene beginnt, die Uhr steht.
+  function fbVmNachZug(s){
+    if(!fbVm||fbVm.szene)return false;
+    const a=fbVmAnteil(), e0=s.ergebnis;
+    const kampf=e0&&s.spielTyp!=="fg"&&s.spielTyp!=="punt"&&(e0.typ==="lauf"||e0.typ==="komplett"||e0.typ==="sack"||e0.typ==="fumble");
+    const traeger=kampf?(e0.typ==="komplett"?e0.receiver:e0.spieler):null, greifer=kampf?e0.verteidiger:null;
+    const M=fbDsMass(), abstand=traeger&&greifer?Math.hypot((traeger.x-greifer.x)*M.mx,(traeger.y-greifer.y)*M.my):null;
+    let wahl=null;
+    for(const u of fbVm.offen){
+      const e=fbVm.je.get(u); if(e.fertig||a<e.plan.ab)continue;
+      if(abstand!=null&&abstand<=FB_VM.nahM&&(u===traeger||u===greifer)){ wahl=[u,u===traeger?greifer:traeger,abstand]; break; }
+      if(!wahl&&a>=Math.min(e.plan.ab+FB_VM.fenster,FB_VM.spaetestens))wahl=[u,null,null];
+    }
+    if(!wahl)return false;
+    const z=fbVmVerletze(wahl[0],wahl[1],a,wahl[2]); z.alter=0; fbVm.szene=z; fbVmMelden(z);
+    return true;
+  }
+  const fbVmHaelt=()=>!!(fbVm&&fbVm.szene&&!GF);
+  const fbVmUhr=()=>fbVm&&!GF?fbVm.uhr:0;
+  function fbVmHaltSchritt(dt){
+    fbVm.szene.alter+=dt; fbVm.uhr+=dt;
+    bewegeSpielerLive(dt); bewegeSchiri(dt);
+    const z=fbVm.szene;
+    if(z.alter<FB_VM.halt)return;
+    fbVm.je.get(z.u).seit=fsT; fbVm.szene=null;
+    if(z.raus){ const p=fbVmAbseits(z.u); z.u.x=p.x; z.u.y=p.y; z.u.vx=0; z.u.vy=0; z.u.hatBall=false; }
+  }
+
+  // ---- Bild (beide Formate) ----------------------------------------------------------------------------------------------------------------
+  // Die laufende Szene: im Spiel aus der angehaltenen Uhr, im Goal-Line-Stand aus der Pause nach dem Versuch.
+  function fbVmSzene(){
+    if(!fbVm)return null;
+    if(!GF)return fbVm.szene;
+    for(const v of GF.ereignisse){
+      const z=v.vm; if(z&&fsT>=v.tEnde&&fsT<v.tEnde+FB_VM.halt)return Object.assign(z,{alter:fsT-v.tEnde});
+    }
+    return null;
+  }
+  const fbVmAlter=(z)=>z.alter-FB_VM.kontakt;
+  // Kipp-Grad der liegenden Figur 0..1 (Zuschauersekunden seit dem Kontakt).
+  function fbVmKipp(z){
+    const a=fbVmAlter(z); if(a<0)return 0;
+    if(a<0.45)return a/0.45;
+    const auf=FB_VM.halt-FB_VM.kontakt-0.6;
+    return z.raus||a<auf?1:Math.max(0,1-(a-auf)/0.45);
+  }
+  // Fuer die Iso-Pose: undefined = nichts Besonderes, sonst Pose (auch null = stehen).
+  function fbVmPose(u){
+    if(!fbVm)return undefined;
+    const z=fbVmSzene();
+    if(z){
+      if(u===z.u){ const k=fbVmKipp(z); return k>0?{sturz:true,kipp:k}:null; }
+      if(u===z.von&&fbVmAlter(z)<0.35)return {angriff:z.u};
+      return null;
+    }
+    return fbVmRaus(u)&&(!GF||fsT>=(fbVm.je.get(u).seit||0))?{sturz:true,kipp:1}:undefined;
+  }
+  // Bild-Ort waehrend der Szene (nur Zeichnung): der Verursacher steht direkt daneben, alle anderen ruecken weg.
+  function fbVmStellung(u){
+    const z=fbVmSzene(); if(!z||z.u===u)return null;
+    const M=fbVmMass(), o=z.u, dx=(u.x-o.x)*M.mx, dy=(u.y-o.y)*M.my, d=Math.hypot(dx,dy), F=GF?null:FIELD();
+    let ziel, rx=d>0.01?dx/d:(u.side===0?-1:1), ry=d>0.01?dy/d:0;
+    if(z.von===u){
+      const q=Math.min(1,z.alter/FB_VM.kontakt);
+      ziel=FB_VM.abstandM*(1.6-0.6*q); rx=o.side===0?1:-1; ry=0;
+    } else if(d<FB_VM.platzM)ziel=FB_VM.platzM;
+    else return null;
+    const x=o.x+rx*ziel/M.mx, y=o.y+ry*ziel/M.my;
+    return F?{x:Math.max(F.l+14,Math.min(F.r-14,x)), y:Math.max(F.o+14,Math.min(F.u-10,y))}:{x,y};
+  }
+  const fbVmBlass=(u)=>{ const z=fbVmSzene(); return !!(z&&z.u!==u&&z.von!==u); };
+  function fbVmFokus(){
+    const z=fbVmSzene(); if(!z)return null;
+    const p=[[z.u.x-60,z.u.y-50],[z.u.x+60,z.u.y+35]];
+    if(z.von){ const o=fbVmStellung(z.von)||z.von; p.push([o.x,o.y]); }
+    return p;
+  }
+  // Schild an der Figur: in der Szene "VERLETZT", kurz danach "ANGESCHLAGEN" bzw. "AUSGESCHIEDEN", dann nur noch ein kleines rotes Kreuz.
+  function fbVmSchild(kr,punkte){
+    if(!fbVm)return;
+    const z=fbVmSzene();
+    for(const u of fbVm.offen){
+      const szene=!!(z&&z.u===u), e=fbVm.je.get(u);
+      if(!szene&&!momentVerletzt.has(u.n))continue;
+      if(szene&&fbVmAlter(z)<0)continue;
+      const p=punkte.find(q=>q.u===u); if(!p)continue;
+      if(!szene&&fsT-e.seit>=FB_VM.gross){
+        const x=p.px+23, y=p.py+19*kr.fig;
+        ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(x-7,y-7,14,14); ctx.strokeStyle="#fff"; ctx.lineWidth=1.4; ctx.strokeRect(x-7,y-7,14,14);
+        ctx.fillStyle="#fff"; ctx.fillRect(x-4.5,y-1.5,9,3); ctx.fillRect(x-1.5,y-4.5,3,9);
+        continue;
+      }
+      const liegt=szene&&fbVmKipp(z)>0.6;
+      const text=szene?"VERLETZT":e.raus?"AUSGESCHIEDEN":"ANGESCHLAGEN", gr=szene?22:13, y=p.py+(szene?-(liegt?70:94):40)*kr.fig;
+      ctx.font="800 "+gr+"px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const br=ctx.measureText(text).width+14, tx=Math.max(br/2+4,Math.min(W-br/2-4,p.px));
+      ctx.fillStyle="rgba(150,18,24,.95)"; ctx.fillRect(tx-br/2,y-gr*0.75,br,gr*1.5); ctx.strokeStyle="#fff"; ctx.lineWidth=1.6; ctx.strokeRect(tx-br/2,y-gr*0.75,br,gr*1.5);
+      ctx.fillStyle="#fff"; ctx.fillText(text,tx,y+0.5);
+      if(!szene||!z.name)continue;
+      // Darunter die Diagnose (im Zusammenschnitt verschluckt der naechste Zug das Band aus dem Ticker).
+      ctx.font="700 16px 'Barlow Condensed',sans-serif";
+      const bn=ctx.measureText(z.name).width+12, yn=y+gr*0.75+11;
+      ctx.fillStyle="rgba(8,11,17,.9)"; ctx.fillRect(tx-bn/2,yn-10,bn,20); ctx.fillStyle="#fff"; ctx.fillText(z.name,tx,yn+0.5);
+    }
+  }
+  const fbVmNachlese=()=>fbVm?fbVm.liste.map(v=>({...v})):[];
   function initFeldspielLive(art){
     fsZuege=[]; fsZeiger=0;
     for(const team of FSTEAM)for(const u of team){
@@ -27430,6 +27634,7 @@ function hypot(...werte) {
       if(!aufDemEis(u)){ const z=strafbankZiel(u); zx=z.x; zy=z.y; tempoMul=1.3; }
       else if(stehtImTor(u)){ const z=torwartZiel(u); zx=z.x; zy=z.y; tempoMul=1.15; }
       if(hkVm){ const z=hkVmZiel(u); if(z){ zx=z.x; zy=z.y; } }   // 34-06: liegt bzw. wird an die Bande gezogen
+      if(fbVm&&!GF&&fbVmRaus(u)){ const z=fbVmAbseits(u); zx=z.x; zy=z.y; }   // 33-06: ausgeschieden, an der Seitenlinie
       if(u.taumeltBis>fsT)tempoMul*=HK_TAUMEL_TEMPO;
       // PUSTE AUFS TEMPO (Chris: „oder langsamer wird"). Dieselbe Bauform wie `leer`/`nerv`
       // in tempoVon auf der Bahn: ein Faktor, der bei vollem Vorrat exakt 1 ist und bei
@@ -27545,8 +27750,10 @@ function hypot(...werte) {
     }
     if(fbDsHaelt()){ fbDsHaltSchritt(dt); return; }   // 33-04: Streit nach dem Pfiff, die Uhr steht
     if(hkVmHaelt()){ hkVmHaltSchritt(dt); return; }   // 34-06: Verletzung, die Uhr steht
+    if(fbVmHaelt()){ fbVmHaltSchritt(dt); return; }   // 33-06: Verletzung im Football, die Uhr steht
     fsT+=dt;
     hkVmTakt(); // 34-06
+    fbVmTakt(); // 33-06
     if(hkDsAn()&&istHockey()&&!HS)hkDsTakt(dt); // HOCKEY DIRTY SPORT (34-04)
     if(bbDsAn()&&!done&&fsT<(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ bbDsTakt(dt); if(fsLive.phase!=="laufend"){ bewegeSpielerLive(dt); return; } } // BASKETBALL DIRTY SPORT (34-05)
     if(fsT>=(spieldauerVon(feldspielDisc)||SPIELDAUER_BASKETBALL)){ done=true; fsAktuell=null; fsBall={sichtbar:false,x:0,y:0};
@@ -83608,6 +83815,7 @@ function hypot(...werte) {
     return {s,e,phase,traeger,greifer,kontakt};
   }
   function fbIsoPose(u){
+    const vm=fbVmPose(u); if(vm!==undefined&&(!fbRgSzene()||fbVmRaus(u)))return vm;   // 33-06
     if(fbRgSzene())return fbRgPose(u);
     const P=fbDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35)}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu};
@@ -83621,6 +83829,8 @@ function hypot(...werte) {
   // Vor dem Snap steht jede Reihe sichtbar auf ihrer Seite: wer naeher als 2 Yards an der Anspiellinie steht, wird so weit abgesetzt.
   function fbIsoStellung(u){
     if(fbRgSzene())return fbRgStellung(u);
+    if(fbVmSzene())return fbVmStellung(u);   // 33-06
+    if(fbVmRaus(u))return null;
     if(fbDsLaeuft()){ const r=fbDsRingOrt(u); if(r)return r; }
     const s=fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(!s||s.stufe!=="formation")return null;
@@ -83632,7 +83842,7 @@ function hypot(...werte) {
   // Ball: Bodenpunkt, Hoehe und Traeger aus demselben Zug, den die alte Ansicht zeichnet
   function fbIsoBallLage(){
     if(fbRgSzene())return fbRgBall();
-    if(!fsBall.sichtbar)return null;
+    if(!fsBall.sichtbar||fbVmSzene())return null;
     // Steht die Uhr fuer einen Streit, hat der Schiri den Ball (gezeichnet in seiner Hand, s. fbDsMarken): keiner rauft mit Ball.
     if(fbDsBild())return null;
     const l=fbIsoLage(), s=l.s, k=fsLive&&fsLive.phase==="kickoff"?fsLive.kickoff:null;
@@ -83701,6 +83911,7 @@ function hypot(...werte) {
   }
   function fbIsoMarken(kr,punkte){
     ctx.save();
+    if(fbVmSzene()&&!fbRgSzene()){ fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     const Z=fbRgSzene(), s=Z?Z.s:fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(Z&&!fbIsoLinien.get(s))fbIsoLinien.set(s,{los:s.losX,fd:Z.fb.toGo<Z.fb.spot?fkLosX(Z.fb.side,Z.fb.spot-Z.fb.toGo):null});
     const linie=s?fbIsoLinien.get(s):null, belegt=[];
@@ -83708,7 +83919,7 @@ function hypot(...werte) {
       fbIsoSchildAn(kr,linie.los,"ANSPIELLINIE","#5aa4ff",belegt,punkte);
       if(linie.fd!=null)fbIsoSchildAn(kr,linie.fd,"NEUER 1. VERSUCH","#ffd23a",belegt,punkte);
     }
-    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); return; }
+    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); fbVmSchild(kr,punkte); return; }
     const l=fbIsoLage();
     if(l.kontakt&&!fbDsBild()){
       const a=punkte.find(q=>q.u===l.traeger), b=punkte.find(q=>q.u===l.greifer);
@@ -83722,10 +83933,12 @@ function hypot(...werte) {
     if(!fbDsBild()&&l.e&&l.e.typ==="incomplete"&&l.phase>=1){ const p=kernPunkt(kr,fsBall.x,H/2); fbIsoWort(p[0],p[1]-26,"UNVOLLSTÄNDIG","#ffe2b8"); }
     ctx.restore();
     fbDsMarken(kr,punkte);
+    fbVmSchild(kr,punkte);
   }
 
   // ---- Kamera: alle zwoelf und der Ball im Bild; nach einem Touchdown kurz nah beim Laeufer -----------------------------------
   function fbIsoPassen(){
+    const vmF=!fbRgSzene()&&fbVmFokus(); if(vmF)return vmF;   // 33-06
     const streit=fbDsFokus(); if(streit)return streit.teil.map(u=>[u.x,u.y]);
     const regie=fbRgPassen(); if(regie)return regie;
     const td=floats.find(f=>f.txt==="TOUCHDOWN!"&&f.life>0.7&&f._spieler!=null), held=td?fbIsoMann(td._spieler):null;
@@ -83741,11 +83954,11 @@ function hypot(...werte) {
     mass:()=>({mx:1/fbIsoYardPx(), my:53.3/(H-100)}),
     passen:fbIsoPassen,
     hintergrund:fbIsoHintergrund, boden:fbIsoBoden, dinge:fbIsoDinge, ball:fbIsoBall, pose:fbIsoPose, stellung:fbIsoStellung, marken:fbIsoMarken,
-    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbDsZoom(), blickFest:fbRgBlick,
-    get laufGezeigt(){ return !!fbRgSzene(); }, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
-    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr(),
+    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbVmSzene()?2.1:fbDsZoom(), blickFest:fbRgBlick,
+    get laufGezeigt(){ return !!fbRgSzene(); }, blass:(u)=>fbVmBlass(u)||fbDsBlass(u), platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
+    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr()+fbVmUhr(),
     // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
-    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
+    get rand(){ if(fbVmSzene()&&!fbRgSzene())return {seite:70, oben:Math.round(H*0.22), unten:110}; const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
   });
   // </hash-aus>
   // <hash-aus> BASKETBALL ISO (22.12.): Basketball auf der Feld-Iso-Buehne (61-30) nach Mockup basketball-varianten-15-12; reine Anzeige, kein rr(), zaehlt nicht zum Motor-Hash.
@@ -84671,7 +84884,8 @@ function hypot(...werte) {
     return (u.side===v.seite?-1:1)*GFI_PAAR*staerke;
   }
   function gfiStellung(u){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const vmZ=fbVmSzene(); if(vmZ)return vmZ.u===u?null:fbVmStellung(u);   // 33-06
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmRaus(u))return null;
     let dx=fsT<v.tSnap?0:gfiVersatz(u,v,hsKl((fsT-v.tSnap)/GF_ZEIG.prall,0,1));
     const pv=v.vorher;
     if(pv&&fsT<pv.tFertig+0.5)dx+=gfiVersatz(u,pv,1-hsKl((fsT-pv.tFertig)/0.5,0,1));
@@ -84699,7 +84913,8 @@ function hypot(...werte) {
   }
   // Kippen (Tackle, zurueckgeworfen, liegen) um die Fuesse, Winkel aus 32-03.
   function gfiFigur(kr,u,px,py,zeichnen){
-    const w=GF_KIPPE.get(u)||0;
+    let w=GF_KIPPE.get(u)||0;
+    { const z=fbVmSzene(); if(z&&z.u===u)w=-fbVmKipp(z)*GF_ZEIG.liegt; else if(fbVmRaus(u)&&fsT>=fbVm.je.get(u).seit)w=-GF_ZEIG.liegt; }   // 33-06
     if(w){ ctx.translate(px,py-6); ctx.rotate(w); ctx.translate(-px,-(py-6)); }
     PIXEL_NUR_SCHUBSEN=true;   // Blocken und Tackeln ohne Geschoss
     try{ zeichnen(); }finally{ PIXEL_NUR_SCHUBSEN=false; }
@@ -84707,6 +84922,7 @@ function hypot(...werte) {
 
   // ---- Kamera: der ganze Versuch samt Torlinie; beim Tackle kurz nah auf Laeufer und Tackler -----------------------------------------
   function gfiPassen(){
+    const vmF=fbVmFokus(); if(vmF)return vmF;   // 33-06
     const v=gfVersuchJetzt(fsT);
     if(v&&fsT>=v.tK-0.45&&fsT<v.tFertig-0.4){
       const c=gfiLaeufer(v), a=gfiOrt(c), b=gfiOrt(v.T);
@@ -84819,7 +85035,7 @@ function hypot(...werte) {
 
   // ---- Ball: liegt vor dem Center, fliegt beim Snap zum Laeufer, steckt dann in seinem Arm ------------------------------------------
   function gfiBall(kr){
-    const v=gfVersuchJetzt(fsT); if(!v)return null;
+    const v=gfVersuchJetzt(fsT); if(!v||fbVmSzene())return null;
     const c=gfiLaeufer(v), ziel=gfiOrt(c), von=v.snapVon||{x:v.ballX0,y:gfiY0()};
     // vor dem Snap liegt der Ball direkt vor dem Center (32-03: snapVon = Center + 0,36 Yard und 14 Punkte quer, quer las er sich beim Gegner)
     let x=von.x-GF_YPX()*0.12, y=von.y-14, h=0, traeger=null;
@@ -84893,6 +85109,7 @@ function hypot(...werte) {
   }
   function gfiMarken(kr,punkte){
     const v=gfVersuchJetzt(fsT); if(!v)return;
+    if(fbVmSzene()){ ctx.save(); fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     ctx.save();
     const torOrte=[], massOrte=[];
     for(const q of [-5,4.9,-3.6,3.4,-6.2,6.2,-2,2])torOrte.push([gfiX(0),gfiY(q)]);
@@ -84918,6 +85135,7 @@ function hypot(...werte) {
       ctx.font="800 "+(gross?28:19)+"px 'RaniraSeason',Georgia,serif";
       gfiRuf(txt,farbe,gross?28:19,c,t||c,kr,punkte);
     }
+    fbVmSchild(kr,punkte);
     ctx.restore();
   }
   feldIsoAnmelden("football",{
@@ -84927,7 +85145,8 @@ function hypot(...werte) {
     mass:()=>({mx:1/GF_YPX(), my:1/GFI_QUER}),
     passen:gfiPassen,
     hintergrund:gfiHintergrund, boden:gfiBoden, dinge:gfiDinge, ball:gfiBall, stellung:gfiStellung, blick:gfiBlick, blickFest:gfiBlickFest,
-    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken
+    vorn:gfiVorn, figur:gfiFigur, schild:gfiSchild, schildOrt:gfiSchildOrt, marken:gfiMarken,
+    zoom:()=>fbVmSzene()?1.35:1, blass:fbVmBlass
   });
   // Lesesonde (Sichtpruefung): Abstaende der Kontakte dieses Versuchs in Metern (Rechnung = u.x/u.y, Bild = gezeigte Stelle) und die Bildpunkte.
   function gfiStand(){
@@ -127858,7 +128077,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       M.lauf();
       const wert=M.wert();
       const namen=M.namen();
-      const verletzungen=hkVmNachlese();   // Verletzung als Moment (34-06), ohne Plan leer
+      const verletzungen=hkVmNachlese().concat(fbVmNachlese());   // Verletzung als Moment (34-06, 33-06), ohne Plan leer
       const begegnungen=dsNachlese();   // Frust im eigenen Team (20-09): nur Nachlese, ohne die Regel leer
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));

@@ -310,6 +310,13 @@
       "inhalt": "Football-Zusammenschnitt: Auswahl der Spielzuege, Choreografie (Ansage, Blocks, Wurf, Tackle), Ergebnis-Einblendung; reine Anzeige (hash-aus)"
     },
     {
+      "datei": "33-06-football-verletzung.js",
+      "anker": "  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Verletzung als Moment im Football (fbVm*), Spiel und Goal Line: Plan aus p.vm, Moment am Zweikampf oder Unfall, Szene, Ausscheiden, Schild, Nachlese"
+    },
+    {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,
