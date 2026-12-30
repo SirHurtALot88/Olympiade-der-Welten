@@ -118159,11 +118159,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const kanalMit=(dv)=>(hebel,atts)=>S*hebel*atts.reduce((s,at)=>s+g(at)*dv(at),0);
     const kanal=kanalMit(dvGrund), weg=kanalMit(dvWeg);
     const klemme=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
-    const stand0=P.stand*klemme(1+kanal(H.stand,["health"]),0.25,3);
+    const stand0=P.stand*klemme(1+tdmVorsprung(kanal(H.stand,["health"]),P.standVorsprung),0.25,3);
     const kf={
       idx, side, n:p.n, slot:slotId||null, eig:E, eigOhneMutator, mutatorTreffer:mutatorTreffer(p),
       stand0, stand:stand0,
-      wucht:P.wucht*klemme(1+kanal(H.wucht,["power","torment"]),0.2,3),
+      wucht:P.wucht*klemme(1+tdmVorsprung(kanal(H.wucht,["power","torment"]),P.wuchtVorsprung),0.2,3),
       treffer:klemme(P.treffer+kanal(H.treffer,["awareness"]),0.15,0.97),
       ermuedung:klemme(1-kanal(H.ausdauer,["stamina"]),0.2,1.8),
       deckung:klemme(P.deckung.basis+weg(H.deckung,["spirit"]),0,0.6),
@@ -118196,9 +118196,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3, verletzung:9});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3, verletzung:9, sammeln:3, sturm:6});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
-  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul", puste:"koerper", verletzung:"verletzung"});
+  const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul", puste:"koerper", verletzung:"verletzung", sammeln:"koerper", sturm:"koerper"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
   const TDM_WICHTIGKEIT_WENDE=9;
   const TDM_EREIGNIS_INFO=new WeakMap();
@@ -118285,8 +118285,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 1) ZIELWAHL, auf dem Stand vom Taktbeginn.
       const angriffe=[];
       for(const A of kaempfer){
-        if(A.raus)continue;
-        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
+        if(A.raus||A.sam)continue;
+        const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side&&!(SAM&&(B.sam||B.schutz)));
         if(!feinde.length)continue;
         let ziel, schwach=false;
         if(neu){
@@ -118418,9 +118418,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // (Kaempfer und Schlagwechsel des Respawn-Spiels); das Best of 3 und das Einzelgefecht lesen weiter TDM_GEFECHT unveraendert. Leer = TDM_GEFECHT selbst (bit-gleich).
   function tdmRespP(){
     const K=TDM_RESP.kanal;
-    if(!K||!Object.keys(K).length)return TDM_GEFECHT;
+    if(!K||!Object.keys(K).length)return tdmFaelltParameter(TDM_GEFECHT);
     const misch=(a,b)=>{ for(const k2 in b){ if(b[k2]&&typeof b[k2]==="object"&&!Array.isArray(b[k2])&&a[k2]&&typeof a[k2]==="object")misch(a[k2],b[k2]); else a[k2]=b[k2]; } return a; };
-    return misch(JSON.parse(JSON.stringify(TDM_GEFECHT)),JSON.parse(JSON.stringify(K)));
+    return tdmFaelltParameter(misch(JSON.parse(JSON.stringify(TDM_GEFECHT)),JSON.parse(JSON.stringify(K))));
   }
   // KOERPER NACH ROLLE (P8a, 15.12.): gilt im Format "respawn" (82-01, KZW_KOERPER). Messhebel `window.__arena.tdmKoerper("alt"|"neu"|null)`; ohne Hebel gilt "neu".
   // Das Format selbst steht hinter dem Stempel `seasonState.tdmFormat` (Server-Standard `alt`); die Koerper-Regel reist mit ihm und hat keinen eigenen Umschlag.
@@ -118619,7 +118619,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       eigene.forEach((k,i)=>{ k.tor={x:s%2===0?F.x0+TDM_RESP.torAbstand:F.x1-TDM_RESP.torAbstand, y:r10(kzwKlemme(F.mitteY+(i-(n-1)/2)*TDM_RESP.torSpreizung,F.y0,F.y1))}; });
     }
     for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
-    const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0})),
+    const SAM=tdmSammelnAktiv();   // 82-12
+    const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0, ...(k.sam?{sm:1}:{})})),
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
     const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
@@ -118646,7 +118647,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(KP){ const z=kpZ(k); z.puste=KZW_PUSTE.vorrat; z.leer=false; }
         k.raus=false; k.rueckTakt=null; k.stand=k.stand0; k.atemWeg=false; k.geboren=t; k.leben++; k.x=k.tor.x; k.y=k.tor.y; k.kzwZiel=null; k.kzwHeilFuer=null; k.kzwSchutzFuer=null; k.kzwAbfangWarte=0; k.kzwRueck=0; k.kzwRueckWarte=0; k.kzwKiteWarte=0; k.schutz=Q.schutz>0;
         ereignisse.push({typ:"rueckkehr", wer:k.idx, x:k.x, y:k.y});
+        if(SAM){ k.sam=null; k.zurueck=t; }
       }
+      if(SAM)tdmSamTakt(kaempfer,t,Q,punkte,ereignisse,N);
       // P9: Vorwarnung der Stachelfalle im Takt vor dem Ausloesen (rote Platten); reine Meldung
       if(HIND&&kzwFalleAuslosen(t+1)&&t+1<=Q.takte+Q.verl)ereignisse.push({typ:"falle-warn", x:HIND.falle.x, y:HIND.falle.y});
       if(SCH)tdmSchTaktStart(SCH,kaempfer);   // P10: der Schiri laeuft unter das Geschehen
@@ -118705,6 +118708,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const druck=A.stand<A.stand0*CHN.zoegern.druckStand||eng(false)>eng(true);
         if(!x.rueck&&!x.weg&&chaNeunZoegert(A,t,druck,wurf(A.idx,t,CHA_ZWECK+17)))chaNeunMelden(ereignisse,A,A.idx,"zoegert",t,null,true);
       }
+      if(SAM)tdmSamZiele(angriffe,kaempfer);   // 82-12: auch nach allen Umlenkungen ist kein Geschuetzter ein Ziel
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
       const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
@@ -118712,6 +118716,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
+      if(SAM)tdmSamBewegen(kaempfer,N,F);
       // K3 PUSTE: Kosten dieses Taktes aus dem tatsaechlichen Weg und der Aktion (Schlag/Schuss/Heilen nur, wenn er sie auch ausfuehrt), Erholung, Meldungen. Wer taumelt, steht und erholt sich voll.
       if(KP){
         const KK=KZW_PUSTE, schr=KZW.tdm.schritt;
@@ -119014,7 +119019,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const r=tdmGefecht(teams,saat,o.jeSeite);
           events.push({gruppe:gi, i, saat, teamsIx:gr, dauer:r.takte, gefechte:r.gefechte?r.gefechte.length:1, ende:r.ende, teams:r.teams,
             teilnehmer:r.kaempfer.map(u=>({n:u.n, side:u.side, slot:u.slot, eig:Math.round(u.eig*100)/100,
-              wert:Math.round(u.wert*1000)/1000, ko:u.ko, down:u.down}))});
+              wert:Math.round(u.wert*1000)/1000, ko:u.ko, down:u.down})), ...(o.protokoll?{protokoll:r.gefecht.takte}:{})});
         }
       });
     } finally { FORMKARTE=formVorher; MUTATOREN=mutVorher; }
@@ -119283,7 +119288,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // (so sind es vom Fall bis zur Rueckkehr 5,0 s). Die Regie (82-04, tdmRegieZeitpunkt) rechnet dieselbe Formel.
   function tdmRespZeitpunkt(e,R){
     switch(e.typ){
-      case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
+      case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
       case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
@@ -119347,6 +119352,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.lineWidth=2.4; ctx.strokeStyle="#f6e08a"; ctx.fillStyle="rgba(246,224,138,.16)";
       ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
     }
+    zeichneTdmSammeln(R,pkt);   // 82-12
     // Wartezeit am eigenen Tor
     ctx.font="700 13px 'Barlow Condensed',sans-serif"; ctx.textBaseline="middle"; ctx.textAlign="left";
     U.forEach((u,i)=>{
@@ -119989,6 +119995,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "schlussphase": if(!still)feed(null,"Letzte 30 Sekunden: wer jetzt fällt, bleibt liegen.",true,undefined,"zwischenstand"); break;
       case "verlaengerung": if(!still)feed(null,"Gleichstand: die nächste Ausschaltung entscheidet.",true,undefined,"zwischenstand"); break;
       case "verletzung": tdmReplayVerletzung(e,still); break;
+      case "sammeln": case "sturm": tdmSamAnzeige(e,still); break;   // 82-12
       case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
       default: break;
     }
@@ -120263,6 +120270,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     },
     // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
+    tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
@@ -120913,7 +120922,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Format "respawn" (P7): dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (`resp` ist die Regel des Gefechts).
     if(resp){
       switch(e.typ){
-        case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
+        case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;
         case "schutz-ende": return resp.schutz;
         case "ko": return 0.98;
         case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // wie tdmRespZeitpunkt() in 82-02
@@ -121434,7 +121443,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     nachlauf:0.1,   // Takt-Anteil, den eine Figur nach der letzten Aktion noch stehen bleibt (Durchschwung, Geschossflug)
     schritt:52,     // Bodenpunkte je Schrittzyklus
   });
-  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an"]);
+  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an","sammeln","sturm"]);
   const TDM_LAUF_PLAN=new WeakMap();   // Gefecht -> je Takt je Figur [erste, letzte] Aktion (Takt-Anteil) oder null
   const TDM_LAUF_WEG=new WeakMap();    // Figur -> {x, y, weg}: zurueckgelegte Strecke fuer die Schrittphase
   // DIE EINE STELLE, an der das sichtbare Lauftempo herkommt. Der Thread "Speed ins TDM" stellt sie unter seinem Stempel auf Speed + Stamina um.
@@ -121543,6 +121552,101 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_TEMPO_WERT.set(kf,1+spanne*Math.max(-1,Math.min(1,(wert-TDM_TEMPO.mitte)/TDM_TEMPO.halb)));
   }
   function tdmTempoFaktor(kf){ return TDM_TEMPO_WERT.get(kf)??1; }
+  // TDM FAELLT SCHNELLER UND SAMMELT SICH (30.12., Chris): zwei Regeln des Respawn-Formats, jede mit eigenem Stempel (nur neue Spiele,
+  // lib/resolve/tdm-faellt.ts und tdm-sammeln.ts) und eigenem Umschlag `formatByDisciplineId.tdmFaellt` / `.tdmSammeln` = "an".
+  // Ohne Umschlag (und ohne Messhebel) rechnet das Gefecht Zeichen fuer Zeichen wie vorher. Kein Wuerfelaufruf.
+  let TDM_FAELLT_EXPLIZIT=null, TDM_SAMMELN_EXPLIZIT=null;   // Messhebel `window.__arena.tdmFaellt("an"|"aus"|null)` bzw. tdmSammeln
+  function tdmRegelAn(explizit,feld){
+    if(explizit!=null)return explizit==="an";
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId[feld];
+    return f==="an";
+  }
+  const tdmFaelltAktiv=()=>tdmRegelAn(TDM_FAELLT_EXPLIZIT,"tdmFaellt");
+  const tdmSammelnAktiv=()=>tdmRegelAn(TDM_SAMMELN_EXPLIZIT,"tdmSammeln");
+  // FAELLT SCHNELLER (Variante B): weniger Grundleben, der Lebensvorsprung ueber der Mitte zaehlt nur zu einem Viertel, der Schadensvorsprung
+  // 1,3-fach, Deckung wirkt weniger. Alles weiche Faktoren, kein Deckel.
+  const TDM_FAELLT=Object.freeze({stand:85, standVorsprung:0.25, wuchtVorsprung:1.3, deckung:2});
+  function tdmFaelltParameter(P){
+    if(!tdmFaelltAktiv())return P;
+    const Q=JSON.parse(JSON.stringify(P));
+    Q.stand=TDM_FAELLT.stand; Q.hebel.deckung=TDM_FAELLT.deckung; Q.standVorsprung=TDM_FAELLT.standVorsprung; Q.wuchtVorsprung=TDM_FAELLT.wuchtVorsprung;
+    return Q;
+  }
+  const tdmVorsprung=(k,faktor)=>faktor!=null&&k>0?k*faktor:k;
+  // SAMMELN: liegt die Seite in Unterzahl oder klar hinten, wartet ein Zurueckgekehrter vor dem eigenen Tor auf Mitspieler, die in Kuerze
+  // zurueckkommen, und geht mit ihnen gemeinsam vor. Hoechstens `maxTakte`, nie in die letzten 30 Sekunden hinein. Wer sammelt, ist noch nicht im
+  // Kampf (schlaegt nicht und ist kein Ziel); ebenso ist der frisch Zurueckgekehrte unter Schutz kein Ziel: am Tor wird niemand abgefangen.
+  const TDM_SAMMELN=Object.freeze({maxTakte:4, genug:3, rueckstand:3, vor:85, spreiz:46});
+  function tdmSamTakt(kaempfer,t,Q,punkte,ereignisse,N){
+    const zu=t>Q.rueckLetzt;
+    for(let s=0;s<N;s++){
+      const eigene=kaempfer.filter(k=>k.side===s);
+      const neu=eigene.filter(k=>!k.raus&&!k.sam&&k.geboren===t&&k.zurueck===t);
+      const unterwegs=(bis)=>eigene.some(k=>k.raus&&!k.strafe&&k.rueckTakt!=null&&k.rueckTakt>t&&k.rueckTakt<=Math.min(bis,Q.rueckLetzt));
+      if(neu.length&&!zu){
+        const vorn=eigene.filter(k=>!k.raus&&!k.sam&&!neu.includes(k)).length;
+        const gegner=kaempfer.filter(k=>k.side!==s&&!k.raus&&!k.sam).length;
+        const hinten=Math.max(...punkte.filter((_,i)=>i!==s))-punkte[s]>=TDM_SAMMELN.rueckstand;
+        const wartende=eigene.filter(k=>k.sam);
+        const seit=wartende.length?Math.min(...wartende.map(k=>k.sam.seit)):t;
+        if((vorn<gegner||hinten)&&(wartende.length||unterwegs(seit+TDM_SAMMELN.maxTakte)))for(const k of neu){ k.sam={seit:t}; ereignisse.push({typ:"sammeln", wer:k.idx, x:k.x, y:k.y}); }
+      }
+      const gruppe=eigene.filter(k=>k.sam&&!k.raus);
+      if(!gruppe.length)continue;
+      const seit=Math.min(...gruppe.map(k=>k.sam.seit));
+      if(zu||gruppe.length>=TDM_SAMMELN.genug||t-seit>=TDM_SAMMELN.maxTakte||!unterwegs(seit+TDM_SAMMELN.maxTakte)){
+        for(const k of gruppe)k.sam=null;
+        if(gruppe.length>=2)ereignisse.push({typ:"sturm", side:s, wer:gruppe[0].idx, n:gruppe.length});
+      }
+    }
+  }
+  // Lenkt jeden Angriff auf eine wartende oder frisch zurueckgekehrte Figur auf den naechsten anderen Gegner um (ohne einen: kein Angriff).
+  function tdmSamZiele(angriffe,kaempfer){
+    for(let i=angriffe.length-1;i>=0;i--){
+      const x=angriffe[i]; if(!(x.ziel.sam||x.ziel.schutz))continue;
+      const frei=kaempfer.filter(B=>!B.raus&&B.side!==x.A.side&&!B.sam&&!B.schutz).sort((p,q)=>kzwDist(p,x.A)-kzwDist(q,x.A)||p.kzwI-q.kzwI)[0];
+      if(!frei){ angriffe.splice(i,1); continue; }
+      x.ziel=frei; x.schwach=false; delete x.einsatz; delete x.grund;
+    }
+  }
+  // Der Weg zum Sammelplatz (nach den Laufwegen des Taktes): vor dem eigenen Tor, untereinander gefaechert.
+  function tdmSamBewegen(kaempfer,N,F){
+    for(let s=0;s<N;s++){
+      const gruppe=kaempfer.filter(k=>k.side===s&&k.sam&&!k.raus);
+      gruppe.forEach((k,i)=>{
+        const zx=k.tor.x+(s%2===0?1:-1)*TDM_SAMMELN.vor, zy=kzwKlemme(F.mitteY+(i-(gruppe.length-1)/2)*TDM_SAMMELN.spreiz,F.y0,F.y1);
+        const dx=zx-k.x, dy=zy-k.y, d=Math.hypot(dx,dy), f=d>KZW.tdm.schritt?KZW.tdm.schritt/d:1;
+        k.x+=dx*f; k.y+=dy*f; k.kzwZiel=null;
+      });
+    }
+  }
+
+  // <hash-aus> SAMMELN IM BILD (reine Anzeige): Ruf an der Figur, Bodenring um die Wartenden und ihr gemeinsamer Aufbruch.
+  function tdmSamAnzeige(e,still){
+    if(still)return;
+    const Z=U[e.wer]; if(!Z)return;
+    if(e.typ==="sammeln"){ schwebe({x:Z.x,y:Z.y-42,txt:"Sammeln!",life:1.3,crit:true}); return; }
+    const verein=VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite";
+    schwebe({x:Z.x,y:Z.y-42,txt:"Zusammen rein!",life:1.4,crit:true});
+    feedEreignis(e.side,verein+" hat sich gesammelt und geht zu "+e.n+" gemeinsam vor.");
+  }
+  // Die Wartenden des gezeigten Taktes: ein gemeinsamer Ring am Boden je Seite, beschriftet "SAMMELN n".
+  function zeichneTdmSammeln(R,pkt){
+    const D=tdmTaktSek(R), tl=t-(R.tStart||0)-TDM_REPLAY_ANMARSCH; if(tl<0)return;
+    const takt=Math.min(R.g.gefecht.takte.length,1+Math.floor(tl/D)), tk=R.g.gefecht.takte[takt-1]; if(!tk)return;
+    for(let s=0;s<2;s++){
+      const orte=[]; U.forEach((u,i)=>{ if(u.side===s&&!u.down&&tk.k[i]&&tk.k[i].sm)orte.push(pkt(u.x,u.y)); });
+      if(!orte.length)continue;
+      const cx=orte.reduce((a,p)=>a+p[0],0)/orte.length, cy=orte.reduce((a,p)=>a+p[1],0)/orte.length;
+      const rx=Math.max(34,...orte.map(p=>Math.abs(p[0]-cx)+30)), ry=Math.max(16,...orte.map(p=>Math.abs(p[1]-cy)+14));
+      ctx.save(); ctx.setLineDash([8,6]); ctx.lineWidth=3; ctx.strokeStyle=kampfSeitenFarbe(s); ctx.lineDashOffset=-jetztMs()/60;
+      ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      const txt="SAMMELN "+orte.length; ctx.font="800 15px 'Barlow Condensed',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      const w=ctx.measureText(txt).width+16, y=cy+ry+12;
+      ctx.fillStyle="rgba(10,13,19,.9)"; ctx.fillRect(cx-w/2,y-10,w,20); ctx.fillStyle="#f6e08a"; ctx.fillText(txt,cx,y+1); ctx.restore();
+    }
+  }
+  // </hash-aus>
   // ===================================================================================
   // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
   // Chris 15.12.: „Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein.“ Gilt NUR im Format Respawn und NUR unter dem Kader-Umschlag

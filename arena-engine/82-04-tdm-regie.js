@@ -15,7 +15,7 @@
     // Format "respawn" (P7): dieselbe Formel wie tdmRespZeitpunkt() in 82-02 (`resp` ist die Regel des Gefechts).
     if(resp){
       switch(e.typ){
-        case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
+        case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;
         case "schutz-ende": return resp.schutz;
         case "ko": return 0.98;
         case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // wie tdmRespZeitpunkt() in 82-02

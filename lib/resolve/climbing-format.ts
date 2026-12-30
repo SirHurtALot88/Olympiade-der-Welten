@@ -68,6 +68,8 @@ import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
+import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
+import { tdmSammelnFuer, tdmSammelnUmschlag } from "@/lib/resolve/tdm-sammeln";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { showcaseJuryUmschlag, showcaseRegelFuer, showcaseRegelUmschlag } from "@/lib/resolve/showcase-regel";
 import { basketballReboundFuer, basketballReboundUmschlag } from "@/lib/resolve/basketball-rebound";
@@ -245,6 +247,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   kampfLeicht?: "an";
   /** TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): Staffel Nahkampf - Fernkampf - Heiler im TDM-Respawn ("an", nur TDM und "alle", nur mit kampfLeicht wirksam); fehlt unter "alt" (Umschlag byte-gleich). */
   tdmRollen?: "an";
+  tdmFaellt?: "an";
+  tdmSammeln?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
   minidmFallen?: "an";
@@ -354,6 +358,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof charakterAnweisungenFuer>[0] &
     Parameters<typeof kampfLeichtFuer>[0] &
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
+    Parameters<typeof tdmFaelltFuer>[0] &
+    Parameters<typeof tdmSammelnFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
     Parameters<typeof schiriNachsichtFuer>[0] &
@@ -400,7 +406,10 @@ export function arenaFormatByDisciplineId(
   const mitLeicht0 = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
   // TDM ROLLEN-STAFFEL (20.12., T2): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const rollen = disziplin === "tdm" || disziplin === "alle" ? tdmRollenAufstellungUmschlag(gameState, matchdayId) : {};
-  const mitLeicht = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
+  const mitRollen = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
+  // TDM FAELLT SCHNELLER / SAMMELN (30.12.): nur TDM (und "alle"); nur die neuen Regeln reisen mit.
+  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId) } : {};
+  const mitLeicht = fs.tdmFaellt || fs.tdmSammeln ? { ...(mitRollen ?? {}), ...fs } : mitRollen;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};
   const mitSc = sc.showcaseRegel ? { ...(mitLeicht ?? {}), ...sc } : mitLeicht;

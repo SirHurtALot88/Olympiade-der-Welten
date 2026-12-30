@@ -16,7 +16,7 @@
     nachlauf:0.1,   // Takt-Anteil, den eine Figur nach der letzten Aktion noch stehen bleibt (Durchschwung, Geschossflug)
     schritt:52,     // Bodenpunkte je Schrittzyklus
   });
-  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an"]);
+  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an","sammeln","sturm"]);
   const TDM_LAUF_PLAN=new WeakMap();   // Gefecht -> je Takt je Figur [erste, letzte] Aktion (Takt-Anteil) oder null
   const TDM_LAUF_WEG=new WeakMap();    // Figur -> {x, y, weg}: zurueckgelegte Strecke fuer die Schrittphase
   // DIE EINE STELLE, an der das sichtbare Lauftempo herkommt. Der Thread "Speed ins TDM" stellt sie unter seinem Stempel auf Speed + Stamina um.

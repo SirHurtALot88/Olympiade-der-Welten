@@ -1657,6 +1657,13 @@
       "inhalt": "TDM-Lauftempo aus Speed und Ausdauer (tdmTempoFaktor), nur unter dem Matrix-Stand speed-tdm"
     },
     {
+      "datei": "82-12-tdm-fallen-sammeln.js",
+      "anker": "  // TDM FAELLT SCHNELLER UND SAMMELT SICH (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,

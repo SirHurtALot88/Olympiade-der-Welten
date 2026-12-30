@@ -31,6 +31,8 @@ import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
+import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
+import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
 import { schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
@@ -226,6 +228,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
       // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmFaelltFuer(input.gameState, input.matchdayId) === "neu" ? { tdmFaellt: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmSammelnFuer(input.gameState, input.matchdayId) === "neu" ? { tdmSammeln: "an" } : {}),
       // BASKETBALL REBOUND "KRAFT" (19.12., lib/resolve/basketball-rebound.ts): nur fuer Basketball und nur unter "neu" -- ein Vorlauf mit der reinen Zweitchance behaelt seinen Hash.
       ...(input.disciplineId === "basketball" && basketballReboundAktivFuer(input.gameState, input.matchdayId) ? { basketballRebound: "kraft" } : {}),
       // ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): nur fuer I-Spy und nur unter "neu" -- ein Vorlauf der alten Schatzsuche behaelt seinen Hash.

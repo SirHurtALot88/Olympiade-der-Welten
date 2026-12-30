@@ -43,6 +43,8 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       tdmFormat: wechsel("neu"),
       kampfLeicht: wechsel("neu"),   // 20.12.: Server-Standard OLY_KAMPF_LEICHT=neu; ohne diese Zeile zeigte die Testansicht den Knäuel mit Heiler mittendrin, den K2/K3 gerade beheben (Halt, Rückzug, Puste)
       tdmRollenAufstellung: wechsel("neu"),   // 20.12. (T2): die Testansicht zeigt die Rollen-Staffel wie ein neues Spiel mit Stempel
+      tdmFaellt: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: wie in einem neuen Spiel
+      tdmSammeln: { ...wechsel("neu"), ursprung: "neu" },
       showcaseRegel: wechsel("neu"),
       duellPaarung: wechsel("neu"),       // 29.12.: Einzelduelle Bester gegen Besten, wie in einem neuen Spiel
       spurtTackleNaehe: wechsel("neu"),   // 23.12.: Spurt-Rempler nur bei echter Naehe, wie in einem neuen Spiel

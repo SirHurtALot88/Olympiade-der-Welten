@@ -1000,6 +1000,10 @@ services:
       OLY_PRAEGUNG: ${OLY_PRAEGUNG:-}
       # kampfart-nachtrag (lib/resolve/kampfart-nachtrag.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAMPFART_NACHTRAG: ${OLY_KAMPFART_NACHTRAG:-}
+      # tdm-faellt (lib/resolve/tdm-faellt.ts): TDM-Kaempfer fallen schneller, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_FAELLT: ${OLY_TDM_FAELLT:-}
+      # tdm-sammeln (lib/resolve/tdm-sammeln.ts): TDM in Unterzahl gemeinsam vor, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_SAMMELN: ${OLY_TDM_SAMMELN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
