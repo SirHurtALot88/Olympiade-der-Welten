@@ -6,6 +6,8 @@
  * (gezeigt = gebucht). Gebucht wird als Bericht ins Ereignisbuch mit `bucheFolgen`: Kasse, Kontoauszug, GuV, Moral, Vertrauen, Fans und Postfach
  * kommen von dort. Wertung und Spielerwerte bleiben unberuehrt. Betraege gelten fuer Liga 2, Liga 1 x1,75 (nur Geld).
  */
+import { aktionsText } from "@/lib/marketing/aktions-texte";
+import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { derbyIntensitaetZwischen, heimSpieltage } from "@/lib/arena/arena-stand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -67,6 +69,8 @@ export type GesichtWahl = {
 };
 
 export type MarketingAngebot = {
+  /** Nur Derbyfest: der Gegner, fuer die Quittung. */
+  gegner?: string;
   id: MarketingAktionId;
   titel: string;
   /** Nur nach einem Anlass angeboten. */
@@ -242,6 +246,7 @@ export function marketingAngebote(gameState: GameState, teamId: string, spieltag
     aus.push({
       id: "derbyfest",
       titel: `Fest vor dem Derby gegen ${derby.gegner}`,
+      gegner: derby.gegner,
       nurJetzt: true,
       folgen: w([geld(-M.DERBYFEST.KOSTEN * liga, "Derbyfest"), { art: "fans", prozent: M.DERBYFEST.FANS }, kaderMoral(gameState, teamId, M.DERBYFEST.MORAL)]),
       anlass: `Derby-Heimspiel am Spieltag ${derby.spieltag}.`,
@@ -299,6 +304,15 @@ export function bucheAktion(
   const preisZusatz = gewaehlter?.preisZusatz ?? angebot.preisZusatz;
   const titel = gewaehlter ? `${gewaehlter.name} wird das Gesicht der Stadt` : angebot.titel;
   const team = gameState.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+  // TEXTBAUSTEINE: nur ein Mensch liest die Quittung, nur fuer ihn wird gewaehlt und gemerkt.
+  const quittung = input.schlank
+    ? null
+    : aktionsText(
+        angebot.id,
+        { team, name: spielerId ? spielerName(gameState, spielerId) : null, gegner: angebot.gegner ?? null },
+        gedaechtnisVon(gameState, teamId),
+        `${seasonId}|${spieltag}|${teamId}`,
+      );
   const eintrag: EreignisEintrag = {
     id: wahlId(seasonId, blockVon(spieltag), teamId),
     katalogNr: `MA-${angebot.id}`,
@@ -317,7 +331,7 @@ export function bucheAktion(
     ...(input.schlank
       ? {}
       : {
-          text: [`Marketing-Aktion von ${team}: ${titel}.`, ...(preisZusatz ? [preisZusatz] : [])],
+          text: [quittung?.text ?? `Marketing-Aktion von ${team}: ${titel}.`, ...(preisZusatz ? [preisZusatz] : [])],
         }),
     standardOptionId: null,
     fristSpieltage: null,
@@ -326,7 +340,8 @@ export function bucheAktion(
   const gebucht = bucheFolgen(gameState, eintrag, folgen);
   // KI-Eintraege bleiben klein: die kurzen Gruende sind nur Anzeige fuer den Manager.
   if (input.schlank) eintrag.antwort!.wirkung = folgen.map((f) => (f.art === "moral" ? { ...f, grund: undefined } : f));
-  return mitEreignisBuch(gebucht, [...ereignisEintraege(gebucht), eintrag]);
+  const stand = mitEreignisBuch(gebucht, [...ereignisEintraege(gebucht), eintrag]);
+  return quittung ? mitGedaechtnis(stand, teamId, mitGelesen(gedaechtnisVon(stand, teamId), [quittung.id])) : stand;
 }
 
 export type AktionWaehlenErgebnis = { ok: true; gameState: GameState } | { ok: false; fehler: string; gameState: GameState };

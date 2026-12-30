@@ -416,8 +416,7 @@
       : istBuehne(disc)
       ? (BB().wettessen
         // UEBERSICHTS-PAKET 03.11. (PR 1): dieselbe Einheit des Tages wie #score (updateHudBuehne()).
-        ? (wettessenWuerstchenText(wettessenWuerstchen(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0)))+" : "+
-           wettessenWuerstchenText(wettessenWuerstchen(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0))))
+        ? wettessenTeamTexte(...[0,1].map(s=>TEILNEHMER.filter(x=>x.side===s).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0))).join(" : ")
         // PUNKT 2 (derselbe Audit): nicht `x.summe` (der fertige Zweikampf, steht ab dem
         // Einlauf fest), sondern der bis zur letzten gezeigten Lampe aufgebaute Wert, s.
         // hebenSichtbareSumme(). Startet bei "KG 0 : 0" und waechst Versuch fuer Versuch.
@@ -1257,7 +1256,7 @@
     const a=summe(0),b=summe(1);
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): der Sieger-Banner nennt den Stand in der Einheit
     // des Tages (Text), entschieden wird weiter ueber die rohen Punktsummen a/b.
-    if(art.wettessen)return {a,b,text:wettessenWuerstchenText(wettessenWuerstchen(a))+" : "+wettessenWuerstchenText(wettessenWuerstchen(b))};
+    if(art.wettessen)return {a,b,text:wettessenTeamTexte(a,b).join(" : ")};
     return {a,b,text:a+" : "+b};
   }
   function buehneSieger(){ const {a,b,sieger}=buehneStand(); if(sieger!==undefined)return sieger; return a===b?null:(a>b?0:1); }
@@ -1285,7 +1284,7 @@
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
     if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
-    if(art.wettessen)return wettessenMenuWahl.n;
+    if(art.wettessen)return wettessenEinheitName();
     return "Punkte";
   }
   function renderEndstandBuehne(){

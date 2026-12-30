@@ -28,8 +28,8 @@
   const SPI_DEKO=Object.freeze({
     rasen:"../sprites/arena/rasen.png", bahn:"../sprites/arena/bahn_ocker.png", wasser:"../sprites/arena/boden_see.png",
     zaun:"../sprites/arena/zaun_holz.png",
-    pub0:"../sprites/arena/tdm/publikum_sitz_a.png", pub1:"../sprites/arena/takeshi-iso/publikum_sitz_b.png",
-    pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
+    pub0:"../sprites/arena/publikum/wald/bank_sitz.png", pub1:"../sprites/arena/publikum/wald/bank_sitz.png",
+    pub2:"../sprites/arena/publikum/wald/bank_jubel.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
   });
   let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst iso)
   let spiWunschGelesen=null;
@@ -486,8 +486,8 @@
     ctx.restore();
   }
   // ---- Kulisse auf der abgewandten Seite: niedrige Bande, dahinter lockere Zuschauer direkt an der Bahn, dahinter Baeume; vorn ein niedriger Zaun ----
-  function spiStell(name,x,y,breiteM,hoch){
-    const im=spiBild(SPI_DEKO[name]); if(!im)return;
+  function spiStell(name,x,y,breiteM,hoch,saat){
+    const im=publikumBank(spiBild(SPI_DEKO[name]),saat||0); if(!im)return;
     const p=spiP(x,y), bw=spiKam.T*breiteM, bh=bw*im.naturalHeight/im.naturalWidth;
     if(p[0]<-bw||p[0]>W+bw||p[1]<-20||p[1]>H+bh+40)return;
     ctx.drawImage(im,Math.round(p[0]-bw/2),Math.round(p[1]-bh*(hoch||0.92)),Math.round(bw),Math.round(bh));
@@ -508,7 +508,7 @@
       ctx.strokeStyle="#2c313c"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(q[3][0],q[3][1]); ctx.lineTo(q[2][0],q[2][1]); ctx.stroke(); }
     for(const [y,reihe] of [[-3.1,1],[-1.8,0]])for(let k=Math.floor(xa/1.9);k*1.9<xb;k++){
       const z=kernHash(k,reihe,23); if(z<0.45||Math.floor(k/6)%3===2)continue;
-      spiStell("pub"+(z<0.65?0:(z<0.85?1:2)),k*1.9+reihe*0.9,y,1.15,0.86);
+      spiStell("pub"+(z<0.65?0:(z<0.85?1:2)),k*1.9+reihe*0.9,y,1.15,0.86,k*3+reihe*5);
     }
     // Bande zwischen Bahn und Zuschauern
     const b0=Math.max(-4,xa), b1=Math.min(SPI.L+8,xb), hb=spiKam.T*0.2;
@@ -1519,7 +1519,7 @@
     ctx.restore();
   }
   function hxFan(x,y,z,w){
-    const im=spiBild(SPI_DEKO["pub"+(w<0.6?0:(w<0.85?1:2))]); if(!im)return;
+    const im=publikumBank(spiBild(SPI_DEKO["pub"+(w<0.6?0:(w<0.85?1:2))]),Math.round(x/40)*3+Math.round(y/40)*5); if(!im)return;
     const p=sphP(x,y,z), bw=spiKam.T*1.25, bh=bw*im.naturalHeight/im.naturalWidth;
     if(p[0]<-bw||p[0]>W+bw||p[1]<-10||p[1]>H+bh)return;
     ctx.drawImage(im,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.82),Math.round(bw),Math.round(bh));

@@ -14,7 +14,7 @@
     zug:new Map(),blatt:new Map(),ende:new Map(),moment:null,welle:null,fokus:null,nah:null};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
   const SCI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png", uhr:"../sprites/arena/schach/schachuhr.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/orbital/bank_sitz.png", pub_b:"../sprites/arena/publikum/orbital/bank_sitz.png"});
   function sciBilderStart(){
     if(sciSt.gestartet)return; sciSt.gestartet=true;
     for(const n of Object.keys(SCI_BILDER)){
@@ -102,7 +102,7 @@
     sciPoly(g,[P(x0,y0,0.16),P(x1,y0,0.16),P(x1,y0+1,0.16),P(x0+1,y0+1,0.16),P(x0+1,y1,0.16),P(x0,y1,0.16)],"#3b2c20","#8a6a3a",1.5);
     sciPoly(g,[P(x0+1,y0+1,0.16),P(x1,y0+1,0.16),P(x1,y0+1,0),P(x0+1,y0+1,0)],"#241a12");
     sciPoly(g,[P(x0+1,y0+1,0.16),P(x0+1,y1,0.16),P(x0+1,y1,0),P(x0+1,y0+1,0)],"#2e2117");
-    const sitz=(x,y,i)=>{ const im=sciBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im)return; const q=P(x,y,0.16); g.drawImage(im,q[0]-38,q[1]-38,76,45); };
+    const sitz=(x,y,i)=>{ const im=publikumBank(sciBild("pub_a"),i*3); if(!im)return; const q=P(x,y,0.16); g.drawImage(im,q[0]-38,q[1]-38,76,45); };
     let n=0;
     for(let x=x0+1.6;x<x1-0.8;x+=1.45){ sitz(x,y0+0.6,n++); }
     for(let y=y0+2.2;y<y1-0.8;y+=1.45){ sitz(x0+0.55,y,n++); }

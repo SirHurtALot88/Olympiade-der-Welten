@@ -49,3 +49,26 @@ describe("topNachPp", () => {
     expect(liste[0]!.beste).toEqual({ disziplinId: "y", pp: 9 });
   });
 });
+
+describe("topNachPp: Platzänderung zum letzten Spieltag", () => {
+  const zeile = (id: string, pp: number, davor: number | null, danach = 0) => ({
+    spieler: { playerId: id, teamId: "a", name: id, portraitSrc: null, initials: "S", saisons: [{ nr: 1, teamId: "a", e: 1, pp, disz: new Map() }] },
+    einsaetze: [...(davor == null ? [] : [{ spieltag: 1, pp: davor }]), ...(danach ? [{ spieltag: 2, pp: danach }] : [])],
+  });
+  // Heute nach PP: A, NEU, B, …; davor: B vor C … vor K (11.), A dahinter (12.).
+  const feld = ["B", "C", "D", "E", "F", "G", "H", "I", "J", "K"].map((id, i) => zeile(id, 20 - i, 20 - i));
+  const zeilen = [zeile("A", 40, 1, 39), zeile("NEU", 30, null, 30), ...feld];
+  const bau = () => topNachPp({ spieltage: [1, 2], zeilen } as unknown as BlSaisonSpielerModell, 1, () => true);
+
+  it("Rang davor aus allen Spielern der Liga, auch jenseits der zehn; ohne früheren Einsatz keine Änderung", () => {
+    const [a, neu, b] = bau();
+    expect([a!.vorRang, a!.wechsel]).toEqual([11, 10]);
+    expect(neu!.wechsel).toBeNull();
+    expect([b!.vorRang, b!.wechsel]).toEqual([1, -2]);
+  });
+
+  it("nach nur einem Spieltag keine Änderung", () => {
+    const eins = topNachPp({ spieltage: [1], zeilen: feld } as unknown as BlSaisonSpielerModell, 1, () => true);
+    expect(eins.every((z) => z.wechsel == null)).toBe(true);
+  });
+});

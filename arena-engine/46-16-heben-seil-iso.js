@@ -55,7 +55,7 @@
       else hbiStelle("fackel",q.x,q.y+6,0.95,false,0.86);
     }
     // Publikum vor der Wand, Lagergut an ihrem Fuss
-    for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=hbiBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im||(i%9)===4)continue;
+    for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=publikumBank(hbiBild("pub_a"),i*3); if(!im||(i%9)===4)continue;
       ctx.drawImage(im,Math.round(q.x-30),Math.round(q.y-32+((i%3)-1)*2),58,35); }
   }
   // RAENGE UEBER DER MAUER: ansteigende Stufen mit denselben Zuschauerbildern, nach oben dunkler, darueber Nachthimmel.
@@ -67,7 +67,7 @@
       hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-STUFE],[a.x,a.y-h0-STUFE]],"rgb("+Math.round(20+38*hell)+","+Math.round(16+26*hell)+","+Math.round(24+22*hell)+")");
       ctx.globalAlpha=Math.max(0.18,hell*0.9);
       for(let i=0;i<64;i++){ const sM=-22+i*0.7+((r%2)*0.35), q=seilP(sM,WQ); if(kernHash(i,r+3,11)<0.14)continue;
-        const im=hbiBild(kernHash(i,r,17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+        const im=publikumBank(hbiBild("pub_a"),i*3+r*5); if(!im)continue;
         const hop=Math.max(0,Math.sin(SEIL.t*3.5+i*1.3+r))*1.6;
         ctx.drawImage(im,Math.round(q.x-27),Math.round(q.y-h0-31-hop),54,33); }
       ctx.globalAlpha=1;
@@ -125,7 +125,7 @@
   // Publikum vorn: Reihe vor der Bahn, weit genug unter dem Seil, damit niemand verdeckt wird.
   function seilbPublikumVorn(f){
     const laut=f.ph==="ende";
-    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=hbiBild(kernHash(i,13,9)<0.5?"pub_a":"pub_b"); if(!im||(i%7)===3)continue;
+    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=publikumBank(hbiBild("pub_a"),i*3+2); if(!im||(i%7)===3)continue;
       const hop=Math.max(0,Math.sin(SEIL.t*(laut?11:4)+i*1.7))*(laut?7:2);
       ctx.drawImage(im,Math.round(q.x-33),Math.round(q.y-30-hop+((i%3)-1)*3),66,40); }
   }

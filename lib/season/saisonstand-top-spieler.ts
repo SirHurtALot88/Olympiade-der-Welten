@@ -25,6 +25,10 @@ export type TopZeile = {
   initials: string;
   /** PP der Saison bzw. Mitte der sichtbaren Stärke (nur Reihenfolge). */
   wert: number;
+  /** Rang in der gezeigten Liga vor dem letzten gebuchten Spieltag; `null` = damals noch ohne Einsatz. */
+  vorRang: number | null;
+  /** Gewonnene (positiv) bzw. verlorene Plätze seitdem. */
+  wechsel: number | null;
   /** Nur vor dem ersten Spieltag: die sichtbare Stärke. */
   staerke: { von: number; bis: number } | null;
   /** PP je Spieltag der letzten `TOP_FORM` gebuchten; `null` = nicht eingesetzt. */
@@ -36,13 +40,23 @@ export type TopZeile = {
 export function topNachPp(saison: BlSaisonSpielerModell, saisonNr: number, inLiga: (teamId: string) => boolean): TopZeile[] {
   const tage = saison.spieltage.slice(-TOP_FORM);
   const jeSaison = (x: BlSaisonSpieler) => x.spieler.saisons.find((s) => s.nr === saisonNr)!;
-  return saison.zeilen
-    .filter((x) => {
-      const s = jeSaison(x);
-      return s.e > 0 && s.teamId != null && inLiga(s.teamId);
+  const liga = saison.zeilen.filter((x) => {
+    const s = jeSaison(x);
+    return s.e > 0 && s.teamId != null && inLiga(s.teamId);
+  });
+  // Rangfolge vor dem letzten Spieltag über alle Spieler der Liga, Gleichstand wie heute (Name).
+  const letzter = saison.spieltage[saison.spieltage.length - 1];
+  const vorher = liga
+    .flatMap((x) => {
+      const e = x.einsaetze.filter((q) => q.spieltag !== letzter);
+      return e.length ? [{ x, pp: e.reduce((a, q) => a + q.pp, 0) }] : [];
     })
+    .sort((a, b) => b.pp - a.pp || a.x.spieler.name.localeCompare(b.x.spieler.name, "de"));
+  const vorRangVon = new Map(vorher.map((v, i) => [v.x, i + 1] as const));
+  return liga
     .slice(0, TOP_ANZAHL)
-    .map((x) => {
+    .map((x, i) => {
+      const vorRang = vorRangVon.get(x) ?? null;
       const s = jeSaison(x);
       const beste = [...s.disz].sort((a, b) => b[1].pp - a[1].pp)[0];
       return {
@@ -52,6 +66,8 @@ export function topNachPp(saison: BlSaisonSpielerModell, saisonNr: number, inLig
         portraitSrc: x.spieler.portraitSrc,
         initials: x.spieler.initials,
         wert: s.pp,
+        vorRang,
+        wechsel: vorRang == null ? null : vorRang - (i + 1),
         staerke: null,
         form: tage.map((spieltag) => {
           const e = x.einsaetze.filter((q) => q.spieltag === spieltag);
@@ -100,6 +116,8 @@ export function topNachStaerke(
       name: player.name,
       ...bild(player),
       wert,
+      vorRang: null,
+      wechsel: null,
       staerke,
       form: [],
       beste: beste ? { disziplinId: beste[0], pp: null } : null,

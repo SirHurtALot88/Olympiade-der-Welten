@@ -349,7 +349,7 @@
     const x=b.x+(a.x-b.x)*weg, y=sb*0.42+(a.y*0.75-sb*0.42)*weg;
     const st=weGbAktiv()?weGbStand(c.b):null;
     if(st&&st.g){ const p=wiP(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7), q0=wiP(k,x,y,WI.HOCH); ctx.save(); ctx.translate(p[0]-q0[0],p[1]-q0[1]); weGbGericht(k,st.g,x,y,st.rest||1,1); ctx.restore(); }
-    else wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),2);
+    else wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),wiGericht(BB()),0,0.7);
   }
   // Schilder, Duell-Tafel, Rufe: in Bildschirm-Koordinaten (nach der Kamera).
   function weDsOben(k,B,farben){

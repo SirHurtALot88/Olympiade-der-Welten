@@ -87,8 +87,8 @@
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
-    for(const [n,pfad] of [["pub_a","../sprites/arena/tdm/publikum_sitz_a.png"],["pub_b","../sprites/arena/tdm/publikum_sitz_b.png"],
-      ["jub_a","../sprites/arena/tdm/publikum_jubel_a.png"],["jub_b","../sprites/arena/tdm/publikum_jubel_b.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
+    for(const [n,pfad] of [["pub_a","../sprites/arena/publikum/wueste/bank_sitz.png"],["pub_b","../sprites/arena/publikum/wueste/bank_sitz.png"],
+      ["jub_a","../sprites/arena/publikum/wueste/bank_jubel.png"],["jub_b","../sprites/arena/publikum/wueste/bank_jubel.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
       ciSt.bilder[n]=engineBild(pfad);
   }
   const ciBild=(n)=>{ const im=ciSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
@@ -432,7 +432,7 @@
     const jubelt=uz<ciSt.jubel;
     const reihe=(u0,u1,d,hell,saat)=>{
       for(let u=u0,i=0;u<u1;u+=96+ciHash(i,saat)*30,i++){
-        const a=ciHash(i,saat+5)<.5, im=ciBild((jubelt?"jub_":"pub_")+(a?"a":"b")); if(!im)continue;
+        const im=publikumBank(ciBild(jubelt?"jub_a":"pub_a"),i*3+saat); if(!im)continue;
         const p=ciP(u,CI.BODEN,d+ciHash(i,saat+9)*14), bob=Math.abs(Math.sin(uz*(jubelt?7:1.6)+i*2.1+saat))*(jubelt?7:2), w=116, h=im.naturalHeight*w/im.naturalWidth;
         ctx.globalAlpha=hell; ctx.drawImage(im,p[0]-w/2,p[1]-h-bob,w,h);
       }
