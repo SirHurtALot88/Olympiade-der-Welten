@@ -77,7 +77,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
 
   // ZWEI WEGE (Chris 22.12.): mit Spielervermittler gibt es keinen Sofortverkauf mehr, nur Vermittler oder selbst verkaufen.
   const mitVermittler = vermittlerAktiv(gameState);
-  const [vermittlerFehler, setVermittlerFehler] = useState<string | null>(null);
   const activePlayerId = preview?.activePlayer?.id ?? subject.activePlayerId;
   const vermittlung = useVermittler({
     aktiv: mitVermittler && Boolean(props.saveId) && !props.readOnly,
@@ -87,7 +86,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
     source: "sqlite",
     controlMode: null,
     roomContext: props.roomContext,
-    onFehler: setVermittlerFehler,
     onGeaendert: (antwort) => {
       if (antwort?.sofort === "verkauft") props.onSchliessen();
       props.onNeuLaden?.();
@@ -156,6 +154,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
               max: vermittler.max ?? 3,
               sperre: vermittler?.sperre ?? null,
               busy: vermittlung.busy,
+              meldung: vermittlung.meldung,
               beauftragen: vermittlung.beauftragen,
               zurueck: vermittlung.zurueck,
               mitZusage: vermittler.mitZusage,
@@ -206,7 +205,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                 ) : preview && mitVermittler ? (
                   <>
                     {wege()}
-                    {vermittlerFehler ? <div className="hin w">{vermittlerFehler}</div> : null}
                   </>
                 ) : preview ? (
                   <>
@@ -323,7 +321,6 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
       {interesse && interesseOffen ? (
         <WerIhnWillFenster ansicht={interesse} gameState={gameState} bildUrl={bild} onSchliessen={() => setInteresseOffen(false)}>
           {frisch || !mitVermittler ? <div className="hin">{frisch ? frischVerlaengertText(frisch) : "Verkauft wird im Verkaufsfenster."}</div> : wege(() => setInteresseOffen(false))}
-          {vermittlerFehler ? <div className="hin w">{vermittlerFehler}</div> : null}
         </WerIhnWillFenster>
       ) : null}
     </div>
