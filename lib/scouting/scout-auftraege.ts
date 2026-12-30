@@ -63,6 +63,7 @@ import { scoutAuftragRegelFuer } from "@/lib/resolve/scout-auftrag-regel";
 import { scoutTempoFuer } from "@/lib/resolve/scout-tempo";
 import { scoutTruppFuer } from "@/lib/resolve/scout-trupp";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { kampfartNachtragFuer } from "@/lib/resolve/kampfart-nachtrag";
 import { istScoutRolle, spielerHatScoutRolle } from "@/lib/scouting/scout-rollen";
 import {
   SCOUT_AUFTRAEGE_MAX,
@@ -501,6 +502,8 @@ type SuchfeldKontext = {
   profilFeld: () => ScoutProfilFeld;
   /** Die eine Gehaltsrechnung (wie beim Kauf). */
   gehalt: (player: Player) => number | null;
+  /** Zählen nachgetragene Kampfarten schon (Stempel kampfartNachtrag)? */
+  kampfartNachtrag: boolean;
 };
 
 /**
@@ -529,7 +532,7 @@ function baueSuchfeldKontext(gameState: GameState, teamId: string): SuchfeldKont
     vergeben.add(eintrag.playerId);
     if (eintrag.teamId === teamId) eigene.add(eintrag.playerId);
   }
-  return { eigeneIds: eigene, vergebeneIds: vergeben, marktwert: scoutMarktwertFuer(gameState, teamId), gehalt: (player: Player) => grundGehaltFuer(gameState, player), profilFeld: () => scoutProfilFeld(gameState, teamId) };
+  return { eigeneIds: eigene, vergebeneIds: vergeben, marktwert: scoutMarktwertFuer(gameState, teamId), gehalt: (player: Player) => grundGehaltFuer(gameState, player), profilFeld: () => scoutProfilFeld(gameState, teamId), kampfartNachtrag: kampfartNachtragFuer(gameState) === "neu" };
 }
 
 /** Öffentliche Kriterien: Achse, Klasse, Rasse, Marktwert, Gehalt, frei oder auch andere Teams. Verdeckte Stärken zählen hier nie. */
@@ -545,7 +548,7 @@ function erfuelltOeffentliches(player: Player, bereich: ScoutAuftragBereich, sta
   if (bereich.art === "achse" && (player.coreStats?.[bereich.achse] ?? 0) < bereich.ab) return false;
   if (bereich.art === "klasse" && player.className !== bereich.className) return false;
   if (bereich.art === "rasse" && player.race !== bereich.race) return false;
-  if (bereich.art === "rolle" && !spielerHatScoutRolle(player, bereich.rolle)) return false;
+  if (bereich.art === "rolle" && !spielerHatScoutRolle(player, bereich.rolle, kontext.kampfartNachtrag)) return false;
   const suche = filter.suche;
   if (suche) {
     if (suche.klassen && suche.klassen.length > 0 && !suche.klassen.includes(player.className)) return false;

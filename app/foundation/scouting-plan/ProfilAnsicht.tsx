@@ -18,10 +18,11 @@ import { fitText, Klasse, Wert } from "./Werte";
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
 /** „etwa 120“: die Zahlen sind Schätzungen nach erstem Eindruck. */
-export function etwa(n: number): string {
+export function etwa(n: number, hoechstens = Number.POSITIVE_INFINITY): string {
   if (n < 10) return "unter 10";
-  if (n < 100) return `etwa ${Math.round(n / 5) * 5}`;
-  return `etwa ${(Math.round(n / 10) * 10).toLocaleString("de-DE")}`;
+  const schritt = n < 100 ? 5 : 10;
+  // Gerundet darf die Teilmenge nie größer wirken als das Ganze (Prüfrun 30.12.: „passen 2.970“ bei 2.968 im Pool).
+  return `etwa ${Math.min(Math.round(n / schritt) * schritt, hoechstens).toLocaleString("de-DE")}`;
 }
 
 type Props = {
@@ -106,7 +107,7 @@ export default function ProfilAnsicht(p: Props) {
                 <button type="button" onClick={() => p.onIndex(i)}>
                   <b>Profil {i + 1}</b>
                   <small>
-                    {ansicht.profile[i] ? `${etwa(ansicht.profile[i]!.kommen)} Spieler` : "…"} · {Math.round((x.anteil / Math.max(1, summe)) * 100)} % der Kraft
+                    {ansicht.profile[i] ? `${etwa(ansicht.profile[i]!.kommen, ansicht.pool)} Spieler` : "…"} · {Math.round((x.anteil / Math.max(1, summe)) * 100)} % der Kraft
                   </small>
                 </button>
                 {profile.length > 1 && x.id ? (
@@ -203,14 +204,14 @@ export default function ProfilAnsicht(p: Props) {
             </div>
             <div className="z b">
               <span>passen ins Profil</span>
-              <b>{zahlen ? etwa(zahlen.passen) : "…"}</b>
+              <b>{zahlen ? etwa(zahlen.passen, ansicht.pool) : "…"}</b>
             </div>
             <div className="z c">
               <span>
                 davon kämen zu {p.teamName}
                 <small>Fit und Söldner</small>
               </span>
-              <b>{zahlen ? etwa(zahlen.kommen) : "…"}</b>
+              <b>{zahlen ? etwa(zahlen.kommen, ansicht.pool) : "…"}</b>
             </div>
             <div className="z d">
               <span>

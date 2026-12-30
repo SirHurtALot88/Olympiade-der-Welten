@@ -518,6 +518,11 @@
           return baueEinheit(p,k.side,1,idxSeite,seitenGroesse,i,k.slot,
             order[p.n]||slotOrd(k.slot),zielOf[p.n],d,SLOTVON[k.slot]);
         });
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): Schaden, Heilung und Regeneration des Protokolls stehen in den Lebenspunkten des GEFECHTS (`stand0`), nicht in `LP*LEBEN_JE_LP`
+        // von baueEinheit(); ohne diese Zeilen war der Balken 2- bis 20-mal zu gross. Gelesen wird der Stand VOR dem ersten Takt (`k.stand0` kann eine Verletzung im Gefecht aendern).
+        const startTdm=(g.gefechte&&g.gefechte.length?g.gefechte[0]:g).gefecht.start;
+        U.forEach((u,i)=>{ const s=startTdm&&startTdm.k[i]; if(s&&s.stand>0)u.hp=u.max=s.stand; });
+        // </hash-aus>
         tdmReplayStarten(g);
       }
       return;

@@ -62,6 +62,7 @@ import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-ro
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
+import { kampfartNachtragFuer, kampfartUmschlag, type KampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
@@ -201,7 +202,7 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
  * Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts), fuer Basketball die Puste-Regel (22.11., lib/resolve/basketball-puste.ts); "alle" (Host, der die Disziplin je Spieltag wechselt)
  * traegt alle drei. Jede andere Disziplin: kein Umschlag.
  */
-export type ArenaFormatByDisciplineId = {
+export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
   /** MATRIX-STAND (30.12., lib/player-generator/matrix-stand.ts): nur neue Spiele, nur TDM, Gewichtheben, "alle". */
@@ -340,6 +341,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof dauerRegelFuer>[0] &
     Parameters<typeof gastRueckfallFuer>[0] &
     Parameters<typeof arenaKernFuer>[0] &
+    Parameters<typeof kampfartNachtragFuer>[0] &
+    Parameters<typeof kampfartUmschlag>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
@@ -367,7 +370,10 @@ export function arenaFormatByDisciplineId(
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
   // ARENA-KERN (13.12.): nur fuer die Kampf-Disziplinen (und "alle"); nur der Rueckweg "alt" reist mit.
   const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
-  const mitKern = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  const mitKern0 = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  // KAMPFART-NACHTRAG (30.12.): nur Kampf-Disziplinen und I-Spy; ohne neue Regel und ohne eigene Figuren bleibt der Umschlag wie vorher.
+  const art = kampfartUmschlag(gameState, disziplin, matchdayId);
+  const mitKern = art.kampfartNachtrag || art.kampfartEigen ? { ...(mitKern0 ?? {}), ...art } : mitKern0;
   // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
   const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
   const mitTdm = tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
