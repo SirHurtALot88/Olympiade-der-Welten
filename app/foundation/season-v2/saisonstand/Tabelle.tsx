@@ -7,7 +7,7 @@
 import { cloneElement, Fragment, isValidElement, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, ergebnisText, gegnerText, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink } from "@/components/foundation/broadcast";
@@ -33,6 +33,9 @@ export type TabellenExtra = {
 };
 
 type TSpalte = Spalte & { gruppe: string; aufsteigend?: boolean; wert: (t: Team) => string | number | null; zelle: (t: Team) => ReactNode; kopfTip?: ReactNode };
+
+/** So viele Spieltage zeigt die Form-Spalte (halbe Breite seit 30.12.). */
+const FORM = 5;
 
 const BEREICH_NAME: Record<Bereich, string> = { pow: "Power", spe: "Speed", men: "Mental", soc: "Social" };
 const BEREICH_FARBE: Record<Bereich, string> = { pow: "var(--bereich-pow)", spe: "var(--bereich-spe)", men: "var(--bereich-men)", soc: "var(--bereich-soc)" };
@@ -87,6 +90,8 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   const ergebnisseVon = (t: Team) => t.tage.flatMap((tag) => tag.spiele.map((e) => ({ ...e, st: tag.st }))).filter((e) => e.eigene != null && e.gegnerZahl != null);
 
   const mitStaffel = teams.some((t) => (bilanz(t)?.staffelRennen?.length ?? 0) > 0);
+  // Ohne „Verh.“ und „Staffel“ (vor dem ersten Spieltag) ist die Gruppe zu schmal für das Kürzel; die vier Spaltenköpfe nennen es ohnehin.
+  const bilanzGruppe = mitStaffel || hat((t) => t.zeile.verhaeltnis) ? `Bilanz ${BILANZ_KOPF}` : "Bilanz";
   const staffelZeilen = (b: SaisonBilanz) =>
     (b.staffelRennen ?? []).map((r) => ({ l: `Staffel: Platz ${r.platz} von ${r.teams} = ${zahl(r.punkte)} Punkte`, w: `als ${r.art} gezählt` }));
   const staffelTip = (t: Team) => {
@@ -191,7 +196,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     );
   };
   const formTip = (t: Team) => {
-    const letzte = t.tage.filter((tag) => tag.punkte != null).slice(-6);
+    const letzte = t.tage.filter((tag) => tag.punkte != null).slice(-FORM);
     return (
       <TipInhalt
         titel={`Letzte ${letzte.length} Spieltage · ${t.zeile.teamName}`}
@@ -255,19 +260,15 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   };
 
   const spalten: TSpalte[] = [
-    { k: "platz", gruppe: "", kopf: "#", breite: "2.4em", art: "mi", aufsteigend: true, titel: "Platz", erklaerung: liga === 1 ? "Goldener Strich Meister, orange Relegation, rot Abstieg." : "Grüner Strich Aufstieg, blau Aufstiegsspiele.", wert: (t) => t.platz,
+    { k: "platz", gruppe: "", kopf: "#", breite: "1.9em", art: "mi", aufsteigend: true, titel: "Platz", erklaerung: liga === 1 ? "Goldener Strich Meister, orange Relegation, rot Abstieg." : "Grüner Strich Aufstieg, blau Aufstiegsspiele.", wert: (t) => t.platz,
       zelle: (t) => <Tz className={`mi ssn-rang${t.zone ? ` ssn-z-${t.zone}` : ""}`} inhalt={rangTip(t)}>{t.platz}</Tz> },
-    { k: "wechsel", gruppe: "", kopf: "±", breite: "2.3em", art: "mi", titel: "Veränderung", erklaerung: "Plätze gewonnen oder verloren am letzten Spieltag, gezählt innerhalb der Liga.", wert: (t) => t.wechsel,
-      zelle: (t) => (
-        <Tz className={`mi ssn-wx ${t.wechsel != null && t.wechsel > 0 ? "hoch" : t.wechsel != null && t.wechsel < 0 ? "runter" : "bl-leise"}`} inhalt={t.wechsel == null ? null : <TipInhalt titel={`Veränderung · ${t.zeile.teamName}`} zeilen={[{ l: "Am Spieltag davor", w: `Platz ${t.vorPlatz}` }, { l: "Heute", w: `Platz ${t.platz}` }]} />}>
-          {t.wechsel == null || t.wechsel === 0 ? "–" : `${t.wechsel > 0 ? "▲" : "▼"}${Math.abs(t.wechsel)}`}
-        </Tz>
-      ) },
+    { k: "wechsel", gruppe: "", kopf: "±", breite: "1.9em", art: "mi", titel: "Veränderung", erklaerung: "Plätze gewonnen oder verloren am letzten Spieltag, gezählt innerhalb der Liga.", wert: (t) => t.wechsel,
+      zelle: (t) => <PlatzWechsel wechsel={t.wechsel} vorPlatz={t.vorPlatz} platz={t.platz} name={t.zeile.teamName} /> },
     { k: "name", gruppe: "", kopf: "Team", breite: "minmax(0, 1fr)", art: "li", aufsteigend: true, titel: "Team", erklaerung: "Klick auf die Zeile wählt das Team rechts, Klick auf den Namen öffnet das Teamprofil.", wert: (t) => t.zeile.teamName,
       zelle: (t) => <TeamZelle ctx={ctx} extra={extra} team={t} /> },
-    { k: "pkt", gruppe: "Punkte", kopf: "Pkt", breite: "3.1em", titel: "Punkte", erklaerung: "Sieg in einer Disziplin mit 5 oder 6 Plätzen 3 Punkte, kleinere 2, Unentschieden 1.", wert: (t) => t.punkte,
+    { k: "pkt", gruppe: "Punkte", kopf: "Pkt", breite: "2.7em", titel: "Punkte", erklaerung: "Sieg in einer Disziplin mit 5 oder 6 Plätzen 3 Punkte, kleinere 2, Unentschieden 1.", wert: (t) => t.punkte,
       zelle: (t) => <Tz className="ssn-pk ssn-hs" inhalt={t.punkte == null ? null : punkteTip(t)}>{zahl(t.punkte)}{extra.strafe(t.id) ? <sup className="ssn-abzug" data-testid="ssm-abzug" aria-label={formkartenStrafeSatz(extra.strafe(t.id)!)}>!</sup> : null}</Tz> },
-    { k: "abst", gruppe: "Punkte", kopf: "Abst.", breite: "2.9em", aufsteigend: true, titel: "Abstand", erklaerung: "Punkte hinter dem Tabellenführer.", wert: (t) => t.abstand,
+    { k: "abst", gruppe: "Punkte", kopf: "Abst.", breite: "2.6em", aufsteigend: true, titel: "Abstand", erklaerung: "Punkte hinter dem Tabellenführer.", wert: (t) => t.abstand,
       zelle: (t) => <Tz className="bl-leise" inhalt={t.punkte == null ? null : abstandTip(t)}>{t.abstand ? `−${zahl(t.abstand)}` : <span className="bl-m0">–</span>}</Tz> },
     ...([
       ["p3", "3P", "Siege mit 3 Punkten", (b: SaisonBilanz) => siegeNachPunkten(b).dreiP],
@@ -275,25 +276,23 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
       ["u", "U", "Unentschieden", (b: SaisonBilanz) => b.unentschieden],
       ["n", "N", "Niederlagen", (b: SaisonBilanz) => b.niederlagen],
     ] as const).map(([k, kopf, titel, wert]): TSpalte => ({
-      k, gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: k === "p3" ? <span data-testid="ssm-bilanz-kopf" className="ssn-p3">{kopf}</span> : kopf, breite: "1.95em", titel, erklaerung: k === "p3" ? "Disziplinen mit 5 oder 6 Plätzen." : undefined,
+      k, gruppe: bilanzGruppe, kopf: k === "p3" ? <span data-testid="ssm-bilanz-kopf" className="ssn-p3">{kopf}</span> : kopf, breite: "1.45em", titel, erklaerung: k === "p3" ? "Disziplinen mit 5 oder 6 Plätzen." : undefined,
       wert: (t) => { const b = bilanz(t); return b ? wert(b) : null; },
       zelle: (t) => { const b = bilanz(t); return b ? <Tz className={k === "p3" ? "ssn-p3" : k === "n" ? "bl-leise" : undefined} inhalt={bilanzTip(t)}>{wert(b)}</Tz> : <span className="bl-m0">–</span>; },
     })),
-    ...(mitStaffel ? [{ k: "staffel", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Staffel", breite: "3em", titel: "Große Staffel", erklaerung: "Punkte der Großen Staffel, die über die Bilanz hinausgehen. Punkte = 3×3P + 2×2P + U + Staffel.",
+    ...(mitStaffel ? [{ k: "staffel", gruppe: bilanzGruppe, kopf: "Staffel", breite: "2.4em", titel: "Große Staffel", erklaerung: "Punkte der Großen Staffel, die über die Bilanz hinausgehen. Punkte = 3×3P + 2×2P + U + Staffel.",
       wert: (t: Team) => { const b = bilanz(t); return b?.staffelRennen?.length ? staffelAusgleich(b) : null; },
       zelle: (t: Team) => { const b = bilanz(t); return b?.staffelRennen?.length ? <Tz className={staffelAusgleich(b) === 0 ? "bl-leise" : undefined} inhalt={staffelTip(t)}><span data-testid="ssm-staffel">{formatiereAusgleich(staffelAusgleich(b))}</span></Tz> : <span className="bl-m0">–</span>; } } satisfies TSpalte] : []),
-    ...(hat((t) => t.zeile.verhaeltnis) ? [{ k: "verh", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Verh.", breite: "3.4em", titel: "Verhältnis", erklaerung: "Eigene Ergebnisse minus die der Gegner; entscheidet bei Punktgleichheit.", wert: (t: Team) => t.zeile.verhaeltnis ?? null,
+    ...(hat((t) => t.zeile.verhaeltnis) ? [{ k: "verh", gruppe: bilanzGruppe, kopf: "Verh.", breite: "2.7em", titel: "Verhältnis", erklaerung: "Eigene Ergebnisse minus die der Gegner; entscheidet bei Punktgleichheit.", wert: (t: Team) => t.zeile.verhaeltnis ?? null,
       zelle: (t: Team) => <Tz className={t.zeile.verhaeltnis == null || t.zeile.verhaeltnis === 0 ? "bl-leise" : t.zeile.verhaeltnis > 0 ? "hoch" : "runter"} inhalt={t.zeile.verhaeltnis == null ? null : verhTip(t)}>{t.zeile.verhaeltnis == null ? "–" : mitVorzeichen(t.zeile.verhaeltnis)}</Tz> } satisfies TSpalte] : []),
-    ...(hat((t) => t.zeile.erzielt) ? [{ k: "eig", gruppe: `Bilanz ${BILANZ_KOPF}`, kopf: "Σ Erg.", breite: mitStaffel ? "4em" : "4.3em", titel: "Summe der Ergebnisse", erklaerung: "Eigene zu gegnerischen Ergebnissen aller Disziplinen.", wert: (t: Team) => t.zeile.erzielt ?? null,
-      zelle: (t: Team) => <Tz inhalt={t.zeile.erzielt == null ? null : verhTip(t)}>{t.zeile.erzielt == null || t.zeile.kassiert == null ? "–" : <>{zahl(t.zeile.erzielt)}<span className="bl-m0">:</span>{zahl(t.zeile.kassiert)}</>}</Tz> } satisfies TSpalte] : []),
-    { k: "form", gruppe: "Form", kopf: "Letzte 6 Spieltage", breite: mitStaffel ? "8.1em" : "8.6em", art: "mi", titel: "Form", erklaerung: "Punkte je Spieltag, der neueste rechts. Grün ab 3, rot unter 2 Punkten.", wert: (t) => (ctx.formSinnvoll && t.form.length > 0 ? t.form.reduce((s, f) => s + f.punkte, 0) : null),
+    { k: "form", gruppe: "Form", kopf: `Letzte ${FORM}`, breite: "7em", art: "mi", titel: "Form", erklaerung: "Punkte je Spieltag, der neueste rechts. Grün ab 3, rot unter 2 Punkten.", wert: (t) => (ctx.formSinnvoll && t.form.length > 0 ? t.form.slice(-FORM).reduce((s, f) => s + f.punkte, 0) : null),
       zelle: (t) => ctx.formSinnvoll && t.form.length > 0
-        ? <Tz className="mi" inhalt={formTip(t)}><span className="ssn-fb" data-testid="ssm-form">{t.form.map((f, i) => <span key={i} className={formTon(f.punkte)}>{zahl(f.punkte)}</span>)}</span></Tz>
+        ? <Tz className="mi" inhalt={formTip(t)}><span className="ssn-fb" data-testid="ssm-form">{t.form.slice(-FORM).map((f, i) => <span key={i} className={formTon(f.punkte)}>{zahl(f.punkte)}</span>)}</span></Tz>
         : <span className="mi bl-m0">–</span> },
-    { k: "trend", gruppe: "Form", kopf: "Platzverlauf", breite: mitStaffel ? "5.2em" : "6.6em", art: "mi", titel: "Platzverlauf", erklaerung: "Tabellenplatz nach jedem Spieltag, oben ist Platz 1. Grün: in drei Spieltagen geklettert.", wert: (t) => (t.verlauf.length >= 2 ? t.verlauf[Math.max(t.verlauf.length - 4, 0)]! - t.platz : null),
+    { k: "trend", gruppe: "Form", kopf: "Platzverlauf", breite: "3.4em", art: "mi", titel: "Platzverlauf", erklaerung: "Tabellenplatz nach jedem Spieltag, oben ist Platz 1. Grün: in drei Spieltagen geklettert.", wert: (t) => (t.verlauf.length >= 2 ? t.verlauf[Math.max(t.verlauf.length - 4, 0)]! - t.platz : null),
       zelle: (t) => <Tz className="mi" inhalt={t.verlauf.length >= 2 ? platzTip(t) : null}><VerlaufBild raenge={t.verlauf} groesse={n} linie={linie} liga={liga} /></Tz> },
     ...BEREICHE.map((b): TSpalte => ({
-      k: b, gruppe: "Punkte je Bereich", kopf: <><i className="ssn-ach" style={{ background: BEREICH_FARBE[b] }} />{b.toUpperCase()}</>, breite: "2.6em", art: "mi", titel: BEREICH_NAME[b], erklaerung: `Geholte Punkte in den Disziplinen des Bereichs. Die Farbe zeigt den Rang unter den ${n} Teams.`,
+      k: b, gruppe: "Punkte je Bereich", kopf: <><i className="ssn-ach" style={{ background: BEREICH_FARBE[b] }} />{b.toUpperCase()}</>, breite: "2.1em", art: "mi", titel: BEREICH_NAME[b], erklaerung: `Geholte Punkte in den Disziplinen des Bereichs. Die Farbe zeigt den Rang unter den ${n} Teams.`,
       wert: (t) => t.bereich[b],
       zelle: (t) => (
         <Tz className="mi" inhalt={t.bereich[b] == null ? null : bereichTip(t, b)}>
@@ -301,17 +300,17 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
         </Tz>
       ),
     })),
-    { k: "kader", gruppe: "Kader", kopf: "Stärke", breite: "3.1em", art: "mi", aufsteigend: true, titel: "Kaderstärke", erklaerung: "Rang der Kaderstärke in der Liga.", wert: (t) => t.kaderRang,
+    { k: "kader", gruppe: "Kader", kopf: "Stärke", breite: "2.4em", art: "mi", aufsteigend: true, titel: "Kaderstärke", erklaerung: "Rang der Kaderstärke in der Liga.", wert: (t) => t.kaderRang,
       zelle: (t) => <Tz className="mi" inhalt={staerkeTip(t)}><RangKaestchen rang={t.kaderRang} groesse={n} /></Tz> },
-    ...(teams.some((t) => extra.formkarten(t.id)) ? [{ k: "karten", gruppe: "Kader", kopf: "Karten", breite: "4em", titel: "Formkarten", erklaerung: "Plus-Punkte, die noch gespielt werden können, dahinter der ganze Stapel der Saison.", wert: (t: Team) => extra.formkarten(t.id)?.remainingPositive ?? null,
+    ...(teams.some((t) => extra.formkarten(t.id)) ? [{ k: "karten", gruppe: "Kader", kopf: "Karten", breite: "2.9em", titel: "Formkarten", erklaerung: "Plus-Punkte, die noch gespielt werden können, dahinter der ganze Stapel der Saison.", wert: (t: Team) => extra.formkarten(t.id)?.remainingPositive ?? null,
       zelle: (t: Team) => { const e = extra.formkarten(t.id); return e ? <Tz inhalt={kartenTip(t)}><span data-testid="ssm-formpunkte">{zahl(e.remainingPositive)}<small>/ {zahl(e.poolPositive)}</small></span></Tz> : <span className="bl-m0">–</span>; } } satisfies TSpalte] : []),
-    ...(hat((t) => t.zeile.injuries) ? [{ k: "verl", gruppe: "Kader", kopf: "Verl.", breite: "2.5em", aufsteigend: true, titel: "Verletzungen", erklaerung: "Verletzungen in dieser Saison.", wert: (t: Team) => t.zeile.injuries ?? null,
+    ...(hat((t) => t.zeile.injuries) ? [{ k: "verl", gruppe: "Kader", kopf: "Verl.", breite: "2em", aufsteigend: true, titel: "Verletzungen", erklaerung: "Verletzungen in dieser Saison.", wert: (t: Team) => t.zeile.injuries ?? null,
       zelle: (t: Team) => (
         <Tz inhalt={t.zeile.injuries == null ? null : <TipInhalt titel={`Verletzungen · ${t.zeile.teamName}`} zeilen={[{ l: `${t.zeile.injuries === 1 ? "Verletzung" : "Verletzungen"} in dieser Saison`, w: t.zeile.injuries }]} />}>
           <span data-testid="ssm-verletzungen">{t.zeile.injuries ? t.zeile.injuries : <span className="bl-m0">–</span>}</span>
         </Tz>
       ) } satisfies TSpalte] : []),
-    ...(naechster && teams.some((t) => t.naechsterGegnerId) ? [{ k: "naechst", gruppe: "Es folgt", kopf: `ST ${naechster.nr}`, breite: "3.4em", art: "mi" as const, aufsteigend: true, titel: `Spieltag ${naechster.nr}`, erklaerung: "Gegner am nächsten Spieltag.", wert: (t: Team) => modell.nachId.get(t.naechsterGegnerId ?? "")?.platz ?? null,
+    ...(naechster && teams.some((t) => t.naechsterGegnerId) ? [{ k: "naechst", gruppe: "", kopf: `ST ${naechster.nr}`, breite: "2.4em", art: "mi" as const, aufsteigend: true, titel: `Spieltag ${naechster.nr}`, erklaerung: "Gegner am nächsten Spieltag.", wert: (t: Team) => modell.nachId.get(t.naechsterGegnerId ?? "")?.platz ?? null,
       zelle: (t: Team) => {
         const g = modell.nachId.get(t.naechsterGegnerId ?? "");
         return g ? <Tz className="mi" inhalt={<SpielTip ctx={ctx} a={t} b={g} nr={naechster.nr} />} ausrichtung="rechts"><TeamWappen team={g} /></Tz> : <span className="mi bl-m0">–</span>;
@@ -328,8 +327,8 @@ function TeamZelle({ ctx, extra, team }: { ctx: SaisonKontext; extra: TabellenEx
       <TeamWappen team={team} />
       <NamenLink als="span" className="ssn-name" onOpen={() => ctx.onOpenTeam(team.id)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-team-name">{z.teamName}</NamenLink>
       {z.isSelected ? <span className="ssn-mk du" title="Dein Team">Du</span> : null}
-      {manager ? <span className="ssn-mk mensch" title="Von einem Mitspieler geführt">{manager}</span> : null}
-      {ctx.rivalen.has(team.id) ? <span className="ssn-mk" title="Rivale deines Teams">Rivale</span> : null}
+      {manager ? <span className="ssn-mk mensch" title={`Von ${manager} geführt`}>{manager.slice(0, 1)}</span> : null}
+      {ctx.rivalen.has(team.id) ? <span className="ssn-mk" title="Rivale deines Teams">R</span> : null}
       {extra.endMarke(team)}
     </span>
   );
@@ -352,15 +351,15 @@ function vereinSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   };
   return [
     ...vorn,
-    zahlSpalte("kader", "Kader", "4em", "Spieler im Kader", (t) => t.zeile.rosterCount, (t) => <span>{t.zeile.rosterCount}</span>),
-    zahlSpalte("mw", "Marktwert", "6.4em", "Marktwert des Kaders", (t) => t.zeile.marketValueTotal ?? null, (t) => <Tz inhalt={kaderListe(t, "marketValue", "Marktwerte")}>{geld(t.zeile.marketValueTotal)}</Tz>),
-    zahlSpalte("cash", "Cash", "6.4em", "Kasse", (t) => t.zeile.kasse?.sortWert ?? null, (t) => t.zeile.kasse && !t.zeile.kasse.exakt ? <span title="Fremde Kasse nur als Spanne">{t.zeile.kasse.spanneText}</span> : geld(t.zeile.kasse?.wert ?? null, true)),
-    ...(hatTv ? [zahlSpalte("tv", "TV-Gelder", "6.2em", "TV-Gelder der Liga: Sockel plus Preisgeld nach Platz", (t) => tvGeldVonZeile(t.zeile), (t) => <span title={tvGeldAusPosten(t.zeile.guvPosten)?.note ?? "Sockel plus Preisgeld nach Platz"}>{geld(tvGeldVonZeile(t.zeile))}</span>)] : []),
-    zahlSpalte("sponsor", "Sponsoren", "6.4em", "Sponsoreneinnahmen", (t) => sponsorOhneTvGeld(t.zeile.sponsorTotal, tvGeldVonZeile(t.zeile)), (t) => geld(sponsorOhneTvGeld(t.zeile.sponsorTotal, tvGeldVonZeile(t.zeile)))),
-    zahlSpalte("salary", "Gehälter", "6.2em", "Gehälter je Saison", (t) => t.zeile.salaryTotal ?? null, (t) => <Tz inhalt={kaderListe(t, "salary", "Gehälter")}>{geld(t.zeile.salaryTotal)}</Tz>),
-    zahlSpalte("gebaeude", "Gebäude", "5.8em", "Gebäudekosten", (t) => t.zeile.buildingCost ?? null, (t) => geld(t.zeile.buildingCost)),
-    zahlSpalte("transfer", "Transfers", "6.4em", "Transferbilanz", (t) => t.zeile.transferNet ?? null, (t) => <span>{t.zeile.transferNet == null ? "–" : <Delta wert={t.zeile.transferNet} nk={1} suffix="C" />}</span>),
-    zahlSpalte("guv", "GuV", "7.6em", "Gewinn und Verlust", (t) => (t.zeile.guv == null ? null : guvIstStufe(t) ? nebelStufe10(t.zeile.guv) : t.zeile.guv), guv),
+    zahlSpalte("kader", "Kader", "3em", "Spieler im Kader", (t) => t.zeile.rosterCount, (t) => <span>{t.zeile.rosterCount}</span>),
+    zahlSpalte("mw", "Marktwert", "4.8em", "Marktwert des Kaders", (t) => t.zeile.marketValueTotal ?? null, (t) => <Tz inhalt={kaderListe(t, "marketValue", "Marktwerte")}>{geld(t.zeile.marketValueTotal)}</Tz>),
+    zahlSpalte("cash", "Cash", "4.8em", "Kasse", (t) => t.zeile.kasse?.sortWert ?? null, (t) => t.zeile.kasse && !t.zeile.kasse.exakt ? <span title="Fremde Kasse nur als Spanne">{t.zeile.kasse.spanneText}</span> : geld(t.zeile.kasse?.wert ?? null, true)),
+    ...(hatTv ? [zahlSpalte("tv", "TV-Geld", "4.6em", "TV-Gelder der Liga: Sockel plus Preisgeld nach Platz", (t) => tvGeldVonZeile(t.zeile), (t) => <span title={tvGeldAusPosten(t.zeile.guvPosten)?.note ?? "Sockel plus Preisgeld nach Platz"}>{geld(tvGeldVonZeile(t.zeile))}</span>)] : []),
+    zahlSpalte("sponsor", "Sponsor", "4.6em", "Sponsoreneinnahmen", (t) => sponsorOhneTvGeld(t.zeile.sponsorTotal, tvGeldVonZeile(t.zeile)), (t) => geld(sponsorOhneTvGeld(t.zeile.sponsorTotal, tvGeldVonZeile(t.zeile)))),
+    zahlSpalte("salary", "Gehälter", "4.6em", "Gehälter je Saison", (t) => t.zeile.salaryTotal ?? null, (t) => <Tz inhalt={kaderListe(t, "salary", "Gehälter")}>{geld(t.zeile.salaryTotal)}</Tz>),
+    zahlSpalte("gebaeude", "Gebäude", "4.4em", "Gebäudekosten", (t) => t.zeile.buildingCost ?? null, (t) => geld(t.zeile.buildingCost)),
+    zahlSpalte("transfer", "Transfers", "4.8em", "Transferbilanz", (t) => t.zeile.transferNet ?? null, (t) => <span>{t.zeile.transferNet == null ? "–" : <Delta wert={t.zeile.transferNet} nk={1} suffix="C" />}</span>),
+    zahlSpalte("guv", "GuV", "6em", "Gewinn und Verlust", (t) => (t.zeile.guv == null ? null : guvIstStufe(t) ? nebelStufe10(t.zeile.guv) : t.zeile.guv), guv),
     { ...sport.find((s) => s.k === "pkt")!, gruppe: "Punkte" },
   ];
 }

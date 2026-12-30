@@ -5,6 +5,7 @@
  * Spieltag und hoechstens zwei offen.
  * Welt-Briefe sind Pflicht und haben keine Frist. KI-Teams und delegierte Manager antworten sofort, niemand wartet auf sie.
  */
+import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { NULA_PLAYER_ID, NULA_TEAM_ID } from "@/lib/foundation/ensure-nula-on-project-suicide";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -207,6 +208,8 @@ function legeBriefEin(
     stand = { ...stand, seasonState: { ...stand.seasonState, spielerBeziehungen: mitPaarGemeldet(beziehungen, a, b, stufen) } };
   }
   const recht = antwortRechtVon(gameState, team);
+  // TEXTBAUSTEINE: gemerkt wird nur, was ein Mensch lesen kann (KI-Eintraege verlieren den Text ohnehin).
+  if (brief.textIds && recht !== "ki") stand = mitGedaechtnis(stand, team.teamId, mitGelesen(gedaechtnisVon(stand, team.teamId), brief.textIds));
   if (vorlage.art === "bericht" || recht !== "mensch") {
     const antwort = beantworteEreignis(stand, { eintragId: eintrag.id, optionId: kiOption(stand, eintrag, team, ctx.saveId), von: "ki", saveId: ctx.saveId, spieltag: ctx.spieltag });
     stand = antwort.gameState;

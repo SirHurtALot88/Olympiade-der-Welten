@@ -41,10 +41,10 @@
 .ssn-rechts--frei { grid-template-rows: minmax(0, 1fr); overflow: auto; }
 .ssn-schild { margin-left: auto; border: 1px solid var(--bl-linie-2); border-radius: 0.25em; font-size: 0.66em; font-weight: 700; letter-spacing: 0.12em; padding: 0.12em 0.5em; color: var(--bl-creme); text-transform: uppercase; white-space: nowrap; }
 .ssn button.ssn-schild { font-size: 0.66em; border: 1px solid var(--bl-linie-2); padding: 0.15em 0.55em; color: var(--bl-creme); }
+.ssn .bl-tafel header > .ssn-schild { margin-left: 0; }
 .ssn .bl-tafel header > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ssn .ssn-mehr { color: var(--bl-leise); font-size: 0.82em; font-weight: 600; white-space: nowrap; }
 .ssn .ssn-mehr:hover { color: var(--bl-gold); }
-.ssn-rennen header .ssn-schild + .ssn-schild { margin-left: 0; }
 .ssn-rechts--playoff { grid-template-rows: minmax(0, 1fr) auto; }
 .ssn-rechts--playoff > .ssm-po { overflow: auto; min-height: 0; }
 .ssn-wartet { color: var(--bl-leise); padding: 0.8em 0.2em; font-size: 0.95em; }
@@ -87,17 +87,25 @@
 .ssn-ach { display: inline-block; width: 0.22em; height: 0.85em; border-radius: 0.1em; margin-right: 0.25em; }
 .ssn-tabelle .wk { font-size: 0.92em; min-width: 2.1em; }
 
-/* Das Rennen */
-.ssn-rennen .ssn-schild { align-self: center; }
-.ssn-leiste { position: relative; height: calc(1.7em + var(--etagen) * 1.76em + 0.2em); margin: 0 0.2em; flex: none; }
-.ssn-leiste .ssn-lo { position: absolute; bottom: calc(1.7em + var(--e) * 1.76em); width: 1.62em; height: 1.62em; cursor: pointer; border-radius: 0.3em; border: 1.5px solid rgba(244, 230, 196, 0.22); display: block; overflow: hidden; box-sizing: border-box; }
-.ssn-leiste .ssn-lo .bl-wp { width: 100%; height: 100%; display: block; border-radius: 0; }
-.ssn-leiste .ssn-lo[class*="ssn-z-"] { border-color: var(--zf); }
-.ssn-leiste .ssn-lo.mein { border-color: var(--bl-gold); box-shadow: 0 0 0 2px rgba(240, 195, 90, 0.45); z-index: 2; }
-.ssn-leiste .ssn-lo.wahl { box-shadow: 0 0 0 2px var(--bl-creme); z-index: 3; }
-.ssn-achse { position: absolute; left: 0; right: 0; bottom: 1.25em; height: 3px; border-radius: 2px; background: rgba(244, 230, 196, 0.16); }
-.ssn-achse i { position: absolute; top: 0; bottom: 0; background: var(--zf); border-radius: 2px; opacity: 0.85; }
-.ssn-strich { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 0.76em; color: var(--bl-stumm); font-weight: 600; }
+/* Die zehn besten Spieler: zwei Spalten zu fünf, ohne Rollen. */
+.ssn-top h2 button { font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.ssn-top h2 button:hover { color: var(--bl-gold); }
+.ssn-topsp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 0.9em; }
+.ssn-topsp > div { min-width: 0; }
+.ssn-topsp .bl-lk, .ssn-topsp .bl-lz { min-width: 0; scrollbar-gutter: auto; }
+.ssn-topsp .bl-lz { height: 2em; }
+.ssn-topsp .bl-lz > span { padding: 0 0.15em; }
+.ssn-topsp .bl-pt { width: 1.6em; height: 1.6em; }
+.ssn-topsp .bl-wp { width: 1.45em; height: 1.45em; }
+.ssn-topsp .ssn-spn { white-space: nowrap; cursor: pointer; }
+.ssn-topsp .bl-lz.mein .ssn-spn { color: var(--bl-gold); }
+.ssn-topsp .bl-vl { height: 1.4em; }
+.ssn-topsp .ssn-di { margin: 0; }
+.ssn-topsp .ssn-di img { width: 1.35em; height: 1.35em; }
+.ssn-topsp .bl-lz > span.ssn-bd { gap: 0.3em; padding-left: 0.5em; color: var(--bl-leise); overflow: hidden; }
+.ssn-bd > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ssn-top--schmal .bl-lz > span, .ssn-top--schmal .bl-kp > span { padding-left: 0.05em; padding-right: 0.05em; }
+.ssn-rechts--ohne-top { grid-template-rows: minmax(0, 1fr) auto; }
 
 /* Nächster Spieltag */
 .ssn-spieltag header > small { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; overflow: hidden; }
@@ -143,15 +151,15 @@
 .ssn-rkopf { display: flex; align-items: center; gap: 0.5em; margin: 0.5em 0 0.3em; flex: none; white-space: nowrap; min-width: 0; }
 .ssn-rschnitt { margin-left: auto; color: var(--bl-leise); font-size: 0.88em; display: flex; align-items: center; gap: 0.35em; }
 .ssn-rschnitt > b { color: var(--bc-tinte); }
-.ssn-rp { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3em; flex: none; }
-.ssn-rp > .ssn .bl-tafel header > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Alle offenen Spieltage (bis zehn) in einer Zeile; die Spaltenzahl (`--rp`) setzt die Teamtafel nach Anzahl. */
+.ssn-rp { display: grid; grid-template-columns: repeat(var(--rp, 7), minmax(0, 1fr)); gap: 0.3em; flex: none; }
+.ssn .bl-tafel header > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ssn .ssn-mehr { color: var(--bl-leise); font-size: 0.82em; font-weight: 600; white-space: nowrap; }
 .ssn .ssn-mehr:hover { color: var(--bl-gold); }
-.ssn-rennen header .ssn-schild + .ssn-schild { margin-left: 0; }
 .ssn-rechts--playoff { grid-template-rows: minmax(0, 1fr) auto; }
 .ssn-rechts--playoff > .ssm-po { overflow: auto; min-height: 0; }
 .ssn-wartet { grid-column: 1 / -1; }
-.ssn-rpk { border: 1px solid var(--bl-linie); border-radius: 0.35em; padding: 0.28em 0.15em 0.3em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.2em 0.25em; cursor: pointer; min-width: 0; }
+.ssn-rpk { border: 1px solid var(--bl-linie); border-radius: 0.35em; padding: 0.28em 0.15em 0.3em; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.2em 0.25em; cursor: pointer; min-width: 0; container-type: inline-size; }
 .ssn-rpk.als { border-color: rgba(240, 195, 90, 0.5); background: rgba(240, 195, 90, 0.07); }
 .ssn-stnr { width: 100%; text-align: center; font-size: 0.64em; letter-spacing: 0.08em; font-weight: 700; color: var(--bl-stumm); text-transform: uppercase; white-space: nowrap; }
 .ssn-rpk .bl-wp { width: 1.6em; height: 1.6em; border-radius: 0.3em; }
@@ -160,6 +168,32 @@
 .ssn-dz > span { display: flex; align-items: center; font-size: 0.66em; line-height: 1; gap: 0.05em; }
 .ssn-dz .ssn-di { margin: 0; }
 .ssn-dz .ssn-di img { width: 1.35em; height: 1.35em; }
+.ssn-stnr .kurz { display: none; }
+/* Schmale Karten (viele offene Spieltage in der rechten Spalte): „ST 20“, die zwei Disziplinen untereinander. */
+@container (max-width: 5.2em) {
+  .ssn-stnr .lang { display: none; }
+  .ssn-stnr .kurz { display: inline; }
+}
+@container (max-width: 3.7em) {
+  .ssn-dz { flex-direction: column; align-items: center; gap: 0.15em; }
+  .ssn-rpk .wk { min-width: 0; }
+}
+
+/* Tabelle und Auslandswelt: die Tafel links nimmt die halbe Breite, die rechte Spalte den Rest (30.12., Chris). */
+@media (min-width: 1101px) {
+  .ssn .ssn-haupt.ssn-haupt--halb { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+.ssn-haupt--halb .ssn-paare { grid-template-columns: 2.4em minmax(0, 1fr) 1.9em minmax(6em, 0.6fr) 1.9em minmax(0, 1fr) 2.4em; }
+.ssn-haupt--halb .ssn-tabelle { font-size: 0.92em; }
+/* Halbe Breite: engere Innenabstände und Zeichen, damit kein Klubname abgeschnitten wird. */
+.ssn-haupt--halb .ssn-tabelle .bl-lz > span { padding: 0 0.15em; }
+.ssn-haupt--halb .ssn-tabelle .bl-lz > span.li { padding-left: 0.3em; }
+.ssn-haupt--halb .ssn-tm .bl-wp { width: 1.45em; height: 1.45em; margin-right: 0.35em; }
+.ssn-haupt--halb .ssn-name { font-size: 1.02em; }
+.ssn-haupt--halb .ssn-mk { margin-left: 0.25em; }
+/* Auslandstabelle in halber Breite: kleinere Schrift ohne Kürzel; beim GM nur der Name (Rasse und Art stehen im Hover). */
+.ssn-haupt--halb .ssn-inhalt .wlt-tafel .wlt-name { font-size: 0.85em; gap: 0.35em; }
+.ssn-haupt--halb .ssn-inhalt .wlt-tafel .wlt-name > small:not([class]) { display: none; }
 
 /* Matrix, Verlauf, Playoff und Auslandswelt stehen unverändert im selben Rahmen. */
 .ssn-inhalt { display: flex; flex-direction: column; min-height: 0; min-width: 0; }

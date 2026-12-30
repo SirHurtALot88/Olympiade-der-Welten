@@ -23,7 +23,7 @@
   const MDI_WAND=34;                                  // Hoehe der hinteren Mauer
 
   const MDI_DATEIEN=Object.freeze({dreck:"tdm/boden_dreck_dunkel.png",sand:"tdm/boden_sand_ocker.png",mauer:"tdm/mauer_front.png",stein:"tdm/stein_oben.png",
-    pub1:"tdm/publikum_sitz_a.png",pub2:"tdm/publikum_sitz_b.png",pub3:"tdm/publikum_jubel_a.png",pub4:"tdm/publikum_jubel_b.png",schutz:"tdm/fx_schutzbogen.png"});
+    pub1:"publikum/moor/bank_sitz.png",pub2:"publikum/moor/bank_sitz.png",pub3:"publikum/moor/bank_jubel.png",pub4:"publikum/moor/bank_jubel.png",schutz:"tdm/fx_schutzbogen.png"});
   const mdiSt={bild:Object.create(null),fertig:0,gestartet:false,boden:null,bodenSchluessel:"",gitter:null};
   function mdiBilderStart(){
     bfiBilderStart();
@@ -47,7 +47,7 @@
     const p=g.createPattern(im,"repeat"); p.setTransform(new DOMMatrix().scale(mass)); return p;
   }
   function mdiZuschauer(g,x,y,i,j,dunkel){
-    const im=mdiBild("pub"+(1+Math.floor(kernHash(i,j,71)*4))); if(!im)return;
+    const im=publikumBank(mdiBild("pub"+(1+Math.floor(kernHash(i,j,71)*4))),i*3+j*5); if(!im)return;
     const b=im.naturalWidth, h=im.naturalHeight;
     g.drawImage(im,x-b/2,y-h,b,h);
     if(dunkel>0){ g.fillStyle="rgba(8,10,16,"+dunkel+")"; g.fillRect(x-b/2+4,y-h+4,b-8,h-4); }

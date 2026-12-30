@@ -139,7 +139,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`bestechung.md`,`eingriffe-zurufe.md`, `tauziehen.md`|Streit|
 |Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele)|`docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md`|Vorstandsziele, Sponsorwahl|
 |Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen|`docs/regeln/ereignisse.md`, `marketing-aktionen.md`|Ereignisse, Postfach|
-|Arenabote|`docs/regeln/zeitung.md`|Zeitung|
+|Arenabote, Textfassungen|`docs/regeln/zeitung.md`, `textbausteine.md`|Zeitung|
 |Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"`|`docs/bereiche/README.md`|vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief|
 |Backup|`docs/regeln/backup.md`|Dropbox|
 |Spieler-Werkstatt; neue Felder in die Vorlage|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|

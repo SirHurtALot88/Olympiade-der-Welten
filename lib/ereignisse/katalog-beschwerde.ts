@@ -5,12 +5,15 @@
  */
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege, halbserieVon, istOffen } from "@/lib/ereignisse/buch";
+import { beschwerdeTexte, type BeschwerdeLetzte } from "@/lib/ereignisse/beschwerde-texte";
+import { moralVon } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisEintrag, EreignisFolge, EreignisOption, VersprechenArt } from "@/lib/ereignisse/typen";
 import { pruefeVerlaengerungGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv, type Beschwerde } from "@/lib/morale/beschwerde-vergleich";
 import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
+import { gedaechtnisVon } from "@/lib/text/textbausteine";
 
 export const BESCHWERDE_NR = "S91";
 
@@ -26,10 +29,13 @@ export function gehaltsAngebot(gameState: GameState, teamId: string, alt: number
   return pruefeVerlaengerungGegenVorstandFreigabe(gameState, teamId, { altesGehalt: alt, neuesGehalt: neu, laufzeit: 1 }).ok ? neu : null;
 }
 
-function satzZur(b: Beschwerde, ich: string, er: string): string {
-  return b.grund === "einsaetze"
-    ? `„${er} stand ${b.vergleichEinsaetze}-mal auf dem Feld, ich ${b.einsaetze}-mal. Dabei bin ich Nummer ${b.rang} im Kader. Erklär mir das.“`
-    : `„Ich bin Nummer ${b.rang} im Kader, ${er} ist Nummer ${b.vergleichRang}. ${er} verdient ${c(b.vergleichGehalt - b.gehalt)} mehr. Erklär mir das.“`;
+/** Wie das letzte Gespraech mit diesem Spieler ausging (`null` = es gab keins). */
+function letzteAntwort(eigene: EreignisEintrag[], playerId: string): BeschwerdeLetzte | null {
+  const e = eigene.filter((x) => x.spielerId === playerId && x.antwort).at(-1);
+  if (!e?.antwort) return null;
+  if (e.zusage?.status === "gebrochen") return "gebrochen";
+  const id = e.antwort.optionId;
+  return id === "gehalt" || id === "nein" || id === "lassen" ? id : "versprechen";
 }
 
 const VERSPRECHEN_JE_GRUND: Record<Beschwerde["grund"], VersprechenArt[]> = {
@@ -99,16 +105,42 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     { id: "lassen", label: "Später klären", detail: "Du gibst keine Antwort.", folgen: moral(BESCHWERDE_MORAL.lassen) },
   );
 
+  const fruehere = ereignisEintraege(gameState).filter((e) => e.katalogNr === BESCHWERDE_NR && e.teamId === teamId && e.art !== "bericht");
+  const texte = beschwerdeTexte(
+    {
+      saat: `${ctx.saveId}|${seasonId}|${spieltag}|${player.id}`,
+      player,
+      vergleich,
+      grund: b.grund,
+      stark: b.stark,
+      moral: moralVon(gameState, player.id),
+      letzte: letzteAntwort(fruehere, player.id),
+      rang: b.rang,
+      vergleichRang: b.vergleichRang,
+      einsaetze: b.einsaetze,
+      vergleichEinsaetze: b.vergleichEinsaetze,
+      gehalt: b.gehalt,
+      vergleichGehalt: b.vergleichGehalt,
+    },
+    gedaechtnisVon(gameState, teamId),
+  );
+  const mitText = optionen.map((o) => {
+    const antwort = o.id as "gehalt" | "einsaetze" | "rolle" | "gebaeude" | "vertrag" | "nein" | "lassen";
+    const reaktion = texte.reaktion(antwort === "gehalt" || antwort === "nein" || antwort === "lassen" ? antwort : "versprechen");
+    return { ...o, satz: texte.satz(antwort), ...(reaktion ? { reaktion } : {}) };
+  });
+
   return {
     spielerId: player.id,
-    titel: `${player.name} will reden`,
-    text: [satzZur(b, player.name, vergleich.name)],
+    titel: texte.titel ?? `${player.name} will reden`,
+    text: texte.absaetze,
+    textIds: texte.ids,
     kacheln: [
       { label: "Platz im Kader", wert: `${b.rang} und ${b.vergleichRang}` },
       { label: "Einsätze", wert: `${b.einsaetze} und ${b.vergleichEinsaetze}` },
       { label: "Gehalt", wert: `${c(b.gehalt)} und ${c(b.vergleichGehalt)}` },
     ],
-    optionen,
+    optionen: mitText,
     standardOptionId: "lassen",
     beschwerde: { grund: b.grund, vergleichId: b.vergleichId, stark: b.stark },
   };

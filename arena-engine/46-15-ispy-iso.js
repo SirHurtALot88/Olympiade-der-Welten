@@ -21,7 +21,8 @@
   // ---------------- Bilder ----------------
   const ISI_NAMEN=["schreibtisch","schreibtisch_durchsucht","aktenschrank","aktenschrank_auf","zeugenstuhl","truhe","tresor_offen","tor",
     "tor_riss","tor_offen","ablagetisch","saeule","statue","regalblock","fackel","paravent","fasswand","zettel",
-    "wand_gitter_l","wand_gitter_r","wand_gewoelbe_l","wand_gewoelbe_r","wand_sternwarte_l","wand_sternwarte_r","wand_zeughaus_l","wand_zeughaus_r"];
+    "wand_gitter_l","wand_gitter_r","wand_gewoelbe_l","wand_gewoelbe_r","wand_sternwarte_l","wand_sternwarte_r","wand_zeughaus_l","wand_zeughaus_r",
+    ...["horror","aztec","museum","lostplace","ruinengarten"].flatMap(r=>["truhe","truhe_offen","schreibtisch","schreibtisch_durchsucht","schrank","schrank_auf","stuhl","tor","tor_riss","tor_offen"].map(n=>r+"_"+n))];
   const isi={bilder:Object.create(null),anim:Object.create(null),gestartet:false,bake:new Map(),erster:null,fig:new WeakMap(),stoss:new Map(),reg:null,orte:new Map(),fok:null,warte:[],gesehen:new Set(),cam:null,block:0};
   function isiBilderStart(){
     if(isi.gestartet)return; isi.gestartet=true;
@@ -32,7 +33,7 @@
     }
   }
   // Bewegte Deko (30.12.): Bildstreifen aus sprites/arena/anim/ (ein Feld je Bild). Ein Feld ist `w` breit. Reine Anzeige.
-  const ISI_ANIM=Object.freeze({fackel:{w:48,n:9},siegel:{w:96,n:9},kristall:{w:80,n:9}});
+  const ISI_ANIM=Object.freeze({fackel:{w:48,n:9},siegel:{w:96,n:9},kristall:{w:80,n:9},mimic:{w:96,n:14}});
   // Das Mittelstueck (Siegel, Kristall) steht hinten in der Mitte: unter der Kopfanzeige, vor den Fundorten, nie beim Antreten der Teams.
   const ISI_MITTE=Object.freeze({y:180,s:Object.freeze({siegel:0.55,kristall:0.7})});
   const isiDekoPlaetze=()=>[[34,0.95],[118,0.82],[W-118,0.82],[W-34,0.95]];   // W gibt es erst beim Zeichnen
@@ -59,8 +60,8 @@
   // Museum (Schachbrett) und Lagerhalle (Fliesenraster) nehmen einen gemalten Boden ohne Raster, nur umgefaerbt ("kein Gitter").
   const ISI_HALLE=Object.freeze({
     archiv:      {boden:["archiv",180,336,880,128],     ton:"rgba(30,16,10,.34)",  wand:"zeughaus",  deko:["regalblock","statue","fackel","regalblock"]},
-    aztec:       {boden:["aztec",200,150,840,270],      ton:"rgba(14,18,8,.34)",   wand:"gewoelbe",  deko:["saeule","statue","fackel","saeule"], mitte:"siegel"},
-    horror:      {boden:["horror",190,150,860,260],     ton:"rgba(6,12,20,.22)",   wand:"gitter",    deko:["fackel","fasswand","saeule","fackel"], mitte:"siegel"},
+    aztec:       {boden:["aztec",200,150,840,270],      ton:"rgba(14,18,8,.34)",   wand:"gewoelbe",  deko:["saeule","statue","fackel","saeule"]},
+    horror:      {boden:["horror",190,150,860,260],     ton:"rgba(6,12,20,.22)",   wand:"gitter",    deko:["fackel","fasswand","saeule","fackel"]},
     lostplace:   {boden:["horror",190,150,860,260],     ton:"rgba(62,58,30,.28)",  wand:"gitter",    deko:["fasswand","paravent","fackel","fasswand"], mitte:"siegel"},
     museum:      {boden:["archiv",180,336,880,128],     ton:"rgba(28,52,96,.52)",  wand:"sternwarte",deko:["statue","saeule","paravent","statue"], mitte:"kristall"},
     ruinengarten:{boden:["ruinengarten",270,160,680,250],ton:"rgba(20,24,6,.22)",  wand:"gewoelbe",  deko:["saeule","statue","saeule","fasswand"], mitte:"kristall"},
@@ -133,13 +134,24 @@
   // ---------------- Fundorte im Bild ----------------
   // Aus den Kartenkoordinaten (ISPY_VISUELLES_LAYOUT bzw. art.fundorte) Bildschirmpunkte; zu dichte Nachbarn werden auseinandergeschoben
   // (rein geometrisch, deterministisch), damit je Fundort zwei Faecher und zwei Figuren Platz haben.
+  // ANORDNUNG JE RAUM: verschiebt nur die Bildpunkte (Rechnung, Fundorte und Laufziele der Rechnung bleiben).
+  // Gruft: Kreuzgang, zwei Reihen an den Seiten und eine Mitte. Tempel: Stufenpyramide, die zur Mitte hin nach hinten steigt.
+  // Museum: zwei Ausstellungsreihen. Lost Place: kreuz und quer. Ruinengarten: Ring um die freie Mitte.
+  const ISI_STELLUNG=Object.freeze({
+    horror:(f)=>{ const q=Math.abs(f.x-0.5); return {x:0.5+(f.x<0.5?-1:1)*(q<0.05?0:0.12+q*0.72),y:q<0.05?f.y:q<0.25?(f.y<0.5?0.12:0.85):(f.y<0.5?0.38:0.62)}; },
+    aztec:(f)=>{ const q=Math.abs(f.x-0.5); return {x:f.x,y:Math.max(0.12,Math.min(0.85,0.12+q*1.5+(f.y-0.5)*0.45))}; },
+    museum:(f)=>{ const q=Math.abs(f.x-0.5); return {x:f.x,y:f.y<0.5?(q<0.25?0.12:0.36):(q<0.25?0.62:0.85)}; },
+    lostplace:(f)=>({x:f.x,y:Math.max(0.12,Math.min(0.85,0.48+0.36*Math.sin(f.x*13+f.y*7)))}),
+    ruinengarten:(f)=>{ const q=Math.min(1,Math.abs(f.x-0.5)/0.5); return {x:f.x,y:0.48+(f.y<0.5?-1:1)*0.37*Math.sqrt(1-q*q*0.85)}; },
+  });
   function isiOrte(art){
     const lay=ISPY_VISUELLES_LAYOUT||art.fundorte;
     const jeSeite=[0,1].map(s=>TEILNEHMER.filter(u=>u.side===s).length);
-    const schluessel=lay.map(f=>f.x.toFixed(3)+","+f.y.toFixed(3)).join(";")+"|"+jeSeite.join("/");
+    const thema=isiThema(), stell=ISI_STELLUNG[thema];
+    const schluessel=thema+"|"+lay.map(f=>f.x.toFixed(3)+","+f.y.toFixed(3)).join(";")+"|"+jeSeite.join("/");
     let e=isi.orte.get(schluessel); if(e)return e;
     const aktiv=jeSeite.map(k=>new Set(ispyAktiveFundorte(art.fundorte,k)));
-    const punkte=lay.map((f,idx)=>({idx,x:ISI.MX+(f.x-0.5)*1040,y:182+(f.y-0.12)/0.73*190,aktiv:[aktiv[0].has(idx),aktiv[1].has(idx)]})).filter(p=>p.aktiv[0]||p.aktiv[1]);
+    const punkte=lay.map(f=>stell?stell(f):f).map((f,idx)=>({idx,x:ISI.MX+(f.x-0.5)*1040,y:182+(f.y-0.12)/0.73*190,aktiv:[aktiv[0].has(idx),aktiv[1].has(idx)]})).filter(p=>p.aktiv[0]||p.aktiv[1]);
     for(let lauf=0;lauf<80;lauf++){
       let bewegt=false;
       for(let i=0;i<punkte.length;i++)for(let j=i+1;j<punkte.length;j++){
@@ -148,7 +160,7 @@
         if(d<0.01){ dx=0.7; dy=0.7; d=1; }
         const k=(1-d)/d*0.5; a.x-=dx*186*k*0.5; a.y-=dy*86*k*0.5; b.x+=dx*186*k*0.5; b.y+=dy*86*k*0.5; bewegt=true;
       }
-      for(const p of punkte){ p.x=Math.max(204,Math.min(W-204,p.x)); p.y=Math.max(182,Math.min(372,p.y)); }
+      for(const p of punkte){ p.x=Math.max(290,Math.min(W-290,p.x)); p.y=Math.max(ISI_HALLE[thema].mitte&&Math.abs(p.x-ISI.MX)<100?240:182,Math.min(Math.abs(p.x-ISI.MX)<150?336:372,p.y)); }
       if(!bewegt)break;
     }
     e=new Map(punkte.map(p=>[p.idx,p]));
@@ -433,8 +445,21 @@
     ctx.fill(); ctx.stroke();
   }
   function isiRaute(x,y,rx,ry){ ctx.beginPath(); ctx.moveTo(x,y-ry); ctx.lineTo(x+rx,y); ctx.lineTo(x,y+ry); ctx.lineTo(x-rx,y); ctx.closePath(); }
-  const ISI_MASS=Object.freeze({schreibtisch:0.5,schreibtisch_durchsucht:0.5,aktenschrank:0.5,aktenschrank_auf:0.5,zeugenstuhl:0.54,truhe:0.52,tresor_offen:0.52,tor:0.44,tor_riss:0.44,tor_offen:0.44});
+  const ISI_MASS=Object.freeze({schreibtisch:0.5,schreibtisch_durchsucht:0.5,aktenschrank:0.5,aktenschrank_auf:0.5,zeugenstuhl:0.54,truhe:0.52,tresor_offen:0.52,tor:0.44,tor_riss:0.44,tor_offen:0.44,
+    horror_truhe:0.65,horror_truhe_offen:0.65,horror_schreibtisch:0.56,horror_schreibtisch_durchsucht:0.56,horror_schrank:0.6,horror_schrank_auf:0.6,horror_stuhl:0.56,horror_tor:0.66,horror_tor_riss:0.66,horror_tor_offen:0.66,
+    aztec_truhe:0.65,aztec_truhe_offen:0.65,aztec_schreibtisch:0.55,aztec_schreibtisch_durchsucht:0.55,aztec_schrank:0.58,aztec_schrank_auf:0.58,aztec_stuhl:0.54,aztec_tor:0.55,aztec_tor_riss:0.55,aztec_tor_offen:0.55,
+    museum_truhe:0.6,museum_truhe_offen:0.6,museum_schreibtisch:0.57,museum_schreibtisch_durchsucht:0.57,museum_schrank:0.57,museum_schrank_auf:0.57,museum_stuhl:0.56,museum_tor:0.55,museum_tor_riss:0.55,museum_tor_offen:0.55,
+    lostplace_truhe:0.62,lostplace_truhe_offen:0.62,lostplace_schreibtisch:0.6,lostplace_schreibtisch_durchsucht:0.6,lostplace_schrank:0.58,lostplace_schrank_auf:0.58,lostplace_stuhl:0.58,lostplace_tor:0.55,lostplace_tor_riss:0.55,lostplace_tor_offen:0.55,
+    ruinengarten_truhe:0.68,ruinengarten_truhe_offen:0.68,ruinengarten_schreibtisch:0.6,ruinengarten_schreibtisch_durchsucht:0.6,ruinengarten_schrank:0.6,ruinengarten_schrank_auf:0.6,ruinengarten_stuhl:0.55,ruinengarten_tor:0.58,ruinengarten_tor_riss:0.58,ruinengarten_tor_offen:0.58});
+  // Raeume mit eigenem Moebelsatz (30.12.): dieselben fuenf Fundortarten, anderes Stueck. Alle anderen Raeume behalten den Grundsatz.
+  const ISI_SATZ=Object.freeze({schreibtisch:"schreibtisch",schreibtisch_durchsucht:"schreibtisch_durchsucht",aktenschrank:"schrank",aktenschrank_auf:"schrank_auf",
+    zeugenstuhl:"stuhl",truhe:"truhe",tresor_offen:"truhe_offen",tor:"tor",tor_riss:"tor_riss",tor_offen:"tor_offen"});
+  const ISI_EIGEN=Object.freeze(["horror","aztec","museum","lostplace","ruinengarten"]);
   function isiMoebelName(art,offen,p){
+    const n=isiGrundName(art,offen,p), r=isiThema();
+    return ISI_EIGEN.includes(r)?r+"_"+ISI_SATZ[n]:n;
+  }
+  function isiGrundName(art,offen,p){
     if(art==="truhe")return offen?"tresor_offen":"truhe";
     if(art==="tuer")return offen?"tor_offen":p>=0.5?"tor_riss":"tor";
     if(art==="schreibtisch")return offen?"schreibtisch_durchsucht":"schreibtisch";
@@ -448,6 +473,24 @@
     if(!im){ ctx.fillStyle="#6b4a2e"; ctx.fillRect(x-16,y-20,32,30); return; }
     const s=ISI_MASS[name]||0.5, w=im.naturalWidth*s, h=im.naturalHeight*s;
     ctx.save(); if(dimmen)ctx.globalAlpha=0.55; ctx.drawImage(im,x-w/2,y+13-h,w,h); ctx.restore();
+  }
+  // Fehlgriff an der Truhe (Ruinengarten): kurz schnappt ein Mimic zu. Nur bei einem Fehlversuch, den die Rechnung so fuehrt.
+  function isiMimicBild(art,liste,idx,side,moebel){
+    if(moebel!=="truhe"||isiThema()!=="ruinengarten")return -1;
+    for(const o of liste){
+      const r=o.r;
+      if(!r||o.s.idx!==idx||r.fundort!==idx||(side!=null&&o.u.side!==side)||o.phase!=="ergebnis"||!r.versuch||r.versuch==="an"||r.hilft||r.ereignis===art.erfolgWort)continue;
+      const a=o.alter-o.z.ende;
+      if(a>=0&&a<1.6)return Math.min(ISI_ANIM.mimic.n-1,Math.floor(a*12));
+    }
+    return -1;
+  }
+  function isiMimic(x,y,bild){
+    const im=isiAnimBild("mimic"); if(!im)return false;
+    const a=ISI_ANIM.mimic, s=0.62;
+    ctx.fillStyle="rgba(0,0,0,.34)"; ctx.beginPath(); ctx.ellipse(x,y+9,26,8,0,0,6.2832); ctx.fill();
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,bild*a.w,0,a.w,im.naturalHeight,x-a.w*s/2,y+15-im.naturalHeight*s,a.w*s,im.naturalHeight*s); ctx.restore();
+    return true;
   }
   function isiFigur(o,k8,geht){
     const u=o.u, k=ISI.FIG*Math.min(1,1.12/Math.max(1,groesseFaktor(u.groesse)));
@@ -515,7 +558,7 @@
       if(o.phase==="ergebnis"&&r.versuch&&r.versuch!=="an"&&!r.hilft){
         const ok=r.ereignis===art.erfolgWort;
         if(ok&&r.klau)rein(o,0,{kopf:n+" schnappt es weg!"+pkt,unter:"angefangen von "+r.klau,farbe:"#f2d75a",ergebnis:true});
-        else if(ok)rein(o,r.stufe===3?1:5,{kopf:(r.stufe===3?"Tresor offen!":n+" öffnet")+pkt,unter:r.stufe===3?n:"",farbe:"#8fe39a",ergebnis:true});
+        else if(ok)rein(o,r.stufe===3?1:5,{kopf:(r.stufe===3?(ISI_DING_RAUM[isiThema()]||ISI_DING).truhe.wort+" offen!":n+" öffnet")+pkt,unter:r.stufe===3?n:"",farbe:"#8fe39a",ergebnis:true});
         else if(r.aufgegeben)rein(o,2,{kopf:n+" gibt auf",unter:"die Arbeit bleibt liegen",farbe:"#ffb39c"});
         else rein(o,4,{kopf:n+": "+(r.grund||"misslungen"),unter:"Balken fällt auf "+Math.round((r.fn||0)*100)+" %",farbe:"#ffb39c"});
       }
@@ -713,12 +756,38 @@
     return {z,x,y};
   }
   // Was an diesem Platz im Bild steht (dasselbe Moebel wie gezeichnet) -- Satz und Schild nennen es beim Namen.
-  const ISI_DING=Object.freeze({truhe:{wort:"Tresor",hin:"zum Tresor",tut:"knackt am Tresor"},tuer:{wort:"Tor",hin:"zum Tor",tut:"bricht das Tor auf"},
+  const ISI_DING=Object.freeze({truhe:{wort:"Tresor",hin:"zum Tresor",tut:"knackt am Tresor"},tuer:{wort:"Tor",hin:"zum Tor",tut:"bricht das Tor auf",n:1},
     schreibtisch:{wort:"Schreibtisch",hin:"zum Schreibtisch",tut:"durchsucht den Schreibtisch"},aktenschrank:{wort:"Aktenschrank",hin:"zum Aktenschrank",tut:"durchwühlt den Aktenschrank"},
     verhoer:{wort:"Zeuge",hin:"zum Zeugen",tut:"verhört den Zeugen"}});
+  const ISI_DING_RAUM=Object.freeze({
+    horror:Object.freeze({truhe:{wort:"Sarkophag",hin:"zum Sarkophag",tut:"stemmt am Sarkophag"},tuer:{wort:"Grufttor",hin:"zum Grufttor",tut:"bricht das Grufttor auf",n:1},
+      schreibtisch:{wort:"Altar",hin:"zum Altar",tut:"durchsucht den Altar"},aktenschrank:{wort:"Käfig",hin:"zum Käfig",tut:"knackt den Käfig"},verhoer:{wort:"Gerippe",hin:"zum Gerippe",tut:"befragt das Gerippe",n:1}}),
+    aztec:Object.freeze({truhe:{wort:"Sonnenschrein",hin:"zum Sonnenschrein",tut:"knackt den Sonnenschrein"},tuer:{wort:"Steintor",hin:"zum Steintor",tut:"bricht das Steintor auf",n:1},
+      schreibtisch:{wort:"Opfertisch",hin:"zum Opfertisch",tut:"durchsucht den Opfertisch"},aktenschrank:{wort:"Kalenderstein",hin:"zum Kalenderstein",tut:"dreht am Kalenderstein"},verhoer:{wort:"Orakelkopf",hin:"zum Orakelkopf",tut:"befragt den Orakelkopf"}}),
+    museum:Object.freeze({truhe:{wort:"Reliquienschrein",hin:"zum Reliquienschrein",tut:"knackt den Reliquienschrein"},tuer:{wort:"Portal",n:1,hin:"zum Portal",tut:"bricht das Portal auf"},
+      schreibtisch:{wort:"Schaukasten",hin:"zum Schaukasten",tut:"durchsucht den Schaukasten"},aktenschrank:{wort:"Glasschrank",hin:"zum Glasschrank",tut:"knackt den Glasschrank"},verhoer:{wort:"Rüstungswächter",hin:"zum Rüstungswächter",tut:"befragt den Rüstungswächter"}}),
+    lostplace:Object.freeze({truhe:{wort:"Rostsafe",hin:"zum Rostsafe",tut:"knackt am Rostsafe"},tuer:{wort:"Bunkertor",n:1,hin:"zum Bunkertor",tut:"bricht das Bunkertor auf"},
+      schreibtisch:{wort:"Steuerpult",n:1,hin:"zum Steuerpult",tut:"durchsucht das Steuerpult"},aktenschrank:{wort:"Spind",hin:"zum Spind",tut:"knackt den Spind"},verhoer:{wort:"Rollstuhl",hin:"zum Rollstuhl",tut:"befragt die Puppe im Rollstuhl"}}),
+    ruinengarten:Object.freeze({truhe:{wort:"Wurzelschrein",hin:"zum Wurzelschrein",tut:"knackt am Wurzelschrein"},tuer:{wort:"Rankentor",n:1,hin:"zum Rankentor",tut:"bricht das Rankentor auf"},
+      schreibtisch:{wort:"Steintisch",hin:"zum Steintisch",tut:"durchsucht den Steintisch"},aktenschrank:{wort:"Hohlbaum",hin:"zum Hohlbaum",tut:"durchsucht den Hohlbaum"},verhoer:{wort:"Wasserspeier",hin:"zum Wasserspeier",tut:"befragt den Wasserspeier"}}),
+  });
   function isiDing(art,side,idx){
     const f=(ISPY_RAEUME[ISPY_RAUM_AKTIV[side]]||art.fundorte)[idx]||art.fundorte[idx];
-    return ISI_DING[ispyMoebelArt(f)]||ISI_DING.verhoer;
+    const a=ispyMoebelArt(f), r=isiThema();
+    return (ISI_DING_RAUM[r]&&ISI_DING_RAUM[r][a])||ISI_DING[a]||ISI_DING.verhoer;
+  }
+  // Welches Moebel am Platz steht: im gemeinsamen Spiel folgt es dem Raetsel (Stufe 3 immer die Truhe), sonst dem Fundort.
+  const isiGemArt=(stufe,f)=>stufe===3?"truhe":f.art==="verhoer"?"verhoer":f.art==="logik"?"schreibtisch":f.bild==="tuer"?"tuer":"aktenschrank";
+  // Ticker und Grossband aus der Rechnung nennen "Tresor" und Notiz/Akte: nur die Anzeige setzt den Namen des sichtbaren Moebels ein.
+  function isiRaumText(side,r,txt){
+    if(!txt||!r||r.fundort==null)return txt;
+    const art=BUEHNE_ART["i-spy"], gem=ISPY_GEMEINSAM_SPIEL;
+    const f=(ISPY_RAEUME[ISPY_RAUM_AKTIV[gem?0:side]]||art.fundorte)[r.fundort]||art.fundorte[r.fundort];
+    if(!f)return txt;
+    const a=gem?isiGemArt(r.stufe||1,f):ispyMoebelArt(f), d=(ISI_DING_RAUM[isiThema()]||ISI_DING)[a]||ISI_DING.verhoer;
+    const akk=(d.n?"das ":"den ")+(d.wort==="Zeuge"?"Zeugen":d.wort);
+    return txt.replace(/den Tresor/g,akk).replace(/am Tresor/g,"am "+(d.wort==="Zeuge"?"Zeugen":d.wort))
+      .replace(/\((Logik|Verhör|Mechanik), Stufe ([12])/g,"("+d.wort+", $1, Stufe $2");
   }
   // Der eine Satz zur gezeigten Handlung: wer tut was, und was bringt es. Das Ergebnis erst, wenn es im Bild ist.
   function isiSatz(art,reg){
@@ -804,12 +873,13 @@
         const f=raeume[0][idx]||art.fundorte[idx], fach={x:p.x,y:p.y}, t=isiTruhe(art,liste,idx,f);
         // Der Gegenstand folgt dem RAETSEL, das gerade daliegt (Stufe wechselt je Nachfuellung), nicht dem Platz: Stufe 3 ist
         // immer die Truhe, sonst Stuhl (Verhoer), Schreibtisch (Raetsel), Tor bzw. Schrank (Schloss).
-        const moebel=t.stufe===3?"truhe":f.art==="verhoer"?"verhoer":f.art==="logik"?"schreibtisch":f.bild==="tuer"?"tuer":"aktenschrank";
+        const moebel=isiGemArt(t.stufe,f);
         const name=isiMoebelName(moebel,t.offen,t.fortschritt);
         faecher.push({side:t.side,f,fach,stufe:t.stufe,offen:t.offen,fortschritt:t.fortschritt,laeuft:t.laeuft,t});
         ctx.save(); ctx.globalAlpha=!hell(idx)?0.07:t.laeuft?0.55:0.3; ctx.fillStyle=t.side==null?"#c9bfa6":farben[t.side]; isiRaute(fach.x,fach.y+9,31,15.5); ctx.fill();
         ctx.globalAlpha=hell(idx)?0.9:0.18; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
-        dinge.push({y:fach.y+10,zeichne:()=>isiMoebel(fach.x,fach.y,name,t.offen&&moebel==="verhoer",t.laeuft?t.fortschritt:0)});
+        const mim=isiMimicBild(art,liste,idx,null,moebel);
+        dinge.push({y:fach.y+10,zeichne:()=>{ if(mim<0||!isiMimic(fach.x,fach.y,mim))isiMoebel(fach.x,fach.y,name,t.offen&&moebel==="verhoer",t.laeuft?t.fortschritt:0); }});
         belegt.push({l:fach.x-28,r:fach.x+28,t:fach.y-40,b:fach.y+14});
       }
       else for(const side of [0,1]){
@@ -828,7 +898,8 @@
         ctx.save(); ctx.globalAlpha=laeuft?0.55:0.3; ctx.fillStyle=farben[side]; isiRaute(fach.x,fach.y+9,29,14.5); ctx.fill();
         ctx.globalAlpha=0.9; ctx.strokeStyle=farben[side]; ctx.lineWidth=1.3; ctx.stroke(); ctx.restore();
         const moebel=ispyMoebelArt(f), name=isiMoebelName(moebel,offen,fortschritt);
-        dinge.push({y:fach.y+10,zeichne:()=>isiMoebel(fach.x,fach.y,name,offen&&moebel==="verhoer",laeuft?fortschritt:0)});
+        const mim=isiMimicBild(art,liste,idx,side,moebel);
+        dinge.push({y:fach.y+10,zeichne:()=>{ if(mim<0||!isiMimic(fach.x,fach.y,mim))isiMoebel(fach.x,fach.y,name,offen&&moebel==="verhoer",laeuft?fortschritt:0); }});
         belegt.push({l:fach.x-28,r:fach.x+28,t:fach.y-40,b:fach.y+14});
       }
       schilder.push({p,faecher});
@@ -838,9 +909,9 @@
       const x=side===0?66:W-66, y=392;
       const funde=isiFunde(art,liste,side);
       dinge.push({y,zeichne:()=>{
-        ctx.fillStyle="rgba(0,0,0,.36)"; ctx.beginPath(); ctx.ellipse(x,y,48,12,0,0,6.2832); ctx.fill();
+        if(!ISI_EIGEN.includes(isiThema())){ ctx.fillStyle="rgba(0,0,0,.36)"; ctx.beginPath(); ctx.ellipse(x,y,48,12,0,0,6.2832); ctx.fill(); }
         const tisch=isiBild("ablagetisch"), blatt=isiBild("zettel");
-        if(tisch)ctx.drawImage(tisch,x-45,y-48,90,56);
+        if(tisch&&!ISI_EIGEN.includes(isiThema()))ctx.drawImage(tisch,x-45,y-48,90,56);
         const n=Math.min(6,funde.stufen[1]+funde.stufen[2]+funde.stufen[3]);
         if(blatt)for(let i=0;i<n;i++)ctx.drawImage(blatt,x-30+(i%3)*19,y-38-Math.floor(i/3)*5,23,14);
       }});
@@ -898,7 +969,7 @@
     const szene=isiDsFokus(), nurBalken=szene&&isi.ds.nach===szene?szene.idx:null;
     for(const {p,faecher} of schilder){
       if(!faecher.length||(szene&&p.idx!==nurBalken)||(!gem&&(!reg||p.idx!==reg.idx)))continue;
-      const zeile=(fc)=>(gem?(fc.stufe===3?"Tresor":ISI_WORT[fc.f.art]||"Rätsel"):isiDing(art,fc.side,p.idx).wort)+" · "+ispyPunkte(fc.stufe)+(gem?"":" Punkte");
+      const zeile=(fc)=>(gem?(ISI_EIGEN.includes(isiThema())||fc.stufe===3?((ISI_DING_RAUM[isiThema()]||ISI_DING)[isiGemArt(fc.stufe,fc.f)].wort):ISI_WORT[fc.f.art]||"Rätsel"):isiDing(art,fc.side,p.idx).wort)+" · "+ispyPunkte(fc.stufe)+(gem?"":" Punkte");
       const gleich=faecher.length<2||zeile(faecher[0])===zeile(faecher[1]);
       for(const fc of !hell(p.idx)||szene?[]:!gem?faecher.filter(c=>c.side===reg.o.u.side):gleich?[faecher[0]]:faecher){
         const sterne="★".repeat(Math.max(1,Math.min(3,(!gem&&reg.o.r&&reg.o.r.stufe)||fc.stufe||1))), text=zeile(!gem&&reg.o.r?Object.assign({},fc,{stufe:reg.o.r.stufe||fc.stufe}):fc);

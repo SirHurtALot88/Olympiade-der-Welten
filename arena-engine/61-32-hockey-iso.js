@@ -45,7 +45,7 @@
   // ---- Hinter dem Eis: Hallenboden, Tribuenen mit gemischtem Publikum (dieselben Bilder wie im Breaking-Kerker), Fahnen in Teamfarben ----
   let hkIsoPubBilder=null;
   function hkIsoPublikum(){
-    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz_a","sitz_b","jubel_a","jubel_b"].map(n=>feldIsoBild("/sprites/arena/tdm/publikum_"+n+".png"));
+    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz","sitz","jubel","jubel"].map(n=>feldIsoBild("/sprites/arena/publikum/frost/bank_"+n+".png"));
     return hkIsoPubBilder;
   }
   function hkIsoFahne(kr,x,y,h,farbe,takt){
@@ -59,7 +59,7 @@
   // Eine Publikumsgruppe (Bild mit mehreren Leuten) an (x,y,h); gespiegelt je nach Platz, damit die Reihe nicht kachelt.
   function hkIsoGruppe(kr,x,y,h,i,k,saat){
     const b=hkIsoPublikum(), jubel=!!hkIsoTorFloat(), z=kernHash(i,k,saat);
-    const im=b[(jubel?2:0)+(z<0.5?0:1)]; if(!feldIsoDa(im))return;
+    const im=publikumBank(b[(jubel?2:0)+(z<0.5?0:1)],i*3+k*5); if(!feldIsoDa(im))return;
     const p=fbIsoHoch(kr,x,y,h); if(p[0]<-70||p[0]>W+70||p[1]<-10||p[1]>H+60)return;
     const bw=im.naturalWidth*0.95*kr.fig, bh=im.naturalHeight*0.95*kr.fig, sitz=Math.sin(fsT*(3+z*3)+i*2+k)>(jubel?0.2:0.93)?4*kr.fig:0;
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.translate(p[0],p[1]-sitz); if(kernHash(i,k,saat+5)<0.5)ctx.scale(-1,1);

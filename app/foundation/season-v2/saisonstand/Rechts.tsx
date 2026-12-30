@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * SAISONSTAND, rechte Spalte: „Das Rennen" (Punkteleiste), der nächste Spieltag mit allen Paarungen der Liga und das gewählte Team mit
- * Lage und Restprogramm. Vorlage: Mockup 22.12. Fremde Kader erscheinen nur als Rang (Scouting-Nebel).
+ * SAISONSTAND, rechte Spalte: der nächste Spieltag mit allen Paarungen der Liga und das gewählte Team mit Lage und Restprogramm
+ * (darüber die zehn besten Spieler, `TopSpieler.tsx`). Vorlage: Mockup 22.12. Fremde Kader erscheinen nur als Rang (Scouting-Nebel).
  */
 import type { CSSProperties, ReactNode } from "react";
 
@@ -11,100 +11,7 @@ import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-c
 import { DIkon, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
-import { platzRaenge, ZONEN_NAME, type LigaZone, type Paarung } from "@/lib/season/saisonstand-liga-modell";
-
-/* ------------------------------------------------------------------ Das Rennen ------------------------------------------------------------------ */
-
-/** Breite der Punkteleiste und eines Wappens in em, nur für das Stapeln gleicher Punktzahlen. */
-const LEISTE_EM = 33;
-const WAPPEN_EM = 1.62;
-
-export function Rennen({ ctx, wahlId, vorschau = [] }: { ctx: SaisonKontext; wahlId: string | null; /** Playoff-Paarungen nach heutigem Stand. */ vorschau?: readonly string[] }) {
-  const teams = ctx.modell.teams.filter((t) => t.punkte != null);
-  const offen = [...ctx.plan.values()].filter((p) => p.nr > ctx.gespielt);
-  const kopf = (
-    <header>
-      <h2>Das Rennen</h2>
-      <small>jedes Wappen steht bei seinen Punkten</small>
-      {vorschau.length > 0 ? (
-        <Tz className="ssn-schild" inhalt={<TipInhalt titel="Playoff nach heutigem Stand" zeilen={vorschau.map((t, i) => ({ l: `Duell ${i + 1}`, w: t }))} fuss="Best of 3 nach dem letzten Spieltag." />} ausrichtung="rechts">
-          Playoff heute
-        </Tz>
-      ) : null}
-      {ctx.restPunkte > 0 ? (
-        <Tz className="ssn-schild" inhalt={<TipInhalt titel="Noch zu holen" zeilen={[...offen.map((p) => ({ l: `Spieltag ${p.nr}`, w: `bis ${p.maxPunkte}` })), { l: "Zusammen", w: `${ctx.restPunkte} Punkte`, summe: true }]} />} ausrichtung="rechts">
-          noch {ctx.restPunkte} Punkte zu holen
-        </Tz>
-      ) : null}
-    </header>
-  );
-  if (ctx.gespielt === 0 || teams.length === 0) {
-    return (
-      <section className="bl-tafel ssn-rennen">
-        {kopf}
-        <div className="ssn-wartet">Das Rennen beginnt nach dem ersten Spieltag.</div>
-      </section>
-    );
-  }
-  const punkte = teams.map((t) => t.punkte!);
-  const min = Math.min(...punkte) - 1.5;
-  const max = Math.max(...punkte) + 1.5;
-  const anteil = (p: number) => Math.max(0, Math.min(1, (p - min) / (max - min)));
-  const gesetzt: Array<{ x: number; etage: number }> = [];
-  const marken = teams.map((t) => {
-    const x = anteil(t.punkte!) * (LEISTE_EM - WAPPEN_EM);
-    let etage = 0;
-    while (gesetzt.some((g) => g.etage === etage && Math.abs(g.x - x) < WAPPEN_EM + 0.08)) etage++;
-    gesetzt.push({ x, etage });
-    return { t, etage };
-  });
-  const etagen = Math.max(0, ...marken.map((m) => m.etage)) + 1;
-  // Zonen als Abschnitte der Achse: Grenze mitten zwischen den Punktzahlen der beiden Nachbarplätze.
-  const bei = (platz: number) => ctx.modell.teams[platz - 1]?.punkte ?? null;
-  const mitte = (p: number, q: number) => (bei(p) != null && bei(q) != null ? (bei(p)! + bei(q)!) / 2 : null);
-  const zonen: Array<{ von: number | null; bis: number | null; zone: LigaZone }> =
-    ctx.liga === 1
-      ? [
-          { von: min, bis: mitte(ctx.grenzen.abstiegVon - 1, ctx.grenzen.abstiegVon), zone: "ab" },
-          ...(ctx.mitPlayoff ? [{ von: mitte(ctx.grenzen.abstiegVon - 1, ctx.grenzen.abstiegVon), bis: mitte(ctx.grenzen.gefahrVon - 1, ctx.grenzen.gefahrVon), zone: "rel" as const }] : []),
-          { von: (bei(1) ?? max) - 0.6, bis: (bei(1) ?? max) + 0.6, zone: "meister" },
-        ]
-      : [
-          ...(ctx.mitPlayoff ? [{ von: mitte(ctx.grenzen.aufstiegChanceBis, ctx.grenzen.aufstiegChanceBis + 1), bis: mitte(ctx.grenzen.aufstiegBis, ctx.grenzen.aufstiegBis + 1), zone: "relauf" as const }] : []),
-          { von: mitte(ctx.grenzen.aufstiegBis, ctx.grenzen.aufstiegBis + 1), bis: max, zone: "auf" },
-        ];
-  const schritt = max - min > 60 ? 10 : 5;
-  const striche: number[] = [];
-  for (let p = Math.ceil(min / schritt) * schritt; p <= max; p += schritt) striche.push(p);
-  const links = (p: number) => `calc(${WAPPEN_EM / 2}em + (100% - ${WAPPEN_EM}em) * ${anteil(p).toFixed(4)})`;
-
-  return (
-    <section className="bl-tafel ssn-rennen" data-testid="ssn-rennen">
-      {kopf}
-      <div className="ssn-leiste" style={{ "--etagen": etagen } as CSSProperties}>
-        {marken.map(({ t, etage }) => (
-          <Tz
-            key={t.id}
-            className={`ssn-lo${t.zone ? ` ssn-z-${t.zone}` : ""}${t.zeile.isSelected ? " mein" : ""}${t.id === wahlId ? " wahl" : ""}`}
-            style={{ left: `calc((100% - ${WAPPEN_EM}em) * ${anteil(t.punkte!).toFixed(4)})`, "--e": etage } as CSSProperties}
-            onClick={() => ctx.waehle(t.id)}
-            inhalt={<TipInhalt titel={`${t.platz}. ${t.zeile.teamName}`} zeilen={[{ l: "Punkte", w: zahl(t.punkte) }, { l: "Zum Tabellenführer", w: t.abstand ? `−${zahl(t.abstand)}` : "–" }, ...(t.zone ? [{ l: ZONEN_NAME[t.zone], w: "Stand heute" }] : [])]} />}
-          >
-            <TeamWappen team={t} />
-          </Tz>
-        ))}
-        <div className="ssn-achse">
-          {zonen.map((z) =>
-            z.von != null && z.bis != null ? <i key={z.zone} className={`ssn-z-${z.zone}`} style={{ left: links(z.von), width: `calc(${links(z.bis)} - ${links(z.von)})` }} title={ZONEN_NAME[z.zone]} /> : null,
-          )}
-        </div>
-        {striche.map((p) => (
-          <span key={p} className="ssn-strich" style={{ left: links(p) }}>{p}</span>
-        ))}
-      </div>
-    </section>
-  );
-}
+import { platzRaenge, type Paarung } from "@/lib/season/saisonstand-liga-modell";
 
 /* ------------------------------------------------------------------ Nächster Spieltag ------------------------------------------------------------------ */
 
@@ -141,7 +48,7 @@ export function Spieltag({ ctx, paarungen, wahlId }: { ctx: SaisonKontext; paaru
 /* ------------------------------------------------------------------ Gewähltes Team ------------------------------------------------------------------ */
 
 /** So viele offene Spieltage zeigt das Restprogramm als Karten; der Rest steht im Hover. */
-const KARTEN = 7;
+const KARTEN = 10;
 
 export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: SaisonKontext; team: Team; duellSatz: string | null; strafe?: FormkartenStrafe | null }) {
   const { modell, liga, linie, gespielt } = ctx;
@@ -235,14 +142,14 @@ export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: Saison
           </Tz>
         ) : null}
       </div>
-      <div className="ssn-rp">
+      <div className="ssn-rp" style={{ "--rp": Math.max(1, Math.min(KARTEN, team.rest.length)) } as CSSProperties}>
         {team.rest.slice(0, KARTEN).map((r) => {
           const g = modell.nachId.get(r.gegnerId);
           if (!g) return null;
           const disziplinen = ctx.plan.get(r.st)?.disziplinen ?? [];
           return (
             <Tz key={r.st} className={`ssn-rpk${r.st === ctx.naechster?.nr ? " als" : ""}`} inhalt={<SpielTip ctx={ctx} a={team} b={g} nr={r.st} />} onClick={() => ctx.waehle(g.id)} ausrichtung="rechts">
-              <span className="ssn-stnr">Spieltag {r.st}</span>
+              <span className="ssn-stnr"><span className="lang">Spieltag </span><span className="kurz">ST </span>{r.st}</span>
               <TeamWappen team={g} />
               <RangKaestchen rang={gegnerRang(g.id)} groesse={n} />
               <span className="ssn-dz">
