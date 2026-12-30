@@ -533,7 +533,7 @@
     const ruhigGross=r.ruhe&&ispyErfolg&&r.stufe===3;
     // GEMEINSAM (I2): kein grosses Tresor-Band, es verdeckt die gemeinsamen Raetsel; Schild an der Figur und Kamera zeigen es.
     const ispyBig=!r.gemeinsam&&((r.ruhe?ruhigGross:versuchBig)||fuehrungswechsel);
-    if(!r.arbeit)feed(u.side,ispyTickerZeile(u,r)+fallakteAnhang,ispyBig,undefined,
+    if(!r.arbeit)feed(u.side,isiRaumText(u.side,r,ispyTickerZeile(u,r))+fallakteAnhang,ispyBig,undefined,
       ispyBig?((r.ruhe?ruhigGross:versuchBig)?"tresor":"fuehrungswechsel"):undefined,undefined,undefined,
       // KNACK-MOTOR V2 (17.11.): Notizen und Akten werden jetzt fast jeden Zug geknackt (der
       // Balken laeuft ueber mehrere Zuege, der Ueberschuss traegt weiter) -- sie stehen nur
@@ -544,7 +544,7 @@
         ||(r.schubs&&r.schubs.rolle==="taeter"&&(r.schubs.ausgang==="treffer"||r.schubs.ausgang==="foul"))
         ?undefined:"routine",
       // RUHIG: im Band oben nur der Kern; Zuschlag und Grund stehen schon an der Figur.
-      r.ruhe&&ispyBig?u.n+" knackt den Tresor: +"+r.punkte:undefined);
+      r.ruhe&&ispyBig?isiRaumText(u.side,r,u.n+" knackt den Tresor: +"+r.punkte):undefined);
     // AM ENDE DER ENTHUELLUNG (Konzept: "am Ende blendet der Ticker [...] ein"): die
     // generische Enthuellungs-Warteschlange (s. Kopfkommentar bei BUEHNE_ART["i-spy"])
     // hat hier ihren letzten Eintrag ausgegeben -- `buehneZeiger` wurde bereits oben

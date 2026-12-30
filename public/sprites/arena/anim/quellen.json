@@ -31,5 +31,14 @@
   "generationen": 1.0,
   "startbild": "fund_siegel.png",
   "prompt": "the magic seal pulses and glows, its rings turn slowly and sparks drift upward, the frame stays still"
+ },
+ "mimic.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "I Spy Ruinengarten: Mimic beim Fehlgriff",
+  "groesse": "96x80",
+  "bilder": 14,
+  "datum": "2026-12-16",
+  "startbild": "anim-assets/mimic (16.12.)"
  }
 }
