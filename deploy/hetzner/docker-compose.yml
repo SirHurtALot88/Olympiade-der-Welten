@@ -246,6 +246,8 @@ services:
       # neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "aus" = Rueckweg (neue Saisons nur Standard);
       # "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Standard; gebuchte Spieltage behalten ihr Format).
       OLY_FORMAT_VARIANTEN: ${OLY_FORMAT_VARIANTEN:-}
+      # Stillgelegtes Hantel-Duell (Gewichtheben, Chris 30.12.): leer = wird nicht gezogen, ungespielte Spieltage wechseln auf "Die Schicht". "an" = Rueckweg.
+      OLY_GEWICHTHEBEN_HANTEL: ${OLY_GEWICHTHEBEN_HANTEL:-}
       # Zeitfahren-Streckentyp (14.12., docs/design/zeitfahren-streckentypen-14-12.md): leer = Flach/Bergig/Kopfstein/Dirt werden je Spiel gezogen,
       # "alt" = Rueckweg (neue Saisons nur die Klassik-Strecke), "aus-sofort" = Notbremse (auch schon gezogene Spiele zeigen die Klassik-Strecke).
       OLY_ZEITFAHREN_TYP: ${OLY_ZEITFAHREN_TYP:-}
