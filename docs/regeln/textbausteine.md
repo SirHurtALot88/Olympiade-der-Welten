@@ -13,7 +13,7 @@ und dann doch wieder funktionieren.“ Und: „Dann könntest du auch ähnliche 
   Die Reaktion des Spielers steht erst nach der Wahl da und gilt erst dann als gelesen.
 - **Übergänge:** ein Baustein-Typ sagt genau eine Sache (z. B. Zahlen nur im Anliegen), damit jede Kombination passt. Jede neue Briefart
   bekommt einen Test, der alle Lagen durchrechnet (`tests/textbausteine.test.ts`).
-- Gebaut: S91 „Spieler will reden“ (`lib/ereignisse/beschwerde-texte*.ts`), Marketing-Quittung (`lib/marketing/aktions-texte*.ts`).
+- Gebaut: S91 „Spieler will reden“ (`lib/ereignisse/beschwerde-texte*.ts`), B01 Kabinenbrief nach Bestechung (`bestechung-texte*.ts`, `bestechung.md`), Marketing-Quittung (`lib/marketing/aktions-texte*.ts`).
   L24 „Die Besten der Halbserie“ (`halbserie-texte*.ts`), S36 „Hol meinen Freund“ (`freund-texte*.ts`) und häufige Kurzmeldungen
   (`lib/text/kurzmeldungen-daten.ts`): diese werden bei jedem Aufbau neu gebildet, die Meldungs-Kennung wählt die Fassung (kein Gedächtnis).
   Noch nur eine Fassung: Angebots- und Verhandlungstexte, Vertrags-, Kredit- und Vorstandsziel-Meldungen, Müdigkeits- und Scout-Funde-

@@ -39,7 +39,7 @@ describe("bestechung: Stempel und Rueckweg", () => {
 
   it("neues Spiel: Stempel ab Saisonbeginn, idempotent", () => {
     const gs = stempleBestechung(spielstand());
-    expect(gs.seasonState.bestechung).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
+    expect(gs.seasonState.bestechungBrief).toEqual({ seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] });
     expect(stempleBestechung(gs)).toBe(gs);
   });
 
