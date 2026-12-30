@@ -124,6 +124,24 @@
     }catch(e){ /* Leinwand gesperrt oder noch nichts geladen: alter Anker */ }
     return null;
   }
+  // Scheitel: oberste deckende Zeile relativ zum Zeichenanker, wie sciSohle (fuer das Werte-Schild, 45-18).
+  const sciScheitel=new Map();
+  function sciKopf(u,k8){
+    const key=u.n+"|"+k8+"|"+(pixelFigurBereit(u.n)?1:0); let t=sciScheitel.get(key);
+    if(t===undefined){
+      t=null;
+      try{
+        const n=192, c=document.createElement("canvas"); c.width=n; c.height=n;
+        const g=c.getContext("2d",{willReadFrequently:true}), jubel=u.vizJubel; u.vizJubel=false;
+        try{ zeichneSpriteKoerper(g,u,96,120,false); } finally{ u.vizJubel=jubel; }
+        const d=g.getImageData(0,0,n,n).data;
+        for(let y=0;y<n&&t==null;y++){ let z=0; for(let x=60;x<132;x++)if(d[(y*n+x)*4+3]>200)z++; if(z>=3)t=y-120; }
+      }catch(e){}
+      sciScheitel.set(key,t);
+    }
+    const sohle=sciSohle(u,k8), anker=sohle==null?-19:1-sohle;
+    return (anker+(t==null?-50:t))*SCI.FIG*sciMass(u);
+  }
   // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
   function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
@@ -531,12 +549,11 @@
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const h=o||ende?null:wsiHaltung(wsi,u,q,mitte);
-        const x=q[0]+(o?o.dx||0:h?h.dx:zittern), y=q[1]+(o?o.dy||0:h?h.dy:0);
-        const pose=(o&&o.pose)||(h&&h.pose);
-        if(pose)schDsFigur(u,x,y,k8,farben[seite],pose,o&&o.pose?o.prog:h.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite)||!!(h&&h.jubel));
+        const h=!o&&!ende&&wsi&&wsi.u===u?wsiKippe(wsi,seite===0?1:-1):null;
+        const x=q[0]+(o?o.dx||0:h?0:zittern), y=q[1]+(o?o.dy||0:0);
+        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else wsiGekippt(h,x,y,()=>sciFigur(u,x,y,k8,farben[seite],jubel(seite)));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(h)wsiOrt=[x,y-122];
+        else if(h){ const hy=sciKopf(u,k8)*h.sy; wsiOrt=[x+h.dx-hy*Math.sin(h.a),y+h.dy+hy*Math.cos(h.a)]; }
         else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
@@ -566,7 +583,7 @@
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        wsiOrt=[q[0],y+24];
+        wsiOrt=[q[0],q[1]+sciKopf(gross.u,s?3:0)];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
@@ -605,7 +622,7 @@
     schDsKopf(szene,F,farben);
     // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
     const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
-    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,Math.max(1.1,Math.min(1.5,z*0.75)),{l:8,r:fiImHud()?W-8:W-230,o:Math.max(64,F.o+40),u:F.u-SCI.TAFEL_H-6}); }
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:F.l,r:F.r,o:F.o,u:F.u-SCI.TAFEL_H-6},wsiSperren()); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};

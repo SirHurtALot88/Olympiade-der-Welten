@@ -36,25 +36,49 @@
     wsiSt.gesagt.add(best.u.id+"|"+best.satz); wsiSt.akt={...best, t0:buehneT+(best.spaeter||0), q:0}; wsiSt.zahl[best.attr]=(wsiSt.zahl[best.attr]||0)+1;
     wsiSt.frei=buehneT+(best.spaeter||0)+WSI.dauerS+WSI.pauseS;
   }
-  // Schild in Bildschirm-Pixeln: (x, y) ist der Punkt ueber dem Kopf. Es bleibt immer ganz in `F` {l,r,o,u}; waere oben kein Platz,
-  // rueckt es neben die Figur. Oben der Wert, darunter ein kurzer Satz.
-  function wsiSchild(x,y,m,mass,F){
-    const k=mass||1, rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr];
+  // Zonen, in die kein Schild ragt: Spielstand mit Uhr oben Mitte, die Teamkarten oben links und rechts.
+  const wsiSperren=()=>[{x:W/2-190,y:0,w:380,h:96},{x:0,y:0,w:250,h:86},{x:W-250,y:0,w:250,h:86}];
+  // DAS SCHILD (Regeln: docs/regeln/werte-sichtbar.md), in Bildschirm-Pixeln. (ax, ay) = Scheitel der Figur, zu der es gehoert.
+  // Oben "✓/✗ WERT", darunter "Name: Satz"; ein Zeiger fuehrt bis an den Kopf. Plaetze in dieser Reihenfolge: ueber dem Kopf,
+  // rechts, links daneben, darunter. Genommen wird der erste, der ganz in `F` {l,r,o,u} liegt und keine Sperrzone {x,y,w,h}
+  // (Spielstand, Tafeln, Zahlen) beruehrt.
+  function wsiSchild(ax,ay,m,k,F,sperr,breit){
+    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr], text=String(m.u.n||"?")+": "+m.satz;
+    const gross="800 "+19*k+"px 'Barlow Condensed',sans-serif", klein="700 "+16*k+"px 'Barlow Condensed',sans-serif";
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; const w1=ctx.measureText(kopf).width;
-    ctx.font="700 "+14*k+"px 'Barlow Condensed',sans-serif"; const w=Math.max(w1,ctx.measureText(m.satz).width)+18*k, h=38*k;
-    const seitlich=y-h<F.o, x0=x;
-    if(seitlich){ x+=(x<(F.l+F.r)/2?1:-1)*(w/2+30*k); y=Math.max(F.o+h,y+h); }
-    x=Math.max(F.l+w/2+2,Math.min(F.r-w/2-2,x)); y=Math.max(F.o+h,Math.min(F.u,y));
-    ctx.fillStyle="rgba(10,13,20,.94)"; ctx.fillRect(x-w/2,y-h,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x-w/2,y-h,w,h);
-    // Pfeil zur Figur: unten, oder an der Seite, wenn das Schild neben ihr steht.
-    ctx.fillStyle=rand; ctx.beginPath();
-    if(seitlich){ const s=x0<x?-1:1, kx=x+s*w/2; ctx.moveTo(kx,y-h/2-6*k); ctx.lineTo(kx+s*9*k,y-h/2); ctx.lineTo(kx,y-h/2+6*k); }
-    else { ctx.moveTo(x-6*k,y); ctx.lineTo(x,y+8*k); ctx.lineTo(x+6*k,y); }
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle="#f2efe6"; ctx.fillText(m.satz,x,y-11*k);
-    ctx.font="800 "+17*k+"px 'Barlow Condensed',sans-serif"; ctx.fillStyle=rand; ctx.fillText(kopf,x,y-28*k);
+    ctx.font=gross; const w1=ctx.measureText(kopf).width;
+    ctx.font=klein; const w=Math.max(w1,ctx.measureText(text).width)+20*k, h=44*k;
+    const s2=Math.max(34*k,(breit||0)+14*k);   // neben der Figur: an ihrer Breite vorbei, sonst deckt das Schild sie zu
+    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
+    const frei=([x,y])=>x>=F.l&&x+w<=F.r&&y>=F.o&&y+h<=F.u&&!(sperr||[]).some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y);
+    let o=orte.find(frei);
+    if(!o)o=[Math.max(F.l,Math.min(F.r-w,ax-w/2)),Math.max(F.o,Math.min(F.u-h,ay-h-18*k))];
+    const x=o[0], y=o[1];
+    // Zeiger: vom Rand des Schilds bis an den Scheitel
+    const px=Math.max(x+8*k,Math.min(x+w-8*k,ax)), py=Math.max(y,Math.min(y+h,ay)), tx=ax, ty=ay+2*k;
+    ctx.lineCap="round"; ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=6*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.strokeStyle=rand; ctx.lineWidth=3*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.fillStyle=rand; ctx.beginPath(); ctx.arc(tx,ty,4.5*k,0,6.2832); ctx.fill();
+    ctx.fillStyle="rgba(10,13,20,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x,y,w,h);
+    ctx.font=gross; ctx.fillStyle=rand; ctx.fillText(kopf,x+w/2,y+13*k);
+    ctx.font=klein; ctx.fillStyle="#f2efe6"; ctx.fillText(text,x+w/2,y+31*k);
     ctx.restore();
+  }
+
+  // HALTUNG (nur aus vorhandenen Bildern): die ganze Figur kippt um ihre Fuesse. `vor` = Richtung zum Tisch (+1 rechts, -1 links).
+  // Gelungen: beugt sich vor und federt (Charisma: huepft). Misslungen: sackt zurueck und wird kleiner; Nerven (Wille, Geschick,
+  // Charisma) zittern und schuetteln sich sichtbar.
+  function wsiKippe(m,vor){
+    const q=m.q, e=Math.max(0,Math.min(1,q/0.3,(WSI.dauerS-q)/0.3));
+    const nerv=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
+    if(m.gut)return {a:vor*0.24*e, sy:1, dx:0, dy:-Math.abs(Math.sin(q*7))*(m.attr==="charisma"?12:4)*e};
+    if(nerv)return {a:Math.sin(q*24)*0.16*e, sy:1-0.06*e, dx:Math.sin(q*41)*4*e, dy:0};
+    return {a:-vor*0.26*e, sy:1-0.14*e, dx:0, dy:3*e};
+  }
+  // Zeichnet `bild()` mit der Kippe um den Fusspunkt (fx, fy).
+  function wsiGekippt(t,fx,fy,bild){
+    if(!t){ bild(); return; }
+    ctx.save(); ctx.translate(fx+t.dx,fy+t.dy); ctx.rotate(t.a); ctx.scale(1,t.sy); ctx.translate(-fx,-fy); bild(); ctx.restore();
   }
 
   // ---------------- Speed-Schach: was der letzte enthuellte Zug von `u` ueber einen Wert erzaehlt ----------------
@@ -101,14 +125,5 @@
     if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
     const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
     return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
-  }
-  // Haltung zur Aussage: Versatz der sitzenden Figur (zum Brett `zu` vor, sonst zurueck/zittern).
-  function wsiHaltung(m,u,q,mitte){
-    if(!m||m.u!==u)return null;
-    const e=Math.min(1,m.q/0.35,(WSI.dauerS-m.q)/0.35), dx=mitte[0]-q[0], dy=mitte[1]-q[1], l=Math.hypot(dx,dy)||1;
-    const zittern=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
-    const vor=m.gut?(m.attr==="charisma"?0:16):(zittern?0:-13);
-    return {dx:dx/l*vor*e+(zittern?Math.sin(buehneT*38)*3.4*e:0), dy:dy/l*vor*e*(u.side===1?0.3:1)+(m.gut||zittern?0:6*e),
-      jubel:m.gut&&m.attr==="charisma", pose:!m.gut&&m.attr==="dexterity"&&m.q<0.9?"treffer":null, prog:m.q};
   }
   // </hash-aus>
