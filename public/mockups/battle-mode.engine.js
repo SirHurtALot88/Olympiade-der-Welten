@@ -74631,7 +74631,8 @@ function hypot(...werte) {
   }
   function tkSpiel(teile,was){
     try{
-      if(!klMoeglich()||document.hidden||!running)return;
+      // Kein `running`: der Vier-Ecken-Kampf (Mini-DM) hat eine eigene Uhr. Aufgerufen wird nur aus laufenden Szenen.
+      if(!klMoeglich()||document.hidden)return;
       const jetzt=jetztMs()/1000;
       for(const t of teile){
         // Gegen Dauerfeuer: derselbe Klang hoechstens alle 70 ms, zusammen hoechstens 8 gleichzeitig.
