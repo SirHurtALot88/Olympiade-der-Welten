@@ -48,6 +48,7 @@ import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { takeshiKursFuer } from "@/lib/resolve/takeshi-kurs";
 import { DAUER_DISZIPLINEN, dauerRegelFuer, istDauerDisziplin, istDauerNeu2Disziplin } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingRouteFuer } from "@/lib/resolve/climbing-route";
+import { climbingMauersturmUmschlag } from "@/lib/resolve/climbing-mauersturm";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { istSpielzeitDisziplin, spielzeitRegelFuer } from "@/lib/resolve/spielzeit-regel";
 import { basketballFormatFuer } from "@/lib/resolve/basketball-regel";
@@ -256,6 +257,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "time-trial" ? zeitfahrenEchteKarteUmschlag(input.gameState, input.matchdayId) : {}),
       // CLIMBING-ROUTE (30.11., lib/resolve/climbing-route.ts): nur fuer Climbing; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "climbing" ? { climbingRoute: climbingRouteFuer(input.gameState, input.matchdayId) } : {}),
+      // MAUERSTURM (30.12.): nur wenn die Regel gilt; sonst bleibt der Hash unveraendert.
+      ...(input.disciplineId === "climbing" ? climbingMauersturmUmschlag(input.gameState, input.matchdayId) : {}),
       // TAKESHI-KURS (29.11., lib/resolve/takeshi-kurs.ts): nur fuer Takeshi; jede andere Disziplin behaelt ihren Hash.
       ...(input.disciplineId === "takeshis-castle" ? { takeshiKurs: takeshiKursFuer(input.gameState, input.matchdayId) } : {}),
       // TAKESHI-POOL (18.12., lib/resolve/takeshi-pool.ts): nur fuer Takeshi und nur unter "pool" -- ein Vorlauf des heutigen Takeshi behaelt seinen Hash.

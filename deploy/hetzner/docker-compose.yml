@@ -773,6 +773,7 @@ services:
       OLY_MORAL_LEISTUNG: ${OLY_MORAL_LEISTUNG:-}
       # platz-leistung (lib/resolve/platz-leistung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_PLATZ_LEISTUNG: ${OLY_PLATZ_LEISTUNG:-}
+      OLY_CLIMBING_MAUERSTURM: ${OLY_CLIMBING_MAUERSTURM:-}
       # ki-verkauf-leistung (lib/resolve/ki-verkauf-leistung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_VERKAUF_LEISTUNG: ${OLY_KI_VERKAUF_LEISTUNG:-}
       # startplatz-liga (lib/resolve/startplatz-liga.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

@@ -248,6 +248,7 @@ import { auslandAufAbstiegFuer } from "@/lib/resolve/ausland-auf-abstieg";
 import { sponsorMixFuer } from "@/lib/resolve/sponsor-mix";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
+import { climbingMauersturmFuer } from "@/lib/resolve/climbing-mauersturm";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
 import { schiriNachsichtFuer } from "@/lib/resolve/schiri-nachsicht";
 import { kartenStrafenFuer } from "@/lib/resolve/karten-strafen";
@@ -510,6 +511,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),

@@ -69947,6 +69947,7 @@ function hypot(...werte) {
         if(!!a.aktiv!==!!b.aktiv)return a.aktiv?-1:1;
         return (a.bein??0)-(b.bein??0);
       }
+      if(bahnMauersturmAktiv)return msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
       const fa=a.fertig!=null, fb=b.fertig!=null;
       if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
@@ -70142,6 +70143,7 @@ function hypot(...werte) {
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
     // auf eine Nachkommastelle wie angezeigt), Platz 1 gegen Platz 1 usw.; Kopf, Banner und Buchung (spieleBahn) lesen das.
     if((BA().wertung==="rang"||BA().wertung==="zeit")&&wmAnders(bahnDisc))return wmBahnStand();
+    if(bahnMauersturmAktiv)return msTeamstand();   // Teamstand = Summe der Hoehenmeter
     if(BA().wertung==="rang"){
       const w=bahnRangliste();
       // BANNERZUSATZ (Punkt 17, 30.09.): NUR fuer den Sieger-Banner-Text unten in
@@ -86598,6 +86600,7 @@ function hypot(...werte) {
   // reicht das gebuchte Format des Spieltags im Kader-Umschlag herein (`formatByDisciplineId.climbing`,
   // gesetzt von Host, Chromium- und Node-Runner aus demselben Saison-Stempel, lib/resolve/climbing-format.ts)
   // -- ein schon gewerteter Spieltag mit dem alten Format bleibt so auch in der Wiedergabe "standard".
+  // "mauersturm" (30.12., 64-11): nur die Rechnung, im Spiel nur ueber den Kader-Umschlag, sobald die Buehne gebaut ist.
   // `climbingFormatExplizit`: true, sobald jemand das Format AUSDRUECKLICH setzt (startFlags/bahnFlags);
   // dann gilt es vor dem Umschlag (Messskripte, Fingerabdruck, Format-Chips der Testansicht).
   const BAHN_FLAGS={spurtFormat:"klassisch", hyroxAnsicht:"halle", spurtFormatExplizit:false, climbingFormat:"canyon", climbingFormatExplizit:false};
@@ -86608,7 +86611,7 @@ function hypot(...werte) {
     }
     if(startFlags&&typeof startFlags==="object"&&(startFlags.hyroxAnsicht==="bahn"||startFlags.hyroxAnsicht==="halle"))
       BAHN_FLAGS.hyroxAnsicht=startFlags.hyroxAnsicht;
-    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"))
+    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"||startFlags.climbingFormat==="mauersturm"))
       { BAHN_FLAGS.climbingFormat=startFlags.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
   }catch(e){}
   const BAHN_ART={
@@ -88186,6 +88189,7 @@ function hypot(...werte) {
   // BAHN_FLAGS.climbingFormat==="canyon" gebauten Climbing-Rennens true. `CANYON` haelt den ganzen
   // Format-Zustand (Kletterer-Zustand je Laeufer-id, Seilschaften, Ereignisse), s. baueCanyon().
   let bahnCanyonAktiv=false, CANYON=null;
+  let bahnMauersturmAktiv=false, MS=null;   // Climbing-Format Mauersturm (64-11)
   // CLIMBING-ROUTE (30.11., docs/design/climbing-lange-route-30-11.md): true, wenn das Canyon-Rennen auf der langen Route (drei Gebiete) laeuft.
   let bahnCanyonLang=false;
   // HALLENRUNDE (Hallenrunde-PR, Design-Dokument Abschnitt 6/7.2): die Wegtabelle der
@@ -89549,6 +89553,8 @@ function hypot(...werte) {
   // "canyon". Host, Chromium-Runner und Node-Motor reichen denselben Umschlag herein: gezeigt = gebucht.
   function climbingFormatWaehlen(){
     if(BAHN_FLAGS.climbingFormatExplizit)return BAHN_FLAGS.climbingFormat;
+    // MAUERSTURM (30.12.): eigenes Umschlag-Feld; die App setzt es erst, wenn die Buehne gebaut ist (lib/resolve/climbing-mauersturm.ts).
+    if(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbingMauersturm==="neu")return "mauersturm";
     const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.climbing;
     return (f==="standard"||f==="canyon")?f:BAHN_FLAGS.climbingFormat;
   }
@@ -89693,7 +89699,7 @@ function hypot(...werte) {
   const tkKursF=()=>BA().kursF||1;
   // Breite der Welt des Takeshi-Kurses (Kurs weit: 2,2 W; sonst W) -- Kamera-Klemme, Boden und Boden-Cache lesen sie.
   const tkWeltW=()=>W*(BA().weltF||1);
-  const bahnMaxT=()=>(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle")?tkLive.dauer+10:90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
+  const bahnMaxT=()=>bahnMauersturmAktiv?200:(typeof tkLive!=="undefined"&&tkLive&&bahnDisc==="takeshis-castle")?tkLive.dauer+10:90*tkKursF()*(bahnCanyonLang?4:1)*zfRfEtappenN();   // Zeitfahren-Rundfahrt: drei Rennen hintereinander (sonst Faktor 1)
   function bauSpurt(saat){
     // TAKESHI-KURS (29.11., s. TK_KURS_KONSTANTE): VOR dem ersten BA() dieses Rennens (Kurswahl, Stationen, Route lesen es schon).
     bahnTkKurs=bahnDisc==="takeshis-castle"?takeshiKursWaehlen():TK_KURS_KONSTANTE.alt;
@@ -90080,6 +90086,10 @@ function hypot(...werte) {
     bahnCanyonLang=bahnCanyonAktiv&&canyonRouteWaehlen()==="lang";
     CANYON=null;
     if(bahnCanyonAktiv)baueCanyon();
+    // CLIMBING-FORMAT "MAUERSTURM" (30.12., 64-11): nur Rechnung.
+    bahnMauersturmAktiv=!!(art.climbing&&climbingFormatWaehlen()==="mauersturm");
+    MS=null;
+    if(bahnMauersturmAktiv)baueMauersturm();
   }
 
   // Wie schnell einer GERADE laeuft. Antritt traegt die ersten Sekunden, danach uebernimmt
@@ -93001,6 +93011,420 @@ function hypot(...werte) {
     return {szenen:D.log.map(s=>({art:s.art, t:+s.t0.toFixed(2), a:s.a, b:s.b, titel:s.titel, zeile:s.zeile, ergebnis:s.ergebnis, karte:s.karte, ausgang:s.ausgang})),
       karten:D.d.karten.map(k=>({...k})), verhindert:D.d.verhindert.length};
   }
+  // ==================== CLIMBING: MAUERSTURM (Rechnung) ====================
+  // Format "Mauersturm" (30.12., docs/design/climbing-format-30-12.md Fassung 1, docs/regeln/abnahme-arena.md "Mauersturm").
+  // Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“ und „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“.
+  // NUR RECHNUNG: keine Buehne, keine Bilder, keine Zurufe, kein Charakter. Eine Seilschaft klettert die Burgmauer, die Gegner stehen
+  // oben und werfen, danach wird getauscht. Es zaehlt die Hoehe am Ende des Durchgangs. Im Spiel AUS, bis die Buehne gebaut ist
+  // (Konstante MAUERSTURM_BUEHNE_GEBAUT in lib/resolve/climbing-mauersturm.ts); Tests und Messung: __arena.bahnFlags({climbingFormat:"mauersturm"}).
+  //
+  // WERTUNG in derselben Form wie jede Bahn: u.pos/u.hoch = Endhoehe/H, u.fertig = Zeit im eigenen Durchgang (nur oben angekommen),
+  // Rangpunkte aus bahnRangliste() (Reihenfolge msWert), Teamstand = Summe der Hoehenmeter (msTeamstand).
+  //
+  // FAIRNESS: ein Kraftvorrat je Kletterer, aber VOR dem Spiel geteilt (Anteil `wurfAnteil` fuers Werfen, Rest fuer die Wand). So ist es
+  // gleich, ob man erst klettert oder erst wirft (bei einem Seil wuerde sonst Heim frisch klettern und Gast erst nach dem Werfen).
+  //
+  // PROTOKOLL (fuer die spaetere Buehne und den Test): jeder Eintrag {t, phase, art, a, z, ax, ay, zx, zy, abstand}; a = Akteur (id),
+  // z = Ziel (id), Orte in Metern (x quer, y Hoehe), abstand = Abstand, der den Kontakt erlaubt hat. Kontakte nur bei echter Naehe.
+  const MS_P_STANDARD={
+    hoehe:12, absaetze:[4,8], dauer:25, pause:1.5,          // Wand in m, Durchgang hoechstens 25 s
+    seil:3,                                                  // hoechstens 3 m zwischen zwei Kletterern am Seil
+    spur:0.8,                                                // Quer-Abstand der Kletterlinien in m
+    leiter:[8.6,11.4],                                       // hier steht man auf der Leiter (reicht bis an die Mauerkrone)
+    // Griffe je Sekunde: m/s = sockel + spanne * Mix/100
+    tempoSockel:-0.4, tempoSpanne:1.45, tempoMin:0.06,     // steil: die Besseren sollen meistens gewinnen (Rangtreue)
+    tempoMix:{stamina:.26, determination:.16, speed:.12, dexterity:.12, health:.10, power:.08, awareness:.08, will:.08},
+    // Kraft: Vorrat = basis + Mix*spanne; Verbrauch je Meter = zehr * (1,45 - 0,9 * Griff/100)
+    kraftBasis:14, kraftSpanne:1.0, kraftMix:{stamina:.55, determination:.12, health:.12, will:.10, power:.11},
+    zehr:8, griffMix:{stamina:.35, will:.25, power:.20, dexterity:.20},
+    wurfAnteil:0.2,
+    muedeAb:0.3, muedeBoden:0.20, muedeSpanne:0.85,          // unter 30 % Kraft: Tempo * (boden + spanne * Determination/100)
+    rastRate:8, rastMax:3.5,
+    // Verteidiger
+    nachladen:7, nachladenSpeed:2.6, ersterWurf:[0.8,2.6], wurfKraft:7, muedeWurf:0.35,
+    stein:{flug:1.2, radius:0.6}, oel:{flug:1.8, radius:0.8, dauer:2, anteil:0.22},
+    zielFehler:1.5, ausweichBasis:0.05, ausweichWeg:0.9, lauf:2.0,
+    trefferPause:0.12, trefferPauseHealth:0.5, trefferKraft:1.5, trefferKraftHealth:7,
+    kopf:0.006,                                              // Stein am Kopf (mal 1,3 - Health/100)
+    leiterPause:0.9, leiterKraft:5, leiterReichweite:1.0,
+    // Fehlgriff je gewonnenem Meter
+    rutschBasis:0.05, rutschDex:0.047, rutschMuede:0.04, rutschOel:0.09,
+    haltBasis:0.7, haltPower:0.6, pendelPause:1.4, haltKraft:6,
+    // Seil: Vorderer zieht (kostet Kraft) oder wartet
+    zugAb:0.35, zugRate:0.10, zugPower:0.22, zugKraft:3.5,
+    // Seil kappen (verboten): nur mit der Hand am obersten Haken (Armlaenge)
+    armLaenge:0.8, kappenChance:0.006, schiriSieht:0.5, kappenStrafe:2,
+    // Solo-Wert: Hoehe + Restzeit + gezogene Meter + gehaltene Stuerze + verhinderte Meter gegenueber dem Schnitt
+    wertRest:0.08, wertZug:0.6, wertHalt:0.25, wertAbwehr:0.03
+  };
+  let MS_P=JSON.parse(JSON.stringify(MS_P_STANDARD));
+  let msLetzteMessung=null;   // Messwerte des zuletzt beendeten Spiels (nur Mess-/Testzugriff)
+
+  const msGruppen=(n)=>({1:[1],2:[2],3:[3],4:[2,2],5:[3,2],6:[3,3]})[n]||canyonSeilGroessen(n);
+  function msTeile(liste,groessen){ const out=[]; let i=0; for(const g of groessen){ out.push(liste.slice(i,i+g)); i+=g; } return out; }
+  const msMix=(a,mix)=>{ let s=0; for(const k in mix)s+=mix[k]*a[k]; return s; };
+  const msDist=(x1,y1,x2,y2)=>Math.hypot(x1-x2,y1-y2);
+  const msRund=(x)=>Math.round(x*1000)/1000;
+
+  // Durchgangsplan: abwechselnd Heim und Gast, je Seil einmal. Verteidiger sind die Seile der anderen Seite in umgekehrter Reihenfolge
+  // (Tabelle im Entwurf); haben die Seiten verschieden viele Seile, wird die verteidigende Seite neu aufgeteilt -- jeder genau einmal.
+  function msPlan(seile,reihen){
+    const phasen=[], seiten=[0,1];
+    const abwehr=seiten.map(s=>{
+      const gegner=1-s, n=seile[s].length;
+      if(!n)return [];
+      if(seile[gegner].length===n)return [...seile[gegner]].reverse();
+      const r=reihen[gegner], basis=Math.floor(r.length/n), rest=r.length%n;
+      return msTeile(r,Array.from({length:n},(_,i)=>basis+(i<rest?1:0))).reverse();
+    });
+    for(let i=0;i<Math.max(seile[0].length,seile[1].length);i++)
+      for(const s of seiten)if(seile[s][i])phasen.push({seite:s, seil:i, kletterer:seile[s][i], verteidiger:abwehr[s][i]||[]});
+    return phasen;
+  }
+
+  function baueMauersturm(){
+    const P=MS_P;
+    msLetzteMessung=null;
+    const A=new Map();
+    for(const u of LAEUFER){
+      const roh=zfKoAttr.get(u)||{};
+      const a={};
+      for(const k of ["stamina","determination","speed","dexterity","health","power","awareness","will"])a[k]=Math.max(1,Math.min(100,roh[k]??50));
+      const vorrat=P.kraftBasis+msMix(a,P.kraftMix)*P.kraftSpanne;
+      A.set(u.id,{u, id:u.id, a, voll:vorrat*(1-P.wurfAnteil), kraft:vorrat*(1-P.wurfAnteil), wurf:vorrat*P.wurfAnteil,
+        x:0, spur:0, y:0, pause:0, oel:0, weich:null, rast:0, rasten:{}, seil:null, seilNr:0, ab:false, verletzt:false, oben:null,
+        naechsterGriff:1, ende:null, rutschKonto:rr(), weichKonto:0.5, gezogen:0, gehalten:0, verhindert:0, strafe:0, kletterZeit:0, lad:0, hand:0, rot:false});
+      u.pos=0; u.hoch=0; u.fertig=null; u.startT=0;
+    }
+    const reihen=[0,1].map(s=>canyonSlotReihe(LAEUFER.filter(u=>u.seite===s)).map(u=>A.get(u.id)));
+    const seile=reihen.map(r=>r.length?msTeile(r,msGruppen(r.length)):[]);
+    seile.forEach((liste)=>liste.forEach((S,i)=>S.forEach((k,j)=>{ k.seilNr=i+1; k.spur=j*P.spur; k.x=k.spur; })));
+    MS={A, phasen:msPlan(seile,reihen), pi:0, t:0, pause:0, laufend:null, protokoll:[], seilMax:0, ziel:0, dauern:[]};
+    msPhaseStarten();
+  }
+
+  function msNotiere(art,von,nach,abstand,extra){
+    const e={t:msRund(rennT), phase:MS.pi+1, art, a:von?von.id:-1, z:nach?nach.id:-1,
+      ax:von?msRund(von.x):null, ay:von?msRund(von.y):null, zx:nach?msRund(nach.x):null, zy:nach?msRund(nach.y):null,
+      abstand:abstand==null?null:msRund(abstand)};
+    if(extra)Object.assign(e,extra);
+    MS.protokoll.push(e);
+  }
+
+  function msPhaseStarten(){
+    const P=MS_P, ph=MS.phasen[MS.pi];
+    MS.t=0;
+    const F={seil:new Set(ph.kletterer), gekappt:false, wuerfe:[], dran:0, haken:null};
+    MS.laufend=F;
+    for(const k of ph.kletterer){ k.y=0; k.x=k.spur; k.seil=F; }
+    // Oberster Haken: ueber der Seilschaft an der Mauerkrone.
+    F.haken={x:ph.kletterer.reduce((s,k)=>s+k.spur,0)/Math.max(1,ph.kletterer.length), y:P.hoehe};
+    ph.verteidiger.forEach((v,i)=>{
+      if(v.verletzt)return;   // wer verletzt auf dem Absatz sitzt, wirft nicht
+      v.y=P.hoehe; v.x=i*1.4-0.4; v.lad=P.ersterWurf[0]+rr()*(P.ersterWurf[1]-P.ersterWurf[0]); v.hand=0;
+    });
+    msNotiere("durchgang",null,null,null,{seite:ph.seite, seil:ph.seil+1,
+      kletterer:ph.kletterer.map(k=>k.id), verteidiger:ph.verteidiger.map(v=>v.id)});
+  }
+
+  const msAktiv=(k)=>!k.verletzt&&k.oben==null;
+  const msAmSeil=(F,k)=>!F.gekappt&&!k.ab&&!k.verletzt&&k.oben==null&&F.seil.has(k);
+  const msAbsatzUnter=(y)=>{ let h=0; for(const a of MS_P.absaetze)if(a<y-0.01)h=a; return h; };
+  const msMaxAbstand=(k,o)=>Math.sqrt(Math.max(0.01,MS_P.seil*MS_P.seil-(k.x-o.x)*(k.x-o.x)))-0.01;
+
+  // Quer ausweichen (und zurueck) nur so weit, wie das Seil es zulaesst.
+  function msSeilX(ph,F,k,wunsch){
+    if(!msAmSeil(F,k))return wunsch;
+    let lo=-Infinity, hi=Infinity;
+    for(const o of ph.kletterer)if(o!==k&&msAmSeil(F,o)){
+      const r=Math.sqrt(Math.max(0,MS_P.seil*MS_P.seil-(k.y-o.y)*(k.y-o.y)))-0.01;
+      lo=Math.max(lo,o.x-r); hi=Math.min(hi,o.x+r);
+    }
+    return lo>hi?k.x:Math.max(lo,Math.min(hi,wunsch));
+  }
+  // Seil: kein Paar am Seil weiter als 3 m (echter Abstand). Wer hoeher steht, wird gehalten bzw. mitgerissen.
+  function msSeilKlemmen(ph,F){
+    const am=ph.kletterer.filter(k=>msAmSeil(F,k)).sort((a,b)=>a.y-b.y);
+    for(let i=1;i<am.length;i++){
+      let grenze=Infinity;
+      for(let j=0;j<i;j++)grenze=Math.min(grenze,am[j].y+msMaxAbstand(am[i],am[j]));
+      if(am[i].y>grenze)am[i].y=Math.max(0,grenze);
+    }
+  }
+  function msSeilMessen(ph,F){
+    const am=ph.kletterer.filter(k=>msAmSeil(F,k));
+    for(let i=0;i<am.length;i++)for(let j=i+1;j<am.length;j++)MS.seilMax=Math.max(MS.seilMax,msDist(am[i].x,am[i].y,am[j].x,am[j].y));
+  }
+
+  function msVerletze(k,grund,von){
+    const F=k.seil;
+    k.verletzt=true; k.y=msAbsatzUnter(k.y); k.pause=0;
+    msNotiere("verletzt",von||k,k,null,{grund});
+    if(F)F.seil.delete(k);
+  }
+
+  function msAbsturz(ph,F,k){
+    const P=MS_P, a=k.a;
+    const partner=msAmSeil(F,k)?ph.kletterer.filter(o=>o!==k&&msAmSeil(F,o)):[];
+    partner.sort((x,y)=>msDist(k.x,k.y,x.x,x.y)-msDist(k.x,k.y,y.x,y.y));
+    const halter=partner[0];
+    const zurueck=msAbsatzUnter(k.y);
+    if(halter){
+      const chance=Math.max(0.05,Math.min(0.97,P.haltBasis+P.haltPower*halter.a.power/100+0.3*(halter.kraft/halter.voll-0.3)));
+      if(rr()<chance){
+        halter.gehalten++; halter.kraft=Math.max(0,halter.kraft-P.haltKraft*(1.3-halter.a.power/100));
+        msNotiere("halt",halter,k,msDist(halter.x,halter.y,k.x,k.y));
+        k.y=Math.max(zurueck,k.y-0.4); k.pause=Math.max(k.pause,P.pendelPause*(1.35-a.determination/100));
+        return;
+      }
+      msNotiere("abriss",k,halter,msDist(halter.x,halter.y,k.x,k.y));
+      halter.y=Math.min(halter.y,zurueck); halter.pause=Math.max(halter.pause,P.pendelPause*(1.35-halter.a.determination/100));
+    } else msNotiere("sturz",k,k,null,{hoehe:msRund(k.y-zurueck)});
+    const fall=k.y-zurueck;
+    k.y=zurueck; k.pause=Math.max(k.pause,P.pendelPause*(1.35-a.determination/100));
+    if(!halter&&!msAmSeil(F,k)&&fall>3&&rr()<0.5*(1.2-a.health/100))msVerletze(k,"sturz");
+  }
+
+  function msWerfen(ph,F,v,dt){
+    const P=MS_P, a=v.a;
+    if(v.rot||v.verletzt)return;
+    const offen=ph.kletterer.filter(msAktiv);
+    if(!offen.length)return;
+    // Reihum ueber die Kletterer: jeder bekommt gleich viel ab, die Besten nicht mehr als die anderen.
+    const ziel=offen[(F.dran+ph.verteidiger.indexOf(v))%offen.length];
+    const dx=ziel.x-v.x;
+    v.x+=Math.sign(dx)*Math.min(Math.abs(dx),P.lauf*dt);
+    // SEIL KAPPEN: nur mit der Hand am obersten Haken.
+    const reichweite=msDist(v.x,v.y,F.haken.x,F.haken.y);
+    if(!F.gekappt&&reichweite<=P.armLaenge){
+      if(!v.hand){
+        v.hand=1;
+        const oben=offen.filter(k=>msAmSeil(F,k)&&k.y>2).sort((x,y)=>y.y-x.y)[0];
+        if(oben&&rr()<P.kappenChance){
+          if(rr()<P.schiriSieht){
+            v.rot=true; v.strafe+=P.kappenStrafe;
+            msNotiere("kappen_rot",v,oben,reichweite);
+          } else {
+            msNotiere("kappen",v,oben,reichweite);
+            oben.ab=true; F.seil.delete(oben);
+            const unten=msAbsatzUnter(oben.y), fall=oben.y-unten;
+            oben.y=unten; oben.pause=Math.max(oben.pause,P.pendelPause);
+            v.verhindert+=fall;
+            if(fall>3&&rr()<0.5*(1.2-oben.a.health/100))msVerletze(oben,"sturz",v);
+          }
+          return;
+        }
+      }
+    } else v.hand=0;
+    v.lad-=dt;
+    if(v.lad>0)return;
+    const nachladen=P.nachladen-P.nachladenSpeed*a.speed/100;
+    const muede=v.wurf<P.wurfKraft;
+    const staerke=(muede?P.muedeWurf+(1-P.muedeWurf)*a.determination/100:1)*(0.75+0.5*a.power/100);
+    v.wurf=Math.max(0,v.wurf-P.wurfKraft);
+    v.lad=nachladen*(muede?1.25:1);
+    F.dran++;
+    // Leiter wegdruecken: nur wer darauf steht, nur wenn der Verteidiger an ihr steht.
+    if(ziel.y>=P.leiter[0]&&ziel.y<=P.leiter[1]&&Math.abs(v.x-ziel.x)<=P.leiterReichweite){
+      const d=Math.abs(v.x-ziel.x);
+      msNotiere("leiter",v,ziel,d);
+      const p=P.leiterPause*(1.3-ziel.a.health/100)*staerke, tempo=msTempo(ziel);
+      ziel.pause=Math.max(ziel.pause,p); ziel.kraft=Math.max(0,ziel.kraft-P.leiterKraft*staerke*(1.2-ziel.a.will/100));
+      v.verhindert+=p*tempo;
+      return;
+    }
+    const oel=rr()<P.oel.anteil;
+    const art=oel?P.oel:P.stein;
+    const fehler=(rr()-0.5)*P.zielFehler*(1.3-a.dexterity/100)*(1.15-0.3*a.awareness/100);
+    const vorhalt=ziel.pause>0?0:msTempo(ziel)*art.flug;
+    const w={art:oel?"oel":"stein", von:v, ziel, x:ziel.x+fehler, y:Math.min(P.hoehe,ziel.y+vorhalt), rest:art.flug, staerke, radius:art.radius};
+    F.wuerfe.push(w);
+    msNotiere(w.art+"_wurf",v,ziel,null,{wx:msRund(w.x), wy:msRund(w.y), flug:art.flug});
+    // Der Schatten an der Wand: wer ihn frueh sieht und geschickt ist, weicht seitlich aus.
+    const chance=P.ausweichBasis+0.30*ziel.a.awareness/100+0.35*ziel.a.dexterity/100;
+    // Kein Wurf, sondern ein Konto: wer doppelt so gut ausweicht, weicht doppelt so oft aus -- ohne Glueck, das die Rangtreue kostet.
+    if(!ziel.weich&&ziel.pause<=0&&(ziel.weichKonto+=chance)>=1){
+      ziel.weichKonto-=1;
+      ziel.weich={rest:art.flug+0.2}; ziel.x=msSeilX(ph,F,ziel,ziel.spur+(w.x>ziel.x?-1:1)*P.ausweichWeg);
+      msNotiere("ausweichen",ziel,v,null);
+    }
+  }
+
+  function msEinschlag(ph,F,w){
+    const P=MS_P, k=w.ziel;
+    if(!msAktiv(k))return;
+    const d=msDist(k.x,k.y,w.x,w.y);
+    if(d>w.radius){ msNotiere(w.art+"_vorbei",w.von,k,d,{wx:msRund(w.x), wy:msRund(w.y)}); return; }
+    msNotiere(w.art+"_treffer",w.von,k,d,{wx:msRund(w.x), wy:msRund(w.y)});
+    const tempo=msTempo(k);
+    if(w.art==="oel"){
+      k.oel=P.oel.dauer*w.staerke*(1.3-k.a.will/100);
+      w.von.verhindert+=k.oel*tempo*0.35;
+      return;
+    }
+    const weg=Math.max(0,1.15-k.a.health/100);
+    const p=(P.trefferPause+P.trefferPauseHealth*weg)*w.staerke;
+    const kr=(P.trefferKraft+P.trefferKraftHealth*weg)*w.staerke;
+    k.pause=Math.max(k.pause,p); k.kraft=Math.max(0,k.kraft-kr);
+    w.von.verhindert+=p*tempo+kr/P.zehr*0.5;
+    if(rr()<P.kopf*Math.max(0,1.3-k.a.health/100))msVerletze(k,"stein",w.von);
+  }
+
+  function msTempo(k){
+    const P=MS_P;
+    let v=Math.max(P.tempoMin,P.tempoSockel+P.tempoSpanne*msMix(k.a,P.tempoMix)/100);
+    if(k.kraft<P.muedeAb*k.voll)v*=Math.min(1,P.muedeBoden+P.muedeSpanne*k.a.determination/100);
+    if(k.oel>0)v*=0.45+0.45*k.a.will/100;
+    return v;
+  }
+
+  function msKlettern(ph,F,k,dt){
+    const P=MS_P, a=k.a;
+    if(!msAktiv(k))return;
+    k.kletterZeit+=dt;
+    if(k.oel>0)k.oel-=dt;
+    if(k.weich){ k.weich.rest-=dt; if(k.weich.rest<=0)k.weich=null; }
+    else if(k.x!==k.spur)k.x=msSeilX(ph,F,k,k.spur);
+    if(k.rast>0){
+      k.rast-=dt; k.kraft=Math.min(k.voll,k.kraft+P.rastRate*dt);
+      return;
+    }
+    if(k.pause>0){ k.pause-=dt; return; }
+    const zehrM=P.zehr*(1.45-0.9*msMix(a,P.griffMix)/100);
+    // Seil gespannt? Dann zieht der Vordere den Untersten mit oder wartet.
+    if(msAmSeil(F,k)){
+      const unten=ph.kletterer.filter(o=>o!==k&&msAmSeil(F,o)&&k.y-o.y>=msMaxAbstand(k,o)-0.02).sort((x,y)=>x.y-y.y)[0];
+      if(unten){
+        if(k.kraft>P.zugAb*k.voll){
+          const zug=(P.zugRate+P.zugPower*a.power/100)*dt;
+          const vor=unten.y; unten.y=Math.min(P.hoehe,unten.y+zug);
+          k.gezogen+=unten.y-vor; k.kraft=Math.max(0,k.kraft-P.zugKraft*dt);
+          if(!k.zog){ k.zog=1; msNotiere("zug",k,unten,msDist(k.x,k.y,unten.x,unten.y)); }
+        }
+        return;
+      }
+      k.zog=0;
+    }
+    const v=msTempo(k), vorher=k.y;
+    let y=Math.min(P.hoehe,k.y+v*dt);
+    if(msAmSeil(F,k))for(const o of ph.kletterer)if(o!==k&&msAmSeil(F,o))y=Math.min(y,Math.max(vorher,o.y+msMaxAbstand(k,o)));
+    k.y=y;
+    k.kraft=Math.max(0,k.kraft-(y-vorher)*zehrM*(k.oel>0?1.4:1));
+    // Absatz: rasten, wenn die Kraft fuer den Rest nicht reicht. Wer aufmerksam ist, schaetzt das richtig ein.
+    for(const h of P.absaetze){
+      if(vorher<h&&k.y>=h&&!k.rasten[h]){
+        k.rasten[h]=1;
+        // Wer aufmerksam ist, rastet rechtzeitig; wer es nicht ist, erst spaet (kein Wurf, das hielte die Rangtreue unnoetig niedrig).
+        const braucht=(P.hoehe-h)*zehrM, noetig=k.kraft<Math.min(braucht,k.voll*0.8)*(0.5+0.5*a.awareness/100);
+        if(noetig&&MS.t<P.dauer-6){
+          k.rast=Math.min(P.rastMax,Math.max(0.6,(Math.min(braucht,k.voll*0.8)-k.kraft)/P.rastRate));
+          msNotiere("rast",k,k,null,{dauer:msRund(k.rast)});
+        }
+      }
+    }
+    if(k.y>=P.hoehe){
+      k.oben=MS.t; F.seil.delete(k);
+      msNotiere("oben",k,k,null,{zeit:msRund(MS.t)});
+      return;
+    }
+    // Fehlgriff: je gewonnenem Meter einmal.
+    if(k.y>=k.naechsterGriff){
+      k.naechsterGriff=Math.floor(k.y)+1;
+      const muede=k.kraft<P.muedeAb*k.voll, will=1.2-a.will/100;
+      const p=Math.max(0.008,P.rutschBasis-P.rutschDex*a.dexterity/100)+(muede?P.rutschMuede*will:0)+(k.oel>0?P.rutschOel*will:0);
+      // Fehlgriff-Konto statt Wurf je Meter: gleich oft wie erwartet, ohne Pech in Serie.
+      if((k.rutschKonto+=p)>=1){ k.rutschKonto-=1; msAbsturz(ph,F,k); }
+    }
+  }
+
+  function msPhaseBeenden(ph){
+    for(const k of ph.kletterer){
+      k.ende=k.y;   // Endhoehe festhalten: beim Verteidigen steht er spaeter auf der Mauerkrone
+      k.u.pos=k.u.hoch=Math.max(0,k.y/MS_P.hoehe);
+      k.seil=null; k.weich=null; k.x=k.spur;
+    }
+    MS.dauern.push(msRund(MS.t));
+    msNotiere("ende",null,null,null,{dauer:msRund(MS.t)});
+  }
+
+  function msHoehe(k){ return Math.max(0,(k.ende??k.y)-k.strafe); }
+  function msWertTeile(k){
+    const P=MS_P;
+    const n=MS.A.size||1;
+    let mittel=0; for(const o of MS.A.values())mittel+=o.verhindert/n;
+    return {hoehe:msHoehe(k), rest:k.oben==null?0:(P.dauer-k.oben)*P.wertRest, zug:k.gezogen*P.wertZug, halt:k.gehalten*P.wertHalt,
+      abwehr:(k.verhindert-mittel)*P.wertAbwehr};
+  }
+  // Der Wert, nach dem bahnRangliste() ordnet (Solo).
+  function msWert(u){
+    const k=MS&&MS.A.get(u.id); if(!k)return 0;
+    const t=msWertTeile(k);
+    return t.hoehe+t.rest+t.zug+t.halt+t.abwehr;
+  }
+  // Teamstand: Summe der Hoehenmeter (eine Nachkommastelle), Laeuferpunkte aus der Rangliste wie jede Bahn.
+  function msTeamstand(){
+    const w=bahnRangliste(), m=[0,0];
+    for(const u of LAEUFER){ const k=MS.A.get(u.id); if(k)m[u.seite]+=msHoehe(k); }
+    const seiten=w.vorStart?[0,0]:m.map(x=>Math.round(x*10)/10);
+    return {seiten, suffix:"Höhenmeter", punkte:w.punkte, gewertet:true, vorStart:!!w.vorStart,
+      bannerZusatz:Math.abs(seiten[0]-seiten[1])>0?"mit "+Math.abs(Math.round((seiten[0]-seiten[1])*10)/10)+" Höhenmetern Vorsprung":null};
+  }
+
+  function msSpielEnde(){
+    done=true;
+    for(const u of LAEUFER){
+      const k=MS.A.get(u.id);
+      u.pos=u.hoch=msHoehe(k)/MS_P.hoehe;
+      if(k.oben!=null&&!k.strafe){ u.fertig=k.oben; rennFertig.push(u); }
+    }
+    const w=bahnRangliste();
+    msLetzteMessung={zeit:msRund(rennT), dauern:MS.dauern.slice(), seilMax:msRund(MS.seilMax),
+      phasen:MS.phasen.map(p=>({seite:p.seite, seil:p.seil+1, kletterer:p.kletterer.map(k=>k.u.n), verteidiger:p.verteidiger.map(k=>k.u.n)})),
+      seiten:msTeamstand().seiten, protokoll:MS.protokoll,
+      laeufer:w.reihe.map((u,i)=>{ const k=MS.A.get(u.id), t=msWertTeile(k);
+        return {id:u.id, n:u.n, seite:u.seite, seilNr:k.seilNr, platz:i+1, punkte:w.punkte.get(u.id)??0, hoehe:msRund(t.hoehe),
+          oben:k.oben==null?null:msRund(k.oben), gezogen:msRund(k.gezogen), gehalten:k.gehalten, verhindert:msRund(k.verhindert),
+          verletzt:k.verletzt, strafe:k.strafe, wert:msRund(msWert(u))}; })};
+  }
+
+  function stepMauersturm(dt){
+    if(done)return;
+    rennT+=dt;
+    if(MS.pause>0){
+      MS.pause-=dt;
+      if(MS.pause<=0){ MS.pi++; msPhaseStarten(); }
+      return;
+    }
+    const ph=MS.phasen[MS.pi], F=MS.laufend;
+    MS.t+=dt;
+    for(const v of ph.verteidiger)msWerfen(ph,F,v,dt);
+    for(let i=F.wuerfe.length-1;i>=0;i--){
+      const w=F.wuerfe[i];
+      w.rest-=dt;
+      if(w.rest<=0){ F.wuerfe.splice(i,1); msEinschlag(ph,F,w); }
+    }
+    for(const k of ph.kletterer)msKlettern(ph,F,k,dt);
+    msSeilKlemmen(ph,F);
+    msSeilMessen(ph,F);
+    for(const k of ph.kletterer){ k.u.pos=k.y/MS_P.hoehe; k.u.hoch=k.u.pos; }
+    if(MS.t>=MS_P.dauer-1e-9||!ph.kletterer.some(msAktiv)){
+      msPhaseBeenden(ph);
+      if(MS.pi+1<MS.phasen.length)MS.pause=MS_P.pause; else msSpielEnde();
+    }
+  }
+
+  // Sonden (nur Messung/Test), eingemischt in window.__arena ueber sondenClimbing().
+  function sondenMauersturm(){ return {
+    mauersturmParameter:(neu)=>{
+      if(neu&&typeof neu==="object"){
+        if(neu.zuruecksetzen)MS_P=JSON.parse(JSON.stringify(MS_P_STANDARD));
+        for(const k in neu)if(k!=="zuruecksetzen")MS_P[k]=neu[k];
+      }
+      return JSON.parse(JSON.stringify(MS_P));
+    },
+    mauersturmMessung:()=>msLetzteMessung?JSON.parse(JSON.stringify(msLetzteMessung)):null,
+  }; }
+
   function stepSpurt(dt){
     // Kommentar-Abspieler (70-02, 20.12.): nach jedem Tick liest kommentarSpurtBeobachten() das Rennen (nur Ton; ausserhalb des Spurts und ohne Ton sofort zurueck).
     stepSpurtRumpf(dt); kommentarSpurtBeobachten();
@@ -93012,6 +93436,7 @@ function hypot(...werte) {
     if(sgzAnschlussAktiv()){ sgzAnschlussSchritt(dt); return; }
     if(zfRfTafelHalt())return;   // Zeitfahren-Rundfahrt (61-12, R2): die Etappentafel haelt das naechste Rennen kurz an (sonst false)
     if(zfRfLadeHalt())return;    // LADER (18.12.): danach wartet der Start, bis die Welt der naechsten Etappe steht (hoechstens 20 s, sonst false)
+    if(bahnMauersturmAktiv){ stepMauersturm(dt); return; }
     if(bahnCanyonAktiv){ stepClimbingCanyon(dt); return; }
     if(bahnHatzAktiv){ stepSpurtHatz(dt); return; }
     if(bahnHyroxAktiv){ stepSpurtHyrox(dt); return; }
@@ -123104,7 +123529,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       hyroxCamStationIdx, hyroxCamNaechsterSchnitt, hyroxCamGruppe,
       // HALLENRUNDE (Stufe 2, Design-Dokument 7.9): `hyroxCamZiel` und `HYROX_WEG`
       // mitnehmen -- dieselbe Begruendung wie bei den Hyrox-Feldern direkt darueber.
-      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON,
+      hyroxCamZiel, HYROX_WEG, bahnCanyonAktiv, bahnCanyonLang, CANYON, bahnMauersturmAktiv, MS,
       // ZEITFAHREN-STRECKE (28.11.): die Regel des sichtbaren Rennens, sonst saehe es nach einem Messlauf die andere Strecke.
       bahnZfStrecke, bahnZfTyp,
       // TAKESHI-KURS (29.11.): ebenso der Kurs des sichtbaren Rennens (Route, Fallen, Faktor).
@@ -123118,6 +123543,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     hyroxCamGruppe=a.hyroxCamGruppe??null;
     hyroxCamZiel=a.hyroxCamZiel??null; HYROX_WEG=a.HYROX_WEG??HYROX_WEG;
     bahnCanyonAktiv=!!a.bahnCanyonAktiv; bahnCanyonLang=!!a.bahnCanyonLang; CANYON=a.CANYON??null;
+    bahnMauersturmAktiv=!!a.bahnMauersturmAktiv; MS=a.MS??null;
     bahnZfStrecke=a.bahnZfStrecke||ZF_STRECKE_KONSTANTE.alt;
     if(a.bahnZfTyp){ bahnZfTyp=a.bahnZfTyp; zfTypSetzen(BAHN_ART["time-trial"],bahnZfTyp); }
     bahnTkKurs=a.bahnTkKurs||TK_KURS_KONSTANTE.alt; bahnTkArt=a.bahnTkArt||null;
@@ -123259,6 +123685,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // dieselbe Regel fuer die Messfunktion nach: Zeit zuerst, darunter Hoechstmarke.
         // NUR fuer Climbing (`BAHN_ART[bd].climbing`) — jede andere Bahn faellt in den
         // `else`-Zweig, Zeichen fuer Zeichen die alte Zeile.
+        if(bahnMauersturmAktiv){
+          const o={}; bahnRangliste().reihe.forEach((u,pl)=>{o[u.n]=-(pl+1);}); return o;
+        }
         if(BAHN_ART[bd].climbing){
           const cmp=(a,b)=>{
             const fa=bahnZeit(a), fb=bahnZeit(b);
@@ -127798,6 +128227,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     },
     // CLIMBING: Sonden und Messhebel stehen in 64-01-climbing-canyon-motor (`sondenClimbing()`, Phase 2 Schritt 3, 06.12.).
     ...sondenClimbing(),
+    ...sondenMauersturm(),
     // FORMAT-FUNDAMENT SPURT (s. BAHN_FLAGS/baueHatz, 08.11.): dasselbe Muster wie
     // buehneFlags direkt darueber, nur fuer die Bahn. {spurtFormat:"hatz"} schaltet "Die
     // Hatz" fuer den naechsten bauSpurt()-Aufruf an dieser Seite ein, {spurtFormat:"klassisch"}
@@ -127811,7 +128241,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         BAHN_FLAGS.hyroxAnsicht=neu.hyroxAnsicht;
       // CLIMBING-FORMAT (Canyon-Bau 18.11.): {climbingFormat:"canyon"|"standard"} setzt es ausdruecklich,
       // {climbingFormat:null} gibt die Wahl an den Kader-Umschlag bzw. die Vorgabe "canyon" zurueck.
-      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"))
+      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"||neu.climbingFormat==="mauersturm"))
         { BAHN_FLAGS.climbingFormat=neu.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
       if(neu&&typeof neu==="object"&&neu.climbingFormat===null)
         { BAHN_FLAGS.climbingFormat="canyon"; BAHN_FLAGS.climbingFormatExplizit=false; }

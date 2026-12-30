@@ -1,0 +1,140 @@
+/**
+ * CLIMBING "MAUERSTURM" (Rechnung, 30.12., docs/design/climbing-format-30-12.md, docs/regeln/abnahme-arena.md) -- Node-Motor, kein Chromium.
+ * Je Teamgroesse 2..6: jeder klettert UND verteidigt genau einmal, Durchgangsplan, Seil hoechstens 3 m, Kontakte nur bei Naehe,
+ * gleiche Saat = gleiches Ergebnis. Dazu Spiegel-Fairness (gleiche Kader auf beiden Seiten).
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
+
+type Spieler = { n: string; d: Record<string, number> };
+type Eintrag = {
+  t: number; phase: number; art: string; a: number; z: number; ax: number | null; ay: number | null; zx: number | null; zy: number | null;
+  abstand: number | null; wx?: number; wy?: number; seite?: number; kletterer?: number[]; verteidiger?: number[];
+};
+type Messung = {
+  zeit: number; dauern: number[]; seilMax: number; seiten: number[]; protokoll: Eintrag[];
+  phasen: { seite: number; seil: number; kletterer: string[]; verteidiger: string[] }[];
+  laeufer: { id: number; n: string; seite: number; seilNr: number; hoehe: number; wert: number; verletzt: boolean }[];
+};
+type Arena = {
+  bahnFlags: (neu?: unknown) => Record<string, unknown>;
+  kaderSetzen: (kader: { heim: Spieler[]; gast: Spieler[] }) => void;
+  spieleBahn: (d: string, saat: number) => { seiten: number[] };
+  mauersturmMessung: () => Messung;
+};
+
+const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
+const familie: { heim: Spieler[]; gast: Spieler[] }[] = JSON.parse(
+  readFileSync(path.join(process.cwd(), "data/generated/kaderfamilie-live-save.json"), "utf8"),
+).varianten;
+const beste = (l: Spieler[], k: number) => [...l].sort((x, y) => y.d.climbing - x.d.climbing).slice(0, k);
+const mitZusatz = (l: Spieler[], z: string) => l.map((p) => ({ ...p, n: `${p.n} ${z}` }));
+
+let kontext: ReturnType<typeof baueMotorKontext>;
+let A: Arena;
+
+function lauf(heim: Spieler[], gast: Spieler[], saat: number): { seiten: number[]; m: Messung } {
+  A.kaderSetzen({ heim, gast });
+  const erg = A.spieleBahn("climbing", saat);
+  return JSON.parse(JSON.stringify({ seiten: erg.seiten, m: A.mauersturmMessung() }));
+}
+
+beforeAll(async () => {
+  const skripte = ladeMotorSkripte(MOCKUPS);
+  kontext = baueMotorKontext();
+  kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: familie[0].heim.slice(0, 6), gast: familie[0].gast.slice(0, 6), aufstellung: {}, mutatoren: [], seedByDisciplineId: {} });
+  vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+  skripte.rezepte.runInContext(kontext.fenster);
+  skripte.engine.runInContext(kontext.fenster);
+  for (let i = 0; i < 5000 && !kontext.fenster.__arena; i += 1) await new Promise((r) => setImmediate(r));
+  A = kontext.fenster.__arena as Arena;
+  A.bahnFlags({ climbingFormat: "mauersturm" });
+}, 120_000);
+
+afterAll(() => kontext?.aufraeumen());
+
+const PLAN: Record<number, number[]> = { 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3] };
+
+describe.each([2, 3, 4, 5, 6])("Mauersturm mit %i je Seite", (k) => {
+  const heim = () => beste(familie[0].heim, k);
+  const gast = () => beste(familie[0].gast, k);
+
+  it("Durchgangsplan: jeder klettert und verteidigt genau einmal", () => {
+    const { m } = lauf(heim(), gast(), 4711);
+    const groessen = PLAN[k];
+    expect(m.phasen.length).toBe(groessen.length * 2);
+    expect(m.phasen.map((p) => p.seite)).toEqual(groessen.flatMap(() => [0, 1]));
+    expect(m.phasen.map((p) => p.kletterer.length)).toEqual(groessen.flatMap((g) => [g, g]));
+    for (const seite of [0, 1]) {
+      const namen = (seite === 0 ? heim() : gast()).map((p) => p.n).sort();
+      expect(m.phasen.filter((p) => p.seite === seite).flatMap((p) => p.kletterer).sort(), `klettert ${seite}`).toEqual(namen);
+      expect(m.phasen.filter((p) => p.seite !== seite).flatMap((p) => p.verteidiger).sort(), `verteidigt ${seite}`).toEqual(namen);
+    }
+    expect(m.laeufer.length).toBe(2 * k);
+    expect(m.dauern.length).toBe(m.phasen.length);
+    for (const d of m.dauern) expect(d).toBeLessThanOrEqual(25.05);
+  });
+
+  it("Seil hoechstens 3 m, Kontakte nur bei echter Naehe", () => {
+    const arten = new Set<string>();
+    for (let s = 0; s < 30; s += 1) {
+      const { m } = lauf(heim(), gast(), 100 + s * 7919);
+      expect(m.seilMax).toBeLessThanOrEqual(3.001);
+      for (const e of m.protokoll) {
+        arten.add(e.art);
+        if (e.art === "stein_treffer") expect(Math.hypot(e.zx! - e.wx!, e.zy! - e.wy!)).toBeLessThanOrEqual(0.601);
+        if (e.art === "oel_treffer") expect(Math.hypot(e.zx! - e.wx!, e.zy! - e.wy!)).toBeLessThanOrEqual(0.801);
+        if (e.art === "kappen" || e.art === "kappen_rot") {
+          expect(e.ay).toBe(12);
+          expect(e.abstand).toBeLessThanOrEqual(0.8);
+        }
+        if (e.art === "leiter") {
+          expect(e.zy!).toBeGreaterThanOrEqual(8.6);
+          expect(Math.abs(e.ax! - e.zx!)).toBeLessThanOrEqual(1.001);
+        }
+        if (e.art === "zug" || e.art === "halt" || e.art === "abriss") expect(Math.hypot(e.ax! - e.zx!, e.ay! - e.zy!), JSON.stringify(e)).toBeLessThanOrEqual(3.001);
+      }
+    }
+    expect([...arten]).toEqual(expect.arrayContaining(["durchgang", "stein_wurf", "stein_treffer", "ende"]));
+  }, 60_000);
+
+  it("gleiche Saat = gleiches Ergebnis und Protokoll", () => {
+    const a = lauf(heim(), gast(), 31);
+    lauf(heim(), gast(), 32);
+    expect(lauf(heim(), gast(), 31)).toEqual(a);
+  });
+
+  it("Spiegel-Fairness: dieselben Spieler auf beiden Seiten, keine Seite bevorzugt", () => {
+    const h = mitZusatz(heim(), "A");
+    const g = mitZusatz(heim(), "B");
+    const siege = [0, 0];
+    const meter = [0, 0];
+    const n = 120;
+    for (let s = 0; s < n; s += 1) {
+      const { seiten } = lauf(h, g, 1337 + s * 7919);
+      meter[0] += seiten[0] / n;
+      meter[1] += seiten[1] / n;
+      if (seiten[0] !== seiten[1]) siege[seiten[0] > seiten[1] ? 0 : 1] += 1;
+    }
+    const anteilHeim = siege[0] / (siege[0] + siege[1]);
+    expect(anteilHeim).toBeGreaterThan(0.36);
+    expect(anteilHeim).toBeLessThan(0.64);
+    expect(Math.abs(meter[0] - meter[1]) / Math.max(meter[0], meter[1])).toBeLessThan(0.04);
+  }, 120_000);
+});
+
+describe("Mauersturm: Schalter im Motor", () => {
+  it("bleibt ohne ausdrueckliches Flag aus", () => {
+    A.bahnFlags({ climbingFormat: null });
+    try {
+      expect(A.bahnFlags().climbingFormat).toBe("canyon");
+    } finally {
+      A.bahnFlags({ climbingFormat: "mauersturm" });
+    }
+  });
+});

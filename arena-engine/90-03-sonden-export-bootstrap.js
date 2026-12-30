@@ -210,6 +210,7 @@
     },
     // CLIMBING: Sonden und Messhebel stehen in 64-01-climbing-canyon-motor (`sondenClimbing()`, Phase 2 Schritt 3, 06.12.).
     ...sondenClimbing(),
+    ...sondenMauersturm(),
     // FORMAT-FUNDAMENT SPURT (s. BAHN_FLAGS/baueHatz, 08.11.): dasselbe Muster wie
     // buehneFlags direkt darueber, nur fuer die Bahn. {spurtFormat:"hatz"} schaltet "Die
     // Hatz" fuer den naechsten bauSpurt()-Aufruf an dieser Seite ein, {spurtFormat:"klassisch"}
@@ -223,7 +224,7 @@
         BAHN_FLAGS.hyroxAnsicht=neu.hyroxAnsicht;
       // CLIMBING-FORMAT (Canyon-Bau 18.11.): {climbingFormat:"canyon"|"standard"} setzt es ausdruecklich,
       // {climbingFormat:null} gibt die Wahl an den Kader-Umschlag bzw. die Vorgabe "canyon" zurueck.
-      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"))
+      if(neu&&typeof neu==="object"&&(neu.climbingFormat==="standard"||neu.climbingFormat==="canyon"||neu.climbingFormat==="mauersturm"))
         { BAHN_FLAGS.climbingFormat=neu.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
       if(neu&&typeof neu==="object"&&neu.climbingFormat===null)
         { BAHN_FLAGS.climbingFormat="canyon"; BAHN_FLAGS.climbingFormatExplizit=false; }
