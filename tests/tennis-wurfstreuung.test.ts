@@ -39,7 +39,9 @@ describe("Tennis-Wurfstreuung", () => {
     expect(bau).toContain("const wurfStreuung=buehneWurfStreuung(art);");
     expect(block).not.toContain("rr(");
     // Die Erwartung muss genau die beiden Zweige des Wurfs darueber spiegeln.
-    expect(bau).toContain("punkte=basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L);");
+    // LG = L, nur bei verletzten Fechtern (44-12) die gekuerzte Kopie; Tennis hat keinen solchen Plan.
+    expect(bau).toContain("const LG=fvm&&ri>=fvm.k?fvm.schwach:L;");
+    expect(bau).toContain("punkte=basis+LG.SPITZENMOMENT*0.35*buehneWagnisFaktor(LG);");
     expect(bau).toContain("punkte=basis*art.failAbzug;");
   });
 
