@@ -4,6 +4,7 @@
  * Wirkung auf Wertung, Kasse oder Kader. Ein Fehler hier haelt den Spieltag nie auf.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { ausgabeArt, baueReihe, draftAusgabeNachholbar, draftMeldungen } from "@/lib/zeitung/ausgabe";
 import { fertigeSpieltage } from "@/lib/zeitung/lage";
@@ -82,11 +83,16 @@ export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameStat
     // PRESSE: auch eine Geschichte, die beim Abschluss dieses Spieltags aufkam, steht in seiner Ausgabe.
     const presse = nachher.seasonState.presse;
     const stand = presse ? { ...mitWechsel, seasonState: { ...mitWechsel.seasonState, presse } } : mitWechsel;
+    const archiv = friereAusgabenEin(stand, input.saveId);
+    // Wiederholschutz: was jetzt neu eingefroren wird, gilt als gelesen.
+    const alt = new Set((stand.seasonState.zeitungsArchiv ?? []).filter((e) => e.seasonId === stand.season.id).map((e) => e.nr));
+    const gedruckt = archiv.filter((e) => !alt.has(e.nr)).flatMap((e) => e.meldungen.flatMap((m) => m.textIds ?? []));
+    const mitTexten = gedruckt.length ? mitGedaechtnis(gestempelt, "zeitung", mitGelesen(gedaechtnisVon(stand, "zeitung"), gedruckt)) : gestempelt;
     return {
-      ...gestempelt,
+      ...mitTexten,
       seasonState: {
-        ...gestempelt.seasonState,
-        zeitungsArchiv: friereAusgabenEin(stand, input.saveId),
+        ...mitTexten.seasonState,
+        zeitungsArchiv: archiv,
         zeitungsAusblicke: friereAusblickEin(stand, input.saveId),
       },
     };

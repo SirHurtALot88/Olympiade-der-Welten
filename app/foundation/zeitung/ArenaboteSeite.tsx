@@ -184,7 +184,7 @@ function Block({ m, ziele, knopf }: BlockProps) {
   const liste = m.liste ? (
     <ol className="arb-liste">
       {m.liste.zeilen.map((z, i) => (
-        <li key={i}>
+        <li key={i} className={z.kopf ? "kopf" : undefined}>
           {z.bild ? <Portrait bild={z.bild} klasse="arb-bild mini" ziele={ziele} /> : null}
           <span className="n">
             <Schrift text={z.name} ziele={ziele} />

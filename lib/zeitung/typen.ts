@@ -14,7 +14,8 @@ export type Bild = { art: "spieler" | "klub"; id: string; src: string | null; in
 /** Zeile der Tabelle; `kopf` = Zwischenueberschrift (Liga), `null` = ausgelassene Plaetze, `sprung` = Plaetze hoch (+) oder runter. */
 export type TabellenZeile = { rang: number; klubId: string; name: string; punkte: number; sprung: number } | { kopf: string; spalte?: string } | null;
 /** `bild`: Mini-Portraet, wenn die Zeile einen Spieler nennt (setzt `mitPortraets`). */
-export type ListenZeile = { name: Text; zusatz: Text; wert: string; bild?: Bild };
+export type ListenZeile = { name: Text; zusatz: Text; wert: string; bild?: Bild; kopf?: boolean };
+/* `kopf`: Zwischenüberschrift in einer Liste (ohne Wert). */
 export type Knopf = { art: "merken"; spielerId: string; text: string; fertig: string } | { art: "scouting"; text: string };
 
 export type Inhalt = {
@@ -26,6 +27,8 @@ export type Inhalt = {
   zitat?: { text: string; von: Text };
   bild?: Bild;
   knopf?: Knopf;
+  /** Gewaehlte Fassungen (`frisch`), fuer den Wiederholschutz beim Einfrieren. */
+  textIds?: string[];
   liste?: { zeilen: ListenZeile[]; fuss: string };
   /** Ueberschrift der Liste im Aufmacher-Kasten (`zahlen`); ohne Angabe „Die drei Besten nach PP“. */
   listenTitel?: string;

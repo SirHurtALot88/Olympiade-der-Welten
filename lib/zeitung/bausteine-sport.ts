@@ -3,6 +3,7 @@
  * Fassungen sind fertige Saetze; eingesetzt werden nur Namen und Zahlen. Eine Pointe je Meldung, keine ueber Verletzungen.
  */
 import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
+import { z14 } from "@/lib/zeitung/vorschau";
 import { folge, klub, naechsterGegner, rangSprung, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import type { Klub, Paarung, Rangzeile, Spieler } from "@/lib/zeitung/lage";
@@ -531,45 +532,6 @@ function z12(lage: Lage): Kandidat[] {
         text: [satz`${beste[1].n === 1 ? "Einmal" : `${Zahlwort(beste[1].n)} Mal`} half ${P.n} den eigenen Leuten ${K.bei}. Keiner half öfter.`],
         bild: P.bild,
       }),
-    },
-  ];
-}
-
-/** Z14 Vorschau auf den naechsten Spieltag. */
-function z14(lage: Lage): Kandidat[] {
-  const matchdayId = lage.saison.gameState.season.matchdayIds[lage.nr];
-  if (!matchdayId) return [];
-  const spiele = lage.saison.gameState.seasonState.schedule.filter((f) => f.matchdayId === matchdayId && lage.saison.klubs.has(f.homeTeamId));
-  if (!spiele.length) return [];
-  const rang = (id: string) => zeile(lage, id)?.rang ?? 99;
-  const wichtig = [...spiele].sort((a, b) => rang(a.homeTeamId) + rang(a.awayTeamId) - (rang(b.homeTeamId) + rang(b.awayTeamId)));
-  const plan = lage.saison.gameState.seasonState.disciplineSchedule?.find((s) => s.matchdayId === matchdayId);
-  const dz = [plan?.discipline1?.disciplineId, plan?.discipline2?.disciplineId].filter((d): d is string => Boolean(d)).map((d) => lage.saison.disziplinName(d).name);
-  const f = wichtig[0]!;
-  const H = klub(lage, f.homeTeamId);
-  const G = klub(lage, f.awayTeamId);
-  const auf = dz.length === 2 ? `Am ${lage.nr + 1}. Spieltag stehen ${dz[0]} und ${dz[1]} an.` : `Weiter geht es mit Spieltag ${lage.nr + 1}.`;
-  return [
-    {
-      z: "Z14",
-      rubrik: "Vorschau",
-      plaetze: ["F", "G"],
-      punkte: 34,
-      klubs: [H.id, G.id],
-      spieler: [],
-      baue: (platz) => {
-        const titel = lage.w("Z14t", [satz`Als Nächstes: ${H.nom} gegen ${G.akk}.`, satz`${H.Nom} ${H.v("empfängt", "empfangen")} ${G.akk}.`, satz`Vorschau: ${H.nom} gegen ${G.akk}.`, satz`${H.Nom} ${H.v("bekommt", "bekommen")} es mit ${G.dat} zu tun.`]);
-        const text = satz`${auf} Rang ${rang(H.id)} trifft auf Rang ${rang(G.id)}.`;
-        if (platz !== "F") return { titel, text: [text] };
-        return {
-          titel: satz`Vorschau auf Spieltag ${lage.nr + 1}`,
-          text: [satz`${auf}`],
-          liste: {
-            zeilen: wichtig.slice(0, 5).map((x) => ({ name: satz`${klub(lage, x.homeTeamId).n} – ${klub(lage, x.awayTeamId).n}`, zusatz: [], wert: `Platz ${rang(x.homeTeamId)} und ${rang(x.awayTeamId)}` })),
-            fuss: "Rechts steht, auf welchen Plätzen beide gerade liegen.",
-          },
-        };
-      },
     },
   ];
 }

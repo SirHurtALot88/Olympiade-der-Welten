@@ -1,4 +1,5 @@
 /** Gemeinsames Handwerkszeug der Bausteine: Kandidat, Fassungswahl, Duelle, Serien. */
+import { mitGelesen, waehleText, type TextGedaechtnis } from "@/lib/text/textbausteine";
 import type { Klub, Paarung, Rangzeile, Saison, Spieler, Tag } from "@/lib/zeitung/lage";
 import { klartext, streu } from "@/lib/zeitung/sprache";
 import type { AusgabeArt, Inhalt, Meldung, Platz, Text } from "@/lib/zeitung/typen";
@@ -34,6 +35,8 @@ export type Lage = {
   /** Fassung dieses Spieltags: was in den letzten acht Ausgaben stand, kommt nicht wieder, solange es noch Neues gibt. */
   w: <T>(z: string, fassungen: readonly T[]) => T;
   vorher8: Vorgeschichte;
+  /** Wiederholschutz ueber die Saisons hinweg (`lib/text/textbausteine.ts`, Bereich "zeitung"). */
+  gedaechtnis: TextGedaechtnis;
   /** Sonderausgabe zur Halbzeit bzw. nach dem letzten Spieltag (siehe `ausgabeArt`). */
   art: AusgabeArt;
 };
@@ -148,3 +151,14 @@ export function summeJeSpieler(lage: Lage, nurTag: boolean): Array<{ spieler: Sp
   }
   return [...aus.values()].sort((x, y) => y.pp - x.pp || x.spieler.name.localeCompare(y.spieler.name, "de"));
 }
+
+/**
+ * Eine Fassung aus einem grossen Vorrat: Ungelesenes zuerst, dann das am laengsten nicht Gedruckte, auch ueber die Saison hinaus.
+ * Die `id` gehoert in `Inhalt.textIds`, sonst merkt sich die Zeitung nichts. Vorraete nur hinten verlaengern (die Nummer zaehlt).
+ */
+export function frisch<T>(lage: Pick<Lage, "gedaechtnis" | "saison" | "nr">, schluessel: string, fassungen: readonly T[]): { id: string; wert: T } {
+  const kandidaten = fassungen.map((wert, i) => ({ id: `${schluessel}#${i}`, wert }));
+  return waehleText(kandidaten, lage.gedaechtnis, `${lage.saison.saveId}:${lage.saison.nummer}:${lage.nr}:${schluessel}`)!;
+}
+
+export { mitGelesen };
