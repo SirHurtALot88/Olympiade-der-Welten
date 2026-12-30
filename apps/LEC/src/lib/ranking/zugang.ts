@@ -214,15 +214,47 @@ export function fcPruefungAnwenden(eingabe: unknown): { upsert: JsonObject[] } |
  */
 export const KOOP_START_MAX = 30;
 
+const KS_CTRL = ["ja", "teilweise", "unsicher", "nein"] as const;
+const liste = (v: unknown, n: number, max: number): string[] => (Array.isArray(v) ? v : []).map((x) => text(x, max)).filter(Boolean).slice(0, n);
+
+/**
+ * Strukturiert (30.12.2026, Chris: „sauber strukturiert“): je Bereich ein kurzes Ergebnis plus Details.
+ * figurKurz/figurChrisKurz = Klasse/Rolle in wenigen Wörtern, figur/figurChris = Begründung; schritte = Vorbereitung als Liste;
+ * controllerStatus ja|teilweise|unsicher|nein + controller (Details nur zum Controller); technik = Risiken mit Stichwort und Satz.
+ * Ältere Einträge (nur figur/vorbereitung/controller/hinweis als Text) zeigt die Seite weiter an.
+ */
 export function koopStartEintrag(e: unknown): JsonObject | null {
   if (!isPlainObject(e)) return null;
   const appid = typeof e.appid === "number" && Number.isInteger(e.appid) && e.appid > 0 ? e.appid : null;
   if (!appid) return null;
   const minuten = typeof e.minuten === "number" && Number.isFinite(e.minuten) ? Math.max(0, Math.min(240, Math.round(e.minuten))) : null;
-  const figur = text(e.figur, 200);
-  const vorbereitung = text(e.vorbereitung, 300);
-  if (!figur && !vorbereitung) return null;
-  return { appid, name: text(e.name, 120), figur, figurChris: text(e.figurChris, 200), vorbereitung, minuten, controller: text(e.controller, 200), hinweis: text(e.hinweis, 300), datum: text(e.datum, 10), quelle: text(e.quelle, 160) };
+  const figur = text(e.figur, 500);
+  const schritte = liste(e.schritte, 6, 200);
+  const vorbereitung = text(e.vorbereitung, 500);
+  if (!figur && !vorbereitung && !schritte.length) return null;
+  const technik = (Array.isArray(e.technik) ? e.technik : [])
+    .filter(isPlainObject)
+    .map((t) => ({ punkt: text(t.punkt, 40), warum: text(t.warum, 300) }))
+    .filter((t) => t.punkt || t.warum)
+    .slice(0, 5);
+  const controllerStatus = KS_CTRL.find((c) => c === e.controllerStatus) ?? "";
+  return {
+    appid,
+    name: text(e.name, 120),
+    figurKurz: text(e.figurKurz, 60),
+    figur,
+    figurChrisKurz: text(e.figurChrisKurz, 60),
+    figurChris: text(e.figurChris, 500),
+    schritte,
+    vorbereitung,
+    minuten,
+    controllerStatus,
+    controller: text(e.controller, 400),
+    technik,
+    hinweis: text(e.hinweis, 400),
+    datum: text(e.datum, 10),
+    quelle: text(e.quelle, 160),
+  };
 }
 
 export function koopStartAnwenden(eingabe: unknown): { upsert: JsonObject[] } | null {
