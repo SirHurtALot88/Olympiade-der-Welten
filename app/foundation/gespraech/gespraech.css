@@ -84,3 +84,8 @@
   .bc.gz { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; overflow-y: auto; font-size: 14px; }
   .gz-portraet { flex: none; height: 24em; }
 }
+
+/* TEXTBAUSTEINE (30.12.): erzaehlte Szene, Satz des Managers, Reaktion des Spielers. */
+.gz .gz-szene { margin: 0.9em 1.1em 0; color: var(--bc-leise); font-size: 1.1em; line-height: 1.35; }
+.gz .gz-option small.gz-satz { font-style: italic; }
+.gz .gz-reaktion { font-size: 1.3em; line-height: 1.35; }

@@ -4,6 +4,7 @@
  * Jeder Geldbetrag wird genau einmal gebucht: ein beantworteter Eintrag nimmt keine zweite Antwort an.
  * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage, Beziehung, Kapitaen).
  */
+import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -315,5 +316,8 @@ export function beantworteEreignis(
   };
   const gebucht = bucheFolgen(gameState, eintrag, wirkung);
   // Aus dem GEBUCHTEN Buch: ein Versprechen aus dem Gespraech hat dort schon seinen eigenen Eintrag.
-  return { ok: true, gameState: mitEreignisBuch(gebucht, ereignisEintraege(gebucht).map((e) => (e.id === eintrag.id ? beantwortet : e))) };
+  let fertig = mitEreignisBuch(gebucht, ereignisEintraege(gebucht).map((e) => (e.id === eintrag.id ? beantwortet : e)));
+  // TEXTBAUSTEINE: die Reaktion gilt erst als gelesen, wenn ein Mensch sie durch seine Wahl zu sehen bekommt.
+  if (input.von === "mensch" && option.reaktion) fertig = mitGedaechtnis(fertig, eintrag.teamId, mitGelesen(gedaechtnisVon(fertig, eintrag.teamId), [option.reaktion.id]));
+  return { ok: true, gameState: fertig };
 }
