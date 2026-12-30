@@ -53050,6 +53050,18 @@ function hypot(...werte) {
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,q[0]-w/2,q[1]-h*0.94,w,h); ctx.restore(); return {x:q[0],y:q[1],w,h};
   }
 
+  // Zwei brennende Standfackeln hinter den Tischenden (30.12.): Bildstreifen, 9 Bilder zu 48 px, mit der Buehnenzeit.
+  function wiFackeln(k){
+    let im=wiSt.fackelAnim;
+    if(!im){ im=wiSt.fackelAnim=engineBild("../sprites/arena/anim/fackel.png"); im.addEventListener("load",()=>{ try{ if(!running)draw(); }catch(e){} }); }
+    if(!(im.complete&&im.naturalWidth>0))return;
+    const takt=Math.floor((done?0:buehneT)*8);
+    [-1,1].forEach((s,i)=>{
+      const q=wiP(k,s*(k.L/2+0.6),-1.5,0), h=1.7*k.T, w=h*48/im.naturalHeight;
+      ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,((takt+i*4)%9)*48,0,48,im.naturalHeight,q[0]-w/2,q[1]-h*0.94,w,h); ctx.restore();
+    });
+  }
+
   // ---------------- Schilder ----------------
   // Zahl plus kleines Teller-Symbol (das Gericht steht auf der Menuetafel), keine Kuerzel wie "Au".
   function wiStandSchild(x,y,u,fuehrt){
@@ -53096,6 +53108,7 @@ function hypot(...werte) {
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
       schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+    wiFackeln(k);
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));
@@ -63193,7 +63206,7 @@ function hypot(...werte) {
   const ISI_NAMEN=["schreibtisch","schreibtisch_durchsucht","aktenschrank","aktenschrank_auf","zeugenstuhl","truhe","tresor_offen","tor",
     "tor_riss","tor_offen","ablagetisch","saeule","statue","regalblock","fackel","paravent","fasswand","zettel",
     "wand_gitter_l","wand_gitter_r","wand_gewoelbe_l","wand_gewoelbe_r","wand_sternwarte_l","wand_sternwarte_r","wand_zeughaus_l","wand_zeughaus_r"];
-  const isi={bilder:Object.create(null),gestartet:false,bake:new Map(),erster:null,fig:new WeakMap(),stoss:new Map(),reg:null,orte:new Map(),fok:null,warte:[],gesehen:new Set(),cam:null,block:0};
+  const isi={bilder:Object.create(null),anim:Object.create(null),gestartet:false,bake:new Map(),erster:null,fig:new WeakMap(),stoss:new Map(),reg:null,orte:new Map(),fok:null,warte:[],gesehen:new Set(),cam:null,block:0};
   function isiBilderStart(){
     if(isi.gestartet)return; isi.gestartet=true;
     for(const n of ISI_NAMEN){
@@ -63202,6 +63215,23 @@ function hypot(...werte) {
       if(!(im.complete&&im.naturalWidth>0)){ im.addEventListener("load",fertig); im.addEventListener("error",fertig); }
     }
   }
+  // Bewegte Deko (30.12.): Bildstreifen aus sprites/arena/anim/ (ein Feld je Bild). Ein Feld ist `w` breit. Reine Anzeige.
+  const ISI_ANIM=Object.freeze({fackel:{w:48,n:9},siegel:{w:96,n:9},kristall:{w:80,n:9}});
+  const isiDekoPlaetze=()=>[[34,0.95],[118,0.82],[W-118,0.82],[W-34,0.95]];   // W gibt es erst beim Zeichnen
+  function isiAnimBild(n){
+    let im=isi.anim[n];
+    if(!im){ im=isi.anim[n]=engineBild("../sprites/arena/anim/"+n+".png"); im.addEventListener("load",()=>{ try{ if(!running&&ispyIsoAktiv())draw(); }catch(e){} }); }
+    return (im.complete&&im.naturalWidth>0)?im:null;
+  }
+  // Die bewegten Stuecke liegen ueber der gebackenen Halle (dort steht nur ihr Schatten), an denselben Randplaetzen.
+  function isiDekoBewegt(h){
+    const takt=Math.floor(isiUhr()*16);
+    isiDekoPlaetze().forEach(([x,s],i)=>{
+      const a=ISI_ANIM[h.deko[i]], im=a&&isiAnimBild(h.deko[i]); if(!im)return;
+      const w=a.w*s*0.9, hh=im.naturalHeight*s*0.9, y=isiWandY(x)+14;
+      ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,((takt+i*3)%a.n)*a.w,0,a.w,im.naturalHeight,x-w/2,y-hh+3,w,hh); ctx.restore();
+    });
+  }
   const isiBild=(n)=>{ const im=isi.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
 
   // ---------------- Halle je Kulisse: Bodenausschnitt, Waende, Randschmuck ----------------
@@ -63209,11 +63239,11 @@ function hypot(...werte) {
   // Museum (Schachbrett) und Lagerhalle (Fliesenraster) nehmen einen gemalten Boden ohne Raster, nur umgefaerbt ("kein Gitter").
   const ISI_HALLE=Object.freeze({
     archiv:      {boden:["archiv",180,336,880,128],     ton:"rgba(30,16,10,.34)",  wand:"zeughaus",  deko:["regalblock","statue","fackel","regalblock"]},
-    aztec:       {boden:["aztec",200,150,840,270],      ton:"rgba(14,18,8,.34)",   wand:"gewoelbe",  deko:["saeule","statue","fackel","saeule"]},
-    horror:      {boden:["horror",190,150,860,260],     ton:"rgba(6,12,20,.22)",   wand:"gitter",    deko:["fackel","fasswand","saeule","fackel"]},
-    lostplace:   {boden:["horror",190,150,860,260],     ton:"rgba(62,58,30,.28)",  wand:"gitter",    deko:["fasswand","paravent","fackel","fasswand"]},
-    museum:      {boden:["archiv",180,336,880,128],     ton:"rgba(28,52,96,.52)",  wand:"sternwarte",deko:["statue","saeule","paravent","statue"]},
-    ruinengarten:{boden:["ruinengarten",270,160,680,250],ton:"rgba(20,24,6,.22)",  wand:"gewoelbe",  deko:["saeule","statue","saeule","fasswand"]},
+    aztec:       {boden:["aztec",200,150,840,270],      ton:"rgba(14,18,8,.34)",   wand:"gewoelbe",  deko:["siegel","statue","fackel","saeule"]},
+    horror:      {boden:["horror",190,150,860,260],     ton:"rgba(6,12,20,.22)",   wand:"gitter",    deko:["fackel","siegel","saeule","fackel"]},
+    lostplace:   {boden:["horror",190,150,860,260],     ton:"rgba(62,58,30,.28)",  wand:"gitter",    deko:["fasswand","siegel","fackel","fasswand"]},
+    museum:      {boden:["archiv",180,336,880,128],     ton:"rgba(28,52,96,.52)",  wand:"sternwarte",deko:["statue","kristall","paravent","statue"]},
+    ruinengarten:{boden:["ruinengarten",270,160,680,250],ton:"rgba(20,24,6,.22)",  wand:"gewoelbe",  deko:["saeule","kristall","saeule","fasswand"]},
   });
   const ISI=Object.freeze({MX:620,APEX:-62,S:0.74,WS:1.2,CLASH:1.0,FIG:1.14});
   const isiThema=()=>{ const id=kulisseAktiv&&kulisseAktiv.disc===disc?kulisseAktiv.id:"archiv"; return ISI_HALLE[id]?id:"archiv"; };
@@ -63267,9 +63297,11 @@ function hypot(...werte) {
     } else fertig=false;
     g.imageSmoothingEnabled=true;
     // Randschmuck: vier Stuecke an den Aussenraendern, wo nie jemand arbeitet.
-    [[34,0.95],[118,0.82],[W-118,0.82],[W-34,0.95]].forEach(([x,s],i)=>{
+    isiDekoPlaetze().forEach(([x,s],i)=>{
+      const y=isiWandY(x)+14, a=ISI_ANIM[h.deko[i]];
+      if(a){ g.fillStyle="rgba(0,0,0,.34)"; g.beginPath(); g.ellipse(x,y,a.w*s*0.9*0.42,7,0,0,6.2832); g.fill(); return; }   // das Bild selbst zeichnet isiDekoBewegt()
       const im=isiBild(h.deko[i]); if(!im){ fertig=false; return; }
-      const w=im.naturalWidth*s*0.9, hh=im.naturalHeight*s*0.9, y=isiWandY(x)+14;
+      const w=im.naturalWidth*s*0.9, hh=im.naturalHeight*s*0.9;
       g.fillStyle="rgba(0,0,0,.34)"; g.beginPath(); g.ellipse(x,y,w*0.42,7,0,0,6.2832); g.fill();
       g.drawImage(im,x-w/2,y-hh+3,w,hh);
     });
@@ -63918,7 +63950,7 @@ function hypot(...werte) {
     ispyHalleAnwenden();
     ispyRaumTon();
     const thema=isiThema();
-    if(!TEILNEHMER.length){ ctx.drawImage(isiHintergrund(thema),0,0); return; }
+    if(!TEILNEHMER.length){ ctx.drawImage(isiHintergrund(thema),0,0); isiDekoBewegt(ISI_HALLE[thema]); return; }
     const orte=isiOrte(art), liste=isiFigurenStand(art,orte);
     const farben=[css("--home"),css("--away")];
     const clk=isiUhr();
@@ -63932,6 +63964,7 @@ function hypot(...werte) {
     ctx.save();
     if(zoom){ ctx.translate(W/2,H/2); ctx.scale(zoom.z,zoom.z); ctx.translate(-zoom.x,-zoom.y); }
     ctx.drawImage(isiHintergrund(thema),0,0);
+    isiDekoBewegt(ISI_HALLE[thema]);
 
     const belegt=[];                                                    // Flaechen, die keine Beschriftung verdecken darf
     const sicht=zoom?{l:zoom.x-W/2/zoom.z,r:zoom.x+W/2/zoom.z,t:zoom.y-H/2/zoom.z,b:zoom.y+H/2/zoom.z}:{l:0,r:W,t:0,b:H};
