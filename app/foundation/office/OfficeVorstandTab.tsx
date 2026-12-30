@@ -316,7 +316,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
             {z.freiwillig ? <i className="is-zu">Freiwillig</i> : null}
             {z.neu ? <i className="is-neu">Neu</i> : null}
             <i className={lage} title={z.kursGrund}>
-              {z.unterschriftFehlt ? "Offen" : (z.lageText ?? LAGE_TEXT[z.anzeigeStatus])}
+              {z.ohneWirkung ? "keine Wirkung" : z.unterschriftFehlt ? "Offen" : (z.lageText ?? LAGE_TEXT[z.anzeigeStatus])}
             </i>
           </div>
           <h3>{titel}</h3>
@@ -335,7 +335,7 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
         <Stand z={z} />
       </div>
       <div className="ov-folge">
-        {(z.stufen ?? [{ wort: "Erfüllt", delta: z.plus }, { wort: "Verfehlt", delta: -z.minus }]).map((s) => (
+        {z.ohneWirkung ? <span>keine Wirkung</span> : (z.stufen ?? [{ wort: "Erfüllt", delta: z.plus }, { wort: "Verfehlt", delta: -z.minus }]).map((s) => (
           <span key={s.wort}>
             {s.wort}
             <i className={`bc-t ${klasseVz(s.delta)}`}>{vertrauenText(s.delta)}</i>
@@ -386,7 +386,8 @@ export function OfficeVorstandTab({
   const hoechste = m.stufenTabelle[0]!;
 
   const ziele = m.ziele;
-  const aufKurs = ziele.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
+  const gezaehlt = ziele.filter((z) => !z.ohneWirkung);
+  const aufKurs = gezaehlt.filter((z) => (z.anzeigeStatus === "completed" || z.anzeigeStatus === "open") && !z.unterschriftFehlt).length;
   const summeSchlecht = ziele.reduce((a, z) => a + z.szenario.verfehlt, 0);
   const summeGut = ziele.reduce((a, z) => a + z.szenario.erfuellt, 0);
   const liebling = m.liebling;
@@ -542,7 +543,7 @@ export function OfficeVorstandTab({
             {m.widerspruch.ok ? "✓ Ohne Widerspruch" : "Widerspruch gefunden"}
           </span>
           <span className="ov-schild">
-            {aufKurs} von {ziele.length} auf Kurs
+            {aufKurs} von {gezaehlt.length} auf Kurs
           </span>
         </header>
         <div className="ov-kopf" aria-hidden="true">

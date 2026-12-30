@@ -111,6 +111,9 @@ const FARBE_NAME = { pow: "Kraft", spe: "Tempo", men: "Mental", soc: "Sozial" } 
 type Farbe = keyof typeof FARBE_NAME;
 
 /** Kennung eines Zielsatzes in seine Pool-Stelle; `null` = kein Pool-Ziel (Sponsor-Spiegel, Zusagen …). */
+/** `currentValue` eines Sponsorziels ohne Sponsorziel im Vertrag: die Anzeige zeigt „keine Wirkung“ und zählt es nicht mit. */
+export const SPONSOR_ZIEL_OHNE_STAND = "ohne Ziel";
+
 export function zielPoolKeyVon(z: Pick<TeamSeasonObjectiveRecord, "objectiveId">): ZielPoolKey | null {
   const id = z.objectiveId;
   if (id === "expectation-rank") return "erwartung";
@@ -563,7 +566,7 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
           detail: `Dein Vertrag mit ${ohneZiel.name} stellt kein Ziel. Dieses Vorstandsziel bringt und kostet nichts.`,
           tipp: "Nichts zu tun. Ein Sponsorziel gibt es erst mit einem Vertrag, der eines stellt.",
           target: "—",
-          current: "ohne Ziel",
+          current: SPONSOR_ZIEL_OHNE_STAND,
           status: "open",
         };
       }

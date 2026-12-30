@@ -1391,7 +1391,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
             </div>
             <div>
               <span>
-                Farb-Partner<small>Prognose · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
+                Farb-Partner<small>Stand heute · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
               </span>
               <b className="bc-t plus">+{zahlDe(h.farbe, 1)} C</b>
             </div>
@@ -1498,8 +1498,8 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                   </i>
                 </span>
                 <span className="re">
-                  <b className="bc-t">{C(f.betrag)}</b>
-                  <small>Topf {zahlDe(f.topf, 0)} C</small>
+                  <b className="bc-t">{f.geschaetzt ? "≈ " : ""}{C(f.betrag)}</b>
+                  <small>{f.geschaetzt ? "geschätzt · " : ""}Topf {zahlDe(f.topf, 0)} C</small>
                 </span>
               </div>
             ))}
