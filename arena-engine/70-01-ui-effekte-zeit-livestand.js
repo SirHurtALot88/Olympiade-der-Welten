@@ -1297,8 +1297,10 @@
   // das Titelwort gross oben (.cotitel, dieselbe Schrift/Grossschreibung wie .esieger), der
   // bisherige Satz rutscht als Caption darunter (.cosatz), die Kommentar-Caption (`em`)
   // bleibt die dritte, kleinste Zeile. Ohne Titel exakt das alte Bild.
+  let remplerBandeZuletzt="";
   function callout(txt,caption,titel,seite,kind){
     if(stumm)return;
+    if(kind==="rempler")remplerBandeZuletzt=txt;   // fuer Sonden: was das grosse Band zuletzt ueber eine Rangelei sagte
     if(kind==="verletzt")calloutVerletztBis=jetztMs()+3400; else if(kind!=="endstand"&&jetztMs()<calloutVerletztBis)return;
     // FECHTEN ISO (22.12.): eine grosse Einblendung zur Zeit -- die Leinwand zeigt Gefecht-Beginn und Sturz selbst, die Motor-Banner laegen auf der Gefecht-Tafel.
     if(!done&&typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&kind!=="endstand"&&(kind!=="entschieden"||fiImHud()))return;
@@ -1713,6 +1715,8 @@
       // <hash-aus> Penaltyschiessen Iso (23.12.): der Ruf steht am Tor (61-35), nur der Sting unten spielt weiter.
       else if(typeof hsiEigenerRuf==="function"&&hsiEigenerRuf(kind)){ /* keine Karte */ }
       // </hash-aus>
+      // Spurt-Draengeln: in der Iso-Ansicht setzt die Kamera (65-03, spiDraengeln) das Band, damit Band und Bild dieselben zwei zeigen.
+      else if(kind==="rempler"&&istBahn(disc)&&typeof spurtDrgAn==="function"&&spurtDrgAn()&&spiIsoAn()){ /* Kamera zeigt das Band */ }
       else if(vz)(pausierbar?ptSet:setTimeout)(()=>callout(banner||txt,caption,titel,side,kind),vz);
       else callout(banner||txt,caption,titel,side,kind);
       // D3 -- SENDER-STING: ZUSAETZLICH zum vorhandenen Disziplin-Ton (TON_KATALOG[disc],
