@@ -164,7 +164,7 @@
       const q=1-Math.exp(-dtU*TDM_DUELL.fahrtRate);
       regieKam.gx+=(regieKam.sx-regieKam.gx)*q; regieKam.gy+=(regieKam.sy-regieKam.gy)*q;
     }
-    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*0.6,regieKrAbgeleitet);
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);   // etwas ueber der Mitte: das untere Namensschild bleibt ueber dem Satzkasten
     return regieKrAbgeleitet;
   }
   // </hash-aus>
