@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baueAbweichungsZeile, baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
+import { einEuroSchrittErlaubt, baueAbweichungsZeile, baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
 import type { MwAenderung } from "../market/history";
 import type { RennerArticle } from "./morning";
 
@@ -96,5 +96,22 @@ describe("Preisprüfung (Chris 29.12.2026)", () => {
   it("ohne Bestand oder ohne VK: keine Zeile", () => {
     expect(baueAbweichungsZeile(row({ stock: 0 }), ctx([row()]), jetzt)).toBeNull();
     expect(baueAbweichungsZeile(row({ listingVk: null }), ctx([row()]), jetzt)).toBeNull();
+  });
+});
+
+describe("1-€-Schritte (Chris 30.12.2026)", () => {
+  it("nur bei VK 4,99, 5,99, 6,99; größere Schritte immer", () => {
+    expect(einEuroSchrittErlaubt(5.99, 6.99)).toBe(true);
+    expect(einEuroSchrittErlaubt(6.99, 5.99)).toBe(true);
+    expect(einEuroSchrittErlaubt(7.99, 8.99)).toBe(false);
+    expect(einEuroSchrittErlaubt(17.99, 18.99)).toBe(false);
+    expect(einEuroSchrittErlaubt(17.99, 19.99)).toBe(true);
+  });
+  it("Zeile: 7,99 → 8,99 bekommt keinen Vorschlag, 5,99 → 6,99 schon", () => {
+    const m = { value: 8.4, dynamicVk: 8.99, targetMin: 6, targetOpt: 9, rated: true } as never;
+    const a = baueMarktZeile(aend(), ctx([row({ listingVk: 7.99, market: m })]));
+    expect(a.vorschlag).toBeNull();
+    expect(a.grund).toBe("1-€-Schritt nur bei VK 4,99 bis 6,99 €");
+    expect(baueMarktZeile(aend(), ctx([row({ listingVk: 5.99, market: { ...(m as object), dynamicVk: 6.99, targetOpt: 7 } as never })])).vorschlag).toBe(6.99);
   });
 });

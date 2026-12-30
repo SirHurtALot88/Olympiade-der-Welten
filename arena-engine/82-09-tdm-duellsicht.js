@@ -54,18 +54,19 @@
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);
   }
-  // HOECHSTENS EIN RUF zur gleichen Zeit, und derselbe Wortlaut nicht gleich noch einmal. Nur die Anzeige: die Texte selbst bleiben, sie werden hier nur nicht gezeigt.
-  const TDM_RUF_PAUSE_MS=9000;
-  let tdmRufAktiv=null;
+  // HOECHSTENS EIN SCHILD zur gleichen Zeit (Ruf einer Figur oder Persoenlichkeitswort), derselbe Wortlaut nicht gleich noch einmal, und nach 3 s ist es weg.
+  // Nach Wanduhr, nicht nach `life`: das sinkt je Bild und steht bei langsamer Bildrate viel laenger. Nur die Anzeige: die Texte selbst bleiben, sie werden hier nur nicht gezeigt.
+  const TDM_RUF_PAUSE_MS=9000, TDM_RUF_DAUER_MS=3000;
+  let tdmRufAktiv=null, tdmRufSeit=0;
   const tdmRufWeg=new WeakSet(), tdmRufZuletzt=new Map();   // Ruf-Text -> bis wann gesperrt
   function tdmRufeBegrenzen(liste){
     const ms=jetztMs();
-    if(tdmRufAktiv&&(tdmRufAktiv.life<=0.05||liste.indexOf(tdmRufAktiv)<0))tdmRufAktiv=null;
+    if(tdmRufAktiv&&(tdmRufAktiv.life<=0.05||liste.indexOf(tdmRufAktiv)<0||ms-tdmRufSeit>TDM_RUF_DAUER_MS)){ tdmRufWeg.add(tdmRufAktiv); tdmRufAktiv=null; }
     return liste.filter(f=>{
-      if(!f.ruf)return true;
+      if(!f.ruf&&!f.pers)return true;
       if(f===tdmRufAktiv){ tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
       if(tdmRufWeg.has(f))return false;
-      if(!tdmRufAktiv&&!(tdmRufZuletzt.get(f.txt)>ms)){ tdmRufAktiv=f; tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
+      if(!tdmRufAktiv&&!(tdmRufZuletzt.get(f.txt)>ms)){ tdmRufAktiv=f; tdmRufSeit=ms; tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
       tdmRufWeg.add(f); return false;
     });
   }
