@@ -40,7 +40,7 @@ function kannVerdichtetWerden(snapshot: SeasonSnapshotRecord): boolean {
   return auftritte.every((auftritt) => mitZeile.has(auftritt.playerId));
 }
 
-function auftrittsSummen(auftritte: readonly PlayerDisciplinePerformanceRecord[]) {
+export function auftrittsSummen(auftritte: readonly PlayerDisciplinePerformanceRecord[]) {
   const jeSchluessel = new Map<string, { playerId: string; teamId: string; auftritte: number; punkte: number }>();
   for (const auftritt of auftritte) {
     if (!auftritt.playerId || !auftritt.teamId) continue;

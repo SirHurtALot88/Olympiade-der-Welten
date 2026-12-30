@@ -11,12 +11,15 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNo
 import { NamenLink } from "@/components/foundation/broadcast";
 import AufschubKnopf, { versprechenAusGespraech } from "@/app/foundation/gespraech/AufschubKnopf";
 import GespraechFenster from "@/app/foundation/gespraech/GespraechFenster";
+import KartenGespraechFenster from "@/app/foundation/gespraech/KartenGespraechFenster";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
+import { kartenMoral } from "@/lib/ereignisse/karten-gespraech";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
+import { pronomen } from "@/lib/text/pronomen";
 import type { EreignisEbene, EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
 import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
 import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
@@ -47,9 +50,11 @@ function ligaAntworten(gameState: GameState, eintrag: EreignisEintrag) {
   return { summe: gleiche.length, jeOption };
 }
 
-function merktText(eintrag: EreignisEintrag): string {
+function merktText(eintrag: EreignisEintrag, quittung?: string): string {
+  if (quittung) return quittung;
   if (istOffen(eintrag)) {
-    return eintrag.optionen?.some((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
+    // Vor der Wahl nur, wenn jede Antwort ein Versprechen ist; sonst steht es an der Antwort selbst.
+    return eintrag.optionen?.every((o) => o.folgen.some((f) => f.art === "zusage" || f.art === "versprechen" || f.art === "bleibt" || f.art === "wette"))
       ? "Ein Versprechen wird nachgehalten."
       : "Deine Antwort kommt ins Ereignisbuch.";
   }
@@ -137,6 +142,12 @@ export default function EreignisBrief({
 }) {
   const offen = istOffen(eintrag);
   const gewaehlt = eintrag.antwort?.optionId ?? null;
+  // Was aus einem Versprechen wurde, steht am urspruenglichen Brief (29.12.).
+  const quittung = ereignisEintraege(gameState).find((e) => e.id === `${eintrag.id}:ende`);
+  const ausgang: EreignisFolge | null =
+    quittung?.ausgangMoral && eintrag.zusage
+      ? ({ art: "moral", spielerIds: [eintrag.zusage.spielerId], punkte: quittung.ausgangMoral, wer: spieler?.name ?? "Spieler" })
+      : null;
   const restFrist = eintrag.fristSpieltage == null ? null : Math.max(0, eintrag.spieltag + eintrag.fristSpieltage - aktuellerSpieltag(gameState));
   const standard = eintrag.optionen?.find((o) => o.id === eintrag.standardOptionId);
   const liga = eintrag.ebene === "liga" || eintrag.ebene === "welt";
@@ -148,9 +159,10 @@ export default function EreignisBrief({
   const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
 
   // Das Gespraech unter vier Augen hat eine eigene Seite (Lebendige Welt Schritt 5b).
-  const gespraech = eintrag.katalogNr === "S91" && eintrag.art !== "bericht" && Boolean(spieler);
+  const kartenGespraech = eintrag.platz === "karte" && Boolean(spieler);
+  const gespraech = (kartenGespraech || eintrag.katalogNr === "S91") && eintrag.art !== "bericht" && Boolean(spieler);
   const [gespraechOffen, setGespraechOffen] = useState<string | null>(null);
-  const aufschubFuer = gespraech ? versprechenAusGespraech(gameState, eintrag) : eintrag.zusage?.status === "offen" ? eintrag.id : null;
+  const aufschubFuer = gespraech && !kartenGespraech ? versprechenAusGespraech(gameState, eintrag) : eintrag.zusage?.status === "offen" ? eintrag.id : null;
 
   // Wurde der Brief gerade eben beantwortet, rueckt das Ergebnis in den Blick.
   const ergebnis = useRef<HTMLDivElement>(null);
@@ -159,6 +171,11 @@ export default function EreignisBrief({
     if (!offen && warOffen.current === eintrag.id) ergebnis.current?.scrollIntoView({ block: "nearest" });
     warOffen.current = offen ? eintrag.id : null;
   }, [offen, eintrag.id]);
+
+  const Fenster = kartenGespraech ? KartenGespraechFenster : GespraechFenster;
+  // Im Karten-Brief steht die Moral von heute, nicht die vom Zustellen: nach der Antwort hat sie sich bewegt.
+  const kacheln =
+    kartenGespraech && spieler ? eintrag.kacheln?.map((k) => (k.label === "Moral heute" ? { ...k, wert: String(kartenMoral(gameState, spieler.id, eintrag.teamId)) } : k)) : eintrag.kacheln;
 
   return (
     <>
@@ -179,7 +196,7 @@ export default function EreignisBrief({
             {liga ? <span className="ibx-mk">Geht an alle Klubs</span> : null}
           </div>
           <h3 data-testid="postfach-brief-titel">
-            <SpielerNamenText text={eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
+            <SpielerNamenText text={quittung?.titel ?? eintrag.titel} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </h3>
           <div className="ibx-von">
             <span>
@@ -216,14 +233,20 @@ export default function EreignisBrief({
         </div>
       </header>
       <div className="ibx-pb ibx-sc" style={{ gap: 0 }} data-testid="ereignis-brief" data-ereignis={eintrag.katalogNr} data-offen={offen ? "1" : "0"}>
-        {(eintrag.text ?? []).map((absatz) => (
+        {quittung ? (
+          <p className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-quittung">
+            {quittung.text?.[0]}
+          </p>
+        ) : null}
+        {/* Ist ein Versprechen abgerechnet, faellt die Aufforderung aus seinem Bericht weg. */}
+        {(quittung && eintrag.art === "bericht" ? [] : (eintrag.text ?? [])).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
             <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </p>
         ))}
-        {eintrag.kacheln?.length ? (
-          <div className={eintrag.kacheln.length > 2 ? "ibx-kas3" : "ibx-kas2"} data-testid="postfach-brief-kacheln">
-            {eintrag.kacheln.map((k) => (
+        {kacheln?.length ? (
+          <div className={kacheln.length > 2 ? "ibx-kas3" : "ibx-kas2"} data-testid="postfach-brief-kacheln">
+            {kacheln.map((k) => (
               <div key={k.label} className="ibx-fk">
                 <span>{k.label}</span>
                 <strong className="ibx-t">{k.wert}</strong>
@@ -254,14 +277,14 @@ export default function EreignisBrief({
         ) : null}
 
         {gespraech && offen ? (
-          <div>
+          <div style={{ margin: "14px 0" }}>
             <button type="button" className="ibx-kn ibx-gold" onClick={() => setGespraechOffen(eintrag.id)} data-testid="gespraech-oeffnen">
               Gespräch führen ›
             </button>
           </div>
         ) : null}
         {gespraechOffen === eintrag.id && spieler ? (
-          <GespraechFenster
+          <Fenster
             eintrag={eintrag}
             gameState={gameState}
             spieler={spieler}
@@ -371,16 +394,31 @@ export default function EreignisBrief({
           </div>
         )}
 
-        {eintrag.art === "bericht" && eintrag.antwort?.wirkung.length ? (
-          <div className="ibx-wahl ibx-ev-gewaehlt" data-testid="ereignis-bericht-wirkung">
-            <b>Schon gebucht</b>
-            <span className="ibx-fo">
-              {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
-                <i key={m.text} className={`ibx-${m.ton}`}>
-                  {m.text}
-                </i>
-              ))}
-            </span>
+        {eintrag.art === "bericht" && (eintrag.antwort?.wirkung.length || ausgang) ? (
+          <div className="ibx-wahl ibx-ev-gewaehlt" style={ausgang && ausgang.art === "moral" && ausgang.punkte < 0 ? { borderColor: "#ff5a4d" } : undefined} data-testid="ereignis-bericht-wirkung">
+            <b>{ausgang ? "Gebucht" : "Schon gebucht"}</b>
+            {ausgang ? (
+              <span className="ibx-fo">
+                {folgenMarkenVon([ausgang]).map((m) => (
+                  <i key={m.text} className={`ibx-${m.ton}`}>
+                    {m.text}
+                  </i>
+                ))}
+              </span>
+            ) : null}
+            {eintrag.antwort?.wirkung.length ? (
+              ausgang ? (
+                <small>Früher, beim Versprechen: {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => m.text).join(", ")}</small>
+              ) : (
+                <span className="ibx-fo">
+                  {folgenMarkenVon(eintrag.antwort.wirkung).map((m) => (
+                    <i key={m.text} className={`ibx-${m.ton}`}>
+                      {m.text}
+                    </i>
+                  ))}
+                </span>
+              )
+            ) : null}
           </div>
         ) : null}
 
@@ -412,16 +450,22 @@ export default function EreignisBrief({
               <small>
                 {eintrag.pflicht
                   ? offen
-                    ? "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
+                    ? eintrag.fristSpieltage != null
+                      ? "„Weiter“ geht erst wieder, wenn du geantwortet hast. Wird der Spieltag ohne dich gespielt, gilt die vorsichtige Antwort."
+                      : "Keine Frist und keine stille Antwort. „Weiter“ geht erst wieder, wenn du geantwortet hast."
                     : "Abgehandelt. „Weiter“ ist wieder frei."
                   : offen
-                    ? `Noch ${restFrist} Spieltag${restFrist === 1 ? "" : "e"}. Sonst gilt „${standard?.label ?? "Abwarten"}“.`
+                    ? `Noch ${restFrist} Spieltag${restFrist === 1 ? "" : "e"}. ${
+                        kartenGespraech
+                          ? `Sonst gilt die Hausregel: ${eintrag.standardOptionId === "selbst" ? `${pronomen(spieler).er} zahlt selbst` : "der Klub zahlt"}.`
+                          : `Sonst gilt „${standard?.label ?? "Abwarten"}“.`
+                      }`
                     : "Erledigt."}
               </small>
             </div>
             <div className="ibx-fk">
               <span>Das merkt sich</span>
-              <small>{merktText(eintrag)}</small>
+              <small>{merktText(eintrag, quittung?.text?.[0])}</small>
             </div>
             <div className="ibx-fk">
               <span>Wer es sieht</span>

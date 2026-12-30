@@ -46,11 +46,25 @@ export interface ForecastData {
 }
 
 /** Spielt fehlende EÜR-Monate aus den Startdaten ein. Vorhandene Monate (auch von Hand geänderte) bleiben unangetastet. */
-export async function seedEuer(prisma: PrismaClient): Promise<void> {
+const seedLaeuft = new WeakMap<PrismaClient, Promise<void>>();
+export function seedEuer(prisma: PrismaClient): Promise<void> {
+  // Gleichzeitige Aufrufe (Übersicht lädt Forecast und Monatsplan zugleich) teilen sich EINEN Lauf: zwei createMany gleichzeitig
+  // scheiterten an der Eindeutigkeit (jahr, monat) und zeigten die Fehlerseite.
+  const laeuft = seedLaeuft.get(prisma);
+  if (laeuft) return laeuft;
+  const p = seedEuerEinmal(prisma).finally(() => seedLaeuft.delete(prisma));
+  seedLaeuft.set(prisma, p);
+  return p;
+}
+
+async function seedEuerEinmal(prisma: PrismaClient): Promise<void> {
   const have = await prisma.euerMonat.findMany({ select: { jahr: true, monat: true } });
   const key = new Set(have.map((h) => `${h.jahr}-${h.monat}`));
   const fresh = SEED_EUER.filter((e) => !key.has(`${e.jahr}-${e.monat}`));
-  if (fresh.length) await prisma.euerMonat.createMany({ data: fresh });
+  if (fresh.length) await prisma.euerMonat.createMany({ data: fresh }).catch(async (e: { code?: string }) => {
+    // Ein anderer Prozess war schneller (Eindeutigkeit jahr+monat): dann ist der Monat da, nichts zu tun.
+    if (e?.code !== "P2002") throw e;
+  });
   await korrigiereNovember(prisma);
   await stelleMidFallEin(prisma);
   await wendeSeedKorrekturenAn(prisma);

@@ -137,7 +137,7 @@ export type LegacyRosterPlayerRef = {
   belastungsBasis?: LegacyBelastungsBasisRef | null;
   availabilityBlocker?: "player_injured_unavailable" | null;
   /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): der Spieler ist wegen Rot oder fuenf Gelber gesperrt (nicht verletzt); der Blocker oben gilt trotzdem. Nur Anzeige und Texte. */
-  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" } | null;
+  gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" | "torwache" } | null;
   form?: number | null;
   traitsPositive?: string[];
   traitsNegative?: string[];
@@ -733,6 +733,8 @@ export type LegacyResolvePreviewOptions = {
   /** VERLETZUNG ALS MOMENT (23.12.): Vorfaelle je Disziplin aus dem Arena-Vorlauf (Nachlese fuers Buchen). */
   arenaVerletzungenByDisciplineId?: ReadonlyMap<string, readonly ArenaVorfall[]> | null;
   arenaKartenByDisciplineId?: ReadonlyMap<string, readonly Karte[]> | null;
+  /** EINSATZ-PP (lib/resolve/einsatz-pp.ts): gelungene harte Aktionen je Disziplin und Spieler. */
+  arenaEinsatzByDisciplineId?: ReadonlyMap<string, ReadonlyMap<string, number>> | null;
   /**
    * SICHTBARE ARENA-AUSFÄLLE (Plan `docs/design/battle-arena-auto-run-anbindung-plan-16-10.md`
    * Abschnitt 3.2 Punkt 4, PR 1): ein explizit ÜBERGEBENER Ausfallgrund je Disziplin — so kann ein

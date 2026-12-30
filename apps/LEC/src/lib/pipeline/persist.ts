@@ -2,7 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import type { ImportPlan } from "./importPlan";
 import type { SaleWindowKey } from "../parsing/date";
 import type { BillbeeArtikelRow } from "./rows";
-import { laterOf } from "../billbee/purchases";
+import { laterOf, nachbuchenOhneEk } from "../billbee/purchases";
 import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
 
 export interface PersistResult {
@@ -145,6 +145,8 @@ export async function persistBillbeeArtikel(
     const prev = before.get(row.nameNormalized);
     // eBay-Bestellung, die Billbee noch nicht gebucht hat: der schon abgezogene Bestand wird nicht wieder angehoben.
     if (prev && offeneEbay.has(prev.id) && row.stock > prev.stock) row = { ...row, stock: prev.stock };
+    // Erster EK nach einem Zugang ohne EK aus einem früheren Lauf: nachbuchen (Chris 29.12.2026), bevor die Bewegung dieses Laufs entsteht.
+    if (hadApiRun && prev && prev.ek === null && row.currentEk !== null && row.currentEk > 0) await nachbuchenOhneEk(prisma, prev.id, row.currentEk, now);
     if (hadApiRun && prev && prev.active && prev.stock !== row.stock) {
       // Letzte Bewegung VOR der neuen merken: ab dort fehlen verkaufte Stueck noch im Bestand (der kompakte Abruf zieht Verkaeufe schon nach).
       const ekUnveraendert = prev.ek === null ? row.currentEk === null : row.currentEk !== null && Math.abs(prev.ek - row.currentEk) <= 0.004;

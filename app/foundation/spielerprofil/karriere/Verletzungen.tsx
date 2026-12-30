@@ -15,7 +15,7 @@ function hover(v: KarriereVerletzung, disziplin: string | null): Eintrag[] {
   const eintraege: Eintrag[] = [];
   if (v.schwere) eintraege.push({ text: "Schwere", rechts: SCHWERE[v.schwere] });
   if (disziplin) eintraege.push({ text: "Disziplin", rechts: disziplin });
-  if (v.ursache) eintraege.push({ text: "Ursache", rechts: v.ursache === "ausdauer" ? "Erschöpfung" : "im Einsatz" });
+  if (v.ursache) eintraege.push({ text: "Ursache", rechts: v.ursache === "ausdauer" ? "Erschöpfung" : v.ursache === "training" ? "hartes Training" : "im Einsatz" });
   eintraege.push({ text: "Ausfall", rechts: tageText(v.dauer) });
   if (v.rueckkehr) eintraege.push({ text: "Rückkehr", rechts: v.rueckkehr });
   if (v.aktuell) {

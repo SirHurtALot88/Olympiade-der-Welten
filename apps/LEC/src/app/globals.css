@@ -617,7 +617,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .bd-dec-f.warn { border-left-color: var(--warn); } .bd-dec-f.warn b { color: var(--warn); }
 .bd-dec-f.crit { border-left-color: var(--crit); } .bd-dec-f.crit b { color: var(--crit); }
 .bd-dec-f.info { border-left-color: var(--market); } .bd-dec-f.info b { color: var(--market); }
-.bd-dec-act { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.bd-dec-act { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 
 .bd-grp { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 8px; }
 .bd-grp-h { font-size: 12px; }
@@ -932,3 +932,30 @@ a.mover .meta, a.mover .meta span { color: var(--muted); }
   table.bd td.bd-c-vk small, table.bd td.bd-c-stock small, table.bd td.bd-c-verdict small, .bd-c-verdict .bd-verdict + .bd-verdict { display: none; }
   table.bd td.bd-c-sel { top: 8px; }
 }
+
+/* Karten einstellen: Karte mit Foto links, Felder rechts; auf dem Handy Foto oben, Felder untereinander */
+.einst-karte { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; margin-bottom: 12px; max-width: 100%; content-visibility: auto; contain-intrinsic-size: auto 520px; }
+.einst-name { width: 280px; max-width: 100%; }
+@media (max-width: 760px) {
+  .einst-karte { grid-template-columns: minmax(0, 1fr); }
+  .einst-karte img { max-height: 60vh; object-fit: contain; }
+  .einst-felder { flex-direction: column; align-items: stretch; }
+  .einst-felder label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .einst-felder select, .einst-felder input:not([type="checkbox"]) { max-width: 100%; min-height: 36px; font-size: 16px; }
+  .einst-karte input[type="text"], .einst-karte input:not([type]) { max-width: 100%; }
+  .einst-karte table { display: block; overflow-x: auto; max-width: 100%; }
+}
+
+/* Preise im Hintergrund (preisAuftraege.ts): laufende Aufträge und Fehler unten rechts, über dem Artikel-Fenster. */
+.preis-leiste { position: fixed; right: 16px; bottom: 16px; z-index: 1000; width: min(420px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.preis-leiste-kopf { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 6px 10px; color: var(--muted); }
+.preis-leiste-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name preis zu" "text text text"; gap: 2px 8px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--faint); border-radius: var(--r-sm); box-shadow: var(--shadow); padding: 6px 10px; }
+.preis-leiste-zeile.ok { border-left-color: var(--good); }
+.preis-leiste-zeile.fehler { border-left-color: var(--crit); background: var(--crit-bg); }
+.preis-leiste-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preis-leiste-zeile b { grid-area: preis; font-variant-numeric: tabular-nums; }
+.preis-leiste-text { grid-area: text; color: var(--muted); }
+.preis-leiste-zeile.ok .preis-leiste-text { color: var(--good); }
+.preis-leiste-zeile.fehler .preis-leiste-text { color: var(--crit); }
+.preis-leiste-zu { grid-area: zu; border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--muted); padding: 0 2px; }
+@media (max-width: 760px) { .preis-leiste { bottom: 76px; right: 8px; width: calc(100vw - 16px); } }

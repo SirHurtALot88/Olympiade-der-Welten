@@ -1,5 +1,8 @@
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
+import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
+import { altersRisikoFuer } from "@/lib/resolve/alters-risiko";
 import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
+import { kiKlubPflegeAktivFuer } from "@/lib/resolve/ki-klub-pflege";
 import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { trainingsHaerteAktivFuer } from "@/lib/resolve/trainings-haerte";
@@ -237,6 +240,8 @@ function resolveModeForPlayer(input: {
   activeRecoveryCreditForMode?: (mode: PlayerTrainingMode) => number;
   /** Stempel `kiNachwuchs`: Talent eines KI-Klubs. */
   nachwuchs?: boolean;
+  /** Stempel `kiKlubPflege`. */
+  stammFrischNormal?: boolean;
 }): Pick<AiPlayerTrainingLoadPlan, "selectedMode" | "projectedInjuryRiskPercent" | "needsLineupRest" | "reasons"> {
   const fatigue = input.player.fatigue ?? 0;
   const currentRisk = getInjuryRiskPercent(fatigue);
@@ -366,8 +371,10 @@ function resolveModeForPlayer(input: {
   }
 
   if (heavyStarter) {
+    // KI_KLUB_PFLEGE: in einer 20-Spieltage-Saison ist fast jeder "Stamm"; wer frisch ist, trainiert dann normal statt leicht.
+    const frischNormal = input.stammFrischNormal && input.teamBaselineMode === "mittel" && fatigue < 55 && currentRisk < 10;
     const mode: PlayerTrainingMode =
-      input.teamBaselineMode === "hart" || fatigue >= 70 || currentRisk >= 12 ? "mittel" : "leicht";
+      input.teamBaselineMode === "hart" || fatigue >= 70 || currentRisk >= 12 || frischNormal ? "mittel" : "leicht";
     reasons.push("Stamm-/High-Usage → kein pauschales Hart-Training");
     const projected = evaluateMode(mode);
     return {
@@ -471,9 +478,12 @@ function resolveModeForPlayer(input: {
  */
 function passeAnTrainingsHaerteAn<T extends { selectedMode: PlayerTrainingMode; needsLineupRest: boolean; projectedInjuryRiskPercent: number; reasons: string[] }>(
   plan: T,
-  lage: { fatigue: number; alter: number | null; bankOderTalent: boolean; wunschLeicht: boolean; hartRisiko: number },
+  lage: { fatigue: number; alter: number | null; bankOderTalent: boolean; wunschLeicht: boolean; hartRisiko: number; ehrgeizImAlter?: boolean },
 ): T {
   const zuAlt = lage.alter != null && lage.alter >= 30;
+  if (zuAlt && lage.ehrgeizImAlter && plan.selectedMode !== "leicht" && !plan.needsLineupRest && lage.fatigue < WACHSTUMS_HAERTE.muedeAb && lage.hartRisiko < 18) {
+    return { ...plan, selectedMode: "hart", projectedInjuryRiskPercent: lage.hartRisiko, reasons: [...plan.reasons, "Ehrgeizig im Alter: will es wissen → hart"] };
+  }
   if (plan.selectedMode === "hart" && (lage.fatigue >= WACHSTUMS_HAERTE.muedeAb || zuAlt)) {
     return { ...plan, selectedMode: "mittel", reasons: [...plan.reasons, zuAlt ? "Ab 30 bringt Hart kaum etwas → mittel" : "Müde: Hart bringt nichts dazu → mittel"] };
   }
@@ -581,6 +591,7 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
         restSeed: `${player.id}:${restMatchdayId}:fatigue-rest`,
         activeRecoveryCreditForMode: (mode) => getPlayerActiveRecoveryCredit(input.gameState, input.teamId, mode),
         nachwuchs: talente.has(player.id),
+        stammFrischNormal: kiKlubPflegeAktivFuer(input.gameState, restMatchdayId),
       });
       const fatigue = player.fatigue ?? 0;
       if (haerteAktiv) {
@@ -589,9 +600,11 @@ export function buildTeamPlayerTrainingLoadPlans(input: {
           alter: alterVonSpieler(input.gameState, player.id),
           bankOderTalent: rosterRank > 6 || appearances < 3,
           wunschLeicht: demand?.preferredMode === "leicht",
+          // ALTERS_RISIKO: wer im Alter von sich aus hart will, darf; der Aufschlag aus Alter und Haerte zaehlt ins Risiko.
+          ehrgeizImAlter: altersRisikoFuer(input.gameState, restMatchdayId) === "neu" && demand?.preferredMode === "hart",
           hartRisiko: getInjuryRiskPercent(
             projectedFatigueAfterMode({ fatigue, mode: "hart", recoveryReductionPct, likelyStarter: false }),
-          ),
+          ) * altersTrainingFaktorFuer(input.gameState, player, "hart", restMatchdayId),
         });
       }
       // Teil `wechsel-pflege`: wen ein KI-Klub halten will und wer unzufrieden ist, trainiert nicht gegen den eigenen Wunsch und nicht hart.

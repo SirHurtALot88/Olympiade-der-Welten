@@ -70,6 +70,7 @@ import { mitChromiumSemaphor } from "@/lib/battle/arena-chromium-semaphor";
 import type { SupportWerte } from "@/lib/resolve/arena-support";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import { einsatzJeSpieler, einsatzPpFuer, type EinsatzAktion } from "@/lib/resolve/einsatz-pp";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 
 /**
@@ -593,6 +594,8 @@ async function fuehreVorlaufAusOhneFortschritt(
   const arenaBegegnungenByDisciplineId = new Map<string, Begegnung[]>();
   // KARTEN (16.12.): Karten der Schiedsrichter je Disziplin (Zeitfahren, TDM), reine Nachlese; gebucht erst beim Buchen des Spieltags (lib/resolve/schiri-karten.ts).
   const arenaKartenByDisciplineId = new Map<string, Karte[]>();
+  // EINSATZ-PP (lib/resolve/einsatz-pp.ts): gelungene harte Aktionen je Disziplin und Spieler; gebucht erst beim Buchen.
+  const arenaEinsatzByDisciplineId = new Map<string, Map<string, number>>();
   // VERLETZUNG ALS MOMENT (23.12.): wer sich in der Arena durch wen verletzt hat; gebucht erst mit dem Spieltag (lib/fatigue).
   const arenaVerletzungenByDisciplineId = new Map<string, ArenaVorfall[]>();
   const arenaAusfallByDisciplineId = new Map<string, ArenaAusfall>();
@@ -620,6 +623,10 @@ async function fuehreVorlaufAusOhneFortschritt(
   // gleichzeitig waeren zusaetzlich zu den zwei parallelen Liga-Stufen bis zu VIER gleichzeitige
   // Chromium-Prozesse (~4 GB RSS, gemessen ~1 GB je Prozess lokal) -- auf dem CX23 (4 GB RAM) ein
   // reales OOM-Risiko, das die ZWEI-Browser-Parallelitaet (gemessen ~2 GB) nicht hat.
+  // STARTLAUF (28.12.): an Spieltagen mit Vierergruppe bleibt der Node-Rechner beim alten Weg. Ohne das TDM-Gefecht rechnet er frueher fertig,
+  // und genau dann stand das Arena-Bild dort 4 s spaeter (gemessen: die Abfrage traf schon den ganzen Spieltag und baute ihn erst auf).
+  const startlaufRechnen = input.miniDmPresent || input.battlefieldPresent || input.bahnPodDisciplineIds.length > 0;
+
   for (const disziplinId of input.arenaDisciplineIds) schritte.push({ disziplinId, rechne: async () => {
     const gesamtStart = Date.now();
     // OPUS-REVIEW (Nachtrag 18.10., Design-Fix): die automatische Wiederholung bei einem
@@ -634,13 +641,13 @@ async function fuehreVorlaufAusOhneFortschritt(
     // als naechstes fragt). Jetzt wird NUR NOCH das ENDGUELTIGE Ergebnis geschrieben -- "failed"
     // ist ab dem Schreiben immer terminal, kein Leser muss das Zwei-Zustaende-Raetsel mehr loesen.
     await semaphor(async () => {
-      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[]; verletzungen?: ArenaVorfall[] } | null = null;
+      let erfolg: { overridesByTeamId: Map<string, ArenaTeamPointsOverride>; individualBoxscorePpsByPlayerId: Map<string, number>; individualBoxscorePpsVorAnkerByPlayerId?: Map<string, number>; ppTagesKurve?: PpTagesKurve; supportByPlayerId?: Map<string, SupportWerte>; begegnungen?: Begegnung[]; karten?: Karte[]; verletzungen?: ArenaVorfall[]; einsatz?: EinsatzAktion[] } | null = null;
       let letzterAusfall: ArenaAusfall | null = null;
       let versucheIntern = 0;
       for (let lokalerVersuch = 1; lokalerVersuch <= maxVersuche; lokalerVersuch += 1) {
         versucheIntern = lokalerVersuch;
         try {
-          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, warnings } = await runBattleModeArenaMatchday({
+          const { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, einsatz, warnings } = await runBattleModeArenaMatchday({
             gameState: current.gameState,
             saveId: input.saveId,
             seasonId: input.seasonId,
@@ -658,12 +665,13 @@ async function fuehreVorlaufAusOhneFortschritt(
             // je Versuch") -- keine Aufteilung eines gemeinsamen Budgets ueber beide Versuche.
             runArenaFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runArenaFixturesOptions,
             },
           });
           const ausfall = ableiteArenaAusfall(warnings, lokalerVersuch);
           if (!ausfall) {
-            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen };
+            erfolg = { overridesByTeamId, individualBoxscorePpsByPlayerId, individualBoxscorePpsVorAnkerByPlayerId, ppTagesKurve, supportByPlayerId, begegnungen, karten, verletzungen, einsatz };
             letzterAusfall = null;
             break;
           }
@@ -700,7 +708,10 @@ async function fuehreVorlaufAusOhneFortschritt(
         if (erfolg.ppTagesKurve) arenaPpTagesKurveByDisciplineId.set(disziplinId, erfolg.ppTagesKurve);
         if (erfolg.supportByPlayerId) arenaSupportByDisciplineId.set(disziplinId, erfolg.supportByPlayerId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
-        if (erfolg.karten && erfolg.karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, erfolg.karten);
+        // Karten aus dem harten Spiel nur mit der Regel `einsatzPp`; die uebrigen Schiri-Karten immer.
+        const karten = (erfolg.karten ?? []).filter((karte) => !karte.hart || einsatzPpFuer(current.gameState, input.matchdayId) === "neu");
+        if (karten.length > 0) arenaKartenByDisciplineId.set(disziplinId, karten);
+        if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
         const eingabeHash = mitRechenMerker(() => berechneArenaEingabeHash({
           gameState: current.gameState,
@@ -752,6 +763,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runMiniDmFfaPodFixturesImpl: input.runMiniDmFfaPodFixturesImpl,
             runMiniDmFfaPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runMiniDmFfaPodFixturesOptions,
             },
           });
@@ -867,6 +879,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runBahnPodFixturesImpl: input.runBahnPodFixturesImpl,
             runBahnPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runBahnPodFixturesOptions,
             },
           });
@@ -908,6 +921,9 @@ async function fuehreVorlaufAusOhneFortschritt(
         bahnPodRohdatenByDisciplineId.set(disziplinId, erfolg.rohdatenByPodId);
         if (erfolg.begegnungen && erfolg.begegnungen.length > 0) arenaBegegnungenByDisciplineId.set(disziplinId, erfolg.begegnungen);
         if (erfolg.verletzungen && erfolg.verletzungen.length > 0) arenaVerletzungenByDisciplineId.set(disziplinId, erfolg.verletzungen);
+        if (erfolg.einsatz && erfolg.einsatz.length > 0) arenaEinsatzByDisciplineId.set(disziplinId, einsatzJeSpieler([erfolg.einsatz]));
+        const podKartenListe = (erfolg.karten ?? []).filter((karte) => !karte.hart || einsatzPpFuer(current.gameState, input.matchdayId) === "neu");
+        if (podKartenListe.length > 0) arenaKartenByDisciplineId.set(disziplinId, podKartenListe);
         if (erfolg.playerPpsByPlayerId.size > 0) {
           arenaIndividualBoxscorePpsByDisciplineId.set(disziplinId, erfolg.playerPpsByPlayerId);
           if (erfolg.playerPpsVorAnkerByPlayerId) arenaIndividualBoxscorePpsVorAnkerByDisciplineId.set(disziplinId, erfolg.playerPpsVorAnkerByPlayerId);
@@ -975,6 +991,7 @@ async function fuehreVorlaufAusOhneFortschritt(
             runBattlefieldPodFixturesImpl: input.runBattlefieldPodFixturesImpl,
             runBattlefieldPodFixturesOptions: {
               seitenTimeoutMs: resolveArenaSeitenTimeoutMs(),
+              startlaufRechnen,
               ...input.runBattlefieldPodFixturesOptions,
             },
           });
@@ -1053,6 +1070,7 @@ async function fuehreVorlaufAusOhneFortschritt(
     ...(arenaSupportByDisciplineId.size > 0 ? { arenaSupportByDisciplineId } : {}),
     ...(arenaBegegnungenByDisciplineId.size > 0 ? { arenaBegegnungenByDisciplineId } : {}),
     ...(arenaKartenByDisciplineId.size > 0 ? { arenaKartenByDisciplineId } : {}),
+    ...(arenaEinsatzByDisciplineId.size > 0 ? { arenaEinsatzByDisciplineId } : {}),
     ...(arenaVerletzungenByDisciplineId.size > 0 ? { arenaVerletzungenByDisciplineId } : {}),
     arenaAusfallByDisciplineId,
     ...(miniDmFfaPodRohdatenByDisciplineId.size > 0 ? { miniDmFfaPodRohdatenByDisciplineId } : {}),

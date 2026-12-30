@@ -13,11 +13,11 @@ export function KpiRow({ vm }: { vm: CockpitViewModel }) {
 
   return (
     <section className="ck-kpis" aria-label="Kennzahlen">
-      <Tile label="Umsatz" scope={vm.windowLabel} value={eur(w.revenue)} sub={`${w.articlesWithSales} Artikel mit Verkauf`} />
+      <Tile label="Umsatz" scope={vm.windowLabel} value={eur(w.revenue + (w.versand ?? 0))} sub={`${w.articlesWithSales} Artikel mit Verkauf${(w.versand ?? 0) > 0 ? ` · inkl. ${eur(w.versand ?? 0)} Käuferversand` : ""}`} />
 
       <Tile label="Verkäufe" scope={vm.windowLabel} value={w.qty.toLocaleString("de-DE")} unit="Stk" sub={`Ø VK ${eurCents(w.qty > 0 ? w.revenue / w.qty : 0)}`} />
 
-      <Tile label="Marge DB II" scope={vm.windowLabel} value={pct(dbIIPct, 1)} sub={`DB I ${pct(dbIPct, 1)} · DB II ${eur(w.dbII)}`}>
+      <Tile label="Marge nach Gebühren (DB II)" scope={vm.windowLabel} value={pct(dbIIPct, 1)} sub={`DB I ${pct(dbIPct, 1)} · DB II ${eur(w.dbII)}`}>
         <div className="ck-sub" style={{ marginTop: 8 }}>
           <a href="/sortiment?aufgabe=preis" title="Aktive Artikel mit bekanntem EK, deren Listen-VK unter der Mindestmarge liegt. Die Entscheidung fällt im Sortiment.">
             {vm.unterMindestmarge.toLocaleString("de-DE")} Artikel unter Mindestmarge →
@@ -26,7 +26,7 @@ export function KpiRow({ vm }: { vm: CockpitViewModel }) {
       </Tile>
 
       <Tile
-        label="Ergebnis DB III"
+        label="Übrig nach allen Kosten (DB III)"
         scope={vm.windowLabel}
         value={eur(w.dbIII)}
         tone={w.qty === 0 ? undefined : w.dbIII >= 0 ? "good" : "crit"}
@@ -34,7 +34,7 @@ export function KpiRow({ vm }: { vm: CockpitViewModel }) {
       />
 
       <Tile
-        label="EK fehlt"
+        label="Artikel ohne EK"
         scope="Datenlücke"
         tone="warn"
         value={gap.missingActive.toLocaleString("de-DE")}

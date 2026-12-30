@@ -266,6 +266,8 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   const belastung = data.fatigue;
   const namensKlasse = data.name.length > 14 ? " is-l" : data.name.length > 9 ? " is-m" : "";
   const verletzt = modell.verletzung.verletzt;
+  // Ehemaliger: kein Gehalt, Vertrag, Form, Moral oder Belastung mehr.
+  const beendet = Boolean(data.nachfolge?.karriereEnde);
 
 
   return (
@@ -282,7 +284,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             {/* Team und Alter stehen zusammen in einer eigenen Zeile: ein Trennpunkt davor bliebe beim Umbruch allein hängen (23.12.). */}
             <span style={{ whiteSpace: "nowrap", flexBasis: "100%" }}>
               <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
-              {modell.alter != null ? <> · <span data-testid="spielerprofil-alter">{modell.alter} J.</span></> : null}
+              {(data.nachfolge?.karriereEnde?.alter ?? modell.alter) != null ? <> · <span data-testid="spielerprofil-alter">{data.nachfolge?.karriereEnde?.alter ?? modell.alter} J.</span></> : null}
             </span>
           </div>
           <div className="sps-zeile">
@@ -346,7 +348,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           ) : null}
         </Kennzahl>
         <Kennzahl
-          klein="Marktwert"
+          klein={beendet ? "Letzter Marktwert" : "Marktwert"}
           testId="spielerprofil-kachel-marktwert"
           hover={mwVerlauf ? <MarktwertHover verlauf={mwVerlauf} /> : undefined}
           mitte={
@@ -360,11 +362,12 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               </span>
             ) : null
           }
-          unter={data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}
+          unter={!data.nachfolge?.karriereEnde && data.purchasePrice != null ? <>gekauft für <b>{geld(data.purchasePrice, 1)}</b></> : null}
         >
           {marktwertZahl(data.marketValue, data.marktwertSpanne, 1)}
           <em>C</em>
         </Kennzahl>
+        {beendet ? null : (<>
         <Kennzahl
           klein="Gehalt je Saison"
           testId="spielerprofil-kachel-gehalt"
@@ -382,24 +385,26 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : (modell.gehaltNebel?.text ?? "—")}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Vertrag" unter={absicht}>
-          <VertragsEnde saison={vertragBis} zweiteilig />
+        <Kennzahl klein="Vertrag" unter={modell.verletzung.karriereAus ? "danach ohne Kosten" : absicht}>
+          {modell.verletzung.karriereAus ? "Saisonende" : <VertragsEnde saison={vertragBis} zweiteilig />}
         </Kennzahl>
+        </>)}
       </div>
 
-      <div className="sps-zu" data-testid="spielerprofil-zustand">
+      <div className={`sps-zu${beendet ? " is-beendet" : ""}`} data-testid="spielerprofil-zustand">
         <div>
           <small>Status</small>
           {verletzt ? (
             <span className="sps-status is-rot" data-testid="spielerprofil-status-verletzt" title={modell.verletzung.text ?? undefined}>
-              verletzt
+              {modell.verletzung.karriereAus ? "Karriereende" : "verletzt"}
             </span>
           ) : data.teamId ? (
             <span className="sps-status is-gut">{modell.verletzung.genesend ? "genesen" : "einsatzbereit"}</span>
           ) : (
-            <span className="sps-status">vertragslos</span>
+            <span className="sps-status">{beendet ? "Karriere beendet" : "vertragslos"}</span>
           )}
         </div>
+        {beendet ? null : (<>
         <div>
           <small>Form</small>
           <span className="zw">
@@ -436,6 +441,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             )}
           </span>
         </div>
+        </>)}
       </div>
     </section>
   );

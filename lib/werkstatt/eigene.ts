@@ -4,7 +4,7 @@ import path from "node:path";
 
 import sharp from "sharp";
 
-import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei } from "@/lib/werkstatt/ablage";
+import { ladeWerkstatt, leseVorschlagsDateien, schnittDer, schreibeJsonSicher, standDatei, vorschlagsOrdner } from "@/lib/werkstatt/ablage";
 import { freigabeBildPfad, leseFreigaben, zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
 import { werkstattBestand, werkstattListen } from "@/lib/werkstatt/listen";
 import { pruefeName, vergleicheNamen } from "@/lib/werkstatt/namen";
@@ -46,7 +46,10 @@ type Figur = {
 };
 export type Mappe = Partial<
   Pick<WerkstattEintrag, "von" | "wunsch" | "bildPrompt" | "originalText" | "ort" | "beziehungen" | "persoenlichkeitGrund" | "vergleich" | "unsicher">
->;
+> & {
+  /** Bildbeschreibung wie in `spieler-optik.json`; geht beim Freischalten nach `player_optik` (`optik.ts`). */
+  optik?: Record<string, unknown>;
+};
 type Ablage = { version: 1; figuren: Record<string, Figur> };
 
 export type EigenErgebnis =
@@ -89,17 +92,36 @@ export function leereWerte(): WerkstattWerte {
   };
 }
 
+/** Spiel und Ramonas Vorschläge; beim Laden der ganzen Liste nur einmal gelesen. */
+const festeNamen = (): Array<{ name: string }> => [...werkstattBestand(), ...leseVorschlagsDateien().geladen.map((g) => ({ name: g.datei.name }))];
+
 /** Alle Namen, mit denen eine eigene Figur nicht zusammenfallen darf: Spiel, Ramonas Vorschläge, andere eigene. */
-function andereNamen(ablage: Ablage, ohne: string): Array<{ name: string }> {
+function andereNamen(ablage: Ablage, ohne: string, fest = festeNamen()): Array<{ name: string }> {
   return [
-    ...werkstattBestand(),
-    ...leseVorschlagsDateien().geladen.map((g) => ({ name: g.datei.name })),
+    ...fest,
     ...Object.entries(ablage.figuren).filter(([id, f]) => id !== ohne && !f.geloeschtAm && f.name).map(([, f]) => ({ name: f.name })),
   ];
 }
 
-const namensTreffer = (ablage: Ablage, id: string, name: string) =>
-  name ? pruefeName(name, andereNamen(ablage, id)) : { vergeben: [], verwandt: [] };
+/**
+ * Je Name nur einmal gegen die festen Namen: rund 3.000 Vergleiche mal über 150 Figuren hielten beim Laden und Freischalten
+ * den ganzen Server an (29.12., „hängt gerade“). Neu gerechnet wird nur, wenn sich die festen Namen ändern.
+ */
+const festTreffer = new Map<string, ReturnType<typeof pruefeName>>();
+let festStand = "";
+
+function namensTreffer(ablage: Ablage, id: string, name: string, fest = festeNamen()) {
+  if (!name) return { vergeben: [], verwandt: [] };
+  const stand = `${fest.length}|${fest.slice(werkstattBestand().length).map((n) => n.name).join("|")}`;
+  if (stand !== festStand) {
+    festTreffer.clear();
+    festStand = stand;
+  }
+  let gegenFeste = festTreffer.get(name);
+  if (!gegenFeste) festTreffer.set(name, (gegenFeste = pruefeName(name, fest)));
+  const gegenEigene = pruefeName(name, andereNamen(ablage, id, []));
+  return { vergeben: [...gegenFeste.vergeben, ...gegenEigene.vergeben], verwandt: [...gegenFeste.verwandt, ...gegenEigene.verwandt] };
+}
 
 /** Was noch fehlt, bevor eine eigene Figur „fertig“ sein kann. */
 function hindernisse(figur: Figur, namen: { vergeben: string[] }): string[] {
@@ -110,8 +132,8 @@ function hindernisse(figur: Figur, namen: { vergeben: string[] }): string[] {
   ];
 }
 
-function eintragAus(ablage: Ablage, id: string, figur: Figur): WerkstattEintrag {
-  const namen = namensTreffer(ablage, id, figur.name);
+function eintragAus(ablage: Ablage, id: string, figur: Figur, fest?: Array<{ name: string }>): WerkstattEintrag {
+  const namen = namensTreffer(ablage, id, figur.name, fest);
   const url = (anhang: string) => (figur.bild ? `/api/werkstatt/bild/${id}${anhang}.jpg?v=${figur.bild.stempel}` : null);
   const mappe = figur.mappe ?? {};
   return {
@@ -149,10 +171,11 @@ function eintragAus(ablage: Ablage, id: string, figur: Figur): WerkstattEintrag 
 /** Eigene Figuren (neueste oben) vor Ramonas Vorschlägen. */
 export function ladeAlles(): ReturnType<typeof ladeWerkstatt> {
   const ablage = lese();
+  const fest = festeNamen();
   const eigene = Object.entries(ablage.figuren)
     .filter(([, f]) => !f.geloeschtAm)
     .sort(([, a], [, b]) => b.angelegtAm.localeCompare(a.angelegtAm))
-    .map(([id, f]) => eintragAus(ablage, id, f));
+    .map(([id, f]) => eintragAus(ablage, id, f, fest));
   const vorschlaege = ladeWerkstatt();
   return { eintraege: [...eigene, ...vorschlaege.eintraege], abgelehnt: vorschlaege.abgelehnt };
 }
@@ -195,12 +218,30 @@ function mische(stand: WerkstattWerte, basis: WerkstattWerte, neu: Partial<Werks
   return { werte: werte as WerkstattWerte, basis: naechste as WerkstattWerte, behalten };
 }
 
-/** Höchstens so viele offene, direkt abgelegte Figuren; danach muss Chris erst sichten. */
-export const DIREKT_OFFEN_HOECHSTENS = 100;
+/** Bildbeschreibungen je Spieler-ID für freigeschaltete Figuren: aus der Ablage, bei Vorschlägen aus dem Repo aus `optik/<id>.json`. */
+export function werkstattOptik(): Record<string, Record<string, unknown>> {
+  const { figuren } = lese();
+  return Object.fromEntries(
+    Object.values(leseFreigaben().figuren).flatMap((f) => {
+      const optik = figuren[f.werkstattId]?.mappe?.optik ?? vorschlagsOptik(f.werkstattId);
+      return optik ? [[f.playerId, optik] as const] : [];
+    }),
+  );
+}
+
+function vorschlagsOptik(id: string): Record<string, unknown> | undefined {
+  if (!/^[a-z0-9-]+$/.test(id)) return undefined;
+  try {
+    return JSON.parse(fs.readFileSync(path.join(/*turbopackIgnore: true*/ vorschlagsOrdner(), "optik", `${id}.json`), "utf8")) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Legt eine Figur „zur Prüfung“ an oder ergänzt eine eigene, die noch zur Prüfung ist. Mehr kann dieser Weg nicht:
  * nie freischalten, nie löschen, nie geprüfte oder vorhandene Spieler, nie ein Spielstand.
+ * Einzige Ausnahme: die Bildbeschreibung allein (`optik`, ohne Werte) lässt sich auch bei geprüften nachreichen.
  */
 export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Partial<WerkstattWerte>; mappe: Mappe }): DirektErgebnis {
   const ablage = lese();
@@ -208,6 +249,15 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
   // Gleicher Name einer eigenen Figur heißt: dieselbe Figur ergänzen, nie doppeln.
   let id = eingabe.id ?? (name ? Object.entries(ablage.figuren).find(([, f]) => !f.geloeschtAm && f.name && vergleicheNamen(name, f.name) === "gleich")?.[0] : undefined);
   const neu = id === undefined;
+  const nurOptik = Boolean(eingabe.mappe.optik) && Object.keys(eingabe.mappe).length === 1 && Object.keys(eingabe.werte).length === 0;
+  if (nurOptik && id !== undefined) {
+    const vorhanden = lebend(ablage, id);
+    if (vorhanden) {
+      vorhanden.mappe = { ...vorhanden.mappe, optik: eingabe.mappe.optik };
+      schreibe(ablage);
+      return { ok: true, id, name: vorhanden.name, neu: false, behalten: [], hinweise: [] };
+    }
+  }
   let figur: Figur;
   if (id !== undefined) {
     const vorhanden = lebend(ablage, id);
@@ -226,8 +276,6 @@ export function legeDirektAb(eingabe: { id?: string; name?: string; werte: Parti
     if (fehlt.length) return { ok: false, status: 400, fehler: [`Pflichtfelder fehlen: ${fehlt.join(", ")}`] };
     const fehlendeWerte = WERKSTATT_ATTRIBUTE.filter((a) => eingabe.werte.attributes![a] === undefined);
     if (fehlendeWerte.length) return { ok: false, status: 400, fehler: [`Werte fehlen: ${fehlendeWerte.join(", ")}`] };
-    const offen = Object.values(ablage.figuren).filter((f) => f.direkt && !f.geloeschtAm && f.status === "zur_pruefung").length;
-    if (offen >= DIREKT_OFFEN_HOECHSTENS) return { ok: false, status: 409, fehler: [`Schon ${offen} direkt abgelegte Figuren warten auf Chris.`] };
     id = `eigen-${randomBytes(4).toString("hex")}`;
     const jetzt = new Date().toISOString();
     figur = { name: "", werte: leereWerte(), status: "zur_pruefung", angelegtAm: jetzt, am: jetzt, von: "schnittstelle", bild: null };
@@ -290,6 +338,7 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
   if (!figur) return { ok: false, status: 404, fehler: ["Figur nicht gefunden"] };
   if (aktion === "zuruecksetzen") return { ok: false, status: 400, fehler: ["Eigene Figuren haben keinen Vorschlag zum Zurücksetzen"] };
 
+  const vorher = stabil([figur.name, figur.werte]);
   if (neu.werte !== undefined) {
     const w = neu.werte as WerkstattWerte;
     const fehler = pruefeWerte(w, werkstattListen(), { entwurf: true });
@@ -313,6 +362,9 @@ export function aendereEigene(id: string, aktion: WerkstattAktion, neu: EigenAen
     if (typeof neu.name !== "string" || neu.name.length > NAME_HOECHSTENS) return { ok: false, status: 400, fehler: [`Name: höchstens ${NAME_HOECHSTENS} Zeichen`] };
     figur.name = neu.name.replace(/\s+/g, " ").trim();
   }
+
+  // Nachträglich geändert heißt wieder ungeprüft.
+  if (aktion === "speichern" && figur.status === "geprueft" && stabil([figur.name, figur.werte]) !== vorher) figur.status = "zur_pruefung";
 
   const offen = hindernisse(figur, namensTreffer(ablage, id, figur.name));
   if (aktion === "geprueft") {
@@ -392,6 +444,8 @@ export async function speichereDirektBild(id: string, daten: Buffer, ausschnitt:
   const neu = lebend(ablage, id);
   if (neu?.bild && neu.direkt) {
     neu.direkt.bild = { quelle, stempel: neu.bild.stempel };
+    // Ein neues Bild ist auch eine Änderung (möglich beim Nachreichen der Bildbeschreibung an geprüften Figuren).
+    if (neu.status === "geprueft") neu.status = "zur_pruefung";
     schreibe(ablage);
   }
   return "gespeichert";

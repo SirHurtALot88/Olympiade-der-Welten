@@ -496,6 +496,7 @@
     const KP=KLA&&koerper&&tdmPusteAktiv();   // K3: Puste und Rueckzug (nur mit kampfLeicht und Koerper)
     KZW_PUSTE_AN=KP; KZW_PUSTE_LEER.clear();
     KZW_JAGD_ASS.clear();
+    chaNeunStart();
     KZW_ROLLEN_AN=KLA&&koerper&&tdmRollenAktiv();   // T2: Rollen-Staffel (nur mit kampfLeicht, Koerper und Stempel tdmRollen)
     KZW_VERT_AN=KZW_ROLLEN_AN&&TDM_VERTEILUNG_EXPLIZIT!=="alt";   // T3: Ziel-Verteilung und Luft (gleicher Stempel; Hebel tdmVerteilung("alt") = Stand von T2)
     // Das eigene Tor: Seite 0 links, Seite 1 rechts, die Kaempfer der Seite untereinander gefaechert (kein Stapeln beim Zurueckkehren).
@@ -554,9 +555,9 @@
         if(A.raus)continue;
         const feinde=kaempfer.filter(B=>!B.raus&&B.side!==A.side);
         if(!feinde.length)continue;
-        const {ziel,schwach}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
+        const {ziel,schwach,grund}=kzwWahl("tdm",A,feinde,kaempfer,t,wurf,A.schwach);
         if(schwach)A.st.schwachstellen++;
-        angriffe.push({A,ziel,schwach});
+        angriffe.push({A,ziel,schwach,...(grund?{grund,grundZiel:ziel}:{})});
       }
       if(KV)kzwEinsatz(angriffe,kaempfer,t,wurf);   // K2: Halt und Lage-Bewertung (Luecke schliessen, jagen) auf dem Stand vom Taktbeginn
       if(KZW_ROLLEN_AN)kzwRollenZiele(angriffe,kaempfer);   // T2b: Verfolger brechen an der gegnerischen Hinterreihe ab, Assassinen jagen seltener (nur Stempel tdmRollen)
@@ -575,10 +576,25 @@
       const frontAn=stuetz&&tdmFrontAktiv();   // P8c: Rueckzug braucht den Heiler (Heilen gilt), Front-Linie und Ausweichen gelten mit
       if(frontAn)kzwRueckzug(angriffe,kaempfer);
       if(stuetz)kzwUnterstuetzung(angriffe,kaempfer,t,wurf);
+      // NEUN WERTE (20-10): was der Charakter in diesem Takt entschieden hat (nur gemeldet, wenn die Wahl so stehen blieb) und wer unter Druck zoegert.
+      for(const x of angriffe){
+        const A=x.A; if(!chaNeunVon(A))continue;
+        if(x.grund&&x.ziel===x.grundZiel){
+          const F=x.grund.fuehrer;
+          if(F)chaNeunMelden(ereignisse,F,F.idx,"fuehrt",t,x.ziel.idx);
+          else chaNeunMelden(ereignisse,A,A.idx,x.grund.art,t,x.ziel.idx);
+        }
+        if(x.treu&&x.schutz)chaNeunMelden(ereignisse,A,A.idx,"treu",t,x.schutz.idx);
+        if(x.nervoes)chaNeunMelden(ereignisse,A,A.idx,"weicht",t);
+        if(x.bleibt)chaNeunMelden(ereignisse,A,A.idx,"bleibt",t);
+        const eng=(s)=>kaempfer.filter(k=>!k.raus&&(k.side===A.side)===s&&kzwDist(A,k)<=CHN.zoegern.druckNah).length;
+        const druck=A.stand<A.stand0*CHN.zoegern.druckStand||eng(false)>eng(true);
+        if(!x.rueck&&!x.weg&&chaNeunZoegert(A,t,druck,wurf(A.idx,t,CHA_ZWECK+17)))chaNeunMelden(ereignisse,A,A.idx,"zoegert",t,null,true);
+      }
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
-      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k);
-      const taumelnde=KLA||VM?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
+      const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
@@ -729,6 +745,7 @@
         ereignisse.push({typ:"ko", wer:bester?bester.idx:null, ziel:k.idx});
         if(bester)tdmBegegnungLegen("ausgeschaltet",bester,k);   // B4: Nachlese (Taeter = Akteur, Ausgeschalteter = Ziel; bei Fernschuessen ist der Abstand zu gross, die Buchung zaehlt sie dann nicht)
         if(kern)koKontext.push({e:ereignisse[ereignisse.length-1], vor:vorKo, gewinner:bester?bester.side:null, opfer:k.side});
+        if(bester&&!bester.raus&&bester.stand>0&&chaNeunPose(bester,t,wurf(bester.idx,t,CHA_ZWECK+18)))chaNeunMelden(ereignisse,bester,bester.idx,"pose",t,null,true);
       }
       if(SCH)tdmSchStrafenAnwenden(SCH,t);   // P10: Zeitstrafe und Platzverweis wirken (vor der Pruefung „ausgeloescht“)
       if(VM)tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,false);
@@ -775,12 +792,14 @@
       team.forEach((p,i)=>{
         const slotId=rollen[i%rollen.length].id;
         const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
+        tdmLaufWertSetzen(kf,p);   // 82-10: Lauf-Wert fuer die Anzeige
         const vm=verletzungsPlan(p,"tdm");
         if(vm){ const i=kf.idx; TDM_VM.set(kf,{vm, passiert:false, neu:()=>{ const ps=verletzungsSchwaechen(p,vm.faktor); return {p:ps, k:tdmKaempfer(ps,side,slotId,SLOTVON[slotId],i,PR)}; }}); }
         if(p&&p.beziehungen&&typeof p.beziehungen==="object")kf.beziehung=p.beziehungen;   // P8c: Freund/Rivale (optional, -1..1 je Name); heute ohne Datenquelle
         if(tdmSchiriAktiv())TDM_SCH_DI.set(kf,kontaktProfil(p,kf.pers).di);   // P10: Regler Disziplin fuer die Foul-Neigung
         if(tdmKoerperAktiv())kf.rolle=tdmKoerperRolleVon(p);   // P8a: nahkampf|fernkampf|magie|heiler|assassine (am Kaempfer, nicht im Protokoll)
         // CHARAKTER UND ANWEISUNGEN (23.12., 20-06): nur unter dem Stempel; der Wurf "hoert die Figur?" kommt aus der Spielsaat (kein rr()).
+        chaNeunSetzen(kf,p);
         if(chaAn())chaSetzen(kf,p,place[p.n]&&place[p.n].d==="tdm"?place[p.n].anweisung:null,kf.rolle!=null?kzwKoerperArt(kf):null,kf.pers,mdffaZufall(saatN,kf.idx,0,CHA_ZWECK));
         if(kampfLeichtAktiv()){ klZ(kf).reg=klLebensRegen(gehoben(p),kf.eigOhneMutator); kpZ(kf).ar=kpAusdauerRegen(gehoben(p),kf.eigOhneMutator); }   // K4: Lebens-Regeneration (nur unter dem Stempel kampfLeicht)
         kaempfer.push(kf);
@@ -1093,6 +1112,9 @@
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wer faellt, hat einen leeren Balken (auch in Karte und Summe).
+    tg.hp=0;
+    // </hash-aus>
     if(still)return;
     const ersteAusschaltung=!ersteAusschaltungVergeben;
     ersteAusschaltungVergeben=true;
@@ -1149,6 +1171,7 @@
       case "rueckkehr": case "schlussphase": case "verlaengerung": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
       case "verletzung": return e.art==="angeschlagen"?0.05:e.art==="falle"?0.65:e.art==="unfall"?0.6:e.art==="treffer"?0.95:0.99;   // nach dem Vorfall, der sie ausloest
@@ -1330,6 +1353,27 @@
     schwebe({x:A.x,y:A.y-52,txt:CHA.ruf,life:2.6,status:true,pers:true,randHell:true,ruf:A});   // goldene Plakette; `ruf` = der Rufer: Stiel immer bis zu seinem Kopf, auch wenn er weiterlaeuft (82-05)
     feedEreignis(A.side,A.n+" ignoriert die Anweisung „"+CHA.wort[e.an]+"“.");
   }
+  // NEUN WERTE (20-10): der Charakter hat etwas entschieden -- ein kurzes Wort an der Figur (keine Plakette), dazu eine Geste, die man ohne Text sieht.
+  const TDM_WESEN=Object.freeze({
+    ehrgeiz:["Der ist fällig!",(A,Z)=>A+" will den Abschluss und geht auf den angeschlagenen "+Z+"."],
+    rampe:["Der gehört mir!",(A,Z)=>A+" sucht sich den Star: "+Z+"."],
+    fair:["Eins gegen eins",(A,Z)=>A+" stürzt sich nicht mit den anderen auf einen und nimmt "+Z+" allein."],
+    meute:["Alle drauf!",(A,Z)=>A+" fällt mit über "+Z+" her."],
+    fuehrt:["Auf den da!",(A,Z)=>A+" gibt das Ziel vor: "+Z+"."],
+    treu:["Finger weg!",(A,Z)=>A+" lässt "+Z+" nicht im Stich."],
+    weicht:["wird nervös",(A)=>A+" bekommt Angst und dreht früh ab."],
+    bleibt:["bleibt dran",(A)=>A+" bleibt angeschlagen bei den Seinen."],
+    zoegert:["zögert",(A)=>A+" verliert die Nerven und zögert."],
+    pose:["Habt ihr das gesehen?",(A)=>A+" lässt sich feiern, statt weiterzukämpfen."]
+  });
+  function tdmKoerperWesen(e,still){
+    const A=U[e.wer], Z=e.ziel!=null?U[e.ziel]:null, w=TDM_WESEN[e.art]; if(!A||!w||still||A.down)return;
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:A});
+    if(e.art==="zoegert"){ const R=tdmReplay, D=R?tdmTaktSek(R):1.7; TDM_TAUMEL_BIS.set(A,{ab:t, bis:t+0.9*D, dx:0.35, dy:0, ruck:0.2*D}); }   // wankt kurz, ohne Sterne
+    if(e.art==="pose"){ A.lunge=Math.max(A.lunge||0,0.3); tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:1400, farbe:"#ffd86b", fig:A}); }
+    if(Z&&(e.art==="ehrgeiz"||e.art==="rampe"||e.art==="meute"||e.art==="fair"||e.art==="fuehrt")){ if(e.art!=="fuehrt")A.tgt=Z; tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:800, farbe:kampfSeitenFarbe(A.side)}); }
+    feedEreignis(A.side,w[1](A.n,Z?Z.n:""));
+  }
   function tdmKoerperRempler(e,still){
     if(still)return;
     const A=U[e.wer], B=U[e.ziel]; if(!A||!B)return;
@@ -1439,6 +1483,9 @@
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wie beim Treffer, leer erst mit dem Fall.
+    if(Z.hp-d<1&&!Z.down&&Z.hp>0){ Z.hp=1+d; }
+    // </hash-aus>
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
@@ -1507,7 +1554,7 @@
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
         ctx.globalAlpha=1-a; ctx.strokeStyle=f.farbe; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p1[0],p1[1],14+b*6,w-0.7,w+0.7); ctx.stroke();
         ctx.strokeStyle="#ffffff"; ctx.lineWidth=1.6; for(let k=-1;k<=1;k++){ const q=w+k*0.45, r0=16+b*4, r1=r0+7+b*8; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(q)*r0,p1[1]+Math.sin(q)*r0); ctx.lineTo(p1[0]+Math.cos(q)*r1,p1[1]+Math.sin(q)*r1); ctx.stroke(); }
-      }else if(f.typ==="ziel"){
+      }else if(f.typ==="ziel"&&!(typeof tdmDuellSicht==="function"&&tdmDuellSicht())){
         // heller Zielstrich mit Pfeilspitze, Ring am neuen Ziel; blendet nach 0,9 s aus
         const dx=p1[0]-p0[0], dy=p1[1]-p0[1], len=Math.hypot(dx,dy)||1, ux=dx/len, uy=dy/len, b=Math.min(1,a/0.4);
         ctx.globalAlpha=Math.max(0,1-Math.max(0,(a-0.5)/0.5)); ctx.strokeStyle=f.farbe; ctx.lineWidth=3;
@@ -1752,7 +1799,7 @@
     const s=tdmVmSteht(); if(!s)return;
     const u=s.z, G=groesseFaktor(u.groesse)*(fig||1), L=vmLiegt.get(u), lage=u.down?{winkel:VM_POSE.winkel}:(L?vmSturzPose(L):null);
     const w=lage?lage.winkel:0, sx=x+(L?L.richtung:0)*Math.sin(w)*24*G, sy=y+19-Math.max(Math.cos(w)*84,44)*G;
-    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*(fig||1)**0.5));
+    const txt=s.angeschlagen?"ANGESCHLAGEN":"VERLETZT", px=Math.max(15,Math.round(20*Math.pow(fig||1,0.5)));
     ctx.save();
     ctx.font="800 "+px+"px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
     const bw=ctx.measureText(txt).width+px, bh=px*1.5;
@@ -1788,6 +1835,9 @@
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): das K.o. steht am Ende des Taktes; bis dahin bleibt ein Rest, damit der Balken genau mit dem Fall leer ist.
+        if(Z.hp<1&&!Z.down)Z.hp=1;
+        // </hash-aus>
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
@@ -1798,6 +1848,7 @@
       }
       case "daneben": { const A=U_(e.wer), Z=U_(e.ziel); if(A){A.tgt=Z; if(!still)A.lunge=0.16;} tdmKoerperSchlag(e,A,Z,still); break; }
       case "rempler": tdmKoerperRempler(e,still); break;   // P8a
+      case "wesen": tdmKoerperWesen(e,still); break;   // neun Werte (20-10)
       case "anweisung": tdmKoerperAnweisung(e,still); break;   // Charakter und Anweisungen (20-06): Ruf an der Figur, wenn sie nicht hoert
       case "regen": for(const [i,h] of e.l){ const Z=U_(i); if(Z&&!Z.down)Z.hp=Math.min(Z.max,Z.hp+h); } break;   // K4: Selbstheilung (Lebensleiste steigt, keine Schwebeschrift: es sind kleine Schritte)
       case "puste": tdmKoerperPuste(e,still); break;   // K3: ausser Atem / bei Atem
@@ -1836,10 +1887,12 @@
   // zur Startlinie, in jedem Takt in der ersten Haelfte (`KZW_ANZEIGE.laufBis`) vom Ort des Vortakts zum neuen, mit weichem
   // An- und Auslaufen; kein Sprung, auch bei Tempowechsel (der Ort ist eine Funktion der Zeit, nicht eine Summe von Schritten).
   // Danach steht er, den Blick zum Ziel, mit leichter Beinarbeit (langsam, wenige Pixel -- kein Zittern). Wer faellt, bleibt liegen.
-  const KZW_ANZEIGE=Object.freeze({laufBis:0.5, schlagAb:0.52, schlagSpanne:0.38, bein:4.5, beinTempo:1.7});
+  const KZW_ANZEIGE=Object.freeze({laufBis:0.5, bein:4.5, beinTempo:1.7,   // Schlagzeiten: mit Lauffluss (82-10) weiter ueber den Takt verteilt
+    get schlagAb(){ return tdmLaufFluessig()?0.4:0.52; }, get schlagSpanne(){ return tdmLaufFluessig()?0.5:0.38; }});
   const kzwGlatt=(x)=>{ const a=Math.max(0,Math.min(1,x)); return a*a*(3-2*a); };
   function kzwAnzeigeOrt(vorher,nachher,p){ return {x:vorher.x+(nachher.x-vorher.x)*p, y:vorher.y+(nachher.y-vorher.y)*p}; }
   function tdmReplayLaufen(R,takt,anteil,dt){
+    if(R.respawn&&tdmLaufFluessig()){ tdmLaufFluss(R,takt,dt); return; }   // 82-10
     const g=R.g, takte=g.gefecht.takte, start=g.gefecht.start;
     U.forEach((u,i)=>{
       if(u.down){ u.vx=0; u.vy=0; return; }
@@ -1924,6 +1977,7 @@
   // ZIELWAHL SICHTBAR (TDM, neue Kampf-Regel 28.11.): je Stehendem eine feine gestrichelte Linie in Teamfarbe zu seinem Ziel
   // dieses Taktes -- man sieht, wen er sich ausgesucht hat (Fokusfeuer: mehrere Linien auf denselben Gegner). Reine Zeichnung.
   function zeichneTdmZiele(){
+    if(typeof tdmDuellSicht==="function"&&tdmDuellSicht())return;   // 30.12.: im Duell zeigt der Pfeil am Boden (82-09), wer wen angreift
     ctx.save(); ctx.setLineDash([5,7]); ctx.lineWidth=1.6;
     // T4 (20.12., Sichtung Runde 3): zwoelf Striche kreuzten die halbe Buehne. Im Respawn-Gefecht stark nur fuer Akteur und Ziel der gezeigten Aktion (und die Figur der freien Kamera);
     // alle anderen nur schwach und nur, wenn der Gegner wirklich in Reichweite steht (kein langer Strich quer ueber die Buehne).

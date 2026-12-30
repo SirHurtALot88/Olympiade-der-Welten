@@ -417,6 +417,9 @@
     const standMax=Math.max(...feinde.map(B=>B.stand))||1;
     const verbuendete=alle.filter(C=>C!==A&&!C.raus&&C.side===A.side);
     let best=null, bestWert=-Infinity;
+    // NEUN WERTE (20-10): Anfuehrer der eigenen Seite in Hoerweite; sein Ziel vom letzten Takt ist der Zuruf.
+    const chn=chaNeunVon(A), fuehrer=chn?chaNeunFuehrer(verbuendete):null, hoert=fuehrer&&kzwDist(A,fuehrer)<=CHN.fuehrerNah;
+    let ohne=null, ohneWert=-Infinity, teileBest=null, teileOhne=null;
     feinde.forEach((B,i)=>{
       const naehe=1-Math.min(1,d[i]/K.naehe);
       const ang=1-B.stand/Math.max(1e-9,B.stand0);
@@ -481,9 +484,21 @@
       if(art==="mini-dm"&&A.rolle==null&&A.beziehung)wk-=KZW_KOERPER.beziehung*kzwBeziehung(A,B);   // Sozial-Baustein: Freund als Gegner weniger gern, Rivale lieber (nur mit Stempel gesetzt)
       if(zusatz)wk+=zusatz(B,d[i]);   // Kampf-Rollen in Mini-DM (82-06); TDM uebergibt nichts
       wk+=chaZiel(A,B,d[i],alle);   // Charakter-Baustein (20-06): Anweisung, der gefolgt wird; ohne Stempel 0
-      if(wk>bestWert){ bestWert=wk; best=B; }
+      let z=null;
+      if(chn){
+        z=chaNeunZiel(A,{angeschlagen:ang, stern:staerke, meute:verbuendete.filter(C=>C.kzwZiel===B.kzwI).length, wankt:B.stand<B.stand0*0.3, gerufen:!!hoert&&fuehrer.kzwZiel===B.kzwI});
+        if(wk>ohneWert){ ohneWert=wk; ohne=B; teileOhne=z.teile; }
+        wk+=z.u;
+      }
+      if(wk>bestWert){ bestWert=wk; best=B; teileBest=z&&z.teile; }
     });
-    return {ziel:best, schwach:false};
+    let grund=null;
+    if(chn&&best!==ohne&&teileBest){   // der Charakter hat die Wahl gedreht: der groesste Anteil ist der Anlass
+      let art=null, mw=0; for(const k in teileBest){ const d2=teileBest[k]-teileOhne[k]; if(d2>mw){ mw=d2; art=k; } }
+      if(art==="fair"&&chn.z.FAI<0)art="meute";
+      if(art)grund={art, fuehrer:art==="fuehrt"?fuehrer:null};
+    }
+    return grund?{ziel:best, schwach:false, grund}:{ziel:best, schwach:false};
   }
   // CHARAKTER UND ANWEISUNGEN (23.12.): Zuschlag auf die Zielwahl (TDM). Ohne Stempel (kein Eintrag) 0.
   function chaZiel(A,B,d,alle){
@@ -548,11 +563,11 @@
         const bedrohung=Math.min(1,0.6*E.length);
         const lage=bedrohung*vul*(1-0.4*d/reichw)/(1+L.doppelt*(schuetzlingZahl.get(W)||0));
         const risiko=L.risiko*(1-D.stand/D.stand0)*4;
-        const u=lage*neig("schuetzen",D)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
+        const u=lage*neig("schuetzen",D)*chaNeunSchutz(D,kzwBeziehung(D,W)>0)*robust(D)+(D.kzwSchutzFuer===W.kzwI?L.dran:0)-risiko+rausch(D,W)+L.beziehungMax*kzwBeziehung(D,W);
         if(u>bestU){ bestU=u; best=W; bestT=E.slice().sort((p,q)=>kzwDist(p.A,W)-kzwDist(q.A,W)||p.A.kzwI-q.A.kzwI)[0].A; }
       }
       const uAng=L.angriff*neig("angreifen",D)*(kzwDist(D,x.ziel)<=KK.nah.leine?1:0.6)+(D.kzwSchutzFuer==null?L.dran:0);
-      if(best&&bestU>uAng){ x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
+      if(best&&bestU>uAng){ if(chaNeunVon(D)&&chaNeunVon(D).z.LOY>=CHN.auffaellig)x.treu=true; x.schutz=best; x.bez=best; x.ziel=bestT; x.schwach=false; schuetzlingZahl.set(best,(schuetzlingZahl.get(best)||0)+1); D.kzwSchutzFuer=best.kzwI; }
       else D.kzwSchutzFuer=null;
     }
   }
@@ -655,7 +670,11 @@
       const ab=KZW_PUSTE_AN?(T1&&!H&&A.pers in KZW_RUECK2.rueckAb?KZW_RUECK2.rueckAb[A.pers]:(KZW_PUSTE.rueckAb[A.pers]||F.rueckAb)):F.rueckAb, ohne=KZW_PUSTE_AN&&!H&&!!E&&kzwDist(A,E)<=(T1?KZW_RUECK2.wegNah:KZW_PUSTE.wegNah);
       let aktiv=A.kzwRueck>0;
       if(aktiv){ A.kzwRueck--; if((!H&&!ohne)||anteil>=F.rueckBis||A.kzwRueck<=0){ aktiv=false; A.kzwRueck=0; A.kzwRueckWarte=T1&&!H?KZW_RUECK2.rueckWarte:F.rueckWarte; } }
-      else if((H||ohne)&&anteil<ab*chaNeig(A,"rueckzug")&&!(A.kzwRueckWarte>0)){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; }
+      else if((H||ohne)&&!(A.kzwRueckWarte>0)){
+        const ab0=ab*chaNeig(A,"rueckzug"), kamerad=chaNeunVon(A)&&alle.some(k=>k!==A&&!k.raus&&k.side===A.side&&kzwDist(A,k)<=CHN.fuehrerNah), ab1=ab0*chaNeunRueckzug(A,kamerad);
+        if(anteil<ab1){ aktiv=true; A.kzwRueck=F.rueckMax; x.rueckStart=true; if(anteil>=ab0)x.nervoes=true; }
+        else if(anteil<ab0&&kamerad)x.bleibt=true;
+      }
       if(aktiv){ if(H)x.rueck=H; else x.weg=E; }
     }
   }

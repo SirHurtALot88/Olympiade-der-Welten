@@ -1,5 +1,6 @@
 "use client";
 
+import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -39,6 +40,8 @@ import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitS
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
+import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { ENTWICKLUNGS_ALTER_MAX, entwicklungsKaderVon } from "@/lib/foundation/entwicklungsplaetze-kader";
@@ -77,6 +80,7 @@ import GeldFreigabeTafel, { type GeldZiel } from "./GeldFreigabeTafel";
 import type { AngleichPlan, KaufPruefung } from "@/lib/market/transfermarkt-geld-freigabe";
 import VergleichDialog from "./VergleichDialog";
 import { anzeigeText, potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { potenzialFarbKlasse } from "@/lib/scouting/potenzial-farbe";
 import VerhandlungsTisch from "./VerhandlungsTisch";
 import { postJson, schreibKontext, useMarktFeed } from "./tm-daten";
@@ -450,6 +454,9 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // ALTER (19.12., Regel `alterRegel`): steht VOR der Rasse in der kleinen Zeile (bei Platzmangel faellt die Rasse hinten weg, nicht das Alter); ohne Lebenslauf nichts.
   const alterKontext = useFoundationStateOptional()?.gameState ?? null;
+  // AM TISCH MIT DEM SPIELER (Schritt 6b): gilt der Teil, oeffnet „Verlaengern“ auch hier den Tisch mit mehreren Runden.
+  const tischStand = props.profilHost?.gameState ?? alterKontext;
+  const tischMitSpieler = Boolean(tischStand && spielerTischAktiv(tischStand));
   const alterVon = (playerId: string) => (alterKontext ? alterVonSpieler(alterKontext, playerId) : null);
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
@@ -529,7 +536,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
   // Potenzial-Spanne auf der gemeinsamen Anzeige-Skala (100 = Schnitt 78, `potenzial-anzeige.ts`), dieselbe wie im Profil.
   const zeilen = useMemo<Zeile[]>(() => gehaelter.items.map((roh) => {
-    const spanne = roh.potentialRange && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
+    // Scouting-Spannen kommen schon fertig auf der Anzeige-Skala; ein zweites Umrechnen zeigte Potenzial unter der Stärke.
+    const spanne = roh.potentialRange && !roh.scoutSpannen && alterKontext ? potenzialAnzeigeFuer(alterKontext, roh.playerId)?.potenzialSpanne(roh.potentialRange.min, roh.potentialRange.max) : null;
     const item = spanne ? { ...roh, potentialRange: { min: spanne.von, max: spanne.bis } } : roh;
     return { item, sicht: baueSpielerSicht(item, { nebelAus }) };
   }), [gehaelter.items, nebelAus, alterKontext]);
@@ -1344,7 +1352,24 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
         );
       })()}
 
-      {dialog?.art === "verl" && (() => {
+      {dialog?.art === "verl" && dialog.id && teamId && tischMitSpieler && tischStand && defaultSaveId ? (
+        <VerlaengerungsTischHost
+          subjekt={{ teamId, playerId: dialog.id, playerName: rosterRows.find((r) => r.playerId === dialog.id && r.teamId === teamId)?.name ?? dialog.id }}
+          gameState={tischStand}
+          saveId={defaultSaveId}
+          source={source}
+          controlMode={controlMode}
+          roomContext={props.roomContext}
+          onSchliessen={() => setDialog(null)}
+          onAbgeschlossen={async () => {
+            setDialog(null);
+            await props.onRenewCompleted?.({ teamId });
+            setNeuLaden((n) => n + 1);
+          }}
+        />
+      ) : null}
+
+      {dialog?.art === "verl" && !tischMitSpieler && (() => {
         const reihe = rosterRows.find((r) => r.playerId === dialog.id && r.teamId === teamId);
         if (!reihe) return null;
         return (
@@ -1485,7 +1510,8 @@ function FokusSpieler(props: {
   const pp = erwartetePpSpanne(wert);
   const kandidat: KandidatEintrag | null = wert && wert.schaetzung != null ? { playerId: it.playerId, name: it.name, className: it.className, portraitUrl: bild, wert: wert.schaetzung, text: wert.text } : null;
   const vertrag = vertragAnzeige(it);
-  const gameState = useFoundationStateOptional()?.gameState ?? null;
+  const zustand = useFoundationStateOptional();
+  const gameState = zustand?.gameState ?? null;
   const potenzial = it.potentialRange ? anzeigeText({ von: it.potentialRange.min, bis: it.potentialRange.max, exakt: it.potentialRange.min === it.potentialRange.max }) : "—";
 
   return (
@@ -1502,6 +1528,8 @@ function FokusSpieler(props: {
         <div className="txt"><em>Ausgewählt · <KlassenFarbTag className={it.className} /> · {it.race}</em><PassendText as="h3" mindest={0.5} title={it.name}>{it.name}</PassendText></div>
       </div>
       <div className="fb">
+        <TalentReifeHinweis gameState={gameState} teamId={zustand?.activeManagerTeamId} playerId={it.playerId} gezeigt={it.scoutSpannen} />
+        <SpielerHintergrund playerId={it.playerId} />
         <div className="kost">
           <div title={forderungAnzeige(it).hover}><small>Ablöse</small><strong className={`t ${props.ueberKasse ? "minus" : ""}`}>{forderungAnzeige(it).text}{(forderungAnzeige(it).betrag ?? 0) > 0 ? " C" : ""}</strong><em>{it.transferliste ? `${it.transferliste.wunschpreis != null ? "Wunschpreis" : "Verkaufswert"} · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : forderungAnzeige(it).betrag === 0 ? `vereinslos · MW ${mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne, 1)} C` : "fest = Marktwert"}{forderungAnzeige(it).handgeld > 0 ? ` · + ${de(forderungAnzeige(it).handgeld, 1)} Handgeld` : ""}</em></div>
           <div title={vertrag.hover} data-testid="tm-fokus-vertrag"><small>Vertrag</small><strong style={{ color: vertragsEndeFarbe(gameState, vertrag.bisSaison) }} className={`t${vertrag.art === "vereinslos" ? " frei" : vertrag.letztesJahr ? " aus" : ""}`}>{vertrag.art === "vereinslos" ? "○ frei" : vertrag.bisSaison != null ? `S${vertrag.bisSaison}` : "—"}</strong><em>{vertrag.art === "vereinslos" ? "kein Vertrag, neu verhandelbar" : `${bisEinschlText(vertrag.bisSaison)}${vertrag.letztesJahr ? " · läuft aus" : ""}`}</em></div>

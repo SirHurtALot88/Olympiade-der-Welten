@@ -42,10 +42,7 @@ export default async function Page() {
 
   return (
     <AppShell title="Anzeigen" subtitle="Anzeigensatz je Angebot in Schritten von einem Punkt: so niedrig wie möglich, ohne Verkäufe zu verlieren">
-      <div className="bst ads">
-        <p className="bst-sub">
-          <Link href="/anzeigen/wochen">Wochen-Tracking ansehen</Link>: Satz, Impressions, Verkäufe und geänderte Artikel je Woche mit automatischer Auswertung.
-        </p>
+      <div className="bst ads bst-voll">
         <section className="bst-card">
           <h3>Automatischer Abruf der Zahlen</h3>
           <p className="bst-sub">
@@ -115,11 +112,12 @@ export default async function Page() {
 
         <section className="bst-card">
           <h3>Satz je Angebot</h3>
-          <p className="bst-sub">
+          <Erklaerung titel="So funktioniert der Satz je Angebot">
             Basis-Anzeigen kosten nur beim Verkauf, nicht je Klick: kein Angebot wird aus der Werbung genommen. Der Satz geht in Schritten von einem bis zwei Punkten, höchstens 15 %, mindestens 2 %.
             Obergrenze je Angebot: die Gebühr (Satz × Bruttopreis) darf höchstens 35 % des Gewinns (DB II vor Anzeigen, nach Umsatzsteuer) auffressen. Neue Sätze werden frühestens 14 Tage nach der letzten Änderung bewertet,
             und nur mit einem Bericht, der nach der Änderung beginnt.
-          </p>
+          </Erklaerung>
+          <Erklaerung titel="Regelwerk und CSV-Export">
           <div className="bst-note">
             {data.today >= REGELWERK_AB
               ? <>Seit dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“: Zielspanne nach organischem Verkaufsanteil, Schritte von 1 bis 2 Punkten, nur montags in Runden, Bewertung nach 2 Wochen in Euro. Vorschläge, Bewertung und Bilanz stehen im <Link href="/anzeigen/wochen">Wochenbericht</Link>.</>
@@ -128,6 +126,7 @@ export default async function Page() {
           <div className="bst-note">
             Export für den Seller Hub: Die CSV (<code>Artikelnummer;Anzeigensatz</code>) funktioniert nur mit einer Kampagne mit Satz je Angebot (nicht dynamisch). Das Spaltenformat ist einmal gegen die Vorlage im Seller Hub zu prüfen, bevor die erste Datei hochgeladen wird.
           </div>
+          </Erklaerung>
           {!data.hasReports ? (
             <p className="bst-sub">Ohne gespeicherten Kampagnenbericht gibt es keine Vorschläge. Bericht unten einlesen.</p>
           ) : (

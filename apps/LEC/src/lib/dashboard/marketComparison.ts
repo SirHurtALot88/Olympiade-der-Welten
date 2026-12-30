@@ -1,7 +1,7 @@
 import type { ArticleAggregate } from "./viewModel";
 import { conditionFactor, conditionOf, type CardCondition } from "../market/condition";
 import { dynamicMargin, roundToStep99 } from "../pricing/dynamicVk";
-import { applyStaleDiscount, staleDiscountPct } from "../pricing/staleDecay";
+import { applyStaleDiscount, staleBasisTage, staleDiscountPct } from "../pricing/staleDecay";
 import type { CostSettingsValues } from "../pricing/costSettings";
 import {
   computeHk,
@@ -51,6 +51,8 @@ export interface LatestQuote {
   usedCode?: string | null;
   /** Cardmarket-Direktpfad der zugeordneten Version (aus dem Marktabgleich). */
   cmPfad?: string | null;
+  /** Zuordnung nicht eindeutig belegt (Mittelwert mehrerer Drucke, v-Nummer, Rang-Rückfall): kein Preisvorschlag darauf. */
+  unsicher?: boolean;
 }
 
 /**
@@ -118,6 +120,9 @@ export interface MarketComparisonRow {
   conditionFactor: number;
   /** Ladenhüter-Abschlag auf targetMin/targetOpt (0..0,3), 0 = keiner; daysSinceSale = Tage seit dem letzten Verkauf. */
   staleDiscount: number;
+  /** Tage, nach denen der Abschlag gerechnet ist: seit dem letzten Verkauf, bei nie verkauften Karten seit dem Einstellen (`staleSeitEinstellen`). */
+  staleTage?: number | null;
+  staleSeitEinstellen?: boolean;
   daysSinceSale: number | null;
   /** Der Marktdeckel (teure Karten: selten mehr als 1,5-fach) hat die Spanne begrenzt. */
   capped: boolean;
@@ -222,7 +227,8 @@ export function buildMarketComparisonRow(
 
   // Ladenhueter-Abschlag: lange ohne Verkauf (mit Bestand) -> empfohlener VK sinkt, nie unter Kostendeckung (Deckungsbeitrag 0).
   const daysSinceSale = a.lastSoldAt ? Math.max(0, Math.floor((Date.now() - a.lastSoldAt.getTime()) / 86_400_000)) : null;
-  const staleDiscount = staleDiscountPct(daysSinceSale, a.stock);
+  const staleBasis = staleBasisTage({ lastSoldDays: daysSinceSale, qtyAll: a.windows.all?.qty ?? a.windows["365"]?.qty ?? 0, listedDays: a.listedDays ?? null });
+  const staleDiscount = staleDiscountPct(staleBasis.tage, a.stock);
   if (target !== null && staleDiscount > 0) {
     target = applyStaleDiscount({ min: target.min, opt: target.opt }, staleDiscount, verlustgrenze);
     if (marketValue !== null) status = classifyAgainstRange(ownVk, target);
@@ -328,6 +334,8 @@ export function buildMarketComparisonRow(
     condition,
     conditionFactor: condFactor,
     staleDiscount,
+    staleTage: staleBasis.tage,
+    staleSeitEinstellen: staleBasis.seitEinstellen,
     daysSinceSale,
     capped,
     marginReachable,

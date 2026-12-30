@@ -26,7 +26,7 @@ import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organ
 import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
 import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
 import { draftAlterGewicht, draftAlterWerte } from "@/lib/ai/organic-squad/draft-alter";
-import { alterVonSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { kiDraftAlterAktivFuer } from "@/lib/resolve/ki-draft-alter";
 import { getLeagueOf } from "@/lib/season/league-split";
 import {
@@ -683,7 +683,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const mitBekannt = mitKern && !teuer
         ? { ...bekannt, kernPlus: kernPlus(input.team.teamId, player, view.themeFit, kernBild), signaturWert: signaturWert(input.team.teamId, player, kernBild) }
         : bekannt;
-      const alter = alterGewicht == null || teuer ? null : alterVonSpieler(input.gameState, player.id);
+      const echtesAlter = alterGewicht == null || teuer ? null : alterVonSpieler(input.gameState, player.id);
+      // VOLK (Stempel `volkAlterung`): ab 28 zaehlt, wie alt er fuer sein Volk ist (ein 33-jaehriger Elf kauft sich wie ein 31-Jaehriger).
+      const alter = echtesAlter != null && echtesAlter >= 28 ? echtesAlter - volkWerteFuer(input.gameState, player.id).start : echtesAlter;
       const mitAlter =
         alter == null || alterGewicht == null ? mitBekannt : { ...mitBekannt, ...draftAlterWerte(alter, mitBekannt.potential, computePlayerQuality(mitBekannt, ctx.identityAxisWeights), alterGewicht) };
       if (!handgeldHinweis) return mitAlter;
@@ -786,7 +788,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
       ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
       : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
-    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Sparer (Chris 22.12.: Cash Creators „nicht ueber den zweiten Apron“) bleiben unter der 2. Linie.
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Gehaltsgrenze an den Apron-Linien (`draftApron`), ohne die Regel nur fuer Sparer-GMs.
     gehaltsGrenze: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" ? kiGeldGehaltsGrenze(input.gameState, input.team.teamId) : undefined,
     // KI_GELD_NUTZEN, nur im laufenden Startdraft: Geld ueber der Ruecklage geht in Spieler, Star-Teams frueh in Stars.
     ausgabeAnspruch: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" && vorstand.gehalt.haltbarFeste != null

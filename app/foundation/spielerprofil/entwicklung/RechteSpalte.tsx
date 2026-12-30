@@ -5,10 +5,12 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { alterZukunftFuer, lernBand, wissenHerkunft } from "@/lib/alter/alter-wissen";
-import { lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBereichsPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { alterFaktor } from "@/lib/training/wachstums-formel";
+import { PotenzialTendenz } from "../PotenzialTendenz";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { spanneText } from "../stufen-anzeige";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
 import { Panel, Tipp, de, ton, vz, type TippZeile } from "./bausteine";
@@ -131,7 +133,8 @@ export function AlterTafel({ modell, ew, data }: { modell: SpielerprofilModell; 
   const wort = ew.eigen ? (modell.alterWorte.verlauf?.wort ?? null) : (modell.alterWorte.verlauf?.wort ?? null);
   const abbau = zukunft?.abbau ?? null;
   const abbauText = abbau ? (abbau.laeuft ? "Abbau läuft" : `Abbau etwa ab ${abbau.von} bis ${abbau.bis}`) : null;
-  const klein = [wort, abbauText].filter(Boolean).join(" · ");
+  const volkSatz = gameState ? volkWerteFuer(gameState, data.playerId).satz : null;
+  const klein = [wort, abbauText, volkSatz].filter(Boolean).join(" · ");
 
   const saeule = (a: number) => {
     const vergangen = a <= alter;
@@ -199,7 +202,9 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
   const spanne = Boolean(modell.nebel || data.scoutSpannen);
   // Bereiche stehen wie im Überblick auf der Skala der Stärke, damit sie zur Zeile „Stärke“ passen.
   const rel = (w: number | null) => (w == null ? null : modell.staerkeRelativ(w));
-  const bereiche = baueBereichsPotenzial(data.attributeCeilingPreview);
+  // UNSICHERES POTENZIAL: „Möglich“ je Bereich aus derselben Schätzspanne wie „Stärke“ (gestauchte Decken wie im Überblick), nie enger oder sicherer als sie.
+  const unsicher = Boolean(modell.gameState && potenzialUnsicherFuer(modell.gameState) === "neu");
+  const bereiche = unsicher ? sp.bereiche : baueBereichsPotenzial(data.attributeCeilingPreview);
   const bereichIds = ["pow", "spe", "men", "soc"] as const;
   type Zeile = { id: string; label: string; achse: string | null; heute: string; moeglich: string; balkenHeute: number | null; balkenHeuteBis: number | null; balkenMax: number | null; balkenMaxBis: number | null };
   const staerke: Zeile = spanne
@@ -239,7 +244,7 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
         return { id: b.id, label: b.label, achse: b.id, heute: de(heute, 0), moeglich: max == null ? "–" : bis != null ? `${de(max, 0)}–${de(bis, 0)}` : de(max, 0), balkenHeute: heute, balkenHeuteBis: null, balkenMax: max, balkenMaxBis: bis };
       });
   const r = ew.rechnung;
-  const klein = spanne ? "Spannen aus dem Scouting" : r && r.potenzialWert != null ? `Potenzialbremse × ${de(r.potenzialHeute, 2)}` : "bis zur Obergrenze";
+  const klein = spanne ? "Spannen aus dem Scouting" : unsicher ? "Skala wie Stärke (Welt-Mitte 60), nicht die Attributwerte links" : r && r.potenzialWert != null ? `Potenzialbremse × ${de(r.potenzialHeute, 2)}` : "bis zur Obergrenze";
   return (
     <Panel titel="Potenzial" klein={klein} className="ew-potenzial" testId="entwicklung-potenzial">
       <div className="ew-pt">
@@ -262,6 +267,7 @@ export function PotenzialTafel({ modell, ew, data }: { modell: SpielerprofilMode
           </div>
         ))}
       </div>
+      <PotenzialTendenz gameState={modell.gameState} playerId={data.playerId} sichtbar={spanne ? Boolean(spannen?.potenzial || modell.potenzialReiter.potenzial) : sp.potenzial != null} ohneZahl={spanne} />
     </Panel>
   );
 }

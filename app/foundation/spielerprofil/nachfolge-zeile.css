@@ -1,0 +1,71 @@
+.spr-nachfolge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.4rem;
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border-left: 3px solid #f0c35a;
+  background: rgba(240, 195, 90, 0.08);
+  font-family: var(--schrift-zahl);
+  font-size: 1.05rem;
+  color: #e8e2d2;
+}
+.spr-nachfolge button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #f0c35a;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.spr-nachfolge__leer {
+  padding: 1rem;
+  color: #9aa6bd;
+}
+.spr-kurzakte {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  padding: 1rem 0.2rem;
+  color: #e8e2d2;
+  font-family: var(--schrift-zahl);
+}
+.spr-kurzakte__bild {
+  width: min(32rem, 40%);
+  border-radius: 0.6rem;
+}
+.spr-kurzakte__bild--leer {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 4rem;
+}
+.spr-kurzakte h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--schrift-haus);
+  font-size: 2.6rem;
+  color: #fff;
+}
+.spr-kurzakte p {
+  margin: 0 0 1.4rem;
+  font-size: 1.2rem;
+}
+.spr-kurzakte dl {
+  display: flex;
+  gap: 3rem;
+  margin: 0;
+}
+.spr-kurzakte dt {
+  color: #9aa6bd;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+}
+.spr-kurzakte dd {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+}

@@ -65,6 +65,11 @@ export function freigabeBildPfad(datei: string): string | null {
   return fs.existsSync(pfad) ? pfad : null;
 }
 
+/** Zeitungszeile einer freigeschalteten Figur. Sie steht nicht am Spieler, damit der Spielstand nicht wächst. */
+export function werkstattSpruchFuer(spielerId: string): string | null {
+  return Object.values(leseFreigaben().figuren).find((f) => f.playerId === spielerId)?.werte.kurzzeile.trim() || null;
+}
+
 /**
  * Warum die freigeschaltete Figur zu wem steht, je Gegenüber (für die Spielerakte). Zurückgenommene zählen mit:
  * in Spielen, die sie schon enthalten, gilt der Grund weiter.

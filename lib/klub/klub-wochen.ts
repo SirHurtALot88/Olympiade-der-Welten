@@ -3,6 +3,7 @@
  * KI-Klubs tauschen Berichte, sichern sich „Nicht abwerben“ zu und verabreden Freundschaftsspiele; am Ende der Preseason werden die Spiele
  * ausgetragen; Menschen bekommen Anrufe um Leihen und Freundschaftsspiele. Läuft über `wochen-wirkungen.ts`, rein und je Woche einmal.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { bucheBeziehung } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, GespraechPosten, KlubAnruf, KlubSpiel } from "@/lib/data/olyDataTypes";
 import { istKiTeam } from "@/lib/klub/klub-beziehung";
@@ -165,6 +166,8 @@ export function spieleFreundschaftsspiele(gameState: GameState): GameState {
   return stand;
 }
 
+const pronomenVon = (gameState: GameState, playerId: string) => pronomen(gameState.players.find((p) => p.id === playerId) ?? null);
+
 type Entwurf = { vonTeamId: string; gebe: GespraechPosten[]; bekomme: GespraechPosten[]; satz: string };
 
 /** Ein KI-Klub will von `mensch` leihen oder ihm jemanden leihen, zu Bedingungen, die er selbst annimmt. */
@@ -181,12 +184,12 @@ export function leihAnrufEntwurf(gameState: GameState, ki: string, mensch: strin
   for (const id of meine) {
     if (rangImKader(gameState, ki, id) > 8) continue;
     const b = bedingungen(mensch, ki, id);
-    if (passt(b)) return { vonTeamId: ki, gebe: [posten(b)], bekomme: [], satz: `${spielerName(gameState, id)} dürfte bei euch oft draußen sitzen. Bei uns würde er spielen. Leiht ihr ihn uns?` };
+    if (passt(b)) return { vonTeamId: ki, gebe: [posten(b)], bekomme: [], satz: `${spielerName(gameState, id)} dürfte bei euch oft draußen sitzen. Bei uns würde ${pronomenVon(gameState, id).er} spielen. Leiht ihr ${pronomenVon(gameState, id).ihn} uns?` };
   }
   for (const id of kiLeihPlan(gameState, ki).verleiht) {
     if (rangImKader(gameState, mensch, id) > 8) continue;
     const b = bedingungen(ki, mensch, id);
-    if (passt(b)) return { vonTeamId: ki, gebe: [], bekomme: [posten(b)], satz: `${spielerName(gameState, id)} braucht Spielzeit, und bei euch bekäme er sie. Wollt ihr ihn leihen?` };
+    if (passt(b)) return { vonTeamId: ki, gebe: [], bekomme: [posten(b)], satz: `${spielerName(gameState, id)} braucht Spielzeit, und bei euch bekäme ${pronomenVon(gameState, id).er} sie. Wollt ihr ${pronomenVon(gameState, id).ihn} leihen?` };
   }
   return null;
 }

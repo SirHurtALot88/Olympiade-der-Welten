@@ -7,6 +7,7 @@
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import { buildAiRenewalCashGate } from "@/lib/contracts/contract-renewal-service";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { istHaltenswert } from "@/lib/contracts/stamm-halten";
 import { sprengtGehaltsbudget, VERTRAGS_MITTE, vertragsMitteFristenGelten } from "@/lib/contracts/vertrags-mitte";
 import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -26,6 +27,7 @@ function verlaengerungBezahlbar(gameState: GameState, teamId: string, eintrag: R
     teamId,
     currentSalary: jetzt,
     renewalSalary: forderung,
+    playerId: eintrag.playerId,
     profile: getTeamStrategyProfile(gameState, teamId),
   });
   return kasse.canRenew && !sprengtGehaltsbudget(gameState, teamId, jetzt, forderung);
@@ -36,7 +38,7 @@ function verlaengerungBezahlbar(gameState: GameState, teamId: string, eintrag: R
  * (Abgabe-Merker, gescheiterte Verlaengerung, Freigabe, Klub-Plan „abgeben“). `rang` 1 = hoechster Marktwert im Kader.
  */
 export function klubHaeltVorerstFest(gameState: GameState, teamId: string, eintrag: RosterEntry, rang: number): boolean {
-  if (rang > VERTRAGS_MITTE.STERN_RANG || erstVerlaengernFuer(gameState) !== "neu" || !vertragsMitteFristenGelten(gameState)) return false;
+  if ((rang > VERTRAGS_MITTE.STERN_RANG && !istHaltenswert(gameState, teamId, eintrag.playerId)) || erstVerlaengernFuer(gameState) !== "neu" || !vertragsMitteFristenGelten(gameState)) return false;
   if ((gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < 0 || istFreigegeben(gameState, eintrag)) return false;
   const derselbe = (f: { teamId: string; playerId: string }) => f.teamId === teamId && f.playerId === eintrag.playerId;
   if (abgabeMerker(gameState).some(derselbe)) return false;

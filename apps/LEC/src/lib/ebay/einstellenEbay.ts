@@ -165,6 +165,28 @@ export function merkmaleFuerAngebot(vorlage: Pick<Vorlage, "merkmale">, m: Artik
   return { gesetzt, ohneWert };
 }
 
+/**
+ * Merkmale für ein freies Angebot (Konvolut, anderes Spiel): nur, was im Entwurf steht (Name wie in der Vorlage, ohne Groß-/Kleinschreibung).
+ * Der Kartenzustand kommt aus dem Entwurf. Nichts wird aus dem Yu-Gi-Oh!-Vorlageangebot übernommen (Hersteller, Ursprungsland, Oberflächeneffekt …);
+ * nur neutrale Konstanten (Material, Altersempfehlung, Vintage, bewertet, Autogramm) bleiben wie in der Vorlage.
+ */
+export function merkmaleFuerFrei(vorlage: Pick<Vorlage, "merkmale">, eigene: Record<string, string>, kartenzustandEbay: string): { gesetzt: { name: string; wert: MerkmalWert }[]; ohneWert: string[] } {
+  const map = new Map(Object.entries(eigene).map(([k, v]) => [k.toLowerCase(), v]));
+  const NEUTRAL = /^(material|altersempfehlung|vintage|bewertet|mit autogramm)$/i;
+  const gesetzt: { name: string; wert: MerkmalWert }[] = [];
+  const ohneWert: string[] = [];
+  for (const v of vorlage.merkmale) {
+    if (!v.name) continue;
+    const k = v.name.toLowerCase();
+    let wert: MerkmalWert | null = map.get(k) ?? null;
+    if (!wert && /^kartenzustand$/.test(k)) wert = KARTENZUSTAND_LABEL[kartenzustandEbay] ?? null;
+    if (!wert && NEUTRAL.test(v.name)) wert = v.werte.length > 1 ? v.werte : v.werte[0] ?? null;
+    if (wert && (typeof wert === "string" || wert.length)) gesetzt.push({ name: v.name, wert });
+    else ohneWert.push(v.name);
+  }
+  return { gesetzt, ohneWert };
+}
+
 export interface AngebotsDaten {
   titel: string;
   preis: number;
@@ -173,7 +195,11 @@ export interface AngebotsDaten {
   kartenzustand: string;
   beschreibung: string | null;
   bildUrl: string;
+  /** Weitere Bilder (nur freie Angebote), nach dem Hauptbild. */
+  weitereBildUrls?: string[];
   steuersatz: "19" | "keine";
+  /** Preisvorschlag (Best Offer) erlauben; nur bei freien Angeboten (Konvolut), Einzelkarten bleiben ohne. */
+  preisvorschlag?: boolean;
   shopKategorieId: string | null;
   merkmale: { name: string; wert: MerkmalWert }[];
   /** SKU des bestehenden Billbee-Artikels (damit Billbee das Angebot dem Artikel zuordnet, kein Doppelartikel). */
@@ -224,14 +250,14 @@ export function buildAddItem(v: Vorlage, d: AngebotsDaten, verify: boolean, jetz
     <DispatchTimeMax>${xmlEsc(v.dispatchTimeMax ?? "1")}</DispatchTimeMax>
     ${v.conditionId ? `<ConditionID>${xmlEsc(v.conditionId)}</ConditionID>` : ""}
     ${deskr.length ? `<ConditionDescriptors>${deskr.map((c) => `<ConditionDescriptor><Name>${xmlEsc(c.name)}</Name><Value>${xmlEsc(c.wert)}</Value></ConditionDescriptor>`).join("")}</ConditionDescriptors>` : ""}
-    <PictureDetails><PictureURL>${xmlEsc(d.bildUrl)}</PictureURL></PictureDetails>
+    <PictureDetails>${[d.bildUrl, ...(d.weitereBildUrls ?? [])].map((u) => `<PictureURL>${xmlEsc(u)}</PictureURL>`).join("")}</PictureDetails>
     <ItemSpecifics>${d.merkmale.map((x) => `<NameValueList><Name>${xmlEsc(x.name)}</Name>${(Array.isArray(x.wert) ? x.wert : [x.wert]).map((w) => `<Value>${xmlEsc(w)}</Value>`).join("")}</NameValueList>`).join("")}</ItemSpecifics>
     <SellerProfiles>
       <SellerShippingProfile><ShippingProfileID>${xmlEsc(v.versandProfil!.id)}</ShippingProfileID></SellerShippingProfile>
       <SellerReturnProfile><ReturnProfileID>${xmlEsc(v.rueckgabeProfil!.id)}</ReturnProfileID></SellerReturnProfile>
       <SellerPaymentProfile><PaymentProfileID>${xmlEsc(v.zahlungsProfil!.id)}</PaymentProfileID></SellerPaymentProfile>
     </SellerProfiles>
-    <BestOfferDetails><BestOfferEnabled>false</BestOfferEnabled></BestOfferDetails>
+    <BestOfferDetails><BestOfferEnabled>${d.preisvorschlag ? "true" : "false"}</BestOfferEnabled></BestOfferDetails>
     ${vat}
     ${shop}
     ${d.sku ? `<SKU>${xmlEsc(d.sku)}</SKU>` : ""}

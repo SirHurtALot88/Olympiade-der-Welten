@@ -7,7 +7,7 @@ import { shopVolumeFromAggregates } from "@/lib/dashboard/viewModel";
 import { getAccessToken, EbayError } from "../ebay/oauth";
 import { nameAusTitel } from "../ebay/merkmaleKorrigieren";
 import { rarityFromTitle } from "../market/rarity";
-import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
+import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, merkmaleFuerFrei, type MerkmalWert, pruefeAngebot, stelleEin, type AngebotsDaten, type Vorlage } from "../ebay/einstellenEbay";
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { setzeSaetze } from "../ebay/anzeigenSetzen";
@@ -17,8 +17,9 @@ import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import type { CardCondition } from "../market/condition";
+import { EBAY_KARTENZUSTAND } from "./artikelmerkmale";
 import { STANDARD_BESCHREIBUNG_HTML } from "./beschreibung";
-import { verknuepfbar } from "./verknuepfen";
+import { aktiveGleicherPack, verknuepfbar } from "./verknuepfen";
 
 export { verknuepfbar };
 
@@ -67,21 +68,52 @@ const json = <T>(s: string | null | undefined, fallback: T): T => {
   }
 };
 
+/**
+ * Gesperrt ist ein Entwurf nur, wenn wirklich kein eigener Name da ist: „name“ in `unsicher` UND der Name leer oder gleich dem
+ * englischen Katalognamen (steht im Hinweis „nur „…““) UND nicht von Chris bestätigt. Ein abweichender Name vom Foto sperrt nie.
+ */
+export function nameGesperrt(e: { name: string; unsicher: unknown; hinweise: unknown; merkmale: unknown }): boolean {
+  if (!json<string[]>(e.unsicher as string | null, []).includes("name")) return false;
+  const name = (e.name ?? "").trim();
+  if (!name) return true;
+  const mk = json<{ nameBestaetigt?: string } | null>(e.merkmale as string | null, null);
+  if (mk?.nameBestaetigt === name) return false;
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
+  const en = json<string[]>(e.hinweise as string | null, [])
+    .map((h) => /\(nur „([^“]+)“\)/.exec(h)?.[1])
+    .find(Boolean);
+  if (!en) return false;
+  return norm(en) === norm(name);
+}
+
 /** Anzeige-Form eines Entwurfs ohne Fotodaten. */
 export function entwurfAnzeige(e: {
   [k: string]: unknown;
   foto?: unknown;
 }) {
   const { foto, merkmale, hinweise, unsicher, schonDa, pruefung, ...rest } = e;
-  return { ...rest, hatFoto: !!foto, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
+  return { ...rest, nameGesperrt: nameGesperrt({ name: String(rest.name ?? ""), unsicher, hinweise, merkmale }), hatFoto: !!foto || !!rest.fotoMime, merkmale: json(merkmale as string | null, null), hinweise: json<string[]>(hinweise as string | null, []), unsicher: json<string[]>(unsicher as string | null, []), schonDa: json<unknown[]>(schonDa as string | null, []), pruefung: json(pruefung as string | null, null) };
 }
 
-/** Prüfsumme der Angaben, die ins Angebot gehen: ändert sich eine, gilt der Prüfaufruf nicht mehr. */
-export function pruefStandVon(e: { titel: string; preis: number; menge: number; zustand: string; steuersatz: string; shopKategorie: string | null; beschreibung: string | null; code: string; name: string; seltenheit: string | null; auflage: string; ebayBildUrl: string | null }): string {
+/**
+ * Prüfsumme der Angaben, die ins Angebot gehen: ändert sich eine, gilt der Prüfaufruf nicht mehr.
+ * Preis, Menge und EK gehören bewusst NICHT dazu (Chris 29.12.): ein neuer Preis oder eine neue Menge macht die eBay-Prüfung nicht ungültig;
+ * beim Einstellen liest `bereite` den aktuellen Preis frisch aus dem Entwurf und `sendeEntwurf` prüft ihn auf ,99.
+ */
+export function pruefStandVon(e: { titel: string; preis?: number; menge?: number; zustand: string; steuersatz: string; shopKategorie: string | null; beschreibung: string | null; code: string; name: string; seltenheit: string | null; auflage: string; ebayBildUrl: string | null }): string {
+  return createHash("sha1")
+    .update(JSON.stringify([e.titel, e.zustand, e.steuersatz, e.shopKategorie, e.beschreibung, e.code, e.name, e.seltenheit, e.auflage, e.ebayBildUrl]))
+    .digest("hex");
+}
+
+type StandEingabe = Parameters<typeof pruefStandVon>[0];
+/** Alte Prüfsumme (bis 29.12. mit Preis und Menge): schon geprüfte Entwürfe von vorher bleiben gültig. */
+export function pruefStandAlt(e: StandEingabe): string {
   return createHash("sha1")
     .update(JSON.stringify([e.titel, e.preis, e.menge, e.zustand, e.steuersatz, e.shopKategorie, e.beschreibung, e.code, e.name, e.seltenheit, e.auflage, e.ebayBildUrl]))
     .digest("hex");
 }
+export const pruefStandGilt = (e: StandEingabe & { pruefStand: string | null }) => !!e.pruefStand && (e.pruefStand === pruefStandVon(e) || e.pruefStand === pruefStandAlt(e));
 
 export const uuidFuer = (id: string) => createHash("md5").update(`lec-einstellen:${id}`).digest("hex");
 
@@ -90,6 +122,127 @@ export function preisPruefen(preis: number): string | null {
   const cent = Math.round(preis * 100) % 100;
   if (cent !== 99) return "Der Preis muss auf ,99 enden (z. B. 4,99).";
   return null;
+}
+
+/** Freie Entwürfe (Konvolute, andere Spiele): Code beginnt mit „FREI-“, es gibt keinen Katalog, keine Cardmarket-Version und keinen YGO-Weg. Alles steht im Entwurf selbst. */
+export const FREI_PRAEFIX = "FREI-";
+export const istFrei = (e: { code: string }) => e.code.startsWith(FREI_PRAEFIX);
+
+export interface FreierEntwurf {
+  titel: string;
+  preis: number;
+  menge?: number;
+  /** Zustand in unserer Schreibweise (NM, EX, LP …); fehlt er, bleibt NM und steht als unsicher da. */
+  zustand?: string;
+  ek?: number | null;
+  /** Artikeltext als einfacher Text (Absätze durch Leerzeile); LEC macht daraus HTML. */
+  beschreibung: string;
+  /** Preisvorschlag (Best Offer) am Angebot erlauben. */
+  preisvorschlag?: boolean;
+  /** Merkmale, die LEC fest setzt (Name wie in der eBay-Vorlage, z. B. „Spiel“, „Hersteller“, „Sprache“, „Kartenname“). Nicht genannte Vorlage-Merkmale bleiben leer. */
+  merkmale: Record<string, string>;
+  unsicher?: string[];
+  quelle?: string;
+  fotoBase64?: string;
+  fotoMime?: string;
+  /** Weitere Fotos nach dem Hauptfoto (Base64), höchstens 11. */
+  weitereFotosBase64?: string[];
+  /** Shop-Kategorie als Pfad (z. B. „Weiß Schwarz“); sie muss im eBay-Shop schon angelegt sein. */
+  shopKategorie?: string;
+  /** Fotos (und Kategorie) eines schon vorhandenen freien Entwurfs ersetzen, auch eines eingestellten; bei eBay ändert sich erst etwas, wenn Chris „Foto/Titel bei eBay korrigieren“ auslöst. */
+  ersetzeFotosVon?: string;
+}
+
+export interface FreiDaten {
+  frei: true;
+  preisvorschlag: boolean;
+  merkmale: Record<string, string>;
+  /** Schon bei eBay hochgeladene Adressen der weiteren Fotos (vom Prüfaufruf gesetzt). */
+  weitereBildUrls?: string[];
+}
+
+export const freiDaten = (merkmale: unknown): FreiDaten | null => {
+  const m = typeof merkmale === "string" ? json<{ frei?: FreiDaten } | null>(merkmale, null) : (merkmale as { frei?: FreiDaten } | null);
+  return m?.frei?.frei ? m.frei : null;
+};
+
+const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** Einfacher Text → eBay-HTML: Leerzeile = Absatz, Zeilenumbruch = <br>. */
+export const textZuHtml = (t: string) => `<font face="Arial">${t.trim().split(/\n\s*\n/).map((a) => `<p>${escHtml(a.trim()).replace(/\n/g, "<br>")}</p>`).join("")}</font>`;
+
+const MAX_WEITERE = 11;
+function fotosPruefen(k: FreierEntwurf): { haupt: Uint8Array<ArrayBuffer> | null; weitere: string[] } | string {
+  const weitere = (k.weitereFotosBase64 ?? []).filter((x) => typeof x === "string" && x.length > 0);
+  if (weitere.length > MAX_WEITERE) return `Höchstens ${MAX_WEITERE} weitere Fotos.`;
+  let haupt: Uint8Array<ArrayBuffer> | null = null;
+  if (k.fotoBase64) {
+    haupt = new Uint8Array(Buffer.from(k.fotoBase64, "base64"));
+    if (haupt.length > MAX_FOTO_BYTES) return "Foto zu groß (höchstens 4 MB, bitte auf etwa 1600 Pixel verkleinern).";
+  }
+  for (const w of weitere) if (Buffer.from(w, "base64").length > MAX_FOTO_BYTES) return "Ein weiteres Foto ist zu groß (höchstens 4 MB).";
+  return { haupt, weitere };
+}
+
+export async function legeFreienEntwurfAn(prisma: PrismaClient, k: FreierEntwurf): Promise<{ id?: string; status: "angelegt" | "schon_offen" | "foto_ersetzt" | "fehler"; meldung?: string }> {
+  if (k.ersetzeFotosVon) {
+    const vorhanden = await prisma.einstellEntwurf.findUnique({ where: { id: k.ersetzeFotosVon } });
+    if (!vorhanden || !istFrei(vorhanden)) return { status: "fehler", meldung: "Kein freier Entwurf mit dieser Nummer." };
+    if (!k.fotoBase64) return { status: "fehler", meldung: "fotoBase64 fehlt." };
+    const f = fotosPruefen(k);
+    if (typeof f === "string") return { status: "fehler", meldung: f };
+    const data: Record<string, unknown> = { foto: f.haupt, fotoMime: k.fotoMime === "image/png" ? "image/png" : "image/jpeg", weitereFotos: f.weitere.length ? JSON.stringify(f.weitere) : null };
+    if (k.shopKategorie !== undefined) data.shopKategorie = k.shopKategorie.trim() || null;
+    // Alte hochgeladene Bild-Adressen gelten nicht mehr; ein noch offener, schon geprüfter Entwurf muss neu geprüft werden.
+    if (["entwurf", "geprueft", "fehler"].includes(vorhanden.status)) {
+      const mk = freiDaten(vorhanden.merkmale);
+      Object.assign(data, { ebayBildUrl: null, pruefStand: null, status: "entwurf", merkmale: JSON.stringify({ frei: { ...(mk ?? {}), weitereBildUrls: undefined } }) });
+    }
+    await prisma.einstellEntwurf.update({ where: { id: vorhanden.id }, data });
+    return { id: vorhanden.id, status: "foto_ersetzt", meldung: vorhanden.status === "gesendet" ? "In LEC ersetzt; bei eBay ändert sich erst etwas mit „Foto/Titel bei eBay korrigieren“." : "Ersetzt, bitte neu prüfen." };
+  }
+  const titel = k.titel?.trim() ?? "";
+  if (!titel) return { status: "fehler", meldung: "Titel fehlt." };
+  if (titel.length > TITEL_MAX) return { status: "fehler", meldung: `Der Titel ist ${titel.length} Zeichen lang, erlaubt sind ${TITEL_MAX}.` };
+  const pf = preisPruefen(k.preis);
+  if (pf) return { status: "fehler", meldung: pf };
+  if (!k.beschreibung?.trim()) return { status: "fehler", meldung: "Beschreibung fehlt." };
+  const zustand = (ZUSTAENDE as string[]).includes(String(k.zustand)) ? String(k.zustand) : "NM";
+  const code = FREI_PRAEFIX + createHash("sha1").update(titel).digest("hex").slice(0, 8).toUpperCase();
+  const offen = await prisma.einstellEntwurf.findFirst({ where: { status: { in: ["entwurf", "geprueft", "fehler"] }, code }, select: { id: true } });
+  if (offen) return { id: offen.id, status: "schon_offen", meldung: "Für diesen Titel liegt schon ein offener Entwurf vor." };
+  const fotos = fotosPruefen(k);
+  if (typeof fotos === "string") return { status: "fehler", meldung: fotos };
+  const foto = fotos.haupt;
+  const ekBekannt = !!(k.ek && k.ek > 0);
+  const daten: FreiDaten = { frei: true, preisvorschlag: k.preisvorschlag === true, merkmale: k.merkmale ?? {} };
+  const e = await prisma.einstellEntwurf.create({
+    data: {
+      status: "entwurf",
+      code,
+      name: titel,
+      seltenheit: null,
+      auflage: "Unlimited",
+      zustand,
+      pack: 1,
+      titel,
+      preis: k.preis,
+      menge: Number.isInteger(k.menge) && (k.menge as number) > 0 ? (k.menge as number) : 1,
+      ek: ekBekannt ? k.ek! : null,
+      steuersatz: ekBekannt ? "keine" : "19",
+      beschreibung: textZuHtml(k.beschreibung),
+      shopKategorie: k.shopKategorie?.trim() || null,
+      weitereFotos: fotos.weitere.length ? JSON.stringify(fotos.weitere) : null,
+      merkmale: JSON.stringify({ frei: daten }),
+      hinweise: JSON.stringify(["Freies Angebot (kein Yu-Gi-Oh!-Katalog): Titel, Text, Merkmale und Preisvorschlag stehen so im Entwurf.", ...(zustand === "NM" && !(ZUSTAENDE as string[]).includes(String(k.zustand)) ? ["Zustand noch offen: bitte setzen."] : [])]),
+      unsicher: JSON.stringify([...(k.unsicher ?? []), ...(k.zustand ? [] : ["zustand"])]),
+      schonDa: "[]",
+      quelle: k.quelle ?? "frei",
+      foto,
+      fotoMime: foto ? (k.fotoMime === "image/png" ? "image/png" : "image/jpeg") : null,
+    },
+    select: { id: true },
+  });
+  return { id: e.id, status: "angelegt" };
 }
 
 export async function legeEntwuerfeAn(prisma: PrismaClient, eingaben: NeuerEntwurf[]) {
@@ -193,6 +346,8 @@ export interface Aenderung {
   preis?: number;
   menge?: number;
   name?: string;
+  /** Name stimmt so (z. B. Deutsch = Englisch): hebt die Namenssperre auf, ohne den Entwurf neu prüfen zu müssen. */
+  nameBestaetigt?: boolean;
   seltenheit?: string | null;
   auflage?: string;
   zustand?: string;
@@ -214,6 +369,12 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Ein Entwurf mit Status „${e.status}“ lässt sich nicht mehr ändern.` };
   const data: Record<string, unknown> = {};
+  if (a.nameBestaetigt && typeof a.name !== "string") {
+    const u = json<string[]>(e.unsicher, []).filter((x) => x !== "name");
+    const mk = json<Record<string, unknown>>(e.merkmale, {});
+    await prisma.einstellEntwurf.update({ where: { id }, data: { unsicher: JSON.stringify(u), merkmale: JSON.stringify({ ...mk, nameBestaetigt: e.name.trim() }) } });
+    return { ok: true };
+  }
   if (typeof a.preis === "number") {
     const f = preisPruefen(a.preis);
     if (f) return { ok: false, meldung: f };
@@ -250,7 +411,7 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
       if (!art) return { ok: false, meldung: "Artikel zum Verknüpfen nicht gefunden." };
     }
     // Ein bei eBay inaktiver alter Artikel ist kein Verknüpfungsziel (Chris 28.12.): still auf „neuer Artikel“ setzen, damit ältere Entwürfe speicherbar bleiben.
-    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId) ? a.verknuepfArtikelId : null;
+    data.verknuepfArtikelId = verknuepfbar(e.schonDa, a.verknuepfArtikelId, (data.pack as number | undefined) ?? e.pack) ? a.verknuepfArtikelId : null;
   }
   if (a.ek !== undefined) {
     if (a.ek !== null && (!Number.isFinite(a.ek) || a.ek <= 0 || a.ek > 5000)) return { ok: false, meldung: "EK muss größer als 0 sein (oder leer)." };
@@ -263,7 +424,7 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
     if (!t) return { ok: false, meldung: "Titel fehlt." };
     if (t.length > TITEL_MAX) return { ok: false, meldung: `Der Titel ist ${t.length} Zeichen lang, erlaubt sind ${TITEL_MAX}.` };
     data.titel = t;
-  } else if (a.titelNeu || ["name", "seltenheit", "auflage", "zustand", "pack"].some((k) => k in data)) {
+  } else if (!istFrei(e) && (a.titelNeu || ["name", "seltenheit", "auflage", "zustand", "pack"].some((k) => k in data))) {
     const v = { ...e, ...data } as typeof e;
     data.titel = baueTitel({ code: v.code, name: v.name, seltenheit: v.seltenheit ?? "<Seltenheit>", zustand: v.zustand as CardCondition, auflage: auflageText(v.auflage), pack: v.pack });
   }
@@ -284,6 +445,19 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
       }
     }
   }
+  // Nur Preis/EK (samt Marge) geändert und schon geprüft: Prüfung bleibt gültig, Freigabe sofort möglich.
+  const echteAenderung = Object.keys(data).filter((k) => !["preis", "menge", "ek", "merkmale"].includes(k) && data[k] !== (e as Record<string, unknown>)[k]);
+  const nurPreis = e.status === "geprueft" && pruefStandGilt(e) && echteAenderung.length === 0;
+  if (nurPreis) {
+    if ("preis" in data) {
+      const pf = preisPruefen(data.preis as number);
+      if (pf) return { ok: false, meldung: pf };
+    }
+    const nur: Record<string, unknown> = {};
+    for (const k of ["preis", "menge", "ek", "merkmale"]) if (k in data) nur[k] = data[k];
+    await prisma.einstellEntwurf.update({ where: { id }, data: { ...nur, pruefStand: pruefStandVon(e), fehler: null } });
+    return { ok: true };
+  }
   await prisma.einstellEntwurf.update({ where: { id }, data: { ...data, status: "entwurf", pruefung: null, pruefStand: null, fehler: null } });
   return { ok: true };
 }
@@ -292,12 +466,13 @@ export async function aendereEntwurf(prisma: PrismaClient, id: string, a: Aender
  * Andere Cardmarket-Version wählen (Chris sieht auf der Seite die Alternativen): Preis, Seltenheit und Titel werden neu berechnet,
  * der Prüfstand fällt weg. `seltenheit` kommt aus der Alternative (leer = Seltenheit bleibt).
  */
-export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number, seltenheit: string | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
+export async function waehleVersion(prisma: PrismaClient, id: string, idProduct: number | null, seltenheit: string | null, preisBehalten?: number | null): Promise<{ ok: true } | { ok: false; meldung: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: false, meldung: `Status „${e.status}“: nicht mehr änderbar.` };
+  if (istFrei(e)) return { ok: false, meldung: "Freies Angebot: es gibt keine Cardmarket-Version." };
   const sel = seltenheit?.trim() || e.seltenheit || "";
-  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, cmProdukt: idProduct }])).karten[0] as Record<string, unknown>;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: sel, name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
   const preis = r.preis as { einstieg?: number } | null;
   if (r.fehler || !preis?.einstieg) return { ok: false, meldung: "Für diese Version gibt es keinen Preisvorschlag." };
   const alt = json<Record<string, unknown>>(e.merkmale, {});
@@ -306,7 +481,8 @@ export async function waehleVersion(prisma: PrismaClient, id: string, idProduct:
     data: {
       seltenheit: (r.seltenheit as string | null) ?? e.seltenheit,
       titel: String(r.titel),
-      preis: preis.einstieg,
+      // Ein von Chris selbst eingetragener Preis (preisBehalten) wird nie überschrieben.
+      preis: preisBehalten != null && preisBehalten > 0 && !preisPruefen(preisBehalten) ? preisBehalten : preis.einstieg,
       merkmale: JSON.stringify({ ...alt, artikelmerkmale: r.artikelmerkmale, preis, cardmarket: r.cardmarket, alternativen: r.alternativen }),
       status: "entwurf",
       pruefung: null,
@@ -334,7 +510,7 @@ export async function vorlageItemId(prisma: PrismaClient): Promise<string | null
   return a?.ebayItemId ?? null;
 }
 
-async function shopKategorieId(token: string, titel: string, vorgabe: string | null, fetchFn: FetchFn): Promise<{ id: string | null; pfad: string | null }> {
+export async function shopKategorieId(token: string, titel: string, vorgabe: string | null, fetchFn: FetchFn): Promise<{ id: string | null; pfad: string | null }> {
   const pfad = vorgabe || kategoriePfadFuerTitel(titel)?.join(" > ") || null;
   if (!pfad) return { id: null, pfad: null };
   const res = await fetchFn(TRADING_URL, { method: "POST", headers: tradingHeaders(token, "GetStore"), body: buildGetStoreRequest() });
@@ -392,11 +568,30 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
     bildUrl = await ladeFotoHoch(token, e.titel.slice(0, 60), e.foto, e.fotoMime ?? "image/jpeg", fetchFn);
     await prisma.einstellEntwurf.update({ where: { id }, data: { ebayBildUrl: bildUrl } });
   }
-  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { artikelmerkmale?: import("./artikelmerkmale").Artikelmerkmale };
-  if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
-  const { gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale);
+  const frei = istFrei(e) ? freiDaten(e.merkmale) : null;
+  if (istFrei(e) && !frei) throw new EbayError("Freier Entwurf ohne Angaben.");
+  let weitereBildUrls: string[] = frei?.weitereBildUrls ?? [];
+  if (frei && mitFoto && !e.ebayBildUrl) weitereBildUrls = [];
+  const extra = frei ? json<string[]>(e.weitereFotos, []) : [];
+  if (frei && mitFoto && weitereBildUrls.length < extra.length) {
+    weitereBildUrls = [];
+    for (const b64 of extra) weitereBildUrls.push(await ladeFotoHoch(token, e.titel.slice(0, 60), new Uint8Array(Buffer.from(b64, "base64")), "image/jpeg", fetchFn));
+    await prisma.einstellEntwurf.update({ where: { id }, data: { merkmale: JSON.stringify({ frei: { ...frei, weitereBildUrls } }) } });
+  }
+  let kartenzustand: string;
+  let gesetzt: { name: string; wert: MerkmalWert }[];
+  let ohneWert: string[];
+  if (frei) {
+    kartenzustand = EBAY_KARTENZUSTAND[e.zustand as CardCondition] ?? EBAY_KARTENZUSTAND.NM;
+    ({ gesetzt, ohneWert } = merkmaleFuerFrei(vorlage, frei.merkmale, kartenzustand));
+  } else {
+    const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack }])).karten[0] as { artikelmerkmale?: import("./artikelmerkmale").Artikelmerkmale };
+    if (!r.artikelmerkmale) throw new EbayError("Artikelmerkmale nicht berechenbar (Set-Code prüfen).");
+    kartenzustand = r.artikelmerkmale.ebayZustand.kartenzustand;
+    ({ gesetzt, ohneWert } = merkmaleFuerAngebot(vorlage, r.artikelmerkmale));
+  }
   const shop = await shopKategorieId(token, e.titel, e.shopKategorie, fetchFn);
-  const sku = verknuepfbar(e.schonDa, e.verknuepfArtikelId) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
+  const sku = !frei && verknuepfbar(e.schonDa, e.verknuepfArtikelId, e.pack) ? await billbeeSkuVon(prisma, e.verknuepfArtikelId!) : null;
   return {
     vorlage,
     token,
@@ -406,9 +601,11 @@ async function bereite(prisma: PrismaClient, id: string, fetchFn: FetchFn, now: 
       titel: e.titel,
       preis: e.preis,
       menge: e.menge,
-      kartenzustand: r.artikelmerkmale.ebayZustand.kartenzustand,
+      kartenzustand,
+      preisvorschlag: frei?.preisvorschlag === true,
       beschreibung: e.beschreibung ?? STANDARD_BESCHREIBUNG_HTML,
       bildUrl: bildUrl ?? "",
+      weitereBildUrls,
       steuersatz: e.steuersatz === "keine" ? "keine" : "19",
       shopKategorieId: shop.id,
       merkmale: gesetzt,
@@ -428,8 +625,9 @@ export interface PruefErgebnis {
  * Hängengebliebene „sendet“-Einträge (Serverneustart mitten im Einstellen, älter als 3 Minuten): erst bei eBay nachsehen, ob das Angebot schon
  * online ist (dann als eingestellt übernehmen), sonst als Fehler zurück auf „erneut prüfen“. Doppelt anlegen geht nicht (UUID je Entwurf).
  */
-export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date()): Promise<number> {
-  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - 3 * 60_000) } } });
+export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn = fetch, jetzt: Date = new Date(), minuten = 3): Promise<number> {
+  // Beim Serverstart minuten=0: in einem frisch gestarteten Prozess kann nichts mehr senden, alles „sendet“ ist von einem Neustart unterbrochen.
+  const alt = await prisma.einstellEntwurf.findMany({ where: { status: "sendet", updatedAt: { lt: new Date(jetzt.getTime() - minuten * 60_000) } } });
   if (alt.length === 0) return 0;
   let aktive: Awaited<ReturnType<typeof fetchActiveListings>> | null = null;
   try {
@@ -437,10 +635,12 @@ export async function repariereHaengende(prisma: PrismaClient, fetchFn: FetchFn 
   } catch {
     aktive = null;
   }
+  // eBay nicht erreichbar: nichts ändern (der Eintrag bleibt „sendet“, der nächste Takt versucht es erneut); sonst könnte ein online gegangenes Angebot als Fehler gelten.
+  if (!aktive) return 0;
   for (const e of alt) {
-    const treffer = aktive ? findeAktiveDoppelte(aktive, e) : [];
+    const treffer = findeAktiveDoppelte(aktive, e);
     if (treffer.length > 0) await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "gesendet", ebayItemId: treffer[0].itemId, gesendetAt: jetzt, fehler: null } });
-    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: aktive ? "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." : "Unterbrochen: eBay war nicht erreichbar, bitte bei eBay nachsehen, ob das Angebot online ist." } });
+    else await prisma.einstellEntwurf.updateMany({ where: { id: e.id, status: "sendet" }, data: { status: "fehler", pruefStand: null, fehler: "Unterbrochen (Neustart?) und bei eBay nicht gefunden: bitte erneut prüfen und einstellen." } });
   }
   return alt.length;
 }
@@ -459,7 +659,7 @@ export async function pruefeEntwurf(prisma: PrismaClient, id: string, fetchFn: F
   if (f) return { ok: false, meldung: f };
   try {
     const b = await bereite(prisma, id, fetchFn, now, true);
-    const doppelt = findeAktiveDoppelte(await fetchActiveListings(b.token, fetchFn), e);
+    const doppelt = istFrei(e) ? [] : findeAktiveDoppelte(await fetchActiveListings(b.token, fetchFn), e);
     if (doppelt.length) throw new EbayError(doppeltMeldung(doppelt));
     if (!b.daten.shopKategorieId && b.pfad) throw new EbayError(`Shop-Kategorie „${b.pfad}“ gibt es im eBay-Shop nicht (im Cockpit anlegen oder einen anderen Pfad wählen).`);
     const p = await pruefeAngebot(b.token, b.vorlage, b.daten, fetchFn);
@@ -518,9 +718,11 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
   if (e.status === "gesendet") return { ok: true, itemId: e.ebayItemId ?? undefined, meldung: "Schon eingestellt." };
   if (e.status !== "geprueft") return { ok: false, meldung: "Erst prüfen: nur geprüfte Entwürfe lassen sich einstellen." };
-  if (e.pruefStand !== pruefStandVon(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
-  if (json<string[]>(e.unsicher, []).includes("name")) return { ok: false, meldung: "Kein deutscher Name im Katalog: bitte erst den deutschen Namen eintragen." };
-  const schon = json<{ ebayAktiv?: boolean }[]>(e.schonDa, []).filter((a) => a.ebayAktiv === true);
+  if (!pruefStandGilt(e)) return { ok: false, meldung: "Der Entwurf wurde nach dem Prüfen geändert. Bitte noch einmal prüfen." };
+  const preisFehler = preisPruefen(e.preis);
+  if (preisFehler) return { ok: false, meldung: preisFehler };
+  if (nameGesperrt(e)) return { ok: false, meldung: "Kein eigener deutscher Name: bitte den Namen eintragen oder „Name stimmt so“ bestätigen." };
+  const schon = aktiveGleicherPack(e.schonDa, e.pack, { code: e.code, seltenheit: e.seltenheit });
   if (schon.length > 0 && !trotzdemNeu) return { ok: false, meldung: "Diese Karte gibt es schon. Besser die Menge am bestehenden Artikel erhöhen; sonst ausdrücklich „trotzdem neues Angebot“ bestätigen." };
   const claim = await prisma.einstellEntwurf.updateMany({ where: { id, status: "geprueft", pruefStand: e.pruefStand }, data: { status: "sendet" } });
   if (claim.count !== 1) return { ok: false, meldung: "Wird gerade eingestellt oder wurde geändert." };
@@ -536,7 +738,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     lap("Vorbereitung und Dublettenprüfung", tB);
     if (!b.daten.bildUrl) throw new EbayError("Foto fehlt: bitte erst prüfen.");
     // Frische Prüfung direkt vor dem Einstellen: ist die Karte inzwischen bei eBay aktiv (auch von Hand eingestellt), wird gesperrt.
-    const doppelt = findeAktiveDoppelte(aktive, e);
+    const doppelt = istFrei(e) ? [] : findeAktiveDoppelte(aktive, e);
     if (doppelt.length) throw new EbayError(doppeltMeldung(doppelt));
     if (!b.daten.shopKategorieId && b.pfad) throw new EbayError(`Shop-Kategorie „${b.pfad}“ nicht gefunden.`);
     const tE = Date.now();
@@ -544,7 +746,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
     lap("AddFixedPriceItem", tE);
     await prisma.einstellEntwurf.update({ where: { id }, data: { status: "gesendet", ebayItemId: r.itemId, gesendetAt: now, fehler: null } });
     let hinweis = r.schonAngelegt ? "Das Angebot war bei eBay schon angelegt." : undefined;
-    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId)) {
+    if (e.verknuepfArtikelId && verknuepfbar(e.schonDa, e.verknuepfArtikelId, e.pack)) {
       try {
         await verknuepfeArtikel(prisma, e.verknuepfArtikelId, r.itemId, e.preis, now);
         hinweis = `${hinweis ? `${hinweis} ` : ""}Neue eBay-Nummer am bestehenden Artikel hinterlegt.`;
@@ -598,7 +800,7 @@ export function deutscherNameAusLec(name: string, code: string, seltenheit: stri
 export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Promise<{ ok: boolean; meldung?: string }> {
   const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
   if (!e) return { ok: false, meldung: "Entwurf nicht gefunden." };
-  if (!["entwurf", "geprueft", "fehler"].includes(e.status)) return { ok: true };
+  if (!["entwurf", "geprueft", "fehler"].includes(e.status) || istFrei(e)) return { ok: true };
   const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined }])).karten[0] as Record<string, unknown>;
   if (r.fehler) return { ok: false, meldung: String(r.fehler) };
   const mine = (h: string) => h.startsWith("Gibt es schon") || h.startsWith("Früher eingestellt") || h.startsWith("War schon einmal eingestellt") || h.startsWith("Bei eBay aktiv in anderer Packgröße") || h.startsWith("Bei eBay aktiv in anderer Seltenheit") || h.startsWith("Den Namen „") || h.startsWith("EK fehlt") || h.startsWith("Seltenheit nicht sicher") || h.startsWith("Der Name auf dem Foto") || h.startsWith("Name auf dem Foto weicht");
@@ -612,11 +814,28 @@ export async function aktualisiereHinweise(prisma: PrismaClient, id: string): Pr
   const mk = json<Record<string, unknown>>(e.merkmale, {});
   const unsicher = new Set(json<string[]>(e.unsicher, []));
   if (r.seltenheitUnsicher) unsicher.add("seltenheit");
-  if (r.nameFehlt && !nameNeu) unsicher.add("name");
+  const bestaetigt = json<{ nameBestaetigt?: string }>(e.merkmale, {}).nameBestaetigt === (nameNeu ?? e.name).trim();
+  if (r.nameFehlt && !nameNeu && !bestaetigt) unsicher.add("name");
   else unsicher.delete("name");
   await prisma.einstellEntwurf.update({
     where: { id },
     data: { schonDa: JSON.stringify(r.schonDa ?? []), ...(nameNeu ? { name: nameNeu, titel: e.titel.includes(e.name) ? e.titel.replace(e.name, nameNeu) : e.titel } : {}), hinweise: JSON.stringify([...alt, ...neu]), unsicher: JSON.stringify([...unsicher]), merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, cardmarket: mk.cardmarket ?? r.cardmarket }) },
   });
   return { ok: true };
+}
+
+
+/**
+ * Versionsliste (Cardmarket-Alternativen) eines offenen Entwurfs neu rechnen (Chris 29.12.: alte Listen hatten zwei Expansionen gemischt
+ * oder waren auf 12 gekürzt). Fasst Preis, Titel, Menge, Seltenheit, Marktwert und Prüfstand NICHT an, ersetzt nur `merkmale.alternativen`.
+ */
+export async function aktualisiereVersionen(prisma: PrismaClient, id: string): Promise<boolean> {
+  const e = await prisma.einstellEntwurf.findUnique({ where: { id } });
+  if (!e || istFrei(e) || !["entwurf", "geprueft", "fehler"].includes(e.status)) return false;
+  const mk = json<Record<string, unknown> & { cardmarket?: { idProduct?: number | null } }>(e.merkmale, {});
+  const idProduct = mk.cardmarket?.idProduct ?? null;
+  const r = (await berechneKarten([{ code: e.code, seltenheit: e.seltenheit ?? "", name: e.name, auflage: e.auflage, zustand: e.zustand, pack: e.pack, ek: e.ek ?? undefined, ...(idProduct != null ? { cmProdukt: idProduct } : {}) }])).karten[0] as Record<string, unknown>;
+  if (r.fehler || !Array.isArray(r.alternativen)) return false;
+  await prisma.einstellEntwurf.update({ where: { id }, data: { merkmale: JSON.stringify({ ...mk, alternativen: r.alternativen, alternativenV: 2 }) } });
+  return true;
 }

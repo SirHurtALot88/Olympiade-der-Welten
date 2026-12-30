@@ -25,6 +25,7 @@ import {
   hudZustand,
   parseStand,
   duellVorn,
+  siegerStandZahlen,
 } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { arenaPpsQuantile, ppFuerArenaBoxscoreEintrag } from "@/lib/resolve/arena-pp-referenz";
 import { weicheKappe } from "@/lib/resolve/pp-tagesanker";
@@ -250,7 +251,7 @@ describe("Keine Verdeckung, eine Meldung zur Zeit (PM-Sichtpruefung 28.11.)", ()
   it("Spielerkarten ein-/ausblendbar: Taste S und Knopf in der Bedienleiste, je Betrachter gemerkt, Standard eingeblendet", () => {
     expect(quelle).toContain('export const SPIELERKARTEN_TASTE = "s";');
     expect(quelle).toContain("k === SPIELERKARTEN_TASTE && !ev.repeat");
-    expect(quelle).toMatch(/knopf\("spieler", "spl", "Spieler", "S", karten,/);
+    expect(quelle).toMatch(/knopf\("spieler", "spl", stand\.zf \? "Rangliste" : "Spieler", "S", karten,/);
     expect(quelle).toContain('<symbol id="ohe-spl"');
     expect(quelle).toContain('${karten ? "" : "ohne-karten"}');
     expect(css).toContain(".oly-hud-erlebnis.ohne-karten .kol{display:none!important}");
@@ -465,5 +466,13 @@ describe("Erwartung auf der Skala der Buchung und Erklaer-Satz (13.12., „Erwar
     expect(hud).toContain("ppTagesankerFuer(gameState, matchdayId)");
     expect(ende).toContain("arena-spielende-erwartung-erklaert");
     expect(ende).toContain("title={x.erwartungHinweis}");
+  });
+});
+
+describe("Endstand: die Zahl des Siegers steht zuerst", () => {
+  it("dreht Heim und Gast, wenn der Gast gewinnt", () => {
+    const fmt = (v: number) => v.toFixed(1).replace(".", ",");
+    expect(siegerStandZahlen([25.1, 29.9], fmt)).toBe("29,9 : 25,1");
+    expect(siegerStandZahlen([29.9, 25.1], fmt)).toBe("29,9 : 25,1");
   });
 });

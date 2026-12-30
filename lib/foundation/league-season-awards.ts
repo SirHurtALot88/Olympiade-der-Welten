@@ -26,6 +26,7 @@
  * BEWUSST WEGGELASSEN: ein Form-Award auf Spielerebene. `formModifier` existiert nur pro TEAM
  * und Disziplin (`DisciplineResultRecord.formModifier`) — ein Spieler-Form-Award wäre erfunden.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { DisciplineCategory, GameState } from "@/lib/data/olyDataTypes";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { transfersBisSaisonAbschluss } from "@/lib/season/saison-abschluss-zeit";
@@ -238,6 +239,7 @@ function variationskoeffizient(werte: number[]): number | null {
 }
 
 export function buildLeagueSeasonAwards(gameState: GameState, ledgerInput?: SeasonPointsLedger): LeagueSeasonAwards {
+  gameState = mitEhemaligen(gameState);
   const ledger = ledgerInput ?? buildSeasonPointsLedger(gameState);
   const kandidaten = baueKandidaten(gameState, ledger);
 

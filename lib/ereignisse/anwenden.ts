@@ -15,6 +15,7 @@ import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch
 import { listbar, verhindertZwischen } from "@/lib/ereignisse/helfer";
 import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
 import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
+import { entscheideKartenStrafe, ungleichesMass } from "@/lib/resolve/karten-strafe-buchung";
 import { bucheVersprechen, pruefeZusageAngebot } from "@/lib/morale/versprechen";
 import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
@@ -24,6 +25,7 @@ import { merke } from "@/lib/merkliste/merkliste-service";
 import { kapitaensWechselStatus, setTeamCaptain } from "@/lib/morale/team-captain-service";
 import type { EreignisAntwort, EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
+import { bucheSchicksalWahl } from "@/lib/schicksal/schicksal-takt";
 import { legeScoutAuftragAn } from "@/lib/scouting/scout-auftraege";
 
 const rund = (x: number, stellen = 2) => Math.round(x * 10 ** stellen) / 10 ** stellen;
@@ -56,6 +58,7 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
   return option.folgen.flatMap<EreignisFolge>((f) => {
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
     if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
+    if (f.art === "karte") return [f, ...ungleichesMass(gameState, eintrag.teamId, f)];
     if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
     // Nur wenn ein Suchprofil wirklich angelegt werden kann (Regel an, Platz frei).
     if (f.art === "suchauftrag") return fuehrtMensch(gameState, eintrag.teamId) && nachfolgerSuche(gameState, eintrag.teamId, f.className).ok ? [f] : [];
@@ -103,7 +106,11 @@ export function istBezahlbar(gameState: GameState, teamId: string, option: Ereig
 export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folgen: EreignisFolge[]): GameState {
   let stand = gameState;
   for (const f of folgen) {
-    if (f.art === "kasse") {
+    if (f.art === "schicksal") {
+      stand = bucheSchicksalWahl(stand, eintrag.teamId, f.schicksalId, f.wahl);
+    } else if (f.art === "karte") {
+      stand = entscheideKartenStrafe(stand, eintrag.teamId, f);
+    } else if (f.art === "kasse") {
       stand = { ...stand, teams: stand.teams.map((t) => (t.teamId === eintrag.teamId ? { ...t, cash: rund((t.cash ?? 0) - f.betrag) } : t)) };
     } else if (f.art === "moral") {
       stand = bucheMoral(stand, f.spielerIds, f.punkte);
@@ -145,7 +152,7 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       const von = fuehrtMensch(stand, eintrag.teamId) ? ("mensch" as const) : ("ki" as const);
       const pruefung = pruefeZusageAngebot(stand, { teamId: eintrag.teamId, playerId: f.spielerId, art: f.versprechen, spieltag: eintrag.spieltag, ausBeschwerde: true });
       if (pruefung.ok) {
-        stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId) } : {}) });
+        stand = bucheVersprechen(stand, { teamId: eintrag.teamId, plan: pruefung.plan, von, beschwerde: true, ...(von === "ki" ? { haelt: kiHaeltWort(stand, eintrag.teamId, f.spielerId, f.versprechen) } : {}) });
       }
     } else if (f.art === "merken") {
       const ownerId = stand.seasonState.teamControlSettings?.[eintrag.teamId]?.ownerId ?? null;
@@ -251,7 +258,7 @@ function wortGewicht(gameState: GameState, teamId: string, zusage: Extract<Ereig
   const ki = von === "ki" && (settings?.controlMode ?? (team?.humanControlled ? "manual" : "ai")) !== "manual";
   return {
     gebrochen: Math.min(zusage.gebrochen, -BRUCH_FAKTOR * sofort),
-    ...(ki ? { haelt: kiHaeltWort(gameState, teamId, zusage.spielerId) } : {}),
+    ...(ki ? { haelt: kiHaeltWort(gameState, teamId, zusage.spielerId, zusage.art) } : {}),
   };
 }
 

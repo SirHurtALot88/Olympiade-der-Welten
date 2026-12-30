@@ -72,6 +72,7 @@ import "@/app/foundation/transfermarkt-modern/transfermarkt-modern.css";
 import "./draft-modern.css";
 import "./draft-ergebnis.css";
 import { laufzeitAuswahlText, saisonsText } from "@/lib/contracts/vertragsende";
+import { pronomen } from "@/lib/text/pronomen";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
@@ -559,6 +560,7 @@ export default function LigaDraftSeite({
     teamId,
     teamName: (teamId ? teamsById.get(teamId)?.name : null) ?? "",
     name: wahlZeile?.item.name ?? "",
+    geschlecht: wahlZeile?.item.gender,
     source: hostProps.readMetaSource,
     roomContext,
     draftStand: ansicht?.stand,
@@ -638,7 +640,7 @@ export default function LigaDraftSeite({
       const preis = mwVerschleiert(z.item.marktwertSpanne) ? `${mwSpanneText(z.item.marketValue ?? 0, z.item.marktwertSpanne)} C` : betragC(z.item.marketValue);
       return bereit(`${z.item.name} picken${wahlVertrag.laufzeit != null ? ` · ${saisonsText(wahlVertrag.laufzeit)}` : ""}`, `Du bist dran · kein Zeitlimit · ${preis}`, () => void pickMitPreisfrage(z.item.playerId, z.item.name, wahlVertrag.laufzeit));
     }
-    if (angebot.beschaeftigt) return bereit("Er überlegt …", "Das Angebot ist unterwegs", () => {});
+    if (angebot.beschaeftigt) return bereit(`${pronomen(wahlZeile?.item.gender).Er} überlegt …`, "Das Angebot ist unterwegs", () => {});
     const gegen = angebot.antwort?.art === "gegen" ? angebot.antwort : null;
     if (angebot.sperre) return bereit("Vertragsdetails öffnen", angebot.sperre, () => setTischSpieler(z.item.playerId));
     if (gegen) return bereit(gegen.gegenGehalt != null ? `${betragC(gegen.gegenGehalt)} annehmen und picken` : "Annehmen und picken", `${z.item.name}: ${gegen.text}`, () => void angebot.annehmen());

@@ -6,8 +6,8 @@
  * der am ehesten dazu passt.“ Entscheidungen 16.12.: neun Werte von 1 bis 100 passen, Hitzkopf erst ab Aggressivitaet 80, Fuehrung fliesst in
  * die Kapitaenswahl, Zahlen nie per Scouting (nur im eigenen Kader, spaeter), Nervenstaerke nur Verhalten.
  *
- * REIN: ein Spieler rein, Werte und Begriff raus. Kein Spielstand, keine Regel, nichts wird gespeichert (die Veranlagung wird gerechnet; nur
- * eine spaetere Praegung, Scheibe P6, wuerde im Spielstand liegen). Die Matrix steht als Daten in `data/source/persoenlichkeit-matrix.json`,
+ * REIN: ein Spieler rein, Werte und Begriff raus. Kein Spielstand, keine Regel; die Veranlagung wird gerechnet, nur die Praegung
+ * (Scheibe P6, `player.praegung`, `praegung.ts`) liegt im Spielstand und wird hier addiert. Die Matrix steht als Daten in `data/source/persoenlichkeit-matrix.json`,
  * Aenderungswuensche an einzelnen Traits sind eine Zeile dort.
  *
  *   Wert = 50 + Traits + Attribute + Unterklassen + Klasse + Gesinnung      (begrenzt auf 1 bis 100)
@@ -70,6 +70,14 @@ type Matrix = {
 
 const M = matrixJson as unknown as Matrix;
 
+/** Streckung neuer Spiele (Chris 29.12., `lib/alter/attribut-verteilung.ts`): Abstand zur Mitte 50 nach oben bzw. unten mal Faktor. */
+export const STRECKUNG_HOCH = 1.2;
+export const STRECKUNG_TIEF: Readonly<Record<PersoenlichkeitsWert, number>> = { AGG: 1.5, PRO: 1.9, EHR: 1.9, NER: 1.9, FAI: 1.2, LOY: 1.5, TEA: 1.75, RAM: 1.9, FUE: 1.9 };
+/** Ausnahme von der mitwandernden Schwelle: Hitzkopf bleibt so häufig wie zuvor (rund 10 %, Chris 29.12.; am Startstand 9,5 %). */
+const GESTRECKTE_SCHWELLE: Readonly<Record<string, number>> = { Hitzkopf: 82 };
+export const streckePersoenlichkeit = (k: PersoenlichkeitsWert, wert: number): number =>
+  Math.max(1, Math.min(100, Math.round(50 + (wert - 50) * (wert > 50 ? STRECKUNG_HOCH : STRECKUNG_TIEF[k]))));
+
 /** Wert eines Spielers 1 bis 100 gilt als auffaellig ab 63 bzw. unter 37. */
 export const PERSOENLICHKEIT_AUFFAELLIG = M.auffaellig;
 export const UNAUFFAELLIG = "Unauffällig";
@@ -87,7 +95,7 @@ const normUnterklasse = (t: string | null | undefined) => String(t ?? "").toLowe
 const TRAIT_ALIAS: Record<string, string> = { maniupulative: "manipulative" };
 
 export type PersoenlichkeitsSpieler = Pick<Player, "traitsPositive" | "traitsNegative"> &
-  Partial<Pick<Player, "className" | "subclasses" | "alignment" | "persoenlichkeit">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
+  Partial<Pick<Player, "className" | "subclasses" | "alignment" | "persoenlichkeit" | "persoenlichkeitVersatz" | "praegung">> & { attributeSheetStats?: PlayerAttributeSheetStats | null };
 
 function leer(): PersoenlichkeitsWerte {
   return { AGG: 0, PRO: 0, EHR: 0, NER: 0, FAI: 0, LOY: 0, TEA: 0, RAM: 0, FUE: 0 };
@@ -106,7 +114,11 @@ export type WertHerleitung = {
   unterklassen: number;
   attribute: number;
   gesinnung: number;
-  /** Am Spieler festgelegte Zahl; dann ist `wert` sie und nicht die Summe der Quellen. */
+  /** Ausprägung neuer Spiele (Streckung beim Anlegen); 0 ohne. */
+  auspraegung: number;
+  /** Praegung durch das Erlebte (`lib/persoenlichkeit/praegung.ts`), ganze Punkte; 0 ohne. Kommt auch auf festgelegte Werte. */
+  praegung: number;
+  /** Am Spieler festgelegte Zahl; dann ist `wert` sie (plus Praegung) und nicht die Summe der Quellen. */
   festgelegt?: number;
   /** Einzelne Traits, die diesen Wert bewegen (groesster Ausschlag zuerst). */
   traitBeitraege: Array<{ name: string; delta: number }>;
@@ -159,7 +171,7 @@ function rechneQuellen(p: PersoenlichkeitsSpieler) {
     addiere(gesinnung, M.gesinnung.recht[recht]);
     addiere(gesinnung, M.gesinnung.moral[moral]);
   }
-  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege, fest: p.persoenlichkeit };
+  return { traits, klasse, unterklassen, attribute, gesinnung, beitraege, fest: p.persoenlichkeit, versatz: p.persoenlichkeitVersatz, praegung: p.praegung };
 }
 
 /** Die neun Werte 1 bis 100 (50 = Mitte). Fehlende Felder zaehlen als nicht vorhanden, nie als Fehler. */
@@ -172,7 +184,9 @@ function herleitungsWerte(q: ReturnType<typeof rechneQuellen>): Persoenlichkeits
   for (const k of PERSOENLICHKEITS_WERTE) {
     // Reihenfolge der Summanden wie bisher (Traits, Klasse, Unterklassen, Attribute, Gesinnung), damit die Rundung nie abweicht.
     const v = q.traits[k] + q.klasse[k] + q.unterklassen[k] + q.attribute[k] + q.gesinnung[k];
-    aus[k] = q.fest?.[k] ?? rundeGerade(klemme(50 + v, 1, 100));
+    const ohne = q.fest?.[k] ?? klemme(rundeGerade(klemme(50 + v, 1, 100)) + (q.versatz?.[k] ?? 0), 1, 100);
+    const praegung = Math.round(q.praegung?.[k] ?? 0);
+    aus[k] = praegung ? klemme(ohne + praegung, 1, 100) : ohne;
   }
   return aus;
 }
@@ -190,6 +204,8 @@ export function persoenlichkeitsHerleitung(p: PersoenlichkeitsSpieler): Persoenl
       unterklassen: q.unterklassen[k],
       attribute: Math.round(q.attribute[k] * 10) / 10,
       gesinnung: q.gesinnung[k],
+      auspraegung: q.versatz?.[k] ?? 0,
+      praegung: Math.round(q.praegung?.[k] ?? 0),
       traitBeitraege: [...q.beitraege[k]].sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta)),
       ...(q.fest?.[k] === undefined ? {} : { festgelegt: q.fest[k] }),
       wert: werte[k],
@@ -201,7 +217,7 @@ export function persoenlichkeitsHerleitung(p: PersoenlichkeitsSpieler): Persoenl
 export type BegriffPassung = { name: string; passung: number };
 
 /** Die besten Begriffe (hoechstens drei, beste zuerst); „Unauffällig“ nur, wenn nichts auffaellt oder nichts passt. */
-export function passendeBegriffe(werte: PersoenlichkeitsWerte): BegriffPassung[] {
+export function passendeBegriffe(werte: PersoenlichkeitsWerte, gestreckt = false): BegriffPassung[] {
   if (PERSOENLICHKEITS_WERTE.every((k) => Math.abs(werte[k] - 50) < M.auffaellig)) return [{ name: UNAUFFAELLIG, passung: 0 }];
   const zeilen = M.begriffe.map((b, i) => {
     const teil = (m: { wert: PersoenlichkeitsWert; richtung: number }) => klemme((m.richtung * (werte[m.wert] - 50)) / M.begriffVoll, 0, 1);
@@ -217,7 +233,11 @@ export function passendeBegriffe(werte: PersoenlichkeitsWerte): BegriffPassung[]
     const s = M.schwellen[z.name];
     if (!s) return true;
     return (Object.entries(s) as Array<[PersoenlichkeitsWert, { min?: number; max?: number }]>).every(
-      ([k, g]) => (g.min === undefined || werte[k] >= g.min) && (g.max === undefined || werte[k] <= g.max),
+      // In gestreckten Spielen wandert die Schwelle mit, damit ein Begriff wie Hitzkopf nicht häufiger wird.
+      ([k, g]) => {
+        const schwelle = (x: number) => (gestreckt ? (GESTRECKTE_SCHWELLE[z.name] ?? streckePersoenlichkeit(k, x)) : x);
+        return (g.min === undefined || werte[k] >= schwelle(g.min)) && (g.max === undefined || werte[k] <= schwelle(g.max));
+      },
     );
   });
   const treffer = erlaubt.filter((z) => z.passung >= M.mindestPassung).slice(0, 3).map((z) => ({ name: z.name, passung: Math.round(z.passung * 100) / 100 }));
@@ -299,7 +319,7 @@ export function persoenlichkeitVon(p: PersoenlichkeitsSpieler): Persoenlichkeit 
   const bekannt = cache.get(p);
   if (bekannt) return bekannt;
   const werte = berechnePersoenlichkeitsWerte(p);
-  const begriffe = passendeBegriffe(werte);
+  const begriffe = passendeBegriffe(werte, Boolean(p.persoenlichkeitVersatz));
   const begriff = begriffe[0].name;
   const ergebnis: Persoenlichkeit = { werte, begriff, beiwort: beiwortFuer(werte, begriff), begriffe };
   cache.set(p, ergebnis);

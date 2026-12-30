@@ -115,12 +115,20 @@
       if(qa.sehen)schiri=Object.assign({},schiri,{sehschaerfe:1,bestechlichkeit:0});
       const figur=schiri.figur||"__schiri";
       S={qa:ZF_SCHIRI_QA,saat,schiri,figur,stand:new Map(),protokoll:[],pos:0.02,seite:-1,vel:0,pfiff:null,ereignisse:[],nr:0,vomPlatz:[],
-        z:{kontakte:0,sauber:0,nichtGesehen:0,verwarnung:0,zeitstrafe:0,platzverweis:0,keineInteraktion:0},
+        z:{kontakte:0,sauber:0,nichtGesehen:0,ermahnung:0,verwarnung:0,zeitstrafe:0,platzverweis:0,keineInteraktion:0},
         st:{n:figur,id:-1,hp:1,vx:0,vy:0,lunge:0,vizArt:null,vizArtProg:0},blick:2,hFaktor:qa.haerte==null?1:qa.haerte,zeitstrafeS:qa.zeitstrafeS==null?ZF_SCHIRI.zeitstrafeS:qa.zeitstrafeS};
       zfSchiriRn.set(LAEUFER,S); ZF_SCHIRI_KARTENLOG.length=0;
       if(!stumm)try{ pixelFigurLaden(figur); }catch(err){}
     }
     return S;
+  }
+  // NACHSICHT (29.12., lib/resolve/schiri-nachsicht.ts, Chris: "geh etwas runter"): das ERSTE Vergehen eines Fahrers im Rennen (unter Rot) gibt in diesem Anteil nur eine Ermahnung.
+  // Nur mit Umschlag `schiriNachsicht==="neu"`; eigener Wurf, kein rr(). Gleiche Zahl wie SCHIRI_NACHSICHT_ANTEIL und 82-05 (tests/schiri-nachsicht.test.ts).
+  const ZF_SCHIRI_NACHSICHT=0.25;
+  function zfSchiriNachsicht(S,r,vorher,schluessel){
+    if(!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiriNachsicht==="neu"))return false;
+    if(vorher.verwarnungen>0||vorher.zeitstrafen>0||r.protokoll.schwere>=ZF_SCHIRI_K.schwelle.rot+S.schiri.schwellenVerschiebung)return false;
+    return zfSchiriWurf(S.saat,"nachsicht|"+schluessel)<ZF_SCHIRI_NACHSICHT;
   }
   // SCHRITT (Simulation, Aufruf am Anfang von zfKontaktSchritt, 64-06): der Schiri folgt der Mitte der Fahrenden, bei einem Pfiff der Kontaktstelle. Kein rr(). Zum Rennende kommen Ausgeschiedene in die Zielreihenfolge (als Letzte).
   function zfSchiriSchritt(dt){
@@ -148,12 +156,18 @@
     const e={art,disziplinId:"time-trial",zeitS:+rennT.toFixed(3),aktor:{id:String(a.id),name:a.n,persoenlichkeit:kp.pers||"duellant",disziplin:kp.di},ziel:{id:String(b.id),name:b.n},
       abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
+    const vorher=zfSchiriStandVon(S.stand,e.aktor.id);
     const r=zfSchiriBewerte(S.schiri,S.stand,S.protokoll,e,S.saat);
+    const milde=!!r.anzeige&&r.anzeige.art==="schiri-pfiff"&&zfSchiriNachsicht(S,r,vorher,e.zeitS+"|"+e.aktor.id+"|"+e.ziel.id);
+    if(milde){   // Pfiff ohne Karte: nichts wird verbucht, keine Zeitstrafe, die Vorgeschichte bleibt leer
+      S.stand.set(e.aktor.id,vorher); r.entscheidung=r.protokoll.entscheidung="ermahnung"; r.zeitstrafeS=0; r.vomPlatz=false;
+      r.anzeige=Object.assign({},r.anzeige,{symbol:null,zeitstrafeS:null,text:S.schiri.name+" belässt es bei einer Ermahnung: "+a.n+" gegen "+b.n+"."});
+    }
     const k=r.entscheidung==="keine-interaktion"?"keineInteraktion":r.entscheidung==="nicht-gesehen"?"nichtGesehen":r.entscheidung;
     if(S.z[k]!=null)S.z[k]++;
     if(!r.anzeige||r.anzeige.art!=="schiri-pfiff")return false;   // sauber, uebersehen, ausserhalb der Naehe: nur im Protokoll, nichts im Bild
     // KARTEN (16.12.): jede gezeigte Karte mit Namen fuers Liga-Nachspiel (Kartenkonto, Sperren); reine Nachlese, kein rr(), kein Feld an Laeufer-Objekten (Fingerabdruck). Gelesen von spieleBahnMitSupport (90-03).
-    ZF_SCHIRI_KARTENLOG.push({art:r.entscheidung==="platzverweis"?"rot":r.entscheidung==="zeitstrafe"?"zeit":"gelb",a:a.n,b:b.n,vorfall:art});
+    if(!milde)ZF_SCHIRI_KARTENLOG.push({art:r.entscheidung==="platzverweis"?"rot":r.entscheidung==="zeitstrafe"?"zeit":"gelb",a:a.n,b:b.n,vorfall:art});
     // WIRKUNG (Simulation)
     if(r.zeitstrafeS>0)zfSchiriZ.set(a,(zfSchiriZ.get(a)||0)+zfSimVon(r.zeitstrafeS));
     if(r.vomPlatz)zfSchiriVomPlatz(a);
@@ -165,9 +179,9 @@
     else if(bahnFokusAuto){ zfKoSchnittSetzen(a,b,"raus"); if(zfKoSchnitt){ zfKoSchnitt.bis=rennT+dsim(ZF_SCHIRI.haltS); zfKoSchnitt.dauer=zfKoSchnitt.bis-zfKoSchnitt.t0; } }
     if(stumm)return true;
     try{ calloutAus(); hudEinblenderWeg(); }catch(err){}   // eine Meldung je Moment: ein gerade stehendes Banner des Motors weicht dem Urteil (es bleibt in den Highlights und im Rangband)
-    const kopf=p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
-    const strafe=p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
-    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
+    const kopf=milde?"Ermahnung":p.symbol==="rot"?"Platzverweis":p.symbol==="zeit"?"Zeitstrafe":"Verwarnung";
+    const strafe=milde?"keine, nur Ermahnung":p.symbol==="rot"?"Rot · raus aus der Etappe":p.symbol==="zeit"?"Gelb · +"+String(r.zeitstrafeS).replace(".",",")+" s":"Gelb";
+    S.ereignisse.push({art:"schiri",paar:[a.id,b.id],markeText:milde?"Schiri ermahnt "+a.n:null,id:"schiri|"+(S.nr++)+"|"+a.id+"|"+b.id,seite:a.seite,n:a.n,kopf,titel:p.text,
       zeilen:[["Schiri",S.schiri.name],["Karte",strafe],["Vorfall",vorfall||"Kontakt"],["Abstand",(luecke*zfKoMeter()).toFixed(1).replace(".",",")+" m"]]});
     feed(a.seite,p.text,false,"Schiedsrichter · "+S.schiri.name,"schiri");
     return true;
@@ -214,7 +228,7 @@
     ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(o.x,o.y,fh*0.2,fh*0.075,0,0,6.283); ctx.fill();
     zeichnePixelFigur(ctx,st,o.x,o.y-PIXEL_FUSS*sk,sk,z,S.blick);
     // Karte: erst beim Urteil, in der erhobenen Hand ueber dem Kopf, danach wieder weg (in der Ruhe steckt sie am Hosenbund und ist nicht zu sehen)
-    if(pf&&rennT>=pf.t0+(pf.pfiffBis-pf.t0)*0.45){
+    if(pf&&pf.symbol&&rennT>=pf.t0+(pf.pfiffBis-pf.t0)*0.45){
       const q=(rennT-pf.t0)/Math.max(1e-6,pf.bis-pf.t0), al=Math.min(1,(1-q)*4), cw=fh*0.2, ch=fh*0.29, cx=o.x+fh*0.2, cy=o.y-fh*1.08;
       ctx.save(); ctx.globalAlpha=Math.max(0,al); ctx.translate(cx,cy); ctx.rotate(-0.2);
       ctx.fillStyle=ZF_SCHIRI.farbe[pf.symbol]; ctx.strokeStyle="#10131a"; ctx.lineWidth=Math.max(1.5,fh*0.03);

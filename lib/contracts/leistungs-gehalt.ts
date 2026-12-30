@@ -8,6 +8,7 @@
  * `ausgleich` ist EINE kleine Korrektur fuer alle (hoechstens 2 %), damit die Gehaltssumme der Welt etwa gleich bleibt.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { lageAusgleichAktivFuer } from "@/lib/resolve/lage-ausgleich";
 import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import type { Pronomen } from "@/lib/text/pronomen";
 
@@ -37,7 +38,8 @@ export const LEISTUNGS_GEHALT = {
 /** Je Spieler: [Klub beim Rechnen, Leistung, Bedeutung, Alternativen, Einsaetze (je in Prozent), 1 = aufstrebendes Talent]. */
 export type LeistungsGehaltEintrag = [string, number, number, number, number, 0 | 1];
 
-export type LeistungsGehaltBuch = { saison: string; ausgleich: number; je: Record<string, LeistungsGehaltEintrag> };
+/** `ausgleich` gilt fuer die Welt, `ausgleichUnsere` (Regel `lageAusgleich`) fuer Spieler in unseren Kadern. */
+export type LeistungsGehaltBuch = { saison: string; ausgleich: number; ausgleichUnsere?: number; je: Record<string, LeistungsGehaltEintrag> };
 
 export type LagePunkt = { key: "leistung" | "bedeutung" | "alternativen" | "einsaetze" | "laeuftAus"; wert: number };
 
@@ -116,12 +118,12 @@ const klubMerker = new WeakMap<object, Map<string, { klub: string; rest: number 
 const auslandMerker = new WeakMap<object, Map<string, { klub: string; e: number }>>();
 
 /** Klub und Restlaufzeit heute (unsere Kader zuerst, sonst Auslandsklub). */
-function standVon(gameState: Stand, playerId: string): { klub: string | null; rest: number | null } {
+function standVon(gameState: Stand, playerId: string): { klub: string | null; rest: number | null; unsere?: boolean } {
   if (gameState.rosters) {
     let je = klubMerker.get(gameState.rosters);
     if (!je) klubMerker.set(gameState.rosters, (je = new Map(gameState.rosters.map((r) => [r.playerId, { klub: r.teamId, rest: r.contractLength ?? null }]))));
     const hier = je.get(playerId);
-    if (hier) return hier;
+    if (hier) return { ...hier, unsere: true };
   }
   const welt = gameState.schattenWelt;
   if (welt) {
@@ -142,8 +144,22 @@ export function leistungsGehaltLageFuer(gameState: Stand | null | undefined, pla
   if (!gameState || !buch?.je || !leistungsGehaltAktivFuer(gameState)) return null;
   const eintrag = buch.je[playerId];
   if (!eintrag) return null;
+  const { klub, rest, unsere } = standVon(gameState, playerId);
+  const ausgleich = unsere && buch.ausgleichUnsere != null && lageAusgleichAktivFuer(gameState) ? buch.ausgleichUnsere : buch.ausgleich;
+  return lageAus(eintrag, ausgleich, klub, rest);
+}
+
+/**
+ * Die Lage OHNE den eigenen Ausgleich unserer Klubs (`lageAusgleich`): nur fuer die +30-%-Grenze aus Lage und Alter und die
+ * Star-Erkennung. Gemessen am gesenkten Faktor wuerde die Grenze den Altersaufschlag um genau denselben Betrag anheben, und bei
+ * Laufzeit 3 bis 5 kaeme die Senkung nie an (29.12., Alara Silverlight: 12,11 vorher wie nachher).
+ */
+export function leistungsGehaltFaktorOhneUnsereFuer(gameState: Stand | null | undefined, playerId: string): number {
+  const buch = gameState?.seasonState?.leistungsGehalt;
+  const lage = leistungsGehaltLageFuer(gameState, playerId);
+  if (!gameState || !buch || !lage) return 1;
   const { klub, rest } = standVon(gameState, playerId);
-  return lageAus(eintrag, buch.ausgleich, klub, rest);
+  return lageAus(buch.je[playerId]!, buch.ausgleich, klub, rest).faktor;
 }
 
 /** DER FAKTOR auf die Forderung eines neuen Vertrags; 1 ohne Regel. */

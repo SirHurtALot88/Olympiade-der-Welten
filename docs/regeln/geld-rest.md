@@ -102,3 +102,38 @@ Transfers, gegen den Faktor, auch im Ausland. Das 12-Saisons-Rechenmodell ist St
 ## Noch offen
 
 Verrechnung zum Saisonwechsel (`verrechnung` in der Rechnung ist vorbereitet, immer 0; Nachsteuern über den Folgefaktor ist gestrichen), Anzeige der Liga-Bilanz, Ausland.
+
+## Fans und Marketing tragen mehr (Stempel `einnahmenFans`, 29.12., nur neue Spiele)
+
+Chris 29.12.: „wenn die Gehälter zu hoch sind, müssten wir eher an sowas drehen wie Sponsoren, Fan- und Marketing-Einnahmen … Und dann ist auch der Absturz vielleicht nicht so hart.“ und „Liga 1 und 2 bleiben auf jeden Fall bei 1,75 … die Schere darf … nicht so krass auseinanderlaufen.“
+
+Modul `lib/resolve/einnahmen-fans.ts` (alle Zahlen in `EINNAHMEN_FANS`), Rückweg `OLY_EINNAHMEN_FANS=alt`, Notbremse `alt-sofort`.
+
+- **Tickets, Dauerkarten und Marketing × 1,25** (`fanEinnahmenFaktorFuer`, Buchung, Plan und Anzeige). TV-Geld und fester Sponsor sinken um dieselbe Summe; die Gesamtsumme bleibt.
+- **Saison 1 plant die Vorstandsprämien mit 6 / 5,5 C** (gezahlt wurden 6,2 / 5,5, geplant waren 10 / 9,5). In Saison 2 entfällt dafür der Ausgleich aus `geldLuecken`.
+- **Aufsteiger** bekommen im ersten Jahr mindestens das TV-Geld von Rang 14 von 20; der Aufschlag kommt aus dem Platzgeld der übrigen Liga-1-Klubs.
+- **Straftopf:** höchstens 8 C je sparsamem Klub, der Rest zu gleichen Teilen an alle Klubs.
+- **Ausland unverändert:** unsere Summe bleibt, darum verschiebt sich das Verhältnis nicht.
+
+**Rechnung an den Ständen „mit Wochen“ (29.12., S1–S5, ein Lauf, ohne Verhaltensänderung):** Gehalt/Einnahmen und Abstand oben/unten je Liga ändern sich kaum, Absteiger fallen etwa wie bisher (Jahr 1 rund −9 bis −10 %, gegen den Schnitt aller Klubs −17 bis −19 %). Die Regel verschiebt Einnahmen zum Klub, sie löst die Schere nicht.
+
+## Sponsorengeld: Sockel, Marketing, Ziele (Stempel `sponsorMix`, 29.12.)
+
+Chris 29.12.: „sponsoren sollen sich besser verteilen und merh auf marketing score zb achten, nicht nur bonusziele bzw acuh ziele die schwächere teams erfüllen können, sonst streckst du die schere ja noch mehr“
+
+Gilt mit Vertragsformen, für eigene und KI-Klubs, nur in neuen Spielen. Die Sponsorensumme je Liga und die Schere 1,75 bleiben.
+
+- **Sockel und Marketing:** innerhalb der Liga 70 % gleich, 30 % nach Marketing-Wert (Beliebtheit 0 bis 100: halb Identität des Klubs, halb Werbewert des Kaders, gedämpft). Ruf, Fans und Stars verteilen hier nichts mehr.
+- **Ziele:** rund 10 % des Basiswerts (Sicher die Hälfte, Risiko das Anderthalbfache; der Startwert 20 % ließ über drei Saisons noch 12 C zwischen den fünf größten Gewinnern und Verlierern, 10 % rund 7 C), unabhängig von den Sternen. Die Latten hängen wie bisher am Ausgangsstand des Klubs.
+- **Sterne:** nur noch ein Fünftel des bisherigen Geldunterschieds.
+- Rückweg `OLY_SPONSOR_MIX=alt`, Notbremse `alt-sofort`. Stellschrauben `sponsor.marketinganteil`, `sponsor.zielanteil`, `sponsor.sterngewicht`.
+
+## Etwas mehr TV-Geld (Stempel `tvAufschlag`, 29.12., nur neue Spiele)
+
+Chris 29.12.: „brauchen wir noch n bisschen mehr cash? wenn dnan würd ich den rest aber über die tv gelder machen nicht marketing etc“
+
+- **+3,5 C je Klub und Saison in Liga 1, +2 C in Liga 2** (bei 20 + 20 Klubs 110 C je Saison, Verhältnis 1,75 : 1). Es ist zusätzliches Geld: Es kommt **auf** den TV-Rest, Sponsor, Tickets, Fans und Marketing bleiben.
+- Damit gilt die Leitregel „Faktor 1,00 = Kassen bleiben gleich“ um genau diese Summe nicht mehr.
+- Der Betrag ist fest (kein Weltfaktor, kein Lohnwachstum) und wird nach Wertungsrang verteilt wie das übrige TV-Geld: Spitze bekommt mehr als der Schnitt, Letzte weniger.
+- Gilt nur zusammen mit `geldRest`. Modul `lib/resolve/tv-aufschlag.ts`, Rückweg `OLY_TV_AUFSCHLAG=alt`, Notbremse `alt-sofort`. Stellschraube `wirtschaft.tvaufschlag`.
+

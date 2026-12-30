@@ -11,6 +11,8 @@ import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { apronLinienFaktoren } from "@/lib/season/apron-service";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { apronPrognoseFuer } from "@/lib/market/apron-prognose";
+import { draftApronAktivFuer } from "@/lib/resolve/draft-apron";
 
 /** Kaderziel eines KI-Klubs (Chris 22.12.: 16 Spieler plus 2 junge Nachwuchsspieler), wenn Geld und Gehalt es tragen. */
 export const KI_KADER_VOLL = 16;
@@ -65,13 +67,24 @@ export function kiGeldSterne(gameState: GameState, teamId: string): number {
 /** Abstand zur geschätzten Linie: der Gehalts-Median der Liga liegt am Draftende etwas unter den sicheren Einnahmen, gebuchte Gehälter leicht über den Draft-Preisen. */
 const SPARER_LINIEN_ABSTAND = 0.9;
 
+/** Regel `draftApron`: Sparer bleiben unter der 1. Linie, alle anderen dürfen leicht darüber (an ihr entlanghangeln). Beides hält Abstand zur 2. Linie, die Schätzung streut. */
+export const DRAFT_APRON_SPARER = 0.95;
+export const DRAFT_APRON_KI = 1.07;
+
 /**
- * Sparer-GMs (Chris 22.12. zu den Cash Creators: „die versuchen, nicht über den zweiten Apron zu kommen und lieber dann noch ein bisschen Geld auf die hohe Kante legen“):
- * Gehaltsgrenze im Startdraft. Während des Drafts steht die Apron-Linie noch nicht (die Gehälter wachsen mit jedem Pick), darum die Schätzung aus den sicheren
- * Einnahmen der eigenen Liga mal dem Faktor der 2. Linie. `undefined` = keine Grenze.
+ * Gehaltsgrenze eines KI-Klubs im Startdraft; `undefined` = keine Grenze. Mindestkader und Zielkader gehen vor (`draft-builder.ts`).
+ *
+ * Mit `draftApron` (Chris 29.12.: „die sollten auf jeden Fall nicht über den Second Apron kommen … der erste ist ja noch okay“): je KI-Klub an der
+ * vorausgeschätzten 1. Linie SEINER Liga (`apronPrognoseFuer`, zieht mit jedem Pick die Gehälter aller Klubs nach).
+ * Ohne die Regel: nur Sparer-GMs (Chris 22.12. zu den Cash Creators), geschätzte 2. Linie aus den sicheren Einnahmen der Liga.
  */
 export function kiGeldGehaltsGrenze(gameState: GameState, teamId: string): number | undefined {
-  if (archetypVon(gameState, teamId) !== "bargain_hunter") return undefined;
+  const sparer = archetypVon(gameState, teamId) === "bargain_hunter";
+  if (draftApronAktivFuer(gameState)) {
+    const prognose = apronPrognoseFuer(gameState, teamId);
+    if (prognose) return prognose.line1 * (sparer ? DRAFT_APRON_SPARER : DRAFT_APRON_KI);
+  }
+  if (!sparer) return undefined;
   const liga = getLeagueOf(gameState, teamId);
   const einnahmen = gameState.teams
     .filter((t) => getLeagueOf(gameState, t.teamId) === liga)

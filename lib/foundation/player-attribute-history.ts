@@ -211,7 +211,7 @@ export function buildPlayerAttributeHistoryRows(input: {
 export type PlayerCareerEventMarker =
   | { kind: "transfer"; seasonKey: string; transferType: "buy" | "sell" | "contract_exit"; fee: number | null }
   | { kind: "injury"; seasonKey: string; injuriesCount: number; matchdaysMissed: number | null }
-  | { kind: "class_change"; seasonKey: string; className: string; previousClassName: string | null };
+  | { kind: "class_change"; seasonKey: string; className: string; previousClassName: string | null; grund?: string | null };
 
 type CareerEventHistoryRowLike = {
   seasonId: string | null;
@@ -226,7 +226,8 @@ type CareerEventClassHistoryEntryLike = {
   seasonId: string;
   className: string;
   previousClassName?: string | null;
-  reason: "seed" | "organic_progression" | "manual";
+  reason: "seed" | "organic_progression" | "manual" | "klassen_ausgleich";
+  begruendung?: string | null;
 };
 
 export function buildPlayerCareerEventMarkers(input: {
@@ -264,6 +265,7 @@ export function buildPlayerCareerEventMarkers(input: {
       seasonKey: entry.seasonId,
       className: entry.className,
       previousClassName: entry.previousClassName,
+      grund: entry.begruendung ?? null,
     });
   }
 

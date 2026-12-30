@@ -1,5 +1,7 @@
 (async () => {
   "use strict";
+  // Math dieser Engine: in jedem Browser und in Node dieselben Rundungen (Modul 00-04). Vor jeder ersten Nutzung.
+  const Math=olyMatheErzeugen(globalThis.Math);
   // Eigene Skript-URL, solange sie noch greifbar ist (document.currentScript gilt nur im
   // synchronen Teil, also vor dem ersten await weiter unten) — Basis fuer die Bildpfade der
   // PixelLab-Figuren, s. PIXEL_FIGUR_BASIS.
@@ -74,6 +76,9 @@
   // wird angefasst). Kommen die Bilder vor dem Startaufruf an (nur moeglich im postMessage-Pfad
   // mit seinem await), uebernimmt der Startaufruf das selbst.
   let engineStartFertig=false;
+  // STARTLAUF AUSLASSEN (28.12., Tempo): `reset()` am Modulende baut sonst ein ganzes TDM-Gefecht, das der Node-Rechner nie ansieht
+  // (2 bis 4 s je Disziplin). Nur arena-node-motor.mjs setzt die Flagge; im Browser ist sie nie da. Gelesen in build() und zeitFaktor().
+  const startlaufAusgelassen=window.__olyOhneStartlauf===true;
   function engineBilderAngekommen(){
     if(instanzGestoppt)return;
     try{ hoehenKorrSpeicher.clear(); blattSpanneSpeicher.clear(); sandsackHandFarbeSpeicher.clear(); }catch{}

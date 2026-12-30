@@ -11,6 +11,7 @@ import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { KlubVerhandlung } from "@/app/foundation/transfermarkt-modern/KlubVerhandlung";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
 import { holeVerlaengerungsForderung, sageVerlaengerungZu } from "@/app/foundation/transfermarkt-modern/VerhandlungsTisch";
 import type { WochenSeitenProps } from "@/app/foundation/saison-woche/types";
@@ -359,9 +360,9 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       return (
         <>
           {feld(v?.ok && v.gehalt != null ? `${pronomen(p).Er} fordert ${c(v.gehalt)}` : "Vertrag", `heute ${c(stand.gehalt)} je Saison`)}
-          {!v || v.ok ? knopf(v?.gehalt != null ? `${c(v.gehalt)} zusagen` : "Forderung wird geholt", () => void zusagen(), "", !v?.ok || v.gehalt == null) : null}
+          {!spielerTischAktiv(gameState) && (!v || v.ok) ? knopf(v?.gehalt != null ? `${c(v.gehalt)} zusagen` : "Forderung wird geholt", () => void zusagen(), "", !v?.ok || v.gehalt == null) : null}
           {knopf(
-            "Verhandeln",
+            spielerTischAktiv(gameState) ? "An den Tisch" : "Verhandeln",
             () =>
               void handle(playerId, async () => {
                 setTisch({ teamId, playerId, playerName: p?.name ?? playerId });

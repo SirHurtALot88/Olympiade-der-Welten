@@ -5,7 +5,6 @@
  * Lesen darf jeder Rechenweg, SCHREIBEN nur der Server: die Buchung beim Spieltagsabschluss (`bucheSpieltagFinanzen`), der Ausbau und
  * die Dauerkarten-Wahl (`/api/arena`, KI-Lauf). Der Stand wirkt nur auf Geld und Fans, nie auf die Wertung.
  */
-import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { DERBY_AB_INTENSITAET, DERBY_LEBENDIG, derbyAbnutzung, derbyBezeichnung, derbyMatrix, derbyStimmungFaktor, nachbarschaftsFreunde } from "@/lib/rivalries/derby";
 import { computeTeamBeliebtheitFromGameState } from "@/lib/economy/team-beliebtheit";
 import { fanSchwundFaktor, getTeamFacilityState } from "@/lib/facilities/facility-effects";
@@ -27,6 +26,7 @@ import { arenaAusAltemGebaeude, arenaAktiv, gueltigerArenaStempel } from "@/lib/
 import { arenaStartAusTabelle } from "@/lib/arena/arena-start-tabelle";
 import { arenaSpreizungFuer } from "@/lib/resolve/arena-spreizung";
 import { arenaStartTabelleFuer } from "@/lib/resolve/arena-start";
+import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 import {
   DAUERKARTEN_ANTEIL,
   EINS_PLAETZE,
@@ -527,7 +527,7 @@ export function dauerkartenFuer(gameState: GameState, teamId: string, stufe: Dau
   const heim = heimspieleDerSaison(gameState, teamId);
   // LIGA-FAKTOR (07.12.): auch das Dauerkarten-Geld traegt den Faktor der Saison.
   const basis = dauerkartenBasis(stand);
-  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim, stand.massstab, basis) * einnahmenFaktorFuer(gameState, "arena"));
+  const geld = runde2(dauerkartenGeld(stand.plaetze, stufe, istLiga1(gameState, teamId), heim, stand.massstab, basis) * fanEinnahmenFaktorFuer(gameState, "arena"));
   return {
     seasonId: seasonIdVon(gameState),
     stufe,
@@ -654,7 +654,7 @@ export function bereiteArenaBuchung(gameState: GameState, matchdayId: string, in
         sponsorStufe: sponsor.get(teamId) ?? 0.5,
         tabellenAnteil: tabelle,
         dauer: dauer?.plaetze,
-        faktor: einnahmenFaktorFuer(gameState, "arena"),
+        faktor: fanEinnahmenFaktorFuer(gameState, "arena"),
       });
       kasse = r.tickets;
       heimspiel = {
@@ -764,7 +764,7 @@ export function rechnePlayoffHeimspiel(gameState: GameState, teamId: string, geg
     sponsorStufe: sponsorStufen(gameState).get(teamId) ?? 0.5,
     tabellenAnteil: anteilVonRang(rang.rang, rang.n),
     dauer: stand.dauerkarten?.seasonId === seasonIdVon(gameState) ? stand.dauerkarten.plaetze : undefined,
-    faktor: einnahmenFaktorFuer(gameState, "arena"),
+    faktor: fanEinnahmenFaktorFuer(gameState, "arena"),
   });
   return {
     seasonId: seasonIdVon(gameState),

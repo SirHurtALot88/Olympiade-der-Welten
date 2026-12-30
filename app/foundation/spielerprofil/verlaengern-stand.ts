@@ -1,3 +1,4 @@
+import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
 import { fruehStatus } from "@/lib/contracts/frueh-verlaengern";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import { IN_SAISON_MINDEST_LAUFZEIT, pruefeInSaisonVerlaengerung, verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
@@ -72,5 +73,6 @@ export function verlaengernStand(
           : status.aktiv && phaseZu
             ? "In dieser Spielphase nimmt das Büro keine Verlängerung an."
             : status.titel;
+  if (istSportinvalide(gameState, eintrag.playerId)) return { geht: false, kurz: "Karriereende", titel: SPORTINVALIDE_TEXT, status };
   return { geht, kurz, titel, status };
 }

@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { DIREKT_HOECHSTENS_BYTES, DIREKT_MIT_BILD_HOECHSTENS_BYTES, legeAusDatenAb } from "@/lib/werkstatt/direkt";
+import { uebertrageWerkstattOptik } from "@/lib/werkstatt/optik";
 import { DIREKT_KOPFZEILE, schluesselGueltig, schluesselStand } from "@/lib/werkstatt/direkt-schluessel";
 
 /** Je 10 Minuten; falsche Schlüssel zählen getrennt, damit sie den richtigen nicht aussperren. */
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
   if (Buffer.byteLength(JSON.stringify(ohneBild)) > DIREKT_HOECHSTENS_BYTES) return zuGross;
   try {
     const ergebnis = await legeAusDatenAb(daten);
+    if (ergebnis.ok) uebertrageWerkstattOptik();
     return NextResponse.json(ergebnis, { status: ergebnis.ok ? 200 : ergebnis.status });
   } catch (grund) {
     console.error("werkstatt_direkt_fehlgeschlagen", grund);

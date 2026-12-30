@@ -54,6 +54,7 @@ import { zeitfahrenKontaktNaeheUmschlag } from "@/lib/resolve/zeitfahren-kontakt
 import { zeitfahrenEchteKarteUmschlag } from "@/lib/resolve/zeitfahren-echte-karte";
 import { bahnKontaktAktivFuer } from "@/lib/resolve/bahn-kontakt";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
+import { schiriNachsichtFuer, schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -61,6 +62,7 @@ import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-ro
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
+import { kampfartNachtragFuer, kampfartUmschlag, type KampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
@@ -199,7 +201,7 @@ export function climbingFormatFuer(gameState: FormatQuelle, matchdayId?: string 
  * Torwart-Regel (22.11., lib/resolve/hockey-torwart.ts), fuer Basketball die Puste-Regel (22.11., lib/resolve/basketball-puste.ts); "alle" (Host, der die Disziplin je Spieltag wechselt)
  * traegt alle drei. Jede andere Disziplin: kein Umschlag.
  */
-export type ArenaFormatByDisciplineId = {
+export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** GAST-RUECKFALL (07.12., lib/resolve/gast-rueckfall.ts): nur der Rueckweg "alt" reist mit (Gast ohne Aufstellung = erste n im Array). */
   gastRueckfall?: "alt";
   /** ARENA-KERN (13.12., lib/resolve/arena-kern.ts): nur der Rueckweg "alt" reist mit (TDM, Mini-DM, Battlefield, "alle"); fehlt sonst (Umschlag byte-gleich). */
@@ -251,6 +253,8 @@ export type ArenaFormatByDisciplineId = {
   juryRegel?: "neu";
   /** SCHIRI (15.12., lib/resolve/schiri-regel.ts): ein Schiedsrichter pfeift die Kontakte im Zeitfahren ("neu") bzw. die Fouls im TDM-Respawn ("an", Nur TDM und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   schiri?: "an" | "neu";
+  /** SCHIRI-NACHSICHT (29.12., lib/resolve/schiri-nachsicht.ts): nur Zeitfahren und TDM (und "alle"); fehlt unter "alt". */
+  schiriNachsicht?: "neu";
   /** ZEITFAHREN-STRECKENTYP (14.12., lib/resolve/format-varianten.ts): der gezogene Typ dieses Spiels; fehlt in der Klassik-Strecke (Umschlag byte-gleich). */
   zeitfahrenTyp?: ZeitfahrenTyp;
   /** ZEITFAHREN-RUNDFAHRT (14.12., lib/resolve/zeitfahren-rundfahrt.ts): die drei Etappen des Spiels; fehlt ausser in einer Rundfahrt (Umschlag sonst byte-gleich). */
@@ -275,6 +279,8 @@ export type ArenaFormatByDisciplineId = {
   /** SOZIAL-BAUSTEIN (23.12., lib/resolve/sozial-baustein.ts): nur die neue Regel reist mit (Zeitfahren, Takeshi, "alle"). */
   sozialBaustein?: "neu";
   charakter?: "neu";
+  /** Alle neun Charakterwerte (30.12.), nur zusammen mit `charakter`. */
+  charakterNeun?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */
@@ -332,6 +338,8 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof dauerRegelFuer>[0] &
     Parameters<typeof gastRueckfallFuer>[0] &
     Parameters<typeof arenaKernFuer>[0] &
+    Parameters<typeof kampfartNachtragFuer>[0] &
+    Parameters<typeof kampfartUmschlag>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
@@ -345,6 +353,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
     Parameters<typeof schiriRegelFuer>[0] &
+    Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0],
@@ -357,7 +366,10 @@ export function arenaFormatByDisciplineId(
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
   // ARENA-KERN (13.12.): nur fuer die Kampf-Disziplinen (und "alle"); nur der Rueckweg "alt" reist mit.
   const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
-  const mitKern = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  const mitKern0 = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
+  // KAMPFART-NACHTRAG (30.12.): nur Kampf-Disziplinen und I-Spy; ohne neue Regel und ohne eigene Figuren bleibt der Umschlag wie vorher.
+  const art = kampfartUmschlag(gameState, disziplin, matchdayId);
+  const mitKern = art.kampfartNachtrag || art.kampfartEigen ? { ...(mitKern0 ?? {}), ...art } : mitKern0;
   // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
   const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
   const mitTdm = tdm.tdmFormat ? { ...(mitKern ?? {}), ...tdm } : mitKern;
@@ -378,7 +390,7 @@ export function arenaFormatByDisciplineId(
   const mitPool = pool.takeshiPool ? { ...(mitReb ?? {}), ...pool } : mitReb;
   // SCHIRI (15.12.): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld pfeift niemand.
   const schiri = disziplin === "tdm" || disziplin === "alle" ? schiriUmschlag(gameState, matchdayId) : {};
-  const mitSchiri = schiri.schiri ? { ...(mitPool ?? {}), ...schiri } : mitPool;
+  const mitSchiri = schiri.schiri ? { ...(mitPool ?? {}), ...schiri, ...schiriNachsichtUmschlag(gameState, matchdayId) } : mitPool;
   // KAMPF LEICHT (16.12., K4): nur fuer TDM (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.
   const leicht = disziplin === "tdm" || disziplin === "alle" ? kampfLeichtUmschlag(gameState, matchdayId) : {};
   const mitLeicht0 = leicht.kampfLeicht ? { ...(mitSchiri ?? {}), ...leicht } : mitSchiri;
@@ -454,7 +466,7 @@ function arenaFormatOhneModus(
       einMass: wertungEinMassFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
-      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
@@ -495,7 +507,7 @@ function arenaFormatOhneModus(
       kampf: kampfRegelFuer(gameState, matchdayId),
       zeitfahrenStrecke: zeitfahrenStreckeFuer(gameState, matchdayId),
       ...(bahnKontaktAktivFuer(gameState, matchdayId) ? { bahnKontakt: "neu" as const } : {}),
-      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const } : {}),
+      ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),

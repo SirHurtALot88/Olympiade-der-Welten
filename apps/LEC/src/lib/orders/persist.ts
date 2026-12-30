@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { matchSaleBySetCode, packCountOf, type OrderMeta, type SaleRow } from "../billbee/map";
 import { rarityFromTitle } from "../market/rarity";
 import { laterOf, recordPurchases } from "../billbee/purchases";
+import { archiviereBestellungen } from "./erstattungDb";
 
 /** Ein Verkauf, dem ein Artikel zugeordnet ist (oder nicht: articleId null). */
 export interface ResolvedSale {
@@ -100,7 +101,12 @@ export async function persistShopOrders(
   if (opts.meta) await speichereKaeufer(prisma, opts.meta, [...byRef.keys()]);
   let removed = 0;
   if (opts.cancelledRefs && opts.cancelledRefs.length > 0) {
-    removed = (await prisma.shopOrder.deleteMany({ where: { ref: { in: opts.cancelledRefs } } })).count;
+    // Erstattet nach dem Versand (29.12.2026): die Bestellung bleibt, die Erstattung mindert sie (Karte weg = Einkauf und Porto als Verlust).
+    const erstattet = new Set((await prisma.erstattung.findMany({ where: { ref: { in: opts.cancelledRefs }, versandt: true }, select: { ref: true } })).map((e) => e.ref));
+    const weg = opts.cancelledRefs.filter((r) => !erstattet.has(r));
+    // Vor dem Entfernen festhalten: keine Daten gehen verloren, eine spätere Erstattung holt die Bestellung zurück.
+    await archiviereBestellungen(prisma, weg, "storniert");
+    removed = weg.length > 0 ? (await prisma.shopOrder.deleteMany({ where: { ref: { in: weg } } })).count : 0;
   }
   return { newRefs, updated, removed };
 }

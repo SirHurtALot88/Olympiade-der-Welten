@@ -152,6 +152,17 @@ export interface CleanTitle {
  * (Marktwert, Seltenheit) rechnet weiter mit dem vollen Titel.
  */
 export function cleanTitle(nameRaw: string): CleanTitle {
+  const gemerkt = CLEAN_CACHE.get(nameRaw);
+  if (gemerkt) return { ...gemerkt };
+  const r = cleanTitleRechne(nameRaw);
+  // Reine Funktion, je Titel mehrfach gebraucht (Sortiment, Heute, Bestellungen): merken statt je Aufruf ~80 Regex neu zu bauen (29.12.2026).
+  if (CLEAN_CACHE.size > 20000) CLEAN_CACHE.clear();
+  CLEAN_CACHE.set(nameRaw, r);
+  return { ...r };
+}
+const CLEAN_CACHE = new Map<string, CleanTitle>();
+
+function cleanTitleRechne(nameRaw: string): CleanTitle {
   let t = nameRaw.replace(/^\s*(\d+)\s*x\s+/i, "$1x ");
   const packMatch = t.match(/^(\d+)x\s+/i);
   const pack = packMatch ? parseInt(packMatch[1], 10) : 1;
@@ -263,6 +274,9 @@ export function cardmarketHint(row: Pick<SortimentRow, "nameRaw" | "market">): {
 
 /** Direktlink auf die Cardmarket-Produktseite einer Version (Pfad aus market/cardmarketDirekt.ts, serverseitig bestimmt). */
 export function cardmarketDirektLink(row: Pick<SortimentRow, "setCode" | "nameRaw" | "codeName">, pfad: string, packQty = 1): string {
+  // Produkt-ID aus dem Marktabgleich (Chris bestätigt 29.12.2026: Cardmarket leitet ?idProduct= auf die richtige Version weiter)
+  const id = pfad.match(/^idProduct:(\d+)$/)?.[1];
+  if (id) return `https://www.cardmarket.com/de/YuGiOh/Products?idProduct=${id}`;
   const language = isEnglishCard(row) ? "EN" : "DE";
   return buildCardmarketUrl(`https://www.cardmarket.com/de/YuGiOh/Products/Singles/${pfad}`, packQty, language);
 }

@@ -1,4 +1,5 @@
 import type { CapitalFacts } from "@/lib/cockpit/capital";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { dateDe, eur } from "./format";
 
 /** Kapital & Einkaufstempo: was im Regal liegt und wie schnell Neues reinkommt. Das Verkaufstempo zeigt die Karte „Tempo“. */
@@ -60,10 +61,10 @@ export function CapitalCard({ capital }: { capital: CapitalFacts }) {
           </div>
         )}
         {c.stockImported && (
-          <p className="ck-note">
+          <Erklaerung titel="Was fehlt in Reichweite und GMROI?">
             Reichweite und GMROI lassen {c.salesWithoutEkArticles.toLocaleString("de-DE")} Artikel mit Verkäufen ohne EK
             {c.salesWithoutEkRevenueShare === null ? "" : ` (${(c.salesWithoutEkRevenueShare * 100).toLocaleString("de-DE", { maximumFractionDigits: 1 })} % des Umsatzes)`} aus. Je mehr EK fehlt, desto besser sehen beide Zahlen aus, als sie sind. Das Kapital ist ein Stichtagswert (heute), der Wareneinsatz ein 365-Tage-Wert. Es gibt keinen belastbaren Vergleichswert für Einzelkarten, deshalb keine Ampel.
-          </p>
+          </Erklaerung>
         )}
         <div className="ck-tempo" role="img" aria-label="Einkaufstempo in Euro je Monat">
           {rows.map((r) => (
@@ -74,12 +75,12 @@ export function CapitalCard({ capital }: { capital: CapitalFacts }) {
             </div>
           ))}
         </div>
-        <p className="ck-note">
+        <Erklaerung titel="Wie entsteht das Einkaufstempo?">
           {c.purchaseSince
             ? `Einkäufe sind erst seit ${dateDe(c.purchaseSince)} erfasst (${c.purchaseCoverageDays} Tage); die Monatsrate teilt nur durch diesen Zeitraum. `
             : "Einkäufe liefert noch kein Abgleich — das Einkaufstempo bleibt leer. "}
           Liegt der Einkauf dauerhaft über dem Wareneinsatz der Karte „Tempo“, wächst der Bestand — bei der EÜR mindert jeder Einkauf sofort den Jahresgewinn.
-        </p>
+        </Erklaerung>
       </div>
     </section>
   );

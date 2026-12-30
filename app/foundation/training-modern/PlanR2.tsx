@@ -1121,6 +1121,11 @@ function Vorschau({
           ))}
         </div>
       </div>
+      {zeile.altersHart ? (
+        <p className={`altwagnis${aktModus === "hart" ? " an" : ""}`} data-testid="training-alters-risiko">
+          {zeile.altersHart}
+        </p>
+      ) : null}
       <div className={`vs${formwoche ? " mit-formwoche" : ""}`}>
         {formwoche ? <FormwocheKasten plan={formwoche} playerId={playerId} verletzt={zeile.verletzt} /> : null}
         <div className={`sk c-${kf ?? "bal"}`}>

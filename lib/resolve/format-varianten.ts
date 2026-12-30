@@ -45,6 +45,12 @@ export type FormatEintrag = {
   kurz: string;
   /** Kurzform fuer enge Stellen (Einsatzliste-Reiter), sonst `name`. */
   kurzName?: string;
+  /**
+   * ALTFASSUNG (Chris, 30.12.: "NUR die aus den neuesten mockups"): wird nicht mehr gezogen, und ungespielte Spieltage eines
+   * laufenden Stempels wechseln beim Laden auf eine gezogene Fassung. Gebuchte Spieltage behalten sie (Wiedergabe).
+   * Rueckweg: `OLY_GEWICHTHEBEN_HANTEL=an` (s. `stillgelegteFormateErlaubt`).
+   */
+  stillgelegt?: boolean;
 };
 
 export type FormatDisziplin = {
@@ -115,7 +121,7 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
       { id: "spiel", name: "Mannschaftsspiel", kurzName: "Spiel", modi: ["team"], kurz: "Mannschaftsspiel mit einer Anzeigetafel." },
       {
         id: "dreier", name: "Dreier-Shootout", kurzName: "Dreier", modi: ["team", "solo"],
-        kurz: "Slot gegen Slot, 30 Sekunden je Duell: fünf Ständer an der Dreierlinie, Moneyball und 3-Punkte-Bälle.",
+        kurz: "Eins gegen eins, 30 Sekunden je Duell: fünf Ständer an der Dreierlinie, Moneyball und 3-Punkte-Bälle.",
       },
     ],
   },
@@ -157,7 +163,7 @@ export const FORMAT_VARIANTEN: Readonly<Record<string, FormatDisziplin>> = {
     freigegeben: true,
     umschlag: "formatByDisciplineId.gewichthebenFormat",
     formate: [
-      { id: "hantel", name: "Hantel-Duell", kurzName: "Hantel", modi: ["solo", "team"], kurz: "Zweikampf an der Hantel." },
+      { id: "hantel", name: "Hantel-Duell", kurzName: "Hantel", modi: ["solo", "team"], kurz: "Zweikampf an der Hantel.", stillgelegt: true },
       {
         id: "schicht", name: "Die Schicht", kurzName: "Schicht", modi: ["team", "solo"],
         kurz: "Sandsack-Schicht: alle gleichzeitig an drei Stationen, 150 Sekunden; es zählt das Silo-kg.",
@@ -219,11 +225,23 @@ export function ziehe(text: string, n: number): number {
   return Math.min(n - 1, Math.floor((hash32(text) / 4294967296) * n));
 }
 
-/** DIE ZIEHUNG EINES SPIELS: alle Formate der Disziplin gleich wahrscheinlich. Rein und deterministisch. */
+/** Notfall-Schalter (nur Server): stillgelegte Altfassungen nehmen wieder an der Ziehung teil. */
+export function stillgelegteFormateErlaubt(): boolean {
+  const w = String(typeof process !== "undefined" ? process.env.OLY_GEWICHTHEBEN_HANTEL ?? "" : "").trim().toLowerCase();
+  return w === "an" || w === "1" || w === "true" || w === "ja" || w === "on";
+}
+
+/** Die Formate, die heute gezogen werden. */
+export function ziehbareFormate(disziplinId: string | null | undefined): readonly FormatEintrag[] {
+  const alle = (disziplinId ? FORMAT_VARIANTEN[disziplinId]?.formate : null) ?? [];
+  return stillgelegteFormateErlaubt() ? alle : alle.filter((f) => !f.stillgelegt);
+}
+
+/** DIE ZIEHUNG EINES SPIELS: alle ziehbaren Formate der Disziplin gleich wahrscheinlich. Rein und deterministisch. */
 export function zieheFormat(seasonId: string, matchdayId: string, disziplinId: string): string {
-  const d = FORMAT_VARIANTEN[disziplinId];
-  if (!d || d.formate.length === 0) return "";
-  return d.formate[ziehe(`format|${seasonId}|${matchdayId}|${disziplinId}`, d.formate.length)]!.id;
+  const formate = ziehbareFormate(disziplinId);
+  if (formate.length === 0) return "";
+  return formate[ziehe(`format|${seasonId}|${matchdayId}|${disziplinId}`, formate.length)]!.id;
 }
 
 /** Saison-Modus fuer Formate mit mehr Modi als der Standard (Hockey-Shootout): einmal je Saison gezogen. */
@@ -351,6 +369,7 @@ export function zieheSaison(
  *   - gueltiger Stempel: bleibt; nur die Notbremse setzt `standardAb` auf den naechsten ungewerteten Spieltag
  *   - kein Stempel, nichts gewertet (neues Spiel / Saisonwechsel): Ziehung je Spiel (Schalter aus: "standard")
  *   - kein Stempel, aber schon gewertet (laufender Spielstand von vor dem 29.11.): "standard" fuer die ganze Saison
+ *   - stillgelegte Altfassung an einem UNGESPIELTEN Spieltag: dieser Spieltag wird neu gezogen (gebuchte bleiben)
  */
 export function formatVariantenStempelNachLaden(
   gameState: StempelQuelle,
@@ -368,11 +387,26 @@ export function formatVariantenStempelNachLaden(
     }
     return { seasonId, quelle: "spiel", ...zieheSaison(gameState, seasonId), standardAb: null };
   }
-  if (!schalter.sofort || vorhanden.quelle !== "spiel" || vorhanden.standardAb) return vorhanden;
+  const bereinigt = ohneStillgelegte(vorhanden, gebucht);
+  if (!schalter.sofort || bereinigt.quelle !== "spiel" || bereinigt.standardAb) return bereinigt;
   const ids = gameState?.season?.matchdayIds ?? [];
   const naechster = ids.find((id) => !gebucht.has(id)) ?? null;
-  if (!naechster) return vorhanden;
-  return { ...vorhanden, standardAb: naechster };
+  if (!naechster) return bereinigt;
+  return { ...bereinigt, standardAb: naechster };
+}
+
+/** Ersetzt stillgelegte Altfassungen an ungespielten Spieltagen; ohne Treffer dasselbe Objekt. */
+function ohneStillgelegte(stempel: FormatVariantenStempel, gebucht: ReadonlySet<string>): FormatVariantenStempel {
+  let ziehung: FormatVariantenStempel["ziehung"] | null = null;
+  for (const [md, zeile] of Object.entries(stempel.ziehung ?? {})) {
+    if (gebucht.has(md)) continue;
+    for (const [d, f] of Object.entries(zeile)) {
+      if (!formatEintrag(d, f)?.stillgelegt || ziehbareFormate(d).some((x) => x.id === f)) continue;
+      ziehung ??= { ...stempel.ziehung };
+      ziehung[md] = { ...ziehung[md], [d]: zieheFormat(stempel.seasonId, md, d) };
+    }
+  }
+  return ziehung ? { ...stempel, ziehung } : stempel;
 }
 
 /**

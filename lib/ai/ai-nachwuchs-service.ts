@@ -4,7 +4,9 @@
  *
  * Erst ab Spieltag 2 (am Spieltag davor hat der Mensch die Freien schon gesehen) und gedrosselt: je Klub hoechstens ein Spieler je Spieltag, ligaweit hoechstens `JE_SPIELTAG`.
  */
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { istNachwuchsKiTeam, klubSuchtNachwuchs, nachwuchsWunschVon } from "@/lib/ai/ki-nachwuchs";
+import { achsWerte, nachwuchsFaktor, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import { baueKiSichtKontext, kiSichtAufSpieler } from "@/lib/ai/ki-nebel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -47,7 +49,7 @@ function hash(text: string): number {
 
 /** Junge freie Spieler (bis 23) der Welt: nicht im Kader, nicht im Ausland, nicht schon jemandem zugesagt. */
 export function freieNachwuchsSpieler(gameState: GameState): Player[] {
-  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...schattenSpielerIds(gameState), ...zugesagteSpieler(gameState)]);
+  const vergeben = new Set<string>([...gameState.rosters.map((r) => r.playerId), ...schattenSpielerIds(gameState), ...zugesagteSpieler(gameState), ...ruhestaendlerIds(gameState)]);
   return gameState.players.filter((p) => !vergeben.has(p.id) && istEntwicklungsAlter(alterVonSpieler(gameState, p.id)));
 }
 
@@ -71,11 +73,12 @@ export function nachwuchsKandidaten(gameState: GameState, teamId: string, freie:
     .sort((a, b) => a - b);
   const mitte = kaderPotenzial.length ? kaderPotenzial[Math.floor(kaderPotenzial.length / 2)]! : 0;
   const latte = mitte - (nachwuchsWunschVon(gameState, teamId)?.neigung ?? 0) * NACHWUCHS.lattenNachlass;
+  const linie = philosophieFuer(gameState, teamId);
   return freie
     .map((spieler) => {
       const pot = geschaetzt(spieler);
       const mw = wissen ? wissen.spieler(spieler).marktwert : marktwertFuer(gameState, spieler);
-      return { id: spieler.id, wert: typeof pot === "number" && Number.isFinite(pot) && pot >= latte ? Math.pow(Math.max(1, pot), 1.5) / (Math.max(0, mw) + 5) : 0 };
+      return { id: spieler.id, wert: typeof pot === "number" && Number.isFinite(pot) && pot >= latte ? (Math.pow(Math.max(1, pot), 1.5) * nachwuchsFaktor(linie, achsWerte(spieler))) / (Math.max(0, mw) + 5) : 0 };
     })
     .filter((z) => z.wert > 0)
     .sort((a, b) => b.wert - a.wert || (a.id < b.id ? -1 : 1))

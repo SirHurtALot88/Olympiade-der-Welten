@@ -119,6 +119,7 @@ export type TrainingPlayerRowView = {
   organicForecast: {
     classBefore: string;
     classAfter: string;
+    klassenPrognose?: import("@/lib/training/klassen-saisonwechsel").KlassenPrognose;
     potentialRating: number | null;
     potentialTrainingMultiplier: number;
     trainingSetpoints: number;

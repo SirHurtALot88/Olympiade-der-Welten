@@ -13,6 +13,7 @@ import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { attributSkalaFaktorFuer, gesamtwertAufNeueSkala } from "@/lib/resolve/attribut-skala";
+import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
@@ -68,6 +69,9 @@ export type GebuchterSpieltagRechnung = {
   jeAttribut: { training: Werte; grund: Werte; leistung: Werte; abbau: Werte };
 };
 
+/** Unsicheres Potenzial: kleinste Potenzialbremse, durch die ein gebuchter Tag fuer die Anzeige geteilt wird. */
+export const RECHNUNG_BREMSE_MIN = 0.25;
+
 /**
  * Die schon gebuchten Spieltage der laufenden Saison, Tag fuer Tag zerlegt. Der Faktor eines Tages haengt am Stand VOR dem Tag (Potenzialbremse), den wir aus
  * dem Saisonstart und dem Verlauf zurueckrechnen. Offene (halb gewertete) Tage zaehlen nicht.
@@ -81,7 +85,12 @@ export function gebuchteSpieltageRechnung(gameState: GameState, player: Player):
   for (const eintrag of akku.verlauf ?? []) {
     if (eintrag.o) continue;
     if (eintrag.s === "t") {
-      const faktor = wachstumsFaktorenFuer(gameState, player, stand, eintrag.m)?.gesamt;
+      const faktoren = wachstumsFaktorenFuer(gameState, player, stand, eintrag.m);
+      // UNSICHERES POTENZIAL: gebucht ist mit dem verborgenen Wert, hier steht nur die Schaetzung. Bremst die (fast) ganz, waehrend doch
+      // etwas ankam, verriete das Zurueckteilen den wahren Wert (Faktor ueber der Schaetzung, riesige Mengen) -> Untergrenze.
+      const faktor = faktoren && potenzialUnsicherFuer(gameState) === "neu"
+        ? faktoren.alter * faktoren.ansehen * Math.max(faktoren.potenzial, RECHNUNG_BREMSE_MIN)
+        : faktoren?.gesamt;
       if (faktor != null) {
         const z = (eintrag.z ?? {}) as Werte;
         const p = (eintrag.p ?? {}) as Werte;
@@ -134,6 +143,8 @@ export type WachstumsRechnung = {
   potenzial: number;
   /** Potenzialbremse am heutigen Stand. */
   potenzialHeute: number;
+  /** Liga-Ansehen als Faktor (1 = ohne). */
+  ansehen?: number;
   /** Was Tempo- und Obergrenzen wegnehmen (<= 0, selten > 0 durch Rundung). */
   grenze: number;
   abbau: number;
@@ -175,7 +186,7 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
   const s = addiereRechnung(gebuchtSumme, prognose);
   const mengen = s.training + s.leistung + s.grund;
   // `faktoren.alter` enthaelt das Lerntempo schon.
-  const potenzial = mengen > 1e-6 && faktoren.alter > 1e-6 ? s.nachFaktoren / (faktoren.alter * mengen) : faktoren.potenzial;
+  const potenzial = mengen > 1e-6 && faktoren.alter > 1e-6 ? s.nachFaktoren / (faktoren.alter * faktoren.ansehen * mengen) : faktoren.potenzial;
   const netto = s.angekommen - s.abbau;
   const zuwachs = input.zuwachsSaison ?? netto;
   const rest = zuwachs - netto;
@@ -192,6 +203,7 @@ export function baueWachstumsRechnung(input: { gameState: GameState; player: Pla
     lerntempo: faktoren.lerntempo,
     potenzial,
     potenzialHeute: faktoren.potenzial,
+    ansehen: faktoren.ansehen,
     grenze: s.angekommen - s.nachFaktoren,
     abbau: s.abbau,
     zuwachs,

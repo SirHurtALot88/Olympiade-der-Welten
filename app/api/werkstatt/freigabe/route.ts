@@ -7,6 +7,7 @@ import { istGueltigeWerkstattId } from "@/lib/werkstatt/ablage";
 import { ladeAlles } from "@/lib/werkstatt/eigene";
 import { mitFreigabe, schalteFrei } from "@/lib/werkstatt/freigabe";
 import { zuruecknehmen } from "@/lib/werkstatt/freigabe-ablage";
+import { uebertrageWerkstattOptik } from "@/lib/werkstatt/optik";
 import { darfWerkstattAendern } from "@/lib/werkstatt/rechte";
 
 /** Freischalten für neue Spiele bzw. zurücknehmen. Schreibt nur die Freigabe-Ablage, nie einen Spielstand. */
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
   try {
     if (body.aktion === "freischalten") {
       const ergebnis = schalteFrei(body.id, "chris");
+      if (ergebnis.ok) uebertrageWerkstattOptik();
       return ergebnis.ok
         ? NextResponse.json({ ok: true, eintrag: ergebnis.eintrag })
         : NextResponse.json({ ok: false, error: "nicht_freigeschaltet", fehler: ergebnis.fehler }, { status: ergebnis.status });

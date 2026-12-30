@@ -27,12 +27,12 @@ export type AuslandsEinsatz = {
   /** Risiko der Ausdauerverletzung an diesem Spieltag (`auslandsVerletzungsRisiko`). */
   ausdauerRisiko: number;
   /** Nur mit Stempel `verletzungsFolgen`: Gesundheit und Alter fuer die echte Verletzung; fehlt = es gibt keine echten. */
-  echt?: { health: number | null | undefined; alter: number | null; katalog?: "alt" | "neu" } | null;
+  echt?: { health: number | null | undefined; alter: number | null; katalog?: "alt" | "neu"; trainingsFaktor?: number } | null;
 };
 
 /** Wuerfelt einen Einsatz: `halb` = in dieser Disziplin zaehlt die Haelfte (Ausdauer), `verletzung` = Eintrag (bei beidem die laengere echte Pause). */
 export function wuerfleAuslandsEinsatz(e: AuslandsEinsatz): { halb: boolean; verletzung: SchattenVerletzung | null } {
-  const halb = zufall(saatAus(`${e.seed}:${e.saison}:${e.spieltag}:verletzung:${e.spielerId}`))() < e.ausdauerRisiko;
+  const halb = zufall(saatAus(`${e.seed}:${e.saison}:${e.spieltag}:verletzung:${e.spielerId}`))() < e.ausdauerRisiko * (e.echt?.trainingsFaktor ?? 1);
   if (e.echt) {
     const wurf = wuerfleEinsatzVerletzung({
       saveId: e.seed,
@@ -45,6 +45,7 @@ export function wuerfleAuslandsEinsatz(e: AuslandsEinsatz): { halb: boolean; ver
       erschoepfung: AUSLAND_VERLETZUNG_ERSCHOEPFUNG,
       alter: e.echt.alter,
       katalog: e.echt.katalog,
+      trainingsFaktor: e.echt.trainingsFaktor,
     });
     if (wurf.verletzt) return { halb, verletzung: [e.spielerId, e.spieltag, wurf.dauer, wurf.diagnose] };
   }

@@ -28,3 +28,4 @@
 .wo-filter .chip.on { background: var(--accent, #2a6df4); color: #fff; }
 .tax-table .wo-good { color: var(--good, #2e8b57); }
 .tax-table .wo-bad { color: var(--bad, #c0392b); }
+.ads-suche { padding: 6px 10px; min-width: 240px; max-width: 100%; }

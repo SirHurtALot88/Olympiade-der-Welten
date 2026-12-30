@@ -1,5 +1,5 @@
 /**
- * KLEINES SPEICHERN (28.12.): Eine Gelesen-Marke im Postfach oder ein Stern auf der Merkliste schrieb bisher den ganzen Spielstand
+ * KLEINES SPEICHERN (28.12.; auch eine Runde am Spieler-Tisch ohne Unterschrift, `seasonState.spielerTisch`): Eine Gelesen-Marke im Postfach oder ein Stern auf der Merkliste schrieb bisher den ganzen Spielstand
  * (gemessen rund 0,65 s, auf dem Server mehr). Ändert sich NUR `seasonState.inboxGelesen` und/oder `merkliste`, werden allein diese
  * Felder in der `game_metadata`-Zeile ersetzt, zusammen mit der Speicher-Nummer, in EINER Transaktion (`schreibeKleineAenderung`).
  * Kein verzögertes Schreiben: wenn der Aufruf zurückkommt, steht es in der Datenbank.
@@ -27,12 +27,12 @@ function geaenderteSchluessel(vorher: object, nachher: object): string[] {
   return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((schluessel) => a[schluessel] !== b[schluessel]);
 }
 
-/** Unterscheidet sich `nachher` von `vorher` NUR in Gelesen-Marken und Merkliste? Verglichen werden Objekte, nicht Inhalte: im Zweifel nein. */
+/** Unterscheidet sich `nachher` von `vorher` NUR in Gelesen-Marken, Tisch-Runden und Merkliste? Verglichen werden Objekte, nicht Inhalte: im Zweifel nein. */
 export function istKleineAenderung(vorher: GameState, nachher: GameState): boolean {
   return geaenderteSchluessel(vorher, nachher).every(
     (schluessel) =>
       schluessel === "merkliste" ||
-      (schluessel === "seasonState" && geaenderteSchluessel(vorher.seasonState, nachher.seasonState).every((feld) => feld === "inboxGelesen")),
+      (schluessel === "seasonState" && geaenderteSchluessel(vorher.seasonState, nachher.seasonState).every((feld) => feld === "inboxGelesen" || feld === "spielerTisch")),
   );
 }
 

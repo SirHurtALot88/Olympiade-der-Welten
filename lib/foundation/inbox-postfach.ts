@@ -47,7 +47,7 @@ export const POSTFACH_ABSENDER: ReadonlyArray<{ id: PostfachAbsenderId; label: s
  */
 export const TRAININGSWUNSCH_SAMMEL_QUELLE = "player_training_wish_sammel";
 
-const KABINE_QUELLEN = new Set([TRAININGSWUNSCH_SAMMEL_QUELLE, "player_training_wish", "player_training_mode", "moral_gekippt", "player_leiden", "contract_dissolution_offer", "team_captain_missing", "team_captain_upgrade"]);
+const KABINE_QUELLEN = new Set([TRAININGSWUNSCH_SAMMEL_QUELLE, "player_training_wish", "player_training_mode", "moral_gekippt", "player_leiden", "player_verletzungsschaden", "klassen_wechsel", "contract_dissolution_offer", "team_captain_missing", "team_captain_upgrade"]);
 const VORSTAND_QUELLEN = new Set(["team_season_objectives", "vorstand_freigabe", "baufreigabe", "facility_finance_forecast", "transfer_bilanz"]);
 const VERTRAG_QUELLEN = new Set(["roster_contracts", "roster_value_contract_cash"]);
 const MARKT_QUELLEN = new Set(["scout_intel_pipeline", "roster_cash_transfer_window", "transfer_history", "ki_interesse", "ki_kredit_anfrage", "auslands_angebot", "selbst_angebot", "scout_fertig", "abschluss_bestaetigung"]);
@@ -206,6 +206,44 @@ function sammelEintrag(mitglieder: PostfachEintrag[], spielerName: PostfachEinga
   };
 }
 
+/**
+ * VERFEHLTE VORSTANDSZIELE GEBÜNDELT (29.12.): am Saisonende stand je Ziel ein roter Brief. Ab zwei wird es EINER je Team; jedes Ziel
+ * bleibt darin mit Ergebnis, Folge und eigenem Knopf. Sponsor-Ziele und „gefährdet“ bleiben einzeln.
+ */
+function istVerfehltesVorstandsziel(item: GameInboxItem): boolean {
+  return item.status === "open" && item.source === "team_season_objectives" && item.itemId.startsWith("board_objective_failed:") && item.title.startsWith("Vorstandsziel verfehlt:");
+}
+
+function zielSammelEintrag(mitglieder: PostfachEintrag[]): PostfachEintrag {
+  const erster = mitglieder[0]!;
+  const summe = Math.round(mitglieder.reduce((s, m) => s + Math.min(0, Number(m.item.targetParams.vertrauen) || 0), 0) * 100) / 100;
+  return {
+    ...erster,
+    item: {
+      ...erster.item,
+      itemId: `vorstandsziele_sammel:${erster.item.teamId ?? "team"}:${erster.item.seasonId}`,
+      title: `${mitglieder.length} Vorstandsziele verfehlt`,
+      description: `${mitglieder.map((m) => m.item.title.replace("Vorstandsziel verfehlt: ", "")).join(" · ")}.${
+        summe < 0 ? ` Zusammen Vorstandsvertrauen ${String(summe).replace("-", "−").replace(".", ",")}.` : ""
+      }`,
+      ctaLabel: "Vorstandsziele ansehen",
+    },
+    ungelesen: mitglieder.some((m) => m.ungelesen),
+    mitglieder,
+  };
+}
+
+function buendleVerfehlteZiele(eintraege: PostfachEintrag[]): PostfachEintrag[] {
+  const schluessel = (e: PostfachEintrag) => `${e.item.teamId ?? ""}|${e.abschnitt}`;
+  const gruppen = new Map<string, PostfachEintrag[]>();
+  for (const e of eintraege.filter((e) => istVerfehltesVorstandsziel(e.item))) gruppen.set(schluessel(e), [...(gruppen.get(schluessel(e)) ?? []), e]);
+  return eintraege.flatMap((e) => {
+    const gruppe = istVerfehltesVorstandsziel(e.item) ? gruppen.get(schluessel(e))! : null;
+    if (!gruppe || gruppe.length < 2) return [e];
+    return gruppe[0] === e ? [zielSammelEintrag(gruppe)] : [];
+  });
+}
+
 /** Offene Trainingswuensche je Team und Abschnitt zu einer Meldung; sie steht dort, wo die erste stand. */
 function buendleTrainingswuensche(eintraege: PostfachEintrag[], spielerName: PostfachEingabe["spielerName"]): PostfachEintrag[] {
   // Rote Pflicht-Meldungen bleiben immer einzeln.
@@ -287,7 +325,7 @@ export function baueModell(eingabe: PostfachEingabe): PostfachModell {
   const alleEintraege = eingabe.items.map((item) => eintragFuer(item, eingabe.gelesen, eingabe.settings));
   const offen = buendleInfoBriefe(
     buendleTrainingswuensche(
-      alleEintraege.filter((eintrag) => eintrag.item.status === "open"),
+      buendleVerfehlteZiele(alleEintraege.filter((eintrag) => eintrag.item.status === "open")),
       eingabe.spielerName,
     ),
     eingabe.spielerName,
@@ -329,7 +367,13 @@ export function zaehleUngelesen(items: GameInboxItem[], gelesen: ReadonlySet<str
   const ungelesen = items.filter((item) => istMeldungUngelesen(item, gelesen));
   const wuensche = ungelesen.filter((item) => item.source === "player_training_wish" && item.status === "open" && item.severity !== "critical");
   const nachInfo = zaehleNachInfoSammel(items, (item) => istMeldungUngelesen(item, gelesen));
-  return nachInfo - wuensche.length + new Set(wuensche.map((item) => item.teamId ?? "")).size;
+  const ziele = new Map<string, { alle: number; ungelesen: number }>();
+  for (const item of items.filter(istVerfehltesVorstandsziel)) {
+    const zahl = ziele.get(item.teamId ?? "") ?? { alle: 0, ungelesen: 0 };
+    ziele.set(item.teamId ?? "", { alle: zahl.alle + 1, ungelesen: zahl.ungelesen + (istMeldungUngelesen(item, gelesen) ? 1 : 0) });
+  }
+  const gespart = [...ziele.values()].reduce((s, z) => s + (z.alle >= 2 && z.ungelesen > 1 ? z.ungelesen - 1 : 0), 0);
+  return nachInfo - gespart - wuensche.length + new Set(wuensche.map((item) => item.teamId ?? "")).size;
 }
 
 /** Zeitpunkt der Meldung als kurzer Text: „vor ST 18“ für Aufgaben, „ST 17“ für Berichte. */
@@ -375,7 +419,7 @@ const CHECKLISTE: ReadonlyArray<{ praefix: string; label: string }> = [
   { praefix: "lineup_not_submitted:", label: "Aufstellung bestätigt" },
   { praefix: "formcards_open:", label: "Formkarten-Pool erstellt" },
   { praefix: "training_missing:", label: "Training gesetzt" },
-  { praefix: "captain_missing:", label: "Kapitän gewählt" },
+  { praefix: "captain_missing:", label: "Teamkapitän gewählt" },
   { praefix: "sponsor_choice_missing:", label: "Sponsor gewählt" },
 ];
 

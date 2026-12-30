@@ -3,9 +3,10 @@
  *
  * Klub und Spieler rechnen mit dem Schnitt der Vertragsjahre nach dem UEBLICHEN Altersverlauf, nicht mit dem Wert von heute. Keine eigene Alterstabelle:
  * Wachstum aus `alterFaktor`/`potenzialFaktor` (wachstums-formel.ts), Abbau als Erwartungswert ueber die Abbaustarts und -tempi der Lebenslaeufe (lebenslauf.ts)
- * mit `altersAbbauSaisonNetto` (entwicklung-alter.ts). Verlaufstyp, Karriereende und Lerntempo des einzelnen Spielers bleiben verdeckt und zaehlen nie.
+ * mit `altersAbbauSaisonNetto` (entwicklung-alter.ts). Das Volk ist oeffentlich bekannt und zaehlt mit (`volk-alterung.ts`). Verlaufstyp, Karriereende und Lerntempo des einzelnen Spielers bleiben verdeckt und zaehlen nie.
  */
 import { ABBAU_START_GEWICHTE, ABBAU_TEMPI, KARRIERE_HOECHSTENS } from "@/lib/alter/lebenslauf";
+import type { VolkWerte } from "@/lib/alter/volk-alterung";
 import { altersAbbauSaisonNetto, altersAbbauStreuung } from "@/lib/training/entwicklung-alter";
 import { WACHSTUMS_FORMEL, alterFaktor, potenzialFaktor } from "@/lib/training/wachstums-formel";
 
@@ -17,28 +18,29 @@ export const ALTER_LAUFZEIT = {
 } as const;
 
 const STREUUNG_MITTEL = Array.from({ length: 100 }, (_, i) => altersAbbauStreuung((i + 0.5) / 100)).reduce((a, b) => a + b, 0) / 100;
+const OHNE_VOLK = { start: 0, tempo: 1 } as const;
 const gewicht = (l: ReadonlyArray<readonly [number, number]>) => l.reduce((s, [, g]) => s + g, 0);
 
 /** Erwartete Abbau-Staerke einer Saison im Alter `alter` (Schnitt ueber alle Abbaustarts und -tempi). */
-export function erwarteterAbbau(alter: number, staerke: number): number {
+export function erwarteterAbbau(alter: number, staerke: number, volk: Pick<VolkWerte, "start" | "tempo"> = OHNE_VOLK): number {
   let summe = 0;
   for (const [start, gs] of ABBAU_START_GEWICHTE) {
     for (const [tempo, gt] of ABBAU_TEMPI) {
-      summe += gs * gt * altersAbbauSaisonNetto({ alter, abbauStart: start, karriereEnde: KARRIERE_HOECHSTENS, tempo, gesamtwert: staerke, streuung: STREUUNG_MITTEL, stufe: "neu8" });
+      summe += gs * gt * altersAbbauSaisonNetto({ alter, abbauStart: start + volk.start, karriereEnde: KARRIERE_HOECHSTENS + volk.start, tempo: tempo * volk.tempo, volkVersatz: volk.start, gesamtwert: staerke, streuung: STREUUNG_MITTEL, stufe: "neu8" });
     }
   }
   return summe / (gewicht(ABBAU_START_GEWICHTE) * gewicht(ABBAU_TEMPI)) / 12;
 }
 
 /** Erwartete Staerke in diesem und den folgenden Jahren (Index 0 = heute). `luecke` = Potenzial minus Staerke. */
-export function erwarteteStaerken(alter: number, staerke: number, luecke: number, jahre = 5): number[] {
+export function erwarteteStaerken(alter: number, staerke: number, luecke: number, jahre = 5, volk: Pick<VolkWerte, "start" | "tempo"> = OHNE_VOLK): number[] {
   const aus = [staerke];
   let s = staerke;
   let l = Math.max(0, luecke);
   const zufluss = WACHSTUMS_FORMEL.welt.training + WACHSTUMS_FORMEL.sockel + WACHSTUMS_FORMEL.leistungVoll / 2;
   for (let k = 0; k < jahre - 1; k += 1) {
     const plus = Math.min(l, (zufluss * alterFaktor(alter + k) * potenzialFaktor(l)) / 12);
-    s += plus - erwarteterAbbau(alter + k + 1, s);
+    s += plus - erwarteterAbbau(alter + k + 1, s, volk);
     l -= plus;
     aus.push(s);
   }

@@ -12,6 +12,7 @@
  * Reine Funktionen auf dem GameState; kein Import aus `team-season-objectives-service.ts` (der Service importiert diese Datei).
  */
 
+import { karriereVerletzungEintrag } from "@/lib/alter/karriere-aus-lesen";
 import { lieblingVertrag, lieblingVertragSatz, lieblingZielNeuFuer } from "@/lib/board/liebling-ziel";
 import { pronomen } from "@/lib/text/pronomen";
 import { ZIEL_VERTRAUEN } from "@/lib/board/ziel-vertrauen";
@@ -219,7 +220,12 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string, a
   const ausgelaufen = Boolean(vertrag?.auslaufenKostet) && !freigegeben && verbleibendeSpieltage(gameState) === 0;
   let status: TeamSeasonObjectiveStatus;
   let delta: number;
-  if (!imKader) {
+  const invalide = !verlaengert && Boolean(karriereVerletzungEintrag(gameState, liebling.playerId));
+  if (invalide) {
+    // Unverschuldetes Karriereende: das Ziel kostet nichts.
+    status = "completed";
+    delta = 0;
+  } else if (!imKader) {
     status = freigegeben ? "completed" : "failed";
     delta = freigegeben ? 0 : LIEBLING_VERKAUF_VERTRAUEN;
   } else if (verlaengert) {
@@ -239,13 +245,15 @@ export function baueLieblingsspielerZiel(gameState: GameState, teamId: string, a
     objectiveId: LIEBLING_ZIEL_ID,
     category: "player",
     label: neu ? `Vertrag mit ${liebling.playerName} verlängern` : `Lieblingsspieler ${liebling.playerName} halten`,
-    detail: neu
+    detail: invalide
+      ? `${wahl} Karriereende durch Verletzung: das Ziel entfällt, es kostet kein Vertrauen.`
+      : neu
       ? `${wahl}${satz ? ` ${satz.vor}${satz.fett}${satz.nach}` : ""} Verlängerung: +${verlaengerungText} Vertrauen, ${vertrag?.auslaufenKostet ? "Verkauf oder Auslaufen" : "Verkauf"}: ${verkaufText}. Kein Geldabzug.`
       : `${wahl} Verkauf: ${verkaufText} Vertrauen, Verlängerung: +${verlaengerungText}. Kein Geldabzug.`,
     actionHint: freigegeben ? "Der Vorstand hat den Verkauf freigegeben." : "Verkaufen kostet Vertrauen, verlängern bringt welches.",
     // Die Spieler-Id steht im Ziel: so bleibt die Wahl fuer die Saison fest, ohne eigenen Speicher.
     targetValue: liebling.playerId,
-    currentValue: !imKader ? (freigegeben ? "freigegeben" : "verkauft") : verlaengert ? "verlängert" : !neu ? "im Kader" : ausgelaufen ? "nicht verlängert" : "noch offen",
+    currentValue: invalide ? "Karriereende" : !imKader ? (freigegeben ? "freigegeben" : "verkauft") : verlaengert ? "verlängert" : !neu ? "im Kader" : ausgelaufen ? "nicht verlängert" : "noch offen",
     status,
     boardConfidenceDelta: delta,
     source: "vorstand_lieblingsspieler",
@@ -369,16 +377,17 @@ export function baueGespraechZusageZiele(gameState: GameState, teamId: string, r
       const verlaengert = verlaengertDieseSaison(gameState, teamId, zusage.playerId);
       const name = (gameState.players ?? []).find((p) => p.id === zusage.playerId)?.name ?? "Lieblingsspieler";
       const aus = verbleibendeSpieltage(gameState) === 0;
-      const status: TeamSeasonObjectiveStatus = verlaengert ? "completed" : !imKader || aus ? "failed" : "open";
+      const invalide = !verlaengert && Boolean(karriereVerletzungEintrag(gameState, zusage.playerId));
+      const status: TeamSeasonObjectiveStatus = verlaengert || invalide ? "completed" : !imKader || aus ? "failed" : "open";
       ziele.push({
         objectiveId: GESPRAECH_BINDEN_ID,
         category: "player",
         label: `Zusage an den Vorstand: ${name} verlängern`,
         detail: "Im Gespräch zugesagt: den Lieblingsspieler an den Verein zu binden. Nicht verlängert bis Saisonende kostet 0,5 Vertrauen.",
         targetValue: "verlängert",
-        currentValue: verlaengert ? "verlängert" : imKader ? "im Kader" : "weg",
+        currentValue: invalide ? "Karriereende" : verlaengert ? "verlängert" : imKader ? "im Kader" : "weg",
         status,
-        boardConfidenceDelta: status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0,
+        boardConfidenceDelta: invalide ? 0 : status === "completed" ? 0.3 : status === "failed" ? -0.5 : 0,
         source: "vorstand_gespraech_zusage",
         laufzeit: { vonSaisonNr: nr, bisSaisonNr: nr },
       });

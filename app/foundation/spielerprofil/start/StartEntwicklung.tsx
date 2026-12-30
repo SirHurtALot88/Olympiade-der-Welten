@@ -12,6 +12,7 @@ import { rundeSummentreu } from "@/lib/foundation/spielerprofil-verlaeufe";
 import { DeltaPfeil } from "./StartAttribute";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
+import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { zuwachsToepfeFuerSpieler } from "@/lib/training/zuwachs-toepfe-spieler";
 import type { ZuwachsToepfe } from "@/lib/training/zuwachs-toepfe";
 
@@ -136,12 +137,15 @@ export function StartEntwicklung({
   const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
   const leiden = leidenAnsichtFuer(modell.gameState, playerId, betrachterTeamId);
   const leidenPunkte = leiden.art === "bekannt" ? leiden.eintraege.flatMap((e) => e.abzug).reduce((summe, a) => summe + a.punkte, 0) : 0;
+  const verletzungsPunkte = verletzungsSchaedenFuer(modell.gameState, playerId, betrachterTeamId).reduce((summe, s) => summe + s.heute, 0);
   const eigen = betrachterTeamId != null && modell.gameState?.rosters.some((r) => r.playerId === playerId && r.teamId === betrachterTeamId) === true;
   const toepfe = useMemo(
     () => (eigen && !modell.nebel && modell.gameState ? zuwachsToepfeFuerSpieler(modell.gameState, playerId) : null),
     [eigen, modell.gameState, modell.nebel, playerId],
   );
   const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
+  // Unsicheres Potenzial: auch die Luft als Spanne (nur dann gesetzt).
+  const lueckeBis = modell.potenzialReiter.lueckeBis;
   return (
     <Tafel
       titel="Entwicklung"
@@ -181,7 +185,7 @@ export function StartEntwicklung({
             </HoverKarte>
             <div title="Stärke heute bis Potenzial (Mittel der zwölf Attribute und der zwölf Obergrenzen)">
               <small>Luft bis Potenzial</small>
-              <b>{luft != null ? `+${zahl(luft, 1)}` : "–"}</b>
+              <b>{luft == null ? "–" : lueckeBis != null && Math.round(lueckeBis) > Math.round(luft) ? `+${zahl(luft, 0)}–${zahl(lueckeBis, 0)}` : `+${zahl(luft, 1)}`}</b>
             </div>
           </div>
           {entwicklung ? (
@@ -222,10 +226,18 @@ export function StartEntwicklung({
                   </b>
                 </div>
               ) : null}
+              {verletzungsPunkte > 0 ? (
+                <div className="sps-zl" data-testid="spielerprofil-entwicklung-verletzung" title="Heutiger Abzug durch Verletzungen. Ein Teil kommt zurück, der Rest bleibt.">
+                  <span>Verletzung (heute)</span>
+                  <b>
+                    <DeltaPfeil wert={-verletzungsPunkte} />
+                  </b>
+                </div>
+              ) : null}
               <h3>Am meisten bewegt</h3>
               {entwicklung.bewegt.length > 0 ? (
                 // Mit der Töpfe-Tabelle ist nur für zwei Zeilen Platz (kein Scrollen in der Tafel).
-                entwicklung.bewegt.slice(0, toepfe ? 2 : 3).map((a) => (
+                entwicklung.bewegt.slice(0, Math.max(1, (toepfe ? 2 : 3) - (verletzungsPunkte > 0 ? 1 : 0))).map((a) => (
                   <div key={a.attribut} className={`sps-zl ${achseKlasse(achseVonAttribut(a.attribut as PlayerGeneratorAttributeKey))}`} title={`Zu Saisonbeginn ${a.start != null ? zahl(a.start, 1) : "–"} · heute ${zahl(a.jetzt, 1)}`}>
                     <span className="sps-mv">{ATTRIBUT_LABEL[a.attribut as PlayerGeneratorAttributeKey]}</span>
                     <b>

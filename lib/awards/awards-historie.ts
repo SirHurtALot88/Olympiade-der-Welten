@@ -9,6 +9,7 @@
  *
  * Alles hier ist oeffentlich (Punkte, PP, Awards, Medaillen): kein Scouting-Nebel (Chris 24.11., Entscheidung 8).
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import type { AwardsStufe, AwardsZeile } from "@/lib/awards/awards-typen";
@@ -494,6 +495,7 @@ export type SpielerHistorieZeile = {
 
 /** Spieler-Historie ohne Liga-Trennung (Konzept 6): alle Spieler mit Eintrag in einer archivierten Saison, ueber alle Saisons. */
 export function baueSpielerHistorie(gameState: GameState): SpielerHistorieZeile[] {
+  gameState = mitEhemaligen(gameState);
   const jeSpieler = new Map<string, SpielerHistorieZeile>();
   const ovrErste = new Map<string, number>();
   for (const s of archivierteSaisons(gameState)) {

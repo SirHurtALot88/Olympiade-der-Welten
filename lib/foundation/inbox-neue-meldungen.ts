@@ -40,6 +40,7 @@ import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { abgangsRegelnAktivFuer } from "@/lib/resolve/abgangs-regeln";
 import { AUSLANDS_ANGEBOT_QUELLE, auslandsAngebotHoverDaten, auslandsAngebotTexte, auslandsAngeboteFuerTeam } from "@/lib/schatten/auslands-lesen";
 import { buildKiDraftClaudeDeckelMeldung } from "@/lib/foundation/inbox-ki-draft-claude";
+import { buildAbstiegsKlauselMeldung } from "@/lib/foundation/inbox-abstiegsklausel";
 import { buildAufstiegPlayoffMeldung } from "@/lib/foundation/inbox-aufstieg-playoff";
 import { buildAngebotMeldungen } from "@/lib/foundation/inbox-angebote";
 import { buildKlubGespraechMeldungen } from "@/lib/foundation/inbox-klubgespraech";
@@ -483,6 +484,7 @@ export function buildNeueMeldungenFuerTeam(input: NeueMeldungenInput): GameInbox
     ...buildKaderWechselMeldung(input),
     ...buildKiDraftClaudeDeckelMeldung(input),
     ...buildAufstiegPlayoffMeldung(input),
+    ...buildAbstiegsKlauselMeldung(input),
     ...buildWiederEinsetzbarMeldungen(input),
     ...buildMoralGekippt(input),
     ...buildVorstandFreigabeMeldung(input),

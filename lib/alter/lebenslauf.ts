@@ -18,7 +18,9 @@
  * Client- und serversicher (keine Server-Importe).
  */
 import type { GameState, Player, PlayerLifecycleRecord, PlayerPotentialRecord } from "@/lib/data/olyDataTypes";
+import { mitVolk, volkWerte, type VolkWerte } from "@/lib/alter/volk-alterung";
 import { alterRegelFuer } from "@/lib/resolve/alter-regel";
+import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 
 type Entwicklung = PlayerLifecycleRecord["entwicklung"];
@@ -246,15 +248,42 @@ function indexVon(liste: ReadonlyArray<PlayerLifecycleRecord>): Map<string, Play
   return index;
 }
 
-/** Der Lebenslauf-Eintrag eines Spielers; `null`, wenn die Regel nicht gilt oder er keinen hat. */
-export function lebenslaufFuerSpieler(
-  gameState: Pick<GameState, "season" | "seasonState"> & { playerLifecycle?: GameState["playerLifecycle"]; scenarioMeta?: { gameMode?: string | null } | null },
-  playerId: string,
-): PlayerLifecycleRecord | null {
+type LebenslaufQuelle = Pick<GameState, "season" | "seasonState"> & {
+  playerLifecycle?: GameState["playerLifecycle"];
+  players?: GameState["players"];
+  scenarioMeta?: { gameMode?: string | null } | null;
+};
+
+const volkCache = new WeakMap<object, Map<string, string>>();
+
+/** Volk eines Spielers, nur wenn die Volks-Alterung gilt. */
+function wirksamesVolk(gameState: LebenslaufQuelle, playerId: string): string | null {
+  const players = gameState.players;
+  if (!players || volkAlterungFuer(gameState as never) !== "neu") return null;
+  let index = volkCache.get(players);
+  if (!index) {
+    index = new Map(players.map((p) => [p.id, p.race ?? ""]));
+    volkCache.set(players, index);
+  }
+  return index.get(playerId) ?? null;
+}
+
+/** Die Volks-Werte, mit denen dieser Spieler altert (ohne Regel: keine Verschiebung). */
+export function volkWerteFuer(gameState: LebenslaufQuelle, playerId: string): VolkWerte {
+  return volkWerte(wirksamesVolk(gameState, playerId));
+}
+
+/**
+ * Der Lebenslauf-Eintrag eines Spielers, WIE ER WIRKT (mit Volk, `volk-alterung.ts`); `null`, wenn die Regel nicht gilt oder er keinen hat.
+ * Nie zurueck in den Spielstand schreiben: gespeichert bleibt der gewuerfelte Eintrag.
+ */
+export function lebenslaufFuerSpieler(gameState: LebenslaufQuelle, playerId: string): PlayerLifecycleRecord | null {
   const liste = gameState?.playerLifecycle;
   if (!liste || liste.length === 0) return null;
   if (alterRegelFuer(gameState as never) !== "neu") return null;
-  return indexVon(liste).get(playerId) ?? null;
+  const eintrag = indexVon(liste).get(playerId);
+  if (!eintrag) return null;
+  return mitVolk(eintrag, wirksamesVolk(gameState, playerId));
 }
 
 /**

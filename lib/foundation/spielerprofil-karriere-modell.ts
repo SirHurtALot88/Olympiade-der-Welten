@@ -6,7 +6,11 @@
  * dieselbe Rechnung mit weniger Zeilen. Nur Anzeige: nichts hier schreibt oder rechnet eine Wertung neu.
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
+import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
+import { ehemaligerVon } from "@/lib/alter/ehemalige";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { awardDef } from "@/lib/awards/awards-katalog";
@@ -374,7 +378,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       teamName: teamName(teamId),
       logoUrl: logoVon(teamId),
       teamTeile: null,
-      liga: ort === "liga" ? ligaKurz(seasonId, teamId) : stamm ? (stamm.ligaStufe === 1 ? "L1" : "L2") : null,
+      liga: ort === "liga" ? ligaKurz(seasonId, teamId) : stamm ? `L${ligaDesKlubs(gameState.schattenWelt, stamm, nr)}` : null,
       platz: null,
       einsaetze: null,
       pp: null,
@@ -424,6 +428,8 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       return w ? [w.ab, w.bis].filter(Boolean).join(", ") || null : null;
     };
     const schnittHeute = mittelDerZwoelfAttribute(player);
+    // Dieselbe Zahl wie im Kopf der Akte: mit Marktwertmodell der Wert aus dem Buch (im Browser als `marktwertAnzeige`), sonst der gespeicherte.
+    const marktwertHeute = player.marktwertAnzeige?.von ?? (marktwertModellAktivFuer(gameState) ? marktwertFuer(gameState, player) : player.marketValue);
     if (inLiga) {
       const klubs: Array<string | null> = beiUns.length > 0 ? beiUns.map((w) => w.klubId) : [kader?.teamId ?? eigene[eigene.length - 1]?.teamId ?? null];
       const beste = new Set(spielBesteEintraege(ledger, gameState.seasonState.disciplineResults ?? []));
@@ -465,7 +471,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         }
         if (haupt && werteBeiUns) {
           const vertrag = resolvePlayerEconomyContract({ playerId, player, rosterEntry: kader });
-          z.marktwert = zahl(vertrag.marketValue);
+          z.marktwert = zahl(marktwertHeute);
           z.gehalt = kader ? zahl(vertrag.salary ?? kader.salary) : null;
           mitStaerke(z, schnittHeute);
         }
@@ -482,7 +488,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.verpasst = null;
       z.karten = null;
       z.awards = [];
-      z.marktwert = zahl(player.marketValue);
+      z.marktwert = zahl(marktwertHeute);
       mitStaerke(z, schnittHeute);
       zeilen.push(z);
     }
@@ -497,7 +503,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.pp = wertung ? zehntel(weltPp?.[1] ?? 0) : null;
       z.gehalt = zahl(weltVertrag?.g);
       const hierHeute = !inLiga || !werteBeiUns;
-      z.marktwert = hierHeute && (Boolean(weltKlub) || !inLiga) ? zahl(player.marketValue) : null;
+      z.marktwert = hierHeute && (Boolean(weltKlub) || !inLiga) ? zahl(marktwertHeute) : null;
       mitStaerke(z, z.marktwert == null ? null : schnittHeute);
       // Zurückgeholt: die Auslandsmonate liegen vor denen bei uns, sonst danach.
       if (weltKlub) zeilen.push(z);
@@ -508,7 +514,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.einsaetze = 0;
       z.pp = 0;
       Object.assign(z, nullPlaetze, bereiche([]));
-      z.marktwert = zahl(player.marketValue);
+      z.marktwert = zahl(marktwertHeute);
       mitStaerke(z, schnittHeute);
       zeilen.push(z);
     }
@@ -622,6 +628,10 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const zeilen: KarriereZeile[] = [];
   for (let nr = ersteNr; nr < aktNr; nr += 1) zeilen.push(...fruehereZeilen(nr));
   zeilen.push(...aktuelleZeilen());
+  /* Nachfolger statt Wiedergeburt: keine Zeilen vor dem Einstieg bzw. nach dem Karriereende. */
+  const vonNr = gameState.players.find((p) => p.id === playerId)?.nachfolge?.saison ?? 0;
+  const bisNr = ehemaligerVon(gameState, playerId)?.saison ?? Number.MAX_SAFE_INTEGER;
+  for (let i = zeilen.length - 1; i >= 0; i -= 1) if (zeilen[i]!.saisonNr < vonNr || zeilen[i]!.saisonNr > bisNr) zeilen.splice(i, 1);
 
   /* ---- Verletzungen (bei uns und im Ausland) ---- */
   const spieltageJeSaison = spieltagIds.length || 20;
@@ -644,7 +654,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     return {
       ursache: v.ursache ?? null,
       halbiert: !v.ohneAbzug,
-      rueckkehr: heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
+      rueckkehr: v.karriereAus ? "keine, Karriereende" : heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
       aktuell: heute ? { restText: heute.restText, trainiertNicht: trainiertNichtWennVerletzt } : null,
       attributFolgen: attributFolgenVon(v),
     };

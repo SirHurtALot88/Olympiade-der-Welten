@@ -77,7 +77,8 @@ import { ohneDoppelte } from "./reiter-kurzwerte";
 import { PassendText } from "@/components/foundation/PassendText";
 import { GEHALT_IM_NEBEL, gehaltsKarte, kaderstaerkeKarte, marktwertKarte } from "@/lib/foundation/kennzahl-karte";
 import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
-import TeamVertraege, { type VertragsZeile } from "./TeamVertraege";
+import type { VertragsZeile } from "./TeamVertraege";
+import TeamVertraegeAusblick from "./TeamVertraegeAusblick";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -1186,7 +1187,8 @@ export default function TeamModern(props: TeamModernProps) {
         ) : null}
 
         {reiterTab === "contracts" ? (
-          <TeamVertraege
+          <TeamVertraegeAusblick
+            onOpenMarkt={props.onOpenMarkt}
             onTransferliste={darfVerwalten ? props.openTransferliste : undefined}
             gameState={gameState}
             team={selectedTeam}

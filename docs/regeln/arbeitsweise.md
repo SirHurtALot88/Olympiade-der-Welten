@@ -73,6 +73,10 @@ Login, Besitzer `ramona_local`). **Jede neue Seite und jede neue Mechanik** muss
 Konzept, Lückenliste und offene Fragen: `docs/design/mehrspieler-delegation-18-11.md`. Ramonas Passwort steht nur auf
 dem Server (`OLY_USER_RAMONA_PASSWORD` in `deploy/hetzner/.env`), nie im Repo.
 
+## Bibel aktuell halten (30.12.)
+
+Jeder PR, der eine Spielregel neu einführt oder ändert, ändert im selben PR den passenden Abschnitt in `docs/design/spiel-bibel.md`: was gilt, warum, welche Zahl, ob nur in neuen Spielen. Altes wird ersetzt, nicht danebengestellt. Was noch nicht auf `main` ist, steht dort als „im Bau“.
+
 ## PRs mergen — Agenten dürfen das jetzt selbst
 
 Chris am 10.11., wörtlich, nachdem ich noch dachte das Mergen bliebe sein Schritt: „ne das ist
@@ -85,6 +89,9 @@ offenen Findings/Reviews, die eine Entscheidung brauchen), aus dem Draft-Status 
 mergen — nicht mehr auf Chris warten. Das löst automatisch `auto-deploy.sh` auf dem Server aus
 (s. unten), der neue Commits auf `main` baut und ausrollt — das ist beabsichtigt, kein Nebeneffekt
 zum Vermeiden.
+
+**Vorerst nur Squash (29.12.):** kein Merge-Commit nach `main`, bis der Server den `--first-parent`-Fix hat
+(`server-betrieb.md`, „Deploy“).
 
 ## CI-Weiche für Moosgrab / Kartenschmiede
 

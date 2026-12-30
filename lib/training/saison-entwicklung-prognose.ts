@@ -212,7 +212,7 @@ export function prognostiziereSaisonEntwicklung(input: {
     addiereTagesQuellen(quellen, { t: summe(tag.t), l: summe(tag.p), a: summe(tag.a) }, schritt.quellen);
     const formel = schritt.quellen.formel;
     if (rechnung && formel?.roh) {
-      const faktor = formel.alter * formel.potenzial;
+      const faktor = formel.alter * formel.potenzial * (formel.ansehen ?? 1);
       rechnung.training += formel.roh.training;
       rechnung.grund += formel.roh.grund;
       const heuteNach = forecast ? summe(leistungHeute) : leistungNach;

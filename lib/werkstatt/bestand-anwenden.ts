@@ -42,7 +42,7 @@ function mitNeuenWerten(p: Player, neu: WerkstattWerte["attributes"]): Player {
     coreStats,
     rating: runde(p.rating + delta),
     ...(typeof p.potential === "number" ? { potential: runde(p.potential + delta) } : {}),
-    className: klasseAusWerten({ attributes: neu }),
+    className: klasseAusWerten({ attributes: neu }, p.className),
     attributeSheetStats: { ...p.attributeSheetStats!, ...neu },
     attributeSheetRatings: {
       ...p.attributeSheetRatings!,

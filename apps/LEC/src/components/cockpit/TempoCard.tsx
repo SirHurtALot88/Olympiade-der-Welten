@@ -1,4 +1,5 @@
 import type { RunRateBands } from "@/lib/cockpit/bands";
+import { Erklaerung } from "@/components/shell/Erklaerung";
 import { compact, eur } from "./format";
 
 const SERIES = [
@@ -125,10 +126,10 @@ export function TempoCard({ bands }: { bands: RunRateBands }) {
             </details>
           </>
         )}
-        <p className="ck-note">
+        <Erklaerung titel="Wie rechnet das Tempo?">
           Bei der EÜR ist Ware sofort Aufwand: liegt der Wareneinsatz-Balken dauerhaft nah am Umsatz, frisst der Einkauf das Jahresergebnis.
           Band 31–90 T = (W90 − W30)/2, Band 91–365 T = (W365 − W90)/9,2 Monate.
-        </p>
+        </Erklaerung>
       </div>
     </section>
   );

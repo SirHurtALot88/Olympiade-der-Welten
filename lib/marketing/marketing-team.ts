@@ -6,7 +6,6 @@
  * je Spieltag ein N-tel (`bucheSpieltagFinanzen`, Posten "Marketing").
  */
 import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
-import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import {
   aushaengeschildFuer,
@@ -41,6 +40,7 @@ import { teammarkeNachFansFuer } from "@/lib/marketing/teammarke-fans";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
+import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
 export type MarketingKaderZeile = {
   playerId: string;
@@ -250,7 +250,7 @@ function berechneUebersicht(
     teamAnteileVorDeckel,
     deckelGreift,
     // LIGA-FAKTOR (07.12.): der Betrag an die Kasse traegt den Faktor der Saison (Werbegeld und Moral bleiben).
-    ansKasse: (teammarke + teamAnteile) * einnahmenFaktorFuer(gameState, "marketing"), // @stellschraube marketing.ertrag
+    ansKasse: (teammarke + teamAnteile) * fanEinnahmenFaktorFuer(gameState, "marketing"), // @stellschraube marketing.ertrag
     mittlererAnteilProzent: werbegeld > 0 ? Math.round((teamAnteile / werbegeld) * 100) : 0,
     vorschau: false,
   };

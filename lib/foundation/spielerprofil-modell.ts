@@ -11,6 +11,7 @@
  * Entscheidungen Chris 18.11. (siehe Auftrag): keine Kaderrolle als Wort; Verletzt = nicht einsetzbar;
  * Kaderstärke über die besten 6; ungescoutete Spieler zeigen nur grobe Bereiche (Scouting-Nebel).
  */
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { spieltagNummer, spieltagText } from "@/lib/season/spieltag-kennung";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
@@ -199,6 +200,8 @@ export type VerletzungsAnzeige = {
   /** V3: Name, Schwere, Ursache und Restdauer der laufenden Verletzung; null ohne benannte Verletzung. */
   angabe: VerletzungsAngabe | null;
   nochSpieltage: number | null;
+  /** Karriereende durch Verletzung: keine Rueckkehr, keine Erwartung. */
+  karriereAus?: boolean;
   bisSpieltag: string | null;
   /** Genesen, aber noch im Erholungsfenster. */
   genesend: boolean;
@@ -250,6 +253,7 @@ export function bestimmeVerletzung(
     bisSpieltag: verletzt ? verfuegbarkeit.injuryUntilMatchday : null,
     genesend,
     halbeDisziplinen: halbe,
+    karriereAus: Boolean(gameState && data.playerId && istSportinvalide(gameState, data.playerId)),
   };
 }
 

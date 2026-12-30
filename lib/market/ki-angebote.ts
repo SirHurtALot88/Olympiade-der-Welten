@@ -16,6 +16,7 @@ import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import { kaderAmWechselAktiv, platzAmWechsel } from "@/lib/market/erwarteter-kader";
 import type { GameState, KiGebot } from "@/lib/data/olyDataTypes";
 import { ANGEBOT_TRANSFER_QUELLE, angebotVorgangAktiv, kaufReserviertGesamt, kiAntwortetFuer, kiKaeuferAktiv, legeAngebotAn } from "@/lib/market/angebot-vorgang";
+import { klubPreisGrenze } from "@/lib/market/stars-halten";
 import { resolveTransferBuyAffordabilityCash } from "@/lib/market/transfermarkt-local-service";
 import type { PersistenceService } from "@/lib/persistence/types";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
@@ -99,7 +100,7 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       continue;
     }
     // Die Zahlungsbereitschaft merkt der Vorgang: so weit geht der KI-Kaeufer bei einer Gegenforderung mit (aber nie ueber die Kasse hinaus, das prueft die Annahme).
-    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.max(gebot.betrag, gebot.zahlungsbereitschaft), ...(gebot.tauschAbgangPlayerId ? { tauschAbgangPlayerId: gebot.tauschAbgangPlayerId } : {}) };
+    const mitGrenze = { ...ergebnis.angebot, kiGrenze: Math.min(klubPreisGrenze(stand, gebot.teamId, gebot.besitzerTeamId, gebot.playerId), Math.max(gebot.betrag, gebot.zahlungsbereitschaft)), ...(gebot.tauschAbgangPlayerId ? { tauschAbgangPlayerId: gebot.tauschAbgangPlayerId } : {}) };
     stand = {
       ...ergebnis.gameState,
       seasonState: {

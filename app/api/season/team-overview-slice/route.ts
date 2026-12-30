@@ -7,6 +7,7 @@ import { resolveSliceSave } from "@/lib/foundation/resolve-slice-save-context";
 import { respondWithSliceEtag } from "@/lib/foundation/season-slice-http";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
 import { nebelKasseFuerUebersicht, nebelSliceSchluessel } from "@/lib/finance/nebel-kasse-filter";
+import { resolveSaveCreatedByOwnerId } from "@/lib/room/server-authoritative-write-guard";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 export async function GET(request: Request) {
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
     // Nebel-Kasse (07.12.): fremde Kassen und GuV der laufenden Saison nur als Stufe; abgeschlossene Saisons exakt.
     const genebelt = {
       ...payload,
-      rows: nebelKasseFuerUebersicht(payload.rows, resolved.gameState, ownerId, payload.scope.seasonId),
+      rows: nebelKasseFuerUebersicht(payload.rows, resolved.gameState, ownerId, payload.scope.seasonId, ownerId ? resolveSaveCreatedByOwnerId(resolved.saveId) : null),
     };
     const responsePayload = resolved.projectionOnly
       ? { ...genebelt, warnings: ["projection_read"] as string[] }

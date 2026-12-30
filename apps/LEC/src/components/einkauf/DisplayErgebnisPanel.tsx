@@ -14,7 +14,7 @@ async function senden(body: unknown): Promise<string | null> {
   return res.ok ? null : (((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Speichern fehlgeschlagen");
 }
 
-function KaufFormular({ fertig }: { fertig: () => void }) {
+function KaufFormular({ fertig, gespeichert }: { fertig: () => void; gespeichert: (text: string) => void }) {
   const router = useRouter();
   const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
   const [set, setSet] = useState("");
@@ -27,6 +27,7 @@ function KaufFormular({ fertig }: { fertig: () => void }) {
     const f = await senden({ aktion: "kauf", set, datum, anzahl: Number(anzahl), preisGesamt: Number(preis.replace(",", ".")), ustRechnung: ust });
     if (f) return setFehler(f);
     router.refresh();
+    gespeichert(`Gespeichert: ${set.trim().toUpperCase()}, ${anzahl} ${Number(anzahl) === 1 ? "Display" : "Displays"} für ${preis} €. Gibt es zum Set noch keine passenden Karten, erscheint es hier erst, sobald welche verkauft sind.`);
     fertig();
   }
   return (
@@ -47,10 +48,12 @@ export function DisplayErgebnisPanel({ daten }: { daten: DisplayErgebnis }) {
   const router = useRouter();
   const [neu, setNeu] = useState(false);
   const [fehler, setFehler] = useState("");
+  const [bestaetigung, setBestaetigung] = useState("");
   async function aktion(body: unknown) {
     const f = await senden(body);
     if (f) return setFehler(f);
     setFehler("");
+    setBestaetigung("");
     router.refresh();
   }
   return (
@@ -62,8 +65,9 @@ export function DisplayErgebnisPanel({ daten }: { daten: DisplayErgebnis }) {
         gedeckt, der älteste zuerst. Nichts ist geschätzt: Ohne erfassten Kauf gibt es hier keine Zahl.
       </p>
       <p style={{ margin: "6px 0" }}>
-        {neu ? <KaufFormular fertig={() => setNeu(false)} /> : <button type="button" className="eik-btn" onClick={() => setNeu(true)}>Display-Kauf erfassen</button>}
+        {neu ? <KaufFormular fertig={() => setNeu(false)} gespeichert={(t) => { setFehler(""); setBestaetigung(t); }} /> : <button type="button" className="eik-btn" onClick={() => setNeu(true)}>Display-Kauf erfassen</button>}
         {fehler && <span style={{ color: "var(--crit)", marginLeft: 8 }}>{fehler}</span>}
+        {bestaetigung && !fehler && <span role="status" style={{ color: "var(--ok, #3fb950)", marginLeft: 8 }}>{bestaetigung}</span>}
       </p>
       {daten.sets.length === 0 ? (
         <p className="eik-hint">Noch kein Display-Kauf erfasst.</p>

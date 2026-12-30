@@ -38,7 +38,23 @@ export function steuerTag(placedAt: string, lieferdatum?: string | null): string
 }
 
 /** Bestellungen eines Zeitraums (Berliner Tage, einschließlich) in der Form, die die Steuer braucht, ohne Zwischenspeicher. */
-export async function loadTaxOrdersLive(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
+const liveLaeuft = new WeakMap<PrismaClient, Map<string, Promise<TaxOrder[]>>>();
+/**
+ * Gleichzeitige Aufrufe mit demselben Zeitraum teilen sich EINE Rechnung (die Steuerseite fragt das laufende Quartal dreimal gleichzeitig:
+ * Quartal, EU-Schwelle, Differenzbesteuerung). Der Eintrag verschwindet, sobald die Rechnung fertig ist: nichts bleibt veraltet stehen.
+ */
+export function loadTaxOrdersLive(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
+  let m = liveLaeuft.get(prisma);
+  if (!m) liveLaeuft.set(prisma, (m = new Map()));
+  const key = `${from}|${to}`;
+  const laeuft = m.get(key);
+  if (laeuft) return laeuft;
+  const p = loadTaxOrdersLiveEinmal(prisma, from, to).finally(() => m!.delete(key));
+  m.set(key, p);
+  return p;
+}
+
+async function loadTaxOrdersLiveEinmal(prisma: PrismaClient, from: string, to: string): Promise<TaxOrder[]> {
   const ctx = await loadOrdersContext(prisma);
   const end = new Date(startOfBerlinDay(to).getTime() + 36 * 3_600_000);
   const rows = await prisma.shopOrder.findMany({ where: { excluded: false, OR: [{ placedAt: { gte: startOfBerlinDay(from), lt: end } }, { shippedAt: { gte: startOfBerlinDay(from), lt: end } }] }, include: ORDER_INCLUDE });

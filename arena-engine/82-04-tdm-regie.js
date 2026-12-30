@@ -80,7 +80,7 @@
       case "falle-aus": return {text:w+" springt über die Stacheln",grund:w+" über die Stacheln springt"};
       case "falle": { const v=e.von!=null&&namen[e.von]?namen[e.von]:null; return v?{text:z+" wird von "+v+" in die Stachelfalle gestoßen",grund:z+" von "+v+" in die Stachelfalle gestoßen wird"}:{text:z+" läuft in die Stachelfalle",grund:z+" in die Stachelfalle läuft"}; }
       case "foul-gelb": case "foul-zeit": case "foul-rot": { const ph=e.art==="camp"?"Spawn-Camping gegen "+z:e.art==="heiler"?"Heiler "+z+" von hinten":e.art==="falle"?z+" in die Falle gestoßen":"Foul an "+z, sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri", wort=e.typ==="foul-rot"?"stellt "+w+" vom Platz":e.typ==="foul-zeit"?"schickt "+w+" in die Zeitstrafe":"verwarnt "+w; return {text:sn+" "+wort+" ("+ph+")",grund:sn+" "+wort.replace("stellt "+w+" vom Platz",""+w+" vom Platz stellt").replace("schickt "+w+" in die Zeitstrafe",w+" in die Zeitstrafe schickt").replace("verwarnt "+w,w+" verwarnt")+" und "+ph+" geahndet wird"}; }
-      case "foul-frei": { const sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri"; return {text:sn+" hat nichts gesehen: "+w+" kommt davon",grund:sn+" nichts gesehen hat und "+w+" davonkommt"}; }
+      case "foul-frei": { const sn=e.schiri!=null&&TDM_SCH_POOL[e.schiri]?TDM_SCH_POOL[e.schiri].name:"Der Schiri"; if(e.ermahnt)return {text:sn+" ermahnt "+w+", keine Karte",grund:sn+" "+w+" nur ermahnt"}; return {text:sn+" hat nichts gesehen: "+w+" kommt davon",grund:sn+" nichts gesehen hat und "+w+" davonkommt"}; }
       case "dreck": return e.art==="camp"?{text:w+" lauert am Tor und schlägt "+z+" trotz Rückkehrschutz",grund:w+" am Tor lauert und "+z+" trotz Rückkehrschutz schlägt"}
         :e.art==="heiler"?{text:w+" greift den Heiler "+z+" von hinten an",grund:w+" den Heiler "+z+" von hinten angreift"}
         :{text:w+" stößt "+z+" in die Stachelfalle",grund:w+" "+z+" in die Stachelfalle stößt"};
@@ -208,7 +208,7 @@
 
   // Aufruf aus kernBuehneBereit() (61-00) in jedem Bild: Regie-Schritt rechnen und die Kamera liefern. `basis` ist die Totale.
   function kernRegieKameraFuer(basis){
-    if(!basis||!tdmRegieAktiv()){ regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
+    if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
@@ -219,11 +219,14 @@
       const n=[0,0]; for(const k of R.g.kaempfer)if(k.side<2)n[k.side]++; regieAnfang=n;
     }
     // Zwischenstand-Tafel und Spielende: Totale, nichts planen.
-    if(R.tafel>0||done){ regieZ=regieNeu(uhr); regieKam=null; return basis; }
+    if(R.tafel>0||done){ tdmDuellJetzt=null; regieZ=regieNeu(uhr); regieKam=null; return basis; }
     const sicht=tdmRegieSicht(basis);
     const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
+    if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    tdmDuellJetzt=null;
     regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
     const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;
     if(k.naehe==="weit"){ regieKam=null; return basis; }
@@ -239,7 +242,7 @@
 
   // Das kleine Fenster (Bild im Bild): Boden und Figuren um das zweitwichtigste Geschehen, in den Rahmen, den das HUD angibt. Nach allem anderen gezeichnet (Aufruf am Ende von draw()).
   function kernRegieOben(basisOderAbgeleitet){
-    if(!regieZ||!regieFensterRect||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
+    if(!regieZ||!regieFensterRect||tdmDuellJetzt||!tdmRegieAktiv()||regieR&&regieR.tafel>0||done)return;
     const basis=kernKameraSpeicher&&kernKameraSpeicher.kr; if(!basis)return;
     const r=regieFensterRect, x=Math.round(r.x*W), y=Math.round(r.y*H), bw=Math.round(r.b*W), bh=Math.round(r.h*H);
     if(!(bw>20&&bh>12))return;
@@ -312,6 +315,7 @@
       regie:{einstellung:nm(ak.naehe),ortName:ak.ortName,text:ak.text,grund:ak.grund,etiketten:ak.etiketten.slice(),wichtigkeit:ak.wichtigkeit},
       ansage:z.ansage?{inSek:Math.max(0,z.geplant.cutZeit-regieUhr),text:z.ansage.text,naehe:z.ansage.naehe}:null,
       fenster:fk(z.fensterAus),
+      duell:tdmDuellStand(), duellModus:ak.art==="duell",
       karte:tdmRegieKarte(basis),
       kartenText:KERN_BUEHNEN.tdm.breite+" × "+KERN_BUEHNEN.tdm.tiefe+" m · "+nm(k.naehe).toLowerCase()
     };

@@ -48,6 +48,7 @@ import {
   pruefZielText,
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
+import { vorschlaegeJePlatz } from "@/lib/lineups/vorschlaege-je-platz";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
@@ -56,9 +57,11 @@ import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-stor
 import { setEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
+import { duellPaarungGilt, gegnerAufPaarPlaetze } from "@/lib/lineups/duell-paarung";
+import { eignungImSlot } from "@/lib/lineups/slot-eignung";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
-import type { MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
+import { resolveSlotRoleShortId, resolveSlotRolesForDiscipline, type MatchdayIntensityStage } from "@/lib/lineups/matchday-slot-roles";
 import { normalisiereStrategie, strategieVorlagenFuer } from "@/lib/lineups/strategie-vorlagen";
 import { BREAKING_DISCIPLINE_ID, BREAKING_WAFFEN } from "@/lib/lineups/breaking-waffen";
 import { ANWEISUNGEN, ANWEISUNG_DISZIPLINEN } from "@/lib/lineups/anweisungen";
@@ -149,9 +152,9 @@ const SPERRTEXT: Record<string, string> = {
 };
 
 /** Ausfall-Zeichen (16.12.): rotes Kreuz = verletzt, rote Karte = gesperrt (Karten-Sperre). Nur Anzeige. */
-function AusfallZeichen({ gesperrt, neuzugang = false, verweigert = false, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; neuzugang?: boolean; verweigert?: boolean; klasse?: string; testid?: string; hinweis?: string }) {
+function AusfallZeichen({ gesperrt, neuzugang = false, verweigert = false, torwache = false, klasse = "", testid, hinweis = "Verletzt: nicht einsetzbar" }: { gesperrt: boolean; neuzugang?: boolean; verweigert?: boolean; torwache?: boolean; klasse?: string; testid?: string; hinweis?: string }) {
   return gesperrt ? (
-    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label={neuzugang ? "Neu verpflichtet" : verweigert ? "Tritt nicht an" : "Gesperrt"} data-bc-tip={neuzugang ? "Neu verpflichtet: erst ab dem nächsten Spieltag einsetzbar" : verweigert ? "Tritt wegen eines Leidens diesen Spieltag nicht an" : "Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter"} data-testid={testid} />
+    <span className={`elm-aus elm-aus--karte ${klasse}`} role="img" aria-label={torwache ? "Am Tor von Drokon" : neuzugang ? "Neu verpflichtet" : verweigert ? "Tritt nicht an" : "Gesperrt"} data-bc-tip={torwache ? "Hält Wache am Tor von Drokon: nicht einsetzbar" : neuzugang ? "Neu verpflichtet: erst ab dem nächsten Spieltag einsetzbar" : verweigert ? "Tritt wegen eines Leidens diesen Spieltag nicht an" : "Gesperrt (Rote Karte oder fünf Gelbe): nicht einsetzbar, Training läuft weiter"} data-testid={testid} />
   ) : (
     <span className={`elm-aus elm-aus--kreuz ${klasse}`} role="img" aria-label="Verletzt" data-bc-tip={hinweis} data-testid={testid}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#fff" /></svg>
@@ -198,7 +201,7 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
   return f ? FORM_HEX[f] : undefined;
 };
 
-/** Versprochene Einsaetze (22.12.): kleine Marke am Platz und oben am Kader-Bild (kostet keine Zeile), Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
+/** Versprochene Einsaetze (22.12.): kleine Marke am Platz und in der zweiten Namenszeile des Kaders (kostet keine Zeile), Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
 function ZusageMarke({ liste, klasse = "", testid, zahl = false }: { liste: EinsatzVersprechen[] | undefined; klasse?: string; testid: string; zahl?: boolean }) {
   if (!liste?.length) return null;
   return (
@@ -593,6 +596,41 @@ export default function EinsatzlisteModern(props: Props) {
     }
   }, [context, slots]);
 
+  // BESTER GEGEN BESTEN (29.12.): in den Einzelduell-Disziplinen steht dem eigenen Platz der Gegner gegenueber, gegen den er laut Paarung antritt
+  // (Staerkster gegen Staerksten, lib/lineups/duell-paarung.ts), nicht der gleiche Platz.
+  const paarSeiten = useMemo(
+    () =>
+      Object.fromEntries(
+        SEITEN.map((s) => {
+          const id = (s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.disciplineId ?? null;
+          return [s, Boolean(context?.gameState && duellPaarungGilt(context.gameState, id, context.matchday.id))];
+        }),
+      ) as Record<Seite, boolean>,
+    [context],
+  );
+  const gegnerGepaart = useMemo<GegnerSchaetzung>(() => {
+    const gs = context?.gameState;
+    if (gegner.status !== "geschaetzt" || !gs) return gegner;
+    const seiten = { ...gegner.seiten };
+    for (const s of SEITEN) {
+      const seiteSchaetzung = seiten[s];
+      if (!paarSeiten[s] || !seiteSchaetzung) continue;
+      const rollen = resolveSlotRolesForDiscipline(seiteSchaetzung.disciplineId, null, slotsJeSeite[s].length);
+      const eigene = slotsJeSeite[s].map((slot) => {
+        const karte = selections[slot.key] ? rosterCardByActivePlayerId.get(selections[slot.key]!) : null;
+        const player = karte ? gs.players.find((x) => x.id === karte.id) : null;
+        const staerke = player
+          ? eignungImSlot({ disciplineId: seiteSchaetzung.disciplineId, player, stats: karte?.attributeStats ?? player.attributeSheetStats, role: rollen[slot.slotIndex] ?? null }).eignung
+          : null;
+        return { slotIndex: slot.slotIndex, staerke };
+      });
+      const kopf = slotsJeSeite[s].length;
+      const torwart = seiteSchaetzung.disciplineId === "hockey" ? slotsJeSeite[s].findIndex((slot) => resolveSlotRoleShortId("hockey", null, slot.slotIndex, kopf) === "goaltender") : -1;
+      seiten[s] = { ...seiteSchaetzung, slots: gegnerAufPaarPlaetze(eigene, seiteSchaetzung.slots, torwart >= 0 ? slotsJeSeite[s][torwart]!.slotIndex : undefined) };
+    }
+    return { ...gegner, seiten };
+  }, [gegner, paarSeiten, context, slotsJeSeite, selections, rosterCardByActivePlayerId]);
+
   const formation = useMemo(() => {
     const karte = {} as Record<Seite, GelegteFormation>;
     for (const s of SEITEN) karte[s] = formationFuerSeite(disziplin(s)?.disciplineId ?? null, slotsJeSeite[s].length, formatJeSeite[s]?.formatId ?? null);
@@ -847,7 +885,7 @@ export default function EinsatzlisteModern(props: Props) {
           ).key;
         const wert = wertSlot ? echtZahl(id, wertSlot) : null;
         const grund = asc?.blockReason ?? null;
-        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? (eintrag.player.neuzugang ? "neu verpflichtet" : eintrag.player.verweigert ? "tritt nicht an" : "gesperrt (Karte)") : (SPERRTEXT[grund] ?? "gesperrt")) : null;
+        const hart = grund && grund !== "already_assigned_other_discipline" ? (grund === "player_injured_unavailable" && eintrag.player.gesperrt ? (eintrag.player.torwache ? "am Tor von Drokon" : eintrag.player.neuzugang ? "neu verpflichtet" : eintrag.player.verweigert ? "tritt nicht an" : "gesperrt (Karte)") : (SPERRTEXT[grund] ?? "gesperrt")) : null;
         gesehen.set(id, {
           id,
           karte: eintrag.player,
@@ -1355,6 +1393,11 @@ export default function EinsatzlisteModern(props: Props) {
         })}
       </div>
     ) : null;
+  /** Vorschlag je freiem Platz der gezeigten Disziplin: jeder Spieler höchstens einmal. */
+  const vorschlaege = vorschlaegeJePlatz(
+    slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).map((s) => ({ key: s.key, kandidaten: kandidatenFuer(s.key) })),
+    (id) => pausenGruende.has(id),
+  );
   const platzKarte = (slot: (typeof slots)[number]) => {
     const id = selections[slot.key] ?? "";
     const karte = id ? rosterCardByActivePlayerId.get(id) ?? null : null;
@@ -1375,7 +1418,7 @@ export default function EinsatzlisteModern(props: Props) {
           ? `Nur ${f1(urteil.abstand)} schwächer als der beste Platz, aber ${f1(urteil.ersparnis)} weniger Ausdauer.`
           : `${f1(urteil.abstand)} schwächer als der beste Platz.`
       : "";
-    const bester = !id ? kandidatenFuer(slot.key)[0] ?? null : null;
+    const bester = !id ? vorschlaege.get(slot.key) ?? null : null;
     const ist = platzWahl?.key === slot.key;
     const istSpieler = id !== "" && spielerWahl === id;
     // Klick auf die Karte: der Spieler wird nur angesehen; der leere Platz nimmt den gewählten Spieler oder wird selbst gewählt.
@@ -1453,7 +1496,7 @@ export default function EinsatzlisteModern(props: Props) {
           }
         }}
       >
-        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} neuzugang={Boolean(karte?.neuzugang)} verweigert={Boolean(karte?.verweigert)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
+        {id !== "" && verletzte.has(id) ? <AusfallZeichen gesperrt={Boolean(karte?.gesperrt)} neuzugang={Boolean(karte?.neuzugang)} verweigert={Boolean(karte?.verweigert)} torwache={Boolean(karte?.torwache)} klasse="elm-aus--slot" testid={`elm-ausfall-${slot.key}`} hinweis={verletztHinweis(gs, id)} /> : null}
         <span
           className="elm-slot__ro"
           role="button"
@@ -1604,7 +1647,7 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={`Beste Besetzung: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
+                data-bc-tip={`Vorschlag: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAssignPlayer(slot.key, bester.id);
@@ -1667,7 +1710,7 @@ export default function EinsatzlisteModern(props: Props) {
     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
     return (
-      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · gleicher Platz wie dein ${slotName(slot.key)}`}>
+      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · ${paarSeiten[seite] ? "dein Gegner im Duell (Bester gegen Besten) für" : "gleicher Platz wie dein"} ${slotName(slot.key)}`}>
         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
         <SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" />
         <span className="elm-geist__txt">
@@ -1687,8 +1730,7 @@ export default function EinsatzlisteModern(props: Props) {
       render: (z) => (
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
-          <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
-          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} verweigert={Boolean(z.karte.verweigert)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
+          {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} verweigert={Boolean(z.karte.verweigert)} torwache={Boolean(z.karte.torwache)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
     },
@@ -1719,6 +1761,7 @@ export default function EinsatzlisteModern(props: Props) {
               ) : null;
             })()}
             {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" /><span className="elm-kl__t">{z.karte.className}</span></span> : null}
+            <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
             {platzWahl && kannBedienen && !z.sperre && z.platz !== platzWahl.key && kannSpielen(z.id, platzWahl.key) ? (
               // Kein <button>: die Kaderzeile ist selbst einer.
               <span
@@ -2249,7 +2292,7 @@ export default function EinsatzlisteModern(props: Props) {
 
   /* ---- Kontext: Gegner ---- */
   const duellSlots = slotsJeSeite[seite];
-  const gegnerSeite = gegner.status === "geschaetzt" ? gegner.seiten[seite] ?? null : null;
+  const gegnerSeite = gegnerGepaart.status === "geschaetzt" ? gegnerGepaart.seiten[seite] ?? null : null;
   const gruppeEintrag = spieltagsGegner?.find((eintrag) => eintrag.disciplineSide === seite) ?? null;
   const rivalen = (dSeite?.disciplineId ? context.teamPowerWindows?.[dSeite.disciplineId]?.top8Rivals : null) ?? [];
   const formMoralTab = (() => {
@@ -2394,7 +2437,8 @@ export default function EinsatzlisteModern(props: Props) {
           eigenWert: eigenId ? eignung(eigenId, seite) : null,
         };
       })}
-      gegner={gegner}
+      gegner={gegnerGepaart}
+      bestenPaarung={paarSeiten[seite]}
       gruppe={gruppeEintrag}
       rivalen={rivalen.map((r) => ({ teamId: r.teamId, teamName: r.teamName, rank: r.rank }))}
       onOpenPlayer={(playerId, activePlayerId) => onOpenPlayer(playerId, activePlayerId)}

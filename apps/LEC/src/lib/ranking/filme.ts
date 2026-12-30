@@ -212,13 +212,18 @@ async function bilderAktualisieren(prisma: PrismaClient, jetzt: Date, k: { tmdb:
   const tippIds = (((await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined)?.tipps ?? []).map((t) => ({ id: t.imdb, typ: t.typ, g: true }));
   const offen = [...tippIds, ...(await alleFilme(prisma)).sort((a, b) => Number(istGesehen(a)) - Number(istGesehen(b))).map((f) => ({ id: f.id, typ: f.typ, g: false }))].filter((f, i, l) => !(f.id in bilder) && l.findIndex((x) => x.id === f.id) === i);
   let n = 0;
+  let fehlerFolge = 0;
   for (const f of offen.slice(0, max)) {
+    /* Schlüssel falsch, Limit oder Netz weg: nach 5 Fehlern in Folge aufgeben, statt 1000-mal vergeblich zu fragen (der Lauf blockierte sonst „Neu holen“ minutenlang) */
+    if (fehlerFolge >= 5) break;
     try {
       const fd = (await json(`https://api.themoviedb.org/3/find/${f.id}?external_source=imdb_id${z.q}`, z.h)) as { movie_results?: { poster_path?: string | null }[]; tv_results?: { poster_path?: string | null }[] };
       const l = f.typ === "s" ? [...(fd.tv_results ?? []), ...(fd.movie_results ?? [])] : [...(fd.movie_results ?? []), ...(fd.tv_results ?? [])];
       bilder[f.id] = l.find((x) => x.poster_path)?.poster_path ?? "";
       n++;
+      fehlerFolge = 0;
     } catch (e) {
+      fehlerFolge++;
       merke(e); /* nächster Lauf */
     }
     if (n > 0 && n % 100 === 0) await setDoc(prisma, BILDER_PFAD, { stand: jetzt.toISOString(), bilder } as unknown as JsonObject);
@@ -460,10 +465,10 @@ export async function filmeJob(prisma: PrismaClient, jetzt = new Date()): Promis
 let letzterBilderVersuch = 0;
 export async function bilderErstholung(prisma: PrismaClient, jetzt = new Date()): Promise<void> {
   if (laeuft || !schluessel().tmdb || jetzt.getTime() - letzterBilderVersuch < 10 * 60 * 1000) return;
+  letzterBilderVersuch = jetzt.getTime(); /* auch wenn nichts fehlt: die Seite fragt alle paar Sekunden, die Prüfung liest sonst jedes Mal Datei und Datenbank */
   const bilder = (((await getDoc(prisma, BILDER_PFAD))?.data ?? {}) as Partial<BilderCache>).bilder ?? {};
   const tipps = ((await getDoc(prisma, TIPPS_PFAD))?.data as { tipps?: FilmTipp[] } | undefined)?.tipps ?? [];
   const fehlt = [...tipps.map((t) => t.imdb), ...(await alleFilme(prisma)).map((f) => f.id)].some((id) => !(id in bilder)) || tipps.some((t) => !t.ol);
   if (!fehlt) return;
-  letzterBilderVersuch = jetzt.getTime();
   filmeStarten(prisma, jetzt, false, 1000);
 }

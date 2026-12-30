@@ -8,11 +8,12 @@
 import { ABSCHIED_TEIL, KARRIERE_ALTER_VERDECKT } from "@/lib/alter/abschiedssaison-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import type { GameState, Player, PlayerGeneratorAttributeName } from "@/lib/data/olyDataTypes";
-import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
+import { alterVonSpieler, lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { entwicklungAlterNeu6Fuer, entwicklungAlterStufeFuer } from "@/lib/resolve/entwicklung-regel";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
 import { freundschaftsEinsatz } from "@/lib/klub/klub-spiel";
 import { entfaltungEinsatzFuer } from "@/lib/resolve/entfaltung-einsatz";
+import { ohneVerletzungsAbzug } from "@/lib/verletzung/verletzungs-abzug";
 import { wachstumsBremseAktivFuer } from "@/lib/resolve/wachstums-bremse";
 import { WACHSTUMS_QUELLEN } from "@/lib/training/wachstums-kurve";
 import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/player-potential-ceiling-service";
@@ -75,7 +76,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
   }
   const record = resolvePlayerPotentialRecordForProgression({ gameState, player });
   // ATTRIBUT-SKALA (21.12.): der Gesamtwert aus den (gestreckten) Attributen wird auf die alte Skala zurueckgerechnet, auf der das Potenzial steht; die Netto-Punkte der Zwoelf wachsen mit dem Faktor.
-  const gesamtwert = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(start));
+  const gesamtwert = gesamtwertAufAlteSkala(gameState, gesamtwertAusAttributen(ohneVerletzungsAbzug(start, player)));
   const faktor = attributSkalaFaktorFuer(gameState);
   const potenzial = typeof record?.hiddenPotentialScore === "number" ? record.hiddenPotentialScore : gesamtwert;
   const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";
@@ -87,6 +88,7 @@ export function alterSaisonFuer(gameState: GameState, player: Player): AlterSais
     abbauStart: lb.abbauStart,
     karriereEnde,
     tempo: lb.abbauTempo,
+    volkVersatz: volkWerteFuer(gameState, player.id).start,
     gesamtwert,
     streuung: altersAbbauStreuung(altersZufall(player.id, gameState.season.id, "abbau")),
     stufe,

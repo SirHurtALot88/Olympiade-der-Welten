@@ -2,6 +2,7 @@
  * KI-MERKLISTE, LESESEITE (21.11.): alles, was Anzeige und Postfach brauchen, ohne die Kaderplanung zu laden
  * (`lib/ai/ki-merkliste.ts` rechnet und haengt an `organic-squad`; diese Datei ist leicht und darf in Client-Bundles).
  */
+import { karriereVerletzungEintrag } from "@/lib/alter/karriere-aus-lesen";
 import type { GameState, KiMerklisteEintrag, KiMerklisteStufe } from "@/lib/data/olyDataTypes";
 
 /**
@@ -51,9 +52,11 @@ export function kiMerklisteSpielerIds(gameState: Pick<GameState, "seasonState">,
 
 /** Welche KI-Teams haben diesen Spieler auf der Liste? Hoechste Stufe zuerst, dann Team-Kennung. */
 export function kiInteresseAnSpieler(
-  gameState: Pick<GameState, "seasonState">,
+  gameState: Pick<GameState, "seasonState"> & Partial<Pick<GameState, "season">>,
   playerId: string,
 ): Array<{ teamId: string; eintrag: KiMerklisteEintrag }> {
+  // Karriereende durch Verletzung: niemand hat mehr Interesse.
+  if (karriereVerletzungEintrag(gameState as GameState, playerId)) return [];
   const treffer = new Map<string, { teamId: string; eintrag: KiMerklisteEintrag }>();
   const mitNeuerListe = new Set<string>();
   for (const zeile of gameState.seasonState.transferWishlist ?? []) {

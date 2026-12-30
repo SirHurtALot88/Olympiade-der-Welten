@@ -18,6 +18,7 @@ import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels
 import { BLICK_LABEL, SPONSOR_LOS_CHANCEN, STERNE_LISTE, STUFE_LABEL, losLabel } from "@/lib/sponsors/sponsor-sterne-modell";
 import { ART_LABEL, treueText, type SterneAngebotKarte, type SterneUebersicht } from "@/lib/sponsors/sponsor-sterne-uebersicht";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
+import { SPONSOR_TYP_LABEL } from "@/lib/sponsors/sponsor-typen-modell";
 import { FORM_LABEL } from "@/lib/sponsors/sponsor-vertragsform-modell";
 import { baueTvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 import { truheStattGeldMoeglich } from "@/lib/sponsors/sponsor-topf-termine";
@@ -302,7 +303,7 @@ function AngebotKarte({
             <SterneZeile n={p.sterne} /> {u.sterneTabelle[p.sterne - 1]?.label}
             {p.form ? (
               <span className={`st-form ${p.form}`} data-testid="st-form">
-                {FORM_LABEL[p.form]}
+                {p.typ ? SPONSOR_TYP_LABEL[p.typ] : FORM_LABEL[p.form]}
               </span>
             ) : null}
             <span className="st-slot">{p.los ? losLabel(p.sterne, u.ruf.stufe) : STUFE_LABEL[p.stufe]}</span>
@@ -831,7 +832,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                   ≈ +{zahlDe(farbErwartungVon(u, profil?.hausfarbe), 1)}
                   <small>C</small>
                 </b>
-                <span>{v ? `${v.farben.map((f) => f.toUpperCase()).join(" + ")}, nach Farbpunkten` : "nach Farbpunkten"}</span>
+                <span>{v ? `${v.farben.map((f) => f.toUpperCase()).join(" + ")}, ` : ""}Schätzung nach eurer Farbstärke</span>
               </div>
             </div>
           ) : (
@@ -1009,7 +1010,7 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
                           ["Leistung", (s) => s.leistung],
                           ["Prämie", (s) => s.praemie],
                         ] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
-                    ["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${u.vertragsformen ? zahlDe(s.ziel, 1) : s.ziel} C` : "kein Ziel")],
+                    ...(u.sponsorTypen ? [] : ([["Ziel-Bonus bis", (s) => (s.ziel > 0 ? `${u.vertragsformen ? zahlDe(s.ziel, 1) : s.ziel} C` : "kein Ziel")]] as Array<[string, (s: SterneUebersicht["sterneTabelle"][number]) => string]>)),
                     ["Laufzeit", (s) => s.laufzeit],
                     ["Treue 2. / 3. Jahr", (s) => s.treue],
                     ["Termine je Saison", (s) => String(s.termine)],
@@ -1027,7 +1028,11 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
               </tbody>
             </table>
             <p className="st-hinweis">
-              {u.vertragsformen
+              {u.sponsorTypen
+                ? "Sicher zahlt alles fest (untere Ligahälfte: Förderer mit kleinem Entwicklungsziel). Der Werbepartner zahlt nach deinen drei besten Werbegesichtern. Der Zielsponsor zahlt weniger fest und dafür einen Bonus für sein Ziel. Die Sterne ändern das Geld nur wenig."
+                : u.sponsorMix
+                ? "Vom Sponsorengeld sind rund 60 % Sockel für alle Klubs deiner Liga, rund 30 % hängen am Marketing-Wert (Beliebtheit) und rund 10 % am Sponsorziel. Sicher bindet weniger ans Ziel, Risiko mehr. Mehr Sterne: schwereres Ziel und etwas mehr Geld."
+                : u.vertragsformen
                 ? "Mehr Sterne: mehr Geld und ein schwereres Ziel. Sicher, Ausgewogen oder Risiko sagt, wie viel davon fest ist. Die Bonus-Zeile zeigt „Ausgewogen“."
                 : u.ohneRang
                 ? "Jeder Vertrag ist ein Sockel-Vertrag, Platzgeld und Prämien nach Rang gibt es nicht mehr. Sterne verteilen den Liga-Topf nur um: die Summe der Liga bleibt gleich."
@@ -1162,10 +1167,10 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <section className="st-karte st-ziel">
         <header>
           <h2>Sponsorziel{v ? ` von ${v.markeName}` : ""}</h2>
-          <span className="st-gk">anteilig, kein Abzug bei Verfehlen</span>
+          {v ? null : <span className="st-gk">anteilig, kein Abzug bei Verfehlen</span>}
         </header>
         <div className="st-inh">
-          <p className="st-aufgabe">{v ? (v.profil ? "Kein Ziel: eine lokale Marke stellt keine Auflagen." : "Dieser Vertrag stammt aus der Topf-Saison und hat kein Sterne-Ziel.") : "Noch kein Vertrag."}</p>
+          <p className="st-aufgabe">{v ? (v.profil ? (v.profil.sterne === 1 ? "Kein Ziel: eine lokale Marke stellt keine Auflagen." : "Kein Ziel: dieser Vertrag stellt keine Auflagen.") : "Dieser Vertrag stammt aus der Topf-Saison und hat kein Sterne-Ziel.") : "Noch kein Vertrag."}</p>
         </div>
       </section>
     );
@@ -1386,7 +1391,7 @@ function HochrechnungKarte({ u, props }: { u: SterneUebersicht; props: Sponsoren
             </div>
             <div>
               <span>
-                Farb-Partner<small>Prognose · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
+                Farb-Partner<small>Stand heute · {u.vertrag?.farben.map((f) => f.toUpperCase()).join(" + ")}</small>
               </span>
               <b className="bc-t plus">+{zahlDe(h.farbe, 1)} C</b>
             </div>
@@ -1493,8 +1498,8 @@ function SaisonAnsicht(props: SponsorenSterneProps & { onAngebote: () => void })
                   </i>
                 </span>
                 <span className="re">
-                  <b className="bc-t">{C(f.betrag)}</b>
-                  <small>Topf {zahlDe(f.topf, 0)} C</small>
+                  <b className="bc-t">{f.geschaetzt ? "≈ " : ""}{C(f.betrag)}</b>
+                  <small>{f.geschaetzt ? "geschätzt · " : ""}Topf {zahlDe(f.topf, 0)} C</small>
                 </span>
               </div>
             ))}

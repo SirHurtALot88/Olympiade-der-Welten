@@ -350,6 +350,9 @@ export interface SortimentMarket {
   dynamicVk?: number | null;
   dynamicNote?: string | null;
   staleDiscount?: number;
+  /** Tage des Ladenhüter-Abschlags; bei nie verkauften Karten seit dem Einstellen (`staleSeitEinstellen`). */
+  staleTage?: number | null;
+  staleSeitEinstellen?: boolean;
   daysSinceSale?: number | null;
   /** Nein = die 25-%-Marge ist bei realistischem Preis nicht erreichbar; der Markt gibt nicht mehr her. */
   marginReachable: boolean;
@@ -360,6 +363,9 @@ export interface SortimentMarket {
   rated: boolean;
   quality: string | null;
   how: string | null;
+  /** Zuordnung nicht eindeutig belegt (Mittelwert/v-Nummer/Rang); Ø 7 Tage laut Katalog zum Gegenprüfen des Marktwerts. */
+  unsicher?: boolean;
+  cmAvg7?: number | null;
   ekAboveMarket: boolean;
   /** Letzter Einkaufspreis je Stueck und die Marge des heutigen VK damit (Gegenstueck zu `margin` = Wiederbeschaffung zum Marktwert). */
   /** Ø EK aus den Verkäufen, der mit dem letzten EK in den Marktwert eingeht (für denselben MW auf „Heute“). */
@@ -714,6 +720,8 @@ export function buildSortimentRow(
       dynamicVk: m.dynamicVk,
       dynamicNote: m.dynamicNote,
       staleDiscount: m.staleDiscount,
+      staleTage: m.staleTage,
+      staleSeitEinstellen: m.staleSeitEinstellen,
       daysSinceSale: m.daysSinceSale,
       marginReachable: m.marginReachable,
       margin: m.marginAtMarket,
@@ -722,6 +730,8 @@ export function buildSortimentRow(
       rated: m.marketValue !== null || (m.marketRange !== null && m.status !== "im_korridor"),
       quality: m.matchQuality,
       how: m.how,
+      unsicher: a.marketQuote.unsicher === true,
+      cmAvg7: a.marketQuote.priceAvg7 ?? null,
       ekAboveMarket: m.ekAboveMarket,
       lastEk: m.lastEk,
       avgEk: m.avgEk,
@@ -904,38 +914,80 @@ function reorderFields(a: ArticleAggregate, coverMonths: number | null, unitProf
 }
 
 /** Setzt auf jede Zeile den Platz unter den AKTIVEN Artikeln (Chris, 11.11.: ausgelaufene zaehlen nicht mit). */
-function withRanks(row: SortimentRow, _i: number, all: SortimentRow[]): SortimentRow {
-  const rank = (value: number | null, get: (r: SortimentRow) => number | null, pool: SortimentRow[]): number | null => {
-    if (value === null || !(value > 0)) return null;
-    let better = 0;
+/**
+ * Ränge je Kennzahl. Früher zählte jede Zeile alle anderen Zeilen durch (10 Kennzahlen × n², bei gut 4.000 Artikeln rund 2 s der 3 s
+ * Sortiment-Rechnung, gemessen 29.12.2026). Jetzt einmal je Kennzahl sortiert und per Binärsuche gezählt: gleiche Ränge, gleiche Regel
+ * (Rang = 1 + Zahl der Zeilen mit echt größerem Wert, nur Werte > 0 bekommen einen Rang).
+ */
+type RankGet = (r: SortimentRow) => number | null;
+const RANK_KEYS: { name: string; get: RankGet }[] = [
+  ...(["30", "90", "365", "all"] as SaleWindowKey[]).flatMap((key) => [
+    { name: `qty${key}`, get: (r: SortimentRow) => r.windows[key]?.qty ?? null },
+    { name: `rev${key}`, get: (r: SortimentRow) => r.windows[key]?.revenue ?? null },
+  ]),
+  { name: "marge", get: (r) => r.market?.margin ?? null },
+  { name: "gewinnMonat", get: (r) => r.today?.perMonth ?? null },
+];
+
+interface RankPool {
+  total: number;
+  /** Je Kennzahl alle Werte (ohne null) aufsteigend sortiert. */
+  sorted: Map<string, Float64Array>;
+}
+
+function buildRankPool(all: SortimentRow[]): RankPool {
+  const pool = all.filter((r) => r.active);
+  const sorted = new Map<string, Float64Array>();
+  for (const k of RANK_KEYS) {
+    const vals: number[] = [];
     for (const r of pool) {
-      const v = get(r);
-      if (v !== null && v > value) better++;
+      const v = k.get(r);
+      if (v !== null && !Number.isNaN(v)) vals.push(v);
     }
-    return better + 1;
-  };
+    sorted.set(k.name, Float64Array.from(vals).sort());
+  }
+  return { total: pool.length, sorted };
+}
+
+/** Zahl der Werte echt größer als `value` in einer aufsteigend sortierten Liste. */
+export function countGreater(sorted: Float64Array, value: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid] <= value) lo = mid + 1;
+    else hi = mid;
+  }
+  return sorted.length - lo;
+}
+
+function withRanks(row: SortimentRow, _i: number, all: SortimentRow[]): SortimentRow {
   if (!row.active) return row;
-  const pool = rankPoolCache.get(all) ?? all.filter((r) => r.active);
+  const pool = rankPoolCache.get(all) ?? buildRankPool(all);
   rankPoolCache.set(all, pool);
+  const rank = (name: string, value: number | null): number | null => {
+    if (value === null || !(value > 0)) return null;
+    return countGreater(pool.sorted.get(name)!, value) + 1;
+  };
   const windows: NonNullable<SortimentRow["ranks"]>["windows"] = {};
   for (const key of ["30", "90", "365", "all"] as SaleWindowKey[]) {
     windows[key] = {
-      qty: rank(row.windows[key]?.qty ?? null, (r) => r.windows[key]?.qty ?? null, pool),
-      revenue: rank(row.windows[key]?.revenue ?? null, (r) => r.windows[key]?.revenue ?? null, pool),
+      qty: rank(`qty${key}`, row.windows[key]?.qty ?? null),
+      revenue: rank(`rev${key}`, row.windows[key]?.revenue ?? null),
     };
   }
   return {
     ...row,
     ranks: {
-      total: pool.length,
+      total: pool.total,
       windows,
-      marge: rank(row.market?.margin ?? null, (r) => r.market?.margin ?? null, pool),
-      gewinnMonat: rank(row.today?.perMonth ?? null, (r) => r.today?.perMonth ?? null, pool),
+      marge: rank("marge", row.market?.margin ?? null),
+      gewinnMonat: rank("gewinnMonat", row.today?.perMonth ?? null),
     },
   };
 }
 
-const rankPoolCache = new WeakMap<SortimentRow[], SortimentRow[]>();
+const rankPoolCache = new WeakMap<SortimentRow[], RankPool>();
 
 /** Deutsche Klassen-Labels: eine Tabelle in `classification.ts`. */
 export { LABELS_DE };

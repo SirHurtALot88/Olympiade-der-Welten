@@ -23,7 +23,11 @@ export interface Alternative {
   gewaehlt: boolean;
 }
 
-const MAX = 12;
+// RA-Sets haben je Karte 7 Seltenheiten x 2 Versionen = 14 Produkte; bei 12 fielen die letzten (Ultimate Rare) weg (Chris 29.12.).
+const MAX = 24;
+
+/** Cardcluster/Cardmarket nennen sie „Prismatic Ultimate Rare", Chris und eBay-Titel „Ultimate Rare" (rarityCandidates). */
+const ANZEIGE: Record<string, string> = { "Prismatic Ultimate Rare": "Ultimate Rare" };
 
 export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code: string, gewaehlt: number | null, edition: "25th" | "original" | undefined, pack: number, englisch: boolean): Alternative[] {
   const parsed = parseSetCode(code);
@@ -39,6 +43,15 @@ export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code
     // Bei mehreren (Farbvarianten) die kürzeste, einfache Bezeichnung.
     return treffer.sort((a, b) => a.length - b.length)[0];
   };
+  // Nur eine Expansion zeigen: Cardmarket führt manche Karten in zwei Expansionen (z. B. RA01: 5266 und 5404); die Liste mischte beide.
+  // Maßgeblich ist die Expansion des gewählten Produkts, sonst die, in der die Zuordnung (rarityMap) ihre Produkte hat, sonst die mit den meisten.
+  if (new Set(cands.map((c) => c.idExpansion)).size > 1) {
+    const idsInMap = new Set(karte ? Object.values(karte).flat() : []);
+    const zaehl = new Map<number, number>();
+    for (const c of cands) zaehl.set(c.idExpansion, (zaehl.get(c.idExpansion) ?? 0) + (idsInMap.has(c.idProduct) ? 1000 : 1));
+    const exp = cands.find((c) => c.idProduct === gewaehlt)?.idExpansion ?? [...zaehl.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    cands = cands.filter((c) => c.idExpansion === exp);
+  }
   const proExpansion = new Map<number, number[]>();
   for (const c of cands) proExpansion.set(c.idExpansion, [...(proExpansion.get(c.idExpansion) ?? []), c.idProduct].sort((a, b) => a - b));
   return cands.slice(0, MAX).map((c) => {
@@ -52,7 +65,7 @@ export function alternativenFuer(index: CatalogIndex, rarityMap: RarityMap, code
     return {
       idProduct: c.idProduct,
       version: gleiche.length > 1 ? gleiche.indexOf(c.idProduct) + 1 : null,
-      seltenheit: rKey ? rKey.replace(/(^|\s)(\S)/g, (_m, a: string, b: string) => a + b.toUpperCase()) : null,
+      seltenheit: rKey ? ((n) => ANZEIGE[n] ?? n)(rKey.replace(/(^|\s)(\S)/g, (_m, a: string, b: string) => a + b.toUpperCase())) : null,
       trend: p?.trend ?? null,
       avg1: p?.avg1 ?? null,
       avg7: p?.avg7 ?? null,

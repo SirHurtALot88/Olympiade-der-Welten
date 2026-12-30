@@ -98,7 +98,7 @@ export function bucheReisen(gameState: GameState, matchdayId: string): GameState
 }
 
 /** Verteilt `gesamt` Cent nach Gewichten, auf den Cent genau (größter Rest zuerst). */
-function verteile(gesamt: number, gewichte: readonly number[]): number[] {
+export function verteileCent(gesamt: number, gewichte: readonly number[]): number[] {
   const summe = gewichte.reduce((s, g) => s + g, 0);
   if (!summe) return gewichte.map(() => 0);
   const roh = gewichte.map((g) => (gesamt * g) / summe);
@@ -115,8 +115,8 @@ export function reisetopfAnteile(teamIds: readonly string[], fahrten: ReadonlyAr
   const gesamt = fahrten.reduce((s, f) => s + f.c, 0);
   const weg = ids.map((id) => fahrten.filter((f) => f.t === id).reduce((s, f) => s + f.km, 0));
   const nachWeg = Math.round(gesamt * REISE.anteilNachWeg);
-  const a = weg.some((w) => w > 0) ? verteile(nachWeg, weg) : ids.map(() => 0);
-  const b = verteile(gesamt - a.reduce((s, c) => s + c, 0), ids.map(() => 1));
+  const a = weg.some((w) => w > 0) ? verteileCent(nachWeg, weg) : ids.map(() => 0);
+  const b = verteileCent(gesamt - a.reduce((s, c) => s + c, 0), ids.map(() => 1));
   return new Map(ids.map((id, i) => [id, a[i]! + b[i]!]));
 }
 

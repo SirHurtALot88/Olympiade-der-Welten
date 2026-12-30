@@ -247,7 +247,8 @@
       let pool=bkSfxPool[name];
       if(!pool){pool=bkSfxPool[name]=[0,1,2].map(()=>{const a=new Audio("/sound/basketball/"+name);a.preload="auto";return a;});}
       const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-      frei.currentTime=0;frei.volume=bkPegel(vol??0.6);frei.play().catch(()=>{});
+      frei.currentTime=0;frei.volume=bkPegel((vol??0.6)*KL_BK); // Pegel wie die anderen Disziplinen (61-50)
+      frei.play().catch(()=>{});
     }catch(e){}
   }
   // Fable-Fund (Animations-Runde, 25.08.): Chris — "der Ton soll wirklich nur spielen,
@@ -852,7 +853,9 @@
     try{
       const eintrag=(TON_KATALOG[disziplin]||{})[ereignis];
       if(!eintrag||eintrag.loop)return; // Loop-Eintraege laufen ueber tonLoopStart/-Stop
-      if(disziplin==="takeshis-castle"){
+      if(!klDarf(disziplin,ereignis,jetztMs()/1000))return; // Haeufigkeit fuer alle Disziplinen gebremst (61-50)
+      // Zeitfahren ebenso: in den Feld-Etappen starten zwoelf Fahrer im selben Schritt, sonst klaengen zwoelf Startsignale uebereinander (uebersteuert).
+      if(disziplin==="takeshis-castle"||disziplin==="time-trial"){
         const jetzt=jetztMs()/1000; // A0.2: jetztMs() statt performance.now()/Date.now() direkt, s.o.
         const key=disziplin+"|"+ereignis;
         if(jetzt-(tonSfxLetzte[key]??-Infinity)<TON_DROSSEL_S)return;
@@ -880,7 +883,7 @@
         if(hoch)tonLoopDuck(eintrag.duck??1.6);
         return;
       }
-      if(typeof eintrag.synth==="function")eintrag.synth(vol??0.6);
+      if(typeof eintrag.synth==="function")eintrag.synth((vol??0.6)*KL_SYNTH); // nach Lautheit auf die Aufnahmen angeglichen (61-50)
     }catch(e){}
   }
   const tonVarZaehler={}; // GRUNDSTOCK: Reihum-Zaehler je Disziplin|Ereignis fuer Datei-Varianten (reine Anzeige)
@@ -934,13 +937,11 @@
       if(t&&!t.disabled)sfx("ui","klick",0.25);
     }catch(e){}
   }
-  // Hoellenschlund-Ambiente: Flagge + Start/Stop wie staffelPublikumAn (reset() setzt sie zurueck).
+  // Hoellenschlund-Ambiente: seit der Zeitfahr-Klangkulisse (64-10) blendet DIE die Umgebung je Gebiet weich ein und aus
+  // (auch Lava) und haelt bei Pause an; hier startet deshalb keine zweite Schleife mehr. zfAmbienteAn bleibt fuer 61-05.
   let zfAmbienteAn=false;
   function zfAmbienteTon(an){
-    try{
-      if(an&&!zfAmbienteAn){ tonLoopStart("hoellenschlund"); zfAmbienteAn=true; }
-      else if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; }
-    }catch(e){}
+    try{ if(!an&&zfAmbienteAn){ tonLoopStop(); zfAmbienteAn=false; } }catch(e){}
   }
 
   // KULISSEN-STAND (Opus-Review-Notiz, 03.11.): kulisseZeichnen() wird bisher per Hand in

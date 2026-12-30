@@ -54,7 +54,7 @@ function ausbauAnteil(team: SchattenTeam): number {
  * Ein Klub, eine Saison: erst Unterhalt (was er nicht bezahlen kann, wird stillgelegt), dann bauen aus `jahresAnteil` des Baugelds.
  * `saison` ist die eben abgeschlossene Saison.
  */
-export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenBremseModus | undefined, saisonLuecke: number | null = null): SchattenTeam {
+export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenBremseModus | undefined, saisonLuecke: number | null = null, nurVolleKasse = false): SchattenTeam {
   let stufe = Math.min(AUSBAU_STUFEN.length, team.ausbau ?? 0);
   let kasse = team.kasse;
   while (stufe > 0 && ausbauUnterhalt(stufe) > Math.max(0, kasse)) stufe -= 1;
@@ -79,6 +79,8 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
       auslaufendeGehaelter: team.spieler.filter((v) => v.e <= saison + 1).reduce((a, v) => a + v.g, 0),
       kaufziele: false,
     });
+  // STARS_HALTEN: gebaut wird nur, was ueber einem ganzen Jahresgehalt in der Kasse liegt.
+  if (nurVolleKasse) rest = Math.min(rest, Math.max(0, kasse - gehaelter));
   let gebaut = 0;
   while (stufe < AUSBAU_STUFEN.length && AUSBAU_STUFEN[stufe]!.kosten <= rest) {
     rest -= AUSBAU_STUFEN[stufe]!.kosten;
@@ -91,8 +93,8 @@ export function ausbauJahr(team: SchattenTeam, saison: number, bremse: SchattenB
 }
 
 /** Die ganze Welt nach dem Jahresabschluss `saison`; die Kontinent-Zeilen des Verlaufs ziehen Kasse und Vermoegen mit. */
-export function auslandAusbauJahr(welt: SchattenWeltDaten, saison: number, bremse: SchattenBremseModus | undefined, luecken: ReadonlyMap<string, number> | null = null): SchattenWeltDaten {
-  const teams = welt.teams.map((t) => ausbauJahr(t, saison, bremse, luecken ? luecken.get(t.id) ?? 0 : null));
+export function auslandAusbauJahr(welt: SchattenWeltDaten, saison: number, bremse: SchattenBremseModus | undefined, luecken: ReadonlyMap<string, number> | null = null, nurVolleKasse = false): SchattenWeltDaten {
+  const teams = welt.teams.map((t) => ausbauJahr(t, saison, bremse, luecken ? luecken.get(t.id) ?? 0 : null, nurVolleKasse));
   const ausgegeben = new Map<string, number>();
   teams.forEach((t, i) => ausgegeben.set(t.k, (ausgegeben.get(t.k) ?? 0) + welt.teams[i]!.kasse - t.kasse));
   const verlauf = welt.verlauf.map((z) => {

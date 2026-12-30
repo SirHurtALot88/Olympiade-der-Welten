@@ -285,7 +285,7 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
       <span className="dn">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {icon ? <img src={icon} alt="" /> : null}
-        Endstand{p.dauer ? ` · ${p.dauer} gespielt` : ""}
+        Endstand{p.dauer ? (p.disc === "fechten" ? ` · Kampfzeit ${p.dauer}` : ` · ${p.dauer} gespielt`) : ""}
       </span>
       <b>{p.discName}</b>
       {p.formatText ? <small>{p.formatText}</small> : null}
@@ -934,9 +934,9 @@ function TafelDiesesSpiel({ p, stern }: { p: ArenaSpielendeProps; stern: string 
         {/* Manche Disziplinen führen keine Spieldauer (z. B. Basketball mit Vierteluhr): dann keine leere Kachel. */}
         {p.dauer ? (
           <div>
-            <small>Dauer</small>
+            <small>{p.disc === "fechten" ? "Kampfzeit" : "Dauer"}</small>
             <b>{p.dauer}</b>
-            <em>gespielt</em>
+            <em>{p.disc === "fechten" ? "gefochten" : "gespielt"}</em>
           </div>
         ) : null}
         <div>

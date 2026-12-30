@@ -59,6 +59,7 @@ export function WachstumsRechnungInhalt({ rechnung: r, trainingGrund }: { rechnu
         grund={`${potenzialGrund(r.staerke, r.potenzialWert, r.potenzialHeute)}${Math.abs(r.potenzial - r.potenzialHeute) >= 0.03 ? ` (heute ×${zahl(r.potenzialHeute, 2)})` : ""}`}
         klasse="wr-faktor"
       />
+      {(r.ansehen ?? 1) > 1.0005 ? <Zeile op="×" name="Liga-Ansehen" wert={`×${zahl(r.ansehen!, 2)}`} grund="bessere Ausbildung, seit unsere Ligen mehr gelten" klasse="wr-faktor" /> : null}
       {Math.abs(r.grenze) >= 0.05 ? <Zeile op={r.grenze < 0 ? "−" : "+"} name="Tempo- und Obergrenze" wert={zahl(Math.abs(r.grenze))} grund="mehr geht in einer Saison nicht" klasse="wr-abzug" /> : null}
       {r.abbau >= 0.05 ? <Zeile op="−" name="Abbau" wert={zahl(r.abbau)} grund="Alter und allgemeiner Abbau" klasse="wr-abzug" /> : null}
       {r.sonstiges !== 0 ? <Zeile op={r.sonstiges < 0 ? "−" : "+"} name="Sonstiges" wert={zahl(Math.abs(r.sonstiges))} /> : null}

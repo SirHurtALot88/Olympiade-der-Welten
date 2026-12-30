@@ -11,6 +11,7 @@
  *
  * Brief und Meldung laufen ueber das Ereignisbuch (vorhandenes Postfach). `nachtrag`: sie belegen keinen Platz im Brief-Takt.
  */
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { ABSCHIED_TEIL, ABSCHIED_ZAHLEN, ansageBekannt, klubHeute } from "@/lib/alter/abschiedssaison-kern";
 import { lebenslaufFuerSpieler, lebenslaufAlter } from "@/lib/alter/lebenslauf";
 import { KARRIERE_TEIL, VORZEICHEN_NR, istVorzeichenWahl, vorzeichenDerSaison, type VorzeichenWahl } from "@/lib/alter/karriere-vorzeichen-lesen";
@@ -93,7 +94,7 @@ function nachWichtigkeit(gameState: GameState, teamId: string, spieler: readonly
 const aufzaehlung = (namen: string[]) => (namen.length < 2 ? namen.join("") : `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}`);
 
 /** Gemeinsamer Rahmen der Meldungen ohne Wahl. */
-function bericht(input: {
+export function karriereBericht(input: {
   id: string;
   teamId: string;
   spielerId: string | null;
@@ -123,7 +124,7 @@ function sammelMeldung(input: { teamId: string; spieler: readonly KaderSpieler[]
   const { teamId, spieler, seasonId, spieltag, matchdayId } = input;
   const namen = aufzaehlung(spieler.map((s) => s.name));
   const einer = spieler.length === 1;
-  return bericht({
+  return karriereBericht({
     id: `${seasonId}:${teamId}:${VORZEICHEN_NR}:sammel`,
     teamId,
     spielerId: einer ? spieler[0]!.id : null,
@@ -197,7 +198,7 @@ function verteileVorzeichen(gameState: GameState, kontext: MenschenKontext): Gam
       const lauf = lebenslaufFuerSpieler(gameState, id);
       return lauf ? lebenslaufAlter(lauf, saisonNummer) : 0;
     };
-    const aeltere = nachWichtigkeit(gameState, team.teamId, kader(gameState, team.teamId).filter((s) => alterVon(s.id) >= VORZEICHEN_ZAHLEN.abAlter));
+    const aeltere = nachWichtigkeit(gameState, team.teamId, kader(gameState, team.teamId).filter((s) => alterVon(s.id) >= VORZEICHEN_ZAHLEN.abAlter && !istSportinvalide(gameState, s.id)));
     const weitere = aeltere.slice(VORZEICHEN_ZAHLEN.einzelBriefe);
     for (const { id, name, player } of aeltere.slice(0, VORZEICHEN_ZAHLEN.einzelBriefe)) {
       const alter = alterVon(id);
@@ -292,7 +293,9 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
   const spieltag = Math.min(buch.spieltag + 1, gameState.season.matchdayIds?.length || buch.spieltag + 1);
   // ABSCHIEDSSAISON: nur wer es seinem Klub sagt. Wer mit Vorzeichen wortlos geht, schweigt, und so tun auch ein paar, die bleiben.
   const abschied = menschenTeilAktiv(gameState, ABSCHIED_TEIL);
-  const enden = new Set(buch.entscheidungen.filter((e) => e.ende && ansageBekannt(gameState, e, klubHeute(gameState, e))).map((e) => e.playerId));
+  // Karriereenden durch Verletzung haben ihren eigenen Brief (`karriere-aus-meldungen.ts`).
+  const verletzt = new Set(buch.entscheidungen.filter((e) => e.verletzung).map((e) => e.playerId));
+  const enden = new Set(buch.entscheidungen.filter((e) => e.ende && !e.verletzung && ansageBekannt(gameState, e, klubHeute(gameState, e))).map((e) => e.playerId));
   const wortlos = new Set(buch.entscheidungen.filter((e) => e.ende && e.ansage === "still").map((e) => e.playerId));
   const schweigt = (id: string) => abschied && (wortlos.has(id) || saat(`${seasonId}|${id}|schweigt`) % 100 < ABSCHIED_ZAHLEN.schweigtTrotzdem * 100);
   let stand = gameState;
@@ -300,7 +303,7 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
     if (antwortRechtVon(gameState, team) === "ki") continue;
     const id = `${seasonId}:${team.teamId}:${VORZEICHEN_NR}:mitte`;
     if (ereignisEintraege(stand).some((e) => e.id === id)) continue;
-    const spieler = kader(stand, team.teamId).sort((a, b) => a.name.localeCompare(b.name));
+    const spieler = kader(stand, team.teamId).filter((p) => !verletzt.has(p.id)).sort((a, b) => a.name.localeCompare(b.name));
     const gemeldet = new Set(vorzeichenDerSaison(stand).map((v) => v.playerId));
     const gehen = spieler.filter((p) => enden.has(p.id));
     const offen = spieler.filter((p) => !enden.has(p.id) && gemeldet.has(p.id));
@@ -320,7 +323,7 @@ export function meldeKarriereEntscheidungen(gameState: GameState): GameState {
     if (sprecher.length) text.push(`${gesicht.name}: ${zitat(gesicht.player, art, `${seasonId}|${gesicht.id}|zitat`)}`);
     stand = mitEreignisBuch(stand, [
       ...ereignisEintraege(stand),
-      bericht({
+      karriereBericht({
         id,
         teamId: team.teamId,
         spielerId: gesicht.id,
@@ -364,7 +367,7 @@ export function meldeAbschiedNachWechsel(gameState: GameState): GameState {
     if (!name || ereignisEintraege(stand).some((x) => x.id === id)) continue;
     stand = mitEreignisBuch(stand, [
       ...ereignisEintraege(stand),
-      bericht({
+      karriereBericht({
         id,
         teamId,
         spielerId: e.playerId,

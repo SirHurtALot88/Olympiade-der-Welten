@@ -316,6 +316,8 @@
   // drei Runden/Gaenge/Partien plus Zwischenstand-Pausen) richten sich nach der Warteschlange, sonst fehlte der Rest in u.summe.
   function buehneLaufGrenze(bd){
     const art=BUEHNE_ART[bd]; if(!art)return 120;
+    // BREAKING TAG-TEAM (29.12.): ein Zug je Phase mit Pausen (43-01) -- ohne die laengere Grenze fehlte der Rest in u.summe.
+    if(bd==="breaking"&&ttBauteAktiv&&buehneQueue.length)return Math.max(120,ttTaktDauer()*1.1);
     // FECHTEN auf der Iso-Planke (22.12.): laengerer Enthuellungstakt, sonst fehlte der Rest in u.summe.
     if(bd==="fechten"&&fechtPlankeTaktAktiv()&&buehneQueue.length)return Math.max(120,fechtPlankeDauer()*1.1);
     // DAUER (01.12.): Tafel-Pausen des Tag-Teams und die zweite Kette des Gauntlets zaehlen mit.

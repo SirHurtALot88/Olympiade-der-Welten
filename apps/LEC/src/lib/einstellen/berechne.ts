@@ -107,7 +107,7 @@ export async function berechneKarten(karten: KarteIn[]) {
     const name = (nurEnglisch && fotoName && fotoName !== namen?.en ? fotoName : katalogName) || fotoName || "";
     if (!name) hinweise.push("Kartenname unbekannt: bitte vom Foto übernehmen.");
     const norm = (x: string) => x.toLowerCase().replace(/[^a-zäöüß0-9]/g, "");
-    if (fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
+    if (!nurEnglisch && fotoName && katalogName && norm(fotoName) !== norm(katalogName) && !norm(katalogName).includes(norm(fotoName)) && !norm(fotoName).includes(norm(katalogName)))
       hinweise.push(`Der Name auf dem Foto („${fotoName}“) ist ein ganz anderer als der Katalogname zum Code („${katalogName}“): Code vermutlich falsch gelesen, bitte prüfen. Übernommen ist der Katalogname.`);
     if (!englisch && namen && !namen.de && namen.en) hinweise.push(`Kein deutscher Name im Katalog (nur „${namen.en}“): bitte den deutschen Namen vom Foto eintragen. Einstellen ist bis dahin gesperrt.`);
     const titel = baueTitel({ code, name: name || "<Name>", seltenheit: seltenheitName ?? "<Seltenheit>", zustand, auflage: auflageVon(k.auflage), pack });
@@ -154,7 +154,8 @@ export async function berechneKarten(karten: KarteIn[]) {
     }
     const lecAktiv = (a: (typeof gleicheSeltenheit)[number]) => a.active && !a.hidden && !a.ebayEndedAt && a.stock > 0;
     // Maßstab ist eBay selbst: ein Artikel gilt nur als vorhanden, wenn seine eBay-Nummer in der Liste der aktiven Angebote steht.
-    const ebayAktiv = (a: (typeof gleicheSeltenheit)[number]) => (aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : lecAktiv(a));
+    // Andere Packgröße (Einzelkarte gegen 3er-Pack) ist ein anderer Artikel: kein „schon da“, nur der Hinweis (Chris 29.12.).
+    const ebayAktiv = (a: (typeof gleicheSeltenheit)[number]) => packCountOf(a.nameRaw) === Math.max(1, pack) && (aktivIds ? !!a.ebayItemId && aktivIds.has(a.ebayItemId) : lecAktiv(a));
     const grund = (a: (typeof gleicheSeltenheit)[number]) =>
       ebayAktiv(a) ? (aktivIds ? "bei eBay aktiv" : "in LEC aktiv (eBay-Liste nicht abrufbar)") : a.delistMarkedAt ? "bei eBay nicht aktiv, zum Auslisten markiert" : a.hidden ? "bei eBay nicht aktiv, ausgeblendet" : a.ebayEndedAt ? "bei eBay beendet" : "bei eBay nicht aktiv";
     const schonDa = gleicheSeltenheit.map((a) => {

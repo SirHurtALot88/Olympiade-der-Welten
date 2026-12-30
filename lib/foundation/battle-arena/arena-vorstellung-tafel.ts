@@ -8,6 +8,8 @@ import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } fr
 import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/battle-arena/arena-wert-aufschluesselung";
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
+import { eignungImSlot, rundeEignung, VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/lineups/slot-eignung";
+import { duellPaarungGilt, duellReihenfolge } from "@/lib/lineups/duell-paarung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -61,11 +63,11 @@ import { istPlayoffSpieltagId } from "@/lib/season/playoff-spielstand";
  * NUR ANZEIGE. Nichts davon fliesst in Resolve, KI oder Motor.
  */
 
-/** Football-Sonderfall des Motors (`FOOTBALL_SLOT_AUFSCHLAG_SKALA` in battle-mode.engine.js); Drift-Test im Testfile. */
-export const VORSTELLUNG_FOOTBALL_SLOT_SKALA = 0.35;
 
 /** Feldarten, fuer die die Vorstellung einen kleinen Feldplan je Slot zeichnet (Feldspiele). */
 export const VORSTELLUNG_FELDPLAN_ARTEN: readonly FeldArt[] = ["halbfeld", "eis", "football"];
+
+export { eignungImSlot, VORSTELLUNG_FOOTBALL_SLOT_SKALA };
 
 export type VorstellungFeldplan = {
   feld: FeldArt;
@@ -110,6 +112,8 @@ export type VorstellungZelle = {
   eignung: number | null;
   /** Gegner im Spannen-Spiel: statt `eignung`/`roh`/`slotBonus` nur die Scouting-Spanne der Disziplin (wie im Profil). */
   eignungSpanne?: { von: number; bis: number } | null;
+  /** Nur in den Einzelduellen "Bester gegen Besten": die eigene Rolle des Spielers, weil die Zeile nicht mehr der Slot ist. */
+  rolle?: string | null;
   /** Nur eigenes Team: */
   captain: boolean;
   /** Der Kapitäns-Bonus als Text („+30 %“, `kapitaenBonusText`); `null` ohne Captain oder ohne feste Regel. Nie der Rechenwert je Disziplin. */
@@ -200,6 +204,8 @@ export type VorstellungTafel = {
   zeilenName: string;
   /** Hinweis fuer den Fuss, wenn die Zeile mehr als "Slot" bedeutet (Slot i gegen Slot i). */
   zeilenHinweis: string | null;
+  /** `true`: die Zeilen sind nach Staerke gepaart ("Bester gegen Besten"), nicht nach Slot. */
+  nachStaerke: boolean;
   slots: VorstellungSlot[];
   /** Eigenes Team zuerst (Reihenfolge von `baueVorraumTeams`). */
   teams: VorstellungTeam[];
@@ -292,41 +298,6 @@ export function vorstellungZeilenName(disciplineId: string): { name: string; hin
     default:
       return { name: "Slot", hinweis: null };
   }
-}
-
-function rundeEignung(wert: number | null): number | null {
-  return wert == null || !Number.isFinite(wert) ? null : Math.round(wert);
-}
-
-/** Gewichteter Schnitt im Grundprofil der Disziplin -- nur Rueckfall, wenn `disciplineRatings` den Wert nicht traegt (wie `gewichtet()` im Motor). */
-function grundSchnitt(role: MatchdaySlotRoleDefinition | null, stats: PlayerAttributeSheetStats | null | undefined): number | null {
-  const profil = role?.baseWeightProfile;
-  if (!profil || !stats) return null;
-  let summe = 0;
-  let gewicht = 0;
-  for (const [attribut, g] of Object.entries(profil)) {
-    const wert = (stats as Record<string, number | null | undefined>)[attribut];
-    if (!g || g <= 0 || wert == null || !Number.isFinite(wert)) continue;
-    summe += g * wert;
-    gewicht += g;
-  }
-  return gewicht > 0 ? summe / gewicht : null;
-}
-
-/** Rohe Eignung + Slot-Bonus eines Spielers in einer Rolle. Die Funktion, die die Tafel fuer ALLE Teams nutzt. */
-export function eignungImSlot(input: {
-  disciplineId: string;
-  player: Pick<Player, "disciplineRatings">;
-  stats: PlayerAttributeSheetStats | null | undefined;
-  role: MatchdaySlotRoleDefinition | null;
-}): { roh: number | null; slotBonus: number | null; eignung: number | null } {
-  const { disciplineId, player, stats, role } = input;
-  const gespeichert = player.disciplineRatings?.[disciplineId];
-  const roh = typeof gespeichert === "number" && Number.isFinite(gespeichert) ? gespeichert : grundSchnitt(role, stats);
-  const skala = disciplineId === "football" ? VORSTELLUNG_FOOTBALL_SLOT_SKALA : 1;
-  const slotBonus = berechneSlotAufschlag(role, stats, skala);
-  const eignung = roh == null ? null : roh + (slotBonus ?? 0);
-  return { roh, slotBonus, eignung: rundeEignung(eignung) };
 }
 
 function kopfzahlFuer(gameState: GameState, matchdayId: string | null | undefined, disciplineId: string, entwuerfe: LineupDraft[]): number {
@@ -438,6 +409,7 @@ export function baueVorstellungsTafel(input: {
     return namen.filter((n) => eigene.has(n.toLowerCase()));
   };
 
+  const staerkeJeTeam = new Map<string, Map<string, number | null>>();
   const teams: VorstellungTeam[] = vorraumTeams.map((team) => {
     const entwurf = entwurfVon.get(team.teamId) ?? null;
     const eintraege = (entwurf?.entries ?? []).filter((e) => e.disciplineId === disciplineId);
@@ -491,6 +463,8 @@ export function baueVorstellungsTafel(input: {
     // Aufstellung, und die Tafel darf ihn nicht vorab verraten (sonst liesse sich der Spieler herausnehmen).
     const heuteVerletzt = (spielerId: string) => heuteVerletztSichtbar(gameState, input.verletzungsstand, team.teamId, spielerId, matchdayId);
     const wurfGebucht = (gameState.seasonState?.injuryEvents ?? []).some((e) => e.matchdayId === matchdayId && e.teamId === team.teamId && e.result === "injured");
+    const staerke = new Map<string, number | null>();
+    staerkeJeTeam.set(team.teamId, staerke);
     const arenaWerte = eigen
       ? baueArenaWertJeSpieler({
           gameState,
@@ -514,6 +488,7 @@ export function baueVorstellungsTafel(input: {
       const stats = input.attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats ?? null;
       const rolle = rollen[slotIndex] ?? null;
       const wert = !eigen && input.gegnerOffen ? { roh: null, slotBonus: null, eignung: null } : eignungImSlot({ disciplineId, player: spieler, stats, role: rolle });
+      staerke.set(spielerId, wert.eignung);
       // Spannen-Spiel: vom Gegner kennt man nur die Scouting-Spanne; der Slot-Wert verriete ihn genau.
       const scoutSpanne = eigen ? null : scoutFremdSichtFuer(gameState, ownTeamId, spieler)?.disziplinen[disciplineId] ?? null;
       let form: VorstellungFormMarke | null = null;
@@ -616,6 +591,27 @@ export function baueVorstellungsTafel(input: {
     };
   });
 
+  // BESTER GEGEN BESTEN (29.12.): in den Einzelduell-Disziplinen stehen die Zeilen in Paarungs-Reihenfolge, je Team der Staerkste zuerst --
+  // dieselbe Funktion und dieselbe Zahl wie der Adapter, der den Motor fuettert (auch unter Scouting-Nebel, sonst zeigte die Tafel andere Paare als das Feld).
+  if (art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId)) {
+    const torwartSlot = disciplineId === "hockey" ? slots.find((s) => s.roleId === "goaltender")?.slotIndex : undefined;
+    teams.forEach((team) => {
+      const staerke = staerkeJeTeam.get(team.teamId) ?? new Map<string, number | null>();
+      const besetzt = team.zellen.flatMap((z, slotIndex) => (z && slotIndex !== torwartSlot ? [{ zelle: z, slotIndex }] : []));
+      const reihe = duellReihenfolge(besetzt.map((b) => ({ id: b.zelle.playerId, slotIndex: b.slotIndex, staerke: staerke.get(b.zelle.playerId) ?? null })));
+      const zelleVon = new Map(besetzt.map((b) => [b.zelle.playerId, { ...b.zelle, rolle: slots[b.slotIndex]?.label ?? null }] as const));
+      const sortiert: Array<VorstellungZelle | null> = reihe.map((id) => zelleVon.get(id)!);
+      while (sortiert.length < (torwartSlot == null ? k : k - 1)) sortiert.push(null);
+      // Torwart gegen Torwart: er steht fuer sich in der letzten Zeile.
+      if (torwartSlot != null) sortiert.push(team.zellen[torwartSlot] ? { ...team.zellen[torwartSlot]!, rolle: slots[torwartSlot]!.label } : null);
+      team.zellen = sortiert;
+    });
+    slots.forEach((slot, i) => {
+      const istTor = torwartSlot != null && i === k - 1;
+      slots[i] = { ...slot, label: istTor ? "Torwart" : `Nr. ${i + 1} gegen Nr. ${i + 1}`, text: istTor ? "Torwart gegen Torwart." : `Die Nummer ${i + 1} beider Teams nach Stärke in dieser Disziplin treten gegeneinander an.`, schluesselAttribute: [], feldplan: null };
+    });
+  }
+
   // Vergleich je Zeile: aus Sicht des ersten Teams (eigenes). Beide Seiten exakt und ohne Tagesmodifikatoren,
   // verglichen wird die ANGEZEIGTE (gerundete) Zahl -- gleiche Zahl heisst "gleich", nicht "vorn".
   const vergleich: Array<VorstellungVergleich | null> = slots.map((_, zeile) => {
@@ -652,7 +648,8 @@ export function baueVorstellungsTafel(input: {
     kapitaensMoment: kapitaensMomentDerTafel(gameState, ownTeamId, matchdayId, disciplineId, teams),
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,
-    zeilenHinweis: zeilenName.hinweis,
+    nachStaerke: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId),
+    zeilenHinweis: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId) ? "Gleiche Zeile = gleiches Duell: Bester gegen Besten, Zweiter gegen Zweiten." : zeilenName.hinweis,
     slots,
     teams,
     vergleich,

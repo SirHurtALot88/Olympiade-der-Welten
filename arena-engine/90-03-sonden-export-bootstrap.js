@@ -416,6 +416,8 @@
     ...sondenTdm(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
+    ...sondenFechtRegie(),
+    ...sondenZfBestof(),
     ...sondenTennisIso(),
     // <hash-aus>
     ...sondenSchachIso(),
@@ -573,6 +575,7 @@
       M.lauf();
       const wert=M.wert();
       const namen=M.namen();
+      const verletzungen=hkVmNachlese().concat(fbVmNachlese());   // Verletzung als Moment (34-06, 33-06), ohne Plan leer
       const begegnungen=dsNachlese();   // Frust im eigenen Team (20-09): nur Nachlese, ohne die Regel leer
       const torwartNamen=new Set([...FSTEAM[0],...FSTEAM[1]].filter(u=>u.torwart).map(u=>u.n));
       const boxscore=namen.map(n=>({name:n,wert:wert[n]??0,...(torwartNamen.has(n)?{torwart:true}:{})}));
@@ -588,6 +591,7 @@
       M.zurueck(g);
       const r=hsInfo?{disziplin:fd, seiten, boxscore, momente, ...hsInfo}:{disziplin:fd, seiten, boxscore, momente};
       if(begegnungen.length)r.begegnungen=begegnungen;
+      if(verletzungen.length)r.verletzungen=verletzungen;
       return r;
     },
     // BATTLEFIELD-DOMINATION-PROBE: dasselbe "ein Spiel, ein Ergebnis"-Muster wie

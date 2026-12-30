@@ -20,4 +20,10 @@ describe("findeAktiveDoppelte", () => {
   it("lässt andere Karten in Ruhe", () => {
     expect(findeAktiveDoppelte([l("1", "Yu-Gi-Oh! RA05-DE026 Anderes Collectors Rare NM")], e)).toHaveLength(0);
   });
+  it("anderer Druck mit anderem Set-Code sperrt nie (Fälle RA05-DE128, DE129, DE084)", () => {
+    const f = (code: string, name: string) => ({ code, name, seltenheit: "Ultra Rare", pack: 1 });
+    expect(findeAktiveDoppelte([l("1", "Yu-Gi-Oh! MVP1-DESV6 Slifer der Himmelsdrache Ultra Rare NM 1st Ed"), l("2", "Yu-Gi-Oh! LDK2-DES01 Slifer der Himmelsdrache Ultra Rare NM")], f("RA05-DE128", "Slifer der Himmelsdrache"))).toHaveLength(0);
+    expect(findeAktiveDoppelte([l("3", "Yu-Gi-Oh! LDK2-DES02 Obelisk der Peiniger Ultra Rare NM")], f("RA05-DE129", "Obelisk der Peiniger"))).toHaveLength(0);
+    expect(findeAktiveDoppelte([l("4", "Yu-Gi-Oh! YGLD-DEB03 Dunkles Magier Mädchen Ultra Rare NM")], f("RA05-DE084", "Dunkles Magier Mädchen"))).toHaveLength(0);
+  });
 });

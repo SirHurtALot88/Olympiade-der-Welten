@@ -1,5 +1,6 @@
 "use client";
 
+import { baueKlassenListe } from "@/lib/training/klassen-liste";
 import { useMemo } from "react";
 
 import TrainingCompactClient from "@/app/foundation/training-compact/TrainingCompactClient";
@@ -10,7 +11,6 @@ import type { GameState, Team, TeamFacilityCollection } from "@/lib/data/olyData
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import type { PlayerSeasonPerformanceSummary } from "@/lib/foundation/player-season-performance";
 import type { TrainingClassDraft, TrainingDevelopmentFilter, TrainingModeDraft } from "@/lib/foundation/tabs/foundation-page-types";
-import { buildSaisonSpotlight } from "@/lib/foundation/saison-spotlight";
 import { getRosterPlayers } from "@/lib/foundation/tabs/season-stand-render-helpers";
 import { useTrainingPanelDerivations } from "@/lib/foundation/tabs/use-training-panel-derivations";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
@@ -98,9 +98,7 @@ export default function FoundationTrainingCompactShellHost({
     trainingDevelopmentFilter,
   });
 
-  // Saison-Spotlight (`5hcq2p`): rein abgeleitet aus dem Spielstand, deshalb hier im Host und
-  // nicht im Client. Ohne Vorsaison liefert der Aufbau `null` und die Karte rendert nichts.
-  const saisonSpotlight = useMemo(() => buildSaisonSpotlight({ gameState, teamId: selectedTeam.teamId }), [gameState, selectedTeam.teamId]);
+  const klassenListe = useMemo(() => baueKlassenListe(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
 
   const [look, setzeLook] = useTrainingLook();
   const gemeinsam = {
@@ -137,7 +135,7 @@ export default function FoundationTrainingCompactShellHost({
     return (
       <TrainingModern
         {...gemeinsam}
-        saisonSpotlight={saisonSpotlight}
+        klassenListe={klassenListe}
         gameState={gameState}
         onSetTrainingsZiele={onSetTrainingsZiele}
         onSetFormwoche={onSetFormwoche}
@@ -154,7 +152,7 @@ export default function FoundationTrainingCompactShellHost({
         </button>
       </div>
       <TrainingCompactClient
-        saisonSpotlight={saisonSpotlight}
+        klassenListe={klassenListe}
         selectedTeam={selectedTeam}
         selectedTeamControlMode={selectedTeamControlMode}
         seasonLabel={seasonLabel}

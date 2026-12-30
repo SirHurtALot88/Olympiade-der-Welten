@@ -13,6 +13,7 @@ import { Delta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink } from "@/components/foundation/broadcast";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { formatNlMoney } from "@/components/foundation/new-look";
+import { buildGuvBreakdown } from "@/lib/finance/guv-breakdown";
 import { nebelStufe10 } from "@/lib/finance/nebel-kasse-filter";
 import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import { formTon } from "@/lib/season/saisonstand-modern-logik";
@@ -44,6 +45,14 @@ function kaderListe(t: Team, feld: "marketValue" | "salary", titel: string) {
     .sort((a, b) => (b[feld] ?? 0) - (a[feld] ?? 0))
     .slice(0, 5);
   return liste.length === 0 ? null : <TipInhalt titel={`${titel} · ${t.zeile.teamName}`} zeilen={liste.map((s) => ({ l: s.name, w: formatNlMoney(s[feld]) }))} fuss="Die fünf höchsten im Kader." />;
+}
+
+function guvHerkunft(t: Team, guv: number) {
+  const posten = t.zeile.guvPosten;
+  if (!posten?.length) return null;
+  const zerlegung = buildGuvBreakdown({ posten, sponsorTotal: t.zeile.sponsorTotal, salaryTotal: t.zeile.salaryTotal, guv, transferNet: t.zeile.transferNet, apron: null });
+  const zeilen = zerlegung.lines.map((z) => ({ l: `${z.label.split(" (")[0]}${z.counted ? "" : " · zählt nicht"}`, w: formatNlMoney(z.value) }));
+  return <TipInhalt titel={`GuV · ${t.zeile.teamName}`} zeilen={[...zeilen, { l: "GuV", w: formatNlMoney(guv), summe: true }]} />;
 }
 
 /** GuV fremder Teams ist nur die Mitte einer 10er-Stufe: dann zählt und zeigt die Stufe, nie eine genaue Zahl. */
@@ -335,7 +344,8 @@ function vereinSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
   const guv = (t: Team) => {
     const w = t.zeile.guv;
     if (w == null) return <span className="bl-m0">–</span>;
-    if (!guvIstStufe(t)) return <span><Delta wert={w} nk={1} suffix="C" /></span>;
+    // Meldung `1rh8lx`: der Hover zeigt, woraus sich die Zahl zusammensetzt (dieselbe Herleitung wie der Finanzen-Reiter). Nur bei genauen Werten.
+    if (!guvIstStufe(t)) return <Tz inhalt={guvHerkunft(t, w)}><Delta wert={w} nk={1} suffix="C" /></Tz>;
     const mitte = nebelStufe10(w);
     const vz = (x: number) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "0");
     return <span className={mitte > 0 ? "hoch" : "runter"} data-testid="ssm-guv-spanne" title="Fremde GuV nur als Spanne">{vz(mitte - 5)} bis {vz(mitte + 5)}</span>;

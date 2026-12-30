@@ -288,6 +288,19 @@ describe("Der Lauf ueber alle Teams", () => {
     } as never;
   }
 
+  it("aufloesung-ruhe: statt eines Neins (ohne Log und Moral-Abzug) steht der Wechselwunsch", () => {
+    const stand = liga() as unknown as { rosters: Array<{ salary: number; contractLength: number }>; teams: Array<{ cash: number }>; seasonState: Record<string, unknown> };
+    stand.rosters[0]!.salary = 40;
+    stand.rosters[0]!.contractLength = 5;
+    stand.teams[0]!.cash = 0;
+    stand.seasonState.menschenRegel = { seasonId: "season-2", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu", teile: ["aufloesung-ruhe", "moral-verhalten"] };
+    const run = applyAiContractDissolutions({ gameState: stand as never, saveId: "save-1", seasonId: "season-2", decidedAt: "2026-08-12T00:00:00.000Z" });
+    expect(run.decisions).toEqual([]);
+    expect(run.gameState.playerMoraleState?.[0]?.morale).toBe(20);
+    expect((run.gameState.seasonState as { contractDissolutions?: unknown[] }).contractDissolutions ?? []).toEqual([]);
+    expect(run.gameState.seasonState.wechselWuensche).toEqual([{ playerId: "p-ki", teamId: "A-A", tief: 3, seit: "season-2:md-10" }]);
+  });
+
   it("entscheidet fuer KI-Teams und laesst das Managerteam in Ruhe", () => {
     const run = applyAiContractDissolutions({
       gameState: liga(),

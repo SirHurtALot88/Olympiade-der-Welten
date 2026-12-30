@@ -1,7 +1,10 @@
 "use client";
 
+import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
 import { ZweiJaKasten } from "@/app/foundation/transfermarkt-modern/ZweiJaKasten";
 import type { ZweiJaAnzeige } from "@/lib/wechsel/zwei-ja-spielstand";
+import { abstiegsKlauselFuer } from "@/lib/resolve/abstiegs-klausel";
+import { abstiegsKlauselSatz, bewegungSteht, gehaltBeiAbstieg } from "@/lib/contracts/abstiegs-klausel";
 import { lageSatz, leistungsGehaltLageFuer } from "@/lib/contracts/leistungs-gehalt";
 import type { AbschlussAnsicht } from "@/lib/market/abschluss-ansicht";
 import { AbschlussKarteLaden, type AbschlussKontext } from "@/app/foundation/abschluss/AbschlussKarte";
@@ -33,6 +36,7 @@ import { absageSignal, verhandlungsSchritt } from "./verhandlung-kern";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 import type { KlauselZeile } from "@/lib/marketing/marketing-klausel";
 import type { Werbeklausel } from "@/lib/marketing/marketing-modell";
+import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import SpielerBildUndFigur from "@/app/foundation/shared/SpielerBildUndFigur";
 import WerbeklauselBlock, { WerbesatzAnzeige } from "./WerbeklauselBlock";
 import GehaltsVerlauf, { type VerlaufLinie } from "./GehaltsVerlauf";
@@ -735,13 +739,18 @@ export default function VerhandlungsTisch(props: TischProps) {
   // Bei der Verlängerung zählt nur die Gehaltserhöhung gegen den freien Gehaltstopf.
   // Beim Kauf zählt, was im ersten Jahr wirklich ins Kadergehalt geht (Jahresplan); die Verlängerung prüft wie ihr Server-Riegel das Jahresgehalt.
   const kaufGehalt = (modus === "kauf" ? plan[0]?.salary : null) ?? stand?.gehaltK ?? angebot ?? null;
+  // ABSTIEGSKLAUSEL (29.12.): gerechnet wird mit dem Gehalt, das unterschrieben wird.
+  const klauselSatz = gameState && kaufGehalt != null ? abstiegsKlauselSatz(gameState, { teamId, eintrag: null, gehalt: kaufGehalt, verlaengerung: modus === "verl" }) : null;
   // FESTE VERKÄUFE (22.12.): bei einer Einigung fürs Fenster kommt ihr Erlös vor dem Kauf in die Kasse (Werte aus der Server-Vorschau).
   const fest = modus === "kauf" ? ((stand?.neg as TransfermarktBuyPreview | undefined)?.festeVerkaeufe ?? null) : null;
   // Gehalt des Teams nach dem Kauf: mit dem Betrag des ersten Vertragsjahres (bei vorne oder hinten schwerer Form nicht der Schnitt).
   // Beim Kauf zeigt die Geld-Spalte auch bei gesperrtem Abschluss, was der Deal bewirken würde; die Sperre steht rot darunter.
   const zeigtWirkung = modus === "kauf" || stand?.canDo === true;
   // Verlängerung: die Vorschau liefert keine Teamsummen. Gebucht wird das Gehalt des ersten Vertragsjahres (mitten in der Saison nennt es die Vorschau selbst).
-  const verlGehaltNeu = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  const verlGehaltRoh = modus === "verl" && stand ? (stand.inSaison?.neuesGehaltSaison ?? plan[0]?.salary ?? kaufGehalt) : null;
+  // LIGAKLAUSEL: steht Auf- oder Abstieg fest, zaehlt fuer Summe und Topf, was wirklich gezahlt wird.
+  const bewegt = modus === "verl" && gameState ? bewegungSteht(gameState, teamId) : null;
+  const verlGehaltNeu = verlGehaltRoh != null && bewegt && abstiegsKlauselFuer(gameState) === "neu" ? (bewegt === "ab" ? gehaltBeiAbstieg(verlGehaltRoh) : verlGehaltRoh) : verlGehaltRoh;
   const verlTeamGehalt = verlGehaltNeu != null && props.teamGehalt != null && props.aktuellesGehalt != null ? props.teamGehalt - props.aktuellesGehalt + verlGehaltNeu : null;
   const teamGehaltNachher = modus === "verl" ? verlTeamGehalt : zeigtWirkung && stand?.salaryBefore != null && plan[0]?.salary != null ? stand.salaryBefore + plan[0].salary - (fest?.gehalt ?? 0) : (stand?.salaryAfter ?? null);
   const kasseNachher =
@@ -783,6 +792,17 @@ export default function VerhandlungsTisch(props: TischProps) {
     : null;
   const sperrGrund = kaderVollSatz ?? (modus === "kauf" ? props.gesperrtGrund : null) ?? freigabeGrund;
   const gesperrt = sperrGrund != null;
+  // WARUM GEHT ES NICHT (Prüfrun 30.12.): der Grund stand nur ganz unten in der Geld-Spalte, außerhalb des Bildes; der Knopf war stumm grau.
+  const ersterBlocker = stand && !stand.canDo ? (stand.blocking.find((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))) ?? null) : null;
+  // Aufgebrauchter Topf: sagen, wohin das Geld ging (nach dem Auto-Draft stand hier nur „0,0 C frei“ neben „100 % frei“).
+  const topfTransfer = props.geld?.daten.gedeckelt ? props.geld.daten.transfer : null;
+  const topfRest = topfTransfer ? topfTransfer.gesamt - topfTransfer.ausgegeben : 0;
+  const topfLeerSatz =
+    modus === "kauf" && !props.draftPick && topfTransfer && topfTransfer.frei <= 0.05 && topfTransfer.ausgegeben > 0.05
+      ? topfRest > 0.05
+        ? `Gerade ist kein Geld für Ablösen da: vom Transfertopf (${betragC(topfTransfer.gesamt)}) sind diese Saison schon ${betragC(topfTransfer.ausgegeben)} ausgegeben (Draft und Käufe), die restlichen ${betragC(topfRest)} sind anderweitig gebunden.`
+        : "Gerade ist kein Geld für Ablösen da: der Transfertopf dieser Saison ist aufgebraucht (Draft und Käufe)."
+      : null;
   async function budgetAngleichen() {
     if (!angleichPlan?.moeglich || !props.onVorstandAktion || beschaeftigt) return;
     setBeschaeftigt(true);
@@ -886,8 +906,10 @@ export default function VerhandlungsTisch(props: TischProps) {
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
                 <h3>{name}</h3>
                 <small>{props.eignungText}</small>
+                {modus === "kauf" ? <TalentReifeHinweis gameState={gameState} teamId={teamId} playerId={props.playerId} /> : null}
               </div>
             </div>
+            <SpielerHintergrund playerId={props.playerId} />
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}
               {fitZeigen ? <div className="gz" data-testid="tisch-fit" title="Der Fit zu deinem Kader fließt in den Wechselwillen und bei negativem Fit in die Forderung ein.">
@@ -1096,6 +1118,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               </div>
               {/* Persoenliche Forderung (`leistungsGehaltRegel`): die staerksten Gruende als Satz, ohne Regel nichts. */}
               {lageBegruendung ? <div className="lz-satz" data-testid="tisch-lage-satz">{lageBegruendung}</div> : null}
+              {klauselSatz ? <div className="lz-satz" data-testid="tisch-abstiegsklausel">{klauselSatz}</div> : null}
               {plan.length > 0 && (
                 <>
                   <h4>Gehalt je Saison der Laufzeit</h4>
@@ -1167,6 +1190,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               )}
               {kaderVollSatz && !antwort ? <div className="hin w" data-testid="tisch-kader-voll">{kaderVollSatz}</div> : null}
+              {ersterBlocker && !antwort && !kaderVoll && !abgebrochen ? <div className="hin w" data-testid="tisch-warum-nicht">Abschließen geht gerade nicht: {hinweisMitFrei(ersterBlocker)}</div> : null}
               {abgebrochen ? <div className="hin w" data-testid="tisch-abgebrochen">{BLOCK_TEXT.spieler_abgesagt}</div> : null}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
@@ -1219,6 +1243,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                     <div className="z" data-testid="tisch-gehalt-aus-kasse"><span>Hohes Gehalt, selbe Kasse</span><b className="t minus">−{betragC(budget.gehaltAusKasse)}</b></div>
                   ) : null}
                   <TopfSumme zeile={budget?.abloese ?? null} testId="tisch-abloese-danach" />
+                  {topfLeerSatz ? <div className="hin a" data-testid="tisch-topf-leer">{topfLeerSatz}</div> : null}
                   {fest ? (
                     <div className="hin" data-testid="tisch-feste-verkaeufe">Fest verkauft: {fest.namen.join(", ")} (+{betragC(fest.erloes)}), schon eingerechnet.</div>
                   ) : null}
@@ -1379,4 +1404,18 @@ export async function sageVerlaengerungZu(ziel: DirektZusageZiel, confirmToken: 
   await direkt(ziel, { dryRun: true, angebotVorgelegt: true });
   const { ok, daten } = await direkt(ziel, { dryRun: false, confirmToken });
   return ok && daten.success !== false;
+}
+
+/**
+ * „ZIEHEN LASSEN“ vom Spieler-Tisch aus: derselbe Freigabe-Weg wie im Fenster (`action: "release"`, Verkauf zum Verkaufswert). Verlaengert
+ * wird darueber nichts.
+ */
+export async function gebeFrei(ziel: Omit<DirektZusageZiel, "contractLength" | "kontext"> & { controlMode: string | null; roomContext: FoundationRoomContext | null | undefined }): Promise<boolean> {
+  const basis = { saveId: ziel.saveId, teamId: ziel.teamId, playerId: ziel.playerId, source: ziel.source, action: "release" };
+  const kontext = { teamId: ziel.teamId, controlMode: ziel.controlMode, roomContext: ziel.roomContext };
+  const vorschau = await postJson<DirektAntwort>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: true }, kontext));
+  const token = vorschau.daten.summary?.confirmToken ?? null;
+  if (!vorschau.ok || !token || vorschau.daten.summary?.ok === false) return false;
+  const { ok, daten } = await postJson<DirektAntwort>("/api/contracts/renewal", schreibKontext({ ...basis, dryRun: false, confirmToken: token }, kontext));
+  return ok && Boolean(daten.success);
 }

@@ -1,3 +1,4 @@
+import { ehemaligerVon, mitEhemaligen, nachfolgeVerweise } from "@/lib/alter/ehemalige";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { draftGehaltSpanneVon } from "@/lib/draft/draft-gehalt-anzeige";
@@ -266,6 +267,8 @@ export type PlayerDetailDrawerData = {
   /** Nur im Startdraft (`mitDraftGehalt`): das Gehalt als Spanne; `salary` ist dann leer. */
   gehaltSpanne?: { von: number; bis: number; exakt: boolean } | null;
   playerId: string;
+  /** NACHFOLGER (Teil `nachfolger`): Vorgaenger, Nachfolger und, bei einem Ehemaligen, sein Karriereende. */
+  nachfolge?: import("@/lib/alter/ehemalige").NachfolgeVerweise | null;
   activePlayerId: string | null;
   source: "sqlite" | "prisma";
   sourceLabel: string;
@@ -404,7 +407,7 @@ export type PlayerDetailDrawerData = {
     isUnavailable: boolean;
     blocker: "player_injured_unavailable" | null;
     /** Karten-Sperre (16.12., lib/resolve/schiri-karten.ts): gesetzt, wenn der Spieler wegen Rot oder fuenf Gelber gesperrt ist (nicht verletzt). */
-    gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" } | null;
+    gesperrt?: { grund: "rot" | "gelb5" | "neuzugang" | "leiden" | "torwache" } | null;
     lastRoll: {
       fatigueBefore: number;
       riskPercent: number;
@@ -2263,7 +2266,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
   fogErzwingen?: boolean;
 }): PlayerDetailDrawerData | null {
   // AUSLANDS-DIREKTKAUF: ein Spieler im Ausland erscheint mit seinem Klub und Vertrag (Sicht nur zur Anzeige).
-  input = { ...input, gameState: sichtFuerSpieler(input.gameState, input.playerId) };
+  // NACHFOLGER: ein Ehemaliger steht nicht mehr in `players`, seine Akte oeffnet sich trotzdem (nur zur Anzeige).
+  input = { ...input, gameState: sichtFuerSpieler(mitEhemaligen(input.gameState), input.playerId) };
   const player = input.gameState.players.find((entry) => entry.id === input.playerId) ?? null;
   if (!player) {
     return null;
@@ -2273,9 +2277,12 @@ export function buildPlayerDrawerDataFromGameState(input: {
   const team = resolveTeam(input.gameState.teams, rosterEntry);
   const scoutingTeamId = input.manageableTeamIds?.[0] ?? null;
   // Scouting-Spannen (Stempel `scoutSpannen`, nur neue Spiele): fremde Spieler zeigen Spannen aus dem Attribut-Wissen, auch ohne Nebel-Schalter.
+  // KARRIERE BEENDET: wer bis zuletzt bei uns war, den kennen wir genau (letzte Werte, keine Spannen und Fragezeichen).
+  const ehemals = rosterEntry ? null : ehemaligerVon(input.gameState, input.playerId)?.teamId ?? null;
+  const warUnserer = ehemals != null && (input.manageableTeamIds ?? []).includes(ehemals);
   const nurSpannen =
-    scoutSpannenAktivFuer(input.gameState) && scoutingTeamId != null && !(rosterEntry && (input.manageableTeamIds ?? []).includes(rosterEntry.teamId));
-  const nebelErzwungen = Boolean(input.fogErzwingen) || nurSpannen;
+    !warUnserer && scoutSpannenAktivFuer(input.gameState) && scoutingTeamId != null && !(rosterEntry && (input.manageableTeamIds ?? []).includes(rosterEntry.teamId));
+  const nebelErzwungen = (Boolean(input.fogErzwingen) && !warUnserer) || nurSpannen;
   const debugExakt = DEBUG_FORCE_PLAYER_VISIBILITY && !nebelErzwungen;
   const facilityScoutingLevel = scoutingTeamId
     ? getFacilityLevel(getTeamFacilityState(input.gameState, scoutingTeamId), "scouting_office")
@@ -2306,7 +2313,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
       player,
       disciplines: input.gameState.disciplines,
     });
-  const attributeVisibility = resolveAttributeVisibility({
+  const attributeVisibility = warUnserer ? ("exact" as const) : resolveAttributeVisibility({
     teamId: rosterEntry?.teamId ?? team?.teamId ?? null,
     teamHumanControlled: team ? team.humanControlled !== false : null,
     manageableTeamIds: input.manageableTeamIds ?? null,
@@ -2670,8 +2677,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
           input.disciplineRankOverride,
         );
 
+  const nachfolge = nachfolgeVerweise(input.gameState, player.id);
   return {
     playerId: player.id,
+    nachfolge,
     activePlayerId: rosterEntry?.id ?? null,
     source: input.source,
     sourceLabel: getSourceLabel(input.source),
@@ -2679,7 +2688,7 @@ export function buildPlayerDrawerDataFromGameState(input: {
     portraitUrl: getPlayerPortraitBrowserUrl(player.id, player.portraitUrl ?? null, player.portraitPath ?? null),
     flavorDe: player.flavorDe?.trim() || null,
     teamId: team?.teamId ?? null,
-    teamName: team?.name ?? null,
+    teamName: team?.name ?? (nachfolge?.karriereEnde ? "Karriere beendet" : null),
     teamCode: team?.shortCode ?? null,
     teamHumanControlled: team ? team.humanControlled !== false : null,
     transferStatus: rosterEntry ? "Active Player" : "Free Agent",

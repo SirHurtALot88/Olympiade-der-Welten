@@ -7,6 +7,7 @@
  * gerechnet. Fremde Spieler bleiben im Scouting-Nebel (feste Stufen, keine verdeckten Zahlen).
  */
 import { leerText } from "./ausland-leer";
+import { PotenzialTendenz } from "./PotenzialTendenz";
 import GrossesPortraet from "./GrossesPortraet";
 import { pronomen } from "@/lib/text/pronomen";
 import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
@@ -357,6 +358,13 @@ export function ReiterEntwicklung({
             <small>Potenzial{data.potentialStarsDisplay ? ` · ${data.potentialStarsDisplay.split(" (")[0]}` : ""}</small>
           </div>
         </div>
+        <PotenzialTendenz
+          gameState={modell.gameState}
+          playerId={data.playerId}
+          sichtbar={modell.spannen ? Boolean(modell.spannen.potenzial) : Boolean(modell.potenzialReiter.potenzial)}
+          ohneZahl={Boolean(nebel || modell.spannen)}
+          kurz
+        />
         <div className="spr-zeile">
           <span>Ausblick</span>
           <strong>{insight ? (AUSBLICK[insight.growthOutlook] ?? insight.growthOutlook) : "—"}</strong>

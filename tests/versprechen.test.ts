@@ -267,6 +267,17 @@ describe("Versprechen: KI und Aufstellung", () => {
     expect(artOhneAngebot(false)).toMatchObject({ haelt: false, art: "vertrag" });
   });
 
+  it("Stempel kiVertragsMass: auch der Wortbrüchige sagt ein Vertragsgespräch nur mit Angebot zu, und er bricht es selten", () => {
+    const neu = (gs: GameState) => ({ ...gs, seasonState: { ...gs.seasonState, kiVertragsMass: stempel } }) as GameState;
+    const ohne = zusageVon(kiAnsprachen(neu(spielstand({ moral: 30 })), { matchdayId: "md-4", auchDelegierte: false, legtAngebotVor: () => false }));
+    expect(ohne.art).toBe("einsaetze");
+    const mit = zusageVon(kiAnsprachen(neu(spielstand({ moral: 30 })), { matchdayId: "md-4", auchDelegierte: false, legtAngebotVor: () => true }));
+    expect(mit.art).toBe("vertrag");
+    const halten = (regel: GameState) => Array.from({ length: 400 }, (_, i) => kiHaeltWort(regel, "K", `k${i}`, "vertrag")).filter(Boolean).length / 400;
+    expect(halten(neu(spielstand()))).toBeGreaterThan(0.85);
+    expect(halten(spielstand())).toBeLessThan(0.8);
+  });
+
   it("die automatische Aufstellung zieht den Versprochenen vor, außer der Klub bricht sein Wort", () => {
     const gs = versprich(spielstand(), "einsaetze");
     expect(versprechenAufstellungsZug(gs, "M", "p1", "sprint", "md-4")).toBeGreaterThan(10);

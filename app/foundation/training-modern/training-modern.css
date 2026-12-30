@@ -1563,3 +1563,155 @@
   padding: 1px 0;
   gap: 0;
 }
+
+/* KLASSEN-AUSGLEICH (29.12.) */
+.te-klassenprognose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; font-size: 0.82em; line-height: 1.3; }
+.te-klassenprognose em { font-style: normal; font-weight: 700; color: var(--bc-gold, #f2c75c); }
+.te-klassenprognose.is-kippe em { opacity: 0.85; }
+.te-klassenprognose i { font-style: normal; }
+.te-klassen-knopf { background: none; border: 1px solid var(--bc-linie, rgba(255, 255, 255, 0.2)); border-radius: 0.4em; color: inherit; font: inherit; padding: 0.25em 0.7em; cursor: pointer; }
+.te-klassen-liste .nl-klassenwechsel { margin: 0.5em 0.8em; }
+.te-klassen-liste .nl-klassenwechsel ul { max-height: 11em; }
+
+/* ---------- Rückblick auf die Vorsaison ---------- */
+.te-rueckblick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 14px 12px;
+}
+.te-rb-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex: none;
+}
+.te-rb-kopf h2 {
+  margin: 0;
+  font: italic 700 clamp(24px, 1.6vw, 42px) / 1.1 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.te-rb-kopf span {
+  color: var(--bc-leise);
+}
+.te-rb-kacheln,
+.te-rb-glanzreihe {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  flex: none;
+}
+.te-rb-kachel {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 16px;
+}
+.te-rb-kachel strong {
+  font: 700 clamp(28px, 2vw, 52px) / 1.1 var(--bc-zahl);
+  color: var(--bc-creme);
+}
+.te-rb-kachel strong small {
+  font-size: 0.55em;
+  color: var(--bc-stumm);
+}
+.te-rb-kachel > span {
+  color: var(--bc-leise);
+  font-size: var(--te-klein);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.te-rb-glanz {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-color: var(--bc-gold);
+}
+.te-rb-glanz .te-med {
+  width: clamp(72px, 5.4vw, 150px);
+  height: clamp(72px, 5.4vw, 150px);
+  flex: none;
+}
+.te-rb-glanz > div {
+  min-width: 0;
+  flex: 1;
+}
+.te-rb-glanz h3 {
+  margin: 0;
+  font: 600 var(--te-klein) var(--bc-zahl);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bc-gold);
+}
+.te-rb-glanz strong {
+  display: block;
+  font: italic 700 clamp(20px, 1.3vw, 34px) / 1.15 var(--bc-haus);
+  color: var(--bc-creme);
+}
+.te-rb-glanz__wert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.te-rb-glanz__wert > b {
+  font: 700 clamp(22px, 1.5vw, 38px) var(--bc-zahl);
+}
+.te-rb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.te-rb-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--bc-linie);
+  border-radius: 4px;
+  font-size: var(--te-klein);
+  white-space: nowrap;
+}
+.te-rb-wechsel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.te-rb-tabelle {
+  flex: 1;
+}
+.te-tbl--rueckblick .bc-tbl__zeile {
+  cursor: default;
+  min-height: clamp(44px, 3vw, 76px);
+}
+.te-rb-mw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 10px;
+}
+.te-rb-fuss {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--bc-linie);
+  font-size: var(--te-klein);
+  color: var(--bc-leise);
+}
+.te-rb-fuss b {
+  color: var(--bc-tinte);
+}
+@media (max-height: 900px) {
+  .te-rb-kachel {
+    padding-block: 4px;
+  }
+  .te-rb-glanz .te-med {
+    width: 64px;
+    height: 64px;
+  }
+}

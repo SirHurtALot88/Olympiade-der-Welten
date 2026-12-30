@@ -90,3 +90,14 @@ export function ruhendeSortimentRows(rows: ReadonlyArray<SortimentRow>): Sortime
 export function hiddenSortimentRows(rows: ReadonlyArray<SortimentRow>): SortimentRow[] {
   return rows.filter((r) => r.hidden === true);
 }
+
+/**
+ * Zeile für die Liste im Browser: ohne die Felder, die nur der Artikel-Drawer liest (`ranks`, `today.heute`; Stand der Prüfung 29.12.2026,
+ * zusammen rund 10 % der Seitengröße). Der Drawer holt sie beim Öffnen aus /api/sortiment-row. Kein Wert wird gerundet oder verändert.
+ */
+export function zeileFuerListe(r: SortimentRow): SortimentRow {
+  const { ranks: _ranks, ...rest } = r;
+  if (!rest.today?.heute) return rest;
+  const { heute: _heute, ...today } = rest.today;
+  return { ...rest, today };
+}

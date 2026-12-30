@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCardArticleName } from "./cardFilter";
+import { isCardArticleName, parseSpielParam, spielVonName } from "./cardFilter";
 
 describe("isCardArticleName", () => {
   it("erkennt Yu-Gi-Oh-Singles ueber den Set-Code", () => {
@@ -18,7 +18,7 @@ describe("isCardArticleName", () => {
   it("erkennt Pokemon (mit und ohne Akzent), sonst keine anderen Spiele", () => {
     expect(isCardArticleName("Pokémon Glurak EX 199/165 Deutsch NM")).toBe(true);
     expect(isCardArticleName("Pokemon Booster Display 36er")).toBe(true);
-    expect(isCardArticleName("Magic the Gathering Commander Deck")).toBe(false);
+    expect(isCardArticleName("Magic: The Gathering Commander Deck")).toBe(true);
     expect(isCardArticleName("Dragon Ball Super Card Game Booster")).toBe(false);
   });
 
@@ -28,5 +28,22 @@ describe("isCardArticleName", () => {
     ).toBe(false);
     expect(isCardArticleName("Apple iPhone Ladekabel original 1m")).toBe(false);
     expect(isCardArticleName("2 Euro Muenze Gedenkmuenze Sammlermuenze")).toBe(false);
+  });
+});
+
+describe("spielVonName", () => {
+  it("ordnet Titel dem Spiel zu, Standard ist Yu-Gi-Oh", () => {
+    expect(spielVonName("Yu-Gi-Oh! RA04-DE050 Mulreizendes Fuwalos NM")).toBe("yugioh");
+    expect(spielVonName("Pokémon Glurak EX 199/165 NM")).toBe("pokemon");
+    expect(spielVonName("Pokemon 078/162 Flutter Mane")).toBe("pokemon");
+    expect(spielVonName("Magic: The Gathering Commander Deck")).toBe("magic");
+    expect(spielVonName("MTG Lightning Bolt NM")).toBe("magic");
+    expect(spielVonName("Sonstiges Zubehör")).toBe("yugioh");
+  });
+  it("liest den Filterwert aus der URL", () => {
+    expect(parseSpielParam("pokemon")).toBe("pokemon");
+    expect(parseSpielParam(["magic"])).toBe("magic");
+    expect(parseSpielParam("alle")).toBeNull();
+    expect(parseSpielParam(undefined)).toBeNull();
   });
 });

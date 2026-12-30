@@ -1,3 +1,4 @@
+import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -21,6 +22,7 @@ import { auslandDirektkaufMoeglich, auslandVertragVon, verlasseAuslandsKlub } fr
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { vertragsPlanAktiv, vertragswertAnzeige, vertragswertKaufKontext } from "@/lib/contracts/vertragswert-spielstand";
 import { kiLaufzeitPlanFuerKauf } from "@/lib/contracts/laufzeit-plan-spielstand";
+import { KAUF_MIT_VERTRAG_GRUND, kaufMitVertragLaufzeit } from "@/lib/market/kauf-mit-vertrag";
 import { laufzeitNachlassFuer } from "@/lib/resolve/laufzeit-plan";
 import { raeumeAusruestungAuf } from "@/lib/ausruestung/ausruestung-ausruesten";
 import { laufzeitFensterFuer } from "@/lib/contracts/laufzeit-forderung-spielstand";
@@ -178,6 +180,8 @@ import type {
 } from "@/lib/market/transfermarkt-read-service";
 import { neuerVertragEndSaison, vertragsEndSaison } from "@/lib/contracts/vertragsende";
 import { teamKernAktivFuer } from "@/lib/resolve/team-kern";
+import { geldplanSperrtKauf } from "@/lib/finance/klub-geldplan";
+import { handelsklubSperrtKauf } from "@/lib/finance/handelsklub";
 
 function roundValue(value: number, digits = 2) {
   return Number(value.toFixed(digits));
@@ -271,9 +275,20 @@ export function pruefeKaufMitKreditSperre(gameState: GameState, teamId: string, 
     gebunden.kader === 0 ? input : { ...input, fee: input.fee + gebunden.abloese, salary: input.salary + gebunden.gehalt, rosterBefore: input.rosterBefore + gebunden.kader },
   );
   if (!vorstand.ok) return vorstand;
+  // KLUB_GELDPLAN: die KI kauft nur, was ihr Geldplan uebrig laesst.
+  if (geldplanSperrtKauf(gameState, teamId, { fee: input.fee, gehalt: input.salary, gehaltZugesagt: gebunden.gehalt, kaderVorher: input.rosterBefore + gebunden.kader, vertragslos: input.vereinslosMarktwert != null, kommtZumWechsel: zusageFensterLage(gameState)?.fenster === "wechsel" })) {
+    return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
+  }
+  // HANDELSKLUB: kauft nicht klar ueber Marktwert und nicht aus dem Kassensockel (bis zum Pflichtkader frei).
+  if (input.rosterBefore >= pflichtKaderFuer(gameState) && !zusageImStartdraft(gameState) && handelsklubSperrtKauf(gameState, teamId, playerId, input.fee)) {
+    return { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
+  }
   const tragbar = kiKaufOhneKreditTragbar(gameState, teamId, { fee: input.fee, gehalt: input.salary, kaderVorher: input.rosterBefore, vertragslos: input.vereinslosMarktwert != null });
   return tragbar ? vorstand : { ...vorstand, ok: false, reason: "vorstand_gehaltsbudget_nicht_freigegeben" };
 }
+
+/** Startdraft: dort gilt der Draft-Plan, nicht die Kaufregel des Handelsklubs. */
+const zusageImStartdraft = (gameState: GameState) => gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id);
 
 /** Geschlossenes Fenster sperrt nicht: „Sofort“ für Vertragslose, oder eine Einigung, die erst im Fenster gebucht wird (nur Vorschau). */
 function fensterSperreAufgehoben(gameState: GameState, params: Pick<TransfermarktBuyParams, "sofort" | "fuerFenster" | "playerId">): boolean {
@@ -1957,10 +1972,24 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
     laufzeitPlan: player ? kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null) : null,
     laufzeitNachlass: laufzeitNachlassFuer(gameState),
   });
-  const contractLength =
+  const gewaehlteLaufzeit =
     typeof params.contractLength === "number" && Number.isFinite(params.contractLength)
       ? Math.max(1, Math.round(params.contractLength))
       : recommendedContract.contractLength;
+  // KAUF_MIT_VERTRAG: die KI zahlt nur mit laengerem Vertrag. Eine Zusage traegt ihre Laufzeit schon.
+  const kaufMitVertrag = player && !params.zusage
+    ? kaufMitVertragLaufzeit(gameState, {
+        ...params,
+        preis: purchasePrice,
+        marktwert: marketValueReference,
+        kaderVorher: rosterBefore,
+        kaderMinimum: teamContext?.playerMin ?? null,
+        laufzeit: gewaehlteLaufzeit,
+        fenster: laufzeitFensterFuer(gameState, player, { profil: teamStrategyProfile, teamId: params.teamId }),
+        plan: kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+      })
+    : { laufzeit: gewaehlteLaufzeit, gesperrt: false };
+  const contractLength = kaufMitVertrag.laufzeit;
   const promisedRole = derivePromisedRoleForBuy({
     explicitRole: params.promisedRole ?? null,
     contractLength,
@@ -1977,6 +2006,7 @@ function resolveLocalTransfermarktBuyContext(params: TransfermarktBuyParams): Lo
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (kaufMitVertrag.gesperrt) blockingReasons.push(KAUF_MIT_VERTRAG_GRUND);
   if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too, not just at the route — see
   // `isHumanInitiatedTransferSource`'s comment above.
@@ -2360,8 +2390,9 @@ export function freieSpielerKennungen(input: Pick<TransfermarktReadParams, "save
   const teamId = input.teamId ? teamContextsById.get(input.teamId)?.team.teamId ?? null : null;
   const gesperrt = new Set(freieSpielerSperren(gameState, input.teamId ?? null).map((ban) => ban.playerId));
   const selbstVerkauft = teamId ? buildRecentlySoldByTeam(gameState, gameState.season.id).get(teamId) ?? null : null;
+  const weg = ruhestaendlerIds(gameState);
   return gameState.players
-    .filter((player) => !rosterPlayerIds.has(player.id) && !gesperrt.has(player.id) && !(selbstVerkauft?.has(player.id) ?? false))
+    .filter((player) => !rosterPlayerIds.has(player.id) && !gesperrt.has(player.id) && !weg.has(player.id) && !(selbstVerkauft?.has(player.id) ?? false))
     .map((player) => player.id);
 }
 
@@ -2388,11 +2419,13 @@ export function listLocalTransfermarktFreeAgents(input: TransfermarktReadParams 
     ]),
   );
   const sperren = freieSpielerSperren(gameState, input.teamId ?? null);
-  const soldPlayerBanIds = new Set(sperren.map((ban) => ban.playerId));
+  // Ruhestaendler stehen wie gesperrte Spieler nicht in der Liste.
+  const ruhestand = ruhestaendlerIds(gameState);
+  const soldPlayerBanIds = new Set([...sperren.map((ban) => ban.playerId), ...ruhestand]);
   // Eigene Aufloesungen machen die Liste team-abhaengig: nur dann ein eigener Zwischenspeicher-Schluessel.
   const eigeneSperren = sperren.filter((ban) => ban.nurFuerTeamId != null).map((ban) => ban.playerId).sort().join(",");
   const standCache = freeAgentCacheFuer(cacheKey);
-  const listenKey = eigeneSperren ? `ab:${eigeneSperren}` : "";
+  const listenKey = `${eigeneSperren ? `ab:${eigeneSperren}` : ""}${ruhestand.size ? `:ruhe:${ruhestand.size}` : ""}`;
 
   const browseIndexCacheKey = listenKey;
   const baseCacheKey = aiPreviewMode ? `${listenKey}:ai_preview` : compactListMode ? `${listenKey}:compact_list` : listenKey;
@@ -3390,9 +3423,23 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
           laufzeitNachlass: laufzeitNachlassFuer(gameState),
         })
       : null;
-  const contractLength = hasExplicitContractLength
+  const gewaehlteLaufzeit = hasExplicitContractLength
     ? Math.max(1, Math.round(params.contractLength!))
     : recommendedContract?.contractLength ?? 1;
+  // KAUF_MIT_VERTRAG: wie im langsamen Weg.
+  const kaufMitVertrag = player && !params.zusage
+    ? kaufMitVertragLaufzeit(gameState, {
+        ...params,
+        preis: purchasePrice,
+        marktwert: marketValueReference,
+        kaderVorher: rosterBefore,
+        kaderMinimum: rosterTargets?.playerMin ?? null,
+        laufzeit: gewaehlteLaufzeit,
+        fenster: params.draftFestkonditionen === true ? null : laufzeitFensterFuer(gameState, player, { profil: getTeamStrategyProfile(gameState, params.teamId), teamId: params.teamId }),
+        plan: params.draftFestkonditionen === true ? null : kiLaufzeitPlanFuerKauf(gameState, params.teamId, player, vertragswertKaufKontext(gameState, params.teamId, player)?.erwartung.stufe ?? null),
+      })
+    : { laufzeit: gewaehlteLaufzeit, gesperrt: false };
+  const contractLength = kaufMitVertrag.laufzeit;
   // "Länger für weniger Gehalt": der AI-Fast-Buy-Pfad schrieb bislang ein pauschales
   // Flat-Gehalt (getPlayerSalary) unabhängig von der Laufzeit — der Vertragslängen-Rabatt
   // lebte nur im langsamen buildContractNegotiationPreview (menschlicher Pfad). Wir ziehen
@@ -3443,6 +3490,7 @@ function executeFastLocalTransfermarktBatchBuy(params: TransfermarktBuyParams, r
   if (!team) blockingReasons.push("team_not_found");
   if (!player) blockingReasons.push("player_not_found");
   if (playerAlreadyOwned) blockingReasons.push("player_not_free_agent_in_scope");
+  if (kaufMitVertrag.gesperrt) blockingReasons.push(KAUF_MIT_VERTRAG_GRUND);
   if (istUnverkaeuflich(gameState, params.playerId)) blockingReasons.push(UNVERKAEUFLICH_GRUND);
   // S7: enforce the buy transfer window here too (fast/batch buy path) — see
   // `isHumanInitiatedTransferSource`'s comment above. Unreachable for the human buy route (which

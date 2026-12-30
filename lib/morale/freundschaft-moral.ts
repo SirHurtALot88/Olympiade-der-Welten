@@ -162,6 +162,17 @@ function freundStufe(stand: SpielerBeziehungenStand, a: string, b: string, vorsa
   return stufe === "freund" || stufe === "bund" ? stufe : null;
 }
 
+/** Wer aus dem Kader dieses Klubs ist sein Freund oder mit ihm im Bund? */
+export function freundeImKlub(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; stufe: "freund" | "bund" }> {
+  const stand = gameState.seasonState.spielerBeziehungen;
+  if (!stand) return [];
+  return gameState.rosters.flatMap((r) => {
+    if (r.teamId !== teamId || r.playerId === playerId) return [];
+    const stufe = freundStufe(stand, r.playerId, playerId, false);
+    return stufe ? [{ playerId: r.playerId, stufe }] : [];
+  });
+}
+
 /** Die einzelnen (ausgeklungenen) Abschiede, die einen Spieler noch druecken. */
 function abschiede(gameState: GameState, playerId: string, teamId: string): Array<{ playerId: string; punkte: number; stufe: "freund" | "bund" }> {
   const stand = gameState.seasonState.spielerBeziehungen;

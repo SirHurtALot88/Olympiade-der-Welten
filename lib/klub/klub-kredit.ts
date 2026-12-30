@@ -71,6 +71,7 @@ const GRUND_TEXT: Record<string, string> = {
   lender_insufficient_cash: "So viel kann der Geber gerade nicht verleihen.",
   lender_hostile_relationship: "Bei dieser Stimmung gibt es keinen Kredit.",
   over_capacity: "Dafür reicht der Kreditrahmen nicht.",
+  debt_cap_income: "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab.",
   defaulted_debt: "Mit einem geplatzten Kredit gibt es keinen neuen.",
 };
 

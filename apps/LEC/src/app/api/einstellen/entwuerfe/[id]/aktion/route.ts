@@ -18,6 +18,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const r = await waehleVersion(prisma, params.id, b.idProduct, typeof b.seltenheit === "string" ? b.seltenheit : null);
     return NextResponse.json(r.ok ? { ok: true } : { ok: false, meldung: r.meldung }, { status: r.ok ? 200 : 422 });
   }
+  if (b?.aktion === "seltenheit") {
+    // Seltenheit gewechselt: Version, Marktwert, Preisvorschlag nachziehen (eigener Preis bleibt) und gleich bei eBay prüfen.
+    if (typeof b.seltenheit !== "string" || !b.seltenheit.trim()) return NextResponse.json({ error: "bad_request", message: "Seltenheit fehlt." }, { status: 400 });
+    const pb = typeof (b as { preisBehalten?: unknown }).preisBehalten === "number" ? ((b as { preisBehalten?: number }).preisBehalten as number) : null;
+    const w = await waehleVersion(prisma, params.id, null, b.seltenheit.trim(), pb);
+    if (!w.ok) return NextResponse.json({ ok: false, meldung: w.meldung }, { status: 422 });
+    const r = await pruefeEntwurf(prisma, params.id);
+    return NextResponse.json(r, { status: r.ok ? 200 : 422 });
+  }
   if (b?.aktion === "pruefen") {
     const r = await pruefeEntwurf(prisma, params.id);
     return NextResponse.json(r, { status: r.ok ? 200 : 422 });

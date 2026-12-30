@@ -19,7 +19,7 @@ export type TransferlisteAktion = "setzen" | "preis" | "entfernen";
 const FEHLER: Record<string, string> = {
   regel_aus: "Die Transferliste ist in diesem Spielstand nicht eingeschaltet.",
   spieler_nicht_im_team: "Der Spieler gehört nicht (mehr) zu diesem Team.",
-  unverkaeuflich: "Unverkäuflich: Project Suicide gibt Nula nie her.",
+  unverkaeuflich: "Der Spieler ist unverkäuflich.",
   not_available: "Dieses Team kannst du hier nicht steuern.",
 };
 

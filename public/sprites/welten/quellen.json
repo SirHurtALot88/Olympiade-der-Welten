@@ -2847,5 +2847,9 @@
   "generationen": 1.0,
   "zweck": "Orbital: Zuschauergruppe B",
   "protokoll": "data/generated/pilot-welten-bestellung.json#orbital_zuschauer_b"
+ },
+ "heimat/nachtburg.png": {
+  "quelle": "Kopie des Ortszeichens Nachtburg der Weltkarte (PixelLab, 23.12.); keine neue Bestellung",
+  "datum": "2026-12-28"
  }
 }

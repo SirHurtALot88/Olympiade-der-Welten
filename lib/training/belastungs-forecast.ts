@@ -19,6 +19,7 @@
  * Speicher auf Verletzungen gekuerzt, `playerAvailabilityState` haelt nur den aktuellen Stand). Historisiert ist
  * nur die Trainingsschicht (`seasonTrainingAccumulator.verlauf[].l`) — sie wird als eigene Reihe mitgegeben.
  */
+import { altersTrainingFaktorFuer } from "@/lib/verletzung/alters-training-risiko";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getInjuryRiskPercent } from "@/lib/fatigue/fatigue-calibration";
 import { verletzungsQuoteWirksam } from "@/lib/resolve/verletzungs-quote";
@@ -118,12 +119,13 @@ export function berechneBelastungsForecast(input: {
   for (const modus of MODI) {
     // Das Konto folgt der Buchung des Modus: aktive Erholung und Bank-Erholung haengen am Trainingsmodus.
     const aktiveErholung = getPlayerActiveRecoveryCredit(gameState, teamId, modus);
-    const erholung = calculatePlayerRecovery(gameState, teamId, modus);
     const anteil = (FATIGUE_LOAD_BY_MODE[modus] / spieltageGesamt) * rehaFaktor;
     let konto = kontoStart;
     let schicht = schichtJetzt;
     const punkte: BelastungsPunkt[] = [];
     for (const matchdayId of fenster) {
+      // Je Spieltag: befristete Ereignisse (Missernte) wirken nur in ihrem Fenster.
+      const erholung = calculatePlayerRecovery(gameState, teamId, modus, matchdayId);
       const nummer = ids.indexOf(matchdayId) + 1;
       const ausfall = ausfallJeSpieltag.get(matchdayId) === true;
       if (ausfall) {
@@ -142,7 +144,7 @@ export function berechneBelastungsForecast(input: {
         konto = projektion.fatigueBeforeRoll;
         schicht = rundeZwei(schicht + anteil);
         const wert = klemme(konto + schicht);
-        punkte.push({ matchdayId, nummer, wert, risiko: getInjuryRiskPercent(wert, quote), ausfall: false });
+        punkte.push({ matchdayId, nummer, wert, risiko: Math.min(100, getInjuryRiskPercent(wert, quote) * altersTrainingFaktorFuer(gameState, player, modus)), ausfall: false });
       }
       if (isBelastungsPauseNachSpieltag(gameState, matchdayId)) konto = klemme(konto - erholung.normalRecovery);
     }

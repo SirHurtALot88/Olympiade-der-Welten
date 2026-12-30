@@ -1,3 +1,4 @@
+import { kiAbrechnungAmSaisonende, kreditSperrGrund } from "@/lib/ai/schulden-lage";
 import { getTransferControlSettings as getTeamControlSettings } from "@/lib/ai/ki-delegierte-transfers";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
@@ -126,6 +127,13 @@ function nimmAuffuellKredit(saveId: string, teamId: string, betrag: number): AiN
   const persistence = createPersistenceService();
   const state = persistence.getSaveById(saveId)?.gameState;
   if (!state) return null;
+  // SCHULDEN_VERKAUF (29.12.): gesperrt heisst hier nur noch Kaufpreis (Aufrufer rechnet ohne Gehaltsluecke); der Mindestkader bleibt voll.
+  if (kiAbrechnungAmSaisonende(state, teamId) && kreditSperrGrund(state, teamId, betrag)) {
+    const klein = originateLoan(state, { borrowerTeamId: teamId, principal: betrag, termSeasons: AUFFUELL_KREDIT_SAISONS, lenderType: "bank" }, { execute: true, emergency: true });
+    if (!klein.ok) return null;
+    persistence.saveSingleplayerState(saveId, klein.gameState);
+    return { art: "notkredit", betrag };
+  }
   // SAISON_KREDIT (22.12.): Kader und Gehaelter sperrt kein Rahmen; die Bank leiht in ganzen C, ueber dem Rahmen teurer.
   if (saisonKreditAktivFuer(state)) {
     const ganz = ganzeMillionen(betrag);
@@ -175,7 +183,9 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
   const { saveId, seasonId, teamId, mitKredit = false } = input;
   const start = createPersistenceService().getSaveById(saveId);
   const pflicht = start ? pflichtKaderFuer(start.gameState) : 0;
-  const ziel = mitKredit ? kaderSicherungZiel(pflicht) : pflicht;
+  // SCHULDEN_VERKAUF (29.12.): ein KI-Klub ohne Kredit fuellt nur bis zum Pflichtkader und leiht nur den Kaufpreis.
+  const gesperrt = !!start && kiAbrechnungAmSaisonende(start.gameState, teamId) && !!kreditSperrGrund(start.gameState, teamId, 1);
+  const ziel = mitKredit && !gesperrt ? kaderSicherungZiel(pflicht) : pflicht;
   const rosterBefore = start ? start.gameState.rosters.filter((entry) => entry.teamId === teamId).length : 0;
   const boughtPlayerIds: string[] = [];
   let skipReason: string | null = null;
@@ -184,7 +194,7 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
   if (mitKredit && start && rosterBefore < ziel) {
     const state = start.gameState;
     const bedarf = auffuellBedarf({ saveId, seasonId, teamId, state, plaetze: ziel - rosterBefore });
-    const betrag = auffuellKreditBetrag({
+    let betrag = auffuellKreditBetrag({
       kasse: state.teams.find((entry) => entry.teamId === teamId)?.cash ?? 0,
       auffuellKosten: bedarf.kosten,
       gehaltSumme: getTeamSalarySum(state, teamId) + bedarf.gehalt,
@@ -193,6 +203,7 @@ export function fuelleNotkaderFuerTeam(input: { saveId: string; seasonId: string
       festeEinnahmen: festeEinnahmenFuer(state, teamId),
       restAnteil: restSaisonAnteil(state),
     });
+    if (gesperrt) betrag = Math.max(0, Math.ceil(bedarf.kosten - (state.teams.find((entry) => entry.teamId === teamId)?.cash ?? 0)));
     if (betrag > 0) kredit = nimmAuffuellKredit(saveId, teamId, betrag);
   }
 

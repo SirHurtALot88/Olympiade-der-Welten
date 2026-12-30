@@ -9,6 +9,7 @@ import { Fragment } from "react";
 
 import { BcIcon } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { pronomen } from "@/lib/text/pronomen";
 import { zusageSpieltage, type ZusageDisziplin } from "@/lib/ereignisse/zusage-disziplinen";
 
 const satz = (d: ZusageDisziplin, name: string) =>
@@ -17,7 +18,9 @@ const satz = (d: ZusageDisziplin, name: string) =>
 export default function ZusageDisziplinen({ gameState, teamId, playerId, einsaetze, abSpieltag, bisSpieltag, disziplinId }: { gameState: GameState; teamId: string; playerId: string; einsaetze: number; abSpieltag: number; bisSpieltag: number; disziplinId?: string }) {
   const tage = zusageSpieltage(gameState, { teamId, playerId, abSpieltag, bisSpieltag, disziplinId });
   if (!tage.length) return null;
-  const name = gameState.players.find((p) => p.id === playerId)?.name ?? "Er";
+  const spieler = gameState.players.find((p) => p.id === playerId);
+  const pr = pronomen(spieler);
+  const name = spieler?.name ?? "Der Spieler";
   return (
     <div className="ibx-zd" data-testid="ereignis-zusage-disziplinen">
       <span className="ibx-zd-kopf">
@@ -45,11 +48,11 @@ export default function ZusageDisziplinen({ gameState, teamId, playerId, einsaet
               </Fragment>
             ))
           ) : (
-            <span className="ibx-zd-vorbei">{tag.dabei ? `Gespielt, er war in ${tag.dabei} dabei` : "Schon gespielt, ohne ihn"}</span>
+            <span className="ibx-zd-vorbei">{tag.dabei ? `Gespielt, ${pr.er} war in ${tag.dabei} dabei` : `Schon gespielt, ohne ${pr.ihn}`}</span>
           )}
         </span>
       ))}
-      <span className="ibx-zd-legende">Rang: sein Platz in deinem Kader. Grün: nach Eignung käme er dort in die Plätze.</span>
+      <span className="ibx-zd-legende">Rang: {pr.sein()} Platz in deinem Kader. Grün: nach Eignung käme {pr.er} dort in die Plätze.</span>
     </div>
   );
 }

@@ -7,6 +7,8 @@
  *
  * Laden: `ladeSpielerOptikInDb` beim Serverstart (server.ts). Ohne Aenderung der Datei (gleicher Hash) passiert nichts,
  * sonst werden die Zeilen ersetzt und Spieler, die nicht mehr in der Datei stehen, entfernt. Fehlt die Datei: nichts tun.
+ * `zusatz` sind Beschreibungen freigeschalteter Werkstatt-Figuren (`lib/werkstatt/optik.ts`): sie zaehlen wie Dateizeilen
+ * und ueberstehen so jedes Neuladen.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -24,12 +26,15 @@ export type SpielerOptikLadeErgebnis = {
 export function ladeSpielerOptikInDb(
   database: Database.Database,
   pfad: string = path.join(/*turbopackIgnore: true*/ process.cwd(), SPIELER_OPTIK_DATEI),
+  zusatz: Record<string, unknown> = {},
 ): SpielerOptikLadeErgebnis {
   if (!fs.existsSync(pfad)) {
     return { status: "datei-fehlt", anzahl: 0 };
   }
   const roh = fs.readFileSync(pfad);
-  const hash = createHash("sha256").update(roh).digest("hex");
+  const summe = createHash("sha256").update(roh);
+  if (Object.keys(zusatz).length) summe.update(JSON.stringify(zusatz));
+  const hash = summe.digest("hex");
   const alt = database.prepare("SELECT quell_hash, anzahl FROM player_optik_quelle WHERE id = 1").get() as
     | { quell_hash: string; anzahl: number }
     | undefined;
@@ -37,7 +42,7 @@ export function ladeSpielerOptikInDb(
     return { status: "unveraendert", anzahl: alt.anzahl };
   }
 
-  const daten = JSON.parse(roh.toString("utf8")) as Record<string, unknown>;
+  const daten = { ...(JSON.parse(roh.toString("utf8")) as Record<string, unknown>), ...zusatz };
   const ids = Object.keys(daten);
   const jetzt = new Date().toISOString();
   const einfuegen = database.prepare(

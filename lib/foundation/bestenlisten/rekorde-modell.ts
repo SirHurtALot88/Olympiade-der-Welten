@@ -6,6 +6,7 @@
  * öffentliche Zahlen: PP, Plätze, Medaillen, Ergebnisse, bezahlte Ablösen und Team-Summen, nie Eignung, Marktwert oder Attribute
  * eines einzelnen Spielers.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamSquadMarketValues } from "@/lib/foundation/league-season-bests";
@@ -186,6 +187,7 @@ const SAISON_EINTRAEGE: Array<{ id: string; gruppe: BlRekordGruppe; kurz: string
 ];
 
 export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin[]): BlRekorde {
+  gameState = mitEhemaligen(gameState);
   const n = nachschlagen(gameState);
   const ledger = buildSeasonPointsLedger(gameState);
   const buch = buildLeagueRecordBook(gameState, ledger);
@@ -277,6 +279,7 @@ export function baueSaisonRekorde(gameState: GameState, disziplinen: BlDisziplin
 /* ---------- Ewig ---------- */
 
 export function baueEwigeRekorde(gameState: GameState, spielerModell: BlSpielerModell, teamModell: BlTeamModell, ownTeamId: string | null = null): BlRekorde {
+  gameState = mitEhemaligen(gameState);
   const n = nachschlagen(gameState);
   const saisons: BlSaisons = spielerModell.saisons;
   const wann = (nr: number, laufend: boolean) => `S${nr}${laufend ? " (läuft)" : ""}`;

@@ -35,6 +35,19 @@ const buildGetItem = (itemId: string) => `<?xml version="1.0" encoding="utf-8"?>
   <DetailLevel>ReturnAll</DetailLevel>
 </GetItemRequest>`;
 
+/**
+ * Schlanke Abfrage (Chris 29.12.2026: „verbessere die Performance vom Übertragen von Preisen“): Für Preis und Menge reicht ein Bruchteil der
+ * Antwort. `DetailLevel ReturnAll` schickt Beschreibung, Merkmale und Bilder mit (gemessen 0,6 bis 1,6 s je Abfrage); mit `OutputSelector`
+ * kommen nur Preis und Menge zurück. Liefert eBay so keinen Preis, fragt `holeAngebot` einmal mit der vollen Abfrage nach.
+ */
+export const buildGetItemSchlank = (itemId: string) => `<?xml version="1.0" encoding="utf-8"?>
+<GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents">
+  <ItemID>${itemId}</ItemID>
+  <OutputSelector>Item.ItemID</OutputSelector>
+  <OutputSelector>Item.StartPrice</OutputSelector>
+  <OutputSelector>Item.Quantity</OutputSelector>
+</GetItemRequest>`;
+
 /** StartPrice aus einer GetItem-Antwort. */
 export function startPriceOf(xml: string): number | null {
   const m = /<StartPrice[^>]*>([\d.]+)<\/StartPrice>/.exec(xml);
@@ -53,6 +66,30 @@ async function call(token: string, name: string, body: string, fetchFn: FetchFn)
   return text;
 }
 
+/** Angebot lesen (Preis, Menge): erst schlank, ohne Preis in der Antwort einmal voll. Wirft bei einer eBay-Ablehnung. */
+async function holeAngebot(token: string, itemId: string, fetchFn: FetchFn): Promise<string> {
+  const schlank = await call(token, "GetItem", buildGetItemSchlank(itemId), fetchFn);
+  if (schlank.includes("<Ack>")) {
+    checkAck(schlank);
+    if (startPriceOf(schlank) !== null) return schlank;
+  }
+  const voll = await call(token, "GetItem", buildGetItem(itemId), fetchFn);
+  checkAck(voll);
+  return voll;
+}
+
+/** Aktueller Preis des Angebots direkt bei eBay (nur lesen). Dient der Kontrolle nach einem Verbindungsfehler beim Setzen. */
+export async function leseEbayPreis(prisma: PrismaClient, articleId: string, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<{ itemId: string; preis: number | null }> {
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { ebayItemId: true } });
+  if (!art?.ebayItemId) throw new EbayError("Zu diesem Artikel kennt LEC kein eBay-Angebot.");
+  const token = await getAccessToken(prisma, fetchFn, now);
+  const xml = await holeAngebot(token, art.ebayItemId, fetchFn);
+  return { itemId: art.ebayItemId, preis: startPriceOf(xml) };
+}
+
+/** So alt darf der gemerkte eBay-Preis sein, damit „VK setzen“ ihn als Vorher-Preis nimmt statt eBay zu fragen (Abgleich läuft stündlich). */
+export const VORHER_FRISCH_MS = 2 * 60 * 60_000;
+
 export interface PreisErgebnis {
   articleId: string;
   itemId: string;
@@ -66,17 +103,18 @@ export interface PreisErgebnis {
 export async function setzeEbayPreis(prisma: PrismaClient, articleId: string, price: number, fetchFn: FetchFn = fetch, now: Date = new Date()): Promise<PreisErgebnis> {
   const fehler = preisFehler(price);
   if (fehler) throw new EbayError(fehler);
-  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true, ebayItemId: true, ebayPrice: true, currentVk: true } });
+  const art = await prisma.article.findUnique({ where: { id: articleId }, select: { id: true, ebayItemId: true, ebayPrice: true, ebayPriceAt: true, currentVk: true } });
   if (!art) throw new EbayError("Artikel nicht gefunden.");
   if (!art.ebayItemId) throw new EbayError("Zu diesem Artikel kennt LEC kein eBay-Angebot.");
   const token = await getAccessToken(prisma, fetchFn, now);
-  const vorherXml = await call(token, "GetItem", buildGetItem(art.ebayItemId), fetchFn);
-  checkAck(vorherXml);
-  const vorher = startPriceOf(vorherXml) ?? art.ebayPrice ?? art.currentVk ?? null;
-  const mengeVorher = parseItemVat(vorherXml).quantity;
+  // Vorher-Preis: Kennt LEC den eBay-Preis von höchstens VORHER_FRISCH_MS (stündlicher Abgleich oder eigener Klick), spart das eine eBay-Abfrage
+  // (gemessen gut 1 s je Abfrage, Chris 29.12.2026: Performance). Sonst wie bisher bei eBay lesen, dann auch mit Mengen-Vergleich.
+  const frisch = art.ebayPrice !== null && art.ebayPrice > 0 && art.ebayPriceAt !== null && now.getTime() - art.ebayPriceAt.getTime() < VORHER_FRISCH_MS;
+  const vorherXml = frisch ? null : await holeAngebot(token, art.ebayItemId, fetchFn);
+  const vorher = (vorherXml ? startPriceOf(vorherXml) : null) ?? art.ebayPrice ?? art.currentVk ?? null;
+  const mengeVorher = vorherXml ? parseItemVat(vorherXml).quantity : null;
   const hinweise = checkAck(await call(token, "ReviseItem", buildRevisePriceRequest(art.ebayItemId, price), fetchFn));
-  const nachXml = await call(token, "GetItem", buildGetItem(art.ebayItemId), fetchFn);
-  checkAck(nachXml);
+  const nachXml = await holeAngebot(token, art.ebayItemId, fetchFn);
   const gelesen = startPriceOf(nachXml);
   if (gelesen === null || Math.abs(gelesen - price) > 0.005) throw new EbayError(`eBay meldet nach dem Ändern ${gelesen ?? "keinen"} Preis statt ${price.toFixed(2)} €. Bitte das Angebot prüfen.`);
   const mengeNach = parseItemVat(nachXml).quantity;
@@ -105,13 +143,11 @@ export async function setzeEbayPreisFuerAngebot(prisma: PrismaClient, itemId: st
   if (fehler) throw new EbayError(fehler);
   if (!/^\d{6,15}$/.test(itemId)) throw new EbayError("Ungültige eBay-Angebotsnummer.");
   const token = await getAccessToken(prisma, fetchFn, now);
-  const vorherXml = await call(token, "GetItem", buildGetItem(itemId), fetchFn);
-  checkAck(vorherXml);
+  const vorherXml = await holeAngebot(token, itemId, fetchFn);
   const vorher = startPriceOf(vorherXml);
   const mengeVorher = parseItemVat(vorherXml).quantity;
   const hinweise = checkAck(await call(token, "ReviseItem", buildRevisePriceRequest(itemId, price), fetchFn));
-  const nachXml = await call(token, "GetItem", buildGetItem(itemId), fetchFn);
-  checkAck(nachXml);
+  const nachXml = await holeAngebot(token, itemId, fetchFn);
   const gelesen = startPriceOf(nachXml);
   if (gelesen === null || Math.abs(gelesen - price) > 0.005) throw new EbayError(`eBay meldet nach dem Ändern ${gelesen ?? "keinen"} Preis statt ${price.toFixed(2)} €. Bitte das Angebot prüfen.`);
   const mengeNach = parseItemVat(nachXml).quantity;

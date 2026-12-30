@@ -3,7 +3,7 @@
  * Auslandsklubs (`lib/schatten`) rechnen dieselben Zahlen. Siehe docs/design/kredit-system.md.
  */
 
-import { ZINSEN } from "@/lib/finance/zinsen";
+import { ZINSEN, ZINSEN_GELDPLAN } from "@/lib/finance/zinsen";
 
 /** Finanzwert, bei dem die Bank genau den Leitzins nimmt. */
 const FINANZWERT_MITTE = 5.5;
@@ -36,8 +36,9 @@ export function clamp(value: number, min: number, max: number) {
 export const SAISON_KREDIT_AUFSCHLAG = 0.03;
 
 /** Zins ueber dem Rahmen: Bankzins plus Aufschlag, nie ueber dem Hoechstzins. */
-export function zinsUeberRahmen(bankZins: number, leitzins?: number | null): number {
-  return roundRate(Math.min(leitzins == null ? MAX_INTEREST_RATE : ZINSEN.leitzinsMax, bankZins + SAISON_KREDIT_AUFSCHLAG));
+export function zinsUeberRahmen(bankZins: number, leitzins?: number | null, halbiert = false): number {
+  const hoechstens = leitzins == null ? MAX_INTEREST_RATE : halbiert ? ZINSEN_GELDPLAN.bankMax : ZINSEN.leitzinsMax;
+  return roundRate(Math.min(hoechstens, bankZins + SAISON_KREDIT_AUFSCHLAG));
 }
 
 /** Kredite nur in ganzen C (1 C = 1 Mio; Chris 22.12.): aufgerundet. */
@@ -87,7 +88,7 @@ export function annuityInstallment(principal: number, ratePerSeason: number, ter
  *
  * Mit `leitzins` (Stempel `zinsen`): derselbe Unterschied nach Finanzwert und Laufzeit, aber um den Leitzins herum (Finanzwert 5,5 = Leitzins), 10 bis 30 %.
  */
-export function computeLoanTerms(input: { principal: number; termSeasons: number; finances: number; leitzins?: number | null }): LoanTerms {
+export function computeLoanTerms(input: { principal: number; termSeasons: number; finances: number; leitzins?: number | null; halbiert?: boolean }): LoanTerms {
   const termSeasons = clamp(Math.round(input.termSeasons), MIN_TERM_SEASONS, MAX_TERM_SEASONS);
   const finances = clamp(input.finances, 0, 10);
   const risk = (10 - finances) * RISK_PER_MISSING_FINANCE_POINT;
@@ -95,7 +96,13 @@ export function computeLoanTerms(input: { principal: number; termSeasons: number
   const rate =
     input.leitzins == null
       ? roundRate(clamp(BASE_INTEREST_RATE + risk - termDiscount, MIN_INTEREST_RATE, MAX_INTEREST_RATE))
-      : roundRate(clamp(input.leitzins + (FINANZWERT_MITTE - finances) * RISK_PER_MISSING_FINANCE_POINT - termDiscount, ZINSEN.leitzinsMin, ZINSEN.leitzinsMax));
+      : roundRate(
+          clamp(
+            input.leitzins + (FINANZWERT_MITTE - finances) * RISK_PER_MISSING_FINANCE_POINT - termDiscount,
+            input.halbiert ? ZINSEN_GELDPLAN.bankMin : ZINSEN.leitzinsMin,
+            input.halbiert ? ZINSEN_GELDPLAN.bankMax : ZINSEN.leitzinsMax,
+          ),
+        );
   const principal = Math.max(0, input.principal);
 
   return {

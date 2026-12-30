@@ -178,3 +178,7 @@
 .bc.spr.vtg-modal { position: fixed; inset: 0; height: auto; min-height: 0; z-index: var(--z-dialog); background: rgba(4, 6, 10, 0.78); display: grid; place-items: center; }
 .vtg-modal__karte { width: min(36em, 92vw); max-height: 86vh; overflow: auto; background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie-2); border-radius: var(--bc-r); padding: 1em 1.1em; }
 .vtg-modal__zu { align-self: flex-end; }
+
+/* Karriereende durch Verletzung */
+.vtg-aus { font-size: 1.25em; line-height: 1.5; margin: 0 0 0.6em; max-width: 60ch; }
+.vtg-aus.is-leise { font-size: 1em; opacity: 0.65; }

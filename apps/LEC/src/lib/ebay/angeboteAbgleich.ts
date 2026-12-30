@@ -8,6 +8,7 @@ import { fetchActiveListings, type EbayListing } from "./trading";
 import { isEbayConnected } from "./adsSync";
 import { ladeEbayBilder } from "./bilder";
 import { verknuepfbar } from "../einstellen/verknuepfen";
+import { haltLagerwertWoechentlichFest } from "./lagerwertVerlauf";
 
 /**
  * Direkter Abgleich der aktiven eBay-Angebote (Chris, 15.12.2026: „aktive Preisabgleiche DIREKT über eBay“).
@@ -359,6 +360,12 @@ export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof 
     const listings = await fetchActiveListings(token, fetchFn);
     if (listings.length === 0) throw new Error("eBay hat keine aktiven Angebote geliefert; nichts geändert.");
     const r = await wendeAbgleichAn(prisma, listings, now, { preisAenderungLoggen: vorher.lastOkAt !== null });
+    // Wöchentlicher Lagerwert der aktiven Angebote (Chris, 29.12.2026). Ein Fehler hier lässt den Abgleich nicht scheitern.
+    try {
+      await haltLagerwertWoechentlichFest(prisma, listings, now);
+    } catch {
+      /* wird beim nächsten Lauf erneut versucht */
+    }
     // Eigene Bilder aus den Angeboten (Chris, 16.12.2026). Ein Fehler hier lässt den Abgleich nicht scheitern.
     let bilderGeladen = 0;
     let bilderFehler = 0;

@@ -265,7 +265,7 @@
     // Klick auf einen Laeufer schaltet manuell und bleibt so, bis "Auto" wieder gedrueckt
     // wird (s. zeitfahrenFokusWaehlen/-AutoToggle).
     const aktueller=bahnFokus!=null?LAEUFER.find(x=>x.id===bahnFokus):null;
-    if(!aktueller||aktueller.fertig!=null){
+    if(!aktueller||(aktueller.fertig!=null&&!zfSwJubelAuf(aktueller.id))){   // 64-11: der jubelnde Etappensieger bleibt ein paar Sekunden im Fokus
       const naechster=LAEUFER.filter(x=>x.fertig==null)
         .sort((a,b)=>(a.startT||0)-(b.startT||0))[0];
       if(naechster)bahnFokus=naechster.id;

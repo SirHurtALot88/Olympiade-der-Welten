@@ -184,6 +184,11 @@
     if(R.dauerMax>0&&tw.pusteMax>0)g-=R.dauerMax*(1-pusteAnteil(tw));
     return g;
   }
+  // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): Reihe einer Seite nach dem Duell-Rang der Aufstellung; ohne Rang unveraendert.
+  function duellReihe(team){
+    const rang=(u)=>{ const e=place[u.n]; return e&&e.paar!=null?e.paar:null; };
+    return team.some(u=>rang(u)!=null)?[...team].sort((a,b)=>(rang(a)??99)-(rang(b)??99)):team;
+  }
   function hsBauen(){
     const R=HS_REGEL;
     bestimmeTorwaerter();
@@ -205,7 +210,7 @@
     const seiten=[0,1].map(s=>{
       const team=FSTEAM[s]||[];
       const tw=team.find(u=>u.torwart)||null;
-      return {tw,schuetzen:team.filter(u=>!u.torwart)};
+      return {tw,schuetzen:duellReihe(team.filter(u=>!u.torwart))};
     });
     // Torwart des Gegners fuer Schuetze i: der feste Torwart; ohne ihn (2 je Seite) der Spieler mit dem Gegen-Index.
     const twFuer=(s,i)=>{

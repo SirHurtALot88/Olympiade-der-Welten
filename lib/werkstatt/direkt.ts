@@ -4,6 +4,7 @@
  * Benutzt von der Schnittstelle `/api/werkstatt/direkt` (Schlüssel) und vom Feld „Aus Text einfügen“ (Chris).
  */
 import { BILD_HOECHSTENS_BYTES, legeDirektAb, liesBild, speichereDirektBild, type DirektErgebnis, type Mappe } from "@/lib/werkstatt/eigene";
+import { istOptikEintrag } from "@/lib/werkstatt/optik";
 import { startAusWunsch } from "@/lib/werkstatt/ablage";
 import { werkstattBestand } from "@/lib/werkstatt/listen";
 import { PERSOENLICHKEITS_WERTE } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
@@ -14,7 +15,7 @@ export const DIREKT_HOECHSTENS_BYTES = 32 * 1024;
 export const DIREKT_MIT_BILD_HOECHSTENS_BYTES = Math.ceil(BILD_HOECHSTENS_BYTES / 3) * 4 + DIREKT_HOECHSTENS_BYTES;
 
 const WERTE_FELDER = ["race", "alignment", "gender", "height", "subclasses", "traitsPositive", "traitsNegative", "attributes", "kurztext", "kurzzeile", "persoenlichkeit", "start"] as const;
-const MAPPEN_FELDER = ["von", "wunsch", "bildPrompt", "originalText", "ort", "beziehungen", "persoenlichkeitGrund", "vergleich", "unsicher"] as const;
+const MAPPEN_FELDER = ["von", "wunsch", "bildPrompt", "originalText", "ort", "beziehungen", "persoenlichkeitGrund", "vergleich", "unsicher", "optik"] as const;
 /** Felder aus dem Rezept, die hier niemand braucht. Alles andere ist ein Tippfehler und wird gemeldet. */
 const EGAL = new Set(["format", "bild", "original", "belege", "stufen", "stufenVon", "uebersetzt", "abgeleitet", "berechnet", "bildDatei", "bildSpiel", "bildKlein", "bildBase64", "bildAusschnitt", "className", "nameRamona", "nameGrund", "status", "id", "name", "alter"]);
 const STUFEN = new Set(["bund", "freund", "bekannter", "reibung", "rivale", "erzfeind"]);
@@ -27,6 +28,7 @@ const liste = (x: unknown, max: number, eintrag: (e: Record<string, unknown>) =>
 
 const MAPPEN_PRUEFUNG: Record<(typeof MAPPEN_FELDER)[number], (x: unknown) => boolean> = {
   von: (x) => text(x, 40),
+  optik: istOptikEintrag,
   wunsch: (x) => objekt(x),
   bildPrompt: (x) => text(x, 4000) && x.trim().length >= PROMPT_MINDESTENS,
   originalText: (x) => text(x, 8000),

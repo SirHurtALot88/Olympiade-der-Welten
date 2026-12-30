@@ -1,0 +1,63 @@
+{
+ "wesen": "daemon",
+ "wesenFrei": "blauvioletter Hörnerkobold im Rapper-Look",
+ "geschlecht": "maennlich",
+ "koerperbau": "normal",
+ "groesse": "klein",
+ "gesicht": "blauviolette Haut, rote schmale Augen, breites Grinsen mit Fangzähnen und Goldzähnen, goldener Nasenring, Sterntattoos",
+ "mimik": "grinsend",
+ "haareKopf": "kurzes neongrünes Haar, zwei rote Hörner",
+ "ruestung": {
+  "art": "keine",
+  "gewicht": "keine",
+  "details": "keine Panzerung"
+ },
+ "waffen": [],
+ "kleidung": "übergroßer roter Strickpullover mit Schriftzug Thug Life, weite Jeans, klobige Schnürstiefel, dicke Glitzerkette, Ohrringe",
+ "farben": [
+  "dunkelrot",
+  "blauviolett",
+  "jeansblau",
+  "schwarz"
+ ],
+ "pose": "steht lässig, Hände in den Hosentaschen, Blick von oben",
+ "wirkung": [
+  "edgy",
+  "listig"
+ ],
+ "hintergrund": "dunkles Tonstudio",
+ "besonderheiten": [
+  "Schriftzug auf dem Pullover",
+  "Kette mit Dämonenkopf-Anhänger",
+  "Studiomikrofon",
+  "Goldzähne"
+ ],
+ "schlagworte": [
+  "dämon",
+  "hörner",
+  "pullover",
+  "goldkette",
+  "studio",
+  "grinsen",
+  "streetwear"
+ ],
+ "sicherheit": "hoch",
+ "alter": "unklar",
+ "bildstil": "3d_render",
+ "wiedererkennung": "Rote Hörner, neongrünes Haar und dicke Kette",
+ "fanWirkung": "Ein großspuriger Aufreger, den man liebt oder ausbuht.",
+ "detail": {
+  "gesamteindruck": "Ein kleiner blauvioletter Hörnerträger posiert selbstbewusst in einem Tonstudio. Er wirkt männlich. Das Bild ist ein hochwertiger 3D-Render.",
+  "stil": "Moderner Streetwear- und Hip-Hop-Look in einem gotisch gemauerten Raum.",
+  "groesseStatur": "Er ist gedrungen und steckt in viel zu weiter Kleidung mit riesigen Stiefeln. Die Untersicht lässt ihn mächtig erscheinen.",
+  "gesicht": "Schmale rote Augen, breite Nase mit goldenem Ring, ein riesiges Grinsen mit spitzen und goldenen Zähnen. Kleine Sterne sind auf die Stirn gezeichnet, die Ohren tragen Ringe.",
+  "haareKopfschmuck": "Kurzes neongrünes Haar zwischen zwei roten Hörnern.",
+  "mimik": "Er grinst überheblich und herausfordernd.",
+  "gestikPose": "Beide Hände stecken in den Taschen, die Beine stehen breit. Er blickt auf den Betrachter herab.",
+  "ruestung": "Er trägt keine Rüstung.",
+  "kleidung": "Roter löchriger Rollkragen-Strickpullover mit dem Schriftzug Thug Life, weite zerrissene Jeans mit Kette, schwarze Plateau-Schnürstiefel und eine funkelnde Gliederkette mit Anhänger.",
+  "waffenGegenstaende": "Keine Waffen. Daneben steht ein Studiomikrofon mit Popschutz.",
+  "farbenLichtHintergrund": "Rot und Violett im dunklen Raum. Schaumstoffwände, Mischpult, Boxen, Ledersofa, rote Lampe und ein Banner mit Lorbeerkranz.",
+  "ausstrahlungCharakter": "Er wirkt angeberisch und provokant. Man kann vermuten, dass er gern im Mittelpunkt steht."
+ }
+}

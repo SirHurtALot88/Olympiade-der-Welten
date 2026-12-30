@@ -7,6 +7,8 @@ import type {
   PlayerPotentialRecord,
   TeamFacilityCollection,
 } from "@/lib/data/olyDataTypes";
+import { klassenAusgleichFuer } from "@/lib/resolve/klassen-ausgleich";
+import { klassenPrognose, type KlassenPrognose } from "@/lib/training/klassen-saisonwechsel";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { gebaeudeStapelPct } from "@/lib/resolve/gebaeude-werte";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
@@ -118,6 +120,7 @@ export type OrganicSeasonProgressionResult = {
   seasonId: string;
   classBefore: string;
   classAfter: ProgressionClassName;
+  klassenPrognose?: KlassenPrognose;
   classChanged: boolean;
   primaryTrainingClass: ProgressionClassName;
   secondaryTrainingClass: ProgressionClassName | null;
@@ -1628,7 +1631,9 @@ export function buildOrganicSeasonProgression(input: {
     attributesAfter[entry.attribute] = entry.after;
   }
   const attributeDeltas = Object.fromEntries(attributeBreakdown.map((entry) => [entry.attribute, entry.delta])) as Partial<Record<PlayerGeneratorAttributeName, number>>;
-  const classAfter = calculateDynamicClassName(attributesAfter, input.gameState.seasonState.adminBalancingConfig);
+  // KLASSEN-AUSGLEICH: mit Stempel steht die Klasse; gewechselt wird nur einmal fuer die ganze Welt am Saisonwechsel (`klassen-saisonwechsel.ts`), hier nur die Prognose.
+  const klassenFest = klassenAusgleichFuer(input.gameState) === "neu" ? normalizeProgressionClassName(input.player.className) : null;
+  const classAfter = klassenFest ?? calculateDynamicClassName(attributesAfter, input.gameState.seasonState.adminBalancingConfig);
   const classSignals = getClassTrainingSignals(primaryTrainingClass, input.gameState.seasonState.adminBalancingConfig);
   return {
     playerId: input.player.id,
@@ -1636,6 +1641,7 @@ export function buildOrganicSeasonProgression(input: {
     classBefore: input.player.className,
     classAfter,
     classChanged: classAfter !== input.player.className,
+    klassenPrognose: klassenFest ? klassenPrognose(input.gameState, input.player, attributesAfter) : null,
     primaryTrainingClass,
     secondaryTrainingClass,
     trainingMode,

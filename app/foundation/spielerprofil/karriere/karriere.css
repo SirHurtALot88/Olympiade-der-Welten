@@ -228,3 +228,9 @@
 .kr-le__rechts { margin-left: auto; padding-left: 0.8em; font-weight: 700; color: var(--bc-creme); }
 .kr-le__rest { color: var(--bc-stumm); font-size: 0.9em; }
 .bc-hk .kr-hinweis { white-space: normal; max-width: 24em; }
+
+.kr-unten > .kr-klassen-tafel { grid-area: klassen; }
+.kr-klassen { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7em; }
+.kr-klassen li { display: grid; gap: 0.2em; }
+.kr-klassen-weg { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
+.kr-klassen small { color: var(--bc-text-leise, inherit); line-height: 1.3; }

@@ -45,7 +45,7 @@ export function StartRolle({
       }
     >
       {data.ausland ? (
-        <div className="sps-leer">Keine Daten aus der Auslandsliga.</div>
+        <div className="sps-leer">Für die Auslandsliga wird keine Rolle geführt.</div>
       ) : modell.nebel ? (
         <div className="sps-leer">Die Rolle im Kader ist ohne Scouting nicht sichtbar.</div>
       ) : !rolle ? (
@@ -104,7 +104,9 @@ export function StartRolle({
             </b>
           </div>
           <h3>Als Nächstes</h3>
-          {rolle.naechste.length > 0 ? (
+          {modell.verletzung.karriereAus ? (
+            <div className="sps-leer">Kein Einsatz mehr: Karriereende.</div>
+          ) : rolle.naechste.length > 0 ? (
             rolle.naechste.map((eintrag) => (
               <div key={`${eintrag.spieltag}-${eintrag.disziplinId}`} className="sps-nx">
                 <small>{eintrag.heute ? "Heute" : `ST ${eintrag.spieltag}`}</small>

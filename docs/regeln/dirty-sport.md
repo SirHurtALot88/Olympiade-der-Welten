@@ -168,7 +168,8 @@ Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgl
 - **Schiri:** Gelb = technisches Foul (ein Freiwurf, Ball bleibt), Rot = unsportliches Foul (zwei Freiwürfe, Ball an den Gefoulten), beim nächsten ruhigen Ball. Körbe bleiben.
 - **Impact:** das erwartbar Verhinderte kommt in den Wert des Störers bzw. Retters (`feldspielWertBasketball`), nie auf den Spielstand.
 - **Bild:** Kamera nah an den beiden, im Bild auf Schlagweite (nur Anzeige, gerechnet bis 2 m), Treffer mit Funke, Verlierer geht zu Boden, Unbeteiligte blass. Fällt währenddessen ein Korb, kommt nur ein Band; kein Kameraschnitt.
-- **Häufigkeit** (`BB_DS`, 40 Spiele, Messfamilie, 6 gegen 6): je Spiel rund 2,5 Fouls mit Antwort, 2,5 Rettungen, 0,8 Rangeleien, 0,5 Duelle, 0,7 Ermahnungen, Frust-Anschreien rund jedes vierte Spiel. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
+- **Häufigkeit** (`BB_DS`, `haeufigkeit` 0,06, `ruheS` 18; 30.12., 40 Spiele mit den Kadern des Live-Stands, 6 gegen 6): je Spiel rund 2,7 Stöße, 0,8 Ellbogen, 2,6 Rettungen, 0,6 Rangeleien, 0,45 Duelle, 0,7 Ermahnungen, 0,4 Karten, 7,5 Frust-Ausbrüche. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
+- **Spielerdaten** (30.12.): Charakter, Attribute, Beziehungen und Moral kommen über `kontaktSpielerMap` (`30-08`). Bis dahin zählte jeder als Durchschnittsspieler.
 - Sonden `__arena.basketballDirtySport(an, werte)` und `basketballDirtySportStand()`.
 
 ## Takeshi's Castle (angeschlossen 28.12., `arena-engine/63-13`, Bild `61-24`)
@@ -270,3 +271,14 @@ Buchung der Beziehungen aus den Dirty-Sport-Ereignissen (die Frust-Begegnungen w
 ## I-Spy: erst rätseln, dann Streit (Koordinator-Sichtung 27.12.)
 
 Vor dem ersten geöffneten Rätsel gibt es keinen Stoß. Nach einer Szene ruht der Streit (nach Stoß oder Rangelei 2 Züge, nach einem Duell 3); nur der kurze Griff nach dem Platz am Fragezeichen bleibt erlaubt (`ISPY_DS.ruheZuege`, `ruheNachDuellZuege` in `arena-engine/42-03`). Damit die Zahl der Szenen je Spiel dabei ähnlich bleibt, ist `haeufigkeit` 0,15. Gemessen: rho 6 gegen 6 0,776, 3 gegen 3 0,767.
+
+## Einsatz-PP (Stempel `einsatzPp`, `lib/resolve/einsatz-pp.ts`)
+
+Chris am 29.12., wörtlich: „wenn ein Spieler sich Mühe gibt und für sein Team kämpft, sollte das auch sich in den Player Points niederschlagen. [...] auf der anderen Seite kriegt er am Ende eine Strafe, muss vom Platz [...]. Da sollte es auch die Möglichkeit geben, da ein bisschen mehr letztendlich zu bekommen.“
+
+- Je gelungene harte Aktion 0,3 / 0,2 / je 0,1 PP, höchstens 0,8 je Spieler und Disziplin. Gelb und Rot nehmen nichts weg, die Strafe ist die Sperre.
+- Nur PP (Platz, Medaillen und MVS folgen). Disziplinpunkte, Tabelle und rho bleiben unverändert.
+- Gezählt in den zehn Dirty-Sport-Disziplinen (Stören, Beschützen; Speed-Schach: gelungener Trick und Rettung) und im Zeitfahren (Rausschub, Sturz am Gegner; Anschieben, Hochziehen für den eigenen Fahrer).
+- Nur neue Spiele. Rückweg `OLY_EINSATZ_PP=alt`.
+- Karten aus dem harten Spiel (Gelb, Zeitstrafe, Rot) gehen mit derselben Regel ins Kartenkonto: 5 Gelbe oder 1 Rot = 1 Spieltag Sperre (Koordinator 29.12.).
+- Nicht gebaut: PP fürs Verletzen eines Gegners (die Einsatzverletzung ist ein Wurf ohne Verursacher).

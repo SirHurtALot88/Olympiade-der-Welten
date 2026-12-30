@@ -32,6 +32,8 @@ export const HERZ = {
   verzicht: { min: 0.15, max: 0.25, soeldner: 0.4 },
   /** Die Treue Seele bleibt billiger: so viel mindestens bei der Verlängerung, Loyal- und Harmonie-Abzüge der Vorschau zählen mit. */
   treueBleiben: 0.08,
+  /** Nachfolger: Nachlass beim Klub, bei dem der Vorgaenger zuletzt war (Vorschlag, ungemessen). */
+  vaterKlub: 0.05,
 } as const;
 
 export function herzAktiv(gameState: GameState): boolean {
@@ -94,7 +96,14 @@ export function herzVerzicht(gameState: GameState, player: Player, teamId: strin
     const anteil = (v.min + ((heim.bindung - HERZ.bindungAb) / (100 - HERZ.bindungAb)) * (v.max - v.min)) * (typ === "soeldner" ? v.soeldner : 1);
     return { anteil: Math.round(anteil * 1000) / 1000, grund: "will noch einmal für seinen Klub auflaufen" };
   }
-  return verlaengerung && typ === "treu" ? treueVerzicht(gameState, player, teamId) : null;
+  const treu = verlaengerung && typ === "treu" ? treueVerzicht(gameState, player, teamId) : null;
+  return treu ?? vaterKlubVerzicht(player, teamId);
+}
+
+/** NACHFOLGER: beim Klub, bei dem der Vorgaenger zuletzt war, gibt er ein wenig nach. */
+function vaterKlubVerzicht(player: Player, teamId: string): HerzVerzicht | null {
+  const n = player.nachfolge;
+  return n && n.vaterTeamId === teamId ? { anteil: HERZ.vaterKlub, grund: `spielt gern dort, wo ${n.vorgaengerName} zu Hause war` } : null;
 }
 
 /** Die Treue Seele: nur bei positiver Bindung und ohne Wechselwunsch, und nur was die Vorschau nicht schon gibt. */

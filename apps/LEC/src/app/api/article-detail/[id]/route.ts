@@ -16,8 +16,10 @@ export const dynamic = "force-dynamic";
  */
 /** Direktpfad aus dem letzten Marktabgleich (Sets ausserhalb von RA01-RA05); null, wenn keiner gespeichert ist. */
 async function cmPfadAusMarktabgleich(articleId: string): Promise<string | null> {
-  const mp = await prisma.marketPrice.findFirst({ where: { articleId, matchQuality: "eindeutig" }, orderBy: { fetchedAt: "desc" }, select: { raw: true } }).catch(() => null);
+  const mp = await prisma.marketPrice.findFirst({ where: { articleId, matchQuality: "eindeutig" }, orderBy: { fetchedAt: "desc" }, select: { raw: true, idProduct: true } }).catch(() => null);
   try {
+    const j = mp?.raw ? (JSON.parse(mp.raw) as { mehrere?: string; rang?: boolean }) : null;
+    if (mp?.idProduct && !j?.mehrere && !j?.rang) return `idProduct:${mp.idProduct}`;
     return mp?.raw ? cardmarketPfadSicher((JSON.parse(mp.raw) as { cmPfad?: string }).cmPfad) : null;
   } catch {
     return null;
@@ -60,7 +62,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({
     billbeeId: article?.billbeeId ?? null,
     // Direktlink auf die richtige Cardmarket-Version (nur Rarity-Collection RA01-RA05, sonst null = Suche)
-    cardmarketPfad: article ? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) ?? (await cmPfadAusMarktabgleich(id)) : null,
+    cardmarketPfad: article ? (await cmPfadAusMarktabgleich(id)) ?? cardmarketDirektPfad(article.setCode, rarityFromTitle(article.nameRaw)) : null,
     kennzahlen,
     adsVerlauf,
     adSatz,

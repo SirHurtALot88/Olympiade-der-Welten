@@ -984,6 +984,9 @@
       const p=done?1:(buehneQueue.length?kl01(buehneZeiger/buehneQueue.length):0);
       basis.fortschritt=p;
       { const bs=buehneStand(); basis.seiten=bs&&Number.isFinite(bs.a)&&Number.isFinite(bs.b)?[bs.a,bs.b]:null; }
+      // Tennis (29.12.): alle Duelle laufen verschraenkt, `buehneStand()` zaehlt nur fertige und stuende bis zum Schluss auf 0 : 0. Die grosse
+      // Anzeige zeigt darum den laufenden Duellstand, dieselbe Quelle wie #score (buehneDuellStandText). Nur Anzeige; am Ende gilt buehneStand().
+      if(art.tennis&&!done){ const z=buehneDuellStandText().split(":").map(x=>parseFloat(x.trim().replace(/^½$/,"0.5").replace("½",".5").replace(",","."))); if(z.length===2&&z.every(Number.isFinite))basis.seiten=z; }
       // Breaking (23.12.): `seiten` zaehlt die noch Stehenden (Sieger, E1), angezeigt werden wie bei der Buchung die besiegten Gegner.
       if(art.gauntlet){ basis.besiegt=[gauntletBesiegt(0),gauntletBesiegt(1)]; basis.suffix=basis.suffix.replace("Verbliebene","Besiegte"); }
       // <hash-aus> Nachbesserung S2 (18.12.): Lesestand der Doppelbuehne fuer das Kopfband (46-07 showcaseHudBlock, dieselbe Quelle wie Kopf und Buchung); reine Anzeige
@@ -1016,7 +1019,7 @@
           continue;
         }
         // Gewichtheben: `u.summe` ist der fertige Zweikampf (in bauBuehne gerechnet) -- live zaehlt nur das Gezeigte.
-        const wert=art.heben?(eigen>=1||done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);
+        const wert=art.heben?(done?(u.summe||0):hebenSichtbareSumme(u)):(u.summe||0);   // auch beim letzten Versuch erst nach dem Urteil
         // Breaking (Tag-Team): der Peiniger punktet in den Runden des Gegners -- der Fortschritt ist der der Kette.
         basis.spieler.push({n:u.n, seite:u.side, wert, fortschritt:done?1:(art.gauntlet?p:eigen), art:art.heben?"stand":"summe",
           brett:art.heben&&u.duellNr!=null?u.duellNr:(u.brett==null?null:(u.rubberIdx??u.brett)), live:null});
@@ -1028,7 +1031,7 @@
       if(art.heben&&!schicht){
         const k2=[]; for(const u of TEILNEHMER)if(u.duellNr!=null&&!k2.includes(u.duellNr))k2.push(u.duellNr);
         const lz=buehneQueue.length?buehneQueue[Math.min(Math.max(buehneZeiger-1,0),buehneQueue.length-1)]:null;
-        const wertH=(u)=>((u.aktuell??-1)+1>=(u.runden?u.runden.length:0)||done)?(u.summe||0):hebenSichtbareSumme(u);
+        const wertH=(u)=>done?(u.summe||0):hebenSichtbareSumme(u);
         basis.duelle=k2.sort((x,y)=>x-y).map(k=>{
           const a=TEILNEHMER.find(u=>u.side===0&&u.duellNr===k), b=TEILNEHMER.find(u=>u.side===1&&u.duellNr===k);
           if(!a||!b)return null;
@@ -1118,8 +1121,13 @@
         if(basis.einMass&&!zfA.alleFertig&&!done&&basis.seiten)basis.seiten=[zfA.seiten[0],zfA.seiten[1]];
       }
       for(const u of LAEUFER){
-        const z=bahnZeit(u);
+        // HATZ: `u.fertig` traegt dort den Rang, keine Zeit (63-08). Die Karte bekommt deshalb den Stand der Hatz statt einer Zeit (nur Anzeige).
+        const z=bahnHatzAktiv?null:bahnZeit(u);
         let live=z!=null&&!u.raus?{zeit:bahnRealSek(z)}:null;
+        if(bahnHatzAktiv&&HATZ_WELLEN){
+          const gi=HATZ_WELLEN.findIndex(w=>w.revealed&&w.rausIds.includes(u.id)), lw=HATZ_WELLEN.findIndex(w=>!w.revealed);
+          live={hatz:{rang:u.fertig!=null?u.hatzRang:null, gitter:gi>=0?gi+1:null, welle:(lw<0?HATZ_WELLEN.length:lw+1), wellen:HATZ_WELLEN.length}};
+        }
         if(tt){
           const rampe=u.fertig==null&&(u.startT||0)>rennT;
           const faehrt=u.fertig==null&&!rampe&&!done;
@@ -1198,6 +1206,19 @@
     if(running){
       // D7: `wirksamesTempo()` statt `speed` -- `speed` selbst bleibt der Wunschwert.
       if(!spielpauseHalt)acc+=dt*wirksamesTempo()/anzeigeBremse();
+      // <hash-aus> Football-Zusammenschnitt (33-05): haelt die Anzeige-Zeit fuer die Choreografie an, die Ticks selbst bleiben dieselben.
+      acc=fbRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      if(typeof tiRgKnopfPflegen==="function")tiRgKnopfPflegen();
+      // </hash-aus>
+      // <hash-aus> Spurt-Hatz-Zusammenschnitt (65-03): ueberspringt ruhige Strecken, Ticks unveraendert.
+      acc=spurtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
+      // <hash-aus> Fechten-Regie (46-10b): haelt die Anzeige-Zeit an bzw. rechnet stumm vor; die Ticks selbst bleiben dieselben.
+      acc=fechtRegieTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
+      // <hash-aus> Zeitfahren-Best-of (64-12): springt zwischen den Szenen (stummes Vorrechnen), die Ticks selbst bleiben dieselben.
+      acc=zfBoTakt(acc,spielpauseHalt?null:dt*wirksamesTempo()/anzeigeBremse());
+      // </hash-aus>
       const zf=zeitFaktor();
       // tickerSendeT: Sendezeit fuer das Ticker-Zeilenbudget (Punkt 8, s. feed()) -- eine
       // reine Anzeige-Uhr neben stepSim(), die stepSim() selbst nie liest. ANZEIGE-TREUE-

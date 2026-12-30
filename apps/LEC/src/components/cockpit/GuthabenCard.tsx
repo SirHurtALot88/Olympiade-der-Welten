@@ -25,6 +25,18 @@ export function GuthabenCard() {
   useEffect(() => {
     void lade();
   }, [lade]);
+  // Ist der Stand veraltet, holt der Server im Hintergrund neu: danach noch bis zu 4-mal nachfragen, sonst bliebe „wird aktualisiert“ ewig stehen.
+  const laedt = s?.laedt === true;
+  useEffect(() => {
+    if (!laedt) return;
+    let n = 0;
+    const t = setInterval(() => {
+      n += 1;
+      void lade();
+      if (n >= 4) clearInterval(t);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [laedt, lade]);
   const g = s?.guthaben ?? null;
   const naechste = g?.auszahlungen[0] ?? null;
   return (

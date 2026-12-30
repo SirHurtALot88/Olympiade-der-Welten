@@ -25,6 +25,7 @@ import { KAPITAENS_WECHSEL_MORAL, KAPITAENS_WECHSEL_SPIELTAGE } from "@/lib/mora
 import { buildCaptainRecordForPlayer, kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 import { findeSpieltagsFixtures } from "@/lib/resolve/battle-mode-pps-duell";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
+import { kartenStrafenAktivFuer } from "@/lib/resolve/karten-strafen";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
 import { leiteTrainingsVorliebenAb } from "@/lib/training/trainings-vorlieben";
 
@@ -119,7 +120,8 @@ const ZAHLT_SELBST: CharakterRegel = {
 const S01 = vorlage("S01", "vorstand", (ctx) => {
   const { gameState, teamId, spieltag } = ctx;
   const vorher = gameState.season.matchdayIds?.[spieltag - 2];
-  if (!vorher) return null;
+  // KARTEN_STRAFEN (30.12.): dort kostet jede Karte schon nach Gehalt, der feste 2-C-Brief kaeme doppelt.
+  if (!vorher || kartenStrafenAktivFuer(gameState, vorher)) return null;
   const sperren = (gameState.seasonState.kartenKonto?.sperren ?? []).filter((s) => s.gebuchtSaisonId === ctx.seasonId && s.gebuchtMatchdayId === vorher);
   const p = wichtigste(ctx, kader(gameState, teamId).filter((x) => sperren.some((s) => s.spielerId === x.id)));
   if (!p) return null;
@@ -336,7 +338,9 @@ const S11 = vorlage("S11", "kabine", (ctx) => {
     spielerId: p.id,
     titel: `Karriereende: ${p.name}`,
     text: [
-      `Am Ende dieser Saison ist Schluss. ${p.name} hat sich entschieden, und daran ist nichts mehr zu rütteln.`,
+      gehen.get(p.id)?.verletzung
+        ? `Nach der schweren Verletzung ist für ${p.name} Schluss. Bis zum Saisonende bleibt ${p.name} noch bei euch.`
+        : `Am Ende dieser Saison ist Schluss. ${p.name} hat sich entschieden, und daran ist nichts mehr zu rütteln.`,
       ...(gehen.get(p.id)?.ansage === "klub" ? [`${p.name} sagt es nur euch. Nach außen soll es still bleiben.`] : []),
       `In der Kabine fragen einige, ob ihr ${p.name} gebührend verabschiedet.`,
     ],

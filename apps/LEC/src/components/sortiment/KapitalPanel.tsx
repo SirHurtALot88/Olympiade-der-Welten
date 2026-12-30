@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import type { SortimentRow } from "@/lib/dashboard/viewModel";
 import { capitalByGroup, ekOrMarketOf, lagerKapital } from "@/lib/dashboard/kennzahlen";
 import { formatEuro } from "@/lib/format";
+import type { LagerwertPunkt } from "@/lib/ebay/lagerwertVerlauf";
 
 const eur = (v: number) => `${formatEuro(v)} €`;
 
 const de1 = (v: number) => v.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 
 /** Gebundenes Kapital und Umschlag je Ordner oder Kartenart (TODO.md Punkt 1); zeigt, wie viel Geld in Ladenhütern steckt. */
-export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
+export function KapitalPanel({ rows, ebayLager }: { rows: SortimentRow[]; ebayLager?: { aktuell: LagerwertPunkt | null; davor: LagerwertPunkt | null } }) {
   const [by, setBy] = useState<"ordner" | "kartenart">("ordner");
   const [open, setOpen] = useState(false);
   const groups = useMemo(
@@ -65,6 +66,18 @@ export function KapitalPanel({ rows }: { rows: SortimentRow[] }) {
       >
         Lagerwert zum VK: <b>{eur(lager.vk)}</b> ohne Aktion · {eur(lager.aktion)} mit Aktionspreisen · {lager.artikel.toLocaleString("de-DE")} Artikel, {lager.stueck.toLocaleString("de-DE")} Stück
       </div>
+      {ebayLager?.aktuell && (
+        <div
+          className="muted"
+          style={{ fontSize: 12, margin: "2px 0 0 18px" }}
+          title="Wert der aktiven eBay-Angebote laut eBay-Daten (Preis × Menge, wie „Gesamt“ im Verkäufer-Cockpit), einmal je Woche festgehalten. Er weicht vom Lagerwert zum VK ab: eBay zählt nur aktive Angebote und deren Angebotsmenge zum aktuellen Angebotspreis, LEC den Bestand aus Billbee (auch Artikel ohne aktives Angebot) zum VK."
+        >
+          eBay-Wert der aktiven Angebote: <b>{eur(ebayLager.aktuell.gesamt)}</b> · {ebayLager.aktuell.angebote.toLocaleString("de-DE")} Angebote, {ebayLager.aktuell.stueck.toLocaleString("de-DE")} Stück ({new Date(ebayLager.aktuell.at).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })})
+          {ebayLager.davor ? ` · Vorwoche ${eur(ebayLager.davor.gesamt)} (${ebayLager.aktuell.gesamt >= ebayLager.davor.gesamt ? "+" : "−"}${eur(Math.abs(ebayLager.aktuell.gesamt - ebayLager.davor.gesamt))})` : ""}
+          {" · "}
+          <a href="/sortiment/ebay-abgleich">Verlauf</a>
+        </div>
+      )}
       <div
         className="muted"
         style={{ fontSize: 12, margin: "2px 0 0 18px" }}

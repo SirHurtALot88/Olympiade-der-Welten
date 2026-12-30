@@ -22,7 +22,7 @@ export type EntryKind = "einkauf" | "renner" | "markt" | "steuer" | "kalender" |
 export const KIND_LABEL: Record<EntryKind, string> = {
   einkauf: "Einkauf",
   renner: "Renner ausverkauft",
-  markt: "Marktwert bewegt",
+  markt: "Marktwert mit auffälligem Trend",
   steuer: "Steuer",
   kalender: "Termine",
   kampagne: "Anzeigen",
@@ -407,7 +407,7 @@ export function summarize(entries: MorningEntry[], today: string): string {
   const renner = n("renner");
   if (renner) parts.push(`${renner} Renner ausverkauft`);
   const markt = n("markt");
-  if (markt) parts.push(`${markt} ${markt === 1 ? "Marktwert" : "Marktwerte"} bewegt`);
+  if (markt) parts.push(`${markt} ${markt === 1 ? "Marktwert" : "Marktwerte"} mit auffälligem Trend`);
   const ruecklage = entries.filter((e) => e.key.startsWith("steuer:ruecklage:"));
   if (ruecklage.length) {
     const sum = ruecklage.reduce((a, e) => a + (e.amount ?? 0), 0);

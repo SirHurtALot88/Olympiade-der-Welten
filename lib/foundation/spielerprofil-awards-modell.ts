@@ -13,6 +13,7 @@
  *
  * Die „PP-Krone“ des Saisonrueckblicks misst dasselbe wie der MVP und kommt nicht vor.
  */
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { RANGLISTE_LAENGE, berechneAwards, saisonNummerVon, type AwardsRangfolge } from "@/lib/awards/awards-vergabe";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import { archivierteSaisons } from "@/lib/awards/awards-historie";
@@ -400,6 +401,7 @@ export function baueAwardsReiterModell(
   playerId: string,
   opts: { saveId?: string | null; betrachterTeamId?: string | null; verdeckt?: boolean; saisonStand?: AwardsSaisonStand } = {},
 ): AwardsReiterModell {
+  gameState = mitEhemaligen(gameState);
   const seasonId = gameState.seasonState.seasonId ?? gameState.season.id;
   const nummer = saisonNummerVon(seasonId);
   const stand = opts.saisonStand ?? berechneAwardsSaisonStand(gameState, opts.saveId);

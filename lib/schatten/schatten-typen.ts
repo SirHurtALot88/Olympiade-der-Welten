@@ -101,7 +101,7 @@ export type SchattenWertungDaten = {
   vorsaison?: { saison: number; platz: number[] };
   /**
    * Plaetze aller abgeschlossenen Saisons, juengste zuerst, hoechstens fuenf (Stempel `ligageld` = `wertung`: die Mehrjahreswertung des Ligagelds). Je Eintrag wie `vorsaison`:
-   * Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga (die Auslandsligen kennen keinen Auf- und Abstieg). Fehlt in Staenden vor dieser Scheibe.
+   * Index in `SCHATTEN_STAMM`, Platz in der eigenen Liga (Liga der jeweiligen Saison, siehe `ausland-liga.ts`). Fehlt in Staenden vor dieser Scheibe.
    */
   platzHistorie?: Array<{ saison: number; platz: number[] }>;
 };
@@ -112,6 +112,8 @@ export type SchattenWeltDaten = {
   angelegtNach: number;
   /** Saisonnummer des letzten Jahresabschlusses (gegen doppelte Buchung). */
   letzterAbschluss: number;
+  /** AUF- UND ABSTIEG (Stempel `auslandAufAbstieg`): je Saisonende, wer die Liga gewechselt hat; fehlt ohne Regel. */
+  aufAbstieg?: Array<{ saison: number; auf: string[]; ab: string[] }>;
   teams: SchattenTeam[];
   verlauf: SchattenKontinentJahr[];
   /** Handel der letzten Saisons (T5 bis T7); fehlt in Staenden vor dieser Scheibe. */

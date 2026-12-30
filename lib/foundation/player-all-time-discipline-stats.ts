@@ -1,3 +1,4 @@
+import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { roundValue } from "@/lib/foundation/foundation-number-utils";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
@@ -104,6 +105,7 @@ function mergeMutableCells(target: MutableCell, points: number, appearances: num
  * Saisons plus die laufende.
  */
 export function buildPlayerAllTimeDisciplineStats(gameState: GameState): PlayerAllTimeDisciplineRow[] {
+  gameState = mitEhemaligen(gameState);
   const byPlayerDiscipline = new Map<string, Map<SeasonDisciplineKey, MutableCell>>();
 
   function add(

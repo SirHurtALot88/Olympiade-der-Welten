@@ -4,6 +4,7 @@
  * BEKANNTE IM KADER (23.12.): Zeichen am Spieler (Draft-Brett, Top 3, Transfermarkt), Hinweis beim Darüberfahren und dieselben Zeilen
  * ausgeschrieben rechts beim gewählten Spieler. Daten: `lib/beziehungen/kader-bekannte.ts`, einmal je Kaderstand.
  */
+import { holeSpielerLore } from "@/app/foundation/shared/spieler-lore-client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -36,25 +37,8 @@ export function useKaderBekannte(
 }
 
 // Die Gründe stehen in einer großen Quelldatei, die nur am Server bleibt: je Kandidat einmal holen, erst wenn ein Hinweis offen ist.
-const gruendeGeholt = new Map<string, Promise<Record<string, string>>>();
-
 function holeGruende(kandidatId: string): Promise<Record<string, string>> {
-  let anfrage = gruendeGeholt.get(kandidatId);
-  if (!anfrage) {
-    anfrage = fetch(`/api/player/karriere?nur=lore&playerId=${encodeURIComponent(kandidatId)}`)
-      .then(async (antwort) => {
-        const daten = (await antwort.json()) as { lore?: { beziehungsGruende?: Record<string, string> } };
-        if (!antwort.ok || !daten.lore) throw new Error("ohne Gründe");
-        return daten.lore.beziehungsGruende ?? {};
-      })
-      .catch(() => {
-        // Beim nächsten Öffnen neu versuchen; bis dahin steht der allgemeine Satz da.
-        gruendeGeholt.delete(kandidatId);
-        return {};
-      });
-    gruendeGeholt.set(kandidatId, anfrage);
-  }
-  return anfrage;
+  return holeSpielerLore(kandidatId).then((lore) => lore?.beziehungsGruende ?? {});
 }
 
 function useLoreGrund(kandidatId: string): LoreGrund {

@@ -35,7 +35,7 @@ import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 import { fuehreKiTransferlisteAus } from "@/lib/market/transferliste-ki-service";
 import { fuehreKiFehlkaufAus } from "@/lib/ai/ki-fehlkauf";
 import { fuehreKiVermittlerAus } from "@/lib/market/spielervermittler-ki-service";
-import { fuehreKarriereEntscheidungenAus } from "@/lib/alter/karriere-ende-spieltag";
+import { fuehreKarriereEntscheidungenAus, karriereAusBeimAbschluss } from "@/lib/alter/karriere-ende-spieltag";
 import { fuehreVermittlerSucheAus } from "@/lib/market/spielervermittler-markt";
 import { advancePlayerFormState, isFormMoralEnabled } from "@/lib/morale/form-moral-modifikator";
 import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogRecord, PlayerMoraleState } from "@/lib/data/olyDataTypes";
@@ -589,7 +589,14 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
 
   // ARENABOTE (23.12., lib/zeitung/archiv.ts): die Ausgabe des abgeschlossenen Spieltags wird eingefroren (Stand, den die Leser nach dem
   // Spieltag gesehen haben), Vertrags- und Bau-Ereignisse bekommen ihren Spieltag. Reine Anzeige.
-  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, gewerteterStand, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
+  // KARRIEREENDE DURCH VERLETZUNG (lib/alter/karriere-aus.ts): vor der Zeitung, damit es in der Ausgabe dieses Spieltags steht.
+  let mitKarriereAus = gewerteterStand;
+  try {
+    mitKarriereAus = karriereAusBeimAbschluss(save.saveId, gewerteterStand);
+  } catch (error) {
+    console.warn("[karriere-aus] beim Abschluss uebersprungen:", error);
+  }
+  const finalGameState = zeitungBeimSpieltagswechsel(save.gameState, mitKarriereAus, { saveId: save.saveId, matchdayId: prepared.currentMatchdayId });
   persistence.saveSingleplayerState(save.saveId, finalGameState);
 
   // HIER WIRD NUR DER SPIELTAG GESCHRIEBEN — die KI-Aufstellungen fuer den neuen

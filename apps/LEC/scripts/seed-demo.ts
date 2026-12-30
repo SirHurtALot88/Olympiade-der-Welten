@@ -69,7 +69,7 @@ function makeArticles(count: number): DemoArticle[] {
   const seen = new Set<string>();
   while (out.length < count) {
     const set = pick(SETS);
-    const num = String(Math.floor(rand() * 99) + 1).padStart(3, "0");
+    const num = String(Math.floor(rand() * (count > 900 ? 250 : 99)) + 1).padStart(3, "0");
     const setCode = `${set}-DE${num}`;
     if (seen.has(setCode)) continue;
     seen.add(setCode);
@@ -189,7 +189,7 @@ async function main() {
   await prisma.importBatch.deleteMany();
   await prisma.article.deleteMany();
 
-  const articles = makeArticles(300);
+  const articles = makeArticles(Number(process.env.LEC_DEMO_ANZAHL) || 300);
   const results = [
     windowResult(articles, "30", 30, today),
     windowResult(articles, "90", 90, today),

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +13,12 @@ process.env.OLY_APP_SQLITE_PATH = path.join(ordner, "oly.sqlite");
 
 const { POST } = await import("@/app/api/werkstatt/direkt/route");
 const { erzeugeSchluessel } = await import("@/lib/werkstatt/direkt-schluessel");
+const { schalteFrei } = await import("@/lib/werkstatt/freigabe");
+const { aendereEintrag } = await import("@/lib/werkstatt/ablage");
+const { leseFreigaben } = await import("@/lib/werkstatt/freigabe-ablage");
+const { uebertrageWerkstattOptik } = await import("@/lib/werkstatt/optik");
+const { holeSpielerOptik } = await import("@/lib/persistence/spieler-optik-db");
+const { getDatabase } = await import("@/lib/persistence/sqlite");
 const { aendereEigene, ladeAlles, loescheEigene, speichereBild } = await import("@/lib/werkstatt/eigene");
 
 const figur = {
@@ -116,5 +123,64 @@ describe("Werkstatt direkt", () => {
     for (const p of ["/api/werkstatt/direkt/x", "/api/werkstatt/schluessel", "/api/werkstatt/freigabe", "/api/werkstatt/eigene/einfuegen"]) {
       expect(apiBrauchtAnmeldung(p, env, "POST")).toBe(true);
     }
+  });
+
+    it("hat keine Obergrenze: auch weit über 100 offene Figuren werden angenommen und angezeigt", async () => {
+      const { legeDirektAb } = await import("@/lib/werkstatt/eigene");
+      const { bildPrompt, name: _n, format: _f, status: _s, ...werte } = figur;
+      const vorher = ladeAlles().eintraege.length;
+      for (let i = 0; i < 120; i++) {
+        // Weit auseinander, damit die Namensprüfung keine zwei für ähnlich hält.
+        const name = `Probe ${createHash("sha1").update(String(i)).digest("hex").replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!).slice(0, 14)}`;
+        const r = legeDirektAb({ name, werte: werte as never, mappe: { bildPrompt } });
+        expect(r.ok, JSON.stringify(r)).toBe(true);
+      }
+      expect(ladeAlles().eintraege.length).toBe(vorher + 120);
+    }, 120_000);
+});
+
+describe("Werkstatt Bildbeschreibung", () => {
+  const optik = { wesen: "mensch", detail: "Ein hagerer Kundschafter mit Quastenhut." };
+
+  it("nimmt sie an, reicht sie bei geprüften nach und bringt sie beim Freischalten nach player_optik", async () => {
+    schluessel = erzeugeSchluessel();
+    expect((await ruf({ ...figur, name: "Optik Ohneform", optik: { wesen: "mensch", quatsch: 1 } })).json.fehler.join()).toContain("optik");
+    const r = await ruf({ ...figur, name: "Berta Kieselmund" });
+    const id = r.json.id;
+    await speichereBild(id, await sharp({ create: { width: 64, height: 64, channels: 3, background: "#333333" } }).png().toBuffer());
+    expect(aendereEigene(id, "geprueft", {}, "chris").ok).toBe(true);
+    expect((await ruf({ name: "Berta Kieselmund", optik })).json).toMatchObject({ ok: true, neu: false, id });
+    expect(eintrag(id).status).toBe("geprueft");
+
+    const frei = schalteFrei(id, "chris");
+    expect(frei.ok).toBe(true);
+    const playerId = frei.ok ? frei.eintrag.freigabe!.playerId : "";
+    uebertrageWerkstattOptik();
+    expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
+    // Ein Neustart lädt die Datei neu; die Figur bleibt.
+    getDatabase().prepare("DELETE FROM player_optik_quelle").run();
+    uebertrageWerkstattOptik();
+    expect(holeSpielerOptik(getDatabase(), playerId)).toEqual(optik);
+    expect(holeSpielerOptik(getDatabase(), "player-0001-umbros")).not.toBeNull();
+    // Ein neues Bild ist eine Änderung: die Figur wartet wieder auf Chris.
+    const neuesBild = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#aa0000" } }).png().toBuffer();
+    // Das erste Bild muss dafür von der Schnittstelle stammen, sonst bleibt es stehen.
+    const b = (await ruf({ ...figur, name: "Bodo Kieselmund", bildBase64: neuesBild.toString("base64") })).json.id;
+    expect(aendereEigene(b, "geprueft", {}, "chris").ok).toBe(true);
+    const anderes = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#00aa00" } }).png().toBuffer();
+    expect((await ruf({ id: b, optik, bildBase64: anderes.toString("base64") })).json.bild).toBe("gespeichert");
+    expect(eintrag(b).status).toBe("zur_pruefung");
+  });
+});
+
+describe("Werkstatt Bildbeschreibung für Vorschläge aus dem Repo", () => {
+  it("geht beim Freischalten aus data/werkstatt/optik mit", () => {
+    const e = ladeAlles().eintraege.find((x) => x.id === "hausmeister-grump")!;
+    aendereEintrag(e.id, "geprueft", e.werte, "test");
+    const frei = schalteFrei(e.id, "test");
+    expect(frei.ok).toBe(true);
+    uebertrageWerkstattOptik();
+    const playerId = Object.values(leseFreigaben().figuren).find((f) => f.werkstattId === e.id)!.playerId;
+    expect(holeSpielerOptik(getDatabase(), playerId)).toMatchObject({ wesen: "goblin" });
   });
 });

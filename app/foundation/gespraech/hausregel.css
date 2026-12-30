@@ -1,0 +1,7 @@
+/* Hausregel bei Karten: in `em`, passt sich der Umgebung an. */
+.hausregel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8em; font-weight: 700; }
+.hausregel-wahl { display: inline-flex; border: 1px solid var(--bc-linie-2, #3a3d4a); border-radius: 0.35em; overflow: hidden; }
+.hausregel-wahl button { padding: 0.35em 1em; border: 0; background: var(--bc-flaeche-2, #222533); color: var(--bc-leise, #a9adbd); font: inherit; cursor: pointer; }
+.hausregel-wahl button.hausregel-an { background: #f0c458; color: #15120a; }
+.hausregel-wahl button:disabled:not(.hausregel-an) { cursor: default; opacity: 0.6; }
+.hausregel em { font-style: normal; color: #ff8b86; }

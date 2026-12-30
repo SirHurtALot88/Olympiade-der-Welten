@@ -11,6 +11,7 @@ import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
 import { GEHALTS_LUECKE_WORT } from "@/lib/contracts/gehalts-lage";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
 import { schmerzgrenzeFuer } from "@/lib/contracts/gehalts-schmerzgrenze";
+import { abstiegsKlauselSatz } from "@/lib/contracts/abstiegs-klausel";
 import { darfFreigegebenWerden, freigabeMoralPunkte, gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
 import type { AngebotKlauseln, GameState } from "@/lib/data/olyDataTypes";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
@@ -35,14 +36,16 @@ import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { istAuslandKlubId, sichtFuerSpieler } from "@/lib/market/ausland-direktkauf";
 import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
 import { LEIHE_ZAHLEN, leihbarSperre, leiheFenster, leiheWegSperre } from "@/lib/leihe/leihe";
-import { auslandKlubsMitPlatz, auslandLeiheMoeglich, KEIN_AUSLANDSZIEL } from "@/lib/leihe/leihe-ausland";
+import { auslandKlubsMitPlatz, auslandLeiheMoeglich, keinAuslandsziel } from "@/lib/leihe/leihe-ausland";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { konkurrenzAngebot } from "@/lib/market/konkurrenz";
 import { ausstiegGilt } from "@/lib/market/spieler-klauseln";
 import { isTransferBuyPhaseOpen, isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { vermittlerAktiv, VERMITTLER_VERKAUFSWERT_MAX, VERMITTLER_VERKAUFSWERT_MIN } from "@/lib/market/spielervermittler";
-import { istUnverkaeuflich, UNVERKAEUFLICH_TEXT } from "@/lib/market/unverkaeuflich";
+import { istSportinvalide, SPORTINVALIDE_TEXT } from "@/lib/alter/karriere-aus-lesen";
+import { nachfolgerKommt } from "@/lib/resolve/menschen-regel";
+import { istUnverkaeuflich, unverkaeuflichText } from "@/lib/market/unverkaeuflich";
 import { vorvertraegeDerSaison, vorvertragAbSpieltag, vorvertragBestes, vorvertragEntscheidetNach, vorvertragFensterOffen, vorvertragZugesagt } from "@/lib/market/vorvertrag-lesen";
 import { einsatzVersprechenFuer } from "@/lib/morale/einsatz-versprechen";
 import { istOffeneForderung, offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
@@ -54,6 +57,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { geld, marktwertGeld, zahl } from "./bausteine";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
 import { verlaengernStand } from "./verlaengern-stand";
+import { useVerlaengerungsForderung } from "./vertrag/useVerlaengerungsForderung";
 import { VerhandlungsFenster } from "./VerhandlungsFenster";
 import { VorvertragKasten } from "./VorvertragKasten";
 import { Fahrplan, Legende } from "./vertrag/Fahrplan";
@@ -160,6 +164,7 @@ export function TabVertrag({
   const gameState = modell.gameState ? sichtFuerSpieler(modell.gameState, data.playerId) : null;
   const eintrag = gameState?.rosters.find((r) => r.playerId === data.playerId) ?? null;
   if (!gameState || !eintrag || !data.teamId) return <Vertragslos data={data} modell={modell} onTab={onTab} merken={merken} />;
+  if (istSportinvalide(gameState, data.playerId)) return <KarriereAus data={data} modell={modell} gameState={gameState} eintrag={eintrag} />;
   return <MitVertrag data={data} modell={modell} aktionen={aktionen} onTab={onTab} merken={merken} gameState={gameState} eintrag={eintrag} />;
 }
 
@@ -213,6 +218,36 @@ function Schild({ text, tip, gut }: { text: string; tip: TippDaten; gut?: boolea
         </span>
       )}
     </Tipp>
+  );
+}
+
+/** KARRIEREENDE DURCH VERLETZUNG: kein Fahrplan, kein Verkauf, kein Weg, nur was noch gilt. */
+function KarriereAus({ data, modell, gameState, eintrag }: { data: PlayerDetailDrawerData; modell: SpielerprofilModell; gameState: GameState; eintrag: GameState["rosters"][number] }) {
+  const eigen = !modell.fremdesTeam;
+  const zeit = vertragsZeit(gameState, eintrag);
+  const gehalt = eigen ? data.salary ?? null : null;
+  const offen = gehalt != null ? gehalt * ((zeit.spieltage - zeit.bezahlt) / zeit.spieltage) : null;
+  const pr = pronomen(data.gender);
+  const nachfolger = nachfolgerKommt(gameState);
+  return (
+    <div className="spr-tab vtg-seite" data-testid="spielerprofil-tab-vertrag">
+      <Kacheln
+        kacheln={[
+          { titel: "Vertrag", wert: "bis Saisonende", klein: true, satz: <>noch <b>{zeit.spieltage - zeit.gespielt} Spieltage</b></>, tip: { titel: "Vertrag", hinweis: SPORTINVALIDE_TEXT }, testId: "spielerprofil-laufzeit" },
+          ...(gehalt != null
+            ? [{ titel: "Noch zu zahlen", wert: c(offen), satz: <>{c(gehaltJeSpieltag(gehalt), 2)} je Spieltag</>, tip: { titel: "Noch zu zahlen", hinweis: "Das Gehalt läuft bis zum Saisonende." } }]
+            : []),
+          { titel: "Danach", wert: "keine Kosten", klein: true, satz: "keine Abfindung, keine Ablöse", tip: { titel: "Danach", hinweis: "Der restliche Vertrag wird ohne Kosten aufgelöst." } },
+        ]}
+      />
+      <Tafel titel="Karriereende" testId="spielerprofil-karriereende">
+        <p className="vtg-aus">
+          {data.name} muss {pr.sein("e")} Karriere beenden. {eigen ? "Das Gehalt läuft bis zum Saisonende, danach endet der Vertrag ohne Kosten." : "Der Vertrag endet zum Saisonende ohne Ablöse."}
+          {nachfolger ? " Zu Beginn der neuen Saison kommt der Nachfolger." : ""}
+        </p>
+        <p className="vtg-aus is-leise">Verlängern, Verkaufen, Verleihen und Auflösen gibt es nicht mehr.</p>
+      </Tafel>
+    </div>
   );
 }
 
@@ -271,6 +306,7 @@ function MitVertrag({
   const pr = pronomen(data.gender);
   const zeit = vertragsZeit(gameState, eintrag);
   const frei = istFreigegeben(gameState, eintrag);
+  const klauselSatz = eigen ? abstiegsKlauselSatz(gameState, { teamId, eintrag, gehalt: eintrag.negotiatedAnnualSalary ?? eintrag.salary ?? null }) : null;
   const zugesagt = vorvertragZugesagt(gameState, data.playerId);
   const ausland = istAuslandKlubId(teamId);
   const meinTeamId = aktionen.angebotWeg?.meinTeamId ?? null;
@@ -295,6 +331,14 @@ function MitVertrag({
   const aufloesen = eigen ? aufloesungsReihe(gameState, eintrag, zeit) : null;
   const gehalt = eigen ? data.salary : null;
   const marktueblich = eigen ? data.normalSalary ?? null : null;
+  // Seine Forderung ist die vom Verlaengerungsfenster, nicht das marktuebliche Gehalt (29.12.).
+  const forderung = useVerlaengerungsForderung({
+    aktiv: eigen && verlaengernStand(gameState, eintrag, aktionen, data.morale?.contractIntent).geht,
+    gameState: modell.gameState,
+    teamId,
+    playerId: data.playerId,
+    angebotWeg: aktionen.angebotWeg,
+  });
   const grenze = eigen && zeit.letztesJahr ? schmerzgrenzeFuer(gameState, spieler, eintrag)?.gehalt ?? null : null;
   const feld = gehaltsFeld(gameState, eigen ? teamId : meinTeamId ?? teamId);
   const namen = new Map(gameState.players.map((p) => [p.id, p.name] as const));
@@ -319,7 +363,7 @@ function MitVertrag({
     eigen,
     darfHandeln: aktionen.darfHandeln,
     abloese: data.transferContext.abloese,
-    forderung: marktueblich,
+    forderung: forderung?.gehalt ?? null,
     pronomen: pr,
   });
 
@@ -528,16 +572,16 @@ function MitVertrag({
       marke: verlaengernGeht
         ? { art: "gut", text: "geht jetzt" }
         : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
-      gross: marktueblich != null ? c(marktueblich) : "–",
-      grossText: "marktüblich je Saison",
+      gross: forderung ? c(forderung.gehalt) : marktueblich != null ? c(marktueblich) : "–",
+      grossText: forderung ? `verlangt ${pr.er} je Saison (${forderung.laufzeit} Saisons)` : "marktüblich je Saison",
       fakten: [
         ["Laufzeit", "2 bis 5 Saisons"],
-        ["Zu heute", marktueblich != null && gehalt != null ? vzKosten(marktueblich - gehalt) : "–"],
+        ["Zu heute", (forderung?.gehalt ?? marktueblich) != null && gehalt != null ? vzKosten((forderung?.gehalt ?? marktueblich)! - gehalt) : "–"],
         ["Untergrenze", grenze != null ? c(grenze) : "–"],
       ],
       tip: {
         titel: "Verlängern",
-        zeilen: [["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
+        zeilen: [...(forderung ? ([[`${pr.Er} verlangt`, c(forderung.gehalt)]] as Array<[string, string]>) : []), ["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
         hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,
@@ -617,16 +661,16 @@ function MitVertrag({
     }
     // LEIHE INS AUSLAND (28.12.): das Fenster sucht den Klub, bei dem er spielen würde.
     if (auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
-      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? KEIN_AUSLANDSZIEL : null);
+      const sperre = leihbarSperre(gameState, teamId, data.playerId) ?? (auslandKlubsMitPlatz(gameState, teamId, data.playerId, LEIHE_ZAHLEN.brauchtIhn).length === 0 ? keinAuslandsziel(gameState, data.playerId) : null);
       wege.push({
         id: "leihe",
         knopf: "Ins Ausland verleihen",
         gesperrt: !aktionen.darfHandeln || Boolean(sperre),
         marke: sperre ? { art: "zu", text: "nicht möglich" } : { art: "gut", text: "geht jetzt" },
         gross: "Leihe",
-        grossText: "bis Saisonende, er bleibt deiner",
-        fakten: [["Danach", "kommt er zurück"], ["Kaufoption", "nur wenn du willst"]],
-        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? "Du wählst im Leihfenster den Klub. Er spielt dort, entwickelt sich dort und kommt zum Saisonende zurück." },
+        grossText: "bis Saisonende, der Vertrag bleibt bei dir",
+        fakten: [["Danach", `kommt ${pr.er} zurück`], ["Kaufoption", "nur wenn du willst"]],
+        tip: { titel: "Ins Ausland verleihen", hinweis: sperre ?? `Du wählst im Leihfenster den Klub. ${pr.Er} spielt dort, entwickelt sich dort und kommt zum Saisonende zurück.` },
         onKlick: () => oeffneLeihe("ausland", { playerId: data.playerId, richtung: "verleihen" }),
         testId: "spielerprofil-leihe-ausland",
       });
@@ -651,7 +695,7 @@ function MitVertrag({
           ["Gehalt frei", gehaltFrei != null ? c(gehaltFrei) : "–"],
           ["Kader", `${kaderNamen.length} auf ${kaderNamen.length + 1}`],
         ],
-        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? UNVERKAEUFLICH_TEXT : "Ablöse, Zahlweise und Paket in einem Fenster." },
+        tip: { titel: "Angebot an den Klub", hinweis: frisch ? `${frischVerlaengertText(frisch)}.` : gesperrt ? unverkaeuflichText(gameState, data.playerId) : "Ablöse, Zahlweise und Paket in einem Fenster." },
         onKlick: () => setVerhandlungOffen(true),
         testId: "spielerprofil-verhandlung-oeffnen",
         rahmenTestId: "spielerprofil-verhandlung-start",
@@ -688,7 +732,7 @@ function MitVertrag({
     }
     // LEIHE AUS DEM AUSLAND (28.12.).
     if (ausland && handelt && meinTeamId && auslandLeiheMoeglich(gameState) && leiheFenster(gameState)) {
-      const sperre = eintrag.leihe ? "Er ist selbst nur geliehen." : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
+      const sperre = eintrag.leihe ? `${pr.Er} ist selbst nur geliehen.` : (leiheWegSperre(gameState, teamId, meinTeamId) ?? leihbarSperre(gameState, teamId, data.playerId));
       wege.push({
         id: "leihe",
         knopf: "Leihen",
@@ -697,7 +741,7 @@ function MitVertrag({
         gross: "Leihe",
         grossText: "bis Saisonende",
         fakten: [["Gebühr und Gehalt", "im Leihfenster"], ["Kaufoption", "möglich"]],
-        tip: { titel: "Spieler leihen", hinweis: sperre ?? "Er spielt bis Saisonende bei dir und geht dann zurück." },
+        tip: { titel: "Spieler leihen", hinweis: sperre ?? `${pr.Er} spielt bis Saisonende bei dir und geht dann zurück.` },
         onKlick: () => oeffneLeihe(teamId, { playerId: data.playerId, richtung: "leihen" }),
         testId: "spielerprofil-leihe",
       });
@@ -732,7 +776,7 @@ function MitVertrag({
   const luecke = eigen ? modell.gehaltsLage?.luecke ?? null : null;
   const abstand = gehalt != null && marktueblich != null && marktueblich > 0 ? ((gehalt - marktueblich) / marktueblich) * 100 : null;
   const urteil = luecke ? GEHALTS_LUECKE_WORT[luecke.stufe] : abstand != null ? (Math.abs(abstand) < 0.5 ? "marktüblich" : `${vz(abstand)} % zum Markt`) : null;
-  const marktTip = eigen ? marktTippEigen(modell, data, marktueblich, grenze) : { titel: "Marktüblich", hinweis: "Was er bei uns fordern würde, zeigt sich erst im Gespräch." };
+  const marktTip = eigen ? marktTippEigen(modell, data, marktueblich, grenze) : { titel: "Marktüblich", hinweis: `Was ${pr.er} bei uns fordern würde, zeigt sich erst im Gespräch.` };
 
   /* ---------- Wert ---------- */
   const saeulen: Saeule[] = [];
@@ -758,6 +802,7 @@ function MitVertrag({
 
   const vkZahl = abloese && !spanne ? abloese.richtpreis : null;
   const gegen = (w: number) => (data.purchasePrice != null ? vzC(w - data.purchasePrice) : "–");
+  // Karriereende durch Verletzung: kein Weg ist mehr offen, der Vertrag läuft aus.
   const wegeZeilen: Array<{ z: ReactNode[]; tip: TippDaten }> = [];
   if (eigen && vkZahl != null) {
     wegeZeilen.push({ z: ["Direkt an einen Klub", <b key="b">{c(vkZahl)}</b>, gegen(vkZahl), zeit.mitte != null && zeit.gespielt < zeit.mitte ? "Winterfenster" : "Saisonwechsel"], tip: { titel: "Direkt an einen Klub verkaufen", zeilen: [["Verkaufswert heute", c(vkZahl)]], hinweis: "Du einigst dich verbindlich zum Preis von heute, der Wechsel kommt im nächsten Fenster." } });
@@ -875,7 +920,8 @@ function MitVertrag({
           {eigen ? (
             <>
               {leistung ? <LeistungsTabelle name={data.name} l={leistung} saison={`Saison ${zeit.saisonNr ?? "–"} bis heute`} /> : null}
-              <GehaltStaffel data={data} zeit={zeit} grenze={grenze} forderung={marktueblich} />
+              <GehaltStaffel data={data} zeit={zeit} grenze={grenze} forderung={forderung?.gehalt ?? null} />
+              {klauselSatz ? <div className="vtg-fuss" data-testid="spielerprofil-abstiegsklausel">{klauselSatz}</div> : null}
             </>
           ) : (
             <>

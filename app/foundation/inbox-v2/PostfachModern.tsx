@@ -6,6 +6,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { LeidenIcon } from "@/components/foundation/leiden";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import { LEIDEN_QUELLE } from "@/lib/leiden/leiden-meldungen";
+import { punkteZahl, verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
+import { VERLETZUNGS_SCHADEN_QUELLE } from "@/lib/verletzung/verletzungs-schaden-meldungen";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
@@ -17,6 +19,7 @@ import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service"
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { schicksalAnzeigen } from "@/lib/schicksal/schicksal-kern";
 import { EREIGNIS_QUELLE } from "@/lib/ereignisse/meldungen";
 import { antwortAusMarken, antwortErgebnis, antwortMarke, briefSchluessel, erfuellteWunschBriefe, type Antwort, type AntwortArt } from "@/lib/foundation/inbox-antwort";
 import { meldungstextFuerAnzeige } from "@/lib/foundation/inbox-meldungstext";
@@ -523,21 +526,23 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     });
   }
   const angebot = angebotDaten(item);
+  const wann = typeof item.targetParams.wann === "string" && item.targetParams.wann ? item.targetParams.wann : "im nächsten Fenster";
+  const giltWann = wann === "sofort" ? "Gilt sofort" : wann.startsWith("am Ende") ? "Gilt am Rundenende" : "Gilt im Fenster";
   if (angebot && angebot.rolle === "verkaeufer" && angebot.status === "offen") {
     aktionen.push({
       id: "angebot-annehmen",
       label: `An ${angebot.kaeufer} verkaufen`,
       detail: item.targetParams.vermittler
         ? `${cZahl(angebot.betrag)} C vom Vermittler. ${item.targetParams.gewinnText ?? ""} Der Wechsel läuft ${item.targetParams.wann}.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`
-        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft im nächsten Fenster, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
+        : `${cZahl(angebot.betrag)} C geboten (Marktwert ${cZahl(angebot.marktwert)} C). Der Wechsel läuft ${wann}, abzüglich Restgehalt.${item.targetParams.kaderWarnung ? ` Achtung: ${item.targetParams.kaderWarnung}` : ""}`,
       folgen: [
-        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : "im Fenster"}`, ton: "n" },
+        { text: `Kasse +${cZahl(typeof item.targetParams.kassePlus === "number" ? item.targetParams.kassePlus : angebot.betrag)} C ${item.targetParams.geldSofort ? "mit der Einigung" : wann}`, ton: "n" },
         { text: `${angebot.spieler} verlässt das Team`, ton: "n" },
       ],
-      gilt: "Gilt im Fenster",
+      gilt: giltWann,
       hover: item.targetParams.geldSofort
-        ? "Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Sobald der Wechsel fest ist, fließt das Geld; der Spieler wechselt erst im Transferfenster."
-        : "Du nimmst das Angebot zum gebotenen Betrag an. Gebucht wird erst im Transferfenster, ohne Abschlag. Bis dahin kann der Käufer es noch zurücknehmen.",
+        ? `Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Sobald der Wechsel fest ist, fließt das Geld; der Wechsel läuft ${wann}.`
+        : `Du nimmst das Angebot zum gebotenen Betrag an, ohne Abschlag. Der Wechsel läuft ${wann}.`,
       art: "angebot-annehmen",
     });
     // Beim Vermittler laesst sich nur nachverhandeln, wenn der Klub weiss, was er hoechstens zahlt (Regel `verkaufsWege`).
@@ -550,7 +555,7 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
       gilt: "Gilt sofort",
       hover: item.targetParams.abschlussRegel
         ? "Du verlangst mehr als das Gebot. Nimmt der Käufer an, bestätigst du den Verkauf noch einmal."
-        : "Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel im nächsten Fenster zu diesem Preis.",
+        : `Du verlangst mehr als das Gebot. Nimmt der Käufer an, läuft der Wechsel ${wann} zu diesem Preis.`,
       art: "angebot-gegenfordern",
     });
     aktionen.push({
@@ -566,9 +571,9 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
     aktionen.push({
       id: "angebot-gegen-annehmen",
       label: `${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} zahlen`,
-      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : "der Wechsel läuft im nächsten Fenster"}.`,
+      detail: `${angebot.verkaeufer} verlangt ${angebot.gegenText ?? `${cZahl(angebot.gegenBetrag)} C`} statt ${angebot.gebotText ?? `${cZahl(angebot.betrag)} C`}. Das Geld wird reserviert, ${item.targetParams.abschlussRegel ? "den Wechsel bestätigst du am Ende noch einmal" : `der Wechsel läuft ${wann}`}.`,
       folgen: [{ text: `Reserviert −${cZahl(angebot.gegenBetrag)} C`, ton: "n" }],
-      gilt: "Gilt im Fenster",
+      gilt: giltWann,
       hover: "Du nimmst die Gegenforderung an. Das Budget muss reichen.",
       art: "angebot-gegen-annehmen",
     });
@@ -651,7 +656,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     return [
       { titel: "Gebot", wert: `${cZahl(angebotK.betrag)} C`, unter: angebotK.rolle === "verkaeufer" ? `von ${angebotK.kaeufer}` : `an ${angebotK.verkaeufer}` },
       { titel: angebotK.gegenBetrag != null ? "Gegenforderung" : "Marktwert", wert: `${cZahl(angebotK.gegenBetrag ?? angebotK.marktwert)} C`, unter: angebotK.gegenBetrag != null ? `Marktwert ${cZahl(angebotK.marktwert)} C` : "heute" },
-      { titel: "Stand", wert: angebotK.status === "offen" ? "wartet" : angebotK.status === "gegenforderung" ? "Gegenforderung" : angebotK.status, unter: "Wechsel nur im Fenster" },
+      { titel: "Stand", wert: angebotK.status === "offen" ? "wartet" : angebotK.status === "gegenforderung" ? "Gegenforderung" : angebotK.status, unter: typeof item.targetParams.wann === "string" && item.targetParams.wann ? `Wechsel ${item.targetParams.wann}` : "Wechsel im Fenster" },
     ];
   }
   if (item.source === "player_training_wish" && spieler) {
@@ -690,6 +695,17 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];
+  }
+  if (item.source === VERLETZUNGS_SCHADEN_QUELLE && spieler) {
+    const schaden = verletzungsSchaedenFuer(gameState, spieler.id, item.teamId).find((s) => item.itemId.includes(`:${s.id}:`));
+    if (schaden) {
+      const namen = schaden.attribute.map((a) => a.name).join(" · ");
+      return [
+        { titel: "Verloren", wert: `−${punkteZahl(schaden.verloren)}`, unter: namen },
+        { titel: "Kommt zurück", wert: `+${punkteZahl(schaden.kommtZurueck)}`, unter: schaden.stand },
+        { titel: "Bleibt verloren", wert: `−${punkteZahl(schaden.bleibt)}`, unter: "Attributpunkte" },
+      ];
+    }
   }
   if (item.source === LEIDEN_QUELLE && spieler) {
     const ansicht = leidenAnsichtFuer(gameState, spieler.id, item.teamId);
@@ -1017,6 +1033,8 @@ export default function PostfachModern({
           zahlKachel({ id: "handeln", titel: "Handeln", wert: zaehler.handeln, klein: "zu entscheiden", erklaerung: "Meldungen, die eine Entscheidung von dir wollen.", ton: "acht", testid: "postfach-zahl-handeln" }),
           zahlKachel({ id: "haelt", titel: "Hält auf", wert: zaehler.haelt, klein: "den Spieltag", erklaerung: "Meldungen, die „Weiter“ sperren, bis du sie erledigt hast.", ton: zaehler.haelt > 0 ? "warn" : undefined, testid: "postfach-zahl-haelt" }),
           zahlKachel({ id: "info", titel: "Info", wert: zaehler.info, klein: "zur Kenntnis", erklaerung: "Meldungen, bei denen du nichts tun musst.", testid: "postfach-zahl-info" }),
+          // SCHICKSALSTAGE: die laufende Wirkung, aus denselben Funktionen wie die Hebel.
+          ...schicksalAnzeigen(gameState, aktivesTeamId).map((a) => zahlKachel({ id: a.id, titel: a.titel, wert: a.wert, klein: a.klein, erklaerung: a.erklaerung, ton: "warn", testid: "postfach-zahl-schicksal" })),
         ]}
       />
 
@@ -1140,7 +1158,7 @@ export default function PostfachModern({
                     <b className="ibx-t">{z.zahl} von 1</b>
                   </Fragment>
                 ))}
-                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.</small>
+                <small>Höchstens ein neuer Brief je Spieltag und zwei offene. Jedes Team bekommt gleich viele{halbserie.length > 3 ? ", Kabinen-Briefe nur mit Anlass" : ""}.{menschenTeilAktiv(gameState, "endspurt") ? " In den letzten Spieltagen kommen Briefe nur mit Anlass dazu." : ""}</small>
               </div>
             </>
           ) : null}
@@ -1431,7 +1449,7 @@ export default function PostfachModern({
 }
 
 /** Zähler des Postfachs als offizielle Kennzahl-Kachel (zweite Kopfzeile). */
-function zahlKachel({ id, titel, wert, klein, erklaerung, ton, testid }: { id: string; titel: string; wert: number; klein: string; erklaerung: string; ton?: "acht" | "warn"; testid: string }): SeitenKachel {
+function zahlKachel({ id, titel, wert, klein, erklaerung, ton, testid }: { id: string; titel: string; wert: number | string; klein: string; erklaerung: string; ton?: "acht" | "warn"; testid: string }): SeitenKachel {
   return { id, label: titel, gross: ton ? <span className={`is-${ton}`}>{wert}</span> : wert, klein, titel: erklaerung, warnt: ton === "warn", testId: testid };
 }
 

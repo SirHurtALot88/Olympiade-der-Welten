@@ -16,10 +16,14 @@ vi.mock("@/lib/schatten/auslands-angebote", async (orig) => ({
   sucheAuslandsKaeufer: (_gs: unknown, ziele: { playerId: string }[]) => new Map(ziele.map((z) => [z.playerId, [{ klubId: "x", name: "FC Ferne", preis: 1 }]])),
 }));
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
+import { buildKontoauszuege } from "@/lib/finance/kontoauszug";
 import { ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
 import { standDrin } from "@/lib/ereignisse/katalog-spieler";
 import { EREIGNIS_VORLAGEN, type EreignisKontext, type EreignisNr } from "@/lib/ereignisse/katalog";
-import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
+import { antwortRechtVon, ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
+import { stelleHausregelUm } from "@/lib/ereignisse/karten-gespraech";
+import { bucheKartenStrafen } from "@/lib/resolve/karten-strafe-buchung";
+import type { KartenArt } from "@/lib/resolve/schiri-karten";
 import { gmWert, spielerKandidaten, spielerKiOption } from "@/lib/ereignisse/takt-spieler";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEintrag, EreignisFolge } from "@/lib/ereignisse/typen";
@@ -272,6 +276,12 @@ describe("Spieler-Ereignisse: eigene Hebel", () => {
     expect(kasse(waehle("S01", "einspruch"))).toBeCloseTo(48.7, 5);
   });
 
+  it("S01: kommt mit Kartenstrafen nach Gehalt nicht mehr", () => {
+    const gs = STRAFE(spielstand());
+    gs.seasonState.kartenStrafen = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    expect(zustellen("S01", gs)).toBeNull();
+  });
+
   it("S05: die Binde wandert wirklich, die Beziehung leidet", () => {
     const gs = waehle("S05", "binde");
     expect(gs.teamCaptains!.find((c) => c.teamId === TEAM)!.playerId).toBe("p1");
@@ -495,5 +505,107 @@ describe("Spieler-Ereignisse: Takt und KI", () => {
     const spieler = ereignisEintraege(gs).filter((e) => e.teamId === TEAM && e.platz === "spieler");
     expect(spieler.length).toBeLessThanOrEqual(2);
     expect(mitEreignisBuch(gs, ereignisEintraege(gs))).toEqual(gs);
+  });
+});
+
+describe("Karten-Gespraech (Schritt 2)", () => {
+  /** p1 (Gehalt 20 C) hat am 5. Spieltag die Karte gesehen, die Strafe ist nach Hausregel gebucht. */
+  function mitKarte(z: Zutaten = {}, art: KartenArt = "rot", spieler = ["p1"], hausregel: "klub" | "spieler" = "klub"): GameState {
+    const gs = spielstand(z);
+    gs.seasonState.kartenStrafen = { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" };
+    gs.seasonState.kartenStrafenStand = { hausregel: { [TEAM]: hausregel } };
+    gs.rosters = gs.rosters.map((r) => ({ ...r, salary: 20 }));
+    const karten = spieler.map((spielerId) => ({ art, spielerId, teamId: TEAM }));
+    return bucheKartenStrafen(gs, TAGE[4]!, [{ disziplinId: "tdm", karten, kontoVorher: { version: 1, spieler: {} } as never }]);
+  }
+  const nach = (gs: GameState, naechster = 6) => ereignisseNachSpieltag(gs, { saveId: "s", gewertet: naechster - 1, naechster });
+  const gespraeche = (gs: GameState) => ereignisEintraege(gs).filter((e) => e.teamId === TEAM && e.platz === "karte");
+  const antworte = (gs: GameState, optionId: string) => beantworteEreignis(gs, { eintragId: gespraeche(gs)[0]!.id, optionId, von: "mensch", saveId: "s", spieltag: 6 }).gameState;
+
+  it("kommt bei Rot, auch wenn der Spieler-Platz belegt ist, und ersetzt S01", () => {
+    const gs = mitKarte();
+    const belegt = mitEreignisBuch(gs, [{ id: "x", katalogNr: "S05", ebene: "spieler", absender: "kabine", art: "brief", pflicht: false, teamId: TEAM, seasonId: "season-1", spieltag: 5, matchdayId: TAGE[4]!, platz: "spieler", titel: "x", standardOptionId: null, fristSpieltage: null }]);
+    expect(gespraeche(nach(belegt)).map((e) => [e.katalogNr, e.optionen!.map((o) => o.id)])).toEqual([["S01", ["passt", "ruegen", "selbst", "klubstrafe"]]]);
+    // Zweimal gezogen: weiter nur ein Gespraech.
+    expect(gespraeche(nach(nach(gs)))).toHaveLength(1);
+  });
+
+  it("Gelb erst ab der dritten Karte der Saison; ohne Stempel nie", () => {
+    expect(gespraeche(nach(mitKarte({}, "gelb", ["p1", "p1"])))).toHaveLength(0);
+    expect(gespraeche(nach(mitKarte({}, "gelb", ["p1", "p1", "p1"])))).toHaveLength(1);
+    const ohne = mitKarte();
+    delete ohne.seasonState.kartenStrafen;
+    expect(gespraeche(nach(ohne))).toHaveLength(0);
+  });
+
+  it("die vier Antworten: wer zahlt, Moral, Liga-Topf, keine zweite Buchung", () => {
+    const offen = nach(mitKarte({ zuege: { p1: ["diva"] } }));
+    const vorher = kasse(offen)!;
+    const summe = (gs: GameState) => gs.teams.reduce((s, t) => s + t.cash, 0);
+    const stufen = { passt: [0, 6], ruegen: [0, -6], selbst: [2, -10], klubstrafe: [2, -18] } as const;
+    for (const [id, [zurueck, punkte]] of Object.entries(stufen)) {
+      const gs = antworte(offen, id);
+      const topf = id === "klubstrafe" ? 2 / gs.teams.length : 0;
+      // Einziges Team der Liga mit Anteil kann je nach Liga der Klub allein oder beide sein.
+      expect(kasse(gs)! - vorher).toBeGreaterThanOrEqual(zurueck + topf - 0.001);
+      expect(moral(gs, "p1")! - moral(offen, "p1")!).toBeCloseTo(punkte, 5);
+      expect(summe(gs) - summe(offen)).toBeCloseTo(zurueck + (id === "klubstrafe" ? 2 : 0), 5);
+      expect(gs.seasonState.kartenStrafenStand!.gespraeche).toEqual([{ s: "season-1", m: TAGE[4], t: TEAM, p: "p1", a: id, h: "stur" }]);
+      const zweite = beantworteEreignis(gs, { eintragId: gespraeche(gs)[0]!.id, optionId: "selbst", von: "mensch", saveId: "s", spieltag: 6 });
+      expect(zweite.ok).toBe(false);
+    }
+    expect(antworte(offen, "klubstrafe").seasonState.kartenStrafenStand!.strafen![0]).toMatchObject({ z: "spieler", k: 200, g: true });
+  });
+
+  it("Hausregel umstellen: offene Gespraeche wechseln Zahler und Standardantwort, beantwortete bleiben", () => {
+    const offen = nach(mitKarte());
+    const um = stelleHausregelUm(offen, TEAM, "spieler");
+    expect(um.seasonState.kartenStrafenStand!.strafen![0]).toMatchObject({ z: "spieler" });
+    expect(gespraeche(um)[0]!.standardOptionId).toBe("selbst");
+    expect(kasse(um)! - kasse(offen)!).toBeCloseTo(2, 5);
+    expect(kasse(stelleHausregelUm(um, TEAM, "klub"))).toBeCloseTo(kasse(offen)!, 5);
+    const beantwortet = antworte(offen, "passt");
+    expect(stelleHausregelUm(beantwortet, TEAM, "spieler").seasonState.kartenStrafenStand!.strafen).toEqual(beantwortet.seasonState.kartenStrafenStand!.strafen);
+  });
+
+  it("Kontoauszug zeigt, was wirklich gebucht wurde", () => {
+    const offen = nach(mitKarte());
+    for (const id of ["selbst", "klubstrafe"]) {
+      const gs = antworte(offen, id);
+      const zeilen = buildKontoauszuege(gs, "season-1").get(TEAM)!.zeilen.filter((z) => z.art.startsWith("strafe"));
+      // Ausgang war 50 C vor der Karte: die Zeilen erklaeren die Kasse.
+      expect(50 + zeilen.reduce((s, z) => s + z.betrag, 0)).toBeCloseTo(kasse(gs)!, 5);
+    }
+  });
+
+  it("Gleiches Mass: faire Mitspieler verlieren 1 Moral", () => {
+    const gs = antworte(nach(mitKarte({ zuege: { p3: ["fair"] } }, "rot", ["p1", "p4"])), "selbst");
+    const zweite = gespraeche(gs).find((e) => !e.antwort)!;
+    const fertig = beantworteEreignis(gs, { eintragId: zweite.id, optionId: "passt", von: "mensch", saveId: "s", spieltag: 6 }).gameState;
+    expect(moral(fertig, "p3")! - moral(gs, "p3")!).toBeCloseTo(-1, 5);
+    expect(moral(fertig, "p5")).toBe(moral(gs, "p5"));
+  });
+
+  it("KI und delegierte Manager antworten nach Manieren und Harmonie, bei gefaehrdetem Star milder", () => {
+    const wahl = (manners: number, harmony: number, z: Zutaten = { controlMode: "ai" }) => {
+      const gs = mitKarte(z);
+      gs.teamIdentities = [{ teamId: TEAM, manners, harmony } as never];
+      return gespraeche(nach(gs))[0]!.antwort;
+    };
+    expect([wahl(1, 3), wahl(1, 9), wahl(6, 5), wahl(9, 9)].map((a) => [a!.von, a!.optionId])).toEqual([["ki", "passt"], ["ki", "ruegen"], ["ki", "selbst"], ["ki", "selbst"]]);
+    expect(wahl(6, 5, { controlMode: "ai", moral: { p1: 30 } })!.optionId).toBe("ruegen");
+    const delegiert = mitKarte();
+    delegiert.seasonState.teamControlSettings = { [TEAM]: { controlMode: "manual", delegation: { bereiche: { ereignisse: "ki" } } } } as never;
+    expect(antwortRechtVon(delegiert, delegiert.teams[0]!)).toBe("delegiert");
+    expect(gespraeche(nach(delegiert))[0]!.antwort?.von).toBe("ki");
+  });
+
+  it("Frist ohne Antwort: es bleibt beim Geld der Hausregel", () => {
+    for (const [hausregel, standard] of [["klub", "passt"], ["spieler", "selbst"]] as const) {
+      const offen = nach(mitKarte({}, "rot", ["p1"], hausregel));
+      const gs = nach(nach(offen, 7), 8);
+      expect(gespraeche(gs)[0]!.antwort).toMatchObject({ von: "frist", optionId: standard });
+      expect(kasse(gs)).toBe(kasse(offen));
+    }
   });
 });

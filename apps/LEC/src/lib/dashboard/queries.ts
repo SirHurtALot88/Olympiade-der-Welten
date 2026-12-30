@@ -156,11 +156,15 @@ export async function loadArticleAggregates(
     let how: string | null = null;
     let usedCode: string | null = null;
     let cmPfad: string | null = null;
+    let unsicher = false;
     try {
-      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string; cmPfad?: string }) : null;
+      const parsed = mp.raw ? (JSON.parse(mp.raw) as { how?: string; code?: string; cmPfad?: string; mehrere?: string; rang?: boolean }) : null;
+      unsicher = !!parsed?.mehrere || !!parsed?.rang;
       how = parsed?.how ?? null;
       usedCode = parsed?.code ?? null;
       cmPfad = cardmarketPfadSicher(parsed?.cmPfad);
+      // Sicher zugeordnet (eindeutig, kein Mittelwert/v-Nummer/Rang): Link direkt auf das Produkt, aus dem der Marktwert stammt
+      if (mp.matchQuality === "eindeutig" && mp.idProduct && !parsed?.mehrere && !parsed?.rang) cmPfad = `idProduct:${mp.idProduct}`;
     } catch {
       how = null;
     }
@@ -179,6 +183,7 @@ export async function loadArticleAggregates(
       how,
       usedCode,
       cmPfad,
+      unsicher,
     });
   }
 

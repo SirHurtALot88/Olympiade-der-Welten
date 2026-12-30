@@ -1,0 +1,64 @@
+{
+ "wesen": "sonstiges",
+ "wesenFrei": "hagerer Zyklop mit Katze",
+ "geschlecht": "maennlich",
+ "koerperbau": "schmaechtig",
+ "groesse": "unklar",
+ "gesicht": "rosa faltiges Gesicht, ein einziges großes grünes Auge, lange dünne Nase, offener Mund mit gelben Zähnen",
+ "mimik": "arrogant",
+ "haareKopf": "zurückgekämmtes dunkles Haar, spitze Ohren",
+ "ruestung": {
+  "art": "keine",
+  "gewicht": "keine",
+  "details": "keine Panzerung"
+ },
+ "waffen": [],
+ "kleidung": "dunkelblauer Samtanzug mit rosa Pelzkragen, Sternenfliege, gemustertes Hemd, rosa Plüschpantoffel",
+ "farben": [
+  "dunkelblau",
+  "rosa",
+  "silber",
+  "weiß"
+ ],
+ "pose": "sitzt mit übereinandergeschlagenen Beinen im Sessel und krault eine Katze",
+ "wirkung": [
+  "komisch",
+  "listig",
+  "fremdartig"
+ ],
+ "hintergrund": "verfallener Salon bei Vollmond",
+ "besonderheiten": [
+  "ein einziges Auge",
+  "weiße Perserkatze",
+  "rosa Plüschpantoffel",
+  "silberner Sessel"
+ ],
+ "schlagworte": [
+  "zyklop",
+  "katze",
+  "samtanzug",
+  "sessel",
+  "pantoffel",
+  "salon",
+  "kerzen"
+ ],
+ "sicherheit": "hoch",
+ "alter": "mittleres_alter",
+ "bildstil": "digitale_malerei",
+ "wiedererkennung": "Ein riesiges Auge und weiße Katze",
+ "fanWirkung": "Ein exzentrischer Bösewicht-Typ, den man mit Vergnügen beobachtet.",
+ "detail": {
+  "gesamteindruck": "Ein dürrer einäugiger Herr thront mit einer weißen Katze in einem Sessel. Er wirkt männlich und nicht mehr jung. Das Bild ist eine realistische digitale Malerei.",
+  "stil": "Gothic-Groteske mit schrillem Dandy-Anzug in einem heruntergekommenen Herrenhaus.",
+  "groesseStatur": "Er ist lang und hager mit dünnem Hals, knochigen Fingern und langen Beinen.",
+  "gesicht": "Die rosige Haut ist stark gefurcht. Mitten im Gesicht sitzt ein großes grünes Auge, darunter eine lange Nase und ein leicht offener Mund.",
+  "haareKopfschmuck": "Dunkles, streng zurückgekämmtes Haar und weit abstehende spitze Ohren.",
+  "mimik": "Er wirkt blasiert und leicht verdrossen.",
+  "gestikPose": "Er sitzt aufrecht, ein Bein über das andere geschlagen, eine Hand ruht auf der Katze. Der Blick geht zur Seite.",
+  "ruestung": "Er trägt keine Rüstung.",
+  "kleidung": "Samtanzug in Dunkelblau mit spitzen Schultern, üppiger rosa Kragen, Fliege mit Sternen, helles gemustertes Hemd und ein rosa Plüschpantoffel.",
+  "waffenGegenstaende": "Eine langhaarige weiße Katze mit mürrischem Blick auf dem Schoß. Waffen sind keine zu sehen.",
+  "farbenLichtHintergrund": "Dunkles Blau und Braun mit Kerzenschein. Abblätternde Wände, Gemälde, Silbergefäße, ein Fenster mit Vollmond und Regen.",
+  "ausstrahlungCharakter": "Er wirkt eitel und hintergründig. Man kann vermuten, dass er lieber andere für sich arbeiten lässt."
+ }
+}

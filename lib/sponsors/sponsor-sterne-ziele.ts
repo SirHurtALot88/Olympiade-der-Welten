@@ -191,6 +191,15 @@ export function aushaengeschildSpieler(gameState: GameState, teamId: string): { 
   return p ? { id: p.id, name: p.name, gender: p.gender ?? null } : null;
 }
 
+function eingefrorenerPlatz(gameState: GameState, teamId: string): number | null {
+  const buch = gameState.seasonState.karriereBuch;
+  if (!buch || buch.seasonId !== gameState.season.id) return null;
+  const fall = buch.entscheidungen.find((e) => e.teamId === teamId && e.verletzung?.sponsorPlatz != null);
+  if (!fall) return null;
+  const wahl = gameState.seasonState.marketingAushaengeschild?.[teamId]?.playerId ?? null;
+  return wahl == null || wahl === fall.playerId ? fall.verletzung!.sponsorPlatz! : null;
+}
+
 const ppCache = new WeakMap<object, Map<string, number>>();
 function ppJeSpieler(gameState: GameState): Map<string, number> {
   let hit = ppCache.get(gameState);
@@ -207,6 +216,9 @@ function ppJeSpieler(gameState: GameState): Map<string, number> {
  * Spieltag nach der Bewertung (die Erwartung). Kleiner ist besser.
  */
 export function aushaengeschildPlatz(gameState: GameState, teamId: string): number {
+  // Karriereende durch Verletzung: es gilt der Stand vom Tag der Verletzung, solange kein anderer gewaehlt ist.
+  const eingefroren = eingefrorenerPlatz(gameState, teamId);
+  if (eingefroren != null) return eingefroren;
   const spieler = aushaengeschildSpieler(gameState, teamId);
   if (!spieler) return 99;
   const ligen = ligaVonAlle(gameState);
@@ -456,6 +468,7 @@ export function messeSterneZiel(
     (form ? vertragsformLatte("entwicklung", 0, form.sterne, ligaVonAlle(gameState)[teamId] === 2 ? 2 : 1, { kader: BEISPIEL_KADER, ligaGroesse: 16 }) : null) ?? entwicklungLatte(BEISPIEL_KADER);
   const anteilProzent = form ? Math.round((beispiel.ziel / BEISPIEL_KADER) * 20) * 5 : Math.round(ENTWICKLUNG_LATTE.voll * 100);
   const t = texte(typ, l, vertrag.hausfarbe, { spielerName, kader, kaderOffen, beispiel, anteilProzent });
+  if (typ === "aushaengeschild" && eingefrorenerPlatz(gameState, teamId) != null) t.hinweis = `Karriereende durch Verletzung: es gilt der Stand vom Tag der Verletzung. ${t.hinweis}`;
   const leiter = !kaderOffen
     ? zielLeiter(typ, vertrag.zielMax, l)
     : typ === "entwicklung"

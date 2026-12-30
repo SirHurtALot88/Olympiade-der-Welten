@@ -79,6 +79,7 @@ import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import { fokusDominanz, istDiligent, ligaAbbauFaktor } from "@/lib/training/entwicklung-tag";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { kappeZuwachsAufRest, saisonRestFuer, type SaisonRest } from "@/lib/training/saison-zuwachs-deckel";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { altersAbbauTag, entfaltungTag, kaderTalentTag } from "@/lib/training/entwicklung-alter-tag";
 import type { TagesQuellen } from "@/lib/training/zuwachs-quellen";
 
@@ -349,8 +350,10 @@ export function berechneSpieltagsZuwachs(input: {
   const jetztStand: Partial<Record<PlayerGeneratorAttributeName, number>> = {};
   for (const zeile of ergebnis.attributeBreakdown) jetztStand[zeile.attribute] = zeile.before;
   const alterAbbau = entNeu ? altersAbbauTag({ gameState: input.gameState, player: input.player, jetzt: jetztStand }) : {};
+  // GEGENHALTEN IM ALTER (29.12., Stempel `nachwuchsSchub`): Training faengt einen kleinen Teil des Altersabbaus auf; muede zaehlt "hart" wie "mittel".
+  const gegenhalten = nachwuchsSchubFuer(input.gameState, input.spieltagId ?? null) === "neu" ? WACHSTUMS_FORMEL.gegenhalten[muede && modus === "hart" ? "mittel" : modus] : 0;
   for (const zeile of ergebnis.attributeBreakdown) {
-    const abbauAlter = alterAbbau[zeile.attribute] ?? 0;
+    const abbauAlter = (alterAbbau[zeile.attribute] ?? 0) * (1 - gegenhalten);
     if (zeile.abbauTag > 0 || abbauAlter > 0) abbau[zeile.attribute] = rund((zeile.abbauTag * symmetrieFaktor + abbauAlter) * abbauFaktor * (guete?.abbauFaktor ?? 1), 3);
     abbauAlterSumme += abbauAlter * abbauFaktor * (guete?.abbauFaktor ?? 1);
     deckelJeAttribut[zeile.attribute] = zeile.deckel;
@@ -476,7 +479,7 @@ export function berechneSpieltagsZuwachs(input: {
     },
     entfaltungAnteil: zuwachsVorKappe > 0 ? Math.min(1, entfaltungSumme / zuwachsVorKappe) : 0,
     abbauAlterAnteil: abbauSumme > 0 ? Math.min(1, abbauAlterSumme / abbauSumme) : 0,
-    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial, lerntempo: formel.lerntempo, roh: formelRoh ?? undefined } } : {}),
+    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial, lerntempo: formel.lerntempo, ...(formel.ansehen > 1 ? { ansehen: formel.ansehen } : {}), roh: formelRoh ?? undefined } } : {}),
     deckeVerlust: verlustSumme,
   };
   return {

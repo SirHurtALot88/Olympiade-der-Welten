@@ -210,3 +210,38 @@ describe("resolveMarket: Kandidaten mit fast gleichem Preis", () => {
     expect(resolveMarket(idx, "ZWIL-DE001", "X NM", {})).toMatchObject({ quality: "eindeutig", mehrere: "mittel" });
   });
 });
+
+describe("alter Code in 25th-Set (29.12.2026)", () => {
+  const ygo25 = [{ name: "Judgment of Anubis", card_sets: [{ set_code: "DCR-EN105", set_rarity: "Secret Rare" }, { set_code: "DCR-EN105", set_rarity: "Common" }] }];
+  const prods = [
+    { idProduct: 10, name: "Judgment of Anubis", idExpansion: 100, dateAdded: "2007-01-01 00:00:00" },
+    { idProduct: 11, name: "Judgment of Anubis", idExpansion: 101, dateAdded: "2023-04-15 10:00:00" },
+  ];
+  const idx25 = buildCatalogIndex(ygo25, prods, [price(10, 30), price(11, 4.7)]);
+  // Neuauflage-Erkennung braucht ≥ 40 Karten; hier wird sie über den Index gesetzt
+  idx25.reprint25ByPrefix.set("DCR", [101]);
+  it("1st im Titel: Originalausgabe, nicht die Neuauflage", () => {
+    const r = resolveMarket(idx25, null, "Yu-Gi-Oh! DCR-105 Judgment of Anubis Secret Rare NM 1st", {});
+    expect(r.quality === "eindeutig" ? r.idProduct : null).not.toBe(11);
+  });
+  it("ohne Hinweis bleibt die 25th-Neuauflage der Maßstab", () => {
+    const r = resolveMarket(idx25, null, "Yu-Gi-Oh! DCR-105 Judgment of Anubis Secret Rare NM", {});
+    expect(r.quality === "eindeutig" ? r.idProduct : null).toBe(11);
+  });
+});
+
+describe("Rang-Rückfall und Sonderdrucke (30.12.2026)", () => {
+  const ygoR = [{ name: "Sondercard", card_sets: [{ set_code: "NEWX-EN002", set_rarity: "Ultra Rare" }, { set_code: "NEWX-EN002", set_rarity: "Secret Rare" }] }];
+  const prodsR = [
+    { idProduct: 21, name: "Sondercard", idExpansion: 300, dateAdded: "2026-06-01 00:00:00" },
+    { idProduct: 22, name: "Sondercard", idExpansion: 300, dateAdded: "2026-06-01 00:00:00" },
+  ];
+  const idxR = buildCatalogIndex(ygoR, prodsR, [price(21, 1), price(22, 60)]);
+  it("v2 oder Full Art im Titel: nie eindeutig", () => {
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard UR v2 NM", {}).quality).toBe("mehrdeutig");
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard Ultra Rare Full Art NM", {}).quality).toBe("mehrdeutig");
+  });
+  it("ohne Sonderdruck bleibt der Rang-Rückfall eindeutig", () => {
+    expect(resolveMarket(idxR, "NEWX-DE002", "Yu-Gi-Oh! NEWX-DE002 Sondercard Ultra Rare NM", {}).quality).toBe("eindeutig");
+  });
+});

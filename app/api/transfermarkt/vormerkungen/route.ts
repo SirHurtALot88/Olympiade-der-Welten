@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { merkeVerlaengerungVor, nimmVerlaengerungVormerkungZurueck } from "@/lib/contracts/verlaengerung-vormerkung";
 import { nimmKaufVormerkungZurueck } from "@/lib/market/kauf-vormerkung";
 import { nimmVormerkungZurueck } from "@/lib/market/verkauf-vormerkung";
@@ -79,6 +80,8 @@ export async function POST(request: Request) {
     if (aktion === "verlaengerung_vormerken") {
       const activePlayerId = body.activePlayerId?.trim() ?? "";
       if (!activePlayerId) return NextResponse.json({ success: false, error: "activePlayerId ist noetig." }, { status: 400 });
+      // SPIELER-TISCH: eine Vormerkung zu Standard-Konditionen waere ein Weg am Gespraech vorbei.
+      if (spielerTischAktiv(gameState)) return NextResponse.json({ success: false, error: "spieler_tisch_pflicht", ...vormerkUebersicht(gameState, teamId) }, { status: 409 });
       const ergebnis = merkeVerlaengerungVor(gameState, { teamId, activePlayerId, laufzeit: Number(body.laufzeit ?? 2) });
       if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...vormerkUebersicht(gameState, teamId) }, { status: 409 });
       naechsterStand = ergebnis.gameState;

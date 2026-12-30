@@ -5,6 +5,7 @@
  * abgeleitet und braucht keinen eigenen Zustand. Reine Info-Schwere, haelt nie einen Spieltag auf. Wer inzwischen einen Vertrag hat, verschwindet.
  * Nur Lesen, leichte Importe (laeuft auch im Browser-Buendel). Kein React.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import type { GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
 import { vertragsloseAngebotAktivFuer } from "@/lib/resolve/vertragslose-angebot";
 
@@ -26,10 +27,11 @@ export function buildSelbstAngebotMeldungen(input: Eingabe): GameInboxItem[] {
     const spieler = gs.players.find((p) => p.id === a.playerId);
     if (!spieler) continue;
     const gesenkt = a.forderungJetzt < a.forderungNormal - 0.05;
+    const pr = pronomen(spieler);
     const grundText =
       a.grund === "einigung_gescheitert"
-        ? "Seine Einigung mit einem anderen Team ist gescheitert, jetzt sucht er sich einen neuen Klub."
-        : "Bisher wollte ihn kein Team zu seiner Forderung haben, jetzt sucht er sich selbst einen Klub.";
+        ? `${pr.Sein("e")} Einigung mit einem anderen Team ist gescheitert, jetzt sucht ${pr.er} sich einen neuen Klub.`
+        : `Bisher wollte ${pr.ihn} kein Team zu ${pr.sein("er")} Forderung haben, jetzt sucht ${pr.er} sich selbst einen Klub.`;
     items.push({
       saveId: input.saveId,
       seasonId: gs.season.id,
@@ -44,8 +46,8 @@ export function buildSelbstAngebotMeldungen(input: Eingabe): GameInboxItem[] {
       title: `${spieler.name} bietet sich dir an`,
       description:
         `${spieler.name} (Marktwert ${zahl(a.marktwert)} C) ist vertragslos und passt zu deinem Kader. ${grundText} ` +
-        `Er verlangt ${zahl(a.forderungJetzt)} C Gehalt je Saison${gesenkt ? ` (zu Beginn waren es ${zahl(a.forderungNormal)} C)` : ""}. ` +
-        `Willst du ihn, merkst du ihn im Transfermarkt vor; ein Hochgebot eines anderen Teams kann ihn dir wegnehmen, und die Einigung kann scheitern.`,
+        `${pr.Er} verlangt ${zahl(a.forderungJetzt)} C Gehalt je Saison${gesenkt ? ` (zu Beginn waren es ${zahl(a.forderungNormal)} C)` : ""}. ` +
+        `Willst du ${pr.ihn}, merkst du ${pr.ihn} im Transfermarkt vor; ein Hochgebot eines anderen Teams kann ${pr.ihn} dir wegnehmen, und die Einigung kann scheitern.`,
       ctaLabel: "Zum Spieler",
       targetView: "playerProfile",
       targetParams: {

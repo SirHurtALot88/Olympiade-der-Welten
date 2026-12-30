@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import zlib from "node:zlib";
 
 /**
  * Baut die Kartenschmiede als EINE HTML-Seite zusammen: Schriften und Beispielbilder als data-URIs,
@@ -133,14 +132,14 @@ export function baueKartenschmiedeSeite(modus: KartenschmiedeModus): { kopf: str
   return { kopf: seite.slice(0, trenner), rumpf: seite.slice(trenner) };
 }
 
-type Dokument = { html: string; etag: string; gzip: Buffer; br: Buffer };
+type Dokument = { html: string; etag: string };
 type Fassung = "server" | "spieler";
 const ausgabeCache: Partial<Record<Fassung, Dokument>> = {};
 const dokumentCache: Partial<Record<Fassung, string>> = {};
 
 /**
- * Seite samt ETag und vorab komprimierten Fassungen (einmal gebaut, danach nur noch ausgeliefert):
- * Sonst hasht und komprimiert der Server die rund 1 MB bei jedem Aufruf neu.
+ * Seite samt ETag (einmal gebaut, danach nur noch ausgeliefert):
+ * Sonst hasht der Server die rund 1 MB bei jedem Aufruf neu.
  * Die Fassung für Mitspielende (ohne Szenarien, Gruppen, Spielmodus, Sammlung) hat einen eigenen Zwischenspeicher und
  * eigenen ETag: Wer Spieler ist, bekommt nie die Fassung der Spielleitung aus dem Speicher.
  */
@@ -152,8 +151,6 @@ export function kartenschmiedeAusgabe(fassung: Fassung = "server"): Dokument {
   const neu = {
     html,
     etag: `"${fassung === "spieler" ? "s-" : ""}${createHash("sha1").update(roh).digest("hex").slice(0, 20)}"`,
-    gzip: zlib.gzipSync(roh, { level: 9 }),
-    br: zlib.brotliCompressSync(roh, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: roh.length } }),
   };
   ausgabeCache[fassung] = neu;
   return neu;

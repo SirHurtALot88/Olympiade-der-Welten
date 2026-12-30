@@ -1,4 +1,6 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { buchePraegungSaisonende } from "@/lib/persoenlichkeit/praegung";
+import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
 import { stempleKaufMitAbfindung } from "@/lib/resolve/kauf-mit-abfindung";
 import { zahleAuslandRueckfluss } from "@/lib/schatten/schatten-spielstand";
@@ -38,6 +40,7 @@ import { formkartenRegelFuerSpielmodus } from "@/lib/resolve/formkarten-regel";
 import { entwicklungsRegelFuerSpielmodus } from "@/lib/resolve/entwicklung-regel";
 import { verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehungen";
 import { imSelbenKader } from "@/lib/beziehungen/zusammenwachsen";
+import { schreibeLigaAnsehenFort } from "@/lib/liga/liga-ansehen";
 import { menschenTeilAktiv, ruesteMenschenTeileNach } from "@/lib/resolve/menschen-regel";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
@@ -602,7 +605,15 @@ function buildNextSeasonGameState(
   }
   // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): normalerweise lief es schon im Schritt Spielerentwicklung des Assistenten (idempotent ueber das Buch). Wer den Saisonwechsel
   // ohne den Assistenten erreicht (Sim, Schnellpfad), bekommt es hier nachgeholt, VOR dem Vertrags-Tick (ein Rentner wird nie verlaengert). Ohne Regel dieselbe Referenz.
-  const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, inputSaveVorKarriereEnde.gameState);
+  // PRAEGUNG (30.12.): lief normalerweise im Assistenten (idempotent); wer ihn ueberspringt, bekommt sie hier, VOR Karriereende und Vertrags-Tick.
+  // Ein Fehler sperrt den Saisonstart nicht: dann geht es mit dem unveraenderten Stand weiter.
+  let gameStateGepraegt = inputSaveVorKarriereEnde.gameState;
+  try {
+    gameStateGepraegt = buchePraegungSaisonende(inputSaveVorKarriereEnde.gameState);
+  } catch (error) {
+    console.warn(`praegung_failed:${error instanceof Error ? error.message : "unknown"}`);
+  }
+  const gameStateMitKarriereEnden = fuehreKarriereEndenAus(inputSaveVorKarriereEnde.saveId, gameStateGepraegt);
   const inputSave: PersistedSaveGame =
     gameStateMitKarriereEnden === inputSaveVorKarriereEnde.gameState ? inputSaveVorKarriereEnde : { ...inputSaveVorKarriereEnde, gameState: gameStateMitKarriereEnden };
   // KERN DES SAISON-LOOPS: Vertragsalterung GENAU EINMAL pro echtem Saisonübergang anwenden. Der Tick
@@ -1043,13 +1054,9 @@ function buildNextSeasonGameState(
   // KADER-REGEL (29.11.): einmalig +40 C je Team in die Kasse, wenn die Regel in dieser Saison zum ersten Mal gilt; gespeicherte Strategieziele ruecken mit.
   // ALTER (19.12., lib/alter/lebenslauf.ts): Stempel der neuen Saison; Spieler ohne Lebenslauf (Spielstand von vor der Regel, neue Spieler) bekommen
   // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
-  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool. Ohne Regel dieselbe Referenz.
-  const nextGameState = gebeWiedergeburtenMitNeuberechnung(
-    save.saveId,
-    ergaenzeLebenslaeufe(
+  const nextGameState = ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher })))),
-    ),
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(nextGameStateOhneVorab)))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher }))))
   );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und
@@ -1077,13 +1084,17 @@ function buildNextSeasonGameState(
         ],
       }
     : nachgeruestet.gameState;
+  // KARRIEREENDE (A4, 21.12., Stempel `karriereEnde`): wer in der abgeschlossenen Saison sein Karriereende hatte, kommt mit 18 als „Leben 2“ in den Pool,
+  // mit dem Teil `nachfolger` als eigener Nachfolger. NACH dem Nachruesten, damit er schon beim ersten Wechsel gilt. Ohne Regel dieselbe Referenz.
+  // UNSICHERES POTENZIAL (29.12.): ab dem Saisonwechsel; nach den Wiedergeburten, damit auch die neuen Leben ihren wahren Wert bekommen.
+  const mitWiedergeburt: GameState = stemplePotenzialUnsicher(gebeWiedergeburtenMitNeuberechnung(save.saveId, mitNachruestung), save.saveId);
 
   return {
     auditLog,
     // SOMMER_GELD (27.12.): der Vorstand fällt sein Urteil für Woche 4 auf dem Stand der neuen Saison. Ohne Regel dieselbe Referenz.
     // Leistungswert und Gehaltsforderung der neuen Saison stehen HIER fest (auch auf Wegen ohne Spielerentwicklung); das Laden rechnet sie nicht nach.
     // Nulas Gehalt (halbe Forderung) zieht sofort mit, nicht erst beim naechsten Laden.
-    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(mitNachruestung)))),
+    gameState: stelleSommerUrteile(ensureNulaOnProjectSuicide(mitAktuellerPotenzialObergrenze(rechneSpielerWirtschaftNeu(schreibeLigaAnsehenFort(mitWiedergeburt))))),
   };
 }
 

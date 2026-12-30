@@ -31,7 +31,10 @@ export async function bestellFingerabdruck(prisma: PrismaClient, von: Date, bis:
     select: { ref: true, placedAt: true, shippedAt: true, excluded: true, country: true, shippingPaid: true, _count: { select: { items: true } } },
     orderBy: { ref: "asc" },
   });
-  return hash(rows.map((r) => [r.ref, r.placedAt.getTime(), r.shippedAt?.getTime() ?? null, r.excluded, r.country, r.shippingPaid, r._count.items]));
+  // Erstattungen (29.12.2026) ändern die Rechnung eines abgeschlossenen Monats: Betrag und Grund gehören in den Fingerabdruck.
+  const erst = await prisma.erstattung.findMany({ where: { ref: { in: rows.map((r) => r.ref) } }, select: { ref: true, brutto: true, netto: true, grund: true, vorschlag: true }, orderBy: { ref: "asc" } });
+  const basis = rows.map((r) => [r.ref, r.placedAt.getTime(), r.shippedAt?.getTime() ?? null, r.excluded, r.country, r.shippingPaid, r._count.items]);
+  return hash(erst.length > 0 ? { basis, erst: erst.map((e) => [e.ref, e.brutto, e.netto, e.grund ?? e.vorschlag]) } : basis);
 }
 
 interface Stand<T> {

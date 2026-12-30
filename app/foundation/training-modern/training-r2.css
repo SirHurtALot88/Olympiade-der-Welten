@@ -379,3 +379,7 @@
 .tr2 .vs.mit-formwoche {gap:calc(var(--u)*.2);padding-top:calc(var(--u)*.35);padding-bottom:calc(var(--u)*.15)}
 .tr2 .vs.mit-formwoche .kasten {padding-top:calc(var(--u)*.24);padding-bottom:calc(var(--u)*.24)}
 .tr2 .vs.mit-formwoche .kasten h4 {margin-bottom:calc(var(--u)*.2)}
+
+/* Alters-Wagnis bei „Hart“ (Stempel altersRisiko) */
+.tr2 .altwagnis {margin:0;padding:calc(var(--u)*.15) calc(var(--u)*.65);font-size:calc(var(--u)*.84);color:var(--leise)}
+.tr2 .altwagnis.an {color:var(--gold)}

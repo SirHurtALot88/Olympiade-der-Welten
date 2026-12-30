@@ -48,6 +48,7 @@ export type LineupBoardRosterCard = {
   neuzugang?: boolean;
   /** Verweigert wegen eines Leidens (Stempel `leidenBehandlung`); nur für den Text, immer zusammen mit `gesperrt`. */
   verweigert?: boolean;
+  torwache?: boolean;
   fatigueCount?: number | null;
   selectedSides?: Array<"d1" | "d2">;
   traitsPositive?: string[];

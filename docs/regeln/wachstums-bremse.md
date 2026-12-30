@@ -27,7 +27,7 @@ Unter `entwicklungsRegel` "neu8" und Stempel `wachstumsBremse` = "neu" (Zahlen `
 5. **Eine Bremse für die Menge:** Die Kurve ersetzt die neu8-Saisonbremse. Die Abflachung je Attribut nahe der Obergrenze (`ertragsFaktor`) entscheidet nur noch, **welche** Attribute wachsen, nicht wie viel (`verteileOhneMengenVerlust`); die Obergrenze je Attribut bleibt.
 6. **Quellen im Kader** (Ziel 40 % Talent und Alter, 30 % Leistung, 30 % Training bei mittlerem Training): Talent × 0,45, Training × 1,56, Leistung × 1,85 (auch die negative). Zum Talent gehört jetzt auch die Grundentwicklung nach der Lücke zum Potenzial, die bisher nur Spieler ohne Team bekamen.
 7. **Kader nie langsamer als ohne Team:** Liegt das gewichtete Talent unter Entfaltung plus Grundentwicklung eines Spielers ohne Team (abzüglich 75 % des Trainings), wird es angehoben (`kaderTalentTag`).
-8. **Wiedergeborene** (`attributeAusGrundwerten`, `KARRIERE_ZAHLEN.wachstumsBremse`): Schnitt 58 bis 63 % (im Mittel 60,5 %) des Grundschnitts aus der Datenbank, nicht der angepassten Werte. Profil der Grundwerte, je Attribut ±5 %. Gleich für alle. Fehlen Grundwerte, gilt der neu8-Weg.
+8. **Wiedergeborene** (`attributeAusGrundwerten`, `KARRIERE_ZAHLEN.wachstumsBremse`): Schnitt 58 bis 63 % (im Mittel 60,5 %) des Grundschnitts aus der Datenbank, nicht der angepassten Werte. Profil der Grundwerte, je Attribut ±5 %. Gleich für alle. Fehlen Grundwerte, gilt der neu8-Weg. Seit 29.12. ersetzt der Stempel `nachwuchsSchub` diese Spanne durch 72 bis 77 % (`wachstums-formel.md`, „Nachwuchs-Schub“).
 9. **Wunderkinder** bei der Wiedergeburt 3 % statt 0,4 %.
 
 Altersabbau und Grundabbau bleiben unverändert.

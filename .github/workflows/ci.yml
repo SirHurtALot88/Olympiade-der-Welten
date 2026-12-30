@@ -764,7 +764,7 @@ jobs:
     # VIER PARALLELE GRUPPEN (05.12. drei, 22.12. vier): die Schritte liefen frueher hintereinander (gemessen
     # 18-28 Minuten). Jede Datei laeuft weiter in einem EIGENEN `npx vitest run` (OOM-Schutz, s. unten), nur eben
     # je Gruppe auf einem eigenen Runner: A = Service (seit 22.12. ein Draft statt fuenf), B = Parity (6,6 min),
-    # C = Mini-DM-FFA, Live-Stand und die drei HUD-Systeme (~3 min), D = Ausfall + Auto-Run (7,7 min). B war mit
+    # C = Mini-DM-FFA, Live-Stand, HUD-Systeme und Node-Paritaet (~8 min), D = Ausfall + Auto-Run (7,7 min). B war mit
     # 15,7 min der laengste Job eines vollen Laufs. Jede Datei steht in genau einer Gruppe.
     strategy:
       fail-fast: false
@@ -851,6 +851,13 @@ jobs:
         env:
           OLY_ARENA_CHROMIUM_PFLICHT: "1"
         run: npx vitest run tests/mini-dm-ffa-render-formkarten-isolation.test.ts
+      # NODE GEGEN CHROMIUM (29.12.): der Quick-Sim-Weg muss werten wie der Browser. Lief bisher in keinem Job mit Chromium
+      # (im Shard-Lauf stilles `describe.skipIf`), deshalb blieb die Rundungsabweichung neuerer Chromium-Versionen unbemerkt.
+      - name: "Node-Runner gegen Chromium (echtes Chromium)"
+        if: ${{ matrix.gruppe == 'C' }}
+        env:
+          OLY_ARENA_CHROMIUM_PFLICHT: "1"
+        run: npx vitest run tests/arena-node-runner-paritaet.test.ts
       # LIVE-STAND WELLE 1 (Review PR #1560): die Overlay-Pruefung (gezeigt = gebucht, Spoilerwaechter,
       # laufendes Zeitfahren im DOM) braucht echtes Chromium und lief vorher in keinem Job -- im
       # Shard-Lauf von `full-test-suite` endete sie im stillen `describe.skipIf`. Eigener Prozess wie oben.

@@ -5,6 +5,7 @@
  * Punkte-Ledger (gebuchte PP, gezeigt = gebucht). Was eine alte Saison nicht gespeichert hat, ist `null`, nie 0.
  * Ein Leben (Wiedergeburt, `playerLifecycle`) ist ein eigener Eintrag.
  */
+import { ehemaligerVon, mitEhemaligen } from "@/lib/alter/ehemalige";
 import type { GameState, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { awardDef } from "@/lib/awards/awards-katalog";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
@@ -255,6 +256,7 @@ function laufende(gameState: GameState, nr: number): Map<string, Roh> {
 }
 
 export function baueSpielerBestenliste(gameState: GameState): BlSpielerModell {
+  gameState = mitEhemaligen(gameState);
   const saisons = sammleSaisons(gameState);
   const leben = lebenIn(gameState);
   const zeilen = new Map<string, { playerId: string; leben: number; name: string; saisons: BlSpielerSaison[] }>();
@@ -280,7 +282,7 @@ export function baueSpielerBestenliste(gameState: GameState): BlSpielerModell {
     const p = spielerById.get(z.playerId);
     const gesamtLeben = leben.gesamt(z.playerId);
     const letzte = z.saisons[z.saisons.length - 1]!;
-    const status: BlStatus = z.leben < gesamtLeben ? "beendet" : kaderTeam.has(z.playerId) ? "aktiv" : imAusland.has(z.playerId) ? "ausland" : "vereinslos";
+    const status: BlStatus = z.leben < gesamtLeben || ehemaligerVon(gameState, z.playerId) ? "beendet" : kaderTeam.has(z.playerId) ? "aktiv" : imAusland.has(z.playerId) ? "ausland" : "vereinslos";
 
     const disz = new Map<string, BlZelle>();
     for (const s of z.saisons) {

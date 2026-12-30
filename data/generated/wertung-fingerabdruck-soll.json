@@ -1,7 +1,7 @@
 {
   "_hinweis": "Sollwerte des Wertungs-Fingerabdrucks (node scripts/pruefe-wertung-fingerabdruck.mjs --node). Absichtlich neu schreiben mit --soll-schreiben und im PR die geaenderten Zeilen nennen.",
   "gesamt": {
-    "hash": "e66607abe917",
+    "hash": "94be61cecf49",
     "eintraege": 93
   },
   "schutzsummen": {
@@ -150,7 +150,7 @@
       "eintraege": 3
     },
     "DAUER-NEU": {
-      "hash": "4492c111f5ee",
+      "hash": "8ac139d66995",
       "eintraege": 9
     },
     "BREAKING-GAUNTLET-NEU2": {
@@ -198,9 +198,9 @@
     "spiele eiskunstlauf 1": "8745b09d1313",
     "spiele eiskunstlauf 7": "0a0cc63867eb",
     "spiele eiskunstlauf 42": "7785cbf3e2be",
-    "spiele breaking 1": "90207a2a62cf",
-    "spiele breaking 7": "0a6bad2a1bc2",
-    "spiele breaking 42": "07bee019fed3",
+    "spiele breaking 1": "a8c6c603797b",
+    "spiele breaking 7": "f0519a5e6cc0",
+    "spiele breaking 42": "cc99bfd1aec7",
     "spiele wettessen 1": "9cf66f7366fd",
     "spiele wettessen 7": "8344daaceef7",
     "spiele wettessen 42": "db13d366f6f3",
@@ -508,9 +508,9 @@
     "spiele climbing/route-kurz 1": "310b216c1cc8",
     "spiele climbing/route-kurz 7": "727f3c3d16ef",
     "spiele climbing/route-kurz 42": "8f7923e36b5e",
-    "spiele breaking/dauer-neu 1": "618a78380a90",
-    "spiele breaking/dauer-neu 7": "9fcfb85a5f9a",
-    "spiele breaking/dauer-neu 42": "ae3a91006f01",
+    "spiele breaking/dauer-neu 1": "84e50f48fe65",
+    "spiele breaking/dauer-neu 7": "99c2643bd2e6",
+    "spiele breaking/dauer-neu 42": "61707c87b362",
     "spieleBuehneGauntlet breaking/dauer-neu 1": "65abaf6eb16d",
     "spieleBuehneGauntlet breaking/dauer-neu 7": "690023b8a354",
     "spieleBuehneGauntlet breaking/dauer-neu 42": "f27b0c7c420d",

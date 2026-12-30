@@ -114,7 +114,10 @@ export type WerkstattListen = {
 
 export type WerkstattRechnung = {
   marktwert: number;
+  /** Übliches Vertragsgehalt je Saison (`vertragsgehalt.ts`). */
   gehalt: number;
+  /** Was die Figur verlangt, ohne die Gehaltskurve des Spiels. */
+  forderung?: number;
   rangMarktwert: number;
   vonSpielern: number;
   besteDisziplinen: Array<{ name: string; wert: number }>;
@@ -205,10 +208,18 @@ export type WerkstattListenSpieler = {
   groesse: number;
   marktwert: number;
   bild: string | null;
-  stand: "" | "geaendert" | "freigeschaltet";
+  /** `neu`: eine freigeschaltete Figur aus der Werkstatt; `id` ist dann ihre Werkstatt-Kennung, nicht die Spielkennung. */
+  stand: "" | "geaendert" | "freigeschaltet" | "neu";
   /** Zahl der offenen Prüfvorschläge. */
   pruefen: number;
 };
 export type WerkstattBestandAktion = "speichern" | "freischalten" | "original" | "passt";
 
 export type WerkstattAktion = "speichern" | "geprueft" | "zurueckstellen" | "oeffnen" | "zuruecksetzen";
+
+/**
+ * Wartet die Figur noch auf Chris? Neu angelegt, neu eingespielt, wieder geöffnet oder seit dem Freischalten geändert.
+ * Freischalten gilt als geprüft, Zurückgestelltes zählt nicht mit.
+ */
+export const istUngeprueft = (e: Pick<WerkstattEintrag, "status" | "freigabe">): boolean =>
+  e.status === "zur_pruefung" || (e.status === "geprueft" && Boolean(e.freigabe?.veraltet));

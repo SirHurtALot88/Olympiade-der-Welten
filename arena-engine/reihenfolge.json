@@ -41,6 +41,13 @@
       "inhalt": "Ruestung, Football-Trikot in Teamfarbe, Beine/Hose, Haare umfaerben (sprite, sprEingefaerbt, spriteHaar)"
     },
     {
+      "datei": "00-04-kern-mathe.js",
+      "anker": "  // DETERMINISTISCHE MATHE (29.12.)",
+      "davor": 1,
+      "disziplinen": ["kern"],
+      "inhalt": "Deterministische Math-Fassungen (sin/cos/pow/atan2/exp/log...), erzeugt von scripts/erzeuge-arena-engine-mathe.mjs; const Math im IIFE-Kopf (00-01)"
+    },
+    {
       "datei": "10-01-figur-baukasten.js",
       "anker": "  // Bauplan je Kaempfer. Die RASSE bestimmt K",
       "davor": 0,
@@ -120,6 +127,15 @@
         "kern"
       ],
       "inhalt": "Charakter-Baustein: vier Anweisungen, Folgen oder Eigensinn, Neigungsfaktoren; Stempel charakterAnweisungen; docs/regeln/charakter-anweisungen.md"
+    },
+    {
+      "datei": "20-10-kern-charakter-neun.js",
+      "anker": "  // ==================== CHARAKTER: ALLE NEUN WERTE (30.",
+      "davor": 0,
+      "disziplinen": [
+        "kern"
+      ],
+      "inhalt": "Charakter-Baustein 2: EHR, NER, FAI, LOY, RAM, FUE als Entscheidungen (Zielwahl, Abdrehen, Zoegern, Prahlen, Decken, Dreck); Stempel charakterNeun; docs/regeln/charakter-anweisungen.md"
     },
     {
       "datei": "20-07-kern-dirty-sport.js",
@@ -296,6 +312,20 @@
       "inhalt": "Dirty-Sport-Anschluss Football: Streit nach dem Pfiff, Quarterback-Schutz, Frust nach Fehlpass, Flagge, Impact; Sonden footballDirtySport"
     },
     {
+      "datei": "33-05-football-regie.js",
+      "anker": "  // <hash-aus> FOOTBALL-REGIE (29.12.",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Football-Zusammenschnitt: Auswahl der Spielzuege, Choreografie (Ansage, Blocks, Wurf, Tackle), Ergebnis-Einblendung; reine Anzeige (hash-aus)"
+    },
+    {
+      "datei": "33-06-football-verletzung.js",
+      "anker": "  // ================== FOOTBALL: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["football"],
+      "inhalt": "Verletzung als Moment im Football (fbVm*), Spiel und Goal Line: Plan aus p.vm, Moment am Zweikampf oder Unfall, Szene, Ausscheiden, Schild, Nachlese"
+    },
+    {
       "datei": "34-01-feldspiel-live-ballaktion-wurf.js",
       "anker": "  function initFeldspielLive(art){",
       "davor": 0,
@@ -322,6 +352,13 @@
       "davor": 0,
       "disziplinen": ["hockey"],
       "inhalt": "Dirty-Sport-Anschluss Hockey: Streit nach dem Check, Beschuetzen, Duell, Strafbank, Impact; Sonden hockeyDirtySport"
+    },
+    {
+      "datei": "34-06-hockey-verletzung.js",
+      "anker": "  // ================== HOCKEY: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["hockey"],
+      "inhalt": "Verletzung als Moment im Hockey (hkVm*): Plan aus p.vm, Moment am Check oder Unfall, Uhr steht, Ausscheiden, Schild, Nachlese"
     },
     {
       "datei": "34-05-basketball-dirty-sport.js",
@@ -730,6 +767,13 @@
       "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
     },
     {
+      "datei": "45-18-buehne-werte-sichtbar.js",
+      "anker": "  // <hash-aus> ================== WERTE SICHTBAR",
+      "davor": 0,
+      "disziplinen": ["speed-schach", "wettessen"],
+      "inhalt": "Werte sichtbar: eine Aussage je Zeit (Wert, Satz, Haltung), reine Anzeige"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
@@ -786,6 +830,13 @@
         "fechten"
       ],
       "inhalt": "Fechten: isometrische Planke ueber dem Schlund (Wortgefecht-Blasen, Front, Gunst, Durchgangs-Sturz, Kamera, Enthuellungstakt); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-10b-fechten-regie.js",
+      "anker": "  // <hash-aus> FECHTEN-REGIE",
+      "davor": 0,
+      "disziplinen": ["fechten"],
+      "inhalt": "Fechten: Regie (Zusammenschnitt, Halte, Ansage/Treffer mit Grund, Zusammenfassung); nur Anzeige, hash-aus"
     },
     {
       "datei": "46-11-breaking-iso-kerker.js",
@@ -971,6 +1022,13 @@
       "inhalt": "Arena-Boden, Kulissen, Ton-Katalog, bodenArena, Kontrollpunkt zeichnen"
     },
     {
+      "datei": "61-50-kern-klang.js",
+      "anker": "  // ==================== GEMEINSAME KLANGKULISSE ALLER DISZIPLINEN",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Gemeinsame Klangkulisse aller Disziplinen: Umgebung je Spielort, Publikumsreaktionen (klangMoment), Aufnahmen statt Synth"
+    },
+    {
       "datei": "61-02-takeshi-fallen.js",
       "anker": "  // ================== TAKESHI'S CASTLE: ZEH",
       "davor": 0,
@@ -1130,6 +1188,15 @@
         "hockey"
       ],
       "inhalt": "Hockey-Penaltyschiessen Iso (23.12., hash-aus): Torende, Puckreihe, Anlauf, Taeuschung, Schuss, Parade, Pfosten, Tor auf der Feld-Iso-Buehne"
+    },
+    {
+      "datei": "61-36-heimat-kulisse.js",
+      "anker": "  // <hash-aus> HEIMAT-KULISSE (H1, 28.12.): beim Heimspiel traegt die Halle den Ort des Klubs; reine Anzeige, kein rr(), kein Schreibzugriff auf Spielerobjekte, zaehlt nicht zum Motor-Hash.",
+      "davor": 0,
+      "disziplinen": [
+        "basketball"
+      ],
+      "inhalt": "Heimat-Arena (H1, hash-aus): Nachthimmel und Stadt des Heimklubs hinter Halle und Raengen, Ortsfarbe auf Umfeld und Raengen"
     },
     {
       "datei": "62-01-bahn-art-kopf.js",
@@ -1372,6 +1439,33 @@
       "inhalt": "Zeitfahren: Verletzung als Moment (Wurf aus vm am Kader, Wirkung, Unfall-Bild, Nachlese)"
     },
     {
+      "datei": "64-11-zeitfahren-schwaeche.js",
+      "anker": "  // ==================== ZEITFAHREN: SCHWAECHE, RUFE, JUBEL",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Schwaeche an der Figur (Atem, Schweiss, Vorbeugen, Humpeln), Einbruch-Moment, Rufe, Jubel (nur Anzeige)"
+    },
+    {
+      "datei": "64-12-zeitfahren-bestof.js",
+      "anker": "  // <hash-aus> ZEITFAHREN-BEST-OF",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Best-of-Regie (Vorlauf, Szenenwahl, Spruenge, Lagekarte, Knopf); nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "64-10-zeitfahren-ton.js",
+      "anker": "  // ==================== ZEITFAHREN: KLANGKULISSE",
+      "davor": 0,
+      "disziplinen": [
+        "time-trial"
+      ],
+      "inhalt": "Zeitfahren: Klangkulisse (Umgebung je Gebiet, Schritte nach Belag, Atem, Publikum, Akzente); nur Ton, Takt in Wandzeit"
+    },
+    {
       "datei": "64-07-spurt-huerden-schritt.js",
       "anker": "  // ================ SPURT: DER SCHRITT KOMM",
       "davor": 0,
@@ -1540,6 +1634,20 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
+    },
+    {
+      "datei": "82-09-tdm-duellsicht.js",
+      "anker": "  // <hash-aus> TDM-DUELLSICHT (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Duellsicht (30.12., hash-aus): Kameraplan ein Duell nach dem anderen (tdmDuellPlan), Marken fuer Angreifer und Ziel, Abdunkeln, Satz fuers HUD; Rueckweg ?tdmregie=alt"
+    },
+    {
+      "datei": "82-10-tdm-lauffluss.js",
+      "anker": "  // <hash-aus> TDM-LAUFFLUSS (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Lauffluss (30.12., hash-aus): jede Figur laeuft in eigenem Rhythmus und Tempo zwischen ihren Aktionen (nur Anzeige); Rueckweg localStorage tdmlauf=alt"
     },
     {
       "datei": "82-05-tdm-schiri.js",

@@ -371,7 +371,7 @@
   // Zustand je Teilnehmer in einer WeakMap (kein neues Feld am Spielerobjekt): einsaetze, gaenge (eigene Gaenge, Index der
   // Waffenfolge), stand (Gaenge am Stueck), erh (erholbarer Schaden).
   const ttSt=new WeakMap();
-  let ttRundenN=1, ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
+  let ttScharf=false, ttRundenN=1, ttSeitenZusatz=[0,0], ttEnde=null, ttGezeigt=null, ttBauteAktiv=false, ttProtokoll=[], ttQueueRec=[];
   function ttSchadenFaktor(p){
     const pw=0.6*p.TECHNIK+0.4*p.SPITZENMOMENT;
     return Math.max(1-TT.peinigerDeckel,Math.min(1+TT.peinigerDeckel,1+TT.peinigerSteil*(pw-50)/100));
@@ -406,7 +406,7 @@
     try{ baueTagTeamKern(art,mine,gegner); } finally { TT=vorher; }
   }
   function baueTagTeamKern(art,mine,gegner){
-    ttBauteAktiv=true; ttVerlauf=[]; ttFenster=null; ttQueueRec=[]; ttRundenN=1;
+    ttBauteAktiv=true; ttScharf=false; ttVerlauf=[]; ttFenster=null; ttQueueRec=[]; ttRundenN=1;
     mine.concat(gegner).forEach(p=>{ const tu=TEILNEHMER.find(x=>x.n===p.n); if(tu)ttKlasse.set(tu,TT_KLASSEN_FARBE[p.c]||"#9aa7ba"); });
     const A=mine.map(p=>TEILNEHMER.find(x=>x.side===0&&x.n===p.n)).filter(Boolean);
     const B=gegner.map(p=>TEILNEHMER.find(x=>x.side===1&&x.n===p.n)).filter(Boolean);
@@ -572,6 +572,31 @@
       anteil:letzteR.anteil,gaenge:gang,anschlaege,...(RN>1?{runden:ergebnisse}:{})};
     bkVmNachholen(alle); bkVmWiederherstellen();
     ttBlockGrenzenBauen();
+  }
+  // ================== EIN ZUG NACH DEM ANDEREN (29.12., Chris: „immer noch so schneller Ablauf mit Hauen“) ==================
+  // Eine PHASE (ein Peiniger, eine Waffe, 6 bis 10 gerechnete Anschlaege) wird als EINE grosse Aktion gezeigt: alle ihre Eintraege werden im selben
+  // Tick enthuellt (Summe = Rechnung), davor liegt eine Pause zum Waehlen und Ausholen, danach die Reaktion. Nur Takt: kein rr(), keine Wertung,
+  // Reihenfolge der Warteschlange unveraendert. buehneLaufGrenze() (83-02) verlaengert das Messfenster um genau diese Dauer (ttTaktDauer).
+  const TT_TAKT=Object.freeze({normal:1.5, lehre:2.6, lehrZuege:4, bruch:1.2, wechsel:0.35});
+  const ttGleichePhase=(a,b)=>!!a&&!!b&&a.gang===b.gang&&a.phase===b.phase&&a.peinigerSide===b.peinigerSide&&(a.runde||0)===(b.runde||0);
+  function ttPhaseGroesse(i){
+    let j=i; while(j+1<ttQueueRec.length&&ttGleichePhase(ttQueueRec[i],ttQueueRec[j+1]))j++;
+    return i<ttQueueRec.length?j-i+1:1;
+  }
+  // Zeit VOR der Enthuellung der Phase, die bei Eintrag i beginnt: Reaktion auf die vorige plus Ansatz dieser.
+  function ttTakt(i){
+    const r=ttQueueRec[i]; if(!r)return TT_TAKT.normal;
+    const vor=ttQueueRec[i-1];
+    let lehre=0, k=0; while(k<i&&lehre<TT_TAKT.lehrZuege){ k+=ttPhaseGroesse(k); lehre++; }
+    let d=lehre<TT_TAKT.lehrZuege?TT_TAKT.lehre:TT_TAKT.normal;
+    if(vor&&vor.hpNach<=0)d+=TT_TAKT.bruch;
+    if(r.wechsel&&r.wechsel.length)d+=TT_TAKT.wechsel;
+    return d;
+  }
+  function ttTaktDauer(){
+    let d=TT_TAKT.lehre;
+    for(let i=0;i<ttQueueRec.length;i+=ttPhaseGroesse(i))d+=ttTakt(i);
+    return d+(ttRundenN>1?(ttRundenN-1)*(BUEHNE_BLOCK_PAUSE+TT_TAKT.lehre):0);
   }
   // ZWISCHENSTAND (01.12.): bei zwei Runden eine Tafel vor Runde 2 (Lebende nach Runde 1); reine Anzeige-Taktung, kein rr().
   function ttBlockGrenzenBauen(){

@@ -10,7 +10,11 @@
  * AUSLAND (Chris 22.12.): bei Auftraegen von Menschen fragt der Vermittler auch die Auslandsklubs (`sucheAuslandsKaeufer`, dieselbe Suche wie
  * fuer die Transferliste); bei gleichem Preis gewinnt das Team aus unseren Ligen. KI-Auftraege bleiben in unseren Ligen.
  */
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
+import { kiNotAusland } from "@/lib/contracts/kader-ersatz";
+import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
+import { kiKaufDeckel, kiMindestPreis } from "@/lib/market/ki-kaufpreis";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
@@ -58,7 +62,9 @@ const mitMindestPreis = (a: AuftragMitAngebot) => a.v.vermittler?.mindestPreis !
  * bestimmt Preis und Sieger. Die Umfrage zaehlt, wer gar nicht will, wem das Geld fehlt und wer den Mindestpreis nicht zahlt.
  */
 function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAngebot[], saveId: string | null, umfrage?: Map<string, VermittlerUmfrage>): Map<string, VermittlerBieter[]> {
-  const boden = (a: AuftragMitAngebot) => Math.min(a.v.vermittler!.mindestPreis!, Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
+  // KI_KAUFPREIS: bei KI-Auftraegen nie ueber dem Marktwert (der Deckel der Kaeufer liegt mindestens dort).
+  const mindestVon = (a: AuftragMitAngebot) => (a.v.vermittler!.quelle === "mensch" ? a.v.vermittler!.mindestPreis! : kiMindestPreis(gameState, { teamId: a.v.teamId, playerId: a.v.playerId, mindestPreis: a.v.vermittler!.mindestPreis! }, a.angebot.mwFix));
+  const boden = (a: AuftragMitAngebot) => Math.min(mindestVon(a), Math.round(vermittlerVerkaufswert(a.angebot) * UMFRAGE_BODEN * 100) / 100);
   // Wer auf der Seite „will ihn“ steht und aus der Kasse zahlen kann, wird auch angerufen: bis zu seinem Hoechstpreis, hoechstens seine Kasse.
   const wunschGrenze = (teamId: string, playerId: string) => {
     const wunsch = klubPlanVon(gameState, teamId)?.wuensche.find((w) => w.playerId === playerId);
@@ -84,17 +90,21 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       const willig = beiUns.get(a.v.playerId) ?? [];
       // ZU_HABEN: auch die gezeigte Grenze kennt den Deckel fürs frische Schnäppchen (gebucht wird er ohnehin); frisch Vertragslose bringen höchstens den Marktwert.
       const hoechstens = vertragslosGrenze(gameState, { teamId: a.v.teamId, playerId: a.v.playerId }) ?? Infinity;
-      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: Math.min(hoechstens, hoechstensKaufpreis(gameState, a.v.teamId, a.v.playerId, k.zb * faktor)) }));
+      // KI_KAUFPREIS: gibt ein KI-Klub ab, zahlt der Kaeufer hoechstens ein Vielfaches des Marktwerts; Auftraege von Menschen bleiben wie bisher.
+      const deckel = (teamId: string) => (a.v.vermittler!.quelle === "mensch" ? Infinity : kiKaufDeckel(gameState, teamId, a.v.playerId, a.angebot.mwFix));
+      const mitPlatz = willig.filter((k) => hatPlatz(k.teamId, a.v.playerId)).map((k) => ({ teamId: k.teamId, grenze: Math.min(hoechstens, deckel(k.teamId), hoechstensKaufpreis(gameState, a.v.teamId, a.v.playerId, k.zb * faktor)) }));
       return [a.v.playerId, { willig: willig.length, mitPlatz }] as const;
     }),
   );
-  // NOTAUSGANG AUSLAND: nur fuer Menschen, nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
+  // Verschuldete KI (`kiNotAusland`): das Ausland ist die Reserve HINTER unseren Ligen, auch wenn dort jemand bietet (der Kauf kann noch scheitern).
+  const kiNot = new Set(auftraege.filter(({ v }) => v.vermittler!.quelle !== "mensch" && kiNotAusland(gameState, v.teamId, v.playerId)).map(({ v }) => v.playerId));
+  // NOTAUSGANG AUSLAND: fuer Menschen nur ohne zahlenden Klub unserer Ligen, nicht in jedem Fenster, hoechstens zwei je Verein und Fenster.
   const imAusland = new Map<string, number>();
   const zielAusland: Array<{ playerId: string; preisMin: number; preisMax: number; bieter: number }> = [];
   for (const a of auftraege) {
     const { v } = a;
-    const mindest = v.vermittler!.mindestPreis!;
-    if (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest)) continue;
+    const mindest = mindestVon(a);
+    if (!kiNot.has(v.playerId) && (v.vermittler!.quelle !== "mensch" || liga.get(v.playerId)!.mitPlatz.some((k) => k.grenze >= mindest))) continue;
     const schonDort = imAusland.get(v.teamId) ?? auslandVerkaeufeImFenster(gameState, v.teamId, auftraege.map((x) => x.v.playerId));
     imAusland.set(v.teamId, schonDort);
     if (schonDort >= AUSLAND_JE_FENSTER || verkaufsWurf(gameState, v.playerId, "ausland") >= AUSLAND_DA / Math.max(1, versucheVon(a))) continue;
@@ -108,14 +118,14 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
   return new Map(
     auftraege.map((a) => {
       const { v } = a;
-      const mindest = v.vermittler!.mindestPreis!;
+      const mindest = mindestVon(a);
       const { willig, mitPlatz } = liga.get(v.playerId)!;
       const bieter = zielAusland.find((z) => z.playerId === v.playerId)?.bieter ?? 0;
-      const gebote: Array<{ teamId: string; grenze: number; ausland?: string }> = [
-        ...mitPlatz,
-        ...(ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name })),
-      ];
-      const auktion = bieterAuktion(gebote, mindest, sollVon(a));
+      const dort: Array<{ teamId: string; grenze: number; ausland?: string }> = (ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name }));
+      const hier: typeof dort = mitPlatz;
+      const auktion = kiNot.has(v.playerId)
+        ? [...bieterAuktion(hier, mindest, sollVon(a)), ...bieterAuktion(dort, mindest, sollVon(a))]
+        : bieterAuktion([...hier, ...dort], mindest, sollVon(a));
       const u = umfrage?.get(v.playerId);
       if (u) {
         u.zuTeuer = mitPlatz.filter((k) => k.grenze < mindest).length;
@@ -137,7 +147,7 @@ function auslandVerkaeufeImFenster(gameState: GameState, teamId: string, ohne: r
 }
 
 /** Alle Kaeufer je Spieler, teuerste zuerst; bei gleichem Preis unsere Teams vor dem Ausland. */
-function vermittlerBieter(
+export function vermittlerBieter(
   gameState: GameState,
   auftraege: ReadonlyArray<{ v: VerkaufVormerkung; angebot: NonNullable<ReturnType<typeof vermittlerAngebotFuer>> }>,
   saveId: string | null,
@@ -159,7 +169,7 @@ function vermittlerBieter(
   return new Map(
     auftraege.map(({ v, angebot }) => {
       const liste: VermittlerBieter[] = [
-        ...(beiUns.get(v.playerId) ?? []).map((k) => ({ teamId: k.teamId, preis: Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, k.zb)) * 100) / 100, ...(wege ? { zb: Math.round(k.zb * 100) / 100 } : {}) })),
+        ...(beiUns.get(v.playerId) ?? []).filter((k) => !(istInSchuldenNot(gameState, k.teamId) && schuldenLage(gameState, k.teamId).zuHoch)).map((k) => ({ teamId: k.teamId, preis: Math.round(Math.min(angebot.preisMax, Math.max(angebot.preisMin, k.zb)) * 100) / 100, ...(wege ? { zb: Math.round(k.zb * 100) / 100 } : {}) })),
         ...(ausland.get(v.playerId) ?? []).map((k) => ({ teamId: k.klubId, preis: k.preis, ausland: k.name })),
       ];
       if (!chancen) return [v.playerId, liste.sort((a, b) => b.preis - a.preis)] as const;
@@ -183,6 +193,12 @@ export function fuehreVermittlerAuftraegeAus(input: {
   /** Nur diese Kaderplaetze (Auftrag im offenen Fenster): fremde Auftraege bleiben bis zum Spieltagsabschluss liegen. */
   nur?: readonly string[];
 }): VermittlerAuftragErgebnis[] {
+  // Jeder Verkauf und Kauf schreibt sonst den ganzen Spielstand (bei 39 Auftraegen rund 2 Minuten); gesammelt wird einmal geschrieben.
+  // Bricht die Runde ab, bleibt der Stand von vorher (kein Verkauf ohne Kaeufer); die Auftraege liegen noch und laufen beim naechsten Mal.
+  return gesammeltSpeichern(input.saveId, () => vermittlerAuftraegeImStand(input), { beiAbbruch: "verwerfen" });
+}
+
+function vermittlerAuftraegeImStand(input: Parameters<typeof fuehreVermittlerAuftraegeAus>[0]): VermittlerAuftragErgebnis[] {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return [];
   // Wer schon zugesagt ist (angenommenes Angebot), wird nicht vermittelt; der Auftrag bleibt liegen, bis der Wechsel gebucht ist.
@@ -227,7 +243,11 @@ export function fuehreVermittlerAuftraegeAus(input: {
       continue;
     }
     const angebot = eintrag.angebot!;
-    const liste = (kaeufer.get(v.playerId) ?? []).slice(0, VERMITTLER_MAX_KAEUFER_VERSUCHE);
+    const alle = kaeufer.get(v.playerId) ?? [];
+    const liste = alle.slice(0, VERMITTLER_MAX_KAEUFER_VERSUCHE);
+    // Ein KI-Auftrag behaelt seine Auslands-Reserve auch hinter vielen Klubs unserer Ligen.
+    const reserve = v.vermittler!.quelle === "ki" ? alle.find((b) => b.ausland && !liste.includes(b)) : undefined;
+    if (reserve) liste.push(reserve);
     let erledigt: VermittlerAuftragErgebnis | null = null;
     for (const bieter of liste) {
       const vorher = input.persistence.getSaveById(input.saveId);

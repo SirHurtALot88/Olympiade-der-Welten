@@ -306,6 +306,17 @@ Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `a
 - **Messung 23.12.** (k=2..6, zwei Saaten mit je 120 bzw. 150 Spielen je Größe): zwei oder mehr Teams mit 0 Punkten alt 9 bis 41 %, neu 0 bis 5 %. rho je Team neu 0,71 bis 0,83 (alt 0,67 bis 0,80), starkes Team gewinnt 79 bis 88 % (alt 77 bis 87 %), Pp-Abweichung 10 bis 11 (alt 8 bis 10).
 - **Offen:** Verrat wirkt nicht über das Spiel hinaus (Chris 15.12.), Freundschaften beeinflussen die Partnerwahl noch nicht.
 
+## Bester gegen Besten (Chris, 29.12.)
+
+**Nur neue Spiele** (29.12., feste Regel „neue Regeln nur für neue Spiele“): laufende Spiele bleiben unverändert, auch beim Saisonwechsel.
+
+> „wenn so Solo-Disziplinen gibt, wo Leute gegeneinander antreten [...] sieht immer noch so aus, als wäre es immer noch so, dass nicht die Besten gegeneinander antreten, sondern die Slots. Weil in der Vorschau steht so und so müsste es auf dem Feld auch sein.“
+
+- **Gilt für:** Fechten, Tennis, Speed-Schach, Basketball (Dreier-Shootout), Hockey (Shootout). Rang i nach Eignung im Slot (ohne Form, Moral, Karten) trifft Rang i; Gleichstand: kleinerer Slot, dann Id; die Schwächsten der größeren Seite bleiben ohne Gegner.
+- **Eine Funktion** (`lib/lineups/duell-paarung.ts`) für Feld (Aufstellungs-Umschlag, Feld `paar`), Vorstellungs-Tafel und Einsatzliste. Test `tests/duell-paarung-beste-gegen-beste.test.ts`.
+- **Nicht betroffen:** Gewichtheben, Football, Breaking (der Platz trägt dort eine Rolle: Hebeplan, Position, Kette).
+- **Stempel** `seasonState.duellPaarung` (nur Battle), nur neue Spiele, Rückweg `OLY_DUELL_PAARUNG=alt`.
+
 ## Wertungs-Fingerabdruck der Arena-Engine (aktueller Stand, ohne Verlauf)
 
 `node scripts/pruefe-wertung-fingerabdruck.mjs --node` lässt die Wertung (alle Disziplinen, Spurt-Formate Hatz/HYROX, Saaten 1/7/42) über den Node-Motor
@@ -379,3 +390,11 @@ laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Absei
 `OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
 **Veraltete Arena-Vorschau wird neu aufgesetzt, der Spieltag haengt nie (20.12., Fund aus der Live-Messung am Abbild „CF new“, Spieltag 11).** Mit dem ersten Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund und tauscht Spieler zwischen den Kadern, waehrend der Vorlauf (Chromium) noch mit dem alten Stand rechnet. Der Eingabe-Hash divergiert, der erzwungene zweite Vorlauf sieht die neuen Kader, die KI-Aufstellungen nennen aber noch Gegangene (`Missing discipline score`, Vorschau `missing_scores`) — frueher endete der Auto-Run dann ohne Buchung und ohne Sperrgrund. Jetzt setzt sich `runLocalMatchdayAutoRun` in diesem Fall bis zu `MAX_NEU_AUFSETZEN` (3) Mal neu auf (KI-Aufstellungsschritt ersetzt veraltete Entwuerfe, danach Vorschau, Vorlauf, Buchen); ist die Grenze erreicht, steht `resolve_status:<status>` als Sperrgrund. Wertung und Eingabe-Hash unveraendert. Test `tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts`. Offen: `kickoffArenaMatchdayApply` (Buchung aus der Buehne) hat dieselbe Ursache, scheitert dort aber laut (`failed`), nicht still.
+
+## Nur die neuen Fassungen (Chris, 30.12.)
+
+Wörtlich: „bitte keine alten disziplinen mehr verbessern NUR die aus den neuesten mockups!“ und „bitte prüfe wo noch alte visuals für die diszis verwendet werden und deaktiviere diese, NUR die neuen mockups“.
+
+- **Gewichtheben:** Das Hantel-Duell ist stillgelegt (`stillgelegt` in `FORMAT_VARIANTEN`): es wird nicht gezogen, ungespielte Spieltage wechseln beim Laden auf „Die Schicht“, gebuchte bleiben abspielbar. Rückweg `OLY_GEWICHTHEBEN_HANTEL=an`. Das Tauziehen kommt als weiteres Format in die Ziehung.
+- **Testansicht** (`arena-testansicht-formate.ts`): jede neue Fassung eines neuen Spiels gehört dort hinein.
+- **Mockup-Seite** (`battle-mode.html` direkt): zeigt die neuen Fassungen. Aufnahmen per Skript hängen `?neu=1` an, sonst bleibt der automatisierte Browser auf dem Motor-Grundstand (Sonden, Messungen). Große Staffel und Rundfahrt gibt es dort nicht; dafür Testansicht oder echte App nehmen.

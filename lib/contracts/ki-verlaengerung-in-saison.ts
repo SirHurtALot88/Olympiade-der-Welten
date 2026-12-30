@@ -1,3 +1,5 @@
+import { verkaufStattVerlaengern } from "@/lib/contracts/kader-ersatz";
+import { gestaffelteLaufzeiten } from "@/lib/market/stars-halten";
 import { klubPlanZeileFuer } from "@/lib/ai/klub-plan-lesen";
 import {
   applyContractRenewalAction,
@@ -5,6 +7,7 @@ import {
   previewContractRenewalAction,
 } from "@/lib/contracts/contract-renewal-service";
 import { gibSpielerFrei, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
+import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import {
   bezahlbarerErsatz,
   entscheidungsSpieltag,
@@ -39,10 +42,14 @@ import { faelligeGespraeche } from "@/lib/morale/versprechen-kern";
 import { createCaptureBatchPersistence } from "@/lib/persistence/capture-batch-persistence";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import type { PersistedSaveGame, PersistenceService } from "@/lib/persistence/types";
+import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
 import { verlaengerungPlanAktivFuer } from "@/lib/resolve/verlaengerung-plan";
 
 /** So viele Spieler behaelt ein KI-Klub mindestens ohne Freigabe (Spielerschnitt 14 bis 15). */
 const FREIGABE_KADER_UNTEN = 14;
+
+/** KI_VERTRAGS_MASS: Grund, wenn die Gehaltssumme der naechsten Saison ueber den festen Einnahmen laege. */
+export const UEBER_EINNAHMEN = "ueber_einnahmen";
 
 /**
  * KI-VERLAENGERUNG MITTEN IN DER SAISON (Chris 21.11., docs/design/verlaengerung-in-saison-21-11.md).
@@ -136,10 +143,18 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   if (!verlaengerungInSaisonAktiv() || !istInSaisonModus(gameState) || istSaisonDurchgespielt(gameState)) return false;
   const mitte = vertragsMitteFristenGelten(gameState);
   if (mitte && gespielteSpieltage(gameState) > nachleseSpieltag(gesamtSpieltage(gameState))) return false;
+  // KI_VERTRAGS_MASS: das Angebot kommt erst nach dem naechsten Spieltag; dann muss die KI noch verlaengern duerfen.
+  if (kiVertragsMassFuer(gameState) === "neu") {
+    const naechste = gespielteSpieltage(gameState) + 1;
+    if (naechste >= gesamtSpieltage(gameState) || (mitte && naechste > nachleseSpieltag(gesamtSpieltage(gameState)))) return false;
+  }
   const entry = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId);
   if (!entry || !kommtInFrage(gameState, entry, verlaengerungPlanAktivFuer(gameState))) return false;
   const urteil = klubPlanZeileFuer(gameState, teamId, playerId)?.urteil;
   if (urteil === "abgeben") return false;
+  // KADER_ERSATZ: nur bis zur Mitte; in der Nachlese verlaengert der Klub, wen er nicht losgeworden ist.
+  const angebotsTag = gespielteSpieltage(gameState) + (kiVertragsMassFuer(gameState) === "neu" ? 1 : 0);
+  if (mitte && angebotsTag <= entscheidungsSpieltag(gesamtSpieltage(gameState)) && verkaufStattVerlaengern(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Ergaenzungsspieler bietet der Klub bis zur Mitte anderen an, statt zu verlaengern; danach nur ohne besseren Ersatz, also nichts zum Versprechen.
   if (mitte && urteil !== "verlaengern" && istErgaenzung(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99)) return false;
   // Der Vertragsdienst liest nur Kennung und Spielstand; Name und Status kennt der Schritt nach dem Spieltag nicht.
@@ -158,6 +173,8 @@ export function kiWuerdeAngebotVorlegen(stand: Pick<PersistedSaveGame, "saveId" 
   });
   // Ein Angebot, das der Spieler ablehnt, ist trotzdem ein gefuehrtes Gespraech.
   if (!vorschau.ok) return true;
+  const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? entry.salary ?? 0;
+  if (sprengtEinnahmen(gameState, { teamId, playerId, neuesGehalt, wichtig: istWichtig(gameState, teamId, playerId, rangImKader(gameState).get(entry.id)?.rang ?? 99) })) return false;
   return !mitte || !sprengtGehaltsbudget(gameState, teamId, entry.salary ?? 0, vorschau.inSaison?.neuesGehaltSaison ?? entry.salary ?? 0);
 }
 
@@ -260,6 +277,11 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       }
       continue;
     }
+    // KADER_ERSATZ: alter Star mit sicherem Ersatzgeld (oder im Sparkurs jeder Aeltere) wird bis zur Mitte angeboten statt verlaengert.
+    if (mitteRegel && !nachlese && verkaufStattVerlaengern(save.gameState, zeile.teamId, zeile.playerId, raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? 99)) {
+      merkeAbgabe(zeile, "kader_ersatz");
+      continue;
+    }
     const urteil = planUrteil(zeile.teamId, zeile.playerId);
     // KLUB_PLAN: wen der Klub laut Plan abgibt, verlaengert er nicht; er kommt wie jeder Nicht-Verlaengerte auf die Liste.
     if (urteil === "abgeben") {
@@ -274,20 +296,25 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       }
       if (gibtBesseren(save.gameState, zeile.teamId, zeile.playerId, rang)) continue;
     }
-    const laufzeit = zeile.recommendedLength;
+    // STARS_HALTEN: Stars so verlaengern, dass nicht alle im selben Jahr auslaufen (hoechstens ein Jahr neben der Empfehlung).
+    const empfohlen = zeile.recommendedLength;
+    let laufzeit = empfohlen < IN_SAISON_MINDEST_LAUFZEIT ? empfohlen : gestaffelteLaufzeiten(save.gameState, zeile.teamId, zeile.playerId, empfohlen, Math.max(IN_SAISON_MINDEST_LAUFZEIT, empfohlen - 1), Math.min(5, empfohlen + 1))[0]!;
     // Nur ein Jahr empfohlen (Alter): das verlaengert der Saisonwechsel, kein Fall fuer die Liste.
     if (laufzeit < IN_SAISON_MINDEST_LAUFZEIT) continue;
     const eintrag = save.gameState.rosters.find((e) => e.teamId === zeile.teamId && e.playerId === zeile.playerId);
     if (!eintrag) continue;
-    const vorschau = previewContractRenewalAction({
-      save,
-      teamId: zeile.teamId,
-      playerId: zeile.playerId,
-      action: "renew",
-      contractLength: laufzeit,
-      offeredSalary: zeile.renewalSalaryPreview,
-      contractShape: zeile.recommendedContractShape,
-    });
+    const anfrage = { save, teamId: zeile.teamId, playerId: zeile.playerId, action: "renew" as const, contractShape: zeile.recommendedContractShape };
+    let angebot = zeile.renewalSalaryPreview;
+    if (laufzeit !== empfohlen) {
+      // Gestaffelte Laufzeit: ihr Gehalt neu rechnen; nimmt er sie nicht (Moralgrenze), gilt die Empfehlung.
+      const gestaffelt = previewContractRenewalAction({ ...anfrage, contractLength: laufzeit });
+      angebot = gestaffelt.moraleAdjustedExpectedSalary ?? angebot;
+      if (!previewContractRenewalAction({ ...anfrage, contractLength: laufzeit, offeredSalary: angebot }).ok) {
+        laufzeit = empfohlen;
+        angebot = zeile.renewalSalaryPreview;
+      }
+    }
+    const vorschau = previewContractRenewalAction({ ...anfrage, contractLength: laufzeit, offeredSalary: angebot });
     if (!vorschau.ok) {
       angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });
       ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: vorschau.blockingReasons[0] ?? "blockiert" });
@@ -301,6 +328,15 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       merkeAbgabe(zeile, UEBER_GEHALTSBUDGET);
       continue;
     }
+    const platz = raenge.get(`${zeile.teamId}:${zeile.playerId}`) ?? rangImKader(save.gameState).get(eintrag.id)?.rang ?? 99;
+    const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? eintrag.salary ?? 0;
+    if (sprengtEinnahmen(save.gameState, { teamId: zeile.teamId, playerId: zeile.playerId, neuesGehalt, wichtig: istWichtig(save.gameState, zeile.teamId, zeile.playerId, platz) })) {
+      ergebnis.abgelehnt.push({ teamId: zeile.teamId, playerId: zeile.playerId, grund: UEBER_EINNAHMEN });
+      gescheitert(UEBER_EINNAHMEN);
+      // Zu teuer: rechtzeitig anbieten statt ablösefrei gehen lassen. Einen Wichtigen erst an der Mitte, vorher kann sich die Kasse noch erholen.
+      if (endgueltig || platz > VERTRAGS_MITTE.STERN_RANG) merkeAbgabe(zeile, UEBER_EINNAHMEN);
+      continue;
+    }
     angeboten.push({ teamId: zeile.teamId, playerId: zeile.playerId });
     const angewendet = applyContractRenewalAction({
       save,
@@ -310,7 +346,7 @@ export function fuehreKiVerlaengerungenInSaisonAus(input: {
       confirmToken: vorschau.confirmToken,
       persistence,
       contractLength: laufzeit,
-      offeredSalary: zeile.renewalSalaryPreview,
+      offeredSalary: angebot,
       contractShape: zeile.recommendedContractShape,
       source: "ai_contract_renewal",
     });

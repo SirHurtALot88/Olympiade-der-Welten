@@ -34,9 +34,11 @@ function Linie({ k, tief }: { k: StartKasse; tief: StartKasse["punkte"][number] 
 }
 
 function Kasse({ k, onOeffnen }: { k: StartKasse; onOeffnen: () => void }) {
-  const offen = k.punkte.filter((p) => !p.gebucht);
-  const tief = (offen.length ? offen : k.punkte).reduce((a, b) => (b.kasse < a.kasse ? b : a));
-  const wann = tief.x > k.gesamtSpieltage ? "am Saisonende" : tief.x > 0 ? `an Spieltag ${tief.x}` : "heute";
+  // „Ab heute“, dieselbe Regel wie auf der Finanzseite: der letzte gebuchte Stand zaehlt mit, die Vergangenheit nicht.
+  const offen = k.punkte.findIndex((p) => !p.gebucht);
+  const abHeute = offen < 0 ? k.punkte.slice(-1) : k.punkte.slice(Math.max(0, offen - 1));
+  const tief = abHeute.reduce((a, b) => (b.kasse < a.kasse ? b : a));
+  const wann = tief.x > k.gesamtSpieltage ? "am Saisonende" : tief.gebucht || tief.x <= 0 ? "heute" : `an Spieltag ${tief.x}`;
   return (
     <button type="button" className="skal-tafel skal-geld" data-testid="start-kasse" onClick={onOeffnen}>
       <header>

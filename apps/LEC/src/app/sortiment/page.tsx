@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/db/client";
 import { loadSortimentCached } from "@/lib/dashboard/sortimentCache";
-import { splitSortimentForClient } from "@/lib/dashboard/sortimentSplit";
+import { splitSortimentForClient, zeileFuerListe } from "@/lib/dashboard/sortimentSplit";
 import { SortimentPage } from "@/components/sortiment/SortimentPage";
 import { reportAgeHint } from "@/lib/dashboard/tasks";
+import { ladeLagerwertVerlauf } from "@/lib/ebay/lagerwertVerlauf";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,13 @@ export default async function Page() {
   const reportAt = (await prisma.article.aggregate({ _max: { trafficAt: true } }))._max.trafficAt;
   const reportHint = reportAgeHint(reportAt ? reportAt.toISOString().slice(0, 10) : null, new Date());
 
+  // Wöchentlich festgehaltener eBay-Lagerwert: neuester Punkt und der davor (Chris 29.12.2026).
+  const lagerVerlauf = await ladeLagerwertVerlauf(prisma);
+  const ebayLager = { aktuell: lagerVerlauf.at(-1) ?? null, davor: lagerVerlauf.at(-2) ?? null };
+
   return (
     <SortimentPage
-      rows={visible}
+      rows={visible.map(zeileFuerListe)}
       totalCount={counts.total}
       activeCount={counts.active}
       discontinuedCount={counts.discontinued}
@@ -32,6 +37,7 @@ export default async function Page() {
       imageVersions={imageVersions}
       band={band}
       reportHint={reportHint}
+      ebayLager={ebayLager}
     />
   );
 }

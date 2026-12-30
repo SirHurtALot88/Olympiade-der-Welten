@@ -95,3 +95,17 @@ describe("Nachbestell-Urteil rechnet mit der Regel, unter der der Nachkauf verka
     expect(nov.items[0].verdict?.answer).toBe("ja");
   });
 });
+
+import { bestellungFuerSpiel } from "./view";
+describe("bestellungFuerSpiel (Spielfilter)", () => {
+  const row = { shippingPaid: 4, items: [{ title: "Yu-Gi-Oh! RA04-DE050 Fuwalos NM", qty: 1, unitPrice: 6 }, { title: "Pokémon Glurak EX 199/165 NM", qty: 2, unitPrice: 3 }] };
+  it("ohne Filter unveraendert", () => expect(bestellungFuerSpiel(row, null)).toBe(row));
+  it("behaelt nur die Positionen des Spiels und verteilt den Versand nach Umsatz", () => {
+    const y = bestellungFuerSpiel(row, "yugioh")!;
+    const p = bestellungFuerSpiel(row, "pokemon")!;
+    expect(y.items).toHaveLength(1);
+    expect(p.items).toHaveLength(1);
+    expect(y.shippingPaid! + p.shippingPaid!).toBeCloseTo(4);
+    expect(bestellungFuerSpiel(row, "magic")).toBeNull();
+  });
+});

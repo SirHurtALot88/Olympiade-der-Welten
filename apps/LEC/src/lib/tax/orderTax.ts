@@ -6,6 +6,7 @@ import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung }
 import { loadStichtagStand } from "./lotsDb";
 import { regionOf } from "./quarter";
 import { REGELBESTEUERUNG_AB } from "./regime";
+import { erstattungInfo, istVoll } from "../orders/erstattung";
 
 /**
  * Steuerart je Bestellung ab 01.01.2027 (Konzept DIFFERENZBESTEUERUNG_KONZEPT_08_12.md, Abschnitt 4): LEC teilt jede neue Bestellung
@@ -83,7 +84,8 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
     zugeteilt++;
   }
   // Storniert: die Bestellung ist aus LEC verschwunden (persistShopOrders entfernt stornierte), die Lose bekommen ihre Stücke zurück.
-  const live = new Set(orders.map((o) => o.ref));
+  // Lebend zählt jede Bestellung in LEC, auch eine für die Rechnung zurückgeholte erstattete (ohne Billbee-ID).
+  const live = new Set((await prisma.shopOrder.findMany({ where: { placedAt: { gte: STEUERART_AB } }, select: { ref: true } })).map((o) => o.ref));
   const gone = await prisma.orderTax.findMany({ where: { status: { not: "storniert" }, placedAt: { gte: STEUERART_AB } }, select: { ref: true, lots: true } });
   let storniert = 0;
   for (const g of gone) {
@@ -95,7 +97,43 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
     });
     storniert++;
   }
+  storniert += await erstattungenAbgleichen(prisma, live);
   return { zugeteilt, storniert };
+}
+
+/**
+ * Erstattungen (29.12.2026): voll erstattet und „Karte wieder da“ → die Stücke gehen in ihre Töpfe zurück (wie ein Storno). „Karte weg“ →
+ * die Stücke bleiben abgebucht; wurden sie schon zurückgebucht (Bestellung war in Billbee storniert und verschwunden), werden sie wieder abgebucht.
+ * Teilerstattungen ändern die Lose nicht (die Karten bleiben beim Käufer).
+ */
+async function erstattungenAbgleichen(prisma: PrismaClient, live: Set<string>): Promise<number> {
+  const rows = await prisma.erstattung.findMany({ where: { erstattetAm: { gte: STEUERART_AB } } });
+  if (rows.length === 0) return 0;
+  const taxes = new Map((await prisma.orderTax.findMany({ where: { ref: { in: rows.map((r) => r.ref) } } })).map((t) => [t.ref, t]));
+  let n = 0;
+  for (const r of rows) {
+    const t = taxes.get(r.ref);
+    if (!t || !live.has(r.ref)) continue;
+    const info = erstattungInfo(r);
+    if (!istVoll(info)) continue;
+    const lots = JSON.parse(t.lots) as Zuteilung[];
+    if (info.grund === "zurueck" && t.status !== "storniert") {
+      await prisma.$transaction(async (tx) => {
+        for (const z of lots) if (z.lotId) await tx.stockLot.updateMany({ where: { id: z.lotId }, data: { rest: { increment: z.qty } } });
+        await tx.orderTax.update({ where: { ref: r.ref }, data: { status: "storniert", detail: "Erstattet, Karte wieder da: Stücke zurück in die Töpfe" } });
+      });
+      n++;
+    } else if (info.grund === "weg" && t.status === "storniert") {
+      await prisma.$transaction(async (tx) => {
+        for (const z of lots) if (z.lotId) await tx.stockLot.updateMany({ where: { id: z.lotId }, data: { rest: { decrement: z.qty } } });
+        await tx.orderTax.update({ where: { ref: r.ref }, data: { status: "erstattet", detail: "Erstattet, Karte weg: Stücke bleiben abgebucht" } });
+      });
+      n++;
+    } else if (info.grund === "weg" && t.status !== "erstattet" && t.status !== "storniert" && t.status !== "ausland") {
+      await prisma.orderTax.update({ where: { ref: r.ref }, data: { status: "erstattet", detail: "Erstattet, Karte weg: Stücke bleiben abgebucht" } });
+    }
+  }
+  return n;
 }
 
 /** Offene Bestellungen in Billbee auf den erwarteten Steuermodus setzen und das Ergebnis aus der Antwort prüfen. */
