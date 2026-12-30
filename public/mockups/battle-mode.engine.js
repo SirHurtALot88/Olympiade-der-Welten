@@ -52209,6 +52209,137 @@ function hypot(...werte) {
     }
   }
   // </hash-aus>
+  // <hash-aus> ================== WERTE SICHTBAR (30.12., Chris: „alle Disziplinen, alle Stats auch nutzen") ==================
+  // Reine Anzeige: welcher Wert entscheidet gerade? Liest nur bereits Enthuelltes und den Attributbogen, kein rr(), kein Feld an
+  // Teilnehmern. HOECHSTENS EINE Aussage gleichzeitig, danach eine Pause. Gelungen = gruen mit Haken, misslungen = rot mit Kreuz.
+  const WSI=Object.freeze({dauerS:2.8, pauseS:3.2, ruheS:6});
+  // Dieselben Namen wie in der Spielerakte (PROGRESSION_ATTRIBUTE_LABEL, lib/training/klassen-texte.ts; der Test
+  // tests/arena-werte-schild-namen.test.ts haelt beide gleich). Die Saetze bleiben deutsch.
+  const WSI_NAMEN=Object.freeze({intelligence:"Intelligence", awareness:"Awareness", determination:"Determination", will:"Will",
+    dexterity:"Dexterity", charisma:"Charisma", health:"Health", stamina:"Stamina"});
+  const wsiBogen=new WeakMap();
+  function wsiWert(u,k){
+    let a=wsiBogen.get(u);
+    if(!a){ const p=(u.side===1?OPP:SQUAD).find(x=>x&&x.n===u.n); a=(p&&p.a)||{}; wsiBogen.set(u,a); }
+    const v=a[k]; return typeof v==="number"&&isFinite(v)?v:50;
+  }
+  const wsiSt={akt:null, frei:0, t:0, gesehen:new Set(), gesagt:new Set(), zahl:Object.create(null)};
+  // Laeuft die Buehne rueckwaerts (neues Spiel, Zurueckspulen), faengt alles von vorn an.
+  function wsiUhr(){
+    if(buehneT<wsiSt.t-0.001){ wsiSt.akt=null; wsiSt.frei=0; wsiSt.gesehen.clear(); wsiSt.gesagt.clear(); wsiSt.zahl=Object.create(null); }
+    wsiSt.t=buehneT;
+  }
+  // Die laufende Aussage {u,attr,gut,satz,t0,q} oder null.
+  function wsiAktiv(){
+    wsiUhr();
+    const m=wsiSt.akt; if(!m||done)return null;
+    const q=buehneT-m.t0; if(q<0||q>=WSI.dauerS)return null;
+    m.q=q; return m;
+  }
+  // `liste`: Kandidaten {u,attr,gut,satz,prio,key}. Jeder `key` wird nur einmal geprueft; gezeigt wird der deutlichste, seltene Werte zuerst.
+  // Dieselbe Aussage ueber dieselbe Figur faellt nur einmal je Spiel; Alltaegliches (prio unter 5) erst nach laengerer Ruhe.
+  function wsiMelde(liste){
+    wsiUhr();
+    const frisch=liste.filter(c=>c&&!wsiSt.gesehen.has(c.key));
+    for(const c of frisch)wsiSt.gesehen.add(c.key);
+    if(!running||done||buehneT<wsiSt.frei||!frisch.length)return;
+    let best=null, bv=-1e9;
+    for(const c of frisch){ if(wsiSt.gesagt.has(c.u.id+"|"+c.satz)||(c.prio<5&&buehneT<wsiSt.frei+WSI.ruheS))continue; const v=c.prio+Math.abs(wsiWert(c.u,c.attr)-55)/10-(wsiSt.zahl[c.attr]||0)*1.5; if(v>bv){ bv=v; best=c; } }
+    if(!best)return;
+    wsiSt.gesagt.add(best.u.id+"|"+best.satz); wsiSt.akt={...best, t0:buehneT+(best.spaeter||0), q:0}; wsiSt.zahl[best.attr]=(wsiSt.zahl[best.attr]||0)+1;
+    wsiSt.frei=buehneT+(best.spaeter||0)+WSI.dauerS+WSI.pauseS;
+  }
+  // Zonen, in die kein Schild ragt: Spielstand mit Uhr oben Mitte, die Teamkarten oben links und rechts.
+  const wsiSperren=()=>[{x:W/2-190,y:0,w:380,h:96},{x:0,y:0,w:250,h:86},{x:W-250,y:0,w:250,h:86}];
+  // DAS SCHILD (Regeln: docs/regeln/werte-sichtbar.md), in Bildschirm-Pixeln. (ax, ay) = Scheitel der Figur, zu der es gehoert.
+  // Oben "✓/✗ WERT", darunter "Name: Satz"; ein Zeiger fuehrt bis an den Kopf. Plaetze in dieser Reihenfolge: ueber dem Kopf,
+  // rechts, links daneben, darunter. Genommen wird der erste, der ganz in `F` {l,r,o,u} liegt und keine Sperrzone {x,y,w,h}
+  // (Spielstand, Tafeln, Zahlen) beruehrt.
+  function wsiSchild(ax,ay,m,k,F,sperr,breit){
+    const rand=m.gut?"#4fd06a":"#ff6b5e", kopf=(m.gut?"✓ ":"✗ ")+WSI_NAMEN[m.attr].toUpperCase(), text=String(m.u.n||"?")+": "+m.satz;
+    const gross="800 "+19*k+"px 'Barlow Condensed',sans-serif", klein="700 "+16*k+"px 'Barlow Condensed',sans-serif";
+    ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=gross; const w1=ctx.measureText(kopf).width;
+    ctx.font=klein; const w=Math.max(w1,ctx.measureText(text).width)+20*k, h=44*k;
+    const s2=Math.max(34*k,(breit||0)+14*k);   // neben der Figur: an ihrer Breite vorbei, sonst deckt das Schild sie zu
+    const orte=[[ax-w/2,ay-h-18*k],[ax-w/2,ay-h-48*k],[ax-s2-w,ay-h-18*k],[ax+s2,ay-h-18*k],[ax+s2,ay-h/2+12*k],[ax-s2-w,ay-h/2+12*k],[ax+s2,ay+40*k],[ax-s2-w,ay+40*k]];
+    const frei=([x,y])=>x>=F.l&&x+w<=F.r&&y>=F.o&&y+h<=F.u&&!(sperr||[]).some(z=>x<z.x+z.w&&x+w>z.x&&y<z.y+z.h&&y+h>z.y);
+    let o=orte.find(frei);
+    if(!o)o=[Math.max(F.l,Math.min(F.r-w,ax-w/2)),Math.max(F.o,Math.min(F.u-h,ay-h-18*k))];
+    const x=o[0], y=o[1];
+    // Zeiger: vom Rand des Schilds bis an den Scheitel
+    const px=Math.max(x+8*k,Math.min(x+w-8*k,ax)), py=Math.max(y,Math.min(y+h,ay)), tx=ax, ty=ay+2*k;
+    ctx.lineCap="round"; ctx.strokeStyle="rgba(8,11,17,.9)"; ctx.lineWidth=6*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.strokeStyle=rand; ctx.lineWidth=3*k; ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(tx,ty); ctx.stroke();
+    ctx.fillStyle=rand; ctx.beginPath(); ctx.arc(tx,ty,4.5*k,0,6.2832); ctx.fill();
+    ctx.fillStyle="rgba(10,13,20,.95)"; ctx.fillRect(x,y,w,h); ctx.strokeStyle=rand; ctx.lineWidth=2.4*k; ctx.strokeRect(x,y,w,h);
+    ctx.font=gross; ctx.fillStyle=rand; ctx.fillText(kopf,x+w/2,y+13*k);
+    ctx.font=klein; ctx.fillStyle="#f2efe6"; ctx.fillText(text,x+w/2,y+31*k);
+    ctx.restore();
+  }
+
+  // HALTUNG (nur aus vorhandenen Bildern): die ganze Figur kippt um ihre Fuesse. `vor` = Richtung zum Tisch (+1 rechts, -1 links).
+  // Gelungen: beugt sich vor und federt (Charisma: huepft). Misslungen: sackt zurueck und wird kleiner; Nerven (Wille, Geschick,
+  // Charisma) zittern und schuetteln sich sichtbar.
+  function wsiKippe(m,vor){
+    const q=m.q, e=Math.max(0,Math.min(1,q/0.3,(WSI.dauerS-q)/0.3));
+    const nerv=!m.gut&&(m.attr==="will"||m.attr==="dexterity"||m.attr==="charisma");
+    if(m.gut)return {a:vor*0.24*e, sy:1, dx:0, dy:-Math.abs(Math.sin(q*7))*(m.attr==="charisma"?12:4)*e};
+    if(nerv)return {a:Math.sin(q*24)*0.16*e, sy:1-0.06*e, dx:Math.sin(q*41)*4*e, dy:0};
+    return {a:-vor*0.26*e, sy:1-0.14*e, dx:0, dy:3*e};
+  }
+  // Zeichnet `bild()` mit der Kippe um den Fusspunkt (fx, fy).
+  function wsiGekippt(t,fx,fy,bild){
+    if(!t){ bild(); return; }
+    ctx.save(); ctx.translate(fx+t.dx,fy+t.dy); ctx.rotate(t.a); ctx.scale(1,t.sy); ctx.translate(-fx,-fy); bild(); ctx.restore();
+  }
+
+  // ---------------- Speed-Schach: was der letzte enthuellte Zug von `u` ueber einen Wert erzaehlt ----------------
+  const wsiSatz=(u,attr,gut,satz,prio,key)=>({u,attr,gut,satz,prio,key});
+  function wsiSchachZug(art,u,key){
+    const r=u.runden[u.aktuell]; if(!r||r.gestoert)return [];
+    const gut=r.ereignis===art.erfolgWort, lokal=bnLokal(art,u.aktuell), NB=bnBlockN(art);
+    const v=u.verlauf?u.verlauf[u.aktuell]:0, vor=u.aktuell>0&&u.verlauf?u.verlauf[u.aktuell-1]:0;
+    const W=(k)=>wsiWert(u,k), aus=[];
+    const nimm=(attr,g,satz,prio)=>aus.push(wsiSatz(u,attr,g,satz,prio,key+":"+attr));
+    if(r.uhr!=null&&r.uhr>0&&r.uhr<SCHACH_ZEITNOT_S){
+      if(gut&&W("will")>=58)nimm("will",true,"ruhige Hand in Zeitnot",9);
+      if(!gut&&W("will")<55)nimm("will",false,"die Hand zittert",9);
+      if(gut&&W("dexterity")>=68)nimm("dexterity",true,"blitzschnell an der Uhr",8);
+      if(!gut&&W("dexterity")<48)nimm("dexterity",false,"stößt fast eine Figur um",8);
+    }
+    const stark=W("intelligence")>=W("awareness")?"intelligence":"awareness";
+    const schwach=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    if(lokal>=2&&Math.sign(v)!==Math.sign(vor)&&Math.abs(v)>=30){
+      if(gut&&W(stark)>=55)nimm(stark,true,stark==="intelligence"?"sieht die Gabel kommen":"hat die Drohung gesehen",8);
+      if(!gut&&W(schwach)<60)nimm(schwach,false,schwach==="intelligence"?"rechnet falsch":"übersieht die Dame",8);
+      for(const c of aus)if(c.prio===8&&c.attr!=="dexterity")c.spaeter=2.2;   // erst nach dem grossen KIPP-ZUG-Banner: nur eine Aussage zugleich
+    } else {
+      if(gut&&W(stark)>=72)nimm(stark,true,stark==="intelligence"?"rechnet drei Züge voraus":"liest das ganze Brett",4);
+      if(!gut&&W(schwach)<45)nimm(schwach,false,schwach==="intelligence"?"verrechnet sich":"übersieht eine Figur",4);
+    }
+    if(v<=-60&&lokal>=5){
+      if(gut&&W("determination")>=60)nimm("determination",true,"gibt noch nicht auf",7);
+      if(!gut&&W("determination")<48)nimm("determination",false,"winkt innerlich ab",7);
+    }
+    if(lokal>=NB-3){
+      if(!gut&&W("will")<48)nimm("will",false,"wird müde",6);
+      if(gut&&W("will")>=72)nimm("will",true,"hält die Spannung",5);
+      if(gut&&W("determination")>=72)nimm("determination",true,"beißt sich fest",5);
+    }
+    if(gut&&v>=50&&W("charisma")>=62)nimm("charisma",true,"grinst den Gegner an",5);
+    if(!gut&&v<=-50&&W("charisma")<40)nimm("charisma",false,"wirkt verunsichert",3);
+    return aus;
+  }
+  // Die Nahaufnahme (46-20: Fehlgriff, Zeitnot, Zoegern) benennt immer den Wert dahinter.
+  function wsiSchachNah(n){
+    const u=n.u, W=(k)=>wsiWert(u,k);
+    if(n.art==="zeitnot")return W("will")>=55?wsiSatz(u,"will",true,"Zeitnot, aber ruhige Hand"):wsiSatz(u,"will",false,"Zeitnot, die Hand zittert");
+    if(n.art==="zoegern")return W("determination")>=55?wsiSatz(u,"determination",true,"überlegt lange, bleibt dran"):wsiSatz(u,"determination",false,"traut sich nicht");
+    const k=W("intelligence")<=W("awareness")?"intelligence":"awareness";
+    return wsiSatz(u,k,false,k==="intelligence"?"Fehlgriff: verrechnet":"Fehlgriff: nicht gesehen");
+  }
+  // </hash-aus>
   // ================== SHOWCASE: TALENTSHOW-GERUEST (PR S0, Konzept 17.09.) ==================
   // docs/design/showcase-talentshow-konzept-17-09.md, Abschnitt 5, "PR S0 — Geruest und
   // Act-Ableitung". Diese PR ist die erste von vieren (S0-S3) und baut NUR das Geruest:
@@ -59147,6 +59278,24 @@ function hypot(...werte) {
     }catch(e){ /* Leinwand gesperrt oder noch nichts geladen: alter Anker */ }
     return null;
   }
+  // Scheitel: oberste deckende Zeile relativ zum Zeichenanker, wie sciSohle (fuer das Werte-Schild, 45-18).
+  const sciScheitel=new Map();
+  function sciKopf(u,k8){
+    const key=u.n+"|"+k8+"|"+(pixelFigurBereit(u.n)?1:0); let t=sciScheitel.get(key);
+    if(t===undefined){
+      t=null;
+      try{
+        const n=192, c=document.createElement("canvas"); c.width=n; c.height=n;
+        const g=c.getContext("2d",{willReadFrequently:true}), jubel=u.vizJubel; u.vizJubel=false;
+        try{ zeichneSpriteKoerper(g,u,96,120,false); } finally{ u.vizJubel=jubel; }
+        const d=g.getImageData(0,0,n,n).data;
+        for(let y=0;y<n&&t==null;y++){ let z=0; for(let x=60;x<132;x++)if(d[(y*n+x)*4+3]>200)z++; if(z>=3)t=y-120; }
+      }catch(e){}
+      sciScheitel.set(key,t);
+    }
+    const sohle=sciSohle(u,k8), anker=sohle==null?-19:1-sohle;
+    return (anker+(t==null?-50:t))*SCI.FIG*sciMass(u);
+  }
   // Blick k8: 0 = Ost (Weiss am Brett, seitlich zum Brett), 3 = Suedwest (Schwarz), 1 = Suedost (Zuschauer Heim). jubel: Huepfer des Siegers.
   function sciFigur(u,px,py,k8,ring,jubel){
     const k=SCI.FIG*sciMass(u);
@@ -59354,6 +59503,14 @@ function hypot(...werte) {
   }
   // Ein Brett mit beiden Figuren und Namensschildern, relativ zur Tischmitte am Boden (bei Zoom 1).
   const SCI_EINHEIT=Object.freeze({x:190,oben:172,unten:112});
+  // Die Tischplatte als Sperrzone fuers Werte-Schild: die Raute in acht waagerechten Streifen.
+  function sciSperrBrett(t,P,bild){
+    const h=SCI.S/2+SCI.RAND, e=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>bild(P(t.x+x,t.y+y,SCI.TISCH)));
+    const xs=e.map(q=>q[0]), ys=e.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const w=x1-x0, ho=(y1-y0)/8, aus=[];
+    for(let i=0;i<8;i++){ const b=w*Math.min(1,1-Math.min(Math.abs(2*i/8-1),Math.abs(2*(i+1)/8-1))); aus.push({x:x0+(w-b)/2,y:y0+i*ho,w:b,h:ho}); }
+    return aus;
+  }
   function sciTischPlatz(anzahl){
     const d=SCI.PAAR/2;
     return anzahl>1?[{x:-d,y:d},{x:d,y:-d}]:[{x:0,y:0}];
@@ -59523,6 +59680,14 @@ function hypot(...werte) {
       return {t,a,b,st,zug,ende,endeP,blatt,note};
     });
     const blasen=[], nervListe=[];
+    // Werte sichtbar (45-18): aus dem gerade ausgefuehrten Zug der gezeigten Bretter; hoechstens eine Aussage.
+    if(!szene&&!gross)wsiMelde(gezeigt.flatMap(G=>{
+      if(!G.zug||G.zug.p<1||G.ende||(fokusI>=0&&G.t.i!==fokusI))return [];   // nur, was die Kamera gerade zeigt
+      const u=G.st.halb%2===1?G.a:G.b;
+      return wsiSchachZug(art,u,G.t.i+":"+G.st.partieNr+":"+G.st.halb);
+    }));
+    const wsi=szene||gross?null:wsiAktiv();
+    let wsiOrt=null;
     for(const G of gezeigt.slice().sort((p,q)=>(p.t.x+p.t.y)-(q.t.x+q.t.y))){
       const {t,a,b,st,zug,ende,endeP,blatt,note}=G;
       const mitte=P(t.x,t.y,SCI.TISCH), licht=sciMomentStaerke(t.i);
@@ -59546,10 +59711,12 @@ function hypot(...werte) {
       const spieler=(u,q,k8,seite)=>{
         const o=schDsSitzer(sz,u,q,uhr,mitte), n=nerv[seite], dran=!st.fertig&&st.amZug===seite;
         const zittern=n&&n.zeitnot&&dran&&!o?Math.sin(buehneT*41+seite)*2.2:0;
-        const x=q[0]+(o?o.dx||0:zittern), y=q[1]+(o?o.dy||0:0);
-        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else sciFigur(u,x,y,k8,farben[seite],jubel(seite));
+        const h=!o&&!ende&&wsi&&wsi.u===u?wsiKippe(wsi,seite===0?1:-1):null;
+        const x=q[0]+(o?o.dx||0:h?0:zittern), y=q[1]+(o?o.dy||0:0);
+        if(o&&o.pose)schDsFigur(u,x,y,k8,farben[seite],o.pose,o.prog); else wsiGekippt(h,x,y,()=>sciFigur(u,x,y,k8,farben[seite],jubel(seite)));
         if(o&&o.blase)blasen.push([x,y-118,o.blase,farben[seite]]);
-        else if(!sz&&!ende&&!gross)nervListe.push([u,n,x,y,dran]);
+        else if(h){ const hy=sciKopf(u,k8)*h.sy; wsiOrt=[x+h.dx-hy*Math.sin(h.a),y+h.dy+hy*Math.cos(h.a)]; }
+        else if(!sz&&!ende&&!gross&&!wsi)nervListe.push([u,n,x,y,dran]);
       };
       spieler(b,sq,3,1);
       sciTisch(t,P,st);
@@ -59578,13 +59745,12 @@ function hypot(...werte) {
       const G=gezeigt.find(x=>x.t.i===gross.u.brett);
       if(G){
         const s=gross.u.side, q=P(G.t.x+(s?SCI.BX:SCI.WX),G.t.y+(s?SCI.BY:SCI.WY),0), y=q[1]-132;
-        const txt=gross.art==="fehlgriff"?"FEHLGRIFF!":gross.art==="zeitnot"?"ZEITNOT! "+sciZeit(gross.uhr):"zögert …";
-        sciText(txt,q[0],y,gross.art==="fehlgriff"?"#ffb36b":gross.art==="zeitnot"?"#ff8a7c":"#dfe6ef",26);
+        wsiOrt=[q[0],q[1]+sciKopf(gross.u,s?3:0)];
         if(gross.art!=="fehlgriff")for(let i=0;i<3;i++){ const p=(buehneT*1.6+i*0.33)%1; ctx.fillStyle="rgba(150,205,255,"+(1-p)+")"; ctx.beginPath(); ctx.ellipse(q[0]-20+i*20+(i-1)*p*7,q[1]-100+p*24,2.6,4,0,0,6.2832); ctx.fill(); }
       }
     }
     // entscheidender Moment: ein Ruf ueber dem betroffenen Brett
-    for(const G of szene||gross?[]:gezeigt){
+    for(const G of szene||gross||wsi?[]:gezeigt){
       const licht=sciMomentStaerke(G.t.i); if(licht<=0)continue;
       const q=P(G.t.x,G.t.y,0); ctx.globalAlpha=licht; sciText(sciSt.moment.text,q[0],q[1]-118,"#ffd66b",26,"center","'RaniraSeason',Georgia,serif"); ctx.globalAlpha=1;
     }
@@ -59616,6 +59782,9 @@ function hypot(...werte) {
     });
     if(!szene&&!fiImHud())sciBrettListe(art,paare,farben);
     schDsKopf(szene,F,farben);
+    // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
+    const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:8,r:fiImHud()?W-8:F.r,o:8,u:F.u-SCI.TAFEL_H-6},wsiSperren().concat(fiImHud()?[{x:0,y:0,w:SEITEN_RAND_L,h:SEITEN_UNTEN_L},{x:W-SEITEN_RAND_R,y:0,w:SEITEN_RAND_R,h:SEITEN_UNTEN_R}]:[],gezeigt.flatMap(G=>sciSperrBrett(G.t,P,bild)))); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
@@ -59630,6 +59799,7 @@ function hypot(...werte) {
     ctx.restore();
   }
   function sondenSchachIso(){ return {
+    wsiStand:()=>{ const m=wsiAktiv(); return m?{n:m.u.n, attr:m.attr, gut:m.gut, satz:m.satz, t:buehneT}:null; },
     schachBild:(m)=>{ const vorher=sciWunsch; sciWunsch=m==="iso"||m==="alt"?m:null; if(istBuehne(disc)&&!running)draw(); return vorher; },
     schachIsoStand:()=>{ if(!schachIsoAktiv()||!TEILNEHMER.length)return null;
       const w=schachWelleJetzt(), bretter=w?w.bretter:[schachFokus];

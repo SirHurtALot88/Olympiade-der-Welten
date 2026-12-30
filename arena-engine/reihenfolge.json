@@ -758,6 +758,13 @@
       "inhalt": "Wettessen: die Gerichte auf dem Tisch (Bild zu 40-22)"
     },
     {
+      "datei": "45-18-buehne-werte-sichtbar.js",
+      "anker": "  // <hash-aus> ================== WERTE SICHTBAR",
+      "davor": 0,
+      "disziplinen": ["speed-schach", "wettessen"],
+      "inhalt": "Werte sichtbar: eine Aussage je Zeit (Wert, Satz, Haltung), reine Anzeige"
+    },
+    {
       "datei": "46-01-showcase-talentshow-acts.js",
       "anker": "  // ================== SHOWCASE: TALENTSHOW-",
       "davor": 0,
