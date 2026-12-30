@@ -126,18 +126,16 @@ export default function ArenaHudRegie() {
     />
   );
   // Duellsicht: ein Satz in der Mitte unten statt Regie-Feld und kleinem Fenster.
-  const d = stand.duell;
-  if (d || stand.duellModus) {
+  if (stand.duellModus) {
     return (
       <>
-        {d ? (
-          <div className={`hud rg-duell glas ${d.entschieden ? "entschieden" : ""}`} data-testid="arena-regie-duell" style={untenStil}>
-            <b className="wer" data-testid="arena-regie-angreifer">{d.angreifer}</b>
-            <span className="pfeil" aria-hidden="true">→</span>
-            <b className="ziel" data-testid="arena-regie-ziel">{d.ziel}</b>
-            <p data-testid="arena-regie-text">{d.satz}</p>
-          </div>
-        ) : null}
+        {/* Inhalt schreibt die Engine im selben Bild wie die Namensschilder (82-09, tdmDuellBand); hier steht nur der leere Rahmen. */}
+        <div className="hud rg-duell glas" data-testid="arena-regie-duell" style={{ ...untenStil, visibility: "hidden" }}>
+          <b className="wer" data-testid="arena-regie-angreifer" />
+          <span className="pfeil" aria-hidden="true">→</span>
+          <b className="ziel" data-testid="arena-regie-ziel" />
+          <p data-testid="arena-regie-text" />
+        </div>
         {karte}
       </>
     );

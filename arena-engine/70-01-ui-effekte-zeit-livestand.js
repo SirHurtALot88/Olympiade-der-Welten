@@ -763,8 +763,9 @@
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,vm&&u===vm.z?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
+        if(duell)x+=tdmDuellVersatz(kr,duell,u);
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):
@@ -1052,7 +1053,8 @@
     const floatPositionen=[]; // {x,fy,halbBreite} — fy ist die bereits versetzte Endposition
     // <hash-aus> T1 (18.12.): Textblasen im TDM-Gedraenge begrenzen und ordnen (82-05); reine Anzeige, Hebel tdmTextblasen("alt") zeichnet wie bisher.
     const tbAn=tdmZeilen&&tdmTextblasenAktiv();
-    const texte=duell?floats.filter(f=>tdmDuellText(duell,f)):floats;   // Duellsicht: nur Texte des gezeigten Paars
+    const gefiltert=duell?floats.filter(f=>tdmDuellText(duell,f)):floats;   // Duellsicht: nur Texte des gezeigten Paars
+    const texte=tdmZeilen?tdmRufeBegrenzen(gefiltert):gefiltert;   // hoechstens ein Ruf (82-09)
     if(tbAn)tdmTbBild(kr,ctx,labelSchwebeBoxen,texte);
     // </hash-aus>
     ctx.textAlign="center";
@@ -1123,6 +1125,7 @@
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
     if(duell)tdmDuellKreuze(kr,duell);
+    if(kr&&tdmReplayAktiv()&&tdmReplay.respawn)tdmDuellBand();
     if(tdmReplayAktiv()&&tdmReplay.tafel>0)zeichneTdmTafel();
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.

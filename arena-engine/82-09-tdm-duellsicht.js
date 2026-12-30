@@ -43,7 +43,7 @@
     const d=tdmDuellJetzt; if(!d||disc!=="tdm")return null;
     const a=U[d.seg.a], z=U[d.seg.z];
     // Wer gefallen ist, geht zum Tor zurueck: fuer Bild und Kamera zaehlt dann die Stelle, an der er zuletzt stand.
-    return a&&z?{a,z,seg:d.seg,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
+    return a&&z?{a,z,seg:d.seg,halt:d,pa:a.down&&d.ort[0]?d.ort[0]:a,pz:z.down&&d.ort[1]?d.ort[1]:z}:null;
   }
   // Welcher Schwebetext bleibt im Duell? Schaden, Heilung und Wucht-Woerter am Paar, Rufe des Paars und Schiri-Meldungen; Persoenlichkeits- und Statuswoerter nicht.
   function tdmDuellText(d,f){
@@ -53,10 +53,48 @@
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);
   }
+  // HOECHSTENS EIN RUF zur gleichen Zeit, und derselbe Wortlaut nicht gleich noch einmal. Nur die Anzeige: die Texte selbst bleiben, sie werden hier nur nicht gezeigt.
+  const TDM_RUF_PAUSE_MS=9000;
+  let tdmRufAktiv=null;
+  const tdmRufWeg=new WeakSet(), tdmRufZuletzt=new Map();   // Ruf-Text -> bis wann gesperrt
+  function tdmRufeBegrenzen(liste){
+    const ms=jetztMs();
+    if(tdmRufAktiv&&(tdmRufAktiv.life<=0.05||liste.indexOf(tdmRufAktiv)<0))tdmRufAktiv=null;
+    return liste.filter(f=>{
+      if(!f.ruf)return true;
+      if(f===tdmRufAktiv){ tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
+      if(tdmRufWeg.has(f))return false;
+      if(!tdmRufAktiv&&!(tdmRufZuletzt.get(f.txt)>ms)){ tdmRufAktiv=f; tdmRufZuletzt.set(f.txt,ms+TDM_RUF_PAUSE_MS); return true; }
+      tdmRufWeg.add(f); return false;
+    });
+  }
+  // AUSEINANDERRUECKEN: stehen die beiden im Bild voreinander, werden sie seitlich um das Fehlende auseinandergeschoben (nur Bild, die Rechnung bleibt). Die Seite wird je Abschnitt festgehalten, damit nichts springt.
+  function tdmDuellVersatz(kr,d,u){
+    const i=u===d.a?0:u===d.z?1:-1; if(i<0)return 0;
+    if(d.a.down||d.z.down)return 0;
+    const pa=kernKoerper(kr,d.pa.x,d.pa.y), pz=kernKoerper(kr,d.pz.x,d.pz.y), breit=kr.ringRx*3.4, hoch=kr.ringRx*5;
+    const dx=pz[0]-pa[0], dy=Math.abs(pz[1]-pa[1]);
+    if(Math.abs(dx)>=breit||dy>=hoch)return 0;
+    if(!d.halt.seite)d.halt.seite=dx<0?-1:1;
+    const fehlt=Math.max(0,breit-dx*d.halt.seite)*Math.min(1,(hoch-dy)/(hoch*0.35));
+    return (i===1?1:-1)*d.halt.seite*fehlt/2;
+  }
+  // SATZ UND SCHILDER IM SELBEN BILD: die Engine schreibt das Duell-Band (ArenaHudRegie) selbst, im selben draw() wie die Namen.
+  function tdmDuellBand(){
+    if(typeof document==="undefined"||!document.querySelector)return;
+    const el=document.querySelector('[data-testid="arena-regie-duell"]'); if(!el)return;
+    const d=tdmDuellStand(), sig=d?d.angreifer+"|"+d.ziel+"|"+d.satz:"";
+    el.style.visibility=d?"visible":"hidden";
+    if(el.dataset.sig===sig)return;
+    el.dataset.sig=sig; el.classList.toggle("entschieden",!!(d&&d.entschieden));
+    const setze=(id,text)=>{ const k=el.querySelector('[data-testid="'+id+'"]'); if(k)k.textContent=text; };
+    setze("arena-regie-angreifer",d?d.angreifer:""); setze("arena-regie-ziel",d?d.ziel:""); setze("arena-regie-text",d?d.satz:"");
+  }
   const TDM_DUELL_GOLD="#ffd45a", TDM_DUELL_ROT="#ff5d4f";
   // Unter den Figuren: Ringe am Boden und ein Pfeil vom Angreifer zum Ziel.
   function tdmDuellBodenMarken(kr,d){
     const pa=kernPunkt(kr,d.pa.x,d.pa.y), pz=kernPunkt(kr,d.pz.x,d.pz.y), rx=kr.ringRx*1.45, ry=kr.ringRy*1.45;
+    pa[0]+=tdmDuellVersatz(kr,d,d.a); pz[0]+=tdmDuellVersatz(kr,d,d.z);
     ctx.save(); ctx.lineCap="round"; ctx.lineJoin="round";
     const ring=(p,farbe)=>{ ctx.beginPath(); ctx.ellipse(p[0],p[1],rx,ry,0,0,6.283); ctx.fillStyle=farbe; ctx.globalAlpha=.22; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle="rgba(8,10,14,.8)"; ctx.lineWidth=6; ctx.stroke(); ctx.strokeStyle=farbe; ctx.lineWidth=3; ctx.stroke(); };
     ring(pa,TDM_DUELL_GOLD); ring(pz,TDM_DUELL_ROT);
@@ -119,7 +157,7 @@
     regieZ={aktuell:{naehe,ziel,text,grund:text,ortName:tdmDuellJetzt?seg.ortName:"Totale",etiketten:[],wichtigkeit:0,ereignisId:tdmDuellJetzt?seg.id:null,seit:tdmDuellJetzt?seg.von:uhr,art:"duell"},
       letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe,ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
     if(weit){ regieKam=null; return basis; }
-    if(!regieKam||regieKam.id==null||(regieKam.id!==seg.id&&Math.hypot(gx-regieKam.gx,gy-regieKam.gy)>2*sicht)){ regieKam={naehe,gx,gy,id:seg.id,sx:gx,sy:gy}; }   // weit entfernt: ein Schnitt
+    if(!regieKam||regieKam.id==null||(regieKam.id!==seg.id&&Math.hypot(gx-regieKam.gx,gy-regieKam.gy)>sicht)){ regieKam={naehe,gx,gy,id:seg.id,sx:gx,sy:gy}; }   // weit entfernt: ein Schnitt
     else{
       // Totzone: das Sollziel rueckt erst nach, wenn das Paar sich spuerbar bewegt; dann faehrt die Kamera weich hin.
       if(regieKam.id!==seg.id||Math.hypot(gx-regieKam.sx,gy-regieKam.sy)>TDM_DUELL.totzone){ regieKam.sx=gx; regieKam.sy=gy; regieKam.id=seg.id; }
