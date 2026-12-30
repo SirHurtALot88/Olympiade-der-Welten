@@ -1,0 +1,35 @@
+{
+ "fackel.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "I Spy / Wettessen: bewegte Deko",
+  "groesse": "48x112",
+  "bilder": 9,
+  "datum": "2026-12-16",
+  "generationen": 1.0,
+  "startbild": "deko_fackel.png",
+  "prompt": "the flame flickers and dances, tongues of fire lick upward and sway from side to side, a few sparks drift up, the iron pole stays perfectly still"
+ },
+ "kristall.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "I Spy / Wettessen: bewegte Deko",
+  "groesse": "80x96",
+  "bilder": 9,
+  "datum": "2026-12-16",
+  "generationen": 1.0,
+  "startbild": "fund_kristall.png",
+  "prompt": "the crystal pulses with light, glowing brighter and dimmer, small sparkles rise from it, the pedestal stays still"
+ },
+ "siegel.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "I Spy / Wettessen: bewegte Deko",
+  "groesse": "96x128",
+  "bilder": 9,
+  "datum": "2026-12-16",
+  "generationen": 1.0,
+  "startbild": "fund_siegel.png",
+  "prompt": "the magic seal pulses and glows, its rings turn slowly and sparks drift upward, the frame stays still"
+ }
+}

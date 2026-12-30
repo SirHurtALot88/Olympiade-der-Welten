@@ -225,6 +225,18 @@
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,q[0]-w/2,q[1]-h*0.94,w,h); ctx.restore(); return {x:q[0],y:q[1],w,h};
   }
 
+  // Zwei brennende Standfackeln hinter den Tischenden (30.12.): Bildstreifen, 9 Bilder zu 48 px, mit der Buehnenzeit.
+  function wiFackeln(k){
+    let im=wiSt.fackelAnim;
+    if(!im){ im=wiSt.fackelAnim=engineBild("../sprites/arena/anim/fackel.png"); im.addEventListener("load",()=>{ try{ if(!running)draw(); }catch(e){} }); }
+    if(!(im.complete&&im.naturalWidth>0))return;
+    const takt=Math.floor((done?0:buehneT)*8);
+    [-1,1].forEach((s,i)=>{
+      const q=wiP(k,s*(k.L/2+0.6),-1.5,0), h=1.7*k.T, w=h*48/im.naturalHeight;
+      ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,((takt+i*4)%9)*48,0,48,im.naturalHeight,q[0]-w/2,q[1]-h*0.94,w,h); ctx.restore();
+    });
+  }
+
   // ---------------- Schilder ----------------
   // Zahl plus kleines Teller-Symbol (das Gericht steht auf der Menuetafel), keine Kuerzel wie "Au".
   function wiStandSchild(x,y,u,fuehrt){
@@ -271,6 +283,7 @@
       const q=wiEsser(k,u,x,vorn,farben[vorn?1:0],u===vorn1,akt);
       ctx.restore();
       schilder.push({u,scheitel:q.scheitel,x:q.x,kopf:q.kopf,y:vorn?q.boden+k.T*0.2:q.kopf-8,farbe:farben[vorn?1:0],fuehrt:u===vorn1,oben:!vorn}); };
+    wiFackeln(k);
     // hintere Reihe (Heim), von hinten nach vorn
     weDsStehende(k,B,-99,-WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,false));

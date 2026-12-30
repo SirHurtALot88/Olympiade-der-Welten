@@ -1,0 +1,250 @@
+[
+ {
+  "name": "start-kiste",
+  "art": "startbild",
+  "prompt": "a sturdy wooden supply crate with iron corner braces and a rope, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   80,
+   80
+  ],
+  "seed": 30101,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-tuer-bruch",
+  "art": "startbild",
+  "prompt": "a closed heavy plank wooden door with iron bands set in a free standing grey stone door arch, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   112
+  ],
+  "seed": 30102,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-fass",
+  "art": "startbild",
+  "prompt": "a big upright oak wine barrel with black iron hoops, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   72,
+   88
+  ],
+  "seed": 30103,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-baerenfalle",
+  "art": "startbild",
+  "prompt": "an open steel bear trap with two jaws full of sharp teeth lying flat with a short chain, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   88,
+   64
+  ],
+  "seed": 30104,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-pudding",
+  "art": "startbild",
+  "prompt": "a giant glossy pink jelly pudding with a cherry on top on a round white plate, appetizing, seen from high above at 45 degrees, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   72,
+   72
+  ],
+  "seed": 30105,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-ramen",
+  "art": "startbild",
+  "prompt": "a huge dark ceramic ramen noodle soup bowl with egg halves, meat slices, green onions and a pair of chopsticks, appetizing, seen from high above at 45 degrees, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   80,
+   64
+  ],
+  "seed": 30106,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-kessel",
+  "art": "startbild",
+  "prompt": "an alchemist's black iron cauldron on three legs over glowing embers, filled with glowing green potion, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   80,
+   88
+  ],
+  "seed": 30107,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-tribuene-goblins",
+  "art": "startbild",
+  "prompt": "a small wooden spectator stand with two rows holding six rowdy green goblin and bearded dwarf sports fans holding beer mugs and small pennants, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   144,
+   112
+  ],
+  "seed": 30108,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-baerenfalle-b",
+  "art": "startbild",
+  "prompt": "a hunter's bear trap made of two curved semicircular steel jaws with long pointed triangular teeth, jaws wide open lying flat in a circle, round trigger plate in the middle, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   88,
+   72
+  ],
+  "seed": 30204,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-tribuene-b",
+  "art": "startbild",
+  "prompt": "a free standing raised wooden bleacher bench made only of timber beams and two plank steps, on it six rowdy sports fans sitting, green goblins and bearded dwarves holding beer mugs and small red pennants, nothing underneath the wooden legs, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   144,
+   112
+  ],
+  "seed": 30208,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kiste",
+  "job": "00fb425d-36e9-49b5-93c3-300debd9b808",
+  "bilder": 13,
+  "start": "start-kiste.png",
+  "description": "a heavy blow hits the crate from the left, the planks crack and burst apart, splinters and boards fly outward, then it collapses into a low pile of broken wood",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0
+ },
+ {
+  "name": "tuer-bruch",
+  "job": "9fe370e0-11a2-4705-a47a-161b3ec69c2a",
+  "bilder": 13,
+  "start": "start-tuer-bruch.png",
+  "description": "something rams the wooden door from behind, the door bursts into splinters and planks that fly forward and fall, the stone arch stays standing with a dark empty opening",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "fass",
+  "job": "7021084c-d674-4622-b331-ff72f34242f4",
+  "bilder": 13,
+  "start": "start-fass.png",
+  "description": "the barrel swells and bursts open, staves and iron hoops fly apart, dark red wine splashes outward, leaving broken staves in a heap",
+  "frame_count": 12,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "baerenfalle-b",
+  "job": "37c1ff3e-476a-4b5f-a13b-f89a4fd2e2cc",
+  "bilder": 9,
+  "start": "start-baerenfalle-b.png",
+  "description": "the two curved toothed jaws snap shut violently upward and clamp together, the trap jumps a little and rattles",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "pudding",
+  "job": "996de274-bd59-4b14-bee0-bbcd06d44d02",
+  "bilder": 9,
+  "start": "start-pudding.png",
+  "description": "the jelly pudding wobbles heavily from side to side and bounces, the cherry jiggles, the plate stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "kessel",
+  "job": "8bfba7c3-0a76-43f4-b94a-71a6cbbb76cb",
+  "bilder": 9,
+  "start": "start-kessel.png",
+  "description": "the green potion bubbles and boils, bubbles rise and pop, greenish vapor curls upward, the embers flicker, the cauldron stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "tribuene-b",
+  "job": "7acb0064-d331-4043-b956-115bb0228a92",
+  "bilder": 9,
+  "start": "start-tribuene-b.png",
+  "description": "the fans jump up and cheer wildly, raise their beer mugs and wave their pennants, then sit down again, the wooden bench stays still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ }
+]
