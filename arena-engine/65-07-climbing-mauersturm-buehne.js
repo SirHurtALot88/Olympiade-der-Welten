@@ -354,7 +354,7 @@
   function mwbKamZiel(M){
     const S=mwbZustand(), ph=MS.phasen[MS.pi];
     const ganz=[mwbP(-4.6,5.6,0),mwbP(-1.3,-1.1,17.2),mwbP(14.6,-1,13),mwbP(14.6,2,-0.4),mwbP(3,3.2,0)];
-    if(rennT<1.2||done||MS.pause>0)return mwbRahmen(ganz,M,600,420,1.5);
+    if(rennT<1.2||done||(MS.pause>0&&MS.pause<=0.7))return mwbRahmen(ganz,M,600,420,1.5);
     const stark=mwbAktiv(3), alle=stark.length?stark:mwbAktiv(1);
     if(alle.length){
       const pts=[]; for(const x of alle)for(const p of x.pts)pts.push(p);
@@ -709,7 +709,7 @@
     // Tafeln: Auftakt und Ende eines Durchgangs
     const tafel=(titel,zeile,unten)=>{ const tw=330*s, th=(unten?84:62)*s, x=W/2-tw/2, y=H*0.36; mwbKasten(x,y,tw,th,8*s,"rgba(10,11,20,.92)","rgba(240,195,90,.6)"); mwbText(titel,W/2,y+22*s,26*s,"#f6f1e4","center",400,"RaniraSeason,serif"); mwbText(zeile,W/2,y+46*s,15*s,"#f6f1e4","center",700,null,tw-16*s); if(unten)mwbText(unten,W/2,y+66*s,14*s,"#f0c35a","center",700,null,tw-16*s); };
     if(rennT<=0)tafel("Mauersturm",(hudSeitenName(0))+" gegen "+hudSeitenName(1),"Eine Seilschaft klettert, die Gegner werfen.");
-    else if(MS.pause>0||done)tafel("Durchgang "+(MS.pi+1)+" zu Ende",name(ph.seite)+": "+mwbDe(ph.kletterer.reduce((a,k)=>a+mwbHoehe(k),0))+" m erklettert",null);
+    else if((MS.pause>0&&MS.pause<=0.7)||done)tafel("Durchgang "+(MS.pi+1)+" zu Ende",name(ph.seite)+": "+mwbDe(ph.kletterer.reduce((a,k)=>a+mwbHoehe(k),0))+" m erklettert",null);
   }
 
   function mauersturmZeichnen(){
