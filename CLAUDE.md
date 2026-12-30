@@ -2,11 +2,11 @@
 
 ## Pflege
 
-- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie ganz; Fachliches in `docs/regeln/*.md`.
+- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
 - **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
-- Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
+- Neue Chris-Regel: wörtlich mit Datum nach `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
 ## Grundsatz: keine harten Deckel (Chris, 20.12.)
 
