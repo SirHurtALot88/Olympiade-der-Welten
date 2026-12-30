@@ -58,6 +58,7 @@ import { schiriNachsichtFuer, schiriNachsichtUmschlag } from "@/lib/resolve/schi
 import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
+import { climbingMauersturmUmschlag } from "@/lib/resolve/climbing-mauersturm";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
@@ -221,6 +222,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   ispyRuhe?: "ruhig";
   ispyGemeinsam?: "an";
   climbing?: ClimbingFormat;
+  /** MAUERSTURM (30.12., lib/resolve/climbing-mauersturm.ts): nur die neue Regel reist mit (Climbing und "alle"); noch nie, solange die Buehne fehlt. */
+  climbingMauersturm?: "neu";
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
   /** HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur gesetzt, wenn der Spieltag als Shootout laeuft. */
@@ -342,6 +345,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriAktivFuer>[0] &
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
+    Parameters<typeof climbingMauersturmUmschlag>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
     Parameters<typeof dauerRegelFuer>[0] &
@@ -372,7 +376,10 @@ export function arenaFormatByDisciplineId(
   matchdayId: string | null | undefined,
   disziplin: string | null | undefined,
 ): ArenaFormatByDisciplineId | undefined {
-  const mitModus = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
+  const ohneMauersturm = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
+  // MAUERSTURM (30.12.): nur Climbing (und "alle"); nur die neue Regel reist mit, sonst bleibt der Umschlag wie vorher.
+  const sturm = disziplin === "climbing" || disziplin === "alle" ? climbingMauersturmUmschlag(gameState, matchdayId) : {};
+  const mitModus = sturm.climbingMauersturm ? { ...(ohneMauersturm ?? {}), ...sturm } : ohneMauersturm;
   // GAST-RUECKFALL (07.12.): gilt fuer jede Disziplin; nur der Rueckweg "alt" reist mit, unter "neu" bleibt der Umschlag wie vorher.
   const rueckfall = disziplin ? gastRueckfallUmschlag(gameState, matchdayId) : {};
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;
