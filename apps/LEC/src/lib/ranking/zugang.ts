@@ -215,11 +215,11 @@ export function fcPruefungAnwenden(eingabe: unknown): { upsert: JsonObject[] } |
 export const KOOP_START_MAX = 30;
 
 const KS_CTRL = ["ja", "teilweise", "unsicher", "nein"] as const;
-const liste = (v: unknown, n: number, max: number): string[] => (Array.isArray(v) ? v : []).map((x) => text(x, max)).filter(Boolean).slice(0, n);
+const zahl = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(600, Math.round(v)) : null);
 
 /**
  * Strukturiert (30.12.2026, Chris: „sauber strukturiert“): je Bereich ein kurzes Ergebnis plus Details.
- * figurKurz/figurChrisKurz = Klasse/Rolle in wenigen Wörtern, figur/figurChris = Begründung; schritte = Vorbereitung als Liste;
+ * figurKurz/figurChrisKurz = Klasse/Rolle in wenigen Wörtern, figur/figurChris = Begründung; tutorialMin und koopAbMin = Minuten Tutorial und Minuten bis Koop möglich (null = unbekannt, nie schätzen);
  * controllerStatus ja|teilweise|unsicher|nein + controller (Details nur zum Controller); technik = Risiken mit Stichwort und Satz.
  * Ältere Einträge (nur figur/vorbereitung/controller/hinweis als Text) zeigt die Seite weiter an.
  */
@@ -229,9 +229,10 @@ export function koopStartEintrag(e: unknown): JsonObject | null {
   if (!appid) return null;
   const minuten = typeof e.minuten === "number" && Number.isFinite(e.minuten) ? Math.max(0, Math.min(240, Math.round(e.minuten))) : null;
   const figur = text(e.figur, 500);
-  const schritte = liste(e.schritte, 6, 200);
   const vorbereitung = text(e.vorbereitung, 500);
-  if (!figur && !vorbereitung && !schritte.length) return null;
+  const tutorialMin = zahl(e.tutorialMin);
+  const koopAbMin = zahl(e.koopAbMin);
+  if (!figur && !vorbereitung && tutorialMin === null && koopAbMin === null) return null;
   const technik = (Array.isArray(e.technik) ? e.technik : [])
     .filter(isPlainObject)
     .map((t) => ({ punkt: text(t.punkt, 40), warum: text(t.warum, 300) }))
@@ -245,9 +246,12 @@ export function koopStartEintrag(e: unknown): JsonObject | null {
     figur,
     figurChrisKurz: text(e.figurChrisKurz, 60),
     figurChris: text(e.figurChris, 500),
-    schritte,
     vorbereitung,
     minuten,
+    tutorialMin: zahl(e.tutorialMin),
+    tutorialText: text(e.tutorialText, 80),
+    koopAbMin: zahl(e.koopAbMin),
+    koopAbText: text(e.koopAbText, 100),
     controllerStatus,
     controller: text(e.controller, 400),
     technik,

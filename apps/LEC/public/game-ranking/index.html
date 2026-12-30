@@ -1740,8 +1740,10 @@ function ramonaFit(o){let v=60;const plus=[],minus=[],s=tagsVon(o).join(' | ').t
   const ch=chatFit(o,'ramona');v+=ch.d;plus.push(...ch.plus);minus.push(...ch.minus);
   return {v:Math.max(0,Math.min(100,Math.round(v))),plus,minus};}
 function chrisKoopFit(o){const f=fit(o),l=koopLernTreffer(o,'chris');return {v:Math.max(0,f.v-Math.min(12,l.length*3)),f,l};}
-const koopTipp=o=>Math.round(.45*ramonaFit(o).v+.30*chrisKoopFit(o).v+.25*hypeVon(o));
-const koopTipTxt=o=>{const r=ramonaFit(o),c=chrisKoopFit(o);return `Koop-Tipp ${koopTipp(o)} = 45 % für ${CFG.meta.koopPartner} (${r.v}) + 30 % für dich (${c.v}) + 25 % Hype (${hypeVon(o)})`;};
+/* Langer Solo-Einstieg ist ein Minuspunkt (Chris 30.12., Gotham Knights: 90 Min, bevor Koop geht): ab 60 Min bis Koop je 10 Min ein Punkt über 45, höchstens 10. Nur mit belegter Zeit aus dem Startpaket, sonst 0. */
+const koopEinstiegAbzug=o=>{const K=state.koopSt&&o.fc&&state.koopSt.get(Number(o.fc.appid));const m=K&&typeof K.koopAbMin==='number'?K.koopAbMin:null;return m!=null&&m>=60?Math.min(10,Math.round((m-45)/10)):0;};
+const koopTipp=o=>Math.max(0,Math.round(.45*ramonaFit(o).v+.30*chrisKoopFit(o).v+.25*hypeVon(o))-koopEinstiegAbzug(o));
+const koopTipTxt=o=>{const r=ramonaFit(o),c=chrisKoopFit(o);return `Koop-Tipp ${koopTipp(o)} = 45 % für ${CFG.meta.koopPartner} (${r.v}) + 30 % für dich (${c.v}) + 25 % Hype (${hypeVon(o)})${koopEinstiegAbzug(o)?` − ${koopEinstiegAbzug(o)} für langen Solo-Einstieg`:''}`;};
 function koopWarum(o){const r=ramonaFit(o),c=chrisKoopFit(o);const plus=r.plus.slice(0,3),minus=[...r.minus,...c.f.minus.map(x=>kurzName(x.name)),...(c.l.length?['dir ähnlich wie Abgelehntes']:[])];
   return `<div class="mwarum">${plus.length?`<span style="color:var(--green)">✓ ${esc(plus.join(' · '))}</span>`:''}${minus.length?` <span style="color:var(--red)">✗ ${esc(minus.slice(0,4).join(' · '))}</span>`:''}</div>`;}
 async function koopEntscheiden(appid,status,extra){const o=(state.fcObjs||[]).find(x=>x.fc.appid===appid);const alt=(state.koopEnt||new Map()).get(appid)||{};
@@ -1797,16 +1799,18 @@ function koopStartHtml(o){const s=o.fc,c=s.controller,K=state.koopSt&&state.koop
   const kopf=t=>`<div style="letter-spacing:1px;text-transform:uppercase;opacity:.75;margin-bottom:3px">${t}</div>`;
   const box=(t,inh)=>`<div style="flex:1 1 220px;min-width:200px;background:rgba(255,255,255,.04);border-radius:8px;padding:8px 10px">${kopf(t)}${inh}</div>`;
   if(!K)return `<div class="small koopstart" style="margin-top:8px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${kopf('Startpaket')}${chip(steam[0],steam[1])}</div><div style="opacity:.8">Figur, Vorbereitung und Technik folgen vom Nachtlauf.</div></div>`;
-  const neu=!!(K.figurKurz||K.figurChrisKurz||(K.schritte||[]).length||K.controllerStatus||(K.technik||[]).length);
+  const neu=!!(K.figurKurz||K.figurChrisKurz||K.controllerStatus||(K.technik||[]).length||K.koopAbMin!=null||K.tutorialMin!=null);
   const rolle=(t,kurz,lang)=>box(t,(kurz?`<div style="font-weight:700;font-size:14px;margin-bottom:2px">${esc(kurz)}</div>`:'')+(lang?`<div>${esc(lang)}</div>`:'')||'<div style="opacity:.7">nicht belegt</div>');
   const cs=neu?stCtrl[K.controllerStatus]:null;
-  const vorb=(K.schritte&&K.schritte.length)?`<ol style="margin:0;padding-left:18px">${K.schritte.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:(K.vorbereitung?`<div>${esc(K.vorbereitung)}</div>`:'<div style="opacity:.7">nicht belegt</div>');
+  const zeit=(m,txt)=>m==null?'<span style="opacity:.7">unbekannt</span>':`<b>${m<1?'sofort':'ca. '+m+' Min'}</b>${txt?` (${esc(txt)})`:''}`;
+  const ab=typeof K.koopAbMin==='number'?K.koopAbMin:null,abz=koopEinstiegAbzug(o);
+  const vorb=`<div>Tutorial: ${zeit(typeof K.tutorialMin==='number'?K.tutorialMin:null,K.tutorialText)}</div><div>Bis ihr zusammen spielt: ${zeit(ab,K.koopAbText)}${abz?` <span style="color:var(--red)">· −${abz} im Koop-Tipp</span>`:''}</div>${K.vorbereitung?`<div style="margin-top:3px">${esc(K.vorbereitung)}</div>`:''}`;
   const ctrl=`<div style="margin-bottom:3px">${cs?chip(cs[0],cs[1]):''} ${chip(steam[0],steam[1])}</div>${K.controller?`<div>${esc(K.controller)}</div>`:''}`;
   const tech=(K.technik&&K.technik.length)?`<ul style="margin:0;padding-left:18px">${K.technik.map(t=>`<li>${t.punkt?`<b>${esc(t.punkt)}:</b> `:''}${esc(t.warum||'')}</li>`).join('')}</ul>`:'';
   return `<div class="small koopstart" style="margin-top:8px;line-height:1.45"><div style="letter-spacing:1px;text-transform:uppercase;margin-bottom:5px">Startpaket${K.datum?` <span style="opacity:.6;text-transform:none;letter-spacing:0">· Stand ${esc(K.datum)}</span>`:''}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     ${rolle('Ramona',K.figurKurz,K.figur)}${rolle('Chris',K.figurChrisKurz,K.figurChris)}
-    ${box('Vorbereitung'+(K.minuten?` · ca. ${K.minuten} Min`:''),vorb)}
+    ${box('Vorbereitung',vorb)}
     ${box('Controller',ctrl)}
     ${tech||K.hinweis?box('Technik und Risiken',tech+(K.hinweis?`<div>${esc(K.hinweis)}</div>`:'')):''}
   </div></div>`;}
