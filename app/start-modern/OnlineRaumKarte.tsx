@@ -15,6 +15,9 @@ export const ROOM_PRESET_LABELS: Record<RoomOwnershipPreset, string> = {
   chris_2_franky_2_rest_ai: "2 Teams für mich + 2 Teams für Franky, Rest KI",
 };
 
+/** „stand“ (31.12.): kein Preset schicken, der Raum übernimmt die Klubverteilung des aktiven Spielstands. */
+export type RaumVerteilung = RoomOwnershipPreset | "stand";
+
 export const ROOM_PRESET_OPTIONS: Array<{ value: RoomOwnershipPreset; label: string }> = ROOM_OWNERSHIP_PRESET_IDS.map((value) => ({
   value,
   label: ROOM_PRESET_LABELS[value],
@@ -26,8 +29,10 @@ export type OnlineRaumProps = {
   anzeigename: string;
   anzeigenameFest: boolean;
   onAnzeigename: (name: string) => void;
-  preset: RoomOwnershipPreset;
-  onPreset: (p: RoomOwnershipPreset) => void;
+  preset: RaumVerteilung;
+  onPreset: (p: RaumVerteilung) => void;
+  /** Gibt es einen aktiven Spielstand, dessen Verteilung übernommen werden kann? */
+  mitStand: boolean;
   code: string;
   onCode: (c: string) => void;
   onErstellen: () => void;
@@ -65,7 +70,8 @@ export function OnlineRaumKarte(p: OnlineRaumProps) {
           <div>
             <label className="sm-f">
               <span>Team-Verteilung</span>
-              <select className="sm-fd" value={p.preset} onChange={(e) => p.onPreset(e.target.value as RoomOwnershipPreset)}>
+              <select className="sm-fd" value={p.preset} onChange={(e) => p.onPreset(e.target.value as RaumVerteilung)}>
+                {p.mitStand ? <option value="stand">Wie im Spielstand (Klubs bleiben)</option> : null}
                 {ROOM_PRESET_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}

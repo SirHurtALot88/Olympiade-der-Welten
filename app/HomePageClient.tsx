@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { NeuesSpielDock, NeuesSpielSicht } from "@/app/start-modern/NeuesSpielSicht";
-import { OnlineRaumKarte } from "@/app/start-modern/OnlineRaumKarte";
+import { OnlineRaumKarte, type RaumVerteilung } from "@/app/start-modern/OnlineRaumKarte";
 import { SpielstaendeSicht, type ResetVorschau } from "@/app/start-modern/SpielstaendeSicht";
 import { StartRahmen, Ico } from "@/app/start-modern/StartRahmen";
 import { FLOW_SCHRITTE, type StartAnsicht, type Uebersicht } from "@/app/start-modern/start-modern-model";
@@ -15,7 +15,7 @@ import { SEASON_START_RESET_CONFIRM_TOKEN } from "@/lib/persistence/season-start
 import type { SaveSummary } from "@/lib/persistence/types";
 import { formatGermanSaveTimestamp } from "@/lib/utils/format-datetime";
 import { getClientSocket } from "@/lib/socket/client";
-import type { RoomErrorPayload, RoomJoinedPayload, RoomOwnershipPreset } from "@/types/events";
+import type { RoomErrorPayload, RoomJoinedPayload } from "@/types/events";
 
 /**
  * STARTSEITE (30.11., Mockup public/mockups/neues-spiel-modern-30-11.html, Erklaerung docs/design/neues-spiel-modern-30-11.md).
@@ -57,7 +57,7 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
   // Online-Raum (unveraendert: Socket-Ereignisse createRoom / joinRoom / roomJoined / roomError).
   const [roomCode, setRoomCode] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [preset, setPreset] = useState<RoomOwnershipPreset>("chris_1_rest_ai");
+  const [preset, setPreset] = useState<RaumVerteilung | null>(null);
   const [raumBusy, setRaumBusy] = useState(false);
   const [socketState, setSocketState] = useState<"connecting" | "connected" | "offline">("connecting");
   // Phase-1-Login: mit Session kommt der Anzeigename von dort statt aus einem frei editierbaren Feld.
@@ -299,20 +299,23 @@ export default function HomePage({ authEnabled = false }: { authEnabled?: boolea
   const weiter = () => router.push(raumDesAktiven ? `/room/${raumDesAktiven.roomCode}` : "/foundation");
   const anmeldeName = sessionDisplayName;
 
+  // Vorbelegung: die Klubs des Spielstands bleiben. Ein Preset würde sie beim Spielstart überschreiben.
+  const verteilung: RaumVerteilung = preset ?? (aktiveId ? "stand" : "chris_1_rest_ai");
   const onlineProps = {
     verbindung: socketState,
     busy: raumBusy,
     anzeigename: displayName,
     anzeigenameFest: Boolean(sessionDisplayName),
     onAnzeigename: setDisplayName,
-    preset,
+    preset: verteilung,
+    mitStand: Boolean(aktiveId),
     onPreset: setPreset,
     code: roomCode,
     onCode: setRoomCode,
     onErstellen: () => {
       setMeldung(null);
       setRaumBusy(true);
-      getClientSocket().emit("createRoom", { displayName, preset, saveId: aktiveId ?? undefined });
+      getClientSocket().emit("createRoom", { displayName, preset: verteilung === "stand" ? undefined : verteilung, saveId: aktiveId ?? undefined });
     },
     onBeitreten: () => {
       setMeldung(null);
