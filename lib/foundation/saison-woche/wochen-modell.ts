@@ -80,6 +80,8 @@ export type WochenAufgabe = {
   kurz?: string;
   /** Beschriftung unten in der Spalte, solange diese Aufgabe offen ist (sagt, wohin „Weiter“ springt); ohne Angabe „Weiter“. */
   knopf?: string;
+  /** Zeile unter dem Knopf oben, solange diese Aufgabe offen ist; ohne Angabe „Bereit zum Weiter“. */
+  status?: string;
   /** Springt zur Entscheidung. */
   oeffnen?: () => void;
 };

@@ -51,6 +51,12 @@ function verkaufsWegeAnzeige(stand: GameState, teamId: string, activePlayerId: s
   return { chanceVermittler: chance.vermittler, chanceListe: chance.liste, listeMin: rahmen.min, listeMax: rahmen.max, gebuehrAnteil: VERMITTLER_GEBUEHR };
 }
 
+/** `null`: er kann los. Ein laufender Auftrag ist keine Sperre, dafür zeigt die Seite sein Ergebnis. */
+function vermittlerSperre(stand: GameState, teamId: string, activePlayerId: string): string | null {
+  const probe = bucheVermittler(stand, { teamId, activePlayerId, quelle: "mensch" });
+  return probe.ok || probe.grund === "schon_beauftragt" ? null : probe.grund;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as Body;
@@ -73,6 +79,8 @@ export async function POST(request: Request) {
       mittelSpieltag: mittelSpieltagNummer(stand),
       max: VERMITTLER_MAX_JE_TEAM,
       mitZusage: verkauftNurNachZusage(stand),
+      // Warum er ihn gerade nicht schicken kann, VOR dem Klick: dieselbe Buchung, nur ohne zu speichern (Prüfrun 30.12.: „Losschicken“ tat scheinbar nichts).
+      sperre: activePlayerId ? vermittlerSperre(stand, teamId, activePlayerId) : null,
       auftraege: vermittlerAuftraegeFuer(stand, teamId).map((z) => ({
         activePlayerId: z.activePlayerId,
         playerId: z.playerId,
