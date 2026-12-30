@@ -35,7 +35,12 @@ async function main() {
 
   starteLigaDraft({ persistence, saveId, seed: `restgeld-${saat}` });
   const { setzeMenschAutoPick } = await import("@/lib/draft/liga-draft-dienst");
+  const { baueLigaDraftAnsicht } = await import("@/lib/draft/liga-draft-ansicht");
+  // Die Zahl, die im Draft steht („Transfer frei“): darf sich durch das Einschalten nicht aendern.
+  const freiAlle = () => menschen.map((id) => `${id} ${baueLigaDraftAnsicht({ gameState: persistence.getSaveById(saveId)!.gameState, saveId, betrachterTeamId: id } as never)?.mein?.transferFrei}`).join(", ");
+  console.log(`  Transfer frei vor Auto-Draft: ${freiAlle()}`);
   for (const teamId of menschen) setzeMenschAutoPick({ persistence, saveId, teamId, an: true } as never);
+  console.log(`  Transfer frei nach Einschalten: ${freiAlle()}`);
   for (let i = 0; i < 2000; i += 1) {
     const stand = persistence.getSaveById(saveId)!.gameState.seasonState.ligaDraft;
     if (!stand || stand.status !== "laeuft") break;

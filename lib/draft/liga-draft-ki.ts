@@ -147,6 +147,17 @@ function bisherigeNotwege(draft: LigaDraftZustand, teamId: string): KaderplanNot
   return notwege;
 }
 
+/**
+ * Die Zahlen eines Menschen-Klubs ändern sich nicht dadurch, dass sein GM für ihn pickt (Stempel `draftRestgeld`, 30.12.): mit Auto-Pick rechnete der Vorstand mit
+ * der kleinen GM-Rücklage, „Transfer frei“ sprang beim Einschalten nach oben. Nur die Anzeige; womit der GM plant, bleibt unberührt.
+ */
+export function standFuerAnzeige(gameState: GameState, teamId: string): GameState {
+  const draft = gameState.seasonState.ligaDraft;
+  const team = draft?.teams[teamId];
+  if (!draft || !team || team.art !== "mensch" || !team.autoPick || !draftRestgeldAktivFuer(gameState)) return gameState;
+  return { ...gameState, seasonState: { ...gameState.seasonState, ligaDraft: { ...draft, teams: { ...draft.teams, [teamId]: { ...team, autoPick: false } } } } };
+}
+
 export const DRAFT_RESTGELD_ANTEIL = 0.1;
 
 /**
@@ -164,7 +175,7 @@ export function autoDraftPlanFuer(gameState: GameState, draft: LigaDraftZustand,
   let topf = lesBudgetVereinbarung(gameState, teamId)?.transferTopf;
   if (topf == null || !Number.isFinite(topf)) {
     if (!restAktiv) return null;
-    const rahmen = kaufRahmen(spielstandZuDraftBeginn(gameState, draft, teamId), teamId);
+    const rahmen = kaufRahmen(standFuerAnzeige(spielstandZuDraftBeginn({ ...gameState, seasonState: { ...gameState.seasonState, ligaDraft: draft } }, draft, teamId), teamId), teamId);
     topf = Number.isFinite(rahmen.abloeseFrei) ? rahmen.abloeseFrei : draftTeam.startKasse;
   }
   const basis = Math.min(draftTeam.startKasse, Math.max(0, topf));

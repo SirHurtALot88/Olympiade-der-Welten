@@ -20,7 +20,7 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, LigaDraftEintrag, LigaDraftWunschHalt, LigaDraftWunschSperre, LigaDraftZustand, Player } from "@/lib/data/olyDataTypes";
 import { wunschLaeuft, wunschReihenfolge } from "@/lib/draft/wunsch-reihenfolge";
-import { autoDraftPlanFuer, bewerteKiPick, freieSpieler, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
+import { autoDraftPlanFuer, bewerteKiPick, freieSpieler, standFuerAnzeige, type LigaDraftPickGrund } from "@/lib/draft/liga-draft-ki";
 import { darfAuslassen, kaderStaerkeFuerReihenfolge, naechsteZuege, wartetAufStartWahl, werIstDran } from "@/lib/draft/liga-draft-modell";
 import { nichtsLeistbar, pflichtReserve } from "@/lib/draft/liga-draft-dienst";
 import { gehaltskurveNormFuer } from "@/lib/contracts/gehaltskurve";
@@ -560,7 +560,7 @@ export function baueLigaDraftAnsicht(input: {
     const imNachzugOffen = betrachter.status === "nachzug" && draft.status === "nachzug";
     const reserve = pflichtReserve(gameState, teamId, draft.regeln.minKader);
     // Vorstands-Freigabe: dieselbe Grenze wie die harte Sperre im Kaufweg. Unter dem Pflichtkader sperrt der Vorstand nie.
-    const rahmen = kaufRahmen(gameState, teamId);
+    const rahmen = kaufRahmen(standFuerAnzeige(gameState, teamId), teamId);
     const grenze = rahmen.grenzeFuer(kader, 0, 0);
     const unterPflicht = !rahmen.gedeckelt || kader < rahmen.pflichtKader;
     const vorstandAbloese = unterPflicht ? Number.POSITIVE_INFINITY : abloeseGrenze(rahmen, kader, true);

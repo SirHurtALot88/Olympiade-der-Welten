@@ -56,7 +56,7 @@ Tutorial-Satz: kein Tutorial-Satz betroffen. Wertung unberührt (Fingerabdruck u
 - Lässt ein **Mensch** seinen GM draften, plant dieser mit **90 %** des Transferbudgets (`autoDraftPlanFuer` in `lib/draft/liga-draft-ki.ts`): Budget aus dem Budget-Gespräch, sonst die Freigabe zu Draft-Beginn, höchstens die Startkasse.
 - **Der Mindestkader geht vor:** unter 12 Spielern gilt die Kasse, der Kader wird voll und der Rest kleiner.
 - KI-Klubs und von Hand gewählte Picks sind nicht berührt; der Kaufweg selbst sperrt nichts Neues.
+- Die Geld-Anzeige im Draft ändert sich nicht durch das Einschalten des Auto-Drafts (vorher rechnete sie dann mit der kleinen GM-Rücklage, „Transfer frei“ sprang nach oben).
 - Anzeige im Draft: unter dem Auto-Pick-Schalter und im Dialog „Draft überspringen“.
 - Nur neue Spiele (`ursprung`). Rückweg `OLY_DRAFT_RESTGELD=alt`, Notbremse `alt-sofort`, Abfrage nur `draftRestgeldAktivFuer(gameState)`.
-- Messung (`scripts/miss-draft-restgeld.ts`, je zwei Saaten vorher und nachher, sechs Teams vom GM gedraftet): Kadergrößen gleich (16 in Liga 1, 14 in Liga 2); freies Transferbudget vorher 0 bis 43 C, nachher 26 bis 73 C (vier Teams 11 bis 13 % des Budgets, zwei, die schon vorher 12 bis 15 % liegen ließen, 21 bis 25 %); Marktwert des Kaders und Schnitt der besten 6 rund 10 bis 12 % niedriger. Ein bloßer Ausgabendeckel bei unverändertem Plan wurde verworfen: zwei Kader endeten mit 12 statt 16 Spielern.
-
+- Messung (`scripts/miss-draft-restgeld.ts`, je zwei Saaten vorher und nachher, sechs Teams vom GM gedraftet): Kadergrößen gleich (16 in Liga 1, 14 in Liga 2). Vom Transferbudget bleibt nach dem Auto-Draft bei Mayhem Mavericks 13 % frei (vorher nichts), bei den meisten 13 bis 20 %, bei einem Klub 30 % (ließ schon vorher 20 % liegen). Kader-Marktwert rund 11 bis 12 %, Schnitt der besten 6 rund 12 bis 15 % niedriger. Ein bloßer Ausgabendeckel bei unverändertem Plan wurde verworfen: zwei Kader endeten mit 12 statt 16 Spielern.
