@@ -64,6 +64,7 @@ import { ausdauerDiagnose, ausdauerMoment, wuerfleEinsatzVerletzung, type Einsat
 import { verletzungsMomentAktivFuer } from "@/lib/resolve/verletzungs-moment";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import { staffelGrossAktivFuer } from "@/lib/resolve/staffel-format";
+import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
 import { MOMENT_DISZIPLINEN, planFuerSpieler, planeVerletzungsMoment, type ArenaVerletzungsPlan, type ArenaVorfall, type VerletzungsMomentWurf } from "@/lib/verletzung/verletzungs-moment";
 import { NACH_DEM_MOMENT } from "@/lib/verletzung/verletzungs-tabelle";
 import { verletzungsKatalogFuer } from "@/lib/resolve/verletzungs-katalog";
@@ -1320,11 +1321,12 @@ function disziplinJeSeite(gameState: GameState, matchdayId: string): (seite: "d1
   return (seite) => (seite === "d1" ? planEintrag?.discipline1?.disciplineId : planEintrag?.discipline2?.disciplineId) ?? null;
 }
 
-/** Angeschlossene Disziplinen dieses Spieltags: TDM nur im Respawn-Format, Staffel nur als Große Staffel (die anderen Formate lesen keinen Plan). */
+/** Angeschlossene Disziplinen dieses Spieltags: TDM nur im Respawn-Format, Staffel nur als Große Staffel, Hockey nicht als Penaltyschießen (die anderen Formate lesen keinen Plan). */
 function momentDisziplinenFuer(gameState: GameState, matchdayId: string): ReadonlySet<string> {
   const aus = new Set<string>();
   if (tdmFormatIdFuer(gameState, matchdayId) !== "respawn") aus.add("tdm");
   if (!staffelGrossAktivFuer(gameState, matchdayId)) aus.add("staffel");
+  if (hockeyModusFuer(gameState, matchdayId) === "shootout") aus.add("hockey");
   return aus.size === 0 ? MOMENT_DISZIPLINEN : new Set([...MOMENT_DISZIPLINEN].filter((id) => !aus.has(id)));
 }
 

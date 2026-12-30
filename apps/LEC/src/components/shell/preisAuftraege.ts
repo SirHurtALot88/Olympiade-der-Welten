@@ -41,13 +41,22 @@ export function entferneAuftrag(id: number) {
 
 export const eur = (n: number) => `${n.toFixed(2).replace(".", ",")} €`;
 
+/** So oft fragt LEC nach einem Fehler beim Server nach (erst nach 1,5 s, dann alle 5 s, zusammen gut 3 Minuten). */
+export const PRUEF_VERSUCHE = 40;
+
 export type SetzErgebnis = { ok: true; text: string; hinweise?: string[] } | { ok: false; text: string };
 
 /**
  * Preis bei eBay setzen über `POST /api/article-price/[id]`. Kommt eine Antwort ohne Meldung von LEC (502/503/504 vom Server davor, z. B. beim
  * Neustart) oder gar keine, sieht die Funktion bei eBay nach, ob der Preis trotzdem steht (bis zu viermal, PR 3755).
  */
-export async function setzePreisBeiEbay(articleId: string, preis: number, zwischen?: (text: string) => void, warte: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<SetzErgebnis> {
+export async function setzePreisBeiEbay(
+  articleId: string,
+  preis: number,
+  zwischen?: (text: string) => void,
+  warte: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  nochmal = true,
+): Promise<SetzErgebnis> {
   const url = `/api/article-price/${encodeURIComponent(articleId)}`;
   let status = 0;
   try {
@@ -61,8 +70,11 @@ export async function setzePreisBeiEbay(articleId: string, preis: number, zwisch
   }
   const grund = status ? `Server antwortet mit Fehler ${status}` : "Keine Verbindung zum Server";
   zwischen?.("Prüfe bei eBay …");
-  for (let i = 0; i < 4; i++) {
-    await warte(i === 0 ? 1500 : 4000);
+  // Bis zu gut 3 Minuten warten (Chris 30.12.2026: viele 502 auf einmal beim Neustart durch ein Update): solange LEC nicht antwortet, läuft
+  // vermutlich gerade ein Neustart. Danach bei eBay nachsehen und, falls nötig, selbst neu senden.
+  for (let i = 0; i < PRUEF_VERSUCHE; i++) {
+    await warte(i === 0 ? 1500 : 5000);
+    if (i === 2) zwischen?.("LEC antwortet gerade nicht (Neustart?), warte und sende dann …");
     try {
       const r = await fetch(url, { cache: "no-store" });
       const b = (await r.json().catch(() => null)) as { preis?: number | null } | null;
@@ -72,7 +84,14 @@ export async function setzePreisBeiEbay(articleId: string, preis: number, zwisch
           void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: preis }) }).catch(() => undefined);
           return { ok: true, text: `Bei eBay gesetzt: ${eur(preis)} · nach Serverfehler bei eBay geprüft` };
         }
-        return { ok: false, text: `NICHT gesetzt (${grund}). Bei eBay steht weiter ${eur(b.preis)}. Bitte noch einmal klicken.` };
+        // Sicher nicht gesetzt (eBay zeigt den alten Preis): einmal selbst neu senden, statt Chris noch einmal klicken zu lassen (Chris 30.12.2026).
+        if (nochmal) {
+          zwischen?.("Nicht angekommen, sende noch einmal …");
+          const zweiter = await setzePreisBeiEbay(articleId, preis, zwischen, warte, false);
+          if (zweiter.ok) return { ok: true, text: `${zweiter.text} · beim zweiten Senden` };
+          return zweiter;
+        }
+        return { ok: false, text: `NICHT gesetzt (${grund}), auch nicht beim zweiten Senden. Bei eBay steht weiter ${eur(b.preis)}. Bitte später noch einmal.` };
       }
     } catch {
       // Server noch nicht wieder da: nächster Versuch.

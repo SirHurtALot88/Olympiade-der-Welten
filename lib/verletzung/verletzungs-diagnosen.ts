@@ -363,6 +363,16 @@ export function zieheAusdauerDiagnose(disziplinId: string | null | undefined, u:
   return ausListe(liste, disziplinId, 1, u);
 }
 
+/** Zu welcher Art ein gespeicherter Name gehört (für Auslandsklubs, die nur den Namen speichern); Ausdauer-Namen: `null`. */
+export function artVonDiagnose(name: string): VerletzungsArt | null {
+  for (const liste of [DIAGNOSEN, ZUSATZ_DIAGNOSEN]) {
+    for (const [art, je] of Object.entries(liste)) {
+      if (Object.values(je).some((e) => (e as readonly Diagnose[]).some((d) => d.name === name))) return art as VerletzungsArt;
+    }
+  }
+  return null;
+}
+
 /** Der Listeneintrag zu einem gespeicherten Namen (für spätere Schritte: chronisch, Leiden). */
 export function diagnoseMitName(name: string): Diagnose | null {
   const alle = [...[...Object.values(DIAGNOSEN), ...Object.values(ZUSATZ_DIAGNOSEN)].flatMap((je) => Object.values(je).flat()), ...AUSDAUER_DIAGNOSEN, ...AUSDAUER_DIAGNOSEN_GEIST, ...AUSDAUER_DIAGNOSEN_ESSEN];
