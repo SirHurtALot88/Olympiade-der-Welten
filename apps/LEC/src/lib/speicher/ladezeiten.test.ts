@@ -23,10 +23,10 @@ describe("Ladezeiten je Seite", () => {
 
   it("Median, p90, Höchstwert, langsamste zuerst, höchstens 100 Zeiten je Pfad", () => {
     for (let i = 1; i <= 120; i++) merkeLadezeit("/sortiment", i * 10, 1000);
-    merkeLadezeit("/heute", 5000, 2000);
+    merkeLadezeit("/heute", 5000, 2000, 502);
     const [erste, zweite] = ladezeiten();
-    expect(erste).toMatchObject({ pfad: "/heute", anzahl: 1, medianMs: 5000, maxMs: 5000 });
-    expect(zweite).toMatchObject({ pfad: "/sortiment", anzahl: 120, maxMs: 1200, letzteMs: 1200 });
+    expect(erste).toMatchObject({ pfad: "/heute", anzahl: 1, medianMs: 5000, maxMs: 5000, fehler: 1 });
+    expect(zweite).toMatchObject({ pfad: "/sortiment", anzahl: 120, maxMs: 1200, letzteMs: 1200, fehler: 0 });
     expect(zweite.medianMs).toBe(710);
     expect(zweite.p90Ms).toBe(1110);
   });
