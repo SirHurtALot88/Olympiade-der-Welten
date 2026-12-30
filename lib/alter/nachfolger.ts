@@ -37,7 +37,7 @@ function alsAkte(spieler: Player, bild: string | null, voll: boolean): Player {
     return { id, name, gender, race, className, alignment, rating, marketValue, displayMarketValue, coreStats, nachfolge, portraitUrl: bild } as Player;
   }
   const {
-    seasonTrainingAccumulator: _a, leistungsErwartung: _b, lastOrganicProgression: _c, attributAbzuege: _d, previousDisciplineRatings: _e,
+    seasonTrainingAccumulator: _a, leistungsErwartung: _b, lastOrganicProgression: _c, attributAbzuege: _d, verletzungsSchaeden: _m, previousDisciplineRatings: _e,
     lastSeasonDisciplineValues: _f, disciplineDelta: _g, potential: _h, marktwertVerlauf: _i, economyAfterUpgradePreview: _j,
     trainingsZiel: _k, portraitPath: _l, ...rest
   } = spieler as Player & { potential?: number };

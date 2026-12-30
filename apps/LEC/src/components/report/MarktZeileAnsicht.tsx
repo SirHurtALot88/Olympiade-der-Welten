@@ -66,7 +66,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
   );
   return (
     <div className={`hx-row${z.pruefen ? " hx-pruefen" : ""}${erledigt || ok ? " hx-erledigt" : ""}`}>
-      <input className="hx-chk" type="checkbox" title="Gecheckt: ausblenden, bis sich der Marktwert erneut um 10 % bewegt" aria-label={`${z.name} abhaken`} checked={erledigt} disabled={hakenBusy} style={ohneHaken ? { visibility: "hidden" } : undefined} onChange={(e) => onHaken?.(e.target.checked)} />
+      <input className="hx-chk" type="checkbox" title="Gecheckt: durchstreichen, nach dem Neuladen weg, bis sich der Marktwert erneut um 10 % bewegt" aria-label={`${z.name} abhaken`} checked={erledigt} disabled={hakenBusy} style={ohneHaken ? { visibility: "hidden" } : undefined} onChange={(e) => onHaken?.(e.target.checked)} />
       <KartenBild id={z.articleId} version={z.bild} />
       <div className="hx-name">
         <ArtikelLink id={z.articleId}>{z.name}</ArtikelLink>
