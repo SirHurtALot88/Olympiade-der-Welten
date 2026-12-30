@@ -3,6 +3,7 @@
  * nach dem gewählten Zahlungsplan. Keine eigene Rechnung: der Bestand kommt aus der Tabelle des Reiters Verträge
  * (`buildTeamContractSeasonTable`), der neue Vertrag aus demselben Jahresplan wie die Unterschrift (`jahresplan`).
  */
+import { zugesagteZugaenge } from "@/lib/market/kauf-zusage";
 import type { ContractShape, GameState } from "@/lib/data/olyDataTypes";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
@@ -40,10 +41,21 @@ export type GehaltsZeile = {
 const r2 = (wert: number) => Math.round(wert * 100) / 100;
 
 /** Die gebundenen Gehälter des Teams je Saison, wie im Reiter Verträge. */
-export function teamGehaelterJeSaison(gameState: GameState, teamId: string): TeamGehaelter {
+export function teamGehaelterJeSaison(gameState: GameState, teamId: string, ohnePlayerId?: string | null): TeamGehaelter {
   const tabelle = buildTeamContractSeasonTable({ gameState, teamId, seasonLabelBase: gameState.season.name || gameState.season.id });
   const laufend = abloeseSaisonNr(gameState.season.id);
-  return { ersteSaison: laufend + (hasSeasonEndContractTickApplied(gameState) ? 1 : 0), betraege: tabelle.totalsCommitted.map((zeile) => zeile.salary) };
+  const ersteSaison = laufend + (hasSeasonEndContractTickApplied(gameState) ? 1 : 0);
+  const betraege = tabelle.totalsCommitted.map((zeile) => zeile.salary);
+  // Zugesagte Neuzugänge stehen noch in keinem Kader, kosten aber ab ihrem Wechsel (Probelauf 30.12.).
+  const versatz = Math.max(0, wechselStart(gameState).saison - ersteSaison);
+  for (const zugang of zugesagteZugaenge(gameState, teamId, ohnePlayerId)) {
+    zugang.jahresGehaelter.forEach((gehalt, jahr) => {
+      const i = versatz + jahr;
+      while (betraege.length <= i) betraege.push(0);
+      betraege[i] = r2((betraege[i] ?? 0) + gehalt);
+    });
+  }
+  return { ersteSaison, betraege };
 }
 
 /** Wann der Wechsel läuft und welche Saison das erste Vertragsjahr ist. */

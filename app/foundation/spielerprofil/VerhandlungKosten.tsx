@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, type CSSProperties } from "react";
+import { zugesagteZugaenge } from "@/lib/market/kauf-zusage";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
@@ -39,7 +40,7 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
   const nebel = modell.nebel;
   const meinTeam = gameState?.teams.find((team) => team.teamId === meinTeamId) ?? null;
   const meinLogo = getTeamLogoBrowserUrl(meinTeamId, meinTeam?.logoPath ?? null);
-  const team = useMemo(() => (gameState ? teamGehaelterJeSaison(gameState, meinTeamId) : null), [gameState, meinTeamId]);
+  const team = useMemo(() => (gameState ? teamGehaelterJeSaison(gameState, meinTeamId, data.playerId) : null), [gameState, meinTeamId, data.playerId]);
   const start = useMemo(() => (gameState ? wechselStart(gameState) : null), [gameState]);
   const entwurf = kontext.entwurf;
   const vorschau = team && start ? baueGehaltsVorschau({ team, neu: entwurf, startSaison: start.saison, gehaltFrei: kontext.gehaltFrei }) : null;
@@ -49,11 +50,11 @@ export function VerhandlungKosten({ data, modell, meinTeamId, kontext }: { data:
       gameState
         ? {
             linien: resolveSeasonApronLinesForTeam(gameState, meinTeamId),
-            basis: getTeamApronSalaryBase(gameState, meinTeamId),
+            basis: getTeamApronSalaryBase(gameState, meinTeamId) + zugesagteZugaenge(gameState, meinTeamId, data.playerId).reduce((summe, z) => summe + (z.jahresGehaelter[0] ?? 0), 0),
             fest: areSeasonApronLinesFrozen(gameState),
           }
         : null,
-    [gameState, meinTeamId],
+    [gameState, meinTeamId, data.playerId],
   );
   const apronLinien = apron ? ([["ist-apron1", "1st Apron", apron.linien.line1], ["ist-apron2", "2nd Apron", apron.linien.line2]] as const) : [];
   const apronNachher = apron && entwurf ? apron.basis + entwurf.gehalt : null;

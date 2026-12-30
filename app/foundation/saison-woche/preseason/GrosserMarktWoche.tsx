@@ -40,6 +40,7 @@ import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
 import { baueLigaStaerken, bereiteTeamVor, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { baueSpielerSicht } from "@/lib/market/transfermarkt-sicht";
 import { zuHabenWochenSatz } from "@/lib/market/zu-haben";
+import { zugesagteSpieler, zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
@@ -101,9 +102,10 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const fremd = angebot?.ausland ?? null;
   // Normale Plätze und Entwicklungsplätze aus derselben Rechnung wie Kader-Ausblick und Kaufsperre.
   const kader = entwicklungsKaderVon(gameState, teamId);
+  const zugaenge = zusagenReserviert(gameState, teamId).kader;
   const normalFrei = Math.max(0, kader.normalMax - kader.groesse);
   // Sind die normalen Plätze voll, bleiben die Entwicklungsplätze: wer dafür zu alt ist, fällt an der Kaufsperre heraus.
-  const platz = normalFrei > 0 ? normalFrei : kader.frei;
+  const platz = Math.max(0, (normalFrei > 0 ? normalFrei : kader.frei) - zugaenge);
 
   // Erst der Sprung in den Rängen (ohne Gehalt), dann für die Vordersten das gebuchte Wunschgehalt, dann die Auswahl.
   const spruenge = useMemo(() => {
@@ -117,7 +119,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
     return feed.items
       .flatMap((item) => {
         const preis = abloeseFuerKauf(item);
-        if (meinKader.has(item.playerId) || preis == null || preis > frei || preis > kasse || geld.kaderSperre(item.playerId)) return [];
+        if (meinKader.has(item.playerId) || zugesagteSpieler(gameState).has(item.playerId) || preis == null || preis > frei || preis > kasse || geld.kaderSperre(item.playerId)) return [];
         // Schon das Grundgehalt zu hoch: das Wunschgehalt liegt nie darunter genug, um noch zu passen.
         if (gehaltFrei != null && !item.gehaltSpanne && (item.salary ?? 0) > gehaltFrei) return [];
         const sicht = baueSpielerSicht(item);
@@ -566,7 +568,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           <h3>Dein Kader</h3>
           <div className="dpre-balken" aria-hidden="true">
             {Array.from({ length: kader.normalMax }, (_, i) => (
-              <i key={i} data-voll={i < kader.groesse ? "" : undefined} />
+              <i key={i} data-voll={i < kader.groesse + zugaenge ? "" : undefined} />
             ))}
             {kader.plaetze > 0 ? <span /> : null}
             {Array.from({ length: kader.plaetze }, (_, i) => (
@@ -574,7 +576,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
             ))}
           </div>
           <small>
-            {kader.groesse} Spieler von {kader.normalMax}
+            <span title={zugaenge > 0 ? `${kader.groesse} im Kader, dazu ${zugaenge} zugesagt` : undefined}>{kader.groesse + zugaenge}</span> Spieler von {kader.normalMax}
             {kader.plaetze > 0 ? ` + ${kader.plaetze}` : ""} Plätzen
             {kader.plaetze > 0 ? <small>Die {kader.plaetze} extra nur für Spieler bis {ENTWICKLUNGS_ALTER_MAX}.</small> : null}
           </small>

@@ -396,7 +396,14 @@ export function baueKreditVorschau(
   gameState: GameState,
   teamId: string,
   /** `geberId`: `undefined` = noch nichts gewaehlt (Vorwahl: guenstigster Geber), `null` = Bank. */
-  eingabe: { betrag: number; laufzeit: number; geberId?: string | null; guvAktuell: number | null },
+  eingabe: {
+    betrag: number;
+    laufzeit: number;
+    geberId?: string | null;
+    guvAktuell: number | null;
+    /** Vom Server auf dem vollen Spielstand gerechnet (`kreditAngeboteWieBeimBuchen`); ohne sie rechnet der Browser selbst. */
+    angebote?: LoanOffer[] | null;
+  },
 ): KreditVorschau {
   const n = spieltageDerSaison(gameState) || 20;
   const laufzeit = Math.max(KREDIT_MIN_LAUFZEIT, Math.min(KREDIT_MAX_LAUFZEIT, Math.round(eingabe.laufzeit)));
@@ -404,7 +411,7 @@ export function baueKreditVorschau(
   // SAISON_KREDIT (22.12.): bis zum vorgeschlagenen Betrag leiht die Bank fuer die Zahlungsfaehigkeit, auch ueber Rahmen, 20 % und Sparauflage hinaus.
   const vorschlag = saisonKreditVorschlag(gameState, teamId);
   const zahlungsfaehigkeit = vorschlag != null && betrag <= vorschlag.betrag;
-  const angebotsliste: LoanOffer[] = buildLoanOffers(gameState, teamId, betrag, laufzeit, { saison: zahlungsfaehigkeit });
+  const angebotsliste: LoanOffer[] = eingabe.angebote ?? buildLoanOffers(gameState, teamId, betrag, laufzeit, { saison: zahlungsfaehigkeit });
   const gueltige = angebotsliste.filter((o) => o.maxAmount >= betrag);
   const guenstigster = gueltige.length > 0 ? gueltige.reduce((a, b) => (b.interestRatePerSeason < a.interestRatePerSeason ? b : a)) : null;
   const zeilen: AngebotZeile[] = angebotsliste.map((o) => ({
@@ -450,7 +457,8 @@ export function baueKreditVorschau(
       termSeasons: laufzeit,
       ...(gewaehlt.geberId ? { lenderType: "team" as const, lenderTeamId: gewaehlt.geberId } : {}),
     },
-    { execute: true, saison },
+    // Kommt die Liste vom Server, hat er die Geber-Zusage schon geprüft; die Vorschau hier rechnet nur noch die Wirkung.
+    { execute: true, saison, geberZugestimmt: eingabe.angebote != null },
   );
   if (!sim.ok || !sim.loan) {
     const grund = sim.reason === "over_capacity" ? "rahmen" : "ungueltig";

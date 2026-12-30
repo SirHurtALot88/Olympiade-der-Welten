@@ -1,5 +1,7 @@
 "use client";
 
+import { potenzialKurzwort } from "@/lib/foundation/spielerprofil-potenzial-modell";
+import { zuwachsToepfeFuerSpieler } from "@/lib/training/zuwachs-toepfe-spieler";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { useMemo } from "react";
 
@@ -260,6 +262,12 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   // Forderung und Vertragsverlauf nur für eigene Spieler (dieselbe Zahl wie im Reiter Vertrag).
   const eigen = Boolean(modell.gameState && data.teamId && !modell.fremdesTeam && !data.gehaltSpanne && data.salary != null);
   const forderung = eigen ? (data.normalSalary ?? null) : null;
+  // Dieselbe Prognose wie die Entwicklungs-Tafel (nur eigene Spieler): was bis Saisonende noch dazukommt.
+  const prognoseRest = useMemo(() => {
+    if (!eigen || nebel || !modell.gameState) return null;
+    const toepfe = zuwachsToepfeFuerSpieler(modell.gameState, data.playerId);
+    return toepfe ? toepfe.gesamt - toepfe.sicher.gesamt : null;
+  }, [eigen, nebel, modell.gameState, data.playerId]);
   const mehr = forderung != null && data.salary != null ? aufEineStelle(aufEineStelle(forderung) - aufEineStelle(data.salary)) : null;
   const form = modell.form;
   const moral = form?.moral ?? data.morale?.morale ?? null;
@@ -341,7 +349,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} modell={modell} />}>
               {(p) => (
                 <em {...p} tabIndex={0} className="sps-bis" data-testid="spielerprofil-potenzial-bis">
-                  {sp.luft != null && sp.luft >= 0.05 ? `bis ${bisText(sp)}` : "am Limit"}
+                  {potenzialKurzwort(sp.luft, bisText(sp), prognoseRest)}
                 </em>
               )}
             </HoverKarte>
