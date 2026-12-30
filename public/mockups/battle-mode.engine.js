@@ -66632,6 +66632,11 @@ function hypot(...werte) {
           return baueEinheit(p,k.side,1,idxSeite,seitenGroesse,i,k.slot,
             order[p.n]||slotOrd(k.slot),zielOf[p.n],d,SLOTVON[k.slot]);
         });
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): Schaden, Heilung und Regeneration des Protokolls stehen in den Lebenspunkten des GEFECHTS (`stand0`), nicht in `LP*LEBEN_JE_LP`
+        // von baueEinheit(); ohne diese Zeilen war der Balken 2- bis 20-mal zu gross. Gelesen wird der Stand VOR dem ersten Takt (`k.stand0` kann eine Verletzung im Gefecht aendern).
+        const startTdm=(g.gefechte&&g.gefechte.length?g.gefechte[0]:g).gefecht.start;
+        U.forEach((u,i)=>{ const s=startTdm&&startTdm.k[i]; if(s&&s.stand>0)u.hp=u.max=s.stand; });
+        // </hash-aus>
         tdmReplayStarten(g);
       }
       return;
@@ -117777,6 +117782,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tg.st.tode++;
     if(von){ von.st.ko++; verteileKo(tg,von); }
     tg.down=true;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wer faellt, hat einen leeren Balken (auch in Karte und Summe).
+    tg.hp=0;
+    // </hash-aus>
     if(still)return;
     const ersteAusschaltung=!ersteAusschaltungVergeben;
     ersteAusschaltungVergeben=true;
@@ -118123,6 +118131,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(e.typ==="falle-aus"){ const A=U[e.wer]; if(!A||still)return; schwebeT({x:A.x,y:A.y-58,txt:"Springt über!",life:1,status:true}); return; }
     const Z=U[e.ziel]; if(!Z)return;
     const d=e.wucht||0, hpVorher=Z.hp;
+    // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): wie beim Treffer, leer erst mit dem Fall.
+    if(Z.hp-d<1&&!Z.down&&Z.hp>0){ Z.hp=1+d; }
+    // </hash-aus>
     Z.hp=Math.max(0,Z.hp-d); if(still)return;
     schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:true});
     schwebeT({x:Z.x,y:Z.y-58,txt:"Stacheln!",life:1.1,status:true});
@@ -118472,6 +118483,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const A=U_(e.wer), Z=U_(e.ziel); if(!A||!Z)break;
         const d=e.wucht||0, hpVorher=Z.hp;
         Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d; A.tgt=Z;
+        // <hash-aus> LEBENSBALKEN (30.12., reine Anzeige): das K.o. steht am Ende des Taktes; bis dahin bleibt ein Rest, damit der Balken genau mit dem Fall leer ist.
+        if(Z.hp<1&&!Z.down)Z.hp=1;
+        // </hash-aus>
         if(!still){
           A.lunge=0.16;
           schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
