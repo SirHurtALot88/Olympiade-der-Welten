@@ -857,10 +857,10 @@
   }
   const hkIsoGanz=()=>hkBuSzene()||hkVmFokus()||(hkDsFokus()||{}).weicht?[]:FSTEAM[0].concat(FSTEAM[1]).filter(stehtImTor).map(u=>{ const o=hkIsoOrt(u); return [u,o.x,o.y]; });
   // Ausrufe auf Deutsch (die Rechnung nennt den Save "SAVE!")
-  const hkIsoWortFuer=(t)=>hkVmWortWeg()?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
+  const hkIsoWortFuer=(t)=>hkVmWortWeg()||(hkBuNah()&&(t==="TOR!"||t==="SAVE!"))?"":t==="SAVE!"?"PARIERT!":t==="BLOCK!"?"GEBLOCKT!":t;
   // Das Tor-Wort traegt den Namen des Schuetzen und steht unter ihm, mit Goldring um seine Fuesse.
   function hkIsoTorWort(f,q){
-    if(f.txt!=="TOR!")return null;
+    if(f.txt!=="TOR!"||hkBuNah())return null;   // Aufstellung zum Anspiel steht: Tor-Wort ist weg
     ctx.save(); ctx.strokeStyle="#ffd34d"; ctx.lineWidth=3; ctx.globalAlpha=Math.max(0,Math.min(1,f.life*1.6));
     ctx.beginPath(); ctx.ellipse(q.px,q.py-2,24,11,0,0,6.3); ctx.stroke(); ctx.restore();
     return "TOR! "+q.u.n;
