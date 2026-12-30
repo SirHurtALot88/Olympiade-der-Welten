@@ -350,6 +350,9 @@ export interface SortimentMarket {
   dynamicVk?: number | null;
   dynamicNote?: string | null;
   staleDiscount?: number;
+  /** Tage des Ladenhüter-Abschlags; bei nie verkauften Karten seit dem Einstellen (`staleSeitEinstellen`). */
+  staleTage?: number | null;
+  staleSeitEinstellen?: boolean;
   daysSinceSale?: number | null;
   /** Nein = die 25-%-Marge ist bei realistischem Preis nicht erreichbar; der Markt gibt nicht mehr her. */
   marginReachable: boolean;
@@ -717,6 +720,8 @@ export function buildSortimentRow(
       dynamicVk: m.dynamicVk,
       dynamicNote: m.dynamicNote,
       staleDiscount: m.staleDiscount,
+      staleTage: m.staleTage,
+      staleSeitEinstellen: m.staleSeitEinstellen,
       daysSinceSale: m.daysSinceSale,
       marginReachable: m.marginReachable,
       margin: m.marginAtMarket,

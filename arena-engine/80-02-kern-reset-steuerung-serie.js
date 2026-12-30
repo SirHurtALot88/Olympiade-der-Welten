@@ -369,6 +369,7 @@
     // erst am Ende des A4-Countdowns, reicht die "sticky activation" desselben Klicks
     // (Autoplay-Regel der Browser: einmal interagiert, darf die Seite abspielen).
     if(disc==="basketball"){ if(running)bkLoopStart(); else bkLoopPause(); }
+    if(running)klangTakt(); // gemeinsame Klangkulisse aller Disziplinen (61-50)
     // TON-SCHICHT, BREAKING-BEAT (Ziel 4, 7.4): derselbe Play/Pause-Rahmen wie beim
     // Basketball-Dribbeln oben, nur ueber TON_KATALOG.breaking.beat statt einer Audio-
     // Datei. tonLoopStart()/-Stop() sind selbst try/catch-abgesichert (No-Op ohne

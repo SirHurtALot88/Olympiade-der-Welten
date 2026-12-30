@@ -45,7 +45,7 @@
   // cfg.uhr() (optional): Sekunden fuer Kamerafahrt und Laufspur, Standard fsT. Fuer Szenen bei stehender Spieluhr (Streit nach dem Pfiff):
   // die Disziplin liefert eine Uhr, die dann weiterlaeuft (sie darf nie zurueckspringen), sonst frieren Kamera und Laufbilder ein.
   let feldIsoUhrJetzt=null;
-  const feldIsoUhr=()=>feldIsoUhrJetzt?feldIsoUhrJetzt():fsT;
+  const feldIsoUhr=()=>(feldIsoUhrJetzt?feldIsoUhrJetzt():fsT)+hkVmUhr();   // hkVmUhr (34-06): Kamera faehrt weiter, wenn die Spieluhr fuer eine Verletzung steht
   function feldIsoAnmelden(d,cfg){ (FELD_ISO_BUEHNEN[d]=FELD_ISO_BUEHNEN[d]||[]).push(cfg); }
   let feldIsoWunsch=null;              // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
   let feldIsoKameraStand=null;         // {d,x,y,t,kr}: die zuletzt gestellte Kamera, nur Anzeige

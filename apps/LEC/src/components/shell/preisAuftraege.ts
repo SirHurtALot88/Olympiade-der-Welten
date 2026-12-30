@@ -47,7 +47,13 @@ export type SetzErgebnis = { ok: true; text: string; hinweise?: string[] } | { o
  * Preis bei eBay setzen über `POST /api/article-price/[id]`. Kommt eine Antwort ohne Meldung von LEC (502/503/504 vom Server davor, z. B. beim
  * Neustart) oder gar keine, sieht die Funktion bei eBay nach, ob der Preis trotzdem steht (bis zu viermal, PR 3755).
  */
-export async function setzePreisBeiEbay(articleId: string, preis: number, zwischen?: (text: string) => void, warte: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<SetzErgebnis> {
+export async function setzePreisBeiEbay(
+  articleId: string,
+  preis: number,
+  zwischen?: (text: string) => void,
+  warte: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+  nochmal = true,
+): Promise<SetzErgebnis> {
   const url = `/api/article-price/${encodeURIComponent(articleId)}`;
   let status = 0;
   try {
@@ -72,7 +78,14 @@ export async function setzePreisBeiEbay(articleId: string, preis: number, zwisch
           void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ price: preis }) }).catch(() => undefined);
           return { ok: true, text: `Bei eBay gesetzt: ${eur(preis)} · nach Serverfehler bei eBay geprüft` };
         }
-        return { ok: false, text: `NICHT gesetzt (${grund}). Bei eBay steht weiter ${eur(b.preis)}. Bitte noch einmal klicken.` };
+        // Sicher nicht gesetzt (eBay zeigt den alten Preis): einmal selbst neu senden, statt Chris noch einmal klicken zu lassen (Chris 30.12.2026).
+        if (nochmal) {
+          zwischen?.("Nicht angekommen, sende noch einmal …");
+          const zweiter = await setzePreisBeiEbay(articleId, preis, zwischen, warte, false);
+          if (zweiter.ok) return { ok: true, text: `${zweiter.text} · beim zweiten Senden` };
+          return zweiter;
+        }
+        return { ok: false, text: `NICHT gesetzt (${grund}), auch nicht beim zweiten Senden. Bei eBay steht weiter ${eur(b.preis)}. Bitte später noch einmal.` };
       }
     } catch {
       // Server noch nicht wieder da: nächster Versuch.
