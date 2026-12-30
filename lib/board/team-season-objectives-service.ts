@@ -3065,6 +3065,8 @@ const ERST_BEI_ABRECHNUNG = new Set<string>([
   "vorstand-budget-ruecklage-voll",
   "vorstand-budget-gehaltsrahmen",
   "vorstand-budget-investition",
+  // „Rücklage angezapft“: die Kosten wirken „bei der nächsten Festlegung“, so sagt es die Meldung und so zeigt es die Vorschau.
+  "vorstand-ruecklage-angezapft",
 ]);
 
 /** Welche Ziele schon während der Saison im Vertrauen stecken (dieselbe Liste wie oben, fuer die Anzeige). */
