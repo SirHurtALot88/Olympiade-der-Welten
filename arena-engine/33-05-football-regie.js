@@ -470,6 +470,7 @@
         const wort={tackle:"GESTOPPT!",sack:"SACK!",fumble:"BALL VERLOREN!",bruch:"LOSGERISSEN!",fang:"GEFANGEN",faellt:"NICHT GEFANGEN",interception:"ABGEFANGEN!",gut:"DURCH!",daneben:"DANEBEN",punt:"PUNT"}[k.art];
         const q=punkte.find(o=>o.u===k.u), o=q?[q.px,q.py]:k.ort?kernPunkt(kr,k.ort.x,k.ort.y):null;
         if(!wort||!o)continue;
+        klangKontakt(k); // Aufprall-Ton je Ereignis einmal (61-50)
         if(k.art==="tackle"||k.art==="sack"||k.art==="bruch"){
           const v=punkte.find(x=>x.u===k.v);
           if(q&&v){ const mx=(q.px+v.px)/2, my=(q.py+v.py)/2, r=Math.min(1,seit/0.35);
