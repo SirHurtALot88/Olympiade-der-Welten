@@ -137,7 +137,7 @@
       const art=rutsch?"risiko":(frisch?m.befehl:dauer), mk=ZF_ZR_MARKE[art]; if(!mk)continue;
       const fh=52.5*sk, gehoert=!frisch||rutsch||m.hoert;
       zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch?"RUTSCHT":(gehoert?mk[0]:"HÖRT NICHT"),frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
-        etikett:(zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+        etikett:(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
     }
   }
   // Regie (64-06): kurz nach einem Ruf gehoert die Kamera dem Gerufenen (bei "Opfere dich" mit dem Kapitaen)
