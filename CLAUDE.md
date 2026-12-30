@@ -2,17 +2,17 @@
 
 ## Pflege
 
-- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Jeder Agent liest sie ganz; Fachliches in `docs/regeln/*.md`.
+- **Höchstgröße 25.000 Zeichen** (Wächter `tests/claude-md-groesse.test.ts`). Fachliches in `docs/regeln/*.md`.
 - **Neue Stände ersetzen alte.** Verlauf und Überholtes wandern nach `docs/CLAUDE-ALT.md`.
 - **Keine Messprotokolle und keine Fingerabdruck-Historie in der Wurzel.** Fachdetails gehören in `docs/regeln/*.md`; die Wurzel hat Kurzform und Verbote.
 - **Kein `@`-Import in irgendeiner CLAUDE.md**. Unterordner-CLAUDE.md sind 2 bis 5 Zeilen mit Verweis auf die Fachregel.
-- Neue Chris-Regel: wörtlich mit Datum ins passende `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei unten ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
+- Neue Chris-Regel: wörtlich mit Datum nach `docs/regeln/*.md`, hier höchstens ein Einzeiler; neue Fachdatei ins Verzeichnis. Neue Spielregel: Bibel im selben PR.
 
 ## Grundsatz: keine harten Deckel (Chris, 20.12.)
 
 - **Keine Hardcaps.** Alles dynamisch, über Bremsen und Boosts ausbalanciert; Ausreißer sind gewollt (Wunderkinder explodieren, andere werden nur ordentlich, nicht jeder erreicht sein Potenzial). Jedes neue Spiel entwickelt sich anders, auch der Draft (`spiel-bibel.md`, „Grundsatz“).
 
-## Server und Spielstände (`docs/regeln/server-betrieb.md`)
+## Server und Spielstände (Details: `docs/regeln/server-betrieb.md`)
 
 Die Olympiade läuft **ausschließlich** auf dem Hetzner-Server `OlympiadeServer` (IPv4 `135.181.102.2`, Benutzer `root`). PC-Spiel: `docs/regeln/pc-abgleich.md`; Spielstand am Server.
 App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo dort `/root/Olympiade-der-Welten`, Spielstand `/app/data/persistence/oly-app.sqlite` (Volume `oly-data`), `deploy/hetzner/docker-compose.yml`, Dienst `oly-app`. Zugang und `deploy/hetzner/.env` hat Chris, nie im Repo.
@@ -26,7 +26,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
 - **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
 
-## Abnahme jeder Disziplin (`docs/regeln/abnahme-arena.md`)
+## Abnahme jeder Disziplin (Details und Werkzeuge: `docs/regeln/abnahme-arena.md`)
 
 - **Ein Spiel, nicht eine Saison, für alle zwanzig Disziplinen** (Chris, 02.09.): Die Abnahmezahl ist **rho in EINEM Spiel: harte Mindestschranke 0,75 (seit 17.11.), Ziel über 0,80, angestrebt 0,85.** Gemessen nur gegen die **reine Eignung** (ohne Form, Moral, Formkarten, Ausrüstung, Zurufe; Chris, 22.11.).
 - **Mehr Ereignisse helfen fast nie; wer rho heben will, arbeitet an der Validität (Rezept, Kanäle), nicht an der Uhr.** Sonden `scripts/miss-alle-disziplinen.mjs` (`--node`), Wächter `pruefe-rangtreue-schranke.mjs`; weitere in `abnahme-arena.md`.
@@ -144,7 +144,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 | Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel | `docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md` | Geld, Transfers, Verträge, Sponsoren |
 | PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve | `docs/regeln/pixellab.md` | jede Bestellung, jedes neue Bildasset |
 | Stil, Mockup-Abgleich, Sichtprüfung, Zielbildschirme, Schrift, Rangregel | `docs/regeln/ui-stil.md` | jeder Seiten-, HUD- oder Arena-Bau |
-|Werte-Schild (Attribute sichtbar)|`docs/regeln/werte-sichtbar.md`|Arena-Anzeige|
+|Werte-Schild|`docs/regeln/werte-sichtbar.md`|Anzeige|
 | Sicht-Wächter, Freund/Rivale, Charakter | `docs/regeln/sicht-waechter.md`, `sozial-baustein.md`, `charakter-anweisungen.md` | Abnahme, Kontakt, Kamera, Blick |
 | Server, Spielstände, Meldungen, Spiegel, Deploy | `docs/regeln/server-betrieb.md`, `spieler-ausgaben.md` | jeder Zugriff darauf |
 | Modelle, Mehrspieler, PR/Merge, CI-Weiche | `docs/regeln/arbeitsweise.md` | Mehrspieler-Bezug, Mergen, neuer CI-Job |

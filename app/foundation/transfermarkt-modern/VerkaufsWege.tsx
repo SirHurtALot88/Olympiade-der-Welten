@@ -12,10 +12,11 @@ import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
 import { ratenAnteilDerSaison } from "@/lib/finance/abloese-raten";
 
 import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
+import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
 
 import { betragC, de } from "./tm-format";
 import VermittlerBieterWege from "./VermittlerBieterWege";
-import VermittlerKasten, { chanceText, gegenKaufpreis, type VerkaufsWegeAnzeige, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
+import VermittlerKasten, { VERMITTLER_GRUND, chanceText, gegenKaufpreis, type VerkaufsWegeAnzeige, type VermittlerAngebotAnzeige, type VermittlerAuftragAnzeige, type VermittlerImPostfach } from "./VermittlerKasten";
 
 /**
  * VERKAUFEN, ZWEI WEGE (Chris 22.12.: „ich verstehe den ganzen rechenweg nicht“): Marktwert und Kaufpreis, darunter nur die zwei Wege, die es
@@ -99,6 +100,8 @@ export default function VerkaufsWege(props: {
     beauftragen: (mindestPreis?: number) => void;
     /** Stempel `vermittlerBieter`. */
     bieter?: VermittlerBieterAnsicht | null;
+    /** Server-Grund, warum er gerade nicht losgeschickt werden kann. */
+    sperre?: string | null;
     zurueck: () => void;
     /** Stempel `vermittlerAngebot`: erst Angebot, dann Annehmen. */
     mitZusage?: boolean;
@@ -135,6 +138,7 @@ export default function VerkaufsWege(props: {
         max={v.max}
         verletzt={props.verletzt}
         darfVerwalten={props.darfVerwalten}
+        sperrGrund={v.sperre ? (VERMITTLER_GRUND[v.sperre] ?? marktGrundText(v.sperre)) : null}
         busy={v.busy}
         vorschau={vorschau ? <VerkaufsVorschauKarte vorschau={vorschau} /> : null}
         onLosschicken={(mindestPreis) => v.beauftragen(mindestPreis)}
