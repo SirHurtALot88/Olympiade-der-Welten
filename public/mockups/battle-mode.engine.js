@@ -1730,6 +1730,23 @@
     return haarGefaerbt[id];
   }
 
+  // ZUSCHAUERBAENKE (30.12., Sichtung: "keine zwei Nachbarbaenke gleich"): je Arena liegt ein Streifen mit acht verschiedenen
+  // Gruppen (bank_sitz/bank_jubel, je 64 breit). `saat` waehlt Gruppe und Spiegelung; der Aufrufer gibt Nachbarn verschiedene
+  // Zahlen (z. B. i*3+reihe*5). Reine Anzeige, je Gruppe einmal ausgeschnitten.
+  function publikumBank(streifen,saat){
+    if(!streifen)return streifen||null;
+    const breit=streifen.naturalWidth||streifen.width; if(breit<512)return streifen;
+    const s=((Math.floor(saat)%16)+16)%16, merk=publikumBank.merk||(publikumBank.merk=new WeakMap());
+    let l=merk.get(streifen); if(!l){ l=[]; merk.set(streifen,l); }
+    let c=l[s];
+    if(!c){
+      const h=streifen.naturalHeight||streifen.height;
+      c=document.createElement("canvas"); c.width=64; c.height=h; c.naturalWidth=64; c.naturalHeight=h; c.complete=true;
+      const g=c.getContext("2d"); if(s>=8){ g.translate(64,0); g.scale(-1,1); }
+      g.drawImage(streifen,(s%8)*64,0,64,h,0,0,64,h); l[s]=c;
+    }
+    return c;
+  }
   // ====================================================================================
   // DETERMINISTISCHE MATHE (29.12.) -- ERZEUGT von scripts/erzeuge-arena-engine-mathe.mjs, nicht von Hand aendern.
   // Browser-Versionen runden atan2, exp, log, sin, pow ... im letzten Bit verschieden; ein TDM-Gefecht ging dadurch beim
@@ -49781,13 +49798,13 @@ function hypot(...werte) {
     // BUEHNE MEHR INHALT (29.11.): Minute innerhalb des Gangs, mit Gangname ("Minute 3 (Hauptgang)").
     const minTxt=bnBloecke(art)>1
       ?(bnLokal(art,minute-1)+1)+" ("+WETTESSEN_GANG_NAMEN[bnBlockVon(art,minute-1)]+")":String(minute);
-    const einheit=wettessenMenuWahl.n, kurz=(u)=>u.n.split(" ")[0]||u.n;
+    const einheit=wettessenEinheitName(), kurz=(u)=>u.n.split(" ")[0]||u.n;
     const wu=(p)=>wettessenWuerstchenText(wettessenWuerstchen(p));
     const sortiert=buendel.slice().sort((a,b)=>(b.u.summe||0)-(a.u.summe||0));
     const fuehrer=sortiert[0].u, zweiter=sortiert[1]?sortiert[1].u:null;
     // W-B5 MINUTENBILANZ (unveraendert): eine Routine-Zeile fuer die ganze Minute.
     const fWu=wettessenWuerstchen(fuehrer.summe), tempo=wettessenTempo(fuehrer,fuehrer.aktuell);
-    let text="Minute "+minTxt+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+(wettessenIsoAktiv()?wettessenMenuWahl.n:wettessenMenuWahl.einheit);
+    let text="Minute "+minTxt+": "+kurz(fuehrer)+" führt mit "+wettessenWuerstchenText(fWu)+" "+(wettessenIsoAktiv()?"Stück":wettessenMenuWahl.einheit);
     if(zweiter){
       const diff=fWu-wettessenWuerstchen(zweiter.summe);
       if(diff>0.001)text+=" (+"+wettessenWuerstchenText(diff)+" auf "+kurz(zweiter)+")";
@@ -49801,8 +49818,10 @@ function hypot(...werte) {
     const letzte=minute>=n, verz=Math.round(art.rundenDauer*1000*0.8);
     if(minute>1&&fuehrerVorher&&fuehrerVorher.id!==fuehrer.id){
       const big=buehneBahnGrossDrosseln(true,letzte);
-      feed(fuehrer.side,fuehrer.n+" zieht an "+fuehrerVorher.n+" vorbei — "+wu(fuehrer.summe)+" zu "
-        +wu(fuehrerVorher.summe)+" "+einheit+" (Minute "+minTxt+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
+      // Runden beide auf dieselbe Zahl, zeigt wettessenTeamTexte eine Nachkommastelle (30.12., nie "776 zu 776").
+      const [vorText,hintenText]=wettessenTeamTexte(fuehrer.summe,fuehrerVorher.summe);
+      feed(fuehrer.side,fuehrer.n+" zieht an "+fuehrerVorher.n+" vorbei — "+vorText+" zu "
+        +hintenText+" "+einheit+" (Minute "+minTxt+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
       fuehrer.vizZoomSeit=buehneT; fuehrerVorher.vizZoomSeit=buehneT;
     } else if(fuehrerVorher&&fuehrerVorher.id===fuehrer.id&&minute>1){
       const eF=buendel.find(e=>e.u.id===fuehrer.id);
@@ -50250,7 +50269,7 @@ function hypot(...werte) {
     // der Wertungstabelle, Spalte Pkt).
     // WERTUNGSMODUS (28.11.): die Kopfzeile nennt den Modus wie der Banner (buehneEinheitLabel()).
     document.getElementById("klsuffix").textContent=(typeof fechtIsoAktiv==="function"&&fechtIsoAktiv()&&!wmAnders(buehneDisc))?(done?"Gefechte gewonnen":"Gefechte vorn"):parHud?ghWertungWort():(buehneDisc==="showcase"&&showcaseDoppelModusLabel())?showcaseDoppelModusLabel():wmAnders(buehneDisc)?buehneEinheitLabel(BB())
-      :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenMenuWahl.n:BB().duell?buehneEinheitBasis(BB()):"Punkte");
+      :wmMarke(buehneDisc,BB().gauntlet?"Verbliebene":BB().wettessen?wettessenEinheitName():BB().duell?buehneEinheitBasis(BB()):"Punkte");
     // GENERALISIERT (22.09.): `u.runden.length` statt der festen `BB().rundenN` -- fuer jede
     // Nicht-Gauntlet-Disziplin ist das bit-identisch (`baueHebenDuelle()`/der generische
     // Auftritt-/Duell-Block bauen IMMER exakt `art.rundenN` Runden je Teilnehmer, s. dortige
@@ -50359,7 +50378,7 @@ function hypot(...werte) {
       // Skala wie Tafel und Bauchbinde) statt in Punkten -- vorher stand "218 : 260 Punkte" ueber
       // einer Leinwand voller "Austern", und der Teamstand in Austern stand nirgends.
       const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
-      document.getElementById("score").textContent=wettessenWuerstchenText(wettessenWuerstchen(summe(0)))+" : "+wettessenWuerstchenText(wettessenWuerstchen(summe(1)));
+      document.getElementById("score").textContent=wettessenTeamTexte(summe(0),summe(1)).join(" : ");
     } else {
       // SHOWCASE DOPPELBUEHNE (S2): der Kopf zeigt die Publikum-Gunst (showcaseSeitenSumme, dieselbe Zahl wie Zwischenstand, Endstand und Buchung), sonst die Summe der Acts.
       const summe=(s)=>BB().showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);
@@ -52418,8 +52437,17 @@ function hypot(...werte) {
   // Modulweiter Default, bevor das erste bauBuehne() gelaufen ist (5.3-Vertrag wie
   // u.vizX==null) -- derselbe Wert, den jedes Spiel VOR W-F2 immer zeigte.
   let wettessenMenuWahl=WETTESSEN_MENU[0];
-  function wettessenWuerstchen(summe){ return Math.round((summe/wettessenMenuWahl.skala)*2)/2; }
+  // Im Iso-Bild ohne Gerichte-Karte ganze Zahlen (30.12., "788,5 Stück" las sich falsch), sonst halbe wie bisher. Nur Anzeige.
+  function wettessenWuerstchen(summe){ const w=summe/wettessenMenuWahl.skala; return wettessenIsoAktiv()&&!weGerAn()?Math.round(w):Math.round(w*2)/2; }
+  // Die beiden Teamstaende als Text: runden beide auf dieselbe Zahl, obwohl einer vorn liegt, zeigt eine Nachkommastelle wer.
+  function wettessenTeamTexte(a,b){
+    const x=wettessenWuerstchen(a), y=wettessenWuerstchen(b);
+    if(x===y&&a!==b&&wettessenIsoAktiv()&&!weGerAn())return [a,b].map(v=>(v/wettessenMenuWahl.skala).toFixed(1).replace(".",","));
+    return [wettessenWuerstchenText(x),wettessenWuerstchenText(y)];
+  }
   function wettessenWuerstchenText(w){ return Number.isInteger(w)?String(w):w.toFixed(1).replace(".",","); }
+  // Name der Zaehl-Einheit im Bild (30.12.): in der Iso-Halle wechselt das Gericht je Gang (45-16), gezaehlt wird darum "Stück".
+  const wettessenEinheitName=()=>(wettessenIsoAktiv()&&!weGerAn())?"Stück":wettessenMenuWahl.n;
   // ANZEIGE-SUMME (W-B1, Broadcast-Optik Buehne-Auftritt 27.09.): `u.summe` springt bei
   // Wettessen einmal je Minute um den GANZEN Minutenwert (buehneGruppenGroesse enthuellt
   // die ganze Gruppe auf einmal, s. Kommentar bei stepBuehne()). Diese Funktion zaehlt die
@@ -52491,9 +52519,9 @@ function hypot(...werte) {
   // TEAMSTAND IM BUG (Zone A): die Seitensumme in der Einheit des Tages, dieselbe geglaettete
   // Quelle wie #score (wettessenAnzeigeSumme()). Reiner Text fuer aktualisiereBbug().
   function wettessenBugStandHtml(seite){
-    const s=TEILNEHMER.filter(u=>u.side===seite).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
+    const s=[0,1].map(x=>TEILNEHMER.filter(u=>u.side===x).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0));
     const einheit=wettessenIsoAktiv()?"<img src=\""+ENGINE_BILD_BASIS+"../sprites/arena/wettessen_teller_normal.png\" alt=\""+wettessenMenuWahl.n+"\" style=\"height:0.8em;vertical-align:-0.05em;image-rendering:pixelated\">":wettessenMenuWahl.einheit;   // 22.12.: Iso zeigt ein Teller-Symbol statt "Au"
-    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+einheit+"</span>";
+    return "<span class=\"bbugstand\">"+wettessenTeamTexte(s[0],s[1])[seite]+" "+einheit+"</span>";
   }
 
   // SITZPLAETZE (S1): EINE Quelle statt zweier Literale -- die Figuren-/Wendetafel-/
@@ -52633,9 +52661,9 @@ function hypot(...werte) {
       txt="MAUER"; farbe="#b4322a"; skala=1+0.35*Math.max(0,1-seitMauer/0.35);
     } else if(rAkt&&rAkt.ereignis===art.failWort&&!done){
       txt="PAUSE"; farbe="#6b6f7a";
-    } else if(u.haltung==="sprint"&&u.aktuell<WETTESSEN_SPRINT_MINUTEN&&!done){
+    } else if(u.haltung==="sprint"&&bnLokal(art,u.aktuell)<WETTESSEN_SPRINT_MINUTEN&&!done){
       txt="SPRINT"; farbe="#1f7a4a";
-    } else if(u.haltung==="schlussspurt"&&u.aktuell+1>=WETTESSEN_SCHLUSS_AB_MINUTE&&!done){
+    } else if(u.haltung==="schlussspurt"&&bnLokal(art,u.aktuell)+1>=WETTESSEN_SCHLUSS_AB_MINUTE&&!done){
       txt="SCHLUSSSPURT"; farbe="#b8780f";
     }
     if(!txt)return;
@@ -52837,7 +52865,7 @@ function hypot(...werte) {
       ctx.font="700 12px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle=c;
       ctx.fillText(u.n.length>18?u.n.slice(0,17)+"…":u.n,tx,mitteY-5);
       ctx.font="400 9.5px 'RaniraSeason',Georgia,'Times New Roman',serif";ctx.fillStyle="#dfe6ef";
-      ctx.fillText(wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)))+" "+wettessenMenuWahl.n,tx,mitteY+9);
+      ctx.fillText(wettessenWuerstchenText(wettessenWuerstchen(wettessenAnzeigeSumme(u)))+" "+wettessenEinheitName(),tx,mitteY+9);
     };
     zeile(erster,true); zeile(zweiter,false);
 
@@ -52911,7 +52939,7 @@ function hypot(...werte) {
   // WELT in Metern: die Tafel laeuft laengs x (im Bild von links oben nach rechts unten), Heim sitzt hinten (y<0), Gast vorn
   // (y>0), jedes Paar direkt gegenueber. In der Mitte das Band.
   const WI=Object.freeze({ABSTAND:1.55,RAND:0.75,HALB:0.72,SITZ:1.2,HOCH:0.6,HOCKER:0.3,WAND:1.5,WAND_Y:-4.4,WAND_X:3.4,
-    BILD:Object.freeze({x0:236,x1:1004,y0:8,y1:418}),TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
+    BILD:Object.freeze({x0:236,x1:1004,y0:54,y1:418}),LINKS:105,TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36,TELLER_Y:0.54});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
   const WI_SPEICHER="wettessenAnsicht";
   let wiAn=(()=>{ try{
       const q=(typeof location!=="undefined"&&location.search)?new URLSearchParams(location.search).get(WI_SPEICHER):null;
@@ -52922,9 +52950,10 @@ function hypot(...werte) {
   const wiSt={bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,bake:null,schluessel:"",mass:new WeakMap(),sicht:new WeakMap(),flaeche:null};
   const WI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/tdm/stein_oben.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_jubel_a.png",
+    pub_a:"../sprites/arena/publikum/tafel/bank_sitz.png", pub_ja:"../sprites/arena/publikum/tafel/bank_jubel.png",
     fackel:"../sprites/arena/fackel.png", eimer:"../sprites/arena/wettessen/wettessen-eimer.png", flaschen:"../sprites/arena/wettessen/wettessen-flaschen.png",
-    wimpel:"../sprites/arena/wettessen/wettessen-wimpelkette.png", schild:"../sprites/arena/wettessen/menueschild.png"});
+    wimpel:"../sprites/arena/wettessen/wettessen-wimpelkette.png", schild:"../sprites/arena/wettessen/menueschild.png",
+    ...Object.fromEntries(["wurst","wings","pfannkuchen","chili","austern","ramen","pudding"].flatMap(n=>[0,1,2,3].map(i=>[n+i,"../sprites/arena/wettessen/stufen/"+n+"-"+i+".png"])))});
   function wiBilderStart(){
     if(wiSt.gestartet)return; wiSt.gestartet=true;
     for(const n of Object.keys(WI_BILDER)){
@@ -52942,14 +52971,14 @@ function hypot(...werte) {
     // Breite: aeusserste Sitze (+- SITZ quer), Hoehe: Kopf hinten bis Namensschild vorn.
     const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.75;
     const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-38)/hochT);
-    const ex=W/2, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
+    const ex=W/2-WI.LINKS, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
     return {paare,n,L,halbX,T,ex,ey,fig:T*0.0178};
   }
   const wiP=(k,x,y,z)=>[k.ex+k.T*0.5*(x-y), k.ey+k.T*0.25*(x+y)-(z||0)*k.T];
   const wiSitzX=(k,i)=>i*WI.ABSTAND-k.halbX;
 
   // ---------------- Gebackene Halle: Boden, Teppich, zwei Waende, Publikum ----------------
-  function wiBacken(k,farben){
+  function wiBacken(k,farben,jubelt){
     const f=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
     const c=document.createElement("canvas"); c.width=Math.round(W*f); c.height=Math.round(H*f);
     const g=c.getContext("2d"); g.imageSmoothingEnabled=false; g.setTransform(f,0,0,f,0,0);
@@ -52992,7 +53021,16 @@ function hypot(...werte) {
     const wim=wiBild("wimpel");
     if(wim)for(let x=wx+2.2;x<wx+14;x+=3.6){ const p=pt(x,wy,1.42), w=T*1.5; g.drawImage(wim,p[0]-w/2,p[1]-w*0.06,w,w*wim.naturalHeight/wim.naturalWidth); }
     // Publikum hinter einem Gelaender vor den Waenden
-    const reihe=(punkt,von,bis,schritt,saat)=>{ g.save(); g.globalAlpha=0.7; for(let s=von,i=0;s<bis;s+=schritt,i++){ const im=wiBild("pub_a"); if(!im)break; const p=punkt(s+kernHash(i,saat,7)*0.4), w=T*1.0, h=w*im.naturalHeight/im.naturalWidth; g.drawImage(im,p[0]-w/2,p[1]-h,w,h); } g.restore(); };
+    // Jede Gruppe aus der Fan-Mischung, abwechselnd a/b; bei einem echten Punkt (leerer Teller) stehen sie auf und jubeln. Jede
+    // dritte Gruppe haelt eine Fahne in der Vereinsfarbe ihrer Seite.
+    const reihe=(punkt,von,bis,schritt,saat)=>{ for(let s=von,i=0;s<bis;s+=schritt,i++){
+      const im=publikumBank(wiBild(jubelt&&kernHash(i,saat,11)<0.75?"pub_ja":"pub_a"),i*3+saat*5); if(!im)continue;
+      const p=punkt(s+kernHash(i,saat,7)*0.4), w=T*1.25, h=w*im.naturalHeight/im.naturalWidth;
+      if((i+saat)%3===0){ const fx=p[0]+w*0.3, fy=p[1]-h*0.55, o=fy-T*0.6;
+        g.strokeStyle="#2a190f"; g.lineWidth=Math.max(1.5,T*0.03); g.beginPath(); g.moveTo(fx,fy); g.lineTo(fx,o); g.stroke();
+        g.fillStyle=farben[saat===1?0:1]; g.beginPath(); g.moveTo(fx,o); g.lineTo(fx+T*0.34,o+T*0.09); g.lineTo(fx,o+T*0.2); g.closePath(); g.fill(); }
+      g.save(); g.globalAlpha=0.88; g.drawImage(im,p[0]-w/2,p[1]-h-(jubelt?T*0.04:0),w,h); g.restore();
+    } };
     reihe((s)=>pt(s,wy+0.55,0.06),wx+1.6,wx+16,2.3,1);
     reihe((s)=>pt(wx+0.55,s,0.06),wy+2.0,wy+11,2.3,2);
     const zaun=(a,b)=>{ const len=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(2,Math.round(len/1.3));
@@ -53077,19 +53115,33 @@ function hypot(...werte) {
     const scheitel=[boden[0]+(wh?wh.dx:0)+hx*Math.cos(a)-hy*sy*Math.sin(a), sitz[1]+(wh?wh.dy:0)+hx*Math.sin(a)+hy*sy*Math.cos(a)];
     return {x:boden[0],kopf:fussY-hoch,boden:boden[1],scheitel};
   }
-  // Der Teller im Griff: erst vom Band an die Tischkante, dann hoch zum Mund, dann weg (gegessen).
-  function wiGriffTeller(k,x,vorn,akt){
-    const t=akt.griff; if(t==null||t>0.75)return;
-    const seite=vorn?1:-1;
-    if(t<0.35){ wiTeller(k,x+0.1,seite*0.55*(t/0.35),WI.HOCH+0.05); return; }
-    const q=(t-0.35)/0.4;
-    wiTeller(k,x+0.1+0.22*q,seite*(0.55+0.4*q),WI.HOCH+0.05+0.2*Math.sin(q*Math.PI/2),1-0.35*q);
+  // WAS AUF DEM TELLER LIEGT (30.12., nur Anzeige, nur ohne Gerichte-Karte): je Gang ein Gericht (Vorspeise Ramen, Hauptgang das
+  // Gericht des Tages, Nachtisch Pudding), in vier Stufen. Die Stufe kommt aus derselben Zahl wie der Stapel leerer Teller
+  // (wettessenAnzeigeSumme): ein Teller je WI.PUNKTE_JE_TELLER, je Viertel davon eine Stufe weniger, dann kommt der naechste.
+  const WI_GERICHT=Object.freeze({"Würstchen":"wurst", "Wings":"wings", "Pfannkuchen":"pfannkuchen", "Chili":"chili", "Austern":"austern"});
+  function wiGericht(art){
+    const g=bnBloecke(art)>1?wettessenGangLokal(art).gang:1;
+    if(g===0)return {id:"ramen", n:"Ramen"};
+    if(g===2)return {id:"pudding", n:"Pudding"};
+    return {id:WI_GERICHT[wettessenMenuWahl.n]||"wurst", n:wettessenMenuWahl.n};
   }
-  // Stapel leerer Teller: waechst mit der gerechneten Summe (ein Teller je 36 Punkte).
+  const wiStufe=(u)=>Math.min(3,Math.floor((wettessenAnzeigeSumme(u)%WI.PUNKTE_JE_TELLER)/WI.PUNKTE_JE_TELLER*4));
+  // Der Teller im Griff: ein Happen wandert vom Platz zum Mund (hoechstens vier sichtbare Griffe je Minute, wiAktion).
+  function wiGriffTeller(k,x,vorn,akt,gericht){
+    const t=akt.griff; if(t==null||t<0.2||t>0.8)return;
+    const im=wiBild(gericht.id+"0"); if(!im)return;
+    const seite=vorn?1:-1, q=(t-0.2)/0.6, p=wiP(k,x,seite*(WI.TELLER_Y+0.4*q),WI.HOCH+0.05+0.45*Math.sin(q*Math.PI/2));
+    const w=k.T*0.2*(1-0.25*q), sw=im.naturalWidth*0.45, sh=im.naturalHeight*0.4;
+    ctx.save(); ctx.imageSmoothingEnabled=false;
+    ctx.beginPath(); ctx.ellipse(p[0],p[1],w*0.55,w*0.4,0,0,6.2832); ctx.clip();
+    ctx.drawImage(im,(im.naturalWidth-sw)/2,im.naturalHeight*0.3,sw,sh,p[0]-w/2,p[1]-w*0.4,w,w*sh/sw); ctx.restore();
+  }
+  // Stapel leerer Teller: waechst mit der gerechneten Summe, bleibt aber niedrig (30.12.: hohe weisse Tuerme verdeckten das
+  // Essen) -- ein Ring je fuenfzehn geleerte Teller, hoechstens drei; die genaue Zahl steht auf dem Schild.
   function wiStapel(k,x,y,u){
-    const n=Math.round(wettessenAnzeigeSumme(u)/WI.PUNKTE_JE_TELLER); if(n<1)return;
-    const r=k.T*0.11, schritt=Math.min(0.03,0.5/n)*k.T, q=wiP(k,x,y,WI.HOCH);
-    ctx.fillStyle="#f4efe3"; ctx.strokeStyle="#8f8468"; ctx.lineWidth=0.8;
+    const leer=Math.floor(wettessenAnzeigeSumme(u)/WI.PUNKTE_JE_TELLER); if(leer<1)return;
+    const n=Math.min(3,Math.ceil(leer/15)), r=k.T*0.09, schritt=0.028*k.T, q=wiP(k,x,y,WI.HOCH);
+    ctx.fillStyle="#d9d2c0"; ctx.strokeStyle="#7d735c"; ctx.lineWidth=0.8;
     for(let i=0;i<n;i++){ ctx.beginPath(); ctx.ellipse(q[0],q[1]-i*schritt,r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke(); }
   }
 
@@ -53111,15 +53163,12 @@ function hypot(...werte) {
     for(const y of [-b,b]){ const a=p(x0,y), c=p(x1,y); ctx.strokeStyle="#c9a35a"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); }
     for(const x of [x0,x1]){ const q=p(x,0); ctx.fillStyle="#59606c"; ctx.strokeStyle="#12141a"; ctx.lineWidth=1.4; ctx.beginPath(); ctx.ellipse(q[0],q[1],k.T*0.14,k.T*0.1,0.46,0,6.2832); ctx.fill(); ctx.stroke(); }
   }
-  // Teller mit dem Gericht des Tages (Pfannkuchen haben ein Bild, sonst gezeichneter Platzhalter).
-  function wiTeller(k,x,y,z,gross){
-    const q=wiP(k,x,y,z), r=k.T*0.17*(gross||1);
-    ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+1.5,r,r*0.52,0,0,6.2832); ctx.fill();
-    const bild=(wettessenMenuWahl.n==="Pfannkuchen"&&aDa("wettessen_teller_normal"))?aBild.wettessen_teller_normal:null;
-    if(bild){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(bild,q[0]-r*1.15,q[1]-r*1.05,r*2.3,r*1.44); ctx.restore(); return; }
-    ctx.fillStyle="#f4efe3"; ctx.strokeStyle="#9a8f78"; ctx.lineWidth=1; ctx.beginPath(); ctx.ellipse(q[0],q[1],r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke();
-    ctx.fillStyle=wettessenMenuWahl.servFarbe; ctx.strokeStyle="rgba(0,0,0,.4)";
-    for(const [dx,dy] of [[-0.32,0.02],[0.3,0.06],[0,-0.14],[0.02,0.16]]){ ctx.beginPath(); ctx.ellipse(q[0]+dx*r,q[1]+dy*r-r*0.1,r*0.3,r*0.17,0,0,6.2832); ctx.fill(); ctx.stroke(); }
+  // Ein Teller (oder Napf) mit dem Gericht in Stufe `stufe`, Mitte des Tellers an (x, y, z).
+  function wiTeller(k,x,y,z,gericht,stufe,breit){
+    const im=wiBild(gericht.id+(stufe||0)); if(!im)return;
+    const q=wiP(k,x,y,z), w=k.T*(breit||0.48), h=w*im.naturalHeight/im.naturalWidth;
+    ctx.fillStyle="rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(q[0],q[1]+1.5,w*0.46,w*0.2,0,0,6.2832); ctx.fill();
+    ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(im,q[0]-w/2,q[1]-h*0.74,w,h); ctx.restore();
   }
   function wiBildAmBoden(k,name,x,y,hoch,z){
     const im=wiBild(name); if(!im)return null; const q=wiP(k,x,y,z||0), h=hoch*k.T, w=h*im.naturalWidth/im.naturalHeight;
@@ -53157,13 +53206,16 @@ function hypot(...werte) {
     const farben=[css("--home"),css("--away")];
     const f=(typeof cvScharf!=="undefined"&&cvScharf&&cvScharf.faktor)?cvScharf.faktor():1;
     const schluessel=[k.n,farben.join(),wiSt.fertig,f.toFixed(3)].join("|");
-    if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben); wiSt.schluessel=schluessel; }
+    if(!wiSt.bake||wiSt.schluessel!==schluessel){ wiSt.bake=wiBacken(k,farben,false); wiSt.bakeJubel=null; wiSt.schluessel=schluessel; }
     const B=weDsBild(k,art);   // Stoeren, Klauen, Duell (46-18); null ohne Dirty-Sport-Regel
     if(cv.dataset&&weGbAktiv())cv.dataset.einblenderMax="2";   // die App zeigt "On Fire" hoechstens zweimal
     ctx.save(); weDsKameraAn(B);
     const nah=(weGbAktiv()&&(!B||(!B.steht.size&&B.zoom<=1.001)))?weGbKamera(k):null;
     if(nah){ ctx.translate(W/2,H/2); ctx.scale(nah.zoom,nah.zoom); ctx.translate(-nah.fx,-nah.fy); }
-    ctx.drawImage(wiSt.bake,0,0,W,H);
+    // Jubel nur bei einem echten Ereignis: ein Teller ist leer (Gerichte) bzw. ein grosser Happen sitzt (crit).
+    const jubelt=!done&&floats.some(fl=>fl._teilnehmer!=null&&fl.life>0.35&&(fl.crit||weGbAktiv()));
+    if(jubelt&&!wiSt.bakeJubel)wiSt.bakeJubel=wiBacken(k,farben,true);
+    ctx.drawImage(jubelt?wiSt.bakeJubel:wiSt.bake,0,0,W,H);
     const rang=[...TEILNEHMER].sort((a,b)=>wettessenAnzeigeSumme(b)-wettessenAnzeigeSumme(a));
     const vorn1=(rang[0]&&wettessenAnzeigeSumme(rang[0])>0)?rang[0]:null;
     const schilder=[];
@@ -53194,10 +53246,11 @@ function hypot(...werte) {
     wiBand(k);
     // Das Band laeuft: die Teller wandern mit der Buehnenzeit nach rechts unten.
     const weg=k.L-0.5, versatz=((done?0:buehneT)*0.35)%weg;
-    for(let j=0;!ger&&j<Math.max(2,Math.round(weg/1.05));j++){ const x=-weg/2+((j*1.05+versatz)%weg); wiTeller(k,x,0,WI.HOCH+0.03); }
+    const gericht=wiGericht(art);
+    for(let j=0;!ger&&j<Math.floor(weg/2.4);j++){ const x=-weg/2+((j*2.4+versatz)%weg); wiTeller(k,x,0,WI.HOCH+0.03,gericht,0,0.3); }
     for(const x of ger?[]:[-k.L/2+0.22,k.L/2-0.22])wiBildAmBoden(k,"flaschen",x,0.42,0.34,WI.HOCH);
-    k.paare.forEach((p,i)=>{ if(!ger&&p.heim){ wiStapel(k,wiSitzX(k,i)-0.42,-0.5,p.heim); wiGriffTeller(k,wiSitzX(k,i),false,akte[i].heim); } });
-    k.paare.forEach((p,i)=>{ if(!ger&&p.gast){ wiStapel(k,wiSitzX(k,i)+0.45,0.5,p.gast); wiGriffTeller(k,wiSitzX(k,i),true,akte[i].gast); } });
+    k.paare.forEach((p,i)=>{ if(!ger&&p.heim){ wiStapel(k,wiSitzX(k,i)-0.6,-0.5,p.heim); wiTeller(k,wiSitzX(k,i),-WI.TELLER_Y,WI.HOCH,gericht,wiStufe(p.heim)); wiGriffTeller(k,wiSitzX(k,i),false,akte[i].heim,gericht); } });
+    k.paare.forEach((p,i)=>{ if(!ger&&p.gast){ wiStapel(k,wiSitzX(k,i)+0.6,0.5,p.gast); wiTeller(k,wiSitzX(k,i),WI.TELLER_Y,WI.HOCH,gericht,wiStufe(p.gast)); wiGriffTeller(k,wiSitzX(k,i),true,akte[i].gast,gericht); } });
     if(ger){ weGbTisch(k,false); weGbTisch(k,true); }
     weDsStehende(k,B,0,WI.SITZ,farben);
     k.paare.forEach((p,i)=>esser(p,i,true));
@@ -53205,7 +53258,7 @@ function hypot(...werte) {
     // Menueschild mit dem Gericht des Tages am Tischende
     const sb=wiBildAmBoden(k,"schild",k.L/2+0.9,-0.3,0.95);
     if(sb){ ctx.fillStyle="#f4efe3"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="700 9px 'RaniraSeason',Georgia,serif"; ctx.fillText("HEUTE",sb.x,sb.y-sb.h*0.70);
-      ctx.font="800 10px 'RaniraSeason',Georgia,serif"; ctx.fillText(ger?WETTESSEN_GANG_NAMEN[wettessenGangLokal(art).gang]:wettessenMenuWahl.n,sb.x,sb.y-sb.h*0.54,sb.w*0.6); }
+      ctx.font="800 10px 'RaniraSeason',Georgia,serif"; ctx.fillText(ger?WETTESSEN_GANG_NAMEN[wettessenGangLokal(art).gang]:gericht.n,sb.x,sb.y-sb.h*0.54,sb.w*0.6); }
     // Namen und Staende zuletzt, damit nichts sie verdeckt. Magen-Pegel und Stempel (MAUER, PAUSE, SPRINT) sind die
     // vorhandenen Bausteine aus 45-15, nur an den Sitzplatz gesetzt.
     for(const s of schilder){
@@ -56092,7 +56145,7 @@ function hypot(...werte) {
     const x=b.x+(a.x-b.x)*weg, y=sb*0.42+(a.y*0.75-sb*0.42)*weg;
     const st=weGbAktiv()?weGbStand(c.b):null;
     if(st&&st.g){ const p=wiP(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7), q0=wiP(k,x,y,WI.HOCH); ctx.save(); ctx.translate(p[0]-q0[0],p[1]-q0[1]); weGbGericht(k,st.g,x,y,st.rest||1,1); ctx.restore(); }
-    else wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),2);
+    else wiTeller(k,x,y,WI.HOCH+0.15+Math.sin(weg*Math.PI)*0.7+(c.gelungen?0.35*weg:0),wiGericht(BB()),0,0.7);
   }
   // Schilder, Duell-Tafel, Rufe: in Bildschirm-Koordinaten (nach der Kamera).
   function weDsOben(k,B,farben){
@@ -56554,7 +56607,7 @@ function hypot(...werte) {
   const scDoppel=()=>typeof showcaseDoppelAktiv==="function"&&showcaseDoppelAktiv();
   const SC_DATEIEN=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png",
-    pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_sa:"../sprites/arena/publikum/himmel/bank_sitz.png", pub_sb:"../sprites/arena/publikum/himmel/bank_sitz.png", pub_ja:"../sprites/arena/publikum/himmel/bank_jubel.png", pub_jb:"../sprites/arena/publikum/himmel/bank_jubel.png",
     fans:"../sprites/welten/zf-requisiten/wuestenpfad/zuschauer.png", zus_a:"../sprites/welten/hoelle/zuschauer_a.png", zus_b:"../sprites/welten/hoelle/zuschauer_b.png",
     fackel:"../sprites/arena/fackel.png", ziel:"../sprites/arena/showcase/showcase-zielscheibe.png", fels:"../sprites/arena/showcase/showcase-felsbrocken.png",
     sandsack:"../sprites/arena/showcase/showcase-sandsack.png", tomate:"../sprites/arena/showcase/showcase-tomate.png", unterhose:"../sprites/arena/showcase/showcase-unterhose.png"});
@@ -57061,7 +57114,7 @@ function hypot(...werte) {
         const wipp=Math.max(0,Math.sin(buehneT*(3.4+jit*2.6)+ix*2.1))*(hj?T*0.2:hb?T*0.1:T*0.025)+(hj||hb?T*0.07:0);
         const zapp=hb?Math.sin(buehneT*28+ix*3+row)*T*0.05:0;
         liste.push({key:x+yy,zeichne:()=>{
-          const im=scDunkel(name,f); if(!im)return;
+          const im=publikumBank(scDunkel(name,f),ix*3+row*5); if(!im)return;
           const b=scP(kr,x,yy,row*0.06), w=T*1.0*(im.width/64), h=im.height*w/im.width;
           ctx.drawImage(im,b[0]-w/2+zapp,b[1]-h-wipp,w,h);
         }});
@@ -57734,7 +57787,7 @@ function hypot(...werte) {
   const FI_BILDER=Object.freeze({
     lava:"../sprites/welten/hoellenschlund-iso/boden.png", klippe:"../sprites/welten/hoellenschlund-iso/w_klippe.png", stein:"../sprites/arena/tdm/stein_oben.png",
     pflaster:"../sprites/arena/boden_pflaster.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
-    pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_sa:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_sb:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_ja:"../sprites/arena/publikum/hoelle/bank_jubel.png", pub_jb:"../sprites/arena/publikum/hoelle/bank_jubel.png",
     fackel:"../sprites/arena/fackel.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", statue:"../sprites/welten/hoelle/daemonenstatue.png",
     fall:"../sprites/welten/hoelle/lavafall.png", licht:"../sprites/arena/tdm/fx_respawn_licht.png"});
   function fiBilderStart(){
@@ -58328,7 +58381,7 @@ function hypot(...werte) {
     for(let reihe=0;reihe<2;reihe++)for(let x=-10.9+reihe*0.9,i=0;x<40;x+=1.85,i++){
       if(x>13.4&&x<16.8&&reihe===0)continue;
       const seite=x<15?0:1, jub=jubelSeite===seite, v=kernHash(i,reihe,11)<0.5;
-      const im=fiBild(jub?(v?"pub_ja":"pub_jb"):(v?"pub_sa":"pub_sb")); if(!im)continue;
+      const im=publikumBank(fiBild(jub?(v?"pub_ja":"pub_jb"):(v?"pub_sa":"pub_sb")),i*3+reihe*5); if(!im)continue;
       const q=fiP(kr,x,1.7+reihe*1.15,0), w=kr.T*1.25, h=w*im.naturalHeight/im.naturalWidth, hops=jub?Math.abs(Math.sin(jetztMs()/130+i))*kr.T*0.14:0;
       ctx.drawImage(im,q[0]-w/2,q[1]-h-hops,w,h);
     }
@@ -58694,7 +58747,7 @@ function hypot(...werte) {
   const bikX=(a)=>BIK.CX+BIK.T*a, bikY=(b)=>BIK.CY+BIK.T*0.5*b;
   const BIK_BILDER=Object.freeze({
     boden:"../sprites/welten/hoellenschlund-iso/boden.png", stein:"../sprites/arena/tdm/stein_oben.png", fackel:"../sprites/arena/fackel.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png",
+    pub_a:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_b:"../sprites/arena/publikum/hoelle/bank_sitz.png",
     pfahl:"../sprites/arena/breaking/breaking-pfahl.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png",
     statue:"../sprites/welten/hoelle/daemonenstatue.png", knochen:"../sprites/welten/hoelle/knochenhaufen.png"});
   const BIK_RING=["bock","eimer","glutbecken","jungfrau","kaefig","ketten","stachelstuhl","streckbank"];
@@ -58757,7 +58810,7 @@ function hypot(...werte) {
       g.strokeStyle="rgba(0,0,0,.55)"; g.lineWidth=4; g.beginPath(); g.moveTo(x0,y0+1); g.lineTo(ex,ey+1); g.stroke();
       // Publikum auf der Galerie
       for(let i=0;i<8;i++){
-        const u=1.5+i*0.98, p=bikBild(kernHash(i,s+3,41)<0.5?"pub_a":"pub_b"); if(!p)continue;
+        const u=1.5+i*0.98, p=publikumBank(bikBild("pub_a"),i*3+(s>0?5:0)); if(!p)continue;
         const x=x0+s*u*T, y=y0+u*T*0.5-WH-2; if(y>H||x<-50||x>W+50)continue;
         g.globalAlpha=0.82; g.drawImage(p,x-34,y-40,68,40); g.globalAlpha=1;
       }
@@ -59286,7 +59339,7 @@ function hypot(...werte) {
   let tiWunsch=null;                                  // Sonde/QA: "iso" | "alt" | null (= Schalter aus Adresse bzw. localStorage)
   const tiSt={rgLauf:false,rg:null,pn:-1,liste:null,listeQ:null,listeN:-1,bake:null,bakeSchluessel:"",bilder:Object.create(null),gestartet:false,hand:new WeakMap(),mass:null,massG:null,kam:null,letzteT:null,scharf:null,pausenZ:-1};
   const TI_BILDER=Object.freeze({
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_a:"../sprites/arena/publikum/wald/bank_sitz.png", pub_b:"../sprites/arena/publikum/wald/bank_sitz.png", pub_ja:"../sprites/arena/publikum/wald/bank_jubel.png", pub_jb:"../sprites/arena/publikum/wald/bank_jubel.png",
     schlaeger:"../sprites/arena/handgeraete/geraet-tennisschlaeger.png", staub:"../sprites/arena/fx_bodenstaub.png",
     schiri:"../sprites/figuren/__schiri/south-west.png", pfiff:"../sprites/figuren/__schiri/pfiff-south.png"});
   function tiBilderStart(){
@@ -59777,7 +59830,7 @@ function hypot(...werte) {
         tiPoly(g,[p0,p1,q1,q0],k%2?"#3a4255":"#434c62");
         const len=Math.hypot(bis[0]-von[0],bis[1]-von[1]), nx=(bis[0]-von[0])/len, ny=(bis[1]-von[1])/len;
         for(let s2=0.9,i=0;s2<len-0.5;s2+=1.75,i++){
-          const im=tiBild(kernHash(i,k,seite+17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+          const im=publikumBank(tiBild("pub_a"),i*3+k*5+(seite>0?7:0)); if(!im)continue;
           const q=tiP(kr,von[0]+nx*s2+raus[0]*(d+0.55),von[1]+ny*s2+raus[1]*(d+0.55),h);
           g.drawImage(im,q[0]-36,q[1]-34,72,42);
         }
@@ -60588,7 +60641,7 @@ function hypot(...werte) {
     zug:new Map(),blatt:new Map(),ende:new Map(),moment:null,welle:null,fokus:null,nah:null};   // nur Anzeige: wann welche Aktion zuerst gesehen wurde (buehneT)
   const SCI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png", uhr:"../sprites/arena/schach/schachuhr.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/orbital/bank_sitz.png", pub_b:"../sprites/arena/publikum/orbital/bank_sitz.png"});
   function sciBilderStart(){
     if(sciSt.gestartet)return; sciSt.gestartet=true;
     for(const n of Object.keys(SCI_BILDER)){
@@ -60676,7 +60729,7 @@ function hypot(...werte) {
     sciPoly(g,[P(x0,y0,0.16),P(x1,y0,0.16),P(x1,y0+1,0.16),P(x0+1,y0+1,0.16),P(x0+1,y1,0.16),P(x0,y1,0.16)],"#3b2c20","#8a6a3a",1.5);
     sciPoly(g,[P(x0+1,y0+1,0.16),P(x1,y0+1,0.16),P(x1,y0+1,0),P(x0+1,y0+1,0)],"#241a12");
     sciPoly(g,[P(x0+1,y0+1,0.16),P(x0+1,y1,0.16),P(x0+1,y1,0),P(x0+1,y0+1,0)],"#2e2117");
-    const sitz=(x,y,i)=>{ const im=sciBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im)return; const q=P(x,y,0.16); g.drawImage(im,q[0]-38,q[1]-38,76,45); };
+    const sitz=(x,y,i)=>{ const im=publikumBank(sciBild("pub_a"),i*3); if(!im)return; const q=P(x,y,0.16); g.drawImage(im,q[0]-38,q[1]-38,76,45); };
     let n=0;
     for(let x=x0+1.6;x<x1-0.8;x+=1.45){ sitz(x,y0+0.6,n++); }
     for(let y=y0+2.2;y<y1-0.8;y+=1.45){ sitz(x0+0.55,y,n++); }
@@ -61261,7 +61314,7 @@ function hypot(...werte) {
   const eisP=(k,gx,gy,z)=>[k.ex+k.T*(gx-gy)*0.5, k.ey+k.T*(gx+gy)*0.25-(z||0)*k.T/EIS.T0];
   function eisIsoBilderStart(){
     if(eisIsoSt.gestartet)return; eisIsoSt.gestartet=true;
-    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/tdm/publikum_sitz_a.png",pub_b:"../sprites/arena/tdm/publikum_sitz_b.png",jubel:"../sprites/arena/tdm/publikum_jubel_a.png",
+    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/publikum/frost/bank_sitz.png",pub_b:"../sprites/arena/publikum/frost/bank_sitz.png",jubel:"../sprites/arena/publikum/frost/bank_jubel.png",
       kiss:"../sprites/arena/eiskunst/kiss-and-cry.png",jury:"../sprites/arena/showcase/showcase-jurypult.png"};
     for(const n of Object.keys(q)){
       const im=engineBild(q[n]); eisIsoSt.bilder[n]=im;
@@ -61713,7 +61766,7 @@ function hypot(...werte) {
   // ---------------- Publikum, Kampfgericht, Kiss-and-Cry ----------------
   // Eine Gruppe (Bild mit mehreren Leuten) an einem Weltpunkt; gespiegelt je nach Platz, damit die Reihe nicht kachelt.
   function eisGruppe(k,gx,gy,z,i,r,jubel){
-    const zz=kernHash(i,r,41), im=eisBild(jubel?"jubel":zz<0.5?"pub_a":"pub_b"); if(!im)return;
+    const zz=kernHash(i,r,41), im=publikumBank(eisBild(jubel?"jubel":"pub_a"),i*3+r*5); if(!im)return;
     const p=eisP(k,gx,gy,z), s=0.82*k.T/EIS.T0, w=im.naturalWidth*s, h=im.naturalHeight*s;
     if(p[0]<-w||p[0]>W+w||p[1]<-4||p[1]>H+h)return;
     const sitz=Math.sin(buehneT*(3+zz*3)+i*2+r)>(jubel?0.2:0.95)?3*k.T/EIS.T0:0;
@@ -62087,7 +62140,7 @@ function hypot(...werte) {
     silo:"../sprites/arena/gewichtheben/heben-silo.png", sack:"../sprites/arena/gewichtheben/heben-sack.png",
     palette:"../sprites/arena/vielfalt/viel-sandsaecke.png", kisten:"../sprites/arena/vielfalt/viel-kisten.png", faesser:"../sprites/arena/vielfalt/viel-faesser.png",
     fackel:"../sprites/arena/vielfalt/viel-fackel.png", bank:"../sprites/arena/takeshi-iso/bank.png",
-    pub_a:"../sprites/arena/tdm/publikum_sitz_a.png", pub_b:"../sprites/arena/tdm/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/dschungel/bank_sitz.png", pub_b:"../sprites/arena/publikum/dschungel/bank_sitz.png"});
   function hbiBilderStart(){
     if(hbiSt.gestartet)return; hbiSt.gestartet=true;
     for(const n of Object.keys(HBI_BILDER)){
@@ -62194,7 +62247,7 @@ function hypot(...werte) {
   function hbiPublikum(dy){
     let n=0;
     for(const seite of [-1,1])for(const u of [118,172,228,290,540,590]){
-      const x=HBI.CX+seite*u, y=hbiWandY(x)+14, im=hbiBild(kernHash(n++,7,3)<0.5?"pub_a":"pub_b"); if(!im)continue;
+      const x=HBI.CX+seite*u, y=hbiWandY(x)+14, im=publikumBank(hbiBild("pub_a"),(n++)*3); if(!im)continue;
       ctx.drawImage(im,Math.round(x-32),Math.round(y-30+dy+((n%3)-1)),64,38);
     }
   }
@@ -62950,7 +63003,7 @@ function hypot(...werte) {
       else hbiStelle("fackel",q.x,q.y+6,0.95,false,0.86);
     }
     // Publikum vor der Wand, Lagergut an ihrem Fuss
-    for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=hbiBild(kernHash(i,7,3)<0.5?"pub_a":"pub_b"); if(!im||(i%9)===4)continue;
+    for(let i=0;i<34;i++){ const s=-9.6+i*0.58, q=seilP(s,WQ+0.45), im=publikumBank(hbiBild("pub_a"),i*3); if(!im||(i%9)===4)continue;
       ctx.drawImage(im,Math.round(q.x-30),Math.round(q.y-32+((i%3)-1)*2),58,35); }
   }
   // RAENGE UEBER DER MAUER: ansteigende Stufen mit denselben Zuschauerbildern, nach oben dunkler, darueber Nachthimmel.
@@ -62962,7 +63015,7 @@ function hypot(...werte) {
       hbiPoly(ctx,[[a.x,a.y-h0],[b.x,b.y-h0],[b.x,b.y-h0-STUFE],[a.x,a.y-h0-STUFE]],"rgb("+Math.round(20+38*hell)+","+Math.round(16+26*hell)+","+Math.round(24+22*hell)+")");
       ctx.globalAlpha=Math.max(0.18,hell*0.9);
       for(let i=0;i<64;i++){ const sM=-22+i*0.7+((r%2)*0.35), q=seilP(sM,WQ); if(kernHash(i,r+3,11)<0.14)continue;
-        const im=hbiBild(kernHash(i,r,17)<0.5?"pub_a":"pub_b"); if(!im)continue;
+        const im=publikumBank(hbiBild("pub_a"),i*3+r*5); if(!im)continue;
         const hop=Math.max(0,Math.sin(SEIL.t*3.5+i*1.3+r))*1.6;
         ctx.drawImage(im,Math.round(q.x-27),Math.round(q.y-h0-31-hop),54,33); }
       ctx.globalAlpha=1;
@@ -63020,7 +63073,7 @@ function hypot(...werte) {
   // Publikum vorn: Reihe vor der Bahn, weit genug unter dem Seil, damit niemand verdeckt wird.
   function seilbPublikumVorn(f){
     const laut=f.ph==="ende";
-    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=hbiBild(kernHash(i,13,9)<0.5?"pub_a":"pub_b"); if(!im||(i%7)===3)continue;
+    for(let i=0;i<30;i++){ const sM=-8.4+i*0.58, q=seilP(sM,3.55), im=publikumBank(hbiBild("pub_a"),i*3+2); if(!im||(i%7)===3)continue;
       const hop=Math.max(0,Math.sin(SEIL.t*(laut?11:4)+i*1.7))*(laut?7:2);
       ctx.drawImage(im,Math.round(q.x-33),Math.round(q.y-30-hop+((i%3)-1)*3),66,40); }
   }
@@ -73486,7 +73539,7 @@ function hypot(...werte) {
     saeule_h0:"saeule_heil_a.png", saeule_h1:"saeule_heil_b.png", saeule_b0:"saeule_bruch_a.png", saeule_b1:"saeule_bruch_b.png",
     barri0:"barrikade_a.png", barri1:"barrikade_b.png", kabine:"kabine.png",
     tor_heim_zu:"tor_heim_zu.png", tor_heim_offen:"tor_heim_offen.png", tor_gast_zu:"tor_gast_zu.png", tor_gast_offen:"tor_gast_offen.png",
-    pub_j0:"publikum_jubel_a.png", pub_j1:"publikum_jubel_b.png", pub_s0:"publikum_sitz_a.png", pub_s1:"publikum_sitz_b.png",
+    pub_j0:"../publikum/moor/bank_jubel.png", pub_j1:"../publikum/moor/bank_jubel.png", pub_s0:"../publikum/moor/bank_sitz.png", pub_s1:"../publikum/moor/bank_sitz.png",
     fx_zauberkreis:"fx_zauberkreis.png", fx_heilstrahl:"fx_heilstrahl.png", fx_heilpuls:"fx_heilpuls.png", fx_schutzbogen:"fx_schutzbogen.png",
     fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png",
     // Thema frost (15.12.): nur Boden und Props sind neu (PixelLab, Unterordner eis/); Mauer, Tore, Kabine, Publikum, Effekte sind die der Sand-Arena
@@ -73687,7 +73740,7 @@ function hypot(...werte) {
         if(z>0.74-0.07*k)continue;                                  // Luecken, nach hinten mehr (nicht jeder Platz ist besetzt)
         const sel=z<0.20?0:z<0.34?1:z<0.55?2:3, name=pubName[sel];
         const dunkel=fern?Math.min(0.62,0.10+0.11*k):Math.min(0.80,0.50+0.07*k);   // hinten und aussen dunkler (Tiefe), vorn Rueckenansicht
-        const base=tdmBDunkel(name,dunkel);
+        const base=publikumBank(tdmBDunkel(name,dunkel),q*3+k*5+i*7);
         if(!base)continue;
         const sp=P(gx,gy,h), w=base.width, hh=base.height;
         const spiegel=tdmBHash(i,q,k+5)<0.5, sk=TDM_B_PUBLIKUM_MASS;
@@ -75014,7 +75067,7 @@ function hypot(...werte) {
   const MDI_WAND=34;                                  // Hoehe der hinteren Mauer
 
   const MDI_DATEIEN=Object.freeze({dreck:"tdm/boden_dreck_dunkel.png",sand:"tdm/boden_sand_ocker.png",mauer:"tdm/mauer_front.png",stein:"tdm/stein_oben.png",
-    pub1:"tdm/publikum_sitz_a.png",pub2:"tdm/publikum_sitz_b.png",pub3:"tdm/publikum_jubel_a.png",pub4:"tdm/publikum_jubel_b.png",schutz:"tdm/fx_schutzbogen.png"});
+    pub1:"publikum/moor/bank_sitz.png",pub2:"publikum/moor/bank_sitz.png",pub3:"publikum/moor/bank_jubel.png",pub4:"publikum/moor/bank_jubel.png",schutz:"tdm/fx_schutzbogen.png"});
   const mdiSt={bild:Object.create(null),fertig:0,gestartet:false,boden:null,bodenSchluessel:"",gitter:null};
   function mdiBilderStart(){
     bfiBilderStart();
@@ -75038,7 +75091,7 @@ function hypot(...werte) {
     const p=g.createPattern(im,"repeat"); p.setTransform(new DOMMatrix().scale(mass)); return p;
   }
   function mdiZuschauer(g,x,y,i,j,dunkel){
-    const im=mdiBild("pub"+(1+Math.floor(kernHash(i,j,71)*4))); if(!im)return;
+    const im=publikumBank(mdiBild("pub"+(1+Math.floor(kernHash(i,j,71)*4))),i*3+j*5); if(!im)return;
     const b=im.naturalWidth, h=im.naturalHeight;
     g.drawImage(im,x-b/2,y-h,b,h);
     if(dunkel>0){ g.fillStyle="rgba(8,10,16,"+dunkel+")"; g.fillRect(x-b/2+4,y-h+4,b-8,h-4); }
@@ -87928,7 +87981,7 @@ function hypot(...werte) {
   // ---- Hinter dem Eis: Hallenboden, Tribuenen mit gemischtem Publikum (dieselben Bilder wie im Breaking-Kerker), Fahnen in Teamfarben ----
   let hkIsoPubBilder=null;
   function hkIsoPublikum(){
-    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz_a","sitz_b","jubel_a","jubel_b"].map(n=>feldIsoBild("/sprites/arena/tdm/publikum_"+n+".png"));
+    if(!hkIsoPubBilder)hkIsoPubBilder=["sitz","sitz","jubel","jubel"].map(n=>feldIsoBild("/sprites/arena/publikum/frost/bank_"+n+".png"));
     return hkIsoPubBilder;
   }
   function hkIsoFahne(kr,x,y,h,farbe,takt){
@@ -87942,7 +87995,7 @@ function hypot(...werte) {
   // Eine Publikumsgruppe (Bild mit mehreren Leuten) an (x,y,h); gespiegelt je nach Platz, damit die Reihe nicht kachelt.
   function hkIsoGruppe(kr,x,y,h,i,k,saat){
     const b=hkIsoPublikum(), jubel=!!hkIsoTorFloat(), z=kernHash(i,k,saat);
-    const im=b[(jubel?2:0)+(z<0.5?0:1)]; if(!feldIsoDa(im))return;
+    const im=publikumBank(b[(jubel?2:0)+(z<0.5?0:1)],i*3+k*5); if(!feldIsoDa(im))return;
     const p=fbIsoHoch(kr,x,y,h); if(p[0]<-70||p[0]>W+70||p[1]<-10||p[1]>H+60)return;
     const bw=im.naturalWidth*0.95*kr.fig, bh=im.naturalHeight*0.95*kr.fig, sitz=Math.sin(fsT*(3+z*3)+i*2+k)>(jubel?0.2:0.93)?4*kr.fig:0;
     ctx.save(); ctx.imageSmoothingEnabled=false; ctx.translate(p[0],p[1]-sitz); if(kernHash(i,k,saat+5)<0.5)ctx.scale(-1,1);
@@ -99723,8 +99776,8 @@ function hypot(...werte) {
     schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60], dornen:["../sprites/arena/takeshi-iso/dornen.png",66,50], waechter:["../sprites/arena/takeshi-iso/waechter.png",37,97], raetsel:["../sprites/arena/takeshi-iso/raetseltor.png",92,129], band:["../sprites/arena/takeshi-iso/band.png",88,70], platten:["../sprites/arena/takeshi-iso/platten.png",68,52],
     baum_1:["../sprites/arena/baum_1.png",18,60], baum_2:["../sprites/arena/baum_2.png",16,58], baum_3:["../sprites/arena/baum_3.png",15,57], baum_4:["../sprites/arena/baum_4.png",15,40],
     kirsch:["../sprites/arena/takeshi_kirschbaum.png",20,56], tribuene:["../sprites/arena/takeshi_tribuene.png",36,44], torii:["../sprites/arena/takeshi_torii.png",42,62],
-    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/tdm/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/takeshi-iso/publikum_sitz_b.png",32,38],
-    pub_j0:["../sprites/arena/tdm/publikum_jubel_a.png",32,38], pub_j1:["../sprites/arena/tdm/publikum_jubel_b.png",32,40],
+    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/publikum/dschungel/bank_sitz.png",32,38], pub_s1:["../sprites/arena/publikum/dschungel/bank_sitz.png",32,38],
+    pub_j0:["../sprites/arena/publikum/dschungel/bank_jubel.png",32,38], pub_j1:["../sprites/arena/publikum/dschungel/bank_jubel.png",32,40],
     busch:["../sprites/welten/zf-requisiten/moorwald/busch.png",25,50], pflanze:["../sprites/welten/zf-requisiten/moorwald/pflanze.png",27,48],
     fels:["../sprites/welten/zf-requisiten/moorwald/fels_gross.png",45,90], fels_klein:["../sprites/welten/zf-requisiten/moorwald/fels_klein.png",29,50]
   });
@@ -99995,7 +100048,7 @@ function hypot(...werte) {
     add("wegweiser",28.6,90.6,1.0,{schatten:0.7});
     add("bank",21.5,95.7,1.2,{flip:true,schatten:0.7}); add("bank",24.2,96.6,1.2,{flip:true,schatten:0.7});
     // Zuschauerreihen: hinten (gx klein / gy klein), Tribuene an den Ecken
-    const fans=(n,gx0,gy0,dgx,dgy,tag,sc)=>{ for(let i=0;i<n;i++){ const gx=gx0+dgx*i, gy=gy0+dgy*i; add(((i+tag)%2)?"pub_s0":"pub_s1",gx,gy,sc||1.4,{schatten:0,fan:true}); } };
+    const fans=(n,gx0,gy0,dgx,dgy,tag,sc)=>{ for(let i=0;i<n;i++){ const gx=gx0+dgx*i, gy=gy0+dgy*i; add(((i+tag)%2)?"pub_s0":"pub_s1",gx,gy,sc||1.4,{schatten:0,fan:true,nr:i*3+tag*5}); } };
     fans(6,-0.5,78.5,0,2.6,0,1.45); fans(5,3,78.0,2.7,0,1,1.45);
     add("tribuene",1.8,81.6,2.0,{schatten:0.5}); add("tribuene",9.5,78.6,2.0,{schatten:0.5,flip:true});
     // Mauerfeld: Mauer (15,9 m lang, 2,6 m hoch), Seil, Podeste, Zuschauer am hinteren Rand
@@ -100019,7 +100072,8 @@ function hypot(...werte) {
   // ---- Zeichnen ---------------------------------------------------------------------------------------------------------------------------
   function tkiPropZeichnen(p,t,plan){
     if(p.fn)return tkiStationProp(p,t,plan);
-    const e=tkiBild(p.name); if(!tkiBildDa(e))return false;
+    let e=tkiBild(p.name); if(!tkiBildDa(e))return false;
+    if(p.fan)e={im:publikumBank(e.im,p.nr||0),fx:e.fx,fy:e.fy};
     const T=tkiF.T, ganz=!!(p.fan||p.name==="tribuene");
     let k=T/48*p.sc; if(ganz)k=Math.max(1,Math.round(k*tkiKx))/tkiKx;
     const w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;
@@ -106403,8 +106457,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
-    for(const [n,pfad] of [["pub_a","../sprites/arena/tdm/publikum_sitz_a.png"],["pub_b","../sprites/arena/tdm/publikum_sitz_b.png"],
-      ["jub_a","../sprites/arena/tdm/publikum_jubel_a.png"],["jub_b","../sprites/arena/tdm/publikum_jubel_b.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
+    for(const [n,pfad] of [["pub_a","../sprites/arena/publikum/wueste/bank_sitz.png"],["pub_b","../sprites/arena/publikum/wueste/bank_sitz.png"],
+      ["jub_a","../sprites/arena/publikum/wueste/bank_jubel.png"],["jub_b","../sprites/arena/publikum/wueste/bank_jubel.png"],["bloecke","../sprites/arena/climbing/canyon_bloecke.png"]])
       ciSt.bilder[n]=engineBild(pfad);
   }
   const ciBild=(n)=>{ const im=ciSt.bilder[n]; return (im&&im.complete&&im.naturalWidth>0)?im:null; };
@@ -106748,7 +106802,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const jubelt=uz<ciSt.jubel;
     const reihe=(u0,u1,d,hell,saat)=>{
       for(let u=u0,i=0;u<u1;u+=96+ciHash(i,saat)*30,i++){
-        const a=ciHash(i,saat+5)<.5, im=ciBild((jubelt?"jub_":"pub_")+(a?"a":"b")); if(!im)continue;
+        const im=publikumBank(ciBild(jubelt?"jub_a":"pub_a"),i*3+saat); if(!im)continue;
         const p=ciP(u,CI.BODEN,d+ciHash(i,saat+9)*14), bob=Math.abs(Math.sin(uz*(jubelt?7:1.6)+i*2.1+saat))*(jubelt?7:2), w=116, h=im.naturalHeight*w/im.naturalWidth;
         ctx.globalAlpha=hell; ctx.drawImage(im,p[0]-w/2,p[1]-h-bob,w,h);
       }
@@ -108395,8 +108449,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const SPI_DEKO=Object.freeze({
     rasen:"../sprites/arena/rasen.png", bahn:"../sprites/arena/bahn_ocker.png", wasser:"../sprites/arena/boden_see.png",
     zaun:"../sprites/arena/zaun_holz.png",
-    pub0:"../sprites/arena/tdm/publikum_sitz_a.png", pub1:"../sprites/arena/takeshi-iso/publikum_sitz_b.png",
-    pub2:"../sprites/arena/tdm/publikum_jubel_a.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
+    pub0:"../sprites/arena/publikum/wald/bank_sitz.png", pub1:"../sprites/arena/publikum/wald/bank_sitz.png",
+    pub2:"../sprites/arena/publikum/wald/bank_jubel.png", baum0:"../sprites/arena/baum_1.png", baum1:"../sprites/arena/baum_2.png"
   });
   let spiQa=null;                     // "iso" | "alt" | null (= Adresse/Speicher, sonst iso)
   let spiWunschGelesen=null;
@@ -108853,8 +108907,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.restore();
   }
   // ---- Kulisse auf der abgewandten Seite: niedrige Bande, dahinter lockere Zuschauer direkt an der Bahn, dahinter Baeume; vorn ein niedriger Zaun ----
-  function spiStell(name,x,y,breiteM,hoch){
-    const im=spiBild(SPI_DEKO[name]); if(!im)return;
+  function spiStell(name,x,y,breiteM,hoch,saat){
+    const im=publikumBank(spiBild(SPI_DEKO[name]),saat||0); if(!im)return;
     const p=spiP(x,y), bw=spiKam.T*breiteM, bh=bw*im.naturalHeight/im.naturalWidth;
     if(p[0]<-bw||p[0]>W+bw||p[1]<-20||p[1]>H+bh+40)return;
     ctx.drawImage(im,Math.round(p[0]-bw/2),Math.round(p[1]-bh*(hoch||0.92)),Math.round(bw),Math.round(bh));
@@ -108875,7 +108929,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.strokeStyle="#2c313c"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(q[3][0],q[3][1]); ctx.lineTo(q[2][0],q[2][1]); ctx.stroke(); }
     for(const [y,reihe] of [[-3.1,1],[-1.8,0]])for(let k=Math.floor(xa/1.9);k*1.9<xb;k++){
       const z=kernHash(k,reihe,23); if(z<0.45||Math.floor(k/6)%3===2)continue;
-      spiStell("pub"+(z<0.65?0:(z<0.85?1:2)),k*1.9+reihe*0.9,y,1.15,0.86);
+      spiStell("pub"+(z<0.65?0:(z<0.85?1:2)),k*1.9+reihe*0.9,y,1.15,0.86,k*3+reihe*5);
     }
     // Bande zwischen Bahn und Zuschauern
     const b0=Math.max(-4,xa), b1=Math.min(SPI.L+8,xb), hb=spiKam.T*0.2;
@@ -109886,7 +109940,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.restore();
   }
   function hxFan(x,y,z,w){
-    const im=spiBild(SPI_DEKO["pub"+(w<0.6?0:(w<0.85?1:2))]); if(!im)return;
+    const im=publikumBank(spiBild(SPI_DEKO["pub"+(w<0.6?0:(w<0.85?1:2))]),Math.round(x/40)*3+Math.round(y/40)*5); if(!im)return;
     const p=sphP(x,y,z), bw=spiKam.T*1.25, bh=bw*im.naturalHeight/im.naturalWidth;
     if(p[0]<-bw||p[0]>W+bw||p[1]<-10||p[1]>H+bh)return;
     ctx.drawImage(im,Math.round(p[0]-bw/2),Math.round(p[1]-bh*0.82),Math.round(bw),Math.round(bh));
@@ -117021,8 +117075,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       : istBuehne(disc)
       ? (BB().wettessen
         // UEBERSICHTS-PAKET 03.11. (PR 1): dieselbe Einheit des Tages wie #score (updateHudBuehne()).
-        ? (wettessenWuerstchenText(wettessenWuerstchen(TEILNEHMER.filter(x=>x.side===0).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0)))+" : "+
-           wettessenWuerstchenText(wettessenWuerstchen(TEILNEHMER.filter(x=>x.side===1).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0))))
+        ? wettessenTeamTexte(...[0,1].map(s=>TEILNEHMER.filter(x=>x.side===s).reduce((a,x)=>a+wettessenAnzeigeSumme(x),0))).join(" : ")
         // PUNKT 2 (derselbe Audit): nicht `x.summe` (der fertige Zweikampf, steht ab dem
         // Einlauf fest), sondern der bis zur letzten gezeigten Lampe aufgebaute Wert, s.
         // hebenSichtbareSumme(). Startet bei "KG 0 : 0" und waechst Versuch fuer Versuch.
@@ -117862,7 +117915,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const a=summe(0),b=summe(1);
     // WETTESSEN (Uebersichts-Paket 03.11., PR 1): der Sieger-Banner nennt den Stand in der Einheit
     // des Tages (Text), entschieden wird weiter ueber die rohen Punktsummen a/b.
-    if(art.wettessen)return {a,b,text:wettessenWuerstchenText(wettessenWuerstchen(a))+" : "+wettessenWuerstchenText(wettessenWuerstchen(b))};
+    if(art.wettessen)return {a,b,text:wettessenTeamTexte(a,b).join(" : ")};
     return {a,b,text:a+" : "+b};
   }
   function buehneSieger(){ const {a,b,sieger}=buehneStand(); if(sieger!==undefined)return sieger; return a===b?null:(a>b?0:1); }
@@ -117890,7 +117943,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(art.duell)return art.tennis?"Plätze":art.fechten?"Bahnen":"Bretter";
     if(art.gauntlet)return "Verbliebene";
     if(art.showcase&&showcaseDoppelAktiv())return "Gunst";
-    if(art.wettessen)return wettessenMenuWahl.n;
+    if(art.wettessen)return wettessenEinheitName();
     return "Punkte";
   }
   function renderEndstandBuehne(){

@@ -52,6 +52,8 @@ export type EreignisBrief = {
   paarGemeldet?: { a: string; b: string; stufen: PaarStufe[] };
   titel: string;
   text: string[];
+  /** TEXTBAUSTEINE: welche Bausteine in diesem Brief stehen (werden fuer Menschen als gelesen gemerkt). */
+  textIds?: string[];
   kacheln: { label: string; wert: string }[];
   optionen: EreignisOption[];
   standardOptionId: string | null;

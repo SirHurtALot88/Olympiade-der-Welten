@@ -119,6 +119,10 @@ export type EreignisOption = {
   zwang?: boolean;
   /** Gleiche nette Geste an dieselben Personen: 2. Mal halb, 3. Mal ein Viertel (Gewoehnung). */
   geste?: string;
+  /** TEXTBAUSTEINE: was der Manager dabei sagt. Nur Anzeige, verraet keine Folgen. */
+  satz?: string;
+  /** TEXTBAUSTEINE: wie der Spieler reagiert; erst nach der Wahl zu sehen. */
+  reaktion?: { id: string; text: string };
 };
 
 /** VERSPRECHEN (M8, lib/morale/versprechen.ts): wofuer das Wort gegeben wurde. Ohne Angabe: Einsaetze. */

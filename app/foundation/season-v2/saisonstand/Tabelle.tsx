@@ -7,7 +7,7 @@
 import { cloneElement, Fragment, isValidElement, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, ergebnisText, gegnerText, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink } from "@/components/foundation/broadcast";
@@ -263,11 +263,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     { k: "platz", gruppe: "", kopf: "#", breite: "1.9em", art: "mi", aufsteigend: true, titel: "Platz", erklaerung: liga === 1 ? "Goldener Strich Meister, orange Relegation, rot Abstieg." : "Grüner Strich Aufstieg, blau Aufstiegsspiele.", wert: (t) => t.platz,
       zelle: (t) => <Tz className={`mi ssn-rang${t.zone ? ` ssn-z-${t.zone}` : ""}`} inhalt={rangTip(t)}>{t.platz}</Tz> },
     { k: "wechsel", gruppe: "", kopf: "±", breite: "1.9em", art: "mi", titel: "Veränderung", erklaerung: "Plätze gewonnen oder verloren am letzten Spieltag, gezählt innerhalb der Liga.", wert: (t) => t.wechsel,
-      zelle: (t) => (
-        <Tz className={`mi ssn-wx ${t.wechsel != null && t.wechsel > 0 ? "hoch" : t.wechsel != null && t.wechsel < 0 ? "runter" : "bl-leise"}`} inhalt={t.wechsel == null ? null : <TipInhalt titel={`Veränderung · ${t.zeile.teamName}`} zeilen={[{ l: "Am Spieltag davor", w: `Platz ${t.vorPlatz}` }, { l: "Heute", w: `Platz ${t.platz}` }]} />}>
-          {t.wechsel == null || t.wechsel === 0 ? "–" : `${t.wechsel > 0 ? "▲" : "▼"}${Math.abs(t.wechsel)}`}
-        </Tz>
-      ) },
+      zelle: (t) => <PlatzWechsel wechsel={t.wechsel} vorPlatz={t.vorPlatz} platz={t.platz} name={t.zeile.teamName} /> },
     { k: "name", gruppe: "", kopf: "Team", breite: "minmax(0, 1fr)", art: "li", aufsteigend: true, titel: "Team", erklaerung: "Klick auf die Zeile wählt das Team rechts, Klick auf den Namen öffnet das Teamprofil.", wert: (t) => t.zeile.teamName,
       zelle: (t) => <TeamZelle ctx={ctx} extra={extra} team={t} /> },
     { k: "pkt", gruppe: "Punkte", kopf: "Pkt", breite: "2.7em", titel: "Punkte", erklaerung: "Sieg in einer Disziplin mit 5 oder 6 Plätzen 3 Punkte, kleinere 2, Unentschieden 1.", wert: (t) => t.punkte,

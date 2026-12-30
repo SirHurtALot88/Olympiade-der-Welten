@@ -1,0 +1,44 @@
+{
+ "wurst": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "wettessen/gerichte/wurst.png"
+ },
+ "wings": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "wettessen/gerichte/wings.png"
+ },
+ "austern": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "wettessen/gerichte/austern.png"
+ },
+ "pfannkuchen": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "wettessen/gerichte/pfannkuchen.png"
+ },
+ "chili": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "wettessen/gerichte/chili.png"
+ },
+ "pudding": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "Arena-Assets 30.12."
+ },
+ "ramen": {
+  "paket": "PixelLab",
+  "gebaut_mit": "scripts/baue-wettessen-teller.py",
+  "generationen": 0,
+  "vorlage": "Arena-Assets 30.12."
+ }
+}

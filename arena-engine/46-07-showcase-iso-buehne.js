@@ -74,7 +74,7 @@
   const scDoppel=()=>typeof showcaseDoppelAktiv==="function"&&showcaseDoppelAktiv();
   const SC_DATEIEN=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/boden_stein.png",
-    pub_sa:"../sprites/arena/tdm/publikum_sitz_a.png", pub_sb:"../sprites/arena/tdm/publikum_sitz_b.png", pub_ja:"../sprites/arena/tdm/publikum_jubel_a.png", pub_jb:"../sprites/arena/tdm/publikum_jubel_b.png",
+    pub_sa:"../sprites/arena/publikum/himmel/bank_sitz.png", pub_sb:"../sprites/arena/publikum/himmel/bank_sitz.png", pub_ja:"../sprites/arena/publikum/himmel/bank_jubel.png", pub_jb:"../sprites/arena/publikum/himmel/bank_jubel.png",
     fans:"../sprites/welten/zf-requisiten/wuestenpfad/zuschauer.png", zus_a:"../sprites/welten/hoelle/zuschauer_a.png", zus_b:"../sprites/welten/hoelle/zuschauer_b.png",
     fackel:"../sprites/arena/fackel.png", ziel:"../sprites/arena/showcase/showcase-zielscheibe.png", fels:"../sprites/arena/showcase/showcase-felsbrocken.png",
     sandsack:"../sprites/arena/showcase/showcase-sandsack.png", tomate:"../sprites/arena/showcase/showcase-tomate.png", unterhose:"../sprites/arena/showcase/showcase-unterhose.png"});
@@ -581,7 +581,7 @@
         const wipp=Math.max(0,Math.sin(buehneT*(3.4+jit*2.6)+ix*2.1))*(hj?T*0.2:hb?T*0.1:T*0.025)+(hj||hb?T*0.07:0);
         const zapp=hb?Math.sin(buehneT*28+ix*3+row)*T*0.05:0;
         liste.push({key:x+yy,zeichne:()=>{
-          const im=scDunkel(name,f); if(!im)return;
+          const im=publikumBank(scDunkel(name,f),ix*3+row*5); if(!im)return;
           const b=scP(kr,x,yy,row*0.06), w=T*1.0*(im.width/64), h=im.height*w/im.width;
           ctx.drawImage(im,b[0]-w/2+zapp,b[1]-h-wipp,w,h);
         }});
