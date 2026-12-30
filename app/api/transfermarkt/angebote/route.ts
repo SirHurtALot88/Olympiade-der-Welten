@@ -20,6 +20,7 @@ import {
   verhandlungsWunschFuer,
   type AngebotAenderungErgebnis,
 } from "@/lib/market/angebot-vorgang";
+import { erneuereVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { legeVorvertragAn, vorvertragWunsch, zieheVorvertragZurueck } from "@/lib/market/vorvertrag";
 import { verschleiereWunsch } from "@/lib/market/richtpreis-nebel";
 import { tischAnsicht, tischLage, tischZug, wechselWilleFuer, type TischZugEingabe } from "@/lib/market/angebots-tisch-zug";
@@ -268,7 +269,12 @@ export async function POST(request: Request) {
         aktion === "annehmen" ? { art: "annehmen" } : aktion === "ablehnen" ? { art: "ablehnen" } : { art: "gegenfordern", betrag: Number(body.betrag) },
       );
     }
-    if (!ergebnis.ok) return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(gameState) }, { status: 409 });
+    if (!ergebnis.ok) {
+      // VERMITTLER (30.12.): kann der Käufer nicht mehr, verfällt das Angebot und der nächste rückt nach, statt stumm liegen zu bleiben.
+      const erneuert = erneuereVermittlerAngebote(gameState, saveId);
+      if (erneuert !== gameState) persistence.saveSingleplayerState(saveId, erneuert, { status: save.status });
+      return NextResponse.json({ success: false, error: ergebnis.grund, ...antwortLesen(erneuert) }, { status: 409 });
+    }
 
     const gebucht = ergebnis.gameState;
     let ausfuehrungen: Awaited<ReturnType<typeof fuehreAngeboteAus>> = [];

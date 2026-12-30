@@ -7209,7 +7209,7 @@ export type SeasonState = {
      */
     vermittler?: {
       /** Wen der Vermittler zuletzt gefragt hat und woran es lag (lib/ai/kaeufer-gebot.ts). */
-      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number } | null;
+      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number; klubNein?: number; spielerNein?: number; keinGeldFrei?: number; sonstNein?: number } | null;
       /** VERMITTLER_BIETER (27.12.): darunter verkauft er nicht; die Klubs überbieten sich. Fehlt bei Aufträgen ohne die Regel (alter Weg). */
       mindestPreis?: number | null;
       mwFix: number;

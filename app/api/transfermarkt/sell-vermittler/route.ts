@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerAngeboteFuerBrowser } from "@/lib/market/angebote-sicht";
-import { fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
+import { erneuereVermittlerAngebote, fuehreVermittlerAuftraegeAus, sucheVermittlerAngebote } from "@/lib/market/spielervermittler-markt";
 import { VERMITTLER_GEBUEHR } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { vermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
@@ -97,7 +97,9 @@ export async function POST(request: Request) {
       bieter: activePlayerId ? vermittlerBieterAnsicht(stand, teamId, activePlayerId) : null,
     });
 
-    if (aktion === "lesen") return NextResponse.json({ success: true, ...antwortLesen(gameState) });
+    // VERMITTLER (30.12.): ein Angebot, das der Käufer nicht mehr halten kann, wird gar nicht erst gezeigt, der nächste rückt nach.
+    const erneuert = aktion === "lesen" ? erneuereVermittlerAngebote(gameState, saveId) : gameState;
+    if (aktion === "lesen" && erneuert === gameState) return NextResponse.json({ success: true, ...antwortLesen(gameState) });
 
     const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
     const writeAuth = authorizeServerRoomWrite({
@@ -116,6 +118,11 @@ export async function POST(request: Request) {
       activeOwnerId,
       controlMode: body.controlMode,
     });
+    if (aktion === "lesen") {
+      // Ohne Schreibrecht bleibt es beim gespeicherten Stand.
+      if (writeAuth.allowed) persistence.saveSingleplayerState(saveId, erneuert, { status: save.status });
+      return NextResponse.json({ success: true, ...antwortLesen(writeAuth.allowed ? erneuert : gameState) });
+    }
     if (!writeAuth.allowed) {
       return NextResponse.json({ success: false, error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }

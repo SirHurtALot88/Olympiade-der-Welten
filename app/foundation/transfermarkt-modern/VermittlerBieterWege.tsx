@@ -32,13 +32,16 @@ function Wappen({ zeile, gameState }: { zeile: BieterZeile; gameState: GameState
 }
 
 /** „Elf Klubs angerufen. Sieben brauchen niemanden wie Grimbolt, vier haben kein Geld frei.“ */
-function keinerSatz(e: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number; mindestPreis: number }, name: string): string {
+export function keinerSatz(e: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer: number; kaderVoll: number; klubNein: number; spielerNein: number; sonstNein: number; mindestPreis: number }, name: string): string {
   if (e.gefragt === 0) return "Es war kein Klub zu erreichen.";
   const gruende = [
     ...(e.ohneBedarf > 0 ? [`${klein(wie(e.ohneBedarf))} ${e.ohneBedarf === 1 ? "braucht" : "brauchen"} niemanden wie ${name}`] : []),
     ...(e.ohneGeld > 0 ? [`${klein(wie(e.ohneGeld))} ${e.ohneGeld === 1 ? "hat" : "haben"} kein Geld frei`] : []),
     ...(e.zuTeuer > 0 ? [`${klein(wie(e.zuTeuer))} ${e.zuTeuer === 1 ? "zahlt" : "zahlen"} keine ${betragC(e.mindestPreis)}`] : []),
   ];
+  if (e.klubNein > 0) gruende.push(`${klein(wie(e.klubNein))} ${e.klubNein === 1 ? "würde" : "würden"} zahlen, ${e.klubNein === 1 ? "will" : "wollen"} ${name} aber nicht in der Mannschaft`);
+  if (e.spielerNein > 0) gruende.push(`zu ${klein(e.spielerNein === 1 ? "einem" : zahl(e.spielerNein))} ${e.spielerNein === 1 ? "Klub" : "Klubs"} will ${name} nicht`);
+  if (e.sonstNein > 0) gruende.push(`${klein(wie(e.sonstNein))} ${e.sonstNein === 1 ? "darf" : "dürfen"} gerade nicht bieten`);
   if (e.kaderVoll > 0) gruende.push(`${klein(wie(e.kaderVoll))} ${e.kaderVoll === 1 ? "hat" : "haben"} keinen Platz im Kader`);
   const satz = gruende.join(", ");
   return `${zahl(e.gefragt)} ${e.gefragt === 1 ? "Klub" : "Klubs"} angerufen.${satz ? ` ${satz.charAt(0).toUpperCase()}${satz.slice(1)}.` : ""}`;

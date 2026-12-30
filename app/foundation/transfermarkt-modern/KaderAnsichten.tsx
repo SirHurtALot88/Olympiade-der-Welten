@@ -191,7 +191,6 @@ export default function KaderAnsichten(props: Props) {
     source: props.source,
     controlMode: props.controlMode,
     roomContext: props.roomContext,
-    onFehler: setVorschauFehler,
     onGeaendert: async (antwort) => {
       await ladeVormerkung("lesen");
       // Im offenen Fenster hat der Vermittler gerade verkauft: Spielstand, Kader und Kasse neu laden.
@@ -394,6 +393,7 @@ export default function KaderAnsichten(props: Props) {
             max: vermittler.max ?? 3,
             sperre: vermittler?.sperre ?? null,
             busy: vermittlung.busy,
+            meldung: vermittlung.meldung,
             beauftragen: vermittlung.beauftragen,
             zurueck: vermittlung.zurueck,
             mitZusage: vermittler.mitZusage,
