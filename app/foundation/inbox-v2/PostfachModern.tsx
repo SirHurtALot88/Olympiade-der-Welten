@@ -6,6 +6,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExt
 import { LeidenIcon } from "@/components/foundation/leiden";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import { LEIDEN_QUELLE } from "@/lib/leiden/leiden-meldungen";
+import { punkteZahl, verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
+import { VERLETZUNGS_SCHADEN_QUELLE } from "@/lib/verletzung/verletzungs-schaden-meldungen";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import EreignisBrief, { EREIGNIS_EBENE_WORT } from "@/app/foundation/inbox-v2/EreignisBrief";
@@ -693,6 +695,17 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
     ];
+  }
+  if (item.source === VERLETZUNGS_SCHADEN_QUELLE && spieler) {
+    const schaden = verletzungsSchaedenFuer(gameState, spieler.id, item.teamId).find((s) => item.itemId.includes(`:${s.id}:`));
+    if (schaden) {
+      const namen = schaden.attribute.map((a) => a.name).join(" · ");
+      return [
+        { titel: "Verloren", wert: `−${punkteZahl(schaden.verloren)}`, unter: namen },
+        { titel: "Kommt zurück", wert: `+${punkteZahl(schaden.kommtZurueck)}`, unter: schaden.stand },
+        { titel: "Bleibt verloren", wert: `−${punkteZahl(schaden.bleibt)}`, unter: "Attributpunkte" },
+      ];
+    }
   }
   if (item.source === LEIDEN_QUELLE && spieler) {
     const ansicht = leidenAnsichtFuer(gameState, spieler.id, item.teamId);

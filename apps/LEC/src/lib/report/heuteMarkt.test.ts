@@ -26,6 +26,12 @@ describe("Zeile „Marktwert bewegt“", () => {
     expect(z.pruefen).toBe(true);
     expect(z.grund).toBe("erst Zuordnung prüfen");
   });
+  it("unsichere Zuordnung (Rang-Rückfall, Mittelwert): kein Vorschlag, erst Zuordnung prüfen", () => {
+    const z = baueMarktZeile(aend(), ctx([row({ market: { ...row().market!, unsicher: true } })]));
+    expect(z.vorschlag).toBeNull();
+    expect(z.pruefen).toBe(true);
+    expect(z.grund).toBe("erst Zuordnung prüfen");
+  });
   it("Ladenhüter: Anheben gesperrt, kein Vorschlag", () => {
     const z = baueMarktZeile(aend(), ctx([row({ lifecycle: "preis_senken" as never })]));
     expect(z.vorschlag).toBeNull();
