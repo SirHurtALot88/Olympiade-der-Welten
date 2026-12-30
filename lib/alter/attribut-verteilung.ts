@@ -83,7 +83,7 @@ function neueAttribute(welt: readonly Player[], fest: Festgehalten): Map<string,
 
 function mitPersoenlichkeit(alt: Player, neu: Player, fest: ReadonlySet<string> | undefined): Player {
   const vorher = berechnePersoenlichkeitsWerte(alt);
-  const roh = berechnePersoenlichkeitsWerte({ ...neu, persoenlichkeit: undefined, persoenlichkeitVersatz: undefined });
+  const roh = berechnePersoenlichkeitsWerte({ ...neu, persoenlichkeit: undefined, persoenlichkeitVersatz: undefined, praegung: undefined });
   const versatz: PersoenlichkeitsFestlegung = {};
   const festlegung: PersoenlichkeitsFestlegung = { ...(alt.persoenlichkeit ?? {}) };
   for (const k of PERSOENLICHKEITS_WERTE) {
