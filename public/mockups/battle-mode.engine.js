@@ -11657,7 +11657,627 @@ function hypot(...werte) {
     "Zynara":"arkan"
   };
   // </hash-aus>
+  // NACHTRAG (30.12.): nachgetragene Figuren, gemischt nur unter dem Stempel kampfartNachtrag (Aufruf unter dem Block).
+  const KAMPFNACHTRAG={
+    "Abakus":["magie","zauber",0,"arkan"],"Absolute Zero":["nahkampf","schwert",3,null],"Abyss":["nahkampf","keule",3,null],"Abyssal":["nahkampf","klauen",2,null],
+    "Abyssal Harvester":["assassine","dolch",2,null],"Abyssis":["assassine","dolch",3,null],"Abysswarden":["nahkampf","hammer",3,null],"Acid":["magie","zauber",3,"gift"],
+    "Acolyte":["magie","zauber",2,"feuer"],"Ada Morrow":["nahkampf","faeuste",0,null],"Admiral Tidesurge":["nahkampf","faeuste",1,null],"Adria":["magie","zauber",1,"licht"],
+    "Adriana":["nahkampf","schwert",1,null],"Aegon":["nahkampf","schwert",3,null],"Aelia":["magie","zauber",2,"schatten"],"Aelira Skyleap":["assassine","dolch",1,null],
+    "Aelthrys Virell":["assassine","dolch",1,null],"Aelwyn Stormbraid":["nahkampf","schwert",2,null],"Aerin":["fernkampf","schusswaffe",2,null],"Aerthalion":["magie","zauber",1,"feuer"],
+    "Aethara":["magie","zauber",1,"licht"],"Aetherion":["magie","zauber",3,"licht"],"Agent 888":["fernkampf","schusswaffe",2,null],"Agent Conan":["fernkampf","schusswaffe",3,null],
+    "Agent Wave":["fernkampf","schusswaffe",3,null],"Agent X9":["fernkampf","schusswaffe",2,null],"Ai":["magie","zauber",0,"licht"],"Aida":["nahkampf","schwert",1,null],
+    "Aira":["magie","zauber",0,"licht"],"AJK":["assassine","dolch",2,null],"Akaryu":["nahkampf","faeuste",1,null],"Akasha":["magie","zauber",0,"arkan"],
+    "Akatsuki":["assassine","schwert",1,null],"Akla Shadowhand":["assassine","schwert",1,null],"Alaric":["magie","zauber",1,"feuer"],"Alchemist":["magie","zauber",0,"feuer"],
+    "Aldric":["magie","zauber",1,"arkan"],"Alexnegrea":["fernkampf","schusswaffe",2,null],"Alfred":["magie","zauber",1,"arkan"],"Alfredo Wutklinge":["nahkampf","hammer",3,null],
+    "Alistair":["nahkampf","schwert",0,null],"Aliya":["nahkampf","schwert",2,null],"Alladin":["nahkampf","dolch",1,null],"Alma":["nahkampf","faeuste",0,null],
+    "Alphatron":["nahkampf","faeuste",3,null],"Altanaa":["nahkampf","faeuste",0,null],"Alucard":["magie","zauber",2,"feuer"],"Alysara":["magie","stab",1,"schatten"],
+    "Amalthe Tintenlos":["magie","zauber",0,"arkan"],"Amalur":["nahkampf","schwert",3,null],"Amara Goldschwinge":["magie","zauber",0,"licht"],"Amarra":["magie","stab",1,"licht"],
+    "Amelie Briochard":["nahkampf","schwert",3,null],"Amorhasi":["nahkampf","klauen",0,null],"Amotti":["nahkampf","faeuste",0,null],"Amriel":["nahkampf","schwert",1,null],
+    "Amumu":["magie","zauber",2,"arkan"],"Amun-Shek":["nahkampf","klauen",3,null],"Amystheta":["magie","zauber",0,"arkan"],"Anansi Travel":["nahkampf","klauen",1,null],
+    "Anba":["magie","zauber",1,"arkan"],"Andarna":["magie","zauber",1,"arkan"],"Aneirin Wysaxisys":["heiler","zauber",2,"feuer"],"Aneteya":["nahkampf","schwert",2,null],
+    "Angel":["magie","zauber",1,"arkan"],"Anger":["nahkampf","faeuste",2,null],"Ankh-Baset":["nahkampf","faeuste",3,null],"Anksunamun":["magie","stab",0,"feuer"],
+    "Annie":["magie","zauber",1,"feuer"],"Anthraxis":["magie","zauber",3,"eis"],"Anubis":["magie","stab",1,"arkan"],"Anuqa":["nahkampf","dolch",2,null],
+    "Anwyl":["magie","zauber",1,"blitz"],"Aolion":["heiler","zauber",1,"licht"],"Applejack":["nahkampf","klauen",0,null],"Aquarius":["magie","stab",1,"arkan"],
+    "Aquatitan":["nahkampf","faeuste",0,null],"Aquiris":["magie","zauber",1,"eis"],"Aquna":["nahkampf","speer",2,null],"Aralith":["heiler","zauber",0,"eis"],
+    "Aramis":["nahkampf","schwert",2,null],"Arcana":["magie","stab",1,"licht"],"Arcanis":["magie","stab",1,"eis"],"Archangel Raphael":["nahkampf","schwert",2,null],
+    "Archivar Vael":["nahkampf","klauen",1,null],"Archmage Phoenix":["magie","zauber",1,"feuer"],"Archon Velkhar":["magie","zauber",3,"blitz"],"Ardarel":["nahkampf","faeuste",0,null],
+    "Ares":["nahkampf","speer",3,null],"Argentix":["nahkampf","faeuste",3,null],"Arhu":["nahkampf","klauen",2,null],"Aria":["nahkampf","dolch",1,null],
+    "Arla":["nahkampf","faeuste",2,null],"Arlong":["nahkampf","axt",3,null],"Armaruk":["magie","zauber",0,"feuer"],"Armida":["nahkampf","schwert",2,null],
+    "Armorer Thorga":["nahkampf","faeuste",2,null],"Artemis":["nahkampf","schwert",3,null],"Arty":["fernkampf","kanone",3,null],"Aschgrimm":["fernkampf","schusswaffe",3,null],
+    "Asharae":["magie","zauber",1,"blitz"],"Ashtui":["magie","zauber",0,"eis"],"Aslan":["nahkampf","klauen",3,null],"Assassin":["assassine","dolch",1,null],
+    "Astaroth":["nahkampf","speer",3,null],"Astarra":["nahkampf","speer",2,null],"Astkopf Baumarm":["nahkampf","faeuste",2,null],"Astragor":["magie","zauber",2,"arkan"],
+    "Astrobot":["fernkampf","schusswaffe",3,null],"Asvara":["nahkampf","axt",2,null],"Athos":["nahkampf","schwert",2,null],"Augmentis":["fernkampf","schusswaffe",2,null],
+    "Auraclystis":["magie","zauber",0,"licht"],"Aurel":["nahkampf","schwert",2,null],"Aurelia":["nahkampf","schwert",1,null],"Aurelia Rosethorn":["magie","zauber",1,"arkan"],
+    "Aurelis":["magie","zauber",0,"feuer"],"Aurelius":["magie","zauber",0,"licht"],"Avalon":["nahkampf","schwert",3,null],"Avelyne":["heiler","zauber",2,"licht"],
+    "Avenea":["assassine","dolch",0,null],"Axiom Prime":["fernkampf","kanone",3,null],"Ayame":["assassine","schwert",1,null],"Aysel":["magie","zauber",0,"eis"],
+    "Ayumi":["nahkampf","faeuste",0,null],"Azariel":["nahkampf","faeuste",0,null],"Azmodan":["magie","zauber",1,"feuer"],"Azriel":["nahkampf","speer",2,null],
+    "Aztec":["nahkampf","keule",3,null],"Azuraea Voss":["magie","zauber",0,"arkan"],"Azure Knight":["nahkampf","schwert",2,null],"Azwraith":["magie","stab",1,"arkan"],
+    "Baby E":["nahkampf","klauen",0,null],"Badmona":["assassine","schwert",2,null],"Bael":["nahkampf","schwert",3,null],"Baghiri":["nahkampf","speer",2,null],
+    "Bajang":["nahkampf","schwert",1,null],"Balduin Zwirbelbart":["nahkampf","schwert",2,null],"Balphagore":["nahkampf","faeuste",3,null],"Balthagur Law":["nahkampf","klauen",3,null],
+    "Balthazar Noire":["nahkampf","faeuste",3,null],"Balthézar Biss":["nahkampf","klauen",2,null],"Bamuth":["magie","zauber",2,"arkan"],"Banished":["magie","zauber",3,"feuer"],
+    "Barbara":["nahkampf","faeuste",1,null],"Bargrom":["assassine","keule",0,null],"Baroness Bella":["nahkampf","axt",3,null],"Baroness Featherthorn":["magie","zauber",0,"arkan"],
+    "Barracus":["assassine","dolch",2,null],"Bartzahn":["nahkampf","klauen",0,null],"Basilisk Barbarian":["nahkampf","axt",3,null],"Bastian Ironwall":["nahkampf","speer",3,null],
+    "Bastion":["nahkampf","faeuste",3,null],"Batman":["nahkampf","faeuste",2,null],"Battleborn":["nahkampf","axt",3,null],"Baumkopf Holzfaust":["nahkampf","hammer",2,null],
+    "Baumwise Baumbart":["nahkampf","faeuste",3,null],"Baz":["assassine","dolch",0,null],"Beast":["nahkampf","klauen",2,null],"Beast Keeper Morga":["fernkampf","schusswaffe",2,null],
+    "Beasts of Bremorak":["nahkampf","klauen",2,null],"Bebop":["nahkampf","axt",1,null],"Behemoth":["nahkampf","faeuste",1,null],"Bela Woolweather":["nahkampf","dolch",0,null],
+    "Bellamor":["nahkampf","faeuste",0,null],"Belma":["magie","zauber",1,"arkan"],"Belmont":["fernkampf","armbrust",3,null],"Berrybelle":["heiler","zauber",1,"licht"],
+    "Big Red Machine":["nahkampf","speer",3,null],"Bird Guardian":["nahkampf","schwert",2,null],"Bittersweet":["assassine","dolch",1,null],"Bjarnor":["magie","stab",1,"arkan"],
+    "Black":["magie","stab",1,"schatten"],"Black Angel":["assassine","schwert",2,null],"Blackbeard":["fernkampf","schusswaffe",1,null],"Blackbone":["nahkampf","schwert",3,null],
+    "Blackthorn":["nahkampf","dolch",1,null],"Blaze":["fernkampf","schusswaffe",3,null],"Blaze Brogan":["nahkampf","faeuste",0,null],"Blaze Hornax":["fernkampf","kanone",2,null],
+    "Blazebean":["nahkampf","faeuste",2,null],"Blazehoof":["nahkampf","klauen",0,null],"Bleet":["magie","zauber",1,"gift"],"Blitzy":["magie","zauber",2,"blitz"],
+    "Blizzard":["nahkampf","schwert",3,null],"Bloodcaller":["magie","zauber",1,"feuer"],"Bloodhorn":["nahkampf","hammer",1,null],"Bloodhowl":["nahkampf","schwert",2,null],
+    "Bloodmoon":["nahkampf","stab",2,"feuer"],"Bloodraven":["nahkampf","schwert",2,null],"Bloodreign":["nahkampf","schwert",3,null],"Bloodseeker":["nahkampf","schwert",1,null],
+    "Bloodspire":["nahkampf","schwert",2,null],"Bloodthorn":["assassine","schwert",2,null],"Bloodveil":["magie","stab",1,"arkan"],"Bloodwraith":["nahkampf","faeuste",0,null],
+    "Bloopik":["nahkampf","klauen",0,null],"Blossom":["fernkampf","schusswaffe",0,null],"Blud":["heiler","zauber",1,"licht"],"Blue Meanie":["assassine","dolch",2,null],
+    "Blump":["nahkampf","faeuste",0,null],"Blutschwinge":["nahkampf","dolch",2,null],"Bonebrew":["magie","zauber",0,"feuer"],"Bonecrusher":["nahkampf","hammer",1,null],
+    "Bonehead":["nahkampf","schwert",3,null],"Boneshaman Shakka":["heiler","stab",1,"schatten"],"Bonestalker":["magie","zauber",1,"gift"],"Bonewheel":["magie","zauber",1,"feuer"],
+    "Boombox X":["nahkampf","faeuste",3,null],"Boomla":["nahkampf","faeuste",1,null],"Boreas":["nahkampf","klauen",0,null],"Borgar":["nahkampf","schwert",3,null],
+    "Borgrim Sweatbeard":["nahkampf","axt",1,null],"Borin Nimblefist":["nahkampf","dolch",2,null],"Boris Wolkow":["nahkampf","faeuste",1,null],"Borun":["nahkampf","klauen",0,null],
+    "Boulderclash":["nahkampf","keule",1,null],"Brak Stormbearer":["nahkampf","axt",2,null],"Brakar Coldbrew":["nahkampf","keule",1,null],"Brakk":["nahkampf","faeuste",3,null],
+    "Brakk Ironfist":["nahkampf","sense",3,null],"Brakkon":["nahkampf","axt",2,null],"Brakwasser":["heiler","zauber",0,"licht"],"Brand":["nahkampf","faeuste",3,null],
+    "Brandon":["magie","stab",2,"arkan"],"Brangorr Moosbart":["heiler","stab",0,"gift"],"Brannus":["nahkampf","schild",3,null],"Brask":["fernkampf","kanone",3,null],
+    "Braugh":["nahkampf","axt",2,null],"Bravor Gildetusk":["magie","zauber",0,"arkan"],"Braxis":["nahkampf","stab",2,"arkan"],"Braxthor":["nahkampf","schwert",3,null],
+    "Braz":["nahkampf","axt",2,null],"Bree":["nahkampf","speer",3,null],"Brenda":["nahkampf","hammer",3,null],"Brick":["nahkampf","faeuste",3,null],
+    "Brickvania":["nahkampf","schwert",3,null],"Brikka Coppertrail":["nahkampf","faeuste",1,null],"Brimbor":["magie","zauber",2,"feuer"],"Britney":["nahkampf","axt",1,null],
+    "Brogdan":["nahkampf","sense",1,null],"Brogg Ohnegrund":["nahkampf","faeuste",3,null],"Broken":["magie","zauber",2,"feuer"],"Bromrik Ironluck":["nahkampf","axt",3,null],
+    "Brondulin":["magie","zauber",3,"arkan"],"Bronny G":["nahkampf","faeuste",0,null],"Brontus":["fernkampf","schusswaffe",3,null],"Broodmother":["nahkampf","klauen",1,null],
+    "Brother Li":["nahkampf","schwert",1,null],"Brother Malrik":["heiler","zauber",1,"feuer"],"Brown Arrow":["fernkampf","bogen",2,null],"Brugg Listauge":["nahkampf","keule",0,null],
+    "Bruiser":["nahkampf","faeuste",3,null],"Bruna":["heiler","keule",0,"licht"],"Brutus":["nahkampf","schwert",3,null],"Bruxor":["nahkampf","hammer",3,null],
+    "Brynde":["nahkampf","speer",3,null],"Bryndra":["nahkampf","hammer",2,null],"Brynhild":["nahkampf","axt",2,null],"Brynn":["nahkampf","faeuste",1,null],
+    "Buckbeak":["nahkampf","klauen",0,null],"Bud Vance":["fernkampf","schusswaffe",2,null],"Bulwark":["nahkampf","schwert",3,null],"Bumm":["nahkampf","keule",2,null],
+    "Bunnyblade":["assassine","schwert",0,null],"Burnhammer":["nahkampf","hammer",3,null],"Burning Voice":["heiler","zauber",1,"feuer"],"Bylialle":["magie","zauber",1,"arkan"],
+    "Bytebane":["nahkampf","faeuste",0,null],"Bzial":["nahkampf","schwert",2,null],"Caelathra":["magie","stab",1,"feuer"],"Caelion Duskryn":["nahkampf","dolch",1,null],
+    "Calamity":["magie","zauber",2,"feuer"],"Calm":["heiler","zauber",3,"licht"],"Calm H Dale":["nahkampf","schwert",0,null],"Calypso":["nahkampf","klauen",0,null],
+    "Candice":["fernkampf","bogen",2,null],"Caprea":["magie","zauber",1,"arkan"],"Captain Beakson":["nahkampf","dolch",1,null],"Captain Crowe":["fernkampf","schusswaffe",1,null],
+    "Captain Gadget":["nahkampf","dolch",2,null],"Captain Hollow":["fernkampf","schusswaffe",1,null],"Captain Morrow":["nahkampf","dolch",1,null],"Captain Payton":["nahkampf","schwert",1,null],
+    "Captain Pups":["nahkampf","dolch",0,null],"Cara":["nahkampf","schwert",2,null],"Cardmaster":["magie","zauber",1,"arkan"],"Cari":["nahkampf","faeuste",3,null],
+    "Carlito Suge":["nahkampf","klauen",0,null],"Carnivore":["nahkampf","klauen",0,null],"Casir Chai":["magie","zauber",0,"feuer"],"Cassian Vey":["magie","zauber",0,"schatten"],
+    "Cassius Embercrown":["nahkampf","schwert",3,null],"Catastor":["magie","zauber",3,"feuer"],"Cauliflex":["nahkampf","faeuste",2,null],"Cave Stalker":["assassine","dolch",2,null],
+    "Cawny":["magie","zauber",1,"arkan"],"Celestafish":["nahkampf","speer",1,null],"Celestus":["magie","zauber",2,"licht"],"Celina":["nahkampf","schwert",1,null],
+    "Cell":["assassine","dolch",3,null],"Centaur":["nahkampf","speer",2,null],"CEO-X9":["nahkampf","faeuste",3,null],"Chad Thunderjaw":["nahkampf","hammer",1,null],
+    "Chainbreaker":["nahkampf","faeuste",0,null],"Chainmaster":["nahkampf","peitsche",2,null],"Chainsaw":["nahkampf","peitsche",2,null],"Chaoslord":["nahkampf","peitsche",3,null],
+    "Charnak":["nahkampf","faeuste",2,null],"Chaska Envy":["nahkampf","faeuste",0,null],"Chastity":["fernkampf","schusswaffe",1,null],"Cheeseburger":["nahkampf","klauen",0,null],
+    "Cheetahr":["fernkampf","schusswaffe",1,null],"Chef":["nahkampf","keule",0,null],"Chen Wei":["fernkampf","schusswaffe",1,null],"Chern Arzael":["magie","zauber",1,"arkan"],
+    "Cherubino":["nahkampf","faeuste",0,null],"Chief Boghar Orryx":["nahkampf","faeuste",0,null],"Chillmind":["magie","stab",3,"arkan"],"Chiron":["magie","stab",1,"arkan"],
+    "Chitinus":["nahkampf","klauen",3,null],"Chromalekh":["magie","zauber",0,"feuer"],"Chromasyl":["nahkampf","klauen",1,null],"Chrome":["nahkampf","schwert",2,null],
+    "Chronicle":["magie","stab",2,"licht"],"Chrono Blaze":["assassine","dolch",1,null],"Chuck Spark":["nahkampf","faeuste",0,null],"Chuckles":["assassine","dolch",1,null],
+    "Cick Nage":["nahkampf","keule",0,null],"Cinder Halo":["nahkampf","faeuste",2,null],"Cinder Vellain":["assassine","dolch",0,null],"Cipher":["fernkampf","schusswaffe",0,null],
+    "Ciphernode":["fernkampf","schusswaffe",2,null],"Citrine Miri":["nahkampf","faeuste",2,null],"Clamora":["nahkampf","klauen",3,null],"Clarissa":["fernkampf","schusswaffe",1,null],
+    "Clarity":["fernkampf","schusswaffe",1,null],"Claudelio Feelgood":["magie","zauber",0,"arkan"],"Clausar Heez":["nahkampf","klauen",0,null],"Clawstrike":["nahkampf","klauen",1,null],
+    "Cleo":["nahkampf","speer",1,null],"Clockwork Oracle":["nahkampf","faeuste",2,null],"Cloud Strife":["fernkampf","schusswaffe",2,null],"Codebreaker":["magie","zauber",0,"licht"],
+    "Coffrex":["magie","stab",2,"gift"],"Cohan":["nahkampf","axt",1,null],"Coincharm":["magie","zauber",0,"arkan"],"Col O'Neil":["fernkampf","schusswaffe",3,null],
+    "Col Williams":["fernkampf","schusswaffe",3,null],"Cole":["fernkampf","schusswaffe",1,null],"Cole McRae":["fernkampf","schusswaffe",0,null],"Colossus":["nahkampf","hammer",3,null],
+    "Com Shepard":["fernkampf","schusswaffe",2,null],"Com Valsharess":["nahkampf","schwert",1,null],"Conflux":["magie","zauber",0,"feuer"],"Conqueror":["nahkampf","schwert",3,null],
+    "Contempt":["nahkampf","faeuste",2,null],"Controller":["magie","zauber",3,"feuer"],"Core":["nahkampf","faeuste",3,null],"Cornelius":["magie","stab",1,"licht"],
+    "Corven Duskveil":["assassine","dolch",0,null],"Count Dr Acula":["magie","zauber",1,"feuer"],"Courage":["nahkampf","faeuste",1,null],"CP 113":["nahkampf","schwert",3,null],
+    "Cpl Redfield":["fernkampf","schusswaffe",2,null],"Cpt Bloodstone":["nahkampf","schwert",3,null],"Cpt Johnson":["fernkampf","schusswaffe",2,null],"Cpt Redeemer":["fernkampf","kanone",3,null],
+    "Cpt Sleepers":["fernkampf","schusswaffe",2,null],"Craden":["nahkampf","schwert",2,null],"Crawford":["nahkampf","schwert",1,null],"Crawler":["nahkampf","klauen",3,null],
+    "Crazeslice":["nahkampf","schwert",2,null],"Creeper":["nahkampf","faeuste",3,null],"Creepy Hollows":["fernkampf","schusswaffe",0,null],"Crescent Moon":["nahkampf","sense",2,null],
+    "Crimson Cloak":["assassine","schwert",2,null],"Crimson Flake":["nahkampf","dolch",1,null],"Crimson Shadow":["assassine","schwert",1,null],"Crimson Sorcha":["nahkampf","schwert",2,null],
+    "Cronus":["magie","zauber",2,"eis"],"Crout":["nahkampf","schwert",1,null],"Crowthar":["fernkampf","schusswaffe",1,null],"Cruciel":["nahkampf","stab",2,"licht"],
+    "Crusader":["nahkampf","stab",2,"licht"],"Cryptis":["nahkampf","schwert",1,null],"Crysta":["magie","zauber",0,"feuer"],"Crystal":["nahkampf","faeuste",3,null],
+    "Crytos":["fernkampf","schusswaffe",3,null],"Cupid":["fernkampf","bogen",1,null],"Cybel":["nahkampf","faeuste",3,null],"Cyclops":["nahkampf","faeuste",2,null],
+    "Cyrik":["magie","zauber",1,"licht"],"Cyrxa":["nahkampf","klauen",1,null],"Dad Space":["fernkampf","schusswaffe",3,null],"Dagger":["assassine","dolch",1,null],
+    "Dahal":["nahkampf","klauen",1,null],"Daisy":["nahkampf","schwert",1,null],"Dakka Dakka":["fernkampf","kanone",3,null],"Dana":["heiler","stab",1,"licht"],
+    "Dante":["fernkampf","schusswaffe",0,null],"Dante Wickmore":["fernkampf","schusswaffe",0,null],"Dara Donnerhüfte":["nahkampf","hammer",2,null],"Darina":["nahkampf","schwert",1,null],
+    "Darius":["nahkampf","axt",3,null],"Darius Kade":["fernkampf","schusswaffe",2,null],"Darius Qorl":["magie","zauber",0,"arkan"],"Darkflame":["magie","stab",1,"feuer"],
+    "Darkveil":["assassine","dolch",1,null],"Darkwing":["nahkampf","faeuste",2,null],"David":["nahkampf","sense",0,null],"Dawn":["nahkampf","schwert",2,null],
+    "Dawnblade":["nahkampf","schwert",1,null],"Daywalker":["magie","zauber",1,"schatten"],"Deadblade":["assassine","schwert",2,null],"Deadwood":["nahkampf","faeuste",3,null],
+    "Death Servant":["nahkampf","sense",0,null],"Deathknight Monk":["nahkampf","faeuste",2,null],"Deathwish":["nahkampf","faeuste",1,null],"Decay":["magie","zauber",1,"arkan"],
+    "Dedal":["fernkampf","kanone",3,null],"Dee":["assassine","dolch",0,null],"Deep":["nahkampf","klauen",0,null],"Deepwave":["nahkampf","speer",2,null],
+    "Delara":["magie","stab",3,"feuer"],"Demikas":["fernkampf","schusswaffe",2,null],"Depholia":["magie","zauber",2,"arkan"],"Despair":["assassine","dolch",0,null],
+    "Destiny":["fernkampf","schusswaffe",3,null],"Devilhat":["magie","zauber",2,"feuer"],"Dexter Monroe":["fernkampf","schusswaffe",0,null],"Dgash'r":["nahkampf","schwert",3,null],
+    "Diablo":["nahkampf","faeuste",2,null],"Dice":["fernkampf","schusswaffe",1,null],"Dicke Berta":["fernkampf","kanone",3,null],"Diethelm Dunkelwald":["fernkampf","schusswaffe",3,null],
+    "Diliaai":["magie","zauber",2,"licht"],"Diligence":["nahkampf","klauen",0,null],"Din Wiesel":["assassine","dolch",0,null],"Dire Wulf":["nahkampf","klauen",3,null],
+    "Disco Dagmar":["nahkampf","faeuste",0,null],"Divinity":["nahkampf","schwert",2,null],"Doc Orion Primalis":["nahkampf","klauen",2,null],"Doktor Quirlath":["heiler","dolch",0,"licht"],
+    "Dominion":["magie","zauber",3,"licht"],"Dominion Leech":["magie","zauber",0,"feuer"],"Don Kikeriki":["nahkampf","klauen",0,null],"Don Promillo":["magie","zauber",0,"arkan"],
+    "Donatello":["nahkampf","dolch",3,null],"Donnernaht":["nahkampf","klauen",3,null],"Doom":["nahkampf","sense",1,null],"Doombringer":["nahkampf","axt",3,null],
+    "Doomrage":["nahkampf","schwert",3,null],"Dorga":["nahkampf","faeuste",0,null],"Dorian Voss":["nahkampf","schwert",3,null],"Dorogon":["magie","stab",2,"feuer"],
+    "Doubt":["fernkampf","schusswaffe",0,null],"Dr Absolum Weyr":["heiler","zauber",0,"licht"],"Dr Algernon Phelt":["magie","zauber",0,"feuer"],"Dr Doom":["nahkampf","schwert",2,null],
+    "Dr Elias Merrin":["magie","zauber",0,"eis"],"Dr Eliphas Crane":["magie","zauber",0,"arkan"],"Dr Lucian Veyl":["heiler","zauber",0,"licht"],"Dr Marius Fellhart":["magie","zauber",0,"arkan"],
+    "Dr Mireya Krov":["fernkampf","schusswaffe",2,null],"Dr Silas Wren":["heiler","zauber",0,"licht"],"Dr Strangelove":["magie","zauber",1,"schatten"],"Draculon Prime":["magie","zauber",2,"arkan"],
+    "Draela":["assassine","schwert",2,null],"Dragonfly":["fernkampf","schusswaffe",2,null],"Dragonslayer":["nahkampf","axt",3,null],"Dragonslayer Beatrice":["nahkampf","schwert",3,null],
+    "Dragonslayer Kanami":["nahkampf","schwert",3,null],"Drak'Thul":["assassine","sense",3,null],"Drakar":["nahkampf","hammer",3,null],"Drake":["nahkampf","speer",3,null],
+    "Drakkon":["nahkampf","schwert",3,null],"Drakovar":["nahkampf","schwert",3,null],"Draktuzz":["fernkampf","schusswaffe",3,null],"Drakuliss":["magie","zauber",2,"licht"],
+    "Dralak":["nahkampf","axt",2,null],"Dralinda":["magie","zauber",0,"arkan"],"Draven":["nahkampf","sense",3,null],"Drax":["nahkampf","axt",2,null],
+    "Draxxar":["nahkampf","axt",3,null],"Drazara":["nahkampf","schwert",2,null],"Drazor":["nahkampf","peitsche",3,null],"Dream Sucker":["magie","zauber",0,"licht"],
+    "Dreamscape":["magie","stab",1,"licht"],"Dreamseer":["magie","zauber",0,"licht"],"Dreknar":["nahkampf","klauen",3,null],"Drezzan":["nahkampf","faeuste",0,null],
+    "Drifty":["nahkampf","dolch",1,null],"Drillbit":["nahkampf","faeuste",3,null],"Drogon":["nahkampf","klauen",3,null],"Dromon":["magie","zauber",2,"arkan"],
+    "Droskar":["nahkampf","klauen",3,null],"Drought":["nahkampf","faeuste",3,null],"Drownda":["magie","zauber",0,"eis"],"Drowned Mirror":["assassine","dolch",2,null],
+    "Drukk":["nahkampf","faeuste",0,null],"Drurshazax":["nahkampf","klauen",2,null],"Drythorn":["assassine","speer",2,null],"Dschinn":["magie","zauber",0,"feuer"],
+    "Dualflame":["nahkampf","klauen",3,null],"Dualis":["magie","zauber",0,"feuer"],"Duck Norris":["nahkampf","dolch",1,null],"Dughmok":["nahkampf","faeuste",3,null],
+    "Duk":["nahkampf","schwert",3,null],"Duke du Dip":["nahkampf","faeuste",0,null],"Duke Mihawk":["nahkampf","schwert",2,null],"Dunehunter":["fernkampf","bogen",1,null],
+    "Duradel":["nahkampf","axt",3,null],"Duriel":["nahkampf","klauen",3,null],"Durosa":["magie","zauber",1,"eis"],"Dusk":["fernkampf","schusswaffe",2,null],
+    "Dustbuster":["nahkampf","sense",2,null],"Eagle Eye":["magie","stab",2,"schatten"],"Eagleblade":["nahkampf","schwert",0,null],"Eberon Mourngrave":["magie","zauber",0,"feuer"],
+    "Echo":["nahkampf","schwert",2,null],"Edana":["magie","zauber",0,"schatten"],"Eddy":["assassine","schwert",1,null],"Edgar":["nahkampf","klauen",0,null],
+    "Edward Bonehands":["nahkampf","klauen",0,null],"Eero Kivimäki":["nahkampf","axt",0,null],"Eirlys Silbergrat":["nahkampf","klauen",1,null],"Elaine Marlowe":["magie","zauber",0,"arkan"],
+    "Elandor":["nahkampf","klauen",1,null],"Elandra":["nahkampf","schwert",3,null],"Elaris":["magie","stab",1,"feuer"],"Elderwood":["heiler","zauber",3,"licht"],
+    "Elderwynn":["heiler","zauber",1,"licht"],"Eldewyn Stormcaller":["magie","stab",1,"blitz"],"Eldor":["nahkampf","faeuste",0,null],"Elena":["fernkampf","bogen",1,null],
+    "Elenai":["heiler","zauber",0,"eis"],"Elfriede":["fernkampf","bogen",1,null],"Elias Crow":["fernkampf","schusswaffe",0,null],"Elion":["magie","zauber",1,"arkan"],
+    "Ellira":["magie","stab",2,"schatten"],"Ellowyn":["nahkampf","faeuste",0,null],"Elona":["fernkampf","bogen",1,null],"Eluna":["nahkampf","faeuste",0,null],
+    "Elvira":["magie","stab",1,"arkan"],"Elvris":["fernkampf","schusswaffe",2,null],"Elyna Silberblatt":["nahkampf","dolch",1,null],"Ember":["fernkampf","schusswaffe",2,null],
+    "Ember White":["magie","zauber",1,"feuer"],"Emberaxe":["nahkampf","axt",3,null],"Emberbrain":["magie","zauber",0,"feuer"],"Emberlash":["nahkampf","faeuste",1,null],
+    "Emerald":["nahkampf","klauen",3,null],"Emperor Dracula":["magie","zauber",3,"feuer"],"Empress Kaela":["nahkampf","faeuste",0,null],"Enchantress":["fernkampf","bogen",1,null],
+    "Ents Wrath":["nahkampf","faeuste",1,null],"Envy":["nahkampf","speer",0,null],"Erebus":["magie","zauber",2,"schatten"],"Erishu":["nahkampf","schwert",2,null],
+    "Eros-Tek 7":["magie","zauber",0,"licht"],"Eryndal":["nahkampf","dolch",1,null],"Eryndor":["nahkampf","faeuste",0,null],"Eryndra":["magie","zauber",1,"schatten"],
+    "Eryxia":["magie","zauber",0,"eis"],"Erzengel Tamriel":["nahkampf","faeuste",0,null],"Eshtan":["magie","zauber",0,"eis"],"Espresso":["nahkampf","schwert",1,null],
+    "Esulkar":["nahkampf","axt",2,null],"Ethelia":["magie","zauber",0,"eis"],"Ethereal":["nahkampf","faeuste",0,null],"Ethereon":["magie","zauber",1,"eis"],
+    "Ethyra":["assassine","schwert",1,null],"Euthyrios the Fallen":["nahkampf","faeuste",0,null],"Evelyn Whitmoore":["magie","zauber",0,"licht"],"Evie":["magie","zauber",2,"feuer"],
+    "Exekutor":["nahkampf","sense",2,null],"Exhaustion":["nahkampf","faeuste",2,null],"Exor":["nahkampf","klauen",0,null],"Ezekai":["nahkampf","axt",3,null],
+    "Fable":["nahkampf","schwert",1,null],"Faceless":["magie","zauber",1,"arkan"],"Faceless Outcast":["nahkampf","sense",2,null],"Faceless Void":["nahkampf","axt",0,null],
+    "Falcoc Ehrbach":["nahkampf","schwert",2,null],"Faldrin":["magie","stab",1,"feuer"],"Fallen King":["nahkampf","schwert",2,null],"Fanglash":["nahkampf","klauen",3,null],
+    "Fanyne":["nahkampf","schwert",2,null],"Fassade":["magie","zauber",1,"feuer"],"Fate":["nahkampf","schwert",2,null],"Faxtar":["assassine","schwert",2,null],
+    "Faye Tality":["fernkampf","schusswaffe",2,null],"Fear":["assassine","dolch",1,null],"Fenela":["nahkampf","sense",2,null],"Fenja":["nahkampf","faeuste",2,null],
+    "Ferda Rotzahn":["fernkampf","kanone",3,null],"Ferdinand Lionfist":["nahkampf","schwert",3,null],"Ferrin":["nahkampf","faeuste",1,null],"Ferrox":["nahkampf","hammer",2,null],
+    "Fhyar":["magie","zauber",1,"schatten"],"Fiepke Rohrsang":["magie","instrument",0,"arkan"],"Finca":["magie","zauber",2,"schatten"],"Fiora":["nahkampf","schwert",2,null],
+    "Fipps":["fernkampf","schusswaffe",1,null],"Firedunk":["nahkampf","faeuste",0,null],"Firen":["nahkampf","schwert",2,null],"Firesmith John":["nahkampf","hammer",0,null],
+    "Fizzwick":["magie","zauber",0,"arkan"],"Flamehoof":["magie","zauber",1,"feuer"],"Flamerider":["nahkampf","schwert",3,null],"Flasharia Somnala":["magie","zauber",0,"licht"],
+    "Fleshbreed":["nahkampf","speer",2,null],"Fleshkeeper":["nahkampf","schwert",3,null],"Flexlord":["nahkampf","faeuste",0,null],"Flickwerk":["assassine","dolch",0,null],
+    "Flinkbrand":["assassine","dolch",1,null],"Flintwick":["nahkampf","dolch",2,null],"Floodhair":["nahkampf","klauen",1,null],"Flora":["nahkampf","faeuste",1,null],
+    "Forar":["nahkampf","speer",2,null],"Forgeclaw":["nahkampf","faeuste",3,null],"Forgemaster Raga":["nahkampf","hammer",1,null],"Frankenhulk":["nahkampf","axt",2,null],
+    "Frankie Malone":["nahkampf","faeuste",0,null],"Frau Rumselbums":["magie","zauber",1,"arkan"],"Fred":["nahkampf","schwert",3,null],"Freya":["nahkampf","keule",1,null],
+    "Fridolin Staubpfad":["nahkampf","schwert",3,null],"Frostbane":["fernkampf","bogen",1,null],"Frostborn":["nahkampf","axt",2,null],"Frostfang":["nahkampf","klauen",2,null],
+    "Frostfiend":["magie","zauber",0,"eis"],"Frostina Glacius":["magie","zauber",1,"eis"],"Frostsong":["magie","stab",1,"eis"],"Frostthorn":["magie","zauber",1,"eis"],
+    "Frostveil":["magie","zauber",1,"eis"],"Frostweaver":["magie","zauber",0,"eis"],"Frozen":["magie","zauber",1,"eis"],"Frozen Heart":["magie","stab",2,"eis"],
+    "Fuerstin Xyrissa":["nahkampf","schwert",1,null],"Fussel":["magie","zauber",0,"gift"],"Future":["assassine","schwert",3,null],"Fynra":["assassine","schwert",1,null],
+    "Fyppil":["nahkampf","dolch",1,null],"Fyrda":["heiler","stab",1,"licht"],"G'Harbu":["magie","zauber",2,"eis"],"Gabriel":["nahkampf","schwert",2,null],
+    "Gabriel van Hellsing":["nahkampf","schwert",1,null],"Gaius":["nahkampf","speer",2,null],"Galene":["heiler","zauber",0,"feuer"],"Galgenweide":["nahkampf","peitsche",2,null],
+    "Galor V":["nahkampf","faeuste",0,null],"Galwin":["nahkampf","faeuste",2,null],"Gamedod":["nahkampf","faeuste",0,null],"Gandalf":["magie","stab",0,"feuer"],
+    "Gargonth":["nahkampf","klauen",0,null],"Garim Steelshade":["fernkampf","schusswaffe",2,null],"Garka":["nahkampf","faeuste",3,null],"Garmel":["nahkampf","axt",1,null],
+    "Garnet":["nahkampf","klauen",3,null],"Garrison":["nahkampf","faeuste",3,null],"Garruk Flaregrin":["assassine","schwert",1,null],"Gas":["assassine","dolch",0,null],
+    "Gazhul":["nahkampf","klauen",0,null],"Gearbloom":["magie","zauber",2,"arkan"],"Geargrinder":["nahkampf","faeuste",3,null],"Gearroot":["heiler","zauber",3,"gift"],
+    "Gearstrike":["nahkampf","schwert",2,null],"Geiger":["nahkampf","axt",0,null],"Gemini":["fernkampf","bogen",1,null],"General Ardan":["nahkampf","faeuste",2,null],
+    "General Cataedra":["nahkampf","faeuste",3,null],"General Ironscar":["nahkampf","keule",3,null],"General Maldred":["nahkampf","schwert",3,null],"General Warhammer":["nahkampf","schwert",3,null],
+    "Geralt":["nahkampf","dolch",2,null],"Gertrude":["nahkampf","schwert",1,null],"Ghorok":["nahkampf","keule",1,null],"Ghostflame":["magie","zauber",1,"feuer"],
+    "Ghostrider":["nahkampf","schwert",3,null],"Ghoulspirit":["magie","zauber",2,"feuer"],"Girdy":["nahkampf","klauen",0,null],"Glacioris":["magie","zauber",0,"eis"],
+    "Gladiator":["nahkampf","faeuste",1,null],"Glados":["fernkampf","schusswaffe",2,null],"Glanzschritt Grinsgold":["nahkampf","stab",3,"arkan"],"Glass Seraphim":["magie","zauber",1,"feuer"],
+    "Glassfang":["nahkampf","klauen",1,null],"Glaswaechter":["nahkampf","faeuste",3,null],"Glimm":["magie","zauber",0,"licht"],"Glimmbiss":["assassine","dolch",1,null],
+    "Glimmerkuss Lichtlot":["heiler","zauber",0,"licht"],"Glimps":["nahkampf","faeuste",0,null],"Glint":["assassine","dolch",1,null],"Glitch":["magie","zauber",1,"arkan"],
+    "Glockenfraß":["nahkampf","faeuste",1,null],"Gloomtounge":["nahkampf","klauen",0,null],"Glorbo":["nahkampf","klauen",0,null],"Glory Stab":["nahkampf","dolch",0,null],
+    "Glurg IT":["nahkampf","klauen",0,null],"Glutonis":["nahkampf","klauen",2,null],"Glutton Slice":["magie","zauber",0,"feuer"],"Gluttony":["nahkampf","sense",2,null],
+    "Glyndia":["nahkampf","stab",2,"licht"],"Gnar":["nahkampf","speer",1,null],"Gnash":["nahkampf","axt",2,null],"Gnaurr":["nahkampf","klauen",1,null],
+    "Gobo":["assassine","schwert",2,null],"God of Endings":["nahkampf","schwert",0,null],"God of Gambit":["magie","zauber",2,"feuer"],"Goddess Ran":["nahkampf","faeuste",1,null],
+    "Goldeater":["nahkampf","klauen",3,null],"Golden":["nahkampf","faeuste",3,null],"Goldfinger":["magie","zauber",0,"feuer"],"Goldie":["magie","stab",0,"eis"],
+    "Goldtooth":["magie","zauber",2,"arkan"],"Gollum":["nahkampf","faeuste",0,null],"Gor Mul":["nahkampf","klauen",0,null],"Gor'Than Prime":["nahkampf","hammer",3,null],
+    "Goran":["nahkampf","faeuste",3,null],"Gorath":["nahkampf","faeuste",3,null],"Goreborn Kark":["nahkampf","klauen",0,null],"Gorehook":["nahkampf","peitsche",2,null],
+    "Gorlin Stonebread":["magie","zauber",2,"arkan"],"Gorn":["nahkampf","klauen",1,null],"Goro":["nahkampf","schwert",3,null],"Gorok Saltfin":["nahkampf","klauen",2,null],
+    "Gortash":["nahkampf","schwert",3,null],"Gorven":["heiler","zauber",0,"licht"],"Gothstatue":["nahkampf","faeuste",3,null],"Gourmatron":["magie","zauber",2,"arkan"],
+    "Graefin Frostveil":["magie","stab",0,"eis"],"Graf von Knoblauch":["nahkampf","faeuste",2,null],"Grak Steinhaut":["nahkampf","axt",3,null],"Grakthar":["magie","stab",2,"schatten"],
+    "Grandine":["nahkampf","faeuste",3,null],"Granzor":["nahkampf","klauen",3,null],"Grask":["assassine","dolch",2,null],"Grasshopper M-VI":["fernkampf","kanone",3,null],
+    "Grathar":["nahkampf","klauen",3,null],"Gravehammer":["nahkampf","faeuste",3,null],"Gravemother":["nahkampf","faeuste",3,null],"Greed":["nahkampf","faeuste",3,null],
+    "Greed Malgrin":["magie","zauber",0,"feuer"],"Greg":["nahkampf","faeuste",1,null],"Greifer":["nahkampf","hammer",1,null],"Grelok":["nahkampf","schwert",2,null],
+    "Grenadier Grukk":["fernkampf","kanone",3,null],"Greyhus":["fernkampf","schusswaffe",3,null],"Grim Blackwarden":["magie","zauber",0,"feuer"],"Grimbeard":["nahkampf","hammer",3,null],
+    "Grimbolt Ironscar":["nahkampf","axt",3,null],"Grimgold":["magie","zauber",0,"feuer"],"Grimlock":["nahkampf","faeuste",0,null],"Grimma":["nahkampf","keule",3,null],
+    "Grimmelda":["heiler","stab",0,"gift"],"Grimwhisker":["nahkampf","faeuste",0,null],"Grimwhisper":["nahkampf","sense",0,null],"Grindel":["heiler","stab",0,"gift"],
+    "Grip":["nahkampf","faeuste",3,null],"Grizz Molok":["fernkampf","schusswaffe",1,null],"Gro'Lix":["nahkampf","speer",0,null],"Groknak":["nahkampf","schwert",2,null],
+    "Grolok Stonewhisper":["magie","stab",1,"schatten"],"Gromdor":["nahkampf","axt",2,null],"Gronn":["nahkampf","faeuste",3,null],"Groot":["nahkampf","klauen",3,null],
+    "Grugga":["nahkampf","faeuste",1,null],"Grugosh":["nahkampf","faeuste",1,null],"Gruk'Zar":["nahkampf","faeuste",0,null],"Grulgor":["nahkampf","faeuste",3,null],
+    "Grulma":["magie","stab",1,"arkan"],"Grumban":["assassine","hammer",2,null],"Grumbar":["nahkampf","keule",2,null],"Grumelda":["magie","zauber",2,"arkan"],
+    "Gruml Yetkins":["nahkampf","klauen",0,null],"Grumpy":["nahkampf","faeuste",0,null],"Grunt":["nahkampf","axt",3,null],"Gruntlax":["nahkampf","faeuste",0,null],
+    "Grusha":["nahkampf","axt",2,null],"Grutmok Frittentief":["magie","zauber",2,"feuer"],"Guardian Hauler":["nahkampf","faeuste",3,null],"Gucide":["magie","stab",3,"feuer"],
+    "Gulp":["nahkampf","faeuste",2,null],"Gundam VX 11":["nahkampf","schwert",3,null],"Gunjao":["magie","zauber",1,"arkan"],"Gunsmith Orrin":["fernkampf","schusswaffe",3,null],
+    "Gurga Hopfenhau":["nahkampf","axt",1,null],"Guzran":["nahkampf","schwert",3,null],"Gyford Driftwood":["nahkampf","schwert",0,null],"Hades":["nahkampf","sense",3,null],
+    "Hagina":["magie","zauber",1,"licht"],"Haku":["nahkampf","speer",2,null],"Haldra":["magie","stab",0,"eis"],"Haley":["nahkampf","schwert",1,null],
+    "Halo Snack":["heiler","zauber",0,"licht"],"Halrik":["nahkampf","schwert",2,null],"Hannah":["magie","stab",0,"licht"],"Hardingburg":["nahkampf","dolch",2,null],
+    "Harlan Quayne":["nahkampf","faeuste",0,null],"Harlan Voss":["fernkampf","schusswaffe",1,null],"Harlequin":["nahkampf","klauen",0,null],"Harleya":["nahkampf","dolch",1,null],
+    "Harrak":["heiler","instrument",1,"blitz"],"Harrow":["nahkampf","schwert",3,null],"Harvey Dent":["magie","zauber",3,"feuer"],"Hassassin":["assassine","dolch",1,null],
+    "Hateblast":["nahkampf","schwert",2,null],"Hatsuko":["assassine","schwert",2,null],"Hausmeister Grump":["nahkampf","faeuste",0,null],"Hayato Strife":["nahkampf","schwert",2,null],
+    "Haze":["magie","zauber",0,"eis"],"Headohweh":["assassine","dolch",2,null],"Hearthscale":["nahkampf","keule",1,null],"Hearthwanderer":["nahkampf","faeuste",2,null],
+    "Hedda Silberguss":["nahkampf","hammer",1,null],"Hel":["magie","stab",2,"arkan"],"Helena":["nahkampf","schwert",2,null],"Helga":["magie","zauber",3,"arkan"],
+    "Helix":["fernkampf","schusswaffe",3,null],"Hell Architect":["nahkampf","faeuste",3,null],"Hellfire":["assassine","speer",3,null],"Hellspawn":["magie","stab",2,"feuer"],
+    "Hera":["magie","stab",1,"licht"],"Herzog Pomodoro":["nahkampf","faeuste",1,null],"Herzogin Araleth":["nahkampf","hammer",3,null],"Heskar Ruum":["magie","zauber",0,"arkan"],
+    "Hestrom":["nahkampf","speer",1,null],"Hexglow":["magie","zauber",0,"schatten"],"Hexiron":["fernkampf","kanone",3,null],"Hideous":["magie","zauber",2,"feuer"],
+    "Highpriestess Caladriel":["magie","zauber",2,"eis"],"Hiisi":["nahkampf","schwert",3,null],"Hikari":["nahkampf","faeuste",1,null],"Hildra":["magie","stab",1,"arkan"],
+    "Hodor":["magie","zauber",2,"blitz"],"Hollmth":["nahkampf","schwert",3,null],"Hollow Choir":["magie","zauber",3,"blitz"],"Hollowblood":["magie","zauber",1,"feuer"],
+    "Holloweye":["nahkampf","schwert",2,null],"Holo Naiara":["nahkampf","faeuste",2,null],"HoneySting":["nahkampf","axt",1,null],"Hook":["assassine","dolch",2,null],
+    "Hosi":["nahkampf","axt",3,null],"Hraakta Beertooth":["nahkampf","klauen",2,null],"Hruud Variant":["magie","zauber",1,"arkan"],"Huggie":["heiler","zauber",1,"licht"],
+    "Hummingbird":["nahkampf","speer",2,null],"Hunfrey":["nahkampf","faeuste",2,null],"Huntress":["fernkampf","bogen",1,null],"Husk":["nahkampf","speer",0,null],
+    "Icyfire":["nahkampf","schwert",3,null],"Idol":["magie","zauber",0,"arkan"],"Igneel":["nahkampf","schwert",2,null],"Ignis":["magie","zauber",3,"feuer"],
+    "Ilara Deepwater":["magie","zauber",1,"arkan"],"Ileana":["magie","zauber",3,"feuer"],"Ilirana":["heiler","zauber",1,"licht"],"Illidan":["nahkampf","faeuste",3,null],
+    "Illie":["nahkampf","schwert",1,null],"Illusax":["nahkampf","axt",3,null],"Ilvathra":["magie","stab",1,"blitz"],"Inanna":["magie","zauber",2,"arkan"],
+    "Inarios":["magie","zauber",1,"arkan"],"Incuboss":["magie","zauber",0,"schatten"],"Indicus":["nahkampf","stab",2,"feuer"],"Infernal Core":["magie","zauber",3,"arkan"],
+    "Inferno Rax":["fernkampf","kanone",3,null],"Innuendo":["magie","stab",2,"licht"],"Inora the Witch":["magie","zauber",2,"blitz"],"Inquisitor":["nahkampf","schwert",1,null],
+    "Ionar":["magie","zauber",0,"arkan"],"Iron Giant":["nahkampf","faeuste",3,null],"Iron Golem":["nahkampf","faeuste",3,null],"Ironbeard":["nahkampf","keule",1,null],
+    "Ironblight":["nahkampf","axt",3,null],"Ironbrew":["magie","zauber",3,"arkan"],"Ironclad":["nahkampf","faeuste",3,null],"Ironfist":["fernkampf","schusswaffe",2,null],
+    "Ironfox":["assassine","dolch",1,null],"Irongear":["magie","zauber",1,"arkan"],"Ironhide":["nahkampf","axt",3,null],"Ironhorn":["nahkampf","hammer",2,null],
+    "Ironprayer":["nahkampf","hammer",3,null],"Ironreach":["nahkampf","faeuste",3,null],"Isaac":["nahkampf","stab",3,"blitz"],"Isabella":["nahkampf","schwert",2,null],
+    "Ishtar":["magie","stab",1,"feuer"],"Isla Frostclaw":["nahkampf","axt",2,null],"Isolde Thornmere":["fernkampf","bogen",2,null],"Isra":["magie","zauber",0,"arkan"],
+    "Isva":["heiler","zauber",1,"eis"],"Ithren":["magie","zauber",0,"arkan"],"Ivan":["nahkampf","faeuste",2,null],"Ivo Nebelkranich":["nahkampf","klauen",0,null],
+    "Ivory":["nahkampf","faeuste",1,null],"Ivy":["nahkampf","faeuste",1,null],"Ivy Sentinel":["nahkampf","schwert",3,null],"Ixali":["nahkampf","hammer",2,null],
+    "Ixcana Talyona":["nahkampf","schwert",2,null],"Izara":["nahkampf","faeuste",1,null],"Iznogud":["nahkampf","axt",2,null],"J-Drip":["fernkampf","schusswaffe",1,null],
+    "Jack Jazzrabbit":["fernkampf","schusswaffe",2,null],"Jack Wolfhide":["nahkampf","schwert",2,null],"Jade Skull":["magie","stab",1,"feuer"],"Jaina":["magie","stab",1,"eis"],
+    "Jarissa":["magie","zauber",0,"schatten"],"Jasmin T":["magie","zauber",0,"arkan"],"Jasmine Jackal":["nahkampf","speer",2,null],"Jason":["nahkampf","schwert",3,null],
+    "Jasper Kane":["nahkampf","faeuste",2,null],"Jaxson":["assassine","dolch",1,null],"Jeanne d'Arc":["nahkampf","speer",3,null],"Jensit":["magie","zauber",2,"arkan"],
+    "Jerome Vessel":["magie","zauber",1,"arkan"],"Jesse":["nahkampf","schwert",1,null],"Jill Rayner":["assassine","dolch",0,null],"Jin":["assassine","schwert",1,null],
+    "Jinju":["assassine","speer",1,null],"Jinrai":["nahkampf","faeuste",1,null],"Jinx":["nahkampf","faeuste",1,null],"Johnny":["nahkampf","speer",3,null],
+    "Jon Schnee":["nahkampf","schwert",2,null],"Joshi":["assassine","dolch",3,null],"Joy":["magie","zauber",0,"licht"],"Jucki Mutti":["magie","zauber",0,"arkan"],
+    "Judia Hopara":["assassine","dolch",1,null],"Juggernaught":["nahkampf","schwert",3,null],"Juggler":["magie","zauber",2,"schatten"],"Julian":["nahkampf","dolch",2,null],
+    "Juliette":["nahkampf","faeuste",1,null],"Jurok Donaito":["fernkampf","schusswaffe",3,null],"Juto":["nahkampf","schwert",2,null],"Ka'Rhan":["nahkampf","axt",1,null],
+    "Ka'Thuun":["magie","stab",0,"eis"],"Kadis":["nahkampf","schwert",2,null],"Kael":["nahkampf","schwert",3,null],"Kael'Thor":["magie","zauber",3,"feuer"],
+    "Kael'Tor":["magie","zauber",1,"feuer"],"Kaela Stormshield":["nahkampf","keule",3,null],"Kaelen Draugrim":["nahkampf","klauen",0,null],"Kaelir":["magie","stab",1,"feuer"],
+    "Kaelyth":["magie","zauber",0,"feuer"],"Kaerie":["nahkampf","sense",2,null],"Kagehana":["assassine","schwert",1,null],"Kaia":["magie","zauber",2,"eis"],
+    "Kaidan Alenko":["nahkampf","axt",3,null],"Kaito":["assassine","dolch",1,null],"Kaiyana":["nahkampf","speer",1,null],"Kaizen":["nahkampf","faeuste",1,null],
+    "Kalindra":["assassine","dolch",3,null],"Kallistra":["nahkampf","axt",2,null],"Kalmar":["fernkampf","kanone",1,null],"Kalyssa":["nahkampf","keule",1,null],
+    "Kane":["magie","zauber",0,"feuer"],"Kappes":["nahkampf","axt",1,null],"Kara Steelheart":["nahkampf","schwert",3,null],"Karanak":["nahkampf","sense",3,null],
+    "Kargath":["nahkampf","faeuste",3,null],"Karilda":["nahkampf","schwert",2,null],"Karina":["magie","zauber",1,"arkan"],"Kark Logistics":["nahkampf","faeuste",1,null],
+    "Karnath":["nahkampf","klauen",0,null],"Karrunk":["nahkampf","klauen",0,null],"Karthogg":["magie","stab",3,"licht"],"Kashivan":["magie","zauber",1,"feuer"],
+    "Kastor":["nahkampf","klauen",3,null],"Kat":["nahkampf","faeuste",0,null],"Kayle":["nahkampf","speer",1,null],"Kaylen":["nahkampf","dolch",1,null],
+    "Ked Arat":["nahkampf","schwert",3,null],"Keeva Delacroix":["magie","zauber",0,"feuer"],"Keira":["nahkampf","schwert",1,null],"Keldarion Valcrest":["nahkampf","schwert",2,null],
+    "Keldrim":["fernkampf","bogen",2,null],"Kelha":["magie","zauber",0,"arkan"],"Kelly":["nahkampf","schwert",1,null],"Kendra":["nahkampf","speer",2,null],
+    "Kenji":["nahkampf","faeuste",0,null],"Kerrigan":["magie","zauber",2,"arkan"],"Kerven":["assassine","dolch",2,null],"Kesh":["nahkampf","faeuste",0,null],
+    "Kesha":["magie","zauber",0,"licht"],"Kethra Redcrest":["nahkampf","klauen",2,null],"Ketilsson":["nahkampf","axt",2,null],"Kettenbrecher":["nahkampf","peitsche",3,null],
+    "Kevivan der Drollige":["nahkampf","faeuste",3,null],"Keyrant":["magie","zauber",0,"arkan"],"Khaleesi":["nahkampf","faeuste",0,null],"Khalid":["nahkampf","speer",3,null],
+    "Kibo":["nahkampf","speer",3,null],"Kim":["magie","zauber",1,"feuer"],"Kindle":["nahkampf","stab",2,"feuer"],"Kindness":["nahkampf","klauen",0,null],
+    "King Arthur":["nahkampf","schwert",3,null],"King Calen":["nahkampf","schwert",1,null],"King Cern":["nahkampf","faeuste",0,null],"King Jarhova":["nahkampf","faeuste",2,null],
+    "King Mondo":["nahkampf","faeuste",3,null],"King Zurnox":["magie","zauber",1,"arkan"],"Kip Prakti":["assassine","dolch",0,null],"Kiriya":["nahkampf","faeuste",0,null],
+    "Kisei":["assassine","dolch",1,null],"Kitsuna":["magie","zauber",0,"feuer"],"Klaff":["nahkampf","klauen",2,null],"Klickmaul":["fernkampf","schusswaffe",2,null],
+    "Klimggr":["nahkampf","hammer",3,null],"Klingenkelch":["nahkampf","schwert",3,null],"Klo-Dibbuk":["magie","zauber",0,"schatten"],"Klöppel":["nahkampf","keule",0,null],
+    "Klotz":["nahkampf","hammer",2,null],"Knarz Moorschnabel":["nahkampf","klauen",1,null],"Knochenjaeger":["magie","zauber",1,"schatten"],"Knubbel Schmorhelm":["nahkampf","keule",2,null],
+    "Knubbelwurz":["magie","zauber",2,"licht"],"Kobe":["magie","zauber",3,"licht"],"Kohan":["nahkampf","keule",2,null],"Kohasji":["nahkampf","dolch",1,null],
+    "Kol'Gar":["nahkampf","faeuste",0,null],"Koladar":["nahkampf","schwert",3,null],"Kolvir":["nahkampf","schwert",2,null],"Konstantin Schillerkopf":["nahkampf","faeuste",0,null],
+    "Korr'Skreel":["fernkampf","kanone",3,null],"Korrak":["nahkampf","schwert",3,null],"Kortikula":["nahkampf","klauen",2,null],"Kossir":["nahkampf","axt",1,null],
+    "Kragar":["nahkampf","hammer",2,null],"Kraghor":["nahkampf","hammer",3,null],"Krähenmutter":["magie","zauber",0,"schatten"],"Krane":["nahkampf","klauen",0,null],
+    "Krang":["assassine","schwert",2,null],"Kranha":["magie","zauber",2,"schatten"],"Krass'Thul":["nahkampf","axt",3,null],"Krax":["assassine","schwert",3,null],
+    "Krexil Vorr":["magie","zauber",2,"arkan"],"Krixel":["nahkampf","faeuste",1,null],"Krogar":["nahkampf","keule",0,null],"Krolina":["magie","zauber",1,"arkan"],
+    "Kronos":["magie","stab",1,"feuer"],"Krume":["nahkampf","speer",1,null],"Krun":["nahkampf","axt",1,null],"Krusty":["nahkampf","schwert",1,null],
+    "Kryntheron":["nahkampf","klauen",3,null],"Kuckuck":["assassine","dolch",1,null],"Kumo":["assassine","schwert",2,null],"Kuntimong":["nahkampf","klauen",3,null],
+    "Kurator Drusk":["nahkampf","klauen",3,null],"Kurbel":["nahkampf","hammer",1,null],"Kuro":["assassine","peitsche",1,null],"Kuro Ren":["assassine","dolch",0,null],
+    "Kvaltigar":["nahkampf","axt",3,null],"Kyoren":["assassine","dolch",1,null],"Kyras":["magie","zauber",0,"eis"],"Kyrion":["magie","stab",0,"licht"],
+    "Labyrinth":["nahkampf","dolch",2,null],"Lacriel":["nahkampf","keule",3,null],"Lady Anna":["magie","stab",0,"eis"],"Lady Arachnelle":["fernkampf","schusswaffe",1,null],
+    "Lady Arthas":["nahkampf","faeuste",1,null],"Lady Death":["nahkampf","sense",2,null],"Lady Delirium":["magie","zauber",0,"arkan"],"Lady Gwynn":["nahkampf","schwert",3,null],
+    "Lady Marrowbelle":["assassine","axt",1,null],"Lady Steelthorn":["nahkampf","dolch",0,null],"Laester Schwestern":["magie","zauber",1,"feuer"],"Lana":["magie","zauber",1,"arkan"],
+    "Lanaya":["nahkampf","speer",1,null],"Lancelot":["nahkampf","dolch",3,null],"Larek":["magie","zauber",1,"arkan"],"Lareth":["nahkampf","speer",1,null],
+    "Larion Buntschwinge":["nahkampf","klauen",0,null],"Larissa":["nahkampf","schwert",1,null],"Lasse":["nahkampf","axt",2,null],"Laurie":["assassine","dolch",1,null],
+    "Lava Colossos":["nahkampf","faeuste",3,null],"Lazarus":["magie","stab",1,"schatten"],"LD":["nahkampf","schwert",3,null],"Le Chuck":["nahkampf","dolch",0,null],
+    "Le Filou":["assassine","dolch",1,null],"Leah":["magie","zauber",0,"arkan"],"LeBro'G":["magie","zauber",0,"licht"],"Leech":["nahkampf","klauen",0,null],
+    "Leela Spalding":["fernkampf","bogen",1,null],"Legend Killer":["fernkampf","schusswaffe",3,null],"Legolas":["fernkampf","bogen",2,null],"Lenny Brickshaw":["fernkampf","schusswaffe",1,null],
+    "Lenrin":["magie","zauber",0,"feuer"],"Leomon":["nahkampf","klauen",0,null],"Leona":["nahkampf","speer",3,null],"Leonardo":["assassine","schwert",3,null],
+    "Leucrota":["nahkampf","schwert",2,null],"Levishark":["nahkampf","speer",3,null],"Lewis":["nahkampf","schwert",3,null],"Lexa":["fernkampf","schusswaffe",0,null],
+    "Leyla":["nahkampf","stab",2,"arkan"],"Liaje":["magie","zauber",3,"feuer"],"Libellus":["nahkampf","klauen",1,null],"Liberty":["fernkampf","schusswaffe",2,null],
+    "Lich":["magie","stab",3,"schatten"],"Lil’ Clout":["nahkampf","faeuste",0,null],"Lilim":["nahkampf","dolch",2,null],"Lilith":["nahkampf","speer",2,null],
+    "Liluth Xilric":["nahkampf","schwert",1,null],"Limm":["heiler","zauber",1,"licht"],"Lina":["magie","zauber",1,"feuer"],"Lion's Mother":["magie","stab",2,"arkan"],
+    "Liora":["magie","zauber",0,"licht"],"Liora Mondschein":["magie","stab",1,"licht"],"Liorra":["magie","zauber",1,"arkan"],"Lira":["nahkampf","schwert",2,null],
+    "Lira Schattenflug":["assassine","dolch",1,null],"Liriel":["nahkampf","faeuste",0,null],"Lirith":["magie","zauber",0,"feuer"],"Lisa":["fernkampf","schusswaffe",2,null],
+    "Lita":["magie","zauber",2,"feuer"],"Lithael":["nahkampf","speer",0,null],"Liumehl":["magie","zauber",1,"feuer"],"Livia":["nahkampf","hammer",3,null],
+    "Llanowar":["magie","zauber",1,"arkan"],"Lobberto Crustalino":["magie","zauber",2,"arkan"],"Lohat":["nahkampf","schwert",2,null],"Lok Than":["nahkampf","schwert",3,null],
+    "Loki":["nahkampf","faeuste",1,null],"Loom":["magie","zauber",0,"eis"],"Lord Balish":["nahkampf","schwert",3,null],"Lord Belqua":["magie","stab",1,"feuer"],
+    "Lord Lunaris":["fernkampf","schusswaffe",0,null],"Lord Mortivus":["magie","zauber",0,"eis"],"Lord Parmeggiano":["nahkampf","klauen",0,null],"Lord Schnauznase":["magie","zauber",0,"arkan"],
+    "Lord Stark":["nahkampf","faeuste",3,null],"Lord Vaeloryx Amarant":["nahkampf","schwert",1,null],"Lorena":["fernkampf","bogen",1,null],"Los Toecitos":["nahkampf","faeuste",1,null],
+    "Lotalku":["nahkampf","klauen",2,null],"Lotte Lance":["nahkampf","keule",2,null],"Love":["heiler","zauber",0,"licht"],"Lt Bones":["fernkampf","schusswaffe",2,null],
+    "Lt Kai Leng":["fernkampf","schusswaffe",2,null],"Lucien":["magie","zauber",0,"feuer"],"Lucien Beurreclair":["magie","zauber",0,"arkan"],"Lucinda":["magie","zauber",0,"schatten"],
+    "Lucius Coldgrave":["magie","zauber",0,"schatten"],"Lull":["heiler","zauber",0,"schatten"],"Lumbrak":["nahkampf","axt",1,null],"Lume Dovahr":["magie","zauber",0,"feuer"],
+    "Lumea":["magie","zauber",0,"gift"],"Lumen":["nahkampf","dolch",2,null],"Lumen Konstruktor":["nahkampf","faeuste",2,null],"Lumina":["magie","stab",1,"licht"],
+    "Lunablade":["nahkampf","schwert",2,null],"Lunara":["magie","zauber",1,"arkan"],"Lunara Drift":["magie","zauber",0,"licht"],"Lune":["magie","zauber",0,"blitz"],
+    "Lunessa":["magie","zauber",0,"feuer"],"Lust":["magie","zauber",0,"licht"],"Lustmolch":["magie","zauber",0,"feuer"],"Lutgardis Preserver of Dead":["nahkampf","sense",2,null],
+    "Luthor":["nahkampf","faeuste",2,null],"Luxariel":["magie","zauber",0,"feuer"],"Lyndra Dunkelglanz":["nahkampf","faeuste",2,null],"Lyo":["nahkampf","faeuste",1,null],
+    "Lyra":["nahkampf","schwert",3,null],"Lyraeth Vael":["magie","zauber",2,"arkan"],"Lyranael":["nahkampf","faeuste",3,null],"Lyrion":["nahkampf","instrument",0,null],
+    "Lyrna":["magie","zauber",1,"eis"],"Lysander":["assassine","dolch",0,null],"Lysara":["nahkampf","schwert",2,null],"Lysira":["assassine","dolch",1,null],
+    "Lyssa Steelheart":["fernkampf","kanone",3,null],"Lyssandra Vehl":["nahkampf","schwert",1,null],"Lyssara":["nahkampf","speer",2,null],"Maansrune":["nahkampf","faeuste",3,null],
+    "Macbeth":["nahkampf","hammer",3,null],"Mad Maniac":["nahkampf","klauen",3,null],"Madame Celestine Mondschein":["magie","zauber",0,"arkan"],"Madame Gigazilla":["nahkampf","klauen",2,null],
+    "Madame Lucindra":["magie","zauber",0,"arkan"],"Madness Rider":["nahkampf","schwert",3,null],"Madonkey":["magie","stab",0,"licht"],"Madonna":["assassine","dolch",0,null],
+    "Madrot":["nahkampf","faeuste",2,null],"Maelis Virelle":["magie","stab",0,"schatten"],"Maeltharion":["magie","zauber",1,"blitz"],"Maestro Cadenza":["magie","zauber",1,"arkan"],
+    "Magehoof":["nahkampf","axt",2,null],"Magina":["magie","zauber",1,"blitz"],"Magnor Redmaw":["fernkampf","kanone",3,null],"Maj Carter":["nahkampf","schwert",2,null],
+    "Maj Duston Clark":["fernkampf","kanone",3,null],"Makena":["magie","zauber",1,"schatten"],"Malagreth":["nahkampf","faeuste",2,null],"Malakar":["magie","stab",1,"eis"],
+    "Malakar Thorne":["nahkampf","klauen",2,null],"Malarik":["heiler","zauber",0,"licht"],"Malee Glanzfang":["nahkampf","hammer",1,null],"Malek the Devourer":["nahkampf","klauen",3,null],
+    "Malgorr":["nahkampf","axt",2,null],"Malira":["heiler","zauber",0,"feuer"],"Malphas":["assassine","klauen",1,null],"Malrik":["magie","zauber",1,"feuer"],
+    "Malrik Rotmaul":["heiler","klauen",0,"licht"],"Maltherion":["magie","zauber",1,"schatten"],"Malvozar Sweetblood":["nahkampf","keule",3,null],"Mamkred":["nahkampf","stab",3,"licht"],
+    "Mara":["magie","zauber",0,"arkan"],"Marcus":["nahkampf","speer",3,null],"Mariella Virell":["nahkampf","dolch",0,null],"Marina":["magie","zauber",2,"schatten"],
+    "Marion Vox":["nahkampf","schwert",2,null],"Maris":["magie","stab",1,"arkan"],"Marissa":["nahkampf","sense",2,null],"Marla":["nahkampf","axt",2,null],
+    "Marrow":["magie","zauber",0,"eis"],"Martin Rehn":["nahkampf","faeuste",0,null],"Mary Slayblade":["nahkampf","schwert",1,null],"Marzanna":["heiler","zauber",0,"licht"],
+    "Maskjaw":["assassine","speer",1,null],"Master Linelia":["nahkampf","schwert",0,null],"Matika":["nahkampf","faeuste",3,null],"Matrona":["magie","zauber",1,"schatten"],
+    "Mauler":["nahkampf","faeuste",3,null],"Maw":["nahkampf","klauen",0,null],"Maya":["fernkampf","bogen",2,null],"Mayor Leonis Dravahn":["nahkampf","klauen",2,null],
+    "Mazzikin":["nahkampf","schwert",2,null],"Mecharius":["magie","zauber",1,"arkan"],"Mechatron":["nahkampf","hammer",3,null],"Medic Matlat":["nahkampf","faeuste",2,null],
+    "Medivh":["magie","stab",1,"arkan"],"Medusa":["nahkampf","schwert",2,null],"Megabyte":["fernkampf","schusswaffe",2,null],"Megoosa":["nahkampf","klauen",0,null],
+    "Mehlach der Nachtbäcker":["nahkampf","keule",1,null],"Mei Hua":["heiler","zauber",1,"licht"],"Meira":["nahkampf","stab",0,"licht"],"Melancholy":["heiler","zauber",0,"licht"],
+    "Melanie Knox":["magie","zauber",1,"schatten"],"Meliara":["nahkampf","faeuste",2,null],"Melina":["magie","stab",1,"feuer"],"Melwynn":["nahkampf","faeuste",0,null],
+    "Mercy":["assassine","schwert",3,null],"Merlin":["magie","stab",1,"eis"],"Merman":["nahkampf","speer",1,null],"Metalicana":["nahkampf","klauen",3,null],
+    "Methusalem":["magie","zauber",0,"arkan"],"Mia":["magie","zauber",1,"schatten"],"Michael":["nahkampf","stab",2,"feuer"],"Michaela Trotz":["nahkampf","schwert",3,null],
+    "Michelangelo":["assassine","schwert",3,null],"Micro":["fernkampf","schusswaffe",3,null],"Midnight":["assassine","dolch",1,null],"Miette & Monsieur Molle":["nahkampf","klauen",2,null],
+    "Miko Pflaumenblüte":["nahkampf","klauen",0,null],"Milchor":["assassine","dolch",1,null],"Mildred Flufflegs":["nahkampf","klauen",2,null],"Milton":["nahkampf","schwert",3,null],
+    "Mimic":["nahkampf","klauen",2,null],"Mimiix":["magie","zauber",0,"arkan"],"Mindlove":["magie","zauber",1,"licht"],"Mindweaver":["magie","zauber",1,"licht"],
+    "Mindwire":["magie","zauber",2,"arkan"],"Minecrawler":["nahkampf","klauen",1,null],"Minerva":["magie","zauber",0,"arkan"],"Mino":["nahkampf","axt",3,null],
+    "Minzarella":["magie","zauber",0,"arkan"],"Mirabelle":["fernkampf","schusswaffe",0,null],"Miracle":["magie","zauber",3,"eis"],"Mirage":["nahkampf","dolch",1,null],
+    "Miranda":["nahkampf","faeuste",0,null],"Miranthra":["nahkampf","faeuste",1,null],"Mirava":["magie","zauber",0,"eis"],"Mirel":["assassine","dolch",0,null],
+    "Mirella":["nahkampf","schwert",1,null],"Mirran Crusader":["nahkampf","speer",3,null],"Mirrora":["magie","zauber",1,"arkan"],"Mirrorborn":["magie","zauber",2,"licht"],
+    "Mirrorz":["assassine","dolch",2,null],"Miss Behave":["magie","zauber",1,"eis"],"Miss Steele":["nahkampf","schwert",2,null],"Mistake":["nahkampf","klauen",0,null],
+    "Mister Glubsch":["nahkampf","stab",0,"arkan"],"Mister Grinwell":["magie","zauber",0,"arkan"],"Mistfalcon":["nahkampf","speer",2,null],"Mistress Zoey":["nahkampf","dolch",1,null],
+    "Miststalker":["fernkampf","schusswaffe",2,null],"Misty":["magie","stab",0,"feuer"],"Mitsuhiko":["nahkampf","faeuste",0,null],"Mjollnir":["nahkampf","axt",2,null],
+    "Mobile Craft M-I":["fernkampf","kanone",3,null],"Moby":["nahkampf","klauen",2,null],"Mogrosh":["nahkampf","stab",0,"arkan"],"Mogul Khan":["nahkampf","keule",3,null],
+    "Mohnia":["magie","zauber",1,"feuer"],"Mokalka":["nahkampf","klauen",3,null],"Moknar":["nahkampf","peitsche",3,null],"Molbaal":["magie","zauber",1,"feuer"],
+    "Molbologna":["nahkampf","klauen",0,null],"Molch":["fernkampf","schusswaffe",1,null],"Molgrath":["magie","zauber",0,"eis"],"Moloss":["magie","zauber",0,"schatten"],
+    "Molten Boar":["nahkampf","klauen",3,null],"Monarch Hawk":["nahkampf","klauen",2,null],"Mondzahn":["nahkampf","klauen",3,null],"Monk Hans":["nahkampf","schwert",0,null],
+    "Moonga":["nahkampf","axt",2,null],"Moonscythe":["nahkampf","sense",1,null],"Moonshade":["magie","stab",0,"schatten"],"Moontail":["magie","zauber",1,"eis"],
+    "Moorlight Mara":["heiler","zauber",0,"eis"],"Moosbert":["nahkampf","klauen",0,null],"Morak":["assassine","dolch",2,null],"Morana Moorhaar":["magie","zauber",0,"gift"],
+    "Morblat":["magie","zauber",0,"arkan"],"Mordax the Ripper":["fernkampf","kanone",3,null],"Mordiane Dornfeld":["nahkampf","sense",2,null],"Morgana":["magie","zauber",2,"blitz"],
+    "Morganna":["magie","stab",1,"schatten"],"Morgra":["nahkampf","klauen",2,null],"Morgrath":["magie","zauber",1,"arkan"],"Morgrin":["nahkampf","axt",2,null],
+    "Morkel":["nahkampf","faeuste",0,null],"Morphosis":["heiler","zauber",1,"licht"],"Morrah Aasmutter":["heiler","stab",1,"gift"],"Morthal":["nahkampf","faeuste",3,null],
+    "Morthrax":["nahkampf","faeuste",3,null],"Mortimer Haas":["nahkampf","stab",0,"arkan"],"Mortred":["magie","zauber",2,"feuer"],"Morvane":["magie","zauber",2,"arkan"],
+    "Morvath":["magie","zauber",3,"gift"],"Morvik":["nahkampf","klauen",0,null],"Morvina Silberlöffel":["magie","zauber",0,"arkan"],"Morvyn Redshroud":["assassine","klauen",2,null],
+    "Mossbart":["nahkampf","stab",2,"arkan"],"Mossis":["nahkampf","faeuste",1,null],"Mother Gravekiss":["magie","zauber",1,"arkan"],"Motte":["assassine","dolch",1,null],
+    "Mr Spuck":["nahkampf","faeuste",0,null],"Mummy":["magie","stab",1,"feuer"],"Munara":["magie","zauber",1,"eis"],"Mupfel":["nahkampf","faeuste",0,null],
+    "Murkavon":["nahkampf","faeuste",2,null],"Murya":["nahkampf","dolch",1,null],"Mushniedel":["nahkampf","faeuste",3,null],"Mutter Eibe":["nahkampf","keule",3,null],
+    "Mycorg":["nahkampf","faeuste",2,null],"Myrelith":["nahkampf","klauen",1,null],"Myriaclaw":["nahkampf","klauen",3,null],"Myrmidia":["magie","zauber",0,"arkan"],
+    "Myron":["nahkampf","klauen",0,null],"Myrthos":["nahkampf","faeuste",2,null],"Mysterio":["fernkampf","bogen",3,null],"Na'Vi":["nahkampf","faeuste",2,null],
+    "Nachflüsterer":["magie","zauber",0,"schatten"],"Nadir":["nahkampf","schwert",3,null],"Nael Deep":["nahkampf","klauen",0,null],"Naevra Stillbrand":["assassine","dolch",1,null],
+    "Nahtbald":["assassine","dolch",0,null],"Naida":["nahkampf","faeuste",0,null],"Namaru Nightborn":["magie","zauber",0,"schatten"],"Namora":["magie","zauber",2,"arkan"],
+    "Naotsugu":["nahkampf","schwert",3,null],"Nargol":["nahkampf","faeuste",0,null],"Narkesh":["nahkampf","faeuste",0,null],"Naryxia":["assassine","schwert",1,null],
+    "Narziss":["magie","zauber",0,"arkan"],"Naso":["nahkampf","klauen",2,null],"Natalie":["nahkampf","hammer",3,null],"Natsuki":["assassine","dolch",1,null],
+    "Nauthera":["magie","stab",1,"feuer"],"Nautilus":["nahkampf","klauen",3,null],"Nautiron":["nahkampf","faeuste",3,null],"Nazgul":["nahkampf","schwert",1,null],
+    "Nazuna":["fernkampf","bogen",2,null],"Neci":["nahkampf","sense",1,null],"Necron":["nahkampf","faeuste",1,null],"Nectargrave":["magie","zauber",1,"arkan"],
+    "Neige":["magie","zauber",0,"schatten"],"Nekhtaris":["nahkampf","sense",2,null],"Nekra":["magie","stab",2,"blitz"],"Nemamiah":["magie","zauber",1,"blitz"],
+    "Nemroluma":["nahkampf","sense",1,null],"Neniel":["nahkampf","klauen",1,null],"Neon Doom":["magie","stab",0,"licht"],"Neos":["nahkampf","faeuste",3,null],
+    "Neptarion":["nahkampf","speer",3,null],"Nereza Schweigefeder":["magie","zauber",0,"schatten"],"Nerithis":["nahkampf","klauen",0,null],"Nerivyn":["heiler","zauber",0,"licht"],
+    "Nero Cacaoa":["heiler","zauber",1,"licht"],"Neron":["nahkampf","schwert",3,null],"Neryth":["nahkampf","klauen",2,null],"Nessi":["nahkampf","faeuste",0,null],
+    "Nether":["magie","zauber",2,"feuer"],"Nevara":["nahkampf","klauen",2,null],"Nia":["nahkampf","faeuste",1,null],"Nibbin":["magie","zauber",0,"gift"],
+    "Nicky Furious":["fernkampf","schusswaffe",2,null],"Níðhild":["nahkampf","klauen",1,null],"Nightbane":["assassine","schwert",2,null],"Nightfang":["assassine","schwert",1,null],
+    "Nightflame":["magie","zauber",0,"feuer"],"Nightingale":["magie","zauber",0,"arkan"],"Nightmare":["nahkampf","faeuste",3,null],"Nightowl":["nahkampf","speer",1,null],
+    "Nightrax":["nahkampf","faeuste",3,null],"Nightswatch Guardian Crow":["nahkampf","schwert",2,null],"Nightwish":["assassine","dolch",0,null],"Nimblepaw":["nahkampf","klauen",0,null],
+    "Nimbus":["magie","zauber",1,"blitz"],"Nimue":["nahkampf","klauen",1,null],"Ninimini":["nahkampf","speer",2,null],"Nior Tonicveil":["magie","zauber",1,"arkan"],
+    "Nira":["fernkampf","schusswaffe",1,null],"Nixa":["nahkampf","schwert",1,null],"Nobbe":["magie","zauber",0,"arkan"],"Noctra Corviscourge":["magie","stab",0,"schatten"],
+    "Noir":["fernkampf","schusswaffe",0,null],"Nomad":["nahkampf","schwert",3,null],"Nortrom":["nahkampf","axt",3,null],"Nova":["fernkampf","schusswaffe",1,null],
+    "Noxim":["magie","zauber",1,"eis"],"Noyan":["nahkampf","faeuste",0,null],"Nuckelavee":["nahkampf","klauen",0,null],"Null-Forge Palatine":["fernkampf","kanone",3,null],
+    "Nullmourn":["nahkampf","schwert",0,null],"Number 68":["nahkampf","faeuste",3,null],"Nurgle":["nahkampf","schwert",1,null],"Nyara":["magie","zauber",1,"schatten"],
+    "Nyara Solenne":["nahkampf","faeuste",1,null],"Nyk Vildren":["magie","zauber",0,"licht"],"Nylith":["magie","zauber",0,"licht"],"Nyriss":["heiler","zauber",2,"schatten"],
+    "Nysera":["assassine","schwert",0,null],"Nysha":["magie","zauber",0,"arkan"],"Nyssa":["magie","stab",2,"schatten"],"Nyssara":["assassine","dolch",2,null],
+    "Nythra":["magie","zauber",1,"feuer"],"Nyx":["assassine","dolch",1,null],"Nyxa Crystalpact":["magie","zauber",2,"arkan"],"Nyxara":["magie","zauber",0,"arkan"],
+    "Nyxara Vesk":["assassine","dolch",1,null],"Oathbearer":["nahkampf","hammer",1,null],"Obliterator":["nahkampf","hammer",3,null],"Observer":["magie","zauber",3,"arkan"],
+    "Officer Elex":["fernkampf","schusswaffe",2,null],"Oghren":["nahkampf","axt",3,null],"Oghrim Bighammer":["nahkampf","hammer",3,null],"Oktavar Knochentakt":["magie","zauber",0,"schatten"],
+    "Oktopussa":["magie","zauber",0,"arkan"],"Olaf":["nahkampf","speer",2,null],"Old Kessrak":["fernkampf","schusswaffe",3,null],"Ombrelle Nahtmund":["magie","zauber",0,"schatten"],
+    "Omega M-300":["fernkampf","kanone",3,null],"One Zero Two":["nahkampf","speer",3,null],"Oneira":["magie","zauber",0,"arkan"],"Onyx":["assassine","dolch",0,null],
+    "Orbis":["magie","zauber",0,"licht"],"Orbitak":["nahkampf","faeuste",3,null],"Orina the Swift":["nahkampf","speer",1,null],"Orinex":["magie","zauber",2,"licht"],
+    "Orion":["nahkampf","schwert",3,null],"Orlana":["nahkampf","schwert",3,null],"Ornala":["assassine","dolch",0,null],"Orren Li":["assassine","dolch",0,null],
+    "Ortwin":["nahkampf","speer",2,null],"Oruk":["nahkampf","axt",3,null],"Orvel Grimhart":["nahkampf","faeuste",1,null],"Oskar Tausendblick":["nahkampf","klauen",0,null],
+    "Osonia":["nahkampf","hammer",2,null],"Ossek":["nahkampf","stab",0,"arkan"],"Ossuar":["fernkampf","schusswaffe",3,null],"Othturnuk":["nahkampf","schwert",2,null],
+    "Oumé":["nahkampf","faeuste",2,null],"Overlord":["magie","zauber",3,"schatten"],"Pacific Rim":["nahkampf","faeuste",3,null],"Pain":["nahkampf","schwert",3,null],
+    "Pan":["nahkampf","dolch",0,null],"Pandora":["fernkampf","schusswaffe",1,null],"Pantina":["nahkampf","faeuste",1,null],"Pantomas":["nahkampf","faeuste",0,null],
+    "Parker Wayne":["nahkampf","faeuste",1,null],"Passion":["magie","zauber",0,"schatten"],"Patience":["nahkampf","faeuste",1,null],"Pawn":["nahkampf","schwert",2,null],
+    "Peacemaker":["nahkampf","hammer",3,null],"Peacock":["heiler","zauber",0,"licht"],"Pebbles":["nahkampf","faeuste",3,null],"Pentaclops":["nahkampf","faeuste",2,null],
+    "Perla":["nahkampf","faeuste",2,null],"Petrus":["nahkampf","schwert",3,null],"Pfandfrau":["assassine","dolch",0,null],"Phaerl Torynore":["nahkampf","faeuste",1,null],
+    "Phantom":["magie","zauber",0,"eis"],"Pherrix":["magie","zauber",0,"schatten"],"Philip Marlowe":["fernkampf","schusswaffe",1,null],"Phyne":["nahkampf","schwert",1,null],
+    "Pikeheart":["nahkampf","peitsche",0,null],"Pinequill":["nahkampf","faeuste",3,null],"Ping":["nahkampf","sense",3,null],"Pinkleaf Glimmerzahn":["magie","stab",0,"arkan"],
+    "Pinktide":["nahkampf","klauen",1,null],"Pippa Federflick":["heiler","zauber",0,"licht"],"Pit Boss Garrak":["nahkampf","faeuste",2,null],"Piu Piu":["nahkampf","faeuste",0,null],
+    "PJ":["nahkampf","klauen",0,null],"Pockel":["nahkampf","faeuste",1,null],"Poffel":["nahkampf","faeuste",0,null],"Poisontouch":["nahkampf","schwert",3,null],
+    "Police Bot":["nahkampf","faeuste",3,null],"Polydeukes":["magie","zauber",2,"arkan"],"Polyforma PM":["fernkampf","schusswaffe",0,null],"Pooka":["nahkampf","klauen",1,null],
+    "Poroslav":["magie","zauber",1,"arkan"],"Porthos":["nahkampf","schwert",2,null],"Poxnora":["magie","zauber",2,"feuer"],"Pride":["magie","zauber",2,"blitz"],
+    "Pride Lumiere":["nahkampf","faeuste",0,null],"Priestess Viola":["heiler","zauber",0,"licht"],"Prince Charming":["nahkampf","faeuste",2,null],"Prince Dale":["nahkampf","schwert",3,null],
+    "Princess":["magie","stab",1,"feuer"],"Princess Anfalen":["fernkampf","bogen",1,null],"Princess Gemvein":["nahkampf","faeuste",0,null],"Princess Pride":["nahkampf","faeuste",1,null],
+    "Prism Leviathan":["magie","zauber",1,"licht"],"Prismash":["nahkampf","faeuste",3,null],"Probe Neun":["nahkampf","klauen",3,null],"Prof Noctwing":["magie","zauber",1,"arkan"],
+    "Prof Schnappnadel":["magie","zauber",0,"blitz"],"Professor Knabberich":["magie","zauber",0,"arkan"],"Professor Wiggle":["magie","zauber",0,"arkan"],"Prophet":["nahkampf","schwert",2,null],
+    "Psychomantis":["nahkampf","faeuste",2,null],"Psychovore":["magie","zauber",0,"blitz"],"Pudgrim":["nahkampf","klauen",0,null],"Punisher":["nahkampf","axt",3,null],
+    "Punktum":["nahkampf","axt",2,null],"Puppet Master":["magie","zauber",0,"schatten"],"Purity":["nahkampf","schwert",3,null],"Purzelwurm":["nahkampf","klauen",0,null],
+    "Pvt Deadman":["fernkampf","schusswaffe",2,null],"Pvt Facepalm":["fernkampf","schusswaffe",2,null],"Pvt Melinda":["fernkampf","schusswaffe",2,null],"Pvt Neverthere":["fernkampf","schusswaffe",3,null],
+    "Pyramid Head":["nahkampf","schwert",1,null],"Pyras":["nahkampf","faeuste",1,null],"Pyre Fyre":["nahkampf","faeuste",3,null],"Pyro Guardian":["nahkampf","schwert",3,null],
+    "Pyroclaw":["nahkampf","faeuste",2,null],"Pyrodrivus":["fernkampf","kanone",3,null],"Pyronomicon":["nahkampf","schwert",3,null],"Qamar ibn Sahir":["magie","zauber",0,"arkan"],
+    "Qiai":["nahkampf","faeuste",3,null],"Qrythalon":["nahkampf","klauen",3,null],"Quakehorn":["nahkampf","hammer",3,null],"Quartermaster Silas":["nahkampf","hammer",3,null],
+    "Quarzblossom":["magie","zauber",1,"arkan"],"Quecksilver":["nahkampf","schwert",3,null],"Queen Abyssalia":["nahkampf","speer",2,null],"Queen Fjorna":["nahkampf","faeuste",1,null],
+    "Queen Grolthar":["nahkampf","faeuste",0,null],"Queen Nykthara":["magie","zauber",0,"feuer"],"Queen Silverblood":["nahkampf","schwert",2,null],"Quill":["nahkampf","schwert",1,null],
+    "Quina":["nahkampf","speer",2,null],"Quinn":["magie","zauber",1,"licht"],"Quinton Waddleton":["nahkampf","klauen",0,null],"Qunya":["magie","zauber",1,"arkan"],
+    "Ra":["magie","stab",0,"licht"],"Raal":["magie","zauber",0,"feuer"],"Radegas der Braune":["magie","stab",2,"arkan"],"Ragar Hoofluck":["nahkampf","klauen",0,null],
+    "Ragetooth":["nahkampf","klauen",1,null],"Ragna Aschenfels":["nahkampf","faeuste",1,null],"Ragnar":["nahkampf","schwert",1,null],"Ragnar Ache":["nahkampf","dolch",1,null],
+    "Rahir":["nahkampf","axt",2,null],"Raid Captain Druzka":["nahkampf","schwert",3,null],"Raisin":["magie","stab",0,"arkan"],"Rakash":["nahkampf","faeuste",3,null],
+    "Raksh":["nahkampf","klauen",2,null],"Ralle":["nahkampf","faeuste",0,null],"Rampage":["fernkampf","kanone",3,null],"Ramses":["magie","stab",3,"arkan"],
+    "Raphael":["assassine","dolch",3,null],"Rapidkill":["assassine","dolch",2,null],"Raquel":["magie","zauber",1,"arkan"],"Rargath":["nahkampf","klauen",3,null],
+    "Rasca Blutbeere":["nahkampf","axt",2,null],"Rask":["nahkampf","faeuste",1,null],"Raskor":["assassine","dolch",0,null],"Ratatomb":["fernkampf","schusswaffe",2,null],
+    "Rattle-17":["nahkampf","schwert",3,null],"Ravena die Lesende":["magie","zauber",1,"feuer"],"Ravenia B":["nahkampf","schwert",1,null],"Ravenna Chainsong":["nahkampf","schwert",2,null],
+    "Raventhorn":["assassine","schwert",1,null],"Ravithel":["nahkampf","faeuste",2,null],"Rawmove":["nahkampf","faeuste",0,null],"Rax Venter":["nahkampf","klauen",2,null],
+    "Razka":["nahkampf","schwert",1,null],"Razorclaw":["assassine","dolch",0,null],"Red Reaper":["nahkampf","schwert",3,null],"Red Riding Hood":["nahkampf","schwert",2,null],
+    "Red XVIII":["nahkampf","faeuste",2,null],"Redcap":["nahkampf","axt",2,null],"Reefstalker":["nahkampf","klauen",1,null],"Regent Ash'Nera":["nahkampf","faeuste",3,null],
+    "Reinhold":["nahkampf","faeuste",1,null],"Renna Dorro":["fernkampf","bogen",2,null],"Retiarius":["nahkampf","speer",2,null],"Rex Sales":["nahkampf","klauen",0,null],
+    "Rex Salvage":["magie","zauber",3,"arkan"],"Reynald":["nahkampf","axt",3,null],"Rezarick":["nahkampf","schwert",2,null],"Rhaegor":["nahkampf","schwert",3,null],
+    "Rhage":["nahkampf","schwert",1,null],"Rhyas":["magie","zauber",1,"feuer"],"Rhyla":["assassine","dolch",1,null],"Rhyne":["assassine","dolch",2,null],
+    "Richelle Foy":["magie","zauber",0,"feuer"],"Rieze":["magie","zauber",0,"eis"],"Riffscale":["nahkampf","klauen",1,null],"Rifle Bot-Z":["fernkampf","schusswaffe",3,null],
+    "Rikar":["assassine","sense",1,null],"Riley":["nahkampf","schwert",2,null],"Rilo":["nahkampf","keule",3,null],"Rina Firefist":["nahkampf","faeuste",2,null],
+    "Riot":["nahkampf","faeuste",3,null],"Ripper":["nahkampf","faeuste",3,null],"Riptide":["assassine","schwert",2,null],"Rita Repulsa":["magie","stab",2,"arkan"],
+    "Roamin":["nahkampf","schwert",3,null],"Robin Hood":["fernkampf","bogen",1,null],"Robobob":["fernkampf","schusswaffe",3,null],"Robofighter":["fernkampf","kanone",3,null],
+    "Roc":["nahkampf","klauen",0,null],"Rochade":["magie","zauber",0,"arkan"],"Rocky":["nahkampf","faeuste",3,null],"Rogar Stonefist":["nahkampf","hammer",3,null],
+    "Rollo":["nahkampf","axt",2,null],"Rooftrellen":["nahkampf","faeuste",3,null],"Rosavelle Heartshade":["nahkampf","faeuste",0,null],"Rosavene":["magie","zauber",0,"arkan"],
+    "Rose":["nahkampf","schwert",2,null],"Roselyn":["assassine","klauen",0,null],"Rosi":["nahkampf","faeuste",0,null],"Rostkaiser":["nahkampf","stab",3,"blitz"],
+    "Rotheronis":["nahkampf","klauen",0,null],"Rothgor":["nahkampf","faeuste",3,null],"Roxy Rabenkralle":["nahkampf","klauen",1,null],"Roz":["heiler","zauber",1,"licht"],
+    "Rubina Sturmschwinge":["nahkampf","klauen",1,null],"Rubrael":["nahkampf","faeuste",3,null],"Ruby Ashen":["nahkampf","faeuste",1,null],"Ruby Hood":["fernkampf","bogen",2,null],
+    "Rugana":["nahkampf","dolch",2,null],"Rumbarrel":["nahkampf","faeuste",3,null],"Rumbel":["nahkampf","klauen",0,null],"Runeflame":["magie","stab",2,"feuer"],
+    "Runehand":["magie","zauber",0,"arkan"],"Runenhuhn":["magie","zauber",0,"arkan"],"Runeweaver":["magie","stab",2,"licht"],"Rustfang":["nahkampf","faeuste",3,null],
+    "Rusthook":["nahkampf","axt",1,null],"Rustrow":["nahkampf","peitsche",3,null],"Rusty":["nahkampf","faeuste",3,null],"Rusty Vargo":["nahkampf","peitsche",3,null],
+    "Ruthgal":["nahkampf","speer",3,null],"Rykal Windspeer":["nahkampf","speer",2,null],"Rylialle":["magie","stab",1,"arkan"],"Ryujin":["nahkampf","klauen",1,null],
+    "Ryuko Matoi":["nahkampf","dolch",2,null],"Ryze":["assassine","dolch",2,null],"Sabertooth":["nahkampf","klauen",1,null],"Sable":["magie","zauber",1,"feuer"],
+    "Sackmann":["assassine","dolch",1,null],"Sacrilegium":["magie","zauber",0,"eis"],"Safety Fuerst":["nahkampf","klauen",2,null],"Sahrek":["magie","zauber",0,"arkan"],
+    "Sam Fisher":["fernkampf","schusswaffe",2,null],"Samira":["nahkampf","schwert",3,null],"Samsuin":["nahkampf","dolch",2,null],"Samurai Shogun":["fernkampf","schusswaffe",3,null],
+    "Sanchez":["nahkampf","faeuste",1,null],"Sandman":["magie","zauber",1,"arkan"],"Sandwraith":["fernkampf","schusswaffe",2,null],"Sandy":["nahkampf","schwert",2,null],
+    "Sanguine":["nahkampf","speer",2,null],"Saphira":["magie","zauber",1,"feuer"],"Saphira Velin":["magie","zauber",0,"eis"],"Saquar":["nahkampf","faeuste",1,null],
+    "Saran":["heiler","zauber",3,"licht"],"Sarena":["nahkampf","faeuste",0,null],"Sareth":["nahkampf","speer",3,null],"Sareth Velon":["assassine","dolch",0,null],
+    "Sathor Vellari":["assassine","dolch",1,null],"Savage":["nahkampf","faeuste",0,null],"Scaenlan Merrigold":["magie","zauber",0,"schatten"],"Scale":["nahkampf","speer",1,null],
+    "Scalewager":["nahkampf","klauen",1,null],"Scar":["nahkampf","faeuste",2,null],"Scarebrood":["nahkampf","faeuste",3,null],"Scarecrow":["nahkampf","sense",1,null],
+    "Scarlet":["nahkampf","schwert",1,null],"Scarletta":["magie","zauber",0,"feuer"],"Scarwing":["nahkampf","faeuste",0,null],"Schacker":["assassine","klauen",0,null],
+    "Schattenfaust":["nahkampf","faeuste",2,null],"Schlickmutter":["heiler","stab",0,"gift"],"Schlinger":["magie","zauber",0,"feuer"],"Schlurbl":["magie","zauber",0,"gift"],
+    "Schmackes":["nahkampf","keule",0,null],"Schorf":["nahkampf","peitsche",1,null],"Scorpio":["fernkampf","schusswaffe",3,null],"Scorpion King":["nahkampf","klauen",3,null],
+    "Scox":["fernkampf","schusswaffe",3,null],"Scruffy":["nahkampf","klauen",1,null],"Scylla":["nahkampf","klauen",2,null],"Scytherider":["nahkampf","sense",0,null],
+    "Seargrin":["nahkampf","dolch",0,null],"Seeker":["nahkampf","schwert",2,null],"Seekermaw":["nahkampf","sense",3,null],"Segregator":["nahkampf","stab",3,"arkan"],
+    "Sekei":["fernkampf","bogen",1,null],"Selene Dusk":["nahkampf","schwert",1,null],"Selene Unicorn":["heiler","zauber",1,"licht"],"Selina":["nahkampf","schwert",1,null],
+    "Selira Dawnveil":["magie","zauber",0,"arkan"],"Selphie Rohice":["fernkampf","bogen",2,null],"Selthar":["fernkampf","schusswaffe",1,null],"Seluna":["magie","zauber",0,"licht"],
+    "Selune":["magie","zauber",0,"feuer"],"Selvara":["magie","zauber",0,"feuer"],"Sentinel":["nahkampf","schwert",2,null],"Sentinel Ark":["nahkampf","faeuste",3,null],
+    "Septunia":["nahkampf","faeuste",1,null],"Ser Aldros Varn":["nahkampf","schwert",3,null],"Ser Geekfried":["nahkampf","schwert",3,null],"Ser Siegfried":["nahkampf","schwert",3,null],
+    "Ser Starkens":["nahkampf","schwert",2,null],"Sera Nightglare":["assassine","dolch",0,null],"Seranis":["magie","zauber",1,"arkan"],"Seraphelle Duskwing":["nahkampf","faeuste",2,null],
+    "Seraphim Muffinier":["magie","zauber",0,"feuer"],"Seraphina":["nahkampf","speer",1,null],"Seraphine":["assassine","dolch",1,null],"Seraphine Mondknie":["assassine","dolch",1,null],
+    "Seraphis":["magie","stab",1,"arkan"],"Seraphyne":["magie","zauber",1,"feuer"],"Serene":["magie","zauber",1,"schatten"],"Seressa":["assassine","dolch",1,null],
+    "Sereth":["magie","zauber",0,"arkan"],"Seriel Morven":["nahkampf","schwert",3,null],"Serilith":["magie","zauber",0,"arkan"],"Seron":["nahkampf","schwert",0,null],
+    "Serpentis":["fernkampf","bogen",1,null],"Serqet":["magie","stab",0,"arkan"],"Serrah Kol":["assassine","dolch",0,null],"Serris":["assassine","dolch",0,null],
+    "Sethra":["nahkampf","klauen",1,null],"Sethrekh":["magie","stab",2,"blitz"],"Severiel":["magie","zauber",0,"arkan"],"Sgt Attin":["fernkampf","schusswaffe",3,null],
+    "Sgt Dreadnought":["nahkampf","peitsche",3,null],"Sgt Guny":["fernkampf","schusswaffe",1,null],"Sgt Hammer":["nahkampf","hammer",3,null],"Sgt Valfiel":["nahkampf","faeuste",3,null],
+    "Shaco":["nahkampf","dolch",1,null],"Shade":["nahkampf","schwert",2,null],"Shadow Fiend":["nahkampf","schwert",2,null],"Shadowbane":["nahkampf","hammer",3,null],
+    "Shadowflame":["magie","zauber",0,"licht"],"Shadowgrave":["nahkampf","klauen",0,null],"Shadowhunter":["fernkampf","schusswaffe",3,null],"Shadowmask":["assassine","stab",2,"schatten"],
+    "Shadowspectre":["magie","zauber",2,"feuer"],"Shadowvision":["fernkampf","schusswaffe",0,null],"Shael'Yn":["magie","zauber",0,"arkan"],"Shagath":["nahkampf","schwert",2,null],
+    "Shaiya":["nahkampf","schwert",3,null],"Shame":["heiler","zauber",0,"licht"],"Shanto":["assassine","schwert",1,null],"Sharko Beach":["nahkampf","klauen",0,null],
+    "Sharpshadow":["fernkampf","schusswaffe",1,null],"Sharza":["magie","stab",1,"arkan"],"Shellrider":["nahkampf","faeuste",0,null],"Shen":["assassine","schwert",1,null],
+    "Shira Windtail":["heiler","zauber",1,"licht"],"Shirarn":["nahkampf","klauen",3,null],"Shiro":["nahkampf","klauen",2,null],"Shirokami":["nahkampf","klauen",0,null],
+    "Shivers":["assassine","dolch",2,null],"Shiyome":["nahkampf","faeuste",1,null],"Shogunspirit":["nahkampf","schwert",3,null],"Shredder":["nahkampf","schwert",3,null],
+    "Shreek-9":["fernkampf","kanone",1,null],"Shroomgator":["nahkampf","klauen",2,null],"Sichelmutter":["nahkampf","sense",2,null],"Sieb":["assassine","dolch",1,null],
+    "Siechwart":["heiler","zauber",1,"gift"],"Sierra":["nahkampf","faeuste",2,null],"Sikuq Frostbane":["nahkampf","axt",3,null],"Silas":["nahkampf","schwert",3,null],
+    "Silencer":["nahkampf","stab",3,"schatten"],"Silent":["magie","zauber",1,"licht"],"Silent Noel":["assassine","dolch",0,null],"Silver Bullet":["assassine","dolch",2,null],
+    "Silverback":["nahkampf","klauen",1,null],"Silverfang":["fernkampf","schusswaffe",1,null],"Silvershade":["fernkampf","schusswaffe",2,null],"Silvio Aramant":["nahkampf","klauen",0,null],
+    "Silvio Egelschnitt":["assassine","dolch",0,null],"Simba":["nahkampf","axt",3,null],"Sindbad":["nahkampf","schwert",2,null],"Sindragosa":["nahkampf","klauen",3,null],
+    "Sir Ascelin":["nahkampf","schwert",3,null],"Sir Bors":["nahkampf","schwert",3,null],"Sir Crackemore":["nahkampf","schwert",1,null],"Sir Galahad":["nahkampf","schild",3,null],
+    "Sir Gawain":["nahkampf","schwert",3,null],"Sir Iwein":["nahkampf","schwert",3,null],"Sir Keie":["nahkampf","schild",3,null],"Sir Kist von Krach":["magie","zauber",2,"schatten"],
+    "Sir Lancelot":["nahkampf","schwert",3,null],"Sir Mordred":["nahkampf","schwert",3,null],"Sir Pudding":["nahkampf","klauen",0,null],"Sir Sonnenmut":["nahkampf","schwert",3,null],
+    "Sir Tristan":["nahkampf","schwert",2,null],"Sir Varrus":["nahkampf","schwert",3,null],"Siralune":["nahkampf","klauen",0,null],"Sirenya":["magie","zauber",1,"eis"],
+    "Sis Agatha Pike":["heiler","zauber",0,"licht"],"Sitilia":["magie","zauber",1,"arkan"],"Siva":["magie","zauber",1,"feuer"],"Sivatha":["magie","zauber",1,"arkan"],
+    "SK11":["nahkampf","faeuste",3,null],"Skarath":["nahkampf","klauen",0,null],"Skargath":["magie","zauber",3,"gift"],"Skeletor":["nahkampf","schwert",3,null],
+    "Skira":["nahkampf","speer",1,null],"Skittercrown":["nahkampf","klauen",2,null],"Skiv Talonflare":["nahkampf","klauen",1,null],"Skorath":["magie","zauber",1,"schatten"],
+    "Skorr":["nahkampf","speer",1,null],"Skrag":["nahkampf","axt",2,null],"Skrythrax":["nahkampf","klauen",3,null],"Skryx":["nahkampf","klauen",2,null],
+    "Skrzat":["nahkampf","axt",3,null],"Skyblade":["nahkampf","schwert",2,null],"Skybreaker":["fernkampf","schusswaffe",3,null],"Skynd":["nahkampf","sense",0,null],
+    "Skysplitter Strider":["assassine","dolch",1,null],"Skywolf":["nahkampf","klauen",0,null],"SL-32":["fernkampf","kanone",3,null],"Slaughterella":["magie","zauber",1,"arkan"],
+    "Slaver Drukkar":["fernkampf","bogen",2,null],"Sleipnir":["nahkampf","klauen",0,null],"Slick":["nahkampf","dolch",1,null],"Slippery Man":["nahkampf","faeuste",0,null],
+    "Slither":["nahkampf","schwert",3,null],"Slugger":["nahkampf","keule",1,null],"Slytheriss":["assassine","dolch",1,null],"Smash":["nahkampf","klauen",2,null],
+    "Smokie":["nahkampf","faeuste",0,null],"Snake":["magie","zauber",3,"arkan"],"Snarl":["nahkampf","keule",1,null],"Snikka":["assassine","dolch",1,null],
+    "Sofia":["magie","zauber",1,"arkan"],"Solace Pyros":["nahkampf","faeuste",0,null],"Solan Helios":["nahkampf","klauen",2,null],"Solara":["magie","stab",0,"arkan"],
+    "Solesta":["magie","zauber",0,"feuer"],"Solveil":["heiler","zauber",0,"licht"],"Soria Brandt":["nahkampf","faeuste",0,null],"Sorin Dragan":["fernkampf","schusswaffe",2,null],
+    "Souffleuse":["magie","zauber",0,"schatten"],"Soul Reaper":["nahkampf","sense",0,null],"Souleater":["nahkampf","klauen",2,null],"Souledge":["nahkampf","schwert",3,null],
+    "Soulhate":["magie","zauber",3,"feuer"],"Soulreaver":["magie","zauber",1,"feuer"],"Sovereign":["nahkampf","hammer",3,null],"Spectre":["nahkampf","faeuste",3,null],
+    "Speedfrenzy":["assassine","dolch",0,null],"Spiderwalker M-III":["fernkampf","kanone",3,null],"Spinebuster":["nahkampf","schwert",3,null],"Spitter":["nahkampf","faeuste",0,null],
+    "Splinter":["nahkampf","schwert",1,null],"Splinterarrow":["fernkampf","bogen",1,null],"Splitt":["assassine","dolch",2,null],"Splitter":["nahkampf","faeuste",3,null],
+    "Spor Vibesoda":["nahkampf","klauen",3,null],"Sporn":["nahkampf","keule",2,null],"Springer":["nahkampf","klauen",3,null],"Sprocket":["magie","zauber",1,"arkan"],
+    "Ssa'Rukk Deeptrail":["nahkampf","schwert",2,null],"Ssilraak":["magie","zauber",1,"arkan"],"Stachelmax":["nahkampf","axt",3,null],"Stalker":["fernkampf","schusswaffe",2,null],
+    "Stalkstride":["fernkampf","schusswaffe",3,null],"Stan":["magie","zauber",0,"arkan"],"Stan the Warlord":["nahkampf","schwert",3,null],"Star Guardian Nimbus":["magie","zauber",0,"arkan"],
+    "Static":["magie","zauber",0,"blitz"],"Statueli":["fernkampf","bogen",2,null],"Steam Machine":["nahkampf","faeuste",3,null],"Steamjaw":["nahkampf","faeuste",3,null],
+    "Steelclaw":["nahkampf","klauen",2,null],"Stellis":["magie","zauber",1,"schatten"],"Sting":["nahkampf","schwert",1,null],"Stone":["nahkampf","speer",3,null],
+    "Stone Cold":["nahkampf","klauen",3,null],"Stone Dragon":["nahkampf","klauen",3,null],"Stone Giant":["nahkampf","faeuste",3,null],"Stone Golem":["nahkampf","faeuste",3,null],
+    "Stoneforge":["heiler","zauber",3,"licht"],"Stonespire":["nahkampf","klauen",3,null],"Stoneveil":["magie","zauber",3,"eis"],"Storm":["nahkampf","schwert",2,null],
+    "Stormblade":["nahkampf","schwert",1,null],"Storyteller":["magie","zauber",1,"arkan"],"Stranger":["nahkampf","schwert",2,null],"Straylight":["fernkampf","schusswaffe",3,null],
+    "Striker":["fernkampf","kanone",3,null],"Sturla":["nahkampf","schwert",2,null],"Sturmina":["magie","zauber",0,"blitz"],"Stylekill":["nahkampf","stab",1,"schatten"],
+    "Suekh":["heiler","zauber",1,"eis"],"Sugar":["magie","zauber",0,"schatten"],"Suikazura":["nahkampf","schwert",3,null],"Summer":["nahkampf","peitsche",1,null],
+    "Sunahime":["nahkampf","faeuste",1,null],"Sunisa Sturmlotse":["nahkampf","klauen",1,null],"Sunwatch":["nahkampf","faeuste",0,null],"Sveinn":["nahkampf","hammer",1,null],
+    "Swantje Silberschwinge":["magie","zauber",0,"licht"],"Sweet Aggressiva":["nahkampf","faeuste",0,null],"Swiftshade":["nahkampf","faeuste",1,null],"Swiftstrike":["nahkampf","schwert",1,null],
+    "Switchblade":["nahkampf","schwert",2,null],"Swordfanatic Aseus":["nahkampf","schwert",1,null],"Swordfish IX":["nahkampf","schwert",3,null],"Swordmaster Yanya":["nahkampf","schwert",1,null],
+    "Sylinex":["assassine","dolch",1,null],"Syltharion":["assassine","dolch",1,null],"Sylva Highstakes":["nahkampf","faeuste",0,null],"Sylvanas Windrunner":["fernkampf","bogen",1,null],
+    "Sylvanis":["magie","stab",2,"arkan"],"Syndra":["magie","stab",1,"arkan"],"Szel":["nahkampf","faeuste",3,null],"Szex Scaleshield":["magie","stab",2,"arkan"],
+    "Szyrrak":["assassine","klauen",2,null],"Takeshi":["fernkampf","bogen",2,null],"Tala":["nahkampf","klauen",2,null],"Talinara":["nahkampf","schwert",1,null],
+    "Talizora":["nahkampf","faeuste",2,null],"Tallow":["magie","zauber",0,"feuer"],"Talon":["assassine","dolch",2,null],"Talya Schattenriss":["fernkampf","bogen",2,null],
+    "Talyra":["heiler","zauber",1,"licht"],"Tank":["fernkampf","kanone",3,null],"Tao":["magie","stab",0,"eis"],"Tarakor":["nahkampf","speer",1,null],
+    "Targosh":["fernkampf","bogen",1,null],"Tarsk":["nahkampf","speer",2,null],"Tassius":["nahkampf","faeuste",0,null],"Tata":["magie","zauber",0,"feuer"],
+    "Taurus":["fernkampf","bogen",1,null],"Techblade":["fernkampf","schusswaffe",2,null],"Teerblut":["nahkampf","faeuste",0,null],"Telinya":["nahkampf","schwert",2,null],
+    "Telthona":["magie","zauber",1,"schatten"],"Temperance":["heiler","zauber",0,"licht"],"Tempest":["nahkampf","faeuste",0,null],"Tendril":["magie","stab",3,"arkan"],
+    "Tentacula Divine":["magie","zauber",0,"arkan"],"Tentakulus":["nahkampf","klauen",3,null],"Tenzin":["magie","stab",0,"arkan"],"Tera":["nahkampf","faeuste",2,null],
+    "Terminator":["nahkampf","faeuste",3,null],"Terra":["nahkampf","faeuste",3,null],"Terrorblade":["assassine","schwert",3,null],"Tessa":["magie","zauber",2,"eis"],
+    "Thal'Zhar":["nahkampf","klauen",3,null],"Thalassia":["nahkampf","klauen",0,null],"Thalgar":["nahkampf","klauen",1,null],"Thalindra":["magie","zauber",0,"arkan"],
+    "Thalmer Ironaxe":["nahkampf","axt",3,null],"Thalric":["nahkampf","axt",3,null],"Thalrok":["nahkampf","speer",3,null],"Thamior":["nahkampf","schwert",2,null],
+    "Thanat":["fernkampf","schusswaffe",2,null],"Tharee":["nahkampf","axt",1,null],"Thargan":["nahkampf","axt",2,null],"Thargrim":["nahkampf","faeuste",2,null],
+    "Thargul":["fernkampf","armbrust",2,null],"Tharnika":["magie","zauber",2,"arkan"],"Tharnok":["magie","zauber",3,"gift"],"Tharok":["nahkampf","faeuste",3,null],
+    "Tharok the Hollow":["magie","zauber",0,"licht"],"Tharvox":["assassine","klauen",1,null],"Thaylara":["magie","zauber",0,"feuer"],"The D":["assassine","dolch",2,null],
+    "The Mask":["nahkampf","schwert",2,null],"The Mountain":["nahkampf","hammer",3,null],"Theffania":["heiler","zauber",0,"eis"],"Theon Graufreud":["fernkampf","bogen",1,null],
+    "Theriak":["nahkampf","keule",2,null],"Therius Pillenschieber":["nahkampf","faeuste",0,null],"Thildra":["magie","stab",1,"arkan"],"Thompson":["nahkampf","axt",2,null],
+    "Thor":["nahkampf","hammer",3,null],"Thorganna":["nahkampf","hammer",3,null],"Thorgara":["nahkampf","hammer",3,null],"Thorin":["magie","zauber",0,"licht"],
+    "Thorn":["nahkampf","faeuste",2,null],"Thorne Hollowgaze":["nahkampf","schwert",3,null],"Thornshade":["assassine","dolch",1,null],"Thorunn Herzhammer":["nahkampf","hammer",2,null],
+    "Thosch":["nahkampf","axt",1,null],"Thraxis":["nahkampf","klauen",2,null],"Thresh":["nahkampf","axt",3,null],"Thressa":["nahkampf","faeuste",2,null],
+    "Thrizala":["nahkampf","faeuste",3,null],"Thromli":["magie","stab",2,"arkan"],"Thron von Igzarak":["nahkampf","stab",0,"schatten"],"Thrya":["magie","stab",1,"arkan"],
+    "Thrysska":["nahkampf","klauen",2,null],"Thunder":["fernkampf","kanone",2,null],"Thunderhorn":["nahkampf","keule",1,null],"Thunderjaw":["nahkampf","speer",3,null],
+    "Thyra":["nahkampf","schwert",1,null],"Thyrisha":["nahkampf","stab",2,"eis"],"Tiamat":["nahkampf","klauen",3,null],"Tickett":["nahkampf","faeuste",0,null],
+    "Tidecaller":["nahkampf","speer",0,null],"Tidecrusher":["nahkampf","speer",2,null],"Tiefenvater":["nahkampf","klauen",2,null],"Tiffany Blaze":["nahkampf","faeuste",0,null],
+    "Tigress":["nahkampf","speer",1,null],"Tiklar":["nahkampf","klauen",1,null],"Tilda":["magie","stab",0,"arkan"],"Timeloss":["fernkampf","schusswaffe",1,null],
+    "Timeus":["nahkampf","schwert",3,null],"Tinkerwing":["magie","zauber",1,"arkan"],"Tiny":["nahkampf","keule",3,null],"Tirana":["nahkampf","speer",2,null],
+    "Tirion":["nahkampf","klauen",0,null],"Titan A-50":["fernkampf","kanone",3,null],"Titanius":["nahkampf","schwert",3,null],"Tiwyn Lancester":["nahkampf","faeuste",2,null],
+    "Tjark Nachtruf":["assassine","speer",1,null],"Toasty":["nahkampf","dolch",3,null],"Todjath":["nahkampf","klauen",2,null],"Toganis":["magie","zauber",0,"feuer"],
+    "Toko":["magie","zauber",1,"arkan"],"Tomahawk":["fernkampf","schusswaffe",3,null],"Tomebinder":["magie","zauber",3,"feuer"],"Tommy Rourke":["nahkampf","faeuste",0,null],
+    "Tömör":["magie","zauber",0,"licht"],"Tony Spark":["nahkampf","schwert",1,null],"Toothless":["nahkampf","klauen",1,null],"Topfer":["magie","zauber",0,"arkan"],
+    "Torgar":["nahkampf","peitsche",1,null],"Torrin":["magie","zauber",1,"feuer"],"Totemus":["heiler","zauber",0,"licht"],"Tralgant":["nahkampf","klauen",3,null],
+    "Trantor":["nahkampf","sense",1,null],"Travis":["nahkampf","axt",3,null],"Triangle":["nahkampf","schwert",3,null],"Trimon":["nahkampf","klauen",0,null],
+    "Trinity":["magie","zauber",0,"arkan"],"Tririath":["nahkampf","klauen",3,null],"Trish":["nahkampf","schwert",2,null],"Triss'Krr":["nahkampf","klauen",0,null],
+    "Triton":["nahkampf","speer",0,null],"Trixa":["magie","zauber",0,"schatten"],"Troedeloe":["nahkampf","faeuste",1,null],"Trude":["heiler","speer",0,"gift"],
+    "Trunkel":["nahkampf","faeuste",0,null],"Tungdril":["nahkampf","stab",3,"gift"],"Turboroll":["nahkampf","klauen",3,null],"Tuzer Bitterbelt":["nahkampf","hammer",3,null],
+    "Twitchblade":["nahkampf","schwert",1,null],"Two Coin":["magie","zauber",0,"arkan"],"Tynk":["magie","zauber",1,"arkan"],"Tyrael":["nahkampf","schwert",3,null],
+    "Tyrande":["fernkampf","bogen",1,null],"Udalf":["magie","stab",1,"feuer"],"Ug-Ugg":["nahkampf","keule",1,null],"Ugth'taok":["nahkampf","faeuste",2,null],
+    "Ukash":["nahkampf","klauen",2,null],"Ulfsaar":["nahkampf","sense",3,null],"Ulgur":["magie","zauber",1,"gift"],"Ulmira Leuchtfraß":["magie","zauber",0,"licht"],
+    "Ulrim":["nahkampf","axt",3,null],"Ulth":["magie","zauber",0,"schatten"],"Ultralisk":["nahkampf","klauen",0,null],"Umbra Seraph":["nahkampf","klauen",2,null],
+    "Umbros":["nahkampf","faeuste",3,null],"Undgutis Duschdas":["magie","zauber",0,"licht"],"Undying":["nahkampf","faeuste",3,null],"Unholy Fury":["magie","zauber",2,"feuer"],
+    "Urgash Flatterfang":["nahkampf","faeuste",0,null],"Urgoth":["magie","zauber",2,"arkan"],"Ursana":["nahkampf","faeuste",2,null],"Uther":["nahkampf","schwert",3,null],
+    "Uzzi":["magie","zauber",0,"arkan"],"V1L4":["fernkampf","schusswaffe",2,null],"Vacumor":["nahkampf","faeuste",3,null],"Vadash":["nahkampf","axt",2,null],
+    "Vader":["nahkampf","schwert",3,null],"Vaerion Nightbloom":["heiler","zauber",0,"schatten"],"Valakas":["nahkampf","klauen",3,null],"Valeheart":["nahkampf","schwert",3,null],
+    "Valeria":["magie","zauber",0,"licht"],"Valeria Ashcroft":["fernkampf","schusswaffe",2,null],"Valeria Bloodfang":["nahkampf","axt",1,null],"Valeria Cruz":["nahkampf","faeuste",1,null],
+    "Valgur Dampfkern":["fernkampf","kanone",3,null],"Valindra":["nahkampf","schwert",2,null],"Valira":["nahkampf","speer",0,null],"Valrik":["magie","stab",2,"feuer"],
+    "Valyra":["nahkampf","faeuste",1,null],"Vampiria":["assassine","speer",0,null],"Vane":["assassine","schwert",1,null],"Vareon":["nahkampf","schwert",0,null],
+    "Varima":["assassine","dolch",1,null],"Variska":["fernkampf","kanone",3,null],"Varka":["nahkampf","schwert",2,null],"Varkas Noct":["assassine","klauen",0,null],
+    "Varkessa":["magie","zauber",0,"arkan"],"Varkul One-Eye":["nahkampf","schwert",3,null],"Varkun":["nahkampf","faeuste",0,null],"Varrg-Mortis":["nahkampf","peitsche",3,null],
+    "Varrus":["nahkampf","schwert",3,null],"Vasdrotdir Undemshield":["nahkampf","axt",3,null],"Vashlon Haesslon":["assassine","dolch",2,null],"Vashtara":["magie","stab",1,"feuer"],
+    "Vask":["magie","zauber",0,"arkan"],"Vasko Škraban":["nahkampf","schwert",1,null],"Vax'Lita":["nahkampf","axt",2,null],"Vee Valor":["magie","zauber",0,"licht"],
+    "Veit Dali":["heiler","zauber",1,"licht"],"Vel'Shara":["nahkampf","faeuste",1,null],"Vel'Zhara":["assassine","dolch",1,null],"Vela Chrysal":["magie","zauber",0,"licht"],
+    "Velanis":["assassine","dolch",1,null],"Velanya":["assassine","dolch",1,null],"Velda":["nahkampf","schwert",1,null],"Velmara":["nahkampf","schwert",1,null],
+    "Velmira":["magie","zauber",0,"licht"],"Velmor Krein":["magie","zauber",0,"eis"],"Veloria Spinblade":["assassine","dolch",1,null],"Velouria Gleamcoil":["heiler","zauber",1,"licht"],
+    "Velthara":["nahkampf","klauen",0,null],"Velthira":["magie","stab",1,"blitz"],"Velthra":["nahkampf","klauen",1,null],"Velthraxis":["magie","zauber",1,"schatten"],
+    "Velvet Assassin":["assassine","dolch",2,null],"Velveta":["assassine","klauen",1,null],"Velvra":["magie","zauber",0,"feuer"],"Velyra Morthaen":["magie","zauber",1,"schatten"],
+    "Venomkiss":["assassine","dolch",1,null],"Venyssa":["nahkampf","faeuste",1,null],"Verdant Spike":["nahkampf","hammer",3,null],"Veredon":["nahkampf","faeuste",2,null],
+    "Veridian":["fernkampf","schusswaffe",0,null],"Verrik":["assassine","dolch",0,null],"Vertessa":["nahkampf","schwert",3,null],"Vesha Mal'kira":["magie","zauber",0,"schatten"],
+    "Vespara":["nahkampf","faeuste",1,null],"Vesper":["heiler","zauber",0,"schatten"],"Vesper Nightlance":["fernkampf","schusswaffe",3,null],"Vetrova":["nahkampf","sense",1,null],
+    "Vex Payload":["fernkampf","kanone",2,null],"Vexa":["magie","zauber",0,"schatten"],"Vexblade":["nahkampf","faeuste",1,null],"Vexeria":["nahkampf","schwert",2,null],
+    "Vexor":["fernkampf","schusswaffe",3,null],"Veyla":["heiler","zauber",0,"feuer"],"Veyra":["magie","zauber",1,"feuer"],"Veyra Dornwind":["nahkampf","klauen",1,null],
+    "Vezar":["magie","zauber",0,"licht"],"Vhyssra die Vielmündige":["magie","zauber",0,"schatten"],"Vi":["fernkampf","schusswaffe",1,null],"Victor":["nahkampf","schwert",3,null],
+    "Viktor Frankenstein":["magie","zauber",0,"arkan"],"Viktor Shadowsmith":["nahkampf","klauen",0,null],"Vilemaw":["nahkampf","klauen",3,null],"Vilesoul":["magie","zauber",1,"schatten"],
+    "Vilore":["nahkampf","faeuste",0,null],"Vince Valor":["magie","zauber",0,"arkan"],"Vincent Velocite":["magie","zauber",0,"eis"],"Vindicator":["fernkampf","kanone",3,null],
+    "Violar":["magie","zauber",2,"eis"],"Violet":["nahkampf","faeuste",1,null],"VIP Wal":["magie","zauber",0,"arkan"],"Viper":["nahkampf","faeuste",3,null],
+    "Vira":["nahkampf","hammer",3,null],"Virelux":["nahkampf","klauen",1,null],"Virethra":["heiler","zauber",1,"licht"],"Virexya":["magie","zauber",1,"arkan"],
+    "Visceral Host":["nahkampf","klauen",0,null],"Viscula":["nahkampf","klauen",2,null],"Vivienne":["nahkampf","schwert",1,null],"Vixen":["magie","zauber",1,"eis"],
+    "Vladimar HR":["nahkampf","faeuste",0,null],"Voidshard":["magie","zauber",3,"blitz"],"Voidwalker":["magie","stab",1,"arkan"],"Voidweaver":["magie","stab",1,"arkan"],
+    "Volcanoth":["nahkampf","klauen",3,null],"Voliwolf":["nahkampf","klauen",1,null],"Volt Skyscale":["assassine","dolch",1,null],"Voodoo Jester":["magie","zauber",1,"schatten"],
+    "Vor'Zagh":["nahkampf","faeuste",3,null],"Vorath":["nahkampf","klauen",3,null],"Vorg":["nahkampf","klauen",3,null],"Vorgnar":["nahkampf","klauen",0,null],
+    "Vorka":["nahkampf","axt",2,null],"Vorogon":["nahkampf","keule",3,null],"Vorrin":["magie","zauber",2,"blitz"],"Vorro":["fernkampf","schusswaffe",0,null],
+    "Vortex Carnelis":["nahkampf","klauen",3,null],"Vortex Dancer":["assassine","dolch",1,null],"Vortex-01":["fernkampf","schusswaffe",2,null],"Vox":["assassine","dolch",1,null],
+    "Vragna":["fernkampf","schusswaffe",1,null],"Vraska":["nahkampf","klauen",2,null],"Vrax Xil":["heiler","zauber",0,"licht"],"Vrenna Goldbiss":["nahkampf","faeuste",1,null],
+    "Vul'Raka":["nahkampf","peitsche",1,null],"Vurza":["magie","zauber",0,"feuer"],"VX88":["fernkampf","schusswaffe",2,null],"Vynaera":["nahkampf","klauen",2,null],
+    "Vynara":["nahkampf","faeuste",2,null],"Vynwyn":["magie","zauber",0,"eis"],"Vyrax":["assassine","dolch",0,null],"Vyrmaul":["nahkampf","klauen",2,null],
+    "Wailing Forge":["nahkampf","hammer",1,null],"Wailingmist":["heiler","zauber",0,"eis"],"War":["nahkampf","schwert",3,null],"War Druid":["magie","stab",3,"arkan"],
+    "War Drummer Talka":["nahkampf","faeuste",1,null],"War Golem":["nahkampf","schwert",3,null],"War Machine":["nahkampf","peitsche",3,null],"Warbeast":["nahkampf","schwert",3,null],
+    "Warbell":["nahkampf","faeuste",3,null],"Warchief Gralka":["nahkampf","axt",2,null],"Warpriest":["nahkampf","hammer",3,null],"Wartusk":["nahkampf","keule",2,null],
+    "Watschi":["magie","zauber",0,"feuer"],"Wayward":["magie","zauber",0,"arkan"],"Weizenbert":["nahkampf","klauen",0,null],"Westwing":["nahkampf","faeuste",0,null],
+    "Whisperfen":["assassine","dolch",0,null],"Whispering Wraith":["magie","stab",1,"schatten"],"Whispersting":["assassine","dolch",0,null],"Whisperwind":["magie","stab",0,"licht"],
+    "White Wing":["nahkampf","schwert",1,null],"Widowmaker":["fernkampf","schusswaffe",2,null],"Wight":["nahkampf","schwert",2,null],"Wildfire":["magie","zauber",2,"blitz"],
+    "Wildheart":["nahkampf","keule",2,null],"Wildspark":["nahkampf","faeuste",1,null],"William Wallace":["nahkampf","schwert",2,null],"Wimmel":["nahkampf","klauen",0,null],
+    "Windstrider":["fernkampf","bogen",2,null],"Winion":["magie","zauber",0,"schatten"],"Winterblossom":["magie","zauber",0,"feuer"],"Wise":["magie","zauber",2,"feuer"],
+    "Witch Doctor":["magie","zauber",2,"arkan"],"Witch King":["nahkampf","schwert",3,null],"Witch Misa":["magie","zauber",1,"arkan"],"Witchblade":["nahkampf","schwert",1,null],
+    "Witchi Tigri":["magie","zauber",2,"arkan"],"Wolfcaller":["magie","zauber",2,"eis"],"Wolfdancer":["magie","zauber",0,"eis"],"Wolfheart":["nahkampf","schwert",2,null],
+    "Wonder":["magie","zauber",1,"arkan"],"Worlddestroyer Illada":["magie","zauber",2,"feuer"],"Wraith":["magie","zauber",2,"schatten"],"Wrath":["nahkampf","schwert",2,null],
+    "Wundenflor Herzschweif":["magie","zauber",0,"arkan"],"Wurggart":["nahkampf","klauen",0,null],"Wurschti":["nahkampf","schwert",3,null],"Wurzel":["assassine","axt",2,null],
+    "Wurzelbund":["heiler","zauber",1,"licht"],"Wyatt":["nahkampf","dolch",2,null],"X'Toph Kolomb'rax":["magie","zauber",2,"arkan"],"Xal'Thara":["magie","zauber",0,"licht"],
+    "Xal'thrix":["nahkampf","klauen",2,null],"Xandir":["magie","stab",2,"blitz"],"Xandrix":["magie","stab",1,"arkan"],"Xara":["nahkampf","klauen",2,null],
+    "Xarok":["fernkampf","schusswaffe",0,null],"Xarthus":["magie","zauber",0,"blitz"],"Xavier":["nahkampf","schwert",3,null],"Xel'Varon":["magie","zauber",2,"arkan"],
+    "Xel'Vorr":["nahkampf","klauen",2,null],"Xena":["nahkampf","axt",2,null],"Xeraxis":["nahkampf","klauen",1,null],"Xha'Veth":["nahkampf","klauen",2,null],
+    "Xira":["assassine","schwert",1,null],"Xix":["nahkampf","klauen",2,null],"Xochiquibana":["magie","zauber",0,"arkan"],"Xondir":["magie","stab",1,"arkan"],
+    "XR-KAROT-01":["nahkampf","faeuste",3,null],"Xuyara":["nahkampf","stab",1,"licht"],"Xy’rel of the Abyss":["magie","zauber",0,"eis"],"Xynthera":["magie","zauber",0,"arkan"],
+    "Xyra":["nahkampf","schwert",2,null],"XYZ-9000":["nahkampf","faeuste",3,null],"Yaezakura":["nahkampf","speer",3,null],"Yamikani":["fernkampf","kanone",3,null],
+    "Yargad Coalfoot":["nahkampf","hammer",3,null],"Yasuo Windthrift":["nahkampf","schwert",1,null],"Yayashin":["fernkampf","bogen",1,null],"Yilvina":["assassine","dolch",1,null],
+    "Ylvana":["fernkampf","bogen",1,null],"Ymir":["nahkampf","klauen",1,null],"Ynara":["nahkampf","speer",1,null],"Yntuscyra":["nahkampf","schwert",2,null],
+    "Yoshida":["nahkampf","schwert",1,null],"Yoshio Itoi":["nahkampf","faeuste",0,null],"Yrgrim":["nahkampf","stab",3,"feuer"],"Yrsa Stillschwinge":["nahkampf","keule",1,null],
+    "Yskel":["magie","zauber",0,"schatten"],"Yulivee":["fernkampf","bogen",2,null],"Yuno Vintari":["assassine","dolch",3,null],"Yuuri Shadowhand":["nahkampf","schwert",1,null],
+    "Zack":["nahkampf","schwert",2,null],"Zagruassihz":["nahkampf","klauen",3,null],"Zahariel":["nahkampf","axt",3,null],"Zahir Marketing":["magie","zauber",2,"feuer"],
+    "Zahira Bloodmoon":["nahkampf","axt",2,null],"Zalithar":["magie","zauber",0,"arkan"],"Zalrath":["fernkampf","schusswaffe",2,null],"Zaltheris":["nahkampf","faeuste",1,null],
+    "Zamriel":["nahkampf","faeuste",0,null],"Zapata":["fernkampf","schusswaffe",0,null],"Zapfer":["nahkampf","faeuste",0,null],"Zaphyra":["magie","zauber",0,"eis"],
+    "Zara":["magie","stab",0,"arkan"],"Zarco":["assassine","schwert",1,null],"Zargron":["nahkampf","axt",2,null],"Zari":["magie","zauber",1,"arkan"],
+    "Zarixx":["nahkampf","klauen",0,null],"Zarlak Coffeecrush":["nahkampf","klauen",1,null],"Zarynthra":["magie","stab",1,"feuer"],"Zaryon":["magie","stab",3,"eis"],
+    "Zaza Stardust":["magie","zauber",0,"arkan"],"Zé Krawall":["nahkampf","faeuste",0,null],"Zed":["assassine","schwert",2,null],"Zelda":["fernkampf","bogen",1,null],
+    "Zelkor":["nahkampf","klauen",0,null],"Zelvaira":["nahkampf","peitsche",1,null],"Zelyra":["assassine","dolch",1,null],"Zen":["nahkampf","faeuste",1,null],
+    "Zenith":["heiler","zauber",1,"licht"],"Zenthros":["nahkampf","hammer",3,null],"Zephiroth":["nahkampf","faeuste",3,null],"Zephron":["nahkampf","faeuste",0,null],
+    "Zephyr":["fernkampf","schusswaffe",1,null],"Zephyros":["nahkampf","klauen",2,null],"Zeronis Prime":["fernkampf","kanone",3,null],"ZeroOne":["assassine","schwert",2,null],
+    "Zeto Kaiman":["magie","zauber",0,"feuer"],"Zeus":["magie","zauber",0,"blitz"],"Zharok":["nahkampf","klauen",3,null],"Zherak":["fernkampf","schusswaffe",1,null],
+    "Zianyn":["nahkampf","schwert",3,null],"Zilli":["nahkampf","speer",1,null],"Zirkelmaul":["nahkampf","speer",0,null],"Zitrakthul":["nahkampf","dolch",0,null],
+    "Zizzik":["magie","zauber",0,"arkan"],"Znake":["nahkampf","klauen",1,null],"Zoey":["fernkampf","schusswaffe",1,null],"Zöllner":["magie","stab",3,"schatten"],
+    "Zor'Ghul":["magie","zauber",0,"eis"],"Zor'ka":["nahkampf","faeuste",1,null],"Zorath":["nahkampf","klauen",0,null],"Zorvix":["nahkampf","klauen",1,null],
+    "Zorya Kestrel":["fernkampf","bogen",1,null],"Zul'Zakar":["magie","stab",1,"gift"],"Zuleika Nachtkrämer":["heiler","zauber",0,"feuer"],"Zunder":["fernkampf","kanone",1,null],
+    "Zura Shieldbelt":["nahkampf","faeuste",3,null],"Zygmunt Vlekk":["assassine","dolch",0,null],"Zylara":["assassine","dolch",1,null],"Zynera":["nahkampf","klauen",1,null],
+    "Zynxi":["nahkampf","klauen",0,null],"Zyra'Kash":["nahkampf","faeuste",1,null],"Zyretha":["magie","zauber",2,"feuer"],"Zyrix":["nahkampf","klauen",0,null],
+    "Zytheron":["nahkampf","faeuste",3,null]
+  };
   // >>> ENDE GENERIERT: kampfrollen
+  // KAMPFART-NACHTRAG (30.12.): einmal je Motor in die Tabellen oben gemischt, damit alle Leser (82-02, 46-16, 61-22) dasselbe sehen.
+  // Ohne Umschlag-Feld passiert nichts, laufende Spielstaende rechnen bit-gleich. `kampfartEigen` sind Figuren neuer Spiele, die
+  // ihre Kampfart selbst im Spielstand tragen (Werkstatt, Player.kampfart); Handeintraege oben gehen immer vor.
+  (function mischeKampfart(){
+    const f=(echterKader&&echterKader.formatByDisciplineId)||{};
+    const quellen=[f.kampfartNachtrag==="an"?KAMPFNACHTRAG:null,f.kampfartEigen||null];
+    for(const q of quellen){
+      if(!q)continue;
+      for(const n of Object.keys(q)){
+        if(Object.prototype.hasOwnProperty.call(KAMPFROLLEN,n))continue;
+        KAMPFROLLEN[n]=[q[n][0],q[n][1]];
+        KAMPFRUESTUNG[n]=q[n][2];
+        if(q[n][3])KAMPFELEMENT[n]=q[n][3];
+      }
+    }
+  })();
   let KERN_ROLLEN_HEBEL=null;
   function arenaKernRollenHebel(r){ const vorher=KERN_ROLLEN_HEBEL; KERN_ROLLEN_HEBEL=(r==="alt"||r==="neu")?r:null; return vorher; }
   function kampfRollenAktiv(){
@@ -92700,6 +93320,9 @@ function hypot(...werte) {
     canyonHudProbe:()=>canyonHudProbe(),
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
+    climbingTiefeQa:(an)=>{ if(an!==undefined){ ciTiefeQa=an===null?null:!!an; ciSt.frei=null; try{ if(!running)draw(); }catch(e){} } return ciTiefeAktiv(); },
+    // Lesesonde: wo die Kletterer auf der Iso-Wand gerade gezeichnet werden (Weltpunkte, Fuesse)
+    climbingIsoOrte:()=>ciSt.figOrte||[],
     // </hash-aus>
     canyonFigurenProbe:()=>{
       if(!bahnCanyonAktiv||!CANYON)return null;
@@ -102607,6 +103230,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingIso")==="0");
     }catch(e){ return true; }
   }
+  // PLATZ AN DER WAND (30.12., Chris: "die leute kommen nicht aneinander vorbei, alles stapelt sich"): Spuren nebeneinander und Tiefe,
+  // Ueberholen aussen herum, Warten mit Grund, Einblender und Bedienleiste aus dem Bild. Zurueck: ?climbingTiefe=alt oder
+  // localStorage "olyClimbingTiefe"="0" (Sonde climbingTiefeQa(false)).
+  let ciTiefeQa=null;
+  function ciTiefeAktiv(){
+    if(ciTiefeQa!==null)return ciTiefeQa;
+    try{
+      const m=/[?&]climbingTiefe=(neu|alt)\b/.exec((typeof location!=="undefined"&&location.search)||"");
+      if(m)return m[1]==="neu";
+      return !(typeof localStorage!=="undefined"&&localStorage.getItem("olyClimbingTiefe")==="0");
+    }catch(e){ return true; }
+  }
   // Raute: Wandachse u laeuft nach rechts unten (K), Tiefe d (aus der Wand heraus) nach links unten, v ist die Hoehe (nach unten positiv).
   const CI=Object.freeze({SU:1.45, SV:0.88, K:0.11, DX:-0.62, DY:0.55, FIG:92, BODEN:600, TIEFE:215, DECKE:80, METER:20, ZMAX:0.95});
   const ciP=(u,v,d)=>[u*CI.SU+(d||0)*CI.DX, u*CI.SU*CI.K+v*CI.SV+(d||0)*CI.DY];
@@ -102638,7 +103273,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const ciPunkt=(u,v,d)=>ciP(ciFaecher(u,v),v,d);
 
   const ciSt={regie:{gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}, bake:null, schluessel:"", bilder:Object.create(null), geladen:false, kam:null, letzteUz:null, letzteWandMs:null, fuer:null,
-    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
+    gelesen:0, rufe:[], wellen:[], staub:[], orte:new Map(), versatz:new Map(), spur:new Map(), frei:null, freiT:0, schattenLw:null, jubel:-9};
   function ciBilderLaden(){
     canyonBilderLaden();
     if(ciSt.geladen)return; ciSt.geladen=true;
@@ -102680,7 +103315,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     c.strokeStyle=T.kante; c.lineWidth=1.3; c.beginPath(); vorn.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke();
   }
   // Klettergriffe und Kreidespur entlang eines Wegs (Punkte in Wandbild-Koordinaten)
-  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr){
+  function ciRoute(c,pts,farbe,blatt,saat,abstand,gr,nurGriffe){
     const bild=ciDa(blatt), P=[];
     for(let i=0;i+1<pts.length;i++){
       const [a,b]=[pts[i],pts[i+1]], n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/8));
@@ -102689,8 +103324,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     P.push(pts[pts.length-1]);
     const Q=P.map(q=>ciPunkt(q[0],q[1],0));
     c.lineCap="round"; c.lineJoin="round";
+    if(!nurGriffe){
     c.strokeStyle="rgba(20,8,6,.45)"; c.lineWidth=7; c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke();
     c.strokeStyle=farbe; c.lineWidth=2.6; c.setLineDash([3,9]); c.beginPath(); Q.forEach((q,i)=>i?c.lineTo(q[0],q[1]-8):c.moveTo(q[0],q[1]-8)); c.stroke(); c.setLineDash([]);
+    }
     let weg=abstand*.5, a=saat|0;
     for(let i=1;i<Q.length;i++){
       weg+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);
@@ -102757,6 +103394,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ciRoute(c,[[fuss,FUSS-12],[oben,B+14]],CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],K.u.id*977+13+g*57,42,15);
     }
     for(const w of ["kraft","technik","ausdauer"])ciRoute(c,w==="ausdauer"?W3[w].slice(1):W3[w].slice(1),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*31+w.length*7,30,19);
+    // Breite Routen: je zwei Griffreihen daneben, damit zwei Kletterer nebeneinander Halt haben
+    if(ciTiefeAktiv())for(const w of ["kraft","technik","ausdauer"])for(const du of [-29,29])
+      ciRoute(c,W3[w].slice(1).map(q=>[q[0]+du,q[1]+(du>0?6:-4)]),CANYON_WEG_FARBE[w],CANYON_SAETZE[g].griffe[w]||CANYON_WEG_GRIFFE[w],g*131+du+w.length*11,42,15,true);
     // Seilbruecke des Technikwegs und Leiter des Ausdauerwegs
     const bruecke=canyonSatzBild(g,"bruecke")||ciDa("canyon_seilbruecke");
     if(bruecke){ const a=ciPunkt(an["886,52"][0]+ox,an["886,52"][1],10), b=ciPunkt(an["1062,58"][0]+ox,an["1062,58"][1],10), len=Math.hypot(b[0]-a[0],b[1]-a[1])+14, bh=Math.min(34,bruecke.naturalHeight*len/bruecke.naturalWidth);
@@ -102827,23 +103467,37 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let t=ciKlemm(hudBandUnten()+2,4,H*.4);
     // In der App steht der Spielstand als eigene Tafel ueber der Leinwand: dort zaehlt seine echte Unterkante.
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=cv.getBoundingClientRect(); if(sb&&cb.height){ const sr=sb.getBoundingClientRect(); if(sr.height)t=ciKlemm((sr.bottom-cb.top)*(H/cb.height)+4,4,H*.4); } }catch(e){}
-    ciSt.frei={l,r,t,b:H-4};
+    let b=H-4;
+    if(ciTiefeAktiv())try{
+      const cb=cv.getBoundingClientRect(), raum=cv.parentElement;
+      if(cb.height&&raum){
+        for(const k of raum.querySelectorAll(":scope > .ctrl")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top>cb.top+cb.height*.5&&kb.top<cb.bottom)b=Math.min(b,(kb.top-cb.top)*(H/cb.height)-4); }
+        for(const k of raum.querySelectorAll(".ls-band")){ const kb=k.getBoundingClientRect(); if(kb.height&&kb.top<cb.top+cb.height*.3&&kb.bottom>cb.top)t=Math.max(t,(kb.bottom-cb.top)*(H/cb.height)+4); }
+      }
+    }catch(e){}
+    ciSt.frei={l,r,t,b:Math.max(b,t+H*.5)};
     return ciSt.frei;
+  }
+  // Freie Flaeche der Kamera: unter dem FUEHRT-Band (seine letzte Unterkante), damit die gezeigten Kletterer nicht dahinter liegen
+  function ciKamFrei(){
+    const F=ciFrei();
+    if(!ciTiefeAktiv()||!ciSt.standKante)return F;
+    return {l:F.l, r:F.r, b:F.b, t:Math.max(F.t,Math.min(ciSt.standKante,F.b-H*.45))};
   }
   // Bildausschnitt eines Gebiets von der Oberkante bis zur Startlinie
   function ciGebietZiel(g){
-    const F=ciFrei(), ox=g*CANYON_LANG.IX;
+    const F=ciKamFrei(), ox=g*CANYON_LANG.IX;
     const x0=ciP(ox-30,0,95)[0], x1=ciP(ox+CANYON_BILD.B+30,0,-CI.DECKE*.6)[0];
     const y0=ciP(ox-30,-34,-CI.DECKE*.7)[1], y1=ciP(ox+CANYON_BILD.B*.9,CI.BODEN,100)[1];
     return {x:(x0+x1)/2, y:(y0+y1)/2, z:Math.min((F.r-F.l)/(x1-x0),(F.b-F.t)/(y1-y0))};
   }
   function ciTotaleZiel(){
     if(!bahnCanyonLang)return ciGebietZiel(0);
-    const F=ciFrei(), R=ciWeltRahmen();
+    const F=ciKamFrei(), R=ciWeltRahmen();
     return {x:R.x0+R.w/2, y:R.y0+R.h/2, z:Math.min((F.r-F.l)/(R.w-200),(F.b-F.t)/(R.h-60))};
   }
   function ciRahmenUm(pts,zMin,zMax,randX,randY){
-    const F=ciFrei();
+    const F=ciKamFrei();
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const p of pts){ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); }
     const z=ciKlemm(Math.min((F.r-F.l)/(x1-x0+randX),(F.b-F.t)/(y1-y0+randY)),zMin,Math.max(zMin,zMax));
@@ -102885,7 +103539,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return R.moment&&uz<R.moment.bis?R.moment:null;
   }
   // Zoom so, dass eine Figur den Anteil h der Bildhoehe einnimmt
-  const ciNah=(h)=>H*h/CI.FIG;
+  // (Mit Tiefe: gemessen an der freien Flaeche -- in einem kleinen Fenster mit Leisten darueber wuerden die Figuren sonst alles fuellen)
+  const ciNah=(h)=>(ciTiefeAktiv()?Math.min(H,(ciKamFrei().b-ciKamFrei().t)*1.12):H)*h/CI.FIG;
   function ciKamZiel(alle,uz){
     const sz=ciDs(), R=ciSt.regie, M=ciRegie(alle,uz);
     R.fokus=[]; R.art="";
@@ -103065,10 +103720,63 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     let reihe=0; for(const q of l.slice().sort((a,b)=>a.x-b.x))if((q.seg==="band"||q.seg==="boden")&&!q.o.hang){ if(reihe++&1){ q.y+=CI.FIG*.17; q.hy+=CI.FIG*.17; } }
     for(const q of sichten.values())if(q.sturz){ const v=ciSt.versatz.get(q.K.u.id)||0; q.x+=v*(1-q.sturz.t); if(q.haken)q.haken[0]+=v*.5; }
   }
+  // SPUREN: jeder bekommt einen eigenen Platz neben (Wand, Kamin, Leiter), vor (Boden, Tiefe aus der Wand) oder ueber und unter der
+  // gebuchten Stelle (Quergang). Die Spur bleibt, solange sie frei ist; wer ueberholt, geht aussen herum (vor allen anderen).
+  // Nur Anzeige: die Rechnung, die Reihenfolge und die Hoehe der Kletterer bleiben.
+  const CI_PLATZ={
+    wand:  [[0,0],[-46,0],[46,0],[-88,10],[88,10],[-46,-34],[46,-34],[-130,4],[130,4],[0,66],[-88,-48],[88,-48]],
+    quer:  [[0,0],[-20,-66],[-44,34],[24,-66],[-50,0],[50,0],[-64,-60],[-88,36],[70,-62],[-96,0],[96,0],[0,62],[-140,0],[140,0]],
+    boden: [[0,0],[-42,38],[46,0],[-46,0],[4,40],[-84,74],[-88,36],[88,0],[-88,0],[42,38],[132,0],[-132,0],[-40,76],[176,0],[-176,0]]
+  };
+  const CI_QUER={band:1,grat:1,dach:1,bruecke:1,block:1};
+  // Breite der gezeichneten Figur (Weltpunkte): ein Golem braucht mehr Platz als ein Laeufer
+  function ciBreite(name){
+    try{ const z=pixelFigurBereit(name), g=z&&pixelGrundBild(z), m=g&&g.mass; if(m&&!m.geschaetzt)return ciKlemm(m.breite*CI.FIG/Math.max(1,m.hoehe)*.82,46,92); }catch(e){}
+    return 52;
+  }
+  function ciSpuren(sichten,dt,sprung,uz){
+    const bei=(a,b)=>{ const A=a.K, B=b.K; return (A.gegner&&A.gegner===B&&A.zustand==="rangelt")||(B.gegner&&B.gegner===A&&B.zustand==="rangelt")
+      ||((A.zustand==="zieht"||A.schiebt>0||B.zustand==="zieht"||B.schiebt>0)&&A.seil===B.seil); };
+    const fest=(q)=>q.K.wartet||q.o.hang||q.K.zustand==="rast"?1:0;
+    const l=[...sichten.values()].filter(q=>q.K.ziel==null&&!q.sturz).sort((a,b)=>(fest(b)-fest(a))||(a.K.u.id-b.K.u.id));   // feste Reihenfolge: sonst tauschen zwei bei jedem Fuehrungswechsel die Spur
+    if(sprung)ciSt.spur.clear();
+    const gesetzt=[];
+    for(const q of l){
+      const id=q.K.u.id, art=q.seg==="boden"?"boden":CI_QUER[q.seg]?"quer":"wand", P=CI_PLATZ[art];
+      let S=ciSt.spur.get(id);
+      const breit=ciBreite(q.K.u.n), neu=!S; if(neu){ S={art,i:0,seit:-9,dx:0,dy:0,aussen:-9}; ciSt.spur.set(id,S); }
+      if(S.art!==art){ S.art=art; S.i=0; S.seit=-9; }
+      const stoer=(i)=>{ const x=q.x+P[i][0], y=q.y+P[i][1]; let n=0;
+        for(const g of gesetzt){ const eng=bei(q,g.q), bx=(breit+g.breit)/2*(eng?.5:1), by=eng?44:70, ux=bx-Math.abs(x-g.x), uy=by-Math.abs(y-g.y); if(ux>0&&uy>0)n+=ux*uy; }
+        return n; };
+      // erst die bisherige Spur, nach einer ruhigen Sekunde zurueck zur Mitte, dann die naechste freie
+      let wahl=-1;
+      if(S.i!==0&&uz-S.seit>1.2&&stoer(0)===0)wahl=0; else if(stoer(S.i)===0)wahl=S.i;
+      else { let best=1e18; for(let i=0;i<P.length;i++){ const n=stoer(i), w=n<1?Math.hypot(P[i][0]-S.dx,P[i][1]-S.dy):1e6+n; if(w<best){ best=w; wahl=i; } } }   // freie Spur mit dem kuerzesten Weg
+      if(wahl!==S.i){ S.i=wahl; S.seit=uz; }
+      const zx=P[S.i][0], zy=P[S.i][1];
+      gesetzt.push({q,breit,x:q.x+zx,y:q.y+zy});
+      const k=neu||sprung?1:1-Math.exp(-dt*7);
+      S.dx+=(zx-S.dx)*k; S.dy+=(zy-S.dy)*k;
+      // Weg zur neuen Spur fuehrt aussen herum: kurz aus der Wand heraus (Tiefe), vorn und etwas groesser
+      const unterwegs=Math.min(1,Math.hypot(zx-S.dx,zy-S.dy)/60), vorbei=uz<S.aussen?Math.min(1,(S.aussen-uz)/.4):0, raus=Math.max(unterwegs*.6,vorbei)*34;
+      q.x+=S.dx-raus*.62; q.y+=S.dy+raus*.55; q.hy+=S.dy+raus*.55; q.gross=1+raus/34*.1; q.vorn=raus>4?1:0;
+      if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]+Math.min(0,S.dy*.6)];
+    }
+    for(const q of sichten.values())if(q.sturz){ const S=ciSt.spur.get(q.K.u.id); if(!S)continue; q.x+=S.dx*(1-q.sturz.t); q.y+=S.dy*(1-q.sturz.t); if(q.haken)q.haken=[q.haken[0]+S.dx*.6,q.haken[1]]; }
+  }
+  // Warum wartet er? Nur, was die Rechnung sagt: Engstelle, belegte Schluesselstelle oder der Vordermann.
+  function ciWarteGrund(K){
+    const s=K.pfad[K.si], n=K.pfad[K.si+1];
+    if((n&&n.eng)||s.eng)return "Engstelle";
+    if((n&&n.schluessel)||s.schluessel)return "Schlüsselstelle";
+    return "Vordermann";
+  }
   function ciFigur(s){
     const K=s.K, o=s.o, u=K.u, z=pixelFigurBereit(u.n), FIG=CI.FIG;
     ctx.save();
     ctx.translate(s.x,s.y);
+    if(s.gross&&s.gross!==1)ctx.scale(s.gross,s.gross);
     if(o.hang||(s.steil&&s.seg!=="band")){ ctx.translate(0,-FIG*.82); ctx.rotate(o.rot); ctx.translate(0,FIG*.82); } else ctx.rotate(o.rot);
     if(o.spiegel)ctx.scale(-1,1);
     const pb=z?canyonPoseBild(z,o.bild):null;
@@ -103082,7 +103790,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         sx.drawImage(pb.e.im,f*m.fw,0,m.fw,m.fh,0,0,m.fw,m.fh);
         sx.globalCompositeOperation="source-in"; sx.fillStyle="#140810"; sx.fillRect(0,0,160,160);
         ctx.globalAlpha=.45; ctx.imageSmoothingEnabled=false;
-        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9),-m.unten*sk+5,m.fw*sk,m.fh*sk);
+        ctx.drawImage(ciSt.schattenLw,0,0,m.fw,m.fh,-m.mitteX*sk+(o.spiegel?-9:9)*(s.vorn?2.2:1),-m.unten*sk+(s.vorn?11:5),m.fw*sk,m.fh*sk);
         ctx.globalAlpha=1;
       }catch(e){ ctx.globalAlpha=1; }
       ctx.imageSmoothingEnabled=false;
@@ -103134,6 +103842,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const q={x:ciKlemm(t.sx-r+dx,F.l,F.r-r*2),y:ciKlemm(t.sy-r*2+dy,F.t,F.b-r*2),w:r*2,h:r*2}; if(!trifft(q)){ a=q; break; } }
       if(!a)continue;
       gesetzt.push(a);
+      const K=t.s.K;
+      if(ciTiefeAktiv()&&K.wartet&&K.warteLauf/CANYON_P.tempo*zeitFaktor()>.5){
+        setzeFont(ctx,zf); const txt="wartet: "+ciWarteGrund(K), tw=ctx.measureText(txt).width+10*k;
+        const q={x:ciKlemm(a.x+r*2+2,F.l,F.r-tw),y:a.y+1,w:tw,h:r*2-2};
+        if(!trifft(q)){ gesetzt.push(q); ctx.fillStyle="rgba(9,12,18,.85)"; ctx.fillRect(q.x,q.y,q.w,q.h); ctx.fillStyle="#ffe08a"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(txt,q.x+tw/2,q.y+q.h/2+.5); }
+      }
       ctx.fillStyle="rgba(9,12,18,.85)"; ctx.beginPath(); ctx.arc(a.x+r,a.y+r,r,0,7); ctx.fill();
       ctx.strokeStyle=farbe; ctx.lineWidth=2; ctx.stroke();
       ctx.fillStyle="#f4e6c4"; ctx.textAlign="center"; ctx.textBaseline="middle"; setzeFont(ctx,zf); ctx.fillText(String(platz),a.x+r,a.y+r+.5);
@@ -103196,6 +103910,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Zwischen Spielstand und Leinwand spiegelt die Seite den oberen Bildrand weich weiter: Balken um diese Luecke tiefer, sonst steht er dort doppelt
     try{ const sb=document.querySelector(".oly-hud-erlebnis .hud.sb"), cb=sb&&cv.getBoundingClientRect(); if(cb&&cb.height){ const luecke=(cb.top-sb.getBoundingClientRect().bottom)*(H/cb.height); if(luecke>2)y+=Math.min(luecke+3,34); } }catch(e){}
     try{ const ein=document.querySelector(".oly-hud-erlebnis .hud.einb"), cb=ein&&cv.getBoundingClientRect(); if(cb&&cb.height){ const er=ein.getBoundingClientRect(), u=(er.bottom-cb.top)*(H/cb.height); if(er.height&&u+10>y&&(er.top-cb.top)*(H/cb.height)<y+h)y=Math.min(u+10,H*.4); } }catch(e){}
+    const halb=CI.FIG*(ciSt.kam?ciSt.kam.z:1)*.45;
+    const drunter=ciTiefeAktiv()&&[...ciSt.orte.values()].some(p=>p[0]+halb*.6>x&&p[0]-halb*.6<x+w&&p[1]+halb>y&&p[1]-halb<y+h);
+    ctx.save(); if(drunter)ctx.globalAlpha=.4;
     ctx.fillStyle="rgba(9,12,18,.93)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     if(rennT>0.05){
@@ -103206,7 +103923,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         setzeFont(ctx,zf); ctx.fillStyle="#9aa7ba"; ctx.fillText(marke,mitte-rw/2+mw/2-4*k,y+h/2+1); }
     }
     setzeFont(ctx,zf); ctx.fillStyle="#b9c3d4"; ctx.fillText(abstand,x+w/2,y+h/2);
-    ciSt.standUnten=y+h+3;
+    ctx.restore();
+    ciSt.standUnten=y+h+3; ciSt.standKante=y+h+6;
     return {x,y,w,h};
   }
   // Der Satz unten: was gerade passiert ist, solange die Kamera darauf haelt.
@@ -103223,7 +103941,21 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Hoehenleiste: je Gebiet eine Saeule, ein Punkt je Kletterer in Teamfarbe
   function ciHoehenleiste(alle){
-    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92, x=F.r-w-2, y=F.b-h-22;
+    const F=ciFrei(), n=ciGebiete(), bw=34, w=n*bw+8, h=92;
+    let x=F.r-w-2, y=F.b-h-22;
+    if(ciTiefeAktiv()){
+      let platz=null;
+      try{
+        const k=document.querySelector(".oly-hud-erlebnis .kol.r"), cb=cv.getBoundingClientRect(), kb=k&&k.getBoundingClientRect();
+        if(kb&&kb.width&&cb.width){
+          const unten=Math.max(kb.top,...[...k.children].map(c=>c.getBoundingClientRect().bottom));
+          const q={x:(kb.right-cb.left)*(W/cb.width)-w-4, y:(unten-cb.top)*(H/cb.height)+10};
+          if(q.y+h<=H-6&&q.x>=F.r-4)platz=q;
+        }
+      }catch(e){}
+      if(!platz)return;
+      x=platz.x; y=platz.y;
+    }
     ctx.fillStyle="rgba(9,12,18,.82)"; ctx.fillRect(x,y,w,h);
     ctx.textBaseline="middle"; ctx.textAlign="center";
     for(let g=0;g<n;g++){
@@ -103406,8 +104138,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---------------- Hauptzeichnung ----------------
   function zeichneClimbingIso(){
     ciBilderLaden();
+    if(ciTiefeAktiv()&&hudEinblenderOffen)hudEinblenderWeg();
     const alle=LAEUFER.map(u=>CANYON.K.get(u.id)).filter(Boolean);
-    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
+    if(ciSt.fuer!==CANYON){ ciSt.fuer=CANYON; ciSt.kam=null; ciSt.letzteUz=null; ciSt.gelesen=0; ciSt.rufe=[]; ciSt.wellen=[]; ciSt.staub=[]; ciSt.glockeT=-9; ciSt.jubel=-9; ciSt.bake=null; ciSt.orte.clear(); ciSt.versatz=new Map(); ciSt.spur=new Map(); ciSt.regie={gelesen:0,fuehrt:null,moment:null,S:null,fokus:[],art:""}; }
     const uz=rennT*zeitFaktor(), dt=ciSt.letzteUz==null?0:Math.max(0,Math.min(.1,uz-ciSt.letzteUz));
     const roh=ciSt.letzteUz==null?1e9:uz-ciSt.letzteUz; ciSt.letzteUz=uz;
     const jetzt=wandMs(), wandDt=ciSt.letzteWandMs==null?0:Math.max(0,Math.min(.2,(jetzt-ciSt.letzteWandMs)/1000)); ciSt.letzteWandMs=jetzt;
@@ -103417,11 +104150,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const k=!ciSt.kam||schnitt||roh>1.5||roh<0?1:(roh>0?1-Math.exp(-roh*(ciDs()?7:2.4)):(rennT<=0?1:1-Math.exp(-wandDt*3)));
     if(!ciSt.kam)ciSt.kam={x:ziel.x,y:ziel.y,z:ziel.z};
     const C=ciSt.kam; C.x+=(ziel.x-C.x)*k; C.y+=(ziel.y-C.y)*k; C.z+=(ziel.z-C.z)*k;
-    const F=ciFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
+    const F=ciKamFrei(), mx=(F.l+F.r)/2, my=(F.t+F.b)/2, z=C.z;
     const zuSchirm=(p)=>[mx+(p[0]-C.x)*z, my+(p[1]-C.y)*z];
     // Ereignisse lesen
     while(ciSt.gelesen<CANYON.ereignisse.length){
       const e=CANYON.ereignisse[ciSt.gelesen++];
+      if(e.typ==="ueberholt"){ const S=ciSt.spur.get(e.id); if(S)S.aussen=uz+1.4; }
       if(e.typ==="ziel"){ ciSt.glockeT=uz; ciSt.jubel=uz+1.6; ciSt.wellen.push({r:10,a:.95}); }
       if(rennT-e.t<0.5)ciSt.rufe.push({e,t0:uz});
     }
@@ -103438,7 +104172,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Welt
     ctx.save();
     ctx.translate(mx,my); ctx.scale(z,z); ctx.translate(-C.x,-C.y);
-    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
+    const bereit=ciBereit(), schl=(bahnCanyonLang?"l":"k")+(ciTiefeAktiv()?"t":"")+"|"+bereit+"|"+alle.map(K=>K.u.id+K.weg[0]).join("");
     if(!ciSt.bake||ciSt.schluessel!==schl){ ciSt.bake=ciBacken(alle); ciSt.schluessel=schl; }
     ctx.drawImage(ciSt.bake.c,ciSt.bake.R.x0,ciSt.bake.R.y0);
     if(bahnCanyonLang)ciUebergaenge();
@@ -103449,14 +104183,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     { const gl=canyonGlocke(); ciFahne(ciFaecher(gl[0],gl[1])-70,gl[1]+6,-26,"#f0c35a","ZIEL",uz,96); }
     for(let g=0;g<ciGebiete()-1;g++){ const q=CANYON_GELAENDE[g].glocke; ciFahne(ciFaecher(g*CANYON_LANG.IX+q[0],q[1])+28,q[1]+4,-24,"#e8e0c8","GIPFEL "+(g+1),uz,90); }
     const sichten=new Map(alle.map(K=>[K,ciSicht(K,uz)]));
-    ciEntzerren(sichten,dt,roh>1.5||roh<0);
+    if(ciTiefeAktiv())ciSpuren(sichten,dt,roh>1.5||roh<0,uz); else ciEntzerren(sichten,dt,roh>1.5||roh<0);
     for(const q of sichten.values())if(q.sturz&&(q.sturz.t<q.sturz.fang+.1)&&Math.random()<.8)ciSt.staub.push({x:q.x+(Math.random()-.5)*30,y:q.y-CI.FIG*.3,vx:(Math.random()-.5)*40,vy:-10-Math.random()*25,t:0,l:.7,r:5,f:"222,196,156"});
     const dsSz=ciDs(), dsVorn=dsSz?ciDsStellen(dsSz,sichten):[];
     if(dsSz){ ciDsRahmen(dsSz,sichten); ciDsBeiseite(dsSz,sichten,dsVorn); }
+    ciSt.figOrte=[...sichten.values()].map(q=>({id:q.K.u.id,x:q.x,y:q.y,zustand:q.K.zustand,wartet:!!q.K.wartet,seg:q.seg,ziel:q.K.ziel!=null,sturz:!!q.sturz,szene:!!q.dsSzene}));
     ciSeile(alle,sichten);
     const fokus=new Set(dsSz?[]:ciSt.regie.fokus);
     for(const s of sichten.values()){ s.fokus=fokus.has(s.K.u.id); s.matt=fokus.size>0&&!s.fokus&&!s.sturz; }
-    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||(a.y-b.y));
+    const reihe=[...sichten.values()].sort((a,b)=>(a.fokus-b.fokus)||((a.vorn||0)-(b.vorn||0))||(a.y-b.y));
     for(const s of reihe)if(!s.sturz&&!s.dsSzene){
       // Lichtschein hinter den beiden, um die es geht (gold = fuehrt): sitzt am Koerper, auch wenn die Figur haengt oder schwingt
       if(s.fokus){ const gold=ciSt.regie.S&&ciSt.regie.S.erster===s.K, my2=s.y-CI.FIG*.55, gl=ctx.createRadialGradient(s.x,my2,CI.FIG*.12,s.x,my2,CI.FIG*.78);

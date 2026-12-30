@@ -391,3 +391,11 @@ laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Absei
 `OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
 **Veraltete Arena-Vorschau wird neu aufgesetzt, der Spieltag haengt nie (20.12., Fund aus der Live-Messung am Abbild „CF new“, Spieltag 11).** Mit dem ersten Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund und tauscht Spieler zwischen den Kadern, waehrend der Vorlauf (Chromium) noch mit dem alten Stand rechnet. Der Eingabe-Hash divergiert, der erzwungene zweite Vorlauf sieht die neuen Kader, die KI-Aufstellungen nennen aber noch Gegangene (`Missing discipline score`, Vorschau `missing_scores`) — frueher endete der Auto-Run dann ohne Buchung und ohne Sperrgrund. Jetzt setzt sich `runLocalMatchdayAutoRun` in diesem Fall bis zu `MAX_NEU_AUFSETZEN` (3) Mal neu auf (KI-Aufstellungsschritt ersetzt veraltete Entwuerfe, danach Vorschau, Vorlauf, Buchen); ist die Grenze erreicht, steht `resolve_status:<status>` als Sperrgrund. Wertung und Eingabe-Hash unveraendert. Test `tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts`. Offen: `kickoffArenaMatchdayApply` (Buchung aus der Buehne) hat dieselbe Ursache, scheitert dort aber laut (`failed`), nicht still.
+
+## Nur die neuen Fassungen (Chris, 30.12.)
+
+Wörtlich: „bitte keine alten disziplinen mehr verbessern NUR die aus den neuesten mockups!“ und „bitte prüfe wo noch alte visuals für die diszis verwendet werden und deaktiviere diese, NUR die neuen mockups“.
+
+- **Gewichtheben:** Das Hantel-Duell ist stillgelegt (`stillgelegt` in `FORMAT_VARIANTEN`): es wird nicht gezogen, ungespielte Spieltage wechseln beim Laden auf „Die Schicht“, gebuchte bleiben abspielbar. Rückweg `OLY_GEWICHTHEBEN_HANTEL=an`. Das Tauziehen kommt als weiteres Format in die Ziehung.
+- **Testansicht** (`arena-testansicht-formate.ts`): jede neue Fassung eines neuen Spiels gehört dort hinein.
+- **Mockup-Seite** (`battle-mode.html` direkt): zeigt die neuen Fassungen. Aufnahmen per Skript hängen `?neu=1` an, sonst bleibt der automatisierte Browser auf dem Motor-Grundstand (Sonden, Messungen). Große Staffel und Rundfahrt gibt es dort nicht; dafür Testansicht oder echte App nehmen.

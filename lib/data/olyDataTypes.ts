@@ -1436,6 +1436,8 @@ export type LeidenEreignisRecord = {
 };
 
 export type Player = {
+  /** Kampfart der Figur (30.12.): nur, wenn sie keinen Eintrag in `data/generated/kampfrollen.json` hat (Werkstatt, neue Spiele). */
+  kampfart?: { rolle: "nahkampf" | "fernkampf" | "magie" | "heiler" | "assassine"; waffe: string; ruestung: "keine" | "leicht" | "mittel" | "schwer"; element?: string };
   id: string;
   name: string;
   portraitPath?: string | null;
@@ -6390,6 +6392,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** SPURT_DRAENGELN (30.12., lib/resolve/spurt-draengeln.ts): Wechselliste der laufenden Saison. */
   spurtDraengeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
+  kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** VERLETZUNGS_SCHADEN (30.12., lib/resolve/verletzungs-schaden.ts): Wechselliste der laufenden Saison. */
   verletzungsSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
