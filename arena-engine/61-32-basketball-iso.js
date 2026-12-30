@@ -312,7 +312,7 @@
   }
   function bbIsoStellung(u){
     const d=bbIsoDunkStand();
-    return d&&d.u===u?{x:d.x,y:d.y}:bbRuheVersatz(u)||bbDsStellung(u);
+    return d&&d.u===u?{x:d.x,y:d.y}:bbDsStellung(u)||bbRuheStellung(u);
   }
   const bbIsoReb=new WeakMap();   // Figur -> {n,t0}: Sprung beim Rebound (Zaehler gestiegen)
   function bbIsoSprungMeter(u){
@@ -353,6 +353,7 @@
   // ---- Ball -------------------------------------------------------------------------------------------------------------------
   let bbIsoSchweif=[];
   function bbIsoBallLage(){
+    if(bbRuheTipp())return Object.assign({traeger:null},bbRuheTippBall());
     const nl=bkNachlaufBall();
     if(nl)return {x:nl.x,y:nl.y,h:nl.z/BK_FIBA.mz,traeger:null};
     if(!fsBall.sichtbar)return null;
@@ -362,7 +363,9 @@
     if(t){
       const rr_=bbRuheBall(t); if(rr_)return {x:rr_.x,y:rr_.y,h:rr_.h,traeger:rr_.h<1.3&&bbRuhe.finte!=="pass"?t.id:null};
       const dip=Math.max(0,Math.min(BK_DRIBBEL_AMPLITUDE,fsBall.y-t.y-18));
-      return {x:t.x,y:t.y,h:1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88,traeger:t.id};
+      // Dribbeln im Anzeige-Takt: die Wiedergabe laeuft halb so schnell, der Ball soll trotzdem normal prellen.
+      const takt=bbRuheAn()?0.17+0.88*Math.abs(Math.sin((fsT+bbRuheUhr)*zeitFaktor()*Math.PI/0.55)):1.05-dip/BK_DRIBBEL_AMPLITUDE*0.88;
+      return {x:t.x,y:t.y,h:takt,traeger:t.id};
     }
     if(!fl&&fsLive&&fsLive.ball.frei)return {x:fsBall.x,y:fsBall.y,h:0.2+Math.abs(Math.sin(bkAnzeigeUhr*8))*0.45,traeger:null};
     return {x:fsBall.x,y:fsBall.y,h:(fsBall.z!=null?fsBall.z:26)/BK_FIBA.mz,traeger:null,fern:!!(fl&&fl.fern)};
@@ -606,6 +609,8 @@
     const f0=bbDsFokus();
     if(f0){ const n=f0.teil.length, x=f0.teil.reduce((a,u)=>a+u.x,0)/n, y=f0.teil.reduce((a,u)=>a+u.y,0)/n, r=f0.duell||f0.streit?22:45;
       return f0.teil.map(u=>[u.x,u.y]).concat([[x-r,y],[x+r,y],[x-r*0.7,y-r*0.7],[x+r*0.7,y+r*0.7]]); }
+    // Sprungball: nah am Mittelkreis
+    if(bbRuheTipp())return [...bbRuhe.plan.values()].map(p=>[p.x,p.y]);
     // Vor dem Anpfiff: die ganze Halle mit beiden Koerben
     if(fsT<0.6&&!done)return bbIsoAlle().map(u=>[u.x,u.y]).concat([[W*0.06,60],[W*0.94,60],[W*0.06,H-60],[W*0.94,H-60]]);
     const fl=fsLive&&fsLive.ball.flug, seite=fsLive&&fsLive.amBall!=null?fsLive.amBall:0, kx=korbXVon(seite);
@@ -628,6 +633,6 @@
     sprung:bbIsoSprung, blick:bbIsoBlick, schild:bbIsoSchild, marken:bbIsoMarken,
     zoom:bbDsZoom, blass:bbDsBlass, platz:bbDsPlatz, bleibt:bbDsBleibtStehen, paarAbstand:bbDsPaarAbstand, tempo:bbDsTempo, blickFest:bbDsBlickFest, figur:bbDsFigur,
     uhr:()=>fsT+(bbDsLaeuft()?bbDs.stand:0)+bbRuheUhr,
-    get laufGezeigt(){ return bbRuheLaeuft(); }
+    get laufGezeigt(){ return bbRuheAn(); }
   });
   // </hash-aus>
