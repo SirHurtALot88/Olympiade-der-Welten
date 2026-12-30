@@ -5,9 +5,10 @@
   // Spruenge mehr. Spiele unter zwei Minuten laufen ganz. Knopf "Ganzes Spiel". Rueckweg: ?bestof=0 bzw. localStorage olyBestof="0".
   // Anschluss einer weiteren Disziplin: Eintrag in BO_DISZ (Einheit des Standes), sofern ihr Stand aus boStand() kommt und MOTOREN[d].zurueck den Zustand traegt.
   const BO_DISZ=Object.freeze({
-    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
+    "basketball":{ein:"Punkt",mehr:"Punkten",lauf:7,klar:12,ziel:72},   // lauf: so viele Punkte am Stueck sind ein Lauf; klar: ab diesem Vorsprung bis zum Ende ist entschieden
     "hockey":{ein:"Tor",mehr:"Toren",lauf:2,klar:3}
   });
+  // ziel je Disziplin (optional): Basketball weniger Szenen, weil der ruhige Aufbau (61-37) die Halte oben drauflegt (sonst rund 2:00).
   // Alle Zeiten in Anzeige-Sekunden (Tempo 1). ganzBis: kuerzere Spiele bleiben ganz. ziel: gespielte Szenen ohne Karten.
   const BO=Object.freeze({ganzBis:125, ziel:80, start:10, ende:18, endeKlar:9, laufMax:18, vor:4, nach:2.5, karte:2.2, sprung:5, messen:30});
   let bo=null, boKnopf=null, boModus=null, boKarteEl=null, boHaeltBild=false;
@@ -74,7 +75,7 @@
       if((neu[0].bis-neu[0].von)/t>BO.laufMax){ const ns=m.ns||[m.n,bisN]; neu=[...new Set([ns[0],ns[ns.length>>1],ns[ns.length-1]])].map(x=>fenster(x,x)); }   // langer Lauf: erster, mittlerer, letzter Treffer
       if(m.rang!==1&&wahl.some(g=>neu[0].von<g.bis&&neu[0].bis>g.von))continue;
       const summe=laenge(wahl.concat(neu));
-      if(summe>(m.rang===1?BO.ziel*1.1:BO.ziel))continue;
+      if(summe>(auswahl.ziel??BO.ziel)*(m.rang===1?1.1:1))continue;
       if(summe===laenge(wahl))continue;
       wahl=wahl.concat(neu); if(spaet)nachher++;
       const z=Math.floor(10*m.n/ende); zehntel[z]=(zehntel[z]||0)+1;
@@ -158,7 +159,7 @@
     }
     build(saat); bahnSimAcc=alt.acc;
     boAufraeumen(); HIGHLIGHTS=[]; momentVerletzt.clear(); endstandNachlauf=null; teamFeiern=[]; teamFeierNr=0;
-    return {proben,ende:n,t,fenster:boFenster(boMomente(proben,n,BO_DISZ[disc]),n,t)};
+    return {proben,ende:n,t,fenster:boFenster({...boMomente(proben,n,BO_DISZ[disc]),ziel:BO_DISZ[disc].ziel},n,t)};
   }
 
   // ---- TAKT (aus loop(), 71-01): gibt die neue Anzeige-Zeit `acc` zurueck. `zugabe` = in diesem Bild dazugekommene Sim-Zeit (null = steht). ----------
