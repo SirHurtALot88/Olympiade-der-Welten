@@ -1,7 +1,7 @@
 /**
  * REGEL SPURT_DRAENGELN (30.12., Chris: „spurt ist noch sehr statisch, man muss nicht auf seiner startlane bleiben sondern kannn auch drängeln und
- * rangeln etc“; Doku `docs/regeln/abnahme-arena.md`, „Bild = Wertung“): im Spurt-Hürdenlauf ist die Querlage gerechnet, und Gegner, die direkt
- * nebeneinander laufen, drängeln mit echter Wirkung (Kraft, Zeitverlust, Fouls). Hatz und HYROX sind nicht betroffen. Motor: `arena-engine/64-07`.
+ * rangeln etc“; Doku `docs/regeln/abnahme-arena.md`, „Bild = Wertung“): im Spurt (Hürdenlauf und Hatz) ist die Querlage gerechnet, und Gegner, die direkt
+ * nebeneinander laufen, drängeln mit echter Wirkung (Kraft, Zeitverlust bzw. Abzug auf die Wellen-Note, Fouls). HYROX ist nicht betroffen. Motor: `arena-engine/64-07` und `63-08` (Hatz).
  *
  * NUR NEUE SPIELE (Muster `ursprung`, wie `platz-leistung`): nur der Weg „neues Spiel“ stempelt `neu`; Laden, Saisonwechsel und Spieltag führen den
  * Wert fort und schalten nie von `alt` auf `neu`. Rückweg `OLY_SPURT_DRAENGELN=alt` (ab dem nächsten gewerteten Spieltag).
