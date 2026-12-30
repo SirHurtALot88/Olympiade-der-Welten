@@ -792,6 +792,17 @@ export default function VerhandlungsTisch(props: TischProps) {
     : null;
   const sperrGrund = kaderVollSatz ?? (modus === "kauf" ? props.gesperrtGrund : null) ?? freigabeGrund;
   const gesperrt = sperrGrund != null;
+  // WARUM GEHT ES NICHT (Prüfrun 30.12.): der Grund stand nur ganz unten in der Geld-Spalte, außerhalb des Bildes; der Knopf war stumm grau.
+  const ersterBlocker = stand && !stand.canDo ? (stand.blocking.find((b) => b !== "negotiation_verdict_rejected" && !(gesperrt && istVorstandFreigabeGrund(b))) ?? null) : null;
+  // Aufgebrauchter Topf: sagen, wohin das Geld ging (nach dem Auto-Draft stand hier nur „0,0 C frei“ neben „100 % frei“).
+  const topfTransfer = props.geld?.daten.gedeckelt ? props.geld.daten.transfer : null;
+  const topfRest = topfTransfer ? topfTransfer.gesamt - topfTransfer.ausgegeben : 0;
+  const topfLeerSatz =
+    modus === "kauf" && !props.draftPick && topfTransfer && topfTransfer.frei <= 0.05 && topfTransfer.ausgegeben > 0.05
+      ? topfRest > 0.05
+        ? `Gerade ist kein Geld für Ablösen da: vom Transfertopf (${betragC(topfTransfer.gesamt)}) sind diese Saison schon ${betragC(topfTransfer.ausgegeben)} ausgegeben (Draft und Käufe), die restlichen ${betragC(topfRest)} sind anderweitig gebunden.`
+        : "Gerade ist kein Geld für Ablösen da: der Transfertopf dieser Saison ist aufgebraucht (Draft und Käufe)."
+      : null;
   async function budgetAngleichen() {
     if (!angleichPlan?.moeglich || !props.onVorstandAktion || beschaeftigt) return;
     setBeschaeftigt(true);
@@ -1179,6 +1190,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                 </div>
               )}
               {kaderVollSatz && !antwort ? <div className="hin w" data-testid="tisch-kader-voll">{kaderVollSatz}</div> : null}
+              {ersterBlocker && !antwort && !kaderVoll && !abgebrochen ? <div className="hin w" data-testid="tisch-warum-nicht">Abschließen geht gerade nicht: {hinweisMitFrei(ersterBlocker)}</div> : null}
               {abgebrochen ? <div className="hin w" data-testid="tisch-abgebrochen">{BLOCK_TEXT.spieler_abgesagt}</div> : null}
               {fehler && <div className="hin w">{fehler}</div>}
               {sofort?.vormerkFenster ? (
@@ -1231,6 +1243,7 @@ export default function VerhandlungsTisch(props: TischProps) {
                     <div className="z" data-testid="tisch-gehalt-aus-kasse"><span>Hohes Gehalt, selbe Kasse</span><b className="t minus">−{betragC(budget.gehaltAusKasse)}</b></div>
                   ) : null}
                   <TopfSumme zeile={budget?.abloese ?? null} testId="tisch-abloese-danach" />
+                  {topfLeerSatz ? <div className="hin a" data-testid="tisch-topf-leer">{topfLeerSatz}</div> : null}
                   {fest ? (
                     <div className="hin" data-testid="tisch-feste-verkaeufe">Fest verkauft: {fest.namen.join(", ")} (+{betragC(fest.erloes)}), schon eingerechnet.</div>
                   ) : null}
