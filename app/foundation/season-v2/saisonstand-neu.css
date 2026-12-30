@@ -86,18 +86,26 @@
 .ssn-ach { display: inline-block; width: 0.22em; height: 0.85em; border-radius: 0.1em; margin-right: 0.25em; }
 .ssn-tabelle .wk { font-size: 0.92em; min-width: 2.1em; }
 
-/* Deine Konkurrenten */
-.ssn-konk .ssn-schild { align-self: center; }
-.ssn-kliste .bl-lz { height: 1.95em; cursor: pointer; }
-.ssn-kliste .bl-lz > span { padding: 0 0.3em; }
-.ssn-kliste .bl-lz:hover > * { background-color: rgba(244, 230, 196, 0.04); }
-.ssn-kliste .bl-lz.wahl:not(.mein) > span { background: rgba(244, 230, 196, 0.05); }
-.ssn-kliste .bl-lz > span.ssn-rang { position: relative; }
-.ssn-kliste .bl-lz > span.ssn-rang::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--zf, transparent); }
-.ssn-kliste .wk { font-size: 0.88em; min-width: 2.6em; }
-.ssn-duell { font-weight: 700; color: var(--bl-creme); white-space: nowrap; }
-.ssn-kliste .ssn-erw.hoch { color: var(--stufe-gruen, #62d394); }
-.ssn-kliste .ssn-erw.runter { color: var(--stufe-rot); }
+/* Die zehn besten Spieler: zwei Spalten zu fünf, ohne Rollen. */
+.ssn-top .ssn-schild { align-self: center; }
+.ssn-top h2 button { font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.ssn-top h2 button:hover { color: var(--bl-gold); }
+.ssn-topsp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 0.9em; }
+.ssn-topsp > div { min-width: 0; }
+.ssn-topsp .bl-lk, .ssn-topsp .bl-lz { min-width: 0; scrollbar-gutter: auto; }
+.ssn-topsp .bl-lz { height: 2em; }
+.ssn-topsp .bl-lz > span { padding: 0 0.15em; }
+.ssn-topsp .bl-pt { width: 1.6em; height: 1.6em; }
+.ssn-topsp .bl-wp { width: 1.45em; height: 1.45em; }
+.ssn-topsp .ssn-spn { white-space: nowrap; cursor: pointer; }
+.ssn-topsp .bl-lz.mein .ssn-spn { color: var(--bl-gold); }
+.ssn-topsp .bl-vl { height: 1.4em; }
+.ssn-topsp .ssn-di { margin: 0; }
+.ssn-topsp .ssn-di img { width: 1.35em; height: 1.35em; }
+.ssn-topsp .bl-lz > span.ssn-bd { gap: 0.3em; padding-left: 0.5em; color: var(--bl-leise); overflow: hidden; }
+.ssn-bd > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ssn-top--schmal .bl-lz > span, .ssn-top--schmal .bl-kp > span { padding-left: 0.05em; padding-right: 0.05em; }
+.ssn-rechts--ohne-top { grid-template-rows: minmax(0, 1fr) auto; }
 
 /* Nächster Spieltag */
 .ssn-spieltag header > small { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; overflow: hidden; }

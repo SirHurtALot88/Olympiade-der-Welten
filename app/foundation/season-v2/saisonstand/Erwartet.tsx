@@ -9,6 +9,9 @@ import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
 import { TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { NamenLink } from "@/components/foundation/broadcast";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import { baueSpielplanModell } from "@/lib/foundation/spielplan-modell";
+import { prognoseEnde } from "@/lib/foundation/spielplan-prognose";
 import { ligaZone, ZONEN_NAME, type LigaZone } from "@/lib/season/saisonstand-liga-modell";
 
 type Zeile = { team: Team; platz: number; heute: number; platzHeute: number; ende: number; zone: LigaZone | null };
@@ -24,19 +27,32 @@ const SPALTEN: ESpalte[] = [
   { k: "ende", kopf: "Pkt Ende", breite: "5.4em", titel: "Punkte am Saisonende", erklaerung: "Erwartet, nicht gebucht.", wert: (z) => z.ende },
 ];
 
-/** Prognose einer Liga: erwarteter Platz und Punkte am Saisonende, dazu die Punkte heute. */
-export type LigaPrognose = { platz: ReadonlyMap<string, number>; ende: ReadonlyMap<string, number>; heute: ReadonlyMap<string, number> };
-
-export default function Erwartet({ ctx, prognose, wahlId }: { ctx: SaisonKontext; prognose: LigaPrognose; wahlId: string | null }) {
+export default function Erwartet({
+  ctx,
+  gameState,
+  saveId,
+  ownTeamId,
+  uebersichtFuer,
+  wahlId,
+}: {
+  ctx: SaisonKontext;
+  gameState: GameState;
+  saveId: string | null;
+  ownTeamId: string | null;
+  uebersichtFuer: Parameters<typeof baueSpielplanModell>[0]["uebersichtFuer"];
+  wahlId: string | null;
+}) {
+  const modell = useMemo(() => baueSpielplanModell({ gameState, saveId, ownTeamId, uebersichtFuer }), [gameState, saveId, ownTeamId, uebersichtFuer]);
   const zeilenAlle = useMemo<Zeile[]>(() => {
+    const prognose = prognoseEnde(modell, ctx.liga);
     return ctx.modell.teams.flatMap((team): Zeile[] => {
       const platz = prognose.platz.get(team.id);
       const ende = prognose.ende.get(team.id);
       if (platz == null || ende == null) return [];
-      const heute = prognose.heute.get(team.id) ?? 0;
+      const heute = modell.teamVon.get(team.id)?.tabellenPunkte ?? 0;
       return [{ team, platz, ende, heute, platzHeute: team.platz, zone: ligaZone(team.zeile.leagueTier, platz, ctx.modell.groesse, ctx.mitPlayoff) }];
     });
-  }, [prognose, ctx.modell, ctx.mitPlayoff]);
+  }, [modell, ctx.liga, ctx.modell, ctx.mitPlayoff]);
   const [sort, setSort] = useState<Sort>({ k: "platz", d: 1 });
   const aktiv = SPALTEN.find((s) => s.k === sort.k) ?? SPALTEN[0]!;
   const zeilen = useMemo(() => sortiere(zeilenAlle, aktiv.wert, sort.d, (a, b) => a.platz - b.platz), [zeilenAlle, aktiv, sort.d]);

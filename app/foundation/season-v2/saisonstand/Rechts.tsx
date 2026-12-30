@@ -2,7 +2,7 @@
 
 /**
  * SAISONSTAND, rechte Spalte: der nächste Spieltag mit allen Paarungen der Liga und das gewählte Team mit Lage und Restprogramm
- * (darüber „Deine Konkurrenten“, `Konkurrenten.tsx`). Vorlage: Mockup 22.12. Fremde Kader erscheinen nur als Rang (Scouting-Nebel).
+ * (darüber die zehn besten Spieler, `TopSpieler.tsx`). Vorlage: Mockup 22.12. Fremde Kader erscheinen nur als Rang (Scouting-Nebel).
  */
 import type { ReactNode } from "react";
 
@@ -11,8 +11,7 @@ import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-c
 import { DIkon, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
-import { restprogramme } from "@/lib/season/saisonstand-konkurrenten";
-import type { Paarung } from "@/lib/season/saisonstand-liga-modell";
+import { platzRaenge, type Paarung } from "@/lib/season/saisonstand-liga-modell";
 
 /* ------------------------------------------------------------------ Nächster Spieltag ------------------------------------------------------------------ */
 
@@ -86,7 +85,17 @@ export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: Saison
   const d = team.kaderRang == null || !hat ? null : team.kaderRang - team.platz;
 
   // Restprogramm: Stärke des Gegners als Tabellenplatz, vor dem ersten Spieltag als Rang der Kaderstärke.
-  const { gegnerRang, schnitte, raenge: restRaenge } = restprogramme(modell, hat);
+  const gegnerRang = (id: string) => {
+    const g = modell.nachId.get(id);
+    return g ? (hat ? g.platz : g.kaderRang) : null;
+  };
+  const schnittVon = (t: Team) => {
+    const werte = t.rest.map((r) => gegnerRang(r.gegnerId)).filter((w): w is number => w != null);
+    return werte.length === 0 ? null : werte.reduce((a, b) => a + b, 0) / werte.length;
+  };
+  // Rang 1 = leichtestes Restprogramm (höchster Platz im Schnitt).
+  const schnitte = new Map(teams.map((t) => [t.id, schnittVon(t)] as const).filter((e): e is [string, number] => e[1] != null));
+  const restRaenge = platzRaenge(schnitte);
   const schnitt = schnitte.get(team.id) ?? null;
   const wort = hat ? "Platz" : "Stärke-Rang";
 
