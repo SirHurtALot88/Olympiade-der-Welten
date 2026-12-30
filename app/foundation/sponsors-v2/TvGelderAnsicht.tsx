@@ -329,7 +329,7 @@ function Verteilung({ s }: { s: TvGelderSeite }) {
         <Schritt n={3} titel="Die andere Hälfte gibt es für Leistung">
           {s.laufend ? (
             <>
-              Es zählen die <b>laufende Saison</b> und die vier davor. Die laufende zählt am meisten: <Gewichte g={s.gewichte} />
+              Es zählen die <b>laufende Saison</b> und die vier davor. Die laufende zählt {s.gewichte[0] === 10 ? "so viel wie die vier davor zusammen" : "am meisten"}: <Gewichte g={s.gewichte} />
               <br />
               In Saison 1 zählt nur die laufende, in Saison 2 die laufende und Saison 1, und so weiter.
             </>

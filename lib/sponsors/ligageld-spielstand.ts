@@ -3,6 +3,7 @@
  * Weltfaktor und der Stempel `ligageld` dazu. Jeder Rechenweg (Buchung je Spieltag, Saisonende, Planung, Anzeige) fragt diese Datei: gezeigt = gebucht.
  * Ohne Stempel `neu` (oder ohne Sponsor-Topf) ist alles 0 bzw. 1 und das Verhalten bit-identisch zu vorher.
  */
+import { tvLeistungAktivFuer } from "@/lib/resolve/tv-leistung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
@@ -17,6 +18,7 @@ import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import {
   LIGAGELD,
   LIGAGELD_WERTUNG_GEWICHTE,
+  LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG,
   ligageldGesamt,
   ligageldGesamtPlatz,
   ligageldMitte,
@@ -175,6 +177,11 @@ export function ligageldHatWertung(gameState: GameState): boolean {
   return ligageldLaufendAktiv(gameState) && aktuelleGesamtplaetze(gameState).size > 0;
 }
 
+/** Die Gewichte der TV-Wertung dieses Spielstands, juengste Saison zuerst (Buchung und Anzeige lesen dieselbe Funktion). */
+export function ligageldGewichte(gameState: GameState): readonly number[] {
+  return ligageldLaufendAktiv(gameState) && tvLeistungAktivFuer(gameState) ? LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG : LIGAGELD_WERTUNG_GEWICHTE;
+}
+
 const wertungsRangCache = new WeakMap<object, Map<string, number>>();
 const vorjahreRangCache = new WeakMap<object, Map<string, number>>();
 
@@ -184,7 +191,7 @@ function wertungsRaenge(gameState: GameState, mitLaufender: boolean): Map<string
   if (hit) return hit;
   const raenge = new Map<string, number>();
   const laufend = ligageldLaufendAktiv(gameState);
-  // `laufend`: Gewicht 5 hat die laufende Saison, die Vorjahre rutschen auf 4:3:2:1 (immer fuenf Saisons, die aktuelle plus die vier letzten); `wertung`: fuenf Vorjahre.
+  // `laufend`: Gewicht 5 (mit `tvLeistung` 10) hat die laufende Saison, die Vorjahre rutschen auf 4:3:2:1 (immer fuenf Saisons, die aktuelle plus die vier letzten); `wertung`: fuenf Vorjahre.
   const vorjahre = abgeschlosseneSaisons(gameState, laufend ? LIGAGELD_WERTUNG_GEWICHTE.length - 1 : LIGAGELD_WERTUNG_GEWICHTE.length).map((s) => gesamtplatzIn(s));
   const jetzt = laufend && mitLaufender ? aktuelleGesamtplaetze(gameState) : null;
   const jeLiga = new Map<LigageldLiga, Map<string, number | null>>();
@@ -192,7 +199,7 @@ function wertungsRaenge(gameState: GameState, mitLaufender: boolean): Map<string
     const liga = ligaVon(gameState, t.teamId);
     const zahlen = jeLiga.get(liga) ?? new Map<string, number | null>();
     const plaetze = vorjahre.map((s) => s.get(t.teamId) ?? null);
-    zahlen.set(t.teamId, ligageldWertungsZahl(laufend ? [jetzt?.get(t.teamId) ?? null, ...plaetze] : plaetze));
+    zahlen.set(t.teamId, ligageldWertungsZahl(laufend ? [jetzt?.get(t.teamId) ?? null, ...plaetze] : plaetze, ligageldGewichte(gameState)));
     jeLiga.set(liga, zahlen);
   }
   for (const zahlen of jeLiga.values()) for (const [id, rang] of ligageldWertungsRaenge(zahlen)) raenge.set(id, rang);

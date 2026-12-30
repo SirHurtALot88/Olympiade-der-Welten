@@ -10,13 +10,14 @@ import { spieltageDerSaison } from "@/lib/finance/finanzen-je-spieltag";
 import { einnahmenFaktorAktiv, einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 import { weltBoerseFuer } from "@/lib/resolve/welt-boerse";
 import { getLeagueOf } from "@/lib/season/league-split";
-import { LIGAGELD, LIGAGELD_WERTUNG_GEWICHTE, ligageldGesamt } from "@/lib/sponsors/ligageld-modell";
+import { LIGAGELD, ligageldGesamt } from "@/lib/sponsors/ligageld-modell";
 import {
   ligageldHatWertung,
   ligageldLaufendAktiv,
   ligageldLaufendJahr,
   ligageldTeam,
   ligageldWertungAktiv,
+  ligageldGewichte,
   ligageldWertungsRang,
   type LigageldTeam,
 } from "@/lib/sponsors/ligageld-spielstand";
@@ -174,7 +175,7 @@ export function baueTvGelderSeite(spielstand: GameState, teamId: string): TvGeld
     liga: eigen.liga,
     klubsGesamt,
     laufend: ligageldLaufendAktiv(gameState),
-    gewichte: LIGAGELD_WERTUNG_GEWICHTE,
+    gewichte: ligageldGewichte(gameState),
     faktor: {
       faktor,
       aktiv: faktorAktiv,
