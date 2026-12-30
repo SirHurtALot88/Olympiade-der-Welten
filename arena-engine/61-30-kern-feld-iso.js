@@ -301,7 +301,9 @@
       teamRandBoden(ctx,px,py,farbe,18*kr.fig);
       // </hash-aus>
       feldIsoRing(kr,px,py,farbe,3,0.95,18*kr.fig);
-      if(traegt)feldIsoRing(kr,px,py,"#ffd23a",2.5,1,22*kr.fig);
+      // <hash-aus>
+      if(traegt){ ballBesitzRing(ctx,px,py,23*kr.fig); dinge.push({t:1e9,zeichne:()=>ballBesitzZeichen(ctx,px,py-(q.hub||0)-84*kr.fig,kr.fig)}); }
+      // </hash-aus>
       // Steht diese Figur im Bild vor einer anderen, wird sie durchscheinend: niemand verschwindet ganz hinter ihr.
       const verdeckt=punkte.some(o=>o!==q&&o.py<py&&py-o.py<56*kr.fig&&Math.abs(o.px-px)<32*kr.fig);
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
@@ -315,7 +317,7 @@
       const gang=cfg.gang?cfg.gang(q.u):null;
       const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt,gang);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
-      schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
+      schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:farbe,stark:traegt});
     }
     if(ballJetzt){
       // getragen: an der Hand der Figur (samt Entzerrung) und direkt nach ihr gezeichnet, sonst an seiner Flugstelle

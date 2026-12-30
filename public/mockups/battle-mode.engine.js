@@ -6280,10 +6280,11 @@ function hypot(...werte) {
   let PIXEL_NUR_SCHUBSEN=false;
   // <hash-aus> TEAMRAND (30.12.), reine Anzeige: ein duenner Rand in Teamfarbe (aussen dunkel abgesetzt) um die Pixel-Figur, dazu eine
   // flache Bodenscheibe. Der Rand ist ein Ring OHNE Inneres: die Figur wird nie eingefaerbt, auch wenn sie durchscheinend gezeichnet ist.
-  // Je Bild, Farbe und Groessenstufe einmal gerechnet. Vorerst nur Hockey (Probe); `?teamrand=0` schaltet ab.
+  // Je Bild, Farbe und Groessenstufe einmal gerechnet. Alle Disziplinen; `?teamrand=0` schaltet ab.
+  // `u.vizRandFarbe` gibt eine eigene Farbe vor (Mini-DM). Halb durchsichtige Figuren behalten einen kraeftigeren Rand.
   const TEAMRAND_FARB_PX=2.2, TEAMRAND_DUNKEL_PX=1.2, TEAMRAND_STUFE=4;
   const teamRandSpeicher=new WeakMap();
-  const teamRandAn=()=>istHockey()&&!(typeof location!=="undefined"&&(location.search||"").indexOf("teamrand=0")>=0);
+  const teamRandAn=()=>!(typeof location!=="undefined"&&(location.search||"").indexOf("teamrand=0")>=0);
   const teamRandSeite=(u)=>u.side!=null?u.side:u.seite;
   function teamRandBild(e,f,k,farbe){
     let je=teamRandSpeicher.get(e.im);
@@ -6317,12 +6318,15 @@ function hypot(...werte) {
     const seite=teamRandSeite(u);
     if(seite==null||u.n===SCHIRI_FIGUR||!teamRandAn())return;
     const t2=ctx.getTransform(), geraet=Math.hypot(t2.a,t2.b)||1;
-    const k=Math.max(1,Math.round(s*geraet*TEAMRAND_STUFE))/TEAMRAND_STUFE, farbe=kampfSeitenFarbe(seite);
+    const k=Math.max(1,Math.round(s*geraet*TEAMRAND_STUFE))/TEAMRAND_STUFE, farbe=u.vizRandFarbe||(istBahn(disc)?bahnSeitenFarbe(seite):kampfSeitenFarbe(seite));
     if(!farbe)return;
     const r=teamRandBild(e,f,k,farbe);
     if(!r)return;
     const m=e.mass, q=s/k;
+    const deck=ctx.globalAlpha;
+    if(deck>0.2&&deck<1)ctx.globalAlpha=Math.min(1,deck+0.3);
     ctx.drawImage(r.l,-m.mitteX*s-r.rand*q,-m.unten*s-r.rand*q,r.l.width*q,r.l.height*q);
+    ctx.globalAlpha=deck;
   }
   // Flache Scheibe unter den Fuessen (Figuren ohne eigenes Pixelbild haben so ebenfalls ein Zeichen).
   function teamRandBoden(c,px,py,farbe,r){
@@ -6332,6 +6336,19 @@ function hypot(...werte) {
     c.globalAlpha*=0.42; c.fillStyle=farbe; c.fill();
     c.restore();
     c.save(); c.strokeStyle="rgba(8,11,17,.75)"; c.lineWidth=1.4; c.beginPath(); c.ellipse(px,py,r+2,(r+2)*0.5,0,0,Math.PI*2); c.stroke(); c.restore();
+  }
+  // BALLBESITZ (alle Ballspiele): Ring, Schild und Rand bleiben in Teamfarbe (Gelb laege zu nah am Orange des Heimteams); stattdessen
+  // ein weisser Aussenring und ein kleines weisses Dreieck ueber dem Kopf.
+  function ballBesitzRing(c,px,py,r){
+    c.save();
+    for(const [ton,breite] of [["rgba(8,11,17,.9)",5.5],["#ffffff",2.8]]){ c.strokeStyle=ton; c.lineWidth=breite; c.beginPath(); c.ellipse(px,py,r,r*0.5,0,0,Math.PI*2); c.stroke(); }
+    c.restore();
+  }
+  function ballBesitzZeichen(c,px,y,g){
+    const b=8*g, h=9*g, hub=Math.sin(jetztMs()/220)*1.5*g;
+    c.save(); c.beginPath(); c.moveTo(px-b,y-h+hub); c.lineTo(px+b,y-h+hub); c.lineTo(px,y+hub); c.closePath();
+    c.lineJoin="round"; c.strokeStyle="rgba(8,11,17,.95)"; c.lineWidth=3.5; c.stroke(); c.fillStyle="#ffffff"; c.fill();
+    c.restore();
   }
   // </hash-aus>
   function zeichnePixelFigur(ctx,u,x,y,G,z,r0){
@@ -74401,7 +74418,7 @@ function hypot(...werte) {
     ctx.save();
     try{
       ctx.translate(x+zuck,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
-      if(!u.down)bfd5Kontur(u,0,-kr.koerperHoch,kampfSeitenFarbe(u.side));
+      if(!u.down&&!pixelFigurBereit(u.n))bfd5Kontur(u,0,-kr.koerperHoch,kampfSeitenFarbe(u.side));
       zeichneSprite(ctx,u,0,-kr.koerperHoch);
     }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; u.lunge=lu0; }
   }
@@ -75223,7 +75240,8 @@ function hypot(...werte) {
       if(!e.unten){
         // Kontur in Teamfarbe (Teamring am Boden zeichnet der Aufrufer)
         if(!mdiKonturLeinwand){ mdiKonturLeinwand=document.createElement("canvas"); mdiKonturLeinwand.width=200; mdiKonturLeinwand.height=200; }
-        bfd5Kontur(u,0,-19,farbe,g,mdiKonturLeinwand);
+        u.vizRandFarbe=farbe;
+        if(!pixelFigurBereit(u.n))bfd5Kontur(u,0,-19,farbe,g,mdiKonturLeinwand);
       }
       zeichneSprite(g,u,0,-19);
     }finally{ g.restore(); }
@@ -85844,7 +85862,9 @@ function hypot(...werte) {
       teamRandBoden(ctx,px,py,farbe,18*kr.fig);
       // </hash-aus>
       feldIsoRing(kr,px,py,farbe,3,0.95,18*kr.fig);
-      if(traegt)feldIsoRing(kr,px,py,"#ffd23a",2.5,1,22*kr.fig);
+      // <hash-aus>
+      if(traegt){ ballBesitzRing(ctx,px,py,23*kr.fig); dinge.push({t:1e9,zeichne:()=>ballBesitzZeichen(ctx,px,py-(q.hub||0)-84*kr.fig,kr.fig)}); }
+      // </hash-aus>
       // Steht diese Figur im Bild vor einer anderen, wird sie durchscheinend: niemand verschwindet ganz hinter ihr.
       const verdeckt=punkte.some(o=>o!==q&&o.py<py&&py-o.py<56*kr.fig&&Math.abs(o.px-px)<32*kr.fig);
       // Wer gerade im Zweikampf steht, liegt oben; wer das Paar verdecken wuerde, tritt zurueck.
@@ -85858,7 +85878,7 @@ function hypot(...werte) {
       const gang=cfg.gang?cfg.gang(q.u):null;
       const figur=()=>feldIsoFigur(kr,q.u,px,py-q.hub,true,q.pose,blick,q.ort,fest,cfg.schritt,gang);
       dinge.push({t:q.pose?py+(q.pose.sturz?1000:300):q.vorn?py+300:py,zeichne:()=>{ ctx.save(); ctx.globalAlpha=alpha; if(cfg.figur)cfg.figur(kr,q.u,px,py,figur); else figur(); ctx.restore(); }});
-      schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:traegt?"#ffd23a":farbe,stark:traegt});
+      schilder.push({x:px,y:py+15*kr.fig,text:cfg.schild?cfg.schild(q.u,traegt):kernKuerzel(q.u),farbe:farbe,stark:traegt});
     }
     if(ballJetzt){
       // getragen: an der Hand der Figur (samt Entzerrung) und direkt nach ihr gezeichnet, sonst an seiner Flugstelle
@@ -111017,7 +111037,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.imageSmoothingEnabled=false;
       // TEAMFARBEN-KONTUR (17.11., Chris: "spieler pixelgenau mit Teamfarbe umrahmen"): nur im
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
-      if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5Kontur(u,x,y,c);
+      if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format)&&!pixelFigurBereit(u.n))bfd5Kontur(u,x,y,c);
       if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";

@@ -483,7 +483,7 @@
     ctx.save();
     try{
       ctx.translate(x+zuck,y); ctx.scale(kr.fig,kr.fig); ctx.imageSmoothingEnabled=false;
-      if(!u.down)bfd5Kontur(u,0,-kr.koerperHoch,kampfSeitenFarbe(u.side));
+      if(!u.down&&!pixelFigurBereit(u.n))bfd5Kontur(u,0,-kr.koerperHoch,kampfSeitenFarbe(u.side));
       zeichneSprite(ctx,u,0,-kr.koerperHoch);
     }finally{ ctx.restore(); u.vx=vx0; u.vy=vy0; u.lunge=lu0; }
   }
