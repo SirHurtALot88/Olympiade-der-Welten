@@ -436,7 +436,8 @@
 .drf .sopt .fakt span { display: block; font-size: calc(.76 * var(--u)); color: var(--leise); }
 
 /* PR B: Auto-Pick als schmale Zeile unter der Kasse (Wunschliste und Kacheln entfallen, Mockup) */
-.drf .autopick-zeile { display: flex; justify-content: space-between; align-items: center; font-size: calc(.82 * var(--u)); color: var(--leise); flex: none; }
+.drf .autopick-zeile { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; font-size: calc(.82 * var(--u)); color: var(--leise); flex: none; }
+.drf .autopick-zeile small { flex-basis: 100%; }
 .drf .autopick-zeile .schalter { cursor: pointer; }
 .drf .autopick-zeile .schalter:disabled { opacity: .45; cursor: default; }
 .drf #l-zug .zfuss { white-space: normal; }

@@ -166,7 +166,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in den Regeldateie
 ### Kader, Draft und Sponsor
 
 - **Vision:** Jedes neue Spiel anders; die Teams folgen ihrer Identität, nicht der Abdeckung aller Disziplinen. Lücken und Teams ohne Star sind erlaubt. Kader **14 bis 16** (Chris, 24.12.).
-- **Heute:** Mindestkader **12** überall, höchstens 16 plus 2 Entwicklungsplätze bis 23. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird der Vertrag verhandelt, mit Wunschliste; zu zweit kann gleichzeitig gedraftet werden. **Sponsoren:** ein bis fünf Sterne (60 bis 150 %), je mehr Sterne desto schwerer; Angebote Sicher, Ausgewogen oder Risiko, Boni anteilig (`sponsor-vertragsform.md`).
+- **Heute:** Mindestkader **12** überall, höchstens 16 plus 2 Entwicklungsplätze bis 23. Start eines neuen Spiels: **Geld in der Liga, Vorstand, Scouting, Draft, dann Sponsor, letzte Transfers, Spieltag 1** (`start-ziele.md`). Im Draft wird der Vertrag verhandelt, mit Wunschliste; zu zweit kann gleichzeitig gedraftet werden. Lässt ein Mensch seinen GM draften, bleiben rund 10 % des Transferbudgets für spätere Käufe frei, der Mindestkader geht vor (`draft-geld.md`, neue Spiele). **Sponsoren:** ein bis fünf Sterne (60 bis 150 %), je mehr Sterne desto schwerer; Angebote Sicher, Ausgewogen oder Risiko, Boni anteilig (`sponsor-vertragsform.md`).
 
 ### Transfers und Verhandlung
 

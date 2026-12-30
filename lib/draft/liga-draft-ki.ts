@@ -31,6 +31,8 @@ import { buildLeagueMarketBrackets, type LeagueMarketBrackets } from "@/lib/ai/m
 import { neigeZumStartZiel } from "@/lib/draft/start-ziel-draft-neigung";
 import { startZielFuer } from "@/lib/board/start-ziele-stand";
 import { lesBudgetVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { draftRestgeldAktivFuer } from "@/lib/resolve/draft-restgeld";
 import {
   applyOrganicBuyStep,
   createOrganicPlanStepState,
@@ -145,6 +147,31 @@ function bisherigeNotwege(draft: LigaDraftZustand, teamId: string): KaderplanNot
   return notwege;
 }
 
+export const DRAFT_RESTGELD_ANTEIL = 0.1;
+
+/**
+ * Womit der GM eines Menschen beim Auto-Draft plant (`planKasse`) und was er dabei liegen lassen soll (`rest`). `null`: keine Grenze (KI-Team, oder
+ * nichts unterschrieben und keine Regel). Wer von Hand waehlt, ist davon nicht beruehrt; der Kaufweg bleibt wie er ist.
+ *
+ * UNTERSCHRIEBENER TRANSFERTOPF (Generalprobe 23.12.: Auto-Draft 404 C bei einem Topf von 395 C): hoechstens der Betrag aus dem Budget-Gespraech.
+ * RESTGELD (Stempel `draftRestgeld`, Chris 30.12.): davon plant der GM 10 % nicht ein, fuer spaetere Kaeufe. Der Mindestkader geht vor
+ * (`bewerteKiPick`). Ohne Budget-Gespraech zaehlt, was der Vorstand zu Draft-Beginn fuer Abloesen freigibt, hoechstens die Startkasse.
+ */
+export function autoDraftPlanFuer(gameState: GameState, draft: LigaDraftZustand, teamId: string): { planKasse: number; rest: number } | null {
+  const draftTeam = draft.teams[teamId];
+  if (!draftTeam || draftTeam.art !== "mensch") return null;
+  const restAktiv = draftRestgeldAktivFuer(gameState);
+  let topf = lesBudgetVereinbarung(gameState, teamId)?.transferTopf;
+  if (topf == null || !Number.isFinite(topf)) {
+    if (!restAktiv) return null;
+    const rahmen = kaufRahmen(spielstandZuDraftBeginn(gameState, draft, teamId), teamId);
+    topf = Number.isFinite(rahmen.abloeseFrei) ? rahmen.abloeseFrei : draftTeam.startKasse;
+  }
+  const basis = Math.min(draftTeam.startKasse, Math.max(0, topf));
+  const rest = restAktiv ? Math.round(basis * DRAFT_RESTGELD_ANTEIL * 100) / 100 : 0;
+  return { planKasse: basis - rest, rest };
+}
+
 export function draftSaatFuerTeam(saveId: string, teamId: string): string {
   // Dieselbe Saat wie im Blocklauf (`runOrganicTeamDraftExecute`: `${saveId}:${teamId}`) — gleicher Jitter je Spieler.
   return `${saveId}:${teamId}`;
@@ -169,10 +196,7 @@ export function bewerteKiPick(input: {
   const beginn = spielstandZuDraftBeginn(gameState, draft, teamId);
   const startTeam = beginn.teams.find((eintrag) => eintrag.teamId === teamId) as Team | undefined;
   if (!startTeam) throw new Error(`liga_draft_team_nicht_im_spielstand:${teamId}`);
-  // UNTERSCHRIEBENER TRANSFERTOPF (Generalprobe 23.12.: Auto-Draft 404 C bei einem Topf von 395 C, danach bis zur Saisonmitte kein Transfergeld): der Plan eines
-  // menschlichen Teams rechnet hoechstens mit dem Betrag aus dem Budget-Gespraech. Wer von Hand waehlt, ist davon nicht beruehrt; der Kaufweg bleibt wie er ist.
-  const topf = draftTeam.art === "mensch" ? lesBudgetVereinbarung(gameState, teamId)?.transferTopf : undefined;
-  const planKasse = topf != null && Number.isFinite(topf) ? Math.min(startTeam.cash ?? 0, Math.max(0, topf)) : null;
+  const planKasse = autoDraftPlanFuer(gameState, draft, teamId)?.planKasse ?? null;
   const team: Team = planKasse == null ? startTeam : { ...startTeam, cash: planKasse };
   const startStand = planKasse == null ? beginn : { ...beginn, teams: beginn.teams.map((eintrag) => (eintrag.teamId === teamId ? team : eintrag)) };
   const spielerById = new Map(gameState.players.map((spieler) => [spieler.id, spieler]));
