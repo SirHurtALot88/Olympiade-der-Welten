@@ -168,7 +168,8 @@ Läuft mit `dirtySport`, nicht in Battle of the Disciplines; ohne Umschlag bitgl
 - **Schiri:** Gelb = technisches Foul (ein Freiwurf, Ball bleibt), Rot = unsportliches Foul (zwei Freiwürfe, Ball an den Gefoulten), beim nächsten ruhigen Ball. Körbe bleiben.
 - **Impact:** das erwartbar Verhinderte kommt in den Wert des Störers bzw. Retters (`feldspielWertBasketball`), nie auf den Spielstand.
 - **Bild:** Kamera nah an den beiden, im Bild auf Schlagweite (nur Anzeige, gerechnet bis 2 m), Treffer mit Funke, Verlierer geht zu Boden, Unbeteiligte blass. Fällt währenddessen ein Korb, kommt nur ein Band; kein Kameraschnitt.
-- **Häufigkeit** (`BB_DS`, 40 Spiele, Messfamilie, 6 gegen 6): je Spiel rund 2,5 Fouls mit Antwort, 2,5 Rettungen, 0,8 Rangeleien, 0,5 Duelle, 0,7 Ermahnungen, Frust-Anschreien rund jedes vierte Spiel. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
+- **Häufigkeit** (`BB_DS`, `haeufigkeit` 0,06, `ruheS` 18; 30.12., 40 Spiele mit den Kadern des Live-Stands, 6 gegen 6): je Spiel rund 2,7 Stöße, 0,8 Ellbogen, 2,6 Rettungen, 0,6 Rangeleien, 0,45 Duelle, 0,7 Ermahnungen, 0,4 Karten, 7,5 Frust-Ausbrüche. `frustFaktor` 2,2, weil Basketball weniger Frust-Anlässe hat als Hockey.
+- **Spielerdaten** (30.12.): Charakter, Attribute, Beziehungen und Moral kommen über `kontaktSpielerMap` (`30-08`). Bis dahin zählte jeder als Durchschnittsspieler.
 - Sonden `__arena.basketballDirtySport(an, werte)` und `basketballDirtySportStand()`.
 
 ## Takeshi's Castle (angeschlossen 28.12., `arena-engine/63-13`, Bild `61-24`)

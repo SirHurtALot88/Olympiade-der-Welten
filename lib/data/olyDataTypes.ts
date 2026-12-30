@@ -1494,6 +1494,8 @@ export type Player = {
   persoenlichkeit?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
   /** Nur neue Spiele ab 29.12.: Aufschlag je Wert auf die gerechnete Persönlichkeit (`lib/alter/attribut-verteilung.ts`). */
   persoenlichkeitVersatz?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
+  /** PRAEGUNG (30.12., lib/persoenlichkeit/praegung.ts): Verschiebung je Wert durch das Erlebte, -30 bis +30; nur neue Spiele. */
+  praegung?: import("@/lib/persoenlichkeit/persoenlichkeit-kern").PersoenlichkeitsFestlegung;
   /** In der Spieler-Werkstatt geändert: Größe (1 bis 10) und eigene Geschichte gehen den gemeinsamen Dateien vor. */
   groesse?: number;
   lore?: { text?: string; kurz?: string };
@@ -6152,6 +6154,18 @@ export type KartenStrafenStand = {
   hausregel?: Record<string, KartenStrafeZahler>;
 };
 
+/** PRAEGUNG: Merker der Buchung. Die Verschiebung selbst steht an `Player.praegung`. */
+export type PraegungStand = {
+  /** Die zuletzt gebuchte Saison (Buchung genau einmal). */
+  saison: string;
+  /** Je Spieler und Weg (Ursache + Wert + Richtung), wie oft er schon gewirkt hat (er nutzt sich ab). */
+  weg?: Record<string, Record<string, number>>;
+  /** Je Spieler die schon gewaehrten Loyalitaetspunkte aus vollen Saisons (zusammen hoechstens 10). */
+  jahre?: Record<string, number>;
+  /** Je Spieler die schon gezaehlten Erzfeinde. */
+  erz?: Record<string, string[]>;
+};
+
 export type SeasonState = {
   seasonId: string;
   schedule: Fixture[];
@@ -6358,6 +6372,10 @@ export type SeasonState = {
   zurufe?: Record<string, Record<string, Record<string, { liste: Array<{ e: number; t: number; art: "zuruf" | "haltung" | "uebernahme"; befehl: string; n?: string | null }>; fertig?: boolean }>>> | null;
   /** EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): Wechselliste der laufenden Saison; `ursprung` = mit der Regel angelegtes Spiel. */
   eingriffeRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** PRAEGUNG (30.12., lib/resolve/praegung.ts): Wechselliste der laufenden Saison. */
+  praegung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** PRAEGUNG (lib/persoenlichkeit/praegung.ts): Merker der Saisonende-Buchung. */
+  praegungStand?: PraegungStand | null;
   /** KARTEN_STRAFEN (30.12., lib/resolve/karten-strafen.ts): Wechselliste der laufenden Saison. */
   kartenStrafen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KARTEN_STRAFEN (lib/resolve/karten-strafe-buchung.ts): gebuchte Geldstrafen, Rueckzahlungen aus dem Liga-Topf und die Hausregel je Team. */
