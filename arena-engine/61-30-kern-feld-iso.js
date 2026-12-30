@@ -297,6 +297,9 @@
     for(const q of punkte){
       const px=q.px, py=q.py, farbe=css(q.side===0?"--home":"--away"), traegt=q.u.id===traegerId;
       feldIsoSchatten(px,py,13*kr.fig);
+      // <hash-aus>
+      teamRandBoden(ctx,px,py,farbe,18*kr.fig);
+      // </hash-aus>
       feldIsoRing(kr,px,py,farbe,3,0.95,18*kr.fig);
       if(traegt)feldIsoRing(kr,px,py,"#ffd23a",2.5,1,22*kr.fig);
       // Steht diese Figur im Bild vor einer anderen, wird sie durchscheinend: niemand verschwindet ganz hinter ihr.
