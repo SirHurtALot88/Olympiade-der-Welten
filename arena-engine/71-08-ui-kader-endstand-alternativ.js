@@ -1104,7 +1104,7 @@
       const sieger=pL===pR?null:(pL>pR?0:1);
       document.getElementById("esieger").textContent=stand.wertungsModus==="solo"
         ? siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR),WM_TEXT.solo)
-        : siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR)+" "+stand.suffix,stand.bannerZusatz);
+        : siegerBannerText(sieger,fmtSeite(pL)+" : "+fmtSeite(pR)+" "+stand.suffix,bahnMauersturmAktiv&&stand.bannerZusatz?stand.bannerZusatz.replace(/(\d)\.(\d)/g,"$1,$2"):stand.bannerZusatz);   // Mauersturm: Komma statt Punkt
       setzeEsiegerKlasse(sieger);
     } else {
       document.getElementById("esieger").textContent=
