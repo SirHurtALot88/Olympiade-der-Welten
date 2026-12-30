@@ -1,8 +1,10 @@
 import { BREAKING_DISCIPLINE_ID, normalisiereBreakingWaffen } from "@/lib/lineups/breaking-waffen";
 import { ANWEISUNG_DISZIPLINEN, normalisiereAnweisung } from "@/lib/lineups/anweisungen";
+import { duellPaarungGilt, duellReihenfolge, type DuellKandidat } from "@/lib/lineups/duell-paarung";
+import { eignungImSlot } from "@/lib/lineups/slot-eignung";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
-import type { GameState } from "@/lib/data/olyDataTypes";
-import { hasSlotCountSpecificRoles, resolveSlotRoleShortId } from "@/lib/lineups/matchday-slot-roles";
+import type { GameState, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
+import { hasSlotCountSpecificRoles, resolveSlotRoleShortId, resolveSlotRolesForDiscipline } from "@/lib/lineups/matchday-slot-roles";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
 import { ermittleVerletzungsgesperrteAmSpieltag, type ArenaVerletzungsstand } from "@/lib/fatigue/fatigue-injury-service";
 import { KAPITAEN_ARENA_FAKTOR, kapitaenZuschlag } from "@/lib/resolve/kapitaen-regel";
@@ -99,6 +101,8 @@ export type ArenaAufstellungEintrag = {
    * null = die KI waehlt). Nur fuer Breaking und nur, wenn der Manager mindestens eine Waffe gesetzt hat.
    */
   waffen?: Array<string | null>;
+  /** Duell-Rang im eigenen Team (0 = Staerkster), nur unter der Regel `duellPaarung` (lib/lineups/duell-paarung.ts). */
+  paar?: number;
 };
 
 /** Spielername -> Platzierung. Der Motor schluesselt `place` ueber den NAMEN, nicht die ID. */
@@ -123,6 +127,8 @@ export function buildArenaAufstellung(
    * Aufstellung Zeichen fuer Zeichen die alte. Die Sperre aus einem Vorspieltag rechnet diese Funktion weiter selbst.
    */
   verletzungsstand?: ArenaVerletzungsstand | null,
+  /** Nachgeladene Boegen fremder Teams (Arena-Host); der Spielstand im Browser traegt sie nur fuer das eigene Team. */
+  attributeSheets?: ReadonlyMap<string, PlayerAttributeSheetStats | null | undefined> | null,
 ): ArenaAufstellung {
   if (!matchdayId) return {};
   const entwuerfe = gameState.seasonState?.lineupDrafts ?? [];
@@ -240,6 +246,8 @@ export function buildArenaAufstellung(
   // ist nicht gesperrt: er ist gelaufen und behaelt seinen Platz.
   const gesperrt = ermittleVerletzungsgesperrteAmSpieltag(gameState, matchdayId);
 
+  const duellKandidaten = new Map<string, Array<DuellKandidat & { name: string }>>();
+
   for (const eintrag of entwurf.entries) {
     const spielerId = eintrag.activePlayerId
       ? spielerZuKaderzeile.get(eintrag.activePlayerId) ?? eintrag.playerId
@@ -255,6 +263,16 @@ export function buildArenaAufstellung(
     if (!slot) continue;
 
     aufstellung[name] = { d: eintrag.disciplineId, slot };
+    if (duellPaarungGilt(gameState, eintrag.disciplineId, matchdayId)) {
+      const spieler = spielerVonId.get(spielerId);
+      const rolle = resolveSlotRolesForDiscipline(eintrag.disciplineId, null, kadergroesseVon(eintrag.disciplineId, eintrag.disciplineSide))[eintrag.slotIndex] ?? null;
+      const staerke = spieler
+        ? eignungImSlot({ disciplineId: eintrag.disciplineId, player: spieler, stats: attributeSheets?.get(spielerId) ?? spieler.attributeSheetStats, role: rolle }).eignung
+        : null;
+      const liste = duellKandidaten.get(eintrag.disciplineId) ?? [];
+      liste.push({ id: spielerId, name, staerke, slotIndex: eintrag.slotIndex });
+      duellKandidaten.set(eintrag.disciplineId, liste);
+    }
     // BREAKING-WAFFENFOLGE (22.11., docs/design/breaking-tagteam-22-11.md): die vom Manager gesetzte Waffe je eigenem Gang.
     // Nur fuer Breaking und nur, wenn mindestens ein gueltiger Eintrag gesetzt ist; sonst ist der Eintrag exakt der alte.
     if (eintrag.disciplineId === BREAKING_DISCIPLINE_ID && (eintrag.disciplineSide === "d1" || eintrag.disciplineSide === "d2")) {
@@ -305,6 +323,15 @@ export function buildArenaAufstellung(
     }
   }
 
+  // BESTER GEGEN BESTEN (29.12.): Duell-Rang je Disziplin; der Motor paart danach statt nach dem Slot.
+  for (const liste of duellKandidaten.values()) {
+    const nameVonId = new Map(liste.map((k) => [k.id, k.name] as const));
+    duellReihenfolge(liste).forEach((id, rang) => {
+      const name = nameVonId.get(id)!;
+      aufstellung[name] = { ...aufstellung[name]!, paar: rang };
+    });
+  }
+
   // STAFFEL O7 "EINGESPIELTE PAARE": der Paar-Bonus faehrt am NEHMER mit (s. Typkommentar oben).
   // Ohne gespeicherte Paar-Geschichte ist die Map leer und `aufstellung` bleibt Zeichen fuer
   // Zeichen das, was die Schleife darueber gebaut hat.
@@ -348,8 +375,9 @@ export function buildArenaAufstellungBeide(
   gastTeamId: string,
   matchdayId: string | null | undefined,
   verletzungsstand?: ArenaVerletzungsstand | null,
+  attributeSheets?: ReadonlyMap<string, PlayerAttributeSheetStats | null | undefined> | null,
 ): ArenaAufstellung {
-  const heim = buildArenaAufstellung(gameState, heimTeamId, matchdayId, verletzungsstand);
-  const gast = buildArenaAufstellung(gameState, gastTeamId, matchdayId, verletzungsstand);
+  const heim = buildArenaAufstellung(gameState, heimTeamId, matchdayId, verletzungsstand, attributeSheets);
+  const gast = buildArenaAufstellung(gameState, gastTeamId, matchdayId, verletzungsstand, attributeSheets);
   return { ...gast, ...heim };
 }

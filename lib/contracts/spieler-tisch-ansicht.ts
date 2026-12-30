@@ -5,12 +5,14 @@
 import { spielerTischLesen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
 import { SPIELER_TISCH, FENSTER_NAME, type SpielerTischAntwort, type SpielerTischStand } from "@/lib/contracts/spieler-tisch-kern";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
-import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
+import { AUFSCHLAG_IN_ICH_FORM, eroeffnungsSatz, grundInIchForm, inGeschlecht, tischGeld } from "@/lib/contracts/spieler-tisch-texte";
 import type { ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { klauselGehaltFaktor, type Werbeklausel } from "@/lib/marketing/marketing-modell";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
+import { tischWuensche, type TischWuensche } from "@/lib/contracts/spieler-wuensche-ansicht";
+import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { alleTraitsVon } from "@/lib/marketing/marketing-klausel";
 import { vertragsCharakterText, vertragsCharakterVon, type VertragsCharakter } from "@/lib/persoenlichkeit/vertrags-charakter";
 import type { PersistedSaveGame } from "@/lib/persistence/types";
@@ -44,6 +46,8 @@ export type TischAnsichtDaten = {
   verlangt: number | null;
   laufzeiten: Array<{ laufzeit: number; forderung: number | null; nurZumVollenPreis: boolean; gesperrt: string[] }>;
   vertragsPunkte: VertragsPunkteAnsicht | null;
+  /** Nur mit der Regel `spielerWuensche`. */
+  wuensche: TischWuensche | null;
   /** Nur wo die Werbeklausel je Vertrag waehlbar ist. */
   werbeklauselWaehlbar: Array<{ wert: Werbeklausel; faktor: number }> | null;
   /** Faktor, mit dem das verhandelte Gehalt im Vertrag steht (Werbung); 1 = unveraendert. */
@@ -135,6 +139,14 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
   const klausel = vorschau.klausel;
   const traits = spieler ? alleTraitsVon(spieler) : [];
   const abgang = vorschau.abgang;
+  const wuensche = vorschau.negotiationPreview?.wuensche
+    ? tischWuensche(vorschau.negotiationPreview.wuensche, { alter: spieler ? alterVonSpieler(gameState, spieler.id) : null, traits, geschlecht })
+    : null;
+  // Kostet die gewuenschte Laufzeit trotz Wunsch mehr als die gewaehlte, steht das als Haken da.
+  for (const w of wuensche?.liste ?? []) {
+    const dort = w.saisons != null && !w.erfuellt ? optionen.find((o) => o.laufzeit === w.saisons)?.forderung : null;
+    if (dort != null && verlangt != null && dort > verlangt + 0.005) w.haken = `Bei ${w.saisons} Saisons verlangt ${inGeschlecht("er", geschlecht)} trotzdem ${tischGeld(dort)} statt ${tischGeld(verlangt)}.`;
+  }
   return {
     ok: true,
     daten: {
@@ -149,7 +161,13 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       verlauf: stand.verlauf.map((r) => ({ fenster: FENSTER_NAME[r.fenster], spieltag: r.spieltag, gehalt: r.gehalt, laufzeit: r.laufzeit, antwort: r.antwort, verlangt: r.verlangt })),
       charakter: charakter.anzeige,
       geschlecht,
-      eroeffnung: verlangt != null ? eroeffnungsSatz(charakter.typ, verlangt, ichForm) : null,
+      // Der Satz passt zum staerksten Grund: wer unbedingt bleiben will, eroeffnet nicht mit einem Vorbehalt.
+      eroeffnung:
+        verlangt == null
+          ? null
+          : wuensche && wuensche.bleibeBetrag > 0
+            ? `${eroeffnungsSatz(charakter.typ, verlangt, null)} ${wuensche.bleibeTitel.startsWith("Bleibt gern") ? "Ich bleibe gern hier." : "Ich will unbedingt hier bleiben."}`
+            : eroeffnungsSatz(charakter.typ, verlangt, ichForm),
       gruende: zeilen.map((z) => ({ ...z, satz: inGeschlecht(z.satz, geschlecht) })),
       heute: eintrag.salary ?? 0,
       restSaisons: eintrag.contractLength ?? 1,
@@ -159,6 +177,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       verlangt,
       laufzeiten: optionen.map((o) => ({ ...o, gesperrt: o.gesperrt.filter((g) => !ANGEBOT_ODER_ER.has(g)) })),
       vertragsPunkte: vorschau.vertragsPunkte ?? null,
+      wuensche,
       werbeklauselWaehlbar:
         klausel && !klausel.teamSatz
           ? ([-1, 0, 1] as Werbeklausel[])

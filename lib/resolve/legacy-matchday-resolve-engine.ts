@@ -11,6 +11,7 @@ import { scoreLegacyLineupDisciplineSide } from "@/lib/lineups/legacy-score-engi
 import type { LegacyLineupLoadedContext, LegacyResolvePreviewOptions } from "@/lib/lineups/legacy-lineup-types";
 import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { Karte } from "@/lib/resolve/schiri-karten";
+import { einsatzPpAus, einsatzPpFuer } from "@/lib/resolve/einsatz-pp";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import {
   calculateMvpForcedMutatorModifierForSide,
@@ -412,6 +413,7 @@ export function buildLegacyMatchdayResolvePreview(
     arenaSupportByDisciplineId: options?.arenaSupportByDisciplineId ?? null,
     arenaBegegnungenByDisciplineId: options?.arenaBegegnungenByDisciplineId ?? null,
     arenaKartenByDisciplineId: options?.arenaKartenByDisciplineId ?? null,
+    arenaEinsatzByDisciplineId: options?.arenaEinsatzByDisciplineId ?? null,
     arenaVerletzungenByDisciplineId: options?.arenaVerletzungenByDisciplineId ?? null,
     arenaAusfallByDisciplineId: options?.arenaAusfallByDisciplineId ?? null,
     // MINI-DM-FFA-ROHDATEN (PR 4, 21.10.): kein heutiger Aufrufer setzt dieses Feld (s.
@@ -1338,6 +1340,10 @@ export function buildLegacyMatchdayResolvePreview(
       // SUPPORT (Teamhilfe, 13.12.): reine Statistik aus dem Arena-Boxscore, gleiche Gueltigkeit wie die Arena-PP (nur arena-aufgeloeste Zeilen), beruehrt keine Wertung.
       const arenaSupportFuerDisziplin = isBattleModeArenaEligible ? resolveOptions.arenaSupportByDisciplineId?.get(disciplineId) ?? null : null;
 
+      // EINSATZ-PP (lib/resolve/einsatz-pp.ts): Zuschlag fuer harten Einsatz, NUR PP und nur auf Arena-Impact-Zeilen (der Ledger uebernimmt dort den gebuchten Wert).
+      const einsatzFuerDisziplin =
+        base.gameState && einsatzPpFuer(base.gameState, context.matchday.id) === "neu" ? resolveOptions.arenaEinsatzByDisciplineId?.get(disciplineId) ?? null : null;
+      const einsatzPpFuerSpieler = (playerId: string): number => einsatzPpAus(einsatzFuerDisziplin?.get(playerId) ?? 0);
       const distributedPoints = distributeRankPointsToPlayers({
         // REVIEW-FIX (PR #930, 14.09.): s. Kommentar an der `teamPoints`-Zuweisung oben.
         playerCount: legacyScorePlayerCount ?? score.requiredPlayers ?? rankedWithinTeam.length,
@@ -1434,15 +1440,24 @@ export function buildLegacyMatchdayResolvePreview(
             (rankedTeam.resolutionSource === "mini_dm_pod" && istMotorPodQuelle(rankedTeam.miniDmPod?.quelle));
           const arenaPps = arenaIndividualPpsGueltig ? arenaPpsFuer(entry.playerId) : null;
           const ppsDuellPps = ppsDuellSpielerPpByPlayerId?.get(entry.playerId) ?? null;
+          const einsatzPp = arenaPps != null ? einsatzPpFuerSpieler(entry.playerId) : 0;
           return {
             ...entry,
-            pointsAwarded: arenaPps ?? ppsDuellPps ?? pointsByPlayerId.get(entry.playerId) ?? entry.pointsAwarded ?? null,
+            pointsAwarded: einsatzPp > 0 ? roundScore(arenaPps! + einsatzPp) : arenaPps ?? ppsDuellPps ?? pointsByPlayerId.get(entry.playerId) ?? entry.pointsAwarded ?? null,
+            ...(einsatzPp > 0 ? { einsatzPp } : {}),
             arenaBoxscoreImpactApplied: arenaPps != null,
           };
         });
       }
 
-      return rankedWithinTeam.map(({ entry, rankInTeam }, index) => ({
+      return rankedWithinTeam.map(({ entry, rankInTeam }, index) => {
+        const arenaZeilenPps =
+          rankedTeam &&
+          (rankedTeam.resolutionSource === "arena" || (rankedTeam.resolutionSource === "mini_dm_pod" && istMotorPodQuelle(rankedTeam.miniDmPod?.quelle)))
+            ? arenaPpsFuer(entry.playerId)
+            : null;
+        const einsatzPp = arenaZeilenPps != null ? einsatzPpFuerSpieler(entry.playerId) : 0;
+        return {
         matchdayId: context.matchday.id,
         disciplineId,
         teamId: context.team.id,
@@ -1478,14 +1493,11 @@ export function buildLegacyMatchdayResolvePreview(
         // `rankedTeam.entries.map()`, hier ueber ein `rankedTeam &&`-Boolean statt optionalem
         // Verketten, damit TS `rankedTeam.miniDmPod` ohne weiteres `?.` narrowt.
         pointsAwarded:
-          (rankedTeam &&
-          (rankedTeam.resolutionSource === "arena" ||
-            (rankedTeam.resolutionSource === "mini_dm_pod" && istMotorPodQuelle(rankedTeam.miniDmPod?.quelle)))
-            ? arenaPpsFuer(entry.playerId)
-            : null) ??
+          (einsatzPp > 0 ? roundScore(arenaZeilenPps! + einsatzPp) : arenaZeilenPps) ??
           ppsDuellSpielerPpByPlayerId?.get(entry.playerId) ??
           distributedPoints.entries[index]?.points ??
           null,
+        ...(einsatzPp > 0 ? { einsatzPp } : {}),
         pointSource: distributedPoints.pointSource,
         // BOXSCORE-AN-PPS: nur informativ (Debug/Anzeige) -- `pointsAwarded` oben ist die einzige
         // Stelle, an der der Boxscore-Impact tatsaechlich Punkte vergibt.
@@ -1501,7 +1513,8 @@ export function buildLegacyMatchdayResolvePreview(
         isMvpCandidate: false,
         storyWeight: total > 0 ? scalePlayerScore(entry.finalContribution ?? entry.score ?? 0) / total : 0,
         disciplineSide: score.disciplineSide ?? side,
-      }));
+        };
+      });
     });
 
     // ERGEBNISSKALA E1 (18.11., lib/resolve/ergebnis-skala.ts): NACH Ausgang, Pod-Platz und Spieler-PP.

@@ -3,6 +3,7 @@
  *
  * Nur Typen, kein Code: olyDataTypes.ts importiert sie, ohne dass ein Rechenmodul in den Typkreis gezogen wird.
  */
+import type { SponsorTyp, SponsorTypWerte } from "@/lib/sponsors/sponsor-typen-modell";
 
 /** Vertragsart: Hebel h auf den Leistungsteil (0,5 / 1,0 / 1,5) und Zieleinsatz (0 / 4 / 8 C). */
 export type SponsorVertragsart = "fest" | "leistung" | "praemie";
@@ -30,6 +31,11 @@ export type SponsorZielTyp = "aushaengeschild" | "werbegeld" | "farbplatz" | "en
 
 /** Was eine Marke unter "sterne" an ihrem Angebot und spaeter am Vertrag festschreibt. */
 export type SponsorSterneProfil = {
+  /** Regel `sponsorMix`: Zielanteil am Basiswert statt an den Sternen (am Angebot festgehalten). */
+  mix?: boolean;
+  /** Regel `sponsorTypen`: Charakter des Sponsors und seine Faktoren (am Angebot festgehalten, siehe `sponsor-typen-modell.ts`). */
+  typ?: SponsorTyp;
+  typWerte?: SponsorTypWerte;
   sterne: SponsorSterne;
   hausfarbe: SponsorFarbe;
   blick: SponsorBlick;

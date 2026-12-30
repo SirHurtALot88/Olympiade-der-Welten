@@ -72,7 +72,7 @@ export function gmVerkaufslust(gameState: GameState, teamId: string): number {
 
 /** Zugesagte, noch nicht vollzogene Verkaeufe: sie fehlen im Kader, mit dem gerechnet wird. */
 /** Zugesagt, aber noch nicht vollzogen: Liga-Angebote, Auslandsangebote und Vermittler-Auftraege. */
-function zugesagteAbgaenge(gameState: GameState, teamId: string, ohnePlayerId?: string): number {
+export function zugesagteAbgaenge(gameState: GameState, teamId: string, ohnePlayerId?: string): number {
   const ids = new Set<string>();
   for (const a of gameState.seasonState.angebote ?? []) if (a.seasonId === gameState.season.id && a.verkaeuferTeamId === teamId && a.status === "angenommen") ids.add(a.playerId);
   for (const a of gameState.seasonState.auslandsAngebotListe ?? []) if (a.seasonId === gameState.season.id && a.teamId === teamId && a.status === "angenommen") ids.add(a.playerId);
@@ -81,7 +81,7 @@ function zugesagteAbgaenge(gameState: GameState, teamId: string, ohnePlayerId?: 
   return ids.size;
 }
 
-function listenKaderGroesse(gameState: GameState, teamId: string): number {
+export function listenKaderGroesse(gameState: GameState, teamId: string): number {
   if (istAuslandKlubId(teamId)) {
     const klub = gameState.schattenWelt?.teams.find((t) => t.id === teamId);
     if (klub) return klub.spieler.length;

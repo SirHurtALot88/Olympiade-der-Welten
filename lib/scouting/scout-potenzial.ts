@@ -17,6 +17,7 @@ import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
+import { mindestSpanneFuer } from "@/lib/resolve/potenzial-unsicher";
 
 /**
  * Breite der gezeigten Spanne je Wissen in % (dieselbe Zahl, die die Liste als „Wissen“ zeigt; Stützstellen, dazwischen linear):
@@ -78,11 +79,13 @@ function fnv(text: string): number {
  * „mindestens so viel wie heute“. Mit `heuteBis` (obere Grenze der gezeigten Stärke heute) liegt weder der wahre Wert noch die
  * Untergrenze der Spanne darunter; die Spanne bleibt eine Spanne (mindestens zwei Punkte), solange das Wissen nicht genau ist.
  */
-export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: number, nebelAus: boolean, heuteBis = 0, rest: number = SCOUT_POTENZIAL_REST): { von: number; bis: number; exakt: boolean } {
+export function potenzialSpanne(wahr: number, wissenProzent: number, anteil: number, nebelAus: boolean, heuteBis = 0, rest: number = SCOUT_POTENZIAL_REST, mindest = 0): { von: number; bis: number; exakt: boolean } {
   const w = Math.max(1, Math.min(99, Math.round(Math.max(wahr, heuteBis))));
-  const breite = nebelAus ? 1 : potenzialBreite(wissenProzent, rest);
+  const breite = nebelAus ? 1 : Math.max(potenzialBreite(wissenProzent, rest), mindest);
   if (breite <= 1) return { von: w, bis: w, exakt: true };
-  const versatz = Math.floor(Math.max(0, Math.min(0.9999, anteil)) * (breite - 1));
+  const a = Math.max(0, Math.min(0.9999, anteil));
+  // UNSICHERES POTENZIAL (`mindest` > 0): der Wert liegt eher im oberen Teil, die Spanne reicht also weiter nach unten.
+  const versatz = Math.floor((mindest > 0 ? 0.45 + 0.35 * a : a) * (breite - 1));
   const von0 = Math.max(1, Math.min(100 - breite, w - versatz));
   const von = Math.min(98, Math.max(von0, Math.round(heuteBis)));
   const bis = Math.min(99, Math.max(von0 + breite - 1, von + 1));
@@ -108,7 +111,7 @@ export function potenzialSpanneFuerSpieler(gameState: GameState, player: Player,
   const record = gameState.playerPotential?.find((r) => r.playerId === player.id);
   const wahr = record?.hiddenPotentialScore;
   if (typeof wahr !== "number" || !Number.isFinite(wahr) || wahr <= 0) return null;
-  return potenzialSpanne(wahr, wissenProzent, fnv(mitSpannenSaat(gameState, `${player.id}|${gameState.season.id}`)), isScoutingNebelAus(gameState), heuteBis, rest);
+  return potenzialSpanne(wahr, wissenProzent, fnv(mitSpannenSaat(gameState, `${player.id}|${gameState.season.id}`)), isScoutingNebelAus(gameState), heuteBis, rest, mindestSpanneFuer(gameState, player.id));
 }
 
 /** Text der Spanne: „55–84“ bzw. genau „72“. */

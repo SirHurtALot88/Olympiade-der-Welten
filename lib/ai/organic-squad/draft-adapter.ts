@@ -788,7 +788,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     haltbarKauf: vorstand.gehalt.haltbarPufferRoh != null && gmRuecklage != null && vorstand.gehalt.haltbarFeste != null
       ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: 1, nurJahr: true, abgabeMehr: (summe: number, salary: number) => apronMehr(vorstand.gehalt.haltbarApron, summe, salary) }
       : vorstand.gehalt.haltbarPufferRoh == null && !kaderSicherungAktivFuer(input.gameState) && kaufHaltbarPlan && vorstand.gehalt.haltbarFeste != null ? { feste: vorstand.gehalt.haltbarFeste, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG } : undefined,
-    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Sparer (Chris 22.12.: Cash Creators „nicht ueber den zweiten Apron“) bleiben unter der 2. Linie.
+    // KI_GELD_NUTZEN, nur im laufenden Startdraft: Gehaltsgrenze an den Apron-Linien (`draftApron`), ohne die Regel nur fuer Sparer-GMs.
     gehaltsGrenze: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" ? kiGeldGehaltsGrenze(input.gameState, input.team.teamId) : undefined,
     // KI_GELD_NUTZEN, nur im laufenden Startdraft: Geld ueber der Ruecklage geht in Spieler, Star-Teams frueh in Stars.
     ausgabeAnspruch: gmRuecklage != null && ligaDraftStatus != null && ligaDraftStatus !== "fertig" && vorstand.gehalt.haltbarFeste != null

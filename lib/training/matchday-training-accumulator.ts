@@ -1,4 +1,5 @@
 import type { GameState, Player, PlayerGeneratorAttributeName, TrainingsSpieltagEintrag } from "@/lib/data/olyDataTypes";
+import { mitWahremPotenzial } from "@/lib/resolve/potenzial-unsicher";
 import { reconcilePlayerPotentialRecordsForGameState } from "@/lib/scouting/player-potential-ceiling-service";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { kaderTrainingFaktorFuer } from "@/lib/resolve/kader-training";
@@ -95,8 +96,15 @@ function normalizeMode(mode: Player["trainingMode"]): PlayerTrainingMode {
   return mode === "leicht" || mode === "mittel" || mode === "hart" ? mode : "mittel";
 }
 
-export function accumulateMatchdayTrainingProgress(input: {
+export function accumulateMatchdayTrainingProgress(input: Parameters<typeof bucheMatchdayTraining>[0]): GameState {
+  // UNSICHERES POTENZIAL: gebucht wird mit den wahren Werten, der Spielstand behaelt die Schaetzungen.
+  return mitWahremPotenzial(input.gameState, (gameState) => bucheMatchdayTraining({ ...input, gameState, zielStand: input.gameState }));
+}
+
+function bucheMatchdayTraining(input: {
   gameState: GameState;
+  /** Stand mit den SCHAETZUNGEN: danach waehlt die KI das Trainingsziel (sonst verraet die Wahl die wahren Decken). */
+  zielStand?: GameState;
   seasonId: string;
   matchdayId: string;
   /** Spieler, die diese Teil-Buchung ausgelassen hat (siehe Kopfkommentar). */
@@ -161,7 +169,11 @@ export function accumulateMatchdayTrainingProgress(input: {
   };
   // Ligaweiter Kontext fuer den KI-Vorschlag (Ziel-Disziplin), erst bei Bedarf gebaut.
   let zielKontext: TrainingsZielKontext | null = null;
-  const kontext = () => (zielKontext ??= baueTrainingsZielKontext(gameState, matchdayId, new Set(ausfall)));
+  const kontext = () => (zielKontext ??= baueTrainingsZielKontext(
+      input.zielStand ? { ...gameState, playerPotential: input.zielStand.playerPotential, playerLifecycle: input.zielStand.playerLifecycle } : gameState,
+      matchdayId,
+      new Set(ausfall),
+    ));
 
   let mutated = false;
   let attributeChanged = false;
@@ -496,6 +508,13 @@ function schliesseOffeneZuwaechseEinesSpielers(
  * Eintraege: derselbe Stand (Referenz).
  */
 export function schliesseOffeneTrainingsZuwaechse(
+  gameState: GameState,
+  input?: { playerIds?: Iterable<string> | null; matchdayId?: string | null },
+): GameState {
+  return mitWahremPotenzial(gameState, (sicht) => schliesseOffeneZuwaechse(sicht, input));
+}
+
+function schliesseOffeneZuwaechse(
   gameState: GameState,
   input?: { playerIds?: Iterable<string> | null; matchdayId?: string | null },
 ): GameState {

@@ -113,6 +113,7 @@ function verlaengere(eingabe: Eingabe): void {
       teamId,
       currentSalary: eintrag.salary,
       renewalSalary: gehalt,
+      playerId: zeile.playerId,
       profile: getTeamStrategyProfile(jetzt.gameState, teamId),
     });
     const neuesGehalt = vorschau.inSaison?.neuesGehaltSaison ?? gehalt;

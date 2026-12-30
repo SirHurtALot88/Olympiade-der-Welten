@@ -230,7 +230,7 @@ export type OrganicSquadPlanInput = {
      * Kein Deckel: wer nichts Teureres bezahlen kann, kauft wie sonst.
      */
     ausgabeAnspruch?: { ruecklage: number; feste: number; sterne: number; anteil?: number };
-    /** KI_GELD_NUTZEN, Sparer im Startdraft: so hoch darf die Gehaltssumme höchstens werden (geschätzte 2. Apron-Linie); billige Plätze zählen mit. */
+    /** Startdraft: so hoch soll die Gehaltssumme höchstens werden (`kiGeldGehaltsGrenze`: Apron-Linie); der Kader geht vor, dann mit den kleinsten Gehältern. */
     gehaltsGrenze?: number;
     haltbarKauf?: { feste: number; laufzeit: number; /** nur das laufende Jahr zaehlt (Puffer-Klubs, Stempel `kiGeldNutzen`). */ nurJahr?: boolean; /** Apron-Abgabe, die das neue Gehalt zusaetzlich kostet. */ abgabeMehr?: (summe: number, salary: number) => number };
     /**
@@ -909,7 +909,7 @@ function bewerteSchritt(
   };
 
   const mindestPreis = belowOpt ? anspruchMindestPreis(input, step, planBoden + reserveForPlan) : 0;
-  // Sparer: von dem, was bis zur Gehaltsgrenze noch frei ist, bleibt für jeden weiteren offenen Platz ein Teil des Platz-Schnitts liegen.
+  // Gehaltsgrenze: von dem, was bis zu ihr noch frei ist, bleibt für jeden weiteren offenen Platz ein Teil des Platz-Schnitts liegen.
   const offenePlaetze = Math.max(1, input.economy.weights.optTarget - squad.length);
   const gehaltJetzt = input.economy.gehaltsGrenze != null ? (input.economy.gehaltsGrenze - salaryTotal) * (1 - GEHALT_PLATZ_RESERVE_ANTEIL * ((offenePlaetze - 1) / offenePlaetze)) : null;
   const ueberGehaltsGrenze = (candidate: OrganicPlayerView) => gehaltJetzt != null && Math.max(0, candidate.salary) > gehaltJetzt;
@@ -965,15 +965,16 @@ function bewerteSchritt(
 
   // KI_GELD_NUTZEN (Chris 22.12.: „überall sind 16 Spieler. Das ist ja auch cool“): ist der Topf durch Gehalt und Apron verplant, füllen die
   // offenen Plätze bis zum Ziel billige Spieler aus der Kasse; die Rücklage bleibt stehen.
-  if (!best && belowOpt && input.economy.ausgabeAnspruch) {
+  if (!best && belowOpt && (input.economy.ausgabeAnspruch || input.economy.gehaltsGrenze != null)) {
+    const fuellRuecklage = input.economy.ausgabeAnspruch?.ruecklage ?? 0;
     for (const candidate of pool) {
-      if (price(candidate) > KADERPLAN_PLATZ_MIN_MW || cash - kaufKosten(candidate) < input.economy.ausgabeAnspruch.ruecklage || ueberGehaltsGrenze(candidate)) continue;
+      if (price(candidate) > KADERPLAN_PLATZ_MIN_MW || cash - kaufKosten(candidate) < fuellRuecklage || ueberGehaltsGrenze(candidate)) continue;
       score(candidate);
     }
     // Kein billiger Spieler passt mehr unter die Gehaltsgrenze: 16 Spieler gehen vor, dann die kleinsten Gehälter.
     if (!best && input.economy.gehaltsGrenze != null) {
       pool
-        .filter((c) => cash - kaufKosten(c) >= input.economy.ausgabeAnspruch!.ruecklage)
+        .filter((c) => cash - kaufKosten(c) >= fuellRuecklage)
         .sort((a, b) => a.salary - b.salary)
         .slice(0, 10)
         .forEach(score);

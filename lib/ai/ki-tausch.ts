@@ -12,6 +12,8 @@
  * Der Kader des Kaeufers bleibt gleich gross (1 gegen 1), ein volles Kaeufer-Team darf deshalb auch bieten. Rein, ohne Zustand; je eine Zeile in `kaeufer-gebot.ts`,
  * `ki-angebote.ts`, `ki-kaeufer-ablauf.ts` und `angebot-vorgang.ts` ruft diese Dateien.
  */
+import { haltefristSperrt } from "@/lib/market/haltefrist";
+import { haltefristAktivFuer } from "@/lib/resolve/haltefrist";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { gemerktJe, spielerJeKennung } from "@/lib/foundation/rechen-merker";
 import { buildSoldPlayerSeasonBans } from "@/lib/market/transfer-sold-cooldown";
@@ -63,7 +65,7 @@ function tauschKandidatenRoh(gameState: GameState, teamId: string) {
     .map((eintrag) => ({ eintrag, wert: marktwertFuer(gameState, spielerJeId.get(eintrag.playerId)) }))
     .sort((a, b) => b.wert - a.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1))
     .slice(TAUSCH_GESCHUETZT)
-    .filter((zeile) => !gewechselt.has(zeile.eintrag.playerId) && !istUnverkaeuflich(gameState, zeile.eintrag.playerId) && !istFrischVerlaengert(gameState, zeile.eintrag.playerId))
+    .filter((zeile) => !gewechselt.has(zeile.eintrag.playerId) && !istUnverkaeuflich(gameState, zeile.eintrag.playerId) && !istFrischVerlaengert(gameState, zeile.eintrag.playerId) && !haltefristSperrt(gameState, zeile.eintrag.teamId, zeile.eintrag.playerId))
     .sort((a, b) => a.wert - b.wert || (a.eintrag.playerId < b.eintrag.playerId ? -1 : 1));
 }
 
@@ -88,13 +90,16 @@ export function waehleTauschAbgang(
   volltauschZielwert: number | null = null,
   /** OHNE TAUSCH: nur Spieler, für die es einen Abnehmer gibt (`ki-tausch-abnehmer.ts`). Wird erst zuletzt gefragt, billigster zuerst. */
   abnehmbar: ((playerId: string) => boolean) | null = null,
+  /** HALTEFRIST: Marktwert des Ziels. Ein Tausch muss sich lohnen: der Neue klar wertvoller oder klar billiger als der Abgang. */
+  zielwert: number | null = null,
 ): TauschAbgang | null {
   const noetig = zielGehalt - frei;
   const passend = tauschKandidaten(gameState, teamId).filter(
     (zeile) =>
       !vergeben.has(zeile.eintrag.playerId) &&
       (zeile.eintrag.salary ?? 0) >= noetig - 1e-9 &&
-      (volltauschZielwert == null || volltauschZielwert >= TAUSCH_KLAR_BESSER * zeile.wert - 1e-9),
+      (volltauschZielwert == null || volltauschZielwert >= TAUSCH_KLAR_BESSER * zeile.wert - 1e-9) &&
+      (zielwert == null || !haltefristAktivFuer(gameState) || zielwert >= TAUSCH_KLAR_BESSER * zeile.wert - 1e-9 || zielGehalt <= (zeile.eintrag.salary ?? 0) / TAUSCH_KLAR_BESSER + 1e-9),
   );
   if (passend.length === 0) return null;
   // Erste Wahl: der Verkaeufer kann ihn nehmen; sonst der billigste, der das Gehalt deckt (Ausfuehrung dann notfalls ueber den freien Markt, nie beim Volltausch).

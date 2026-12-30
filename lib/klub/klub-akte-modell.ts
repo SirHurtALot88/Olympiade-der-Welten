@@ -2,6 +2,7 @@
  * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
  * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
  */
+import { pronomen } from "@/lib/text/pronomen";
 import { FREUNDSCHAFTSSPIEL } from "@/lib/klub/klub-spiel";
 import { leiheAusPosten, leiheKosten } from "@/lib/leihe/leihe";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
@@ -290,8 +291,9 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
           if (p.art !== "leihe") continue;
           const k = leiheKosten(gameState, leiheAusPosten(ichVerleihe ? meinTeamId : teamId, ichVerleihe ? teamId : meinTeamId, p));
           (ichVerleihe ? bekomme : gebe).push(`${geldText(k.gebuehr)} Leihgebühr sofort`);
-          if (ichVerleihe) bekomme.push(`${Math.round(p.gehaltsAnteil * 100)} % seines Gehalts zahlen sie`);
-          else gebe.push(`${Math.round(p.gehaltsAnteil * 100)} % seines Gehalts`);
+          const pr = pronomen(gameState.players.find((x) => x.id === p.playerId) ?? null);
+          if (ichVerleihe) bekomme.push(`${Math.round(p.gehaltsAnteil * 100)} % ${pr.sein("es")} Gehalts zahlen sie`);
+          else gebe.push(`${Math.round(p.gehaltsAnteil * 100)} % ${pr.sein("es")} Gehalts`);
         }
       }
       if (a.bekomme.some((p) => p.art === "freundschaftsspiel")) {

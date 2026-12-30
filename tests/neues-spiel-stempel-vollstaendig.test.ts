@@ -29,7 +29,11 @@ describe("neues Spiel: Stempel-Kette", () => {
     );
     expect(stempler.length).toBeGreaterThan(50);
 
-    expect(stempler.filter((name) => !new RegExp(`\\b${name}\\(`).test(kette))).toEqual([]);
+    // Zieht wahre Werte je Spieler und laeuft deshalb erst NACH der Kette, wenn auch die Werkstatt-Figuren fertig sind.
+    const nachDerKette = "stemplePotenzialUnsicherNeuesSpiel";
+    expect(setup).toContain(`const gameState: GameState = ${nachDerKette}(`);
+
+    expect(stempler.filter((name) => name !== nachDerKette && !new RegExp(`\\b${name}\\(`).test(kette))).toEqual([]);
   });
 });
 

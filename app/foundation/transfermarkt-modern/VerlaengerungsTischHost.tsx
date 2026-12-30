@@ -1,5 +1,6 @@
 "use client";
 
+import { abstiegsKlauselSatz } from "@/lib/contracts/abstiegs-klausel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -62,6 +63,7 @@ export default function VerlaengerungsTischHost(props: {
         logoUrl={team ? getTeamLogoBrowserUrl(team.teamId, team.logoPath) ?? null : null}
         controlMode={props.controlMode}
         roomContext={props.roomContext}
+        klauselSatz={(gehalt) => abstiegsKlauselSatz(gameState, { teamId: subjekt.teamId, eintrag: null, gehalt, verlaengerung: true })}
         onSchliessen={props.onSchliessen}
         onAbgeschlossen={(vertrag) => props.onAbgeschlossen("verlaengert", vertrag)}
         onGehenLassen={async () => {

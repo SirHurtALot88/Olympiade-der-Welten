@@ -39,7 +39,8 @@ type ContractRenewalBody = {
   saveId?: string;
   teamId?: string;
   playerId?: string;
-  action?: ContractRenewalAction;
+  /** "forderung": reine Lese-Abfrage „was verlangt er beim Verlaengern?“ (Vertrag-Reiter). Schreibt nie. */
+  action?: ContractRenewalAction | "forderung";
   contractLength?: number | null;
   offeredSalary?: number | null;
   contractShape?: ContractShape;
@@ -68,8 +69,13 @@ export async function POST(request: Request) {
     const saveId = body.saveId?.trim() ?? "";
     const teamId = body.teamId?.trim() ?? "";
     const playerId = body.playerId?.trim() ?? "";
-    const action = body.action === "release" ? "release" : body.action === "renew" ? "renew" : null;
-    const dryRun = body.dryRun !== false;
+    const nurLesen = body.action === "forderung";
+    const action = body.action === "release" ? "release" : body.action === "renew" || nurLesen ? "renew" : null;
+    const dryRun = nurLesen || body.dryRun !== false;
+    if (nurLesen) {
+      delete body.offeredSalary;
+      delete body.angebotVorgelegt;
+    }
     const marketingKlausel = body.marketingKlausel === -1 || body.marketingKlausel === 0 || body.marketingKlausel === 1 ? body.marketingKlausel : null;
 
     const vertragsPunkte = action === "renew" && "vertragsPunkte" in body ? (leseVertragsPunkteWahl(body.vertragsPunkte) ?? null) : undefined;

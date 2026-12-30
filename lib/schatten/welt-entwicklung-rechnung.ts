@@ -23,6 +23,7 @@
  *  - der GRUNDABBAU der Kader (`grundAbbauSaison`: Grundabbau plus Marktwert-Druck, mit dem Alters-Fenster der Regel `kaderSymmetrie`) gilt auch dort.
  * Kein Nachregeln des Schnitts: die Welt darf wachsen und schrumpfen wie die Alterskurve es ergibt. Wer keinen Lebenslauf hat, bleibt unveraendert.
  */
+import { wahreSicht, zurueckAufSchaetzung } from "@/lib/resolve/potenzial-unsicher";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { getMarketValueBracketId } from "@/lib/foundation/player-rating-contract";
 import { attributSkalaFaktorFuer, gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
@@ -141,6 +142,13 @@ export function saisonAnteile(gameState: GameState, ros: ReadonlySet<string>): {
 }
 
 export function entwickleOhneKaderNeu(gameState: GameState, ros: ReadonlySet<string>, ausland: ReadonlySet<string>): OhneKaderEntwicklung {
+  // UNSICHERES POTENZIAL: gerechnet wird mit den wahren Werten, der Spielstand behaelt die Schaetzungen.
+  const sicht = wahreSicht(gameState);
+  const ergebnis = entwickleMitSicht(sicht, ros, ausland);
+  return { ...ergebnis, gameState: zurueckAufSchaetzung(ergebnis.gameState, gameState, sicht) };
+}
+
+function entwickleMitSicht(gameState: GameState, ros: ReadonlySet<string>, ausland: ReadonlySet<string>): OhneKaderEntwicklung {
   const quoten = entfaltungEinsatzFuer(gameState) === "neu" ? auslandsEinsatzQuoten(gameState) : new Map<string, number>();
   const hatWertung = quoten.size > 0;
   const stufe = entwicklungAlterStufeFuer(gameState) ?? "neu6";

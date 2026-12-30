@@ -127,6 +127,8 @@ export const WERTUNGS_MODUS_BEIDE: readonly string[] = Object.entries(WERTUNGS_M
   .map(([id]) => id);
 
 /** Solo-Disziplinen, in denen eine einzelne Paarung nie unentschieden endet (eindeutige Plaetze): ungerade Zahl = kein Remis. */
+/** Duell-Disziplinen, die "Bester gegen Besten" paaren (Basketball im Dreier-Shootout, Hockey im Shootout). */
+const PAARUNG_NACH_STAERKE: ReadonlySet<string> = new Set(["fechten", "tennis", "speed-schach", "basketball", "hockey"]);
 export const SOLO_OHNE_HALBE_PAARUNG: ReadonlySet<string> = new Set(["spurt", "climbing"]);
 
 /** Chris: „pro season 8 als solo und 8 als team". Ziel fuer die Zahl der Solo-Disziplinen je Saison (von 16). */
@@ -324,6 +326,8 @@ export function wertungsModusAnzeige(
   playerCount?: number | null,
   /** TDM (05.12.): `false` = dieser Spieltag spielt nur ein Einzelgefecht (Dauer-Regel alt/neu), nicht die Serie (`tdmSerieFuer`); `"respawn"` (13.12.) = das Format Respawn mit Ausschaltungen. */
   tdmSerie?: boolean | "respawn" | null,
+  /** `true` = an diesem Spieltag paart noch der Slot (`duellPaarungFuer` = "alt"). */
+  paarungAlt?: boolean,
 ): WertungsModusAnzeige | null {
   const eTabelle = disciplineId ? WERTUNGS_MODUS_TABELLE[disciplineId] : undefined;
   const e = eTabelle && disciplineId === "tdm" && tdmSerie === "respawn" ? { ...eTabelle, ...TDM_RESPAWN } : eTabelle && disciplineId === "tdm" && tdmSerie === false ? { ...eTabelle, ...TDM_EINZELGEFECHT } : eTabelle;
@@ -340,7 +344,9 @@ export function wertungsModusAnzeige(
         : "Gleiche Summe = Unentschieden.",
     };
   }
-  const paarung = e.soloPaarung === "slot" ? "Slot gegen Slot (Platz 1 gegen Platz 1 usw.)" : "Bester gegen Besten, Zweiter gegen Zweiten usw.";
+  // BESTER GEGEN BESTEN (29.12., lib/lineups/duell-paarung.ts): diese fuenf paaren nach Staerke; `paarungAlt` = Spieltag vor der Regel.
+  const slotPaarung = e.soloPaarung === "slot" && (paarungAlt || !PAARUNG_NACH_STAERKE.has(disciplineId!));
+  const paarung = slotPaarung ? "Slot gegen Slot (Platz 1 gegen Platz 1 usw.)" : "Bester gegen Besten, Zweiter gegen Zweiten usw.";
   // Kann ein einzelnes Duell unentschieden enden? Nicht bei Platzierungen (Spurt, Climbing: Plaetze sind eindeutig).
   const halbe = !SOLO_OHNE_HALBE_PAARUNG.has(disciplineId!);
   const remis =
@@ -354,7 +360,7 @@ export function wertungsModusAnzeige(
   return {
     modus, marke, titel: `${marke} · 1 gegen 1`, wechselnd: e.zulaessig.length === 2,
     erklaerung: `${paarung}; je Duell entscheidet: ${e.soloMass}. Mehr gewonnene Duelle gewinnt.`,
-    folge: e.soloPaarung === "slot"
+    folge: slotPaarung
       ? "Jedes Duell zählt gleich viel: ein schwacher Spieler verliert sein Duell, Starke gleichen das nicht aus."
       : "Jedes Duell zählt gleich viel, gepaart wird nach Leistung: Starke gleichen einen schwachen Spieler nicht aus.",
     remis,

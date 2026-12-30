@@ -12,6 +12,8 @@
  * größter 8 %. Gehalt je Pick = max(1,2 ; 0,024 x (Ablöse-Geld je offenem Platz) ^ 1,7), 35 C bleiben in der Kasse.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
+import { draftApronAktivFuer } from "@/lib/resolve/draft-apron";
 import { apronLinienFaktoren, getTeamApronSalaryBase, resolveApronTeamScope } from "@/lib/season/apron-service";
 
 export const PROGNOSE_KASSE_RUHT = 35;
@@ -21,6 +23,25 @@ export const PROGNOSE_GEHALT_BODEN = 1.2;
 /** Halbe Spanne: fester Rest plus Anteil, der mit den offenen Plätzen der Liga schrumpft. */
 export const PROGNOSE_SPANNE_REST = 0.03;
 export const PROGNOSE_SPANNE_OFFEN = 0.07;
+
+/**
+ * MIT `draftApron` (29.12.): aus den ECHTEN Gehältern hochgerechnet statt aus der Restkasse (wer spart, zählt nicht als Gehalt).
+ * Anteil der End-Gehaltssumme nach k Picks, gemessen an drei Drafts mit 40 Klubs (Median je Liga, Streuung zwischen den Drafts um 0,05).
+ */
+export const PROGNOSE_GEHALT_ANTEIL_NACH_PICKS = [0, 0.18, 0.32, 0.41, 0.52, 0.62, 0.73, 0.8, 0.85, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 1];
+/** Vor den ersten Picks trägt nur die Vorannahme: End-Median ≈ Median der festen Einnahmen der Liga (gemessen 0,9 bis 1,07). */
+export const PROGNOSE_EINNAHMEN_FAKTOR = 0.97;
+/** Ab so vielen Picks zählt nur noch die Hochrechnung aus den gebuchten Gehältern. */
+export const PROGNOSE_VOLL_AB_PICKS = 8;
+
+/** Gehaltssumme eines Klubs am Draftende aus dem, was er nach `picks` Picks wirklich zahlt. Rein. */
+export function gehaltAmDraftEndeAusGehalt(input: { gehalt: number; picks: number; fertig: boolean; vorannahme: number }): number {
+  if (input.fertig) return input.gehalt;
+  const picks = Math.min(input.picks, PROGNOSE_GEHALT_ANTEIL_NACH_PICKS.length - 1);
+  if (!(picks > 0)) return input.vorannahme;
+  const gewicht = Math.min(1, picks / PROGNOSE_VOLL_AB_PICKS);
+  return gewicht * (input.gehalt / PROGNOSE_GEHALT_ANTEIL_NACH_PICKS[picks]!) + (1 - gewicht) * input.vorannahme;
+}
 
 export type ApronPrognose = {
   /** Erwarteter Median der Gehaltssummen der Liga am Draftende. */
@@ -62,10 +83,15 @@ export function apronPrognoseFuer(gameState: GameState, teamId: string): ApronPr
   const abloesen = new Map<string, number>();
   for (const e of draft.verlauf) if (e.art === "pick") abloesen.set(e.teamId, (abloesen.get(e.teamId) ?? 0) + (e.abloese ?? 0));
   let offenSumme = 0;
+  const echt = draftApronAktivFuer(gameState);
+  const vorannahme = echt ? PROGNOSE_EINNAHMEN_FAKTOR * median(ids.map((id) => festeEinnahmenFuer(gameState, id))) : 0;
   const enden = ids.map((id) => {
-    const offen = draft.teams[id]?.status === "fertig" ? 0 : Math.max(0, maxKader - (kader.get(id) ?? 0));
+    const fertig = draft.teams[id]?.status === "fertig";
+    const offen = fertig ? 0 : Math.max(0, maxKader - (kader.get(id) ?? 0));
     offenSumme += offen;
-    return gehaltAmDraftEnde({ gehalt: getTeamApronSalaryBase(gameState, id), offen, kasse: (draft.teams[id]?.startKasse ?? 0) - (abloesen.get(id) ?? 0) });
+    const gehalt = getTeamApronSalaryBase(gameState, id);
+    if (echt) return gehaltAmDraftEndeAusGehalt({ gehalt, picks: kader.get(id) ?? 0, fertig: offen === 0, vorannahme });
+    return gehaltAmDraftEnde({ gehalt, offen, kasse: (draft.teams[id]?.startKasse ?? 0) - (abloesen.get(id) ?? 0) });
   });
   const mitte = median(enden);
   if (!(mitte > 0)) return null;

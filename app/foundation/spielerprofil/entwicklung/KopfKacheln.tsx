@@ -47,6 +47,8 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
   const insight = data.developmentInsight;
   const potenzial = modell.spannen?.potenzial ? `${modell.spannen.potenzial.von}–${modell.spannen.potenzial.bis}` : (modell.potenzialReiter.potenzial ?? "?");
   const staerke = modell.spannen?.staerke ? `${modell.spannen.staerke.von}–${modell.spannen.staerke.bis}` : (modell.potenzialReiter.staerke ?? "?");
+  const { luecke, lueckeBis } = modell.potenzialReiter;
+  const luft = luecke == null ? null : lueckeBis != null && Math.round(lueckeBis) > Math.round(luecke) ? `${de(luecke, 0)}–${de(lueckeBis, 0)}` : de(luecke, 0);
   const alterWort = modell.alterWorte.verlauf?.wort ?? (modell.alter == null ? null : modell.alter <= 23 ? "jung" : modell.alter >= 30 ? "erfahren" : "Hochphase");
   const prognose = ew.eigen && ew.staerkeEnde != null ? { ende: ew.relativ(ew.staerkeEnde), start: ew.staerkeStart != null ? ew.relativ(ew.staerkeStart) : null } : null;
   const trainingZeilen: TippZeile[] = training.row ? [["XP diese Saison", de(training.row.totalXp, 0)]] : [];
@@ -83,7 +85,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
         <Kachel
           label="Potenzial"
           wert={potenzial}
-          klein={modell.nebel ? "Spanne" : modell.potenzialReiter.luecke != null ? `Luft ${de(modell.potenzialReiter.luecke, 0)}` : null}
+          klein={modell.nebel ? "Spanne" : luft != null ? `Luft ${luft}` : null}
           titel="Potenzial"
           zeilen={[
             ...(insight ? ([["Ausblick", AUSBLICK[insight.growthOutlook] ?? insight.growthOutlook]] as TippZeile[]) : []),

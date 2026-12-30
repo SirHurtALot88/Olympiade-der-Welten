@@ -2,6 +2,7 @@
  * GEHALT BEIM WECHSEL (Chris 22.12., Stempel `wechselGehalt`): Anschluss der gemeinsamen Zustimmungs-Funktion (`spieler-zustimmung.ts`) an die Wechsel zwischen Klubs.
  * Gerechnet wird VOR dem Verkauf (danach steht der Spieler in keinem Kader mehr, sein heutiges Gehalt und seine Moral waeren weg).
  */
+import { gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -12,7 +13,7 @@ import { wechselGehaltAktivFuer } from "@/lib/resolve/wechsel-gehalt";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 
 /** Das Gehalt je Saison, unter dem dieser Spieler von seinem Klub nicht weggeht. 0 = keine Huerde (Regel aus, Ausnahme oder kein Vertrag). */
-export function mindestGehaltImWechsel(gameState: GameState, eintrag: Pick<RosterEntry, "playerId" | "teamId" | "salary"> | null | undefined): number {
+export function mindestGehaltImWechsel(gameState: GameState, eintrag: Pick<RosterEntry, "playerId" | "teamId" | "salary" | "ligaGehalt"> | null | undefined): number {
   if (!eintrag || !wechselGehaltAktivFuer(gameState)) return 0;
   const gehaltJetzt = eintrag.salary ?? 0;
   if (!(gehaltJetzt > 0)) return 0;
@@ -20,7 +21,7 @@ export function mindestGehaltImWechsel(gameState: GameState, eintrag: Pick<Roste
   return gemerktJe("wechsel-mindestgehalt", gameState, eintrag, () => rechneMindestGehalt(gameState, eintrag, gehaltJetzt));
 }
 
-function rechneMindestGehalt(gameState: GameState, eintrag: Pick<RosterEntry, "playerId" | "teamId" | "salary">, gehaltJetzt: number): number {
+function rechneMindestGehalt(gameState: GameState, eintrag: Pick<RosterEntry, "playerId" | "teamId" | "salary" | "ligaGehalt">, gehaltJetzt: number): number {
   const spieler = gameState.players.find((p) => p.id === eintrag.playerId);
   const ausnahme = wechselAusnahmeAusSpielstand(gameState, {
     playerId: eintrag.playerId,
@@ -29,7 +30,8 @@ function rechneMindestGehalt(gameState: GameState, eintrag: Pick<RosterEntry, "p
     mw: spieler ? marktwertFuer(gameState, spieler) : 0,
     gebuchteSpieltage: gebuchteSpieltage(gameState),
   });
-  return mindestGehaltBeimWechsel(gehaltJetzt, ausnahme);
+  // LIGAKLAUSEL: der Aufschlag misst gegen das volle Gehalt, nicht gegen das nach dem Abstieg gekuerzte.
+  return mindestGehaltBeimWechsel(gehaltOhneKuerzung(eintrag), ausnahme);
 }
 
 /**

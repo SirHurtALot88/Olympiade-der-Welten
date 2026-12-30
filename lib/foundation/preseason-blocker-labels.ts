@@ -33,6 +33,7 @@ const PRESEASON_BLOCKER_LABELS: Record<string, string> = {
     "Nach dem Marktlauf wäre das Team im Minus — der Rest des Plans wurde nicht ausgeführt.",
   insufficient_cash: "Nicht genug Cash für den geplanten Kauf.",
   vorstand_transferbudget_nicht_freigegeben: "Der Vorstand gibt dafür nicht genug Transferbudget frei.",
+  kauf_ohne_neuen_vertrag: "Der Spieler unterschreibt keinen Vertrag über die Saison hinaus, so teuer kauft ihn der Klub nicht.",
   vorstand_gehaltsbudget_nicht_freigegeben: "Das Gehalt passt nicht ins freigegebene Gehaltsbudget des Vorstands.",
   buy_preview_blocked: "Die Kauf-Prüfung hat den geplanten Transfer abgelehnt.",
   roster_limit_reached: "Kader ist bereits voll — kein weiterer Zugang möglich.",

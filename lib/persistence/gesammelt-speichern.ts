@@ -55,7 +55,8 @@ export function sammleStand(saveId: string, gameState: GameState, status?: Persi
   return aktiv.save;
 }
 
-export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
+/** `beiAbbruch: "verwerfen"`: wirft der Ablauf, wird unabhaengig von der Schutzstufe nichts geschrieben (ganz oder gar nicht). */
+export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T, optionen: { beiAbbruch?: "verwerfen" } = {}): T {
   if (aktuellerPuffer()) return ablauf();
   const repository = createSaveRepository();
   const save = repository.getSaveById(saveId);
@@ -69,7 +70,7 @@ export function gesammeltSpeichern<T>(saveId: string, ablauf: () => T): T {
     ergebnis = ablauf();
   } catch (error) {
     puffer = null;
-    if (eigener.geaendert && darfHalbenStandSchreiben(saveId, error)) schreibe();
+    if (eigener.geaendert && darfHalbenStandSchreiben(saveId, error) && optionen.beiAbbruch !== "verwerfen") schreibe();
     throw error;
   }
   puffer = null;

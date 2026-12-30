@@ -56,4 +56,51 @@ describe("Postfach: gleichartige Info-Briefe gebündelt", () => {
     expect(m.alle.map((e) => e.item.title)).toContain("Transfers: 1 Kauf, 2 Verkäufe");
     expect(m.alle).toHaveLength(4);
   });
+
+  it("Rückblick, Moral, Rückkehrer, Kassenstürze und Sponsor-Geld werden je eine Zeile; Gelbes bleibt einzeln", () => {
+    const drei = (source: string, extra: Partial<GameInboxItem> = {}) => ["1", "2", "3"].map((id) => brief(source, id, extra));
+    const recap = drei("story:season_recap", { category: "news", title: "Die Deals des Fensters", teamId: null });
+    const moral = drei("moral_gekippt", { category: "warning" });
+    const moralLaut = brief("moral_gekippt", "laut", { category: "warning", severity: "warning" });
+    const zurueck = drei("player_return", { category: "news" });
+    const sturz = drei("baufreigabe", { category: "finance", playerId: null, title: "Vorstand: 2,1 C für Gebäude und Arena frei" });
+    const sponsor = drei("story:sponsor_payout_log", { category: "news", playerId: null, title: "Schlagzeile: Sponsor-Meilenstein", description: "M-M: Sponsor-Auszahlung +0.6 (Saisonende)." });
+    const m = modell([...recap, ...moral, moralLaut, ...zurueck, ...sturz, ...sponsor]);
+    expect(m.alle.map((e) => e.item.title)).toEqual(
+      expect.arrayContaining(["Saisonrückblick: 3 Schlagzeilen", "Moral gekippt: 3 Spieler", "Wieder einsetzbar: 3 Spieler", "Vorstand: 3 Kassenstürze", "Sponsor: 3 Auszahlungen"]),
+    );
+    expect(m.alle).toHaveLength(6);
+    expect(m.alle.find((e) => e.item.source === "baufreigabe")!.item.description).toContain("2,1 C für Gebäude");
+    expect(m.alle.find((e) => e.item.source === "story:sponsor_payout_log")!.item.description).toContain("+0,6 (Saisonende)");
+  });
+});
+
+describe("Postfach: verfehlte Vorstandsziele als ein roter Brief", () => {
+  const ziel = (id: string, extra: Partial<GameInboxItem> = {}) =>
+    brief("team_season_objectives", id, {
+      itemId: `board_objective_failed:s:season-1:T:${id}`,
+      category: "task",
+      severity: "critical",
+      playerId: null,
+      title: `Vorstandsziel verfehlt: ${id}`,
+      targetParams: { team: "T", vertrauen: -0.4 },
+      ...extra,
+    });
+
+  it("fasst sie zusammen, behält jedes Ziel und hält den Spieltag nicht auf", () => {
+    const items = [ziel("A"), ziel("B"), ziel("C")];
+    const m = modell(items);
+    expect(m.alle).toHaveLength(1);
+    expect(m.alle[0]!.item.title).toBe("3 Vorstandsziele verfehlt");
+    expect(m.alle[0]!.item.description).toBe("A · B · C. Zusammen Vorstandsvertrauen −1,2.");
+    expect(m.alle[0]!.item.severity).toBe("critical");
+    expect(m.alle[0]!.haelt).toBe(false);
+    expect(kennungenVon(m.alle[0]!)).toEqual(items.map((i) => i.itemId));
+    expect(zaehleUngelesen(items, new Set())).toBe(1);
+  });
+
+  it("ein einzelnes Ziel und ein Sponsor-Ziel bleiben, wie sie sind", () => {
+    const sponsor = ziel("S", { title: "Sponsor-Ziel verfehlt: S" });
+    expect(modell([ziel("A"), sponsor]).alle.map((e) => e.item.title)).toEqual(["Vorstandsziel verfehlt: A", "Sponsor-Ziel verfehlt: S"]);
+  });
 });

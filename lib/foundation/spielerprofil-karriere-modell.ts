@@ -6,6 +6,7 @@
  * dieselbe Rechnung mit weniger Zeilen. Nur Anzeige: nichts hier schreibt oder rechnet eine Wertung neu.
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
+import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { ehemaligerVon } from "@/lib/alter/ehemalige";
 import { alterVonSpieler, lebenslaufFuerSpieler } from "@/lib/alter/lebenslauf";
@@ -375,7 +376,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       teamName: teamName(teamId),
       logoUrl: logoVon(teamId),
       teamTeile: null,
-      liga: ort === "liga" ? ligaKurz(seasonId, teamId) : stamm ? (stamm.ligaStufe === 1 ? "L1" : "L2") : null,
+      liga: ort === "liga" ? ligaKurz(seasonId, teamId) : stamm ? `L${ligaDesKlubs(gameState.schattenWelt, stamm, nr)}` : null,
       platz: null,
       einsaetze: null,
       pp: null,

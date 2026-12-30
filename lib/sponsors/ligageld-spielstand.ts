@@ -6,6 +6,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
+import { EINNAHMEN_FANS, einnahmenFansAktivFuer } from "@/lib/resolve/einnahmen-fans";
 import { ligageldFuer, ligageldGilt } from "@/lib/resolve/ligageld";
 import { einnahmenFaktorFuer, sponsorTopfAktiv } from "@/lib/resolve/sponsor-regel";
 import { ligaZuordnungDerSaison } from "@/lib/season/liga-raenge";
@@ -215,6 +216,38 @@ export function ligageldVorjahreRang(gameState: GameState, teamId: string): numb
   return wertungsRaenge(gameState, false).get(teamId) ?? null;
 }
 
+/** Die Aufsteiger dieser Saison: heute Liga 1, in der letzten abgeschlossenen Saison Liga 2. */
+export function ligageldAufsteiger(gameState: GameState): Set<string> {
+  const vorher = abgeschlosseneSaisons(gameState, 1)[0];
+  const aus = new Set<string>();
+  for (const t of vorher?.teams ?? []) if ((getLeagueLevel(t.leagueTier) ?? 1) === 2 && ligaVon(gameState, t.teamId) === 1) aus.add(t.teamId);
+  return aus;
+}
+
+/**
+ * TV-Geld aus dem Rang in der Wertung. Mit der Regel `einnahmenFans` bekommt ein Aufsteiger im ersten Jahr mindestens den Betrag von Rang `aufsteigerRangAnteil` (14 von 20).
+ * Der Aufschlag kommt aus dem Platzgeld der uebrigen Klubs der Liga 1 (anteilig), die Summe der Liga bleibt gleich.
+ */
+function mitAufsteigerBoden(gameState: GameState, teamId: string, t: LigageldTeam, rangVon: (id: string) => number | null): number {
+  const roh = (id: string) => ligageldGesamt(t.mitte, rangVon(id) ?? (t.ligaGroesse + 1) / 2, t.ligaGroesse);
+  const eigen = roh(teamId);
+  if (t.liga !== 1 || !einnahmenFansAktivFuer(gameState)) return eigen;
+  const aufsteiger = ligageldAufsteiger(gameState);
+  if (aufsteiger.size === 0) return eigen;
+  const boden = ligageldGesamt(t.mitte, t.ligaGroesse * EINNAHMEN_FANS.aufsteigerRangAnteil, t.ligaGroesse);
+  if (aufsteiger.has(teamId)) return Math.max(eigen, boden);
+  let fehlt = 0;
+  let platzgeld = 0;
+  for (const team of gameState.teams) {
+    if (ligaVon(gameState, team.teamId) !== 1) continue;
+    const wert = roh(team.teamId);
+    if (aufsteiger.has(team.teamId)) fehlt += Math.max(0, boden - wert);
+    else platzgeld += Math.max(0, wert - t.sockel);
+  }
+  if (!(platzgeld > 0)) return eigen;
+  return eigen - (fehlt * Math.max(0, eigen - t.sockel)) / platzgeld;
+}
+
 /**
  * Was das Ligageld des Teams JE SPIELTAG zu 1/N fliesst (Jahresbetrag, C): mit Stempel `neu` der Sockel, mit Stempel `wertung` oder `laufend` Sockel plus das Platzgeld nach der
  * Mehrjahreswertung (kein Preisgeld am Saisonende); mit `laufend` richtet sich der Betrag je Spieltag nach der aktuellen Tabelle. 0 ohne Ligageld.
@@ -226,8 +259,7 @@ export function ligageldLaufendJahr(gameState: GameState, teamId: string): numbe
   const stand = tvGeldBuchungsStand(gameState, teamId);
   if (stand.korrektur != null) return Math.round((stand.summe + stand.korrektur) * 10) / 10;
   if (!ligageldWertungAktiv(gameState)) return t.sockel;
-  const rang = ligageldWertungsRang(gameState, teamId) ?? (t.ligaGroesse + 1) / 2;
-  return ligageldGesamt(t.mitte, rang, t.ligaGroesse);
+  return mitAufsteigerBoden(gameState, teamId, t, (id) => ligageldWertungsRang(gameState, id));
 }
 
 /**
@@ -239,6 +271,5 @@ export function ligageldPlanungsJahr(gameState: GameState, teamId: string): numb
   const t = ligageldTeam(gameState, teamId);
   if (!t) return 0;
   if (!ligageldWertungAktiv(gameState)) return t.sockel;
-  const rang = (ligageldLaufendAktiv(gameState) ? ligageldVorjahreRang(gameState, teamId) : ligageldWertungsRang(gameState, teamId)) ?? (t.ligaGroesse + 1) / 2;
-  return ligageldGesamt(t.mitte, rang, t.ligaGroesse);
+  return mitAufsteigerBoden(gameState, teamId, t, (id) => (ligageldLaufendAktiv(gameState) ? ligageldVorjahreRang(gameState, id) : ligageldWertungsRang(gameState, id)));
 }

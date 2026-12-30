@@ -252,7 +252,7 @@ export function AttributeTafel({ data, modell }: { data: PlayerDetailDrawerData;
               Stärke <WertKaestchen wert={gesamt} skala="liga" feld={modell.staerkeFelder.liga} feldName={ligaName(modell)} text={zahl(gesamt, 1)} tip="Mittel der zwölf Attribute, an den besten sechs je Kader der Liga gemessen" />
               {potenzial != null ? (
                 <>
-                  {" · "}Potenzial bis <b className="spr-t is-pot">{zahl(potenzial, 1)}</b>
+                  {" · "}Potenzial bis <b className="spr-t is-pot">{modell.staerkePotenzial.potenzialBis != null ? `${zahl(potenzial, 0)}–${zahl(modell.staerkePotenzial.potenzialBis, 0)}` : zahl(potenzial, 1)}</b>
                 </>
               ) : null}
             </small>

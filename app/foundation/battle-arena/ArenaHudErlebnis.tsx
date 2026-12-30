@@ -546,6 +546,15 @@ export default function ArenaHudErlebnis({
   onQuickSim?: () => void;
   quickSimLaeuft?: boolean;
 }) {
+  // Welche Seite der Leinwand ist die eigene? Nur Anzeige: die Engine hebt damit Namen des eigenen Teams hervor (Spurt, 65-03).
+  useEffect(() => {
+    const fenster = window as unknown as { __olyArenaEigeneSeite?: number | null };
+    fenster.__olyArenaEigeneSeite = ownTeamId ? (ownTeamId === heimTeamId ? 0 : ownTeamId === gastTeamId ? 1 : null) : null;
+    return () => {
+      fenster.__olyArenaEigeneSeite = null;
+    };
+  }, [ownTeamId, heimTeamId, gastTeamId]);
+
   const [stand, setStand] = useState<HudMotorStand | null>(null);
   // PROFIL KAMPF (TDM hinter dem Stempel arenaKern, P3): Lesesonde des Motors, gleicher Takt wie die Hauptlesung.
   const [kampfStand, setKampfStand] = useState<HudKampfStand | null>(null);
@@ -704,10 +713,14 @@ export default function ArenaHudErlebnis({
         if (alt[0] !== l || alt[1] !== r || alt[3] !== ul || alt[4] !== ur) a.seitenRand(l, r, ul, ur);
       }
       setZiele((alt) => (alt && alt.overlay === overlay && alt.leiste === leisteHost && alt.wurzel === wurzel ? alt : { overlay: overlay!, leiste: leisteHost, wurzel }));
-      const sig = JSON.stringify(s);
+      // SPURT (29.12.): die Ergebnistafeln warten den Endstand-Nachlauf des Motors ab, sonst verdecken sie das zuschlagende
+      // Zielgitter und den Sieger-Satz. Reine Anzeige; gebucht wird weiter ueber "oly-arena:ende".
+      const nachlauf = (a as unknown as { endstandNachlaufStatus?: () => { aktiv: boolean } } | undefined)?.endstandNachlaufStatus;
+      const gezeigt = s.done && s.disc === "spurt" && nachlauf?.().aktiv ? { ...s, done: false } : s;
+      const sig = JSON.stringify(gezeigt);
       if (sig !== letzteSignatur.current) {
         letzteSignatur.current = sig;
-        setStand(s);
+        setStand(gezeigt);
       }
       const kampf = s.disc === "tdm" && a?.hudKampf ? a.hudKampf() : null;
       const ksig = JSON.stringify(kampf);
@@ -1218,6 +1231,16 @@ export default function ArenaHudErlebnis({
             </>
           );
         else x.zeile = <>{platz} · {Math.round(s.fortschritt * 100)} % {l.prognose != null ? <>· ~{zeitText(l.prognose)}</> : null}</>;
+      } else if (stand.chassis === "bahn" && s.live?.hatz) {
+        const h = s.live.hatz;
+        x.zeile =
+          h.gitter != null ? (
+            <>gepackt am Gitter {h.gitter} · <b className="t">Platz {h.rang}</b></>
+          ) : h.rang != null ? (
+            <>{h.rang === 1 ? <b className="t">Sieger der Hatz</b> : <>durchgekommen · <b className="t">Platz {h.rang}</b></>} · {anteil}</>
+          ) : (
+            <>im Rennen · Welle {h.welle} von {h.wellen} · {anteil}</>
+          );
       } else if (stand.chassis === "bahn") {
         x.zeile = s.live?.zeit != null ? <><b className="t">{zeitText(s.live.zeit)}</b> · {anteil}</> : <>{Math.round(s.fortschritt * 100)} % der Strecke · {anteil}</>;
       } else {
@@ -1587,9 +1610,12 @@ export default function ArenaHudErlebnis({
           const pb = spieler.find((x) => x.seite === 1 && x.brett === d.brett);
           const sieg = d.status === "fertig" && d.punkte != null ? (d.punkte > 0.5 ? "h" : d.punkte < 0.5 ? "g" : "") : "";
           const kl = d.status === "offen" ? "offen" : d.pause ? "pause" : d.status === "live" || d.dran ? "live" : sieg;
+          // FECHTEN AUF DER PLANKE (29.12.): ohne Sturz steht jedes Gefecht 0 : 0 Durchgaenge, gezaehlt wird dann, wer weiter vorn steht.
+          const plankeVorn = d.status === "live" && d.einheit === "Durchg." && d.stand && d.stand[0] === d.stand[1] && d.punkte != null && d.punkte !== 0.5
+            ? ` · ${d.punkte > 0.5 ? (heim?.shortCode ?? "Heim") : (gast?.shortCode ?? "Gast")} vorn` : "";
           return (
             <div key={d.brett} className={`pip ${kl}`} title={[`${d.a.join(" & ")} gegen ${d.b.join(" & ")}`, d.einheit && d.stand ? `${d.einheit}-Punkte (die Bühne zeigt die gehobenen kg der Größe)` : null].filter(Boolean).join(" · ")}>
-              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? d.label : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
+              <small>{d.pause ? `${d.wort ?? "Duell"} ${i + 1} · Pause` : d.status === "live" ? (d.label ? (d.wort && !d.dran ? `${d.label}${plankeVorn}` : `${d.label} · läuft`) : "läuft") : d.status === "offen" ? (d.label ?? `${d.wort ?? "Duell"} ${i + 1}`) : sieg === "h" ? `${heim?.shortCode ?? "Heim"} gewinnt` : sieg === "g" ? `${gast?.shortCode ?? "Gast"} gewinnt` : "remis"}</small>
               <Por src={pa?.portrait ?? null} name={pa?.n ?? d.a[0]} />
               <span className="n">{vorname(d.a.join(" & "))}</span>
               <span className="st t">{d.status === "offen" ? "– : –" : d.stand ? duellStandText(d, " : ") : d.punkte != null ? (d.punkte > 0.5 ? "vorn" : d.punkte < 0.5 ? "hinten" : "gleich") : "–"}</span>

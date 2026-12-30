@@ -17,7 +17,7 @@ import { baueMotorKontext } from "../../lib/battle/arena-node-motor.mjs";
 
 /**
  * @param {string} mockupVerzeichnis  Ordner mit battle-mode.rezepte.js und battle-mode.engine.js
- * @param {{ enginePfad?: string, bahnFlags?: Record<string, unknown> }} [opt]
+ * @param {{ enginePfad?: string, bahnFlags?: Record<string, unknown>, kader?: { heim: unknown, gast: unknown, aufstellung?: unknown, formatByDisciplineId?: unknown } }} [opt]
  */
 export async function oeffneNodeSeite(mockupVerzeichnis, opt = {}) {
   const kontext = baueMotorKontext();
@@ -31,7 +31,7 @@ export async function oeffneNodeSeite(mockupVerzeichnis, opt = {}) {
   // KADER (30.11., Spurt-Mischung ohne Browser): `opt.kader = { heim, gast }` haengt den echten Kader VOR dem Laden ein (wie `haengeEchtenKaderEin`);
   // erst damit waehlt der Motor das Spurt-Format per Saat-Hash.
   if (opt.kader) {
-    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: opt.kader.heim, gast: opt.kader.gast, formatByDisciplineId: opt.kader.formatByDisciplineId });
+    kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: opt.kader.heim, gast: opt.kader.gast, aufstellung: opt.kader.aufstellung, formatByDisciplineId: opt.kader.formatByDisciplineId });
     vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
   }
   new vm.Script(readFileSync(path.join(mockupVerzeichnis, "battle-mode.rezepte.js"), "utf8")).runInContext(kontext.fenster);
