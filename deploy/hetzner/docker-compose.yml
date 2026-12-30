@@ -246,6 +246,8 @@ services:
       # neues Spiel ab Saison 1, laufender Spielstand ab dem naechsten Saisonwechsel); "aus" = Rueckweg (neue Saisons nur Standard);
       # "aus-sofort" = Notbremse (ab dem naechsten gewerteten Spieltag Standard; gebuchte Spieltage behalten ihr Format).
       OLY_FORMAT_VARIANTEN: ${OLY_FORMAT_VARIANTEN:-}
+      # Stillgelegtes Hantel-Duell (Gewichtheben, Chris 30.12.): leer = wird nicht gezogen, ungespielte Spieltage wechseln auf "Die Schicht". "an" = Rueckweg.
+      OLY_GEWICHTHEBEN_HANTEL: ${OLY_GEWICHTHEBEN_HANTEL:-}
       # Zeitfahren-Streckentyp (14.12., docs/design/zeitfahren-streckentypen-14-12.md): leer = Flach/Bergig/Kopfstein/Dirt werden je Spiel gezogen,
       # "alt" = Rueckweg (neue Saisons nur die Klassik-Strecke), "aus-sofort" = Notbremse (auch schon gezogene Spiele zeigen die Klassik-Strecke).
       OLY_ZEITFAHREN_TYP: ${OLY_ZEITFAHREN_TYP:-}
@@ -994,6 +996,8 @@ services:
       OLY_VERLETZUNG_SCHADEN: ${OLY_VERLETZUNG_SCHADEN:-}
       # praegung (lib/resolve/praegung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_PRAEGUNG: ${OLY_PRAEGUNG:-}
+      # kampfart-nachtrag (lib/resolve/kampfart-nachtrag.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_KAMPFART_NACHTRAG: ${OLY_KAMPFART_NACHTRAG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

@@ -364,6 +364,7 @@
     lwNeuesSpiel(); // LAUFWEG-MODUL: Zustand/Zaehler je Spiel neu (WeakMap-Generation)
     tfNeuesSpiel(); // TEAMFOUL-/BONUS-MODUL
     hkVmNeu(); // 34-06: Verletzungs-Moment je Spiel neu
+    fbVmNeu(); // 33-06
     bkFxNeuesSpiel(); // EFFEKT-/TON-MODUL
     bbNeuesSpiel(); // BASKETBALL-REGEL "DEFENSE" (28.11.) und Defense-Zaehler (Stufe 0)
     hkNeuesSpiel(); // HOCKEY-ROLLEN (28.11.): Regel dieses Spiels, Zaehler und Rollen (WeakMaps)
@@ -594,6 +595,7 @@
       // FOOTBALL-GOAL-LINE-STAND (30.11.): die fuenf Kanaele des Budget-Rezepts auf denselben Attributen, WeakMap.
       if(gfBau)GF_SKILL.set(spielerNeu,gfSkillVon(attr));
       hkVmSpieler(spielerNeu,p,R2); // 34-06
+      fbVmSpieler(spielerNeu,p,R2); // 33-06
       return spielerNeu;
     };
     FSTEAM=[mine.map((p,i)=>bauSpieler(p,0,i)), gegner.map((o,i)=>bauSpieler(o,1,i))];

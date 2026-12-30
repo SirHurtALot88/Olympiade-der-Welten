@@ -276,6 +276,7 @@
     return {s,e,phase,traeger,greifer,kontakt};
   }
   function fbIsoPose(u){
+    const vm=fbVmPose(u); if(vm!==undefined&&(!fbRgSzene()||fbVmRaus(u)))return vm;   // 33-06
     if(fbRgSzene())return fbRgPose(u);
     const P=fbDsPose(u);
     if(P)return P.pose==="tod"?{sturz:true,kipp:Math.min(1,(P.seit||0)/0.35)}:{angriff:P.weg&&P.zu?{x:2*u.x-P.zu.x, y:2*u.y-P.zu.y}:P.zu};
@@ -289,6 +290,8 @@
   // Vor dem Snap steht jede Reihe sichtbar auf ihrer Seite: wer naeher als 2 Yards an der Anspiellinie steht, wird so weit abgesetzt.
   function fbIsoStellung(u){
     if(fbRgSzene())return fbRgStellung(u);
+    if(fbVmSzene())return fbVmStellung(u);   // 33-06
+    if(fbVmRaus(u))return null;
     if(fbDsLaeuft()){ const r=fbDsRingOrt(u); if(r)return r; }
     const s=fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(!s||s.stufe!=="formation")return null;
@@ -300,7 +303,7 @@
   // Ball: Bodenpunkt, Hoehe und Traeger aus demselben Zug, den die alte Ansicht zeichnet
   function fbIsoBallLage(){
     if(fbRgSzene())return fbRgBall();
-    if(!fsBall.sichtbar)return null;
+    if(!fsBall.sichtbar||fbVmSzene())return null;
     // Steht die Uhr fuer einen Streit, hat der Schiri den Ball (gezeichnet in seiner Hand, s. fbDsMarken): keiner rauft mit Ball.
     if(fbDsBild())return null;
     const l=fbIsoLage(), s=l.s, k=fsLive&&fsLive.phase==="kickoff"?fsLive.kickoff:null;
@@ -369,6 +372,7 @@
   }
   function fbIsoMarken(kr,punkte){
     ctx.save();
+    if(fbVmSzene()&&!fbRgSzene()){ fbVmSchild(kr,punkte); ctx.restore(); return; }   // 33-06
     const Z=fbRgSzene(), s=Z?Z.s:fsLive&&fsLive.phase==="snap"?fsLive.snap:null;
     if(Z&&!fbIsoLinien.get(s))fbIsoLinien.set(s,{los:s.losX,fd:Z.fb.toGo<Z.fb.spot?fkLosX(Z.fb.side,Z.fb.spot-Z.fb.toGo):null});
     const linie=s?fbIsoLinien.get(s):null, belegt=[];
@@ -376,7 +380,7 @@
       fbIsoSchildAn(kr,linie.los,"ANSPIELLINIE","#5aa4ff",belegt,punkte);
       if(linie.fd!=null)fbIsoSchildAn(kr,linie.fd,"NEUER 1. VERSUCH","#ffd23a",belegt,punkte);
     }
-    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); return; }
+    if(Z){ ctx.restore(); fbRgMarken(kr,punkte,belegt); fbVmSchild(kr,punkte); return; }
     const l=fbIsoLage();
     if(l.kontakt&&!fbDsBild()){
       const a=punkte.find(q=>q.u===l.traeger), b=punkte.find(q=>q.u===l.greifer);
@@ -390,10 +394,12 @@
     if(!fbDsBild()&&l.e&&l.e.typ==="incomplete"&&l.phase>=1){ const p=kernPunkt(kr,fsBall.x,H/2); fbIsoWort(p[0],p[1]-26,"UNVOLLSTÄNDIG","#ffe2b8"); }
     ctx.restore();
     fbDsMarken(kr,punkte);
+    fbVmSchild(kr,punkte);
   }
 
   // ---- Kamera: alle zwoelf und der Ball im Bild; nach einem Touchdown kurz nah beim Laeufer -----------------------------------
   function fbIsoPassen(){
+    const vmF=!fbRgSzene()&&fbVmFokus(); if(vmF)return vmF;   // 33-06
     const streit=fbDsFokus(); if(streit)return streit.teil.map(u=>[u.x,u.y]);
     const regie=fbRgPassen(); if(regie)return regie;
     const td=floats.find(f=>f.txt==="TOUCHDOWN!"&&f.life>0.7&&f._spieler!=null), held=td?fbIsoMann(td._spieler):null;
@@ -409,10 +415,10 @@
     mass:()=>({mx:1/fbIsoYardPx(), my:53.3/(H-100)}),
     passen:fbIsoPassen,
     hintergrund:fbIsoHintergrund, boden:fbIsoBoden, dinge:fbIsoDinge, ball:fbIsoBall, pose:fbIsoPose, stellung:fbIsoStellung, marken:fbIsoMarken,
-    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbDsZoom(), blickFest:fbRgBlick,
-    get laufGezeigt(){ return !!fbRgSzene(); }, blass:fbDsBlass, platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
-    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr(),
+    figur:fbDsFigur, zoom:()=>fbRgSzene()?fbRgZoom():fbVmSzene()?2.1:fbDsZoom(), blickFest:fbRgBlick,
+    get laufGezeigt(){ return !!fbRgSzene(); }, blass:(u)=>fbVmBlass(u)||fbDsBlass(u), platz:fbDsPlatz, bleibt:fbDsBleibtStehen, paarAbstand:fbDsPaarAbstand, tempo:fbDsTempo,
+    uhr:()=>fsT+fbDsHaltSekunden()+fbRgUhr()+fbVmUhr(),
     // Beim Streit rueckt das Paar ins untere Drittel, damit oben Tafel und Sprueche Platz haben.
-    get rand(){ const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
+    get rand(){ if(fbVmSzene()&&!fbRgSzene())return {seite:70, oben:Math.round(H*0.22), unten:110}; const f=fbDsFokus(); return f&&!f.weg?{seite:70, oben:Math.round(H*(f.duell?0.58:0.3)), unten:44}:null; }
   });
   // </hash-aus>

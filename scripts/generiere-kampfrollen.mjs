@@ -36,6 +36,12 @@ export function ladeKampfrollen() {
     if (typeof e.sicher !== "boolean") throw new Error(`kampfrollen.json: "${name}" braucht sicher: true oder false.`);
     tagsPruefen(name, e, daten);
   }
+  // NACHTRAG (30.12.): dieselben Felder; wirkt im Motor nur unter dem Stempel kampfartNachtrag bzw. in neuen Spielen.
+  for (const [name, e] of Object.entries(daten.nachtrag || {})) {
+    if (daten.figuren[name]) throw new Error(`kampfrollen.json: "${name}" steht in "figuren" und in "nachtrag".`);
+    if (!rollen.has(e.rolle) || !waffen.has(e.waffe) || typeof e.sicher !== "boolean") throw new Error(`kampfrollen.json: Nachtrag "${name}" ist unvollstaendig oder hat unbekannte Rolle/Waffe.`);
+    tagsPruefen(name, e, daten);
+  }
   return daten;
 }
 
@@ -116,6 +122,12 @@ export function blockBauen(daten = ladeKampfrollen()) {
     .filter((n) => daten.figuren[n].ruestung !== undefined)
     .sort((a, b) => a.localeCompare(b, "en"))
     .map((n) => `    ${JSON.stringify(n)}:${stufe[daten.figuren[n].ruestung]}`);
+  // NACHTRAG: je Figur [Rolle, Waffe, Ruestungsstufe, Element oder null], vier Figuren je Zeile (Modulgroesse).
+  const nachtrag = Object.keys(daten.nachtrag || {})
+    .sort((a, b) => a.localeCompare(b, "en"))
+    .map((n) => { const e = daten.nachtrag[n]; return `${JSON.stringify(n)}:${JSON.stringify([e.rolle, e.waffe, stufe[e.ruestung] ?? 0, e.element ?? null])}`; });
+  const nachtragZeilen = [];
+  for (let i = 0; i < nachtrag.length; i += 4) nachtragZeilen.push(`    ${nachtrag.slice(i, i + 4).join(",")}`);
   return [
     MARKER_AUF,
     "  // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).",
@@ -127,6 +139,8 @@ export function blockBauen(daten = ladeKampfrollen()) {
     "  // <hash-aus> ELEMENT JE ZAUBERER (nur Anzeige: Geschoss und Einschlag im TDM, 82-02), erzeugt aus data/generated/kampfrollen.json",
     `  const KAMPFELEMENT={\n${elemente.join(",\n")}\n  };`,
     "  // </hash-aus>",
+    "  // NACHTRAG (30.12.): nachgetragene Figuren, gemischt nur unter dem Stempel kampfartNachtrag (Aufruf unter dem Block).",
+    `  const KAMPFNACHTRAG={\n${nachtragZeilen.join(",\n")}\n  };`,
     MARKER_ZU,
   ].join("\n");
 }

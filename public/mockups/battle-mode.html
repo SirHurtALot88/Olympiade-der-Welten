@@ -564,6 +564,16 @@
      seiner vier Chassis-Tabellen. Die Reihenfolge dieser zwei Zeilen ist die ganze
      "Bauanleitung" — kein Bundler, kein Modulsystem. Fehlt die erste Datei, faellt der
      Motor je Disziplin auf sein Inline-Rezept zurueck (s. rezeptAus() dort). -->
+<!-- NUR DIE NEUEN FASSUNGEN (30.12.): wer die Seite direkt oeffnet, sieht die Formate eines neuen Spiels. Die App bindet diese Zeilen
+     nicht ein (der Host reicht den Kader-Umschlag selbst herein). Sonden und Messskripte (automatisierter Browser) bleiben auf dem
+     Motor-Grundstand, damit ihre Zahlen vergleichbar bleiben; Aufnahmen per Skript haengen ?neu=1 an die Adresse. -->
+<script>
+  if (!window.__olyArenaKader && (!navigator.webdriver || /[?&]neu=1\b/.test(location.search))) {
+    window.__olyArenaKader = {
+      formatByDisciplineId: { takeshiKurs: "weit", takeshiPool: "pool", gewichthebenFormat: "schicht", staffelStrecke: "gelaende" },
+    };
+  }
+</script>
 <script src="battle-mode.figuren.js"></script>
 <script src="battle-mode.kulissen.js"></script>
 <script src="battle-mode.rezepte.js"></script>
