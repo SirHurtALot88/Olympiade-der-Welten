@@ -101,6 +101,15 @@
         NERVEN:   {charisma:35,will:35,determination:20,health:10},
         ANSAGE:   {charisma:53,power:8,will:13,dexterity:9,health:10,speed:7},
         ERHOLUNG: {stamina:40,health:35,will:25}
+      },
+      // MATRIX-STAND speed-tdm (30.12., Chris „Tausch mit Gewichtheben, 6 %“): Speed hat hier kein Matrixgewicht mehr,
+      // Power 28 -> 34. Speeds Anteil in TECHNIK und ANSAGE uebernimmt Power (explosive Kraft); sonst wie `rezept`.
+      rezeptSpeedTdm:{
+        LAST:     {power:60,health:25,determination:15},
+        TECHNIK:  {dexterity:45,determination:20,power:75},
+        NERVEN:   {charisma:35,will:35,determination:20,health:10},
+        ANSAGE:   {charisma:53,power:15,will:13,dexterity:9,health:10},
+        ERHOLUNG: {stamina:40,health:35,will:25}
       }
     },
 

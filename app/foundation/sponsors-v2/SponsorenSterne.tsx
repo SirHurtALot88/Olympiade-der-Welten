@@ -1029,9 +1029,9 @@ function VertragAnsicht({ u, karte, art, setArt }: { u: SterneUebersicht; karte:
             </table>
             <p className="st-hinweis">
               {u.sponsorTypen
-                ? "Sicher zahlt alles fest (untere Ligahälfte: Förderer mit kleinem Entwicklungsziel). Der Werbepartner zahlt nach deinen drei besten Werbegesichtern. Der Zielsponsor zahlt weniger fest und dafür einen Bonus für sein Ziel. Die Sterne ändern das Geld nur wenig."
+                ? `Sicher zahlt alles fest (untere Ligahälfte: Förderer mit kleinem Entwicklungsziel). Der Werbepartner zahlt nach deinen drei besten Werbegesichtern. Der Zielsponsor zahlt weniger fest und dafür einen Bonus für sein Ziel. ${u.sterneZaehlenMehr ? "Mehr Sterne bringen deutlich mehr Geld." : "Die Sterne ändern das Geld nur wenig."}`
                 : u.sponsorMix
-                ? "Vom Sponsorengeld sind rund 60 % Sockel für alle Klubs deiner Liga, rund 30 % hängen am Marketing-Wert (Beliebtheit) und rund 10 % am Sponsorziel. Sicher bindet weniger ans Ziel, Risiko mehr. Mehr Sterne: schwereres Ziel und etwas mehr Geld."
+                ? `Vom Sponsorengeld sind rund 60 % Sockel für alle Klubs deiner Liga, rund 30 % hängen am Marketing-Wert (Beliebtheit) und rund 10 % am Sponsorziel. Sicher bindet weniger ans Ziel, Risiko mehr. Mehr Sterne: schwereres Ziel und ${u.sterneZaehlenMehr ? "deutlich" : "etwas"} mehr Geld.`
                 : u.vertragsformen
                 ? "Mehr Sterne: mehr Geld und ein schwereres Ziel. Sicher, Ausgewogen oder Risiko sagt, wie viel davon fest ist. Die Bonus-Zeile zeigt „Ausgewogen“."
                 : u.ohneRang

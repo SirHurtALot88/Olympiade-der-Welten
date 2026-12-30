@@ -108,6 +108,7 @@ import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { leseUnterzustand, useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 import { leseMarktReiterWunsch, vergissMarktReiterWunsch } from "@/lib/foundation/markt-ansicht-wunsch";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type { TransfermarktModernProps } from "./tm-typen";
 
@@ -1056,7 +1057,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                 const it = z.item;
                 const wert = z.sicht.disziplinen[disziplin];
                 const w = wirkungJeZeile.get(it.playerId)!;
-                const wege = bauWege(z.sicht, disziplin);
+                const wege = bauWege(z.sicht, disziplin, matrixStandFuer(tischStand));
                 const teamZelle = teamAnzeige(it);
                 const vertrag = vertragAnzeige(it);
                 const forderung = forderungAnzeige(it);

@@ -46,6 +46,7 @@ import { zinsJeSpieltag } from "@/lib/finance/zinsen";
 import { zinsSaetzeFuer } from "@/lib/finance/zinsen-stand";
 import { TV_AUFSCHLAG, tvAufschlagAktivFuer } from "@/lib/resolve/tv-aufschlag";
 import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { sponsorSternGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { EINNAHMEN_FANS, einnahmenFansAktivFuer, fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
 
 function geldRestGilt(gameState: GameState): boolean {
@@ -328,6 +329,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     const summe = anteilSumme(l);
     // `sponsorMix`: innerhalb der Liga Sockel fuer alle plus ein Teil nach Marketing-Wert (Beliebtheit 0..100); die Summe der Liga bleibt.
     const mix = sponsorMixAktivFuer(gameState);
+    const sternGewicht = sponsorSternGewichtFuer(gameState);
     const werbeMittel = ids[l].reduce((s, id) => s + marke[id]!.beliebtheit, 0) / Math.max(1, ids[l].length);
     const mixGewicht = (id: string) => 1 - SPONSOR_MIX.marketingAnteil + SPONSOR_MIX.marketingAnteil * (werbeMittel > 0 ? marke[id]!.beliebtheit / werbeMittel : 1);
     const mixSumme = ids[l].reduce((s, id) => s + mixGewicht(id), 0);
@@ -341,7 +343,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     // `sponsorMix` staucht den Sternunterschied; die Sponsorsumme der Liga soll dabei dieselbe bleiben wie ohne die Regel (sonst wanderte der Unterschied in das
     // TV-Geld, das nach Platz verteilt wird). Darum wird mit den Sternen der tatsaechlichen Vertraege gegengerechnet.
     if (mittlere && mix && !sponsorTypenAktivFuer(gameState)) {
-      const summeMit = (gestaucht: boolean) => ids[l].reduce((s, id) => s + anteilForm(id) * vertragsformSternfaktor(posten[id]!.sterne ?? mittlere[id]!.sterne, gestaucht), 0);
+      const summeMit = (gestaucht: boolean) => ids[l].reduce((s, id) => s + anteilForm(id) * vertragsformSternfaktor(posten[id]!.sterne ?? mittlere[id]!.sterne, gestaucht, sternGewicht), 0);
       gewichtet *= summeMit(true) / Math.max(1e-9, summeMit(false));
     }
     if (mittlere) bonusPlanJeLiga[l] = runde1(boniPlan);
@@ -353,7 +355,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
         const basis = gewichtet > 0 ? (pool * anteilForm(id)) / gewichtet : pool / Math.max(1, ids[l].length);
         // Laufender Vertrag ohne Unterschrift in dieser Saison: seine Sterne und Form (so rechnet der Stichtag), sonst das mittlere Angebot.
         const laufend = p.laufendeForm;
-        const zahlen = vertragsformZahlen(basis, laufend?.sterne ?? mittlere[id]!.sterne, laufend?.form ?? "ausgewogen", mix, laufend?.typWerte);
+        const zahlen = vertragsformZahlen(basis, laufend?.sterne ?? mittlere[id]!.sterne, laufend?.form ?? "ausgewogen", mix, laufend?.typWerte, sternGewicht);
         const bonus = SPONSOR_VERTRAGSFORM.planQuote * (laufend ? runde1(zahlen.bonusMax) : zahlen.bonusMax);
         eigenJeTeam[id] = runde1(p.eigenVorstand);
         grundJeTeam[id] = runde1(basis);

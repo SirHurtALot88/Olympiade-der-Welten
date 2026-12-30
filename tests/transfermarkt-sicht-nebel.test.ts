@@ -161,13 +161,13 @@ describe("Scouting-Nebel des Transfermarkts: feste Stufen (18.11.)", () => {
 
   it("Wege zum Erfolg: Attribut-Noten auch ungescoutet sichtbar (Chris 19.11.), nie eine Zahl", () => {
     const fremd = baueSpielerSicht(eintrag({ playerId: "p", name: "Fina" }));
-    const wege = bauWege(fremd, "hockey");
+    const wege = bauWege(fremd, "hockey", "alt");
     expect(wege.zeilen.length).toBeGreaterThan(0);
     const mitNote = Object.values(fremd.attribute).filter((a) => a.anzeige != null);
     expect(mitNote.every((a) => !/\d/.test(a.anzeige!))).toBe(true);
     const voll = baueSpielerSicht(eintrag({ playerId: "p", name: "Fina", scoutingLevel: 5 }));
     expect(Object.values(voll.attribute).every((a) => a.aufgedeckt)).toBe(true);
-    expect(["primaer", "neben", "kein"]).toContain(bauWege(voll, "hockey").urteil.art);
+    expect(["primaer", "neben", "kein"]).toContain(bauWege(voll, "hockey", "alt").urteil.art);
   });
 
   it("Erwartete PP: grob auf halbe Punkte unter dem Nebel, exakt erst gescoutet", () => {

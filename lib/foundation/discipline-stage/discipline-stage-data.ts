@@ -4,6 +4,7 @@ import { clamp } from "@/lib/foundation/foundation-number-utils";
 import { distributePerPlayerFormShares, seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { buildLeagueDisciplineRatingsWithAttributeOverrides } from "@/lib/player-formulas/discipline-rating-engine";
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /**
  * EIN UNBESCHRIEBENES FORM-FELD IST KEINE SCHLECHTE FORM.
@@ -132,7 +133,7 @@ export function buildDisciplineStageModel(
     if (!backfillTried) {
       backfillTried = true;
       try {
-        backfillMap = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players ?? []);
+        backfillMap = buildLeagueDisciplineRatingsWithAttributeOverrides(gameState.players ?? [], matrixStandFuer(gameState));
       } catch {
         backfillMap = null;
       }

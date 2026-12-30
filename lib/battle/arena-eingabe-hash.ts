@@ -27,9 +27,12 @@ import { ispyGemeinsamAktivFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { fechtenPlankeAktivFuer } from "@/lib/resolve/fechten-planke";
 import { kampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
 import { spurtTackleNaeheUmschlag } from "@/lib/resolve/spurt-tackle-naehe";
+import { spurtDraengelnUmschlag } from "@/lib/resolve/spurt-draengeln";
 import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
+import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
+import { eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
 import { schiriAktivFuer } from "@/lib/resolve/schiri-regel";
@@ -171,7 +174,9 @@ export function berechneArenaEingabeHash(input: {
       input.matchdayId,
       [input.disciplineId],
     );
-    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie } : { seed, heim, gast, aufstellung }));
+    // ZURUFE (30.12., lib/resolve/eingriffe-zurufe.ts): ohne Ruf ein leeres Objekt, der Teil bleibt Zeichen fuer Zeichen der alte.
+    const zurufe = zurufeUmschlag(input.gameState, input.disciplineId, input.matchdayId, fixture.homeTeamId, fixture.awayTeamId);
+    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie, ...zurufe } : { seed, heim, gast, aufstellung, ...zurufe }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
 
@@ -198,6 +203,7 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "spurt" ? spurtFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // SPURT TACKLE NUR BEI NAEHE (23.12., lib/resolve/spurt-tackle-naehe.ts): nur unter "neu" -- ein Vorlauf mit der alten Reichweite behaelt seinen Hash.
       ...(input.disciplineId === "spurt" ? spurtTackleNaeheUmschlag(input.gameState, input.matchdayId) : {}),
+      ...(input.disciplineId === "spurt" ? spurtDraengelnUmschlag(input.gameState, input.matchdayId) : {}),
       // BASKETBALL-DREIER (29.11.): nur im Dreier-Shootout -- ein Standard-Vorlauf behaelt seinen Hash.
       ...(input.disciplineId === "basketball" ? basketballFormatUmschlag(input.gameState, input.matchdayId) : {}),
       // FOOTBALL-GOAL-LINE-STAND (30.11.): nur im Goal-Line-Stand -- ein Standard-Vorlauf behaelt seinen Hash.
@@ -269,6 +275,8 @@ export function berechneArenaEingabeHash(input: {
       ...sozialBausteinUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       // CHARAKTER UND ANWEISUNGEN (23.12., lib/resolve/charakter-anweisungen.ts): nur TDM und Zeitfahren, nur die neue Regel -- Anweisungen und Charakterwerte aendern das Ergebnis.
       ...(input.disciplineId === "tdm" || input.disciplineId === "time-trial" ? charakterAnweisungenUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
+      // EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): nur angeschlossene Disziplinen neuer Spiele; sonst bleibt der Hash.
+      ...eingriffeUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.

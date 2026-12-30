@@ -77,15 +77,15 @@ function attr(p: Player, a: PlayerGeneratorAttributeName): number {
 describe("Regel A: Ziel-Disziplin + Weg aus der Matrix", () => {
   it("Primaerweg: schwerstes Attribut 60 %, dann 25 % und 15 %; Nebenweg tauscht den 60-%-Platz", () => {
     for (const d of officialDisciplineWeightOrder) {
-      const top = schwersteMatrixAttribute(d, 3);
+      const top = schwersteMatrixAttribute(d, "alt", 3);
       expect(top.length).toBe(3);
-      const primaer = trainingsProfilFuerZiel({ disziplinId: d, weg: 0 });
+      const primaer = trainingsProfilFuerZiel({ disziplinId: d, weg: 0 }, "alt");
       expect(primaer.map((e) => e.attribute)).toEqual(top.map((e) => e.attribute));
       expect(primaer.map((e) => e.anteil)).toEqual([0.6, 0.25, 0.15]);
-      const neben = trainingsProfilFuerZiel({ disziplinId: d, weg: 1 });
+      const neben = trainingsProfilFuerZiel({ disziplinId: d, weg: 1 }, "alt");
       expect(neben[0]!.attribute).toBe(top[1]!.attribute);
       expect(neben[1]!.attribute).toBe(top[0]!.attribute);
-      expect(wegeFuerDisziplin(d).map((w) => w.art)).toEqual(["primaer", "neben", "neben"]);
+      expect(wegeFuerDisziplin(d, "alt").map((w) => w.art)).toEqual(["primaer", "neben", "neben"]);
     }
   });
 
@@ -125,7 +125,7 @@ describe("Je-Spieltag-Buchung", () => {
       for (const a of PROGRESSION_ATTRIBUTE_ORDER) expect(zeile!.zuwachs[a] ?? 0).toBeCloseTo(vorschau.zuwachs[a] ?? 0, 6);
     }
     // Schwerpunkt ist das 60-%-Attribut (wenn es nicht an der Decke steht)
-    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 })[0]!.attribute;
+    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 }, "alt")[0]!.attribute;
     const groesster = Object.entries(zeile!.zuwachs).sort((a, b) => b[1]! - a[1]!)[0]![0];
     expect(groesster).toBe(haupt);
     // Trainingslast weiter je Spieltag
@@ -367,7 +367,7 @@ describe("Fokuswechsel wirkt ab dem naechsten Spieltag", () => {
       ["gewichtheben", 0],
       ["speed-schach", 1],
     ]);
-    const neuHaupt = trainingsProfilFuerZiel({ disziplinId: "speed-schach", weg: 1 })[0]!.attribute;
+    const neuHaupt = trainingsProfilFuerZiel({ disziplinId: "speed-schach", weg: 1 }, "alt")[0]!.attribute;
     const groesster = Object.entries(zeilen[1]!.zuwachs).sort((a, b) => b[1]! - a[1]!)[0]![0];
     expect(groesster).toBe(neuHaupt);
   });
@@ -527,7 +527,7 @@ describe("Transparenz des Spieltagszuwachses (gezeigt = gebucht)", () => {
 
   it("ein Attribut am Maximum 99 bringt keinen Zuwachs: der Anteil geht als Verlust in die Anzeige", () => {
     const gs0 = setzeTrainingsZiel(BASIS, SPIELER_ID, { disziplinId: "gewichtheben", weg: 0 });
-    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 })[0]!.attribute;
+    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 }, "alt")[0]!.attribute;
     const voll = {
       ...gs0,
       players: gs0.players.map((p) =>

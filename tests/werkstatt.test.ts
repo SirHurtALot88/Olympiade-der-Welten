@@ -175,7 +175,7 @@ describe("Spieler-Werkstatt", () => {
     const werte = ladeWerkstatt().eintraege[0]!.vorschlag;
     const bestand = werkstattBestand();
     const roh = { ...bestand[0]!, id: "probe-neu", name: "Probe", className: klasseAusWerten(werte), traitsPositive: werte.traitsPositive, traitsNegative: werte.traitsNegative, attributeSheetStats: { ...bestand[0]!.attributeSheetStats!, ...werte.attributes } };
-    const eignung = buildLeagueDisciplineRatingsWithAttributeOverrides([...bestand, roh]).get(roh.id)!;
+    const eignung = buildLeagueDisciplineRatingsWithAttributeOverrides([...bestand, roh], "alt").get(roh.id)!;
     const neu = materializeCalculatedEconomyForPlayers([...bestand, { ...roh, disciplineRatings: eignung }]).at(-1)!;
     const gerechnet = rechneVorschlag(werte);
     expect(gerechnet.marktwert).toBe(neu.marketValue);

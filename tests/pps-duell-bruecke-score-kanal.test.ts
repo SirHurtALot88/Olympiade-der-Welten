@@ -36,7 +36,7 @@ function neutraleSeite(disciplineId: string, attribute: Record<string, number>[]
   const disciplineScores = attribute.map((attrs, i) => ({
     playerId: `p${i}`,
     disciplineId,
-    score: calculateRawDisciplineScore(attrs as never, disciplineId as OfficialDisciplineWeightId) ?? 0,
+    score: calculateRawDisciplineScore(attrs as never, disciplineId as OfficialDisciplineWeightId, "alt") ?? 0,
   }));
   const entries = attribute.map((_, i) => ({
     disciplineId, disciplineSide: "d1" as const, slotIndex: i, playerId: `p${i}`, activePlayerId: `p${i}`,
@@ -58,7 +58,7 @@ describe("PPS-Duell-Bruecke: der konsumierte Score-Kanal reicht Matrixgewichte u
   it.each(["spurt", "fechten", "battlefield", "tdm", "football", "i-spy", "mini-dm"] as const)(
     "%s: eine Attribut-Anhebung wirkt EXAKT proportional zum Matrixgewicht (bzw. Override)",
     (disziplinId) => {
-      const profil = resolveDisciplineWeightProfile(disziplinId);
+      const profil = resolveDisciplineWeightProfile(disziplinId, "alt");
       const matrixSumme = Object.values(profil).reduce((s, w) => s + Math.max(0, w ?? 0), 0);
       if (matrixSumme <= 0) return; // Disziplin ganz ohne Gewichte -- nichts zu pruefen.
 
@@ -101,7 +101,7 @@ describe("PPS-Duell-Bruecke: der konsumierte Score-Kanal reicht Matrixgewichte u
       // Regressions-Waechter -- derselbe Plausibilitaetstest laeuft auch LIVE in
       // scripts/miss-pps-duell-bruecke-abnahme.ts und bricht dort die Messung ab, statt still
       // falsch zu messen.
-      const profil = resolveDisciplineWeightProfile(disziplinId);
+      const profil = resolveDisciplineWeightProfile(disziplinId, "alt");
       const matrixSumme = Object.values(profil).reduce((s, w) => s + Math.max(0, w ?? 0), 0);
       if (matrixSumme <= 0) return;
 
@@ -113,14 +113,14 @@ describe("PPS-Duell-Bruecke: der konsumierte Score-Kanal reicht Matrixgewichte u
       const zielIndex = 20;
       const alleRaw = liga.map((attrs, i) => ({
         playerId: `p${i}`,
-        score: calculateRawDisciplineScore(attrs as never, disziplinId as OfficialDisciplineWeightId),
+        score: calculateRawDisciplineScore(attrs as never, disziplinId as OfficialDisciplineWeightId, "alt"),
       }));
 
       const deltaFuer = (attr: string) => {
         const basisAttrs = liga[zielIndex]!;
-        const basisRoh = calculateRawDisciplineScore(basisAttrs as never, disziplinId as OfficialDisciplineWeightId)!;
+        const basisRoh = calculateRawDisciplineScore(basisAttrs as never, disziplinId as OfficialDisciplineWeightId, "alt")!;
         const angehoben = { ...basisAttrs, [attr]: Math.min(99, (basisAttrs as Record<string, number>)[attr]! + 15) };
-        const liftRoh = calculateRawDisciplineScore(angehoben as never, disziplinId as OfficialDisciplineWeightId)!;
+        const liftRoh = calculateRawDisciplineScore(angehoben as never, disziplinId as OfficialDisciplineWeightId, "alt")!;
         const rangVon = (roh: number) => {
           const rawMit = alleRaw.map((e, i) => (i === zielIndex ? { ...e, score: roh } : e));
           return buildCompetitionRanks(rawMit).get(`p${zielIndex}`)!;

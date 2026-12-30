@@ -16,10 +16,10 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { INJURY_PERFORMANCE_MULTIPLIER } from "@/lib/fatigue/fatigue-calibration";
-import { officialDisciplineWeightMatrix } from "@/lib/player-generator/official-discipline-weights";
 import { DISZIPLIN_FARBE, FARBE_LABEL, DISZIPLIN_LABEL } from "@/lib/ausruestung/ausruestung-katalog";
 import { ausruestungRegelFuer, naechsterOffenerSpieltag, AUSRUESTUNG_DECKEL_VORGABE, AUSRUESTUNG_REGLER_VORGABE } from "@/lib/ausruestung/ausruestung-regel";
 import type { AusruestungAttribut, Teil, TeamAusruestung } from "@/lib/ausruestung/ausruestung-typen";
+import { matrixStandFuer, matrixZeile, type MatrixStand } from "@/lib/player-generator/matrix-stand";
 
 export type WirkungsZeile = {
   teilId: string;
@@ -93,9 +93,10 @@ export function wirkungAusTeilen(
   teile: readonly Teil[],
   disziplinId: string,
   regel: { deckel: number; regler: number },
-  verletzt = false,
+  verletzt: boolean,
+  stand: MatrixStand,
 ): AusruestungWirkungErgebnis {
-  const matrix = officialDisciplineWeightMatrix[disziplinId as keyof typeof officialDisciplineWeightMatrix] ?? {};
+  const matrix = matrixZeile(disziplinId, stand) as Partial<Record<AusruestungAttribut, number>>;
   const farbe = DISZIPLIN_FARBE[disziplinId];
   const zeilen: WirkungsZeile[] = [];
   const attributDelta: Partial<Record<AusruestungAttribut, number>> = {};
@@ -215,7 +216,7 @@ export function ausruestungWirkung(
   if (!regel.besitz || regel.wirkung !== "attribute") return WIRKUNG_LEER;
   const teile = getrageneTeileVon(gameState, teamId, playerId, tag);
   if (teile.length === 0) return { ...WIRKUNG_LEER, aktiv: true, deckel: regel.deckel, regler: regel.regler, verletzt: opts.verletzt === true };
-  return wirkungAusTeilen(teile, disziplinId, regel, opts.verletzt === true);
+  return wirkungAusTeilen(teile, disziplinId, regel, opts.verletzt === true, matrixStandFuer(gameState));
 }
 
 /** Hilfsfunktion fuer Typen anderswo: das Team-Feld, falls vorhanden. */

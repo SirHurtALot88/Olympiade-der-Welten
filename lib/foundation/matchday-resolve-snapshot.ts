@@ -1,3 +1,4 @@
+import { zurufeSignatur } from "@/lib/resolve/eingriffe-zurufe";
 import { createHash } from "node:crypto";
 
 import type {
@@ -90,8 +91,11 @@ export function buildMatchdayResolveSignature(gameState: GameState, scope: Match
   }
   const availability = buildAvailabilityPart(gameState, fieldedPlayerIds);
 
+  // ZURUFE (30.12., lib/resolve/eingriffe-zurufe.ts): ein Ruf aendert das Ergebnis wie eine Umstellung; ohne Ruf bleibt die Signatur wie vorher.
+  const zurufe = zurufeSignatur(gameState, scope.matchdayId);
+
   return createHash("sha256")
-    .update(JSON.stringify({ scope, drafts, availability }))
+    .update(JSON.stringify({ scope, drafts, availability, ...(zurufe ? { zurufe } : {}) }))
     .digest("hex");
 }
 
@@ -131,8 +135,18 @@ export function buildMatchdaySideSignature(
     }
   }
 
+  // Zurufe nur der Disziplin(en) dieser Seite: ein Ruf in D2 darf den D1-Stand nicht ungueltig machen.
+  const disziplinen = new Set<string>();
+  for (const draft of collectMatchdayDrafts(gameState, scope)) {
+    for (const entry of draft.entries) {
+      const disciplineId = (entry as { disciplineId?: string }).disciplineId;
+      if (entry.disciplineSide === side && disciplineId) disziplinen.add(disciplineId);
+    }
+  }
+  const zurufe = [...disziplinen].sort().map((disziplin) => zurufeSignatur(gameState, scope.matchdayId, { disziplin })).filter(Boolean).join("/");
+
   return createHash("sha256")
-    .update(JSON.stringify({ scope, side, drafts, availability: buildAvailabilityPart(gameState, fieldedPlayerIds) }))
+    .update(JSON.stringify({ scope, side, drafts, availability: buildAvailabilityPart(gameState, fieldedPlayerIds), ...(zurufe ? { zurufe } : {}) }))
     .digest("hex");
 }
 

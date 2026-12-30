@@ -58,13 +58,13 @@ function modifier(slots: number[], requiredPlayers: number | null) {
     entries: slots.map((slotIndex, index) => ({ playerId: SPIELER[index]!.id, slotIndex })),
     rosterPlayers: SPIELER,
     disciplineScores: SCORES,
-    requiredPlayers,
+    requiredPlayers, matrixStand: "alt",
   });
 }
 
 describe("Hintere Slots behalten ihre Rolle", () => {
   it("die Disziplin hat je Slot eine EIGENE Rolle — sonst prueft der Test nichts", () => {
-    const rollen = resolveSlotRolesForDiscipline(DISZIPLIN, DISZIPLIN, 6) as Array<{ roleId: string } | null>;
+    const rollen = resolveSlotRolesForDiscipline(DISZIPLIN, DISZIPLIN, 6, "alt") as Array<{ roleId: string } | null>;
     expect(rollen).toHaveLength(6);
     const ids = new Set(rollen.map((rolle) => rolle?.roleId));
     expect(ids.size).toBe(6);

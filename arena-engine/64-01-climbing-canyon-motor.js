@@ -892,6 +892,7 @@
     // <hash-aus> Sichtpruefung: neue Kletterwand an/aus (reine Anzeige, s. 65-05)
     climbingIsoQa:(an)=>{ if(an!==undefined){ ciQa=an===null?null:!!an; try{ if(!running)draw(); }catch(e){} } return climbingIsoAktiv(); },
     climbingTiefeQa:(an)=>{ if(an!==undefined){ ciTiefeQa=an===null?null:!!an; ciSt.frei=null; try{ if(!running)draw(); }catch(e){} } return ciTiefeAktiv(); },
+    climbingReliefQa:(an)=>{ if(an!==undefined){ ciReliefQa=an===null?null:!!an; ciSt.bake=null; try{ if(!running)draw(); }catch(e){} } return ciReliefAktiv(); },
     // Lesesonde: wo die Kletterer auf der Iso-Wand gerade gezeichnet werden (Weltpunkte, Fuesse)
     climbingIsoOrte:()=>ciSt.figOrte||[],
     // </hash-aus>

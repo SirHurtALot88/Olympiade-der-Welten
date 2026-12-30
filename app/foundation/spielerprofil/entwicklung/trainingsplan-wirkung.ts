@@ -9,6 +9,7 @@ import { prognostiziereSaisonEntwicklung, type SaisonEntwicklungsPrognose } from
 import { trainingsProfilFuerZiel, wegeFuerDisziplin } from "@/lib/training/spieltag-training";
 import { TRAINING_MODE_ORDER } from "@/lib/training/training-mode-presentation";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type TrainingsPlanWirkung = {
   /** Spieltage, an denen noch trainiert wird. 0 = nichts mehr zu erwarten (Saison vorbei oder durchgehend verletzt). */
@@ -41,14 +42,14 @@ export function baueTrainingsPlanWirkung(input: {
     const z = { disziplinId, weg: disziplinId === ziel.disziplinId ? ziel.weg : 0 } as PlayerTrainingsZiel;
     const prognose = disziplinId === ziel.disziplinId ? jetzt : rechne(z, modus);
     if (!prognose) continue;
-    disziplinen.set(disziplinId, { attribute: trainingsProfilFuerZiel(z).map((e) => ATTRIBUT_LABEL[e.attribute]), punkte: prognose.trainingSumme });
+    disziplinen.set(disziplinId, { attribute: trainingsProfilFuerZiel(z, matrixStandFuer(gameState)).map((e) => ATTRIBUT_LABEL[e.attribute]), punkte: prognose.trainingSumme });
   }
 
   const modi = new Map<PlayerTrainingMode, number>();
   for (const m of TRAINING_MODE_ORDER) modi.set(m, (m === modus ? jetzt : rechne(ziel, m))?.trainingSumme ?? 0);
 
   const wege = new Map<number, number>();
-  for (const w of wegeFuerDisziplin(ziel.disziplinId)) wege.set(w.weg, (w.weg === ziel.weg ? jetzt : rechne({ ...ziel, weg: w.weg }, modus))?.trainingSumme ?? 0);
+  for (const w of wegeFuerDisziplin(ziel.disziplinId, matrixStandFuer(gameState))) wege.set(w.weg, (w.weg === ziel.weg ? jetzt : rechne({ ...ziel, weg: w.weg }, modus))?.trainingSumme ?? 0);
 
   const attribute = (Object.entries(jetzt.training) as Array<[PlayerGeneratorAttributeName, number]>)
     .filter(([, punkte]) => punkte >= 0.05)

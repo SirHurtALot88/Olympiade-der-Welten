@@ -92,6 +92,7 @@ import type {
   ResolvePreviewStatus,
   TeamResolvePreview,
 } from "@/lib/resolve/legacy-matchday-resolve-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 function rankDescending<T>(items: T[], scoreAccessor: (item: T) => number) {
   return [...items]
@@ -565,6 +566,7 @@ export function buildLegacyMatchdayResolvePreview(
         teamCaptain?.effects.rivalryPressureReductionPct ?? null,
       );
       const slotRoleBreakdown = calculateSideSlotRoleModifierBreakdown({
+        matrixStand: matrixStandFuer(context.gameState),
         disciplineId: meta.disciplineId,
         disciplineSide: meta.disciplineSide,
         entries: sideEntries.map((entry) => ({ playerId: entry.playerId, slotIndex: entry.slotIndex })),
@@ -1247,7 +1249,7 @@ export function buildLegacyMatchdayResolvePreview(
           : {}),
         // GEWICHTHEBEN-FORMAT (06.12.): Schicht = Silo-kg, sonst Sinclair; dieselbe Abfrage wie der Motor-Umschlag (gezeigt = gebucht).
         ...(arenaOverride && isBattleModeArenaEligible && disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId)
-          ? { gewichthebenFormat: "schicht" as const }
+          ? { gewichthebenFormat: gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId)! }
           : {}),
         // Tasks #116/#118/#119/#126/#127 (Fechten/Showcase/Eiskunstlauf/Tennis/Schach
         // sequenziell+Reveal): die Gegner-Team-ID dieses Zwei-Team-Duells, nur gesetzt bei
@@ -1558,7 +1560,9 @@ export function buildLegacyMatchdayResolvePreview(
               disciplineId === "football" && footballFormatVarianteFuer(base.gameState, base.matchdayId) === "goalline"
               ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "goallineSolo" : "goalline"
             : // FORMAT-VARIANTEN (29.11.): Gewichtheben-Schicht -> Margen der Schicht (Silo-kg bzw. Slot-Duelle), vor `modusAnders`.
-              disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId) === "schicht"
+              disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId) === "seil"
+              ? "seil"
+            : disciplineId === "gewichtheben" && gewichthebenFormatVarianteFuer(base.gameState, base.matchdayId) === "schicht"
               ? wertungsModusFuer(base.gameState, disciplineId, base.matchdayId) === "solo" ? "schichtSolo" : "schicht"
             : disciplineId === "hockey" && hockeyTorwartFuer(base.gameState, base.matchdayId) === "alt"
               ? "torwartAlt"

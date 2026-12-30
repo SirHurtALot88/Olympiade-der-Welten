@@ -1,8 +1,9 @@
 import { lesVorstandGespraech } from "@/lib/finance/vorstand-gespraech-zustand";
 import { vertrauenAktuellAktivFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { sommerUrteilVon } from "@/lib/finance/sommer-urteil-lesen";
-import { bauePoolZiel, waehleZielPool, zielPoolKeyVon, zielPoolLage, zielPoolPasst, ZIEL_POOL_KEYS, type ZielPoolKey } from "@/lib/board/ziel-pool";
+import { bauePoolZiel, sponsorVertragOhneZiel, waehleZielPool, zielPoolKeyVon, zielPoolLage, zielPoolPasst, ZIEL_POOL_KEYS, type ZielPoolKey } from "@/lib/board/ziel-pool";
 import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
+import { sponsorZielTauschFuer } from "@/lib/resolve/sponsor-ziel-tausch";
 import { gemerkt, gemerktJe, mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { startZielFuer, type StartZielTeam } from "@/lib/board/start-ziele-stand";
 import { ZIEL_VERTRAUEN, erwartungsVertrauen } from "@/lib/board/ziel-vertrauen";
@@ -2326,6 +2327,8 @@ function buildSponsorObjectiveDrafts(input: {
  *                (Sponsor-Spiegel nach der Unterschrift, Budget-Kürzung des Vorstands).
  */
 type TeamObjectiveGeneration = {
+  /** SPONSOR_ZIEL_TAUSCH: Ersatz fuer ein vergebenes Sponsorziel, wenn der Vertrag keines stellt. */
+  sponsorErsatz?: TeamSeasonObjectiveRecord | null;
   slate: TeamSeasonObjectiveRecord[];
   pool: TeamSeasonObjectiveRecord[];
   eventAdditions: TeamSeasonObjectiveRecord[];
@@ -2780,6 +2783,7 @@ function buildTeamObjectives(input: {
   if (zielPool) {
     const bekannt = new Set(zielPool.pool.map((d) => d.objectiveId));
     return {
+      sponsorErsatz: zielPool.sponsorErsatz ? toRecord([zielPool.sponsorErsatz])[0]! : null,
       slate: toRecord([...zielPool.slate, ...eventDrafts]),
       pool: toRecord([...zielPool.pool, ...alleDrafts.filter((d) => !bekannt.has(d.objectiveId)), ...eventDrafts]),
       eventAdditions: toRecord(eventDrafts),
@@ -2807,7 +2811,7 @@ function baueZielPool(input: {
   alleDrafts: ObjectiveDraft[];
   sponsorZiele: ObjectiveDraft[];
   vollerPool: boolean;
-}): { slate: ObjectiveDraft[]; pool: ObjectiveDraft[] } {
+}): { slate: ObjectiveDraft[]; pool: ObjectiveDraft[]; sponsorErsatz: ObjectiveDraft | null } {
   const { gameState, team, identity, profile, rowsByTeamId, startZiel, alleDrafts, sponsorZiele } = input;
   const vergeben = new Set(
     (gameState.seasonState.teamSeasonObjectives ?? [])
@@ -2840,9 +2844,14 @@ function baueZielPool(input: {
         return bauePoolZiel(gameState, team.teamId, key, sponsorZiele);
     }
   };
+  // SPONSOR_ZIEL_TAUSCH: der unterschriebene Vertrag stellt kein Ziel. Dann kommt das Ziel nicht neu dazu, ein vergebenes wird ersetzt.
+  const ohneSponsorziel =
+    sponsorZielTauschFuer(gameState) === "neu" && (vergabe || vergeben.has("sponsor")) && sponsorVertragOhneZiel(gameState, team.teamId, sponsorZiele);
+  const tauschen = ohneSponsorziel && vergeben.has("sponsor") && !zusatz.has("sponsor");
   const gebaut = new Map<ZielPoolKey, ObjectiveDraft>();
   for (const key of ZIEL_POOL_KEYS) {
-    if (!(vergabe || input.vollerPool || vergeben.has(key) || zusatz.has(key))) continue;
+    if (!(vergabe || input.vollerPool || tauschen || vergeben.has(key) || zusatz.has(key))) continue;
+    if (key === "sponsor" && ohneSponsorziel && !vergeben.has(key) && !zusatz.has(key)) continue;
     // Die Lage entscheidet nur, ob ein Ziel NEU kommen darf; ein vergebenes wird immer weiter gerechnet.
     if (!vergeben.has(key) && !zusatz.has(key) && key !== "erwartung" && !(key === "staerke" && startZiel) && !zielPoolLage(gameState, team.teamId, key)) continue;
     const draft = bauer(key);
@@ -2850,7 +2859,16 @@ function baueZielPool(input: {
   }
   const wahl = vergabe ? waehleZielPool(gameState, team.teamId, new Set(gebaut.keys())) : [];
   const slate = [gebaut.get("erwartung"), ...wahl.map((k) => gebaut.get(k))].filter((d): d is ObjectiveDraft => Boolean(d));
-  return { slate, pool: [...gebaut.values()] };
+  let sponsorErsatz: ObjectiveDraft | null = null;
+  if (tauschen) {
+    const uebrige = [...vergeben].filter((k) => k !== "sponsor");
+    const kandidaten = new Set([...gebaut.keys()].filter((k) => k !== "sponsor"));
+    const naechster = [...waehleZielPool(gameState, team.teamId, kandidaten), ...kandidaten].find(
+      (k) => k !== "erwartung" && !vergeben.has(k) && zielPoolPasst(uebrige, k),
+    );
+    sponsorErsatz = (naechster && gebaut.get(naechster)) || null;
+  }
+  return { slate, pool: [...gebaut.values()], sponsorErsatz };
 }
 
 /**
@@ -2946,6 +2964,12 @@ function mergeStoredTeamObjectives(input: {
     sponsorContractSigned && splitObjectiveSource(objective.source).includes(SPONSOR_CHOICE_PENDING_SOURCE);
 
   for (const storedObjective of stored) {
+    // SPONSOR_ZIEL_TAUSCH: an die Stelle des offenen Sponsorziels ohne Vertragsziel tritt das naechste passende.
+    const ersatz = input.generation.sponsorErsatz;
+    if (ersatz && zielPoolKeyVon(storedObjective) === "sponsor" && storedObjective.status !== "completed" && storedObjective.status !== "failed") {
+      merged.push({ ...ersatz, ersetzt: { label: storedObjective.label, weil: "Dein Sponsorvertrag stellt kein Ziel." } });
+      continue;
+    }
     if (isRetiredSponsorPlaceholder(storedObjective) || istAbgeschaltetesScheinZiel(input.gameState, storedObjective)) {
       continue;
     }

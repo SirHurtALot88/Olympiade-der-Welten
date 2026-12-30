@@ -35,7 +35,7 @@ function saison(regel: "neu2" | "neu3"): Lauf {
   } as GameState);
   const kader = new Set(gs.rosters.map((r) => r.playerId));
   const eignung = (g: GameState) => {
-    const alle = buildLeagueDisciplineRatingsWithAttributeOverrides(g.players, {});
+    const alle = buildLeagueDisciplineRatingsWithAttributeOverrides(g.players, "alt", {});
     const out = new Map<string, number>();
     for (const id of kader) {
       const werte = Object.values(alle.get(id) ?? {});

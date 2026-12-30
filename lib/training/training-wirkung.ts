@@ -25,6 +25,7 @@ import {
 } from "@/lib/training/disziplin-trainings-prognose";
 import { DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 /* ------------------------------------------------------------------ Top-N Wirkung */
 
@@ -80,7 +81,7 @@ export function zellenEignungBisSaisonende(input: {
 }): Record<string, number> {
   const ergebnis: Record<string, number> = {};
   for (const disziplinId of DISZIPLINEN_GEORDNET) {
-    for (const option of wegeFuerDisziplin(disziplinId)) {
+    for (const option of wegeFuerDisziplin(disziplinId, matrixStandFuer(input.gameState))) {
       const prognose = prognostiziereDisziplinTraining({ ...input, ziel: { disziplinId, weg: option.weg } });
       const zeile = prognose?.zeilen.find((z) => z.disziplinId === disziplinId);
       if (zeile) ergebnis[`${disziplinId}|${option.weg}`] = zeile.delta;

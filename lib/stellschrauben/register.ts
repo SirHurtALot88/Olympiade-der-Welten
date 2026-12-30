@@ -376,6 +376,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     status: "angeschlossen",
   },
   {
+    id: "sponsor.sterngewichtneu",
+    system: "Wirtschaft",
+    name: "Sternunterschied im Geld, neue Spiele (Sponsor-Sternegewicht)",
+    richtung: "Hoeher = Ruf und Erfolg zahlen sich staerker aus, die Schere waechst.",
+    austritt: { datei: "lib/resolve/sponsor-mix.ts", stelle: "SPONSOR_MIX.sternGewichtNeu" },
+    koppelt: "Sockel des Sponsorwerts, Abstand in der Liga, TV-Geld als Ausgleich.",
+    symptom: "Ein Klub zieht finanziell davon, oder die Sterne sind am Geld nicht zu spueren.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
     id: "sponsor.planquote",
     system: "Wirtschaft",
     name: "Planquote der Sponsorboni (Vertragsformen)",

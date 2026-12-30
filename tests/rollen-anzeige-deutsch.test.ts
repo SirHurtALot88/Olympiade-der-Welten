@@ -14,7 +14,7 @@ describe("Rollennamen auf Deutsch (alle Disziplinen)", () => {
     expect(ids.length).toBe(20);
     const fehlen: string[] = [];
     for (const id of ids) {
-      const rollen = resolveSlotRolesForDiscipline(id, null, 12);
+      const rollen = resolveSlotRolesForDiscipline(id, null, 12, "alt");
       expect(rollen.length).toBeGreaterThan(0);
       for (const r of rollen) if (!SCHON_DEUTSCH.includes(r.label) && !hatDeutschenRollenNamen(r.label)) fehlen.push(`${id}: ${r.label}`);
       const namen = rollen.map((r) => rollenName(r.label));

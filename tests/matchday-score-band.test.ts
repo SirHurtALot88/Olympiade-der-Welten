@@ -30,7 +30,7 @@ function buildSingleEntrySideResult(intensity: MatchdayIntensityStage, playerId:
 }
 
 function buildDisplayedBand(intensity: MatchdayIntensityStage, baseScore: number) {
-  const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 1)[0];
+  const role = resolveSlotRolesForDiscipline("mini-dm", "Mini DM", 1, "alt")[0];
   return calculateMatchdayProjectedPreview({
     baseScore,
     role,

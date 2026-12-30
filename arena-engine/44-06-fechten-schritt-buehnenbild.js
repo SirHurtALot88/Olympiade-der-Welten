@@ -65,6 +65,7 @@
     const gang=n.aktuell+1;
     zn.gezeigt=gang;
     zn.doppelT=0; zg.doppelT=0;                // neue Aktion: ein altes Doppeltreffer-Banner verschwindet sofort
+    if(fechtVmLiegt(n)||fechtVmLiegt(gegner))return;   // 44-12: nach dem Ausfall keine Stoesse mehr
     if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
     const r=n.runden[gang]; if(!r)return;
     const erfolg=r.ereignis===art.erfolgWort;
@@ -115,10 +116,10 @@
             z.lampeT=FECHT_LAMPE_T; z.funkeT=FECHT_FUNKE_T; z.funkeArt="koerper";
             zo.reakt={typ:"treffer",t0:fechtUhr};
             if(ak.doppel){ z.doppelT=FECHT_DOPPEL_T; if(u.aktuell<ak.gang)z.vorTreffer=ak.gang; }
-            sfx("fechten","klingen"); sfx("fechten","treffer");
+            klangDegen((u===a?b:a).n);
           } else if(ak.abwehr==="parade"){
             zo.reakt={typ:"parade",t0:fechtUhr-0.12}; z.funkeT=FECHT_FUNKE_T; z.funkeArt="klinge";
-            sfx("fechten","klingen"); sfx("fechten","halt");
+            klangParade(); sfx("fechten","halt");
           } else {
             sfx("fechten","halt");
           }
@@ -801,8 +802,8 @@
     for(let r=0;r<art.rundenN;r++){
       const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
       mensur+=diffGang/FECHTEN_MENSUR_SKALA;
-      if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
-      else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
+      if(mensur>=1&&!fechtVmAusGang.has(a.runden[r])){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
+      else if(mensur<=-1&&!fechtVmAusGang.has(b.runden[r])){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
     }
     }
     a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
@@ -833,6 +834,7 @@
     // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
     a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
     a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
+    fechtVmGefecht(art,a,b);   // 44-12: Vorfall je Verletztem, ohne Plan nichts
   }
 
 

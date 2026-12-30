@@ -45,6 +45,8 @@ import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
 import { staffelLeiterSpanne } from "@/lib/standings/punkte-format";
 import { mitNeuenFormaten } from "@/lib/resolve/arena-testansicht-formate";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
+import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
+import ArenaTrainerbank from "@/app/foundation/battle-arena/ArenaTrainerbank";
 import { entscheideMotorNeuaufbau, spielteilSignatur, type ArenaNutzlastSpielteil } from "@/lib/foundation/battle-arena/arena-motor-neuaufbau";
 import { wendeArenaReplayAn } from "@/lib/foundation/battle-arena/arena-replay-nutzlast";
 import type { ArenaReplayZustand, ArenaWiedergabe } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
@@ -1240,6 +1242,11 @@ export default function FoundationBattleArenaHost({
         ...(teile.strategieByDisciplineId ? { strategieByDisciplineId: teile.strategieByDisciplineId } : {}),
         // Gelesen von `climbingFormatWaehlen()` in battle-mode.engine.js (Canyon live, 18.11.).
         ...(arenaFormatByDiscipline ? { formatByDisciplineId: arenaFormatByDiscipline } : {}),
+        // ZURUFE (30.12.): die gespeicherten Rufe beider Seiten (eingriffe-zurufe.ts); ohne Ruf fehlt das Feld.
+        ...arenaDisziplinSlotsThisMatchday.reduce<{ zurufeByDisciplineId?: Record<string, unknown[]> }>((bisher, disziplin) => {
+          const teil = zurufeUmschlag(gameState, disziplin, gameState.matchdayState?.matchdayId ?? null, heimTeamId, gastTeamId).zurufeByDisciplineId;
+          return teil ? { zurufeByDisciplineId: { ...bisher.zurufeByDisciplineId, ...teil } } : bisher;
+        }, {}),
         // MUTATOR ORGANISCH (29.09.): der echte Wurf je Disziplin, s. `mutatorenByDisciplineId` oben.
         mutatorenByDisciplineId,
         // SPIELTAGS-ANSICHT: keine Eingriffe ins gebuchte Spiel (s. `nurZuschauen` im Motor).
@@ -1251,7 +1258,8 @@ export default function FoundationBattleArenaHost({
       };
       // Spieltags-Ansicht: steht schon ein Motor mit genau dieser Nutzlast, bleibt er stehen (s.
       // `gemounteteSignaturRef`). Die Anzeige-Meta (Tabellenplatz, Punkte) zaehlt dafuer nicht.
-      const signatur = istSpieltag ? JSON.stringify(umschlag) : null;
+      // Rufe zaehlen nicht: ein gespeicherter Zuruf darf das laufende Spiel nicht neu aufbauen (der Motor kennt ihn schon).
+      const signatur = istSpieltag ? JSON.stringify(umschlag, (schluessel, wert) => (schluessel === "zurufeByDisciplineId" ? undefined : wert)) : null;
       const nutzlast: ArenaNutzlastSpielteil = { heimTeamId, gastTeamId, umschlag };
       const spieltagsId = spieltagsIdRef.current;
       // ENDSTAND BLEIBT STEHEN (21.11.): eine nach dem Zuschauen geaenderte Nutzlast (z. B. ein neuer
@@ -1721,6 +1729,20 @@ export default function FoundationBattleArenaHost({
               onQuickSim={quickSimMitStart}
               quickSimLaeuft={spultVor}
               eigenerAnlass={spieltag.kopf?.anlass ?? null}
+            />
+          ) : null}
+          {/* ZURUFE (30.12.): nur sichtbar, wenn der Motor sie fuer Spiel und Disziplin anbietet. Gebuchte Seiten werden nur nachgesehen. */}
+          {gerenderterKader && motorBereit && !vorraumPhase && gebucht == null ? (
+            <ArenaTrainerbank
+              key={`${gameState.matchdayState?.matchdayId ?? ""}|${gerenderterKader.heimTeamId}`}
+              saveId={saveId}
+              matchdayId={gameState.matchdayState?.matchdayId ?? null}
+              disziplin={spieltag ? spieltag.disciplineId : "time-trial"}
+              heimTeamId={gerenderterKader.heimTeamId}
+              gastTeamId={gerenderterKader.gastTeamId}
+              ownTeamId={spieltag?.zuschauer ? null : activeManagerTeamId ?? null}
+              speichern={spieltag != null}
+              quickSim={spultVor}
             />
           ) : null}
         </ArenaVollflaecheBuehne>

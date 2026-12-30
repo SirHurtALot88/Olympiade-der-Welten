@@ -29,6 +29,7 @@ import type { TrainingsGuete } from "@/lib/training/trainings-guete";
 import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import { erwarteteEinsatzLeistung, spielForecastTage } from "@/lib/training/spiel-forecast";
 import { addiereTagesQuellen, leereQuellen, type TagesQuellen, type ZuwachsQuellen } from "@/lib/training/zuwachs-quellen";
+import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
 export type SaisonEntwicklungsPrognose = {
   modus: PlayerTrainingMode;
@@ -87,7 +88,7 @@ export function erwarteteLeistungJeTag(gameState: GameState, player: Player): At
   const akku = player.seasonTrainingAccumulator;
   const verlauf = akku && akku.seasonId === gameState.season.id ? (akku.verlauf ?? []) : [];
   const gebucht = verlauf.filter((e) => e.s === "t" && !e.o);
-  const erwartung = leistungErwartungFormelJeTag(gameState, player) ?? leistungsErwartungJeTag(player, entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"), kaderSymmetrieFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"));
+  const erwartung = leistungErwartungFormelJeTag(gameState, player) ?? leistungsErwartungJeTag(player, matrixStandFuer(gameState), entwicklungsParameterFuer(gameState), kaderTrainingFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"), kaderSymmetrieFaktorFuer(gameState, player.id) * wachstumsQuelleFuer(gameState, "leistung"));
   const gewicht = erwartung ? entwicklungsParameter().erwartungGewichtTage : 0;
   const nenner = gebucht.length + gewicht;
   const l: AttributWerte = {};

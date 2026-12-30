@@ -38,7 +38,7 @@ describe("baueKurzEntwicklung", () => {
     if (!roh || roh.verletzt) throw new Error("keine Vorschau");
     expect(kurz.ziel).toMatchObject({ disziplinId: "gewichtheben", weg: 1, art: "neben", quelle: "manager" });
     expect(kurz.zuwachsJeSpieltag).toBe(roh.summe);
-    expect(kurz.profil.map((p) => p.attribute)).toEqual(trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 1 }).map((p) => p.attribute));
+    expect(kurz.profil.map((p) => p.attribute)).toEqual(trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 1 }, "alt").map((p) => p.attribute));
     expect(kurz.zuwachsAttribute.reduce((a, e) => a + e.wert, 0)).toBeCloseTo(roh.summe, 2);
     expect(kurz.potenzialFaktor === null || kurz.potenzialFaktor >= 1).toBe(true);
     expect(kurz.modus).toBe("mittel");
@@ -51,7 +51,7 @@ describe("baueKurzEntwicklung", () => {
 
   it("ein Attribut am Maximum 99 erscheint als Maximum-Bremse", () => {
     const gs0 = setzeTrainingsZiel(BASIS, SPIELER_ID, { disziplinId: "gewichtheben", weg: 0 });
-    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 })[0]!.attribute;
+    const haupt = trainingsProfilFuerZiel({ disziplinId: "gewichtheben", weg: 0 }, "alt")[0]!.attribute;
     const voll: GameState = {
       ...gs0,
       players: gs0.players.map((p) => (p.id === SPIELER_ID ? { ...p, attributeSheetStats: { ...p.attributeSheetStats, [haupt]: 99 } as Player["attributeSheetStats"] } : p)),

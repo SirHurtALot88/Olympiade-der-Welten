@@ -92,7 +92,7 @@
     return r;
   }
   function bauBuehne(saat){
-    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear();
+    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear(); fechtVmNeu();
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
     tennisDruckSigmaSetzen();
@@ -115,7 +115,7 @@
     hebenLetzteAktivNr=null; hebenBauchbindeSeitMs=0; hebenBauchbindeBisMs=0;
     hebenZwischenstandGezeigt.clear(); hebenZwischenstandDuell=null; hebenZwischenstandSeitMs=0; hebenZwischenstandBisMs=0;
     hebenKreideKnallBisT=-Infinity;
-    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null;
+    LASTEN_FINALE=null; SANDSACK_WEGC=null; SANDSACK_PAR_FILM=null; SANDSACK_PAR_SZENE=null; SEIL=null;
     tennisFokus=0; fechtenFokus=0; tennisDruck=[];
     duellQueueNacheinander=false; schachRemisPlan=null; schachWellen=null;
     // BUEHNE MEHR INHALT (29.11.): Bloecke der Regel dieses Spiels setzen, Zwischenstand-Pause zuruecksetzen.
@@ -147,7 +147,7 @@
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -301,11 +301,13 @@
           L.ansageQuelle=vorgabe?"vorgabe":"ki";
         }
       }
+      const fvm=art.fechten&&vmPlan?fechtVmBau(L,vmPlan,art,R2):null;   // 44-12: ohne Plan null
       for(let ri=0;ri<art.rundenN;ri++){
         const rl=bnLokal(art,ri);
+        const LG=fvm&&ri>=fvm.k?fvm.schwach:L;
         if(schachUhr&&rl===0&&ri>0){ uhr=SCHACH_UHR_START; partieGeflaggt=false; partieFlaggZug=null; }
-        const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
-        const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
+        const ermued=1-Math.max(0,(60-LG.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
+        const basis=(20+LG.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
         // WAGNIS wirkt jetzt in BEIDE Richtungen, s. BUEHNE_WAGNIS_RISIKO/_ERTRAG oben.
         // STUFE 2: Ansage und Zeitnot verschieben die Erfolgschance (gedeckelt wie ueberall auf
         // 0,05-0,94). Ohne Flag ist `erfolg` exakt buehneErfolgschance(L) wie bisher.
@@ -314,7 +316,7 @@
         const erfolg=schachAnsage
           ?Math.max(0.05,Math.min(0.94,schachAnsageErfolg(L,L.ansage)
             -(zeitnot?SCHACH_ZEITNOT_ABZUG*(1-L.NERVEN/100)*SCHACH_ZEITNOT_SKALA:0)))
-          :buehneErfolgschance(L);
+          :buehneErfolgschance(LG);
         let punkte, ereignis, knapp=false;
         // GENAU EIN rr()-AUFRUF, WIE VORHER (E0, Buehne-Auftritt-Konzeptreview 26.09.,
         // Abschnitt 2.4): der ohnehin gezogene Wert wird nur ZUSAETZLICH in `wurf` gehalten,
@@ -327,7 +329,7 @@
         // WAGNIS-abhaengigen Erfolgschance lag.
         const wurf=rr();
         if(wurf<erfolg){
-          punkte=basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L);
+          punkte=basis+LG.SPITZENMOMENT*0.35*buehneWagnisFaktor(LG);
           ereignis=art.erfolgWort;
         } else {
           punkte=basis*art.failAbzug;
@@ -345,6 +347,8 @@
           punkte=erw+wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
+        // FECHTEN (44-12): ausgeschieden heisst kein Treffer und keine Punkte mehr (der rr()-Verbrauch oben bleibt).
+        const fvmAus=!!fvm&&fvm.raus&&ri>=fvm.k; if(fvmAus){ punkte=0; ereignis=art.failWort; knapp=false; }
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der
         // schon gezogene `wurf`, kein zweiter rr(). Stufe 1 schreibt nur die Uhr mit; erst
         // Stufe 2 nimmt allen Zuegen NACH dem, in dem das Blaettchen fiel, die Punkte.
@@ -376,6 +380,7 @@
         const marge=art.tennis?erfolg-wurf:undefined;
         L.runden.push(art.tennis?{punkte,ereignis,knapp,marge}
           :schachZusatz?{punkte,ereignis,knapp,...schachZusatz}:{punkte,ereignis,knapp});
+        if(fvmAus)fechtVmAusGang.add(L.runden[L.runden.length-1]);
       }
       TEILNEHMER.push(L);
     };
@@ -407,6 +412,7 @@
     // (docs/design/gewichtheben-sandsack-wegc-parallel-stationen-05-10.md), s. baueSandsackParallel().
     // DIE SCHICHT (29.11.): Aufstellungs-Slot je Spieler fuer die Solo-Duelle (Slot i gegen Slot i), nur im Schicht-Format.
     if(art.heben&&ghSandsackFlag()===10)[mineGeordnet,gegnerGeordnet].forEach((arr,side)=>arr.forEach((p,i)=>{ const t=TEILNEHMER.find(x=>x.side===side&&x.n===p.n); if(t)t.schichtSlot=i; }));
+    if(art.heben&&ghSeilGewaehlt()){ baueSeil(art,mine,gegner); return; }
     if(art.heben&&ghSandsackFlag()>=6){ baueSandsackParallel(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=2){ baueSandsack6v6(art,mine,gegner,saat); return; }
     if(art.heben&&ghSandsackFlag()>=1){ baueSandsackWegC(art,mine,gegner,saat); return; }

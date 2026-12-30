@@ -35,7 +35,8 @@ let grundlage: { kontext: LeagueRankContext; marktwerte: Map<string, number> } |
 function basis() {
   if (!grundlage) {
     const spieler = werkstattBestand();
-    const kontext = buildLeagueRankContext([...spieler, platzhalter()]);
+    // "alt" wie die Startwerte des neuen Spiels: den Matrix-Stand zieht `stempleMatrixStandNeuesSpiel` danach EINMAL für alle nach.
+    const kontext = buildLeagueRankContext([...spieler, platzhalter()], "alt");
     if (!kontext) throw new Error("werkstatt_bestand_doppelte_ids");
     grundlage = { kontext, marktwerte: computeLeagueMarketValueMapFromPlayers(spieler) };
   }

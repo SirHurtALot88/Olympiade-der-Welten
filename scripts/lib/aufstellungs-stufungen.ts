@@ -135,7 +135,7 @@ function baueProduktionsIndexZuKurzId(disc: ArenaStufungDisziplin, jeSeite: numb
 /** Kurzkennung (Mockup-Reihenfolge) -> Kopf-Attribut der Rolle (`majorPositiveAttribute`),
  * ueber die echte Produktionsfunktion — fuer Stufung 2 ("plausible menschliche Aufstellung"). */
 function baueKurzIdZuKopfattribut(disc: ArenaStufungDisziplin, jeSeite: number): Map<string, string> {
-  const rollen = resolveSlotRolesForDiscipline(disc, null, jeSeite);
+  const rollen = resolveSlotRolesForDiscipline(disc, null, jeSeite, "alt");
   const karte = new Map<string, string>();
   rollen.forEach((rolle, i) => {
     const kurz = resolveSlotRoleShortId(disc, null, i, jeSeite);
