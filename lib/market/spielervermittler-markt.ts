@@ -15,12 +15,13 @@ import { kiNotAusland } from "@/lib/contracts/kader-ersatz";
 import { istInSchuldenNot, schuldenLage } from "@/lib/ai/schulden-lage";
 import { hatZugesagtenWechsel } from "@/lib/market/angebot-lesen";
 import { kiKaufDeckel, kiMindestPreis } from "@/lib/market/ki-kaufpreis";
+import { ZWEI_JA_KLUB_NEIN, ZWEI_JA_SPIELER_NEIN } from "@/lib/wechsel/zwei-ja-spielstand";
 import { mindestGehaltImWechsel, mitWechselGehalt } from "@/lib/market/wechsel-gehalt";
 import type { GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { vermittlerKaeufer, type VermittlerUmfrage } from "@/lib/ai/kaeufer-gebot";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { hoechstensKaufpreis, vertragslosGrenze } from "@/lib/market/schnaeppchen-weiterverkauf";
-import { legeVermittlerAngebote, verkauftNurNachZusage } from "@/lib/market/vermittler-angebot";
+import { legeVermittlerAngebote, verfalleUnhaltbareVermittlerAngebote, verkauftNurNachZusage, vermittlerKaeuferGrund } from "@/lib/market/vermittler-angebot";
 import { isTransferSellPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell } from "@/lib/market/transfermarkt-local-service";
 import { vermittlerAngebotFuer, vermittlerVerkaufswert } from "@/lib/market/spielervermittler";
@@ -123,13 +124,38 @@ function bieterMitGrenzen(gameState: GameState, auftraege: readonly AuftragMitAn
       const bieter = zielAusland.find((z) => z.playerId === v.playerId)?.bieter ?? 0;
       const dort: Array<{ teamId: string; grenze: number; ausland?: string }> = (ausland.get(v.playerId) ?? []).slice(0, bieter).map((k) => ({ teamId: k.klubId, grenze: k.preis, ausland: k.name }));
       const hier: typeof dort = mitPlatz;
-      const auktion = kiNot.has(v.playerId)
-        ? [...bieterAuktion(hier, mindest, sollVon(a)), ...bieterAuktion(dort, mindest, sollVon(a))]
-        : bieterAuktion([...hier, ...dort], mindest, sollVon(a));
+      // NUR WER WIRKLICH KAUFEN KANN (30.12.): beim Menschen mit Zusage entscheidet das Probe-Anlegen zum Auktionspreis; wer scheitert, fällt raus
+      // und die Auktion rechnet ohne ihn neu (der nächste rückt nach). Der Grund landet in der Umfrage.
+      const pruefen = v.vermittler!.quelle === "mensch" && verkauftNurNachZusage(gameState);
+      const raus = new Map<string, string>();
+      let auktion: ReturnType<typeof bieterAuktion<(typeof dort)[number]>>;
+      for (;;) {
+        const h = hier.filter((k) => !raus.has(k.teamId));
+        auktion = kiNot.has(v.playerId)
+          ? [...bieterAuktion(h, mindest, sollVon(a)), ...bieterAuktion(dort, mindest, sollVon(a))]
+          : bieterAuktion([...h, ...dort], mindest, sollVon(a));
+        if (!pruefen) break;
+        let neuRaus = false;
+        for (const b of auktion) {
+          if (b.ausland) continue;
+          const grund = vermittlerKaeuferGrund(gameState, v.teamId, b.teamId, v.playerId, b.preis, b.grenze);
+          if (grund) {
+            raus.set(b.teamId, grund);
+            neuRaus = true;
+          }
+        }
+        if (!neuRaus) break;
+      }
       const u = umfrage?.get(v.playerId);
       if (u) {
         u.zuTeuer = mitPlatz.filter((k) => k.grenze < mindest).length;
-        u.kaderVoll = willig - mitPlatz.length;
+        const gruende = [...raus.values()];
+        const zaehle = (...g: string[]) => gruende.filter((x) => g.includes(x)).length;
+        u.kaderVoll = willig - mitPlatz.length + zaehle("kaeufer_kein_platz", "kader_voll");
+        u.klubNein = zaehle(ZWEI_JA_KLUB_NEIN);
+        u.spielerNein = zaehle(ZWEI_JA_SPIELER_NEIN);
+        u.keinGeldFrei = zaehle("kaeufer_kein_geld", "budget_reicht_nicht", "vorstand_budget");
+        u.sonstNein = gruende.length - zaehle("kaeufer_kein_platz", "kader_voll", ZWEI_JA_KLUB_NEIN, ZWEI_JA_SPIELER_NEIN, "kaeufer_kein_geld", "budget_reicht_nicht", "vorstand_budget");
       }
       return [v.playerId, auktion.map(({ teamId, preis, grenze, ausland: name }) => ({ teamId, preis, zb: Math.round(grenze * 100) / 100, ...(name ? { ausland: name } : {}) }))] as const;
     }),
@@ -354,11 +380,17 @@ export function sucheVermittlerAngebote(gameState: GameState, saveId: string | n
   return { ...gameState, seasonState: { ...gameState.seasonState, verkaufVormerkungen: neu } };
 }
 
+/** Ein Angebot ist unhaltbar geworden: es verfällt und der Vermittler sucht sofort den nächsten Käufer. Ohne Fall dieselbe Referenz (rein). */
+export function erneuereVermittlerAngebote(gameState: GameState, saveId: string | null = null): GameState {
+  const ohne = verfalleUnhaltbareVermittlerAngebote(gameState);
+  return ohne === gameState ? gameState : legeVermittlerAngebote(sucheVermittlerAngebote(ohne, saveId));
+}
+
 /** Spieltagsabschluss-Hook: Angebote aller Auftraege auffrischen und speichern. Ohne Auftrag ein No-Op ohne Schreiben. */
 export function fuehreVermittlerSucheAus(input: { saveId: string; persistence: PersistenceService }): boolean {
   const save = input.persistence.getSaveById(input.saveId);
   if (!save) return false;
-  const nachher = legeVermittlerAngebote(sucheVermittlerAngebote(save.gameState, input.saveId));
+  const nachher = legeVermittlerAngebote(sucheVermittlerAngebote(verfalleUnhaltbareVermittlerAngebote(save.gameState), input.saveId));
   if (nachher === save.gameState) return false;
   input.persistence.saveSingleplayerState(input.saveId, nachher, { status: save.status });
   return true;

@@ -7,6 +7,8 @@ Nur neue Spiele, Rückweg `OLY_HALTEFRIST=alt` (ab dem nächsten gewerteten Spie
 ## Höchstens ein Wechsel je Spieler und Fenster (alle Klubs, auch Menschen)
 Chris: ein Spieler wechselt höchstens im Sommer und im Winter, also zweimal je Saison. `schonGewechseltImFenster` hängt an `frischVerlaengertGrund` und gilt damit auf jedem Verkaufsweg. Wer in diesem Fenster angekommen (oder ins Ausland gegangen) ist, geht erst im nächsten weiter; Vertrag auflösen bleibt.
 
+**Der Startdraft ist kein Wechsel** (30.12., Befund Probelauf): vorher war nach dem Draft bis zur Saisonmitte der ganze Handel zu, Verkauf wie Angebot. Gedraftete (KI-Picks, Mensch-Picks laut Draft-Verlauf, Nula) sind im ersten Fenster frei; wer danach wechselt, ist wieder für das Fenster gesperrt. Nachgemessen am frischen Stand (eine Marktrunde mit allen KI-Klubs): 3 Verkäufe und 1 Auslandsabgang darunter, kein Massenhandel.
+
 ## Tausch nur mit Nutzen (KI)
 Ein Gehalts-Tausch kommt nur zustande, wenn der Neue mindestens 15 % wertvoller oder mindestens 15 % billiger (Gehalt ÷ 1,15) ist als der Abgang.
 

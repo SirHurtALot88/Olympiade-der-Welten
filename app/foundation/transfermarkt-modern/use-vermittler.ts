@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { VermittlerBieterAnsicht } from "@/lib/market/vermittler-ansicht";
 import { marktGrundText } from "@/lib/market/transfermarkt-gruende";
+import { vermittlerAblehnungSatz } from "@/lib/market/vermittler-ablehnung";
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 
 import { postJson, schreibKontext } from "./tm-daten";
@@ -37,7 +38,7 @@ type AntwortErgebnis = {
   ok?: boolean;
   error?: string;
   reason?: string;
-  ausfuehrungen?: Array<{ angebotId: string; ergebnis: string }>;
+  ausfuehrungen?: Array<{ angebotId: string; ergebnis: string; grund?: string }>;
   vollzug?: Array<{ angebotId?: string; ergebnis: string }>;
 };
 
@@ -53,13 +54,14 @@ export function useVermittler(input: {
   source: string;
   controlMode: string | null;
   roomContext: FoundationRoomContext | null | undefined;
-  onFehler: (text: string) => void;
   /** Nach Beauftragen oder Zurücknehmen (Vormerkungen neu lesen, Spielstand neu laden). */
   onGeaendert?: (antwort: VermittlerAntwort | null) => void | Promise<void>;
 }) {
   // Die Antwort gehoert genau einem Spieler: nach dem Wechsel gilt nichts Altes, und verspaetete Antworten fallen weg.
   const [stand, setStand] = useState<{ schluessel: string; daten: VermittlerAntwort | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Ablehnungen stehen direkt beim Vermittler (30.12.: unten in der Spalte sah man sie nicht, der Klick tat scheinbar nichts).
+  const [meldung, setMeldung] = useState<{ schluessel: string; text: string } | null>(null);
   const { aktiv, saveId, teamId, activePlayerId } = input;
   const schluessel = `${saveId}|${teamId}|${activePlayerId}`;
   const aktuell = useRef(schluessel);
@@ -71,22 +73,27 @@ export function useVermittler(input: {
   const anfrage = (url: string, body: Record<string, unknown>) =>
     postJson<VermittlerAntwort>(url, schreibKontext(body, { teamId, controlMode: input.controlMode, roomContext: input.roomContext }));
 
+  const melde = (text: string) => setMeldung({ schluessel, text });
+
   async function lade(aktion: "lesen" | "buchen", mindestPreis?: number) {
     if (!saveId || !activePlayerId) return;
     try {
-      if (aktion === "buchen") setBusy(true);
+      if (aktion === "buchen") {
+        setBusy(true);
+        setMeldung(null);
+      }
       const { daten: antwort } = await anfrage("/api/transfermarkt/sell-vermittler", { saveId, teamId, activePlayerId, aktion, source: input.source, mindestPreis });
       if (aktuell.current === schluessel) setStand({ schluessel, daten: antwort });
       if (aktion === "buchen") {
-        if (antwort.success === false) input.onFehler(VERMITTLER_GRUND[antwort.error ?? ""] ?? marktGrundText(antwort.error) ?? "Der Spielervermittler hat nicht geklappt.");
+        if (antwort.success === false) melde(VERMITTLER_GRUND[antwort.error ?? ""] ?? marktGrundText(antwort.error) ?? "Der Spielervermittler hat nicht geklappt.");
         else {
-          if (antwort.sofort === "kein_kaeufer") input.onFehler("Gerade nimmt ihn kein Klub: Es fehlen Bedarf oder Geld. Er bleibt im Kader.");
+          if (antwort.sofort === "kein_kaeufer") melde("Gerade nimmt ihn kein Klub: Es fehlen Bedarf oder Geld. Er bleibt im Kader.");
           await input.onGeaendert?.(antwort);
         }
       }
     } catch {
       if (aktuell.current === schluessel) setStand({ schluessel, daten: null });
-      input.onFehler("Der Spielervermittler hat nicht geklappt.");
+      melde("Der Spielervermittler hat nicht geklappt.");
     } finally {
       setBusy(false);
     }
@@ -97,22 +104,25 @@ export function useVermittler(input: {
     if (!saveId) return;
     try {
       setBusy(true);
+      setMeldung(null);
       const { daten: a } = await anfrage(
         da.ausland ? "/api/market/auslands-angebot" : "/api/transfermarkt/angebote",
         { saveId, teamId, angebotId: da.angebotId, source: input.source, ...(da.ausland ? { antwort } : { aktion: antwort }) },
       );
       const ergebnis = a as AntwortErgebnis;
       if (ergebnis.success === false || ergebnis.ok === false) {
-        input.onFehler(marktGrundText(ergebnis.error ?? ergebnis.reason) ?? "Die Antwort hat nicht geklappt.");
+        melde(vermittlerAblehnungSatz(ergebnis.error ?? ergebnis.reason, da.ausland));
       } else {
         const verkauft = da.ausland
           ? Boolean(ergebnis.vollzug?.some((v) => v.angebotId === da.angebotId && v.ergebnis === "vollzogen"))
           : Boolean(ergebnis.ausfuehrungen?.some((v) => v.angebotId === da.angebotId && v.ergebnis === "ausgefuehrt"));
+        const geplatzt = ergebnis.ausfuehrungen?.find((v) => v.angebotId === da.angebotId && v.ergebnis === "gescheitert");
+        if (geplatzt) melde(vermittlerAblehnungSatz(geplatzt.grund, false));
         await input.onGeaendert?.({ sofort: verkauft ? "verkauft" : null });
       }
       await lade("lesen");
     } catch {
-      input.onFehler("Die Antwort hat nicht geklappt.");
+      melde("Die Antwort hat nicht geklappt.");
     } finally {
       setBusy(false);
     }
@@ -126,7 +136,7 @@ export function useVermittler(input: {
       await input.onGeaendert?.(null);
       await lade("lesen");
     } catch {
-      input.onFehler("Zurücknehmen hat nicht geklappt.");
+      melde("Zurücknehmen hat nicht geklappt.");
     } finally {
       setBusy(false);
     }
@@ -138,5 +148,5 @@ export function useVermittler(input: {
   }, [aktiv, saveId, teamId, activePlayerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const laedt = aktiv && Boolean(saveId && activePlayerId) && stand?.schluessel !== schluessel;
-  return { daten: aktiv ? daten : null, laedt, busy, beauftragen: (mindestPreis?: number) => void lade("buchen", mindestPreis), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
+  return { daten: aktiv ? daten : null, meldung: meldung?.schluessel === schluessel ? meldung.text : null, laedt, busy, beauftragen: (mindestPreis?: number) => void lade("buchen", mindestPreis), zurueck: () => void zurueck(), antworte: (antwort: "annehmen" | "ablehnen", da: VermittlerImPostfach) => void antworte(antwort, da) };
 }

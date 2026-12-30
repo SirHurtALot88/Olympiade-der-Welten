@@ -28,6 +28,7 @@ import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { buehneInhaltFuer, istBuehneInhaltDisziplin } from "@/lib/resolve/buehne-inhalt";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
+import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
 import { tdmFormatIdFuer } from "@/lib/resolve/tdm-format";
 import dauerWertFaktorJson from "@/data/generated/dauer-wert-faktor.json";
 
@@ -202,7 +203,7 @@ const FAKTOREN = (dauerWertFaktorJson as { faktoren: Record<string, Record<strin
  * TENNIS-NEU2 (07.12., docs/design/tennis-rho-sym-07-12.md): unter "neu2" staucht der Motor den Wurf je Ballwechsel (`wurfStreuung`), unter "neu" nicht.
  * Die Roh-Verteilung unterscheidet sich, deshalb traegt "neu2" einen eigenen Faktor ("tennis-neu2": "alt" gegen "neu2"); "tennis" bleibt "alt" gegen "neu".
  */
-export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "i-spy-ruhe", "breaking", "breaking-gauntlet", "tennis-neu2", "tdm-respawn"] as const;
+export const DAUER_FAKTOR_SCHLUESSEL = [...DAUER_DISZIPLINEN, "i-spy", "i-spy-ruhe", "breaking", "breaking-gauntlet", "tennis-neu2", "tdm-respawn", "tdm-respawn-faellt"] as const;
 
 /** Die Faktoren, mit denen die Anker der alten Blockzahl auf die Blockzahl nach k skaliert werden; `null` = nichts zu skalieren. */
 export function dauerWertFaktor(d: string, k: number | null | undefined): DauerWertFaktor | null {
@@ -223,7 +224,8 @@ export function dauerWertFaktorFuer(
 ): DauerWertFaktor | null {
   // TDM-FORMAT RESPAWN (13.12., lib/resolve/tdm-format.ts): eigene Quantil-Abbildung (`faktoren["tdm-respawn"]`), unabhaengig von der Dauer-Regel (die Serie gibt es dort nicht).
   if (d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn") {
-    const fr = dauerWertFaktor("tdm-respawn", k);
+    // TDM FAELLT SCHNELLER (30.12.): andere Verteilung der Beitraege, eigene Abbildung.
+    const fr = dauerWertFaktor(tdmFaelltFuer(gameState, matchdayId) === "neu" ? "tdm-respawn-faellt" : "tdm-respawn", k);
     return fr ? { ...fr, marge: 1 } : null;
   }
   // ISPY_RUHE (27.12., lib/resolve/ispy-ruhe.ts): die ruhige Schatzsuche bucht viel kleinere Roh-Summen, eigene Quantil-Abbildung.
@@ -299,6 +301,7 @@ export function tdmSerieFuer(
 }
 
 /** E1-Anker-Variante des Formats Respawn (13.12.): `"respawn"` fuer einen TDM-Spieltag in diesem Format, sonst `undefined` (dann gelten die uebrigen Regeln der Anker-Wahl). */
-export function tdmAnkerRespawn(gameState: Parameters<typeof dauerWirksam>[0], d: string | null | undefined, matchdayId?: string | null): "respawn" | undefined {
-  return d === "tdm" && tdmFormatIdFuer(gameState, matchdayId) === "respawn" ? "respawn" : undefined;
+export function tdmAnkerRespawn(gameState: Parameters<typeof dauerWirksam>[0], d: string | null | undefined, matchdayId?: string | null): "respawn" | "respawnFaellt" | undefined {
+  if (d !== "tdm" || tdmFormatIdFuer(gameState, matchdayId) !== "respawn") return undefined;
+  return tdmFaelltFuer(gameState, matchdayId) === "neu" ? "respawnFaellt" : "respawn";
 }

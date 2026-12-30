@@ -50,6 +50,8 @@ import SaisonstandPlayoff from "@/app/foundation/season-v2/SaisonstandPlayoff";
 import Kacheln from "@/app/foundation/season-v2/saisonstand/Kacheln";
 import Tabelle, { type TabellenExtra } from "@/app/foundation/season-v2/saisonstand/Tabelle";
 import Verlauf from "@/app/foundation/season-v2/saisonstand/Verlauf";
+import Erwartet from "@/app/foundation/season-v2/saisonstand/Erwartet";
+import { leseSaisonstandWunsch, loescheSaisonstandWunsch } from "@/lib/foundation/saisonstand-wunsch";
 import { Rennen, Spieltag, TeamTafel } from "@/app/foundation/season-v2/saisonstand/Rechts";
 import type { SaisonKontext, SpieltagsPlan, Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { aufAbGrenzen, playoffPaarungenAusErgebnis, playoffPaarungenNachTabelle, playoffSatz } from "@/lib/season/auf-abstieg";
@@ -125,6 +127,8 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     onOpenBestenliste,
     weltQuelle,
     isLoading = false,
+    saveId = null,
+    ownTeamId = null,
   } = props;
 
   // Liga-Rang statt Gesamtrang (siehe `mitLigaRang`); der Rest der Ansicht rechnet mit Platz 1 bis 16 bzw. 20 je Liga.
@@ -141,7 +145,15 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   const [weltWahl, setzeWeltWahl] = useWeltWahl();
   const kontinente = useMemo(() => (weltQuelle ? weltKontinente(weltQuelle) : []), [weltQuelle]);
   const fremd = kontinente.find((k) => k.id === weltWahl.welt) ?? null;
-  const [liga, setLiga] = useState<LigaAnsicht | null>(null);
+  const [wunsch] = useState(leseSaisonstandWunsch);
+  const [liga, setLiga] = useState<LigaAnsicht | null>(wunsch ? (wunsch.liga === 2 ? "liga2" : "liga1") : null);
+  const [tabellenStand, setStand] = useSeitenStand<"jetzt" | "erwartet">("saisonstand:stand", wunsch ? "erwartet" : "jetzt");
+  useEffect(() => {
+    if (!wunsch) return;
+    loescheSaisonstandWunsch();
+    setStand("erwartet");
+    setAnsicht("tabelle");
+  }, [wunsch, setStand, setAnsicht]);
   const [satz, setSatz] = useState<Satz>("sport");
   const [kartenTeamId, setKartenTeamId] = useState<string | null>(null);
   const [matrixModus, setMatrixModus] = useState<"punkte" | "staerke">("punkte");
@@ -160,6 +172,9 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
   // Die Liga des eigenen Teams ist der Einstieg; ohne Liga-Zuordnung gibt es nur „gesamt".
   const aktiveLiga: LigaAnsicht = !hatLiga ? "gesamt" : (liga ?? (eigene?.leagueTier === "liga2" ? "liga2" : eigene?.leagueTier === "liga1" ? "liga1" : "liga1"));
   const ligaNr: 1 | 2 = aktiveLiga === "liga2" ? 2 : 1;
+  // „Erwartet“ gibt es nur in der laufenden Saison mit Duell-Spielplan.
+  const erwartetMoeglich = Boolean(weltQuelle && spieltage?.verfuegbar && !isArchived && !isSeasonEnded && hatLiga);
+  const erwartet = erwartetMoeglich && tabellenStand === "erwartet";
 
   const zeilenFuer = useCallback(
     (a: LigaAnsicht): Zeile[] => {
@@ -351,10 +366,19 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
     <section className="bl-tafel ssn-tafel-liste" {...tastenListe('[data-testid="ssm-zeile"]', { haupt: true })}>
       <header>
         <h2>{hatLiga ? `Liga ${ligaNr}` : "Tabelle"}</h2>
-        <small>{gespielt === 0 ? "Startplätze aus dem Endstand der Vorsaison" : `Tabelle nach Spieltag ${gespielt} von ${gesamtSpieltage}`}</small>
+        <small>{erwartet ? "Prognose zum Saisonende, nicht gebucht" : gespielt === 0 ? "Startplätze aus dem Endstand der Vorsaison" : `Tabelle nach Spieltag ${gespielt} von ${gesamtSpieltage}`}</small>
         {onOpenRanks ? <button type="button" className="ssn-mehr" onClick={onOpenRanks}>Ranks ›</button> : null}
         {onOpenPrize ? <button type="button" className="ssn-mehr" onClick={onOpenPrize}>Sponsoren ›</button> : null}
-        <div className="bl-chips" role="group" aria-label="Spaltensatz">
+        {erwartetMoeglich ? (
+          <div className="bl-chips" role="group" aria-label="Stand der Tabelle">
+            <em>Stand</em>
+            {([["jetzt", "Jetzt"], ["erwartet", "Erwartet"]] as const).map(([id, text]) => (
+              <button type="button" key={id} className={(erwartet ? "erwartet" : "jetzt") === id ? "an" : ""} aria-pressed={(erwartet ? "erwartet" : "jetzt") === id} onClick={() => setStand(id)} data-testid={`ssm-stand-${id}`}
+                data-bc-tip={id === "erwartet" ? "Prognose:\nSiegchance aus dem Rang-Abstand\ndazu die bisherige Ausbeute\ngleiche Rechnung wie „Dein Weg“" : undefined}>{text}</button>
+            ))}
+          </div>
+        ) : null}
+        <div className="bl-chips" role="group" aria-label="Spaltensatz" hidden={erwartet}>
           <em>Ansicht</em>
           {([["sport", "Sport"], ["verein", "Verein"]] as const).map(([id, text]) => (
             <button type="button" key={id} className={satz === id ? "an" : ""} aria-pressed={satz === id} onClick={() => setSatz(id)}>{text}</button>
@@ -362,7 +386,11 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         </div>
       </header>
       {!hatWertung && !isSeasonEnded ? <div className="bl-leg" data-testid="ssm-leer">Noch keine Wertung in dieser Saison. Die Reihenfolge sind die Startplätze aus dem Endstand der Vorsaison.</div> : null}
-      <Tabelle ctx={ctx} extra={extra} ansicht={satz} wahlId={gewaehlt?.id ?? null} />
+      {erwartet ? (
+        <Erwartet ctx={ctx} gameState={weltQuelle!} saveId={saveId} ownTeamId={ownTeamId} uebersichtFuer={spieltage!.getUebersicht} wahlId={gewaehlt?.id ?? null} />
+      ) : (
+        <Tabelle ctx={ctx} extra={extra} ansicht={satz} wahlId={gewaehlt?.id ?? null} />
+      )}
     </section>
   );
 

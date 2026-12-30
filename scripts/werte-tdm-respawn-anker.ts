@@ -24,6 +24,10 @@ const WURZEL = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const N = Number(args.find((a) => !a.startsWith("--")) ?? 6);
 const SCHREIBE = args.includes("--schreibe");
+// --faellt (30.12.): Anker der neuen Regeln tdmFaellt/tdmSammeln (mit Matrix-Stand speed-tdm) in eigenen Schluesseln; die alten bleiben unberuehrt.
+const FAELLT = args.includes("--faellt");
+const FAKTOR = FAELLT ? "tdm-respawn-faellt" : "tdm-respawn";
+const ANKER = FAELLT ? "duellRespawnFaellt" : "duellRespawn";
 const KS = [2, 3, 4, 5, 6];
 const STROEME = [0, 10000000];
 const VERSATZ = 4242424;
@@ -54,6 +58,10 @@ const runde = (x: number, n = 3) => Math.round(x * 10 ** n) / 10 ** n;
 async function main() {
   const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"));
   if (process.env.OLY_FORM_MODUS) await seite.evaluate((m: string) => (window as never as { __arena: { formModusMessung: (x: string) => void } }).__arena.formModusMessung(m), process.env.OLY_FORM_MODUS);
+  if (FAELLT) await seite.evaluate(() => {
+    const A = (window as never as { __arena: Record<string, (v: string) => unknown> }).__arena;
+    A.matrixStand!("speed-tdm"); A.kampfLeicht!("an"); A.tdmRollen!("an"); A.tdmFaellt!("an"); A.tdmSammeln!("an");
+  });
   // einzel = das Einzelgefecht von vor dem Best of 3 (Referenz-Skala), respawn = das neue Format
   const messe = async (k: number, einzel: boolean, versatz: number): Promise<Ev[]> =>
     (await seite.evaluate(
@@ -117,17 +125,17 @@ async function main() {
   console.log(schlecht === 0 ? "ANKER STIMMEN" : `${schlecht} Zeilen ausserhalb der Toleranz`);
 
   if (SCHREIBE) {
-    dwf.faktoren["tdm-respawn"] = faktorenNeu;
+    dwf.faktoren[FAKTOR] = faktorenNeu;
     writeFileSync(path.join(WURZEL, "data/generated/dauer-wert-faktor.json"), JSON.stringify(dwf, null, 1) + "\n");
     const pe = path.join(WURZEL, "data/generated/ergebnis-skala-kalibrierung.json");
     const e = JSON.parse(readFileSync(pe, "utf8"));
-    e.disziplinen.tdm.duellRespawn = {
+    e.disziplinen.tdm[ANKER] = {
       margeQuelle: "marge",
       knoten: ERGEBNIS_LAGEN.map((u) => runde(quantil(alleMargen, u))),
       lP5: runde(quantil(alleSeitenPp, 0.05)), lP50: runde(quantil(alleSeitenPp, 0.5)), lP95: runde(quantil(alleSeitenPp, 0.95)), n: alleMargen.length,
       feldgroessen: knotenJeK,
     };
-    e.respawnQuellen =
+    if (!FAELLT) e.respawnQuellen =
       "TDM-FORMAT RESPAWN (P7, 13.12., docs/design/tdm-benchmark-bau-13-12.md): `duellRespawn` (TDM) = Unterschied der Ausschaltungen (Seitenstand der Buchung) des Respawn-Gefechts, gemessen mit scripts/werte-tdm-respawn-anker.ts auf Saatstrom 4242424 ueber alle 45 Paare der Kader-Familie je k; die PP-Abbildung steht in dauer-wert-faktor.json unter `tdm-respawn`.";
     writeFileSync(pe, JSON.stringify(e, null, 2) + "\n");
     console.log("geschrieben: dauer-wert-faktor.json (tdm-respawn) und ergebnis-skala-kalibrierung.json (tdm.duellRespawn)");

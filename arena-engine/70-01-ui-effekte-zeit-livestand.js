@@ -760,6 +760,9 @@
     let reihe=kr?kernTiefeSortiert(kr,U):U;
     if(duell)reihe=reihe.filter(u=>u!==duell.a&&u!==duell.z).concat(reihe.filter(u=>u===duell.a||u===duell.z));   // das Paar zuletzt: niemand verdeckt es
     if(vm){ const vorn=[vm.a,vm.z].filter(u=>u&&!tdmStrafeAus.has(u)); reihe=reihe.filter(u=>!vorn.includes(u)).concat(vorn); }
+    // TDM Sammeln (82-12): die Gruppe aufgefaechert und zuletzt gezeichnet (niemand und nichts verdeckt sie); nur Bild.
+    const samV=kr&&disc==="tdm"&&typeof tdmSamVersatz==="function"?tdmSamVersatz(kr):null;
+    if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
@@ -769,9 +772,10 @@
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
-        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
+        kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))||(samV&&samV.has(u))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
         if(duell)x+=tdmDuellVersatz(kr,duell,u);
+        if(samV)x+=samV.get(u)||0;
       }
       // ZIELANSAGE: nur die Position merken, GEZEICHNET wird sie nach der Schleife.
       // Genau der Fehler, der beim Fokus-Doppeln schon einmal gemacht wurde (s. dort):

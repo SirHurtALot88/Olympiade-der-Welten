@@ -377,6 +377,9 @@ export type SeasonStandingsV2ClientProps = {
   onOpenBestenliste?: () => void;
   /** Spielstand fuer die Auslandsligen (Welt-Auswahl, nur Anzeige): ohne ihn gibt es keine Auswahl. */
   weltQuelle?: import("@/lib/data/olyDataTypes").GameState | null;
+  /** Für „Erwartet“: Spielstand-Schlüssel und Betrachter-Team wie im Spielplan, damit die Prognose dort und hier gleich ist. */
+  saveId?: string | null;
+  ownTeamId?: string | null;
   isLoading?: boolean;
   /** Task #159 Punkt 2: Daten für den 4. Modus "Spieltage". `null`/fehlend ⇒ Modus bleibt verborgen. */
   spieltage?: SeasonV2SpieltageBundle | null;

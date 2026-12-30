@@ -6407,6 +6407,10 @@ export type SeasonState = {
   tauziehen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** SPURT_DRAENGELN (30.12., lib/resolve/spurt-draengeln.ts): Wechselliste der laufenden Saison. */
   spurtDraengeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TDM_SAMMELN (30.12., lib/resolve/tdm-sammeln.ts): Wechselliste der laufenden Saison. */
+  tdmSammeln?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** TDM_FAELLT (30.12., lib/resolve/tdm-faellt.ts): Wechselliste der laufenden Saison. */
+  tdmFaellt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KAMPFART_NACHTRAG (30.12., lib/resolve/kampfart-nachtrag.ts): Wechselliste der laufenden Saison. */
   kampfartNachtrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TV_LEISTUNG (30.12., lib/resolve/tv-leistung.ts): Wechselliste der laufenden Saison. */
@@ -7205,7 +7209,7 @@ export type SeasonState = {
      */
     vermittler?: {
       /** Wen der Vermittler zuletzt gefragt hat und woran es lag (lib/ai/kaeufer-gebot.ts). */
-      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number } | null;
+      umfrage?: { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number; klubNein?: number; spielerNein?: number; keinGeldFrei?: number; sonstNein?: number } | null;
       /** VERMITTLER_BIETER (27.12.): darunter verkauft er nicht; die Klubs überbieten sich. Fehlt bei Aufträgen ohne die Regel (alter Weg). */
       mindestPreis?: number | null;
       mwFix: number;

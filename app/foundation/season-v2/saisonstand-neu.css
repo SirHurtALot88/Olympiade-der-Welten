@@ -182,3 +182,6 @@
 
 /* Weltansicht ohne Kacheln: eine Zeile über die ganze Höhe (steht hier, weil der Bestenlisten-Rahmen die Klasse nicht mehr führt). */
 .bc.bl.ssn .bl-seite--voll { grid-template-rows: minmax(0, 1fr); }
+/* „Erwartet“: Prognose gestrichelt wie in „Dein Weg“, nicht gebucht. */
+.ssn-erw { border: 1px dashed currentColor; border-radius: 0.25em; padding: 0 0.3em; color: var(--bl-leise); }
+.bl-chips[hidden] { display: none; }

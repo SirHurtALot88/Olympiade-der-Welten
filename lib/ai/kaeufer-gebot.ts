@@ -828,7 +828,18 @@ export function kaeuferGeboteFensterNach(spieltagNr: number, anzahlSpieltage: nu
 }
 
 /** Was der Vermittler bei den Klubs gehoert hat (Anzeige): gefragt, davon ohne Bedarf bzw. ohne Geld. Wer uebrig ist, bietet. */
-export type VermittlerUmfrage = { gefragt: number; ohneBedarf: number; ohneGeld: number; zuTeuer?: number; kaderVoll?: number };
+export type VermittlerUmfrage = {
+  gefragt: number;
+  ohneBedarf: number;
+  ohneGeld: number;
+  zuTeuer?: number;
+  kaderVoll?: number;
+  /** Würden zahlen, scheitern aber am Probe-Angebot (30.12., `vermittlerKaeuferGrund`). */
+  klubNein?: number;
+  spielerNein?: number;
+  keinGeldFrei?: number;
+  sonstNein?: number;
+};
 
 function zaehleUmfrage(
   umfrage: Map<string, VermittlerUmfrage>,
