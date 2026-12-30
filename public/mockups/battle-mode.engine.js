@@ -59091,11 +59091,13 @@ function hypot(...werte) {
   }
   // Ein Brett mit beiden Figuren und Namensschildern, relativ zur Tischmitte am Boden (bei Zoom 1).
   const SCI_EINHEIT=Object.freeze({x:190,oben:172,unten:112});
-  // Die Tischplatte als Sperrzone fuers Werte-Schild: zwei Rechtecke, die die Raute grob fuellen (die Ecken bleiben frei).
+  // Die Tischplatte als Sperrzone fuers Werte-Schild: die Raute in acht waagerechten Streifen.
   function sciSperrBrett(t,P,bild){
     const h=SCI.S/2+SCI.RAND, e=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([x,y])=>bild(P(t.x+x,t.y+y,SCI.TISCH)));
-    const xs=e.map(q=>q[0]), ys=e.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), w=x1-x0, ho=y1-y0;
-    return [{x:x0+w/4,y:y0,w:w/2,h:ho},{x:x0,y:y0+ho/4,w:w,h:ho/2}];
+    const xs=e.map(q=>q[0]), ys=e.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
+    const w=x1-x0, ho=(y1-y0)/8, aus=[];
+    for(let i=0;i<8;i++){ const b=w*Math.min(1,1-Math.min(Math.abs(2*i/8-1),Math.abs(2*(i+1)/8-1))); aus.push({x:x0+(w-b)/2,y:y0+i*ho,w:b,h:ho}); }
+    return aus;
   }
   function sciTischPlatz(anzahl){
     const d=SCI.PAAR/2;
@@ -59370,7 +59372,7 @@ function hypot(...werte) {
     schDsKopf(szene,F,farben);
     // Werte sichtbar: nach allen Tafeln, in Bildschirm-Pixeln, damit nichts das Schild verdeckt oder abschneidet.
     const wm=gross&&wsiOrt?wsiSchachNah(gross):wsi;
-    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:F.l,r:F.r,o:F.o,u:F.u-SCI.TAFEL_H-6},wsiSperren().concat(gezeigt.flatMap(G=>sciSperrBrett(G.t,P,bild)))); }
+    if(wm&&wsiOrt&&!szene){ const q=bild(wsiOrt); wsiSchild(q[0],q[1],wm,0.9,{l:8,r:fiImHud()?W-8:F.r,o:8,u:F.u-SCI.TAFEL_H-6},wsiSperren().concat(fiImHud()?[{x:0,y:0,w:SEITEN_RAND_L,h:SEITEN_UNTEN_L},{x:W-SEITEN_RAND_R,y:0,w:SEITEN_RAND_R,h:SEITEN_UNTEN_R}]:[],gezeigt.flatMap(G=>sciSperrBrett(G.t,P,bild)))); }
     // neue Welle: kurz ansagen
     if(welle){
       if(!sciSt.welle||sciSt.welle.i!==welle.i)sciSt.welle={i:welle.i,t0:running?buehneT:buehneT-2};
