@@ -37,7 +37,7 @@ import {
 } from "@/lib/sponsors/sponsor-sterne-modell";
 import { sponsorOhneRangGilt } from "@/lib/sponsors/sponsor-ohne-rang";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
-import { sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
+import { SPONSOR_MIX, sponsorMixAktivFuer } from "@/lib/resolve/sponsor-mix";
 import { sponsorSternGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenAktivFuer } from "@/lib/sponsors/sponsor-typen-spielstand";
 import { SPONSOR_VERTRAGSFORM, vertragsformSternfaktor, vertragsformZahlen } from "@/lib/sponsors/sponsor-vertragsform-modell";
@@ -121,6 +121,8 @@ export type SterneFarbZeile = {
   rolle: "hausfarbe" | "frei" | null;
   /** Heute verdient (nach dem Stichtag) bzw. grobe Erwartung bei diesem Platz (davor). */
   betrag: number;
+  /** Vor dem Stichtag: `betrag` ist nur geschätzt, gebucht wird nach den Farbpunkten am Saisonende. */
+  geschaetzt: boolean;
   punkte: number;
   platzUnterPartnern: number | null;
   teilnehmer: number;
@@ -158,6 +160,8 @@ export type SterneUebersicht = {
   vertragsformen: boolean;
   /** Regel `sponsorMix`: Sockel, Marketing-Wert und Ziel (mit Vertragsform). */
   sponsorMix: boolean;
+  /** Regel `sponsorSterneGewicht`: die Sterne zaehlen wieder mehr (nur Text). */
+  sterneZaehlenMehr: boolean;
   /** Regel `sponsorTypen`: Sicher / Förderer, Werbepartner, Zielsponsor. */
   sponsorTypen: boolean;
   sterneTabelle: Array<{ sterne: SponsorSterne; label: string; faktor: number; fest: string; leistung: string; praemie: string; ziel: number; laufzeit: string; treue: string; termine: number }>;
@@ -294,6 +298,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       ligaGroesse: n,
       rolle: vertragFarben[0] === f ? "hausfarbe" : vertragFarben[1] === f ? "frei" : null,
       betrag: eigene ? eigene.betrag : r1(topf * anteil),
+      geschaetzt: !eigene,
       punkte: eingefroren ? farbPunkteVon(gameState, teamId, f) : 0,
       platzUnterPartnern: eigene?.platz ?? null,
       teilnehmer: zeilen.length,
@@ -506,6 +511,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
     ohneRang,
     vertragsformen,
     sponsorMix: vertragsformen && sponsorMixAktivFuer(gameState),
+    sterneZaehlenMehr: sponsorSternGewichtFuer(gameState) > SPONSOR_MIX.sternGewicht,
     sponsorTypen: vertragsformen && sponsorTypenAktivFuer(gameState),
     sterneTabelle: STERNE_LISTE.map((st) => {
       const x = SPONSOR_STERNE.stufen[st];
