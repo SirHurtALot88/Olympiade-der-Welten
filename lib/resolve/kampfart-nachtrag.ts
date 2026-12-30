@@ -73,7 +73,8 @@ export function kampfartUmschlag(
     p.kampfart ? [[p.name, [p.kampfart.rolle, p.kampfart.waffe, STUFE[p.kampfart.ruestung] ?? 0, p.kampfart.element ?? null]] as const] : [],
   );
   return {
-    ...(kampfartNachtragFuer(gameState, matchdayId) === "neu" ? { kampfartNachtrag: "an" as const } : {}),
+    // Nur mit Stempel im Spielstand: ein Stand ohne Stempel bleibt Zeichen für Zeichen beim alten Umschlag.
+    ...(gameState.seasonState?.kampfartNachtrag && kampfartNachtragFuer(gameState, matchdayId) === "neu" ? { kampfartNachtrag: "an" as const } : {}),
     ...(eigen.length ? { kampfartEigen: Object.fromEntries(eigen) as KampfartUmschlag["kampfartEigen"] } : {}),
   };
 }
