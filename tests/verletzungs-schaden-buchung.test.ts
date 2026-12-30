@@ -64,8 +64,9 @@ describe("Folgeschaden buchen", () => {
     const verlust = eintrag.verlust.speed!;
     expect(speed(gs)).toBeCloseTo(60 - verlust, 1);
     expect(start(gs)).toBeCloseTo(speed(gs), 1);
-    expect(eintrag.zurueckAnteil).toBeGreaterThanOrEqual(0.5);
-    expect(eintrag.zurueckAnteil).toBeLessThanOrEqual(1);
+    // Sehr schwer: 20 bis 50 % kommen zurueck (Chris 30.12.).
+    expect(eintrag.zurueckAnteil).toBeGreaterThanOrEqual(0.2);
+    expect(eintrag.zurueckAnteil).toBeLessThanOrEqual(0.5);
     expect(buche(gs, "md-1")).toBe(gs);
     // Waehrend des Ausfalls (md-2, md-3) keine Erholung.
     expect(speed(buche(buche(gs, "md-2"), "md-3"))).toBe(speed(gs));
@@ -74,6 +75,16 @@ describe("Folgeschaden buchen", () => {
     expect(start(gs)).toBeCloseTo(speed(gs), 1);
     expect(gs.players[0]!.verletzungsSchaeden![0]!.fertig).toEqual({ seasonId: "season-1", matchdayId: "md-6" });
     expect(buche(gs, "md-6")).toBe(gs);
+  });
+
+  it.each([
+    ["mittel", 0.5, 1],
+    ["schwer", 0.2, 0.5],
+    ["sehr_schwer", 0.2, 0.5],
+  ] as const)("%s: zurueck kommen %s bis %s des Verlusts", (schwere, von, bis) => {
+    const anteile = Array.from({ length: 400 }, (_, i) => wuerfleVerletzungsSchaden({ saat: `a:${i}`, schwere, art: "knieband", wert: () => 60 })?.zurueckAnteil).filter((a) => a != null);
+    expect(Math.min(...anteile)).toBeGreaterThanOrEqual(von);
+    expect(Math.max(...anteile)).toBeLessThanOrEqual(bis);
   });
 
   it("Luft zum Potenzial rechnet ohne den Abzug", () => {

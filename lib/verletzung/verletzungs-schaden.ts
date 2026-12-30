@@ -5,7 +5,7 @@
 import type { PlayerGeneratorAttributeName, VerletzungsSchadenRecord } from "@/lib/data/olyDataTypes";
 import { saatAus, zufall } from "@/lib/schatten/schatten-kern";
 import { ARTEN, type VerletzungsArt } from "@/lib/verletzung/verletzungs-arten";
-import { ERHOLUNG_ANTEIL, SCHADEN_STREUUNG, SCHWERE, ZWEITATTRIBUT_ANTEIL, type VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
+import { SCHADEN_STREUUNG, SCHWERE, ZWEITATTRIBUT_ANTEIL, type VerletzungsSchwere } from "@/lib/verletzung/verletzungs-tabelle";
 
 type Werte = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -30,7 +30,7 @@ export function wuerfleVerletzungsSchaden(input: {
   if (wurf() >= zeile.pSchaden) return null;
   const normal = Math.sqrt(-2 * Math.log(1 - wurf())) * Math.cos(2 * Math.PI * wurf());
   const streuung = Math.exp(SCHADEN_STREUUNG * normal - (SCHADEN_STREUUNG * SCHADEN_STREUUNG) / 2);
-  const zurueckAnteil = rund(ERHOLUNG_ANTEIL.von + wurf() * (ERHOLUNG_ANTEIL.bis - ERHOLUNG_ANTEIL.von));
+  const zurueckAnteil = rund(zeile.erholungAnteil.von + wurf() * (zeile.erholungAnteil.bis - zeile.erholungAnteil.von));
   const ziel: Werte = {};
   for (const [attribut, gewicht] of [[art.primaer, 1], [art.zweit, ZWEITATTRIBUT_ANTEIL]] as const) {
     const wert = input.wert(attribut);

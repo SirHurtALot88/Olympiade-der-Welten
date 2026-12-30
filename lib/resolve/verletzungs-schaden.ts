@@ -2,7 +2,7 @@
  * REGEL VERLETZUNGS_SCHADEN (V4, 30.12., Regeldatei `docs/regeln/verletzung-folgen.md`, Abschnitt „Folgeschaden“).
  *
  * Anlass, Chris 30.12.: „Schwere Verletzungen kosten noch keine Werte“ (Prio). Mittlere und schwerere Einsatzverletzungen kosten Attribute passend zur Art,
- * ein Teil kommt 1 bis 3 Spieltage nach der Rueckkehr zurueck (Chris 22.12.: 50 bis 100 %), der Rest bleibt.
+ * ein Teil kommt 1 bis 3 Spieltage nach der Rueckkehr zurueck (mittel 50 bis 100 %, Chris 22.12.; schwer und sehr schwer 20 bis 50 %, Chris 30.12.), der Rest bleibt.
  *
  *   "neu"  Folgeschaden wird gebucht (Abzug-Konto, `lib/verletzung/verletzungs-schaden-spieltag.ts`)
  *   "alt"  Verletzungen kosten nur Ausfallzeit; ein Wechsel auf "alt" gibt am naechsten gewerteten Spieltag alle Abzuege zurueck
