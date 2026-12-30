@@ -15,6 +15,7 @@ import {
   STUFEN_REIHENFOLGE,
   WER_INFO,
   bereicheDerStufe,
+  delegationSatz,
   teamIdsVon,
   type MenschWer,
 } from "./start-modern-model";
@@ -273,7 +274,6 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
           <div className="sm-in" data-testid="neues-spiel-wer" hidden={rechts !== "wer"}>
             {MENSCHEN.map((w) => {
               const ids = teamIdsVon(z.besitz, w);
-              const stufe = z.stufe[w];
               return (
                 <div key={w} className="sm-mensch" style={{ ["--fb" as string]: `var(${WER_INFO[w].farbe})` }} data-testid={`neues-spiel-mensch-${w}`}>
                   <i>{WER_INFO[w].kurz}</i>
@@ -282,37 +282,55 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
                     <span className="sm-t sm-leise">
                       {ids.length} / {MAX_KLUBS_JE_MENSCH}
                     </span>
-                    <small>{ids.join(" · ") || (w === "chris" ? "noch kein Klub gewählt" : "spielt nicht mit")}</small>
+                    {ids.length === 0 ? <small>{w === "chris" ? "noch kein Klub gewählt" : "spielt nicht mit"}</small> : null}
                   </div>
-                  <span className="sm-seg" role="group" aria-label={`Delegation ${WER_INFO[w].name}`}>
-                    {STUFEN_REIHENFOLGE.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        className={stufe === s ? "sm-an" : undefined}
-                        disabled={sperre}
-                        onClick={() => z.setStufe(w, s)}
-                        data-testid={`neues-spiel-stufe-${w}-${s}`}
-                      >
-                        {DELEGATION_STUFE_LABEL[s]}
-                      </button>
-                    ))}
-                  </span>
-                  <div className="sm-ber">
-                    {z.offen === w ? (
-                      bereicheDerStufe(stufe).map((b) => (
-                        <span key={b.bereich} className={b.ki ? "sm-ki" : "sm-se"}>
-                          {b.label}: {b.ki ? "KI" : "selbst"}
+                  {ids.map((teamId) => {
+                    const wahl = z.wahlFuer(w, teamId);
+                    const satz = delegationSatz(wahl);
+                    const name = vorschau?.teams.find((t) => t.teamId === teamId)?.name ?? teamId;
+                    const auf = z.offen === teamId;
+                    return (
+                      <div key={teamId} className="sm-klubwahl" data-testid={`neues-spiel-klubwahl-${teamId}`}>
+                        <b title={name}>{name}</b>
+                        <span className="sm-seg" role="group" aria-label={`Stufe ${name}`}>
+                          {STUFEN_REIHENFOLGE.map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              className={wahl.stufe === s ? "sm-an" : undefined}
+                              disabled={sperre}
+                              onClick={() => z.setStufe(w, teamId, s)}
+                              data-testid={`neues-spiel-stufe-${teamId}-${s}`}
+                            >
+                              {DELEGATION_STUFE_LABEL[s]}
+                            </button>
+                          ))}
                         </span>
-                      ))
-                    ) : (
-                      <span>
-                        <button type="button" className="sm-link" onClick={() => z.setOffen(w)}>
-                          {DELEGATION_STUFE_LABEL[stufe]}: Bereiche zeigen
-                        </button>
-                      </span>
-                    )}
-                  </div>
+                        <p>
+                          <span className="sm-se">Selbst:</span> {satz.du}. <span className="sm-ki">KI:</span> {satz.ki}.{" "}
+                          <button type="button" className="sm-link" aria-expanded={auf} onClick={() => z.setOffen(auf ? null : teamId)} data-testid={`neues-spiel-bereiche-${teamId}`}>
+                            {auf ? "Zuklappen" : "Je Bereich"}
+                          </button>
+                        </p>
+                        {auf ? (
+                          <div className="sm-ber">
+                            {bereicheDerStufe(wahl.stufe, wahl.bereiche).map((b) => (
+                              <button
+                                key={b.bereich}
+                                type="button"
+                                className={b.ki ? "sm-ki" : "sm-se"}
+                                disabled={sperre}
+                                onClick={() => z.schalteBereich(w, teamId, b.bereich)}
+                                data-testid={`neues-spiel-bereich-${teamId}-${b.bereich}`}
+                              >
+                                {b.label}: {b.ki ? "KI" : "selbst"}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })}

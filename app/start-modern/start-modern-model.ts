@@ -4,8 +4,8 @@
  */
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { MINDESTKADER } from "@/lib/resolve/kader-regel";
-import type { DelegationStufe } from "@/lib/data/olyDataTypes";
-import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN } from "@/lib/foundation/team-delegation";
+import type { DelegationStufe, DelegationBereich } from "@/lib/data/olyDataTypes";
+import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN, type DelegationTeamWahl } from "@/lib/foundation/team-delegation";
 import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
 import { matchesFoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
 import type { SaveSummary } from "@/lib/persistence/types";
@@ -39,12 +39,41 @@ export const FLOW_SCHRITTE: ReadonlyArray<{ stepId: string; titel: string; text:
 export const STUFEN_REIHENFOLGE: DelegationStufe[] = ["voll_selbst", "halbautomatik", "voll_ki"];
 
 /** Je Bereich: erledigt ihn die KI (`true`) oder der Mensch selbst? Direkt aus `DELEGATION_STUFEN`, nichts nachgebaut. */
-export function bereicheDerStufe(stufe: DelegationStufe): Array<{ bereich: string; label: string; ki: boolean }> {
+export function bereicheDerStufe(
+  stufe: DelegationStufe,
+  abweichend?: DelegationTeamWahl["bereiche"],
+): Array<{ bereich: DelegationBereich; label: string; ki: boolean }> {
   return DELEGATION_BEREICHE.map((bereich) => ({
     bereich,
     label: DELEGATION_BEREICH_LABEL[bereich],
-    ki: DELEGATION_STUFEN[stufe][bereich] === "ki",
+    ki: (abweichend?.[bereich] ?? DELEGATION_STUFEN[stufe][bereich]) === "ki",
   }));
+}
+
+/** Kurzwoerter je Bereich fuer den Erklaersatz unter den Stufen-Knoepfen. */
+const BEREICH_KURZ: Record<DelegationBereich, string> = {
+  einsatzliste: "Aufstellung",
+  draft: "Draft",
+  transfers: "Transfers und Verträge",
+  training: "Training",
+  gebaeude: "Gebäude",
+  sponsor: "Sponsor",
+  ausruestung: "Ausrüstung",
+  vorstand: "Vorstand",
+  kapitaen: "Kapitän",
+  ereignisse: "Briefe",
+  marketing: "Marketing",
+};
+
+/** Ein Satz: was macht der Mensch, was die KI? Aus den wirksamen Bereichen, damit Einzelschalter mitzaehlen. */
+export function delegationSatz(wahl: DelegationTeamWahl): { du: string; ki: string } {
+  const zeilen = bereicheDerStufe(wahl.stufe, wahl.bereiche);
+  const selbst = zeilen.filter((z) => !z.ki).map((z) => BEREICH_KURZ[z.bereich]);
+  const ki = zeilen.filter((z) => z.ki).map((z) => BEREICH_KURZ[z.bereich]);
+  if (ki.length === 0) return { du: "alles", ki: "nichts" };
+  if (selbst.length === 0) return { du: "nichts", ki: "alles, auch Draft und Transfers" };
+  // Die kuerzere Seite wird aufgezaehlt, die andere ist der Rest.
+  return selbst.length <= ki.length ? { du: selbst.join(", "), ki: "den ganzen Rest" } : { du: "den ganzen Rest", ki: ki.join(", ") };
 }
 
 /* ---------------------------------------------------------------- Spielstand-Liste */

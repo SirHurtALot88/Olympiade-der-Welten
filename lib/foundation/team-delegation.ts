@@ -208,6 +208,19 @@ export function normalizeTeamDelegationInput(
   };
 }
 
+/** Wahl je Team beim Anlegen: Stufe plus nur die Bereiche, die von ihr abweichen. */
+export type DelegationTeamWahl = { stufe: DelegationStufe; bereiche?: Partial<Record<DelegationBereich, DelegationWahl>> };
+
+/** Liest eine eingehende Wahl je Team; Unbekanntes faellt weg, Bereiche, die schon der Stufe entsprechen, ebenso. */
+export function normalizeDelegationTeamWahl(input: unknown): DelegationTeamWahl | null {
+  const roh = normalizeTeamDelegationInput(input, null);
+  if (!roh) return null;
+  const abweichend = Object.entries(roh.bereiche ?? {}).filter(
+    ([bereich, wahl]) => DELEGATION_STUFEN[roh.stufe][bereich as DelegationBereich] !== wahl,
+  );
+  return { stufe: roh.stufe, ...(abweichend.length > 0 ? { bereiche: Object.fromEntries(abweichend) } : {}) };
+}
+
 /**
  * Traegt ein, dass der Mensch das Training dieses Spielers selbst gesetzt hat (oder nimmt es mit
  * `selbst: false` wieder heraus). Rein: liefert die neue Delegation, schreibt nichts.
