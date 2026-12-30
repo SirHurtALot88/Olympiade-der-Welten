@@ -434,7 +434,7 @@
     if(stand===matrixStandJetzt)return;
     matrixStandJetzt=stand;
     const satz=stand==="speed-tdm"?MATRIX_SPEED_TDM:MATRIX_ALT;
-    for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];}
+    for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];satz[d].slots.forEach(s2=>{SLOTVON[s2.id]=s2;});}   // SLOTVON mit: sonst rechnet der Slot-Aufschlag noch mit den alten Profilen
   }
   matrixStandAnwenden();
   const BF_SLOTS_SORT={};
