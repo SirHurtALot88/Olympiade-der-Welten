@@ -248,9 +248,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
       .sort((a, b) => b.nachherBest - b.vorher - (a.nachherBest - a.vorher) || a.vorher - b.vorher)[0] ?? null;
   }, [gameState, teamId, angebotSpielerId]);
 
-  const zeige = (id: string) => () => {
-    document.getElementById(id)?.querySelector<HTMLButtonElement>("button")?.focus();
-  };
+  /** Wie oft „Zum Angebot“ geklickt wurde; jeder Klick lässt den Hinweis neu aufleuchten. */
+  const [gezeigt, setGezeigt] = useState<{ angebotId: string; klick: number } | null>(null);
   // Ein zugesagter Kauf ohne Gespräch bzw. Bestätigung kommt nicht: steht zuerst unter „Diese Woche“.
   const offeneKaeufe: WochenAufgabe[] = meineGebote
     .filter((g) => g.stand === "gespraech" || g.stand === "bestaetigen")
@@ -275,22 +274,29 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
         {
           id: "angebot",
           titel: `Angebot für ${angeboteSpieler?.name ?? "deinen Spieler"}`,
-          hinweis: angebote.length > 1 ? `${angebote.length} offen` : "offen",
+          hinweis: abgegeben(props, "transfers") ? "die KI antwortet" : angebote.length > 1 ? `${angebote.length} offen` : "offen",
           stand: abgegeben(props, "transfers") ? "frei" : "offen",
           // In den Marktrunden sagt „Weiter“, wohin es springt.
           kurz: runde != null ? "zum Angebot" : "Angebot",
           ...(runde != null ? { knopf: "Zum Angebot" } : {}),
+          status: "Antwort fehlt · Leertaste",
           oeffnen: () => {
             // Liegt gerade ein Spieler aus „Zu haben“ offen, erst zurück zum Angebot.
             zh.oeffnen(null);
-            requestAnimationFrame(zeige("dpre-angebot"));
+            // Das Angebot steht meist schon im Bild: ohne sichtbares Zeichen wirkte der goldene Knopf wie ein Hänger (Prüfrun 30.12.).
+            setGezeigt((v) => ({ angebotId: angebot.id, klick: (v?.klick ?? 0) + 1 }));
+            requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#dpre-angebot .dpre-knoepfe button")?.focus());
           },
         },
       ]
     : [];
   const aufgaben = [...offeneKaeufe, ...angebotsAufgaben];
 
-  const bleibt = angebot ? `${angeboteSpieler?.name ?? "Der Spieler"} bleibt, bis du antwortest. ` : "";
+  // Sind die Transfers an die KI abgegeben, wartet niemand auf eine Antwort: kein „Die KI soll das machen“, dafür sagt der Satz, wer antwortet.
+  const kiFuehrt = abgegeben(props, "transfers");
+  const nichtsTunSatz = kiFuehrt
+    ? `Die KI führt deine Transfers. ${angebot ? "Antwortest du nicht selbst, antwortet sie für dich." : "Kaufen und verkaufen übernimmt sie."}`
+    : `${angebot ? `${angeboteSpieler?.name ?? "Der Spieler"} bleibt, bis du antwortest. ` : ""}Kaufen tue ich ohne dich nichts.`;
 
   // Mit Marktrunden braucht „niemand fragt an“ nur eine kleine Box, der Platz gehört den Bewegungen.
   const niemandFragt = runde != null && !(angebot && angeboteSpieler);
@@ -378,6 +384,12 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 </button>
               </form>
             ) : (
+            <>
+            {gezeigt?.angebotId === angebot.id ? (
+              <p className="dpre-hier" key={gezeigt.klick} role="status" data-testid="preseason-angebot-hier">
+                Hier antwortest du auf das Angebot.
+              </p>
+            ) : null}
             <div className="dpre-knoepfe">
               <button type="button" className="dwo-haupt" disabled={laeuft} onClick={() => void antworte(angebot.id, "annehmen", fremd != null)}>
                 {c(angebot.betrag)} annehmen
@@ -397,6 +409,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                 Absagen
               </button>
             </div>
+            </>
             )}
             {runde != null ? <p className="dpre-hinweis">Sagst du zu, wechselt {pr.er} {fremd ? "sofort" : "am Ende dieser Runde"}.</p> : null}
             {angebote.length > 1 ? <p className="dpre-hinweis">{angebote.length === 2 ? "Danach wartet noch ein Angebot." : `Danach warten noch ${angebote.length - 1} Angebote.`}</p> : null}
@@ -524,8 +537,8 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           </ol>
         )
       }
-      nichtsTun={{ bild: assistentinPortrait(gameState), satz: `${bleibt}Kaufen tue ich ohne dich nichts.` }}
-      kiKnopf={{
+      nichtsTun={{ bild: assistentinPortrait(gameState), satz: nichtsTunSatz }}
+      kiKnopf={kiFuehrt ? null : {
         label: "Die KI soll das machen",
         onClick: () => void kiUebernimmt(),
         gesperrt: laeuft || fertig.laeuft,

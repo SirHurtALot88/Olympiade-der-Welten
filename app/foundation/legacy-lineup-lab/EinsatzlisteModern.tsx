@@ -48,6 +48,7 @@ import {
   pruefZielText,
   type Seite,
 } from "@/lib/lineups/einsatzliste-modern-logik";
+import { vorschlaegeJePlatz } from "@/lib/lineups/vorschlaege-je-platz";
 import { setzeEinsatzlisteLook } from "@/lib/lineups/einsatzliste-look";
 import { pausenMarkenFuer } from "@/lib/assistent/pausen-marke";
 import { einsatzVersprechenFuer, versprechenHover, versprechenSatz, type EinsatzVersprechen } from "@/lib/morale/einsatz-versprechen";
@@ -200,7 +201,7 @@ const klassenFarbeVon = (klasse: string | null | undefined): string | undefined 
   return f ? FORM_HEX[f] : undefined;
 };
 
-/** Versprochene Einsaetze (22.12.): kleine Marke am Platz und oben am Kader-Bild (kostet keine Zeile), Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
+/** Versprochene Einsaetze (22.12.): kleine Marke am Platz und in der zweiten Namenszeile des Kaders (kostet keine Zeile), Hover nennt Rest, Frist und Herkunft. Erfuellt oder abgelaufen = keine Marke. */
 function ZusageMarke({ liste, klasse = "", testid, zahl = false }: { liste: EinsatzVersprechen[] | undefined; klasse?: string; testid: string; zahl?: boolean }) {
   if (!liste?.length) return null;
   return (
@@ -1392,6 +1393,11 @@ export default function EinsatzlisteModern(props: Props) {
         })}
       </div>
     ) : null;
+  /** Vorschlag je freiem Platz der gezeigten Disziplin: jeder Spieler höchstens einmal. */
+  const vorschlaege = vorschlaegeJePlatz(
+    slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).map((s) => ({ key: s.key, kandidaten: kandidatenFuer(s.key) })),
+    (id) => pausenGruende.has(id),
+  );
   const platzKarte = (slot: (typeof slots)[number]) => {
     const id = selections[slot.key] ?? "";
     const karte = id ? rosterCardByActivePlayerId.get(id) ?? null : null;
@@ -1412,7 +1418,7 @@ export default function EinsatzlisteModern(props: Props) {
           ? `Nur ${f1(urteil.abstand)} schwächer als der beste Platz, aber ${f1(urteil.ersparnis)} weniger Ausdauer.`
           : `${f1(urteil.abstand)} schwächer als der beste Platz.`
       : "";
-    const bester = !id ? kandidatenFuer(slot.key)[0] ?? null : null;
+    const bester = !id ? vorschlaege.get(slot.key) ?? null : null;
     const ist = platzWahl?.key === slot.key;
     const istSpieler = id !== "" && spielerWahl === id;
     // Klick auf die Karte: der Spieler wird nur angesehen; der leere Platz nimmt den gewählten Spieler oder wird selbst gewählt.
@@ -1641,7 +1647,7 @@ export default function EinsatzlisteModern(props: Props) {
                 type="button"
                 className="elm-slot__tipp"
                 disabled={!kannBedienen}
-                data-bc-tip={`Beste Besetzung: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
+                data-bc-tip={`Vorschlag: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   onAssignPlayer(slot.key, bester.id);
@@ -1724,7 +1730,6 @@ export default function EinsatzlisteModern(props: Props) {
       render: (z) => (
         <span className="elm-kz__porw">
           <Por klasse="elm-kz__por" url={z.karte.portraitUrl} name={z.karte.name} />
-          <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
           {z.ausfall ? <AusfallZeichen gesperrt={Boolean(z.karte.gesperrt)} neuzugang={Boolean(z.karte.neuzugang)} verweigert={Boolean(z.karte.verweigert)} torwache={Boolean(z.karte.torwache)} klasse="elm-aus--kader" testid={`elm-kader-ausfall-${z.id}`} hinweis={verletztHinweis(gs, z.id)} /> : null}
         </span>
       ),
@@ -1756,6 +1761,7 @@ export default function EinsatzlisteModern(props: Props) {
               ) : null;
             })()}
             {z.karte.className ? <span className="elm-kl" style={{ "--kl": klassenFarbeVon(z.karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${z.karte.className}`}><KlasseIkon klasse={z.karte.className} size="1.1em" /><span className="elm-kl__t">{z.karte.className}</span></span> : null}
+            <ZusageMarke liste={versprochen.get(z.karte.id)} klasse="elm-zusage--kader" testid={`elm-zusage-kader-${z.id}`} />
             {platzWahl && kannBedienen && !z.sperre && z.platz !== platzWahl.key && kannSpielen(z.id, platzWahl.key) ? (
               // Kein <button>: die Kaderzeile ist selbst einer.
               <span
