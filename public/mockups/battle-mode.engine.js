@@ -14716,7 +14716,9 @@ function hypot(...werte) {
     uebersehen:0.6,   // so oft schaut der gekaufte Schiri bei einem Pfiff gegen die bestochene Seite doch weg
     sicht:0.4,        // Faktor auf die Sehschaerfe der namentlichen Schiris (TDM, Zeitfahren)
     note:1.03,        // Showcase und Eiskunstlauf: Punktrichter, hoechstens 3 % auf die Leistung
-    nachladen:0.75    // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+    nachladen:0.75,   // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+    // So oft pfeift der gekaufte Schiri den ersten Grenzfall des Gegners sicher; ohne Eintrag immer. In TDM, Zeitfahren und Speed-Schach brachte "immer" weit mehr Gegnerkarten als in Hockey und Football.
+    grenz:Object.freeze({tdm:0.1,"time-trial":0.15,"speed-schach":0.1})
   });
   const BESTECH_NOTE=new Set(["showcase","eiskunstlauf"]);
   function bestechFaelle(){
@@ -14725,19 +14727,20 @@ function hypot(...werte) {
     return b&&b.faelle?b.faelle.filter(f=>f.d===disc):[];
   }
   // Seite -> Fall, aus Figuren mit `name`/`n` und `seite`/`side`. `aktiv` = schon vor dem Anpfiff gekauft, `grenz` = der erste Grenzfall des Gegners steht noch aus.
-  function bestechSeiten(leute){
+  function bestechSeiten(leute,saat){
     const faelle=bestechFaelle(), aus=new Map();
     if(!faelle.length)return aus;
+    const p=BESTECH.grenz[disc];
     for(const u of leute){
       const n=u.name??u.n, f=faelle.find(x=>x.n===n);
-      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"});
+      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"&&(p===undefined||tdmSchWurf(saat,"bestechung-grenz|"+n)<p)});
     }
     return aus;
   }
   const DS_HAERTER=Object.freeze({ermahnung:"verwarnung", verwarnung:"zeitstrafe", zeitstrafe:"platzverweis", platzverweis:"platzverweis"});
   // Was der gekaufte Schiri aus dem Urteil macht. `karte` = sein ehrliches Urteil (oder null).
   function dsBestochen(d,u,sorte,gewirkt,karte){
-    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values()); d.bstGemeldet=new Set(); }
+    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values(),d.c.saat); d.bstGemeldet=new Set(); }
     if(!d.bst.size||BESTECH_NOTE.has(disc))return karte;
     const f=dsVon(d,u), eigen=d.bst.get(f.seite);
     if(eigen&&!eigen.aktiv){
@@ -84677,8 +84680,8 @@ function hypot(...werte) {
       abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const vorher=zfSchiriStandVon(S.stand,e.aktor.id);
-    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
-    if(!S.bst)S.bst=bestechSeiten(LAEUFER);
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners manchmal sicher (BESTECH.grenz).
+    if(!S.bst)S.bst=bestechSeiten(LAEUFER,S.saat);
     let c=S.schiri, grenz=null;
     for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===a.seite)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
     if(grenz){ c=Object.assign({},S.schiri,{sehschaerfe:1,bestechlichkeit:0}); e.schiriAbstandM=Math.min(e.schiriAbstandM,2); }
@@ -125602,8 +125605,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       abstandM:+dm.toFixed(3), inRechnung:true, imBild:true, haerte, beziehung:((A.beziehung&&A.beziehung[Z.n])||0)*100,
       schiriAbstandM:erz?2:Math.hypot(S.x-mx,S.y-my)/TDM_SCHIRI.mPunkt, sicht:erz?1:tdmSchSicht(S,kaempfer,A,Z,mx,my), zeitstrafeS:TDM_SCHIRI.zeitSek};
     const vorher=S.z.stand[A.idx];
-    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
-    if(!S.bst)S.bst=bestechSeiten(kaempfer);
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners manchmal sicher (BESTECH.grenz).
+    if(!S.bst)S.bst=bestechSeiten(kaempfer,S.saat);
     let c=S.c, grenz=null;
     for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===A.side)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
     if(grenz)c=Object.assign({},S.c,{sehschaerfe:1,bestechlichkeit:0});

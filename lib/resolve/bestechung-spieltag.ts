@@ -32,9 +32,15 @@ const schiriGiltIn = (gameState: GameState, disziplinId: string, matchdayId: str
     ? schiriAktivFuer(gameState, matchdayId)
     : DIRTY_SPORT_DISZIPLINEN.has(disziplinId) && dirtySportAktivFuer(gameState, matchdayId);
 
-/** Alle Faelle eines Spieltags, hoechstens einer je Team. Ohne die Regel leer. */
+/**
+ * DER EINE SCHALTER (Koordinator 30.12.): Solange der Kabinenbrief (Schritt 3) fehlt, kaemen Sperren und Strafen ohne Erklaerung. Deshalb wirkt am
+ * Spieltag noch nichts, in neuen wie in laufenden Spielen. Schritt 3 setzt `an` auf true. Eine Code-Konstante, weil der Browser kein Server-Env liest.
+ */
+export const BESTECHUNG_WIRKUNG = { an: false };
+
+/** Alle Faelle eines Spieltags, hoechstens einer je Team. Ohne Wirkung oder ohne die Regel leer. */
 export function bestechungsFaelleFuer(gameState: GameState, matchdayId: string | null | undefined): BestechungsSpieltagFall[] {
-  if (!matchdayId || !gameState?.seasonState || bestechungFuer(gameState, matchdayId) !== "neu") return [];
+  if (!BESTECHUNG_WIRKUNG.an || !matchdayId || !gameState?.seasonState || bestechungFuer(gameState, matchdayId) !== "neu") return [];
   const seasonId = gameState.season.id;
   const gebucht = gameState.seasonState.bestechungsBuch?.faelle ?? [];
   const spieler = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
@@ -133,6 +139,7 @@ function bestrafe<T extends GameState>(gameState: T, fall: BestechungsEintrag, m
  * Im Spiel Bestochenes zaehlt nur, wenn der Motor den Anlass gemeldet hat (`beutel` in den Karten der Vorschau). Idempotent.
  */
 export function bucheBestechungNachSpieltag<T extends GameState>(gameState: T, vorher: GameState, preview: Vorschau, matchdayId: string): T {
+  if (!BESTECHUNG_WIRKUNG.an) return gameState;
   const seasonId = gameState.season.id;
   const buch = gameState.seasonState.bestechungsBuch?.faelle ?? [];
   const offen = buch.filter((f) => f.offen && !(f.seasonId === seasonId && f.matchdayId === matchdayId));

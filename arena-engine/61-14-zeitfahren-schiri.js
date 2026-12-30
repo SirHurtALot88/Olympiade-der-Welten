@@ -158,8 +158,8 @@
       abstandM:luecke*zfKoMeter(),inRechnung:true,imBild:luecke*L<=ZF_SCHIRI.bildM,haerte:Math.min(1,ZF_SCHIRI.haerte[art]*S.hFaktor),beziehung:zfBzWert(a,b),schiriAbstandM,sicht:1,bestechung:0,zeitstrafeS:S.zeitstrafeS};
     S.z.kontakte++;
     const vorher=zfSchiriStandVon(S.stand,e.aktor.id);
-    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners sicher.
-    if(!S.bst)S.bst=bestechSeiten(LAEUFER);
+    // BESTECHUNG (20-07): gekaufte Seite sieht er seltener, den ersten Grenzfall des Gegners manchmal sicher (BESTECH.grenz).
+    if(!S.bst)S.bst=bestechSeiten(LAEUFER,S.saat);
     let c=S.schiri, grenz=null;
     for(const [seite,b] of S.bst){ if(b.a!=="wirkt")continue; if(seite===a.seite)c=Object.assign({},c,{sehschaerfe:c.sehschaerfe*BESTECH.sicht}); else if(b.grenz)grenz=b; }
     if(grenz){ c=Object.assign({},S.schiri,{sehschaerfe:1,bestechlichkeit:0}); e.schiriAbstandM=Math.min(e.schiriAbstandM,2); }

@@ -331,7 +331,9 @@
     uebersehen:0.6,   // so oft schaut der gekaufte Schiri bei einem Pfiff gegen die bestochene Seite doch weg
     sicht:0.4,        // Faktor auf die Sehschaerfe der namentlichen Schiris (TDM, Zeitfahren)
     note:1.03,        // Showcase und Eiskunstlauf: Punktrichter, hoechstens 3 % auf die Leistung
-    nachladen:0.75    // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+    nachladen:0.75,   // Mauersturm: der eigene Werfer greift frueher zum naechsten Stein
+    // So oft pfeift der gekaufte Schiri den ersten Grenzfall des Gegners sicher; ohne Eintrag immer. In TDM, Zeitfahren und Speed-Schach brachte "immer" weit mehr Gegnerkarten als in Hockey und Football.
+    grenz:Object.freeze({tdm:0.1,"time-trial":0.15,"speed-schach":0.1})
   });
   const BESTECH_NOTE=new Set(["showcase","eiskunstlauf"]);
   function bestechFaelle(){
@@ -340,19 +342,20 @@
     return b&&b.faelle?b.faelle.filter(f=>f.d===disc):[];
   }
   // Seite -> Fall, aus Figuren mit `name`/`n` und `seite`/`side`. `aktiv` = schon vor dem Anpfiff gekauft, `grenz` = der erste Grenzfall des Gegners steht noch aus.
-  function bestechSeiten(leute){
+  function bestechSeiten(leute,saat){
     const faelle=bestechFaelle(), aus=new Map();
     if(!faelle.length)return aus;
+    const p=BESTECH.grenz[disc];
     for(const u of leute){
       const n=u.name??u.n, f=faelle.find(x=>x.n===n);
-      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"});
+      if(f)aus.set(u.seite??u.side,{n, a:f.a, aktiv:f.w!=="im-spiel", grenz:f.a==="wirkt"&&(p===undefined||tdmSchWurf(saat,"bestechung-grenz|"+n)<p)});
     }
     return aus;
   }
   const DS_HAERTER=Object.freeze({ermahnung:"verwarnung", verwarnung:"zeitstrafe", zeitstrafe:"platzverweis", platzverweis:"platzverweis"});
   // Was der gekaufte Schiri aus dem Urteil macht. `karte` = sein ehrliches Urteil (oder null).
   function dsBestochen(d,u,sorte,gewirkt,karte){
-    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values()); d.bstGemeldet=new Set(); }
+    if(!d.bst){ d.bst=bestechSeiten(d.figuren.values(),d.c.saat); d.bstGemeldet=new Set(); }
     if(!d.bst.size||BESTECH_NOTE.has(disc))return karte;
     const f=dsVon(d,u), eigen=d.bst.get(f.seite);
     if(eigen&&!eigen.aktiv){
