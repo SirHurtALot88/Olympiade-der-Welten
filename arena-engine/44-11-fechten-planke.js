@@ -107,7 +107,7 @@
       const rw1=rr(), rw2=rr();
       const sieg=heimGewinnt?ra:rb, verl=heimGewinnt?rb:ra, cS=heimGewinnt?cA:cB, cV=heimGewinnt?cB:cA;
       let flip=null;
-      if(sieg.ereignis!==erfolg&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
+      if(sieg.ereignis!==erfolg&&!fechtVmAusGang.has(sieg)&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
       if(verl.ereignis===erfolg&&rw2<PLANKE.wortBonus/cV){ verl.ereignis=fail; verl.knapp=true; flip=flip?"beide":"minus"; umschlaege++; }
       // 3) Front.
       const trifftA=ra.ereignis===erfolg, trifftB=rb.ereignis===erfolg;

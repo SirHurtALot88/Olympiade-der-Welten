@@ -34463,7 +34463,7 @@ function hypot(...werte) {
     return r;
   }
   function bauBuehne(saat){
-    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear();
+    buehnePlan=new WeakMap(); buehneVorfaelle=[]; buehneSozListe=[]; buehneVmSzene=null; buehneRufSzene=null; momentVerletzt.clear(); fechtVmNeu();
     seed=normalisiereSaat(saat); kontaktStromSaeen(saat); buehneT=0; buehneUhrAbzug=0; done=false; TEILNEHMER=[]; buehneZeiger=0; buehneAkt=0;
     buehneGruppenGroesse=1;
     tennisDruckSigmaSetzen();
@@ -34672,11 +34672,13 @@ function hypot(...werte) {
           L.ansageQuelle=vorgabe?"vorgabe":"ki";
         }
       }
+      const fvm=art.fechten&&vmPlan?fechtVmBau(L,vmPlan,art,R2):null;   // 44-12: ohne Plan null
       for(let ri=0;ri<art.rundenN;ri++){
         const rl=bnLokal(art,ri);
+        const LG=fvm&&ri>=fvm.k?fvm.schwach:L;
         if(schachUhr&&rl===0&&ri>0){ uhr=SCHACH_UHR_START; partieGeflaggt=false; partieFlaggZug=null; }
-        const ermued=1-Math.max(0,(60-L.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
-        const basis=(20+L.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
+        const ermued=1-Math.max(0,(60-LG.AUSDAUER))*0.0035*(rl/Math.max(1,NB-1));
+        const basis=(20+LG.GRUNDLAGE*0.7)*Math.max(0.4,ermued);
         // WAGNIS wirkt jetzt in BEIDE Richtungen, s. BUEHNE_WAGNIS_RISIKO/_ERTRAG oben.
         // STUFE 2: Ansage und Zeitnot verschieben die Erfolgschance (gedeckelt wie ueberall auf
         // 0,05-0,94). Ohne Flag ist `erfolg` exakt buehneErfolgschance(L) wie bisher.
@@ -34685,7 +34687,7 @@ function hypot(...werte) {
         const erfolg=schachAnsage
           ?Math.max(0.05,Math.min(0.94,schachAnsageErfolg(L,L.ansage)
             -(zeitnot?SCHACH_ZEITNOT_ABZUG*(1-L.NERVEN/100)*SCHACH_ZEITNOT_SKALA:0)))
-          :buehneErfolgschance(L);
+          :buehneErfolgschance(LG);
         let punkte, ereignis, knapp=false;
         // GENAU EIN rr()-AUFRUF, WIE VORHER (E0, Buehne-Auftritt-Konzeptreview 26.09.,
         // Abschnitt 2.4): der ohnehin gezogene Wert wird nur ZUSAETZLICH in `wurf` gehalten,
@@ -34698,7 +34700,7 @@ function hypot(...werte) {
         // WAGNIS-abhaengigen Erfolgschance lag.
         const wurf=rr();
         if(wurf<erfolg){
-          punkte=basis+L.SPITZENMOMENT*0.35*buehneWagnisFaktor(L);
+          punkte=basis+LG.SPITZENMOMENT*0.35*buehneWagnisFaktor(LG);
           ereignis=art.erfolgWort;
         } else {
           punkte=basis*art.failAbzug;
@@ -34716,6 +34718,8 @@ function hypot(...werte) {
           punkte=erw+wurfStreuung*(punkte-erw);
         }
         punkte=Math.max(0,Math.round(punkte+L.PUBLIKUM*0.12));
+        // FECHTEN (44-12): ausgeschieden heisst kein Treffer und keine Punkte mehr (der rr()-Verbrauch oben bleibt).
+        const fvmAus=!!fvm&&fvm.raus&&ri>=fvm.k; if(fvmAus){ punkte=0; ereignis=art.failWort; knapp=false; }
         // SPEED-SCHACH-UHR: die Zugzeit haengt am Ausgang DIESES Zuges (stark/schwach) — der
         // schon gezogene `wurf`, kein zweiter rr(). Stufe 1 schreibt nur die Uhr mit; erst
         // Stufe 2 nimmt allen Zuegen NACH dem, in dem das Blaettchen fiel, die Punkte.
@@ -34747,6 +34751,7 @@ function hypot(...werte) {
         const marge=art.tennis?erfolg-wurf:undefined;
         L.runden.push(art.tennis?{punkte,ereignis,knapp,marge}
           :schachZusatz?{punkte,ereignis,knapp,...schachZusatz}:{punkte,ereignis,knapp});
+        if(fvmAus)fechtVmAusGang.add(L.runden[L.runden.length-1]);
       }
       TEILNEHMER.push(L);
     };
@@ -42931,6 +42936,7 @@ function hypot(...werte) {
       const r=u.runden[u.aktuell];
       if(BB().heben)hebenEnthuellungMerken(u,r);
       if(BB().gauntlet)gauntletEnthuellungMerken(u,r);
+      if(BB().fechten)fechtVmEnthuellen(r);   // 44-12: Verletzung als Moment
       // GEWICHTHEBEN ZAEHLT NICHT AUF. `summe` ist dort der fertige Zweikampf (bestes
       // Reissen plus bestes Stossen, s. baueHebenDuelle) — die Summe der sechs Versuche
       // waere eine Zahl, die es im Sport nicht gibt, und sie wuerde einen Heber belohnen,
@@ -46766,6 +46772,7 @@ function hypot(...werte) {
     const gang=n.aktuell+1;
     zn.gezeigt=gang;
     zn.doppelT=0; zg.doppelT=0;                // neue Aktion: ein altes Doppeltreffer-Banner verschwindet sofort
+    if(fechtVmLiegt(n)||fechtVmLiegt(gegner))return;   // 44-12: nach dem Ausfall keine Stoesse mehr
     if(zn.ueberspringe===gang)return;          // Doppeltreffer wurde schon mit der Heim-Aktion gezeigt
     const r=n.runden[gang]; if(!r)return;
     const erfolg=r.ereignis===art.erfolgWort;
@@ -47502,8 +47509,8 @@ function hypot(...werte) {
     for(let r=0;r<art.rundenN;r++){
       const diffGang=(a.runden[r]?a.runden[r].punkte:0)-(b.runden[r]?b.runden[r].punkte:0);
       mensur+=diffGang/FECHTEN_MENSUR_SKALA;
-      if(mensur>=1){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
-      else if(mensur<=-1){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
+      if(mensur>=1&&!fechtVmAusGang.has(a.runden[r])){ a.runden[r].mensurTreffer=true; mensurTrefferA++; mensur=0; }
+      else if(mensur<=-1&&!fechtVmAusGang.has(b.runden[r])){ b.runden[r].mensurTreffer=true; mensurTrefferB++; mensur=0; }
     }
     }
     a.mensurTreffer=mensurTrefferA; b.mensurTreffer=mensurTrefferB;
@@ -47534,6 +47541,7 @@ function hypot(...werte) {
     // gab, nicht bei jedem gewoehnlichen Sieg nach mehr Treffern.
     a.gefechtGleichstand=gleichstand; b.gefechtGleichstand=gleichstand;
     a.prioritaet=prioZaehlt&&prioA===true; b.prioritaet=prioZaehlt&&prioA===false;
+    fechtVmGefecht(art,a,b);   // 44-12: Vorfall je Verletztem, ohne Plan nichts
   }
 
 
@@ -47646,7 +47654,7 @@ function hypot(...werte) {
       const rw1=rr(), rw2=rr();
       const sieg=heimGewinnt?ra:rb, verl=heimGewinnt?rb:ra, cS=heimGewinnt?cA:cB, cV=heimGewinnt?cB:cA;
       let flip=null;
-      if(sieg.ereignis!==erfolg&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
+      if(sieg.ereignis!==erfolg&&!fechtVmAusGang.has(sieg)&&rw1<PLANKE.wortBonus/(1-cS)){ sieg.ereignis=erfolg; sieg.knapp=false; flip="plus"; umschlaege++; }
       if(verl.ereignis===erfolg&&rw2<PLANKE.wortBonus/cV){ verl.ereignis=fail; verl.knapp=true; flip=flip?"beide":"minus"; umschlaege++; }
       // 3) Front.
       const trifftA=ra.ereignis===erfolg, trifftB=rb.ereignis===erfolg;
@@ -47706,6 +47714,66 @@ function hypot(...werte) {
       } finally { M.zurueck(g); art.jeSeite=altJeSeite; }
     },
   }; }
+  // ================== FECHTEN: VERLETZUNG ALS MOMENT (30.12.) ==================
+  // Muster 34-06 (Hockey) und 33-06 (Football). Ohne Plan (`spieler.vm.fechten`) passiert hier nichts: kein rr(), keine Felder am Teilnehmer (alles in WeakMaps).
+  // Der Plan gibt den Anteil `ab` (0..1) und den `faktor`: ab diesem Gang ficht der Verletzte mit den gekuerzten Werten; bei faktor 0 trifft er nicht mehr
+  // (ausgeschieden) und liegt in der Schau am Ende seiner Plankenhaelfte. Gezeigt wird der Moment, wenn beide Stoesse dieses Gangs gefallen sind (Enthuellung
+  // des zweiten Fechters), gebucht wird er im Ergebnis (`r.verletzungen`).
+  let fechtVm=new WeakMap(), fechtVmGang=new WeakMap(), fechtVmAusGang=new WeakSet();   // Fechter -> {plan,k,gezeigt}; Gang-Eintrag -> Vorfall; Gaenge Ausgeschiedener
+  function fechtVmNeu(){ fechtVm=new WeakMap(); fechtVmGang=new WeakMap(); fechtVmAusGang=new WeakSet(); }
+  const fechtVmGangNr=(plan,art)=>Math.max(0,Math.min(art.rundenN-1,Math.floor(plan.ab*art.rundenN)));
+  // Beim Bau: der Teilnehmer mit Plan. Gibt die gekuerzte Kopie (nur die Sub-Skills des Rezepts) fuer die Gaenge ab `k` zurueck.
+  function fechtVmBau(L,plan,art,R2){
+    const s={...L}; for(const x in R2)if(typeof s[x]==="number")s[x]=Math.max(0,Math.min(99,Math.round(s[x]*plan.faktor*100)/100));
+    const v={plan,k:fechtVmGangNr(plan,art),stark:L,schwach:s,gezeigt:false,raus:plan.faktor<=0};
+    fechtVm.set(L,v); return v;
+  }
+  const fechtVmVon=(u)=>fechtVm.get(u)||null;
+  // Ausgeschieden und in der Schau schon gestuerzt.
+  const fechtVmLiegt=(u)=>{ const v=fechtVm.get(u); return !!(v&&v.raus&&v.gezeigt); };
+  // Nach der Gefechts-Auswertung (beide `runden[]` stehen fest): Vorfall je Verletztem mit Verursacher (Gegner, wenn sein Stoss in diesem Gang sitzt).
+  function fechtVmGefecht(art,a,b){
+    for(const [u,o] of [[a,b],[b,a]]){
+      const v=fechtVm.get(u); if(!v||v.plan.ab<=0)continue;   // schon verletzt angetreten: geschwaecht, aber kein zweiter Moment
+      const g=o.runden[v.k], sitzt=!!g&&g.ereignis===art.erfolgWort;
+      const von=sitzt?o.n:null, art2=sitzt?"treffer":"unfall";
+      const vorfall={...vmVorfall(u.n,von,art2,v.k+1,v.k/art.rundenN,v.plan,von?1.0:null), side:u.side};
+      buehneVorfaelle.push(vorfall);
+      // Die Schau: der Moment haengt am Eintrag des Gast-Fechters dieses Gangs (er wird als Zweiter enthuellt).
+      const marke=b.runden[v.k]; if(marke){ const liste=fechtVmGang.get(marke)||[]; liste.push({u,vorfall}); fechtVmGang.set(marke,liste); }
+    }
+  }
+  // Beim Enthuellen eines Gangs: faellt hier jemand?
+  function fechtVmEnthuellen(r){
+    const liste=r&&fechtVmGang.get(r); if(!liste)return;
+    for(const x of liste){ const v=fechtVm.get(x.u); v.gezeigt=true; v.t0=buehneT; buehneVmEnthuellen(x.vorfall,null); }
+  }
+  const FECHT_VM_ABGANG=1.2;   // so lange wird der Ausgeschiedene nach dem Halt von der Planke geholt
+  // 0 = liegt noch, 1 = weg von der Planke.
+  const fechtVmWeg=(u)=>{ const v=fechtVm.get(u); return v&&fechtVmLiegt(u)?Math.max(0,Math.min(1,(buehneT-v.t0-BUEHNE_VM.halt)/FECHT_VM_ABGANG)):0; };
+  // Wird gerade einer geholt? (Die Regie spult so lange nicht vor.)
+  const fechtVmAbgang=(a,b)=>[a,b].some(u=>fechtVmLiegt(u)&&fechtVmWeg(u)<1);
+  // Der laufende Moment (Buehnenzeit), mit dem Verletzten als Objekt.
+  function fechtVmSzene(a,b){
+    const s=buehneVmAktiv(); if(!s)return null;
+    const u=[a,b].find(x=>x.n===s.n&&fechtVm.has(x)); return u?{...s,u,alter:buehneT-s.t0}:null;
+  }
+  // Figur in der Iso-Planke: Sturz und Liegenbleiben bzw. Aufstehen (Angeschlagene). `dir` = Fallrichtung vom Gegner weg.
+  function fechtVmFigur(h,szene){
+    const liegt=fechtVmLiegt(h.u), jetzt=szene&&szene.u===h.u;
+    if(!liegt&&!jetzt)return;
+    const P=VM_POSE, a=jetzt?szene.alter:P.ende, pose=liegt?(a<P.fall?vmPoseAlter(a):{winkel:P.winkel,hoehe:1}):vmPoseAlter(Math.min(a,P.ende-0.01));
+    if(!pose)return;
+    h.sicht=fiRuhe(h.u,false); h.dreh=(h.side?1:-1)*pose.winkel; h.geht=false; h.z=0; h.neigung=0; h.ohneDegen=true;
+    // Ausgeschiedene werden nach dem Halt zur Galerie geholt und ausgeblendet; die Front wandert ohne sie weiter.
+    const k=liegt?fiSanft(fechtVmWeg(h.u)):0; if(k>0){ h.y-=1.6*k; h.alpha=1-k; h.schatten=false; h.ring=null; }
+  }
+  // Schild ueber dem Verletzten: "VERLETZT" und die Diagnose.
+  function fechtVmSchild(kr,q,szene){
+    const y=q[1]-kr.fig*(fechtVmLiegt(szene.u)?44:70);
+    fiText("VERLETZT",q[0],y,"#ff6a5a",Math.round(kr.fig*11),"800");
+    if(szene.name)fiText(szene.name,q[0],y+kr.fig*11,"#f2e9d8",Math.round(kr.fig*7.5),"800");
+  }
   // ================== TENNIS BEWEGT SICH (stepTennis, Feinschliff-Recherche 21-09, M2) ========
   // Scorecard-Fund (docs/design/tennis-feinschliff-recherche-21-09.md Abschnitt 3): M2 (eigene
   // Bewegungs-/Schrittlogik) stand offen, obwohl zeichneTennis() (:15962 ff., Feinschliff
@@ -57569,6 +57637,7 @@ function hypot(...werte) {
     fechtGardeU=FI.GARDE;                                   // En-garde-Abstand der Regie (stepFechten) in Einheiten
     if(done&&fiSt.endeT==null)fiSt.endeT=buehneT;
     const L=fiLage(); if(!L)return;
+    if(L.sturz&&fechtVmLiegt(L.sturz>0?L.paar.b:L.paar.a))L.sturz=0;   // 44-12: der Ausgeschiedene liegt, er faellt nicht auch noch in den Schlund
     const farben=[css("--home"),css("--away")], kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
     const bs=farben.join("|")+"|"+kurz.join("|")+"|"+fiSt.fertig;
     if(!fiSt.bake||fiSt.bakeSchluessel!==bs){ fiSt.bake=fiBacken(farben,kurz); fiSt.bakeSchluessel=bs; }
@@ -57583,7 +57652,7 @@ function hypot(...werte) {
     const rand0=F.X0+0.25, rand1=F.X1-0.25;
     if(xb>rand1){ const u=xb-rand1; xb-=u; xa-=u; } if(xa<rand0){ const u=rand0-xa; xa+=u; xb+=u; }
     // Ausfall: der Angreifer geht so weit, dass die Spitze wirklich trifft (bzw. die Klingen sich kreuzen oder sichtbar zu kurz bleiben)
-    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein";
+    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein"&&!fechtVmSzene(a,b)&&!fechtVmLiegt(a)&&!fechtVmLiegt(b);
     if(mitKlinge&&(stoss[0]||stoss[1])){
       const kr0=fiSt.kam?fiKr(fiSt.kam.zoom,0,0,0,0,0):fiKr(2.35,0,0,0,0,0), wer=[{u:a,side:0},{u:b,side:1}];
       const d=[0,1].map(i=>stoss[i]?fiAbstand(kr0.fig,kr0.T,wer[i],wer[1-i],stoss[i]):0), luecke=xb-xa;
@@ -57631,6 +57700,8 @@ function hypot(...werte) {
         h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
       }
     }
+    // VERLETZUNG ALS MOMENT (44-12): Sturzpose, Liegenbleiben
+    const vmS=fechtVmSzene(a,b); if(!L.sturz)for(const h of haupt)fechtVmFigur(h,vmS);
     // Kamera: Totale zum Einsprung, sonst nah am Paar, beim Sturz mit dem Fallenden
     const mitteX=(haupt[0].x+haupt[1].x)/2;
     let ziel={zoom:2.35,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.76};
@@ -57639,6 +57710,7 @@ function hypot(...werte) {
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
       ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; fiSiegerFrei(ziel,sturzV.kante-sturzV.dir*1.9,sturzV.impX); }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
+    if(vmS){ const h=haupt[vmS.u===a?0:1]; ziel={zoom:2.9,cx:h.x+(h.side?-0.5:0.5),cy:F.YM,cz:0,ax:W/2,ay:H*0.76}; }
     const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
     if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
     else{ const q=1-Math.exp(-Math.max(0,dt)*(sturzV&&sturzV.nah?6:4.2)); for(const k of ["zoom","cx","cy","cz","ax","ay"])fiSt.kam[k]+=(ziel[k]-fiSt.kam[k])*q; }
@@ -57682,7 +57754,7 @@ function hypot(...werte) {
     warte.sort((p,q)=>(p.x+p.y)-(q.x+q.y));
     let schild=null;
     for(const w of warte){
-      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
+      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:vmS?0.3:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
       const zeigen=fiSt.maus&&Math.abs(fiSt.maus.x-q[0])<kr.fig*16&&fiSt.maus.y>q[1]-kr.fig*58&&fiSt.maus.y<q[1]+kr.fig*6;
       if(zeigen)schild={text:w.u.n+(w.fertig?(w.remis?"  ½":w.sieg?"  ✓":"  ✗"):""),x:q[0],y:q[1]-kr.fig*56,farbe:farben[w.side]};
       else if(w.fertig)fiText(w.remis?"½":w.sieg?"✓":"✗",q[0],q[1]+kr.fig*10,farben[w.side],Math.max(9,kr.fig*7.5));
@@ -57700,17 +57772,18 @@ function hypot(...werte) {
       if(d<0.45){ const k=d/0.45, h=T*2.2*Math.sin(Math.PI*k), br=T*0.42*(1-k*0.6); ctx.fillStyle="rgba(255,150,40,"+(0.9-k*0.5)+")"; ctx.beginPath(); ctx.moveTo(q[0]-br,q[1]); ctx.quadraticCurveTo(q[0]-br*0.25,q[1]-h*0.7,q[0],q[1]-h); ctx.quadraticCurveTo(q[0]+br*0.25,q[1]-h*0.7,q[0]+br,q[1]); ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
-    fiRgZeile=L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt)?null:fiRgAktuell(L,za,zb);
+    fiRgZeile=!vmS&&!fechtVmLiegt(a)&&!fechtVmLiegt(b)&&(L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt))?null:fiRgAktuell(L,za,zb);
     if(!fiRgZeile)fiRgZeile={kopf:a.n+" gegen "+b.n,unten:L.phase==="wort"?"Wortgefecht: Wer den anderen aus dem Takt bringt, hat es leichter":"Gefecht "+(pa.bout+1),farbe:"#fbe9b4"};
     // das Paar auf der Planke
     const namen=(h,q)=>{ if(h.alpha!=null&&h.alpha<0.5)return; fiText(h.u.n,q[0]+(h.side?1:-1)*kr.fig*9,q[1]+kr.fig*17,farben[h.side],Math.max(12,Math.min(17,kr.fig*9.5))); };
     const pos=[];
     for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
       if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
-      const q=fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
+      const q=h.alpha!=null&&h.alpha<0.02?fiP(kr,h.x,h.y,h.z):fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
       if((L.phase!=="ein"||L.p===0)&&!h.ohneName)namen(h,q);
     }
     if(mitKlinge)fiKlingen(kr,pos,haupt,stoss);
+    if(vmS){ const i=vmS.u===a?0:1; if(pos[i])fechtVmSchild(kr,pos[i].b,vmS); }
     // Wer greift an: Pfeil ueber dem Angreifer, solange der Stoss noch nicht entschieden ist
     if(fiRgZeile&&fiRgZeile.angreifer!=null&&pos[fiRgZeile.angreifer]){ const q=pos[fiRgZeile.angreifer].b, hy=q[1]-kr.fig*66+Math.sin(jetztMs()/120)*3, f=kr.fig*6;
       ctx.save(); ctx.fillStyle=farben[fiRgZeile.angreifer]; ctx.strokeStyle="#0a0608"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(q[0]-f,hy-f); ctx.lineTo(q[0]+f,hy-f); ctx.lineTo(q[0],hy+f*0.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
@@ -57734,7 +57807,7 @@ function hypot(...werte) {
     }
     // Stoesse: Funke und Wort am Ziel (aus der laufenden Aktion der Regie)
     const fig=kr.fig;
-    if(!L.sturz&&L.phase!=="ein"){
+    if(!L.sturz&&L.phase!=="ein"&&!vmS){
       for(const [z,von,zu] of [[za,0,1],[zb,1,0]]){
         const ak=z.akt;
         if(ak&&fechtUhr>=ak.tTreff&&!fiSt.marken.has(ak)){ fiSt.marken.set(ak,true); fiSt.funken.push({t:buehneT,von,zu,bout:pa.bout,text:ak.doppel?"DOPPELTREFFER":ak.erfolg?"TOUCHÉ!":ak.abwehr==="parade"?"PARADE":"DANEBEN",art:ak.erfolg?"koerper":ak.abwehr==="parade"?"klinge":"luft"}); }
@@ -57743,7 +57816,7 @@ function hypot(...werte) {
     fiSt.funken=fiSt.funken.filter(f=>buehneT>=f.t&&buehneT-f.t<0.75&&f.bout===pa.bout);
     // zweimal dasselbe ohne Treffer: ein Wort statt zweier gleicher uebereinander
     const gleich=fiSt.funken.length===2&&fiSt.funken[0].art!=="koerper"&&fiSt.funken[0].text===fiSt.funken[1].text;
-    for(const [fi,f] of fiSt.funken.entries()){
+    for(const [fi,f] of (vmS?[]:fiSt.funken).entries()){
       const A=pos[f.von], B=pos[f.zu]; if(!A||!B)continue; const k=buehneT-f.t;
       if(!f.ort&&fiSt.kontakt[f.von])f.ort=[fiSt.kontakt[f.von][0]-B.b[0],fiSt.kontakt[f.von][1]-B.b[1]];
       const fx=B.b[0]+(f.ort?f.ort[0]:(A.b[0]-B.b[0])*0.18), fy=B.b[1]+(f.ort?f.ort[1]:-24*fig);
@@ -57761,7 +57834,7 @@ function hypot(...werte) {
     if(st&&!fiRgSchnitt()&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
       const g=pos[st.wort.sieger].b; fiText("Wort ✓",g[0],g[1]+fig*33,farben[st.wort.sieger],14,"800");
     }
-    if(st&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
+    if(st&&!vmS&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
       const w=st.wort, sp=w.sprecher, ko=1-sp;
       {
         const wt=fiWortTeile(pa), A=pos[sp], B=pos[ko];
@@ -57853,6 +57926,10 @@ function hypot(...werte) {
     const zeigen=new Set();
     zeigen.add(0);                                                  // Auftakt: wer gegen wen, so geht ein Gang
     li.paare.forEach(p=>{ if(p.bout===top||moment.get(p.bout)===p.p)zeigen.add(p.p); });
+    // 44-12: der Verletzungs-Gang wird immer gezeigt; nach einem Ausfall sind die kampflosen Gaenge dieses Gefechts nur noch "Inzwischen".
+    const ab=new Map();
+    for(const p of li.paare){ const l=fechtVmGang.get(p.b.runden[p.r]); if(!l)continue; zeigen.add(p.p); if(l.some(x=>x.vorfall.raus))ab.set(p.bout,p.p); }
+    for(const p of li.paare)if(ab.has(p.bout)&&p.p>ab.get(p.bout))zeigen.delete(p.p);
     const wort=new Set([0]); const erster=li.paare.find(p=>p.bout===top); if(erster)wort.add(erster.p);
     li.regie={top,moment,zeigen,wort};
     return li.regie;
@@ -57878,6 +57955,7 @@ function hypot(...werte) {
     const einmal=(k,s)=>{ if(R.erledigt.has(k))return 0; R.erledigt.add(k); R.log.push(k); return s; };
     const getroffen=(u)=>{ const z=FECHT_ZUSTAND.get(u), ak=z&&z.akt; return !!ak&&ak.beruehrt&&fechtUhr>=ak.tTreff+0.04; };
     const lp=L.paar.p;                                              // das Paar, das die Buehne gerade zeigt
+    if(buehneVmAktiv())return 0;                                   // 44-12: der Verletzungs-Moment laeuft durch, ohne Standbild
     if(P.zeigen.has(lp)){
       if(L.phase==="setzen"&&L.setzT>=1&&!fiSturz(L.paar))return einmal("g"+lp,FI_RG.gang);
       if((q===2*lp+1||q===2*lp+2)&&getroffen(L.paar.a))return einmal("t0:"+lp,FI_RG.treffer);
@@ -57913,7 +57991,7 @@ function hypot(...werte) {
       const L=fiLage();
       const p=Math.floor(buehneZeiger/2);
       // Nachlauf eines gezeigten Gangs wird ausgespielt; sonst bis zum naechsten gezeigten Gang stumm vorrechnen.
-      const nachlauf=fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);
+      const nachlauf=!!buehneVmAktiv()||!!(L&&L.paar&&fechtVmAbgang(L.paar.a,L.paar.b))||fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);   // 44-12: nie mitten aus dem Moment vorspulen
       if(!nachlauf&&p<buehneQueue.length/2){
         let ziel=p; while(2*ziel<buehneQueue.length&&!P.zeigen.has(ziel))ziel++;
         const vorWort=P.zeigen.has(p)&&!P.wort.has(p)&&!!L&&L.phase==="wort"&&buehneZeiger===2*p&&fiRgRest()>FI_RG.anti+0.1;
@@ -57963,6 +58041,8 @@ function hypot(...werte) {
   let fiRgZeile=null;
   function fiRgAktuell(L,za,zb){
     const a=L.paar.a, b=L.paar.b;
+    const vm=fechtVmSzene(a,b); if(vm)return {kopf:vm.von?"Stoß von "+vm.von+" trifft "+vm.u.n:vm.u.n+" verletzt sich ohne Fremdeinwirkung",unten:(vm.name||"Verletzung")+(vm.raus?": "+vm.u.n+" scheidet aus, "+(vm.u===a?b:a).n+" ficht kampflos weiter":": "+vm.u.n+" macht mit halber Kraft weiter"),farbe:"#ff9a6a"};
+    if(!(L.phase==="sturz"&&L.sturz)&&(fechtVmLiegt(a)||fechtVmLiegt(b))){ const l=fechtVmLiegt(a)?a:b; return {kopf:l.n+" ist ausgeschieden",unten:(l===a?b:a).n+" bekommt die übrigen Gänge kampflos",farbe:"#d0c8ba"}; }
     if(L.phase==="sturz")return {kopf:(L.sturz>0?b.n:a.n)+" fliegt von der Planke",unten:"Drei Schritte zurückgedrängt: Durchgang für "+(L.sturz>0?a.n:b.n),farbe:"#ff9a6a"};
     if(L.phase==="setzen"){
       const vor=fiFrontVor(L.vor), d=Math.sign(L.ziel-vor);
@@ -129264,8 +129344,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const seiten=BUEHNE_ART[bd].fechten&&!einMassNeu()?[treffer(0),treffer(1)]:[bretter(0),bretter(1)];
       // WERTUNGSMODUS (28.11.): im Team-Score zaehlen Punkte (Tennis) bzw. Treffer (Fechten) aller Plaetze/Bahnen.
       if(wmAnders(bd)){ const st=wmBuehneStand(); seiten[0]=st.a; seiten[1]=st.b; }
+      const nachlese=buehneNachlese();   // Verletzung als Moment (44-12), vor dem Zurueckstellen lesen
       M.zurueck(g);
-      return {disziplin:bd, seiten, boxscore};
+      const r={disziplin:bd, seiten, boxscore};
+      if(nachlese.verletzungen)r.verletzungen=nachlese.verletzungen;
+      return r;
     },
     // EIN-MASS-SONDE (0b, 28.11., tests/wertung-ein-mass.test.ts): spielt ein Duell GENAU wie spieleBuehneDuell() (gleicher
     // bau(), gleiche Schrittweite, kein stumm-Wechsel -- also dieselben rr()-Ziehungen) und liest dabei rein lesend alle 30

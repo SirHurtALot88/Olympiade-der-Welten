@@ -515,6 +515,7 @@
     fechtGardeU=FI.GARDE;                                   // En-garde-Abstand der Regie (stepFechten) in Einheiten
     if(done&&fiSt.endeT==null)fiSt.endeT=buehneT;
     const L=fiLage(); if(!L)return;
+    if(L.sturz&&fechtVmLiegt(L.sturz>0?L.paar.b:L.paar.a))L.sturz=0;   // 44-12: der Ausgeschiedene liegt, er faellt nicht auch noch in den Schlund
     const farben=[css("--home"),css("--away")], kurz=[(VEREIN[0]&&VEREIN[0].kurz)||"HEIM",(VEREIN[1]&&VEREIN[1].kurz)||"GAST"];
     const bs=farben.join("|")+"|"+kurz.join("|")+"|"+fiSt.fertig;
     if(!fiSt.bake||fiSt.bakeSchluessel!==bs){ fiSt.bake=fiBacken(farben,kurz); fiSt.bakeSchluessel=bs; }
@@ -529,7 +530,7 @@
     const rand0=F.X0+0.25, rand1=F.X1-0.25;
     if(xb>rand1){ const u=xb-rand1; xb-=u; xa-=u; } if(xa<rand0){ const u=rand0-xa; xa+=u; xb+=u; }
     // Ausfall: der Angreifer geht so weit, dass die Spitze wirklich trifft (bzw. die Klingen sich kreuzen oder sichtbar zu kurz bleiben)
-    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein";
+    const stoss=fiStoesse(za,zb), mitKlinge=!L.sturz&&L.phase!=="ein"&&!fechtVmSzene(a,b)&&!fechtVmLiegt(a)&&!fechtVmLiegt(b);
     if(mitKlinge&&(stoss[0]||stoss[1])){
       const kr0=fiSt.kam?fiKr(fiSt.kam.zoom,0,0,0,0,0):fiKr(2.35,0,0,0,0,0), wer=[{u:a,side:0},{u:b,side:1}];
       const d=[0,1].map(i=>stoss[i]?fiAbstand(kr0.fig,kr0.T,wer[i],wer[1-i],stoss[i]):0), luecke=xb-xa;
@@ -577,6 +578,8 @@
         h.x=fiLerp(bk.x,zx,k); h.y=fiLerp(bk.y,F.YM,k); h.z=Math.sin(Math.PI*k)*1.5; h.blick=k<1?2:h.blick; h.sicht=fiRuhe(h.u,k>0&&k<1); h.geht=k>0&&k<1; h.schatten=false; h.ring=k>=1?h.ring:null;
       }
     }
+    // VERLETZUNG ALS MOMENT (44-12): Sturzpose, Liegenbleiben
+    const vmS=fechtVmSzene(a,b); if(!L.sturz)for(const h of haupt)fechtVmFigur(h,vmS);
     // Kamera: Totale zum Einsprung, sonst nah am Paar, beim Sturz mit dem Fallenden
     const mitteX=(haupt[0].x+haupt[1].x)/2;
     let ziel={zoom:2.35,cx:mitteX,cy:F.YM,cz:0,ax:W/2,ay:H*0.76};
@@ -585,6 +588,7 @@
     if(sturzV&&sturzV.nah){ const tief=fiSanft(fiK((L.sturzT-F.WACKEL)/(F.PLATSCH-F.WACKEL),0,1));
       ziel={zoom:fiLerp(1.75,1.55,tief),cx:fiLerp(sturzV.kante,sturzV.impX,tief),cy:F.YM,cz:-2.4*tief,ax:W/2,ay:H*0.62}; fiSiegerFrei(ziel,sturzV.kante-sturzV.dir*1.9,sturzV.impX); }
     if(L.fertig&&!(sturzV&&sturzV.nah)&&L.e>fiSetzen()+(L.sturz?FI.STURZ:0))ziel=totale;
+    if(vmS){ const h=haupt[vmS.u===a?0:1]; ziel={zoom:2.9,cx:h.x+(h.side?-0.5:0.5),cy:F.YM,cz:0,ax:W/2,ay:H*0.76}; }
     const dt=fiSt.letzteT==null?0:buehneT-fiSt.letzteT; fiSt.letzteT=buehneT;
     if(!fiSt.kam||dt<-0.2||dt>2)fiSt.kam={...ziel};
     else{ const q=1-Math.exp(-Math.max(0,dt)*(sturzV&&sturzV.nah?6:4.2)); for(const k of ["zoom","cx","cy","cz","ax","ay"])fiSt.kam[k]+=(ziel[k]-fiSt.kam[k])*q; }
@@ -628,7 +632,7 @@
     warte.sort((p,q)=>(p.x+p.y)-(q.x+q.y));
     let schild=null;
     for(const w of warte){
-      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
+      const q=fiFigur(kr,{...w,ohneDegen:true,alpha:vmS?0.3:w.fertig?0.8:1,ring:w.naechster?"#fff3c4":null});
       const zeigen=fiSt.maus&&Math.abs(fiSt.maus.x-q[0])<kr.fig*16&&fiSt.maus.y>q[1]-kr.fig*58&&fiSt.maus.y<q[1]+kr.fig*6;
       if(zeigen)schild={text:w.u.n+(w.fertig?(w.remis?"  ½":w.sieg?"  ✓":"  ✗"):""),x:q[0],y:q[1]-kr.fig*56,farbe:farben[w.side]};
       else if(w.fertig)fiText(w.remis?"½":w.sieg?"✓":"✗",q[0],q[1]+kr.fig*10,farben[w.side],Math.max(9,kr.fig*7.5));
@@ -646,17 +650,18 @@
       if(d<0.45){ const k=d/0.45, h=T*2.2*Math.sin(Math.PI*k), br=T*0.42*(1-k*0.6); ctx.fillStyle="rgba(255,150,40,"+(0.9-k*0.5)+")"; ctx.beginPath(); ctx.moveTo(q[0]-br,q[1]); ctx.quadraticCurveTo(q[0]-br*0.25,q[1]-h*0.7,q[0],q[1]-h); ctx.quadraticCurveTo(q[0]+br*0.25,q[1]-h*0.7,q[0]+br,q[1]); ctx.closePath(); ctx.fill(); }
       ctx.restore();
     }
-    fiRgZeile=L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt)?null:fiRgAktuell(L,za,zb);
+    fiRgZeile=!vmS&&!fechtVmLiegt(a)&&!fechtVmLiegt(b)&&(L.phase==="ein"||L.phase==="wort"&&!(za.akt||zb.akt))?null:fiRgAktuell(L,za,zb);
     if(!fiRgZeile)fiRgZeile={kopf:a.n+" gegen "+b.n,unten:L.phase==="wort"?"Wortgefecht: Wer den anderen aus dem Takt bringt, hat es leichter":"Gefecht "+(pa.bout+1),farbe:"#fbe9b4"};
     // das Paar auf der Planke
     const namen=(h,q)=>{ if(h.alpha!=null&&h.alpha<0.5)return; fiText(h.u.n,q[0]+(h.side?1:-1)*kr.fig*9,q[1]+kr.fig*17,farben[h.side],Math.max(12,Math.min(17,kr.fig*9.5))); };
     const pos=[];
     for(const h of haupt.slice().sort((p,q)=>(p.x+p.y)-(q.x+q.y))){
       if(h.licht){ const im=fiBild("licht"), q=fiP(kr,h.x,h.y,0); ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=h.licht; if(im){ const fr=Math.floor(jetztMs()/85)%12, w=kr.T*1.7, ih=w*112/64; ctx.drawImage(im,(fr%4)*64,Math.floor(fr/4)*112,64,112,q[0]-w/2,q[1]-ih*0.86,w,ih); } ctx.fillStyle="rgba(255,214,120,.25)"; ctx.fillRect(q[0]-kr.T*0.35,q[1]-kr.T*3,kr.T*0.7,kr.T*3); ctx.restore(); }
-      const q=fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
+      const q=h.alpha!=null&&h.alpha<0.02?fiP(kr,h.x,h.y,h.z):fiFigur(kr,mitKlinge?{...h,wer:h.u,fang:true}:h); pos[h.side]={b:q,h};
       if((L.phase!=="ein"||L.p===0)&&!h.ohneName)namen(h,q);
     }
     if(mitKlinge)fiKlingen(kr,pos,haupt,stoss);
+    if(vmS){ const i=vmS.u===a?0:1; if(pos[i])fechtVmSchild(kr,pos[i].b,vmS); }
     // Wer greift an: Pfeil ueber dem Angreifer, solange der Stoss noch nicht entschieden ist
     if(fiRgZeile&&fiRgZeile.angreifer!=null&&pos[fiRgZeile.angreifer]){ const q=pos[fiRgZeile.angreifer].b, hy=q[1]-kr.fig*66+Math.sin(jetztMs()/120)*3, f=kr.fig*6;
       ctx.save(); ctx.fillStyle=farben[fiRgZeile.angreifer]; ctx.strokeStyle="#0a0608"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(q[0]-f,hy-f); ctx.lineTo(q[0]+f,hy-f); ctx.lineTo(q[0],hy+f*0.5); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
@@ -680,7 +685,7 @@
     }
     // Stoesse: Funke und Wort am Ziel (aus der laufenden Aktion der Regie)
     const fig=kr.fig;
-    if(!L.sturz&&L.phase!=="ein"){
+    if(!L.sturz&&L.phase!=="ein"&&!vmS){
       for(const [z,von,zu] of [[za,0,1],[zb,1,0]]){
         const ak=z.akt;
         if(ak&&fechtUhr>=ak.tTreff&&!fiSt.marken.has(ak)){ fiSt.marken.set(ak,true); fiSt.funken.push({t:buehneT,von,zu,bout:pa.bout,text:ak.doppel?"DOPPELTREFFER":ak.erfolg?"TOUCHÉ!":ak.abwehr==="parade"?"PARADE":"DANEBEN",art:ak.erfolg?"koerper":ak.abwehr==="parade"?"klinge":"luft"}); }
@@ -689,7 +694,7 @@
     fiSt.funken=fiSt.funken.filter(f=>buehneT>=f.t&&buehneT-f.t<0.75&&f.bout===pa.bout);
     // zweimal dasselbe ohne Treffer: ein Wort statt zweier gleicher uebereinander
     const gleich=fiSt.funken.length===2&&fiSt.funken[0].art!=="koerper"&&fiSt.funken[0].text===fiSt.funken[1].text;
-    for(const [fi,f] of fiSt.funken.entries()){
+    for(const [fi,f] of (vmS?[]:fiSt.funken).entries()){
       const A=pos[f.von], B=pos[f.zu]; if(!A||!B)continue; const k=buehneT-f.t;
       if(!f.ort&&fiSt.kontakt[f.von])f.ort=[fiSt.kontakt[f.von][0]-B.b[0],fiSt.kontakt[f.von][1]-B.b[1]];
       const fx=B.b[0]+(f.ort?f.ort[0]:(A.b[0]-B.b[0])*0.18), fy=B.b[1]+(f.ort?f.ort[1]:-24*fig);
@@ -707,7 +712,7 @@
     if(st&&!fiRgSchnitt()&&!fiVoll(pa)&&(L.phase==="schlag"||L.phase==="setzen")&&pos[st.wort.sieger]){
       const g=pos[st.wort.sieger].b; fiText("Wort ✓",g[0],g[1]+fig*33,farben[st.wort.sieger],14,"800");
     }
-    if(st&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
+    if(st&&!vmS&&L.phase==="wort"&&fiVollBild(pa)&&!(stoss[0]&&stoss[0].e>0.3)&&!(stoss[1]&&stoss[1].e>0.3)){
       const w=st.wort, sp=w.sprecher, ko=1-sp;
       {
         const wt=fiWortTeile(pa), A=pos[sp], B=pos[ko];

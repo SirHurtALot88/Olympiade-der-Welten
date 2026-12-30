@@ -662,6 +662,13 @@
       "inhalt": "Fechten Planke mit Wortgefecht (Stempel fechtenPlanke): Front und Durchgaenge, Wortgang mit Torment/Awareness/Gunst, Trefferchance-Bonus, laufender Stand, Messhebel und Sonde"
     },
     {
+      "datei": "44-12-fechten-verletzung.js",
+      "anker": "  // ================== FECHTEN: VERLETZUNG ALS MOMENT (30.12.)",
+      "davor": 0,
+      "disziplinen": ["fechten"],
+      "inhalt": "Verletzung als Moment auf der Planke: gekuerzte Gaenge, Ausfall, Vorfall mit Verursacher, Sturzpose und Schild"
+    },
+    {
       "datei": "44-07-tennis-schritt-platz-zeichnen.js",
       "anker": "  // ================== TENNIS BEWEGT SICH (s",
       "davor": 0,
