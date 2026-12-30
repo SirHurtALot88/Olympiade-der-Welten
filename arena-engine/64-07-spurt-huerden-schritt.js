@@ -176,7 +176,7 @@
   // ersetzt den alten Rempler. Durchsetzen Kraft/Qual/Entschlossenheit, Stehenbleiben Geschick/Wille/Gesundheit, Ausweichen Wahrnehmung/Geschick;
   // Haerte und Aggressivitaet der Persoenlichkeit = wie oft, wenig Disziplin = mehr Fouls. Jeder Versuch kostet Kraft, ein Fehlversuch wirft den
   // Angreifer selbst zurueck. Zufall nur aus dem eigenen Strom; Zustand je Rennen in einer WeakMap am LAEUFER-Feld, kein Feld am Laeufer.
-  const SPURT_DRG=Object.freeze({spur:0.95, ab:4, voll:14, sep:0.74, lang:1.15, hPulk:1.5, hRaus:2.3, hEng:1.5, rampe:6, weben:0.2, raus:0.45, vor:5,
+  const SPURT_DRG=Object.freeze({spur:0.95, ab:4, voll:14, sep:0.74, lang:1.15, hPulk:1.5, hRaus:2.3, rampe:14, weben:0.2, raus:0.45, vor:5,
     bis:0.95, rate:9, cd:1.0, schon:0.7, dauerDuell:0.22, puste:4, bremse:0.5,
     ausBasis:0.12, foulBasis:0.11, strauchelAnteil:0.26,
     tFehl:0.2, tLeer:0.15, tDraengMin:0.2, tDraengSpanne:0.2, tStrauchel:0.6, tFoul:0.8, tFoulOpfer:0.15});
@@ -221,7 +221,9 @@
       if(u.fertig!=null||u.raus)continue;
       const los=spurtDrgKlemme((x-D.ab)/(D.voll-D.ab),0,1);
       let nah=9e9; for(const e of engen){ const d=Math.abs(x-e); if(d<nah)nah=d; }
-      const h=D.hRaus+(D.hEng-D.hRaus)*spurtDrgKlemme((D.rampe-nah)/(D.rampe*0.6),0,1), voll=mitte-0.35, hh=voll+(h-voll)*los;
+      // VOR DER HUERDE FAECHERT DAS FELD AUF (jeder an sein Stueck), dazwischen laeuft es zusammen -- sonst stapeln sich zwoelf an einer Station.
+      m.fach=spurtDrgKlemme((D.rampe-nah)/(D.rampe*0.6),0,1);
+      const voll=mitte-0.35, hh=voll+(D.hRaus-voll)*los*(1-m.fach);
       m.los=los; m.lo=mitte-hh; m.hi=mitte+hh;
       liste.push({u,m,q0:(u.bahnZ+0.5)*D.spur});
     }
@@ -254,6 +256,7 @@
         ziel=mitte+(kernHash(u.id,Math.floor((m.x+u.id*7)/17),97)-0.5)*2*D.hPulk;   // Weben: alle paar Meter ein neuer Platz (fester Streuwert)
       }
       ziel=a.q0+(ziel-a.q0)*m.los;
+      if(m.fach>0&&!partner){ ziel+=(a.q0-ziel)*m.fach; rate=Math.max(rate,0.7*m.fach); }
       const s=rate*m.dx; m.q+=spurtDrgKlemme(ziel-m.q,-s,s);
     }
     // Niemand laeuft durch einen anderen: laengs naeher als `lang` heisst quer mindestens `sep`.

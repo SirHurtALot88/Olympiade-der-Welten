@@ -536,7 +536,8 @@
     if(art==="durch")for(let k=0;k<5;k++){ const z=kernHash(k,Math.round(x*3),Math.round(ym*7)), p=spiP(x+0.3+z*1.1,ym+(k/4-0.5)*r*2.2);
       ctx.fillStyle=k%2?"#7a5230":"#c9a06a"; ctx.fillRect(Math.round(p[0]),Math.round(p[1]-z*6),4,3); }
   }
-  const spiImKorridor=(y)=>Math.abs(y-spiBreite()/2)<SPF.hEng+0.8;
+  // Unter dem Draengeln (64-07) faechert das Feld an jeder Station auf: dort steht die volle Breite, ohne Trichter.
+  const spiImKorridor=(y)=>spurtDrgAn()||Math.abs(y-spiBreite()/2)<SPF.hEng+0.8;
   function spiStationen(v){
     const liste=[], arten=BA().hindernisBilder||[], fh=SPI.figHoehe*spiKam.T;
     (BA().hindernisse||[]).forEach((h,i)=>{
@@ -545,7 +546,7 @@
       if(x+3<v.xa||x-3>v.xb)return;
       const im=spiBild(e.d); if(!im)return;
       // Verengung: links und rechts laeuft ein Zaun schraeg auf das Hindernis zu
-      if(spiFreiAn())for(const sg of [-1,1])for(let k=0;k<=9;k++){
+      if(spiFreiAn()&&!spurtDrgAn())for(const sg of [-1,1])for(let k=0;k<=9;k++){
         const f=k/9, zx=x-SPF.rampe+f*SPF.rampe, zy=spiBreite()/2+sg*(spiBreite()/2+0.3-f*(spiBreite()/2+0.3-SPF.hEng-0.75));
         liste.push({t:zx+zy,zeichne:()=>spiStell("zaun",zx,zy,0.6,0.85)});
       }

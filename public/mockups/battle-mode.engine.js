@@ -100691,7 +100691,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ersetzt den alten Rempler. Durchsetzen Kraft/Qual/Entschlossenheit, Stehenbleiben Geschick/Wille/Gesundheit, Ausweichen Wahrnehmung/Geschick;
   // Haerte und Aggressivitaet der Persoenlichkeit = wie oft, wenig Disziplin = mehr Fouls. Jeder Versuch kostet Kraft, ein Fehlversuch wirft den
   // Angreifer selbst zurueck. Zufall nur aus dem eigenen Strom; Zustand je Rennen in einer WeakMap am LAEUFER-Feld, kein Feld am Laeufer.
-  const SPURT_DRG=Object.freeze({spur:0.95, ab:4, voll:14, sep:0.74, lang:1.15, hPulk:1.5, hRaus:2.3, hEng:1.5, rampe:6, weben:0.2, raus:0.45, vor:5,
+  const SPURT_DRG=Object.freeze({spur:0.95, ab:4, voll:14, sep:0.74, lang:1.15, hPulk:1.5, hRaus:2.3, rampe:14, weben:0.2, raus:0.45, vor:5,
     bis:0.95, rate:9, cd:1.0, schon:0.7, dauerDuell:0.22, puste:4, bremse:0.5,
     ausBasis:0.12, foulBasis:0.11, strauchelAnteil:0.26,
     tFehl:0.2, tLeer:0.15, tDraengMin:0.2, tDraengSpanne:0.2, tStrauchel:0.6, tFoul:0.8, tFoulOpfer:0.15});
@@ -100736,7 +100736,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(u.fertig!=null||u.raus)continue;
       const los=spurtDrgKlemme((x-D.ab)/(D.voll-D.ab),0,1);
       let nah=9e9; for(const e of engen){ const d=Math.abs(x-e); if(d<nah)nah=d; }
-      const h=D.hRaus+(D.hEng-D.hRaus)*spurtDrgKlemme((D.rampe-nah)/(D.rampe*0.6),0,1), voll=mitte-0.35, hh=voll+(h-voll)*los;
+      // VOR DER HUERDE FAECHERT DAS FELD AUF (jeder an sein Stueck), dazwischen laeuft es zusammen -- sonst stapeln sich zwoelf an einer Station.
+      m.fach=spurtDrgKlemme((D.rampe-nah)/(D.rampe*0.6),0,1);
+      const voll=mitte-0.35, hh=voll+(D.hRaus-voll)*los*(1-m.fach);
       m.los=los; m.lo=mitte-hh; m.hi=mitte+hh;
       liste.push({u,m,q0:(u.bahnZ+0.5)*D.spur});
     }
@@ -100769,6 +100771,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ziel=mitte+(kernHash(u.id,Math.floor((m.x+u.id*7)/17),97)-0.5)*2*D.hPulk;   // Weben: alle paar Meter ein neuer Platz (fester Streuwert)
       }
       ziel=a.q0+(ziel-a.q0)*m.los;
+      if(m.fach>0&&!partner){ ziel+=(a.q0-ziel)*m.fach; rate=Math.max(rate,0.7*m.fach); }
       const s=rate*m.dx; m.q+=spurtDrgKlemme(ziel-m.q,-s,s);
     }
     // Niemand laeuft durch einen anderen: laengs naeher als `lang` heisst quer mindestens `sep`.
@@ -104419,7 +104422,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(art==="durch")for(let k=0;k<5;k++){ const z=kernHash(k,Math.round(x*3),Math.round(ym*7)), p=spiP(x+0.3+z*1.1,ym+(k/4-0.5)*r*2.2);
       ctx.fillStyle=k%2?"#7a5230":"#c9a06a"; ctx.fillRect(Math.round(p[0]),Math.round(p[1]-z*6),4,3); }
   }
-  const spiImKorridor=(y)=>Math.abs(y-spiBreite()/2)<SPF.hEng+0.8;
+  // Unter dem Draengeln (64-07) faechert das Feld an jeder Station auf: dort steht die volle Breite, ohne Trichter.
+  const spiImKorridor=(y)=>spurtDrgAn()||Math.abs(y-spiBreite()/2)<SPF.hEng+0.8;
   function spiStationen(v){
     const liste=[], arten=BA().hindernisBilder||[], fh=SPI.figHoehe*spiKam.T;
     (BA().hindernisse||[]).forEach((h,i)=>{
@@ -104428,7 +104432,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(x+3<v.xa||x-3>v.xb)return;
       const im=spiBild(e.d); if(!im)return;
       // Verengung: links und rechts laeuft ein Zaun schraeg auf das Hindernis zu
-      if(spiFreiAn())for(const sg of [-1,1])for(let k=0;k<=9;k++){
+      if(spiFreiAn()&&!spurtDrgAn())for(const sg of [-1,1])for(let k=0;k<=9;k++){
         const f=k/9, zx=x-SPF.rampe+f*SPF.rampe, zy=spiBreite()/2+sg*(spiBreite()/2+0.3-f*(spiBreite()/2+0.3-SPF.hEng-0.75));
         liste.push({t:zx+zy,zeichne:()=>spiStell("zaun",zx,zy,0.6,0.85)});
       }
