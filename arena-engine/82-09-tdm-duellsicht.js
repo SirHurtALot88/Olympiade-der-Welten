@@ -49,6 +49,7 @@
   function tdmDuellText(d,f){
     if(f._schiri||f.ansage)return true;
     if(f.ruf)return f.ruf===d.a||f.ruf===d.z;
+    if(f.wesen)return f.wesen===d.a||f.wesen===d.z;   // neun Charakterwerte (20-10): das Wort einer der beiden im Duell
     if(!f.crit&&!/^[−+-]?\d/.test(f.txt))return false;
     const nah=(u)=>Math.abs(f.x-u.x)<60&&f.y-u.y>-110&&f.y-u.y<45;
     return nah(d.pa)||nah(d.pz);

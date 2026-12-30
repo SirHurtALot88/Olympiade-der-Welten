@@ -1364,7 +1364,7 @@
   });
   function tdmKoerperWesen(e,still){
     const A=U[e.wer], Z=e.ziel!=null?U[e.ziel]:null, w=TDM_WESEN[e.art]; if(!A||!w||still||A.down)return;
-    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:true});
+    schwebeT({x:A.x+tdmStatusVersatz(A),y:A.y-46,txt:w[0],life:1.6,randHell:true,wesen:A});
     if(e.art==="zoegert"){ const R=tdmReplay, D=R?tdmTaktSek(R):1.7; TDM_TAUMEL_BIS.set(A,{ab:t, bis:t+0.9*D, dx:0.35, dy:0, ruck:0.2*D}); }   // wankt kurz, ohne Sterne
     if(e.art==="pose"){ A.lunge=Math.max(A.lunge||0,0.3); tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:1400, farbe:"#ffd86b", fig:A}); }
     if(Z&&(e.art==="ehrgeiz"||e.art==="rampe"||e.art==="meute"||e.art==="fair"||e.art==="fuehrt")){ if(e.art!=="fuehrt")A.tgt=Z; tdmKoerperFxLegen({typ:"ziel", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:800, farbe:kampfSeitenFarbe(A.side)}); }
