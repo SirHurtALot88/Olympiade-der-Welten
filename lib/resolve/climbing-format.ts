@@ -314,7 +314,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & {
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
-  gewichthebenFormat?: "schicht";
+  gewichthebenFormat?: "schicht" | "seil";
 };
 
 export function arenaFormatByDisciplineId(

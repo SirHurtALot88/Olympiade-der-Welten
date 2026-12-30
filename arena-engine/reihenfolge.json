@@ -592,6 +592,13 @@
       "inhalt": "Flag-10-Schicht sichtbar, Die Schicht (Spieldauer, Wertung im einen Mass)"
     },
     {
+      "datei": "41-05-heben-seil.js",
+      "anker": "  // ==================== GEWICHTHEBEN: DAS SEIL, MODELL",
+      "davor": 0,
+      "disziplinen": ["gewichtheben"],
+      "inhalt": "Das Seil (Tauziehen): gerechneter Zug, Stand, Buehnen-Schritt"
+    },
+    {
       "datei": "42-01-ispy-motor.js",
       "anker": "  // ================== SCHATZSUCHE: DER I-SP",
       "davor": 0,
@@ -896,6 +903,13 @@
         "gewichtheben"
       ],
       "inhalt": "Gewichtheben: isometrisches Lastenlager (Die Schicht und Hantel-Duell in derselben Halle), Standard, Rueckweg ?hebeniso=0 bzw. localStorage olyHebenIso=0; nur Anzeige, hash-aus"
+    },
+    {
+      "datei": "46-16-heben-seil-iso.js",
+      "anker": "  // <hash-aus> GEWICHTHEBEN SEIL-BILD",
+      "davor": 0,
+      "disziplinen": ["gewichtheben"],
+      "inhalt": "Das Seil: isometrisches Bild des Zugs (nur Anzeige)"
     },
     {
       "datei": "46-15-ispy-iso.js",

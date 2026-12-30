@@ -150,7 +150,7 @@
     // sprang als Ganzes auf die Tafeln, "LETZTE MINUTE" und der 10..1-Countdown liefen eine
     // Minute zu frueh. Reine Anzeigezeit: jeder runden[]-Eintrag ist laengst gerechnet, kein rr(),
     // Seiten/Boxscore bleiben byte-identisch (spieleBuehneAuftritt-Vergleich, s. PR-Abnahme).
-    if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)
+    if(buehneZeiger>=buehneQueue.length&&!(SANDSACK_PAR_SZENE&&!SANDSACK_PAR_SZENE.fertig)&&!(SEIL&&!SEIL.fertig)
       &&!(BB().wettessen&&buehneGruppenGroesse>1&&buehneAkt>0)
       &&!(BB().showcase&&showcaseJuryHaelt())&&!(BB().duett&&typeof eisRegieHaelt==="function"&&eisRegieHaelt()))done=true;
   }
@@ -400,6 +400,7 @@
     // false, dann erreicht dieser Zweig stepHeben() direkt darunter unveraendert.
     // WEG C PARALLEL (Stufe 3): die Flag-10-Schicht im echten Spiel. Nur mit gebauter Szene
     // (Live-Pfad, s. build()) — bei jedem anderen Flag und in jedem Messlauf ist sie null.
+    if(art.heben && SEIL){ stepSeil(dt); return; }
     if(art.heben && SANDSACK_PAR_SZENE){ stepSandsackParSzene(dt); return; }
     if(art.heben && sandsackVorschauAktiv && typeof stepSandsackVorschau==="function"){ stepSandsackVorschau(dt); return; }
     // <hash-aus> Iso-Eishalle (46-14): kurze Halte nach Sturz und Paarwertung, nur Anzeige

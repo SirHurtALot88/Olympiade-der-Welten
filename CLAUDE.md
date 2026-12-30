@@ -106,7 +106,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 - **Bestellregeln:** Kosten vorher schätzen, `/balance` lesen, `usage.generations` protokollieren, **ein POST nie wiederholen**, `flock /tmp/pixellab-bestell.lock`, Stilprobe zuerst, nichts zur Laufzeit von PixelLab nachladen, alles lokal unter `public/sprites/`. Rahmen und Reserve in `pixellab.md`.
 - Tod-Animationen passend zum Charakter (auch blutig/brutal), kein 0815-Umkippen.
 
-## Weitere Verbote
+## Verbote
 - **Breaking ist Folter (Schmerz zufügen, aushalten, wechseln bis einer aufgibt), NICHT Breakdance**; nie Breakdance recherchieren.
 - **Kein Force-Push** auf `main` oder fremde Branches; PRs nicht ohne grüne CI mergen.
 - **Nie Spielstände von Hand zurückspielen** (nur `pull-repaired-save.sh`); nie die Hauptdatei der SQLite ohne WAL/SHM tauschen.
@@ -135,10 +135,10 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |ESLint-Regeln, Altlastliste|`docs/regeln/lint-regeln.md`|`oly/*` meldet|
 |Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`, `tempo-waechter.md`|Zeit|
 |Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“|`docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md`|Markt|
-|I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`eingriffe-zurufe.md`|Streit|
+|I-Spy, Dirty Sport, Tauziehen|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`eingriffe-zurufe.md`, `tauziehen.md`|Streit|
 |Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele)|`docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md`|Vorstandsziele, Sponsorwahl|
 |Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen|`docs/regeln/ereignisse.md`, `marketing-aktionen.md`|Ereignisse, Postfach|
-|Arenabote|`docs/regeln/zeitung.md`|jede Zeitungsänderung|
+|Arenabote|`docs/regeln/zeitung.md`|Zeitung|
 |Bereichs-Steckbriefe; Auftrag: `node scripts/agent-auftrag.mjs <bereich> "<aufgabe>"`|`docs/bereiche/README.md`|vor jedem Agentenauftrag; Agenten lesen nur ihren Steckbrief|
 |Backup|`docs/regeln/backup.md`|Dropbox|
 |Spieler-Werkstatt; neue Felder in die Vorlage|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|

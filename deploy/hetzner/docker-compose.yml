@@ -1003,6 +1003,8 @@ services:
       OLY_SPONSOR_STERNE_GEWICHT: ${OLY_SPONSOR_STERNE_GEWICHT:-}
       # tv-leistung (lib/resolve/tv-leistung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TV_LEISTUNG: ${OLY_TV_LEISTUNG:-}
+      # tauziehen (lib/resolve/tauziehen.ts): leer = neue Spiele ziehen "Tauziehen" mit, "alt" = Rueckweg, "aus-sofort" = Notbremse.
+      OLY_TAUZIEHEN: ${OLY_TAUZIEHEN:-}
       # kampfart-nachtrag (lib/resolve/kampfart-nachtrag.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KAMPFART_NACHTRAG: ${OLY_KAMPFART_NACHTRAG:-}
       # zuruf-wirkung (lib/resolve/zuruf-wirkung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
