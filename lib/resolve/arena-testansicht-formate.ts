@@ -6,11 +6,27 @@
  * der Spielstand selbst, Buchung und Wertung bleiben unberuehrt. Der Rueckweg `OLY_…=alt` gilt hier nicht (Testwerkzeug).
  * Im Spieltag (echte Arena) wird sie nie aufgerufen: dort gilt der Stempel des Spielstands.
  */
+import type { FormatVariantenStempel } from "@/lib/resolve/format-varianten";
+
 type Quelle = {
   seasonState?: ({ seasonId?: string } & Record<string, unknown>) | null;
   season?: { id?: string } | null;
   scenarioMeta?: { gameMode?: string | null } | null;
 };
+
+/** Die Ziehung der Testansicht: Gewichtheben nimmt teil und steht an keinem Spieltag mehr als Hantel-Duell. */
+function ohneHantel(stempel: unknown, seasonId: string) {
+  const s = stempel as FormatVariantenStempel | null | undefined;
+  const basis =
+    s && s.seasonId === seasonId && s.quelle === "spiel"
+      ? s
+      : { seasonId, quelle: "spiel" as const, disziplinen: [], ziehung: {}, wertung: {}, standardAb: null };
+  const ziehung: FormatVariantenStempel["ziehung"] = {};
+  for (const [md, zeile] of Object.entries(basis.ziehung)) {
+    ziehung[md] = zeile.gewichtheben ? { ...zeile, gewichtheben: "schicht" } : zeile;
+  }
+  return { ...basis, disziplinen: [...new Set([...basis.disziplinen, "gewichtheben"])], ziehung };
+}
 
 export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
   const seasonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
@@ -42,6 +58,12 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),
       zeitfahrenEtappenProfil: wechsel("neu"),
+      // 30.12. (Chris: NUR die neuen Fassungen): Takeshi im Pool-Kurs, grosse Staffel im Gelaende, Gewichtheben als Schicht.
+      takeshiKurs: { seasonId, regel: "weit" },
+      takeshiPool: wechsel("pool"),
+      staffelFormat: wechsel("gross"),
+      staffelStrecke: wechsel("gelaende"),
+      formatVarianten: ohneHantel(gameState.seasonState.formatVarianten, seasonId),
     },
   };
 }
