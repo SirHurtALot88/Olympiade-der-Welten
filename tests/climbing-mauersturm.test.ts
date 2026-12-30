@@ -27,6 +27,7 @@ type Arena = {
   kaderSetzen: (kader: { heim: Spieler[]; gast: Spieler[] }) => void;
   spieleBahn: (d: string, saat: number) => { seiten: number[] };
   mauersturmMessung: () => Messung;
+  wertungsModus: (r: unknown) => unknown;
 };
 
 const MOCKUPS = path.resolve(process.cwd(), "public", "mockups");
@@ -196,6 +197,20 @@ describe("Mauersturm: seltene Aktionen", () => {
     }
     expect(SELTEN.filter((a) => !gesehen.has(a))).toEqual([]);
   }, 120_000);
+});
+
+describe("Mauersturm in Solo-Duelle-Spielen", () => {
+  it("bucht wie im Teamspiel die Hoehenmeter, keine Duellpunkte", () => {
+    const heim = beste(familie[0].heim, 4);
+    const gast = beste(familie[0].gast, 4);
+    const team = lauf(heim, gast, 99);
+    A.wertungsModus({ climbing: "solo" });
+    try {
+      expect([...lauf(heim, gast, 99).seiten]).toEqual(team.seiten);
+    } finally {
+      A.wertungsModus(null);
+    }
+  });
 });
 
 describe("Mauersturm: Schalter im Motor", () => {
