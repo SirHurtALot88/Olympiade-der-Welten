@@ -999,6 +999,13 @@
       "inhalt": "Arena-Boden, Kulissen, Ton-Katalog, bodenArena, Kontrollpunkt zeichnen"
     },
     {
+      "datei": "61-50-kern-klang.js",
+      "anker": "  // ==================== GEMEINSAME KLANGKULISSE ALLER DISZIPLINEN",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Gemeinsame Klangkulisse aller Disziplinen: Umgebung je Spielort, Publikumsreaktionen (klangMoment), Aufnahmen statt Synth"
+    },
+    {
       "datei": "61-02-takeshi-fallen.js",
       "anker": "  // ================== TAKESHI'S CASTLE: ZEH",
       "davor": 0,
@@ -1611,6 +1618,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Regie P5 (hash-aus): Ereignisstrom des Gefechts fuer die Kern-Regie, Regie-Kamera (Zoom, Fahrt, Schnitt) in kernBuehneBereit, kleines Fenster, freier Modus (Klick, Esc), Lesesonde regieStand, sondenTdmRegie"
+    },
+    {
+      "datei": "82-09-tdm-duellsicht.js",
+      "anker": "  // <hash-aus> TDM-DUELLSICHT (30.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Duellsicht (30.12., hash-aus): Kameraplan ein Duell nach dem anderen (tdmDuellPlan), Marken fuer Angreifer und Ziel, Abdunkeln, Satz fuers HUD; Rueckweg ?tdmregie=alt"
     },
     {
       "datei": "82-05-tdm-schiri.js",

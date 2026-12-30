@@ -33,6 +33,9 @@ export type RegieKarte = {
   marke: [number, number] | null;
 };
 
+/** Duellsicht: Angreifer (Gold) und Ziel (Rot) mit dem Satz dazu. */
+export type RegieDuell = { angreifer: string; ziel: string; angreiferSeite: number; zielSeite: number; entschieden: boolean; satz: string };
+
 export type RegieStand = {
   aktiv: true;
   /** Knappes Ende (jetzt) bzw. gleich: dann bleibt die Kamera in der Totale und es gibt keinen Schnitt mehr. */
@@ -53,6 +56,10 @@ export type RegieStand = {
   regie: { einstellung: string; ortName: string; text: string; grund: string; etiketten: string[]; wichtigkeit: number };
   ansage: { inSek: number; text: string; naehe: RegieNaehe } | null;
   fenster: RegieGeschehen | null;
+  /** Duellsicht (30.12.): das gezeigte Paar und sein Satz; dann ersetzt das Duell-Band Regie-Feld und kleines Fenster. */
+  duell?: RegieDuell | null;
+  /** Duellsicht laeuft (auch ohne Paar, z. B. beim Start): dann nur die Karte, kein Regie-Feld. */
+  duellModus?: boolean;
   karte: RegieKarte;
   kartenText: string;
 };
