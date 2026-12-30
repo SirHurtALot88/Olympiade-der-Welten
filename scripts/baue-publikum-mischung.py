@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Zuschauerbloecke je Arena aus den 38 Fan-Figuren vom 16.12. (PixelLab, Herkunft docs/design/fans-biome-16-12.md).
 
-Ersetzt die vier immer gleichen Koepfe (arena/tdm/publikum_*.png). Gleiche Masse (64x40 bzw. 64x42), damit die Arenen nur den
-Pfad tauschen. Aufruf: python3 -I scripts/baue-publikum-mischung.py <fan-ordner>   (Standard /mnt/project-files/fans)
+Ersetzt die vier immer gleichen Koepfe (arena/tdm/publikum_*.png). Je Gruppe die alten Masse (64x40 bzw. 64x42), acht je Streifen. Aufruf: python3 -I scripts/baue-publikum-mischung.py <fan-ordner>   (Standard /mnt/project-files/fans)
 """
 import json, os, random, sys
 from PIL import Image
@@ -14,7 +13,7 @@ QUELLE = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/fans"
 THEMEN = {
     "hoelle": "hoelle_brutalo hoelle_imp hoelle_golem hoelle_kultist hoelle_schaedel hoelle_teufelin hoelle_wasserspeier hoelle_hund",
     "himmel": "himmel_putto himmel_chorengel himmel_wolkenschaf himmel_sonnenwisp",
-    "wald": "wald_ent wald_eule wald_fuchs wald_igel wald_pilz",
+    "wald": "wald_ent wald_eule wald_fuchs wald_igel wald_pilz moor_frosch dschungel_affe dschungel_chamaeleon frost_yeti himmel_wolkenschaf wueste_kaktus orbital_astronaut",
     "wueste": "wueste_kaktus wueste_mumie wueste_schakal wueste_skorpion",
     "moor": "moor_frosch moor_krokodil moor_zombie moor_irrlicht hoelle_golem",
     "dschungel": "dschungel_affe dschungel_papagei dschungel_chamaeleon dschungel_tiki",
@@ -81,8 +80,13 @@ def main():
         namen = liste.split()
         ordner = os.path.join(ZIEL, thema)
         os.makedirs(ordner, exist_ok=True)
-        for j, (art, jubel) in enumerate([("sitz_a", False), ("sitz_b", False), ("jubel_a", True), ("jubel_b", True)]):
-            block(namen, jubel, 1000 * t + j).save(os.path.join(ordner, f"publikum_{art}.png"), optimize=True)
+        for art, jubel in (("sitz", False), ("jubel", True)):
+            # acht verschiedene Gruppen nebeneinander (je 64 breit); die Engine schneidet sie aus und spiegelt (publikumBank)
+            gruppen = [block(namen, jubel, 1000 * t + 50 * jubel + j) for j in range(8)]
+            streifen = Image.new("RGBA", (8 * 64, gruppen[0].height), (0, 0, 0, 0))
+            for j, g in enumerate(gruppen):
+                streifen.alpha_composite(g, (64 * j, 0))
+            streifen.save(os.path.join(ordner, f"bank_{art}.png"), optimize=True)
         herkunft[thema] = {"paket": "PixelLab", "figuren": namen, "gebaut_mit": "scripts/baue-publikum-mischung.py", "generationen": 0,
                            "vorlage": "Fan-Figuren 16.12. (docs/design/fans-biome-16-12.md), nur zusammengesetzt"}
     with open(os.path.join(ZIEL, "quellen.json"), "w", encoding="utf-8") as f:

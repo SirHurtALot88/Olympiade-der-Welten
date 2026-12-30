@@ -104,7 +104,14 @@
    "wald_eule",
    "wald_fuchs",
    "wald_igel",
-   "wald_pilz"
+   "wald_pilz",
+   "moor_frosch",
+   "dschungel_affe",
+   "dschungel_chamaeleon",
+   "frost_yeti",
+   "himmel_wolkenschaf",
+   "wueste_kaktus",
+   "orbital_astronaut"
   ],
   "gebaut_mit": "scripts/baue-publikum-mischung.py",
   "generationen": 0,

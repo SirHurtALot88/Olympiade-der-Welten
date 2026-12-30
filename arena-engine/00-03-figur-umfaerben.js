@@ -352,3 +352,20 @@
     return haarGefaerbt[id];
   }
 
+  // ZUSCHAUERBAENKE (30.12., Sichtung: "keine zwei Nachbarbaenke gleich"): je Arena liegt ein Streifen mit acht verschiedenen
+  // Gruppen (bank_sitz/bank_jubel, je 64 breit). `saat` waehlt Gruppe und Spiegelung; der Aufrufer gibt Nachbarn verschiedene
+  // Zahlen (z. B. i*3+reihe*5). Reine Anzeige, je Gruppe einmal ausgeschnitten.
+  function publikumBank(streifen,saat){
+    if(!streifen)return streifen||null;
+    const breit=streifen.naturalWidth||streifen.width; if(breit<512)return streifen;
+    const s=((Math.floor(saat)%16)+16)%16, merk=publikumBank.merk||(publikumBank.merk=new WeakMap());
+    let l=merk.get(streifen); if(!l){ l=[]; merk.set(streifen,l); }
+    let c=l[s];
+    if(!c){
+      const h=streifen.naturalHeight||streifen.height;
+      c=document.createElement("canvas"); c.width=64; c.height=h; c.naturalWidth=64; c.naturalHeight=h; c.complete=true;
+      const g=c.getContext("2d"); if(s>=8){ g.translate(64,0); g.scale(-1,1); }
+      g.drawImage(streifen,(s%8)*64,0,64,h,0,0,64,h); l[s]=c;
+    }
+    return c;
+  }

@@ -27,7 +27,7 @@
     saeule_h0:"saeule_heil_a.png", saeule_h1:"saeule_heil_b.png", saeule_b0:"saeule_bruch_a.png", saeule_b1:"saeule_bruch_b.png",
     barri0:"barrikade_a.png", barri1:"barrikade_b.png", kabine:"kabine.png",
     tor_heim_zu:"tor_heim_zu.png", tor_heim_offen:"tor_heim_offen.png", tor_gast_zu:"tor_gast_zu.png", tor_gast_offen:"tor_gast_offen.png",
-    pub_j0:"../publikum/moor/publikum_jubel_a.png", pub_j1:"../publikum/moor/publikum_jubel_b.png", pub_s0:"../publikum/moor/publikum_sitz_a.png", pub_s1:"../publikum/moor/publikum_sitz_b.png",
+    pub_j0:"../publikum/moor/bank_jubel.png", pub_j1:"../publikum/moor/bank_jubel.png", pub_s0:"../publikum/moor/bank_sitz.png", pub_s1:"../publikum/moor/bank_sitz.png",
     fx_zauberkreis:"fx_zauberkreis.png", fx_heilstrahl:"fx_heilstrahl.png", fx_heilpuls:"fx_heilpuls.png", fx_schutzbogen:"fx_schutzbogen.png",
     fx_respawn_licht:"fx_respawn_licht.png", fx_pfeil:"fx_pfeil.png", fx_lavakugel:"fx_lavakugel.png", fx_zauberkugel:"fx_zauberkugel.png",
     // Thema frost (15.12.): nur Boden und Props sind neu (PixelLab, Unterordner eis/); Mauer, Tore, Kabine, Publikum, Effekte sind die der Sand-Arena
@@ -228,7 +228,7 @@
         if(z>0.74-0.07*k)continue;                                  // Luecken, nach hinten mehr (nicht jeder Platz ist besetzt)
         const sel=z<0.20?0:z<0.34?1:z<0.55?2:3, name=pubName[sel];
         const dunkel=fern?Math.min(0.62,0.10+0.11*k):Math.min(0.80,0.50+0.07*k);   // hinten und aussen dunkler (Tiefe), vorn Rueckenansicht
-        const base=tdmBDunkel(name,dunkel);
+        const base=publikumBank(tdmBDunkel(name,dunkel),q*3+k*5+i*7);
         if(!base)continue;
         const sp=P(gx,gy,h), w=base.width, hh=base.height;
         const spiegel=tdmBHash(i,q,k+5)<0.5, sk=TDM_B_PUBLIKUM_MASS;

@@ -30,7 +30,7 @@
   const eisP=(k,gx,gy,z)=>[k.ex+k.T*(gx-gy)*0.5, k.ey+k.T*(gx+gy)*0.25-(z||0)*k.T/EIS.T0];
   function eisIsoBilderStart(){
     if(eisIsoSt.gestartet)return; eisIsoSt.gestartet=true;
-    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/publikum/frost/publikum_sitz_a.png",pub_b:"../sprites/arena/publikum/frost/publikum_sitz_b.png",jubel:"../sprites/arena/publikum/frost/publikum_jubel_a.png",
+    const q={eis:"../sprites/arena/boden_eis.png",pub_a:"../sprites/arena/publikum/frost/bank_sitz.png",pub_b:"../sprites/arena/publikum/frost/bank_sitz.png",jubel:"../sprites/arena/publikum/frost/bank_jubel.png",
       kiss:"../sprites/arena/eiskunst/kiss-and-cry.png",jury:"../sprites/arena/showcase/showcase-jurypult.png"};
     for(const n of Object.keys(q)){
       const im=engineBild(q[n]); eisIsoSt.bilder[n]=im;
@@ -482,7 +482,7 @@
   // ---------------- Publikum, Kampfgericht, Kiss-and-Cry ----------------
   // Eine Gruppe (Bild mit mehreren Leuten) an einem Weltpunkt; gespiegelt je nach Platz, damit die Reihe nicht kachelt.
   function eisGruppe(k,gx,gy,z,i,r,jubel){
-    const zz=kernHash(i,r,41), im=eisBild(jubel?"jubel":zz<0.5?"pub_a":"pub_b"); if(!im)return;
+    const zz=kernHash(i,r,41), im=publikumBank(eisBild(jubel?"jubel":"pub_a"),i*3+r*5); if(!im)return;
     const p=eisP(k,gx,gy,z), s=0.82*k.T/EIS.T0, w=im.naturalWidth*s, h=im.naturalHeight*s;
     if(p[0]<-w||p[0]>W+w||p[1]<-4||p[1]>H+h)return;
     const sitz=Math.sin(buehneT*(3+zz*3)+i*2+r)>(jubel?0.2:0.95)?3*k.T/EIS.T0:0;

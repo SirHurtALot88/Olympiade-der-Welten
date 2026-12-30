@@ -10,7 +10,7 @@
   // WELT in Metern: die Tafel laeuft laengs x (im Bild von links oben nach rechts unten), Heim sitzt hinten (y<0), Gast vorn
   // (y>0), jedes Paar direkt gegenueber. In der Mitte das Band.
   const WI=Object.freeze({ABSTAND:1.55,RAND:0.75,HALB:0.72,SITZ:1.2,HOCH:0.6,HOCKER:0.3,WAND:1.5,WAND_Y:-4.4,WAND_X:3.4,
-    BILD:Object.freeze({x0:236,x1:1004,y0:8,y1:418}),TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36,TELLER_Y:0.54});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
+    BILD:Object.freeze({x0:236,x1:1004,y0:54,y1:418}),LINKS:105,TMAX:140,FIGH:1.3,FIGB:0.86,PUNKTE_JE_TELLER:36,TELLER_Y:0.54});   // FIGH/FIGB: Riesen nur im Bild auf diese Meter verkleinert, sonst verdecken sie die Nachbarn
   const WI_SPEICHER="wettessenAnsicht";
   let wiAn=(()=>{ try{
       const q=(typeof location!=="undefined"&&location.search)?new URLSearchParams(location.search).get(WI_SPEICHER):null;
@@ -21,8 +21,7 @@
   const wiSt={bilder:Object.create(null),gestartet:false,fertig:0,gesamt:0,bake:null,schluessel:"",mass:new WeakMap(),sicht:new WeakMap(),flaeche:null};
   const WI_BILDER=Object.freeze({
     boden:"../sprites/arena/boden_pflaster.png", stein:"../sprites/arena/tdm/stein_oben.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
-    pub_a:"../sprites/arena/publikum/tafel/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/tafel/publikum_sitz_b.png",
-    pub_ja:"../sprites/arena/publikum/tafel/publikum_jubel_a.png", pub_jb:"../sprites/arena/publikum/tafel/publikum_jubel_b.png",
+    pub_a:"../sprites/arena/publikum/tafel/bank_sitz.png", pub_ja:"../sprites/arena/publikum/tafel/bank_jubel.png",
     fackel:"../sprites/arena/fackel.png", eimer:"../sprites/arena/wettessen/wettessen-eimer.png", flaschen:"../sprites/arena/wettessen/wettessen-flaschen.png",
     wimpel:"../sprites/arena/wettessen/wettessen-wimpelkette.png", schild:"../sprites/arena/wettessen/menueschild.png",
     ...Object.fromEntries(["wurst","wings","pfannkuchen","chili","austern","ramen","pudding"].flatMap(n=>[0,1,2,3].map(i=>[n+i,"../sprites/arena/wettessen/stufen/"+n+"-"+i+".png"])))});
@@ -43,7 +42,7 @@
     // Breite: aeusserste Sitze (+- SITZ quer), Hoehe: Kopf hinten bis Namensschild vorn.
     const breitM=halbX+WI.SITZ+0.55, hochT=(halbX+0.55)*0.5+1.75;
     const T=Math.min(WI.TMAX,(B.x1-B.x0)/breitM,(B.y1-B.y0-38)/hochT);
-    const ex=W/2, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
+    const ex=W/2-WI.LINKS, ey=B.y0+10+(B.y1-B.y0-38-hochT*T)/2+((halbX+WI.SITZ)*0.25+1.25)*T;
     return {paare,n,L,halbX,T,ex,ey,fig:T*0.0178};
   }
   const wiP=(k,x,y,z)=>[k.ex+k.T*0.5*(x-y), k.ey+k.T*0.25*(x+y)-(z||0)*k.T];
@@ -96,7 +95,7 @@
     // Jede Gruppe aus der Fan-Mischung, abwechselnd a/b; bei einem echten Punkt (leerer Teller) stehen sie auf und jubeln. Jede
     // dritte Gruppe haelt eine Fahne in der Vereinsfarbe ihrer Seite.
     const reihe=(punkt,von,bis,schritt,saat)=>{ for(let s=von,i=0;s<bis;s+=schritt,i++){
-      const za=(i+saat)%2===0, im=wiBild(jubelt&&kernHash(i,saat,11)<0.75?(za?"pub_ja":"pub_jb"):(za?"pub_a":"pub_b")); if(!im)continue;
+      const im=publikumBank(wiBild(jubelt&&kernHash(i,saat,11)<0.75?"pub_ja":"pub_a"),i*3+saat*5); if(!im)continue;
       const p=punkt(s+kernHash(i,saat,7)*0.4), w=T*1.25, h=w*im.naturalHeight/im.naturalWidth;
       if((i+saat)%3===0){ const fx=p[0]+w*0.3, fy=p[1]-h*0.55, o=fy-T*0.6;
         g.strokeStyle="#2a190f"; g.lineWidth=Math.max(1.5,T*0.03); g.beginPath(); g.moveTo(fx,fy); g.lineTo(fx,o); g.stroke();
@@ -209,10 +208,10 @@
     ctx.drawImage(im,(im.naturalWidth-sw)/2,im.naturalHeight*0.3,sw,sh,p[0]-w/2,p[1]-w*0.4,w,w*sh/sw); ctx.restore();
   }
   // Stapel leerer Teller: waechst mit der gerechneten Summe, bleibt aber niedrig (30.12.: hohe weisse Tuerme verdeckten das
-  // Essen) -- ein Ring je fuenf geleerte Teller, hoechstens acht; die genaue Zahl steht auf dem Schild.
+  // Essen) -- ein Ring je fuenfzehn geleerte Teller, hoechstens drei; die genaue Zahl steht auf dem Schild.
   function wiStapel(k,x,y,u){
     const leer=Math.floor(wettessenAnzeigeSumme(u)/WI.PUNKTE_JE_TELLER); if(leer<1)return;
-    const n=Math.min(8,Math.ceil(leer/5)), r=k.T*0.09, schritt=0.028*k.T, q=wiP(k,x,y,WI.HOCH);
+    const n=Math.min(3,Math.ceil(leer/15)), r=k.T*0.09, schritt=0.028*k.T, q=wiP(k,x,y,WI.HOCH);
     ctx.fillStyle="#d9d2c0"; ctx.strokeStyle="#7d735c"; ctx.lineWidth=0.8;
     for(let i=0;i<n;i++){ ctx.beginPath(); ctx.ellipse(q[0],q[1]-i*schritt,r,r*0.5,0,0,6.2832); ctx.fill(); ctx.stroke(); }
   }

@@ -84,7 +84,14 @@
   // Modulweiter Default, bevor das erste bauBuehne() gelaufen ist (5.3-Vertrag wie
   // u.vizX==null) -- derselbe Wert, den jedes Spiel VOR W-F2 immer zeigte.
   let wettessenMenuWahl=WETTESSEN_MENU[0];
-  function wettessenWuerstchen(summe){ return Math.round((summe/wettessenMenuWahl.skala)*2)/2; }
+  // Im Iso-Bild ohne Gerichte-Karte ganze Zahlen (30.12., "788,5 Stück" las sich falsch), sonst halbe wie bisher. Nur Anzeige.
+  function wettessenWuerstchen(summe){ const w=summe/wettessenMenuWahl.skala; return wettessenIsoAktiv()&&!weGerAn()?Math.round(w):Math.round(w*2)/2; }
+  // Die beiden Teamstaende als Text: runden beide auf dieselbe Zahl, obwohl einer vorn liegt, zeigt eine Nachkommastelle wer.
+  function wettessenTeamTexte(a,b){
+    const x=wettessenWuerstchen(a), y=wettessenWuerstchen(b);
+    if(x===y&&a!==b&&wettessenIsoAktiv()&&!weGerAn())return [a,b].map(v=>(v/wettessenMenuWahl.skala).toFixed(1).replace(".",","));
+    return [wettessenWuerstchenText(x),wettessenWuerstchenText(y)];
+  }
   function wettessenWuerstchenText(w){ return Number.isInteger(w)?String(w):w.toFixed(1).replace(".",","); }
   // Name der Zaehl-Einheit im Bild (30.12.): in der Iso-Halle wechselt das Gericht je Gang (45-16), gezaehlt wird darum "Stück".
   const wettessenEinheitName=()=>(wettessenIsoAktiv()&&!weGerAn())?"Stück":wettessenMenuWahl.n;
@@ -159,9 +166,9 @@
   // TEAMSTAND IM BUG (Zone A): die Seitensumme in der Einheit des Tages, dieselbe geglaettete
   // Quelle wie #score (wettessenAnzeigeSumme()). Reiner Text fuer aktualisiereBbug().
   function wettessenBugStandHtml(seite){
-    const s=TEILNEHMER.filter(u=>u.side===seite).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
+    const s=[0,1].map(x=>TEILNEHMER.filter(u=>u.side===x).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0));
     const einheit=wettessenIsoAktiv()?"<img src=\""+ENGINE_BILD_BASIS+"../sprites/arena/wettessen_teller_normal.png\" alt=\""+wettessenMenuWahl.n+"\" style=\"height:0.8em;vertical-align:-0.05em;image-rendering:pixelated\">":wettessenMenuWahl.einheit;   // 22.12.: Iso zeigt ein Teller-Symbol statt "Au"
-    return "<span class=\"bbugstand\">"+wettessenWuerstchenText(wettessenWuerstchen(s))+" "+einheit+"</span>";
+    return "<span class=\"bbugstand\">"+wettessenTeamTexte(s[0],s[1])[seite]+" "+einheit+"</span>";
   }
 
   // SITZPLAETZE (S1): EINE Quelle statt zweier Literale -- die Figuren-/Wendetafel-/
@@ -301,9 +308,9 @@
       txt="MAUER"; farbe="#b4322a"; skala=1+0.35*Math.max(0,1-seitMauer/0.35);
     } else if(rAkt&&rAkt.ereignis===art.failWort&&!done){
       txt="PAUSE"; farbe="#6b6f7a";
-    } else if(u.haltung==="sprint"&&u.aktuell<WETTESSEN_SPRINT_MINUTEN&&!done){
+    } else if(u.haltung==="sprint"&&bnLokal(art,u.aktuell)<WETTESSEN_SPRINT_MINUTEN&&!done){
       txt="SPRINT"; farbe="#1f7a4a";
-    } else if(u.haltung==="schlussspurt"&&u.aktuell+1>=WETTESSEN_SCHLUSS_AB_MINUTE&&!done){
+    } else if(u.haltung==="schlussspurt"&&bnLokal(art,u.aktuell)+1>=WETTESSEN_SCHLUSS_AB_MINUTE&&!done){
       txt="SCHLUSSSPURT"; farbe="#b8780f";
     }
     if(!txt)return;

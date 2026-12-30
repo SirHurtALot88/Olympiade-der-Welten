@@ -69,8 +69,8 @@
     schlamm:["../sprites/arena/takeshi-iso/schlamm.png",95,60], dornen:["../sprites/arena/takeshi-iso/dornen.png",66,50], waechter:["../sprites/arena/takeshi-iso/waechter.png",37,97], raetsel:["../sprites/arena/takeshi-iso/raetseltor.png",92,129], band:["../sprites/arena/takeshi-iso/band.png",88,70], platten:["../sprites/arena/takeshi-iso/platten.png",68,52],
     baum_1:["../sprites/arena/baum_1.png",18,60], baum_2:["../sprites/arena/baum_2.png",16,58], baum_3:["../sprites/arena/baum_3.png",15,57], baum_4:["../sprites/arena/baum_4.png",15,40],
     kirsch:["../sprites/arena/takeshi_kirschbaum.png",20,56], tribuene:["../sprites/arena/takeshi_tribuene.png",36,44], torii:["../sprites/arena/takeshi_torii.png",42,62],
-    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/publikum/dschungel/publikum_sitz_a.png",32,38], pub_s1:["../sprites/arena/publikum/dschungel/publikum_sitz_b.png",32,38],
-    pub_j0:["../sprites/arena/publikum/dschungel/publikum_jubel_a.png",32,38], pub_j1:["../sprites/arena/publikum/dschungel/publikum_jubel_b.png",32,40],
+    holz:["../sprites/arena/deko_holz.png",32,60], pub_s0:["../sprites/arena/publikum/dschungel/bank_sitz.png",32,38], pub_s1:["../sprites/arena/publikum/dschungel/bank_sitz.png",32,38],
+    pub_j0:["../sprites/arena/publikum/dschungel/bank_jubel.png",32,38], pub_j1:["../sprites/arena/publikum/dschungel/bank_jubel.png",32,40],
     busch:["../sprites/welten/zf-requisiten/moorwald/busch.png",25,50], pflanze:["../sprites/welten/zf-requisiten/moorwald/pflanze.png",27,48],
     fels:["../sprites/welten/zf-requisiten/moorwald/fels_gross.png",45,90], fels_klein:["../sprites/welten/zf-requisiten/moorwald/fels_klein.png",29,50]
   });
@@ -341,7 +341,7 @@
     add("wegweiser",28.6,90.6,1.0,{schatten:0.7});
     add("bank",21.5,95.7,1.2,{flip:true,schatten:0.7}); add("bank",24.2,96.6,1.2,{flip:true,schatten:0.7});
     // Zuschauerreihen: hinten (gx klein / gy klein), Tribuene an den Ecken
-    const fans=(n,gx0,gy0,dgx,dgy,tag,sc)=>{ for(let i=0;i<n;i++){ const gx=gx0+dgx*i, gy=gy0+dgy*i; add(((i+tag)%2)?"pub_s0":"pub_s1",gx,gy,sc||1.4,{schatten:0,fan:true}); } };
+    const fans=(n,gx0,gy0,dgx,dgy,tag,sc)=>{ for(let i=0;i<n;i++){ const gx=gx0+dgx*i, gy=gy0+dgy*i; add(((i+tag)%2)?"pub_s0":"pub_s1",gx,gy,sc||1.4,{schatten:0,fan:true,nr:i*3+tag*5}); } };
     fans(6,-0.5,78.5,0,2.6,0,1.45); fans(5,3,78.0,2.7,0,1,1.45);
     add("tribuene",1.8,81.6,2.0,{schatten:0.5}); add("tribuene",9.5,78.6,2.0,{schatten:0.5,flip:true});
     // Mauerfeld: Mauer (15,9 m lang, 2,6 m hoch), Seil, Podeste, Zuschauer am hinteren Rand
@@ -365,7 +365,8 @@
   // ---- Zeichnen ---------------------------------------------------------------------------------------------------------------------------
   function tkiPropZeichnen(p,t,plan){
     if(p.fn)return tkiStationProp(p,t,plan);
-    const e=tkiBild(p.name); if(!tkiBildDa(e))return false;
+    let e=tkiBild(p.name); if(!tkiBildDa(e))return false;
+    if(p.fan)e={im:publikumBank(e.im,p.nr||0),fx:e.fx,fy:e.fy};
     const T=tkiF.T, ganz=!!(p.fan||p.name==="tribuene");
     let k=T/48*p.sc; if(ganz)k=Math.max(1,Math.round(k*tkiKx))/tkiKx;
     const w=e.im.naturalWidth*k, h=e.im.naturalHeight*k;

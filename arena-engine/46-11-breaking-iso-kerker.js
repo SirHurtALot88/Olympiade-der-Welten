@@ -20,7 +20,7 @@
   const bikX=(a)=>BIK.CX+BIK.T*a, bikY=(b)=>BIK.CY+BIK.T*0.5*b;
   const BIK_BILDER=Object.freeze({
     boden:"../sprites/welten/hoellenschlund-iso/boden.png", stein:"../sprites/arena/tdm/stein_oben.png", fackel:"../sprites/arena/fackel.png",
-    pub_a:"../sprites/arena/publikum/hoelle/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/hoelle/publikum_sitz_b.png",
+    pub_a:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_b:"../sprites/arena/publikum/hoelle/bank_sitz.png",
     pfahl:"../sprites/arena/breaking/breaking-pfahl.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png",
     statue:"../sprites/welten/hoelle/daemonenstatue.png", knochen:"../sprites/welten/hoelle/knochenhaufen.png"});
   const BIK_RING=["bock","eimer","glutbecken","jungfrau","kaefig","ketten","stachelstuhl","streckbank"];
@@ -83,7 +83,7 @@
       g.strokeStyle="rgba(0,0,0,.55)"; g.lineWidth=4; g.beginPath(); g.moveTo(x0,y0+1); g.lineTo(ex,ey+1); g.stroke();
       // Publikum auf der Galerie
       for(let i=0;i<8;i++){
-        const u=1.5+i*0.98, p=bikBild(kernHash(i,s+3,41)<0.5?"pub_a":"pub_b"); if(!p)continue;
+        const u=1.5+i*0.98, p=publikumBank(bikBild("pub_a"),i*3+(s>0?5:0)); if(!p)continue;
         const x=x0+s*u*T, y=y0+u*T*0.5-WH-2; if(y>H||x<-50||x>W+50)continue;
         g.globalAlpha=0.82; g.drawImage(p,x-34,y-40,68,40); g.globalAlpha=1;
       }

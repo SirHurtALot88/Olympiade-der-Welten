@@ -384,7 +384,7 @@
       // Skala wie Tafel und Bauchbinde) statt in Punkten -- vorher stand "218 : 260 Punkte" ueber
       // einer Leinwand voller "Austern", und der Teamstand in Austern stand nirgends.
       const summe=(s)=>TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+wettessenAnzeigeSumme(u),0);
-      document.getElementById("score").textContent=wettessenWuerstchenText(wettessenWuerstchen(summe(0)))+" : "+wettessenWuerstchenText(wettessenWuerstchen(summe(1)));
+      document.getElementById("score").textContent=wettessenTeamTexte(summe(0),summe(1)).join(" : ");
     } else {
       // SHOWCASE DOPPELBUEHNE (S2): der Kopf zeigt die Publikum-Gunst (showcaseSeitenSumme, dieselbe Zahl wie Zwischenstand, Endstand und Buchung), sonst die Summe der Acts.
       const summe=(s)=>BB().showcase?showcaseSeitenSumme(s):TEILNEHMER.filter(u=>u.side===s).reduce((a,u)=>a+u.summe,0);

@@ -18,7 +18,7 @@
     silo:"../sprites/arena/gewichtheben/heben-silo.png", sack:"../sprites/arena/gewichtheben/heben-sack.png",
     palette:"../sprites/arena/vielfalt/viel-sandsaecke.png", kisten:"../sprites/arena/vielfalt/viel-kisten.png", faesser:"../sprites/arena/vielfalt/viel-faesser.png",
     fackel:"../sprites/arena/vielfalt/viel-fackel.png", bank:"../sprites/arena/takeshi-iso/bank.png",
-    pub_a:"../sprites/arena/publikum/dschungel/publikum_sitz_a.png", pub_b:"../sprites/arena/publikum/dschungel/publikum_sitz_b.png"});
+    pub_a:"../sprites/arena/publikum/dschungel/bank_sitz.png", pub_b:"../sprites/arena/publikum/dschungel/bank_sitz.png"});
   function hbiBilderStart(){
     if(hbiSt.gestartet)return; hbiSt.gestartet=true;
     for(const n of Object.keys(HBI_BILDER)){
@@ -125,7 +125,7 @@
   function hbiPublikum(dy){
     let n=0;
     for(const seite of [-1,1])for(const u of [118,172,228,290,540,590]){
-      const x=HBI.CX+seite*u, y=hbiWandY(x)+14, im=hbiBild(kernHash(n++,7,3)<0.5?"pub_a":"pub_b"); if(!im)continue;
+      const x=HBI.CX+seite*u, y=hbiWandY(x)+14, im=publikumBank(hbiBild("pub_a"),(n++)*3); if(!im)continue;
       ctx.drawImage(im,Math.round(x-32),Math.round(y-30+dy+((n%3)-1)),64,38);
     }
   }

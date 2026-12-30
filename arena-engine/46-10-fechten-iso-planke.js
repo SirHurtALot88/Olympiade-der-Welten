@@ -20,7 +20,7 @@
   const FI_BILDER=Object.freeze({
     lava:"../sprites/welten/hoellenschlund-iso/boden.png", klippe:"../sprites/welten/hoellenschlund-iso/w_klippe.png", stein:"../sprites/arena/tdm/stein_oben.png",
     pflaster:"../sprites/arena/boden_pflaster.png", holz:"../sprites/arena/bruecke_wackel_heil.png",
-    pub_sa:"../sprites/arena/publikum/hoelle/publikum_sitz_a.png", pub_sb:"../sprites/arena/publikum/hoelle/publikum_sitz_b.png", pub_ja:"../sprites/arena/publikum/hoelle/publikum_jubel_a.png", pub_jb:"../sprites/arena/publikum/hoelle/publikum_jubel_b.png",
+    pub_sa:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_sb:"../sprites/arena/publikum/hoelle/bank_sitz.png", pub_ja:"../sprites/arena/publikum/hoelle/bank_jubel.png", pub_jb:"../sprites/arena/publikum/hoelle/bank_jubel.png",
     fackel:"../sprites/arena/fackel.png", pfeiler:"../sprites/welten/hoelle/schaedelpfeiler.png", kessel:"../sprites/welten/hoelle/feuerkessel.png", statue:"../sprites/welten/hoelle/daemonenstatue.png",
     fall:"../sprites/welten/hoelle/lavafall.png", licht:"../sprites/arena/tdm/fx_respawn_licht.png"});
   function fiBilderStart(){
@@ -614,7 +614,7 @@
     for(let reihe=0;reihe<2;reihe++)for(let x=-10.9+reihe*0.9,i=0;x<40;x+=1.85,i++){
       if(x>13.4&&x<16.8&&reihe===0)continue;
       const seite=x<15?0:1, jub=jubelSeite===seite, v=kernHash(i,reihe,11)<0.5;
-      const im=fiBild(jub?(v?"pub_ja":"pub_jb"):(v?"pub_sa":"pub_sb")); if(!im)continue;
+      const im=publikumBank(fiBild(jub?(v?"pub_ja":"pub_jb"):(v?"pub_sa":"pub_sb")),i*3+reihe*5); if(!im)continue;
       const q=fiP(kr,x,1.7+reihe*1.15,0), w=kr.T*1.25, h=w*im.naturalHeight/im.naturalWidth, hops=jub?Math.abs(Math.sin(jetztMs()/130+i))*kr.T*0.14:0;
       ctx.drawImage(im,q[0]-w/2,q[1]-h-hops,w,h);
     }

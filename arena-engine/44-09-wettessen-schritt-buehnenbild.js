@@ -129,7 +129,7 @@
     // BUEHNE MEHR INHALT (29.11.): Minute innerhalb des Gangs, mit Gangname ("Minute 3 (Hauptgang)").
     const minTxt=bnBloecke(art)>1
       ?(bnLokal(art,minute-1)+1)+" ("+WETTESSEN_GANG_NAMEN[bnBlockVon(art,minute-1)]+")":String(minute);
-    const einheit=wettessenMenuWahl.n, kurz=(u)=>u.n.split(" ")[0]||u.n;
+    const einheit=wettessenEinheitName(), kurz=(u)=>u.n.split(" ")[0]||u.n;
     const wu=(p)=>wettessenWuerstchenText(wettessenWuerstchen(p));
     const sortiert=buendel.slice().sort((a,b)=>(b.u.summe||0)-(a.u.summe||0));
     const fuehrer=sortiert[0].u, zweiter=sortiert[1]?sortiert[1].u:null;
@@ -149,8 +149,10 @@
     const letzte=minute>=n, verz=Math.round(art.rundenDauer*1000*0.8);
     if(minute>1&&fuehrerVorher&&fuehrerVorher.id!==fuehrer.id){
       const big=buehneBahnGrossDrosseln(true,letzte);
-      feed(fuehrer.side,fuehrer.n+" zieht an "+fuehrerVorher.n+" vorbei — "+wu(fuehrer.summe)+" zu "
-        +wu(fuehrerVorher.summe)+" "+einheit+" (Minute "+minTxt+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
+      // Runden beide auf dieselbe Zahl, zeigt wettessenTeamTexte eine Nachkommastelle (30.12., nie "776 zu 776").
+      const [vorText,hintenText]=wettessenTeamTexte(fuehrer.summe,fuehrerVorher.summe);
+      feed(fuehrer.side,fuehrer.n+" zieht an "+fuehrerVorher.n+" vorbei — "+vorText+" zu "
+        +hintenText+" "+einheit+" (Minute "+minTxt+").",big,undefined,big?"fuehrungswechsel":undefined,big?verz:undefined);
       fuehrer.vizZoomSeit=buehneT; fuehrerVorher.vizZoomSeit=buehneT;
     } else if(fuehrerVorher&&fuehrerVorher.id===fuehrer.id&&minute>1){
       const eF=buendel.find(e=>e.u.id===fuehrer.id);
