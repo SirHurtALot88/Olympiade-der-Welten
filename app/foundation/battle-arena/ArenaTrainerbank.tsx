@@ -194,7 +194,8 @@ export default function ArenaTrainerbank({
     return () => window.removeEventListener("keydown", taste);
   }, [stand, mein, figur, rufe]);
 
-  if (!stand.an || !mein) return null;
+  // Nach dem Rennen ist nichts mehr zu rufen: das Feld läge sonst über Endstand und Ligatabelle (Probelauf 30.12.).
+  if (!stand.an || !mein || stand.fertig) return null;
   return (
     <div className="oly-trainerbank" data-testid="arena-trainerbank" data-offen={offen ? "1" : "0"}>
       <button type="button" className="tb-kopf" onClick={() => setOffen((o) => !o)} title={offen ? "Einklappen" : "Ausklappen"}>
