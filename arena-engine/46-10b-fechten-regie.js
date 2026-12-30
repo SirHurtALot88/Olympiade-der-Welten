@@ -52,6 +52,10 @@
     const zeigen=new Set();
     zeigen.add(0);                                                  // Auftakt: wer gegen wen, so geht ein Gang
     li.paare.forEach(p=>{ if(p.bout===top||moment.get(p.bout)===p.p)zeigen.add(p.p); });
+    // 44-12: der Verletzungs-Gang wird immer gezeigt; nach einem Ausfall sind die kampflosen Gaenge dieses Gefechts nur noch "Inzwischen".
+    const ab=new Map();
+    for(const p of li.paare){ const l=fechtVmGang.get(p.b.runden[p.r]); if(!l)continue; zeigen.add(p.p); if(l.some(x=>x.vorfall.raus))ab.set(p.bout,p.p); }
+    for(const p of li.paare)if(ab.has(p.bout)&&p.p>ab.get(p.bout))zeigen.delete(p.p);
     const wort=new Set([0]); const erster=li.paare.find(p=>p.bout===top); if(erster)wort.add(erster.p);
     li.regie={top,moment,zeigen,wort};
     return li.regie;
@@ -77,6 +81,7 @@
     const einmal=(k,s)=>{ if(R.erledigt.has(k))return 0; R.erledigt.add(k); R.log.push(k); return s; };
     const getroffen=(u)=>{ const z=FECHT_ZUSTAND.get(u), ak=z&&z.akt; return !!ak&&ak.beruehrt&&fechtUhr>=ak.tTreff+0.04; };
     const lp=L.paar.p;                                              // das Paar, das die Buehne gerade zeigt
+    if(buehneVmAktiv())return 0;                                   // 44-12: der Verletzungs-Moment laeuft durch, ohne Standbild
     if(P.zeigen.has(lp)){
       if(L.phase==="setzen"&&L.setzT>=1&&!fiSturz(L.paar))return einmal("g"+lp,FI_RG.gang);
       if((q===2*lp+1||q===2*lp+2)&&getroffen(L.paar.a))return einmal("t0:"+lp,FI_RG.treffer);
@@ -112,7 +117,7 @@
       const L=fiLage();
       const p=Math.floor(buehneZeiger/2);
       // Nachlauf eines gezeigten Gangs wird ausgespielt; sonst bis zum naechsten gezeigten Gang stumm vorrechnen.
-      const nachlauf=fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);
+      const nachlauf=!!buehneVmAktiv()||!!(L&&L.paar&&fechtVmAbgang(L.paar.a,L.paar.b))||fiRgNachlauf(L)&&!!L.paar&&P.zeigen.has(L.paar.p);   // 44-12: nie mitten aus dem Moment vorspulen
       if(!nachlauf&&p<buehneQueue.length/2){
         let ziel=p; while(2*ziel<buehneQueue.length&&!P.zeigen.has(ziel))ziel++;
         const vorWort=P.zeigen.has(p)&&!P.wort.has(p)&&!!L&&L.phase==="wort"&&buehneZeiger===2*p&&fiRgRest()>FI_RG.anti+0.1;
@@ -162,6 +167,8 @@
   let fiRgZeile=null;
   function fiRgAktuell(L,za,zb){
     const a=L.paar.a, b=L.paar.b;
+    const vm=fechtVmSzene(a,b); if(vm)return {kopf:vm.von?"Stoß von "+vm.von+" trifft "+vm.u.n:vm.u.n+" verletzt sich ohne Fremdeinwirkung",unten:(vm.name||"Verletzung")+(vm.raus?": "+vm.u.n+" scheidet aus, "+(vm.u===a?b:a).n+" ficht kampflos weiter":": "+vm.u.n+" macht mit halber Kraft weiter"),farbe:"#ff9a6a"};
+    if(!(L.phase==="sturz"&&L.sturz)&&(fechtVmLiegt(a)||fechtVmLiegt(b))){ const l=fechtVmLiegt(a)?a:b; return {kopf:l.n+" ist ausgeschieden",unten:(l===a?b:a).n+" bekommt die übrigen Gänge kampflos",farbe:"#d0c8ba"}; }
     if(L.phase==="sturz")return {kopf:(L.sturz>0?b.n:a.n)+" fliegt von der Planke",unten:"Drei Schritte zurückgedrängt: Durchgang für "+(L.sturz>0?a.n:b.n),farbe:"#ff9a6a"};
     if(L.phase==="setzen"){
       const vor=fiFrontVor(L.vor), d=Math.sign(L.ziel-vor);
