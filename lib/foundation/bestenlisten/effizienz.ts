@@ -33,10 +33,9 @@ export function ppJePreis(pp: number, preis: EffizienzPreis | null): EffizienzWe
   return { von: pp / preis.bis, bis: preis.von > 0 ? pp / preis.von : null };
 }
 
-/** Reihenfolge: Mitte der gezeigten Spanne, bei „ab“ die Untergrenze. */
+/** Reihenfolge: die Untergrenze, also das, was der Spieler sicher bringt. Die Mitte wuerde breite Spannen (wenig bekannt) nach oben spuelen. */
 export function effizienzSortWert(w: EffizienzWert | null): number | null {
-  if (!w) return null;
-  return w.bis == null ? w.von : (w.von + w.bis) / 2;
+  return w?.von ?? null;
 }
 
 const eineStelle = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

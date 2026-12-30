@@ -9,10 +9,10 @@ describe("Player Points je Marktwert und Gehalt", () => {
     expect(effizienzSortWert(w)).toBeCloseTo(2.4);
   });
 
-  it("Spanne (Nebel) ergibt eine Spanne, sortiert nach der Mitte", () => {
+  it("Spanne (Nebel) ergibt eine Spanne, sortiert nach der Untergrenze", () => {
     const w = ppJePreis(24, { von: 8, bis: 12 });
     expect(effizienzText(w)).toBe("2,0–3,0");
-    expect(effizienzSortWert(w)).toBeCloseTo(2.5);
+    expect(effizienzSortWert(w)).toBeCloseTo(2.0);
   });
 
   it("Gehaltsstufe ab 0 ist nach oben offen", () => {
