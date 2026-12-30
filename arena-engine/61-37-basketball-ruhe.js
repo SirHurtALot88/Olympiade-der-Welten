@@ -70,12 +70,13 @@
     for(let side=0;side<2;side++){
       const s=korbXVon(side)>W/2?-1:1;   // eigene Haelfte
       const team=FSTEAM[side].slice().sort((a,b)=>(a.slotIdx||0)-(b.slotIdx||0));
-      const winkel=[-62,62,-28,28,0];
+      // Stellen in Bild-Metern (quer, tief), alle ausserhalb des Kreises; keiner steht vor oder hinter den Springern.
+      const stellen=[[2.6,0],[1.6,-1.15],[1.6,1.15],[3.6,-0.8],[3.6,0.8]];
+      const ort=(qu,ti)=>({x:mitte.x+(qu+2*ti)*BK_FIBA.mx,y:mitte.y+(2*ti-qu)*BK_FIBA.my});
       team.forEach((u,i)=>{
-        // Die Springer stehen im Bild waagrecht nebeneinander (Raute: Bild-y = (dx+dy)/4), so schauen sie sich sichtbar an.
-        if(i===0){ plan.set(u,{x:mitte.x+s*0.75*BK_FIBA.mx,y:mitte.y-s*0.75*BK_FIBA.my,springer:true}); return; }
-        const w=winkel[(i-1)%winkel.length]*Math.PI/180, r=i>3?4.2:3;
-        plan.set(u,{x:mitte.x+s*Math.cos(w)*r*BK_FIBA.mx,y:mitte.y+Math.sin(w)*r*BK_FIBA.my});
+        if(i===0){ plan.set(u,Object.assign(ort(s*0.75,0),{springer:true,seite:s})); return; }
+        const q=stellen[(i-1)%stellen.length];
+        plan.set(u,Object.assign(ort(s*q[0],q[1]),{seite:s}));
       });
     }
     return plan;
@@ -169,9 +170,9 @@
   // Blick des Ballfuehrers: erst zum einen, dann zum anderen Mitspieler, dann zum Korb; bei der Passfinte zum Ziel und wieder weg.
   function bbRuheBlick(u){
     if(bbRuheTipp()){
-      const paar=bbRuheTippPaar(), i=paar.indexOf(u), p=bbRuheTippPlanJetzt();
-      const ziel=i>=0?p.get(paar[1-i]):{x:W/2,y:H/2};
-      return ziel?{x:ziel.x,y:ziel.y}:null;
+      // Quer im Bild zur Mitte schauen (die Engine rechnet die Richtung von der Rechen-Stelle aus, nicht von der gezeigten).
+      const p=bbRuheTippPlanJetzt().get(u);
+      return p?{x:u.x-p.seite*10*BK_FIBA.mx,y:u.y+p.seite*10*BK_FIBA.my}:null;
     }
     if(!bbRuheLaeuft()||u!==bbRuhe.u)return null;
     const R=bbRuhe, korb={x:korbXVon(R.u.side),y:H/2}, pf=bbRuheFinteP();
