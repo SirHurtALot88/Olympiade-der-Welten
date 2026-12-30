@@ -68,6 +68,19 @@ describe("Meldungen zu neuen Bestellungen", () => {
     expect(sent[0].payload.title).toContain("6 neue Bestellungen");
     expect(sent[0].payload.url).toBe("/bestellungen");
   });
+  it("haengt das Artikelbild als signierten Link an, wenn der Artikel eins hat", async () => {
+    process.env.LEC_AUTH_SECRET = "testgeheimnis";
+    const o = await order("img", 0.2, false, 2);
+    const it = await db.prisma.shopOrderItem.findFirst({ where: { orderId: o.id } });
+    await db.prisma.article.update({ where: { id: it!.articleId! }, data: { imageFile: "x.jpg", imageGuid: "g1" } });
+    await notifyNewOrders(db.prisma, NOW, send);
+    const img = (sent[0].payload as { image?: string }).image!;
+    expect(img).toMatch(new RegExp(`^/api/push-bild/${it!.articleId}\\?t=[0-9a-f]{32}&v=g1$`));
+    const t = new URL(img, "https://x").searchParams.get("t");
+    const { pushBildGueltig } = await import("../push/bild");
+    expect(pushBildGueltig(it!.articleId!, t)).toBe(true);
+    expect(pushBildGueltig(it!.articleId!, "0".repeat(32))).toBe(false);
+  });
 });
 
 describe("sendPushToAll", () => {
