@@ -73,7 +73,9 @@ describe("Arena-Kern P2: die Datei kampfrollen.json", () => {
   it("jeder Schluessel ist ein echter Spielername; jede Figur mit Sprite ist erfasst", () => {
     const echt = new Set(stats.map((s) => s.name));
     for (const n of Object.keys(daten.figuren)) expect(echt.has(n), `unbekannter Spieler ${n}`).toBe(true);
-    const ohne = stats.filter((s) => slugVon(s.name) in sprites && !(s.name in daten.figuren)).map((s) => s.name);
+    // Ein Eintrag im Nachtrag zaehlt mit (Cherubino, 30.12.): er wirkt nur unter dem Stempel kampfartNachtrag, ein Umzug nach "figuren" aenderte laufende Spielstaende.
+    const nachtrag = (daten as unknown as { nachtrag?: Record<string, unknown> }).nachtrag ?? {};
+    const ohne = stats.filter((s) => slugVon(s.name) in sprites && !(s.name in daten.figuren) && !(s.name in nachtrag)).map((s) => s.name);
     expect(ohne).toEqual([]);
   });
 
