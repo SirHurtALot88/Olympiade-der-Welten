@@ -307,6 +307,9 @@ afterAll(() => {
   if (kontext) invalidateLocalTransfermarktCachesForSave(kontext.saveId);
 });
 
+/** Spielstand ohne Mauersturm-Stempel: so klettern laufende Spiele, dort gelten Canyon/standard. */
+const ohneMauersturm = (gameState: GameState): GameState => ({ ...gameState, seasonState: { ...gameState.seasonState, climbingMauersturm: undefined } });
+
 describe("arena-node-runner · ohne Chromium", () => {
   it("liefert fuer jedes Chassis ein vollstaendiges, deterministisches ArenaFixtureResult", async () => {
     const jeChassis = [
@@ -395,7 +398,9 @@ describe("arena-node-runner · ohne Chromium", () => {
   // der Standard-Teil hier wird rot.
   it("climbing: der Node-Runner spielt im Format des Spieltags (Canyon live, Rueckweg standard)", async () => {
     const disziplin = "climbing";
-    const { gameState, matchdayId } = kontext!;
+    const { matchdayId } = kontext!;
+    // Seit 31.12. traegt ein neues Spiel den Mauersturm-Stempel, der Canyon/standard ueberdeckt: hier ohne ihn pruefen.
+    const gameState = ohneMauersturm(kontext!.gameState);
     const fixtures = alleFixturesFuer(disziplin);
     const mutatoren = mutatorenFuer(disziplin);
     expect(climbingFormatFuer(gameState, matchdayId), "neuer Spieltag nach dem Laden").toBe("canyon");
@@ -504,7 +509,7 @@ describe.skipIf(!CHROMIUM_VERFUEGBAR)("arena-node-runner · Paritaet zu Chromium
   // (Das Live-Format Canyon deckt "climbing" in der Liste oben ab.)
   it("climbing im Format standard: Node und Chromium werten identisch", async () => {
     const disziplin = "climbing";
-    const { gameState } = kontext!;
+    const gameState = ohneMauersturm(kontext!.gameState);
     const gestempelt = {
       ...gameState,
       seasonState: { ...gameState.seasonState, climbingFormat: { seasonId: gameState.seasonState.seasonId, wechsel: [{ ab: null, format: "standard" as const }] } },
