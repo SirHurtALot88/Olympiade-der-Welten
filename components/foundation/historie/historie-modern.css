@@ -124,6 +124,14 @@
 .hist .zl button:hover{background:var(--flaeche-2);color:var(--tinte)}
 .hist .zl.ar button.sa{flex:1 1 0}
 .hist .zl.ar button.fe{flex:none;width:8.6rem}
+.hist .zl.dicht button{gap:.35rem;padding:0 .35rem 0 .65rem}
+.hist .zl.dicht .nr{font-size:1.6rem}
+.hist .zl.dicht .tx{flex:none}
+.hist .zl.dicht .eig span{font-size:.72rem;gap:.2rem}
+.hist .zl.ar.dicht button.fe{width:5.6rem}
+.hist .zl.ar.dicht button.fe .tx b{font-size:.86rem}
+.hist .zl.ar.dicht .meister-tx{display:none}
+.hist .zl.ar.dicht .eig .tg{padding-left:.25rem;padding-right:.25rem;letter-spacing:0}
 .hist .zl.tr button.fe{flex:1 1 0}
 .hist .zl.tr button.sa{flex:none}
 .hist .zl button.al{flex:none;padding:0 1.1rem}

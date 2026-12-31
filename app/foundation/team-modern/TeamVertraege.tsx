@@ -409,7 +409,7 @@ export default function TeamVertraege({
               {stand.gebunden.map((g, i) => (
                 <div key={i} className="tsv-saeule">
                   <span className="bc-t">{de(g, 0)}</span>
-                  <i style={{ height: `${Math.max(2, (g / maxGebunden) * 100)}%` }} />
+                  <i style={{ height: `${g > 0 ? Math.max(2, (g / maxGebunden) * 100) : 0}%` }} />
                   <small>{auslaufBasis != null ? `S${auslaufBasis + i}` : `${i + 1}. Jahr`}</small>
                 </div>
               ))}

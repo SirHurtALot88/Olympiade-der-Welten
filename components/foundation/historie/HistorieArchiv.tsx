@@ -23,6 +23,8 @@ import HistorieZeitleiste, { baueZeitleistenGlieder, type HistorieLiveSaison } f
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, ZeilenMarke, fmtC, fmtVz, fmtZahl, positionText } from "./historie-bits";
 import { saisonAnzeige } from "@/lib/season/season-label";
 import { startplatzLigaAktivFuer } from "@/lib/resolve/startplatz-liga";
+import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 
 export type HistorieHostBasis = {
   gameState: GameState;
@@ -32,6 +34,12 @@ export type HistorieHostBasis = {
   onWechsel: (reiter: "archiv" | "transfers" | "ewig" | "rekorde", seasonId?: string, teamId?: string) => void;
   onOpenSaisonstand: () => void;
 };
+
+/** Dieselbe Quelle wie die Kopfzeile (`kalenderFuer`): in Wochen ohne Spiel die Phase statt des Spieltags. */
+function pausenWoche(gameState: GameState): HistorieLiveSaison["pause"] {
+  const woche = kalenderFuer(gameState)?.aktuell;
+  return woche && woche.art !== "spieltag" ? { phase: WOCHEN_PHASE_NAME[woche.art], woche: woche.imBlock } : null;
+}
 
 export function useHistorieDaten(gameState: GameState) {
   const historie = useMemo(() => leseSaisonHistorie(gameState), [gameState]);
@@ -44,8 +52,9 @@ export function useHistorieDaten(gameState: GameState) {
       label: getCanonicalSeasonLabel({ seasonId: gameState.season.id, seasonName: gameState.season.name }),
       spieltag: gameState.season.currentMatchday ?? null,
       spieltage: gameState.season.matchdayIds?.length ?? gameState.season.totalMatchdays ?? null,
+      pause: pausenWoche(gameState),
     }),
-    [gameState.season, saisons.length],
+    [gameState, saisons.length],
   );
   return { saisons, live };
 }

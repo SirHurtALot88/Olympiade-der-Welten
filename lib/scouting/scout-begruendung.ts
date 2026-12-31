@@ -247,7 +247,7 @@ export function scoutBegruendungKontext(
         : note?.preis.farbe === "gelb"
           ? `${p.Er} bringt, was ${p.er} kostet.`
           : note?.preis.farbe === "orange"
-            ? `${p.Er} ist teuer.`
+            ? `${p.Er} ist teuer für das, was ${p.er} bringt.`
             : note
               ? `${p.Er} kostet mehr, als ${p.er} heute bringt.`
               : "";

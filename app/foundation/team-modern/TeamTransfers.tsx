@@ -166,7 +166,7 @@ function TransferTafel({
             {th("art", "Art", "Wie der Wechsel zustande kam", true)}
             {th("partner", zugang ? "Von" : "An", zugang ? "Abgebender Verein" : "Aufnehmender Verein", true)}
             {th("abl", zugang ? "Ablöse" : "Erlös", zugang ? "Ablösesumme in C. Teuer färbt rot." : "Erlös in C nach Abzug des Restgehalts. Hoch färbt blau.", false, true)}
-            {th("geh", "Gehalt / Saison", "Gehalt bei Wechsel je Saison, klein je Spieltag. Niedrig ist gut.", false, true)}
+            {th("geh", "Gehalt / Saison", "Verhandeltes Jahresgehalt beim Wechsel (Schnitt über die Laufzeit), klein je Spieltag. Die Rate der laufenden Saison steht unter Verträge. Niedrig ist gut.", false, true)}
             {th("wert", "Wert seit Wechsel", "Marktwert heute minus Marktwert beim Wechsel, in C")}
             {th("lz", "Vertrag", zugang ? "Letzte Saison des unterschriebenen Vertrags" : "Letzte Saison des Vertrags beim Wechsel")}
           </tr>

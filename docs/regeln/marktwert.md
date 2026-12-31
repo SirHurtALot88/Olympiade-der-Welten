@@ -41,6 +41,8 @@ Rund 270 Dateien in `lib`, `app`, `components` nennen `marketValue`/`marktwert`.
 - Sortieren, Filtern, Summen lesen `getPlayerDisplayMarketValue` (bei einer Spanne der untere Rand, nie der wahre Wert). `marktwertGeld` (Profil) und `mwSpanneText` (Markt, Draft) schreiben die Spanne als „24 bis 31“.
 - Offen: Gehaltsspanne Fremder.
 
+**Abgeschlossene Saisons (31.12.):** Schnappschuss-`marketValue` (Zeile, Bank, Ausland) bleibt der Leistungswert. Zusätzlich schreibt der Saisonabschluss den echten Marktwert der Kader- und eingesetzten Spieler nach `karriereArchiv.marktwerte`. Karriere, Profilverlauf und Trainings-Rückblick zeigen unter „Marktwert“ im Modell nur diesen Wert (`lib/foundation/saison-marktwert.ts`), sonst „–“ ohne Differenz; Auslandsspieler haben keinen.
+
 ## Zukunftsaufschlag für Wunderkinder (Stempel `marktwertAufschlag`, Chris 21.12.)
 
 **Anlass:** Im Football Manager sind Wunderkinder teuer. Im Marktwert-Modell kostete ein 18-Jähriger mit Potenzial 99 nur etwa 17 statt 15 wie ein normaler Junger, weil der Zukunftsfaktor nur 3 Saisons vorausschaut und der Markt vom Potenzial mit 18 nur 30 % sieht.

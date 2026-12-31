@@ -129,9 +129,11 @@ export function platziereNamen(
   hoehe: number,
   bild: { breite: number; hoehe: number },
   abstand = 4,
+  /** Schon belegte Flächen (z. B. die Beschriftung „Kader-Schnitt“): dort steht kein Name. */
+  sperren: ReadonlyArray<{ x0: number; y0: number; x1: number; y1: number }> = [],
 ): Map<string, Beschriftung> {
   const ergebnis = new Map<string, Beschriftung>();
-  const gesetzt: Kasten[] = [];
+  const gesetzt: Kasten[] = [...sperren];
   const reihenfolge = [...kreise].sort((a, b) => b.r - a.r || a.id.localeCompare(b.id));
   for (const k of reihenfolge) {
     const breite = breiteVon(k.id);

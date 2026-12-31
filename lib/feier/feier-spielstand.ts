@@ -12,6 +12,7 @@ import type { GameState, SeasonSnapshotTeamRecord } from "@/lib/data/olyDataType
 import { feierAktiv } from "@/lib/feier/feier-regel";
 import type { ErinnerungsFoto, FeierKaderSpieler, FeierTabellenZeile } from "@/lib/feier/feier-typen";
 import { baueErinnerungsfotos } from "@/lib/feier/erinnerungsfoto";
+import { getStaticPortraitUrl } from "@/lib/data/mediaAssets";
 import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import { buildSeasonPointsLedger, type SeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { saisonNummer } from "@/lib/foundation/transfer-window-zuordnung";
@@ -19,7 +20,8 @@ import { getLeagueLevel } from "@/lib/season/league-history";
 
 /** `/portraits/abc.jpg` -> `abc`. */
 function portraitStamm(pfad: string | null | undefined): string | null {
-  if (!pfad) return null;
+  // Nur echte Dateien unter /portraits/: eine API-Adresse endet auf die Spieler-Id, dazu gibt es kein Bild.
+  if (!pfad || !pfad.startsWith("/portraits/")) return null;
   const datei = pfad.split("?")[0]!.split("/").pop() ?? "";
   const stamm = datei.replace(/\.[a-z0-9]+$/i, "");
   return stamm.length > 0 ? stamm : null;
@@ -37,7 +39,8 @@ export function feierKaderFuer(gameState: GameState, ledger: SeasonPointsLedger)
     liste.push({
       playerId: eintrag.playerId,
       name: spieler.name,
-      portraitStamm: portraitStamm(spieler.portraitUrl) ?? portraitStamm(spieler.portraitPath),
+      portraitStamm:
+        portraitStamm(spieler.portraitUrl) ?? portraitStamm(spieler.portraitPath) ?? portraitStamm(getStaticPortraitUrl(spieler.id)),
       pp: Math.round((summe?.totalPoints ?? 0) * 10) / 10,
       einsaetze: summe?.appearances ?? 0,
     });

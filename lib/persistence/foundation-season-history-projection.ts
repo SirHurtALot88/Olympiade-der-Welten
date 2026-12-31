@@ -150,6 +150,7 @@ export type FoundationSeasonHistoryPlayerEntry = {
   mvs: number | null;
   mvsRank: number | null;
   marketValue: number | null;
+  marktwertGezeigt?: number;
   purchasePrice: number | null;
   salary: number | null;
   contractLength: number | null;
@@ -302,7 +303,8 @@ function projiziereTeam(record: {
   };
 }
 
-function projiziereSpieler(record: SeasonSnapshotPlayerPerformanceRecord): FoundationSeasonHistoryPlayerEntry {
+function projiziereSpieler(record: SeasonSnapshotPlayerPerformanceRecord, marktwerte?: Record<string, number>): FoundationSeasonHistoryPlayerEntry {
+  const gezeigt = marktwerte?.[record.playerId] ?? record.marktwertGezeigt;
   const alsUnbekannt = record as unknown as Record<string, unknown>;
   return {
     playerId: record.playerId,
@@ -327,6 +329,7 @@ function projiziereSpieler(record: SeasonSnapshotPlayerPerformanceRecord): Found
     mvs: zahlOderNull(alsUnbekannt.mvs),
     mvsRank: zahlOderNull(alsUnbekannt.mvsRank),
     marketValue: zahlOderNull(alsUnbekannt.marketValue),
+    ...(typeof gezeigt === "number" && Number.isFinite(gezeigt) ? { marktwertGezeigt: gezeigt } : {}),
     purchasePrice: zahlOderNull(alsUnbekannt.purchasePrice),
     salary: zahlOderNull(alsUnbekannt.salary),
     contractLength: zahlOderNull(alsUnbekannt.contractLength),
@@ -362,7 +365,7 @@ export function projiziereSaisonHistorie(
       menRank: record.menRank,
       socRank: record.socRank,
     })),
-    players: getSnapshotPlayerPerformances(snapshot).map(projiziereSpieler),
+    players: getSnapshotPlayerPerformances(snapshot).map((record) => projiziereSpieler(record, snapshot.karriereArchiv?.marktwerte)),
     ...(snapshot.erinnerungsfotos && snapshot.erinnerungsfotos.length > 0 ? { erinnerungsfotos: snapshot.erinnerungsfotos } : {}),
     ...(snapshot.playoff ? { playoff: snapshot.playoff } : {}),
     ...(snapshot.awardsVergabe ? { awards: { spieler: snapshot.awardsVergabe.spieler, tage: snapshot.awardsVergabe.tage } } : {}),
