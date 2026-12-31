@@ -103,7 +103,7 @@ export function RechnungBand({ modell, name, luftSpanne }: { modell: Entwicklung
           <Block name="Grundentwicklung" art="is-g" wert={de(r.grund / 12, 2)} wie="wächst von allein mit" titel="Grundentwicklung" text="Die wächst jeder Spieler, auch ohne Einsatz." />
           <span className="ew-kl">)</span>
           <span className="ew-op">×</span>
-          <Block name="Alter" art="is-f" wert={faktorText(r.alter)} wie={alterGrund(r.alterJahre, r.alter, r.verlaufWort)} titel="Alter (normaler Verlauf)" zeilen={beiAlter} text="Frühblüher und Spätzünder haben eine andere Kurve." />
+          <Block name="Alter" art="is-f" wert={faktorText(r.alter)} wie={alterGrund(r.alterJahre, r.alter, r.verlaufWort)} titel="Alter (normaler Verlauf)" zeilen={beiAlter} text="Frühblüher und Spätzünder haben eine andere Kurve. Junge Spieler bis 25 bekommen obendrauf einen Nachwuchs-Schub, der hier schon drin ist." />
           <span className="ew-op">×</span>
           <Block
             name="Lerntempo"
