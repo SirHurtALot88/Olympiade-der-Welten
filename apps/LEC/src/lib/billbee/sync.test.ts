@@ -65,7 +65,7 @@ describe("syncBillbee", () => {
     const fetchFn = (async (url: URL) => {
       const p = new URL(String(url)).pathname;
       if (p.endsWith("/products")) return json({ Paging: { TotalPages: 1 }, Data: [] });
-      return json({ Paging: { TotalPages: 1 }, Data: [{ CreatedAt: "2026-10-05T10:00:00Z", State: 4, OrderNumber: "N1", OrderItems: [{ Quantity: 1, TotalPrice: 9, Product: { Title: "Yu-Gi-Oh! ABCD-DE001 Umbenannte Karte Super Rare NM" } }] }] });
+      return json({ Paging: { TotalPages: 1 }, Data: [{ CreatedAt: "2026-10-05T10:00:00Z", State: 4, OrderNumber: "N1", OrderItems: [{ Quantity: 1, TotalPrice: 9, Product: { Title: "Yu-Gi-Oh! ABCD-DE001 Umbenannte Karte Rare NM" } }] }] });
     }) as unknown as typeof fetch;
     const report = await syncBillbee(db.prisma, { config: CONFIG, now: NOW, minGapMs: 0, sleep: async () => {}, fetchFn });
     expect(report.pokemonHidden).toBe(0);
