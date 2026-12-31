@@ -1,0 +1,29 @@
+{
+ "feuerwand.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-feuerwand-flamme",
+  "effect_id": "09bb047f-e144-4aa7-93b9-4b1c58658aec",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A segment of a wall of fire burning on the ground, seen in 3/4 isometric top-down view: several tall dense flame tongues side by side, white-yellow core, orange and red tips, rising from glowing embers on an irregular base, flying sparks, no stone, no platform, about 56 pixels wide and 64 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/baue-fx-zauber-probe.py"
+ },
+ "ranken.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-ranken-fessel",
+  "effect_id": "6c6a33b7-9533-4879-bb48-eda4591974d9",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. Thick thorny green vines with leaves bursting from the ground and coiling upward around an empty space where a person's legs would be, 3/4 isometric view, open in the middle, brown roots at the base, no person, no platform, about 56 pixels wide and 48 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/baue-fx-zauber-probe.py"
+ },
+ "eisblock.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-eisblock",
+  "effect_id": "285eac31-c0b3-415f-946e-cffa569e2a70",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A solid translucent block of pale blue ice, tall isometric cuboid seen in 3/4 top-down view, empty inside, jagged crystal edges, white glints wandering over the faces, small frost shards at the base, no person, no platform, about 48 pixels wide and 64 pixels tall.",
+  "generationen": 1.0,
+  "skript": "scripts/baue-fx-zauber-probe.py"
+ }
+}

@@ -764,6 +764,9 @@
     // TDM Sammeln (82-12): die Gruppe aufgefaechert und zuletzt gezeichnet (niemand und nichts verdeckt sie); nur Bild.
     const samV=kr&&disc==="tdm"&&typeof tdmSamVersatz==="function"?tdmSamVersatz(kr):null;
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
+    // <hash-aus> ZAUBER-PROBE (82-13): Boden und Flammen, reine Anzeige.
+    if(kr&&disc==="tdm")tdmZpBeginn(kr);
+    // </hash-aus>
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
@@ -772,6 +775,12 @@
       if(u.lunge>0&&u.tgt){const dx=u.tgt.x-u.x,dy=u.tgt.y-u.y,L=Math.hypot(dx,dy)||1;
         const k=u.lunge/0.16*9;x+=dx/L*k;y+=dy/L*k;}
       if(u.dodge>0){const k=Math.sin((1-u.dodge/0.26)*Math.PI)*15;x+=(u.dx||0)*k;y+=(u.dy||0)*k;}
+      // <hash-aus>
+      if(kr&&disc==="tdm")tdmZpBis(kernTiefe(kr,u.x,u.y));
+      // </hash-aus>
+      // <hash-aus>
+      if(disc==="tdm"){ const ge=tdmZpGefroren(u); if(ge){ x=ge.fest.x; y=ge.fest.y; } }
+      // </hash-aus>
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
         kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))||(samV&&samV.has(u))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
@@ -812,7 +821,13 @@
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format)&&!pixelFigurBereit(u.n))bfd5Kontur(u,x,y,c);
       if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
+      // <hash-aus> ZAUBER-PROBE (82-13): im Eisblock steht ein festes Bild statt der lebenden Figur.
+      if(!(kr&&disc==="tdm"&&!u.down&&tdmZpStarr(kr,u,x,y)))
+      // </hash-aus>
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
+      // <hash-aus>
+      if(kr&&disc==="tdm"&&!u.down)tdmZpFigur(kr,u,x,y);
+      // </hash-aus>
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
         // Schmaler und flacher als vorher: neben einer 64 px breiten Figur war ein 44 px
@@ -902,7 +917,13 @@
         ctx.fillText("?",x,y-6);
       }
     }
+    // <hash-aus>
+    if(kr&&disc==="tdm")tdmZpBis(1e12);
+    // </hash-aus>
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
+    // <hash-aus> ZAUBER-PROBE (82-13)
+    if(kr&&disc==="tdm")tdmZpOben();
+    // </hash-aus>
     if(duell)tdmDuellDunkel(kr,duell);
     // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
     // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.

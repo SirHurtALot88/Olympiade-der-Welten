@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A solid translucent block of pale blue ice, tall isometric cuboid seen in 3/4 top-down view, empty inside, jagged crystal edges, white glints wandering over the faces, small frost shards at the base, no person, no platform, about 48 pixels wide and 64 pixels tall.",
+ "artist": "lite",
+ "job": "f9ff9812-6433-4214-b393-5fdcc6e6921a",
+ "effect_id": "285eac31-c0b3-415f-946e-cffa569e2a70",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 64,
+  "w": 48
+ },
+ "frames": 16,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 24,
+  "y": 32,
+  "kind": "origin"
+ },
+ "message": "Here is a 48×64 pale-blue ice block in a 3/4 top-down view: three lit faces with jagged edges, white glints wandering over them, and small frost shards kicking up at the base. It loops seamlessly over 16 frames at 12 fps on a transparent background, with no person or platform. Try the glint and shard counts to make it sparklier or calmer; the faces are flat-shaded, so the translucency is light, and the faces' opacity is the slider to adjust if you want it more see-through.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=285eac31-c0b3-415f-946e-cffa569e2a70"
+}
