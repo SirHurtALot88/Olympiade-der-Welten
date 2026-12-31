@@ -297,7 +297,7 @@
     ctx.save();
     // Torlicht (31.12.): steht hinter dem Tor (das Netz liegt davor) und blinkt, solange ein Tor frisch ist.
     // <hash-aus>
-    { const t=A(hi+0.35,0,0); arenaAnimMalen(ctx,"torlicht",hsiTorFrisch()&&Math.floor(jetztMs()/180)%2===0?1:0,t[0],t[1],0.8*kr.fig); }
+    { const t=A(HSI_EIS.x1-0.2,p+1.4,0); arenaAnimMalen(ctx,"torlicht",hsiTorFrisch()&&Math.floor(jetztMs()/180)%2===0?1:0,t[0],t[1],0.8*kr.fig); }
     // </hash-aus>
     F([[hi,-p,0],[hi,p,0],[hi,p,h*0.75],[hi,-p,h*0.75]],netz);
     F([[x,-p,0],[hi,-p,0],[hi,-p,h*0.75],[x,-p,h]],netz);
@@ -392,7 +392,7 @@
       if(art==="pfosten"&&d<0.4){ const p=hsiAn(kr,HSI_TOR,-HSI_POST,0.75); hsiStern(p[0],p[1],10+40*d,"#ffd23a",1-d/0.4); }
       if(art==="parade"&&d<0.3)hkIsoEisspritzer(q[0],q[1],1-d/0.3);
       const [wort,farbe,box,px]=HSI_RUF[art], o=hsiAn(kr,HSI_TOR,0,HSI_HOCH);
-      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-8));   // nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
+      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-58*kr.fig));   // ueber dem Torlicht, aber nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
       hsText(wort,x,y,{px,haus:true,gewicht:"400",farbe,box,rand:"#10141d",pad:12});
     }
     // ueber dem Schuetzen: Schuss Nummer, Restzeit und was er gerade tut
