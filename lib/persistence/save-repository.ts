@@ -63,6 +63,13 @@ import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaSpreizung } from "@/lib/resolve/arena-spreizung";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
+import {
+  archiviereLaufendes,
+  archiviereSaison,
+  kopiereSaisonChronik,
+  saisonChronikAktiv,
+  vergissChronikMerker,
+} from "@/lib/persistence/saison-chronik";
 import { entpackeVerlauf, verlaufFuerAblage, type KompakterVerlauf } from "@/lib/persistence/verlauf-ablage";
 import { holeArchivSaisons, schreibeArchivSaisons, sichereVorErstemArchivieren } from "@/lib/persistence/saison-archiv";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
@@ -481,6 +488,7 @@ export const SAVE_CHILD_TABLES = [
   "seasons",
   "season_states",
   "season_archiv",
+  "saison_chronik",
   "matchday_states",
   "game_metadata",
   "teams",
@@ -1954,6 +1962,43 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
   };
 }
 
+/** Laeuft in der Speicher-Transaktion. Scheitert das Ablegen, scheitert das Speichern: lieber ein Fehler als verlorene Geschichte. */
+function fuelleSaisonChronik(database: ReturnType<typeof getDatabase>, saveId: string, gameState: GameState): () => void {
+  const laufende = gameState.season.id;
+  const merken: Array<() => void> = [];
+  const gespeichert = loadSingleton<Season>("seasons", saveId)?.id;
+  if (gespeichert && gespeichert !== laufende) {
+    const seasonState = loadSeasonStateMitArchiv(saveId);
+    if (seasonState) {
+      const metadata = loadSingleton<GameMetadata>("game_metadata", saveId);
+      merken.push(archiviereSaison(
+        database,
+        saveId,
+        {
+          seasonState,
+          players: loadPlayersForSave(saveId, standTraegtSpielerliste(database, saveId, metadata)),
+          rosters: loadCollection<RosterEntry>("rosters", "roster_id", saveId),
+          playerFormState: metadata?.playerFormState,
+          playerLifecycle: metadata?.playerLifecycle,
+          playerPotential: metadata?.playerPotential,
+        },
+        gespeichert,
+      ));
+    }
+  }
+  // Ab dem Abschluss-Rueckblick ist die Saison gespielt; was danach noch dazukommt oder wegfaellt, faellt so nicht durch.
+  if (gameState.seasonState.seasonSnapshots?.some((s) => s.seasonId === laufende && s.status !== "dry_run")) {
+    merken.push(archiviereSaison(database, saveId, gameState, laufende));
+  }
+  // Die Saison-Zeilen oben duerfen das Speichern stoppen (sonst gingen sie verloren), die laufenden Listen nicht.
+  try {
+    merken.push(archiviereLaufendes(database, saveId, gameState, laufende));
+  } catch (fehler) {
+    console.error("[saison-chronik] laufende Listen nicht abgelegt", fehler);
+  }
+  return () => merken.forEach((m) => m());
+}
+
 /** Load teams/players/rosters + season head without baselines, potential, or session cache. */
 export function readSliceGameStateForSave(saveId: string): GameState | null {
   const season = loadSingleton<Season>("seasons", saveId);
@@ -2308,6 +2353,7 @@ function createPersistedSaveRecord(input: {
       sichereVorErstemArchivieren(database, input.saveId, getDatabasePath()));
 
   const schutzStufe = input.erwarteteVersion === undefined ? "aus" : spielstandSchutzStufe();
+  let chronikMerken = () => {};
   const transaction = database.transaction(() => {
     // Noch einmal in der Transaktion: eine Ausleihe kann waehrend des Rechnens begonnen haben.
     pruefePcSperre(database, input.saveId);
@@ -2327,6 +2373,8 @@ function createPersistedSaveRecord(input: {
       transferHistoryCount: versionMetadata.transferHistoryCount,
     });
 
+    // Saison-Chronik: VOR dem Ueberschreiben, was der Saisonwechsel oder eine Kappung sonst wegnaehme (lib/persistence/saison-chronik.ts).
+    if (saisonChronikAktiv()) chronikMerken = fuelleSaisonChronik(database, input.saveId, input.gameState);
     replaceSingleton("seasons", input.saveId, guardedGameState.season);
     // AR1: abgeschlossene Saisons je Zeile in `season_archiv` statt bei jedem Speichern im Hauptspielstand (Stempel `archivSaisons`, Rueckweg OLY_ARCHIV=alt).
     const archivGeschrieben = schreibeArchivSaisons(database, input.saveId, guardedGameState.seasonState, saisonsAuslagern);
@@ -2383,6 +2431,7 @@ function createPersistedSaveRecord(input: {
   // `immediate` sperrt vor dem Lesen: kein anderer Prozess kann zwischen Pruefung und Schreiben speichern.
   if (schutzStufe === "aus" && pcAbgleichRolle() === "aus") transaction();
   else transaction.immediate();
+  chronikMerken();
   invalidateStandingsOverviewCache(input.saveId);
   invalidateSeasonDerivationsCache(input.saveId);
   invalidateLegacyLineupLabContextCache(input.saveId);
@@ -2491,6 +2540,7 @@ export function vergissZwischenstaende(saveId: string) {
   invalidateStandingsPreviewCache(saveId);
   invalidateArenaPreviewCache(saveId);
   deleteSeasonDerivationsSidecar(saveId);
+  vergissChronikMerker();
 }
 
 export function createSaveRepository(): SaveRepository {
@@ -2686,6 +2736,7 @@ export function createSaveRepository(): SaveRepository {
       if (!persisted) {
         throw new Error(`Persisted save ${saveId} could not be cloned.`);
       }
+      kopiereSaisonChronik(getDatabase(), sourceSaveId, saveId);
 
       if (status === "active") {
         return this.setActiveSave(saveId, ownerId) ?? persisted;
@@ -2711,6 +2762,7 @@ export function createSaveRepository(): SaveRepository {
       if (!persisted) {
         throw new Error(`Scenario save ${saveId} could not be created.`);
       }
+      kopiereSaisonChronik(getDatabase(), sourceSaveId, saveId);
 
       if (status === "active") {
         return this.setActiveSave(saveId, ownerId) ?? persisted;
