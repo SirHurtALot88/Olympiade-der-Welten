@@ -48,12 +48,14 @@ export function haeltUndZieht(gameState: GameState, eintrag: EreignisEintrag): {
     staerke: stufe(g.balken),
     satz: g.id === "wort" ? (g.balken > 0 ? "Du hältst Wort." : "Du hast ein Versprechen gebrochen.") : g.satz,
   });
-  const anlass: Zug | null = b
+  // Ist das Gehalt geklaert, zieht ihn der Anlass nicht mehr weg.
+  const geklaert = b?.grund === "gehalt" && eintrag.antwort?.optionId === "gehalt";
+  const anlass: Zug | null = b && !geklaert
     ? { id: "anlass", staerke: b.stark ? 3 : 2, satz: b.grund === "gehalt" ? "Ein Schwächerer verdient mehr." : "Ein Schwächerer spielt öfter." }
     : null;
   const doppelt = new Set(b?.grund === "einsaetze" ? ["rang", "einsaetze"] : ["rang"]);
   return {
-    haelt: sortiert.filter((g) => g.balken > 0 && !(b?.grund === "einsaetze" && g.id === "einsaetze")).slice(0, 3).map(zug),
+    haelt: [...(geklaert ? [{ id: "geklaert", satz: "Sein Gehalt ist geklärt.", staerke: 2 as const }] : []), ...sortiert.filter((g) => g.balken > 0 && !(b?.grund === "einsaetze" && g.id === "einsaetze")).map(zug)].slice(0, 3),
     zieht: [...(anlass ? [anlass] : []), ...sortiert.filter((g) => g.balken < 0 && !doppelt.has(g.id)).map(zug)].slice(0, 3),
   };
 }

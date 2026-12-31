@@ -12,6 +12,7 @@ import type { EreignisEintrag, EreignisZusage } from "@/lib/ereignisse/typen";
 import { abgangsZeichen } from "@/lib/morale/abgangs-zeichen-kern";
 import { darfAufschubBitten } from "@/lib/morale/aufschub-kern";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
+import { pruefeGehaltsFund } from "@/lib/morale/beschwerde-gehalt";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv } from "@/lib/morale/beschwerde-vergleich";
 import { wunschSchwelle } from "@/lib/morale/moral-verhalten";
 import { getContractIntent } from "@/lib/morale/player-morale-service";
@@ -175,6 +176,8 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
 
   for (const team of stand.teams) {
     const funde = beschwerdenIm(stand, team.teamId, input.gewertet);
+    // Gehalt zaehlt erst nach der Pruefung (eigene Forderung, kein Ueberbezahlter als Anlass): `beschwerde-gehalt.ts`.
+    const gilt = (f: (typeof funde)[number]) => pruefeGehaltsFund(stand, "beschwerde", team.teamId, f) != null;
     const heimlich = funde.filter((f) => f.stufe === "heimlich");
     const eigene = [...wuensche.values()].filter((w) => w.teamId === team.teamId && w.beschwerde);
     // Grund behoben und wieder zufrieden: der Wunsch faellt weg.
@@ -184,7 +187,7 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
         if (w.seit && !w.seit.startsWith(`${seasonId}:`)) wuensche.delete(`${w.teamId}|${w.playerId}`);
         continue;
       }
-      if (funde.some((f) => f.playerId === w.playerId)) continue;
+      if (funde.some((f) => f.playerId === w.playerId && gilt(f))) continue;
       const player = stand.players.find((p) => p.id === w.playerId);
       const moral = stand.playerMoraleState?.find((m) => m.playerId === w.playerId && m.teamId === w.teamId)?.morale;
       if (!w.seit || (player && moral != null && moral >= wunschSchwelle(player) + 4)) {
@@ -194,7 +197,7 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
     }
     // Hoechstens einer je Klub sieht sich heimlich um.
     const laeuft = eigene.find((w) => w.beschwerde === "heimlich" && wuensche.has(`${w.teamId}|${w.playerId}`));
-    const wer = laeuft?.playerId ?? heimlich.find((f) => !wuensche.get(`${team.teamId}|${f.playerId}`)?.seit)?.playerId;
+    const wer = laeuft?.playerId ?? heimlich.find((f) => !wuensche.get(`${team.teamId}|${f.playerId}`)?.seit && gilt(f))?.playerId;
     if (!wer || laeuft?.seit) continue;
     const tief = (laeuft?.tief ?? 0) + 1;
     const reif = tief >= HEIMLICH_SPIELTAGE;

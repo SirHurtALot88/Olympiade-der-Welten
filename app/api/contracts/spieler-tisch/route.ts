@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
 import { spielerTischBieten } from "@/lib/contracts/spieler-tisch";
-import { gehaltsGespraechAnsicht, gehaltsGespraechBieten, gehaltsGespraechVon } from "@/lib/contracts/spieler-tisch-gehalt";
+import { gehaltsGespraechAnsicht, gehaltsGespraechBieten, gehaltsGespraechVon, nachEinigung } from "@/lib/contracts/spieler-tisch-gehalt";
 import { charakterVon, gruendeAus, standMarke, tischAnsicht, type TischWunsch } from "@/lib/contracts/spieler-tisch-ansicht";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
 import { antwortSatz } from "@/lib/contracts/spieler-tisch-texte";
@@ -61,7 +61,11 @@ function gehaltsRunde(e: {
   });
   const vertrag = ergebnis.vertrag ? { ...ergebnis.vertrag, jahresplan: [] as number[] } : null;
   const neu = ergebnis.gebucht ? null : gehaltsGespraechAnsicht({ ...eingabe, save: persistence.getSaveById(save.saveId) ?? save });
-  const zu = ergebnis.antwort === "nein" ? { ...ansicht.daten, offen: false, grundZu: "gespraech_beendet" as const, geduld: 0 } : null;
+  // Nach dem Buchen gibt es den offenen Brief nicht mehr: die letzte Runde an den gelesenen Stand haengen, sonst fehlt sie in der Kurve.
+  const gebot = ergebnis.vertrag?.gehalt ?? (typeof e.body.gehalt === "number" ? e.body.gehalt : ergebnis.verlangt);
+  const letzte = { fenster: "", spieltag: 0, gehalt: gebot, laufzeit: ansicht.daten.paket.laufzeit, antwort: ergebnis.antwort, verlangt: ergebnis.verlangt };
+  const nachher = { ...ansicht.daten, verlauf: [...ansicht.daten.verlauf, letzte] };
+  const zu = !ergebnis.gebucht ? null : ergebnis.antwort === "nein" ? { ...nachher, offen: false, grundZu: "gespraech_beendet" as const, geduld: 0 } : nachEinigung(nachher, ergebnis.gameState, e.gespraech);
   return NextResponse.json({ success: true, antwort: ergebnis.antwort, satz, verlangt: ergebnis.verlangt, vertrag, ansicht: neu?.ok ? neu.daten : zu });
 }
 

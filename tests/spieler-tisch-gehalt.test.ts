@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 process.env.OLY_GELD_KREISLAUF = "alt";
 
-import { gehaltsGespraechAnsicht, gehaltsGespraechBieten } from "@/lib/contracts/spieler-tisch-gehalt";
+import { GEHALTS_NACHGEBEN, gehaltsGespraechAnsicht, gehaltsGespraechBieten, gehaltsSchwelleFuer, nachEinigung } from "@/lib/contracts/spieler-tisch-gehalt";
 import type { GameState, Player, RosterEntry, Team } from "@/lib/data/olyDataTypes";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
@@ -213,6 +213,16 @@ describe("Gehalt aus dem Gespräch am Tisch", () => {
     expect(eintragVon(e.gameState).antwort?.optionId).toBe("gehalt");
   });
 
+  it("zeigt nach der Einigung den erledigten Anlass nicht mehr", () => {
+    const s = save();
+    const vorher = gehaltsGespraechAnsicht(eingabe(s));
+    if (!vorher.ok) throw new Error(vorher.grund);
+    expect(vorher.daten.gruende.some((g) => g.satz.includes("p2"))).toBe(true);
+    const nachher = nachEinigung(vorher.daten, s.gameState, "brief-1");
+    expect(nachher.gruende.some((g) => g.satz.includes("p2"))).toBe(false);
+    expect(nachher.gruende[0]).toEqual({ satz: "Ihr Gehalt ist geklärt.", dafuer: true });
+  });
+
   it("handelt nach: unter dem Wunsch kommt eine Antwort, die Einigung bucht den gebotenen Betrag", () => {
     let s = save();
     const erst = gehaltsGespraechBieten({ ...eingabe(s), gehalt: 7 });
@@ -256,5 +266,21 @@ describe("Gehalt aus dem Gespräch am Tisch", () => {
     for (const verhandelt of [4, 8.5]) {
       expect(beantworteEreignis(s.gameState, { eintragId: "brief-1", optionId: "gehalt", von: "mensch", saveId: "s", verhandelt }).ok).toBe(false);
     }
+  });
+});
+
+describe("Wie weit er nachgibt", () => {
+  const g = { alt: 4, wunsch: 16 };
+  const spieler = createPlayer("p3");
+  it("geht bis zur normalen Verlängerung mit, wenn die tiefer liegt", () => {
+    const schwelle = gehaltsSchwelleFuer(spieler, g, 8);
+    expect(schwelle).toBeGreaterThanOrEqual(8);
+    expect(schwelle).toBeLessThanOrEqual(8 + (16 - 8) * GEHALTS_NACHGEBEN.normal.soeldner);
+  });
+  it("lässt immer eine echte Erhöhung stehen", () => {
+    expect(gehaltsSchwelleFuer(spieler, g, 3)).toBeGreaterThanOrEqual(4 + 12 * GEHALTS_NACHGEBEN.mindestens);
+  });
+  it("wird durch eine hohe normale Forderung nicht strenger", () => {
+    expect(gehaltsSchwelleFuer(spieler, g, 20)).toBe(gehaltsSchwelleFuer(spieler, g, null));
   });
 });

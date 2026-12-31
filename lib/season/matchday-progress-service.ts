@@ -1,4 +1,5 @@
 import { bucheKlubMoral } from "@/lib/klub/klub-buch";
+import "@/lib/morale/beschwerde-gehalt-server";
 import { beendeFaelligeLeihen } from "@/lib/leihe/leihe";
 import { fuehreKiVormerkenAus } from "@/lib/ai/ki-vormerken";
 import { merkeMittelRundeOffen } from "@/lib/ai/ki-mittelrunde";

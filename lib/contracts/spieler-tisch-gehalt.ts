@@ -8,7 +8,7 @@
  */
 import { previewContractRenewalAction, type ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import { gespraechImFenster, SPIELER_TISCH, spielerTischRunde, verlangtFuer, type SpielerTischAntwort, type SpielerTischStand, type SpielerTischUrteil } from "@/lib/contracts/spieler-tisch-kern";
-import { charakterVon, gruendeAus, standMarke, type TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
+import { charakterVon, gruendeAus, standMarke, tischAnsicht, type TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
 import { aktuellesFenster, spielerTischAktiv, spielerTischSchluessel } from "@/lib/contracts/spieler-tisch-stand";
 import { eroeffnungsSatz, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -54,18 +54,39 @@ function vorschauFuer(save: PersistedSaveGame, teamId: string, playerId: string,
 }
 
 /**
- * WIE WEIT ER NACHGIBT, als Anteil der Luecke zwischen heutigem Gehalt und Wunsch: darunter schlaegt er nicht ein. Vorschlaege, ungemessen.
- * Die Verlaengerungs-Rechnung taugt hier nicht: er bleibt im Vertrag, und wer gerade unzufrieden ist, gaebe dort keinen Cent nach.
+ * WIE WEIT ER NACHGIBT. Zwei Grenzen, die tiefere gilt. Vorschlaege, ungemessen.
+ * `luecke`: Anteil der Luecke zwischen heute und Wunsch, unter dem er nicht einschlaegt.
+ * `normal`: was er bei einer normalen Verlaengerung verlangt, ist der Boden (sonst zahlte man hier mehr als bei einem neuen Vertrag);
+ * darueber haelt er je nach Wesen noch diesen Anteil bis zum Wunsch fest. Eine echte Erhoehung (`mindestens` der Luecke) bleibt immer.
  */
-export const GEHALTS_NACHGEBEN = { soeldner: 0.9, normal: 0.75, treu: 0.6, frech: 0.4 } as const;
+export const GEHALTS_NACHGEBEN = {
+  luecke: { soeldner: 0.9, normal: 0.75, treu: 0.6 },
+  normal: { soeldner: 0.35, normal: 0.15, treu: 0 },
+  mindestens: 0.2,
+  /** Unter diesem Anteil des Wegs von heute bis zu seiner Schwelle ist ein Gebot frech. */
+  frech: 0.5,
+} as const;
+
+/** Was er am Tisch bei einer normalen Verlaengerung verlangen wuerde; `null`, wenn dort nichts gerechnet werden kann. */
+export function normaleForderungVon(save: PersistedSaveGame, teamId: string, playerId: string, rest: number): number | null {
+  const tisch = tischAnsicht({ save, teamId, playerId });
+  return (tisch.ok ? tisch.daten.verlangt : null) ?? vorschauFuer(save, teamId, playerId, rest).negotiationPreview?.expectedSalary ?? null;
+}
+
+/** Ab diesem Gehalt schlaegt er ein. */
+export function gehaltsSchwelleFuer(player: Player, g: { alt: number; wunsch: number }, normal: number | null): number {
+  const ch = wesenVon(player);
+  const wesen = ch.soeldner ? "soeldner" : ch.ruhig ? "treu" : "normal";
+  const luecke = g.wunsch - g.alt;
+  const ausLuecke = g.alt + luecke * GEHALTS_NACHGEBEN.luecke[wesen];
+  if (normal == null) return rund(ausLuecke);
+  const boden = Math.max(normal, g.alt + luecke * GEHALTS_NACHGEBEN.mindestens);
+  return rund(Math.min(ausLuecke, boden + Math.max(0, g.wunsch - boden) * GEHALTS_NACHGEBEN.normal[wesen]));
+}
 
 /** Sein Urteil ueber `gebot`. Er kommt mit jeder Runde bis zur Mitte entgegen, nie unter seine Schwelle. */
-function urteilUeber(player: Player, g: { alt: number; wunsch: number }, verlangt: number, gebot: number): SpielerTischUrteil {
-  const ch = wesenVon(player);
-  const luecke = g.wunsch - g.alt;
-  const anteil = ch.soeldner ? GEHALTS_NACHGEBEN.soeldner : ch.ruhig ? GEHALTS_NACHGEBEN.treu : GEHALTS_NACHGEBEN.normal;
-  const schwelle = rund(g.alt + luecke * anteil);
-  const verdikt = gebot >= schwelle - 0.005 ? "accept" : gebot < g.alt + luecke * GEHALTS_NACHGEBEN.frech ? "reject_lowball" : "counter_money";
+function urteilUeber(schwelle: number, g: { alt: number; wunsch: number }, verlangt: number, gebot: number): SpielerTischUrteil {
+  const verdikt = gebot >= schwelle - 0.005 ? "accept" : gebot < g.alt + (schwelle - g.alt) * GEHALTS_NACHGEBEN.frech ? "reject_lowball" : "counter_money";
   return {
     forderung: g.wunsch,
     verdikt,
@@ -82,6 +103,15 @@ function urteilUeber(player: Player, g: { alt: number; wunsch: number }, verlang
 function mitAnlass(anlass: TischAnsichtDaten["gruende"], gruende: TischAnsichtDaten["gruende"], vergleich: string | undefined) {
   const genannt = vergleich != null && gruende.some((g) => g.satz.includes(vergleich));
   return [...(genannt ? [] : anlass), ...gruende].slice(0, 3);
+}
+
+/** Nach der Einigung ist sein Anlass erledigt: die Zeile mit dem Verglichenen weicht „geklaert“ (wie rechts im Gespraech). */
+export function nachEinigung(daten: TischAnsichtDaten, gameState: GameState, eintragId: string): TischAnsichtDaten {
+  const vergleichId = ereignisEintraege(gameState).find((e) => e.id === eintragId)?.beschwerde?.vergleichId;
+  const name = gameState.players.find((p) => p.id === vergleichId)?.name;
+  if (!name) return daten;
+  const geklaert = { satz: inGeschlecht("Sein Gehalt ist geklärt.", daten.geschlecht), dafuer: true };
+  return { ...daten, gruende: [geklaert, ...daten.gruende.filter((g) => !g.satz.includes(name))] };
 }
 
 export function gehaltsGespraechAnsicht(e: Eingabe): { ok: true; daten: TischAnsichtDaten } | { ok: false; grund: GehaltsGrund } {
@@ -109,6 +139,7 @@ export function gehaltsGespraechAnsicht(e: Eingabe): { ok: true; daten: TischAns
       schlussSatz: stand.satz ?? null,
       hoechstesGebot: stand.hoechstesGebot,
       verlauf: stand.verlauf.map((r) => ({ fenster: "", spieltag: r.spieltag, gehalt: r.gehalt, laufzeit: r.laufzeit, antwort: r.antwort, verlangt: r.verlangt })),
+      ersterWunsch: g.wunsch,
       charakter: charakter.anzeige,
       geschlecht,
       eroeffnung: eroeffnungsSatz(charakter.typ, verlangt, null),
@@ -150,7 +181,7 @@ export function gehaltsGespraechBieten(e: Eingabe & { gehalt?: number | null; sp
   const runde = spielerTischRunde({
     stand,
     angebot: { gehalt, laufzeit: rest, rolle: null, paket: PAKET },
-    urteil: urteilUeber(gameState.players.find((p) => p.id === g.playerId)!, g, verlangt, gehalt),
+    urteil: urteilUeber(gehaltsSchwelleFuer(gameState.players.find((p) => p.id === g.playerId)!, g, normaleForderungVon(e.save, e.teamId, g.playerId, rest)), g, verlangt, gehalt),
     interessenten: [],
     spieltag: aktuellesFenster(gameState).spieltag,
   });
