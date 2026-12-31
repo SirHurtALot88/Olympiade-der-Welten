@@ -94,8 +94,15 @@
     klLog({was:name,datei:r.datei,pegel:+v.toFixed(3)});
   }
   // Die eine Aufrufzeile in feed(): grosse Meldung aller Disziplinen.
+  // Chris 31.12.: beim Zieleinlauf der grosse Arena-Jubel -- nur fuer den Ersten, wer danach kommt, bekommt Applaus.
+  let klSieger=-1e9;
   function klangMoment(kind){
-    try{ if(!klMoeglich()||!running)return; const r=klReaktion(disc,kind); if(r)klEinmal(r.name,r); }catch(e){}
+    try{
+      if(!klMoeglich()||!running)return; let r=klReaktion(disc,kind); if(!r)return;
+      const jetzt=jetztMs()/1000;
+      if(kind==="zieleinlauf"&&jetzt-klSieger>180){ klSieger=jetzt; r={name:"grossjubel",...KL_REAKTION.grossjubel}; }
+      klEinmal(r.name,r);
+    }catch(e){}
   }
   function klStumm(){ klPegelJetzt=0; if(klBett){ try{ klBett.a.volume=0; klBett.a.pause(); }catch(e){} } }
   function klSchritt(){
@@ -105,7 +112,7 @@
       if(instanzGestoppt||!ort){ klStumm(); klBett=null; clearInterval(klTimer); klTimer=null; return; }
       if(running)klGespielt=true;
       // Spielende: ein letzter grosser Jubel, dann klingt die Umgebung aus
-      if(done&&klGespielt){ klGespielt=false; klEndeBis=jetzt+6; if(klMoeglich()&&!document.hidden)klEinmal("grossjubel",KL_REAKTION.grossjubel); }
+      if(done&&klGespielt){ klGespielt=false; klSieger=-1e9; klEndeBis=jetzt+6; if(klMoeglich()&&!document.hidden)klEinmal("grossjubel",KL_REAKTION.grossjubel); }
       const laeuft=running||done&&jetzt<klEndeBis;
       if(stumm||schnelldurchAktiv||document.hidden||!laeuft){
         klStumm(); if(!running&&!(done&&jetzt<klEndeBis)){ clearInterval(klTimer); klTimer=null; } return;
