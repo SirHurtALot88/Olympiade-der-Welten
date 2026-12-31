@@ -38,6 +38,12 @@ const verkauf = eintrag({ id: "s", transferType: "sell", fromTeamId: "A" });
 const kauf = eintrag({ id: "b", transferType: "buy", toTeamId: "B", happenedAt: "2026-12-26T10:00:01Z" });
 
 describe("wechsel-wege", () => {
+  it("fügt Verkauf und Kauf auch bei verschiedenen Quellen zusammen (Vormerkung und Vermittler)", () => {
+    const v = eintrag({ id: "s2", transferType: "sell", fromTeamId: "A", source: "verkauf_vormerkung" });
+    const k = eintrag({ id: "b2", transferType: "buy", toTeamId: "B", source: "spielervermittler" });
+    expect(wechselKlubs(spielstand([v, k]), v)).toEqual({ vonId: "A", anId: "B" });
+  });
+
   it("beide Haelften eines Klubwechsels nennen Von und An", () => {
     const gs = spielstand([verkauf, kauf]);
     expect(wechselKlubs(gs, verkauf)).toEqual({ vonId: "A", anId: "B" });
