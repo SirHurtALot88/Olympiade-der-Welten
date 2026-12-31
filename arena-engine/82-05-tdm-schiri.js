@@ -582,8 +582,8 @@
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(f.gross)return "800 "+f.gross+"px";   // PROBE: Schadenszahl nach Schadenshoehe
-    if(I.k==="aktion")return f.ansage?"800 22px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
+    if(f.gross)return "800 "+f.gross+"px";   // 82-13: Schadenszahl nach Schadenshoehe
+    if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
     if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
   };

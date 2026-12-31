@@ -100,6 +100,7 @@ import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
+import { tdmAngriffstempoFuer } from "@/lib/resolve/tdm-angriffstempo";
 import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmAnteileFuer } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -747,6 +748,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),
     z("tdmRollenAufstellung", "tdmRollenAufstellung", tdmRollenAufstellungFuer(gs, md)),
     z("tdmFaellt", "tdmFaellt", tdmFaelltFuer(gs, md)),
+    z("tdmAngriffstempo", "tdmAngriffstempo", tdmAngriffstempoFuer(gs, md)),
     z("tdmSammeln", "tdmSammeln", tdmSammelnFuer(gs, md)),
     z("tdmAnteile", "tdmAnteile", tdmAnteileFuer(gs, md)),
     z("kiDraftClaude", "kiDraftClaude", kiDraftClaudeFuer(gs, md)),

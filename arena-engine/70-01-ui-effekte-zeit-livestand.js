@@ -606,7 +606,6 @@
   // TDM T3 (21.12., Namensschilder ohne Ueberlappung): Stand der letzten Schilder-Zeichnung (nur Lesesonde `tdmSchilderStand`) und Hebel `tdmSchilder("alt")` (= die Entzerrung davor). Reine Zeichnung.
   let TDM_SCHILDER_STAND=null, TDM_SCHILDER_ALT=false;
   function draw(){
-    if(typeof probeStoppBis==="number"){ const n=performance.now(); if(n>probeStoppVon&&n<probeStoppBis)return; }   // PROBE: Aufprall-Stillstand
     ctx.clearRect(0,0,W,H);
     kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
     blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
