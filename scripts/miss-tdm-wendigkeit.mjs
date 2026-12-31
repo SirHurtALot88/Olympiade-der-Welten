@@ -37,7 +37,7 @@ for (const fassung of ["aus", "an"].filter((f) => !process.env.NUR || process.en
     }
     je.push(...z);
   }
-  console.log(fassung === "an" ? "NACHHER" : "VORHER", JSON.stringify({ spiele: ev.length, rhoMed: +med(rho).toFixed(3), rhoMittel: +mit(rho).toFixed(3), ausschaltungen: +mit(kos).toFixed(1) }));
+  if (!process.env.NUR_PP) console.log(fassung === "an" ? "NACHHER" : "VORHER", JSON.stringify({ spiele: ev.length, rhoMed: +med(rho).toFixed(3), rhoMittel: +mit(rho).toFixed(3), ausschaltungen: +mit(kos).toFixed(1) }));
   const zeile = (name, l) => l.length && console.log("  " + name.padEnd(16), JSON.stringify({ n: l.length, rangPlus: +mit(l.map((x) => x.rang)).toFixed(2), treffer: +mit(l.map((x) => x.schlaege)).toFixed(1), jeTreffer: +(mit(l.map((x) => x.schaden)) / mit(l.map((x) => x.schlaege))).toFixed(2), schaden: +mit(l.map((x) => x.schaden)).toFixed(1), ko: +mit(l.map((x) => x.ko)).toFixed(2), gefallen: +mit(l.map((x) => x.gefallen)).toFixed(2) }));
   for (const r of ["nahkampf", "assassine", "fernkampf", "magie", "heiler"]) zeile(r, je.filter((x) => eintrag.get(x.n)?.rolle === r));
   for (const [titel, key] of [["Dex", "dexterity"], ["Speed", "speed"]]) {
@@ -48,6 +48,7 @@ for (const fassung of ["aus", "an"].filter((f) => !process.env.NUR || process.en
   }
   if (!PPN) continue;
   const pp = [];
-  for (const versatz of process.env.STAMM ? [Number(process.env.STAMM) * 10000000] : [0, 10000000]) pp.push(await seite.evaluate(({ n, K, versatz }) => window.__arena.einflussVon("tdm", n, undefined, versatz, undefined, K).abweichungPp, { n: PPN, K, versatz }));
+  await seite.evaluate((f) => window.__arena.tdmWendigkeit(f), fassung);
+  for (const versatz of process.env.STAMM ? [Number(process.env.STAMM) * 10000000] : [0, 10000000]) pp.push(await seite.evaluate(({ n, K, versatz }) => window.__arena.tdmGefechtEinfluss(n, undefined, versatz, undefined, K, true).abweichungPp, { n: PPN, K, versatz }));
   console.log("  Pp", pp);
 }
