@@ -9,7 +9,7 @@ Chris, 26.12.: alle acht Lücken „Ja, so bauen“, Lücke 7 „Bewährung ohne
 - **Nachrüsten (28.12.):** Spiele, die ab jetzt angelegt werden, sind markiert (`nachruesten`). Sie bekommen beim nächsten
   Saisonwechsel die fertigen Teile aus `MENSCHEN_NACHRUESTBAR`, die ihnen fehlen, vermerkt in `nachgeruestet` und im
   Spielprotokoll. Nie mitten in der Saison, ältere Spiele nie. Ein abgeschalteter Teil bleibt draußen;
-  `OLY_MENSCHEN_NACHRUESTEN=aus` stoppt alles. **Ein neues, nachrüstbares Paket trägt denselben Namen in beide Listen** und
+  `OLY_MENSCHEN_NACHRUESTEN=aus` stoppt alles. **Altstände ganz ohne Stempel** bekommen am Saisonwechsel nur die Teile aus `MENSCHEN_ALTSTAND` (heute `liste-aufstand`), sonst nichts. **Ein neues, nachrüstbares Paket trägt denselben Namen in beide Listen** und
   muss ohne Vorgeschichte starten können (fehlende Daten = leer).
 - **Abfrage nur über `menschenTeilAktiv(gameState, "<teil>")`.** Rückweg `OLY_MENSCHEN=alt` (Notbremse `aus-sofort`),
   einzelne Teile `OLY_MENSCHEN_AUS=derby,kabine`. M10 (Stärke) bekommt einen eigenen Stempel.
