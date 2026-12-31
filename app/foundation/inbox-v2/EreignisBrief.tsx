@@ -17,6 +17,7 @@ import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { istBezahlbar, wirkungFuer, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, ereignisEintraege, istOffen } from "@/lib/ereignisse/buch";
+import { kassenKachel } from "@/lib/ereignisse/helfer";
 import { kartenMoral } from "@/lib/ereignisse/karten-gespraech";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import { pronomen } from "@/lib/text/pronomen";
@@ -173,9 +174,12 @@ export default function EreignisBrief({
   }, [offen, eintrag.id]);
 
   const Fenster = kartenGespraech ? KartenGespraechFenster : GespraechFenster;
-  // Im Karten-Brief steht die Moral von heute, nicht die vom Zustellen: nach der Antwort hat sie sich bewegt.
-  const kacheln =
-    kartenGespraech && spieler ? eintrag.kacheln?.map((k) => (k.label === "Moral heute" ? { ...k, wert: String(kartenMoral(gameState, spieler.id, eintrag.teamId)) } : k)) : eintrag.kacheln;
+  // „Kasse heute“ und (im Karten-Brief) „Moral heute“ sind der Stand von heute, nicht der vom Zustellen (31.12.: −1,1 C bei 10,0 C Kasse).
+  const kacheln = eintrag.kacheln?.map((k) => {
+    if (k.label === "Kasse heute") return { ...k, wert: kassenKachel(gameState, eintrag.teamId).wert };
+    if (k.label === "Moral heute" && kartenGespraech && spieler) return { ...k, wert: String(kartenMoral(gameState, spieler.id, eintrag.teamId)) };
+    return k;
+  });
 
   return (
     <>
