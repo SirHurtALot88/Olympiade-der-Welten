@@ -14,7 +14,7 @@ import { isRenner } from "../pricing/priceStep";
 import { loadMwVerlaufDaten, type MwAenderung, type MwEkAngaben, type MwTag } from "../market/history";
 import { isDone, rennerFuerSeite, type DoneMap, type RennerArticle } from "./morning";
 import { loadRennerArticles } from "./load";
-import { abweichungsGrund, abweichungsUrteil, rennerHinweis, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
+import { abweichungsGrund, abweichungsUrteil, rennerHinweis, senkGrundText, tageLeiste, tageZwischen, vkGrund, vorschlagZurEmpfehlung, type Liegezeit, type MarktZeile, type RennerKarte, type TagKachel } from "./marktZeilen";
 import { tageSeitVerkaufVonZeile } from "../dashboard/ladenhueter";
 import { ABVERKAUF_ARTIKEL } from "../ads/abverkaufMindestsatz";
 import { laufenderSichtTest, type SichtParams } from "../experiments/sichtbarkeitStore";
@@ -100,6 +100,8 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     } else grund = vkGrund({ price: ps.price, recommended: ps.recommended, action: ps.step.action, reason: ps.step.reason, stock, neu: vorschlag });
   }
   return {
+    liegt: row ? liegezeit(row, ctx.today) : null,
+    senkGrund: vorschlag != null && price != null && vorschlag < price ? senkGrundText(row?.market?.staleDiscount ?? 0) : null,
     articleId: a.articleId,
     name: a.name.replace(/\s+/g, " ").trim(),
     setCode: row?.setCode ?? null,
@@ -122,6 +124,13 @@ export function baueMarktZeile(a: MwAenderung, ctx: ZeilenKontext): MarktZeile {
     kurve: ctx.kurven.get(a.articleId) ?? [],
     erledigt: isDone({ key: `markt:${a.articleId}`, kind: "markt" }, ctx.done, ctx.today),
   };
+}
+
+/** Tage seit dem letzten Verkauf, bei nie verkauften Karten seit dem Einstellen. Mit Verkäufen, aber ohne Datum: keine Angabe statt einer geschätzten Zahl. */
+export function liegezeit(row: Pick<HeuteRow, "lastSoldAt" | "windows" | "listedDays">, today: string): Liegezeit | null {
+  if (row.lastSoldAt) return { tage: Math.max(0, tageZwischen(dayKey(new Date(row.lastSoldAt).toISOString()), today)), nie: false };
+  if ((row.windows?.all?.qty ?? row.windows?.["365"]?.qty ?? 0) > 0 || row.listedDays == null) return null;
+  return { tage: row.listedDays, nie: true };
 }
 
 /**
@@ -147,7 +156,7 @@ export function baueAbweichungsZeile(row: HeuteRow, ctx: ZeilenKontext, now: Dat
   if (vorschlag == null) return null;
   const mw = row.market?.value ?? 0;
   const z = baueMarktZeile({ articleId: row.articleId, name: row.nameRaw, stock: row.stock, vorher: mw, nachher: mw, pct: 0, gemeldet: false, diffEur: 0, trend: null, pruefen: false }, ctx);
-  return { ...z, vorschlag, pct: u.abstandPct, abweichung: u.art, ohneVerkaufTage: ohne, grund: abweichungsGrund(u.art, u.abstandPct, ps.recommended, u.art === "zu_teuer" ? ohne : null), erledigt: false };
+  return { ...z, vorschlag, pct: u.abstandPct, abweichung: u.art, ohneVerkaufTage: ohne, grund: abweichungsGrund(u.art, u.abstandPct, ps.recommended, null), erledigt: false };
 }
 
 /** Artikel, die die Preisprüfung in Ruhe lässt: Ladenhüter-Werbung (bewusst abgesenkt), laufender Sichtbarkeitstest, frisch von Hand auf ≥ 15 % gesetzte Anzeigensätze. */

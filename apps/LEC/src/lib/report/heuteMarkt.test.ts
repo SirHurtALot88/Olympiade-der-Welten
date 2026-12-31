@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { einEuroSchrittErlaubt, baueAbweichungsZeile, baueMarktZeile, baueRennerKarte, type HeuteRow, type ZeilenKontext } from "./heuteMarkt";
 import type { MwAenderung } from "../market/history";
+import { liegezeitText } from "./marktZeilen";
 import type { RennerArticle } from "./morning";
 
 const row = (o: Partial<HeuteRow> = {}): HeuteRow =>
@@ -119,5 +120,25 @@ describe("1-€-Schritte (Chris 30.12.2026)", () => {
     expect(a.vorschlag).toBeNull();
     expect(a.grund).toBe("1-€-Schritt nur bei VK 4,99 bis 6,99 €");
     expect(baueMarktZeile(aend(), ctx([row({ listingVk: 5.99, market: { ...(m as object), dynamicVk: 6.99, targetOpt: 7 } as never })])).vorschlag).toBe(6.99);
+  });
+});
+
+describe("Liegezeit und Senk-Grund (Chris 31.12.2026)", () => {
+  const teuer = (o: Partial<HeuteRow> = {}, abschlag = 0) => row({ listingVk: 11.99, market: { ...row().market!, dynamicVk: 7.99, targetMin: 6, targetOpt: 8.49, staleDiscount: abschlag } as never, ...o });
+  it("nennt den Ladenhüter-Abschlag und die Tage seit dem letzten Verkauf", () => {
+    const z = baueMarktZeile(aend(), ctx([teuer({ lastSoldAt: "2025-10-23T10:00:00Z" }, 0.3)]));
+    expect(z.senkGrund).toBe("Ladenhüter-Abschlag −30 % eingerechnet");
+    expect(z.liegt).toEqual({ tage: 412, nie: false });
+    expect(liegezeitText(z.liegt!)).toBe("412 Tage ohne Verkauf · über 1 Jahr");
+  });
+  it("nie verkauft: Tage seit dem Einstellen; ohne Abschlag zählt die Zielspanne", () => {
+    const z = baueMarktZeile(aend(), ctx([teuer({ listedDays: 40 })]));
+    expect(z.senkGrund).toBe("VK über der Zielspanne zum Marktwert");
+    expect(liegezeitText(z.liegt!)).toBe("nie verkauft, seit 40 Tagen eingestellt");
+  });
+  it("Verkäufe ohne Datum: keine geschätzte Zahl; beim Anheben kein Senk-Grund", () => {
+    const z = baueMarktZeile(aend(), ctx([row({ windows: { all: { qty: 3 } } as never })]));
+    expect(z.liegt).toBeNull();
+    expect(z.senkGrund).toBeNull();
   });
 });

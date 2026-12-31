@@ -50,8 +50,32 @@ export interface MarktZeile {
    * Dann sind `vorher` und `nachher` der Marktwert von heute, `diffEur` ist 0 und `pct` die Abweichung des VK von der Empfehlung (VK/Empfehlung − 1).
    */
   abweichung?: Abweichung;
+  /** Wie lange die Karte liegt (Chris 31.12.2026); null/fehlt ohne verlässliche Angabe. */
+  liegt?: Liegezeit | null;
+  /** Nur bei Senk-Vorschlägen: warum die Empfehlung unter dem VK liegt (Ladenhüter-Abschlag oder Zielspanne). */
+  senkGrund?: string | null;
   /** Tage seit dem letzten Verkauf (bzw. seit dem Einstellen, wenn nie verkauft); nur bei Abweichungszeilen. */
   ohneVerkaufTage?: number | null;
+}
+
+export interface Liegezeit {
+  tage: number;
+  /** Nie verkauft: dann zählen die Tage seit dem Einstellen. */
+  nie: boolean;
+}
+
+/** „412 Tage ohne Verkauf · über 1 Jahr“; bei nie verkauften Karten die Tage seit dem Einstellen (eBay-Neueinstellung 2025: das Angebotsalter kann zu kurz sein). */
+export function liegezeitText(l: Liegezeit): string {
+  const jahre = Math.floor(l.tage / 365);
+  const lang = jahre >= 1 ? ` · über ${jahre} ${jahre === 1 ? "Jahr" : "Jahre"}` : "";
+  const t = `${l.tage} ${l.tage === 1 ? "Tag" : "Tage"}`;
+  if (l.nie) return `nie verkauft, seit ${l.tage === 1 ? "1 Tag" : `${l.tage} Tagen`} eingestellt${lang}`;
+  return l.tage === 0 ? "heute zuletzt verkauft" : `${t} ohne Verkauf${lang}`;
+}
+
+/** Warum gesenkt werden soll (Chris 31.12.2026); `abschlag` = Ladenhüter-Abschlag der Zielspanne (0..0,3). */
+export function senkGrundText(abschlag: number): string {
+  return abschlag > 0 ? `Ladenhüter-Abschlag −${Math.round(abschlag * 100)} % eingerechnet` : "VK über der Zielspanne zum Marktwert";
 }
 
 export type Abweichung = "zu_guenstig" | "zu_teuer";
