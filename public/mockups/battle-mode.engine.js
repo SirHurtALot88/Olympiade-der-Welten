@@ -112369,11 +112369,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
-      const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
-      // Einlauf (82-13): keine Kuerzel, nur kurz der Star. Kommentar (82-14): die besprochene Figur traegt das gelbe Schild.
+      // Einlauf (82-13): keine Kuerzel, nur kurz der Star. Kommentar (82-14): die besprochene Figur traegt dasselbe gelbe Schild.
       const schild=disc==="tdm"&&kr?(tdmEinlaufLauf?tdmEinlaufName(u):tdmKommentarSchild(u)?u.n:""):"";
+      const imDuell=schild?TDM_DUELL_GOLD:duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
       const nameTxt=schild?schild:tdmEinlaufLauf||imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,schild?TDM_DUELL_GOLD:imDuell||c,schild?20:imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
+      const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
