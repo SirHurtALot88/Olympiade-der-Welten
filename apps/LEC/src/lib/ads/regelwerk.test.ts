@@ -137,6 +137,14 @@ describe("Runde: Schritte", () => {
     const h14 = verlaufOf(entry({ rate: 9, since: "2026-11-30", source: "hand" }));
     expect(planeRunde("2026-12-14", [art()], h14).vorschlaege[0].aktion).toBe("senken");
   });
+  it("teure Karte (ab 30 €), schwach: Runde hebt höchstens bis 9 % an; günstige bis in die Spanne", () => {
+    const schwach = (price: number) => art({ organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0, lowQuartileImpressions: 5, daysSinceSale: 40, listedDays: 60, price, dbBeforeAds: price * 0.6 });
+    const teuer = planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 5, since: "2026-10-01" }))).vorschlaege[0];
+    expect(teuer).toMatchObject({ stufe: "schwach", aktion: "anheben", neuerSatz: 7 });
+    expect(planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 8, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 9 });
+    expect(planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 9, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
+    expect(planeRunde("2026-12-14", [schwach(12)], verlaufOf(entry({ rate: 9, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 10 });
+  });
   it("Anheben nur bei schwacher Sichtbarkeit / Ladenhüter und wenn die Marge es trägt", () => {
     const lade = art({ organicSold: 0, adSold: 0, daysSinceSale: 300 });
     const r = planeRunde("2026-12-14", [lade], new Map()).vorschlaege[0];

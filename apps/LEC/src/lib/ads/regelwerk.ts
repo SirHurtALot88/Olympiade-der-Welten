@@ -166,6 +166,9 @@ export interface Zielspanne {
  */
 export const LADENHUETER_TEUER_AB = 30;
 export const LADENHUETER_SEHR_TEUER_AB = 60;
+/** Teure Karten (Chris 31.12.2026): die Montagsrunde hebt „schwach“ ab dieser Preisgrenze (€) höchstens bis zu diesem Satz an. Von Hand und im Test geht mehr. */
+export const ANHEBEN_TEUER_AB = 30;
+export const ANHEBEN_TEUER_MAX = 9;
 export function ladenhueterDeckel(price: number | null): number {
   if (price !== null && price >= LADENHUETER_SEHR_TEUER_AB) return 11;
   if (price !== null && price >= LADENHUETER_TEUER_AB) return 13;
@@ -509,8 +512,10 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
       const sichtbarkeitsStufe = z.stufe === "schwach" || z.stufe === "ladenhueter";
       if (!sichtbarkeitsStufe) { out.push(halten(`unter der Zielspanne ${zielTxt}, läuft aber gut: bleibt`)); continue; }
       if (!z.margeTraegt) { out.push(halten(a.dbBeforeAds === null ? "EK fehlt, Marge unbekannt: kein Anheben" : `Marge trägt kein höheres Anzeigen-% (Obergrenze ${nf(z.obergrenze, 1)} %)`)); continue; }
+      const teuerDeckel = z.stufe === "schwach" && a.price !== null && a.price >= ANHEBEN_TEUER_AB ? ANHEBEN_TEUER_MAX : null;
+      if (teuerDeckel !== null && rate >= teuerDeckel - 1e-9) { out.push(halten(`teure Karte (ab ${ANHEBEN_TEUER_AB} €): Runde hebt höchstens bis ${teuerDeckel} % an, Ziel ${zielTxt}`)); continue; }
       const schritt = z.min - rate >= REGEL_WEIT ? 2 : 1;
-      const neu = Math.min(z.max, round1(rate + schritt));
+      const neu = Math.min(z.max, teuerDeckel ?? z.max, round1(rate + schritt));
       out.push(mk("anheben", neu, `${pre}, ${signed(neu - rate, 0)} Punkte (mehr Sichtbarkeit, kostet nur beim Verkauf)`));
       continue;
     }
