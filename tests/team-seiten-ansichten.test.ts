@@ -87,6 +87,9 @@ describe("Verträge: Auslauf und gebundene Gehälter", () => {
   });
 
   it("gebunden je Saison: Zahlplan vor Jahresgehalt, nichts nach der Laufzeit", () => {
+    // Gelaufene Jahre sind vorne weggefallen, `seasonOffset` zählt weiter: es gilt die Position im Plan.
+    const gekuerzt = { restSaisons: 2, gehalt: 4, plan: [{ seasonOffset: 1, salary: 4 }, { seasonOffset: 2, salary: 3 }] };
+    expect([1, 2, 3].map((n) => gebundenInSaison(gekuerzt, n))).toEqual([4, 3, 0]);
     expect(gebundenInSaison(eingaben[2]!, 1)).toBe(7);
     expect(gebundenInSaison(eingaben[2]!, 2)).toBe(6);
     expect(gebundenInSaison(eingaben[2]!, 3)).toBe(5);

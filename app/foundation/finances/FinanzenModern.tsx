@@ -37,7 +37,7 @@ import { buildGeldflussModell } from "@/lib/finance/geldfluss-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { gehaltAufschluesselung, transferAufschluesselung } from "@/lib/finance/budget-aufschluesselung";
-import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
+import { ALLES_PUFFER_ANTEIL, pflichtKaderFuer, stufeFuerVertrauen, vereinbarterGehaltsTopf, vorstandBereichText, vorstandStufenBereiche, vorstandStufenFuer, type VorstandBudgetStand } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { gehaltsWunschFuer, wunschSatz, type GehaltsWunsch } from "@/lib/finance/liga-geld";
 import { gehaltAusKasseTeile, gehaltUndAbloeseWahlweise } from "@/lib/finance/gehalt-aus-kasse";
@@ -612,6 +612,9 @@ function BudgetsAnsicht({
   // Dieselbe Leiter wie die Buchung und das Budget-Gespräch (Stempel `notReserve`: 100 % ab 5,0), keine zweite Tabelle.
   const stufenText: Array<[number, string]> = vorstandStufenBereiche(vorstandStufenFuer(gameState)).map((b) => [b.anteil, vorstandBereichText(b)]);
   const vereinbart = vereinbarterGehaltsTopf(gameState, m.teamId, s.gehalt.gesamt);
+  // Die wirksame Freigabe kann über ein Vorstandsgespräch von der Vertrauens-Stufe abweichen (Prüfrun 30.12.: 3,9 Vertrauen, „ab 5“ markiert).
+  const vertrauenAnteil = s.vertrauen == null ? s.anteil : stufeFuerVertrauen(s.vertrauen, vorstandStufenFuer(gameState)).anteil;
+  const stufeVerschoben = s.gedeckelt && Math.abs(vertrauenAnteil - s.anteil) > 0.001;
   const tGes = Math.max(s.investition.gesamt, s.investition.ausgegeben, 0.01);
   const gGes = Math.max(h.tragbaresGehalt, s.gehalt.ausgegeben + gg.frei, gg.budget, 0.01);
   const lo = s.lockerung;
@@ -800,7 +803,7 @@ function BudgetsAnsicht({
                   w={C(h.gehaltsbudgetVorUmschichten)}
                 />
               ) : (
-                <Zeile l={`× Freigabe ${quoteText} %`} w={C(h.gehaltsbudgetVorUmschichten)} />
+                <Zeile l={<span data-bc-tip="Die Gehaltsfreigabe wird eigens gerechnet und kann knapp von der Freigabe in der Kopfzeile abweichen.">{`× Gehaltsfreigabe ${quoteText} %`}</span>} w={C(h.gehaltsbudgetVorUmschichten)} />
               )}
               {Math.abs(s.umschichten.aktuell) > 0.004 ? (
                 <Zeile
@@ -860,7 +863,14 @@ function BudgetsAnsicht({
               {s.vertrauen == null ? "–" : zahl(s.vertrauen, 1)}
               <small>von 10 Vertrauen</small>
             </span>
-            <span style={{ textAlign: "right" }}>Stufe {PHASEN_TEXT[s.stufe]}</span>
+            <span
+              style={{ textAlign: "right" }}
+              data-bc-tip={stufeVerschoben ? `Dein Vertrauen allein ergäbe ${Math.round(vertrauenAnteil * 100)} %. Im Gespräch mit dem Vorstand wurde die Freigabe für diese Saison auf ${Math.round(s.anteil * 100)} % ${s.anteil > vertrauenAnteil ? "angehoben" : "gesenkt"}.` : undefined}
+              data-testid="fin-vorstand-stufe"
+            >
+              Stufe {PHASEN_TEXT[s.stufe]}
+              {stufeVerschoben ? (s.anteil > vertrauenAnteil ? " · angehoben" : " · gesenkt") : ""}
+            </span>
           </div>
           <div className="fin-leiter">
             {stufenText.map(([q, t]) => (

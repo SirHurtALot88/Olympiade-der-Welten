@@ -412,7 +412,7 @@ export function baueSterneUebersicht(gameState: GameState, teamId: string): Ster
       farbe: farbHeute,
       termine: termineBetrag,
       summe: stand1.erwartet,
-      jeSpieltag: r1(stand1.erwartet / spieltage),
+      jeSpieltag: stand1.erwartet / spieltage,
       gebucht: stand1.gebucht,
       vergleich: [],
     };

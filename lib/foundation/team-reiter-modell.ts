@@ -12,6 +12,7 @@
  *   nur mit den öffentlichen Ablösen, weil der Server die Kassenprotokolle dafür nicht ausliefert (Entscheidung a, `nebel-kasse-filter.ts`).
  * Mehrspieler: „fremd“ heißt „der Betrachter darf das Team nicht steuern“, der Besitzer kommt vom Aufrufer.
  */
+import { kaderwertAnzeigeFuer } from "@/lib/foundation/kader-wert-anzeige";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import {
@@ -333,7 +334,7 @@ export function baueTeamVerlauf(
       gespielt: gesp,
       gesamt: ges,
       kasse: kasseSicht(sicht),
-      kaderwert: kaderSpanne ? marktwertAnzeigeMitte(kaderSpanne) : (stand.marketValueTotal ?? data.marketValueTotal ?? null),
+      kaderwert: kaderSpanne ? marktwertAnzeigeMitte(kaderSpanne) : (kaderwertAnzeigeFuer(gameState, teamId) ?? stand.marketValueTotal ?? data.marketValueTotal ?? null),
       kaderwertSpanne: kaderSpanne,
       pp,
       ppRang: ppRaenge(
@@ -559,7 +560,7 @@ export function baueKaderDisziplinen(
       (s, x) =>
         s +
         (x.restSaisons >= 5
-          ? (x.plan?.find((p) => p.seasonOffset === 4)?.salary ?? x.gehalt ?? 0)
+          ? (x.plan?.[4]?.salary ?? x.gehalt ?? 0)
           : 0),
       0,
     );
@@ -949,7 +950,7 @@ export function baueTeamFinanzen(
     ergebnisBisher: exaktJetzt && laufendVoll ? laufendVoll.guv.ergebnis : null,
     kasse: kasseSicht(sicht),
     gehaltText: sichtZeile.gehalt ? (sichtZeile.gehalt.exakt ? (sichtZeile.gehalt.wert != null ? String(r1(sichtZeile.gehalt.wert)).replace(".", ",") : null) : sichtZeile.gehalt.spanneText) : null,
-    kaderwert: stand?.marketValueTotal ?? data.marketValueTotal ?? null,
+    kaderwert: kaderwertAnzeigeFuer(gameState, teamId) ?? stand?.marketValueTotal ?? data.marketValueTotal ?? null,
     kaderwertSpanne: scoutKaderwertSpanneFuer(gameState, teamId),
     transfers,
     saldoJeSaison: [...saldoNr.entries()]

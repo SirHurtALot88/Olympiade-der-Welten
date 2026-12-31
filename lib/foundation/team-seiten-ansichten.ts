@@ -103,7 +103,9 @@ export type VertragsEingabe = {
 /** Was ein Vertrag in Saison `n` (1 = laufende) bindet: der Zahlplan, sonst das Jahresgehalt, solange die Laufzeit reicht. */
 export function gebundenInSaison(e: VertragsEingabe, n: number): number {
   if (e.restSaisons < n) return 0;
-  const aus = e.plan?.find((p) => p.seasonOffset === n - 1)?.salary;
+  // Position im Plan, nicht `seasonOffset`: gelaufene Jahre fallen vorne weg, der Offset zählt aber ab der Unterschrift weiter
+  // (Zeile 0 = laufende Saison, wie in `buildTeamContractSeasonTable`).
+  const aus = e.plan?.[n - 1]?.salary;
   if (typeof aus === "number" && Number.isFinite(aus)) return aus;
   return e.gehalt != null && Number.isFinite(e.gehalt) ? e.gehalt : 0;
 }

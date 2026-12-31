@@ -44,6 +44,9 @@ import { sponsorTermine } from "@/lib/sponsors/sponsor-topf-termine";
 import { sponsorCashStand } from "@/lib/sponsors/sponsor-cash-stand";
 import type { SponsorFarbe, SponsorTermin, SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
+/** Je-Spieltag-Beträge stehen mit zwei Stellen da: eine Rundung auf eine Stelle ergäbe „1,30“ bei 25,4 C je Saison. */
+const runde2 = (v: number) => Math.round(v * 100) / 100;
+
 export type UebersichtZeile = {
   /** Betrag der Saison, wenn sie heute endete (Hochrechnung), und je Spieltag. */
   saison: number;
@@ -215,11 +218,11 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
         passung: { wert: t.passung, text: passungText(t.passung, 0, contract.sponsorTopf?.treueSaisons ?? 0) },
         treueBonus: t.treue,
         zeilen: {
-          grund: { saison: grundJahr, jeSpieltag: runde1(grundJahr / n), gebucht: gebucht.sponsorBasis, treue: t.treue, leihVerzicht: verzicht, zusageMind: !eingefroren && stempel.vorlaeufig?.grund[teamId] != null ? runde1(stempel.vorlaeufig.grund[teamId]! * SPONSOR_TOPF.zusage) : null },
+          grund: { saison: grundJahr, jeSpieltag: runde2(grundJahr / n), gebucht: gebucht.sponsorBasis, treue: t.treue, leihVerzicht: verzicht, zusageMind: !eingefroren && stempel.vorlaeufig?.grund[teamId] != null ? runde1(stempel.vorlaeufig.grund[teamId]! * SPONSOR_TOPF.zusage) : null },
           leistung: {
             saison: leistungHeute,
             // Gebucht wird je Spieltag nur RANG_ABSCHLAG_QUOTE (80 %) des Leistungsteils / N; der Rest wird zum Saisonende ausgeglichen.
-            jeSpieltag: runde1((RANG_ABSCHLAG_QUOTE_TOPF * leistungHeute) / n),
+            jeSpieltag: runde2((RANG_ABSCHLAG_QUOTE_TOPF * leistungHeute) / n),
             gebucht: gebucht.rangAbschlag,
             abrechnungshinweis: "Je Spieltag werden 80 % des Leistungsteils gebucht; der Rest wird zum Saisonende ausgeglichen.",
             satzJePlatz: satz,
@@ -227,8 +230,8 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
             erwartungsrang: t.erwartungsrang,
             abstand: leistung.rang[teamId] != null ? Math.round((t.erwartungsrang - leistung.rang[teamId]!) * 10) / 10 : null,
           },
-          farbe: { saison: farbHeute, jeSpieltag: runde1(farbHeute / n), gebucht: 0 },
-          ziel: { saison: ziel.betrag, jeSpieltag: runde1(ziel.betrag / n), gebucht: 0, einsatz: ziel.einsatz, erfuellung: ziel.erfuellung },
+          farbe: { saison: farbHeute, jeSpieltag: runde2(farbHeute / n), gebucht: 0 },
+          ziel: { saison: ziel.betrag, jeSpieltag: runde2(ziel.betrag / n), gebucht: 0, einsatz: ziel.einsatz, erfuellung: ziel.erfuellung },
         },
         ueberfuehrung:
           contract.sponsorTopf?.gewaehltVon === "ueberfuehrt"
@@ -242,11 +245,11 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
         hochrechnung: sponsorSterneAktiv(gameState)
           ? (() => {
               const s = sponsorCashStand(gameState, teamId);
-              return { saison: s.erwartet, jeSpieltag: runde1(s.erwartet / n), gebucht: s.gebucht };
+              return { saison: s.erwartet, jeSpieltag: runde2(s.erwartet / n), gebucht: s.gebucht };
             })()
           : {
               saison: runde1(grundJahr + leistungHeute + farbHeute + ziel.betrag),
-              jeSpieltag: runde1((grundJahr + leistungHeute + farbHeute + ziel.betrag) / n),
+              jeSpieltag: runde2((grundJahr + leistungHeute + farbHeute + ziel.betrag) / n),
               gebucht: runde1(gebucht.sponsorBasis + gebucht.rangAbschlag),
             },
       }
@@ -293,7 +296,7 @@ export function baueSponsorUebersicht(gameState: GameState, teamId: string): Spo
       sponsorParentBrandId: o.sponsorParentBrandId ?? null,
       passung: { wert: norm, text: passungText(norm, zBel, treue), zBeliebtheit: zBel, treueSaisons: treue },
       leihKurs: hasLeihe ? leihKursFuerPassung(norm) : null,
-      grundbetragRichtwert: { saison: richtwert, jeSpieltag: runde1(richtwert / n), zusage: runde1(richtwert * SPONSOR_TOPF.zusage) },
+      grundbetragRichtwert: { saison: richtwert, jeSpieltag: runde2(richtwert / n), zusage: runde1(richtwert * SPONSOR_TOPF.zusage) },
       arten: SPONSOR_VERTRAGSARTEN.map((art) => {
         const h = vertragsartHebel(art);
         const s = leistungSatzJePlatz(liga, stand.faktor, stand.sigma, h);
