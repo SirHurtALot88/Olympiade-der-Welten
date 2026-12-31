@@ -3,6 +3,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 
 import { closeDatabaseForMaintenance } from "@/lib/persistence/sqlite";
+import { SAISON_ARTEN } from "@/lib/persistence/saison-chronik";
 
 export const SAVE_SCOPED_SINGLETON_TABLES = [
   "seasons",
@@ -42,11 +43,18 @@ function saisonDerQuelle(source: Database.Database, saveId: string): number {
   return row ? saisonNummer(JSON.parse(row.payload_json).id) : 0;
 }
 
+/** Alles nach der Saison der Quelle, dazu deren Saison-Zeilen: die bringt der Stand selbst mit, sonst zaehlten verworfene Auftritte mit. */
 function loescheChronikNachSaison(target: Database.Database, saveId: string, bis: number) {
   if (!bis) return;
   const saisons = target.prepare(`SELECT DISTINCT season_id FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ?`).all(saveId) as Array<{ season_id: string }>;
   for (const { season_id } of saisons) {
     if (saisonNummer(season_id) > bis) target.prepare(`DELETE FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ? AND season_id = ?`).run(saveId, season_id);
+    else if (saisonNummer(season_id) === bis) {
+      const arten = [...Object.keys(SAISON_ARTEN), "summen"];
+      target
+        .prepare(`DELETE FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ? AND season_id = ? AND art IN (${arten.map(() => "?").join(",")})`)
+        .run(saveId, season_id, ...arten);
+    }
   }
 }
 

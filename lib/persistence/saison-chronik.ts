@@ -139,10 +139,10 @@ export const LAUFENDE_ARTEN: Record<string, Quelle> = {
   leihangebote: { lese: (s) => liste(s.seasonState?.leihBuch?.angebote), felder: ["id"] },
   fahrten: { lese: (s) => liste(s.seasonState?.reisen?.fahrten), felder: ["s", "m", "t", "g"] },
   fahrtentopf: { lese: (s) => liste(s.seasonState?.reisen?.topf), felder: ["s", "m", "t"] },
-  strafen: { lese: (s) => liste(s.seasonState?.kartenStrafenStand?.strafen) },
+  strafen: { lese: (s) => liste(s.seasonState?.kartenStrafenStand?.strafen), felder: ["s", "m", "d", "t", "p", "art", "c"] },
   strafgespraeche: { lese: (s) => liste(s.seasonState?.kartenStrafenStand?.gespraeche), felder: ["s", "m", "t", "p"] },
   straftopf: { lese: (s) => liste(s.seasonState?.kartenStrafenStand?.topf) },
-  bestechung: { lese: (s) => liste(s.seasonState?.bestechungsBuch?.faelle) },
+  bestechung: { lese: (s) => liste(s.seasonState?.bestechungsBuch?.faelle), felder: ["seasonId", "matchdayId", "teamId", "spielerId", "disziplinId"] },
   frust: { lese: (s) => liste(s.seasonState?.frustBuch) },
   neid: { lese: (s) => liste(s.seasonState?.neidStimmungen), felder: ["seasonId", "teamId", "playerId", "vergleichId"] },
   vorstand: {

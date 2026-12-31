@@ -43,7 +43,7 @@ export function gesammelterStand(saveId: string): PersistedSaveGame | null {
 }
 
 /** Ein Schreibvorgang waehrend des Sammelns: nur merken. */
-export function sammleStand(saveId: string, gameState: GameState, status?: PersistedSaveGame["status"]): PersistedSaveGame | null {
+export function sammleStand(saveId: string, gameState: GameState, status?: PersistedSaveGame["status"], setztZurueck?: boolean): PersistedSaveGame | null {
   const aktiv = aktuellerPuffer();
   if (kontextPuffer.getStore() && !aktiv?.buendel && (aktiv?.saveId !== saveId || aktiv.geschlossen)) {
     // Aus einem Vorrechnen darf nie etwas in die Datenbank durchrutschen (anderer Spielstand oder ein Nachzuegler nach dem Ende).
@@ -56,7 +56,8 @@ export function sammleStand(saveId: string, gameState: GameState, status?: Persi
     ...aktiv.save,
     status: status ?? aktiv.save.status,
     updatedAt: new Date().toISOString(),
-    gameState: saisonChronikAktiv() ? mitChronikNachtrag(aktiv.save.gameState, angeglichen) : angeglichen,
+    // Zurueckgenommene Buchungen (geplatzter Transfer) sind keine Geschichte: kein Vergleich.
+    gameState: saisonChronikAktiv() && !setztZurueck ? mitChronikNachtrag(aktiv.save.gameState, angeglichen) : angeglichen,
   };
   aktiv.geaendert = true;
   return aktiv.save;

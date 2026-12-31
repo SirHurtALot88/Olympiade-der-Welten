@@ -102,6 +102,20 @@ describe("Saison-Chronik", () => {
     expect("chronikNachtrag" in createSaveRepository().getSaveById(save.saveId)!.gameState.seasonState).toBe(false);
   });
 
+  it("eine zurueckgenommene Buchung im Block wird keine Geschichte", () => {
+    const repo = createPersistenceService();
+    const save = repo.createSave("Zurueck");
+    gesammeltSpeichern(save.saveId, () => {
+      const davor = repo.getSaveById(save.saveId)!.gameState;
+      const gebucht = repo.saveSingleplayerState(save.saveId, {
+        ...davor,
+        seasonState: { ...davor.seasonState, frustBuch: [{ seasonId: davor.season.id, playerId: "geplatzt" }] as never },
+      });
+      repo.saveSingleplayerState(save.saveId, { ...davor, saveVersion: gebucht.gameState.saveVersion }, { restoresPreviousState: true });
+    });
+    expect(zeilenVon(save.saveId, "frust")).toEqual([]);
+  });
+
   it("legt beim ersten Mal auch den gespeicherten Stand ab, bevor der neue ihn ersetzt", () => {
     process.env.OLY_SAISON_CHRONIK = "aus";
     const repo = createPersistenceService();
