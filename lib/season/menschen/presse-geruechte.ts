@@ -45,6 +45,10 @@ function echteQuellen(gameState: GameState): Quelle[] {
       aus.push({ playerId: w.playerId, zielTeamId: team.teamId, art: geld ? "wunsch" : "lose" });
     }
   }
+  // Die Merkzettel der KI-Klubs: ein Blick ohne Angebot. Die von Menschen werden nie gelesen.
+  for (const w of gameState.seasonState.transferWishlist ?? []) {
+    if (w.seasonId === gameState.season.id && w.teamId && istKiTeam(gameState, w.teamId)) aus.push({ playerId: w.playerId, zielTeamId: w.teamId, art: "lose" });
+  }
   return aus;
 }
 
@@ -57,12 +61,16 @@ function enten(gameState: GameState): Quelle[] {
 
 function waehle(gameState: GameState, alle: readonly PresseGeruecht[], gewertet: number): PresseGeruecht | null {
   const ente = alle.length % GERUECHTE.entenAnteil === GERUECHTE.entenAnteil - 1;
+  // Damit „gemunkelt“ nicht immer falsch ist: das zweite von drei ist echtes Interesse im selben Ton.
+  const munkeln = alle.length % GERUECHTE.entenAnteil === 1;
   const spielerDran = new Set(alle.map((g) => g.playerId));
   const klubPause = new Set(alle.filter((g) => gewertet - g.spieltag < GERUECHTE.klubPause).map((g) => g.zielTeamId));
   const zeilen = new Map(gameState.rosters.map((r) => [r.playerId, r]));
-  const rang: Record<GeruechtArt, number> = { angebot: 0, wunsch: 1, lose: 2, ente: 3 };
+  const rang: Record<GeruechtArt, number> = munkeln ? { lose: 0, angebot: 1, wunsch: 2, ente: 3 } : { angebot: 0, wunsch: 1, lose: 2, ente: 3 };
   const wurf = (q: Quelle) => saat(`geruecht|${gameState.season.id}|${gewertet}|${q.zielTeamId}|${q.playerId}`);
-  const vorrat = (ente ? enten(gameState) : echteQuellen(gameState))
+  const quellen = ente ? enten(gameState) : echteQuellen(gameState);
+  // Ein Angebot bleibt „sagt“; fehlt ein loser Blick, wird ein Wunsch leiser erzählt.
+  const vorrat = (munkeln ? quellen.map((q) => (q.art === "wunsch" ? { ...q, art: "lose" as const } : q)) : quellen)
     .filter((q) => {
       const zeile = zeilen.get(q.playerId);
       return zeile != null && !zeile.leihe && zeile.teamId !== q.zielTeamId && !spielerDran.has(q.playerId) && !klubPause.has(q.zielTeamId);

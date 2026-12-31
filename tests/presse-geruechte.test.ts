@@ -98,6 +98,14 @@ describe("Presse P2 Gerüchte", () => {
     expect(meldungen(gs, 12).filter((m) => m.z === "K17k")).toHaveLength(0);
   });
 
+  it("„gemunkelt“ ist nicht immer falsch: das zweite Gerücht ist echtes Interesse im selben Ton", () => {
+    const gs0 = spielstand({ angebote: [{ kaeufer: "M", spieler: "A-p1" }] });
+    const gs = { ...gs0, seasonState: { ...gs0.seasonState, transferWishlist: [{ seasonId: "season-1", teamId: "C", playerId: "B-p1" }] } } as unknown as GameState;
+    const nach = lauf(lauf(gs, 7), 8);
+    expect(presseGeruechte(nach)[1]).toMatchObject({ art: "lose", zielTeamId: "C", playerId: "B-p1" });
+    expect(meldungen(nach, 8)[0]!.text).toMatch(/[Gg]emunkelt|Wechselt|Thema/);
+  });
+
   it("die Liga schaut drei Spieltage lang hin, nach einer Richtigstellung nicht mehr", () => {
     const eintrag = { id: "x", seasonId: "season-1", spieltag: 6, playerId: "A-p1", besitzerTeamId: "A", zielTeamId: "B", art: "wunsch" } as PresseGeruecht;
     const mit = (g: PresseGeruecht) => {

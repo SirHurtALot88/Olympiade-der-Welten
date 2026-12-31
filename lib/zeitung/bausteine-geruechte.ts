@@ -7,46 +7,51 @@ import type { GeruechtKern, PresseGeruecht } from "@/lib/morale/presse-geruechte
 import { presseGeruechte } from "@/lib/morale/presse-geruechte";
 import { klub, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import type { Klub, Spieler } from "@/lib/zeitung/lage";
-import { satz, spieltagen, zahlwort } from "@/lib/zeitung/sprache";
+import { satz, spieltagen, streu, zahlwort } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
 
 type Teile = { P: Spieler; Z: Klub; B: Klub };
 
-/** Die wahre Tatsache zum Spieler. */
-function kernSatz(kern: GeruechtKern | undefined, { P, B }: Teile, w: <T>(liste: readonly T[]) => T): Text | null {
+/** Die wahre Tatsache zum Spieler. `dort`: der Klub steht schon im Satz davor und wird nicht wiederholt. */
+function kernSatz(kern: GeruechtKern | undefined, { P, B }: Teile, dort: boolean, w: <T>(liste: readonly T[]) => T): Text | null {
   if (!kern) return null;
+  const bei: Text = dort ? ["dort"] : B.bei;
+  const Bei: Text = dort ? ["Dort"] : B.Bei;
   if (kern.k === "punkte")
     return w([
-      satz`${B.Bei} gehört ${P.n} zu den drei besten Punktesammlern.`,
-      satz`Kaum jemand holt ${B.bei} mehr Punkte als ${P.n}.`,
-      satz`In der Punkteliste von ${B.dat} steht ${P.n} ganz vorne.`,
+      satz`${P.n} gehört ${bei} zu den drei besten Punktesammlern.`,
+      satz`${Bei} holen nur wenige mehr Punkte als ${P.n}.`,
+      satz`In der Punkteliste steht ${P.n} ${bei} ganz weit oben.`,
+      satz`Sportlich läuft es: ${bei} zählt ${P.n} zu den drei Punktbesten.`,
     ]);
   if (kern.k === "vertrag")
     return w([
-      satz`Der Vertrag von ${P.n} ${B.bei} läuft zum Saisonende aus.`,
-      satz`${B.Bei} ist für ${P.n} am Saisonende Schluss, wenn niemand verlängert.`,
-      satz`Am Saisonende endet für ${P.n} der Vertrag ${B.bei}.`,
+      satz`Der Vertrag, den ${P.n} ${bei} hat, läuft zum Saisonende aus.`,
+      satz`${Bei} ist für ${P.n} am Saisonende Schluss, wenn niemand verlängert.`,
+      satz`${P.n} hat ${bei} nur noch bis Saisonende unterschrieben.`,
+      satz`Verlängert ist noch nicht: ${P.n} steht ${bei} nur bis Saisonende unter Vertrag.`,
     ]);
-  const mal = kern.e === 0 ? "noch gar nicht" : kern.e === 1 ? "erst einmal" : `erst ${zahlwort(kern.e)}mal`;
+  const mal = kern.e === 0 ? "kein einziges Mal" : kern.e === 1 ? "nur ein Mal" : `nur ${zahlwort(kern.e)}mal`;
   return w([
-    satz`Nach ${spieltagen(kern.nach)} kam ${P.n} ${B.bei} ${mal} zum Einsatz.`,
-    satz`${B.Bei} stand ${P.n} in ${spieltagen(kern.nach)} ${mal} auf dem Feld.`,
-    satz`${P.n} durfte ${B.bei} ${mal} ran, und das nach ${spieltagen(kern.nach)}.`,
+    satz`${P.n} kam ${bei} in ${spieltagen(kern.nach)} ${mal} zum Einsatz.`,
+    satz`${Bei} stand ${P.n} in ${spieltagen(kern.nach)} ${mal} auf dem Feld.`,
+    satz`Viel Spielzeit gab es nicht: ${mal} war ${P.n} ${bei} in ${spieltagen(kern.nach)} im Einsatz.`,
   ]);
 }
 
-function saetze(g: PresseGeruecht, t: Teile, w: <T>(liste: readonly T[]) => T): { titel: Text; text: Text[] } {
+function saetze(g: PresseGeruecht, t: Teile, w: <T>(liste: readonly T[]) => T, wk: <T>(liste: readonly T[]) => T): { titel: Text; text: Text[] } {
   const { P, Z, B } = t;
-  const kern = kernSatz(g.kern, t, w);
+  // Nur beim Angebot nennt schon der erste Satz den Klub des Spielers.
+  const kern = kernSatz(g.kern, t, g.art === "angebot", wk);
   const mit = (a: Text) => (kern ? [a, kern] : [a]);
   if (g.art === "angebot")
     return {
       titel: w([satz`${Z.Nom} ${Z.v("bietet", "bieten")} für ${P.n}.`, satz`Angebot für ${P.n}: ${Z.Nom} ${Z.v("macht", "machen")} ernst.`, satz`${P.n} im Angebot: ${Z.Nom} ${Z.v("legt", "legen")} vor.`]),
       text: mit(
         w([
-          satz`${Z.Nom} ${Z.v("hat", "haben")} ${B.dat} ein Angebot für ${P.n} vorgelegt, sagt ein Beteiligter.`,
-          satz`${B.Bei} liegt ein Angebot für ${P.n} auf dem Tisch. Es kommt von ${Z.dat}, sagt jemand, der es gesehen hat.`,
-          satz`„Ja, da liegt etwas“, sagt man ${B.bei}. Gemeint ist ${P.n}, und geboten ${Z.v("hat", "haben")} ${Z.nom}.`,
+          satz`${Z.Nom} ${Z.v("hat", "haben")} für ${P.n} ein Angebot abgegeben, sagt ein Beteiligter. Eingegangen ist es ${B.bei}.`,
+          satz`Von ${Z.dat} liegt ${B.bei} ein Angebot für ${P.n} auf dem Tisch, sagt jemand, der es gesehen hat.`,
+          satz`Für ${P.n} ${Z.v("hat", "haben")} ${Z.nom} geboten, und ${B.bei} sagt man: „Ja, da liegt etwas.“`,
         ]),
       ),
     };
@@ -102,6 +107,8 @@ export function geruechtKandidaten(lage: Lage): Kandidat[] {
       const korrektur = g.korrigiert === lage.nr;
       /** Feste Fassung je Gerücht, damit zwei am selben Tag nie gleich klingen. */
       const w = <T,>(liste: readonly T[]) => liste[(g.spieltag + i) % liste.length]!;
+      /** Der Schlusssatz wählt für sich, sonst hingen immer dieselben zwei Sätze zusammen. */
+      const wk = <T,>(liste: readonly T[]) => liste[streu(`${lage.saison.saveId}:${g.id}`) % liste.length]!;
       return [
         {
           z: korrektur ? "K17k" : "K17",
@@ -112,7 +119,7 @@ export function geruechtKandidaten(lage: Lage): Kandidat[] {
           pflicht: true,
           klubs: [t.Z.id, t.B.id],
           spieler: [P.id],
-          baue: () => ({ ...(korrektur ? richtigstellung(g, t, lage.nr - g.spieltag, w) : saetze(g, t, w)), bild: P.bild }),
+          baue: () => ({ ...(korrektur ? richtigstellung(g, t, lage.nr - g.spieltag, w) : saetze(g, t, w, wk)), bild: P.bild }),
         },
       ];
     });
