@@ -32,6 +32,7 @@ import {
   tagesPpQuantile,
   impactImSpieltag,
   impactBisher,
+  zustandsSchildSichtbar,
   erwartungsSatz,
   erwartungsHinweis,
   spanneText,
@@ -224,6 +225,8 @@ type SpielerModell = {
   /** Hochrechnung auf das Spielende mit Erwartung: nur für Zustandswörter und `delta`, nie als Rating. */
   prognose: number;
   fertig: boolean;
+  /** Zustandswort unter dem Namen zeigen (nicht schon beim Anpfiff). */
+  schild: boolean;
   zustand: HudZustand;
   rang: number;
   verlauf: number[];
@@ -393,9 +396,9 @@ function ZfEinzelheit({ zeile, zf, x, teamName }: { zeile: ZfRangZeile; zf: HudZ
             <dt>{x.gebucht ? "PP" : "Impact"}</dt>
             <dd className="t">
               {de1(x.impact)}{" "}
-              <em className={x.zustand}>
-                {HUD_ZUSTAND_TEXT[x.zustand]}
-              </em>
+              {x.schild ? <em className={x.zustand}>
+                  {HUD_ZUSTAND_TEXT[x.zustand]}
+                </em> : null}
             </dd>
             <dt>Erwartung</dt>
             <dd className="t">{nebel && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)}</dd>
@@ -1140,6 +1143,7 @@ export default function ArenaHudErlebnis({
         // Live: Abstand des Kurses zur Erwartung; am Ende Impact minus Erwartung.
         delta: prognose - erw.pp,
         fertig: !!stand.done,
+        schild: false,
         zustand: "norm" as HudZustand,
         rang: 0,
         verlauf: [0, ...hist.map((h) => h[1])],
@@ -1179,7 +1183,10 @@ export default function ArenaHudErlebnis({
       // MAUERSTURM: wer noch nicht an der Mauer war und nichts getroffen hat, wartet -- über ihn gibt es noch keine Aussage.
       const mw = (x as SpielerModell & { _s: HudMotorStand["spieler"][number] })._s.live?.mauer;
       if (mw && !stand.done && !mw.geklettert && mw.treffer === 0) x.zustand = "wartet";
-      if ((x as SpielerModell & { _s: { verletzt?: boolean } })._s.verletzt) x.zustand = "angeschlagen";
+      const roh = (x as SpielerModell & { _s: HudMotorStand["spieler"][number] })._s;
+      if (roh.verletzt) x.zustand = "angeschlagen";
+      // „Etwas getan“ = eigener Zuwachs über dem festen Sockel. Nicht im TDM: dort bekommt jeder schon fürs Stehenbleiben Anteil.
+      x.schild = zustandsSchildSichtbar({ zustand: x.zustand, fortschritt: eigen, hatGetan: roh.art === "summe" && roh.wert - (roh.basis ?? 0) > 0 });
     }
     const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
     // Zeile unter dem Namen: was der Spieler gerade tut, im Mass der Disziplin.
@@ -1822,7 +1829,7 @@ export default function ArenaHudErlebnis({
           {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
-            <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>
+            {x.schild ? <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span> : null}
             {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>
         </span>
@@ -1963,7 +1970,7 @@ export default function ArenaHudErlebnis({
     : null;
 
   const leistungBlatt = (
-    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? zustandTexte[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.schild && x.zustand !== "norm" ? zustandTexte[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
   );
 
   const spielendeOffen = stand.done && !tafelnAus;

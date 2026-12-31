@@ -609,6 +609,18 @@ export function impactBisher(input: { pp: number; fortschritt: number }): number
   return Math.max(0, input.pp) * Math.min(1, p / HUD_IMPACT_ANLAUF);
 }
 
+/** Vor diesem Spielanteil sagt ein Zustandsschild nichts aus, außer der Spieler hat schon selbst etwas getan. */
+export const HUD_SCHILD_AB = 0.1;
+
+/**
+ * DARF DAS ZUSTANDSSCHILD SCHON STEHEN? (31.12.): beim Anpfiff stand unter jeder 0,0 „Wie erwartet“. Erst wenn der Spieler etwas getan hat
+ * oder ein Zehntel des Spiels vorbei ist. „wartet“ und „angeschlagen“ sind Tatsachen und stehen immer.
+ */
+export function zustandsSchildSichtbar(input: { zustand: HudZustand; fortschritt: number; hatGetan: boolean }): boolean {
+  if (input.zustand === "wartet" || input.zustand === "angeschlagen") return true;
+  return input.fortschritt >= HUD_SCHILD_AB || (input.hatGetan && input.fortschritt > 0);
+}
+
 /** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
 export function erwartungsSatz(impact: number, erwartung: number): string {
   return `Impact ${de1(impact)} (${vorzeichen1(impact - erwartung)})`;
