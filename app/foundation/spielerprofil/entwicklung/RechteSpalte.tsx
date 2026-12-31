@@ -8,7 +8,8 @@ import { alterZukunftFuer, lernBand, wissenHerkunft } from "@/lib/alter/alter-wi
 import { lebenslaufFuerSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { baueBereichsPotenzial } from "@/lib/foundation/spielerprofil-potenzial-modell";
-import { alterFaktor } from "@/lib/training/wachstums-formel";
+import { alterFaktor, nachwuchsSchub } from "@/lib/training/wachstums-formel";
+import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { PotenzialTendenz } from "../PotenzialTendenz";
 import { potenzialUnsicherFuer } from "@/lib/resolve/potenzial-unsicher";
 import { spanneText } from "../stufen-anzeige";
@@ -142,16 +143,24 @@ export function AlterTafel({ modell, ew, data }: { modell: SpielerprofilModell; 
   const volkSatz = gameState ? volkWerteFuer(gameState, data.playerId).satz : null;
   const klein = [wort, abbauText, volkSatz].filter(Boolean).join(" · ");
 
+  // Die Säulen rechnen wie die Rechnung darunter, also mit Nachwuchs-Schub. In die Zukunft zählt die Talentart nicht (sie bleibt verborgen), nur die normale.
+  const mitSchub = gameState != null && nachwuchsSchubFuer(gameState, null) === "neu";
+  const schub = (a: number, talent: string) => (mitSchub ? nachwuchsSchub(a, talent) : 1);
   const saeule = (a: number) => {
     const vergangen = a <= alter;
     if (!ew.formel) return { mitte: 0.6, unten: null as number | null, oben: null as number | null };
-    if (ew.eigen && vergangen) return { mitte: alterFaktor(a, lauf.verlauf, "normal"), unten: null, oben: null };
+    if (ew.eigen && vergangen) return { mitte: alterFaktor(a, lauf.verlauf, "normal") * schub(a, lauf.entwicklung), unten: null, oben: null };
     if (ew.eigen && zukunft) {
       const b = lernBand(zukunft.verlauf, a, zukunft.wissen.klarheit);
-      return b;
+      const s = schub(a, "normal");
+      return { mitte: b.mitte * s, unten: b.unten != null ? b.unten * s : null, oben: b.oben != null ? b.oben * s : null };
     }
-    if (!ew.eigen && !vergangen) return lernBand("regel", a, 0);
-    return { mitte: alterFaktor(a, "regel", "normal"), unten: null, oben: null };
+    if (!ew.eigen && !vergangen) {
+      const b = lernBand("regel", a, 0);
+      const s = schub(a, "normal");
+      return { mitte: b.mitte * s, unten: b.unten != null ? b.unten * s : null, oben: b.oben != null ? b.oben * s : null };
+    }
+    return { mitte: alterFaktor(a, "regel", "normal") * schub(a, "normal"), unten: null, oben: null };
   };
   const werte = ALTER_REIHE.map(saeule);
   const max = Math.max(...werte.map((w) => w.oben ?? w.mitte), 0.1);

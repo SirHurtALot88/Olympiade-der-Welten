@@ -349,7 +349,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} modell={modell} />}>
               {(p) => (
                 <em {...p} tabIndex={0} className="sps-bis" data-testid="spielerprofil-potenzial-bis">
-                  {potenzialKurzwort(sp.luft, bisText(sp), prognoseRest)}
+                  {potenzialKurzwort(sp.potenzialBis != null && sp.staerke != null ? Math.max(sp.luft ?? 0, sp.potenzialBis - sp.staerke) : sp.luft, bisText(sp), prognoseRest)}
                 </em>
               )}
             </HoverKarte>
