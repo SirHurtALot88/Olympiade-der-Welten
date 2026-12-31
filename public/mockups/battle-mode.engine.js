@@ -77387,9 +77387,9 @@ function hypot(...werte) {
     heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1,sniper:2,mg:3,kriegshammer:3,armbrust:3,
     schwert_hieb:3,dolch_stich:2,axt_hieb:3,sense_hieb:3,speer_stich:2,klauen_riss:3,keule_schlag:3,schild_stoss:3,
     faust_schlag:3,instrument_schlag:3,stab_schlag:3,
-    zauber_feuer:2,zauber_ein_feuer:2,zauber_eis:2,zauber_ein_eis:2,zauber_blitz:2,zauber_ein_blitz:2,zauber_gift:2,zauber_ein_gift:2,zauber_licht:2,zauber_ein_licht:2,zauber_schatten:2,zauber_ein_schatten:2};
-  // Chris 31.12.: jedes Element klingt anders. "arkan" (und alles Unbekannte) bleibt beim allgemeinen Zauber. Natur = gift.
-  const TK_ELEMENTE=["feuer","eis","blitz","gift","licht","schatten"];
+    zauber_feuer:2,zauber_ein_feuer:2,zauber_eis:2,zauber_ein_eis:2,zauber_blitz:2,zauber_ein_blitz:2,zauber_gift:2,zauber_ein_gift:2,zauber_licht:2,zauber_ein_licht:2,zauber_schatten:2,zauber_ein_schatten:2,zauber_natur:2,zauber_ein_natur:2};
+  // Chris 31.12.: jedes Element klingt anders. "arkan" (und alles Unbekannte) bleibt beim allgemeinen Zauber. "natur" kommt mit den Natur-Geschossen.
+  const TK_ELEMENTE=["feuer","eis","blitz","gift","licht","schatten","natur"];
   const tkElementSatz=(satz,el)=>(satz==="zauber"||satz==="zauber_ein")&&TK_ELEMENTE.includes(el)?satz+"_"+el:satz;
   // Ruestungsstufe 0 keine (Stoff, Haut), 1 leicht (Leder, Fell), 2 mittel (Kette, Schuppen, Chitin), 3 schwer (Platte, Stein, Metall).
   const TK_RUESTUNG=["haut","leder","kette","platte"];

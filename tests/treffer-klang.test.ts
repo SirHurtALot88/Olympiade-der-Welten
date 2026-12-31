@@ -45,7 +45,7 @@ describe("Treffer-Klang", () => {
   });
 
   it("jedes Element zaubert anders, arkan bleibt der allgemeine Zauber, Klingen bleiben Klingen", () => {
-    for (const el of kampfrollen.elemente) {
+    for (const el of new Set<string>([...kampfrollen.elemente, "natur"])) {
       const s = [...saetze(rein.tkAngriffTeile("zauber", true, el)), ...saetze(rein.tkEinschlagTeile("zauber", 0, true, el))];
       expect(s).toContain(el === "arkan" ? "zauber" : `zauber_${el}`);
       for (const x of s) expect(rein.TK_SATZ[x], x).toBeGreaterThan(0);
