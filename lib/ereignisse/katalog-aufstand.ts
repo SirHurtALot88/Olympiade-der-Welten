@@ -96,7 +96,7 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     text: [zitat, ...dahinter],
     kacheln: [
       { label: "Stellung", wert: fall.warum },
-      ...(freunde.length ? [{ label: "An ihm hängen", wert: freunde.map((f) => f.name).join(", ") }] : []),
+      ...(freunde.length ? [{ label: `An ${p.ihm} hängen`, wert: freunde.map((f) => f.name).join(", ") }] : []),
     ],
     optionen,
     standardOptionId: rebell ? "aussitzen" : "warten",

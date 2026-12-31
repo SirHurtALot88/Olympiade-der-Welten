@@ -112724,7 +112724,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // unterscheidet. Zusaetzlich mit dunklem Rand, weil er ueber einer Figur steht und
       // nicht ueber leerem Boden.
       ctx.font=f.ansage?"800 22px 'RaniraSeason',Georgia,'Times New Roman',serif"
-        :(f.gross?"800 "+f.gross+"px":f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+        :(typeof f.gross==="number"?"800 "+f.gross+"px":f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
       const halbBreite=ctx.measureText(f.txt).width/2+FLOAT_SICHERHEIT;
       // Gegen die BEREITS VERSETZTEN Positionen pruefen, nicht gegen die rohen Spawn-
       // Punkte: ein einzelner fester Schritt nach dem rohen Abstand haette einen Schweber
@@ -112767,7 +112767,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
-      if(f.gross){ ctx.lineWidth=5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round"; ctx.strokeText(f.txt,fx,fy); }
+      if(typeof f.gross==="number"){ ctx.lineWidth=5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round"; ctx.strokeText(f.txt,fx,fy); }
       if(f.status){   // P8d: Statustexte klein und mit dunklem Rand, damit sie neben Schadenszahlen lesbar bleiben
         ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
         ctx.strokeText(f.txt,fx,fy);
@@ -127210,11 +127210,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
-    I.rand=I.k==="status"||I.stat||f.randHell===true||!!f.gross; if(f.gross)I.p=0;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
+    I.rand=I.k==="status"||I.stat||f.randHell===true||!!f.gross; if(typeof f.gross==="number")I.p=0;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
-    if(f.gross)return "800 "+f.gross+"px";   // 82-13: Schadenszahl nach Schadenshoehe
+    if(typeof f.gross==="number")return "800 "+f.gross+"px";   // 82-13: Schadenszahl nach Schadenshoehe
     if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
     if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");
