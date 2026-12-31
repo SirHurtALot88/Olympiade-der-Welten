@@ -1583,6 +1583,13 @@
       "inhalt": "Kommentar-Abspieler (Gorrak/Vex): Ereignis-Tabelle KOM_EV, Warteschlange mit Vorrang, Satzwahl ohne Wiederholung, Wiedergabe ueber bkPegel; Zeitfahren-Beobachter kommentarZeitfahrenBeobachten (nur Anzeige und Ton)"
     },
     {
+      "datei": "70-05-kommentar-stimme.js",
+      "anker": "  // ==================== LIVE-STIMMEN: Schnittstelle zum Stimmen-Dienst",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Live-Stimmen (Fish ueber den Server): stimmeHolen, stimmeVorausladen, stimmeAbbrechen, stimmeErlaubt (nur Ton)"
+    },
+    {
       "datei": "71-01-ui-hud-system.js",
       "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-syst",
       "davor": 1,

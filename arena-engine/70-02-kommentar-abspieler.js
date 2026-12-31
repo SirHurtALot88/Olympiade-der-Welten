@@ -416,6 +416,7 @@
   function kommentarStopp(){
     try{
       komAbbrechen(); komQueue=[]; komTaktStoppen(); komPausiert=false;
+      stimmeAbbrechen(); // offene Live-Stimmen (70-05)
     }catch(e){}
   }
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
