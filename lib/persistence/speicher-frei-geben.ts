@@ -17,7 +17,7 @@ import { runInNewContext } from "node:vm";
 const MB = 1024 * 1024;
 const MIN_ABSTAND_MS = 30_000;
 
-type Gc = (optionen?: { type: "major"; execution: "sync"; flavor: "last-resort" }) => void;
+type Gc = (optionen?: { type: "major"; execution: "sync"; flavor: "last-resort" } | { type: "major"; execution: "async" }) => unknown;
 
 let aufraeumen: Gc | null | undefined;
 let zuletzt = 0;
@@ -54,6 +54,22 @@ export function freierSpeicherMb(noetigMb: number, jetzt = Date.now()): number {
   const nachher = frei();
   console.info(`[speicher] aufgeräumt in ${Date.now() - beginn} ms: ${vorher} → ${nachher} MB frei`);
   return nachher;
+}
+
+const MIN_ABSTAND_NEBENBEI_MS = 5_000;
+let nebenbeiZuletzt = 0;
+
+/**
+ * Nebenbei einen gewöhnlichen Aufräumlauf anstoßen, ohne den Server anzuhalten (31.12.): seit der Spielstand nicht mehr bei jedem
+ * Laden neu gepackt wird, entsteht weniger Abfall, und V8 sammelt die alten Stände nach Änderungen erst viel später ein (gemessen
+ * bis 0,5 GB mehr). Gibt dem System nichts zurück, lässt den belegten Platz aber nicht weiter wachsen.
+ */
+export function raeumeNebenbeiAuf(jetzt = Date.now()): void {
+  if (jetzt - nebenbeiZuletzt < MIN_ABSTAND_NEBENBEI_MS || process.env.OLY_SPEICHER_AUFRAEUMEN?.trim() === "aus") return;
+  const gc = holeAufraeumen();
+  if (!gc) return;
+  nebenbeiZuletzt = jetzt;
+  void gc({ type: "major", execution: "async" });
 }
 
 /** Nur für Tests: die 30-Sekunden-Sperre zurücksetzen. */
