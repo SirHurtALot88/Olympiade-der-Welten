@@ -212,7 +212,7 @@
   function kernRegieKameraFuer(basis){
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
-    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }   // Einlauf (82-13): Totale
+    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return tdmEinlaufKamera(basis); }   // Einlauf (82-13): Tore, dann Totale
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
     if(!regieZ||regieR!==R||regieIdx!==R.idx){

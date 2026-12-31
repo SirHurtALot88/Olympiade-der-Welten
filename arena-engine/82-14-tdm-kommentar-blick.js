@@ -6,7 +6,7 @@
   // Wer gefallen ist, wird nicht angeschaut (er geht zum Tor, das Bild spraenge dorthin): die Regie nennt bei Ausschaltungen den Taeter.
   const TDM_BLICK=Object.freeze({
     vorlauf:1.5,   // so lange vor dem Satz beginnt der Schwenk
-    halt:2.6,      // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
+    halt:5,        // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
     abstand:6,     // Sekunden zwischen zwei Schwenks
     sperreVor:1.0, sperreNach:2.0,   // um ein entscheidendes Ereignis herum gehoert das Bild der Regie
     startFrei:2.0, spaet:1.0,   // ein Schwenk beginnt nur, wenn so lange nichts Entscheidendes ansteht; nachholen hoechstens so lange nach Satzbeginn
@@ -36,16 +36,29 @@
     }
     return {aktiv,zuletzt,letzteId:aktiv?aktiv.id:z.letzteId,uhr,R:z.R};
   }
+  // Namensschild (das gelbe der Duellsicht) an der besprochenen Figur: solange ihr Satz laeuft oder die Kamera fuer ihn auf ihr steht.
+  function tdmKommentarSchild(u){
+    if(!tdmBlickSaetze.length||u.down)return false;
+    const a=tdmBlickZ.aktiv; if(a&&a.figur===u.n)return true;
+    const uhr=t*zeitFaktor();
+    return tdmBlickSaetze.some(x=>x.figur===u.n&&uhr>=x.t&&uhr<=x.t+x.dauer);
+  }
+  // Steht die Figur im laufenden Bild schon etwa im mittleren Drittel?
+  function tdmBlickMittig(u){
+    const kr=kernAktuell; if(!kr)return false;
+    const p=kernKoerper(kr,u.x,u.y);
+    return p[0]>=W/3&&p[0]<=W*2/3&&p[1]>=H*0.25&&p[1]<=H*0.8;
+  }
   // Aus kernRegieKameraFuer() (82-04): die Kamera auf die besprochene Figur, oder null (dann entscheidet die Regie).
   function tdmKommentarBlickKamera(basis,uhr,dtU){
     if(tdmBlickZ.R!==tdmReplay||(tdmBlickZ.uhr!=null&&uhr<tdmBlickZ.uhr-0.01))tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:tdmReplay};
     const idx=(n)=>U.findIndex(u=>u.n===n);
     const vorher=tdmBlickZ.aktiv;
-    // Wen das laufende Duell ohnehin zeigt, dorthin wird nicht geschwenkt.
+    // Zeigt das laufende Duell die Figur schon mittig, wird nicht geschwenkt (das Schild traegt sie trotzdem).
     const d=tdmDuellJetzt&&tdmDuellJetzt.seg, imDuell=(i)=>!!d&&!vorher&&(i===d.a||i===d.z);
-    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||imDuell(i); });
+    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||(imDuell(i)&&tdmBlickMittig(u)); });
     const a=tdmBlickZ.aktiv; if(!a)return null;
-    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=b.innen||0;
+    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=1;   // weniger Randabstand als die Regie: die Figur soll in die Bildmitte
     const gx=Math.max(ni,Math.min(b.breite-ni,u.x*mx)), gy=Math.max(ni,Math.min(b.tiefe-ni,u.y*my));
     const neu=!vorher||vorher.id!==a.id||!regieKam||regieKam.blick!==a.id;
     if(neu){

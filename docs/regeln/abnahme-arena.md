@@ -438,5 +438,5 @@ Chris, 30.12., wörtlich: „wenn das schwächer team immer einzeln gekillt wird
 
 ## TDM: Einlauf und Kamera zum Kommentar (Chris, 31.12.)
 Die Figuren laufen sichtbar durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden, kein langes Intro; redet der Kommentar über eine Figur, sieht man sie.
-Nur Anzeige: Einlauf `arena-engine/82-13` (6 s, überspringbar, nicht in der Schnellsimulation und nicht ab Tempo 2×, Rückweg `tdmeinlauf=alt`), Kamera `arena-engine/82-14`
-(`tdmKommentarBlick({id,figur,t,dauer})`, Schwenk 1,5 s vor dem Satz, höchstens alle 6 s; Ausschaltung, Verletzung, Karte und Falle haben Vorrang).
+Nur Anzeige: Einlauf `arena-engine/82-13` (8 s mit „Kampf!“, nah an beiden Toren, dann Totale; überspringbar, nicht in der Schnellsimulation und nicht ab Tempo 2×, Rückweg `tdmeinlauf=alt`), Kamera `arena-engine/82-14`
+(`tdmKommentarBlick({id,figur,t,dauer})`, gelbes Namensschild für die Dauer des Satzes, Schwenk 1,5 s vor dem Satz, höchstens alle 6 s; Ausschaltung, Verletzung, Karte und Falle haben Vorrang).

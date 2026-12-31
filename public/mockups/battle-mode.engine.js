@@ -112342,7 +112342,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }
       // <hash-aus>
-      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel&&!tdmEinlaufLauf)tdmBalken.push({u,x,y});
       // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
@@ -112370,8 +112370,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
       const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
-      const nameTxt=imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
-      const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
+      // Einlauf (82-13): keine Kuerzel, nur kurz der Star. Kommentar (82-14): die besprochene Figur traegt das gelbe Schild.
+      const schild=disc==="tdm"&&kr?(tdmEinlaufLauf?tdmEinlaufName(u):tdmKommentarSchild(u)?u.n:""):"";
+      const nameTxt=schild?schild:tdmEinlaufLauf||imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
+      const nameHalb=schrift(nameTxt,nameDy,schild?TDM_DUELL_GOLD:imDuell||c,schild?20:imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
       // wirklich tut, was der Tooltip in der Aufstellung versprochen hat.
@@ -112387,7 +112389,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
       const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
-      const statusTxt=imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
+      const statusTxt=tdmEinlaufLauf||imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
       const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
@@ -112671,6 +112673,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
     if(kr)kernRegieOben();
+    if(tdmEinlaufLauf&&disc==="tdm")tdmEinlaufOben();   // Einlauf (82-13): Teamname gross
     // </hash-aus>
   }
 
@@ -125787,7 +125790,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kernRegieKameraFuer(basis){
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
-    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }   // Einlauf (82-13): Totale
+    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return tdmEinlaufKamera(basis); }   // Einlauf (82-13): Tore, dann Totale
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
     if(!regieZ||regieR!==R||regieIdx!==R.idx){
@@ -126426,14 +126429,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // <hash-aus> TDM-EINLAUF (31.12., Chris: "die Figuren laufen durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden"): reine Anzeige; kein rr(),
   // kein Feld an Kaempfer- oder Protokollobjekten, laeuft nur im Browser vor dem ersten Takt. Rueckweg: localStorage "tdmeinlauf"="alt" (oder ?tdmeinlauf=alt).
   // ==================== TDM: EINLAUF DURCH DIE TORE ====================
-  // Ablauf: beide Teams treten gleichzeitig nacheinander aus ihrem Tor, jede Figur geht auf ihren Aufstellungsplatz (`tdmReplay.aufbau`, von dort beginnt das
-  // Abspielen ohnehin): nach dem Einlauf steht jede Figur auf den Punkt dort, es gibt keinen Sprung. Uhr ist die Wanduhr (die Spieluhr `t` steht bei 0).
-  // Die Reihenfolge je Tor wird so gewaehlt, dass sich die Figuren einer Seite nie naeher als noetig kommen; Barrikaden, Saeulen, Kessel und Pappwaende werden umgangen.
+  // Ablauf (rund 7,4 s, danach 0,6 s "Kampf!"): die Kamera steht dicht am Heimtor, die Heimfiguren treten nacheinander heraus; sie schwenkt zum Gasttor, dort
+  // beginnt der Einlauf der Gaeste entsprechend spaeter; am Schluss die Totale mit der Aufstellung. Jede Figur geht auf ihren Aufstellungsplatz (`tdmReplay.aufbau`,
+  // von dort beginnt das Abspielen ohnehin): nach dem Einlauf steht jede auf den Punkt dort, es gibt keinen Sprung. Uhr ist die Wanduhr (`t` steht bei 0).
+  // Waehrenddessen keine Lebensbalken und Kuerzel; gross der Teamname, beim Star jedes Teams (hoechste Eignung) kurz der Name.
+  // Die Figuren treten abwechselnd auf zwei Bahnen aus dem Tor; die Reihenfolge wird so gewaehlt, dass sie sich im Bild moeglichst nicht ueberdecken.
   // In Schnellsimulation, bei Tempo 2x/4x und beim "Sofort starten" gibt es ihn nicht; ein Klick auf #play waehrend des Einlaufs beendet ihn und startet den Kampf.
   const TDM_EINLAUF=Object.freeze({
-    dauerMs:6000, erster:0.25, staffel:0.5, ankunft:5.4,   // Sekunden: erster Schritt, Abstand zwischen zwei am selben Tor, spaetestens stehen alle
-    tore:Object.freeze([Object.freeze([0.9,9]),Object.freeze([27.8,9])]),   // Bodenmeter: vor dem Heimtor (hintere linke Mauer), hinter den Fahnenpfosten des Gasttors
-    abstand:1.0, rund:0.8,   // Meter: gewuenschter Mindestabstand zweier Figuren; Halbmesser um ein Hindernis
+    dauerMs:7400, kampfMs:600,
+    erster:Object.freeze([0.15,3.2]), ankunft:Object.freeze([5.2,7.0]), staffel:0.5,   // Sekunden je Seite (Heim, Gast): erster Schritt, spaetestens stehen alle; Abstand zwischen zwei am selben Tor
+    tore:Object.freeze([Object.freeze([0.9,9]),Object.freeze([27.8,9])]), bahn:0.9,   // Bodenmeter: vor dem Heimtor (hintere linke Mauer), hinter den Fahnenpfosten des Gasttors; halber Abstand der zwei Bahnen
+    boden:1.3, bildX:1.1, bildY:1.7, rund:0.8,   // gewuenschter Mindestabstand am Boden (Meter) und im Bild (Kachelbreiten); Halbmesser um ein Hindernis
+    kamera:Object.freeze({zoom:2.4, mitte:Object.freeze([Object.freeze([3.6,9]),Object.freeze([24.4,9])]), schwenkAb:2.9, schwenkBis:3.5, totaleAb:6.4}),
+    sternSek:1.8,
   });
   let tdmEinlaufLauf=null;    // {start, plan, R, letzte} waehrend des Einlaufs
   let tdmEinlaufDurch=false;  // dieses Spiel hat seinen Einlauf gehabt (reset() stellt zurueck)
@@ -126483,46 +126491,82 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return weg[weg.length-1];
   }
-  // Fahrplan EINER Seite fuer eine Reihenfolge: gemeinsames Gehtempo, so dass alle bis `ankunft` stehen.
-  function tdmEinlaufFahrplan(folge,wege){
-    const E=TDM_EINLAUF, starts=folge.map((_,k)=>E.erster+k*E.staffel);
+  // Fahrplan EINER Seite fuer eine Reihenfolge: abwechselnd auf zwei Bahnen aus dem Tor, gemeinsames Gehtempo, so dass alle bis `ankunft` stehen.
+  function tdmEinlaufFahrplan(folge,wege,seite){
+    const E=TDM_EINLAUF, starts=folge.map((_,k)=>E.erster[seite]+k*E.staffel), w=folge.map((i,k)=>wege[i][k%2]);
     let v=1;
-    folge.forEach((i,k)=>{ v=Math.max(v,tdmEinlaufLaenge(wege[i])/Math.max(0.5,E.ankunft-starts[k])); });
-    return folge.map((i,k)=>({i,weg:wege[i],start:starts[k],v,an:starts[k]+tdmEinlaufLaenge(wege[i])/v}));
+    w.forEach((weg,k)=>{ v=Math.max(v,tdmEinlaufLaenge(weg)/Math.max(0.5,E.ankunft[seite]-starts[k])); });
+    return folge.map((i,k)=>({i,weg:w[k],start:starts[k],v,an:starts[k]+tdmEinlaufLaenge(w[k])/v}));
   }
-  function tdmEinlaufEngste(fp){
+  // Kleinster Abstand zweier Figuren einer Seite, als Anteil des Gewuenschten (1 = passt): am Boden und, mit Ansicht, im Bild (dort sind Figuren hoeher als breit).
+  function tdmEinlaufEngste(fp,ans){
+    const E=TDM_EINLAUF, ende=Math.max(...fp.map(f=>f.an));
     let min=Infinity;
-    for(let tt=0;tt<=TDM_EINLAUF.ankunft+0.01;tt+=0.1){
+    for(let tt=0;tt<=ende+0.01;tt+=0.1){
       const orte=fp.map(f=>tt<f.start?null:tdmEinlaufOrt(f.weg,(tt-f.start)*f.v));
-      for(let a=0;a<orte.length;a++)for(let b=a+1;b<orte.length;b++)if(orte[a]&&orte[b]){ const d=Math.hypot(orte[a][0]-orte[b][0],orte[a][1]-orte[b][1]); if(d<min)min=d; }
+      for(let a=0;a<orte.length;a++)for(let b=a+1;b<orte.length;b++)if(orte[a]&&orte[b]){
+        const dx=orte[a][0]-orte[b][0], dy=orte[a][1]-orte[b][1];
+        let d=Math.hypot(dx,dy)/E.boden;
+        if(ans)d=Math.min(d,Math.hypot((ans.a*dx+ans.c*dy)/E.bildX,(ans.b*dx+ans.d*dy)/E.bildY));
+        if(d<min)min=d;
+      }
     }
     return min;
   }
-  // Beste Reihenfolge: zuerst die mit den weitesten Wegen, bis zu acht Figuren werden alle Reihenfolgen geprueft, bis eine den Mindestabstand haelt.
-  function tdmEinlaufFolge(ids,wege){
-    const weit=ids.slice().sort((a,b)=>tdmEinlaufLaenge(wege[b])-tdmEinlaufLaenge(wege[a])||a-b);
-    let best=tdmEinlaufFahrplan(weit,wege), wert=tdmEinlaufEngste(best);
-    if(wert>=TDM_EINLAUF.abstand||weit.length>8)return {fp:best,engste:wert};
+  // Beste Reihenfolge: zuerst die mit den weitesten Wegen; bis zu sieben Figuren werden alle Reihenfolgen geprueft, bis eine die Abstaende haelt.
+  function tdmEinlaufFolge(ids,wege,seite,ans){
+    const lang=(i)=>tdmEinlaufLaenge(wege[i][0]), weit=ids.slice().sort((a,b)=>lang(b)-lang(a)||a-b);
+    let best=tdmEinlaufFahrplan(weit,wege,seite), wert=tdmEinlaufEngste(best,ans);
+    if(wert>=1||weit.length>7)return {fp:best,engste:wert};
     const folge=[], frei=weit.slice();
     const suche=()=>{
-      if(wert>=TDM_EINLAUF.abstand)return;
-      if(!frei.length){ const fp=tdmEinlaufFahrplan(folge,wege), w=tdmEinlaufEngste(fp); if(w>wert){ wert=w; best=fp; } return; }
+      if(wert>=1)return;
+      if(!frei.length){ const fp=tdmEinlaufFahrplan(folge,wege,seite), w=tdmEinlaufEngste(fp,ans); if(w>wert){ wert=w; best=fp; } return; }
       for(let k=0;k<frei.length;k++){ const i=frei.splice(k,1)[0]; folge.push(i); suche(); folge.pop(); frei.splice(k,0,i); }
     };
     suche();
     return {fp:best,engste:wert};
   }
   function tdmEinlaufPlanen(ziele,seiten){
-    const mx=28/W, my=18/H, hind=tdmEinlaufHindernisse();
+    const mx=28/W, my=18/H, hind=tdmEinlaufHindernisse(), kr=kernKameraSpeicher&&kernKameraSpeicher.kr, ans=kr?kr.ans:null;
     const plan=new Array(ziele.length), engste=[];
     for(const s of [0,1]){
-      const ids=ziele.map((_,i)=>i).filter(i=>seiten[i]===s), wege=[];
-      for(const i of ids)wege[i]=tdmEinlaufWeg(TDM_EINLAUF.tore[s].slice(),[ziele[i].x*mx,ziele[i].y*my],hind);
-      const r=tdmEinlaufFolge(ids,wege);
+      const ids=ziele.map((_,i)=>i).filter(i=>seiten[i]===s), wege=[], tor=TDM_EINLAUF.tore[s];
+      for(const i of ids)wege[i]=[-1,1].map(b=>tdmEinlaufWeg([tor[0],tor[1]+b*TDM_EINLAUF.bahn],[ziele[i].x*mx,ziele[i].y*my],hind));
+      const r=tdmEinlaufFolge(ids,wege,s,ans);
       for(const f of r.fp)plan[f.i]=f;
       engste.push(r.engste);
     }
     return {plan,engste};
+  }
+  // Star je Seite: hoechste Eignung (Index in U).
+  function tdmEinlaufSterne(kaempfer){
+    return [0,1].map(s=>kaempfer.reduce((best,k,i)=>k.side===s&&(best<0||k.eig>kaempfer[best].eig)?i:best,-1));
+  }
+  // Namensschild waehrend des Einlaufs: nur der Star, kurz nachdem er aus dem Tor kommt.
+  function tdmEinlaufName(u){
+    const L=tdmEinlaufLauf; if(!L)return "";
+    const i=U.indexOf(u), f=L.plan[i];
+    return f&&L.sterne.includes(i)&&L.sek>=f.start&&L.sek<f.start+TDM_EINLAUF.sternSek?u.n:"";
+  }
+  // Kamera (aus kernRegieKameraFuer, 82-04): dicht am Heimtor, Schwenk zum Gasttor, am Ende die Totale.
+  function tdmEinlaufKamera(basis){
+    const L=tdmEinlaufLauf, K=TDM_EINLAUF.kamera;
+    if(!L||L.sek>=K.totaleAb)return basis;
+    const q=kzwGlatt((L.sek-K.schwenkAb)/(K.schwenkBis-K.schwenkAb)), a=K.mitte[0], b=K.mitte[1];
+    const zoom=K.zoom-0.6*Math.sin(Math.PI*q);
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,W/2,H*0.56,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
+  // Ueber dem Bild: gross der Name des Teams, das gerade einlaeuft.
+  function tdmEinlaufOben(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    const K=TDM_EINLAUF.kamera; if(L.sek>=K.totaleAb)return;
+    const s=L.sek<(K.schwenkAb+K.schwenkBis)/2?0:1, name=VEREIN[s]&&VEREIN[s].name; if(!name)return;
+    ctx.save(); ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+    ctx.font="400 46px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.lineWidth=10; ctx.strokeStyle="rgba(6,8,12,.92)";
+    ctx.strokeText(name,W-24,H-92); ctx.fillStyle=kampfSeitenFarbe(s); ctx.fillText(name,W-24,H-92);   // unten rechts (dort steht niemand), ueber der Bedienleiste
+    ctx.restore();
   }
   // Setzt alle Figuren auf den Stand nach `sek` Sekunden (nur Bild: x, y, vx, vy, Schrittphase).
   function tdmEinlaufStellen(L,sek){
@@ -126533,7 +126577,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const p=tdmEinlaufOrt(f.weg,s), q=geht?tdmEinlaufOrt(f.weg,Math.min(lang,s+0.3)):p;
       u.x=p[0]*px; u.y=p[1]*py;
       let vx=(q[0]-p[0])*px, vy=(q[1]-p[1])*py;
-      if(geht&&Math.hypot(vx,vy)>0.5){ const d=Math.hypot(vx,vy); u.vx=vx/d*60; u.vy=vy/d*60; L.blick[i]=[u.vx,u.vy]; }
+      if(geht&&Math.hypot(vx,vy)>0.5){ const d=Math.hypot(vx,vy); u.vx=vx/d*60; u.vy=vy/d*60; }
       else if(sek<f.start){ u.vx=(u.side===0?1:-1)*60; u.vy=0; }
       else { u.vx=(u.side===0?1:-1)*2; u.vy=0; }
       u.vizAniPhase=geht?s/1.2+(i*0.37)%1:0;
@@ -126547,7 +126591,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function tdmEinlaufStarten(){
     if(!tdmEinlaufMoeglich())return false;
     const R=tdmReplay, p=tdmEinlaufPlanen(R.aufbau,U.map(u=>u.side));
-    tdmEinlaufLauf={start:wandMs(), sek:0, plan:p.plan, engste:p.engste, R, blick:[],
+    tdmEinlaufLauf={start:wandMs(), sek:0, plan:p.plan, engste:p.engste, R, sterne:tdmEinlaufSterne(R.g.kaempfer),
       vorher:U.map(u=>({vx:u.vx,vy:u.vy,ani:u.vizAniPhase}))};
     tdmEinlaufStellen(tdmEinlaufLauf,0);
     const b=document.getElementById("play"); if(b)b.textContent="Überspringen";
@@ -126567,14 +126611,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(L.R!==tdmReplay||disc!=="tdm"){ tdmEinlaufLauf=null; return; }
     if(speed>=2){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }
     L.sek=(wandMs()-L.start)/1000;
-    if(L.sek*1000>=TDM_EINLAUF.dauerMs){ tdmEinlaufBeenden(); anpfiffCountdownStarten({dauer:900,stufen:[{ab:0,txt:"Kampf!"}],ton:["broadcast","gong"]}); return; }
+    if(L.sek*1000>=TDM_EINLAUF.dauerMs){ tdmEinlaufBeenden(); anpfiffCountdownStarten({dauer:TDM_EINLAUF.kampfMs,stufen:[{ab:0,txt:"Kampf!"}],ton:["broadcast","gong"]}); return; }
     tdmEinlaufStellen(L,L.sek);
   }
   // Lesesonde (Abnahme): Fahrplan mit kleinstem Abstand je Seite; rechnet ohne zu starten, wenn kein Einlauf laeuft.
   function tdmEinlaufStand(){
     if(!tdmReplayAktiv()||disc!=="tdm")return null;
     const L=tdmEinlaufLauf, p=L?{plan:L.plan,engste:L.engste}:tdmEinlaufPlanen(tdmReplay.aufbau,U.map(u=>u.side));
-    return {laeuft:!!L, sek:L?L.sek:null, dauer:TDM_EINLAUF.dauerMs/1000, engste:p.engste,
+    return {laeuft:!!L, sek:L?L.sek:null, dauer:TDM_EINLAUF.dauerMs/1000, engste:p.engste, sterne:tdmEinlaufSterne(tdmReplay.g.kaempfer).map(i=>U[i]&&U[i].n),
       figuren:U.map((u,i)=>({n:u.n,seite:u.side,x:u.x,y:u.y,ziel:tdmReplay.aufbau[i],start:p.plan[i].start,an:p.plan[i].an,weg:p.plan[i].weg}))};
   }
   // </hash-aus>
@@ -126586,7 +126630,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Wer gefallen ist, wird nicht angeschaut (er geht zum Tor, das Bild spraenge dorthin): die Regie nennt bei Ausschaltungen den Taeter.
   const TDM_BLICK=Object.freeze({
     vorlauf:1.5,   // so lange vor dem Satz beginnt der Schwenk
-    halt:2.6,      // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
+    halt:5,        // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
     abstand:6,     // Sekunden zwischen zwei Schwenks
     sperreVor:1.0, sperreNach:2.0,   // um ein entscheidendes Ereignis herum gehoert das Bild der Regie
     startFrei:2.0, spaet:1.0,   // ein Schwenk beginnt nur, wenn so lange nichts Entscheidendes ansteht; nachholen hoechstens so lange nach Satzbeginn
@@ -126616,16 +126660,29 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     return {aktiv,zuletzt,letzteId:aktiv?aktiv.id:z.letzteId,uhr,R:z.R};
   }
+  // Namensschild (das gelbe der Duellsicht) an der besprochenen Figur: solange ihr Satz laeuft oder die Kamera fuer ihn auf ihr steht.
+  function tdmKommentarSchild(u){
+    if(!tdmBlickSaetze.length||u.down)return false;
+    const a=tdmBlickZ.aktiv; if(a&&a.figur===u.n)return true;
+    const uhr=t*zeitFaktor();
+    return tdmBlickSaetze.some(x=>x.figur===u.n&&uhr>=x.t&&uhr<=x.t+x.dauer);
+  }
+  // Steht die Figur im laufenden Bild schon etwa im mittleren Drittel?
+  function tdmBlickMittig(u){
+    const kr=kernAktuell; if(!kr)return false;
+    const p=kernKoerper(kr,u.x,u.y);
+    return p[0]>=W/3&&p[0]<=W*2/3&&p[1]>=H*0.25&&p[1]<=H*0.8;
+  }
   // Aus kernRegieKameraFuer() (82-04): die Kamera auf die besprochene Figur, oder null (dann entscheidet die Regie).
   function tdmKommentarBlickKamera(basis,uhr,dtU){
     if(tdmBlickZ.R!==tdmReplay||(tdmBlickZ.uhr!=null&&uhr<tdmBlickZ.uhr-0.01))tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:tdmReplay};
     const idx=(n)=>U.findIndex(u=>u.n===n);
     const vorher=tdmBlickZ.aktiv;
-    // Wen das laufende Duell ohnehin zeigt, dorthin wird nicht geschwenkt.
+    // Zeigt das laufende Duell die Figur schon mittig, wird nicht geschwenkt (das Schild traegt sie trotzdem).
     const d=tdmDuellJetzt&&tdmDuellJetzt.seg, imDuell=(i)=>!!d&&!vorher&&(i===d.a||i===d.z);
-    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||imDuell(i); });
+    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||(imDuell(i)&&tdmBlickMittig(u)); });
     const a=tdmBlickZ.aktiv; if(!a)return null;
-    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=b.innen||0;
+    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=1;   // weniger Randabstand als die Regie: die Figur soll in die Bildmitte
     const gx=Math.max(ni,Math.min(b.breite-ni,u.x*mx)), gy=Math.max(ni,Math.min(b.tiefe-ni,u.y*my));
     const neu=!vorher||vorher.id!==a.id||!regieKam||regieKam.blick!==a.id;
     if(neu){
