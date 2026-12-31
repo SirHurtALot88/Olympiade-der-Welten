@@ -431,25 +431,7 @@
       finaleSchalterAnzeige(); tempoAnzeigeAktualisieren();
     });
   }
-  // Ton-Regler: wirkt sofort auf laufende Loops (bkLoopLautstaerkeAnwenden), nicht erst
-  // beim naechsten bkSfx-Aufruf — sonst bliebe Dribbeln/Publikum beim Verstellen stumm,
-  // bis zufaellig ein neuer Ein-Schuss-Effekt startet.
-  const tonBtn=document.getElementById("ton"), volSlider=document.getElementById("vol");
-  volSlider.value=String(Math.round(bkVolume*100));
-  const tonAnzeigeAktualisieren=()=>{
-    tonBtn.textContent=bkMuted?"🔇 Ton":"🔊 Ton";
-    tonBtn.setAttribute("aria-pressed",bkMuted?"true":"false");
-  };
-  tonAnzeigeAktualisieren();
-  tonBtn.addEventListener("click",()=>{
-    bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
-    tonAnzeigeAktualisieren(); bkLoopLautstaerkeAnwenden();
-  });
-  volSlider.addEventListener("input",()=>{
-    bkVolume=Number(volSlider.value)/100; localStorage.setItem("bkVolume",String(bkVolume));
-    bkLoopLautstaerkeAnwenden();
-  });
-
+  tonMischerVerdrahten(); // Ton-Knopf und Mischpult (61-52)
   const tabs=[...document.querySelectorAll(".tab")];
   tabs.forEach(tb=>tb.addEventListener("click",()=>{
     tabs.forEach(o=>{const on=o===tb;o.setAttribute("aria-selected",on?"true":"false");

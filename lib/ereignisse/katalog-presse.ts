@@ -24,6 +24,7 @@ const ARTEN: Record<PresseFakt["k"], VersprechenArt[]> = {
   gehalt: ["vertrag"],
   "wort-vertrag": ["vertrag"],
   "wort-bau": ["gebaeude"],
+  liste: ["einsaetze", "rolle"],
 };
 
 function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {

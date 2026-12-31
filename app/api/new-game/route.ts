@@ -12,6 +12,7 @@ import type { LeagueTier } from "@/lib/season/league-split";
 import type { DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
 import { isAuthEnabled } from "@/lib/auth/config";
 import { getSessionUser } from "@/lib/auth/session";
+import { istKiStufe } from "@/lib/resolve/ki-stufen";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { kickoffLeagueSetupDraft } from "@/lib/game/league-setup-draft-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
@@ -37,6 +38,7 @@ type NewGameRequestBody = {
   // Delegation je Team (31.12.): Stufe plus abweichende Bereiche, geht der Stufe je Mensch vor.
   delegationByTeam?: Record<string, DelegationTeamWahl>;
   scoutingNebelAus?: boolean;
+  kiStufe?: string;
   sandbox?: boolean;
   saveName?: string;
   dryRun?: boolean;
@@ -75,6 +77,7 @@ function normalizeBody(body: NewGameRequestBody) {
     delegationByOwner: normalizeDelegationByOwner(body.delegationByOwner),
     delegationByTeam: normalizeDelegationByTeam(body.delegationByTeam),
     scoutingNebelAus: body.scoutingNebelAus === true,
+    kiStufe: istKiStufe(body.kiStufe) ? body.kiStufe : undefined,
     sandbox: Boolean(body.sandbox),
     saveName: body.saveName,
     confirmToken: body.confirmToken,

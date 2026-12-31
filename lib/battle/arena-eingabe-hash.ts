@@ -33,9 +33,12 @@ import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
+import { zurufKiFehlerUmschlag } from "@/lib/resolve/ki-stufen-zuruf";
 import { eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
+import { tdmAngriffstempoFuer } from "@/lib/resolve/tdm-angriffstempo";
+import { tdmWendigkeitFuer } from "@/lib/resolve/tdm-wendigkeit";
 import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmAnteileFuer } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -180,7 +183,8 @@ export function berechneArenaEingabeHash(input: {
     );
     // ZURUFE (30.12., lib/resolve/eingriffe-zurufe.ts): ohne Ruf ein leeres Objekt, der Teil bleibt Zeichen fuer Zeichen der alte.
     const zurufe = zurufeUmschlag(input.gameState, input.disciplineId, input.matchdayId, fixture.homeTeamId, fixture.awayTeamId);
-    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie, ...zurufe } : { seed, heim, gast, aufstellung, ...zurufe }));
+    const kiFehler = zurufKiFehlerUmschlag(input.gameState, input.disciplineId, input.matchdayId, fixture.homeTeamId, fixture.awayTeamId);
+    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie, ...zurufe, ...kiFehler } : { seed, heim, gast, aufstellung, ...zurufe, ...kiFehler }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
 
@@ -237,6 +241,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
       // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmAngriffstempoFuer(input.gameState, input.matchdayId) === "neu" ? { tdmAngriffstempo: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmWendigkeitFuer(input.gameState, input.matchdayId) === "neu" ? { tdmWendigkeit: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmFaelltFuer(input.gameState, input.matchdayId) === "neu" ? { tdmFaellt: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmSammelnFuer(input.gameState, input.matchdayId) === "neu" ? { tdmSammeln: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmAnteileFuer(input.gameState, input.matchdayId) === "neu" ? { tdmAnteile: "an" } : {}),

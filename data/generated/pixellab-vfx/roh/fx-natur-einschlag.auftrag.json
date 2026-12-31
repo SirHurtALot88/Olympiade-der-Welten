@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A nature magic burst: brown thorny roots and curling green vines lash outward from the center, green leaves, wood splinters and a few pink petals fly off, then the leaves drift down and fade, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+ "artist": "lite",
+ "job": "c7d2580e-a164-4894-87f6-b745a1c1f760",
+ "effect_id": "c0bffae2-763d-407f-b30b-0785ea1af45d",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 2.0
+ },
+ "canvas": {
+  "h": 56,
+  "w": 64
+ },
+ "frames": 16,
+ "fps": 14,
+ "loop": false,
+ "anchor": {
+  "x": 32,
+  "y": 28,
+  "kind": "origin"
+ },
+ "message": "A one-shot nature burst on a transparent 64x56 canvas, seen at a 2:1 isometric tilt: a flash at the centre, brown thorny roots and green vines lashing out in ragged lines (no ring), wood splinters and pink petals flying off, then green leaves drifting down and fading by the last frames. Try the sliders for leaf and splinter counts and the petal count; I kept the roots thin, so they read as lines rather than thick thorny limbs. The thorns themselves are not drawn as separate spikes.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=c0bffae2-763d-407f-b30b-0785ea1af45d"
+}

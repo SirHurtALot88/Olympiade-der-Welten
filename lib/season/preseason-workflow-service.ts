@@ -42,6 +42,7 @@ import { verblasseSpielerBeziehungen } from "@/lib/beziehungen/spieler-beziehung
 import { imSelbenKader } from "@/lib/beziehungen/zusammenwachsen";
 import { schreibeLigaAnsehenFort } from "@/lib/liga/liga-ansehen";
 import { menschenTeilAktiv, ruesteMenschenTeileNach } from "@/lib/resolve/menschen-regel";
+import { kiStufenNachSaisonwechsel } from "@/lib/resolve/ki-stufen";
 import { trainingsVorliebenFuerSpielmodus } from "@/lib/resolve/trainings-vorlieben";
 import { formRegelFuerNeueSaison } from "@/lib/resolve/form-regel";
 import { ausruestungRegelFuerNeueSaison } from "@/lib/ausruestung/ausruestung-regel";
@@ -775,6 +776,8 @@ function buildNextSeasonGameState(
     // WIRTSCHAFTS-REGELN (22.11., lib/resolve/wirtschafts-regeln.ts): gelten ab der FOLGENDEN Saison; mit dem Vorjahres-Anteil je Team
     // (ligagerecht, Auf-/Absteiger abgebildet) fuer den Erwartungsanker des Vorstands.
     wirtschaftsRegeln: wirtschaftsRegelnFuerNeueSaison(nextSeasonId, vorjahrAnteileFuerSaisonwechsel(save.gameState, save.gameState.season.id), aufAbsteigerPlaetzeAusSaisonwechsel(save.gameState, save.gameState.season.id)),
+    // KI_STUFEN (lib/resolve/ki-stufen.ts): eine vorgemerkte Schwierigkeit gilt ab der FOLGENDEN Saison, wenn alle Manager zugestimmt haben.
+    ...kiStufenNachSaisonwechsel(save.gameState),
     // FORMKARTEN-REGEL (22.11., lib/resolve/formkarten-regel.ts): Plus/Minus-Karten gelten ab der FOLGENDEN Saison;
     // die Kartenwerte werden zum Saisonstart gezogen, die Regel darf deshalb nie mitten in der Saison wechseln.
     formkartenRegel: nextFormkartenRegel,

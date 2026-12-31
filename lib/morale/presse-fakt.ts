@@ -10,13 +10,15 @@ import { getCachedPlayerSeasonPerformanceMap } from "@/lib/foundation/player-sea
 import { rollenInfo } from "@/lib/market/kaderrolle";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import type { PresseFakt } from "@/lib/morale/presse-kern";
+import { AUFSTAND_NR } from "@/lib/morale/liste-aufstand";
+import { teamListenStand } from "@/lib/morale/listen-stimmung";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 
 /** Der Kern hinter einem geplatzten Gespräch (`eintragId`) oder einem gehaltenen Wort; `null` = nichts Belegbares zu drucken. */
 export function presseFakt(gameState: GameState, eintragId: string, gewertet: number): PresseFakt | null {
   const eintrag = ereignisEintraege(gameState).find((e) => e.id === eintragId);
   if (!eintrag) return null;
-  const fakt = eintrag.zusage ? ausZusage(gameState, eintrag) : ausGespraech(gameState, eintrag, gewertet);
+  const fakt = eintrag.katalogNr === AUFSTAND_NR ? ausAufstand(gameState, eintrag, gewertet) : eintrag.zusage ? ausZusage(gameState, eintrag) : ausGespraech(gameState, eintrag, gewertet);
   return fakt && { ...fakt, ...lageVon(gameState, eintrag, gewertet) };
 }
 
@@ -31,6 +33,11 @@ function lageVon(gameState: GameState, eintrag: EreignisEintrag, gewertet: numbe
     ...(zeile && (zeile.contractLength ?? 0) <= 1 ? { vertragEnde: true as const } : {}),
     ...(mitte != null && gewertet < mitte && mitte - gewertet <= 3 ? { winter: true as const } : {}),
   };
+}
+
+/** Ausgesessener Aufstand: gedruckt wird nur, solange er wirklich noch auf der Liste steht. */
+function ausAufstand(gameState: GameState, eintrag: EreignisEintrag, gewertet: number): PresseFakt | null {
+  return eintrag.spielerId && teamListenStand(gameState, eintrag.teamId).gelistet.has(eintrag.spielerId) ? { k: "liste", nach: gewertet } : null;
 }
 
 function ausZusage(gameState: GameState, eintrag: EreignisEintrag): PresseFakt | null {
