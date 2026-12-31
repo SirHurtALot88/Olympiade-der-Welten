@@ -1,6 +1,10 @@
 import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
-import { calculateTransfermarktFit } from "@/lib/market/transfermarkt-fit";
+import {
+  buildTransfermarktRosterTokenCounts,
+  calculateTransfermarktFit,
+  type TransfermarktRosterTokenCounts,
+} from "@/lib/market/transfermarkt-fit";
 import type { TransfermarktSaleFactorBreakdown } from "@/lib/market/transfermarkt-sale-factor";
 import { getTransferWindowStatus } from "@/lib/market/transfer-window-policy";
 import { istTransferfensterGemeinsam } from "@/lib/market/transferfenster-gemeinsam";
@@ -88,18 +92,35 @@ export function isSellerDistressed(gameState: GameState, teamId: string): boolea
   return Number.isFinite(team.cash) && team.cash < 0;
 }
 
-function getIdentityFitMultiplier(gameState: GameState, teamId: string, player: Player | null | undefined) {
-  if (!player) {
-    return 1;
-  }
+/** Kader je Team samt Zählung für den Team-Fit. Nur für EINEN Durchgang über einen unveränderten Stand (Stapelrechnung). */
+export type TeamFitKaderMerker = Map<string, { teamPlayers: Player[]; rosterTokenCounts: TransfermarktRosterTokenCounts }>;
 
+function teamFitKader(gameState: GameState, teamId: string, merker?: TeamFitKaderMerker) {
+  const gemerkt = merker?.get(teamId);
+  if (gemerkt) return gemerkt;
   // Saisonwechsel-Tempo (23.11.): vorher players x rosters je Aufruf (~1 Mio. Vergleiche, je Spieler); jetzt eine Id-Menge je Team.
   const teamPlayerIds = new Set<string>();
   for (const roster of gameState.rosters) {
     if (roster.teamId === teamId) teamPlayerIds.add(roster.playerId);
   }
   const teamPlayers = gameState.players.filter((entry) => teamPlayerIds.has(entry.id));
-  const fit = calculateTransfermarktFit(player, teamPlayers, { teamId }).teamFit;
+  const kader = { teamPlayers, rosterTokenCounts: buildTransfermarktRosterTokenCounts(teamPlayers) };
+  merker?.set(teamId, kader);
+  return kader;
+}
+
+function getIdentityFitMultiplier(
+  gameState: GameState,
+  teamId: string,
+  player: Player | null | undefined,
+  merker?: TeamFitKaderMerker,
+) {
+  if (!player) {
+    return 1;
+  }
+
+  const { teamPlayers, rosterTokenCounts } = teamFitKader(gameState, teamId, merker);
+  const fit = calculateTransfermarktFit(player, teamPlayers, { teamId, rosterTokenCounts }).teamFit;
   if (fit == null || !Number.isFinite(fit)) {
     return 1;
   }
@@ -195,6 +216,7 @@ export function buildSellPricingPolicyBreakdown(input: {
   rosterEntry?: RosterEntry | null;
   baseBreakdown: TransfermarktSaleFactorBreakdown;
   rosterAfter: number;
+  teamFitKaderMerker?: TeamFitKaderMerker;
 }): SellPricingPolicyBreakdown {
   const identity = input.gameState.teamIdentities.find((entry) => entry.teamId === input.teamId);
   const profile = getTeamStrategyProfile(input.gameState, input.teamId);
@@ -224,7 +246,7 @@ export function buildSellPricingPolicyBreakdown(input: {
   }
 
   // VK_WEG (Stempel `vkWeg`): der Preis liegt nie ueber dem Marktwert, auch ein starker Team-Fit hebt ihn nicht darueber.
-  const identityFitRoh = getIdentityFitMultiplier(input.gameState, input.teamId, input.player);
+  const identityFitRoh = getIdentityFitMultiplier(input.gameState, input.teamId, input.player, input.teamFitKaderMerker);
   const identityFitMultiplier = input.baseBreakdown.factorSource === "vk_weg" ? Math.min(1, identityFitRoh) : identityFitRoh;
   if (identityFitMultiplier > 1.02) {
     notes.push("Starker Team-Fit stützt den Verkaufspreis.");
@@ -254,6 +276,7 @@ export function applySellPricingPolicyToBreakdown(input: {
   rosterEntry?: RosterEntry | null;
   baseBreakdown: TransfermarktSaleFactorBreakdown;
   rosterAfter: number;
+  teamFitKaderMerker?: TeamFitKaderMerker;
 }) {
   const policy = buildSellPricingPolicyBreakdown(input);
   const baseFactor = input.baseBreakdown.saleFactor ?? 1;

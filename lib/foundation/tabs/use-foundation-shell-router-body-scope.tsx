@@ -1,4 +1,5 @@
 "use client";
+import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
 import { merkeKartenZiel } from "@/lib/welt/karten-sprung";
@@ -500,7 +501,7 @@ import {
   useFoundationSeasonFeedActions,
   useFoundationSeasonOverviewFeedEffect,
 } from "@/lib/foundation/tabs/use-foundation-season-feed-actions";
-import { buildGameStateContentSignature } from "@/lib/foundation/season-derivations-signature";
+import { buildGameStateContentSignature, buildServerListenKennung } from "@/lib/foundation/season-derivations-signature";
 import { applyNewGameFlowStepUpdate, resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 // --- Phase 5.4: module scope extracted to lib/foundation (import instead of inline duplicate) ---
 import {
@@ -1488,13 +1489,13 @@ export function useFoundationShellRouterBodyScope({
   const shouldFetchSeasonRatingsFromApi = shouldLoadSeasonRatings && !shouldLoadSeasonLedger;
   // Kennung der geladenen Listen: bleibt stehen, wenn ein eigener Klick an ihnen nichts ändert (`nachlade-version.ts`).
   const seasonContentSignatureJetzt = useMemo(
-    () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+    () => buildServerListenKennung({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
     [activeSaveId, gameState],
   );
   // Wertungen und Spielerverzeichnis bleiben zusätzlich nach dem Speichern der eigenen Aufstellung stehen.
   const leistungsSignatureJetzt = useMemo(() => {
     const stand = leistungsStand(activeSaveId, gameState.saveVersion ?? 0, gameState.seasonState.lineupDrafts?.length ?? 0);
-    return buildGameStateContentSignature({
+    return buildServerListenKennung({
       ...gameState,
       saveVersion: stand.version,
       seasonState: { ...gameState.seasonState, lineupDrafts: { length: stand.entwuerfe } as GameState["seasonState"]["lineupDrafts"] },
@@ -1502,6 +1503,13 @@ export function useFoundationShellRouterBodyScope({
   }, [activeSaveId, gameState]);
   // Direkt nach der Abgabe holt die Seite erst das Arena-Bild, dann die Listen (`arena-bild-vorrang.ts`).
   const seasonContentSignature = useBisArenaBild(seasonContentSignatureJetzt);
+  // Was der Browser selbst aus dem Stand rechnet, braucht die volle Kennung samt Saisonarchiv.
+  const ableitungsKennung = useBisArenaBild(
+    useMemo(
+      () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+      [activeSaveId, gameState],
+    ),
+  );
   const leistungsSignature = useBisArenaBild(leistungsSignatureJetzt);
   useEffect(() => {
     if (activeView !== "matchdayArena") arenaBildSteht();
@@ -2116,6 +2124,7 @@ export function useFoundationShellRouterBodyScope({
     const payload = (await response.json()) as {
       save?: { saveId: string; name?: string; saveVersion?: number };
       saves?: SaveSummary[];
+      vorherigeVersion?: number;
     };
     if (payload.save?.name) {
       setActiveSaveName(payload.save.name);
@@ -2124,14 +2133,10 @@ export function useFoundationShellRouterBodyScope({
       setSaveSummaries(payload.saves);
     }
     if (payload.save?.saveVersion != null) {
-      setGameState((current) =>
-        current.saveVersion === payload.save?.saveVersion
-          ? current
-          : {
-              ...current,
-              saveVersion: payload.save?.saveVersion,
-            },
-      );
+      setGameState((current) => {
+        const saveVersion = uebernimmServerVersion(current.saveVersion, payload.save?.saveVersion, payload.vorherigeVersion);
+        return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
+      });
     }
   }
 
@@ -2193,7 +2198,7 @@ export function useFoundationShellRouterBodyScope({
             },
           },
         },
-        saveVersion: payload.saveVersion ?? gameState.saveVersion,
+        saveVersion: uebernimmServerVersion(gameState.saveVersion, payload.saveVersion, payload.vorherigeVersion),
       };
       setGameState(nextGameState);
       void refreshOpenPlayerProfileAfterTrainingChange(nextGameState, playerId);
@@ -2234,8 +2239,9 @@ export function useFoundationShellRouterBodyScope({
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
           setGameState((current) => {
-            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
-            return { ...current, saveVersion: payload.saveVersion };
+            const saveVersion = uebernimmServerVersion(current.saveVersion, payload.saveVersion);
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
+            return { ...current, saveVersion };
           });
         }
         return Boolean(response.ok && payload.success);
@@ -2266,8 +2272,9 @@ export function useFoundationShellRouterBodyScope({
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
           setGameState((current) => {
-            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
-            return { ...current, saveVersion: payload.saveVersion };
+            const saveVersion = uebernimmServerVersion(current.saveVersion, payload.saveVersion);
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
+            return { ...current, saveVersion };
           });
         }
         return Boolean(response.ok && payload.success);
@@ -2309,8 +2316,9 @@ export function useFoundationShellRouterBodyScope({
         if (payload.saveVersion != null) {
           setGameState((current) => {
             // Nur das Schließen ändert keine Liste; eine gewählte Ansage wirkt im Spiel.
-            if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
-            return { ...current, saveVersion: payload.saveVersion };
+            const saveVersion = uebernimmServerVersion(current.saveVersion, payload.saveVersion);
+            if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
+            return { ...current, saveVersion };
           });
         }
         return true;
@@ -2350,8 +2358,9 @@ export function useFoundationShellRouterBodyScope({
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
           setGameState((current) => {
-            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
-            return { ...current, saveVersion: payload.saveVersion };
+            const saveVersion = uebernimmServerVersion(current.saveVersion, payload.saveVersion);
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
+            return { ...current, saveVersion };
           });
         }
         return Boolean(response.ok && payload.success);
@@ -2389,8 +2398,9 @@ export function useFoundationShellRouterBodyScope({
         }
         if (response.ok && payload.success && payload.saveVersion != null) {
           setGameState((current) => {
-            merkeListenUnveraendert(activeSaveId, current.saveVersion, payload.saveVersion);
-            return { ...current, saveVersion: payload.saveVersion };
+            const saveVersion = uebernimmServerVersion(current.saveVersion, payload.saveVersion);
+            merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
+            return { ...current, saveVersion };
           });
         }
         return Boolean(response.ok && payload.success);
@@ -2439,7 +2449,7 @@ export function useFoundationShellRouterBodyScope({
           await loadSave(activeSaveId);
           return false;
         }
-        if (payload.saveVersion != null) setGameState((current) => ({ ...current, saveVersion: payload.saveVersion }));
+        if (payload.saveVersion != null) setGameState((current) => ({ ...current, saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion) }));
         return true;
       } catch {
         meldeFehler("Bitte Seite neu laden.");
@@ -2494,7 +2504,7 @@ export function useFoundationShellRouterBodyScope({
       }
       const nextGameState: GameState = {
         ...setzeTrainingsZiel(gameState, playerId, ziel),
-        saveVersion: payload.saveVersion ?? gameState.saveVersion,
+        saveVersion: uebernimmServerVersion(gameState.saveVersion, payload.saveVersion, payload.vorherigeVersion),
       };
       setGameState(nextGameState);
       void refreshOpenPlayerProfileAfterTrainingChange(nextGameState, playerId);
@@ -2675,7 +2685,7 @@ export function useFoundationShellRouterBodyScope({
       const nextGameState: GameState = {
         ...gameState,
         players: gameState.players.map((player) => (player.id === playerId ? { ...player, trainingClass } : player)),
-        saveVersion: payload.saveVersion ?? gameState.saveVersion,
+        saveVersion: uebernimmServerVersion(gameState.saveVersion, payload.saveVersion, payload.vorherigeVersion),
       };
       setGameState(nextGameState);
       void refreshOpenPlayerProfileAfterTrainingChange(nextGameState, playerId);
@@ -6348,6 +6358,7 @@ export function useFoundationShellRouterBodyScope({
         success?: boolean;
         error?: string;
         saveVersion?: number;
+        vorherigeVersion?: number;
         summary?: {
           contract?: TeamSponsorContract | null;
           teamCash?: number | null;
@@ -6406,7 +6417,7 @@ export function useFoundationShellRouterBodyScope({
               }
             : {}),
         },
-        saveVersion: payload.saveVersion ?? current.saveVersion,
+        saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion, payload.vorherigeVersion),
       }));
       await reloadSeasonManagementOverview();
     } catch {
@@ -6491,6 +6502,7 @@ export function useFoundationShellRouterBodyScope({
         success?: boolean;
         error?: string;
         saveVersion?: number;
+        vorherigeVersion?: number;
         summary?: {
           offeneAngebote?: NonNullable<GameState["seasonState"]["sponsorUebernahmeAngeboteByTeamId"]>[string];
           teamCash?: number | null;
@@ -6540,7 +6552,7 @@ export function useFoundationShellRouterBodyScope({
               }
             : {}),
         },
-        saveVersion: payload.saveVersion ?? current.saveVersion,
+        saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion, payload.vorherigeVersion),
       }));
       await reloadSeasonManagementOverview();
     } catch {
@@ -9618,7 +9630,7 @@ export function useFoundationShellRouterBodyScope({
     enabled: shouldLoadSeasonDerivations,
     gameState,
     saveId: activeSaveId,
-    contentSignature: seasonContentSignature,
+    contentSignature: ableitungsKennung,
   });
   const seasonPointsLedger =
     shouldLoadSeasonLedger || shouldLoadTeamsRosterDisciplineLedger ? seasonDerivations.ledger : null;
@@ -10783,9 +10795,8 @@ export function useFoundationShellRouterBodyScope({
         teamId: payload.teamId,
       });
       // Der Server hat beim Kartenklick selbst geschrieben; ohne seine Version liefe das naechste Speichern in 409.
-      return payload.saveVersion != null && payload.saveVersion > (merged.saveVersion ?? 0)
-        ? { ...merged, saveVersion: payload.saveVersion }
-        : merged;
+      const saveVersion = uebernimmServerVersion(merged.saveVersion, payload.saveVersion);
+      return saveVersion !== merged.saveVersion ? { ...merged, saveVersion } : merged;
     };
     // Der Server hat die Karten schon: nicht noch einmal den ganzen Spielstand schicken.
     vermerkeGespeichert(uebernehmen);
@@ -10881,7 +10892,7 @@ export function useFoundationShellRouterBodyScope({
         );
         return {
           ...current,
-          saveVersion: payload.saveVersion ?? current.saveVersion,
+          saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion, payload.versionVorher),
           seasonState: {
             ...current.seasonState,
             lineupDrafts,
@@ -10893,7 +10904,7 @@ export function useFoundationShellRouterBodyScope({
     } else if (payload.saveVersion != null) {
       setGameState((current) => ({
         ...current,
-        saveVersion: payload.saveVersion ?? current.saveVersion,
+        saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion, payload.versionVorher),
       }));
     }
 
@@ -11558,6 +11569,11 @@ export function useFoundationShellRouterBodyScope({
         const fehler = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(fehler?.error ?? "Kapitän konnte nicht gespeichert werden.");
       }
+      const gespeichert = (await response.json().catch(() => null)) as { save?: { saveVersion?: number }; vorherigeVersion?: number } | null;
+      setGameState((current) => {
+        const saveVersion = uebernimmServerVersion(current.saveVersion, gespeichert?.save?.saveVersion, gespeichert?.vorherigeVersion);
+        return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
+      });
       updateNewGameFlowStepStatus("appoint_captain", "completed");
       const captain = optimisticGameState.teamCaptains?.find(
         (entry) => entry.seasonId === gameState.season.id && entry.teamId === selectedTeam.teamId,

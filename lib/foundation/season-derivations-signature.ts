@@ -15,3 +15,12 @@ export function buildGameStateContentSignature(gameState: GameState): string {
     disciplineResults: seasonState.disciplineResults ?? [],
   });
 }
+
+/**
+ * Kennung für Listen, die der SERVER rechnet (31.12.): ohne das Saisonarchiv. Der Browser lädt es erst beim ersten Öffnen von
+ * Saisonstand, Finanzen usw. nach; der Server hat es immer. Stand es in der Kennung, holte die Seite direkt danach alle Listen ein
+ * zweites Mal und bekam dieselben Daten. Neue Archiv-Saisons entstehen nur mit neuer Saison und `saveVersion`, beide stehen drin.
+ */
+export function buildServerListenKennung(gameState: GameState): string {
+  return buildGameStateContentSignature({ ...gameState, seasonState: { ...gameState.seasonState, seasonSnapshots: [] } });
+}

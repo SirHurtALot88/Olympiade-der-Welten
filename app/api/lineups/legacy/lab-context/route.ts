@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { isAuthEnabled } from "@/lib/auth/config";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { stosseArenaVorrechnenBeimAufstellenAn } from "@/lib/battle/arena-vorrechnen-anstoss";
 import { LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import { LegacyLineupRepository } from "@/lib/lineups/legacy-lineup-repository";
@@ -39,6 +40,7 @@ import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-sche
 import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 
 function countMatchdayLineupDisciplineSides(input: {
   lineups: Array<{
@@ -566,6 +568,10 @@ export async function GET(request: Request) {
     // Auf-/Abstiegs-Playoff: sein Spieltag steht nur in einer Kopie des Spielstands (nie speichern).
     const save = { ...resolved.save, gameState: playoffSicht(resolved.save.gameState, parsed.matchdayId) };
     const params = resolveDefaultSqliteParamsFromSave(save, parsed);
+    // Während der Mensch aufstellt, rechnet die Arena schon alles, was ohne seine Aufstellung feststeht (`arena-rechen-vorrat.ts`).
+    if (params.matchdayId === resolved.save.gameState.matchdayState.matchdayId) {
+      stosseArenaVorrechnenBeimAufstellenAn({ saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
+    }
     const versionMeta = persistence.getSaveVersionMetadata(save.saveId);
     const cacheKey = buildLegacyLineupLabContextCacheKey({
       saveId: params.saveId,
@@ -575,14 +581,14 @@ export async function GET(request: Request) {
       activeOwnerId,
     });
     const cacheSignature = versionMeta?.contentSignature ?? `${save.saveId}:${versionMeta?.saveVersion ?? 0}`;
+    const etag = antwortKennung([save.updatedAt, cacheSignature, cacheKey]);
+    const kopf = { "Cache-Control": "private, no-cache", ETag: etag };
+    if (browserHatAntwort(request, etag)) {
+      return new NextResponse(null, { status: 304, headers: kopf });
+    }
     const cachedPayload = readLegacyLineupLabContextCache<Record<string, unknown>>(cacheKey, cacheSignature);
     if (cachedPayload) {
-      return NextResponse.json(cachedPayload, {
-        headers: {
-          "Cache-Control": "private, max-age=30",
-          ETag: `"${cacheSignature}:${cacheKey}"`,
-        },
-      });
+      return NextResponse.json(cachedPayload, { headers: kopf });
     }
 
     const contextResult = loadLocalLegacyLineupContextFromGameState(save.gameState, params);
@@ -599,12 +605,7 @@ export async function GET(request: Request) {
       options,
     };
     writeLegacyLineupLabContextCache(cacheKey, cacheSignature, payload);
-    return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "private, max-age=30",
-        ETag: `"${cacheSignature}:${cacheKey}"`,
-      },
-    });
+    return NextResponse.json(payload, { headers: kopf });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

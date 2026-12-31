@@ -77,6 +77,10 @@ import { pronomen } from "@/lib/text/pronomen";
 
 /** So oft holt die Seite den Spielstand nach, wenn die Kopfzeile nicht zum Brett passt (je Draft-Stand). */
 const KOPF_VERSUCHE = 5;
+/** So lange nach dem fertigen Angebot bleibt der Server noch frei (schnelles „bieten“), dann lädt die Kopfzeile nach. */
+const NACH_ANGEBOT_MS = 800;
+/** Kommt am eigenen Zug gar kein Angebot (nichts gewählt, nichts leistbar), lädt sie spätestens dann. */
+const OHNE_ANGEBOT_MS = 6000;
 
 function leseBericht(schluessel: string): string | null {
   try {
@@ -224,6 +228,15 @@ export default function LigaDraftSeite({
     setFoundationActionFeedback({ tone: "success", title: `${ziel.name} ist dran`, detail: "Du bist jetzt bei diesem Klub." });
   }, [ansicht, teamId, draft.hintergrund, draft.busy, tischSpieler, setActiveManagerTeam, setFoundationActionFeedback]);
 
+  // VORRANG FÜR DEN EIGENEN ZUG (31.12., Chris: drei eigene Klubs, 11–16 s bis „Du bist dran“): der Server rechnet eins nach dem anderen.
+  // Kopfzeile (ganzer Spielstand) und Scout-Noten warten deshalb, solange die KI pickt, die Seite gleich den Klub wechselt oder am
+  // eigenen Zug das Angebot noch gerechnet wird. Danach, während du überlegst, laden sie wie bisher. Rückweg `OLY_DRAFT_SCHNELLER_PICK=aus`.
+  const kiDran = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch);
+  const klubWechselt = draft.schnellerPick && Boolean(ansicht) && (ansicht!.mein?.teamId !== teamId || naechsterEigenerZug(ansicht!, teamId) != null);
+  const eigenerZug = draft.schnellerPick && verhandlung && ansicht?.mein?.amZug && ansicht.mein.darfPicken ? `${teamId}:${ansicht.stand}` : null;
+  const [angebotStandFuer, setAngebotStandFuer] = useState<string | null>(null);
+  const nebensacheWartet = kiDran || klubWechselt || (eigenerZug != null && angebotStandFuer !== eigenerZug);
+
   // Waehrend der Draft laeuft, fuehrt diese Seite den Kopf selbst (unten); der allgemeine Abgleich wuerde bei jedem eigenen Zug 15 MB nachladen.
   // Ist der Draft fertig oder die Seite verlassen, greift er wieder (lib/foundation/stand-abgleich.ts).
   const draftLaeuft = ansicht?.status === "laeuft";
@@ -245,20 +258,16 @@ export default function LigaDraftSeite({
     kopfLadung.current = ladung;
     return ladung;
   }, [activeSaveId]);
-  // SCHNELLER PICK (24.12.): fährt die KI nach dem eigenen Pick ohne Klick weiter, lädt die Kopfzeile erst, wenn du wieder dran
-  // bist. Sonst baut der Server den Stand für den Browser mitten in die KI-Züge.
-  const kiDran = draft.schnellerPick && draft.tempo > 0 && Boolean(ansicht?.amZug?.automatisch);
-  const kopfWartet = kiDran && (draft.immerVor || draft.vor || draft.hintergrund || draft.angestossen);
   useEffect(() => {
     if (!kopfSchluessel) return;
     if (kopfGesehen.current === null) {
       kopfGesehen.current = kopfSchluessel;
       return;
     }
-    if (kopfGesehen.current === kopfSchluessel || kopfWartet) return;
+    if (kopfGesehen.current === kopfSchluessel || nebensacheWartet) return;
     kopfGesehen.current = kopfSchluessel;
     void ladeKopf();
-  }, [kopfSchluessel, kopfWartet, ladeKopf]);
+  }, [kopfSchluessel, nebensacheWartet, ladeKopf]);
 
   // 23.12.: ein einziger Nachlade-Anstoss reicht nicht — kommt die Seite erst nach dem Pick zum ersten Mal an die Ansicht oder geht die
   // Ladung verloren (eine neuere Anfrage gewinnt), bleiben Kaderwert, Gehälter und Cash oben stehen. Darum vergleicht die Seite den
@@ -271,7 +280,7 @@ export default function LigaDraftSeite({
   const kopfVersuche = useRef<{ schluessel: string; zahl: number }>({ schluessel: "", zahl: 0 });
   const [kopfRunde, setKopfRunde] = useState(0);
   useEffect(() => {
-    if (!kopfHinkt || !kopfSchluessel || kopfWartet) return undefined;
+    if (!kopfHinkt || !kopfSchluessel || nebensacheWartet) return undefined;
     if (kopfVersuche.current.schluessel !== kopfSchluessel) kopfVersuche.current = { schluessel: kopfSchluessel, zahl: 0 };
     if (kopfVersuche.current.zahl >= KOPF_VERSUCHE) return undefined;
     let weg = false;
@@ -290,7 +299,7 @@ export default function LigaDraftSeite({
       weg = true;
       window.clearTimeout(timer);
     };
-  }, [kopfHinkt, kopfSchluessel, kopfRunde, kopfWartet, ladeKopf]);
+  }, [kopfHinkt, kopfSchluessel, kopfRunde, nebensacheWartet, ladeKopf]);
 
   // Nach der Startwahl läuft der Scout-Lauf vor dem Draft: das Brett neu holen, sonst zeigt es den Wissensstand von davor.
   const [nachScoutLauf, setNachScoutLauf] = useState(0);
@@ -318,6 +327,7 @@ export default function LigaDraftSeite({
     saveId: activeSaveId,
     teamId,
     roomContext,
+    warte: nebensacheWartet,
     stand: `${nachScoutLauf}:${gameState.seasonState.scoutWissen?.gelaufen ?? ""}:${(ansicht?.verlauf ?? []).filter((e) => e.art === "pick" && e.teamId === teamId).length}`,
   });
 
@@ -587,6 +597,13 @@ export default function LigaDraftSeite({
     },
     onGedaechtnis: () => void draft.lade(),
   });
+  // Das Angebot steht (oder kommt nicht, z. B. nichts leistbar): jetzt darf der Rest nachladen.
+  const angebotSteht = Boolean(angebot.stand && !angebot.laedt);
+  useEffect(() => {
+    if (!eigenerZug) return undefined;
+    const warte = window.setTimeout(() => setAngebotStandFuer(eigenerZug), angebotSteht ? NACH_ANGEBOT_MS : OHNE_ANGEBOT_MS);
+    return () => window.clearTimeout(warte);
+  }, [eigenerZug, angebotSteht]);
   // Vertragslänge ohne Verhandlung: eine Rechnung für das Blatt rechts und „Mein Kader“.
   const wahlVertrag = useDraftLaufzeit({
     aktiv: Boolean(!verhandlung && laufzeitWahl && meinStand && meinStand.art === "mensch" && meinStand.status !== "fertig" && wahlZeile),

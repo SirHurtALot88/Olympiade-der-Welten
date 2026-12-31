@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
+import { ausDemVorrat, hintergrundFreigeben, imHintergrundRechnen, inDenVorrat, kannInDenVorrat, vorratSchluessel } from "@/lib/battle/arena-rechen-vorrat";
 import { halteZfVorrechnenAn, zfStreckenFuerAuftrag } from "@/lib/battle/zeitfahren-strecken-vorrat";
 import {
   baueArenaFixtureErgebnisse,
@@ -84,7 +85,14 @@ function resolveArenaNodeMaxHeapMb(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 1024;
 }
 
+/**
+ * VORRECHNEN (`arena-rechen-vorrat.ts`): nur in den Vorrat rechnen, mit niedriger Priorität, und nichts zurückgeben. Partien mit einem Team
+ * aus `ohneTeamIds` bleiben aus (dort steht die Aufstellung noch nicht).
+ */
+export type ArenaNurVorrechnen = { stand: number; ohneTeamIds: ReadonlySet<string> };
+
 export type RunArenaFixturesNodeOptions = RunArenaFixturesOptions & {
+  nurVorrechnen?: ArenaNurVorrechnen;
   /** Uebersteuert `OLY_ARENA_NODE_TIMEOUT_MS` fuer diesen Aufruf. */
   nodeTimeoutMs?: number;
 };
@@ -94,10 +102,12 @@ export type RunMiniDmFfaPodFixturesNodeOptions = RunMiniDmFfaPodFixturesOptions 
 };
 
 export type RunBahnPodFixturesNodeOptions = RunBahnPodFixturesOptions & {
+  nurVorrechnen?: ArenaNurVorrechnen;
   nodeTimeoutMs?: number;
 };
 
 export type RunBattlefieldPodFixturesNodeOptions = RunBattlefieldPodFixturesOptions & {
+  nurVorrechnen?: ArenaNurVorrechnen;
   nodeTimeoutMs?: number;
 };
 
@@ -181,6 +191,48 @@ async function mitWorkerPlatz<T>(fn: () => Promise<T>): Promise<T> {
     laufendeWorker -= 1;
     wartendeWorker.shift()?.();
   }
+}
+
+/** Wie `fuehreWorkerAus()`, aber schon vorgerechnete Partien/Gruppen kommen aus dem Vorrat; nur der Rest wird gerechnet. */
+async function rechneAuftrag(auftrag: DuellAuftrag | MiniDmAuftrag | BahnPodAuftrag | BattlefieldPodAuftrag, timeoutMs: number): Promise<unknown[]> {
+  if (!kannInDenVorrat(auftrag)) {
+    await hintergrundFreigeben([]);
+    return fuehreWorkerAus(auftrag, timeoutMs);
+  }
+  const schluessel = vorratSchluessel(auftrag);
+  await hintergrundFreigeben(schluessel);
+  const treffer = schluessel.map(ausDemVorrat);
+  const fehlend = schluessel.map((_, i) => i).filter((i) => !treffer[i]);
+  // Eine Zeile je Rechnung: am Server-Log sieht man, ob das Vorrechnen gegriffen hat.
+  console.log(`[arena-rechen-vorrat] ${"disziplin" in auftrag ? auftrag.disziplin : auftrag.art}: ${schluessel.length - fehlend.length} von ${schluessel.length} vorgerechnet`);
+  const feld = auftrag.art === "duelle" ? "fixtures" : "pods";
+  const partien = (auftrag as unknown as Record<string, unknown[]>)[feld]!;
+  const neu = fehlend.length === 0 ? [] : await fuehreWorkerAus({ ...auftrag, [feld]: fehlend.map((i) => partien[i]) } as typeof auftrag, timeoutMs);
+  // Falsche Anzahl: unveraendert weiterreichen, der Aufrufer meldet den Fehler.
+  if (neu.length !== fehlend.length) return neu;
+  const ergebnisse = treffer.map((t) => t?.wert);
+  fehlend.forEach((i, j) => {
+    ergebnisse[i] = neu[j];
+    inDenVorrat(schluessel[i]!, neu[j]);
+  });
+  return ergebnisse;
+}
+
+/** Vorrechnen statt rechnen, s. `ArenaNurVorrechnen`. */
+async function rechneImHintergrund(
+  auftrag: DuellAuftrag | BahnPodAuftrag | BattlefieldPodAuftrag,
+  teamsJePartie: ReadonlyArray<ReadonlyArray<string>>,
+  nur: ArenaNurVorrechnen,
+): Promise<void> {
+  if (!kannInDenVorrat(auftrag)) return;
+  await imHintergrundRechnen({
+    auftrag,
+    ueberspringen: teamsJePartie.map((teams) => teams.some((teamId) => nur.ohneTeamIds.has(teamId))),
+    stand: nur.stand,
+    ...ermittlePfade(),
+    maxHeapMb: resolveArenaNodeMaxHeapMb(),
+    timeoutMs: resolveArenaNodeTimeoutMs(),
+  });
 }
 
 /**
@@ -350,8 +402,7 @@ export async function runArenaFixturesNode(
   const vorbereitet = mitRechenMerker(() => bereiteFixturesVor(gameState, fixtures, options.attributeSheetOverrides, disziplin, options.verletzungsstand, options.gebucht));
   const chassis = waehleArenaChassis(disziplin);
   const mutatoren = [...(options.mutatoren ?? [])].map((trait) => String(trait).trim()).filter(Boolean);
-  const roh = await fuehreWorkerAus(
-    {
+  const auftrag: DuellAuftrag = {
       art: "duelle",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       disziplin,
@@ -369,9 +420,12 @@ export async function runArenaFixturesNode(
         ...(formatByDisciplineId ? { formatByDisciplineId } : {}),
         ...(zurufeByDisciplineId ? { zurufeByDisciplineId } : {}),
       })),
-    },
-    options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),
-  );
+  };
+  if (options.nurVorrechnen) {
+    await rechneImHintergrund(auftrag, vorbereitet.map((v) => [v.homeTeamId, v.awayTeamId]), options.nurVorrechnen);
+    return [];
+  }
+  const roh = await rechneAuftrag(auftrag, options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs());
   if (roh.length !== vorbereitet.length) {
     throw new Error(`arena-node-runner: ${roh.length} Ergebnisse fuer ${vorbereitet.length} Fixtures ("${disziplin}").`);
   }
@@ -399,7 +453,7 @@ export async function runMiniDmFfaPodFixturesNode(
   const laufbarePods = vorbereitet.filter((_, index) => einsatzfaehig[index]);
   if (laufbarePods.length === 0) return vorbereitet.map(() => null);
   const bootstrapPod = laufbarePods[0]!;
-  const roh = await fuehreWorkerAus(
+  const roh = await rechneAuftrag(
     {
       art: "miniDm",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
@@ -439,8 +493,7 @@ export async function runBahnPodFixturesNode(
   if (laufbarePods.length === 0) return vorbereitet.map(() => null);
   const bootstrapPod = laufbarePods[0]!;
   const k = typeof options.k === "number" && Number.isInteger(options.k) && options.k >= 1 ? options.k : undefined;
-  const roh = await fuehreWorkerAus(
-    {
+  const auftrag: BahnPodAuftrag = {
       art: "bahnPod",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       disziplin: disciplineId,
@@ -453,9 +506,13 @@ export async function runBahnPodFixturesNode(
         platzJeTeam: pod.platzJeTeam,
         optionen: { formSaat: pod.seed, ...(k != null ? { k } : {}) },
       })),
-    },
-    options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),
-  );
+    };
+  if (options.nurVorrechnen) {
+    const teams = pods.filter((_, index) => einsatzfaehig[index]).map((pod) => pod.teamIds);
+    await rechneImHintergrund(auftrag, teams, options.nurVorrechnen);
+    return vorbereitet.map(() => null);
+  }
+  const roh = await rechneAuftrag(auftrag, options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs());
   if (roh.length !== laufbarePods.length) {
     throw new Error(`arena-node-runner: ${roh.length} Bahn-Pod-Ergebnisse fuer ${laufbarePods.length} Pods ("${disciplineId}").`);
   }
@@ -478,8 +535,7 @@ export async function runBattlefieldPodFixturesNode(
   const laufbarePods = vorbereitet.filter((_, index) => einsatzfaehig[index]);
   if (laufbarePods.length === 0) return vorbereitet.map(() => null);
   const bootstrapPod = laufbarePods[0]!;
-  const roh = await fuehreWorkerAus(
-    {
+  const auftrag: BattlefieldPodAuftrag = {
       art: "battlefieldPod",
       ...(options.startlaufRechnen ? { startlaufRechnen: true } : {}),
       mutatoren: options.mutatoren ?? [],
@@ -496,9 +552,13 @@ export async function runBattlefieldPodFixturesNode(
           ...battlefieldBundUmschlag(gameState, options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
         },
       })),
-    },
-    options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs(),
-  );
+    };
+  if (options.nurVorrechnen) {
+    const teams = pods.filter((_, index) => einsatzfaehig[index]).map((pod) => pod.teamIds);
+    await rechneImHintergrund(auftrag, teams, options.nurVorrechnen);
+    return vorbereitet.map(() => null);
+  }
+  const roh = await rechneAuftrag(auftrag, options.nodeTimeoutMs ?? resolveArenaNodeTimeoutMs());
   if (roh.length !== laufbarePods.length) {
     throw new Error(`arena-node-runner: ${roh.length} Battlefield-Pod-Ergebnisse fuer ${laufbarePods.length} Pods.`);
   }

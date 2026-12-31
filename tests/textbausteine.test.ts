@@ -52,8 +52,8 @@ describe("Textbausteine", () => {
                 expect(t.titel).toContain("Kat");
                 expect(t.absaetze.join(" ")).not.toMatch(/[{}]|undefined|\b0-mal/);
                 expect(t.absaetze[1]!.length).toBeLessThan(330);
-                for (const a of ["gehalt", "einsaetze", "rolle", "gebaeude", "vertrag", "nein", "lassen"] as const) expect(t.satz(a)).toBeTruthy();
-                for (const a of ["gehalt", "versprechen", "nein", "lassen"] as const) expect(t.reaktion(a)?.text).toBeTruthy();
+                for (const a of ["gehalt", "tisch", "einsaetze", "rolle", "gebaeude", "vertrag", "nein", "lassen"] as const) expect(t.satz(a)).toBeTruthy();
+                for (const a of ["gehalt", "einig", "geplatzt", "versprechen", "nein", "lassen"] as const) expect(t.reaktion(a)?.text).toBeTruthy();
               }
   });
 
