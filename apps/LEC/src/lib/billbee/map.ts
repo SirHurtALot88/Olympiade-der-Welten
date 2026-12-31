@@ -373,6 +373,27 @@ export interface OrderMeta {
   billbeeId?: string | null;
   /** Käufer-Fingerabdruck (Name und PLZ, nur Buchstaben/Ziffern), erkennt zusammengefasste Bestellungen desselben Käufers; null = unbekannt. */
   buyer?: string | null;
+  /** Rechnung laut Billbee (Nummer mit Vor-/Nachsatz, Datum) und Lexoffice-Markierung; fehlt = Billbee lieferte die Felder nicht. */
+  invoiceNo?: string | null;
+  invoiceDate?: Date | null;
+  lexware?: LexwareStand;
+}
+
+export type LexwareStand = "ja" | "fehler" | "beides" | "nein";
+
+/** Lexoffice-Markierung aus den Billbee-Tags: „Lexware Office“ = übertragen, „Lexware Office_ERROR“ = Fehler beim Übertragen. */
+export function lexwareStand(tags: unknown): LexwareStand {
+  const list = Array.isArray(tags) ? tags.map((t) => String(typeof t === "object" && t && "Name" in t ? (t as { Name: unknown }).Name : t)) : typeof tags === "string" ? tags.split(",") : [];
+  const ok = list.some((t) => /lexware|lexoffice/i.test(t) && !/error|fehler/i.test(t));
+  const err = list.some((t) => /lexware|lexoffice/i.test(t) && /error|fehler/i.test(t));
+  return ok && err ? "beides" : ok ? "ja" : err ? "fehler" : "nein";
+}
+
+/** Rechnungsnummer wie in Billbee angezeigt (Vorsatz + Nummer + Nachsatz); keine Rechnung (leer oder 0) = null. */
+export function rechnungsNummer(order: Json): string | null {
+  const nr = order.InvoiceNumber;
+  if (nr === undefined || nr === null || nr === "" || nr === 0 || nr === "0") return null;
+  return `${order.InvoiceNumberPrefix ?? ""}${nr}${order.InvoiceNumberPostfix ?? ""}`;
 }
 
 /** Fingerabdruck aus Name und PLZ; ohne beides null. Gleiche Rechnung für Billbee und eBay. */
@@ -402,7 +423,7 @@ export function extractOrderMeta(orders: Json[]): Map<string, OrderMeta> {
     const country = iso ?? (name && /^(deutschland|germany)$/i.test(name) ? "DE" : name);
     const bid = order.BillBeeOrderId ?? order.Id;
     const fullName = [addr.FirstName, addr.LastName].filter((x) => typeof x === "string" && x.trim()).join(" ") || addr.Name;
-    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null, buyer: buyerFingerprint(fullName, addr.Zip) });
+    out.set(String(ref), { country, shippingPaid: num(order.ShippingCost), state: num(order.State ?? order.OrderStateId), shippedAt: dateOf(order.ShippedAt), billbeeId: bid != null && bid !== "" ? String(bid) : null, buyer: buyerFingerprint(fullName, addr.Zip), invoiceNo: rechnungsNummer(order), invoiceDate: dateOf(order.InvoiceDate), lexware: "Tags" in order && "InvoiceNumber" in order ? lexwareStand(order.Tags) : undefined });
   }
   return out;
 }
