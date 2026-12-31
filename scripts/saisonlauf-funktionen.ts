@@ -4,6 +4,7 @@
  * Eine Funktion mit 0 wird auffaellig markiert. Rein (nur lesen), mit Kunstdaten pruefbar (`tests/saisonlauf-funktionen.test.ts`).
  */
 import { istLinienTraeger, philosophieFuer } from "@/lib/ai/klub-philosophie";
+import { paarStufen } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 import { ATTRIBUTE } from "./saisonlauf-bericht";
@@ -26,6 +27,19 @@ export type Funktion = { name: string; lese: (g: GameState, ss: Obj) => any[] };
 const buch = (feld: string) => (_g: GameState, ss: Obj) => liste(ss[feld]);
 const klausel = (art: string) => (_g: GameState, ss: Obj) => liste(ss.klauselVertraege).filter((v) => v.art === art);
 const transfer = (quelle: string) => (g: GameState) => (g.transferHistory as unknown as Obj[]).filter((e) => e.source === quelle);
+
+/** Jedes Spielerpaar, das gerade mindestens befreundet bzw. verfeindet ist (beide Sichten wie in der Akte). */
+function beziehungsPaare(g: GameState, art: "freund" | "rivale"): string[] {
+  const stand = g.seasonState.spielerBeziehungen;
+  const paare = new Set<string>();
+  for (const [a, ziele] of Object.entries(stand?.von ?? {})) {
+    for (const b of Object.keys(ziele)) {
+      const k = a < b ? `${a}|${b}` : `${b}|${a}`;
+      if (!paare.has(k) && paarStufen(stand, a, b).includes(art)) paare.add(k);
+    }
+  }
+  return [...paare];
+}
 
 /** Die feste Liste: auch was nie vorkommt, steht mit 0 da. */
 export const FUNKTIONEN: Funktion[] = [
@@ -72,6 +86,20 @@ export const FUNKTIONEN: Funktion[] = [
   { name: "Apron-Abrechnung", lese: buch("apronSettlementLogs") },
   { name: "Gebaeude gebaut oder ausgebaut", lese: buch("facilityEvents") },
   { name: "Sponsor-Ereignisse", lese: buch("sponsorEvents") },
+  { name: "Streit im eigenen Team", lese: buch("frustBuch") },
+  // Zustand statt Buch: je Paar und Stufe einmal, gezaehlt wird, was in der Saison neu dazukommt.
+  { name: "Freundschaften und Buende (Spielerpaare)", lese: (g) => beziehungsPaare(g, "freund") },
+  { name: "Rivalitaeten (Spielerpaare)", lese: (g) => beziehungsPaare(g, "rivale") },
+  { name: "Bestechungsfaelle", lese: (_g, ss) => ss.bestechungsBuch?.faelle ?? [] },
+  { name: "Neid auf ein Gehalt", lese: buch("neidStimmungen") },
+  { name: "Geruechte (Scouting)", lese: buch("scoutGeruechte") },
+  { name: "Wechselwuensche", lese: (_g, ss) => liste(ss.wechselWuensche).map((w) => `${w.teamId}:${w.playerId}:${w.seit ?? ""}`) },
+  { name: "Gehaltsgespraech/Beschwerde unter vier Augen (Brief S91)", lese: (_g, ss) => (ss.ereignisBuch?.eintraege ?? []).filter((e: Obj) => e.katalogNr === "S91") },
+  { name: "Karten (Gelb, Zeitstrafe, Rot)", lese: (_g, ss) => (ss.kartenStrafenStand?.strafen ?? []).map((k: Obj) => `${k.s}:${k.m}:${k.d}:${k.p}:${k.art}`) },
+  { name: "Sperren (Karten oder Bestechung)", lese: (_g, ss) => ss.kartenKonto?.sperren ?? [] },
+  { name: "Nachfolger nach Karriereende (Wiedergeburt)", lese: (_g, ss) => Object.entries((ss.ehemalige ?? {}) as Obj).filter(([, e]) => e.nachfolgerId).map(([id]) => id) },
+  { name: "Aufsteiger", lese: (_g, ss) => liste(ss.leagueMovementLogs).flatMap((l) => (l.promotedTeamIds ?? []).map((t: string) => `${l.seasonId}:${t}`)) },
+  { name: "Absteiger", lese: (_g, ss) => liste(ss.leagueMovementLogs).flatMap((l) => (l.relegatedTeamIds ?? []).map((t: string) => `${l.seasonId}:${t}`)) },
   { name: "Ausland: Spieler mit Einsatz", lese: (g) => (auslandsWertung(g)?.spieler ?? []).map((z) => `${g.season.id}:${z[0]}`) },
 ];
 

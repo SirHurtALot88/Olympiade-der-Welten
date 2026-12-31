@@ -36,6 +36,10 @@ Grenzen: Der Ablehnungsgrund einer Vertragsauflösung wird nicht im Spielstand g
 
 Mit den Wochen dauert eine Saison in der Cloud grob ein Drittel länger; fünf Saisons rund 3 Stunden (Hochrechnung aus Kurzproben, kein ganzer Lauf gemessen).
 
+## Regelprüfung je Saisonende (31.12., Langlauf)
+
+`scripts/saisonlauf-regeln.ts` prüft nach jeder Saison: Klubs im Minus, Gehalt zu Einnahmen, Kadergrößen, Alter, Stärke je Liga (Drift gegen `regeln-basis.json`), ungültige Zahlen, doppelte oder verschwundene Spieler; dazu Rechenzeit, Speicherspitze und Spielstandgröße je Tabelle und Feld. Ergebnis `regeln-sN.md`/`regeln.json`, Verstöße als „ALARM“ im Log. Nur Messung, ändert nichts.
+
 ## Kontrollpunkte (JSON und MD je Punkt)
 
 `01-nach-draft`, je Saison `nach-mitte-sN` (nach dem Mittelfenster, sobald der KI-Lauf fertig ist), `saisonende-sN` (nach Abschluss, vor der Kette) und `saisonstart-sN+1` (nach Setup und KI-Kauflauf). Inhalt: gesetzte Stempel, Echtheit des Drafts (Status, Picks, Quellen der Transferhistorie), je Liga Kader, Gehalt zu festen Einnahmen, Kasse, Stars, Stärke; Ausland je Gebiet und Liga mit Stärke zur oberen Hälfte unserer Teams; Welt-Schnitt der zwölf Attribute; Top 10; `seasonState.verhandlungsZaehler` und Angebote nach Status; Transfers seit dem letzten Punkt je Quelle; Gebäudestufen; Ortswechsel der Spieler seit dem letzten Punkt (Olympiade Liga 1/2, die vier Auslandsgebiete je Liga, „frei“); unsere Transfers je Quelle, Art und Liga samt Gründen; Laufzeit je Schritt.
