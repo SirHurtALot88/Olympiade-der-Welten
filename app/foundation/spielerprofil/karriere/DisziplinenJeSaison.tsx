@@ -1,7 +1,7 @@
 "use client";
 
 /** Jede Disziplin mit allen Saisons: PP und Starts. Kein Start steht als „·“, nicht gespeicherte Saisons als „–“. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PassendText } from "@/components/foundation/PassendText";
 import type { KarriereDaten } from "@/lib/foundation/spielerprofil-karriere-typen";
@@ -12,6 +12,11 @@ type Zelle = { pp: number | null; starts: number | null; bester: number | null }
 
 export function DisziplinenJeSaison({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
   const [sort, setSort] = useState<{ k: number | "label" | "summe"; auf: boolean }>({ k: "summe", auf: false });
+  const rollen = useRef<HTMLDivElement>(null);
+  // Die neueste Saison steht rechts und ist beim Öffnen sichtbar; Disziplin und Summe bleiben stehen.
+  useEffect(() => {
+    if (rollen.current) rollen.current.scrollLeft = rollen.current.scrollWidth;
+  }, []);
   const saisons = [...new Set(zeilen.map((z) => z.saisonNr))].sort((a, b) => a - b);
   // Saisons, für die je Disziplin nichts gespeichert ist, obwohl er gespielt hat.
   const leer = new Set(saisons.filter((nr) => zeilen.filter((z) => z.saisonNr === nr).every((z) => z.disziplinen.length === 0 && (z.einsaetze ?? 0) > 0)));
@@ -45,7 +50,7 @@ export function DisziplinenJeSaison({ daten, zeilen }: { daten: KarriereDaten; z
     </th>
   );
   return (
-    <div className="kr-dj" data-testid="karriere-disz-je-saison">
+    <div className="kr-dj" ref={rollen} data-testid="karriere-disz-je-saison">
       <table>
         <thead>
           <tr>

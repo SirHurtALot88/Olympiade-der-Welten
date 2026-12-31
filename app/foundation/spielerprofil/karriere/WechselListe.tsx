@@ -47,8 +47,8 @@ export function WechselListe({ eintraege }: { eintraege: KarriereWechsel[] }) {
             <tr key={w.id}>
               <td>S{w.saisonNr}</td>
               <td>{w.zeit ?? <Nix />}</td>
-              <td>{w.von ?? <Nix />}</td>
-              <td>{w.nach ?? <Nix />}</td>
+              <td className="kr-wl__klub" title={w.von ?? undefined}>{w.von ?? <Nix />}</td>
+              <td className="kr-wl__klub" title={w.nach ?? undefined}>{w.nach ?? <Nix />}</td>
               <td>{w.abloese == null ? <Nix /> : w.abloese === 0 ? "ablösefrei" : `${de(w.abloese)} C`}</td>
             </tr>
           ))}

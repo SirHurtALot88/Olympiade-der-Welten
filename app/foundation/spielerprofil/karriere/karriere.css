@@ -247,3 +247,12 @@
 .kr-dj__hinweis { margin: 0.4em 0 0; color: var(--bc-leise); font-size: 0.78em; }
 .kr-dj .kr-dname { display: flex; align-items: center; gap: 0.45em; white-space: nowrap; }
 .kr-dj td:first-child { max-width: 11em; }
+/* Lange Laufbahnen (20 Saisons): keine durchscheinende Kante zwischen den Fußzeilen, Disziplin und Summe bleiben beim Scrollen stehen. */
+.kr-st tfoot tr.is-schnitt td { border-top: 0; box-shadow: 0 -3px 0 -1px #151a24, inset 0 1px 0 rgba(244, 230, 196, 0.07); }
+.kr-dj table { border-collapse: separate; border-spacing: 0; }
+.kr-dj td:first-child, .kr-dj td:last-child { position: sticky; background: var(--bc-flaeche-1); }
+.kr-dj td:first-child, .kr-dj th:first-child { left: 0; }
+.kr-dj td:last-child, .kr-dj th:last-child { right: 0; }
+.kr-dj th:first-child, .kr-dj th:last-child { z-index: 2; }
+.kr-wl table { font-size: 0.9em; }
+.kr-wl td.kr-wl__klub { max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; }
