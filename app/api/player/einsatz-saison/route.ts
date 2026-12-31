@@ -8,7 +8,7 @@ import { createPersistenceService } from "@/lib/persistence/persistence-service"
 import { resolveLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import { getDatabase } from "@/lib/persistence/sqlite";
 
-/** Einsätze eines Spielers in EINER abgeschlossenen Saison (Reiter „Leistung“): `?saveId=&playerId=&seasonId=`. Nur lesend, nur öffentliche Werte. */
+/** Einsätze eines Spielers in EINER abgeschlossenen Saison (Reiter „Leistung“): `?saveId=&playerId=&seasonId=[&teamId=&nebel=0&nebelBreite=]`. Nur lesend; ohne `nebel=0` gilt der Scouting-Nebel. */
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -22,7 +22,19 @@ export async function GET(request: Request) {
     if (!save || (saveId !== "active" && saveId !== "current" && save.saveId !== saveId)) return NextResponse.json({ error: "save_not_found" }, { status: 404 });
     if (saisonId === save.gameState.season.id) return NextResponse.json({ error: "laufende_saison" }, { status: 400 });
 
-    return NextResponse.json(baueAltSaison({ gameState: save.gameState, db: getDatabase(), saveId: save.saveId, playerId, saisonId }));
+    const breite = Number(searchParams.get("nebelBreite") ?? 10);
+    return NextResponse.json(
+      baueAltSaison({
+        gameState: save.gameState,
+        db: getDatabase(),
+        saveId: save.saveId,
+        playerId,
+        saisonId,
+        betrachterTeamId: searchParams.get("teamId"),
+        nebel: searchParams.get("nebel") !== "0",
+        nebelBreite: breite === 0 || breite === 5 ? breite : 10,
+      }),
+    );
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "einsatz_saison_failed" }, { status: 500 });
   }

@@ -76,9 +76,11 @@ export type EinsatzTabelleProps = {
   onOpenBestenliste?: () => void;
   /** Saison-Auswahl im Kopf der Tabelle. */
   wahl?: ReactNode;
+  /** Frühere Saison: Summenzeile „Saison gesamt“ statt „Saison bisher“. */
+  abgeschlossen?: boolean;
 };
 
-export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktuellerSpieltag, label, eignungsFeld, feldName, verletzungen, leer, onOpenBestenliste, wahl }: EinsatzTabelleProps) {
+export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktuellerSpieltag, label, eignungsFeld, feldName, verletzungen, leer, onOpenBestenliste, wahl, abgeschlossen }: EinsatzTabelleProps) {
   const [sort, setSort] = useState<{ spalte: LeistungSpalte; richtung: Richtung }>({ spalte: "st", richtung: 1 });
   const onSort = (spalte: LeistungSpalte) =>
     setSort((alt) => ({ spalte, richtung: alt.spalte === spalte ? (alt.richtung === 1 ? -1 : 1) : ERSTE_RICHTUNG[spalte] }));
@@ -478,7 +480,7 @@ export function EinsatzTabelle({ leistung: l, gameState, name, saisonName, aktue
   /* ---------------------------------------------------------------- Fußzeilen */
   const b = l.summe.bilanz;
   const summeZellen: Partial<Record<LeistungSpalte, ReactNode>> = {
-    disziplin: <span className="spl-dname">Saison bisher</span>,
+    disziplin: <span className="spl-dname">{abgeschlossen ? "Saison gesamt" : "Saison bisher"}</span>,
     gegner: <span className="spl-gname">{`${l.summe.einsaetze} von ${l.summe.spieltage} Spieltagen`}</span>,
     team: (
       <Tipp

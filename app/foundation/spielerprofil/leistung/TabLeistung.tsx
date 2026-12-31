@@ -16,7 +16,7 @@ import { leerText } from "../ausland-leer";
 import { kategorieAchse } from "../bausteine";
 import { ProfilKopf } from "../gemeinsam/ProfilKopf";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
-import { AltSaisonTafel } from "./AltSaisonTafel";
+import { AltSaisonAnsicht } from "./AltSaisonAnsicht";
 import { EinsatzTabelle } from "./EinsatzTabelle";
 import { baueKacheln } from "./kacheln";
 import { BereichTafel, KaderTafel, MitOhneTafel } from "./SeitenTafeln";
@@ -79,10 +79,16 @@ export function TabLeistung({
 
   if (gameState && gewaehlt != null) {
     return (
-      <div className="spr-tab splg" data-testid="spielerprofil-tab-leistung">
-        <ProfilKopf data={data} modell={modell} kacheln={[]} />
-        <AltSaisonTafel saveId={saveId} playerId={data.playerId} saisonId={`season-${gewaehlt}`} saisonName={`Saison ${gewaehlt}`} gameState={gameState} label={label} wahl={saisonWahl} />
-      </div>
+      <AltSaisonAnsicht
+        data={data}
+        modell={modell}
+        gameState={gameState}
+        saveId={saveId}
+        betrachterTeamId={betrachterTeamId}
+        saisonNr={gewaehlt}
+        label={label}
+        wahl={saisonWahl}
+      />
     );
   }
 

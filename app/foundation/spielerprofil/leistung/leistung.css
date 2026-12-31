@@ -187,7 +187,3 @@
 .spr .bc-hk .spl-ich { color: var(--bc-gold); }
 .spr .spl-einsaetze .spl-z > span:has(> .spl-ausn) { justify-content: flex-start; }
 .spr .spl-ausn { color: var(--bc-leise); font-size: 0.84em; font-weight: 500; white-space: nowrap; }
-
-/* Frühere Saison: wenige Spalten, Zeilen bleiben flach. */
-.spr .spl-einsaetze[data-testid="spielerprofil-einsatz-alt"] .spl-koerper { flex: 0 0 auto; }
-.spr .spl-einsaetze[data-testid="spielerprofil-einsatz-alt"] .spl-koerper > .spl-z { flex: none; height: calc(var(--u) * 2); }

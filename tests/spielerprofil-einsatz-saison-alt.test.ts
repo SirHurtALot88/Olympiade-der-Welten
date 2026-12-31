@@ -16,7 +16,7 @@ describe("Frühere Saison im Profil", () => {
   });
 
   it("ohne Einzelzeilen: sagt das und nennt die Summen", () => {
-    expect(verdichtet).toMatchObject({ einzeln: false, zeilen: [], summe: { einsaetze: 3, pp: 12.5 } });
+    expect(verdichtet).toMatchObject({ leistung: null, summe: { einsaetze: 3, pp: 12.5 } });
   });
 
   it("ohne Summen keine 0,0", () => {
