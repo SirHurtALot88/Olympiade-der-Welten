@@ -1983,8 +1983,9 @@ function fuelleSaisonChronik(
       const metadata = loadSingleton<GameMetadata>("game_metadata", saveId);
       const alt = {
         seasonState,
-        players: loadPlayersForSave(saveId, standTraegtSpielerliste(database, saveId, metadata)),
-        rosters: loadCollection<RosterEntry>("rosters", "roster_id", saveId),
+        // Spieler und Kader brauchen nur die Saison-Arten: die ganze Spielerliste wird nur beim Saisonwechsel gelesen.
+        players: gespeichert !== laufende ? loadPlayersForSave(saveId, standTraegtSpielerliste(database, saveId, metadata)) : [],
+        rosters: gespeichert !== laufende ? loadCollection<RosterEntry>("rosters", "roster_id", saveId) : [],
         playerFormState: metadata?.playerFormState,
         playerLifecycle: metadata?.playerLifecycle,
         playerPotential: metadata?.playerPotential,

@@ -350,6 +350,8 @@ export function mitChronikNachtrag<T extends ChronikStand & { season: { id: stri
   }
   for (const [art, quelle] of Object.entries(LAUFENDE_ARTEN)) {
     // Dieselbe Liste im Speicher: nichts kann weggefallen sein (spart den Vergleich bei Hunderten Buchungen).
+    // Das Klubtagebuch (ueber 12.000 Zeilen) kuerzt nur an der Saisongrenze, dort liegt es schon gespeichert: der Vergleich kostete je Buchung Speicher und Zeit.
+    if (art === "klubtagebuch") continue;
     const feld = WURZEL[art]!;
     if (wurzel(vorher, feld) === wurzel(nachher, feld)) continue;
     const alt = quelle.lese(vorher, laufend) as Zeile[];
