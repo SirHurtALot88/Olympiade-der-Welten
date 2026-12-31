@@ -50,6 +50,9 @@ const FEHLER: Record<string, string> = {
   geduld_verbraucht: "Er will erst im Sommer wieder reden.",
   stand_veraltet: "Am Tisch hat sich etwas geändert. Schau dir den neuen Stand an und biete noch einmal.",
   nicht_moeglich: "So geht es gerade nicht.",
+  gespraech_vorbei: "Das Gespräch ist schon beantwortet.",
+  gehalt_geaendert: "Sein Gehalt hat sich inzwischen geändert.",
+  kein_geld: "Dafür gibt es gerade kein Geld frei.",
 };
 const fehlerText = (code: string | undefined) => (code ? (FEHLER[code] ?? formatNegotiationSignalLabel(code)) : "Das hat gerade nicht geklappt.");
 
@@ -70,6 +73,8 @@ export type SpielerTischProps = {
   roomContext: FoundationRoomContext | null | undefined;
   onSchliessen: () => void;
   onAbgeschlossen: (vertrag: { laufzeit: number | null; gehalt: number | null }) => Promise<void> | void;
+  /** Nur das Gehalt aus dem Gespraech (S91): die Kennung des Briefs. Laufzeit und Klauseln bleiben, wie sie sind. */
+  gespraech?: string;
   /** „Gehen lassen“ (nur am Vertragsende): derselbe Weg wie im bisherigen Fenster. */
   onGehenLassen: () => Promise<boolean>;
   /** LIGA-KLAUSEL: der eine Satz mit beiden Gehaeltern zum gerade gebotenen Gehalt. */
@@ -90,11 +95,12 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const sperre = useRef(false);
   const lesenNr = useRef(0);
 
-  const { saveId, teamId, playerId, controlMode, roomContext } = props;
+  const { saveId, teamId, playerId, controlMode, roomContext, gespraech } = props;
+  const nurGehalt = Boolean(gespraech);
   const sende = useCallback(
     (body: Record<string, unknown>) =>
-      postJson<Antwort>("/api/contracts/spieler-tisch", schreibKontext({ saveId, teamId, playerId, ...body }, { teamId, controlMode, roomContext })),
-    [saveId, teamId, playerId, controlMode, roomContext],
+      postJson<Antwort>("/api/contracts/spieler-tisch", schreibKontext({ saveId, teamId, playerId, gespraech, ...body }, { teamId, controlMode, roomContext })),
+    [saveId, teamId, playerId, controlMode, roomContext, gespraech],
   );
 
   const uebernimm = useCallback((a: TischAnsichtDaten) => {
@@ -180,7 +186,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const hoechstes = ansicht?.hoechstesGebot ?? null;
   const gebot = gehalt ?? verlangt ?? 0;
   const faktor = ansicht?.gehaltFaktor ?? 1;
-  const max = runde2(Math.max((verlangt ?? 0) * 1.5, (ansicht?.heute ?? 0) * 1.5, (hoechstes ?? 0) * 1.1, 2));
+  const max = nurGehalt ? runde2(Math.max(verlangt ?? 0, gehalt ?? 0, 0.2)) : runde2(Math.max((verlangt ?? 0) * 1.5, (ansicht?.heute ?? 0) * 1.5, (hoechstes ?? 0) * 1.1, 2));
   const setzeGehalt = (x: number) => setGehalt(runde2(Math.min(max, Math.max(0.1, x))));
   const gesenkt = hoechstes != null && gebot < hoechstes - 0.005;
   const weitDrunter = verlangt != null && gebot < verlangt - 0.005;
@@ -308,7 +314,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
       <header className="stt-kopf">
         {props.logoUrl ? <OptimizedMediaImage src={props.logoUrl} alt="" className="stt-logo" loading="eager" fallback={<></>} /> : null}
         <div>
-          <small>{ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
+          <small>{nurGehalt ? "Gehaltsgespräch" : ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
           <h2>{props.name}</h2>
         </div>
         <div className="stt-zurueck">
@@ -366,9 +372,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
           <p className="stt-leer">{fehler ?? `${props.name} setzt sich gerade an den Tisch …`}</p>
         ) : vertrag ? (
           <div className="stt-fertig" data-testid="spieler-tisch-einig">
-            <h3>Unterschrieben</h3>
+            <h3>{nurGehalt ? "Einig" : "Unterschrieben"}</h3>
             <p>
-              <b>{tischGeld(vertrag.gehalt)}</b> je Saison, {saisons(vertrag.laufzeit)}
+              <b>{tischGeld(vertrag.gehalt)}</b> je Saison, {nurGehalt ? "Vertrag läuft weiter" : saisons(vertrag.laufzeit)}
             </p>
             {vertrag.jahresplan.length > 1 ? (
               <ul>
@@ -388,7 +394,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : !ansicht.offen ? (
           <div className="stt-fertig" data-testid="spieler-tisch-absage">
             <h3>{ansicht.grundZu === "schon_einig" ? "Ihr seid euch einig" : t("Er ist aufgestanden")}</h3>
-            <p>{t(fehlerText(ansicht.grundZu ?? undefined))}</p>
+            <p>{t(nurGehalt && ansicht.grundZu === "gespraech_beendet" ? "Ihr seid euch nicht einig geworden." : fehlerText(ansicht.grundZu ?? undefined))}</p>
             {ansicht.gehenLassen ? <small>{t("Der Vertrag läuft aus. Du kannst ihn zum Verkaufswert ziehen lassen.")}</small> : null}
             <div className="stt-reihe">
               {ansicht.gehenLassen ? (
@@ -429,7 +435,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 <output>{tischGeld(gebot)}</output>
               </div>
             </div>
-            {knopfReihe(
+            {nurGehalt ? null : knopfReihe(
               "Laufzeit",
               zeile?.nurZumVollenPreis ? "so lange nur zum vollen Preis" : null,
               ansicht.laufzeiten.map((l) =>
@@ -446,7 +452,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             {rolle && !gewuenscht("rolle") ? knopfReihe("Rolle", rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null, rollenWahl()) : null}
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
             {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
-            {knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
+            {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
                   "Werbung",
@@ -511,7 +517,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
               <div>
                 <small>Dein Angebot</small>
                 <b>
-                  {tischGeld(gebot)} je Saison, {saisons(paket.laufzeit)}
+                  {tischGeld(gebot)} je Saison{nurGehalt ? "" : `, ${saisons(paket.laufzeit)}`}
                   {rolleName ? `, ${rolleName}` : ""}
                 </b>
                 {faktor !== 1 ? <small>Mit der Werbung stehen {tischGeld(runde2(gebot * faktor))} im Vertrag.</small> : null}
@@ -537,7 +543,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
               <button type="button" className={genau ? "stt-haupt" : "stt-einschlagen"} disabled={laeuft || verlangt == null || gesperrt.length > 0} onClick={() => void biete(null)} data-testid="spieler-tisch-einschlagen">
                 Einschlagen
                 <small>
-                  {verlangt != null ? tischGeld(verlangt) : ""}, {saisons(paket.laufzeit)}
+                  {verlangt != null ? tischGeld(verlangt) : ""}{nurGehalt ? "" : `, ${saisons(paket.laufzeit)}`}
                 </small>
               </button>
               {genau ? null : (
@@ -612,7 +618,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 </>
               ) : null}
               <dt>Vertrag noch</dt>
-              <dd>{vertrag ? saisons(vertrag.laufzeit) : ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
+              <dd>{vertrag && !nurGehalt ? saisons(vertrag.laufzeit) : ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
               <dt>Gespräch</dt>
               <dd>{ansicht.fenster}</dd>
             </>

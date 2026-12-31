@@ -73,8 +73,11 @@ export function soTicktEr(player: Player): { kopf: string | null; motto: string 
 export type Folge = { ton: "gut" | "warte" | "schlecht"; kopf: string; satz: string };
 
 /** Was eine Antwort nach sich zieht, VOR der Wahl und in Worten. */
-export function folgeVorab(player: Player, eintrag: EreignisEintrag, option: EreignisOption): Folge {
+export function folgeVorab(player: Player, eintrag: EreignisEintrag, option: EreignisOption, amTisch = false): Folge {
   const ch = charakterVon(player);
+  if (option.id === "gehalt" && amTisch) {
+    return { ton: "warte", kopf: "Ihr verhandelt.", satz: "Du bietest, er antwortet." };
+  }
   if (option.id === "gehalt") {
     const g = option.folgen.find((f) => f.art === "gehalt");
     return { ton: "gut", kopf: "Er ist zufrieden.", satz: g?.art === "gehalt" ? `Kostet ${c(g.neu - g.alt)} mehr je Saison, ab sofort für die ganze Saison.` : "Kostet Geld." };

@@ -273,17 +273,47 @@ function wortGewicht(gameState: GameState, teamId: string, zusage: Extract<Ereig
   };
 }
 
+/** Die Gehaltsantwort mit dem Betrag vom Tisch; `null` = ausserhalb von heute bis Wunsch. */
+function mitVerhandeltemGehalt(option: EreignisOption, betrag: number): EreignisOption | null {
+  const f = option.folgen.find((x) => x.art === "gehalt");
+  if (f?.art !== "gehalt" || !(betrag > f.alt) || betrag > f.neu + 0.005) return null;
+  const c = (x: number) => `${x.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
+  return {
+    ...option,
+    label: "Gehalt verhandelt",
+    detail: `Ihr habt euch auf ${c(betrag)} je Saison geeinigt. Der Vertrag läuft weiter wie bisher.`,
+    folgen: option.folgen.map((x) => (x === f ? { ...f, neu: betrag, satz: `Gehalt ${c(f.alt)} auf ${c(betrag)}` } : x)),
+  };
+}
+
+function ohneEinigung(option: EreignisOption): EreignisOption {
+  const { satz: _satz, reaktion: _reaktion, reaktionGeplatzt, ...rest } = option;
+  return { ...rest, label: "Keine Einigung", detail: "Er ist vom Tisch aufgestanden.", ...(reaktionGeplatzt ? { reaktion: reaktionGeplatzt } : {}) };
+}
+
 export function beantworteEreignis(
   gameState: GameState,
-  input: { eintragId: string; optionId: string; von: EreignisAntwort["von"]; saveId: string; spieltag?: number },
+  input: {
+    eintragId: string;
+    optionId: string;
+    von: EreignisAntwort["von"];
+    saveId: string;
+    spieltag?: number;
+    /** Am Tisch ausgehandeltes Gehalt (`spieler-tisch-gehalt.ts`), zwischen heute und seinem Wunsch. */
+    verhandelt?: number;
+    /** Die Verhandlung am Tisch ist geplatzt: wirkt wie „nein“, heisst aber so. */
+    geplatzt?: boolean;
+  },
 ): BeantwortenErgebnis {
   const eintraege = ereignisEintraege(gameState);
   const eintrag = eintraege.find((e) => e.id === input.eintragId);
   if (!eintrag) return { ok: false, fehler: "Diesen Brief gibt es nicht.", gameState };
   if (eintrag.antwort) return { ok: false, fehler: "Der Brief ist schon beantwortet.", gameState };
   if (eintrag.seasonId !== aktuelleSaisonId(gameState)) return { ok: false, fehler: "Der Brief stammt aus einer früheren Saison.", gameState };
-  const option = eintrag.optionen?.find((o) => o.id === input.optionId);
-  if (!option) return { ok: false, fehler: "Diese Antwort gibt es nicht.", gameState };
+  const vorlage = eintrag.optionen?.find((o) => o.id === input.optionId);
+  if (!vorlage) return { ok: false, fehler: "Diese Antwort gibt es nicht.", gameState };
+  const option = input.geplatzt ? ohneEinigung(vorlage) : input.verhandelt != null ? mitVerhandeltemGehalt(vorlage, input.verhandelt) : vorlage;
+  if (!option) return { ok: false, fehler: "Dieser Betrag passt nicht.", gameState };
   if (!istBezahlbar(gameState, eintrag.teamId, option)) return { ok: false, fehler: "Dafür reicht die Kasse nicht.", gameState };
 
   const spieltag = input.spieltag ?? aktuellerSpieltag(gameState);
@@ -301,6 +331,8 @@ export function beantworteEreignis(
   const wetteFolge = wirkung.find((f) => f.art === "wette");
   const beantwortet: EreignisEintrag = {
     ...eintrag,
+    // Gezeigt = gebucht: am Brief steht, was wirklich herauskam.
+    ...(option !== vorlage ? { optionen: eintrag.optionen?.map((o) => (o === vorlage ? option : o)) } : {}),
     ...(wetteFolge && wetteFolge.art === "wette" ? { wette: { ...wetteFolge.wette, status: "offen" as const } } : {}),
     // Gezeigt = gebucht: am beantworteten Brief steht derselbe Wortbruch-Betrag wie in der Zusage.
     antwort: { optionId: option.id, von: input.von, spieltag, wirkung: wort ? wirkung.map((f) => (f === zusageFolge ? { ...f, gebrochen: wort.gebrochen } : f)) : wirkung, ...(option.geste ? { geste: option.geste } : {}) },

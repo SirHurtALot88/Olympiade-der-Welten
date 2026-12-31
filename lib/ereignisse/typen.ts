@@ -127,6 +127,8 @@ export type EreignisOption = {
   satz?: string;
   /** TEXTBAUSTEINE: wie der Spieler reagiert; erst nach der Wahl zu sehen. */
   reaktion?: { id: string; text: string };
+  /** Nur „nein“ im Gehaltsgespraech: seine Reaktion, wenn die Verhandlung am Tisch platzt. */
+  reaktionGeplatzt?: { id: string; text: string };
 };
 
 /** VERSPRECHEN (M8, lib/morale/versprechen.ts): wofuer das Wort gegeben wurde. Ohne Angabe: Einsaetze. */

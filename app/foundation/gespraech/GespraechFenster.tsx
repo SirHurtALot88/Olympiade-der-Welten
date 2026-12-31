@@ -8,14 +8,18 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import SpielerTisch from "@/app/foundation/spieler-tisch/SpielerTisch";
 import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
 
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import type { GameState, Player, Team } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { istBezahlbar } from "@/lib/ereignisse/anwenden";
 import { aktuellerSpieltag, istOffen } from "@/lib/ereignisse/buch";
 import { folgenMarkenVon } from "@/lib/ereignisse/texte";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
+import { readFoundationRoomContextFromLocation } from "@/lib/room/foundation-room-context-client";
 
 import AufschubKnopf, { versprechenAusGespraech } from "./AufschubKnopf";
 import { FOLGEN_VORAB_ZEIGEN, folgeVorab, haeltUndZieht, soTicktEr, steckbrief, type Zug } from "./gespraech-modell";
@@ -66,8 +70,12 @@ export default function GespraechFenster({
   const [wahl, setWahl] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState(false);
+  const [amTisch, setAmTisch] = useState(false);
+  const kontext = useFoundationStateOptional();
 
   useEffect(() => {
+    // Der Tisch liegt darueber und hat seine eigenen Tasten.
+    if (amTisch) return;
     const taste = (e: KeyboardEvent) => {
       // Die Seite liegt ueber allem: keine Taste darf darunter „Weiter“ oder das Postfach bedienen.
       e.stopPropagation();
@@ -75,7 +83,7 @@ export default function GespraechFenster({
     };
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
-  }, [onClose]);
+  }, [onClose, amTisch]);
 
   if (typeof document === "undefined") return null;
 
@@ -97,10 +105,13 @@ export default function GespraechFenster({
   const bisSpieltag = eintrag.fristSpieltage == null ? null : eintrag.spieltag + eintrag.fristSpieltage;
   const gegeben = eintrag.optionen?.find((o) => o.id === eintrag.antwort?.optionId);
   const bild = bildVon(spieler);
+  // „Gehalt verhandeln“ geht an den Tisch statt sofort zu buchen.
+  const verhandelbar = spielerTischAktiv(gameState) && Boolean(kontext);
   const zusageId = versprechenAusGespraech(gameState, eintrag);
 
   async function sende() {
     if (!gewaehlt) return;
+    if (gewaehlt.id === "gehalt" && verhandelbar) return setAmTisch(true);
     setLaeuft(true);
     setFehler(false);
     const ergebnis = (await onAntwort(eintrag.id, gewaehlt.id)) as { ok?: boolean } | undefined;
@@ -147,7 +158,7 @@ export default function GespraechFenster({
           <>
             <div className="gz-optionen" role="radiogroup" aria-label="Antworten">
               {optionen.map((o) => {
-                const folge = FOLGEN_VORAB_ZEIGEN ? folgeVorab(spieler, eintrag, o) : null;
+                const folge = FOLGEN_VORAB_ZEIGEN ? folgeVorab(spieler, eintrag, o, verhandelbar) : null;
                 const bezahlbar = istBezahlbar(gameState, eintrag.teamId, o);
                 return (
                   <button
@@ -159,6 +170,7 @@ export default function GespraechFenster({
                     onClick={() => setWahl(o.id)}
                     disabled={schreibgeschuetzt || !bezahlbar || laeuft}
                     data-testid={`gespraech-option-${o.id}`}
+                    title={o.id === "gehalt" && verhandelbar ? "Ihr verhandelt nur das Gehalt, der Vertrag läuft weiter wie bisher. Einigt ihr euch, ist er zufrieden. Steht er auf, gilt das wie ein Nein. Gehst du vorher zurück, bleibt das Gespräch offen." : undefined}
                   >
                     <span>
                       <b>{o.label}</b>
@@ -216,6 +228,33 @@ export default function GespraechFenster({
           </div>
         )}
       </main>
+
+      {amTisch && kontext ? (
+        <SpielerTisch
+          gespraech={eintrag.id}
+          saveId={kontext.activeSaveId}
+          teamId={eintrag.teamId}
+          teamName={team?.name ?? team?.shortCode ?? ""}
+          playerId={spieler.id}
+          name={spieler.name}
+          klasse={spieler.className ?? ""}
+          rasse={spieler.race ?? ""}
+          bildUrl={bild}
+          logoUrl={wappen}
+          controlMode={gameState.seasonState.teamControlSettings?.[eintrag.teamId]?.controlMode ?? null}
+          roomContext={readFoundationRoomContextFromLocation()}
+          onSchliessen={() => {
+            setAmTisch(false);
+            // Auch eine geplatzte Verhandlung ist gebucht: frisch laden.
+            void kontext.loadSave(kontext.activeSaveId);
+          }}
+          onAbgeschlossen={async () => {
+            setAmTisch(false);
+            await kontext.loadSave(kontext.activeSaveId);
+          }}
+          onGehenLassen={async () => false}
+        />
+      ) : null}
 
       <aside className="gz-worum">
         <section className="gz-block">
