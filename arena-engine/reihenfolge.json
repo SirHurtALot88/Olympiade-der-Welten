@@ -1732,6 +1732,13 @@
       "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
     },
     {
+      "datei": "82-13-tdm-angriffstempo.js",
+      "anker": "  // TDM-ANGRIFFSTEMPO (31.12., Chris: „gefällt mir besser w",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Angriffstempo: seltener, haerter, Rhythmus nach Dex, Rolle, Ruestung"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,

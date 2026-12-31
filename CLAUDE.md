@@ -125,7 +125,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 ## Fachregeln (nur lesen, wenn das Thema dran ist)
 |Thema|Datei|Wann lesen|
 |---|---|---|
-|Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege|`docs/regeln/abnahme-arena.md`|Wertung, Mechanik, Rezept, Format, Dauer, Engine|
+|Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege|`docs/regeln/abnahme-arena.md`, `tdm-angriffstempo.md`, `tdm-wendigkeit.md`|Wertung, Mechanik, Rezept, Format, Dauer, Engine|
 |Form, Moral, Formkarten, Verletzung, PP-Skala, Training, Entwicklung, Vorlieben|`docs/regeln/wertung-spieler.md`|alles, was Spielerwerte, Form oder Training berührt|
 |Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel|`docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md`|Geld, Transfers, Verträge, Sponsoren|
 |PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve|`docs/regeln/pixellab.md`|jede Bestellung, jedes neue Bildasset|

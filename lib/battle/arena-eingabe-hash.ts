@@ -36,6 +36,8 @@ import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
 import { eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
+import { tdmAngriffstempoFuer } from "@/lib/resolve/tdm-angriffstempo";
+import { tdmWendigkeitFuer } from "@/lib/resolve/tdm-wendigkeit";
 import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmAnteileFuer } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungAktivFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -237,6 +239,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" && kampfLeichtAktivFuer(input.gameState, input.matchdayId) ? { kampfLeicht: "an" } : {}),
       // TDM ROLLEN-STAFFEL (20.12., lib/resolve/tdm-rollen-aufstellung.ts): nur fuer TDM und nur unter "neu" -- ein Vorlauf ohne Staffel behaelt seinen Hash.
       ...(input.disciplineId === "tdm" && tdmRollenAufstellungAktivFuer(input.gameState, input.matchdayId) ? { tdmRollen: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmAngriffstempoFuer(input.gameState, input.matchdayId) === "neu" ? { tdmAngriffstempo: "an" } : {}),
+      ...(input.disciplineId === "tdm" && tdmWendigkeitFuer(input.gameState, input.matchdayId) === "neu" ? { tdmWendigkeit: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmFaelltFuer(input.gameState, input.matchdayId) === "neu" ? { tdmFaellt: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmSammelnFuer(input.gameState, input.matchdayId) === "neu" ? { tdmSammeln: "an" } : {}),
       ...(input.disciplineId === "tdm" && tdmAnteileFuer(input.gameState, input.matchdayId) === "neu" ? { tdmAnteile: "an" } : {}),
