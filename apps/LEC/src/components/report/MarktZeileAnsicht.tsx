@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { MarktZeile } from "@/lib/report/marktZeilen";
+import { liegezeitText, type MarktZeile } from "@/lib/report/marktZeilen";
 import { eur, pctText, sgn } from "./heuteFormat";
 import type { VkStatus } from "./useVkUebernehmen";
 import { ArtikelLink } from "./HeuteArtikel";
@@ -99,7 +99,7 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       {abw ? (
         <div className={`hx-diff ${cls}`}>
           <b>{abw === "zu_guenstig" ? "zu günstig" : "zu teuer"}</b>
-          <small title={`VK ${pctText(z.pct)} zur VK-Formel${z.ohneVerkaufTage != null ? `, ${z.ohneVerkaufTage} Tage ohne Verkauf` : ""}`}>{abw === "zu_guenstig" ? "▲" : "▼"} {pctText(z.pct)}{abw === "zu_teuer" && z.ohneVerkaufTage != null ? ` · ${z.ohneVerkaufTage} T` : ""}</small>
+          <small title={`VK ${pctText(z.pct)} zur VK-Formel${z.ohneVerkaufTage != null ? `, ${z.ohneVerkaufTage} Tage ohne Verkauf` : ""}`}>{abw === "zu_guenstig" ? "▲" : "▼"} {pctText(z.pct)}</small>
         </div>
       ) : (
         <div className={`hx-diff ${cls}`}>
@@ -109,6 +109,8 @@ export function MarktZeileAnsicht({ z, ohneHaken, haken, onHaken, status, onVk, 
       )}
       <div className="hx-vk">
         {vk}
+        {z.senkGrund && !z.pruefen && <span className="hx-unter hx-grund">{z.senkGrund}</span>}
+        {z.liegt && <span className={`hx-unter hx-liegt${z.liegt.tage >= 365 ? " lang" : ""}`}>{liegezeitText(z.liegt)}</span>}
         {status?.art === "fehler" && <span className="hx-unter hx-fehler" title={status.text}>{status.text}</span>}
       </div>
       <div className="hx-act">

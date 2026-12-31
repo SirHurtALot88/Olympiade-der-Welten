@@ -102,6 +102,8 @@
 .hx-neu.hx-vor { background: var(--accent-soft); color: var(--accent-ink); border-radius: 6px; padding: 0 6px; }
 .hx-unter { display: block; text-align: right; font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Fehler beim VK setzen ganz zeigen, nicht abschneiden (Chris 30.12.2026). */
+.hx-unter.hx-grund, .hx-unter.hx-liegt { white-space: normal; text-overflow: clip; overflow: visible; }
+.hx-unter.hx-liegt.lang { color: var(--warn); font-weight: 650; }
 .hx-unter.hx-fehler { white-space: normal; text-overflow: clip; overflow: visible; }
 .hx-unter .hx-ek { color: var(--muted, #b7b0c8); font-weight: 600; }
 .hx-passt { color: var(--muted); font-size: 12.5px; text-align: right; display: block; }
