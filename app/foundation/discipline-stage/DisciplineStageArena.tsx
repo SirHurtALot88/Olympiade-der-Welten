@@ -42,7 +42,7 @@ import { replayNachArenaReset } from "@/lib/foundation/discipline-stage/discipli
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 // Direkt aus `nl-tones` statt aus dem `new-look`-Sammelmodul: dort haengen React-Bauteile dran,
 // die dieses Buendel sonst mitzoege (siehe `ci:client-bundle-lint`).
-import { ermittleOffeneMenschen, namenListe } from "@/lib/foundation/discipline-stage/offene-menschen";
+import { ermittleOffeneMenschen, namenListe, zaehleEigeneKlubs } from "@/lib/foundation/discipline-stage/offene-menschen";
 import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { resolveAwardedPlayerPoints } from "@/lib/foundation/player-points-total";
 import DisciplineStageHighlights from "@/app/foundation/discipline-stage/DisciplineStageHighlights";
@@ -3559,6 +3559,8 @@ export default function DisciplineStageArena({
     // Worauf gewartet wird: auf Mitspieler (mit Namen) oder auf ein weiteres eigenes Team. Keine Liga-Zählung.
     const mitspielerText = namenListe(offeneMenschen.mitspieler);
     const eigeneOffenText = namenListe(offeneMenschen.eigeneTeams.map((team) => team.teamName));
+    const eigeneKlubs = zaehleEigeneKlubs(gameState, ownTeamId);
+    const eigeneKlubsOffen = eigeneKlubs > 1 && offeneMenschen.eigeneTeams.length > 0;
     const d1Meta = matchdaySides.d1;
     const d2Meta = matchdaySides.d2;
     const disciplineSubtitle = [d1Meta?.displayName, d2Meta?.displayName].filter(Boolean).join(" & ");
@@ -3582,9 +3584,13 @@ export default function DisciplineStageArena({
 
         <div className="arena-prematch-hero">
           <div className="arena-prematch-hero-state">
-            <span className={`arena-prematch-statuspill${ownLineupComplete ? " is-ready" : ""}`}>
+            <span className={`arena-prematch-statuspill${ownLineupComplete && !eigeneKlubsOffen ? " is-ready" : ""}`}>
               <span className="arena-prematch-statusdot" aria-hidden="true" />
-              {ownLineupComplete ? "Deine Taktik steht" : "Noch nicht startklar"}
+              {eigeneKlubsOffen
+                ? `${eigeneKlubs - offeneMenschen.eigeneTeams.length} von ${eigeneKlubs} Klubs bereit`
+                : ownLineupComplete
+                  ? "Deine Taktik steht"
+                  : "Noch nicht startklar"}
             </span>
             <h2 className="nl-tnum">
               {!wartetAufMenschen
@@ -3628,7 +3634,7 @@ export default function DisciplineStageArena({
                     ? offeneMenschen.eigeneTeams
                         .filter((team) => team.teamId !== ownTeamId)
                         .map((team) => (
-                          <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-prematch-team-cta">
+                          <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-taktik-anderer-klub">
                             Taktik: {team.teamName} →
                           </button>
                         ))
