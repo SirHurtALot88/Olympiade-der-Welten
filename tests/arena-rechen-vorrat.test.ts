@@ -5,9 +5,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { ArenaFixtureInput, BahnPodFixtureInput } from "@/lib/battle/arena-headless-runner";
+import { rechneAbgabeImVoraus } from "@/lib/battle/arena-abgabe-vorrechnen";
 import { leereVorrat, vorratSchluessel, vorratStand } from "@/lib/battle/arena-rechen-vorrat";
 import { runArenaFixturesNode, runBahnPodFixturesNode } from "@/lib/battle/arena-node-runner";
 import { buildArenaMatchSeed } from "@/lib/battle/arena-seed";
+import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { applyAiLegacyLineupBatchLocally } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
 import { invalidateLocalTransfermarktCachesForSave } from "@/lib/market/transfermarkt-local-service";
 import { findLeagueFixturesForMatchday } from "@/lib/resolve/battle-mode-arena-team-points";
@@ -106,4 +109,18 @@ describe("arena-rechen-vorrat", () => {
     expect(vorratSchluessel({ ...auftrag, disziplin: "takeshis-castle" })[0]).not.toBe(vorher);
     expect(vorratSchluessel({ ...auftrag, pods: [{ seed: 1, teams: [[{ n: "a", wert: 51 }]] }] })[0]).not.toBe(vorher);
   });
+
+  it("Vorrechnen beim Bestätigen schreibt nichts in den Spielstand", async () => {
+    const { gameState, saveId, seasonId, matchdayId } = kontext;
+    const persistence = createPersistenceService();
+    const teamId = [...getManualControlTeamIds(gameState)][0] ?? gameState.teams[0]!.teamId;
+    const draft = gameState.seasonState.lineupDrafts!.find((d) => d.teamId === teamId && d.matchdayId === matchdayId)!;
+    const vorher = persistence.getSaveById(saveId)!;
+    const versionVorher = persistence.getSaveVersionMetadata(saveId);
+
+    await rechneAbgabeImVoraus({ params: { saveId, seasonId, matchdayId, teamId }, entries: draft.entries, modifiers: draft.modifiers, arenaDirekt: true });
+
+    expect(persistence.getSaveVersionMetadata(saveId)).toEqual(versionVorher);
+    expect(persistence.getSaveById(saveId)!.gameState.seasonState.lineupDrafts).toEqual(vorher.gameState.seasonState.lineupDrafts);
+  }, 600_000);
 });

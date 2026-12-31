@@ -88,23 +88,37 @@ export async function hintergrundFreigeben(gefragt: readonly string[]): Promise<
 }
 
 /**
+ * Vor einem dringenderen Vorrechnen (Bestätigungsfenster): den laufenden Hintergrund-Lauf beenden, ohne das Vorrechnen insgesamt zu
+ * stoppen. Was er nicht geschafft hat, rechnet der neue Lauf mit.
+ */
+export async function hintergrundAbbrechen(): Promise<void> {
+  const laeuft = lauf;
+  if (!laeuft) return;
+  lauf = null;
+  await laeuft.worker.terminate();
+}
+
+/**
  * Rechnet im Hintergrund alle Partien, die noch nicht im Vorrat liegen und nicht übersprungen werden sollen.
  * `stand` = `vorratStand()` beim Beginn des Vorrechnens.
  */
 export async function imHintergrundRechnen(input: {
   auftrag: Auftrag;
   ueberspringen: boolean[];
+  /** Beim Bestätigen der Abgabe: diese Partien zuerst (die eigene), und ein laufender Hintergrund-Lauf weicht. */
+  zuerst?: boolean[];
   stand: number;
   workerPfad: string;
   mockupVerzeichnis: string;
   maxHeapMb: number;
   timeoutMs: number;
 }): Promise<void> {
-  while (lauf) await lauf.fertig;
+  while (lauf) await (input.zuerst ? hintergrundAbbrechen() : lauf.fertig);
   if (input.stand !== echteRechnungen) return;
   const schluessel = vorratSchluessel(input.auftrag);
   const feld = feldVon(input.auftrag);
   const fehlend = schluessel.map((_, i) => i).filter((i) => !input.ueberspringen[i] && !vorrat.has(schluessel[i]!));
+  fehlend.sort((a, b) => Number(input.zuerst?.[b] ?? false) - Number(input.zuerst?.[a] ?? false));
   if (fehlend.length === 0) return;
 
   const worker = new Worker(input.workerPfad, {
