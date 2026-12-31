@@ -6394,6 +6394,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** LEISTUNG_JE_SPIEL (31.12., lib/resolve/leistung-je-spiel.ts): Wechselliste der laufenden Saison. */
+  leistungJeSpiel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_ANTEILE (30.12., lib/resolve/tdm-anteile.ts): Wechselliste der laufenden Saison. */
   tdmAnteile?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** BESTECHUNG (lib/resolve/bestechung-spieltag.ts): die gebuchten Faelle der laufenden und der vorigen Saison. */
