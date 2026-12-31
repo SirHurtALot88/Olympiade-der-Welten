@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vertont eine Auftragsliste mit Fish Audio (Modell s3-pro-free, 0 EUR) und legt fertige Opus-Dateien ab.
+"""Vertont eine Auftragsliste mit Fish Audio (Modell s3-pro-free, 0 EUR; OLY_FISH_MODELL zum Ausweichen) und legt fertige Opus-Dateien ab.
 
 Aufruf:  python3 scripts/kommentar-vertonen.py <auftraege.json> [--parallel 4] [--neu] [--protokoll pfad.jsonl]
 
@@ -25,20 +25,27 @@ STIMMEN = {
 ZIEL_LUFS = -19.0
 
 
-def tts(text, stimme, tempo, ziel_mp3):
+# Das Modell der vorhandenen Aufnahmen. Ein Ausweichmodell (z. B. s2.1-pro-free) nur nach Hoervergleich, nur Gratis-Modelle.
+MODELL = os.environ.get("OLY_FISH_MODELL", "s3-pro-free")
+
+
+def tts(text, stimme, ziel_mp3):
+    # Immer Tempo 1,0: s3-pro-free lehnt prosody.speed != 1.0 ab (HTTP 400, 31.12.). Das Tempo macht ffmpeg (atempo).
     body = json.dumps({"text": text, "reference_id": STIMMEN[stimme], "format": "mp3",
-                       "prosody": {"speed": tempo, "volume": 0}})
+                       "prosody": {"speed": 1.0, "volume": 0}})
     r = subprocess.run(["curl", "-s", "-m", "120", "-o", ziel_mp3, "-w", "%{http_code}", "-X", "POST",
-                        "https://api.fish.audio/v1/tts", "-H", "model: s3-pro-free",
+                        "https://api.fish.audio/v1/tts", "-H", f"model: {MODELL}",
                         "-H", "Authorization: Bearer platzhalter", "-H", "Content-Type: application/json",
                         "-d", body], capture_output=True, text=True)
     return r.stdout.strip()
 
 
-def nachbearbeiten(mp3, ogg):
+def nachbearbeiten(mp3, ogg, tempo=1.0):
     # Stille vorn und hinten kuerzen (Schwelle -50 dB, 50 ms Rest), danach Spitzenpegel messen
     kette = ("silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,"
              "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse")
+    if tempo != 1.0:
+        kette += f",atempo={tempo}"
     zw = mp3 + ".trim.wav"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", mp3, "-af", kette, "-ac", "1", zw], check=True)
     m = subprocess.run(["ffmpeg", "-nostats", "-i", zw, "-af", "ebur128=peak=true", "-f", "null", "-"],
@@ -65,13 +72,13 @@ def arbeit(a):
     mp3 = tempfile.mktemp(suffix=".mp3")
     try:
         for versuch in range(3):
-            code = tts(a["text"], a["stimme"], a.get("tempo", 1.0), mp3)
+            code = tts(a["text"], a["stimme"], mp3)
             if code == "200" and os.path.getsize(mp3) > 1000:
                 break
             time.sleep(3 * (versuch + 1))
         else:
             return {"datei": ogg, "ok": False, "code": code}
-        ms = nachbearbeiten(mp3, ogg)
+        ms = nachbearbeiten(mp3, ogg, a.get("tempo", 1.0))
         return {"datei": ogg, "ok": True, "dauer_ms": ms}
     finally:
         if os.path.exists(mp3):
