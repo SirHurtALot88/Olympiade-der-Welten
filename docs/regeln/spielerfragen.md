@@ -10,7 +10,8 @@ Bisher wurde geprüft, ob Seiten laden und Zahlen zusammenpassen. Diese Liste fr
 2. **Daten des Spielstands löschen oder kürzen nur mit Chris' Ja.** Gilt auch für „sieht keiner“ und „spart Platz“.
 3. **Mechaniken an Beispielen prüfen** (guter gegen schlechten Tag), nicht nur, ob die Rechnung zum Code passt.
 4. Bekannte Fehler stehen im Skript unter `BEKANNT` mit Grund. Wer einen behebt, streicht den Eintrag.
-5. Neue Chris-Frage: hier eintragen und im Skript prüfen (Art „Ansehen“, wenn sie nur am Bild geht). `tests/spielerfragen-liste.test.ts` hält beides gleich.
+5. F01 und F17 lesen die Saison-Chronik. Stände, deren alte Saisons vor dem Archiv verdichtet wurden, bleiben dort rot: diese Zeilen sind weg.
+6. Neue Chris-Frage: hier eintragen und im Skript prüfen (Art „Ansehen“, wenn sie nur am Bild geht). `tests/spielerfragen-liste.test.ts` hält beides gleich.
 
 Art: **D** = „Steht es da?“, **S** = „Ergibt es Sinn?“. Prüfung: **auto** = am Spielstand gerechnet, **ansehen** = mit eigenem Blick in der App.
 

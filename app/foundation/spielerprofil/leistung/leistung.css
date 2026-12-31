@@ -41,6 +41,10 @@
 .spr .spl-dl.is-null { color: var(--bc-stumm); }
 .spr .splg .sps-sym { width: 1.15em; height: 1.15em; vertical-align: 0; }
 
+.spr .spl-saisonwahl { display: inline-flex; align-items: center; gap: 0.4em; align-self: center; flex: none; margin-left: auto; font-size: calc(var(--u) * 0.85); color: var(--bc-leise); }
+.spr .spl-schild + .spl-saisonwahl { margin-left: 0; }
+.spr .spl-saisonwahl select { background: var(--bc-flaeche-3); color: var(--bc-creme); border: 1px solid var(--bc-linie-2); border-radius: 0.3em; padding: 0.1em 0.4em; font: inherit; font-weight: 700; }
+
 /* ---------- Tabellenkopf mit Sortierung (beide Tabellen) ---------- */
 .spr .spl-kz > span { display: flex; align-items: flex-end; justify-content: flex-end; min-width: 0; }
 .spr .spl-kz > span.li { justify-content: flex-start; }
@@ -183,3 +187,7 @@
 .spr .bc-hk .spl-ich { color: var(--bc-gold); }
 .spr .spl-einsaetze .spl-z > span:has(> .spl-ausn) { justify-content: flex-start; }
 .spr .spl-ausn { color: var(--bc-leise); font-size: 0.84em; font-weight: 500; white-space: nowrap; }
+
+/* Frühere Saison: wenige Spalten, Zeilen bleiben flach. */
+.spr .spl-einsaetze[data-testid="spielerprofil-einsatz-alt"] .spl-koerper { flex: 0 0 auto; }
+.spr .spl-einsaetze[data-testid="spielerprofil-einsatz-alt"] .spl-koerper > .spl-z { flex: none; height: calc(var(--u) * 2); }
