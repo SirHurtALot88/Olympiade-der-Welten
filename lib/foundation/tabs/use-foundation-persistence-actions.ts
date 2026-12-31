@@ -1,5 +1,6 @@
 "use client";
 
+import { setzeStandSchutz, uebernimmServerVersion, versionFuerWartendesSpeichern } from "@/lib/foundation/server-version";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -11,6 +12,8 @@ import { invalidatePlayerProfileSessionCache } from "@/lib/foundation/player-pro
 import { invalidateTeamProfileSessionCache } from "@/lib/foundation/team-profile-session-cache";
 import {
   buildAutoPersistContentSignature,
+  merkeAutoPersistSignatur,
+  type AutoPersistSignatur,
   buildFoundationPersistPutBody,
   putFoundationGameState,
 } from "@/lib/foundation/tabs/use-foundation-persist";
@@ -210,6 +213,10 @@ const AUTO_PERSIST_DEBOUNCE_MS = 2500;
  */
 const AUTO_PERSIST_RETRY_MS = 400;
 
+/** Ein abgewiesenes Speichern sagt, dass die Änderung fehlt: sie ist nicht auf dem Server. */
+const SPEICHER_KONFLIKT_MELDUNG =
+  "Der Spielstand wurde inzwischen an anderer Stelle geändert und neu geladen. Deine letzte Änderung wurde nicht gespeichert, bitte prüfen.";
+
 export function useFoundationPersistenceActions(input: UseFoundationPersistenceActionsInput) {
   const {
     initialPersistedSave,
@@ -270,7 +277,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   const autoPersistTimerRef = useRef<number | null>(null);
   const loadSaveInFlightRef = useRef(0);
   const autoPersistInFlightRef = useRef(false);
-  const autoPersistContentSignatureRef = useRef<string | null>(null);
+  const autoPersistContentSignatureRef = useRef<AutoPersistSignatur | null>(null);
   const foundationViewTransitionUntilRef = useRef(0);
   const persistRequestVersionRef = useRef(0);
   const persistSnapshotRef = useRef<{ requestVersion: number; snapshot: GameState } | null>(null);
@@ -297,6 +304,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   // dass wir das über einen Load erfahren) führt weiterhin zu 409 + Reload.
   const saveWriteChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const lastKnownSaveVersionRef = useRef(0);
+  const geladeneSaveVersionRef = useRef(0);
+  const abgleichLaedtRef = useRef(false);
   // TEIL-SPEICHERN (`lib/foundation/teil-speichern.ts`): Merken und kleine Klicks schicken nur ihre Änderung. `teilTakt` stößt den
   // Autosave-Effekt nach einem Sendeversuch erneut an (währenddessen Geklicktes, Wiederholung nach Fehlschlag).
   const teilStandRef = useRef<TeilSpeicherStand | null>(null);
@@ -400,7 +409,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
   async function applySaveConflictReload(reloaded: GameState) {
     autoPersistPausedRef.current = true;
-    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(reloaded);
+    autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(reloaded);
     setGameState(reloaded);
     resetOptimisticDraftsAfterSaveConflictReload();
     await onSaveConflictReloadRef.current(reloaded);
@@ -431,21 +440,27 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     }
     hasPersistedInitialState.current = offen;
     hasLoadedPersistentState.current = true;
+    // Während der Stand-Abgleich lud, hat der Spieler etwas geändert, das das Geladene nicht kennt: sagen, nicht still verwerfen.
+    const eingabeVerworfen =
+      abgleichLaedtRef.current && autoPersistTimerRef.current != null && teilStand.pruefe(gameStateRef.current)?.art === "ganz";
     loadedWithCompactInitialRef.current = options.compactInitial ?? true;
-    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(geladen);
+    autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(geladen);
     uebernahme.merke(standKennung, nextGameState);
     geladeneNummerRef.current = loadSaveRequestVersion.current;
     setGameState(nextGameState);
     // Ein frischer Stand ist da: die Meldung „Anzeige nicht aktuell“ ist erledigt.
     feedSettersRef.current.setFoundationActionFeedback((current) => (current?.neuLaden ? null : current));
-    noteKnownSaveVersion(nextGameState.saveVersion);
-    setPersistenceError(null);
+    // Das Geladene ist jetzt der bestätigte Stand (auch nach einem Wechsel auf einen Spielstand mit kleinerer Nummer).
+    lastKnownSaveVersionRef.current = nextGameState.saveVersion ?? 0;
+    geladeneSaveVersionRef.current = nextGameState.saveVersion ?? 0;
+    setPersistenceError((aktuell) => (aktuell === SPEICHER_KONFLIKT_MELDUNG ? aktuell : null));
     // Ein erfolgreicher Load räumt AUCH einen evtl. hängengebliebenen
     // Bootstrap-Fehler weg (beide Pfade setzen sonst nur ihren eigenen
     // State → sonst blieb "konnte nicht geladen werden" stehen, obwohl der
     // Spielstand längst geladen ist).
     setBootstrapError(null);
     onFetchSlowClear?.();
+    if (eingabeVerworfen) meldeSpeicherKonflikt();
     return nextGameState;
   }
 
@@ -672,7 +687,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   // Hebt die expectedSaveVersion eines wartenden Writes auf den zuletzt
   // bekannten Stand — der Inhalt (kumulativer React-State) bleibt gültig.
   function withFreshSaveVersion(snapshot: GameState): GameState {
-    const fresh = Math.max(snapshot.saveVersion ?? 0, lastKnownSaveVersionRef.current);
+    const fresh = versionFuerWartendesSpeichern({
+      stand: snapshot.saveVersion ?? 0,
+      bestaetigt: lastKnownSaveVersionRef.current,
+      geladen: geladeneSaveVersionRef.current,
+    });
     return (snapshot.saveVersion ?? 0) === fresh ? snapshot : { ...snapshot, saveVersion: fresh };
   }
 
@@ -688,6 +707,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     // Von selbst wieder weg: nach dem Hintergrundlauf lädt die Seite neu, ohne die Meldung zu räumen.
     window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === meldung ? null : aktuell)), 8000);
     return true;
+  }
+
+  /** Bleibt 15 s stehen, auch wenn gleich danach geladen oder ein Klick gespeichert wird. */
+  function meldeSpeicherKonflikt() {
+    setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
+    window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === SPEICHER_KONFLIKT_MELDUNG ? null : aktuell)), 15000);
   }
 
   // Serialisiert einen Save-Write hinter allen bereits laufenden/wartenden.
@@ -715,10 +740,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     requestVersion: number,
     options?: { materializeSeasonDerivations?: boolean },
   ): Promise<GameState> {
+    const gesendet = withFreshSaveVersion(nextGameState);
+    const ladungBeimSenden = geladeneNummerRef.current;
     const response = await putFoundationGameState(
       buildFoundationPersistPutBody({
         saveId: activeSaveId,
-        gameState: withFreshSaveVersion(nextGameState),
+        gameState: gesendet,
         compactPut: loadedWithCompactInitialRef.current,
         materializeSeasonDerivations: options?.materializeSeasonDerivations,
       }),
@@ -729,12 +756,14 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       if (await zeigeSperrHinweis(response)) {
         throw new Error("Die Änderung ist noch nicht gespeichert.");
       }
-      setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
+      setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
       const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (reloaded) {
         await applySaveConflictReload(reloaded);
+        // Das Laden räumt die Fehlerzeile: der Hinweis auf die verlorene Änderung muss stehen bleiben.
+        meldeSpeicherKonflikt();
       }
-      throw new Error("Save-Konflikt erkannt. Stand wird neu geladen.");
+      throw new Error(SPEICHER_KONFLIKT_MELDUNG);
     }
 
     if (!response.ok) {
@@ -744,6 +773,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     const payload = (await response.json()) as {
       save?: { saveId: string; name?: string; saveVersion?: number };
       saves?: SaveSummary[];
+      vorherigeVersion?: number;
     };
     if (payload.save?.name) {
       setActiveSaveName(payload.save.name);
@@ -751,39 +781,24 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     if (payload.saves) {
       setSaveSummaries(payload.saves);
     }
+    // Kam während des Speicherns ein Laden dazwischen, stammt der Stand der Seite nicht mehr von hier: nichts übernehmen, der Abgleich lädt nach.
+    if (geladeneNummerRef.current !== ladungBeimSenden) return nextGameState;
     if (payload.save?.saveVersion != null) {
       onFetchSlowClear?.();
-      const newSaveVersion = payload.save.saveVersion;
+      const newSaveVersion = uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion);
       noteKnownSaveVersion(newSaveVersion);
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature({
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur({
         ...nextGameState,
         saveVersion: newSaveVersion,
       });
       teilStand.uebernimm(nextGameState);
-      setGameState((current) => {
-        if (requestVersion !== persistRequestVersionRef.current) {
-          return current;
-        }
-        const pendingPersist = persistSnapshotRef.current;
-        if (!pendingPersist || pendingPersist.requestVersion !== requestVersion) {
-          return current;
-        }
-        if (current !== pendingPersist.snapshot) {
-          return current;
-        }
-        if (current.saveVersion === newSaveVersion) {
-          return current;
-        }
-        return {
-          ...current,
-          saveVersion: newSaveVersion,
-        };
-      });
+      // Auch wenn inzwischen weitergeklickt wurde: die Seite baut auf dem Gespeicherten auf und muss dessen Nummer kennen.
+      setGameState((current) => ((current.saveVersion ?? 0) >= (newSaveVersion ?? 0) ? current : { ...current, saveVersion: newSaveVersion }));
     }
     return payload.save?.saveVersion != null
       ? {
           ...nextGameState,
-          saveVersion: payload.save.saveVersion,
+          saveVersion: uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion),
         }
       : nextGameState;
   }
@@ -924,7 +939,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       autoPersistContentSignatureRef.current = null;
       teilFehlversucheRef.current = 0;
       teilNaechsterVersuchRef.current = 0;
-      setPersistenceError(null);
+      setPersistenceError((aktuell) => (aktuell === SPEICHER_KONFLIKT_MELDUNG ? aktuell : null));
       // Die neue Version gilt nur, wenn der Server vorher auf unserem Stand war. Sonst (zweiter Tab, Mitspieler) lädt der Abgleich nach.
       const bekannt = Math.max(gameStateRef.current.saveVersion ?? 0, lastKnownSaveVersionRef.current);
       const neu = ergebnis.saveVersion;
@@ -1022,7 +1037,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
       hasPersistedInitialState.current = false;
       hasLoadedPersistentState.current = true;
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(nextGameState);
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(nextGameState);
       teilStand.uebernimm(nextGameState);
       uebernahme.merke(kennung, nextGameState);
       setGameState(nextGameState);
@@ -1104,7 +1119,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
     if (!hasPersistedInitialState.current) {
       hasPersistedInitialState.current = true;
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(gameState);
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(gameState);
       if (!teilStand.bekannt) teilStand.uebernimm(gameState);
       return;
     }
@@ -1141,7 +1156,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     }
 
     const nextPersistSignature = buildAutoPersistContentSignature(gameState);
-    if (autoPersistContentSignatureRef.current === nextPersistSignature) {
+    if (autoPersistContentSignatureRef.current?.text() === nextPersistSignature) {
       return;
     }
 
@@ -1150,7 +1165,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       // In einem Raum wird nie der ganze Stand geschrieben (Server: 409). Ohne diese Zeile gilt die gerade gezielt
       // gespeicherte Aenderung beim naechsten Durchlauf als ungespeichert → 409 → „Save-Konflikt“ und Neuladen.
       if (roomContext ?? readFoundationRoomContextFromLocation()) {
-        autoPersistContentSignatureRef.current = nextPersistSignature;
+        autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(gameState);
         teilStand.uebernimmOhneListen(gameState);
         stosseSpeichernAn();
       }
@@ -1200,7 +1215,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
       const snapshot = gameStateRef.current;
       const persistSignature = buildAutoPersistContentSignature(snapshot);
-      if (autoPersistContentSignatureRef.current === persistSignature) {
+      if (autoPersistContentSignatureRef.current?.text() === persistSignature) {
         return;
       }
 
@@ -1212,10 +1227,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       void enqueueSaveWrite(async () => {
         // Inzwischen kennt der Server alles Nötige (eigener Weg lief vorher in der Schlange): nichts mehr zu schreiben.
         if (teilStand.pruefe(snapshot)?.art === "nichts") return null;
+        const gesendet = withFreshSaveVersion(snapshot);
+        const ladungBeimSenden = geladeneNummerRef.current;
         const response = await putFoundationGameState(
           buildFoundationPersistPutBody({
             saveId: activeSaveId,
-            gameState: withFreshSaveVersion(snapshot),
+            gameState: gesendet,
             compactPut: loadedWithCompactInitialRef.current,
           }),
         );
@@ -1225,10 +1242,13 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             return null;
           }
           // Im laufenden Draft bucht der Server staendig selbst (KI-Picks): der Konflikt ist der Normalfall und wird still nachgeladen.
-          if (!ligaDraftLaeuft(snapshot)) setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
             await applySaveConflictReload(reloaded);
+          }
+          if (!ligaDraftLaeuft(snapshot)) {
+            if (reloaded) meldeSpeicherKonflikt();
+            else setPersistenceError("Die Änderung ist nicht gespeichert. Bitte die Seite neu laden.");
           }
           return null;
         }
@@ -1240,7 +1260,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         const payload = (await response.json()) as {
           save?: { saveId: string; name?: string; saveVersion?: number };
           saves?: SaveSummary[];
+          vorherigeVersion?: number;
         };
+        if (geladeneNummerRef.current !== ladungBeimSenden) return null;
+        if (payload.save?.saveVersion != null) {
+          payload.save.saveVersion = uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion);
+        }
         noteKnownSaveVersion(payload.save?.saveVersion);
         teilStand.uebernimm(snapshot);
         return payload;
@@ -1250,7 +1275,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             return;
           }
 
-          autoPersistContentSignatureRef.current = persistSignature;
+          autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(snapshot);
 
           if (payload.save?.name) {
             setActiveSaveName(payload.save.name);
@@ -1259,14 +1284,10 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             setSaveSummaries(payload.saves);
           }
           if (payload.save?.saveVersion != null) {
-            setGameState((current) =>
-              current.saveVersion === payload.save?.saveVersion
-                ? current
-                : {
-                    ...current,
-                    saveVersion: payload.save?.saveVersion,
-                  },
-            );
+            setGameState((current) => {
+              const saveVersion = uebernimmServerVersion(current.saveVersion, payload.save?.saveVersion, payload.vorherigeVersion);
+              return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
+            });
           }
         })
         .catch((error) => {
@@ -1313,7 +1334,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       if (beschaeftigt()) return;
       const params = new URLSearchParams({ saveId: activeSaveId });
       const response = await fetch(`/api/singleplayer-state/version?${params.toString()}`, { cache: "no-store" });
-      const payload = (await response.json()) as { ok?: boolean; saveVersion?: number; wocheRechnet?: boolean };
+      const payload = (await response.json()) as { ok?: boolean; saveVersion?: number; wocheRechnet?: boolean; standSchutz?: string };
+      setzeStandSchutz(payload.standSchutz !== "aus");
       // `wocheRechnet`: die neue Woche ist erst halb fertig, sie kommt mit den Antworten der Klubs in einem Stück.
       if (cancelled || !response.ok || !payload.ok || payload.wocheRechnet || typeof payload.saveVersion !== "number") return;
       const laden = sollStandNachladen({
@@ -1326,7 +1348,12 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       vorherServerVersion = payload.saveVersion;
       if (!laden) return;
       nachgeladenFuer = payload.saveVersion;
-      await loadSaveRef.current(activeSaveId);
+      abgleichLaedtRef.current = true;
+      try {
+        await loadSaveRef.current(activeSaveId);
+      } finally {
+        abgleichLaedtRef.current = false;
+      }
     };
 
     const intervalId = window.setInterval(ohneUeberlappung(abgleichen), STAND_ABGLEICH_TAKT_MS);

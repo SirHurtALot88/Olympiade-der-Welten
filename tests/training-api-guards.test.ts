@@ -228,4 +228,40 @@ describe("training api guard", () => {
     expect(body.error).toBe("player_not_on_team");
     expect(saveSingleplayerState).not.toHaveBeenCalled();
   });
+
+  it("setzt den ganzen Kader mit EINEM Schreibvorgang und bestaetigt das Training (Saisonstart)", async () => {
+    const { saveId, roomCode, chris } = setUpRoom("sammel");
+    const state = createGameState();
+    state.players.push({ id: "player-chris-2", name: "Chris Zwei", trainingMode: "leicht" } as never);
+    state.rosters.push({ id: "roster-3", teamId: "P-S", playerId: "player-chris-2" } as never);
+    getSaveById.mockReturnValue({ gameState: state });
+    const { POST } = await import("@/app/api/training/route");
+    const sende = (playerIds: string[]) =>
+      POST(
+        new Request("http://localhost/api/training", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            saveId,
+            teamId: "P-S",
+            playerIds,
+            trainingMode: "hart",
+            roomCode,
+            participantId: chris.participantId,
+            userId: chris.userId,
+            seatToken: chris.seatToken,
+          }),
+        }),
+      );
+
+    // Ein fremder Spieler in der Liste: nichts wird geschrieben.
+    expect((await sende(["player-chris-1", "player-franky-1"])).status).toBe(404);
+    expect(saveSingleplayerState).not.toHaveBeenCalled();
+
+    expect((await sende(["player-chris-1", "player-chris-2"])).status).toBe(200);
+    expect(saveSingleplayerState).toHaveBeenCalledTimes(1);
+    const geschrieben = saveSingleplayerState.mock.calls[0]![1] as GameState;
+    expect(geschrieben.players.map((p) => p.trainingMode)).toEqual(["hart", "mittel", "hart"]);
+    expect(geschrieben.seasonState.trainingIntensityConfirmations?.["P-S"]?.seasonId).toBe("season-2");
+  });
 });

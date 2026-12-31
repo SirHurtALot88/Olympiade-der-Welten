@@ -44,6 +44,7 @@ import {
 import { abgesetztText, bindeGrund } from "@/lib/morale/kapitaens-sprache";
 import { kapitaensProfilAktiv } from "@/lib/resolve/kapitaens-profil";
 import { listenStimmungZeilen } from "@/lib/morale/listen-stimmung";
+import { neidZeilen } from "@/lib/morale/neid";
 import { auslandsMoralZeilen } from "@/lib/schatten/auslands-moral";
 import { ereignisMoralPunkte, wortbruchMoralPunkte } from "@/lib/ereignisse/buch";
 import { abschiedsZeile, freundschaftStandZeilen } from "@/lib/morale/freundschaft-moral";
@@ -1337,6 +1338,11 @@ function computePlayerMorale(input: {
     addReason(reasons, zeile.reasonId, zeile.label, zeile.valueDelta, "auslandsangebot");
   }
 
+  // NEID (31.12., lib/morale/neid.ts): kleine Delle, solange der Anlass frisch ist.
+  for (const zeile of neidZeilen(gameState, player.id, team.teamId)) {
+    morale += zeile.wert;
+    addReason(reasons, zeile.reasonId, zeile.label, zeile.wert, "contract");
+  }
   // TRANSFERLISTE (22.12., lib/morale/listen-stimmung.ts, Stempel `listenStimmung`): wer gelistet wird, ist gekraenkt oder froh; viele Gelistete
   // verunsichern die uebrigen. Jede Zeile traegt genau die gebuchten Punkte; ohne Liste leer.
   for (const zeile of listenStimmungZeilen(gameState, player.id, team.teamId)) {

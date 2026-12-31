@@ -187,6 +187,10 @@ export type FoundationPageClientProps = {
   initialSelectedTeamId?: string | null;
   initialSaveId?: string | null;
   initialView?: FoundationView | null;
+  /** Die Seite bringt den Spielstand nicht mit: erst holen (FoundationStandNachladen), dann die App aufbauen. */
+  standNachladen?: boolean;
+  /** `?saveMode=` der Seite, nur für das Holen des Spielstands. */
+  initialSaveMode?: string | null;
   initialPersistenceState?: {
     save?: { saveId: string; name?: string; gameState: GameState };
     saves?: SaveSummary[];

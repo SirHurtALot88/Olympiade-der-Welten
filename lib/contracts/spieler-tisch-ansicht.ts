@@ -44,6 +44,8 @@ export type TischAnsichtDaten = {
   /** Gewaehltes Paket (der Server setzt die Ausgangslage). */
   paket: { laufzeit: number; wahl: VertragsPunkteWahl | null; werbeklausel: Werbeklausel; form: "balanced" | "front_loaded" | "back_loaded" };
   verlangt: number | null;
+  /** Sein erster Wunsch, wenn er feststeht (Gehaltsgespraech); sonst merkt ihn sich die Oberflaeche. */
+  ersterWunsch?: number;
   laufzeiten: Array<{ laufzeit: number; forderung: number | null; nurZumVollenPreis: boolean; gesperrt: string[] }>;
   vertragsPunkte: VertragsPunkteAnsicht | null;
   /** Nur mit der Regel `spielerWuensche`. */

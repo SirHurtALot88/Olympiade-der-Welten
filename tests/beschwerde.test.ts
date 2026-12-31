@@ -2,6 +2,7 @@
  * DAS GESPRAECH (Lebendige Welt Schritt 5, Menschen-Teil "gespraech-zwei"): Vergleich und Stufen, Brief S91 samt Antworten,
  * Gebaeude-Versprechen mit Termin, Aufschub, Presse-Signal, Wechselwunsch, heimlicher Abschied und das Nachruesten.
  */
+import "@/lib/morale/beschwerde-gehalt-server";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -9,6 +10,8 @@ import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
 import { abgangsZeichen, beschwerdenNachSpieltag, bitteUmAufschub, presseAnstoesse } from "@/lib/morale/beschwerde";
+import { eigeneForderungVon, pruefeGehaltsFund } from "@/lib/morale/beschwerde-gehalt";
+import { neidNachSpieltag, neidZeilen } from "@/lib/morale/neid";
 import { beschwerdenIm } from "@/lib/morale/beschwerde-vergleich";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
@@ -25,6 +28,7 @@ type Opt = {
   /** Feste Wesenswerte von p1. */
   wesen?: Record<string, number>;
   gehaelter?: number[];
+  forderung?: number[];
   /** Spieltage mit Einsatz je Spieler (p1 bis p5). */
   einsaetze?: number[];
   kasse?: number;
@@ -38,6 +42,8 @@ function spielstand(opt: Opt = {}): GameState {
   const ids = ["p1", "p2", "p3", "p4", "p5"];
   const einsaetze = opt.einsaetze ?? [6, 6, 6, 6, 6];
   const gehaelter = opt.gehaelter ?? [4, 3, 3, 2, 2];
+  // Was jeder bei einer Verlaengerung selbst wert ist: Vorgabe weit ueber dem Gehalt von p1, die anderen um ihr Gehalt.
+  const forderung = opt.forderung ?? [12, ...gehaelter.slice(1)];
   return {
     scenarioMeta: { gameMode: "battle" },
     season: { id: "season-1", matchdayIds: MD },
@@ -51,6 +57,10 @@ function spielstand(opt: Opt = {}): GameState {
       traitsPositive: id === "p1" ? (opt.traits ?? []) : [],
       traitsNegative: [],
       disciplineRatings: {},
+      subclasses: [],
+      coreStats: { pow: 40, spe: 40, men: 40, soc: 40 },
+      salaryDemand: forderung[i],
+      displaySalary: forderung[i],
       ...(id === "p1" && opt.wesen ? { persoenlichkeit: opt.wesen } : {}),
     })),
     rosters: ids.map((playerId, i) => ({ id: playerId, teamId: "M", playerId, contractLength: 1, salary: gehaelter[i] })),
@@ -62,7 +72,7 @@ function spielstand(opt: Opt = {}): GameState {
     seasonState: {
       seasonId: "season-1",
       ereignisse: stempel,
-      menschenRegel: { ...stempel, teile: opt.teile ?? ["versprechen", "moral-verhalten", "gespraech-zwei"] },
+      menschenRegel: { ...stempel, teile: opt.teile ?? ["versprechen", "moral-verhalten", "gespraech-zwei", "gehalt-wert"] },
       teamControlSettings: { M: { controlMode: "manual", ownerId: "user_local" } },
       teamFacilities: { M: { facilities: { training_center: { level: 1, enabled: true, conditionPct: 100 } } } },
       playerAvailabilityState: opt.verletzt ? [{ teamId: "M", playerId: "p1", injuryStatus: "injured" }] : [],
@@ -264,5 +274,54 @@ describe("Nachrüsten", () => {
     const { gameState, neu } = ruesteMenschenTeileNach(neueSaison);
     expect(neu).toContain("gespraech-zwei");
     expect(menschenTeilAktiv(gameState, "gespraech-zwei")).toBe(true);
+  });
+});
+
+describe("Wann ein Gehalt eine Beschwerde ist (31.12.)", () => {
+  const fund = (opt: Opt) => {
+    const gs = spielstand({ ...gehaltFall, ...opt });
+    return pruefeGehaltsFund(gs, "s", "M", beschwerdenIm(gs, "M", 6)[0]!);
+  };
+
+  it("verlangt nie mehr als die eigene Verlängerungs-Forderung und nie mehr als der Mitspieler hat", () => {
+    const eigen = eigeneForderungVon(spielstand(gehaltFall), "s", "M", "p1")!;
+    expect(fund({})!.wunsch).toBe(Math.min(6, Math.round(eigen * 100) / 100));
+    const knapp = fund({ forderung: [6, 4, 4, 6, 2] });
+    if (knapp) expect(knapp.wunsch).toBeLessThanOrEqual(eigeneForderungVon(spielstand({ ...gehaltFall, forderung: [6, 4, 4, 6, 2] }), "s", "M", "p1")! + 0.005);
+  });
+
+  it("wer schon fair verdient, beschwert sich nicht", () => {
+    expect(fund({ forderung: [4, 4, 4, 6, 2] })).toBeNull();
+  });
+
+  it("ohne den Teil gilt der alte Vergleich", () => {
+    expect(fund({ forderung: [4, 4, 4, 6, 2], teile: ["gespraech-zwei"] })).not.toBeNull();
+  });
+
+  it("auch ein klar Überbezahlter ist ein Anlass, die Höhe bleibt beim eigenen Wert", () => {
+    const f = fund({ forderung: [12, 4, 4, 2, 2] })!;
+    expect(f).toMatchObject({ vergleichId: "p4" });
+    expect(f.wunsch).toBeLessThanOrEqual(6);
+  });
+
+  it("wer fair bezahlt ist, ist nur neidisch: höchstens zwei je Überbezahltem, mit Delle auf Zeit", () => {
+    const gs = spielstand({ gehaelter: [4, 4, 4, 8, 2], forderung: [4, 4, 4, 3, 2] });
+    const nach = neidNachSpieltag(gs, 4);
+    const eintraege = nach.seasonState.neidStimmungen ?? [];
+    expect(eintraege).toHaveLength(2);
+    expect(eintraege.every((e) => e.vergleichId === "p4")).toBe(true);
+    expect(neidNachSpieltag(nach, 12).seasonState.neidStimmungen).toHaveLength(2);
+    const an = (tag: number) => ({ ...nach, matchdayState: { matchdayId: MD[tag - 1] } }) as GameState;
+    expect(neidZeilen(an(5), eintraege[0]!.playerId, "M")).toHaveLength(1);
+    expect(neidZeilen(an(9), eintraege[0]!.playerId, "M")).toHaveLength(0);
+    expect(neidZeilen({ ...an(5), gamePhase: "season_end_management" } as GameState, eintraege[0]!.playerId, "M")).toHaveLength(0);
+    const verkauft = { ...an(5), rosters: nach.rosters.filter((r) => r.playerId !== "p4") };
+    expect(neidZeilen(verkauft, eintraege[0]!.playerId, "M")).toHaveLength(0);
+    expect(neidNachSpieltag(gs, MD.length)).toBe(gs);
+  });
+
+  it("ohne den Teil gibt es keinen Neid", () => {
+    const gs = spielstand({ gehaelter: [4, 4, 4, 8, 2], forderung: [4, 4, 4, 3, 2], teile: ["gespraech-zwei"] });
+    expect(neidNachSpieltag(gs, 4)).toBe(gs);
   });
 });

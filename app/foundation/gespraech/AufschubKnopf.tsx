@@ -6,11 +6,13 @@
  */
 import { useState } from "react";
 
+import { inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { darfAufschubBitten } from "@/lib/morale/aufschub-kern";
+import { pronomen } from "@/lib/text/pronomen";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
 import "./aufschub.css";
@@ -69,7 +71,7 @@ export default function AufschubKnopf({ eintragId }: { eintragId: string }) {
     <div className="auf-box" data-testid="aufschub">
       <span>
         <b>Du schaffst es nicht rechtzeitig?</b>
-        <small>Einmal darfst du um mehr Zeit bitten. Das kostet etwas Vertrauen. Sagt er Nein, kostet es mehr, und die Frist bleibt.</small>
+        <small>{inGeschlecht("Einmal darfst du um mehr Zeit bitten. Das kostet etwas Vertrauen. Sagt er Nein, kostet es mehr, und die Frist bleibt.", pronomen(gameState.players.find((p) => p.id === eintrag.spielerId)).key)}</small>
       </span>
       <button type="button" disabled={laeuft} onClick={() => (sicher ? void bitten() : setSicher(true))} data-testid="aufschub-knopf">
         {sicher ? "Wirklich bitten" : "Um Aufschub bitten"}

@@ -10,9 +10,13 @@ import { moralVon } from "@/lib/ereignisse/helfer";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisEintrag, EreignisFolge, EreignisOption, VersprechenArt } from "@/lib/ereignisse/typen";
 import { pruefeVerlaengerungGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
+import { pruefeGehaltsFund } from "@/lib/morale/beschwerde-gehalt";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv, type Beschwerde } from "@/lib/morale/beschwerde-vergleich";
 import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
+import { pronomen } from "@/lib/text/pronomen";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
 
 export const BESCHWERDE_NR = "S91";
@@ -22,7 +26,7 @@ export const BESCHWERDE_MORAL = { gehalt: 5, gehaltSoeldner: 8, gebaeudeSoeldner
 
 const c = (x: number) => `${x.toLocaleString("de-DE", { maximumFractionDigits: 2 })} C`;
 
-/** Gehalt auf das des Verglichenen. Nur mit Geld in der Kasse und Freigabe des Vorstands; `null` sonst. */
+/** Gehalt auf den Wunsch (`beschwerde-gehalt.ts`). Nur mit Geld in der Kasse und Freigabe des Vorstands; `null` sonst. */
 export function gehaltsAngebot(gameState: GameState, teamId: string, alt: number, neu: number): number | null {
   const mehr = neu - alt;
   if (!(mehr > 0) || (gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0) < mehr) return null;
@@ -51,7 +55,14 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   if (eigene.some(istOffen)) return null;
   const halb = new Set(eigene.filter((e) => halbserieVon(e.spieltag, laenge) === ctx.halbserie).map((e) => e.beschwerde?.grund));
   if (halb.size >= 2) return null;
-  const b = beschwerdenIm(gameState, teamId, spieltag - 1).find((f) => f.stufe === "gespraech" && !halb.has(f.grund));
+  // Wer sein Gehalt in dieser Saison bekommen oder ausgehandelt hat, fragt nicht wieder danach (der Wunsch gilt als erfuellt).
+  const bezahlt = new Set(eigene.filter((e) => e.antwort?.optionId === "gehalt").map((e) => e.spielerId));
+  let b: Beschwerde | null = null;
+  for (const f of beschwerdenIm(gameState, teamId, spieltag - 1)) {
+    if (f.stufe !== "gespraech" || halb.has(f.grund) || (f.grund === "gehalt" && bezahlt.has(f.playerId))) continue;
+    b = pruefeGehaltsFund(gameState, ctx.saveId, teamId, f);
+    if (b) break;
+  }
   if (!b) return null;
   const player = gameState.players.find((p) => p.id === b.playerId)!;
   const vergleich = gameState.players.find((p) => p.id === b.vergleichId)!;
@@ -62,17 +73,21 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const team = gameState.teams.find((t) => t.teamId === teamId);
   const modus = gameState.seasonState.teamControlSettings?.[teamId]?.controlMode ?? (team?.humanControlled ? "manual" : "ai");
   const kiKlub = modus !== "manual";
-  const ziel = Math.round(b.vergleichGehalt * 100) / 100;
+  const ziel = Math.round((b.wunsch ?? b.vergleichGehalt) * 100) / 100;
 
   // Antworten, die ein KI-Klub nie waehlt, werden fuer ihn gar nicht erst gerechnet: die Vorstandspruefung dahinter kostet
   // je Brief rund 0,1 s Spieltagsdauer.
   if (b.grund === "gehalt" && team && !(kiKlub && !kiZahlt(gameState, team, player.id, ziel - b.gehalt))) {
     const neu = gehaltsAngebot(gameState, teamId, b.gehalt, ziel);
     if (neu != null) {
+      // Ein Mensch verhandelt am Tisch (`spieler-tisch-gehalt.ts`), ein KI-Klub zahlt die Forderung oder laesst es.
+      const amTisch = !kiKlub && spielerTischAktiv(gameState);
       optionen.push({
         id: "gehalt",
-        label: "Gehalt anpassen",
-        detail: `Du gehst auf ${c(neu)} je Saison. Der Vertrag läuft weiter wie bisher.`,
+        label: amTisch ? "Gehalt verhandeln" : "Gehalt anpassen",
+        detail: amTisch
+          ? inGeschlecht(`Er will ${c(neu)} je Saison. Ihr setzt euch an den Tisch.`, pronomen(gameState.players.find((p) => p.id === b.playerId)).key)
+          : `Du gehst auf ${c(neu)} je Saison. Der Vertrag läuft weiter wie bisher.`,
         folgen: [
           { art: "gehalt", spielerId: player.id, wer: player.name, alt: b.gehalt, neu, satz: `Gehalt ${c(b.gehalt)} auf ${c(neu)}` },
           ...moral(charakter.soeldner ? BESCHWERDE_MORAL.gehaltSoeldner : BESCHWERDE_MORAL.gehalt),
@@ -124,10 +139,13 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
     },
     gedaechtnisVon(gameState, teamId),
   );
+  const amTisch = !kiKlub && spielerTischAktiv(gameState) && optionen.some((o) => o.id === "gehalt");
   const mitText = optionen.map((o) => {
     const antwort = o.id as "gehalt" | "einsaetze" | "rolle" | "gebaeude" | "vertrag" | "nein" | "lassen";
-    const reaktion = texte.reaktion(antwort === "gehalt" || antwort === "nein" || antwort === "lassen" ? antwort : "versprechen");
-    return { ...o, satz: texte.satz(antwort), ...(reaktion ? { reaktion } : {}) };
+    const tisch = amTisch && antwort === "gehalt";
+    const reaktion = texte.reaktion(tisch ? "einig" : antwort === "gehalt" || antwort === "nein" || antwort === "lassen" ? antwort : "versprechen");
+    const geplatzt = amTisch && antwort === "nein" ? texte.reaktion("geplatzt") : undefined;
+    return { ...o, satz: texte.satz(tisch ? "tisch" : antwort), ...(reaktion ? { reaktion } : {}), ...(geplatzt ? { reaktionGeplatzt: geplatzt } : {}) };
   });
 
   return {
