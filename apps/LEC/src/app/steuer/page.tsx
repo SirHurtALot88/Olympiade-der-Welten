@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -324,9 +324,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         <section className="bst-card" id="einkauf-abgleich">
           <h3>Abgleich Wareneinkauf {id.year}: EÜR gegen LEC</h3>
-          <p className="bst-sub">Den Wareneinkauf der EÜR trägst du einmal im Monat im <Link href="/forecast">Forecast</Link> ein. LEC teilt ihn in die Töpfe: Belege mit USt (Händlerkarten, Display) sind Topf 19 %, der Rest ist § 25a. Dagegen stehen die Wareneingänge in LEC.</p>
+          <p className="bst-sub">Den Wareneinkauf der EÜR trägst du einmal im Monat im <Link href="/forecast">Forecast</Link> ein (nach Monatsabschluss, am 1. des Folgemonats). LEC teilt ihn in die Töpfe: Belege mit USt (Händlerkarten, Display) sind Topf 19 %, der Rest ist § 25a. Dagegen steht der reine Warenwert der Zugänge in LEC (Artikelwert ohne Versand). Was übrig bleibt, ist der Versand deiner Privatkäufe.</p>
           <div className="tax-scroll"><table className="tax-table">
-            <thead><tr><th>Monat</th><th className="num">EÜR (brutto)</th><th className="num">davon Belege mit USt</th><th className="num">§ 25a laut EÜR</th><th className="num">§ 25a in LEC</th><th className="num">19 % in LEC</th><th className="num">ohne Topf</th><th className="num">Differenz § 25a</th></tr></thead>
+            <thead><tr><th>Monat</th><th className="num">EÜR (brutto)</th><th className="num">davon Belege mit USt</th><th className="num">§ 25a laut EÜR</th><th className="num">§ 25a in LEC</th><th className="num">19 % in LEC</th><th className="num">ohne Topf</th><th className="num">Versand Privatkäufe</th></tr></thead>
             <tbody>
               {abgleich.monate.map((r) => (
                 <tr key={r.month}>
@@ -337,20 +337,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <td className="num">{eur(r.lec25a)}{r.ohneEk > 0 ? ` (${r.ohneEk} ohne EK)` : ""}</td>
                   <td className="num">{eur(r.lec19)}</td>
                   <td className="num">{r.lecOhneTopf > 0 ? eur(r.lecOhneTopf) : "–"}</td>
-                  <td className="num">{r.diff25a === null ? "–" : <span className={`bst-pill ${Math.abs(r.diff25a) <= ABGLEICH_TOLERANZ ? "good" : "warn"}`}>{eur(r.diff25a)}</span>}</td>
+                  <td className="num">{r.diff25a !== null ? <span className={`bst-pill ${r.diff25a < -ABGLEICH_TOLERANZ ? "warn" : "good"}`}>{eur(r.diff25a)}</span> : r.versandForecast !== null && r.lec25a > 0 ? <span className="muted">ca. {eur(r.versandForecast)} (Schätzung)</span> : "–"}</td>
                 </tr>
               ))}
             </tbody>
           </table></div>
           {abgleich.bis === null ? <p className="bst-sub">Noch kein Monat mit Wareneinkauf in der EÜR.</p> : (
             <>
-              <div className="bst-kv"><span>§ 25a-Einkauf bis {monatName(abgleich.bis)}: laut EÜR / in LEC</span><b className="bst-num">{eur(abgleich.euer25a)} / {eur(abgleich.lec25a)}</b></div>
-              <div className="bst-kv"><span>Als § 25a-Einkauf anrechenbar (der kleinere Wert)</span><b className="bst-num">{eur(abgleich.anrechenbar)}</b></div>
-              {abgleich.fehltInLec > ABGLEICH_TOLERANZ && <div className="bst-note">In der EÜR stehen {eur(abgleich.fehltInLec)} mehr Einkauf ohne USt-Beleg als in LEC als § 25a gebucht. Das zählt erst, wenn du den Zugang in LEC nachträgst (oder den Händlerbeleg mit USt als Beleg erfasst). Bis dahin zahlen wir höchstens {eur(abgleich.steuerHoechstensZuViel)} zu viel, nie zu wenig.</div>}
-              {abgleich.ohneEuer > ABGLEICH_TOLERANZ && <div className="bst-note">In LEC stehen {eur(abgleich.ohneEuer)} mehr § 25a-Einkauf als in der EÜR. Das zählt nicht (sonst wären {eur(abgleich.steuerVermiedenZuWenig)} zu wenig Steuer). Meist ein falscher EK in LEC oder ein Einkauf, der in Lexware fehlt.</div>}
+              <div className="bst-kv"><span>§ 25a-Einkauf bis {monatName(abgleich.bis)}: laut EÜR{abgleich.vorjahrBezahlt > 0 ? ` (mit ${eur(abgleich.vorjahrBezahlt)} aus ${id.year - 1})` : ""} / Warenwert in LEC</span><b className="bst-num">{eur(abgleich.euer25a)} / {eur(abgleich.lec25a)}</b></div>
+              <div className="bst-kv"><span>Davon Versand und Nebenkosten der Privatkäufe{abgleich.versandQuote !== null ? ` (${Math.round(abgleich.versandQuote * 100)} % auf den Warenwert)` : ""}</span><b className="bst-num">{eur(abgleich.versand)}</b></div>
+              <div className="bst-kv"><span>§ 25a-Einkauf mit Versand (Vorschlag)</span><b className="bst-num">{eur(abgleich.anrechenbarMitVersand)}</b></div>
+              {abgleich.versand > ABGLEICH_TOLERANZ && <div className="bst-note">Zählt der Versand in den § 25a-Einkauf, sind es {eur(abgleich.versandSteuer)} weniger Umsatzsteuer (19/119 des Versands). Bisher rechnet LEC mit {eur(abgleich.anrechenbar)} ohne Versand; die Steuerrechnung übernimmt den Versand erst, wenn der Steuerberater zugestimmt hat.{abgleich.versandSchaetzungLec > 0 ? ` Zum Vergleich: der Versand-Durchschnitt der Kalkulation käme nur auf ${eur(abgleich.versandSchaetzungLec)}.` : ""}</div>}
+              {abgleich.versandForecast > 0 && <div className="bst-kv"><span>Schätzung Versand für die Monate ohne EÜR (Warenwert × bisherige Quote)</span><b className="bst-num">ca. {eur(abgleich.versandForecast)}</b></div>}
+              {abgleich.versandQuote !== null && abgleich.versandQuote > 0.8 && <div className="bst-note">Der Rest ist ungewöhnlich hoch für reinen Versand. Vermutlich fehlt in LEC ein Zugang oder ein Händlerbeleg mit USt ist nicht als Beleg erfasst.</div>}
+              {abgleich.ohneEuer > ABGLEICH_TOLERANZ && <div className="bst-note">In LEC stehen {eur(abgleich.ohneEuer)} mehr § 25a-Einkauf als in der EÜR. Das zählt nicht (sonst wären {eur(abgleich.steuerVermiedenZuWenig)} zu wenig Steuer). Meist ein falscher EK in LEC, ein Einkauf, der in Lexware fehlt, oder Ware, die im Vormonat bezahlt wurde.</div>}
             </>
           )}
-          <Erklaerung>Regel: Als § 25a-Einkauf zählt seit Januar höchstens der kleinere Wert aus EÜR und LEC. Fehlt etwas in LEC, zahlen wir bis zum Nachtragen etwas zu viel (19/119 des Betrags); steht in LEC mehr als in der EÜR, zählt nur die EÜR. Monatsverschiebungen (bezahlt im einen, eingebucht im nächsten Monat) gleichen sich über das Jahr aus. Nur Anzeige, die Steuerrechnung ändert sich dadurch noch nicht. Keine Steuerberatung.</Erklaerung>
+          <VorjahrBezahltForm jahr={id.year} betrag={abgleich.vorjahrBezahlt} />
+          <Erklaerung>Rechnung: EÜR-Wareneinkauf (was wirklich geflossen ist, Versand eingeschlossen) minus Belege mit USt (Displays, Händler) = alle Privatkäufe mit Versand. Minus den Artikelwert der § 25a-Zugänge in LEC = Versand der Privatkäufe. Gezählt wird seit Januar aufsummiert, so gleichen sich Monatsverschiebungen (im einen Monat bezahlt, im nächsten angekommen) über das Jahr aus; was im Vorjahr bezahlt und erst jetzt angekommen ist, trägst du einmal als Startwert ein. Für den laufenden Monat steht bis zum Abschluss eine Schätzung. Die Steuerrechnung bleibt bis zur Zustimmung des Steuerberaters beim kleineren Wert ohne Versand. Keine Steuerberatung.</Erklaerung>
         </section>
 
         <section className="bst-card">
