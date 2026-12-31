@@ -1,0 +1,150 @@
+/* MOCKUP, kein Spielcode. Reiter „Charakter" im Spielerprofil (22.12.). Baut auf basis.css, rahmen.css und profil.css auf. */
+.cg { display: grid; grid-template-columns: 31fr 44fr 41fr; grid-template-rows: auto minmax(0, 1fr) auto; gap: .55rem; min-height: 0; }
+.cg > .netz { grid-row: 1 / 4; }
+.cg > .kabine { grid-row: 1 / 4; grid-column: 3; }
+
+/* Netz der neun Werte */
+.n9 { width: 100%; display: block; flex: none; margin: -.3rem 0 -.2rem; }
+.n9 .ring { fill: none; stroke: rgba(244,230,196,.09); stroke-width: .6; }
+.n9 .ring.mitte { stroke: rgba(244,230,196,.3); stroke-dasharray: 2.5 2.5; }
+.n9 .achse { stroke: rgba(244,230,196,.09); stroke-width: .6; }
+.n9 .kader { fill: none; stroke: #8f9bb0; stroke-width: 1.1; stroke-dasharray: 3 2.5; }
+.n9 .ich { fill: rgba(240,195,90,.16); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.n9 .pkt { fill: var(--gold); }
+.n9 .nm { fill: var(--leise); font-size: 9.6px; font-weight: 600; }
+.n9 .zahl { fill: var(--tinte); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.n9 .kasten { fill: #161b26; stroke: rgba(244,230,196,.16); stroke-width: .7; }
+.n9 g.auf .kasten { stroke: var(--gold); fill: rgba(240,195,90,.14); }
+.n9 g.auf .zahl { fill: var(--gold); }
+.n9 g[data-tip] { cursor: help; }
+.n9 .skala { fill: var(--stumm); font-size: 6.6px; font-weight: 600; }
+.n9 .band { fill: rgba(98,211,148,.16); stroke: var(--stufe-gruen); stroke-width: 1; stroke-dasharray: 3 2; }
+.n9 .mitteText { fill: var(--creme); font-size: 15px; font-style: italic; font-family: var(--schrift-haus); }
+.n9 .mitteKlein { fill: var(--stumm); font-size: 7.6px; font-weight: 600; letter-spacing: .08em; }
+.n9 .wort { fill: var(--stufe-gruen); font-size: 11px; font-weight: 700; }
+.n9 .zu { fill: none; stroke: rgba(244,230,196,.28); stroke-width: .7; stroke-dasharray: 2 2; }
+.n9 .frage { fill: var(--stumm); font-size: 11px; font-weight: 700; }
+.nl { display: flex; gap: 1.1rem; color: var(--leise); font-size: .82rem; margin-left: auto; white-space: nowrap; align-items: center; }
+.nl i { display: inline-block; width: 1.3rem; height: 0; border-top: 2px solid var(--gold); vertical-align: .25rem; margin-right: .35rem; }
+.nl i.k { border-top: 2px dashed #8f9bb0; }
+.nl i.m { border-top: 1.5px dashed rgba(244,230,196,.4); }
+
+/* Woher der Charakter kommt */
+.her { display: flex; height: .62rem; border-radius: .2rem; overflow: hidden; margin: .15rem 0 .35rem; flex: none; }
+.her i { display: block; height: 100%; }
+.hz { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; padding: .2rem 0; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; cursor: help; }
+.hz > i { width: .62rem; height: .62rem; border-radius: .14rem; display: block; }
+.hz span { color: var(--leise); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; }
+.hz span b { color: var(--tinte); font-weight: 600; margin-right: .5rem; }
+.hz > b { font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; border: 1px solid var(--linie-2); border-radius: .25rem; padding: 0 .4rem; font-size: .8rem; font-weight: 600; color: var(--creme); line-height: 1.45; white-space: nowrap; }
+.chip.plus { color: var(--stufe-gruen); border-color: rgba(98,211,148,.5); }
+.chip.minus { color: var(--stufe-rot); border-color: rgba(238,69,64,.5); }
+
+/* Wesenszüge mit Wirkung */
+.wz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.wzk { border: 1px solid var(--linie); border-radius: .45rem; padding: .45rem .65rem .4rem; min-width: 0; background: rgba(244,230,196,.02); }
+.wzk.plus { border-color: rgba(98,211,148,.32); } .wzk.minus { border-color: rgba(238,69,64,.32); }
+.wzk.zu { border-style: dashed; }
+.wzk h4 { margin: 0 0 .3rem; display: flex; align-items: baseline; gap: .5rem; font-size: 1.12rem; font-weight: 700; white-space: nowrap; }
+.wzk.plus h4 { color: var(--stufe-gruen); } .wzk.minus h4 { color: var(--stufe-rot); }
+.wzk h4 small { color: var(--stumm); font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; margin-left: auto; }
+.wzk .w { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; padding: .17rem 0; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; font-size: .9rem; cursor: help; }
+.wzk .w > span { color: var(--leise); overflow: hidden; text-overflow: ellipsis; }
+.wzk .w b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wzk .w b.auf { color: var(--stufe-gruen); } .wzk .w b.ab { color: var(--stufe-rot); }
+.wzk .w img.di { width: 1.05rem; height: 1.05rem; filter: brightness(1.5); }
+
+/* Moral: Verlauf und Gründe */
+.mo { display: grid; grid-template-columns: 50fr 50fr; column-gap: 1.4rem; min-height: 0; margin-top: .5rem; }
+.mo > div { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.mv { width: 100%; display: block; flex: none; }
+.mv .bd { opacity: .09; }
+.mv .gl { stroke: rgba(244,230,196,.1); stroke-width: 1; }
+.mv .ax { fill: var(--stumm); font-size: 11px; font-weight: 600; }
+.mv .ln { fill: none; stroke: var(--stufe-gruen); stroke-width: 2.4; stroke-linejoin: round; }
+.mv .pk2 { fill: #0f141d; stroke: var(--stufe-gruen); stroke-width: 2.2; cursor: help; }
+.mv .pk2.heute { fill: var(--stufe-gruen); }
+.mv .wt { fill: var(--tinte); font-size: 14px; font-weight: 700; }
+.mv .dt2 { font-size: 11.5px; font-weight: 700; }
+.mv .kommt { fill: url(#schraff); }
+.mv .kd { stroke: #8f9bb0; stroke-width: 1.2; stroke-dasharray: 5 4; }
+.mv .kt { fill: #8f9bb0; font-size: 11px; font-weight: 600; }
+.gr { display: grid; grid-template-columns: minmax(0, 1fr) 4.4rem 2.2rem; column-gap: .5rem; align-items: center; padding: .36rem 0; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; font-size: .92rem; cursor: help; }
+.gr span { overflow: hidden; text-overflow: ellipsis; }
+.gr span small { color: var(--stumm); font-size: .78rem; margin-left: .4rem; }
+.gr .bk { height: .5rem; position: relative; background: linear-gradient(90deg, transparent calc(50% - .5px), rgba(244,230,196,.25) calc(50% - .5px), rgba(244,230,196,.25) calc(50% + .5px), transparent calc(50% + .5px)); }
+.gr .bk i { position: absolute; top: 0; bottom: 0; border-radius: .1rem; }
+.gr .bk i.auf { left: 50%; background: var(--stufe-gruen); } .gr .bk i.ab { right: 50%; background: var(--stufe-rot); }
+.gr b { text-align: right; font-variant-numeric: tabular-nums; }
+.gr b.auf { color: var(--stufe-gruen); } .gr b.ab { color: var(--stufe-rot); }
+.gr.sum { border-top: 1px solid var(--linie-2); font-weight: 700; }
+.gr.kopf { border-top: 0; color: var(--leise); cursor: default; }
+.kst b { color: var(--tinte); }
+.kst { display: flex; align-items: center; gap: .6rem; color: var(--leise); font-size: .9rem; white-space: nowrap; padding: .36rem 0; border-top: 1px solid rgba(244,230,196,.07); cursor: help; }
+.kst .bahn { flex: 1; height: 1.1rem; position: relative; background: rgba(244,230,196,.04); border-radius: .2rem; }
+.kst .bahn i { position: absolute; top: 50%; width: .5rem; height: .5rem; margin: -.25rem 0 0 -.25rem; border-radius: 50%; background: #8f9bb0; opacity: .7; }
+.kst .bahn i.ich { background: var(--gold); opacity: 1; width: .8rem; height: .8rem; margin: -.4rem 0 0 -.4rem; box-shadow: 0 0 0 2px #0f141d; }
+.kst b { color: var(--tinte); }
+
+/* Kabine: Rolle, Mitspieler, Gegner */
+.fk3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; flex: none; }
+.fk3 > div { border: 1px solid var(--linie); border-radius: .4rem; padding: .32rem .6rem .36rem; min-width: 0; cursor: help; }
+.fk3 span { display: block; font-size: .62rem; letter-spacing: .14em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.fk3 b { display: block; font-size: 1.08rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: .1rem; }
+.fk3 small { display: block; color: var(--leise); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms { display: grid; grid-template-columns: minmax(0, 8.7rem) minmax(0, 7.1rem) 6.2rem 4.7rem minmax(0, 1fr); align-content: start; font-size: .93rem; }
+.ms > div { display: contents; }
+.ms .kp > span { color: var(--leise); font-size: .74rem; font-weight: 600; padding: 0 .3rem .25rem; white-space: nowrap; }
+.ms .z > span { height: 2.3rem; display: flex; align-items: center; padding: 0 .3rem; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; overflow: hidden; }
+.ms .z { cursor: help; }
+.ms .z.grp > span { height: 1.5rem; border-top: 1px solid var(--linie-2); grid-column: 1 / -1; font-size: .64rem; letter-spacing: .16em; color: var(--stumm); font-weight: 700; text-transform: uppercase; }
+.ms .z.grp.gut > span { color: var(--stufe-gruen); } .ms .z.grp.schwer > span { color: var(--stufe-orange); }
+.ms .wo { color: var(--leise); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; display: block; }
+.ms .un { color: var(--leise); font-size: .84rem; margin-left: .5rem; overflow: hidden; text-overflow: ellipsis; }
+.ms .un b { color: var(--tinte); font-weight: 600; }
+.ki { width: 1.05rem; height: 1.05rem; margin-right: .32rem; flex: none; }
+.bz { position: relative; width: 100%; height: .9rem; background: linear-gradient(90deg, rgba(238,69,64,.16) 0 33.3%, rgba(244,230,196,.05) 33.3% 66.6%, rgba(98,211,148,.16) 66.6% 100%); border-radius: .15rem; }
+.bz::after { content: ""; position: absolute; left: 50%; top: -.1rem; bottom: -.1rem; width: 1px; background: rgba(244,230,196,.3); }
+.bz i { position: absolute; top: 50%; width: .62rem; height: .62rem; margin: -.31rem 0 0 -.31rem; border-radius: 50%; background: var(--gold); z-index: 1; }
+.bz i.er { background: none; box-shadow: inset 0 0 0 2px var(--creme); }
+.bz i.zu { background: none; box-shadow: none; color: var(--stumm); font-style: normal; font-size: .8rem; font-weight: 700; width: auto; height: auto; margin: -.6rem 0 0 -.2rem; }
+.sf { font-size: .64rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--linie); border-radius: .22rem; padding: .06rem .34rem; color: var(--stumm); }
+.sf.bekannter { color: rgba(98,211,148,.8); border-color: rgba(98,211,148,.4); }
+.sf.freund { color: var(--stufe-gruen); border-color: rgba(98,211,148,.6); }
+.sf.reibung { color: var(--stufe-orange); border-color: rgba(247,154,62,.55); }
+.ab2 { width: 2.6rem; height: .42rem; border-radius: .2rem; background: #2a3243; overflow: hidden; flex: none; }
+.ab2 i { display: block; height: 100%; background: var(--creme); }
+.bzl { display: flex; gap: .9rem; color: var(--leise); font-size: .8rem; white-space: nowrap; margin-left: auto; align-items: center; }
+.bzl i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--gold); margin-right: .3rem; vertical-align: -.05rem; }
+.bzl i.er { background: none; box-shadow: inset 0 0 0 2px var(--creme); }
+
+/* Wissensleiter bei fremden Spielern */
+.wl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; flex: none; }
+.wl > div { border: 1px solid var(--linie); border-radius: .35rem; padding: .3rem .5rem .34rem; min-width: 0; cursor: help; }
+.wl > div.an { border-color: rgba(240,195,90,.6); background: rgba(240,195,90,.08); }
+.wl > div.nie { border-style: dashed; }
+.wl span { display: block; font-size: .62rem; letter-spacing: .12em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.wl b { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl .an span { color: var(--gold); }
+
+/* Kacheln mit Bild im Wert */
+.kr .ok .wert svg { width: 1.45rem; height: 1.45rem; vertical-align: -.28rem; margin-right: .35rem; }
+.kr .ok .wert img.di { width: 1.5rem; height: 1.5rem; margin: 0 0 0 .3rem; filter: brightness(1.5); vertical-align: -.3rem; }
+.ms img.wp.kl { width: 1rem; height: 1rem; border-radius: .15rem; margin-right: .3rem; vertical-align: -.15rem; }
+
+.hl { display: flex; flex-wrap: wrap; gap: .2rem .9rem; color: var(--leise); font-size: .86rem; white-space: nowrap; }
+.hl span { cursor: help; } .hl b { color: var(--tinte); }
+.hl i { display: inline-block; width: .6rem; height: .6rem; border-radius: .14rem; margin-right: .3rem; }
+
+/* Fremde Spielerin: mittlere Spalte füllt nach unten, Knopf für den Scout */
+.cg.fr { grid-template-rows: auto auto minmax(0, 1fr); }
+.akt { margin-top: auto; border: 1px solid rgba(240,195,90,.55); border-radius: .5rem; padding: .55rem .75rem .6rem; background: linear-gradient(180deg, rgba(240,195,90,.1), transparent 70%); cursor: help; }
+.akt .kn { display: flex; align-items: center; justify-content: space-between; }
+.akt .knopf { background: var(--gold); color: #141923; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: .86rem; padding: .28rem 1.1rem .26rem .8rem; clip-path: polygon(0 0, 100% 0, calc(100% - .5rem) 100%, 0 100%); }
+.akt .gross { font-size: 1.6rem; font-weight: 700; margin: .4rem 0 .35rem; white-space: nowrap; }
+.akt .gross small { font-size: .9rem; color: var(--leise); font-weight: 500; margin-left: .5rem; }
+.akt .fk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; border-top: 1px solid var(--linie); padding-top: .35rem; }
+.akt .fk span { display: block; font-size: .62rem; letter-spacing: .14em; color: var(--stumm); font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.akt .fk b { white-space: nowrap; }
+.cg.fr .ms .z > span { height: 2.42rem; }

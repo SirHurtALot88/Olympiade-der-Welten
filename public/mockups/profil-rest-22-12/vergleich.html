@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Spielerprofil · Vergleich · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Reiter „Vergleich" im Spielerprofil, neues Format (22.12.). Kopf aus rahmen.js (PR 3090).
+  Die Seite beantwortet eine Frage: Wer von diesen zwei oder drei Spielern hilft UNS wo mehr, und was kostet das je Leistung?
+  „Hilft uns" heißt: um wie viel wird unsere Startreihe in einer Disziplin besser, weil dieser Spieler da ist (Beitrag).
+  Schalter: ?fall=s1 (Amber gegen Adam Tricky aus dem eigenen Kader und Camille von einem anderen Klub)
+            | fremd (Profil einer fremden Spielerin mit 55 % Scout-Wissen: Johanna gegen unsere Dorga, alles als Spanne)
+  Eignung und Beitrag sind aus den Attributen gerechnet (Gewichte der Disziplinen in basis.js). Geld und Player Points sind Beispielwerte.
+  Was es im Spiel gibt und was fehlt: docs/design/profil-rest-22-12.md.
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="profil.css">
+<link rel="stylesheet" href="vergleich.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="rahmen.js"></script>
+<script src="profil.js"></script>
+<script>
+const FALL = P.get("fall") === "fremd" ? "fremd" : "s1";
+const LINIE = [["#f4e6c4", "solid"], ["#b78bff", "dashed"], ["#3fd0c9", "dotted"]];
+const LEUTE = {
+  "Amber": { slug: "amber", eigen: true, team: "W-D", kl: "Rogue", rasse: "Human", alter: 22, mw: [23.9, 23.9], abl: [0, 0], gehalt: [6.0, 6.0], vertrag: "bis einschl. S1", pp: 14.2, eins: 4, pot: [72, 72], moral: 72 },
+  "Adam Tricky": { slug: "adam-tricky", eigen: true, team: "W-D", kl: "Rogue", rasse: "Human", alter: 26, mw: [11.6, 11.6], abl: [0, 0], gehalt: [3.3, 3.3], vertrag: "bis einschl. S2", pp: 4.1, eins: 2, pot: [56, 56], moral: 68 },
+  "Camille": { slug: "camille", eigen: false, wissen: 100, team: "L-D", kl: "Rogue", rasse: "Elf", alter: 24, mw: [24.5, 26.0], abl: [24.5, 26.0], gehalt: [6.2, 6.9], vertrag: "bis einschl. S3", pp: 13.1, eins: 4, pot: [66, 73] },
+  "Dorga": { slug: "dorga", eigen: true, team: "W-D", kl: "Templar", rasse: "Dwarf", alter: 35, mw: [37.6, 37.6], abl: [0, 0], gehalt: [12.0, 12.0], vertrag: "bis einschl. S2", pp: 11.9, eins: 4, pot: [59, 59], moral: 49 },
+  "Johanna": { slug: "johanna", eigen: false, wissen: 55, team: "B-P", kl: "Templar", rasse: "Human", alter: 27, mw: [24, 33], abl: [16, 21], gehalt: [6.3, 8.4], vertrag: "bis einschl. S1", pp: 12.6, eins: 4, pot: [59, 76], st: [57, 65] },
+};
+const WER = FALL === "fremd" ? ["Johanna", "Dorga"] : ["Amber", "Adam Tricky", "Camille"];
+const SP = WER.map((n, i) => ({ n, i, lf: LINIE[i][0], ls: LINIE[i][1], ...LEUTE[n], akte: AKTE[n] }));
+const lf = (s) => `--lf:${s.lf};--ls:${s.ls}`;
+const KN = KADER.map((s) => s.n);
+
+// ---------- Was wir wissen: bei fremden Spielern eine Spanne, die nicht um den wahren Wert zentriert ist ----------
+const halb = (s, art) => s.eigen ? 0 : art === "e" ? Math.round((100 - s.wissen) / 10 * .9) : Math.round((20 - s.wissen / 100 * 12) / 2);
+const versatz = (s, key, hb) => { let h = 7; for (const ch of s.n + key) h = (h * 31 + ch.charCodeAt(0)) % 9973; return (h / 9973 - .5) * hb * 1.1; };
+function sicht(s, wahr, art, key) {
+  const hb = halb(s, art);
+  if (!hb) return { lo: wahr, hi: wahr, mid: wahr, genau: true };
+  const m = wahr + versatz(s, key, hb), lo = Math.round(m - hb), hi = Math.round(m + hb);
+  return { lo, hi, mid: (lo + hi) / 2, genau: false };
+}
+const stufeAttr = (x) => stufeWert(x, [85, 75, 65, 45, 35, 25]);
+const kasten = (v, stufe) => v.genau ? wk(de(v.mid, 0), stufe(v.mid)) : `<span class="wk nb" style="--nf:${FARBE[stufe(v.mid)]}">${v.lo}–${v.hi}</span>`;
+const rg = (a, n = 1, einheit = " C") => a[0] === a[1] ? `${de(a[0], n)}${einheit}` : `<span class="nbz">${de(a[0], n)} bis ${de(a[1], n)}${einheit}</span>`;
+const c2 = (a) => rgText(a, a[0] !== a[1] && a[0] % 1 === 0 && a[1] % 1 === 0 ? 0 : 1);
+const rgText = (a, n = 1, einheit = " C") => a[0] === a[1] ? `${de(a[0], n)}${einheit}` : `${de(a[0], n)} bis ${de(a[1], n)}${einheit}`;
+
+// ---------- Beitrag: um wie viel wird unsere Startreihe besser, weil dieser Spieler da ist ----------
+// Eigener Spieler: seine Eignung minus die des Ersten, der nicht mehr in die Startreihe passt. Fremder: seine Eignung minus die des Spielers, den er verdrängt.
+const REIHE = DISZ.map((d) => KN.map((n) => ({ n, e: eignungAus(AKTE[n].a, d) })).sort((a, b) => b.e - a.e));
+function beitrag(s, di) {
+  const d = DISZ[di], r = REIHE[di], v = sicht(s, eignungAus(s.akte.a, d), "e", d.id);
+  if (s.eigen) { const rang = r.findIndex((x) => x.n === s.n); return { v, spielt: rang < d.slots, b: rang < d.slots ? v.mid - r[d.slots].e : 0, bLo: rang < d.slots ? v.mid - r[d.slots].e : 0, bHi: rang < d.slots ? v.mid - r[d.slots].e : 0, wer: r[d.slots].n, rang: rang + 1 }; }
+  const schwelle = r[d.slots - 1], f = (x) => Math.max(0, x - schwelle.e);
+  return { v, spielt: v.mid > schwelle.e, b: f(v.mid), bLo: f(v.lo), bHi: f(v.hi), wer: schwelle.n, rang: 1 + r.filter((x) => x.e > v.mid).length };
+}
+const B = DISZ.map((_, di) => SP.map((s) => beitrag(s, di)));
+const SIEG = B.map((zeile) => { const max = Math.max(...zeile.map((x) => x.b)); if (max < .05) return null; const i = zeile.findIndex((x) => x.b === max); const sicher = zeile.every((x, k) => k === i || zeile[i].bLo > x.bHi); const vor = max - Math.max(0, ...zeile.filter((_, k) => k !== i).map((x) => x.b)); return vor < .5 ? { i: -1, gleich: true, sicher: true, vor } : { i, sicher, vor }; });
+const SUMME = SP.map((_, i) => B.reduce((a, z) => a + z[i].b, 0));
+const SUM_LO = SP.map((_, i) => B.reduce((a, z) => a + z[i].bLo, 0)), SUM_HI = SP.map((_, i) => B.reduce((a, z) => a + z[i].bHi, 0));
+const summeText = (i) => SP[i].eigen ? `+${de(SUMME[i], 0)}` : SUM_HI[i] - SUM_LO[i] < 1 ? `+${de(SUMME[i], 0)}` : `+${de(SUM_LO[i], 0)} bis +${de(SUM_HI[i], 0)}`;
+const SIEGE = SP.map((_, i) => SIEG.filter((x) => x && x.i === i).length);
+const PLAETZE = SP.map((_, i) => B.filter((z) => z[i].spielt).length);
+const eckenStark = (i) => { const m = {}; SIEG.forEach((x, di) => { if (x && x.i === i) m[DISZ[di].gruppe] = (m[DISZ[di].gruppe] || 0) + B[di][i].b; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([g]) => g); };
+// Geld je Leistung: Kosten je Saison (Gehalt plus ein Drittel der Ablöse) geteilt durch den Beitrag
+const jeSaison = (s) => [s.gehalt[0] + s.abl[0] / 3, s.gehalt[1] + s.abl[1] / 3];
+const jePunkt = (s) => SUMME[s.i] > 0 ? jeSaison(s).map((x) => x / SUMME[s.i]) : null;
+const top6 = (namen, extra = []) => schnitt([...namen.map(staerkeVon), ...extra].sort((a, b) => b - a).slice(0, 6));
+const KS = top6(KN);
+const ksDelta = (s) => s.eigen ? top6(KN.filter((n) => n !== s.n)) - KS : top6(KN, [s.st ? schnitt(s.st) : staerkeVon(s.n)]) - KS;
+
+// ---------- Spielerkarte ----------
+function karte(s) {
+  const st = s.st ? { lo: s.st[0], hi: s.st[1], mid: schnitt(s.st), genau: false } : { mid: staerkeVon(s.n), genau: true };
+  return `<div class="vkarte" style="${lf(s)}">
+    <div class="bild" style="background-image:url('${BILD(s.slug)}')"></div>
+    <div>
+      <div class="rl"><i></i>${s.i === 0 ? "dieses Profil" : s.eigen ? "eigener Kader" : `fremd · Scout-Wissen ${s.wissen} %`}${s.i ? `<a${tip("Anderen wählen", [["Aus dem Kader", "13 Spieler"], ["Vom Markt", "Merkliste, Scouting, Suche"]], "Höchstens drei Spieler nebeneinander.")}>⇄ wechseln</a>` : ""}</div>
+      <h3>${s.n}</h3>
+      <p>${wappen(s.team)}${TEAMS[s.team]} · ${s.alter} J. · ${klasseChip(s.kl)}</p>
+      <div class="zw">
+        <div${tip("Stärke", st.genau ? [["Stärke", de(st.mid, 0)]] : [["Spanne", `${st.lo} bis ${st.hi}`], ["Scout-Wissen", `${s.wissen} %`]], "Schnitt der zwölf Attribute.")}><span>Stärke</span><b>${st.genau ? wk(de(st.mid, 0), stufeStaerke(st.mid)) : `${st.lo} bis ${st.hi}`}</b></div>
+        <div${tip("Potenzial", [[s.eigen ? "Potenzial" : "Spanne", rgText(s.pot, 0, "")]], s.eigen ? "" : "Das Potenzial eines fremden Spielers bleibt immer eine Spanne.")}><span>Potenzial</span><b>${rgText(s.pot, 0, "")}</b></div>
+        <div${tip("Marktwert", [["Marktwert", c2(s.mw)]], s.eigen ? "" : "Bei fremden Spielern immer eine Spanne.")}><span>Marktwert</span><b>${c2(s.mw)}</b></div>
+        <div${tip("Gehalt je Saison", [[s.eigen ? "Gehalt" : "Fordert bei uns", c2(s.gehalt)], ["Heutiges Gehalt", s.eigen ? c2(s.gehalt) : "verdeckt"]])}><span>${s.eigen ? "Gehalt" : "Fordert"}</span><b>${c2(s.gehalt)}</b></div>
+        <div${tip("Vertrag", [["Läuft", s.vertrag]])}><span>Vertrag</span><b>${s.vertrag.replace("bis einschl. ", "bis ")}</b></div>
+        <div${tip("Charakter", [["Begriff", s.akte.b], ["Moral", s.eigen ? s.moral : "verdeckt"]], s.eigen ? "Die neun Werte stehen im Reiter Charakter." : "Bei fremden Spielern nur der Begriff.")}><span>Charakter</span><b>${s.akte.b}</b></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------- Urteil ----------
+function urteil() {
+  const beste = SP.slice().sort((a, b) => SUMME[b.i] - SUMME[a.i])[0];
+  const mitPreis = SP.filter((s) => jePunkt(s)), guenstig = mitPreis.slice().sort((a, b) => schnitt(jePunkt(a)) - schnitt(jePunkt(b)))[0];
+  const max = Math.max(...SUM_HI);
+  const sicherVorn = SP.every((s) => s === beste || SUM_LO[beste.i] > SUM_HI[s.i]);
+  const offen = SIEG.filter((x) => x && !x.gleich && !x.sicher).length;
+  return `<section class="tafel urteil"><header><h2>Wer hilft uns wo mehr?</h2><small>Beitrag zur Startreihe in allen 20 Disziplinen</small><span class="schild"${tip("So wird gerechnet", [["Beitrag", "Eignung minus die des Ersatzes"], ["Eigener Spieler", "was ohne ihn fehlen würde"], ["Fremder Spieler", "was mit ihm dazukäme"], ["Sitzt er auf der Bank", "Beitrag 0"]], "Gezählt wird nur, wo jemand wirklich in unserer Startreihe stünde.")}>${offen ? `${offen} Disziplinen noch offen` : "gerechnet gegen unseren Kader"}</span></header>
+    <div class="satz"><em style="color:${beste.lf}">${beste.n}</em> hilft uns ${sicherVorn ? "" : "wohl "}am meisten${guenstig && guenstig !== beste ? `, <em style="color:${guenstig.lf}">${guenstig.n}</em> ist je Leistung am günstigsten` : guenstig ? " und ist je Leistung am günstigsten" : ""}.</div>
+    <div class="ut">
+      <div class="kp"><span>Spieler</span><span>vorn in</span><span>Beitrag gesamt</span><span>am stärksten in</span><span>je Punkt Beitrag</span><span>Kaderstärke</span></div>
+      ${SP.map((s) => { const jp = jePunkt(s), kd = ksDelta(s); return `<div class="z" style="${lf(s)}"${tip(s.n, [["Vorn in", `${SIEGE[s.i]} von 20 Disziplinen`], ["In der Startreihe", `${PLAETZE[s.i]} von 20`], ["Beitrag gesamt", `${summeText(s.i)} Punkte Eignung`], ["Kosten je Saison", rgText(jeSaison(s))], ["Je Punkt Beitrag", jp ? rgText(jp, 2) : "–"], [s.eigen ? "Kaderstärke ohne " + s.n : "Kaderstärke mit " + s.n, vz(kd, 1)]], "Kosten je Saison: Gehalt plus ein Drittel der Ablöse. Kaderstärke: Schnitt der besten sechs.")}><span><span class="nm2">${s.n}</span></span><span><b>${SIEGE[s.i]}</b><small style="color:var(--stumm);margin-left:.3rem">von 20</small></span><span><i class="bk"><i style="width:${SUMME[s.i] / max * 100}%"></i></i><b>${summeText(s.i)}</b></span><span><i class="ecke" style="font-style:normal">${eckenStark(s.i).join(", ") || "–"}</i></span><span><b class="${guenstig === s ? "best" : ""}">${jp ? rg(jp, 2) : "–"}</b></span><span><b>${s.eigen ? "ohne " : "mit "}${vz(kd, 1)}</b></span></div>`; }).join("")}
+    </div>
+  </section>`;
+}
+
+// ---------- Disziplinen ----------
+function disziplinen() {
+  const ECKF = { Rennen: "SPE", Antritt: "SPE", Ballgefühl: "MEN", Kopf: "MEN", Bühne: "SOC", Führung: "SOC", Kampf: "POW", Härte: "POW" };
+  const spalten = `minmax(0, 8.8rem) 2.6rem ${SP.map(() => "minmax(0, 1fr)").join(" ")} minmax(0, ${SP.length === 3 ? 8.4 : 11}rem)`;
+  const zeilen = DISZ.map((d, di) => {
+    const z = B[di], s = SIEG[di];
+    const t = tip(`${d.name} · ${d.slots} Plätze`, [...SP.map((p, i) => [p.n, `${z[i].v.genau ? de(z[i].v.mid, 0) : z[i].v.lo + " bis " + z[i].v.hi} · ${z[i].spielt ? "Startreihe, Beitrag +" + de(z[i].b, 1) : "Bank (Nr. " + z[i].rang + ")"}`]), ["Unsere Startreihe heute", REIHE[di].slice(0, Math.min(3, d.slots)).map((x) => x.n.split(" ")[0]).join(", ") + (d.slots > 3 ? ` und ${d.slots - 3} weitere` : "")], ["Letzter Startplatz", `${REIHE[di][d.slots - 1].n} ${de(REIHE[di][d.slots - 1].e, 0)}`]], s && !s.sicher ? "Die Spannen überlappen noch. Mehr Scout-Wissen macht das Urteil sicher." : "Beitrag: Eignung minus die des Spielers, der sonst auf diesem Platz stünde.");
+    return `<div class="z"${t}><span style="--bf:${ACHSE[ECKF[d.gruppe]]}"><img class="di" src="${DI(d.icon)}" alt="">${d.name}</span><span class="pl">${d.slots}</span>${SP.map((p, i) => `<span>${kasten(z[i].v, stufeEignung)}<i class="bt ${z[i].spielt ? "" : "bank"}" style="font-style:normal">${z[i].spielt ? "+" + de(z[i].b, 0) : "Bank"}</i></span>`).join("")}<span class="sieg ${s && !s.gleich ? "" : "keiner"}" style="${s && !s.gleich ? lf(SP[s.i]) : ""}">${!s ? "keiner spielt" : s.gleich ? "gleichauf" : `${SP[s.i].n.split(" ")[0]}<small>${s.sicher ? "+" + de(s.vor, 0) : "wohl, noch offen"}</small>`}</span></div>`;
+  }).join("");
+  return tafel("disz", "Disziplinen", "Eignung und Beitrag zur Startreihe", `<span class="schild"${tip("Lesen", [["Kästchen", "Eignung in der Disziplin"], ["+ Zahl", "Beitrag: so viel besser wird unsere Startreihe"], ["Bank", "stünde bei uns nicht in der Startreihe"], ["Gestreift", "Spanne, noch nicht genau bekannt"]])}>20 Disziplinen</span>`, `<div class="vd2" style="grid-template-columns:${spalten}">
+    <div class="kp"><span>Disziplin</span><span style="justify-content:center">Plätze</span>${SP.map((p) => `<span class="sp2"><span class="nm2" style="${lf(p)}">${p.n.split(" ")[0]}</span></span>`).join("")}<span>hilft uns mehr</span></div>
+    ${zeilen}
+    <div class="z sum"><span>Alle 20</span><span></span>${SP.map((p, i) => `<span>${summeText(i)}<i class="bt bank" style="font-style:normal">${PLAETZE[i]} Startplätze</i></span>`).join("")}<span>${SP.map((p, i) => `<b style="color:${p.lf};margin-right:.5rem">${SIEGE[i]}</b>`).join("")}<small style="color:var(--stumm);font-weight:500">mal vorn</small></span></div>
+  </div>`);
+}
+
+// ---------- Netz der acht Ecken und die zwölf Attribute ----------
+function netzUndAttribute() {
+  const cx = 150, cy = 108, R = 76, lo = 35, hi = 80;
+  const p = (i, v) => { const a = (-90 + i * 45) * Math.PI / 180, r = R * Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const ecke = (s, g) => { const ds = DISZ.filter((d) => d.gruppe === g); return schnitt(ds.map((d) => sicht(s, eignungAus(s.akte.a, d), "e", d.id).mid)); };
+  const E = SP.map((s) => NETZ.map(([g]) => ecke(s, g)));
+  const poly = (w) => w.map((v, i) => p(i, v).map((x) => x.toFixed(1)).join(",")).join(" ");
+  const ringe = [50, 65, 80].map((r) => `<polygon class="ring" points="${poly(NETZ.map(() => r))}"/>`).join("");
+  const marken = NETZ.map(([g, ber], i) => {
+    const a = (-90 + i * 45) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), [x, y] = p(i, hi);
+    const anker = c > .3 ? "start" : c < -.3 ? "end" : "middle", lx = x + c * 8, ly = y + sn * 10 + (sn < -.5 ? -9 : sn > .5 ? 6 : -3);
+    const bw = SP.length * 17, sx = anker === "start" ? lx : anker === "end" ? lx - bw + 3 : lx - bw / 2 + 2;
+    return `<g${tip(g, [...SP.map((s, k) => [s.n, de(E[k][i], 0)]), ["Disziplinen", DISZ.filter((d) => d.gruppe === g).map((d) => d.name).join(", ")]], "Schnitt der Eignung in den Disziplinen dieser Ecke.")}><text class="nm" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anker}" style="fill:${ACHSE[ber]}">${g}</text>${SP.map((s, k) => `<text class="zw" x="${(sx + k * 17).toFixed(1)}" y="${(ly + 10).toFixed(1)}" fill="${s.lf}">${de(E[k][i], 0)}</text>`).join("")}</g>`;
+  }).join("");
+  const achsen = NETZ.map((_, i) => { const [x, y] = p(i, hi); return `<line class="achse" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("");
+  const zeilen = ATTR.map((name, i) => {
+    const v = SP.map((s) => sicht(s, s.akte.a[i], "a", name)), max = Math.max(...v.map((x) => x.mid)), k = v.findIndex((x) => x.mid === max), zweiter = Math.max(...v.filter((_, j) => j !== k).map((x) => x.mid));
+    const sicher = v.every((x, j) => j === k || v[k].lo > x.hi);
+    return `<div class="z"${tip(name, SP.map((s, j) => [s.n, v[j].genau ? de(v[j].mid, 0) : `${v[j].lo} bis ${v[j].hi}`]), "Attribute wirken über die Gewichte der Disziplinen auf die Eignung.")}><span style="--bf:${ACHSE[ATTR_BER[i]]}">${name}</span>${v.map((x) => `<span>${kasten(x, stufeAttr)}</span>`).join("")}<span style="--lf:${sicher ? SP[k].lf : "var(--stumm)"}">${sicher ? `${SP[k].n.split(" ")[0]} +${de(max - zweiter, 0)}` : "offen"}</span></div>`;
+  }).join("");
+  return tafel("netz8", "Netz und Attribute", "wo jeder stark ist", "", `
+    <svg class="n8" viewBox="0 0 300 214">${ringe}${achsen}${SP.map((s, k) => `<polygon class="pl" style="--lf:${s.lf};stroke-dasharray:${s.ls === "dashed" ? "5 3" : s.ls === "dotted" ? "1.5 3" : "none"}" points="${poly(E[k])}"/>`).join("")}${marken}</svg>
+    <div class="at" style="--n:${SP.length}">
+      <div class="kp"><span>Attribut</span>${SP.map((s) => `<span style="color:${s.lf}">${s.n.split(" ")[0]}</span>`).join("")}<span style="text-align:left">vorn</span></div>
+      ${zeilen}
+    </div>`);
+}
+
+// ---------- Preis und Leistung, Wirkung im Kader ----------
+function preis() {
+  const z = (name, werte, t, besterIdx) => `<div class="z"${t || ""}><span>${name}</span>${werte.map((w, i) => `<span><b class="${besterIdx === i ? "best" : ""}">${w}</b></span>`).join("")}</div>`;
+  const grp = (t) => `<div class="z grp"><span>${t}</span></div>`;
+  const kleinster = (arr) => { const m = arr.map((a) => a == null ? Infinity : schnitt(a)); const k = m.indexOf(Math.min(...m)); return m[k] === Infinity ? -1 : k; };
+  const groesster = (arr) => { const m = arr.map((a) => a == null ? -Infinity : schnitt(a)); return m.indexOf(Math.max(...m)); };
+  const dreiS = SP.map((s) => [s.abl[0] + 3 * s.gehalt[0], s.abl[1] + 3 * s.gehalt[1]]);
+  const ppJeC = SP.map((s) => { const g = [s.gehalt[1] * s.eins / 20, s.gehalt[0] * s.eins / 20]; return [s.pp / g[0], s.pp / g[1]]; });
+  const mwJeSt = SP.map((s) => { const st = s.st ? schnitt(s.st) : staerkeVon(s.n); return [s.mw[0] / st, s.mw[1] / st]; });
+  const jp = SP.map(jePunkt);
+  const folgen = SP.map((s) => { const m = {}; B.forEach((zeile, di) => { if (zeile[s.i].spielt) m[zeile[s.i].wer] = (m[zeile[s.i].wer] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); });
+  return `${tafel("", "Preis und Leistung", "was jeder kostet und was er dafür bringt", `<span class="schild"${tip("Lesen", [["Grün", "bester Wert der Zeile"], ["Gestrichelt", "Spanne bei fremden Spielern"]])}>grün = bester Wert</span>`, `<div class="pv" style="--n:${SP.length}">
+      <div class="kp"><span>Was</span>${SP.map((s) => `<span><span class="nm2" style="${lf(s)}">${s.n.split(" ")[0]}</span></span>`).join("")}</div>
+      ${grp("Wer er ist")}
+      ${z("Alter", SP.map((s) => `${s.alter} J.`), tip("Alter", SP.map((s) => [s.n, `${s.alter} Jahre`]), "Jüngere wachsen meist noch, ab etwa 30 geht es bergab."))}
+      ${z("Potenzial", SP.map((s) => rg(s.pot, 0, "")), tip("Potenzial", SP.map((s) => [s.n, rgText(s.pot, 0, "")]), "Bei fremden Spielern immer eine Spanne."), groesster(SP.map((s) => s.pot)))}
+      ${z("Moral", SP.map((s) => s.eigen ? `${s.moral}` : verdeckt()), tip("Moral", SP.map((s) => [s.n, s.eigen ? s.moral : "verdeckt"]), "Die Moral fremder Spieler erfährst du nie."))}
+      ${z("Wesenszüge", SP.map((s) => s.eigen || s.wissen >= 100 ? `${s.akte.tp.length} gut · ${s.akte.tn.length} schwierig` : `2 von 5 gesichtet`), tip("Wesenszüge", SP.map((s) => [s.n, s.eigen || s.wissen >= 100 ? [...s.akte.tp, ...s.akte.tn].map((t) => TRAIT_DE[t] || t).join(", ") : "Treu, Motiviert, 3 verdeckt"]), "Was sie bewirken, steht im Reiter Charakter."))}
+      ${grp("Was er kostet")}
+      ${z("Ablöse für uns", SP.map((s) => s.eigen ? `<span class="still">schon bei uns</span>` : `<span class="nbz">${c2(s.abl)}</span>`), tip("Ablöse", SP.map((s) => [s.n, s.eigen ? "schon bei uns" : c2(s.abl)]), "Marktwert mal Vertragslage. Im letzten Vertragsjahr sinkt die Ablöse, ab Spieltag 11 geht nur noch ein Vorvertrag."))}
+      ${z("Gehalt je Saison", SP.map((s) => rg(s.gehalt)), tip("Gehalt je Saison", SP.map((s) => [s.n, (s.eigen ? "" : "fordert bei uns ") + rgText(s.gehalt)]), "Bei fremden Spielern ist das heutige Gehalt verdeckt. Gezeigt wird, was sie bei uns fordern würden."), kleinster(SP.map((s) => s.gehalt)))}
+      ${z("Vertrag", SP.map((s) => s.vertrag), tip("Vertrag", SP.map((s) => [s.n, s.vertrag])))}
+      ${z("Drei Saisons zusammen", dreiS.map((a) => rg(a)), tip("Drei Saisons zusammen", SP.map((s, i) => [s.n, rgText(dreiS[i])]), "Ablöse plus dreimal das Gehalt."), kleinster(dreiS))}
+      ${grp("Was er bringt")}
+      ${z("Player Points bisher", SP.map((s) => `${de(s.pp)}<small style="color:var(--stumm);margin-left:.3rem;font-weight:500">in ${s.eins}</small>`), tip("Player Points bisher", SP.map((s) => [s.n, `${de(s.pp)} in ${s.eins} Einsätzen`]), "Player Points sieht jeder, auch bei fremden Spielern."), groesster(SP.map((s) => [s.pp, s.pp])))}
+      ${z("Player Points je Einsatz", SP.map((s) => de(s.pp / s.eins, 2)), tip("Player Points je Einsatz", SP.map((s) => [s.n, de(s.pp / s.eins, 2)])), groesster(SP.map((s) => [s.pp / s.eins, s.pp / s.eins])))}
+      ${z("Beitrag zur Startreihe", SP.map((s) => s.eigen ? summeText(s.i) : `<span class="nbz">${summeText(s.i)}</span>`), tip("Beitrag zur Startreihe", SP.map((s) => [s.n, `+${de(SUMME[s.i], 0)} in ${PLAETZE[s.i]} Disziplinen`]), "Summe über alle 20 Disziplinen."), groesster(SUMME.map((x) => [x, x])))}
+      ${grp("Preis je Leistung")}
+      ${z("Player Points je 1 C Gehalt", ppJeC.map((a) => rg(a, 1, "")), tip("Player Points je 1 C Gehalt", SP.map((s, i) => [s.n, rgText(ppJeC[i], 1, "")]), "Player Points geteilt durch das Gehalt für die gespielten Spieltage."), groesster(ppJeC))}
+      ${z("Kosten je Punkt Beitrag", jp.map((a) => a ? rg(a, 2) : "–"), tip("Kosten je Punkt Beitrag", SP.map((s, i) => [s.n, jp[i] ? rgText(jp[i], 2) : "kein Beitrag"]), "Gehalt plus ein Drittel der Ablöse, geteilt durch den Beitrag zur Startreihe."), kleinster(jp))}
+      ${z("Marktwert je Punkt Stärke", mwJeSt.map((a) => rg(a, 2)), tip("Marktwert je Punkt Stärke", SP.map((s, i) => [s.n, rgText(mwJeSt[i], 2)])), kleinster(mwJeSt))}
+    </div>`)}
+    ${tafel("", "Wirkung im Kader", "wer rückt nach, wer wird verdrängt", `<span class="schild"${tip("Kaderstärke", [["Heute", de(KS, 1)], ["Gerechnet aus", "den besten sechs"]])}>Kaderstärke heute ${de(KS, 1)}</span>`, SP.map((s) => { const kd = ksDelta(s), f = folgen[s.i]; return zeile(`<span class="nm2" style="${lf(s)}"></span>`, `${s.eigen ? "Ohne" : "Mit"} ${s.n}`, f.length ? `${s.eigen ? "rücken nach" : "verdrängt"}: ${f.slice(0, 3).map(([n, k]) => `${n.split(" ")[0]} ${k}×`).join(", ")}` : "ändert sich in keiner Startreihe etwas", `<span style="color:${kd > .05 ? "var(--stufe-gruen)" : kd < -.05 ? "var(--stufe-rot)" : "var(--leise)"}">${vz(kd, 1)}</span><small style="display:block">Kaderstärke</small>`, tip(`${s.eigen ? "Ohne" : "Mit"} ${s.n}`, [["Kaderstärke", vz(kd, 1)], ["Startplätze", `${PLAETZE[s.i]} von 20`], ...f.map(([n, k]) => [n, `${k} ${s.eigen ? "mal nachgerückt" : "mal verdrängt"}`])], "Kaderstärke: Schnitt der besten sechs.")); }).join(""))}`;
+}
+
+rahmenSpiel({ gruppe: "Team", titel: "Spieler" });
+document.getElementById("seite").innerHTML = spielerZeile(FALL === "fremd" ? SPIELER.johanna : SPIELER.amber, "Vergleich", FALL) + `
+  <div class="vo">${SP.map(karte).join("")}${SP.length < 3 ? `<div class="vkarte leer"${tip("Dritten Spieler wählen", [["Aus dem Kader", "13 Spieler"], ["Vom Markt", "Merkliste, Scouting, Suche"]], "Höchstens drei Spieler nebeneinander.")}><div><i>+</i><b>Dritten Spieler wählen</b><span>aus Kader, Merkliste oder Suche</span></div></div>` : ""}${urteil()}</div>
+  <div class="vu">${disziplinen()}${netzUndAttribute()}${preis()}</div>`;
+</script>
+</body>
+</html>
