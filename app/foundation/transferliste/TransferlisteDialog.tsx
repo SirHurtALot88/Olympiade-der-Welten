@@ -5,6 +5,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useRef, useState } from "react";
 
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { BcMoralGesicht } from "@/components/foundation/broadcast/BcMoralGesicht";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { preisText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
@@ -94,7 +95,7 @@ function AufstandWarnung({ aufstand, gameState, gender }: { aufstand: NonNullabl
               const bild = getPlayerPortraitBrowserUrl(f.id, s?.portraitUrl ?? null, s?.portraitPath ?? null);
               return (
                 <li key={f.id}>
-                  {bild ? <img src={bild} alt="" /> : <i aria-hidden>{f.name.slice(0, 1)}</i>}
+                  <OptimizedMediaImage src={bild} alt={f.name} className="tl-bild" width={96} height={96} />
                   <b>{f.name}</b>
                   <span>{f.bund ? "Bund" : "Freund"}</span>
                 </li>

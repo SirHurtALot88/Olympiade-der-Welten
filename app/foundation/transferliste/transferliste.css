@@ -231,8 +231,7 @@
   align-items: center;
   min-width: 4.5em;
 }
-.tl-freunde img,
-.tl-freunde i {
+.tl-freunde .tl-bild {
   width: 4em;
   height: 4em;
   border-radius: 50%;
@@ -241,7 +240,6 @@
   object-position: top;
   display: grid;
   place-items: center;
-  font-style: normal;
 }
 .tl-freunde li span {
   color: var(--bc-leise);
