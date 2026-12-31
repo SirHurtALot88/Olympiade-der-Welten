@@ -1746,6 +1746,27 @@
       "inhalt": "TDM-Angriffstempo: seltener, haerter, Rhythmus nach Dex, Rolle, Ruestung"
     },
     {
+      "datei": "82-14-tdm-zustaende.js",
+      "anker": "  // <hash-aus> ZUSTANDS-ICONS (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Zustands-Icons (31.12., hash-aus): Meldestelle zustandMelden(figur, art, dauerSek), Icons ueber der Figur, Daten fuers Charakterfeld; reine Anzeige"
+    },
+    {
+      "datei": "82-15-tdm-skills.js",
+      "anker": "  // TDM-SKILLS (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Skills: sechs Grundwirkungen und Beispiel-Skills (Rechnung), Stempel tdmSkills"
+    },
+    {
+      "datei": "82-16-tdm-skills-bild.js",
+      "anker": "  // <hash-aus> TDM-SKILLS BILD (31.12., Chris: \"Feuerwand o",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Skills Bild (hash-aus): Feuerwand, Ranken, Eis, Schild, Heilen, Kamera; reine Anzeige"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,

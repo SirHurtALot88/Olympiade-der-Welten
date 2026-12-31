@@ -112384,6 +112384,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // TDM Sammeln (82-12): die Gruppe aufgefaechert und zuletzt gezeichnet (niemand und nichts verdeckt sie); nur Bild.
     const samV=kr&&disc==="tdm"&&typeof tdmSamVersatz==="function"?tdmSamVersatz(kr):null;
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
+    // <hash-aus> TDM-Skills (82-16): Boden (Brand, Eisflaeche) unter den Figuren
+    const skb=kr&&disc==="tdm"&&typeof tdmSkBildBeginn==="function";
+    if(skb)tdmSkBildBeginn(kr);
+    // </hash-aus>
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
@@ -112432,6 +112436,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format)&&!pixelFigurBereit(u.n))bfd5Kontur(u,x,y,c);
       if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
+      // <hash-aus> TDM-Skills: Flammen der Wand in Tiefenfolge, Eisfigur als festes Bild, Wirkung an der Figur
+      if(skb){ tdmSkBildBis(kernTiefe(kr,u.x,u.y)-(u.down?1e4:0)); if(!tdmSkBildStarr(kr,u,x,y))kernFigurZeichnen(kr,u,x,y); tdmSkBildFigur(kr,u,x,y); }
+      else
+      // </hash-aus>
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -112524,6 +112532,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     if(duell)tdmDuellDunkel(kr,duell);
+    // <hash-aus>
+    if(skb)tdmSkBildOben();
+    // </hash-aus>
     // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
     // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.
     if(tdmBalken.length){
@@ -112543,6 +112554,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
       }
       ctx.restore();
+      tdmZustandZeichnen(tdmBalken,kr,duell);   // Zustands-Icons ueber dem Kopf (82-14)
     }
     // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
@@ -122949,7 +122961,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // P7 (13.12., Format "respawn"): rueckkehr 3 (eine Figur kommt am Tor zurueck), schutz-ende 1 (1,5 s Schutz vorbei), schlussphase 6 (die letzten 30 Sekunden
   // beginnen: keine Rueckkehr mehr), verlaengerung 7 (Gleichstand nach 4:00: die naechste Ausschaltung entscheidet). Etiketten: das Typ-Wort, dazu "respawn" (rueckkehr),
   // "letzte-30-sekunden" (schlussphase), "entscheidung" (verlaengerung).
-  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3, verletzung:9, sammeln:3, sturm:6});
+  const TDM_WICHTIGKEIT=Object.freeze({anlauf:1, daneben:1, treffer:3, schwachstelle:4, atem:7, ko:8, "seite-raus":10, rueckkehr:3, "schutz-ende":1, schlussphase:6, verlaengerung:7, rempler:2, zielwechsel:2, heilen:3, abfang:5, rueckzug:3, ausweichen:2, wand:2, "wand-bricht":6, "falle-warn":3, "falle-an":4, falle:5, "falle-aus":2, skill:6, feuer:4, "schild-schluckt":3, "foul-gelb":5, "foul-zeit":7, "foul-rot":9, "foul-frei":3, dreck:4, taumeln:5, puste:3, verletzung:9, sammeln:3, sturm:6});
   // P8b (15.12.): heilen 3 (5 und Etikett "rettung", wenn der Patient vorher unter 30 % Leben hatte), abfang 5 (ein Mitspieler faengt einen Treffer fuer einen anderen ab); beide mit Etikett "support".
   const TDM_ZUSATZ_ETIKETT=Object.freeze({rueckkehr:"respawn", schlussphase:"letzte-30-sekunden", verlaengerung:"entscheidung", rempler:"koerper", zielwechsel:"koerper", heilen:"support", abfang:"support", rueckzug:"koerper", ausweichen:"koerper", wand:"hindernis", "wand-bricht":"hindernis", "falle-warn":"falle", "falle-an":"falle", falle:"falle", "falle-aus":"falle", "foul-gelb":"foul", "foul-zeit":"foul", "foul-rot":"foul", "foul-frei":"foul", dreck:"foul", puste:"koerper", verletzung:"verletzung", sammeln:"koerper", sturm:"koerper"});
   const TDM_RETTUNG=new WeakSet();   // Heil-Ereignisse, die einen Patienten unter 30 % Leben treffen (nur fuer die Wichtigkeit)
@@ -123374,8 +123386,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
     const SAM=tdmSammelnAktiv();   // 82-12
+    const SK=koerper&&tdmSkillsAktiv()?tdmSkillStart(kaempfer):null;   // 82-15: Skills (nur mit Stempel tdmSkills)
+    let skT=0;
     const RUHIG=tdmRuhigAktiv(); if(RUHIG)tdmRuhigStart(kaempfer);   // 82-13: seltener, haerter
-    const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0, ...(k.sam?{sm:1}:{})})),
+    const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0, ...(k.sam?{sm:1}:{}), ...(SK?tdmSkillSnap(SK,k,skT):{})})),
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
     const fuehrende=()=>{ const m=Math.max(...punkte); const l=[]; punkte.forEach((p,s)=>{ if(p===m)l.push(s); }); return l; };
@@ -123385,6 +123399,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(t>Q.takte&&fuehrende().length<2)break;            // Verlaengerung nur bei Gleichstand, die naechste Ausschaltung entscheidet
       gespielt=t;
       const ereignisse=[];
+      if(SK){ skT=t; tdmSkillTaktBeginn(SK,t); }
       // VERLETZUNG: wer aus der ersten Disziplin angeschlagen kommt, startet schon mit dem Abzug.
       if(VM&&t===1)for(const k of kaempfer){ const V=TDM_VM.get(k); if(V&&!V.passiert&&V.vm.ab<=0)tdmVerletzungEintragen(kaempfer,k,V,{von:null, art:"angeschlagen"},t,Q,ereignisse); }
       // CHARAKTER UND ANWEISUNGEN (20-06): einmal zu Beginn melden, wer welche Anweisung hat und ob die Figur hoert (Anzeige: Ruf an der Figur).
@@ -123466,15 +123481,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(SAM)tdmSamZiele(angriffe,kaempfer);   // 82-12: auch nach allen Umlenkungen ist kein Geschuetzter ein Ziel
       if(koerper)for(const x of angriffe)x.A.kzwAbst0=kzwDist(x.A,x.ziel);
       const liegt=(k)=>VM&&TDM_VM_HALT.get(k)===t;   // Verletzung im Takt davor: liegt am Boden
-      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t);
-      const taumelnde=KLA||VM||chaNeunAn()?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
+      const steht=(k)=>(KLA&&klZ(k).taumelT===t)||liegt(k)||chaNeunSteht(k,t)||(!!SK&&tdmSkillEis(SK,k,t));
+      const taumelnde=KLA||VM||chaNeunAn()||SK?kaempfer.filter(k=>!k.raus&&steht(k)).map(k=>({k,x:k.x,y:k.y})):null;   // K4: wer taumelt (oder verletzt liegt), bleibt stehen
       const vorOrt=KP?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       const drang=SAM&&koerper&&t-letzterTreffer>TDM_SAMMELN.stille?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
+      const vorSk=SK?new Map(kaempfer.map(k=>[k,{x:k.x,y:k.y}])):null;
       kzwBewegen("tdm",angriffe,kaempfer,koerper,KV);
       if(drang)tdmSamDrang(angriffe,drang);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       if(SAM)tdmSamBewegen(kaempfer,N,F);
+      const muedeSk=SK?(k)=>(KP?(KZW_PUSTE_LEER.has(k)?1-KZW_PUSTE.malus:1):1)*(RUHIG?tdmRuhigMal(k):1):null;
+      if(SK)tdmSkillBewegung(SK,angriffe,vorSk,t,muedeSk);
       if(RUHIG)for(const x of angriffe)if((x.reicht||x.wandSchlag)&&!steht(x.A))x.pause=!tdmRuhigDarf(x.A);   // 82-13: diese Gelegenheit nutzt er nicht (auch keine Puste dafuer)
+      if(SK)tdmSkillWaehlen(SK,angriffe,kaempfer,t,muedeSk,steht,ereignisse,Q);   // 82-15: Skill statt Schlag
       // K3 PUSTE: Kosten dieses Taktes aus dem tatsaechlichen Weg und der Aktion (Schlag/Schuss/Heilen nur, wenn er sie auch ausfuehrt), Erholung, Meldungen. Wer taumelt, steht und erholt sich voll.
       if(KP){
         const KK=KZW_PUSTE, schr=KZW.tdm.schritt;
@@ -123484,7 +123503,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const schrA=schr*tdmTempoFaktor(A);
           if(!taumelt){
             if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schrA))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schrA)kost=KK.kosten.lauf;
-            if(x.reicht&&!x.pause&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
+            if(x.reicht&&(!x.pause||x.skill)&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
           }
           const reg=KK.ruhe.grund+KK.ruhe.spanne*z.ar/100;
           z.puste=Math.max(0,Math.min(KK.vorrat,z.puste-kost+(kost===0?reg:reg*KK.kampfErholung)));
@@ -123525,7 +123544,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
       // P8b ABFANGEN: ein Nahkaempfer, der in diesem Takt einen Mitspieler deckt (x.schutz) und beim Treffer auf ihn wirklich dicht dran steht (`KS.reich`), faengt EINEN Treffer je Takt mit Chance p ab:
       // der Schaden trifft ihn mit seiner Deckung, nicht den Schuetzling. Event "abfang" vor dem Treffer-Event (das jetzt ihn als Ziel traegt).
-      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus&&!liegt(x.A)).map(x=>({D:x.A,ward:x.schutz})):[];
+      const decker=stuetz?angriffe.filter(x=>x.schutz&&!x.A.raus&&!liegt(x.A)&&!(SK&&tdmSkillEis(SK,x.A,t))).map(x=>({D:x.A,ward:x.schutz})):[];
       const abgefangen=new Set();
       const gestossen=new Map();   // P10 Dreck „Falle“: Gegner -> {von, x, y}; der Stoss wirkt nach den Schlaegen des Taktes (Bild = Wertung: kein Schlag danach)
       for(const x of angriffe){
@@ -123578,6 +123597,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           ereignisse.push({typ:"abfang", wer:D.idx, ziel:ziel.idx, von:A.idx, wucht:r10(dmg)});
           tdmBegegnungLegen("hilfe",D,ziel);   // B4: Nachlese (Abfaenger = Helfer, Schuetzling = Empfaenger)
         }
+        if(SK){ const es=tdmSkillEinsteck(SK,Zi,t); dmg*=(x.skillMal!=null?x.skillMal:1); if(es<1){ tdmSkillEisGehalten(SK,Zi,dmg*(1-es)); dmg*=es; } dmg=tdmSkillSchildSchluckt(SK,Zi,dmg,ereignisse); }
         let kl=null;
         if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
@@ -123601,12 +123621,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             ereignisse.push({typ:"falle-aus", wer:k.idx});
             continue;
           }
-          const fd=FA.schaden*k.stand0*sf(k);
+          const fd=FA.schaden*k.stand0*sf(k)*(SK?tdmSkillEinsteck(SK,k,t):1);
           k.stand-=fd;
           if(gs){ const m=schadenJe.get(k)||new Map(); m.set(gs.von,(m.get(gs.von)||0)+fd); schadenJe.set(k,m); gs.von.wert+=fd; gs.von.st.wucht+=fd; }   // P10: Dreck „Falle“: der Schaden (und ein K.o. daran) geht auf das Konto des Stoessers
           ereignisse.push({typ:"falle", ziel:k.idx, wucht:r10(fd), x:FA.x, y:FA.y, ...(gs?{von:gs.von.idx}:{})});
         }
       }
+      if(SK)tdmSkillFeuer(SK,t,vorSk,schadenJe,ereignisse,muedeSk,sf);
       // 3) WER FAELLT? Letzter Atem je Leben; sonst K.o. (gutgeschrieben dem, der in diesem Takt den meisten Schaden gemacht hat). Rueckkehr zu Beginn des dritten Folgetakts,
       // ausser der Fall liegt schon in der Schlussphase (Fall-Takt nach rueckLetzt): dann bleibt die Figur liegen.
       for(const k of kaempfer){
@@ -123673,6 +123694,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const slotId=rollen[i%rollen.length].id;
         const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
         tdmRuhigMerken(kf,p);   // 82-13
+        tdmSkillMerken(kf,p);   // 82-15
         tdmLaufWertSetzen(kf,p);   // 82-10: Lauf-Wert fuer die Anzeige
         const vm=verletzungsPlan(p,"tdm");
         if(vm){ const i=kf.idx; TDM_VM.set(kf,{vm, passiert:false, neu:()=>{ const ps=verletzungsSchwaechen(p,vm.faktor); return {p:ps, k:tdmKaempfer(ps,side,slotId,SLOTVON[slotId],i,PR)}; }}); }
@@ -124052,6 +124074,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "rueckkehr": case "schlussphase": case "verlaengerung": case "sammeln": case "sturm": return 0.02;
       case "schutz-ende": return R.g.gefecht.regel.schutz;
       case "ko": return 0.98;
+      case "skill": return KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1);   // der Skill ersetzt den Schlag, also zu dessen Zeit
+      case "feuer": return 0.4;
+      case "schild-schluckt": return 0.6;
       case "wesen": return e.art==="pose"?0.99:0.3;   // neun Werte: die Entscheidung faellt vor dem Loslaufen, das Prahlen nach dem Ausschalten
       case "rempler": return 0.5;   // P8a: beim Ankommen, vor den Schlaegen
       case "anweisung": return 0.06+0.8*(((e.wer??0)*0.6180339887)%1);   // gestaffelt, damit die Rufe nicht uebereinander stehen
@@ -124240,6 +124265,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     { const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1; TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+1.35*D, dx:dx/l, dy:dy/l, ruck:0.45*D}); }
     const nah=Math.hypot(A.x-Z.x,A.y-Z.y)<=TDM_TAUMEL_NAEHE;
     if(nah)tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
+    zustandMelden(Z,"betaeubt",1.35*D*zeitFaktor());
     tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe, fig:Z});   // folgt der wankenden Figur
     schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.4,crit:true,randHell:true,gross:true});   // dunkler Rand und grosse Schrift: auf dem blauen Boden sonst kaum zu lesen
     feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" ("+TDM_RUESTUNG_NAME[stufe]+") und verliert den nächsten Zug.");
@@ -124247,6 +124273,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // K3 PUSTE (19.12.): wer unter 30 Puste faellt, keucht -- Schweisstropfen und Atemwolken am Kopf, "ausser Atem" an der Figur; ab 50 wieder "bei Atem". Reine Anzeige (die Wirkung, Wucht und Tempo je -25 %, steht im Motor).
   function tdmKoerperPuste(e,still){
     const A=U[e.wer]; if(!A||still)return;
+    if(e.art==="leer")zustandMelden(A,"geschwaecht",null,"außer Atem: Schläge und Schritte 25 % schwächer"); else zustandLoeschen(A,"geschwaecht");
     if(e.art==="leer"){
       tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:2600, farbe:"#9fd8ff", fig:A});
       schwebe({x:A.x,y:A.y-20,txt:"außer Atem",life:2.4,crit:true,randHell:true,gross:true});
@@ -124335,6 +124362,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     P.hp=Math.min(P.max,P.hp+(e.heil||0)); H.tgt=P;
     if(still)return;
     H.lunge=Math.max(H.lunge||0,0.1);
+    zustandMelden(P,"geheilt",1.6);
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
     klangHeil();
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
@@ -124349,6 +124377,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     D.tgt=T;
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
+    zustandMelden(W,"geschuetzt",1.4,D.n+" fängt den Schlag ab");
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
     klangParade(120);
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
@@ -124794,6 +124823,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       case "verletzung": tdmReplayVerletzung(e,still); break;
       case "sammeln": case "sturm": tdmSamAnzeige(e,still); break;   // 82-12
       case "seite-raus": if(!still&&tdmReplay&&tdmReplay.respawn){ const sd=e.side!=null&&VEREIN[e.side]?VEREIN[e.side].name:"Eine Seite"; feedEreignis(e.side,sd+" hat keinen Kämpfer mehr."); } break;
+      case "skill": case "feuer": case "schild-schluckt": if(typeof tdmSkBildEreignis==="function")tdmSkBildEreignis(e,still); break;   // TDM-Skills (82-16)
       default: break;
     }
   }
@@ -124867,6 +124897,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(tl-taktStart)/D)):0;
     for(const u of U)u.lunge=Math.max(0,(u.lunge||0)-dt);
     if(R.mitOrt)tdmReplayLaufen(R,takt,anteilTakt,dt);
+    if(typeof tdmSkBildSchritt==="function")tdmSkBildSchritt(R);
     if(imTakt){
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=takt+":"+ei;
@@ -124980,7 +125011,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), pers:(typeof persOf!=="undefined"&&persOf[k.n])||null, slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
-        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
+        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t), zustaende:u?zustaendeVon(u):[]};
     }), format:tdmKampfFormat()};
   }
   // Support-Zelle fuer das Blatt "Leistung" (hudErlebnisTabelle in 90-03): Text wie die Karte ("12,3") oder null ("–"), je Figur ueber Name und Seite.
@@ -125938,7 +125969,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
     // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
-    if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    if(!tdmDuellAlt&&R.respawn&&!regieFrei){
+      const sk=typeof tdmSkBildKamera==="function"?tdmSkBildKamera(basis):null;   // TDM-Skills (82-16): Zaubernder und Ziel zusammen im Bild
+      if(sk){ tdmDuellJetzt=null; return sk; }
+      return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    }
     tdmDuellJetzt=null;
     regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
     const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;
@@ -126288,7 +126323,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     nachlauf:0.1,   // Takt-Anteil, den eine Figur nach der letzten Aktion noch stehen bleibt (Durchschwung, Geschossflug)
     schritt:52,     // Bodenpunkte je Schrittzyklus
   });
-  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an","sammeln","sturm"]);
+  const TDM_LAUF_OHNE_ORT=new Set(["anlauf","zielwechsel","rueckzug","ausweichen","puste","regen","anweisung","schlussphase","verlaengerung","schutz-ende","seite-raus","rueckkehr","falle-warn","falle-an","sammeln","sturm","feuer","schild-schluckt"]);
   const TDM_LAUF_PLAN=new WeakMap();   // Gefecht -> je Takt je Figur [erste, letzte] Aktion (Takt-Anteil) oder null
   const TDM_LAUF_WEG=new WeakMap();    // Figur -> {x, y, weg}: zurueckgelegte Strecke fuer die Schrittphase
   // DIE EINE STELLE, an der das sichtbare Lauftempo herkommt. Der Thread "Speed ins TDM" stellt sie unter seinem Stempel auf Speed + Stamina um.
@@ -126357,25 +126392,28 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           st=tdmLaufStueck(s,P(takt),P(takt+1),tdmLaufAb(plan,takt,i,D),tdmLaufAn(plan,takt+1,i,D),tl); T=takt+1;
         }else st={vor:P(takt), nach:P(takt), p:1, ort:{x:P(takt).x,y:P(takt).y}, laeuft:false};
       }
+      // TDM-Skills (82-16): gefesselt oder eingefroren steht; steht irgendwo eine Feuerwand, laeuft jeder genau den gerechneten geraden Weg.
+      const sk=typeof tdmSkBildPlan==="function"?tdmSkBildPlan(gf):null, fest=!!sk&&sk.steht(i,takt), gerade=!!sk&&sk.wand.has(T);
+      if(fest)st={vor:P(takt), nach:P(takt), p:1, ort:{x:P(takt).x,y:P(takt).y}, laeuft:false};
       let ort=st.ort;
       const nach=T<1?start.k[i]:P(T);
       let ziel=nach.ziel!=null?U[nach.ziel]:null;
       if(!ziel&&T>=1){ const hz=tdmHeilBlick(R,T); if(hz&&hz.has(i))ziel=U[hz.get(i)]||null; }
       // Assassinen im Bogen nach aussen (wie bisher).
-      if(st.laeuft&&tdmKoerperRolle(i)==="assassine"){
+      if(st.laeuft&&!gerade&&tdmKoerperRolle(i)==="assassine"){
         const dx=st.nach.x-st.vor.x, dy=st.nach.y-st.vor.y, len=Math.hypot(dx,dy)||1, px=-dy/len, py=dx/len, aussen=(st.vor.y+st.nach.y)/2<KZW.tdm.feld.mitteY?-1:1;
         const sg=Math.abs(py)>0.2?(py*aussen>0?1:-1):1, bg=Math.sin(Math.PI*st.p)*Math.min(70,len*0.28)*sg;
         ort={x:ort.x+px*bg, y:kzwKlemme(ort.y+py*bg,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
       }
       // 82-13: Flinke schlagen unterwegs Haken (Anfang und Ende des Weges bleiben, wo die Rechnung sie hat).
       const wendig=tdmWendigAktiv();
-      if(wendig&&st.laeuft&&s>0.7&&tdmKoerperRolle(i)!=="assassine"){
+      if(wendig&&!gerade&&st.laeuft&&s>0.7&&tdmKoerperRolle(i)!=="assassine"){
         const dx=st.nach.x-st.vor.x, dy=st.nach.y-st.vor.y, len=Math.hypot(dx,dy)||1, a=Math.sin(2*Math.PI*st.p)*Math.min(TDM_LAUF_WENDIG.haken,len*0.12)*(s-0.7)/0.3;
         ort={x:ort.x-dy/len*a, y:kzwKlemme(ort.y+dx/len*a,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
       }
       const zyklus=wendig?TDM_LAUF_WENDIG.schrittSchwer+(TDM_LAUF_WENDIG.schrittFlink-TDM_LAUF_WENDIG.schrittSchwer)*s:TDM_LAUF.schritt;
       // Taumeln (wie bisher): wanken und kurz zurueckgeworfen werden.
-      const tm=TDM_TAUMEL_BIS.get(u), tmAn=!!tm&&tm.bis>t;
+      const tm=TDM_TAUMEL_BIS.get(u), tmAn=!fest&&!!tm&&tm.bis>t;
       const wank=tmAn?Math.sin(t*9+i)*9:0, pr=tmAn?Math.min(1,Math.max(0,(t-tm.ab)/tm.ruck)):1, ruck=tmAn&&pr<1?Math.sin(Math.PI*pr)*22:0;
       const nx=ort.x+wank+(tmAn?tm.dx*ruck:0), ny=ort.y+Math.abs(wank)*0.12+(tmAn?tm.dy*ruck:0);
       // Schrittphase aus dem tatsaechlichen Weg: die Beine laufen so schnell wie die Figur, im Stand stehen sie.
@@ -126630,6 +126668,575 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_STILL_AB=jetzt+50; TDM_STILL_BIS=jetzt+200;   // erst ein Bild mit Zahl und Aufprall zeichnen, dann 150 ms stehen lassen
     setTimeout(()=>{ if(typeof cv!=="undefined"&&cv&&cv.animate)cv.animate([{transform:"translate(0,0)"},{transform:"translate("+(dx*12)+"px,"+(dy*9)+"px)"},{transform:"translate("+(-dx*7)+"px,"+(-dy*5)+"px)"},{transform:"translate(0,0)"}],{duration:220}); },200);
   }
+  // <hash-aus> ZUSTANDS-ICONS (31.12., Chris: "so kleine Icons, die eindeutig sagen, was ist"): reine Anzeige, kein rr(), nichts davon rechnet.
+  // EINE Meldestelle fuer alle Quellen (heutige Kampfereignisse, spaeter das Skill-System): `zustandMelden(figur, art, dauerSek)` sagt
+  // Zustand, Figur und Dauer (Sekunden der Zuschauer-Uhr, null = bis `zustandLoeschen`). Icons ueber der Figur (hier) und im Charakterfeld
+  // (ArenaHudZustaende.tsx) lesen beide `zustaendeVon`. Bilder: /ui/zustand/<art>.svg. Reihenfolge der Tabelle = Vorrang, wenn mehr als drei.
+  const TDM_ZUSTAND=Object.freeze({
+    betaeubt:Object.freeze({name:"Betäubt", farbe:"#ffe25c", text:"verliert die nächste Aktion"}),
+    eingefroren:Object.freeze({name:"Eingefroren", farbe:"#a8ecff", text:"steckt im Eis"}),
+    gefesselt:Object.freeze({name:"Gefesselt", farbe:"#d3dbe8", text:"kann nicht weg"}),
+    brennt:Object.freeze({name:"Brennt", farbe:"#ff8a3c", text:"steht in Flammen"}),
+    vergiftet:Object.freeze({name:"Vergiftet", farbe:"#9be15a", text:"Gift wirkt"}),
+    verlangsamt:Object.freeze({name:"Verlangsamt", farbe:"#e2b877", text:"bewegt sich langsamer"}),
+    geschwaecht:Object.freeze({name:"Geschwächt", farbe:"#c9a2ff", text:"schlägt und läuft schwächer"}),
+    geschuetzt:Object.freeze({name:"Geschützt", farbe:"#7fb4ff", text:"ein Schild hält Schaden ab"}),
+    gestaerkt:Object.freeze({name:"Gestärkt", farbe:"#ffb43a", text:"kämpft stärker"}),
+    geheilt:Object.freeze({name:"Geheilt", farbe:"#5fe08f", text:"hat gerade Leben zurückbekommen"}),
+  });
+  const TDM_ZUSTAND_MAX=3;
+  const tdmZustaende=new WeakMap();   // Figur (Anzeigeobjekt) -> Map art -> {ab, bis (Spielzeit t | null), text}
+  const tdmZustandBilder=new Map();
+  const tdmZustandFigur=(f)=>typeof f==="number"?U[f]:f;
+  function zustandMelden(figur,art,dauerSek,text){
+    const u=tdmZustandFigur(figur); if(!u||!TDM_ZUSTAND[art]||u.down)return false;
+    let m=tdmZustaende.get(u); if(!m)tdmZustaende.set(u,m=new Map());
+    const alt=m.get(art);
+    m.set(art,{ab:alt&&(alt.bis==null||alt.bis>t)&&dauerSek==null?alt.ab:t, bis:dauerSek==null?null:t+dauerSek/zeitFaktor(), text:text||TDM_ZUSTAND[art].text});
+    return true;
+  }
+  function zustandLoeschen(figur,art){ const u=tdmZustandFigur(figur), m=u&&tdmZustaende.get(u); if(!m)return; if(art)m.delete(art); else tdmZustaende.delete(u); }
+  // Was JETZT an der Figur wirkt, nach Vorrang: {art, name, farbe, text, anteil (Restzeit 1..0, null = ohne Ende), restSek}.
+  function zustaendeVon(figur){
+    const u=tdmZustandFigur(figur); if(!u)return [];
+    if(u.down){ tdmZustaende.delete(u); return []; }   // wer liegt, traegt keinen Zustand (auch nach der Rueckkehr nicht)
+    const m=tdmZustaende.get(u);
+    const aus=[];
+    for(const art in TDM_ZUSTAND){
+      let e=m&&m.get(art);
+      if(e&&(e.ab>t+0.01||(e.bis!=null&&e.bis<=t))){ m.delete(art); e=null; }   // abgelaufen oder die Uhr wurde zurueckgesetzt
+      // Schutz nach der Rueckkehr: steht schon an der Figur (`invuln` = Ablaufzeit), braucht keine Meldung.
+      if(!e&&art==="geschuetzt"&&tdmReplay&&tdmReplay.respawn&&u.invuln>t){
+        const D=tdmReplay.respawn.schutz*tdmReplay.respawn.taktSek; e={ab:u.invuln-D, bis:u.invuln, text:"gerade zurück: teilt nichts aus, nimmt nichts an"};
+      }
+      if(!e)continue;
+      const d=TDM_ZUSTAND[art];
+      aus.push({art, name:d.name, farbe:d.farbe, text:e.text||d.text,
+        anteil:e.bis==null?null:Math.round(Math.max(0,Math.min(1,(e.bis-t)/Math.max(0.001,e.bis-e.ab)))*40)/40,
+        restSek:e.bis==null?null:Math.max(1,Math.ceil((e.bis-t)*zeitFaktor()))});
+    }
+    return aus;
+  }
+  function tdmZustandBild(art){
+    let im=tdmZustandBilder.get(art);
+    if(!im){ im=new Image(); im.src="/ui/zustand/"+art+".svg"; tdmZustandBilder.set(art,im); }
+    return im.complete&&im.naturalWidth>0?im:null;
+  }
+  // Ein Plaettchen: dunkle Scheibe, ablaufender Rand in der Zustandsfarbe, Symbol (Form allein unterscheidet, Farbe hilft nur).
+  function tdmZustandMarke(z,cx,cy,r){
+    ctx.fillStyle="#0b101b"; ctx.beginPath(); ctx.arc(cx,cy,r+1,0,6.283); ctx.fill();
+    ctx.lineWidth=Math.max(2,r*0.2); ctx.lineCap="butt";
+    ctx.strokeStyle="#2a3346"; ctx.beginPath(); ctx.arc(cx,cy,r-0.5,0,6.283); ctx.stroke();
+    ctx.strokeStyle=z.farbe; ctx.beginPath(); ctx.arc(cx,cy,r-0.5,-1.5708,-1.5708+6.283*(z.anteil==null?1:z.anteil)); ctx.stroke();
+    const im=tdmZustandBild(z.art), s=r*1.42; if(im)ctx.drawImage(im,cx-s/2,cy-s/2,s,s);
+  }
+  // Name beim Drueberfahren: ein Zuhoerer an der Leinwand, die Felder kommen aus dem letzten Bild.
+  const tdmZustandFelder=[];
+  let tdmZustandHoert=false;
+  function tdmZustandHover(){
+    if(tdmZustandHoert)return; tdmZustandHoert=true;
+    cv.addEventListener("mousemove",(ev)=>{
+      const b=cv.getBoundingClientRect(), x=(ev.clientX-b.left)*W/b.width, y=(ev.clientY-b.top)*H/b.height;
+      const f=tdmZustandFelder.find(q=>Math.hypot(q.x-x,q.y-y)<=q.r), titel=f?f.titel:"";
+      if(cv.title!==titel)cv.title=titel;
+    });
+  }
+  // Reihe ueber dem Kopf jeder stehenden Figur (liste = {u,x,y} wie die Lebensbalken), hoechstens drei, der Rest als "+1".
+  function tdmZustandZeichnen(liste,kr,duell){
+    const k=kr?Math.max(1,Math.min(1.25,kr.fig||1)):1, r=Math.round(10*k);
+    tdmZustandFelder.length=0; tdmZustandHover();
+    ctx.save(); ctx.globalAlpha=1; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const {u,x,y} of liste){
+      const alle=zustaendeVon(u); if(!alle.length)continue;
+      // Die Icons blenden mit ihrer Figur: in der Duellsicht treten alle ausser dem Paar zurueck, und am oberen Rand laeuft das Bild weich in den unscharfen Hintergrund.
+      const hinten=duell&&u!==duell.a&&u!==duell.z;
+      const zeigen=alle.slice(0,TDM_ZUSTAND_MAX), mehr=alle.length-zeigen.length, schritt=2*r+3;
+      const n=zeigen.length+(mehr?1:0), x0=x-(n-1)*schritt/2, cy=y-(kr?44*kr.fig:44)-r;
+      ctx.globalAlpha=(hinten?0.45:1)*Math.max(0.25,Math.min(1,(cy-r)/48));
+      zeigen.forEach((z,i)=>{ const cx=x0+i*schritt; tdmZustandMarke(z,cx,cy,r); tdmZustandFelder.push({x:cx,y:cy,r:r+2,titel:z.name+": "+z.text+(z.restSek==null?"":" (noch "+z.restSek+" s)")}); });
+      if(mehr){
+        const cx=x0+zeigen.length*schritt;
+        ctx.fillStyle="#0b101b"; ctx.beginPath(); ctx.arc(cx,cy,r+1,0,6.283); ctx.fill();
+        ctx.fillStyle="#f4efe2"; ctx.font="700 "+Math.round(r*1.2)+"px 'Barlow Condensed',sans-serif"; ctx.fillText("+"+mehr,cx,cy+1);
+      }
+    }
+    ctx.restore();
+  }
+  function sondenTdmZustaende(){ return {
+    // Vorfuehren und Sichtpruefung (reine Anzeige): `kampfZustand(nummer, art, dauerSek)`; `kampfZustandStand()` liest, was gerade angezeigt wird.
+    kampfZustand:(figur,art,dauerSek,text)=>zustandMelden(figur,art,dauerSek,text),
+    kampfZustandStand:()=>U.map((u,i)=>({i, n:u.n, seite:u.side, raus:!!u.down, zustaende:zustaendeVon(u)})),
+  }; }
+  // </hash-aus>
+  // TDM-SKILLS (31.12., Chris: "1 ulti verdienen ja", Schritt 1 des Skill-Konzepts). Stempel seasonState.tdmSkills (Standard AUS), docs/regeln/tdm-skills.md.
+  //
+  // Ein Skill ersetzt einen Schlag (bei "Verlangsamen": kostet einen Teil davon). Die Figur waehlt selbst nach Lage, hoechstens bei etwa jeder vierten Gelegenheit.
+  // Staerke aus der TDM-Eignung: w = Wurzel(A/50 x 150/(100+V)), A = Anwender, V = Ziel. Nach Festhalten und Einfrieren schuetzt eine Frist vor der naechsten.
+  // Sechs Grundwirkungen: Feuerwand (Schaden ueber Zeit auf einer Flaeche), Ranken (Festhalten), Eisblock (Einfrieren), Verlangsamen, Schild, Heilen.
+  // Nutzen soll dem Preis entsprechen (etwa 1 Schlag); gemessen wird er in TDM_SKILL_LOG. Kein rr(), kein Wurf, kein Feld am Kaempfer (WeakMaps).
+  // Gewichte der Matrix bleiben unberuehrt. Ohne Stempel rechnet das Gefecht Zeichen fuer Zeichen wie vorher.
+  let TDM_SKILLS_EXPLIZIT=null;   // Messhebel `window.__arena.tdmSkills("an"|"aus"|null)`
+  const tdmSkillsAktiv=()=>tdmRegelAn(TDM_SKILLS_EXPLIZIT,"tdmSkills");
+  const TDM_SKILL=Object.freeze({
+    wMin:0.5, wMax:1.6,
+    anteil:4,            // hoechstens jede vierte Gelegenheit
+    pause:3,             // Takte zwischen zwei Skills derselben Figur
+    schwelle:0.6,        // geschaetzter Nutzen (in Schlaegen), ab dem die Figur den Skill statt des Schlags nimmt
+    feuerwand:Object.freeze({takte:2, halb:92, radius:30, jeTakt:0.62, maxJeSeite:2, umweg:0.6}),   // halb = halbe Laenge in Punkten (44 = 1 m)
+    ranken:Object.freeze({takte:2, schutz:4}),
+    eisblock:Object.freeze({takte:2, schutz:4, einsteck:0.5}),
+    verlangsamen:Object.freeze({takte:3, staerke:0.4, max:0.6, preis:0.6}),
+    schild:Object.freeze({takte:4, pool:2.3, reich:88}),
+    heilen:Object.freeze({menge:1.1, reich:88}),
+  });
+  const TDM_SKILL_NAME=Object.freeze({feuerwand:"Feuerwand", ranken:"Ranken", eisblock:"Eisblock", verlangsamen:"Kalter Griff", schild:"Heiliger Schild", heilen:"Große Heilung"});
+  // Unterklasse -> Skill (fest, noch ohne Auslosung). Magier mit Eis-Element friert ein, sonst Feuerwand. Die erste passende Unterklasse zaehlt.
+  function tdmSkillVon(p){
+    if(p&&TDM_SKILL_NAME[p.tdmSkill])return p.tdmSkill;   // nur Film und Messung: fest vorgegeben
+    for(const s of (p&&p.sub)||[]){
+      if(s==="Mage")return Object.prototype.hasOwnProperty.call(KAMPFELEMENT,p.n)&&KAMPFELEMENT[p.n]==="eis"?"eisblock":"feuerwand";
+      if(s==="Druid")return "ranken";
+      if(s==="Wraith"||s==="Controller")return "verlangsamen";
+      if(s==="Cleric")return "schild";
+      if(s==="Healer")return "heilen";
+    }
+    return null;
+  }
+  const TDM_SKILL_FIGUR=new WeakMap();   // Kaempfer -> Skill-Kennung
+  const tdmSkillMerken=(kf,p)=>{ const id=tdmSkillVon(p); if(id)TDM_SKILL_FIGUR.set(kf,id); };
+  // Nachlese des letzten Gefechts je Anwendung: {n, skill, preis (Schlaege), nutzen (Schlaege)}; nur gelesen (Messung).
+  const TDM_SKILL_LOG=[];
+  const tdmSkillW=(A,V)=>Math.max(TDM_SKILL.wMin,Math.min(TDM_SKILL.wMax,Math.sqrt(Math.max(1,A.eig)/50*150/(100+(V?Math.max(0,V.eig):50)))));
+  function tdmSkillStart(kaempfer){
+    TDM_SKILL_LOG.length=0;
+    const z=new Map();
+    for(const k of kaempfer)z.set(k,{id:TDM_SKILL_FIGUR.get(k)||null, chancen:0, genutzt:0, bereitAb:0, fest:null, eis:null, lang:null, schild:null, frei:0, brennt:false});
+    return {z, zonen:[], alle:kaempfer};
+  }
+  const tdmSkillZ=(SK,k)=>SK.z.get(k);
+  const tdmSkillEis=(SK,k,t)=>{ const e=SK&&tdmSkillZ(SK,k).eis; return !!e&&t>=e.ab&&t<=e.bis; };
+  const tdmSkillEinsteck=(SK,k,t)=>tdmSkillEis(SK,k,t)?TDM_SKILL.eisblock.einsteck:1;
+  // Was das Eis an Schaden abhaelt, zaehlt gegen den Nutzen des Zaubers.
+  const tdmSkillEisGehalten=(SK,k,menge)=>{ const e=tdmSkillZ(SK,k).eis; if(e)tdmSkillBuch(e.log,-menge); };
+  // Taktbeginn: wer draussen ist, verliert alle Wirkungen; Abgelaufenes faellt weg.
+  function tdmSkillTaktBeginn(SK,t){
+    for(const k of SK.alle){
+      const z=tdmSkillZ(SK,k);
+      if(k.raus){ z.fest=null; z.eis=null; z.lang=null; z.schild=null; continue; }
+      for(const f of ["fest","eis","lang","schild"])if(z[f]&&t>z[f].bis)z[f]=null;
+    }
+    SK.zonen=SK.zonen.filter(o=>t<=o.bis);
+  }
+  // Abstand des Punktes zur Mittellinie der Wand (Strecke quer zur Wurfrichtung).
+  function tdmSkillWandAbstand(o,x,y){
+    const dx=x-o.x, dy=y-o.y, q=Math.max(-o.halb,Math.min(o.halb,dx*o.nx+dy*o.ny));
+    return Math.hypot(dx-q*o.nx,dy-q*o.ny);
+  }
+  // Beruehrt der gerade Weg a -> b die Wand? (Der gezeigte Weg ist in diesen Takten dieselbe Strecke, s. 82-16.)
+  function tdmSkillWegImFeuer(o,a,b){
+    const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/10));
+    for(let i=0;i<=n;i++)if(tdmSkillWandAbstand(o,a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n)<=TDM_SKILL.feuerwand.radius)return true;
+    return false;
+  }
+  // Umweg um die Wand, nur wenn er kurz ist: ueber den naeheren Wandkopf, hoechstens so weit wie der gerechnete Schritt. Sonst null (dann hindurch).
+  function tdmSkillUmweg(o,a,b){
+    const lang=Math.hypot(b.x-a.x,b.y-a.y), ab=o.halb+TDM_SKILL.feuerwand.radius+14;
+    let best=null, bl=Infinity;
+    for(const s of [-1,1]){
+      const E={x:o.x+s*ab*o.nx, y:o.y+s*ab*o.ny}, l=Math.hypot(E.x-a.x,E.y-a.y)+Math.hypot(b.x-E.x,b.y-E.y);
+      if(l<bl){ bl=l; best=E; }
+    }
+    if(!best||bl-lang>KZW.tdm.schritt*TDM_SKILL.feuerwand.umweg)return null;
+    const d=Math.hypot(best.x-a.x,best.y-a.y)||1, w=Math.min(d,Math.max(lang,40));
+    const E={x:a.x+(best.x-a.x)/d*w, y:a.y+(best.y-a.y)/d*w}, F=KZW.tdm.feld;
+    E.x=kzwKlemme(E.x,F.x0,F.x1); E.y=kzwKlemme(E.y,F.y0,F.y1);
+    return tdmSkillWegImFeuer(o,a,E)?null:E;
+  }
+  // Wie weit die Figur in diesem Takt schlagen/schiessen/heilen kann (wie in kzwBewegen).
+  function tdmSkillReichweite(x){
+    if(x.heilen)return KZW_KOERPER.heilen.reich;
+    const a=kzwKoerperArt(x.A);
+    return a==="fern"?KZW_KOERPER.fern.reich:a==="heiler"?KZW_KOERPER.heiler.reich:KZW_KOERPER.flaeche.nahMax;
+  }
+  // Ein Schlag in Werten des Anwenders (Erwartung): die Einheit, in der Preis und Nutzen stehen.
+  const tdmSkillSchlag=(A,V,muede)=>A.wucht*muede(A)*A.befehl*A.treffer*(1-(V?V.deckung:0.15));
+  const tdmSkillBuch=(x,menge)=>{ if(x)x.nutzen+=menge/x.einheit; };
+  // Nach dem Laufen: Festhalten, Eis und Verlangsamen nehmen Weg weg; die Feuerwand wird umlaufen, wenn der Umweg kurz ist. Danach gilt die Reichweite neu.
+  // `vor` = Orte vor dem Lauf. Was dadurch an Schlaegen verloren geht, ist der Nutzen des Skills.
+  function tdmSkillBewegung(SK,angriffe,vor,t,muede){
+    const geaendert=new Set();
+    const vorher=angriffe.map(x=>!!x.reicht);
+    for(const k of SK.alle){
+      if(k.raus)continue;
+      const z=tdmSkillZ(SK,k), o=vor.get(k);
+      if(!o)continue;
+      if(z.eis&&t>=z.eis.ab){ k.x=o.x; k.y=o.y; geaendert.add(k); continue; }
+      if(z.fest&&t>=z.fest.ab){ k.x=o.x; k.y=o.y; geaendert.add(k); continue; }
+      if(z.lang&&t>=z.lang.ab){ k.x=Math.round((o.x+(k.x-o.x)*(1-z.lang.s))*10)/10; k.y=Math.round((o.y+(k.y-o.y)*(1-z.lang.s))*10)/10; geaendert.add(k); }
+      for(const w of SK.zonen){
+        if(t<w.ab||w.side===k.side||!tdmSkillWegImFeuer(w,o,k)||tdmSkillWandAbstand(w,o.x,o.y)<=TDM_SKILL.feuerwand.radius)continue;
+        const E=tdmSkillUmweg(w,o,k);
+        if(E){ k.x=Math.round(E.x); k.y=Math.round(E.y); geaendert.add(k); }
+      }
+    }
+    angriffe.forEach((x,i)=>{
+      if(!geaendert.has(x.A)&&!geaendert.has(x.ziel))return;
+      if(x.rueck||x.kite||x.weg)return;
+      x.reicht=kzwDist(x.A,x.heilen?x.patient:x.ziel)<=tdmSkillReichweite(x);
+      // verlorener Schlag: ohne die Wirkung haette er getroffen, mit ihr nicht
+      if(vorher[i]&&!x.reicht){
+        const za=tdmSkillZ(SK,x.A), zz=tdmSkillZ(SK,x.ziel), q=za.eis||za.fest||za.lang||zz.fest||zz.lang;
+        if(q&&q.log)tdmSkillBuch(q.log,tdmSkillSchlag(x.A,x.ziel,muede)*tdmSkillAnteilGelegenheit(x.A));
+      }
+    });
+    // Wer im Eis steckt und in Reichweite waere, verliert den Schlag.
+    for(const x of angriffe){
+      const e=tdmSkillZ(SK,x.A).eis;
+      if(e&&t>=e.ab&&x.reicht&&e.log)tdmSkillBuch(e.log,tdmSkillSchlag(x.A,x.ziel,muede)*tdmSkillAnteilGelegenheit(x.A));
+    }
+  }
+  const tdmSkillAnteilGelegenheit=(A)=>1/tdmRuhigMal(A);
+  // Zustand der Wirkungen auf einer Figur, fuer die Anzeige (Takt-Schnappschuss).
+  function tdmSkillSnap(SK,k,t){
+    const z=tdmSkillZ(SK,k), a={};
+    if(z.eis&&t>=z.eis.ab)a.eis=z.eis.bis-t+1;
+    if(z.fest&&t>=z.fest.ab)a.fest=z.fest.bis-t+1;
+    if(z.lang&&t>=z.lang.ab)a.lang=z.lang.bis-t+1;
+    if(z.schild&&z.schild.rest>0)a.schild=Math.round(z.schild.rest*10)/10;
+    if(z.brennt)a.brennt=1;
+    return a;
+  }
+  // Waehlen: je Gelegenheit (in Reichweite, nicht ausgesetzt) entscheidet die Figur nach Lage. `x.skill` ersetzt den Schlag (x.pause).
+  function tdmSkillWaehlen(SK,angriffe,alle,t,muede,steht,ereignisse,Q){
+    const S=TDM_SKILL, schild=(k)=>tdmSkillZ(SK,k).schild;
+    for(const x of angriffe){
+      const A=x.A, z=tdmSkillZ(SK,A);
+      if(!z.id||!x.reicht||x.pause||steht(A)||x.rueck||x.kite||x.weg)continue;
+      z.chancen++;
+      if(t<z.bereitAb||(z.genutzt+1)*S.anteil>z.chancen+1)continue;
+      const V=x.ziel, E=tdmSkillSchlag(A,x.heilen?null:V,muede);
+      if(!(E>0))continue;
+      let wahl=null;
+      if(z.id==="heilen"){
+        const kand=alle.filter(k=>!k.raus&&k.side===A.side&&k.stand>0&&k.stand0-k.stand>=S.schwelle*E&&kzwDist(A,k)<=S.heilen.reich).sort((p,q)=>p.stand/p.stand0-q.stand/q.stand0||p.idx-q.idx)[0];
+        if(kand)wahl={ziel:kand};
+      }else if(z.id==="schild"){
+        const druck=(k)=>angriffe.filter(y=>y.ziel===k&&!y.heilen&&y.A.side!==A.side&&y.reicht).length;
+        const kand=alle.filter(k=>!k.raus&&k.side===A.side&&!schild(k)&&kzwDist(A,k)<=S.schild.reich&&druck(k)>0).sort((p,q)=>druck(q)-druck(p)||p.stand/p.stand0-q.stand/q.stand0||p.idx-q.idx)[0];
+        if(kand)wahl={ziel:kand};
+      }else if(!x.heilen&&V&&!V.raus&&!V.schutz){
+        const zv=tdmSkillZ(SK,V), frei=t>=zv.frei&&!zv.eis&&!zv.fest&&!zv.lang;
+        if(z.id==="feuerwand"){
+          const eigene=SK.zonen.filter(o=>o.side===A.side).length;
+          const nahe=alle.filter(k=>!k.raus&&k.side!==A.side&&kzwDist(k,V)<=S.feuerwand.halb).length;
+          if(eigene<S.feuerwand.maxJeSeite&&(nahe>=2||V.stand>E))wahl={ziel:V};
+        }else if(frei){
+          // Ein Ziel, das man ohnehin gleich erledigt, wird nicht eingefroren oder gefesselt.
+          // Eis: nur wen gerade niemand sonst angeht (sonst schuetzt das Eis ihn mehr, als es nimmt) und wer selbst in Reichweite ist.
+          const allein=z.id!=="eisblock"||(!angriffe.some(y=>y.A!==A&&y.A.side===A.side&&y.ziel===V&&y.reicht)&&angriffe.some(y=>y.A===V&&y.reicht));
+          if(V.stand>1.5*E&&allein)wahl={ziel:V};
+        }
+      }
+      if(!wahl)continue;
+      const Z=wahl.ziel, w=tdmSkillW(A,Z.side===A.side?null:Z);
+      const log={n:A.n, skill:z.id, preis:z.id==="verlangsamen"?S.verlangsamen.preis:1, nutzen:0, einheit:E, w:Math.round(w*100)/100};
+      TDM_SKILL_LOG.push(log);
+      z.genutzt++; z.bereitAb=t+S.pause;
+      const e={typ:"skill", art:z.id, wer:A.idx, ziel:Z.idx, x:Math.round(Z.x), y:Math.round(Z.y)};
+      const zz=tdmSkillZ(SK,Z), dauer=(n)=>Math.max(1,Math.round(n*w));
+      if(z.id==="heilen"){
+        const h=Math.min(Z.stand0-Z.stand,S.heilen.menge*w*E);
+        Z.stand+=h; A.wert+=h*KZW_KOERPER.heilen.wert; A.st.geheilt=(A.st.geheilt||0)+h; tdmSkillBuch(log,h); e.heil=Math.round(h*10)/10;
+        if(Z!==A&&tdmHeilPaar(A,Z)){ A.st.heilZahl=(A.st.heilZahl||0)+1; Z.st.hilfeBekommen=(Z.st.hilfeBekommen||0)+1; }
+      }else if(z.id==="schild"){
+        zz.schild={rest:S.schild.pool*w*E, bis:t+S.schild.takte-1, von:A, log};
+        e.takte=S.schild.takte;
+      }else if(z.id==="feuerwand"){
+        const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1, takte=S.feuerwand.takte;
+        const o={side:A.side, von:A, x:Math.round(Z.x), y:Math.round(Z.y), nx:-dy/l, ny:dx/l, halb:S.feuerwand.halb, ab:t+1, bis:t+takte, mal:w, log};
+        SK.zonen.push(o);
+        e.nx=Math.round(o.nx*1000)/1000; e.ny=Math.round(o.ny*1000)/1000; e.halb=o.halb; e.ab=o.ab; e.bis=o.bis;
+      }else{
+        const D=S[z.id], n=dauer(D.takte), o={ab:t+1, bis:t+n, log};
+        if(z.id==="verlangsamen"){ o.s=Math.min(D.max,D.staerke*w); zz.lang=o; zz.frei=t+2*n+1; x.skillMal=1-D.preis; }
+        else { zz[z.id==="eisblock"?"eis":"fest"]=o; zz.frei=t+n+D.schutz+1; }
+        e.ab=o.ab; e.bis=o.bis;
+      }
+      x.skill=z.id;
+      if(z.id!=="verlangsamen")x.pause=true;   // der Skill ersetzt den Schlag; "verlangsamen" schwaecht ihn nur (x.skillMal)
+      ereignisse.push(e);
+    }
+  }
+  // Schild schluckt Schaden vor dem Leben; der Schildgeber bekommt ihn gutgeschrieben wie beim Abfangen.
+  function tdmSkillSchildSchluckt(SK,Zi,dmg,ereignisse){
+    const s=SK&&tdmSkillZ(SK,Zi).schild;
+    if(!s||s.rest<=0)return dmg;
+    const a=Math.min(s.rest,dmg); s.rest-=a;
+    s.von.wert+=a*KZW_KOERPER.schutz.wert; s.von.st.abgefangen=(s.von.st.abgefangen||0)+a; tdmSkillBuch(s.log,a);
+    ereignisse.push({typ:"schild-schluckt", wer:s.von.idx, ziel:Zi.idx, wucht:Math.round(a*10)/10});
+    return dmg-a;
+  }
+  // Die Feuerwaende: jeder Gegner, dessen gerader Weg dieses Taktes die Wand beruehrt (oder der darin steht), verliert Leben. Die eigenen Leute nicht.
+  function tdmSkillFeuer(SK,t,vor,schadenJe,ereignisse,muede,sf){
+    for(const k of SK.alle)tdmSkillZ(SK,k).brennt=false;
+    for(const o of SK.zonen){
+      if(t<o.ab||t>o.bis)continue;
+      for(const k of SK.alle){
+        const z=tdmSkillZ(SK,k);
+        if(k.raus||k.stand<=0||k.side===o.side||z.brennt||!tdmSkillWegImFeuer(o,vor.get(k)||k,k))continue;
+        z.brennt=true;
+        let d=TDM_SKILL.feuerwand.jeTakt*o.mal*o.log.einheit*sf(k)*tdmSkillEinsteck(SK,k,t);
+        d=tdmSkillSchildSchluckt(SK,k,d,ereignisse);
+        const wirklich=Math.min(d,k.stand);
+        k.stand-=d; o.von.wert+=wirklich; o.von.st.wucht+=wirklich; tdmSkillBuch(o.log,wirklich);
+        const m=schadenJe.get(k)||new Map(); m.set(o.von,(m.get(o.von)||0)+d); schadenJe.set(k,m);
+        ereignisse.push({typ:"feuer", wer:o.von.idx, ziel:k.idx, wucht:Math.round(d*10)/10});
+      }
+    }
+  }
+  function sondenTdmSkills(){ return {
+    tdmSkills:(v)=>{ const alt=TDM_SKILLS_EXPLIZIT; TDM_SKILLS_EXPLIZIT=v==="an"||v==="aus"?v:null; return alt; },
+    // Nachlese des letzten Gefechts (Preis und Nutzen in Schlaegen je Anwendung).
+    tdmSkillLog:()=>TDM_SKILL_LOG.map(l=>({n:l.n, skill:l.skill, preis:l.preis, nutzen:l.nutzen, einheit:l.einheit, w:l.w})),
+    tdmSkillVon:(p)=>tdmSkillVon(p),
+    // Lesesonde fuer den Film: wann im gezeigten Gefecht wer welchen Skill wirkt (Simulationssekunden).
+    tdmSkillLage:()=>{ const R=tdmReplay; if(!R||!R.mitOrt)return null; const D=tdmTaktSek(R), liste=[];
+      R.g.gefecht.takte.forEach((tk,i)=>{ for(const e of tk.ereignisse)if(e.typ==="skill")liste.push({takt:i+1, art:e.art, wer:U[e.wer].n, ziel:U[e.ziel].n,
+        um:(R.tStart||0)+TDM_REPLAY_ANMARSCH+(i+KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*((e.wer*0.6180339887)%1))*D}); });
+      return {t, D, zf:zeitFaktor(), liste, takte:R.g.gefecht.gespielt}; },
+  }; }
+  // <hash-aus> TDM-SKILLS BILD (31.12., Chris: "Feuerwand ohne Flugball, Glut an der Hand"): reine Anzeige zu 82-15. Liest nur die Takt-Ereignisse
+  // "skill", "feuer", "schild-schluckt" und die Orte des Protokolls; kein rr(), nichts davon wirkt auf die Wertung. Wirkungen und Zeiten wie gerechnet:
+  // ein in Takt T gewirkter Skill gilt ab Takt T+1. Bilder: /sprites/arena/zauber/ (scripts/baue-fx-zauber-probe.py, aus PR 3925).
+  let tdmSkBild=[], tdmSkBildR=null, tdmSkBildTeile=[], tdmSkBildObenListe=[], tdmSkBildKr=null, tdmSkBildKam=null;
+  const tdmSkBildBilder=new Map();
+  function tdmSkBildLaden(n){
+    let im=tdmSkBildBilder.get(n);
+    if(!im){ im=new Image(); im.src="/sprites/arena/zauber/"+n+".png"; tdmSkBildBilder.set(n,im); }
+    return im.complete&&im.naturalWidth>0?im:null;
+  }
+  const tdmSkBildHash=(i,k)=>{ const s=Math.sin(i*127.1+k*311.7)*43758.5453; return s-Math.floor(s); };
+  const tdmSkBildUhr=()=>t*zeitFaktor();
+  // Simulationszeit des Anfangs von Takt T.
+  const tdmSkBildAb=(R,T)=>(R.tStart||0)+TDM_REPLAY_ANMARSCH+(T-1)*tdmTaktSek(R);
+  function tdmSkBildFrisch(){ if(tdmSkBildR!==tdmReplay){ tdmSkBildR=tdmReplay; tdmSkBild=[]; tdmSkBildKam=null; } }
+  // Aus dem Protokoll: in welchen Takten steht eine Wand, wann steht wer fest (Ranken, Eis). Fuer die Laufwege (82-10).
+  const TDM_SKBILD_PLAN=new WeakMap();
+  function tdmSkBildPlan(gf){
+    let p=TDM_SKBILD_PLAN.get(gf);
+    if(p)return p;
+    const wand=new Set(), fest=new Map();
+    for(const tk of gf.takte)for(const e of tk.ereignisse){
+      if(e.typ!=="skill")continue;
+      if(e.art==="feuerwand"){ for(let T=e.ab;T<=e.bis;T++)wand.add(T); }
+      else if(e.art==="ranken"||e.art==="eisblock"){ let l=fest.get(e.ziel); if(!l)fest.set(e.ziel,l=[]); l.push([e.ab,e.bis]); }
+    }
+    p={wand, steht:(i,T)=>{ const l=fest.get(i); return !!l&&l.some(q=>T>=q[0]&&T<=q[1]); }};
+    TDM_SKBILD_PLAN.set(gf,p);
+    return p;
+  }
+  // Wand genau auf der gerechneten Strecke (Mittelpunkt, Richtung nx/ny, halbe Laenge), Stuecke ungleich hoch/gespiegelt/versetzt, zur Mitte hoeher, von einem Ende her.
+  function tdmSkBildStuecke(nx,ny,cx,cy,halb){
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H;
+    let dx=ny*mx, dy=-nx*my; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l;
+    const laenge=Math.hypot(nx*halb*mx,ny*halb*my)*2;
+    const n=Math.round(laenge/0.27), aus=[];
+    for(let i=0;i<n;i++){
+      const q=i/(n-1)-0.5, mitte=1-Math.abs(q)*2, quer=(tdmSkBildHash(i,1)-0.5)*0.22;
+      aus.push({i, x:cx+(-dy*q*laenge+dx*quer)/mx, y:cy+(dx*q*laenge+dy*quer)/my, spaet:i*0.055,
+        h:0.68+0.34*mitte+(tdmSkBildHash(i,2)-0.5)*0.34, breit:0.82+tdmSkBildHash(i,3)*0.3, spiegel:tdmSkBildHash(i,4)<0.5, start:Math.floor(tdmSkBildHash(i,5)*8)});
+    }
+    // Niedrige vordere Reihe zum Betrachter hin: wer in der Wand steht, hat Flammen vor den Beinen, nicht nur hinter sich.
+    for(const s of aus.slice())if(s.i%2===0)aus.push({x:s.x+0.42/mx, y:s.y+0.42/my, spaet:s.spaet+0.1, h:s.h*0.55, breit:s.breit*0.9, spiegel:!s.spiegel, start:(s.start+4)%8, i:s.i});
+    return aus;
+  }
+  function tdmSkBildEreignis(e,still){
+    const R=tdmReplay, A=U[e.wer], Z=U[e.ziel]; if(!R||!A||!Z)return;
+    tdmSkBildFrisch();
+    if(e.typ==="feuer"){
+      const d=e.wucht||0; Z.hp=Math.max(0,Z.hp-d); A.st.dmg+=d; Z.st.tank+=d;
+      if(Z.hp<1&&!Z.down)Z.hp=1;
+      if(!still&&!Z.down){ schwebe({x:Z.x,y:Z.y-30,txt:"Feuer −"+Math.max(1,Math.round(d)),life:1,crit:true,randHell:true}); zustandMelden(Z,"brennt",tdmTaktSek(R)*zeitFaktor()); }
+      return;
+    }
+    if(e.typ==="schild-schluckt"){
+      if(still||Z.down)return;
+      schwebe({x:Z.x+22,y:Z.y-12,txt:"Schild −"+Math.max(1,Math.round(e.wucht||0)),life:.8,status:true,randHell:true});
+      return;
+    }
+    if(e.art==="heilen"){ Z.hp=Math.min(Z.max,Z.hp+(e.heil||0)); }
+    if(still)return;
+    const D=tdmTaktSek(R), zf=zeitFaktor();
+    const s={art:e.art, wer:e.wer, ziel:e.ziel, ruf:t, x:e.x, y:e.y, ab:e.ab!=null?tdmSkBildAb(R,e.ab):t, bis:t+1.8/zf, an:false, ende:false};
+    if(e.art==="feuerwand"){
+      s.ab=t+0.45/zf; s.bis=tdmSkBildAb(R,e.bis)+0.8*D;
+      s.stuecke=tdmSkBildStuecke(e.nx,e.ny,e.x,e.y,e.halb);
+      s.wand={x:e.x,y:e.y,nx:e.nx,ny:e.ny,halb:e.halb}; s.side=A.side;
+    }else if(e.art==="ranken"||e.art==="eisblock"||e.art==="verlangsamen"){
+      s.bis=tdmSkBildAb(R,e.bis)+D;
+      const vfx=e.art==="ranken"?"fx_natur_geschoss":"fx_eis_geschoss";
+      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:"kugel", vfx, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:Math.round(TDM_FLUG_MS/0.7), farbe:kampfSeitenFarbe(A.side), treffer:true, side:A.side});
+    }else if(e.art==="schild"){
+      s.ab=t; s.bis=t+e.takte*D;
+      tdmKoerperFxLegen({typ:"heilen", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:900, farbe:"#ffd76a"});
+    }else{   // heilen
+      s.ab=t; s.bis=t+1.6/zf;
+      tdmKoerperFxLegen({typ:"heilen", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:1200, farbe:"#7be0a4"});
+      klangHeil(); zustandMelden(Z,"geheilt",1.6);
+      schwebe({x:Z.x,y:Z.y-30,txt:"+"+Math.max(1,Math.round(e.heil||0)),life:1.4,heil:true,gross:true});
+    }
+    tdmSkBild.push(s);
+    A.lunge=Math.max(A.lunge||0,0.16); A.tgt=Z;
+    const name=TDM_SKILL_NAME[e.art];
+    schwebe({x:A.x,y:A.y-52,txt:name+"!",life:1.8,crit:true,randHell:true,gross:true});
+    feedEreignis(A.side,A.n+" wirkt "+name+(e.art==="feuerwand"?" vor "+Z.n+".":e.wer===e.ziel?" auf sich.":" auf "+Z.n+"."));
+  }
+  const TDM_SKBILD_ZUSTAND=Object.freeze({ranken:"gefesselt", eisblock:"eingefroren", verlangsamen:"verlangsamt", schild:"geschuetzt"});
+  // Je Anzeige-Schritt: Zustaende melden, sobald die Wirkung beginnt; wer in der Wand steht, brennt sichtbar.
+  function tdmSkBildSchritt(R){
+    tdmSkBildFrisch();
+    if(!tdmSkBild.length)return;
+    const zf=zeitFaktor();
+    for(const s of tdmSkBild){
+      const Z=U[s.ziel];
+      if(s.art!=="feuerwand"&&Z.down){ s.bis=Math.min(s.bis,t); continue; }
+      if(t<s.ab||t>=s.bis)continue;
+      if(!s.an){ s.an=true; const z=TDM_SKBILD_ZUSTAND[s.art]; if(z)zustandMelden(Z,z,(s.bis-t)*zf); }
+      if(s.art==="feuerwand"){
+        for(const u of U){
+          if(u.down||u.side===s.side||tdmSkillWandAbstand(s.wand,u.x,u.y)>TDM_SKILL.feuerwand.radius)continue;
+          zustandMelden(u,"brennt",1.4);
+        }
+      }
+    }
+    for(const s of tdmSkBild){
+      if(s.art==="eisblock"&&!s.ende&&t>=s.bis){
+        s.ende=true; const Z=U[s.ziel];
+        if(!Z.down){ const d=TDM_VFX.fx_eis_einschlag; tdmKoerperFxLegen({wi:s.wer, zi:s.ziel, typ:"einschlag", vfx:"fx_eis_einschlag", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:"#bfe4ff", treffer:true}); }
+      }
+    }
+    tdmSkBild=tdmSkBild.filter(s=>t<s.bis+(s.art==="feuerwand"?3/zf:0.5/zf));
+  }
+  function tdmSkBildStreifen(name,fi,w,h,x,y,sx,sy,ax,ay,alpha,spiegel,sichtbar){
+    const im=tdmSkBildLaden(name); if(!im)return;
+    const teil=sichtbar==null?1:Math.max(0,Math.min(1,sichtbar)); if(!(teil>0))return;
+    ctx.save(); ctx.translate(x,y); ctx.scale(spiegel?-sx:sx,sy); ctx.globalAlpha*=alpha; ctx.imageSmoothingEnabled=false;
+    const ab=Math.floor(h*(1-teil));   // von unten her wachsen
+    ctx.drawImage(im,fi*w,ab,w,h-ab,-ax,-ay+ab,w,h-ab);
+    ctx.restore();
+  }
+  // Vor den Figuren: Brandfleck und Lichtschein am Boden, Eisflaeche; die Flammenstuecke in Tiefenfolge vormerken.
+  function tdmSkBildBeginn(kr){
+    tdmSkBildTeile=[]; tdmSkBildObenListe=[]; tdmSkBildFrisch();
+    if(!tdmSkBild.length)return;
+    const uhr=tdmSkBildUhr(), zf=zeitFaktor();
+    for(const s of tdmSkBild){
+      if(s.art==="eisblock"&&t>=s.ab&&t<s.bis+0.5/zf){
+        const Z=U[s.ziel], p=kernPunkt(kr,Z.x,Z.y), a=t<s.bis?Math.min(1,(t-s.ab)*zf/0.3):Math.max(0,1-(t-s.bis)*zf/0.5), r=44*kr.fig;
+        if(!Z.down){
+          ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(1,0.5);
+          const g=ctx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,"rgba(240,252,255,.95)"); g.addColorStop(0.6,"rgba(196,235,255,.7)"); g.addColorStop(1,"rgba(196,235,255,0)");
+          ctx.globalAlpha=a; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,6.283); ctx.fill();
+          ctx.restore();
+        }
+      }
+      if(s.art!=="feuerwand"||t<s.ab)continue;
+      const da0=(t-s.ab)*zf, rest=(s.bis-t)*zf;
+      for(const [i,q] of s.stuecke.entries()){
+        const da=da0-q.spaet; if(da<0)continue;
+        const p=kernPunkt(kr,q.x,q.y), fleck=rest>0?Math.min(1,da/0.6):Math.max(0,1+rest/3);
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(1,0.5);
+        ctx.globalAlpha=0.42*fleck; ctx.fillStyle="#140c06"; ctx.beginPath(); ctx.arc(0,0,(15+tdmSkBildHash(i,6)*7)*kr.fig,0,6.283); ctx.fill();
+        if(rest>0){
+          const flack=0.85+0.15*Math.sin(uhr*13+i*2.1), r=(34+tdmSkBildHash(i,7)*8)*kr.fig;
+          ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=0.17*flack*Math.min(1,da/0.3)*Math.min(1,rest/0.6);
+          const g=ctx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,"#ffb347"); g.addColorStop(0.55,"#c2440e"); g.addColorStop(1,"rgba(120,30,0,0)");
+          ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,6.283); ctx.fill();
+        }
+        ctx.restore();
+        if(rest>0){
+          const wachs=Math.min(1,da/0.28)*Math.min(1,0.25+rest/0.8), alpha=Math.min(1,rest/0.5);
+          tdmSkBildTeile.push({tiefe:kernTiefe(kr,q.x,q.y), malen:()=>tdmSkBildStreifen("feuerwand",(Math.floor(uhr*12)+q.start)%8,56,64,p[0],p[1],kr.fig*q.breit,kr.fig*q.h*wachs,28,57,alpha,q.spiegel)});
+        }
+      }
+    }
+    tdmSkBildTeile.sort((a,b)=>a.tiefe-b.tiefe);
+  }
+  function tdmSkBildBis(tiefe){ while(tdmSkBildTeile.length&&tdmSkBildTeile[0].tiefe<=tiefe)tdmSkBildTeile.shift().malen(); }
+  // Glut an der Hand des Zaubernden, solange er die Wand ruft; liegt ueber Figuren und Barrikaden.
+  function tdmSkBildHand(kr,x,y,s){
+    const uhr=tdmSkBildUhr(), zf=zeitFaktor(), q=(t-s.ruf)/Math.max(1e-3,s.ab-s.ruf), aus=t<s.ab?1:Math.max(0,1-(t-s.ab)*zf/0.6), k=Math.min(1,q)*aus; if(!(k>0))return;
+    const links=kernPunkt(kr,s.x,s.y)[0]<x, hx=x+(links?-17:17)*kr.fig, hy=y-8*kr.fig;
+    ctx.save(); ctx.globalCompositeOperation="lighter"; const r=(16+34*k)*kr.fig;
+    const g=ctx.createRadialGradient(hx,hy,0,hx,hy,r); g.addColorStop(0,"rgba(255,236,170,.95)"); g.addColorStop(0.4,"rgba(255,130,30,.6)"); g.addColorStop(1,"rgba(160,40,0,0)");
+    ctx.globalAlpha=aus; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(hx,hy,r,0,6.283); ctx.fill(); ctx.restore();
+    tdmSkBildStreifen("feuerwand",Math.floor(uhr*16)%8,56,64,hx,hy+7*kr.fig,kr.fig*(0.3+0.4*k),kr.fig*(0.32+0.46*k),28,57,aus,false);
+  }
+  function tdmSkBildOben(){ tdmSkBildBis(1e12); for(const f of tdmSkBildObenListe)f(); tdmSkBildObenListe=[]; }
+  // Im Eis steht die Figur als EIN festes Bild: keine Atem-, Lauf- oder Schlagbewegung. Das Bild entsteht beim ersten Zeichnen.
+  const TDM_SKBILD_STARR=new WeakMap();   // Wirkung -> {c, fig}
+  const tdmSkBildGefroren=(u)=>tdmSkBild.length?tdmSkBild.find(s=>s.art==="eisblock"&&t>=s.ab&&t<s.bis&&U[s.ziel]===u)||null:null;
+  function tdmSkBildStarr(kr,u,x,y){
+    const s=tdmSkBildGefroren(u); if(!s||u.down)return false;
+    let b=TDM_SKBILD_STARR.get(s);
+    if(!b){
+      const c=document.createElement("canvas"); c.width=360; c.height=360;
+      const g=c.getContext("2d"), r=kernBlickWahl(kr,u), vx0=u.vx, vy0=u.vy;
+      u.vx=(r===1)?-2.9:(r===3)?2.9:0; u.vy=(r===0)?-2.9:(r===2)?2.9:0;
+      try{ g.imageSmoothingEnabled=false; g.translate(180,260); g.scale(kr.fig,kr.fig); zeichneSprite(g,u,0,-kr.koerperHoch); }
+      finally{ u.vx=vx0; u.vy=vy0; }
+      b={c,fig:kr.fig}; TDM_SKBILD_STARR.set(s,b);
+    }
+    const q=kr.fig/b.fig;
+    ctx.drawImage(b.c,x-180*q,y+kr.koerperHoch-260*q,360*q,360*q);
+    return true;
+  }
+  // Direkt nach einer Figur: was an ihr haengt (x,y = Koerpermitte im Bild).
+  function tdmSkBildFigur(kr,u,x,y){
+    if(u.down)return;
+    const uhr=tdmSkBildUhr(), zf=zeitFaktor(), fuss=y+kr.koerperHoch;
+    let brennt=false;
+    for(const s of tdmSkBild){
+      if(s.art==="feuerwand"){
+        if(U[s.wer]===u&&t<s.ab+0.6/zf)tdmSkBildObenListe.push(()=>tdmSkBildHand(kr,x,y,s));
+        if(u.side!==s.side&&t>=s.ab&&t<s.bis&&tdmSkillWandAbstand(s.wand,u.x,u.y)<=TDM_SKILL.feuerwand.radius)brennt=true;
+        continue;
+      }
+      if(U[s.ziel]!==u||t<s.ab||t>=s.bis)continue;
+      const da=(t-s.ab)*zf, rest=(s.bis-t)*zf;
+      if(s.art==="ranken")tdmSkBildStreifen("ranken",Math.floor(uhr*10)%12,56,48,x,fuss+4*kr.fig,kr.fig*1.75,kr.fig*1.3,28,43,Math.min(1,rest/0.3),false,da/0.4);
+      else if(s.art==="eisblock"){
+        const fi=Math.floor(uhr*12)%16, hoch=fuss+9*kr.fig, m=kr.fig*1.95;
+        tdmSkBildStreifen("eisblock",fi,48,64,x,hoch,m,m,24,61,0.42,false,da/0.22);
+        tdmSkBildStreifen("eisrand",fi,48,64,x,hoch,m,m,24,61,1,false,da/0.22);   // der Rand deckend, die Flaechen durchsichtig
+      }else if(s.art==="schild"){
+        ctx.save(); ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=Math.min(1,rest/0.5)*(0.5+0.12*Math.sin(uhr*5));
+        ctx.strokeStyle="#ffd76a"; ctx.lineWidth=2.5*kr.fig; ctx.beginPath(); ctx.ellipse(x,fuss-22*kr.fig,24*kr.fig,32*kr.fig,0,0,6.283); ctx.stroke(); ctx.restore();
+      }
+    }
+    if(brennt){
+      tdmSkBildStreifen("feuerwand",(Math.floor(uhr*14))%8,56,64,x-7*kr.fig,fuss-14*kr.fig,kr.fig*0.3,kr.fig*0.38,28,57,1,false);
+      tdmSkBildStreifen("feuerwand",(Math.floor(uhr*14)+3)%8,56,64,x+8*kr.fig,fuss-26*kr.fig,kr.fig*0.27,kr.fig*0.34,28,57,1,true);
+    }
+  }
+  // Kamera: beim Wirken eines Skills sind Zaubernder und Ziel zusammen im Bild (ruhige Fahrt, mindestens 1,6 Zuschauer-Sekunden je Wahl).
+  function tdmSkBildKamera(basis){
+    tdmSkBildFrisch();
+    const zf=zeitFaktor(), dauer=(s)=>(s.art==="feuerwand"?3.2:2.2)/zf;
+    let k=tdmSkBildKam;
+    let s=k&&t-k.seit<1.6/zf&&t<k.s.ruf+dauer(k.s)?k.s:tdmSkBild.filter(x=>t>=x.ruf&&t<x.ruf+dauer(x)).pop();
+    if(!s){ tdmSkBildKam=null; return null; }
+    const b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, A=U[s.wer], Z=s.art==="feuerwand"?{x:s.x,y:s.y}:U[s.ziel];
+    const gx=(A.x+Z.x)/2*mx, gy=(A.y+Z.y)/2*my, weit=Math.hypot((A.x-Z.x)*mx,(A.y-Z.y)*my);
+    const zoom=Math.max(1.6,Math.min(2.3,17/(weit+3)));
+    if(!k)k=tdmSkBildKam={s,seit:t,gx,gy,zoom,uhr:t};
+    if(k.s!==s){ k.s=s; k.seit=t; }
+    const a=1-Math.exp(-Math.max(0,Math.min(0.25,(t-k.uhr)*zf))*4); k.uhr=t;
+    k.gx+=(gx-k.gx)*a; k.gy+=(gy-k.gy)*a; k.zoom+=(zoom-k.zoom)*a;
+    tdmSkBildKr=kernRegieKrBauen(basis,k.zoom,k.gx,k.gy,W/2,H*0.6,tdmSkBildKr);
+    return tdmSkBildKr;
+  }
+  // </hash-aus>
   // ===================================================================================
   // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
   // Chris 15.12.: „Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein.“ Gilt NUR im Format Respawn und NUR unter dem Kader-Umschlag
@@ -134295,6 +134902,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
     // TDM: Sonden und Messhebel stehen in 82-02-tdm-best-of-3-verdrahtung (`sondenTdm()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTdm(),
+    ...sondenTdmZustaende(),
+    ...sondenTdmSkills(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
     ...sondenFechtRegie(),

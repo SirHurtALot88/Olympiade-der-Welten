@@ -137,7 +137,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |ESLint-Regeln, Altlastliste|`docs/regeln/lint-regeln.md`|`oly/*` meldet|
 |Kalender, Sommergeld, Tempo|`docs/regeln/saison-kalender.md`, `sommer-geld.md`, `tempo-messen.md`, `tempo-waechter.md`|Zeit|
 |Klubs untereinander: Gedächtnis, Gespräch, Leihe, Rückkauf, Interesse, Vermittler, „Zu haben“|`docs/regeln/klub-*.md`, `leihe.md`, `klausel-rueckkauf.md`, `interesse-stufen.md`, `vermittler-bieter.md`, `zu-haben.md`|Markt|
-|I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`bestechung.md`,`eingriffe-zurufe.md`, `tauziehen.md`|Streit|
+|I-Spy, Dirty Sport|`docs/regeln/ispy-*.md`, `dirty-sport.md`, `wettessen-gerichte.md`, `schiri-*.md`,`bestechung.md`,`eingriffe-zurufe.md`, `tauziehen.md`, `tdm-skills.md` (aus)|Streit|
 |Start-Ziele: Vorstand, Scouting, Draft, dann Sponsor (nur neue Spiele)|`docs/regeln/start-ziele.md`, `liebling-ziel.md`, `vorstand-ziele.md`|Vorstandsziele, Sponsorwahl|
 |Ereignis-Briefe (Welt sperrt „Weiter“), Marketing-Aktionen|`docs/regeln/ereignisse.md`, `marketing-aktionen.md`|Ereignisse, Postfach|
 |Arenabote, Textfassungen|`docs/regeln/zeitung.md`, `textbausteine.md`|Zeitung|
