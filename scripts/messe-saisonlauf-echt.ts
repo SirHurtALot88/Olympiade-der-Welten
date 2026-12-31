@@ -30,10 +30,11 @@
  */
 import { mindestkaderAusnahmeFaelle } from "@/lib/resolve/mindestkader-ausnahme";
 import { loadEnvConfig } from "@next/env";
-import { pruefeArena } from "./saisonlauf-arena-pruefung";
+import { pruefeArena, pruefeChromiumPfad } from "./saisonlauf-arena-pruefung";
 import { ladeServerSchalter, uebernimmServerSchalter } from "./server-schalter";
 
 loadEnvConfig(process.cwd());
+pruefeChromiumPfad(process.env.OLY_ARENA_CHROMIUM_EXECUTABLE);
 // TEMPO (28.12.): den Arena-Vorlauf in Node statt Chromium rechnen und beide Ligen eines Spieltags gleichzeitig. Nur im Messlauf;
 // der Server laesst beides, wie es ist. Alter Weg: `OLY_ARENA_WARTEND_NODE=0 OLY_ARENA_TIER_PARALLEL=0` voranstellen.
 process.env.OLY_ARENA_WARTEND_NODE ??= "1";

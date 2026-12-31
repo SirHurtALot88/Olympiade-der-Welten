@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { pruefeArena } from "../scripts/saisonlauf-arena-pruefung";
+import { pruefeArena, pruefeChromiumPfad } from "../scripts/saisonlauf-arena-pruefung";
 
 const stand = (quelle: string, ausfall = false) =>
   ({
@@ -29,5 +29,13 @@ describe("Arena-Ausfall im Messlauf", () => {
     pruefeArena(stand("mini_dm_pod"), "s1", "matchday-1", true);
     pruefeArena(stand("pps_duell"), "s1", "matchday-2", true);
     expect(laut).not.toHaveBeenCalled();
+  });
+});
+
+describe("Chromium-Pfad vor dem Lauf", () => {
+  it("bricht bei gesetztem, fehlendem Pfad ab, sonst nicht", () => {
+    expect(() => pruefeChromiumPfad("/fehlt/chrome", () => false)).toThrow(/keinen Browser: \/fehlt\/chrome/);
+    expect(() => pruefeChromiumPfad("/da/chrome", () => true)).not.toThrow();
+    expect(() => pruefeChromiumPfad(undefined, () => false)).not.toThrow();
   });
 });
