@@ -17,6 +17,8 @@ const HEILER_TAGS = new Set(["cleric", "healer", "shaman", "druid"]);
 
 const TABELLE = (kampfrollenJson as { figuren: Record<string, { rolle: string }> }).figuren;
 
+const KORREKTUR = (kampfrollenJson as unknown as { korrektur?: Record<string, string[]> }).korrektur ?? {};
+
 const NACHTRAG = (kampfrollenJson as { nachtrag?: Record<string, { rolle: string }> }).nachtrag ?? {};
 
 export function istScoutRolle(wert: unknown): wert is ScoutRolle {
@@ -28,14 +30,14 @@ export function spielerHeilt(player: Pick<Player, "subclasses">): boolean {
 }
 
 /** Die Kampfrolle eines Spielers (Datei, sonst altes Raten). */
-export function scoutRolleVon(player: Pick<Player, "name" | "subclasses" | "kampfart">, nachtrag = false): ScoutRolle {
-  const eintrag = TABELLE[player.name]?.rolle ?? player.kampfart?.rolle ?? (nachtrag ? NACHTRAG[player.name]?.rolle : undefined);
+export function scoutRolleVon(player: Pick<Player, "name" | "subclasses" | "kampfart">, nachtrag = false, waffen = false): ScoutRolle {
+  const eintrag = (waffen ? KORREKTUR[player.name]?.[0] : undefined) ?? TABELLE[player.name]?.rolle ?? player.kampfart?.rolle ?? (nachtrag ? NACHTRAG[player.name]?.rolle : undefined);
   if (istScoutRolle(eintrag)) return eintrag;
   return spielerHeilt(player) ? "heiler" : "nahkampf";
 }
 
 /** Trifft der Spieler die gesuchte Rolle? „Heiler“ trifft auch jeden, der heilt (Mischrolle). */
-export function spielerHatScoutRolle(player: Pick<Player, "name" | "subclasses" | "kampfart">, gesucht: ScoutRolle, nachtrag = false): boolean {
-  if (gesucht === "heiler") return scoutRolleVon(player, nachtrag) === "heiler" || spielerHeilt(player);
-  return scoutRolleVon(player, nachtrag) === gesucht;
+export function spielerHatScoutRolle(player: Pick<Player, "name" | "subclasses" | "kampfart">, gesucht: ScoutRolle, nachtrag = false, waffen = false): boolean {
+  if (gesucht === "heiler") return scoutRolleVon(player, nachtrag, waffen) === "heiler" || spielerHeilt(player);
+  return scoutRolleVon(player, nachtrag, waffen) === gesucht;
 }
