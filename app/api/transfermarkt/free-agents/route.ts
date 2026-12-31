@@ -2,8 +2,10 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 
+import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 import { listLocalTransfermarktFreeAgents } from "@/lib/market/transfermarkt-local-service";
 import { listTransfermarktFreeAgents } from "@/lib/market/transfermarkt-read-service";
+import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 
 function parseOptionalNumber(value: string | null) {
@@ -37,8 +39,16 @@ export async function GET(request: Request) {
      *   ignoriert `fullPool` ohnehin — dort bleibt es beim Seiten-Fallback im Client.
      */
     const fullPool = searchParams.get("fullPool") === "true" && compactList && source === "sqlite";
+    // Erneutes Öffnen des Markts: hat sich am Stand nichts geändert, rechnet und schickt der Server die Liste nicht noch einmal.
+    const saveId = searchParams.get("saveId")?.trim() || null;
+    const stand = source === "sqlite" && saveId ? createPersistenceService().getSaveById(saveId) : null;
+    const etag = stand ? antwortKennung([stand.updatedAt, new URL(request.url).search]) : null;
+    const kopf: Record<string, string> = etag ? { "Cache-Control": "private, no-cache", ETag: etag } : {};
+    if (etag && browserHatAntwort(request, etag)) {
+      return new NextResponse(null, { status: 304, headers: kopf });
+    }
     const result = await read({
-      saveId: searchParams.get("saveId")?.trim() || null,
+      saveId,
       seasonId: searchParams.get("seasonId")?.trim() || null,
       teamId: searchParams.get("teamId")?.trim() || null,
       limit: parseOptionalNumber(searchParams.get("limit")),
@@ -55,7 +65,7 @@ export async function GET(request: Request) {
       anzeige: true,
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: kopf });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

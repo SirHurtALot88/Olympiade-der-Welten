@@ -28,6 +28,7 @@ import { calculateLocalLegacyLineupPreviewFromContext } from "@/lib/lineups/lega
 import { formatRoomWriteErrorCode } from "@/lib/room/parse-room-write-context";
 import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkeleton";
 
+import { holeMitKennung } from "@/lib/foundation/kennung-abruf";
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraft, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
@@ -3683,11 +3684,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
     setMessage("");
 
     try {
-      const response = await fetch(`/api/lineups/legacy/lab-context?${requestQuery.toString()}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      const payload = (await response.json()) as LabContextResponse & { error?: string };
+      const response = await holeMitKennung<LabContextResponse & { error?: string }>(
+        "einsatzliste",
+        `/api/lineups/legacy/lab-context?${requestQuery.toString()}`,
+        controller.signal,
+      );
+      const payload = response.daten;
       if (controller.signal.aborted) {
         return;
       }

@@ -40,6 +40,7 @@ import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-sche
 import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 
 function countMatchdayLineupDisciplineSides(input: {
   lineups: Array<{
@@ -580,14 +581,14 @@ export async function GET(request: Request) {
       activeOwnerId,
     });
     const cacheSignature = versionMeta?.contentSignature ?? `${save.saveId}:${versionMeta?.saveVersion ?? 0}`;
+    const etag = antwortKennung([save.updatedAt, cacheSignature, cacheKey]);
+    const kopf = { "Cache-Control": "private, no-cache", ETag: etag };
+    if (browserHatAntwort(request, etag)) {
+      return new NextResponse(null, { status: 304, headers: kopf });
+    }
     const cachedPayload = readLegacyLineupLabContextCache<Record<string, unknown>>(cacheKey, cacheSignature);
     if (cachedPayload) {
-      return NextResponse.json(cachedPayload, {
-        headers: {
-          "Cache-Control": "private, max-age=30",
-          ETag: `"${cacheSignature}:${cacheKey}"`,
-        },
-      });
+      return NextResponse.json(cachedPayload, { headers: kopf });
     }
 
     const contextResult = loadLocalLegacyLineupContextFromGameState(save.gameState, params);
@@ -604,12 +605,7 @@ export async function GET(request: Request) {
       options,
     };
     writeLegacyLineupLabContextCache(cacheKey, cacheSignature, payload);
-    return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "private, max-age=30",
-        ETag: `"${cacheSignature}:${cacheKey}"`,
-      },
-    });
+    return NextResponse.json(payload, { headers: kopf });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;
