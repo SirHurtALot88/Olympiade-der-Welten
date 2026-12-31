@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { baueMotorKontext, ladeMotorSkripte } from "@/lib/battle/arena-node-motor.mjs";
+import { MATRIX_TAUSCH_JE_STAND } from "@/lib/player-generator/matrix-stand";
 import { officialDisciplineWeightTable } from "@/lib/player-generator/official-discipline-weights";
 
 /**
@@ -68,17 +69,21 @@ const ALT_WERTE = { tempoMischung: 0.4, tempoExp: 1.3, kombi: 0, kombiSchluessel
 const NEU_WERTE = { tempoMischung: 0.8, tempoExp: 2.75, kombi: 1, kombiSchluessel: 1 };
 
 describe("I-Spy rho symmetrisch (07.12.)", () => {
-  it("KOMBINIEREN traegt exakt die Matrixgewichte von I-Spy", () => {
+  it("KOMBINIEREN traegt exakt die Matrixgewichte von I-Spy (offiziell und Stand max30)", () => {
     const text = readFileSync(path.join(WURZEL, "arena-engine", "40-10-ispy-art.js"), "utf8");
-    const zeile = text.match(/KOMBINIEREN:\s*\{([^}]*)\}/);
-    expect(zeile).not.toBeNull();
-    const rezept = Object.fromEntries(zeile![1]!.split(",").map((t) => t.split(":").map((x) => x.trim())).map(([k, v]) => [k, Number(v)]));
+    // Zwei Fassungen: `rezeptMax30` (zuerst) folgt dem Matrix-Stand max30, die Grundfassung der offiziellen Matrix.
+    const zeilen = [...text.matchAll(/KOMBINIEREN:\s*\{([^}]*)\}/g)].map((t) =>
+      Object.fromEntries(t[1]!.split(",").map((x) => x.split(":").map((y) => y.trim())).map(([k, v]) => [k, Number(v)])),
+    );
+    expect(zeilen).toHaveLength(2);
     const matrix: Record<string, number> = {};
     for (const [attr, zeileM] of Object.entries(officialDisciplineWeightTable)) {
       const g = (zeileM as Record<string, number>)["i-spy"];
       if (g) matrix[attr] = g;
     }
-    expect(rezept).toEqual(matrix);
+    const max30: Record<string, number> = { ...matrix };
+    for (const [attr, delta] of Object.entries(MATRIX_TAUSCH_JE_STAND.max30["i-spy"]!)) max30[attr] = (max30[attr] ?? 0) + (delta as number);
+    expect(zeilen).toEqual([max30, matrix]);
   });
 
   it("die neuen Werte sind die Vorgabe", async () => {

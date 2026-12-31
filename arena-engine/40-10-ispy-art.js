@@ -136,15 +136,15 @@
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
       // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
       rezeptMax30:{
-        SPUERSINN:        {intelligence:49,torment:29,awareness:11,charisma:6,speed:5},
-        LOGIK:            {will:39,intelligence:27,determination:26,spirit:8},
-        MENSCHENKENNTNIS: {charisma:45,spirit:32,torment:23},
-        FINGERFERTIGKEIT: {dexterity:43,speed:32,torment:25},
-        NERVEN:           {dexterity:30,awareness:29,will:15,determination:14,speed:12},
-        TEAMGEIST:        {spirit:48,charisma:29,awareness:23},
-        AUSDAUER:         {spirit:54,speed:29,health:17},
-        DURCHSETZEN:      {torment:71,spirit:18,will:11},
-        KOMBINIEREN:      {intelligence:21,torment:18,awareness:14,spirit:12,charisma:11,determination:7,dexterity:6,speed:6,will:4,health:1}
+        SPUERSINN:        {intelligence:51,torment:32,awareness:8,charisma:6,speed:3},
+        LOGIK:            {intelligence:44,will:27,determination:23,spirit:6},
+        MENSCHENKENNTNIS: {charisma:53,torment:28,spirit:19},
+        FINGERFERTIGKEIT: {torment:45,dexterity:31,speed:24},
+        NERVEN:           {awareness:42,dexterity:23,determination:14,will:12,speed:9},
+        TEAMGEIST:        {charisma:41,spirit:33,awareness:26},
+        AUSDAUER:         {spirit:58,speed:28,health:14},
+        DURCHSETZEN:      {torment:84,spirit:10,will:6},
+        KOMBINIEREN:      {intelligence:18,torment:17,spirit:13,awareness:12,charisma:9,determination:8,speed:8,dexterity:8,will:5,health:2}
       },
       rezept:{
         // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
