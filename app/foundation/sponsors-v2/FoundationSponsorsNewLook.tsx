@@ -49,7 +49,7 @@ import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { sponsorV4AxisLabel, type SponsorV4AxisKey } from "@/lib/sponsor/sponsor-v4-axes";
 import { previewSponsorSettlement } from "@/lib/sponsor/sponsor-settlement-service";
 import { berechneKatalogkosten } from "@/lib/sponsor/sponsor-leihe";
-import { computeApronLines, getTeamApronSalaryBase, type ApronLines } from "@/lib/season/apron-service";
+import { computeApronLines, snapshotMitHeutigerLinie2, getTeamApronSalaryBase, type ApronLines } from "@/lib/season/apron-service";
 import { SponsorRankLadder } from "@/components/foundation/sponsor/SponsorRankLadder";
 import { buildTeamSeasonOverviewRows } from "@/lib/foundation/team-management-overview";
 import { getTeamObjectives } from "@/lib/board/team-season-objectives-service";
@@ -881,7 +881,7 @@ export default function FoundationSponsorsNewLook({
   const apronLines: ApronLines & { frozen: boolean } = useMemo(() => {
     const frozen = gameState.seasonState.apronLinesSnapshot;
     if (frozen && frozen.seasonId === gameState.season.id) {
-      return { ...frozen, frozen: true };
+      return { ...snapshotMitHeutigerLinie2(gameState, frozen), frozen: true };
     }
     return { ...computeApronLines(gameState), frozen: false };
   }, [gameState]);
