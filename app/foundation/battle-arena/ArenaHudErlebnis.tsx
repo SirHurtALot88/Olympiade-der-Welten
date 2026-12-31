@@ -32,6 +32,8 @@ import {
   typischerTagesFaktor,
   tagesPpQuantile,
   impactImSpieltag,
+  impactBisher,
+  zustandsSchildSichtbar,
   erwartungsSatz,
   erwartungsHinweis,
   spanneText,
@@ -221,6 +223,11 @@ type SpielerModell = {
   /** Kurzer Satz, wie die Erwartung entsteht (Eignung, Rang in der Gruppe, übliche PP). */
   erwartungHinweis: string;
   delta: number;
+  /** Hochrechnung auf das Spielende mit Erwartung: nur für Zustandswörter und `delta`, nie als Rating. */
+  prognose: number;
+  fertig: boolean;
+  /** Zustandswort unter dem Namen zeigen (nicht schon beim Anpfiff). */
+  schild: boolean;
   zustand: HudZustand;
   rang: number;
   verlauf: number[];
@@ -390,9 +397,9 @@ function ZfEinzelheit({ zeile, zf, x, teamName }: { zeile: ZfRangZeile; zf: HudZ
             <dt>{x.gebucht ? "PP" : "Impact"}</dt>
             <dd className="t">
               {de1(x.impact)}{" "}
-              <em className={x.zustand}>
-                {HUD_ZUSTAND_TEXT[x.zustand]}
-              </em>
+              {x.schild ? <em className={x.zustand}>
+                  {HUD_ZUSTAND_TEXT[x.zustand]}
+                </em> : null}
             </dd>
             <dt>Erwartung</dt>
             <dd className="t">{nebel && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)}</dd>
@@ -613,7 +620,7 @@ export default function ArenaHudErlebnis({
   // ZEITFAHREN: „Etappe“ oder „Gesamt“ in der Rangliste; null = Standard (im Rennen die Etappe, am Ende die Gesamtwertung).
   const [zfAnsichtWahl, setZfAnsicht] = useState<ZfRangAnsicht | null>(null);
   const [einblender, setEinblender] = useState<{ key: string; zustand: "fire" | "kalt"; bis: number; impact: number; delta: number } | null>(null);
-  const verlaufRef = useRef(new Map<string, Array<[number, number]>>());
+  const verlaufRef = useRef(new Map<string, Array<[fortschritt: number, impact: number, prognose: number]>>());
   const gemeldetRef = useRef(new Map<string, HudZustand>());
   const gezeigtRef = useRef(0); // Einblender in diesem Spiel
   const letzteSignatur = useRef("");
@@ -1100,12 +1107,19 @@ export default function ArenaHudErlebnis({
       const impactRoh = hatKurve || (tagQuantile && rohVerteilung)
         ? impactImSpieltag({ hochgerechnet, erwartetRoh: erw.wert, erwartung: erw.pp, fortschritt, quantile: rohVerteilung, tagQuantile, ppAusTag: (w) => ppAusTagesKurve(kurve, w, torwart) })
         : ppAusWert(hochgerechnet, torwart);
-      const impact = typeof gebuchtPp === "number" ? gebuchtPp : impactRoh;
+      // Die Zahl selbst zeigt nur das Gesehene (31.12.); `impactRoh` (mit Erwartung) bleibt als Kurs für die Zustandswörter.
+      const ppBisher = ppAusTagesKurve(kurve, s.wert, torwart)
+        ?? (tagQuantile && rohVerteilung
+          ? impactImSpieltag({ hochgerechnet: s.wert, erwartetRoh: s.wert, erwartung: 0, fortschritt: 1, quantile: rohVerteilung, tagQuantile })
+          : ppAusWert(s.wert, torwart));
+      const bisher = stand.done ? impactRoh : impactBisher({ pp: ppBisher, fortschritt });
+      const impact = typeof gebuchtPp === "number" ? gebuchtPp : bisher;
+      const prognose = stand.done ? impact : impactRoh;
       const key = `${seite}|${s.n}`;
       const hist = verlaufRef.current.get(key) ?? [];
       if (stand.laeuft || stand.done || p > 0) {
         if (!hist.length || hist[hist.length - 1]![0] < p - 0.004 || stand.done) {
-          if (!(stand.done && hist.length && hist[hist.length - 1]![0] >= 1)) hist.push([p, impact]);
+          if (!(stand.done && hist.length && hist[hist.length - 1]![0] >= 1)) hist.push([p, impact, prognose]);
         }
       }
       verlaufRef.current.set(key, hist.slice(-80));
@@ -1122,14 +1136,18 @@ export default function ArenaHudErlebnis({
         eignung,
         nebel,
         impact,
-        kurve: impactRoh,
+        kurve: bisher,
         erwartung: erw.pp,
         erwartungSpanne: spanne,
         erwartungHinweis: erwartungsHinweis({ eignung, nebel, gruppe, erwartung: erw.pp, erwartungSpanne: spanne }),
-        delta: impact - erw.pp,
+        prognose,
+        // Live: Abstand des Kurses zur Erwartung; am Ende Impact minus Erwartung.
+        delta: prognose - erw.pp,
+        fertig: !!stand.done,
+        schild: false,
         zustand: "norm" as HudZustand,
         rang: 0,
-        verlauf: [erw.pp, ...hist.map((h) => h[1])],
+        verlauf: [0, ...hist.map((h) => h[1])],
         zeile: null,
         brett: s.brett ?? null,
         dran: (!!duell?.dran && duell.status !== "fertig") || (!!s.live?.fokus && !!s.live?.faehrt),
@@ -1146,10 +1164,10 @@ export default function ArenaHudErlebnis({
     alle.forEach((x, i) => (x.rang = i + 1));
     for (const x of spieler) {
       const hist = verlaufRef.current.get(x.key) ?? [];
-      let vorher = hist.length ? hist[0]![1] : x.impact;
-      for (const [hp, hv] of hist) if (hp <= p - HUD_ZUSTAND_REGEL.trendFenster) vorher = hv;
+      let vorher = hist.length ? hist[0]![2] : x.prognose;
+      for (const [hp, , hv] of hist) if (hp <= p - HUD_ZUSTAND_REGEL.trendFenster) vorher = hv;
       const eigen = stand.done ? 1 : (x as SpielerModell & { _s: { fortschritt: number } })._s.fortschritt;
-      x.zustand = x.wartet ? "wartet" : hudZustand({ impact: x.impact, erwartung: x.erwartung, trend: x.impact - vorher, obereHaelfte: x.rang <= spieler.length / 2, fortschritt: eigen });
+      x.zustand = x.wartet ? "wartet" : hudZustand({ impact: x.prognose, erwartung: x.erwartung, trend: x.prognose - vorher, obereHaelfte: x.rang <= spieler.length / 2, fortschritt: eigen });
       // Wer sein Duell gewonnen hat oder vorne liegt, „läuft“ nicht „nicht“ (Abgleich 29.11.: Crumbsage 8:2 stand als „läuft
       // nicht“): bei Sieg oder Führung höchstens „unter Wert“.
       // ZEITFAHREN: dieselben Zustände wie Band und Zeile. Ohne Zeit (vor Messpunkt 1) gibt es noch keine Aussage, ein Platz in der
@@ -1166,7 +1184,10 @@ export default function ArenaHudErlebnis({
       // MAUERSTURM: wer noch nicht an der Mauer war und nichts getroffen hat, wartet -- über ihn gibt es noch keine Aussage.
       const mw = (x as SpielerModell & { _s: HudMotorStand["spieler"][number] })._s.live?.mauer;
       if (mw && !stand.done && !mw.geklettert && mw.treffer === 0) x.zustand = "wartet";
-      if ((x as SpielerModell & { _s: { verletzt?: boolean } })._s.verletzt) x.zustand = "angeschlagen";
+      const roh = (x as SpielerModell & { _s: HudMotorStand["spieler"][number] })._s;
+      if (roh.verletzt) x.zustand = "angeschlagen";
+      // „Etwas getan“ = eigener Zuwachs über dem festen Sockel. Nicht im TDM: dort bekommt jeder schon fürs Stehenbleiben Anteil.
+      x.schild = zustandsSchildSichtbar({ zustand: x.zustand, fortschritt: eigen, hatGetan: roh.art === "summe" && roh.wert - (roh.basis ?? 0) > 0 });
     }
     const seiteSumme = [0, 1].map((t) => spieler.filter((x) => x.seite === t).reduce((a, x) => a + Math.max(0, x.impact), 0) || 1);
     // Zeile unter dem Namen: was der Spieler gerade tut, im Mass der Disziplin.
@@ -1809,8 +1830,8 @@ export default function ArenaHudErlebnis({
           {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
-            {/* solange ein Zustand läuft, weicht das neutrale Wort („wie erwartet“) den Icons */}
-            {k?.zustaende?.length && x.zustand === "norm" ? null : <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>}
+            {/* solange ein Zustand läuft, weicht das neutrale Wort den Icons */}
+            {x.schild && !(k?.zustaende?.length && x.zustand === "norm") ? <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span> : null}
             <ZustandReihe zustaende={k?.zustaende} />
             {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>
@@ -1818,7 +1839,11 @@ export default function ArenaHudErlebnis({
         <span className="im">
           <small>{x.gebucht ? "PP" : "Impact"}</small>
           <b className="t">{de1(x.impact)}</b>
-          <em className={`t ${deltaFarbe}`}>{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+          {x.fertig ? (
+            <em className={`t ${deltaFarbe}`}>{nebelText ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+          ) : (
+            <em className="t" title="Erwartung aus der Eignung, zählt nicht in den Impact">erw. {nebelText ? "≈" : ""}{de1(x.erwartung)}</em>
+          )}
         </span>
         <span className="ib">
           <span className="imb" title={nebelText ? "Balken = Impact jetzt, Feld = grobe Erwartung (Scouting-Nebel)" : "Balken = Impact jetzt, weißer Strich = Erwartung aus der Eignung"}>
@@ -1948,7 +1973,7 @@ export default function ArenaHudErlebnis({
     : null;
 
   const leistungBlatt = (
-    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.zustand !== "norm" ? zustandTexte[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
+    <BlattLeistungLive disc={disc} chassis={stand.chassis} istPod={istPod} podArt={stand.pod?.art ?? null} podTeams={stand.pod?.teams ?? null} podPaarungen={stand.pod?.paarungen ?? null} spieler={spieler.map((x) => ({ ...x, zustandText: x.schild && x.zustand !== "norm" ? zustandTexte[x.zustand] : null }))} fertig={stand.done && spieler.length > 0 && spieler.every((x) => x.gebucht)} done={stand.done} teamName={(t) => team(t)?.name ?? ""} teamKurz={(t) => team(t)?.shortCode ?? (team(t)?.name ?? "").slice(0, 3).toUpperCase()} gameState={gameState} playersById={playersById} teamsById={teamsById} kontext={kontext} playerCount={playerCount} gebuchtZeigen={wiedergabe !== "heute"} ownTeamId={ownTeamId} kampfRollen={kampfAn ? new Map(kampfStand!.spieler.map((k) => [`${k.seite === 1 ? 1 : 0}|${k.n}`, k.rolle] as const)) : null} />
   );
 
   const spielendeOffen = stand.done && !tafelnAus;
@@ -2155,7 +2180,7 @@ export default function ArenaHudErlebnis({
             <b>
               {einb.n} · {team(einb.seite)?.shortCode}
             </b>
-            {erwartungsSatz(einblender.impact, einb.erwartung)}
+            {einb.fertig ? erwartungsSatz(einblender.impact, einb.erwartung) : `Impact ${de1(einblender.impact)} · auf Kurs ${vorzeichen1(einblender.delta)} zur Erwartung`}
           </span>
         </div>
       ) : null}
@@ -2223,7 +2248,7 @@ export default function ArenaHudErlebnis({
                       setSortierung({ spalte: "imp", richtung: -1 });
                       setBlatt("leistung");
                     }}
-                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} (${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)}) · Rang ${i + 1} im Team`}
+                    title={`${x.n}${x.klasse ? ` · ${x.klasse}` : ""} · ${x.gebucht ? "PP" : "Impact"} ${de1(x.impact)} (${x.fertig ? `${x.nebel && !x.nebel.exakt ? "≈" : ""}${vorzeichen1(x.delta)}` : `erwartet ${de1(x.erwartung)}`}) · Rang ${i + 1} im Team`}
                   >
                     <span className="pw">
                       <Por src={x.portrait} name={x.n} />
@@ -2232,7 +2257,11 @@ export default function ArenaHudErlebnis({
                     <b className="nm">{kurzName(x.n, g.spieler.map((y) => y.n))}</b>
                     <span className="zz">
                       <strong className="t">{de1(x.impact)}</strong>
-                      <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+                      {x.fertig ? (
+                        <em className={`t ${abw}`}>{x.nebel && !x.nebel.exakt ? "≈" : ""}{vorzeichen1(x.delta)}</em>
+                      ) : (
+                        <em className="t null">erw. {x.nebel && !x.nebel.exakt ? "≈" : ""}{de1(x.erwartung)}</em>
+                      )}
                     </span>
                   </a>
                 );
