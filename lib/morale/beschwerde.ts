@@ -4,6 +4,7 @@
  *
  * Alles ausser dem stillen Zaehler des heimlichen Abschieds und dem Wunsch selbst wird aus Buch und Kader abgeleitet. Rein, ohne Zufall.
  */
+import { AUFSTAND_NR } from "@/lib/morale/liste-aufstand";
 import type { GameState, WechselwunschEintrag } from "@/lib/data/olyDataTypes";
 import { bucheMoral, zusageFenster } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, aktuellerSpieltag, ereignisEintraege, mitEreignisBuch } from "@/lib/ereignisse/buch";
@@ -129,6 +130,16 @@ export function geplatzteGespraeche(gameState: GameState): Geplatzt[] {
   });
 }
 
+/** LISTE_AUFSTAND: ein ausgesessener Brief S93 ist fuer die Zeitung ein starker Grund (kein geplatztes Gespraech: kein Wechselwunsch daraus). */
+function ausgesesseneAufstaende(gameState: GameState): Geplatzt[] {
+  const saison = aktuelleSaisonId(gameState);
+  return ereignisEintraege(gameState).flatMap((e) =>
+    e.katalogNr === AUFSTAND_NR && e.seasonId === saison && e.spielerId && e.antwort?.optionId === "aussitzen"
+      ? [{ eintragId: e.id, teamId: e.teamId, playerId: e.spielerId, seasonId: saison, spieltag: e.spieltag, stark: true, wortbruch: false, erledigt: false }]
+      : [],
+  );
+}
+
 /**
  * Wie laut er sein muss (hoeherer Wert aus Rampenlicht und Aggressivitaet), damit er nach einem geplatzten Gespraech redet:
  * je schwerer der Grund, desto weniger. Stille (ruhig oder treu) reden nie.
@@ -138,7 +149,7 @@ export const PRESSE_LAUT = { wortbruch: 50, stark: 55, mittel: 70 } as const;
 /** PRESSE (Zeitung: `lib/season/menschen/presse.ts`): wer nach einem geplatzten Gespraech mit dem Boten redet. */
 export function presseAnstoesse(gameState: GameState): Geplatzt[] {
   if (!gespraechZweiAktiv(gameState)) return [];
-  return geplatzteGespraeche(gameState).filter((g) => {
+  return [...geplatzteGespraeche(gameState), ...ausgesesseneAufstaende(gameState)].filter((g) => {
     const player = gameState.players.find((p) => p.id === g.playerId);
     if (!player) return false;
     const c = charakterVon(player);

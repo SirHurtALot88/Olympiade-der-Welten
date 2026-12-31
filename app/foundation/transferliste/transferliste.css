@@ -197,3 +197,57 @@
 .tl-reaktion .tl-unruhe {
   color: var(--bc-acht);
 }
+
+/* AUFSTAND (31.12.): Warnung vor einem Wortfuehrer und seine Freunde. */
+.tl-aufstand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.7em 0.9em;
+  border: 1px solid var(--bc-linie-2);
+  border-left-width: 4px;
+  border-radius: 8px;
+}
+.tl-aufstand.is-rebell {
+  border-color: rgba(255, 96, 88, 0.75);
+  background: rgba(255, 96, 88, 0.12);
+}
+.tl-aufstand b {
+  font-size: 1.15em;
+}
+.tl-aufstand.is-rebell b {
+  color: #ff9089;
+}
+.tl-freunde ul {
+  display: flex;
+  gap: 1.2em;
+  margin: 0.45em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tl-freunde li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.5em;
+}
+.tl-freunde img,
+.tl-freunde i {
+  width: 4em;
+  height: 4em;
+  border-radius: 50%;
+  border: 2px solid var(--bc-gold);
+  object-fit: cover;
+  object-position: top;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.tl-freunde li span {
+  color: var(--bc-leise);
+}
+.tl-knopf.is-haupt.is-trotzdem {
+  background: #c5332d;
+  border-color: #c5332d;
+  color: #fff;
+}

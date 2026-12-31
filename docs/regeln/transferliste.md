@@ -59,6 +59,17 @@ Chris 22.12.: „warum limit 3? man kann doch theoreitsch alle auf die liste set
 - **Unruhe:** steht mehr als ein Viertel des Kaders drauf, verlieren die übrigen etwas Moral (−8 je Anteil darüber, ganzer Kader rund −6; weich, keine Grenze).
 - Kern: `lib/morale/listen-stimmung.ts` (Moral-Zeilen), `lib/market/listen-reaktion.ts` (Reaktion, Vorschau, `bucheListenStimmung`); gespeichert in `seasonState.listenStimmungen`.
 
+## Aufstand gegen die Liste (Chris, 31.12.: „ja find ich mega!“; Menschen-Teil `liste-aufstand`)
+
+Gilt für alle Klubs, in neuen Spielen sofort, in laufenden ab dem Saisonwechsel (`OLY_MENSCHEN_AUS=liste-aufstand` beim Stempeln).
+
+- **Wer sich wehrt** (`lib/morale/liste-aufstand.ts`): nur Gekränkte. *Rebell*: Einfluss (Kapitän, Liebling, Leistungsträger oder mindestens 2 Freunde im Kader), nicht ruhig, Rampenlicht oder Aggressivität ab 55. *Bittet um ein Gespräch*: ausdrücklich treu, oder ruhig mit Einfluss. Alle anderen nehmen es hin.
+- **Warnung im Fenster** vor dem Klick: „Vorsicht, Wortführer“, bis zu 3 Freunde (Freund ab 30, Bund), Knopf „Trotzdem auf die Liste“.
+- **Brief S93** (Katalog `katalog-aufstand.ts`), höchstens einer je Klub und Halbserie, je Spieler einer je Saison: herunternehmen (auch mit Einsatz-Versprechen), offen erklären, Kapitän schlichten lassen, aussitzen (Standard). Die Antworten sagen in Worten, was sie auslösen (wie S91 eine Ausnahme von „vor der Wahl nur Tat“, so in der freigegebenen Skizze).
+- **Aussitzen:** Freunde verlieren Stimmung, er ist bis Saisonende bei neuen Klubs wählerischer (Ansehen um 0,15 kleiner, nie ein pauschales Nein, Verkaufen bleibt immer möglich), und die Zeitung darf ihn drucken (Pressegrund `liste`, nur solange er gelistet ist).
+- **KI gleich:** ein worttreuer Sportchef nimmt Kapitän oder Leistungsträger herunter, sonst schlichtet der Kapitän oder er erklärt; ohne Wort sitzt er aus. Er setzt auch keinen Rebellen neu als bloß „überzählig“ auf die Liste. Delegierte Menschen erklären nur, sie nehmen niemanden herunter.
+- Alle Zahlen sind ungemessen.
+
 ## Schalter, Stempel, Mehrspieler
 
 - Stempel `seasonState.transferlisteRegel` (`lib/resolve/transferliste-regel.ts`), Rückweg `OLY_TRANSFERLISTE=alt`. **Wirksam nur, wenn der Oberschalter `verhandlungNeuFuer` UND dieser Stempel „neu“ sind** (Unterstempel-Regel V0). Standard heute: Oberschalter `alt`, also nirgends sichtbar; Notbremse `OLY_VERHANDLUNG=alt-sofort`. Zum Ansehen auf dem Server `OLY_VERHANDLUNG=neu`.

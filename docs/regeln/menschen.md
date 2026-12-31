@@ -392,3 +392,7 @@ Der Wert, den ein KI-Klub einem Spieler beimisst, rechnete beim Auslaufenlassen 
 ## Teil `karriere-verletzung` (29.12.)
 
 Eine schwere Verletzung kann die Karriere beenden. Regel: `docs/regeln/karriere-ende.md`, Abschnitt „Karriereende durch schwere Verletzung“.
+
+## Aufstand gegen die Transferliste (31.12., Teil `liste-aufstand`)
+
+Wer gekränkt auf der Transferliste steht, kann sich wehren (Brief S93, Freunde, Presse, wählerischer). Regel: `transferliste.md`, „Aufstand gegen die Liste“.

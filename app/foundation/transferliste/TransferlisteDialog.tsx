@@ -4,6 +4,7 @@ import { frischVerlaengertText, istFrischVerlaengertGrund } from "@/lib/market/v
 import { pronomen } from "@/lib/text/pronomen";
 import { useEffect, useRef, useState } from "react";
 
+import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import { BcMoralGesicht } from "@/components/foundation/broadcast/BcMoralGesicht";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { preisText, transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
@@ -70,6 +71,42 @@ function ListenReaktionKasten({ vorschau, name, gender, gelistet }: { vorschau: 
   );
 }
 
+/** AUFSTAND (31.12.): wer sich wehren wird und wer an ihm haengt, VOR dem Klick. */
+function AufstandWarnung({ aufstand, gameState, gender }: { aufstand: NonNullable<ListenVorschau["aufstand"]>; gameState: GameState; gender?: string | null }) {
+  const p = pronomen(gender);
+  const rebell = aufstand.typ === "rebell";
+  return (
+    <>
+      <div className={`tl-aufstand is-${aufstand.typ}`} data-testid="transferliste-aufstand" data-typ={aufstand.typ}>
+        <b>{rebell ? "Vorsicht, Wortführer" : `${p.Er} hängt am Klub`}</b>
+        <span>
+          {rebell
+            ? `${p.Er} hat Gewicht in der Kabine und lässt sich nicht still abschieben. ${p.Er} wird gekränkt sein und kann sich wehren.`
+            : `${p.Er} wird gekränkt sein und um ein Gespräch bitten.`}
+        </span>
+      </div>
+      {aufstand.freunde.length ? (
+        <div className="tl-freunde">
+          <small>An {p.ihm} hängen</small>
+          <ul>
+            {aufstand.freunde.map((f) => {
+              const s = gameState.players.find((x) => x.id === f.id);
+              const bild = getPlayerPortraitBrowserUrl(f.id, s?.portraitUrl ?? null, s?.portraitPath ?? null);
+              return (
+                <li key={f.id}>
+                  {bild ? <img src={bild} alt="" /> : <i aria-hidden>{f.name.slice(0, 1)}</i>}
+                  <b>{f.name}</b>
+                  <span>{f.bund ? "Bund" : "Freund"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /**
  * DAS FENSTER ZUR TRANSFERLISTE (22.12., Chris: auf die Liste mit oder ohne Wunschpreis), von Profil, Kurzprofil und Teamansicht.
  * Anhaltspunkte sind Marktwert und die uebliche Abloese (mit der die KI-Klubs rechnen, wenn kein Preis genannt ist).
@@ -128,6 +165,8 @@ export function TransferlisteDialog({
   const preis = wunschpreisAusEingabe(eingabe);
   const vielZuHoch = typeof preis === "number" && marktwert > 0 && preis > marktwert * 1.5;
   const guenstig = typeof preis === "number" && ueblich != null && preis < ueblich * 0.85;
+
+  const warnt = !stand.gelistet && vorschau?.aufstand?.typ === "rebell";
 
   async function schreibe(aktion: TransferlisteAktion) {
     if (preis === undefined && aktion !== "entfernen") {
@@ -208,6 +247,7 @@ export function TransferlisteDialog({
                 : "Die Klubs rechnen mit deinem Preis."}{" "}
           KI-Klubs bieten in den Transferfenstern.{auslandBietet ? " Auslandsklubs melden sich bis zur Saisonmitte." : ""} Über jedes Angebot entscheidest du selbst.
         </p>
+        {vorschau?.aufstand ? <AufstandWarnung aufstand={vorschau.aufstand} gameState={gameState} gender={spieler.gender} /> : null}
         {vorschau ? <ListenReaktionKasten vorschau={vorschau} gender={spieler.gender} name={spieler.name} gelistet={stand.gelistet} /> : null}
         {fehler ? <p className="tl-fehler">{fehler}</p> : null}
         <footer>
@@ -220,8 +260,8 @@ export function TransferlisteDialog({
           <button type="button" className="tl-knopf" onClick={onClose}>
             Abbrechen
           </button>
-          <button type="submit" className="tl-knopf is-haupt" disabled={laeuft} data-testid="transferliste-speichern">
-            {stand.gelistet ? "Preis speichern" : "Auf die Liste setzen"}
+          <button type="submit" className={`tl-knopf is-haupt${warnt ? " is-trotzdem" : ""}`} disabled={laeuft} data-testid="transferliste-speichern">
+            {stand.gelistet ? "Preis speichern" : warnt ? "Trotzdem auf die Liste" : "Auf die Liste setzen"}
           </button>
         </footer>
       </form>
