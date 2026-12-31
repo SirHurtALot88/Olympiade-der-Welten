@@ -11,6 +11,8 @@ import { invalidatePlayerProfileSessionCache } from "@/lib/foundation/player-pro
 import { invalidateTeamProfileSessionCache } from "@/lib/foundation/team-profile-session-cache";
 import {
   buildAutoPersistContentSignature,
+  merkeAutoPersistSignatur,
+  type AutoPersistSignatur,
   buildFoundationPersistPutBody,
   putFoundationGameState,
 } from "@/lib/foundation/tabs/use-foundation-persist";
@@ -270,7 +272,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   const autoPersistTimerRef = useRef<number | null>(null);
   const loadSaveInFlightRef = useRef(0);
   const autoPersistInFlightRef = useRef(false);
-  const autoPersistContentSignatureRef = useRef<string | null>(null);
+  const autoPersistContentSignatureRef = useRef<AutoPersistSignatur | null>(null);
   const foundationViewTransitionUntilRef = useRef(0);
   const persistRequestVersionRef = useRef(0);
   const persistSnapshotRef = useRef<{ requestVersion: number; snapshot: GameState } | null>(null);
@@ -400,7 +402,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
   async function applySaveConflictReload(reloaded: GameState) {
     autoPersistPausedRef.current = true;
-    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(reloaded);
+    autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(reloaded);
     setGameState(reloaded);
     resetOptimisticDraftsAfterSaveConflictReload();
     await onSaveConflictReloadRef.current(reloaded);
@@ -432,7 +434,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     hasPersistedInitialState.current = offen;
     hasLoadedPersistentState.current = true;
     loadedWithCompactInitialRef.current = options.compactInitial ?? true;
-    autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(geladen);
+    autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(geladen);
     uebernahme.merke(standKennung, nextGameState);
     geladeneNummerRef.current = loadSaveRequestVersion.current;
     setGameState(nextGameState);
@@ -755,7 +757,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       onFetchSlowClear?.();
       const newSaveVersion = payload.save.saveVersion;
       noteKnownSaveVersion(newSaveVersion);
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature({
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur({
         ...nextGameState,
         saveVersion: newSaveVersion,
       });
@@ -1022,7 +1024,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
       hasPersistedInitialState.current = false;
       hasLoadedPersistentState.current = true;
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(nextGameState);
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(nextGameState);
       teilStand.uebernimm(nextGameState);
       uebernahme.merke(kennung, nextGameState);
       setGameState(nextGameState);
@@ -1104,7 +1106,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
     if (!hasPersistedInitialState.current) {
       hasPersistedInitialState.current = true;
-      autoPersistContentSignatureRef.current = buildAutoPersistContentSignature(gameState);
+      autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(gameState);
       if (!teilStand.bekannt) teilStand.uebernimm(gameState);
       return;
     }
@@ -1141,7 +1143,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     }
 
     const nextPersistSignature = buildAutoPersistContentSignature(gameState);
-    if (autoPersistContentSignatureRef.current === nextPersistSignature) {
+    if (autoPersistContentSignatureRef.current?.text() === nextPersistSignature) {
       return;
     }
 
@@ -1150,7 +1152,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       // In einem Raum wird nie der ganze Stand geschrieben (Server: 409). Ohne diese Zeile gilt die gerade gezielt
       // gespeicherte Aenderung beim naechsten Durchlauf als ungespeichert → 409 → „Save-Konflikt“ und Neuladen.
       if (roomContext ?? readFoundationRoomContextFromLocation()) {
-        autoPersistContentSignatureRef.current = nextPersistSignature;
+        autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(gameState);
         teilStand.uebernimmOhneListen(gameState);
         stosseSpeichernAn();
       }
@@ -1200,7 +1202,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
 
       const snapshot = gameStateRef.current;
       const persistSignature = buildAutoPersistContentSignature(snapshot);
-      if (autoPersistContentSignatureRef.current === persistSignature) {
+      if (autoPersistContentSignatureRef.current?.text() === persistSignature) {
         return;
       }
 
@@ -1250,7 +1252,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             return;
           }
 
-          autoPersistContentSignatureRef.current = persistSignature;
+          autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(snapshot);
 
           if (payload.save?.name) {
             setActiveSaveName(payload.save.name);
