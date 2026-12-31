@@ -19,7 +19,7 @@ description: Vor Arbeit an Stufen, kiStufen, Können der KI-Manager lesen
 
 Zahlen: `lib/ai/ki-stufe-werte.ts` (`KI_STUFE_WERTE`), Startwerte. **Charakter und Können sind abseits von Blutzoll getrennt:** die Risikofreude wirkt dort nicht auf diese Werte, gute und schlechte Manager bleiben über einen festen Ausschlag je Sportchef.
 
-**Spielstand:** `seasonState.kiStufen` (`lib/resolve/ki-stufen.ts`). Ohne Feld: Blutzoll, bitgleich zu vorher. Kein Stempel je Saison: die Wahl beim neuen Spiel bzw. der Vorschlag (`naechste`), der zum Saisonwechsel gilt, wenn alle menschlichen Besitzer zugestimmt haben (`POST /api/team-settings/ki-stufe`, Einstellungen → Spielregeln). Menschen-Teams mit abgegebenen Bereichen: mindestens Blutzoll. Rückweg `OLY_KI_STUFEN=aus`.
+**Spielstand:** `seasonState.kiStufen` (`lib/resolve/ki-stufen.ts`). Ohne Feld: Blutzoll, bitgleich zu vorher. Kein Stempel je Saison: die Wahl beim neuen Spiel oder jederzeit in Einstellungen → Spielregeln (`POST /api/team-settings/ki-stufe`). Sie gilt **ab sofort** (Chris 31.12.: nachträglich einschaltbar), bei mehreren Managern erst, wenn alle zugestimmt haben (bis dahin `naechste`). Im laufenden Spiel wirkt nur nicht mehr, was schon geschehen ist (Startdraft, gebuchte Spieltage). Menschen-Teams mit abgegebenen Bereichen: mindestens Blutzoll. Rückweg `OLY_KI_STUFEN=aus`.
 
 **Nicht gebaut:** Höllenschlund, Abzeichen für Titel, Anzeige außerhalb der Einstellungen.
 

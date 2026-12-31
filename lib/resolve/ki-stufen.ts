@@ -4,8 +4,8 @@
  * Eine Stufe ist nur das Können der Klubchefs: bessere oder schlechtere Entscheidungen, nie bessere Werte, mehr Geld oder mehr Wissen.
  * „Blutzoll“ ist die KI von heute und auch der Zustand ohne Feld: jeder Rechenweg bleibt dann Zeichen für Zeichen gleich.
  *
- * Die Stufe steht im Spielstand (`seasonState.kiStufen`), gewählt beim neuen Spiel; ein Wechsel wird vorgemerkt und gilt erst ab dem
- * nächsten Saisonwechsel, wenn alle menschlichen Manager zugestimmt haben. `jeTeam` mischt Stufen in einer Liga (nur Messläufe).
+ * Die Stufe steht im Spielstand (`seasonState.kiStufen`), gewählt beim neuen Spiel oder später in den Einstellungen. Ein Wechsel gilt ab
+ * sofort, sobald alle menschlichen Manager zugestimmt haben (bis dahin steht er als Vorschlag da). Gebuchte Ergebnisse bleiben. `jeTeam` mischt Stufen in einer Liga (nur Messläufe).
  * Rückweg `OLY_KI_STUFEN=aus` (nur Server): alle Klubs rechnen wie Blutzoll, die Wahl bleibt im Spielstand stehen.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -30,7 +30,7 @@ export type KiStufenStempel = {
   stufe: KiStufe;
   /** Abweichende Stufe einzelner Klubs (Messläufe). */
   jeTeam?: Record<string, KiStufe>;
-  /** Vorgemerkter Wechsel zum nächsten Saisonwechsel; gilt erst, wenn `zustimmung` alle menschlichen Manager enthält. */
+  /** Offener Vorschlag: gilt, sobald `zustimmung` alle menschlichen Manager enthält. */
   naechste?: { stufe: KiStufe; zustimmung: string[] } | null;
 };
 
@@ -84,20 +84,20 @@ export function kiStufenMenschen(gameState: GameState): string[] {
 }
 
 /**
- * Ein Manager merkt eine Stufe vor bzw. stimmt ihr zu. Eine andere Wahl ersetzt den Vorschlag (nur seine Stimme zählt dann);
- * wer die heutige Stufe wählt, nimmt den Vorschlag zurück.
+ * Ein Manager wählt eine Stufe bzw. stimmt ihr zu. Haben alle menschlichen Manager zugestimmt, gilt sie sofort. Eine andere Wahl ersetzt
+ * den Vorschlag (nur seine Stimme zählt dann); wer die heutige Stufe wählt, nimmt den Vorschlag zurück.
  */
 export function merkeKiStufeVor(gameState: GameState, ownerId: string, stufe: KiStufe): GameState {
   const stempel: KiStufenStempel = gameState.seasonState.kiStufen ?? { stufe: "blutzoll" };
   const vorher = stempel.naechste;
-  const naechste =
-    stufe === stempel.stufe
-      ? null
-      : { stufe, zustimmung: [...new Set([...(vorher?.stufe === stufe ? vorher.zustimmung : []), ownerId])].sort() };
-  return { ...gameState, seasonState: { ...gameState.seasonState, kiStufen: { ...stempel, naechste } } };
+  const zustimmung = [...new Set([...(vorher?.stufe === stufe ? vorher.zustimmung : []), ownerId])].sort();
+  const alle = kiStufenMenschen(gameState).every((id) => zustimmung.includes(id));
+  const kiStufen: KiStufenStempel =
+    stufe === stempel.stufe ? { ...stempel, naechste: null } : alle ? { stufe } : { ...stempel, naechste: { stufe, zustimmung } };
+  return { ...gameState, seasonState: { ...gameState.seasonState, kiStufen } };
 }
 
-/** Der Stempel der NEUEN Saison: ein Vorschlag, dem alle zugestimmt haben, wird gültig; ein unvollständiger bleibt vorgemerkt. */
+/** Saisonwechsel: ein offener Vorschlag, dem inzwischen alle Manager zugestimmt haben (einer ist ausgeschieden), wird gültig. */
 export function kiStufenNachSaisonwechsel(gameState: GameState): { kiStufen?: KiStufenStempel } {
   const stempel = gameState.seasonState.kiStufen;
   if (!stempel?.naechste) return {};

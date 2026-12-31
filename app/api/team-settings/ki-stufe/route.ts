@@ -11,8 +11,8 @@ import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
 
 /**
- * KI-SCHWIERIGKEIT VORMERKEN (lib/resolve/ki-stufen.ts). Jeder Mitspieler stimmt für sich (nicht nur der Host); der Wechsel gilt erst ab dem
- * nächsten Saisonwechsel und nur, wenn alle menschlichen Manager zugestimmt haben. Gelesen wird frisch vom Server.
+ * KI-SCHWIERIGKEIT WÄHLEN (lib/resolve/ki-stufen.ts). Jeder Mitspieler stimmt für sich (nicht nur der Host); der Wechsel gilt, sobald alle
+ * menschlichen Manager zugestimmt haben. Gelesen wird frisch vom Server.
  */
 type Body = {
   saveId?: string;

@@ -36,13 +36,14 @@ describe("KI-Stufen", () => {
     expect(kiStufeFuer(stempleKiStufenNeuesSpiel(stand(), "fegefeuer"), "a")).toBe("fegefeuer");
   });
 
-  it("der Wechsel gilt erst zum Saisonwechsel und nur mit allen Stimmen", () => {
+  it("der Wechsel gilt sofort, aber erst mit allen Stimmen", () => {
     const eine = merkeKiStufeVor(stand(), "eins", "fegefeuer");
     expect(kiStufeFuer(eine, "ki")).toBe("blutzoll");
     expect(kiStufenNachSaisonwechsel(eine)).toEqual({});
+    expect(merkeKiStufeVor(eine, "eins", "blutzoll").seasonState.kiStufen?.naechste).toBeNull();
     const beide = merkeKiStufeVor(eine, "zwei", "fegefeuer");
-    expect(kiStufenNachSaisonwechsel(beide)).toEqual({ kiStufen: { stufe: "fegefeuer" } });
-    expect(merkeKiStufeVor(beide, "eins", "blutzoll").seasonState.kiStufen?.naechste).toBeNull();
+    expect(kiStufeFuer(beide, "ki")).toBe("fegefeuer");
+    expect(kiStufeFuer(merkeKiStufeVor(merkeKiStufeVor(beide, "eins", "blutzoll"), "zwei", "blutzoll"), "ki")).toBe("blutzoll");
   });
 
   it("Rückweg OLY_KI_STUFEN=aus", () => {

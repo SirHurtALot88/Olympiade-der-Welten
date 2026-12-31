@@ -323,7 +323,16 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
         setMeldung({ text: formatRoomWriteErrorCode(payload.error) ?? "Die Wahl konnte nicht gespeichert werden.", art: "w" });
         return;
       }
-      setMeldung({ text: stufe === kiStufeJetzt ? "Es bleibt bei der heutigen Schwierigkeit." : `${KI_STUFE_LABEL[stufe]} ist vorgemerkt und gilt ab der nächsten Saison, wenn alle zustimmen.`, art: "g" });
+      const offen = payload.kiStufen?.naechste;
+      setMeldung({
+        text:
+          stufe === kiStufeJetzt
+            ? "Es bleibt bei der heutigen Schwierigkeit."
+            : offen
+              ? `${KI_STUFE_LABEL[stufe]} ist vorgeschlagen und gilt, sobald alle zugestimmt haben.`
+              : `${KI_STUFE_LABEL[stufe]} gilt ab sofort.`,
+        art: "g",
+      });
       await loadSave(activeSaveId, foundationSaveMode, { compactInitial: false });
     } catch (e) {
       setMeldung({ text: e instanceof Error ? e.message : "Die Wahl konnte nicht gespeichert werden.", art: "w" });
@@ -359,7 +368,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
           </div>
           <div className="ein-lh" style={{ marginTop: "0.9em" }}>
             <b>KI-Schwierigkeit</b>
-            <span>Wechsel erst zur nächsten Saison, mit Zustimmung aller Manager</span>
+            <span>gilt ab sofort, bei mehreren Managern mit Zustimmung aller</span>
             <i />
           </div>
           <div className="ein-rg sel">
@@ -368,7 +377,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
               <small>{KI_STUFE_TEXT[kiVorschlag?.stufe ?? kiStufeJetzt]}</small>
               {kiVorschlag ? (
                 <small data-testid="regel-ki-stufe-vorschlag">
-                  Ab nächster Saison: <b>{KI_STUFE_LABEL[kiVorschlag.stufe]}</b> ({kiVorschlag.zustimmung.length} von {kiStufenMenschen(gs).length} zugestimmt:{" "}
+                  Vorschlag: <b>{KI_STUFE_LABEL[kiVorschlag.stufe]}</b> ({kiVorschlag.zustimmung.length} von {kiStufenMenschen(gs).length} zugestimmt:{" "}
                   {kiVorschlag.zustimmung.map((id: string) => resolveOwnerDisplayLabel(id) ?? id).join(", ")})
                 </small>
               ) : null}

@@ -163,7 +163,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
                 data-testid="neues-spiel-nebel"
               />
             </div>
-            <div className="sm-sch">
+            <div className="sm-sch sm-untereinander">
               <div>
                 <strong>KI-Schwierigkeit</strong>
                 <small>{KI_STUFE_TEXT[z.kiStufe]} Werte und Geld sind auf allen Stufen gleich.</small>
