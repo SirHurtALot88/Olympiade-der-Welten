@@ -42,3 +42,7 @@ Stichflamme (erste Runde): beim Einbau den roten Strichring am Boden weglassen. 
 - Fehlende Richtungen bei Kader-Figuren: keine.
 - Sichtbare Fehler an Kader-Figuren (Sichtung 30.12.): glockenfresser, valara, ashanti, wingless, italo-delta; dazu Lauf north-east bei gralakar und byrd. Reparatur zusammen rund 12 Gen.
 - Vigilante Wranglers: 7 von 12 ohne eigene Figur (Runenhuhn, Hitomi, Zaltheris, Grimbolt Ironscar, Don Promillo, Lyra, Tenchu). Eine neue Figur rund 40 Gen. (Cherubino 45).
+
+## Eingebaut (31.12., nur Anzeige, Fingerabdruck unverändert)
+
+Glutbecken, Käfig, Ketten (Breaking), Fahne (Battlefield), Torlicht (Hockey und Penaltyschießen), Blumen (Eiskunstlauf, nach sturzfreier Kür). Streifen in `public/sprites/arena/anim/`, Helfer `arenaAnimMalen` in `arena-engine/61-01-kern-boden-kulisse-ton.js`. In der echten App angesehen.

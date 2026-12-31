@@ -197,9 +197,10 @@
   }
 
   // ---- Fahnen: der vorhandene Mast, das rote Tuch in der Besitzerfarbe -------------------------------------------------
-  function bfiMast(farbe){
-    const im=bfiBild("mast"); if(!im)return null;
-    if(bfiSt.mast[farbe])return bfiSt.mast[farbe];
+  function bfiMast(farbe,quelle){
+    const im=quelle||bfiBild("mast"); if(!im)return null;
+    const merk=(quelle?"w|":"")+farbe;
+    if(bfiSt.mast[merk])return bfiSt.mast[merk];
     const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
     const g=c.getContext("2d"); g.drawImage(im,0,0);
     const probe=document.createElement("canvas").getContext("2d"); probe.fillStyle=farbe; probe.fillRect(0,0,1,1);
@@ -211,14 +212,17 @@
       v[i]=Math.min(255,fr*hell); v[i+1]=Math.min(255,fg*hell); v[i+2]=Math.min(255,fb*hell);
     }
     g.putImageData(d,0,0);
-    return (bfiSt.mast[farbe]=c);
+    return (bfiSt.mast[merk]=c);
   }
   function bfiFahne(kr,gx,gy,farbe,mass){
     const c=bfiMast(farbe); if(!c)return;
     const p=bfiP(kr,gx,gy), h=2.1*kr.T*mass, b=h*c.width/c.height;
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],b*0.45,b*0.2,0,0,6.2832); ctx.fill();
-    ctx.drawImage(c,p[0]-b/2,p[1]-h+3,b,h);
+    // Das Tuch weht (31.12.), eingefaerbt wie das Standbild; je Mast versetzt. Solange die Folge laedt: Standbild.
+    const w=arenaAnim("fahnenmast");
+    if(w)arenaAnimMalen(ctx,"fahnenmast",Math.floor(jetztMs()/130+Math.abs(gx*3+gy*5)),p[0],p[1]+3,h/c.height,bfiMast(farbe,w.im));
+    else ctx.drawImage(c,p[0]-b/2,p[1]-h+3,b,h);
     ctx.restore();
   }
 
