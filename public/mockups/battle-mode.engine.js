@@ -115302,7 +115302,24 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const rgDauer=(text)=>Math.round((0.55+text.length/15)*100)/100;
   const rgSaetze=(s)=>rgGross(s).replace(/([.!?] )([a-zäöü])/g,(m,p,c)=>p+c.toUpperCase());
   const rgHash=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
-  const rgFuelle=(s,w)=>s.replace(/\{(\w+)\}/g,(m,k)=>w[k]!==undefined&&w[k]!==null?String(w[k]):m);
+  // Teamnamen in richtiger Zahl (Chris 31.12.: "Hell Raisers treffen"). Von Hand geprueft, nie am "s" geraten. [Mehrzahl, Artikel im Werfall]
+  const RG_TEAMS={
+    "Armageddon Aftermath":[0,""],"Black Panthers":[1,"die"],"Blazing Beasts":[1,"die"],"Cash Creators":[1,"die"],"Catch of the Day":[0,""],
+    "Cold Steel":[0,""],"Crownless Kings":[1,"die"],"Death Peaches":[1,"die"],"Dire Legion":[0,"die"],"Golden Gladiators":[1,"die"],
+    "Hell Raisers":[1,"die"],"Hostile Takeover":[0,""],"Last Ride":[0,""],"Late Bloomers":[1,"die"],"Loaded Dice":[1,"die"],"Lost Kingdom":[0,""],
+    "Mayhem Mavericks":[1,"die"],"Mortal Sin":[0,""],"Natures Wrath":[0,""],"Nunchuck Ninjas":[1,"die"],"Pirate Crew":[0,"die"],
+    "Pitch Invaders":[1,"die"],"Project Suicide":[0,""],"Raging Lunatics":[1,"die"],"Riptide Rivers":[1,"die"],"Royal Court":[0,""],
+    "Side Effects":[1,"die"],"Silver Soldiers":[1,"die"],"Stronghold Crusaders":[1,"die"],"Terrible Teachers":[1,"die"],"The Chantry":[0,""],
+    "The Giants":[1,""],"Undercover Agents":[1,"die"],"Vicious & Delicious":[0,""],"Vigilante Wranglers":[1,"die"],"Vigorous Vikings":[1,"die"],
+    "Well Done":[0,""],"Wicked Wizards":[1,"die"],"Wrecking Legionnaires":[1,"die"],"Zero Heroes":[1,"die"]
+  };
+  // {T} Name, {die_T} Name mit Artikel (wo es natuerlich klingt), {T:gewinnt/gewinnen} das Wort in der Zahl des Teams in T
+  const rgFuelle=(s,w)=>s.replace(/\{(die_)?(\w+)(?::([^/{}]*)\/([^{}]*))?\}/g,(m,art,k,ein,mehr)=>{
+    if(w[k]===undefined||w[k]===null)return m;
+    const t=RG_TEAMS[w[k]];
+    if(ein!==undefined)return t&&t[0]?mehr:ein;
+    return art&&t&&t[1]?t[1]+" "+w[k]:String(w[k]);
+  });
 
   // Eine Fassung ist ein Array von "Sprecher|Stimmung|Text", wahlweise {z:[...], wenn:(w)=>bool}. Fehlt ein Platzhalter, faellt die Fassung weg.
   function rgZeilen(fassung,w){
@@ -115310,7 +115327,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     for(const roh of z){
       const [s,stimmung,vorlage]=roh.split("|");
       const text=rgFuelle(vorlage,w);
-      if(/\{\w+\}/.test(text))return null;
+      if(/\{[^}]*\}/.test(text))return null;
       aus.push({sprecher:RG_SPRECHER[s],stimmung,text:rgSaetze(text),dauer:rgDauer(text)});
     }
     return aus;
@@ -115396,7 +115413,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V||Ein ungleiches Paar: Platz {r0} gegen Platz {r1}.","G||Ungleich ist bloß die Tabelle. Keulen wiegen alle gleich."]},
       {z:["V||Platz {r0} und Platz {r1}, da liegt einiges dazwischen.","G||Dazwischen liegt ab jetzt nur noch Sand."]}],
     lage_mitte:[
-      {wenn:(w)=>w.kletter,z:["V||Platz {r0} gegen {r1}, und {kletter} kann mit einem Sieg einen Platz klettern.","G||Dann soll mal geklettert werden."]},
+      {wenn:(w)=>w.kletter,z:["V||Platz {r0} gegen {r1}, und {die_kletter} {kletter:kann/können} mit einem Sieg einen Platz klettern.","G||Dann soll mal geklettert werden."]},
       {wenn:(w)=>w.kletter,z:["V||Für {kletter} ist heute ein Platz nach oben drin.","G|excited|Das riecht nach Ehrgeiz!"]},
       {z:["V||Platz {r0} gegen Platz {r1}, da sortiert sich die Tabelle.","G||Sortieren? Umhauen!"]},
       {z:["V||Platz {r0} und Platz {r1}, da ist noch einiges offen.","G||Nach unten geht immer am schnellsten."]},
@@ -115406,7 +115423,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V||Es geht um {siegPunkte}.","G||Und um die Ehre, die gibt es gratis dazu."]},
       {z:["V||{siegPunkteGross} liegen im Sand.","G||Bücken muss man sich selbst."]}],
     letztes:[
-      {wenn:(w)=>w.letzterSieger,z:["V||Spieltag {tag} gab es das schon: {ergebnis}.","G|angry|Und {letzterVerlierer} will das geradebiegen!"]},
+      {wenn:(w)=>w.letzterSieger,z:["V||Spieltag {tag} gab es das schon: {ergebnis}.","G|angry|Und {die_letzterVerlierer} {letzterVerlierer:will/wollen} das geradebiegen!"]},
       {wenn:(w)=>w.letzterSieger,z:["V||Man kennt sich. Spieltag {tag}: {ergebnis}.","G||{letzterVerlierer}, das habt ihr hoffentlich nicht vergessen."]},
       {wenn:(w)=>w.letzterSieger,z:["V||Zur Erinnerung an Spieltag {tag}: {ergebnis}.","G|excited|Rache! Ich rieche Rache!"]},
       {wenn:(w)=>!w.letzterSieger,z:["V||Spieltag {tag} trennte man sich unentschieden.","G|angry|Heute bitte mit Sieger!"]},
@@ -115422,18 +115439,18 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|Bei {t} wartet man seit {n} Spieltagen auf einen Sieg.","G||Warten ist was für Bushaltestellen."]},
       {z:["V|calm|{nGross} Spieltage ohne Sieg für {t}.","G||Heute wäre ein guter Tag, damit aufzuhören."]}],
     form_serie:[
-      {z:["V|calm|{t} kommt mit {n} Siegen in Folge.","G||Umso lauter knallt der Sturz."]},
+      {z:["V|calm|{die_t} {t:kommt/kommen} mit {n} Siegen in Folge.","G||Umso lauter knallt der Sturz."]},
       {z:["V|calm|{nGross} Siege hintereinander für {t}.","G||Hochmut kommt vor der Keule."]},
       {z:["V|calm|Breite Brust bei {t}, {n} Siege am Stück.","G|angry|Breite Brust, große Zielscheibe!"]}],
     form_ungeschlagen:[
       {z:["V|calm|{t}: seit {n} Spieltagen ungeschlagen.","G||Irgendwann erwischt es jeden."]},
       {z:["V|calm|Seit {n} Spieltagen hat niemand {t} bezwungen.","G||Freiwillige vor!"]},
-      {z:["V|calm|{t} ist seit {n} Spieltagen ohne Niederlage.","G||Klingt langweilig. Ändert das!"]}],
+      {z:["V|calm|{die_t} {t:ist/sind} seit {n} Spieltagen ohne Niederlage.","G||Klingt langweilig. Ändert das!"]}],
     form_bilanz:[
-      {z:["V|calm|{t} hat zuletzt {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote>=0.6},
+      {z:["V|calm|{die_t} {t:hat/haben} zuletzt {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote>=0.6},
       {z:["V|calm|Starke Ausbeute für {t}: {siege} Siege aus {spiele} Tagesduellen."],wenn:(w)=>w.quote>=0.6},
       {z:["V|calm|{siegeGross} von {spiele} Tagesduellen gingen zuletzt an {t}."],wenn:(w)=>w.quote>=0.6},
-      {z:["V|calm|{t} hat zuletzt nur {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1},
+      {z:["V|calm|{die_t} {t:hat/haben} zuletzt nur {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1},
       {z:["V|calm|Nur ein Sieg aus {spiele} Tagesduellen für {t}."],wenn:(w)=>w.anzahl===1},
       {z:["V|calm|Kein Sieg aus {spiele} Tagesduellen für {t}."],wenn:(w)=>w.anzahl===0},
       {z:["V|calm|Magere Bilanz bei {t}: {siege} Siege aus {spiele}."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1},
@@ -115441,11 +115458,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     fehlt:[
       {z:["V||{a} fehlt bei {T} verletzt."]},
       {z:["V||Verletzt nicht dabei: {a} von {T}.","G||Gute Besserung. Und jetzt weiter."]},
-      {z:["V||{T} muss auf {a} verzichten, verletzt."]}],
+      {z:["V||{die_T} {T:muss/müssen} auf {a} verzichten, verletzt."]}],
     anderswo:[
       {z:["V||{T} ohne {a}: heute in der Disziplin {disziplin} aufgestellt.","G|angry|Die stärkste Waffe nicht in der Arena?!"]},
       {z:["V||Überraschung: {a} steht für {T} heute in der Disziplin {disziplin}.","G||Mutig. Oder leichtsinnig."]},
-      {z:["V||{a} sucht man hier vergebens, {T} schickt die Figur zum {disziplin}.","G||Wer so stark ist, darf wohl wählen."]},
+      {z:["V||{a} sucht man hier vergebens, {die_T} {T:schickt/schicken} die Figur zum {disziplin}.","G||Wer so stark ist, darf wohl wählen."]},
       {z:["V||Die Aufstellung von {T}: {a} geht zum {disziplin}, nicht in die Arena.","G|angry|Wer hat das unterschrieben?"]}],
     sterne:[
       {z:["V||Die Stars: {a0} bei {T0}, {a1} bei {T1}."]},
@@ -115531,9 +115548,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ["V|calm|{a} vorneweg. So viel zu den großen Namen.","G||Ab morgen ist das ein großer Name."],
       ["G||Wer bitte ist auf einmal {a}?","V|deadpan|Die Antwort auf deine Frage."]],
     streit_tabelle:[
-      {wenn:(w)=>w.besser,z:["V|calm|Die Tabelle lügt nicht, {besser} ist vorn.","G|angry|Die Tabelle hat noch nie eine Keule gehalten!"]},
+      {wenn:(w)=>w.besser,z:["V|calm|Die Tabelle lügt nicht, {die_besser} {besser:ist/sind} vorn.","G|angry|Die Tabelle hat noch nie eine Keule gehalten!"]},
       {wenn:(w)=>w.besser,z:["G||Heute fällt der Tabellenbessere, spür ich im Zeh.","V|calm|Dein Zeh gegen {besser}. Mutig."]},
-      {wenn:(w)=>w.besser,z:["V|calm|Nach Tabelle ist {besser} dran.","G||Nach Tabelle! Hier wird nach Sand und Blut entschieden."]}],
+      {wenn:(w)=>w.besser,z:["V|calm|Nach Tabelle {besser:ist/sind} {die_besser} dran.","G||Nach Tabelle! Hier wird nach Sand und Blut entschieden."]}],
     streit_tabelle_g:[
       ["G|excited|Die Tabelle! Zerknüllt und weggeworfen!","V|calm|Sie wird sich erholen."],
       ["G||Was sagt deine Tabelle jetzt?","V|deadpan|Sie möchte nicht gestört werden."],
@@ -115692,8 +115709,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|{zahlGross} der {gesamt} Treffer von {t} gehen auf {a}.","G|excited|Die Figur hat heute Überstunden!"]}],
     solo_plan:[
       {z:["V|calm|Wenn ich {O} wäre: zwei auf {a}, und der Spuk ist vorbei.","G||Wenn du {O} wärst, hätten die schon verloren.","V|deadpan|Danke."]},
-      {z:["G|angry|Warum nimmt sich {O} {a} nicht zur Brust?","V|calm|Weil man dafür erst einmal rankommen muss."]},
-      {z:["V|calm|Alles hängt an {a}. Fällt {a} zweimal schnell, steht {t} ohne Angriff da.","G||Dann sollen die mal anfangen."]},
+      {z:["G|angry|Warum {O:nimmt/nehmen} sich {die_O} {a} nicht zur Brust?","V|calm|Weil man dafür erst einmal rankommen muss."]},
+      {z:["V|calm|Alles hängt an {a}. Fällt {a} zweimal schnell, {t:steht/stehen} {die_t} ohne Angriff da.","G||Dann sollen die mal anfangen."]},
       {z:["G||Ein Netz! Werft doch ein Netz über {a}!","V|calm|Netze sind nicht erlaubt.","G||Kleines Netz?"]}],
     solo_weiter:[
       {z:["G|excited|{a} ist ein Ein-Personen-Heer! {zahlGross} inzwischen!","V|calm|Und der Rest von {t} schaut mit."]},
@@ -115706,11 +115723,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|Gerade läuft alles für {T}: {zahl} zu {gegen} in kurzer Zeit.","G|angry|{O}, ihr steht da wie bestellt und nicht abgeholt!"]},
       {z:["G|excited|Jetzt rollt {T}!","V|calm|{zahlGross} zu {gegen} in wenigen Augenblicken."]},
       {z:["V|calm|Eine starke Phase für {T}, {zahl} zu {gegen}.","G||Phase! Das ist eine Lawine mit Beinen."]},
-      {z:["G|excited|{T} findet jede Lücke!","V|calm|{stand}, und die Richtung ist klar."]},
-      {z:["V|calm|{O} verliert gerade die Ordnung.","G||Die lag da vorn. Ich hab sie fallen sehen."]},
+      {z:["G|excited|{die_T} {T:findet/finden} jede Lücke!","V|calm|{stand}, und die Richtung ist klar."]},
+      {z:["V|calm|{die_O} {O:verliert/verlieren} gerade die Ordnung.","G||Die lag da vorn. Ich hab sie fallen sehen."]},
       {z:["G|angry|Hallo {O}, noch jemand wach?","V|calm|{zahlGross} zu {gegen}, offenbar nicht alle."]}],
     jagd:[
-      {z:["V|calm|Es fällt auf, wie oft es {b} trifft. {zahlGross}mal schon.","G||Da hat jemand eine Zielscheibe auf die Brust gemalt.","V|calm|Und {t} muss da absichern."]},
+      {z:["V|calm|Es fällt auf, wie oft es {b} trifft. {zahlGross}mal schon.","G||Da hat jemand eine Zielscheibe auf die Brust gemalt.","V|calm|Und {die_t} {t:muss/müssen} da absichern."]},
       {z:["G|angry|Immer wieder {b}! Lasst {b} doch mal Luft holen!","V|calm|Die Gegenseite denkt nicht daran."]},
       {z:["G||{b} kennt den Weg vom Tor inzwischen auswendig.","V|calm|{zahlGross} Rückkehren, ja."]},
       {z:["V|calm|{b} ist heute das bevorzugte Ziel.","G||Beliebt sein ist nicht immer schön."]},
@@ -115718,7 +115735,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     breit:[
       {z:["V|calm|Bei {T} treffen {zahl} verschiedene. Da gibt es keinen, den man ausschalten muss.","G||Alle hauen. So mag ich das."]},
       {z:["G|excited|Guckt euch {T} an, das ist ein ganzes Rudel!","V|calm|{zahlGross} verschiedene Schützen. Das ist schwer zu verteidigen."]},
-      {z:["V|calm|{T} verteilt die Arbeit, {zahl} haben schon getroffen.","G||Gewerkschaftlich organisiert!"]},
+      {z:["V|calm|{die_T} {T:verteilt/verteilen} die Arbeit, {zahl} haben schon getroffen.","G||Gewerkschaftlich organisiert!"]},
       {z:["G||Bei {T} darf wohl jeder mal.","V|calm|{zahlGross} bisher, ja."]}],
     eng:[
       {z:["V|calm|{stand}. Niemand setzt sich ab.","G|excited|So will ich das! Zahn um Zahn!"]},
@@ -115730,17 +115747,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|Beide Seiten halten dagegen.","G|excited|Mehr davon!"]}],
     aufholen:[
       {z:["G|excited|Die kommen zurück! Eben noch weit hinten!","V|calm|{stand}. Aus dem Rückstand ist ein Kampf geworden."]},
-      {z:["V|calm|Das Blatt wendet sich. {T} war schon abgehängt.","G||Ich hatte {T} längst beerdigt. Nehm ich zurück."]},
-      {z:["G|excited|{T} lebt!","V|calm|Der Rückstand ist fast weg."]},
-      {z:["V|calm|Zäh, was {T} hier zurückholt.","G||Wie Unkraut. Schönes Unkraut."]}],
+      {z:["V|calm|Das Blatt wendet sich. {die_T} {T:war/waren} schon abgehängt.","G||Ich hatte {T} längst beerdigt. Nehm ich zurück."]},
+      {z:["G|excited|{die_T} {T:lebt/leben}!","V|calm|Der Rückstand ist fast weg."]},
+      {z:["V|calm|Zäh, was {die_T} hier {T:zurückholt/zurückholen}.","G||Wie Unkraut. Schönes Unkraut."]}],
     vorn:[
       {z:["V|calm|Das ist inzwischen ein Polster: {stand}.","G||Polster sind zum Draufschlagen da."]},
       {z:["G|angry|{O}, wacht endlich auf!","V|calm|Noch ist das aufzuholen. Aber die Zeit läuft."]},
-      {z:["V|calm|Der Unterschied liegt im Nachsetzen: {T} lässt keine Pause zu.","G||Und {O} macht Pause."]},
+      {z:["V|calm|Der Unterschied liegt im Nachsetzen: {die_T} {T:lässt/lassen} keine Pause zu.","G||Und {die_O} {O:macht/machen} Pause."]},
       {z:["V|calm|{stand}, das ist ein Vorsprung mit Gewicht.","G||Gewicht kann man abwerfen. Mit Gewalt."]},
-      {z:["G||{O} läuft hinterher.","V|calm|Und zwar nicht zum ersten Mal in den letzten Minuten."]},
-      {z:["V|calm|Geduldig bleiben muss {O} jetzt.","G|angry|Geduld! Zuhauen muss {O}!"]},
-      {z:["G|excited|{T} macht sich breit!","V|calm|{stand}."]}],
+      {z:["G||{die_O} {O:läuft/laufen} hinterher.","V|calm|Und zwar nicht zum ersten Mal in den letzten Minuten."]},
+      {z:["V|calm|Geduldig bleiben {O:muss/müssen} {die_O} jetzt.","G|angry|Geduld! Zuhauen {O:muss/müssen} {die_O}!"]},
+      {z:["G|excited|{die_T} {T:macht/machen} sich breit!","V|calm|{stand}."]}],
     faden_solo:[
       {z:["G|excited|Na, Vex? Ein Einzelner! {a}! Ich bleib dabei!","V|calm|Abgerechnet wird am Schluss."]},
       {z:["G||Siehst du {a}, Vex? Genau so hab ich das gemeint.","V|calm|Der Abend ist noch nicht um."]},
@@ -115759,26 +115776,26 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|Ohne {a} fehlt hier etwas.","G||Etwas? Alles!"]},
       {z:["G||Mit {a} wäre das nicht passiert.","V|calm|Das wissen wir nicht. {a} ist verletzt."]}],
     lawine_warum_breit:[
-      {z:["G|angry|Wie kann das sein?","V|calm|Bei {T} treffen {zahl} verschiedene. {O} findet kein Mittel dagegen."]},
+      {z:["G|angry|Wie kann das sein?","V|calm|Bei {T} treffen {zahl} verschiedene. {die_O} {O:findet/finden} kein Mittel dagegen."]},
       {z:["G||Woran liegt das, Vex?","V|calm|{zahlGross} Leute von {T} treffen, da kann man nicht einen zustellen und fertig."]},
       {z:["V|calm|Der Grund ist die Breite bei {T}, {zahl} Schützen schon.","G|angry|Und bei {O} schläft die Breite!"]}],
     lawine_tabelle:[
       {z:["V|calm|Für die Tabelle heißt das: {siegPunkte} an {T}, nichts für {O}.","G|angry|Da liest heute jemand die Tabelle lieber gar nicht."]},
       {z:["V|calm|Platz {rv} gegen Platz {ro}, und heute liegen Welten dazwischen.","G||Und zwar dicke Welten."]},
-      {z:["V|calm|{siegPunkteGross} wandern wohl zu {T}.","G||{O} darf zum Trost die Sandkörner zählen."]}],
+      {z:["V|calm|{siegPunkteGross} wandern wohl zu {T}.","G||{die_O} {O:darf/dürfen} zum Trost die Sandkörner zählen."]}],
     lawine_humor:[
-      {z:["G||Ich hole mir was zu trinken. Ruft mich, wenn {O} trifft.","V|deadpan|Du wirst verdursten."]},
+      {z:["G||Ich hole mir was zu trinken. Ruft mich, wenn {die_O} {O:trifft/treffen}.","V|deadpan|Du wirst verdursten."]},
       {z:["V|deadpan|Die gute Nachricht für {O}: Viel schlimmer kann es nicht mehr werden.","G||Schlimmer geht immer."]},
       {z:["G|angry|Meine Großmutter verteidigt besser, und die ist ein Stein!","V|calm|Ich habe sie gesehen. Ein guter Stein."]},
       {z:["V|calm|Ich höre auf zu zählen, Gorrak.","G||Gut. Mir gehen sowieso die Finger aus."]},
       {z:["G||Sagt mal, {O}, soll ich euch eine Karte zur anderen Seite zeichnen?","V|deadpan|Zeichne langsam."]},
-      {z:["V|calm|So ein Abend bleibt in der Kabine hängen. {O} braucht danach ein langes Gespräch.","G||Und ein kurzes Bier."]},
+      {z:["V|calm|So ein Abend bleibt in der Kabine hängen. {die_O} {O:braucht/brauchen} danach ein langes Gespräch.","G||Und ein kurzes Bier."]},
       {z:["G|angry|Stellt wenigstens eine Kiste in den Weg!","V|calm|Die Kiste hätte heute die beste Quote bei {O}."]},
       {z:["G||Sagt mal, ist das Tor von {O} eigentlich offen, damit alle rausgehen können?","V|deadpan|Nicht komisch. Ein wenig komisch."]},
-      {z:["G||Darf {O} eigentlich mit dem Publikum die Plätze tauschen?","V|deadpan|Freiwillige?","G||Hinten hebt eine Oma die Hand."]},
+      {z:["G||{O:Darf/Dürfen} {die_O} eigentlich mit dem Publikum die Plätze tauschen?","V|deadpan|Freiwillige?","G||Hinten hebt eine Oma die Hand."]},
       {z:["V|calm|Der Sanitäter von {O} hat Dienst für drei.","G||Und bezahlt wird nur für einen, typisch."]},
       {z:["G||Bei {O} läuft das Tor heiß vom vielen Durchgehen.","V|calm|Es ist ein gutes Tor."]},
-      {z:["G||Ich nehme Wetten an, ob {O} heute noch lächelt.","V|deadpan|Ich setze nichts."]},
+      {z:["G||Ich nehme Wetten an, ob {die_O} heute noch {O:lächelt/lächeln}.","V|deadpan|Ich setze nichts."]},
       {z:["V|calm|Die Zuschauer bei {O} studieren jetzt den Boden.","G||Schöner Boden. Sehr viel los da unten."]},
       {z:["G||Das ist kein Kampf, das ist eine Führung durch den Sand.","V|calm|Mit {O} als Besuchergruppe."]},
       {z:["V|calm|Trainingspläne werden heute Nacht neu geschrieben.","G||Seite eins: nicht umfallen."]},
@@ -115788,7 +115805,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["V|calm|Jetzt zählt für {O} die Haltung.","G||Und eine Keule. Haltung mit Keule."]},
       {z:["G||Los, {O}, wenigstens mit Würde!","V|calm|Jeder Treffer wäre etwas wert."]}],
     ehre:[
-      ["G|excited|Da! Ein Treffer für {T}! Sie leben!","V|calm|{a} hat {b} erwischt. Das wird heute gefeiert."],
+      ["G|excited|Da! Ein Treffer für {T}! Da lebt noch was!","V|calm|{a} hat {b} erwischt. Das wird heute gefeiert."],
       ["V||{a} schlägt zurück für {T}.","G|excited|Ein Funke!"],
       ["G|excited|{a}! Endlich beißt jemand zurück!","V|calm|Gegen {b}. Das tut dem Team gut."]],
     // ---------- Liga und Team ----------
@@ -115830,12 +115847,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       {z:["G||Neues Gesicht bei {t}!","V|calm|{a}, erster Auftritt."]}],
     f_disziplin_sieglos:[
       {z:["V|calm|Für {t} gab es diese Saison noch keinen Sieg im Deathmatch.","G|angry|Dann wird's Zeit!"]},
-      {z:["V|calm|{t} wartet im Deathmatch noch auf den ersten Saisonsieg.","G||Wartezimmer zu, Keulen raus."]},
-      {z:["G||Wann hat {t} zuletzt im Deathmatch gewonnen?","V|calm|Diese Saison noch gar nicht."]}],
+      {z:["V|calm|{die_t} {t:wartet/warten} im Deathmatch noch auf den ersten Saisonsieg.","G||Wartezimmer zu, Keulen raus."]},
+      {z:["G||Wann {t:hat/haben} {die_t} zuletzt im Deathmatch gewonnen?","V|calm|Diese Saison noch gar nicht."]}],
     f_disziplin_stark:[
       {z:["V|calm|Jedes Deathmatch dieser Saison ging an {t}.","G||Die können das einfach."]},
-      {z:["V|calm|{t} ist im Deathmatch diese Saison makellos.","G||Makel kann man machen."]},
-      {z:["G||Hat {t} hier eigentlich schon mal verloren?","V|calm|Im Deathmatch diese Saison nicht."]}],
+      {z:["V|calm|{die_t} {t:ist/sind} im Deathmatch diese Saison makellos.","G||Makel kann man machen."]},
+      {z:["G||{t:Hat/Haben} {die_t} hier eigentlich schon mal verloren?","V|calm|Im Deathmatch diese Saison nicht."]}],
     // ================= KOBOLD =================
     k_anteil:[
       ["K||Aufgemerkt! {zahlGross} Ausschaltungen für {t} stammen schon von {a}. Also: Wer {a} stellt, stellt {t}.","G||Der kleine Schnüffler hat ja Augen!"],
@@ -115850,8 +115867,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ["K||Kombiniere: {zahl} Treffer gegen {a}. Also hinten einreihen, {a}, und nicht vorn.","V|calm|Ein Rat vom Fachmann."]],
     k_breit:[
       ["K||Nachgezählt! Bei {t} haben {zahl} verschiedene getroffen. Einen Einzelnen zuzustellen, bringt also nichts.","G||Dann stellt halt alle zu!"],
-      ["K||Interessant! {gesamtGross} Ausschaltungen, verteilt auf {zahl} Köpfe. Das ist kein Lauf, das ist ein System.","V|calm|Und {O} hat noch keins dagegen."],
-      ["K||Mal ehrlich: {zahl} Schützen bei {t}. Heißt, {O} muss die Gruppe trennen.","G||Mit dem Besen!"]],
+      ["K||Interessant! {gesamtGross} Ausschaltungen, verteilt auf {zahl} Köpfe. Das ist kein Lauf, das ist ein System.","V|calm|Und {die_O} {O:hat/haben} noch keins dagegen."],
+      ["K||Mal ehrlich: {zahl} Schützen bei {t}. Heißt, {die_O} {O:muss/müssen} die Gruppe trennen.","G||Mit dem Besen!"]],
     k_heil:[
       ["K||Bemerkt? {a} hat schon {zahl}mal jemanden zusammengeflickt. Also zuerst die Heilung stellen, dann fallen die anderen.","G||Hinterhältig. Gefällt mir."],
       ["K||Seht genau hin: {zahl} Heilungen von {a}. Ohne die stünde die Gruppe nicht mehr.","V|calm|Die stille Arbeit."],
@@ -115861,7 +115878,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ["K||Ich habe die Uhr gestellt: rund {sekunden} Sekunden zwischen zwei Verlusten bei {t}.","V|calm|Das ist zu schnell."],
       ["K||Messung! Alle {sekunden} Sekunden ein Loch bei {t}.","G||Schweizer Käse."]],
     k_bilanz:[
-      ["K||Verglichen! {a}: {zahl} Ausschaltungen, selbst {tode} am Boden. An dieser Figur kommt {O} bisher nicht vorbei.","G||Dann geht halt hintenrum!"],
+      ["K||Verglichen! {a}: {zahl} Ausschaltungen, selbst {tode} am Boden. An dieser Figur {O:kommt/kommen} {die_O} bisher nicht vorbei.","G||Dann geht halt hintenrum!"],
       ["K||Seltener Vogel: {a} hat {zahl} Treffer und lag {tode}.","V|calm|Eine sehr saubere Bilanz."],
       ["K||Notiz: {a} teilt aus, {zahl}mal, und steckt kaum ein.","G||Geizhals beim Einstecken."]],
     k_paar:[
@@ -115886,12 +115903,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ende_tabelle:[
       {wenn:(w)=>w.ueberraschung,z:["V|calm|{siegPunkteGross} für {T}: Platz {rs} schlägt Platz {rv}.","G|excited|Das hat keiner kommen sehen!"]},
       {wenn:(w)=>w.ueberraschung,z:["V|calm|Eine Überraschung, Platz {rs} gegen Platz {rv} geht an {T}.","G|excited|Ich liebe Unordnung!"]},
-      {wenn:(w)=>w.ueberraschung,z:["V|calm|{T} holt {siegPunkte} als Außenseiter.","G||Außenseiter beißen am liebsten."]},
-      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|Damit gehen {siegPunkte} an {T}, und {O} wartet auf den nächsten Spieltag.","G||Und kommt hoffentlich wacher wieder."]},
+      {wenn:(w)=>w.ueberraschung,z:["V|calm|{die_T} {T:holt/holen} {siegPunkte} als Außenseiter.","G||Außenseiter beißen am liebsten."]},
+      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|Damit gehen {siegPunkte} an {T}, und {die_O} {O:wartet/warten} auf den nächsten Spieltag.","G||Und kommt hoffentlich wacher wieder."]},
       {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|{siegPunkteGross} für {T}.","G||{O}, Kopf hoch. Oder wenigstens Kopf dran."]},
-      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|{T} nimmt {siegPunkte} mit nach Hause.","G||Nicht fallen lassen unterwegs."]},
+      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|{die_T} {T:nimmt/nehmen} {siegPunkte} mit nach Hause.","G||Nicht fallen lassen unterwegs."]},
       {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|{siegPunkteGross} gehen an {T}."]},
-      {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|{T} verbucht {siegPunkte}."]},
+      {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|{die_T} {T:verbucht/verbuchen} {siegPunkte}."]},
       {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|Aufs Konto von {T}: {siegPunkte}."]}],
     ende_fehlt:[
       ["G||Und {f} schaut hoffentlich zu. Nächstes Mal mit dabei."],

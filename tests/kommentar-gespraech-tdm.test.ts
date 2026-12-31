@@ -6,11 +6,17 @@ const block = (datei: string, a: string, b: string) => {
   return q.slice(q.indexOf(a), q.indexOf(b));
 };
 type Zeile = { t: number; dauer: number; text: string; sprecher: string };
-const { tgPlane } = new Function(
+type Fassung = string[] | { z: string[]; wenn?: unknown };
+const { tgPlane, TG_BANK, RG_TEAMS, rgZeilen } = new Function(
   block("70-06-gespraech-regie.js", "// RG-REIN-ANFANG", "// RG-REIN-ENDE") +
     block("70-07-gespraech-tdm.js", "// TG-REIN-ANFANG", "// TG-REIN-ENDE") +
-    "return {tgPlane};",
-)() as { tgPlane: (e: unknown) => { zeilen: Zeile[] } };
+    "return {tgPlane,TG_BANK,RG_TEAMS,rgZeilen};",
+)() as {
+  tgPlane: (e: unknown) => { zeilen: Zeile[] };
+  TG_BANK: Record<string, Fassung[]>;
+  RG_TEAMS: Record<string, [number, string]>;
+  rgZeilen: (f: Fassung, w: Record<string, unknown>) => Array<{ text: string }> | null;
+};
 
 const namen = ["Ada", "Bo", "Cem", "Dia", "Eli", "Fay"];
 const figuren = namen.flatMap((n) => [{ n: `${n} Rot`, seite: 0 }, { n: `${n} Blau`, seite: 1 }]);
@@ -37,5 +43,35 @@ describe("Kommentar-Gespraech TDM", () => {
   });
   it("nennt den Sieger erst, wenn das Spiel vorbei ist", () => {
     expect(zeilen.filter((z) => /^(ende_|tschuess)/.test((z as unknown as { art: string }).art)).every((z) => z.t >= 240)).toBe(true);
+  });
+});
+
+describe("Teamnamen in richtiger Zahl", () => {
+  const teamListe = JSON.parse(readFileSync("data/source/teams.json", "utf8")) as unknown;
+  const TEAM_FELD = /\{(die_)?(T|t|O|T0|T1|besser|kletter|letzterVerlierer)[}:]/;
+  const bausteine = Object.entries(TG_BANK).flatMap(([key, liste]) =>
+    liste.map((f, i) => ({ id: `${key}#${i}`, zeilen: Array.isArray(f) ? f : f.z })).filter((b) => b.zeilen.some((z) => TEAM_FELD.test(z))),
+  );
+  const werte = (team: string) => {
+    const w: Record<string, unknown> = {};
+    for (const b of bausteine) for (const z of b.zeilen) for (const m of z.matchAll(/\{(?:die_)?(\w+)/g)) w[m[1]!] = "drei";
+    return { ...w, T: team, t: team, O: team, T0: team, T1: team, besser: team, kletter: team, letzterVerlierer: team, a: "Ada", a0: "Ada", a1: "Bo" };
+  };
+  const ausgabe = (team: string) => bausteine.map((b) => `${b.id}: ${rgZeilen(b.zeilen, werte(team))!.map((z) => z.text).join(" / ")}`);
+
+  it("kennt jedes der Teams", () => {
+    const namen = JSON.stringify(teamListe);
+    expect(Object.keys(RG_TEAMS)).toHaveLength(40);
+    for (const team of Object.keys(RG_TEAMS)) expect(namen).toContain(team);
+  });
+  it("fuellt jeden Baustein mit Einzahl- und Mehrzahl-Team vollstaendig", () => {
+    const ein = ausgabe("Lost Kingdom");
+    const mehr = ausgabe("Hell Raisers");
+    console.log(["--- Einzahl", ...ein, "--- Mehrzahl", ...mehr].join("\n"));
+    expect([...ein, ...mehr].every((z) => !/[{}]/.test(z))).toBe(true);
+    // Verb direkt hinter dem Namen: beim Mehrzahl-Team nie in der Einzahl
+    expect(mehr.filter((z) => /(^|[.!?:/] |die |Die )Hell Raisers (hat|ist|kommt|muss|darf|wartet|nimmt|holt|findet|verliert|lebt|macht|läuft|trifft|braucht|steht|kann|will)\b/.test(z))).toEqual([]);
+    expect(mehr.filter((z) => /\b(hat|ist|muss|darf|steht|nimmt|kommt|Hat|Darf) (die )?Hell Raisers\b/.test(z))).toEqual([]);
+    expect(ein.filter((z) => /(^|[.!?:/] |die |Die )Lost Kingdom (haben|sind|kommen|müssen|dürfen|warten|nehmen|holen|finden)\b/.test(z))).toEqual([]);
   });
 });

@@ -80,7 +80,7 @@ async function main() {
         const datei = `spieltag${tag}-${paar.a}-${paar.b}.txt`;
         const text = kopf + "\n" + rows.map((r) => r.s).join("\n") + "\n";
         writeFileSync(path.join(ziel, datei), text);
-        writeFileSync(path.join(ziel, datei.replace(".txt", ".json")), JSON.stringify({ eingabe, zeilen }, null, 1));
+        writeFileSync(path.join(ziel, datei.replace(".txt", ".json")), JSON.stringify({ eingabe, zeilen, ...(process.env.KOMMENTAR_KADER ? { kader: { heim: fx!.heim, gast: fx!.gast, aufstellung: fx!.aufstellung, formatByDisciplineId: fx!.formatByDisciplineId, seedByDisciplineId: { tdm: fx!.seed } } } : {}) }, null, 1));
         const eigen = [paar.a, paar.b].includes("V-W");
         spiele.push({ datei, diff, text, eigen, stand: drehbuch.stand, vorn: rahmen.vorn, sekunden: drehbuch.sekunden });
       }

@@ -11,7 +11,24 @@
   const rgDauer=(text)=>Math.round((0.55+text.length/15)*100)/100;
   const rgSaetze=(s)=>rgGross(s).replace(/([.!?] )([a-zäöü])/g,(m,p,c)=>p+c.toUpperCase());
   const rgHash=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
-  const rgFuelle=(s,w)=>s.replace(/\{(\w+)\}/g,(m,k)=>w[k]!==undefined&&w[k]!==null?String(w[k]):m);
+  // Teamnamen in richtiger Zahl (Chris 31.12.: "Hell Raisers treffen"). Von Hand geprueft, nie am "s" geraten. [Mehrzahl, Artikel im Werfall]
+  const RG_TEAMS={
+    "Armageddon Aftermath":[0,""],"Black Panthers":[1,"die"],"Blazing Beasts":[1,"die"],"Cash Creators":[1,"die"],"Catch of the Day":[0,""],
+    "Cold Steel":[0,""],"Crownless Kings":[1,"die"],"Death Peaches":[1,"die"],"Dire Legion":[0,"die"],"Golden Gladiators":[1,"die"],
+    "Hell Raisers":[1,"die"],"Hostile Takeover":[0,""],"Last Ride":[0,""],"Late Bloomers":[1,"die"],"Loaded Dice":[1,"die"],"Lost Kingdom":[0,""],
+    "Mayhem Mavericks":[1,"die"],"Mortal Sin":[0,""],"Natures Wrath":[0,""],"Nunchuck Ninjas":[1,"die"],"Pirate Crew":[0,"die"],
+    "Pitch Invaders":[1,"die"],"Project Suicide":[0,""],"Raging Lunatics":[1,"die"],"Riptide Rivers":[1,"die"],"Royal Court":[0,""],
+    "Side Effects":[1,"die"],"Silver Soldiers":[1,"die"],"Stronghold Crusaders":[1,"die"],"Terrible Teachers":[1,"die"],"The Chantry":[0,""],
+    "The Giants":[1,""],"Undercover Agents":[1,"die"],"Vicious & Delicious":[0,""],"Vigilante Wranglers":[1,"die"],"Vigorous Vikings":[1,"die"],
+    "Well Done":[0,""],"Wicked Wizards":[1,"die"],"Wrecking Legionnaires":[1,"die"],"Zero Heroes":[1,"die"]
+  };
+  // {T} Name, {die_T} Name mit Artikel (wo es natuerlich klingt), {T:gewinnt/gewinnen} das Wort in der Zahl des Teams in T
+  const rgFuelle=(s,w)=>s.replace(/\{(die_)?(\w+)(?::([^/{}]*)\/([^{}]*))?\}/g,(m,art,k,ein,mehr)=>{
+    if(w[k]===undefined||w[k]===null)return m;
+    const t=RG_TEAMS[w[k]];
+    if(ein!==undefined)return t&&t[0]?mehr:ein;
+    return art&&t&&t[1]?t[1]+" "+w[k]:String(w[k]);
+  });
 
   // Eine Fassung ist ein Array von "Sprecher|Stimmung|Text", wahlweise {z:[...], wenn:(w)=>bool}. Fehlt ein Platzhalter, faellt die Fassung weg.
   function rgZeilen(fassung,w){
@@ -19,7 +36,7 @@
     for(const roh of z){
       const [s,stimmung,vorlage]=roh.split("|");
       const text=rgFuelle(vorlage,w);
-      if(/\{\w+\}/.test(text))return null;
+      if(/\{[^}]*\}/.test(text))return null;
       aus.push({sprecher:RG_SPRECHER[s],stimmung,text:rgSaetze(text),dauer:rgDauer(text)});
     }
     return aus;
