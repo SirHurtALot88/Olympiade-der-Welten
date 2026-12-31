@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { naechsterSchritt, preisSenkung } from "./neueKarten";
+import { naechsterSchritt, preisSenkung, startsatzFuerPreis } from "./neueKarten";
 
 describe("Neue Karten: nächster Schritt", () => {
   it("vor 30 Tagen nur beobachten", () => {
@@ -29,5 +29,15 @@ describe("Neue Karten: nächster Schritt", () => {
     expect(preisSenkung(5.99)).toBe(4.99);
     expect(preisSenkung(4.99)).toBeNull();
     expect(preisSenkung(null)).toBeNull();
+  });
+});
+
+describe("Startsatz nach Preis", () => {
+  it("ab 30 € 5 %, darunter und ohne Preis 7 %", () => {
+    expect(startsatzFuerPreis(6.99)).toBe(7);
+    expect(startsatzFuerPreis(29.99)).toBe(7);
+    expect(startsatzFuerPreis(30)).toBe(5);
+    expect(startsatzFuerPreis(79.99)).toBe(5);
+    expect(startsatzFuerPreis(null)).toBe(7);
   });
 });

@@ -1,7 +1,7 @@
 import { Erklaerung } from "@/components/shell/Erklaerung";
 import { SortierListe, type ListeSpalte, type ListeZeile } from "@/components/sortiment/SortierListe";
 import type { NeueKarte } from "@/lib/ads/neueKarten";
-import { NEU_ANZEIGENSATZ } from "@/lib/ads/neueKarten";
+import { NEU_ANZEIGENSATZ, NEU_ANZEIGENSATZ_TEUER, NEU_TEUER_AB } from "@/lib/ads/neueKarten";
 
 const de2 = (v: number) => v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dm = (d: Date) => `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.`;
@@ -38,7 +38,7 @@ export function NeueKartenKarte({ karten }: { karten: NeueKarte[] }) {
     <section className="bst-card">
       <h3>Neue Karten: nächster Schritt{faellig > 0 ? ` (${faellig} fällig)` : ""}</h3>
       <p className="bst-sub">
-        Jede über LEC eingestellte Karte startet mit {NEU_ANZEIGENSATZ} % in der Kampagne „LEC Satz je Angebot“ und wird 120 Tage begleitet. Ohne Verkauf schlägt LEC nach 30, 60 und 90 Tagen den nächsten Schritt vor.
+        Jede über LEC eingestellte Karte startet mit {NEU_ANZEIGENSATZ} % (ab {NEU_TEUER_AB} € mit {NEU_ANZEIGENSATZ_TEUER} %) in der Kampagne „LEC Satz je Angebot“ und wird 120 Tage begleitet. Ohne Verkauf schlägt LEC nach 30, 60 und 90 Tagen den nächsten Schritt vor.
       </p>
       <SortierListe spalten={SPALTEN} zeilen={zeilen} csvName="neue-karten.csv" leer="Noch keine über LEC eingestellte Karte im Begleitfenster." />
       <Erklaerung>

@@ -9,6 +9,14 @@ import { currentRate, loadRateHistory } from "./rates";
 
 /** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). */
 export const NEU_ANZEIGENSATZ = 7;
+/** Teurere Karten starten tiefer (Chris 31.12.2026: „die höheren oder teureren Karten vielleicht mit 5 %“). Die Preisgrenze ist eine Annahme und hier leicht zu ändern. */
+export const NEU_TEUER_AB = 30;
+export const NEU_ANZEIGENSATZ_TEUER = 5;
+
+/** Startsatz einer neuen Karte nach Angebotspreis: ab `NEU_TEUER_AB` € 5 %, sonst 7 %; ohne Preis 7 %. */
+export function startsatzFuerPreis(preis: number | null | undefined): number {
+  return preis !== null && preis !== undefined && preis >= NEU_TEUER_AB ? NEU_ANZEIGENSATZ_TEUER : NEU_ANZEIGENSATZ;
+}
 /** So lange (Tage seit Einstellen) gilt eine Karte als „neu“ und wird begleitet. */
 export const NEU_FENSTER_TAGE = 120;
 export const CHECK_1_TAGE = 30;
@@ -96,9 +104,9 @@ async function gesendete(prisma: PrismaClient, now: Date, tage = NEU_FENSTER_TAG
   return rows.filter((r) => r.ebayItemId && r.gesendetAt) as { ebayItemId: string; gesendetAt: Date; titel: string; preis: number; menge: number }[];
 }
 
-/** Nummern der neuen Karten (für den Startsatz 7 % im Lauf der Automatik). */
-export async function ladeNeueItemIds(prisma: PrismaClient, now: Date = new Date()): Promise<Set<string>> {
-  return new Set((await gesendete(prisma, now)).map((r) => r.ebayItemId));
+/** Nummern der neuen Karten mit ihrem Startsatz nach Preis (für den Lauf der Automatik). */
+export async function ladeNeueStartsaetze(prisma: PrismaClient, now: Date = new Date()): Promise<Map<string, number>> {
+  return new Map((await gesendete(prisma, now)).map((r) => [r.ebayItemId, startsatzFuerPreis(r.preis)]));
 }
 
 /**
@@ -112,9 +120,10 @@ export async function schreibeNeuStartsaetze(prisma: PrismaClient, now: Date = n
   if (arts.length === 0) return 0;
   const history = await loadRateHistory(prisma);
   const seit = new Map(neue.map((n) => [n.ebayItemId, n.gesendetAt]));
+  const satzJe = new Map(neue.map((n) => [n.ebayItemId, startsatzFuerPreis(n.preis)]));
   const data = arts
     .filter((a) => !(history.get(a.id)?.length))
-    .map((a) => ({ articleId: a.id, rate: NEU_ANZEIGENSATZ, since: seit.get(a.ebayItemId as string) ?? now, reason: `Neue Karte: Startsatz ${NEU_ANZEIGENSATZ} % (Chris 28.12.2026)`, prevRate: null, source: "start", batch: null }));
+    .map((a) => ({ articleId: a.id, rate: satzJe.get(a.ebayItemId as string) ?? NEU_ANZEIGENSATZ, since: seit.get(a.ebayItemId as string) ?? now, reason: `Neue Karte: Startsatz ${satzJe.get(a.ebayItemId as string) ?? NEU_ANZEIGENSATZ} % (Chris 28.12./31.12.2026)`, prevRate: null, source: "start", batch: null }));
   if (data.length === 0) return 0;
   await prisma.adRate.createMany({ data });
   return data.length;
@@ -125,7 +134,7 @@ export async function neueKartenOhneArtikel(prisma: PrismaClient, now: Date = ne
   const neue = await gesendete(prisma, now, 45);
   if (neue.length === 0) return [];
   const da = new Set((await prisma.article.findMany({ where: { ebayItemId: { in: neue.map((n) => n.ebayItemId) } }, select: { ebayItemId: true } })).map((a) => a.ebayItemId));
-  return neue.filter((n) => !da.has(n.ebayItemId)).map((n) => ({ listingId: n.ebayItemId, satz: NEU_ANZEIGENSATZ, name: n.titel }));
+  return neue.filter((n) => !da.has(n.ebayItemId)).map((n) => ({ listingId: n.ebayItemId, satz: startsatzFuerPreis(n.preis), name: n.titel }));
 }
 
 /** Alle begleiteten neuen Karten mit Tagen, Verkäufen seit dem Einstellen und dem nächsten Schritt; älteste zuerst. */
@@ -146,19 +155,20 @@ export async function ladeNeueKarten(prisma: PrismaClient, now: Date = new Date(
     const verkauft = a ? sales.filter((s) => s.articleId === a.id && s.soldAt >= n.gesendetAt).reduce((x, s) => x + s.qty, 0) : 0;
     const tage = Math.max(0, Math.floor((now.getTime() - n.gesendetAt.getTime()) / DAY));
     const preis = a ? (a.ebayPrice ?? a.currentVk ?? n.preis) : n.preis;
-    const satz = a ? currentRate(history.get(a.id)).rate : NEU_ANZEIGENSATZ;
+    const start = startsatzFuerPreis(n.preis);
+    const satz = a ? currentRate(history.get(a.id)).rate : start;
     out.push({
       itemId: n.ebayItemId,
       articleId: a?.id ?? null,
       name: a?.nameRaw ?? n.titel,
       preis,
       stock: a?.stock ?? null,
-      satz: a && history.get(a.id)?.length ? satz : NEU_ANZEIGENSATZ,
+      satz: a && history.get(a.id)?.length ? satz : start,
       gesendetAt: n.gesendetAt,
       tage,
       verkauft,
       ohneArtikel: !a,
-      schritt: naechsterSchritt({ tage, verkauft, satz: a && history.get(a.id)?.length ? satz : NEU_ANZEIGENSATZ, preis }),
+      schritt: naechsterSchritt({ tage, verkauft, satz: a && history.get(a.id)?.length ? satz : start, preis }),
     });
   }
   return out.sort((x, y) => y.tage - x.tage);
