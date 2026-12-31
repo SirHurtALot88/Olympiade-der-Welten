@@ -9,6 +9,13 @@
  *
  * `vorherigeVersion` nennt der Server; ohne sie zählt nur genau ein Schritt (der eigene Schreibvorgang).
  */
+let standSchutzAn = true;
+
+/** Server-Notschalter `OLY_BROWSER_STAND_SCHUTZ=aus` (kommt mit dem Versions-Abgleich): jede neuere Nummer gilt wieder, wie vor dem 31.12. */
+export function setzeStandSchutz(an: boolean): void {
+  standSchutzAn = an;
+}
+
 export function uebernimmServerVersion<T extends number | null | undefined>(
   aktuell: T,
   neu: number | null | undefined,
@@ -17,6 +24,7 @@ export function uebernimmServerVersion<T extends number | null | undefined>(
   if (neu == null) return aktuell;
   const stand = aktuell ?? 0;
   if (neu <= stand) return aktuell;
+  if (!standSchutzAn) return neu;
   const nichtsVerpasst = vorherigeVersion != null ? vorherigeVersion <= stand : neu === stand + 1;
   return nichtsVerpasst ? neu : aktuell;
 }

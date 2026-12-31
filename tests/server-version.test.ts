@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { browserStandFehltTransfer } from "@/lib/draft/liga-draft-veralteter-stand";
-import { uebernimmServerVersion, versionFuerWartendesSpeichern } from "@/lib/foundation/server-version";
+import { setzeStandSchutz, uebernimmServerVersion, versionFuerWartendesSpeichern } from "@/lib/foundation/server-version";
 
 describe("uebernimmServerVersion", () => {
   it("übernimmt den eigenen Schritt", () => {
@@ -16,6 +16,12 @@ describe("uebernimmServerVersion", () => {
   it("bleibt alt, wenn dazwischen jemand anders geschrieben hat", () => {
     expect(uebernimmServerVersion(7, 9)).toBe(7);
     expect(uebernimmServerVersion(7, 9, 8)).toBe(7);
+  });
+
+  it("Notschalter: jede neuere Nummer gilt wieder", () => {
+    setzeStandSchutz(false);
+    expect(uebernimmServerVersion(7, 9, 8)).toBe(9);
+    setzeStandSchutz(true);
   });
 
   it("geht nie zurück", () => {

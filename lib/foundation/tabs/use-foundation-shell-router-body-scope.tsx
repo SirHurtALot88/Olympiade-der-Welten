@@ -2117,6 +2117,7 @@ export function useFoundationShellRouterBodyScope({
     const payload = (await response.json()) as {
       save?: { saveId: string; name?: string; saveVersion?: number };
       saves?: SaveSummary[];
+      vorherigeVersion?: number;
     };
     if (payload.save?.name) {
       setActiveSaveName(payload.save.name);
@@ -2126,7 +2127,7 @@ export function useFoundationShellRouterBodyScope({
     }
     if (payload.save?.saveVersion != null) {
       setGameState((current) => {
-        const saveVersion = uebernimmServerVersion(current.saveVersion, payload.save?.saveVersion);
+        const saveVersion = uebernimmServerVersion(current.saveVersion, payload.save?.saveVersion, payload.vorherigeVersion);
         return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
       });
     }
@@ -11561,6 +11562,11 @@ export function useFoundationShellRouterBodyScope({
         const fehler = (await response.json().catch(() => null)) as { error?: string } | null;
         throw new Error(fehler?.error ?? "Kapitän konnte nicht gespeichert werden.");
       }
+      const gespeichert = (await response.json().catch(() => null)) as { save?: { saveVersion?: number }; vorherigeVersion?: number } | null;
+      setGameState((current) => {
+        const saveVersion = uebernimmServerVersion(current.saveVersion, gespeichert?.save?.saveVersion, gespeichert?.vorherigeVersion);
+        return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
+      });
       updateNewGameFlowStepStatus("appoint_captain", "completed");
       const captain = optimisticGameState.teamCaptains?.find(
         (entry) => entry.seasonId === gameState.season.id && entry.teamId === selectedTeam.teamId,

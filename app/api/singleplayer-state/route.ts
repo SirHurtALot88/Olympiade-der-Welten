@@ -473,7 +473,8 @@ export async function PUT(request: Request) {
   }
 
   // Zweites Netz neben der Versionsnummer (z. B. ein offenes Fenster mit älterem Programmstand): kennt der Browser Server-Fortschritt nicht, speichert er nicht.
-  if (!hinterKiRunde && (browserStandHinterDraft(body.gameState, existing.gameState) || browserStandFehltTransfer(body.gameState, existing.gameState))) {
+  if (!hinterKiRunde && (browserStandHinterDraft(body.gameState, existing.gameState) ||
+    (process.env.OLY_BROWSER_STAND_SCHUTZ?.trim() !== "aus" && browserStandFehltTransfer(body.gameState, existing.gameState)))) {
     return NextResponse.json(
       { error: "save_version_conflict", currentSaveVersion, message: "Der Spielstand auf dem Server ist schon weiter; die Seite lädt neu." },
       { status: 409 },
@@ -603,6 +604,7 @@ async function bearbeitePost(request: Request) {
   // brauchen.
   const activeOwnerId = await resolveAuthoritativeWriteOwnerId();
 
+  let vorherigeVersion: number | undefined;
   let save:
     | ReturnType<typeof persistence.createSave>
     | ReturnType<typeof persistence.cloneSave>
@@ -807,6 +809,7 @@ async function bearbeitePost(request: Request) {
       );
     }
 
+    vorherigeVersion = sourceSave.gameState.saveVersion;
     save = persistence.saveSingleplayerState(body.saveId, withNormalizedLocalTeamSettings(nextGameState));
     notifyRoomGameplayWrite(captainWriteAuth, {
       saveId: body.saveId,
@@ -925,6 +928,7 @@ async function bearbeitePost(request: Request) {
       },
     });
 
+    vorherigeVersion = sourceSave.gameState.saveVersion;
     save = persistence.saveSingleplayerState(body.saveId, nextGameState);
     if (flowStepWriteAuth) {
       notifyRoomGameplayWrite(flowStepWriteAuth, {
@@ -1072,6 +1076,8 @@ async function bearbeitePost(request: Request) {
   }
 
   return NextResponse.json({
+    // Kapitän und Flow-Schritt: die Version vor dem eigenen Schreiben (lib/foundation/server-version.ts).
+    vorherigeVersion,
     save: save
       ? {
           saveId: save.saveId,
