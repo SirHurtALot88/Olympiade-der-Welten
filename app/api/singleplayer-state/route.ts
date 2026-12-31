@@ -326,7 +326,15 @@ function loadSqliteResponse(
     );
   }
 
-  const healedGameState = healSponsorOffersForSave(persistence, save);
+  // Das Nachreichen darf das Laden nie verhindern (31.12.): bei Schreibsperre (Hintergrundlauf) oder Schreibkonflikt wirft es;
+  // dann geht der gespeicherte Stand ungeheilt raus, der nächste Aufruf holt es nach.
+  let healedGameState = save.gameState;
+  try {
+    healedGameState = healSponsorOffersForSave(persistence, save);
+  } catch (fehler) {
+    console.warn("Sponsor-Angebote konnten beim Laden nicht nachgereicht werden.", fehler);
+    healedGameState = persistence.getSaveById(save.saveId)?.gameState ?? save.gameState;
+  }
   // Healing may have bumped this save's updatedAt/saveVersion — refresh the summary list so it
   // doesn't report stale metadata for the entry we just persisted.
   const finalResponseModeSaves =

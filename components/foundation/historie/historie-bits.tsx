@@ -192,6 +192,8 @@ export function HistorieSeite({ className, testId, children }: { className: stri
     messe();
     const beobachter = new ResizeObserver(messe);
     if (el.parentElement) beobachter.observe(el.parentElement);
+    // Waechst der Kopf erst nachtraeglich (Daten kommen spaet), aendert sich nur die Seite als Ganzes: auch dann neu messen.
+    beobachter.observe(document.body);
     window.addEventListener("resize", messe);
     return () => {
       beobachter.disconnect();

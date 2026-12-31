@@ -73,6 +73,7 @@ describe("Seiten nur mit Anmeldung", () => {
   });
 
   it("die Spielseite lädt ohne Sitzung nichts, auch wenn die Umleitung davor umgangen wird", async () => {
+    vi.stubEnv("OLY_SEITE_STAND", "eingebettet");
     const { default: FoundationPage } = await import("@/app/foundation/page");
     await expect(FoundationPage({})).rejects.toThrow("NEXT_REDIRECT");
     expect(laden).not.toHaveBeenCalled();
