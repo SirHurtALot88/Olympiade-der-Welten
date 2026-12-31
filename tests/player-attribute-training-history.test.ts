@@ -80,3 +80,26 @@ describe("player training history", () => {
     expect(rows[0]?.attributeSummary).toContain("charisma 7.9→6.1");
   });
 });
+
+describe("Frühere Saisons bei Buchung je Spieltag", () => {
+  const event = (seasonId: string, wert: number) =>
+    ({
+      eventId: seasonId,
+      seasonId,
+      source: "organic_season_progression",
+      timestamp: seasonId,
+      upgrades: [],
+      progressionSnapshotBefore: { attributes: { power: wert, speed: 50 } },
+      progressionSnapshotAfter: { attributes: { power: wert, speed: 50 } },
+      organicMeta: { netSetpoints: 0 },
+    }) as never;
+
+  it("rechnet netto aus den Saisonständen statt 0 zu zeigen", () => {
+    const rows = buildPlayerTrainingHistoryRows({ progressionEvents: [event("season-1", 62), event("season-2", 65)], baselineAttributes: { power: 60, speed: 50 } });
+    expect(rows.map((r) => [r.seasonId, r.netSetpoints])).toEqual([["season-2", 3], ["season-1", 2]]);
+  });
+
+  it("lässt den Wert offen, wenn der Vergleichsstand fehlt", () => {
+    expect(buildPlayerTrainingHistoryRows({ progressionEvents: [event("season-3", 62)] })[0].netSetpoints).toBeNull();
+  });
+});

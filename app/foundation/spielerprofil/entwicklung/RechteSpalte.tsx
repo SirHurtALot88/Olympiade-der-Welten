@@ -51,7 +51,7 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
           <span><i className="is-t" />Training</span>
           <span><i className="is-l" />Leistung</span>
           {modell.formel ? <span><i className="is-g" />Grund</span> : null}
-          <span><i className="is-ab" />Abbau</span>
+          <span><i className="is-ab" />Abbau (unter null)</span>
           <span><i className="is-st" />Stärke</span>
         </span>
       }
@@ -64,7 +64,7 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
       {!modell.eigen || saeulen.length === 0 ? (
         <div className="ew-leer">{modell.eigen ? "Noch kein gebuchter Spieltag in dieser Saison." : "Den Trainingsverlauf eines fremden Spielers siehst du nicht."}</div>
       ) : (
-        <div className="ew-vg" style={{ gridTemplateColumns: `repeat(${saeulen.length}, minmax(0, 1fr))` }}>
+        <div className={`ew-vg${tief > 0 ? " hat-abbau" : ""}`} style={{ gridTemplateColumns: `repeat(${saeulen.length}, minmax(0, 1fr))` }}>
           {saeulen.map((s) => (
             <Tipp
               key={s.nummer}
@@ -99,6 +99,12 @@ export function VerlaufSaison({ modell, data }: { modell: EntwicklungsModell; da
               <span className="ew-nr">{s.nummer}</span>
             </Tipp>
           ))}
+          {/* Nulllinie (Chris, 31.12.): darüber Zuwachs, darunter hängt der Abbau. */}
+          {tief > 0 ? (
+            <span className="ew-null" style={{ top: `calc(var(--ew-oben) + ${1 - nullLinie / 100} * var(--ew-hoehe))` }} data-testid="entwicklung-verlauf-nulllinie">
+              <b>0</b>
+            </span>
+          ) : null}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <polyline points={linie(true)} className="ew-linie is-prognose" />
             <polyline points={linie(false)} className="ew-linie" />

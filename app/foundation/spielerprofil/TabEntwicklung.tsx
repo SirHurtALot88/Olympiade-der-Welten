@@ -57,8 +57,8 @@ export function TabEntwicklung({
             <AlterTafel modell={modell} ew={ew} data={data} />
             <PotenzialTafel modell={modell} ew={ew} data={data} />
           </div>
-          <div className="ew-zwei">
-            <WasWaereTafel modell={ew} />
+          <div className={`ew-zwei${ew.saisonVorbei ? " is-eins" : ""}`}>
+            {ew.saisonVorbei ? null : <WasWaereTafel modell={ew} />}
             <BringtTafel modell={ew} />
           </div>
         </div>
