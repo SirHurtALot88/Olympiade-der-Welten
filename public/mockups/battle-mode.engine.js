@@ -77551,12 +77551,17 @@ function hypot(...werte) {
     };
     if(tonBtn)tonBtn.addEventListener("click",stummSchalten);
     for(const w of wurzeln){
-      w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">🎚 Mischen</button>'
+      w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">Mischen</button>'
         +'<div class="tonmix-feld" role="group" aria-label="Lautstärke mischen" hidden>'
         +TM_REGLER.map(([k,n])=>'<label><span>'+n+'</span><input type="range" min="0" max="100" data-kanal="'+k+'" aria-label="'+n+'"><output></output></label>').join("")
         +'<button class="btn g tonmix-stumm" type="button"></button></div>';
       const knopf=w.querySelector(".tonmix-knopf"), feld=w.querySelector(".tonmix-feld");
-      const zeigen=an=>{ feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false"); };
+      // Oben in der Spieltags-Leiste laege das Feld sonst unter der Anzeigetafel: die Leiste solange nach vorn holen.
+      const zeigen=an=>{
+        feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false");
+        const leiste=w.closest&&w.closest(".oly-arena-buehne-leiste");
+        if(leiste){ leiste.style.zIndex=an?"90":""; leiste.style.position=an&&getComputedStyle(leiste).position==="static"?"relative":""; }
+      };
       knopf.addEventListener("click",()=>zeigen(feld.hidden));
       w.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!feld.hidden){ e.stopPropagation(); zeigen(false); knopf.focus(); } else if(feld.contains(e.target))e.stopPropagation(); });
       w.querySelector(".tonmix-stumm").addEventListener("click",stummSchalten);
