@@ -58,10 +58,31 @@ export type FormMoralAnzeige = {
  */
 export type MoralPfad = "legacy" | "arena";
 
+/**
+ * Nachschlage-Tabellen für Listen über tausende Spieler: sonst durchsucht jeder Aufruf alle Spieler, Form-, Moral- und Kaderzeilen.
+ * Gilt nur für genau den Stand, aus dem sie gebaut ist; der Aufrufer baut sie je Durchgang neu (keine Zwischenablage über Änderungen hinweg).
+ */
+export type FormMoralIndex = ReturnType<typeof baueFormMoralIndex>;
+
+export function baueFormMoralIndex(gameState: GameState) {
+  // Wie `find`: der erste Treffer zählt.
+  const erste = <T,>(liste: readonly T[], schluessel: (z: T) => string) => {
+    const aus = new Map<string, T>();
+    for (const z of liste) if (!aus.has(schluessel(z))) aus.set(schluessel(z), z);
+    return aus;
+  };
+  return {
+    form: erste(gameState.playerFormState ?? [], (z) => z.playerId),
+    moral: erste(gameState.playerMoraleState ?? [], (z) => z.playerId),
+    spieler: erste(gameState.players, (p) => p.id),
+    kader: erste(gameState.rosters, (r) => r.playerId),
+  };
+}
+
 export function baueFormMoralAnzeige(
   gameState: GameState | null | undefined,
   playerId: string,
-  opts: { pfad?: MoralPfad; regeln?: FormMoralRegeln | null } = {},
+  opts: { pfad?: MoralPfad; regeln?: FormMoralRegeln | null; index?: FormMoralIndex } = {},
 ): FormMoralAnzeige {
   const pfad = opts.pfad ?? "arena";
   const formAktiv = opts.regeln ? opts.regeln.formMoral : isFormMoralEnabled();
@@ -84,11 +105,13 @@ export function baueFormMoralAnzeige(
     letzteEinsaetze: [],
   };
   if (!gameState) return aus;
-  const formZeile = formAktiv ? (gameState.playerFormState ?? []).find((z) => z.playerId === playerId) : undefined;
-  const moralZeile = (gameState.playerMoraleState ?? []).find((z) => z.playerId === playerId);
-  const spieler = gameState.players.find((p) => p.id === playerId);
+  const { index } = opts;
+  const formZeile = !formAktiv ? undefined : index ? index.form.get(playerId) : (gameState.playerFormState ?? []).find((z) => z.playerId === playerId);
+  const moralZeile = index ? index.moral.get(playerId) : (gameState.playerMoraleState ?? []).find((z) => z.playerId === playerId);
+  const spieler = index ? index.spieler.get(playerId) : gameState.players.find((p) => p.id === playerId);
   const mehrGewicht = formMoralStaerkeAktiv(gameState);
-  const teamId = gameState.rosters.find((r) => r.playerId === playerId)?.teamId;
+  const rosterEintrag = index ? index.kader.get(playerId) : gameState.rosters.find((r) => r.playerId === playerId);
+  const teamId = rosterEintrag?.teamId;
   const signal = formMoralSignalMitWiedersehen(
     { form: formZeile?.form, morale: moralZeile?.morale, dosisPct: dosis, staerke: mehrGewicht },
     teamId ? mitSchicksalZugabe(wiedersehenZugaben(gameState, teamId).get(playerId), schicksalFormZugaben(gameState, teamId).get(playerId)) : null,
@@ -103,7 +126,6 @@ export function baueFormMoralAnzeige(
   let moralWert: number | null = moralZeile ? signal.morale : null;
   let moralPct = moralZeile ? signal.moralePct : 0;
   if (pfad === "legacy") {
-    const rosterEintrag = gameState.rosters.find((r) => r.playerId === playerId);
     const legacy = rosterEintrag
       ? buildPlayerMoralePerformanceMap({ gameState, teamId: rosterEintrag.teamId, rosterEntries: [rosterEintrag] })?.[playerId]
       : undefined;

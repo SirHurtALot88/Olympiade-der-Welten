@@ -49,9 +49,17 @@ export function marktwertAnzeigeVon(mw: number, playerId?: string, input?: { exa
 /** Der Wert fuer Sortieren, Filtern und Summen: der untere Rand der Spanne (exakt: der Wert selbst). */
 export const marktwertAnzeigeSortWert = (a: MwAnzeige): number => a.von;
 
+/** Ein Formatierer je Stellenzahl: `toLocaleString` baut ihn bei jedem Aufruf neu (Spielerliste: tausende Aufrufe). Gleicher Text. */
+const FORMATE = new Map<number, Intl.NumberFormat>();
+function format(stellen: number): Intl.NumberFormat {
+  let f = FORMATE.get(stellen);
+  if (!f) FORMATE.set(stellen, (f = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen })));
+  return f;
+}
+
 /** Text fuer die Anzeige: „24,5“ oder „24 bis 31“. */
 export function marktwertAnzeigeText(a: MwAnzeige, stellen = 1): string {
-  const f = (x: number) => x.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: stellen });
+  const f = (x: number) => format(stellen).format(x);
   return a.exakt ? f(a.von) : `${f(a.von)} bis ${f(a.bis)}`;
 }
 

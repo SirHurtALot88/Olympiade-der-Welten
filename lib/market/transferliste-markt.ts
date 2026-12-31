@@ -6,6 +6,7 @@
  * Stufe), ueber 1,00 teurer. Freie Spieler kosten den Marktwert, also 1,00; die Spalte zeigt dort nichts.
  * NUR ANZEIGE: gekauft wird in dieser Scheibe nichts ueber die Liste (Angebote an Teams kommen mit V1/V7a).
  */
+import { mitRechenMerker } from "@/lib/foundation/rechen-merker";
 import { stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
@@ -116,6 +117,11 @@ function baueInfo(gameState: GameState, eintrag: TransferlisteEintrag, player: P
  * Leer, wenn die Regel nicht gilt. Sortiert nach Marktwert absteigend, damit der Feed stabil bleibt.
  */
 export function gelisteteMarktSpieler(gameState: GameState, teamId: string | null | undefined): GelisteterMarktSpieler[] {
+  // Reine Ansicht, synchron und ohne Änderung am Stand: im Rechen-Merker, sonst prüft jede Preisfrage alle Listen aller Klubs neu.
+  return mitRechenMerker(() => rechneGelisteteMarktSpieler(gameState, teamId));
+}
+
+function rechneGelisteteMarktSpieler(gameState: GameState, teamId: string | null | undefined): GelisteterMarktSpieler[] {
   if (!transferlisteAktiv(gameState)) return [];
   const spielerNachId = new Map(gameState.players.map((p) => [p.id, p] as const));
   const zuHaben = zuHabenAktivFuer(gameState);

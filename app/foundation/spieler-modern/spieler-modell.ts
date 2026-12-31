@@ -29,7 +29,7 @@ import { getRowDisciplinePps, type FoundationPlayerScopeRow } from "@/lib/founda
 import { gehaltJeSpieltag, ACHSEN } from "@/lib/foundation/spielerprofil-modell";
 import { resolveMwVkAnzeige, type MwVkAnzeige } from "@/lib/foundation/teams-portrait-sell-value";
 import { MUEDE_AB, sichtbarerWert, type NebelStufe } from "@/lib/foundation/team-seite-modell";
-import { baueFormMoralAnzeige, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
+import { baueFormMoralAnzeige, baueFormMoralIndex, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { marketingAktiv } from "@/lib/marketing/marketing-regel";
 import { marketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
@@ -356,6 +356,8 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
   };
 
   const spannenSpiel = scoutSpannenAktivFuer(gameState);
+  // Einmal je Durchgang nachschlagbar statt je Spieler gesucht (tausende Zeilen).
+  const fmIndex = baueFormMoralIndex(gameState);
   const zeilen = rows.map((row): SpielerZeile => {
     const { player, roster, team } = row;
     const eigen = Boolean(viewerTeamId && roster && roster.teamId === viewerTeamId);
@@ -378,7 +380,7 @@ export function baueSpielerZeilen(rows: readonly FoundationPlayerScopeRow[], bas
     const d = spannen ? spannen.d.map(mitte) : disziplinen.map((disziplin) => zahl(player.disciplineRatings?.[disziplin.id]));
     const at = spannen ? spannen.at.map(mitte) : ATTRIBUT_SPALTEN.map((a) => zahl((player.attributeSheetStats as Record<string, unknown> | undefined)?.[a.key]));
     const staerkeExakt = !spannen && stufe >= 2 ? (potenzialAnzeigeFuer(gameState, player.id)?.staerke ?? null) : null;
-    const fm = baueFormMoralAnzeige(gameState, player.id);
+    const fm = baueFormMoralAnzeige(gameState, player.id, { index: fmIndex });
     const mw = roster ? zahl(getRosterEntryDisplayMarketValue(roster, player)) : zahl(getPlayerDisplayMarketValue(player));
     const mwAnzeige = resolveMwVkAnzeige({ marketValue: mw, vkBrutto: row.sellPreview?.grossSalePrice, vkSichtbar: !frei && !vkWeg });
     const saisonPp = row.playerPps;
