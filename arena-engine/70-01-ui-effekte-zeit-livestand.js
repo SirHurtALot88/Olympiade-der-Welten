@@ -778,6 +778,9 @@
       // <hash-aus>
       if(kr&&disc==="tdm")tdmZpBis(kernTiefe(kr,u.x,u.y));
       // </hash-aus>
+      // <hash-aus>
+      if(disc==="tdm"){ const ge=tdmZpGefroren(u); if(ge){ x=ge.fest.x; y=ge.fest.y; } }
+      // </hash-aus>
       if(kr){ // Raute: erst die Saeulen, die weiter hinten stehen, dann diese Figur an ihrer Bildstelle
         kernRequisitenBis(kr,(vm&&u===vm.z)||(duell&&(u===duell.a||u===duell.z))||(samV&&samV.has(u))?1e12:kernTiefe(kr,u.x,u.y)-(u.down?1e4:0));
         const pp=kernKoerper(kr,x,y); x=pp[0]; y=pp[1];
@@ -818,6 +821,9 @@
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format)&&!pixelFigurBereit(u.n))bfd5Kontur(u,x,y,c);
       if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
+      // <hash-aus> ZAUBER-PROBE (82-13): im Eisblock steht ein festes Bild statt der lebenden Figur.
+      if(!(kr&&disc==="tdm"&&!u.down&&tdmZpStarr(kr,u,x,y)))
+      // </hash-aus>
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       // <hash-aus>
       if(kr&&disc==="tdm"&&!u.down)tdmZpFigur(kr,u,x,y);
@@ -915,6 +921,9 @@
     if(kr&&disc==="tdm")tdmZpBis(1e12);
     // </hash-aus>
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
+    // <hash-aus> ZAUBER-PROBE (82-13)
+    if(kr&&disc==="tdm")tdmZpOben();
+    // </hash-aus>
     if(duell)tdmDuellDunkel(kr,duell);
     // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
     // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.

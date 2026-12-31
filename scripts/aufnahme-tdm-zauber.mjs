@@ -19,7 +19,7 @@ const server = createServer((q, r) => {
   r.setHeader("content-type", MIME[path.extname(f)] || "application/octet-stream"); r.end(readFileSync(f));
 });
 await new Promise((res) => server.listen(0, res));
-const browser = await chromium.launch({ args: ["--disable-gpu", "--no-sandbox"] });
+const browser = await chromium.launch({ ...(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {}), args: ["--disable-gpu", "--no-sandbox"] });
 const protokoll = { konsole: [], zauber: [] };
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

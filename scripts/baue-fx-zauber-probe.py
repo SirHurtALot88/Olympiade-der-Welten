@@ -7,7 +7,7 @@ Beim Flammenstueck wird die flache Unterkante weich ausgeblendet, damit die zusa
 aufgereihte Lagerfeuer wirkt. Die Tabelle der Masse steht in arena-engine/82-13-tdm-zauber-probe.js.
 """
 import json, os
-from PIL import Image
+from PIL import Image, ImageFilter
 
 W = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROH = os.path.join(W, "data", "generated", "pixellab-vfx", "roh")
@@ -27,6 +27,7 @@ def main():
         fr = meta["frames"]; fr = list(fr.values()) if isinstance(fr, dict) else fr
         w, h = a["canvas"]["w"], a["canvas"]["h"]
         s = Image.new("RGBA", (w * len(fr), h), (0, 0, 0, 0))
+        rand = Image.new("RGBA", s.size, (0, 0, 0, 0))
         for i, f in enumerate(fr):
             r = f["frame"]; bild = blatt.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]))
             if ziel == "feuerwand":
@@ -35,8 +36,15 @@ def main():
                     k = max(0.0, (FUSS_BIS - y) / (FUSS_BIS - FUSS_AB))
                     for x in range(bild.width):
                         c = px[x, y]; px[x, y] = (c[0], int(c[1] * (0.35 + 0.65 * k)), int(c[2] * k * k), int(c[3] * k))
+            if ziel == "eisblock":   # heller Rand als eigenes Blatt, damit der Block nicht wie eine der Eissaeulen aussieht
+                deck = bild.getchannel("A").point(lambda v: 255 if v > 0 else 0)
+                ring = Image.composite(Image.new("L", bild.size, 0), deck.filter(ImageFilter.MaxFilter(3)), deck.filter(ImageFilter.MinFilter(3)))
+                kante = Image.new("RGBA", bild.size, (235, 252, 255, 255)); kante.putalpha(ring)
+                rand.paste(kante, (i * w, 0))
             s.paste(bild, (i * w, 0))
         s.save(os.path.join(ZIEL, ziel + ".png"))
+        if ziel == "eisblock":
+            rand.save(os.path.join(ZIEL, "eisrand.png"))
         print(ziel, len(fr), w, h, a["anchor"], a["fps"])
         quellen[ziel + ".png"] = {"quelle": "PixelLab /v2/vfx (lite)", "datum": "2026-12-31", "rohblatt": q, "effect_id": a.get("effect_id"),
                                   "prompt": a["prompt"], "generationen": (a.get("usage") or {}).get("generations"),

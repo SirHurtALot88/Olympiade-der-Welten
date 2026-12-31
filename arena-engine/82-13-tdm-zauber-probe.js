@@ -3,9 +3,9 @@
   // "Festhalten" heisst: die gezeigte Figur bleibt im Bild stehen. Bilder: /sprites/arena/zauber/ (scripts/baue-fx-zauber-probe.py).
   // Zeiten in Sekunden der Zuschauer-Uhr (t*zeitFaktor()), damit Pause auch die Zauber anhaelt.
   const TDM_ZP_DAUER=Object.freeze({wand:5.0, ranken:3.6, eis:3.0});
-  const TDM_ZP_FLUG=0.42, TDM_ZP_BRENNT=2.0, TDM_ZP_FLECK=3.5;
+  const TDM_ZP_FLUG=0.42, TDM_ZP_LADEN=0.9, TDM_ZP_BRENNT=2.0, TDM_ZP_FLECK=3.5;
   const TDM_ZP_NAME=Object.freeze({wand:"Feuerwand!", ranken:"Ranken!", eis:"Eisblock!"});
-  const TDM_ZP_GESCHOSS=Object.freeze({wand:"fx_feuer_geschoss", ranken:"fx_natur_geschoss", eis:"fx_eis_geschoss"});
+  const TDM_ZP_GESCHOSS=Object.freeze({ranken:"fx_natur_geschoss", eis:"fx_eis_geschoss"});
   let tdmZp=[], tdmZpKr=null, tdmZpKamStand=null, tdmZpTeile=[];
   const tdmZpBrand=new Map();   // Figur -> Ende des Nachbrennens
   const tdmZpBilder=new Map();
@@ -23,20 +23,22 @@
     const n=Math.round(laenge/0.27), aus=[];
     for(let i=0;i<n;i++){
       const q=i/(n-1)-0.5, mitte=1-Math.abs(q)*2, quer=(tdmZpHash(i,1)-0.5)*0.22;
-      aus.push({x:cx+(-dy*q*laenge+dx*quer)/mx, y:cy+(dx*q*laenge+dy*quer)/my, spaet:i*0.055,
+      aus.push({i, x:cx+(-dy*q*laenge+dx*quer)/mx, y:cy+(dx*q*laenge+dy*quer)/my, spaet:i*0.055,
         h:0.68+0.34*mitte+(tdmZpHash(i,2)-0.5)*0.34, breit:0.82+tdmZpHash(i,3)*0.3, spiegel:tdmZpHash(i,4)<0.5, start:Math.floor(tdmZpHash(i,5)*8)});
     }
+    // Niedrige vordere Reihe zum Betrachter hin: wer in der Wand steht, hat Flammen vor den Beinen, nicht nur hinter sich.
+    for(const s of aus.slice())if(s.i%2===0)aus.push({x:s.x+0.42/mx, y:s.y+0.42/my, spaet:s.spaet+0.1, h:s.h*0.55, breit:s.breit*0.9, spiegel:!s.spiegel, start:(s.start+4)%8, i:s.i});
     return aus;
   }
   function tdmZauberStarten(art,wer,ziel,opt){
     const A=U[wer], Z=U[ziel]; if(!A||!Z||!TDM_ZP_DAUER[art])return false;
-    const o=opt||{}, ab=tdmZpUhr()+TDM_ZP_FLUG;
-    const e={art,wer,ziel,ab,bis:ab+TDM_ZP_DAUER[art],cx:o.x!=null?o.x:Z.x,cy:o.y!=null?o.y:Z.y,fest:null,splitter:false};
+    const o=opt||{}, ruf=tdmZpUhr(), ab=ruf+(art==="wand"?TDM_ZP_LADEN:TDM_ZP_FLUG);
+    const e={art,wer,ziel,ruf,ab,bis:ab+TDM_ZP_DAUER[art],cx:o.x!=null?o.x:Z.x,cy:o.y!=null?o.y:Z.y,fest:null,splitter:false};
     if(art==="wand")e.stuecke=tdmZpWandStuecke(A,e.cx,e.cy,o.laenge||3.6);
     tdmZp.push(e); tdmZpBrand.delete(Z);
     A.lunge=0.3;
     schwebe({x:A.x,y:A.y-52,txt:TDM_ZP_NAME[art],life:1.8,crit:true,randHell:true,gross:true});
-    tdmKoerperFxLegen({wi:wer, zi:ziel, typ:"schuss", art:"kugel", vfx:TDM_ZP_GESCHOSS[art], ax:A.x, ay:A.y, zx:e.cx, zy:e.cy, dauer:Math.round(TDM_FLUG_MS/0.6), farbe:kampfSeitenFarbe(A.side), treffer:true, side:A.side});
+    if(TDM_ZP_GESCHOSS[art])tdmKoerperFxLegen({wi:wer, zi:ziel, typ:"schuss", art:"kugel", vfx:TDM_ZP_GESCHOSS[art], ax:A.x, ay:A.y, zx:e.cx, zy:e.cy, dauer:Math.round(TDM_FLUG_MS/0.6), farbe:kampfSeitenFarbe(A.side), treffer:true, side:A.side});
     return true;
   }
   // Nach dem Laufen (tdmReplaySchritt): Festgehaltene stehen, wer durch die Wand laeuft, brennt nach.
@@ -84,8 +86,18 @@
   // Vor den Figuren: Brandfleck und Lichtschein am Boden, dazu die Flammenstuecke in Tiefenfolge vormerken.
   function tdmZpBeginn(kr){
     tdmZpTeile=[]; if(!tdmZp.length)return;
+    for(const f of tdmKoerperFx)tdmZpStumm(f);
     const uhr=tdmZpUhr();
     for(const e of tdmZp){
+      if(e.art==="eis"&&e.fest&&uhr>=e.ab){
+        const p=kernPunkt(kr,e.fest.x,e.fest.y), a=uhr<e.bis?Math.min(1,(uhr-e.ab)/0.3):Math.max(0,1-(uhr-e.bis)/0.6), r=44*kr.fig;
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(1,0.5);
+        const g=ctx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,"rgba(240,252,255,.95)"); g.addColorStop(0.6,"rgba(196,235,255,.7)"); g.addColorStop(1,"rgba(196,235,255,0)");
+        ctx.globalAlpha=a; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,6.283); ctx.fill();
+        ctx.fillStyle="#ffffff";
+        for(let i=0;i<16;i++){ const w=tdmZpHash(i,8)*6.283, q=r*(0.45+tdmZpHash(i,9)*0.5), d=(1.5+tdmZpHash(i,10)*2)*kr.fig; ctx.fillRect(Math.cos(w)*q-d,Math.sin(w)*q-d/2,d*2,d); }
+        ctx.restore();
+      }
       if(e.art!=="wand"||uhr<e.ab)continue;
       for(const [i,s] of e.stuecke.entries()){
         const da=uhr-e.ab-s.spaet; if(da<0)continue;
@@ -109,15 +121,56 @@
     tdmZpTeile.sort((a,b)=>a.tiefe-b.tiefe);
   }
   function tdmZpBis(tiefe){ while(tdmZpTeile.length&&tdmZpTeile[0].tiefe<=tiefe)tdmZpTeile.shift().malen(); }
+  // Waehrend der Zaubernde die Wand ruft: Glut an der Hand, die bis zum Aufwachsen der Wand groesser wird.
+  function tdmZpHand(kr,u,x,y,e,uhr){
+    const q=(uhr-e.ruf)/(e.ab-e.ruf), aus=uhr<e.ab?1:Math.max(0,1-(uhr-e.ab)/0.6), k=Math.min(1,q)*aus; if(!(k>0))return;
+    const Z={x:e.cx,y:e.cy}, links=kernPunkt(kr,Z.x,Z.y)[0]<x, hx=x+(links?-17:17)*kr.fig, hy=y-8*kr.fig;
+    ctx.save(); ctx.globalCompositeOperation="lighter"; const r=(16+34*k)*kr.fig;
+    const g=ctx.createRadialGradient(hx,hy,0,hx,hy,r); g.addColorStop(0,"rgba(255,236,170,.95)"); g.addColorStop(0.4,"rgba(255,130,30,.6)"); g.addColorStop(1,"rgba(160,40,0,0)");
+    ctx.globalAlpha=aus; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(hx,hy,r,0,6.283); ctx.fill(); ctx.restore();
+    tdmZpStreifen("feuerwand",Math.floor(uhr*16)%8,56,64,hx,hy+7*kr.fig,kr.fig*(0.3+0.4*k),kr.fig*(0.32+0.46*k),28,57,aus,false);
+  }
+  // Im Eis steht die Figur als EIN festes Bild: keine Atem-, Lauf- oder Schlagbewegung. Das Bild entsteht beim ersten Zeichnen.
+  const tdmZpStarrBild=new WeakMap();   // Zauber -> {c, fig}
+  const tdmZpGefroren=(u)=>{ if(!tdmZp.length)return null; const uhr=tdmZpUhr(); return tdmZp.find(e=>e.art==="eis"&&e.fest&&uhr>=e.ab&&uhr<e.bis&&U[e.ziel]===u)||null; };
+  function tdmZpStarr(kr,u,x,y){
+    const e=tdmZpGefroren(u); if(!e)return false;
+    const p=kernKoerper(kr,e.fest.x,e.fest.y);
+    let b=tdmZpStarrBild.get(e);
+    if(!b){
+      const c=document.createElement("canvas"); c.width=360; c.height=360;
+      const g=c.getContext("2d"), r=kernBlickWahl(kr,u), vx0=u.vx, vy0=u.vy;
+      u.vx=(r===1)?-2.9:(r===3)?2.9:0; u.vy=(r===0)?-2.9:(r===2)?2.9:0;
+      try{ g.imageSmoothingEnabled=false; g.translate(180,260); g.scale(kr.fig,kr.fig); zeichneSprite(g,u,0,-kr.koerperHoch); }
+      finally{ u.vx=vx0; u.vy=vy0; }
+      b={c,fig:kr.fig}; tdmZpStarrBild.set(e,b);
+    }
+    const s=kr.fig/b.fig;
+    ctx.drawImage(b.c,p[0]-180*s,p[1]+kr.koerperHoch-260*s,360*s,360*s);
+    return true;
+  }
+  // Wer im Eis steckt, verschiesst nichts: seine Geschosse und Schlag-Effekte bleiben in der Probe aus (die Rechnung laeuft weiter).
+  function tdmZpStumm(f){
+    if(!tdmZp.length||f.wi==null||(f.typ!=="schuss"&&f.typ!=="block"&&f.typ!=="rempler"&&f.typ!=="ziel"&&f.typ!=="heilen"))return;
+    if(tdmZpGefroren(U[f.wi])){ f.typ="stumm"; f.dauer=0; }
+  }
+  // Glut an der Hand liegt ueber Figuren und Barrikaden, sonst sieht man den Ursprung nicht.
+  let tdmZpObenListe=[];
+  function tdmZpOben(){ for(const f of tdmZpObenListe)f(); tdmZpObenListe=[]; }
   // Direkt nach einer Figur: was an ihr haengt (x,y = Koerpermitte im Bild).
   function tdmZpFigur(kr,u,x,y){
     if(!tdmZp.length&&!tdmZpBrand.size)return;
     const uhr=tdmZpUhr(), fuss=y+kr.koerperHoch;
     for(const e of tdmZp){
-      if(e.art==="wand"||U[e.ziel]!==u||uhr<e.ab||uhr>=e.bis)continue;
+      if(e.art==="wand"){ if(U[e.wer]===u&&uhr<e.ab+0.6)tdmZpObenListe.push(()=>tdmZpHand(kr,u,x,y,e,uhr)); continue; }
+      if(U[e.ziel]!==u||uhr<e.ab||uhr>=e.bis)continue;
       const da=uhr-e.ab, rest=e.bis-uhr;
-      if(e.art==="ranken")tdmZpStreifen("ranken",Math.floor(uhr*10)%12,56,48,x,fuss+4*kr.fig,kr.fig*1.3,kr.fig*1.3,28,43,Math.min(1,rest/0.3),false,da/0.4);
-      else tdmZpStreifen("eisblock",Math.floor(uhr*12)%16,48,64,x,fuss+9*kr.fig,kr.fig*1.45,kr.fig*1.45,24,61,0.58,false,da/0.22);
+      if(e.art==="ranken")tdmZpStreifen("ranken",Math.floor(uhr*10)%12,56,48,x,fuss+4*kr.fig,kr.fig*1.75,kr.fig*1.3,28,43,Math.min(1,rest/0.3),false,da/0.4);
+      else{
+        const fi=Math.floor(uhr*12)%16, hoch=fuss+9*kr.fig, s=kr.fig*1.95;
+        tdmZpStreifen("eisblock",fi,48,64,x,hoch,s,s,24,61,0.6,false,da/0.22);
+        tdmZpStreifen("eisrand",fi,48,64,x,hoch,s,s,24,61,1,false,da/0.22);   // der Rand deckend, die Flaechen durchsichtig
+      }
     }
     const br=tdmZpBrand.get(u);
     if(br>uhr){
