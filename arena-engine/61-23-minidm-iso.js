@@ -385,16 +385,19 @@
     for(const A of liste){
       const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===A)continue;
-      const an=l.t+0.08, ab=an-0.34; if(now<ab||now>an+0.12||(A.unten&&A.k.rausT<ab))continue;
+      const an=l.t+0.08, ab=an-0.5; if(now<ab||now>an+0.7||(A.unten&&A.k.rausT<ab))continue;
       const daneben=!z.effekte.some(f=>f.art==="hieb"&&f.von===A.k.side&&f.side===l.ziel&&Math.abs(f.t-an)<0.02);
       const q=Math.min(daneben?1.3:1,(now-ab)/(an-ab));
       const ax=A.x, ay=A.y-MDI_BRUST, zx=Z.bx+(daneben?40*(Z.bx>=A.x?1:-1):0), zy=Z.by-MDI_BRUST-(daneben?14:0);
+      const zauber=bfiGeschoss({n:A.k.n})==="zauber"?tdmVfxFuer(A.k,kampfRolle(A.k)):null;
+      if(zauber&&!daneben&&now>=an)tdmVfxZeichne(zauber.einschlag,(now-an)*1000,zx,zy,0,1,1.7,g);   // Einschlag im Element, genau ab dem Treffer
+      if(now>an+(daneben?0.12:0))continue;
       const x=ax+(zx-ax)*q, y=ay+(zy-ay)*q-Math.sin(Math.min(1,q)*Math.PI)*16;
       const w=Math.atan2(zy-ay-Math.cos(Math.min(1,q)*Math.PI)*46,zx-ax), art=bfiGeschoss({n:A.k.n}), c=farben[A.k.side];
       g.save(); g.lineCap="round"; g.strokeStyle=c; g.globalAlpha=0.85; g.lineWidth=art==="kugel"?4:3;
       g.beginPath(); g.moveTo(x-Math.cos(w)*40,y-Math.sin(w)*40); g.lineTo(x,y); g.stroke(); g.restore();
       if(art==="kugel"){ g.fillStyle="#ffe9a8"; g.beginPath(); g.arc(x,y,3.4,0,6.2832); g.fill(); }
-      else bfiFx(art,x,y,art==="pfeil"?0.55:0.72,w,null,g);
+      else if(!(zauber&&tdmVfxZeichne(zauber.geschoss,now*1000,x,y,w,1,1.7,g)))bfiFx(art,x,y,art==="pfeil"?0.55:0.72,w,null,g);
     }
   }
   function mdiTreffer(g,je,z,now){
