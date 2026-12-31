@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState, Player, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
-import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiLigawechsel } from "@/lib/season/statistik-nachlass";
+import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiKlubwechsel } from "@/lib/season/statistik-nachlass";
 
 const zwoelf = (wert: number) => Object.fromEntries(playerGeneratorAttributeKeys.map((key) => [key, wert]));
 
@@ -69,26 +69,19 @@ describe("baueTeamDisziplinBilanz", () => {
   });
 });
 
-describe("mitTeamDisziplinenBeiLigawechsel", () => {
+describe("mitTeamDisziplinenBeiKlubwechsel", () => {
   const leistung = (playerId: string, teamId: string, rankInDiscipline: number) =>
     ({ playerId, teamId, disciplineId: "d1", rankInDiscipline, finalPlayerScore: 10, isMvpCandidate: false }) as never;
   const zeile = (playerId: string, ...teams: string[]) =>
     ({ playerId, teamBreakdown: teams.map((teamId) => ({ teamId, appearances: 1, totalPoints: 2 })) }) as never;
-  const ligen = new Map([
-    ["a", "liga1"],
-    ["b", "liga2"],
-    ["c", "liga1"],
-  ]);
-
-  it("trennt nur, wenn die Teams in verschiedenen Ligen spielen", () => {
-    const [wechsel, gleicheLiga] = mitTeamDisziplinenBeiLigawechsel(
-      [zeile("p1", "a", "b"), zeile("p2", "a", "c")],
-      [leistung("p1", "a", 1), leistung("p1", "b", 2), leistung("p2", "a", 1), leistung("p2", "c", 1)],
-      ligen,
+  it("trennt bei jedem Klubwechsel, auch innerhalb der Liga", () => {
+    const [wechsel, ohneWechsel] = mitTeamDisziplinenBeiKlubwechsel(
+      [zeile("p1", "a", "b"), zeile("p2", "a")],
+      [leistung("p1", "a", 1), leistung("p1", "b", 2), leistung("p2", "a", 1)],
       () => 2,
     );
     expect(wechsel!.teamBreakdown![0]!.disciplineBreakdown).toMatchObject([{ disciplineId: "d1", appearances: 1, totalContribution: 2, laufbahn: { siege: 1 } }]);
     expect(wechsel!.teamBreakdown![1]!.disciplineBreakdown).toMatchObject([{ laufbahn: { siege: 0, silber: 1 } }]);
-    expect(gleicheLiga!.teamBreakdown![0]!.disciplineBreakdown).toBeUndefined();
+    expect(ohneWechsel!.teamBreakdown![0]!.disciplineBreakdown).toBeUndefined();
   });
 });

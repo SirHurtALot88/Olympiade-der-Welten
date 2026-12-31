@@ -40,5 +40,65 @@
   "bilder": 14,
   "datum": "2026-12-16",
   "startbild": "anim-assets/mimic (16.12.)"
+ },
+ "glutbecken.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Breaking",
+  "groesse": "80x100",
+  "bilder": 8,
+  "datum": "2026-12-31",
+  "generationen": 1,
+  "startbild": "ring-glutbecken.png"
+ },
+ "fahnenmast.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Battlefield",
+  "groesse": "96x104",
+  "bilder": 8,
+  "datum": "2026-12-31",
+  "generationen": 1,
+  "startbild": "battlefield-fahnenmast.png"
+ },
+ "kaefig.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Breaking",
+  "groesse": "70x115",
+  "bilder": 8,
+  "datum": "2026-12-31",
+  "generationen": 1,
+  "startbild": "ring-kaefig.png"
+ },
+ "ketten.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Breaking",
+  "groesse": "76x116",
+  "bilder": 8,
+  "datum": "2026-12-31",
+  "generationen": 1,
+  "startbild": "ring-ketten.png"
+ },
+ "torlicht.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Hockey: aus/an",
+  "groesse": "68x101",
+  "bilder": 2,
+  "datum": "2026-12-31",
+  "generationen": 2,
+  "startbild": "pixflux"
+ },
+ "blumen.png": {
+  "paket": "PixelLab",
+  "endpunkt": "/v2/animate-pixminimax",
+  "zweck": "Eiskunstlauf",
+  "groesse": "89x118",
+  "bilder": 9,
+  "datum": "2026-12-31",
+  "generationen": 2,
+  "startbild": "pixflux"
  }
 }

@@ -1,10 +1,12 @@
+import { gunzipSync } from "node:zlib";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { loadSeedData } from "@/lib/data/dataAdapter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kasseStufenwert } from "@/lib/foundation/team-seiten-ansichten";
 import { DEFAULT_ACTIVE_OWNER_ID, FRANKY_OWNER_ID } from "@/lib/foundation/team-control-settings";
-import { foundationBrowserStateCacheStats } from "@/lib/persistence/foundation-browser-state-cache";
+import { foundationBrowserGepackteAntwort, foundationBrowserStateCacheStats } from "@/lib/persistence/foundation-browser-state-cache";
 import {
   loadFoundationInitialPersistenceState,
   loadFoundationInitialPersistenceStateJson,
@@ -126,4 +128,21 @@ describe("Zwischenspeicher Browser-Stand", () => {
     },
     60_000,
   );
+
+  it("die gepackte Antwort wird je Stand, Betrachter und Rahmen einmal gepackt, nie fuer einen anderen wiederverwendet", async () => {
+    const input = (ownerId: string, stand: GameState) => ({ quelle: stand, saveId: "gz", name: "gz", ownerId, erstellerId: null, zusatz: "gz-test" });
+    legeSpielstandAn("cache-gepackt");
+    const echt = createPersistenceService().getSaveById("cache-gepackt")!.gameState;
+    const chris = input(DEFAULT_ACTIVE_OWNER_ID, echt);
+    const erste = foundationBrowserGepackteAntwort(chris, "rahmen-a", () => ["eins"]);
+    expect(foundationBrowserGepackteAntwort(chris, "rahmen-a", () => ["nie gebaut"])).toBe(erste);
+    expect(gunzipSync(await erste).toString()).toBe("eins");
+    // Anderer Rahmen (z. B. neue Spielstandliste), anderer Betrachter, neuer Stand: jeweils neu.
+    expect(gunzipSync(await foundationBrowserGepackteAntwort(chris, "rahmen-b", () => ["zwei"])).toString()).toBe("zwei");
+    expect(gunzipSync(await foundationBrowserGepackteAntwort(input(FRANKY_OWNER_ID, echt), "rahmen-b", () => ["drei"])).toString()).toBe("drei");
+    expect(gunzipSync(await foundationBrowserGepackteAntwort(input(DEFAULT_ACTIVE_OWNER_ID, { ...echt }), "rahmen-b", () => ["vier"])).toString()).toBe("vier");
+    // Grosse Texte gehen in Scheiben durch; ein Emoji auf der Schnittkante bleibt heil.
+    const gross = "a".repeat((1 << 18) - 1) + "😀„x“".repeat(100_000);
+    expect(gunzipSync(await foundationBrowserGepackteAntwort(chris, "rahmen-gross", () => ["{", gross, "}"])).toString()).toBe(`{${gross}}`);
+  }, 60_000);
 });

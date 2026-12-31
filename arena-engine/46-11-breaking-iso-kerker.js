@@ -47,6 +47,7 @@
     const im=bikBild(n); if(!im)return; o=o||{};
     const w=im.naturalWidth*s, h=im.naturalHeight*s, x=bikX(a), y=bikY(b)-(o.hoch||0);
     if(!o.hoch){ g.fillStyle="rgba(0,0,0,.42)"; g.beginPath(); g.ellipse(x,y-2,w*0.46,w*0.13,0,0,6.2832); g.fill(); }
+    if(o.nurSchatten)return;
     g.save(); g.translate(x,y); if(o.spiegel)g.scale(-1,1); g.drawImage(im,-w/2,-h,w,h); g.restore();
   }
   function bikBacken(farben,kurz){
@@ -112,19 +113,26 @@
     g.fillStyle="rgba(0,0,0,.28)"; for(let x=tx-tw+22;x<tx+tw-4;x+=22)g.fillRect(x,ty-20,2,22);
     // Drei Plaetze: Pfahl (links, Hieb), Stachelstuhl (Mitte, Zermuerbung), Streckbank (rechts, Wucht). Rundherum Glut, Eimer, Bock, Jungfrau, Ketten, Kaefige.
     bikStueck(g,"ring-jungfrau",-4.3,-0.45,1.35);
-    bikStueck(g,"ring-glutbecken",-3.05,-0.85,1.35);
+    bikStueck(g,"ring-glutbecken",-3.05,-0.85,1.35,{nurSchatten:true});
     bikStueck(g,"pfahl",-1.75,-0.65,1.05*BIK.G);
     bikStueck(g,"ring-eimer",-3.05,0.05,1.3);
     bikStueck(g,"ring-streckbank",1.8,-0.65,1.3*BIK.G);
     bikStueck(g,"ring-stachelstuhl",0,-0.9,1.15*BIK.G);
-    bikStueck(g,"ring-glutbecken",3.25,-0.85,1.1);
+    bikStueck(g,"ring-glutbecken",3.25,-0.85,1.1,{nurSchatten:true});
     bikStueck(g,"ring-bock",4.6,0.2,1.2);
-    for(const [n,a,b,hoch,s] of [["ring-kaefig",-3.7,-1.2,70,1.2],["ring-kaefig",3.0,-1.55,82,1.2],["ring-ketten",-5.4,0.2,88,1.25],["ring-ketten",5.1,0.0,86,1.25]])
-      bikStueck(g,n,a,b,s,{hoch});
     // Rand abdunkeln
     const v=g.createRadialGradient(W/2,H*0.58,H*0.55,W/2,H*0.58,W*0.62); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.55)");
     g.fillStyle=v; g.fillRect(0,0,W,H);
     return c;
+  }
+  // Bewegt (31.12.): Glutbecken, Kaefige, Ketten. Solange die Folge noch laedt, steht das alte Standbild da.
+  const BIK_BEWEGT=Object.freeze([["kaefig",-3.7,-1.2,70,1.2,0],["kaefig",3.0,-1.55,82,1.2,3],["ketten",-5.4,0.2,88,1.25,1],["ketten",5.1,0.0,86,1.25,5],
+    ["glutbecken",-3.05,-0.85,0,1.35,0],["glutbecken",3.25,-0.85,0,1.1,4]]);
+  function bikBewegt(){
+    for(const [n,a,b,hoch,s,vers] of BIK_BEWEGT){
+      const takt=Math.floor(jetztMs()/(n==="glutbecken"?110:190))+vers;
+      if(!arenaAnimMalen(ctx,n,takt,bikX(a),bikY(b)-hoch,s))bikStueck(ctx,"ring-"+n,a,b,s,{hoch});
+    }
   }
   // Fackeln an den Waenden: bewegt, deshalb nicht im Standbild.
   function bikFackeln(){
@@ -580,7 +588,7 @@
     ctx.save();
     ctx.translate(k.x+(W/2-k.x)*f+ruck,468+(H*0.6-468)*f); ctx.scale(k.z,k.z); ctx.translate(-k.x,-(438+(BIK.CY-48-438)*f));
     ctx.drawImage(bikSt.bake,0,0,W,H);
-    bikFackeln();
+    bikFackeln(); bikBewegt();
     // In der Nahaufnahme treten Raum, Bank und Werkzeugtisch hinter das Paar zurueck: nichts steht vor der Aktion.
     bikBank(L,farben); bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
     if(f>0){ ctx.fillStyle="rgba(8,4,3,"+(0.58*f).toFixed(2)+")"; ctx.fillRect(-W,-H,W*3,H*3); }   // Schleier ueber Raum und Bank: das Paar leuchtet

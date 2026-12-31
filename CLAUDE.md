@@ -18,6 +18,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Chris' In-Game-Meldungen** (Flagge im Spiel) liegen auf dem Branch `bug-reports`: `git fetch origin bug-reports`, `git ls-tree -r --name-only origin/bug-reports`, `git show origin/bug-reports:data/bug-reports/<datei>.json`. Vor jeder Runde einmal lesen (`BUGFIXING_AGENT.md`).
 - **Zuerst:** `npx tsx scripts/pruefe-spiegel-frische.ts`. Reparatur nur durch Chris auf dem Server: `bash deploy/hetzner/spiegel-reparieren.sh`.
 - **`npm run dev` lokal nur so:** `OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 npm run dev` (sonst pusht der Auto-Export Spielstände auf `main`).
+- **Vor jedem Paket Spielerfragen prüfen; Spielstand-Daten löschen oder kürzen nur mit Chris' Ja** (31.12., `docs/regeln/spielerfragen.md`).
 - **Sichtprüfung immer am aktuellen Spielstand** (Chris, 01.12.): Abbild aus `live-save` holen, Seiten als Chris' aktives Team ansehen, nicht an einem frischen Testspiel (`ui-stil.md`).
 - **Zurückspielen auf den Server nur über `deploy/hetzner/pull-repaired-save.sh`** (WAL-Dateien!), Kader auffüllen nur über `deploy/hetzner/kader-auffuellen.sh` (ohne Schalter nur Bericht).
 - **Deploy:** `auto-deploy.sh` pollt `main` (`--ff-only`); gebaut wird per GitHub-Workflow `oly-image.yml` bzw. `lec-image.yml` (GHCR), nicht auf dem Server (3,7 GB RAM). „No space left“: zuerst `df -h /mnt/HC_Volume_106761772`.
@@ -58,7 +59,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er gold; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
 - **Entwicklung über alle 200 Teams abstimmen** (28.12.; `ausland-entwicklung-verteilung`).
-- **Wachstum** (Chris, 22.12.): (Training + Leistung nach MVS-Rang der Klasse) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`wachstums-formel.md`).
+- **Wachstum** (Chris, 22.12.): (Training + Leistung je Spiel, 31.12.) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
 Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
@@ -149,7 +150,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Entwicklungsplätze (2 Plätze U23)|`docs/regeln/entwicklungsplaetze.md`|Kadergröße, Kaufsperre, junge Spieler|
 |Weltfaktor, Börse, Weltvermögen|`docs/regeln/welt-boerse.md`|Faktor, Marktwerte, Ausblick|
 |Normalpreis = Marktwert (`OLY_NORMALPREIS`)|`docs/regeln/normal-preis.md`|Ablöse, Forderung, KI-Gebote|
-|Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35|`docs/regeln/ligageld.md`, `geld-verteilung.md`|Sponsor-Topf, Apron, KI-Bauen|
+|Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,42|`docs/regeln/ligageld.md`, `geld-verteilung.md`|Sponsor-Topf, Apron, KI-Bauen|
 |Notreserve, Kadergeld nicht für Gebäude|`docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md`|Kasse, Gebäude-Freigabe|
 |Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`)|`docs/regeln/ki-markt-liste.md`, `transferliste.md`|Liste, KI-Verkauf, Vermittler|
 |Transferfenster|`transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md`|Angebote, Menge|

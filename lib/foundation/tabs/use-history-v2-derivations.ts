@@ -256,7 +256,7 @@ export function useHistoryV2Derivations(input: UseHistoryV2DerivationsInput) {
           ovr: playerRating?.ovrNormalized ?? null,
           pps: playerRating?.ppsSeason ?? null,
           mvs: playerRating?.mvs ?? null,
-          guv: entry.type === "sell" ? transferHistoryProfitById.get(entry.transferId) ?? null : null,
+          guv: entry.type === "sell" ? entry.guv ?? transferHistoryProfitById.get(entry.transferId) ?? null : null,
           salaryBenchmark,
           salaryDelta,
           sourceKey: normalizedSource,

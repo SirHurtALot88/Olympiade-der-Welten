@@ -22,6 +22,8 @@ import { computeLoanTerms, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE, saisonKreditBe
 import { buildLoanOffers, getTeamAnnualLoanInstallment, originateLoan, stockeSaisonKreditAuf } from "@/lib/finance/loan-service";
 import { tiefAbHeute } from "@/lib/finance/saison-kredit-tief";
 import { buildFinancesViewModel } from "@/lib/foundation/finances/finances-view-model";
+import { mitGmBericht } from "@/lib/foundation/gm-bericht";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { geldverleiherAktivFuer } from "@/lib/resolve/geldverleiher";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
@@ -211,12 +213,25 @@ export function sichereKiZahlungsfaehigkeit(gameState: GameState): { gameState: 
   return mitRechenMerker(() => rechneZahlungsfaehigkeit(gameState));
 }
 
+function meldeGmKredit(gameState: GameState, teamId: string, betrag: number, laufzeit: number): GameState {
+  return mitGmBericht(gameState, {
+    teamId,
+    art: "kredit",
+    schluessel: `${saisonKrediteDerSaison(gameState, teamId).length}:${betrag}`,
+    titel: "Dein GM hat einen Kredit aufgenommen",
+    text: `${betrag} C auf ${laufzeit} Saisons, damit die Kasse bis Saisonende reicht.`,
+  });
+}
+
 function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState; kredite: SaisonKreditAufnahme[] } {
   const kredite: SaisonKreditAufnahme[] = [];
   if (!saisonKreditAktivFuer(gameState) || gameState.seasonState.leagueSetupStatus === "in_progress") return { gameState, kredite };
   let stand = gameState;
   for (const team of gameState.teams) {
-    if (getTeamControlSettings(stand, team.teamId)?.controlMode !== "ai") continue;
+    const kontrolle = getTeamControlSettings(stand, team.teamId);
+    // 31.12.: wer Verträge und Käufe abgegeben hat, dem sichert der GM die Kasse wie einem KI-Klub.
+    const abgegeben = isBereichDelegiert(kontrolle, "transfers");
+    if (kontrolle?.controlMode !== "ai" && !abgegeben) continue;
     const prognose = kassenPrognose(stand, team.teamId);
     if (!saisonKreditFaellig(stand, team.teamId, prognose)) continue;
     const laufende = saisonKrediteDerSaison(stand, team.teamId).filter((loan) => loan.status !== "paid");
@@ -229,6 +244,7 @@ function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState;
       }
       if (erhoeht) {
         stand = erhoeht.gameState;
+        if (abgegeben) stand = meldeGmKredit(stand, team.teamId, erhoeht.betrag, erhoeht.loan.seasonsRemaining);
         kredite.push({ teamId: team.teamId, betrag: erhoeht.betrag, laufzeit: erhoeht.loan.seasonsRemaining, tief: prognose.tief });
         continue;
       }
@@ -241,6 +257,7 @@ function rechneZahlungsfaehigkeit(gameState: GameState): { gameState: GameState;
     const kredit = nimmTragbarenSaisonKredit(stand, team.teamId, vorschlag);
     if (!kredit) continue;
     stand = kredit.gameState;
+    if (abgegeben) stand = meldeGmKredit(stand, team.teamId, kredit.betrag, kredit.laufzeit);
     kredite.push({ teamId: team.teamId, betrag: kredit.betrag, laufzeit: kredit.laufzeit, tief: vorschlag.tief });
   }
   return { gameState: stand, kredite };

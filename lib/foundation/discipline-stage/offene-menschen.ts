@@ -51,6 +51,13 @@ export function ermittleOffeneMenschen(
   return { eigeneTeams, mitspieler: [...mitspieler] };
 }
 
+/** Wie viele Klubs führt der Besitzer des aktiven Teams selbst (für „1 von 3 Klubs bereit“). */
+export function zaehleEigeneKlubs(gameState: GameState, eigenesTeamId: string | null | undefined): number {
+  const einstellungen = buildTeamControlSettingsMap(gameState.teams ?? [], gameState.seasonState?.teamControlSettings);
+  const besitzer = eigenesTeamId ? getTeamOwner(einstellungen[eigenesTeamId]) : null;
+  return Object.values(einstellungen).filter((s) => s.controlMode === "manual" && (!besitzer || getTeamOwner(s) === besitzer)).length;
+}
+
 /** „Franky“, „Franky und Ramona“. */
 export function namenListe(namen: readonly string[]): string {
   return namen.length <= 1 ? (namen[0] ?? "") : `${namen.slice(0, -1).join(", ")} und ${namen[namen.length - 1]}`;

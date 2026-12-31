@@ -52,7 +52,7 @@ export default function TeamsEwig({ modell, disziplinen, ownTeamId }: Props) {
   const ligaName = zweiLigen ? `Liga ${liga}` : "alle Teams";
   const anteilLaufend = saisons.gespielt / saisons.spieltageJeSaison;
   const abgeschlossen = saisons.liste.filter((s) => !s.laufend).length;
-  const saisonNummern = useMemo(() => Array.from({ length: saisons.aktuelleNr }, (_, i) => i + 1).slice(-12), [saisons.aktuelleNr]);
+  const saisonNummern = useMemo(() => Array.from({ length: saisons.aktuelleNr }, (_, i) => i + 1), [saisons.aktuelleNr]);
   const jeSaisonFeld = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of teams) for (const s of t.saisons) m.set(`${s.nr}:${s.liga}`, (m.get(`${s.nr}:${s.liga}`) ?? 0) + 1);

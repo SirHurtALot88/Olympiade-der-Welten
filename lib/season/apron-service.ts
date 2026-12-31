@@ -154,7 +154,7 @@ export const APRON_LINE_2_MEDIAN_FACTOR_SCHARF = 1.15;
 /** Die Linienfaktoren (Median x ...) dieses Spielstands: EINE Quelle fuer Linien, Anzeige und KI. */
 export function apronLinienFaktoren(gameState: GameState): { line1: number; line2: number } {
   if (apronRegelFuer(gameState) !== "neu") return { line1: APRON_LINE_1_MEDIAN_FACTOR, line2: APRON_LINE_2_MEDIAN_FACTOR };
-  // LIGAGELD (Schritt 1b, 20.12.): mit dem Ligageld liegen die Gehaelter hoeher und die Spitze streut mehr; die Linien wandern auf 1,15 und 1,35 vom Median.
+  // LIGAGELD (Schritt 1b, 20.12.): mit dem Ligageld liegen die Gehaelter hoeher und die Spitze streut mehr; die Linien wandern auf 1,15 und 1,42 vom Median.
   if (ligageldGilt(ligageldFuer(gameState))) return { line1: APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD, line2: APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD };
   return apronScharfFuer(gameState) === "neu"
     ? { line1: APRON_LINE_1_MEDIAN_FACTOR_SCHARF, line2: APRON_LINE_2_MEDIAN_FACTOR_SCHARF }
@@ -606,6 +606,18 @@ function vorsaisonMedianAnker(gameState: GameState, tier?: LeagueTier | null): n
 }
 
 /**
+ * Ein vor der Anhebung vom 31.12. eingefrorener Stand (1,35) bekommt in Ligageld-Spielen die heutige 2. Linie, damit die Anhebung schon in
+ * der laufenden Saison gilt. Nur nach oben, und nie mehr, sobald die Abgabe der Saison gebucht ist. JEDER Leser des Snapshots geht hier durch.
+ */
+export function snapshotMitHeutigerLinie2<T extends ApronLines>(gameState: GameState, snapshot: T): T {
+  const faktor = apronLinienFaktoren(gameState).line2;
+  if (faktor !== APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD) return snapshot;
+  const gebucht = (gameState.seasonState.apronSettlementLogs ?? []).some((log) => log.seasonId === gameState.season.id && log.phase === "season_end");
+  const line2 = round1(snapshot.medianSalary * faktor);
+  return gebucht || line2 <= snapshot.line2 ? snapshot : { ...snapshot, line2 };
+}
+
+/**
  * DIE LINIEN, DIE GERADE GELTEN — abgeleitet aus `areSeasonApronLinesFrozen`, nicht zweitgerechnet.
  *
  * Solange das Kauffenster offen ist, wandern sie mit dem Median mit — aber nie unter den Stand, mit
@@ -646,7 +658,7 @@ function vorsaisonMedianAnker(gameState: GameState, tier?: LeagueTier | null): n
  */
 export function resolveSeasonApronLines(gameState: GameState, teamIds?: readonly string[]): ApronLines {
   if (areSeasonApronLinesFrozen(gameState)) {
-    return gameState.seasonState!.apronLinesSnapshot!;
+    return snapshotMitHeutigerLinie2(gameState, gameState.seasonState!.apronLinesSnapshot!);
   }
   const live = computeApronLines(gameState, teamIds);
   const anker = vorsaisonMedianAnker(gameState);
@@ -683,7 +695,7 @@ export function resolveSeasonApronLinesForTeam(gameState: GameState, teamId: str
     const frozen = gameState.seasonState?.apronLinesSnapshotByLeague?.[tier];
     // Fallback fuer einen Split-Save, dessen Liga-Snapshot (noch) nie geschrieben wurde (z. B. ein
     // vor dieser Aenderung eingefrorener Stand) — dann lieber der alte, globale Wert als ein Riss.
-    if (frozen) return frozen;
+    if (frozen) return snapshotMitHeutigerLinie2(gameState, frozen);
     return resolveSeasonApronLines(gameState);
   }
 

@@ -318,7 +318,7 @@ export default function SpielerEwig({ modell, teams, ownTeamId, onSpieler }: Pro
     // WERTE hängt nur an den Zeilen selbst.
   }, [spieler, sort, zeige, bereich, ownTeamId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const saisonNummern = useMemo(() => Array.from({ length: saisons.aktuelleNr }, (_, i) => i + 1).slice(-12), [saisons.aktuelleNr]);
+  const saisonNummern = useMemo(() => Array.from({ length: saisons.aktuelleNr }, (_, i) => i + 1), [saisons.aktuelleNr]);
 
   const spalten: Spalte[] = [
     { k: "rang", kopf: "#", breite: "1.9em", art: "mi", titel: "Rang", erklaerung: "Die Zahl folgt der Sortierung.", sortierbar: false },

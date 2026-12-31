@@ -9,6 +9,8 @@ import { ACHSEN, ATTRIBUT_LABEL, type AchseId } from "@/lib/foundation/spielerpr
 import { staerkeSkalaFuer } from "@/lib/foundation/spielerprofil-potenzial-modell";
 import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { gueteFaktor, WACHSTUMS_FORMEL } from "@/lib/training/wachstums-formel";
+import { gueteAusSpiel } from "@/lib/training/leistung-je-spiel-guete";
+import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
 import { leistungErwartungFormelJeTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { trainingsVorliebenAktivFuer } from "@/lib/resolve/trainings-vorlieben";
@@ -127,6 +129,7 @@ function baueWasWaere(gameState: GameState, g: Grundlage, formel: boolean, start
   const wenig = WENIG_EINSAETZE / tage;
   const vielText = `ab heute viel Einsatz (wie ${WACHSTUMS_FORMEL.einsaetzeVoll} in der Saison)`;
   const wenigText = `ab heute wenig Einsatz (wie ${WENIG_EINSAETZE} in der Saison)`;
+  const jeSpiel = leistungJeSpielFuer(gameState) === "neu";
   const faelle: Array<{ id: string; name: string; erklaerung: string; modus: Grundlage["modus"]; annahme?: { quote?: number; guete?: number } }> = formel
     ? [
         { id: "jetzt", name: "So wie jetzt", erklaerung: `${getTrainingModePresentation(g.modus).label}es Training, Einsätze wie bisher erwartet. Dieselbe Rechnung wie oben.`, modus: g.modus },
@@ -135,8 +138,8 @@ function baueWasWaere(gameState: GameState, g: Grundlage, formel: boolean, start
         { id: "vl", name: "Viel · leicht", erklaerung: `Leichtes Training, ${vielText}`, modus: "leicht", annahme: { quote: viel } },
         { id: "wh", name: "Wenig · hart", erklaerung: `Hartes Training, ${wenigText}`, modus: "hart", annahme: { quote: wenig } },
         { id: "wl", name: "Wenig · leicht", erklaerung: `Leichtes Training, ${wenigText}`, modus: "leicht", annahme: { quote: wenig } },
-        { id: "st", name: "Starke Leistung", erklaerung: `Mittleres Training, ${vielText}, bester Rang seiner Klasse`, modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(1, 50) } },
-        { id: "sw", name: "Schwache Leistung", erklaerung: `Mittleres Training, ${vielText}, letzter Rang seiner Klasse`, modus: "mittel", annahme: { quote: viel, guete: gueteFaktor(50, 50) } },
+        { id: "st", name: "Starke Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter starke Spiele" : "bester Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(10, 100) : gueteFaktor(1, 50) } },
+        { id: "sw", name: "Schwache Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter schwache Spiele" : "letzter Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(90, 100) : gueteFaktor(50, 50) } },
       ]
     : (["hart", "mittel", "leicht"] as const).map((modus) => ({ id: modus, name: getTrainingModePresentation(modus).label, erklaerung: "Ab heute, Einsätze wie erwartet", modus }));
   const laufend = formel ? "jetzt" : g.modus;

@@ -2276,6 +2276,9 @@ export type FoundationTransferHistoryItem = {
   phase?: string | null;
   source?: string | null;
   remainingContractLength?: number | null;
+  vonKlubId?: string | null;
+  anKlubId?: string | null;
+  guv?: number | null;
 };
 
 export type FoundationTransferHistoryResponse = {

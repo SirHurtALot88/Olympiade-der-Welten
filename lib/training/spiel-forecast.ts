@@ -36,6 +36,7 @@ import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { entwicklungsParameter, entwicklungsParameterFuer, leistungsFaktor } from "@/lib/training/entwicklung-neu";
 import { istDiligent, mittleresZJeEinsatz, skalierePositiv, verteileLeistung } from "@/lib/training/entwicklung-tag";
 import { gueteFaktor } from "@/lib/training/wachstums-formel";
+import { erwarteteSpielGuete } from "@/lib/training/leistung-je-spiel-guete";
 import { leistungFormelFuerTag, mvsKlassenRaenge } from "@/lib/training/wachstums-formel-tag";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 
@@ -238,6 +239,8 @@ export function spielForecastTage(gameState: GameState, playerId: string, modus?
  * der Vorsaison, ohne beides durchschnittlich (1).
  */
 function erwarteteGuete(gameState: GameState, player: Player): number {
+  const jeSpiel = erwarteteSpielGuete(gameState, player);
+  if (jeSpiel != null) return jeSpiel;
   const rang = mvsKlassenRaenge(gameState).get(player.id);
   if (rang) return gueteFaktor(rang.rang, rang.von);
   const vorsaison = mittleresZJeEinsatz(player.leistungsErwartung);

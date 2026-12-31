@@ -4,7 +4,7 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
@@ -12,13 +12,15 @@ import { apiAntwortKomprimierbar, istApiPfad, mitApiKompression } from "@/lib/se
 
 const KOERPER = JSON.stringify({ gameState: "x".repeat(50_000) });
 
-async function hole(env: NodeJS.ProcessEnv, pfad: string, typ: string | string[] = "application/json") {
-  const server = createServer(
-    mitApiKompression((_req: IncomingMessage, res: ServerResponse) => {
-      res.setHeader("Content-Type", typ);
-      res.end(KOERPER);
-    }, env),
-  );
+function normal(typ: string | string[]) {
+  return (_req: IncomingMessage, res: ServerResponse) => {
+    res.setHeader("Content-Type", typ);
+    res.end(KOERPER);
+  };
+}
+
+async function hole(env: NodeJS.ProcessEnv, pfad: string, typ: string | string[] = "application/json", handle = normal(typ)) {
+  const server = createServer(mitApiKompression(handle, env));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const port = (server.address() as AddressInfo).port;
   try {
@@ -69,5 +71,18 @@ describe("API-Kompression im eigenen Server", () => {
     const aus = await hole({ OLY_API_GZIP: "aus" }, "/api/singleplayer-state");
     expect(aus.kodierung).toBeUndefined();
     expect(aus.roh.toString("utf8")).toBe(KOERPER);
+  });
+
+  it("eine schon gepackte Antwort der Route geht unveraendert raus, nie doppelt gepackt", async () => {
+    const vorgepackt = (req: IncomingMessage, res: ServerResponse) => {
+      expect(req.headers["x-oly-gepackt-moeglich"]).toBe("1");
+      // So kopiert Next die Koepfe einer Route an die Antwort.
+      res.appendHeader("content-type", "application/json");
+      res.appendHeader("x-oly-gepackt", "gzip");
+      res.end(gzipSync(KOERPER));
+    };
+    const { kodierung, roh } = await hole({}, "/api/singleplayer-state", "application/json", vorgepackt);
+    expect(kodierung).toBe("gzip");
+    expect(gunzipSync(roh).toString("utf8")).toBe(KOERPER);
   });
 });
