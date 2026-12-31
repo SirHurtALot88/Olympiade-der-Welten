@@ -49,7 +49,7 @@ export type TagesQuellen = {
    * Wachstumsformel: die Faktoren auf den Zuwachs dieses Tages (`alter` mit Lerntempo, Potenzialbremse) und, nur fuer die Anzeige der Rechnung (`wachstums-rechnung.ts`),
    * die Mengen Training und Grundentwicklung VOR den Faktoren.
    */
-  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number; roh?: { training: number; grund: number } };
+  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number; jeSpiel?: true; roh?: { training: number; grund: number } };
 };
 
 /** Summen der Quellen über ein Fenster (alle in Attributpunkten). */
@@ -73,7 +73,7 @@ export type ZuwachsQuellen = {
   /** Was die Potenzial-Decke zusätzlich weggenommen hat (nicht in der Summe). */
   deckeVerlust: number;
   /** Wachstumsformel (22.12.): die Faktoren Alter (mit Lerntempo) und Potenzial, die schon in Training, Leistung und Grundentwicklung stecken. */
-  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number };
+  formel?: { alter: number; potenzial: number; lerntempo?: number; ansehen?: number; jeSpiel?: true };
 };
 
 export type QuelleId = "einsaetze" | "training" | "einrichtung" | "anlage" | "team" | "entfaltung" | "abbauAlter" | "abbauRest";
@@ -140,7 +140,7 @@ export function addiereTagesQuellen(summe: ZuwachsQuellen, tag: { t: number; l: 
   summe.abbauAlter += alter;
   summe.abbauRest += tag.a - alter;
   summe.deckeVerlust += Math.max(0, quellen.deckeVerlust);
-  if (quellen.formel) summe.formel = { alter: quellen.formel.alter, potenzial: quellen.formel.potenzial, lerntempo: quellen.formel.lerntempo, ...(quellen.formel.ansehen ? { ansehen: quellen.formel.ansehen } : {}) };
+  if (quellen.formel) summe.formel = { alter: quellen.formel.alter, potenzial: quellen.formel.potenzial, lerntempo: quellen.formel.lerntempo, ...(quellen.formel.ansehen ? { ansehen: quellen.formel.ansehen } : {}), ...(quellen.formel.jeSpiel ? { jeSpiel: true as const } : {}) };
 }
 
 function r2(wert: number): number {
@@ -187,6 +187,13 @@ const TEXTE: Record<QuelleId, { label: string; erklaerung: string }> = {
   },
 };
 
+const TEXTE_JE_SPIEL: Partial<Record<QuelleId, { label: string; erklaerung: string }>> = {
+  einsaetze: {
+    label: "Leistung (Spiel für Spiel)",
+    erklaerung: "Je Einsatz (die ersten 15 der Saison zählen). Ein starkes Spiel (weit vorn, besser als erwartet) bringt viel, ein schwaches nur wenig.",
+  },
+};
+
 /** Texte, wenn die Wachstumsformel gilt: Leistung nach MVS-Rang (nie negativ), statt Entfaltung eine kleine Grundentwicklung. */
 const TEXTE_FORMEL: Partial<Record<QuelleId, { label: string; erklaerung: string }>> = {
   einsaetze: {
@@ -223,8 +230,8 @@ export function quellenZeilen(q: ZuwachsQuellen): QuellenZeile[] {
     .filter(([id, p]) => IMMER_ZEIGEN.has(id) || Math.abs(p) >= 0.005)
     .map(([id, p]) => ({
       id,
-      label: ((q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).label,
-      erklaerung: ((q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).erklaerung,
+      label: ((q.formel?.jeSpiel && TEXTE_JE_SPIEL[id]) || (q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).label,
+      erklaerung: ((q.formel?.jeSpiel && TEXTE_JE_SPIEL[id]) || (q.formel && TEXTE_FORMEL[id]) || TEXTE[id]).erklaerung,
       punkte: r2(p),
       prozent: p > 0 && positivSumme > 0 ? Math.round((p / positivSumme) * 1000) / 10 : null,
     }))

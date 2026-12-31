@@ -95,9 +95,9 @@ export function RechnungBand({ modell, name, luftSpanne }: { modell: Entwicklung
             name="Leistung"
             art="is-l"
             wert={de(r.leistung / 12, 2)}
-            wie={`${r.einsaetze} ${r.einsaetze === 1 ? "Einsatz" : "Einsätze"} bisher${r.rang ? ` · Rang ${r.rang.rang} von ${r.rang.von}` : ""}`}
+            wie={`${r.einsaetze} ${r.einsaetze === 1 ? "Einsatz" : "Einsätze"} bisher${r.einsatzWert !== undefined ? (r.einsatzWert != null ? ` · Ø Wert ${r.einsatzWert}` : "") : r.rang ? ` · Rang ${r.rang.rang} von ${r.rang.von}` : ""}`}
             titel="Leistung"
-            text="Kommt aus den Einsätzen. Wer in seiner Marktwert-Klasse vorne steht, bekommt mehr."
+            text={r.einsatzWert !== undefined ? "Jeder Einsatz zählt für sich: Platz an diesem Tag und besser oder schlechter als erwartet. 100 ist ein normaler Einsatz." : "Kommt aus den Einsätzen. Wer in seiner Marktwert-Klasse vorne steht, bekommt mehr."}
           />
           <span className="ew-op">+</span>
           <Block name="Grundentwicklung" art="is-g" wert={de(r.grund / 12, 2)} wie="wächst von allein mit" titel="Grundentwicklung" text="Die wächst jeder Spieler, auch ohne Einsatz." />

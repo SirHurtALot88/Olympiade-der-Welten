@@ -25,6 +25,7 @@
  *
  * Der Motor (Arena-Engine) bleibt unangetastet; der Wertungs-Fingerabdruck verschiebt sich nicht.
  */
+import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { kiTrainingLageAktivFuer } from "@/lib/resolve/ki-training-lage";
 import { verteileOhneMengenVerlust, WACHSTUMS_HAERTE } from "@/lib/training/wachstums-kurve";
@@ -480,7 +481,7 @@ export function berechneSpieltagsZuwachs(input: {
     },
     entfaltungAnteil: zuwachsVorKappe > 0 ? Math.min(1, entfaltungSumme / zuwachsVorKappe) : 0,
     abbauAlterAnteil: abbauSumme > 0 ? Math.min(1, abbauAlterSumme / abbauSumme) : 0,
-    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial, lerntempo: formel.lerntempo, ...(formel.ansehen > 1 ? { ansehen: formel.ansehen } : {}), roh: formelRoh ?? undefined } } : {}),
+    ...(formel ? { formel: { alter: formel.alter, potenzial: formel.potenzial, lerntempo: formel.lerntempo, ...(formel.ansehen > 1 ? { ansehen: formel.ansehen } : {}), ...(leistungJeSpielFuer(input.gameState, input.spieltagId) === "neu" ? { jeSpiel: true as const } : {}), roh: formelRoh ?? undefined } } : {}),
     deckeVerlust: verlustSumme,
   };
   return {
