@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { isAuthEnabled } from "@/lib/auth/config";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 import { LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import { LegacyLineupRepository } from "@/lib/lineups/legacy-lineup-repository";
@@ -575,14 +576,14 @@ export async function GET(request: Request) {
       activeOwnerId,
     });
     const cacheSignature = versionMeta?.contentSignature ?? `${save.saveId}:${versionMeta?.saveVersion ?? 0}`;
+    const etag = antwortKennung([save.updatedAt, cacheSignature, cacheKey]);
+    const kopf = { "Cache-Control": "private, no-cache", ETag: etag };
+    if (browserHatAntwort(request, etag)) {
+      return new NextResponse(null, { status: 304, headers: kopf });
+    }
     const cachedPayload = readLegacyLineupLabContextCache<Record<string, unknown>>(cacheKey, cacheSignature);
     if (cachedPayload) {
-      return NextResponse.json(cachedPayload, {
-        headers: {
-          "Cache-Control": "private, max-age=30",
-          ETag: `"${cacheSignature}:${cacheKey}"`,
-        },
-      });
+      return NextResponse.json(cachedPayload, { headers: kopf });
     }
 
     const contextResult = loadLocalLegacyLineupContextFromGameState(save.gameState, params);
@@ -599,12 +600,7 @@ export async function GET(request: Request) {
       options,
     };
     writeLegacyLineupLabContextCache(cacheKey, cacheSignature, payload);
-    return NextResponse.json(payload, {
-      headers: {
-        "Cache-Control": "private, max-age=30",
-        ETag: `"${cacheSignature}:${cacheKey}"`,
-      },
-    });
+    return NextResponse.json(payload, { headers: kopf });
   } catch (error) {
     const koopKonflikt = koopSchreibkonfliktAntwort(error);
     if (koopKonflikt) return koopKonflikt;

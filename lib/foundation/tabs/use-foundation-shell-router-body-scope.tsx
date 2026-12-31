@@ -500,7 +500,7 @@ import {
   useFoundationSeasonFeedActions,
   useFoundationSeasonOverviewFeedEffect,
 } from "@/lib/foundation/tabs/use-foundation-season-feed-actions";
-import { buildGameStateContentSignature } from "@/lib/foundation/season-derivations-signature";
+import { buildGameStateContentSignature, buildServerListenKennung } from "@/lib/foundation/season-derivations-signature";
 import { applyNewGameFlowStepUpdate, resolveScopedNewGameFlow } from "@/lib/game/new-game-flow-scope";
 // --- Phase 5.4: module scope extracted to lib/foundation (import instead of inline duplicate) ---
 import {
@@ -1488,13 +1488,13 @@ export function useFoundationShellRouterBodyScope({
   const shouldFetchSeasonRatingsFromApi = shouldLoadSeasonRatings && !shouldLoadSeasonLedger;
   // Kennung der geladenen Listen: bleibt stehen, wenn ein eigener Klick an ihnen nichts ändert (`nachlade-version.ts`).
   const seasonContentSignatureJetzt = useMemo(
-    () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+    () => buildServerListenKennung({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
     [activeSaveId, gameState],
   );
   // Wertungen und Spielerverzeichnis bleiben zusätzlich nach dem Speichern der eigenen Aufstellung stehen.
   const leistungsSignatureJetzt = useMemo(() => {
     const stand = leistungsStand(activeSaveId, gameState.saveVersion ?? 0, gameState.seasonState.lineupDrafts?.length ?? 0);
-    return buildGameStateContentSignature({
+    return buildServerListenKennung({
       ...gameState,
       saveVersion: stand.version,
       seasonState: { ...gameState.seasonState, lineupDrafts: { length: stand.entwuerfe } as GameState["seasonState"]["lineupDrafts"] },
@@ -1502,6 +1502,13 @@ export function useFoundationShellRouterBodyScope({
   }, [activeSaveId, gameState]);
   // Direkt nach der Abgabe holt die Seite erst das Arena-Bild, dann die Listen (`arena-bild-vorrang.ts`).
   const seasonContentSignature = useBisArenaBild(seasonContentSignatureJetzt);
+  // Was der Browser selbst aus dem Stand rechnet, braucht die volle Kennung samt Saisonarchiv.
+  const ableitungsKennung = useBisArenaBild(
+    useMemo(
+      () => buildGameStateContentSignature({ ...gameState, saveVersion: nachladeVersion(activeSaveId, gameState.saveVersion ?? 0) }),
+      [activeSaveId, gameState],
+    ),
+  );
   const leistungsSignature = useBisArenaBild(leistungsSignatureJetzt);
   useEffect(() => {
     if (activeView !== "matchdayArena") arenaBildSteht();
@@ -9618,7 +9625,7 @@ export function useFoundationShellRouterBodyScope({
     enabled: shouldLoadSeasonDerivations,
     gameState,
     saveId: activeSaveId,
-    contentSignature: seasonContentSignature,
+    contentSignature: ableitungsKennung,
   });
   const seasonPointsLedger =
     shouldLoadSeasonLedger || shouldLoadTeamsRosterDisciplineLedger ? seasonDerivations.ledger : null;
