@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Saisonstand · Tabelle · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Saisonstand auf dem Niveau der Bestenlisten und Profilseiten (Chris, 22.12.: „rechts gefällt mir noch nicht,
+  oben viel ungenutzter Platz“). Kopf in einer Zeile, darunter Kacheln zur Lage der Liga, alle 20 Teams ohne Rollen,
+  rechts das Rennen als Punkteleiste, der nächste Spieltag mit allen Paarungen und das Restprogramm des gewählten Teams.
+  Alle Zahlen sind Beispielwerte (saison.js spielt die Saison mit festem Zufall durch). Doku: docs/design/saisonstand-22-12.md
+  Schalter: ?liga=1|2, ?team=<Kürzel> (gewähltes Team), ?sort=<Spalte>
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+<link rel="stylesheet" href="saison.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="saison.js"></script>
+<script>
+const LNR = P.get("liga") === "2" ? 2 : 1;
+rahmenSaison("Tabelle", LNR);
+const L = baueLiga(LNR), L1 = LNR === 1 ? L : baueLiga(1), ICH = L1.T[MEIN], N = L.teams.length;
+let WAHL = L.T[P.get("team")] ? P.get("team") : L.T[MEIN] ? MEIN : L.teams[0].id;
+let SORT = { k: P.get("sort") || "platz", hoch: !P.get("sort") };
+const an = (p) => L.teams[p - 1];
+const tn = (id) => `${wappen(id)} ${TEAMS[id]}`;
+const plus = (x) => x ? `+${x}` : "±0";
+const erg = (e) => `${dVon(e.id).name} ${e.eig}:${e.geg}`;
+const TAG_NAECHST = tagMax(NAECHSTER), D1 = dVon(PLAN[NAECHSTER - 1][0]), D2 = dVon(PLAN[NAECHSTER - 1][1]);
+// Linien der Liga: Liga 1 rettender Platz 16 gegen Platz 17; Liga 2 Aufstiegsplatz 2 und Aufstiegsspiele bis Platz 4.
+const STRICH = LNR === 1 ? 16 : 4;
+
+// ---------- Hover-Auflistungen ----------
+const tipRang = (x) => tip(`Platz ${x.platz} · ${x.name}`, [["Vor Spieltag " + GESPIELT, `Platz ${x.vor}`], ["Bester Platz der Saison", `Platz ${Math.min(...x.verlauf)}`], ["Schlechtester Platz", `Platz ${Math.max(...x.verlauf)}`], ...(x.zone ? [[ZONENNAME[x.zone], "Stand heute", true]] : [])],
+  LNR === 1 ? "Platz 1 ist Meister. Platz 17 und 18 spielen Relegation gegen Platz 4 und 3 der Liga 2 (Best of 3). Platz 19 und 20 steigen ab." : "Platz 1 und 2 steigen auf. Platz 3 und 4 spielen Aufstiegsspiele gegen Platz 18 und 17 der Liga 1 (Best of 3).");
+const tipTeam = (x) => tip(x.name, [["Manager", MENSCH[x.id] || "KI"], ["Platz", `${x.platz}. von ${N}`], ["Punkte", x.pkt], ["Letzte 3 Spieltage", `${x.form3} von ${[0, 1, 2].reduce((a, i) => a + tagMax(GESPIELT - i), 0)} Punkten`], ["Kaderstärke", `${de(x.kader)} · Rang ${x.kaderRang}.`], ...(RIVALEN.includes(x.id) ? [["Rivale von " + TEAMS[MEIN], "ja"]] : [])], "Klick wählt das Team für die rechte Spalte.");
+const tipPkt = (x) => tip(`Punkte · ${x.name}`, [[`Siege mit 3 Punkten · ${x.p3} × 3`, x.p3 * 3], [`Siege mit 2 Punkten · ${x.p2} × 2`, x.p2 * 2], [`Unentschieden · ${x.u} × 1`, x.u], [`Niederlagen · ${x.n}`, 0], ["Punkte", x.pkt, true]], "Ein Sieg in einer Disziplin mit 5 oder 6 Plätzen bringt 3 Punkte, sonst 2. Je Spieltag zwei Disziplinen.");
+const tipAbst = (x) => { const o = an(x.platz - 1), u = an(x.platz + 1), s = an(STRICH), s1 = an(STRICH + 1); return tip(`Abstände · ${x.name}`, [["Zum Tabellenführer " + an(1).name, x.platz === 1 ? "–" : `−${x.abst}`], ...(o ? [[`Zu Platz ${o.platz} · ${o.name}`, `−${o.pkt - x.pkt}`]] : []), ...(u ? [[`Vor Platz ${u.platz} · ${u.name}`, `+${x.pkt - u.pkt}`]] : []),
+  ...(LNR === 1 ? [x.platz <= STRICH ? [`Vor der Relegation · Platz ${STRICH + 1}`, plus(x.pkt - s1.pkt)] : [`Zum rettenden Platz ${STRICH}`, `−${s.pkt - x.pkt}`]] : [x.platz <= 2 ? ["Vor Platz 3", plus(x.pkt - an(3).pkt)] : ["Zum Aufstiegsplatz 2", `−${an(2).pkt - x.pkt}`]]), ["Noch zu holen", `bis ${REST_MAX} Punkte`]], "Bei Punktgleichheit entscheidet das Verhältnis."); };
+const tipBilanz = (x) => tip(`Bilanz · ${x.name}`, [["3P · Siege in Disziplinen mit 5 oder 6 Plätzen", x.p3], ["2P · Siege in Disziplinen mit 2 bis 4 Plätzen", x.p2], ["U · Unentschieden", x.u], ["N · Niederlagen", x.n], ["Gewertete Disziplinen", x.p3 + x.p2 + x.u + x.n, true]]);
+const tipVerh = (x) => { const alle = x.tage.flatMap((t) => t.d.map((e) => ({ ...e, st: t.st, g: t.geg }))).sort((a, b) => (b.eig - b.geg) - (a.eig - a.geg)), h = alle[0], t = alle[alle.length - 1];
+  return tip(`Verhältnis · ${x.name}`, [["Eigene Ergebnisse", x.eig], ["Ergebnisse der Gegner", x.geg], ["Verhältnis", vz(x.verh, 0), true], [`Höchster Sieg · Spieltag ${h.st} · ${dName(dVon(h.id))} gegen ${TEAMS[h.g]}`, `${h.eig}:${h.geg}`], [`Höchste Niederlage · Spieltag ${t.st} · ${dName(dVon(t.id))} gegen ${TEAMS[t.g]}`, `${t.eig}:${t.geg}`]], "Jede Disziplin endet mit einem Ergebnis von 0 bis 10 je Seite. Das Verhältnis entscheidet bei Punktgleichheit."); };
+const tipForm = (x) => tip(`Letzte 6 Spieltage · ${x.name}`, [...x.form6.map((t) => [`Spieltag ${t.st} · ${tn(t.geg)} · ${t.d.map(erg).join(" · ")}`, `${t.pkt} von ${tagMax(t.st)}`]), ["Punkte aus 6 Spieltagen", `${x.form6.reduce((a, t) => a + t.pkt, 0)} von ${x.form6.reduce((a, t) => a + tagMax(t.st), 0)}`, true]], "Grün ab 3 Punkten am Spieltag, rot unter 2.");
+const tipVerlauf = (x) => tip(`Platz nach jedem Spieltag · ${x.name}`, x.verlauf.map((p, i) => [`Spieltag ${i + 1} · gegen ${TEAMS[x.tage[i].geg]} · ${x.tage[i].pkt} von ${tagMax(i + 1)} Punkten`, `Platz ${p}`]));
+const tipBer = (x, b) => { const zeilen = DISZ.filter((d) => d.ber === b).map((d) => { const l = x.tage.flatMap((t) => t.d.filter((e) => e.id === d.id).map((e) => `Spieltag ${t.st} gegen ${TEAMS[t.geg]} ${e.eig}:${e.geg}`)), offen = PLAN.map((p, i) => p.includes(d.id) && i >= GESPIELT ? i + 1 : 0).filter(Boolean);
+    return [`${dName(d)} · ${l.length ? l.join(", ") : `kommt an Spieltag ${offen.join(" und ")}`}`, l.length ? x.dpkt[d.id] : "–"]; });
+  const moeglich = PLAN.slice(0, GESPIELT).flat().map(dVon).filter((d) => d.ber === b).reduce((a, d) => a + siegPunkte(d), 0);
+  return tip(`${BERNAME[b]} · ${x.name}`, [...zeilen, [`Punkte in ${BERNAME[b]}`, `${x.ber[b]} von ${moeglich}`, true]], `Rang ${x.berRang[b]} von ${N} in diesem Bereich.`); };
+const tipKader = (x) => { const d = x.kaderRang - x.platz; return tip(`Kaderstärke · ${x.name}`, [["Kaderstärke", de(x.kader)], ["Rang in der Liga", `${x.kaderRang}.`], ["Tabellenplatz", `${x.platz}.`], [d > 0 ? "Besser als der Kader" : d < 0 ? "Schlechter als der Kader" : "Genau wie der Kader", d ? `${Math.abs(d)} ${Math.abs(d) === 1 ? "Platz" : "Plätze"}` : "–", true]], "Zeigt, wer mehr aus seinem Kader macht, als die Stärke erwarten lässt."); };
+const tipKarten = (x) => tip(`Formkarten · ${x.name}`, [["Plus-Punkte im Kartenstapel der Saison", x.karten.pool], ["Schon gespielt", x.karten.pool - x.karten.rest], ["Noch übrig", x.karten.rest, true]], "Was am Saisonende nicht gespielt ist, verfällt.");
+const kraft = (a, b, d) => [[`${dName(d)} · ${siegPunkte(d)} Punkte für den Sieg`, ""], [`${tn(a.id)} · Kaderstärke`, `${de(a.ks[d.id])} · Rang ${a.ksRang[d.id]}.`], [`${tn(b.id)} · Kaderstärke`, `${de(b.ks[d.id])} · Rang ${b.ksRang[d.id]}.`]];
+const tipSpiel = (a, b, st, rueck) => { const ds = PLAN[st - 1].map(dVon), hin = rueck && a.tage.find((t) => t.geg === b.id);
+  return tip(`Spieltag ${st} · ${a.name} gegen ${b.name}`, [["Tabelle", `Platz ${a.platz} gegen Platz ${b.platz}`], ["Punkte", `${a.pkt} gegen ${b.pkt}`], ...ds.flatMap((d) => kraft(a, b, d)), ...(hin ? [[`Hinspiel · Spieltag ${hin.st} · ${hin.d.map(erg).join(" · ")}`, `${hin.pkt} Punkte`]] : [])], "Verglichen wird die Kaderstärke der Disziplin. Eine Siegchance rechnet das Spiel nicht aus."); };
+
+// ---------- Kopfkacheln ----------
+function kacheln() {
+  const f = an(1), form = [...L.teams].sort((a, b) => b.form3 - a.form3 || a.platz - b.platz)[0], sprung = [...L.teams].sort((a, b) => b.wechsel - a.wechsel || a.platz - b.platz)[0], max3 = [0, 1, 2].reduce((a, i) => a + tagMax(GESPIELT - i), 0);
+  const jagd = L.teams.filter((x) => x.platz > 1 && x.abst <= TAG_NAECHST), keller = LNR === 1 ? L.teams.filter((x) => x.pkt <= an(STRICH + 1).pkt + TAG_NAECHST) : L.teams.filter((x) => x.platz > 2 && an(2).pkt - x.pkt <= TAG_NAECHST);
+  const kk = (ul, bild, b, s, t = "", kl = "") => `<div class="kk ${kl}"${t}><div class="ul">${ul}</div>${bild ? `<i class="pb wpn" style="background-image:url(${LOGO(bild)})"></i>` : ""}<div class="${bild ? "" : "solo"}">${b}<span>${s}</span></div></div>`;
+  const liste = (titel, l, wert, fuss) => tip(titel, l.map((x) => [`${x.platz}. ${tn(x.id)}`, wert(x)]), fuss);
+  const ich = ICH, ichStrich = L1.teams[16], ichTitel = L1.teams[0].pkt - ich.pkt;
+  return `<section class="kopf8">
+    ${kk(`Saison ${SAISON} · Liga ${LNR}`, "", `<b>${GESPIELT}<small>von ${TAGE} Spieltagen</small></b>`, `noch bis zu ${REST_MAX} Punkte je Team`, tip("Was noch kommt", Array.from({ length: TAGE - GESPIELT }, (_, i) => [`Spieltag ${NAECHSTER + i} · ${PLAN[GESPIELT + i].map((id) => dName(dVon(id))).join(" und ")}`, `bis ${tagMax(NAECHSTER + i)}`]).concat([["Noch zu holen", `${REST_MAX} Punkte`, true]])))}
+    ${kk("Tabellenführer", f.id, `<b>${f.pkt}<small>Pkt · ${f.pkt - an(2).pkt ? `${f.pkt - an(2).pkt} vor Platz 2` : "gleichauf mit Platz 2"}</small></b>`, f.name, liste("Die Spitze", L.teams.slice(0, 5), (x) => `${x.pkt} Pkt`))}
+    ${kk(LNR === 1 ? "Titelrennen" : "Aufstiegsrennen", "", `<b>${jagd.length + (LNR === 1 ? 0 : 0)}<small>${jagd.length === 1 ? "Verfolger" : "Verfolger"} in Reichweite</small></b>`, `höchstens ${TAG_NAECHST} Punkte hinter Platz 1`, liste("In Reichweite eines Spieltags", jagd.length ? jagd : [f], (x) => x.platz === 1 ? "führt" : `−${x.abst}`, `An Spieltag ${NAECHSTER} gibt es bis zu ${TAG_NAECHST} Punkte.`))}
+    ${kk(LNR === 1 ? "Abstiegskampf" : "Kampf um Platz 2", "", `<b>${keller.length}<small>Teams in Gefahr</small></b>`.replace("Teams in Gefahr", LNR === 1 ? "Teams in Gefahr" : "Teams dran"), LNR === 1 ? `bis ${TAG_NAECHST} Punkte über Platz ${STRICH + 1}` : `höchstens ${TAG_NAECHST} Punkte hinter Platz 2`, liste(LNR === 1 ? "Im Abstiegskampf" : "Im Kampf um den Aufstieg", keller, (x) => LNR === 1 ? (x.platz <= STRICH ? `+${x.pkt - an(STRICH + 1).pkt} über Platz ${STRICH + 1}` : ZONENNAME[x.zone]) : `−${an(2).pkt - x.pkt}`))}
+    ${kk("In Form · letzte 3 Spieltage", form.id, `<b>${form.form3}<small>von ${max3} Punkten</small></b>`, form.name, liste("Letzte 3 Spieltage", [...L.teams].sort((a, b) => b.form3 - a.form3).slice(0, 6), (x) => `${x.form3} von ${max3}`))}
+    ${kk(`Gewinner des Spieltags ${GESPIELT}`, sprung.id, `<b class="auf">▲ ${sprung.wechsel}<small>auf Platz ${sprung.platz}</small></b>`, sprung.name, liste(`Sprünge an Spieltag ${GESPIELT}`, [...L.teams].sort((a, b) => b.wechsel - a.wechsel).slice(0, 3).concat([...L.teams].sort((a, b) => a.wechsel - b.wechsel).slice(0, 3)), (x) => `${x.wechsel > 0 ? "▲" : "▼"} ${Math.abs(x.wechsel)} · Platz ${x.vor} → ${x.platz}`))}
+    ${kk(`Spieltag ${NAECHSTER} · es geht um`, "", `<b class="zwei"><img class="di" src="${DI(D1.icon)}" alt="">${D1.name} <img class="di" src="${DI(D2.icon)}" alt="" style="margin-left:.4rem">${D2.name}</b>`, `${siegPunkte(D1)} und ${siegPunkte(D2)} Punkte für den Sieg`, tip(`Spieltag ${NAECHSTER}`, [[`${dName(D1)} · ${D1.slots} Plätze je Team`, `${siegPunkte(D1)} Punkte`], [`${dName(D2)} · ${D2.slots} Plätze je Team`, `${siegPunkte(D2)} Punkte`], ["Zu holen", `bis ${TAG_NAECHST} Punkte`, true]]))}
+    ${kk(TEAMS[MEIN], MEIN, `<b>${ich.platz}.<small>Liga 1 · ${ich.pkt} Punkte</small></b>`, `Titel −${ichTitel} · Relegation +${ich.pkt - ichStrich.pkt}`, tipAbst === null ? "" : tip(`Dein Team · ${ich.name}`, [["Platz", `${ich.platz}. der Liga 1`], ["Punkte", ich.pkt], ["Zum Tabellenführer", `−${ichTitel}`], ["Vor der Relegation · Platz 17", `+${ich.pkt - ichStrich.pkt}`], [`Spieltag ${NAECHSTER} gegen`, tn(ich.rest[0].geg)]]), "mein")}
+  </section>`;
+}
+
+// ---------- Tabelle ----------
+const verlaufSvg = (x) => {
+  const n = x.verlauf.length, px = (i) => 3 + i / (n - 1) * 90, py = (p) => 2.5 + (p - 1) / (N - 1) * 19, trend = x.verlauf[n - 4] - x.verlauf[n - 1];
+  const f = trend > 0 ? "var(--stufe-gruen)" : trend < 0 ? "var(--stufe-rot)" : "var(--creme)";
+  const band = LNR === 1 ? `<rect x="0" y="${py(16.5)}" width="96" height="${24 - py(16.5)}" fill="rgba(238,69,64,.13)"/>` : `<rect x="0" y="0" width="96" height="${py(4.5)}" fill="rgba(98,211,148,.13)"/>`;
+  return `<svg class="vls" viewBox="0 0 96 24">${band}<polyline points="${x.verlauf.map((p, i) => `${px(i).toFixed(1)},${py(p).toFixed(1)}`).join(" ")}" fill="none" stroke="${f}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/><circle cx="${px(n - 1)}" cy="${py(x.platz)}" r="2.6" fill="${f}"/></svg>`;
+};
+const naechst = (x) => L.T[x.rest[0].geg];
+const SPALTEN = [
+  { k: "platz", t: "#", w: "2.4rem", kl: "mi", auf: true, wert: (x) => x.platz, kt: tip("Platz", [["Goldener Strich", "Meister"], ...(LNR === 1 ? [["Oranger Strich", "Relegation"], ["Roter Strich", "Abstieg"]] : [["Grüner Strich", "Aufstieg"], ["Blauer Strich", "Aufstiegsspiele"]])]), z: (x) => `<span class="mi rgz zo-${x.zone}"${tipRang(x)}>${x.platz}</span>` },
+  { k: "wechsel", t: "±", w: "2.3rem", kl: "mi", wert: (x) => x.wechsel, kt: tip("Veränderung", [[`Plätze gewonnen oder verloren an Spieltag ${GESPIELT}`, ""]]), z: (x) => `<span class="mi wx ${x.wechsel > 0 ? "auf" : x.wechsel < 0 ? "ab" : "null"}"${tip(`Veränderung · ${x.name}`, [[`Nach Spieltag ${GESPIELT - 1}`, `Platz ${x.vor}`], [`Nach Spieltag ${GESPIELT}`, `Platz ${x.platz}`]])}>${x.wechsel > 0 ? "▲" : x.wechsel < 0 ? "▼" : "–"}${x.wechsel ? Math.abs(x.wechsel) : ""}</span>` },
+  { k: "name", t: "Team", w: "minmax(0, 1fr)", kl: "li", auf: true, wert: (x) => x.name, z: (x) => `<span class="li tm"${tipTeam(x)}>${wappen(x.id)}<b>${x.name}</b>${x.id === MEIN ? `<i class="mk du">Du</i>` : MENSCH[x.id] ? `<i class="mk mensch">${MENSCH[x.id]}</i>` : ""}${RIVALEN.includes(x.id) ? `<i class="mk">Rivale</i>` : ""}</span>` },
+  { k: "pkt", t: "Pkt", w: "3.1rem", wert: (x) => x.pkt, hs: true, kt: tip("Punkte", [["Sieg in einer Disziplin mit 5 oder 6 Plätzen", "3"], ["Sieg in einer kleineren Disziplin", "2"], ["Unentschieden", "1"]]), z: (x) => `<span class="pk hs"${tipPkt(x)}>${x.pkt}</span>` },
+  { k: "abst", t: "Abst.", w: "2.9rem", auf: true, wert: (x) => x.abst, kt: tip("Abstand", [["Punkte hinter dem Tabellenführer", ""]]), z: (x) => `<span${tipAbst(x)}>${x.abst ? `<span style="color:var(--leise)">−${x.abst}</span>` : nix}</span>` },
+  ...[["p3", "3P", "Siege mit 3 Punkten"], ["p2", "2P", "Siege mit 2 Punkten"], ["u", "U", "Unentschieden"], ["n", "N", "Niederlagen"]].map(([k, t, lang]) => ({ k, t, w: "1.95rem", kl: k === "p3" ? "gruen" : "", wert: (x) => x[k], kt: tip(lang, k === "p3" ? [["Disziplinen mit 5 oder 6 Plätzen", "grün"]] : []), z: (x) => `<span class="${k === "p3" ? "p3" : ""}"${tipBilanz(x)}${k === "n" ? ` style="color:var(--leise)"` : ""}>${x[k]}</span>` })),
+  { k: "verh", t: "Verh.", w: "3.4rem", wert: (x) => x.verh, kt: tip("Verhältnis", [["Eigene Ergebnisse minus die der Gegner", ""], ["Entscheidet bei Punktgleichheit", ""]]), z: (x) => `<span class="${x.verh > 0 ? "auf" : x.verh < 0 ? "ab" : "null"}"${tipVerh(x)}>${vz(x.verh, 0)}</span>` },
+  { k: "eig", t: "Σ Erg.", w: "4rem", wert: (x) => x.eig, kt: tip("Summe der Ergebnisse", [["Eigene zu gegnerischen Ergebnissen aller Disziplinen", ""]]), z: (x) => `<span${tipVerh(x)}>${x.eig}<span style="color:var(--stumm)">:</span>${x.geg}</span>` },
+  { k: "form", t: "Letzte 6 Spieltage", w: "7.9rem", kl: "mi", wert: (x) => x.form6.reduce((a, t) => a + t.pkt, 0), kt: tip("Form", [["Punkte je Spieltag, der neueste rechts", ""], ["Grün", "ab 3 Punkten"], ["Rot", "unter 2 Punkten"]]), z: (x) => `<span class="mi"${tipForm(x)}><span class="fb">${x.form6.map((t) => `<i class="${t.pkt >= 3 ? "g" : t.pkt >= 2 ? "m" : "r"}">${t.pkt}</i>`).join("")}</span></span>` },
+  { k: "trend", t: "Platzverlauf", w: "6.7rem", kl: "mi", wert: (x) => x.verlauf[GESPIELT - 4] - x.platz, kt: tip("Platzverlauf", [["Tabellenplatz nach jedem Spieltag, oben ist Platz 1", ""], ["Grün", "in 3 Spieltagen geklettert"], ["Rot", "in 3 Spieltagen gefallen"]]), z: (x) => `<span class="mi"${tipVerlauf(x)}>${verlaufSvg(x)}</span>` },
+  ...Object.keys(BERNAME).map((b) => ({ k: b, t: `<i class="ach" style="background:${ACHSE[b]}"></i>${b}`, w: "2.6rem", kl: "mi", wert: (x) => x.ber[b], kt: tip(BERNAME[b], [...DISZ.filter((d) => d.ber === b).map((d) => [dName(d), `${siegPunkte(d)} Punkte`]), ["Farbe", `Rang unter den ${N} Teams`]]), z: (x) => `<span class="mi"${tipBer(x, b)}>${wk(x.ber[b], stufeRang(x.berRang[b], N))}</span>` })),
+  { k: "kader", t: "Stärke", w: "2.9rem", kl: "mi", auf: true, wert: (x) => x.kaderRang, kt: tip("Kaderstärke", [["Rang der Kaderstärke in der Liga", ""], ["Neben dem Tabellenplatz zeigt er, wer über seinen Möglichkeiten spielt", ""]]), z: (x) => `<span class="mi"${tipKader(x)}>${wk(`${x.kaderRang}.`, stufeRang(x.kaderRang, N))}</span>` },
+  { k: "karten", t: "Karten", w: "3.9rem", wert: (x) => x.karten.rest, kt: tip("Formkarten", [["Plus-Punkte, die noch gespielt werden können", ""], ["Dahinter der ganze Stapel der Saison", ""]]), z: (x) => `<span${tipKarten(x)}>${x.karten.rest}<small>/ ${x.karten.pool}</small></span>` },
+  { k: "verl", t: "Verl.", w: "2.2rem", wert: (x) => x.verl, kt: tip("Verletzungen", [["Verletzungen in dieser Saison", ""]]), z: (x) => `<span${tip(`Verletzungen · ${x.name}`, [[`In Saison ${SAISON} bisher`, x.verl]])}>${zahlOderNix(x.verl)}</span>` },
+  { k: "naechst", t: `ST ${NAECHSTER}`, w: "3.2rem", kl: "mi", auf: true, wert: (x) => naechst(x).platz, kt: tip(`Spieltag ${NAECHSTER}`, [["Gegner am nächsten Spieltag", ""]]), z: (x) => `<span class="mi"${tipSpiel(x, naechst(x), NAECHSTER)}>${wappen(naechst(x).id)}</span>` },
+];
+const GRUPPEN = [["", 3], ["Punkte", 2], ["Bilanz", 6], ["Form", 2], ["Punkte je Bereich", 4], ["Kader", 3], ["Es folgt", 1]];
+function tabelle() {
+  const sp = SPALTEN.find((s) => s.k === SORT.k) || SPALTEN[0], std = sp.k === "platz" && SORT.hoch;
+  const l = [...L.teams].sort((a, b) => { const x = sp.wert(a), y = sp.wert(b), c = typeof x === "string" ? x.localeCompare(y) : x - y; return (SORT.hoch ? c : -c) || a.platz - b.platz; });
+  return `<div class="st tab t" style="--sp:${SPALTEN.map((s) => s.w).join(" ")}">
+    <div class="gr">${GRUPPEN.map(([n, z]) => `<span class="${n ? "" : "leer"}" style="--n:${z}">${n}</span>`).join("")}</div>
+    <div class="kp">${SPALTEN.map((s) => `<span class="${s.kl || ""} ${s.k === SORT.k ? `sort ${SORT.hoch ? "hoch" : ""}` : ""}" data-k="${s.k}"${s.kt || ""}>${s.t}</span>`).join("")}</div>
+    ${l.map((x, i) => `<div class="z ${x.id === MEIN ? "mein" : ""} ${x.id === WAHL ? "wahl" : ""} ${std && i && x.zone !== l[i - 1].zone && (x.zone || l[i - 1].zone !== "meister") ? `trenn zo-${x.zone || l[i - 1].zone}` : ""}" data-t="${x.id}">${SPALTEN.map((s) => s.z(x)).join("")}</div>`).join("")}
+  </div>`;
+}
+
+// ---------- Rechts 1: das Rennen als Punkteleiste ----------
+function rennen() {
+  const min = an(N).pkt - 1.5, max = an(1).pkt + 1.5, B = 31.8, S = 1.62, H = S + .16, fr = (p) => (p - min) / (max - min);
+  const gesetzt = []; let hoch = 0;
+  const logos = L.teams.map((x) => { const px = fr(x.pkt) * (B - S); let e = 0; while (gesetzt.some((g) => g.e === e && Math.abs(g.px - px) < S + .08)) e++; gesetzt.push({ px, e }); hoch = Math.max(hoch, e);
+    return `<i class="lo ${x.zone ? `zo zo-${x.zone}` : ""} ${x.id === MEIN ? "mein" : ""} ${x.id === WAHL ? "wahl" : ""}" data-t="${x.id}" style="left:calc((100% - ${S}rem) * ${fr(x.pkt).toFixed(4)});bottom:${(1.7 + e * H).toFixed(2)}rem;background-image:url(${LOGO(x.id)})"${tip(`${x.platz}. ${x.name}`, [["Punkte", x.pkt], ["Zum Tabellenführer", x.abst ? `−${x.abst}` : "–"], ...(x.zone ? [[ZONENNAME[x.zone], "Stand heute"]] : [])])}></i>`; }).join("");
+  const mitte = (p, q) => (an(p).pkt + an(q).pkt) / 2, proz = (v) => `${(fr(v) * 100).toFixed(2)}%`;
+  const seg = (von, bis, zone, name) => `<i class="zo-${zone}" style="left:${proz(von)};width:calc(${proz(bis)} - ${proz(von)})"${tip(name, L.teams.filter((x) => x.zone === zone).map((x) => [`${x.platz}. ${tn(x.id)}`, `${x.pkt} Pkt`]))}></i>`;
+  const zonen = LNR === 1 ? [[min, mitte(18, 19), "ab", "Abstieg"], [mitte(18, 19), mitte(16, 17), "rel", "Relegation"], [an(1).pkt - .6, an(1).pkt + .6, "meister", "Meister"]] : [[mitte(4, 5), mitte(2, 3), "relauf", "Aufstiegsspiele"], [mitte(2, 3), max, "auf", "Aufstieg"]];
+  const ticks = []; for (let p = Math.ceil(min / 5) * 5; p <= max; p += 5) ticks.push(p);
+  return `<section class="tafel"><header><h2>Das Rennen</h2><small>jedes Wappen steht bei seinen Punkten</small><span class="schild"${tip("Noch zu holen", Array.from({ length: TAGE - GESPIELT }, (_, i) => [`Spieltag ${NAECHSTER + i}`, `bis ${tagMax(NAECHSTER + i)}`]).concat([["Zusammen", `${REST_MAX} Punkte`, true]]))}>noch ${REST_MAX} Punkte zu holen</span></header>
+    <div class="leiste" style="--h:${(1.7 + (hoch + 1) * H + .1).toFixed(2)}rem">${logos}<div class="ax">${zonen.map((z) => seg(...z)).join("")}</div>
+    ${ticks.map((p) => `<span class="tk" style="left:calc(${S / 2}rem + (100% - ${S}rem) * ${fr(p).toFixed(4)})">${p}</span>`).join("")}</div></section>`;
+}
+
+// ---------- Rechts 2: nächster Spieltag, alle Paarungen ----------
+function spieltag() {
+  const W = L.T[WAHL], nah = (x) => x.id !== WAHL && Math.abs(x.pkt - W.pkt) <= 3, maxD = 13;
+  const zeile = ([h, g], extra) => { const a = L.T[h], b = L.T[g], haupt = h === WAHL || g === WAHL;
+    const balken = (d) => { const diff = a.ks[d.id] - b.ks[d.id], w = `${Math.min(100, Math.abs(diff) / maxD * 100).toFixed(0)}%`, kl = (links) => !haupt ? "" : ((h === WAHL) === links ? "gut" : "schlecht");
+      return `<i class="li">${diff > 0 ? `<u class="${kl(true)}" style="width:${w}"></u>` : ""}</i><img src="${DI(d.icon)}" alt=""><i>${diff < 0 ? `<u class="${kl(false)}" style="width:${w}"></u>` : ""}</i>`; };
+    const t = tipSpiel(a, b, NAECHSTER), ich = (id) => id === MEIN ? "ich" : "";
+    return `<div class="p ${haupt ? "haupt-p" : ""} ${extra}"><span class="rl"${t}>${wk(`${a.platz}.`, stufeRang(a.platz, N))}</span><span class="nl ${nah(a) ? "kon" : ""} ${ich(h)}" data-t="${h}"${t}><b>${a.name}</b></span><span class="mi" data-t="${h}"${t}>${wappen(h)}</span><span class="mi"${t}><span class="tor">${balken(D1)}${balken(D2)}</span></span><span class="mi" data-t="${g}"${t}>${wappen(g)}</span><span class="nr ${nah(b) ? "kon" : ""} ${ich(g)}" data-t="${g}"${t}><b>${b.name}</b></span><span class="rr"${t}>${wk(`${b.platz}.`, stufeRang(b.platz, N))}</span></div>`; };
+  const eigen = L.paare.filter((p) => p.includes(WAHL)), kon = L.paare.filter((p) => !p.includes(WAHL) && p.some((id) => nah(L.T[id]))), rest = L.paare.filter((p) => !eigen.includes(p) && !kon.includes(p));
+  const ord = (l) => [...l].sort((p, q) => Math.min(L.T[p[0]].platz, L.T[p[1]].platz) - Math.min(L.T[q[0]].platz, L.T[q[1]].platz));
+  const reihe = [...ord(eigen), ...ord(kon), ...ord(rest)], luft = eigen.length + kon.length;
+  return `<section class="tafel"><header><h2>Spieltag ${NAECHSTER}</h2><small><img class="di" src="${DI(D1.icon)}" alt="">${D1.name} und <img class="di" src="${DI(D2.icon)}" alt="" style="margin-left:.15rem">${D2.name}</small><span class="schild"${tip("Balken in der Mitte", [["Oben", D1.name], ["Unten", D2.name], ["Richtung", "zeigt zum stärkeren Kader"], ["Länge", "Vorsprung in der Kaderstärke"], ["Grün und Rot", "Vorteil und Nachteil des gewählten Teams"], ["Goldener Punkt am Namen", "höchstens 3 Punkte Abstand zum gewählten Team"]], "Oben steht das Spiel des gewählten Teams, darunter die Spiele seiner direkten Konkurrenten, dann der Rest.")}>Kaderstärke im Vergleich</span></header>
+    <div class="sp">${reihe.map((p, i) => zeile(p, i === luft && kon.length ? "luft" : "")).join("")}</div></section>`;
+}
+
+// ---------- Rechts 3: gewähltes Team, Lage und Restprogramm ----------
+function team() {
+  const x = L.T[WAHL], d = x.kaderRang - x.platz, s = an(STRICH), s1 = an(STRICH + 1);
+  const b1 = LNR === 1 ? (x.platz === 1 ? ["Tabellenführer", plus(x.pkt - an(2).pkt), "vor Platz 2"] : ["Zum Titel", `−${x.abst}`, `hinter ${an(1).name}`]) : (x.platz <= 2 ? ["Aufstiegsplatz", plus(x.pkt - an(3).pkt), "vor Platz 3"] : ["Zum Aufstieg", `−${an(2).pkt - x.pkt}`, "hinter Platz 2"]);
+  const b2 = LNR === 1 ? (x.platz <= STRICH ? ["Vor der Relegation", plus(x.pkt - s1.pkt), `vor Platz ${STRICH + 1}`] : ["Zum rettenden Platz", `−${s.pkt - x.pkt}`, `hinter Platz ${STRICH}`]) : (x.platz <= STRICH ? ["Aufstiegsspiele", plus(x.pkt - s1.pkt), `vor Platz ${STRICH + 1}`] : ["Zu den Aufstiegsspielen", `−${s.pkt - x.pkt}`, `hinter Platz ${STRICH}`]);
+  const karte = (e) => { const g = L.T[e.geg], ds = PLAN[e.st - 1].map(dVon);
+    return `<div class="${e.st === NAECHSTER ? "als" : ""}"${tipSpiel(x, g, e.st, e.rueck)}><span class="st-nr">Spieltag ${e.st}</span>${wappen(e.geg)}${wk(`${g.platz}.`, stufeRang(g.platz, N))}<span class="dz">${ds.map((dd) => `<span><img src="${DI(dd.icon)}" alt=""><b class="${x.ks[dd.id] >= g.ks[dd.id] ? "auf" : "ab"}">${x.ks[dd.id] >= g.ks[dd.id] ? "▲" : "▼"}</b></span>`).join("")}</span></div>`; };
+  return `<section class="tafel"><div class="tk-kopf">${wappen(x.id, "")}<div><h2>${x.name}</h2><small>Platz ${x.platz} · ${x.pkt} Punkte · Manager ${MENSCH[x.id] || "KI"}</small></div><span class="schild">Teamprofil ›</span></div>
+    <div class="bm"><div${tipAbst(x)}><small>${b1[0]}</small><b>${b1[1]} <small>${b1[2]}</small></b></div><div${tipAbst(x)}><small>${b2[0]}</small><b>${b2[1]} <small>${b2[2]}</small></b></div><div${tipKader(x)}><small>Tabelle gegen Kader</small><b class="${d > 0 ? "auf" : d < 0 ? "ab" : ""}">${d > 0 ? "▲ +" : d < 0 ? "▼ −" : "± "}${Math.abs(d)} <small>Kader auf Rang ${x.kaderRang}</small></b></div></div>
+    <div class="rp-kopf"><span class="ul">Restprogramm · ${x.rest.length} Spieltage</span><span${tip(`Restprogramm · ${x.name}`, [...x.rest.map((e) => [`Spieltag ${e.st} · ${tn(e.geg)}`, `Platz ${L.T[e.geg].platz}`]), ["Platz der Gegner im Schnitt", de(x.restSchnitt), true]], `Rang ${x.restRang} von ${N}: Rang 1 hat das leichteste Restprogramm der Liga.`)}>Gegner im Schnitt auf Platz <b>${de(x.restSchnitt)}</b>${wk(`${x.restRang}.`, stufeRang(x.restRang, N))}</span></div>
+    <div class="rp">${x.rest.map(karte).join("")}</div></section>`;
+}
+
+// ---------- Seite ----------
+const seite = document.getElementById("seite");
+function zeichne() {
+  seite.innerHTML = `${kacheln()}<div class="haupt">
+    <section class="tafel"><header><h2>Liga ${LNR}</h2><small>Tabelle nach Spieltag ${GESPIELT} von ${TAGE}</small><div class="chips"><em>Ansicht</em><span class="an">Sport</span><span${tip("Ansicht Verein", [["Kader, Marktwert, Kasse, TV-Gelder, Sponsoren, Gehälter, Gebäude, Transfers", "wie heute"]], "Fremde Kassen nur als Spanne.")}>Verein</span></div></header>${tabelle()}</section>
+    <div class="rechts">${rennen()}${spieltag()}${team()}</div></div>`;
+}
+zeichne();
+seite.addEventListener("click", (e) => {
+  const kp = e.target.closest(".st.tab .kp > span");
+  if (kp) { const s = SPALTEN.find((x) => x.k === kp.dataset.k); SORT = SORT.k === s.k ? { k: s.k, hoch: !SORT.hoch } : { k: s.k, hoch: !!s.auf }; zeichne(); return; }
+  const t = e.target.closest("[data-t]");
+  if (t && L.T[t.dataset.t]) { WAHL = t.dataset.t; zeichne(); }
+});
+</script>
+</body>
+</html>
