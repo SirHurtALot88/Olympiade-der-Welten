@@ -8,9 +8,11 @@ import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { saat } from "@/lib/ereignisse/helfer";
 import { getCachedPlayerSeasonPerformanceMap } from "@/lib/foundation/player-season-performance";
+import { getLeagueOf } from "@/lib/season/league-split";
 import { angebotLebt, angeboteDerSaison } from "@/lib/market/angebot-lesen";
 import { GERUECHTE, PRESSE_GERUECHTE_TEIL, presseGeruechte, type GeruechtArt, type GeruechtKern, type PresseGeruecht } from "@/lib/morale/presse-geruechte";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { zeitungsLigen } from "@/lib/zeitung/lage";
 import type { MenschenSchritt } from "@/lib/season/menschen/kontext";
 
 type Quelle = { playerId: string; zielTeamId: string; art: GeruechtArt };
@@ -66,6 +68,9 @@ function waehle(gameState: GameState, alle: readonly PresseGeruecht[], gewertet:
   const spielerDran = new Set(alle.map((g) => g.playerId));
   const klubPause = new Set(alle.filter((g) => gewertet - g.spieltag < GERUECHTE.klubPause).map((g) => g.zielTeamId));
   const zeilen = new Map(gameState.rosters.map((r) => [r.playerId, r]));
+  // Nur, was die Zeitung auch druckt: ein Klub aus einer gespielten Liga ist dabei.
+  const { haupt, beide } = zeitungsLigen(gameState);
+  const imBlatt = (teamId: string) => haupt == null || beide || getLeagueOf(gameState, teamId) === (haupt === 1 ? "liga1" : "liga2");
   const rang: Record<GeruechtArt, number> = munkeln ? { lose: 0, angebot: 1, wunsch: 2, ente: 3 } : { angebot: 0, wunsch: 1, lose: 2, ente: 3 };
   const wurf = (q: Quelle) => saat(`geruecht|${gameState.season.id}|${gewertet}|${q.zielTeamId}|${q.playerId}`);
   const quellen = ente ? enten(gameState) : echteQuellen(gameState);
@@ -73,7 +78,7 @@ function waehle(gameState: GameState, alle: readonly PresseGeruecht[], gewertet:
   const vorrat = (munkeln ? quellen.map((q) => (q.art === "wunsch" ? { ...q, art: "lose" as const } : q)) : quellen)
     .filter((q) => {
       const zeile = zeilen.get(q.playerId);
-      return zeile != null && !zeile.leihe && zeile.teamId !== q.zielTeamId && !spielerDran.has(q.playerId) && !klubPause.has(q.zielTeamId);
+      return zeile != null && !zeile.leihe && zeile.teamId !== q.zielTeamId && (imBlatt(zeile.teamId) || imBlatt(q.zielTeamId)) && !spielerDran.has(q.playerId) && !klubPause.has(q.zielTeamId);
     })
     .sort((a, b) => rang[a.art] - rang[b.art] || wurf(a) - wurf(b));
   for (const q of vorrat) {
