@@ -67,9 +67,9 @@ Art: **D** = „Steht es da?“, **S** = „Ergibt es Sinn?“. Prüfung: **auto
 | F32 | S | Sehe ich von fremden Spielern nur Spannen? | Keine exakten fremden Werte | ansehen |
 | F33 | S | Ist auf jeder Seite alles lesbar (nichts leer, abgeschnitten, übereinander)? | Ja | ansehen |
 
-## Wo Regel und gesunder Menschenverstand auseinandergehen (Chris entscheidet)
+## Wo Regel und gesunder Menschenverstand auseinandergehen (Chris kann jede Festlegung ändern)
 
-1. **Speicherplatz gegen „alles ansehen“.** `rueckblick-kompakt.md` (19.12.) wirft bei vergangenen Saisons Einzel-Einsätze und Einzel-Ergebnisse weg und nennt das „nichts Sichtbares verloren“. Das widerspricht F01 und F17. Was schon gelöscht ist, kommt im alten Spielstand nicht wieder.
-2. **Keine Hardcaps.** Nach Regel darf ein Junger in einer Saison +75 bis +100 zulegen. Am 13.12. hieß es noch, keiner verbessert sich um mehr als 30.
-3. **Trainingsziel.** Das alte Ziel −1 bis +1 im Ligaschnitt gilt laut Koordinator seit dem 20.12. als überholt. Eigene Kader wachsen um +5 bis +9. Ein neues Ziel ist nirgends festgeschrieben.
-4. **Fremde Werte.** Regel: fremde Werte nur als Spanne. Die Bestenliste „Höchster Kaderwert“ und der Apron-Hinweis zeigen sie exakt.
+1. **Speicherplatz gegen „alles ansehen“.** `rueckblick-kompakt.md` (19.12.) wirft bei vergangenen Saisons Einzel-Einsätze und Einzel-Ergebnisse weg und nennt das „nichts Sichtbares verloren“. Das widerspricht F01 und F17. Entschieden (Koordinator, 31.12.): nie löschen, gepackt ins Archiv. Was schon gelöscht ist, kommt im alten Spielstand nicht wieder.
+2. **Keine Hardcaps.** Nach Regel darf ein Junger in einer Saison +75 bis +100 zulegen. Am 13.12. hieß es noch, keiner verbessert sich um mehr als 30. Vorschlag: ohne Deckel lassen, nach dem Leistungs-Fix neu messen.
+3. **Trainingsziel.** Entschieden (Koordinator, 31.12.): Das Ziel gilt für alle Spieler zusammen, eigene Kader dürfen darüber liegen (`wertung-spieler.md`).
+4. **Fremde Werte.** Entschieden (Koordinator, 31.12.): Klubsummen dürfen exakt stehen, Einzelspieler nur als Spanne (`wirtschaft.md`, „Scouting-Nebel“).
