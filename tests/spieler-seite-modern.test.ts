@@ -190,7 +190,7 @@ describe("Aufbau der Seite", () => {
 
   it("MW laeuft ueber resolveMwVkAnzeige, Form und Moral ueber baueFormMoralAnzeige und das Gesicht BcMoralGesicht", () => {
     expect(MODELL).toContain("resolveMwVkAnzeige(");
-    expect(MODELL).toContain("baueFormMoralAnzeige(gameState, player.id)");
+    expect(MODELL).toContain("baueFormMoralAnzeige(gameState, player.id, { index: fmIndex })");
     expect(SEITE).toContain("BcMoralGesicht");
     expect(SEITE).toContain("BcFormPfeil");
   });
