@@ -3,7 +3,7 @@
   // Laeufern (WeakMap/Modulvariablen), nichts in tempoVon()/wert(). Gestartet durch eine einzige Zeile am Anfang von
   // kommentarZeitfahrenBeobachten() (70-02, laeuft je Rennschritt); der Takt haelt sich selbst an (Pause, Disziplinwechsel,
   // stoppeInstanz). Alle Mindestabstaende sind WANDZEIT, deshalb keine Geraeusch-Lawine bei 2x/4x. Nur vorhandene Dateien
-  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser waehrend der
+  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser (zentral, 61-01) waehrend der
   // Kommentar spricht. Was schon klingt (start/bergauf/zwischenzeit/ziel, Sender-Stings), wird nicht gedoppelt.
 
   // <rein> -- reine Auswahl und Deckel, ohne Engine-Zustand (Test tests/zeitfahren-ton.test.ts wertet genau diesen Block aus)
@@ -53,26 +53,25 @@
   const zftAus=new Map();   // Effekt-Pool je Datei (Audio-Elemente, wiederverwendet)
   const zftSchleifen=new Map();   // Datei -> {a, pegel (gehoert), ziel}
   function zftLog(e){ try{ const l=window.__zfTonLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(3),rennT:+rennT.toFixed(2)},e)); }catch(err){} }
-  function zftKommentarDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function zftDateiSpielen(datei,vol,was){
-    const v=Math.min(1,bkPegel(vol*zftKommentarDuck()));
+    const kanal=tonKanalVon(datei), v=Math.min(1,bkPegel(vol,kanal));
     if(!(v>0.004))return;
     let pool=zftAus.get(datei);
     if(!pool){ pool=[0,1].map(()=>{const a=new Audio(ZFT_DATEI+datei); a.preload="auto"; return a;}); zftAus.set(datei,pool); }
     const frei=pool.find(a=>a.paused||a.ended); if(!frei)return;   // beide belegt: weglassen statt abschneiden
-    frei.currentTime=0; frei.volume=v;
-    const p=frei.play(); if(p&&p.catch)p.catch(()=>{});
+    if(kanal==="effekte"){ if(!tonAbspielen(frei,v))return; }
+    else { frei.currentTime=0; frei.volume=v; const p=frei.play(); if(p&&p.catch)p.catch(()=>{}); }
     zftLog({was,datei,pegel:+v.toFixed(3)});
   }
   function zftSynth(was,vol,bandMitte,dauer){
-    const v=vol*zftKommentarDuck(); if(!(bkPegel(v)>0.004))return;
+    const v=vol; if(!(bkPegel(v)>0.004))return;
     tonRauschen(v,bandMitte,dauer,false);
     zftLog({was,baustein:"rauschen",bandMitte,dauer,pegel:+bkPegel(v).toFixed(3)});
   }
   function zftSchleifenSchritt(ziele,dtS){
     for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
     for(const [d,s] of zftSchleifen){
-      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5*zftKommentarDuck())), vor=s.pegel;
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5,"publikum")), vor=s.pegel;
       const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
       s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
       if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }

@@ -13,6 +13,7 @@
  * Nebel-Schalter die neue Host-Route `/api/team-settings/regeln` (Aktion `spielregel_update`). Mehrspieler: nichts ist auf Chris verdrahtet, Besitzer
  * und Teams kommen aus den Team-Steuerungs-Einstellungen des Spielstands.
  */
+import { KI_STUFEN, KI_STUFE_LABEL, KI_STUFE_TEXT, kiSpielStufeFuer, kiStufenMenschen, type KiStufe } from "@/lib/resolve/ki-stufen";
 import { useEffect, useMemo, useState } from "react";
 
 import type { FoundationShellRouterBodyProps } from "@/app/foundation/foundation-shell-router-body-props";
@@ -311,6 +312,36 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
       setSchreibt(false);
     }
   }
+  async function waehleKiStufe(stufe: KiStufe) {
+    if (schreibt) return;
+    setSchreibt(true);
+    try {
+      const body = withRoomContextBody({ saveId: activeSaveId, stufe, activeManagerTeamId: activeManagerTeamId ?? selectedTeamId ?? null }, roomContext);
+      const response = await fetch("/api/team-settings/ki-stufe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.success) {
+        setMeldung({ text: formatRoomWriteErrorCode(payload.error) ?? "Die Wahl konnte nicht gespeichert werden.", art: "w" });
+        return;
+      }
+      const offen = payload.kiStufen?.naechste;
+      setMeldung({
+        text:
+          stufe === kiStufeJetzt
+            ? "Es bleibt bei der heutigen Schwierigkeit."
+            : offen
+              ? `${KI_STUFE_LABEL[stufe]} ist vorgeschlagen und gilt, sobald alle zugestimmt haben.`
+              : `${KI_STUFE_LABEL[stufe]} gilt ab sofort.`,
+        art: "g",
+      });
+      await loadSave(activeSaveId, foundationSaveMode, { compactInitial: false });
+    } catch (e) {
+      setMeldung({ text: e instanceof Error ? e.message : "Die Wahl konnte nicht gespeichert werden.", art: "w" });
+    } finally {
+      setSchreibt(false);
+    }
+  }
+  const kiStufeJetzt = kiSpielStufeFuer(gs);
+  const kiVorschlag: { stufe: KiStufe; zustimmung: string[] } | null = gs.seasonState.kiStufen?.naechste ?? null;
   const meta = gs.scenarioMeta;
   const regeln = (
     <div className="ein-arbeit zwei" data-testid="einstellungen-regeln">
@@ -334,6 +365,30 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
             </span>
             <span className={`wert${nebelAus ? "" : " an"}`}>{nebelAus ? "aus" : "an"}</span>
             <button type="button" className={`ein-sw${nebelAus ? "" : " an"}`} aria-pressed={!nebelAus} aria-label="Scouting-Nebel" disabled={schreibt || gesperrt} onClick={() => void setzeNebel(!nebelAus)} data-testid="regel-nebel" />
+          </div>
+          <div className="ein-lh" style={{ marginTop: "0.9em" }}>
+            <b>KI-Schwierigkeit</b>
+            <span>gilt ab sofort, bei mehreren Managern mit Zustimmung aller</span>
+            <i />
+          </div>
+          <div className="ein-rg sel">
+            <span>
+              <b>{KI_STUFE_LABEL[kiStufeJetzt]}</b>
+              <small>{KI_STUFE_TEXT[kiVorschlag?.stufe ?? kiStufeJetzt]}</small>
+              {kiVorschlag ? (
+                <small data-testid="regel-ki-stufe-vorschlag">
+                  Vorschlag: <b>{KI_STUFE_LABEL[kiVorschlag.stufe]}</b> ({kiVorschlag.zustimmung.length} von {kiStufenMenschen(gs).length} zugestimmt:{" "}
+                  {kiVorschlag.zustimmung.map((id: string) => resolveOwnerDisplayLabel(id) ?? id).join(", ")})
+                </small>
+              ) : null}
+            </span>
+            <span className="ein-seg" role="group" aria-label="KI-Schwierigkeit">
+              {KI_STUFEN.map((stufe) => (
+                <button key={stufe} type="button" className={(kiVorschlag?.stufe ?? kiStufeJetzt) === stufe ? "an" : ""} disabled={schreibt} onClick={() => void waehleKiStufe(stufe)} data-testid={`regel-ki-stufe-${stufe}`}>
+                  {KI_STUFE_LABEL[stufe]}
+                </button>
+              ))}
+            </span>
           </div>
           <div className="ein-lh" style={{ marginTop: "0.9em" }}>
             <b>Fest seit dem Anlegen</b>

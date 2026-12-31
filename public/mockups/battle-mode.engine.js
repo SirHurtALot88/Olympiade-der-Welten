@@ -11527,7 +11527,7 @@ function hypot(...werte) {
     "Dreadknight":"blitz",
     "Dreamsmash":"eis",
     "Duskwhisper":"schatten",
-    "Earthshaper":"gift",
+    "Earthshaper":"natur",
     "Eike":"blitz",
     "Elaine":"arkan",
     "Elda":"licht",
@@ -11616,7 +11616,7 @@ function hypot(...werte) {
     "Marin Solis":"eis",
     "Mary Estelle Wren":"licht",
     "Marzipella":"arkan",
-    "Matcha":"gift",
+    "Matcha":"natur",
     "Maura":"feuer",
     "Medibull":"licht",
     "Melody":"schatten",
@@ -11632,7 +11632,7 @@ function hypot(...werte) {
     "Moonveil":"licht",
     "Mortivane":"schatten",
     "Moses":"blitz",
-    "Mossbound":"gift",
+    "Mossbound":"natur",
     "Muria Sisters":"schatten",
     "Myth":"schatten",
     "Nebelkind":"eis",
@@ -11642,7 +11642,7 @@ function hypot(...werte) {
     "Nekara":"schatten",
     "Nelchael":"schatten",
     "Nevermore":"schatten",
-    "Nezhet":"gift",
+    "Nezhet":"natur",
     "Nhyra-Vel":"arkan",
     "Nimri":"licht",
     "Nimril":"licht",
@@ -74873,8 +74873,8 @@ function hypot(...werte) {
     for(const p of plan.liste){
       const e=p.e;
       if(p.schlag){
-        const vor=0.38;
-        if(t<p.t-vor||t>p.t+0.35)continue;
+        const vor=0.55;   // Flugzeit: das Geschoss startet so lange vor dem gerechneten Treffer
+        if(t<p.t-vor||t>p.t+0.7)continue;
         const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
         const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
         const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
@@ -74888,13 +74888,15 @@ function hypot(...werte) {
           ctx.save(); ctx.lineCap="round"; ctx.strokeStyle=c; ctx.globalAlpha=0.75; ctx.lineWidth=art==="kugel"?3:2;
           ctx.beginPath(); ctx.moveTo(x-Math.cos(w)*(art==="kugel"?26:18),y-Math.sin(w)*(art==="kugel"?26:18)); ctx.lineTo(x,y); ctx.stroke(); ctx.restore();
           if(art==="kugel"){ ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.arc(x,y,2.6,0,6.2832); ctx.fill(); }
-          else bfiFx(art,x,y,kr.fig*(art==="pfeil"?0.42:0.55),w);
+          else if(!(art==="zauber"&&tdmVfxZeichne(tdmVfxFuer(A.u,kampfRolle(A.u)).geschoss,t*1000,x,y,w,1,kr.fig*1.1)))bfiFx(art,x,y,kr.fig*(art==="pfeil"?0.42:0.55),w);
         }
         if(!daneben&&t>=p.t&&t<p.t+0.35){
           const an=(t-p.t)/0.35;
           if(bfiBlutAn()&&bfiRot(Z.u))bfiStreifen("spritzer",an,z[0],z[1]-brust,kr.fig*(e.typ==="schwachstelle"?1.9:1.35));
           else bfiStreifen("funken",an,z[0],z[1]-brust,kr.fig*0.9);
         }
+        // Zauber: Einschlag im Element des Schuetzen, genau ab dem Treffer
+        if(!daneben&&t>=p.t&&t<p.t+0.7&&fern&&bfiGeschoss(A.u)==="zauber")tdmVfxZeichne(tdmVfxFuer(A.u,kampfRolle(A.u)).einschlag,(t-p.t)*1000,z[0],z[1]-brust,0,1,kr.fig*1.1);
       }else if(e.typ==="respawn"&&t>=p.t&&t<p.t+1.0){
         const Z=je.get(e.wer); if(!Z)continue; const z=bfiP(kr,Z.gx,Z.gy);
         bfiFx("respawn",z[0],z[1],kr.fig*0.85,0,Math.min(1,(p.t+1.0-t)*2.5));
@@ -75681,16 +75683,19 @@ function hypot(...werte) {
     for(const A of liste){
       const l=A.k.lunge; if(!l||!mdiFern(A.k))continue;
       const Z=je.get(l.ziel); if(!Z||Z===A)continue;
-      const an=l.t+0.08, ab=an-0.34; if(now<ab||now>an+0.12||(A.unten&&A.k.rausT<ab))continue;
+      const an=l.t+0.08, ab=an-0.5; if(now<ab||now>an+0.7||(A.unten&&A.k.rausT<ab))continue;
       const daneben=!z.effekte.some(f=>f.art==="hieb"&&f.von===A.k.side&&f.side===l.ziel&&Math.abs(f.t-an)<0.02);
       const q=Math.min(daneben?1.3:1,(now-ab)/(an-ab));
       const ax=A.x, ay=A.y-MDI_BRUST, zx=Z.bx+(daneben?40*(Z.bx>=A.x?1:-1):0), zy=Z.by-MDI_BRUST-(daneben?14:0);
+      const zauber=bfiGeschoss({n:A.k.n})==="zauber"?tdmVfxFuer(A.k,kampfRolle(A.k)):null;
+      if(zauber&&!daneben&&now>=an)tdmVfxZeichne(zauber.einschlag,(now-an)*1000,zx,zy,0,1,1.7,g);   // Einschlag im Element, genau ab dem Treffer
+      if(now>an+(daneben?0.12:0))continue;
       const x=ax+(zx-ax)*q, y=ay+(zy-ay)*q-Math.sin(Math.min(1,q)*Math.PI)*16;
       const w=Math.atan2(zy-ay-Math.cos(Math.min(1,q)*Math.PI)*46,zx-ax), art=bfiGeschoss({n:A.k.n}), c=farben[A.k.side];
       g.save(); g.lineCap="round"; g.strokeStyle=c; g.globalAlpha=0.85; g.lineWidth=art==="kugel"?4:3;
       g.beginPath(); g.moveTo(x-Math.cos(w)*40,y-Math.sin(w)*40); g.lineTo(x,y); g.stroke(); g.restore();
       if(art==="kugel"){ g.fillStyle="#ffe9a8"; g.beginPath(); g.arc(x,y,3.4,0,6.2832); g.fill(); }
-      else bfiFx(art,x,y,art==="pfeil"?0.55:0.72,w,null,g);
+      else if(!(zauber&&tdmVfxZeichne(zauber.geschoss,now*1000,x,y,w,1,1.7,g)))bfiFx(art,x,y,art==="pfeil"?0.55:0.72,w,null,g);
     }
   }
   function mdiTreffer(g,je,z,now){
@@ -76376,7 +76381,39 @@ function hypot(...werte) {
   // Einstellung eine Sitzung ueberlebt.
   let bkVolume=(()=>{ const v=parseFloat(localStorage.getItem("bkVolume")); return isFinite(v)&&v>=0&&v<=1?v:0.6; })();
   let bkMuted=localStorage.getItem("bkMuted")==="1";
-  const bkPegel=(basis)=>bkMuted?0:basis*bkVolume/0.6; // /0.6, weil 0.6 die alte Default-Basislautstaerke war
+  // MISCHPULT (Chris 31.12.): Gesamt (bkVolume) mal Kanal. Kanaele: effekte, kommentar, publikum. Spricht der
+  // Kommentator, treten Effekte und Publikum zurueck. Regler-Oberflaeche: 61-52. Nur Ton, kein rr(), keine Wertung.
+  // <mischer> (Test tests/ton-mischer.test.ts wertet genau diesen Block aus)
+  const TON_KANAL_STANDARD={effekte:0.8,kommentar:1,publikum:0.7};
+  const TON_DUCK=0.45;
+  // Publikum und Umgebung erkennt man am Dateinamen, alles andere ist ein Effekt.
+  function tonKanalVon(datei){ return /publikum|jubel|raunen|applaus|lava|hoehle|wind/.test(String(datei))?"publikum":"effekte"; }
+  // Viele Treffer zugleich duerfen nicht uebersteuern: ab dem vierten Klang leiser, ab dem siebten keiner mehr.
+  function tonStapel(laufend){ return laufend>=6?0:laufend>2?Math.sqrt(3/(laufend+1)):1; }
+  // </mischer>
+  const TON_KANAL_SCHLUESSEL={effekte:"olyTonEffekte",kommentar:"olyTonKommentar",publikum:"olyTonPublikum"};
+  const tonKanal={};
+  for(const k in TON_KANAL_STANDARD){ const v=parseFloat(localStorage.getItem(TON_KANAL_SCHLUESSEL[k])); tonKanal[k]=isFinite(v)&&v>=0&&v<=1?v:TON_KANAL_STANDARD[k]; }
+  function tonSprecherAn(){ try{ return !!komAktuell&&tonKanal.kommentar>0; }catch(e){ return false; } } // komAktuell: 70-02
+  // /0.6, weil 0.6 die alte Default-Basislautstaerke war
+  const bkPegel=(basis,kanal="effekte")=>bkMuted?0:basis*bkVolume/0.6*tonKanal[kanal]*(kanal!=="kommentar"&&tonSprecherAn()?TON_DUCK:1);
+  // Ein-Schuss-Effekte aller Quellen laufen hier durch, damit sie sich gemeinsam zaehlen.
+  const tonLaufend=new Set();
+  function tonAbspielen(audio,vol){
+    for(const a of tonLaufend)if(a===audio||a.paused||a.ended)tonLaufend.delete(a);
+    const f=tonStapel(tonLaufend.size); if(!f)return false;
+    audio.currentTime=0; audio.volume=Math.min(1,vol*f); const p=audio.play(); if(p&&p.catch)p.catch(()=>{});
+    tonLaufend.add(audio); return true;
+  }
+  // Synth-Toene: gemeinsamer Begrenzer vor dem Ausgang.
+  let tonBegrenzer=null;
+  function tonAusgang(ctx){
+    if(tonBegrenzer&&tonBegrenzer.context===ctx)return tonBegrenzer;
+    try{
+      const c=ctx.createDynamicsCompressor(); c.threshold.value=-12; c.ratio.value=8; c.attack.value=0.003; c.release.value=0.2;
+      c.connect(ctx.destination); tonBegrenzer=c; return c;
+    }catch(e){ return ctx.destination; }
+  }
   const bkSfxPool={};
   function bkSfx(name,vol){
     if(schnelldurchAktiv)return; // Quick-Sim, s. sfx()
@@ -76384,8 +76421,9 @@ function hypot(...werte) {
       let pool=bkSfxPool[name];
       if(!pool){pool=bkSfxPool[name]=[0,1,2].map(()=>{const a=new Audio("/sound/basketball/"+name);a.preload="auto";return a;});}
       const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-      frei.currentTime=0;frei.volume=bkPegel((vol??0.6)*KL_BK); // Pegel wie die anderen Disziplinen (61-50)
-      frei.play().catch(()=>{});
+      const kanal=tonKanalVon(name), v=bkPegel((vol??0.6)*KL_BK,kanal); // Pegel wie die anderen Disziplinen (61-50)
+      if(kanal==="effekte"){ tonAbspielen(frei,v); return; }
+      frei.currentTime=0; frei.volume=Math.min(1,v); frei.play().catch(()=>{});
     }catch(e){}
   }
   // Fable-Fund (Animations-Runde, 25.08.): Chris — "der Ton soll wirklich nur spielen,
@@ -76396,9 +76434,16 @@ function hypot(...werte) {
   // nicht mehr gestartet. Die Publikums-Ambience bleibt: sie beschreibt die Halle, nicht
   // den Ball, und macht die Stille zwischen zwei Dribbeln nicht leer.
   const bkLoop={publikum:null};
+  // Laufende Publikums-Schleifen auf den aktuellen Pegel (Regler, Kommentator).
+  function tonKanaeleNachziehen(){
+    try{
+      if(bkLoop.publikum)bkLoop.publikum.volume=Math.min(1,bkPegel(0.16*KL_BK_PUBLIKUM,"publikum"));
+      const a=tonLoopAktiv&&tonLoopAktiv.audio; if(a){ a._basis=Math.min(1,bkPegel(a._roh,"publikum")); a.volume=a._basis; }
+    }catch(e){}
+  }
   function bkLoopLautstaerkeAnwenden(){
-    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16*KL_BK_PUBLIKUM);
-    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
+    tonKanaeleNachziehen();
+    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme (70-02)
   }
   function bkLoopStart(){
     if(!bkLoop.publikum){
@@ -76469,7 +76514,7 @@ function hypot(...werte) {
     const gain=ctx.createGain();
     const t0=ctx.currentTime, d=dauer??0.045;
     tonHuelle(gain,t0,0.001,d,bkPegel(vol??0.5));
-    src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+    src.connect(filt); filt.connect(gain); gain.connect(tonAusgang(ctx));
     src.start(t0); src.stop(t0+d+0.03);
   }
   // Baustein 2/5: schlag — Sinus mit Frequenz-Abfall (oder -Anstieg). Hantel-Aufsetzer,
@@ -76482,7 +76527,7 @@ function hypot(...werte) {
     osc.frequency.setValueAtTime(Math.max(f0??220,1),t0);
     osc.frequency.exponentialRampToValueAtTime(Math.max(f1??60,1),t0+d);
     tonHuelle(gain,t0,0.002,d,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.03);
   }
   // Baustein 3/5: metall — zwei leicht verstimmte Rechtecke durch einen Bandpass.
@@ -76497,7 +76542,7 @@ function hypot(...werte) {
       const osc=ctx.createOscillator(); osc.type="square"; osc.frequency.value=(frequenz??900)*verstimmung;
       osc.connect(filt); osc.start(t0); osc.stop(t0+d+0.03);
     }
-    filt.connect(gain); gain.connect(ctx.destination);
+    filt.connect(gain); gain.connect(tonAusgang(ctx));
   }
   // Baustein 4/5: rauschen — gefiltertes Rauschen, einmalig ODER als Loop (Publikum, Beat-
   // Unterbett). loop:true liefert das Knoten-Paar zurueck, damit tonLoopStop() es stoppen kann.
@@ -76508,9 +76553,9 @@ function hypot(...werte) {
     const filt=ctx.createBiquadFilter(); filt.type="bandpass"; filt.frequency.value=bandMitte??1200; filt.Q.value=0.8;
     const gain=ctx.createGain();
     const t0=ctx.currentTime;
-    if(loop){ gain.gain.setValueAtTime(0,t0); gain.gain.linearRampToValueAtTime(bkPegel(vol??0.16),t0+0.6); }
+    if(loop){ gain.gain.setValueAtTime(0,t0); gain.gain.linearRampToValueAtTime(bkPegel(vol??0.16,"publikum"),t0+0.6); }
     else tonHuelle(gain,t0,0.01,dauer??0.4,bkPegel(vol??0.5));
-    src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+    src.connect(filt); filt.connect(gain); gain.connect(tonAusgang(ctx));
     src.start(t0);
     if(!loop)src.stop(t0+(dauer??0.4)+0.05);
     return {src,gain};
@@ -76522,7 +76567,7 @@ function hypot(...werte) {
     const gain=ctx.createGain();
     const t0=ctx.currentTime, d=dauer??0.3;
     tonHuelle(gain,t0,0.02,d,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.05);
   }
   // Zwei kleine Verbundtoene aus den fuenf Bausteinen — kein sechster Baustein, nur eine
@@ -76536,7 +76581,7 @@ function hypot(...werte) {
     const gain=c2.createGain();
     const t0=c2.currentTime+d*0.32;
     tonHuelle(gain,t0,0.015,d*0.5,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(c2.destination);
+    osc.connect(gain); gain.connect(tonAusgang(c2));
     osc.start(t0); osc.stop(t0+d*0.5+0.05);
   }
   function tonBuzzer(vol,dauer){
@@ -76548,7 +76593,7 @@ function hypot(...werte) {
     gain.gain.setValueAtTime(peak,t0);
     gain.gain.setValueAtTime(peak,t0+d*0.8);
     gain.gain.linearRampToValueAtTime(0.0001,t0+d);
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.03);
   }
 
@@ -76849,7 +76894,7 @@ function hypot(...werte) {
         osc.frequency.setValueAtTime(650,t0);
         osc.frequency.exponentialRampToValueAtTime(1500,t0+d);
         tonHuelle(gain,t0,0.02,d,bkPegel(vol??0.55));
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain); gain.connect(tonAusgang(ctx));
         osc.start(t0); osc.stop(t0+d+0.05);
       }},
       stampf:   {synth:(vol)=>tonSchlag(vol,180,55,0.3)},
@@ -76929,7 +76974,7 @@ function hypot(...werte) {
         osc.frequency.setValueAtTime(1400,t0);
         osc.frequency.exponentialRampToValueAtTime(500,t0+d);
         tonHuelle(gain,t0,0.01,d,bkPegel(vol??0.5));
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain); gain.connect(tonAusgang(ctx));
         osc.start(t0); osc.stop(t0+d+0.05);
       }},
       publikum: {loop:true, synth:(vol)=>tonRauschen(vol,260,0,true)}
@@ -77016,7 +77061,8 @@ function hypot(...werte) {
         const pools=tonSfxPool[disziplin][ereignis];
         const pool=pools[nr]||(pools[nr]=[0,1,2].map(()=>{const a=new Audio(dateien[nr]);a.preload="auto";return a;}));
         const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-        frei.currentTime=0; frei.volume=Math.min(1,bkPegel((vol??0.6)*TON_SPARSAM)); frei.play().catch(()=>{});
+        const kanal=tonKanalVon(dateien[nr]), v=bkPegel((vol??0.6)*TON_SPARSAM,kanal);
+        if(kanal==="effekte")tonAbspielen(frei,v); else { frei.currentTime=0; frei.volume=Math.min(1,v); frei.play().catch(()=>{}); }
         if(hoch)tonLoopDuck(eintrag.duck??1.6);
         return;
       }
@@ -77047,7 +77093,7 @@ function hypot(...werte) {
       const name=katalog.publikum?"publikum":(katalog.beat?"beat":null); if(!name)return;
       const eintrag=katalog[name];
       if(eintrag.datei){
-        const a=new Audio(eintrag.datei); a.loop=true; a.volume=Math.min(1,bkPegel(eintrag.pegel??0.16)); a._basis=a.volume; a.play().catch(()=>{});
+        const a=new Audio(eintrag.datei); a.loop=true; a._roh=eintrag.pegel??0.16; a.volume=Math.min(1,bkPegel(a._roh,"publikum")); a._basis=a.volume; a.play().catch(()=>{});
         tonLoopAktiv={disziplin,audio:a};
         return;
       }
@@ -77317,14 +77363,13 @@ function hypot(...werte) {
   let klTimer=null, klBett=null, klSchwall=0, klPegelJetzt=0, klLetzt=0, klEndeBis=0, klGespielt=false;
   const klLetzte={}, klPool={};
   function klLog(e){ try{ const l=window.__klangLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(2),disc},e)); }catch(err){} }
-  function klDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function klMoeglich(){
     return !stumm&&!schnelldurchAktiv&&!instanzGestoppt&&typeof window!=="undefined"&&typeof window.Audio==="function"&&typeof window.setInterval==="function";
   }
   function klEinmal(name,r){
     const jetzt=jetztMs()/1000;
     if(jetzt-(klLetzte[name]??-1e9)<r.abstand||jetzt-(klLetzte.alle??-1e9)<2.5&&name!=="grossjubel")return;
-    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel)*klDuck())); if(!(v>0.004))return;
+    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel),"publikum")); if(!(v>0.004))return;
     klLetzte[name]=jetzt; klLetzte.alle=jetzt; klSchwall=Math.max(klSchwall,r.schwall);
     const pool=klPool[name]||(klPool[name]=[0,1].map(()=>{const a=new Audio(KL_DATEI+r.datei); a.preload="auto"; return a;}));
     const a=pool.find(x=>x.paused||x.ended); if(!a)return;
@@ -77357,7 +77402,7 @@ function hypot(...werte) {
       }
       if(!klBett||klBett.datei!==ort.datei){ klStumm(); const a=new Audio(KL_DATEI+ort.datei); a.loop=true; a.volume=0; klBett={datei:ort.datei,a}; klLog({was:"umgebung",datei:ort.datei,pegel:+klPegel(ort.datei,ort.ziel).toFixed(3)}); }
       klSchwall=Math.max(0,klSchwall-dt/4);
-      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall)*klDuck()));
+      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall),"publikum"));
       const schritt=dt*0.25;
       klPegelJetzt+=Math.max(-schritt,Math.min(schritt,ziel-klPegelJetzt));
       if(klPegelJetzt>0.002){ if(klBett.a.paused){ const p=klBett.a.play(); if(p&&p.catch)p.catch(()=>{}); } klBett.a.volume=klPegelJetzt; }
@@ -77383,35 +77428,48 @@ function hypot(...werte) {
 
   // <rein> -- Tabellen und Auswahl ohne Engine-Zustand (Test tests/treffer-klang.test.ts wertet genau diesen Block aus)
   const TK_PFAD="/sound/treffer/";
-  const TK_SATZ={haut:3,leder:3,kette:3,platte:3,klinge_hieb:3,wucht:2,pfeil_ein:3,bogen:3,schuss:3,kanone:3,zauber:3,zauber_ein:2,
-    heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1};
+  const TK_SATZ={haut:3,leder:3,kette:3,platte:3,wucht:2,pfeil_ein:3,bogen:3,schuss:3,kanone:3,zauber:3,zauber_ein:2,
+    heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1,sniper:2,mg:3,kriegshammer:3,armbrust:3,
+    schwert_hieb:3,dolch_stich:2,axt_hieb:3,sense_hieb:3,speer_stich:2,klauen_riss:3,keule_schlag:3,schild_stoss:3,
+    faust_schlag:3,instrument_schlag:3,stab_schlag:3,
+    zauber_feuer:2,zauber_ein_feuer:2,zauber_eis:2,zauber_ein_eis:2,zauber_blitz:2,zauber_ein_blitz:2,zauber_gift:2,zauber_ein_gift:2,zauber_licht:2,zauber_ein_licht:2,zauber_schatten:2,zauber_ein_schatten:2,zauber_natur:2,zauber_ein_natur:2};
+  // Chris 31.12.: jedes Element klingt anders. "arkan" (und alles Unbekannte) bleibt beim allgemeinen Zauber. "natur" kommt mit den Natur-Geschossen.
+  const TK_ELEMENTE=["feuer","eis","blitz","gift","licht","schatten","natur"];
+  const tkElementSatz=(satz,el)=>(satz==="zauber"||satz==="zauber_ein")&&TK_ELEMENTE.includes(el)?satz+"_"+el:satz;
   // Ruestungsstufe 0 keine (Stoff, Haut), 1 leicht (Leder, Fell), 2 mittel (Kette, Schuppen, Chitin), 3 schwer (Platte, Stein, Metall).
   const TK_RUESTUNG=["haut","leder","kette","platte"];
   // Je Waffe: Klang beim Angriff, Zusatz beim Einschlag (liegt ueber dem Ruestungsklang) und dessen Lautstaerke.
   const TK_WAFFE={
-    schwert:{angriff:"schwung",zusatz:"klinge_hieb",z:0.8}, dolch:{angriff:"schwung",zusatz:"klinge_hieb",z:0.7},
-    axt:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9}, sense:{angriff:"schwung",zusatz:"klinge_hieb",z:0.9},
-    speer:{angriff:"schwung",zusatz:"klinge_hieb",z:0.6}, klauen:{angriff:"schwung",zusatz:"klinge_hieb",z:0.5},
-    hammer:{angriff:"schwung",zusatz:"wucht",z:1}, keule:{angriff:"schwung",zusatz:"wucht",z:0.9},
-    schild:{angriff:"schwung",zusatz:"parade",z:0.5}, faeuste:{angriff:"schwung",zusatz:null,z:0},
-    instrument:{angriff:"schwung",zusatz:"wucht",z:0.5}, peitsche:{angriff:"peitsche",zusatz:null,z:0},
-    bogen:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true}, armbrust:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true},
+    schwert:{angriff:"schwung",zusatz:"schwert_hieb",z:0.9}, dolch:{angriff:"schwung",zusatz:"dolch_stich",z:0.8},
+    axt:{angriff:"schwung",zusatz:"axt_hieb",z:1}, sense:{angriff:"schwung",zusatz:"sense_hieb",z:0.9},
+    speer:{angriff:"schwung",zusatz:"speer_stich",z:0.8}, klauen:{angriff:"schwung",zusatz:"klauen_riss",z:0.7},
+    hammer:{angriff:"schwung",zusatz:"kriegshammer",z:1.2}, keule:{angriff:"schwung",zusatz:"keule_schlag",z:1},
+    schild:{angriff:"schwung",zusatz:"schild_stoss",z:0.8}, faeuste:{angriff:"schwung",zusatz:"faust_schlag",z:0.8},
+    instrument:{angriff:"schwung",zusatz:"instrument_schlag",z:0.8}, peitsche:{angriff:"peitsche",zusatz:null,z:0},
+    bogen:{angriff:"bogen",zusatz:"pfeil_ein",z:1,fern:true}, armbrust:{angriff:"armbrust",zusatz:"pfeil_ein",z:1,fern:true},
     schusswaffe:{angriff:"schuss",zusatz:null,z:0,fern:true}, kanone:{angriff:"kanone",zusatz:"wucht",z:0.8,fern:true},
+    sniper:{angriff:"sniper",zusatz:null,z:0,fern:true}, mg:{angriff:"mg",zusatz:null,z:0,fern:true},
     zauber:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}, stab:{angriff:"zauber",zusatz:"zauber_ein",z:0.7,fern:true}
   };
+  // Ein Stab, der im Nahkampf zuschlaegt, ist Holz und keine Magie.
+  const TK_STAB_NAH={angriff:"schwung",zusatz:"stab_schlag",z:0.9};
+  // Chris 31.12.: Gewehr ist nicht gleich Gewehr. Figuren, deren Beschreibung die Art nennt (Lore), bekommen sie.
+  const TK_GEWEHR={"Leroy the Gunner":"mg","Xyrena":"sniper"};
+  // Salven und Sniper-Knall nicht uebereinander stapeln (Sekunden Mindestabstand, sonst 0,07).
+  const TK_LUECKE={mg:0.9,sniper:0.6,kriegshammer:0.3};
   // fern=true: das Bild zeigt ein Geschoss. Passt die Waffe nicht dazu (Schwert, aber Fernrolle), fliegt im Bild eine
   // Zauberkugel; umgekehrt schlaegt ein Nahkaempfer mit Stab oder Zauber zu wie mit einer Keule.
   function tkArt(waffe,fern){
     const w=TK_WAFFE[waffe]?waffe:"faeuste";
     if(fern===true&&!TK_WAFFE[w].fern)return TK_WAFFE.zauber;
-    if(fern===false&&TK_WAFFE[w].fern)return w==="zauber"||w==="stab"?TK_WAFFE.keule:TK_WAFFE.faeuste;
+    if(fern===false&&TK_WAFFE[w].fern)return w==="stab"?TK_STAB_NAH:w==="zauber"?TK_WAFFE.keule:TK_WAFFE.faeuste;
     return TK_WAFFE[w];
   }
-  function tkAngriffTeile(waffe,fern){ return [{satz:tkArt(waffe,fern).angriff,laut:0.8}]; }
-  function tkEinschlagTeile(waffe,stufe,fern){
+  function tkAngriffTeile(waffe,fern,el){ return [{satz:tkElementSatz(tkArt(waffe,fern).angriff,el),laut:0.8}]; }
+  function tkEinschlagTeile(waffe,stufe,fern,el){
     const a=tkArt(waffe,fern), s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
     const l=[{satz:s,laut:1}];
-    if(a.zusatz)l.push({satz:a.zusatz,laut:a.z*(stufe>=3&&a.zusatz==="klinge_hieb"?0.4:0.8)});
+    if(a.zusatz)l.push({satz:tkElementSatz(a.zusatz,el),laut:a.z*0.8});
     return l;
   }
   // Folterbank (Breaking): je Geraet ein eigener Klang ueber dem Koerper des Opfers.
@@ -77430,7 +77488,7 @@ function hypot(...werte) {
   let tkLaeuft=[];
   const TK_PEGEL=0.5;
   const tkEigen=(o,n)=>Object.prototype.hasOwnProperty.call(o,n)?o[n]:null;
-  const tkWaffe=(name)=>{ const e=tkEigen(KAMPFROLLEN,name); return e?e[1]:"faeuste"; };
+  const tkWaffe=(name)=>{ const e=tkEigen(KAMPFROLLEN,name), w=e?e[1]:"faeuste"; return w==="schusswaffe"?tkEigen(TK_GEWEHR,name)||w:w; };
   const tkStufe=(name)=>tkEigen(KAMPFRUESTUNG,name)||0;
   function tkDatei(satz){
     const n=TK_SATZ[satz]||1, i=tkZaehler[satz]=((tkZaehler[satz]??-1)+1)%n;
@@ -77443,15 +77501,14 @@ function hypot(...werte) {
       const jetzt=jetztMs()/1000;
       for(const t of teile){
         // Gegen Dauerfeuer: derselbe Klang hoechstens alle 70 ms, zusammen hoechstens 8 gleichzeitig.
-        if(jetzt-(tkZuletzt[t.satz]??-1e9)<0.07)continue;
+        if(jetzt-(tkZuletzt[t.satz]??-1e9)<(TK_LUECKE[t.satz]||0.07))continue;
         tkLaeuft=tkLaeuft.filter(a=>!a.paused&&!a.ended);
         if(tkLaeuft.length>=8)return;
         tkZuletzt[t.satz]=jetzt;
         const datei=tkDatei(t.satz);
         const pool=tkPool[datei]||(tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;}));
         const a=pool.find(x=>x.paused||x.ended)||pool[0];
-        a.currentTime=0; a.volume=Math.min(1,bkPegel(TK_PEGEL*t.laut*klDuck()));
-        const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+        if(!tonAbspielen(a,bkPegel(TK_PEGEL*t.laut)))continue;
         tkLaeuft.push(a);
         klLog({was,datei:datei.slice(TK_PFAD.length),pegel:+a.volume.toFixed(3)});
       }
@@ -77468,9 +77525,9 @@ function hypot(...werte) {
   }
   const tkNach=(ms,f)=>{ if(ms>0&&typeof window!=="undefined"&&window.setTimeout)window.setTimeout(f,ms); else f(); };
   // Aufrufe aus den Disziplinen. `fern` sagt, ob im Bild ein Geschoss fliegt (undefined = nach der Waffe).
-  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern),"angriff:"+tkWaffe(name)); }
+  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern,tkEigen(KAMPFELEMENT,name)),"angriff:"+tkWaffe(name)); }
   function klangEinschlag(angreifer,ziel,fern,ms){
-    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
+    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern,tkEigen(KAMPFELEMENT,angreifer)),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
   }
   function klangParade(ms){ tkNach(ms,()=>tkSpiel([{satz:"parade",laut:0.8}],"parade")); }
   function klangHeil(){ tkSpiel([{satz:"heil",laut:0.5}],"heil"); }
@@ -77481,6 +77538,62 @@ function hypot(...werte) {
   // ueberschritten hat. Spruenge (Spulen, Neustart) loesen nichts aus.
   const tkKante=(vorher,jetzt,t)=>vorher!=null&&vorher<t&&jetzt>=t&&jetzt-vorher<0.3;
   // </hash-aus>
+  // ==================== MISCHPULT: Gesamt, Effekte, Kommentar, Publikum (Chris 31.12., nur Ton) ====================
+  // Knopf "Mischen" in der Bedienleiste (.tonmix, auch Mini-DM); die Leiste zieht im Spieltag nach oben um (ArenaHudErlebnis),
+  // das Feld haengt deshalb am Knopf selbst. Stile bringt das Modul mit, weil .oly-battle-arena dort nicht mehr umschliesst.
+  // Die Pegel rechnet bkPegel (61-01). Gemerkt je Browser (localStorage). Musik gibt es in der Arena keine.
+  const TM_REGLER=[["gesamt","Gesamt"],["effekte","Effekte"],["kommentar","Kommentar"],["publikum","Publikum"]];
+  const TM_CSS=".tonmix{position:relative;display:inline-flex}"
+    +".tonmix-feld{position:absolute;right:0;bottom:calc(100% + 8px);z-index:60;display:grid;gap:8px;width:264px;padding:12px 14px;"
+    +"background:#14161c;border:1px solid rgba(255,255,255,.18);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);"
+    +"font:700 14px/1 var(--zahl,'Barlow Condensed',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#eee}"
+    +".tonmix-feld[hidden]{display:none}.oly-arena-buehne-bedien .tonmix-feld{top:calc(100% + 8px);bottom:auto}"
+    +".tonmix-feld label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px}"
+    +".tonmix-feld input{width:100%;min-width:0;accent-color:var(--gold,#d9a93a)}"
+    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}";
+  function tmWert(k){ return Math.round((k==="gesamt"?bkVolume:tonKanal[k])*100); }
+  function tonMischerVerdrahten(){
+    const tonBtn=document.getElementById("ton"), wurzeln=[...document.querySelectorAll(".tonmix")];
+    if(!document.getElementById("tonmixStil")){ const s=document.createElement("style"); s.id="tonmixStil"; s.textContent=TM_CSS; document.head.appendChild(s); }
+    const anzeigen=()=>{
+      if(tonBtn){ tonBtn.textContent=bkMuted?"🔇 Ton":"🔊 Ton"; tonBtn.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+      for(const w of wurzeln){
+        for(const i of w.querySelectorAll("input")){ i.value=String(tmWert(i.dataset.kanal)); i.nextElementSibling.textContent=i.value; }
+        const stumm=w.querySelector(".tonmix-stumm");
+        if(stumm){ stumm.textContent=bkMuted?"Ton ist aus, einschalten":"Alles stumm"; stumm.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+      }
+    };
+    const stummSchalten=()=>{
+      bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
+      anzeigen(); bkLoopLautstaerkeAnwenden();
+    };
+    if(tonBtn)tonBtn.addEventListener("click",stummSchalten);
+    for(const w of wurzeln){
+      w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">Mischen</button>'
+        +'<div class="tonmix-feld" role="group" aria-label="Lautstärke mischen" hidden>'
+        +TM_REGLER.map(([k,n])=>'<label><span>'+n+'</span><input type="range" min="0" max="100" data-kanal="'+k+'" aria-label="'+n+'"><output></output></label>').join("")
+        +'<button class="btn g tonmix-stumm" type="button"></button></div>';
+      const knopf=w.querySelector(".tonmix-knopf"), feld=w.querySelector(".tonmix-feld");
+      // Oben in der Spieltags-Leiste laege das Feld sonst unter der Anzeigetafel: die Leiste solange nach vorn holen.
+      const zeigen=an=>{
+        feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false");
+        const leiste=w.closest&&w.closest(".oly-arena-buehne-leiste");
+        if(leiste){ leiste.style.zIndex=an?"90":""; leiste.style.position=an&&getComputedStyle(leiste).position==="static"?"relative":""; }
+      };
+      knopf.addEventListener("click",()=>zeigen(feld.hidden));
+      w.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!feld.hidden){ e.stopPropagation(); zeigen(false); knopf.focus(); } else if(feld.contains(e.target))e.stopPropagation(); });
+      w.querySelector(".tonmix-stumm").addEventListener("click",stummSchalten);
+      for(const i of w.querySelectorAll("input"))i.addEventListener("input",()=>{
+        const k=i.dataset.kanal, v=Number(i.value)/100;
+        if(k==="gesamt"){ bkVolume=v; localStorage.setItem("bkVolume",String(v)); }
+        else { tonKanal[k]=v; localStorage.setItem(TON_KANAL_SCHLUESSEL[k],String(v)); }
+        anzeigen(); bkLoopLautstaerkeAnwenden();
+      });
+      const draussen=e=>{ if(instanzGestoppt){ document.removeEventListener("pointerdown",draussen,true); return; } if(!w.contains(e.target))zeigen(false); };
+      document.addEventListener("pointerdown",draussen,true);
+    }
+    anzeigen();
+  }
   // ================== TAKESHI'S CASTLE: ZEHN FALLEN-BILDER ==================
   // (docs/design/takeshi-schach-optik-gameplay-plan-05-09.md, Teil B.3/B.6.) Typ und
   // Durchgang bestimmen das Bild: Station i<7 zeigt die erste Fassung, i>=7 die zweite —
@@ -84046,9 +84159,12 @@ function hypot(...werte) {
   }
   // Co-Trainer: feste Lage-Regeln (Kern fragt hoechstens einmal je Anzeige-Sekunde)
   function zfZrKi(seite,rufe){
+    // KI_STUFEN (31.12.): je Seite eigene Fehlerquote; ohne Feld die von heute
+    const stufenFehler=(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufKiFehler)||null;
+    const kiFehler=stufenFehler&&stufenFehler[seite]!=null?stufenFehler[seite]:ZF_ZW.kiFehler;
     const eigen=LAEUFER.filter(u=>u.seite===seite&&u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.05&&u.pos<0.86); if(!eigen.length)return;
     // Der Co-Trainer liegt auch mal daneben: ein Teil seiner Rufe geht ohne Blick auf die Lage an irgendeinen Fahrer (sonst gewaenne die KI aus jedem Ruf)
-    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<ZF_ZW.kiFehler){
+    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<kiFehler){
       const arten=Object.keys(zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT), h=Math.floor(kernHash(zfRfSaat0^0x2B41,seite+zfRfIdx*31,Math.floor(rennT*10))*997);
       rufe({art:"zuruf",befehl:arten[h%arten.length],n:eigen[(h>>2)%eigen.length].n}); return;
     }
@@ -104952,7 +105068,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Laeufern (WeakMap/Modulvariablen), nichts in tempoVon()/wert(). Gestartet durch eine einzige Zeile am Anfang von
   // kommentarZeitfahrenBeobachten() (70-02, laeuft je Rennschritt); der Takt haelt sich selbst an (Pause, Disziplinwechsel,
   // stoppeInstanz). Alle Mindestabstaende sind WANDZEIT, deshalb keine Geraeusch-Lawine bei 2x/4x. Nur vorhandene Dateien
-  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser waehrend der
+  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser (zentral, 61-01) waehrend der
   // Kommentar spricht. Was schon klingt (start/bergauf/zwischenzeit/ziel, Sender-Stings), wird nicht gedoppelt.
 
   // <rein> -- reine Auswahl und Deckel, ohne Engine-Zustand (Test tests/zeitfahren-ton.test.ts wertet genau diesen Block aus)
@@ -105002,26 +105118,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const zftAus=new Map();   // Effekt-Pool je Datei (Audio-Elemente, wiederverwendet)
   const zftSchleifen=new Map();   // Datei -> {a, pegel (gehoert), ziel}
   function zftLog(e){ try{ const l=window.__zfTonLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(3),rennT:+rennT.toFixed(2)},e)); }catch(err){} }
-  function zftKommentarDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function zftDateiSpielen(datei,vol,was){
-    const v=Math.min(1,bkPegel(vol*zftKommentarDuck()));
+    const kanal=tonKanalVon(datei), v=Math.min(1,bkPegel(vol,kanal));
     if(!(v>0.004))return;
     let pool=zftAus.get(datei);
     if(!pool){ pool=[0,1].map(()=>{const a=new Audio(ZFT_DATEI+datei); a.preload="auto"; return a;}); zftAus.set(datei,pool); }
     const frei=pool.find(a=>a.paused||a.ended); if(!frei)return;   // beide belegt: weglassen statt abschneiden
-    frei.currentTime=0; frei.volume=v;
-    const p=frei.play(); if(p&&p.catch)p.catch(()=>{});
+    if(kanal==="effekte"){ if(!tonAbspielen(frei,v))return; }
+    else { frei.currentTime=0; frei.volume=v; const p=frei.play(); if(p&&p.catch)p.catch(()=>{}); }
     zftLog({was,datei,pegel:+v.toFixed(3)});
   }
   function zftSynth(was,vol,bandMitte,dauer){
-    const v=vol*zftKommentarDuck(); if(!(bkPegel(v)>0.004))return;
+    const v=vol; if(!(bkPegel(v)>0.004))return;
     tonRauschen(v,bandMitte,dauer,false);
     zftLog({was,baustein:"rauschen",bandMitte,dauer,pegel:+bkPegel(v).toFixed(3)});
   }
   function zftSchleifenSchritt(ziele,dtS){
     for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
     for(const [d,s] of zftSchleifen){
-      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5*zftKommentarDuck())), vor=s.pegel;
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5,"publikum")), vor=s.pegel;
       const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
       s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
       if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }
@@ -112612,7 +112727,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // unterscheidet. Zusaetzlich mit dunklem Rand, weil er ueber einer Figur steht und
       // nicht ueber leerem Boden.
       ctx.font=f.ansage?"800 22px 'RaniraSeason',Georgia,'Times New Roman',serif"
-        :(f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+        :(typeof f.gross==="number"?"800 "+f.gross+"px":f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
       const halbBreite=ctx.measureText(f.txt).width/2+FLOAT_SICHERHEIT;
       // Gegen die BEREITS VERSETZTEN Positionen pruefen, nicht gegen die rohen Spawn-
       // Punkte: ein einzelner fester Schritt nach dem rohen Abstand haette einen Schweber
@@ -112655,6 +112770,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
+      if(typeof f.gross==="number"){ ctx.lineWidth=5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round"; ctx.strokeText(f.txt,fx,fy); }
       if(f.status){   // P8d: Statustexte klein und mit dunklem Rand, damit sie neben Schadenszahlen lesbar bleiben
         ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
         ctx.strokeText(f.txt,fx,fy);
@@ -114859,14 +114975,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---- Abspielen -----------------------------------------------------------------------------------
-  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL));
+  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL,"kommentar"));
   function komKetteSpielen(clips,satz,prio){
     const gen=++komGen;
     const a={audio:null,id:satz.id,prio,gen,sprecher:satz.sprecher,rest:clips.slice(),start:wandMs()};
     komAktuell=a;
     const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0)+(c.luecke||0),0);
     a.endeGeschaetzt=a.start+gesamt;
-    try{ tonLoopDuck(gesamt/1000+0.4); }catch(e){}
+    try{ tonKanaeleNachziehen(); }catch(e){}
     const naechster=()=>{
       if(komAktuell!==a||a.gen!==komGen)return;
       const clip=a.rest.shift();
@@ -114883,11 +114999,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function komSatzEnde(a){
     if(komAktuell!==a)return;
     komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
   }
   function komAbbrechen(){
     const a=komAktuell; if(!a)return;
     komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
     const au=a.audio; if(!au)return;
     const v0=au.volume, t0=wandMs();
@@ -114949,7 +115067,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Nur in der Luecke: ruhig, nichts wartend, Mindestabstaende; waehlt Fueller oder (selten) einen Hallensprecher.
   function komFuellerPruefen(jetzt){
-    if(komPausiert||komAktuell||komQueue.length||bkMuted||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
+    if(komPausiert||komAktuell||komQueue.length||komVol()<=0||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
     if(!komZf||komSpielStartMs===0||speed>KOM_FUELLER_TEMPO_MAX)return;
     const seit=jetzt-komSpielStartMs;
     if(seit<KOM_FUELLER_START_MS||jetzt<komRuheAb)return;
@@ -115053,7 +115171,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function kommentarLautstaerkeAnwenden(){
     try{
-      if(bkMuted){ komAbbrechen(); komQueue=[]; return; }
+      if(komVol()<=0){ komAbbrechen(); komQueue=[]; return; }
       const au=komAktuell&&komAktuell.audio; if(au)au.volume=komVol();
     }catch(e){}
   }
@@ -116557,7 +116675,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
-    try{ zfRfTafelZeichnen(draw); } finally { if(viRueck)viRueck(); }
+    try{ if(!tdmStillstandJetzt())zfRfTafelZeichnen(draw); } finally { if(viRueck)viRueck(); }   // 82-13: Aufprall-Stillstand
     if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }
@@ -120296,25 +120414,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       finaleSchalterAnzeige(); tempoAnzeigeAktualisieren();
     });
   }
-  // Ton-Regler: wirkt sofort auf laufende Loops (bkLoopLautstaerkeAnwenden), nicht erst
-  // beim naechsten bkSfx-Aufruf — sonst bliebe Dribbeln/Publikum beim Verstellen stumm,
-  // bis zufaellig ein neuer Ein-Schuss-Effekt startet.
-  const tonBtn=document.getElementById("ton"), volSlider=document.getElementById("vol");
-  volSlider.value=String(Math.round(bkVolume*100));
-  const tonAnzeigeAktualisieren=()=>{
-    tonBtn.textContent=bkMuted?"🔇 Ton":"🔊 Ton";
-    tonBtn.setAttribute("aria-pressed",bkMuted?"true":"false");
-  };
-  tonAnzeigeAktualisieren();
-  tonBtn.addEventListener("click",()=>{
-    bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
-    tonAnzeigeAktualisieren(); bkLoopLautstaerkeAnwenden();
-  });
-  volSlider.addEventListener("input",()=>{
-    bkVolume=Number(volSlider.value)/100; localStorage.setItem("bkVolume",String(bkVolume));
-    bkLoopLautstaerkeAnwenden();
-  });
-
+  tonMischerVerdrahten(); // Ton-Knopf und Mischpult (61-52)
   const tabs=[...document.querySelectorAll(".tab")];
   tabs.forEach(tb=>tb.addEventListener("click",()=>{
     tabs.forEach(o=>{const on=o===tb;o.setAttribute("aria-selected",on?"true":"false");
@@ -123197,7 +123297,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!eA||R==null||KL_D_WAFFE[eA[1]]==null)return {mal:1, d:null};
     const hinterhalt=eA[0]==="assassine"&&V.kzwZiel!=null&&V.kzwZiel!==A.kzwI;
     const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
-    return {mal:KL_TABELLE[d][R], d, hinterhalt};
+    const zeile=Math.min(3,d+tdmWendigDurch(A));   // 82-13: Flinke durchdringen besser (Taumeln haengt weiter an der Waffe `d`)
+    return {mal:KL_TABELLE[zeile][R], d, hinterhalt, durch:zeile>d&&R>=2};
   }
   // VERLETZUNG ALS MOMENT (23.12., Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts): der Wurf steht vor dem Spiel fest (`p.vm.tdm`), das Gefecht haengt ihn an einen
   // echten Moment: Ausschaltung, Falle oder Treffer im NAHKAMPF (hoechstens 2 m; Fernschuesse verletzen nicht), sonst ein Unfall ohne Fremdeinwirkung. Davor volle Werte, danach
@@ -123281,6 +123382,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     }
     for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
     const SAM=tdmSammelnAktiv();   // 82-12
+    const RUHIG=tdmRuhigAktiv(); if(RUHIG)tdmRuhigStart(kaempfer);   // 82-13: seltener, haerter
     const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0, ...(k.sam?{sm:1}:{})})),
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
     const start=schnapp();
@@ -123380,6 +123482,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       if(drang)tdmSamDrang(angriffe,drang);
       if(taumelnde)for(const q of taumelnde){ q.k.x=q.x; q.k.y=q.y; }
       if(SAM)tdmSamBewegen(kaempfer,N,F);
+      if(RUHIG)for(const x of angriffe)if((x.reicht||x.wandSchlag)&&!steht(x.A))x.pause=!tdmRuhigDarf(x.A);   // 82-13: diese Gelegenheit nutzt er nicht (auch keine Puste dafuer)
       // K3 PUSTE: Kosten dieses Taktes aus dem tatsaechlichen Weg und der Aktion (Schlag/Schuss/Heilen nur, wenn er sie auch ausfuehrt), Erholung, Meldungen. Wer taumelt, steht und erholt sich voll.
       if(KP){
         const KK=KZW_PUSTE, schr=KZW.tdm.schritt;
@@ -123389,7 +123492,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           const schrA=schr*tdmTempoFaktor(A);
           if(!taumelt){
             if(x.rueck||x.weg||x.kite||(x.einsatz&&d>=0.9*schrA))kost=KK.kosten.sprint; else if(d>KK.laufAnteil*schrA)kost=KK.kosten.lauf;
-            if(x.reicht&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
+            if(x.reicht&&!x.pause&&!x.rueck&&!x.weg&&!x.kite)kost+=KK.kosten.schlag;
           }
           const reg=KK.ruhe.grund+KK.ruhe.spanne*z.ar/100;
           z.puste=Math.max(0,Math.min(KK.vorrat,z.puste-kost+(kost===0?reg:reg*KK.kampfErholung)));
@@ -123412,13 +123515,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // 2) SCHLAEGE, gleichzeitig. Ermuedung zaehlt ab der Rueckkehr (Alter des Lebens), Schutz nimmt dem Schlag von und auf die Figur 60 % des Taktes.
       const schadenJe=new Map();
       const koKontext=[];
-      const muede=KP?(k)=>(KZW_PUSTE_LEER.has(k)?1-KZW_PUSTE.malus:1):(k)=>{ const a=t-k.geboren+1; return a>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(a-P.muedeAb+1)*k.ermuedung):1; };   // K3: unter Puste ersetzt die Puste die starre Regel ab Takt 10
+      const muedeGrund=KP?(k)=>(KZW_PUSTE_LEER.has(k)?1-KZW_PUSTE.malus:1):(k)=>{ const a=t-k.geboren+1; return a>=P.muedeAb?Math.max(0.3,1-P.muedigkeit*(a-P.muedeAb+1)*k.ermuedung):1; };   // K3: unter Puste ersetzt die Puste die starre Regel ab Takt 10
+      const muede=RUHIG?(k)=>muedeGrund(k)*tdmRuhigMal(k):muedeGrund;   // 82-13: wer seltener zuschlaegt, trifft um den Kehrwert staerker (Schlag, Schuss, Heilung)
       const sf=(k)=>k.schutz?1-Q.schutz:1;
       // P8b HEILEN: im selben Mass wie Schaden (Wucht x Muedigkeit x Befehl x Trefferchance x (1 - Grunddeckung)), nur auf dem Stand vom Taktbeginn und nur bis zum vollen Leben; der Heiler schlaegt in dem Takt nicht zu.
       // Die Heilung zaehlt im Impact wie Schaden (`KZW_KOERPER.heilen.wert`), damit ein Heiler nicht schlechter dasteht als jemand, der Schaden macht.
       const KH=KZW_KOERPER.heilen, KS=KZW_KOERPER.schutz;
       if(stuetz)for(const x of angriffe){
-        if(!x.heilen||!x.reicht)continue;
+        if(!x.heilen||!x.reicht||x.pause)continue;
         if(steht(x.A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion
         const H=x.A, Pt=x.patient; if(Pt.raus||Pt.stand<=0||Pt.stand>=Pt.stand0)continue;
         const h=Math.min(Pt.stand0-Pt.stand, H.wucht*muede(H)*H.befehl*H.treffer*(1-P.deckung.basis)*KH.faktor*sf(H)); if(h<0.05)continue;
@@ -123434,7 +123538,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const gestossen=new Map();   // P10 Dreck „Falle“: Gegner -> {von, x, y}; der Stoss wirkt nach den Schlaegen des Taktes (Bild = Wertung: kein Schlag danach)
       for(const x of angriffe){
         const {A,ziel,schwach}=x;
-        if(x.heilen)continue;
+        if(x.heilen||x.pause)continue;
         if(steht(A))continue;   // K4: wer taumelt (oder liegt), verliert seine Aktion (auch Anlauf und Schuss)
         if(HIND&&!x.rueck&&!x.kite&&!x.weg){
           // P9 DECKUNG UND DURCHBRUCH: ein Schlag oder Schuss, dessen Linie eine intakte Pappe kreuzt, trifft die Pappe statt des Ziels; wer vor einer Pappe steht und nicht herumkommt, schlaegt sie ein.
@@ -123486,7 +123590,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
-        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg), ...(kl&&kl.durch?{durch:1}:{})});
         // K4 TAUMELN: nur ein Treffer mit Durchdringung 3, der nicht tot macht, mit 12 %; dann ein Takt ohne Aktion, danach vier Takte immun.
         if(kl&&kl.d===3&&Zi.stand>0&&!Zi.raus){
           const zz=klZ(Zi);
@@ -123576,6 +123680,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       team.forEach((p,i)=>{
         const slotId=rollen[i%rollen.length].id;
         const kf=tdmKaempfer(p,side,slotId,SLOTVON[slotId],idx++,PR);
+        tdmRuhigMerken(kf,p);   // 82-13
         tdmLaufWertSetzen(kf,p);   // 82-10: Lauf-Wert fuer die Anzeige
         const vm=verletzungsPlan(p,"tdm");
         if(vm){ const i=kf.idx; TDM_VM.set(kf,{vm, passiert:false, neu:()=>{ const ps=verletzungsSchwaechen(p,vm.faktor); return {p:ps, k:tdmKaempfer(ps,side,slotId,SLOTVON[slotId],i,PR)}; }}); }
@@ -124058,8 +124163,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // EFFEKT-PAKET (PR #2327, 16.12.): Geschosse und Einschlaege als PixelLab-Streifen aus /sprites/arena/vfx/ (waagerecht, Bilder nebeneinander, Geschosse fliegen nach rechts und werden gedreht).
   // Je Name [Bilder, Breite, Hoehe, Ankerx, Ankery, Bilder/s, Schleife]; Anker = Spitze des Geschosses bzw. Mitte des Einschlags (aus den deckenden Punkten gemessen, nicht aus info.json: dort sitzt er bei Eis daneben).
-  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
+  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_natur_geschoss":[8,64,24,56,12,12,1],"fx_natur_einschlag":[16,64,56,32,28,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
   const TDM_VFX_MASS=1.15;   // Anzeigemass: die Streifen sind klein gegen die Figuren
+  // <hash-aus> ZAUBER GROESSER (31.12., reine Anzeige): Element-Geschosse und -Einschlaege groesser als Pfeil und Kugel.
+  const TDM_ZAUBER_MASS=1.8, TDM_ZAUBER_RE=/^fx_(feuer|eis|blitz|gift|schatten|licht|arkan|natur)_/;
+  const tdmVfxMass=(n)=>TDM_ZAUBER_RE.test(n)?TDM_ZAUBER_MASS:TDM_VFX_MASS;
+  // </hash-aus>
   const tdmVfxBilder=new Map();
   function tdmVfxBild(n){
     let im=tdmVfxBilder.get(n);
@@ -124076,28 +124185,46 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     return {geschoss:"fx_"+el+"_geschoss", einschlag:"fx_"+el+"_einschlag"};
   }
   // Ein Bild des Streifens zeichnen (Anker auf x,y, optional gedreht; zeigt das Geschoss nach links, wird senkrecht gespiegelt, damit "oben" oben bleibt). false = Bild noch nicht geladen.
-  function tdmVfxZeichne(name,ms,x,y,winkel,alpha,mass){
+  function tdmVfxZeichne(name,ms,x,y,winkel,alpha,mass,g0){
+    const g=g0||ctx;
     const d=TDM_VFX[name], im=d?tdmVfxBild(name):null; if(!im)return false;
     let fi=Math.floor(Math.max(0,ms)*d[5]/1000); fi=d[6]?fi%d[0]:Math.min(d[0]-1,fi);
-    ctx.save(); ctx.translate(x,y); if(winkel){ ctx.rotate(winkel); if(Math.cos(winkel)<0)ctx.scale(1,-1); }
-    const m=mass||TDM_VFX_MASS; ctx.scale(m,m); ctx.globalAlpha=alpha==null?1:alpha; ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(im,fi*d[1],0,d[1],d[2],-d[3],-d[4],d[1],d[2]); ctx.restore(); return true;
+    g.save(); g.translate(x,y); if(winkel){ g.rotate(winkel); if(Math.cos(winkel)<0)g.scale(1,-1); }
+    const m=mass||tdmVfxMass(name); g.scale(m,m); g.globalAlpha=alpha==null?1:alpha; g.imageSmoothingEnabled=false;
+    g.drawImage(im,fi*d[1],0,d[1],d[2],-d[3],-d[4],d[1],d[2]); g.restore(); return true;
   }
-  const TDM_FLUG_MS=204;   // Anteil des Schusses (0,6 von 340 ms), danach der Einschlag
+  const TDM_FLUG_MS=420;   // Flugzeit eines Geschosses (0,6 der Schussdauer), danach der Einschlag
+  // <hash-aus> ABSCHUSS VOR DEM TREFFER (31.12., reine Anzeige): das Geschoss startet um die Flugzeit VOR dem gerechneten Schlag, damit Einschlag, Zahl und Treffer zusammenfallen.
+  const TDM_ABGESCHOSSEN=new WeakMap();   // Replay-Satz `R.erledigt` -> Ereignisse, deren Geschoss schon fliegt
+  const TDM_SCHUSS_DA=new WeakSet();      // Ereignisse, die beim Schlag kein zweites Geschoss brauchen
+  function tdmKoerperGeschoss(e,A,Z,ra){
+    const vfx=tdmVfxFuer(A,ra);
+    tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:Math.round(TDM_FLUG_MS/0.6), farbe:kampfSeitenFarbe(A.side), treffer:e.typ!=="daneben", side:A.side});
+    klangAngriff(A.n,true);
+  }
+  function tdmKoerperAbschuss(R,e){
+    let da=TDM_ABGESCHOSSEN.get(R.erledigt); if(!da){ da=new Set(); TDM_ABGESCHOSSEN.set(R.erledigt,da); }
+    if(da.has(e))return; da.add(e);
+    const A=U[e.wer], Z=U[e.ziel], ra=A?tdmKoerperRolle(e.wer):null;
+    if(!A||!Z||ra==null||!tdmKoerperFern(ra))return;
+    TDM_SCHUSS_DA.add(e); tdmKoerperGeschoss(e,A,Z,ra);
+  }
+  // </hash-aus>
   // Wird aus tdmReplayEreignis() gerufen: ein Fernkampf-Schlag (Treffer, Schwachstelle oder daneben) bekommt sein Geschoss; ein Fehlschlag gegen einen Nahkaempfer wird als Block gezeigt.
   function tdmKoerperSchlag(e,A,Z,still){
     if(still||!A||!Z)return;
     const ra=tdmKoerperRolle(e.wer), rz=tdmKoerperRolle(e.ziel);
     if(ra==null)return;
     const treffer=e.typ!=="daneben";
-    klangAngriff(A.n,tdmKoerperFern(ra));
+    if(!tdmKoerperFern(ra))klangAngriff(A.n,false);
     if(tdmKoerperFern(ra)){
-      if(treffer)klangEinschlag(A.n,Z.n,true,TDM_FLUG_MS);
-      const vfx=tdmVfxFuer(A,ra);
-      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
-      if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
-        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
-        tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
+      // Flog das Geschoss schon (Abschuss vor dem Treffer), folgt hier nur noch der Einschlag, sofort; sonst beides wie beim Abschuss.
+      const flog=TDM_SCHUSS_DA.delete(e), warte=flog?0:TDM_FLUG_MS;
+      if(!flog)tdmKoerperGeschoss(e,A,Z,ra);
+      if(treffer){
+        klangEinschlag(A.n,Z.n,true,warte);
+        const vfx=tdmVfxFuer(A,ra), d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
+        tdmKoerperFx[tdmKoerperFx.length-1].ab+=warte;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
       klangEinschlag(A.n,Z.n,false,70);
@@ -124339,7 +124466,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           for(let k=0;k<6;k++){ const w=k*Math.PI/3+0.4, r0=4+b*5, r1=r0+6+b*10; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(w)*r0,p1[1]+Math.sin(w)*r0); ctx.lineTo(p1[0]+Math.cos(w)*r1,p1[1]+Math.sin(w)*r1); ctx.stroke(); } }
       }else if(f.typ==="einschlag"){
         // Effekt-Paket: Einschlag bzw. Aufprall am Ziel (Streifen laeuft einmal ab). Ohne geladenes Bild nichts (der Blutfleck und die Schadenszahl zeigen den Treffer ohnehin).
-        tdmVfxZeichne(f.vfx,ms-f.ab,p1[0],p1[1],0,1,f.schwach?TDM_VFX_MASS*1.3:TDM_VFX_MASS);
+        tdmVfxZeichne(f.vfx,ms-f.ab,p1[0],p1[1],0,1,f.schwach?tdmVfxMass(f.vfx)*1.3:tdmVfxMass(f.vfx));
       }else if(f.typ==="block"){
         // Funkenbogen am Ziel: die Waffe faengt den Schlag (kurzer heller Bogen zur Seite des Angreifers).
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
@@ -124631,7 +124758,15 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // </hash-aus>
         if(!still){
           A.lunge=0.16;
-          schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
+          const anteil=tdmRuhigAktiv()&&Z.max>0?d/Z.max:0, stufe=anteil>=TDM_WUCHT.schwer?2:anteil>=TDM_WUCHT.mittel?1:0;   // 82-13: Stufe nach Schadenshoehe
+          schwebe({x:Z.x,y:Z.y-26-(stufe===2?22:0),txt:"−"+Math.round(d),life:stufe===1?.8:.9,crit:stufe>0||e.typ==="schwachstelle",...(stufe?{gross:stufe===2?38:25}:{})});
+          if(stufe&&!Z.down){
+            const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1, schwer=stufe===2;
+            TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+(schwer?0.45:0.25), ruck:schwer?0.45:0.25, dx:dx/l*(schwer?2.6:1), dy:dy/l*(schwer?2.6:1)});
+            const fx=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(fx[0]*1000/fx[5])+(schwer?220:80), farbe:"#ffffff"});
+            if(schwer)tdmStillstand(dx/l,dy/l);
+          }
+          if(e.durch&&!Z.down&&tdmWendigAktiv())schwebe({x:Z.x+26,y:Z.y-6,txt:"durchdringt",life:.7,crit:false});   // 82-13: Flinker gegen schwere Ruestung
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         tdmKoerperSchlag(e,A,Z,still);   // P8a: Schuss der Fernkaempfer
@@ -124748,6 +124883,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         // Mit Orten: erst laufen (erste Takthaelfte), dann schlagen -- der Schlag faellt, wenn der Angreifer am Ziel steht.
         const zeitpunkt=istSchlag?(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)
           :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):(R.respawn?tdmRespZeitpunkt(e,R):0.9);
+        // <hash-aus> ZAUBER (31.12., reine Anzeige): Fernschuss startet um die Flugzeit frueher
+        if(istSchlag&&R.respawn&&anteilTakt>=zeitpunkt-TDM_FLUG_MS/1000/D)tdmKoerperAbschuss(R,e);
+        // </hash-aus>
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         tdmReplayEreignis(e,false,takt);
@@ -124943,6 +125081,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmAnteile:(v)=>{ const vorher=TDM_ANTEILE_EXPLIZIT; TDM_ANTEILE_EXPLIZIT=(v==="an"||v==="aus"||(v&&typeof v==="object"))?v:null; return vorher; },
+    tdmWendigkeit:(v)=>{ const vorher=TDM_WENDIG_EXPLIZIT; TDM_WENDIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmWendigStand:()=>{ const g=tdmReplay&&tdmReplay.g&&tdmReplay.g.gefecht; return g?g.kaempfer.map((k,i)=>({n:k.n, side:k.side, i, x:U[i]?Math.round(U[i].x):null, y:U[i]?Math.round(U[i].y):null, down:!!(U[i]&&U[i].down), w:Math.round(tdmWendigVon(k)*100)/100, rate:Math.round(1/tdmRuhigMal(k)*100)/100})):[]; },
+    tdmAngriffstempo:(v)=>{ const vorher=TDM_RUHIG_EXPLIZIT; TDM_RUHIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
@@ -126171,7 +126312,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=gf.kaempfer.map(k=>TDM_LAUF_WERT.get(k)??50), m=w.reduce((a,x)=>a+x,0)/Math.max(1,w.length);
     // Zaehlt Speed in der TDM-Matrix (neue Spiele), bestimmt die Rechnung das Tempo (tdmTempoFaktor, etwa 0,85 bis 1,15); sonst die Mischung aus Ausdauer und Spirit.
     const speed=typeof tdmTempoFaktor==="function"&&!!(BASIS_JE_DISC.tdm&&BASIS_JE_DISC.tdm.speed>0);
-    r=gf.kaempfer.map((k,i)=>Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
+    r=gf.kaempfer.map((k,i)=>tdmWendigAktiv()?0.5+0.5*tdmWendigVon(k):Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
     TDM_LAUF_SCHNELL.set(gf,r);
     return r;
   }
@@ -126194,13 +126335,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_LAUF_PLAN.set(R.g.gefecht,p);
     return p;
   }
+  // 82-13 Wendigkeit: deutlich groessere Spanne (Flinke ziehen an und trippeln, Schwere stapfen).
+  const TDM_LAUF_WENDIG=Object.freeze({...TDM_LAUF, vLangsam:45, vSchnell:320, anteilLangsam:1, anteilSchnell:0.22, schrittSchwer:70, schrittFlink:36, haken:18});
   // Ankunft und Abgang (Simulationssekunden ab Gefechtsbeginn) einer Figur am Ort des Taktes T (1..n); T=0 ist die Startlinie (Anmarsch).
   function tdmLaufAn(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?a[0]:0.85))*D; }
   function tdmLaufAb(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?Math.min(0.99,a[1]+TDM_LAUF.nachlauf):0.85))*D; }
   // Weg von `vor` nach `nach` im freien Fenster [ab, an]: er endet bei `an` (die Figur geht in den Schlag ueber); wie frueh er beginnt, sagt das Tempo.
   function tdmLaufStueck(s,vor,nach,ab,an,tl){
+    const L=tdmWendigAktiv()?TDM_LAUF_WENDIG:TDM_LAUF;
     const fenster=Math.max(0.05,an-ab), d=Math.hypot(nach.x-vor.x,nach.y-vor.y);
-    const dauer=Math.min(fenster,Math.max(d/(TDM_LAUF.vLangsam+(TDM_LAUF.vSchnell-TDM_LAUF.vLangsam)*s),fenster*(TDM_LAUF.anteilLangsam+(TDM_LAUF.anteilSchnell-TDM_LAUF.anteilLangsam)*s)));
+    const dauer=Math.min(fenster,Math.max(d/(L.vLangsam+(L.vSchnell-L.vLangsam)*s),fenster*(L.anteilLangsam+(L.anteilSchnell-L.anteilLangsam)*s)));
     const p=Math.max(0,Math.min(1,(tl-(an-dauer))/dauer));
     const q=p<0.12?p*p/(2*0.12*0.88):p>0.88?1-(1-p)*(1-p)/(2*0.12*0.88):(p-0.06)/0.88;   // kurz anlaufen und abbremsen, dazwischen gleichmaessig
     return {vor, nach, p:q, ort:kzwAnzeigeOrt(vor,nach,q), laeuft:p>0&&p<1&&d>3};
@@ -126234,6 +126378,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const sg=Math.abs(py)>0.2?(py*aussen>0?1:-1):1, bg=Math.sin(Math.PI*st.p)*Math.min(70,len*0.28)*sg;
         ort={x:ort.x+px*bg, y:kzwKlemme(ort.y+py*bg,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
       }
+      // 82-13: Flinke schlagen unterwegs Haken (Anfang und Ende des Weges bleiben, wo die Rechnung sie hat).
+      const wendig=tdmWendigAktiv();
+      if(wendig&&st.laeuft&&s>0.7&&tdmKoerperRolle(i)!=="assassine"){
+        const dx=st.nach.x-st.vor.x, dy=st.nach.y-st.vor.y, len=Math.hypot(dx,dy)||1, a=Math.sin(2*Math.PI*st.p)*Math.min(TDM_LAUF_WENDIG.haken,len*0.12)*(s-0.7)/0.3;
+        ort={x:ort.x-dy/len*a, y:kzwKlemme(ort.y+dx/len*a,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
+      }
+      const zyklus=wendig?TDM_LAUF_WENDIG.schrittSchwer+(TDM_LAUF_WENDIG.schrittFlink-TDM_LAUF_WENDIG.schrittSchwer)*s:TDM_LAUF.schritt;
       // Taumeln (wie bisher): wanken und kurz zurueckgeworfen werden.
       const tm=TDM_TAUMEL_BIS.get(u), tmAn=!!tm&&tm.bis>t;
       const wank=tmAn?Math.sin(t*9+i)*9:0, pr=tmAn?Math.min(1,Math.max(0,(t-tm.ab)/tm.ruck)):1, ruck=tmAn&&pr<1?Math.sin(Math.PI*pr)*22:0;
@@ -126244,7 +126395,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const schritt=Math.hypot(nx-w.x,ny-w.y);
       if(schritt<40)w.weg+=schritt;   // Spruenge (Rueckkehr) zaehlen nicht
       w.x=nx; w.y=ny;
-      u.vizAniPhase=st.laeuft||tmAn?w.weg/TDM_LAUF.schritt:0;
+      u.vizAniPhase=st.laeuft||tmAn?w.weg/zyklus:0;
       const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
       u.x=nx; u.y=ny;
       if(ziel&&!ziel.down)u.tgt=ziel;
@@ -126426,6 +126577,70 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     ctx.restore();
   }
   // </hash-aus>
+  // TDM-ANGRIFFSTEMPO (31.12., Chris: „gefällt mir besser wenn man nicht 20x schlägt bis einer down geht“, „dex könnte noch atk speed
+  // beeinflussen … damit assassinen schneller angreifen“). Stempel seasonState.tdmAngriffstempo, docs/regeln/tdm-angriffstempo.md.
+  //
+  // Jede Figur nutzt nur einen Teil ihrer Angriffs- und Heil-Gelegenheiten (in Reichweite), im Schnitt zwei von drei, und trifft dafür
+  // genau um den Kehrwert stärker: der Schaden je Zeit bleibt wie vorher. Wie oft eine Figur zuschlägt, hängt an Dexterity, an der Rolle
+  // (Assassine) und an der Rüstung; das verteilt nur den Rhythmus (schnell und leicht gegen langsam und wuchtig), nicht die Stärke.
+  // Takt, Wege, Rückkehr und alle Takt-Regeln bleiben. Kein Würfel, kein Feld am Kämpfer (WeakMap); ohne Stempel rechnet alles wie vorher.
+  let TDM_RUHIG_EXPLIZIT=null;   // Messhebel `window.__arena.tdmAngriffstempo("an"|"aus"|null)`
+  const tdmRuhigAktiv=()=>tdmRegelAn(TDM_RUHIG_EXPLIZIT,"tdmAngriffstempo");
+  // anteil = genutzte Gelegenheiten im Schnitt; dexJe je Dexterity-Punkt, assassine Aufschlag, ruestungJe je Rüstungsstufe (schwerer = seltener).
+  const TDM_RUHIG=Object.freeze({anteil:2/3, dexJe:0.004, assassine:0.3, ruestungJe:0.06, min:0.45, max:1});
+  const TDM_RUHIG_ROH=new WeakMap(), TDM_RUHIG_STAND=new WeakMap();
+  // TDM-WENDIGKEIT (31.12., Chris: „viel besser wenn schnelle spieler sich agiler bewegen, schneller angreifen etc. solang es balanced insgesamt ist … bisschen weniger dmg
+  // … aber haben vllt bessere armor pen“). Stempel seasonState.tdmWendigkeit, docs/regeln/tdm-wendigkeit.md. Baut auf dem Angriffstempo auf (ohne das ohne Wirkung).
+  // Jede Figur bekommt eine Wendigkeit w von -1 (schwer, wuchtig) bis +1 (flink) aus Speed, Dexterity, Assassine und Ruestung, gemessen am Schnitt des Gefechts.
+  // w spreizt den Rhythmus (Schaden je Treffer = Kehrwert, der Schaden je Zeit bleibt), hebt fuer Flinke die Durchdringungs-Zeile der K4-Tabelle (jede Zeile teilt im
+  // Schnitt 1,00 aus) und bestimmt das gezeigte Laufen (82-10).
+  let TDM_WENDIG_EXPLIZIT=null;   // Messhebel `window.__arena.tdmWendigkeit("an"|"aus"|null)`
+  const tdmWendigAktiv=()=>tdmRuhigAktiv()&&tdmRegelAn(TDM_WENDIG_EXPLIZIT,"tdmWendigkeit");
+  const TDM_WENDIG=Object.freeze({speedJe:0.012, dexJe:0.012, assassine:0.5, ruestungJe:0.3, spreizung:0.45, min:0.38, max:1, durch1:0.3, durch2:0.7});
+  const TDM_WENDIG_W=new WeakMap();   // Kaempfer -> -1 .. 1
+  const tdmWendigVon=(k)=>TDM_WENDIG_W.get(k)??0;
+  // Zeilen, um die die Durchdringung eines Flinken steigt (0, 1 oder 2).
+  function tdmWendigDurch(k){ if(!tdmWendigAktiv())return 0; const w=tdmWendigVon(k); return w>=TDM_WENDIG.durch2?2:w>=TDM_WENDIG.durch1?1:0; }
+  function tdmWendigStart(kaempfer){
+    const q=kaempfer.map(k=>TDM_RUHIG_ROH.get(k)||{dex:50,speed:50,assassine:false,ruestung:1}), n=Math.max(1,q.length), m=(f)=>q.reduce((a,x)=>a+f(x),0)/n;
+    const dex=m(x=>x.dex), sp=m(x=>x.speed), ru=m(x=>x.ruestung), T=TDM_WENDIG;
+    const roh=q.map(x=>T.speedJe*(x.speed-sp)+T.dexJe*(x.dex-dex)+(x.assassine?T.assassine:0)-T.ruestungJe*(x.ruestung-ru));
+    const mr=roh.reduce((a,x)=>a+x,0)/n, w=roh.map(x=>Math.max(-1,Math.min(1,x-mr)));
+    const rate=w.map(x=>1+T.spreizung*x), mrate=rate.reduce((a,x)=>a+x,0)/n;
+    kaempfer.forEach((k,i)=>{ TDM_WENDIG_W.set(k,w[i]); TDM_RUHIG_STAND.set(k,{rate:Math.max(T.min,Math.min(T.max,TDM_RUHIG.anteil*rate[i]/mrate)), konto:(k.idx*0.6180339887)%1}); });
+  }
+  function tdmRuhigMerken(kf,p){
+    const at=gehoben(p), ru=Object.prototype.hasOwnProperty.call(KAMPFRUESTUNG,p.n)?KAMPFRUESTUNG[p.n]:1;
+    TDM_RUHIG_ROH.set(kf,{dex:at.dexterity||0, speed:at.speed||0, assassine:tdmKoerperRolleVon(p)==="assassine", ruestung:ru});
+  }
+  // Einmal je Gefecht: relativ zum Schnitt aller Kämpfer, damit der Takt im Mittel immer derselbe ist.
+  function tdmRuhigStart(kaempfer){
+    if(tdmWendigAktiv()){ tdmWendigStart(kaempfer); return; }
+    const q=kaempfer.map(k=>TDM_RUHIG_ROH.get(k)||{dex:50,assassine:false,ruestung:1}), m=(f)=>q.reduce((a,x)=>a+f(x),0)/Math.max(1,q.length);
+    const dex=m(x=>x.dex), ru=m(x=>x.ruestung);
+    const roh=q.map(x=>Math.max(0.3,1+TDM_RUHIG.dexJe*(x.dex-dex)+(x.assassine?TDM_RUHIG.assassine:0)-TDM_RUHIG.ruestungJe*(x.ruestung-ru)));
+    const mr=roh.reduce((a,x)=>a+x,0)/Math.max(1,roh.length);
+    kaempfer.forEach((k,i)=>TDM_RUHIG_STAND.set(k,{rate:Math.max(TDM_RUHIG.min,Math.min(TDM_RUHIG.max,TDM_RUHIG.anteil*roh[i]/mr)), konto:(k.idx*0.6180339887)%1}));
+  }
+  const tdmRuhigMal=(k)=>{ const s=TDM_RUHIG_STAND.get(k); return s?1/s.rate:1; };
+  // Gezählt werden Gelegenheiten, nicht Takte: wer läuft, spart nichts an.
+  function tdmRuhigDarf(k){
+    const s=TDM_RUHIG_STAND.get(k); if(!s)return true;
+    s.konto+=s.rate;
+    if(s.konto<0.999)return false;
+    s.konto-=1; return true;
+  }
+  // ---- ANZEIGE: schwere Treffer sichtbar ------------------------------------------------------------------------------
+  // Drei Stufen nach Anteil am vollen Leben. Schwer: große Zahl, weiter Rückstoß, Aufprall, kurzer Bildstillstand und Ruck.
+  const TDM_WUCHT=Object.freeze({mittel:0.2, schwer:0.34});
+  // Der Stillstand lässt nur die Leinwand stehen (71-01 fragt tdmStillstandJetzt); die Simulation läuft weiter, keine Zeitlupe.
+  let TDM_STILL_AB=0, TDM_STILL_BIS=0;
+  function tdmStillstandJetzt(){ if(!TDM_STILL_BIS)return false; const n=performance.now(); return n>TDM_STILL_AB&&n<TDM_STILL_BIS; }
+  function tdmStillstand(dx,dy){
+    const jetzt=performance.now(); if(jetzt-TDM_STILL_AB<900)return;
+    TDM_STILL_AB=jetzt+50; TDM_STILL_BIS=jetzt+200;   // erst ein Bild mit Zahl und Aufprall zeichnen, dann 150 ms stehen lassen
+    setTimeout(()=>{ if(typeof cv!=="undefined"&&cv&&cv.animate)cv.animate([{transform:"translate(0,0)"},{transform:"translate("+(dx*12)+"px,"+(dy*9)+"px)"},{transform:"translate("+(-dx*7)+"px,"+(-dy*5)+"px)"},{transform:"translate(0,0)"}],{duration:220}); },200);
+  }
   // <hash-aus> TDM-EINLAUF (31.12., Chris: "die Figuren laufen durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden"): reine Anzeige; kein rr(),
   // kein Feld an Kaempfer- oder Protokollobjekten, laeuft nur im Browser vor dem ersten Takt. Rueckweg: localStorage "tdmeinlauf"="alt" (oder ?tdmeinlauf=alt).
   // ==================== TDM: EINLAUF DURCH DIE TORE ====================
@@ -127281,10 +127496,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     else if(f.status){ I.k="status"; I.p=5; I.stat=true; }
     else if(f.crit){ I.k="aktion"; I.p=3; }
     else { I.k="status"; I.p=4; I.stat=true; }
-    I.rand=I.k==="status"||I.stat||f.randHell===true;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
+    I.rand=I.k==="status"||I.stat||f.randHell===true||!!f.gross; if(typeof f.gross==="number")I.p=0;   // K4 (19.12.): "taumelt" mit dunklem Rand, sonst auf dem Boden kaum lesbar
     return I;
   }
   const tdmTbSchrift=(f,I)=>{
+    if(typeof f.gross==="number")return "800 "+f.gross+"px";   // 82-13: Schadenszahl nach Schadenshoehe
     if(I.k==="aktion")return f.ansage?"800 22px":f.gross?"800 23px":I.stat?"600 13px":I.pers?"700 16px":"700 19px";
     if(I.k==="status")return "700 13px";   // T6: Kurzwoerter (Weicht aus, Neues Ziel, Rueckzug) etwas kraeftiger
     return I.klein?(f.crit?"700 14px":"600 12px"):(f.crit?"700 17px":"600 14px");

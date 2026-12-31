@@ -71,6 +71,8 @@ export type EreignisFolge =
   | { art: "fans"; prozent: number; grund?: string }
   /** Setzt auf die Transferliste (der Name „vormerken“ steht in alten Ereignisbuechern). */
   | { art: "vormerken"; spielerId: string; wer: string }
+  /** AUFSTAND (S93): nimmt den Spieler wieder von der Transferliste. */
+  | { art: "listeRunter"; spielerId: string; wer: string }
   /** Vorschuss: die Auszahlung steht als Kasse-Folge daneben, das Geld kommt in Raten je Spieltag zurueck. */
   | { art: "vorschuss"; spielerId: string; wer: string; betrag: number; raten: number }
   /** Nur Anzeige: Moral, die eine bestehende Spielregel wegen dieser Antwort selbst bucht (z. B. der Kapitaenswechsel). */

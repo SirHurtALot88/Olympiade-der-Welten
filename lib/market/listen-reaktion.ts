@@ -12,6 +12,7 @@ import { lieblingFuerSaison } from "@/lib/board/vorstand-ziele-erweitert";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { wechselAusnahmeAusSpielstand } from "@/lib/market/spieler-zustimmung";
 import { wichtigkeitFuer } from "@/lib/market/spieler-wichtigkeit";
+import { wortfuehrerVon, type Wortfuehrer } from "@/lib/morale/liste-aufstand";
 import { listenStimmungAktiv, teamListenStand, unruheFuer, type ListenReaktionArt, type ListenStimmungEintrag } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage, wechsellustFaktor } from "@/lib/schatten/auslands-moral";
 
@@ -103,6 +104,8 @@ export type ListenVorschau = ListenReaktion & {
   kader: number;
   /** Moral-Abzug fuer die uebrigen durch die vielen Gelisteten (0 = Kabine ruhig). */
   unruhe: number;
+  /** Wehrt er sich (Teil `liste-aufstand`)? `null` ohne Regel oder wenn er es hinnimmt. */
+  aufstand: Wortfuehrer | null;
 };
 
 /** Fuer das Fenster: wie nimmt er es auf (bzw. hat er es aufgenommen) und was macht das mit der Kabine? `null` ohne aktive Regel. */
@@ -116,5 +119,5 @@ export function listenVorschau(gameState: GameState, teamId: string, playerId: s
   const reaktion = gemerkt && (drauf || (gemerkt.seasonId === gameState.season.id && frisch != null && gemerkt.punkte <= frisch.punkte)) ? gemerkt : frisch;
   if (!reaktion) return null;
   const gelistet = stand.gelistet.size + (drauf ? 0 : 1);
-  return { art: reaktion.art, punkte: reaktion.punkte, warum: reaktion.warum, gelistet, kader: stand.kader, unruhe: unruheFuer(gelistet, stand.kader) };
+  return { art: reaktion.art, punkte: reaktion.punkte, warum: reaktion.warum, gelistet, kader: stand.kader, unruhe: unruheFuer(gelistet, stand.kader), aufstand: wortfuehrerVon(gameState, teamId, playerId, reaktion) };
 }

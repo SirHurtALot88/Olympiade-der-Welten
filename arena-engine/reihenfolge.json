@@ -1064,6 +1064,13 @@
       "inhalt": "Treffer-Klaenge nach Waffe und Ruestung (klangAngriff, klangEinschlag, klangParade, klangFolter), Dateien public/sound/treffer/"
     },
     {
+      "datei": "61-52-kern-ton-mischer.js",
+      "anker": "  // ==================== MISCHPULT: Gesamt, Effekte, Kommentar, Publikum",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Ton-Knopf und Mischpult (Regler Gesamt, Effekte, Kommentar, Publikum) in der Bedienleiste, tonMischerVerdrahten()"
+    },
+    {
       "datei": "61-02-takeshi-fallen.js",
       "anker": "  // ================== TAKESHI'S CASTLE: ZEH",
       "davor": 0,
@@ -1730,6 +1737,13 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
+    },
+    {
+      "datei": "82-13-tdm-angriffstempo.js",
+      "anker": "  // TDM-ANGRIFFSTEMPO (31.12., Chris: „gefällt mir besser w",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Angriffstempo: seltener, haerter, Rhythmus nach Dex, Rolle, Ruestung"
     },
     {
       "datei": "82-13-tdm-einlauf.js",

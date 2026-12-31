@@ -61,8 +61,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  *   "presse-geruechte" = Wechselgeruechte aus echtem Interesse, jedes dritte eine Ente mit Richtigstellung (lib/morale/presse-geruechte.ts)
  *   "liga-ansehen" = Unsere Ligen gewinnen mit den Jahren an Ansehen: bessere Ausbildung, Stars bleiben eher (lib/liga/liga-ansehen.ts)
+ *   "liste-aufstand" = Wer gekraenkt auf der Transferliste steht, wehrt sich: Brief S93, Freunde, Presse (lib/morale/liste-aufstand.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -92,6 +93,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "gehaltsmass",
   "gehalt-wert", // 31.12.: Gehaltsbeschwerde nach eigenem Wert
   "aufloesung-ruhe",
+  "liste-aufstand", // 31.12.: Aufstand gegen die Transferliste (ohne Vorgeschichte)
   "philosophie", // KI-Klubs nach eigener Linie (29.12.)
 ];
 

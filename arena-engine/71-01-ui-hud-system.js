@@ -1262,7 +1262,7 @@
     const viRueck=(running&&!schnelldurchAktiv&&!done)?viMische(zeitFaktor()):null;
     // Bildpuffer an die angezeigte Groesse anpassen (s. leinwandScharf()) -- nur nach Groessenaenderung.
     try{ cvScharf.pruefe(); }catch(e){}
-    try{ zfRfTafelZeichnen(draw); } finally { if(viRueck)viRueck(); }
+    try{ if(!tdmStillstandJetzt())zfRfTafelZeichnen(draw); } finally { if(viRueck)viRueck(); }   // 82-13: Aufprall-Stillstand
     if(rmAn)rm2=performance.now();
     // LIVE-STAND (Welle 1): reine Anzeige, gedrosselt auf 4x/s, s. liveStandTick().
     try{ liveStandTick(ts); }catch(e){ lsWarnung("tick",e); }

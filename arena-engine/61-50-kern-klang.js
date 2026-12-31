@@ -79,14 +79,13 @@
   let klTimer=null, klBett=null, klSchwall=0, klPegelJetzt=0, klLetzt=0, klEndeBis=0, klGespielt=false;
   const klLetzte={}, klPool={};
   function klLog(e){ try{ const l=window.__klangLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(2),disc},e)); }catch(err){} }
-  function klDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function klMoeglich(){
     return !stumm&&!schnelldurchAktiv&&!instanzGestoppt&&typeof window!=="undefined"&&typeof window.Audio==="function"&&typeof window.setInterval==="function";
   }
   function klEinmal(name,r){
     const jetzt=jetztMs()/1000;
     if(jetzt-(klLetzte[name]??-1e9)<r.abstand||jetzt-(klLetzte.alle??-1e9)<2.5&&name!=="grossjubel")return;
-    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel)*klDuck())); if(!(v>0.004))return;
+    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel),"publikum")); if(!(v>0.004))return;
     klLetzte[name]=jetzt; klLetzte.alle=jetzt; klSchwall=Math.max(klSchwall,r.schwall);
     const pool=klPool[name]||(klPool[name]=[0,1].map(()=>{const a=new Audio(KL_DATEI+r.datei); a.preload="auto"; return a;}));
     const a=pool.find(x=>x.paused||x.ended); if(!a)return;
@@ -119,7 +118,7 @@
       }
       if(!klBett||klBett.datei!==ort.datei){ klStumm(); const a=new Audio(KL_DATEI+ort.datei); a.loop=true; a.volume=0; klBett={datei:ort.datei,a}; klLog({was:"umgebung",datei:ort.datei,pegel:+klPegel(ort.datei,ort.ziel).toFixed(3)}); }
       klSchwall=Math.max(0,klSchwall-dt/4);
-      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall)*klDuck()));
+      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall),"publikum"));
       const schritt=dt*0.25;
       klPegelJetzt+=Math.max(-schritt,Math.min(schritt,ziel-klPegelJetzt));
       if(klPegelJetzt>0.002){ if(klBett.a.paused){ const p=klBett.a.play(); if(p&&p.catch)p.catch(()=>{}); } klBett.a.volume=klPegelJetzt; }
