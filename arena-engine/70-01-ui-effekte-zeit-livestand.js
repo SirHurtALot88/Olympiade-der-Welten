@@ -638,7 +638,7 @@
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
     if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
-    if(disc==="tdm"){
+    if(disc==="tdm"&&!tdmEinlaufLauf){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
         tdmFrontFarbe=frontX>tdmFrontLetzteX?0:1;
@@ -671,7 +671,7 @@
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
     const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
-    for(const u of ohneLinien?[]:U){
+    for(const u of ohneLinien||tdmEinlaufLauf?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -766,6 +766,7 @@
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
+      if(tdmEinlaufLauf&&tdmEinlaufVerborgen(u))continue;   // Einlauf (82-13): noch nicht durchs Tor
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -1155,7 +1156,7 @@
       ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
-    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt&&!tdmEinlaufLauf)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>

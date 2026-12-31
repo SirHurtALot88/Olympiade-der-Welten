@@ -1206,6 +1206,7 @@
     // Zahl je Bild aendert sich, das Ergebnis nie.
     let dt=Math.min(.2,(ts-last)/1000);last=ts;
     if(anpfiffLauf)anpfiffTick();
+    if(tdmEinlaufLauf)tdmEinlaufTick();
     stingerPruefen();
     // PAUSE-FIX (30.11.): (a) Waehrend die Spielpause (Viertel/Drittel/Halbzeit) eingeblendet ist, steht das Spiel -- die
     // Simulation selbst pausiert nur ~1 s Sendezeit (Rangtreue, s. FELDSPIEL_ART.live), die Tafel stand aber 2-3,6 s Wandzeit

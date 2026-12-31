@@ -435,3 +435,8 @@ Chris, 30.12., wörtlich: „wenn das schwächer team immer einzeln gekillt wird
 - Sammeln: in Unterzahl oder bei 3 Ausschaltungen Rückstand, höchstens 4 Takte (10 s), nicht in den letzten 30 s. Sammelnde und frisch Zurückgekehrte werden nicht angegriffen. Nach 5 Takten ohne Treffer gehen die Angreifer direkt auf ihr Ziel (gegen gegenseitiges Zurückweichen).
 - **Pp ≤25 nicht eingehalten, vorher wie nachher, Schlussmessung offen** (30.12., kleiner Lauf, zwei Saatstämme): 6 gegen 6 vorher 52,1 / 42,8, nachher 36,7 / 65,8; 3 gegen 3 vorher 68,0 / 39,8, nachher 42,1 / 34,1. Sonde: `scripts/miss-tdm-fallen-sammeln.mjs`.
 - Stempel `tdmAnteile` (Rückweg `OLY_TDM_ANTEILE=alt`), nur neue Spiele, wirkt nur mit `tdmFaellt`: Deckung 3,5 (statt 2), Lebensvorsprung x0,4 (statt 0,25), Grundleben 70 (statt 85). Grund: Spirit und Health zählten deutlich unter der Matrix (7,4 statt 12, 15,6 statt 20 %). Chris, 30.12., zur Anpassung: „Nur wenn du das mit anderen diszis bisschen tauschen kannst dass es sauber 100 überall ergibt“. Nachmessung offen.
+
+## TDM: Einlauf und Kamera zum Kommentar (Chris, 31.12.)
+Die Figuren laufen sichtbar durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden, kein langes Intro; redet der Kommentar über eine Figur, sieht man sie.
+Nur Anzeige: Einlauf `arena-engine/82-13` (6 s, überspringbar, nicht in der Schnellsimulation und nicht ab Tempo 2×, Rückweg `tdmeinlauf=alt`), Kamera `arena-engine/82-14`
+(`tdmKommentarBlick({id,figur,t,dauer})`, Schwenk 1,5 s vor dem Satz, höchstens alle 6 s; Ausschaltung, Verletzung, Karte und Falle haben Vorrang).

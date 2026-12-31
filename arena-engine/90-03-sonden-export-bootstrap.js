@@ -37,7 +37,7 @@
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
     // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
+    anpfiffLauf=null; anpfiffOverlayAus(); tdmEinlaufBeenden(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;

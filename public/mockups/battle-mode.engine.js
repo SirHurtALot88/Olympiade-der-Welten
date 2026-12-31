@@ -112143,7 +112143,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
     if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
-    if(disc==="tdm"){
+    if(disc==="tdm"&&!tdmEinlaufLauf){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
         tdmFrontFarbe=frontX>tdmFrontLetzteX?0:1;
@@ -112176,7 +112176,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
     const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
-    for(const u of ohneLinien?[]:U){
+    for(const u of ohneLinien||tdmEinlaufLauf?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -112271,6 +112271,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
+      if(tdmEinlaufLauf&&tdmEinlaufVerborgen(u))continue;   // Einlauf (82-13): noch nicht durchs Tor
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -112660,7 +112661,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
-    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt&&!tdmEinlaufLauf)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
@@ -116497,6 +116498,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Zahl je Bild aendert sich, das Ergebnis nie.
     let dt=Math.min(.2,(ts-last)/1000);last=ts;
     if(anpfiffLauf)anpfiffTick();
+    if(tdmEinlaufLauf)tdmEinlaufTick();
     stingerPruefen();
     // PAUSE-FIX (30.11.): (a) Waehrend die Spielpause (Viertel/Drittel/Halbzeit) eingeblendet ist, steht das Spiel -- die
     // Simulation selbst pausiert nur ~1 s Sendezeit (Rangtreue, s. FELDSPIEL_ART.live), die Tafel stand aber 2-3,6 s Wandzeit
@@ -119885,6 +119887,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ein frisches Finale (Riegel + Opt-out je Spiel) und keinen haengenden Nachlauf/Wischer.
     // `speed` (der Wunschwert) bleibt wie bisher ueber reset() hinweg stehen.
     anpfiffLauf=null; anpfiffErfolgt=false; anpfiffOverlayAus(); stingerAus();
+    tdmEinlaufLauf=null; tdmEinlaufDurch=false; tdmKommentarBlickLeeren();
     finaleAktiv=false; finaleAbgewaehlt=false;
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
@@ -120202,6 +120205,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return;
     }
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
+    if(an&&!running&&tdmEinlaufStarten())return;   // TDM: erst durch die Tore einlaufen (82-13)
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
@@ -120246,13 +120250,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // (Vor die Verzweigung gezogen, damit auch die Countdown-Toene schon klingen.)
     try{ const c=tonKontext(); if(c&&c.state==="suspended")c.resume(); }catch(e){}
     if(done)reset();
+    if(tdmEinlaufLauf){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }   // Einlauf ueberspringen
     // A4: zweiter Klick waehrend des Countdowns = sofortiger Anpfiff.
     if(anpfiffLauf){ anpfiffAusfuehren(true); return; }
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
     if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM und Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
-    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
+    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2&&!tdmEinlaufMoeglich())?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
   });
@@ -125782,6 +125787,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kernRegieKameraFuer(basis){
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
+    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }   // Einlauf (82-13): Totale
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
     if(!regieZ||regieR!==R||regieIdx!==R.idx){
@@ -125796,6 +125802,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    if(!regieFrei){ const blick=tdmKommentarBlickKamera(basis,uhr,dtU); if(blick)return blick; }   // 82-14: der Kommentar redet ueber jemanden
     // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
     if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
     tdmDuellJetzt=null;
@@ -125915,6 +125922,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     regieStand:()=>tdmRegieStand(),
     regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
+    tdmKommentarBlick:(saetze)=>tdmKommentarBlick(saetze), tdmKommentarBlickLeeren, tdmBlickWahl, tdmEinlaufStand:()=>tdmEinlaufStand(),
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
   // </hash-aus>
@@ -126413,6 +126421,225 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       }
     }
     ctx.restore();
+  }
+  // </hash-aus>
+  // <hash-aus> TDM-EINLAUF (31.12., Chris: "die Figuren laufen durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden"): reine Anzeige; kein rr(),
+  // kein Feld an Kaempfer- oder Protokollobjekten, laeuft nur im Browser vor dem ersten Takt. Rueckweg: localStorage "tdmeinlauf"="alt" (oder ?tdmeinlauf=alt).
+  // ==================== TDM: EINLAUF DURCH DIE TORE ====================
+  // Ablauf: beide Teams treten gleichzeitig nacheinander aus ihrem Tor, jede Figur geht auf ihren Aufstellungsplatz (`tdmReplay.aufbau`, von dort beginnt das
+  // Abspielen ohnehin): nach dem Einlauf steht jede Figur auf den Punkt dort, es gibt keinen Sprung. Uhr ist die Wanduhr (die Spieluhr `t` steht bei 0).
+  // Die Reihenfolge je Tor wird so gewaehlt, dass sich die Figuren einer Seite nie naeher als noetig kommen; Barrikaden, Saeulen, Kessel und Pappwaende werden umgangen.
+  // In Schnellsimulation, bei Tempo 2x/4x und beim "Sofort starten" gibt es ihn nicht; ein Klick auf #play waehrend des Einlaufs beendet ihn und startet den Kampf.
+  const TDM_EINLAUF=Object.freeze({
+    dauerMs:6000, erster:0.25, staffel:0.5, ankunft:5.4,   // Sekunden: erster Schritt, Abstand zwischen zwei am selben Tor, spaetestens stehen alle
+    tore:Object.freeze([Object.freeze([0.9,9]),Object.freeze([27.8,9])]),   // Bodenmeter: vor dem Heimtor (hintere linke Mauer), hinter den Fahnenpfosten des Gasttors
+    abstand:1.0, rund:0.8,   // Meter: gewuenschter Mindestabstand zweier Figuren; Halbmesser um ein Hindernis
+  });
+  let tdmEinlaufLauf=null;    // {start, plan, R, letzte} waehrend des Einlaufs
+  let tdmEinlaufDurch=false;  // dieses Spiel hat seinen Einlauf gehabt (reset() stellt zurueck)
+  function tdmEinlaufAus(){
+    try{ if(typeof location!=="undefined"&&/[?&]tdmeinlauf=alt(&|$)/.test(location.search||""))return true; return typeof localStorage!=="undefined"&&localStorage.getItem("tdmeinlauf")==="alt"; }catch(e){ return false; }
+  }
+  function tdmEinlaufMoeglich(){
+    return disc==="tdm"&&!tdmEinlaufDurch&&!tdmEinlaufLauf&&!anpfiffErfolgt&&!done&&t===0&&speed<2&&anpfiffCountdownAn&&!tdmEinlaufAus()
+      &&tdmReplayAktiv()&&tdmReplay.mitOrt&&arenaKernAktiv();
+  }
+  function tdmEinlaufHindernisse(){
+    const h=[], th=tdmBThema(), mx=28/W, my=18/H;
+    for(const [gx,gy] of th.saeulen)h.push([gx,gy]);
+    for(const [gx,gy] of th.barrikaden)h.push([gx,gy]);
+    for(const [gx,gy] of TDM_B_KESSEL)h.push([gx,gy]);
+    if(tdmHindAnz)for(const w of tdmHindAnz.waende)for(let j=0;j<tdmHindAnz.seg;j++)h.push([w.x*mx,tdmHSegY(w,j)*my]);
+    return h;
+  }
+  // Weg in Bodenmetern vom Tor zum Platz; liegt ein Hindernis im Weg, ein Knick daran vorbei.
+  function tdmEinlaufWeg(von,nach,hind){
+    const weg=[von,nach];
+    for(let runde=0;runde<4;runde++){
+      let neu=null;
+      for(let s=0;s<weg.length-1&&!neu;s++){
+        const a=weg[s], b=weg[s+1], dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy||1;
+        for(const o of hind){
+          const q=Math.max(0,Math.min(1,((o[0]-a[0])*dx+(o[1]-a[1])*dy)/l2)), px=a[0]+dx*q, py=a[1]+dy*q, d=Math.hypot(px-o[0],py-o[1]);
+          // Hindernisse direkt am Start oder Ziel gehoeren zum Platz selbst und werden nicht umgangen.
+          if(d<TDM_EINLAUF.rund&&Math.hypot(o[0]-von[0],o[1]-von[1])>TDM_EINLAUF.rund&&Math.hypot(o[0]-nach[0],o[1]-nach[1])>TDM_EINLAUF.rund){
+            const nx=d>0.01?(px-o[0])/d:-dy/Math.sqrt(l2), ny=d>0.01?(py-o[1])/d:dx/Math.sqrt(l2);
+            neu={s,p:[o[0]+nx*TDM_EINLAUF.rund*1.25,o[1]+ny*TDM_EINLAUF.rund*1.25]}; break;
+          }
+        }
+      }
+      if(!neu)break;
+      weg.splice(neu.s+1,0,neu.p);
+    }
+    return weg;
+  }
+  const tdmEinlaufLaenge=(weg)=>weg.reduce((a,p,i)=>i?a+Math.hypot(p[0]-weg[i-1][0],p[1]-weg[i-1][1]):0,0);
+  // Ort auf dem Weg nach `s` Metern.
+  function tdmEinlaufOrt(weg,s){
+    for(let i=1;i<weg.length;i++){
+      const a=weg[i-1], b=weg[i], l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      if(s<=l){ const q=l>0?s/l:1; return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]; }
+      s-=l;
+    }
+    return weg[weg.length-1];
+  }
+  // Fahrplan EINER Seite fuer eine Reihenfolge: gemeinsames Gehtempo, so dass alle bis `ankunft` stehen.
+  function tdmEinlaufFahrplan(folge,wege){
+    const E=TDM_EINLAUF, starts=folge.map((_,k)=>E.erster+k*E.staffel);
+    let v=1;
+    folge.forEach((i,k)=>{ v=Math.max(v,tdmEinlaufLaenge(wege[i])/Math.max(0.5,E.ankunft-starts[k])); });
+    return folge.map((i,k)=>({i,weg:wege[i],start:starts[k],v,an:starts[k]+tdmEinlaufLaenge(wege[i])/v}));
+  }
+  function tdmEinlaufEngste(fp){
+    let min=Infinity;
+    for(let tt=0;tt<=TDM_EINLAUF.ankunft+0.01;tt+=0.1){
+      const orte=fp.map(f=>tt<f.start?null:tdmEinlaufOrt(f.weg,(tt-f.start)*f.v));
+      for(let a=0;a<orte.length;a++)for(let b=a+1;b<orte.length;b++)if(orte[a]&&orte[b]){ const d=Math.hypot(orte[a][0]-orte[b][0],orte[a][1]-orte[b][1]); if(d<min)min=d; }
+    }
+    return min;
+  }
+  // Beste Reihenfolge: zuerst die mit den weitesten Wegen, bis zu acht Figuren werden alle Reihenfolgen geprueft, bis eine den Mindestabstand haelt.
+  function tdmEinlaufFolge(ids,wege){
+    const weit=ids.slice().sort((a,b)=>tdmEinlaufLaenge(wege[b])-tdmEinlaufLaenge(wege[a])||a-b);
+    let best=tdmEinlaufFahrplan(weit,wege), wert=tdmEinlaufEngste(best);
+    if(wert>=TDM_EINLAUF.abstand||weit.length>8)return {fp:best,engste:wert};
+    const folge=[], frei=weit.slice();
+    const suche=()=>{
+      if(wert>=TDM_EINLAUF.abstand)return;
+      if(!frei.length){ const fp=tdmEinlaufFahrplan(folge,wege), w=tdmEinlaufEngste(fp); if(w>wert){ wert=w; best=fp; } return; }
+      for(let k=0;k<frei.length;k++){ const i=frei.splice(k,1)[0]; folge.push(i); suche(); folge.pop(); frei.splice(k,0,i); }
+    };
+    suche();
+    return {fp:best,engste:wert};
+  }
+  function tdmEinlaufPlanen(ziele,seiten){
+    const mx=28/W, my=18/H, hind=tdmEinlaufHindernisse();
+    const plan=new Array(ziele.length), engste=[];
+    for(const s of [0,1]){
+      const ids=ziele.map((_,i)=>i).filter(i=>seiten[i]===s), wege=[];
+      for(const i of ids)wege[i]=tdmEinlaufWeg(TDM_EINLAUF.tore[s].slice(),[ziele[i].x*mx,ziele[i].y*my],hind);
+      const r=tdmEinlaufFolge(ids,wege);
+      for(const f of r.fp)plan[f.i]=f;
+      engste.push(r.engste);
+    }
+    return {plan,engste};
+  }
+  // Setzt alle Figuren auf den Stand nach `sek` Sekunden (nur Bild: x, y, vx, vy, Schrittphase).
+  function tdmEinlaufStellen(L,sek){
+    const px=W/28, py=H/18;
+    U.forEach((u,i)=>{
+      const f=L.plan[i]; if(!f)return;
+      const lang=tdmEinlaufLaenge(f.weg), s=Math.max(0,Math.min(lang,(sek-f.start)*f.v)), geht=sek>=f.start&&s<lang;
+      const p=tdmEinlaufOrt(f.weg,s), q=geht?tdmEinlaufOrt(f.weg,Math.min(lang,s+0.3)):p;
+      u.x=p[0]*px; u.y=p[1]*py;
+      let vx=(q[0]-p[0])*px, vy=(q[1]-p[1])*py;
+      if(geht&&Math.hypot(vx,vy)>0.5){ const d=Math.hypot(vx,vy); u.vx=vx/d*60; u.vy=vy/d*60; L.blick[i]=[u.vx,u.vy]; }
+      else if(sek<f.start){ u.vx=(u.side===0?1:-1)*60; u.vy=0; }
+      else { u.vx=(u.side===0?1:-1)*2; u.vy=0; }
+      u.vizAniPhase=geht?s/1.2+(i*0.37)%1:0;
+    });
+  }
+  function tdmEinlaufVerborgen(u){
+    const L=tdmEinlaufLauf; if(!L)return false;
+    const f=L.plan[U.indexOf(u)];
+    return !!f&&L.sek<f.start;
+  }
+  function tdmEinlaufStarten(){
+    if(!tdmEinlaufMoeglich())return false;
+    const R=tdmReplay, p=tdmEinlaufPlanen(R.aufbau,U.map(u=>u.side));
+    tdmEinlaufLauf={start:wandMs(), sek:0, plan:p.plan, engste:p.engste, R, blick:[],
+      vorher:U.map(u=>({vx:u.vx,vy:u.vy,ani:u.vizAniPhase}))};
+    tdmEinlaufStellen(tdmEinlaufLauf,0);
+    const b=document.getElementById("play"); if(b)b.textContent="Überspringen";
+    feed(null,"Die Teams laufen ein.");
+    return true;
+  }
+  // Ende oder Abbruch: jede Figur exakt auf ihren Aufstellungsplatz zurueck.
+  function tdmEinlaufBeenden(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    tdmEinlaufLauf=null; tdmEinlaufDurch=true;
+    if(L.R!==tdmReplay)return;   // inzwischen neu aufgebaut: nichts anfassen
+    U.forEach((u,i)=>{ const z=L.R.aufbau[i], v=L.vorher[i]; if(!z||!v)return; u.x=z.x; u.y=z.y; u.vx=v.vx; u.vy=v.vy; u.vizAniPhase=v.ani; });
+  }
+  // Je Bild aus loop(): Figuren weiterstellen; am Ende kurzer Ruf "Kampf!" und Anpfiff.
+  function tdmEinlaufTick(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    if(L.R!==tdmReplay||disc!=="tdm"){ tdmEinlaufLauf=null; return; }
+    if(speed>=2){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }
+    L.sek=(wandMs()-L.start)/1000;
+    if(L.sek*1000>=TDM_EINLAUF.dauerMs){ tdmEinlaufBeenden(); anpfiffCountdownStarten({dauer:900,stufen:[{ab:0,txt:"Kampf!"}],ton:["broadcast","gong"]}); return; }
+    tdmEinlaufStellen(L,L.sek);
+  }
+  // Lesesonde (Abnahme): Fahrplan mit kleinstem Abstand je Seite; rechnet ohne zu starten, wenn kein Einlauf laeuft.
+  function tdmEinlaufStand(){
+    if(!tdmReplayAktiv()||disc!=="tdm")return null;
+    const L=tdmEinlaufLauf, p=L?{plan:L.plan,engste:L.engste}:tdmEinlaufPlanen(tdmReplay.aufbau,U.map(u=>u.side));
+    return {laeuft:!!L, sek:L?L.sek:null, dauer:TDM_EINLAUF.dauerMs/1000, engste:p.engste,
+      figuren:U.map((u,i)=>({n:u.n,seite:u.side,x:u.x,y:u.y,ziel:tdmReplay.aufbau[i],start:p.plan[i].start,an:p.plan[i].an,weg:p.plan[i].weg}))};
+  }
+  // </hash-aus>
+  // <hash-aus> TDM-KOMMENTAR-BLICK (31.12., Chris: redet der Kommentar ueber eine Figur, sieht man sie): reine Anzeige (Kamera); kein rr(), kein Feld an Figuren.
+  // ==================== TDM: DIE KAMERA FOLGT DEM KOMMENTAR ====================
+  // Schnittstelle fuer die Gespraechsregie: `tdmKommentarBlick({id, figur, t, dauer})` = "Satz `id` ueber Figur `figur` (Name) beginnt um `t`" (Zuschauersekunden seit
+  // Start der Wiedergabe, wie `t` der Zeilen aus 70-07). Liste oder Einzelsatz; `tdmKommentarBlickLeeren()` verwirft alles. Die Kamera schwenkt `vorlauf` Sekunden frueher.
+  // Vorrang: freie Kamera des Zuschauers, dann Ausschaltungen, Verletzungen, Karten, Fallen und Treffer mit Wirkung; hoechstens ein Schwenk je `abstand` Sekunden.
+  // Wer gefallen ist, wird nicht angeschaut (er geht zum Tor, das Bild spraenge dorthin): die Regie nennt bei Ausschaltungen den Taeter.
+  const TDM_BLICK=Object.freeze({
+    vorlauf:1.5,   // so lange vor dem Satz beginnt der Schwenk
+    halt:2.6,      // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
+    abstand:6,     // Sekunden zwischen zwei Schwenks
+    sperreVor:1.0, sperreNach:2.0,   // um ein entscheidendes Ereignis herum gehoert das Bild der Regie
+    startFrei:2.0, spaet:1.0,   // ein Schwenk beginnt nur, wenn so lange nichts Entscheidendes ansteht; nachholen hoechstens so lange nach Satzbeginn
+  });
+  let tdmBlickSaetze=[], tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:null};
+  function tdmKommentarBlick(saetze){
+    let n=0;
+    for(const s of [].concat(saetze||[])){
+      if(!s||!s.figur||!Number.isFinite(s.t))continue;
+      const id=s.id!=null?String(s.id):s.figur+"@"+s.t;
+      tdmBlickSaetze=tdmBlickSaetze.filter(x=>x.id!==id);
+      tdmBlickSaetze.push({id,figur:s.figur,t:s.t,dauer:Number.isFinite(s.dauer)?s.dauer:TDM_BLICK.halt}); n++;
+    }
+    tdmBlickSaetze.sort((a,b)=>a.t-b.t);
+    return n;
+  }
+  function tdmKommentarBlickLeeren(){ tdmBlickSaetze=[]; tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:null}; }
+  // Reine Funktion: welcher Satz haelt jetzt die Kamera? `ereignisse` wie tdmRegieEreignisseAus, `liegt(name)` = gefallen oder nicht da.
+  // Gibt den neuen Zustand; `aktiv` ist {id, figur, t, bis} oder null.
+  function tdmBlickWahl(z,saetze,ereignisse,uhr,liegt){
+    const vorrang=(tt,vor)=>(ereignisse||[]).some(e=>e.meta&&TDM_DUELL_RANG[e.meta.typ]>=2&&e.zeit>=tt-TDM_BLICK.sperreNach&&e.zeit<=tt+(vor||TDM_BLICK.sperreVor));
+    let aktiv=z.aktiv, zuletzt=z.zuletzt;
+    if(aktiv&&(uhr>aktiv.bis||liegt(aktiv.figur)||vorrang(uhr)))aktiv=null;
+    if(!aktiv&&uhr-zuletzt>=TDM_BLICK.abstand&&!vorrang(uhr,TDM_BLICK.startFrei)){
+      const s=saetze.find(x=>uhr>=x.t-TDM_BLICK.vorlauf&&uhr<=x.t+TDM_BLICK.spaet&&!liegt(x.figur)&&x.id!==z.letzteId);
+      if(s){ aktiv={id:s.id,figur:s.figur,t:s.t,bis:s.t+Math.max(1.5,Math.min(TDM_BLICK.halt,s.dauer))}; zuletzt=uhr; }
+    }
+    return {aktiv,zuletzt,letzteId:aktiv?aktiv.id:z.letzteId,uhr,R:z.R};
+  }
+  // Aus kernRegieKameraFuer() (82-04): die Kamera auf die besprochene Figur, oder null (dann entscheidet die Regie).
+  function tdmKommentarBlickKamera(basis,uhr,dtU){
+    if(tdmBlickZ.R!==tdmReplay||(tdmBlickZ.uhr!=null&&uhr<tdmBlickZ.uhr-0.01))tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:tdmReplay};
+    const idx=(n)=>U.findIndex(u=>u.n===n);
+    const vorher=tdmBlickZ.aktiv;
+    // Wen das laufende Duell ohnehin zeigt, dorthin wird nicht geschwenkt.
+    const d=tdmDuellJetzt&&tdmDuellJetzt.seg, imDuell=(i)=>!!d&&!vorher&&(i===d.a||i===d.z);
+    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||imDuell(i); });
+    const a=tdmBlickZ.aktiv; if(!a)return null;
+    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=b.innen||0;
+    const gx=Math.max(ni,Math.min(b.breite-ni,u.x*mx)), gy=Math.max(ni,Math.min(b.tiefe-ni,u.y*my));
+    const neu=!vorher||vorher.id!==a.id||!regieKam||regieKam.blick!==a.id;
+    if(neu){
+      // Schwenk: von dort, wo die Kamera gerade ist, weich hinueber; aus der Totale direkt auf die Figur.
+      regieKam={naehe:"mittel",blick:a.id,id:null,gx:regieKam?regieKam.gx:gx,gy:regieKam?regieKam.gy:gy};
+    }
+    const q=1-Math.exp(-dtU*REGIE_FAHRT_RATE);
+    regieKam.gx+=(gx-regieKam.gx)*q; regieKam.gy+=(gy-regieKam.gy)*q;
+    tdmDuellJetzt=null;
+    const ziel={gx:regieKam.gx,gy:regieKam.gy,figuren:[i]}, text="Im Gespräch: "+u.n;
+    regieZ={aktuell:{naehe:"mittel",ziel,text,grund:text,ortName:tdmRegieOrtName(gx,gy),etiketten:[],wichtigkeit:0,ereignisId:null,seit:a.t-TDM_BLICK.vorlauf,art:"kommentar"},
+      letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe:"mittel",ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
+    regieKrAbgeleitet=kernRegieKrBauen(basis,REGIE_NAEHEN.mittel.zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
   }
   // </hash-aus>
   // ===================================================================================
@@ -133701,7 +133928,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
     // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
+    anpfiffLauf=null; anpfiffOverlayAus(); tdmEinlaufBeenden(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;

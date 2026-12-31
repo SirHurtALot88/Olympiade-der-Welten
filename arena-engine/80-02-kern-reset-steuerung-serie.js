@@ -28,6 +28,7 @@
     // ein frisches Finale (Riegel + Opt-out je Spiel) und keinen haengenden Nachlauf/Wischer.
     // `speed` (der Wunschwert) bleibt wie bisher ueber reset() hinweg stehen.
     anpfiffLauf=null; anpfiffErfolgt=false; anpfiffOverlayAus(); stingerAus();
+    tdmEinlaufLauf=null; tdmEinlaufDurch=false; tdmKommentarBlickLeeren();
     finaleAktiv=false; finaleAbgewaehlt=false;
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
@@ -345,6 +346,7 @@
       return;
     }
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
+    if(an&&!running&&tdmEinlaufStarten())return;   // TDM: erst durch die Tore einlaufen (82-13)
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
@@ -389,13 +391,14 @@
     // (Vor die Verzweigung gezogen, damit auch die Countdown-Toene schon klingen.)
     try{ const c=tonKontext(); if(c&&c.state==="suspended")c.resume(); }catch(e){}
     if(done)reset();
+    if(tdmEinlaufLauf){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }   // Einlauf ueberspringen
     // A4: zweiter Klick waehrend des Countdowns = sofortiger Anpfiff.
     if(anpfiffLauf){ anpfiffAusfuehren(true); return; }
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
     if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM und Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
-    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
+    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2&&!tdmEinlaufMoeglich())?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
   });
