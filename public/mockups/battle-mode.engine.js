@@ -115546,6 +115546,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ["K||Bemerkt? {a} hat schon {zahl}mal jemanden zusammengeflickt. Folgerung: Zuerst die Heilung stellen, dann fallen die anderen.","G||Hinterhältig. Gefällt mir."]],
     k_tempo:[
       ["K||Ausgerechnet! Etwa alle {sekunden} Sekunden fällt bei {t} jemand. Folgerung: Die Rückkehr kommt nicht mehr hinterher.","G|angry|Dann lauft schneller!"]],
+    k_bilanz:[
+      ["K||Verglichen! {a}: {zahl} Ausschaltungen, selbst am Boden {tode}. Folgerung: An dieser Figur kommt {O} bisher nicht vorbei.","G||Dann geht halt hintenrum!"]],
     k_paar:[
       ["K||Ein Muster! {a} hat {b} schon {zahl}mal erwischt. Folgerung: {b} sollte den Weg wechseln.","G||Oder zurückschlagen!"]],
     // ================= SCHLUSS =================
@@ -115742,6 +115744,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const so=z.solo; if(so&&z.stand[so.s]>=6)kand.push(["k_anteil",Object.assign({a:so.n,t:T[so.s],gesamt:rgZahl(z.stand[so.s]),rest:rgZahl(z.stand[so.s]-so.k)},zahlen("zahl",so.k)),so.n]);
       const tv=Object.entries(z.tode).sort((a,b)=>b[1]-a[1]); if(tv[0]&&tv[0][1]>=3&&(!tv[1]||tv[0][1]>tv[1][1]))kand.push(["k_opfer",Object.assign({a:tv[0][0]},zahlen("zahl",tv[0][1])),tv[0][0]]);
       const br=z.schuetzen(lead); if(br>=4&&z.stand[lead]>=8&&!so&&!benutztArt.lawine_warum_breit&&!benutztArt.breit)kand.push(["k_breit",Object.assign({t:T[lead],O:T[1-lead],gesamtGross:rgGross(rgZahl(z.stand[lead]))},zahlen("zahl",br)),null]);
+      const best=Object.entries(z.kos).map(([n,k])=>({n,k,d:z.tode[n]||0,s:seiteVon(n)})).filter(x=>x.s!=null&&x.k>=3&&x.d<=1).sort((a,b)=>b.k-a.k||a.d-b.d)[0];
+      if(best)kand.push(["k_bilanz",Object.assign({a:best.n,O:T[1-best.s],tode:best.d===0?"noch nie":"erst einmal"},zahlen("zahl",best.k)),best.n]);
       const pv=Object.entries(z.paar).sort((a,b)=>b[1]-a[1])[0]; if(pv&&pv[1]>=3){ const [a,b]=pv[0].split(">"); kand.push(["k_paar",Object.assign({a,b},zahlen("zahl",pv[1])),a]); }
       const hv=Object.entries(z.heil).sort((a,b)=>b[1]-a[1])[0]; if(hv&&hv[1]>=4)kand.push(["k_heil",Object.assign({a:hv[0]},zahlen("zahl",hv[1])),hv[0]]);
       const opfer=1-lead, seit=z.liste.length?z.liste[z.liste.length-1].t-z.liste[0].t:0; if(z.diff>=8&&z.stand[lead]>=10&&seit>30){ const sek=Math.round(seit/z.stand[lead]); if(sek>=2&&sek<=12)kand.push(["k_tempo",{sekunden:rgZahl(sek),t:T[opfer]},null]); }
