@@ -411,15 +411,15 @@ const SPALTEN: Spalte[] = [
     k: "mw",
     kopf: "Marktwert",
     breite: 6.8,
-    erklaerung: "Laufende Saison: Marktwert heute. Frühere Saisons: Leistungswert am Saisonende, mit Veränderung zur Vorsaison.",
+    erklaerung: "Laufende Saison: Marktwert heute. Frühere Saisons: Marktwert am Saisonende. Veränderung zur Vorsaison.",
     sort: (z) => z.marktwert,
     best: { wert: (z) => (z.mwSpanne ? null : z.marktwert), richtung: 1 },
     zelle: (z, c) => {
       const vor = c.vorige.get(z.key);
       return (
-        <Tipp inhalt={<Liste titel={`Marktwert · ${saisonKurz(z)}`} hinweis={z.marktwert == null ? fehlt(z) : z.mwSpanne ? "Fremder Spieler: nur die Spanne." : z.laeuft ? "Marktwert heute. Ohne Veränderung, weil frühere Saisons den Leistungswert zeigen." : "Leistungswert am Saisonende."} />}>
+        <Tipp inhalt={<Liste titel={`Marktwert · ${saisonKurz(z)}`} hinweis={z.marktwert == null ? fehlt(z, z.marktwertFehlt ? "Der Marktwert dieser Saison wurde nicht gespeichert." : undefined) : z.mwSpanne ? "Fremder Spieler: nur die Spanne." : z.laeuft ? "Marktwert heute." : "Marktwert am Saisonende."} />}>
           {z.mwText ?? <Nix />}
-          {z.laeuft || z.mwSpanne || vor?.mwSpanne ? null : delta(z.marktwert, vor?.marktwert)}
+          {z.mwSpanne || vor?.mwSpanne ? null : delta(z.marktwert, vor?.marktwert)}
         </Tipp>
       );
     },

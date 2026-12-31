@@ -13,6 +13,8 @@ export type HistorieLiveSaison = {
   /** Aktueller Spieltag (1-basiert), `null` wenn unbekannt. */
   spieltag: number | null;
   spieltage: number | null;
+  /** Wochen ohne Spiel (Vorbereitung, Winterpause, Saisonende): dieselbe Angabe wie in der Kopfzeile, sonst `null`. */
+  pause?: { phase: string; woche: number } | null;
 };
 
 export type HistorieZeitleisteGlied = {
@@ -146,7 +148,7 @@ export default function HistorieZeitleiste({
                 if (tr) onWechsel("archiv", seasonId);
                 else onWahl(seasonId);
               }}
-              title={`Saison ${nummer}${saison ? (meister ? ` · Meister ${meister.teamName}` : "") : " läuft"}`}
+              title={`Saison ${nummer}${saison ? (meister ? ` · Meister ${meister.teamName}` : "") : live?.pause ? ` läuft · ${live.pause.phase}, Woche ${live.pause.woche}` : " läuft"}`}
               data-testid={`historie-saison-${nummer}`}
             >
               <span className="nr">
@@ -173,10 +175,11 @@ export default function HistorieZeitleiste({
                   </>
                 ) : (
                   <span className="tx">
-                    <small>läuft</small>
+                    <small>{live?.pause ? `läuft · Woche ${live.pause.woche}` : "läuft"}</small>
                     <b>
-                      {live?.spieltag != null ? `Spieltag ${live.spieltag}` : "Zwischenstand"}
-                      {live?.spieltage != null ? ` / ${fmtZahl(live.spieltage, 0)}` : ""}
+                      {live?.pause
+                        ? live.pause.phase
+                        : `${live?.spieltag != null ? `Spieltag ${live.spieltag}` : "Zwischenstand"}${live?.spieltage != null ? ` / ${fmtZahl(live.spieltage, 0)}` : ""}`}
                     </b>
                   </span>
                 )

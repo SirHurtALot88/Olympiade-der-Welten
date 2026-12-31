@@ -13,6 +13,8 @@
 import type { DisciplineResultRecord, GameState, KarriereArchiv } from "@/lib/data/olyDataTypes";
 import type { SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { mittelDerZwoelfAttribute } from "@/lib/resolve/staerke-anker";
 import { schattenPlaetze } from "@/lib/schatten/schatten-wertung-spielstand";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
@@ -132,7 +134,25 @@ export function baueKarriereArchiv(input: {
     laufend && wertung && wertung.saison === parseSeasonNumber(seasonId)
       ? (wertung.verletzungen ?? []).map((v) => [v[0], v[1], v[2], v[3] ?? null])
       : [];
-  return { version: KARRIERE_ARCHIV_VERSION, ausland: auslandZeilen(gameState, seasonId), ausfaelle, bank, podeste, spielBeste };
+  // Echter Marktwert (nur Marktwert-Modell): nur Kader und eingesetzte Spieler, nicht die Tausenden im Ausland (Spielstandgröße).
+  const marktwerte: Record<string, number> = {};
+  if (laufend && marktwertModellAktivFuer(gameState)) {
+    const gesucht = new Set([...gameState.rosters.map((r) => r.playerId), ...input.mitEinsatz]);
+    for (const player of gameState.players) {
+      if (!gesucht.has(player.id)) continue;
+      const wert = zahlOderNull(marktwertFuer(gameState, player));
+      if (wert != null) marktwerte[player.id] = wert;
+    }
+  }
+  return {
+    version: KARRIERE_ARCHIV_VERSION,
+    ausland: auslandZeilen(gameState, seasonId),
+    ausfaelle,
+    bank,
+    podeste,
+    spielBeste,
+    ...(Object.keys(marktwerte).length > 0 ? { marktwerte } : {}),
+  };
 }
 
 /**
@@ -149,5 +169,6 @@ export function uebernimmKarriereArchiv(alt: KarriereArchiv | null | undefined, 
     bank: neu.bank.length > 0 ? neu.bank : alt.bank,
     podeste: neu.podeste.length > 0 ? neu.podeste : alt.podeste,
     spielBeste: neu.spielBeste.length > 0 ? neu.spielBeste : alt.spielBeste,
+    ...(neu.marktwerte || alt.marktwerte ? { marktwerte: neu.marktwerte ?? alt.marktwerte } : {}),
   };
 }

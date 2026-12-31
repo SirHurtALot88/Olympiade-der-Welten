@@ -18,6 +18,7 @@ import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, Player, PlayerInjuryHistoryRecord, SeasonSnapshotPlayerPerformanceRecord, SeasonSnapshotRecord, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { PlayerRatingContractRow } from "@/lib/foundation/player-rating-contract";
 import { resolveArchivedSeasonPlayerMarketValue } from "@/lib/foundation/player-display-market-value";
+import { saisonMarktwertFuer } from "@/lib/foundation/saison-marktwert";
 import { schnappschuesseFuerSpielerhistorie } from "@/lib/foundation/player-discipline-rank-core";
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { buildPlayerInjuryHistoryFromEvents, resolveInjuryMatchdayDisciplines } from "@/lib/foundation/player-injury-history";
@@ -532,8 +533,9 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     const schnitt = schnittAmEnde(nr);
     const records = snapshot ? resolveSeasonSnapshotTeamRecords(snapshot) : [];
     const platzVon = (teamId: string | null) => zahl(records.find((t) => t.teamId === teamId)?.rank);
+    // Im Marktwert-Modell nur der echte, mitgeschriebene Marktwert; sonst wie bisher (dort ist Leistungswert = Marktwert).
     const marktwert = (snapshotWert: number | null) =>
-      zahl(resolveArchivedSeasonPlayerMarketValue({ gameState, seasonId: seasonIdVon(nr), playerId, snapshotMarketValue: snapshotWert }));
+      zahl(saisonMarktwertFuer(gameState, snapshot, playerId, resolveArchivedSeasonPlayerMarketValue({ gameState, seasonId: seasonIdVon(nr), playerId, snapshotMarketValue: snapshotWert })));
 
     if (row && snapshot) {
       const z = basis(nr, "liga", row.teamId);
@@ -587,7 +589,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       z.einsaetze = zahl(einsaetze);
       z.gehalt = zahl(gehalt);
       if (zeilen.length === 0) {
-        z.marktwert = zahl(wert);
+        z.marktwert = zahl(saisonMarktwertFuer(gameState, snapshot, playerId, wert));
         mitStaerke(z, schnitt);
         zeilen.push(z);
       } else if (klubId && zeilen[0]!.teamId && transfersGeordnet.some((t) => transferNr(t) === nr && t.fromTeamId === klubId)) {
@@ -628,6 +630,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const zeilen: KarriereZeile[] = [];
   for (let nr = ersteNr; nr < aktNr; nr += 1) zeilen.push(...fruehereZeilen(nr));
   zeilen.push(...aktuelleZeilen());
+  if (marktwertModellAktivFuer(gameState)) for (const z of zeilen) if (!z.laeuft && z.marktwert == null) z.marktwertFehlt = true;
   /* Nachfolger statt Wiedergeburt: keine Zeilen vor dem Einstieg bzw. nach dem Karriereende. */
   const vonNr = gameState.players.find((p) => p.id === playerId)?.nachfolge?.saison ?? 0;
   const bisNr = ehemaligerVon(gameState, playerId)?.saison ?? Number.MAX_SAFE_INTEGER;
