@@ -33,7 +33,7 @@ def tts(text, stimme, ziel_mp3):
     # Immer Tempo 1,0: s3-pro-free lehnt prosody.speed != 1.0 ab (HTTP 400, 31.12.). Das Tempo macht ffmpeg (atempo).
     body = json.dumps({"text": text, "reference_id": STIMMEN[stimme], "format": "mp3",
                        "prosody": {"speed": 1.0, "volume": 0}})
-    r = subprocess.run(["curl", "-s", "-m", "120", "-o", ziel_mp3, "-w", "%{http_code}", "-X", "POST",
+    r = subprocess.run(["curl", "-s", "-m", "300", "-o", ziel_mp3, "-w", "%{http_code}", "-X", "POST",
                         "https://api.fish.audio/v1/tts", "-H", f"model: {MODELL}",
                         "-H", "Authorization: Bearer platzhalter", "-H", "Content-Type: application/json",
                         "-d", body], capture_output=True, text=True)

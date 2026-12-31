@@ -114826,7 +114826,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function komNameDatei(name,sprecher,fassung){
     const e=komDaten.namen.get(komKlein(name))||komDaten.namen.get(komStamm(name)); if(!e||!e.dateien||!e.dateien[sprecher])return null;
     const f=e.dateien[sprecher];
-    const wahl=[fassung,"ruf","ruhig"].filter(Boolean);
+    // Fehlt die Fassung (Pool und neue Figuren haben nicht alle): Zorn ruft, Spott und Trauer bleiben lieber neutral als jubelnd.
+    const wahl=(fassung==="spott"||fassung==="enttaeuscht"?[fassung,"ruhig","ruf"]:[fassung,"ruf","ruhig"]).filter(Boolean);
     for(const w of wahl)if(f[w])return {datei:KOM_NAMEN_PFAD+f[w].datei,dauerMs:f[w].dauerMs||1400};
     return null;
   }
