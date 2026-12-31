@@ -3634,7 +3634,7 @@ export default function DisciplineStageArena({
                     ? offeneMenschen.eigeneTeams
                         .filter((team) => team.teamId !== ownTeamId)
                         .map((team) => (
-                          <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-prematch-team-cta">
+                          <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-taktik-anderer-klub">
                             Taktik: {team.teamName} →
                           </button>
                         ))
