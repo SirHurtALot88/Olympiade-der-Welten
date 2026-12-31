@@ -76,7 +76,8 @@ export function transferlisteFuer(gameState: GameState, teamId: string): Transfe
 }
 
 export function istGelistet(gameState: GameState, teamId: string, activePlayerId: string): boolean {
-  return transferlisteFuer(gameState, teamId).some((e) => e.activePlayerId === activePlayerId);
+  // Erst den passenden Eintrag, dann seine Gültigkeit: sonst prüfte jede Preisfrage alle Einträge aller Klubs (im Ausland je Spieler ein eigener Stand, also nie gemerkt).
+  return (gameState.seasonState.transferliste ?? []).some((e) => e.teamId === teamId && e.activePlayerId === activePlayerId && istGueltig(gameState, e));
 }
 
 export type ListeSetzenAblehnung = "regel_aus" | "spieler_nicht_im_team" | "schon_gelistet" | "unverkaeuflich" | FrischVerlaengertGrund;
