@@ -6406,6 +6406,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** TDM_SKILLS (31.12., lib/resolve/tdm-skills.ts): Wechselliste der laufenden Saison. */
+  tdmSkills?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_ANGRIFFSTEMPO (31.12., lib/resolve/tdm-angriffstempo.ts): Wechselliste der laufenden Saison. */
   tdmAngriffstempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_WENDIGKEIT (31.12., lib/resolve/tdm-wendigkeit.ts): Wechselliste der laufenden Saison. */

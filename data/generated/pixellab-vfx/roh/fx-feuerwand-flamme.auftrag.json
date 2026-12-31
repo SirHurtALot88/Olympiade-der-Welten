@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A segment of a wall of fire burning on the ground, seen in 3/4 isometric top-down view: several tall dense flame tongues side by side, white-yellow core, orange and red tips, rising from glowing embers on an irregular base, flying sparks, no stone, no platform, about 56 pixels wide and 64 pixels tall.",
+ "artist": "lite",
+ "job": "17c237c2-b5bd-4625-8bde-77b3d20a9719",
+ "effect_id": "09bb047f-e144-4aa7-93b9-4b1c58658aec",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 64,
+  "w": 56
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 28,
+  "y": 60,
+  "kind": "origin"
+ },
+ "message": "A 56×64 seamless-loop wall of fire: seven tall flame tongues side by side with a white-yellow core, orange and red tips, rising off a glowing ember bed, with sparks drifting up, on a transparent background and no stone or platform. Try the Height and Flicker sliders; the flicker speed is set by the flame layers' cycles, so ask if you want it faster or livelier.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=09bb047f-e144-4aa7-93b9-4b1c58658aec"
+}

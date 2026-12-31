@@ -764,6 +764,10 @@
     // TDM Sammeln (82-12): die Gruppe aufgefaechert und zuletzt gezeichnet (niemand und nichts verdeckt sie); nur Bild.
     const samV=kr&&disc==="tdm"&&typeof tdmSamVersatz==="function"?tdmSamVersatz(kr):null;
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
+    // <hash-aus> TDM-Skills (82-16): Boden (Brand, Eisflaeche) unter den Figuren
+    const skb=kr&&disc==="tdm"&&typeof tdmSkBildBeginn==="function";
+    if(skb)tdmSkBildBeginn(kr);
+    // </hash-aus>
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
       const c=kampfSeitenFarbe(u.side);
@@ -812,6 +816,10 @@
       // Fuenf-Punkte-Pod, reine Zeichnung (s. bfd5Kontur).
       if(!u.down&&KP&&KP.pod&&bfIstD5(KP.pod.format)&&!pixelFigurBereit(u.n))bfd5Kontur(u,x,y,c);
       if(duell&&u!==duell.a&&u!==duell.z)ctx.globalAlpha*=.5;   // Duellsicht: alle anderen treten zurueck, das Paar steht voll im Bild
+      // <hash-aus> TDM-Skills: Flammen der Wand in Tiefenfolge, Eisfigur als festes Bild, Wirkung an der Figur
+      if(skb){ tdmSkBildBis(kernTiefe(kr,u.x,u.y)-(u.down?1e4:0)); if(!tdmSkBildStarr(kr,u,x,y))kernFigurZeichnen(kr,u,x,y); tdmSkBildFigur(kr,u,x,y); }
+      else
+      // </hash-aus>
       if(kr)kernFigurZeichnen(kr,u,x,y); else zeichneSprite(ctx,u,x,y);
       ctx.textAlign="center";ctx.textBaseline="middle";
       if(!u.down){
@@ -904,6 +912,9 @@
     }
     if(kr)kernRequisitenBis(kr,1e9); // alle Saeulen, die vor den Figuren stehen
     if(duell)tdmDuellDunkel(kr,duell);
+    // <hash-aus>
+    if(skb)tdmSkBildOben();
+    // </hash-aus>
     // <hash-aus> LEBENSBALKEN TDM: gross, dunkel umrandet, ueber allen Figuren; Angreifer und Ziel (Duellsicht, Verletzungs-Moment) groesser.
     // Sie decken die alten Haarlinien ab. Der helle Rest laeuft nach einem Treffer kurz nach.
     if(tdmBalken.length){

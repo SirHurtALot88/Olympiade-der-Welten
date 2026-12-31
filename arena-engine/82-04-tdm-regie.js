@@ -227,7 +227,11 @@
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
     // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
-    if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    if(!tdmDuellAlt&&R.respawn&&!regieFrei){
+      const sk=typeof tdmSkBildKamera==="function"?tdmSkBildKamera(basis):null;   // TDM-Skills (82-16): Zaubernder und Ziel zusammen im Bild
+      if(sk){ tdmDuellJetzt=null; return sk; }
+      return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
+    }
     tdmDuellJetzt=null;
     regieZ=regieSchritt(regieZ,{uhr,ereignisse:fenster,sicht,ende:regieEnde,frei:tdmRegieFreiAufloesen()});
     const k=regieZ.kamera, zoom=REGIE_NAEHEN[k.naehe].zoom;

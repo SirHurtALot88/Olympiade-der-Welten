@@ -102,6 +102,7 @@ import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
 import { tdmWendigkeitFuer } from "@/lib/resolve/tdm-wendigkeit";
 import { tdmAngriffstempoFuer } from "@/lib/resolve/tdm-angriffstempo";
+import { tdmSkillsFuer } from "@/lib/resolve/tdm-skills";
 import { tdmSammelnFuer } from "@/lib/resolve/tdm-sammeln";
 import { tdmAnteileFuer } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungFuer } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -750,6 +751,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tdmRollenAufstellung", "tdmRollenAufstellung", tdmRollenAufstellungFuer(gs, md)),
     z("tdmFaellt", "tdmFaellt", tdmFaelltFuer(gs, md)),
     z("tdmAngriffstempo", "tdmAngriffstempo", tdmAngriffstempoFuer(gs, md)),
+    z("tdmSkills", "tdmSkills", tdmSkillsFuer(gs, md)),
     z("tdmWendigkeit", "tdmWendigkeit", tdmWendigkeitFuer(gs, md)),
     z("tdmSammeln", "tdmSammeln", tdmSammelnFuer(gs, md)),
     z("tdmAnteile", "tdmAnteile", tdmAnteileFuer(gs, md)),
