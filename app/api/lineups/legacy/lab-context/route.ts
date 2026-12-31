@@ -4,7 +4,6 @@ import { NextResponse } from "next/server";
 
 import { isAuthEnabled } from "@/lib/auth/config";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
-import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 import { LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import { LegacyLineupRepository } from "@/lib/lineups/legacy-lineup-repository";
@@ -40,6 +39,7 @@ import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-sche
 import { playoffSicht } from "@/lib/season/playoff-spielstand";
 import { db } from "@/src/server/db";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
+import { antwortKennung, browserHatAntwort } from "@/lib/foundation/antwort-kennung";
 
 function countMatchdayLineupDisciplineSides(input: {
   lineups: Array<{
