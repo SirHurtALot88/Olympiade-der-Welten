@@ -1,3 +1,5 @@
+import { mitGmBericht } from "@/lib/foundation/gm-bericht";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 // =====================================================================================
 // Vertragsaufloesung: die Entscheidung der KI
 // =====================================================================================
@@ -427,7 +429,9 @@ export function applyAiContractDissolutions(input: {
     // ein Sonderrecht des Menschen.
     const controlMode =
       getTeamControlSettings(gameState, team.teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai");
-    if (controlMode === "manual") continue;
+    // 31.12.: wer Vertraege an den GM abgegeben hat, dessen Anfragen entscheidet er wie ein KI-Klub.
+    const abgegeben = controlMode === "manual" && isBereichDelegiert(getTeamControlSettings(gameState, team.teamId), "transfers");
+    if (controlMode === "manual" && !abgegeben) continue;
 
     const identity = gameState.teamIdentities.find((entry) => entry.teamId === team.teamId) ?? null;
     const targets = deriveRosterTargets(team, identity);
@@ -493,6 +497,17 @@ export function applyAiContractDissolutions(input: {
         decision.decision === "accepted"
           ? acceptContractDissolution(decisionInput)
           : declineContractDissolution(decisionInput);
+      if (abgegeben) {
+        const name = offer.playerName;
+        gameState = mitGmBericht(gameState, {
+          teamId: team.teamId,
+          art: "aufloesung",
+          schluessel: offer.playerId,
+          playerId: offer.playerId,
+          titel: decision.decision === "accepted" ? `Dein GM hat ${name} gehen lassen` : `Dein GM hat ${name} den Wunsch abgelehnt`,
+          text: decision.decision === "accepted" ? "Der Vertrag wurde aufgelöst." : "Der Vertrag läuft weiter.",
+        });
+      }
     }
   }
 

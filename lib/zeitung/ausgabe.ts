@@ -12,6 +12,7 @@ import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, mitGelesen, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
 import { ereignisKandidaten, presseKandidaten } from "@/lib/zeitung/bausteine-ereignisse";
+import { geruechtKandidaten } from "@/lib/zeitung/bausteine-geruechte";
 import { kontoKandidaten } from "@/lib/zeitung/bausteine-konto";
 import { sonderKandidaten } from "@/lib/zeitung/bausteine-sonder";
 import { sportKandidaten, tabellenZeilen, z01 } from "@/lib/zeitung/bausteine-sport";
@@ -89,14 +90,19 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
 function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
   const auswahlNeu = lage.saison.auswahlNeu;
   const aus = (l: Lage, andere: ReturnType<typeof tabelle>) => {
-    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l), ...presseKandidaten(l), ...kontoKandidaten(l)];
+    const alle = [...sportKandidaten(l, andere), ...warumKandidaten(l), ...buntKandidaten(l), ...sonderKandidaten(l), ...presseKandidaten(l), ...geruechtKandidaten(l), ...kontoKandidaten(l)];
     if (!auswahlNeu) return alle;
     const ereignisse = ereignisKandidaten(l, !neben);
     // Wer schon als eigener Ausfall gemeldet wird (K12), steht nicht auch noch als „Ausfall des Spieltags“ da.
     const eigenVerletzt = new Set(ereignisse.filter((k) => k.z === "K12").flatMap((k) => k.spieler));
     return [...alle.filter((k) => !BEIWERK.has(k.z) && !k.beiwerk && !(k.z === "Z23" && k.spieler.some((id) => eigenVerletzt.has(id)))), ...ereignisse];
   };
-  if (!neben) return aus(lage, tabelle(lage.saison, lage.saison.andere, lage.nr));
+  // Höchstens zwei Presse-Meldungen je Ausgabe (Ausgepackt und Gerüchte zusammen), die schwersten zuerst.
+  const hoechstensZwei = (liste: Kandidat[]) => {
+    const zuViel = liste.filter((k) => /^K1[57]/.test(k.z)).sort((a, b) => b.punkte - a.punkte).slice(2);
+    return liste.filter((k) => !zuViel.includes(k));
+  };
+  if (!neben) return hoechstensZwei(aus(lage, tabelle(lage.saison, lage.saison.andere, lage.nr)));
   const mitLiga = (l: Lage) =>
     aus(l, [])
       .filter((k) => k.z !== "Z01")
@@ -104,10 +110,7 @@ function kandidaten(lage: Lage, neben: Lage | null): Kandidat[] {
       .map((k) => (k.klubs.length || k.rubrik === "Rangliste" ? { ...k, rubrik: `${k.rubrik} · Liga ${l.saison.liga}` } : k))
       // Ereignisse beider Ligen stehen nebeneinander: die zweite Liga bekommt eigene Kennungen, sonst bliebe je Art nur eines.
       .map((k) => (k.ereignis && l === neben ? { ...k, z: `${k.z}n` } : k));
-  // Höchstens zwei Presse-Meldungen je Ausgabe, die heißesten über beide Ligen.
-  const beide = [...mitLiga(lage), ...mitLiga(neben)];
-  const presse = beide.filter((k) => k.z.startsWith("K15")).sort((a, b) => b.punkte - a.punkte).slice(2);
-  return [...beideTabellen(lage, neben), ...beide.filter((k) => !presse.includes(k))];
+  return [...beideTabellen(lage, neben), ...hoechstensZwei([...mitLiga(lage), ...mitLiga(neben)])];
 }
 
 function fuelle(lage: Lage, neben: Lage | null, vorige: ReadonlyMap<string, Platz>): Wahl[] {

@@ -257,6 +257,9 @@ Spielstand ab dem nächsten Saisonwechsel, Rückweg `OLY_FEIER=aus` / `aus-sofor
 
 Entscheidungen Chris, 07.12. (wörtlich): a) GuV fremder Teams nur als Spanne/Stufe; Transfersummen (Ablösen) bleiben exakt öffentlich. b) Abgeschlossene Saisons (Historie, Ewige Tabelle, Saison-Snapshots vergangener Saisons) bleiben exakt; die LAUFENDE Saison ist für fremde Teams genebelt. c) Startbudget in der Lobby bleibt sichtbar; das Cockpit mit allen exakten Werten nur für Admin.
 
+**Klubsummen dürfen exakt sein (Koordinator, 31.12.; Chris kann ändern):** Summen über einen ganzen Klub (Bestenliste „Höchster Kaderwert“,
+Apron-Hinweis) dürfen auch bei fremden Teams exakt stehen. Werte einzelner fremder Spieler nur als Spanne.
+
 Umsetzung (`lib/finance/nebel-kasse-filter.ts`, Doku `docs/design/nebel-kasse-schritt2-07-12.md`): Der Server liefert fremde Kassen der laufenden Saison nur als feste Stufenzahl (`kasseStufenwert`, dieselbe Funktion wie der Slice `finanz-vergleich.ts`) und lässt Kassen-Verlaufsprotokolle fremder Teams weg; `PUT /api/singleplayer-state` übernimmt Finanzfelder nicht verwalteter Teams IMMER vom Server. Nie wieder einen Blob-Pfad bauen, der fremde Kassen exakt an den Browser gibt; neue Kassenfelder gehören in den Filter und in `uebernehmeServerKassen`. Einen Admin-Begriff gibt es nicht (nicht erfunden).
 
 ## Scouting-Aufträge (Chris, 13.12.)

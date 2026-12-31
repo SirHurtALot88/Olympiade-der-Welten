@@ -515,6 +515,16 @@
       for(let i=0,u=-EIS.Y+0.9+(r%2)*0.45;u<EIS.Y+ab-0.4;i++,u+=0.9)eisGruppe(k,EIS.X+ab,u,0,i+17,9+r,jubel);
     }
   }
+  // Blumen aufs Eis (31.12.): nur nach einer Kuer ohne Sturz, waehrend ihrer Wertung. Sie landen um das Paar.
+  function eisBlumen(k,wp){
+    const r=eisIsoSt.regie; if(wp<EIS_WERTUNG.jubel||!r||r.art!=="wertung"||eisStuerze(r.paar)>0)return;
+    const orte=[[-1.7,0.5],[1.6,0.9],[-0.6,1.7],[2.3,-0.3],[-2.4,-0.6],[0.9,2.1]], w=eisIsoSt.weg.get(r.paar[0]); if(!w)return;
+    orte.forEach((o,i)=>{
+      const t=(wp-EIS_WERTUNG.jubel-i*0.16)/0.9; if(t<0)return;
+      const p=eisP(k,w.gx+o[0],w.gy+o[1],0);
+      arenaAnimMalen(ctx,"blumen",Math.min(8,Math.floor(t*9)),p[0],p[1],0.5*k.T/EIS.T0);
+    });
+  }
   function eisKissBank(k){
     const im=eisBild("kiss"), p=eisP(k,EIS_KISS.gx,EIS_KISS.gy,0), s=1.45*k.T/EIS.T0;
     if(im)ctx.drawImage(im,p[0]-im.naturalWidth*s/2,p[1]-im.naturalHeight*s*0.66,im.naturalWidth*s,im.naturalHeight*s);
@@ -793,6 +803,7 @@
     for(const o of orte){ const st2=o.s.staub; if(st2)eisStaubWolke(k,st2.gx,st2.gy,(buehneT-st2.t)/0.7,o.e.u.id); }
     eisBande(ctx,k,true); eisAbsperrung(ctx,k);
     eisVorne(k,jubel);
+    eisBlumen(k,wp);
     // Namensschilder unter den Fuessen, beim laufenden Paar und auf der Bank mit Punkten
     for(const {o,m} of gemalt){
       const u=o.e.u, klein=o.e.rolle==="warte";

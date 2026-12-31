@@ -3,6 +3,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 
 import { closeDatabaseForMaintenance } from "@/lib/persistence/sqlite";
+import { SAISON_ARTEN } from "@/lib/persistence/saison-chronik";
 
 export const SAVE_SCOPED_SINGLETON_TABLES = [
   "seasons",
@@ -30,8 +31,32 @@ export const SAVE_SCOPED_COLLECTION_TABLES = [
  * dann gilt sie als leer (und die Zielzeilen werden geleert), ohne dass der Schema-Vergleich meckert.
  */
 export const SAVE_SCOPED_ARCHIV_TABLE = "season_archiv" as const;
+/** Saison-Chronik (31.12.), wie das Archiv behandelt. */
+export const SAVE_SCOPED_CHRONIK_TABLE = "saison_chronik" as const;
 
 export const ALL_SAVE_SCOPED_TABLES = ["saves", ...SAVE_SCOPED_SINGLETON_TABLES, ...SAVE_SCOPED_COLLECTION_TABLES] as const;
+
+const saisonNummer = (id: unknown) => Number(/(\d+)$/.exec(String(id ?? ""))?.[1] ?? 0);
+
+function saisonDerQuelle(source: Database.Database, saveId: string): number {
+  const row = source.prepare("SELECT payload_json FROM seasons WHERE save_id = ?").get(saveId) as { payload_json: string } | undefined;
+  return row ? saisonNummer(JSON.parse(row.payload_json).id) : 0;
+}
+
+/** Alles nach der Saison der Quelle, dazu deren Saison-Zeilen: die bringt der Stand selbst mit, sonst zaehlten verworfene Auftritte mit. */
+function loescheChronikNachSaison(target: Database.Database, saveId: string, bis: number) {
+  if (!bis) return;
+  const saisons = target.prepare(`SELECT DISTINCT season_id FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ?`).all(saveId) as Array<{ season_id: string }>;
+  for (const { season_id } of saisons) {
+    if (saisonNummer(season_id) > bis) target.prepare(`DELETE FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ? AND season_id = ?`).run(saveId, season_id);
+    else if (saisonNummer(season_id) === bis) {
+      const arten = [...Object.keys(SAISON_ARTEN), "summen"];
+      target
+        .prepare(`DELETE FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ? AND season_id = ? AND art IN (${arten.map(() => "?").join(",")})`)
+        .run(saveId, season_id, ...arten);
+    }
+  }
+}
 
 function tableExists(db: Database.Database, table: string) {
   return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
@@ -130,18 +155,21 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
       }
     }
 
-    const archivInQuelle = tableExists(source, SAVE_SCOPED_ARCHIV_TABLE);
-    const archivInZiel = tableExists(target, SAVE_SCOPED_ARCHIV_TABLE);
-    if (archivInQuelle && archivInZiel) {
-      const sourceSig = tableColumnSignature(source, SAVE_SCOPED_ARCHIV_TABLE);
-      const targetSig = tableColumnSignature(target, SAVE_SCOPED_ARCHIV_TABLE);
-      if (sourceSig !== targetSig) {
-        throw new Error(`Schema mismatch on table "${SAVE_SCOPED_ARCHIV_TABLE}" — refusing to copy.\n  source: ${sourceSig}\n  target: ${targetSig}`);
+    const nebenTabellen = [SAVE_SCOPED_ARCHIV_TABLE, SAVE_SCOPED_CHRONIK_TABLE].map((tabelle) => {
+      const inQuelle = tableExists(source, tabelle);
+      const inZiel = tableExists(target, tabelle);
+      if (inQuelle && inZiel) {
+        const sourceSig = tableColumnSignature(source, tabelle);
+        const targetSig = tableColumnSignature(target, tabelle);
+        if (sourceSig !== targetSig) {
+          throw new Error(`Schema mismatch on table "${tabelle}" — refusing to copy.\n  source: ${sourceSig}\n  target: ${targetSig}`);
+        }
       }
-    }
-    if (archivInQuelle && !archivInZiel) {
-      throw new Error(`Target has no table "${SAVE_SCOPED_ARCHIV_TABLE}" but the source does — refusing to copy (archived seasons would be lost).`);
-    }
+      if (inQuelle && !inZiel) {
+        throw new Error(`Target has no table "${tabelle}" but the source does — refusing to copy (archived seasons would be lost).`);
+      }
+      return { tabelle, inQuelle, inZiel };
+    });
 
     const sourceSaveRow = source.prepare("SELECT * FROM saves WHERE save_id = ?").get(saveId) as Record<string, unknown> | undefined;
     if (!sourceSaveRow) {
@@ -166,8 +194,14 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
     const targetStatusRow = target.prepare("SELECT status FROM saves WHERE save_id = ?").get(saveId) as { status: string } | undefined;
 
     const copyTransaction = target.transaction(() => {
-      if (archivInZiel) {
-        target.prepare(`DELETE FROM ${SAVE_SCOPED_ARCHIV_TABLE} WHERE save_id = ?`).run(saveId);
+      for (const { tabelle, inQuelle, inZiel } of nebenTabellen) {
+        if (!inZiel) continue;
+        if (tabelle === SAVE_SCOPED_CHRONIK_TABLE && (inQuelle ? rowCount(source, tabelle, saveId) : 0) === 0) {
+          // Quelle ohne Chronik (Sicherung von vor dem 31.12.): die Geschichte bis zur Saison der Quelle bleibt, nur Spaeteres geht.
+          loescheChronikNachSaison(target, saveId, saisonDerQuelle(source, saveId));
+          continue;
+        }
+        target.prepare(`DELETE FROM ${tabelle} WHERE save_id = ?`).run(saveId);
       }
       for (const table of SAVE_SCOPED_COLLECTION_TABLES) {
         target.prepare(`DELETE FROM ${table} WHERE save_id = ?`).run(saveId);
@@ -197,12 +231,13 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
           .run({ ...row, save_id: saveId });
       }
 
-      if (archivInQuelle) {
-        const archivZeilen = source.prepare(`SELECT * FROM ${SAVE_SCOPED_ARCHIV_TABLE} WHERE save_id = ?`).all(saveId) as Array<Record<string, unknown>>;
-        for (const row of archivZeilen) {
+      for (const { tabelle, inQuelle } of nebenTabellen) {
+        if (!inQuelle) continue;
+        const zeilen = source.prepare(`SELECT * FROM ${tabelle} WHERE save_id = ?`).all(saveId) as Array<Record<string, unknown>>;
+        for (const row of zeilen) {
           const columns = Object.keys(row).filter((column) => column !== "save_id");
           target
-            .prepare(`INSERT INTO ${SAVE_SCOPED_ARCHIV_TABLE} (save_id, ${columns.join(", ")}) VALUES (@save_id, ${columns.map((column) => `@${column}`).join(", ")})`)
+            .prepare(`INSERT INTO ${tabelle} (save_id, ${columns.join(", ")}) VALUES (@save_id, ${columns.map((column) => `@${column}`).join(", ")})`)
             .run({ ...row, save_id: saveId });
         }
       }
@@ -221,11 +256,13 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
     });
     copyTransaction();
 
-    if (archivInZiel) {
-      const sourceRows = archivInQuelle ? rowCount(source, SAVE_SCOPED_ARCHIV_TABLE, saveId) : 0;
-      const targetRows = rowCount(target, SAVE_SCOPED_ARCHIV_TABLE, saveId);
+    for (const { tabelle, inQuelle, inZiel } of nebenTabellen) {
+      if (!inZiel) continue;
+      if (tabelle === SAVE_SCOPED_CHRONIK_TABLE && (!inQuelle || rowCount(source, tabelle, saveId) === 0)) continue;
+      const sourceRows = inQuelle ? rowCount(source, tabelle, saveId) : 0;
+      const targetRows = rowCount(target, tabelle, saveId);
       if (sourceRows !== targetRows) {
-        throw new Error(`Row-count mismatch after overwrite in "${SAVE_SCOPED_ARCHIV_TABLE}": source=${sourceRows}, target=${targetRows}`);
+        throw new Error(`Row-count mismatch after overwrite in "${tabelle}": source=${sourceRows}, target=${targetRows}`);
       }
     }
     for (const table of ALL_SAVE_SCOPED_TABLES) {

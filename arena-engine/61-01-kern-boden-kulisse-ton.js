@@ -1082,3 +1082,20 @@
     }
   }
 
+  // <hash-aus> Bewegte Arena-Stuecke (31.12., PixelLab): Bildstreifen aus sprites/arena/anim/, ein Feld `w` je Bild. (ax,ay) ist der
+  // Fusspunkt des Standbilds im Feld, so sitzt die Folge genau dort, wo vorher das Standbild stand. Reine Anzeige.
+  function arenaAnim(n){
+    const T=arenaAnim.T||(arenaAnim.T={glutbecken:{w:80,n:8,ax:40,ay:96},fahnenmast:{w:96,n:8,ax:48,ay:100},kaefig:{w:70,n:8,ax:35,ay:107},
+      ketten:{w:76,n:8,ax:38,ay:108},torlicht:{w:68,n:2,ax:34,ay:97},blumen:{w:89,n:9,ax:44,ay:115},bilder:Object.create(null)});
+    let im=T.bilder[n];
+    if(!im){ im=T.bilder[n]=engineBild("../sprites/arena/anim/"+n+".png"); im.addEventListener("load",()=>{ try{ if(!running)draw(); }catch(e){} }); }
+    return (im.complete&&im.naturalWidth>0)?{im,a:T[n]}:null;
+  }
+  // Bild `bild` des Stuecks mit dem Fusspunkt auf (x,y), Skala in Zielpixeln je Bildpixel. false = noch nicht geladen.
+  function arenaAnimMalen(g,n,bild,x,y,s,quelle){
+    const t=arenaAnim(n); if(!t)return false;
+    const a=t.a, h=t.im.naturalHeight;
+    g.save(); g.imageSmoothingEnabled=false; g.drawImage(quelle||t.im,(bild%a.n)*a.w,0,a.w,h,x-a.ax*s,y-a.ay*s,a.w*s,h*s); g.restore();
+    return true;
+  }
+  // </hash-aus>

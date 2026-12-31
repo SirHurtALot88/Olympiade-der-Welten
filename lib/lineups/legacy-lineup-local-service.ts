@@ -4,6 +4,7 @@ import { loeschePausenMarken } from "@/lib/assistent/pausen-marke";
 import { BREAKING_DISCIPLINE_ID, bereinigeBreakingWaffen } from "@/lib/lineups/breaking-waffen";
 import { kapitaensHaerteFaktor } from "@/lib/morale/kapitaens-binde";
 import { resolveFormMoralRegeln } from "@/lib/morale/form-moral-regeln";
+import { ausserhalbDesPuffers } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -315,12 +316,15 @@ let verfallUhr: ReturnType<typeof setTimeout> | null = null;
 /** Räumt abgelaufene Einträge auch ohne neuen Zugriff weg. Auf Modulebene, damit der Zeitgeber keinen Spielstand mit festhält. */
 function stelleVerfallUhr() {
   if (verfallUhr || sharedLineupContextBaseCache.size === 0) return;
-  verfallUhr = setTimeout(() => {
-    verfallUhr = null;
-    pruneSharedLineupContextBaseCache(Date.now());
-    stelleVerfallUhr();
-  }, SHARED_LINEUP_CONTEXT_BASE_CACHE_TTL_MS + 1000);
-  verfallUhr.unref?.();
+  // Auch aus dem Vorrechnen im Speicher erreichbar: der Zeitgeber darf dessen Spielstand nicht mitnehmen.
+  ausserhalbDesPuffers(() => {
+    verfallUhr = setTimeout(() => {
+      verfallUhr = null;
+      pruneSharedLineupContextBaseCache(Date.now());
+      stelleVerfallUhr();
+    }, SHARED_LINEUP_CONTEXT_BASE_CACHE_TTL_MS + 1000);
+    verfallUhr.unref?.();
+  });
 }
 
 function pruneSharedLineupContextBaseCache(now: number) {

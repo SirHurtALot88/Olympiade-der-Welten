@@ -21,12 +21,15 @@ export async function GET(request: Request) {
     const offsetParam = searchParams.get("offset");
     const offset = offsetParam ? Number(offsetParam) : undefined;
 
+    const q = searchParams.get("q")?.trim() || null;
+
     const result = await (source === "sqlite" ? listLocalTransferHistory : listTransferHistory)({
       saveId,
       seasonId: allSeasons ? undefined : seasonId,
       allSeasons,
       teamId,
       type,
+      ...(q ? { q } : {}),
       limit: Number.isFinite(limit) ? limit : undefined,
       offset: Number.isFinite(offset) ? offset : undefined,
     });

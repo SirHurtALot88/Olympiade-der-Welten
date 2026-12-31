@@ -216,7 +216,7 @@ export function leistungFuerTag(input: {
    * Wachstumsformel (22.12., `leistungFormelFuerTag`): gesetzt heisst Leistung = `basis` x `guete` (MVS-Rang in der Marktwert-Klasse), nie negativ, je Einsatztag einmal.
    * Die gemerkten Einheiten sind dann `guete - 1` je Disziplin.
    */
-  formel?: { basis: number; guete: number } | null;
+  formel?: { basis: number; guete: number; jeDisziplin?: ReadonlyMap<string, number> } | null;
   stand: MatrixStand;
 }): AttributWerte {
   const roh = leistungsEinheitFuerTag(input.index, input.matchdayId, input.player.id);
@@ -224,9 +224,10 @@ export function leistungFuerTag(input: {
   if (input.formel) {
     const { basis, guete } = input.formel;
     const disziplinen = [...roh.jeDisziplin.keys()];
-    if (input.einheiten) for (const id of disziplinen) input.einheiten.set(id, guete - 1);
-    if (!(basis > 0) || !(guete > 0) || disziplinen.length === 0) return {};
-    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * guete) / disziplinen.length] as const)), input.stand);
+    const gueteVon = (id: string) => input.formel!.jeDisziplin?.get(id) ?? guete;
+    if (input.einheiten) for (const id of disziplinen) input.einheiten.set(id, gueteVon(id) - 1);
+    if (!(basis > 0) || disziplinen.length === 0) return {};
+    return verteileLeistung(new Map(disziplinen.map((id) => [id, (basis * Math.max(0, gueteVon(id))) / disziplinen.length] as const)), input.stand);
   }
   if (input.einheiten) for (const [disziplinId, einheit] of roh.jeDisziplin) input.einheiten.set(disziplinId, einheit);
   if (roh.einheit === 0) return {};

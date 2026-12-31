@@ -1238,7 +1238,7 @@ function buildSalaryFactorSub(outlook: SalaryFactorOutlook): string | undefined 
   if (outlook.nextFactor == null || outlook.direction == null) return undefined;
   const arrow = outlook.direction === "up" ? "▲" : outlook.direction === "down" ? "▼" : "±";
   const word = outlook.direction === "up" ? "steigt" : outlook.direction === "down" ? "fällt" : "stabil";
-  return `${arrow} ${word} → ${zahl(outlook.nextFactor)}× nächste Saison`;
+  return `${arrow} ${word} → ×${zahl(outlook.nextFactor, 2)} nächste Saison`;
 }
 
 const SALARY_FACTOR_TOOLTIP =
@@ -1330,7 +1330,7 @@ function GuvAnsicht({ m, salaryFactorOutlook }: { m: FinanzSeiteModell; salaryFa
       {salaryFactorOutlook.currentFactor != null ? (
         <FaktorChip
           label="Wirtschaftsfaktor"
-          value={`${zahl(salaryFactorOutlook.currentFactor)}×`}
+          value={`×${zahl(salaryFactorOutlook.currentFactor, 2)}`}
           tone={salaryFactorDirectionTone(salaryFactorOutlook.direction)}
           sub={buildSalaryFactorSub(salaryFactorOutlook)}
           title={SALARY_FACTOR_TOOLTIP}

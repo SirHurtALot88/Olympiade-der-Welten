@@ -12,7 +12,7 @@ Konzept: `docs/design/arenabote-dynamisch-23-12.md`. Code: `lib/zeitung/`, `app/
 
 ## Regeln
 
-- **Eine Zeitung für alle:** keine Zusatzpunkte, Pflichtplätze oder Markierungen für Klubs von Menschen; die Ausgabe hängt nicht vom Leser ab. Privat bleiben Pläne, Merklisten, Summen und Kassen.
+- **Eine Zeitung für alle:** keine Zusatzpunkte, Pflichtplätze oder Markierungen für Klubs von Menschen; die Ausgabe hängt nicht vom Leser ab. Privat bleiben Pläne, Merklisten, Summen und Kassen. **Ausnahme (Chris, 28.12.: „ja ist erlaubt“):** ein abgegebenes Kaufangebot darf durchsickern, auch von Menschen, nie mit Summe (Presse P2, unten).
 - **Gespielte Liga** = jede Liga mit mindestens einem Menschen. Eine Liga: Kasten „Aus Liga n“ unter der Tabelle. Beide: zwei kurze Tabellen, Meldungen wechseln sich ab.
 - **Eingefroren** (`seasonState.zeitungsArchiv`, `lib/zeitung/archiv.ts`): beim Spieltagswechsel, nur laufende Saison, fährt nicht zum Browser. Halbzeit erst einen Spieltag später, Schlussausgabe nie. Bausteine dürfen für alte Ausgaben nie vom heutigen Kader ausgehen.
 - **Wer ist das?** `einordneSpieler` (`lib/zeitung/einordnung.ts`) für jede Meldung über Spieler, auch im Ausland; nur gebuchte, öffentliche Werte.
@@ -31,7 +31,7 @@ Gilt nur in Spielen mit Saisonkalender (`kalenderFuer(gameState)`). Alte Spielst
 - **Sensation und Absturz** rechnet nur `lib/season/sensation.ts` (Platz gegen Rang nach Werten). Wer Heldentaten belohnt, fragt dieselbe Funktion.
 - **Nebel:** nie den Rang nach Werten als Zahl drucken, nur die grobe Stufe (`papierStufe`).
 - **Briefe:** Gedruckt werden nur Antworten, die der Brief selbst öffentlich nennt (L19 und T22 „sticheln“, T22 „protest“, T10 „stuetzen“). Verspricht ein Brief „morgen in allen Blättern“, muss jede solche Antwort vorkommen, und ohne Kalender darf der Satz nicht erscheinen.
-- **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs.
+- **Freunde** nur aus der öffentlichen Vorgeschichte; Interesse an einem Spieler nur von KI-Klubs (abgegebene Angebote ausgenommen, Presse P2).
 - **Nichts doppelt** (`lib/zeitung/doppelt.ts`): kein Witz und keine Satzwendung zweimal in einer Ausgabe; dafür braucht ein Baustein, der zweimal vorkommen kann, mehrere Fassungen. Jede Korrektur nur einmal in der Saison.
 - **„Wer ist das?“** (`loreKurzFuer`) steht nur im Aufmacher über einen Spieler.
 
@@ -60,7 +60,7 @@ Ein Karriereende steht erst in der Zeitung, wenn der Spieler es selbst öffentli
 
 ## Er packt aus (28.12., Presse P1)
 
-Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote und Enten eingeschlossen; diese kommen erst mit P2). Baustein K15 (`presseKandidaten`), Sätze `lib/zeitung/presse-saetze.ts`, Regeln in `menschen.md`.
+Chris, wörtlich (28.12.): „ja ist erlaubt“ (Gerüchte über Kaufangebote und Enten eingeschlossen, siehe „Gerüchte“). Baustein K15 (`presseKandidaten`), Sätze `lib/zeitung/presse-saetze.ts`, Regeln in `menschen.md`.
 
 Chris, wörtlich (28.12.): „Bei siren packt aus ist die Frage was packt sie aus??? Das ist nichtssagend“. Deshalb:
 - Die Überschrift trägt den Vorwurf selbst, nie nur „X packt aus“. Der Text nennt den belegten Kern (`lib/morale/presse-fakt.ts`): Zusage mit Fenster und Ergebnis, beide Einsatzzahlen samt Namen, beim Geld woran gemessen wird und wie viele mehr verdienen. Dazu eine Folge, die zum Fall passt.
@@ -70,6 +70,10 @@ Chris, wörtlich (28.12.): „Bei siren packt aus ist die Frage was packt sie au
 - „sagt“ heißt wahr: der Grund (Einsätze, Gehalt, gebrochenes Wort) stimmt immer. Nie Moral, Potenzial, Summen, Verletzung oder Leiden.
 - Höchstens zwei Presse-Meldungen je Ausgabe (die heißesten). Hitze 1 kurze Notiz, 2 eigener Artikel, 3 Aufmacher.
 - Zwei Meldungen am selben Spieltag (auch in verschiedenen Ligen) bekommen nie dieselbe Überschrift oder denselben Schlusssatz (die Fassung zählt über den Rang beider Ligen).
+
+## Gerüchte (31.12., Presse P2)
+
+Baustein K17 („Gerüchteküche“) und K17k („Richtigstellung“), `lib/zeitung/bausteine-geruechte.ts`, Regeln in `menschen.md`. Die Überschrift sagt, worum es geht (Spieler und Interessent), der Text nennt die wahre Tatsache zum Spieler. „sagt“ = wahr, „heißt es“ = aufgebauscht, „gemunkelt wird“ = vielleicht Ente.
 
 ## Mehr Abwechslung, Preisschild, Heiß und kalt (30.12.)
 

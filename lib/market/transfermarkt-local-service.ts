@@ -4069,6 +4069,18 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
     !input.seasonId ||
     ermittleFensterSaisonId(entry, letzteSpieltageJeSaison, spieltageProSaison) === input.seasonId;
 
+  // Aus der GANZEN Historie, nicht aus der geladenen Seite: sonst fehlt der Kauf und die Spalte bleibt leer.
+  const kaufPreis = new Map<string, number>();
+  const guvJeVerkauf = new Map<string, number>();
+  for (const entry of [...gameState.transferHistory].sort((a, b) => Date.parse(a.happenedAt) - Date.parse(b.happenedAt))) {
+    if (entry.transferType === "buy" && entry.toTeamId) kaufPreis.set(`${entry.toTeamId}:${entry.playerId}`, entry.fee);
+    if (entry.transferType !== "sell" || !entry.fromTeamId) continue;
+    const schluessel = `${entry.fromTeamId}:${entry.playerId}`;
+    const bezahlt = kaufPreis.get(schluessel);
+    if (bezahlt != null) guvJeVerkauf.set(entry.id, Math.round((entry.fee - bezahlt) * 100) / 100);
+    kaufPreis.delete(schluessel);
+  }
+
   const localItems = gameState.transferHistory
     .filter(gehoertZurFensterSaison)
     .filter((entry) => (input.type ? entry.transferType === input.type : true))
@@ -4083,6 +4095,9 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
         gameState.players.find((player) => player.id === entry.playerId)?.name ?? entry.playerId,
       fromTeamId: entry.fromTeamId,
       // Namen auch dort, wo die Historie nur eine Haelfte oder einen Auslandsklub kennt (`wechsel-wege.ts`).
+      vonKlubId: wechselKlubs(gameState, entry).vonId,
+      anKlubId: wechselKlubs(gameState, entry).anId,
+      guv: guvJeVerkauf.get(entry.id) ?? null,
       fromTeamName: klubName(gameState, wechselKlubs(gameState, entry).vonId),
       toTeamId: entry.toTeamId,
       toTeamName: klubName(gameState, wechselKlubs(gameState, entry).anId),
@@ -4140,7 +4155,8 @@ export function listLocalTransferHistory(input: TransferHistoryReadParams = {}):
           remainingContractLength: entry.contractLength ?? null,
         })),
     );
-  const filteredItems = [...localItems, ...snapshotItems].sort(
+  const suche = input.q?.trim().toLowerCase() ?? "";
+  const filteredItems = [...localItems, ...snapshotItems].filter((entry) => !suche || entry.playerName.toLowerCase().includes(suche)).sort(
     (left, right) => Date.parse(right.happenedAt) - Date.parse(left.happenedAt),
   );
   const limit = input.limit != null ? Math.max(1, Math.min(input.limit, 5000)) : 100;

@@ -14,12 +14,12 @@ import { gunzip, gzip } from "node:zlib";
 
 import Database from "better-sqlite3";
 
-import { SAVE_SCOPED_ARCHIV_TABLE, SAVE_SCOPED_COLLECTION_TABLES, SAVE_SCOPED_SINGLETON_TABLES } from "@/lib/persistence/overwrite-save-from-source-db";
+import { SAVE_SCOPED_ARCHIV_TABLE, SAVE_SCOPED_CHRONIK_TABLE, SAVE_SCOPED_COLLECTION_TABLES, SAVE_SCOPED_SINGLETON_TABLES } from "@/lib/persistence/overwrite-save-from-source-db";
 
 export const PAKET_FORMAT = "oly-pc-paket-1";
 
 const KATALOG_TABELLEN = ["player_catalog", "player_baseline_catalog"] as const;
-const SAVE_TABELLEN = ["saves", ...SAVE_SCOPED_SINGLETON_TABLES, ...SAVE_SCOPED_COLLECTION_TABLES, SAVE_SCOPED_ARCHIV_TABLE] as const;
+export const SAVE_TABELLEN = ["saves", ...SAVE_SCOPED_SINGLETON_TABLES, ...SAVE_SCOPED_COLLECTION_TABLES, SAVE_SCOPED_ARCHIV_TABLE, SAVE_SCOPED_CHRONIK_TABLE] as const;
 type SaveTabelle = (typeof SAVE_TABELLEN)[number];
 
 const SCHLUESSEL: Partial<Record<SaveTabelle, string>> = {
@@ -34,6 +34,7 @@ const SCHLUESSEL: Partial<Record<SaveTabelle, string>> = {
   transfer_history: "history_id",
   game_logs: "log_id",
   season_archiv: "season_id",
+  saison_chronik: "chronik_id",
 };
 
 /** Gehoeren der jeweiligen Seite und zaehlen nicht als Unterschied (Aktivieren eines Spielstands aendert sie). */

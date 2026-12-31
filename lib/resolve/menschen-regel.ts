@@ -59,9 +59,10 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "gehalt-wert" = Gehaltsbeschwerde nur bis zum eigenen Wert, fair Bezahlte sind nur neidisch (lib/morale/beschwerde-gehalt.ts, neid.ts)
  *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
+ *   "presse-geruechte" = Wechselgeruechte aus echtem Interesse, jedes dritte eine Ente mit Richtigstellung (lib/morale/presse-geruechte.ts)
  *   "liga-ansehen" = Unsere Ligen gewinnen mit den Jahren an Ansehen: bessere Ausbildung, Stars bleiben eher (lib/liga/liga-ansehen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -83,6 +84,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "derby-lebendig", // Heimat, Schritt 2: Derbys wachsen aus Ereignissen
   "reisen", // Heimat und Reisen, Schritt 3
   "presse", // Presse P1: Er packt aus (nur laufende Saison, ohne Vorgeschichte)
+  "presse-geruechte", // Presse P2: Gerüchte (nur laufende Saison, ohne Vorgeschichte)
   "schicksal", // Schicksalstage
   "endspurt", // 29.12.: Endspurt-Briefe
   "ansprache-takt", // 29.12.: KI-Ansprache seltener

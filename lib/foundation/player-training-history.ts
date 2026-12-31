@@ -107,8 +107,38 @@ function resolveClassForSeason(input: {
   };
 }
 
+type AttributWerte = object | null | undefined;
+
+function attributSumme(werte: AttributWerte): number | null {
+  if (!werte) return null;
+  const zahlen = Object.values(werte).filter((w): w is number => typeof w === "number" && Number.isFinite(w));
+  return zahlen.length > 0 ? zahlen.reduce((s, w) => s + w, 0) : null;
+}
+
+/**
+ * Attributpunkte netto je Saison, wenn der Zuwachs schon je Spieltag gebucht wurde: der Saisonabschluss-Eintrag hält dann
+ * vorher = nachher und netto 0. Die wahre Veränderung ist der Stand am Saisonende minus der Stand am Ende der Vorsaison
+ * (in Saison 1 die Startwerte des Spiels). Fehlt der Vergleichsstand, ist der Wert unbekannt (`null`), nie 0.
+ */
+function nettoAusSaisonStaenden(
+  event: PlayerProgressionSpendEventRecord,
+  alle: PlayerProgressionSpendEventRecord[],
+  startAttribute: AttributWerte,
+): number | null | undefined {
+  const vorher = attributSumme(event.progressionSnapshotBefore?.attributes);
+  const nachher = attributSumme(event.progressionSnapshotAfter?.attributes);
+  if (event.upgrades.length > 0 || vorher == null || nachher == null || Math.abs(nachher - vorher) > 0.001) return undefined;
+  const nummer = (seasonId: string) => Number(seasonId.replace(/\D+/g, ""));
+  const saison = nummer(event.seasonId);
+  const vorsaison = alle.find((e) => e.source === "organic_season_progression" && nummer(e.seasonId) === saison - 1);
+  const stand = vorsaison ? attributSumme(vorsaison.progressionSnapshotAfter?.attributes) : saison === 1 ? attributSumme(startAttribute) : null;
+  return stand == null ? null : Number((nachher - stand).toFixed(2));
+}
+
 export function buildPlayerTrainingHistoryRows(input: {
   progressionEvents: PlayerProgressionSpendEventRecord[];
+  /** Startwerte des Spiels (`playerBaselines`), Vergleichsstand für Saison 1. */
+  baselineAttributes?: AttributWerte;
   /**
    * Potenzial-Record des Spielers. Liefert ueber `lastSeasonSnapshot` den PO-Wert VOR dem Drift
    * der dort vermerkten Saison; der aktuelle `hiddenPotentialScore` ist der Wert danach.
@@ -177,7 +207,10 @@ export function buildPlayerTrainingHistoryRows(input: {
           input.potentialRecord?.lastSeasonSnapshot?.seasonId === event.seasonId
             ? input.potentialRecord?.hiddenPotentialScore ?? null
             : null,
-        netSetpoints: organicMeta?.netSetpoints ?? classContext.netSetpoints,
+        netSetpoints: (() => {
+          const ausStaenden = nettoAusSaisonStaenden(event, input.progressionEvents, input.baselineAttributes);
+          return ausStaenden !== undefined ? ausStaenden : organicMeta?.netSetpoints ?? classContext.netSetpoints;
+        })(),
         trainingSetpoints: organicMeta?.trainingSetpoints ?? classContext.trainingSetpoints,
         performanceSetpoints: organicMeta?.performanceSetpoints ?? classContext.performanceSetpoints,
         traitModifierPct: organicMeta?.traitModifierPct ?? null,

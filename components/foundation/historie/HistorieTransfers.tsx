@@ -299,25 +299,21 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
 
   const blick = auswahl;
   const blickArt = blick ? ART_TEXT[dealArt(blick)] : null;
+  const wegSeite = (teamId: string | null | undefined, name: string | null, leer: string) =>
+    teamId ? (
+      <>
+        <Wappen teamId={teamId} name={name ?? teamId} />
+        {/* Auslandsklubs haben kein Kuerzel: dann der Name statt der Kennung. */}
+        <span>{codeNachId.get(teamId) ?? name ?? teamId}</span>
+      </>
+    ) : (
+      <span className="m">{leer}</span>
+    );
   const wegText = (z: TransferHistoryV2Row) => (
     <span className="weg">
-      {z.fromTeamId ? (
-        <>
-          <Wappen teamId={z.fromTeamId} name={z.fromTeamName ?? z.fromTeamId} />
-          <span>{codeNachId.get(z.fromTeamId) ?? z.fromTeamId}</span>
-        </>
-      ) : (
-        <span className="m">Markt</span>
-      )}
+      {wegSeite(z.vonKlubId ?? z.fromTeamId, z.fromTeamName, "Markt")}
       <span aria-hidden="true">›</span>
-      {z.toTeamId ? (
-        <>
-          <Wappen teamId={z.toTeamId} name={z.toTeamName ?? z.toTeamId} />
-          <span>{codeNachId.get(z.toTeamId) ?? z.toTeamId}</span>
-        </>
-      ) : (
-        <span className="m">{z.type === "contract_exit" ? "vereinslos" : "Markt"}</span>
-      )}
+      {wegSeite(z.anKlubId ?? z.toTeamId, z.toTeamName, z.type === "contract_exit" ? "vereinslos" : "Markt")}
     </span>
   );
 
