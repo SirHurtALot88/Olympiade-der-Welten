@@ -10,6 +10,9 @@ Auftrag: Der Spielstand wuchs je Saison um etwa 9 MB, davon 8,7 MB Rückblicke (
 - Verdichtet wird nur, wenn jede Spielerzeile des Rückblicks Bereichswerte trägt und jeder Spieler mit Auftritt eine Spielerzeile hat; sonst bleibt der Rückblick voll (die Rekonstruktion in `snapshot-player-performance.ts` bräuchte die Zeilen). Idempotent, ohne Uhr.
 - Bestehende Spielstände schrumpfen beim nächsten Speichern nach dem ersten Saisonwechsel von selbst; CF1 liegt noch in Saison 1, es gibt noch nichts zu verdichten.
 
+## Volle Zeilen: Saison-Chronik (31.12.)
+Seit der Saison-Chronik (`saison-chronik.md`) liegen die vollen Zeilen vor dem Verdichten in der Tabelle `saison_chronik`. Verloren ist nur, was vor ihrem Einbau verdichtet wurde.
+
 ## Rückweg
 `OLY_RUECKBLICK_KOMPAKT=alt` (compose und `deploy/hetzner/.env`): es wird nicht mehr verdichtet. Schon Verdichtetes lässt sich nicht zurückholen (die Zeilen sind weg), dafür gibt es die Sicherung (`docs/regeln/backup.md`).
 

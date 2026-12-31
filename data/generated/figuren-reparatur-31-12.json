@@ -1,0 +1,62 @@
+[
+ {
+  "slug": "wingless",
+  "art": "walk",
+  "richtung": "east",
+  "gid": "f98c1791-9d4f-4343-be6c-a844329d919f",
+  "jobs": [
+   "8d4820d7-aec0-43f9-b275-ddef871fbc14"
+  ],
+  "text": "walks forward with calm even steps, side view, the dress stays dark. The air around stays empty, no effects, no other character or second person in the picture.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "valara",
+  "art": "walk",
+  "richtung": "east",
+  "gid": "8e5a598c-097e-43b7-bda9-a8afc30b78cb",
+  "jobs": [
+   "1975363b-c208-4630-85f0-86aba6663696"
+  ],
+  "text": "walks forward with even steps, side view, her hair stays dark navy the whole time, no white hair, no shield. The air around stays empty, no effects, no other character or second person in the picture.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "italo-delta",
+  "art": "angriff",
+  "richtung": "south",
+  "gid": "727e86f0-c8d4-4f2c-9089-c36db8631298",
+  "jobs": [
+   "13eeb299-7714-464a-990c-f461a0d8ab66"
+  ],
+  "text": "alone, he throws one quick straight punch with his own right fist, then returns to the starting pose. The air around stays empty, no effects, no other character or second person in the picture.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "italo-delta",
+  "art": "angriff",
+  "richtung": "south-east",
+  "gid": "727e86f0-c8d4-4f2c-9089-c36db8631298",
+  "jobs": [
+   "59d5953d-730f-413c-8a59-40d4f3c97041"
+  ],
+  "text": "alone, he throws one quick straight punch with his own right fist, then returns to the starting pose. The air around stays empty, no effects, no other character or second person in the picture.",
+  "generations": 2.0,
+  "status": "completed"
+ },
+ {
+  "slug": "italo-delta",
+  "art": "angriff",
+  "richtung": "east",
+  "gid": "727e86f0-c8d4-4f2c-9089-c36db8631298",
+  "jobs": [
+   "cfde4c5e-99a4-4b78-b6cb-84419388c952"
+  ],
+  "text": "alone, he throws one quick straight punch with his own right fist, then returns to the starting pose. The air around stays empty, no effects, no other character or second person in the picture.",
+  "generations": 2.0,
+  "status": "completed"
+ }
+]

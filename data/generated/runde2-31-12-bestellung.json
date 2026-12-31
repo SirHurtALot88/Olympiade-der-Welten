@@ -1,0 +1,88 @@
+[
+ {
+  "name": "kaefig",
+  "job": "ec5587bb-f7ef-4f02-bf22-023e293971ea",
+  "bilder": 9,
+  "start": "ring-kaefig.png",
+  "description": "the hanging iron cage swings slowly like a pendulum to the left and then to the right around the top of its chain, the skeleton inside sways with it, the top end of the chain stays fixed",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "ketten",
+  "job": "ff327770-f769-440a-9feb-ea561e8f0bf0",
+  "bilder": 9,
+  "start": "ring-ketten.png",
+  "description": "the three hanging chains with their hooks sway gently left and right like pendulums, each at a different pace, the wooden bar at the top stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-torlicht",
+  "art": "startbild",
+  "prompt": "a hockey goal light, a single red glass warning lamp dome on top of a short dark iron post, the lamp is switched off, seen diagonally from a corner, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   64,
+   96
+  ],
+  "seed": 311211,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "torlicht",
+  "job": "afec6ee1-3db3-49da-9e23-cfb893c1377a",
+  "bilder": 9,
+  "start": "start-torlicht.png",
+  "description": "the red lamp lights up brightly and flashes, a rotating red beam sweeps around with a soft red glow, the iron post stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-blumen",
+  "art": "startbild",
+  "prompt": "a small flower bouquet with red roses wrapped in paper with a ribbon, tilted as if flying through the air, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   64,
+   64
+  ],
+  "seed": 311212,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "blumen",
+  "job": "a0508854-6a79-465a-ac31-d0f4ab086e97",
+  "bilder": 9,
+  "start": "start-blumen.png",
+  "description": "the bouquet falls down in a gentle arc while turning, hits the ground at the bottom with a small bounce, a few petals scatter, then lies still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 2.0
+  },
+  "generationen": 2.0
+ }
+]

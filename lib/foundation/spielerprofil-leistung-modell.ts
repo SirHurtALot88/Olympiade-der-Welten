@@ -564,8 +564,6 @@ export function baueKarriereStart(
     gesamtMedaillen.bronze += medaillen.bronze;
     gesamtMedaillen.podium += medaillen.podium;
   }
-  const top10Archiv = (eingabe.seasonHistory ?? []).filter((zeile) => zeile.seasonId !== aktuelleSaison).reduce((summe, zeile) => summe + (zeile.top10Count ?? 0), 0);
-  const top10Live = ledger.filter((eintrag) => eintrag.rankInDiscipline >= 1 && eintrag.rankInDiscipline <= 10).length;
   const karten = eingabe.karten?.karriere ?? { gelb: 0, zeit: 0, rot: 0 };
 
   return {
@@ -575,7 +573,8 @@ export function baueKarriereStart(
       pp: AUF_ZEHNTEL(saisons.reduce((summe, zeile) => summe + (zeile.pp ?? 0), 0)),
       medaillen: gesamtMedaillen,
       awards: [...awardsJeSaison.values()].reduce((summe, n) => summe + n, 0),
-      top10: top10Archiv + top10Live,
+      // Wie Top 25 und 50 aus den gezeigten Zeilen: die Summe kann nie von den Saisonzeilen abweichen.
+      top10: saisons.reduce((summe, zeile) => summe + (zeile.plaetze.top10 ?? 0), 0),
       top25: saisons.reduce((summe, zeile) => summe + (zeile.plaetze.top25 ?? 0), 0),
       top50: saisons.reduce((summe, zeile) => summe + (zeile.plaetze.top50 ?? 0), 0),
       plaetzeUnvollstaendig: saisons.some((zeile) => zeile.plaetze.top50 == null),

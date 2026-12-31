@@ -8,6 +8,8 @@ export type TransferHistoryReadParams = {
   type?: "buy" | "sell" | "contract_exit" | null;
   limit?: number | null;
   offset?: number | null;
+  /** Spielername (Teiltext), sucht in ALLEN Wechseln, nicht nur in der geladenen Seite. */
+  q?: string | null;
 };
 
 export type TransferHistoryItem = {
@@ -30,6 +32,11 @@ export type TransferHistoryItem = {
   phase: string | null;
   source: string | null;
   remainingContractLength: number | null;
+  /** Nur Anzeige: Gegenklub aus beiden Haelften eines Wechsels (`fromTeamId`/`toTeamId` bleiben roh). */
+  vonKlubId?: string | null;
+  anKlubId?: string | null;
+  /** Gewinn eines Verkaufs gegen den eigenen Kauf, aus der GANZEN Historie. */
+  guv?: number | null;
 };
 
 export type TransferHistoryReadResult = {

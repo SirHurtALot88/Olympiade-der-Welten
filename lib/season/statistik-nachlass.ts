@@ -64,19 +64,18 @@ type Leistung = Parameters<typeof computeLaufbahnCountersForPerformances>[0][num
   Pick<PlayerDisciplinePerformanceRecord, "playerId" | "teamId" | "disciplineId">;
 
 /**
- * LIGAWECHSEL MITTEN IN DER SAISON: Die Saisonzeile zählt Medaillen und Top-Plätze je Disziplin über beide Teams. Spielten die
- * in verschiedenen Ligen, ließe sich „ewige Liste nur Liga 1“ später nicht mehr rechnen. Nur für diese Spieler (wenige) stehen die
- * Disziplinen zusätzlich je Team da; bei allen anderen folgt die Liga aus dem Team der Zeile und `finalStandings[].leagueTier`.
+ * KLUBWECHSEL MITTEN IN DER SAISON: Die Saisonzeile zählt PP, Medaillen und Top-Plätze je Disziplin über beide Klubs. Ohne die
+ * Aufteilung bekäme in den ewigen Listen der letzte Klub alles, und „ewige Liste nur Liga 1“ ließe sich nicht mehr rechnen. Nur für
+ * diese Spieler (wenige) stehen die Disziplinen zusätzlich je Team da; bei allen anderen gilt das Team der Zeile.
+ * (Bis 31.12. nur beim Wechsel der LIGA; ein Wechsel innerhalb der Liga landete ganz beim neuen Klub.)
  */
-export function mitTeamDisziplinenBeiLigawechsel<T extends Leistung>(
+export function mitTeamDisziplinenBeiKlubwechsel<T extends Leistung>(
   zeilen: ReadonlyArray<SeasonSnapshotPlayerPerformanceRecord>,
   leistungen: ReadonlyArray<T>,
-  ligaJeTeam: ReadonlyMap<string, string | null | undefined>,
   ppVon: (leistung: T) => number,
 ): SeasonSnapshotPlayerPerformanceRecord[] {
   return zeilen.map((zeile) => {
-    const ligen = new Set((zeile.teamBreakdown ?? []).map((t) => ligaJeTeam.get(t.teamId ?? "") ?? null));
-    if (ligen.size < 2) return zeile;
+    if ((zeile.teamBreakdown?.length ?? 0) < 2) return zeile;
     return {
       ...zeile,
       teamBreakdown: zeile.teamBreakdown!.map((team) => {
@@ -111,6 +110,13 @@ function startAttributeVon(player: Player, seasonId: string): number[] | null {
   if (!start) return null;
   const werte = playerGeneratorAttributeKeys.map((key) => start[key]);
   return werte.every((wert): wert is number => typeof wert === "number" && Number.isFinite(wert)) ? werte.map((wert) => rund(wert, 1)) : null;
+}
+
+/** Zuwachs der zwölf Attribute seit Saisonbeginn (Summe); `null` ohne gebuchten Anfangsstand. */
+export function saisonAttributZuwachs(player: Player, seasonId: string): number | null {
+  const start = startAttributeVon(player, seasonId);
+  const jetzt = start ? attributeVon(player) : null;
+  return start && jetzt ? rund(jetzt.reduce((summe, wert, i) => summe + wert - start[i]!, 0), 1) : null;
 }
 
 /**

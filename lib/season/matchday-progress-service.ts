@@ -43,6 +43,7 @@ import type { Fixture, GameLogEntry, GameState, LineupDraft, MatchdayAdvanceLogR
 import { fuehreKiVereinslosSofortAus } from "@/lib/ai/ai-vereinslos-sofort-service";
 import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { bauKiRehaBeiSpieltagsabschluss } from "@/lib/ai/ai-reha-bau-service";
+import { repariereDelegierteGebaeude } from "@/lib/ai/gm-delegiert-reparaturen";
 import { bauKiAusBaufreigabeBeiKassensturz } from "@/lib/ai/ai-baufreigabe-bau-service";
 import { bauKiAusUeberschussBeiKassensturz } from "@/lib/ai/ai-ueberschuss-bau-service";
 import { bauKiGeldBeiSpieltagsabschluss } from "@/lib/ai/ki-geld-bau";
@@ -648,6 +649,12 @@ function writeLocalMatchdayAdvance(prepared: PreparedMatchdayProgress, persisten
       fuehreAssistentAus({ saveId: save.saveId, persistence });
     } catch (error) {
       console.warn("[assistent] beim Abschluss uebersprungen:", error);
+    }
+    // GEBAEUDE AN DEN GM ABGEGEBEN (31.12.): Reparaturen vor allem, was aus derselben Kasse baut.
+    try {
+      repariereDelegierteGebaeude({ saveId: save.saveId, persistence });
+    } catch (error) {
+      console.warn("[gm] Reparaturen beim Abschluss uebersprungen:", error);
     }
     // KI-REHA IM LAUFENDEN SPIEL (21.11., docs/design/ki-schonung-reha-analyse-21-11.md R4): die KI baut Gebaeude
     // sonst nur in der Preseason, und der Reha-Score haengt an Vorsaison-Verletzungen. Hier prueft jedes KI-Team

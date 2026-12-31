@@ -9,6 +9,7 @@ import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { AttributWert, attributFarbWert, spanneText } from "../stufen-anzeige";
 import { Panel, Tipp, de, pfeil, ton, vz } from "./bausteine";
 import type { AttributZeile, EntwicklungsModell } from "./entwicklung-modell";
+import { AlleSaisons } from "./AlleSaisons";
 
 type SpaltenId = "name" | "start" | "jetzt" | "delta" | "training" | "leistung" | "dritte" | "spur" | "decke" | "luft" | "bremse" | "ende";
 
@@ -83,6 +84,7 @@ const mittelVon = (werte: Array<number | null>) => (werte.every((w): w is number
 
 export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; data: PlayerDetailDrawerData }) {
   const [sortierung, setSortierung] = useState<{ id: SpaltenId; absteigend: boolean } | null>(null);
+  const [ansicht, setAnsicht] = useState<"saison" | "alle">("saison");
   const stats = new Map(data.attributeStats.map((s) => [s.key as string, s] as const));
   const eigen = modell.eigen;
   const dritteName = modell.formel ? "Grund" : "Abbau";
@@ -215,7 +217,26 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
   }
 
   return (
-    <Panel titel="Attribut für Attribut" klein={eigen ? "Woher der Zuwachs kommt und was noch geht" : "Stand und Grenze, soweit bekannt"} className="ew-attr" testId="entwicklung-attribute">
+    <Panel
+      titel="Attribut für Attribut"
+      klein={ansicht === "alle" ? "Stand am Ende jeder Saison, darunter die Veränderung" : eigen ? "Woher der Zuwachs kommt und was noch geht" : "Stand und Grenze, soweit bekannt"}
+      className="ew-attr"
+      testId="entwicklung-attribute"
+      rechts={
+        eigen ? (
+          <span className="ew-um" role="group" aria-label="Zeitraum">
+            {([["saison", "Diese Saison"], ["alle", "Alle Saisons"]] as const).map(([id, text]) => (
+              <button type="button" key={id} className={ansicht === id ? "is-an" : ""} aria-pressed={ansicht === id} onClick={() => setAnsicht(id)}>
+                {text}
+              </button>
+            ))}
+          </span>
+        ) : null
+      }
+    >
+      {eigen && ansicht === "alle" ? (
+        <AlleSaisons key={data.playerId} playerId={data.playerId} attribute={modell.attribute} />
+      ) : (
       <div className="ew-st">
         <div className="ew-gr" aria-hidden="true">
           <span />
@@ -240,6 +261,7 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
         {zeilen}
         {bereichsZeile("Schnitt der 12, echt", null, modell.attribute, "is-fuss")}
       </div>
+      )}
     </Panel>
   );
 }

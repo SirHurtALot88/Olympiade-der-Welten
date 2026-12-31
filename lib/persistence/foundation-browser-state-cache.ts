@@ -18,11 +18,19 @@
  *   anderen ausgeliefert. Je Stand sind hoechstens `MAX_BETRACHTER` Ablagen offen (es spielen hoechstens drei Menschen).
  * - Die Ergebnisse sind schreibgeschuetzt zu behandeln (sie gehen nur in die Antwort).
  * - NUR AENDERUNGEN (Umbauplan Schritt 3): je Ablage einmal Kennung und Pruefsummen (`stand-delta/manifest.ts`).
+ * - GEPACKT (31.12.): die fertige gzip-Antwort mit dem ganzen Stand haengt an derselben Ablage, sonst packt der Server nach fuenf
+ *   Saisons bei jedem Neuladen 42 MB neu (rund 0,6 s). Sie gilt nur, solange auch der Rahmen um den Stand (Spielstandliste usw.)
+ *   gleich ist, und wird mit der Ablage vom Muellsammler entsorgt (rund 5 MB je Stand und Betrachter).
  */
+import { Readable, Writable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
+
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
 import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
 import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
+import { raeumeNebenbeiAuf } from "@/lib/persistence/speicher-frei-geben";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
@@ -52,6 +60,7 @@ type Ablage = {
   gameState: GameState;
   json: string | null;
   stand?: { kennung: string; knoten: ManifestKnoten };
+  gepackt?: { rahmen: string; bytes: Promise<Buffer> };
 };
 
 const ablagen = new WeakMap<object, Map<string, Ablage>>();
@@ -126,6 +135,56 @@ export function foundationBrowserGameStateJson(input: FoundationBrowserStateInpu
   const ablage = ablageFuer(input);
   ablage.json ??= JSON.stringify(ablage.gameState);
   return ablage.json;
+}
+
+const STUECK = 1 << 18;
+
+/**
+ * Packt die Textteile nacheinander in kleinen Scheiben. Nie alles zu einer Zeichenkette oder einem Puffer zusammensetzen: bei
+ * 42 MB blieben sonst je Packen rund 0,2 GB bis zur naechsten Muellabfuhr im Arbeitsspeicher liegen.
+ */
+async function packen(teile: readonly string[]): Promise<Buffer> {
+  function* scheiben() {
+    for (const text of teile) {
+      for (let von = 0; von < text.length; ) {
+        let bis = Math.min(von + STUECK, text.length);
+        // Ein Zeichen aus zwei Haelften (Emoji) nicht zerschneiden.
+        const letztes = text.charCodeAt(bis - 1);
+        if (bis < text.length && letztes >= 0xd800 && letztes <= 0xdbff) bis += 1;
+        yield text.slice(von, bis);
+        von = bis;
+      }
+    }
+  }
+  const gepackt: Buffer[] = [];
+  const ziel = new Writable({
+    write(stueck: Buffer, _kodierung, weiter) {
+      gepackt.push(stueck);
+      weiter();
+    },
+  });
+  await pipeline(Readable.from(scheiben()), createGzip(), ziel);
+  return Buffer.concat(gepackt);
+}
+
+/**
+ * Die ganze Antwort als gzip-Bytes, je Stand, Betrachter und `rahmen` einmal gepackt. `rahmen` ist alles an der Antwort, was
+ * nicht schon am Stand haengt; aendert er sich, wird neu gepackt. Ein Zeitstempel gehoert nicht hinein (er bliebe sonst nie gleich),
+ * die Antwort traegt dann den vom ersten Packen.
+ */
+export function foundationBrowserGepackteAntwort(input: FoundationBrowserStateInput, rahmen: string, teile: () => readonly string[]): Promise<Buffer> {
+  const ablage = ablageFuer(input);
+  if (ablage.gepackt?.rahmen === rahmen) return ablage.gepackt.bytes;
+  const gepackt = { rahmen, bytes: packen(teile()) };
+  ablage.gepackt = gepackt;
+  // Gepackt wird nur nach einer Änderung: dann liegt der Stand davor als Abfall da.
+  gepackt.bytes.then(
+    () => raeumeNebenbeiAuf(),
+    () => {
+      if (ablage.gepackt === gepackt) ablage.gepackt = undefined;
+    },
+  );
+  return gepackt.bytes;
 }
 
 /** Ab diesem Anteil am ganzen Stand lohnt die Aenderung nicht mehr: dann gleich alles. */

@@ -13,6 +13,7 @@
  *
  * Die „PP-Krone“ des Saisonrueckblicks misst dasselbe wie der MVP und kommt nicht vor.
  */
+import { saisonAttributZuwachs } from "@/lib/season/statistik-nachlass";
 import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { RANGLISTE_LAENGE, berechneAwards, saisonNummerVon, type AwardsRangfolge } from "@/lib/awards/awards-vergabe";
 import { awardDef } from "@/lib/awards/awards-katalog";
@@ -46,7 +47,7 @@ const ZEILEN: readonly ZeilenDef[] = [
   { id: "men", gruppe: "liga", label: "Bester in Mental", misst: "Player Points in den Mental-Disziplinen", art: "medaille", einheit: " PP", stellen: 1 },
   { id: "soc", gruppe: "liga", label: "Bester in Social", misst: "Player Points in den Social-Disziplinen", art: "medaille", einheit: " PP", stellen: 1 },
   { id: "spieltag", gruppe: "liga", label: "Spieler des Spieltags", misst: "Spieltage als Tagesbester beider Ligen", art: "medaille", einheit: " Tage", stellen: 0 },
-  { id: "mip", gruppe: "liga", label: "Aufsteiger", misst: "größter Zuwachs der Stärke", art: "medaille", einheit: "", stellen: 1 },
+  { id: "mip", gruppe: "liga", label: "Aufsteiger", misst: "größter Zuwachs der Attribute", art: "medaille", einheit: "", stellen: 1 },
   { id: "rookie", gruppe: "liga", label: "Rookie der Saison", misst: "Player Points in der ersten Saison", art: "medaille", einheit: " PP", stellen: 1 },
   { id: "neuzugang", gruppe: "liga", label: "Neuzugang der Saison", misst: "Player Points im ersten Jahr beim neuen Team", art: "medaille", einheit: " PP", stellen: 1 },
   { id: "schnaeppchen", gruppe: "liga", label: "Schnäppchen", misst: "Player Points je C Gehalt", art: "medaille", einheit: " PP je C", stellen: 2 },
@@ -71,7 +72,7 @@ const RUECKBLICK_ID: Record<string, "player_of_the_season" | "mvs_king" | "disci
 
 /** Messgroessen, deren neue Zahlen bei fremden Spielern verdeckt bleiben (Gehalt, Werbegeld, Staerke-Zuwachs). */
 const VERDECKBAR: Record<string, string> = {
-  mip: "Stärke ist verdeckt.",
+  mip: "Attribute sind verdeckt.",
   schnaeppchen: "Gehalt ist verdeckt.",
   fanliebling: "Werbegeld ist verdeckt.",
   // Der Rang haengt am Marktwert, und den kennt man bei Fremden nur als Spanne.
@@ -352,11 +353,13 @@ function grundJetzt(def: ZeilenDef, gameState: GameState, k: Kontext, stand: Awa
     case "spieltag":
       return "Noch nie Tagesbester.";
     case "mip": {
-      const basis = letzte?.awardsVergabe?.ovrRoh?.[id];
-      const jetzt = stand.live.ovrRoh?.[id];
-      if (basis == null || jetzt == null) return "Ohne Vorsaison-Wert.";
-      const d = jetzt - basis;
-      return `Stärke diese Saison ${d > 0 ? "+" : d < 0 ? "−" : "±"}${zahlText(Math.abs(d), 1)}.`;
+      const spieler = gameState.players.find((p) => p.id === id);
+      const zuwachs = spieler ? saisonAttributZuwachs(spieler, seasonId) : null;
+      if (zuwachs == null) return "Noch kein Training in dieser Saison.";
+      const halb = Math.ceil(Math.max(1, stand.modell.gespielteSpieltage.length) / 2);
+      const tage = new Set(buchungen.map((b) => b.spieltag)).size;
+      if (tage < halb) return `Ab ${halb} Einsätzen, bisher ${tage}.`;
+      return `Attribute diese Saison ${zuwachs > 0 ? "+" : zuwachs < 0 ? "−" : "±"}${zahlText(Math.abs(zuwachs), 1)}.`;
     }
     case "rookie":
       return vorher.some((s) => getSnapshotPlayerPerformances(s).some((z) => z.playerId === id)) ? "Nur in der ersten Saison." : "Noch keine Player Points.";

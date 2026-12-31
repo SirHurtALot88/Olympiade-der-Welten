@@ -295,6 +295,10 @@
     const x=HSI_TOR, hi=HSI_TOR+HSI_TIEFE, p=HSI_POST, h=HSI_HOCH, netz="rgba(246,249,253,.34)";
     const F=(a,farbe)=>fbIsoFlaeche(kr,a.map(q=>hsiV(q[0],q[1],q[2])),farbe), A=(mx,my,mh)=>hsiAn(kr,mx,my,mh);
     ctx.save();
+    // Torlicht (31.12.): steht hinter dem Tor (das Netz liegt davor) und blinkt, solange ein Tor frisch ist.
+    // <hash-aus>
+    { const t=A(HSI_EIS.x1-0.2,p+1.4,0); arenaAnimMalen(ctx,"torlicht",hsiTorFrisch()&&Math.floor(jetztMs()/180)%2===0?1:0,t[0],t[1],0.8*kr.fig); }
+    // </hash-aus>
     F([[hi,-p,0],[hi,p,0],[hi,p,h*0.75],[hi,-p,h*0.75]],netz);
     F([[x,-p,0],[hi,-p,0],[hi,-p,h*0.75],[x,-p,h]],netz);
     F([[x,p,0],[hi,p,0],[hi,p,h*0.75],[x,p,h]],netz);
@@ -311,11 +315,6 @@
     for(const [farbe,breite] of [["rgba(60,6,8,.85)",kr.T*0.11+2.4],["#e03a3f",kr.T*0.11]]){
       ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
     }
-    // Lampe
-    const l=A(hi,0,h*0.75), o=A(hi,0,h*0.75+0.55), an=hsiTorFrisch();
-    ctx.strokeStyle="#6d7480"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(l[0],l[1]); ctx.lineTo(o[0],o[1]); ctx.stroke();
-    if(an){ ctx.globalAlpha=0.4+0.3*Math.sin(jetztMs()/80); ctx.fillStyle="#ff6b5e"; ctx.beginPath(); ctx.arc(o[0],o[1],0.38*kr.T,0,6.3); ctx.fill(); ctx.globalAlpha=1; }
-    ctx.fillStyle=an?"#ff3b30":"#5a1f1f"; ctx.beginPath(); ctx.arc(o[0],o[1],0.14*kr.T,0,6.3); ctx.fill();
     ctx.restore();
   }
   function hsiBank(kr,seite){
@@ -393,7 +392,7 @@
       if(art==="pfosten"&&d<0.4){ const p=hsiAn(kr,HSI_TOR,-HSI_POST,0.75); hsiStern(p[0],p[1],10+40*d,"#ffd23a",1-d/0.4); }
       if(art==="parade"&&d<0.3)hkIsoEisspritzer(q[0],q[1],1-d/0.3);
       const [wort,farbe,box,px]=HSI_RUF[art], o=hsiAn(kr,HSI_TOR,0,HSI_HOCH);
-      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-8));   // nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
+      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-58*kr.fig));   // ueber dem Torlicht, aber nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
       hsText(wort,x,y,{px,haus:true,gewicht:"400",farbe,box,rand:"#10141d",pad:12});
     }
     // ueber dem Schuetzen: Schuss Nummer, Restzeit und was er gerade tut
