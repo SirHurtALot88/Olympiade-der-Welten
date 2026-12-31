@@ -106,6 +106,7 @@ export function delegierterBereichFuerMeldung(item: GameInboxItem): DelegationBe
   if (id.startsWith("lineup_missing:") || id.startsWith("lineup_not_submitted:") || id.startsWith("formcards_open:") || id.startsWith("formcards_negative_open:")) {
     return "einsatzliste";
   }
+  if (id.startsWith("ausfall_verletzung:") || id.startsWith("ausfall_sperre:") || id.startsWith("player_injured:")) return "einsatzliste";
   if (id.startsWith("sponsor_choice_missing:")) return "sponsor";
   if (id.startsWith("training_missing:") || item.source === "player_training_wish" || item.source === "player_training_mode") return "training";
   return null;

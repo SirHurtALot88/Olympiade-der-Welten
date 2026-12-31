@@ -62,3 +62,14 @@ Chris, 28.12.: Alte dürfen schwächer werden, Training und Leistung sollen aber
 | Talente über 80 Mio., alt / neu (höchster Wert) | 0 / 0 | 0 / 1 (55 / 91) | 5 / 8 (87 / 96) |
 
 Die Spitze (Top 50) wächst stärker als bisher, weil Junge oben ankommen; dafür altert sie nicht mehr weg. Über 100 Mio. kommt in zehn Wechseln noch niemand. Marktwerte sind relativ zur Liga: in einer schwächer werdenden Welt steigen sie von selbst, deshalb steht die alte Regel nach zehn Wechseln bei „über 50“ höher.
+
+## Leistung je Spiel (Stempel `leistungJeSpiel`, 31.12.)
+
+Rückweg `OLY_LEISTUNG_JE_SPIEL=alt`. Gilt ab dem nächsten gewerteten Spieltag, gebuchte Tage bleiben.
+
+**Chris, 31.12.:** „Wenn man am Spieltag scheiße war, dann bringt das ja nicht so viel.“ „Ich will ja, dass Leistung was mehr zählt als Training, was aber nicht heißt, du sollst irgendwas erfinden und dann einfach anzeigen ... das Training ist ja ein fixer Wert ... Aber in der Leistung ... Die kann im besten Falle, wenn du sehr gut performst, deutlich mehr ... ausmachen als das Training. Wenn du aber schlecht performst, dann ist das halt nur so ein kleines Fitzelchen.“
+
+- **Chris, 31.12. (geht vor):** „Okay, dann geh nicht nach Preisklassen, sondern mach's wirklich nach dem absoluten ran.“
+- Güte je Einsatz = (1 + 1,8 × (Platzanteil im Feld − 0,5)) × 1,14: Erster 2,17, Mitte 1,14, Letzter 0,11. Ersetzt den Saisonrang nach MVS. Ohne Preisklasse, ohne Erwartung.
+- Training, Grundentwicklung, Faktoren und die 15-Einsätze-Grenze bleiben. Ausland und Pool behalten den Saisonrang (Schnitt gleich).
+- Nachgerechnet an Saison 3 und 5 des Testlaufs vom 31.12. (rund 6.350 Einsätze je Saison): Liga-Summe gleich; Leistungszuwachs der teuersten 10 % +38 bis +51 %, des unteren Marktwert-Viertels −33 bis −34 %, bis 21 Jahre −11 bis −15 %, 26 bis 29 Jahre +18 bis +23 %.

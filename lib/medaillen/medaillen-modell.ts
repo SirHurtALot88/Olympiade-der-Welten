@@ -122,7 +122,7 @@ function berechneMoral(gameState: GameState, m: LeadersModell, medaillen: readon
   const ppJe = new Map<string, number>(); // teamId|disz|playerId
   const eingesetzt = new Map<string, Set<string>>(); // teamId|disz -> players
   for (const b of m.buchungen) {
-    const t = teamVon.get(b.playerId);
+    const t = b.teamId ?? teamVon.get(b.playerId);
     if (!t) continue;
     ppJe.set(`${t}|${b.disziplinId}|${b.playerId}`, (ppJe.get(`${t}|${b.disziplinId}|${b.playerId}`) ?? 0) + b.pp);
     const k = `${t}|${b.disziplinId}`;

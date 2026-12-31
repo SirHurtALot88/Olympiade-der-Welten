@@ -6,7 +6,7 @@
 .spr-t-start { grid-template-columns: minmax(0, 1fr); grid-template-rows: 9.3em minmax(0, 1fr); }
 .sps-kopf {
   display: grid;
-  grid-template-columns: 24.4em 17em minmax(0, 1fr) auto;
+  grid-template-columns: 27.5em 16em minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
   gap: 1.1em;
   align-items: stretch;
@@ -20,8 +20,9 @@
 }
 .sps-kopf.is-verletzt { border-color: color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 50%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--bc-warn, var(--stufe-rot)) 14%, transparent), var(--bc-flaeche-1) 55%); }
 .sps-bildname { display: flex; gap: 0.8em; align-items: stretch; min-width: 0; }
-.sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.32em; min-width: 0; overflow: hidden; }
-.spr .sps-kopf .sps-name { margin: 0 0 -0.16em; padding-bottom: 0.16em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.5em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sps-wer { flex: 1; display: flex; flex-direction: column; justify-content: safe center; gap: 0.2em; min-width: 0; overflow: hidden; }
+/* Der Name darf in der Spalte nie zusammengedrückt werden: mit `overflow: hidden` schnitt ihn sonst eine lange Zeile oben an. */
+.spr .sps-kopf .sps-name { flex: none; margin: 0 0 -0.16em; padding-bottom: 0.16em; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 2.2em; line-height: 1; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spr .sps-kopf .sps-name.is-m { font-size: 2.05em; }
 .spr .sps-kopf .sps-name.is-l { font-size: 1.62em; }
 .sps-zeile { display: flex; align-items: center; gap: 0.55em; color: var(--bc-leise); font-size: 1em; white-space: nowrap; min-width: 0; }

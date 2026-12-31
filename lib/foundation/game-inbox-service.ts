@@ -26,7 +26,7 @@ import { buildSeasonRecap } from "@/lib/foundation/season-recap-service";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { getInjuryRiskPercent, getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { buildTeamControlSettingsMap, DEFAULT_ACTIVE_OWNER_ID, getTeamOwner } from "@/lib/foundation/team-control-settings";
-import { DELEGATION_BEREICH_LABEL, isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { DELEGATION_BEREICH_LABEL, isBereichDelegiert, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import type { DelegationBereich } from "@/lib/data/olyDataTypes";
 import { FACILITY_CATALOG } from "@/lib/facilities/facility-catalog";
 import { berechneVorstandBudgetStand, gebaeudeVomVorstandFreigegeben } from "@/lib/finance/vorstand-budgetfreigabe";
@@ -66,6 +66,7 @@ import { buildKlassenMeldungen } from "@/lib/training/klassen-meldungen";
 import { buildLeidenMeldungen } from "@/lib/leiden/leiden-meldungen";
 import { buildVerletzungsSchadenMeldungen } from "@/lib/verletzung/verletzungs-schaden-meldungen";
 import { buildEreignisMeldungen } from "@/lib/ereignisse/meldungen";
+import { buildGmBerichtMeldungen } from "@/lib/foundation/gm-bericht";
 import { buildMarketingAktionMeldungen } from "@/lib/marketing/marketing-aktionen-meldung";
 import { buildScoutFertigMeldungen } from "@/lib/foundation/inbox-scout-fertig";
 import { buildNeueMeldungenFuerTeam } from "@/lib/foundation/inbox-neue-meldungen";
@@ -1303,6 +1304,8 @@ function buildTeamTasks(input: BuildGameInboxInput, visibleTeamIds: Set<string>,
       ...ausfallMeldungen,
       // EREIGNISSE (22.12.): die Briefe des Teams aus dem Ereignisbuch; Pflicht-Briefe sind kritisch.
       ...buildEreignisMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }),
+      // GM-BERICHT (31.12.): was der eigene GM in abgegebenen Bereichen entschieden hat. Nur Information.
+      ...(controlMode === "manual" ? buildGmBerichtMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, createdAt }) : []),
       // MARKETING-AKTION (26.12.): Hinweis, solange noch nicht gewaehlt; sperrt nie.
       ...buildMarketingAktionMeldungen({ saveId: input.saveId, gameState: input.gameState, teamId: team.teamId, controlMode, createdAt }),
       // LEIDEN (23.12.): neu, Besserung, ausgeheilt. Nur Information.
@@ -1428,6 +1431,15 @@ const DELEGIERTE_AUFGABEN: ReadonlyArray<{ praefix: string; bereich: DelegationB
   { praefix: "formcards_negative_open:", bereich: "einsatzliste" },
   { praefix: "sponsor_choice_missing:", bereich: "sponsor" },
   { praefix: "training_missing:", bereich: "training" },
+  // 31.12.: auch die neueren Aufgaben halten einen abgegebenen Bereich nicht mehr auf.
+  { praefix: "ausfall_verletzung:", bereich: "einsatzliste" },
+  { praefix: "ausfall_sperre:", bereich: "einsatzliste" },
+  { praefix: "player_injured:", bereich: "einsatzliste" },
+  { praefix: "player_fatigue_risk:", bereich: "training" },
+  { praefix: "facility_condition_low:", bereich: "gebaeude" },
+  { praefix: "scout_fertig:", bereich: "transfers" },
+  { praefix: "transfer_candidate:", bereich: "transfers" },
+  { praefix: "contract_dissolution_offer:", bereich: "transfers" },
 ];
 
 /**
@@ -1443,6 +1455,8 @@ function entschaerfeDelegierteAufgaben(items: GameInboxItem[], settingsMap: Reco
     if (item.status !== "open" || item.severity === "info" || !item.teamId) return item;
     const treffer = DELEGIERTE_AUFGABEN.find((eintrag) => item.itemId.startsWith(eintrag.praefix));
     if (!treffer || !isBereichDelegiert(settingsMap[item.teamId], treffer.bereich)) return item;
+    // Mensch ueberschreibt: ein selbst trainierter Spieler bleibt Sache des Menschen.
+    if (treffer.bereich === "training" && item.playerId && resolveTeamDelegation(settingsMap[item.teamId]).trainingSelbstSpielerIds.includes(item.playerId)) return item;
     return {
       ...item,
       severity: "info" as const,

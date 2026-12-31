@@ -1,4 +1,4 @@
-# Ligageld und Luxusabgabe-Linien 1,15/1,35 (Stempel `ligageld`, Chris 20.12., Bundesliga-Art 21.12.)
+# Ligageld und Luxusabgabe-Linien 1,15/1,42 (Stempel `ligageld`, Chris 20.12., Bundesliga-Art 21.12.)
 
 > **Seit 24.12. (Stempel `geldRest`):** In unseren zwei Ligen bestimmt die Geldregel die Summe des TV-Gelds je Liga; die Verteilung darin (Wertung, Platzgeld) bleibt wie hier. Siehe `docs/regeln/geld-rest.md`.
 
@@ -38,7 +38,7 @@ Der Stempel hat seit 21.12. **vier Werte**; die Entscheidung „Bundesliga pur�
 - **Eichung:** Ligageld = **zwei Drittel** des alten Sponsor-Topfs (`LIGAGELD.summeJeKlub = 36` C je Klub bei Faktor 1, Abbild 20.12.: Topf ~54 C je Klub). Der Rest bleibt als „eigene Sponsoren“ (Verträge, Farb-Partner, Ziel) über `sponsorFaktor × 1/3`. Summe Geld im Spiel bleibt wie heute (20/20: Liga 1 Mitte 48, Liga 2 Mitte 24 bei Faktor 1). Das Konzept-Modell rechnete 84/42 in einem anderen Modelluniversum; 1:1 reproduzierbar ist nur das Verhältnis 2:1.
 - **Buchung:** Sockel je Spieltag zu 1/N in `topfGrundJahr`; Preisgeld am Saisonende als **eigene Zeile `ligageld`** der Sponsor-Abrechnung (`ligageldPreisgeldZeile`, Log `ligageld:<Saison>:preisgeld`). Es ist TV-Geld und steht **jedem Klub der Liga zu, auch ohne Sponsorvertrag** (Chris/Koordinator 20.12.); Rang-Abschläge und Schlussausgleich berühren es nicht. Planung (Vorstand, Kredit, KI): Sockel + Preisgeld beim Erwartungsrang, **Aufsteiger planen mit Ligamitte** (Konzept 15.7).
 - **Ausland (Schattenwelt):** Marke `welt.ligageld`, gleiche Rechnung je Kontinent mit n1/n2 und Geldkraft; Plätze aus der Auslands-Tabelle der Saison, sonst Ligamitte.
-- **Luxusabgabe (1b):** Linien Median × **1,15 / 1,35** (`apronLinienFaktoren`, Konstanten `APRON_LINE_*_MEDIAN_FACTOR_LIGAGELD`), nur mit `ligageld` neu. Mit-geeicht: Schutzgrenze 0,25 × Referenzgehalt 75,5 statt 64,9 (`sponsorV3ReferenzGehalt`), Bagatellgrenze Abbau 3,1 % des Medians statt fest 2 C (`APRON_ABBAU_BAGATELLANTEIL_LIGAGELD`).
+- **Luxusabgabe (1b):** Linien Median × **1,15 / 1,42** (`apronLinienFaktoren`, Konstanten `APRON_LINE_*_MEDIAN_FACTOR_LIGAGELD`), nur mit `ligageld` neu. **Chris, 31.12.: „Mach mal den 2nd apron etwas höher? Nicht viel“** (vorher 1,35; alle Ligageld-Spiele, auch schon eingefrorene, noch nicht abgerechnete Saisons über `snapshotMitHeutigerLinie2`; nicht nachgemessen). Mit-geeicht: Schutzgrenze 0,25 × Referenzgehalt 75,5 statt 64,9 (`sponsorV3ReferenzGehalt`), Bagatellgrenze Abbau 3,1 % des Medians statt fest 2 C (`APRON_ABBAU_BAGATELLANTEIL_LIGAGELD`).
 
 ## Eigene Sponsoren: fester Topf (Stempel `eigeneSponsoren`, 21.12., nur neue Spiele)
 

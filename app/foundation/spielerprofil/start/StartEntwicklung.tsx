@@ -143,9 +143,9 @@ export function StartEntwicklung({
     () => (eigen && !modell.nebel && modell.gameState ? zuwachsToepfeFuerSpieler(modell.gameState, playerId) : null),
     [eigen, modell.gameState, modell.nebel, playerId],
   );
-  const luft = !modell.nebel && modell.staerkePotenzial.luft != null && modell.staerkePotenzial.luft >= 0.05 ? modell.staerkePotenzial.luft : null;
-  // Unsicheres Potenzial: auch die Luft als Spanne (nur dann gesetzt).
+  // Unsicheres Potenzial: auch die Luft als Spanne (nur dann gesetzt). Unten 0, oben Luft: trotzdem zeigen.
   const lueckeBis = modell.potenzialReiter.lueckeBis;
+  const luft = !modell.nebel && modell.staerkePotenzial.luft != null && (modell.staerkePotenzial.luft >= 0.05 || (lueckeBis ?? 0) >= 0.5) ? modell.staerkePotenzial.luft : null;
   return (
     <Tafel
       titel="Entwicklung"

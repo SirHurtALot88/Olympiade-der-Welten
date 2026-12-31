@@ -3520,6 +3520,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // History-Push wie bei den Home-Schnellsprüngen, damit „Zurück" wieder
             // in der Arena landet.
             onOpenLineup={() => setFoundationView("lineup", setActiveView, { push: true })}
+            onOpenLineupForTeam={(teamId) => {
+              setActiveManagerTeam(teamId, "manual_select");
+              setFoundationView("lineup", setActiveView, { push: true });
+            }}
             roomContext={roomContext}
           />
               {/* Die "Spieltagsergebnis"-Sektion ist entfernt: sie wiederholte, was die

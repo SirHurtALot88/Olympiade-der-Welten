@@ -60,6 +60,7 @@ export type UseFoundationMarketFeedActionsInput = {
   historyFeed: FoundationTransferHistoryResponse | null;
   setHistoryFeed: Dispatch<SetStateAction<FoundationTransferHistoryResponse | null>>;
   historySeasonFilter: string;
+  historySearch: string;
   historyLoadingMore: boolean;
   setHistoryLoadingMore: Dispatch<SetStateAction<boolean>>;
   setTransferRecapFeed: Dispatch<SetStateAction<FoundationTransferRecapResponse | null>>;
@@ -105,6 +106,7 @@ export function useFoundationMarketFeedActions(input: UseFoundationMarketFeedAct
     historyFeed,
     setHistoryFeed,
     historySeasonFilter,
+    historySearch,
     historyLoadingMore,
     setHistoryLoadingMore,
     setTransferRecapFeed,
@@ -342,6 +344,7 @@ export function useFoundationMarketFeedActions(input: UseFoundationMarketFeedAct
       } else if (requestedSeasonId) {
         params.set("seasonId", requestedSeasonId);
       }
+      if (historySearch.trim()) params.set("q", historySearch.trim());
       const response = await fetch(`/api/transfermarkt/history?${params.toString()}`, { cache: "no-store", signal });
       const payload = (await response.json()) as FoundationTransferHistoryResponse;
       if (signal?.aborted) {
@@ -500,16 +503,18 @@ export function useFoundationMarketFeedActions(input: UseFoundationMarketFeedAct
       }
     }
 
-    void loadHistoryFeed();
+    // Beim Tippen kurz warten, damit nicht jeder Buchstabe eine Anfrage ausloest.
+    const warten = setTimeout(() => void loadHistoryFeed(), historySearch.trim() ? 300 : 0);
 
     return () => {
+      clearTimeout(warten);
       cancelled = true;
       controller.abort();
       if (historyFeedAbortRef.current === controller) {
         historyFeedAbortRef.current = null;
       }
     };
-  }, [activeSaveId, gameStateSeasonId, historySeasonFilter, marketReloadToken, readMeta.source, shouldLoadTransferHistoryFeed]);
+  }, [activeSaveId, gameStateSeasonId, historySeasonFilter, historySearch, marketReloadToken, readMeta.source, shouldLoadTransferHistoryFeed]);
 
   useEffect(() => {
     if (!shouldLoadTransferRecapFeed) {
