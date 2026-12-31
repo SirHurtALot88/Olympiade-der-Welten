@@ -6,9 +6,7 @@
  *   "neu"  Climbing als Mauersturm (zwei Burgen, je Team wirft einer beim Gegner, dazu Schiris; Motor `arena-engine/64-11`).
  *   "alt"  das bisherige Climbing (`climbingFormat`, `climbingRoute`).
  *
- * NOCH AUS: bisher ist nur die Rechnung gebaut. Solange `MAUERSTURM_BUEHNE_GEBAUT` false ist, antwortet `climbingMauersturmFuer`
- * immer "alt" -- auch die Umgebungsvariable schaltet es im Spiel nicht ein -- und es wird nichts gestempelt. DER BÜHNEN-PR LEGT DIE
- * KONSTANTE UM.
+ * AN seit 31.12. (Chris hat den Film abgenommen): `MAUERSTURM_BUEHNE_GEBAUT` ist true, neu angelegte Spiele bekommen den Stempel.
  *
  * NUR NEUE SPIELE (nur der Weg "neues Spiel" stempelt `neu` mit `ursprung`, und erst mit der Bühne): laufende Spielstände und Spiele,
  * die vor der Bühne angelegt wurden, bleiben für immer beim alten Climbing. Rückweg `OLY_CLIMBING_MAUERSTURM=aus` (ab dem nächsten
@@ -17,8 +15,8 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
-/** Legt der Bühnen-PR auf true. Vorher ist das Format auch in neuen Spielen aus. */
-export const MAUERSTURM_BUEHNE_GEBAUT: boolean = false;
+/** Die Bühne steht (31.12.). Auf false wird nichts mehr gestempelt und das Format ist überall aus. */
+export const MAUERSTURM_BUEHNE_GEBAUT: boolean = true;
 
 export type ClimbingMauersturm = "alt" | "neu";
 export type ClimbingMauersturmWechsel = RegelWechsel<ClimbingMauersturm>;
