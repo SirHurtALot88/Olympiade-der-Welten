@@ -97,12 +97,12 @@
     "bearbeitung": "Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
   },
   "jubel_lang.mp3": {
-    "titel": "Crowd cheer 2.wav",
-    "urheber": "deleted_user_2104797 (Freesound)",
+    "titel": "crowd large cheer arena stadium hockey game Montreal Canadiens Habs chant applause whistle.flac",
+    "urheber": "kyles (Freesound)",
     "lizenz": "CC0",
-    "url": "https://freesound.org/people/deleted_user_2104797/sounds/346689/",
-    "verwendung": "Jubel lang (bereit, z. B. Sieg/Rekord)",
-    "bearbeitung": "Ausschnitt erste 10 s mit Ein-/Ausblendung, Mono-MP3, Lautheit angeglichen"
+    "url": "https://freesound.org/people/kyles/sounds/629884/",
+    "verwendung": "Jubel lang (Zieleinlauf des Ersten, Spielende, große Momente)",
+    "bearbeitung": "Ausschnitt 11,0 bis 18,5 s mit Ein-/Ausblendung, Mono-MP3, Lautheit angeglichen (ffmpeg loudnorm)"
   },
   "applaus.mp3": {
     "titel": "Voice_Crowd_Small_Expression_Applause_Stereo",

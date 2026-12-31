@@ -14,6 +14,8 @@
 import { createRequire } from "node:module";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { GEPACKT_ANTWORTKOPF, GEPACKT_MOEGLICH_ANFRAGEKOPF } from "@/lib/server/gepackte-antwort";
+
 type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
 type CompressionFactory = (options?: { filter?: (req: IncomingMessage, res: ServerResponse) => boolean }) => Middleware;
 
@@ -38,18 +40,36 @@ export function apiAntwortKomprimierbar(contentType: number | string | string[] 
   return /json|^text\/|javascript|xml/.test(typ);
 }
 
+/** Macht aus dem Ersatzkopf einer schon gepackten Antwort `Content-Encoding` (siehe `gepackte-antwort.ts`). */
+function uebersetzeGepacktKopf(res: ServerResponse): void {
+  for (const methode of ["setHeader", "appendHeader"] as const) {
+    const original = res[methode].bind(res) as (name: string, wert: string | number | readonly string[]) => ServerResponse;
+    res[methode] = ((name: string, wert: string | number | readonly string[]) =>
+      original(name.toLowerCase() === GEPACKT_ANTWORTKOPF ? "Content-Encoding" : name, wert)) as ServerResponse["setHeader"];
+  }
+}
+
 /** Huellt einen Request-Handler: `/api/`-Antworten gehen gzip-komprimiert raus, alles andere unveraendert. */
 export function mitApiKompression(
   handle: (req: IncomingMessage, res: ServerResponse) => unknown,
   env: NodeJS.ProcessEnv = process.env,
 ): (req: IncomingMessage, res: ServerResponse) => void {
-  if (!apiGzipAktiv(env)) return (req, res) => void handle(req, res);
+  if (!apiGzipAktiv(env)) {
+    return (req, res) => {
+      delete req.headers?.[GEPACKT_MOEGLICH_ANFRAGEKOPF];
+      void handle(req, res);
+    };
+  }
   const komprimiere = compression({ filter: (_req, res) => apiAntwortKomprimierbar(res.getHeader("Content-Type")) });
   return (req, res) => {
+    // Nie vom Client uebernehmen: nur diese Huelle sagt der Route, dass sie selbst packen darf.
+    delete req.headers?.[GEPACKT_MOEGLICH_ANFRAGEKOPF];
     if (!istApiPfad(req.url)) {
       void handle(req, res);
       return;
     }
+    if (req.headers) req.headers[GEPACKT_MOEGLICH_ANFRAGEKOPF] = "1";
+    uebersetzeGepacktKopf(res);
     komprimiere(req, res, () => void handle(req, res));
   };
 }

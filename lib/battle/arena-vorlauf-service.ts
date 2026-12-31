@@ -1117,8 +1117,13 @@ async function fuehreVorlaufAusOhneFortschritt(
  * VORRECHNEN BEIM AUFSTELLEN (31.12., `arena-rechen-vorrat.ts`): alle Partien des Spieltags, an denen kein Mensch mit offener Aufstellung
  * beteiligt ist, Disziplin 1 zuerst. Schreibt nichts in den Spielstand, meldet nichts; ein Fehler kostet nur den Vorsprung. Mini-DM bleibt aus.
  */
-export async function rechneArenaImVoraus(scope: MatchdayResolveScope, persistence: PersistenceService = createPersistenceService()): Promise<void> {
-  if (!istRechenVorratAktiv() || !istHintergrundNodeAktiv() || istNurImSpeicher()) return;
+export async function rechneArenaImVoraus(
+  scope: MatchdayResolveScope,
+  persistence: PersistenceService = createPersistenceService(),
+  /** `imSpeicher`: nur das Vorrechnen beim Bestätigen (`arena-abgabe-vorrechnen.ts`), dessen Stand nirgends gespeichert wird. */
+  optionen: { imSpeicher?: boolean; zuerstTeamIds?: ReadonlySet<string> } = {},
+): Promise<void> {
+  if (!istRechenVorratAktiv() || !istHintergrundNodeAktiv() || (istNurImSpeicher() && !optionen.imSpeicher)) return;
   const stand = vorratStand();
   const anwendbarkeit = ermittleAnwendbarkeit(persistence, scope);
   if (!anwendbarkeit.applicable || anwendbarkeit.miniDmPresent) return;
@@ -1132,7 +1137,7 @@ export async function rechneArenaImVoraus(scope: MatchdayResolveScope, persisten
       .filter((draft) => draft.matchdayId === scope.matchdayId && draft.seasonId === scope.seasonId && istAbgabeFest(draft))
       .map((draft) => draft.teamId),
   );
-  const nurVorrechnen = { stand, ohneTeamIds: new Set([...menschen].filter((teamId) => !abgegeben.has(teamId))) };
+  const nurVorrechnen = { stand, ohneTeamIds: new Set([...menschen].filter((teamId) => !abgegeben.has(teamId))), zuerstTeamIds: optionen.zuerstTeamIds };
   const startlaufRechnen = anwendbarkeit.battlefieldPresent || anwendbarkeit.bahnPodDisciplineIds.length > 0;
   const gemeinsam = { gameState, saveId: scope.saveId, seasonId: scope.seasonId, matchdayId: scope.matchdayId };
 
