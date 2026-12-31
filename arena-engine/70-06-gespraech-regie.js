@@ -41,7 +41,8 @@
       }
       if(!passend.length)return null;
       const n=jeSchluessel.get(key)||0;
-      return passend[(rgHash(key)+spielNr*3+n+(saat%7))%passend.length];
+      // Haeufige Rufe mit langer Liste springen je Spiel um einen ganzen Block weiter, damit der n-te Ruf nicht wiederkehrt
+      return passend[(rgHash(key)+spielNr*(passend.length>=7?4:1)+n)%passend.length];
     };
     return {
       zeilen,

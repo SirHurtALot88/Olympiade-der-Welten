@@ -332,6 +332,8 @@ export function kommentarMetaFuer(
 export type KommentarRahmen = {
   vorn: string | null;
   /** [Heim, Gast] Tabellenplatz vor dem Spieltag, nur wenn beide aus derselben Liga kommen. */
+  /** Punkteabstand zum Klub direkt darueber in derselben Liga (null an der Spitze): kann ein Sieg einen Platz bringen? */
+  abstand: [number | null, number | null];
   raenge: [number, number] | null;
   duell: { tag: number; sieger: 0 | 1 | null; text: string; quelle: string } | null;
   fehlt: Array<{ a: string; seite: 0 | 1; quelle: string }>;
@@ -343,7 +345,7 @@ export type KommentarRahmen = {
 };
 
 export function baueKommentarRahmen(gameState: GameState, eingabe: { matchdayId: string; teams: readonly [string, string]; spieler?: readonly [readonly string[], readonly string[]]; aufstellung?: Readonly<Record<string, { d?: string } | undefined>>; disciplineId?: string }): KommentarRahmen {
-  const leer: KommentarRahmen = { vorn: null, raenge: null, duell: null, fehlt: [], bilanz: [null, null], kopf: [], anderswo: [] };
+  const leer: KommentarRahmen = { vorn: null, raenge: null, duell: null, abstand: [null, null], fehlt: [], bilanz: [null, null], kopf: [], anderswo: [] };
   const { matchdayId, teams } = eingabe;
   const [heim, gast] = teams;
   const index = gameState.season.matchdayIds.indexOf(matchdayId);
@@ -359,10 +361,13 @@ export function baueKommentarRahmen(gameState: GameState, eingabe: { matchdayId:
     const nr = tage[tage.length - 1]!.nr;
     const zeile = tabelle(saison, saison.klubs, nr).find((z) => z.klub.id === teamId);
     const spiele = verlauf(saison, teamId, nr).slice(-10);
-    return { saison, tage, rang: zeile?.rang ?? null, bilanz: { siege: spiele.filter((s) => s.ausgang === "s").length, spiele: spiele.length } };
+    const zeilen = tabelle(saison, saison.klubs, nr);
+    const darueber = zeile ? zeilen.find((z) => z.rang === zeile.rang - 1) : undefined;
+    return { saison, tage, rang: zeile?.rang ?? null, abstand: zeile && darueber ? darueber.punkte - zeile.punkte : null, bilanz: { siege: spiele.filter((s) => s.ausgang === "s").length, spiele: spiele.length } };
   });
   const rahmen: KommentarRahmen = { ...leer, bilanz: stand.map((s) => s?.bilanz ?? null) };
   const [h, g] = stand;
+  rahmen.abstand = [h?.abstand ?? null, g?.abstand ?? null];
   if (h?.rang && g?.rang) {
     if (ligen[0] === ligen[1]) rahmen.raenge = [h.rang, g.rang];
     rahmen.vorn =

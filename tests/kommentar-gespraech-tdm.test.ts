@@ -36,6 +36,6 @@ describe("Kommentar-Gespraech TDM", () => {
     expect(tgPlane({ ...eingabe, spielNr: 2 }).zeilen.map((z) => z.text)).not.toEqual(zeilen.map((z) => z.text));
   });
   it("nennt den Sieger erst, wenn das Spiel vorbei ist", () => {
-    expect(zeilen.filter((z) => /^Aus!|^Schluss/.test(z.text)).every((z) => z.t >= 240)).toBe(true);
+    expect(zeilen.filter((z) => /^(ende_|tschuess)/.test((z as unknown as { art: string }).art)).every((z) => z.t >= 240)).toBe(true);
   });
 });
