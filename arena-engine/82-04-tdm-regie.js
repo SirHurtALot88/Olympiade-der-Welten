@@ -212,6 +212,7 @@
   function kernRegieKameraFuer(basis){
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
+    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return tdmEinlaufKamera(basis); }   // Einlauf (82-13): Tore, dann Totale
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
     if(!regieZ||regieR!==R||regieIdx!==R.idx){
@@ -226,6 +227,7 @@
     const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    if(!regieFrei){ const blick=tdmKommentarBlickKamera(basis,uhr,dtU); if(blick)return blick; }   // 82-14: der Kommentar redet ueber jemanden
     // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
     if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
     tdmDuellJetzt=null;
@@ -345,6 +347,7 @@
     regieStand:()=>tdmRegieStand(),
     regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
+    tdmKommentarBlick:(saetze)=>tdmKommentarBlick(saetze), tdmKommentarBlickLeeren, tdmBlickWahl, tdmEinlaufStand:()=>tdmEinlaufStand(),
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
   // </hash-aus>

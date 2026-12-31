@@ -1767,6 +1767,20 @@
       "inhalt": "TDM-Angriffstempo: seltener, haerter, Rhythmus nach Dex, Rolle, Ruestung"
     },
     {
+      "datei": "82-13-tdm-einlauf.js",
+      "anker": "  // <hash-aus> TDM-EINLAUF (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Einlauf (31.12., hash-aus): beide Teams treten durch ihr Tor auf den Aufstellungsplatz, nur Anzeige, ueberspringbar; Rueckweg localStorage tdmeinlauf=alt"
+    },
+    {
+      "datei": "82-14-tdm-kommentar-blick.js",
+      "anker": "  // <hash-aus> TDM-KOMMENTAR-BLICK (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Kommentar-Blick (31.12., hash-aus): Kamera schwenkt auf die Figur, ueber die der Kommentar gleich redet (tdmKommentarBlick)"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,
