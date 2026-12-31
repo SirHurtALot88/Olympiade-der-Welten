@@ -123190,7 +123190,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(!eA||R==null||KL_D_WAFFE[eA[1]]==null)return {mal:1, d:null};
     const hinterhalt=eA[0]==="assassine"&&V.kzwZiel!=null&&V.kzwZiel!==A.kzwI;
     const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
-    return {mal:KL_TABELLE[d][R], d, hinterhalt};
+    const zeile=Math.min(3,d+tdmWendigDurch(A));   // 82-13: Flinke durchdringen besser (Taumeln haengt weiter an der Waffe `d`)
+    return {mal:KL_TABELLE[zeile][R], d, hinterhalt, durch:zeile>d&&R>=2};
   }
   // VERLETZUNG ALS MOMENT (23.12., Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts): der Wurf steht vor dem Spiel fest (`p.vm.tdm`), das Gefecht haengt ihn an einen
   // echten Moment: Ausschaltung, Falle oder Treffer im NAHKAMPF (hoechstens 2 m; Fernschuesse verletzen nicht), sonst ein Unfall ohne Fremdeinwirkung. Davor volle Werte, danach
@@ -123482,7 +123483,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
-        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg), ...(kl&&kl.durch?{durch:1}:{})});
         // K4 TAUMELN: nur ein Treffer mit Durchdringung 3, der nicht tot macht, mit 12 %; dann ein Takt ohne Aktion, danach vier Takte immun.
         if(kl&&kl.d===3&&Zi.stand>0&&!Zi.raus){
           const zz=klZ(Zi);
@@ -124636,6 +124637,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
             const fx=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(fx[0]*1000/fx[5])+(schwer?220:80), farbe:"#ffffff"});
             if(schwer)tdmStillstand(dx/l,dy/l);
           }
+          if(e.durch&&!Z.down&&tdmWendigAktiv())schwebe({x:Z.x+26,y:Z.y-6,txt:"durchdringt",life:.7,crit:false});   // 82-13: Flinker gegen schwere Ruestung
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         tdmKoerperSchlag(e,A,Z,still);   // P8a: Schuss der Fernkaempfer
@@ -124947,6 +124949,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmAnteile:(v)=>{ const vorher=TDM_ANTEILE_EXPLIZIT; TDM_ANTEILE_EXPLIZIT=(v==="an"||v==="aus"||(v&&typeof v==="object"))?v:null; return vorher; },
+    tdmWendigkeit:(v)=>{ const vorher=TDM_WENDIG_EXPLIZIT; TDM_WENDIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmWendigStand:()=>{ const g=tdmReplay&&tdmReplay.g&&tdmReplay.g.gefecht; return g?g.kaempfer.map((k,i)=>({n:k.n, side:k.side, i, x:U[i]?Math.round(U[i].x):null, y:U[i]?Math.round(U[i].y):null, down:!!(U[i]&&U[i].down), w:Math.round(tdmWendigVon(k)*100)/100, rate:Math.round(1/tdmRuhigMal(k)*100)/100})):[]; },
     tdmAngriffstempo:(v)=>{ const vorher=TDM_RUHIG_EXPLIZIT; TDM_RUHIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
@@ -126173,7 +126177,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const w=gf.kaempfer.map(k=>TDM_LAUF_WERT.get(k)??50), m=w.reduce((a,x)=>a+x,0)/Math.max(1,w.length);
     // Zaehlt Speed in der TDM-Matrix (neue Spiele), bestimmt die Rechnung das Tempo (tdmTempoFaktor, etwa 0,85 bis 1,15); sonst die Mischung aus Ausdauer und Spirit.
     const speed=typeof tdmTempoFaktor==="function"&&!!(BASIS_JE_DISC.tdm&&BASIS_JE_DISC.tdm.speed>0);
-    r=gf.kaempfer.map((k,i)=>Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
+    r=gf.kaempfer.map((k,i)=>tdmWendigAktiv()?0.5+0.5*tdmWendigVon(k):Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
     TDM_LAUF_SCHNELL.set(gf,r);
     return r;
   }
@@ -126196,13 +126200,16 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_LAUF_PLAN.set(R.g.gefecht,p);
     return p;
   }
+  // 82-13 Wendigkeit: deutlich groessere Spanne (Flinke ziehen an und trippeln, Schwere stapfen).
+  const TDM_LAUF_WENDIG=Object.freeze({...TDM_LAUF, vLangsam:45, vSchnell:320, anteilLangsam:1, anteilSchnell:0.22, schrittSchwer:70, schrittFlink:36, haken:18});
   // Ankunft und Abgang (Simulationssekunden ab Gefechtsbeginn) einer Figur am Ort des Taktes T (1..n); T=0 ist die Startlinie (Anmarsch).
   function tdmLaufAn(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?a[0]:0.85))*D; }
   function tdmLaufAb(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?Math.min(0.99,a[1]+TDM_LAUF.nachlauf):0.85))*D; }
   // Weg von `vor` nach `nach` im freien Fenster [ab, an]: er endet bei `an` (die Figur geht in den Schlag ueber); wie frueh er beginnt, sagt das Tempo.
   function tdmLaufStueck(s,vor,nach,ab,an,tl){
+    const L=tdmWendigAktiv()?TDM_LAUF_WENDIG:TDM_LAUF;
     const fenster=Math.max(0.05,an-ab), d=Math.hypot(nach.x-vor.x,nach.y-vor.y);
-    const dauer=Math.min(fenster,Math.max(d/(TDM_LAUF.vLangsam+(TDM_LAUF.vSchnell-TDM_LAUF.vLangsam)*s),fenster*(TDM_LAUF.anteilLangsam+(TDM_LAUF.anteilSchnell-TDM_LAUF.anteilLangsam)*s)));
+    const dauer=Math.min(fenster,Math.max(d/(L.vLangsam+(L.vSchnell-L.vLangsam)*s),fenster*(L.anteilLangsam+(L.anteilSchnell-L.anteilLangsam)*s)));
     const p=Math.max(0,Math.min(1,(tl-(an-dauer))/dauer));
     const q=p<0.12?p*p/(2*0.12*0.88):p>0.88?1-(1-p)*(1-p)/(2*0.12*0.88):(p-0.06)/0.88;   // kurz anlaufen und abbremsen, dazwischen gleichmaessig
     return {vor, nach, p:q, ort:kzwAnzeigeOrt(vor,nach,q), laeuft:p>0&&p<1&&d>3};
@@ -126236,6 +126243,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         const sg=Math.abs(py)>0.2?(py*aussen>0?1:-1):1, bg=Math.sin(Math.PI*st.p)*Math.min(70,len*0.28)*sg;
         ort={x:ort.x+px*bg, y:kzwKlemme(ort.y+py*bg,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
       }
+      // 82-13: Flinke schlagen unterwegs Haken (Anfang und Ende des Weges bleiben, wo die Rechnung sie hat).
+      const wendig=tdmWendigAktiv();
+      if(wendig&&st.laeuft&&s>0.7&&tdmKoerperRolle(i)!=="assassine"){
+        const dx=st.nach.x-st.vor.x, dy=st.nach.y-st.vor.y, len=Math.hypot(dx,dy)||1, a=Math.sin(2*Math.PI*st.p)*Math.min(TDM_LAUF_WENDIG.haken,len*0.12)*(s-0.7)/0.3;
+        ort={x:ort.x-dy/len*a, y:kzwKlemme(ort.y+dx/len*a,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
+      }
+      const zyklus=wendig?TDM_LAUF_WENDIG.schrittSchwer+(TDM_LAUF_WENDIG.schrittFlink-TDM_LAUF_WENDIG.schrittSchwer)*s:TDM_LAUF.schritt;
       // Taumeln (wie bisher): wanken und kurz zurueckgeworfen werden.
       const tm=TDM_TAUMEL_BIS.get(u), tmAn=!!tm&&tm.bis>t;
       const wank=tmAn?Math.sin(t*9+i)*9:0, pr=tmAn?Math.min(1,Math.max(0,(t-tm.ab)/tm.ruck)):1, ruck=tmAn&&pr<1?Math.sin(Math.PI*pr)*22:0;
@@ -126246,7 +126260,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const schritt=Math.hypot(nx-w.x,ny-w.y);
       if(schritt<40)w.weg+=schritt;   // Spruenge (Rueckkehr) zaehlen nicht
       w.x=nx; w.y=ny;
-      u.vizAniPhase=st.laeuft||tmAn?w.weg/TDM_LAUF.schritt:0;
+      u.vizAniPhase=st.laeuft||tmAn?w.weg/zyklus:0;
       const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
       u.x=nx; u.y=ny;
       if(ziel&&!ziel.down)u.tgt=ziel;
@@ -126440,12 +126454,33 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // anteil = genutzte Gelegenheiten im Schnitt; dexJe je Dexterity-Punkt, assassine Aufschlag, ruestungJe je Rüstungsstufe (schwerer = seltener).
   const TDM_RUHIG=Object.freeze({anteil:2/3, dexJe:0.004, assassine:0.3, ruestungJe:0.06, min:0.45, max:1});
   const TDM_RUHIG_ROH=new WeakMap(), TDM_RUHIG_STAND=new WeakMap();
+  // TDM-WENDIGKEIT (31.12., Chris: „viel besser wenn schnelle spieler sich agiler bewegen, schneller angreifen etc. solang es balanced insgesamt ist … bisschen weniger dmg
+  // … aber haben vllt bessere armor pen“). Stempel seasonState.tdmWendigkeit, docs/regeln/tdm-wendigkeit.md. Baut auf dem Angriffstempo auf (ohne das ohne Wirkung).
+  // Jede Figur bekommt eine Wendigkeit w von -1 (schwer, wuchtig) bis +1 (flink) aus Speed, Dexterity, Assassine und Ruestung, gemessen am Schnitt des Gefechts.
+  // w spreizt den Rhythmus (Schaden je Treffer = Kehrwert, der Schaden je Zeit bleibt), hebt fuer Flinke die Durchdringungs-Zeile der K4-Tabelle (jede Zeile teilt im
+  // Schnitt 1,00 aus) und bestimmt das gezeigte Laufen (82-10).
+  let TDM_WENDIG_EXPLIZIT=null;   // Messhebel `window.__arena.tdmWendigkeit("an"|"aus"|null)`
+  const tdmWendigAktiv=()=>tdmRuhigAktiv()&&tdmRegelAn(TDM_WENDIG_EXPLIZIT,"tdmWendigkeit");
+  const TDM_WENDIG=Object.freeze({speedJe:0.012, dexJe:0.012, assassine:0.5, ruestungJe:0.3, spreizung:0.45, min:0.38, max:1, durch1:0.3, durch2:0.7});
+  const TDM_WENDIG_W=new WeakMap();   // Kaempfer -> -1 .. 1
+  const tdmWendigVon=(k)=>TDM_WENDIG_W.get(k)??0;
+  // Zeilen, um die die Durchdringung eines Flinken steigt (0, 1 oder 2).
+  function tdmWendigDurch(k){ if(!tdmWendigAktiv())return 0; const w=tdmWendigVon(k); return w>=TDM_WENDIG.durch2?2:w>=TDM_WENDIG.durch1?1:0; }
+  function tdmWendigStart(kaempfer){
+    const q=kaempfer.map(k=>TDM_RUHIG_ROH.get(k)||{dex:50,speed:50,assassine:false,ruestung:1}), n=Math.max(1,q.length), m=(f)=>q.reduce((a,x)=>a+f(x),0)/n;
+    const dex=m(x=>x.dex), sp=m(x=>x.speed), ru=m(x=>x.ruestung), T=TDM_WENDIG;
+    const roh=q.map(x=>T.speedJe*(x.speed-sp)+T.dexJe*(x.dex-dex)+(x.assassine?T.assassine:0)-T.ruestungJe*(x.ruestung-ru));
+    const mr=roh.reduce((a,x)=>a+x,0)/n, w=roh.map(x=>Math.max(-1,Math.min(1,x-mr)));
+    const rate=w.map(x=>1+T.spreizung*x), mrate=rate.reduce((a,x)=>a+x,0)/n;
+    kaempfer.forEach((k,i)=>{ TDM_WENDIG_W.set(k,w[i]); TDM_RUHIG_STAND.set(k,{rate:Math.max(T.min,Math.min(T.max,TDM_RUHIG.anteil*rate[i]/mrate)), konto:(k.idx*0.6180339887)%1}); });
+  }
   function tdmRuhigMerken(kf,p){
     const at=gehoben(p), ru=Object.prototype.hasOwnProperty.call(KAMPFRUESTUNG,p.n)?KAMPFRUESTUNG[p.n]:1;
-    TDM_RUHIG_ROH.set(kf,{dex:at.dexterity||0, assassine:tdmKoerperRolleVon(p)==="assassine", ruestung:ru});
+    TDM_RUHIG_ROH.set(kf,{dex:at.dexterity||0, speed:at.speed||0, assassine:tdmKoerperRolleVon(p)==="assassine", ruestung:ru});
   }
   // Einmal je Gefecht: relativ zum Schnitt aller Kämpfer, damit der Takt im Mittel immer derselbe ist.
   function tdmRuhigStart(kaempfer){
+    if(tdmWendigAktiv()){ tdmWendigStart(kaempfer); return; }
     const q=kaempfer.map(k=>TDM_RUHIG_ROH.get(k)||{dex:50,assassine:false,ruestung:1}), m=(f)=>q.reduce((a,x)=>a+f(x),0)/Math.max(1,q.length);
     const dex=m(x=>x.dex), ru=m(x=>x.ruestung);
     const roh=q.map(x=>Math.max(0.3,1+TDM_RUHIG.dexJe*(x.dex-dex)+(x.assassine?TDM_RUHIG.assassine:0)-TDM_RUHIG.ruestungJe*(x.ruestung-ru)));

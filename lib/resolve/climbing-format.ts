@@ -72,6 +72,7 @@ import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fal
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
 import { tdmAngriffstempoFuer, tdmAngriffstempoUmschlag } from "@/lib/resolve/tdm-angriffstempo";
+import { tdmWendigkeitFuer, tdmWendigkeitUmschlag } from "@/lib/resolve/tdm-wendigkeit";
 import { tdmSammelnFuer, tdmSammelnUmschlag } from "@/lib/resolve/tdm-sammeln";
 import { tdmAnteileFuer, tdmAnteileUmschlag } from "@/lib/resolve/tdm-anteile";
 import { tdmRollenAufstellungFuer, tdmRollenAufstellungUmschlag } from "@/lib/resolve/tdm-rollen-aufstellung";
@@ -257,6 +258,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   tdmRollen?: "an";
   tdmFaellt?: "an";
   tdmAngriffstempo?: "an";
+  tdmWendigkeit?: "an";
   tdmSammeln?: "an";
   tdmAnteile?: "an";
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
@@ -377,6 +379,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof tdmRollenAufstellungFuer>[0] &
     Parameters<typeof tdmFaelltFuer>[0] &
     Parameters<typeof tdmAngriffstempoFuer>[0] &
+    Parameters<typeof tdmWendigkeitFuer>[0] &
     Parameters<typeof tdmSammelnFuer>[0] &
     Parameters<typeof tdmAnteileFuer>[0] &
     Parameters<typeof showcaseRegelFuer>[0] &
@@ -430,7 +433,7 @@ export function arenaFormatByDisciplineId(
   const rollen = disziplin === "tdm" || disziplin === "alle" ? tdmRollenAufstellungUmschlag(gameState, matchdayId) : {};
   const mitRollen = rollen.tdmRollen ? { ...(mitLeicht0 ?? {}), ...rollen } : mitLeicht0;
   // TDM FAELLT SCHNELLER / SAMMELN (30.12.): nur TDM (und "alle"); nur die neuen Regeln reisen mit.
-  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmAngriffstempoUmschlag(gameState, matchdayId), ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId), ...tdmAnteileUmschlag(gameState, matchdayId) } : {};
+  const fs = disziplin === "tdm" || disziplin === "alle" ? { ...tdmAngriffstempoUmschlag(gameState, matchdayId), ...tdmWendigkeitUmschlag(gameState, matchdayId), ...tdmFaelltUmschlag(gameState, matchdayId), ...tdmSammelnUmschlag(gameState, matchdayId), ...tdmAnteileUmschlag(gameState, matchdayId) } : {};
   const mitLeicht = fs.tdmFaellt || fs.tdmSammeln || fs.tdmAngriffstempo ? { ...(mitRollen ?? {}), ...fs } : mitRollen;
   // SHOWCASE DOPPELBUEHNE (18.12., S2): nur fuer Showcase (und "alle"); nur der Rueckweg "alt" reist mit, ohne Feld rechnet der Motor die Doppelbuehne.
   const sc = disziplin === "showcase" || disziplin === "alle" ? showcaseRegelUmschlag(gameState, matchdayId) : {};

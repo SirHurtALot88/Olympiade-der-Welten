@@ -424,7 +424,8 @@
     if(!eA||R==null||KL_D_WAFFE[eA[1]]==null)return {mal:1, d:null};
     const hinterhalt=eA[0]==="assassine"&&V.kzwZiel!=null&&V.kzwZiel!==A.kzwI;
     const d=hinterhalt?3:KL_D_WAFFE[eA[1]];
-    return {mal:KL_TABELLE[d][R], d, hinterhalt};
+    const zeile=Math.min(3,d+tdmWendigDurch(A));   // 82-13: Flinke durchdringen besser (Taumeln haengt weiter an der Waffe `d`)
+    return {mal:KL_TABELLE[zeile][R], d, hinterhalt, durch:zeile>d&&R>=2};
   }
   // VERLETZUNG ALS MOMENT (23.12., Regel `verletzungsMoment`, lib/verletzung/verletzungs-moment.ts): der Wurf steht vor dem Spiel fest (`p.vm.tdm`), das Gefecht haengt ihn an einen
   // echten Moment: Ausschaltung, Falle oder Treffer im NAHKAMPF (hoechstens 2 m; Fernschuesse verletzen nicht), sonst ein Unfall ohne Fremdeinwirkung. Davor volle Werte, danach
@@ -716,7 +717,7 @@
         if(KLA){ kl=klTreffer(A,Zi); dmg*=kl.mal; klZ(Zi).treffT=t; }   // K4: Ruestung gegen Durchdringung (Tabellenwert), Treffer unterbricht die Ruhe-Heilung
         Zi.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; A.st.treffer++;
         const m=schadenJe.get(Zi)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(Zi,m);
-        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg)});
+        ereignisse.push({typ:schwach?"schwachstelle":"treffer", wer:A.idx, ziel:Zi.idx, wucht:r10(dmg), ...(kl&&kl.durch?{durch:1}:{})});
         // K4 TAUMELN: nur ein Treffer mit Durchdringung 3, der nicht tot macht, mit 12 %; dann ein Takt ohne Aktion, danach vier Takte immun.
         if(kl&&kl.d===3&&Zi.stand>0&&!Zi.raus){
           const zz=klZ(Zi);
@@ -1870,6 +1871,7 @@
             const fx=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(fx[0]*1000/fx[5])+(schwer?220:80), farbe:"#ffffff"});
             if(schwer)tdmStillstand(dx/l,dy/l);
           }
+          if(e.durch&&!Z.down&&tdmWendigAktiv())schwebe({x:Z.x+26,y:Z.y-6,txt:"durchdringt",life:.7,crit:false});   // 82-13: Flinker gegen schwere Ruestung
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         tdmKoerperSchlag(e,A,Z,still);   // P8a: Schuss der Fernkaempfer
@@ -2181,6 +2183,8 @@
     tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmAnteile:(v)=>{ const vorher=TDM_ANTEILE_EXPLIZIT; TDM_ANTEILE_EXPLIZIT=(v==="an"||v==="aus"||(v&&typeof v==="object"))?v:null; return vorher; },
+    tdmWendigkeit:(v)=>{ const vorher=TDM_WENDIG_EXPLIZIT; TDM_WENDIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmWendigStand:()=>{ const g=tdmReplay&&tdmReplay.g&&tdmReplay.g.gefecht; return g?g.kaempfer.map((k,i)=>({n:k.n, side:k.side, i, x:U[i]?Math.round(U[i].x):null, y:U[i]?Math.round(U[i].y):null, down:!!(U[i]&&U[i].down), w:Math.round(tdmWendigVon(k)*100)/100, rate:Math.round(1/tdmRuhigMal(k)*100)/100})):[]; },
     tdmAngriffstempo:(v)=>{ const vorher=TDM_RUHIG_EXPLIZIT; TDM_RUHIG_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)

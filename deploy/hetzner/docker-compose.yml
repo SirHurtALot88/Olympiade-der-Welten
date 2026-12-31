@@ -1038,6 +1038,8 @@ services:
       OLY_LEISTUNG_JE_SPIEL: ${OLY_LEISTUNG_JE_SPIEL:-}
       # tdm-angriffstempo (lib/resolve/tdm-angriffstempo.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_TDM_ANGRIFFSTEMPO: ${OLY_TDM_ANGRIFFSTEMPO:-}
+      # tdm-wendigkeit (lib/resolve/tdm-wendigkeit.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_WENDIGKEIT: ${OLY_TDM_WENDIGKEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

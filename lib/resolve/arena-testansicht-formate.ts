@@ -45,6 +45,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       tdmRollenAufstellung: wechsel("neu"),   // 20.12. (T2): die Testansicht zeigt die Rollen-Staffel wie ein neues Spiel mit Stempel
       tdmFaellt: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: wie in einem neuen Spiel
       tdmAngriffstempo: wechsel("neu"),
+      tdmWendigkeit: wechsel("neu"),
       tdmSammeln: { ...wechsel("neu"), ursprung: "neu" },
       tdmAnteile: { ...wechsel("neu"), ursprung: "neu" },
       showcaseRegel: wechsel("neu"),
