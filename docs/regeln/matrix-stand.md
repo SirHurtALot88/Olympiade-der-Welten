@@ -46,3 +46,4 @@ Die Obergrenze gilt für die Matrix, nicht für die Profile einzelner Rollen. Ne
 - Die Disziplinen rechnen darunter mit `rezeptMax30` (`matrixRezept` in `arena-engine/20-03`).
 - **Messen:** Die Messkader tragen die Eignung der offiziellen Matrix. Vorher `scripts/kaderfamilie-matrix-stand.ts` laufen lassen und mit `OLY_KADER_FAMILIE` messen; die Formate eines neuen Spiels gibt `OLY_MESS_UMSCHLAG` mit (nur `--node`).
 - `scripts/generiere-arena-daten.ts --schreiben` löscht Code, der zwischen den Markern steht; nur den neuen Block übernehmen.
+- **Gewichtheben „Seil“** (Nachtrag 31.12., Opus-Review): `seilKraefte` (`arena-engine/41-05`) hat unter `max30` eigene Mischungen; gemessen rho 0,93, Pp 9,6/11,0 (Sonden mit `gewichthebenFormat:"seil"` im Umschlag).
