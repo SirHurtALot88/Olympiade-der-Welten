@@ -19,5 +19,15 @@ und zum Zahlen-Sprecher: „aber der soll RELEVANTE stats bringen die auch was b
 - Alles Gesagte stimmt mit Protokoll oder Spielstand überein; nie den Ausgang vorwegnehmen.
 - Ein Satz zu einem Ereignis beginnt höchstens rund 2 Sekunden danach, sonst fällt er weg. Niemand redet ins Wort.
 - Keine KI-Texte zur Laufzeit, kein Zufall: alle Zuschauer hören dasselbe, `spielNr` dreht die Fassungen weiter.
-- Keine Stärkewerte, nichts zum Karriereende, Teamnamen nie gebeugt, Personen ohne „er“ oder „sie“.
+- Keine Stärkewerte, nichts zum Karriereende, Teamnamen in der richtigen Zahl (Chris 31.12.: „Hell Raisers treffen“; `{T:hat/haben}`, `{die_T}`, Liste `RG_TEAMS`, neue Teams dort eintragen), Personen ohne „er“ oder „sie“.
 - Stand immer mit den Führenden zuerst und mit Namen.
+- Keine Stille (31.12.): in der Schlussphase höchstens 3 s, sonst höchstens 6 s (Test über `tests/fixtures/kommentar-tdm-30-spiele.json`).
+
+## Anschluss an die Arena (Übergabe 31.12.)
+
+1. Beim Anpfiff einmal: `drehbuch = tdmDrehbuch(saat)` mit derselben Saat wie das sichtbare Gefecht (`seedByDisciplineId.tdm`). `null` = kein Respawn-Format, dann kein Gespräch.
+2. Aus dem Spielstand dazu: `baueKommentarWeltfakten` (`fakten`) und `baueKommentarRahmen` (`vorn`, `raenge`, `abstand`, `duell`, `fehlt`, `anderswo`, `kopf`, `bilanz`; mit `aufstellung` und `disciplineId` aufrufen), außerdem `siegPunkte`, `teams`, `saat`, `spielNr`. Vorbild: `scripts/kommentar-protokoll.ts`.
+3. `spielNr` = wievieltes TDM-Spiel dieses Teams in der Saison (ab 0). Nur dann wiederholen sich die Fassungen beim Team nicht. Bei zwei menschlichen Teams zählt das Heimteam, damit alle dasselbe hören.
+4. `tgPlane(eingabe)` liefert `zeilen` `{t, sprecher, stimmung, text, dauer, figur, anlass, verfaellt}`; `t` = Zuschauer-Sekunde ab Beginn der Wiedergabe. `tgPlane` steht im Motor, ist aber noch nirgends aufgerufen.
+5. Abspielen: laufend `stimmeVorausladen(zeilen, jetztS)`, zur Zeit `t` `stimmeHolen`. Nie zwei gleichzeitig (Start frühestens 0,2 s nach Ende des vorigen); `verfaellt` und mehr als 2 s zu spät: weglassen. Abbruch: `stimmeAbbrechen`.
+6. Kamera: `figur` nennt die Figur, um die es geht (`regieFrei`, gut 1 s vorher).
