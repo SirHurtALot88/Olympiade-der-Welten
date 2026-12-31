@@ -76,6 +76,7 @@
 .spr .ew-haupt { display: grid; grid-template-columns: minmax(0, 1075fr) minmax(0, 715fr); gap: 0.55em; min-height: 0; }
 .spr .ew-rechtsspalte { display: grid; grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.55em; min-height: 0; }
 .spr .ew-zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.55em; min-height: 0; }
+.spr .ew-zwei.is-eins { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- Attribut-Tabelle ---------- */
 .spr .ew-st {
@@ -139,6 +140,11 @@
 .spr .ew-oben,
 .spr .ew-unten { position: absolute; left: 18%; right: 18%; display: flex; flex-direction: column-reverse; }
 .spr .ew-unten { bottom: 0; flex-direction: column; }
+/* Mit Abbau ist die Nulllinie die Grundlinie, nicht der untere Rand; ein kleiner Abstand trennt den Abbau sichtbar ab. */
+.spr .ew-vg.hat-abbau .ew-raum { border-bottom-color: transparent; }
+.spr .ew-vg.hat-abbau .ew-unten { box-sizing: border-box; padding-top: 0.22em; }
+.spr .ew-null { position: absolute; left: 0; right: 0; border-top: 2px solid var(--bc-leise); pointer-events: none; }
+.spr .ew-null b { position: absolute; left: 0; top: 0; transform: translateY(-50%); font-size: 0.72em; line-height: 1; padding: 0 0.15em; background: var(--ew-tafel); color: var(--bc-leise); }
 .spr .ew-raum i.is-t { background: var(--q-t); display: block; }
 .spr .ew-raum i.is-l { background: var(--q-l); display: block; }
 .spr .ew-raum i.is-g { background: var(--q-g); display: block; }

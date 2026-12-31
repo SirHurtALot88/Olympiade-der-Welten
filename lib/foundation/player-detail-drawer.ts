@@ -2594,7 +2594,10 @@ export function buildPlayerDrawerDataFromGameState(input: {
       })),
     }));
   const rawProgressionEvents = (input.gameState.playerProgressionEvents ?? []).filter((event) => event.playerId === player.id);
-  const baselineAttributes = input.gameState.playerBaselines?.find((entry) => entry.playerId === player.id)?.attributes ?? null;
+  const baseline = input.gameState.playerBaselines?.find((entry) => entry.playerId === player.id) as
+    | (NonNullable<GameState["playerBaselines"]>[number] & { attributSumme?: number })
+    | undefined;
+  const baselineAttributes = baseline?.attributes ?? null;
   const attributeHistoryRows = buildPlayerAttributeHistoryRows({
     seasonAnchors: historyRows.map((row) => ({
       seasonId: row.seasonId,
@@ -2607,6 +2610,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
   });
   const trainingHistoryRows = buildPlayerTrainingHistoryRows({
     progressionEvents: rawProgressionEvents,
+    // Im Browser fehlen die Startattribute, dort fährt nur ihre Summe mit.
+    baselineAttributes: baselineAttributes ?? (baseline?.attributSumme != null ? { summe: baseline.attributSumme } : null),
     // Potenzial-Drift je Saison sichtbar machen — derselbe Record, aus dem auch PO-Sterne und
     // Attribut-Decken kommen (eine Quelle, siehe `resolvePlayerPotentialScoreFromGameState`).
     potentialRecord: resolvePlayerPotentialRecordFromGameState({ gameState: input.gameState, playerId: player.id }),

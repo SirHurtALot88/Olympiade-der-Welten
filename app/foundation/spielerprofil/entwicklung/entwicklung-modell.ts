@@ -84,6 +84,8 @@ export type EntwicklungsModell = {
   relativ: (roh: number) => number;
   verlauf: VerlaufSaeule[];
   wasWaere: WasWaereZeile[];
+  /** Der letzte Spieltag ist gewertet: „Was wäre, wenn“ hätte nur noch gleiche Fälle und wird ausgeblendet. */
+  saisonVorbei: boolean;
   disziplinen: DisziplinZeile[];
 };
 
@@ -346,6 +348,7 @@ export function baueEntwicklungsModell(input: {
     staerkeEnde,
     relativ: skala?.relativ ?? ((roh: number) => roh),
     verlauf,
+    saisonVorbei: gameState.matchdayState?.status === "resolved" && gameState.matchdayState.matchdayId === gameState.season.matchdayIds?.at(-1),
     wasWaere: g ? baueWasWaere(gameState, g, formel, staerkeStart, gebucht) : [],
     disziplinen: eigen && spieler ? baueDisziplinen(gameState, spieler) : [],
   };
