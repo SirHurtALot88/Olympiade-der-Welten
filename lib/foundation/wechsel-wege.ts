@@ -14,7 +14,8 @@ type Eintrag = TransferHistoryEntry;
 
 const cache = new WeakMap<readonly Eintrag[], Map<string, Eintrag[]>>();
 
-const paarSchluessel = (e: Eintrag) => `${e.playerId}|${e.seasonId}|${e.matchdayId ?? ""}|${e.source ?? ""}`;
+// Ohne Quelle im Schlüssel: Verkauf (z. B. Vormerkung) und Kauf (z. B. Vermittler) desselben Wechsels tragen verschiedene Quellen.
+const paarSchluessel = (e: Eintrag) => `${e.playerId}|${e.seasonId}|${e.matchdayId ?? ""}`;
 
 function paare(historie: readonly Eintrag[]): Map<string, Eintrag[]> {
   const hit = cache.get(historie);
@@ -30,7 +31,7 @@ function paare(historie: readonly Eintrag[]): Map<string, Eintrag[]> {
   return out;
 }
 
-/** Die andere Haelfte desselben Wechsels (gleiche Quelle, gleicher Spieltag, gleiche Abloese), falls es eine gibt. */
+/** Die andere Haelfte desselben Wechsels (gleicher Spieltag, gleiche Abloese), falls es eine gibt. */
 export function gegenHaelfte(gameState: GameState, eintrag: Eintrag): Eintrag | null {
   if (eintrag.transferType === "contract_exit") return null;
   const gesucht = eintrag.transferType === "sell" ? "buy" : "sell";
