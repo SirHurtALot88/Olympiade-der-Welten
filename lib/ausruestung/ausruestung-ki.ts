@@ -19,12 +19,15 @@
  *
  * WER SPIELT: KI-Teams und Menschen, die den Bereich `ausruestung` delegiert haben (Halbautomatik = KI, `isBereichDelegiert`).
  * „Mensch ueberschreibt, KI respektiert das“: eine OFFENE Kiste eines selbst fuehrenden Menschen fasst die KI nie an.
+ *
+ * MATRIX-STAND: alle Gewichte kommen aus der Matrix des jeweiligen Spiels (`matrixStandFuer`), wie bei der Wirkung der Teile.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamStrategyProfile } from "@/lib/foundation/team-strategy-profiles";
-import { officialDisciplineWeightMatrix, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
+import { matrixStandFuer, matrixZeile, type MatrixStand } from "@/lib/player-generator/matrix-stand";
+import { officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
 import { AUFWERTEN_TEILE, DISZIPLIN_FARBE, FAMILIEN, SELTENHEITEN, TRUHEN } from "@/lib/ausruestung/ausruestung-katalog";
 import { leseTeam, schreibeTeam, teileImLager, zerlegeTeil, mitVerlauf } from "@/lib/ausruestung/ausruestung-lager";
 import { automatischAusruesten } from "@/lib/ausruestung/ausruestung-ausruesten";
@@ -36,11 +39,14 @@ export const KI_LAGER_SCHWELLE = 12;
 /** Hoechstens so viele Kisten oeffnet die KI je Runde (je Spieltag). */
 export const KI_KISTEN_JE_RUNDE = 3;
 
-/** Summe der Matrixgewichte eines Attributs ueber alle zwanzig Disziplinen (je Attribut 166 oder 167: die Matrix ist ausgeglichen). */
+/**
+ * Summe der Matrixgewichte eines Attributs ueber alle zwanzig Disziplinen (je Attribut 166 oder 167: die Matrix ist ausgeglichen).
+ * Kein Matrix-Stand aendert diese Summen (`tests/matrix-stand.test.ts`), deshalb reicht die offizielle Fassung.
+ */
 const GEWICHT_SUMME_JE_ATTRIBUT: Record<string, number> = (() => {
   const out: Record<string, number> = {};
   for (const d of officialDisciplineWeightOrder) {
-    for (const [attr, w] of Object.entries(officialDisciplineWeightMatrix[d] ?? {})) out[attr] = (out[attr] ?? 0) + (w ?? 0);
+    for (const [attr, w] of Object.entries(matrixZeile(d, "alt"))) out[attr] = (out[attr] ?? 0) + (w ?? 0);
   }
   return out;
 })();
@@ -49,7 +55,7 @@ const GEWICHT_SUMME_JE_ATTRIBUT: Record<string, number> = (() => {
  * Gesamtwert eines Teils: Summe aus Affix-Wert mal Matrixgewicht des Attributs ueber alle zwanzig Disziplinen; Abzuege aus der
  * Zweischneidigkeit zaehlen negativ, eingeschraenkte Affixe nur anteilig (Farbe: Disziplinen dieser Farbe, einzeln: eine).
  */
-export function teilGesamtwert(teil: Teil): number {
+export function teilGesamtwert(teil: Teil, stand: MatrixStand = "alt"): number {
   let summe = 0;
   for (const a of teil.affixe) {
     if (a.art !== "attribut") continue;
@@ -58,7 +64,7 @@ export function teilGesamtwert(teil: Teil): number {
       gewicht = 0;
       for (const d of officialDisciplineWeightOrder) {
         const gilt = "farbe" in a.nur ? DISZIPLIN_FARBE[d] === a.nur.farbe : d === a.nur.disziplin;
-        if (gilt) gewicht += officialDisciplineWeightMatrix[d]?.[a.attribut] ?? 0;
+        if (gilt) gewicht += matrixZeile(d, stand)[a.attribut] ?? 0;
       }
     }
     summe += (a.wert * gewicht) / 100;
@@ -68,7 +74,11 @@ export function teilGesamtwert(teil: Teil): number {
 }
 
 /** Die Materialien der Wunschliste des Teams (zwei Familien nach den zwei staerksten Farben). */
-export function wunschMaterialien(gameState: Pick<GameState, "teamIdentities">, teamId: string): MaterialId[] {
+export function wunschMaterialien(
+  gameState: Pick<GameState, "teamIdentities"> & { seasonState?: { matrixStand?: string | null } },
+  teamId: string,
+): MaterialId[] {
+  const stand = matrixStandFuer(gameState);
   const id = gameState.teamIdentities.find((t) => t.teamId === teamId);
   const farben: Array<[DisziplinFarbe, number]> = [
     ["pow", id?.pow ?? 0],
@@ -81,24 +91,28 @@ export function wunschMaterialien(gameState: Pick<GameState, "teamIdentities">, 
     let p = 0;
     for (const d of officialDisciplineWeightOrder) {
       if (!staerkste.has(DISZIPLIN_FARBE[d]!)) continue;
-      for (const a of f.bevorzugt) p += officialDisciplineWeightMatrix[d]?.[a] ?? 0;
+      for (const a of f.bevorzugt) p += matrixZeile(d, stand)[a] ?? 0;
     }
     return { material: f.material, p, id: f.id };
   }).sort((a, b) => b.p - a.p || a.id.localeCompare(b.id));
   return [...new Set(punkte.slice(0, 2).map((x) => x.material))];
 }
 
-function fundRang(f: Fund, wunsch: ReadonlySet<MaterialId>): [number, number, number] {
+function fundRang(f: Fund, wunsch: ReadonlySet<MaterialId>, stand: MatrixStand): [number, number, number] {
   if (f.art === "material") return [wunsch.has(f.material) ? 1 : 0, -1, 0];
-  return [0, SELTENHEITEN.indexOf(f.teil.seltenheit), teilGesamtwert(f.teil)];
+  return [0, SELTENHEITEN.indexOf(f.teil.seltenheit), teilGesamtwert(f.teil, stand)];
 }
 
 /** Die Wahl der KI aus drei Funden: Wunschlisten-Material, dann hoechste Stufe, dann hoechster Gesamtwert, sonst der erste. */
-export function kiWaehleIndex(funde: readonly [Fund, Fund, Fund], wunsch: ReadonlySet<MaterialId>): number {
+export function kiWaehleIndex(
+  funde: readonly [Fund, Fund, Fund],
+  wunsch: ReadonlySet<MaterialId>,
+  stand: MatrixStand = "alt",
+): number {
   let bester = 0;
-  let besterRang = fundRang(funde[0], wunsch);
+  let besterRang = fundRang(funde[0], wunsch, stand);
   for (let i = 1; i < 3; i += 1) {
-    const r = fundRang(funde[i]!, wunsch);
+    const r = fundRang(funde[i]!, wunsch, stand);
     if (r[0] > besterRang[0] || (r[0] === besterRang[0] && (r[1] > besterRang[1] || (r[1] === besterRang[1] && r[2] > besterRang[2])))) {
       bester = i;
       besterRang = r;
@@ -108,10 +122,14 @@ export function kiWaehleIndex(funde: readonly [Fund, Fund, Fund], wunsch: Readon
 }
 
 /** Das wertloseste Teil im Lager (kleinster Gesamtwert, Gleichstand: das aelteste, also zuerst abgelegte). */
-export function wertlosestesTeil(gameState: Pick<GameState, "ausruestung">, teamId: string): Teil | null {
+export function wertlosestesTeil(
+  gameState: Pick<GameState, "ausruestung"> & { seasonState?: { matrixStand?: string | null } },
+  teamId: string,
+): Teil | null {
+  const stand = matrixStandFuer(gameState);
   const teile = teileImLager(leseTeam(gameState, teamId));
   if (teile.length === 0) return null;
-  return teile.reduce((a, b) => (teilGesamtwert(b) < teilGesamtwert(a) ? b : a));
+  return teile.reduce((a, b) => (teilGesamtwert(b, stand) < teilGesamtwert(a, stand) ? b : a));
 }
 
 /** Welche Truhe die KI jetzt oeffnen wuerde (Gold vor Eisen vor Holz, Gutschein oder Ruhm), oder `null`. */
@@ -178,7 +196,7 @@ export function kiAusruestungsRunde(
   const waehle = (): GameState => {
     const kiste = leseTeam(aktuell, teamId).offeneKiste;
     if (!kiste) return aktuell;
-    const index = kiWaehleIndex(kiste.funde, wunsch);
+    const index = kiWaehleIndex(kiste.funde, wunsch, matrixStandFuer(aktuell));
     let r = waehleFund(aktuell, teamId, index, verlaufBehalten);
     // Lager voll: das wertloseste Teil zerlegen und noch einmal waehlen; gibt es keines, wird die Kiste verworfen.
     while (!r.ok && r.grund === "lager_voll") {

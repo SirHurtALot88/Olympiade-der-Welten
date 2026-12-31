@@ -769,6 +769,16 @@ function resolveProfileAttribute(
   return sortAttributesByWeight(slotWeights)[fallbackIndex] ?? "power";
 }
 
+/**
+ * Rollentexte, die unter dem Matrix-Stand max30 nicht mehr stimmen. Alle drei sind die sechste Rolle ihrer Disziplin (Ausgleichsslot):
+ * ihre Anteile ergeben sich aus den anderen fuenf und haben sich mit der Matrix verschoben.
+ */
+const ROLLENTEXTE_MAX30: Partial<Record<OfficialDisciplineWeightId, Record<string, string>>> = {
+  gewichtheben: { finalattempt: "Lebt vom grossen Moment über Stamina, Will und Charisma." },
+  "i-spy": { reveal: "Setzt den Fund über Awareness und Determination um." },
+  tennis: { tiebreak: "Braucht Spirit und Will im Druckmoment." },
+};
+
 function buildGeneratedSlotRoles(
   disciplineId: OfficialDisciplineWeightId,
   requiredPlayers: number,
@@ -794,7 +804,7 @@ function buildGeneratedSlotRoles(
       description:
         stand !== "alt" && disciplineId === "gewichtheben" && theme.roleId === "technicallift"
           ? "Belohnt saubere Ausführung über Dexterity und Power."
-          : theme.description,
+          : (stand === "max30" ? ROLLENTEXTE_MAX30[disciplineId]?.[theme.roleId] : undefined) ?? theme.description,
       majorPositiveAttribute,
       minorPositiveAttribute,
       strainAttribute,
