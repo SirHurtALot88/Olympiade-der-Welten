@@ -160,7 +160,7 @@
   // ---- Meldung aus der Disziplin ------------------------------------------------------------------
   function kommentarEreignis(key,ctx){
     try{
-      if(!kommentarAn()||bkMuted)return;
+      if(!kommentarAn()||bkMuted||tgaStumm())return;   // 70-08: das TDM-Gespraech spricht, die Einzelsaetze schweigen
       const def=KOM_EV[key]; if(!def)return;
       const jetzt=wandMs();
       // Tempo: ab doppelter Geschwindigkeit nur noch Entscheidendes (der Ton kaeme sonst nicht mehr hinterher).

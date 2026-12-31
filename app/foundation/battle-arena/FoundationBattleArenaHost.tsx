@@ -20,6 +20,7 @@ import {
   buildArenaTeam,
   listeArenaTeams,
 } from "@/lib/foundation/battle-arena/arena-kader-adapter";
+import { tdmGespraechMetaFuer } from "@/lib/foundation/battle-arena/kommentar-weltfakten";
 import { tauscheSpielerOhneFigur, waehleFigurSpenderTeams } from "@/lib/foundation/battle-arena/arena-testfiguren";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { bogenKarte, gemerkteBoegen, holeTeamBogen } from "@/lib/foundation/battle-arena/arena-boegen";
@@ -1316,6 +1317,15 @@ export default function FoundationBattleArenaHost({
           gastTeamId,
           heimName,
           gastName,
+          // TDM-GESPRAECH (31.12., arena-engine/70-08): Fakten fuer die Kommentatoren, reine Anzeige (nicht Teil der Motor-Signatur).
+          tdmGespraech: tdmGespraechMetaFuer(gameState, {
+            heimTeamId,
+            gastTeamId,
+            heim: heimKader,
+            gast: gastKader,
+            aufstellung: umschlag.aufstellung,
+            spieltag: istSpieltag,
+          }),
           heimKurz: heimTeam?.shortCode ?? null,
           gastKurz: gastTeam?.shortCode ?? null,
           // HEIMAT-KULISSE (arena-engine/61-36): reine Anzeige. Rueckweg OLY_HEIMAT_ARENA=aus (wirkt ab dem naechsten Image-Bau).

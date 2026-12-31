@@ -347,7 +347,7 @@
     regieStand:()=>tdmRegieStand(),
     regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
-    tdmKommentarBlick:(saetze)=>tdmKommentarBlick(saetze), tdmKommentarBlickLeeren, tdmBlickWahl, tdmEinlaufStand:()=>tdmEinlaufStand(),
+    tdmKommentarBlick:(saetze)=>tdmKommentarBlick(saetze), tdmKommentarBlickLeeren, tdmBlickWahl, tdmEinlaufStand:()=>tdmEinlaufStand(), tdmGespraechStand:()=>tdmGespraechStand(),
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
   // </hash-aus>

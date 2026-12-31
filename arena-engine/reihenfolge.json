@@ -1604,6 +1604,13 @@
       "inhalt": "TDM-Gespraechsblatt: Satzbank, Drehbuch aus dem Takt-Protokoll, Planung (nur Anzeige)"
     },
     {
+      "datei": "70-08-gespraech-tdm-anschluss.js",
+      "anker": "  // <hash-aus> TDM-GESPRAECH AM KAMPF",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Gespraech am Kampf (31.12., hash-aus): plant mit 70-07, holt die Stimmen (70-05), spielt, lenkt die Kamera (82-14); Rueckfall auf 70-02"
+    },
+    {
       "datei": "71-01-ui-hud-system.js",
       "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-syst",
       "davor": 1,

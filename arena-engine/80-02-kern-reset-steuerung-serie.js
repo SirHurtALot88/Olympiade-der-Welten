@@ -28,7 +28,7 @@
     // ein frisches Finale (Riegel + Opt-out je Spiel) und keinen haengenden Nachlauf/Wischer.
     // `speed` (der Wunschwert) bleibt wie bisher ueber reset() hinweg stehen.
     anpfiffLauf=null; anpfiffErfolgt=false; anpfiffOverlayAus(); stingerAus();
-    tdmEinlaufLauf=null; tdmEinlaufDurch=false; tdmKommentarBlickLeeren();
+    tdmEinlaufLauf=null; tdmEinlaufDurch=false; tdmKommentarBlickLeeren(); tgaStopp();
     finaleAktiv=false; finaleAbgewaehlt=false;
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum

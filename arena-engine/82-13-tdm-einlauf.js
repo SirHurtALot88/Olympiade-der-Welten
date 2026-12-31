@@ -170,6 +170,7 @@
     tdmEinlaufStellen(tdmEinlaufLauf,0);
     const b=document.getElementById("play"); if(b)b.textContent="Überspringen";
     feed(null,"Die Teams laufen ein.");
+    tgaStarten((TDM_EINLAUF.dauerMs+TDM_EINLAUF.kampfMs)/1000);   // 70-08: das Gespraech beginnt mit dem Einlauf
     return true;
   }
   // Ende oder Abbruch: jede Figur exakt auf ihren Aufstellungsplatz zurueck.

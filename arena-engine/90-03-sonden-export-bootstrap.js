@@ -27,6 +27,7 @@
   }
   let schnelldurchVersprechen=null;
   function schnellDurch(){
+    tgaStopp();   // 70-08: die Schnellsimulation spricht nicht
     if(disc==="mini-dm"){
       const startBtn=document.getElementById("mdffaStart");
       if(startBtn)startBtn.disabled=true;

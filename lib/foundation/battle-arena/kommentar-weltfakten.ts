@@ -328,6 +328,59 @@ export function kommentarMetaFuer(
   }
 }
 
+// ---------------- TDM-Gespraech (31.12.): Anzeige-Meta fuer die Arena ----------------
+/** Die fertige Eingabe der Gespraechsregie (arena-engine/70-07 tgPlane) ohne Drehbuch und Saat; die kommen aus dem gezeigten Gefecht. */
+export type TdmGespraechMeta = KommentarRahmen & {
+  teams: [string, string];
+  fakten: Weltfakt[];
+  siegPunkte: number | null;
+  /** Das wievielte Deathmatch des Heimteams: dreht die Fassungen ueber die Spiele weiter. */
+  spielNr: number;
+};
+
+const GESPRAECH_GEMERKT = new WeakMap<GameState, Map<string, TdmGespraechMeta | null>>();
+
+/** `spieltag`: in der Spieltags-Ansicht nur, wenn der Spieltag das Deathmatch hat. Ein Fehler stoert die Arena nie (dann `null`). */
+export function tdmGespraechMetaFuer(
+  gameState: GameState,
+  eingabe: Parameters<typeof kommentarMetaFuer>[1],
+): TdmGespraechMeta | null {
+  try {
+    const matchdayId = gameState.matchdayState?.matchdayId;
+    if (!matchdayId) return null;
+    const hat = (tag: { discipline1?: { disciplineId?: string } | null; discipline2?: { disciplineId?: string } | null }) =>
+      tag.discipline1?.disciplineId === "tdm" || tag.discipline2?.disciplineId === "tdm";
+    const plan = gameState.seasonState.disciplineSchedule ?? [];
+    const heute = plan.find((s) => s.matchdayId === matchdayId);
+    if (eingabe.spieltag && !(heute && hat(heute))) return null;
+    const ids = (kader: ArenaKaderKurz) => {
+      const gesetzt = kader.filter((s) => eingabe.aufstellung?.[s.n]?.d === "tdm");
+      return (gesetzt.length ? gesetzt : kader).map((s) => s.id);
+    };
+    const teams = [eingabe.heimTeamId, eingabe.gastTeamId] as const;
+    const spieler = [ids(eingabe.heim), ids(eingabe.gast)] as const;
+    const schluessel = JSON.stringify([matchdayId, teams, spieler]);
+    const jeStand = GESPRAECH_GEMERKT.get(gameState) ?? new Map<string, TdmGespraechMeta | null>();
+    GESPRAECH_GEMERKT.set(gameState, jeStand);
+    if (!jeStand.has(schluessel)) {
+      const index = gameState.season.matchdayIds.indexOf(matchdayId);
+      const frueher = plan.filter((s) => hat(s) && gameState.season.matchdayIds.indexOf(s.matchdayId) < index).length;
+      const name = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
+      jeStand.set(schluessel, {
+        ...baueKommentarRahmen(gameState, { matchdayId, teams, spieler, aufstellung: eingabe.aufstellung ?? undefined, disciplineId: "tdm" }),
+        teams: [name(teams[0]), name(teams[1])],
+        fakten: baueKommentarWeltfakten(gameState, { matchdayId, disciplineId: "tdm", teams, spieler }),
+        siegPunkte: moeglichePunkteJeEinsatz(gameState, matchdayId, "tdm"),
+        spielNr: (gameState.season.year % 100) * 8 + frueher,
+      });
+    }
+    return jeStand.get(schluessel) ?? null;
+  } catch (fehler) {
+    console.warn("TDM-Gespraech: Fakten nicht gebaut", fehler);
+    return null;
+  }
+}
+
 // ---------------- Rahmen fuer das Gespraech (31.12.): Tabelle vor dem Spieltag, letztes Duell, wer fehlt, Team-Bilanz ----------------
 export type KommentarRahmen = {
   vorn: string | null;

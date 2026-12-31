@@ -1994,6 +1994,7 @@
       return;
     }
     t+=dt;
+    tgaStarten(0);   // TDM-Gespraech (70-08); laeuft es schon seit dem Einlauf, passiert nichts
     kommentarTdmBeobachten();   // Kommentar (70-02): Beginn des Gefechts ansagen, nur Ton
     const R=tdmReplay, g=R.g, D=tdmTaktSek(R), takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
     const tl=t-R.tStart;

@@ -709,7 +709,8 @@
   }
   function tgPlane(e){
     const D=e.drehbuch, T=e.teams, saat=e.saat>>>0;
-    const R=rgNeu({bank:TG_BANK,saat,spielNr:e.spielNr,start:0.4});
+    const vorlauf=Math.max(0,e.vorlauf||0), anfang=0.4-vorlauf;   // 70-08: beginnt das Gespraech schon mit dem Einlauf, liegt der Anfang vor dem Anpfiff
+    const R=rgNeu({bank:TG_BANK,saat,spielNr:e.spielNr,start:anfang});
     const fakten=(e.fakten||[]).slice();
     const sp=e.siegPunkte?(e.siegPunkte===1?"ein Punkt":rgZahl(e.siegPunkte)+" Punkte"):null;
     const rr=e.raenge||null;
@@ -746,9 +747,9 @@
       // Der Einstieg laesst sich von einer fruehen Ausschaltung unterbrechen (hoechstens einmal)
       const k=D.ereignisse.find(x=>x.art==="aus"&&x.a&&x.t<=R.frei);
       if(k&&!gerufen){ gerufen=1; R.lege("zwischenruf",{a:k.a,b:k.b},{ab:R.frei,ende:null,anlass:"bild",figur:k.a,verfaellt:true}); }
-      return R.lege(key,Object.assign({},basis,w),Object.assign({ab:0.4,ende:null,anlass:"einstieg",verfaellt:false},extra));
+      return R.lege(key,Object.assign({},basis,w),Object.assign({ab:anfang,ende:null,anlass:"einstieg",verfaellt:false},extra));
     };
-    const platz=()=>R.frei<TG_INTRO-6;
+    const platz=()=>R.frei<TG_INTRO-6-vorlauf;
     ein("hallo",{},{});
     if(rr){ const hoch=rr[0]<=5&&rr[1]<=5, keller=rr[0]>=14&&rr[1]>=14, gefaelle=Math.abs(rr[0]-rr[1])>=7;
       ein(sp?(hoch?"lage_oben":keller?"lage_keller":gefaelle?"lage_gefaelle":"lage_mitte"):"lage_fremd",{},{anlass:"welt",quelle:"Tabelle: "+e.vorn}); }
@@ -965,13 +966,15 @@
   }
   // TG-REIN-ENDE
   // Drehbuch aus dem gebuchten Rechenweg (Headless, Protokoll-Skript und Anzeige lesen dasselbe).
-  function tdmDrehbuch(saat){
-    const {mine,gegner,n}=tdmDuellRoster();
-    if(!mine.length||!gegner.length)return null;
-    const g=tdmGefecht([mine,gegner],saat,n);
-    if(g.format!=="respawn")return null;
+  function tdmDrehbuchAus(g){
+    if(!g||g.format!=="respawn")return null;
     const rg=g.gefecht.regel, R={g,mitOrt:!!g.gefecht.start};
     const zeit=(e,takt)=>(TDM_REPLAY_ANMARSCH+(takt-1+tdmRespZeitpunkt(e,R))*rg.taktSek)*rg.dehnung;
     // Spieluhr im HUD: Rest = spielSek - (t - null0), t = Zuschauer-Sekunde
     return Object.assign(tgDrehbuch(g,zeit),{sekunden:rg.spielSek,uhr:{null0:TDM_REPLAY_ANMARSCH*rg.dehnung,spielSek:rg.spielSek}});
+  }
+  function tdmDrehbuch(saat){
+    const {mine,gegner,n}=tdmDuellRoster();
+    if(!mine.length||!gegner.length)return null;
+    return tdmDrehbuchAus(tdmGefecht([mine,gegner],saat,n));
   }
