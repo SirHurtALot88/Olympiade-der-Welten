@@ -4,7 +4,8 @@ Der Server spricht einen fertigen Satz mit Fish Audio (`s3-pro`) und liefert den
 entscheidet die Gesprächsregie; dieser Baustein weiß davon nichts.
 
 ## Schnittstelle für Regie und Einlauf (in der Arena-Engine, `arena-engine/70-05-kommentar-stimme.js`)
-- Satz: `{sprecher:"gorrak"|"vex"|"kobold", stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig", text, abS}`
+- Satz: `{sprecher:"gorrak"|"vex"|"kobold", stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig", text, tSpiel}`
+  (`stimmung` auch `""`, `excited`, `angry`, `deadpan`, `calm`; `abS` statt `tSpiel` geht auch)
 - `stimmeVorausladen(saetze, jetztS)`: fordert nur an, was in den nächsten 30 s dran ist. Regelmäßig rufen.
 - `await stimmeHolen(satz)`: `{url, dauerMs}` oder `null`. Bei `null` still weiter oder alte Aufnahme.
 - `stimmeAbbrechen()`: offene Anforderungen beenden (Abbruch, Stumm und Kommentar aus rufen es schon).

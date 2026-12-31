@@ -1,6 +1,7 @@
   // ==================== LIVE-STIMMEN: Schnittstelle zum Stimmen-Dienst (31.12., nur Ton) ====================
   // Fuer Gespraechsregie und Einlauf. Ein Satz ist {sprecher:"gorrak"|"vex"|"kobold",
-  // stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig", text:"fertiger Satz", abS:Spielsekunde}.
+  // stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig" (auch ""|"excited"|"angry"|"deadpan"|"calm"),
+  // text:"fertiger Satz", tSpiel:Spielsekunde (auch abS)}; weitere Felder (id, figur ...) bleiben bei der Regie.
   //   stimmeVorausladen(saetze, jetztS)  fordert nur an, was in den naechsten 30 s dran ist
   //   await stimmeHolen(satz)            {url, dauerMs} oder null (dann still oder alte Aufnahme)
   //   stimmeAbbrechen()                  offene Anforderungen sofort beenden
@@ -8,6 +9,8 @@
   // Server: app/api/kommentar/stimme, Doku docs/design/kommentar-stimmen-dienst.md. Kein rr(), keine Wertung.
   // <stimme> (Test tests/kommentar-stimme-client.test.ts wertet genau diesen Block aus)
   const STIMME_URL="/api/kommentar/stimme", STIMME_VORAUS_S=30, STIMME_MERKEN=60, STIMME_RUHE_MS=300000;
+  const STIMME_STIMMUNG={"":"neutral",excited:"begeistert",angry:"wuetend",deadpan:"trocken",calm:"ruhig"};
+  const stimmeStimmung=(s)=>STIMME_STIMMUNG[s.stimmung||""]||s.stimmung;
   const stimmeMerker=new Map();    // Satz-Schluessel -> {versprechen, abbruch, url}
   let stimmeStillBis=0;
   function stimmeErlaubt(){
@@ -17,7 +20,7 @@
       return typeof fetch==="function"&&Date.now()>=stimmeStillBis;
     }catch(e){ return false; }
   }
-  const stimmeSchluessel=(s)=>s.sprecher+"|"+(s.stimmung||"neutral")+"|"+s.text;
+  const stimmeSchluessel=(s)=>s.sprecher+"|"+stimmeStimmung(s)+"|"+s.text;
   function stimmeVergessen(k){
     const e=stimmeMerker.get(k); if(!e)return;
     e.abbruch.abort(); if(e.url)URL.revokeObjectURL(e.url);
@@ -29,7 +32,7 @@
     const e={abbruch:new AbortController(),url:null,versprechen:null};
     stimmeMerker.set(k,e);
     e.versprechen=fetch(STIMME_URL,{method:"POST",headers:{"Content-Type":"application/json"},signal:e.abbruch.signal,
-      body:JSON.stringify({sprecher:satz.sprecher,stimmung:satz.stimmung||"neutral",text:satz.text})}).then(async r=>{
+      body:JSON.stringify({sprecher:satz.sprecher,stimmung:stimmeStimmung(satz),text:satz.text})}).then(async r=>{
         if(r.status!==200){
           const grund=r.headers.get("X-Stimme-Grund");
           // Dienst aus, Grenze erreicht oder nicht angemeldet: eine Weile gar nicht mehr fragen.
@@ -48,7 +51,7 @@
   function stimmeVorausladen(saetze,jetztS){
     if(!stimmeErlaubt())return 0;
     let n=0;
-    for(const s of saetze||[]){ const bis=(s.abS||0)-jetztS; if(bis>=0&&bis<=STIMME_VORAUS_S){ stimmeHolen(s); n++; } }
+    for(const s of saetze||[]){ const bis=(s.tSpiel??s.abS??0)-jetztS; if(bis>=0&&bis<=STIMME_VORAUS_S){ stimmeHolen(s); n++; } }
     return n;
   }
   function stimmeAbbrechen(){
