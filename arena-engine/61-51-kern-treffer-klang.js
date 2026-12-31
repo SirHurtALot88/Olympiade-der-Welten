@@ -8,7 +8,11 @@
   const TK_SATZ={haut:3,leder:3,kette:3,platte:3,wucht:2,pfeil_ein:3,bogen:3,schuss:3,kanone:3,zauber:3,zauber_ein:2,
     heil:2,schwung:3,peitsche:2,parade:3,saege:1,zisch:1,knirsch:1,sniper:2,mg:3,kriegshammer:3,armbrust:3,
     schwert_hieb:3,dolch_stich:2,axt_hieb:3,sense_hieb:3,speer_stich:2,klauen_riss:3,keule_schlag:3,schild_stoss:3,
-    faust_schlag:3,instrument_schlag:3,stab_schlag:3};
+    faust_schlag:3,instrument_schlag:3,stab_schlag:3,
+    zauber_feuer:2,zauber_ein_feuer:2,zauber_eis:2,zauber_ein_eis:2,zauber_blitz:2,zauber_ein_blitz:2,zauber_gift:2,zauber_ein_gift:2,zauber_licht:2,zauber_ein_licht:2,zauber_schatten:2,zauber_ein_schatten:2};
+  // Chris 31.12.: jedes Element klingt anders. "arkan" (und alles Unbekannte) bleibt beim allgemeinen Zauber. Natur = gift.
+  const TK_ELEMENTE=["feuer","eis","blitz","gift","licht","schatten"];
+  const tkElementSatz=(satz,el)=>(satz==="zauber"||satz==="zauber_ein")&&TK_ELEMENTE.includes(el)?satz+"_"+el:satz;
   // Ruestungsstufe 0 keine (Stoff, Haut), 1 leicht (Leder, Fell), 2 mittel (Kette, Schuppen, Chitin), 3 schwer (Platte, Stein, Metall).
   const TK_RUESTUNG=["haut","leder","kette","platte"];
   // Je Waffe: Klang beim Angriff, Zusatz beim Einschlag (liegt ueber dem Ruestungsklang) und dessen Lautstaerke.
@@ -38,11 +42,11 @@
     if(fern===false&&TK_WAFFE[w].fern)return w==="stab"?TK_STAB_NAH:w==="zauber"?TK_WAFFE.keule:TK_WAFFE.faeuste;
     return TK_WAFFE[w];
   }
-  function tkAngriffTeile(waffe,fern){ return [{satz:tkArt(waffe,fern).angriff,laut:0.8}]; }
-  function tkEinschlagTeile(waffe,stufe,fern){
+  function tkAngriffTeile(waffe,fern,el){ return [{satz:tkElementSatz(tkArt(waffe,fern).angriff,el),laut:0.8}]; }
+  function tkEinschlagTeile(waffe,stufe,fern,el){
     const a=tkArt(waffe,fern), s=TK_RUESTUNG[stufe]||TK_RUESTUNG[0];
     const l=[{satz:s,laut:1}];
-    if(a.zusatz)l.push({satz:a.zusatz,laut:a.z*0.8});
+    if(a.zusatz)l.push({satz:tkElementSatz(a.zusatz,el),laut:a.z*0.8});
     return l;
   }
   // Folterbank (Breaking): je Geraet ein eigener Klang ueber dem Koerper des Opfers.
@@ -99,9 +103,9 @@
   }
   const tkNach=(ms,f)=>{ if(ms>0&&typeof window!=="undefined"&&window.setTimeout)window.setTimeout(f,ms); else f(); };
   // Aufrufe aus den Disziplinen. `fern` sagt, ob im Bild ein Geschoss fliegt (undefined = nach der Waffe).
-  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern),"angriff:"+tkWaffe(name)); }
+  function klangAngriff(name,fern){ tkVorladen(); tkSpiel(tkAngriffTeile(tkWaffe(name),fern,tkEigen(KAMPFELEMENT,name)),"angriff:"+tkWaffe(name)); }
   function klangEinschlag(angreifer,ziel,fern,ms){
-    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
+    tkNach(ms,()=>tkSpiel(tkEinschlagTeile(tkWaffe(angreifer),tkStufe(ziel),fern,tkEigen(KAMPFELEMENT,angreifer)),"einschlag:"+tkWaffe(angreifer)+">"+TK_RUESTUNG[tkStufe(ziel)]));
   }
   function klangParade(ms){ tkNach(ms,()=>tkSpiel([{satz:"parade",laut:0.8}],"parade")); }
   function klangHeil(){ tkSpiel([{satz:"heil",laut:0.5}],"heil"); }

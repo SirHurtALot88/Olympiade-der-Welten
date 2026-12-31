@@ -44,6 +44,15 @@ describe("Treffer-Klang", () => {
     expect(saetze(rein.tkAngriffTeile("stab", false))).toEqual(["schwung"]);
   });
 
+  it("jedes Element zaubert anders, arkan bleibt der allgemeine Zauber, Klingen bleiben Klingen", () => {
+    for (const el of kampfrollen.elemente) {
+      const s = [...saetze(rein.tkAngriffTeile("zauber", true, el)), ...saetze(rein.tkEinschlagTeile("zauber", 0, true, el))];
+      expect(s).toContain(el === "arkan" ? "zauber" : `zauber_${el}`);
+      for (const x of s) expect(rein.TK_SATZ[x], x).toBeGreaterThan(0);
+    }
+    expect(saetze(rein.tkAngriffTeile("schwert", false, "feuer"))).toEqual(["schwung"]);
+  });
+
   it("jedes Foltergeraet hat einen Klang", () => {
     const bank = readFileSync(path.join(process.cwd(), "arena-engine", "40-01-breaking-folterbank.js"), "utf8");
     const namen = [...bank.matchAll(/\{name:"([^"]+)", familie:/g)].map((m) => m[1]);
