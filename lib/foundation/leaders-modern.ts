@@ -43,6 +43,8 @@ export type LeadersDisziplin = { id: string; name: string; achse: LeadersAchse; 
 export type LeadersBuchung = {
   spieltag: number;
   playerId: string;
+  /** Klub, für den gebucht wurde (fehlt nur in von Hand gebauten Modellen, dann zählt der heutige). */
+  teamId?: string;
   disziplinId: string;
   pp: number;
   platz: number;
@@ -209,7 +211,7 @@ export function baueLeadersModell(input: {
   for (const e of ledger.pointEntries) {
     if (!Number.isFinite(e.points)) continue;
     const spieltag = e.matchdayId ? (spieltagVon.get(e.matchdayId) ?? 0) : 0;
-    buchungen.push({ spieltag, playerId: e.playerId, disziplinId: e.disciplineId, pp: e.points, platz: e.rankInDiscipline, mvp: Boolean(e.isMvpCandidate) });
+    buchungen.push({ spieltag, playerId: e.playerId, teamId: e.teamId, disziplinId: e.disciplineId, pp: e.points, platz: e.rankInDiscipline, mvp: Boolean(e.isMvpCandidate) });
   }
 
   const gespielteSpieltage = [...new Set([...einsaetze.map((e) => e.spieltag), ...buchungen.map((b) => b.spieltag)])].filter((s) => s > 0).sort((a, b) => a - b);
@@ -382,7 +384,8 @@ export function medaillenSummen(m: LeadersModell, disziplinId: string): { summe:
   const pp = new Map<string, number>();
   for (const b of m.buchungen) {
     if (b.disziplinId !== disziplinId) continue;
-    const t = teamVon.get(b.playerId);
+    // PP gehören dem Klub, für den sie geholt wurden, nicht dem heutigen (Wechsel oder Abgang in der Saison).
+    const t = b.teamId ?? teamVon.get(b.playerId);
     if (t) pp.set(t, (pp.get(t) ?? 0) + b.pp);
   }
   let max = 0;
