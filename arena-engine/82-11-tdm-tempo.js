@@ -10,4 +10,6 @@
     const spanne=TDM_TEMPO_HEBEL!=null?TDM_TEMPO_HEBEL:TDM_TEMPO.spanne;
     TDM_TEMPO_WERT.set(kf,1+spanne*Math.max(-1,Math.min(1,(wert-TDM_TEMPO.mitte)/TDM_TEMPO.halb)));
   }
-  function tdmTempoFaktor(kf){ return TDM_TEMPO_WERT.get(kf)??1; }
+  // PROBE (31.12., nicht fuer main): seltener und haerter. F=1 ist der Stand wie bisher.
+  let TDM_PROBE_F=1;
+  function tdmTempoFaktor(kf){ return (TDM_TEMPO_WERT.get(kf)??1)*TDM_PROBE_F; }

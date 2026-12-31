@@ -507,6 +507,7 @@
       eigene.forEach((k,i)=>{ k.tor={x:s%2===0?F.x0+TDM_RESP.torAbstand:F.x1-TDM_RESP.torAbstand, y:r10(kzwKlemme(F.mitteY+(i-(n-1)/2)*TDM_RESP.torSpreizung,F.y0,F.y1))}; });
     }
     for(const k of kaempfer){ k.geboren=1; k.rueckTakt=null; k.schutz=false; k.leben=1; k.st.tode=0; }
+    if(TDM_PROBE_F!==1)for(const k of kaempfer)k.wucht*=TDM_PROBE_F;   // PROBE: jeder Schlag (und jede Heilung) zaehlt F-fach
     const SAM=tdmSammelnAktiv();   // 82-12
     const schnapp=()=>({k:kaempfer.map(k=>({stand:r10(k.stand), raus:k.raus, x:Math.round(k.x), y:Math.round(k.y), ziel:k.kzwZiel, wert:r10(k.wert), schutz:k.schutz?1:0, ...(k.sam?{sm:1}:{})})),
       punkte:punkte.slice(), rausTakt:rausTakt.slice(), ...(SCH?{s:tdmSchSnap(SCH)}:{})});
@@ -766,7 +767,7 @@
       }
       if(VM&&rausTakt.some(x=>x!=null))tdmVerletzungPruefen(kaempfer,t,Q,ereignisse,true);
       // PRAESENZ nur auf dem Feld (wer in diesem Takt fiel, bekommt sie nicht, wie im alten Format).
-      for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt;
+      for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*TDM_PROBE_F;
       // Der Schutz endet 1,5 s nach der Rueckkehr, also noch in diesem Takt.
       if(SAM&&ereignisse.some(e=>e.typ==="treffer"||e.typ==="schwachstelle"))letzterTreffer=t;
       const schutzEnde=kaempfer.filter(k=>k.schutz);
@@ -779,7 +780,7 @@
     const verlaengert=gespielt>Q.takte, ausgeloescht=rausTakt.some(x=>x!=null);
     const ende=ausgeloescht?"ausgeloescht":(verlaengert?"verlaengerung":"zeit");
     // Wer nach einer Loeschung allein auf dem Feld steht, steht die restlichen Takte (Praesenz wie im alten Format), sonst kostete ein schneller Sieg Punkte.
-    if(ausgeloescht&&gespielt<Q.takte)for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*(Q.takte-gespielt);
+    if(ausgeloescht&&gespielt<Q.takte)for(const k of kaempfer)if(!k.raus)k.wert+=P.wertung.takt*TDM_PROBE_F*(Q.takte-gespielt);
     // Wie das Spiel entschieden wurde: "zeit" (mehr Ausschaltungen nach 4:00), "ausschaltung" (die naechste in der Verlaengerung), "impact" (nach 30 s Gleichstand der hoehere Team-Impact).
     const entscheidung=fuehrende().length>1?"impact":(verlaengert?"ausschaltung":"zeit");
     const ergebnis={kaempfer, punkte, rausTakt, gespielt, ende, entscheidung, start, takte,
@@ -1858,7 +1859,13 @@
         // </hash-aus>
         if(!still){
           A.lunge=0.16;
-          schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:.9,crit:e.typ==="schwachstelle"});
+          schwebe({x:Z.x,y:Z.y-26,txt:"−"+Math.round(d),life:TDM_PROBE_F>1?1.3:.9,crit:TDM_PROBE_F>1||e.typ==="schwachstelle"});
+          if(TDM_PROBE_F>1&&!Z.down){   // PROBE: Rueckstoss vom Schlag weg, Aufprall-Blitz, kurzer Ruck im Bild
+            const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1;
+            TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+0.3, ruck:0.3, dx:dx/l*1.4, dy:dy/l*1.4});
+            const fx=TDM_VFX.fx_aufprall; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:"fx_aufprall", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(fx[0]*1000/fx[5])+80, farbe:"#ffffff"});
+            if(typeof cv!=="undefined"&&cv&&cv.animate)cv.animate([{transform:"translate(0,0)"},{transform:"translate("+(dx/l*7)+"px,"+(dy/l*5)+"px)"},{transform:"translate("+(-dx/l*4)+"px,"+(-dy/l*3)+"px)"},{transform:"translate(0,0)"}],{duration:180});
+          }
           blutTreffer(A,Z,hpVorher,e.typ==="schwachstelle"); // BLUT-EFFEKTE (07.12.): reine Anzeige, s. 70-01
         }
         tdmKoerperSchlag(e,A,Z,still);   // P8a: Schuss der Fernkaempfer
@@ -2167,6 +2174,7 @@
     },
     // FORMAT "RESPAWN" (P7, 13.12.): Messhebel `tdmFormat("respawn"|"serie"|null)` (gibt den Stand davor zurueck; null = der Kader-Umschlag gilt), die Zeiten des Formats in Takten
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
+    tdmProbe:(f)=>{ TDM_PROBE_F=f||1; TDM_RESP=Object.assign(JSON.parse(JSON.stringify(TDM_RESPAWN_GRUND)),{taktWand:TDM_RESPAWN_GRUND.taktWand*TDM_PROBE_F}); return TDM_PROBE_F; },
     tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmAnteile:(v)=>{ const vorher=TDM_ANTEILE_EXPLIZIT; TDM_ANTEILE_EXPLIZIT=(v==="an"||v==="aus"||(v&&typeof v==="object"))?v:null; return vorher; },
