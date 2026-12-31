@@ -606,6 +606,7 @@
   // TDM T3 (21.12., Namensschilder ohne Ueberlappung): Stand der letzten Schilder-Zeichnung (nur Lesesonde `tdmSchilderStand`) und Hebel `tdmSchilder("alt")` (= die Entzerrung davor). Reine Zeichnung.
   let TDM_SCHILDER_STAND=null, TDM_SCHILDER_ALT=false;
   function draw(){
+    if(typeof probeStoppBis==="number"){ const n=performance.now(); if(n>probeStoppVon&&n<probeStoppBis)return; }   // PROBE: Aufprall-Stillstand
     ctx.clearRect(0,0,W,H);
     kernAktuell=null; // KERN-BUEHNE (61-00): nur die Kampf-Zeichnung unten setzt die Raute, jede andere Disziplin bleibt ohne
     blutSchalterPflegen(); // BLUT-EFFEKTE: Schalter Blutmenge nur in TDM/Battlefield/Mini-DM sichtbar (nur bei Disziplinwechsel)
@@ -1104,7 +1105,7 @@
       // unterscheidet. Zusaetzlich mit dunklem Rand, weil er ueber einer Figur steht und
       // nicht ueber leerem Boden.
       ctx.font=f.ansage?"800 22px 'RaniraSeason',Georgia,'Times New Roman',serif"
-        :(f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
+        :(f.gross?"800 "+f.gross+"px":f.skill?"700 16px":f.crit?"700 19px":f.status?"600 12px":"600 14px")+" 'RaniraSeason',Georgia,'Times New Roman',serif";
       const halbBreite=ctx.measureText(f.txt).width/2+FLOAT_SICHERHEIT;
       // Gegen die BEREITS VERSETZTEN Positionen pruefen, nicht gegen die rohen Spawn-
       // Punkte: ein einzelner fester Schritt nach dem rohen Abstand haette einen Schweber
@@ -1147,6 +1148,7 @@
         ctx.fillStyle=FOKUS_FARBE;ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
         continue;
       }
+      if(f.gross){ ctx.lineWidth=5;ctx.strokeStyle="rgba(8,10,14,.9)";ctx.lineJoin="round"; ctx.strokeText(f.txt,fx,fy); }
       if(f.status){   // P8d: Statustexte klein und mit dunklem Rand, damit sie neben Schadenszahlen lesbar bleiben
         ctx.lineWidth=3;ctx.strokeStyle="rgba(8,10,14,.85)";ctx.lineJoin="round";
         ctx.strokeText(f.txt,fx,fy);

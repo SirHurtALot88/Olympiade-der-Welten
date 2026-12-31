@@ -22,11 +22,11 @@ const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s
 const mit = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 const rang = (a) => { const o = a.map((v, i) => [v, i]).sort((x, y) => x[0] - y[0]); const r = []; for (let i = 0; i < o.length; ) { let j = i; while (j < o.length && o[j][0] === o[i][0]) j++; for (let k = i; k < j; k++) r[o[k][1]] = (i + j - 1) / 2; i = j; } return r; };
 const corr = (a, b) => { const ma = mit(a), mb = mit(b); let s = 0, x = 0, y = 0; a.forEach((v, i) => { s += (v - ma) * (b[i] - mb); x += (v - ma) ** 2; y += (b[i] - mb) ** 2; }); return s / Math.sqrt(x * y); };
-for (const F of (process.env.F || "1,1.5").split(",").map(Number)) {
-  const ev = await seite.evaluate(({ kader, paare, N, K, F }) => { const a = window.__arena; a.tdmFaellt("an"); a.tdmSammeln("an"); a.tdmProbe(F);
+for (const [F, G] of (process.env.F || "1:1,1.3:1.3,1.5:1.5").split(",").map((x) => x.split(":").map(Number))) {
+  const ev = await seite.evaluate(({ kader, paare, N, K, F, G }) => { const a = window.__arena; a.tdmFaellt("an"); a.tdmSammeln("an"); a.tdmProbe(F, G);
     const st = window.setTimeout; window.setTimeout = () => 0;
-    try { return a.tdmGefechtSonde(kader.map((t) => t.slice(0, K)), { gruppen: paare, n: N, jeSeite: K, protokoll: true }).events; } finally { window.setTimeout = st; } }, { kader, paare, N, K, F });
-  const W = 2.5 * F;
+    try { return a.tdmGefechtSonde(kader.map((t) => t.slice(0, K)), { gruppen: paare, n: N, jeSeite: K, protokoll: true }).events; } finally { window.setTimeout = st; } }, { kader, paare, N, K, F, G });
+  const W = 2.5; const anteile = [];
   const rho = [], kos = [], erst = [], lebt = [], sieger = [], fenster = []; let schlaege = 0, aktSek = 0, treffer = 0, sek = 0, stehSek = 0, dmg = 0, hn = 0;
   for (const e of ev) {
     rho.push(corr(rang(e.teilnehmer.map((t) => t.eig)), rang(e.teilnehmer.map((t) => t.wert))));
@@ -36,7 +36,7 @@ for (const F of (process.env.F || "1,1.5").split(",").map(Number)) {
       stehSek += tk.k.filter((k) => !k.raus).length * W; sek += W;
       for (const x of tk.ereignisse) {
         if (["treffer", "schwachstelle", "daneben", "heilen"].includes(x.typ)) { schlaege++; zeiten.push((ti + 0.4 + 0.5 * (((x.wer ?? 0) * 0.6180339887) % 1)) * W); }
-        if (x.typ === "treffer" || x.typ === "schwachstelle") { treffer++; if (erstHit[x.ziel] == null) erstHit[x.ziel] = ti; }
+        if (x.typ === "treffer" || x.typ === "schwachstelle") { treffer++; anteile.push(x.wucht / Math.max(1, e.protokoll[0].k[x.ziel].stand || 1)); if (erstHit[x.ziel] == null) erstHit[x.ziel] = ti; }
         if (x.typ === "ko") { if (first == null) first = (ti + 1) * W; if (erstHit[x.ziel] != null) lebt.push((ti - erstHit[x.ziel] + 1) * W); delete erstHit[x.ziel]; }
         if (x.typ === "rueckkehr") delete erstHit[x.wer];
       }
@@ -46,7 +46,8 @@ for (const F of (process.env.F || "1,1.5").split(",").map(Number)) {
     erst.push(first ?? 240);
   }
   const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * p)];
-  console.log("F=" + F, JSON.stringify({ spiele: ev.length, jeFigurAlleSek: +(stehSek / schlaege).toFixed(2), aktionenJeSek: +(schlaege / sek).toFixed(2), trefferJeSek: +(treffer / sek).toFixed(2),
+  anteile.sort((a, b) => a - b); console.log("anteil q50/75/90", q(anteile, 0.5).toFixed(3), q(anteile, 0.75).toFixed(3), q(anteile, 0.9).toFixed(3));
+  console.log("F=" + F + " G=" + G, JSON.stringify({ spiele: ev.length, jeFigurAlleSek: +(stehSek / schlaege).toFixed(2), aktionenJeSek: +(schlaege / sek).toFixed(2), trefferJeSek: +(treffer / sek).toFixed(2),
     zugleich05sMed: q(fenster, 0.5), zugleich05s90: q(fenster, 0.9), ausschaltungen: +mit(kos).toFixed(1), erstFallSek: +mit(erst).toFixed(1), vomErstenTrefferBisKoSek: +mit(lebt).toFixed(1), rhoMed: +med(rho).toFixed(3), rhoMit: +mit(rho).toFixed(3) }));
   (globalThis.S ||= []).push(sieger); (globalThis.KS ||= []).push(kos);
 }
