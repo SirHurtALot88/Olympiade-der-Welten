@@ -168,7 +168,7 @@ export default function SaisonRueckblick({ model, bilder, onDetails }: { model: 
         ) : (
           <span className="te-rb-mw">
             <span title={model.marktwertModell && z.marketValueFrom == null ? "Der frühere Marktwert wurde nicht gespeichert." : undefined}>
-              {z.marketValueFrom != null ? `${zahl(z.marketValueFrom, 2)} → ` : model.marktwertModell ? "– → " : ""}
+              {z.marketValueFrom != null ? `${zahl(z.marketValueFrom, 2)} → ` : ""}
               {zahl(z.marketValueNow, 2)}
             </span>
             {z.marketValueDelta == null ? null : <b className={ton(z.marketValueDelta)}>{vz(z.marketValueDelta, 2)}</b>}
