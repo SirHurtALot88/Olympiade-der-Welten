@@ -57,11 +57,11 @@ describe("Startsätze relativ", () => {
     expect(b.map((x) => satzVon(plan2, x))).toEqual([15, 14]);
   });
 
-  it("teure Ladenhüter vorsichtiger: ab 30 € höchstens 13, ab 60 € höchstens 11 %", () => {
+  it("teure Ladenhüter: ab 30 € bis 15, über 50 € höchstens 10 %, über 100 € höchstens 8 %", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300, adImpressions: 0 };
-    const a = [art({ ...lh, price: 35 }), art({ ...lh, price: 65 })];
+    const a = [art({ ...lh, price: 35 }), art({ ...lh, price: 65 }), art({ ...lh, price: 150 })];
     const plan = planeStartsaetze(a, new Map(), new Map());
-    expect(a.map((x) => satzVon(plan, x))).toEqual([13, 11]);
+    expect(a.map((x) => satzVon(plan, x))).toEqual([15, 10, 8]);
   });
 
   it("Übrige (kein Verkauf in 90 Tagen, kein Ladenhüter): obere Hälfte Sichtbarkeit 9, untere 10 %", () => {
@@ -88,11 +88,13 @@ describe("Startsätze relativ", () => {
 });
 
 describe("Regelwerk: Ladenhüter ohne DB-Deckel", () => {
-  it("Ladenhüter-Spanne 13–15 %, auch bei kleinem DB oder ohne EK", () => {
+  it("Ladenhüter-Spanne 13–15 % (über 365 Tage 15–20 %), auch bei kleinem DB oder ohne EK; teure Karten gedeckelt", () => {
     const lh = { organicSold: 0, adSold: 0, daysSinceSale: 300 };
     for (const db of [0.2, 1, 10, null]) expect(zielspanne(art({ ...lh, dbBeforeAds: db }))).toMatchObject({ obergrenze: 15, min: 13, max: 15, margeTraegt: true });
-    expect(zielspanne(art({ ...lh, price: 35 }))).toMatchObject({ obergrenze: 13, max: 13 });
-    expect(zielspanne(art({ ...lh, price: 65 }))).toMatchObject({ obergrenze: 11, min: 11, max: 11 });
+    expect(zielspanne(art({ ...lh, price: 35 }))).toMatchObject({ obergrenze: 15, max: 15 });
+    expect(zielspanne(art({ ...lh, daysSinceSale: 400, price: 35 }))).toMatchObject({ obergrenze: 20, min: 15, max: 20 });
+    expect(zielspanne(art({ ...lh, price: 65 }))).toMatchObject({ obergrenze: 10, min: 10, max: 10 });
+    expect(zielspanne(art({ ...lh, daysSinceSale: 700, price: 150 }))).toMatchObject({ obergrenze: 8, max: 8 });
   });
 });
 

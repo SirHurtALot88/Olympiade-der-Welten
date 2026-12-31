@@ -8,7 +8,7 @@ import type { RateEntry } from "./rates";
  * Der Anzeigensatz je Artikel hängt vom Traffic ab, den er sowieso schon bekommt (seit 18.12.2026 organischer Anteil der Impressions und Verkaufstempo, Rückweg: organischer Anteil der Verkäufe), und von der Beobachtung,
  * wie stark der Verkauf sinkt gegen das gesparte Geld. Reine Funktionen ohne Datenbank (Laden in `regelwerkLoad.ts`).
  *
- * Takt: nur montags in Runden, je Artikel höchstens ein Schritt je 14 Tage, Schritt 1 bis 2 Punkte; Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor,
+ * Takt: nur montags in Runden, je Artikel höchstens ein Schritt je 14 Tage, Schritt 3 bis 5 Punkte (seit 31.12.2026, vorher 1 bis 2); Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor,
  * jeweils bereinigt um die unveränderten Artikel derselben Spanne; Netto = Ersparnis − Verlust in € je Woche.
  */
 
@@ -19,8 +19,11 @@ export const REGEL_MIN = RATE_MIN;
 export const REGEL_MAX = RATE_MAX;
 /** Eine Runde rührt einen Artikel höchstens alle so viele Tage an. */
 export const REGEL_MIN_TAGE = MIN_DAYS_BETWEEN_CHANGES;
-/** Schrittweite: 1 Punkt, 2 Punkte nur, wenn der Satz mindestens so weit über (bzw. unter) der Zielspanne liegt. */
-export const REGEL_WEIT = 3;
+/** Schrittweite (Chris 31.12.2026: „wöchentlich anpassen, dann 3 bis 5 Punkte“): 3 Punkte, 5 Punkte, wenn der Satz mindestens `REGEL_WEIT` Punkte über (bzw. unter) der Zielspanne liegt. Nie über den Rand der Zielspanne hinaus. */
+export const REGEL_SCHRITT = 3;
+export const REGEL_SCHRITT_GROSS = 5;
+export const REGEL_WEIT = 6;
+const schrittFuer = (abstand: number): number => (abstand >= REGEL_WEIT ? REGEL_SCHRITT_GROSS : REGEL_SCHRITT);
 /** Nach „zurück“ ist der Satz so viele Tage als Sweetspot gegen weitere Senkungen gesperrt. */
 export const REGEL_SWEET_TAGE = SWEET_LOCK_DAYS;
 /** Anfang des Grundes bei „zurück“ (daran erkennen die Sperre und die Bewertung den Eintrag). */
@@ -159,20 +162,34 @@ export interface Zielspanne {
 }
 
 /**
- * Obergrenze für Ladenhüter (Chris 12.12.2026, freigegeben: „Ladenhüter mit mehr Werbung zu verkaufen und da bis 15 % zu gehen, ist für mich
- * fein … dann soll er einfach nur raus“; Preis senken kostet mehr): ohne Deckel beim Deckungsbeitrag, das gebundene Geld wird frei.
- * Aber Vorsicht bei teuren Karten (Chris: „dann können wir ja 6, 7, 8 % verlieren, was ziemlich viel ist, wenn der Artikel 60 € kostet“):
- * ab 30 € höchstens 13 %, ab 60 € höchstens 11 %.
+ * Obergrenze nach Tagen ohne Verkauf und Preis (Chris 31.12.2026, ersetzt die Preisstaffel 13/11 % für teure Ladenhüter vom 12.12.):
+ *  - unter 30 €: über 365 Tage nicht verkauft bis 20 % (Zielspanne 15 bis 20), über 180 Tage bis 15 % (13 bis 15), sonst höchstens `NORMAL_MAX` (13 %, Annahme, damit die 15 % den Ladenhütern gehören),
+ *  - 30 bis 50 €: unter 180 Tagen höchstens 9 %, danach wie oben 15 bzw. 20 %,
+ *  - über 50 bis 100 €: höchstens 9 %, ab 180 Tagen ohne Verkauf 10 %,
+ *  - über 100 €: immer höchstens 8 %, egal wie lange nicht verkauft.
+ * Preisgrenzen gelten für den Angebotspreis. Nie verkaufte Karten zählen ab dem Einstelldatum; wird eine Karte verkauft, fällt sie von selbst in die normale Regel zurück.
  */
-export const LADENHUETER_TEUER_AB = 30;
-export const LADENHUETER_SEHR_TEUER_AB = 60;
-/** Teure Karten (Chris 31.12.2026): die Montagsrunde hebt „schwach“ ab dieser Preisgrenze (€) höchstens bis zu diesem Satz an. Von Hand und im Test geht mehr. */
-export const ANHEBEN_TEUER_AB = 30;
-export const ANHEBEN_TEUER_MAX = 9;
-export function ladenhueterDeckel(price: number | null): number {
-  if (price !== null && price >= LADENHUETER_SEHR_TEUER_AB) return 11;
-  if (price !== null && price >= LADENHUETER_TEUER_AB) return 13;
-  return REGEL_MAX;
+export const LADENHUETER_JAHR_TAGE = 365;
+export const LADENHUETER_MAX = 15;
+export const LADENHUETER_JAHR_MAX = 20;
+export const NORMAL_MAX = 13;
+export const TEUER_AB = 30;
+export const SEHR_TEUER_AB = 50;
+export const GANZ_TEUER_AB = 100;
+export const TEUER_MAX = 9;
+export const SEHR_TEUER_LADENHUETER_MAX = 10;
+export const GANZ_TEUER_MAX = 8;
+export function ladenhueterDeckel(price: number | null, tageOhneVerkauf: number | null): number {
+  const t = tageOhneVerkauf ?? 0;
+  const lade = t > REGEL_LADENHUETER_TAGE;
+  if (price !== null && price > GANZ_TEUER_AB) return GANZ_TEUER_MAX;
+  if (price !== null && price > SEHR_TEUER_AB) return lade ? SEHR_TEUER_LADENHUETER_MAX : TEUER_MAX;
+  if (price !== null && price >= TEUER_AB && !lade) return TEUER_MAX;
+  return t > LADENHUETER_JAHR_TAGE ? LADENHUETER_JAHR_MAX : lade ? LADENHUETER_MAX : NORMAL_MAX;
+}
+/** Tage ohne Verkauf: seit dem letzten Verkauf, sonst (nie verkauft) seit dem Einstellen; null = unbekannt oder noch jung. */
+export function tageOhneVerkauf(a: Pick<RegelArtikel, "daysSinceSale" | "listedDays">): number | null {
+  return a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > REGEL_LADENHUETER_TAGE ? a.listedDays : null);
 }
 
 /** Verkäufe je 30 Tage aus dem 90-Tage-Bericht (organisch + Anzeige). */
@@ -195,7 +212,7 @@ export function zielspanne(a: RegelArtikel, grund: Grundgroesse = GRUNDGROESSE_V
   const ohneZahlen = je30 === null;
   const totalSold = (a.organicSold ?? 0) + (a.adSold ?? 0);
   const impPerDay = ((a.organicImpressions ?? 0) + (a.adImpressions ?? 0)) / days;
-  const daysNoSale = a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > REGEL_LADENHUETER_TAGE ? a.listedDays : null);
+  const daysNoSale = tageOhneVerkauf(a);
 
   let stufe: Stufe;
   let anteil: number | null = null;
@@ -219,14 +236,17 @@ export function zielspanne(a: RegelArtikel, grund: Grundgroesse = GRUNDGROESSE_V
     stufe = "normal";
   }
   const info = STUFEN[stufe];
-  // Ladenhüter (Chris 12.12.2026): bis 15 %, ohne Deckel beim DB, teure Karten vorsichtiger.
-  const obergrenze = stufe === "ladenhueter" ? ladenhueterDeckel(a.price) : adCap(a.dbBeforeAds, a.price);
+  // Ladenhüter (Chris 12.12./31.12.2026): ohne Deckel beim DB; über 365 Tage ohne Verkauf bis 20 % (Spanne 15–20), über 180 bis 15 %. Alle anderen höchstens NORMAL_MAX.
+  const spanneStufe = stufe === "ladenhueter" && daysNoSale !== null && daysNoSale > LADENHUETER_JAHR_TAGE ? { min: LADENHUETER_MAX, max: LADENHUETER_JAHR_MAX } : info.spanne;
+  const preisDeckel = ladenhueterDeckel(a.price, daysNoSale);
+  const dbDeckel = adCap(a.dbBeforeAds, a.price);
+  const obergrenze = stufe === "ladenhueter" ? preisDeckel : Math.min(preisDeckel, dbDeckel);
   const dbBekannt = a.dbBeforeAds !== null && a.price !== null;
   // Ladenhüter: Anheben ist freigegeben, auch ohne EK (Chris 12.12.2026).
-  const margeTraegt = stufe === "ladenhueter" || (dbBekannt && obergrenze >= info.spanne.min - 1e-9);
-  const max = Math.max(REGEL_MIN, Math.min(info.spanne.max, obergrenze));
-  const min = Math.max(REGEL_MIN, Math.min(info.spanne.min, max));
-  return { stufe, label: stufenLabel(stufe, grund), grundgroesse: grund, organischerAnteil: anteil, verkaufJe30: je30 === null ? null : round2(je30), tabelle: info.spanne, obergrenze, min, max, margeTraegt, ohneZahlen };
+  const margeTraegt = stufe === "ladenhueter" || (dbBekannt && dbDeckel >= spanneStufe.min - 1e-9);
+  const max = Math.max(REGEL_MIN, Math.min(spanneStufe.max, obergrenze));
+  const min = Math.max(REGEL_MIN, Math.min(spanneStufe.min, max));
+  return { stufe, label: stufenLabel(stufe, grund), grundgroesse: grund, organischerAnteil: anteil, verkaufJe30: je30 === null ? null : round2(je30), tabelle: spanneStufe, obergrenze, min, max, margeTraegt, ohneZahlen };
 }
 
 // ---------- Gesamtbremse ----------
@@ -404,10 +424,13 @@ export interface RundenKontext {
  */
 export const TESTBALLON_PREIS = 3.99;
 export const TESTBALLON_HANDSATZ_AB = 15;
-export function istTestballon(a: Pick<RegelArtikel, "articleId" | "price">, letzter: RateEntry | null, heute: string): boolean {
+export function istTestballon(a: Pick<RegelArtikel, "articleId" | "price"> & Partial<Pick<RegelArtikel, "daysSinceSale" | "listedDays">>, letzter: RateEntry | null, heute: string): boolean {
   if (abverkaufMindestsatz(a.articleId, heute) !== null) return true;
   if (a.price !== null && Math.abs(a.price - TESTBALLON_PREIS) < 0.005) return true;
-  return !!letzter && letzter.source === "hand" && letzter.rate >= TESTBALLON_HANDSATZ_AB - 1e-9;
+  if (!(!!letzter && letzter.source === "hand" && letzter.rate >= TESTBALLON_HANDSATZ_AB - 1e-9)) return false;
+  // Ein Handsatz ab 15 % schützt nur, solange die Karte noch Ladenhüter ist; wird sie verkauft, gilt wieder die normale Regel (Chris 31.12.2026).
+  const t = tageOhneVerkauf({ daysSinceSale: a.daysSinceSale ?? null, listedDays: a.listedDays ?? null });
+  return t === null ? a.listedDays == null : t > REGEL_LADENHUETER_TAGE;
 }
 
 export const chargeFuer = (rundenDatum: string): string => `${RUNDE_PREFIX}${rundenDatum}`;
@@ -435,7 +458,7 @@ export const istRundenAenderung = (e: RateEntry | null): boolean => !!e && !!e.b
  *  3. Letzte Runden-Änderung bewertet mit „zurück“ → zurück auf den alten Satz (danach 60 Tage Sweetspot-Sperre gegen Senkungen).
  *     Noch nicht bewertbar (Änderung jünger als 14 Tage, oder Zahlen fehlen) → warten.
  *  4. Jüngste Änderung (jeder Art) weniger als 14 Tage her → warten.
- *  5. Satz über der Zielspanne → senken (1 Punkt, 2 Punkte ab 3 Punkten Abstand), nicht unter die Spanne; gesperrt bei Sweetspot-Sperre oder Gesamtbremse.
+ *  5. Satz über der Zielspanne → senken (3 Punkte, 5 Punkte ab 6 Punkten Abstand), nicht unter die Spanne; gesperrt bei Sweetspot-Sperre oder Gesamtbremse.
  *     Satz unter der Zielspanne → anheben (nur bei „schwach“/„Ladenhüter“ und wenn die Marge es trägt; sonst bleibt ein laufender Artikel, wo er ist).
  *     Satz in der Spanne → halten.
  * Vorschau (`vorschau: true`) vor `REGELWERK_AB` und an Nicht-Montagen: dieselben Vorschläge, nur nicht übernehmbar.
@@ -476,7 +499,7 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
 
     // 2. Obergrenze: Gebühr frisst zu viel DB.
     if (rate > z.obergrenze + 1e-9) {
-      const neu = Math.max(REGEL_MIN, round1(Math.max(z.obergrenze, rate - (rate - z.obergrenze >= REGEL_WEIT ? 2 : 1))));
+      const neu = Math.max(REGEL_MIN, round1(Math.max(z.obergrenze, rate - schrittFuer(rate - z.obergrenze))));
       if (rate <= REGEL_MIN + 1e-9) { out.push(halten("Mindestsatz erreicht")); continue; }
       out.push(mk("senken", neu, `Runde ${label}: Satz frisst zu viel DB (Obergrenze ${nf(z.obergrenze, 1)} %), ${signed(neu - rate, 0)} Punkte`));
       continue;
@@ -501,7 +524,7 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
     if (rate > z.max + 1e-9) {
       if (st.sperreBis !== null && st.sperreBis >= heute) { out.push(halten(`Sweetspot gesperrt bis ${dm(st.sperreBis)}, Ziel ${zielTxt}`)); continue; }
       if (bremse.aktiv) { out.push(halten(`Gesamtbremse: Anzeigen-Tempo ${bremse.tempo === null ? "–" : nf(bremse.tempo, 1)} unter 90 % der Basis (${nf(bremse.basis, 1)}), keine Senkung`)); continue; }
-      const schritt = rate - z.max >= REGEL_WEIT ? 2 : 1;
+      const schritt = schrittFuer(rate - z.max);
       const neu = Math.max(z.min, round1(rate - schritt));
       out.push(mk("senken", neu, `${pre}, ${signed(neu - rate, 0)} Punkte`));
       continue;
@@ -512,10 +535,8 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
       const sichtbarkeitsStufe = z.stufe === "schwach" || z.stufe === "ladenhueter";
       if (!sichtbarkeitsStufe) { out.push(halten(`unter der Zielspanne ${zielTxt}, läuft aber gut: bleibt`)); continue; }
       if (!z.margeTraegt) { out.push(halten(a.dbBeforeAds === null ? "EK fehlt, Marge unbekannt: kein Anheben" : `Marge trägt kein höheres Anzeigen-% (Obergrenze ${nf(z.obergrenze, 1)} %)`)); continue; }
-      const teuerDeckel = z.stufe === "schwach" && a.price !== null && a.price >= ANHEBEN_TEUER_AB ? ANHEBEN_TEUER_MAX : null;
-      if (teuerDeckel !== null && rate >= teuerDeckel - 1e-9) { out.push(halten(`teure Karte (ab ${ANHEBEN_TEUER_AB} €): Runde hebt höchstens bis ${teuerDeckel} % an, Ziel ${zielTxt}`)); continue; }
-      const schritt = z.min - rate >= REGEL_WEIT ? 2 : 1;
-      const neu = Math.min(z.max, teuerDeckel ?? z.max, round1(rate + schritt));
+      const schritt = schrittFuer(z.min - rate);
+      const neu = Math.min(z.max, round1(rate + schritt));
       out.push(mk("anheben", neu, `${pre}, ${signed(neu - rate, 0)} Punkte (mehr Sichtbarkeit, kostet nur beim Verkauf)`));
       continue;
     }
