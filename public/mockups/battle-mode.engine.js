@@ -126440,7 +126440,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     erster:Object.freeze([0.15,3.2]), ankunft:Object.freeze([5.2,7.0]), staffel:0.5,   // Sekunden je Seite (Heim, Gast): erster Schritt, spaetestens stehen alle; Abstand zwischen zwei am selben Tor
     tore:Object.freeze([Object.freeze([0.9,9]),Object.freeze([27.8,9])]), bahn:0.9,   // Bodenmeter: vor dem Heimtor (hintere linke Mauer), hinter den Fahnenpfosten des Gasttors; halber Abstand der zwei Bahnen
     boden:1.3, bildX:1.1, bildY:1.7, rund:0.8,   // gewuenschter Mindestabstand am Boden (Meter) und im Bild (Kachelbreiten); Halbmesser um ein Hindernis
-    kamera:Object.freeze({zoom:2.4, mitte:Object.freeze([Object.freeze([3.6,9]),Object.freeze([24.4,9])]), schwenkAb:2.9, schwenkBis:3.5, totaleAb:6.4}),
+    kamera:Object.freeze({zoom:2.4, mitte:Object.freeze([Object.freeze([3.6,9]),Object.freeze([22.1,6.7])]), schwenkAb:2.9, schwenkBis:3.5, totaleAb:6.4}),
     sternSek:1.8,
   });
   let tdmEinlaufLauf=null;    // {start, plan, R, letzte} waehrend des Einlaufs
@@ -126565,7 +126565,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const s=L.sek<(K.schwenkAb+K.schwenkBis)/2?0:1, name=VEREIN[s]&&VEREIN[s].name; if(!name)return;
     ctx.save(); ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.lineJoin="round";
     ctx.font="400 46px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.lineWidth=10; ctx.strokeStyle="rgba(6,8,12,.92)";
-    ctx.strokeText(name,W-24,H-92); ctx.fillStyle=kampfSeitenFarbe(s); ctx.fillText(name,W-24,H-92);   // unten rechts (dort steht niemand), ueber der Bedienleiste
+    const x=s===0?W-24:24, y=s===0?H-92:108;   // dort steht niemand: beim Heimtor unten rechts (ueber der Bedienleiste), beim Gasttor oben links (unter der Teamtafel)
+    ctx.textAlign=s===0?"right":"left";
+    ctx.strokeText(name,x,y); ctx.fillStyle=kampfSeitenFarbe(s); ctx.fillText(name,x,y);
     ctx.restore();
   }
   // Setzt alle Figuren auf den Stand nach `sek` Sekunden (nur Bild: x, y, vx, vy, Schrittphase).
