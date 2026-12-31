@@ -182,6 +182,13 @@ describe("KI-Regeln", () => {
     expect(teilGesamtwert(zwei)).toBeCloseTo(0, 5);
   });
 
+  it("Matrix-Stand: eine eingeschraenkte Zeile zaehlt mit dem Gewicht des jeweiligen Spiels", () => {
+    // Tennis, Will: offiziell 0, unter max30 7.
+    const eng = { ...teil("m", "standard"), affixe: [{ art: "attribut" as const, attribut: "will" as const, wert: 10, nur: { disziplin: "tennis" } }] };
+    expect(teilGesamtwert(eng)).toBe(0);
+    expect(teilGesamtwert(eng, "max30")).toBeCloseTo(0.7, 5);
+  });
+
   it("Lager halten: ueber der Schwelle wird das wertloseste Teil zerlegt", () => {
     let g = sichereAusruestung(spielstand(), "s");
     let t = leeresTeam();
