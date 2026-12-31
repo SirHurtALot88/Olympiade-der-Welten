@@ -232,6 +232,10 @@
       else liste.push({t:-1e7+Math.min(kernTiefe(kr,s.a[0],s.a[1]),kernTiefe(kr,s.b[0],s.b[1])),zeichne:()=>hkIsoBandenStueck(kr,s,HK_ISO_BANDE_HOCH,HK_ISO_GLAS_HOCH,1,i)});
     });
     liste.push({t:-4e6,zeichne:()=>hkIsoVorne(kr)});
+    // Torlicht (31.12.): steht hinter jedem Tor, blinkt nur, solange das gerechnete Tor frisch ist.
+    { const tor=hkIsoTorFloat(), u=tor?hkIsoMann(tor._spieler):null, treffer=u?korbXVon(u.side):null;
+      for(const seite of [0,1]){ const tx=korbXVon(seite), p=kernPunkt(kr,tx+(tx<MID?-1:1)*(TOR_TIEFE+14),H/2), an=treffer===tx&&Math.floor(jetztMs()/180)%2===0;
+        liste.push({t:kernPunkt(kr,tx,H/2)[1]-1,zeichne:()=>arenaAnimMalen(ctx,"torlicht",an?1:0,p[0],p[1],0.8*kr.fig)}); } }
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s&&feldIsoSchiriBereit()){
