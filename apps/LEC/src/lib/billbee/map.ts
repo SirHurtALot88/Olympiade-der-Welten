@@ -5,6 +5,7 @@ import { normalizeArticleName } from "../parsing/name";
 import { extractSetCode } from "../parsing/setCode";
 import { isCardArticleName } from "../parsing/cardFilter";
 import { umsatzsteuerAm } from "../tax/regime";
+import { rarityCandidates } from "../market/rarity";
 
 /**
  * Billbee-API-Antworten -> dieselben Zeilen, die der Datei-Import liefert
@@ -494,9 +495,14 @@ export function matchSaleBySetCode(
   if (!m) return null;
   const code = m[1].toUpperCase();
   const same = articles.filter((a) => a.setCode && a.setCode.toUpperCase() === code);
-  if (same.length === 1) return same[0].id;
   if (same.length === 0) return null;
   const rarity = rarityOf(nameRaw);
+  if (same.length === 1) {
+    // Erkannte, abweichende Seltenheit (Starlight verkauft, Ultra im Stamm): nicht zuordnen. Fehlt sie auf einer Seite, bleibt der Rueckfall.
+    const artRarity = rarityOf(same[0].nameRaw);
+    if (rarity && artRarity && rarity !== artRarity && !sameRarityFamily(rarity, artRarity)) return null;
+    return same[0].id;
+  }
   let pool = same;
   if (rarity) {
     pool = same.filter((a) => rarityOf(a.nameRaw) === rarity);
@@ -509,6 +515,11 @@ export function matchSaleBySetCode(
     if (byPack.length === 1) return byPack[0].id;
   }
   return null;
+}
+
+/** "Ultimate Rare" und "Prismatic Ultimate Rare" gelten als dieselbe Seltenheit (Rarity-Collection-Sets). */
+function sameRarityFamily(a: string, b: string): boolean {
+  return rarityCandidates(a).includes(b) || rarityCandidates(b).includes(a);
 }
 
 /** Pack-Menge am Namensanfang ("3x Yu-Gi-Oh! ..." = 3), sonst 1. */
