@@ -80,6 +80,7 @@ export function zuHabenGrundKurz(grund: TransferlisteGrund | null | undefined, s
     ersatz: "Macht Platz",
     fehlkauf: "Fehlkauf",
     "star-verkauf": "Verlängert nicht",
+    notbremse: "Zu teuer geworden",
   };
   if (!grund) return "Steht auf der Liste";
   return sinkt ? `${wort[grund]}, Preis sinkt` : wort[grund];
@@ -110,6 +111,7 @@ export function zuHabenGrundLang(grund: TransferlisteGrund | null | undefined, f
     ersatz: `${f.klub} will Platz für einen Zugang schaffen.`,
     fehlkauf: `${f.klub} sieht in ${pr.ihm} einen Fehlkauf.`,
     "star-verkauf": `${pr.Er} hat nicht verlängert, und ${f.klub} will jetzt den vollen Preis.`,
+    notbremse: `${f.klub} ist zu teuer aufgestellt und gibt ${pr.ihn} lieber ab.`,
   };
   return [grund ? satz[grund] : `${f.klub} hat ${pr.ihn} auf die Liste gesetzt.`, bank].filter(Boolean).join(" ");
 }
