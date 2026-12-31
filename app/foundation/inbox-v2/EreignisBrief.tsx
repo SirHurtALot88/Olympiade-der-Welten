@@ -245,7 +245,7 @@ export default function EreignisBrief({
           </p>
         ))}
         {kacheln?.length ? (
-          <div className={kacheln.length > 2 ? "ibx-kas3" : "ibx-kas2"} data-testid="postfach-brief-kacheln">
+          <div className={kacheln.length > 3 ? "ibx-kas4" : kacheln.length > 2 ? "ibx-kas3" : "ibx-kas2"} data-testid="postfach-brief-kacheln">
             {kacheln.map((k) => (
               <div key={k.label} className="ibx-fk">
                 <span>{k.label}</span>

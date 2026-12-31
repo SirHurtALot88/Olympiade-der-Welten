@@ -15,6 +15,12 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       const text = f.klubstrafe ? `${f.wer} zahlt doppelt: ${betrag}` : f.zahler === "spieler" ? `${f.wer} zahlt selbst: ${betrag}` : `der Klub zahlt ${betrag}`;
       return { text, ton: f.zahler === "spieler" ? "p" : "m" };
     }
+    case "bestechung": {
+      if (f.strafeCent) return { text: `${f.wer} zahlt ${(f.strafeCent / 100).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C Strafe in den Liga-Topf`, ton: "n" };
+      return { text: f.antwort === 1 ? `${f.wer} fühlt sich bestärkt` : f.antwort === 2 ? `${f.wer} hat das Verbot gehört` : `${f.wer} bleibt auf den Kosten sitzen`, ton: "n" };
+    }
+    case "wechselwunsch":
+      return { text: `${f.wer} will wechseln`, ton: "m" };
     case "kasse":
       return { text: `${f.betrag > 0 ? "−" : "+"}${Math.abs(f.betrag).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} C ${f.an}`, ton: f.betrag > 0 ? "m" : "p" };
     case "moral":

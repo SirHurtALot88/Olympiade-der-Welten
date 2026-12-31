@@ -179,6 +179,11 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
     const eigene = [...wuensche.values()].filter((w) => w.teamId === team.teamId && w.beschwerde);
     // Grund behoben und wieder zufrieden: der Wunsch faellt weg.
     for (const w of eigene) {
+      // Aus dem Kabinenbrief (Bestechung): bleibt bis zum Saisonwechsel.
+      if (w.beschwerde === "bestechung") {
+        if (w.seit && !w.seit.startsWith(`${seasonId}:`)) wuensche.delete(`${w.teamId}|${w.playerId}`);
+        continue;
+      }
       if (funde.some((f) => f.playerId === w.playerId)) continue;
       const player = stand.players.find((p) => p.id === w.playerId);
       const moral = stand.playerMoraleState?.find((m) => m.playerId === w.playerId && m.teamId === w.teamId)?.morale;

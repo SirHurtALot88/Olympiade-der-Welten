@@ -58,6 +58,10 @@ export type EreignisFolge =
       antwort: "passt" | "ruegen" | "selbst" | "klubstrafe";
       haltung: "einsichtig" | "normal" | "stur";
     }
+  /** KABINENBRIEF B01: die Antwort auf die Bestechung, am Fall im Buch. `ab` = Spieltag der Antwort, `strafeCent` = Strafe in den Liga-Topf. */
+  | { art: "bestechung"; seasonId: string; matchdayId: string; spielerId: string; wer: string; antwort: 1 | 2 | 3 | 4; haltung: "einsichtig" | "normal" | "stur"; strafeCent?: number; ab?: number }
+  /** Er will weg (zweimal in der Saison auf den Kosten sitzen geblieben). Steht erst nach der Wahl da. */
+  | { art: "wechselwunsch"; spielerId: string; wer: string }
   /** SCHICKSALSTAGE: legt die Wahl im Zustand `seasonState.schicksal` ab (einzige Buchung); `text` = die fertige Folgenzeile,
    *  `tat` = was schon vor der Wahl dastehen darf. */
   | { art: "schicksal"; schicksalId: string; wahl: string; text: string; ton: "p" | "m" | "n"; tat?: string }

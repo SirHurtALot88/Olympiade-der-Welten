@@ -7,6 +7,8 @@
 import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { BESTECHUNG_WECHSEL_AB } from "@/lib/ereignisse/katalog-bestechung";
+import { bucheBestechungsAntwort, bucheWechselwunsch, wirdZumWechselwunsch } from "@/lib/resolve/bestechung-antwort";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
 import { fanBilanzAddiere, wendeFanGruendeAn } from "@/lib/arena/fan-modell";
@@ -60,6 +62,10 @@ export function wirkungFuer(gameState: GameState, eintrag: EreignisEintrag, opti
     if (f.art === "fans") return mitFans ? [f.prozent > 0 ? { ...f, prozent: rund(f.prozent * faktor, 1) } : f] : [];
     if (f.art === "merken") return fuehrtMensch(gameState, eintrag.teamId) ? [f] : [];
     if (f.art === "karte") return [f, ...ungleichesMass(gameState, eintrag.teamId, f)];
+    if (f.art === "bestechung") {
+      const antwort = { ...f, ab: aktuellerSpieltag(gameState) };
+      return wirdZumWechselwunsch(gameState, eintrag.teamId, f, BESTECHUNG_WECHSEL_AB) ? [antwort, { art: "wechselwunsch", spielerId: f.spielerId, wer: f.wer }] : [antwort];
+    }
     if (f.art === "beziehung") return spielerBeziehungenVon(gameState) ? [f] : [];
     // Nur wenn ein Suchprofil wirklich angelegt werden kann (Regel an, Platz frei).
     if (f.art === "suchauftrag") return fuehrtMensch(gameState, eintrag.teamId) && nachfolgerSuche(gameState, eintrag.teamId, f.className).ok ? [f] : [];
@@ -109,6 +115,10 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
   for (const f of folgen) {
     if (f.art === "schicksal") {
       stand = bucheSchicksalWahl(stand, eintrag.teamId, f.schicksalId, f.wahl);
+    } else if (f.art === "bestechung") {
+      stand = bucheBestechungsAntwort(stand, eintrag.teamId, f);
+    } else if (f.art === "wechselwunsch") {
+      stand = bucheWechselwunsch(stand, eintrag.teamId, f.spielerId);
     } else if (f.art === "karte") {
       stand = entscheideKartenStrafe(stand, eintrag.teamId, f);
     } else if (f.art === "kasse") {

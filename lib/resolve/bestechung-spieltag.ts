@@ -10,6 +10,7 @@ import { rechneBestechung, BESTECHUNG_DISZIPLINEN, CLIMBING_SCHIRI_AB_TEAMGROESS
 import { resolvePlayerEconomyContract } from "@/lib/foundation/player-economy-contract";
 import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { bestechungFuer } from "@/lib/resolve/bestechung";
+import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import { climbingMauersturmUmschlag } from "@/lib/resolve/climbing-mauersturm";
 import { DIRTY_SPORT_DISZIPLINEN, dirtySportAktivFuer } from "@/lib/resolve/dirty-sport";
 import { verteileTopf, mitKasse } from "@/lib/resolve/karten-strafe-buchung";
@@ -32,17 +33,20 @@ const schiriGiltIn = (gameState: GameState, disziplinId: string, matchdayId: str
     ? schiriAktivFuer(gameState, matchdayId)
     : DIRTY_SPORT_DISZIPLINEN.has(disziplinId) && dirtySportAktivFuer(gameState, matchdayId);
 
-/**
- * DER EINE SCHALTER (Koordinator 30.12.): Solange der Kabinenbrief (Schritt 3) fehlt, kaemen Sperren und Strafen ohne Erklaerung. Deshalb wirkt am
- * Spieltag noch nichts, in neuen wie in laufenden Spielen. Schritt 3 setzt `an` auf true. Eine Code-Konstante, weil der Browser kein Server-Env liest.
- */
-export const BESTECHUNG_WIRKUNG = { an: false };
+/** Was die frueheren Antworten an der Neigung eines Spielers aendern (1 zahlen+loben, 2 zahlen+verbieten, 3 nicht zahlen, 4 bestrafen). */
+export const BESTECHUNG_NEIGUNG = { 1: 1.5, 2: 0.5, 3: 0.75, 4: 0.4 } as const;
 
-/** Alle Faelle eines Spieltags, hoechstens einer je Team. Ohne Wirkung oder ohne die Regel leer. */
+/** Neigung eines Spielers aus dem Buch; eine Antwort zaehlt erst ab dem Spieltag danach (sonst aenderte sie eine schon gerechnete Arena). */
+export function neigungAusBuch(buch: readonly BestechungsEintrag[], spielerId: string, seasonId: string, spieltag: number): number {
+  return buch.reduce((n, f) => (f.spielerId === spielerId && f.antwort && (f.seasonId !== seasonId || (f.antwortAb ?? 0) < spieltag) ? n * BESTECHUNG_NEIGUNG[f.antwort] : n), 1);
+}
+
+/** Alle Faelle eines Spieltags, hoechstens einer je Team. Ohne die Regel (oder ohne Ereignis-Briefe, also ohne Erklaerung) leer. */
 export function bestechungsFaelleFuer(gameState: GameState, matchdayId: string | null | undefined): BestechungsSpieltagFall[] {
-  if (!BESTECHUNG_WIRKUNG.an || !matchdayId || !gameState?.seasonState || bestechungFuer(gameState, matchdayId) !== "neu") return [];
+  if (!matchdayId || !gameState?.seasonState || bestechungFuer(gameState, matchdayId) !== "neu" || !ereignisseAktivFuer(gameState)) return [];
   const seasonId = gameState.season.id;
   const gebucht = gameState.seasonState.bestechungsBuch?.faelle ?? [];
+  const spieltagNr = (gameState.season.matchdayIds ?? []).indexOf(matchdayId) + 1;
   const spieler = new Map((gameState.players ?? []).map((p) => [p.id, p] as const));
   const zeilen = new Map((gameState.rosters ?? []).map((r) => [r.id, r] as const));
   const kaderZeile = new Map((gameState.rosters ?? []).map((r) => [r.playerId, r] as const));
@@ -67,7 +71,7 @@ export function bestechungsFaelleFuer(gameState: GameState, matchdayId: string |
       const werte = persoenlichkeitVon({ ...p, attributeSheetStats: null }).werte;
       const gehaltC = resolvePlayerEconomyContract({ player: p, rosterEntry: kaderZeile.get(p.id) ?? null }).salary ?? 0;
       const liste = jeDisziplin.get(d) ?? [];
-      liste.push({ id: p.id, fairness: werte.FAI, ehrgeiz: werte.EHR, betruegerisch: (p.traitsNegative ?? []).includes("Cheater"), gehaltC });
+      liste.push({ id: p.id, fairness: werte.FAI, ehrgeiz: werte.EHR, betruegerisch: (p.traitsNegative ?? []).includes("Cheater"), gehaltC, neigung: neigungAusBuch(gebucht, p.id, seasonId, spieltagNr) });
       jeDisziplin.set(d, liste);
     }
     if (jeDisziplin.size === 0) continue;
@@ -139,7 +143,6 @@ function bestrafe<T extends GameState>(gameState: T, fall: BestechungsEintrag, m
  * Im Spiel Bestochenes zaehlt nur, wenn der Motor den Anlass gemeldet hat (`beutel` in den Karten der Vorschau). Idempotent.
  */
 export function bucheBestechungNachSpieltag<T extends GameState>(gameState: T, vorher: GameState, preview: Vorschau, matchdayId: string): T {
-  if (!BESTECHUNG_WIRKUNG.an) return gameState;
   const seasonId = gameState.season.id;
   const buch = gameState.seasonState.bestechungsBuch?.faelle ?? [];
   const offen = buch.filter((f) => f.offen && !(f.seasonId === seasonId && f.matchdayId === matchdayId));
