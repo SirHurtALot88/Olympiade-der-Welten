@@ -426,8 +426,15 @@ export interface RundenKontext {
  */
 export const TESTBALLON_PREIS = 3.99;
 export const TESTBALLON_HANDSATZ_AB = 15;
+/**
+ * Von Hand gehaltene Sätze (Chris, 31.12.2026): Diese Angebote stehen auf einem Handsatz, den das Regelwerk (Montags-Runde)
+ * nicht senken darf, auch wenn sie zuletzt verkauft wurden. Anheben bleibt möglich. Enthält nur Einzelfälle, bewusst klein.
+ * RA03-DE082 Menschenfresserkäfer Platinum SecR (zu viele gekauft, Satz 15 %).
+ */
+export const HAND_HALTEN_ARTIKEL: ReadonlySet<string> = new Set(["cms2tu2uy00ji7dqaa2uvtndb"]);
 export function istTestballon(a: Pick<RegelArtikel, "articleId" | "price"> & Partial<Pick<RegelArtikel, "daysSinceSale" | "listedDays">>, letzter: RateEntry | null, heute: string): boolean {
   if (abverkaufMindestsatz(a.articleId, heute) !== null) return true;
+  if (HAND_HALTEN_ARTIKEL.has(a.articleId) && !!letzter && letzter.source === "hand") return true;
   if (a.price !== null && Math.abs(a.price - TESTBALLON_PREIS) < 0.005) return true;
   if (!(!!letzter && letzter.source === "hand" && letzter.rate >= TESTBALLON_HANDSATZ_AB - 1e-9)) return false;
   // Ein Handsatz ab 15 % schützt nur, solange die Karte noch Ladenhüter ist; wird sie verkauft, gilt wieder die normale Regel (Chris 31.12.2026).
