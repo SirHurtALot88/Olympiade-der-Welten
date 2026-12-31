@@ -25,7 +25,7 @@ import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
 import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { nachDerAntwort } from "@/lib/lineups/nach-der-antwort";
 import { fuehreAbgabeAus } from "@/lib/lineups/abgabe-ausfuehren";
-import { stosseAbgabeVorrechnenAn } from "@/lib/battle/arena-abgabe-vorrechnen";
+import { stosseAbgabeVorrechnenAn, verwerfeGeplantesAbgabeVorrechnen } from "@/lib/battle/arena-abgabe-vorrechnen";
 
 function parseKeyParams(request: Request): LegacyLineupKeyParams | null {
   const { searchParams } = new URL(request.url);
@@ -218,6 +218,7 @@ export async function PUT(request: Request) {
       );
     }
 
+    verwerfeGeplantesAbgabeVorrechnen();
     const playoff = findePlayoffRunde(save.gameState, params.matchdayId) != null;
     // Ab hier bis zur Antwort läuft alles ohne `await`: kein anderer Schreibweg dieses Prozesses kommt dazwischen.
     const versionVorher = createPersistenceService().getSaveVersionMetadata(params.saveId)?.saveVersion ?? null;

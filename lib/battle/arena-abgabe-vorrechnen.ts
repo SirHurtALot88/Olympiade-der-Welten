@@ -8,10 +8,12 @@ import { freemem } from "node:os";
 
 import { rechneArenaImVoraus } from "@/lib/battle/arena-vorlauf-service";
 import { fuehreAbgabeAus } from "@/lib/lineups/abgabe-ausfuehren";
-import type { LineupDraftModifiers } from "@/lib/data/olyDataTypes";
+import type { GameState, LineupDraftModifiers } from "@/lib/data/olyDataTypes";
+import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import type { LegacyLineupEntryInput, LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
 import { nurImSpeicher } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
+import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 
 /** Darunter wird nicht vorgerechnet: die Kopie des Spielstands und der Worker brauchen Platz. */
 const MINDESTENS_FREI_MB = 900;
@@ -24,6 +26,9 @@ export type AbgabeVorrechnenInput = {
 };
 
 let laeuft = false;
+/** Erst die Antwort raus und das Fenster auf dem Bildschirm, dann rechnen: die Abgabe im Speicher belegt den Haupt-Thread. */
+const WARTEN_MS = 400;
+let geplant: NodeJS.Timeout | null = null;
 /** Kommt während eines Laufs eine neuere Aufstellung, gilt nur die letzte. */
 let naechste: AbgabeVorrechnenInput | null = null;
 
@@ -31,8 +36,29 @@ export function istAbgabeVorratAktiv(env: NodeJS.ProcessEnv = process.env): bool
   return env.OLY_ARENA_ABGABE_VORRAT?.trim().toLowerCase() !== "aus";
 }
 
+/** So viele KI-Teams ohne Aufstellung dürfen offen sein (z. B. zu kleiner Kader), ohne dass die Abgabe im Speicher teuer wird. */
+const HOECHSTENS_OFFENE_KI_TEAMS = 3;
+
+/**
+ * Lohnt sich die Abgabe im Speicher? Fehlen die KI-Aufstellungen noch (kein `ai-batch-prewarm`), stellte sie alle selbst auf und belegte
+ * den Haupt-Thread mehrere Sekunden (Tempo-Wächter 31.12.: 3,4 s). Mini-DM-Spieltage rechnet das Vorrechnen ohnehin nicht.
+ */
+export function lohntAbgabeVorrechnen(gameState: GameState, params: LegacyLineupKeyParams): boolean {
+  const spieltag = getSeasonDisciplineSchedule(gameState, { saveId: params.saveId }).find((e) => e.matchdayId === params.matchdayId);
+  if (spieltag?.discipline1?.disciplineId === "mini-dm" || spieltag?.discipline2?.disciplineId === "mini-dm") return false;
+  const menschen = getManualControlTeamIds(gameState);
+  const aufgestellt = new Set(
+    (gameState.seasonState.lineupDrafts ?? [])
+      .filter((draft) => draft.seasonId === params.seasonId && draft.matchdayId === params.matchdayId)
+      .map((draft) => draft.teamId),
+  );
+  return gameState.teams.filter((team) => !menschen.has(team.teamId) && !aufgestellt.has(team.teamId)).length <= HOECHSTENS_OFFENE_KI_TEAMS;
+}
+
 export async function rechneAbgabeImVoraus(input: AbgabeVorrechnenInput): Promise<void> {
   const { params } = input;
+  const aktuell = createPersistenceService().getSaveById(params.saveId)?.gameState;
+  if (!aktuell || !lohntAbgabeVorrechnen(aktuell, params)) return;
   await nurImSpeicher(params.saveId, async () => {
     const stand = createPersistenceService().getSaveById(params.saveId)?.gameState;
     if (!stand) return;
@@ -46,8 +72,25 @@ export async function rechneAbgabeImVoraus(input: AbgabeVorrechnenInput): Promis
   });
 }
 
+/** Die echte Abgabe ist da: was noch nicht angefangen hat, lohnt nicht mehr und hielte sie nur auf. */
+export function verwerfeGeplantesAbgabeVorrechnen(): void {
+  if (geplant) clearTimeout(geplant);
+  geplant = null;
+  naechste = null;
+}
+
 export function stosseAbgabeVorrechnenAn(input: AbgabeVorrechnenInput): void {
   if (process.env.NODE_ENV === "test" || !istAbgabeVorratAktiv()) return;
+  if (geplant) clearTimeout(geplant);
+  // Nie im Aufruf selbst: ohne Anfrage-Kontext (Skripte, Tempo-Wächter) läuft `nachDerAntwort` sofort, also vor der Antwort.
+  geplant = setTimeout(() => {
+    geplant = null;
+    starte(input);
+  }, WARTEN_MS);
+  geplant.unref();
+}
+
+function starte(input: AbgabeVorrechnenInput): void {
   if (laeuft) {
     naechste = input;
     return;
@@ -60,6 +103,6 @@ export function stosseAbgabeVorrechnenAn(input: AbgabeVorrechnenInput): void {
       laeuft = false;
       const offen = naechste;
       naechste = null;
-      if (offen) stosseAbgabeVorrechnenAn(offen);
+      if (offen) starte(offen);
     });
 }
