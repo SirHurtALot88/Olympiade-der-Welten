@@ -57,7 +57,7 @@ export function FoundationStandNachladen({
         <div className="foundation-bootstrap-overlay" role="status" aria-live="polite">
           <div className="foundation-bootstrap-overlay-card">
             <strong>Foundation lädt</strong>
-            <span>Spielstand wird geholt …</span>
+            <span>Spielstand wird geladen …</span>
             {dauert ? (
               <>
                 <span>Das dauert länger als gewöhnlich.</span>
