@@ -24,3 +24,16 @@ Zahlen: `lib/ai/ki-stufe-werte.ts` (`KI_STUFE_WERTE`), Startwerte. **Charakter u
 **Nicht gebaut:** Höllenschlund, Abzeichen für Titel, Anzeige außerhalb der Einstellungen.
 
 **Messen** (nur nach Chris' Ja): `scripts/messe-saisonlauf-echt.ts --saisons 1 --ki-stufen gemischt` mischt die Stufen je Liga; Ergebnis je Klub in `ki-stufen-<punkt>.json`.
+
+## Probe-Saison 31.12. (eine Saison, ein Seed, 39 KI-Klubs gemischt, je Stufe 12 bis 14)
+
+| Stufe | Top-6-Stärke nach Draft | Top-6-Stärke Saisonende | Punkte | Endplatz (1 bis 20) |
+|---|---|---|---|---|
+| Leichenschmaus | 44,0 | 43,9 | 47,0 | 10,8 |
+| Blutzoll | 46,1 | 46,2 | 49,4 | 10,4 |
+| Fegefeuer | 48,3 | 48,4 | 48,3 | 10,3 |
+
+- Der Draft trennt die Stufen klar (rund 2 Stärkepunkte je Schritt).
+- In der Tabelle der ersten Saison kommt das **nicht** an (Ziel waren rund zwei Plätze je Schritt). In Liga 1 landete Leichenschmaus im Schnitt sogar vorn (9,1 gegen 12,0 und 10,5). Sechs bis sieben Klubs je Zelle und ein Seed: Zufall nicht ausschließbar.
+- Verträge wirken erst ab Saison 2 und sind nicht gemessen.
+- Offen: warum die stärkeren Kader nicht mehr Punkte holen. Vor dem Scharfstellen nachgehen.
