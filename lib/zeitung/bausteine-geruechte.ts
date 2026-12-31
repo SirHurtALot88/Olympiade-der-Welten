@@ -81,7 +81,7 @@ function saetze(g: PresseGeruecht, t: Teile, w: <T>(liste: readonly T[]) => T, w
 function richtigstellung(g: PresseGeruecht, { P, Z }: Teile, vorHer: number, w: <T>(liste: readonly T[]) => T): { titel: Text; text: Text[] } {
   const wann = vorHer === 1 ? "In der letzten Ausgabe" : `Vor ${zahlwort(vorHer)} Ausgaben`;
   return {
-    titel: w([satz`Doch nichts dran: ${Z.Nom} ${Z.v("will", "wollen")} ${P.n} nicht.`, satz`${P.n} und ${Z.nom}: Daraus wird nichts.`, satz`Richtigstellung: Kein Interesse an ${P.n}.`]),
+    titel: w([satz`Doch nichts dran: ${Z.Nom} ${Z.v("will", "wollen")} ${P.n} nicht.`, satz`${P.n} und ${Z.nom}: Daraus wird nichts.`, satz`Richtigstellung: ${Z.Bei} kein Interesse an ${P.n}.`]),
     text: [
       w([
         satz`${wann} wurde hier über ${P.n} und ${Z.akk} gemunkelt. Nachgefragt: Es war nichts dran.`,
