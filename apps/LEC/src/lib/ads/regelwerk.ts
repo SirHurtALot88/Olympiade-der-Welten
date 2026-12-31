@@ -19,6 +19,8 @@ export const REGEL_MIN = RATE_MIN;
 export const REGEL_MAX = RATE_MAX;
 /** Eine Runde rührt einen Artikel höchstens alle so viele Tage an. */
 export const REGEL_MIN_TAGE = MIN_DAYS_BETWEEN_CHANGES;
+/** Ladenhüter (über 180 Tage ohne Verkauf): so viele Tage zwischen zwei Schritten (Chris 31.12.2026). */
+export const REGEL_MIN_TAGE_LADENHUETER = 7;
 /** Schrittweite (Chris 31.12.2026: „wöchentlich anpassen, dann 3 bis 5 Punkte“): 3 Punkte, 5 Punkte, wenn der Satz mindestens `REGEL_WEIT` Punkte über (bzw. unter) der Zielspanne liegt. Nie über den Rand der Zielspanne hinaus. */
 export const REGEL_SCHRITT = 3;
 export const REGEL_SCHRITT_GROSS = 5;
@@ -514,8 +516,11 @@ export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<
       continue;
     }
     const alter = st.since === null ? null : daysBetween(st.since, heute);
-    if (alter !== null && alter < REGEL_MIN_TAGE) { out.push(warten(`Satz gilt erst seit ${dm(st.since as string)}, frühestens nach ${REGEL_MIN_TAGE} Tagen wieder ändern`)); continue; }
-    if (letzteAenderung && (!bew || bew.entscheidung === "offen")) { out.push(warten(`Bewertung der Änderung vom ${dm(st.since as string)} steht noch aus (2 volle Wochen nötig)`)); continue; }
+    // Ladenhüter (über 180 Tage ohne Verkauf) haben keinen Verkauf, der einbrechen könnte: jede Woche ein Schritt, ohne auf die Bewertung zu warten (Chris 31.12.2026).
+    const schnell = z.stufe === "ladenhueter";
+    const minTage = schnell ? REGEL_MIN_TAGE_LADENHUETER : REGEL_MIN_TAGE;
+    if (alter !== null && alter < minTage) { out.push(warten(`Satz gilt erst seit ${dm(st.since as string)}, frühestens nach ${minTage} Tagen wieder ändern`)); continue; }
+    if (!schnell && letzteAenderung && (!bew || bew.entscheidung === "offen")) { out.push(warten(`Bewertung der Änderung vom ${dm(st.since as string)} steht noch aus (2 volle Wochen nötig)`)); continue; }
 
     // 5. Zielspanne.
     if (z.ohneZahlen) { out.push(halten("keine Traffic-Zahlen von eBay, Satz bleibt")); continue; }

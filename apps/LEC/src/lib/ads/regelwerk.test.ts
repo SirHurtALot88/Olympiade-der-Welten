@@ -158,6 +158,16 @@ describe("Runde: Schritte", () => {
     // über 100 €: höchstens 8 %, ein höherer Regel-Satz wird gesenkt
     expect(planeRunde("2026-12-14", [schwach(150)], verlaufOf(entry({ rate: 11, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "senken", obergrenze: 8 });
   });
+  it("Ladenhüter: Pause 7 Tage statt 14, ohne Bewertung abzuwarten", () => {
+    const lh = art({ organicSold: 0, adSold: 0, daysSinceSale: 400, price: 8, dbBeforeAds: 4 });
+    const h7 = verlaufOf(entry({ rate: 9, since: "2026-12-07", prevRate: 6, source: "regel", batch: "runde-2026-12-07" }));
+    expect(planeRunde("2026-12-14", [lh], h7).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 14 });
+    const h3 = verlaufOf(entry({ rate: 9, since: "2026-12-11", source: "regel" }));
+    expect(planeRunde("2026-12-14", [lh], h3).vorschlaege[0].aktion).toBe("warten");
+    // Nicht-Ladenhüter bleiben bei 14 Tagen
+    const normal = art({ organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0, lowQuartileImpressions: 5, daysSinceSale: 40, price: 8, dbBeforeAds: 4 });
+    expect(planeRunde("2026-12-14", [normal], h7).vorschlaege[0].aktion).toBe("warten");
+  });
   it("Ladenhüter über 365 Tage hebt in 3er-Schritten Richtung 15–20 % an; verkauft: normale Regel mit Deckel 13", () => {
     const lh = (tage: number) => art({ organicSold: 0, adSold: 0, daysSinceSale: tage, price: 8, dbBeforeAds: 4 });
     expect(planeRunde("2026-12-14", [lh(400)], verlaufOf(entry({ rate: 15, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "halten" });
