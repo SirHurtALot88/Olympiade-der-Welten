@@ -42,6 +42,11 @@ export function ladeKampfrollen() {
     if (!rollen.has(e.rolle) || !waffen.has(e.waffe) || typeof e.sicher !== "boolean") throw new Error(`kampfrollen.json: Nachtrag "${name}" ist unvollstaendig oder hat unbekannte Rolle/Waffe.`);
     tagsPruefen(name, e, daten);
   }
+  // WAFFEN-KORREKTUR (31.12.): Name -> [Rolle, Waffe]; überschreibt "figuren" und "nachtrag" nur unter dem Stempel waffenKorrektur.
+  for (const [name, e] of Object.entries(daten.korrektur || {})) {
+    if (!daten.figuren[name] && !daten.nachtrag?.[name]) throw new Error(`kampfrollen.json: Korrektur "${name}" hat keinen Eintrag in "figuren" oder "nachtrag".`);
+    if (!rollen.has(e[0]) || !waffen.has(e[1])) throw new Error(`kampfrollen.json: Korrektur "${name}" hat eine unbekannte Rolle oder Waffe.`);
+  }
   return daten;
 }
 
@@ -128,6 +133,11 @@ export function blockBauen(daten = ladeKampfrollen()) {
     .map((n) => { const e = daten.nachtrag[n]; return `${JSON.stringify(n)}:${JSON.stringify([e.rolle, e.waffe, stufe[e.ruestung] ?? 0, e.element ?? null])}`; });
   const nachtragZeilen = [];
   for (let i = 0; i < nachtrag.length; i += 4) nachtragZeilen.push(`    ${nachtrag.slice(i, i + 4).join(",")}`);
+  const korrektur = Object.keys(daten.korrektur || {})
+    .sort((a, b) => a.localeCompare(b, "en"))
+    .map((n) => `${JSON.stringify(n)}:${JSON.stringify(daten.korrektur[n])}`);
+  const korrekturZeilen = [];
+  for (let i = 0; i < korrektur.length; i += 4) korrekturZeilen.push(`    ${korrektur.slice(i, i + 4).join(",")}`);
   return [
     MARKER_AUF,
     "  // Erzeugt von scripts/generiere-kampfrollen.mjs aus data/generated/kampfrollen.json (Rolle, Waffe je Spielername).",
@@ -141,6 +151,8 @@ export function blockBauen(daten = ladeKampfrollen()) {
     "  // </hash-aus>",
     "  // NACHTRAG (30.12.): nachgetragene Figuren, gemischt nur unter dem Stempel kampfartNachtrag (Aufruf unter dem Block).",
     `  const KAMPFNACHTRAG={\n${nachtragZeilen.join(",\n")}\n  };`,
+    "  // WAFFEN-KORREKTUR (31.12.): [Rolle, Waffe] laut Porträt, nur unter dem Stempel waffenKorrektur (Aufruf unter dem Block).",
+    `  const KAMPFKORREKTUR={\n${korrekturZeilen.join(",\n")}\n  };`,
     MARKER_ZU,
   ].join("\n");
 }

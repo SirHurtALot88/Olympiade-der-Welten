@@ -3309,6 +3309,28 @@
     "Zynxi":["nahkampf","klauen",0,null],"Zyra'Kash":["nahkampf","faeuste",1,null],"Zyretha":["magie","zauber",2,"feuer"],"Zyrix":["nahkampf","klauen",0,null],
     "Zytheron":["nahkampf","faeuste",3,null]
   };
+  // WAFFEN-KORREKTUR (31.12.): [Rolle, Waffe] laut Porträt, nur unter dem Stempel waffenKorrektur (Aufruf unter dem Block).
+  const KAMPFKORREKTUR={
+    "Acid":["nahkampf","schwert"],"Agent X9":["assassine","dolch"],"Aldric":["nahkampf","schwert"],"Amorhasi":["fernkampf","bogen"],
+    "Azuraea Voss":["magie","speer"],"Bloodmoon":["nahkampf","schwert"],"Bonestalker":["magie","dolch"],"Bud Vance":["nahkampf","schwert"],
+    "Bylialle":["nahkampf","stab"],"Chern Arzael":["nahkampf","keule"],"Chonk Seraph":["nahkampf","keule"],"Chou":["nahkampf","stab"],
+    "Cloud Strife":["nahkampf","schwert"],"Cronus":["magie","sense"],"Cruciel":["nahkampf","keule"],"Cyrik":["magie","sense"],
+    "Draculon Prime":["nahkampf","schwert"],"Emperor Dracula":["nahkampf","schwert"],"Evie":["magie","speer"],"Garrison":["fernkampf","kanone"],
+    "Glanzschritt Grinsgold":["nahkampf","speer"],"Grumelda":["magie","hammer"],"Hideous":["magie","sense"],"Highpriestess Caladriel":["magie","schwert"],
+    "Hippo":["fernkampf","schusswaffe"],"Hoptimus":["fernkampf","kanone"],"Inora the Witch":["magie","sense"],"Ironbrew":["fernkampf","kanone"],
+    "Ironfist":["nahkampf","hammer"],"Isva":["heiler","dolch"],"Jurok Donaito":["assassine","schwert"],"Kim":["magie","peitsche"],
+    "Kobe":["magie","schwert"],"Legend Killer":["nahkampf","schwert"],"Liaje":["magie","speer"],"Lord of Darkness":["nahkampf","faeuste"],
+    "Lt Kai Leng":["assassine","dolch"],"Magina":["magie","schwert"],"Malira":["heiler","stab"],"Mamkred":["nahkampf","speer"],
+    "Matrona":["magie","speer"],"Mirrora":["nahkampf","schwert"],"Mister Grinwell":["magie","dolch"],"Morgana":["magie","speer"],
+    "Morgra":["nahkampf","hammer"],"Natsuki":["fernkampf","bogen"],"Neyrissa":["nahkampf","speer"],"Nior Tonicveil":["magie","hammer"],
+    "Orinex":["magie","hammer"],"Overlord":["magie","schwert"],"Serene":["assassine","dolch"],"Severiel":["magie","schwert"],
+    "Shadowflame":["nahkampf","schwert"],"Shadowhunter":["assassine","dolch"],"Shadowmask":["assassine","speer"],"Silencer":["nahkampf","speer"],
+    "Sir Quacksalot":["nahkampf","speer"],"Siva":["magie","peitsche"],"Smash":["nahkampf","keule"],"Snow Eagle":["nahkampf","schwert"],
+    "Soria Brandt":["fernkampf","schusswaffe"],"Speedfrenzy":["fernkampf","schusswaffe"],"Spor Vibesoda":["fernkampf","schusswaffe"],"Sterling":["nahkampf","axt"],
+    "Tartarus":["nahkampf","axt"],"Thaylara":["magie","peitsche"],"Urgoth":["magie","hammer"],"V1L4":["nahkampf","stab"],
+    "Vexblade":["nahkampf","schwert"],"Volt Skyscale":["fernkampf","schusswaffe"],"Voodoo Jester":["magie","speer"],"Witch Doctor":["magie","speer"],
+    "Zoey":["nahkampf","schwert"]
+  };
   // >>> ENDE GENERIERT: kampfrollen
   // KAMPFART-NACHTRAG (30.12.): einmal je Motor in die Tabellen oben gemischt, damit alle Leser (82-02, 46-16, 61-22) dasselbe sehen.
   // Ohne Umschlag-Feld passiert nichts, laufende Spielstaende rechnen bit-gleich. `kampfartEigen` sind Figuren neuer Spiele, die
@@ -3323,6 +3345,14 @@
         KAMPFROLLEN[n]=[q[n][0],q[n][1]];
         KAMPFRUESTUNG[n]=q[n][2];
         if(q[n][3])KAMPFELEMENT[n]=q[n][3];
+      }
+    }
+    // WAFFEN-KORREKTUR (31.12.): überschreibt Rolle und Waffe; ohne Umschlag-Feld passiert nichts.
+    if(f.kampfartWaffen==="an"){
+      for(const n of Object.keys(KAMPFKORREKTUR)){
+        const k=KAMPFKORREKTUR[n];
+        KAMPFROLLEN[n]=[k[0],k[1]];
+        if(k[0]!=="magie"&&k[0]!=="heiler"&&k[1]!=="stab")delete KAMPFELEMENT[n];
       }
     }
   })();

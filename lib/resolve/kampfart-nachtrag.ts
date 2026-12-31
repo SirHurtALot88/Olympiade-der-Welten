@@ -13,6 +13,7 @@
  *   "alt" | "aus" | "0" | "false"     ab dem naechsten gewerteten Spieltag wieder die alte Regel
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { waffenKorrekturFuer } from "@/lib/resolve/waffen-korrektur";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
 
 export type KampfartNachtrag = "alt" | "neu";
@@ -55,7 +56,7 @@ export function kampfartNachtragFuer(gameState: RegelStempelQuelle, matchdayId?:
 /** Die Disziplinen, deren Motor die Kampfart liest. */
 const KAMPFART_DISZIPLINEN: ReadonlySet<string> = new Set(["tdm", "mini-dm", "battlefield", "i-spy", "alle"]);
 
-export type KampfartUmschlag = { kampfartNachtrag?: "an"; kampfartEigen?: Record<string, [string, string, number, string | null]> };
+export type KampfartUmschlag = { kampfartNachtrag?: "an"; kampfartWaffen?: "an"; kampfartEigen?: Record<string, [string, string, number, string | null]> };
 
 const STUFE: Record<string, number> = { keine: 0, leicht: 1, mittel: 2, schwer: 3 };
 
@@ -75,6 +76,7 @@ export function kampfartUmschlag(
   return {
     // Nur mit Stempel im Spielstand: ein Stand ohne Stempel bleibt Zeichen für Zeichen beim alten Umschlag.
     ...(gameState.seasonState?.kampfartNachtrag && kampfartNachtragFuer(gameState, matchdayId) === "neu" ? { kampfartNachtrag: "an" as const } : {}),
+    ...(gameState.seasonState?.waffenKorrektur && waffenKorrekturFuer(gameState, matchdayId) === "neu" ? { kampfartWaffen: "an" as const } : {}),
     ...(eigen.length ? { kampfartEigen: Object.fromEntries(eigen) as KampfartUmschlag["kampfartEigen"] } : {}),
   };
 }
