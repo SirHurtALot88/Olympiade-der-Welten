@@ -29,22 +29,25 @@ async function main() {
   const ziel = process.argv[2] ?? "/tmp/protokolle";
   mkdirSync(ziel, { recursive: true });
   const repo = createSaveRepository();
-  const aktiv = repo.listSaves().find((s) => (s as { status?: string }).status === "active")!;
+  const aktiv = repo.listSaves().find((s) => (s as { status?: string }).status === "active") ?? repo.listSaves()[0]!;
   const gs = (repo as unknown as { getSaveById: (id: string) => { gameState: import("@/lib/data/olyDataTypes").GameState } }).getSaveById(aktiv.saveId).gameState;
   const name = (id: string) => gs.teams.find((t) => t.teamId === id)!.name;
   const tdmTage = gs.seasonState.disciplineSchedule!.filter((p) => p.discipline1?.disciplineId === "tdm" || p.discipline2?.disciplineId === "tdm");
   const gebucht = new Set((gs.seasonState.matchdayResults ?? []).map((r) => r.matchdayId));
   const spiele: Array<Record<string, unknown> & { art?: string; diff: number; text: string; eigen: boolean; datei: string }> = [];
   let spielNr = 0;
-  for (const plan of tdmTage) {
+  const probe = process.env.KOMMENTAR_PROBE?.split(":");
+  for (const plan of probe ? [{ matchdayId: probe[0]! }] : tdmTage) {
     const matchdayId = plan.matchdayId;
-    if (!gebucht.has(matchdayId)) continue;
+    if (!probe && !gebucht.has(matchdayId)) continue;
     const tag = gs.season.matchdayIds.indexOf(matchdayId) + 1;
     const stand = { ...gs, matchdayState: { ...gs.matchdayState, matchdayId } };
     for (const liga of [1, 2] as const) {
       const saison = ladeSaison(stand, { saveId: aktiv.saveId, liga });
       const heute = saison.tage.find((t) => t.nr === tag);
-      for (const paar of heute?.paarungen ?? []) {
+      // Probe: die vorgegebene Paarung, auch wenn sie an dem Tag nicht angesetzt ist.
+      const paarungen: ReadonlyArray<{ a: string; b: string }> = probe ? [{ a: probe[1]!, b: probe[2]! }] : heute?.paarungen ?? [];
+      for (const paar of paarungen) {
         const teams = [paar.a, paar.b] as const;
         if (getLeagueOf(gs, paar.a) !== (liga === 1 ? "liga1" : "liga2")) continue;
         const [fx] = bereiteFixturesVor(stand, [{ homeTeamId: paar.a, awayTeamId: paar.b, seed: `${matchdayId}-${paar.a}-${paar.b}`, matchdayId } as never], undefined, "tdm");
@@ -57,10 +60,12 @@ async function main() {
         const idVon = new Map([...fx!.heim, ...fx!.gast].map((p) => [(p as { n: string }).n, (p as { id: string }).id]));
         const spieler = [0, 1].map((s) => drehbuch.figuren.filter((f) => f.seite === s).map((f) => idVon.get(f.n)!).filter(Boolean)) as [string[], string[]];
         const fakten = baueKommentarWeltfakten(stand, { matchdayId, disciplineId: "tdm", teams, spieler });
-        const rahmen = baueKommentarRahmen(stand, { matchdayId, teams, spieler });
+        const rahmen = baueKommentarRahmen(stand, { matchdayId, teams, spieler, aufstellung: fx!.aufstellung as never, disciplineId: "tdm" });
         const eingabe = {
           drehbuch, teams: [name(paar.a), name(paar.b)], fakten, ...rahmen,
-          siegPunkte: moeglichePunkteJeEinsatz(stand, matchdayId, "tdm"), spielNr: spielNr++, saat: Number(fx!.seed) >>> 0,
+          // Nur fuer die Probe: ein frueheres Treffen vorgeben (KOMMENTAR_DUELL als JSON), wenn der Spielstand noch keines kennt.
+          ...(process.env.KOMMENTAR_DUELL ? { duell: JSON.parse(process.env.KOMMENTAR_DUELL) } : {}),
+          siegPunkte: moeglichePunkteJeEinsatz(stand, matchdayId, "tdm") ?? (probe ? 3 : null), spielNr: spielNr++, saat: Number(fx!.seed) >>> 0,
         };
         const { zeilen } = tgPlane(eingabe);
         const uhr = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;

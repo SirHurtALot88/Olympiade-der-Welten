@@ -336,12 +336,14 @@ export type KommentarRahmen = {
   duell: { tag: number; sieger: 0 | 1 | null; text: string; quelle: string } | null;
   fehlt: Array<{ a: string; seite: 0 | 1; quelle: string }>;
   bilanz: Array<{ siege: number; spiele: number } | null>;
+  /** Der Punktbeste eines Teams, der heute NICHT hier antritt, weil er in der anderen Disziplin des Tages aufgestellt ist. */
+  anderswo: Array<{ a: string; seite: 0 | 1; disziplin: string; quelle: string }>;
   /** Je Seite, wer unter den Teilnehmern diese Saison vor dem Spieltag am meisten Punkte gesammelt hat. */
   kopf: Array<{ a: string; seite: 0 | 1; quelle: string }>;
 };
 
-export function baueKommentarRahmen(gameState: GameState, eingabe: { matchdayId: string; teams: readonly [string, string]; spieler?: readonly [readonly string[], readonly string[]] }): KommentarRahmen {
-  const leer: KommentarRahmen = { vorn: null, raenge: null, duell: null, fehlt: [], bilanz: [null, null], kopf: [] };
+export function baueKommentarRahmen(gameState: GameState, eingabe: { matchdayId: string; teams: readonly [string, string]; spieler?: readonly [readonly string[], readonly string[]]; aufstellung?: Readonly<Record<string, { d?: string } | undefined>>; disciplineId?: string }): KommentarRahmen {
+  const leer: KommentarRahmen = { vorn: null, raenge: null, duell: null, fehlt: [], bilanz: [null, null], kopf: [], anderswo: [] };
   const { matchdayId, teams } = eingabe;
   const [heim, gast] = teams;
   const index = gameState.season.matchdayIds.indexOf(matchdayId);
@@ -411,5 +413,19 @@ export function baueKommentarRahmen(gameState: GameState, eingabe: { matchdayId:
     const a = beste ? namen.get(beste) : null;
     if (beste && a) rahmen.kopf.push({ a, seite: i as 0 | 1, quelle: `Meiste Saisonpunkte der Teilnehmer: ${a} ${zahl1(pp.get(beste)!)} PP` });
   });
+  const aufstellung = eingabe.aufstellung;
+  const hier = eingabe.disciplineId;
+  if (aufstellung && hier && eingabe.spieler) {
+    teams.forEach((teamId, i) => {
+      const dabei = new Set(eingabe.spieler![i]!);
+      const beste = gameState.rosters
+        .filter((r) => r.teamId === teamId)
+        .map((r) => r.playerId)
+        .sort((a, b) => (pp.get(b) ?? 0) - (pp.get(a) ?? 0))[0];
+      const a = beste && !dabei.has(beste) ? namen.get(beste) : null;
+      const d = a ? aufstellung[a]?.d : null;
+      if (a && d && d !== hier) rahmen.anderswo.push({ a, seite: i as 0 | 1, disziplin: disziplinName(d), quelle: `Aufstellung: ${a} bei ${disziplinName(d)}, meiste Saisonpunkte im Team` });
+    });
+  }
   return rahmen;
 }
