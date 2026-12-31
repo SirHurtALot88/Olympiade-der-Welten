@@ -391,7 +391,7 @@ laeuft ueber **drei Gebiete (Canyon, Eisfall, Halle)** mit Seilbruecke und Absei
 „lang“, laufender Spielstand ab dem naechsten Saisonwechsel), reist im Kader-Umschlag (`formatByDisciplineId.climbingRoute`) und im Eingabe-Hash; Rueckweg
 `OLY_CLIMBING_ROUTE=kurz` / Notbremse `aus-sofort` (nur Server). Die E1-Anker der kurzen Route stehen unter `duellRouteKurz`. Doku `docs/design/climbing-lange-route-30-11.md`.
 
-**Climbing „Mauersturm“ (30.12.): als Rechnung gebaut, im Spiel noch AUS.** Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“, „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“ und
+**Climbing „Mauersturm“ (30.12.): seit 31.12. an für neu angelegte Spiele** (Chris nach dem Film: „vie lbesser ist ok“). Chris, 30.12.: „3 + 4 oder 5 könnte ich mir vorstellen“, „mauersturm aber muss ja auch 2v2 bis 6v6 laufen“ und
 „mauersturm braucht dann aber gute interaktion zwishcen den spielern, und dass die sich überlegen was könnte man auf den gegner drauf schmeißen oder so sonst wärs auf dauer doch lnagweilig. vllt noch das alle an einem seil bauen?“
 **Zwei Burgen (Chris, 30.12., ersetzt ein Seil je Durchgang mit Seitentausch):** „was wenn wir 2 burgen machen die parallel bestiegen werden?“, „oben stehen "NPCs" oder die schiris oder so“, „je 2 oder 3 stück“, „und die werfen gleichmäßig die hindernisse runter“,
 „die könntne bestochen werden“, „wir machen einfach 2 Burgen, weil dann können die parallel klettern und sich gegenseitig helfen … einer aus dem eigenen Team steht oben beim Gegner, das ist einer von den Slots“.
@@ -404,8 +404,8 @@ Motor `arena-engine/64-11-climbing-mauersturm-motor.js` (Zahlen in `MS_P_STANDAR
 - **Antworten:** warnen, ausweichen, Schild, halten, Räuberleiter, zurückwerfen (nur Stein des Werfers, ab 8 m). Kontakte nur bei Nähe, mit Abstand im Protokoll `{t, burg, art, a, z, b, ax, ay, zx, zy, abstand}`; Zustand `MS.burgen[b]`.
 - **Solo-Wert/Impact** (nur Rangfolge): Kletterer 0,3 × Höhe + eigene Kletterarbeit + Restzeit + Zug + Halt + Hilfe. Werfer: 0,85 × Kletterer-Schnitt × (sein Klettertempo / Schnitt)² („so viel wert wie ein gleich guter Kletterer“) × (1 + 0,25 × Abweichung seiner Wurfleistung aus verhinderten Metern und Treffern).
 Stempel `seasonState.climbingMauersturm` (`lib/resolve/climbing-mauersturm.ts`, `climbingMauersturmFuer`): nur neue Spiele, laufende Stände bleiben beim alten Climbing;
-Rückweg `OLY_CLIMBING_MAUERSTURM=aus`, Notbremse `=aus-sofort`. Solange `MAUERSTURM_BUEHNE_GEBAUT=false`, wird nichts gestempelt und auch die Variable schaltet nichts ein;
-Sonden: `__arena.bahnFlags({climbingFormat:"mauersturm"})`, Messung `scripts/miss-mauersturm.mjs` (voller Lauf offen). Vor dem Scharfschalten: Messung (rho, Pp), PP-/Ergebnis-Anker, Bühne.
+Rückweg `OLY_CLIMBING_MAUERSTURM=aus`, Notbremse `=aus-sofort`. `MAUERSTURM_BUEHNE_GEBAUT=true` seit 31.12.;
+Sonden: `__arena.bahnFlags({climbingFormat:"mauersturm"})`, Messung `scripts/miss-mauersturm.mjs` (voller Lauf offen). Noch offen nach dem Einschalten: voller Messlauf (rho, Pp; nur mit Chris' Ja), PP-/Ergebnis-Anker auf Höhenmeter, Zurufe, Verletzung ins Verletzungssystem.
 **Abstimmung Zwei Burgen (30.12.):** Tempo-Mischung nah an der Matrix (0,24/0,12/0,15/0,14/0,12/0,08/0,08/0,07), `tempoFaktor` 0,66 (+0,015 je Kletterer über 1). Bei 2 gegen 2 Wurfwirkung × 0,35 (`einzelWurf`, hielt sonst die Pp-Schranke nicht).
 Nur Kleinmessung (rho 24 Spiele × 5 Kader; Pp n=12, 1 Kader, zwei Saatstämme, bei k=2 n=36): rho 0,78 / 0,77 / 0,83 / 0,88 / 0,90 für 2 bis 6 je Seite; Pp 13/20, 23/16, 10/8, 7/11, 13/9; oben kommen 34 bis 37 % aller Figuren an (2v2 rund 22 %).
 Der volle Lauf ist offen (braucht Chris' Ja). Zurückwerfen ist selten (< 0,3 je Spiel).

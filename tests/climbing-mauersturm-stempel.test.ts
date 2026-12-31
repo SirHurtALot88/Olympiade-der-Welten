@@ -1,4 +1,4 @@
-/** Mauersturm-Stempel (lib/resolve/climbing-mauersturm.ts): im Spiel aus, solange die Buehne fehlt; spaeter nur neue Spiele. */
+/** Mauersturm-Stempel (lib/resolve/climbing-mauersturm.ts): an seit 31.12., nur neu angelegte Spiele. */
 import { afterEach, describe, expect, it } from "vitest";
 
 import { arenaFormatByDisciplineId } from "@/lib/resolve/climbing-format";
@@ -23,18 +23,17 @@ afterEach(() => {
   delete process.env.OLY_CLIMBING_MAUERSTURM;
 });
 
-describe("Mauersturm: im Spiel aus, solange die Buehne fehlt", () => {
-  it("die Konstante steht auf false", () => expect(MAUERSTURM_BUEHNE_GEBAUT).toBe(false));
-  it("auch ein gestempeltes Spiel und OLY_CLIMBING_MAUERSTURM=neu schalten es nicht ein", () => {
-    process.env.OLY_CLIMBING_MAUERSTURM = "neu";
-    expect(climbingMauersturmFuer(gestempelt(), "md1")).toBe("alt");
-    expect(climbingMauersturmUmschlag(gestempelt(), "md1")).toEqual({});
-    for (const d of ["climbing", "alle"]) expect(arenaFormatByDisciplineId(gestempelt(), "md1", d)?.climbingMauersturm).toBeUndefined();
+describe("Mauersturm: an fuer neu angelegte Spiele", () => {
+  it("die Konstante steht auf true", () => expect(MAUERSTURM_BUEHNE_GEBAUT).toBe(true));
+  it("ein neues Battle-Spiel wird ohne Test-Parameter gestempelt und spielt Mauersturm", () => {
+    const neu = stempleClimbingMauersturmNeuesSpiel(stand());
+    expect(climbingMauersturmFuer(neu as never, "md1")).toBe("neu");
+    expect(arenaFormatByDisciplineId(neu, "md1", "climbing")?.climbingMauersturm).toBe("neu");
   });
-  it("neue Spiele bekommen keinen Stempel", () => {
+  it("Buehne aus (Test-Parameter): kein Stempel", () => {
     const s = stand();
-    expect(stempleClimbingMauersturmNeuesSpiel(s)).toBe(s);
-    expect(stempleClimbingMauersturm(s)).toBe(s);
+    expect(stempleClimbingMauersturmNeuesSpiel(s, false)).toBe(s);
+    expect(climbingMauersturmFuer(gestempelt(), "md1", false)).toBe("alt");
   });
 });
 
