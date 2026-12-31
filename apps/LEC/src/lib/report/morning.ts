@@ -153,6 +153,8 @@ export interface MorningInput {
   steuerart?: { offen: number; fehler: number; abweichend: number } | null;
   /** Wareneingänge ohne bestätigten Topf (Pflicht ab 2027); fehlt oder 0 = nichts offen. */
   zugaenge?: { anzahl: number; neuestesId: string | null } | null;
+  /** Rechnungs-Abgleich gegen Billbee (Bestellnummern je Art); fehlt oder leer = nichts offen. */
+  rechnungen?: { ohneRechnung: string[]; nichtInLexoffice: string[]; privatMitRechnung: string[] } | null;
   /** Monatsabschlüsse, die noch nicht zu sind (ab dem 1. des Folgemonats); fehlt = keiner. */
   abschluss?: { month: string; label: string; offen: number; gesamt: number; bis: string }[];
 }
@@ -375,6 +377,14 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     // Ohne `until`: der Eintrag gilt nur, solange er offen ist (kein Nachhalten im Merker). Schlüssel mit dem jüngsten offenen Los: kommt ein neuer Einkauf dazu, steht der Eintrag wieder da, auch wenn er schon abgehakt war.
     fresh.push({ kind: "steuer", key: `steuer:zugaenge:${zg.neuestesId ?? "x"}`, title: `Topf beim Wareneingang: ${zg.anzahl} ${zg.anzahl === 1 ? "Einkauf" : "Einkäufe"} offen`, detail: "Mit USt-Rechnung (19 %) oder ohne (§ 25a)? Auf der Steuerseite bestätigen.", href: "/steuer#zugaenge" });
   }
+  const rg = input.rechnungen;
+  if (rg) {
+    // Ohne `until`: der Eintrag gilt nur, solange etwas offen ist. Der Schlüssel enthält die Bestellnummern: ändert sich die Menge, steht er wieder da.
+    const liste = (refs: string[]) => (refs.length > 8 ? `${refs.slice(0, 8).join(", ")} und ${refs.length - 8} weitere` : refs.join(", "));
+    if (rg.ohneRechnung.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:fehlt:${rg.ohneRechnung.join(",")}`, title: `Verschickt ohne Rechnung: ${rg.ohneRechnung.length} ${rg.ohneRechnung.length === 1 ? "Bestellung" : "Bestellungen"}`, detail: `In Billbee Rechnung schreiben (Bestellnr. ${liste(rg.ohneRechnung)}).`, href: "/bestellungen" });
+    if (rg.nichtInLexoffice.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:lexoffice:${rg.nichtInLexoffice.join(",")}`, title: `Rechnung nicht in Lexoffice markiert: ${rg.nichtInLexoffice.length}`, detail: `Billbee zeigt kein „Lexware Office“ bei Bestellnr. ${liste(rg.nichtInLexoffice)}. In Lexoffice nachsehen und übertragen, falls sie fehlen.`, href: "/bestellungen" });
+    if (rg.privatMitRechnung.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:privat:${rg.privatMitRechnung.join(",")}`, title: `Privatverkauf mit Rechnung: ${rg.privatMitRechnung.length}`, detail: `Bestellnr. ${liste(rg.privatMitRechnung)}: Privatverkäufe bekommen keine Rechnung, in Billbee stornieren.`, href: "/bestellungen" });
+  }
   for (const a of input.abschluss ?? []) {
     fresh.push({ kind: "steuer", key: `steuer:abschluss:${a.month}`, title: `Monatsabschluss ${a.label}: ${a.offen} von ${a.gesamt} offen`, detail: today > a.bis ? `vorgesehen bis ${dmy(a.bis)}, überfällig` : `bis ${dmy(a.bis)} abhaken`, href: "/steuer#abschluss", due: a.bis });
   }
@@ -427,6 +437,7 @@ export function summarize(entries: MorningEntry[], today: string): string {
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
   if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");
   if (entries.some((e) => e.key.startsWith("steuer:zugaenge:"))) parts.push("Topf beim Wareneingang offen");
+  if (entries.some((e) => e.key.startsWith("steuer:rechnung:"))) parts.push("Rechnungen prüfen");
   if (entries.some((e) => e.key.startsWith("steuer:abschluss:"))) parts.push("Monatsabschluss offen");
   if (n("fehler")) parts.push("Daten teils nicht geladen");
   return parts.length ? parts.join(" · ") : "Heute nichts Neues";
