@@ -11,6 +11,7 @@ import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { ereignisseNachSpieltag, stelleBriefZu } from "@/lib/ereignisse/takt";
 import { abgangsZeichen, beschwerdenNachSpieltag, bitteUmAufschub, presseAnstoesse } from "@/lib/morale/beschwerde";
 import { eigeneForderungVon, pruefeGehaltsFund } from "@/lib/morale/beschwerde-gehalt";
+import { neidNachSpieltag, neidZeilen } from "@/lib/morale/neid";
 import { beschwerdenIm } from "@/lib/morale/beschwerde-vergleich";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
@@ -297,18 +298,26 @@ describe("Wann ein Gehalt eine Beschwerde ist (31.12.)", () => {
     expect(fund({ forderung: [4, 4, 4, 6, 2], teile: ["gespraech-zwei"] })).not.toBeNull();
   });
 
-  it("ein klar Überbezahlter ist kein Anlass, auch mit langem Vertrag", () => {
-    const gs = spielstand({ ...gehaltFall, forderung: [12, 4, 4, 2, 2] });
-    const lang = {
-      ...gs,
-      seasonState: { ...gs.seasonState, fruehVerlaengern: { ...stempel } },
-      rosters: gs.rosters.map((r) => ({ ...r, contractLength: 3 })),
-    } as GameState;
-    expect(eigeneForderungVon(lang, "s", "M", "p4")!).toBeLessThan(6);
-    expect(pruefeGehaltsFund(lang, "s", "M", beschwerdenIm(lang, "M", 6)[0]!)).toBeNull();
+  it("auch ein klar Überbezahlter ist ein Anlass, die Höhe bleibt beim eigenen Wert", () => {
+    const f = fund({ forderung: [12, 4, 4, 2, 2] })!;
+    expect(f).toMatchObject({ vergleichId: "p4" });
+    expect(f.wunsch).toBeLessThanOrEqual(6);
   });
 
-  it("ein klar Überbezahlter ist kein Anlass", () => {
-    expect(fund({ forderung: [12, 4, 4, 2, 2] })).toBeNull();
+  it("wer fair bezahlt ist, ist nur neidisch: höchstens zwei je Überbezahltem, mit Delle auf Zeit", () => {
+    const gs = spielstand({ gehaelter: [4, 4, 4, 8, 2], forderung: [4, 4, 4, 3, 2] });
+    const nach = neidNachSpieltag(gs, 4);
+    const eintraege = nach.seasonState.neidStimmungen ?? [];
+    expect(eintraege).toHaveLength(2);
+    expect(eintraege.every((e) => e.vergleichId === "p4")).toBe(true);
+    expect(neidNachSpieltag(nach, 12).seasonState.neidStimmungen).toHaveLength(2);
+    const an = (tag: number) => ({ ...nach, matchdayState: { matchdayId: MD[tag - 1] } }) as GameState;
+    expect(neidZeilen(an(5), eintraege[0]!.playerId, "M")).toHaveLength(1);
+    expect(neidZeilen(an(9), eintraege[0]!.playerId, "M")).toHaveLength(0);
+  });
+
+  it("ohne den Teil gibt es keinen Neid", () => {
+    const gs = spielstand({ gehaelter: [4, 4, 4, 8, 2], forderung: [4, 4, 4, 3, 2], teile: ["gespraech-zwei"] });
+    expect(neidNachSpieltag(gs, 4)).toBe(gs);
   });
 });

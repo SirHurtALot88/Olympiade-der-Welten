@@ -3,8 +3,8 @@
  * negativer moral weil alle das ablehnen“ und „sonst könnte das zu krassen probleemen führen falls mal ein spieler überbezahlt ist, dann
  * wäre man nur doppelt gestraft“.
  *
- * Der Mitspieler ist nur noch der Anlass. Gewollt wird hoechstens, was der Spieler bei einer normalen Verlaengerung selbst verlangen
- * wuerde. Ein klar Ueberbezahlter ist kein Anlass. Alle Zahlen sind Vorschlaege. Geprueft wird erst, wenn jemand wirklich kommen wuerde
+ * Der Mitspieler ist nur noch der Anlass, auch ein ueberbezahlter. Gewollt wird hoechstens, was der Spieler bei einer normalen
+ * Verlaengerung selbst verlangen wuerde. Wer fair bezahlt ist, ist hoechstens neidisch (`neid.ts`). Alle Zahlen sind Vorschlaege. Geprueft wird erst, wenn jemand wirklich kommen wuerde
  * (die Verlaengerungs-Rechnung kostet je Spieler rund 15 ms).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -17,7 +17,7 @@ export const GEHALTS_BESCHWERDE = {
   /** Der Wunsch liegt mindestens um diesen Anteil UND diesen Betrag (C) ueber dem heutigen Gehalt. */
   mehrAnteil: 0.15,
   mehrBetrag: 0.5,
-  /** Wer mehr als das Vielfache seiner eigenen Forderung bekommt, ist ueberbezahlt und kein Anlass. */
+  /** Wer mehr als das Vielfache seiner eigenen Forderung bekommt, gilt als ueberbezahlt und macht fair Bezahlte neidisch. */
   ueberbezahlt: 1.25,
 } as const;
 
@@ -53,15 +53,12 @@ export function pruefeGehaltsFund(gameState: GameState, saveId: string, teamId: 
   const eigen = eigeneForderungVon(gameState, saveId, teamId, fund.playerId);
   const mindestens = Math.max(fund.gehalt * (1 + GEHALTS_BESCHWERDE.mehrAnteil), fund.gehalt + GEHALTS_BESCHWERDE.mehrBetrag);
   if (eigen == null || eigen < mindestens - 0.005) return null;
-  const anlass = (fund.gehaltsVergleiche ?? []).find((v) => {
-    const seine = eigeneForderungVon(gameState, saveId, teamId, v.vergleichId);
-    return seine != null && v.vergleichGehalt <= seine * GEHALTS_BESCHWERDE.ueberbezahlt;
-  });
-  if (!anlass) return null;
+  // Auch ein Ueberbezahlter ist ein Anlass (Chris 31.12.); die Hoehe bestimmt allein der eigene Wert.
+  const anlass = fund.gehaltsVergleiche?.[0] ?? fund;
   const wunsch = rund(Math.min(anlass.vergleichGehalt, eigen));
   if (wunsch < mindestens - 0.005) return null;
   const stark = wunsch / fund.gehalt >= BESCHWERDE.starkGehaltFaktor;
   const player = gameState.players.find((p) => p.id === fund.playerId);
   if (!stark && fund.stufe === "gespraech" && player && charakterVon(player).ruhig) return null;
-  return { ...fund, ...anlass, wunsch, stark };
+  return { ...fund, vergleichId: anlass.vergleichId, vergleichRang: anlass.vergleichRang, vergleichEinsaetze: anlass.vergleichEinsaetze, vergleichGehalt: anlass.vergleichGehalt, wunsch, stark };
 }

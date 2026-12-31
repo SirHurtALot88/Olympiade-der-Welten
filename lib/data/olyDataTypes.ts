@@ -6797,6 +6797,8 @@ export type SeasonState = {
   vermittlerAngebot?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** Wie gelistete Spieler es aufgenommen haben (lib/morale/listen-stimmung.ts). */
   listenStimmungen?: import("@/lib/morale/listen-stimmung").ListenStimmungEintrag[];
+  /** Neid auf ein ueberhoehtes Gehalt (31.12., `lib/morale/neid.ts`), nur die laufende Saison. */
+  neidStimmungen?: import("@/lib/morale/neid").NeidEintrag[];
   /** LISTEN_STIMMUNG (22.12., lib/resolve/listen-stimmung.ts): Wechselliste der laufenden Saison. */
   listenStimmung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KADER_AM_WECHSEL (22.12., lib/resolve/kader-am-wechsel.ts): Wechselliste der laufenden Saison. */

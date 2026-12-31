@@ -12,6 +12,7 @@ import type { EreignisEintrag, EreignisZusage } from "@/lib/ereignisse/typen";
 import { abgangsZeichen } from "@/lib/morale/abgangs-zeichen-kern";
 import { darfAufschubBitten } from "@/lib/morale/aufschub-kern";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
+import { neidNachSpieltag } from "@/lib/morale/neid";
 import { pruefeGehaltsFund } from "@/lib/morale/beschwerde-gehalt";
 import { beschwerdenIm, charakterVon, gespraechZweiAktiv } from "@/lib/morale/beschwerde-vergleich";
 import { wunschSchwelle } from "@/lib/morale/moral-verhalten";
@@ -149,7 +150,7 @@ export function presseAnstoesse(gameState: GameState): Geplatzt[] {
 /** Nach dem gewerteten Spieltag: Aufschub der KI, Wunsch nach geplatztem Gespraech, heimliches Umsehen. */
 export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayId: string; gewertet: number; istKi: (teamId: string) => boolean }): GameState {
   if (!gespraechZweiAktiv(gameState, input.matchdayId)) return gameState;
-  let stand = kiAufschub(gameState, input);
+  let stand = neidNachSpieltag(kiAufschub(gameState, input), input.gewertet);
   const seasonId = stand.seasonState.seasonId;
   const bisher = stand.seasonState.wechselWuensche ?? [];
   const wuensche = new Map(bisher.map((w) => [`${w.teamId}|${w.playerId}`, w]));
