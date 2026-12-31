@@ -95,6 +95,14 @@
       // Nullwertungen 1,8 -> 1,8 %, Reissen-Anteil 46,7 -> 46,8 % (alle vier Werte weiterhin
       // im Zielkorridor) -- anders als beim oben verworfenen Versuch wird hier nichts
       // vorher Gutes schlechter.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        LAST:             {power:53,health:26,determination:21},
+        TECHNIK:          {power:45,dexterity:38,determination:17},
+        NERVEN:           {will:53,determination:20,charisma:19,health:8},
+        ANSAGE:           {charisma:40,will:27,power:13,dexterity:11,health:9},
+        ERHOLUNG:         {stamina:71,will:17,health:12}
+      },
       rezept:{
         LAST:     {power:60,health:25,determination:15},
         TECHNIK:  {dexterity:45,speed:70,determination:20,power:5},

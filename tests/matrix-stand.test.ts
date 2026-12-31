@@ -37,3 +37,26 @@ describe("Matrix-Stand tdm-power", () => {
     }
   });
 });
+
+describe("Matrix-Stand max30", () => {
+  it("hält jedes Feld bei höchstens 30, jede Zeile bei 100 und alle Spaltensummen gleich", () => {
+    for (const id of officialDisciplineWeightOrder) {
+      for (const a of playerGeneratorAttributeKeys) {
+        expect(matrixGewicht(a, id, "max30")).toBeGreaterThanOrEqual(0);
+        expect(matrixGewicht(a, id, "max30")).toBeLessThanOrEqual(30);
+      }
+      expect(playerGeneratorAttributeKeys.reduce((s, a) => s + matrixGewicht(a, id, "max30"), 0)).toBe(100);
+    }
+    for (const attribut of playerGeneratorAttributeKeys) {
+      const summe = (stand: "alt" | "max30") => officialDisciplineWeightOrder.reduce((s, id) => s + matrixGewicht(attribut, id, stand), 0);
+      expect(summe("max30")).toBe(summe("alt"));
+    }
+  });
+
+  it("enthält den TDM/Showcase-Tausch und die freigegebenen Tausche", () => {
+    expect(matrixZeile("tdm", "max30")).toEqual(matrixZeile("tdm", "tdm-power"));
+    expect(matrixZeile("showcase", "max30")).toEqual(matrixZeile("showcase", "tdm-power"));
+    expect([matrixGewicht("speed", "football", "max30"), matrixGewicht("spirit", "football", "max30")]).toEqual([6, 19]);
+    expect([matrixGewicht("power", "gewichtheben", "max30"), matrixGewicht("will", "gewichtheben", "max30"), matrixGewicht("charisma", "gewichtheben", "max30"), matrixGewicht("stamina", "gewichtheben", "max30")]).toEqual([30, 15, 15, 6]);
+  });
+});

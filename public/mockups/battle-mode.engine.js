@@ -13385,6 +13385,8 @@ function hypot(...werte) {
     for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];satz[d].slots.forEach(s2=>{SLOTVON[s2.id]=s2;});}   // SLOTVON mit: sonst rechnet der Slot-Aufschlag noch mit den alten Profilen
   }
   matrixStandAnwenden();
+  // Rezept je Matrix-Stand: unter "max30" gilt `rezeptMax30`, wo eine Art eines hat, sonst `rezept` wie bisher.
+  const matrixRezept=(o)=>(matrixStandJetzt==="max30"&&o.rezeptMax30)||o.rezept;
   const BF_SLOTS_SORT={};
   function bfSlotsFuer(d,k){
     if(d!=="battlefield"||typeof BATTLEFIELD_SLOTS_JE_K==="undefined")return null;
@@ -16803,6 +16805,18 @@ function hypot(...werte) {
       //   stamina     -     -    4,4    -     -     -     -    1,6    6,0    6
       //   charisma   0,0    -     -     -     -     -    4,0    -     4,0    4
       // GEMESSEN: s. Doku Abschnitt 4 (rho je Spiel 0,854 bei n=48, Pp auf zwei Saatstroemen).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        PASSGENAUIGKEIT:  {awareness:94,will:3,charisma:2,determination:1},
+        LAUFKRAFT:        {health:41,spirit:25,speed:16,torment:16,power:2},
+        PASSSCHUTZ:       {spirit:25,torment:24,will:20,stamina:17,power:8,speed:6},
+        ABWEHR_PASS:      {torment:29,awareness:22,spirit:17,power:14,determination:12,speed:6},
+        ABWEHR_LAUF:      {spirit:33,health:21,torment:17,will:14,power:10,speed:5},
+        BALLSICHERHEIT:   {health:45,awareness:36,will:9,determination:10},
+        TEAMGEIST:        {determination:38,charisma:36,spirit:23,will:3},
+        AUSDAUER:         {health:46,stamina:32,will:22},
+        LAUFTEMPO:        {speed:60,stamina:35,dexterity:5}
+      },
       rezept:{
         PASSGENAUIGKEIT: {awareness:95,will:3,determination:1,charisma:1},
         LAUFKRAFT:       {spirit:41,health:28,torment:26,power:5},
@@ -18622,7 +18636,7 @@ function hypot(...werte) {
     // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
     // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
     // HOCKEY KUERZER (05.12.): das Paket der Spielzeit-Regel "kurz" ersetzt darueber hinaus die Zeilen der geschaerften Teilwerte (`hkK.rezept`).
-    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept,
+    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:matrixRezept(art),
       R=(hkK&&hkK.rezept)?{...R0,...hkK.rezept}:R0;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
@@ -22293,6 +22307,14 @@ function hypot(...werte) {
       LESEN:{awareness:11,spirit:5,charisma:2},
       BEISSEN:{will:10,spirit:6,determination:4}
     },
+    // MATRIX-STAND max30 (31.12.): Speed 0 -> 6, Spirit 25 -> 19, sonst wie `rezept` (Summe je Attribut = Matrixzeile).
+    rezeptMax30:{
+      LINIE:{spirit:10,speed:4,power:4,charisma:2},
+      TACKLE:{torment:16,speed:2,determination:2,power:2},
+      STAND:{health:14,stamina:6,determination:2},
+      LESEN:{awareness:11,spirit:4,charisma:2},
+      BEISSEN:{will:10,spirit:5,determination:4}
+    },
     // Mischungen der Duelle (Summe je Zeile 1): Block (Phase 1), Schub von Laeufer/Tackler (Phase 2), Durchhalten/letzter Yard (Phase 3).
     mixBlock:{LINIE:0.40,STAND:0.20,LESEN:0.25,BEISSEN:0.15},
     mixLauf:{TACKLE:0.52,STAND:0.22,LESEN:0.12,BEISSEN:0.14},
@@ -22332,7 +22354,7 @@ function hypot(...werte) {
     return f&&typeof f==="object"&&f.football==="solo"?"solo":"team";
   }
   function gfSkillVon(attr){
-    const R=GF_REGEL.rezept, o={};
+    const R=matrixRezept(GF_REGEL), o={};
     for(const k of ["LINIE","TACKLE","STAND","LESEN","BEISSEN"])o[k]=mische({a:attr},R[k]);
     return o;
   }
@@ -32287,6 +32309,14 @@ function hypot(...werte) {
       // Nullwertungen 1,8 -> 1,8 %, Reissen-Anteil 46,7 -> 46,8 % (alle vier Werte weiterhin
       // im Zielkorridor) -- anders als beim oben verworfenen Versuch wird hier nichts
       // vorher Gutes schlechter.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        LAST:             {power:53,health:26,determination:21},
+        TECHNIK:          {power:45,dexterity:38,determination:17},
+        NERVEN:           {will:53,determination:20,charisma:19,health:8},
+        ANSAGE:           {charisma:40,will:27,power:13,dexterity:11,health:9},
+        ERHOLUNG:         {stamina:71,will:17,health:12}
+      },
       rezept:{
         LAST:     {power:60,health:25,determination:15},
         TECHNIK:  {dexterity:45,speed:70,determination:20,power:5},
@@ -32814,6 +32844,18 @@ function hypot(...werte) {
       // Mechanik-Tresor (Validitaet hoch, Verlaesslichkeit runter), Art-Punktfaktoren.
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        SPUERSINN:        {intelligence:49,torment:29,awareness:11,charisma:6,speed:5},
+        LOGIK:            {will:39,intelligence:27,determination:26,spirit:8},
+        MENSCHENKENNTNIS: {charisma:45,spirit:32,torment:23},
+        FINGERFERTIGKEIT: {dexterity:43,speed:32,torment:25},
+        NERVEN:           {dexterity:30,awareness:29,will:15,determination:14,speed:12},
+        TEAMGEIST:        {spirit:48,charisma:29,awareness:23},
+        AUSDAUER:         {spirit:54,speed:29,health:17},
+        DURCHSETZEN:      {torment:71,spirit:18,will:11},
+        KOMBINIEREN:      {intelligence:21,torment:18,awareness:14,spirit:12,charisma:11,determination:7,dexterity:6,speed:6,will:4,health:1}
+      },
       rezept:{
         // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
         // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
@@ -33017,6 +33059,16 @@ function hypot(...werte) {
       // unangetastet) und AUSDAUER (50:30:20, dead-channel-nah, unangetastet) blieben wie vor
       // dem ersten Anlauf, weil beide schon nah an ihrer eigenen Matrix-Proportion lagen bzw.
       // nachweislich kaum mechanisches Gewicht tragen.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        GRUNDLAGE:        {intelligence:31,spirit:24,awareness:20,stamina:17,will:8},
+        TECHNIK:          {dexterity:68,speed:32},
+        WAGNIS:           {intelligence:50,awareness:33,spirit:17},
+        SPITZENMOMENT:    {intelligence:47,determination:32,charisma:21},
+        PUBLIKUM:         {stamina:39,spirit:34,charisma:27},
+        NERVEN:           {spirit:33,awareness:27,will:23,determination:17},
+        AUSDAUER:         {stamina:35,determination:26,will:24,spirit:15}
+      },
       rezept:{
         GRUNDLAGE:    {intelligence:31,awareness:27,spirit:25,stamina:17},
         TECHNIK:      {dexterity:67,speed:33},
@@ -34609,6 +34661,16 @@ function hypot(...werte) {
     geschmack:0.4, widerstandBasis:0.08, widerstandNerven:0.0185, stufeZehrung:Object.freeze([1.25,1.5,1.75]),
     tempoBasis:0.35, grundTempo:0.012,
     speiBasis:0.5,                    // Uebergeben nach einem Fehlschlag seltener: es soll nicht das Bild beherrschen
+    // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+    rezeptMax30:{
+      GRUNDLAGE:        {health:39,stamina:36,will:16,charisma:9},
+      SPITZENMOMENT:    {torment:51,determination:28,will:21},
+      TECHNIK:          {intelligence:60,determination:20,health:20},
+      PUBLIKUM:         {determination:49,charisma:37,will:14},
+      NERVEN:           {will:27,determination:22,torment:18,health:18,stamina:15},
+      AUSDAUER:         {health:56,stamina:44},
+      WAGNIS:           {torment:41,intelligence:31,stamina:19,charisma:9}
+    },
     rezept:Object.freeze({...WE_GER_REZEPT,
       TECHNIK:{intelligence:80,determination:20},
       NERVEN:{will:40,health:15,determination:15,stamina:15,torment:15}}),
@@ -34634,7 +34696,9 @@ function hypot(...werte) {
     art.rundenDauer=art.rundenDauerBasis;
     if(art.rezeptBasis==null)art.rezeptBasis=art.rezept;
     art.rezept=art.rezeptBasis;
-    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||(weKoennenAn()?WE_GER_KOENNEN.rezept:WE_GER_REZEPT); }
+    if(art.rezeptMax30Basis===undefined)art.rezeptMax30Basis=art.rezeptMax30||null;
+    art.rezeptMax30=art.rezeptMax30Basis;
+    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; const g=weKoennenAn()?WE_GER_KOENNEN:{rezept:WE_GER_REZEPT}; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||g.rezept; art.rezeptMax30=(WE_GER_PROBE&&WE_GER_PROBE.rezept)?null:(g.rezeptMax30||null); }
   }
   const weGerW=()=>{ const w=weKoennenAn()?{...WE_GER,...WE_GER_KOENNEN}:WE_GER; return WE_GER_PROBE?{...w,...WE_GER_PROBE}:w; };
   // Die Wuerfe je Esser (vier je Runde aus rr()) und je Runde das Angebot, beides beim Bauen des Spiels.
@@ -34975,7 +35039,7 @@ function hypot(...werte) {
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="tdm-power"&&art.rezeptTdmPower)||(matrixStandJetzt!=="alt"&&art.rezeptSpeedTdm)||art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="max30"&&art.rezeptMax30)||((matrixStandJetzt==="tdm-power"||matrixStandJetzt==="max30")&&art.rezeptTdmPower)||(matrixStandJetzt!=="alt"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -90463,6 +90527,17 @@ function hypot(...werte) {
       // WERTUNG NACH RANG, dieselbe Regel und derselbe Grund wie beim Time-Trial (s. dort):
       // Chris' Entscheidung 06.09., docs/design/time-trial-einzelzeitfahren-wertung-plan-05-09.md.
       wertung:"rang",
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        ANTRITT:          {power:46,speed:31,dexterity:23},
+        ENDTEMPO:         {health:16,stamina:15,determination:14,power:14,speed:13,dexterity:11,spirit:8,will:5,awareness:4},
+        TECHNIK:          {dexterity:41,power:38,awareness:21},
+        WENDIGKEIT:       {speed:44,dexterity:42,awareness:14},
+        STEHEN:           {health:53,will:17,power:8,determination:7,stamina:7,spirit:6,awareness:2},
+        WUCHT:            {power:42,health:38,determination:15,spirit:5},
+        ROBUST:           {health:52,stamina:18,will:13,determination:11,spirit:6},
+        GLEICHGEWICHT:    {determination:44,will:25,awareness:22,spirit:9}
+      },
       rezept:{
         // STEHEN NEU GEWICHTET (Kalibrierrunde 16.09., docs/design/climbing-kalibrierung-
         // 16-09.md): `scripts/messe-arena-einfluss.mjs climbing 48` mass eine Abweichung
@@ -91246,7 +91321,7 @@ function hypot(...werte) {
   // jeder Bahn ohne `podRezept` ist R Zeichen fuer Zeichen das alte `BA().rezept`.
   function spurtWerte(p,extra){
     const a=extra||p.a, o={};
-    const R0=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R0=(bahnPodKader&&BA().podRezept)?{...matrixRezept(BA()),...BA().podRezept}:matrixRezept(BA());
     const R=zfEpAn()?zfEpRezept(R0):R0;   // ETAPPEN-PROFIL (61-12, Stempel zeitfahrenEtappenProfil): nur in der Rundfahrt mit Umschlag-Feld, sonst R0 Zeichen fuer Zeichen
     for(const k in R)o[k]=Math.round(mische({a},R[k]));
     return o;

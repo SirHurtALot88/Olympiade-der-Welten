@@ -92,6 +92,16 @@
     geschmack:0.4, widerstandBasis:0.08, widerstandNerven:0.0185, stufeZehrung:Object.freeze([1.25,1.5,1.75]),
     tempoBasis:0.35, grundTempo:0.012,
     speiBasis:0.5,                    // Uebergeben nach einem Fehlschlag seltener: es soll nicht das Bild beherrschen
+    // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+    rezeptMax30:{
+      GRUNDLAGE:        {health:39,stamina:36,will:16,charisma:9},
+      SPITZENMOMENT:    {torment:51,determination:28,will:21},
+      TECHNIK:          {intelligence:60,determination:20,health:20},
+      PUBLIKUM:         {determination:49,charisma:37,will:14},
+      NERVEN:           {will:27,determination:22,torment:18,health:18,stamina:15},
+      AUSDAUER:         {health:56,stamina:44},
+      WAGNIS:           {torment:41,intelligence:31,stamina:19,charisma:9}
+    },
     rezept:Object.freeze({...WE_GER_REZEPT,
       TECHNIK:{intelligence:80,determination:20},
       NERVEN:{will:40,health:15,determination:15,stamina:15,torment:15}}),
@@ -117,7 +127,9 @@
     art.rundenDauer=art.rundenDauerBasis;
     if(art.rezeptBasis==null)art.rezeptBasis=art.rezept;
     art.rezept=art.rezeptBasis;
-    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||(weKoennenAn()?WE_GER_KOENNEN.rezept:WE_GER_REZEPT); }
+    if(art.rezeptMax30Basis===undefined)art.rezeptMax30Basis=art.rezeptMax30||null;
+    art.rezeptMax30=art.rezeptMax30Basis;
+    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; const g=weKoennenAn()?WE_GER_KOENNEN:{rezept:WE_GER_REZEPT}; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||g.rezept; art.rezeptMax30=(WE_GER_PROBE&&WE_GER_PROBE.rezept)?null:(g.rezeptMax30||null); }
   }
   const weGerW=()=>{ const w=weKoennenAn()?{...WE_GER,...WE_GER_KOENNEN}:WE_GER; return WE_GER_PROBE?{...w,...WE_GER_PROBE}:w; };
   // Die Wuerfe je Esser (vier je Runde aus rr()) und je Runde das Angebot, beides beim Bauen des Spiels.

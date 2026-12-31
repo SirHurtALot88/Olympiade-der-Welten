@@ -407,6 +407,18 @@
       //   stamina     -     -    4,4    -     -     -     -    1,6    6,0    6
       //   charisma   0,0    -     -     -     -     -    4,0    -     4,0    4
       // GEMESSEN: s. Doku Abschnitt 4 (rho je Spiel 0,854 bei n=48, Pp auf zwei Saatstroemen).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        PASSGENAUIGKEIT:  {awareness:94,will:3,charisma:2,determination:1},
+        LAUFKRAFT:        {health:41,spirit:25,speed:16,torment:16,power:2},
+        PASSSCHUTZ:       {spirit:25,torment:24,will:20,stamina:17,power:8,speed:6},
+        ABWEHR_PASS:      {torment:29,awareness:22,spirit:17,power:14,determination:12,speed:6},
+        ABWEHR_LAUF:      {spirit:33,health:21,torment:17,will:14,power:10,speed:5},
+        BALLSICHERHEIT:   {health:45,awareness:36,will:9,determination:10},
+        TEAMGEIST:        {determination:38,charisma:36,spirit:23,will:3},
+        AUSDAUER:         {health:46,stamina:32,will:22},
+        LAUFTEMPO:        {speed:60,stamina:35,dexterity:5}
+      },
       rezept:{
         PASSGENAUIGKEIT: {awareness:95,will:3,determination:1,charisma:1},
         LAUFKRAFT:       {spirit:41,health:28,torment:26,power:5},

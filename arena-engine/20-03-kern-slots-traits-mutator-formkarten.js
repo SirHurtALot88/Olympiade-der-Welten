@@ -530,6 +530,8 @@
     for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];satz[d].slots.forEach(s2=>{SLOTVON[s2.id]=s2;});}   // SLOTVON mit: sonst rechnet der Slot-Aufschlag noch mit den alten Profilen
   }
   matrixStandAnwenden();
+  // Rezept je Matrix-Stand: unter "max30" gilt `rezeptMax30`, wo eine Art eines hat, sonst `rezept` wie bisher.
+  const matrixRezept=(o)=>(matrixStandJetzt==="max30"&&o.rezeptMax30)||o.rezept;
   const BF_SLOTS_SORT={};
   function bfSlotsFuer(d,k){
     if(d!=="battlefield"||typeof BATTLEFIELD_SLOTS_JE_K==="undefined")return null;

@@ -118,6 +118,16 @@
       // unangetastet) und AUSDAUER (50:30:20, dead-channel-nah, unangetastet) blieben wie vor
       // dem ersten Anlauf, weil beide schon nah an ihrer eigenen Matrix-Proportion lagen bzw.
       // nachweislich kaum mechanisches Gewicht tragen.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        GRUNDLAGE:        {intelligence:31,spirit:24,awareness:20,stamina:17,will:8},
+        TECHNIK:          {dexterity:68,speed:32},
+        WAGNIS:           {intelligence:50,awareness:33,spirit:17},
+        SPITZENMOMENT:    {intelligence:47,determination:32,charisma:21},
+        PUBLIKUM:         {stamina:39,spirit:34,charisma:27},
+        NERVEN:           {spirit:33,awareness:27,will:23,determination:17},
+        AUSDAUER:         {stamina:35,determination:26,will:24,spirit:15}
+      },
       rezept:{
         GRUNDLAGE:    {intelligence:31,awareness:27,spirit:25,stamina:17},
         TECHNIK:      {dexterity:67,speed:33},
