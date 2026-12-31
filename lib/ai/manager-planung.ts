@@ -6,6 +6,7 @@
  * An genau diesen zwei Werten drehen später die Schwierigkeitsstufen. Feste Zahlen sind Startwerte, keine Deckel.
  */
 import { KI_KRAEFTE, kiManagerGuete } from "@/lib/ai/ki-kraefte-schonen";
+import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { MANAGER_GESCHMACK_WERTE, managerGeschmackFuer } from "@/lib/ai/manager-geschmack";
 import type { GameState, KlubPlanBauFokus } from "@/lib/data/olyDataTypes";
@@ -62,6 +63,7 @@ export function managerPlanungFuer(gameState: GameState, teamId: string): Manage
   // Manager-Karussell: innerhalb desselben Charakters unterscheiden sich GMs bei Kadergröße und Preisklasse.
   const geschmack = managerGeschmackFuer(gameState, teamId);
   const archetyp = getTeamGeneralManager(gameState, teamId)?.profile?.archetype ?? "";
+  const stufenProfil = kiStufenProfilFuer(gameState, teamId);
   return {
     ...stil,
     starPlaetze: STAR_PLAETZE[archetyp] ?? 1,
@@ -69,7 +71,7 @@ export function managerPlanungFuer(gameState: GameState, teamId: string): Manage
     kaderPlus: stil.kaderPlus + (geschmack ? Math.round(geschmack.kader * geschmack.staerke) : 0),
     preisFaktor: stil.preisFaktor * (1 + (geschmack ? MANAGER_GESCHMACK_WERTE.preisSpanne * geschmack.preis * geschmack.staerke : 0)),
     charakter,
-    weitblick: klemme(0.35 + 0.6 * stufe + neigung),
-    sorgfalt: klemme(0.6 + 0.35 * stufe),
+    weitblick: stufenProfil?.weitblick ?? klemme(0.35 + 0.6 * stufe + neigung),
+    sorgfalt: stufenProfil?.sorgfalt ?? klemme(0.6 + 0.35 * stufe),
   };
 }

@@ -5,6 +5,7 @@
  */
 import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 import { presseAnsehenPlaetze } from "@/lib/morale/presse-kern";
+import { istWaehlerisch, LISTE_AUFSTAND } from "@/lib/morale/liste-aufstand";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { auslandVertragVon } from "@/lib/market/ausland-direktkauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
@@ -154,6 +155,9 @@ function ansehenVon(gameState: GameState, index: Index, teamId: string): number 
   return plaetze ? Math.max(0, wert - plaetze / Math.max(1, index.ansehen.size - 1)) : wert;
 }
 
+const waehlerischGedrueckt = (gameState: GameState, playerId: string, wert: number | null, bleiben: boolean) =>
+  wert != null && !bleiben && istWaehlerisch(gameState, playerId) ? Math.max(0, wert - LISTE_AUFSTAND.waehlerisch) : wert;
+
 function rangIn(index: Index, teamId: string, playerId: string, staerke: number): number {
   let rang = 1;
   for (const r of index.kader.get(teamId) ?? []) if (r.playerId !== playerId && (index.staerke.get(r.playerId) ?? 0) > staerke) rang += 1;
@@ -258,7 +262,8 @@ export function spielerFaktenAus(gameState: GameState, a: ZweiJaAngebot): Spiele
     rangNeu: index.kader.has(a.teamId) ? rangIn(index, a.teamId, a.playerId, staerke) : null,
     rangJetzt: heutig && !bleiben ? rangIn(index, heutig, a.playerId, staerke) : null,
     ueberholtVon,
-    ansehenNeu: ansehenVon(gameState, index, a.teamId),
+    // Nach einem ausgesessenen Aufstand sieht er jeden NEUEN Klub etwas kleiner (nie ein pauschales Nein).
+    ansehenNeu: waehlerischGedrueckt(gameState, a.playerId, ansehenVon(gameState, index, a.teamId), bleiben),
     ansehenJetzt: heutig ? ansehenVon(gameState, index, heutig) : null,
     niveau: index.niveau.get(a.playerId) ?? rang01(index.alle, staerke),
     ligaNeu: (liga?.(a.teamId) ?? null) as "liga1" | "liga2" | null,

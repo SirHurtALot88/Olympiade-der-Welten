@@ -16,6 +16,7 @@
 import { seededKarten, planeKartenStufen, stehtEtwasAufDemSpiel, type KartenCharakter, type KartenLage, type KartenSeiteId, type KartenStufe } from "@/lib/ai/ai-form-card-key-games";
 import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
 import { kiManagerGuete } from "@/lib/ai/ki-kraefte-schonen";
+import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
 import type { LegacyLineupLoadedContext } from "@/lib/lineups/legacy-lineup-types";
 import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
@@ -155,8 +156,9 @@ function baueLage(context: LegacyLineupLoadedContext): SpieltagsLage | null {
   const naechstesIstSchluessel = stufen[heuteIndex + 1]?.stufe === "schluessel";
   const guete = kiManagerGuete(gameState, karten.teamId);
   // Guete liegt zwischen 0,25 (grob) und 1,35 (sorgfaeltig).
-  const unschaerfe = Math.max(0, Math.round(2.6 - 1.7 * guete));
-  const uebersieht = Math.max(0.03, Math.min(0.25, 0.3 - 0.2 * guete));
+  const stufenProfil = kiStufenProfilFuer(gameState, karten.teamId);
+  const unschaerfe = stufenProfil?.unschaerfe ?? Math.max(0, Math.round(2.6 - 1.7 * guete));
+  const uebersieht = stufenProfil?.uebersieht ?? Math.max(0.03, Math.min(0.25, 0.3 - 0.2 * guete));
 
   const seiten: SpieltagsLage["seiten"] = {};
   for (const seite of spiel.seiten) {

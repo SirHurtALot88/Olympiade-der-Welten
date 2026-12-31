@@ -29,7 +29,7 @@
     const w=gf.kaempfer.map(k=>TDM_LAUF_WERT.get(k)??50), m=w.reduce((a,x)=>a+x,0)/Math.max(1,w.length);
     // Zaehlt Speed in der TDM-Matrix (neue Spiele), bestimmt die Rechnung das Tempo (tdmTempoFaktor, etwa 0,85 bis 1,15); sonst die Mischung aus Ausdauer und Spirit.
     const speed=typeof tdmTempoFaktor==="function"&&!!(BASIS_JE_DISC.tdm&&BASIS_JE_DISC.tdm.speed>0);
-    r=gf.kaempfer.map((k,i)=>Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
+    r=gf.kaempfer.map((k,i)=>tdmWendigAktiv()?0.5+0.5*tdmWendigVon(k):Math.max(0,Math.min(1,speed?(tdmTempoFaktor(k)-0.85)/0.3:0.5+(w[i]-m)/TDM_LAUF.spanne)));
     TDM_LAUF_SCHNELL.set(gf,r);
     return r;
   }
@@ -52,13 +52,16 @@
     TDM_LAUF_PLAN.set(R.g.gefecht,p);
     return p;
   }
+  // 82-13 Wendigkeit: deutlich groessere Spanne (Flinke ziehen an und trippeln, Schwere stapfen).
+  const TDM_LAUF_WENDIG=Object.freeze({...TDM_LAUF, vLangsam:45, vSchnell:320, anteilLangsam:1, anteilSchnell:0.22, schrittSchwer:70, schrittFlink:36, haken:18});
   // Ankunft und Abgang (Simulationssekunden ab Gefechtsbeginn) einer Figur am Ort des Taktes T (1..n); T=0 ist die Startlinie (Anmarsch).
   function tdmLaufAn(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?a[0]:0.85))*D; }
   function tdmLaufAb(plan,T,i,D){ if(T<1)return TDM_REPLAY_ANMARSCH*0.6; const a=plan[T-1][i]; return TDM_REPLAY_ANMARSCH+(T-1+(a?Math.min(0.99,a[1]+TDM_LAUF.nachlauf):0.85))*D; }
   // Weg von `vor` nach `nach` im freien Fenster [ab, an]: er endet bei `an` (die Figur geht in den Schlag ueber); wie frueh er beginnt, sagt das Tempo.
   function tdmLaufStueck(s,vor,nach,ab,an,tl){
+    const L=tdmWendigAktiv()?TDM_LAUF_WENDIG:TDM_LAUF;
     const fenster=Math.max(0.05,an-ab), d=Math.hypot(nach.x-vor.x,nach.y-vor.y);
-    const dauer=Math.min(fenster,Math.max(d/(TDM_LAUF.vLangsam+(TDM_LAUF.vSchnell-TDM_LAUF.vLangsam)*s),fenster*(TDM_LAUF.anteilLangsam+(TDM_LAUF.anteilSchnell-TDM_LAUF.anteilLangsam)*s)));
+    const dauer=Math.min(fenster,Math.max(d/(L.vLangsam+(L.vSchnell-L.vLangsam)*s),fenster*(L.anteilLangsam+(L.anteilSchnell-L.anteilLangsam)*s)));
     const p=Math.max(0,Math.min(1,(tl-(an-dauer))/dauer));
     const q=p<0.12?p*p/(2*0.12*0.88):p>0.88?1-(1-p)*(1-p)/(2*0.12*0.88):(p-0.06)/0.88;   // kurz anlaufen und abbremsen, dazwischen gleichmaessig
     return {vor, nach, p:q, ort:kzwAnzeigeOrt(vor,nach,q), laeuft:p>0&&p<1&&d>3};
@@ -92,6 +95,13 @@
         const sg=Math.abs(py)>0.2?(py*aussen>0?1:-1):1, bg=Math.sin(Math.PI*st.p)*Math.min(70,len*0.28)*sg;
         ort={x:ort.x+px*bg, y:kzwKlemme(ort.y+py*bg,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
       }
+      // 82-13: Flinke schlagen unterwegs Haken (Anfang und Ende des Weges bleiben, wo die Rechnung sie hat).
+      const wendig=tdmWendigAktiv();
+      if(wendig&&st.laeuft&&s>0.7&&tdmKoerperRolle(i)!=="assassine"){
+        const dx=st.nach.x-st.vor.x, dy=st.nach.y-st.vor.y, len=Math.hypot(dx,dy)||1, a=Math.sin(2*Math.PI*st.p)*Math.min(TDM_LAUF_WENDIG.haken,len*0.12)*(s-0.7)/0.3;
+        ort={x:ort.x-dy/len*a, y:kzwKlemme(ort.y+dx/len*a,KZW.tdm.feld.y0-20,KZW.tdm.feld.y1+20)};
+      }
+      const zyklus=wendig?TDM_LAUF_WENDIG.schrittSchwer+(TDM_LAUF_WENDIG.schrittFlink-TDM_LAUF_WENDIG.schrittSchwer)*s:TDM_LAUF.schritt;
       // Taumeln (wie bisher): wanken und kurz zurueckgeworfen werden.
       const tm=TDM_TAUMEL_BIS.get(u), tmAn=!!tm&&tm.bis>t;
       const wank=tmAn?Math.sin(t*9+i)*9:0, pr=tmAn?Math.min(1,Math.max(0,(t-tm.ab)/tm.ruck)):1, ruck=tmAn&&pr<1?Math.sin(Math.PI*pr)*22:0;
@@ -102,7 +112,7 @@
       const schritt=Math.hypot(nx-w.x,ny-w.y);
       if(schritt<40)w.weg+=schritt;   // Spruenge (Rueckkehr) zaehlen nicht
       w.x=nx; w.y=ny;
-      u.vizAniPhase=st.laeuft||tmAn?w.weg/TDM_LAUF.schritt:0;
+      u.vizAniPhase=st.laeuft||tmAn?w.weg/zyklus:0;
       const vx=(nx-u.x)/Math.max(1e-3,dt), vy=(ny-u.y)/Math.max(1e-3,dt);
       u.x=nx; u.y=ny;
       if(ziel&&!ziel.down)u.tgt=ziel;
