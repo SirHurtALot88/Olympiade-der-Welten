@@ -360,6 +360,17 @@ Chris, wörtlich (28.12.): „ja ist erlaubt“. Code `lib/morale/presse-kern.ts
 - **Antworten** (Frist 1 Spieltag, Standard Schweigen): klären (mit Versprechen beendet, halbe Fans zurück; ohne −1 Hitze), den Rücken stärken (beendet, Fans +0,5 %), dagegenhalten (trägt nur nach Sieg, ohne Wortbruch und ohne Publikumsliebling, sonst +1 Hitze und −0,5 % Fans), schweigen. KI nach Harmonie/Manieren des Managers sofort, delegierte Menschen schweigen.
 - **Lob:** jedes dritte gehaltene schwere Versprechen eines lauten Spielers, Fans +0,5 %.
 
+## Presse P2 „Gerüchte“ (31.12., Teil `presse-geruechte`)
+
+Code `lib/morale/presse-geruechte.ts` (Zustand, Zahlen), `lib/season/menschen/presse-geruechte.ts` (Schritt), `lib/zeitung/bausteine-geruechte.ts` (K17, K17k). Zustand `seasonState.presseGeruechte` (nur laufende Saison). Alle Zahlen sind Vorschläge und ungemessen. In der Nachrüst-Liste, Rückweg `OLY_MENSCHEN_AUS=presse-geruechte`.
+
+- **Quelle:** abgegebenes Angebot (auch von Menschen, nie Summe), sonst Gebot oder Wunsch eines KI-Klubs. Merkliste, Scouting und Plan von Menschen nie.
+- Höchstens ein neues Gerücht je Spieltag, je Spieler eines je Saison, derselbe Interessent erst nach drei Spieltagen wieder.
+- **Wortwahl fest:** „sagt“ = Angebot liegt vor, „heißt es“ = Klub will ihn (aufgebauscht), „gemunkelt wird“ = loser Blick oder Ente.
+- **Jedes dritte ist eine Ente** (nur KI-Klub als Interessent, nur mit wahrer Tatsache zum Spieler); zwei Spieltage später einmal Richtigstellung, außer der Klub ist inzwischen wirklich dran.
+- **Folge:** KI-Klubs mit Bedarf sehen drei Spieltage lang eher hin (Reihenfolge ×1,15), kein anderer Preis, keine neue Marktrunde.
+- In der Zeitung höchstens zwei Presse-Meldungen je Ausgabe, „Ausgepackt“ und Gerüchte zusammen.
+
 ## Gehälter mit Maß (Teil `gehaltsmass`, 29.12.)
 
 Anlass Fünf-Saisons-Lauf: Gehaltssumme unserer 40 Klubs +47 %, Marktwerte +4 %. Rund 40 Punkte davon sind Aufholen nach dem billigen Startdraft (Gehalt zur Forderung 0,64 auf 0,89). Dauerhaft trieben der Lohnregler (Soll-Kader 14 bei wirklich 16 bis 17, also jede Saison +3 %, Gleichgewicht bei +75 %) und Verlängerungen ohne Konjunktur.
