@@ -15,6 +15,7 @@ import {
   type RegelArtikel,
   type Bewertung,
   type WocheZahlen,
+  ladenhueterDeckel,
 } from "./regelwerk";
 import type { RateEntry } from "./rates";
 
@@ -86,8 +87,10 @@ describe("Zielspanne", () => {
     expect(z.obergrenze).toBe(3.5);
     expect(z).toMatchObject({ min: 3.5, max: 3.5, margeTraegt: false });
     const l = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 400 }));
-    // Ladenhüter (Chris 12.12.2026, freigegeben): 13–15 % ohne Deckel beim DB.
-    expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 15, min: 13, max: 15, margeTraegt: true });
+    // Ladenhüter (Chris 12.12./31.12.2026): ohne Deckel beim DB; über 365 Tage 15–20 %, über 180 Tage 13–15 %.
+    expect(l).toMatchObject({ stufe: "ladenhueter", obergrenze: 20, min: 15, max: 20, margeTraegt: true });
+    const l2 = zielspanne(art({ price: 4.99, dbBeforeAds: 0.5, organicSold: 0, adSold: 0, daysSinceSale: 300 }));
+    expect(l2).toMatchObject({ obergrenze: 15, min: 13, max: 15 });
   });
   it("ohne eBay-Zahlen keine Einstufung", () => {
     expect(zielspanne(art({ organicSold: null, adSold: null })).ohneZahlen).toBe(true);
@@ -113,23 +116,23 @@ describe("Runde: Montag, Vorschau, Start", () => {
 });
 
 describe("Runde: Schritte", () => {
-  it("weit über der Spanne: 2 Punkte, danach 1; nie unter die Spanne; Grund mit Anteil und Ziel", () => {
-    // Selbstläufer (60 % organisch) → Ziel 4–6, Startsatz 9: 3 Punkte darüber → −2
+  it("weit über der Spanne: 3 Punkte (5 ab 6 Punkten Abstand); nie unter die Spanne; Grund mit Anteil und Ziel", () => {
+    // Selbstläufer (60 % organisch) → Ziel 4–6, Startsatz 9: 3 Punkte darüber → −3
     const r1 = planeRunde("2026-12-14", [art()], new Map(), { grundgroesse: "verkaeufe" }).vorschlaege[0];
-    expect(r1).toMatchObject({ aktion: "senken", rate: 9, neuerSatz: 7, schritt: -2 });
-    expect(r1.grund).toBe("Runde 14.12.: organisch 60 % → Ziel 4–6 %, −2 Punkte");
-    // 7 → 1 Punkt auf 6 (vorher 14 Tage Ruhe)
+    expect(r1).toMatchObject({ aktion: "senken", rate: 9, neuerSatz: 6, schritt: -3 });
+    expect(r1.grund).toBe("Runde 14.12.: organisch 60 % → Ziel 4–6 %, −3 Punkte");
+    // 7 → 3 Punkte auf 4 (vorher 14 Tage Ruhe)
     const h = verlaufOf(entry({ rate: 7, prevRate: 9, since: "2026-11-30", batch: "runde-2026-11-30" }));
     const r2 = planeRunde("2026-12-14", [art()], h, { grundgroesse: "verkaeufe", bewertungen: new Map([["a1", { entscheidung: "weiter" } as Bewertung]]) }).vorschlaege[0];
-    expect(r2).toMatchObject({ aktion: "senken", neuerSatz: 6, schritt: -1 });
+    expect(r2).toMatchObject({ aktion: "senken", neuerSatz: 4, schritt: -3 });
     // 5,5 liegt in der Spanne: halten
     const r3 = planeRunde("2026-12-14", [art()], verlaufOf(entry({ rate: 5.5, since: "2026-11-01" }))).vorschlaege[0];
     expect(r3.aktion).toBe("halten");
   });
   it("Senken geht nicht tiefer als die Untergrenze der Spanne", () => {
-    // Satz 6,5 über Ziel 4–6 → −1 = 5,5 (in der Spanne)
+    // Satz 6,5 über Ziel 4–6 → −3 = 3,5, nicht unter die Untergrenze 4
     const r = planeRunde("2026-12-14", [art()], verlaufOf(entry({ rate: 6.5, since: "2026-11-01" }))).vorschlaege[0];
-    expect(r.neuerSatz).toBe(5.5);
+    expect(r.neuerSatz).toBe(4);
   });
   it("höchstens ein Schritt je 14 Tage", () => {
     const h13 = verlaufOf(entry({ rate: 9, since: "2026-12-01", source: "hand" }));
@@ -137,15 +140,50 @@ describe("Runde: Schritte", () => {
     const h14 = verlaufOf(entry({ rate: 9, since: "2026-11-30", source: "hand" }));
     expect(planeRunde("2026-12-14", [art()], h14).vorschlaege[0].aktion).toBe("senken");
   });
+  it("Obergrenze nach Preis und Tagen ohne Verkauf (Chris 31.12.2026)", () => {
+    const d = (preis: number | null, tage: number | null) => ladenhueterDeckel(preis, tage);
+    expect([d(10, 20), d(10, 200), d(10, 400)]).toEqual([13, 15, 20]);
+    expect([d(40, 20), d(40, 200), d(40, 400)]).toEqual([9, 15, 20]);
+    expect([d(70, 20), d(70, 200), d(70, 400)]).toEqual([9, 10, 10]);
+    expect([d(150, 20), d(150, 200), d(150, 400)]).toEqual([8, 8, 8]);
+    expect(d(null, null)).toBe(13);
+  });
+  it("teure Karte (ab 30 €), schwach: Runde hebt höchstens bis 9 % an; günstige bis in die Spanne", () => {
+    const schwach = (price: number) => art({ organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0, lowQuartileImpressions: 5, daysSinceSale: 40, listedDays: 60, price, dbBeforeAds: price * 0.6 });
+    const teuer = planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 5, since: "2026-10-01" }))).vorschlaege[0];
+    expect(teuer).toMatchObject({ stufe: "schwach", aktion: "anheben", neuerSatz: 8 });
+    expect(planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 8, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 9 });
+    expect(planeRunde("2026-12-14", [schwach(45)], verlaufOf(entry({ rate: 9, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
+    expect(planeRunde("2026-12-14", [schwach(12)], verlaufOf(entry({ rate: 9, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 12 });
+    // über 100 €: höchstens 8 %, ein höherer Regel-Satz wird gesenkt
+    expect(planeRunde("2026-12-14", [schwach(150)], verlaufOf(entry({ rate: 11, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "senken", obergrenze: 8 });
+  });
+  it("Ladenhüter: Pause 7 Tage statt 14, ohne Bewertung abzuwarten", () => {
+    const lh = art({ organicSold: 0, adSold: 0, daysSinceSale: 400, price: 8, dbBeforeAds: 4 });
+    const h7 = verlaufOf(entry({ rate: 9, since: "2026-12-07", prevRate: 6, source: "regel", batch: "runde-2026-12-07" }));
+    expect(planeRunde("2026-12-14", [lh], h7).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 14 });
+    const h3 = verlaufOf(entry({ rate: 9, since: "2026-12-11", source: "regel" }));
+    expect(planeRunde("2026-12-14", [lh], h3).vorschlaege[0].aktion).toBe("warten");
+    // Nicht-Ladenhüter bleiben bei 14 Tagen
+    const normal = art({ organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0, lowQuartileImpressions: 5, daysSinceSale: 40, price: 8, dbBeforeAds: 4 });
+    expect(planeRunde("2026-12-14", [normal], h7).vorschlaege[0].aktion).toBe("warten");
+  });
+  it("Ladenhüter über 365 Tage hebt in 3er-Schritten Richtung 15–20 % an; verkauft: normale Regel mit Deckel 13", () => {
+    const lh = (tage: number) => art({ organicSold: 0, adSold: 0, daysSinceSale: tage, price: 8, dbBeforeAds: 4 });
+    expect(planeRunde("2026-12-14", [lh(400)], verlaufOf(entry({ rate: 15, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "halten" });
+    expect(planeRunde("2026-12-14", [lh(400)], verlaufOf(entry({ rate: 9, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 14 });
+    // nach einem Verkauf (daysSinceSale klein): 18 % von der Regel gesetzt → zurück unter 13
+    expect(planeRunde("2026-12-14", [lh(10)], verlaufOf(entry({ rate: 18, since: "2026-10-01", source: "regel" }))).vorschlaege[0]).toMatchObject({ aktion: "senken", obergrenze: 13 });
+  });
   it("Anheben nur bei schwacher Sichtbarkeit / Ladenhüter und wenn die Marge es trägt", () => {
     const lade = art({ organicSold: 0, adSold: 0, daysSinceSale: 300 });
     const r = planeRunde("2026-12-14", [lade], new Map()).vorschlaege[0];
-    expect(r).toMatchObject({ aktion: "anheben", rate: 9, neuerSatz: 11, schritt: 2 });
+    expect(r).toMatchObject({ aktion: "anheben", rate: 9, neuerSatz: 12, schritt: 3 });
     // schon 13: in der Spanne
     expect(planeRunde("2026-12-14", [lade], verlaufOf(entry({ rate: 13, since: "2026-10-01" }))).vorschlaege[0].aktion).toBe("halten");
     // Ladenhüter mit kleinem DB wird trotzdem angehoben (Chris 12.12.2026, freigegeben)
     const eng = art({ organicSold: 0, adSold: 0, daysSinceSale: 300, price: 4.99, dbBeforeAds: 0.5 });
-    expect(planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 5 });
+    expect(planeRunde("2026-12-14", [eng], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0]).toMatchObject({ aktion: "anheben", neuerSatz: 8 });
     // Schwach (kein Ladenhüter), Marge trägt es nicht: halten
     const schwach = art({ organicSold: 0, adSold: 0, daysSinceSale: 100, price: 4.99, dbBeforeAds: 0.5, organicImpressions: 0, adImpressions: 0 });
     const re = planeRunde("2026-12-14", [schwach], verlaufOf(entry({ rate: 3, since: "2026-10-01" }))).vorschlaege[0];
@@ -336,8 +374,8 @@ describe("Neue Stufung: organische Impressions und Verkaufstempo (Chris, 18.12.2
   it("Renner kommen in der Runde in die niedrigen Stufen; Grund nennt Impressions und Tempo", () => {
     const renner = art({ organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000 });
     const v = planeRunde("2026-12-14", [renner], new Map()).vorschlaege[0];
-    expect(v).toMatchObject({ aktion: "senken", stufe: "selbstlaeufer", neuerSatz: 7 });
-    expect(v.grund).toBe("Runde 14.12.: organische Impressions 0 %, 2,0 Stück/30 T. → Ziel 4–6 %, −2 Punkte");
+    expect(v).toMatchObject({ aktion: "senken", stufe: "selbstlaeufer", neuerSatz: 6 });
+    expect(v.grund).toBe("Runde 14.12.: organische Impressions 0 %, 2,0 Stück/30 T. → Ziel 4–6 %, −3 Punkte");
   });
   it("Artikel in laufenden Tests (Sichtbarkeits-, Spar-, Ladenhüter-Test) werden nicht angefasst", () => {
     const imTest = art({ organicSold: 0, adSold: 6, organicImpressions: 0, adImpressions: 9000, inTest: true });
@@ -358,9 +396,13 @@ describe("Testballon: Abverkauf 3,99 € und Handsätze ab 15 % bleiben unberüh
       expect(v).toMatchObject({ aktion: "halten", rate: 20, neuerSatz: 20, grund });
     }
   });
-  it("von Hand gesetzter Satz ab 15 %: halten, auch bei anderem Preis", () => {
+  it("von Hand gesetzter Satz ab 15 %: halten, auch bei anderem Preis, solange die Karte Ladenhüter ist", () => {
     const h = verlaufOf(entry({ rate: 15, since: "2026-12-10", source: "hand" }));
-    expect(planeRunde("2026-12-14", [art({ ...renner })], h).vorschlaege[0]).toMatchObject({ aktion: "halten", neuerSatz: 15, grund });
+    expect(planeRunde("2026-12-14", [art({ ...renner, daysSinceSale: 300 })], h).vorschlaege[0]).toMatchObject({ aktion: "halten", neuerSatz: 15, grund });
+  });
+  it("Handsatz ab 15 % schützt nicht mehr, sobald die Karte verkauft wurde (Chris 31.12.2026)", () => {
+    const h = verlaufOf(entry({ rate: 15, since: "2026-11-01", source: "hand" }));
+    expect(planeRunde("2026-12-14", [art({ ...renner, daysSinceSale: 20 })], h).vorschlaege[0].aktion).not.toBe("halten");
   });
   it("Ladenhüter-Werbung (ABVERKAUF_ARTIKEL) und Ladenhüter mit Satz < 15 %: Artikel der Liste bleiben, andere nicht betroffen", () => {
     const id = "cms2ttwds00267dqa1g3b9na4";

@@ -18,7 +18,7 @@ import {
 import { getAccessToken } from "../ebay/oauth";
 import { weekStartKey } from "../orders/days";
 import { currentRate, loadRateHistory } from "./rates";
-import { ladeNeueItemIds, neueKartenOhneArtikel, NEU_ANZEIGENSATZ, schreibeNeuStartsaetze } from "./neueKarten";
+import { ladeNeueStartsaetze, neueKartenOhneArtikel, schreibeNeuStartsaetze } from "./neueKarten";
 import { chargeFuer, REGELWERK_AB } from "./regelwerk";
 import { uebernehmeRunde } from "./regelwerkLoad";
 import { RATE_START } from "./step";
@@ -115,10 +115,10 @@ export async function ladeAlleZiele(prisma: PrismaClient): Promise<ArtikelZiel[]
   const [arts, history, neu] = await Promise.all([
     prisma.article.findMany({ where: { ebayItemId: { not: null }, ebayActive: true, stock: { gt: 0 }, isCard: true }, select: { id: true, nameRaw: true, ebayItemId: true } }),
     loadRateHistory(prisma),
-    ladeNeueItemIds(prisma),
+    ladeNeueStartsaetze(prisma),
   ]);
-  // Neu über LEC eingestellte Karten ohne Satz im Verlauf starten mit 7 % (Chris 28.12.2026), nicht mit dem allgemeinen Startsatz.
-  const start = (a: { id: string; ebayItemId: string | null }) => (!history.get(a.id)?.length && a.ebayItemId && neu.has(a.ebayItemId) ? NEU_ANZEIGENSATZ : RATE_START);
+  // Neu über LEC eingestellte Karten ohne Satz im Verlauf starten mit 7 %, ab 30 € mit 5 % (Chris 28./31.12.2026), nicht mit dem allgemeinen Startsatz.
+  const start = (a: { id: string; ebayItemId: string | null }) => (!history.get(a.id)?.length && a.ebayItemId && neu.has(a.ebayItemId) ? (neu.get(a.ebayItemId) as number) : RATE_START);
   return arts.map((a) => ({ articleId: a.id, listingId: a.ebayItemId as string, name: a.nameRaw, satz: klemmeSatz(history.get(a.id)?.length ? currentRate(history.get(a.id)).rate : start(a)) }));
 }
 

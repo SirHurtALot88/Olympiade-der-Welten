@@ -57,7 +57,8 @@ describe("Satz je Angebot", () => {
     expect(res.count).toBe(2);
     const h = await loadRateHistory(db.prisma);
     expect(h.get(a.id)).toMatchObject([{ rate: 8, prevRate: 9, source: "regel" }]);
-    expect(h.get(b.id)?.[0].rate).toBe(15);
+    // Regel-Sätze gehen seit 31.12.2026 bis 20 % (über 365 Tage ohne Verkauf); darüber wird geklemmt.
+    expect(h.get(b.id)?.[0].rate).toBe(17.3);
     await setHandRate(db.prisma, a.id, 4.26, new Date("2027-03-02T10:00:00Z"));
     expect(currentRate((await loadRateHistory(db.prisma)).get(a.id))).toMatchObject({ rate: 4.3 });
     const undone = await undoLastProposalBatch(db.prisma);

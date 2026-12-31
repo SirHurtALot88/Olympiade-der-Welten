@@ -120,7 +120,7 @@ export default async function Page() {
           <Erklaerung titel="Regelwerk und CSV-Export">
           <div className="bst-note">
             {data.today >= REGELWERK_AB
-              ? <>Seit dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“: Zielspanne nach organischem Verkaufsanteil, Schritte von 1 bis 2 Punkten, nur montags in Runden, Bewertung nach 2 Wochen in Euro. Vorschläge, Bewertung und Bilanz stehen im <Link href="/anzeigen/wochen">Wochenbericht</Link>.</>
+              ? <>Seit dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“: Zielspanne nach organischem Verkaufsanteil, Schritte von 3 bis 5 Punkten, nur montags in Runden, Bewertung nach 2 Wochen in Euro. Vorschläge, Bewertung und Bilanz stehen im <Link href="/anzeigen/wochen">Wochenbericht</Link>.</>
               : <>Ab dem {REGELWERK_AB.slice(8, 10)}.{REGELWERK_AB.slice(5, 7)}.{REGELWERK_AB.slice(0, 4)} gilt das Regelwerk „Traffic gegen Ersparnis“ (Vorschau im <Link href="/anzeigen/wochen">Wochenbericht</Link>); bis dahin die Schritt-Regel von einem Punkt.</>}
           </div>
           <div className="bst-note">

@@ -53,7 +53,7 @@ describe("Sortiment-Zähler serverseitig (U2)", () => {
   });
 
   it("ausgelaufen MIT Bestand, markiert oder mit Maßnahme bleibt sichtbar", () => {
-    const r = [row("g", { active: false, stock: 2 }), row("h", { active: false, delistMarkedAt: "2026-12-01" } as Partial<SortimentRow>), row("i", { active: false, lifecycle: { x: 1 } as never })];
+    const r = [row("g", { active: false, stock: 2 }), row("h", { active: false, delistMarkedAt: new Date(Date.now() - 86_400_000).toISOString() } as Partial<SortimentRow>), row("i", { active: false, lifecycle: { x: 1 } as never })];
     expect(splitSortimentForClient(r).visible.map((x) => x.articleId)).toEqual(["g", "h", "i"]);
   });
 
