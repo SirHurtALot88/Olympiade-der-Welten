@@ -30,6 +30,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { spielstandFuerBrowser } from "@/lib/ausruestung/ausruestung-sicht";
 import { mitVerzichtStand } from "@/lib/market/verzicht-stand";
 import { angeboteStandFuerBrowser } from "@/lib/market/angebote-sicht";
+import { raeumeNebenbeiAuf } from "@/lib/persistence/speicher-frei-geben";
 import { nebelKasseFuerBrowser } from "@/lib/finance/nebel-kasse-filter";
 import { withNormalizedTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
@@ -176,9 +177,13 @@ export function foundationBrowserGepackteAntwort(input: FoundationBrowserStateIn
   if (ablage.gepackt?.rahmen === rahmen) return ablage.gepackt.bytes;
   const gepackt = { rahmen, bytes: packen(teile()) };
   ablage.gepackt = gepackt;
-  gepackt.bytes.catch(() => {
-    if (ablage.gepackt === gepackt) ablage.gepackt = undefined;
-  });
+  // Gepackt wird nur nach einer Änderung: dann liegt der Stand davor als Abfall da.
+  gepackt.bytes.then(
+    () => raeumeNebenbeiAuf(),
+    () => {
+      if (ablage.gepackt === gepackt) ablage.gepackt = undefined;
+    },
+  );
   return gepackt.bytes;
 }
 
