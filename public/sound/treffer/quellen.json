@@ -79,54 +79,33 @@
   ]
  },
  "platte_1.mp3": {
-  "titel": "clank.wav + PUNCH-BOXING-03.wav",
-  "urheber": "Empiremonkey + newagesoup",
+  "titel": "clank.wav + PUNCH-BOXING-03.wav + Anvil Hit",
+  "urheber": "Empiremonkey + newagesoup + michorvath",
   "lizenz": "CC0",
   "quellen": [
    "https://freesound.org/people/Empiremonkey/sounds/616492/",
-   "https://freesound.org/people/newagesoup/sounds/348242/"
+   "https://freesound.org/people/newagesoup/sounds/348242/",
+   "https://freesound.org/people/michorvath/sounds/270589/"
   ]
  },
  "platte_2.mp3": {
-  "titel": "Metal Plate Hit 5 + PUNCH-BOXING-02.wav",
-  "urheber": "loganzsound + newagesoup",
+  "titel": "Metal Plate Hit 5 + PUNCH-BOXING-02.wav + Anvil Hit",
+  "urheber": "loganzsound + newagesoup + michorvath",
   "lizenz": "CC0",
   "quellen": [
    "https://freesound.org/people/loganzsound/sounds/784156/",
-   "https://freesound.org/people/newagesoup/sounds/348243/"
+   "https://freesound.org/people/newagesoup/sounds/348243/",
+   "https://freesound.org/people/michorvath/sounds/270588/"
   ]
  },
  "platte_3.mp3": {
-  "titel": "shield guard + Punch Hard 2",
-  "urheber": "nekoninja + magnuswaker",
+  "titel": "shield guard + Punch Hard 2 + Anvil Hit",
+  "urheber": "nekoninja + magnuswaker + michorvath",
   "lizenz": "CC0",
   "quellen": [
    "https://freesound.org/people/nekoninja/sounds/370203/",
-   "https://freesound.org/people/magnuswaker/sounds/524956/"
-  ]
- },
- "klinge_hieb_1.mp3": {
-  "titel": "Slash2.ogg",
-  "urheber": "Wenpire",
-  "lizenz": "CC0",
-  "quellen": [
-   "https://freesound.org/people/Wenpire/sounds/574820/"
-  ]
- },
- "klinge_hieb_2.mp3": {
-  "titel": "Slash",
-  "urheber": "qubodup",
-  "lizenz": "CC0",
-  "quellen": [
-   "https://freesound.org/people/qubodup/sounds/442903/"
-  ]
- },
- "klinge_hieb_3.mp3": {
-  "titel": "Slash - Rpg",
-  "urheber": "colorsCrimsonTears",
-  "lizenz": "CC0",
-  "quellen": [
-   "https://freesound.org/people/colorsCrimsonTears/sounds/580307/"
+   "https://freesound.org/people/magnuswaker/sounds/524956/",
+   "https://freesound.org/people/michorvath/sounds/270589/"
   ]
  },
  "wucht_1.mp3": {
@@ -383,6 +362,569 @@
   "lizenz": "CC0",
   "quellen": [
    "https://freesound.org/people/Breviceps/sounds/447922/"
+  ]
+ },
+ "sniper_1.mp3": {
+  "titel": "Sniper Shot in Field 3 (M2010)",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/855608/"
+  ]
+ },
+ "sniper_2.mp3": {
+  "titel": "Sniper Rifle Instant Kill Shots 01",
+  "urheber": "LilMati",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/LilMati/sounds/524739/"
+  ]
+ },
+ "mg_1.mp3": {
+  "titel": "Clean Machine Gun Burst",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/482122/"
+  ]
+ },
+ "mg_2.mp3": {
+  "titel": "Machine Gun Burst",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/482121/"
+  ]
+ },
+ "mg_3.mp3": {
+  "titel": "Machine Gun Shots Fast",
+  "urheber": "ShawnyBoy",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/ShawnyBoy/sounds/165393/"
+  ]
+ },
+ "kriegshammer_1.mp3": {
+  "titel": "Metallic Slam (Anvil) + Major punch",
+  "urheber": "OOF9 + janbezouska",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/OOF9/sounds/841804/",
+   "https://freesound.org/people/janbezouska/sounds/399183/"
+  ]
+ },
+ "kriegshammer_2.mp3": {
+  "titel": "2lb sledge on anvil + Major punch",
+  "urheber": "itinerantmonk108 + janbezouska",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/itinerantmonk108/sounds/554012/",
+   "https://freesound.org/people/janbezouska/sounds/399183/"
+  ]
+ },
+ "kriegshammer_3.mp3": {
+  "titel": "Metal hit (sword, hammer, blacksmith) + Major punch",
+  "urheber": "o_ciz + janbezouska",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/o_ciz/sounds/475416/",
+   "https://freesound.org/people/janbezouska/sounds/399183/"
+  ]
+ },
+ "schwert_hieb_1.mp3": {
+  "titel": "Sword Hit",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/442769/"
+  ]
+ },
+ "schwert_hieb_2.mp3": {
+  "titel": "Single Sword Hit.wav",
+  "urheber": "MTJohnson",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/MTJohnson/sounds/426322/"
+  ]
+ },
+ "schwert_hieb_3.mp3": {
+  "titel": "Hit Impact Sword 3",
+  "urheber": "CogFireStudios",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/CogFireStudios/sounds/547042/"
+  ]
+ },
+ "dolch_stich_1.mp3": {
+  "titel": "Knife Stab.wav",
+  "urheber": "Mixedupmoviestuff",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Mixedupmoviestuff/sounds/179222/"
+  ]
+ },
+ "dolch_stich_2.mp3": {
+  "titel": "Knife Stab Melon.wav",
+  "urheber": "jawbutch",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/jawbutch/sounds/344404/"
+  ]
+ },
+ "axt_hieb_1.mp3": {
+  "titel": "Axe Chop.mp3",
+  "urheber": "Evcy",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Evcy/sounds/583272/"
+  ]
+ },
+ "axt_hieb_2.mp3": {
+  "titel": "Hitting tree stump with axe.wav",
+  "urheber": "MioMeg",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/MioMeg/sounds/707023/"
+  ]
+ },
+ "axt_hieb_3.mp3": {
+  "titel": "Chop.ogg",
+  "urheber": "egomassive",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/egomassive/sounds/536736/"
+  ]
+ },
+ "sense_hieb_1.mp3": {
+  "titel": "metal_ribbon_02",
+  "urheber": "loganzsound",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/loganzsound/sounds/774255/"
+  ]
+ },
+ "sense_hieb_2.mp3": {
+  "titel": "Sword Contact (with swipe)",
+  "urheber": "ultraaxvii",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/ultraaxvii/sounds/591155/"
+  ]
+ },
+ "sense_hieb_3.mp3": {
+  "titel": "Slice09.wav",
+  "urheber": "kingsrow",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/kingsrow/sounds/348084/"
+  ]
+ },
+ "speer_stich_1.mp3": {
+  "titel": "Sword stab 2",
+  "urheber": "ihitokage",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/ihitokage/sounds/395373/"
+  ]
+ },
+ "speer_stich_2.mp3": {
+  "titel": "Large Swede Stab with Whoosh.wav",
+  "urheber": "minituffy",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/minituffy/sounds/385966/"
+  ]
+ },
+ "klauen_riss_1.mp3": {
+  "titel": "claws",
+  "urheber": "mateozugi19",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/mateozugi19/sounds/446832/"
+  ]
+ },
+ "klauen_riss_2.mp3": {
+  "titel": "scratch_short_reverb",
+  "urheber": "perspektywa_tn",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/perspektywa_tn/sounds/844111/"
+  ]
+ },
+ "klauen_riss_3.mp3": {
+  "titel": "#3 Cardboard Scratch.wav",
+  "urheber": "LittleLuigi",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/LittleLuigi/sounds/363465/"
+  ]
+ },
+ "keule_schlag_1.mp3": {
+  "titel": "Hit by metal baseball bat",
+  "urheber": "trader_one",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/trader_one/sounds/684607/"
+  ]
+ },
+ "keule_schlag_2.mp3": {
+  "titel": "Bat_hit2",
+  "urheber": "hashtagsmcgee",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/hashtagsmcgee/sounds/851452/"
+  ]
+ },
+ "keule_schlag_3.mp3": {
+  "titel": "Bat Hit 9 FF095.aif",
+  "urheber": "martinimeniscus",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/martinimeniscus/sounds/162886/"
+  ]
+ },
+ "schild_stoss_1.mp3": {
+  "titel": "SHIELDHIT1.wav",
+  "urheber": "fonografico",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/fonografico/sounds/636103/"
+  ]
+ },
+ "schild_stoss_2.mp3": {
+  "titel": "Titan Metal.mp3",
+  "urheber": "Streetpoptunez",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Streetpoptunez/sounds/653750/"
+  ]
+ },
+ "schild_stoss_3.mp3": {
+  "titel": "small-metal-hit-12.wav",
+  "urheber": "newagesoup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/newagesoup/sounds/337875/"
+  ]
+ },
+ "faust_schlag_1.mp3": {
+  "titel": "Punch impact sound.wav",
+  "urheber": "ms107",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/ms107/sounds/266823/"
+  ]
+ },
+ "faust_schlag_2.mp3": {
+  "titel": "Punch 3",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/773739/"
+  ]
+ },
+ "faust_schlag_3.mp3": {
+  "titel": "Realistic Punch",
+  "urheber": "JewTwinz",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/JewTwinz/sounds/244513/"
+  ]
+ },
+ "instrument_schlag_1.mp3": {
+  "titel": "Hit my Guitar.wav",
+  "urheber": "Teaganbear",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Teaganbear/sounds/672598/"
+  ]
+ },
+ "instrument_schlag_2.mp3": {
+  "titel": "Guitar Impact 3",
+  "urheber": "BenjaminNelan",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/BenjaminNelan/sounds/410367/"
+  ]
+ },
+ "instrument_schlag_3.mp3": {
+  "titel": "Street Sign Gong - 03",
+  "urheber": "robin.kaf",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/robin.kaf/sounds/711881/"
+  ]
+ },
+ "stab_schlag_1.mp3": {
+  "titel": "wood plastic metal hit maybe broom stick handle roomy.flac",
+  "urheber": "kyles",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/kyles/sounds/451942/"
+  ]
+ },
+ "stab_schlag_2.mp3": {
+  "titel": "Staff.mp3",
+  "urheber": "thecrow_br",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/thecrow_br/sounds/574444/"
+  ]
+ },
+ "stab_schlag_3.mp3": {
+  "titel": "wooden_rod_drop",
+  "urheber": "loganzsound",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/loganzsound/sounds/774269/"
+  ]
+ },
+ "armbrust_1.mp3": {
+  "titel": "Crossbow Shot",
+  "urheber": "LeMudCrab",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/LeMudCrab/sounds/163453/"
+  ]
+ },
+ "armbrust_2.mp3": {
+  "titel": "Crossbow Fire XI",
+  "urheber": "DUDE_X-SoundLab",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/DUDE_X-SoundLab/sounds/752211/"
+  ]
+ },
+ "armbrust_3.mp3": {
+  "titel": "Crossbow Firing",
+  "urheber": "GameWithBepis",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/GameWithBepis/sounds/561475/"
+  ]
+ },
+ "zauber_feuer_1.mp3": {
+  "titel": "fire-whoosh.wav",
+  "urheber": "hnhnh",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/hnhnh/sounds/244926/"
+  ]
+ },
+ "zauber_feuer_2.mp3": {
+  "titel": "S31-09 Flare whoosh.wav",
+  "urheber": "craigsmith",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/craigsmith/sounds/675772/"
+  ]
+ },
+ "zauber_ein_feuer_1.mp3": {
+  "titel": "explosion.wav",
+  "urheber": "insanity54",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/insanity54/sounds/195181/"
+  ]
+ },
+ "zauber_ein_feuer_2.mp3": {
+  "titel": "Exploder",
+  "urheber": "magnuswaker",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/magnuswaker/sounds/641041/"
+  ]
+ },
+ "zauber_eis_1.mp3": {
+  "titel": "Ice Spell Freeze",
+  "urheber": "Qvantor",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Qvantor/sounds/880760/"
+  ]
+ },
+ "zauber_eis_2.mp3": {
+  "titel": "iceSpell.wav",
+  "urheber": "Relenzo2",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Relenzo2/sounds/160420/"
+  ]
+ },
+ "zauber_ein_eis_1.mp3": {
+  "titel": "Wham n Shatter",
+  "urheber": "eben-frostey",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/eben-frostey/sounds/608685/"
+  ]
+ },
+ "zauber_ein_eis_2.mp3": {
+  "titel": "ice break on ice.wav",
+  "urheber": "itinerantmonk108",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/itinerantmonk108/sounds/668786/"
+  ]
+ },
+ "zauber_blitz_1.mp3": {
+  "titel": "ELECTRIC_ZAP_001.wav",
+  "urheber": "JoelAudio",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/JoelAudio/sounds/136542/"
+  ]
+ },
+ "zauber_blitz_2.mp3": {
+  "titel": "Zap.ogg",
+  "urheber": "egomassive",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/egomassive/sounds/536741/"
+  ]
+ },
+ "zauber_ein_blitz_1.mp3": {
+  "titel": "strike 3 sec.wav",
+  "urheber": "Littlebrojay",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Littlebrojay/sounds/195439/"
+  ]
+ },
+ "zauber_ein_blitz_2.mp3": {
+  "titel": "Civilian Stun Gun 1/2 second zap",
+  "urheber": "AnthonyChan0",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/AnthonyChan0/sounds/265247/"
+  ]
+ },
+ "zauber_gift_1.mp3": {
+  "titel": "Poison Burp Glitch Disruptor from fleurx_improv_00 by vekoN",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/752232/"
+  ]
+ },
+ "zauber_gift_2.mp3": {
+  "titel": "Strange Ability Effect",
+  "urheber": "qubodup",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/qubodup/sounds/827666/"
+  ]
+ },
+ "zauber_ein_gift_1.mp3": {
+  "titel": "Mud Splat",
+  "urheber": "Breviceps",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Breviceps/sounds/445109/"
+  ]
+ },
+ "zauber_ein_gift_2.mp3": {
+  "titel": "Slime 27.wav",
+  "urheber": "Archos",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Archos/sounds/433840/"
+  ]
+ },
+ "zauber_licht_1.mp3": {
+  "titel": "Magic Shield",
+  "urheber": "Qvantor",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Qvantor/sounds/880762/"
+  ]
+ },
+ "zauber_licht_2.mp3": {
+  "titel": "Magic - Finger snap",
+  "urheber": "Vrymaa",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Vrymaa/sounds/807391/"
+  ]
+ },
+ "zauber_ein_licht_1.mp3": {
+  "titel": "wind chimes - single 02.wav",
+  "urheber": "Anthousai",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Anthousai/sounds/398493/"
+  ]
+ },
+ "zauber_ein_licht_2.mp3": {
+  "titel": "CHIMES - 6",
+  "urheber": "SamuelGremaud",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/SamuelGremaud/sounds/517659/"
+  ]
+ },
+ "zauber_schatten_1.mp3": {
+  "titel": "Magic Spell 04.wav",
+  "urheber": "LilMati",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/LilMati/sounds/455207/"
+  ]
+ },
+ "zauber_schatten_2.mp3": {
+  "titel": "Magic Spell 09.wav",
+  "urheber": "LilMati",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/LilMati/sounds/523204/"
+  ]
+ },
+ "zauber_ein_schatten_1.mp3": {
+  "titel": "Low Thud",
+  "urheber": "Qvantor",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Qvantor/sounds/879272/"
+  ]
+ },
+ "zauber_ein_schatten_2.mp3": {
+  "titel": "Whoosh Whoosh Boom",
+  "urheber": "adh.dreaming",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/adh.dreaming/sounds/638262/"
+  ]
+ },
+ "zauber_natur_1.mp3": {
+  "titel": "Game Rustle Leaves",
+  "urheber": "Fupicat",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Fupicat/sounds/538152/"
+  ]
+ },
+ "zauber_natur_2.mp3": {
+  "titel": "leaves rustling.mp3",
+  "urheber": "Willygoat",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/Willygoat/sounds/411044/"
+  ]
+ },
+ "zauber_ein_natur_1.mp3": {
+  "titel": "branch break snap crunch nice.wav",
+  "urheber": "kyles",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/kyles/sounds/452109/"
+  ]
+ },
+ "zauber_ein_natur_2.mp3": {
+  "titel": "Wood Crack 4",
+  "urheber": "utsuru",
+  "lizenz": "CC0",
+  "quellen": [
+   "https://freesound.org/people/utsuru/sounds/183451/"
   ]
  }
 }

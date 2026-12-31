@@ -120,6 +120,7 @@
             <button class="btn" id="mdffaStart" type="button">Erste Runde aufdecken</button>
             <button class="btn g" id="mdffaAlles" type="button">Alles zeigen</button>
             <button class="btn g" id="mdffaSpeedBtn" type="button">Tempo 1×</button>
+            <div class="tonmix"></div>
             <!-- BLUT-EFFEKTE (07.12.): Schalter Blutmenge je Zuschauer, wie im Mockup public/mockups/blut-effekte-07-12.html -->
             <div class="blutmenge" data-blutmenge="mini-dm" role="group" aria-label="Blutmenge, je Zuschauer" title="Blutmenge (nur Anzeige, gilt fuer diesen Browser): aus = nur Trockenes (Funken, Splitter, Blaetter, Glut), wenig = Volltreffer wie Treffer, voll = alles" hidden><span class="bm-titel">Blut</span><button type="button" data-m="aus" aria-pressed="false">Aus</button><button type="button" data-m="wenig" aria-pressed="false">Wenig</button><button type="button" data-m="voll" aria-pressed="true">Voll</button></div>
           </div>
@@ -321,8 +322,7 @@
              (blutSchalterPflegen() in der Engine). Mockup: public/mockups/blut-effekte-07-12.html, Tafel "Blutmenge". -->
         <div class="blutmenge" data-blutmenge="kampf" role="group" aria-label="Blutmenge, je Zuschauer" title="Blutmenge (nur Anzeige, gilt fuer diesen Browser): aus = nur Trockenes (Funken, Splitter, Blaetter, Glut), wenig = Volltreffer wie Treffer, voll = alles" hidden><span class="bm-titel">Blut</span><button type="button" data-m="aus" aria-pressed="false">Aus</button><button type="button" data-m="wenig" aria-pressed="false">Wenig</button><button type="button" data-m="voll" aria-pressed="true">Voll</button></div>
         <button class="btn g" id="ton" title="Ton an/aus" aria-pressed="false">🔊 Ton</button>
-        <input type="range" id="vol" min="0" max="100" value="60" title="Lautstärke"
-          style="width:90px;accent-color:var(--home,#4c8);align-self:center" aria-label="Lautstärke">
+        <div class="tonmix"></div>
         <!-- D7 "FINALE IN ECHTZEIT" (Klasse T, Chris 07.10.): dauerhafter Schalter, in
              localStorage wie Ton/Lautstaerke, Standard an. Nur im Feldspiel sichtbar. -->
         <button class="btn g" id="finaleschalter" type="button" aria-pressed="true" hidden

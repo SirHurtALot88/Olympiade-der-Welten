@@ -62,7 +62,8 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="crest">LE</div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="crest" src="/icons/lec-192.png" alt="" width={52} height={52} />
         <div>
           <b>Lord Enterich</b>
           <span>Cards · Cockpit</span>

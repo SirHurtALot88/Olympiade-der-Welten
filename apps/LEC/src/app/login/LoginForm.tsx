@@ -66,23 +66,8 @@ export default function LoginForm() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-          <div
-            style={{
-              width: 38,
-              height: 38,
-              borderRadius: 10,
-              flex: "none",
-              display: "grid",
-              placeItems: "center",
-              background: "linear-gradient(150deg, #e7c877, #b8862a 60%, #8a6416)",
-              color: "#2a1e08",
-              fontWeight: 800,
-              fontSize: 15,
-              letterSpacing: 0.5,
-            }}
-          >
-            LE
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icons/lec-192.png" alt="" width={64} height={64} style={{ flex: "none" }} />
           <div>
             <b style={{ fontSize: "14.5px", fontWeight: 700, display: "block" }}>Lord Enterich</b>
             <span style={{ fontSize: 11, color: "var(--faint)", letterSpacing: "0.3px" }}>

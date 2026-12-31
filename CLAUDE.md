@@ -125,7 +125,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 ## Fachregeln (nur lesen, wenn das Thema dran ist)
 |Thema|Datei|Wann lesen|
 |---|---|---|
-|Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege|`docs/regeln/abnahme-arena.md`|Wertung, Mechanik, Rezept, Format, Dauer, Engine|
+|Abnahme (rho, Pp), Matrix-Sperre, Spieldauer, Format-Varianten, Breaking, Fingerabdruck und Rückwege|`docs/regeln/abnahme-arena.md`, `tdm-angriffstempo.md`, `tdm-wendigkeit.md`|Wertung, Mechanik, Rezept, Format, Dauer, Engine|
 |Form, Moral, Formkarten, Verletzung, PP-Skala, Training, Entwicklung, Vorlieben|`docs/regeln/wertung-spieler.md`|alles, was Spielerwerte, Form oder Training berührt|
 |Finanzen, KI-Kauf, Verträge, Sponsoren, Marketing, Medaillen, Feier, Nebel|`docs/regeln/wirtschaft.md`, `klub-verhaeltnis.md`, `verhandlungstisch.md`|Geld, Transfers, Verträge, Sponsoren|
 |PixelLab: Figuren, Animationen, Assets, Bestellregeln, Reserve|`docs/regeln/pixellab.md`|jede Bestellung, jedes neue Bildasset|
@@ -158,5 +158,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Spur Menschen (`menschenRegel`)|`docs/regeln/menschen.md`, `liga-ansehen.md`|Beziehungen, Derby, Ansprache, Chronik|
 |Stellschrauben (`@stellschraube`)|`docs/regeln/stellschrauben.md`|Rebalancen großer Systeme|
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
-|KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
+|KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `ki-stufen.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
 |Glossar: Kennung ↔ deutscher Name|`docs/regeln/glossar-namen.md`|Chris sagt „Trait“ o. ä.|

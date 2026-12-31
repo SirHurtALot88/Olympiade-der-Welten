@@ -14,6 +14,7 @@ import { planeKartenStufen, seededKarten, type KartenLageSpiel, type KartenStufe
 import { baueKartenLage } from "@/lib/ai/ai-form-card-lage";
 import type { AiPlayerTrainingLoadPlan } from "@/lib/ai/ai-player-training-load-service";
 import { kiManagerGuete } from "@/lib/ai/ki-kraefte-schonen";
+import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
 import { nachwuchsTalentIds } from "@/lib/ai/ki-nachwuchs";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
@@ -96,7 +97,7 @@ export function kiTrainingsKlubLageFuer(gameState: GameState, teamId: string, sa
   if (index < 0) return null;
   const bild = (i: number) => (karten.spiele[i] ? bildVon(karten.spiele[i]!, stufen[i]?.stufe ?? "normal") : null);
   const charakter = managerCharakterFuer(gameState, teamId);
-  const folgt = Math.max(
+  const folgt = kiStufenProfilFuer(gameState, teamId)?.trainingFolgt ?? Math.max(
     KI_TRAINING_WERTE.folgtMin,
     Math.min(KI_TRAINING_WERTE.folgtMax, KI_TRAINING_WERTE.folgtBasis + KI_TRAINING_WERTE.folgtJeGuete * kiManagerGuete(gameState, teamId)),
   );

@@ -25,6 +25,7 @@ import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
 import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organic-squad/composition-plan";
 import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
 import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
+import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
 import { draftAlterGewicht, draftAlterWerte } from "@/lib/ai/organic-squad/draft-alter";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { kiDraftAlterAktivFuer } from "@/lib/resolve/ki-draft-alter";
@@ -695,7 +696,9 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     .filter((view) => view.marketValue > 0);
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
   // STARTDRAFT MIT PLAN (K6): nur im laufenden Startdraft, nie für die Merkliste (`marktModus`).
-  const draftPlan = imStartdraft && kiDraftPlanAktivFuer(input.gameState);
+  // KI_STUFEN: „Leichenschmaus“ draftet ohne Blick auf die eigenen Schwächen, „Fegefeuer“ mit weniger Zufall.
+  const stufenProfil = imStartdraft ? kiStufenProfilFuer(input.gameState, input.team.teamId) : null;
+  const draftPlan = imStartdraft && kiDraftPlanAktivFuer(input.gameState) && (stufenProfil?.draftMitPlan ?? true);
   const ligaFeld = draftPlan ? baueLigaFeld(input.gameState, input.team.teamId, kiSicht) : null;
 
   // FINANZKONZEPT V2 (Stufe 1 bis 3), alles per Env einzeln abschaltbar fuer den A/B-Vergleich.
@@ -1008,6 +1011,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     // KI_GELD_NUTZEN: fuer KI-Klubs ist die Puffer-Rechnung die Grenze, nicht die Gehaltsdecke aus der Haltung.
     economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,
+    ...(stufenProfil && stufenProfil.draftZufall !== 1 ? { draftZufall: stufenProfil.draftZufall } : {}),
     // KI_KLUB_WISSEN: vor dem Kauf erfragt das Team den genauen Preis (wie der Mensch im Draft); die Merkliste (`marktModus`) rechnet nur mit der Schätzung.
     ...(klubWissen && !input.marktModus ? { preisErfragen: preisAuskunftFuer(input.gameState, input.candidates) } : {}),
     // Nur gesetzt, wenn der Kaderplan laeuft (sonst fehlt das Feld: Builder bit-gleich zum Stand davor).

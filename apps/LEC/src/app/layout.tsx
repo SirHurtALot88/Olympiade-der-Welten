@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "LEC Cockpit",
   description: "Lord Enterich Cards — Shop-Analytics",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/lec-64.png", apple: "/icons/lec-apple-180.png" },
   robots: {
     index: false,
     follow: false,

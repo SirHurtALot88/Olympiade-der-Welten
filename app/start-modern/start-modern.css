@@ -283,3 +283,6 @@
 .sm-blatt footer {display:flex;justify-content:flex-end;gap:calc(.6*var(--u));padding:calc(.8*var(--u)) calc(1.3*var(--u));border-top:1px solid var(--linie)}
 .sm-toast {position:fixed;left:50%;bottom:calc(5.2*var(--u));transform:translateX(-50%);z-index:95;background:#1a2231;border:1px solid var(--linie-2);padding:calc(.5*var(--u)) calc(1*var(--u));border-radius:calc(.4*var(--u));font-size:calc(1*var(--u));opacity:0;pointer-events:none;transition:opacity .2s}
 .sm-toast.sm-an {opacity:1}
+/* Drei Knöpfe passen nicht neben den Text: sie stehen darunter. */
+.sm-sch.sm-untereinander {flex-direction:column;align-items:flex-start}
+.sm-sch.sm-untereinander .sm-seg {margin-top:calc(.3*var(--u))}

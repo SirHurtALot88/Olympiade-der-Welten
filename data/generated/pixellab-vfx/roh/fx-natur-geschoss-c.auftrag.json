@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A big ball of twisted living vines flying to the right: a thick bulky bright green bramble bolt as large as a fireball, braided thick green tendrils with brown thorns spiralling around a glowing yellow-green core, a pointed tip at the front, a fat tail of many large tumbling leaves behind it, dark outline, big solid shapes, no thin lines, no arrow, about 64 pixels wide and 24 pixels tall, the vines twist and the leaves flutter in every frame.",
+ "artist": "lite",
+ "job": "fc859c8e-9938-42f3-a8e2-7e00ca11535e",
+ "effect_id": "513f6e60-6bdb-4217-b19c-3efa4c694b47",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 looping bramble bolt facing right: a green rough-shaded core with a pointed front, two braided vine strands (one green, one brown thorny) twisting through it, a glowing yellow-green heart, and a tail of tumbling leaves, all with a dark outline and a transparent background. The vines twist and the leaves flutter over 8 frames at 12 fps. Things to try: the leaves' speed and spread for a longer or wider tail, and the vine sway, which is set in the braid shape rather than a slider. Caveat: the leaves are small and partly hidden behind the body, and the body reads more as a rounded blob than a sharp bolt, so the pointed tip is subtle.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=513f6e60-6bdb-4217-b19c-3efa4c694b47"
+}

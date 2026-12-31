@@ -11,8 +11,21 @@ Die englische Zeile ist als Vorlage für einen Klang-Generator gedacht.
 | `leder_1..3` | Treffer auf Leder oder Fell | 0,4 s | satter Klatscher mit Knarzen | heavy blow on thick leather armor, creak, close |
 | `kette_1..3` | Treffer auf Kette, Schuppen, Chitin | 0,5 s | Schlag mit Kettenrasseln | weapon hit on chainmail, metal rings rattling |
 | `platte_1..3` | Treffer auf Platte, Stein, Metallkörper | 0,6 s | harter, klingender Aufschlag | heavy sword strike on steel plate armor, ringing clang |
-| `klinge_hieb_1..3` | Zusatz bei Schwert, Axt, Dolch, Speer, Klauen | 0,3 s | Schnitt | sharp blade slash cutting, wet, short |
-| `wucht_1..2` | Zusatz bei Hammer, Keule | 0,5 s | tiefer Wumms mit Knacken | huge war hammer impact with bone crack, deep |
+| `schwert_hieb_1..3` | Zusatz bei Schwert | 0,4–1 s | Klinge trifft, metallisch | |
+| `dolch_stich_1..2` | Zusatz bei Dolch (und Fechten) | 0,4–1 s | kurzer Stich | |
+| `axt_hieb_1..3` | Zusatz bei Axt | 0,4–1 s | Hacken | |
+| `sense_hieb_1..3` | Zusatz bei Sense | 0,4–1 s | langer Schnitt | |
+| `speer_stich_1..2` | Zusatz bei Speer | 0,4–1 s | Stoss | |
+| `klauen_riss_1..3` | Zusatz bei Klauen | 0,4–1 s | Kratzen, Reissen | |
+| `keule_schlag_1..3` | Zusatz bei Keule | 0,4–1 s | Holz oder Schläger | |
+| `schild_stoss_1..3` | Zusatz bei Schild | 0,4–1 s | Schildstoss | |
+| `faust_schlag_1..3` | Zusatz bei Fäusten | 0,4–1 s | Faustschlag | |
+| `instrument_schlag_1..3` | Zusatz bei Instrument | 0,4–1 s | Saiten, Gong | |
+| `stab_schlag_1..3` | Zusatz bei Stab im Nahkampf | 0,4–1 s | Holzstab | |
+| `kriegshammer_1..3` | Zusatz bei Hammer | 0,4–1 s | Amboss und Wumms | |
+| `armbrust_1..3` | Armbrust schiesst | 0,4–1 s | Sehne, hart | |
+| `sniper_1..2` | Scharfschützengewehr | 0,4–1 s | einzelner schwerer Schuss | |
+| `mg_1..3` | Maschinengewehr, Gatling | 0,4–1 s | Salve | |
 | `pfeil_ein_1..3` | Pfeil oder Bolzen schlägt ein | 0,3 s | kurzes Einschlagen | arrow thudding into a body, short |
 | `bogen_1..3` | Bogen oder Armbrust schießt | 0,4 s | Sehnenschnalzen mit Zischen | longbow release, string twang and arrow whoosh |
 | `schuss_1..3` | Schusswaffe | 0,6 s | trockener Schuss | single fantasy pistol shot, punchy, short tail |

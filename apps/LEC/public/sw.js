@@ -14,8 +14,8 @@ self.addEventListener("push", (event) => {
       body: d.body || "",
       tag: d.tag || undefined,
       image: d.image || undefined,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      icon: "/icons/lec-192.png",
+      badge: "/icons/lec-192.png",
       data: { url: d.url || "/bestellungen" },
     })
   );
