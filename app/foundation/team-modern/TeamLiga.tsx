@@ -5,12 +5,14 @@
  * auf einem Bildschirm, ein Klick auf eine Spalte sortiert beide Ligen, ein Klick auf ein Team oeffnet es. Rang 1 ist der beste:
  * Platz (gruen 1 bis 4, rot 13 bis 16), Kaderstaerke als Rang gegen die eigene Liga und klein daneben gegen alle 32.
  *
- * Nebel (Entscheidungen 5 und 6, 24.11.): Kasse fremder Teams als Spanne mit wechselnder Breite, Gehaltssumme in 10er-Schritten,
+ * Nebel (Entscheidungen 5 und 6, 24.11.): Kaderwert fremder Teams im Spannen-Spiel nur als Spanne (wie im Teamprofil), Kasse fremder Teams als Spanne mit wechselnder Breite, Gehaltssumme in 10er-Schritten,
  * Arena, Fans und Sponsor-Name oeffentlich, Betraege nicht. Der FINANZWERT wird nirgends gezeigt (reiner Hintergrundwert).
  * Nicht uebernommen aus dem Mockup: Trend der letzten fuenf Spieltage (keine gepruefte Quelle je Team), S-U-N-Breitansicht,
  * Moral/Vorstand je Team (fremd verdeckt). Stand siehe docs/design/teams-seite-bau-29-11.md.
  */
 import { kaderwertAnzeigeFuer } from "@/lib/foundation/kader-wert-anzeige";
+import { marktwertAnzeigeMitte, marktwertAnzeigeText } from "@/lib/marktwert/marktwert-anzeige";
+import { scoutKaderwertSpanneFuer } from "@/lib/scouting/scout-fremd";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { useMemo } from "react";
@@ -98,6 +100,8 @@ export function baueLigaZeilen(input: {
     const sicht = vergleich.byTeamId.get(t.teamId);
     const kasse = sicht?.kasse ?? null;
     const gehalt = sicht?.gehalt ?? null;
+    // Fremder Kader im Spannen-Spiel: dieselbe Spanne wie im Teamprofil, nie die Saisonstand-Summe (die ist genau).
+    const kaderSpanne = scoutKaderwertSpanneFuer(gameState, t.teamId);
     return {
       teamId: t.teamId,
       name: t.name,
@@ -109,7 +113,10 @@ export function baueLigaZeilen(input: {
       kasseExakt: kasse?.exakt ? kasse.wert : null,
       kasseSpanne: kasse && !kasse.exakt ? kasse.spanne : null,
       kasseSort: sicht?.kasseRang ?? 99,
-      kaderMw: kaderwertAnzeigeFuer(gameState, t.teamId) ?? (typeof stand?.marketValueTotal === "number" && Number.isFinite(stand.marketValueTotal) ? stand.marketValueTotal : null),
+      kaderMw: kaderSpanne
+        ? marktwertAnzeigeMitte(kaderSpanne)
+        : (kaderwertAnzeigeFuer(gameState, t.teamId) ?? (typeof stand?.marketValueTotal === "number" && Number.isFinite(stand.marketValueTotal) ? stand.marketValueTotal : null)),
+      kaderMwText: kaderSpanne ? marktwertAnzeigeText(kaderSpanne, 0) : null,
       gehaltSort: gehalt ? gehalt.sortWert : null,
       gehalt10: gehalt ? (gehalt.exakt ? de(gehalt.wert as number) : (gehalt.spanneText as string)) : null,
       fans: arena ? Math.round(arena.fanbasis) : null,
@@ -216,7 +223,7 @@ export default function TeamLiga({
                   {kopf("name", "Team · Manager", "Name", true)}
                   {kopf("punkte", "Pkt", "Punkte der Saison")}
                   {kopf("kader", "Kaderstärke", "Rang der Kaderstärke (Mittel der besten 6 je Disziplin) in der eigenen Liga, klein gegen alle Teams")}
-                  {kopf("kaderwert", "Kaderwert", "Summe der Marktwerte des Kaders (Marktwert ist immer exakt sichtbar), höchster zuerst")}
+                  {kopf("kaderwert", "Kaderwert", "Summe der Marktwerte des Kaders, höchster zuerst. Fremde Teams ggf. als Spanne aus deinem Scouting, sortiert nach deren Mitte")}
                   {kopf("kasse", "Kasse", "Eigenes Team exakt, fremde Teams als Spanne")}
                   {kopf("gehalt", "Gehälter", "Summe der Jahresgehälter: fremde Teams in 10er-Schritten, sortiert nach der sichtbaren Stufe")}
                   {kopf("apron", "Apron", "Luxussteuer-Linien, hochgerechnet auf den heutigen Rang: minus = zahlt, plus = bekommt aus dem Topf. Höchster Wert zuerst. Gebucht wird am Saisonende.")}
@@ -251,8 +258,8 @@ export default function TeamLiga({
                           <b>{z.kaderRangLiga != null ? `${z.kaderRangLiga}.` : "—"}</b>
                           <small>{z.kaderRangAlle != null ? `${z.kaderRangAlle}/${zeilen.length}` : ""}</small>
                         </span>
-                        <span className="tsl-ka bc-t" title="Kaderwert: Summe der Marktwerte">
-                          <b>{z.kaderMw != null ? de(z.kaderMw) : "—"}</b>
+                        <span className="tsl-ka bc-t" title={z.kaderMwText ? "Kaderwert: Summe der Marktwert-Spannen aus deinem Scouting" : "Kaderwert: Summe der Marktwerte"}>
+                          {z.kaderMwText ? <span className="tsl-sp">{z.kaderMwText}</span> : <b>{z.kaderMw != null ? de(z.kaderMw) : "—"}</b>}
                         </span>
                         <span className="tsl-ka bc-t">
                           {z.kasseExakt != null ? (
@@ -281,7 +288,7 @@ export default function TeamLiga({
                   })}
                 </div>
               </div>
-              <footer className="tsl-fuss">Grün = Plätze 1 bis 4, rot = die letzten vier · Fremde Teams: Kasse als Spanne, Gehälter in 10er-Schritten</footer>
+              <footer className="tsl-fuss">Grün = Plätze 1 bis 4, rot = die letzten vier · Fremde Teams: {liga.zeilen.some((z) => z.kaderMwText) ? "Kaderwert und Kasse" : "Kasse"} als Spanne, Gehälter in 10er-Schritten</footer>
             </BcPanel>
           );
         })}

@@ -78,6 +78,8 @@ export type KarriereZeile = {
   staerkeRoh: number | null;
   staerkeStufe: StufenErgebnis | null;
   marktwert: number | null;
+  /** Marktwert-Modell: für diese abgeschlossene Saison wurde noch kein echter Marktwert mitgeschrieben. */
+  marktwertFehlt?: boolean;
   gehalt: number | null;
   verletzungen: number | null;
   verpasst: number | null;
