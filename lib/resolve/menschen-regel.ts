@@ -56,11 +56,12 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "vertragsende-wert" = Der Vertragswert der KI rechnet am Vertragsende keine Abloese mehr ein (lib/contracts/vertragswert.ts). NOCH IN KEINER LISTE: aus, bis eine Marktmessung da ist
  *   "philosophie" = KI-Klubs kaufen, halten und holen Nachwuchs nach ihrer Linie (Achse der Identitaet, lib/ai/klub-philosophie.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
+ *   "gehalt-wert" = Gehaltsbeschwerde nur bis zum eigenen Wert, fair Bezahlte sind nur neidisch (lib/morale/beschwerde-gehalt.ts, neid.ts)
  *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  *   "liga-ansehen" = Unsere Ligen gewinnen mit den Jahren an Ansehen: bessere Ausbildung, Stars bleiben eher (lib/liga/liga-ansehen.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -87,6 +88,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "ansprache-takt", // 29.12.: KI-Ansprache seltener
   "liga-ansehen", // Unsere Ligen gewinnen gegen das Ausland an Ansehen
   "gehaltsmass",
+  "gehalt-wert", // 31.12.: Gehaltsbeschwerde nach eigenem Wert
   "aufloesung-ruhe",
   "philosophie", // KI-Klubs nach eigener Linie (29.12.)
 ];

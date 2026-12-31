@@ -50,3 +50,15 @@ zusammenhängen was auch scouting und effektive performance etc angeht“
 - Eine Runde ohne Unterschrift speichert nur `seasonState.spielerTisch` in die `game_metadata`-Zeile (`kleines-speichern.ts`, Feld `spielerTischNachtrag`; Rückweg `OLY_KLEINES_SPEICHERN=aus`). Die Speicher-Nummer zählt weiter, Neuladen und zwei Fenster schenken keine Geduld zurück. Erst die Unterschrift speichert voll.
 - Die Tisch-Vorschau lässt die Rückschau (`verhandlungsInfo`, rund 150 ms je Vorschau) weg (`ohneRueckschau`); Zahlen der Verhandlung bleiben gleich.
 - Gemessen am Server: Runde 0,2 bis 0,3 s (vorher 1,5 bis 2,8 s), Öffnen unter 0,15 s, erstes Öffnen nach Neustart 1,1 s (Spielstand laden), Unterschrift 1,3 s.
+
+## Gehalt aus dem Gespräch (31.12.)
+
+Chris, 31.12., wörtlich: „ich finde man sollte verhandeln und nicht direkt auf das ganze hoch gehen sondern normal in die verhandlungen rein gehen können!“
+
+- Im Gespräch „Spieler will reden“ (S91) heißt die Antwort für Menschen **„Gehalt verhandeln“** und öffnet diesen Tisch (`lib/contracts/spieler-tisch-gehalt.ts`). Verhandelt wird **nur das Gehalt**, zwischen heute und seinem Wunsch; der Vertrag läuft weiter wie bisher.
+- Seine Forderung ist der Wunsch aus dem Brief (gedeckelt, `menschen.md` „Wann ein Gehalt zählt“). Wie weit er nachgibt (Vorschläge, ungemessen, `GEHALTS_NACHGEBEN`): Boden ist, was er bei einer **normalen Verlängerung** am Tisch verlangen würde (sonst zahlte man hier mehr als bei einem neuen Vertrag), Söldner halten darüber 35 % bis zum Wunsch fest, ruhige und treue nichts, sonst 15 %; liegt die normale Forderung nicht tiefer, gilt ab 90 / 60 / 75 % der Lücke zwischen heute und Wunsch. Mindestens 20 % der Lücke gibt es immer. Er kommt je Runde bis zur Mitte entgegen; unter der Hälfte des Wegs zu seiner Schwelle ist es frech und kostet zwei Geduldspunkte. Geduld, genannte Zahl und Kosten je Runde kommen aus `spieler-tisch-kern.ts`; das Gespräch hat einen Geduldsvorrat, auch über Spieltage.
+- **Anzeige „Wo ihr steht“** (alle Tisch-Gespräche, statt der Linien-Grafik; Chris 31.12.: „keine gute grafik“): eine Skala, deine Angebote von links, die Forderung von rechts, die Lücke beschriftet, frühere Runden blass.
+- **Einigung:** Antwort „gehalt“ mit dem ausgehandelten Betrag, Moral wie bei voller Zahlung, in dieser Saison fragt er nicht noch einmal nach Gehalt.
+- **Er steht auf:** wird wie „Nein sagen“ gebucht (nie härter), am Brief steht „Keine Einigung“.
+- **Zurück:** nichts gebucht, das Gespräch bleibt offen; ohne Antwort gilt am Fristende „Später klären“.
+- KI-Klubs verhandeln nicht: sie zahlen die volle Forderung oder antworten anders wie bisher.

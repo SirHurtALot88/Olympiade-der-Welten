@@ -2560,6 +2560,8 @@ export function previewContractRenewalAction(eingang: {
   genannteForderungGehalt?: number | null;
   /** Spieler-Tisch: ohne `verhandlungsInfo` (Saisonbilanz und Raenge, rund 150 ms). Aendert keine Zahl der Verhandlung. */
   ohneRueckschau?: boolean;
+  /** Gehaltsbeschwerde: was er wert ist, ohne den Boden „nicht unter dem heutigen Gehalt“ der vorzeitigen Verlaengerung. */
+  ohneFruehBoden?: boolean;
 }): ContractActionPreview {
   // LIGAKLAUSEL: nach dem Auf-/Abstieg wird ueber das unterschriebene Gehalt verhandelt, nicht ueber das umgestellte.
   const input = { ...eingang, save: mitVerhandlungsBasis(eingang.save) };
@@ -2634,7 +2636,7 @@ export function previewContractRenewalAction(eingang: {
   const punkteFaktor = punkteFaktorVon(vertragsPunkte);
   // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
   const fruehBoden =
-    frueh && rosterEntry
+    frueh && rosterEntry && !input.ohneFruehBoden
       ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId))
       : null;
   const gehaltsBoden =
