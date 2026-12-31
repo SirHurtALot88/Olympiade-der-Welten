@@ -298,7 +298,7 @@
    darunter laeuft, bleibt erkennbar. Ganz weg mit Taste S. */
 .oly-hud-erlebnis .sk{background:rgba(8,11,17,.64);backdrop-filter:none}
 .oly-hud-erlebnis .sk.flach .ib{display:none}
-.oly-hud-erlebnis .sk.flach .na span:not(.zu):not(.zr):not(.eg){display:none}
+.oly-hud-erlebnis .sk.flach .na span:not(.zu):not(.zr):not(.eg):not(.zic-reihe):not(.zic-mehr){display:none}
 .oly-hud-erlebnis .sk.flach .im b{font-size:calc(1.35*var(--r))}
 .oly-hud-erlebnis .sk.flach .im small{display:none}
 .oly-hud-erlebnis .sk.flach .pw svg{width:calc(1.1*var(--r));height:calc(1.1*var(--r))}
