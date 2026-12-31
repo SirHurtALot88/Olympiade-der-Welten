@@ -999,6 +999,15 @@
   font-size: calc(0.72 * var(--tsu));
   color: var(--bc-leise);
 }
+.tsp-verlauf {
+  max-height: calc(15 * var(--tsu));
+  overflow-y: auto;
+}
+.tsp-verlauf thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bc-flaeche-1);
+}
 .tsp-tab {
   width: 100%;
   border-collapse: collapse;
