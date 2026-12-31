@@ -5,7 +5,11 @@
  * Marktwert zu Leistungswert nach Alter, Netto-Entwicklung der Staerke im Liga-Schnitt, Klassenerhalt der Aufsteiger, Sponsor- und TV-Geld.
  * Wegwerf-Datenbank, nichts geht an den Spielstand von Chris. Ergebnis als Markdown-Tabelle unter /mnt/project-files/marktwert-test/.
  *
- * Nutzung: npx tsx scripts/marktwert-mehrsaisons.ts [--saisons 3] [--modus manager|battle] [--ticks 4000]
+ * SPIELER-VERFOLGUNG (21.12., `scripts/marktwert-mehrsaisons-spieler.ts`): zusaetzlich wird zu jedem Saisonstart JEDER Spieler der Welt (Kader, Auslandsklubs, freier Pool) festgehalten
+ * (Staerke, Eignungspunkte, Leistungswert, Marktwert, Gehalt, Alter, Einsaetze, PP) und als zweiter Bericht `spieler-<modus>-<zeit>.md` plus `.csv` geschrieben. Dafuer laeuft der Test
+ * bis zum ersten Spieltag der Saison NACH der letzten gemessenen (`--saisons 3` heisst: vier Staende, drei Uebergaenge).
+ *
+ * Nutzung: npx tsx scripts/marktwert-mehrsaisons.ts [--saisons 3] [--modus manager|battle] [--ticks 4000] [--verletzung 0.32] [--verletzung-bleibend 0.16] | --aus-roh <spieler-….roh.json>
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,16 +28,42 @@ const SAISONS = Number(arg("--saisons", "3"));
 const MODUS = arg("--modus", "manager");
 const MAX_TICKS = Number(arg("--ticks", "4000"));
 const AUS_DIR = "/mnt/project-files/marktwert-test/";
-const AUS = `${AUS_DIR}mehrsaisons-${MODUS}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.md`;
+const ZEIT = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+const AUS = `${AUS_DIR}mehrsaisons-${MODUS}-${ZEIT}.md`;
+const AUS_SPIELER = `${AUS_DIR}spieler-${MODUS}-${ZEIT}`;
+const VERLETZUNG_SAISON = Number(arg("--verletzung", "0.32"));
+const VERLETZUNG_BLEIBEND = Number(arg("--verletzung-bleibend", "0.16"));
 
 type Zeile = Record<string, string | number>;
 
+/** `--aus-roh <datei.roh.json>`: wertet die gesicherten Spielerdaten eines frueheren Laufs neu aus (ohne Spiel), schreibt `<datei>.neu.md`. */
+async function ausRoh(datei: string) {
+  const sp = await import("./marktwert-mehrsaisons-spieler");
+  const roh = JSON.parse(fs.readFileSync(datei, "utf8")) as {
+    staende: Array<{ saisonNummer: number; saisonId: string; spieler: Array<import("./marktwert-mehrsaisons-spieler").SpielerStand> }>;
+    kader: Array<[string, Array<[string, import("./marktwert-mehrsaisons-spieler").SpielerSaison]>]>;
+    ausland: Array<[number, Array<[string, number, number, number]>]>;
+  };
+  const kader = new Map(roh.kader.map(([k, v]) => [k, new Map(v)] as const));
+  const ausland = new Map(roh.ausland);
+  const bericht = sp.baueBericht({
+    staende: roh.staende.map((x) => ({ saisonNummer: x.saisonNummer, spieler: new Map(x.spieler.map((s) => [s.id, s] as const)) })),
+    saisonen: roh.staende.map((x) => ({ kader: kader.get(x.saisonId) ?? new Map(), ausland: ausland.has(x.saisonNummer) ? sp.saisonAusAuslandWertung(ausland.get(x.saisonNummer)) : null })),
+    verletzungSaison: VERLETZUNG_SAISON,
+    verletzungBleibend: VERLETZUNG_BLEIBEND,
+  });
+  fs.writeFileSync(datei.replace(/\.roh\.json$/, ".neu.md"), bericht.zeilen.join("\n") + "\n");
+  console.log(`geschrieben: ${datei.replace(/\.roh\.json$/, ".neu.md")}`);
+}
+
 async function main() {
+  if (process.argv.includes("--aus-roh")) return ausRoh(arg("--aus-roh", ""));
   const { applyNewGameSetup, buildNewGameStateFromBaseline } = await import("@/lib/game/new-game-setup-service");
   const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
   const { startAdminSeasonSimulation, tickAdminSeasonSimulation } = await import("@/lib/admin/season-simulation-runner");
   const { marktwertFuer, staerkeVon } = await import("@/lib/marktwert/marktwert-spielstand");
   const { alterVonSpieler } = await import("@/lib/alter/lebenslauf");
+  const sp = await import("./marktwert-mehrsaisons-spieler");
   type GS = import("@/lib/data/olyDataTypes").GameState;
 
   const persistence = createPersistenceService();
@@ -149,6 +179,10 @@ async function main() {
   })()}\n`);
 
   const marken: string[] = [];
+  // Spieler-Verfolgung: je Saisonstart alle Spieler; Saisonzahlen (Einsaetze, PP) je Saison aus Schnappschuss bzw. Auslandswertung.
+  const spielerStaende: Array<{ saisonNummer: number; saisonId: string; spieler: ReturnType<typeof sp.erfasseSpieler> }> = [];
+  const kaderSaison = new Map<string, ReturnType<typeof sp.saisonAusSchnappschuss>>();
+  const auslandSaison = new Map<number, Array<[string, number, number, number]>>();
   const zeitStart = Date.now();
   let zustand = startAdminSeasonSimulation({ saveId, seasonCount: 5, mode: "apply", fullChurnStress: false, injuriesTestMode: false }) as Awaited<ReturnType<typeof tickAdminSeasonSimulation>>;
   let letzteSaison = "";
@@ -165,6 +199,16 @@ async function main() {
         standingsJe.set(gs.season.id, JSON.parse(JSON.stringify(st)) as StandRoh);
       }
     }
+    {
+      const w = gs.schattenWelt?.wertung;
+      if (w?.spieler?.length) auslandSaison.set(w.saison, w.spieler);
+      const letzter = spielerStaende.at(-1);
+      if (gs.season.id !== letzter?.saisonId && (gs.rosters?.length ?? 0) > 0 && (gs.seasonState.matchdayResults ?? []).some((r) => r.seasonId === gs.season.id)) {
+        const nr = sp.saisonNummer(gs) ?? spielerStaende.length + 1;
+        spielerStaende.push({ saisonNummer: nr, saisonId: gs.season.id, spieler: sp.erfasseSpieler(gs) });
+        console.log(`Spieler-Stand ${spielerStaende.length}: Saison ${nr}, ${spielerStaende.at(-1)!.spieler.size} Spieler`);
+      }
+    }
     if (tick % 40 === 0) console.log(`tick ${tick} ${((Date.now() - zeitStart) / 60000).toFixed(1)} min, Saison ${gs.season.id}, Phase ${zustand?.activePhase} ${zustand?.progressPct}%, Snapshots ${snaps.length}`);
     // Erster Stand: sobald Kader da sind (nach dem Draft).
     if (!stande.length && (gs.seasonState.matchdayResults?.length ?? 0) >= 1) {
@@ -175,6 +219,7 @@ async function main() {
     if (snaps.length > beendet) {
       beendet = snaps.length;
       const abgeschlossen = snaps.at(-1)!.seasonId;
+      kaderSaison.set(abgeschlossen, sp.saisonAusSchnappschuss(gs, abgeschlossen));
       if (!standingsJe.has(abgeschlossen)) standingsJe.set(abgeschlossen, JSON.parse(JSON.stringify(gs.seasonState.standings ?? {})) as StandRoh);
       stande.push(merkeStand(gs));
       const z = saisonZeile(gs, abgeschlossen);
@@ -185,8 +230,8 @@ async function main() {
       console.log(marken.at(-1));
       fs.mkdirSync(AUS_DIR, { recursive: true });
       fs.writeFileSync(AUS.replace(/\.md$/, ".zwischen.txt"), marken.join("\n") + "\n");
-      if (beendet >= SAISONS) break;
     }
+    if (spielerStaende.length >= SAISONS + 1) break;
     letzteSaison = gs.season.id;
   }
   void letzteSaison;
@@ -223,6 +268,41 @@ async function main() {
   fs.mkdirSync(AUS_DIR, { recursive: true });
   fs.writeFileSync(AUS, ausgabe.join("\n") + "\n");
   console.log(`\nErgebnis: ${AUS}`);
+
+  if (spielerStaende.length >= 2) {
+    // Rohdaten zuerst sichern, falls der Bericht an einer Besonderheit scheitert; `--aus-roh <datei>` wertet sie spaeter neu aus (siehe unten).
+    fs.writeFileSync(
+      `${AUS_SPIELER}.roh.json`,
+      JSON.stringify({
+        staende: spielerStaende.map((x) => ({ saisonNummer: x.saisonNummer, saisonId: x.saisonId, spieler: [...x.spieler.values()] })),
+        kader: [...kaderSaison.entries()].map(([k, v]) => [k, [...v.entries()]]),
+        ausland: [...auslandSaison.entries()],
+      }),
+    );
+    const bericht = sp.baueBericht({
+      staende: spielerStaende.map((x) => ({ saisonNummer: x.saisonNummer, spieler: x.spieler })),
+      saisonen: spielerStaende.map((x) => ({
+        kader: kaderSaison.get(x.saisonId) ?? new Map(),
+        ausland: auslandSaison.has(x.saisonNummer) ? sp.saisonAusAuslandWertung(auslandSaison.get(x.saisonNummer)) : null,
+      })),
+      verletzungSaison: VERLETZUNG_SAISON,
+      verletzungBleibend: VERLETZUNG_BLEIBEND,
+    });
+    const welt = spielerStaende[0]!.spieler;
+    const orte = (st: typeof welt) => ["Kader", "Ausland", "Pool"].map((o) => `${o} ${[...st.values()].filter((x) => x.ort === o).length}`).join(", ");
+    fs.writeFileSync(
+      `${AUS_SPIELER}.md`,
+      [
+        `# Spielerentwicklung über ${spielerStaende.length - 1} Saisons, Modus ${MODUS}\n`,
+        `Neues Spiel über den echten Anlegeweg, alle Teams KI, ${welt.size} Spieler in der Welt. Stände: ${spielerStaende.map((x) => `S${x.saisonNummer} (${orte(x.spieler)})`).join("; ")}.\n`,
+        ...bericht.zeilen,
+      ].join("\n") + "\n",
+    );
+    fs.writeFileSync(`${AUS_SPIELER}.csv`, bericht.csv);
+    console.log(`Spielerbericht: ${AUS_SPIELER}.md`);
+  } else {
+    console.log("Spielerbericht: zu wenige Staende, nichts geschrieben");
+  }
 }
 
 main().catch((e) => {
