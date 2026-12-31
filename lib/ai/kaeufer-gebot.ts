@@ -40,6 +40,7 @@ import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
 import { verleihPufferFuer } from "@/lib/finance/geldverleiher";
 import { HANDELSKLUB, istHandelsklub } from "@/lib/finance/handelsklub";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { GERUECHTE, geruechtSpieler } from "@/lib/morale/presse-geruechte";
 import { kaderVollFuerKauf } from "@/lib/foundation/entwicklungsplaetze-kader";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { istMittelFensterOffen, mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -462,10 +463,12 @@ function bereiteTeamVor(
   }
   // MANAGER-GESCHMACK: die Ziele, die sich ohnehin lohnen, ordnet der GM nach seinem Geschmack; an Preis und Zahlungsbereitschaft ändert er nichts.
   const geschmack = managerGeschmackFuer(gameState, teamId);
+  // PRESSE P2: wen die Liga im Gespräch hat, schaut ein Klub mit Bedarf zuerst an (nur Reihenfolge, nie Preis).
+  const imGespraech = geruechtSpieler(gameState);
   const gewogen = ziele.flatMap((ziel) => {
     const spieler = eintragJeSpieler.get(ziel.playerId)?.spieler;
     const vorrang = istVerstaerkung(ziel.besitzerTeamId, ziel.marktwert) ? STARS_HALTEN_WERTE.verstaerkungGewicht : 1;
-    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId, ziel.view) * vorrang }] : [];
+    return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId, ziel.view) * vorrang * (imGespraech.has(ziel.playerId) ? GERUECHTE.blickFaktor : 1) }] : [];
   });
   if (geschmack) {
     const faktor = geschmackFaktoren(gameState, geschmack, gewogen.map((g) => ({ spieler: g.spieler, marktwert: g.ziel.marktwert, werte: g.ziel.view.disciplineRatings })));

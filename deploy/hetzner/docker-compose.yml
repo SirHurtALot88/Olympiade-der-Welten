@@ -143,6 +143,8 @@ services:
       OLY_ARENA_STARTLAUF: ${OLY_ARENA_STARTLAUF:-}
       # Rückweg: =aus rechnet die Arena erst nach dem Abgeben (lib/battle/arena-rechen-vorrat.ts).
       OLY_ARENA_RECHEN_VORRAT: ${OLY_ARENA_RECHEN_VORRAT:-}
+      # Rückweg: =aus rechnet die eigene Partie nicht schon beim Bestätigungsfenster (lib/battle/arena-abgabe-vorrechnen.ts).
+      OLY_ARENA_ABGABE_VORRAT: ${OLY_ARENA_ABGABE_VORRAT:-}
       # Mini-DM-FFA-Rollback (Opus-Review, PR 5 des 6-PR-Opus-Plans 21.10., "Vorlauf-Verdrahtung"):
       # DIESELBE Falle wie bei OLY_ARENA_TIER_PARALLEL zwei Zeilen drueber -- ohne diese Durchreichung
       # erreicht ein Wert in deploy/hetzner/.env den Container NIE, der Code-Kommentar an
