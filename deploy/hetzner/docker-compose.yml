@@ -121,6 +121,7 @@ services:
       # Ladezeit 31.12.: =eingebettet legt den Spielstand wieder in die Seite (alter Weg).
       OLY_SEITE_STAND: ${OLY_SEITE_STAND:-}
       OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
+      OLY_VERLAUF_ABLAGE: ${OLY_VERLAUF_ABLAGE:-}
       OLY_RUECKBLICK_KOMPAKT: ${OLY_RUECKBLICK_KOMPAKT:-}
       OLY_SPIELSTAND_SCHLANK: ${OLY_SPIELSTAND_SCHLANK:-}
       OLY_AUTH_SECRET: ${OLY_AUTH_SECRET:-}

@@ -63,6 +63,7 @@ import { stempleFormkartenStaerke } from "@/lib/resolve/formkarten-staerke";
 import { stempleArenaSpreizung } from "@/lib/resolve/arena-spreizung";
 import { stempleArenaStart } from "@/lib/resolve/arena-start";
 import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-saisons";
+import { entpackeVerlauf, verlaufFuerAblage, type KompakterVerlauf } from "@/lib/persistence/verlauf-ablage";
 import { holeArchivSaisons, schreibeArchivSaisons, sichereVorErstemArchivieren } from "@/lib/persistence/saison-archiv";
 import { stempleStartVertrauen } from "@/lib/resolve/start-vertrauen";
 import { stempleFormkartenRegelNachLaden } from "@/lib/resolve/formkarten-regel";
@@ -525,7 +526,8 @@ type GameMetadata = {
   seasonReviewState?: unknown;
   preSeasonWorkflowState?: unknown;
   baselineWriteGuardEvents?: PlayerBaselineWriteGuardEvent[];
-  playerProgressionEvents?: GameState["playerProgressionEvents"];
+  // Abgelegt voll oder kompakt (`verlauf-ablage.ts`); nur ueber `entpackeVerlauf` lesen.
+  playerProgressionEvents?: GameState["playerProgressionEvents"] | KompakterVerlauf;
   playerPotential?: GameState["playerPotential"];
   // ALTER (19.12., lib/alter/lebenslauf.ts): Alter und verdeckter Lebenslauf je Spieler; wie `playerPotential` ligaweit, ueberlebt den Saisonwechsel.
   playerLifecycle?: GameState["playerLifecycle"];
@@ -1785,7 +1787,7 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
       ? { baselineWriteGuardEvents: gameMetadata.baselineWriteGuardEvents }
       : {}),
     ...(gameMetadata?.playerProgressionEvents
-      ? { playerProgressionEvents: gameMetadata.playerProgressionEvents }
+      ? { playerProgressionEvents: entpackeVerlauf(gameMetadata.playerProgressionEvents) }
       : {}),
     ...(gameMetadata?.playerPotential ? { playerPotential: gameMetadata.playerPotential } : {}),
     ...(gameMetadata?.playerLifecycle ? { playerLifecycle: gameMetadata.playerLifecycle } : {}),
@@ -2344,7 +2346,7 @@ function createPersistedSaveRecord(input: {
       seasonReviewState: guardedGameState.seasonReviewState,
       preSeasonWorkflowState: guardedGameState.preSeasonWorkflowState,
       baselineWriteGuardEvents: guardedGameState.baselineWriteGuardEvents,
-      playerProgressionEvents: guardedGameState.playerProgressionEvents,
+      playerProgressionEvents: verlaufFuerAblage(guardedGameState.playerProgressionEvents),
       playerPotential: guardedGameState.playerPotential,
       playerLifecycle: guardedGameState.playerLifecycle,
       playerMoraleState: guardedGameState.playerMoraleState,
