@@ -182,7 +182,8 @@ export default function TeamProfil({
   const heiss = paarungen.slice(0, 3).map((p) => ({ ...p, grund: derbyGrundSatz(gameState, teamId, p.id), pokal: pokalStandSatz(gameState, teamId, p.id) }));
   const weitere = paarungen.slice(3);
   const eng = beziehungen.length > 5;
-  const historie = (data?.history ?? []).slice(0, 6);
+  // Alle Saisons (auch bei 20), neueste oben; die Tabelle scrollt in ihrem Kasten.
+  const historie = data?.history ?? [];
   const live = data?.history.find((h) => h.isLive) ?? null;
   const ligaText = live?.leagueTier ? formatLeagueTierLabel(live.leagueTier) : null;
 
@@ -423,6 +424,7 @@ export default function TeamProfil({
             </div>
           )}
           {historie.length > 0 ? (
+            <div className="tsp-verlauf">
             <table className="tsp-tab">
               <thead>
                 <tr>
@@ -445,6 +447,7 @@ export default function TeamProfil({
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="tsv-satz">{data ? "Noch keine abgeschlossene Saison." : "Historie wird geladen …"}</p>
           )}
