@@ -118,6 +118,8 @@ services:
       # Rueckwege Stabilitaet 07.12. (docs/design/stabilitaet-07-12.md): API ohne Login (=aus), API-gzip aus (=aus).
       OLY_API_LOGIN: ${OLY_API_LOGIN:-}
       OLY_API_GZIP: ${OLY_API_GZIP:-}
+      # Ladezeit 31.12.: =eingebettet legt den Spielstand wieder in die Seite (alter Weg).
+      OLY_SEITE_STAND: ${OLY_SEITE_STAND:-}
       OLY_BLOB_ABLAGE: ${OLY_BLOB_ABLAGE:-}
       OLY_RUECKBLICK_KOMPAKT: ${OLY_RUECKBLICK_KOMPAKT:-}
       OLY_SPIELSTAND_SCHLANK: ${OLY_SPIELSTAND_SCHLANK:-}
