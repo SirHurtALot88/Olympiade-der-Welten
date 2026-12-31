@@ -1,32 +1,25 @@
 /**
  * GUETE EINES EINZELNEN EINSATZES (31.12., Stempel `leistungJeSpiel`, Doku `docs/regeln/wachstums-formel.md`).
  *
- * Chris, 31.12.: "Die kann im besten Falle, wenn du sehr gut performst, deutlich mehr ... ausmachen als das Training. Wenn du aber schlecht performst, dann ist
- * das halt nur so ein kleines Fitzelchen." Statt des Saisonrangs zaehlt das Spiel: Platz im Starterfeld des Tages (beide Ligen) und Platz gegen den nach der
- * gebuchten Erwartung (`erwartetePp`) erwarteten Platz. Bestleistung = meiste Entwicklung, ohne Preisklassen.
+ * Chris, 31.12.: "Wenn du aber schlecht performst, dann ist das halt nur so ein kleines Fitzelchen." und "geh nicht nach Preisklassen, sondern mach's wirklich nach dem
+ * absoluten". Statt des Saisonrangs zaehlt allein der Platz im Starterfeld des Tages (beide Ligen): keine Preisklasse, keine Erwartung.
  */
 import type { GameState, Player, PlayerDisciplinePerformanceRecord } from "@/lib/data/olyDataTypes";
 import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
 
 export const SPIEL_GUETE = {
-  /** Spanne des Platzes im Feld: Erster +0,6, Letzter -0,6. */
-  platz: 1.2,
-  /** Je Anteil des Felds, um den er besser (schlechter) war als erwartet. */
-  erwartung: 2,
-  min: 0.1,
-  max: 2,
-  /** Haelt den Liga-Schnitt des Zuwachses wie bei der Saisonrang-Guete (Testlauf 31.12., Saison 3 und 5). */
-  skala: 1.07,
+  /** Spanne des Platzes im Feld: Erster 1 + 0,9, Letzter 1 - 0,9. */
+  platz: 1.8,
+  /** Haelt den Liga-Schnitt des Zuwachses wie bei der Saisonrang-Guete (Testlauf 31.12.: Saison 3 braucht 1,11, Saison 5 1,18). */
+  skala: 1.14,
   /** Prognose: so viele Einsaetze wiegt der Vorwert gegen die schon gespielten. */
   vorwertEinsaetze: 5,
 };
 
-/** Guete aus Platz (1 = Bester), Feldgroesse und erwartetem Platz (`null` ohne Erwartung). */
-export function gueteAusSpiel(platz: number, feld: number, erwarteterPlatz: number | null): number {
+/** Guete aus Platz (1 = Bester) und Feldgroesse; die Feldmitte ist `skala`. */
+export function gueteAusSpiel(platz: number, feld: number): number {
   const anteil = feld > 1 ? 1 - (platz - 1) / (feld - 1) : 0.5;
-  const gegenErwartung = erwarteterPlatz == null ? 0 : (erwarteterPlatz - platz) / Math.max(1, feld);
-  const roh = 1 + SPIEL_GUETE.platz * (anteil - 0.5) + SPIEL_GUETE.erwartung * gegenErwartung;
-  return Math.max(SPIEL_GUETE.min, Math.min(SPIEL_GUETE.max, roh)) * SPIEL_GUETE.skala;
+  return (1 + SPIEL_GUETE.platz * (anteil - 0.5)) * SPIEL_GUETE.skala;
 }
 
 const cache = new WeakMap<PlayerDisciplinePerformanceRecord[], Map<string, Map<string, number>>>();
@@ -43,11 +36,10 @@ function baueIndex(gameState: GameState, zeilen: PlayerDisciplinePerformanceReco
   }
   const index = new Map<string, Map<string, number>>();
   for (const feld of felder.values()) {
-    const erwartet = feld.flatMap((z) => (z.erwartetePp == null ? [] : [z.erwartetePp])).sort((a, b) => b - a);
     for (const z of feld) {
       const schluessel = `${z.playerId}|${spieltag.get(z.matchdayResultId)}`;
       const je = index.get(schluessel) ?? new Map<string, number>();
-      je.set(z.disciplineId, gueteAusSpiel(z.rankInDiscipline, feld.length, z.erwartetePp == null ? null : erwartet.indexOf(z.erwartetePp) + 1));
+      je.set(z.disciplineId, gueteAusSpiel(z.rankInDiscipline, feld.length));
       index.set(schluessel, je);
     }
   }

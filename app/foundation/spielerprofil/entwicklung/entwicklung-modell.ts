@@ -136,8 +136,8 @@ function baueWasWaere(gameState: GameState, g: Grundlage, formel: boolean, start
         { id: "vl", name: "Viel · leicht", erklaerung: `Leichtes Training, ${vielText}`, modus: "leicht", annahme: { quote: viel } },
         { id: "wh", name: "Wenig · hart", erklaerung: `Hartes Training, ${wenigText}`, modus: "hart", annahme: { quote: wenig } },
         { id: "wl", name: "Wenig · leicht", erklaerung: `Leichtes Training, ${wenigText}`, modus: "leicht", annahme: { quote: wenig } },
-        { id: "st", name: "Starke Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter starke Spiele" : "bester Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(5, 100, 25) : gueteFaktor(1, 50) } },
-        { id: "sw", name: "Schwache Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter schwache Spiele" : "letzter Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(90, 100, 60) : gueteFaktor(50, 50) } },
+        { id: "st", name: "Starke Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter starke Spiele" : "bester Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(10, 100) : gueteFaktor(1, 50) } },
+        { id: "sw", name: "Schwache Leistung", erklaerung: `Mittleres Training, ${vielText}, ${jeSpiel ? "lauter schwache Spiele" : "letzter Rang seiner Klasse"}`, modus: "mittel", annahme: { quote: viel, guete: jeSpiel ? gueteAusSpiel(90, 100) : gueteFaktor(50, 50) } },
       ]
     : (["hart", "mittel", "leicht"] as const).map((modus) => ({ id: modus, name: getTrainingModePresentation(modus).label, erklaerung: "Ab heute, Einsätze wie erwartet", modus }));
   const laufend = formel ? "jetzt" : g.modus;

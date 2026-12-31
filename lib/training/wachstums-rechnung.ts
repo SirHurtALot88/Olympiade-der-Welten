@@ -23,6 +23,7 @@ import { alterAnzeigeFuerSpieler } from "@/lib/alter/alter-anzeige";
 import { LERN_SPITZE } from "@/lib/alter/alter-wissen";
 import { mvsKlassenRaenge, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
+import { SPIEL_GUETE } from "@/lib/training/leistung-je-spiel-guete";
 
 type Werte = Partial<Record<PlayerGeneratorAttributeName, number>>;
 
@@ -168,13 +169,13 @@ export type WachstumsRechnung = {
   gebuchteSpieltage: number;
   /** Rang nach Market Value Score in der Marktwert-Klasse; `null` ohne Rang. */
   rang: { rang: number; von: number } | null;
-  /** Stempel `leistungJeSpiel`: Schnitt der gebuchten Einsatzwerte (100 = normaler Einsatz, `null` ohne Einsatz); `undefined` ohne Regel. */
+  /** Stempel `leistungJeSpiel`: Schnitt der gebuchten Einsatzwerte (100 = Mitte des Felds, `null` ohne Einsatz); `undefined` ohne Regel. */
   einsatzWert?: number | null;
 };
 
 function einsatzWertSchnitt(verlauf: ReadonlyArray<{ y?: Record<string, number> }> | undefined): number | null {
   const werte = (verlauf ?? []).flatMap((e) => Object.values(e.y ?? {}));
-  return werte.length ? Math.round((100 * werte.reduce((a, y) => a + 1 + y, 0)) / werte.length) : null;
+  return werte.length ? Math.round((100 * werte.reduce((a, y) => a + 1 + y, 0)) / werte.length / SPIEL_GUETE.skala) : null;
 }
 
 /**

@@ -190,7 +190,7 @@ const TEXTE: Record<QuelleId, { label: string; erklaerung: string }> = {
 const TEXTE_JE_SPIEL: Partial<Record<QuelleId, { label: string; erklaerung: string }>> = {
   einsaetze: {
     label: "Leistung (Spiel für Spiel)",
-    erklaerung: "Je Einsatz (die ersten 15 der Saison zählen). Ein starkes Spiel (weit vorn, besser als erwartet) bringt viel, ein schwaches nur wenig.",
+    erklaerung: "Je Einsatz (die ersten 15 der Saison zählen). Es zählt der Platz im Feld an dem Tag: weit vorn bringt viel, weit hinten nur wenig.",
   },
 };
 
