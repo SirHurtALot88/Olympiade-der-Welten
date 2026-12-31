@@ -17,6 +17,14 @@ export function mitGmBericht(gameState: GameState, eintrag: Omit<GmBerichtEintra
   return { ...gameState, seasonState: { ...gameState.seasonState, gmBerichte: [...bisher, neu].slice(-GM_BERICHT_HOECHSTENS) } };
 }
 
+/** Absender im Postfach: Gebäude, Vorstand, Markt, sonst Liga & Spieltag. */
+const ART: Record<GmBerichtEintrag["art"], GameInboxItem["category"]> = {
+  reparatur: "facility",
+  aufloesung: "transfer",
+  kredit: "finance",
+  ansage: "task",
+};
+
 const ZIEL: Record<GmBerichtEintrag["art"], GameInboxItem["targetView"]> = {
   reparatur: "trainingV2",
   aufloesung: "teams",
@@ -40,7 +48,7 @@ export function buildGmBerichtMeldungen(input: { saveId: string; gameState: Game
       matchday: matchdayId,
       teamId,
       playerId: e.playerId ?? null,
-      category: "task" as const,
+      category: ART[e.art],
       severity: "info" as const,
       title: e.titel,
       description: e.text,
