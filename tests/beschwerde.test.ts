@@ -71,7 +71,7 @@ function spielstand(opt: Opt = {}): GameState {
     seasonState: {
       seasonId: "season-1",
       ereignisse: stempel,
-      menschenRegel: { ...stempel, teile: opt.teile ?? ["versprechen", "moral-verhalten", "gespraech-zwei"] },
+      menschenRegel: { ...stempel, teile: opt.teile ?? ["versprechen", "moral-verhalten", "gespraech-zwei", "gehalt-wert"] },
       teamControlSettings: { M: { controlMode: "manual", ownerId: "user_local" } },
       teamFacilities: { M: { facilities: { training_center: { level: 1, enabled: true, conditionPct: 100 } } } },
       playerAvailabilityState: opt.verletzt ? [{ teamId: "M", playerId: "p1", injuryStatus: "injured" }] : [],
@@ -291,6 +291,21 @@ describe("Wann ein Gehalt eine Beschwerde ist (31.12.)", () => {
 
   it("wer schon fair verdient, beschwert sich nicht", () => {
     expect(fund({ forderung: [4, 4, 4, 6, 2] })).toBeNull();
+  });
+
+  it("ohne den Teil gilt der alte Vergleich", () => {
+    expect(fund({ forderung: [4, 4, 4, 6, 2], teile: ["gespraech-zwei"] })).not.toBeNull();
+  });
+
+  it("ein klar Überbezahlter ist kein Anlass, auch mit langem Vertrag", () => {
+    const gs = spielstand({ ...gehaltFall, forderung: [12, 4, 4, 2, 2] });
+    const lang = {
+      ...gs,
+      seasonState: { ...gs.seasonState, fruehVerlaengern: { ...stempel } },
+      rosters: gs.rosters.map((r) => ({ ...r, contractLength: 3 })),
+    } as GameState;
+    expect(eigeneForderungVon(lang, "s", "M", "p4")!).toBeLessThan(6);
+    expect(pruefeGehaltsFund(lang, "s", "M", beschwerdenIm(lang, "M", 6)[0]!)).toBeNull();
   });
 
   it("ein klar Überbezahlter ist kein Anlass", () => {

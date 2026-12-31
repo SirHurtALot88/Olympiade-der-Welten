@@ -34,7 +34,8 @@ export function gehaltsGespraechVon(gameState: GameState, teamId: string, eintra
   if (!eintrag || !istOffen(eintrag) || folge?.art !== "gehalt") return { ok: false as const, grund: "gespraech_vorbei" as const };
   const vertrag = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === folge.spielerId);
   if (!vertrag || vertrag.salary !== folge.alt) return { ok: false as const, grund: "gehalt_geaendert" as const };
-  if (gehaltsAngebot(gameState, teamId, folge.alt, folge.neu) == null) return { ok: false as const, grund: "kein_geld" as const };
+  // Zum Verhandeln reicht Geld fuer eine kleine Erhoehung; jedes Gebot wird einzeln geprueft.
+  if (gehaltsAngebot(gameState, teamId, folge.alt, rund(Math.min(folge.neu, folge.alt + 0.5))) == null) return { ok: false as const, grund: "kein_geld" as const };
   return { ok: true as const, eintrag, vertrag, playerId: folge.spielerId, alt: folge.alt, wunsch: folge.neu };
 }
 
@@ -178,6 +179,8 @@ export function gehaltsGespraechBieten(e: Eingabe & { gehalt?: number | null; sp
   // Mehr als seinen Wunsch zahlt niemand: darueber gilt der Wunsch.
   const gehalt = rund(Math.min(g.wunsch, e.gehalt ?? verlangt));
   if (!(gehalt > 0)) return { ok: false, grund: "nicht_moeglich" };
+  // Was der Klub nicht zahlen kann, kommt nicht auf den Tisch (kostet keine Geduld).
+  if (gehalt > g.alt && gehaltsAngebot(gameState, e.teamId, g.alt, gehalt) == null) return { ok: false, grund: "kein_geld" };
   const runde = spielerTischRunde({
     stand,
     angebot: { gehalt, laufzeit: rest, rolle: null, paket: PAKET },

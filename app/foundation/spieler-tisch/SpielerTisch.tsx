@@ -372,7 +372,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : null}
       </section>
 
-      <section className="stt-angebot">
+      <section className={nurGehalt ? "stt-angebot nur-gehalt" : "stt-angebot"}>
         {!ansicht || !paket ? (
           <p className="stt-leer">{fehler ?? `${props.name} setzt sich gerade an den Tisch …`}</p>
         ) : vertrag ? (

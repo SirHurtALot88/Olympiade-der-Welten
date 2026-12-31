@@ -7,6 +7,7 @@ setzeForderungsRechner((gameState, saveId, teamId, playerId) => {
   const rest = gameState.rosters.find((r) => r.teamId === teamId && r.playerId === playerId)?.contractLength ?? 1;
   const vorschau = previewContractRenewalAction({
     ohneRueckschau: true,
+    ohneFruehBoden: true,
     save: { saveId, gameState } as PersistedSaveGame,
     teamId,
     playerId,

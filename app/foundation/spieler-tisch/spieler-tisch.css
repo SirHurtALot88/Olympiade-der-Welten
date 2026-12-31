@@ -88,6 +88,9 @@
 .stt-fertig .stt-reihe .stt-still{margin-right:0}
 .stt-leer{margin:auto 0;color:#9aa3b4}
 .stt-angebot>.stt-leer{margin:auto}
+/* Gehaltsgespraech: nur ein Regler, also ruecken Angebot und Knoepfe direkt darunter, alles mittig. */
+.stt-angebot.nur-gehalt{justify-content:center}
+.stt-angebot.nur-gehalt .stt-rechnung,.stt-angebot.nur-gehalt .stt-summe{margin-top:calc(30 * var(--s))}
 .stt-frage{position:absolute;left:calc(26 * var(--s));right:calc(26 * var(--s));bottom:calc(18 * var(--s));display:flex;align-items:center;gap:calc(12 * var(--s));padding:calc(16 * var(--s));border:1px solid #c9574a;border-radius:calc(7 * var(--s));background:#1b1113}
 .stt-frage p{margin-right:auto!important}
 .stt-frage .stt-still{margin-right:0}

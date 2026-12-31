@@ -8,7 +8,10 @@
  * (die Verlaengerungs-Rechnung kostet je Spieler rund 15 ms).
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { BESCHWERDE, charakterVon, type Beschwerde } from "@/lib/morale/beschwerde-vergleich";
+
+export const GEHALT_WERT_TEIL = "gehalt-wert";
 
 export const GEHALTS_BESCHWERDE = {
   /** Der Wunsch liegt mindestens um diesen Anteil UND diesen Betrag (C) ueber dem heutigen Gehalt. */
@@ -31,7 +34,11 @@ export const setzeForderungsRechner = (r: Rechner) => {
 
 /** Seine normale Forderung bei einer Verlaengerung; `null`, wenn nichts gerechnet werden kann. */
 export function eigeneForderungVon(gameState: GameState, saveId: string, teamId: string, playerId: string): number | null {
-  if (!rechner) return null;
+  if (!rechner) {
+    // Im Browser werden keine Briefe gebaut; fehlt die Rechnung auf dem Server, ist ein Import vergessen.
+    if (typeof window === "undefined") console.warn("beschwerde-gehalt: Rechner fehlt (beschwerde-gehalt-server nicht importiert)");
+    return null;
+  }
   const je = gemerkt.get(gameState) ?? new Map<string, number | null>();
   gemerkt.set(gameState, je);
   const key = `${teamId}|${playerId}`;
@@ -41,7 +48,8 @@ export function eigeneForderungVon(gameState: GameState, saveId: string, teamId:
 
 /** Der Fund, wie er vorgetragen wird, oder `null`. Andere Gruende als Gehalt gehen unveraendert durch. */
 export function pruefeGehaltsFund(gameState: GameState, saveId: string, teamId: string, fund: Beschwerde): Beschwerde | null {
-  if (fund.grund !== "gehalt") return fund;
+  // Nur Spiele mit dem Teil "gehalt-wert" (neue Spiele, laufende ab dem Saisonwechsel): sonst gilt der alte Vergleich.
+  if (fund.grund !== "gehalt" || !menschenTeilAktiv(gameState, GEHALT_WERT_TEIL)) return fund;
   const eigen = eigeneForderungVon(gameState, saveId, teamId, fund.playerId);
   const mindestens = Math.max(fund.gehalt * (1 + GEHALTS_BESCHWERDE.mehrAnteil), fund.gehalt + GEHALTS_BESCHWERDE.mehrBetrag);
   if (eigen == null || eigen < mindestens - 0.005) return null;

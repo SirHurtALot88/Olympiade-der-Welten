@@ -3,8 +3,10 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 
 import { resolveAuthoritativeWriteOwnerId } from "@/lib/auth/session";
+import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { beantworteEreignis } from "@/lib/ereignisse/anwenden";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
+import { BESCHWERDE_NR } from "@/lib/ereignisse/katalog-beschwerde";
 import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonflikt-antwort";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
@@ -68,6 +70,11 @@ export async function POST(request: Request) {
     });
     if (!writeAuth.allowed) return NextResponse.json({ ok: false, reason: writeAuth.reason }, { status: writeAuth.status });
 
+    // Wer am Tisch verhandelt, zahlt nicht ueber den alten Sofortweg den vollen Wunsch.
+    const gefragt = ereignisEintraege(save.gameState).find((e) => e.id === eintragId);
+    if (optionId === "gehalt" && gefragt?.katalogNr === BESCHWERDE_NR && (save.gameState.seasonState.teamControlSettings?.[gefragt.teamId]?.controlMode ?? "manual") === "manual" && spielerTischAktiv(save.gameState)) {
+      return NextResponse.json({ ok: false, reason: "Bitte am Tisch verhandeln." }, { status: 409 });
+    }
     const ergebnis = beantworteEreignis(save.gameState, { eintragId, optionId, von: "mensch", saveId });
     if (!ergebnis.ok) return NextResponse.json({ ok: false, reason: ergebnis.fehler }, { status: 409 });
     const persisted = persistence.saveSingleplayerState(saveId, ergebnis.gameState);
