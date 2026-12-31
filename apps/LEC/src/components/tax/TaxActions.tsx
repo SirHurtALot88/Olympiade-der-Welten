@@ -112,6 +112,43 @@ export function UstRegelForm({ modus, dfv }: { modus: "quartal" | "monat"; dfv: 
   );
 }
 
+/** Startwert des Abgleichs Wareneinkauf: im Vorjahr bezahlte, erst im Jahr eingegangene Privatkäufe (brutto, mit Versand). */
+export function VorjahrBezahltForm({ jahr, betrag }: { jahr: number; betrag: number }) {
+  const router = useRouter();
+  const [v, setV] = useState(betrag > 0 ? String(betrag).replace(".", ",") : "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function save() {
+    const n = v.trim() === "" ? 0 : Number(v.replace(/\./g, "").replace(",", "."));
+    if (!Number.isFinite(n) || n < 0) {
+      setMsg("Bitte einen Betrag in Euro eingeben.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/tax/einkauf-vorjahr", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jahr, betrag: n }) });
+      const b = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(b?.error ?? "Nicht gespeichert.");
+      else {
+        setMsg("Gespeichert.");
+        router.refresh();
+      }
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="tax-form">
+      <label>Im {jahr - 1} bezahlt, erst {jahr} angekommen (Privatkäufe mit Versand, €)<input inputMode="decimal" value={v} placeholder="0,00" onChange={(e) => setV(e.target.value)} /></label>
+      <button className="bst-btn pri" disabled={busy} onClick={save}>Speichern</button>
+      {msg && <small className="tax-msg">{msg}</small>}
+    </div>
+  );
+}
+
 /** Steuerart der Bestellungen: Notschalter (LEC schreibt den Steuermodus nach Billbee) und Lauf von Hand. */
 export function SteuerartSchalter({ auto, ebayAuto }: { auto: boolean; ebayAuto: boolean }) {
   const router = useRouter();

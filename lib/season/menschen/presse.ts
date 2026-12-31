@@ -2,6 +2,7 @@
  * SPUR MENSCHEN, Schritt „presse“ nach dem Spieltag (28.12., Presse P1, Teil "presse"): laufende Geschichten abkühlen, neue aus
  * geplatzten Gesprächen aufnehmen, selten ein Lob, Kabine bei Hitze 3, Brief an den Klub. Regeln: `lib/morale/presse-kern.ts`.
  */
+import "@/lib/morale/beschwerde-gehalt-server";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { bucheMoral } from "@/lib/ereignisse/anwenden";
 import { aktuelleSaisonId, ereignisEintraege, halbserieVon, mitEreignisBuch } from "@/lib/ereignisse/buch";

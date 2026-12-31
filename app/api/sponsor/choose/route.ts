@@ -167,6 +167,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       saveVersion: persisted ? persisted.gameState.saveVersion : save.gameState.saveVersion,
+      vorherigeVersion: save.gameState.saveVersion,
       summary: {
         applied: !dryRun,
         contract: result.contract,

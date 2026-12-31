@@ -429,6 +429,14 @@ model ShopOrder {
   country    String?
   /// Versandkosten, die der Kaeufer zahlt (Billbee ShippingCost), null = unbekannt.
   shippingPaid Float?
+  /// Rechnungsnummer laut Billbee (mit Vor- und Nachsatz), null = keine Rechnung.
+  invoiceNo  String?
+  /// Rechnungsdatum laut Billbee.
+  invoiceDate DateTime?
+  /// Lexoffice-Markierung in Billbee: "ja" (Tag Lexware Office), "fehler" (nur Lexware Office_ERROR), "beides", "nein".
+  lexware    String?
+  /// Wann die Rechnungsfelder zuletzt aus Billbee gelesen wurden; null = noch nie (dann nie Alarm, sonst Fehlalarm bei Altdaten).
+  invoiceChecked DateTime?
   createdAt  DateTime        @default(now())
   items      ShopOrderItem[]
 

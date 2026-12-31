@@ -1,5 +1,6 @@
 "use client";
 
+import { leseArenaDisziplin, merkeArenaDisziplin } from "@/lib/foundation/arena-gemerkte-disziplin";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { standVorSpieltag } from "@/lib/standings/stand-vor-spieltag";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -157,7 +158,7 @@ import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaec
 import { ArenaLadebild } from "@/app/foundation/battle-arena/ArenaVorraum";
 import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
-import { arenaBildSteht } from "@/lib/foundation/arena-bild-vorrang";
+import { arenaBildSteht, nachArenaBild } from "@/lib/foundation/arena-bild-vorrang";
 import { ArenaVorlaufVorstellung } from "@/app/foundation/battle-arena/ArenaVorlaufVorstellung";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import { isBattleModeSave } from "@/lib/season/game-mode";
@@ -729,7 +730,8 @@ export default function DisciplineStageArena({
         const stand = getMatchdayScoringProgress(gameState, matchdayId);
         const d1 = eintrag?.discipline1?.disciplineId;
         const d2 = eintrag?.discipline2?.disciplineId;
-        const erste = stand?.d1.scored && !stand?.d2.scored && d2 ? d2 : (d1 ?? d2);
+        const gemerkt = leseArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`);
+        const erste = gemerkt && (gemerkt === d1 || gemerkt === d2) ? gemerkt : stand?.d1.scored && !stand?.d2.scored && d2 ? d2 : (d1 ?? d2);
         if (erste && disciplines.some((d) => d.id === erste)) return erste;
       } catch {
         // Spielplan unlesbar: Rückfall wie bisher.
@@ -739,7 +741,7 @@ export default function DisciplineStageArena({
       return "staffel";
     }
     return disciplines.find((d) => NATIVE_PRIMITIVE[d.id])?.id ?? disciplines[0]?.id ?? "staffel";
-  }, [disciplines, gameState, matchdayId]);
+  }, [disciplines, gameState, matchdayId, saveId, seasonId]);
 
   const [disciplineId, setDisciplineId] = useState<string>(defaultDisciplineId);
   // Fuer den Nachlade-Poll: er soll beim Wechsel der Disziplin nicht neu anlaufen.
@@ -844,6 +846,10 @@ export default function DisciplineStageArena({
 
   // Echte Resolve-Preview der Arena laden (nur wenn Matchday-Kontext vorhanden).
   const [preview, setPreview] = useState<LegacyMatchdayResolvePreview | null>(null);
+  const vorschauRef = useRef(preview);
+  useEffect(() => {
+    vorschauRef.current = preview;
+  }, [preview]);
   /**
    * ARENA-VORLAUF-STATUS, NUR FUERS NACHLADEN (Latenz-Fix 18.10., Chris' Top-Prio-Meldung "das darf
    * nicht passieren ... muss direkt starten"): `/api/matchday/arena-base` liefert seit PR 3
@@ -1108,6 +1114,12 @@ export default function DisciplineStageArena({
         }
         // Fertig ("ready"/"failed") ODER der Server kennt gar keinen Vorlauf mehr (z. B. nach
         // einer Buchung, die den Record abgeloest hat) -- genau EIN leiser Uebernahme-Schritt.
+        // Steht die gezeigte Disziplin schon da, wartet dieser Abruf auf das Arena-Bild (31.12.): er baut am Server den ganzen
+        // Spieltag auf und hielt sonst die Arena-Dateien ~2 s auf, seit das Vorrechnen den Vorlauf früh fertig macht.
+        if (vorschauRef.current?.disciplinePreviews.some((d) => d.disciplineId === gezeigteDisziplinRef.current)) {
+          await nachArenaBild();
+          if (controller.signal.aborted) return;
+        }
         const payloadJson = await holeJson(detailQuery);
         if (controller.signal.aborted) return;
         const detailStatus: ArenaVorlaufStatus | null = payloadJson?.arenaVorlauf?.status ?? null;
@@ -1614,12 +1626,19 @@ export default function DisciplineStageArena({
   const spieltagsPaar = d1Id || d2Id ? `${matchdayId}|${d1Id}|${d2Id}` : null;
   if (spieltagsPaar && ausgerichtetFuer !== spieltagsPaar) {
     setAusgerichtetFuer(spieltagsPaar);
-    // Bevorzugte Start-Disziplin: die erste noch UNGEWERTETE Seite des Spieltags.
-    const preferred = scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id;
-    if (preferred && disciplineId !== preferred && disciplineId !== d2Id) {
+    // Bevorzugte Start-Disziplin: die zuletzt in diesem Tab gezeigte, sonst die erste noch UNGEWERTETE Seite des Spieltags.
+    const gemerkt = leseArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`);
+    const gemerktGueltig = gemerkt && (gemerkt === d1Id || gemerkt === d2Id) ? gemerkt : null;
+    const preferred = gemerktGueltig ?? (scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id);
+    if (preferred && disciplineId !== preferred && (gemerktGueltig || disciplineId !== d2Id)) {
       setDisciplineId(preferred);
     }
   }
+
+  // Erst nach der Ausrichtung merken: vorher steht noch der Rueckfall-Wert da und wuerde die gemerkte Stelle ueberschreiben.
+  useEffect(() => {
+    if (spieltagsPaar && (disciplineId === d1Id || disciplineId === d2Id)) merkeArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`, disciplineId);
+  }, [disciplineId, spieltagsPaar, saveId, seasonId, matchdayId]);
 
   /**
    * PERF: Feld-Chunk der NICHT aktiven Spieltags-Disziplin still im Hintergrund vorladen

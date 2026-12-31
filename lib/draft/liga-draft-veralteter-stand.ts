@@ -15,3 +15,13 @@ export function browserStandHinterDraft(client: GameState, server: GameState): b
   // Die Verpflichtung steht kurz vor dem Draft-Eintrag im Spielstand: im laufenden Draft zählt auch ein fehlender Kaderplatz.
   return serverDraft.status !== "fertig" && server.rosters.length > client.rosters.length;
 }
+
+/**
+ * Dasselbe außerhalb des Drafts: die Transfer-Historie wächst nur (Kauf, Verkauf, KI-Handel, Ausland) und fährt vollständig zum Browser.
+ * Fehlt ihm ein Eintrag des Servers, stammen seine Kader und Verträge von vor diesem Wechsel.
+ */
+export function browserStandFehltTransfer(client: GameState, server: GameState): boolean {
+  if (client.season.id !== server.season.id) return true;
+  const bekannt = new Set((client.transferHistory ?? []).map((eintrag) => eintrag.id));
+  return (server.transferHistory ?? []).some((eintrag) => !bekannt.has(eintrag.id));
+}

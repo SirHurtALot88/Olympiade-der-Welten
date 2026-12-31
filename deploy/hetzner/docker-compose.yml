@@ -141,6 +141,8 @@ services:
       OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB: ${OLY_ARENA_TIER_PARALLEL_MIN_FREE_MB:-}
       # Node-Rechner (28.12.): STARTLAUF=alt rechnet wieder das ungenutzte TDM-Gefecht beim Laden der Engine.
       OLY_ARENA_STARTLAUF: ${OLY_ARENA_STARTLAUF:-}
+      # Rückweg: =aus rechnet die Arena erst nach dem Abgeben (lib/battle/arena-rechen-vorrat.ts).
+      OLY_ARENA_RECHEN_VORRAT: ${OLY_ARENA_RECHEN_VORRAT:-}
       # Mini-DM-FFA-Rollback (Opus-Review, PR 5 des 6-PR-Opus-Plans 21.10., "Vorlauf-Verdrahtung"):
       # DIESELBE Falle wie bei OLY_ARENA_TIER_PARALLEL zwei Zeilen drueber -- ohne diese Durchreichung
       # erreicht ein Wert in deploy/hetzner/.env den Container NIE, der Code-Kommentar an
@@ -194,6 +196,8 @@ services:
       OLY_TEIL_SPEICHERN: ${OLY_TEIL_SPEICHERN:-}
       # Spielstand-Schutz (24.12., lib/persistence/spielstand-schutz.ts): leer = "beobachten" (nur protokollieren); "scharf" = veraltete Staende abweisen; "aus" = wie vorher.
       OLY_SPIELSTAND_SCHUTZ: ${OLY_SPIELSTAND_SCHUTZ:-}
+      # Browser mit altem Stand (31.12., lib/foundation/server-version.ts): leer = an; "aus" = Weg zurueck.
+      OLY_BROWSER_STAND_SCHUTZ: ${OLY_BROWSER_STAND_SCHUTZ:-}
       # PC-Abgleich (24.12., docs/regeln/pc-abgleich.md): leer = AN, dieser Server verleiht Spielstände an den PC; "aus" = Weg zurueck.
       OLY_PC_ABGLEICH: ${OLY_PC_ABGLEICH:-an}
       # Nur Aenderungen nachladen (24.12., lib/persistence/stand-delta): leer = an; "aus" = der Browser laedt wie frueher immer den ganzen Spielstand.

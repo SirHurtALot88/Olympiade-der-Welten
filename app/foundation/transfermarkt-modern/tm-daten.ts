@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { holeMitKennung } from "@/lib/foundation/kennung-abruf";
 import type { TransfermarktFreeAgentItem, TransfermarktReadResult } from "@/lib/market/transfermarkt-read-service";
 import {
   appendRoomContextToParams,
@@ -84,11 +85,8 @@ export function useMarktFeed(input: {
         roomRef.current,
       );
     async function hole(extra: Record<string, string>) {
-      const antwort = await fetch(`/api/transfermarkt/free-agents?${parameter(extra).toString()}`, {
-        cache: "no-store",
-        signal: abbruch.signal,
-      });
-      const daten = (await antwort.json()) as FeedAntwort;
+      const antwort = await holeMitKennung<FeedAntwort>("transfermarkt", `/api/transfermarkt/free-agents?${parameter(extra).toString()}`, abbruch.signal);
+      const daten = antwort.daten;
       if (!antwort.ok || daten.error) throw new Error(daten.error ?? "Transfermarkt konnte nicht geladen werden.");
       return daten;
     }

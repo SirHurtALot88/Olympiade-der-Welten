@@ -34,6 +34,8 @@ export async function GET(request: Request) {
     seasonId: save.seasonId,
     matchdayId: save.matchdayId,
     saveVersion: save.saveVersion ?? 0,
+    // Notschalter für den Browser (lib/foundation/server-version.ts).
+    standSchutz: process.env.OLY_BROWSER_STAND_SCHUTZ?.trim() === "aus" ? "aus" : "an",
     signature,
     contentSignature,
     // Das Ende einer Woche rechnet noch: der Stand hat die neue Woche schon, aber noch ohne die Antworten der Klubs.
