@@ -55,7 +55,7 @@ export const DELEGATION_BEREICH_LABEL: Record<DelegationBereich, string> = {
   ausruestung: "Ausrüstung (Truhen, Lager und Ausrüsten)",
   vorstand: "Budget-Gespräch mit dem Vorstand",
   kapitaen: "Kapitän und Vize (Kabine)",
-  ereignisse: "Ereignis-Briefe (Antworten)",
+  ereignisse: "Kabine, Presse und Briefe",
   marketing: "Marketing-Aktionen",
 };
 

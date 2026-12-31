@@ -6068,6 +6068,18 @@ export type AnspracheEintrag = {
 export type AnsageMut = "sicher" | "offen" | "mutig";
 
 /** Ansage vor dem Spieltag (lib/ansage/ansage.ts): je Klub und Spieltag höchstens eine; `ergebnis`, `fans`, `team` erst nach der Wertung. */
+export type GmBerichtEintrag = {
+  id: string;
+  seasonId: string;
+  matchdayId: string;
+  teamId: string;
+  art: "reparatur" | "aufloesung" | "kredit" | "ansage";
+  schluessel: string;
+  playerId?: string | null;
+  titel: string;
+  text: string;
+};
+
 export type AnsageEintrag = {
   seasonId: string;
   matchdayId: string;
@@ -6660,6 +6672,8 @@ export type SeasonState = {
   winterDurchgangOffen?: { seasonId: string; woche: 1 | 2 | 3 } | null;
   /** ASSISTENT FUER DIE ROUTINE (26.12., P12, `lib/assistent/`): Vorgaben und Wochenbericht je Team; nur Spiele mit Saisonkalender. */
   assistent?: Record<string, AssistentTeamStand> | null;
+  /** GM-BERICHT (31.12., `lib/foundation/gm-bericht.ts`): was der GM in abgegebenen Bereichen entschieden hat. */
+  gmBerichte?: GmBerichtEintrag[] | null;
   /** ASSISTENTIN „Erzähl mir“ (27.12.): je Team, bis wohin sie beim letzten „Seit dem letzten Mal“ erzählt hat. Nur Erinnerung. */
   assistentRueckblick?: Record<string, import("@/lib/assistent/rueckblick/typen").RueckblickGemerkt> | null;
   /** DREI KARTEN (P7/P8, `lib/foundation/drei-karten.ts`): je Team, was schon Karte war, damit nichts dauernd wiederkommt. */

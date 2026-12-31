@@ -26,6 +26,7 @@ import { fuelleKiNotkader } from "@/lib/ai/ai-notkader-service";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { AI_MARKET_APPLY_CONFIRM_TOKEN } from "@/lib/ai/ai-market-plan-apply-contract";
 import { applyAiMarketPlanLocally } from "@/lib/ai/ai-market-plan-apply-service";
+import { repariereDelegierteGebaeude } from "@/lib/ai/gm-delegiert-reparaturen";
 import { applyAiManagerPlan, type AiManagerAction, type AiManagerActionType } from "@/lib/ai/ai-manager-apply-service";
 import { applyAiInjuryDepthTopup } from "@/lib/ai/ai-injury-depth-topup-service";
 import { applyAiMindestkader } from "@/lib/ai/ai-mindestkader-service";
@@ -737,6 +738,8 @@ async function executeAiPreseasonBackgroundWork(input: {
       // KI-MINDESTKADER (18.12., Stempel kiMindestkader): Ersatz bis Spitzenbedarf + 2, im Budget, nach dem Verletzungs-Topup,
       // damit dessen Zukaeufe schon mitzaehlen. Siehe lib/ai/ai-mindestkader-service.ts.
       const mindestkader = applyAiMindestkader({ saveId, seasonId, aiTeamIds: kaufTeamIds });
+      // Gebaeude an den GM abgegeben: die Planung oben laeuft nur fuer KI-Klubs, repariert wird hier mit.
+      repariereDelegierteGebaeude({ saveId, persistence });
 
       // SAISON_KREDIT (22.12., Stempel `saisonKredit`): ERST NACH dem Kauffenster, wenn alle Vertraege stehen, leiht jedes KI-Team, dessen Vorschau bis
       // Saisonende ins Minus zeigt, EINMAL den ganzen Betrag (ohne Stempel ein Nichtstun). Die Kaeufe davor sind nur ohne diesen Kredit tragbar.
