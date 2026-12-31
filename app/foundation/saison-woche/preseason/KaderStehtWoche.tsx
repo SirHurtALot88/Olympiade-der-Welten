@@ -64,6 +64,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, roomContext, laden, halt, aktionen, oeffne } = props;
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
+  // Die angeklickte Härte steht sofort markiert da, noch während gespeichert und neu geladen wird.
+  const [angeklickt, setAngeklickt] = useState<PlayerTrainingMode | null>(null);
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
 
   const stand = (art: SaisonstartWahl) => saisonstartStand(gameState, teamId, art, OPT);
@@ -119,20 +121,21 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     return antwort.ok;
   };
 
-  /** Härte für den ganzen Kader setzen (nur wer abweicht), danach bestätigen. */
+  /** Härte für den ganzen Kader setzen (nur wer abweicht) und bestätigen, in EINEM Schreibvorgang. */
   const setzeTraining = async (modus: PlayerTrainingMode) => {
+    setAngeklickt(modus);
     setLaeuft(true);
     setMeldung(null);
     try {
-      for (const spieler of kader) {
-        if ((spieler.trainingMode ?? "mittel") === modus) continue;
-        if (!(await post("/api/training", { playerId: spieler.id, trainingMode: modus }))) throw new Error("training");
-      }
-      if (!(await post("/api/training", { bestaetigen: true }))) throw new Error("bestaetigen");
+      const abweichend = kader.filter((spieler) => (spieler.trainingMode ?? "mittel") !== modus).map((spieler) => spieler.id);
+      const koerper = abweichend.length > 0 ? { playerIds: abweichend, trainingMode: modus } : { bestaetigen: true };
+      if (!(await post("/api/training", koerper))) throw new Error("training");
     } catch {
+      setAngeklickt(null);
       setMeldung("Das Training ließ sich nicht setzen.");
     } finally {
       await laden();
+      setAngeklickt(null);
       setLaeuft(false);
     }
   };
@@ -323,8 +326,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     <button
                       key={t.modus}
                       type="button"
-                      aria-pressed={stand("training") === "erledigt" && haeufigster === t.modus}
-                      className={stand("training") === "offen" && haeufigster === t.modus ? "is-tipp" : undefined}
+                      aria-pressed={angeklickt ? angeklickt === t.modus : stand("training") === "erledigt" && haeufigster === t.modus}
+                      className={!angeklickt && stand("training") === "offen" && haeufigster === t.modus ? "is-tipp" : undefined}
                       disabled={laeuft}
                       onClick={() => void setzeTraining(t.modus)}
                     >
