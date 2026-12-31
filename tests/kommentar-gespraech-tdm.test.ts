@@ -75,3 +75,27 @@ describe("Teamnamen in richtiger Zahl", () => {
     expect(ein.filter((z) => /(^|[.!?:/] |die |Die )Lost Kingdom (haben|sind|kommen|müssen|dürfen|warten|nehmen|holen|finden)\b/.test(z))).toEqual([]);
   });
 });
+
+describe("Keine Stille (30 Probespiele)", () => {
+  type Probe = { drehbuch: { ereignisse: Array<{ art: string; t: number }>; ende: number } };
+  const spiele = JSON.parse(readFileSync("tests/fixtures/kommentar-tdm-30-spiele.json", "utf8")) as Probe[];
+  // Gemessene Sprechdauer der Stimmen (31.12., 58 Saetze): 0,42 s + 0,065 s je Zeichen; kuerzer als die Planschaetzung.
+  const gesprochen = (z: Zeile) => 0.42 + 0.065 * z.text.length;
+
+  it("schweigt in der Schlussphase nie laenger als drei, sonst nie laenger als sechs Sekunden", () => {
+    expect(spiele).toHaveLength(30);
+    const zuLang: string[] = [];
+    spiele.forEach((spiel, i) => {
+      const { zeilen } = tgPlane(spiel);
+      const schluss = spiel.drehbuch.ereignisse.find((e) => e.art === "schlussphase")?.t ?? spiel.drehbuch.ende;
+      for (let n = 1; n < zeilen.length; n += 1) {
+        const ende = zeilen[n - 1]!.t + gesprochen(zeilen[n - 1]!);
+        if (ende >= spiel.drehbuch.ende) break;
+        const stille = Math.min(zeilen[n]!.t, spiel.drehbuch.ende) - ende;
+        if (stille > (ende >= schluss - 3 ? 3 : 6)) zuLang.push(`Spiel ${i}, ${Math.round(ende)} s: ${stille.toFixed(1)} s still`);
+        expect(zeilen[n]!.t).toBeGreaterThanOrEqual(zeilen[n - 1]!.t + zeilen[n - 1]!.dauer - 0.02);
+      }
+    });
+    expect(zuLang).toEqual([]);
+  });
+});

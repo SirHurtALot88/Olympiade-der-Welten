@@ -64,6 +64,25 @@
     return {
       zeilen,
       get frei(){ return frei; },
+      // Luecke fuellen: ein einzelner kurzer Ruf zwischen zwei schon gelegten Bloecken. Nimmt die erste passende Fassung (in der Drehung), die bis `bis` fertig ist.
+      // Ergebnis: Ende des Rufs oder null.
+      einschieben(key,w,{ab,bis,figur=null,anlass="luecke",quelle=""}){
+        const liste=bank[key]; if(!liste)return null;
+        const n=jeSchluessel.get(key)||0, start=rgHash(key)+spielNr*(liste.length>=7?4:1)+n;
+        for(let j=0;j<liste.length;j++){
+          const i=(start+j)%liste.length, f=liste[i];
+          if(weg.has(key+"#"+i)||(f.wenn&&!f.wenn(w)))continue;
+          const z=rgZeilen(f,w);
+          if(!z||z.some(x=>benutzt.has(x.text)))continue;
+          const laenge=z.reduce((a,x)=>a+x.dauer,0)+RG_PAUSE*(z.length-1);
+          if(ab+laenge>bis+1e-9)continue;
+          let t=ab; const blockNr=bloecke.n++; weg.add(key+"#"+i); jeSchluessel.set(key,n+1);
+          for(const x of z){ benutzt.add(x.text); zeilen.push({id:key+"#"+i+"."+zeilen.length, t:Math.round(t*100)/100, sprecher:x.sprecher, stimmung:x.stimmung, text:x.text, dauer:x.dauer,
+            figur, anlass, quelle, verfaellt:true, block:blockNr, art:key}); t+=x.dauer+RG_PAUSE; }
+          return t-RG_PAUSE;
+        }
+        return null;
+      },
       // Block `key` fruehestens `ab`; spaetestens `bis` (Start des ersten Satzes). `ende` = bis hier muss alles gesagt sein (naechstes wichtiges Ereignis),
       // `kuerzen`: hintere Saetze duerfen wegfallen (nie eine offene Frage). Ergebnis: true, wenn gelegt.
       lege(key,w,{ab,bis,ende,kuerzen=true,figur=null,anlass="bild",quelle="",verfaellt=true}){

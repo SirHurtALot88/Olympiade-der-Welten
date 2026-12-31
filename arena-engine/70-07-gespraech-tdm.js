@@ -317,6 +317,109 @@
       ["V||Und {b} bleibt draußen, diesmal endgültig.","G|angry|So kurz vor Schluss!"],
       ["G|excited|{b} liegt, und da kommt nichts mehr!","V|calm|Kein Weg zurück."],
       ["V||{b} fehlt jetzt bis zum Ende.","G||Das kann teuer werden."]],
+    // ================= KURZE RUFE GEGEN STILLE =================
+    ruf_aus:[
+      ["G|excited|{b} liegt! {a}!"],
+      ["V||{a} erwischt {b}."],
+      ["G|excited|Peng! {a} gegen {b}!"],
+      ["G|excited|Und weg ist {b}!"],
+      ["V||Treffer {a}, {b} am Boden."],
+      ["G|angry|{b}, steh auf!"],
+      ["G|excited|{a}! {a}!"],
+      ["V||Jetzt fällt {b}."],
+      ["G|excited|Da kippt {b}!"],
+      ["V||{a} lässt {b} keine Chance."],
+      ["G|excited|Autsch, {b}!"],
+      ["V||{b} muss runter, {a} war's."],
+      ["G|excited|{a} räumt auf!"],
+      ["V||Wieder ein Loch: {b}."]],
+    ruf_zeit:[
+      {wenn:(w)=>w.rest===20,z:["G|excited|Noch zwanzig Sekunden!"]},
+      {wenn:(w)=>w.rest===20,z:["V||Zwanzig Sekunden noch."]},
+      {wenn:(w)=>w.rest===20,z:["G|excited|Zwanzig Sekunden, beißt!"]},
+      {wenn:(w)=>w.rest===10,z:["G|excited|Zehn Sekunden!"]},
+      {wenn:(w)=>w.rest===10,z:["V||Die letzten zehn Sekunden."]},
+      {wenn:(w)=>w.rest===10,z:["G|excited|Nur noch zehn!"]}],
+    ruf_stand:[
+      {wenn:(w)=>w.diff>0,z:["V||{stand}."]},
+      {wenn:(w)=>w.diff>0,z:["V||Es steht {stand}."]},
+      {wenn:(w)=>w.diff>0,z:["G|excited|{stand}! Weiter!"]},
+      {wenn:(w)=>w.diff>0,z:["V||Zwischenstand {stand}."]},
+      {wenn:(w)=>w.diff>0,z:["V||Auf der Tafel: {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["G|excited|Gleichstand, {stand}!"]},
+      {wenn:(w)=>w.diff===0,z:["V||Alles offen, {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["V||Weiter {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["G|excited|{stand}, ich werd verrückt!"]}],
+    ruf_laut:[
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Zuhauen!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Jetzt oder nie!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Jeder Treffer zählt."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Nicht wackeln!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Beißt euch durch!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Es ist ganz eng."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Ich kann nicht hinsehen!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Keiner darf jetzt fallen."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Los! Los! Los!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Ein Fehler, und das war's."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Haltet stand!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Was für ein Finale!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Noch einen!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Bis zum Schluss wird gekämpft."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Nicht nachlassen!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Hier gibt keiner auf."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Zugabe!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Die letzten Körner werden verbraucht."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Haut rein, solange es geht!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Noch ist Betrieb."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Keine Gnade!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Die Arena steht."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Weiter, weiter!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Alles raus jetzt!"]}],
+    fuell:[
+      ["G||Da, schon wieder Staub!"],
+      ["V|calm|Es wird um jeden Meter gerungen."],
+      ["G|angry|Näher ran, nicht gucken!"],
+      ["V|calm|Man sortiert sich neu."],
+      ["G||Das riecht nach Ärger."],
+      ["V|calm|Die Abstände werden enger."],
+      ["G|excited|Jetzt kracht's gleich!"],
+      ["V|calm|Kurzes Abtasten."],
+      ["G||Keule hoch, Kopf runter!"],
+      ["V|calm|Beide suchen die Lücke."],
+      ["G||Ich mag diesen Lärm."],
+      ["V|calm|Die Laufwege sind lang."],
+      ["G|angry|Wer da trödelt, liegt!"],
+      ["V|calm|Geduld auf dem Sand."],
+      ["G||Der Sand hat heute viel zu tun."],
+      ["V|calm|Niemand will den ersten Fehler."],
+      ["G|excited|Ran da!"],
+      ["V|calm|Die Gruppen rücken zusammen."],
+      ["G||Schöne Beulen heute."],
+      ["V|calm|Konzentration auf beiden Seiten."],
+      ["G|angry|Nicht so zaghaft!"],
+      ["V|calm|Der Takt bleibt hoch."],
+      ["G||Hört ihr das Publikum?"],
+      ["V|calm|Gleich passiert wieder etwas."],
+      ["G|excited|Los, traut euch!"],
+      ["V|calm|Die Deckung steht vorerst."],
+      ["G||Ein feiner Tumult."],
+      ["V|calm|Kaum eine Atempause."],
+      ["G||Die Wunden zählt man später."],
+      ["V|calm|Jetzt wird neu angelaufen."],
+      ["G|excited|Ich spür was kommen!"],
+      ["V|calm|Viel Bewegung in der Mitte."],
+      ["G||So klingt ein guter Abend."],
+      ["V|calm|Die Rückkehrer sind unterwegs."],
+      ["G|angry|Kämpfen, nicht spazieren!"],
+      ["V|calm|Das bleibt intensiv."]],
+    fuell_zahl:[
+      ["V|calm|{a} führt die Liste an, {zahl} Treffer."],
+      ["V|calm|Vorneweg weiter {a} mit {zahl}."],
+      ["G||{a} hat schon {zahl} auf dem Kerbholz."],
+      ["V|calm|{zahlGross} Ausschaltungen für {a} bisher."],
+      ["G||Zählt mit: {a} steht bei {zahl}."],
+      ["V|calm|Die beste Quote: {a}, {zahl}."],
+      ["G|excited|{a} ist bei {zahl}!"]],
     // ================= ZUSAMMENHAENGE =================
     solo_start:[
       {z:["G|excited|Merkt ihr das? Bei {t} trifft eigentlich nur {a}.","V|calm|{zahlGross} von {gesamt}. Du hast ausnahmsweise recht.","G||Ausnahmsweise?!"]},
@@ -826,6 +929,38 @@
     if(sp)fin("ende_tabelle",we);
     if(f&&!anderswo)fin("ende_fehlt",{f:f.a},{anlass:"rueckbezug"});
     fin("tschuess",{});
+    // ---------- Keine Stille (Koordinator 31.12.): in der Schlussphase hoechstens drei Sekunden, dort dichter und lauter, sonst hoechstens sechs ----------
+    // Geplant wird mit etwas Luft, weil die gesprochenen Saetze kuerzer ausfallen als geschaetzt.
+    {
+      const Z=R.zeilen.slice().sort((a,b)=>a.t-b.t), uhr=D.uhr||null, angesagt=new Set();
+      for(let i=0;i<Z.length;i++){
+        let fertig=Z[i].t+Z[i].dauer;
+        const bis=i+1<Z.length?Z[i+1].t:D.ende;
+        for(let n=0;n<40;n++){
+          const finale=fertig>=schlussT-3&&fertig<D.ende;
+          const grenze=finale?2.4:5.2, ende=Math.min(bis,D.ende);
+          if(ende-fertig<=grenze)break;
+          let ab=fertig+(finale?0.3:1.2);
+          // eine Ausschaltung in Reichweite: auf sie warten und sie ausrufen
+          const k=D.ereignisse.find(x=>x.art==="aus"&&x.a&&x.t>=ab-2&&x.t+0.2<=fertig+grenze&&x.t+1.8<=bis&&!R.zeilen.some(y=>(y.figur===x.a||y.figur===x.b)&&Math.abs(y.t-x.t)<3));
+          let neu=null;
+          if(k&&finale)neu=R.einschieben("ruf_aus",{a:k.a,b:k.b},{ab:Math.max(ab,k.t+0.2),bis:bis-0.15,figur:k.a,anlass:"bild"});
+          const zs=zustand(ab), w=sicht(zs,zs.vorn);
+          if(neu==null&&finale&&uhr){ const rest=Math.round(uhr.spielSek-(ab-uhr.null0)), r=Math.abs(rest-20)<=1?20:Math.abs(rest-10)<=1?10:null; if(r&&!angesagt.has(r)){ neu=R.einschieben("ruf_zeit",{rest:r},{ab,bis:bis-0.15}); if(neu!=null)angesagt.add(r); } }
+          if(neu==null&&finale)neu=(n%3===2?R.einschieben("ruf_stand",w,{ab,bis:bis-0.15}):null)??R.einschieben("ruf_laut",w,{ab,bis:bis-0.15})??R.einschieben("ruf_stand",w,{ab,bis:bis-0.15});
+          if(neu==null&&!finale){
+            const top=Object.entries(zs.kos).sort((a,b)=>b[1]-a[1])[0];
+            const art=(i+n)%4;
+            if(art===1&&top&&top[1]>=3)neu=R.einschieben("fuell_zahl",Object.assign({a:top[0]},zahlen("zahl",top[1])),{ab,bis:bis-0.15,figur:top[0]});
+            if(neu==null&&art===3&&zs.n)neu=R.einschieben("ruf_stand",w,{ab,bis:bis-0.15});
+            if(neu==null)neu=R.einschieben("fuell",w,{ab,bis:bis-0.15});
+          }
+          if(neu==null)break;
+          fertig=neu;
+        }
+      }
+      R.zeilen.sort((a,b)=>a.t-b.t);
+    }
     return {zeilen:R.zeilen};
   }
   // TG-REIN-ENDE
@@ -837,5 +972,6 @@
     if(g.format!=="respawn")return null;
     const rg=g.gefecht.regel, R={g,mitOrt:!!g.gefecht.start};
     const zeit=(e,takt)=>(TDM_REPLAY_ANMARSCH+(takt-1+tdmRespZeitpunkt(e,R))*rg.taktSek)*rg.dehnung;
-    return Object.assign(tgDrehbuch(g,zeit),{sekunden:rg.spielSek});
+    // Spieluhr im HUD: Rest = spielSek - (t - null0), t = Zuschauer-Sekunde
+    return Object.assign(tgDrehbuch(g,zeit),{sekunden:rg.spielSek,uhr:{null0:TDM_REPLAY_ANMARSCH*rg.dehnung,spielSek:rg.spielSek}});
   }
