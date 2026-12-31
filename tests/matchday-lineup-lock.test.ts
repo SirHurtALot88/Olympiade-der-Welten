@@ -80,7 +80,9 @@ describe("Der Riegel ist scharf gestellt", () => {
    * zweiten Spieltag nicht mehr schreiben. Die Sperre setzt allein die Spieler-Route.
    */
   it("nur die Spieler-Route sperrt", () => {
-    expect(route).toContain("{ lockMatchday: true }");
+    // Die Abgabe der Route steht in `abgabe-ausfuehren.ts` (31.12.); das Vorrechnen nutzt sie nur im Arbeitsspeicher.
+    expect(route).toContain("fuehreAbgabeAus(");
+    expect(read("lib/lineups/abgabe-ausfuehren.ts")).toContain("{ lockMatchday: true }");
     const otherCallers = read("scripts/multi-season-smoke.ts");
     expect(otherCallers).not.toContain("lockMatchday");
   });

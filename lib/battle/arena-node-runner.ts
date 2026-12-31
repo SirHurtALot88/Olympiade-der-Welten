@@ -89,7 +89,7 @@ function resolveArenaNodeMaxHeapMb(): number {
  * VORRECHNEN (`arena-rechen-vorrat.ts`): nur in den Vorrat rechnen, mit niedriger Priorität, und nichts zurückgeben. Partien mit einem Team
  * aus `ohneTeamIds` bleiben aus (dort steht die Aufstellung noch nicht).
  */
-export type ArenaNurVorrechnen = { stand: number; ohneTeamIds: ReadonlySet<string> };
+export type ArenaNurVorrechnen = { stand: number; ohneTeamIds: ReadonlySet<string>; zuerstTeamIds?: ReadonlySet<string> };
 
 export type RunArenaFixturesNodeOptions = RunArenaFixturesOptions & {
   nurVorrechnen?: ArenaNurVorrechnen;
@@ -228,6 +228,7 @@ async function rechneImHintergrund(
   await imHintergrundRechnen({
     auftrag,
     ueberspringen: teamsJePartie.map((teams) => teams.some((teamId) => nur.ohneTeamIds.has(teamId))),
+    zuerst: nur.zuerstTeamIds && teamsJePartie.map((teams) => teams.some((teamId) => nur.zuerstTeamIds!.has(teamId))),
     stand: nur.stand,
     ...ermittlePfade(),
     maxHeapMb: resolveArenaNodeMaxHeapMb(),
