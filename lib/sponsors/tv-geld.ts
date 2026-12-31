@@ -108,7 +108,7 @@ export function tvKorrekturText(k: TvKorrekturStand | null | undefined): string 
 export function tvGeldNotiz(tv: TvGeldDerSaison): string {
   const komma = (v: number) => (Math.round(v * 10) / 10).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (tv.modus === "laufend") {
-    const rang = tv.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${komma(tv.rang)} in der Wertung aus laufender Saison und vier Vorjahren`;
+    const rang = tv.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${Number.isInteger(tv.rang) ? tv.rang : komma(tv.rang)} in der Wertung aus laufender Saison und vier Vorjahren`;
     return `Sockel ${komma(tv.sockel)} + Leistung ${komma(tv.preisgeld)} (${rang}), je Spieltag gezahlt${tvKorrekturText(tv.korrektur)}`;
   }
   if (tv.modus === "wertung") {

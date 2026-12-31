@@ -11,6 +11,7 @@
  * - Gehalt je Spieler: exakt nur bei Stufe 2, sonst die 4er-Stufe (`gehaltsStufe4`).
  * Mehrspieler: „fremd“ heißt „der Betrachter darf das Team nicht steuern“; der Betrachter-Besitzer kommt vom Aufrufer.
  */
+import { kaderwertAnzeigeFuer } from "@/lib/foundation/kader-wert-anzeige";
 import type { Discipline, GameState } from "@/lib/data/olyDataTypes";
 import { baueFinanzVergleich } from "@/lib/finance/finanz-vergleich";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
@@ -205,9 +206,9 @@ export function baueTeamUeberblick(eingabe: TeamUeberblickEingabe): TeamUeberbli
 
   // Spannen-Spiel: Kaderwert des fremden Teams nur als Summe der sichtbaren Spannen; der Rang dann aus den Spannenmitten.
   const kaderwertSpanne = scoutKaderwertSpanneFuer(gameState, teamId);
-  const kaderwert = kaderwertSpanne ? marktwertAnzeigeMitte(kaderwertSpanne) : (stand?.marketValueTotal ?? data.marketValueTotal ?? null);
+  const kaderwert = kaderwertSpanne ? marktwertAnzeigeMitte(kaderwertSpanne) : (kaderwertAnzeigeFuer(gameState, teamId) ?? stand?.marketValueTotal ?? data.marketValueTotal ?? null);
   const vergleichsWert = (r: TeamManagementSnapshotRow): number | null => {
-    if (!kaderwertSpanne) return r.marketValueTotal ?? null;
+    if (!kaderwertSpanne) return kaderwertAnzeigeFuer(gameState, r.teamId) ?? r.marketValueTotal ?? null;
     const spanne = scoutKaderwertSpanneFuer(gameState, r.teamId);
     return spanne ? marktwertAnzeigeMitte(spanne) : (r.marketValueTotal ?? null);
   };

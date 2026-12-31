@@ -234,7 +234,7 @@ function FigurenGruppe({ foto, gi, cls, logoFuer }: { foto: ErinnerungsFoto; gi:
               data-aufsteller="1"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" />
+              <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
               <i />
             </span>
           );

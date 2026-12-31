@@ -10,6 +10,7 @@
  * Nicht uebernommen aus dem Mockup: Trend der letzten fuenf Spieltage (keine gepruefte Quelle je Team), S-U-N-Breitansicht,
  * Moral/Vorstand je Team (fremd verdeckt). Stand siehe docs/design/teams-seite-bau-29-11.md.
  */
+import { kaderwertAnzeigeFuer } from "@/lib/foundation/kader-wert-anzeige";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { gmTitelDeutsch } from "@/lib/foundation/anzeige-labels";
 import { useMemo } from "react";
@@ -108,7 +109,7 @@ export function baueLigaZeilen(input: {
       kasseExakt: kasse?.exakt ? kasse.wert : null,
       kasseSpanne: kasse && !kasse.exakt ? kasse.spanne : null,
       kasseSort: sicht?.kasseRang ?? 99,
-      kaderMw: typeof stand?.marketValueTotal === "number" && Number.isFinite(stand.marketValueTotal) ? stand.marketValueTotal : null,
+      kaderMw: kaderwertAnzeigeFuer(gameState, t.teamId) ?? (typeof stand?.marketValueTotal === "number" && Number.isFinite(stand.marketValueTotal) ? stand.marketValueTotal : null),
       gehaltSort: gehalt ? gehalt.sortWert : null,
       gehalt10: gehalt ? (gehalt.exakt ? de(gehalt.wert as number) : (gehalt.spanneText as string)) : null,
       fans: arena ? Math.round(arena.fanbasis) : null,

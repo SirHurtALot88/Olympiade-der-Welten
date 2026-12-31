@@ -165,6 +165,9 @@ export function AttributTabelle({ modell, data }: { modell: EntwicklungsModell; 
         <span className="is-li" title={m("jetzt") != null ? "Echter Schnitt der Attribute. Die Tafel „Potenzial“ zeigt die Bereiche auf der Skala der Stärke." : undefined}>
           {label}
           {achse && m("jetzt") != null ? <small className="ew-echt">echter Schnitt</small> : null}
+          {achse && m("jetzt") == null && data.scoutSpannen?.attributAchsen[achse as "pow" | "spe" | "men" | "soc"] ? (
+            <small className="ew-echt" title="Spanne auf der Skala der Stärke, nicht auf der Skala der Attribute darunter.">Skala Stärke</small>
+          ) : null}
         </span>
         <span>{eigen ? de(m("start")) : "–"}</span>
         <span>{jetztText(achse, m("jetzt"))}</span>

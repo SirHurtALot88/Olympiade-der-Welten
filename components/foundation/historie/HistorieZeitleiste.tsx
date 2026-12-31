@@ -72,7 +72,7 @@ export default function HistorieZeitleiste({
 }: Props) {
   const tr = modus === "transfers";
   return (
-    <nav className={`zl voll ${tr ? "tr" : "ar"}`} aria-label="Saison-Zeitleiste" data-testid="historie-zeitleiste">
+    <nav className={`zl voll ${tr ? "tr" : "ar"}${glieder.length > 4 ? " dicht" : ""}`} aria-label="Saison-Zeitleiste" data-testid="historie-zeitleiste">
       {tr ? (
         <button
           type="button"
@@ -110,8 +110,8 @@ export default function HistorieZeitleiste({
               ) : nummer === 1 ? (
                 <>
                   <span className="tx">
-                    <small>Kein Transfer</small>
-                    <b>Kaderaufbau</b>
+                    <small>Start</small>
+                    <b>Aufbau</b>
                   </span>
                   <span className="eig">
                     <b>{kaderaufbauPicks ?? 0} Käufe</b>
@@ -121,8 +121,8 @@ export default function HistorieZeitleiste({
               ) : (
                 <>
                   <span className="tx">
-                    <small>Zählt zu Saison {nummer}</small>
-                    <b>Fenster vor Saison {nummer}</b>
+                    <small>Fenster</small>
+                    <b>vor S{nummer}</b>
                   </span>
                   <span className="eig">
                     <b>{deals ?? 0} Deals</b>
@@ -157,13 +157,13 @@ export default function HistorieZeitleiste({
               {!tr ? (
                 saison ? (
                   <>
-                    <span className="tx">
+                    <span className="tx meister-tx">
                       <small>Meister</small>
                       <b>{meister?.teamName ?? "—"}</b>
                     </span>
                     {eigen ? (
-                      <span className="eig">
-                        <b>{eigen.rank != null ? `${eigen.rank}.` : "—"}</b>
+                      <span className="eig" title="Dein Platz in dieser Saison">
+                        <b>{eigen.rank != null ? `Du ${eigen.rank}.` : "—"}</b>
                         <span>
                           {eigen.liga != null ? <span className={`tg ${eigen.liga === 1 ? "l1" : "l2"}`}>Liga {eigen.liga}</span> : null}
                           {eigen.aufstieg ? <span className="tg g">▲</span> : eigen.abstieg ? <span className="tg w">▼</span> : null}

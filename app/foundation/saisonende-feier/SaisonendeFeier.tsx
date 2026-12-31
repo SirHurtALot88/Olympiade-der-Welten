@@ -347,7 +347,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   {kader.slice(0, 7).map((q) => (
                     <div key={q.s} title={`${q.n} · ${de(q.pp)} PP`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" />
+                      <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
                       <b>{q.n}</b>
                       <small>{de(q.pp)} PP</small>
                     </div>
