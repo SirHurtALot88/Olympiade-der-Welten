@@ -9,7 +9,7 @@ import { describeLineupCommitment } from "@/lib/lineups/matchday-lineup-lock";
 import {
   getLocalLegacyLineupDraft,
 } from "@/lib/lineups/legacy-lineup-local-service";
-import type { GameState, LineupDraftModifiers } from "@/lib/data/olyDataTypes";
+import type { LineupDraftModifiers } from "@/lib/data/olyDataTypes";
 import { evaluateGamePhaseAction } from "@/lib/foundation/game-phase-action-policy";
 import { LegacyLineupService } from "@/lib/lineups/legacy-lineup-service";
 import type { LegacyLineupEntryInput, LegacyLineupKeyParams } from "@/lib/lineups/legacy-lineup-types";
@@ -22,7 +22,7 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { findePlayoffRunde } from "@/lib/season/playoff-spielstand";
 import { allesOderNichtsLaeuft, gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { spieltagBuendeln } from "@/lib/persistence/spieltag-buendeln";
-import { gleicheVorstandsVertrauenAb, vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
+import { vertrauenErstAmEnde } from "@/lib/board/vertrauen-abgleich";
 import { nachDerAntwort } from "@/lib/lineups/nach-der-antwort";
 import { fuehreAbgabeAus } from "@/lib/lineups/abgabe-ausfuehren";
 import { stosseAbgabeVorrechnenAn } from "@/lib/battle/arena-abgabe-vorrechnen";
