@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { repariereDelegierteGebaeude } from "@/lib/ai/gm-delegiert-reparaturen";
 import { holeMarktRundeNach, kiMarktRunde, type KiMarktSchritt } from "@/lib/ai/ki-markt-runde";
 import { NextResponse } from "next/server";
 
@@ -155,6 +156,12 @@ export async function POST(request: Request) {
         fuehreAssistentAus({ saveId, persistence, teamIds: ergebnis.weiter ? undefined : [teamId] });
       } catch (error) {
         console.warn("[assistent] nach der Kalenderwoche uebersprungen:", error);
+      }
+      // Gebaeude an den GM abgegeben: repariert wird im Verwaltungsfenster, also hier.
+      try {
+        repariereDelegierteGebaeude({ saveId, persistence });
+      } catch (error) {
+        console.warn("[gm] Reparaturen nach der Kalenderwoche uebersprungen:", error);
       }
     }
     // MARKT_VORRAT: die nächste Runde schon rechnen, während der Mensch diese liest.

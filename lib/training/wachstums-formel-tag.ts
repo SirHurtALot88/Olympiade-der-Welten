@@ -14,6 +14,7 @@ import { resolvePlayerPotentialRecordForProgression } from "@/lib/scouting/playe
 import { PROGRESSION_ATTRIBUTE_ORDER } from "@/lib/training/class-progression-config";
 import { EINSATZ_QUOTE_MITTEL, gesamtwertAusAttributen, verteileEntfaltung } from "@/lib/training/entwicklung-alter";
 import { verteileLeistung } from "@/lib/training/entwicklung-tag";
+import { erwarteteSpielGuete, spielGueten } from "@/lib/training/leistung-je-spiel-guete";
 import { resolveSeasonTotalMatchdaysForProgression } from "@/lib/training/organic-season-progression";
 import { WACHSTUMS_FORMEL, alterFaktor, gueteFaktor, nachwuchsSchub, potenzialFaktor } from "@/lib/training/wachstums-formel";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
@@ -100,6 +101,8 @@ export type LeistungFormel = {
   /** Leistung eines Einsatztages vor der Guete (mit Alter und Potenzial). */
   basis: number;
   guete: number;
+  /** Stempel `leistungJeSpiel`: Guete je Disziplin aus dem Spiel dieses Tages; ersetzt `guete`. */
+  jeDisziplin?: Map<string, number>;
 };
 
 /** Leistung EINES Einsatztages; `null` ohne Regel, `basis` 0 ab dem `einsaetzeVoll`-ten Einsatz der Saison. */
@@ -108,7 +111,7 @@ export function leistungFormelFuerTag(gameState: GameState, player: Player, verl
   if (!faktoren) return null;
   const bisher = (verlauf ?? []).filter((e) => e.m !== spieltagId && e.s === "t" && e.y && Object.keys(e.y).length > 0).length;
   const basis = bisher >= WACHSTUMS_FORMEL.einsaetzeVoll ? 0 : ((attributSkalaFaktorFuer(gameState) * WACHSTUMS_FORMEL.leistungVoll) / WACHSTUMS_FORMEL.einsaetzeVoll) * faktoren.gesamt;
-  return { basis, guete: gueteFuerSpieler(gameState, player.id) };
+  return { basis, guete: gueteFuerSpieler(gameState, player.id), jeDisziplin: spielGueten(gameState, player.id, spieltagId) ?? undefined };
 }
 
 /**
@@ -127,7 +130,7 @@ export function leistungErwartungFormelJeTag(gameState: GameState, player: Playe
   if (quote <= 0) return {};
   // Guete: der heutige MVS-Rang; ohne Rang (Saisonbeginn) die mittlere Guete der Vorsaison (`summe` haelt Guete - 1 je Einsatz).
   const heute = mvsKlassenRaenge(gameState).get(player.id);
-  const guete = annahme?.guete ?? (heute ? gueteFaktor(heute.rang, heute.von) : 1 + (einsaetze > 0 ? eintraege.reduce((a, [, x]) => a + x.summe, 0) / einsaetze : 0));
+  const guete = annahme?.guete ?? erwarteteSpielGuete(gameState, player) ?? (heute ? gueteFaktor(heute.rang, heute.von) : 1 + (einsaetze > 0 ? eintraege.reduce((a, [, x]) => a + x.summe, 0) / einsaetze : 0));
   const menge = quote * ((attributSkalaFaktorFuer(gameState) * WACHSTUMS_FORMEL.leistungVoll) / WACHSTUMS_FORMEL.einsaetzeVoll) * faktoren.gesamt * guete;
   if (einsaetze <= 0) return Object.fromEntries(PROGRESSION_ATTRIBUTE_ORDER.map((a) => [a, menge / PROGRESSION_ATTRIBUTE_ORDER.length])) as Attribute;
   return verteileLeistung(new Map(eintraege.map(([id, x]) => [id, (menge * x.n) / einsaetze])), matrixStandFuer(gameState));

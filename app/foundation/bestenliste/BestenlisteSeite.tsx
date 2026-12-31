@@ -45,7 +45,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const schluessel = historie ? "bestenliste:historie" : "bestenliste";
   const [reiter, setReiter] = useSeitenStand<Reiter>(`${schluessel}:reiter`, historie ? "rekorde" : "spieler");
   const [ansicht, setAnsicht] = useSeitenStand<AwardsAnsicht>(`${schluessel}:awards`, "awards");
-  const [zeit, setZeit] = useSeitenStand<"saison" | "ewig">(`${schluessel}:zeit`, historie ? "ewig" : "saison");
+  const [zeitWahl, setZeit] = useSeitenStand<"saison" | "ewig" | null>(`${schluessel}:zeit`, historie ? "ewig" : null);
 
   // Welt-Auswahl (nur Anzeige): dieselbe Wahl wie im Saisonstand und im Spielplan; in einer Auslandswelt Bestenliste und Tabelle dort.
   const [weltWahl, setzeWeltWahl] = useWeltWahl();
@@ -83,6 +83,8 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
 
   const { saisons } = spielerModell;
   const zweiLigen = teamModell.zweiLigen;
+  // Ohne eigene Wahl: vor dem ersten Spieltag einer spaeteren Saison gibt es nur "Ewig" zu sehen, sonst stuende die Seite leer da.
+  const zeit = zeitWahl ?? (saisons.gespielt === 0 && saisons.aktuelleNr > 1 ? "ewig" : "saison");
   const eigenes = ownTeamId ? teams.get(ownTeamId) : undefined;
 
   // Auslandswelten gibt es nur für die Listen der laufenden Saison; Awards und Rekorde sind die unserer Ligen.

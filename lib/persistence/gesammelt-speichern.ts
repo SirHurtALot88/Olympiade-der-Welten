@@ -31,6 +31,11 @@ export function istNurImSpeicher(): boolean {
   return puffer != null && !puffer.buendel;
 }
 
+/** Für Zeitgeber, die aus einem Ablauf heraus angelegt werden: ohne dessen Puffer, sonst hielten sie den Spielstand im Speicher fest. */
+export function ausserhalbDesPuffers<T>(ablauf: () => T): T {
+  return kontextPuffer.exit(ablauf);
+}
+
 /** Sammelt dieser Ablauf gerade seine Schreibvorgaenge bis zur naechsten Atempause (`gebuendeltSpeichern`)? */
 export function istGebuendelt(): boolean {
   return kontextPuffer.getStore()?.buendel != null;

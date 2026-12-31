@@ -211,7 +211,7 @@ ENV HOME=/home/oly
 # Chromium-Lauf parallel zu einem anderen Agenten zu starten), stehen in der PR-Beschreibung.
 # Der neue CI-Job `arena-image-chromium-probe` (.github/workflows/ci.yml) ist der erste
 # echte Test davon.
-RUN npx -y playwright@1.66.0 install --with-deps --no-shell chromium \
+RUN npx -y playwright@1.66.1 install --with-deps --no-shell chromium \
   && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH" \
   && rm -rf /var/lib/apt/lists/* /root/.npm
 

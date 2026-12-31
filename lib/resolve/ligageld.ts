@@ -4,7 +4,7 @@
  * Anlass, Chris 20.12.: Das Geld einer Liga soll an der Weltwirtschaft und am Kontinent haengen, nicht an den Gehaeltern; die Gehaelter stellen sich dann darauf ein. Der
  * Sponsor-Topf bekommt dafuer einen Partner, das Ligageld (unser TV-Geld): Sockel 50 % gleich fuer alle Klubs der Liga, der Rest als Preisgeld am Saisonende nach dem in dieser
  * Saison erreichten Platz (Platz 1 = 3 x Platz 20), Liga 2 bekommt die Haelfte von Liga 1 ("mach 2:1"), kein Fallschirm, keine Aufsteiger-Hilfe ("wie in echt halt, da gibts ja
- * auch keine Extrahilfe, soll fair bleiben"), keine harten Deckel. Dazu die Linien der Luxusabgabe: 1,15 und 1,35 vom Median (Schritt 1b). Rechnung `lib/sponsors/ligageld-modell.ts`.
+ * auch keine Extrahilfe, soll fair bleiben"), keine harten Deckel. Dazu die Linien der Luxusabgabe: 1,15 und 1,42 vom Median (Schritt 1b). Rechnung `lib/sponsors/ligageld-modell.ts`.
  *
  * NUR NEUE SPIELE (Chris 20.12.: "ich will das mal ingame testen"): Mit den heutigen Kadern und Startbudgets schrumpft Liga 2 unter dem neuen Geld auf rund 10,7 Spieler
  * (Konzept 15.9, Lehre 4). Deshalb stempelt NUR der Weg "neues Spiel" (`stempleLigageldNeuesSpiel`) den Wert `wertung` bzw. `neu`; Laden, Saisonwechsel und Spieltag fuehren den Wert der
@@ -53,9 +53,9 @@ export function ligageldGilt(wert: Ligageld): boolean {
   return wert !== "alt";
 }
 
-/** Linien der Luxusabgabe (Schritt 1b): Median x 1,15 und Median x 1,35 (heute 1,00 und 1,15). */
+/** Linien der Luxusabgabe (Schritt 1b): Median x 1,15 und x 1,42 (Chris 31.12.: 2nd Apron etwas höher, vorher 1,35); ohne Ligageld 1,00 und 1,15. */
 export const APRON_LINE_1_MEDIAN_FACTOR_LIGAGELD = 1.15;
-export const APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD = 1.35;
+export const APRON_LINE_2_MEDIAN_FACTOR_LIGAGELD = 1.42;
 
 const kern = definiereRegelStempel<Ligageld>({
   feld: "ligageld",

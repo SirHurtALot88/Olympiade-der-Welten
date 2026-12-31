@@ -23,6 +23,7 @@ import {
   apronWertungsanteil,
   areSeasonApronLinesFrozen,
   computeApronLines,
+  snapshotMitHeutigerLinie2,
   computeApronSettlement,
   resolveApronSalaryFactor,
   type ApronLines,
@@ -208,7 +209,9 @@ export function previewApronSettlement(gameState: GameState): ApronSettlementPre
   const rankByTeamId = new Map(overviewRows.map((row) => [row.teamId, row.rank] as const));
   const salaryFactor = resolveApronSalaryFactor(gameState);
   const globalLines =
-    gameState.seasonState.apronLinesSnapshot?.seasonId === seasonId ? gameState.seasonState.apronLinesSnapshot : null;
+    gameState.seasonState.apronLinesSnapshot?.seasonId === seasonId
+      ? snapshotMitHeutigerLinie2(gameState, gameState.seasonState.apronLinesSnapshot)
+      : null;
 
   if (!isLeagueSplitActive(gameState)) {
     if (!globalLines) {
@@ -250,7 +253,7 @@ export function previewApronSettlement(gameState: GameState): ApronSettlementPre
     const teamIds = getLeagueTeamIds(gameState, tier);
     teamIds.forEach((teamId) => assignedTeamIds.add(teamId));
     if (teamIds.length === 0) continue;
-    const tierLines = byLeague?.[tier]?.seasonId === seasonId ? byLeague[tier]! : null;
+    const tierLines = byLeague?.[tier]?.seasonId === seasonId ? snapshotMitHeutigerLinie2(gameState, byLeague[tier]!) : null;
     if (!tierLines) {
       blockingReasons.push(`apron_lines_not_frozen:${tier}`);
       continue;

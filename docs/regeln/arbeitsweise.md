@@ -69,6 +69,12 @@ Login, Besitzer `ramona_local`). **Jede neue Seite und jede neue Mechanik** muss
   KI nutzt dieselben Regeln und Funktionen wie für KI-Teams, **füllt nur, was der Mensch nicht selbst gesetzt hat**
   („Mensch überschreibt, KI respektiert das“) und hält die Vorstands-Freigabe ein. Ein Spieltag wartet nie auf einen
   abwesenden Menschen, dessen Bereich delegiert ist.
+- **Neue Features gleich mitregeln (Chris, 31.12.):** „Wichtig ist natürlich auch bei der Halbautomatik, dass die neuen
+  Features auch geregelt werden. […] automatisch geregelt werden durch die KI oder durch den eigenen GM quasi.“ Jede neue
+  Entscheidung braucht einen Bereich in `DELEGATION_BEREICHE`; die KI nutzt die Entscheidung der KI-Klubs, und was sie
+  getan hat, steht als Information im Postfach (`lib/foundation/gm-bericht.ts`). Stand 31.12.: Ansage hängt an „Kabine,
+  Presse und Briefe“, Reparaturen an Gebäude (nur im Verwaltungsfenster), Auflösungs-Wünsche und Saison-Kredit an
+  Käufe/Verkäufe/Verträge. Offen: Leih-Kaufoption (KI-Klubs ziehen sie auch nicht).
 
 Konzept, Lückenliste und offene Fragen: `docs/design/mehrspieler-delegation-18-11.md`. Ramonas Passwort steht nur auf
 dem Server (`OLY_USER_RAMONA_PASSWORD` in `deploy/hetzner/.env`), nie im Repo.
