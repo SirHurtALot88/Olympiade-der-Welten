@@ -202,7 +202,14 @@ export function useSpielerprofilModell(data: PlayerDetailDrawerData): Spielerpro
     const potenzialSpanneReiter = nebel && anzeige && insightSpanne ? anzeige.potenzialSpanne(insightSpanne.min, insightSpanne.max) : potenzialKopf;
     const potenzialReiter = {
       staerke: nebel ? grobBereich(anzeige ? Math.min(99, anzeige.staerke) : null, nebelBreite(data) || 5) : staerkePotenzial.staerke != null ? String(Math.round(staerkePotenzial.staerke)) : null,
-      potenzial: potenzialSpanneReiter ? anzeigeText(potenzialSpanneReiter) : null,
+      // Eigene Spieler: wie im Kopf, die untere Zahl der Spanne liegt nie unter der heutigen Stärke.
+      potenzial: potenzialSpanneReiter
+        ? anzeigeText(
+            !nebel && staerkePotenzial.staerke != null
+              ? { ...potenzialSpanneReiter, von: Math.min(potenzialSpanneReiter.bis, Math.max(potenzialSpanneReiter.von, Math.round(staerkePotenzial.staerke))) }
+              : potenzialSpanneReiter,
+          )
+        : null,
       luecke: !nebel && staerkePotenzial.luft != null ? staerkePotenzial.luft : null,
       // Nur unsicheres Potenzial: oberes Ende der Luft, damit auch sie eine Spanne ist.
       lueckeBis:

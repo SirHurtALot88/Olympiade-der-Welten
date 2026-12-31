@@ -117,11 +117,29 @@ function platzJeDisziplin(ppJeTeam: ReadonlyMap<string, ReadonlyMap<string, numb
   return platz;
 }
 
+/**
+ * PP je Team: die Summe der Teamzeilen der Spieler. Die gibt es in jeder Saison, auch wo die Aufteilung je Disziplin fehlt
+ * (Saisons vor dem 31.12. mit Wechsel innerhalb der Liga) und dort der letzte Klub alles bekäme.
+ */
+function ppGesamtAusSpielerzeilen(schnappschuss: SeasonSnapshotRecord): Map<string, number> {
+  const jeTeam = new Map<string, number>();
+  const buche = (teamId: string, pp: number) => jeTeam.set(teamId, (jeTeam.get(teamId) ?? 0) + pp);
+  for (const zeile of getSnapshotPlayerPerformances(schnappschuss)) {
+    if (zeile.teamBreakdown?.length) {
+      for (const t of zeile.teamBreakdown) if (t.teamId) buche(t.teamId, t.totalPoints ?? 0);
+    } else if (zeile.teamId) {
+      buche(zeile.teamId, zeile.totalContribution ?? 0);
+    }
+  }
+  return jeTeam;
+}
+
 const summePp = (m: ReadonlyMap<string, number> | undefined) => zehntel([...(m?.values() ?? [])].reduce((s, x) => s + x, 0));
 
 function abgeschlossene(nr: number, schnappschuss: SeasonSnapshotRecord): Map<string, BlTeamSaison> {
   const pp = ppAusSpielerzeilen(schnappschuss);
   const platz = platzJeDisziplin(pp);
+  const gesamt = ppGesamtAusSpielerzeilen(schnappschuss);
   const aus = new Map<string, BlTeamSaison>();
   for (const s of schnappschuss.finalStandings ?? []) {
     const bilanzJeDisziplin = schnappschuss.teamDisziplinBilanz?.[s.teamId];
@@ -137,7 +155,7 @@ function abgeschlossene(nr: number, schnappschuss: SeasonSnapshotRecord): Map<st
       rang: s.rank,
       punkte: s.points ?? 0,
       bilanz,
-      pp: summePp(pp.get(s.teamId)),
+      pp: zehntel(gesamt.get(s.teamId) ?? 0),
       ppDisz: pp.get(s.teamId) ?? new Map(),
       platzDisz: platz.get(s.teamId) ?? new Map(),
       meister: s.rank === 1,

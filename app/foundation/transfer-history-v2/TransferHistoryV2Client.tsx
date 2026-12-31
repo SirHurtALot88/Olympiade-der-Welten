@@ -15,6 +15,8 @@ export type TransferHistoryV2Row = {
   fromTeamName: string | null;
   toTeamId: string | null;
   toTeamName: string | null;
+  vonKlubId?: string | null;
+  anKlubId?: string | null;
   fee: number;
   salary: number;
   marketValue: number;

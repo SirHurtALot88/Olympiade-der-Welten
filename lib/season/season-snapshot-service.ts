@@ -35,7 +35,7 @@ import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save"
 import type { PersistenceService } from "@/lib/persistence/types";
 import { berechneOvrLigaJeSpieler } from "@/lib/season/ovr-liga-festschreiben";
 import { baueKarriereArchiv, uebernimmKarriereArchiv } from "@/lib/season/karriere-archiv";
-import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiLigawechsel } from "@/lib/season/statistik-nachlass";
+import { baueAttributStaende, baueTeamDisziplinBilanz, mitTeamDisziplinenBeiKlubwechsel } from "@/lib/season/statistik-nachlass";
 import {
   buildAllTimeTableFromSnapshots,
   resolveSeasonSnapshotTeamRecords,
@@ -719,11 +719,10 @@ function buildSeasonSnapshotRecord(
     }
   })();
 
-  // LIGA 1 / LIGA 2 (22.12.): wer mitten in der Saison die Liga gewechselt hat, bekommt seine Disziplinen zusätzlich je Team.
-  const zeilenMitLigawechsel = mitTeamDisziplinenBeiLigawechsel(
+  // KLUBWECHSEL (22.12./31.12.): wer mitten in der Saison den Klub gewechselt hat, bekommt seine Disziplinen zusätzlich je Team.
+  const zeilenMitKlubwechsel = mitTeamDisziplinenBeiKlubwechsel(
     playerPerformances,
     seasonPlayerPerformances,
-    new Map(finalStandings.map((row) => [row.teamId, row.leagueTier] as const)),
     (entry) => seasonPointsLedger.pointEntriesByPerformanceId.get(entry.id)?.points ?? entry.scoreContribution,
   );
 
@@ -753,7 +752,7 @@ function buildSeasonSnapshotRecord(
     // Die Zusatzfelder des Reiters „Leistung“ (`erwartetePp`, `wertTeile`) gelten nur für die laufende Saison und wandern nicht ins Archiv.
     playerDisciplinePerformances: structuredClone(seasonPlayerPerformances.map(({ erwartetePp: _ep, wertTeile: _wt, ...zeile }) => zeile)),
     disciplineHighlights: structuredClone(seasonDisciplineHighlights),
-    playerPerformances: zeilenMitLigawechsel,
+    playerPerformances: zeilenMitKlubwechsel,
     ...(ovrLigaOhneEinsatz ? { ovrLigaOhneEinsatz } : {}),
     ...(karriereArchiv ? { karriereArchiv } : {}),
     ...(erwartung.length ? { erwartungsBilanz: erwartung } : {}),

@@ -16,6 +16,9 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { erwartungDuell, erwartungPod } from "@/lib/foundation/spielplan-prognose";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { mitGmBericht } from "@/lib/foundation/gm-bericht";
+import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
+import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
@@ -229,13 +232,15 @@ const MUT_STUFE: Record<AnsageMut, number> = { sicher: 0, offen: 1, mutig: 2 };
 
 /**
  * KI-Manager machen auch Ansagen, sparsam (etwa jeder achte Spieltag) und nach Charakter: wer die Kurve sucht (Beliebtheit,
- * Ehrgeiz), sagt oft und groß an; wer auf Ruhe aus ist (Harmonie), selten und vorsichtig. Nie für Menschen.
+ * Ehrgeiz), sagt oft und groß an; wer auf Ruhe aus ist (Harmonie), selten und vorsichtig. Für Menschen nur, wenn sie den Bereich abgegeben haben.
  */
 export function kiAnsagen(gameState: GameState, matchdayId: string, saveId?: string | null): GameState {
   if (!ansageTeilAktiv(gameState, matchdayId) || ergebnisseStehen(gameState, matchdayId)) return gameState;
   let stand = gameState;
   for (const { teamId } of gameState.teams) {
-    if (!steuertKiTeam(gameState, teamId) || ansageVon(stand, teamId, matchdayId)) continue;
+    // Seit 31.12. auch fuer Menschen, die „Kabine, Presse und Briefe“ abgegeben haben: dann sagt ihr eigener GM an.
+    const abgegeben = !steuertKiTeam(gameState, teamId) && isBereichDelegiert(getTeamControlSettings(gameState, teamId), "ereignisse");
+    if ((!steuertKiTeam(gameState, teamId) && !abgegeben) || ansageVon(stand, teamId, matchdayId)) continue;
     const gm = getTeamGeneralManager(gameState, teamId)?.profile;
     const laut = gm?.popularity ?? 5;
     const ehrgeiz = gm?.ambition ?? 5;
@@ -257,6 +262,9 @@ export function kiAnsagen(gameState: GameState, matchdayId: string, saveId?: str
       ...(wahl.playerId ? { playerId: wahl.playerId } : {}),
       mut: wahl.mut,
     });
+    if (abgegeben) {
+      stand = mitGmBericht(stand, { teamId, matchdayId, art: "ansage", schluessel: "ansage", playerId: wahl.playerId ?? null, titel: "Dein GM hat eine Ansage gemacht", text: `${wahl.titel} (${wahl.mutWort}).` });
+    }
   }
   return stand;
 }

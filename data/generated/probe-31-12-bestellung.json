@@ -1,0 +1,73 @@
+[
+ {
+  "name": "glutbecken",
+  "job": "eb78e456-1b82-4181-915a-c9318cae9bca",
+  "bilder": 9,
+  "start": "ring-glutbecken.png",
+  "description": "the glowing embers pulse and the flames flicker and lick upward, small sparks drift up, the iron bowl and its legs stay perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "fahnenmast",
+  "job": "666c4ab6-36ad-4a1f-bc19-dbddc2dcca99",
+  "bilder": 9,
+  "start": "battlefield-fahnenmast.png",
+  "description": "the flag waves and billows strongly in the wind, ripples run through the cloth, the pole stays perfectly still",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "schachuhr",
+  "job": "2a92ed1e-d3cd-410c-94bb-94cb10260681",
+  "bilder": 9,
+  "start": "schachuhr.png",
+  "description": "one button on top of the chess clock is slammed down hard and the other button pops up, the whole clock shakes from the hit, a small impact flash, then it stands still again",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "start-lavafontaene",
+  "art": "startbild",
+  "prompt": "a single burst of glowing molten lava splashing upward, bright orange and yellow liquid with dark red crust drops, only the liquid itself, no rocks, no crater, seen diagonally from above, grimy, dark fantasy, gritty, chunky 16-bit pixel art, soft shading, isometric view, a single isolated object cut out on a fully transparent background, natural free standing silhouette, no floor, no ground plate, no base, no text, no characters",
+  "groesse": [
+   96,
+   112
+  ],
+  "seed": 311201,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ },
+ {
+  "name": "lavafontaene",
+  "job": "068f6ae7-cf3c-43e9-869b-0ca83f1395a6",
+  "bilder": 9,
+  "start": "start-lavafontaene.png",
+  "description": "a tall fountain of molten lava shoots up high, drops of lava spray outward to all sides and fall back down, then the fountain collapses into a small glowing puddle",
+  "frame_count": 8,
+  "quoted": null,
+  "usage": {
+   "type": "generations",
+   "generations": 1.0
+  },
+  "generationen": 1.0
+ }
+]

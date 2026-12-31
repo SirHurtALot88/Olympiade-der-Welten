@@ -166,9 +166,11 @@ function schlankeBasislinien(gameState: GameState): GameState["playerBaselines"]
     marketValue: baseline.marketValue,
     salary: baseline.salary,
     seasonZeroEconomy: baseline.seasonZeroEconomy,
+    // Nur die Summe der Startwerte: daraus zeigt das Profil die Attributpunkte der ersten Saison.
+    attributSumme: baseline.attributes ? Object.values(baseline.attributes).reduce<number>((s, w) => s + (typeof w === "number" ? w : 0), 0) : undefined,
     createdAt: baseline.createdAt,
     reconstructionWarning: baseline.reconstructionWarning,
-  })) as GameState["playerBaselines"];
+  })) as unknown as GameState["playerBaselines"];
 }
 
 /**

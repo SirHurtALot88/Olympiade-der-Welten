@@ -59000,6 +59000,7 @@ function hypot(...werte) {
     const im=bikBild(n); if(!im)return; o=o||{};
     const w=im.naturalWidth*s, h=im.naturalHeight*s, x=bikX(a), y=bikY(b)-(o.hoch||0);
     if(!o.hoch){ g.fillStyle="rgba(0,0,0,.42)"; g.beginPath(); g.ellipse(x,y-2,w*0.46,w*0.13,0,0,6.2832); g.fill(); }
+    if(o.nurSchatten)return;
     g.save(); g.translate(x,y); if(o.spiegel)g.scale(-1,1); g.drawImage(im,-w/2,-h,w,h); g.restore();
   }
   function bikBacken(farben,kurz){
@@ -59065,19 +59066,26 @@ function hypot(...werte) {
     g.fillStyle="rgba(0,0,0,.28)"; for(let x=tx-tw+22;x<tx+tw-4;x+=22)g.fillRect(x,ty-20,2,22);
     // Drei Plaetze: Pfahl (links, Hieb), Stachelstuhl (Mitte, Zermuerbung), Streckbank (rechts, Wucht). Rundherum Glut, Eimer, Bock, Jungfrau, Ketten, Kaefige.
     bikStueck(g,"ring-jungfrau",-4.3,-0.45,1.35);
-    bikStueck(g,"ring-glutbecken",-3.05,-0.85,1.35);
+    bikStueck(g,"ring-glutbecken",-3.05,-0.85,1.35,{nurSchatten:true});
     bikStueck(g,"pfahl",-1.75,-0.65,1.05*BIK.G);
     bikStueck(g,"ring-eimer",-3.05,0.05,1.3);
     bikStueck(g,"ring-streckbank",1.8,-0.65,1.3*BIK.G);
     bikStueck(g,"ring-stachelstuhl",0,-0.9,1.15*BIK.G);
-    bikStueck(g,"ring-glutbecken",3.25,-0.85,1.1);
+    bikStueck(g,"ring-glutbecken",3.25,-0.85,1.1,{nurSchatten:true});
     bikStueck(g,"ring-bock",4.6,0.2,1.2);
-    for(const [n,a,b,hoch,s] of [["ring-kaefig",-3.7,-1.2,70,1.2],["ring-kaefig",3.0,-1.55,82,1.2],["ring-ketten",-5.4,0.2,88,1.25],["ring-ketten",5.1,0.0,86,1.25]])
-      bikStueck(g,n,a,b,s,{hoch});
     // Rand abdunkeln
     const v=g.createRadialGradient(W/2,H*0.58,H*0.55,W/2,H*0.58,W*0.62); v.addColorStop(0,"rgba(0,0,0,0)"); v.addColorStop(1,"rgba(0,0,0,.55)");
     g.fillStyle=v; g.fillRect(0,0,W,H);
     return c;
+  }
+  // Bewegt (31.12.): Glutbecken, Kaefige, Ketten. Solange die Folge noch laedt, steht das alte Standbild da.
+  const BIK_BEWEGT=Object.freeze([["kaefig",-3.7,-1.2,70,1.2,0],["kaefig",3.0,-1.55,82,1.2,3],["ketten",-5.4,0.2,88,1.25,1],["ketten",5.1,0.0,86,1.25,5],
+    ["glutbecken",-3.05,-0.85,0,1.35,0],["glutbecken",3.25,-0.85,0,1.1,4]]);
+  function bikBewegt(){
+    for(const [n,a,b,hoch,s,vers] of BIK_BEWEGT){
+      const takt=Math.floor(jetztMs()/(n==="glutbecken"?110:190))+vers;
+      if(!arenaAnimMalen(ctx,n,takt,bikX(a),bikY(b)-hoch,s))bikStueck(ctx,"ring-"+n,a,b,s,{hoch});
+    }
   }
   // Fackeln an den Waenden: bewegt, deshalb nicht im Standbild.
   function bikFackeln(){
@@ -59533,7 +59541,7 @@ function hypot(...werte) {
     ctx.save();
     ctx.translate(k.x+(W/2-k.x)*f+ruck,468+(H*0.6-468)*f); ctx.scale(k.z,k.z); ctx.translate(-k.x,-(438+(BIK.CY-48-438)*f));
     ctx.drawImage(bikSt.bake,0,0,W,H);
-    bikFackeln();
+    bikFackeln(); bikBewegt();
     // In der Nahaufnahme treten Raum, Bank und Werkzeugtisch hinter das Paar zurueck: nichts steht vor der Aktion.
     bikBank(L,farben); bikTisch(L.r?L.r.stufe:-1,!!(L.r&&(L.r.runde||0)>=1));
     if(f>0){ ctx.fillStyle="rgba(8,4,3,"+(0.58*f).toFixed(2)+")"; ctx.fillRect(-W,-H,W*3,H*3); }   // Schleier ueber Raum und Bank: das Paar leuchtet
@@ -62025,6 +62033,16 @@ function hypot(...werte) {
       for(let i=0,u=-EIS.Y+0.9+(r%2)*0.45;u<EIS.Y+ab-0.4;i++,u+=0.9)eisGruppe(k,EIS.X+ab,u,0,i+17,9+r,jubel);
     }
   }
+  // Blumen aufs Eis (31.12.): nur nach einer Kuer ohne Sturz, waehrend ihrer Wertung. Sie landen um das Paar.
+  function eisBlumen(k,wp){
+    const r=eisIsoSt.regie; if(wp<EIS_WERTUNG.jubel||!r||r.art!=="wertung"||eisStuerze(r.paar)>0)return;
+    const orte=[[-1.7,0.5],[1.6,0.9],[-0.6,1.7],[2.3,-0.3],[-2.4,-0.6],[0.9,2.1]], w=eisIsoSt.weg.get(r.paar[0]); if(!w)return;
+    orte.forEach((o,i)=>{
+      const t=(wp-EIS_WERTUNG.jubel-i*0.16)/0.9; if(t<0)return;
+      const p=eisP(k,w.gx+o[0],w.gy+o[1],0);
+      arenaAnimMalen(ctx,"blumen",Math.min(8,Math.floor(t*9)),p[0],p[1],0.5*k.T/EIS.T0);
+    });
+  }
   function eisKissBank(k){
     const im=eisBild("kiss"), p=eisP(k,EIS_KISS.gx,EIS_KISS.gy,0), s=1.45*k.T/EIS.T0;
     if(im)ctx.drawImage(im,p[0]-im.naturalWidth*s/2,p[1]-im.naturalHeight*s*0.66,im.naturalWidth*s,im.naturalHeight*s);
@@ -62303,6 +62321,7 @@ function hypot(...werte) {
     for(const o of orte){ const st2=o.s.staub; if(st2)eisStaubWolke(k,st2.gx,st2.gy,(buehneT-st2.t)/0.7,o.e.u.id); }
     eisBande(ctx,k,true); eisAbsperrung(ctx,k);
     eisVorne(k,jubel);
+    eisBlumen(k,wp);
     // Namensschilder unter den Fuessen, beim laufenden Paar und auf der Bank mit Punkten
     for(const {o,m} of gemalt){
       const u=o.e.u, klein=o.e.rolle==="warte";
@@ -74523,9 +74542,10 @@ function hypot(...werte) {
   }
 
   // ---- Fahnen: der vorhandene Mast, das rote Tuch in der Besitzerfarbe -------------------------------------------------
-  function bfiMast(farbe){
-    const im=bfiBild("mast"); if(!im)return null;
-    if(bfiSt.mast[farbe])return bfiSt.mast[farbe];
+  function bfiMast(farbe,quelle){
+    const im=quelle||bfiBild("mast"); if(!im)return null;
+    const merk=(quelle?"w|":"")+farbe;
+    if(bfiSt.mast[merk])return bfiSt.mast[merk];
     const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight;
     const g=c.getContext("2d"); g.drawImage(im,0,0);
     const probe=document.createElement("canvas").getContext("2d"); probe.fillStyle=farbe; probe.fillRect(0,0,1,1);
@@ -74537,14 +74557,17 @@ function hypot(...werte) {
       v[i]=Math.min(255,fr*hell); v[i+1]=Math.min(255,fg*hell); v[i+2]=Math.min(255,fb*hell);
     }
     g.putImageData(d,0,0);
-    return (bfiSt.mast[farbe]=c);
+    return (bfiSt.mast[merk]=c);
   }
   function bfiFahne(kr,gx,gy,farbe,mass){
     const c=bfiMast(farbe); if(!c)return;
     const p=bfiP(kr,gx,gy), h=2.1*kr.T*mass, b=h*c.width/c.height;
     ctx.save(); ctx.imageSmoothingEnabled=false;
     ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(p[0],p[1],b*0.45,b*0.2,0,0,6.2832); ctx.fill();
-    ctx.drawImage(c,p[0]-b/2,p[1]-h+3,b,h);
+    // Das Tuch weht (31.12.), eingefaerbt wie das Standbild; je Mast versetzt. Solange die Folge laedt: Standbild.
+    const w=arenaAnim("fahnenmast");
+    if(w)arenaAnimMalen(ctx,"fahnenmast",Math.floor(jetztMs()/130+Math.abs(gx*3+gy*5)),p[0],p[1]+3,h/c.height,bfiMast(farbe,w.im));
+    else ctx.drawImage(c,p[0]-b/2,p[1]-h+3,b,h);
     ctx.restore();
   }
 
@@ -77196,6 +77219,23 @@ function hypot(...werte) {
     }
   }
 
+  // <hash-aus> Bewegte Arena-Stuecke (31.12., PixelLab): Bildstreifen aus sprites/arena/anim/, ein Feld `w` je Bild. (ax,ay) ist der
+  // Fusspunkt des Standbilds im Feld, so sitzt die Folge genau dort, wo vorher das Standbild stand. Reine Anzeige.
+  function arenaAnim(n){
+    const T=arenaAnim.T||(arenaAnim.T={glutbecken:{w:80,n:8,ax:40,ay:96},fahnenmast:{w:96,n:8,ax:48,ay:100},kaefig:{w:70,n:8,ax:35,ay:107},
+      ketten:{w:76,n:8,ax:38,ay:108},torlicht:{w:68,n:2,ax:34,ay:97},blumen:{w:89,n:9,ax:44,ay:115},bilder:Object.create(null)});
+    let im=T.bilder[n];
+    if(!im){ im=T.bilder[n]=engineBild("../sprites/arena/anim/"+n+".png"); im.addEventListener("load",()=>{ try{ if(!running)draw(); }catch(e){} }); }
+    return (im.complete&&im.naturalWidth>0)?{im,a:T[n]}:null;
+  }
+  // Bild `bild` des Stuecks mit dem Fusspunkt auf (x,y), Skala in Zielpixeln je Bildpixel. false = noch nicht geladen.
+  function arenaAnimMalen(g,n,bild,x,y,s,quelle){
+    const t=arenaAnim(n); if(!t)return false;
+    const a=t.a, h=t.im.naturalHeight;
+    g.save(); g.imageSmoothingEnabled=false; g.drawImage(quelle||t.im,(bild%a.n)*a.w,0,a.w,h,x-a.ax*s,y-a.ay*s,a.w*s,h*s); g.restore();
+    return true;
+  }
+  // </hash-aus>
   // ==================== GEMEINSAME KLANGKULISSE ALLER DISZIPLINEN (nur Ton, 30.12.) ====================
   // Chris 30.12.: Toene gehoeren in JEDE Disziplin. Drei Teile, alle hier: (1) eine Umgebung je Spielort (Publikum,
   // Hoehle, Wind), die in grossen Momenten anschwillt, (2) Reaktionen des Publikums auf die grossen Meldungen aller
@@ -88411,6 +88451,10 @@ function hypot(...werte) {
       else liste.push({t:-1e7+Math.min(kernTiefe(kr,s.a[0],s.a[1]),kernTiefe(kr,s.b[0],s.b[1])),zeichne:()=>hkIsoBandenStueck(kr,s,HK_ISO_BANDE_HOCH,HK_ISO_GLAS_HOCH,1,i)});
     });
     liste.push({t:-4e6,zeichne:()=>hkIsoVorne(kr)});
+    // Torlicht (31.12.): steht hinter jedem Tor, blinkt nur, solange das gerechnete Tor frisch ist.
+    { const tor=hkIsoTorFloat(), u=tor?hkIsoMann(tor._spieler):null, treffer=u?korbXVon(u.side):null;
+      for(const seite of [0,1]){ const tx=korbXVon(seite), p=kernPunkt(kr,tx+(tx<MID?-1:1)*(TOR_TIEFE+14),H/2), an=treffer===tx&&Math.floor(jetztMs()/180)%2===0;
+        liste.push({t:kernPunkt(kr,tx,H/2)[1]-1,zeichne:()=>arenaAnimMalen(ctx,"torlicht",an?1:0,p[0],p[1],0.8*kr.fig)}); } }
     for(const seite of [0,1])liste.push({t:kernPunkt(kr,korbXVon(seite),H/2)[1],zeichne:()=>hkIsoTor(kr,seite)});
     const s=fsSchiri;
     if(s&&feldIsoSchiriBereit()){
@@ -89369,6 +89413,10 @@ function hypot(...werte) {
     const x=HSI_TOR, hi=HSI_TOR+HSI_TIEFE, p=HSI_POST, h=HSI_HOCH, netz="rgba(246,249,253,.34)";
     const F=(a,farbe)=>fbIsoFlaeche(kr,a.map(q=>hsiV(q[0],q[1],q[2])),farbe), A=(mx,my,mh)=>hsiAn(kr,mx,my,mh);
     ctx.save();
+    // Torlicht (31.12.): steht hinter dem Tor (das Netz liegt davor) und blinkt, solange ein Tor frisch ist.
+    // <hash-aus>
+    { const t=A(HSI_EIS.x1-0.2,p+1.4,0); arenaAnimMalen(ctx,"torlicht",hsiTorFrisch()&&Math.floor(jetztMs()/180)%2===0?1:0,t[0],t[1],0.8*kr.fig); }
+    // </hash-aus>
     F([[hi,-p,0],[hi,p,0],[hi,p,h*0.75],[hi,-p,h*0.75]],netz);
     F([[x,-p,0],[hi,-p,0],[hi,-p,h*0.75],[x,-p,h]],netz);
     F([[x,p,0],[hi,p,0],[hi,p,h*0.75],[x,p,h]],netz);
@@ -89385,11 +89433,6 @@ function hypot(...werte) {
     for(const [farbe,breite] of [["rgba(60,6,8,.85)",kr.T*0.11+2.4],["#e03a3f",kr.T*0.11]]){
       ctx.strokeStyle=farbe; ctx.lineWidth=breite; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(c[0],c[1]); ctx.lineTo(d[0],d[1]); ctx.stroke();
     }
-    // Lampe
-    const l=A(hi,0,h*0.75), o=A(hi,0,h*0.75+0.55), an=hsiTorFrisch();
-    ctx.strokeStyle="#6d7480"; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(l[0],l[1]); ctx.lineTo(o[0],o[1]); ctx.stroke();
-    if(an){ ctx.globalAlpha=0.4+0.3*Math.sin(jetztMs()/80); ctx.fillStyle="#ff6b5e"; ctx.beginPath(); ctx.arc(o[0],o[1],0.38*kr.T,0,6.3); ctx.fill(); ctx.globalAlpha=1; }
-    ctx.fillStyle=an?"#ff3b30":"#5a1f1f"; ctx.beginPath(); ctx.arc(o[0],o[1],0.14*kr.T,0,6.3); ctx.fill();
     ctx.restore();
   }
   function hsiBank(kr,seite){
@@ -89467,7 +89510,7 @@ function hypot(...werte) {
       if(art==="pfosten"&&d<0.4){ const p=hsiAn(kr,HSI_TOR,-HSI_POST,0.75); hsiStern(p[0],p[1],10+40*d,"#ffd23a",1-d/0.4); }
       if(art==="parade"&&d<0.3)hkIsoEisspritzer(q[0],q[1],1-d/0.3);
       const [wort,farbe,box,px]=HSI_RUF[art], o=hsiAn(kr,HSI_TOR,0,HSI_HOCH);
-      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-8));   // nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
+      const x=Math.max(250,Math.min(W-250,o[0]+92*kr.fig)), y=Math.max(112,Math.min(330,o[1]-58*kr.fig));   // ueber dem Torlicht, aber nicht hoeher: sonst spiegelt ihn die Szene-Fortsetzung nach oben
       hsText(wort,x,y,{px,haus:true,gewicht:"400",farbe,box,rand:"#10141d",pad:12});
     }
     // ueber dem Schuetzen: Schuss Nummer, Restzeit und was er gerade tut
