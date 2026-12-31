@@ -6,6 +6,7 @@
  * an EINEM festen Spieltag. Wer nicht unterschreibt, bleibt einfach unter Vertrag: keine Liste, keine Freigabe, kein „gescheitert“.
  * Auslaufende Vertraege bleiben Sache von `ki-verlaengerung-in-saison.ts`.
  */
+import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { altersStufe } from "@/lib/contracts/kader-ausblick";
 import { istHaltenswert } from "@/lib/contracts/stamm-halten";
@@ -76,18 +77,22 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
   const kandidaten: KiFruehKandidat[] = [];
   for (const [teamId, kader] of jeTeam) {
     if (!kiEntscheidet(gameState, teamId)) continue;
+    // KI_STUFEN: „Leichenschmaus“ fragt Stammspieler erst, wenn der Vertrag ausläuft; „Fegefeuer“ schon ein Jahr früher.
+    const stufenProfil = kiStufenProfilFuer(gameState, teamId);
+    if (stufenProfil && !stufenProfil.fruehVerlaengern) continue;
+    const faellig = (rest: number) => rest >= 2 && rest <= (stufenProfil?.frageAbRest ?? 2);
     const sortiert = [...kader].sort((a, b) => (wert.get(b.playerId) ?? 0) - (wert.get(a.playerId) ?? 0) || (a.playerId < b.playerId ? -1 : 1));
     sortiert.forEach((entry, i) => {
       const rang = i + 1;
       const ersatzRegel = kaderErsatzAktivFuer(gameState);
       // STAMM_HALTEN: auch wertvolle Spieler ausserhalb der Raenge schon im vorletzten Jahr.
-      const wertvoll = entry.contractLength === 2 && istHaltenswert(gameState, teamId, entry.playerId);
+      const wertvoll = faellig(entry.contractLength) && istHaltenswert(gameState, teamId, entry.playerId);
       if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || (rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG) && !wertvoll)) return;
       // STARS_HALTEN: die sechs Wertvollsten werden frueh in der Saison gefragt (vor der Mitte), damit ein Nein noch zum vollen Preis verkauft.
       // Nur KI-Klubs: wer als Mensch die Vertraege delegiert, bekommt die alte Fruehverlaengerung.
       const haeltStars = starsHaltenAktivFuer(gameState) && steuertKiTeam(gameState, teamId);
       const starRang = haeltStars ? STARS_HALTEN_WERTE.kern : KI_FRUEH.STAR_RANG;
-      const starTag = haeltStars && rang <= starRang && entry.contractLength === 2;
+      const starTag = haeltStars && rang <= starRang && faellig(entry.contractLength);
       if ((starTag ? pruefSpieltagBisMitte(rang, kader.length, gesamt) : kiPruefSpieltag(gameState.season.id, teamId, entry.playerId, gesamt)) !== gespielt) return;
       if (abwandernd.has(entry.playerId) || verkaufVereinbart(gameState, entry.playerId) || fruehSperrGrund(gameState, entry) || entry.inSaisonVerlaengerung?.seasonId === gameState.season.id) return;
       const alter = alterVonSpieler(gameState, entry.playerId);
@@ -97,9 +102,9 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
         alter <= FRUEH_VERLAENGERN.TALENT_BIS_ALTER &&
         (resolvePlayerPotentialScoreFromGameState({ gameState, playerId: entry.playerId }) ?? 0) >= KI_FRUEH.TALENT_POTENZIAL;
       if (talent) kandidaten.push({ entry, art: "talent" });
-      else if (rang <= starRang && entry.contractLength === 2 && (alter == null || alter <= KI_FRUEH.STAR_BIS_ALTER) && !kaderSparkurs(gameState, teamId)) {
+      else if (rang <= starRang && faellig(entry.contractLength) && (alter == null || alter <= KI_FRUEH.STAR_BIS_ALTER) && !kaderSparkurs(gameState, teamId)) {
         kandidaten.push({ entry, art: "star" });
-      } else if ((ersatzRegel || wertvoll) && entry.contractLength === 2 && altersStufe(alter, volkWerteFuer(gameState, entry.playerId).start) === "niedrig") {
+      } else if ((ersatzRegel || wertvoll) && faellig(entry.contractLength) && altersStufe(alter, volkWerteFuer(gameState, entry.playerId).start) === "niedrig") {
         // KADER_ERSATZ: laeuft naechste Saison aus und ist noch nicht alt: jetzt binden, solange er will.
         kandidaten.push({ entry, art: "absicherung" });
       }

@@ -1,5 +1,7 @@
 # KI-Schwierigkeitsgrade (Konzept, Fable, 13.12.)
 
+**Überholt seit 31.12.:** Stufentabelle und Baupakete ersetzt die neue Fassung; Stand des Baus in `docs/regeln/ki-stufen.md`.
+
 **Stand 13.12.: von Chris freigegeben (alle fünf Entscheidungen „ja erstmal“, Abschnitt 9). Noch nicht gebaut.**
 
 Grundlage: `docs/design/spiel-bibel.md` („Manager, Eingriffe, KI“, „Teams, Welt, Rivalität“, „Dreck-System“), Steckbrief `docs/bereiche/ki-gm.md`, Chris 12.12.: Schwierigkeitsgrade „cool“, höhere Stufe trifft **bessere Entscheidungen**, bekommt **nie bessere Zahlen**, schummelt nie.

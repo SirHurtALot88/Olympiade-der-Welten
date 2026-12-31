@@ -79,6 +79,18 @@ export function listenStimmungAktiv(gameState: GameState): boolean {
   return listenStimmungFuer(gameState, md) === "neu" && transferlisteRegelFuer(gameState, md) === "neu";
 }
 
+/**
+ * Heruntergenommen: den Zeitpunkt festhalten (wie `bucheListenStimmung`, aber ohne Markt-Importe, fuer die Antwort auf einen Brief,
+ * die auch im Browser-Paket liegt).
+ */
+export function beendeListenStimmung(gameState: GameState, teamId: string, playerId: string): GameState {
+  const buch = gameState.seasonState.listenStimmungen;
+  const trifft = (e: ListenStimmungEintrag) => e.teamId === teamId && e.playerId === playerId && e.weg == null;
+  if (!listenStimmungAktiv(gameState) || !buch?.some(trifft)) return gameState;
+  const weg = gebuchteSpieltage(gameState);
+  return { ...gameState, seasonState: { ...gameState.seasonState, listenStimmungen: buch.map((e) => (trifft(e) ? { ...e, weg } : e)) } };
+}
+
 /** Die Moral-Zeilen dieses Spielers aus der Transferliste seines Teams. Ohne Stempel oder ohne Liste leer. */
 export function listenStimmungZeilen(gameState: GameState, playerId: string, teamId: string): ListenStimmungZeile[] {
   const buch = gameState.seasonState.listenStimmungen;

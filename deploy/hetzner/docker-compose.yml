@@ -768,6 +768,7 @@ services:
       # KLUB_PLAN (27.12.): ein Plan je KI-Klub, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_KLUB_PLAN: ${OLY_KLUB_PLAN:-}
       OLY_KI_DRAFT_PLAN: ${OLY_KI_DRAFT_PLAN:-}
+      OLY_KI_STUFEN: ${OLY_KI_STUFEN:-}
       # Startdraft: KI plant das Gehalt nach den Apron-Linien (leer = neu, "alt"/"alt-sofort" = Rueckweg).
       OLY_DRAFT_APRON: ${OLY_DRAFT_APRON:-}
       OLY_DRAFT_RESTGELD: ${OLY_DRAFT_RESTGELD:-}
@@ -1036,6 +1037,10 @@ services:
       OLY_TDM_ANTEILE: ${OLY_TDM_ANTEILE:-}
       # leistung-je-spiel (lib/resolve/leistung-je-spiel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_LEISTUNG_JE_SPIEL: ${OLY_LEISTUNG_JE_SPIEL:-}
+      # tdm-angriffstempo (lib/resolve/tdm-angriffstempo.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_ANGRIFFSTEMPO: ${OLY_TDM_ANGRIFFSTEMPO:-}
+      # tdm-wendigkeit (lib/resolve/tdm-wendigkeit.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_TDM_WENDIGKEIT: ${OLY_TDM_WENDIGKEIT:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

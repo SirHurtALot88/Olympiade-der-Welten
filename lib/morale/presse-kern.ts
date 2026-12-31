@@ -26,7 +26,7 @@ export const PRESSE = {
   lobJedes: 3,
 } as const;
 
-export type PresseGrund = "einsaetze" | "gehalt" | "wort";
+export type PresseGrund = "einsaetze" | "gehalt" | "wort" | "liste";
 
 /** Was der Bote zu einer Geschichte drucken kann: an welchem Spieltag, wie heiß, um wen und warum. */
 /** Der belegte Kern eines Vorwurfs (`presse-fakt.ts`). Ohne ihn gibt es keine Geschichte. */
@@ -37,7 +37,8 @@ export type PresseFakt = PresseLage & (
   | { k: "gehalt"; nach: number; v: string; mehr: number; rang: number; vergleichRang: number; punkteRang?: number }
   | { k: "wort-einsaetze"; seit: number; bis: number; soll: number; ist: number; rolle?: KaderRolle; gehalten?: true }
   | { k: "wort-vertrag"; seit: number; bis: number; gehalten?: true }
-  | { k: "wort-bau"; seit: number; bis: number; stufe: number; gehalten?: true });
+  | { k: "wort-bau"; seit: number; bis: number; stufe: number; gehalten?: true }
+  | { k: "liste"; nach: number });
 
 export type PresseBlatt = { t: number; art: "neu" | "mehr" | "lauter" | "lob"; h: number; p: string; g: PresseGrund; f?: PresseFakt };
 

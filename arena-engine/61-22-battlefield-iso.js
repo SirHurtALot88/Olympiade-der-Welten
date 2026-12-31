@@ -528,8 +528,8 @@
     for(const p of plan.liste){
       const e=p.e;
       if(p.schlag){
-        const vor=0.38;
-        if(t<p.t-vor||t>p.t+0.35)continue;
+        const vor=0.55;   // Flugzeit: das Geschoss startet so lange vor dem gerechneten Treffer
+        if(t<p.t-vor||t>p.t+0.7)continue;
         const A=je.get(e.wer), Z=je.get(e.ziel); if(!A||!Z)continue;
         const a=bfiP(kr,A.gx,A.gy), z=bfiP(kr,Z.gx,Z.gy), daneben=e.typ==="daneben"||e.typ==="leer";
         const zx=z[0]+(daneben?26*(z[0]>=a[0]?1:-1):0), zy=z[1]-brust-(daneben?16:0);
@@ -543,13 +543,15 @@
           ctx.save(); ctx.lineCap="round"; ctx.strokeStyle=c; ctx.globalAlpha=0.75; ctx.lineWidth=art==="kugel"?3:2;
           ctx.beginPath(); ctx.moveTo(x-Math.cos(w)*(art==="kugel"?26:18),y-Math.sin(w)*(art==="kugel"?26:18)); ctx.lineTo(x,y); ctx.stroke(); ctx.restore();
           if(art==="kugel"){ ctx.fillStyle="#ffe9a8"; ctx.beginPath(); ctx.arc(x,y,2.6,0,6.2832); ctx.fill(); }
-          else bfiFx(art,x,y,kr.fig*(art==="pfeil"?0.42:0.55),w);
+          else if(!(art==="zauber"&&tdmVfxZeichne(tdmVfxFuer(A.u,kampfRolle(A.u)).geschoss,t*1000,x,y,w,1,kr.fig*1.1)))bfiFx(art,x,y,kr.fig*(art==="pfeil"?0.42:0.55),w);
         }
         if(!daneben&&t>=p.t&&t<p.t+0.35){
           const an=(t-p.t)/0.35;
           if(bfiBlutAn()&&bfiRot(Z.u))bfiStreifen("spritzer",an,z[0],z[1]-brust,kr.fig*(e.typ==="schwachstelle"?1.9:1.35));
           else bfiStreifen("funken",an,z[0],z[1]-brust,kr.fig*0.9);
         }
+        // Zauber: Einschlag im Element des Schuetzen, genau ab dem Treffer
+        if(!daneben&&t>=p.t&&t<p.t+0.7&&fern&&bfiGeschoss(A.u)==="zauber")tdmVfxZeichne(tdmVfxFuer(A.u,kampfRolle(A.u)).einschlag,(t-p.t)*1000,z[0],z[1]-brust,0,1,kr.fig*1.1);
       }else if(e.typ==="respawn"&&t>=p.t&&t<p.t+1.0){
         const Z=je.get(e.wer); if(!Z)continue; const z=bfiP(kr,Z.gx,Z.gy);
         bfiFx("respawn",z[0],z[1],kr.fig*0.85,0,Math.min(1,(p.t+1.0-t)*2.5));

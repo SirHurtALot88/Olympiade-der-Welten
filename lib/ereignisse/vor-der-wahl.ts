@@ -28,6 +28,8 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `Scouts suchen Nachfolger (${f.className}, unter 28)`;
     case "vormerken":
       return `${f.wer} auf die Transferliste`;
+    case "listeRunter":
+      return `${f.wer} von der Transferliste`;
     case "kapitaen":
       return `${f.wer} wird ${f.rolle === "vize" ? "Vize-Kapitän" : "Kapitän"}`;
     case "training":

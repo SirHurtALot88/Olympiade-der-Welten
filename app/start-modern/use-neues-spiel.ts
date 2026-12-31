@@ -1,5 +1,6 @@
 "use client";
 
+import type { KiStufe } from "@/lib/resolve/ki-stufen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { DelegationBereich, DelegationStufe, GameMode } from "@/lib/data/olyDataTypes";
@@ -40,6 +41,7 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
   const [name, setNameRoh] = useState("");
   const [sandbox, setSandboxRoh] = useState(false);
   const [nebelAus, setNebelAusRoh] = useState(false);
+  const [kiStufe, setKiStufe] = useState<KiStufe>("blutzoll");
   const [schnell, setSchnell] = useState<Schnellwahl>("frei");
   const [besitz, setBesitz] = useState<KlubBesitz>({});
   const [ligaOverride, setLigaOverride] = useState<Record<string, LeagueTier> | null>(null);
@@ -89,10 +91,11 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
         (["chris", "franky", "ramona"] as const).flatMap((wer) => teamIdsVon(besitz, wer).map((id) => [id, wahlFuer(wer, id)] as const)),
       ),
       scoutingNebelAus: nebelAus,
+      ...(kiStufe !== "blutzoll" ? { kiStufe } : {}),
       sandbox,
       saveName: name.trim() || undefined,
     };
-  }, [besitz, ligaOverride, modus, nebelAus, name, presetId, sandbox, wahlFuer]);
+  }, [besitz, kiStufe, ligaOverride, modus, nebelAus, name, presetId, sandbox, wahlFuer]);
   const schluessel = useMemo(() => JSON.stringify(nutzlast), [nutzlast]);
 
   const rufeApi = useCallback(
@@ -280,6 +283,8 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
     name,
     sandbox,
     nebelAus,
+    kiStufe,
+    setKiStufe,
     schnell,
     besitz,
     ligaOverride,
