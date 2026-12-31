@@ -27,7 +27,8 @@ export async function holeStartStand(
   seite: { initialSaveId?: string | null; initialSaveMode?: string | null },
   lader: typeof standLader = standLader,
 ): Promise<StartStandErgebnis> {
-  const hole = (pfad: string) => foundationFetchWithRetry<StartStand>(pfad, {}, { timeoutMs: 90_000 });
+  // Mehr Versuche als üblich (zusammen rund 20 s): nach einem Neustart braucht der Server einen Moment.
+  const hole = (pfad: string) => foundationFetchWithRetry<StartStand>(pfad, {}, { timeoutMs: 90_000, retries: 6, retryDelayMs: 1_000 });
   // Über den Änderungs-Lader: er merkt sich die Kennung, spätere Nachladen holen nur die Änderung.
   const { ergebnis } = await lader.lade<StartStand, Awaited<ReturnType<typeof hole>>>(
     startStandPfad(seite),

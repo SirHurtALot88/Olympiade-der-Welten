@@ -29,7 +29,7 @@ import { merkeStandGrundlage, type StandMarke } from "@/lib/persistence/stand-de
 import { FoundationStandNachladen } from "@/app/foundation/FoundationStandNachladen";
 
 export default function FoundationPageClient(props: FoundationPageClientProps) {
-  if (props.standNachladen) return <FoundationStandNachladen seite={props} App={FoundationPageApp} />;
+  if (props.standNachladen) return <FoundationStandNachladen key={props.initialSaveId ?? ""} seite={props} App={FoundationPageApp} />;
   return <FoundationPageApp {...props} />;
 }
 
