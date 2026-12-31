@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A nature magic bolt flying to the right: a sharp brown wooden thorn spike wrapped in curling green vines at the front, with a trail of fluttering green leaves and a few small pink blossom petals behind it, dark outline, no slime, no glow ball, about 64 pixels wide and 24 pixels tall, the leaves tumble and change shape in every frame.",
+ "artist": "lite",
+ "job": "968bf51f-0d9d-4386-8097-adbb57a0e9f4",
+ "effect_id": "4ab76952-e66e-4b35-88d6-58821dc66c84",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 24,
+  "w": 64
+ },
+ "frames": 8,
+ "fps": 10,
+ "loop": true,
+ "anchor": {
+  "x": 32,
+  "y": 12,
+  "kind": "origin"
+ },
+ "message": "A 64x24 nature bolt, looping over 8 frames at 10 fps: a brown wooden thorn with a dark outline and green vines wound round its base, drifting to the right with a trail of green leaves and pink petals behind it. The leaves swap shape on every frame, so they tumble. The thorn and vines are the core of the effect. Try the Leaves count or speed sliders for a denser or faster trail. The vines are small at this size, so they read best as a green wrap, not a full spiral.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=4ab76952-e66e-4b35-88d6-58821dc66c84"
+}

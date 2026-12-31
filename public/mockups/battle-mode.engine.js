@@ -11527,7 +11527,7 @@ function hypot(...werte) {
     "Dreadknight":"blitz",
     "Dreamsmash":"eis",
     "Duskwhisper":"schatten",
-    "Earthshaper":"gift",
+    "Earthshaper":"natur",
     "Eike":"blitz",
     "Elaine":"arkan",
     "Elda":"licht",
@@ -11616,7 +11616,7 @@ function hypot(...werte) {
     "Marin Solis":"eis",
     "Mary Estelle Wren":"licht",
     "Marzipella":"arkan",
-    "Matcha":"gift",
+    "Matcha":"natur",
     "Maura":"feuer",
     "Medibull":"licht",
     "Melody":"schatten",
@@ -11632,7 +11632,7 @@ function hypot(...werte) {
     "Moonveil":"licht",
     "Mortivane":"schatten",
     "Moses":"blitz",
-    "Mossbound":"gift",
+    "Mossbound":"natur",
     "Muria Sisters":"schatten",
     "Myth":"schatten",
     "Nebelkind":"eis",
@@ -11642,7 +11642,7 @@ function hypot(...werte) {
     "Nekara":"schatten",
     "Nelchael":"schatten",
     "Nevermore":"schatten",
-    "Nezhet":"gift",
+    "Nezhet":"natur",
     "Nhyra-Vel":"arkan",
     "Nimri":"licht",
     "Nimril":"licht",
@@ -124050,7 +124050,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // EFFEKT-PAKET (PR #2327, 16.12.): Geschosse und Einschlaege als PixelLab-Streifen aus /sprites/arena/vfx/ (waagerecht, Bilder nebeneinander, Geschosse fliegen nach rechts und werden gedreht).
   // Je Name [Bilder, Breite, Hoehe, Ankerx, Ankery, Bilder/s, Schleife]; Anker = Spitze des Geschosses bzw. Mitte des Einschlags (aus den deckenden Punkten gemessen, nicht aus info.json: dort sitzt er bei Eis daneben).
-  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
+  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_natur_geschoss":[8,72,32,36,16,12,1],"fx_natur_einschlag":[16,64,56,32,28,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
   const TDM_VFX_MASS=1.15;   // Anzeigemass: die Streifen sind klein gegen die Figuren
   const tdmVfxBilder=new Map();
   function tdmVfxBild(n){

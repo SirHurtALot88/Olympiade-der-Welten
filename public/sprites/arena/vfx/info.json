@@ -125,6 +125,24 @@
   "fps": 14,
   "loop": false
  },
+ "fx_natur_geschoss": {
+  "n": 8,
+  "w": 72,
+  "h": 32,
+  "ax": 36,
+  "ay": 16,
+  "fps": 12,
+  "loop": true
+ },
+ "fx_natur_einschlag": {
+  "n": 16,
+  "w": 64,
+  "h": 56,
+  "ax": 32,
+  "ay": 28,
+  "fps": 14,
+  "loop": false
+ },
  "fx_bolzen": {
   "n": 8,
   "w": 64,

@@ -125,6 +125,25 @@
   "generationen": 1.0,
   "skript": "scripts/pixellab-vfx-elemente-15-12.py"
  },
+ "fx_natur_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-natur-geschoss-b",
+  "effect_id": "16149f1d-c187-440a-93de-f81a8b915e12",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A thorn arrow of nature magic flying to the right: a long slender very sharp wooden thorn with a needle point at the front, three large fresh green leaves fanning out behind it like the fletching of an arrow, a thin curling vine wrapped around the shaft and a few small leaves trailing behind, dark outline, clearly pointed and thin, not a blob, about 64 pixels wide and 24 pixels tall, the leaves flutter in every frame.",
+  "generationen": 2.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py",
+  "schweif_aus_rohblatt": "fx-natur-geschoss"
+ },
+ "fx_natur_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-natur-einschlag",
+  "effect_id": "c0bffae2-763d-407f-b30b-0785ea1af45d",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A nature magic burst: brown thorny roots and curling green vines lash outward from the center, green leaves, wood splinters and a few pink petals fly off, then the leaves drift down and fade, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 2.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
  "fx_bolzen.png": {
   "quelle": "PixelLab /v2/vfx (lite)",
   "datum": "2026-12-15",

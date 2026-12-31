@@ -22,9 +22,13 @@ AUSWAHL = {
     "fx_schatten_geschoss": "fx-schatten-geschoss", "fx_schatten_einschlag": "fx-schatten-einschlag-b",
     "fx_licht_geschoss": "fx-licht-geschoss", "fx_licht_einschlag": "fx-licht-einschlag",
     "fx_arkan_geschoss": "fx-arkan-geschoss-b", "fx_arkan_einschlag": "fx-arkan-einschlag-c",
+    "fx_natur_geschoss": "fx-natur-geschoss-b", "fx_natur_einschlag": "fx-natur-einschlag",
     "fx_bolzen": "fx-bolzen-geschoss", "fx_kugel": "fx-kugel-geschoss-b", "fx_kanonenkugel": "fx-kanonenkugel-geschoss-b",
     "fx_aufprall": "fx-geschoss-einschlag",
 }
+
+# Natur (31.12.): Dornpfeil (-b) mit dem Blatt-und-Blueten-Schweif des ersten Versuchs; beide Rohblaetter bleiben unveraendert.
+SCHWEIF = {"fx_natur_geschoss": ("fx-natur-geschoss", 34)}   # (Rohblatt, nur Spalten links davon)
 
 def main():
     os.makedirs(ZIEL, exist_ok=True)
@@ -37,12 +41,21 @@ def main():
         w, h = a["canvas"]["w"], a["canvas"]["h"]
         s = Image.new("RGBA", (w * len(fr), h), (0, 0, 0, 0))
         for i, f in enumerate(fr):
-            r = f["frame"]; s.paste(blatt.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])), (i * w, 0))
+            r = f["frame"]; bild = blatt.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]))
+            if ziel in SCHWEIF:
+                sq, bis = SCHWEIF[ziel]
+                sm = json.load(open(os.path.join(ROH, sq + ".json")))["frames"]; sm = list(sm.values()) if isinstance(sm, dict) else sm
+                g = sm[i % len(sm)]["frame"]
+                schweif = Image.open(os.path.join(ROH, sq + ".png")).convert("RGBA").crop((g["x"], g["y"], g["x"] + bis, g["y"] + g["h"]))
+                unten = Image.new("RGBA", bild.size, (0, 0, 0, 0)); unten.paste(schweif, (0, 0)); unten.alpha_composite(bild); bild = unten
+            s.paste(bild, (i * w, 0))
         s.save(os.path.join(ZIEL, ziel + ".png"))
         info[ziel] = {"n": len(fr), "w": w, "h": h, "ax": a["anchor"]["x"], "ay": a["anchor"]["y"], "fps": a["fps"], "loop": bool(a["loop"])}
-        quellen[ziel + ".png"] = {"quelle": "PixelLab /v2/vfx (lite)", "datum": "2026-12-15", "rohblatt": q, "effect_id": a.get("effect_id"),
+        quellen[ziel + ".png"] = {"quelle": "PixelLab /v2/vfx (lite)", "datum": "2026-12-31" if "natur" in ziel else "2026-12-15", "rohblatt": q, "effect_id": a.get("effect_id"),
                                   "prompt": a["prompt"], "generationen": (a.get("usage") or {}).get("generations"),
                                   "skript": "scripts/pixellab-vfx-elemente-15-12.py"}
+        if ziel in SCHWEIF:
+            quellen[ziel + ".png"]["schweif_aus_rohblatt"] = SCHWEIF[ziel][0]
     json.dump(info, open(os.path.join(ZIEL, "info.json"), "w"), indent=1, ensure_ascii=False)
     json.dump(quellen, open(os.path.join(ZIEL, "quellen.json"), "w"), indent=1, ensure_ascii=False)
     print(len(info), "Streifen")

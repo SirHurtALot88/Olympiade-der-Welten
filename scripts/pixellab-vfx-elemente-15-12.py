@@ -57,6 +57,11 @@ P = {
  "arkan": {
   "fx-arkan-geschoss": geschoss("An arcane bolt", "a pointed dart of violet and magenta magic energy with a white core, glowing rune-like sparks and a short comet tail of violet light"),
   "fx-arkan-einschlag": einschlag("An arcane burst: a white and magenta flash, violet energy shards and glowing rune-like sparks burst outward, then it fades to drifting violet sparkles")},
+ "natur": {
+  "fx-natur-geschoss": G + "A nature magic bolt flying to the right: a sharp brown wooden thorn spike wrapped in curling green vines at the front, with a trail of fluttering green leaves and a few small pink blossom petals behind it, dark outline, no slime, no glow ball, about 64 pixels wide and 24 pixels tall, the leaves tumble and change shape in every frame.",
+  "fx-natur-einschlag": einschlag("A nature magic burst: brown thorny roots and curling green vines lash outward from the center, green leaves, wood splinters and a few pink petals fly off, then the leaves drift down and fade")},
+ "natur-b": {
+  "fx-natur-geschoss-b": G + "A thorn arrow of nature magic flying to the right: a long slender very sharp wooden thorn with a needle point at the front, three large fresh green leaves fanning out behind it like the fletching of an arrow, a thin curling vine wrapped around the shaft and a few small leaves trailing behind, dark outline, clearly pointed and thin, not a blob, about 64 pixels wide and 24 pixels tall, the leaves flutter in every frame."},
  "waffen": {
   "fx-bolzen-geschoss": geschoss("A crossbow bolt", "a short thick iron-tipped bolt with a dark wooden shaft and small wooden fins and a short motion streak behind it"),
   "fx-kugel-geschoss": geschoss("A musket bullet", "a small round lead bullet with a bright glint and a thin grey smoke trail and a few sparks behind it"),

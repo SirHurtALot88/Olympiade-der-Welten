@@ -93,7 +93,7 @@ describe("Kampfsystem K1: Tags Ruestung und Element in kampfrollen.json", () => 
 
   it("die Listen stehen fest; armbrust ist als Waffe erlaubt", () => {
     expect(tags.ruestungen).toEqual(["keine", "leicht", "mittel", "schwer"]);
-    expect(tags.elemente).toEqual(["feuer", "eis", "blitz", "gift", "schatten", "licht", "arkan"]);
+    expect(tags.elemente).toEqual(["feuer", "eis", "blitz", "gift", "schatten", "licht", "arkan", "natur"]);
     expect(daten.waffen).toContain("armbrust");
   });
 

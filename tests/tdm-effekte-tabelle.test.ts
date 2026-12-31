@@ -22,7 +22,7 @@ describe("TDM_VFX", () => {
     }
   });
   it("hat fuer jedes Element ein Geschoss und einen Einschlag", () => {
-    for (const el of ["feuer", "eis", "blitz", "gift", "schatten", "licht", "arkan"]) {
+    for (const el of ["feuer", "eis", "blitz", "gift", "schatten", "licht", "arkan", "natur"]) {
       expect(tab["fx_" + el + "_geschoss"], el).toBeTruthy();
       expect(tab["fx_" + el + "_einschlag"], el).toBeTruthy();
     }
