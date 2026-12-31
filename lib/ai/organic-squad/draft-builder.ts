@@ -261,6 +261,8 @@ export type OrganicSquadPlanInput = {
    * Null/undefined ⇒ no jitter regardless of the env amplitude — the builder stays fully deterministic.
    */
   draftSeed?: string | null;
+  /** KI_STUFEN: Anteil des Saat-Zufalls (1 bzw. fehlt = wie heute, kleiner = „Fegefeuer“ waehlt schaerfer). */
+  draftZufall?: number;
   /**
    * PREISAUSKUNFT (KI_KLUB_WISSEN, Chris 22.12.): die Kandidaten stehen mit dem GESCHÄTZTEN Marktwert im Pool. Wie der Mensch darf das Team vor dem
    * Kauf den genauen Preis erfragen: `organicBuyStep` fragt ihn für die Kandidaten, die es wirklich kaufen würde, und bewertet damit neu. Fehlt = echte Preise.
@@ -898,7 +900,7 @@ function bewerteSchritt(
   const score = (candidate: OrganicPlayerView) => {
     const jitter =
       input.draftSeed && ORGANIC_DRAFT_JITTER > 0
-        ? ORGANIC_DRAFT_JITTER * (draftUnit(`${input.draftSeed}:${candidate.playerId}`) - 0.5)
+        ? ORGANIC_DRAFT_JITTER * (input.draftZufall ?? 1) * (draftUnit(`${input.draftSeed}:${candidate.playerId}`) - 0.5)
         : 0;
     const utility = buyUtility(candidate, state) + jitter;
     if (scored) scored.push({ playerId: candidate.playerId, utility, player: candidate });

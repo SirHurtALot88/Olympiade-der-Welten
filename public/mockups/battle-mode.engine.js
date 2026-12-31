@@ -83999,9 +83999,12 @@ function hypot(...werte) {
   }
   // Co-Trainer: feste Lage-Regeln (Kern fragt hoechstens einmal je Anzeige-Sekunde)
   function zfZrKi(seite,rufe){
+    // KI_STUFEN (31.12.): je Seite eigene Fehlerquote; ohne Feld die von heute
+    const stufenFehler=(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufKiFehler)||null;
+    const kiFehler=stufenFehler&&stufenFehler[seite]!=null?stufenFehler[seite]:ZF_ZW.kiFehler;
     const eigen=LAEUFER.filter(u=>u.seite===seite&&u.fertig==null&&!u.raus&&(u.startT||0)<=rennT&&u.pos>0.05&&u.pos<0.86); if(!eigen.length)return;
     // Der Co-Trainer liegt auch mal daneben: ein Teil seiner Rufe geht ohne Blick auf die Lage an irgendeinen Fahrer (sonst gewaenne die KI aus jedem Ruf)
-    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<ZF_ZW.kiFehler){
+    if(zfZwAn()&&kernHash(zfRfSaat0^0x5A17,seite*977+zfRfIdx*7919,Math.floor(rennT/zfSimVon(1)))<kiFehler){
       const arten=Object.keys(zfRfGridAn()?ZF_ZR_FELD:ZF_ZR_ZEIT), h=Math.floor(kernHash(zfRfSaat0^0x2B41,seite+zfRfIdx*31,Math.floor(rennT*10))*997);
       rufe({art:"zuruf",befehl:arten[h%arten.length],n:eigen[(h>>2)%eigen.length].n}); return;
     }

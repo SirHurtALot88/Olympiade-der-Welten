@@ -21,6 +21,7 @@
  * Aufruf (immer eine Wegwerf-Datenbank, nie ein echter Spielstand):
  *   OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/messe-saisonlauf-echt.ts [--saisons 1] [--ordner outputs/saisonlauf]
  *   Weiter an einem vorhandenen Lauf: `--save <saveId>` (überspringt Anlegen und Draft, Kontrollpunkt 01 entfällt).
+ *   `--ki-stufen gemischt` verteilt die KI-Schwierigkeitsgrade je Liga gleichmaessig nach Startkasse und schreibt `ki-stufen-<punkt>.json` je Kontrollpunkt (docs/regeln/ki-stufen.md).
  *   `--nur-draft` legt an, drafted, schreibt Punkt 01 und endet. `--mess-modus manager` statt battle.
  *   `--save <Id> --ab-saison 2 --saisons 3`: an einem Stand nach Saison 1 weiterspielen (Saisons 2 und 3). `--sichern <Ordner>`: Spielstand laufend gepackt dorthin.
  *   Claude: `--claude --claude-je-liga 6 --claude-je-auslandsliga 4 --claude-kassenbuch <Datei> --claude-deckel-usd 15`, harte Grenze je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
@@ -145,6 +146,15 @@ async function main() {
     for (const e of g.rosters) jeTeam.set(e.teamId, [...(jeTeam.get(e.teamId) ?? []), e.playerId]);
     const gehalt = new Map<string, number>();
     for (const e of g.rosters) gehalt.set(e.teamId, (gehalt.get(e.teamId) ?? 0) + (e.salary ?? 0));
+    if (g.seasonState.kiStufen?.jeTeam) {
+      const spieler = new Map(g.players.map((p) => [p.id, p] as const));
+      const beste = (teamId: string, wert: (id: string) => number) => (jeTeam.get(teamId) ?? []).map(wert).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
+      fs.writeFileSync(path.join(ordner, `ki-stufen-${label}.json`), JSON.stringify(g.teams.map((t) => ({
+        teamId: t.teamId, stufe: g.seasonState.kiStufen?.jeTeam?.[t.teamId] ?? "mensch", liga: getLeagueOf(g, t.teamId), kasse: t.cash, kader: (jeTeam.get(t.teamId) ?? []).length,
+        mwTop6: beste(t.teamId, (id) => mw.get(id) ?? 0), ratingTop6: beste(t.teamId, (id) => spieler.get(id)?.rating ?? 0) / 6,
+        gehalt: gehalt.get(t.teamId) ?? 0, tabelle: (g.seasonState.standings as unknown as Record<string, unknown> | undefined)?.[t.teamId] ?? null,
+      }))));
+    }
     const top6 = (ids: string[]) => ids.map((i) => mw.get(i) ?? 0).sort((a, b) => b - a).slice(0, 6).reduce((a, b) => a + b, 0);
     const kasse = new Map(g.teams.map((t) => [t.teamId, t.cash ?? 0] as const));
     const unsere = g.teams.map((t) => {
@@ -310,6 +320,21 @@ async function main() {
     const vorschau = previewNewGameSetup(eingabe);
     const angelegt = applyNewGameSetup({ ...(eingabe as object), confirmToken: vorschau.confirmToken } as never, persistence);
     saveId = angelegt.save.saveId;
+    // KI_STUFEN (31.12.): je Liga nach Startkasse sortiert im Wechsel L, B, F, F, B, L, damit jede Stufe gleich reiche Klubs hat.
+    if (opt("ki-stufen") === "gemischt") {
+      const g = persistence.getSaveById(saveId)!.gameState;
+      const muster = ["leichenschmaus", "blutzoll", "fegefeuer", "fegefeuer", "blutzoll", "leichenschmaus"] as const;
+      const jeTeam: Record<string, (typeof muster)[number]> = {};
+      for (const liga of ["liga1", "liga2"]) {
+        g.teams
+          .filter((t) => !t.humanControlled && getLeagueOf(g, t.teamId) === liga)
+          .sort((a, b) => (b.cash ?? 0) - (a.cash ?? 0) || a.teamId.localeCompare(b.teamId))
+          .forEach((t, i) => (jeTeam[t.teamId] = muster[i % muster.length]!));
+      }
+      persistence.saveSingleplayerState(saveId, { ...g, seasonState: { ...g.seasonState, kiStufen: { stufe: "blutzoll", jeTeam } } }, {} as never);
+      fs.writeFileSync(path.join(ordner, "ki-stufen-start.json"), JSON.stringify(g.teams.map((t) => ({ teamId: t.teamId, stufe: jeTeam[t.teamId] ?? "mensch", liga: getLeagueOf(g, t.teamId), kasse: t.cash }))));
+      console.log(`KI-Stufen gemischt: ${Object.keys(jeTeam).length} KI-Klubs verteilt`);
+    }
     console.log(`Spiel angelegt: ${saveId} (Datenbank ${process.env.OLY_APP_SQLITE_PATH}, Format ${process.env.OLY_LIGA_FORMAT})`);
     const t0 = Date.now();
     kickoffLeagueSetupDraft({ persistence, saveId, seasonId: angelegt.preview.seasonSetup.seasonId, excludeTeamIds: [], logPrefix: "[saisonlauf]" });

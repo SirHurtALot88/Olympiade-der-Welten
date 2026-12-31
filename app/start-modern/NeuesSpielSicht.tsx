@@ -1,5 +1,6 @@
 "use client";
 
+import { KI_STUFEN, KI_STUFE_LABEL, KI_STUFE_TEXT } from "@/lib/resolve/ki-stufen";
 import { useState } from "react";
 
 import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
@@ -161,6 +162,19 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
                 onClick={() => z.setNebelAus(!z.nebelAus)}
                 data-testid="neues-spiel-nebel"
               />
+            </div>
+            <div className="sm-sch">
+              <div>
+                <strong>KI-Schwierigkeit</strong>
+                <small>{KI_STUFE_TEXT[z.kiStufe]} Werte und Geld sind auf allen Stufen gleich.</small>
+              </div>
+              <span className="sm-seg" role="group" aria-label="KI-Schwierigkeit">
+                {KI_STUFEN.map((stufe) => (
+                  <button key={stufe} type="button" className={z.kiStufe === stufe ? "sm-an" : ""} disabled={sperre} onClick={() => z.setKiStufe(stufe)} data-testid={`neues-spiel-ki-stufe-${stufe}`}>
+                    {KI_STUFE_LABEL[stufe]}
+                  </button>
+                ))}
+              </span>
             </div>
             <div className="sm-sch">
               <div>

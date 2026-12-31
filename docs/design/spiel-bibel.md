@@ -220,7 +220,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Kein Mikromanagement:** Training gibt eine Richtung vor, der Rest passiert automatisch. Taktisches Tüfteln ist erwünscht (Formkarten, schonen, Einsatz abwägen), aber nie kleinteilig.
 - **Während des Spiels 2–3 Eingriffe:** Zuruf, Taktikwechsel, Auswechseln, Auszeit. Sie ändern Verhalten, nie pauschal Werte. **Kein No-Brainer-Knopf**, mal klappt es, mal nicht. *Stand 30.12.: Konzept (Trainerbank, PR #2381) liegt vor, erste Zurufe im Zeitfahren sind im Bau (PR #3787); vor dem Spiel wirken Aufstellung, Kapitän, Formkarte, Anweisungen (TDM, Zeitfahr-Rundfahrt) und Delegation.*
 - **Einsetzen macht man selbst.** Ein Assistent (optimiert einsetzen bzw. alle einsetzen) ist optional.
-- **Schwierigkeitsgrade der KI:** Konzept steht und ist von Chris freigegeben (13.12., `docs/design/ki-schwierigkeitsgrade-konzept-13-12.md`), gebaut ist noch nichts. Vier Stufen (Leichenschmaus, Blutzoll = KI von heute, Fegefeuer, Höllenschlund). Leitplanke: Eine höhere Stufe trifft bessere Entscheidungen (Transfers, Training, Einsatz), bekommt aber nie bessere Zahlen oder mehr Information und schummelt nie.
+- **Schwierigkeitsgrade der KI:** Stand 31.12. (`docs/regeln/ki-stufen.md`): „Leichenschmaus“, „Blutzoll“ (= KI von heute) und „Fegefeuer“ sind gebaut, „Höllenschlund“ folgt später. Wahl beim neuen Spiel, Wechsel nur zum Saisonwechsel mit Zustimmung aller Manager. Leitplanke: Eine höhere Stufe trifft bessere Entscheidungen, bekommt aber nie bessere Zahlen oder mehr Information und schummelt nie.
 - **Die KI nutzt alle Features wie der Mensch** und sieht beim Scouting nur Bereiche. Upgrades machen auch sie besser. Sie geht beim Geld denselben Weg wie der Mensch: erst den Vorstand um Budget bitten, dann Kredit, dann verkaufen; sie kauft nur, was sie halten kann, füllt zuerst den Kader und baut Gebäude aus Überschuss. KI-Teams treffen Entscheidungen mit einem **Grund**, der im Transferverlauf steht.
   - GMs haben Investitionsvorlieben (Scouting, Training, Reha).
   - Ihre Entscheidungen erscheinen nachvollziehbar in den Liga-News (Transfers, Gerüchte, „warum geboostet“).
@@ -287,4 +287,4 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Zielliste bestätigen:** Die Zahlen in `docs/design/spiel-ziele-spielbar.md` sind teils Chris-Entscheide, teils Messwerte, teils Vorschläge des Koordinators (dort gekennzeichnet). Vorschläge gelten, bis Chris widerspricht.
 - **Offene Fragen** (Messrunde, Breaking, Wettessen, Eingreifen, Zufallsereignisse, mehr Risiko der KI in guten Jahren u. a.) stehen gesammelt in `plan/arbeitsliste-ab-26-12.md` im Projektordner.
 - Pflicht für 1.0 gegen Ausbau trennen: welche Punkte je Disziplin müssen sein, welche sind Kür (Maßstab oben).
-- KI-Schwierigkeitsgrade: Konzept freigegeben, Bau offen.
+- KI-Schwierigkeitsgrade: drei Stufen gebaut (31.12.), Höllenschlund offen.

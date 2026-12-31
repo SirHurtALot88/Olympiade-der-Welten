@@ -6765,6 +6765,12 @@ export type SeasonState = {
   kiGeldNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** KI_DRAFT_ALTER (28.12.): Alter im Startdraft, nur neue Spiele. Siehe `lib/resolve/ki-draft-alter.ts`. */
   kiDraftAlter?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** KI-Schwierigkeitsgrad (31.12., `lib/resolve/ki-stufen.ts`); ohne Feld „Blutzoll“, die KI von heute. */
+  kiStufen?: {
+    stufe: "leichenschmaus" | "blutzoll" | "fegefeuer";
+    jeTeam?: Record<string, "leichenschmaus" | "blutzoll" | "fegefeuer">;
+    naechste?: { stufe: "leichenschmaus" | "blutzoll" | "fegefeuer"; zustimmung: string[] } | null;
+  } | null;
   /** Paket K6 (27.12., `lib/resolve/ki-draft-plan.ts`): KI füllt im Startdraft gezielt hintere Disziplinen. */
   kiDraftPlan?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** Startdraft: KI plant das Gehalt nach den geschätzten Apron-Linien ihrer Liga (`lib/resolve/draft-apron.ts`). */

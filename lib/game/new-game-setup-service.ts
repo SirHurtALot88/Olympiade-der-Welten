@@ -75,6 +75,7 @@ import { stempleKiBeobachterNeuesSpiel } from "@/lib/resolve/ki-beobachter";
 import { stempleKiFensterPlanNeuesSpiel } from "@/lib/resolve/ki-fenster-plan";
 import { stempleInteresseStufenNeuesSpiel } from "@/lib/resolve/interesse-stufen";
 import { stempleKiDraftPlanNeuesSpiel } from "@/lib/resolve/ki-draft-plan";
+import { stempleKiStufenNeuesSpiel, type KiStufe } from "@/lib/resolve/ki-stufen";
 import { stempleDraftApronNeuesSpiel } from "@/lib/resolve/draft-apron";
 import { stempleDraftRestgeldNeuesSpiel } from "@/lib/resolve/draft-restgeld";
 import { stempleKiDraftAlterNeuesSpiel } from "@/lib/resolve/ki-draft-alter";
@@ -329,6 +330,8 @@ export type NewGameSetupInput = {
   delegationByTeam?: Record<string, DelegationTeamWahl>;
   /** Fog of War aus (`scenarioMeta.scoutingNebelAus`). Fehlt oder false: Nebel an (Standard); dann wird kein Feld geschrieben. */
   scoutingNebelAus?: boolean;
+  /** KI-Schwierigkeit (`seasonState.kiStufen`); fehlt oder „blutzoll“: die KI von heute, dann wird kein Feld geschrieben. */
+  kiStufe?: KiStufe;
   sandbox?: boolean;
   saveName?: string;
   confirmToken?: string | null;
@@ -1055,7 +1058,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   const gameStateWithSponsorOffers: GameState = ensureSeasonSponsorOffers(
     stempleSponsorRegelBeimAnlegen(
       // KADER-REGEL: Team-Opt und -Minimum der Identitaeten tragen die Verschiebung ab dem ersten Draft (sie wird bei jedem Laden aus dem Stempel neu gesetzt).
-      mitNeuStempeln(isBattleMode ? withNormalizedTeamIdentityOverrides(baseGameStateWithSponsorSystem) : baseGameStateWithSponsorSystem),
+      stempleKiStufenNeuesSpiel(mitNeuStempeln(isBattleMode ? withNormalizedTeamIdentityOverrides(baseGameStateWithSponsorSystem) : baseGameStateWithSponsorSystem), input.kiStufe),
     ),
   );
 
