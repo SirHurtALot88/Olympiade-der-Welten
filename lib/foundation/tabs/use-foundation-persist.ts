@@ -34,6 +34,28 @@ export function buildAutoPersistContentSignature(gameState: GameState) {
   });
 }
 
+/** Gemerkte Unterschrift: ihr Text entsteht erst, wenn wirklich verglichen wird. */
+export type AutoPersistSignatur = { text(): string };
+
+/**
+ * TEMPO (31.12.): Die Unterschrift ist der ganze Spielstand als Text (gemessen rund 0,3 s je Aufruf). Beim Laden und nach dem
+ * Speichern wird sie nur gemerkt und oft nie verglichen, weil `TeilSpeicherStand` vorher schon „nichts geändert" sagt. Gemerkt wird
+ * deshalb der Stand selbst. Voraussetzung wie dort: ein Stand im Browser wird nie nachträglich verändert, nur ersetzt.
+ */
+export function merkeAutoPersistSignatur(gameState: GameState): AutoPersistSignatur {
+  let quelle: GameState | null = gameState;
+  let text = "";
+  return {
+    text() {
+      if (quelle) {
+        text = buildAutoPersistContentSignature(quelle);
+        quelle = null;
+      }
+      return text;
+    },
+  };
+}
+
 export type FoundationPersistPutBody = {
   saveId: string;
   gameState: GameState;
