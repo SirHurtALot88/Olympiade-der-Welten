@@ -72,7 +72,7 @@ export function apronKostetBringtText(e: ApronKostetBringtEingabe): string {
   if (ueberZone2 > 0) teile.push(`${prozent(e.satzZone2)} auf ${c(ueberZone2)} über dem 2nd Apron`);
   const rechnung = teile.length > 0 ? ` (${teile.join(" und ")}${e.konjunkturhebel < 0.995 ? `, abgeschwächt auf ${prozent(e.konjunkturhebel)} durch die Konjunktur` : ""})` : "";
   const deckel = e.gedeckelt ? ` Der Deckel greift: höchstens ${prozent(e.capAnteil)} deines Sponsor-Wertungsanteils.` : "";
-  return `Du zahlst ${c(e.abgabe)} ${zeit}${rechnung}. Teams unter dem 1st Apron teilen sich den Topf.${deckel}`;
+  return `Du zahlst ${c(e.abgabe)}${rechnung}, ${e.gebucht ? "schon gebucht" : "so wird es erwartet"}. Teams unter dem 1st Apron teilen sich den Topf.${deckel}`;
 }
 
 export type ApronKurz = {

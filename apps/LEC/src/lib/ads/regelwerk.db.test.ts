@@ -75,7 +75,7 @@ describe("Regelwerk: Runde übernehmen und bewerten", () => {
     expect(res).toEqual({ ok: true, batch: "runde-2026-12-14", count: 2 });
     const h = await loadRateHistory(db.prisma);
     for (const x of [a, b]) {
-      expect(h.get(x.id)).toMatchObject([{ rate: 7, prevRate: 9, source: "regel", batch: "runde-2026-12-14", reason: "Runde 14.12.: organische Impressions 33 %, 3,3 Stück/30 T. → Ziel 4–6 %, −2 Punkte" }]);
+      expect(h.get(x.id)).toMatchObject([{ rate: 6, prevRate: 9, source: "regel", batch: "runde-2026-12-14", reason: "Runde 14.12.: organische Impressions 33 %, 3,3 Stück/30 T. → Ziel 4–6 %, −3 Punkte" }]);
     }
     for (const g of gruppe) expect(h.get(g.id)).toHaveLength(1);
     const nochmal = await uebernehmeRunde(db.prisma, MONTAG_1);
@@ -103,26 +103,26 @@ describe("Regelwerk: Runde übernehmen und bewerten", () => {
     expect(stand.laufende).toHaveLength(2);
     const la = stand.laufende.find((l) => l.articleId === a.id)!;
     const lb = stand.laufende.find((l) => l.articleId === b.id)!;
-    // A: 2 Punkte × 40 € Umsatz ÷ 2 Wochen = 0,40 €; gleiche Stückzahl wie erwartet → kein Verlust
-    expect(la.bewertung).toMatchObject({ ersparnis: 0.4, verlust: 0, netto: 0.4, entscheidung: "weiter" });
+    // A: 3 Punkte × 40 € Umsatz ÷ 2 Wochen = 0,60 €; gleiche Stückzahl wie erwartet → kein Verlust
+    expect(la.bewertung).toMatchObject({ ersparnis: 0.6, verlust: 0, netto: 0.6, entscheidung: "halten" });
     expect(lb.bewertung?.entscheidung).toBe("zurück");
     expect(lb.bewertung!.netto).toBeLessThan(0);
     expect(la.bewertungAbKw).toBe(53);
 
     const va = stand.vorschlaege.find((v) => v.articleId === a.id)!;
     const vb = stand.vorschlaege.find((v) => v.articleId === b.id)!;
-    expect(va).toMatchObject({ aktion: "senken", rate: 7, neuerSatz: 6 });
-    expect(vb).toMatchObject({ aktion: "zurück", rate: 7, neuerSatz: 9 });
+    expect(va).toMatchObject({ aktion: "halten", rate: 6, neuerSatz: 6 });
+    expect(vb).toMatchObject({ aktion: "zurück", rate: 6, neuerSatz: 9 });
     expect(vb.grund).toContain("zurück auf 9,0 %");
-    expect(stand.bilanz).toMatchObject({ bewertet: 2, gehalten: 1, zurueck: 1, nettoWoche: 0.4 });
+    expect(stand.bilanz).toMatchObject({ bewertet: 2, gehalten: 1, zurueck: 1, nettoWoche: 0.6 });
     expect(regelwerkZusammenfassung(stand).join(" ")).toContain("Bilanz seit Start");
 
     // Übernehmen: eigene Charge, B bekommt den alten Satz und 60 Tage Sperre
     const res = await uebernehmeRunde(db.prisma, MONTAG_2);
-    expect(res).toEqual({ ok: true, batch: "runde-2026-12-28", count: 2 });
+    expect(res).toEqual({ ok: true, batch: "runde-2026-12-28", count: 1 });
     const h = await loadRateHistory(db.prisma);
-    expect(h.get(b.id)!.at(-1)).toMatchObject({ rate: 9, prevRate: 7, batch: "runde-2026-12-28" });
-    expect(h.get(a.id)!.at(-1)).toMatchObject({ rate: 6, prevRate: 7 });
+    expect(h.get(b.id)!.at(-1)).toMatchObject({ rate: 9, prevRate: 6, batch: "runde-2026-12-28" });
+    expect(h.get(a.id)!.at(-1)).toMatchObject({ rate: 6, prevRate: 9 });
     const danach = await loadRegelwerk(db.prisma, MONTAG_2);
     expect(danach.laufende.find((l) => l.articleId === b.id)?.zurueckGebucht).toBe(true);
     expect(danach.bilanz.zurueck).toBe(1);

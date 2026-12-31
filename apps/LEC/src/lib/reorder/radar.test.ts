@@ -141,6 +141,13 @@ describe("Mindestgewinn je Woche (entgeht ≥ 0,50 €)", () => {
   });
 });
 
+describe("Abverkauf: kein Nachkauf nach einem halben Jahr ohne Verkauf", () => {
+  it("leere Karte mit letztem Verkauf vor 200 Tagen: keine Gelegenheit; vor 20 Tagen schon", () => {
+    expect(radar([art({ verkaeufe: v([200]) })]).gelegenheit).toEqual([]);
+    expect(radar([art({ verkaeufe: v([20]) })]).gelegenheit.map((z) => z.id)).toEqual(["a1"]);
+  });
+});
+
 describe("Bald leer", () => {
   // Tempo: 6 Stück / 365 Tage = ca. 0,5 je Monat; Bestand 1 reicht dann ca. 2 Monate: nicht knapp. Dichtere Verkäufe machen es knapp.
   const dicht = v([5], [15], [30], [45], [60], [75], [90], [105], [120], [150], [180], [210]);

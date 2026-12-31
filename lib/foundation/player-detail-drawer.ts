@@ -44,6 +44,7 @@ import {
   isCurrentSeasonLivePerformanceSummary,
 } from "@/lib/foundation/player-season-performance";
 import { getPlayerSeasonZeroMarketValueDelta, getPlayerSeasonZeroMarketValueReference, resolveArchivedSeasonPlayerMarketValue } from "@/lib/foundation/player-display-market-value";
+import { saisonMarktwertFuer } from "@/lib/foundation/saison-marktwert";
 import { getSeasonDerivations } from "@/lib/foundation/get-season-derivations";
 import {
   buildSeasonDisciplinePlayerCountDisplayMap,
@@ -1536,12 +1537,13 @@ function buildSeasonHistory(gameState: GameState, playerId: string, player: Play
         snapshotPerformances.map((entry) => ({ playerId: entry.playerId, value: resolvePerformanceAxisValue(entry, "soc") })),
       );
       const disciplineValues = buildPlayerHistoryDisciplineValues(row.disciplineBreakdown);
-      const seasonEndMarketValue = resolveArchivedSeasonPlayerMarketValue({
+      // Anzeige „Marktwert“: im Marktwert-Modell nur der mitgeschriebene echte Marktwert, nie der Leistungswert.
+      const seasonEndMarketValue = saisonMarktwertFuer(
         gameState,
-        seasonId: snapshot.seasonId,
+        snapshot,
         playerId,
-        snapshotMarketValue: row.marketValue ?? null,
-      });
+        resolveArchivedSeasonPlayerMarketValue({ gameState, seasonId: snapshot.seasonId, playerId, snapshotMarketValue: row.marketValue ?? null }),
+      );
       const marketValueBaseline = resolveSeasonHistoryMarketValueBaseline({
         seasonTransfer,
         snapshotPurchasePrice: row.purchasePrice ?? null,

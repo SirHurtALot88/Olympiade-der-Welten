@@ -35,6 +35,8 @@ export const RADAR_REGELN = {
   minEntgehtWoche: 0.5,
   /** Gelegenheit: nicht Renner, mit mindestens einem Verkauf im Jahr, leer oder knapp. */
   gelegenheitMinStueck: 1,
+  /** Kein Nachkauf, wenn der letzte Verkauf länger her ist (Chris 31.12.2026: Karten, die ein halbes Jahr nicht liefen, sind Abverkauf, die kauft er nicht nach; Renner, die nur ausverkauft waren, bleiben). */
+  keinNachkaufNachTagen: 180,
   /** Länge der Renner-Liste (Top nach Gewinn im letzten Jahr). */
   rennerListe: 25,
   /** Andere Version vorrätig: „entgeht je Woche“ zählt für die Sortierung nur mit diesem Faktor. */
@@ -292,6 +294,7 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
     const frueher = summe(a.verkaeufe, fruehVon, fensterVon);
     const letzte120 = summe(a.verkaeufe, fensterVon, nowMs);
     const istAusgelaufen = frueher >= R.ausgelaufenFruehMinStueck && letzte120 === 0 && a.bestandTage120 >= R.ausgelaufenMinBestandTage;
+    const keinNachkauf = letzterVerkauf > 0 && nowMs - letzterVerkauf > R.keinNachkaufNachTagen * TAG;
     const name = kartenName(a.nameRaw);
     const pack = cleanTitle(a.nameRaw).pack;
     const verlauf = verlaufMonate(a.verkaeufe, now);
@@ -345,7 +348,7 @@ export function baueRadar(artikel: RadarArtikel[], now: Date): Radar {
     }
 
     // Gelegenheit: nicht Renner, mindestens ein Verkauf im Jahr, leer oder knapp; nicht bestellt, nicht zurückgestellt.
-    if (stueck365 >= R.gelegenheitMinStueck && !bestellt && !gesnoozed && (leer || (reichweiteTage !== null && reichweiteTage < baldTage))) {
+    if (stueck365 >= R.gelegenheitMinStueck && !bestellt && !gesnoozed && !keinNachkauf && (leer || (reichweiteTage !== null && reichweiteTage < baldTage))) {
       gelegenheit.push({ id: a.id, name, setCode: a.setCode, pack, verlauf, stueck365: Math.round(stueck365), stock: a.stock, unitProfit: a.unitProfit, cardmarketUrl: a.cardmarketUrl, hoechst: a.hoechst ?? null });
     }
   }
@@ -418,6 +421,6 @@ export function radarRegelTexte(): { titel: string; text: string }[] {
     { titel: "Ausgelaufen", text: `früher mindestens ${R.ausgelaufenFruehMinStueck} Verkäufe, seit ${R.ausgelaufenTage} Tagen keiner, obwohl an mindestens ${R.ausgelaufenMinBestandTage} dieser Tage Bestand da war.` },
     { titel: "Andere Version vorrätig", text: "(gleicher Kartenname, anderes Set oder andere Seltenheit) senkt die Dringlichkeit: der Gewinn, der entgeht, zählt für die Reihenfolge nur zur Hälfte." },
     { titel: "Gelegenheit", text: `nicht Renner (oder unter dem Mindestgewinn), aber im Jahr verkauft und gerade leer oder knapp: eingeklappt, kein Nachkauf nötig.` },
-    { titel: "Nie vorgeschlagen", text: "Karten ohne Gewinn beim heutigen Preis, ausgeblendete und inaktive Karten, „gerade nachbestellte“ und zurückgestellte (nur in der Renner-Liste), abgehakte ohne neuen Verkauf." },
+    { titel: "Nie vorgeschlagen", text: "Karten ohne Gewinn beim heutigen Preis, ausgeblendete und inaktive Karten, „gerade nachbestellte“ und zurückgestellte (nur in der Renner-Liste), abgehakte ohne neuen Verkauf, und Gelegenheiten, deren letzter Verkauf länger als " + R.keinNachkaufNachTagen + " Tage her ist (Abverkauf, wird nicht nachgekauft)." },
   ];
 }

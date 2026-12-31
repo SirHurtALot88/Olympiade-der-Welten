@@ -92,7 +92,7 @@ describe("TV-Gelder mit Stempel laufend (Standard): Sockel + Leistung, laufende 
     const notiz = tvGeldNotiz(tv);
     expect(notiz).toContain("noch keine Wertung");
     expect(notiz).toContain("je Spieltag");
-    expect(tvGeldNotiz({ ...tv, rang: 3 })).toContain("Rang 3,0 in der Wertung aus laufender Saison und vier Vorjahren");
+    expect(tvGeldNotiz({ ...tv, rang: 3 })).toContain("Rang 3 in der Wertung aus laufender Saison und vier Vorjahren");
   });
 });
 

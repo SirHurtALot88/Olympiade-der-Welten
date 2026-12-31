@@ -138,6 +138,8 @@ const FORDERUNG_STATUS: Record<string, string> = {
 };
 
 const c = (wert: number | null | undefined, stellen = 1) => geld(wert, stellen);
+/** Abzug mit Vorzeichen, bei einem Betrag, der auf null rundet, ohne (nie „−0,0 C“). */
+const abzug = (wert: number | null | undefined) => (wert != null && Math.round(wert * 10) !== 0 ? `−${c(wert)}` : c(wert));
 /** Immer eine Nachkommastelle („22,0“, nie „22“), damit Reihen gleich aussehen. */
 const zahl1 = (wert: number) => formatNlNumber(wert, 1, 1);
 const vz = (wert: number) => `${wert > 0 ? "+" : wert < 0 ? "−" : "±"}${zahl(Math.abs(wert), 1)}`;
@@ -962,8 +964,8 @@ function MitVertrag({
                     spalten="minmax(0,1fr) auto"
                     kopf={[`Wenn ${pr.er} heute ginge`, ""]}
                     zeilen={[
-                      { z: ["Kaufpreis", <span key="a" className="is-minus">−{c(data.purchasePrice)}</span>], tip: { titel: "Kaufpreis", zeilen: [["Gekauft für", c(data.purchasePrice)]] } },
-                      { z: ["Gehalt diese Saison", <span key="a" className="is-minus">−{c(gezahltHeuer)}</span>], tip: { titel: "Gehalt", hinweis: ["Nur diese Saison. Frühere Saisons sind nicht mitgeschrieben.", abrechnung?.satz].filter(Boolean).join(" ") } },
+                      { z: ["Kaufpreis", <span key="a" className="is-minus">{abzug(data.purchasePrice)}</span>], tip: { titel: "Kaufpreis", zeilen: [["Gekauft für", c(data.purchasePrice)]] } },
+                      { z: ["Gehalt diese Saison", <span key="a" className="is-minus">{abzug(gezahltHeuer)}</span>], tip: { titel: "Gehalt", hinweis: ["Nur diese Saison. Frühere Saisons sind nicht mitgeschrieben.", abrechnung?.satz].filter(Boolean).join(" ") } },
                       { z: ["Verkauf zum Verkaufswert heute", <span key="a" className="is-plus">+{c(vkZahl)}</span>], tip: { titel: "Verkaufswert heute", zeilen: [["Wert", c(vkZahl)]] } },
                       { z: ["Bilanz", vzC(bilanz)], summe: true, tip: { titel: "Bilanz", hinweis: "Verkaufswert heute minus Kaufpreis minus Gehalt dieser Saison." } },
                     ]}

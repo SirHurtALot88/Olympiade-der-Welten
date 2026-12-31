@@ -1,6 +1,9 @@
 import type { GameState, PlayerGeneratorAttributeName, SeasonSnapshotRecord } from "@/lib/data/olyDataTypes";
 import { formatTrainingAttributeLabel } from "@/lib/foundation/player-attribute-history";
 import { getPlayerDisplayMarketValue } from "@/lib/foundation/player-display-market-value";
+import { gespeicherterSaisonMarktwert } from "@/lib/foundation/saison-marktwert";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { leseSaisonSchnappschuesse } from "@/lib/persistence/foundation-season-history-projection";
 import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { getLeagueLevel } from "@/lib/season/league-history";
@@ -13,7 +16,8 @@ import { getLeagueLevel } from "@/lib/season/league-history";
  *  - Attribute: `attributStaende` der Saison-Schnappschüsse (Ende Vorsaison gegen Ende der Saison davor, sonst deren `start`).
  *    Der Trainingsverlauf selbst wird beim Saisonwechsel geleert.
  *  - Marktwert: Stand vor der Vorsaison (Schnappschuss davor, in Saison 1 die Saison-0-Basislinie) gegen den heutigen
- *    Anzeige-Marktwert (`getPlayerDisplayMarketValue`).
+ *    Anzeige-Marktwert. Im Marktwert-Modell zählt nur der mitgeschriebene echte Marktwert (`karriereArchiv.marktwerte`), nie der
+ *    Leistungswert; fehlt er, gibt es keine Differenz.
  *  - Klasse: `classHistory` der Vorsaison.
  * Nur der heutige Kader. Was nicht belegt ist, ist `null` und wird nicht gezeigt.
  */
@@ -63,6 +67,8 @@ export type SaisonSpotlightModel = {
   comparedCount: number;
   classChangeCount: number;
   marketValueGain: number | null;
+  /** Marktwert-Modell: ein fehlender früherer Wert heißt „nicht gespeichert“ (Strich mit Hover). */
+  marktwertModell: boolean;
   /** Spieler, die schon letzte Saison im Team waren, größter Attributzuwachs zuerst. */
   rows: RueckblickSpieler[];
   newcomers: RueckblickNeuzugang[];
@@ -91,7 +97,13 @@ export function buildSaisonSpotlight(input: { gameState: GameState; teamId: stri
   const leistung = new Map((vor.playerPerformances ?? []).map((z) => [z.playerId, z]));
   const bank = new Map((vor.karriereArchiv?.bank ?? []).map((z) => [z[0], z]));
   const mwDavor = new Map<string, number>();
-  if (davor) {
+  const modell = marktwertModellAktivFuer(gameState);
+  if (modell) {
+    for (const id of kader) {
+      const wert = gespeicherterSaisonMarktwert(davor, id);
+      if (wert != null) mwDavor.set(id, wert);
+    }
+  } else if (davor) {
     for (const z of davor.karriereArchiv?.bank ?? []) if (endlich(z[3]) != null) mwDavor.set(z[0], z[3]!);
     for (const z of davor.playerPerformances ?? []) if (endlich(z.marketValue) != null) mwDavor.set(z.playerId, z.marketValue!);
   } else if (laufend === 2) {
@@ -129,7 +141,8 @@ export function buildSaisonSpotlight(input: { gameState: GameState; teamId: stri
   for (const playerId of kader) {
     const spieler = spielerNachId.get(playerId);
     if (!spieler) continue;
-    const mwJetzt = endlich(getPlayerDisplayMarketValue(spieler));
+    // Die Route rechnet auf dem Server ohne Anzeige-Feld: dort käme sonst der Leistungswert.
+    const mwJetzt = endlich(modell && !spieler.marktwertAnzeige ? marktwertFuer(gameState, spieler) : getPlayerDisplayMarketValue(spieler));
     if (!warImTeam(playerId)) {
       newcomers.push({ playerId, playerName: spieler.name, className: spieler.className ?? null, marketValue: mwJetzt });
       continue;
@@ -178,6 +191,7 @@ export function buildSaisonSpotlight(input: { gameState: GameState; teamId: stri
     comparedCount: verglichen.length,
     classChangeCount: rows.filter((r) => r.classChange).length,
     marketValueGain: mitMw.length ? runde(mitMw.reduce((s, r) => s + r.marketValueDelta!, 0)) : null,
+    marktwertModell: modell,
     rows,
     newcomers,
   };

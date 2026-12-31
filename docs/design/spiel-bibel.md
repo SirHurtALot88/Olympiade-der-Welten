@@ -208,7 +208,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
   - Aufgeflogene Fälle sind offizielle News mit Strafen.
 - **Bestechung** von Schiedsrichtern ist denkbar, nicht jeder ist bestechlich, immer mit Risiko.
 - **Heute** (neue Spiele, `dirty-sport.md`, `schiri-strafen.md`): Schiedsrichter, Karten und Sperren in TDM und Zeitfahren (Rot = 1 Spieltag, 5 Gelbe = 1 Spieltag); in einem Viertel der ersten Vergehen nur eine Ermahnung. **Dreck** (Stoßen, Duell, Beschützen) gibt es außerdem in I Spy (nur Text), Showcase, Hockey, Wettessen, Football, Eiskunstlauf, Basketball, Takeshi, Schach und Climbing, mit Frust im eigenen Team; harte Aktionen bringen 0,3/0,2/0,1 PP (höchstens 0,8). **Geldstrafen nach Gehalt** (Chris, 29.12.): Gelb ¼, Zeitstrafe ½, Rot 2 Spieltagslöhne, je früherer Karte +50 %; das Geld geht an die Ligaklubs.
-- **Offen:** Doping ist nicht gebaut. Bestechung (30.12.): Skrupellose Spieler bestechen von sich aus, vor oder mitten im Spiel, und wollen ihr Geld zurück (`docs/regeln/bestechung.md`; bisher nur die Rechnung).
+- **Offen:** Doping ist nicht gebaut. Bestechung (30.12.): Skrupellose Spieler bestechen von sich aus, vor oder mitten im Spiel, und wollen ihr Geld zurück Nach dem Spieltag gestehen sie im Kabinenbrief: zahlen und loben, zahlen und verbieten, nicht zahlen oder bestrafen. Die Antwort erzieht (Moral, Neigung, Prägung), zweimal leer ausgegangen heißt Wechselwunsch (`docs/regeln/bestechung.md`).
 - **Verletzungen:** Vision und Regel heute stehen im Abschnitt „Spielerleben“ (Verletzungen mit Folgeschäden).
   - Angreifer und Verteidiger, auch der Angreifer kann sich verletzen. Auch ohne Gegnereinwirkung möglich.
   - **+0,5 PP** für das Verletzen eines Gegners (Vision, noch nicht gebaut).

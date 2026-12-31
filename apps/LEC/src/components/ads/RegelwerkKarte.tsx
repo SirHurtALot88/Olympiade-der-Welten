@@ -168,7 +168,7 @@ export function RegelwerkKarte({ stand }: { stand: RegelwerkStand }) {
           {stand.grundgroesse === "impressionen"
             ? "Regeln: Zielspanne nach organischem Anteil der Impressions und Verkaufstempo (Renner mit hohem Tempo oder vielen organischen Impressions 4–6 %, „läuft“ 6–8 %, normal 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %. Achtung: Organische Impressions liegen nur für wenige Angebote vor (Stand 18.12.: 34 von 1.178) und sind die Differenz zweier eBay-Berichte, also unsicher; derzeit entscheidet praktisch das Verkaufstempo."
             : "Regeln: Zielspanne nach organischem Verkaufsanteil (≥ 50 % → 4–6 %, 25–50 % → 6–8 %, darunter 8–10 %, kaum Verkauf und wenig Impressions 10–13 %, über 180 Tage ohne Verkauf bis 15 %), nie über 35 % des DB II vor Anzeigen, 2 bis 15 %."}
-          Nur montags in Runden, höchstens ein Schritt je 14 Tage, 1 bis 2 Punkte. Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor, bereinigt um die unveränderten Artikel derselben Stufe.
+          Nur montags in Runden, höchstens ein Schritt je 14 Tage, 3 bis 5 Punkte. Bewertung nach 2 vollen Wochen gegen die 2 Wochen davor, bereinigt um die unveränderten Artikel derselben Stufe.
         </Erklaerung>
       </section>
 

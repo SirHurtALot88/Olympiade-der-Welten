@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
 import { mitVorrechnungsKette } from "@/lib/draft/draft-vorrechnen-speicher";
 import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
+import { browserStandHinterDraft } from "@/lib/draft/liga-draft-veralteter-stand";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
@@ -467,6 +468,13 @@ export async function PUT(request: Request) {
         currentUpdatedAt: existing.updatedAt,
         message: "Save was updated elsewhere before this write could be applied.",
       },
+      { status: 409 },
+    );
+  }
+
+  if (!hinterKiRunde && browserStandHinterDraft(body.gameState, existing.gameState)) {
+    return NextResponse.json(
+      { error: "save_version_conflict", currentSaveVersion, message: "Der Draft ist schon weiter; die Seite lädt neu." },
       { status: 409 },
     );
   }

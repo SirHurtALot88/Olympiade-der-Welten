@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BESTECHUNG_WIRKUNG, bestechungsFaelleFuer, bestechungUmschlag, bucheBestechungNachSpieltag } from "@/lib/resolve/bestechung-spieltag";
+import { describe, expect, it } from "vitest";
+import { bestechungsFaelleFuer, bestechungUmschlag, bucheBestechungNachSpieltag } from "@/lib/resolve/bestechung-spieltag";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
@@ -15,7 +15,8 @@ function spielstand(regel = true): GameState {
     rosters: [{ id: "r-a1", teamId: "A", playerId: "a1", salary: 5 }, { id: "r-b1", teamId: "B", playerId: "b1", salary: 5 }],
     seasonState: {
       seasonId: "season-1",
-      ...(regel ? { bestechung: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] } } : {}),
+      ...(regel ? { bestechungBrief: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] } } : {}),
+      ereignisse: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }] },
       dirtySport: { seasonId: "season-1", ursprung: "neu", wechsel: [{ ab: null, format: "neu" }] },
       lineupDrafts: SPIELTAGE.flatMap((md) => ["A", "B"].map((teamId) => ({
         saveId: "s", seasonId: "season-1", matchdayId: md, teamId,
@@ -38,19 +39,6 @@ const vorschau = (beutel: string[] = []) => ({ disciplinePreviews: [{ discipline
 const kasse = (gs: GameState) => gs.teams.reduce((s, t) => s + (t.cash ?? 0), 0);
 
 describe("bestechung am Spieltag", () => {
-  const vorgabe = BESTECHUNG_WIRKUNG.an;
-  beforeAll(() => { BESTECHUNG_WIRKUNG.an = true; });
-  afterAll(() => { BESTECHUNG_WIRKUNG.an = vorgabe; });
-
-  it("bis zum Kabinenbrief ist die Wirkung aus, auch mit Regel", () => {
-    expect(vorgabe).toBe(false);
-    BESTECHUNG_WIRKUNG.an = false;
-    const gs = spielstand();
-    expect(SPIELTAGE.flatMap((md) => bestechungsFaelleFuer(gs, md))).toEqual([]);
-    expect(bucheBestechungNachSpieltag(gs, gs, vorschau(["a1"]), "md-0")).toBe(gs);
-    BESTECHUNG_WIRKUNG.an = true;
-  });
-
   it("ohne Regel kein Fall, kein Umschlag, gleiche Referenz", () => {
     const gs = spielstand(false);
     expect(SPIELTAGE.flatMap((md) => bestechungsFaelleFuer(gs, md))).toEqual([]);

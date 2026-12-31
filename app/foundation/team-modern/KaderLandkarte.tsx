@@ -88,9 +88,11 @@ export default function KaderLandkarte({
       r: eigenesTeam ? kreisRadius(s.gehalt, gehaltMax, rMin, rMax) : schrift * 1.25,
     }));
     const kreise = entzerreKreise(wahr, schrift * 1.4, { breite, hoehe });
-    const namen = platziereNamen(kreise, (id) => (eintragVon.get(id)?.name.length ?? 6) * schrift * 0.62 + 6, schrift * 1.25, { breite, hoehe });
+    // Die Schnitt-Beschriftung sitzt links über der gestrichelten Linie (Maße wie `.kl-schnitt span`).
+    const sperren = schnittOvr != null ? [{ x0: 0, y0: yVon(schnittOvr) - schrift * 1.35, x1: schrift * (verdeckt ? 6 : 8.5), y1: yVon(schnittOvr) }] : [];
+    const namen = platziereNamen(kreise, (id) => (eintragVon.get(id)?.name.length ?? 6) * schrift * 0.62 + 6, schrift * 1.25, { breite, hoehe }, 4, sperren);
     return { xVon, yVon, kreise, namen };
-  }, [mass, achsen, gesetzt, gehaltMax, eigenesTeam, eintragVon]);
+  }, [mass, achsen, gesetzt, gehaltMax, eigenesTeam, eintragVon, schnittOvr, verdeckt]);
 
   if (spieler.length === 0) {
     return (

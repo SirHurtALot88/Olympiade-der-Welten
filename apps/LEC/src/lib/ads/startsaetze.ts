@@ -15,7 +15,7 @@ import { adCap, RATE_START } from "./step";
  *    gleich 100 % ist), bei Gleichstand nach Stückzahl. Viertel: oberstes 5 %, zweites 7 %, drittes 8 %, unterstes (fast nur über Anzeigen) 10 %.
  *  - Ladenhüter (über 180 Tage ohne Verkauf): alle höher, nach Sichtbarkeit; das am wenigsten gesehene Drittel 15 %, dann 14 %, dann 13 %.
  *    Ohne Deckel beim Deckungsbeitrag (Chris 12.12.2026, freigegeben: „dann soll er einfach nur raus“, Preis senken kostet mehr),
- *    aber teure Karten vorsichtiger: ab 30 € höchstens 13 %, ab 60 € höchstens 11 % (`ladenhueterDeckel`).
+ *    über 365 Tage ohne Verkauf bis 20 % (`ladenhueterDeckel`, Chris 31.12.2026).
  *  - Übrige (kein Verkauf in 90 Tagen, aber kein Ladenhüter): nach Sichtbarkeit; obere Hälfte 9 %, untere Hälfte 10 %.
  *  - Ohne Traffic-Zahlen von eBay (und kein Ladenhüter): 9 %.
  *  - Außer bei Ladenhütern gilt die Obergrenze des Regelwerks: die Anzeige frisst höchstens 35 % des DB II vor Anzeigen.
@@ -100,9 +100,9 @@ export function planeStartsaetze(artikel: RegelArtikel[], history: Map<string, R
   const ls = [...ladenhueter].sort((x, y) => (x.k.impressionenJeTag ?? 0) - (y.k.impressionenJeTag ?? 0) || x.a.articleId.localeCompare(y.a.articleId));
   ls.forEach((x, i) => {
     const wunsch: number = START_LADENHUETER[teil(i, ls.length, START_LADENHUETER.length)];
-    const deckel = ladenhueterDeckel(x.k.preis);
+    const deckel = ladenhueterDeckel(x.k.preis, x.k.tageOhneVerkauf);
     const satz = Math.min(wunsch, deckel);
-    push(x, "ladenhueter", satz, `${x.k.tageOhneVerkauf} Tage ohne Verkauf, Sichtbarkeit Rang ${i + 1} von ${ls.length} (wenig gesehen zuerst)${satz < wunsch ? `, teure Karte: höchstens ${deckel} %` : ""}`);
+    push(x, "ladenhueter", satz, `${x.k.tageOhneVerkauf} Tage ohne Verkauf, Sichtbarkeit Rang ${i + 1} von ${ls.length} (wenig gesehen zuerst)`);
   });
 
   // Übrige: meist gesehen zuerst.

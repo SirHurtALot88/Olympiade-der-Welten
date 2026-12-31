@@ -51,6 +51,9 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
   const luft = luecke == null ? null : lueckeBis != null && Math.round(lueckeBis) > Math.round(luecke) ? `${de(luecke, 0)}–${de(lueckeBis, 0)}` : de(luecke, 0);
   const alterWort = modell.alterWorte.verlauf?.wort ?? (modell.alter == null ? null : modell.alter <= 23 ? "jung" : modell.alter >= 30 ? "erfahren" : "Hochphase");
   const prognose = ew.eigen && ew.staerkeEnde != null ? { ende: ew.relativ(ew.staerkeEnde), start: ew.staerkeStart != null ? ew.relativ(ew.staerkeStart) : null } : null;
+  // Veränderung aus den gerundeten Werten, damit sie zu „72,0 auf 71,9“ in „Die Rechnung“ passt.
+  const zehntel = (w: number) => Math.round(w * 10) / 10;
+  const prognoseDelta = prognose != null && prognose.start != null ? zehntel(prognose.ende) - zehntel(prognose.start) : null;
   const trainingZeilen: TippZeile[] = training.row ? [["XP diese Saison", de(training.row.totalXp, 0)]] : [];
 
   return (
@@ -135,7 +138,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
         <Kachel
           label="Prognose Saisonende"
           wert={prognose != null ? de(prognose.ende, 0) : "–"}
-          klein={prognose != null && prognose.start != null ? <span className={ton(prognose.ende - prognose.start)}>{pfeil(prognose.ende - prognose.start)} seit Saisonstart</span> : null}
+          klein={prognoseDelta != null ? <span className={ton(prognoseDelta)}>{pfeil(prognoseDelta)} seit Saisonstart</span> : null}
           titel="Prognose Saisonende"
           zeilen={
             prognose != null

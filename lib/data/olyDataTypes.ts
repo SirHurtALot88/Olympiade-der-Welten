@@ -5310,6 +5310,8 @@ export type SeasonSnapshotPlayerPerformanceRecord = {
   mvs?: number | null;
   mvsRank?: number | null;
   marketValue?: number | null;
+  /** Nur in der Browser-Kurzfassung: der Marktwert aus `karriereArchiv.marktwerte` (`marketValue` ist der Leistungswert). */
+  marktwertGezeigt?: number;
   purchasePrice?: number | null;
   projectedSellValue?: number | null;
   projectedSellFactor?: number | null;
@@ -5459,6 +5461,8 @@ export type KarriereArchiv = {
   podeste: Array<[string, number, string, number]>;
   /** Spieler des Spiels (meiste PP eines Duells): [Spieler, Spieltag, Disziplin]. */
   spielBeste: Array<[string, number, string]>;
+  /** Echter Marktwert am Saisonende je Spieler unserer Teams (31.12., nur im Marktwert-Modell; `bank` und die Zeilen halten den Leistungswert). */
+  marktwerte?: Record<string, number>;
 };
 
 /** Team → Disziplin → [Siege 3P, Siege 2P, Unentschieden, Niederlagen, Punkte, Wertung, Verhältnis]. Siehe `lib/season/statistik-nachlass.ts`. */
@@ -6083,7 +6087,7 @@ export type FormwocheEintrag = { seasonId: string; matchdayId: string; teamId: s
 
 /** M9b: `tief` = Spieltage in Folge unter der Schwelle; `seit` ("seasonId:matchdayId") = der Wechselwunsch ist offen. */
 /** `beschwerde` (Teil "gespraech-zwei"): aus einem geplatzten Gespraech ("offen") oder still umgesehen ("heimlich"); gehoert `lib/morale/beschwerde.ts`. */
-export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null; beschwerde?: "offen" | "heimlich" };
+export type WechselwunschEintrag = { playerId: string; teamId: string; tief: number; seit: string | null; beschwerde?: "offen" | "heimlich" | "bestechung" };
 
 export type KarriereVorzeichen = {
   seasonId: string;
@@ -6394,8 +6398,8 @@ export type SeasonState = {
   tdmAnteile?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** BESTECHUNG (lib/resolve/bestechung-spieltag.ts): die gebuchten Faelle der laufenden und der vorigen Saison. */
   bestechungsBuch?: { faelle: BestechungsEintrag[] } | null;
-  /** BESTECHUNG (30.12., lib/resolve/bestechung.ts): Wechselliste der laufenden Saison. */
-  bestechung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** BESTECHUNG (lib/resolve/bestechung.ts, seit Schritt 3 mit Wirkung und Kabinenbrief): Wechselliste der laufenden Saison. */
+  bestechungBrief?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZURUF_WIRKUNG (30.12., lib/resolve/zuruf-wirkung.ts): Wechselliste der laufenden Saison. */
   zurufWirkung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**
@@ -7959,6 +7963,11 @@ export type BestechungsEintrag = {
   spaeterAufgeflogen: boolean;
   /** Fliegt erst nach dem naechsten gewerteten Spieltag auf. */
   offen?: boolean;
+  /** Antwort auf den Kabinenbrief: 1 zahlen und loben, 2 zahlen und verbieten, 3 nicht zahlen, 4 nicht zahlen und bestrafen. */
+  antwort?: 1 | 2 | 3 | 4;
+  /** Spieltag (1-basiert), an dem geantwortet wurde. */
+  antwortAb?: number;
+  haltung?: "einsichtig" | "normal" | "stur";
 };
 
 export type LineupDraft = {

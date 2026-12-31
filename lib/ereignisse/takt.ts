@@ -22,6 +22,7 @@ import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
 import { endspurtKandidaten, endspurtKiOption } from "@/lib/ereignisse/katalog-endspurt";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
+import { BESTECHUNG_NR, bestechungKiOption, bestechungsAnlaesse, bestechungsBrief } from "@/lib/ereignisse/katalog-bestechung";
 import { kartenGespraechKi, kartenGespraecheFuer } from "@/lib/ereignisse/karten-gespraech";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
@@ -87,6 +88,7 @@ export function kiWert(folgen: EreignisFolge[]): number {
 
 function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Team, saveId: string): string {
   const delegierterMensch = antwortRechtVon(gameState, team) !== "ki";
+  if (eintrag.katalogNr === BESTECHUNG_NR) return bestechungKiOption(gameState, eintrag, team, delegierterMensch);
   if (eintrag.platz === "karte") return kartenGespraechKi(gameState, eintrag, team);
   const schicksal = eintrag.platz === "schicksal" ? schicksalFuerSpieltag(gameState, eintrag.spieltag) : null;
   if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
@@ -166,7 +168,7 @@ export function stelleBriefZu(gameState: GameState, ctx: EreignisKontext, nr: Er
 function legeBriefEin(
   gameState: GameState,
   ctx: EreignisKontext,
-  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[]; pflicht?: boolean },
+  vorlage: { nr: string; ebene: EreignisEbene; absender: EreignisEintrag["absender"]; art: EreignisEintrag["art"]; teile?: string[]; pflicht?: boolean; nachtrag?: boolean },
   brief: EreignisBrief,
   platz: EreignisEintrag["platz"],
   team: Team,
@@ -183,7 +185,7 @@ function legeBriefEin(
     pflicht: vorlage.pflicht ?? vorlage.art === "schlagzeile",
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
     // Karten-Gespraeche sind ein Zusatz-Brief: sie belegen keinen Platz im Brief-Takt.
-    ...(platz === "karte" ? { nachtrag: true } : {}),
+    ...(platz === "karte" || vorlage.nachtrag ? { nachtrag: true } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
     ...(brief.partnerId ? { partnerId: brief.partnerId } : {}),
@@ -224,6 +226,28 @@ function stelleKartenGespraecheZu(gameState: GameState, ctx: EreignisKontext, te
   for (const brief of kartenGespraecheFuer(gameState, ctx)) {
     if (ereignisEintraege(stand).some((e) => e.id === `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:S01:${brief.spielerId}`)) continue;
     stand = legeBriefEin(stand, { ...ctx, gameState: stand }, { nr: "S01", ebene: "spieler", absender: "vorstand", art: "brief" }, brief, "karte", team);
+  }
+  return stand;
+}
+
+/** KABINENBRIEF NACH EINER BESTECHUNG (B01): zusaetzlicher Brief zu den Faellen des gewerteten Spieltags, belegt keinen Platz im Takt. */
+function stelleBestechungsBriefZu(gameState: GameState, ctx: EreignisKontext, team: Team, matchdayId: string | undefined): GameState {
+  let stand = gameState;
+  for (const fall of bestechungsAnlaesse(gameState, ctx.seasonId, matchdayId, ctx.teamId)) {
+    if (ereignisEintraege(stand).some((e) => e.id === `${ctx.seasonId}:${ctx.spieltag}:${ctx.teamId}:${BESTECHUNG_NR}`)) continue;
+    const brief = bestechungsBrief(stand, { ...ctx, gameState: stand }, fall);
+    if (brief) stand = legeBriefEin(stand, { ...ctx, gameState: stand }, { nr: BESTECHUNG_NR, ebene: "spieler", absender: "kabine", art: "brief", nachtrag: true }, brief, "kabine", team);
+  }
+  return stand;
+}
+
+/** Am letzten Spieltag gibt es keinen naechsten: der Brief kommt trotzdem. */
+function stelleBestechungsBriefeAmEnde(gameState: GameState, saveId: string, gewertet: number): GameState {
+  const seasonId = aktuelleSaisonId(gameState);
+  const laenge = gameState.season.matchdayIds?.length || 20;
+  let stand = gameState;
+  for (const team of gameState.teams) {
+    stand = stelleBestechungsBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId, seasonId, spieltag: gewertet, halbserie: halbserieVon(gewertet, laenge) }, team, gameState.season.matchdayIds?.[gewertet - 1]);
   }
   return stand;
 }
@@ -408,6 +432,7 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
     if (!stand.rosters.some((r) => r.teamId === team.teamId)) continue;
     const aktuell = stand.teams.find((t) => t.teamId === team.teamId)!;
     stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
+    stand = stelleBestechungsBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell, stand.season.matchdayIds?.[input.spieltag - 2]);
     stand = stelleKartenGespraecheZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
     // WORT_ZAEHLT: ein schwaecher gewordener Spieler fragt nach; kein Briefplatz, nur mit echtem Anlass.
     stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S90", "nachtrag", aktuell) ?? stand;
@@ -442,6 +467,7 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   if (input.naechster != null) stand = pruefeVersprechen(stand, { saveId: input.saveId, spieltag: input.naechster });
   stand = rechneLigaWeltAb(stand, input);
   if (input.naechster != null) stand = ziehEreignisse(stand, { saveId: input.saveId, spieltag: input.naechster });
+  else stand = stelleBestechungsBriefeAmEnde(stand, input.saveId, input.gewertet);
   if (input.naechster != null) stand = meldeHeimkehrWuensche(stand, input.naechster, (team) => antwortRechtVon(stand, team) !== "ki");
   return stand;
 }

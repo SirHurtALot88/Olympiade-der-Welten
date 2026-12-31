@@ -103,7 +103,9 @@ export type VertragsEingabe = {
 /** Was ein Vertrag in Saison `n` (1 = laufende) bindet: der Zahlplan, sonst das Jahresgehalt, solange die Laufzeit reicht. */
 export function gebundenInSaison(e: VertragsEingabe, n: number): number {
   if (e.restSaisons < n) return 0;
-  const aus = e.plan?.find((p) => p.seasonOffset === n - 1)?.salary;
+  // Position im Plan, nicht `seasonOffset`: gelaufene Jahre fallen vorne weg, der Offset zählt aber ab der Unterschrift weiter
+  // (Zeile 0 = laufende Saison, wie in `buildTeamContractSeasonTable`).
+  const aus = e.plan?.[n - 1]?.salary;
   if (typeof aus === "number" && Number.isFinite(aus)) return aus;
   return e.gehalt != null && Number.isFinite(e.gehalt) ? e.gehalt : 0;
 }
@@ -289,8 +291,10 @@ export type LigaZeile = {
   kasseSpanne: GeldSpanne | null;
   /** Rang der Kasse in der Liga (Rang 1 = meiste Kasse), nur sortierend benutzt, bei fremden Teams nicht gezeigt. */
   kasseSort: number;
-  /** Kaderwert: Summe der Marktwerte (Marktwert ist immer exakt sichtbar). */
+  /** Kaderwert: Summe der Marktwerte; bei einer Spanne deren Mitte (nur Sortierschlüssel, nie der wahre Wert). */
   kaderMw: number | null;
+  /** Spannen-Spiel, fremdes Team: Kaderwert nur als Spanne (dieselbe wie im Teamprofil); sonst `null`. */
+  kaderMwText?: string | null;
   /** Gehaltssumme als Text: exakt beim eigenen Team, sonst in 10er-Schritten. */
   gehalt10: string | null;
   /** Sortierschluessel der Gehaltssumme: exakt oder Mitte der Nebel-Stufe, nie der wahre Wert fremder Teams. */

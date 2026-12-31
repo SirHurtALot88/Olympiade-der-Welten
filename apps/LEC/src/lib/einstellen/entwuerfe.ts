@@ -11,7 +11,7 @@ import { holeVorlage, ladeFotoHoch, pruefeAntwort, merkmaleFuerAngebot, merkmale
 import { buildGetStoreRequest, kategoriePfadFuerTitel, parseStoreKategorienBaum } from "../ebay/shopKategorien";
 import { fetchActiveListings, TRADING_URL, tradingHeaders } from "../ebay/trading";
 import { setzeSaetze } from "../ebay/anzeigenSetzen";
-import { NEU_ANZEIGENSATZ } from "../ads/neueKarten";
+import { NEU_ANZEIGENSATZ, startsatzFuerPreis } from "../ads/neueKarten";
 import { doppeltMeldung, findeAktiveDoppelte } from "./doppelt";
 import { checkAck } from "../ebay/vatTest";
 import { BillbeeClient } from "../billbee/client";
@@ -702,14 +702,15 @@ export interface SendeErgebnis {
  */
 /** Anzeigensatz neu eingestellter Karten (Chris 28.12.: erstmal 7 %). Best effort: schlägt es fehl, ist das Angebot trotzdem online. */
 export { NEU_ANZEIGENSATZ };
-export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, fetchFn: FetchFn = fetch): Promise<string> {
+export async function setzeNeuSatz(prisma: PrismaClient, itemId: string, titel: string, preis: number | null, fetchFn: FetchFn = fetch): Promise<string> {
+  const satzNeu = startsatzFuerPreis(preis);
   try {
-    const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: NEU_ANZEIGENSATZ, name: titel }], { wer: "Karten einstellen", fetchFn });
+    const erg = await setzeSaetze(prisma, [{ listingId: itemId, satz: satzNeu, name: titel }], { wer: "Karten einstellen", fetchFn });
     const x = erg.eintraege[0];
-    if (!x || x.status === "fehler" || x.status === "blockiert") return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${x?.hinweis ?? "keine Antwort"}).`;
-    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % gesetzt.`;
+    if (!x || x.status === "fehler" || x.status === "blockiert") return `Anzeigensatz ${satzNeu} % konnte nicht gesetzt werden (${x?.hinweis ?? "keine Antwort"}).`;
+    return `Anzeigensatz ${satzNeu} % gesetzt.`;
   } catch (err) {
-    return `Anzeigensatz ${NEU_ANZEIGENSATZ} % konnte nicht gesetzt werden (${msg(err)}).`;
+    return `Anzeigensatz ${satzNeu} % konnte nicht gesetzt werden (${msg(err)}).`;
   }
 }
 
@@ -755,7 +756,7 @@ export async function sendeEntwurf(prisma: PrismaClient, id: string, trotzdemNeu
       }
     }
     const tS = Date.now();
-    const satz = await setzeNeuSatz(prisma, r.itemId, e.titel, fetchFn);
+    const satz = await setzeNeuSatz(prisma, r.itemId, e.titel, e.preis, fetchFn);
     lap("Anzeigensatz", tS);
     hinweis = `${hinweis ? `${hinweis} ` : ""}${satz}`;
     console.log(`[einstellen] ${e.code} gesamt ${Date.now() - t0} ms: ${phasen.join(", ")}`);
