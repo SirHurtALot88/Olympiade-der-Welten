@@ -250,6 +250,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       saveVersion: persisted.gameState.saveVersion,
+      vorherigeVersion: save.gameState.saveVersion,
       player: persisted.gameState.players.find((entry) => entry.id === playerId) ?? null,
       trainingDelegiert,
     });

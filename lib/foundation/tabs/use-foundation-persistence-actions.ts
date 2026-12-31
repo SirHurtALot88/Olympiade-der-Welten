@@ -1,5 +1,6 @@
 "use client";
 
+import { uebernimmServerVersion, versionFuerWartendesSpeichern } from "@/lib/foundation/server-version";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -210,6 +211,10 @@ const AUTO_PERSIST_DEBOUNCE_MS = 2500;
  */
 const AUTO_PERSIST_RETRY_MS = 400;
 
+/** Ein abgewiesenes Speichern sagt, dass die Änderung fehlt: sie ist nicht auf dem Server. */
+const SPEICHER_KONFLIKT_MELDUNG =
+  "Der Spielstand wurde inzwischen an anderer Stelle geändert und neu geladen. Deine letzte Änderung wurde nicht gespeichert, bitte prüfen.";
+
 export function useFoundationPersistenceActions(input: UseFoundationPersistenceActionsInput) {
   const {
     initialPersistedSave,
@@ -297,6 +302,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   // dass wir das über einen Load erfahren) führt weiterhin zu 409 + Reload.
   const saveWriteChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const lastKnownSaveVersionRef = useRef(0);
+  const geladeneSaveVersionRef = useRef(0);
   // TEIL-SPEICHERN (`lib/foundation/teil-speichern.ts`): Merken und kleine Klicks schicken nur ihre Änderung. `teilTakt` stößt den
   // Autosave-Effekt nach einem Sendeversuch erneut an (währenddessen Geklicktes, Wiederholung nach Fehlschlag).
   const teilStandRef = useRef<TeilSpeicherStand | null>(null);
@@ -438,7 +444,9 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     setGameState(nextGameState);
     // Ein frischer Stand ist da: die Meldung „Anzeige nicht aktuell“ ist erledigt.
     feedSettersRef.current.setFoundationActionFeedback((current) => (current?.neuLaden ? null : current));
-    noteKnownSaveVersion(nextGameState.saveVersion);
+    // Das Geladene ist jetzt der bestätigte Stand (auch nach einem Wechsel auf einen Spielstand mit kleinerer Nummer).
+    lastKnownSaveVersionRef.current = nextGameState.saveVersion ?? 0;
+    geladeneSaveVersionRef.current = nextGameState.saveVersion ?? 0;
     setPersistenceError(null);
     // Ein erfolgreicher Load räumt AUCH einen evtl. hängengebliebenen
     // Bootstrap-Fehler weg (beide Pfade setzen sonst nur ihren eigenen
@@ -672,7 +680,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   // Hebt die expectedSaveVersion eines wartenden Writes auf den zuletzt
   // bekannten Stand — der Inhalt (kumulativer React-State) bleibt gültig.
   function withFreshSaveVersion(snapshot: GameState): GameState {
-    const fresh = Math.max(snapshot.saveVersion ?? 0, lastKnownSaveVersionRef.current);
+    const fresh = versionFuerWartendesSpeichern({
+      stand: snapshot.saveVersion ?? 0,
+      bestaetigt: lastKnownSaveVersionRef.current,
+      geladen: geladeneSaveVersionRef.current,
+    });
     return (snapshot.saveVersion ?? 0) === fresh ? snapshot : { ...snapshot, saveVersion: fresh };
   }
 
@@ -715,10 +727,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     requestVersion: number,
     options?: { materializeSeasonDerivations?: boolean },
   ): Promise<GameState> {
+    const gesendet = withFreshSaveVersion(nextGameState);
     const response = await putFoundationGameState(
       buildFoundationPersistPutBody({
         saveId: activeSaveId,
-        gameState: withFreshSaveVersion(nextGameState),
+        gameState: gesendet,
         compactPut: loadedWithCompactInitialRef.current,
         materializeSeasonDerivations: options?.materializeSeasonDerivations,
       }),
@@ -729,12 +742,14 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       if (await zeigeSperrHinweis(response)) {
         throw new Error("Die Änderung ist noch nicht gespeichert.");
       }
-      setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
+      setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
       const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (reloaded) {
         await applySaveConflictReload(reloaded);
+        // Das Laden räumt die Fehlerzeile: der Hinweis auf die verlorene Änderung muss stehen bleiben.
+        setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
       }
-      throw new Error("Save-Konflikt erkannt. Stand wird neu geladen.");
+      throw new Error(SPEICHER_KONFLIKT_MELDUNG);
     }
 
     if (!response.ok) {
@@ -744,6 +759,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     const payload = (await response.json()) as {
       save?: { saveId: string; name?: string; saveVersion?: number };
       saves?: SaveSummary[];
+      vorherigeVersion?: number;
     };
     if (payload.save?.name) {
       setActiveSaveName(payload.save.name);
@@ -753,7 +769,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     }
     if (payload.save?.saveVersion != null) {
       onFetchSlowClear?.();
-      const newSaveVersion = payload.save.saveVersion;
+      const newSaveVersion = uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion);
       noteKnownSaveVersion(newSaveVersion);
       autoPersistContentSignatureRef.current = buildAutoPersistContentSignature({
         ...nextGameState,
@@ -783,7 +799,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     return payload.save?.saveVersion != null
       ? {
           ...nextGameState,
-          saveVersion: payload.save.saveVersion,
+          saveVersion: uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion),
         }
       : nextGameState;
   }
@@ -1212,10 +1228,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       void enqueueSaveWrite(async () => {
         // Inzwischen kennt der Server alles Nötige (eigener Weg lief vorher in der Schlange): nichts mehr zu schreiben.
         if (teilStand.pruefe(snapshot)?.art === "nichts") return null;
+        const gesendet = withFreshSaveVersion(snapshot);
         const response = await putFoundationGameState(
           buildFoundationPersistPutBody({
             saveId: activeSaveId,
-            gameState: withFreshSaveVersion(snapshot),
+            gameState: gesendet,
             compactPut: loadedWithCompactInitialRef.current,
           }),
         );
@@ -1225,11 +1242,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             return null;
           }
           // Im laufenden Draft bucht der Server staendig selbst (KI-Picks): der Konflikt ist der Normalfall und wird still nachgeladen.
-          if (!ligaDraftLaeuft(snapshot)) setPersistenceError("Save-Konflikt erkannt. Stand wird neu geladen.");
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
             await applySaveConflictReload(reloaded);
           }
+          if (!ligaDraftLaeuft(snapshot)) setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
           return null;
         }
         if (!response.ok) {
@@ -1240,7 +1257,11 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         const payload = (await response.json()) as {
           save?: { saveId: string; name?: string; saveVersion?: number };
           saves?: SaveSummary[];
+          vorherigeVersion?: number;
         };
+        if (payload.save?.saveVersion != null) {
+          payload.save.saveVersion = uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion);
+        }
         noteKnownSaveVersion(payload.save?.saveVersion);
         teilStand.uebernimm(snapshot);
         return payload;
@@ -1259,14 +1280,10 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
             setSaveSummaries(payload.saves);
           }
           if (payload.save?.saveVersion != null) {
-            setGameState((current) =>
-              current.saveVersion === payload.save?.saveVersion
-                ? current
-                : {
-                    ...current,
-                    saveVersion: payload.save?.saveVersion,
-                  },
-            );
+            setGameState((current) => {
+              const saveVersion = uebernimmServerVersion(current.saveVersion, payload.save?.saveVersion, payload.vorherigeVersion);
+              return current.saveVersion === saveVersion ? current : { ...current, saveVersion };
+            });
           }
         })
         .catch((error) => {

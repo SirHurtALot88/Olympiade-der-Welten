@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 import { merkeDraftAbsage } from "@/lib/draft/draft-verhandlung";
 import { mitVorrechnungsKette } from "@/lib/draft/draft-vorrechnen-speicher";
 import { ligaDraftDieserSaison } from "@/lib/draft/liga-draft-modell";
-import { browserStandHinterDraft } from "@/lib/draft/liga-draft-veralteter-stand";
+import { browserStandFehltTransfer, browserStandHinterDraft } from "@/lib/draft/liga-draft-veralteter-stand";
 import { draftVerhandlungAktivFuer } from "@/lib/resolve/draft-verhandlung";
 import { marktwertFuerBrowser } from "@/lib/marktwert/marktwert-sicht";
 import { NextResponse } from "next/server";
@@ -472,9 +472,10 @@ export async function PUT(request: Request) {
     );
   }
 
-  if (!hinterKiRunde && browserStandHinterDraft(body.gameState, existing.gameState)) {
+  // Zweites Netz neben der Versionsnummer (z. B. ein offenes Fenster mit älterem Programmstand): kennt der Browser Server-Fortschritt nicht, speichert er nicht.
+  if (!hinterKiRunde && (browserStandHinterDraft(body.gameState, existing.gameState) || browserStandFehltTransfer(body.gameState, existing.gameState))) {
     return NextResponse.json(
-      { error: "save_version_conflict", currentSaveVersion, message: "Der Draft ist schon weiter; die Seite lädt neu." },
+      { error: "save_version_conflict", currentSaveVersion, message: "Der Spielstand auf dem Server ist schon weiter; die Seite lädt neu." },
       { status: 409 },
     );
   }
@@ -561,6 +562,8 @@ export async function PUT(request: Request) {
       name: save.name,
       saveVersion: save.gameState.saveVersion,
     },
+    // Für den Browser: nur wenn er vorher auf diesem Stand war, kennt er auch den gespeicherten (lib/foundation/server-version.ts).
+    vorherigeVersion: currentSaveVersion,
     saves: listSavesForMode(persistence, saveMode).map(serializeSaveSummary),
   });
 }
