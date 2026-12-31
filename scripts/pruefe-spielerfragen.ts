@@ -27,7 +27,7 @@ export const BEKANNT: Record<string, string> = {
 type Befund = { ok: boolean; text: string };
 type Frage = { id: string; frage: string; pruefe: (k: Kontext) => Befund };
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Kontext = { g: any; s: any[]; spieltag: any | null; slim: (g: any) => any; bestenliste: (g: any) => any };
+type Kontext = { g: any; s: any[]; spieltag: any | null; slim: (g: any) => any; bestenliste: (g: any) => any; schnappschuss: (g: any) => any };
 
 const nr = (id: string | null | undefined) => Number(/season-(\d+)/.exec(id ?? "")?.[1] ?? 0);
 const spieltagNr = (id: string) => Number(/matchday-(\d+)$/.exec(id)?.[1] ?? 0);
@@ -102,12 +102,13 @@ export const FRAGEN: Frage[] = [
       const zeilen = jeSaison(1, (x) => x.playerDisciplinePerformances?.length ?? 0, "gespeicherte Einsatz-Zeilen")(k);
       if (!k.spieltag) return zeilen;
       const g = k.spieltag;
-      const voll = g.seasonState.playerDisciplinePerformances ?? [];
-      // Die laufende Saison als vergangene ausgeben und speichern lassen wie die App.
-      const probe = { seasonId: g.season.id, playerPerformances: k.s[0].playerPerformances, playerDisciplinePerformances: voll, disciplineResults: g.seasonState.disciplineResults };
+      // Die laufende Saison als echten Schnappschuss bauen, als vergangene ausgeben und speichern lassen wie die App.
+      // Der Schnappschuss muss zu seinen Zeilen passen, sonst verdichtet der Code nicht und die Probe meldet falsch „bleibt“.
+      const probe = k.schnappschuss(g);
+      const voll = probe.playerDisciplinePerformances ?? [];
       const nach = k.slim({ ...g, season: { ...g.season, id: "season-99" }, seasonState: { ...g.seasonState, seasonSnapshots: [probe] } }).seasonState.seasonSnapshots[0];
       const rest = nach.playerDisciplinePerformances?.length ?? 0;
-      return { ok: zeilen.ok && rest === voll.length, text: `${zeilen.text}. Heutiger Code beim Speichern: ${rest} von ${voll.length} Zeilen bleiben` };
+      return { ok: zeilen.ok && voll.length > 0 && rest === voll.length, text: `${zeilen.text}. Heutiger Code beim Speichern: ${rest} von ${voll.length} Zeilen bleiben` };
     },
   },
   {
@@ -391,7 +392,9 @@ async function main() {
   }
   const { slimGameStateForWrite } = await import("@/lib/persistence/save-payload-slimming");
   const { baueSpielerBestenliste } = await import("@/lib/foundation/bestenlisten/spieler-modell");
-  const k: Kontext = { g, s, spieltag, slim: slimGameStateForWrite, bestenliste: baueSpielerBestenliste };
+  const { buildSeasonSnapshot } = await import("@/lib/season/season-snapshot-service");
+  const schnappschuss = (x: any) => buildSeasonSnapshot(x, x.season.id, x.seasonState.matchdayResults?.[0]?.saveId);
+  const k: Kontext = { g, s, spieltag, slim: slimGameStateForWrite, bestenliste: baueSpielerBestenliste, schnappschuss };
 
   let neu = 0;
   const zeilen = FRAGEN.map((f) => {
