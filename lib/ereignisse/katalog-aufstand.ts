@@ -3,12 +3,13 @@
  * Wer und welche Freunde: `lib/morale/liste-aufstand.ts`. Hoechstens ein Aufstand je Klub und Halbserie, je Spieler einer je Saison.
  * Moral-Zahlen sind Vorschlaege und ungemessen.
  */
+import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import type { GameState, Team } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege, halbserieVon } from "@/lib/ereignisse/buch";
 import type { EreignisKontext, EreignisVorlage } from "@/lib/ereignisse/katalog";
 import type { EreignisEintrag, EreignisFolge, EreignisOption } from "@/lib/ereignisse/typen";
 import { listenStimmungAktiv, teamListenStand } from "@/lib/morale/listen-stimmung";
-import { AUFSTAND_NR, aufstandAktiv, wortfuehrerVon, type Wortfuehrer } from "@/lib/morale/liste-aufstand";
+import { AUFSTAND_NR, aufstandAktiv, LISTE_AUFSTAND, wortfuehrerVon, type Wortfuehrer } from "@/lib/morale/liste-aufstand";
 import { pruefeZusageAngebot, versprechenAngebotText } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import { pronomen } from "@/lib/text/pronomen";
@@ -46,14 +47,16 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   const rebell = typ === "rebell";
   const p = pronomen(player.gender);
   const kapitaen = (gameState.teamCaptains ?? []).find((c) => c.teamId === teamId && c.seasonId === gameState.season.id)?.playerId;
-  const kapitaenName = kapitaen && kapitaen !== player.id && !teamListenStand(gameState, teamId).gelistet.has(kapitaen) ? gameState.players.find((x) => x.id === kapitaen)?.name : undefined;
+  // Schlichten kann nur ein Kapitaen, der selbst nicht zu seinen Freunden gehoert und nicht er selbst ist.
+  const stand = spielerBeziehungenVon(gameState);
+  const kapitaenName = kapitaen && kapitaen !== player.id && !(stand && beziehungFuer(stand, player.id, kapitaen) >= LISTE_AUFSTAND.freundAb) && !teamListenStand(gameState, teamId).gelistet.has(kapitaen) ? gameState.players.find((x) => x.id === kapitaen)?.name : undefined;
   const moral = (ids: string[], punkte: number, wer: string): EreignisFolge[] => (ids.length && punkte ? [{ art: "moral", spielerIds: ids, punkte, wer }] : []);
   const selbst = (punkte: number) => moral([player.id], punkte, player.name);
   const clique = (punkte: number) => moral(freunde.map((f) => f.id), punkte, namen(freunde.map((f) => f.name)));
   const runter: EreignisFolge = { art: "listeRunter", spielerId: player.id, wer: player.name };
 
   const optionen: EreignisOption[] = [
-    { id: "runter", label: "Von der Liste nehmen", detail: `${p.Er} beruhigt sich, die Kränkung klingt nach.`, folgen: [runter, ...selbst(AUFSTAND_MORAL.runter)] },
+    { id: "runter", label: "Von der Liste nehmen", detail: `Du streichst ${p.ihn} von der Transferliste.`, folgen: [runter, ...selbst(AUFSTAND_MORAL.runter)] },
   ];
   const zusage = pruefeZusageAngebot(gameState, { teamId, playerId: player.id, art: "einsaetze", spieltag, ausBeschwerde: true });
   if (zusage.ok) {
@@ -68,14 +71,14 @@ function baue(ctx: EreignisKontext): ReturnType<EreignisVorlage["baue"]> {
   optionen.push({
     id: "erklaeren",
     label: "Dabei bleiben und offen erklären",
-    detail: rebell ? `${p.Er} bleibt gekränkt, die Freunde verlieren weniger Stimmung.` : `${p.Er} bleibt auf der Liste und bleibt gekränkt.`,
+    detail: `${p.Er} bleibt auf der Liste, und du sagst, warum.`,
     folgen: [...selbst(AUFSTAND_MORAL.erklaeren), ...(rebell ? clique(AUFSTAND_MORAL.erklaerenFreunde) : [])],
   });
   if (rebell) {
     if (kapitaenName && optionen.length < 4) {
       optionen.push({ id: "kapitaen", label: "Den Kapitän schlichten lassen", detail: `${kapitaenName} redet mit ${p.ihm} und den Freunden.`, folgen: selbst(AUFSTAND_MORAL.kapitaen) });
     }
-    optionen.push({ id: "aussitzen", label: "Aussitzen", detail: `${freunde.length ? "Freunde ziehen mit, " : ""}${p.er} kann an die Presse gehen und wird wählerischer.`.replace(/^./, (z) => z.toUpperCase()), folgen: [...selbst(AUFSTAND_MORAL.aussitzen), ...clique(AUFSTAND_MORAL.aussitzenFreunde)] });
+    optionen.push({ id: "aussitzen", label: "Aussitzen", detail: "Du gibst keine Antwort.", folgen: [...selbst(AUFSTAND_MORAL.aussitzen), ...clique(AUFSTAND_MORAL.aussitzenFreunde)] });
   } else {
     optionen.push({ id: "warten", label: "Später reden", detail: "Du gibst keine Antwort.", folgen: selbst(AUFSTAND_MORAL.warten) });
   }

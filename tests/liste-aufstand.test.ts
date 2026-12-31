@@ -45,7 +45,7 @@ function rebellenStand(): { gs: GameState; teamId: string; playerId: string; fre
 
 /** Ein Mensch fuehrt den Klub, sonst beantwortet die KI den Brief sofort. */
 function alsMensch(gs: GameState, teamId: string): GameState {
-  gs.seasonState.teamControlSettings = { ...gs.seasonState.teamControlSettings, [teamId]: { teamId, controlMode: "manual", ownerId: "user_local" } };
+  gs.seasonState.teamControlSettings = { ...gs.seasonState.teamControlSettings, [teamId]: { teamId, controlMode: "manual", ownerId: "user_local" } } as NonNullable<GameState["seasonState"]["teamControlSettings"]>;
   return gs;
 }
 
@@ -96,6 +96,30 @@ describe("Aufstand gegen die Transferliste", () => {
     expect(s93(stand)[0]!.titel).toContain("Barrikaden");
     expect(s93(stand)[0]!.spielerId).toBe(playerId);
     expect(mitBrief(stand, teamId, 4)).toBeNull();
+  });
+
+  it("die Antworten verraten keine Folgen", () => {
+    const { gs, teamId, playerId } = rebellenStand();
+    const brief = s93(mitBrief(gelistet(gs, teamId, playerId), teamId)!)[0]!;
+    for (const o of brief.optionen!) expect(o.detail).not.toMatch(/Stimmung|gekränkt|beruhigt|Presse|wählerisch|ziehen mit/);
+  });
+
+  it("der Kapitaen schlichtet nur, wenn er nicht zu seinen Freunden gehoert", () => {
+    const { gs, teamId, playerId, freunde } = rebellenStand();
+    const fremder = gs.rosters.find((r) => r.teamId === teamId && r.playerId !== playerId && !freunde.includes(r.playerId))!.playerId;
+    const mitKapitaen = (id: string) => {
+      const stand = gelistet(gs, teamId, playerId);
+      stand.seasonState.spielerBeziehungen = gs.seasonState.spielerBeziehungen;
+      stand.seasonState.teamControlSettings = gs.seasonState.teamControlSettings;
+      const kapitaen = { seasonId: stand.season.id, teamId, playerId: id } as NonNullable<GameState["teamCaptains"]>[number];
+      return s93(mitBrief({ ...stand, teamCaptains: [kapitaen] }, teamId)!)[0]!.optionen!.map((o) => o.id);
+    };
+    expect(mitKapitaen(freunde[0]!)).not.toContain("kapitaen");
+    expect(mitKapitaen(playerId)).not.toContain("kapitaen");
+    let stand = spielerBeziehungenVon(gs)!;
+    stand = { ...stand, von: { ...stand.von, [playerId]: Object.fromEntries(Object.entries(stand.von[playerId]!).filter(([id]) => id !== fremder)) } };
+    gs.seasonState.spielerBeziehungen = stand;
+    expect(mitKapitaen(fremder)).toContain("kapitaen");
   });
 
   it("Aussitzen: Freunde verlieren Stimmung, er wird waehlerischer, die Zeitung darf", () => {
