@@ -26,3 +26,19 @@ Nichts im Spiel eingebaut, Lage auf dem gemalten Boden noch nicht geprüft.
 
 Zusammen rund 20 Gen. Takeshi, TDM, Mini-DM, I Spy, Wettessen: erst die fertigen, ungenutzten Stücke einbauen
 (`arena-assets-30-12.md`), das kostet nichts und verfällt nicht.
+
+## Zweite Runde (8 Gen., Rest 151)
+
+| Stück | Urteil |
+|---|---|
+| Käfig, Ketten (Breaking) | gut, ruhiges Pendeln |
+| Blumenstrauß (Eiskunstlauf) | gut |
+| Torlicht (Hockey) | Animation hatte harte rote Balken; brauchbar ist nur an/aus (`torlicht-00.png`, `torlicht-an.png`) |
+
+Stichflamme (erste Runde): beim Einbau den roten Strichring am Boden weglassen. Schachuhr nicht neu bestellen.
+
+## Figuren (Stand live-save 31.12. 14:40, vor dem Draft)
+
+- Fehlende Richtungen bei Kader-Figuren: keine.
+- Sichtbare Fehler an Kader-Figuren (Sichtung 30.12.): glockenfresser, valara, ashanti, wingless, italo-delta; dazu Lauf north-east bei gralakar und byrd. Reparatur zusammen rund 12 Gen.
+- Vigilante Wranglers: 7 von 12 ohne eigene Figur (Runenhuhn, Hitomi, Zaltheris, Grimbolt Ironscar, Don Promillo, Lyra, Tenchu). Eine neue Figur rund 40 Gen. (Cherubino 45).
