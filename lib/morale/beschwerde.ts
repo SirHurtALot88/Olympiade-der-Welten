@@ -177,7 +177,7 @@ export function beschwerdenNachSpieltag(gameState: GameState, input: { matchdayI
 
   for (const team of stand.teams) {
     const funde = beschwerdenIm(stand, team.teamId, input.gewertet);
-    // Gehalt zaehlt erst nach der Pruefung (eigene Forderung, kein Ueberbezahlter als Anlass): `beschwerde-gehalt.ts`.
+    // Gehalt zaehlt erst nach der Pruefung (eigene Forderung, hoechstens der eigene Wert): `beschwerde-gehalt.ts`.
     const gilt = (f: (typeof funde)[number]) => pruefeGehaltsFund(stand, "beschwerde", team.teamId, f) != null;
     const heimlich = funde.filter((f) => f.stufe === "heimlich");
     const eigene = [...wuensche.values()].filter((w) => w.teamId === team.teamId && w.beschwerde);

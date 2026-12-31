@@ -314,6 +314,10 @@ describe("Wann ein Gehalt eine Beschwerde ist (31.12.)", () => {
     const an = (tag: number) => ({ ...nach, matchdayState: { matchdayId: MD[tag - 1] } }) as GameState;
     expect(neidZeilen(an(5), eintraege[0]!.playerId, "M")).toHaveLength(1);
     expect(neidZeilen(an(9), eintraege[0]!.playerId, "M")).toHaveLength(0);
+    expect(neidZeilen({ ...an(5), gamePhase: "season_end_management" } as GameState, eintraege[0]!.playerId, "M")).toHaveLength(0);
+    const verkauft = { ...an(5), rosters: nach.rosters.filter((r) => r.playerId !== "p4") };
+    expect(neidZeilen(verkauft, eintraege[0]!.playerId, "M")).toHaveLength(0);
+    expect(neidNachSpieltag(gs, MD.length)).toBe(gs);
   });
 
   it("ohne den Teil gibt es keinen Neid", () => {

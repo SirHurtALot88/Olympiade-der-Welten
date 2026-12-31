@@ -25,10 +25,15 @@ export type NeidEintrag = { seasonId: string; teamId: string; playerId: string; 
 /** Die Moralzeilen eines Spielers (gezeigt = gebucht). Nach `NEID.spieltage` faellt die Zeile von selbst weg. */
 export function neidZeilen(gameState: GameState, playerId: string, teamId: string) {
   const buch = gameState.seasonState.neidStimmungen;
-  if (!buch?.length || !menschenTeilAktiv(gameState, GEHALT_WERT_TEIL)) return [];
+  // Im Saisonende-Fenster (Verlaengerungen) wirkt kein Neid mehr.
+  if (!buch?.length || gameState.gamePhase?.startsWith("season_end") || !menschenTeilAktiv(gameState, GEHALT_WERT_TEIL)) return [];
   const jetzt = (gameState.season.matchdayIds?.indexOf(gameState.matchdayState?.matchdayId ?? "") ?? -1) + 1;
+  if (jetzt < 1) return [];
+  const gehalt = (id: string) => gameState.rosters.find((r) => r.teamId === teamId && r.playerId === id && !r.leihe)?.salary;
   return buch
     .filter((e) => e.playerId === playerId && e.teamId === teamId && e.seasonId === gameState.season.id && jetzt - e.spieltag < NEID.spieltage)
+    // Der Anlass muss noch da sein: der Mitspieler im Kader und weiter klar besser bezahlt.
+    .filter((e) => (gehalt(e.vergleichId) ?? 0) >= (gehalt(e.playerId) ?? Infinity) * BESCHWERDE.gehaltFaktor)
     .map((e) => ({
       reasonId: "gehalt_neid",
       label: `Neidisch auf das Gehalt von ${gameState.players.find((p) => p.id === e.vergleichId)?.name ?? "einem Mitspieler"}`,
@@ -38,7 +43,7 @@ export function neidZeilen(gameState: GameState, playerId: string, teamId: strin
 
 /** Nach dem gewerteten Spieltag: die reihum faelligen Klubs pruefen. */
 export function neidNachSpieltag(gameState: GameState, gewertet: number): GameState {
-  if (!menschenTeilAktiv(gameState, GEHALT_WERT_TEIL) || gewertet < BESCHWERDE.abGewertet) return gameState;
+  if (!menschenTeilAktiv(gameState, GEHALT_WERT_TEIL) || gewertet < BESCHWERDE.abGewertet || gewertet >= (gameState.season.matchdayIds?.length ?? 0)) return gameState;
   const seasonId = gameState.season.id;
   const buch = (gameState.seasonState.neidStimmungen ?? []).filter((e) => e.seasonId === seasonId);
   const neu: NeidEintrag[] = [];
@@ -56,7 +61,9 @@ export function neidNachSpieltag(gameState: GameState, gewertet: number): GameSt
       let frei = NEID.jeUeberbezahltem - bisher.length;
       // Nur Staerkere, die klar weniger bekommen; erst wenn es solche gibt, wird gerechnet.
       const kandidaten = kader.filter(
-        (k) => k.staerke > reich.staerke && reich.r.salary >= k.r.salary * BESCHWERDE.gehaltFaktor && reich.r.salary - k.r.salary >= BESCHWERDE.gehaltBetrag && !bisher.some((e) => e.playerId === k.r.playerId),
+        (k) => k.staerke > reich.staerke && reich.r.salary >= k.r.salary * BESCHWERDE.gehaltFaktor && reich.r.salary - k.r.salary >= BESCHWERDE.gehaltBetrag && !bisher.some((e) => e.playerId === k.r.playerId) &&
+          // Nie zwei Dellen zugleich.
+          ![...buch, ...neu].some((e) => e.teamId === team.teamId && e.playerId === k.r.playerId && gewertet + 1 - e.spieltag < NEID.spieltage),
       );
       if (frei <= 0 || !kandidaten.length) continue;
       const wert = eigeneForderungVon(gameState, "neid", team.teamId, reich.r.playerId);

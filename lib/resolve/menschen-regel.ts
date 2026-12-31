@@ -56,7 +56,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "vertragsende-wert" = Der Vertragswert der KI rechnet am Vertragsende keine Abloese mehr ein (lib/contracts/vertragswert.ts). NOCH IN KEINER LISTE: aus, bis eine Marktmessung da ist
  *   "philosophie" = KI-Klubs kaufen, halten und holen Nachwuchs nach ihrer Linie (Achse der Identitaet, lib/ai/klub-philosophie.ts)
  *   "gespraech-zwei" = Das Gespraech: Beschwerde mit Vergleich, Versprechen, Aufschub, stiller Abschied (Lebendige Welt 5, lib/morale/beschwerde.ts)
- *   "gehalt-wert" = Gehaltsbeschwerde nur bis zum eigenen Wert, Ueberbezahlte sind kein Anlass (lib/morale/beschwerde-gehalt.ts)
+ *   "gehalt-wert" = Gehaltsbeschwerde nur bis zum eigenen Wert, fair Bezahlte sind nur neidisch (lib/morale/beschwerde-gehalt.ts, neid.ts)
  *   "reisen" = Auswaertsfahrten kosten nach Entfernung, Reisetopf je Liga (lib/reisen/)
  *   "presse" = Er packt aus: geplatzte Gespraeche stehen im Arenaboten, mit Hitze, Fans und Ansehen (lib/morale/presse-kern.ts)
  *   "liga-ansehen" = Unsere Ligen gewinnen mit den Jahren an Ansehen: bessere Ausbildung, Stars bleiben eher (lib/liga/liga-ansehen.ts)
