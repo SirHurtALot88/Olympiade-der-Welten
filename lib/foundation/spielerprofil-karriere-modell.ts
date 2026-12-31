@@ -25,7 +25,7 @@ import { buildPlayerInjuryHistoryFromEvents, resolveInjuryMatchdayDisciplines } 
 import { spielBesteEintraege } from "@/lib/season/karriere-archiv";
 import { buildSeasonPointsLedger, type SeasonPlayerPointLedgerEntry } from "@/lib/foundation/season-points-ledger";
 import { getSnapshotPlayerPerformances } from "@/lib/foundation/snapshot-player-performance";
-import { saisonStationen, wechselKlubs } from "@/lib/foundation/wechsel-wege";
+import { gegenHaelfte, klubName, saisonStationen, wechselKlubs, wechselZeit } from "@/lib/foundation/wechsel-wege";
 import { istErsteSaison } from "@/lib/foundation/spielerprofil-geschichte";
 import { achseVonKategorie, type AchseId } from "@/lib/foundation/spielerprofil-modell";
 import { stufeFuer, type StufenErgebnis } from "@/lib/foundation/stufen-farbe";
@@ -37,6 +37,7 @@ import type {
   KarriereKarten,
   KarriereStationZeile,
   KarriereVerletzung,
+  KarriereWechsel,
   KarriereWegStation,
   KarriereZeile,
 } from "@/lib/foundation/spielerprofil-karriere-typen";
@@ -736,6 +737,28 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       sortierung: nr * 1000 + (spieltag ?? 0),
     });
   }
+  /* Liste „Wechsel“: ein Eintrag je Wechsel; Verkauf und Kauf desselben Wechsels zählen einmal (der Kauf nennt das Ziel). */
+  const wechsel: KarriereWechsel[] = [];
+  transfersGeordnet.forEach((t, i) => {
+    const nr = transferNr(t);
+    if (nr <= fruehesEnde) return;
+    if (t.transferType === "sell" && (gegenHaelfte(gameState, t) || (t.toTeamId && kaeufe.has(`${nr}|${t.fromTeamId}|${t.toTeamId}`)))) return;
+    const { vonId, anId } = wechselKlubs(gameState, t);
+    const draft = /draft/i.test(`${t.phase ?? ""} ${t.source ?? ""}`);
+    const art = draft ? "draft" : t.transferType === "contract_exit" ? "vertragsende" : vonId ? "wechsel" : t.transferType === "buy" ? "verpflichtet" : "wechsel";
+    const nachId = t.transferType === "buy" ? t.toTeamId : anId;
+    wechsel.push({
+      id: t.id,
+      saisonNr: nr,
+      zeit: draft ? "Draft" : wechselZeit(gameState, t),
+      von: vonId ? klubName(gameState, vonId) : t.transferType === "buy" ? "vertragslos" : null,
+      nach: nachId ? klubName(gameState, nachId) : t.transferType === "contract_exit" ? "vertragslos" : null,
+      abloese: t.transferType === "contract_exit" ? 0 : (zahl(t.fee) ?? null),
+      art,
+      sortierung: nr * 100000 + i,
+    });
+  });
+
   /* Wechsel von und zu Auslandsklubs: der Kauf beim Pool nennt oft keinen Abgeber, und zwischen den Auslandsklubs gibt es keinen
      Transfer-Eintrag. Die Saisonzeilen zeigen den Wechsel trotzdem, dann steht er hier und zählt mit. */
   let vorher: KarriereZeile | null = null;
@@ -751,6 +774,9 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     if (eintrag?.fromTeamId) continue;
     if (!eintrag && transfers.some((t) => [von.saisonNr, z.saisonNr].includes(transferNr(t)) && t.fromTeamId === von.teamId && t.transferType === "sell")) continue;
     const zusatz = [`${teamName(von.teamId)} → ${teamName(z.teamId)}`, betrag(eintrag?.fee)].filter(Boolean).join(" · ");
+    const listenEintrag = eintrag ? wechsel.find((w) => w.id === eintrag.id) : null;
+    if (listenEintrag) listenEintrag.von = teamName(von.teamId);
+    else wechsel.push({ id: `wechsel-${z.saisonNr}-${z.teamId}`, saisonNr: z.saisonNr, zeit: null, von: teamName(von.teamId), nach: teamName(z.teamId), abloese: null, art: "wechsel", sortierung: z.saisonNr * 100000 });
     const station = eintrag ? stationen.find((s) => s.id === eintrag.id) : null;
     if (station) Object.assign(station, { art: "wechsel", titel: "Wechsel", zusatz });
     else {
@@ -854,6 +880,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     support: support ? { hilfen: support.hilfen, bekommen: support.hilfenBekommen } : null,
     stationen,
     weg,
+    wechsel: wechsel.sort((a, b) => b.sortierung - a.sortierung),
     tage: eigene
       .map((e) => ({
         spieltag: spieltagNrAktuell(e.matchdayId) ?? 0,

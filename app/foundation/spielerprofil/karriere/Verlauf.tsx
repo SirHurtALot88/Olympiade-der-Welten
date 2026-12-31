@@ -10,15 +10,18 @@ import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { spanneText } from "../stufen-anzeige";
 import type { StufenErgebnis } from "@/lib/foundation/stufen-farbe";
 import type { SichtZeile } from "./sicht";
+import { WechselListe } from "./WechselListe";
+import type { KarriereWechsel } from "@/lib/foundation/spielerprofil-karriere-typen";
 import { de, Liste, Tipp, type Eintrag } from "./teile";
 
-type Art = "pp" | "rang" | "staerke" | "mw";
+type Art = "pp" | "rang" | "staerke" | "mw" | "wechsel";
 
 const ARTEN: Array<{ k: Art; name: string }> = [
   { k: "pp", name: "PP" },
   { k: "rang", name: "PP-Rang" },
   { k: "staerke", name: "Stärke" },
   { k: "mw", name: "Marktwert" },
+  { k: "wechsel", name: "Wechsel" },
 ];
 
 /** Der Zeitstrahl reicht bis zu diesem Alter. */
@@ -27,7 +30,7 @@ const BIS_ALTER = 36;
 /** Balkenfarbe: die Stufe des Werts, ohne Vergleich neutral. */
 const farbe = (erg: StufenErgebnis | null) => (erg ? `var(--stufe-${erg.farbe})` : "#8f9bb0");
 
-const wertVon: Record<Art, (z: SichtZeile) => number | null> = {
+const wertVon: Record<Exclude<Art, "wechsel">, (z: SichtZeile) => number | null> = {
   pp: (z) => z.pp,
   rang: (z) => z.ppRang,
   // Verdeckte Stärke mit Spanne: die Säule steht auf der Mitte, beschriftet wird die Spanne.
@@ -61,6 +64,7 @@ export function VerlaufTafel({
   vertragBis,
   fremd = false,
   gross = false,
+  wechsel = [],
 }: {
   zeilen: SichtZeile[];
   spieltage: number;
@@ -70,6 +74,7 @@ export function VerlaufTafel({
   fremd?: boolean;
   /** Breite Fassung mit Erklärzeile (bis drei Saisons). */
   gross?: boolean;
+  wechsel?: KarriereWechsel[];
 }) {
   const [art, setArt] = useState<Art>("pp");
   const saisons = jeSaison(zeilen);
@@ -81,7 +86,7 @@ export function VerlaufTafel({
   const bisNr = Math.max(letzte + 1, vertragBis ?? 0, a0 != null ? erste + (BIS_ALTER - a0) : erste + 7);
   const n = Math.min(24, bisNr - erste + 1);
 
-  const werte = saisons.map((s) => (art === "pp" ? s.pp : wertVon[art](s.zeile))).filter((x): x is number => x != null);
+  const werte = saisons.map((s) => (art === "pp" || art === "wechsel" ? s.pp : wertVon[art](s.zeile))).filter((x): x is number => x != null);
   const laufend = saisons.find((s) => s.zeile.laeuft);
   const hoch = art === "pp" && laufend?.pp != null && gewertet > 0 && gewertet < spieltage ? (laufend.pp / gewertet) * spieltage : null;
   const mitAchse = art === "pp" || art === "mw";
@@ -130,6 +135,9 @@ export function VerlaufTafel({
         </div>
       }
     >
+      {art === "wechsel" ? (
+        <WechselListe eintraege={wechsel} />
+      ) : (
       <div className="kr-zs" style={{ gridTemplateColumns: `2.1em repeat(${n}, minmax(0, 1fr))` }}>
         <div className="kr-zs__achse">
           {mitAchse ? (
@@ -203,6 +211,7 @@ export function VerlaufTafel({
           </span>
         ))}
       </div>
+      )}
     </Tafel>
   );
 }
