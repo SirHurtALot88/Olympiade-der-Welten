@@ -77537,11 +77537,13 @@ function hypot(...werte) {
     +".tonmix-zaehler:empty{display:none}";
   function tmWert(k){ return Math.round((k==="gesamt"?bkVolume:tonKanal[k])*100); }
   // Zaehler der Live-Stimmen (70-05): nur beim Oeffnen des Felds gelesen, kostet nichts.
-  const tmGeld=v=>Number(v||0).toFixed(2).replace(".",",")+" $";
+  const tmGeld=v=>Number(v)>0&&Number(v)<0.01?"unter 0,01 $":Number(v||0).toFixed(2).replace(".",",")+" $";
   function tmZaehlerZeilen(s){
     if(!s)return [];
     if(!s.aktiv)return ["Live-Stimmen: auf dem Server ausgeschaltet"];
-    return ["Live-Stimmen heute: "+tmGeld(s.heuteUsd)+" von "+tmGeld(s.tagUsd)+" ("+(s.heuteSaetze||0)+" Sätze)",
+    const n=s.heuteSaetze||0;
+    return ["Live-Stimmen: "+n+(n===1?" Satz":" Sätze")+" heute",
+      "Heute: "+tmGeld(s.heuteUsd)+" von "+tmGeld(s.tagUsd),
       "7 Tage: "+tmGeld(s.wocheUsd)+" von "+tmGeld(s.wocheGrenzeUsd)];
   }
   function tmZaehlerLaden(w){
