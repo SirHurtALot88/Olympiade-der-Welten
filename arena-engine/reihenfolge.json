@@ -1732,6 +1732,13 @@
       "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
     },
     {
+      "datei": "82-14-tdm-zustaende.js",
+      "anker": "  // <hash-aus> ZUSTANDS-ICONS (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Zustands-Icons (31.12., hash-aus): Meldestelle zustandMelden(figur, art, dauerSek), Icons ueber der Figur, Daten fuers Charakterfeld; reine Anzeige"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,

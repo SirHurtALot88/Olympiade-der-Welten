@@ -89,6 +89,8 @@
     "canyonMessung",
     "canyonParameter",
     "canyonZeitDehnung",
+    "kampfZustand",
+    "kampfZustandStand",
     "mauersturmMessung",
     "mauersturmParameter",
     "mauersturmLage",

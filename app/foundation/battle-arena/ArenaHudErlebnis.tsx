@@ -10,6 +10,7 @@ import ArenaSpielende from "./ArenaSpielende";
 import { KampfKartenHover, KampfRolleSymbol, KampfRollenLegende } from "./ArenaHudKampf";
 import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import ArenaHudRegie from "./ArenaHudRegie";
+import { ZustandReihe } from "./ArenaHudZustaende";
 import type { HudZfEinblender } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ZfEndKette, ZfEtappenTafel, ZfEtappenZeile, ZfGegenDieUhr, ZfGesamtTabelle, ZfMeldung, ZfRangliste, ZfRundfahrtEnde } from "./ArenaHudZeitfahren";
 import { BlattLeistungLive, BlattSpieltagLive, BlattTabelleLive, BlattVerlaufLive, gruppenWertAnzeige } from "./ArenaOverlayBlaetter";
@@ -1809,6 +1810,7 @@ export default function ArenaHudErlebnis({
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
             <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>
+            <ZustandReihe zustaende={k?.zustaende} />
             {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>
         </span>
