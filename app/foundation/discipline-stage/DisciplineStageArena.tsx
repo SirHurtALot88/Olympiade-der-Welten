@@ -232,6 +232,8 @@ export type DisciplineStageArenaProps = {
    * Zustand rein informativ.
    */
   onOpenLineup?: (() => void) | null;
+  /** Einsatzliste eines WEITEREN eigenen Teams öffnen (wechselt das aktive Team), solange dort die Taktik fehlt. */
+  onOpenLineupForTeam?: ((teamId: string) => void) | null;
   /** Multiplayer-Room-Kontext — aktiviert Co-op-Ready-Gate + host-getriebenen Lockstep-Reveal. */
   roomContext?: FoundationRoomContext | null;
   /**
@@ -636,6 +638,7 @@ export default function DisciplineStageArena({
   onOpenPlayer,
   onOpenTeam,
   onOpenLineup,
+  onOpenLineupForTeam,
   roomContext,
   canonicalRatingByPlayerId,
 }: DisciplineStageArenaProps) {
@@ -3142,6 +3145,30 @@ export default function DisciplineStageArena({
     setArenaTakt({ phase: "laden", label: "Arena lädt", title: "Die Arena wird geladen", statusClass: "is-ready", busy: true, onClick: () => {} });
     return () => loescheArenaTakt("laden");
   }, [wertungLaedt]);
+  // Fehlt einem eigenen Team die Taktik, führte „Arena starten“ hierher zurück und tat nichts (31.12.): der Knopf führt jetzt hin.
+  const offenesEigenesTeam =
+    offeneMenschen.eigeneTeams.find((team) => team.teamId === ownTeamId) ?? offeneMenschen.eigeneTeams[0] ?? null;
+  const offenesTeamId = showPreMatchday && !wertungLaedt ? (offenesEigenesTeam?.teamId ?? null) : null;
+  const offenesTeamName = offenesEigenesTeam?.teamName ?? "";
+  // Die Rückrufe des Routers sind bei jedem Rendern neu: über eine Ref, sonst meldet der Effekt sich endlos neu an.
+  const taktikOeffnenRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    taktikOeffnenRef.current = () => {
+      if (offenesTeamId === ownTeamId) onOpenLineup?.();
+      else if (offenesTeamId) onOpenLineupForTeam?.(offenesTeamId);
+    };
+  });
+  useEffect(() => {
+    if (!offenesTeamId) return undefined;
+    setArenaTakt({
+      phase: "vorspiel",
+      label: `Taktik für ${offenesTeamName}`,
+      title: `${offenesTeamName}: Die Taktik fehlt noch`,
+      statusClass: "is-warning",
+      onClick: () => taktikOeffnenRef.current(),
+    });
+    return () => loescheArenaTakt("vorspiel");
+  }, [offenesTeamId, offenesTeamName]);
   // Die Disziplin hat ein Arena-Spiel, es liegt aber keines vor: technisch gescheitert, nicht "gibt es noch nicht".
   const arenaBildFehlt = battleOhneMotorGrund === "bruecke" && wirdAusMotorGebucht(disciplineId);
   const istSpieltagsDisziplin =
@@ -3596,9 +3623,20 @@ export default function DisciplineStageArena({
           <div className="arena-prematch-hero-actions">
             {onOpenLineup ? (
               ownLineupComplete ? (
-                <button type="button" className="arena-prematch-ghost" onClick={() => onOpenLineup()}>
-                  Taktik prüfen
-                </button>
+                <>
+                  {onOpenLineupForTeam
+                    ? offeneMenschen.eigeneTeams
+                        .filter((team) => team.teamId !== ownTeamId)
+                        .map((team) => (
+                          <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-prematch-team-cta">
+                            Taktik: {team.teamName} →
+                          </button>
+                        ))
+                    : null}
+                  <button type="button" className="arena-prematch-ghost" onClick={() => onOpenLineup()}>
+                    Taktik prüfen
+                  </button>
+                </>
               ) : (
                 <button type="button" className="arena-prematch-cta" onClick={() => onOpenLineup()} data-testid="arena-prematch-lineup-cta">
                   Taktik öffnen →

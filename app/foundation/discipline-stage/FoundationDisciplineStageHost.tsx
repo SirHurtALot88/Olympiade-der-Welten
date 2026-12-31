@@ -45,6 +45,7 @@ export type FoundationDisciplineStageHostProps = {
   onOpenTeam?: ((teamId: string) => void) | null;
   // Öffnet die Einsatzliste — CTA des Pre-Matchday-Zustands („Einsatzliste öffnen →").
   onOpenLineup?: (() => void) | null;
+  onOpenLineupForTeam?: ((teamId: string) => void) | null;
   /**
    * Kanonische, ligaweite OVR/Rang-Karte (Server-Slice auf dem VOLLEN Save) — dieselbe
    * Quelle wie Kader/Spielerprofil/Ranglisten. Fehlt sie (z. B. `dev-arena`-Vorschau ohne

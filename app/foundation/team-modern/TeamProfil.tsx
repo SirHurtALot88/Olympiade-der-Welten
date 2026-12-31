@@ -34,6 +34,7 @@ import { derbyGrundSatz, pokalStandSatz } from "@/lib/rivalries/derby-texte";
 import type { GameState, Team, TeamControlSettings } from "@/lib/data/olyDataTypes";
 import { buildOfficeModell } from "@/lib/finance/office-modell";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { stufeFuerVertrauen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { DELEGATION_STUFE_LABEL, resolveTeamDelegation } from "@/lib/foundation/team-delegation";
 import type { TeamDetailDrawerData } from "@/lib/foundation/team-detail-drawer-types";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
@@ -122,6 +123,14 @@ export default function TeamProfil({
   const office = useMemo(() => (eigenesTeam ? buildOfficeModell(gameState, teamId) : null), [eigenesTeam, gameState, teamId]);
   const grob = vertrauenGrob(data?.boardConfidence?.value ?? identitaet?.boardConfidence ?? null);
   const delegation = useMemo(() => resolveTeamDelegation(control ?? null), [control]);
+  // Gezeigt wie auf der Finanzseite: weicht die wirksame Freigabe von der Vertrauens-Stufe ab, kam das aus dem Gespräch.
+  const vertrauenAnteil = office?.vertrauen != null ? stufeFuerVertrauen(office.vertrauen, office.stufenTabelle).anteil : null;
+  const stufeVerschoben =
+    office?.stand.gedeckelt && vertrauenAnteil != null && Math.abs(office.stand.wirksamerAnteil - vertrauenAnteil) > 0.001
+      ? office.stand.wirksamerAnteil > vertrauenAnteil
+        ? "angehoben"
+        : "gesenkt"
+      : null;
   const ziele = office?.ziele ?? [];
   const ziele5 = ziele.slice(0, 6);
 
@@ -273,7 +282,7 @@ export default function TeamProfil({
             <div>
               <dt>Steuerung</dt>
               <dd data-testid="team-steuerung">
-                {team.humanControlled ? `${control?.displayLabel ?? "Mensch"} · ${DELEGATION_STUFE_LABEL[delegation.stufe].toLowerCase()}` : "KI"}
+                {team.humanControlled ? `${control?.displayLabel ?? "Mensch"} · ${DELEGATION_STUFE_LABEL[delegation.stufe]}` : "KI"}
               </dd>
             </div>
             {gm ? (
@@ -361,6 +370,7 @@ export default function TeamProfil({
                   Vertrauen von 10
                   <br />
                   gibt <b>{Math.round(office.stand.wirksamerAnteil * 100)} %</b> beider Budgets frei
+                  {stufeVerschoben ? <> · {stufeVerschoben} im Gespräch mit dem Vorstand</> : null}
                 </span>
               </div>
               <div className="tsp-stufen" aria-label="Freigabe-Stufen des Vorstands">
