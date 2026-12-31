@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bestenliste · Awards der Saison · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Awards der Saison für die ganze Liga (Chris, 22.12.): Saison wählbar, je Award die ersten drei mit Wert,
+  All-Star-Team, Awards der Teams und daneben, welches Team wie viele geholt hat. Die laufende Saison zeigt den Zwischenstand.
+  Hinter jedem Wert steht im Hover die Auflistung. Alle Zahlen sind Beispielwerte (daten.js). Doku: docs/design/bestenlisten-22-12.md
+  Schalter: ?s=1 bis 9 (Standard 8, die letzte abgeschlossene Saison), ?spiegel=ewig
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+<style>
+#seite { grid-template-rows: auto auto minmax(0, 1fr); }
+/* Saison-Wahl: neun Kacheln mit Meister und MVP */
+.swahl { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: .5rem; }
+.swahl a { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .55rem; align-items: center; background: var(--tafel); border: 1px solid var(--linie); border-radius: .5rem; padding: .4rem .6rem; text-decoration: none; color: var(--tinte); min-width: 0; }
+.swahl a.an { border-color: var(--gold); background: linear-gradient(180deg, rgba(240,195,90,.16), var(--tafel) 85%); }
+.swahl a > b { font-family: var(--schrift-haus); font-style: italic; font-size: 1.5rem; color: var(--creme); line-height: 1; }
+.swahl a.an > b { color: var(--gold); }
+.swahl span { display: flex; align-items: center; gap: .3rem; font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.swahl span.mv { color: var(--leise); font-weight: 500; margin-top: .15rem; }
+.swahl img.wp { width: 1.1rem; height: 1.1rem; }
+.swahl i.pt { width: 1.1rem; height: 1.1rem; margin: 0; }
+/* Awards der Spieler: Karten mit den ersten drei */
+.karten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
+.aw { border: 1px solid var(--linie); border-radius: .45rem; background: var(--tafel-2); padding: .45rem .6rem .4rem; min-width: 0; display: grid; gap: .28rem; align-content: start; }
+.aw .ul { color: var(--gold); display: flex; align-items: center; gap: .3rem; }
+.aw .ul svg { width: .95rem; height: .95rem; }
+.a1 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: .55rem; align-items: center; }
+.a1 .pb { width: 2.9rem; height: 2.9rem; border-radius: .4rem; background: center 12%/cover; border: 1px solid var(--m-gold); }
+.a1 .pb.wpn { background-position: center; border-color: var(--linie-2); }
+.a1 b.n { display: block; font-size: 1.08rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a1 span.t { display: flex; align-items: center; gap: .3rem; color: var(--leise); font-size: .82rem; white-space: nowrap; overflow: hidden; margin-top: .12rem; }
+.a1 span.t img.wp, .a2 img.wp { width: 1.05rem; height: 1.05rem; }
+.a1 b.w { font-size: 1.45rem; line-height: 1; white-space: nowrap; text-align: right; }
+.a1 b.w small, .a2 b small { display: block; font-size: .62rem; letter-spacing: .08em; color: var(--stumm); font-weight: 700; text-transform: uppercase; margin-top: .15rem; }
+.a2 { display: grid; grid-template-columns: 1.1rem 1.25rem minmax(0, 1fr) auto; column-gap: .35rem; align-items: center; font-size: .92rem; border-top: 1px solid rgba(244,230,196,.07); padding-top: .26rem; }
+.a2 svg { width: 1rem; height: 1rem; }
+.a2 i.pt { width: 1.25rem; height: 1.25rem; margin: 0; }
+.a2 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.a2 b { font-variant-numeric: tabular-nums; }
+.aw .keins { color: var(--leise); font-size: .9rem; align-self: center; padding: 1.6rem 0; text-align: center; }
+.aw.mein { border-color: rgba(240,195,90,.45); }
+.lauf-schild { color: var(--stufe-blau); border-color: rgba(92,208,255,.5); }
+/* untere Reihe */
+.unten { display: grid; grid-template-columns: 27rem minmax(0, 1fr) 29.5rem; gap: .7rem; min-height: 0; }
+.stars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; flex: 1; min-height: 0; }
+.stars > div { display: grid; grid-template-rows: auto repeat(3, minmax(0, 1fr)); gap: .35rem; min-width: 0; }
+.stars h5 { margin: 0; font-size: .64rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; color: var(--bf); border-bottom: 2px solid var(--bf); padding-bottom: .2rem; text-align: center; }
+.star { border: 1px solid var(--linie); border-radius: .4rem; background: var(--tafel-2); display: grid; justify-items: center; align-content: center; gap: .12rem; padding: .3rem .2rem; min-width: 0; }
+.star.mein { border-color: rgba(240,195,90,.45); background: rgba(240,195,90,.07); }
+.star .pb { width: 2.9rem; height: 2.9rem; border-radius: .4rem; background: center 12%/cover; border: 1px solid var(--linie-2); }
+.star b { font-size: .86rem; text-align: center; line-height: 1.05; }
+.star span { display: flex; align-items: center; gap: .25rem; color: var(--leise); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.star span img.wp { width: 1rem; height: 1rem; }
+.tm { display: grid; grid-auto-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.tm .lz { height: auto; }
+.tm .lz > span { justify-content: flex-start; gap: .4rem; }
+.tm .lz > span b { margin-left: auto; padding-left: .4rem; }
+.tm .lz > span.an { color: var(--creme); font-weight: 700; }
+.tm .tn { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.tm .lz > span.mein { background: rgba(240,195,90,.1); }
+.tn { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+img.wp.gr { width: 1.4rem; height: 1.4rem; margin-right: .4rem; }
+.tm img.wp.gr { margin-right: 0; }
+.sg .lz { --zh: 1.72rem; }
+</style>
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="daten.js"></script>
+<script>
+rahmen("Awards", null);
+const K = Math.min(LAUFEND, Math.max(1, +P.get("s") || LAUFEND - 1)), LAEUFT = K === LAUFEND, EWIG = P.get("spiegel") === "ewig";
+const A = awardsDerSaison(K);
+const hier = (neu) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(neu)) v ? q.set(k, v) : q.delete(k); return `?${q}`; };
+const klein = (t) => `<small style="color:var(--leise);font-weight:500">${t}</small>`;
+const null0 = (x) => x ? x : `<span class="m0">–</span>`;
+const EINHEIT = { "PP je Einsatz": "PP je Eins.", "×": "mal" };
+const wert = (aw, q) => `${q.plus ? "+" : ""}${de(q.wert, aw.st)}`;
+const einheit = (aw) => EINHEIT[aw.einheit] ?? aw.einheit;
+const NAME_LAUF = { "Meisterschale": "Tabellenspitze Liga 1", "Meister der Liga 2": "Tabellenspitze Liga 2" };
+const awName = (aw) => LAEUFT ? NAME_LAUF[aw.name] ?? aw.name : aw.name;
+const stand = LAEUFT ? `Zwischenstand nach ${GESPIELT} Spieltagen` : `Saison ${K}`;
+const fussLauf = LAEUFT ? " Zwischenstand, vergeben wird am Saisonende." : "";
+const MED = ["gold", "silber", "bronze"];
+
+// alle Sieger eines Awards über die abgeschlossenen Saisons
+const sieger = (name, art) => Array.from({ length: LAUFEND - 1 }, (_, i) => { const a = awardsDerSaison(i + 1), aw = (art === "team" ? a.teams : a.spieler).find((x) => x.name === name), q = aw.plaetze[0]; return [S(i + 1), aw, q]; });
+const tipSieger = (aw) => tip(`${aw.name} · alle Sieger`, sieger(aw.name, aw.art).map(([s, x, q]) => q ? [`${s} · ${q.p ? `${q.p.name} · ${TEAMS[q.t]}` : TEAMS[q.t]}`, `${wert(x, q)} ${einheit(x)}`] : [`${s} · nicht vergeben`, "–"]), aw.mass);
+const tipAward = (aw) => { const pl = aw.plaetze; return tip(`${awName(aw)} · ${stand}`, [...pl.map((q, i) => [`${medPunkt(i + 1)}${i + 1}. ${q.p ? `${q.p.name} · ${TEAMS[q.t]}` : TEAMS[q.t]}`, `${wert(aw, q)} ${einheit(aw)}`]), ...(pl.length > 1 ? [["Vorsprung auf Platz 2", `${de(pl[0].wert - pl[1].wert, aw.st)} ${einheit(aw)}`, true]] : [])], aw.mass + (aw.art !== "team" && awardWert(aw.name) ? ` Der Sieger bekommt ${awardWert(aw.name)} Punkte in der ewigen Rangliste.` : "") + fussLauf); };
+const tipSpieler = (aw, q) => { const x = q.p.sais.find((y) => y.s === K); return tip(`${q.p.name} · ${S(K)}`, [[awName(aw), `${wert(aw, q)} ${einheit(aw)}`, true], ["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Einsätze", x.e], ["Player Points", saisonWk(x.pp, LAEUFT ? GESPIELT / 20 : 1)], ["Ø je Einsatz", ppWk(x.schnitt, 2)], ["Gold, Silber, Bronze", `${medPunkt(1)} ${x.g} &nbsp;${medPunkt(2)} ${x.si} &nbsp;${medPunkt(3)} ${x.b}`], ["Medaillenpunkte", de(x.mp)]], aw.mass + fussLauf); };
+
+// ---------- Saison-Wahl ----------
+function wahl() {
+  return `<section class="swahl">${Array.from({ length: LAUFEND }, (_, i) => { const k = i + 1, a = awardsDerSaison(k), m = a.teams[0].plaetze[0], mvp = a.spieler[0].plaetze[0], lf = k === LAUFEND;
+    return `<a href="${hier({ s: k === LAUFEND - 1 ? "" : String(k) })}" class="${k === K ? "an" : ""}"${tip(lf ? `Saison ${k} · läuft` : `Saison ${k}`, [[lf ? "Tabellenspitze Liga 1" : "Meister", `${TEAMS[m.t]} ${klein(`${m.wert} Punkte`)}`], [lf ? "Tabellenspitze Liga 2" : "Meister der Liga 2", TEAMS[a.teams[1].plaetze[0].t]], [lf ? "Führt im Rennen um den MVP" : "MVP der Saison", `${mvp.p.name} ${klein(`${de(mvp.wert)} PP`)}`], ["Medaillenspiegel", TEAMS[a.teams[2].plaetze[0].t]]], lf ? `Zwischenstand nach ${GESPIELT} Spieltagen.` : "")}><b>S${k}</b><div><span>${wappen(m.t)}${TEAMS[m.t]}</span><span class="mv"><i class="pt" style="background-image:url(${BILD(mvp.p.slug)})"></i>${lf ? "führt: " : "MVP "}${mvp.p.name}</span></div></a>`; }).join("")}</section>`;
+}
+
+// ---------- Awards der Spieler ----------
+const SYMBOL = { "MVP der Saison": KRONE, "Spieler des Spieltags": STERN };
+function karte(aw) {
+  const pl = aw.plaetze, bf = BERS.find((b) => aw.name === `Bester in ${BERNAME[b]}`);
+  const kopfz = `<div class="ul"${tipSieger(aw)}>${bf ? `<i class="ach" style="background:${ACHSE[bf]};margin:0"></i>` : SYMBOL[aw.name] ?? ""}${awName(aw)}${awardWert(aw.name) ? `<em class="apk">${awardWert(aw.name)} Punkte</em>` : ""}</div>`;
+  if (!pl.length) return `<div class="aw">${kopfz}<div class="keins">${aw.name === "Aufsteiger" ? "Braucht eine Vorsaison zum Vergleich, also erst ab Saison 2." : aw.name === "Rookie der Saison" && K === 1 ? "In Saison 1 sind alle neu, vergeben ab Saison 2." : "In dieser Saison nicht vergeben."}</div></div>`;
+  const q = pl[0];
+  return `<div class="aw ${pl.some((x) => x.t === MEIN) ? "mein" : ""}">${kopfz}
+    <div class="a1"${tipAward(aw)}><i class="pb" style="background-image:url(${BILD(q.p.slug)})"></i><div><b class="n">${q.p.name}</b><span class="t">${wappen(q.t)}${TEAMS[q.t]}</span></div><b class="w">${wert(aw, q)}<small>${einheit(aw)}</small></b></div>
+    ${pl.slice(1).map((x, i) => `<div class="a2"${tipSpieler(aw, x)}>${med(MED[i + 1])}<i class="pt" style="background-image:url(${BILD(x.p.slug)})"></i><span>${x.p.name}</span><b>${wert(aw, x)}</b></div>`).join("")}
+  </div>`;
+}
+function meisteAwards() {
+  const m = new Map();
+  const z = (p, t) => m.get(p) ?? m.set(p, { p, t, n: 0, pod: 0, liste: [] }).get(p);
+  A.spieler.forEach((aw) => aw.plaetze.forEach((q, i) => { const x = z(q.p, q.t); if (i === 0) { x.n++; x.liste.push([awName(aw), "1."]); } else { x.pod++; x.liste.push([awName(aw), `${i + 1}.`]); } }));
+  A.allstar.forEach((g) => g.plaetze.forEach((q) => { const x = z(q.p, q.t); x.n++; x.liste.push([`All-Star-Team ${BERNAME[g.ber]}`, "dabei"]); }));
+  const l = [...m.values()].sort((a, b) => b.n - a.n || b.pod - a.pod).slice(0, 3);
+  const t = (x) => tip(`${x.p.name} · ${stand}`, [...x.liste, ["Awards und All-Star-Plätze", `${x.n}`, true]], "Gezählt werden erste Plätze und die Wahl ins All-Star-Team. Zweite und dritte Plätze stehen zur Übersicht dabei.");
+  return `<div class="aw"><div class="ul"${tip("Meiste Auszeichnungen", l.map((x, i) => [`${i + 1}. ${x.p.name} · ${TEAMS[x.t]}`, `${x.n} ${klein(`dazu ${x.pod} × Platz 2 oder 3`)}`]), "Erste Plätze bei den Awards und die Wahl ins All-Star-Team." + fussLauf)}>${POKAL.replace("currentColor", "var(--m-gold)")}Meiste Auszeichnungen</div>
+    <div class="a1"${t(l[0])}><i class="pb" style="background-image:url(${BILD(l[0].p.slug)})"></i><div><b class="n">${l[0].p.name}</b><span class="t">${wappen(l[0].t)}${TEAMS[l[0].t]}</span></div><b class="w">${l[0].n}<small>Awards</small></b></div>
+    ${l.slice(1).map((x, i) => `<div class="a2"${t(x)}>${med(MED[i + 1])}<i class="pt" style="background-image:url(${BILD(x.p.slug)})"></i><span>${x.p.name}</span><b>${x.n}</b></div>`).join("")}
+  </div>`;
+}
+function spielerAwards() {
+  return `<section class="tafel">
+    <header><h2>Awards der Spieler</h2><small>${stand} · je Award die ersten drei · Punkte für die ewige Rangliste bekommt der Sieger</small>${LAEUFT ? `<span class="schild lauf-schild">Im Rennen · vergeben wird am Saisonende</span>` : `<span class="schild">Abgeschlossen · ${TEAMS[MEISTER[K]]} ist Meister</span>`}</header>
+    <div class="karten">${A.spieler.map(karte).join("")}${meisteAwards()}</div>
+  </section>`;
+}
+
+// ---------- All-Star-Team ----------
+function allstar() {
+  return `<section class="tafel">
+    <header><h2>All-Star-Team</h2><small>die besten drei je Bereich · je 3 Punkte</small></header>
+    <div class="stars">${A.allstar.map((g) => `<div style="--bf:${ACHSE[g.ber]}"><h5>${BERNAME[g.ber]}</h5>${g.plaetze.map((q, i) => { const x = q.p.sais.find((y) => y.s === K), oft = q.p.awards.filter(([, n]) => n === "All-Star-Team").map(([k]) => S(k));
+      return `<div class="star ${q.t === MEIN ? "mein" : ""}"${tip(`${q.p.name} · All-Star ${BERNAME[g.ber]}`, [["Team", TEAMS[q.t]], ["Klasse", q.p.klasse], ["Player Points der Saison", saisonWk(q.wert, LAEUFT ? GESPIELT / 20 : 1), true], ["Einsätze", x.e], ["Ø je Einsatz", ppWk(x.schnitt, 2)], ["Rang im Bereich", `${i + 1}.`], ["Im All-Star-Team", oft.length ? `${oft.length} × ${klein(oft.join(", "))}` : "zum ersten Mal"]], `Gewählt werden die drei Spieler jeder Klassen-Gruppe mit den meisten Player Points.${fussLauf}`)}><i class="pb" style="background-image:url(${BILD(q.p.slug)})"></i><b>${q.p.name}</b><span>${wappen(q.t)}${de(q.wert)}</span></div>`; }).join("")}</div>`).join("")}</div>
+  </section>`;
+}
+
+// ---------- Awards der Teams ----------
+function teamAwards() {
+  const zelle = (aw, q, i) => `<span class="${q.t === MEIN ? "mein" : ""}"${tipAward(aw)}>${wappen(q.t, "wp gr")}<span class="tn">${TEAMS[q.t]}</span><b>${wert(aw, q)}</b></span>`;
+  return `<section class="tafel" style="--sp: 11.2rem repeat(3, minmax(0, 1fr))">
+    <header><h2>Awards der Teams</h2><small>${stand} · die ersten drei</small></header>
+    <div class="lk kp"><span class="li" style="cursor:default">Award</span>${MED.map((f, i) => `<span class="li" style="cursor:default">${med(f)}${i + 1}. Platz</span>`).join("")}</div>
+    <div class="tm">${A.teams.map((aw) => { const bf = BERS.find((b) => aw.name === `Farbmeister ${BERNAME[b]}`);
+      return `<div class="lz"><span class="an"${tipSieger(aw)}>${bf ? `<i class="ach" style="background:${ACHSE[bf]};margin:0"></i>` : ""}${awName(aw)} ${klein(einheit(aw))}</span>${aw.plaetze.length ? aw.plaetze.map((q, i) => zelle(aw, q, i)).join("") : `<span style="grid-column: span 3; color: var(--leise)">Braucht eine Vorsaison zum Vergleich, also erst ab Saison 2.</span>`}</div>`; }).join("")}</div>
+  </section>`;
+}
+
+// ---------- Wer hat wie viele geholt ----------
+function zaehleSaison(k, m) {
+  const a = awardsDerSaison(k), z = (t) => (m[t] ??= { t, sp: 0, as: 0, tm: 0, pod: 0, liste: [] });
+  a.spieler.forEach((aw) => aw.plaetze.forEach((q, i) => { const x = z(q.t); if (i === 0) { x.sp++; x.liste.push([`${S(k)} · ${aw.name}`, q.p.name]); } else x.pod++; }));
+  a.allstar.forEach((g) => g.plaetze.forEach((q) => { const x = z(q.t); x.as++; x.liste.push([`${S(k)} · All-Star-Team ${BERNAME[g.ber]}`, q.p.name]); }));
+  a.teams.forEach((aw) => aw.plaetze.forEach((q, i) => { const x = z(q.t); if (i === 0) { x.tm++; x.liste.push([`${S(k)} · ${k === LAUFEND ? NAME_LAUF[aw.name] ?? aw.name : aw.name}`, "Team"]); } else x.pod++; }));
+  return m;
+}
+function spiegel() {
+  const m = {}; if (EWIG) for (let k = 1; k < LAUFEND; k++) zaehleSaison(k, m); else zaehleSaison(K, m);
+  const l = Object.values(m).map((x) => ({ ...x, n: x.sp + x.as + x.tm })).sort((a, b) => b.n - a.n || b.sp + b.tm - a.sp - a.tm || b.pod - a.pod);
+  const sp = "1.6rem minmax(0, 1fr) 2.2rem 2.2rem 2.2rem 3rem 2.6rem";
+  const Kp = [["#", "mi", "Rang", "Nach der Zahl der Awards, bei Gleichstand nach ersten Plätzen."], ["Team", "li", "Team", "Wappen und Name."], [KRONE, "", "Awards der Spieler", "Erste Plätze, die Spieler dieses Teams geholt haben."], [STERN, "", "All-Star-Plätze", "Spieler dieses Teams im All-Star-Team."], [POKAL.replace("currentColor", "var(--m-gold)"), "", "Awards des Teams", "Erste Plätze bei den Team-Awards."], ["Gesamt", "", "Awards gesamt", "Spieler-Awards, All-Star-Plätze und Team-Awards zusammen."], ["2./3.", "", "Zweite und dritte Plätze", "Wie oft das Team oder einer seiner Spieler knapp dahinter lag."]];
+  const zeile = (x, i) => { const t = x.liste.length > 12 ? (() => { const n = {}; x.liste.forEach(([a]) => { const k = a.replace(/^S\d+ · /, ""); n[k] = (n[k] || 0) + 1; }); return tip(`Awards · ${TEAMS[x.t]}`, [...Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([a, c]) => [a, `${c} ×`]), ["Awards gesamt", x.n, true]], "Alle abgeschlossenen Saisons zusammen."); })() : tip(`Awards · ${TEAMS[x.t]}`, [...x.liste, ["Awards gesamt", x.n, true]], x.pod ? `Dazu ${x.pod} zweite und dritte Plätze.` : "");
+    return `<div class="lz ${x.t === MEIN ? "mein" : ""}"${t}><span class="mi"><span class="rg r${i + 1}">${i + 1}</span></span><span class="li">${wappen(x.t, "wp gr")}<span class="tn">${TEAMS[x.t]}</span></span><span>${null0(x.sp)}</span><span>${null0(x.as)}</span><span>${null0(x.tm)}</span><span class="sortsp"><b>${x.n}</b></span><span>${null0(x.pod)}</span></div>`; };
+  const chip = (text, neu, an) => `<a href="${hier(neu)}" style="text-decoration:none"><span class="${an ? "an" : ""}">${text}</span></a>`;
+  return `<section class="tafel sg" style="--sp:${sp}">
+    <header><h2>Wer hat wie viele geholt</h2><div class="chips">${chip(LAEUFT ? "Zwischenstand" : `Saison ${K}`, { spiegel: "" }, !EWIG)}${chip("Alle Saisons", { spiegel: "ewig" }, EWIG)}</div></header>
+    <div class="lk kp">${Kp.map(([n, kl, a, b]) => `<span class="${kl}" style="cursor:default"${tip(a, [], b)}>${n}</span>`).join("")}</div>
+    <div class="lr">${l.map(zeile).join("")}</div>
+  </section>`;
+}
+
+document.getElementById("seite").innerHTML = `${wahl()}${spielerAwards()}<div class="unten">${allstar()}${teamAwards()}${spiegel()}</div>`;
+</script>
+</body>
+</html>

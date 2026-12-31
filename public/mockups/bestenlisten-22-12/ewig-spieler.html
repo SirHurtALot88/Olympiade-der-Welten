@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bestenliste · Ewig · Spieler · Mockup 22.12.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  MOCKUP, kein Spielcode. Ewige Bestenliste der Spieler (Chris, 22.12.): Player Points über alle Saisons, Medaillen über alle Saisons
+  mit Punktwertung, Top 25 je Disziplin über alle Saisons. Hinter jedem Wert steht im Hover die Auflistung.
+  Alle Namen, Teams und Zahlen sind Beispielwerte (daten.js). Doku: docs/design/bestenlisten-22-12.md
+  Schalter: ?wertung=pp|mp, ?dis=<Disziplin-Id>, ?dw=pp|mp|schnitt, ?zeige=alle|aktiv|frueher|mein, ?ber=POW|SPE|MEN|SOC
+-->
+<link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="listen.css">
+</head>
+<body>
+<script src="basis.js"></script>
+<script src="daten.js"></script>
+<script>
+rahmen("Spieler", "ewig");
+const WERTUNG = P.get("wertung") === "mp" ? "mp" : "pp";
+const DIS = dVon(P.get("dis") || "time-trial") || DISZ[0];
+const DWERT = ["pp", "mp", "schnitt"].includes(P.get("dw")) ? P.get("dw") : "pp";
+const ZEIGE = P.get("zeige") || "alle", BER = P.get("ber") || "";
+const hier = (neu) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(neu)) v ? q.set(k, v) : q.delete(k); return `?${q}`; };
+const MFARBE = { g: "gold", si: "silber", b: "bronze" };
+const punkt = (f) => `<i style="display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:var(--m-${f})"></i>`;
+const teamZeile = (t) => `${wappen(t)} ${TEAMS[t]}`;
+
+// Ränge für beide Wertungen über alle Einträge (frühere Leben sind eigene Einträge).
+const nachPP = [...SPIELER].sort((a, b) => b.z.pp - a.z.pp), nachMP = [...SPIELER].sort((a, b) => b.z.gp - a.z.gp || b.z.g - a.z.g);
+SPIELER.forEach((p) => { p.rPP = nachPP.indexOf(p) + 1; p.rMP = nachMP.indexOf(p) + 1; });
+const istMein = (p) => p.team === MEIN && p.status === "aktiv";
+const lebenSchild = (p) => p.status === "beendet" ? `<span class="lb weg">1. Leben</span>` : p.leben === 2 ? `<span class="lb neu">2. Leben</span>` : p.status === "ausland" ? `<span class="lb weg">Ausland</span>` : "";
+const zweites = (p) => SPIELER.find((x) => x.name === p.name && x !== p);
+const wer = (p) => `<i class="pt" style="background-image:url(${BILD(p.slug)})"></i><span class="nm">${p.name}</span><img class="ki" src="${KLASSE(p.klasse)}" alt="">${lebenSchild(p)}`;
+const werTip = (p) => tip(p.name, [["Klasse", p.klasse], ["Volk", p.rasse], ["Gewertet", spanne(p)], ["Stand", p.status === "beendet" ? `1. Leben, endete nach ${S(p.bis)}` : p.leben === 2 ? `2. Leben seit ${S(p.von)}` : p.status === "ausland" ? `seit ${S(p.bis + 1)} im Ausland` : `aktiv bei ${TEAMS[p.team]}`], ["Rang Player Points", `${p.rPP}.`], ["Rang Medaillen und Awards", `${p.rMP}.`]], p.status === "beendet" || p.leben === 2 ? `Nach der Wiedergeburt beginnt die Zählung neu, jedes Leben ist ein eigener Eintrag.${zweites(p) ? ` Das ${p.leben === 2 ? "erste" : "zweite"} Leben steht auf Rang ${zweites(p).rPP}.` : " Das zweite Leben hat noch keinen Platz unter den ersten 100."}` : p.status === "ausland" ? "Gewertet werden nur die Einsätze in der Olympiade. Die Zeit im Ausland zählt hier nicht." : "");
+
+// ---------- Hover-Auflistungen ----------
+const tipSaisons = (p, titel, wert, fuss, summe) => tip(`${titel} · ${p.name}`, [...p.sais.map((x) => [`${S(x.s)}${x.s === LAUFEND ? " läuft" : ""} · ${TEAMS[x.t]}`, wert(x)]), ["Alle Saisons", summe ?? wert(p.z), true]], fuss);
+const anteil = (x) => x.s === LAUFEND ? GESPIELT / 20 : 1;
+const tipPP = (p) => { const je = DISZ.map((d) => [d, zaehle(p.eins.filter((e) => e.d === d.id))]).filter(([, z]) => z.e).sort((a, b) => b[1].pp - a[1].pp), oben = je.slice(0, 7), rest = je.slice(7); return tip(`Player Points · ${p.name}`, [...oben.map(([d, z]) => [`${berStrich(d)}${dName(d)} · ${z.e} Einsätze · Ø ${de(z.schnitt, 2)}`, ppWkN(z.pp, z.e)]), ...(rest.length ? [[`${rest.length} weitere Disziplinen · ${rest.reduce((a, [, z]) => a + z.e, 0)} Einsätze`, de(rest.reduce((a, [, z]) => a + z.pp, 0))]] : []), ["Alle Disziplinen", de(p.z.pp), true]], "Aus welchen Disziplinen die Punkte kommen. Saison für Saison steht im Verlauf daneben."); };
+const tipPlaetze = (z, name) => tip(`Medaillenpunkte · ${name}`, [...MP_STUFEN.map((st) => [`${MFARBE[st.k] ? punkt(MFARBE[st.k]) : ""}${st.name} · ${z[st.k]} × ${de(st.wert, st.wert < 1 ? 1 : 0)}`, de(z[st.k] * st.wert)]), ["Medaillenpunkte", de(z.mp), true]], "Jeder Einsatz zählt einmal, in seiner besten Stufe. Plätze je Spieltag im ganzen Starterfeld beider Ligen.");
+const tipGP = (p) => { const z = p.z, n = AWARD_PUNKTE.map((a) => [a, p.awards.filter(([, x]) => a.passt(x)).length]).filter(([, c]) => c);
+  return tip(`Medaillen und Awards · ${p.name}`, [...MP_STUFEN.map((st) => [`${MFARBE[st.k] ? punkt(MFARBE[st.k]) : ""}${st.name} · ${z[st.k]} × ${de(st.wert, st.wert < 1 ? 1 : 0)}`, de(z[st.k] * st.wert)]), ["Aus den Plätzen", de(z.mp), true], ...n.map(([a, c]) => [`${a.kurz} · ${c} × ${a.wert}`, de(c * a.wert)]), ["Aus den Awards", n.length ? de(z.ap) : "–", true], ["Punkte gesamt", de(z.gp), true]], "Jeder Einsatz zählt einmal, in seiner besten Stufe. Award-Punkte bekommt nur der Sieger, beim All-Star-Team alle drei je Bereich."); };
+const tipMed = (p, platz, name) => { const je = DISZ.map((d) => [d, p.eins.filter((e) => e.d === d.id && e.pl === platz)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length); return tip(`${name} · ${p.name}`, je.length ? [...je.map(([d, l]) => [`${berStrich(d)}${dName(d)}`, `${l.length} × <small style="color:var(--leise);font-weight:500">${[...new Set(l.map((e) => S(e.s)))].join(", ")}</small>`]), ["Alle Disziplinen", `${je.reduce((a, [, l]) => a + l.length, 0)} ×`, true]] : [["Noch keine", "–"]], `${name} = Platz ${platz} im Starterfeld eines Spieltags.`); };
+const tipTop = (p, k, name) => tipSaisons(p, name, (x) => `${x[k]} <small style="color:var(--leise);font-weight:500">von ${x.e}</small>`, `${name} zählt die besseren Plätze mit, so wie überall im Spiel.`);
+const tipStationen = (p) => tip(`Stationen · ${p.name}`, [...p.stationen.map((st) => { const z = zaehle(p.eins.filter((e) => e.s >= st.von && e.s <= st.bis)); return [`${teamZeile(st.t)} · ${st.von === st.bis ? S(st.von) : `${S(st.von)} bis ${S(st.bis)}`} · ${z.e} Einsätze`, `${de(z.pp)} PP`]; }), ["Alle Stationen", `${de(p.z.pp)} PP`, true]]);
+const tipBeste = (p) => tip(`Beste Saisons · ${p.name}`, [...p.sais].sort((a, b) => b.pp - a.pp).slice(0, 4).map((x, i) => [`${i + 1}. ${S(x.s)} · ${TEAMS[x.t]} · ${x.e} Einsätze`, saisonWk(x.pp, anteil(x))]));
+const tipSds = (p) => tipSaisons(p, "Spieler des Spieltags", (x) => x.sds ? `${x.sds} ×` : "–");
+const tipAwards = (p) => { const n = {}; p.awards.forEach(([k, a]) => (n[a] ??= []).push(S(k))); const l = Object.entries(n).sort((a, b) => b[1].length - a[1].length); return tip(`Awards · ${p.name}`, l.length ? [...l.map(([a, s]) => [`${a}${awardWert(a) ? ` · je ${awardWert(a)} Punkte` : ""}`, `${s.length} × <small style="color:var(--leise);font-weight:500">${s.join(", ")}</small>`]), ["Awards gesamt", `${p.awards.length}`, true], ["Award-Punkte", de(p.z.ap), true]] : [["Noch kein Award", "–"]]); };
+const tipTitel = (p) => tip(`Meisterschale · ${p.name}`, p.titel.length ? p.titel.map(([k, t]) => [`${S(k)} · ${teamZeile(t)}`, "Meister"]) : [["Noch kein Titel", "–"]]);
+
+// ---------- Kopf: Bestmarken der ewigen Wertung ----------
+function kopf() {
+  const meistE = [...SPIELER].sort((a, b) => b.z.e - a.z.e), meistG = [...SPIELER].sort((a, b) => b.z.g - a.z.g || b.z.si - a.z.si);
+  const besteS = SPIELER.flatMap((p) => p.sais.filter((x) => x.s < LAUFEND).map((x) => [p, x])).sort((a, b) => b[1].pp - a[1].pp);
+  const schnitt = SPIELER.filter((p) => p.z.e >= 60).sort((a, b) => b.z.schnitt - a.z.schnitt);
+  const meine = nachPP.filter(istMein), m100 = meine.filter((p) => p.rPP <= 100).length;
+  const top5 = (l, w, titel, fuss) => tip(titel, l.slice(0, 6).map((p, i) => [`${i + 1}. ${p.name}${p.status === "beendet" ? " (1. Leben)" : p.leben === 2 ? " (2. Leben)" : ""} · ${TEAMS[p.team]}`, w(p)]), fuss);
+  const k = (ul, bild, wert, unter, t, kl = "") => `<div class="kk ${kl}"${t}><div class="ul">${ul}</div><i class="pb" style="background-image:url(${bild})"></i><div><b>${wert}</b><span>${unter}</span></div></div>`;
+  return `<section class="kopf8">
+    <div class="kk"${tip("Was hier zählt", [["Abgeschlossene Saisons", "8"], ["Laufende Saison 9", "13 von 20 Spieltagen"], ["Spieltage gesamt", "173"], ["Spieler mit Einsatz", "1.318"], ["davon frühere Leben", "214"], ["davon heute im Ausland", "96"]], "Gewertet wird die Olympiade mit beiden Ligen. Die laufende Saison zählt nach jedem Spieltag mit.")}><div class="ul">Ewige Wertung</div><div style="grid-column:1/-1"><b>9 <small>Saisons</small></b><span>173 Spieltage · 1.318 Spieler</span></div></div>
+    ${k("Meiste Player Points", BILD(nachPP[0].slug), de(nachPP[0].z.pp), `<em>${nachPP[0].name}</em> · ${nachPP[0].z.e} Einsätze`, top5(nachPP, (p) => de(p.z.pp), "Meiste Player Points"))}
+    ${k("Medaillen und Awards", BILD(nachMP[0].slug), de(nachMP[0].z.gp), `<em>${nachMP[0].name}</em> · ${nachMP[0].z.g} Gold`, top5(nachMP, (p) => `${de(p.z.gp)} <small style="color:var(--leise);font-weight:500">${de(p.z.mp)} + ${p.z.ap}</small>`, "Meiste Punkte aus Medaillen und Awards", "Plätze: Gold 5, Silber 3, Bronze 1, Platz 4 bis 10: 0,5, Platz 11 bis 25: 0,2, Platz 26 bis 50: 0,1. Awards: MVP 10, Bester je Bereich 5, Aufsteiger 5, All-Star-Team 3."))}
+    ${k("Meiste Goldmedaillen", BILD(meistG[0].slug), `${meistG[0].z.g} <small>×</small>`, `<em>${meistG[0].name}</em>`, top5(meistG, (p) => `${p.z.g} ×`, "Meiste Goldmedaillen", "Gold = Platz 1 im Starterfeld eines Spieltags."))}
+    ${k("Meiste Einsätze", BILD(meistE[0].slug), meistE[0].z.e, `<em>${meistE[0].name}</em> · ${spanne(meistE[0])}`, top5(meistE, (p) => p.z.e, "Meiste Einsätze", "Höchstens ein Einsatz je Spieltag, also 20 je Saison."))}
+    ${k("Beste Saison aller Zeiten", BILD(besteS[0][0].slug), `${de(besteS[0][1].pp)} <small>PP</small>`, `<em>${besteS[0][0].name}</em> · ${S(besteS[0][1].s)}`, tip("Beste Saisons aller Zeiten", besteS.slice(0, 6).map(([p, x], i) => [`${i + 1}. ${p.name} · ${S(x.s)} · ${TEAMS[x.t]}`, de(x.pp)]), "Nur abgeschlossene Saisons."))}
+    ${k("Bester Schnitt je Einsatz", BILD(schnitt[0].slug), de(schnitt[0].z.schnitt, 2), `<em>${schnitt[0].name}</em> · ab 60 Einsätzen`, top5(schnitt, (p) => de(p.z.schnitt, 2), "Bester Schnitt je Einsatz", "Gewertet ab 60 Einsätzen, damit eine einzelne starke Saison nicht reicht."))}
+    ${k(TEAMS[MEIN], LOGO(MEIN), `${meine[0].rPP}. <small>${meine[0].name}</small>`, `${m100} Spieler unter den ersten 100`, tip(`${TEAMS[MEIN]} in der ewigen Wertung`, meine.slice(0, 7).map((p) => [`${p.rPP}. ${p.name}`, `${de(p.z.pp)} PP`]), "Spieler, die heute bei deinem Team unter Vertrag stehen. Sie sind in der Liste gold markiert."), "mein")}
+  </section>`;
+}
+
+// ---------- große Liste ----------
+const SP = [
+  ["#", "1.9rem", "mi", null, "Rang in der gewählten Wertung", "Die Zahl folgt der Sortierung. Ein Klick auf einen Spaltenkopf sortiert neu."],
+  ["Spieler", "minmax(0, 1fr)", "li", null, "Spieler", "Bild, Name und Klasse. Ein Schild zeigt ein früheres oder zweites Leben, ein Karriereende oder einen Wechsel ins Ausland."],
+  ["Teams", "4.2rem", "li", null, "Teams", "Alle Stationen, das heutige oder letzte Team steht vorn."],
+  ["Sais.", "2.5rem", "", (p) => p.bis - p.von + 1, "Saisons", "Von der ersten bis zur letzten gewerteten Saison."],
+  ["Eins.", "2.7rem", "", (p) => p.z.e, "Einsätze", "Höchstens einer je Spieltag."],
+  ["Gesamt", "4.1rem", "", (p) => p.z.pp, "Player Points gesamt", "Alle Player Points aus allen Saisons und beiden Ligen."],
+  ["Ø Eins.", "3.4rem", "", (p) => p.z.schnitt, "Ø je Einsatz", "Player Points geteilt durch Einsätze. Bestwert je Einsatz ist 5,0."],
+  ["Beste Saison", "4.8rem", "", (p) => p.beste.pp, "Beste Saison", "Die Saison mit den meisten Player Points."],
+  ["S1 bis S9", "5.4rem", "mi", null, "Verlauf", "Player Points je Saison als Säulen. Gold ist die beste Saison, gestrichelt die laufende."],
+  ["Punkte", "4rem", "", (p) => p.z.gp, "Punkte aus Medaillen und Awards", "Plätze: Gold 5, Silber 3, Bronze 1, Platz 4 bis 10: 0,5, Platz 11 bis 25: 0,2, Platz 26 bis 50: 0,1. Awards: MVP 10, Bester je Bereich 5, Aufsteiger 5, All-Star-Team 3."],
+  [med("gold"), "2.4rem", "", (p) => p.z.g, "Gold", "Platz 1 im Starterfeld eines Spieltags, beide Ligen zusammen."],
+  [med("silber"), "2.4rem", "", (p) => p.z.si, "Silber", "Platz 2 im Starterfeld eines Spieltags."],
+  [med("bronze"), "2.4rem", "", (p) => p.z.b, "Bronze", "Platz 3 im Starterfeld eines Spieltags."],
+  ["Top 10", "2.8rem", "", (p) => p.z.t10, "Top 10", "Einsätze unter den ersten 10, die Medaillen zählen mit."],
+  ["Top 25", "2.8rem", "", (p) => p.z.t25, "Top 25", "Einsätze unter den ersten 25, die besseren Plätze zählen mit."],
+  ["Top 50", "2.8rem", "", (p) => p.z.t50, "Top 50", "Einsätze unter den ersten 50, die besseren Plätze zählen mit."],
+  [STERN, "2.3rem", "", (p) => p.z.sds, "Spieler des Spieltags", "So oft war der Spieler der Beste eines ganzen Spieltags."],
+  [KRONE, "2.3rem", "", (p) => p.awards.length, "Awards", "Auszeichnungen am Saisonende, zum Beispiel MVP der Saison oder All-Star-Team."],
+  [POKAL.replace("currentColor", "var(--m-gold)"), "2.3rem", "", (p) => p.titel.length, "Meisterschalen", "Meistertitel mit dem Team."],
+];
+let sortIdx = WERTUNG === "mp" ? 9 : 5;
+function liste() {
+  const maxS = Math.max(...SPIELER.map((p) => p.beste.pp));
+  const sortiert = [...SPIELER].sort((a, b) => SP[sortIdx][3](b) - SP[sortIdx][3](a) || b.z.pp - a.z.pp);
+  sortiert.forEach((p, i) => (p.rang = i + 1));
+  const zeigen = sortiert.filter((p) => (ZEIGE === "aktiv" ? p.status === "aktiv" : ZEIGE === "frueher" ? p.status !== "aktiv" : ZEIGE === "mein" ? istMein(p) : true) && (!BER || p.ber === BER)).slice(0, 100);
+  const q = [...SPIELER].map((p) => p.z.schnitt).sort((a, b) => b - a);
+  const null0 = (x) => x ? x : `<span class="m0">–</span>`;
+  const zeile = (p) => {
+    const c = (i, inhalt, kl = "", t = "") => `<span class="${SP[i][2]} ${kl} ${i === sortIdx ? "sortsp" : ""}"${t}>${inhalt}</span>`;
+    const st = [...p.stationen].reverse();
+    const verlauf = `<div class="vl">${Array.from({ length: 9 }, (_, i) => { const x = p.sais.find((y) => y.s === i + 1); return x ? `<i class="${x.s === LAUFEND ? "lauf" : x === p.beste ? "bst" : ""}" style="height:${Math.max(6, Math.round(x.pp / maxS * 100))}%"></i>` : `<i class="leer"></i>`; }).join("")}</div>`;
+    return `<div class="lz ${istMein(p) ? "mein" : ""} ${p.status !== "aktiv" ? "alt" : ""}">
+      ${c(0, `<span class="rg r${p.rang}">${p.rang}</span>`)}
+      ${c(1, wer(p), "", werTip(p))}
+      ${c(2, `<span class="stat">${st.slice(0, 3).map((x, i) => wappen(x.t, i ? "wp frueher" : "wp")).join("")}${st.length > 3 ? `<i>+${st.length - 3}</i>` : ""}</span>`, "", tipStationen(p))}
+      ${c(3, p.bis - p.von + 1, "", tip(`Saisons · ${p.name}`, [["Erste Saison", S(p.von)], [p.status === "aktiv" ? "Laufende Saison" : "Letzte Saison", S(p.bis)], ["Saisons", p.bis - p.von + 1, true]]))}
+      ${c(4, p.z.e, "", tipSaisons(p, "Einsätze je Saison", (x) => x.e, "Höchstens 20 je Saison."))}
+      ${c(5, `<b>${de(p.z.pp)}</b>`, "", tipPP(p))}
+      ${c(6, wk(de(p.z.schnitt, 2), stufeRang(q.indexOf(p.z.schnitt) + 1, q.length)), "", tipSaisons(p, "Ø je Einsatz", (x) => ppWk(x.schnitt, 2)))}
+      ${c(7, `${de(p.beste.pp)}<small>${S(p.beste.s)}</small>`, "", tipBeste(p))}
+      ${c(8, verlauf, "", tipSaisons(p, "Player Points je Saison", (x) => saisonWk(x.pp, anteil(x)), `Beste Saison ${S(p.beste.s)}. Die Farbe der laufenden Saison ist auf 20 Spieltage hochgerechnet.`, de(p.z.pp)))}
+      ${c(9, `<b class="mpz">${de(p.z.gp)}</b>`, "", tipGP(p))}
+      ${c(10, null0(p.z.g), "", tipMed(p, 1, "Gold"))}${c(11, null0(p.z.si), "", tipMed(p, 2, "Silber"))}${c(12, null0(p.z.b), "", tipMed(p, 3, "Bronze"))}
+      ${c(13, p.z.t10, "", tipTop(p, "t10", "Top 10"))}${c(14, p.z.t25, "", tipTop(p, "t25", "Top 25"))}${c(15, p.z.t50, "", tipTop(p, "t50", "Top 50"))}
+      ${c(16, null0(p.z.sds), "", tipSds(p))}${c(17, null0(p.awards.length), "", tipAwards(p))}${c(18, null0(p.titel.length), "", tipTitel(p))}
+    </div>`;
+  };
+  const chip = (text, neu, an) => `<a href="${hier(neu)}" style="text-decoration:none"><span class="${an ? "an" : ""}">${text}</span></a>`;
+  return `<section class="tafel" style="--sp:${SP.map((s) => s[1]).join(" ")}">
+    <header><h2>Ewige Rangliste</h2><small>beide Ligen · die ersten 100</small>
+      <div class="chips"><em>Wertung</em>${chip("Player Points", { wertung: "" }, sortIdx === 5)}${chip("Medaillen und Awards", { wertung: "mp" }, sortIdx === 9)}</div>
+      <div class="chips"><em>Zeige</em>${chip("Alle", { zeige: "" }, ZEIGE === "alle")}${chip("Aktive", { zeige: "aktiv" }, ZEIGE === "aktiv")}${chip("Ehemalige", { zeige: "frueher" }, ZEIGE === "frueher")}${chip("Mein Team", { zeige: "mein" }, ZEIGE === "mein")}</div>
+      <div class="chips">${chip("Alle", { ber: "" }, !BER)}${["POW", "SPE", "MEN", "SOC"].map((b) => chip(`<i class="ach" style="background:${ACHSE[b]};height:.6rem;vertical-align:-.02rem"></i>${b}`, { ber: b }, BER === b)).join("")}</div>
+    </header>
+    <div class="leg"${tip("Punkte aus Medaillen und Awards", [...MP_STUFEN.map((st) => [st.lang, de(st.wert, st.wert < 1 ? 1 : 0)]), ...AWARD_PUNKTE.map((a) => [a.name, a.wert])], "Gezählt wird der Platz im ganzen Starterfeld eines Spieltags, beide Ligen zusammen. Jeder Einsatz zählt einmal, in seiner besten Stufe: Ein Sieg bringt 5 Punkte und nicht zusätzlich die Punkte für Top 10, 25 und 50.")}><span class="ul">Plätze</span><span>${med("gold")}Gold <b>5</b></span><span>${med("silber")}Silber <b>3</b></span><span>${med("bronze")}Bronze <b>1</b></span><span>Platz 4 bis 10 <b>0,5</b></span><span>Platz 11 bis 25 <b>0,2</b></span><span>Platz 26 bis 50 <b>0,1</b></span><span class="ul" style="margin-left:.4rem">Awards</span><span>MVP <b>10</b></span><span>Bester je Bereich <b>5</b></span><span>Aufsteiger <b>5</b></span><span>All-Star <b>3</b></span></div>
+    <div class="lk gr ul"><span class="leer" style="--n:5"></span><span style="--n:4">Player Points</span><span style="--n:7">Punkte · Plätze je Spieltag im ganzen Starterfeld</span><span style="--n:3">Ehrungen</span></div>
+    <div class="lk kp">${SP.map((s, i) => `<span class="${s[2]} ${i === sortIdx ? "sort" : ""}" data-i="${i}"${tip(s[4], [], s[5])}>${s[0]}</span>`).join("")}</div>
+    <div class="lr">${zeigen.map(zeile).join("")}</div>
+  </section>`;
+}
+
+// ---------- Top 25 je Disziplin ----------
+function top25() {
+  const d = DIS, feld = SPIELER.map((p) => ({ p, eins: p.eins.filter((e) => e.d === d.id) })).filter((x) => x.eins.length).map((x) => ({ ...x, z: zaehle(x.eins) }));
+  const mind = 8, taugt = DWERT === "schnitt" ? feld.filter((x) => x.z.e >= mind) : feld;
+  const top = taugt.sort((a, b) => b.z[DWERT] - a.z[DWERT] || b.z.pp - a.z.pp).slice(0, 25);
+  const sp = "1.5rem minmax(0, 1fr) 1.7rem 2rem 3.1rem 2.7rem 1.6rem 1.6rem 1.6rem 2.5rem 3.1rem";
+  const K = [["#", "mi"], ["Spieler", "li"], ["", "mi"], ["Eins.", "", "e"], ["PP", "", "pp"], ["Ø", "", "schnitt"], [med("gold"), ""], [med("silber"), ""], [med("bronze"), ""], ["Top 10", ""], ["Punkte", "", "mp"]];
+  const null0 = (x) => x ? x : `<span class="m0">–</span>`;
+  const jeS = (x) => { const m = {}; x.eins.forEach((e) => (m[e.s] ??= []).push(e)); return Object.entries(m).map(([s, l]) => [`${S(s)} · ${TEAMS[l[0].t]} · ${medPunkt(Math.min(...l.map((e) => e.pl)))}Platz ${l.map((e) => e.pl).sort((a, b) => a - b).join(" und ")}`, ppWkN(l.reduce((a, e) => a + e.pp, 0), l.length)]); };
+  const zeile = (x, i) => { const p = x.p, c = (inhalt, kl = "", t = "", s = "") => `<span class="${kl} ${s === DWERT ? "sortsp" : ""}"${t}>${inhalt}</span>`;
+    return `<div class="lz ${istMein(p) ? "mein" : ""} ${p.status !== "aktiv" ? "alt" : ""}">${c(`<span class="rg r${i + 1}">${i + 1}</span>`, "mi")}${c(wer(p), "li", werTip(p))}${c(wappen(p.team), "mi", tipStationen(p))}
+      ${c(x.z.e, "", tip(`${d.name} · ${p.name}`, [...jeS(x), [`${x.z.e} Einsätze`, de(x.z.pp), true]], "Jede Disziplin gibt es zweimal je Saison."), "e")}${c(`<b>${de(x.z.pp)}</b>`, "", tip(`${d.name} · ${p.name}`, [...jeS(x), [`${x.z.e} Einsätze`, de(x.z.pp), true]], `Bester Platz: ${x.z.best}.`), "pp")}${c(de(x.z.schnitt, 2), "", "", "schnitt")}
+      ${c(null0(x.z.g))}${c(null0(x.z.si))}${c(null0(x.z.b))}${c(null0(x.z.t10))}${c(`<b class="mpz">${de(x.z.mp)}</b>`, "", tipPlaetze(x.z, `${p.name} in ${d.name}`), "mp")}</div>`; };
+  const chip = (text, w) => `<a href="${hier({ dw: w === "pp" ? "" : w })}" style="text-decoration:none"><span class="${DWERT === w ? "an" : ""}">${text}</span></a>`;
+  return `<section class="tafel t25" style="--sp:${sp}">
+    <header><h2>Top 25 je Disziplin</h2><small>alle Saisons</small><div class="chips">${chip("Player Points", "pp")}${chip("Medaillen", "mp")}${chip("Ø je Einsatz", "schnitt")}</div></header>
+    <div class="dw">${DISZ.slice().sort((a, b) => ["POW", "SPE", "MEN", "SOC"].indexOf(a.ber) - ["POW", "SPE", "MEN", "SOC"].indexOf(b.ber)).map((x) => `<a href="${hier({ dis: x.id })}" class="${x === d ? "an" : ""}" style="--bf:${ACHSE[x.ber]}"${tip(x.name, [["Bereich", BERNAME[x.ber]], ["Plätze je Team", x.slots], ["Starter je Spieltag", x.slots * 40]])}><img src="${DI(x.icon)}" alt=""></a>`).join("")}</div>
+    <div class="dtitel" style="--bf:${ACHSE[d.ber]}"><img src="${DI(d.icon)}" alt=""><b>${d.name}</b><span>${austragungen(d)} Austragungen · ${d.slots * 40} Starter je Spieltag${DWERT === "schnitt" ? ` · ab ${mind} Einsätzen` : ""}</span><span class="bz">${BERNAME[d.ber]}</span></div>
+    <div class="lk kp">${K.map(([n, kl, s]) => `<span class="${kl} ${s === DWERT ? "sort" : ""}" style="cursor:default">${n}</span>`).join("")}</div>
+    <div class="lr">${top.map(zeile).join("")}</div>
+  </section>`;
+}
+
+function zeichne() {
+  document.getElementById("seite").innerHTML = `${kopf()}<div class="haupt">${liste()}${top25()}</div>`;
+  document.querySelectorAll(".tafel:not(.t25) .lk.kp > span").forEach((el) => el.addEventListener("click", () => { const i = +el.dataset.i; if (SP[i][3]) { sortIdx = i; zeichne(); } }));
+}
+zeichne();
+</script>
+</body>
+</html>
