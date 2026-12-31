@@ -112,6 +112,13 @@ function startAttributeVon(player: Player, seasonId: string): number[] | null {
   return werte.every((wert): wert is number => typeof wert === "number" && Number.isFinite(wert)) ? werte.map((wert) => rund(wert, 1)) : null;
 }
 
+/** Zuwachs der zwölf Attribute seit Saisonbeginn (Summe); `null` ohne gebuchten Anfangsstand. */
+export function saisonAttributZuwachs(player: Player, seasonId: string): number | null {
+  const start = startAttributeVon(player, seasonId);
+  const jetzt = start ? attributeVon(player) : null;
+  return start && jetzt ? rund(jetzt.reduce((summe, wert, i) => summe + wert - start[i]!, 0), 1) : null;
+}
+
 /**
  * Attribute am Saisonende (nach der Entwicklung, vor Karriereende und Wiedergeburt) für alle Kaderspieler und alle mit Einsatz.
  * `start` nur für die, deren Stand zu Saisonbeginn nicht schon als Ende der Vorsaison dasteht (erste Saison, Neuzugänge,
