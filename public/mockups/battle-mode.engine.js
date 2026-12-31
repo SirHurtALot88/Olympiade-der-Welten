@@ -112428,7 +112428,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
       }
       ctx.restore();
-      tdmZustandZeichnen(tdmBalken,kr);   // Zustands-Icons ueber dem Kopf (82-14)
+      tdmZustandZeichnen(tdmBalken,kr,duell);   // Zustands-Icons ueber dem Kopf (82-14)
     }
     // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
@@ -126494,14 +126494,17 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
   }
   // Reihe ueber dem Kopf jeder stehenden Figur (liste = {u,x,y} wie die Lebensbalken), hoechstens drei, der Rest als "+1".
-  function tdmZustandZeichnen(liste,kr){
+  function tdmZustandZeichnen(liste,kr,duell){
     const k=kr?Math.max(1,Math.min(1.25,kr.fig||1)):1, r=Math.round(10*k);
     tdmZustandFelder.length=0; tdmZustandHover();
     ctx.save(); ctx.globalAlpha=1; ctx.textAlign="center"; ctx.textBaseline="middle";
     for(const {u,x,y} of liste){
       const alle=zustaendeVon(u); if(!alle.length)continue;
+      // Die Icons blenden mit ihrer Figur: in der Duellsicht treten alle ausser dem Paar zurueck, und am oberen Rand laeuft das Bild weich in den unscharfen Hintergrund.
+      const hinten=duell&&u!==duell.a&&u!==duell.z;
       const zeigen=alle.slice(0,TDM_ZUSTAND_MAX), mehr=alle.length-zeigen.length, schritt=2*r+3;
       const n=zeigen.length+(mehr?1:0), x0=x-(n-1)*schritt/2, cy=y-(kr?44*kr.fig:44)-r;
+      ctx.globalAlpha=(hinten?0.45:1)*Math.max(0.25,Math.min(1,(cy-r)/48));
       zeigen.forEach((z,i)=>{ const cx=x0+i*schritt; tdmZustandMarke(z,cx,cy,r); tdmZustandFelder.push({x:cx,y:cy,r:r+2,titel:z.name+": "+z.text+(z.restSek==null?"":" (noch "+z.restSek+" s)")}); });
       if(mehr){
         const cx=x0+zeigen.length*schritt;

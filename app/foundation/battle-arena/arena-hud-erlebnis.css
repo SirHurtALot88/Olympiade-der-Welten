@@ -157,7 +157,7 @@
 .oly-hud-erlebnis .sk .na .zr{display:flex;align-items:center;gap:calc(.4*var(--r));overflow:visible}
 .oly-hud-erlebnis .sk .na .eg{font:700 calc(.7*var(--r))/1 var(--zahl);color:var(--creme);letter-spacing:.04em}
 .oly-hud-erlebnis .sk .na .zic-reihe{display:flex;align-items:center;gap:calc(.18*var(--r));overflow:visible}
-.oly-hud-erlebnis .sk .zic{width:max(16px,calc(1.25*var(--r)));height:max(16px,calc(1.25*var(--r)));flex:none}
+.oly-hud-erlebnis .sk .zic{width:max(18px,calc(1.4*var(--r)));height:max(18px,calc(1.4*var(--r)));flex:none}
 .oly-hud-erlebnis .sk .na .zic-mehr{font:700 calc(.8*var(--r))/1 var(--zahl);color:var(--tinte);overflow:visible}
 .oly-hud-erlebnis .kol.r .sk .zic-reihe{margin-left:auto;flex-direction:row-reverse}
 .oly-hud-erlebnis .sk .im{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1}

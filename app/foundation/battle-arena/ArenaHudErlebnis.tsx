@@ -1809,7 +1809,8 @@ export default function ArenaHudErlebnis({
           {/* EIGNUNG AUF DER KARTE (28.11., Chris: „hier im screen sieht man nicht die eignung“): Kachelwert der Disziplin, unter
               Scouting-Nebel nur die Stufe (unbekannt 10er, beobachtet 5er). */}
           <span className="zr">
-            <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>
+            {/* solange ein Zustand läuft, weicht das neutrale Wort („wie erwartet“) den Icons */}
+            {k?.zustaende?.length && x.zustand === "norm" ? null : <span className={`zu ${x.zustand}`}>{zustandTexte[x.zustand]}</span>}
             <ZustandReihe zustaende={k?.zustaende} />
             {x.nebel && !k ? <span className="eg t">Eig {x.nebel.exakt ? Math.round(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`}</span> : null}
           </span>

@@ -923,7 +923,7 @@
         ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
       }
       ctx.restore();
-      tdmZustandZeichnen(tdmBalken,kr);   // Zustands-Icons ueber dem Kopf (82-14)
+      tdmZustandZeichnen(tdmBalken,kr,duell);   // Zustands-Icons ueber dem Kopf (82-14)
     }
     // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
