@@ -26,6 +26,7 @@ import {
   type PresseGeschichte,
   type PresseGrund,
 } from "@/lib/morale/presse-kern";
+import { AUFSTAND_NR } from "@/lib/morale/liste-aufstand";
 import { ereignisseAktivFuer } from "@/lib/resolve/ereignisse";
 import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kontext";
 
@@ -40,7 +41,7 @@ const mitFassung = (gameState: GameState, fakt: PresseFakt): PresseFakt => ({
   w: presseGeschichten(gameState).flatMap((s) => s.blatt).filter((b) => b.art !== "lauter" && b.f?.k === fakt.k).length,
 });
 
-const grundVon = (e: EreignisEintrag | undefined, g: Geplatzt): PresseGrund => (g.wortbruch ? "wort" : (e?.beschwerde?.grund ?? "einsaetze"));
+const grundVon = (e: EreignisEintrag | undefined, g: Geplatzt): PresseGrund => (g.wortbruch ? "wort" : e?.katalogNr === AUFSTAND_NR ? "liste" : (e?.beschwerde?.grund ?? "einsaetze"));
 
 /** Neue und heißer werdende Geschichten dieses Spieltags: die schwersten zuerst, höchstens `jeSpieltag`. Alle Anstöße sind danach gelesen. */
 function nimmAuf(gameState: GameState, gewertet: number): { gameState: GameState; frei: number } {

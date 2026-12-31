@@ -21,6 +21,7 @@ import { disziplinGewonnen, einsatzGezaehlt, pauseStatus, pruefeVersprechen, zah
 import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
 import { endspurtKandidaten, endspurtKiOption } from "@/lib/ereignisse/katalog-endspurt";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
+import { aufstandKiOption } from "@/lib/ereignisse/katalog-aufstand";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { BESTECHUNG_NR, bestechungKiOption, bestechungsAnlaesse, bestechungsBrief } from "@/lib/ereignisse/katalog-bestechung";
 import { kartenGespraechKi, kartenGespraecheFuer } from "@/lib/ereignisse/karten-gespraech";
@@ -94,7 +95,7 @@ function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Tea
   if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
   const endspurtWahl = endspurtKiOption(gameState, eintrag, team, saveId, delegierterMensch);
   if (endspurtWahl) return endspurtWahl;
-  const spielerWahl = beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
+  const spielerWahl = aufstandKiOption(gameState, eintrag, team, delegierterMensch) ?? beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
   if (spielerWahl) return spielerWahl;
   const ligaWelt = kiWahlLigaWelt(eintrag, team, antwortRechtVon(gameState, team));
   if (ligaWelt) return ligaWelt;
@@ -438,6 +439,8 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
     stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S90", "nachtrag", aktuell) ?? stand;
     // GESPRAECH_ZWEI: „Hast du kurz Zeit?“; kein Briefplatz, hoechstens ein offenes Gespraech je Klub.
     stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S91", "nachtrag", aktuell) ?? stand;
+    // LISTE_AUFSTAND: wer sich gegen die Transferliste wehrt; kein Briefplatz, hoechstens einer je Klub und Halbserie.
+    stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S93", "nachtrag", aktuell) ?? stand;
     // M6 b: „zusammengewachsen“ und der Gegenbericht sind Berichte, sie belegen keinen Brief-Platz.
     stand = erzaehlePaare(stand, { teamId: team.teamId, spieltag: input.spieltag, mensch: antwortRechtVon(stand, aktuell) !== "ki" });
   }

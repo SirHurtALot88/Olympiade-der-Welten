@@ -20,7 +20,8 @@ import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
 import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
 import { entscheideKartenStrafe, ungleichesMass } from "@/lib/resolve/karten-strafe-buchung";
 import { bucheVersprechen, pruefeZusageAngebot } from "@/lib/morale/versprechen";
-import { setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
+import { nimmVonTransferliste, setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
+import { beendeListenStimmung } from "@/lib/morale/listen-stimmung";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -187,6 +188,9 @@ export function bucheFolgen(gameState: GameState, eintrag: EreignisEintrag, folg
       if (angelegt.ok) stand = angelegt.gameState;
     } else if (f.art === "vormerken") {
       stand = setzeAufListe(stand, eintrag, f.spielerId);
+    } else if (f.art === "listeRunter") {
+      const vertrag = stand.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === f.spielerId);
+      if (vertrag) stand = beendeListenStimmung(nimmVonTransferliste(stand, eintrag.teamId, vertrag.id), eintrag.teamId, f.spielerId);
     }
   }
   return stand;

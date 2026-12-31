@@ -120,6 +120,19 @@ export function presseSaetze(f: PresseFakt, p: PresseNamen): PresseSaetze {
         folge,
       };
     }
+    case "liste": {
+      const zitat = w([`Ich stehe auf der Liste wie ein altes Möbelstück`, `Erst brauchen sie mich, dann bieten sie mich an`, `So geht man mit mir nicht um`]);
+      return {
+        titel: titel(zitat, `${N} steht ${bei} auf der Transferliste und wehrt sich.`),
+        zitat,
+        kern: w([
+          `${Kn} ${k.v("hat", "haben")} ${N} auf die Transferliste gesetzt. Darüber geredet wurde nach Spieltag ${f.nach} offenbar nicht genug.`,
+          `${N} ist ${bei} zum Verkauf ausgeschrieben und will das nicht schweigend hinnehmen.`,
+          `${Bei} steht ${N} seit Kurzem zum Verkauf. In der Kabine sorgt das für Ärger.`,
+        ]),
+        folge,
+      };
+    }
     case "wort-vertrag": {
       if (f.gehalten) return gehalten(N, von, "ein Vertragsangebot", i);
       const zitat = w([`Man hat mir einen Vertrag versprochen. Ich warte immer noch`, `Über meine Zukunft wollte man reden. Gemeldet hat sich keiner`, `Wer mich halten will, legt mir etwas hin. Gekommen ist nichts`]);

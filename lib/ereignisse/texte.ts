@@ -48,6 +48,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
     }
     case "vormerken":
       return { text: `${f.wer} auf die Transferliste`, ton: "n" };
+    case "listeRunter":
+      return { text: `${f.wer} von der Transferliste`, ton: "n" };
     case "regel":
       return { text: `${f.wer} Moral ${vz(f.punkte)} (${f.dauer})`, ton: f.punkte >= 0 ? "p" : "m" };
     case "vorschuss":
