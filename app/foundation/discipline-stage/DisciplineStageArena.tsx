@@ -157,7 +157,7 @@ import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaec
 import { ArenaLadebild } from "@/app/foundation/battle-arena/ArenaVorraum";
 import ArenaRegieleiste from "@/app/foundation/battle-arena/ArenaRegieleiste";
 import ArenaBrueckeAnsicht from "@/app/foundation/battle-arena/ArenaBrueckeAnsicht";
-import { arenaBildSteht } from "@/lib/foundation/arena-bild-vorrang";
+import { arenaBildSteht, nachArenaBild } from "@/lib/foundation/arena-bild-vorrang";
 import { ArenaVorlaufVorstellung } from "@/app/foundation/battle-arena/ArenaVorlaufVorstellung";
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import { isBattleModeSave } from "@/lib/season/game-mode";
@@ -844,6 +844,10 @@ export default function DisciplineStageArena({
 
   // Echte Resolve-Preview der Arena laden (nur wenn Matchday-Kontext vorhanden).
   const [preview, setPreview] = useState<LegacyMatchdayResolvePreview | null>(null);
+  const vorschauRef = useRef(preview);
+  useEffect(() => {
+    vorschauRef.current = preview;
+  }, [preview]);
   /**
    * ARENA-VORLAUF-STATUS, NUR FUERS NACHLADEN (Latenz-Fix 18.10., Chris' Top-Prio-Meldung "das darf
    * nicht passieren ... muss direkt starten"): `/api/matchday/arena-base` liefert seit PR 3
@@ -1108,6 +1112,12 @@ export default function DisciplineStageArena({
         }
         // Fertig ("ready"/"failed") ODER der Server kennt gar keinen Vorlauf mehr (z. B. nach
         // einer Buchung, die den Record abgeloest hat) -- genau EIN leiser Uebernahme-Schritt.
+        // Steht die gezeigte Disziplin schon da, wartet dieser Abruf auf das Arena-Bild (31.12.): er baut am Server den ganzen
+        // Spieltag auf und hielt sonst die Arena-Dateien ~2 s auf, seit das Vorrechnen den Vorlauf früh fertig macht.
+        if (vorschauRef.current?.disciplinePreviews.some((d) => d.disciplineId === gezeigteDisziplinRef.current)) {
+          await nachArenaBild();
+          if (controller.signal.aborted) return;
+        }
         const payloadJson = await holeJson(detailQuery);
         if (controller.signal.aborted) return;
         const detailStatus: ArenaVorlaufStatus | null = payloadJson?.arenaVorlauf?.status ?? null;

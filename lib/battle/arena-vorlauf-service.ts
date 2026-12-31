@@ -38,6 +38,9 @@ import {
   TDM_GEFECHT_VORLAUF_AKTIV,
 } from "@/lib/battle/arena-resolved-disciplines";
 import { runBahnPodMatchday } from "@/lib/resolve/bahn-pod-matchday";
+import { istRechenVorratAktiv, vorratStand } from "@/lib/battle/arena-rechen-vorrat";
+import { istAbgabeFest } from "@/lib/lineups/matchday-lineup-lock";
+import { getManualControlTeamIds } from "@/lib/foundation/team-control-settings";
 import { istBahnPodDisziplin, type BahnPodRohdaten } from "@/lib/resolve/bahn-pod-resolve";
 import { getPodsForMatchday, resolvePodPlayerCountForMatchday } from "@/lib/season/mini-dm-pod-schedule";
 
@@ -1108,6 +1111,81 @@ async function fuehreVorlaufAusOhneFortschritt(
     input.persistence,
   );
   return record;
+}
+
+/**
+ * VORRECHNEN BEIM AUFSTELLEN (31.12., `arena-rechen-vorrat.ts`): alle Partien des Spieltags, an denen kein Mensch mit offener Aufstellung
+ * beteiligt ist, Disziplin 1 zuerst. Schreibt nichts in den Spielstand, meldet nichts; ein Fehler kostet nur den Vorsprung. Mini-DM bleibt aus.
+ */
+export async function rechneArenaImVoraus(scope: MatchdayResolveScope, persistence: PersistenceService = createPersistenceService()): Promise<void> {
+  if (!istRechenVorratAktiv() || !istHintergrundNodeAktiv() || istNurImSpeicher()) return;
+  const stand = vorratStand();
+  const anwendbarkeit = ermittleAnwendbarkeit(persistence, scope);
+  if (!anwendbarkeit.applicable || anwendbarkeit.miniDmPresent) return;
+  const { gameState, mutatorTraitsByDisciplineId } = anwendbarkeit;
+  const record = readArenaVorlaufRecord(gameState, scope);
+  if (record?.status === "in_progress") return;
+
+  const menschen = getManualControlTeamIds(gameState);
+  const abgegeben = new Set(
+    (gameState.seasonState.lineupDrafts ?? [])
+      .filter((draft) => draft.matchdayId === scope.matchdayId && draft.seasonId === scope.seasonId && istAbgabeFest(draft))
+      .map((draft) => draft.teamId),
+  );
+  const nurVorrechnen = { stand, ohneTeamIds: new Set([...menschen].filter((teamId) => !abgegeben.has(teamId))) };
+  const startlaufRechnen = anwendbarkeit.battlefieldPresent || anwendbarkeit.bahnPodDisciplineIds.length > 0;
+  const gemeinsam = { gameState, saveId: scope.saveId, seasonId: scope.seasonId, matchdayId: scope.matchdayId };
+
+  const schritte = [
+    ...anwendbarkeit.arenaDisciplineIds.map((disziplinId) => ({
+      disziplinId,
+      rechne: () =>
+        runBattleModeArenaMatchday({
+          ...gemeinsam,
+          disciplineId: disziplinId,
+          matchdayMutatorTraits: mutatorTraitsByDisciplineId.get(disziplinId),
+          tierParallel: false,
+          runArenaFixturesImpl: (gs, fixtures, disziplin, options) => runArenaFixturesNode(gs, fixtures, disziplin, { ...options, nurVorrechnen }),
+          runArenaFixturesOptions: { seitenTimeoutMs: resolveArenaSeitenTimeoutMs(), startlaufRechnen },
+        }),
+    })),
+    ...anwendbarkeit.bahnPodDisciplineIds.map((disziplinId) => ({
+      disziplinId,
+      rechne: () =>
+        runBahnPodMatchday({
+          ...gemeinsam,
+          disciplineId: disziplinId,
+          mutatorTraits: mutatorTraitsByDisciplineId.get(disziplinId),
+          runBahnPodFixturesImpl: (gs, disciplineId, pods, options) => runBahnPodFixturesNode(gs, disciplineId, pods, { ...options, nurVorrechnen }),
+          runBahnPodFixturesOptions: { seitenTimeoutMs: resolveArenaSeitenTimeoutMs(), startlaufRechnen },
+        }),
+    })),
+    ...(anwendbarkeit.battlefieldPresent
+      ? [
+          {
+            disziplinId: BATTLEFIELD_DISCIPLINE_ID,
+            rechne: () =>
+              runBattlefieldPodMatchday({
+                ...gemeinsam,
+                mutatorTraits: mutatorTraitsByDisciplineId.get(BATTLEFIELD_DISCIPLINE_ID),
+                runBattlefieldPodFixturesImpl: (gs, pods, options) => runBattlefieldPodFixturesNode(gs, pods, { ...options, nurVorrechnen }),
+                runBattlefieldPodFixturesOptions: { seitenTimeoutMs: resolveArenaSeitenTimeoutMs(), startlaufRechnen },
+              }),
+          },
+        ]
+      : []),
+  ];
+  const disziplin1 = getSeasonDisciplineSchedule(gameState, { saveId: scope.saveId }).find((e) => e.matchdayId === scope.matchdayId)?.discipline1?.disciplineId ?? null;
+  schritte.sort((a, b) => Number(b.disziplinId === disziplin1) - Number(a.disziplinId === disziplin1));
+  for (const schritt of schritte) {
+    // Sobald jemand auf eine Rechnung wartet, ist Schluss.
+    if (vorratStand() !== stand) return;
+    try {
+      await schritt.rechne();
+    } catch (error) {
+      console.warn(`[arena-vorlauf] Vorrechnen ${schritt.disziplinId} an ${scope.matchdayId} abgebrochen:`, error instanceof Error ? error.message : error);
+    }
+  }
 }
 
 /** Schluessel fuer die In-Prozess-Entdopplung (Plan 2.7): ein Lauf je Spieltag+Signatur. */

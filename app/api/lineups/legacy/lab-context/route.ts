@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { isAuthEnabled } from "@/lib/auth/config";
 import { resolveSessionOwnerId } from "@/lib/auth/session";
+import { stosseArenaVorrechnenBeimAufstellenAn } from "@/lib/battle/arena-vorrechnen-anstoss";
 import { LegacyLineupContextLoader } from "@/lib/lineups/legacy-lineup-context-loader";
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import { LegacyLineupRepository } from "@/lib/lineups/legacy-lineup-repository";
@@ -566,6 +567,10 @@ export async function GET(request: Request) {
     // Auf-/Abstiegs-Playoff: sein Spieltag steht nur in einer Kopie des Spielstands (nie speichern).
     const save = { ...resolved.save, gameState: playoffSicht(resolved.save.gameState, parsed.matchdayId) };
     const params = resolveDefaultSqliteParamsFromSave(save, parsed);
+    // Während der Mensch aufstellt, rechnet die Arena schon alles, was ohne seine Aufstellung feststeht (`arena-rechen-vorrat.ts`).
+    if (params.matchdayId === resolved.save.gameState.matchdayState.matchdayId) {
+      stosseArenaVorrechnenBeimAufstellenAn({ saveId: params.saveId, seasonId: params.seasonId, matchdayId: params.matchdayId });
+    }
     const versionMeta = persistence.getSaveVersionMetadata(save.saveId);
     const cacheKey = buildLegacyLineupLabContextCacheKey({
       saveId: params.saveId,
