@@ -253,6 +253,17 @@
       // WERTUNG NACH RANG, dieselbe Regel und derselbe Grund wie beim Time-Trial (s. dort):
       // Chris' Entscheidung 06.09., docs/design/time-trial-einzelzeitfahren-wertung-plan-05-09.md.
       wertung:"rang",
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        ANTRITT:          {power:46,speed:31,dexterity:23},
+        ENDTEMPO:         {health:16,stamina:15,determination:14,power:14,speed:13,dexterity:11,spirit:8,will:5,awareness:4},
+        TECHNIK:          {dexterity:41,power:38,awareness:21},
+        WENDIGKEIT:       {speed:44,dexterity:42,awareness:14},
+        STEHEN:           {health:53,will:17,power:8,determination:7,stamina:7,spirit:6,awareness:2},
+        WUCHT:            {power:42,health:38,determination:15,spirit:5},
+        ROBUST:           {health:52,stamina:18,will:13,determination:11,spirit:6},
+        GLEICHGEWICHT:    {determination:44,will:25,awareness:22,spirit:9}
+      },
       rezept:{
         // STEHEN NEU GEWICHTET (Kalibrierrunde 16.09., docs/design/climbing-kalibrierung-
         // 16-09.md): `scripts/messe-arena-einfluss.mjs climbing 48` mass eine Abweichung

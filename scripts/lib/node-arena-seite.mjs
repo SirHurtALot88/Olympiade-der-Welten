@@ -21,7 +21,7 @@ import { baueMotorKontext } from "../../lib/battle/arena-node-motor.mjs";
  */
 export async function oeffneNodeSeite(mockupVerzeichnis, opt = {}) {
   const kontext = baueMotorKontext();
-  const enginePfad = opt.enginePfad || path.join(mockupVerzeichnis, "battle-mode.engine.js");
+  const enginePfad = opt.enginePfad || process.env.OLY_MESS_ENGINE_PFAD || path.join(mockupVerzeichnis, "battle-mode.engine.js");
   // AudioContext wie in den Chromium-Messskripten abschalten (Speicherleck-Fix 01.10.).
   vm.runInContext("window.AudioContext = undefined; window.webkitAudioContext = undefined;", kontext.fenster);
   if (opt.bahnFlags) {
@@ -33,6 +33,12 @@ export async function oeffneNodeSeite(mockupVerzeichnis, opt = {}) {
   if (opt.kader) {
     kontext.fenster.__olyNodeUebergabe = JSON.stringify({ heim: opt.kader.heim, gast: opt.kader.gast, aufstellung: opt.kader.aufstellung, formatByDisciplineId: opt.kader.formatByDisciplineId });
     vm.runInContext("window.__olyArenaKader = JSON.parse(window.__olyNodeUebergabe); delete window.__olyNodeUebergabe;", kontext.fenster);
+  }
+  // OLY_MESS_UMSCHLAG (31.12.): JSON fuer `formatByDisciplineId`, damit die Messsonden unter den Formaten eines neuen Spiels rechnen
+  // (Gerichte, ruhige Schatzsuche, Kletterroute ...). Ohne die Variable unveraendert.
+  if (!opt.kader && process.env.OLY_MESS_UMSCHLAG) {
+    kontext.fenster.__olyNodeUebergabe = process.env.OLY_MESS_UMSCHLAG;
+    vm.runInContext("window.__olyArenaKader = { formatByDisciplineId: JSON.parse(window.__olyNodeUebergabe) }; delete window.__olyNodeUebergabe;", kontext.fenster);
   }
   new vm.Script(readFileSync(path.join(mockupVerzeichnis, "battle-mode.rezepte.js"), "utf8")).runInContext(kontext.fenster);
   new vm.Script(readFileSync(enginePfad, "utf8"), { filename: enginePfad }).runInContext(kontext.fenster);

@@ -34,6 +34,14 @@
       LESEN:{awareness:11,spirit:5,charisma:2},
       BEISSEN:{will:10,spirit:6,determination:4}
     },
+    // MATRIX-STAND max30 (31.12.): Speed 0 -> 6, Spirit 25 -> 19, sonst wie `rezept` (Summe je Attribut = Matrixzeile).
+    rezeptMax30:{
+      LINIE:{spirit:10,speed:4,power:4,charisma:2},
+      TACKLE:{torment:16,speed:2,determination:2,power:2},
+      STAND:{health:14,stamina:6,determination:2},
+      LESEN:{awareness:11,spirit:4,charisma:2},
+      BEISSEN:{will:10,spirit:5,determination:4}
+    },
     // Mischungen der Duelle (Summe je Zeile 1): Block (Phase 1), Schub von Laeufer/Tackler (Phase 2), Durchhalten/letzter Yard (Phase 3).
     mixBlock:{LINIE:0.40,STAND:0.20,LESEN:0.25,BEISSEN:0.15},
     mixLauf:{TACKLE:0.52,STAND:0.22,LESEN:0.12,BEISSEN:0.14},
@@ -73,7 +81,7 @@
     return f&&typeof f==="object"&&f.football==="solo"?"solo":"team";
   }
   function gfSkillVon(attr){
-    const R=GF_REGEL.rezept, o={};
+    const R=matrixRezept(GF_REGEL), o={};
     for(const k of ["LINIE","TACKLE","STAND","LESEN","BEISSEN"])o[k]=mische({a:attr},R[k]);
     return o;
   }

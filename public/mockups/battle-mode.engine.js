@@ -13196,6 +13196,98 @@ function hypot(...werte) {
         {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{power:33.3,charisma:27.3,health:12.3,determination:10.2,will:7.5,dexterity:6.7,stamina:2.8}}
     ]}
   };
+  const MATRIX_TDM_POWER={
+    "tdm":{basis:{power:25,health:20,stamina:14,spirit:12,charisma:7,determination:6,intelligence:6,speed:6,awareness:2,torment:2},slots:[
+        {id:"vanguard",label:"Vanguard",text:"Öffnet Teamfights mit Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:30.4,health:23.4,stamina:11.6,spirit:10,charisma:5.9,determination:5.1,speed:5.1,intelligence:5.1,awareness:1.8,torment:1.8}},
+        {id:"skirmisher",label:"Skirmisher",text:"Sucht schnelle Picks und hält Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{power:21.9,stamina:19.4,health:17.5,spirit:15.4,charisma:6.2,determination:5.3,speed:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
+        {id:"shotcaller",label:"Shotcaller",text:"Ordnet den Fight über Intelligence und Charisma.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:23.3,health:18.6,stamina:13.1,spirit:11.2,charisma:10.1,intelligence:8.7,determination:5.6,speed:5.6,awareness:1.9,torment:1.9}},
+        {id:"holdline",label:"Hold Line",text:"Stabilisiert knappe Phasen mit Health und Determination.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:22.1,stamina:12.4,spirit:10.7,determination:8.7,charisma:6.3,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"rallypoint",label:"Rally Point",text:"Hebt Team-Momentum über Spirit und Charisma.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:22.3,health:17.9,spirit:17.3,stamina:12.5,charisma:10.1,determination:5.4,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"breaker",label:"Breaker",text:"Bricht Widerstand mit Power und Torment.",gross:"power",klein:"speed",last:"awareness",mueh:"high",profil:{power:30.1,health:17.2,stamina:15,speed:9.2,spirit:7.4,intelligence:6.2,determination:5.9,charisma:3.5,awareness:2.8,torment:2.8}}
+    ]},
+    "gewichtheben":{basis:{power:34,charisma:23,health:16,determination:12,will:7,dexterity:6,stamina:2},slots:[
+        {id:"poweropener",label:"Power Opener",text:"Setzt die Basis über maximale Power.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:39.4,health:19.4,charisma:18.8,determination:9.9,will:5.8,dexterity:5,stamina:1.8}},
+        {id:"safelift",label:"Safe Lift",text:"Sichert Punkte über Health und Determination.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:29.7,health:21.4,charisma:20.1,determination:15.4,will:6.2,dexterity:5.3,stamina:1.8}},
+        {id:"pressurelift",label:"Pressure Lift",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:37.4,charisma:28.4,health:12.6,determination:9.5,will:5.6,dexterity:4.8,stamina:1.7}},
+        {id:"technicallift",label:"Technical Lift",text:"Belohnt saubere Ausführung über Dexterity und Power.",gross:"dexterity",klein:"power",last:"power",mueh:"medium",profil:{power:33,charisma:22.3,health:15.6,determination:11.7,dexterity:8.7,will:6.8,stamina:2}},
+        {id:"gripanchor",label:"Grip Anchor",text:"Hält über Will und Determination, wenn es eng wird.",gross:"determination",klein:"will",last:"health",mueh:"medium",profil:{power:31.2,charisma:21.1,determination:15.4,health:14.7,will:10.1,dexterity:5.6,stamina:1.9}},
+        {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"charisma",klein:"will",last:"stamina",mueh:"medium",profil:{power:33.3,charisma:27.3,health:12.3,determination:10.2,will:7.5,dexterity:6.7,stamina:2.8}}
+    ]},
+    "showcase":{basis:{charisma:30,spirit:16,determination:14,intelligence:10,dexterity:9,power:8,speed:8,health:3,torment:2},slots:[
+        {id:"stagelead",label:"Stage Lead",text:"Trägt die Show über Charisma.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:35.4,spirit:19.4,determination:11.6,intelligence:8.3,dexterity:7.5,power:6.7,speed:6.7,health:2.6,torment:1.8}},
+        {id:"crowdhook",label:"Crowd Hook",text:"Holt Publikum über Charisma und Showcase-Power.",gross:"charisma",klein:"power",last:"intelligence",mueh:"low",profil:{charisma:35.4,spirit:13.6,determination:11.9,power:11.4,intelligence:8.6,dexterity:7.7,speed:6.9,health:2.7,torment:1.8}},
+        {id:"styletech",label:"Style Tech",text:"Belohnt saubere Details über Determination und Dexterity.",gross:"determination",klein:"dexterity",last:"charisma",mueh:"medium",profil:{charisma:26.4,determination:19.4,spirit:14.1,dexterity:12.4,intelligence:8.9,power:7.1,speed:7.1,health:2.7,torment:1.9}},
+        {id:"controlbeat",label:"Control Beat",text:"Führt Rhythmus über Intelligence.",gross:"intelligence",klein:"determination",last:"power",mueh:"low",profil:{charisma:26.8,determination:17.4,intelligence:14.4,spirit:14.3,dexterity:8.1,power:7.2,speed:7.2,health:2.8,torment:1.9}},
+        {id:"bigmoment",label:"Big Moment",text:"Lebt von Charisma und Spirit im Spotlight.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:35.4,spirit:19.4,determination:11.6,intelligence:8.3,dexterity:7.5,power:6.7,speed:6.7,health:2.6,torment:1.8}},
+        {id:"finale",label:"Finale",text:"Setzt den Schlussakzent über Spirit.",gross:"speed",klein:"spirit",last:"power",mueh:"medium",profil:{charisma:20.7,spirit:15.1,speed:13.4,determination:12,intelligence:11.5,dexterity:10.8,power:8.9,health:4.7,torment:2.9}}
+    ]}
+  };
+  const MATRIX_MAX30={
+    "tdm":{basis:{power:25,health:20,stamina:14,spirit:12,charisma:7,determination:6,intelligence:6,speed:6,awareness:2,torment:2},slots:[
+        {id:"vanguard",label:"Vanguard",text:"Öffnet Teamfights mit Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:30.4,health:23.4,stamina:11.6,spirit:10,charisma:5.9,determination:5.1,speed:5.1,intelligence:5.1,awareness:1.8,torment:1.8}},
+        {id:"skirmisher",label:"Skirmisher",text:"Sucht schnelle Picks und hält Tempo im Fight.",gross:"stamina",klein:"spirit",last:"health",mueh:"medium",profil:{power:21.9,stamina:19.4,health:17.5,spirit:15.4,charisma:6.2,determination:5.3,speed:5.3,intelligence:5.3,awareness:1.8,torment:1.8}},
+        {id:"shotcaller",label:"Shotcaller",text:"Ordnet den Fight über Intelligence und Charisma.",gross:"charisma",klein:"intelligence",last:"power",mueh:"low",profil:{power:23.3,health:18.6,stamina:13.1,spirit:11.2,charisma:10.1,intelligence:8.7,determination:5.6,speed:5.6,awareness:1.9,torment:1.9}},
+        {id:"holdline",label:"Hold Line",text:"Stabilisiert knappe Phasen mit Health und Determination.",gross:"health",klein:"determination",last:"stamina",mueh:"medium",profil:{health:25.4,power:22.1,stamina:12.4,spirit:10.7,determination:8.7,charisma:6.3,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"rallypoint",label:"Rally Point",text:"Hebt Team-Momentum über Spirit und Charisma.",gross:"spirit",klein:"charisma",last:"power",mueh:"low",profil:{power:22.3,health:17.9,spirit:17.3,stamina:12.5,charisma:10.1,determination:5.4,speed:5.4,intelligence:5.4,awareness:1.9,torment:1.9}},
+        {id:"breaker",label:"Breaker",text:"Bricht Widerstand mit Power und Torment.",gross:"power",klein:"speed",last:"awareness",mueh:"high",profil:{power:30.1,health:17.2,stamina:15,speed:9.2,spirit:7.4,intelligence:6.2,determination:5.9,charisma:3.5,awareness:2.8,torment:2.8}}
+    ]},
+    "showcase":{basis:{charisma:30,spirit:16,determination:14,intelligence:10,dexterity:9,power:8,speed:8,health:3,torment:2},slots:[
+        {id:"stagelead",label:"Stage Lead",text:"Trägt die Show über Charisma.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:35.4,spirit:19.4,determination:11.6,intelligence:8.3,dexterity:7.5,power:6.7,speed:6.7,health:2.6,torment:1.8}},
+        {id:"crowdhook",label:"Crowd Hook",text:"Holt Publikum über Charisma und Showcase-Power.",gross:"charisma",klein:"power",last:"intelligence",mueh:"low",profil:{charisma:35.4,spirit:13.6,determination:11.9,power:11.4,intelligence:8.6,dexterity:7.7,speed:6.9,health:2.7,torment:1.8}},
+        {id:"styletech",label:"Style Tech",text:"Belohnt saubere Details über Determination und Dexterity.",gross:"determination",klein:"dexterity",last:"charisma",mueh:"medium",profil:{charisma:26.4,determination:19.4,spirit:14.1,dexterity:12.4,intelligence:8.9,power:7.1,speed:7.1,health:2.7,torment:1.9}},
+        {id:"controlbeat",label:"Control Beat",text:"Führt Rhythmus über Intelligence.",gross:"intelligence",klein:"determination",last:"power",mueh:"low",profil:{charisma:26.8,determination:17.4,intelligence:14.4,spirit:14.3,dexterity:8.1,power:7.2,speed:7.2,health:2.8,torment:1.9}},
+        {id:"bigmoment",label:"Big Moment",text:"Lebt von Charisma und Spirit im Spotlight.",gross:"charisma",klein:"spirit",last:"determination",mueh:"medium",profil:{charisma:35.4,spirit:19.4,determination:11.6,intelligence:8.3,dexterity:7.5,power:6.7,speed:6.7,health:2.6,torment:1.8}},
+        {id:"finale",label:"Finale",text:"Setzt den Schlussakzent über Spirit.",gross:"speed",klein:"spirit",last:"power",mueh:"medium",profil:{charisma:20.7,spirit:15.1,speed:13.4,determination:12,intelligence:11.5,dexterity:10.8,power:8.9,health:4.7,torment:2.9}}
+    ]},
+    "gewichtheben":{basis:{power:30,health:16,will:15,charisma:15,determination:12,stamina:6,dexterity:6},slots:[
+        {id:"poweropener",label:"Power Opener",text:"Setzt die Basis über maximale Power.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{power:35.4,health:19.4,will:12.5,charisma:12.5,determination:10,stamina:5.1,dexterity:5.1}},
+        {id:"safelift",label:"Safe Lift",text:"Sichert Punkte über Health und Determination.",gross:"health",klein:"determination",last:"power",mueh:"low",profil:{power:26.2,health:21.4,determination:15.4,will:13.2,charisma:13.2,stamina:5.3,dexterity:5.3}},
+        {id:"pressurelift",label:"Pressure Lift",text:"Geht aggressiv in schwere Versuche.",gross:"charisma",klein:"power",last:"health",mueh:"high",profil:{power:33.4,charisma:20.4,health:13.4,will:12.6,determination:10.1,stamina:5.1,dexterity:5.1}},
+        {id:"technicallift",label:"Technical Lift",text:"Belohnt saubere Ausführung über Dexterity und Power.",gross:"dexterity",klein:"power",last:"power",mueh:"medium",profil:{power:29.1,health:15.6,will:14.6,charisma:14.6,determination:11.7,dexterity:8.7,stamina:5.8}},
+        {id:"gripanchor",label:"Grip Anchor",text:"Hält über Will und Determination, wenn es eng wird.",gross:"will",klein:"determination",last:"health",mueh:"medium",profil:{power:26.3,will:20.4,determination:15.4,health:14.1,charisma:13.2,stamina:5.3,dexterity:5.3}},
+        {id:"finalattempt",label:"Final Attempt",text:"Lebt vom grossen Moment und Charisma.",gross:"stamina",klein:"charisma",last:"stamina",mueh:"medium",profil:{power:29.6,will:16.8,charisma:16.2,health:12.2,determination:9.4,stamina:9.3,dexterity:6.5}}
+    ]},
+    "climbing":{basis:{stamina:22,determination:16,power:12,dexterity:12,health:10,awareness:8,will:8,speed:6,spirit:6},slots:[
+        {id:"routereader",label:"Route Reader",text:"Findet die Linie über Determination und Awareness.",gross:"determination",klein:"awareness",last:"stamina",mueh:"low",profil:{determination:21.4,stamina:19.4,awareness:11.4,power:10.6,dexterity:10.6,health:8.9,will:7.1,speed:5.4,spirit:5.4}},
+        {id:"gripspecialist",label:"Grip Specialist",text:"Braucht Dexterity und Power für harte Züge.",gross:"dexterity",klein:"power",last:"health",mueh:"medium",profil:{stamina:19.4,dexterity:17.3,power:15.4,determination:14.1,health:8.9,awareness:7.1,will:7.1,speed:5.4,spirit:5.4}},
+        {id:"paceclimber",label:"Pace Climber",text:"Hält Tempo über Stamina und Speed.",gross:"stamina",klein:"speed",last:"will",mueh:"medium",profil:{stamina:27.4,determination:14.2,power:10.7,dexterity:10.7,health:8.9,speed:8.7,awareness:7.1,will:7.1,spirit:5.4}},
+        {id:"endurancewall",label:"Endurance Wall",text:"Klettert stabil über Stamina und Health.",gross:"stamina",klein:"health",last:"dexterity",mueh:"high",profil:{stamina:27.4,determination:13.9,health:13.4,power:10.4,dexterity:10.4,awareness:7,will:7,speed:5.3,spirit:5.3}},
+        {id:"dynamicmove",label:"Dynamic Move",text:"Sucht explosive Züge über Speed und Dexterity.",gross:"dexterity",klein:"speed",last:"determination",mueh:"medium",profil:{stamina:20.3,dexterity:15.4,determination:14.8,power:11.1,health:9.3,speed:8.7,awareness:7.4,will:7.4,spirit:5.6}},
+        {id:"summitpush",label:"Summit Push",text:"Zieht den Schluss über Determination und Will.",gross:"will",klein:"spirit",last:"stamina",mueh:"high",profil:{stamina:18.2,determination:17.7,power:13.8,will:12.3,health:10.7,spirit:9.1,awareness:7.9,dexterity:7.6,speed:2.8}}
+    ]},
+    "football":{basis:{spirit:19,torment:16,health:14,awareness:11,will:10,determination:8,power:6,stamina:6,speed:6,charisma:4},slots:[
+        {id:"linepower",label:"Line Power",text:"Gewinnt Kontakt über Power und Health.",gross:"power",klein:"health",last:"stamina",mueh:"high",profil:{spirit:17.9,health:16.6,torment:15.1,awareness:10.4,will:9.4,power:8,determination:7.6,stamina:5.7,speed:5.7,charisma:3.8}},
+        {id:"routeburst",label:"Route Burst",text:"Löst sich über Will und Charisma statt über reines Tempo.",gross:"will",klein:"charisma",last:"stamina",mueh:"medium",profil:{spirit:17.9,torment:15.1,will:13.3,health:13.2,awareness:10.4,determination:7.6,power:5.7,stamina:5.7,speed:5.7,charisma:5.3}},
+        {id:"quarterback",label:"Quarterback",text:"Liest das Feld über Power und Determination — dieselben zwei Attribute, aus denen PASSGENAUIGKEIT überwiegend besteht (dazu, unterhalb der Slot-Fokusgrenze, Dexterity).",gross:"power",klein:"determination",last:"torment",mueh:"low",profil:{spirit:18,torment:15.1,health:13.2,determination:10.6,awareness:10.4,will:9.5,power:8,stamina:5.7,speed:5.7,charisma:3.8}},
+        {id:"ballhawk",label:"Ball Hawk",text:"Greift Chancen über Torment und Awareness.",gross:"torment",klein:"awareness",last:"health",mueh:"medium",profil:{torment:20.1,spirit:17.2,awareness:13.6,health:12.7,will:9.1,determination:7.3,power:5.5,stamina:5.5,speed:5.5,charisma:3.7}},
+        {id:"redzone",label:"Red Zone",text:"Braucht Power und Torment nahe der Linie.",gross:"power",klein:"torment",last:"health",mueh:"high",profil:{torment:18.6,spirit:17.8,health:13.2,awareness:10.4,will:9.4,power:8,determination:7.5,stamina:5.7,speed:5.7,charisma:3.8}},
+        {id:"kickerpunter",label:"Kicker/Punter",text:"Hält die Feldstellung über Health und Stamina — seine Ausdauer entscheidet den Ausschlag bei Field Goal und Punt.",gross:"spirit",klein:"health",last:"torment",mueh:"low",profil:{spirit:25.2,health:15.1,torment:12.1,awareness:10.9,will:9.3,stamina:7.8,speed:7.8,determination:7.5,charisma:3.6,power:0.9}}
+    ]},
+    "wettessen":{basis:{health:22,stamina:22,will:18,determination:16,intelligence:8,charisma:8,torment:6},slots:[
+        {id:"capacity",label:"Capacity",text:"Hat Grundvolumen über Health und Stamina.",gross:"health",klein:"stamina",last:"will",mueh:"high",profil:{health:27.4,stamina:25.4,will:15.1,determination:13.4,intelligence:6.8,charisma:6.8,torment:5.1}},
+        {id:"pacecontrol",label:"Pace Control",text:"Teilt Kräfte über Stamina und Intelligence ein.",gross:"stamina",klein:"intelligence",last:"health",mueh:"medium",profil:{stamina:27.4,health:19.2,will:15.7,determination:14,intelligence:11.4,charisma:7,torment:5.3}},
+        {id:"ironstomach",label:"Iron Stomach",text:"Hält Belastung über Health und Will.",gross:"health",klein:"will",last:"stamina",mueh:"high",profil:{health:27.4,will:21.4,stamina:18.7,determination:13.6,intelligence:6.9,charisma:6.9,torment:5.2}},
+        {id:"tablefocus",label:"Table Focus",text:"Bleibt klar über Determination und Intelligence.",gross:"determination",klein:"intelligence",last:"health",mueh:"low",profil:{determination:21.4,health:19.4,stamina:19.4,will:15.9,intelligence:11.4,charisma:7.1,torment:5.4}},
+        {id:"secondwind",label:"Second Wind",text:"Kommt über Will und Stamina zurück.",gross:"will",klein:"stamina",last:"health",mueh:"medium",profil:{stamina:25.4,will:23.4,health:18.7,determination:13.6,intelligence:6.9,charisma:6.9,torment:5.2}},
+        {id:"finalbite",label:"Final Bite",text:"Zieht den Schluss über Determination und Torment.",gross:"charisma",klein:"determination",last:"will",mueh:"high",profil:{determination:20,health:20,will:16.5,stamina:15.7,charisma:13.4,torment:9.9,intelligence:4.6}}
+    ]},
+    "i-spy":{basis:{intelligence:18,torment:17,spirit:13,awareness:12,charisma:9,determination:8,speed:8,dexterity:8,will:5,health:2},slots:[
+        {id:"observer",label:"Observer",text:"Sieht Details über Intelligence und Torment.",gross:"intelligence",klein:"torment",last:"health",mueh:"low",profil:{intelligence:23.4,torment:20.4,spirit:11.2,awareness:10.3,charisma:7.8,determination:6.9,speed:6.9,dexterity:6.9,will:4.4,health:1.8}},
+        {id:"patternlock",label:"Pattern Lock",text:"Verkettet Hinweise über Intelligence und Spirit.",gross:"intelligence",klein:"spirit",last:"speed",mueh:"low",profil:{intelligence:23.4,spirit:16.4,torment:14.7,awareness:10.4,charisma:7.8,determination:7,speed:7,dexterity:7,will:4.4,health:1.8}},
+        {id:"socialread",label:"Social Read",text:"Liest Verhalten über Torment und Charisma.",gross:"torment",klein:"charisma",last:"intelligence",mueh:"medium",profil:{torment:22.4,intelligence:15.8,charisma:12.4,spirit:11.4,awareness:10.5,determination:7.1,speed:7.1,dexterity:7.1,will:4.5,health:1.8}},
+        {id:"logicchain",label:"Logic Chain",text:"Baut Lösungen über Intelligence und Will.",gross:"intelligence",klein:"will",last:"torment",mueh:"low",profil:{intelligence:23.4,torment:15.3,spirit:11.7,awareness:10.8,charisma:8.1,determination:7.2,speed:7.2,dexterity:7.2,will:7.2,health:1.9}},
+        {id:"quietmove",label:"Quiet Move",text:"Bewegt sich unauffällig über Dexterity und Speed.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:16.5,torment:15.6,spirit:11.9,dexterity:11.5,speed:11.4,awareness:11,charisma:8.3,determination:7.4,will:4.6,health:1.9}},
+        {id:"reveal",label:"Reveal",text:"Setzt den Fund über Torment und Spirit um.",gross:"awareness",klein:"determination",last:"intelligence",mueh:"medium",profil:{awareness:18.9,spirit:15.4,torment:13.6,determination:12.5,charisma:9.6,speed:8.4,dexterity:8.3,intelligence:5.6,will:5,health:2.8}}
+    ]},
+    "tennis":{basis:{intelligence:22,spirit:18,awareness:13,stamina:12,dexterity:12,will:7,determination:6,speed:6,charisma:4},slots:[
+        {id:"serve",label:"Serve",text:"Setzt Druck über Awareness und Spirit.",gross:"awareness",klein:"spirit",last:"stamina",mueh:"medium",profil:{spirit:21.4,intelligence:19.1,awareness:18.4,stamina:10.4,dexterity:10.4,will:6.1,determination:5.3,speed:5.3,charisma:3.6}},
+        {id:"return",label:"Return",text:"Liest Aufschläge über Intelligence und Awareness.",gross:"intelligence",klein:"awareness",last:"dexterity",mueh:"low",profil:{intelligence:27.4,awareness:16.4,spirit:15.5,stamina:10.3,dexterity:10.3,will:6.1,determination:5.2,speed:5.2,charisma:3.5}},
+        {id:"rallycontrol",label:"Rally Control",text:"Hält Ballwechsel über Intelligence und Stamina.",gross:"intelligence",klein:"stamina",last:"spirit",mueh:"medium",profil:{intelligence:27.4,spirit:15.5,stamina:15.4,awareness:11.2,dexterity:10.4,will:6.1,determination:5.2,speed:5.2,charisma:3.5}},
+        {id:"netpressure",label:"Net Pressure",text:"Greift über Dexterity und Speed an.",gross:"dexterity",klein:"speed",last:"awareness",mueh:"medium",profil:{intelligence:19.8,dexterity:17.3,spirit:16.2,awareness:11.7,stamina:10.8,speed:8.7,will:6.4,determination:5.5,charisma:3.7}},
+        {id:"matchiq",label:"Match IQ",text:"Gewinnt Muster über Intelligence und Determination.",gross:"intelligence",klein:"determination",last:"stamina",mueh:"low",profil:{intelligence:27.4,spirit:15.9,awareness:11.5,stamina:10.7,dexterity:10.7,determination:8.7,will:6.3,speed:5.4,charisma:3.6}},
+        {id:"tiebreak",label:"Tiebreak Clutch",text:"Braucht Spirit und Awareness im Druckmoment.",gross:"spirit",klein:"will",last:"determination",mueh:"high",profil:{spirit:23.5,stamina:14.3,dexterity:12.9,will:11.1,intelligence:11,awareness:8.7,speed:6.3,determination:6.2,charisma:6.1}}
+    ]}
+  };
   // >>> ENDE GENERIERT: arena-daten
   // PP_MATRIX_JE_DISC — die GESPERRTE Eignungsmatrix fuer die Pp-Pflichtpruefung, CLAUDE.md
   // woertlich: "die Pp-Pflichtpruefung laeuft ausdruecklich gegen die Matrix, nicht gegen den
@@ -13278,20 +13370,23 @@ function hypot(...werte) {
   // slotsVon(d) der einzige Weg, byte-identisch. Sortiert wie slotsVon (SLOT_ZUSATZ.pos), damit
   // der Reihum-Rueckfall ohne Aufstellung wie bisher dem Eignungsbesten den vordersten Slot gibt.
   // k=1 (nur in Messsonden denkbar) nimmt den ersten Slot der Zweier-Liste.
-  // MATRIX-STAND (30.12., nur neue Spiele): Umschlag `formatByDisciplineId.matrixStand="speed-tdm"` legt MATRIX_SPEED_TDM ueber die
-  // Matrixzeilen und Slot-Rollen von TDM und Gewichtheben; ohne Feld gelten die offiziellen Zeilen. Messhebel `window.__arena.matrixStand`.
+  // MATRIX-STAND (30.12., nur neue Spiele): Umschlag `formatByDisciplineId.matrixStand="speed-tdm"|"tdm-power"|"max30"` legt MATRIX_SPEED_TDM, MATRIX_TDM_POWER bzw. MATRIX_MAX30 ueber die
+  // Matrixzeilen und Slot-Rollen der getauschten Disziplinen; ohne Feld gelten die offiziellen Zeilen. Messhebel `window.__arena.matrixStand`.
   let MATRIX_STAND_HEBEL=null, matrixStandJetzt="alt";
   const MATRIX_ALT={};
-  for(const d in MATRIX_SPEED_TDM)MATRIX_ALT[d]={basis:BASIS_JE_DISC[d],slots:SLOTS_JE_DISC[d]};
+  for(const d in MATRIX_MAX30)MATRIX_ALT[d]={basis:BASIS_JE_DISC[d],slots:SLOTS_JE_DISC[d]};
   function matrixStandAnwenden(){
     const f=(typeof echterKader!=="undefined")&&echterKader&&echterKader.formatByDisciplineId;
     const stand=MATRIX_STAND_HEBEL||(f&&f.matrixStand)||"alt";
     if(stand===matrixStandJetzt)return;
     matrixStandJetzt=stand;
-    const satz=stand==="speed-tdm"?MATRIX_SPEED_TDM:MATRIX_ALT;
+    const tausch=stand==="max30"?MATRIX_MAX30:stand==="tdm-power"?MATRIX_TDM_POWER:stand==="speed-tdm"?MATRIX_SPEED_TDM:null;
+    const satz=Object.assign({},MATRIX_ALT,tausch);   // erst alles zurueck, dann den Stand darueber (nicht jeder Stand tauscht jede Disziplin)
     for(const d in satz){BASIS_JE_DISC[d]=satz[d].basis;SLOTS_JE_DISC[d]=satz[d].slots;delete SLOTS_SORT[d];satz[d].slots.forEach(s2=>{SLOTVON[s2.id]=s2;});}   // SLOTVON mit: sonst rechnet der Slot-Aufschlag noch mit den alten Profilen
   }
   matrixStandAnwenden();
+  // Rezept je Matrix-Stand: unter "max30" gilt `rezeptMax30`, wo eine Art eines hat, sonst `rezept` wie bisher.
+  const matrixRezept=(o)=>(matrixStandJetzt==="max30"&&o.rezeptMax30)||o.rezept;
   const BF_SLOTS_SORT={};
   function bfSlotsFuer(d,k){
     if(d!=="battlefield"||typeof BATTLEFIELD_SLOTS_JE_K==="undefined")return null;
@@ -16710,6 +16805,18 @@ function hypot(...werte) {
       //   stamina     -     -    4,4    -     -     -     -    1,6    6,0    6
       //   charisma   0,0    -     -     -     -     -    4,0    -     4,0    4
       // GEMESSEN: s. Doku Abschnitt 4 (rho je Spiel 0,854 bei n=48, Pp auf zwei Saatstroemen).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        PASSGENAUIGKEIT:  {awareness:94,will:3,charisma:2,determination:1},
+        LAUFKRAFT:        {health:41,spirit:25,speed:16,torment:16,power:2},
+        PASSSCHUTZ:       {spirit:25,torment:24,will:20,stamina:17,power:8,speed:6},
+        ABWEHR_PASS:      {torment:29,awareness:22,spirit:17,power:14,determination:12,speed:6},
+        ABWEHR_LAUF:      {spirit:33,health:21,torment:17,will:14,power:10,speed:5},
+        BALLSICHERHEIT:   {health:45,awareness:36,will:9,determination:10},
+        TEAMGEIST:        {determination:38,charisma:36,spirit:23,will:3},
+        AUSDAUER:         {health:46,stamina:32,will:22},
+        LAUFTEMPO:        {speed:60,stamina:35,dexterity:5}
+      },
       rezept:{
         PASSGENAUIGKEIT: {awareness:95,will:3,determination:1,charisma:1},
         LAUFKRAFT:       {spirit:41,health:28,torment:26,power:5},
@@ -18529,7 +18636,7 @@ function hypot(...werte) {
     // HOCKEY-ROLLEN (Pp-Runde 28.11.): die Regel "rollen" ersetzt einzelne Rezeptzeilen (`hkR.rezept`, je Sub-Skill eine ganze
     // Zeile); die Matrix bleibt unberuehrt, ohne die Regel gilt das Rezept Zeichen fuer Zeichen.
     // HOCKEY KUERZER (05.12.): das Paket der Spielzeit-Regel "kurz" ersetzt darueber hinaus die Zeilen der geschaerften Teilwerte (`hkK.rezept`).
-    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:art.rezept,
+    const art=FB(), n=art.jeSeite, R0=(hkR&&feldspielDisc==="hockey"&&hkR.rezept&&Object.keys(hkR.rezept).length)?{...art.rezept,...hkR.rezept}:matrixRezept(art),
       R=(hkK&&hkK.rezept)?{...R0,...hkK.rezept}:R0;
     const slotListe=slotsVon(feldspielDisc);
     const gesetzt=inDisc(feldspielDisc);
@@ -22200,6 +22307,14 @@ function hypot(...werte) {
       LESEN:{awareness:11,spirit:5,charisma:2},
       BEISSEN:{will:10,spirit:6,determination:4}
     },
+    // MATRIX-STAND max30 (31.12.): Speed 0 -> 6, Spirit 25 -> 19, sonst wie `rezept` (Summe je Attribut = Matrixzeile).
+    rezeptMax30:{
+      LINIE:{spirit:10,speed:4,power:4,charisma:2},
+      TACKLE:{torment:16,speed:2,determination:2,power:2},
+      STAND:{health:14,stamina:6,determination:2},
+      LESEN:{awareness:11,spirit:4,charisma:2},
+      BEISSEN:{will:10,spirit:5,determination:4}
+    },
     // Mischungen der Duelle (Summe je Zeile 1): Block (Phase 1), Schub von Laeufer/Tackler (Phase 2), Durchhalten/letzter Yard (Phase 3).
     mixBlock:{LINIE:0.40,STAND:0.20,LESEN:0.25,BEISSEN:0.15},
     mixLauf:{TACKLE:0.52,STAND:0.22,LESEN:0.12,BEISSEN:0.14},
@@ -22239,7 +22354,7 @@ function hypot(...werte) {
     return f&&typeof f==="object"&&f.football==="solo"?"solo":"team";
   }
   function gfSkillVon(attr){
-    const R=GF_REGEL.rezept, o={};
+    const R=matrixRezept(GF_REGEL), o={};
     for(const k of ["LINIE","TACKLE","STAND","LESEN","BEISSEN"])o[k]=mische({a:attr},R[k]);
     return o;
   }
@@ -32194,6 +32309,14 @@ function hypot(...werte) {
       // Nullwertungen 1,8 -> 1,8 %, Reissen-Anteil 46,7 -> 46,8 % (alle vier Werte weiterhin
       // im Zielkorridor) -- anders als beim oben verworfenen Versuch wird hier nichts
       // vorher Gutes schlechter.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        LAST:             {power:53,health:26,determination:21},
+        TECHNIK:          {power:45,dexterity:38,determination:17},
+        NERVEN:           {will:53,determination:20,charisma:19,health:8},
+        ANSAGE:           {charisma:40,will:27,power:13,dexterity:11,health:9},
+        ERHOLUNG:         {stamina:71,will:17,health:12}
+      },
       rezept:{
         LAST:     {power:60,health:25,determination:15},
         TECHNIK:  {dexterity:45,speed:70,determination:20,power:5},
@@ -32261,6 +32384,17 @@ function hypot(...werte) {
         SPITZENMOMENT:{power:58,speed:42},
         NERVEN:       {spirit:49,determination:42,health:9},
         PUBLIKUM:     {charisma:84,torment:6,health:10},
+        AUSDAUER:     {spirit:40,determination:35,health:25}
+      },
+      // MATRIX-STAND tdm-power (30.12., Chris: Tausch mit TDM): charisma 27 -> 30, power 11 -> 8. SPITZENMOMENT gibt Power an Charisma ab, das
+      // Publikum haengt etwas staerker an Charisma; sonst wie `rezept`.
+      rezeptTdmPower:{
+        GRUNDLAGE:    {charisma:47,spirit:28,determination:25},
+        TECHNIK:      {intelligence:53,dexterity:47},
+        WAGNIS:       {torment:10,power:52,speed:38},
+        SPITZENMOMENT:{power:32,speed:42,charisma:26},
+        NERVEN:       {spirit:49,determination:42,health:9},
+        PUBLIKUM:     {charisma:90,torment:4,health:6},
         AUSDAUER:     {spirit:40,determination:35,health:25}
       }
     },
@@ -32710,6 +32844,18 @@ function hypot(...werte) {
       // Mechanik-Tresor (Validitaet hoch, Verlaesslichkeit runter), Art-Punktfaktoren.
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        SPUERSINN:        {intelligence:51,torment:32,awareness:8,charisma:6,speed:3},
+        LOGIK:            {intelligence:44,will:27,determination:23,spirit:6},
+        MENSCHENKENNTNIS: {charisma:53,torment:28,spirit:19},
+        FINGERFERTIGKEIT: {torment:45,dexterity:31,speed:24},
+        NERVEN:           {awareness:42,dexterity:23,determination:14,will:12,speed:9},
+        TEAMGEIST:        {charisma:41,spirit:33,awareness:26},
+        AUSDAUER:         {spirit:58,speed:28,health:14},
+        DURCHSETZEN:      {torment:84,spirit:10,will:6},
+        KOMBINIEREN:      {intelligence:18,torment:17,spirit:13,awareness:12,charisma:9,determination:8,speed:8,dexterity:8,will:5,health:2}
+      },
       rezept:{
         // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
         // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
@@ -32913,6 +33059,16 @@ function hypot(...werte) {
       // unangetastet) und AUSDAUER (50:30:20, dead-channel-nah, unangetastet) blieben wie vor
       // dem ersten Anlauf, weil beide schon nah an ihrer eigenen Matrix-Proportion lagen bzw.
       // nachweislich kaum mechanisches Gewicht tragen.
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        GRUNDLAGE:        {intelligence:31,spirit:24,awareness:20,stamina:17,will:8},
+        TECHNIK:          {dexterity:68,speed:32},
+        WAGNIS:           {intelligence:50,awareness:33,spirit:17},
+        SPITZENMOMENT:    {intelligence:47,determination:32,charisma:21},
+        PUBLIKUM:         {stamina:39,spirit:34,charisma:27},
+        NERVEN:           {spirit:33,awareness:27,will:23,determination:17},
+        AUSDAUER:         {stamina:35,determination:26,will:24,spirit:15}
+      },
       rezept:{
         GRUNDLAGE:    {intelligence:31,awareness:27,spirit:25,stamina:17},
         TECHNIK:      {dexterity:67,speed:33},
@@ -34505,6 +34661,16 @@ function hypot(...werte) {
     geschmack:0.4, widerstandBasis:0.08, widerstandNerven:0.0185, stufeZehrung:Object.freeze([1.25,1.5,1.75]),
     tempoBasis:0.35, grundTempo:0.012,
     speiBasis:0.5,                    // Uebergeben nach einem Fehlschlag seltener: es soll nicht das Bild beherrschen
+    // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+    rezeptMax30:{
+      GRUNDLAGE:        {health:39,stamina:36,will:16,charisma:9},
+      SPITZENMOMENT:    {torment:51,determination:28,will:21},
+      TECHNIK:          {intelligence:60,determination:20,health:20},
+      PUBLIKUM:         {determination:49,charisma:37,will:14},
+      NERVEN:           {will:27,determination:22,torment:18,health:18,stamina:15},
+      AUSDAUER:         {health:56,stamina:44},
+      WAGNIS:           {torment:41,intelligence:31,stamina:19,charisma:9}
+    },
     rezept:Object.freeze({...WE_GER_REZEPT,
       TECHNIK:{intelligence:80,determination:20},
       NERVEN:{will:40,health:15,determination:15,stamina:15,torment:15}}),
@@ -34530,7 +34696,9 @@ function hypot(...werte) {
     art.rundenDauer=art.rundenDauerBasis;
     if(art.rezeptBasis==null)art.rezeptBasis=art.rezept;
     art.rezept=art.rezeptBasis;
-    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||(weKoennenAn()?WE_GER_KOENNEN.rezept:WE_GER_REZEPT); }
+    if(art.rezeptMax30Basis===undefined)art.rezeptMax30Basis=art.rezeptMax30||null;
+    art.rezeptMax30=art.rezeptMax30Basis;
+    if(buehneDisc==="wettessen"&&weGerAn()){ art.bloecke=WE_GER.gaenge; art.blockN=WE_GER.runden; art.rundenN=WE_GER.runden*WE_GER.gaenge; art.rundenDauer=WE_GER.dauer; const g=weKoennenAn()?WE_GER_KOENNEN:{rezept:WE_GER_REZEPT}; art.rezept=(WE_GER_PROBE&&WE_GER_PROBE.rezept)||g.rezept; art.rezeptMax30=(WE_GER_PROBE&&WE_GER_PROBE.rezept)?null:(g.rezeptMax30||null); }
   }
   const weGerW=()=>{ const w=weKoennenAn()?{...WE_GER,...WE_GER_KOENNEN}:WE_GER; return WE_GER_PROBE?{...w,...WE_GER_PROBE}:w; };
   // Die Wuerfe je Esser (vier je Runde aus rr()) und je Runde das Angebot, beides beim Bauen des Spiels.
@@ -34871,7 +35039,7 @@ function hypot(...werte) {
     // lief — betrifft ausschliesslich, WELCHE Ausruestung zeichneSprite() zeichnet, nichts
     // an der Heben-Mechanik selbst.
     feldspielDisc="";
-    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="speed-tdm"&&art.rezeptSpeedTdm)||art.rezept;
+    const art=BB(), n=art.jeSeite, R=(matrixStandJetzt==="max30"&&art.rezeptMax30)||((matrixStandJetzt==="tdm-power"||matrixStandJetzt==="max30")&&art.rezeptTdmPower)||(matrixStandJetzt!=="alt"&&art.rezeptSpeedTdm)||art.rezept;
     // OBERFLAECHEN-EFFEKT (08.11., s. KULISSEN_PROFILE): die Variante dieses Spiels. null fuer
     // jede Disziplin ohne Profil -- dann laeuft setz() unten bit-identisch zu vorher.
     const kulisseId=kulisseSpielId(buehneDisc,saat);
@@ -39952,6 +40120,7 @@ function hypot(...werte) {
   // DREI Zuege: 1 alle am Seil, 2 Einzelduell (je Team der staerkste, frischeste Zieher), 3 Entscheidung mit neuer Aufstellung.
   // Alle drei werden gezogen, es gewinnt die Seite mit mehr Zuegen. Erreichbar NUR ueber window.__arena.gewichthebenFormat("seil"),
   // kein Stempel, keine Ziehung: ohne den Hebel laeuft jede Zeile wie vorher.
+  // Stand max30 (neue Spiele) hat eigene Mischungen, s. seilKraefte.
   // Das ganze Spiel wird beim Bau gerechnet (SEIL.bilder je 0,1 s) und vom Bild nur abgelesen: Bild = Wertung. Kein rr(), nur kernHash.
   // MATRIX ohne Speed (Tausch 6 % Speed gegen Power fuer neue Spiele; Pp 8,7/15,6 am 30.12., alte Matrix 20/22): Power 34 Zugkraft (mit Biss, Wille, Gesundheit gemischt) · Charisma 23 Takt beim Ruck · Gesundheit 16
   // Stand und Puste · Entschlossenheit 12 Biss · Wille 7 Griff · Geschick 6 Stand gegen Ausrutschen · Ausdauer 2 Erholung.
@@ -39970,6 +40139,9 @@ function hypot(...werte) {
   const seilW=(a,b)=>kernHash(seed|0,a,b);
   function seilKraefte(u){
     const a=u.attr||{}, w=(k)=>Math.max(1,Math.min(99,a[k]==null?40:a[k]));
+    // MATRIX-STAND max30 (31.12., nur neue Spiele; Power 30, Charisma 15, Wille 15, Ausdauer 6): Mischungen nachgestellt: Pp 9,6/11,0, rho 0,93.
+    if(matrixStandJetzt==="max30")return {zug:w("power")*0.552+w("determination")*0.155+w("will")*0.178+w("health")*0.115, takt:w("charisma")*0.782+w("will")*0.218, stand:w("health")*0.64+w("dexterity")*0.36,
+      puste:w("health")*0.596+w("stamina")*0.404, biss:w("determination"), griff:w("will")*0.582+w("dexterity")*0.418, erholung:w("stamina")*0.704+w("health")*0.296};
     return {zug:w("power")*0.55+w("determination")*0.2+w("will")*0.15+w("health")*0.1, takt:w("charisma"), stand:w("health")*0.65+w("dexterity")*0.35,
       puste:w("health")*0.75+w("stamina")*0.25, biss:w("determination"), griff:w("will")*0.6+w("dexterity")*0.4, erholung:w("stamina")*0.4+w("health")*0.6};
   }
@@ -90359,6 +90531,17 @@ function hypot(...werte) {
       // WERTUNG NACH RANG, dieselbe Regel und derselbe Grund wie beim Time-Trial (s. dort):
       // Chris' Entscheidung 06.09., docs/design/time-trial-einzelzeitfahren-wertung-plan-05-09.md.
       wertung:"rang",
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        ANTRITT:          {power:46,speed:31,dexterity:23},
+        ENDTEMPO:         {health:16,stamina:15,determination:14,power:14,speed:13,dexterity:11,spirit:8,will:5,awareness:4},
+        TECHNIK:          {dexterity:41,power:38,awareness:21},
+        WENDIGKEIT:       {speed:44,dexterity:42,awareness:14},
+        STEHEN:           {health:53,will:17,power:8,determination:7,stamina:7,spirit:6,awareness:2},
+        WUCHT:            {power:42,health:38,determination:15,spirit:5},
+        ROBUST:           {health:52,stamina:18,will:13,determination:11,spirit:6},
+        GLEICHGEWICHT:    {determination:44,will:25,awareness:22,spirit:9}
+      },
       rezept:{
         // STEHEN NEU GEWICHTET (Kalibrierrunde 16.09., docs/design/climbing-kalibrierung-
         // 16-09.md): `scripts/messe-arena-einfluss.mjs climbing 48` mass eine Abweichung
@@ -91142,7 +91325,7 @@ function hypot(...werte) {
   // jeder Bahn ohne `podRezept` ist R Zeichen fuer Zeichen das alte `BA().rezept`.
   function spurtWerte(p,extra){
     const a=extra||p.a, o={};
-    const R0=(bahnPodKader&&BA().podRezept)?{...BA().rezept,...BA().podRezept}:BA().rezept;
+    const R0=(bahnPodKader&&BA().podRezept)?{...matrixRezept(BA()),...BA().podRezept}:matrixRezept(BA());
     const R=zfEpAn()?zfEpRezept(R0):R0;   // ETAPPEN-PROFIL (61-12, Stempel zeitfahrenEtappenProfil): nur in der Rundfahrt mit Umschlag-Feld, sonst R0 Zeichen fuer Zeichen
     for(const k in R)o[k]=Math.round(mische({a},R[k]));
     return o;
@@ -124701,6 +124884,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // und der Hebel `tdmRespawnParameter({spielSek, taktWand, rueckSek, schutzSek, ...})` fuer die Kalibrierung (null setzt zurueck).
     tdmFaellt:(v)=>{ const vorher=TDM_FAELLT_EXPLIZIT; TDM_FAELLT_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
     tdmSammeln:(v)=>{ const vorher=TDM_SAMMELN_EXPLIZIT; TDM_SAMMELN_EXPLIZIT=(v==="an"||v==="aus")?v:null; return vorher; },
+    tdmAnteile:(v)=>{ const vorher=TDM_ANTEILE_EXPLIZIT; TDM_ANTEILE_EXPLIZIT=(v==="an"||v==="aus"||(v&&typeof v==="object"))?v:null; return vorher; },
     tdmFormat:(v)=>{ const vorher=TDM_FORMAT_EXPLIZIT; TDM_FORMAT_EXPLIZIT=(v==="respawn"||v==="serie")?v:null; return vorher; },
     tdmKoerper:(v)=>{ const vorher=TDM_KOERPER_EXPLIZIT; TDM_KOERPER_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // P8a: Koerper nach Rolle ('alt' = Stand davor)
     tdmRueckzug:(v)=>{ const vorher=TDM_RUECK_EXPLIZIT; TDM_RUECK_EXPLIZIT=(v==='alt'||v==='neu')?v:null; return vorher; },   // T1a: Rueckzug ohne Heiler seltener, Verfolger folgen dem Ziel ('alt' = Stand von K3)
@@ -126036,10 +126220,19 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // FAELLT SCHNELLER (Variante B): weniger Grundleben, der Lebensvorsprung ueber der Mitte zaehlt nur zu einem Viertel, der Schadensvorsprung
   // 1,3-fach, Deckung wirkt weniger. Alles weiche Faktoren, kein Deckel.
   const TDM_FAELLT=Object.freeze({stand:85, standVorsprung:0.25, wuchtVorsprung:1.3, deckung:2});
+  // ANTEILE (30.12., Stempel tdmAnteile, nur neue Spiele): gemessen zaehlten Spirit (Deckung) und Health (Lebensvorsprung) unter "faellt schneller"
+  // deutlich weniger als in der Matrix (7,4 statt 12 bzw. 15,6 statt 20). Deckung und Lebensvorsprung wirken wieder mehr, dafuer etwas weniger
+  // Grundleben, damit gleich schnell gefallen wird. Messhebel `window.__arena.tdmAnteile("an"|"aus"|{stand,standVorsprung,deckung}|null)`.
+  const TDM_ANTEILE=Object.freeze({stand:70, standVorsprung:0.4, wuchtVorsprung:1.3, deckung:3.5});
+  let TDM_ANTEILE_EXPLIZIT=null;
+  function tdmFaelltWerte(){
+    if(TDM_ANTEILE_EXPLIZIT&&typeof TDM_ANTEILE_EXPLIZIT==="object")return Object.assign({},TDM_ANTEILE,TDM_ANTEILE_EXPLIZIT);
+    return tdmRegelAn(TDM_ANTEILE_EXPLIZIT,"tdmAnteile")?TDM_ANTEILE:TDM_FAELLT;
+  }
   function tdmFaelltParameter(P){
     if(!tdmFaelltAktiv())return P;
-    const Q=JSON.parse(JSON.stringify(P));
-    Q.stand=TDM_FAELLT.stand; Q.hebel.deckung=TDM_FAELLT.deckung; Q.standVorsprung=TDM_FAELLT.standVorsprung; Q.wuchtVorsprung=TDM_FAELLT.wuchtVorsprung;
+    const Q=JSON.parse(JSON.stringify(P)), V=tdmFaelltWerte();
+    Q.stand=V.stand; Q.hebel.deckung=V.deckung; Q.standVorsprung=V.standVorsprung; Q.wuchtVorsprung=V.wuchtVorsprung;
     return Q;
   }
   const tdmVorsprung=(k,faktor)=>faktor!=null&&k>0?k*faktor:k;

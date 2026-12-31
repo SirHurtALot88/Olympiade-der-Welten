@@ -350,7 +350,8 @@ describe("arena-node-runner · ohne Chromium", () => {
     const node = await runArenaFixturesNode(gameState, fixtures, disziplin, { mutatoren });
 
     // Referenz: derselbe Motor direkt, einmal mit der gebuchten, einmal mit einer bewusst anderen Kulisse.
-    const vorbereitet = bereiteFixturesVor(gameState, fixtures);
+    // Der Umschlag (u. a. `matrixStand`, seit max30 auch Tennis) reist wie beim Node-Runner mit, sonst rechnet die Referenz mit der alten Matrix.
+    const vorbereitet = bereiteFixturesVor(gameState, fixtures, undefined, disziplin);
     const gebucht = fixtures.map((f) =>
       waehleKulisseFuerFixture({
         disziplin,
@@ -366,11 +367,12 @@ describe("arena-node-runner · ohne Chromium", () => {
         disziplin,
         chassis: waehleArenaChassis(disziplin),
         mutatoren,
-        fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed }, i) => ({
+        fixtures: vorbereitet.map(({ heim, gast, aufstellung, seed, formatByDisciplineId }, i) => ({
           heim,
           gast,
           aufstellung,
           seed,
+          formatByDisciplineId,
           kulisseByDisciplineId: { [disziplin]: kulissen[i]! },
         })),
       }) as Promise<Array<{ seiten: [number, number]; boxscore: Array<{ wert: number }> } | null>>;

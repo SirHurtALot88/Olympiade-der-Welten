@@ -134,6 +134,18 @@
       // Mechanik-Tresor (Validitaet hoch, Verlaesslichkeit runter), Art-Punktfaktoren.
       // rundenDauer folgt der 60-s-Konvention aller Buehnen (60/(rundenN*jeSeite*2)) — die
       // Enthuellung laeuft dadurch viermal so schnell wie vorher (Anzeige-Frage, s. PR).
+      // MATRIX-STAND max30 (31.12., nur neue Spiele): auf die neuen Anteile eingestellt (`matrixRezept`, docs/regeln/matrix-stand.md).
+      rezeptMax30:{
+        SPUERSINN:        {intelligence:51,torment:32,awareness:8,charisma:6,speed:3},
+        LOGIK:            {intelligence:44,will:27,determination:23,spirit:6},
+        MENSCHENKENNTNIS: {charisma:53,torment:28,spirit:19},
+        FINGERFERTIGKEIT: {torment:45,dexterity:31,speed:24},
+        NERVEN:           {awareness:42,dexterity:23,determination:14,will:12,speed:9},
+        TEAMGEIST:        {charisma:41,spirit:33,awareness:26},
+        AUSDAUER:         {spirit:58,speed:28,health:14},
+        DURCHSETZEN:      {torment:84,spirit:10,will:6},
+        KOMBINIEREN:      {intelligence:18,torment:17,spirit:13,awareness:12,charisma:9,determination:8,speed:8,dexterity:8,will:5,health:2}
+      },
       rezept:{
         // PP-RUNDE 06.12. (docs/design/ispy-pp-06-12.md): intelligence trug gepoolt +5,3 Pp ueber
         // seinem Matrixgewicht (Hauptkanal SPUERSINN, ~30 % des Einflusses), speed/charisma/dexterity
