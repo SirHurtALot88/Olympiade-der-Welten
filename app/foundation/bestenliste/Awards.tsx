@@ -58,7 +58,7 @@ const KARTEN = SPIELER_AWARDS.filter((a) => a.vergeben && a.id !== "allstar");
 function awardWertText(zeile: AwardsZeile): { wert: string; einheit: string } {
   switch (zeile.awardId) {
     case "mip":
-      return { wert: `+${z(zeile.wert)}`, einheit: "OVR" };
+      return { wert: `+${z(zeile.wert)}`, einheit: "Attr." };
     case "spieltag":
       return { wert: String(zeile.wert), einheit: zeile.wert === 1 ? "Tag" : "Tage" };
     case "schnaeppchen":
@@ -191,7 +191,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
     if (!saison.spieler) return lauf ? "Dieser Spielstand vergibt keine Awards." : "In dieser Saison nicht vergeben.";
     if (def?.abSaison && saison.nr < def.abSaison) return `Wird ab Saison ${def.abSaison} vergeben.`;
     if (lauf && modell.saisons.gespielt === 0) return "Noch kein Spieltag gewertet.";
-    if (awardId === "mip") return "Braucht eine Vergabe der Vorsaison zum Vergleich.";
+    if (awardId === "mip") return "Niemand hat sich bisher verbessert.";
     if (awardId === "comeback") return "Niemand mit langer Verletzung und 5 Einsätzen danach.";
     if (awardId === "fanliebling") return "Ohne Werbegeld in diesem Spielstand.";
     return lauf ? "Noch niemand im Rennen." : "In dieser Saison nicht vergeben.";
