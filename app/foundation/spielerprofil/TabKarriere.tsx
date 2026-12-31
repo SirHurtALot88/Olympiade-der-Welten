@@ -104,7 +104,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         <SaisonTabelle daten={daten} zeilen={zeilen} staerkeFeld={modell?.staerkeFelder?.absolut} />
       </Tafel>
       <div className={`kr-unten ${hoch ? "is-hoch" : "is-breit"}`} style={unterenRaster(hoch, mitVerletzungen, Boolean(geschichte), klassenWechsel.length > 0)} data-testid="karriere-unten">
-        <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} />
+        <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} wechsel={daten.wechsel} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
         <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} zeilen={hoch ? 2 : 3} />
         {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden || schaeden.length > 0 ? (

@@ -114,6 +114,21 @@ export type KarriereVerletzung = {
 
 export type KarriereAttributFolge = { attribut: string; vorher: number; jetzt: number; bleibend: number };
 
+/** Ein Wechsel in der Liste „Wechsel“: Saison, Zeitpunkt, von, nach, Ablöse. Fehlt etwas, ist es `null` und wird als „–“ gezeigt. */
+export type KarriereWechsel = {
+  id: string;
+  saisonNr: number;
+  /** „Vor Saison“, „Saisonmitte“, „Nach Saison“ oder „ST n“; `null`, wenn kein Eintrag vorliegt. */
+  zeit: string | null;
+  von: string | null;
+  nach: string | null;
+  /** 0 = ablösefrei. */
+  abloese: number | null;
+  art: "draft" | "verpflichtet" | "wechsel" | "vertragsende";
+  /** Reihenfolge innerhalb der Saison. */
+  sortierung: number;
+};
+
 /** Eine Station auf dem Weg im Kopf: ein Verein, von welcher bis zu welcher Saison. */
 export type KarriereWegStation = {
   key: string;
@@ -171,6 +186,8 @@ export type KarriereDaten = {
   stationen: KarriereStationZeile[];
   /** Der Weg durch die Vereine, älteste Station zuerst (Kopf der Seite). */
   weg: KarriereWegStation[];
+  /** Alle Wechsel, neueste zuerst. */
+  wechsel: KarriereWechsel[];
   /** Laufende Saison je Einsatz (für „Spieltag für Spieltag“ in der ersten Saison). */
   tage: KarriereSpieltag[];
   fruehere: KarriereFruehesLeben[];

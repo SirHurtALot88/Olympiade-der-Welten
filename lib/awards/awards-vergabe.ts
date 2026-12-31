@@ -14,6 +14,7 @@
  * NICHT vergeben (Datenquelle fehlt, Bau-Doku Abschnitt „Was fehlt"): Kapitaen der Saison (kein Startplatz-Bezug je Kapitaen im Spielstand; Comeback ist vergeben),
  * Sprung der Saison (kein Kaderstaerke-Rang am Saisonstart gestempelt), Moral +1 je Tagesbester sofort.
  */
+import { saisonAttributZuwachs } from "@/lib/season/statistik-nachlass";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { SPIELER_AWARDS, AWARDS_DECKEL, awardDef } from "@/lib/awards/awards-katalog";
 import { awardsAktiv } from "@/lib/awards/awards-regel";
@@ -192,12 +193,9 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang, opts?: {
     for (const t of top3("schnaeppchen", liste)) neu("schnaeppchen", t.id, t.stufe, t.wert, `${r2(t.wert)} PP je C Gehalt`);
   }
 
-  // Most Improved Player: rohes OVR jetzt minus rohes OVR bei der Vergabe der Vorsaison (`awardsVergabe.ovrRoh`). Warum nicht „seit Saisonbeginn“:
-  // das OVR bewegt sich in diesem Spiel nur in der Saisonende-Entwicklung (Schritt `player_development`, NACH der Ehrung); Training je Spieltag
-  // veraendert die Attribute, nicht das gebuchte OVR (Messung 29.11.: nach 10 Spieltagen 0 von 2984 Spielern veraendert). Der Zuwachs, den ein Spieler
-  // in die Saison mitbringt, ist der Zuwachs, den die Entwicklung gebucht hat. Das OVR im Schnappschuss ist liga-relativ normalisiert und taugt
-  // nicht zum Vergleich mit `Player.ovr`. Oeffentlich (Chris 24.11., Entscheidung 8). Ab Saison 2.
-  const basis = letzte?.awardsVergabe?.ovrRoh ?? null;
+  // Most Improved Player: Zuwachs der Attribute seit Saisonbeginn (Chris 31.12.). Das rohe OVR, an dem der Preis vorher hing, bewegt sich
+  // im Spiel nie, er wurde in fünf Saisons kein einziges Mal vergeben. Mindestens die Haelfte der gespielten Spieltage, damit kein
+  // Bankspieler gewinnt. Ab Saison 1. `ovrRoh` wird weiter gestempelt (Bestand).
   const spielerVon = new Map(gameState.players.map((p) => [p.id, p] as const));
   const ovrRoh: Record<string, number> = {};
   for (const id of spieler) {
@@ -205,12 +203,15 @@ export function berechneAwards({ gameState, modell: m }: AwardsEingang, opts?: {
     const v = p ? (p.ovr ?? p.rating) : null;
     if (v != null && Number.isFinite(v)) ovrRoh[id] = Math.round(v * 100) / 100;
   }
-  if (basis) {
+  {
+    const halb = Math.ceil(Math.max(1, m.gespielteSpieltage.length) / 2);
     const liste: Roh[] = [];
-    for (const [id, jetzt] of Object.entries(ovrRoh)) {
-      if (basis[id] != null) liste.push({ id, wert: jetzt - basis[id]!, zweit: pp.get(id) ?? 0 });
+    for (const id of spieler) {
+      const p = spielerVon.get(id);
+      const zuwachs = p && (tage.get(id)?.size ?? 0) >= halb ? saisonAttributZuwachs(p, seasonId) : null;
+      if (zuwachs != null && zuwachs > 0) liste.push({ id, wert: zuwachs, zweit: pp.get(id) ?? 0 });
     }
-    for (const t of top3("mip", liste)) neu("mip", t.id, t.stufe, t.wert, `OVR +${r1(t.wert)} gegenüber der Vorsaison`);
+    for (const t of top3("mip", liste)) neu("mip", t.id, t.stufe, t.wert, `+${r1(t.wert)} Attributpunkte in der Saison`);
   }
 
   // Eisernes Herz und Comeback: aus der Verletzungshistorie der Spieler.

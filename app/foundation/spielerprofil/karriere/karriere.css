@@ -234,3 +234,25 @@
 .kr-klassen li { display: grid; gap: 0.2em; }
 .kr-klassen-weg { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; }
 .kr-klassen small { color: var(--bc-text-leise, inherit); line-height: 1.3; }
+
+/* „Wechsel“ im Verlauf und „Je Saison“ bei den Disziplinen */
+.kr-wl, .kr-dj { min-height: 0; height: 100%; overflow: auto; scrollbar-width: thin; }
+.kr-wl table, .kr-dj table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.kr-wl th, .kr-wl td, .kr-dj th, .kr-dj td { padding: 0.15em 0.35em; white-space: nowrap; text-align: right; border-top: 1px solid rgba(244, 230, 196, 0.07); }
+.kr-wl th, .kr-dj th { position: sticky; top: 0; z-index: 1; background: var(--bc-flaeche-1); color: var(--bc-leise); font-size: 0.76em; font-weight: 600; border-top: 0; }
+.kr-wl th button, .kr-dj th button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.kr-wl td:nth-child(-n + 4), .kr-wl th:nth-child(-n + 4) { text-align: left; }
+.kr-dj td:first-child, .kr-dj th:first-child { text-align: left; }
+.kr-dj td small { margin-left: 0.3em; color: var(--bc-leise); font-size: 0.78em; }
+.kr-dj__hinweis { margin: 0.4em 0 0; color: var(--bc-leise); font-size: 0.78em; }
+.kr-dj .kr-dname { display: flex; align-items: center; gap: 0.45em; white-space: nowrap; }
+.kr-dj td:first-child { max-width: 11em; }
+/* Lange Laufbahnen (20 Saisons): keine durchscheinende Kante zwischen den Fußzeilen, Disziplin und Summe bleiben beim Scrollen stehen. */
+.kr-st tfoot tr.is-schnitt td { border-top: 0; box-shadow: 0 -3px 0 -1px #151a24, inset 0 1px 0 rgba(244, 230, 196, 0.07); }
+.kr-dj table { border-collapse: separate; border-spacing: 0; }
+.kr-dj td:first-child, .kr-dj td:last-child { position: sticky; background: var(--bc-flaeche-1); }
+.kr-dj td:first-child, .kr-dj th:first-child { left: 0; }
+.kr-dj td:last-child, .kr-dj th:last-child { right: 0; }
+.kr-dj th:first-child, .kr-dj th:last-child { z-index: 2; }
+.kr-wl table { font-size: 0.9em; }
+.kr-wl td.kr-wl__klub { max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; }

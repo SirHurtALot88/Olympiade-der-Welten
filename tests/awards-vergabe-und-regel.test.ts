@@ -2,6 +2,7 @@
  * AWARDS (29.11., docs/design/awards-historie-bau-29-11.md): Katalog, Regel-Stempel, Vergabe am Saisonende, Wirkung auf Moral und Werbewert.
  * Die Vergabe rechnet auf dem Leaders-Modell (dieselbe Quelle wie die Medaillen); hier mit einem kleinen, handgebauten Modell.
  */
+import { playerGeneratorAttributeKeys } from "@/lib/player-generator/official-discipline-weights";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -168,24 +169,21 @@ describe("Awards-Vergabe", () => {
     expect(spieler.find((z) => z.awardId === "spieltag" && z.stufe === 1)!.playerId).toBe("a");
   });
 
-  it("Most Improved Player: OVR jetzt minus OVR am Ende der Vorsaison aus dem Schnappschuss; in Saison 1 gibt es keinen", () => {
-    const eins = spielstand();
-    expect(berechneAwards({ gameState: eins, modell: m }).spieler.some((z) => z.awardId === "mip")).toBe(false);
-    const zwei = spielstand({
-      seasonSnapshots: [
-        {
-          seasonId: "season-1",
-          seasonName: "S1",
-          archivedAt: "x",
-          finalStandings: [{ teamId: "T1", teamCode: "T1", teamName: "T1", rank: 1 }],
-          playerPerformances: [],
-          awardsVergabe: { seasonId: "season-1", spieler: [], tage: {}, wirkung: {}, gebuchtAm: "x", ovrRoh: { a: 60, b: 60, c: 72 } },
-        },
-      ] as never,
+  it("Most Improved Player: Attributzuwachs seit Saisonbeginn, schon in der ersten Saison, ohne Bankspieler", () => {
+    const stand = spielstand();
+    const mitAttributen = (id: string, zuwachs: number) => ({
+      ...stand.players.find((p) => p.id === id)!,
+      attributeSheetStats: Object.fromEntries(playerGeneratorAttributeKeys.map((k, i) => [k, 50 + (i === 0 ? zuwachs : 0)])),
+      seasonTrainingAccumulator: { seasonId: "season-2", startAttribute: Object.fromEntries(playerGeneratorAttributeKeys.map((k) => [k, 50])) },
     });
+    const zwei = { ...stand, players: [mitAttributen("a", 3), mitAttributen("b", 8), mitAttributen("c", -2)] } as unknown as GameState;
     const mip = berechneAwards({ gameState: zwei, modell: m }).spieler.filter((z) => z.awardId === "mip");
-    expect(mip.map((z) => z.playerId)).toEqual(["a", "b"]);
+    expect(mip.map((z) => z.playerId)).toEqual(["b", "a"]);
     expect(mip[0]!.wert).toBe(8);
+    // Nur ein Einsatz an vier gespielten Spieltagen: trotz groesstem Zuwachs kein Preis.
+    const bank = modell([...BUCHUNGEN.filter((b) => b.playerId !== "b"), { spieltag: 1, playerId: "b", disziplinId: "d-pow", pp: 4 }], SPIELER);
+    const ohneB = berechneAwards({ gameState: zwei, modell: { ...bank, gespielteSpieltage: [1, 2, 3, 4] } }).spieler.filter((z) => z.awardId === "mip");
+    expect(ohneB.map((z) => z.playerId)).toEqual(["a"]);
   });
 
   it("Schnaeppchen: PP je C Gehalt, mindestens die Haelfte der Spieltage im Einsatz", () => {

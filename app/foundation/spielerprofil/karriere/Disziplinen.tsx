@@ -10,6 +10,7 @@ import { PLATZ_ERKLAERUNG } from "@/lib/foundation/spielerprofil-leistung-modell
 import { kaestchenKlasse } from "@/lib/foundation/stufen-farbe";
 import type { KarriereDaten } from "@/lib/foundation/spielerprofil-karriere-typen";
 import type { SichtZeile } from "./sicht";
+import { DisziplinenJeSaison } from "./DisziplinenJeSaison";
 import { de, DiszZeichen, Liste, Nix, Tipp } from "./teile";
 
 type Zeile = DisziplinSumme & { label: string; teilnehmer: number };
@@ -30,6 +31,7 @@ const SPALTEN: Spalte[] = [
 const zaehler = (x: number | null) => (x == null ? <Nix /> : x === 0 ? <span className="kr-nix">0</span> : x);
 
 export function DisziplinenTafel({ daten, zeilen }: { daten: KarriereDaten; zeilen: SichtZeile[] }) {
+  const [jeSaisonAnsicht, setJeSaisonAnsicht] = useState(false);
   const [sort, setSort] = useState<{ k: string; auf: boolean }>({ k: "pp", auf: false });
   const liste: Zeile[] = disziplinSummen(zeilen)
     .filter((d) => (d.starts ?? 0) > 0)
@@ -62,9 +64,19 @@ export function DisziplinenTafel({ daten, zeilen }: { daten: KarriereDaten; zeil
   );
 
   return (
-    <Tafel titel="Disziplinen der Laufbahn" klein={liste.length === 0 && zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? undefined : `${liste.length} von ${Object.keys(daten.disziplinen).length} bestritten`} testId="spielerprofil-karriere-disziplinen" className="kr-disz" koerperClass="kr-scroll">
+    <Tafel titel="Disziplinen" klein={liste.length === 0 && zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? undefined : `${liste.length} von ${Object.keys(daten.disziplinen).length} bestritten`} testId="spielerprofil-karriere-disziplinen" className="kr-disz" koerperClass="kr-scroll" rechts={
+      <span className="kr-chips" role="group" aria-label="Disziplinen zeigen">
+        {([false, true] as const).map((je) => (
+          <button key={String(je)} type="button" className={jeSaisonAnsicht === je ? "is-an" : undefined} aria-pressed={jeSaisonAnsicht === je} onClick={() => setJeSaisonAnsicht(je)} data-testid={`karriere-disz-${je ? "saisons" : "gesamt"}`}>
+            {je ? "Je Saison" : "Gesamt"}
+          </button>
+        ))}
+      </span>
+    }>
       {liste.length === 0 && zeilen.some((z) => (z.einsaetze ?? 0) > 0) ? (
         <div className="kr-leer">Je Disziplin ist dafür nichts gespeichert.</div>
+      ) : jeSaisonAnsicht ? (
+        <DisziplinenJeSaison daten={daten} zeilen={zeilen} />
       ) : (
         <table className="kr-dt">
           <thead>

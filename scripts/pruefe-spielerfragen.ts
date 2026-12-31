@@ -15,8 +15,6 @@ import zlib from "node:zlib";
 
 /** Bekannte Fehler mit Grund und zuständigem Thread. Wer behebt, streicht den Eintrag. */
 export const BEKANNT: Record<string, string> = {
-  F01: "Verdichten wirft Einzel-Einsätze alter Saisons weg (rueckblick-kompakt.ts); Threads „Spielstand kleiner machen“ / „Medaillen und vergangene Saisons“",
-  F17: "Verdichten wirft Gegner und Ergebnis alter Spiele weg; dieselben Threads",
   F19: "Zuwachs hing nicht an der Leistung; Thread „Schlechte Leistung weniger Zuwachs“ (dieser Stand ist vor dem Fix gerechnet)",
   F02: "Neu 31.12., offen: MVS leer, z. B. bei Spielern, die mitten in der Saison ins Ausland gingen",
   F04: "Neu 31.12., offen: Spieler mit Einsätzen ohne Zugang in der Transferliste",
@@ -27,7 +25,7 @@ export const BEKANNT: Record<string, string> = {
 type Befund = { ok: boolean; text: string };
 type Frage = { id: string; frage: string; pruefe: (k: Kontext) => Befund };
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Kontext = { g: any; s: any[]; spieltag: any | null; slim: (g: any) => any; bestenliste: (g: any) => any; schnappschuss: (g: any) => any };
+type Kontext = { g: any; s: any[]; spieltag: any | null; zeilen: (art: "auftritte" | "ergebnisse", saison: any) => any[]; archiviere: (stand: any, saison: string) => number; bestenliste: (g: any) => any; schnappschuss: (g: any) => any };
 
 const nr = (id: string | null | undefined) => Number(/season-(\d+)/.exec(id ?? "")?.[1] ?? 0);
 const spieltagNr = (id: string) => Number(/matchday-(\d+)$/.exec(id)?.[1] ?? 0);
@@ -99,16 +97,13 @@ export const FRAGEN: Frage[] = [
     id: "F01",
     frage: "Jeder Einsatz jeder Saison (Spieltag, Disziplin, Wertung, PP)?",
     pruefe: (k) => {
-      const zeilen = jeSaison(1, (x) => x.playerDisciplinePerformances?.length ?? 0, "gespeicherte Einsatz-Zeilen")(k);
-      if (!k.spieltag) return zeilen;
-      const g = k.spieltag;
-      // Die laufende Saison als echten Schnappschuss bauen, als vergangene ausgeben und speichern lassen wie die App.
-      // Der Schnappschuss muss zu seinen Zeilen passen, sonst verdichtet der Code nicht und die Probe meldet falsch „bleibt“.
-      const probe = k.schnappschuss(g);
+      const gespeichert = jeSaison(1, (x) => k.zeilen("auftritte", x).length, "Einsatz-Zeilen in Chronik oder Rückblick")(k);
+      if (!k.spieltag) return gespeichert;
+      // Die laufende Saison als Schnappschuss bauen und wie beim Saisonwechsel in die Chronik legen.
+      const probe = { ...k.schnappschuss(k.spieltag), seasonId: "season-99", status: "completed" };
       const voll = probe.playerDisciplinePerformances ?? [];
-      const nach = k.slim({ ...g, season: { ...g.season, id: "season-99" }, seasonState: { ...g.seasonState, seasonSnapshots: [probe] } }).seasonState.seasonSnapshots[0];
-      const rest = nach.playerDisciplinePerformances?.length ?? 0;
-      return { ok: zeilen.ok && voll.length > 0 && rest === voll.length, text: `${zeilen.text}. Heutiger Code beim Speichern: ${rest} von ${voll.length} Zeilen bleiben` };
+      const rest = k.archiviere({ ...k.spieltag, seasonState: { ...k.spieltag.seasonState, seasonSnapshots: [probe] } }, "season-99");
+      return { ok: gespeichert.ok && voll.length > 0 && rest === voll.length, text: `${gespeichert.text}. Heutiger Code beim Saisonwechsel: ${rest} von ${voll.length} Zeilen im Archiv` };
     },
   },
   {
@@ -240,7 +235,7 @@ export const FRAGEN: Frage[] = [
   {
     id: "F17",
     frage: "Wie ging ein altes Spiel aus (Gegner, Ergebnis)?",
-    pruefe: jeSaison(1, (x) => (x.disciplineResults ?? []).filter((r: any) => r.opponentTeamId || r.miniDmPod).length, "Ergebnis-Zeilen mit Gegner"),
+    pruefe: (k) => jeSaison(1, (x) => k.zeilen("ergebnisse", x).filter((r: any) => r.opponentTeamId || r.miniDmPod).length, "Ergebnis-Zeilen mit Gegner")(k),
   },
   {
     id: "F18",
@@ -376,11 +371,31 @@ async function main() {
     const p = createPersistenceService();
     const liste = p.listSaves() as Array<{ saveId: string }>;
     const staende = liste.map((s) => p.getSaveById(s.saveId)!).sort((a, b) => (b.gameState.seasonState.seasonSnapshots?.length ?? 0) - (a.gameState.seasonState.seasonSnapshots?.length ?? 0));
-    return staende[0]!.gameState;
+    return { g: staende[0]!.gameState, saveId: staende[0]!.saveId };
   };
-  const g: any = await lade(datei, "stand.sqlite");
+  const { g, saveId }: { g: any; saveId: string } = await lade(datei, "stand.sqlite");
   const s: any[] = g.seasonState.seasonSnapshots ?? [];
   if (s.length < 2) throw new Error(`Der Stand hat nur ${s.length} abgeschlossene Saison(en); gebraucht werden mindestens zwei.`);
+
+  // Chronik des geprüften Stands VOR dem Laden weiterer Stände lesen (eine Datenbank zur Zeit).
+  const { archiviereSaison, leseSaisonChronik } = await import("@/lib/persistence/saison-chronik");
+  const { getDatabase } = await import("@/lib/persistence/sqlite");
+  const gemerkt = new Map<string, any[]>();
+  for (const art of ["auftritte", "ergebnisse"] as const) {
+    for (const x of s) {
+      const chronik = leseSaisonChronik(getDatabase(), saveId, { art, seasonId: x.seasonId }).saisons.flatMap((y) => y.zeilen);
+      const rueckblick = (art === "auftritte" ? x.playerDisciplinePerformances : x.disciplineResults) ?? [];
+      // Unverdichtete Rückblick-Zeilen zählen mit; die vollständigere Quelle gewinnt.
+      gemerkt.set(`${art}|${x.seasonId}`, chronik.length >= rueckblick.length ? chronik : rueckblick);
+    }
+  }
+  // Probe in die gerade offene Kopie (der Spieltags-Stand), unter seiner eigenen Kennung und einer Saison, die es nicht gibt.
+  const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
+  const archiviere = (stand: any, saison: string) => {
+    const id = (createPersistenceService().listSaves() as Array<{ saveId: string }>)[0]!.saveId;
+    archiviereSaison(getDatabase(), id, stand, saison);
+    return leseSaisonChronik(getDatabase(), id, { art: "auftritte", seasonId: saison }).saisons.flatMap((y) => y.zeilen).length;
+  };
 
   // Der Spieltags-Stand der höchsten Saison (laufende Saison mit allen Zeilen), für die Probe in F01.
   const nachbar = fs.readdirSync(path.dirname(datei)).filter((f) => /^s\d+-spieltag\.sqlite(\.gz)?$/.test(f)).sort().pop();
@@ -388,13 +403,12 @@ async function main() {
   if (nachbar) {
     const { closeDatabaseForMaintenance } = await import("@/lib/persistence/sqlite");
     closeDatabaseForMaintenance();
-    spieltag = await lade(path.join(path.dirname(datei), nachbar), "spieltag.sqlite");
+    spieltag = (await lade(path.join(path.dirname(datei), nachbar), "spieltag.sqlite")).g;
   }
-  const { slimGameStateForWrite } = await import("@/lib/persistence/save-payload-slimming");
   const { baueSpielerBestenliste } = await import("@/lib/foundation/bestenlisten/spieler-modell");
   const { buildSeasonSnapshot } = await import("@/lib/season/season-snapshot-service");
   const schnappschuss = (x: any) => buildSeasonSnapshot(x, x.season.id, x.seasonState.matchdayResults?.[0]?.saveId);
-  const k: Kontext = { g, s, spieltag, slim: slimGameStateForWrite, bestenliste: baueSpielerBestenliste, schnappschuss };
+  const k: Kontext = { g, s, spieltag, zeilen: (art, x) => gemerkt.get(`${art}|${x.seasonId}`) ?? [], archiviere, bestenliste: baueSpielerBestenliste, schnappschuss };
 
   let neu = 0;
   const zeilen = FRAGEN.map((f) => {

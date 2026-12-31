@@ -5,7 +5,7 @@
  * `public/mockups/profilseiten-22-12/leistung.html`, Doku `docs/design/profilseiten-22-12.md`. Kopf mit neun Kacheln, links die
  * Tabelle, rechts Verlauf, Kader, Bereiche und Team mit/ohne. Die Daten kommen aus `baueSaisonLeistung`; nur Anzeige.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
@@ -16,6 +16,7 @@ import { leerText } from "../ausland-leer";
 import { kategorieAchse } from "../bausteine";
 import { ProfilKopf } from "../gemeinsam/ProfilKopf";
 import type { SpielerprofilModell } from "../use-spielerprofil-modell";
+import { AltSaisonAnsicht } from "./AltSaisonAnsicht";
 import { EinsatzTabelle } from "./EinsatzTabelle";
 import { baueKacheln } from "./kacheln";
 import { BereichTafel, KaderTafel, MitOhneTafel } from "./SeitenTafeln";
@@ -34,7 +35,11 @@ export function TabLeistung({
   /** Öffnet die Bestenliste der Liga; fehlt er (z. B. im Draft), fehlt der Knopf. */
   onOpenBestenliste?: () => void;
 }) {
-  const betrachterTeamId = useFoundationStateOptional()?.activeManagerTeamId ?? null;
+  const kontext = useFoundationStateOptional();
+  const betrachterTeamId = kontext?.activeManagerTeamId ?? null;
+  const saveId = kontext?.activeSaveId ?? null;
+  /** Gewählte frühere Saison (Nummer); `null` = die laufende. Gilt nur für den Spieler, für den sie gewählt wurde. */
+  const [frueher, setFrueher] = useState<{ playerId: string; nummer: number } | null>(null);
   const gameState = modell.gameState;
   const leistung = useMemo(() => {
     if (!gameState || data.ausland) return null;
@@ -51,22 +56,54 @@ export function TabLeistung({
     });
   }, [gameState, data, betrachterTeamId, modell.nebel, modell.nebelBreite]);
 
+  const laufendNr = gameState ? Number(/(\d+)$/.exec(gameState.season.id)?.[1] ?? 0) : 0;
+  const gewaehlt = frueher?.playerId === data.playerId && frueher.nummer < laufendNr ? frueher.nummer : null;
+  const namen = new Map((gameState?.disciplines ?? []).map((d) => [d.id as string, d.name] as const));
+  const label = (id: string) => {
+    const bekannt = modell.disziplinLabel(id);
+    return bekannt !== id ? bekannt : namen.get(id) ?? id;
+  };
+  const saisonWahl =
+    laufendNr > 1 ? (
+      <label className="spl-saisonwahl">
+        Saison
+        <select value={gewaehlt ?? laufendNr} onChange={(e) => setFrueher({ playerId: data.playerId, nummer: Number(e.target.value) })} data-testid="spielerprofil-leistung-saison">
+          {Array.from({ length: laufendNr }, (_, i) => laufendNr - i).map((n) => (
+            <option key={n} value={n}>
+              {n === laufendNr ? `${n} (laufend)` : n}
+            </option>
+          ))}
+        </select>
+      </label>
+    ) : null;
+
+  if (gameState && gewaehlt != null) {
+    return (
+      <AltSaisonAnsicht
+        data={data}
+        modell={modell}
+        gameState={gameState}
+        saveId={saveId}
+        betrachterTeamId={betrachterTeamId}
+        saisonNr={gewaehlt}
+        label={label}
+        wahl={saisonWahl}
+      />
+    );
+  }
+
   if (!gameState || !leistung) {
     return (
       <div className="spr-tab splg splg--leer" data-testid="spielerprofil-tab-leistung">
         <ProfilKopf data={data} modell={modell} kacheln={[]} />
         <section className="spl-tafel">
+          {saisonWahl ? <header>{saisonWahl}</header> : null}
           <p className="splg-leer">{leerText(data)}</p>
         </section>
       </div>
     );
   }
 
-  const namen = new Map(gameState.disciplines.map((d) => [d.id as string, d.name] as const));
-  const label = (id: string) => {
-    const bekannt = modell.disziplinLabel(id);
-    return bekannt !== id ? bekannt : namen.get(id) ?? id;
-  };
   const du = pronomen(data.gender);
   const aktuell = gameState.season.isCompleted ? null : gameState.season.currentMatchday ?? null;
   const saisonNr = /\d+/.exec(gameState.season.name ?? gameState.season.id)?.[0];
@@ -88,6 +125,7 @@ export function TabLeistung({
           verletzungen={data.injuryHistoryRows ?? []}
           leer={leerText(data)}
           onOpenBestenliste={onOpenBestenliste}
+          wahl={saisonWahl}
         />
         <div className="spl-rechts">
           <VerlaufTafel leistung={leistung} label={label} aktuellerSpieltag={aktuell} />
