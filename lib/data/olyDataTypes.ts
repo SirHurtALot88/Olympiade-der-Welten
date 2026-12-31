@@ -6628,6 +6628,8 @@ export type SeasonState = {
   wechselWuensche?: WechselwunschEintrag[];
   /** PRESSE P1 (Menschen-Teil "presse", lib/morale/presse-kern.ts): Geschichten der laufenden Saison. */
   presse?: import("@/lib/morale/presse-kern").PresseGeschichte[];
+  /** PRESSE P2 (lib/morale/presse-geruechte.ts, Menschen-Teil "presse-geruechte"): Gerüchte der laufenden Saison. */
+  presseGeruechte?: import("@/lib/morale/presse-geruechte").PresseGeruecht[];
   /** M11: wer uebers Aufhoeren nachdenkt und was der Klub darauf antwortet. Verraet keine verdeckten Werte. */
   karriereVorzeichen?: KarriereVorzeichen[];
   /** M12: Bewaehrungen beim Vorstand. */
