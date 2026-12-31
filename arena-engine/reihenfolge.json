@@ -1064,6 +1064,13 @@
       "inhalt": "Treffer-Klaenge nach Waffe und Ruestung (klangAngriff, klangEinschlag, klangParade, klangFolter), Dateien public/sound/treffer/"
     },
     {
+      "datei": "61-52-kern-ton-mischer.js",
+      "anker": "  // ==================== MISCHPULT: Gesamt, Effekte, Kommentar, Publikum",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Ton-Knopf und Mischpult (Regler Gesamt, Effekte, Kommentar, Publikum) in der Bedienleiste, tonMischerVerdrahten()"
+    },
+    {
       "datei": "61-02-takeshi-fallen.js",
       "anker": "  // ================== TAKESHI'S CASTLE: ZEH",
       "davor": 0,

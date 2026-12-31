@@ -85,8 +85,7 @@
         const datei=tkDatei(t.satz);
         const pool=tkPool[datei]||(tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;}));
         const a=pool.find(x=>x.paused||x.ended)||pool[0];
-        a.currentTime=0; a.volume=Math.min(1,bkPegel(TK_PEGEL*t.laut*klDuck()));
-        const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+        if(!tonAbspielen(a,bkPegel(TK_PEGEL*t.laut)))continue;
         tkLaeuft.push(a);
         klLog({was,datei:datei.slice(TK_PFAD.length),pegel:+a.volume.toFixed(3)});
       }

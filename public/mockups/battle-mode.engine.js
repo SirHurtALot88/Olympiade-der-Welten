@@ -76381,7 +76381,39 @@ function hypot(...werte) {
   // Einstellung eine Sitzung ueberlebt.
   let bkVolume=(()=>{ const v=parseFloat(localStorage.getItem("bkVolume")); return isFinite(v)&&v>=0&&v<=1?v:0.6; })();
   let bkMuted=localStorage.getItem("bkMuted")==="1";
-  const bkPegel=(basis)=>bkMuted?0:basis*bkVolume/0.6; // /0.6, weil 0.6 die alte Default-Basislautstaerke war
+  // MISCHPULT (Chris 31.12.): Gesamt (bkVolume) mal Kanal. Kanaele: effekte, kommentar, publikum. Spricht der
+  // Kommentator, treten Effekte und Publikum zurueck. Regler-Oberflaeche: 61-52. Nur Ton, kein rr(), keine Wertung.
+  // <mischer> (Test tests/ton-mischer.test.ts wertet genau diesen Block aus)
+  const TON_KANAL_STANDARD={effekte:0.8,kommentar:1,publikum:0.7};
+  const TON_DUCK=0.45;
+  // Publikum und Umgebung erkennt man am Dateinamen, alles andere ist ein Effekt.
+  function tonKanalVon(datei){ return /publikum|jubel|raunen|applaus|lava|hoehle|wind/.test(String(datei))?"publikum":"effekte"; }
+  // Viele Treffer zugleich duerfen nicht uebersteuern: ab dem vierten Klang leiser, ab dem siebten keiner mehr.
+  function tonStapel(laufend){ return laufend>=6?0:laufend>2?Math.sqrt(3/(laufend+1)):1; }
+  // </mischer>
+  const TON_KANAL_SCHLUESSEL={effekte:"olyTonEffekte",kommentar:"olyTonKommentar",publikum:"olyTonPublikum"};
+  const tonKanal={};
+  for(const k in TON_KANAL_STANDARD){ const v=parseFloat(localStorage.getItem(TON_KANAL_SCHLUESSEL[k])); tonKanal[k]=isFinite(v)&&v>=0&&v<=1?v:TON_KANAL_STANDARD[k]; }
+  function tonSprecherAn(){ try{ return !!komAktuell&&tonKanal.kommentar>0; }catch(e){ return false; } } // komAktuell: 70-02
+  // /0.6, weil 0.6 die alte Default-Basislautstaerke war
+  const bkPegel=(basis,kanal="effekte")=>bkMuted?0:basis*bkVolume/0.6*tonKanal[kanal]*(kanal!=="kommentar"&&tonSprecherAn()?TON_DUCK:1);
+  // Ein-Schuss-Effekte aller Quellen laufen hier durch, damit sie sich gemeinsam zaehlen.
+  const tonLaufend=new Set();
+  function tonAbspielen(audio,vol){
+    for(const a of tonLaufend)if(a===audio||a.paused||a.ended)tonLaufend.delete(a);
+    const f=tonStapel(tonLaufend.size); if(!f)return false;
+    audio.currentTime=0; audio.volume=Math.min(1,vol*f); const p=audio.play(); if(p&&p.catch)p.catch(()=>{});
+    tonLaufend.add(audio); return true;
+  }
+  // Synth-Toene: gemeinsamer Begrenzer vor dem Ausgang.
+  let tonBegrenzer=null;
+  function tonAusgang(ctx){
+    if(tonBegrenzer&&tonBegrenzer.context===ctx)return tonBegrenzer;
+    try{
+      const c=ctx.createDynamicsCompressor(); c.threshold.value=-12; c.ratio.value=8; c.attack.value=0.003; c.release.value=0.2;
+      c.connect(ctx.destination); tonBegrenzer=c; return c;
+    }catch(e){ return ctx.destination; }
+  }
   const bkSfxPool={};
   function bkSfx(name,vol){
     if(schnelldurchAktiv)return; // Quick-Sim, s. sfx()
@@ -76389,8 +76421,9 @@ function hypot(...werte) {
       let pool=bkSfxPool[name];
       if(!pool){pool=bkSfxPool[name]=[0,1,2].map(()=>{const a=new Audio("/sound/basketball/"+name);a.preload="auto";return a;});}
       const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-      frei.currentTime=0;frei.volume=bkPegel((vol??0.6)*KL_BK); // Pegel wie die anderen Disziplinen (61-50)
-      frei.play().catch(()=>{});
+      const kanal=tonKanalVon(name), v=bkPegel((vol??0.6)*KL_BK,kanal); // Pegel wie die anderen Disziplinen (61-50)
+      if(kanal==="effekte"){ tonAbspielen(frei,v); return; }
+      frei.currentTime=0; frei.volume=Math.min(1,v); frei.play().catch(()=>{});
     }catch(e){}
   }
   // Fable-Fund (Animations-Runde, 25.08.): Chris — "der Ton soll wirklich nur spielen,
@@ -76401,9 +76434,16 @@ function hypot(...werte) {
   // nicht mehr gestartet. Die Publikums-Ambience bleibt: sie beschreibt die Halle, nicht
   // den Ball, und macht die Stille zwischen zwei Dribbeln nicht leer.
   const bkLoop={publikum:null};
+  // Laufende Publikums-Schleifen auf den aktuellen Pegel (Regler, Kommentator).
+  function tonKanaeleNachziehen(){
+    try{
+      if(bkLoop.publikum)bkLoop.publikum.volume=Math.min(1,bkPegel(0.16*KL_BK_PUBLIKUM,"publikum"));
+      const a=tonLoopAktiv&&tonLoopAktiv.audio; if(a){ a._basis=Math.min(1,bkPegel(a._roh,"publikum")); a.volume=a._basis; }
+    }catch(e){}
+  }
   function bkLoopLautstaerkeAnwenden(){
-    if(bkLoop.publikum)bkLoop.publikum.volume=bkPegel(0.16*KL_BK_PUBLIKUM);
-    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme folgt demselben Regler (70-02)
+    tonKanaeleNachziehen();
+    kommentarLautstaerkeAnwenden(); // Kommentar-Stimme (70-02)
   }
   function bkLoopStart(){
     if(!bkLoop.publikum){
@@ -76474,7 +76514,7 @@ function hypot(...werte) {
     const gain=ctx.createGain();
     const t0=ctx.currentTime, d=dauer??0.045;
     tonHuelle(gain,t0,0.001,d,bkPegel(vol??0.5));
-    src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+    src.connect(filt); filt.connect(gain); gain.connect(tonAusgang(ctx));
     src.start(t0); src.stop(t0+d+0.03);
   }
   // Baustein 2/5: schlag — Sinus mit Frequenz-Abfall (oder -Anstieg). Hantel-Aufsetzer,
@@ -76487,7 +76527,7 @@ function hypot(...werte) {
     osc.frequency.setValueAtTime(Math.max(f0??220,1),t0);
     osc.frequency.exponentialRampToValueAtTime(Math.max(f1??60,1),t0+d);
     tonHuelle(gain,t0,0.002,d,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.03);
   }
   // Baustein 3/5: metall — zwei leicht verstimmte Rechtecke durch einen Bandpass.
@@ -76502,7 +76542,7 @@ function hypot(...werte) {
       const osc=ctx.createOscillator(); osc.type="square"; osc.frequency.value=(frequenz??900)*verstimmung;
       osc.connect(filt); osc.start(t0); osc.stop(t0+d+0.03);
     }
-    filt.connect(gain); gain.connect(ctx.destination);
+    filt.connect(gain); gain.connect(tonAusgang(ctx));
   }
   // Baustein 4/5: rauschen — gefiltertes Rauschen, einmalig ODER als Loop (Publikum, Beat-
   // Unterbett). loop:true liefert das Knoten-Paar zurueck, damit tonLoopStop() es stoppen kann.
@@ -76513,9 +76553,9 @@ function hypot(...werte) {
     const filt=ctx.createBiquadFilter(); filt.type="bandpass"; filt.frequency.value=bandMitte??1200; filt.Q.value=0.8;
     const gain=ctx.createGain();
     const t0=ctx.currentTime;
-    if(loop){ gain.gain.setValueAtTime(0,t0); gain.gain.linearRampToValueAtTime(bkPegel(vol??0.16),t0+0.6); }
+    if(loop){ gain.gain.setValueAtTime(0,t0); gain.gain.linearRampToValueAtTime(bkPegel(vol??0.16,"publikum"),t0+0.6); }
     else tonHuelle(gain,t0,0.01,dauer??0.4,bkPegel(vol??0.5));
-    src.connect(filt); filt.connect(gain); gain.connect(ctx.destination);
+    src.connect(filt); filt.connect(gain); gain.connect(tonAusgang(ctx));
     src.start(t0);
     if(!loop)src.stop(t0+(dauer??0.4)+0.05);
     return {src,gain};
@@ -76527,7 +76567,7 @@ function hypot(...werte) {
     const gain=ctx.createGain();
     const t0=ctx.currentTime, d=dauer??0.3;
     tonHuelle(gain,t0,0.02,d,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.05);
   }
   // Zwei kleine Verbundtoene aus den fuenf Bausteinen — kein sechster Baustein, nur eine
@@ -76541,7 +76581,7 @@ function hypot(...werte) {
     const gain=c2.createGain();
     const t0=c2.currentTime+d*0.32;
     tonHuelle(gain,t0,0.015,d*0.5,bkPegel(vol??0.6));
-    osc.connect(gain); gain.connect(c2.destination);
+    osc.connect(gain); gain.connect(tonAusgang(c2));
     osc.start(t0); osc.stop(t0+d*0.5+0.05);
   }
   function tonBuzzer(vol,dauer){
@@ -76553,7 +76593,7 @@ function hypot(...werte) {
     gain.gain.setValueAtTime(peak,t0);
     gain.gain.setValueAtTime(peak,t0+d*0.8);
     gain.gain.linearRampToValueAtTime(0.0001,t0+d);
-    osc.connect(gain); gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(tonAusgang(ctx));
     osc.start(t0); osc.stop(t0+d+0.03);
   }
 
@@ -76854,7 +76894,7 @@ function hypot(...werte) {
         osc.frequency.setValueAtTime(650,t0);
         osc.frequency.exponentialRampToValueAtTime(1500,t0+d);
         tonHuelle(gain,t0,0.02,d,bkPegel(vol??0.55));
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain); gain.connect(tonAusgang(ctx));
         osc.start(t0); osc.stop(t0+d+0.05);
       }},
       stampf:   {synth:(vol)=>tonSchlag(vol,180,55,0.3)},
@@ -76934,7 +76974,7 @@ function hypot(...werte) {
         osc.frequency.setValueAtTime(1400,t0);
         osc.frequency.exponentialRampToValueAtTime(500,t0+d);
         tonHuelle(gain,t0,0.01,d,bkPegel(vol??0.5));
-        osc.connect(gain); gain.connect(ctx.destination);
+        osc.connect(gain); gain.connect(tonAusgang(ctx));
         osc.start(t0); osc.stop(t0+d+0.05);
       }},
       publikum: {loop:true, synth:(vol)=>tonRauschen(vol,260,0,true)}
@@ -77021,7 +77061,8 @@ function hypot(...werte) {
         const pools=tonSfxPool[disziplin][ereignis];
         const pool=pools[nr]||(pools[nr]=[0,1,2].map(()=>{const a=new Audio(dateien[nr]);a.preload="auto";return a;}));
         const frei=pool.find(a=>a.paused||a.ended)||pool[0];
-        frei.currentTime=0; frei.volume=Math.min(1,bkPegel((vol??0.6)*TON_SPARSAM)); frei.play().catch(()=>{});
+        const kanal=tonKanalVon(dateien[nr]), v=bkPegel((vol??0.6)*TON_SPARSAM,kanal);
+        if(kanal==="effekte")tonAbspielen(frei,v); else { frei.currentTime=0; frei.volume=Math.min(1,v); frei.play().catch(()=>{}); }
         if(hoch)tonLoopDuck(eintrag.duck??1.6);
         return;
       }
@@ -77052,7 +77093,7 @@ function hypot(...werte) {
       const name=katalog.publikum?"publikum":(katalog.beat?"beat":null); if(!name)return;
       const eintrag=katalog[name];
       if(eintrag.datei){
-        const a=new Audio(eintrag.datei); a.loop=true; a.volume=Math.min(1,bkPegel(eintrag.pegel??0.16)); a._basis=a.volume; a.play().catch(()=>{});
+        const a=new Audio(eintrag.datei); a.loop=true; a._roh=eintrag.pegel??0.16; a.volume=Math.min(1,bkPegel(a._roh,"publikum")); a._basis=a.volume; a.play().catch(()=>{});
         tonLoopAktiv={disziplin,audio:a};
         return;
       }
@@ -77322,14 +77363,13 @@ function hypot(...werte) {
   let klTimer=null, klBett=null, klSchwall=0, klPegelJetzt=0, klLetzt=0, klEndeBis=0, klGespielt=false;
   const klLetzte={}, klPool={};
   function klLog(e){ try{ const l=window.__klangLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(2),disc},e)); }catch(err){} }
-  function klDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function klMoeglich(){
     return !stumm&&!schnelldurchAktiv&&!instanzGestoppt&&typeof window!=="undefined"&&typeof window.Audio==="function"&&typeof window.setInterval==="function";
   }
   function klEinmal(name,r){
     const jetzt=jetztMs()/1000;
     if(jetzt-(klLetzte[name]??-1e9)<r.abstand||jetzt-(klLetzte.alle??-1e9)<2.5&&name!=="grossjubel")return;
-    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel)*klDuck())); if(!(v>0.004))return;
+    const v=Math.min(1,bkPegel(klPegel(r.datei,r.ziel),"publikum")); if(!(v>0.004))return;
     klLetzte[name]=jetzt; klLetzte.alle=jetzt; klSchwall=Math.max(klSchwall,r.schwall);
     const pool=klPool[name]||(klPool[name]=[0,1].map(()=>{const a=new Audio(KL_DATEI+r.datei); a.preload="auto"; return a;}));
     const a=pool.find(x=>x.paused||x.ended); if(!a)return;
@@ -77362,7 +77402,7 @@ function hypot(...werte) {
       }
       if(!klBett||klBett.datei!==ort.datei){ klStumm(); const a=new Audio(KL_DATEI+ort.datei); a.loop=true; a.volume=0; klBett={datei:ort.datei,a}; klLog({was:"umgebung",datei:ort.datei,pegel:+klPegel(ort.datei,ort.ziel).toFixed(3)}); }
       klSchwall=Math.max(0,klSchwall-dt/4);
-      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall)*klDuck()));
+      const ziel=Math.min(1,bkPegel(klOrtPegel(ort,klSchwall),"publikum"));
       const schritt=dt*0.25;
       klPegelJetzt+=Math.max(-schritt,Math.min(schritt,ziel-klPegelJetzt));
       if(klPegelJetzt>0.002){ if(klBett.a.paused){ const p=klBett.a.play(); if(p&&p.catch)p.catch(()=>{}); } klBett.a.volume=klPegelJetzt; }
@@ -77468,8 +77508,7 @@ function hypot(...werte) {
         const datei=tkDatei(t.satz);
         const pool=tkPool[datei]||(tkPool[datei]=[0,1,2].map(()=>{const a=new Audio(datei); a.preload="auto"; return a;}));
         const a=pool.find(x=>x.paused||x.ended)||pool[0];
-        a.currentTime=0; a.volume=Math.min(1,bkPegel(TK_PEGEL*t.laut*klDuck()));
-        const p=a.play(); if(p&&p.catch)p.catch(()=>{});
+        if(!tonAbspielen(a,bkPegel(TK_PEGEL*t.laut)))continue;
         tkLaeuft.push(a);
         klLog({was,datei:datei.slice(TK_PFAD.length),pegel:+a.volume.toFixed(3)});
       }
@@ -77499,6 +77538,62 @@ function hypot(...werte) {
   // ueberschritten hat. Spruenge (Spulen, Neustart) loesen nichts aus.
   const tkKante=(vorher,jetzt,t)=>vorher!=null&&vorher<t&&jetzt>=t&&jetzt-vorher<0.3;
   // </hash-aus>
+  // ==================== MISCHPULT: Gesamt, Effekte, Kommentar, Publikum (Chris 31.12., nur Ton) ====================
+  // Knopf "Mischen" in der Bedienleiste (.tonmix, auch Mini-DM); die Leiste zieht im Spieltag nach oben um (ArenaHudErlebnis),
+  // das Feld haengt deshalb am Knopf selbst. Stile bringt das Modul mit, weil .oly-battle-arena dort nicht mehr umschliesst.
+  // Die Pegel rechnet bkPegel (61-01). Gemerkt je Browser (localStorage). Musik gibt es in der Arena keine.
+  const TM_REGLER=[["gesamt","Gesamt"],["effekte","Effekte"],["kommentar","Kommentar"],["publikum","Publikum"]];
+  const TM_CSS=".tonmix{position:relative;display:inline-flex}"
+    +".tonmix-feld{position:absolute;right:0;bottom:calc(100% + 8px);z-index:60;display:grid;gap:8px;width:264px;padding:12px 14px;"
+    +"background:#14161c;border:1px solid rgba(255,255,255,.18);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.55);"
+    +"font:700 14px/1 var(--zahl,'Barlow Condensed',sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#eee}"
+    +".tonmix-feld[hidden]{display:none}.oly-arena-buehne-bedien .tonmix-feld{top:calc(100% + 8px);bottom:auto}"
+    +".tonmix-feld label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px}"
+    +".tonmix-feld input{width:100%;min-width:0;accent-color:var(--gold,#d9a93a)}"
+    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}";
+  function tmWert(k){ return Math.round((k==="gesamt"?bkVolume:tonKanal[k])*100); }
+  function tonMischerVerdrahten(){
+    const tonBtn=document.getElementById("ton"), wurzeln=[...document.querySelectorAll(".tonmix")];
+    if(!document.getElementById("tonmixStil")){ const s=document.createElement("style"); s.id="tonmixStil"; s.textContent=TM_CSS; document.head.appendChild(s); }
+    const anzeigen=()=>{
+      if(tonBtn){ tonBtn.textContent=bkMuted?"🔇 Ton":"🔊 Ton"; tonBtn.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+      for(const w of wurzeln){
+        for(const i of w.querySelectorAll("input")){ i.value=String(tmWert(i.dataset.kanal)); i.nextElementSibling.textContent=i.value; }
+        const stumm=w.querySelector(".tonmix-stumm");
+        if(stumm){ stumm.textContent=bkMuted?"Ton ist aus, einschalten":"Alles stumm"; stumm.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+      }
+    };
+    const stummSchalten=()=>{
+      bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
+      anzeigen(); bkLoopLautstaerkeAnwenden();
+    };
+    if(tonBtn)tonBtn.addEventListener("click",stummSchalten);
+    for(const w of wurzeln){
+      w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">Mischen</button>'
+        +'<div class="tonmix-feld" role="group" aria-label="Lautstärke mischen" hidden>'
+        +TM_REGLER.map(([k,n])=>'<label><span>'+n+'</span><input type="range" min="0" max="100" data-kanal="'+k+'" aria-label="'+n+'"><output></output></label>').join("")
+        +'<button class="btn g tonmix-stumm" type="button"></button></div>';
+      const knopf=w.querySelector(".tonmix-knopf"), feld=w.querySelector(".tonmix-feld");
+      // Oben in der Spieltags-Leiste laege das Feld sonst unter der Anzeigetafel: die Leiste solange nach vorn holen.
+      const zeigen=an=>{
+        feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false");
+        const leiste=w.closest&&w.closest(".oly-arena-buehne-leiste");
+        if(leiste){ leiste.style.zIndex=an?"90":""; leiste.style.position=an&&getComputedStyle(leiste).position==="static"?"relative":""; }
+      };
+      knopf.addEventListener("click",()=>zeigen(feld.hidden));
+      w.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!feld.hidden){ e.stopPropagation(); zeigen(false); knopf.focus(); } else if(feld.contains(e.target))e.stopPropagation(); });
+      w.querySelector(".tonmix-stumm").addEventListener("click",stummSchalten);
+      for(const i of w.querySelectorAll("input"))i.addEventListener("input",()=>{
+        const k=i.dataset.kanal, v=Number(i.value)/100;
+        if(k==="gesamt"){ bkVolume=v; localStorage.setItem("bkVolume",String(v)); }
+        else { tonKanal[k]=v; localStorage.setItem(TON_KANAL_SCHLUESSEL[k],String(v)); }
+        anzeigen(); bkLoopLautstaerkeAnwenden();
+      });
+      const draussen=e=>{ if(instanzGestoppt){ document.removeEventListener("pointerdown",draussen,true); return; } if(!w.contains(e.target))zeigen(false); };
+      document.addEventListener("pointerdown",draussen,true);
+    }
+    anzeigen();
+  }
   // ================== TAKESHI'S CASTLE: ZEHN FALLEN-BILDER ==================
   // (docs/design/takeshi-schach-optik-gameplay-plan-05-09.md, Teil B.3/B.6.) Typ und
   // Durchgang bestimmen das Bild: Station i<7 zeigt die erste Fassung, i>=7 die zweite —
@@ -104970,7 +105065,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Laeufern (WeakMap/Modulvariablen), nichts in tempoVon()/wert(). Gestartet durch eine einzige Zeile am Anfang von
   // kommentarZeitfahrenBeobachten() (70-02, laeuft je Rennschritt); der Takt haelt sich selbst an (Pause, Disziplinwechsel,
   // stoppeInstanz). Alle Mindestabstaende sind WANDZEIT, deshalb keine Geraeusch-Lawine bei 2x/4x. Nur vorhandene Dateien
-  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser waehrend der
+  // (public/sound/grundstock) und die fuenf Ton-Bausteine; Lautstaerke ueber bkPegel (Regler/Stumm), leiser (zentral, 61-01) waehrend der
   // Kommentar spricht. Was schon klingt (start/bergauf/zwischenzeit/ziel, Sender-Stings), wird nicht gedoppelt.
 
   // <rein> -- reine Auswahl und Deckel, ohne Engine-Zustand (Test tests/zeitfahren-ton.test.ts wertet genau diesen Block aus)
@@ -105020,26 +105115,25 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   const zftAus=new Map();   // Effekt-Pool je Datei (Audio-Elemente, wiederverwendet)
   const zftSchleifen=new Map();   // Datei -> {a, pegel (gehoert), ziel}
   function zftLog(e){ try{ const l=window.__zfTonLog; if(l)l.push(Object.assign({wand:+(jetztMs()/1000).toFixed(3),rennT:+rennT.toFixed(2)},e)); }catch(err){} }
-  function zftKommentarDuck(){ try{ return komAktuell?0.5:1; }catch(e){ return 1; } }
   function zftDateiSpielen(datei,vol,was){
-    const v=Math.min(1,bkPegel(vol*zftKommentarDuck()));
+    const kanal=tonKanalVon(datei), v=Math.min(1,bkPegel(vol,kanal));
     if(!(v>0.004))return;
     let pool=zftAus.get(datei);
     if(!pool){ pool=[0,1].map(()=>{const a=new Audio(ZFT_DATEI+datei); a.preload="auto"; return a;}); zftAus.set(datei,pool); }
     const frei=pool.find(a=>a.paused||a.ended); if(!frei)return;   // beide belegt: weglassen statt abschneiden
-    frei.currentTime=0; frei.volume=v;
-    const p=frei.play(); if(p&&p.catch)p.catch(()=>{});
+    if(kanal==="effekte"){ if(!tonAbspielen(frei,v))return; }
+    else { frei.currentTime=0; frei.volume=v; const p=frei.play(); if(p&&p.catch)p.catch(()=>{}); }
     zftLog({was,datei,pegel:+v.toFixed(3)});
   }
   function zftSynth(was,vol,bandMitte,dauer){
-    const v=vol*zftKommentarDuck(); if(!(bkPegel(v)>0.004))return;
+    const v=vol; if(!(bkPegel(v)>0.004))return;
     tonRauschen(v,bandMitte,dauer,false);
     zftLog({was,baustein:"rauschen",bandMitte,dauer,pegel:+bkPegel(v).toFixed(3)});
   }
   function zftSchleifenSchritt(ziele,dtS){
     for(const d in ziele)if(!zftSchleifen.has(d)){ const a=new Audio(ZFT_DATEI+d); a.loop=true; a.volume=0; zftSchleifen.set(d,{a,pegel:0,ziel:0}); }
     for(const [d,s] of zftSchleifen){
-      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5*zftKommentarDuck())), vor=s.pegel;
+      const ziel=Math.min(1,bkPegel((ziele[d]||0)*0.5,"publikum")), vor=s.pegel;
       const schritt=dtS*0.14;   // weich: rund 1,2 s fuer einen vollen Wechsel
       s.pegel+=Math.max(-schritt,Math.min(schritt,ziel-s.pegel));
       if(Math.abs(ziel-s.ziel)>0.015){ s.ziel=ziel; zftLog({was:"schleife",datei:d,pegel:+ziel.toFixed(3),loop:true}); }
@@ -114874,14 +114968,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
 
   // ---- Abspielen -----------------------------------------------------------------------------------
-  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL));
+  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL,"kommentar"));
   function komKetteSpielen(clips,satz,prio){
     const gen=++komGen;
     const a={audio:null,id:satz.id,prio,gen,sprecher:satz.sprecher,rest:clips.slice(),start:wandMs()};
     komAktuell=a;
     const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0)+(c.luecke||0),0);
     a.endeGeschaetzt=a.start+gesamt;
-    try{ tonLoopDuck(gesamt/1000+0.4); }catch(e){}
+    try{ tonKanaeleNachziehen(); }catch(e){}
     const naechster=()=>{
       if(komAktuell!==a||a.gen!==komGen)return;
       const clip=a.rest.shift();
@@ -114898,11 +114992,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function komSatzEnde(a){
     if(komAktuell!==a)return;
     komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
   }
   function komAbbrechen(){
     const a=komAktuell; if(!a)return;
     komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
     const au=a.audio; if(!au)return;
     const v0=au.volume, t0=wandMs();
@@ -114964,7 +115060,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   // Nur in der Luecke: ruhig, nichts wartend, Mindestabstaende; waehlt Fueller oder (selten) einen Hallensprecher.
   function komFuellerPruefen(jetzt){
-    if(komPausiert||komAktuell||komQueue.length||bkMuted||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
+    if(komPausiert||komAktuell||komQueue.length||komVol()<=0||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
     if(!komZf||komSpielStartMs===0||speed>KOM_FUELLER_TEMPO_MAX)return;
     const seit=jetzt-komSpielStartMs;
     if(seit<KOM_FUELLER_START_MS||jetzt<komRuheAb)return;
@@ -115068,7 +115164,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   function kommentarLautstaerkeAnwenden(){
     try{
-      if(bkMuted){ komAbbrechen(); komQueue=[]; return; }
+      if(komVol()<=0){ komAbbrechen(); komQueue=[]; return; }
       const au=komAktuell&&komAktuell.audio; if(au)au.volume=komVol();
     }catch(e){}
   }
@@ -120307,25 +120403,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       finaleSchalterAnzeige(); tempoAnzeigeAktualisieren();
     });
   }
-  // Ton-Regler: wirkt sofort auf laufende Loops (bkLoopLautstaerkeAnwenden), nicht erst
-  // beim naechsten bkSfx-Aufruf — sonst bliebe Dribbeln/Publikum beim Verstellen stumm,
-  // bis zufaellig ein neuer Ein-Schuss-Effekt startet.
-  const tonBtn=document.getElementById("ton"), volSlider=document.getElementById("vol");
-  volSlider.value=String(Math.round(bkVolume*100));
-  const tonAnzeigeAktualisieren=()=>{
-    tonBtn.textContent=bkMuted?"🔇 Ton":"🔊 Ton";
-    tonBtn.setAttribute("aria-pressed",bkMuted?"true":"false");
-  };
-  tonAnzeigeAktualisieren();
-  tonBtn.addEventListener("click",()=>{
-    bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
-    tonAnzeigeAktualisieren(); bkLoopLautstaerkeAnwenden();
-  });
-  volSlider.addEventListener("input",()=>{
-    bkVolume=Number(volSlider.value)/100; localStorage.setItem("bkVolume",String(bkVolume));
-    bkLoopLautstaerkeAnwenden();
-  });
-
+  tonMischerVerdrahten(); // Ton-Knopf und Mischpult (61-52)
   const tabs=[...document.querySelectorAll(".tab")];
   tabs.forEach(tb=>tb.addEventListener("click",()=>{
     tabs.forEach(o=>{const on=o===tb;o.setAttribute("aria-selected",on?"true":"false");

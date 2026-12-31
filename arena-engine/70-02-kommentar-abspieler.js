@@ -213,14 +213,14 @@
   }
 
   // ---- Abspielen -----------------------------------------------------------------------------------
-  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL));
+  const komVol=()=>Math.min(1,bkPegel(KOM_PEGEL,"kommentar"));
   function komKetteSpielen(clips,satz,prio){
     const gen=++komGen;
     const a={audio:null,id:satz.id,prio,gen,sprecher:satz.sprecher,rest:clips.slice(),start:wandMs()};
     komAktuell=a;
     const gesamt=clips.reduce((s,c)=>s+(c.dauerMs||0)+(c.luecke||0),0);
     a.endeGeschaetzt=a.start+gesamt;
-    try{ tonLoopDuck(gesamt/1000+0.4); }catch(e){}
+    try{ tonKanaeleNachziehen(); }catch(e){}
     const naechster=()=>{
       if(komAktuell!==a||a.gen!==komGen)return;
       const clip=a.rest.shift();
@@ -237,11 +237,13 @@
   function komSatzEnde(a){
     if(komAktuell!==a)return;
     komAktuell=null; komFreiAb=wandMs()+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
   }
   function komAbbrechen(){
     const a=komAktuell; if(!a)return;
     komAktuell=null; komGen++; komFreiAb=wandMs()+KOM_FADE_MS+KOM_LUECKE_MS; komRedeEnde=wandMs();
+    try{ tonKanaeleNachziehen(); }catch(e){}
     if(a.prio===4)komFuellerEnde=komRedeEnde;
     const au=a.audio; if(!au)return;
     const v0=au.volume, t0=wandMs();
@@ -303,7 +305,7 @@
   }
   // Nur in der Luecke: ruhig, nichts wartend, Mindestabstaende; waehlt Fueller oder (selten) einen Hallensprecher.
   function komFuellerPruefen(jetzt){
-    if(komPausiert||komAktuell||komQueue.length||bkMuted||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
+    if(komPausiert||komAktuell||komQueue.length||komVol()<=0||komLadeStatus!=="bereit"||jetzt<komFreiAb)return;
     if(!komZf||komSpielStartMs===0||speed>KOM_FUELLER_TEMPO_MAX)return;
     const seit=jetzt-komSpielStartMs;
     if(seit<KOM_FUELLER_START_MS||jetzt<komRuheAb)return;
@@ -407,7 +409,7 @@
   }
   function kommentarLautstaerkeAnwenden(){
     try{
-      if(bkMuted){ komAbbrechen(); komQueue=[]; return; }
+      if(komVol()<=0){ komAbbrechen(); komQueue=[]; return; }
       const au=komAktuell&&komAktuell.audio; if(au)au.volume=komVol();
     }catch(e){}
   }
