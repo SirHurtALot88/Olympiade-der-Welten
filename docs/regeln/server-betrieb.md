@@ -164,6 +164,11 @@ und die direkte Buchung (Quick-Sim bzw. ohne Zuschauen) schreiben den Spielstand
 Messen: `scripts/miss-spieltag-ablauf.mjs` gegen einen lokalen Produktionsbau auf einer Kopie (auf 2 Kerne begrenzen: `taskset -c 0,1`).
 Inhalt statt Ablage: vergangene Saison-Rückblicke geben ihre Einzelzeilen ab (`OLY_RUECKBLICK_KOMPAKT=alt` als Rückweg), `docs/regeln/rueckblick-kompakt.md`.
 
+**Entwicklungsverlauf kompakt (31.12.):** `playerProgressionEvents` in `game_metadata` steht nur noch mit den geänderten Werten
+(`lib/persistence/verlauf-ablage.ts`), beim Laden entsteht Zeichen für Zeichen dieselbe Liste. Rückweg `OLY_VERLAUF_ABLAGE=voll`
+(der nächste Speichervorgang stellt zurück). **Nie auf ein Image von vor dieser Änderung zurückgehen**, ohne vorher `voll` zu setzen und jeden
+Spielstand einmal speichern zu lassen. Eigene SQL-Abfragen auf das Feld über `entpackeVerlauf`.
+
 **Alte Spielstände löschen (Chris, 13.12.: „alles außer CF1 kann weg“):** `bash deploy/hetzner/alte-spielstaende-loeschen.sh` (ohne Schalter nur Liste,
 `--apply` sichert, hält die App an, löscht über `deleteSaves`, entfernt Zeiger anderer Besitzer auf gelöschte Stände, `VACUUM`; `--zurueck`
 spielt die Sicherung ein). An der Kopie des Abbilds: Datei 240 MB → 33 MB. Läuft erst, wenn das Image `scripts/loesche-alte-spielstaende.ts` enthält.

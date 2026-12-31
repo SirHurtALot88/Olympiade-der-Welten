@@ -143,7 +143,7 @@ export function createPersistenceService(): PersistenceService {
         : gleicheVorstandsVertrauenAb(entferneAbgaengeAusAufstellungen(existing?.gameState, gameState));
       const nextGameState = withNextSaveVersion(abgeglichen, existing?.gameState.saveVersion);
       const result =
-        sammleStand(saveId, nextGameState, input?.status) ??
+        sammleStand(saveId, nextGameState, input?.status, input?.restoresPreviousState) ??
         saveRepository.saveGameState({
           saveId,
           status: input?.status ?? existing?.status,

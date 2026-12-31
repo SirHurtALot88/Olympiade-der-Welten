@@ -18,6 +18,7 @@ import { createFreshSeasonOneSaveIdForTests, createPersistenceService } from "@/
 import { allowsSandboxTestWrites, getSandboxLocalWritePolicy } from "@/lib/persistence/sandbox-write-permissions";
 import { getDatabase, getDatabasePath, resetDatabaseForTests } from "@/lib/persistence/sqlite";
 import { invalidateSaveSessionCache } from "@/lib/persistence/save-session-cache";
+import { entpackeVerlauf } from "@/lib/persistence/verlauf-ablage";
 
 beforeEach(() => {
   resetDatabaseForTests();
@@ -183,9 +184,10 @@ describe("singleplayer game state", () => {
       .get(first.save.saveId) as { payload_json: string } | undefined;
 
     expect(reloaded?.gameState.playerProgressionEvents?.[0]?.eventId).toBe("progression-test-event");
-    expect(metadata ? JSON.parse(metadata.payload_json) : null).toMatchObject({
-      playerProgressionEvents: [{ eventId: "progression-test-event", xpEarned: 100 }],
-    });
+    // Abgelegt ist der Verlauf kompakt (`verlauf-ablage.ts`).
+    expect(entpackeVerlauf(JSON.parse(metadata!.payload_json).playerProgressionEvents)).toMatchObject([
+      { eventId: "progression-test-event", xpEarned: 100 },
+    ]);
   });
 
   it("persists scenario meta and exposes it in save summaries", () => {

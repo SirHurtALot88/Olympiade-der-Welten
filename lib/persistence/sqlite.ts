@@ -63,6 +63,19 @@ function runMigrations(database: Database.Database) {
       FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
     );
 
+    -- Saison-Chronik (31.12.): volle Zeilen je Saison und Art, gepackt, nur bei Bedarf gelesen (lib/persistence/saison-chronik.ts).
+    CREATE TABLE IF NOT EXISTS saison_chronik (
+      save_id TEXT NOT NULL,
+      chronik_id TEXT NOT NULL,
+      season_id TEXT NOT NULL,
+      art TEXT NOT NULL,
+      payload_json BLOB NOT NULL,
+      zeilen INTEGER NOT NULL,
+      hash TEXT NOT NULL,
+      PRIMARY KEY (save_id, chronik_id),
+      FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS matchday_states (
       save_id TEXT PRIMARY KEY,
       payload_json TEXT NOT NULL,
