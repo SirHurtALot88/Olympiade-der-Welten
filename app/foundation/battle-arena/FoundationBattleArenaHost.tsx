@@ -46,6 +46,7 @@ import { staffelLeiterSpanne } from "@/lib/standings/punkte-format";
 import { mitNeuenFormaten } from "@/lib/resolve/arena-testansicht-formate";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
+import { zurufKiFehlerUmschlag } from "@/lib/resolve/ki-stufen-zuruf";
 import ArenaTrainerbank from "@/app/foundation/battle-arena/ArenaTrainerbank";
 import { entscheideMotorNeuaufbau, spielteilSignatur, type ArenaNutzlastSpielteil } from "@/lib/foundation/battle-arena/arena-motor-neuaufbau";
 import { wendeArenaReplayAn } from "@/lib/foundation/battle-arena/arena-replay-nutzlast";
@@ -1241,7 +1242,10 @@ export default function FoundationBattleArenaHost({
         // Gelesen von `strategieVorlageVon()` in battle-mode.engine.js; nur mit Vorlage gesetzt.
         ...(teile.strategieByDisciplineId ? { strategieByDisciplineId: teile.strategieByDisciplineId } : {}),
         // Gelesen von `climbingFormatWaehlen()` in battle-mode.engine.js (Canyon live, 18.11.).
-        ...(arenaFormatByDiscipline ? { formatByDisciplineId: arenaFormatByDiscipline } : {}),
+        // KI_STUFEN: die Zuruf-Fehlerquote je Seite reist im selben Feld mit (nur abseits von „Blutzoll“).
+        ...(arenaFormatByDiscipline
+          ? { formatByDisciplineId: { ...arenaFormatByDiscipline, ...zurufKiFehlerUmschlag(gameState, "alle", gameState.matchdayState?.matchdayId ?? null, heimTeamId, gastTeamId) } }
+          : {}),
         // ZURUFE (30.12.): die gespeicherten Rufe beider Seiten (eingriffe-zurufe.ts); ohne Ruf fehlt das Feld.
         ...arenaDisziplinSlotsThisMatchday.reduce<{ zurufeByDisciplineId?: Record<string, unknown[]> }>((bisher, disziplin) => {
           const teil = zurufeUmschlag(gameState, disziplin, gameState.matchdayState?.matchdayId ?? null, heimTeamId, gastTeamId).zurufeByDisciplineId;

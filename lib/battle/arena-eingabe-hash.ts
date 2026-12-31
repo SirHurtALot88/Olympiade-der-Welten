@@ -33,6 +33,7 @@ import { takeshiPoolAktivFuer } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
+import { zurufKiFehlerUmschlag } from "@/lib/resolve/ki-stufen-zuruf";
 import { eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
@@ -182,7 +183,8 @@ export function berechneArenaEingabeHash(input: {
     );
     // ZURUFE (30.12., lib/resolve/eingriffe-zurufe.ts): ohne Ruf ein leeres Objekt, der Teil bleibt Zeichen fuer Zeichen der alte.
     const zurufe = zurufeUmschlag(input.gameState, input.disciplineId, input.matchdayId, fixture.homeTeamId, fixture.awayTeamId);
-    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie, ...zurufe } : { seed, heim, gast, aufstellung, ...zurufe }));
+    const kiFehler = zurufKiFehlerUmschlag(input.gameState, input.disciplineId, input.matchdayId, fixture.homeTeamId, fixture.awayTeamId);
+    teile.push(JSON.stringify(strategie ? { seed, heim, gast, aufstellung, strategie, ...zurufe, ...kiFehler } : { seed, heim, gast, aufstellung, ...zurufe, ...kiFehler }));
   }
   const mutatoren = [...input.mutatoren].map((trait) => String(trait).trim()).filter(Boolean).sort();
 

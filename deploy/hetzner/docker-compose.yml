@@ -768,6 +768,7 @@ services:
       # KLUB_PLAN (27.12.): ein Plan je KI-Klub, nur neue Spiele; `alt` schaltet ab, `alt-sofort` sofort.
       OLY_KLUB_PLAN: ${OLY_KLUB_PLAN:-}
       OLY_KI_DRAFT_PLAN: ${OLY_KI_DRAFT_PLAN:-}
+      OLY_KI_STUFEN: ${OLY_KI_STUFEN:-}
       # Startdraft: KI plant das Gehalt nach den Apron-Linien (leer = neu, "alt"/"alt-sofort" = Rueckweg).
       OLY_DRAFT_APRON: ${OLY_DRAFT_APRON:-}
       OLY_DRAFT_RESTGELD: ${OLY_DRAFT_RESTGELD:-}

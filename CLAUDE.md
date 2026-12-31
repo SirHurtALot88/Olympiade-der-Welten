@@ -158,5 +158,5 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Spur Menschen (`menschenRegel`)|`docs/regeln/menschen.md`, `liga-ansehen.md`|Beziehungen, Derby, Ansprache, Chronik|
 |Stellschrauben (`@stellschraube`)|`docs/regeln/stellschrauben.md`|Rebalancen großer Systeme|
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
-|KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
+|KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `ki-stufen.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
 |Glossar: Kennung ↔ deutscher Name|`docs/regeln/glossar-namen.md`|Chris sagt „Trait“ o. ä.|
