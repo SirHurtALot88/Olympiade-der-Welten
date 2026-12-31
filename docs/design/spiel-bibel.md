@@ -166,7 +166,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Vision:** Gehalt ist **dynamisch** (Gebiet, Leistungsklasse, Wesen, Reiz des Klubs). Wer unbedingt kommen will, gibt spürbar nach. **Erst das Geld, dann das Gehalt.** Kein harter Gehaltsdeckel; der Vorstand straft nie mit Geld.
 - **Heute:** Das Gehalt liest den Leistungswert. KI-Klubs haben beim Kauf eine Gehaltsgrenze als Pleiteschutz (darüber nur Tausch; bleibt so, 30.12.). Die persönliche Lage wirkt um höchstens ±30 %; wer altersbedingt nachlässt, bekommt höchstens 2 Saisons. **Liga-Klausel** in jedem neuen Vertrag (neue Spiele): Abstieg −25 %, Aufstieg +33 % Gehalt. **Spielerwünsche** und Nachlass für Spieler, die zu uns wollen (`spieler-wuensche.md`, `gehalts-nachlass.md`). Die KI verlangt nie über 2 × MW, ab 50 C 1,6 × (alle Stände).
 - **Vorstand:** Verhandlungstisch zum Zusammenstellen (`verhandlungstisch.md`, alle Stände). Die Saison hat ein Saisonziel plus Nebenziele (`vorstand-ziele.md`); Sommergeld wird nach der Abrechnung sofort frei.
-- **Apron** (Luxusabgabe) ist scharf: in neuen Spielen ab dem 1,15- bzw. 1,35-Fachen des Median-Gehalts, sonst 1,00 bzw. 1,15; schon im Startdraft berücksichtigt.
+- **Apron** (Luxusabgabe) ist scharf: in neuen Spielen ab dem 1,15- bzw. 1,42-Fachen des Median-Gehalts, sonst 1,00 bzw. 1,15; schon im Startdraft berücksichtigt.
 
 ### Kader, Draft und Sponsor
 

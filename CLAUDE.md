@@ -149,7 +149,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Entwicklungsplätze (2 Plätze U23)|`docs/regeln/entwicklungsplaetze.md`|Kadergröße, Kaufsperre, junge Spieler|
 |Weltfaktor, Börse, Weltvermögen|`docs/regeln/welt-boerse.md`|Faktor, Marktwerte, Ausblick|
 |Normalpreis = Marktwert (`OLY_NORMALPREIS`)|`docs/regeln/normal-preis.md`|Ablöse, Forderung, KI-Gebote|
-|Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,35|`docs/regeln/ligageld.md`, `geld-verteilung.md`|Sponsor-Topf, Apron, KI-Bauen|
+|Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,42|`docs/regeln/ligageld.md`, `geld-verteilung.md`|Sponsor-Topf, Apron, KI-Bauen|
 |Notreserve, Kadergeld nicht für Gebäude|`docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md`|Kasse, Gebäude-Freigabe|
 |Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`)|`docs/regeln/ki-markt-liste.md`, `transferliste.md`|Liste, KI-Verkauf, Vermittler|
 |Transferfenster|`transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md`|Angebote, Menge|
