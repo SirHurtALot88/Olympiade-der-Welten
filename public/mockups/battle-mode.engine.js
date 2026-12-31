@@ -77550,8 +77550,27 @@ function hypot(...werte) {
     +".tonmix-feld[hidden]{display:none}.oly-arena-buehne-bedien .tonmix-feld{top:calc(100% + 8px);bottom:auto}"
     +".tonmix-feld label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px}"
     +".tonmix-feld input{width:100%;min-width:0;accent-color:var(--gold,#d9a93a)}"
-    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}";
+    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}"
+    +".tonmix-zaehler{display:grid;gap:4px;font-weight:600;letter-spacing:.02em;text-transform:none;color:#b9bdc7;font-variant-numeric:tabular-nums}"
+    +".tonmix-zaehler:empty{display:none}";
   function tmWert(k){ return Math.round((k==="gesamt"?bkVolume:tonKanal[k])*100); }
+  // Zaehler der Live-Stimmen (70-05): nur beim Oeffnen des Felds gelesen, kostet nichts.
+  const tmGeld=v=>Number(v)>0&&Number(v)<0.01?"unter 0,01 $":Number(v||0).toFixed(2).replace(".",",")+" $";
+  function tmZaehlerZeilen(s){
+    if(!s)return [];
+    if(!s.aktiv)return ["Live-Stimmen: auf dem Server ausgeschaltet"];
+    const n=s.heuteSaetze||0;
+    return ["Live-Stimmen: "+n+(n===1?" Satz":" Sätze")+" heute",
+      "Heute: "+tmGeld(s.heuteUsd)+" von "+tmGeld(s.tagUsd),
+      "7 Tage: "+tmGeld(s.wocheUsd)+" von "+tmGeld(s.wocheGrenzeUsd)];
+  }
+  function tmZaehlerLaden(w){
+    const ziel=w.querySelector(".tonmix-zaehler"); if(!ziel||typeof fetch!=="function")return;
+    fetch(STIMME_URL,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{
+      ziel.textContent="";
+      for(const z of tmZaehlerZeilen(s)){ const d=document.createElement("div"); d.textContent=z; ziel.appendChild(d); }
+    }).catch(()=>{});
+  }
   function tonMischerVerdrahten(){
     const tonBtn=document.getElementById("ton"), wurzeln=[...document.querySelectorAll(".tonmix")];
     if(!document.getElementById("tonmixStil")){ const s=document.createElement("style"); s.id="tonmixStil"; s.textContent=TM_CSS; document.head.appendChild(s); }
@@ -77561,33 +77580,41 @@ function hypot(...werte) {
         for(const i of w.querySelectorAll("input")){ i.value=String(tmWert(i.dataset.kanal)); i.nextElementSibling.textContent=i.value; }
         const stumm=w.querySelector(".tonmix-stumm");
         if(stumm){ stumm.textContent=bkMuted?"Ton ist aus, einschalten":"Alles stumm"; stumm.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+        const kom=w.querySelector(".tonmix-kom");
+        if(kom){ kom.textContent=komSchalter?"Kommentar ausschalten":"Kommentar ist aus, einschalten"; kom.setAttribute("aria-pressed",komSchalter?"false":"true"); }
       }
     };
     const stummSchalten=()=>{
       bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
       anzeigen(); bkLoopLautstaerkeAnwenden();
+      if(bkMuted)stimmeAbbrechen();
     };
     if(tonBtn)tonBtn.addEventListener("click",stummSchalten);
     for(const w of wurzeln){
       w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">Mischen</button>'
         +'<div class="tonmix-feld" role="group" aria-label="Lautstärke mischen" hidden>'
         +TM_REGLER.map(([k,n])=>'<label><span>'+n+'</span><input type="range" min="0" max="100" data-kanal="'+k+'" aria-label="'+n+'"><output></output></label>').join("")
-        +'<button class="btn g tonmix-stumm" type="button"></button></div>';
+        +'<button class="btn g tonmix-kom" type="button"></button>'
+        +'<button class="btn g tonmix-stumm" type="button"></button>'
+        +'<div class="tonmix-zaehler"></div></div>';
       const knopf=w.querySelector(".tonmix-knopf"), feld=w.querySelector(".tonmix-feld");
       // Oben in der Spieltags-Leiste laege das Feld sonst unter der Anzeigetafel: die Leiste solange nach vorn holen.
       const zeigen=an=>{
         feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false");
+        if(an)tmZaehlerLaden(w);
         const leiste=w.closest&&w.closest(".oly-arena-buehne-leiste");
         if(leiste){ leiste.style.zIndex=an?"90":""; leiste.style.position=an&&getComputedStyle(leiste).position==="static"?"relative":""; }
       };
       knopf.addEventListener("click",()=>zeigen(feld.hidden));
       w.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!feld.hidden){ e.stopPropagation(); zeigen(false); knopf.focus(); } else if(feld.contains(e.target))e.stopPropagation(); });
       w.querySelector(".tonmix-stumm").addEventListener("click",stummSchalten);
+      w.querySelector(".tonmix-kom").addEventListener("click",()=>{ kommentarSchalten(!komSchalter); anzeigen(); });
       for(const i of w.querySelectorAll("input"))i.addEventListener("input",()=>{
         const k=i.dataset.kanal, v=Number(i.value)/100;
         if(k==="gesamt"){ bkVolume=v; localStorage.setItem("bkVolume",String(v)); }
         else { tonKanal[k]=v; localStorage.setItem(TON_KANAL_SCHLUESSEL[k],String(v)); }
         anzeigen(); bkLoopLautstaerkeAnwenden();
+        if(!(bkVolume>0&&tonKanal.kommentar>0))stimmeAbbrechen();
       });
       const draussen=e=>{ if(instanzGestoppt){ document.removeEventListener("pointerdown",draussen,true); return; } if(!w.contains(e.target))zeigen(false); };
       document.addEventListener("pointerdown",draussen,true);
@@ -115174,6 +115201,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kommentarStopp(){
     try{
       komAbbrechen(); komQueue=[]; komTaktStoppen(); komPausiert=false;
+      stimmeAbbrechen(); // offene Live-Stimmen (70-05)
     }catch(e){}
   }
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
@@ -115407,6 +115435,66 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     kommentarEreignis("allg_verabschiedung",{});
     kommentarEreignis("hs_silas_ende",{});
   }
+  // ==================== LIVE-STIMMEN: Schnittstelle zum Stimmen-Dienst (31.12., nur Ton) ====================
+  // Fuer Gespraechsregie und Einlauf. Ein Satz ist {sprecher:"gorrak"|"vex"|"kobold",
+  // stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig" (auch ""|"excited"|"angry"|"deadpan"|"calm"),
+  // text:"fertiger Satz", tSpiel:Spielsekunde (auch abS)}; weitere Felder (id, figur ...) bleiben bei der Regie.
+  //   stimmeVorausladen(saetze, jetztS)  fordert nur an, was in den naechsten 30 s dran ist
+  //   await stimmeHolen(satz)            {url, dauerMs} oder null (dann still oder alte Aufnahme)
+  //   stimmeAbbrechen()                  offene Anforderungen sofort beenden
+  // Abgespielt wird mit bkPegel(x,"kommentar"). Ohne Nutzen wird nichts angefordert (stimmeErlaubt).
+  // Server: app/api/kommentar/stimme, Doku docs/design/kommentar-stimmen-dienst.md. Kein rr(), keine Wertung.
+  // <stimme> (Test tests/kommentar-stimme-client.test.ts wertet genau diesen Block aus)
+  const STIMME_URL="/api/kommentar/stimme", STIMME_VORAUS_S=30, STIMME_MERKEN=60, STIMME_RUHE_MS=300000;
+  const STIMME_STIMMUNG={"":"neutral",excited:"begeistert",angry:"wuetend",deadpan:"trocken",calm:"ruhig"};
+  const stimmeStimmung=(s)=>STIMME_STIMMUNG[s.stimmung||""]||s.stimmung;
+  const stimmeMerker=new Map();    // Satz-Schluessel -> {versprechen, abbruch, url}
+  let stimmeStillBis=0;
+  function stimmeErlaubt(){
+    try{
+      if(!komSchalter||stumm||schnelldurchAktiv||instanzGestoppt)return false;
+      if(bkMuted||!(bkVolume>0)||!(tonKanal.kommentar>0))return false;
+      return typeof fetch==="function"&&Date.now()>=stimmeStillBis;
+    }catch(e){ return false; }
+  }
+  const stimmeSchluessel=(s)=>s.sprecher+"|"+stimmeStimmung(s)+"|"+s.text;
+  function stimmeVergessen(k){
+    const e=stimmeMerker.get(k); if(!e)return;
+    e.abbruch.abort(); if(e.url)URL.revokeObjectURL(e.url);
+    stimmeMerker.delete(k);
+  }
+  function stimmeHolen(satz){
+    if(!satz||!satz.text||!stimmeErlaubt())return Promise.resolve(null);
+    const k=stimmeSchluessel(satz), da=stimmeMerker.get(k); if(da)return da.versprechen;
+    const e={abbruch:new AbortController(),url:null,versprechen:null};
+    stimmeMerker.set(k,e);
+    e.versprechen=fetch(STIMME_URL,{method:"POST",headers:{"Content-Type":"application/json"},signal:e.abbruch.signal,
+      body:JSON.stringify({sprecher:satz.sprecher,stimmung:stimmeStimmung(satz),text:satz.text})}).then(async r=>{
+        if(r.status!==200){
+          const grund=r.headers.get("X-Stimme-Grund");
+          // Dienst aus, Grenze erreicht oder nicht angemeldet: eine Weile gar nicht mehr fragen.
+          if(grund==="aus"||grund==="grenze"||r.status===401)stimmeStillBis=Date.now()+STIMME_RUHE_MS;
+          if(grund!=="tonhoehe")stimmeMerker.delete(k);
+          return null;
+        }
+        const ton=await r.blob();
+        if(stimmeMerker.get(k)!==e)return null;
+        e.url=URL.createObjectURL(ton);
+        return {url:e.url,dauerMs:Number(r.headers.get("X-Dauer-Ms"))||0};
+      }).catch(()=>{ if(stimmeMerker.get(k)===e)stimmeMerker.delete(k); return null; });
+    for(const alt of stimmeMerker.keys()){ if(stimmeMerker.size<=STIMME_MERKEN)break; stimmeVergessen(alt); }
+    return e.versprechen;
+  }
+  function stimmeVorausladen(saetze,jetztS){
+    if(!stimmeErlaubt())return 0;
+    let n=0;
+    for(const s of saetze||[]){ const bis=(s.tSpiel??s.abS??0)-jetztS; if(bis>=0&&bis<=STIMME_VORAUS_S){ stimmeHolen(s); n++; } }
+    return n;
+  }
+  function stimmeAbbrechen(){
+    for(const [k,e] of [...stimmeMerker]){ if(!e.url)stimmeVergessen(k); }
+  }
+  // </stimme>
   // =====================================================================================
   // HUD-SYSTEM (17.11., docs/design/hud-system-17-11.md). Ein Broadcast-HUD fuer alle zwanzig
   // Disziplinen, das eine Disziplin nur KONFIGURIERT statt neu baut: Kopfleiste (Scorebug mit
