@@ -1,5 +1,6 @@
 "use client";
 
+import { leseArenaDisziplin, merkeArenaDisziplin } from "@/lib/foundation/arena-gemerkte-disziplin";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { standVorSpieltag } from "@/lib/standings/stand-vor-spieltag";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -729,7 +730,8 @@ export default function DisciplineStageArena({
         const stand = getMatchdayScoringProgress(gameState, matchdayId);
         const d1 = eintrag?.discipline1?.disciplineId;
         const d2 = eintrag?.discipline2?.disciplineId;
-        const erste = stand?.d1.scored && !stand?.d2.scored && d2 ? d2 : (d1 ?? d2);
+        const gemerkt = leseArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`);
+        const erste = gemerkt && (gemerkt === d1 || gemerkt === d2) ? gemerkt : stand?.d1.scored && !stand?.d2.scored && d2 ? d2 : (d1 ?? d2);
         if (erste && disciplines.some((d) => d.id === erste)) return erste;
       } catch {
         // Spielplan unlesbar: Rückfall wie bisher.
@@ -739,7 +741,7 @@ export default function DisciplineStageArena({
       return "staffel";
     }
     return disciplines.find((d) => NATIVE_PRIMITIVE[d.id])?.id ?? disciplines[0]?.id ?? "staffel";
-  }, [disciplines, gameState, matchdayId]);
+  }, [disciplines, gameState, matchdayId, saveId, seasonId]);
 
   const [disciplineId, setDisciplineId] = useState<string>(defaultDisciplineId);
   // Fuer den Nachlade-Poll: er soll beim Wechsel der Disziplin nicht neu anlaufen.
@@ -1624,12 +1626,19 @@ export default function DisciplineStageArena({
   const spieltagsPaar = d1Id || d2Id ? `${matchdayId}|${d1Id}|${d2Id}` : null;
   if (spieltagsPaar && ausgerichtetFuer !== spieltagsPaar) {
     setAusgerichtetFuer(spieltagsPaar);
-    // Bevorzugte Start-Disziplin: die erste noch UNGEWERTETE Seite des Spieltags.
-    const preferred = scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id;
-    if (preferred && disciplineId !== preferred && disciplineId !== d2Id) {
+    // Bevorzugte Start-Disziplin: die zuletzt in diesem Tab gezeigte, sonst die erste noch UNGEWERTETE Seite des Spieltags.
+    const gemerkt = leseArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`);
+    const gemerktGueltig = gemerkt && (gemerkt === d1Id || gemerkt === d2Id) ? gemerkt : null;
+    const preferred = gemerktGueltig ?? (scoringProgress?.d1.scored && !scoringProgress?.d2.scored && d2Id ? d2Id : d1Id ?? d2Id);
+    if (preferred && disciplineId !== preferred && (gemerktGueltig || disciplineId !== d2Id)) {
       setDisciplineId(preferred);
     }
   }
+
+  // Erst nach der Ausrichtung merken: vorher steht noch der Rueckfall-Wert da und wuerde die gemerkte Stelle ueberschreiben.
+  useEffect(() => {
+    if (spieltagsPaar && (disciplineId === d1Id || disciplineId === d2Id)) merkeArenaDisziplin(`${saveId}|${seasonId}|${matchdayId}`, disciplineId);
+  }, [disciplineId, spieltagsPaar, saveId, seasonId, matchdayId]);
 
   /**
    * PERF: Feld-Chunk der NICHT aktiven Spieltags-Disziplin still im Hintergrund vorladen
