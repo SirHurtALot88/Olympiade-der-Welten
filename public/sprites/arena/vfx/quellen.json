@@ -125,6 +125,24 @@
   "generationen": 1.0,
   "skript": "scripts/pixellab-vfx-elemente-15-12.py"
  },
+ "fx_natur_geschoss.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-natur-geschoss-c",
+  "effect_id": "513f6e60-6bdb-4217-b19c-3efa4c694b47",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A big ball of twisted living vines flying to the right: a thick bulky bright green bramble bolt as large as a fireball, braided thick green tendrils with brown thorns spiralling around a glowing yellow-green core, a pointed tip at the front, a fat tail of many large tumbling leaves behind it, dark outline, big solid shapes, no thin lines, no arrow, about 64 pixels wide and 24 pixels tall, the vines twist and the leaves flutter in every frame.",
+  "generationen": 1.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
+ "fx_natur_einschlag.png": {
+  "quelle": "PixelLab /v2/vfx (lite)",
+  "datum": "2026-12-31",
+  "rohblatt": "fx-natur-einschlag",
+  "effect_id": "c0bffae2-763d-407f-b30b-0785ea1af45d",
+  "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, plays once, no text. A nature magic burst: brown thorny roots and curling green vines lash outward from the center, green leaves, wood splinters and a few pink petals fly off, then the leaves drift down and fade, seen in 2:1 isometric perspective, ragged shapes only without any ring or circle outline, centered, about 64 pixels wide and 56 pixels tall.",
+  "generationen": 2.0,
+  "skript": "scripts/pixellab-vfx-elemente-15-12.py"
+ },
  "fx_bolzen.png": {
   "quelle": "PixelLab /v2/vfx (lite)",
   "datum": "2026-12-15",

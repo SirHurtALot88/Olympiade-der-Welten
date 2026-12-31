@@ -22,9 +22,13 @@ AUSWAHL = {
     "fx_schatten_geschoss": "fx-schatten-geschoss", "fx_schatten_einschlag": "fx-schatten-einschlag-b",
     "fx_licht_geschoss": "fx-licht-geschoss", "fx_licht_einschlag": "fx-licht-einschlag",
     "fx_arkan_geschoss": "fx-arkan-geschoss-b", "fx_arkan_einschlag": "fx-arkan-einschlag-c",
+    "fx_natur_geschoss": "fx-natur-geschoss-c", "fx_natur_einschlag": "fx-natur-einschlag",
     "fx_bolzen": "fx-bolzen-geschoss", "fx_kugel": "fx-kugel-geschoss-b", "fx_kanonenkugel": "fx-kanonenkugel-geschoss-b",
     "fx_aufprall": "fx-geschoss-einschlag",
 }
+
+# Anker an der Spitze (wie bei den uebrigen Geschossen), falls der Auftrag die Bildmitte nennt
+ANKER = {"fx_natur_geschoss": (56, 12)}
 
 def main():
     os.makedirs(ZIEL, exist_ok=True)
@@ -39,8 +43,8 @@ def main():
         for i, f in enumerate(fr):
             r = f["frame"]; s.paste(blatt.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])), (i * w, 0))
         s.save(os.path.join(ZIEL, ziel + ".png"))
-        info[ziel] = {"n": len(fr), "w": w, "h": h, "ax": a["anchor"]["x"], "ay": a["anchor"]["y"], "fps": a["fps"], "loop": bool(a["loop"])}
-        quellen[ziel + ".png"] = {"quelle": "PixelLab /v2/vfx (lite)", "datum": "2026-12-15", "rohblatt": q, "effect_id": a.get("effect_id"),
+        info[ziel] = {"n": len(fr), "w": w, "h": h, "ax": ANKER.get(ziel, (a["anchor"]["x"], 0))[0], "ay": a["anchor"]["y"], "fps": a["fps"], "loop": bool(a["loop"])}
+        quellen[ziel + ".png"] = {"quelle": "PixelLab /v2/vfx (lite)", "datum": "2026-12-31" if "natur" in ziel else "2026-12-15", "rohblatt": q, "effect_id": a.get("effect_id"),
                                   "prompt": a["prompt"], "generationen": (a.get("usage") or {}).get("generations"),
                                   "skript": "scripts/pixellab-vfx-elemente-15-12.py"}
     json.dump(info, open(os.path.join(ZIEL, "info.json"), "w"), indent=1, ensure_ascii=False)

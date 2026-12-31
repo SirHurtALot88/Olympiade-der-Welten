@@ -1290,8 +1290,12 @@
   }
   // EFFEKT-PAKET (PR #2327, 16.12.): Geschosse und Einschlaege als PixelLab-Streifen aus /sprites/arena/vfx/ (waagerecht, Bilder nebeneinander, Geschosse fliegen nach rechts und werden gedreht).
   // Je Name [Bilder, Breite, Hoehe, Ankerx, Ankery, Bilder/s, Schleife]; Anker = Spitze des Geschosses bzw. Mitte des Einschlags (aus den deckenden Punkten gemessen, nicht aus info.json: dort sitzt er bei Eis daneben).
-  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
+  const TDM_VFX={"fx_feuer_geschoss":[12,66,25,57,12,12,1],"fx_feuer_einschlag":[8,64,56,31,30,12,0],"fx_eis_geschoss":[8,62,26,52,13,12,1],"fx_eis_einschlag":[12,64,56,27,26,12,0],"fx_blitz_geschoss":[8,69,34,59,17,12,1],"fx_blitz_einschlag":[12,63,63,32,30,12,0],"fx_gift_geschoss":[12,96,40,68,22,12,1],"fx_gift_einschlag":[14,64,56,32,25,12,0],"fx_schatten_geschoss":[12,64,24,43,12,12,1],"fx_schatten_einschlag":[10,64,56,33,27,12,0],"fx_licht_geschoss":[12,80,36,68,18,12,1],"fx_licht_einschlag":[14,64,56,34,30,14,0],"fx_arkan_geschoss":[8,64,24,47,12,12,1],"fx_arkan_einschlag":[10,64,56,31,29,14,0],"fx_natur_geschoss":[8,64,24,56,12,12,1],"fx_natur_einschlag":[16,64,56,32,28,14,0],"fx_bolzen":[8,64,24,55,12,12,1],"fx_kugel":[12,45,23,35,11,12,1],"fx_kanonenkugel":[8,64,32,42,16,12,1],"fx_aufprall":[12,64,56,31,31,16,0]};
   const TDM_VFX_MASS=1.15;   // Anzeigemass: die Streifen sind klein gegen die Figuren
+  // <hash-aus> ZAUBER GROESSER (31.12., reine Anzeige): Element-Geschosse und -Einschlaege groesser als Pfeil und Kugel.
+  const TDM_ZAUBER_MASS=1.8, TDM_ZAUBER_RE=/^fx_(feuer|eis|blitz|gift|schatten|licht|arkan|natur)_/;
+  const tdmVfxMass=(n)=>TDM_ZAUBER_RE.test(n)?TDM_ZAUBER_MASS:TDM_VFX_MASS;
+  // </hash-aus>
   const tdmVfxBilder=new Map();
   function tdmVfxBild(n){
     let im=tdmVfxBilder.get(n);
@@ -1308,28 +1312,46 @@
     return {geschoss:"fx_"+el+"_geschoss", einschlag:"fx_"+el+"_einschlag"};
   }
   // Ein Bild des Streifens zeichnen (Anker auf x,y, optional gedreht; zeigt das Geschoss nach links, wird senkrecht gespiegelt, damit "oben" oben bleibt). false = Bild noch nicht geladen.
-  function tdmVfxZeichne(name,ms,x,y,winkel,alpha,mass){
+  function tdmVfxZeichne(name,ms,x,y,winkel,alpha,mass,g0){
+    const g=g0||ctx;
     const d=TDM_VFX[name], im=d?tdmVfxBild(name):null; if(!im)return false;
     let fi=Math.floor(Math.max(0,ms)*d[5]/1000); fi=d[6]?fi%d[0]:Math.min(d[0]-1,fi);
-    ctx.save(); ctx.translate(x,y); if(winkel){ ctx.rotate(winkel); if(Math.cos(winkel)<0)ctx.scale(1,-1); }
-    const m=mass||TDM_VFX_MASS; ctx.scale(m,m); ctx.globalAlpha=alpha==null?1:alpha; ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(im,fi*d[1],0,d[1],d[2],-d[3],-d[4],d[1],d[2]); ctx.restore(); return true;
+    g.save(); g.translate(x,y); if(winkel){ g.rotate(winkel); if(Math.cos(winkel)<0)g.scale(1,-1); }
+    const m=mass||tdmVfxMass(name); g.scale(m,m); g.globalAlpha=alpha==null?1:alpha; g.imageSmoothingEnabled=false;
+    g.drawImage(im,fi*d[1],0,d[1],d[2],-d[3],-d[4],d[1],d[2]); g.restore(); return true;
   }
-  const TDM_FLUG_MS=204;   // Anteil des Schusses (0,6 von 340 ms), danach der Einschlag
+  const TDM_FLUG_MS=420;   // Flugzeit eines Geschosses (0,6 der Schussdauer), danach der Einschlag
+  // <hash-aus> ABSCHUSS VOR DEM TREFFER (31.12., reine Anzeige): das Geschoss startet um die Flugzeit VOR dem gerechneten Schlag, damit Einschlag, Zahl und Treffer zusammenfallen.
+  const TDM_ABGESCHOSSEN=new WeakMap();   // Replay-Satz `R.erledigt` -> Ereignisse, deren Geschoss schon fliegt
+  const TDM_SCHUSS_DA=new WeakSet();      // Ereignisse, die beim Schlag kein zweites Geschoss brauchen
+  function tdmKoerperGeschoss(e,A,Z,ra){
+    const vfx=tdmVfxFuer(A,ra);
+    tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:Math.round(TDM_FLUG_MS/0.6), farbe:kampfSeitenFarbe(A.side), treffer:e.typ!=="daneben", side:A.side});
+    klangAngriff(A.n,true);
+  }
+  function tdmKoerperAbschuss(R,e){
+    let da=TDM_ABGESCHOSSEN.get(R.erledigt); if(!da){ da=new Set(); TDM_ABGESCHOSSEN.set(R.erledigt,da); }
+    if(da.has(e))return; da.add(e);
+    const A=U[e.wer], Z=U[e.ziel], ra=A?tdmKoerperRolle(e.wer):null;
+    if(!A||!Z||ra==null||!tdmKoerperFern(ra))return;
+    TDM_SCHUSS_DA.add(e); tdmKoerperGeschoss(e,A,Z,ra);
+  }
+  // </hash-aus>
   // Wird aus tdmReplayEreignis() gerufen: ein Fernkampf-Schlag (Treffer, Schwachstelle oder daneben) bekommt sein Geschoss; ein Fehlschlag gegen einen Nahkaempfer wird als Block gezeigt.
   function tdmKoerperSchlag(e,A,Z,still){
     if(still||!A||!Z)return;
     const ra=tdmKoerperRolle(e.wer), rz=tdmKoerperRolle(e.ziel);
     if(ra==null)return;
     const treffer=e.typ!=="daneben";
-    klangAngriff(A.n,tdmKoerperFern(ra));
+    if(!tdmKoerperFern(ra))klangAngriff(A.n,false);
     if(tdmKoerperFern(ra)){
-      if(treffer)klangEinschlag(A.n,Z.n,true,TDM_FLUG_MS);
-      const vfx=tdmVfxFuer(A,ra);
-      tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"schuss", art:tdmSchussArt(A,ra), vfx:vfx.geschoss, ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:340, farbe:kampfSeitenFarbe(A.side), treffer, side:A.side});
-      if(treffer){   // Einschlag: beginnt, wenn das Geschoss ankommt (Beginn in der Zukunft), liegt am Ziel
-        const d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
-        tdmKoerperFx[tdmKoerperFx.length-1].ab+=TDM_FLUG_MS;
+      // Flog das Geschoss schon (Abschuss vor dem Treffer), folgt hier nur noch der Einschlag, sofort; sonst beides wie beim Abschuss.
+      const flog=TDM_SCHUSS_DA.delete(e), warte=flog?0:TDM_FLUG_MS;
+      if(!flog)tdmKoerperGeschoss(e,A,Z,ra);
+      if(treffer){
+        klangEinschlag(A.n,Z.n,true,warte);
+        const vfx=tdmVfxFuer(A,ra), d=TDM_VFX[vfx.einschlag]; tdmKoerperFxLegen({wi:e.wer, zi:e.ziel, typ:"einschlag", vfx:vfx.einschlag, ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:Math.round(d[0]*1000/d[5])+80, farbe:kampfSeitenFarbe(A.side), treffer:true, schwach:e.typ==="schwachstelle"});
+        tdmKoerperFx[tdmKoerperFx.length-1].ab+=warte;
       }
     }else if(treffer){   // Nahkampf-Treffer: Aufprall am Ziel, kurz nach dem Ausholen
       klangEinschlag(A.n,Z.n,false,70);
@@ -1571,7 +1593,7 @@
           for(let k=0;k<6;k++){ const w=k*Math.PI/3+0.4, r0=4+b*5, r1=r0+6+b*10; ctx.beginPath(); ctx.moveTo(p1[0]+Math.cos(w)*r0,p1[1]+Math.sin(w)*r0); ctx.lineTo(p1[0]+Math.cos(w)*r1,p1[1]+Math.sin(w)*r1); ctx.stroke(); } }
       }else if(f.typ==="einschlag"){
         // Effekt-Paket: Einschlag bzw. Aufprall am Ziel (Streifen laeuft einmal ab). Ohne geladenes Bild nichts (der Blutfleck und die Schadenszahl zeigen den Treffer ohnehin).
-        tdmVfxZeichne(f.vfx,ms-f.ab,p1[0],p1[1],0,1,f.schwach?TDM_VFX_MASS*1.3:TDM_VFX_MASS);
+        tdmVfxZeichne(f.vfx,ms-f.ab,p1[0],p1[1],0,1,f.schwach?tdmVfxMass(f.vfx)*1.3:tdmVfxMass(f.vfx));
       }else if(f.typ==="block"){
         // Funkenbogen am Ziel: die Waffe faengt den Schlag (kurzer heller Bogen zur Seite des Angreifers).
         const dx=p0[0]-p1[0], dy=p0[1]-p1[1], len=Math.hypot(dx,dy)||1, w=Math.atan2(dy,dx), b=Math.min(1,a/0.5);
@@ -1988,6 +2010,9 @@
         // Mit Orten: erst laufen (erste Takthaelfte), dann schlagen -- der Schlag faellt, wenn der Angreifer am Ziel steht.
         const zeitpunkt=istSchlag?(R.mitOrt?KZW_ANZEIGE.schlagAb+KZW_ANZEIGE.schlagSpanne*(((e.wer??0)*0.6180339887)%1)
           :0.12+0.66*(((e.wer??0)*0.6180339887)%1)):(R.respawn?tdmRespZeitpunkt(e,R):0.9);
+        // <hash-aus> ZAUBER (31.12., reine Anzeige): Fernschuss startet um die Flugzeit frueher
+        if(istSchlag&&R.respawn&&anteilTakt>=zeitpunkt-TDM_FLUG_MS/1000/D)tdmKoerperAbschuss(R,e);
+        // </hash-aus>
         if(anteilTakt<zeitpunkt)return;
         R.erledigt.add(schl);
         tdmReplayEreignis(e,false,takt);

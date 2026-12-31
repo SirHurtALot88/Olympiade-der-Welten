@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. A thorn arrow of nature magic flying to the right: a long slender very sharp wooden thorn with a needle point at the front, three large fresh green leaves fanning out behind it like the fletching of an arrow, a thin curling vine wrapped around the shaft and a few small leaves trailing behind, dark outline, clearly pointed and thin, not a blob, about 64 pixels wide and 24 pixels tall, the leaves flutter in every frame.",
+ "artist": "lite",
+ "job": "e6bd69b0-742b-4021-af21-5e1ef66e9345",
+ "effect_id": "16149f1d-c187-440a-93de-f81a8b915e12",
+ "quoted": 1,
+ "generationen_abgerechnet": 2.0,
+ "usage": {
+  "type": "generations",
+  "generations": 2.0
+ },
+ "canvas": {
+  "h": 32,
+  "w": 72
+ },
+ "frames": 8,
+ "fps": 12,
+ "loop": true,
+ "anchor": {
+  "x": 36,
+  "y": 16,
+  "kind": "origin"
+ },
+ "message": "I built a 72x32 pixel thorn arrow pointing right, with a dark outline, two large fresh green leaves fanning back from a wooden shaft, a dark green vine wrap, and a steel head. The leaves flutter between two drawn poses in an 8-frame seamless loop on a transparent background. Shortfalls: the head reads as a short blunt wedge rather than a long needle point, the leaves are smaller than the 64x24 you asked for, and there is no third fletch leaf or trailing small leaves, so it is a rough first pass that needs a redraw of the head and leaves.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=16149f1d-c187-440a-93de-f81a8b915e12"
+}
