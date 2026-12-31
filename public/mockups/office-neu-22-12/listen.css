@@ -1,0 +1,80 @@
+/* MOCKUP, kein Spielcode. Gemeinsame Bausteine der Bestenlisten-Seiten: Kopfkacheln, Liste mit festem Kopf und rollenden Zeilen,
+   Spielerzeile, Verlauf-Säulen, Disziplin-Wahl. */
+.kopf8 { display: grid; grid-template-columns: 1.05fr repeat(6, 1fr) 1.1fr; gap: .55rem; }
+.kk { background: var(--tafel); border: 1px solid var(--linie); border-radius: .55rem; padding: .5rem .7rem .55rem; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .6rem; align-items: center; min-width: 0; }
+.kk .ul { grid-column: 1 / -1; margin-bottom: .35rem; }
+.kk .pb { width: 2.5rem; height: 2.5rem; border-radius: .4rem; background: center 12%/cover; border: 1px solid var(--linie-2); }
+.kk .pb.wpn { background-size: cover; background-position: center; }
+.kk b { display: block; font-size: 1.55rem; line-height: 1; white-space: nowrap; }
+.kk b small { font-size: .85rem; font-weight: 500; color: var(--leise); margin-left: .25rem; }
+.kk span { display: block; color: var(--leise); font-size: .88rem; margin-top: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kk span em { font-style: normal; color: var(--creme); font-weight: 600; }
+.kk.mein { border-color: rgba(240,195,90,.45); background: linear-gradient(180deg, rgba(240,195,90,.08), var(--tafel) 75%); }
+.haupt { display: grid; grid-template-columns: minmax(0, 1178fr) minmax(0, 642fr); gap: .7rem; min-height: 0; }
+.tafel > header { flex-wrap: nowrap; align-items: center; }
+.tafel > header .chips { margin-left: 0; }
+.tafel > header .chips:first-of-type { margin-left: auto; }
+.chips em { font-style: normal; color: var(--stumm); font-size: .64rem; letter-spacing: .14em; font-weight: 700; text-transform: uppercase; align-self: center; margin-right: .15rem; }
+.leg { display: flex; align-items: center; gap: .9rem; font-size: .84rem; color: var(--leise); margin: -.1rem 0 .4rem; flex: none; white-space: nowrap; }
+.leg b { color: var(--tinte); }
+.leg span { display: inline-flex; align-items: center; gap: .25rem; }
+.leg svg { width: 1rem; height: 1rem; }
+.leg .ul { margin-right: -.3rem; }
+/* große Liste: Kopf steht fest, die Zeilen rollen im Kasten */
+.lk, .lz { display: grid; grid-template-columns: var(--sp); }
+.lk { flex: none; overflow: hidden; scrollbar-gutter: stable; }
+.lr { overflow-y: auto; scrollbar-gutter: stable; min-height: 0; flex: 1; scrollbar-width: thin; scrollbar-color: #3a4458 transparent; }
+.lz { height: var(--zh, 1.74rem); }
+.lk.gr > span { grid-column: span var(--n); border-bottom: 1px solid var(--linie-2); padding: 0 .3rem .2rem; margin: 0 .15rem; text-align: center; }
+.lk.gr > span.leer { border: 0; }
+.lk.kp > span { padding: .4rem .3rem .3rem; color: var(--leise); font-size: .78rem; font-weight: 600; letter-spacing: .04em; cursor: pointer; white-space: nowrap; display: flex; align-items: flex-end; justify-content: flex-end; gap: .15rem; user-select: none; }
+.lk.kp > span.li { justify-content: flex-start; } .lk.kp > span.mi { justify-content: center; }
+.lk.kp > span svg { width: 1rem; height: 1rem; }
+.lk.kp > span.sort { color: var(--gold); }
+.lk.kp > span.sort::after { content: "▾"; font-size: .7em; }
+.lz > span { padding: 0 .3rem; display: flex; align-items: center; justify-content: flex-end; border-top: 1px solid rgba(244,230,196,.07); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
+.lz > span.li { justify-content: flex-start; } .lz > span.mi { justify-content: center; }
+.lz > span.sortsp { background: rgba(244,230,196,.045); font-weight: 700; }
+.lz.mein > span { background: rgba(240,195,90,.08); }
+.lz.mein > span.sortsp { background: rgba(240,195,90,.14); }
+.lz.mein > span:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+.lz.alt .nm, .lz.alt .pt { opacity: .62; }
+.lz.alt .pt { filter: grayscale(.9); }
+.rg { font-weight: 700; color: var(--leise); }
+.rg.r1 { color: var(--m-gold); } .rg.r2 { color: var(--m-silber); } .rg.r3 { color: var(--m-bronze); }
+.pt { width: 1.45rem; height: 1.45rem; border-radius: .25rem; background: center 12%/cover; flex: none; margin-right: .4rem; border: 1px solid rgba(244,230,196,.2); }
+.nm { overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ki { width: 1.05rem; height: 1.05rem; flex: none; margin-left: .3rem; }
+.lb { flex: none; margin-left: .3rem; border: 1px solid var(--linie-2); border-radius: .2rem; font-size: .6rem; font-weight: 700; letter-spacing: .04em; padding: .05rem .25rem; color: var(--leise); text-transform: uppercase; }
+.lb.neu { color: var(--stufe-blau); border-color: rgba(92,208,255,.5); }
+.lb.weg { color: var(--stumm); }
+img.wp { width: 1.25rem; height: 1.25rem; border-radius: .2rem; flex: none; }
+.stat { display: inline-flex; gap: .2rem; align-items: center; }
+.stat img.wp.frueher { opacity: .5; width: 1.05rem; height: 1.05rem; }
+.stat i { font-style: normal; color: var(--stumm); font-size: .78rem; }
+.vl { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; align-items: end; width: 100%; height: 1.25rem; padding: 0 .3rem; }
+.vl i { background: rgba(244,230,196,.42); border-radius: 1px 1px 0 0; min-height: 1px; }
+.vl i.leer { background: rgba(244,230,196,.1); height: 1px !important; }
+.vl i.bst { background: var(--gold); }
+.vl i.lauf { background: repeating-linear-gradient(180deg, rgba(244,230,196,.5) 0 2px, transparent 2px 4px); }
+.lz small { color: var(--stumm); font-size: .78em; margin-left: .3em; font-weight: 500; }
+.mpz { color: var(--creme); }
+.m0 { color: #4c566b; }
+/* Disziplin-Wahl rechts */
+.dw { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: .12rem; flex: none; margin-bottom: .45rem; }
+.dw a { display: grid; place-items: center; height: 1.9rem; border-radius: .3rem; border: 1px solid transparent; border-bottom: 2px solid var(--bf); background: rgba(244,230,196,.04); cursor: pointer; }
+.dw a img { width: 1.2rem; height: 1.2rem; object-fit: contain; filter: brightness(1.5); }
+.dw a.an { border-color: var(--gold); background: rgba(240,195,90,.18); }
+.dtitel { display: flex; align-items: center; gap: .55rem; margin-bottom: .35rem; flex: none; white-space: nowrap; }
+.dtitel img { width: 1.7rem; height: 1.7rem; object-fit: contain; filter: brightness(1.6); }
+.dtitel b { font-family: var(--schrift-haus); font-style: italic; font-size: 1.35rem; color: var(--tinte); }
+.dtitel span { color: var(--leise); font-size: .88rem; }
+.dtitel .bz { margin-left: auto; font-size: .64rem; font-weight: 700; letter-spacing: .14em; border: 1px solid var(--bf); color: var(--bf); border-radius: .25rem; padding: .1rem .4rem; }
+.t25 { --zh: 1.68rem; }
+/* Liga-Kästchen, Auf und Ab */
+.lg { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: .2rem; font-size: .78rem; font-weight: 700; }
+.lg.l1 { background: var(--creme); color: #141923; } .lg.l2 { border: 1px solid var(--linie-2); color: var(--leise); }
+.hoch { color: var(--stufe-gruen); } .runter { color: var(--stufe-rot); }
+.chips span { white-space: nowrap; }
+.leg .chips { margin-left: auto; }
+.leg .chips span { display: inline-block; }
