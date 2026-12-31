@@ -420,7 +420,10 @@ async function main() {
   const { WochenProtokoll } = await import("./saisonlauf-protokoll");
   const protokoll = new WochenProtokoll(stand());
   let wochenLog: import("./saisonlauf-wochen").WochenLog = { wochen: [], marktRunden: 0 };
-  const nachSchritt = () => zaehlerFunktionen.sammle(stand());
+  const nachSchritt = () => {
+    zaehlerFunktionen.sammle(stand());
+    regeln.sammleEinsaetze(stand(), einsaetze);
+  };
   const wochen = async () => {
     await klickeWochen({
       persistence,
@@ -443,10 +446,19 @@ async function main() {
     ? JSON.parse(fs.readFileSync(basisDatei, "utf8"))
     : regeln.pruefeRegeln({ g: stand(), ...hilfen }).zahlen;
   fs.writeFileSync(basisDatei, JSON.stringify(regelBasis));
-  const pruefeSaison = (saison: number, sekunden: number) => {
+  let einsaetze = new Map<string, Record<string, unknown>>();
+  const pruefeSaison = (saison: number, sekunden: number, seasonId: string, wechselSekunden?: number) => {
     const erg = regeln.pruefeRegeln({ g: stand(), ...hilfen, vorherIds, basis: regelBasis });
+    let archivEinsaetze: number | undefined;
+    // Erst nach dem Saisonwechsel: in der Kurzprobe laeuft die Saison noch.
+    if (stand().season.id !== seasonId) {
+      const archiv = regeln.pruefeArchiv(process.env.OLY_APP_SQLITE_PATH!, saveId!, stand(), seasonId, einsaetze.values());
+      erg.alarme.push(...archiv.alarme);
+      archivEinsaetze = archiv.einsaetze;
+    }
+    einsaetze = new Map();
     vorherIds = stand().players.map((p) => p.id);
-    const eintrag = { saison, sekunden, speicherSpitzeMb: Math.round(process.resourceUsage().maxRSS / 1024), groesse: regeln.messeGroesse(process.env.OLY_APP_SQLITE_PATH!, saveId!), ...erg };
+    const eintrag = { saison, sekunden, wechselSekunden, archivEinsaetze, speicherSpitzeMb: Math.round(process.resourceUsage().maxRSS / 1024), groesse: regeln.messeGroesse(process.env.OLY_APP_SQLITE_PATH!, saveId!), ...erg };
     const i = alleRegeln.findIndex((r) => r.saison === saison);
     if (i >= 0) alleRegeln[i] = eintrag;
     else alleRegeln.push(eintrag);
@@ -543,7 +555,7 @@ async function main() {
       if (opt("spieltage-max") && tage >= Number(opt("spieltage-max"))) {
         console.log(`PROBE-ENDE nach ${tage} Spieltagen`);
         schliesseZaehlung(s, seasonId, gehaltQuote);
-        pruefeSaison(s, sek(sStart));
+        pruefeSaison(s, sek(sStart), seasonId);
         return;
       }
     }
@@ -576,7 +588,7 @@ async function main() {
       erfasse(`s${s + 1}-start`);
       nachSchritt();
       await sichere(`s${s + 1}-start`);
-      pruefeSaison(s, sek(sStart));
+      pruefeSaison(s, sek(sStart), seasonId, sek(tNeu));
       console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
       continue;
     }
@@ -637,7 +649,7 @@ async function main() {
     erfasse(`s${s + 1}-start`);
     await sichere(`s${s + 1}-start`);
     schliesseZaehlung(s, seasonId, gehaltQuote);
-    pruefeSaison(s, sek(sStart));
+    pruefeSaison(s, sek(sStart), seasonId, sek(tKette));
     console.log(`Saison ${s} fertig in ${sek(sStart)} s`);
   }
   // OPTION `--s2-bis-spieltag N`: nach dem Saisonwechsel noch N Spieltage der naechsten Saison spielen (Kontrollpunkte nach Spieltag 1 und N).

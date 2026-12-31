@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 
-import { pruefeRegeln } from "../scripts/saisonlauf-regeln";
+import { pruefeArchivZeilen, pruefeRegeln } from "../scripts/saisonlauf-regeln";
 import { ATTRIBUTE } from "../scripts/saisonlauf-bericht";
 
 const spieler = (id: string, wert = 50) => ({ id, rating: 1, marketValue: 10, attributeSheetStats: Object.fromEntries(ATTRIBUTE.map((k) => [k, wert])) });
@@ -37,5 +37,15 @@ describe("Regelpruefung im Langlauf", () => {
     const basis = pruefe(stand({})).zahlen;
     const staerker = stand({ players: Array.from({ length: 12 }, (_x, i) => spieler(`p${i}`, 70)) });
     expect(pruefe(staerker, { basis }).alarme.some((a) => a.startsWith("Staerke liga1"))).toBe(true);
+  });
+});
+
+describe("Archivpruefung", () => {
+  const e = (id: string) => ({ id, playerId: "p", teamId: "t", disciplineId: "d", scoreContribution: 2, finalPlayerScore: 5 });
+  const summe = (einsaetze: number) => [{ playerId: "p", teamId: "t", disciplineId: "d", einsaetze, punkte: 2 * einsaetze }];
+  it("ist still, wenn alles passt, und meldet fehlende und abweichende Einsaetze", () => {
+    expect(pruefeArchivZeilen([e("a")], [e("a"), e("b")], summe(2), [{ playerId: "p", appearances: 2 }])).toEqual([]);
+    const text = pruefeArchivZeilen([e("a"), e("c")], [e("a")], summe(2), [{ playerId: "p", appearances: 3 }]).join("\n");
+    for (const teil of ["fehlen", "Summen", "Rueckblick"]) expect(text).toContain(teil);
   });
 });

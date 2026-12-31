@@ -9,6 +9,7 @@ import Database from "better-sqlite3";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { dekodiereJsonSpalte } from "@/lib/persistence/blob-ablage";
+import { leseSaisonChronik, summenAusAuftritten, SAISON_CHRONIK_TABELLE } from "@/lib/persistence/saison-chronik";
 
 import { ATTRIBUTE } from "./saisonlauf-bericht";
 
@@ -149,6 +150,51 @@ export function pruefeRegeln(input: {
   return { alarme, zahlen };
 }
 
+/** Die Einsaetze einer laufenden Saison, ueber alle Spieltage gesammelt (der Stand selbst leert sie beim Wechsel). */
+export function sammleEinsaetze(g: GameState, in_: Map<string, Obj>): void {
+  for (const a of (g.seasonState.playerDisciplinePerformances ?? []) as unknown as Obj[]) if (a.seasonId == null || a.seasonId === g.season.id) in_.set(a.id, a);
+}
+
+/**
+ * ARCHIV (31.12.): jeder im Lauf gesehene Einsatz liegt im Archiv, die Archiv-Summen passen zu den Zeilen, und die Einsaetze je Spieler
+ * stimmen mit dem Saison-Rueckblick (`seasonSnapshots.playerPerformances`) ueberein.
+ */
+export function pruefeArchivZeilen(gesehen: Iterable<Obj>, archiv: Obj[], summen: Obj[], rueckblick: Obj[]): string[] {
+  const alarme: string[] = [];
+  const ids = new Set(archiv.map((a) => a.id));
+  const fehlt = [...gesehen].filter((a) => !ids.has(a.id));
+  if (archiv.length === 0) return ["Archiv: keine Einsaetze"];
+  if (fehlt.length) alarme.push(`Archiv: ${fehlt.length} im Lauf gesehene Einsaetze fehlen`);
+  const schluessel = (z: Obj) => `${z.playerId}|${z.teamId}|${z.disciplineId}`;
+  const soll = new Map(summenAusAuftritten(archiv).map((z) => [schluessel(z), z]));
+  const ist = new Map(summen.map((z) => [schluessel(z), z]));
+  const falsch = [...new Set([...soll.keys(), ...ist.keys()])].filter((k) => {
+    const a = soll.get(k);
+    const b = ist.get(k);
+    return !a || !b || a.einsaetze !== b.einsaetze || Math.abs(a.punkte - b.punkte) > 0.05;
+  });
+  if (falsch.length) alarme.push(`Archiv: ${falsch.length} Summen je Spieler, Klub und Disziplin weichen ab (${falsch.slice(0, 3).join(", ")})`);
+  const je = new Map<string, number>();
+  for (const a of archiv) je.set(a.playerId, (je.get(a.playerId) ?? 0) + 1);
+  const anders = rueckblick.filter((r) => typeof r.appearances === "number" && r.appearances !== (je.get(r.playerId) ?? 0));
+  if (rueckblick.length === 0) alarme.push("Archiv: kein Saison-Rueckblick zum Vergleich");
+  else if (anders.length) alarme.push(`Archiv: ${anders.length} Spieler mit anderer Einsatzzahl als im Rueckblick (${anders.slice(0, 3).map((r) => `${r.playerId} ${r.appearances}/${je.get(r.playerId) ?? 0}`).join(", ")})`);
+  return alarme;
+}
+
+/** Liest das Archiv der Saison und prueft es; nur lesend. */
+export function pruefeArchiv(datenbank: string, saveId: string, g: GameState, seasonId: string, gesehen: Iterable<Obj>): { alarme: string[]; einsaetze: number } {
+  const db = new Database(datenbank, { readonly: true });
+  try {
+    const zeilen = (art: string) => leseSaisonChronik(db, saveId, { art, seasonId }).saisons.flatMap((s) => s.zeilen) as Obj[];
+    const archiv = zeilen("auftritte");
+    const snapshot = (g.seasonState.seasonSnapshots ?? []).find((s) => (s as unknown as Obj).seasonId === seasonId && (s as unknown as Obj).status !== "dry_run") as unknown as Obj | undefined;
+    return { alarme: pruefeArchivZeilen(gesehen, archiv, zeilen("summen"), (snapshot?.playerPerformances ?? []) as Obj[]), einsaetze: archiv.length };
+  } finally {
+    db.close();
+  }
+}
+
 export type SpielstandGroesse = {
   /** Bytes der SQLite-Datei samt WAL (Seiten, die der Lauf belegt). */
   datei: number;
@@ -166,6 +212,11 @@ export function messeGroesse(datenbank: string, saveId: string): SpielstandGroes
     for (const { name } of db.prepare("select name from sqlite_master where type='table'").all() as Array<{ name: string }>) {
       const spalten = (db.prepare(`pragma table_info("${name}")`).all() as Array<{ name: string }>).map((c) => c.name);
       if (!spalten.includes("save_id") || !spalten.includes("payload_json")) continue;
+      // Das Archiv ist brotli-gepackt: hier zaehlen die gepackten Bytes.
+      if (name === SAISON_CHRONIK_TABELLE) {
+        tabellen[`${name} (gepackt)`] = (db.prepare(`select coalesce(sum(length(payload_json)), 0) as n from "${name}" where save_id = ?`).get(saveId) as { n: number }).n;
+        continue;
+      }
       let summe = 0;
       for (const z of db.prepare(`select payload_json as p from "${name}" where save_id = ?`).iterate(saveId) as Iterable<{ p: string | Uint8Array }>) summe += dekodiereJsonSpalte(z.p).length;
       tabellen[name] = summe;
@@ -180,7 +231,7 @@ export function messeGroesse(datenbank: string, saveId: string): SpielstandGroes
   }
 }
 
-export type SaisonRegeln = RegelErgebnis & { saison: number; sekunden: number; speicherSpitzeMb: number; groesse: SpielstandGroesse };
+export type SaisonRegeln = RegelErgebnis & { saison: number; sekunden: number; wechselSekunden?: number; archivEinsaetze?: number; speicherSpitzeMb: number; groesse: SpielstandGroesse };
 
 const mb = (x: number) => r1(x / 1e6);
 
@@ -203,6 +254,8 @@ export function regelnAlsMarkdown(alle: SaisonRegeln[]): string {
     tab(kopf, [
       zeile("Alarme", (s) => s.alarme.length),
       zeile("Rechenzeit Saison (min)", (s) => r1(s.sekunden / 60)),
+      zeile("Davon Saisonwechsel (s)", (s) => s.wechselSekunden ?? "-"),
+      zeile("Einsaetze im Archiv", (s) => s.archivEinsaetze ?? "-"),
       zeile("Speicherspitze Prozess bisher (MB)", (s) => s.speicherSpitzeMb),
       zeile("Kader Mittel (Min–Max)", (s) => `${s.zahlen.kaderMittel} (${s.zahlen.kaderMin}–${s.zahlen.kaderMax})`),
       zeile("Klubs im Minus", (s) => s.zahlen.klubsImMinus),
