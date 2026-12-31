@@ -66,6 +66,9 @@ import { archivSaisonsFuer, stempleArchivSaisons } from "@/lib/resolve/archiv-sa
 import {
   archiviereLaufendes,
   archiviereSaison,
+  hatChronik,
+  schreibeNachtrag,
+  type ChronikNachtrag,
   kopiereSaisonChronik,
   saisonChronikAktiv,
   vergissChronikMerker,
@@ -1963,27 +1966,32 @@ function materializePersistedSave(row: SaveRow): PersistedSaveGame | null {
 }
 
 /** Laeuft in der Speicher-Transaktion. Scheitert das Ablegen, scheitert das Speichern: lieber ein Fehler als verlorene Geschichte. */
-function fuelleSaisonChronik(database: ReturnType<typeof getDatabase>, saveId: string, gameState: GameState): () => void {
+function fuelleSaisonChronik(
+  database: ReturnType<typeof getDatabase>,
+  saveId: string,
+  gameState: GameState,
+  nachtrag: ChronikNachtrag | undefined,
+): () => void {
   const laufende = gameState.season.id;
   const merken: Array<() => void> = [];
+  if (nachtrag?.length) schreibeNachtrag(database, saveId, nachtrag);
   const gespeichert = loadSingleton<Season>("seasons", saveId)?.id;
-  if (gespeichert && gespeichert !== laufende) {
+  // Beim Saisonwechsel und beim allerersten Mal auch den GESPEICHERTEN Stand ablegen: was der neue nicht mehr traegt, steht nur dort.
+  if (gespeichert && (gespeichert !== laufende || !hatChronik(database, saveId))) {
     const seasonState = loadSeasonStateMitArchiv(saveId);
     if (seasonState) {
       const metadata = loadSingleton<GameMetadata>("game_metadata", saveId);
-      merken.push(archiviereSaison(
-        database,
-        saveId,
-        {
-          seasonState,
-          players: loadPlayersForSave(saveId, standTraegtSpielerliste(database, saveId, metadata)),
-          rosters: loadCollection<RosterEntry>("rosters", "roster_id", saveId),
-          playerFormState: metadata?.playerFormState,
-          playerLifecycle: metadata?.playerLifecycle,
-          playerPotential: metadata?.playerPotential,
-        },
-        gespeichert,
-      ));
+      const alt = {
+        seasonState,
+        players: loadPlayersForSave(saveId, standTraegtSpielerliste(database, saveId, metadata)),
+        rosters: loadCollection<RosterEntry>("rosters", "roster_id", saveId),
+        playerFormState: metadata?.playerFormState,
+        playerLifecycle: metadata?.playerLifecycle,
+        playerPotential: metadata?.playerPotential,
+        ausruestung: metadata?.ausruestung,
+      };
+      merken.push(archiviereLaufendes(database, saveId, alt, gespeichert));
+      if (gespeichert !== laufende) merken.push(archiviereSaison(database, saveId, alt, gespeichert));
     }
   }
   // Ab dem Abschluss-Rueckblick ist die Saison gespielt; was danach noch dazukommt oder wegfaellt, faellt so nicht durch.
@@ -2225,6 +2233,9 @@ function createPersistedSaveRecord(input: {
 }) {
   pruefeSchreibsperre(input.saveId);
   pruefePcSperre(getDatabase(), input.saveId);
+  // Der Nachtrag aus dem gesammelten Speichern geht nur in die Chronik, nie in den Spielstand.
+  const { chronikNachtrag, ...ohneNachtrag } = input.gameState.seasonState as GameState["seasonState"] & { chronikNachtrag?: ChronikNachtrag };
+  if (chronikNachtrag) input = { ...input, gameState: { ...input.gameState, seasonState: ohneNachtrag } };
   const perfStats = getPersistPerfStats();
   const perfStartedAt = perfStats ? Date.now() : 0;
   const database = getDatabase();
@@ -2374,7 +2385,7 @@ function createPersistedSaveRecord(input: {
     });
 
     // Saison-Chronik: VOR dem Ueberschreiben, was der Saisonwechsel oder eine Kappung sonst wegnaehme (lib/persistence/saison-chronik.ts).
-    if (saisonChronikAktiv()) chronikMerken = fuelleSaisonChronik(database, input.saveId, input.gameState);
+    if (saisonChronikAktiv()) chronikMerken = fuelleSaisonChronik(database, input.saveId, input.gameState, chronikNachtrag);
     replaceSingleton("seasons", input.saveId, guardedGameState.season);
     // AR1: abgeschlossene Saisons je Zeile in `season_archiv` statt bei jedem Speichern im Hauptspielstand (Stempel `archivSaisons`, Rueckweg OLY_ARCHIV=alt).
     const archivGeschrieben = schreibeArchivSaisons(database, input.saveId, guardedGameState.seasonState, saisonsAuslagern);

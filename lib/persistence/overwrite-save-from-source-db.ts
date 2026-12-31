@@ -35,6 +35,21 @@ export const SAVE_SCOPED_CHRONIK_TABLE = "saison_chronik" as const;
 
 export const ALL_SAVE_SCOPED_TABLES = ["saves", ...SAVE_SCOPED_SINGLETON_TABLES, ...SAVE_SCOPED_COLLECTION_TABLES] as const;
 
+const saisonNummer = (id: unknown) => Number(/(\d+)$/.exec(String(id ?? ""))?.[1] ?? 0);
+
+function saisonDerQuelle(source: Database.Database, saveId: string): number {
+  const row = source.prepare("SELECT payload_json FROM seasons WHERE save_id = ?").get(saveId) as { payload_json: string } | undefined;
+  return row ? saisonNummer(JSON.parse(row.payload_json).id) : 0;
+}
+
+function loescheChronikNachSaison(target: Database.Database, saveId: string, bis: number) {
+  if (!bis) return;
+  const saisons = target.prepare(`SELECT DISTINCT season_id FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ?`).all(saveId) as Array<{ season_id: string }>;
+  for (const { season_id } of saisons) {
+    if (saisonNummer(season_id) > bis) target.prepare(`DELETE FROM ${SAVE_SCOPED_CHRONIK_TABLE} WHERE save_id = ? AND season_id = ?`).run(saveId, season_id);
+  }
+}
+
 function tableExists(db: Database.Database, table: string) {
   return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table));
 }
@@ -171,8 +186,14 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
     const targetStatusRow = target.prepare("SELECT status FROM saves WHERE save_id = ?").get(saveId) as { status: string } | undefined;
 
     const copyTransaction = target.transaction(() => {
-      for (const { tabelle, inZiel } of nebenTabellen) {
-        if (inZiel) target.prepare(`DELETE FROM ${tabelle} WHERE save_id = ?`).run(saveId);
+      for (const { tabelle, inQuelle, inZiel } of nebenTabellen) {
+        if (!inZiel) continue;
+        if (tabelle === SAVE_SCOPED_CHRONIK_TABLE && (inQuelle ? rowCount(source, tabelle, saveId) : 0) === 0) {
+          // Quelle ohne Chronik (Sicherung von vor dem 31.12.): die Geschichte bis zur Saison der Quelle bleibt, nur Spaeteres geht.
+          loescheChronikNachSaison(target, saveId, saisonDerQuelle(source, saveId));
+          continue;
+        }
+        target.prepare(`DELETE FROM ${tabelle} WHERE save_id = ?`).run(saveId);
       }
       for (const table of SAVE_SCOPED_COLLECTION_TABLES) {
         target.prepare(`DELETE FROM ${table} WHERE save_id = ?`).run(saveId);
@@ -229,6 +250,7 @@ export function overwriteSaveFromSourceDb(input: OverwriteSaveFromSourceDbInput)
 
     for (const { tabelle, inQuelle, inZiel } of nebenTabellen) {
       if (!inZiel) continue;
+      if (tabelle === SAVE_SCOPED_CHRONIK_TABLE && (!inQuelle || rowCount(source, tabelle, saveId) === 0)) continue;
       const sourceRows = inQuelle ? rowCount(source, tabelle, saveId) : 0;
       const targetRows = rowCount(target, tabelle, saveId);
       if (sourceRows !== targetRows) {

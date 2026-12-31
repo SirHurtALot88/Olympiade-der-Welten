@@ -39,6 +39,8 @@ type Quelle = {
   lese: (stand: ChronikStand, saison: string) => unknown;
   /** Woran zwei Zeilen als dieselbe erkannt werden. Ohne Treffer zaehlt der ganze Inhalt. */
   felder?: string[];
+  /** Zeilen ohne verlaessliche Saison liegen zusammen unter `gesamt`, sonst wuerden sie je Saison erneut abgelegt. */
+  ohneSaison?: true;
 };
 
 const liste = (wert: unknown): Zeile[] => (Array.isArray(wert) ? (wert as Zeile[]).filter((z) => !!z && typeof z === "object") : []);
@@ -152,15 +154,43 @@ export const LAUFENDE_ARTEN: Record<string, Quelle> = {
   managererinnerungen: {
     lese: (s) =>
       Object.entries((s.seasonState?.managerAkte ?? {}) as Record<string, any>).flatMap(([gmId, akte]) =>
-        // Das Gewicht verblasst je Saison; die Erinnerung selbst bleibt mit ihrem ersten Gewicht.
+        // Das Gewicht verblasst je Saison und bleibt weg, sonst waere jede Saison eine neue Zeile.
         liste(akte?.erinnerungen).map(({ gewicht: _gewicht, ...rest }) => ({ gmId, ...rest })),
       ),
   },
   ausruestung: {
+    ohneSaison: true,
+    felder: ["teamId", "spieltag", "text"],
     lese: (s: any) =>
       Object.entries((s.ausruestung?.teams ?? {}) as Record<string, any>).flatMap(([teamId, t]) => liste(t?.verlauf).map((v) => ({ teamId, ...v }))),
   },
 };
+
+/** Wo die laufende Art im Stand liegt (`ausruestung` oben, alles andere unter `seasonState`). */
+export const WURZEL: Record<string, string> = {
+  zeitung: "zeitungsArchiv",
+  ausblicke: "zeitungsAusblicke",
+  klubtagebuch: "klubBuch",
+  chronik: "vereinsChronik",
+  angebote: "angebote",
+  klubverlauf: "klubHandel",
+  klubanrufe: "klubHandel",
+  leihverlauf: "leihBuch",
+  leihangebote: "leihBuch",
+  fahrten: "reisen",
+  fahrtentopf: "reisen",
+  strafen: "kartenStrafenStand",
+  strafgespraeche: "kartenStrafenStand",
+  straftopf: "kartenStrafenStand",
+  bestechung: "bestechungsBuch",
+  frust: "frustBuch",
+  neid: "neidStimmungen",
+  vorstand: "vorstandGespraeche",
+  managererinnerungen: "managerAkte",
+  ausruestung: "ausruestung",
+};
+
+const wurzel = (stand: any, feld: string) => (feld === "ausruestung" ? stand.ausruestung : stand.seasonState?.[feld]);
 
 export type ChronikArt = keyof typeof SAISON_ARTEN | keyof typeof LAUFENDE_ARTEN | "summen";
 
@@ -291,7 +321,7 @@ export function archiviereLaufendes(db: Db, saveId: string, stand: ChronikStand,
     if (bekannt.get(schluessel) === hash) continue;
     const jeSaison = new Map<string, Zeile[]>();
     for (const zeile of zeilen) {
-      const saison = saisonDerZeile(zeile, laufendeSaison);
+      const saison = quelle.ohneSaison ? "gesamt" : saisonDerZeile(zeile, laufendeSaison);
       const stapel = jeSaison.get(saison);
       if (stapel) stapel.push(zeile);
       else jeSaison.set(saison, [zeile]);
@@ -302,6 +332,55 @@ export function archiviereLaufendes(db: Db, saveId: string, stand: ChronikStand,
   return setze;
 }
 
+/**
+ * GESAMMELTES SPEICHERN (`gesammelt-speichern.ts`): geschrieben wird nur der Endstand. Was zwischen zwei Buchungen eines Blocks aus
+ * einer Liste faellt, reist als `seasonState.chronikNachtrag` mit (auch aus dem Kindprozess zurueck) und wird beim echten Schreiben
+ * abgelegt und wieder entfernt.
+ */
+export type ChronikNachtrag = Array<{ art: string; saison: string; zeilen: Zeile[] }>;
+
+export function mitChronikNachtrag<T extends ChronikStand & { season: { id: string } }>(vorher: T, nachher: T): T {
+  const dazu: ChronikNachtrag = [];
+  const laufend = vorher.season.id;
+  if (nachher.season.id !== laufend) {
+    for (const [art, quelle] of Object.entries(SAISON_ARTEN)) {
+      const zeilen = quelle.lese(vorher, laufend) as Zeile[];
+      if (zeilen.length) dazu.push({ art, saison: laufend, zeilen });
+    }
+  }
+  for (const [art, quelle] of Object.entries(LAUFENDE_ARTEN)) {
+    // Dieselbe Liste im Speicher: nichts kann weggefallen sein (spart den Vergleich bei Hunderten Buchungen).
+    const feld = WURZEL[art]!;
+    if (wurzel(vorher, feld) === wurzel(nachher, feld)) continue;
+    const alt = quelle.lese(vorher, laufend) as Zeile[];
+    if (alt.length === 0) continue;
+    const neu = new Set(kennungen(quelle.lese(nachher, laufend) as Zeile[], quelle.felder, !quelle.felder));
+    const altIds = kennungen(alt, quelle.felder, !quelle.felder);
+    const jeSaison = new Map<string, Zeile[]>();
+    alt.forEach((zeile, i) => {
+      if (neu.has(altIds[i]!)) return;
+      const saison = quelle.ohneSaison ? "gesamt" : saisonDerZeile(zeile, laufend);
+      jeSaison.set(saison, [...(jeSaison.get(saison) ?? []), zeile]);
+    });
+    for (const [saison, zeilen] of jeSaison) dazu.push({ art, saison, zeilen });
+  }
+  const bisher = [vorher.seasonState?.chronikNachtrag, nachher.seasonState?.chronikNachtrag] as Array<ChronikNachtrag | undefined>;
+  if (dazu.length === 0 && (bisher[0] == null || bisher[0] === bisher[1])) return nachher;
+  const alle = [...new Set([...(bisher[0] ?? []), ...(bisher[1] ?? []), ...dazu])];
+  return { ...nachher, seasonState: { ...nachher.seasonState, chronikNachtrag: alle } };
+}
+
+export function schreibeNachtrag(db: Db, saveId: string, nachtrag: ChronikNachtrag) {
+  for (const { art, saison, zeilen } of nachtrag) {
+    const felder = (SAISON_ARTEN[art] ?? LAUFENDE_ARTEN[art])?.felder;
+    const alle = schreibe(db, saveId, saison, art, zeilen, felder);
+    if (art === "auftritte" && alle) schreibe(db, saveId, saison, "summen", summenAusAuftritten(alle), ["playerId", "teamId", "disciplineId"]);
+  }
+}
+
+export const hatChronik = (db: Db, saveId: string): boolean =>
+  db.prepare(`SELECT 1 FROM ${SAISON_CHRONIK_TABELLE} WHERE save_id = ? LIMIT 1`).get(saveId) != null;
+
 export type ChronikFilter = { art: string; seasonId?: string; playerId?: string; teamId?: string; disciplineId?: string };
 export type ChronikAntwort = { saisons: Array<{ seasonId: string; zeilen: Zeile[] }> };
 
@@ -309,14 +388,15 @@ function passt(zeile: Zeile, filter: ChronikFilter): boolean {
   const { playerId, teamId, disciplineId } = filter;
   if (playerId) {
     const spieler = [zeile.playerId, zeile.spielerId, zeile.p, zeile.akteurId, zeile.zielId, zeile.partnerId];
-    if (!spieler.includes(playerId) && !liste(zeile.entries).some((e) => e.playerId === playerId)) return false;
+    if (!spieler.includes(playerId) && !(Array.isArray(zeile.ids) && zeile.ids.includes(playerId)) && !liste(zeile.entries).some((e) => e.playerId === playerId)) return false;
   }
   if (teamId) {
     const teams = [zeile.teamId, zeile.t, zeile.g, zeile.homeTeamId, zeile.awayTeamId, zeile.kaeuferTeamId, zeile.verkaeuferTeamId, zeile.verleiherTeamId, zeile.ausleiherTeamId, zeile.a, zeile.b, zeile.vonTeamId, zeile.anTeamId];
     if (!teams.includes(teamId)) return false;
   }
   if (disciplineId) {
-    if (zeile.disciplineId !== disciplineId && zeile.d !== disciplineId && !liste(zeile.entries).some((e) => e.disciplineId === disciplineId)) return false;
+    const genannt = [zeile.disciplineId, zeile.d, zeile.discipline1, zeile.discipline2, zeile.discipline1?.disciplineId, zeile.discipline2?.disciplineId];
+    if (!genannt.includes(disciplineId) && !liste(zeile.entries).some((e) => e.disciplineId === disciplineId)) return false;
   }
   return true;
 }

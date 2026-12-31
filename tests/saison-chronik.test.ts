@@ -5,7 +5,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { SAVE_TABELLEN } from "@/lib/pc-abgleich/stand";
-import { fuehreZusammen, leseSaisonChronik, OEFFENTLICHE_ARTEN } from "@/lib/persistence/saison-chronik";
+import { fuehreZusammen, LAUFENDE_ARTEN, leseSaisonChronik, mitChronikNachtrag, OEFFENTLICHE_ARTEN, WURZEL } from "@/lib/persistence/saison-chronik";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { createSaveRepository } from "@/lib/persistence/save-repository";
 import { getDatabase, resetDatabaseForTests } from "@/lib/persistence/sqlite";
@@ -84,6 +85,43 @@ describe("Saison-Chronik", () => {
       { playerId: "p1", teamId: "A-A", disciplineId: "tdm", einsaetze: 2, punkte: 8, bestwert: 55 },
     ]);
     expect(leseSaisonChronik(getDatabase(), saveId, { art: "auftritte", seasonId: erste, playerId: "niemand" }).saisons[0]!.zeilen).toEqual([]);
+  });
+
+  it("gesammeltes Speichern verliert nichts, was im selben Block wieder wegfaellt", () => {
+    const repo = createPersistenceService();
+    const save = repo.createSave("Block");
+    const mitVerlauf = (stand: typeof save.gameState, eintrag: string) => ({
+      ...stand,
+      seasonState: { ...stand.seasonState, klubHandel: { verlauf: [{ id: eintrag }], anrufe: [] } as never },
+    });
+    gesammeltSpeichern(save.saveId, () => {
+      const erst = repo.saveSingleplayerState(save.saveId, mitVerlauf(repo.getSaveById(save.saveId)!.gameState, "v1"));
+      repo.saveSingleplayerState(save.saveId, mitVerlauf(erst.gameState, "v2"));
+    });
+    expect(zeilenVon(save.saveId, "klubverlauf").map((z) => z.id).sort()).toEqual(["v1", "v2"]);
+    expect("chronikNachtrag" in createSaveRepository().getSaveById(save.saveId)!.gameState.seasonState).toBe(false);
+  });
+
+  it("legt beim ersten Mal auch den gespeicherten Stand ab, bevor der neue ihn ersetzt", () => {
+    process.env.OLY_SAISON_CHRONIK = "aus";
+    const repo = createPersistenceService();
+    const speicher = createSaveRepository();
+    const save = repo.createSave("Alt");
+    const lege = (stand: typeof save.gameState, verlauf: Array<{ id: string }>) =>
+      speicher.saveGameState({
+        saveId: save.saveId,
+        gameState: { ...stand, seasonState: { ...stand.seasonState, klubHandel: { verlauf, anrufe: [] } as never } },
+      });
+    const vorher = lege(save.gameState, [{ id: "alt" }]);
+    delete process.env.OLY_SAISON_CHRONIK;
+    lege(vorher.gameState, []);
+    expect(zeilenVon(save.saveId, "klubverlauf").map((z) => z.id)).toEqual(["alt"]);
+  });
+
+  it("jede laufende Art hat einen Ort fuer den schnellen Vergleich", () => {
+    const stand = (v: string) => ({ season: { id: "season-1" }, seasonState: { klubHandel: { verlauf: [{ id: v }] } } });
+    expect(mitChronikNachtrag(stand("a"), stand("b")).seasonState).toHaveProperty("chronikNachtrag");
+    expect(Object.keys(WURZEL).sort()).toEqual(Object.keys(LAUFENDE_ARTEN).sort());
   });
 
   it("Kopie nimmt die Chronik mit, Loeschen nimmt sie weg", () => {

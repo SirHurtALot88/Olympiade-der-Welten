@@ -12,6 +12,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { mitChronikNachtrag, saisonChronikAktiv } from "@/lib/persistence/saison-chronik";
 import { KoopSchreibkonfliktError } from "@/lib/persistence/koop-schreibkonflikt";
 import { angleichenWieBeimSchreiben, createSaveRepository } from "@/lib/persistence/save-repository";
 import { meldeSpielstandSchutz, spielstandSchutzStufe } from "@/lib/persistence/spielstand-schutz";
@@ -50,7 +51,13 @@ export function sammleStand(saveId: string, gameState: GameState, status?: Persi
   }
   if (aktiv?.saveId !== saveId || aktiv.geschlossen) return null;
   // Dieselben Angleichungen wie beim echten Schreiben: sonst rechnet die naechste Buchung mit anderen Werten (z. B. Vorstandsvertrauen) als ohne Sammeln.
-  aktiv.save = { ...aktiv.save, status: status ?? aktiv.save.status, updatedAt: new Date().toISOString(), gameState: angleichenWieBeimSchreiben(gameState, saveId) };
+  const angeglichen = angleichenWieBeimSchreiben(gameState, saveId);
+  aktiv.save = {
+    ...aktiv.save,
+    status: status ?? aktiv.save.status,
+    updatedAt: new Date().toISOString(),
+    gameState: saisonChronikAktiv() ? mitChronikNachtrag(aktiv.save.gameState, angeglichen) : angeglichen,
+  };
   aktiv.geaendert = true;
   return aktiv.save;
 }

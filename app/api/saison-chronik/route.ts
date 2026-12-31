@@ -17,8 +17,10 @@ export async function GET(request: Request) {
   if (!art || !OEFFENTLICHE_ARTEN.has(art)) {
     return NextResponse.json({ error: "art_unbekannt", arten: [...OEFFENTLICHE_ARTEN] }, { status: 400 });
   }
-  const save = resolveLocalPersistedSave(createPersistenceService(), wert("saveId"), await resolveSessionOwnerId())?.save;
-  if (!save) return NextResponse.json({ error: "save_not_found" }, { status: 404 });
+  const verlangt = wert("saveId");
+  const save = resolveLocalPersistedSave(createPersistenceService(), verlangt, await resolveSessionOwnerId())?.save;
+  // Kein stiller Rueckfall auf den aktiven Spielstand: sonst zeigte die Seite die Geschichte eines anderen Spiels.
+  if (!save || (verlangt && verlangt !== "active" && verlangt !== "current" && save.saveId !== verlangt)) return NextResponse.json({ error: "save_not_found" }, { status: 404 });
   return NextResponse.json(
     leseSaisonChronik(getDatabase(), save.saveId, {
       art,
