@@ -6394,6 +6394,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_NOTBREMSE (31.12., lib/resolve/ki-notbremse.ts): Wechselliste der laufenden Saison. */
+  kiNotbremse?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_ANTEILE (30.12., lib/resolve/tdm-anteile.ts): Wechselliste der laufenden Saison. */
   tdmAnteile?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** BESTECHUNG (lib/resolve/bestechung-spieltag.ts): die gebuchten Faelle der laufenden und der vorigen Saison. */
@@ -7256,7 +7258,7 @@ export type SeasonState = {
     seit: string | null;
     quelle: "mensch" | "ki";
     /** Nur bei KI-Eintraegen: warum (fuer den Hover). */
-    grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | "star-verkauf" | null;
+    grund?: "ueberzaehlig" | "letztes-jahr" | "leistung" | "gehalt" | "geld" | "hoch-im-kurs" | "ersatz" | "fehlkauf" | "star-verkauf" | "notbremse" | null;
     /** KI_MARKT_LISTE: wie dringend der Klub ihn los sein will (0 bis 1); nur KI-Eintraege. */
     drang?: number | null;
     /** KI_MARKT_LISTE: Chance, dass der Vermittler einen Kaeufer findet (`verkaufs-chance.ts`), beim Listen gerechnet; nur unsere KI-Klubs. */

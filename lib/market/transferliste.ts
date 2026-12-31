@@ -260,6 +260,7 @@ export const TRANSFERLISTE_GRUND_TEXT: Record<TransferlisteGrund, string> = {
   leistung: "Der Klub ist mit der Leistung nicht zufrieden.",
   gehalt: "Dem Klub ist er für das, was er bringt, zu teuer.",
   geld: "Der Klub braucht Geld.",
+  notbremse: "Der Klub ist zu teuer und zieht die Notbremse.",
   "hoch-im-kurs": "Der Spieler steht gerade hoch im Kurs, der Klub verlangt entsprechend.",
   ersatz: "Der Klub will Platz für einen Zugang schaffen.",
 };

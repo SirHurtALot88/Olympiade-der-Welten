@@ -279,6 +279,7 @@ import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
 import { auslandDirektkaufFuer } from "@/lib/resolve/ausland-direktkauf";
 import { kiDirektAuslandFuer } from "@/lib/resolve/ki-direkt-ausland";
 import { kiMarktListeFuer } from "@/lib/resolve/ki-markt-liste";
+import { kiNotbremseFuer } from "@/lib/resolve/ki-notbremse";
 import { auslandMarktFuer } from "@/lib/resolve/ausland-markt";
 import { auslandsGmFuer } from "@/lib/resolve/auslands-gm";
 import { auslandVolleKaderFuer } from "@/lib/resolve/ausland-volle-kader";
@@ -532,6 +533,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiVertragsMass", "kiVertragsMass", kiVertragsMassFuer(gs, md)),
     z("abstiegsKlausel", "abstiegsKlausel", abstiegsKlauselFuer(gs, md)),
     z("verletzungsSchaden", "verletzungsSchaden", verletzungsSchadenFuer(gs, md)),
+    z("kiNotbremse", "kiNotbremse", kiNotbremseFuer(gs, md)),
     z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),

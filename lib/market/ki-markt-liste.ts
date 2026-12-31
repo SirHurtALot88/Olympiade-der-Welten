@@ -19,6 +19,7 @@ import { marktwertFuer, preisVertragFuer } from "@/lib/marktwert/marktwert-spiel
 import { abloeseFuer, inGeldnot, KI_LISTE_GELDNOT_AB, restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { auslandDirektkaufMoeglich, istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { gmVerkaufslust, listenKaderFrei, listenKaderZiel } from "@/lib/market/ki-markt-annahme";
+import { KI_NOTBREMSE_WERTE, notbremseAbgaben } from "@/lib/market/ki-notbremse";
 import { TRANSFERLISTE_KERN, alleTransferlisten, steuertKiTeam, transferlisteAktiv, type TransferlisteEintrag, type TransferlisteGrund } from "@/lib/market/transferliste";
 import { starVerkaeufe } from "@/lib/market/stars-halten";
 import { istUnverkaeuflich } from "@/lib/market/unverkaeuflich";
@@ -58,6 +59,8 @@ const PREIS: Record<TransferlisteGrund, number | null> = {
   "letztes-jahr": null,
   // STARS_HALTEN: mit zwei Saisons Vertrag zum vollen Preis.
   "star-verkauf": LISTE_VW_MAX,
+  // KI_NOTBREMSE: schnell los, also zum unteren Ende.
+  notbremse: LISTE_VW_MIN,
   leistung: LISTE_VW_MAX,
   gehalt: LISTE_VW_MIN,
   geld: LISTE_VW_MIN,
@@ -237,8 +240,13 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
     const stars: ListenWunsch[] = starVerkaeufe(gameState, team.teamId)
       .filter((v) => !fehlkauf.has(v.playerId))
       .map((v) => ({ ...v, grund: "star-verkauf", drang: KI_LISTE.starDrang, preisAnteil: PREIS["star-verkauf"] }));
-    const vorweg = new Set([...fehlkauf, ...offen.map((w) => w.playerId), ...stars.map((w) => w.playerId)]);
-    return [...fehlkaeufe, ...offen, ...stars, ...listenWuensche(klub).filter((w) => !vorweg.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
+    // KI_NOTBREMSE (lib/market/ki-notbremse.ts): teure Klubs geben alte Stars und im schwachen Winter teure Spieler ab.
+    const frei = klub.spieler.length - resolvePlannerRosterTargets(gameState, team.teamId).playerMin;
+    const bremse: ListenWunsch[] = notbremseAbgaben(gameState, team.teamId, klub.spieler, frei)
+      .filter((v) => !fehlkauf.has(v.playerId) && !stars.some((w) => w.playerId === v.playerId) && !offen.some((w) => w.playerId === v.playerId))
+      .map((v) => ({ ...v, grund: "notbremse", drang: KI_NOTBREMSE_WERTE.drang, preisAnteil: PREIS.notbremse }));
+    const vorweg = new Set([...fehlkauf, ...offen.map((w) => w.playerId), ...stars.map((w) => w.playerId), ...bremse.map((w) => w.playerId)]);
+    return [...fehlkaeufe, ...offen, ...stars, ...bremse, ...listenWuensche(klub).filter((w) => !vorweg.has(w.playerId))].map((w) => ({ ...w, teamId: team.teamId }));
   });
 }
 
