@@ -1989,6 +1989,9 @@
     const taktStart=TDM_REPLAY_ANMARSCH+(takt-1)*D, anteilTakt=takt>=1?Math.max(0,Math.min(1,(tl-taktStart)/D)):0;
     for(const u of U)u.lunge=Math.max(0,(u.lunge||0)-dt);
     if(R.mitOrt)tdmReplayLaufen(R,takt,anteilTakt,dt);
+    // <hash-aus> ZAUBER-PROBE (82-13): Festgehaltene stehen im Bild, reine Anzeige.
+    if(R.mitOrt)tdmZpSchritt();
+    // </hash-aus>
     if(imTakt){
       imTakt.ereignisse.forEach((e,ei)=>{
         const schl=takt+":"+ei;
@@ -2122,6 +2125,9 @@
   function sondenTdm(){ return {
     // <hash-aus> P5 (13.12.): Sonden der TDM-Regie (82-04).
     ...sondenTdmRegie(),
+    // </hash-aus>
+    // <hash-aus> ZAUBER-PROBE (82-13)
+    ...sondenTdmZauber(),
     // </hash-aus>
     // <hash-aus> B4 (15.12.): Lesesonde fuer Faden, Einblender und Schwebetexte (Aufnahme und Sichtpruefung);
     // <hash-aus> P10 (15.12.): Schiri im TDM (82-05): Hebel `tdmSchiri("an"|"aus"|null)` (gibt den Stand davor zurueck), Lesesonde der Anzeige, Paritaetssonde zum Kern.

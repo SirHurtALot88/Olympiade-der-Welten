@@ -1,0 +1,26 @@
+{
+ "prompt": "chunky 16-bit pixel art effect, dark fantasy arena game, transparent background, seamless loop, no text. Thick thorny green vines with leaves bursting from the ground and coiling upward around an empty space where a person's legs would be, 3/4 isometric view, open in the middle, brown roots at the base, no person, no platform, about 56 pixels wide and 48 pixels tall.",
+ "artist": "lite",
+ "job": "e1e1ac27-acf9-43a9-bd07-e936df58317b",
+ "effect_id": "6c6a33b7-9533-4879-bb48-eda4591974d9",
+ "quoted": 1,
+ "generationen_abgerechnet": 1.0,
+ "usage": {
+  "type": "generations",
+  "generations": 1.0
+ },
+ "canvas": {
+  "h": 48,
+  "w": 56
+ },
+ "frames": 12,
+ "fps": 10,
+ "loop": true,
+ "anchor": {
+  "x": 28,
+  "y": 24,
+  "kind": "origin"
+ },
+ "message": "A 56×48 seamless loop of two green thorny vines coiling up from brown roots, with an open gap in the middle where the legs would be, and a few leaves orbiting the coil. The thorns are small and only faintly visible at 1x, so if you want them sharper, that's the first thing to push. I drew no background, so transparency depends on how the export handles an empty canvas.",
+ "edit_url": "https://pixellab.ai/create-vfx?effect=6c6a33b7-9533-4879-bb48-eda4591974d9"
+}

@@ -1732,6 +1732,13 @@
       "inhalt": "TDM faellt schneller und sammelt sich (30.12.): zwei Regeln des Respawn-Formats mit eigenem Stempel, Sammelplatz und Anzeige"
     },
     {
+      "datei": "82-13-tdm-zauber-probe.js",
+      "anker": "  // <hash-aus> TDM-ZAUBER-PROBE (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Zauber-Probe (31.12., hash-aus): Feuerwand, Ranken, Eisblock nur ueber window.__arena.tdmZauber ausgeloest, reine Anzeige"
+    },
+    {
       "datei": "82-05-tdm-schiri.js",
       "anker": "  // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.;",
       "davor": 1,

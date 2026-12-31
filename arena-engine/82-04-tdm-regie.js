@@ -210,6 +210,7 @@
 
   // Aufruf aus kernBuehneBereit() (61-00) in jedem Bild: Regie-Schritt rechnen und die Kamera liefern. `basis` ist die Totale.
   function kernRegieKameraFuer(basis){
+    if(basis&&basis.disc==="tdm"){ const zk=tdmZpKamera(basis); if(zk){ tdmDuellJetzt=null; return zk; } }   // Zauber-Probe (82-13)
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
