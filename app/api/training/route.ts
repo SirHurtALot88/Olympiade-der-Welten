@@ -21,6 +21,8 @@ type TrainingUpdateBody = {
   saveId?: string;
   teamId?: string;
   playerId?: string;
+  /** Mehrere Spieler auf einmal dieselbe `trainingMode` (Saisonstart, ganzer Kader): ein Schreibvorgang statt einem je Spieler. */
+  playerIds?: string[];
   trainingMode?: PlayerTrainingMode;
   trainingClass?: string | null;
   /**
@@ -63,6 +65,8 @@ export async function POST(request: Request) {
     const saveId = body.saveId?.trim() ?? "";
     const teamId = body.teamId?.trim() ?? "";
     const playerId = body.playerId?.trim() ?? "";
+    const sammel = Array.isArray(body.playerIds) ? [...new Set(body.playerIds.map((id) => String(id).trim()).filter(Boolean))] : [];
+    const playerIds = sammel.length > 0 ? sammel : playerId ? [playerId] : [];
     const trainingMode = body.trainingMode;
     const trainingClassProvided = Object.prototype.hasOwnProperty.call(body, "trainingClass");
     const trainingClass = body.trainingClass;
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
     if (source === "prisma") {
       return NextResponse.json({ success: false, error: "Prisma/Supabase mode is read-only in this build." }, { status: 409 });
     }
-    if (!saveId || !teamId || (!playerId && !nurBestaetigen)) {
+    if (!saveId || !teamId || (playerIds.length === 0 && !nurBestaetigen)) {
       return NextResponse.json({ success: false, error: "saveId, teamId and playerId are required." }, { status: 400 });
     }
     if (!nurBestaetigen && trainingMode === undefined && !trainingClassProvided && !trainingsZielProvided && !zurueckAufKi) {
@@ -85,6 +89,11 @@ export async function POST(request: Request) {
     }
     if (trainingMode !== undefined && !VALID_TRAINING_MODES.includes(trainingMode)) {
       return NextResponse.json({ success: false, error: "invalid_training_mode" }, { status: 400 });
+    }
+
+    // Die Sammelform setzt nur die Haerte; Klasse, Ziel und Rueckgabe an die KI bleiben je Spieler.
+    if (sammel.length > 0 && (playerId || trainingMode === undefined || trainingClassProvided || trainingsZielProvided || zurueckAufKi)) {
+      return NextResponse.json({ success: false, error: "playerIds_only_with_trainingMode" }, { status: 400 });
     }
 
     const persistence = createPersistenceService();
@@ -133,18 +142,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true });
     }
 
-    // The player must actually belong to `teamId`'s roster — never trust the client's
+    // Every player must actually belong to `teamId`'s roster — never trust the client's
     // teamId/playerId pairing, so a participant can't smuggle a write to a player on
     // another team through this endpoint by mislabeling teamId.
-    const rosterEntry = save.gameState.rosters.find((entry) => entry.playerId === playerId);
-    if (!rosterEntry || rosterEntry.teamId !== teamId) {
+    const teamKader = new Set(save.gameState.rosters.filter((entry) => entry.teamId === teamId).map((entry) => entry.playerId));
+    if (playerIds.some((id) => !teamKader.has(id))) {
       return NextResponse.json({ success: false, error: "player_not_on_team" }, { status: 404 });
     }
 
-    const player = save.gameState.players.find((entry) => entry.id === playerId);
-    if (!player) {
+    const playerById = new Map(save.gameState.players.map((entry) => [entry.id, entry] as const));
+    if (playerIds.some((id) => !playerById.has(id))) {
       return NextResponse.json({ success: false, error: "player_not_found" }, { status: 404 });
     }
+    const player = playerById.get(playerIds[0]!)!;
 
     // Stufe 0.3 (Befund B2): Identitaet AUSSERHALB eines Raums kommt serverseitig aus der Sitzung,
     // nie aus `body.activeOwnerId` — siehe Kommentar an `resolveAuthoritativeWriteOwnerId`.
@@ -195,17 +205,18 @@ export async function POST(request: Request) {
       teamSettings && trainingDelegiert && (menschSetztSelbst || zurueckAufKi)
         ? {
             ...controlSettingsMap,
-            [teamId]: {
-              ...teamSettings,
-              delegation: withTrainingSelbstSpieler(teamSettings, playerId, !zurueckAufKi),
-            },
+            [teamId]: playerIds.reduce(
+              (settings, id) => ({ ...settings, delegation: withTrainingSelbstSpieler(settings, id, !zurueckAufKi) }),
+              teamSettings,
+            ),
           }
         : null;
 
+    const gewaehlt = new Set(playerIds);
     const nextGameState: GameState = {
       ...zielGameState,
       players: zielGameState.players.map((entry) => {
-        if (entry.id !== playerId) {
+        if (!gewaehlt.has(entry.id)) {
           return entry;
         }
         return {
@@ -235,7 +246,9 @@ export async function POST(request: Request) {
 
     // Von Hand gesetzt bleibt gesetzt, auch ueber den Saisonwechsel (lib/training/start-stufe.ts).
     const gemerkt =
-      trainingMode !== undefined ? merkeHandStufeBeimAssistenten(merkeHandStufe(nextGameState, playerId, trainingMode), teamId, playerId) : nextGameState;
+      trainingMode !== undefined
+        ? playerIds.reduce((stand, id) => merkeHandStufeBeimAssistenten(merkeHandStufe(stand, id, trainingMode), teamId, id), nextGameState)
+        : nextGameState;
     const persisted = persistence.saveSingleplayerState(saveId, gemerkt);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,
@@ -250,6 +263,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       saveVersion: persisted.gameState.saveVersion,
+      vorherigeVersion: save.gameState.saveVersion,
       player: persisted.gameState.players.find((entry) => entry.id === playerId) ?? null,
       trainingDelegiert,
     });

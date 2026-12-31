@@ -20,13 +20,17 @@ export function useDraftScoutNoten(input: {
   roomContext: FoundationRoomContext | null | undefined;
   /** Ändert sich dieser Wert (Scout-Lauf, eigener Pick), wird neu gefragt. */
   stand: string;
+  /** `true`: gerade nicht fragen (der Server hat Dringenderes); die letzten Noten desselben Teams bleiben stehen. */
+  warte?: boolean;
 }): Map<string, DraftScoutNote> | null {
-  const { aktiv, saveId, teamId, roomContext, stand } = input;
-  const [noten, setNoten] = useState<Map<string, DraftScoutNote>>(() => new Map());
+  const { aktiv, saveId, teamId, roomContext, stand, warte = false } = input;
+  // Je Team: nach einem Klubwechsel nie die Noten des vorigen Klubs zeigen.
+  const [noten, setNoten] = useState<{ teamId: string | null; map: Map<string, DraftScoutNote> }>(() => ({ teamId, map: new Map() }));
+  const leer = useState<Map<string, DraftScoutNote>>(() => new Map())[0];
   const raum = JSON.stringify(roomContext ?? null);
 
   useEffect(() => {
-    if (!aktiv || !teamId) return;
+    if (!aktiv || !teamId || warte) return;
     const abbruch = new AbortController();
     void (async () => {
       try {
@@ -40,13 +44,13 @@ export function useDraftScoutNoten(input: {
         });
         const daten = (await antwort.json().catch(() => null)) as { success?: boolean; ansicht?: ScoutPlanAnsicht } | null;
         if (!antwort.ok || !daten?.success || !daten.ansicht?.mappe) return;
-        setNoten(new Map(daten.ansicht.mappe.map((s) => [s.id, { note: s.note, urteil: s.urteil }])));
+        setNoten({ teamId, map: new Map(daten.ansicht.mappe.map((s) => [s.id, { note: s.note, urteil: s.urteil }])) });
       } catch {
         // Ohne Antwort bleibt der letzte Stand stehen; die Note ist Beiwerk, das Brett läuft ohne sie weiter.
       }
     })();
     return () => abbruch.abort();
-  }, [aktiv, saveId, teamId, raum, stand]);
+  }, [aktiv, saveId, teamId, raum, stand, warte]);
 
-  return aktiv ? noten : null;
+  return aktiv ? (noten.teamId === teamId ? noten.map : leer) : null;
 }

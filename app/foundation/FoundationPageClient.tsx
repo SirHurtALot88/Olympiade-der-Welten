@@ -26,8 +26,14 @@ export type {
   TeamStrategyProfile,
 } from "@/app/foundation/foundation-page-client-exports";
 import { merkeStandGrundlage, type StandMarke } from "@/lib/persistence/stand-delta/client";
+import { FoundationStandNachladen } from "@/app/foundation/FoundationStandNachladen";
 
-export default function FoundationPageClient(rohProps: FoundationPageClientProps) {
+export default function FoundationPageClient(props: FoundationPageClientProps) {
+  if (props.standNachladen) return <FoundationStandNachladen key={props.initialSaveId ?? ""} seite={props} App={FoundationPageApp} />;
+  return <FoundationPageApp {...props} />;
+}
+
+function FoundationPageApp(rohProps: FoundationPageClientProps) {
   // Startstand: als JSON-Text von der Seite (schnell zu liefern), hier einmal zum Objekt.
   const { initialPersistenceStateJson } = rohProps;
   const props = useMemo<FoundationPageClientProps>(() => {

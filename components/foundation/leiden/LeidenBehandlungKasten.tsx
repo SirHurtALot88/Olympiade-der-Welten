@@ -1,5 +1,6 @@
 "use client";
 
+import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -52,7 +53,7 @@ export function LeidenBehandlungKasten({ gameState, teamId, playerId, leidenId }
       kontext.setGameState((aktuell) => {
         const ergebnis = setzeLeidenBehandlung(aktuell, teamId, playerId, leidenId, an);
         const naechster = ergebnis.ok ? ergebnis.gameState : aktuell;
-        return { ...naechster, saveVersion: payload.saveVersion ?? naechster.saveVersion };
+        return { ...naechster, saveVersion: uebernimmServerVersion(naechster.saveVersion, payload.saveVersion) };
       });
     } catch {
       setMeldung("Nicht gespeichert. Bitte noch einmal versuchen.");

@@ -57,6 +57,8 @@ const TAKT_NACH_FEHLER_MS = 2000;
 const HINTERGRUND_NACHFRAGE_MS = 1000;
 /** Kurz nach der sofortigen Antwort die übrigen Top 3 holen. */
 const VORSCHAU_NACHHOLEN_MS = 150;
+/** Ist ein Mensch dran (du oder ein Klub, zu dem die Seite gleich wechselt), erst sein Angebot (31.12.): die Top 3 der späteren Züge kosten den Server Sekunden und eilen nicht. */
+const VORSCHAU_AM_ZUG_MS = 2500;
 const VOR_MS = 120;
 
 /**
@@ -324,7 +326,7 @@ export function useLigaDraft(input: {
       } finally {
         vorschauLaeuft.current = false;
       }
-    }, VORSCHAU_NACHHOLEN_MS);
+    }, ansicht?.wartetAufMensch || ansicht?.mein?.amZug ? VORSCHAU_AM_ZUG_MS : VORSCHAU_NACHHOLEN_MS);
     return () => window.clearTimeout(id);
   }, [vorschauNachholen, ansicht, saveId, teamId]);
 

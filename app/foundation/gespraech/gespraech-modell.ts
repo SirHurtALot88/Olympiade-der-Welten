@@ -48,12 +48,14 @@ export function haeltUndZieht(gameState: GameState, eintrag: EreignisEintrag): {
     staerke: stufe(g.balken),
     satz: g.id === "wort" ? (g.balken > 0 ? "Du hältst Wort." : "Du hast ein Versprechen gebrochen.") : g.satz,
   });
-  const anlass: Zug | null = b
+  // Ist das Gehalt geklaert, zieht ihn der Anlass nicht mehr weg.
+  const geklaert = b?.grund === "gehalt" && eintrag.antwort?.optionId === "gehalt";
+  const anlass: Zug | null = b && !geklaert
     ? { id: "anlass", staerke: b.stark ? 3 : 2, satz: b.grund === "gehalt" ? "Ein Schwächerer verdient mehr." : "Ein Schwächerer spielt öfter." }
     : null;
   const doppelt = new Set(b?.grund === "einsaetze" ? ["rang", "einsaetze"] : ["rang"]);
   return {
-    haelt: sortiert.filter((g) => g.balken > 0 && !(b?.grund === "einsaetze" && g.id === "einsaetze")).slice(0, 3).map(zug),
+    haelt: [...(geklaert ? [{ id: "geklaert", satz: "Sein Gehalt ist geklärt.", staerke: 2 as const }] : []), ...sortiert.filter((g) => g.balken > 0 && !(b?.grund === "einsaetze" && g.id === "einsaetze")).map(zug)].slice(0, 3),
     zieht: [...(anlass ? [anlass] : []), ...sortiert.filter((g) => g.balken < 0 && !doppelt.has(g.id)).map(zug)].slice(0, 3),
   };
 }
@@ -73,8 +75,11 @@ export function soTicktEr(player: Player): { kopf: string | null; motto: string 
 export type Folge = { ton: "gut" | "warte" | "schlecht"; kopf: string; satz: string };
 
 /** Was eine Antwort nach sich zieht, VOR der Wahl und in Worten. */
-export function folgeVorab(player: Player, eintrag: EreignisEintrag, option: EreignisOption): Folge {
+export function folgeVorab(player: Player, eintrag: EreignisEintrag, option: EreignisOption, amTisch = false): Folge {
   const ch = charakterVon(player);
+  if (option.id === "gehalt" && amTisch) {
+    return { ton: "warte", kopf: "Ihr verhandelt.", satz: "Du bietest, er antwortet." };
+  }
   if (option.id === "gehalt") {
     const g = option.folgen.find((f) => f.art === "gehalt");
     return { ton: "gut", kopf: "Er ist zufrieden.", satz: g?.art === "gehalt" ? `Kostet ${c(g.neu - g.alt)} mehr je Saison, ab sofort für die ganze Saison.` : "Kostet Geld." };

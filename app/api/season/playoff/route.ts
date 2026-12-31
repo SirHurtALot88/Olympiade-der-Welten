@@ -142,6 +142,10 @@ export async function POST(request: Request) {
     if (nextGameState === save.gameState) {
       return NextResponse.json({ success: true, unveraendert: true, saveVersion: save.gameState.saveVersion });
     }
+    // Das Spiel rechnet mit Wartezeit: hat inzwischen jemand anders gespeichert, nicht darüberschreiben.
+    if ((persistence.getSaveById(saveId)?.gameState.saveVersion ?? 0) !== (save.gameState.saveVersion ?? 0)) {
+      return NextResponse.json({ success: false, error: "save_version_conflict" }, { status: 409 });
+    }
     const persisted = persistence.saveSingleplayerState(saveId, nextGameState);
     notifyRoomGameplayWrite(writeAuth, {
       saveId,

@@ -39,8 +39,11 @@ export default async function FoundationPage({ searchParams }: FoundationPagePro
   // dass jeder Browser auf den hartcodierten Chris-Default zurueckfaellt.
   const initialActiveOwnerId = await resolveSessionOwnerId();
 
+  // Ladezeit (31.12.): Der Spielstand steckt nicht mehr in der Seite, der Browser holt ihn selbst (FoundationStandNachladen).
+  // Eingebettet waren es 48 MB HTML und rund 2 s Rechenzeit je Aufruf. Rückweg nur Server: OLY_SEITE_STAND=eingebettet.
+  const eingebettet = process.env.OLY_SEITE_STAND === "eingebettet";
   const initialPersistenceStateJson =
-    initialReadSource === "sqlite"
+    initialReadSource === "sqlite" && eingebettet
       ? loadFoundationInitialPersistenceStateJson({
           saveId,
           saveMode,
@@ -58,6 +61,8 @@ export default async function FoundationPage({ searchParams }: FoundationPagePro
       initialView={initialView}
       initialPersistenceStateJson={initialPersistenceStateJson}
       initialActiveOwnerId={initialActiveOwnerId}
+      standNachladen={initialReadSource === "sqlite" && !eingebettet}
+      initialSaveMode={saveMode ?? null}
     />
   );
 }

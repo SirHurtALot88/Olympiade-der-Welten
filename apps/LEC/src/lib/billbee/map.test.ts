@@ -156,6 +156,18 @@ describe("matchSaleBySetCode", () => {
   });
 });
 
+describe("matchSaleBySetCode: abweichende Seltenheit", () => {
+  it("ordnet eine Starlight nicht dem einzigen Ultra-Artikel zu, behaelt aber den Rueckfall bei fehlender Seltenheit", async () => {
+    const { matchSaleBySetCode } = await import("./map");
+    const { rarityFromTitle } = await import("../market/rarity");
+    const arts = [{ id: "u", setCode: "RA05-DE086", nameRaw: "Yu-Gi-Oh! RA05-DE086 Karte Ultra Rare 1st NM" }];
+    expect(matchSaleBySetCode("Yu-Gi-Oh! RA05-DE086 Karte Starlight Rare 1st NM", arts, rarityFromTitle)).toBeNull();
+    expect(matchSaleBySetCode("Yu-Gi-Oh! RA05-DE086 Karte Ultra Rare EX", arts, rarityFromTitle)).toBe("u");
+    expect(matchSaleBySetCode("Yu-Gi-Oh! RA05-DE086 Karte EX", arts, rarityFromTitle)).toBe("u");
+    expect(matchSaleBySetCode("Yu-Gi-Oh! RA05-DE086 Karte UR EX", arts, rarityFromTitle)).toBe("u");
+  });
+});
+
 describe("matchSaleBySetCode: Pack", () => {
   it("trennt 3er-Pack und Einzelkarte mit demselben Set-Code über die Menge im Namen", async () => {
     const { matchSaleBySetCode } = await import("./map");

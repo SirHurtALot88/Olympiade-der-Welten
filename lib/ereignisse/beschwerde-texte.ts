@@ -29,9 +29,10 @@ export type BeschwerdeAbsatz = {
 };
 
 /** Satz des Managers an der Antwort (vor der Wahl sichtbar, verraet keine Folgen). */
-export type BeschwerdeSatz = { id: string; antwort: "gehalt" | "einsaetze" | "rolle" | "gebaeude" | "vertrag" | "nein" | "lassen"; text: string };
+export type BeschwerdeSatz = { id: string; antwort: "gehalt" | "tisch" | "einsaetze" | "rolle" | "gebaeude" | "vertrag" | "nein" | "lassen"; text: string };
 /** Reaktion des Spielers, erst nach der Wahl. */
-export type BeschwerdeReaktion = { id: string; antwort: "gehalt" | "versprechen" | "nein" | "lassen"; stimme: Stimme | "alle"; haltung?: TextHaltung[]; text: string };
+/** `einig`/`geplatzt`: wie die Gehaltsverhandlung am Tisch ausging. */
+export type BeschwerdeReaktion = { id: string; antwort: "gehalt" | "einig" | "geplatzt" | "versprechen" | "nein" | "lassen"; stimme: Stimme | "alle"; haltung?: TextHaltung[]; text: string };
 
 export type BeschwerdeTextLage = {
   saat: string;

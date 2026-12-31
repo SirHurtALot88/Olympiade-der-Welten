@@ -5,7 +5,7 @@ import {
   normalizeVisibleRosterMoney,
   type TransfermarktSaleFactorBreakdown,
 } from "@/lib/market/transfermarkt-sale-factor";
-import { applySellPricingPolicyToBreakdown } from "@/lib/market/transfermarkt-sell-pricing-policy";
+import { applySellPricingPolicyToBreakdown, type TeamFitKaderMerker } from "@/lib/market/transfermarkt-sell-pricing-policy";
 import { resolveTransfermarktSellProceeds } from "@/lib/market/transfermarkt-sell-proceeds";
 
 export type ExpectedSellValueEntry = {
@@ -49,7 +49,7 @@ export function buildExpectedSellValueForRosterEntry(
   gameState: GameState,
   player: Player,
   rosterEntry: RosterEntry,
-  options?: { saveId?: string | null },
+  options?: { saveId?: string | null; teamFitKaderMerker?: TeamFitKaderMerker },
 ): ExpectedSellValueEntry | null {
   const rohBreakdown = buildTransfermarktSaleFactorBreakdown(gameState, player, rosterEntry, {
     saveId: options?.saveId ?? null,
@@ -77,6 +77,7 @@ export function buildExpectedSellValueForRosterEntry(
     player,
     rosterEntry,
     baseBreakdown: rohBreakdown,
+    teamFitKaderMerker: options?.teamFitKaderMerker,
     // Der Kaderdruck bemisst sich am Kader NACH diesem einen Verkauf — sonst bewertet er einen
     // Kader, den es danach nicht mehr gibt.
     rosterAfter: Math.max(
@@ -148,12 +149,15 @@ export function buildExpectedSellValueByPlayerId(
   const result = new Map<string, ExpectedSellValueEntry>();
   const playersById = new Map(gameState.players.map((player) => [player.id, player] as const));
 
+  // Kader je Team nur einmal zusammensuchen (gilt nur für diesen Durchgang).
+  const teamFitKaderMerker: TeamFitKaderMerker = new Map();
+
   for (const rosterEntry of gameState.rosters) {
     const player = playersById.get(rosterEntry.playerId);
     if (!player) {
       continue;
     }
-    const eintrag = buildExpectedSellValueForRosterEntry(gameState, player, rosterEntry, options);
+    const eintrag = buildExpectedSellValueForRosterEntry(gameState, player, rosterEntry, { ...options, teamFitKaderMerker });
     if (eintrag) {
       result.set(player.id, eintrag);
     }

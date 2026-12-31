@@ -329,6 +329,14 @@ export const BESCHWERDE_TITEL: { id: string; text: string }[] = [
 
 /** Vor der Wahl sichtbar: nur, was der Manager sagt, keine Folgen. */
 export const BESCHWERDE_SAETZE: BeschwerdeSatz[] = [
+  { id: "s91-ant-tisch-1", antwort: "tisch", text: "„Setzen wir uns hin und reden über die Zahl.“" },
+  { id: "s91-ant-tisch-2", antwort: "tisch", text: "„Ich höre dich. Lass uns das am Tisch klären.“" },
+  { id: "s91-ant-tisch-3", antwort: "tisch", text: "„Du hast einen Punkt. Über den Betrag müssen wir reden.“" },
+  { id: "s91-ant-tisch-4", antwort: "tisch", text: "„Nimm Platz. Wir finden eine Zahl, mit der wir beide leben können.“" },
+  { id: "s91-ant-tisch-5", antwort: "tisch", text: "„Mehr Geld, ja. Wie viel, das besprechen wir jetzt.“" },
+  { id: "s91-ant-tisch-6", antwort: "tisch", text: "„Bevor ich etwas zusage, will ich mit dir rechnen.“" },
+  { id: "s91-ant-tisch-7", antwort: "tisch", text: "„Komm, wir gehen das Gehalt zusammen durch.“" },
+  { id: "s91-ant-tisch-8", antwort: "tisch", text: "„Ich bin gesprächsbereit. Sag mir, wo du nachgeben kannst.“" },
   { id: "s91-ant-gehalt-1", antwort: "gehalt", text: "„Du hast recht. Ich hebe dein Gehalt an.“" },
   { id: "s91-ant-gehalt-2", antwort: "gehalt", text: "„Das bringe ich in Ordnung. Du bekommst mehr.“" },
   { id: "s91-ant-gehalt-3", antwort: "gehalt", text: "„Du sollst nicht weniger verdienen als {andere}.“" },
@@ -389,6 +397,24 @@ export const BESCHWERDE_SAETZE: BeschwerdeSatz[] = [
 
 /** Erst nach der Wahl. „versprechen“ gilt fuer Einsaetze, Rolle, Gebaeude und Vertrag und nennt deshalb nichts davon. */
 export const BESCHWERDE_REAKTIONEN: BeschwerdeReaktion[] = [
+  { id: "s91-re-einig-alle-1", antwort: "einig", stimme: "alle", text: "„Abgemacht.“ {name} schlägt ein, und du siehst, dass die Sache damit erledigt ist." },
+  { id: "s91-re-einig-alle-2", antwort: "einig", stimme: "alle", text: "{name} überschlägt die Zahl noch einmal im Kopf und nickt. „Damit kann ich arbeiten.“" },
+  { id: "s91-re-einig-alle-3", antwort: "einig", stimme: "alle", text: "„Wir haben beide etwas nachgegeben, das ist in Ordnung.“ {name} gibt dir die Hand." },
+  { id: "s91-re-einig-hitzkopf-1", antwort: "einig", stimme: "hitzkopf", text: "„Na also, man muss nur reden!“ {name} klopft auf den Tisch und grinst zum ersten Mal heute." },
+  { id: "s91-re-einig-rechner-1", antwort: "einig", stimme: "rechner", text: "„Ein Ergebnis, das sich rechnen lässt.“ {name} notiert sich den Betrag." },
+  { id: "s91-re-einig-soeldner-1", antwort: "einig", stimme: "soeldner", text: "„Du feilschst nicht schlecht.“ {name} schlägt trotzdem zufrieden ein." },
+  { id: "s91-re-einig-treuer-1", antwort: "einig", stimme: "treuer", text: "„Mir ging es nie um den letzten Cent.“ {name} wirkt erleichtert, dass ihr euch gefunden habt." },
+  { id: "s91-re-einig-stiller-1", antwort: "einig", stimme: "stiller", text: "{name} denkt lange nach und nickt dann. „Gut. Ist gut so.“" },
+  { id: "s91-re-einig-star-1", antwort: "einig", stimme: "star", text: "„Für heute lasse ich das gelten.“ {name} steht auf und streicht sich die Jacke glatt." },
+  { id: "s91-re-geplatzt-alle-1", antwort: "geplatzt", stimme: "alle", text: "„So wird das nichts.“ {name} schiebt den Stuhl zurück und geht." },
+  { id: "s91-re-geplatzt-alle-2", antwort: "geplatzt", stimme: "alle", text: "{name} steht mitten im Satz auf. „Ich habe genug gehört.“" },
+  { id: "s91-re-geplatzt-alle-3", antwort: "geplatzt", stimme: "alle", text: "„Dann lassen wir es.“ {name} verlässt den Raum, ohne dir die Hand zu geben." },
+  { id: "s91-re-geplatzt-hitzkopf-1", antwort: "geplatzt", stimme: "hitzkopf", text: "„Feilsch mit jemand anderem!“ {name} stößt den Stuhl um und ist draußen." },
+  { id: "s91-re-geplatzt-rechner-1", antwort: "geplatzt", stimme: "rechner", text: "„Unsere Zahlen liegen zu weit auseinander.“ {name} packt die eigenen Notizen ein und geht." },
+  { id: "s91-re-geplatzt-soeldner-1", antwort: "geplatzt", stimme: "soeldner", text: "„Für das Theater ist mir meine Zeit zu teuer.“ {name} ist schon an der Tür." },
+  { id: "s91-re-geplatzt-treuer-1", antwort: "geplatzt", stimme: "treuer", text: "{name} schüttelt den Kopf. „Dass du so mit mir rechnest, hätte ich nicht gedacht.“" },
+  { id: "s91-re-geplatzt-stiller-1", antwort: "geplatzt", stimme: "stiller", text: "{name} steht leise auf, schiebt den Stuhl ordentlich zurück und geht ohne ein Wort." },
+  { id: "s91-re-geplatzt-star-1", antwort: "geplatzt", stimme: "star", text: "„Ich verhandle nicht auf diesem Niveau.“ {name} rauscht hinaus." },
   { id: "s91-re-gehalt-hitzkopf-1", antwort: "gehalt", stimme: "hitzkopf", text: "„Na bitte! Warum nicht gleich so?“ {name} haut dir auf die Schulter und ist schon halb aus der Tür." },
   { id: "s91-re-gehalt-hitzkopf-2", antwort: "gehalt", stimme: "hitzkopf", text: "{name} will gerade weiterschimpfen und merkt erst dann, dass du Ja gesagt hast. „Oh. Gut. Danke.“" },
   { id: "s91-re-gehalt-hitzkopf-3", antwort: "gehalt", stimme: "hitzkopf", text: "„Das hätte ich jetzt nicht gedacht.“ {name} atmet laut aus. „Gut. Dann vergiss, wie laut ich eben war.“" },

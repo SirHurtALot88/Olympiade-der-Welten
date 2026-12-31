@@ -49,6 +49,10 @@ export type Beschwerde = {
   vergleichEinsaetze: number;
   gehalt: number;
   vergleichGehalt: number;
+  /** Nur Gehalt: alle, die „klar mehr“ bekommen; wer davon zaehlt, entscheidet `beschwerde-gehalt.ts`. */
+  gehaltsVergleiche?: Array<Pick<Beschwerde, "vergleichId" | "vergleichRang" | "vergleichEinsaetze" | "vergleichGehalt">>;
+  /** Nur Gehalt, nach der Pruefung: was er verlangt. */
+  wunsch?: number;
 };
 
 export const gespraechZweiAktiv = (gameState: GameState, matchdayId?: string | null) => menschenTeilAktiv(gameState, GESPRAECH_ZWEI_TEIL, matchdayId);
@@ -98,6 +102,7 @@ export function beschwerdenIm(gameState: GameState, teamId: string, gewertet: nu
     const zusage = ich.eintrag.rollenVersprechen;
     const fehlte = zusage ? ausfallTage(gameState, zusage) : 0;
     let beste: (Beschwerde & { gewicht: number }) | null = null;
+    const gehaltsVergleiche: NonNullable<Beschwerde["gehaltsVergleiche"]> = [];
     for (const o of tiefere) {
       const basis = {
         playerId: id,
@@ -112,6 +117,7 @@ export function beschwerdenIm(gameState: GameState, teamId: string, gewertet: nu
       const mehr = neu.has(id) || neu.has(o.player.id) ? 0 : basis.vergleichEinsaetze - basis.einsaetze - fehlte;
       const faktor = basis.gehalt > 0 ? basis.vergleichGehalt / basis.gehalt : 1;
       const geld = faktor >= BESCHWERDE.gehaltFaktor && basis.vergleichGehalt - basis.gehalt >= BESCHWERDE.gehaltBetrag;
+      if (geld) gehaltsVergleiche.push({ vergleichId: basis.vergleichId, vergleichRang: basis.vergleichRang, vergleichEinsaetze: basis.vergleichEinsaetze, vergleichGehalt: basis.vergleichGehalt });
       // Spielzeit geht vor Geld.
       const fund =
         mehr >= BESCHWERDE.einsaetze
@@ -122,6 +128,7 @@ export function beschwerdenIm(gameState: GameState, teamId: string, gewertet: nu
       if (fund && (!beste || fund.gewicht > beste.gewicht)) beste = { ...basis, ...fund, stufe: "gespraech" };
     }
     if (!beste) return;
+    if (beste.grund === "gehalt") beste.gehaltsVergleiche = gehaltsVergleiche.sort((a, b) => b.vergleichGehalt - a.vergleichGehalt || a.vergleichId.localeCompare(b.vergleichId));
     // Sperre, Verletzung oder eigene Schwaeche: kein Grund zur Beschwerde (Regeln aus Schritt 2).
     if (istVerletzt(gameState, id, teamId) || (matchdayId && sperreFuer(gameState, id, matchdayId))) return;
     if ((zusage && istAbgefallen(gameState, teamId, ich.player, zusage)) || leistungsStufeFuer(gameState, id) === "schwach") return;

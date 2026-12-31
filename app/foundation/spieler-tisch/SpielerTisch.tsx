@@ -50,6 +50,9 @@ const FEHLER: Record<string, string> = {
   geduld_verbraucht: "Er will erst im Sommer wieder reden.",
   stand_veraltet: "Am Tisch hat sich etwas geändert. Schau dir den neuen Stand an und biete noch einmal.",
   nicht_moeglich: "So geht es gerade nicht.",
+  gespraech_vorbei: "Das Gespräch ist schon beantwortet.",
+  gehalt_geaendert: "Sein Gehalt hat sich inzwischen geändert.",
+  kein_geld: "Dafür gibt es gerade kein Geld frei.",
 };
 const fehlerText = (code: string | undefined) => (code ? (FEHLER[code] ?? formatNegotiationSignalLabel(code)) : "Das hat gerade nicht geklappt.");
 
@@ -70,6 +73,8 @@ export type SpielerTischProps = {
   roomContext: FoundationRoomContext | null | undefined;
   onSchliessen: () => void;
   onAbgeschlossen: (vertrag: { laufzeit: number | null; gehalt: number | null }) => Promise<void> | void;
+  /** Nur das Gehalt aus dem Gespraech (S91): die Kennung des Briefs. Laufzeit und Klauseln bleiben, wie sie sind. */
+  gespraech?: string;
   /** „Gehen lassen“ (nur am Vertragsende): derselbe Weg wie im bisherigen Fenster. */
   onGehenLassen: () => Promise<boolean>;
   /** LIGA-KLAUSEL: der eine Satz mit beiden Gehaeltern zum gerade gebotenen Gehalt. */
@@ -84,22 +89,26 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const [vertrag, setVertrag] = useState<Vertrag | null>(null);
   /** Die Zahl, auf die man sich geeinigt hat: letzter Punkt im Verlauf. */
   const [einigBei, setEinigBei] = useState<number | null>(null);
+  /** Seine erste Forderung in diesem Fenster, solange noch nichts geboten wurde (linkes Ende der Skala bleibt „heute“). */
+  const [erstWunsch, setErstWunsch] = useState<number | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [gehenFrage, setGehenFrage] = useState(false);
   const sperre = useRef(false);
   const lesenNr = useRef(0);
 
-  const { saveId, teamId, playerId, controlMode, roomContext } = props;
+  const { saveId, teamId, playerId, controlMode, roomContext, gespraech } = props;
+  const nurGehalt = Boolean(gespraech);
   const sende = useCallback(
     (body: Record<string, unknown>) =>
-      postJson<Antwort>("/api/contracts/spieler-tisch", schreibKontext({ saveId, teamId, playerId, ...body }, { teamId, controlMode, roomContext })),
-    [saveId, teamId, playerId, controlMode, roomContext],
+      postJson<Antwort>("/api/contracts/spieler-tisch", schreibKontext({ saveId, teamId, playerId, gespraech, ...body }, { teamId, controlMode, roomContext })),
+    [saveId, teamId, playerId, controlMode, roomContext, gespraech],
   );
 
   const uebernimm = useCallback((a: TischAnsichtDaten) => {
     setAnsicht(a);
     setPaket(a.paket);
+    if (!a.verlauf.length) setErstWunsch(a.verlangt);
     setGehalt((alt) => alt ?? a.verlangt ?? a.heute);
   }, []);
 
@@ -180,7 +189,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
   const hoechstes = ansicht?.hoechstesGebot ?? null;
   const gebot = gehalt ?? verlangt ?? 0;
   const faktor = ansicht?.gehaltFaktor ?? 1;
-  const max = runde2(Math.max((verlangt ?? 0) * 1.5, (ansicht?.heute ?? 0) * 1.5, (hoechstes ?? 0) * 1.1, 2));
+  const max = nurGehalt ? runde2(Math.max(verlangt ?? 0, gehalt ?? 0, 0.2)) : runde2(Math.max((verlangt ?? 0) * 1.5, (ansicht?.heute ?? 0) * 1.5, (hoechstes ?? 0) * 1.1, 2));
   const setzeGehalt = (x: number) => setGehalt(runde2(Math.min(max, Math.max(0.1, x))));
   const gesenkt = hoechstes != null && gebot < hoechstes - 0.005;
   const weitDrunter = verlangt != null && gebot < verlangt - 0.005;
@@ -298,9 +307,11 @@ export default function SpielerTisch(props: SpielerTischProps) {
     }
   };
 
-  const punkte = ansicht ? ansicht.verlauf.map((r, i) => ({ name: `Runde ${i + 1}`, verlangt: r.verlangt, gebot: r.gehalt })).slice(-4) : [];
-  if (ansicht && offen && verlangt != null) punkte.push({ name: "Jetzt", verlangt, gebot: runde2(gebot) });
-  if (vertrag && einigBei != null) punkte.push({ name: "Einig", verlangt: einigBei, gebot: einigBei });
+  // Die Skala „Wo ihr steht“: letztes gelegtes Gebot, seine Forderung jetzt und was frueher auf dem Tisch lag (jede Zahl nur einmal).
+  const du = vertrag ? null : (ansicht?.verlauf.at(-1)?.gehalt ?? null);
+  const sie = vertrag ? null : verlangt;
+  const erster = ansicht?.ersterWunsch ?? erstWunsch ?? (ansicht?.verlauf.length ? Math.max(...ansicht.verlauf.map((r) => r.verlangt)) : verlangt);
+  const frueher = ansicht ? [...ansicht.verlauf.map((r) => ({ wer: "du" as const, wert: r.gehalt })), ...ansicht.verlauf.map((r) => ({ wer: "er" as const, wert: r.verlangt }))] : [];
 
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -308,7 +319,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
       <header className="stt-kopf">
         {props.logoUrl ? <OptimizedMediaImage src={props.logoUrl} alt="" className="stt-logo" loading="eager" fallback={<></>} /> : null}
         <div>
-          <small>{ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
+          <small>{nurGehalt ? "Gehaltsgespräch" : ansicht && ansicht.restSaisons > 1 ? "Vorzeitig verlängern" : "Verlängerung, letztes Vertragsjahr"}</small>
           <h2>{props.name}</h2>
         </div>
         <div className="stt-zurueck">
@@ -361,14 +372,14 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : null}
       </section>
 
-      <section className="stt-angebot">
+      <section className={nurGehalt ? "stt-angebot nur-gehalt" : "stt-angebot"}>
         {!ansicht || !paket ? (
           <p className="stt-leer">{fehler ?? `${props.name} setzt sich gerade an den Tisch …`}</p>
         ) : vertrag ? (
           <div className="stt-fertig" data-testid="spieler-tisch-einig">
-            <h3>Unterschrieben</h3>
+            <h3>{nurGehalt ? "Einig" : "Unterschrieben"}</h3>
             <p>
-              <b>{tischGeld(vertrag.gehalt)}</b> je Saison, {saisons(vertrag.laufzeit)}
+              <b>{tischGeld(vertrag.gehalt)}</b> je Saison, {nurGehalt ? "Vertrag läuft weiter" : saisons(vertrag.laufzeit)}
             </p>
             {vertrag.jahresplan.length > 1 ? (
               <ul>
@@ -388,7 +399,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : !ansicht.offen ? (
           <div className="stt-fertig" data-testid="spieler-tisch-absage">
             <h3>{ansicht.grundZu === "schon_einig" ? "Ihr seid euch einig" : t("Er ist aufgestanden")}</h3>
-            <p>{t(fehlerText(ansicht.grundZu ?? undefined))}</p>
+            <p>{t(nurGehalt && ansicht.grundZu === "gespraech_beendet" ? "Ihr seid euch nicht einig geworden." : fehlerText(ansicht.grundZu ?? undefined))}</p>
             {ansicht.gehenLassen ? <small>{t("Der Vertrag läuft aus. Du kannst ihn zum Verkaufswert ziehen lassen.")}</small> : null}
             <div className="stt-reihe">
               {ansicht.gehenLassen ? (
@@ -429,7 +440,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 <output>{tischGeld(gebot)}</output>
               </div>
             </div>
-            {knopfReihe(
+            {nurGehalt ? null : knopfReihe(
               "Laufzeit",
               zeile?.nurZumVollenPreis ? "so lange nur zum vollen Preis" : null,
               ansicht.laufzeiten.map((l) =>
@@ -446,7 +457,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             {rolle && !gewuenscht("rolle") ? knopfReihe("Rolle", rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null, rollenWahl()) : null}
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
             {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
-            {knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
+            {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
                   "Werbung",
@@ -511,7 +522,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
               <div>
                 <small>Dein Angebot</small>
                 <b>
-                  {tischGeld(gebot)} je Saison, {saisons(paket.laufzeit)}
+                  {tischGeld(gebot)} je Saison{nurGehalt ? "" : `, ${saisons(paket.laufzeit)}`}
                   {rolleName ? `, ${rolleName}` : ""}
                 </b>
                 {faktor !== 1 ? <small>Mit der Werbung stehen {tischGeld(runde2(gebot * faktor))} im Vertrag.</small> : null}
@@ -537,7 +548,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
               <button type="button" className={genau ? "stt-haupt" : "stt-einschlagen"} disabled={laeuft || verlangt == null || gesperrt.length > 0} onClick={() => void biete(null)} data-testid="spieler-tisch-einschlagen">
                 Einschlagen
                 <small>
-                  {verlangt != null ? tischGeld(verlangt) : ""}, {saisons(paket.laufzeit)}
+                  {verlangt != null ? tischGeld(verlangt) : ""}{nurGehalt ? "" : `, ${saisons(paket.laufzeit)}`}
                 </small>
               </button>
               {genau ? null : (
@@ -577,8 +588,10 @@ export default function SpielerTisch(props: SpielerTischProps) {
       </section>
 
       <aside className="stt-neben">
-        <h3>So lief das Gespräch</h3>
-        {punkte.length ? <Verlauf punkte={punkte} heute={ansicht?.heute ?? 0} erVerlangt={t("Er verlangt")} /> : <p className="stt-leer">Noch kein Angebot auf dem Tisch.</p>}
+        <h3>Wo ihr steht</h3>
+        {ansicht && erster != null ? (
+          <Skala heute={ansicht.heute} erster={erster} du={du} sie={sie} einig={vertrag ? (einigBei ?? vertrag.gehalt) : null} frueher={frueher} offen={offen} erVerlangt={t("Er verlangt")} />
+        ) : null}
         <h3>{t("Was für ihn zählt")}</h3>
         {ansicht?.gruende.length ? (
           <ul className="stt-gruende" data-testid="spieler-tisch-gruende">
@@ -612,7 +625,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 </>
               ) : null}
               <dt>Vertrag noch</dt>
-              <dd>{vertrag ? saisons(vertrag.laufzeit) : ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
+              <dd>{vertrag && !nurGehalt ? saisons(vertrag.laufzeit) : ansicht.restSaisons <= 1 ? "diese Saison" : saisons(ansicht.restSaisons)}</dd>
               <dt>Gespräch</dt>
               <dd>{ansicht.fenster}</dd>
             </>
@@ -624,46 +637,76 @@ export default function SpielerTisch(props: SpielerTischProps) {
   );
 }
 
-/** Zwei Linien: was er verlangte und was geboten wurde. Nur Zahlen, die auf dem Tisch lagen. */
-function Verlauf({ punkte, heute, erVerlangt }: { punkte: Array<{ name: string; verlangt: number; gebot: number }>; heute: number; erVerlangt: string }) {
-  const werte = punkte.flatMap((p) => [p.verlangt, p.gebot]).concat(heute);
-  const oben = Math.max(...werte);
+type SkalaProps = {
+  heute: number;
+  erster: number;
+  du: number | null;
+  sie: number | null;
+  einig: number | null;
+  frueher: Array<{ wer: "du" | "er"; wert: number }>;
+  offen: boolean;
+  erVerlangt: string;
+};
+
+/** EINE GEHALTSSKALA: von links kommen deine Angebote, von rechts seine Forderungen, dazwischen die Luecke. */
+function Skala({ heute, erster, du, sie, einig, frueher, offen, erVerlangt }: SkalaProps) {
+  const werte = [heute, erster, du, sie, einig, ...frueher.map((f) => f.wert)].filter((w): w is number => w != null);
   const unten = Math.min(...werte);
-  const x = (i: number) => (punkte.length === 1 ? 150 : 34 + (i * 232) / (punkte.length - 1));
-  const y = (v: number) => (oben === unten ? 80 : 30 + ((oben - v) / (oben - unten)) * 95);
-  const linie = (feld: "verlangt" | "gebot") => punkte.map((p, i) => `${x(i)},${y(p[feld])}`).join(" ");
+  const spanne = Math.max(...werte) - unten;
+  const bei = (w: number) => (spanne > 0.005 ? ((w - unten) / spanne) * 100 : 50);
+  // Die Beschriftung rutscht mit ihrer Stelle mit und bleibt so immer im Kasten.
+  const stelle = (w: number) => ({ left: `${bei(w)}%`, transform: `translateX(-${bei(w)}%)` });
+  const luecke = du != null && sie != null && sie - du > 0.005 ? runde2(sie - du) : null;
+  const gezeigt = [du, sie, einig].filter((w): w is number => w != null);
+  const punkte = frueher.filter((f) => !gezeigt.some((w) => Math.abs(w - f.wert) < 0.005));
   return (
-    <div className="stt-verlauf">
-      <p>
-        <span className="er">{erVerlangt}</span>
-        <span className="du">Du bietest</span>
-      </p>
-      <svg viewBox="0 0 300 165" role="img" aria-label={punkte.map((p) => `${p.name}: verlangt ${tischGeld(p.verlangt)}, geboten ${tischGeld(p.gebot)}`).join("; ")}>
-        <line x1="10" x2="290" y1={y(heute)} y2={y(heute)} className="heute" />
-        <polyline points={linie("verlangt")} className="er" />
-        <polyline points={linie("gebot")} className="du" />
-        {punkte.map((p, i) => {
-          const gleich = Math.abs(p.verlangt - p.gebot) < 0.005;
-          return (
-            <g key={i}>
-              <circle cx={x(i)} cy={y(p.verlangt)} r="3.5" className="er" />
-              <circle cx={x(i)} cy={y(p.gebot)} r="3.5" className="du" />
-              <text x={x(i)} y={y(p.verlangt) + (p.verlangt >= p.gebot || gleich ? -9 : 17)} className="er">
-                {tischGeld(p.verlangt)}
-              </text>
-              {gleich ? null : (
-                <text x={x(i)} y={y(p.gebot) + (p.gebot > p.verlangt ? -9 : 17)} className="du">
-                  {tischGeld(p.gebot)}
-                </text>
-              )}
-              <text x={x(i)} y="160" className="achse">
-                {p.name}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-      <small>gestrichelt: Gehalt heute {tischGeld(heute)}</small>
+    <div className="stt-skala" data-testid="spieler-tisch-skala">
+      <div className="zeile">
+        {einig != null ? (
+          <span className="du" style={stelle(einig)}>
+            Einig bei <b>{tischGeld(einig)}</b>
+          </span>
+        ) : du != null ? (
+          <span className="du" style={stelle(du)}>
+            Du bietest <b>{tischGeld(du)}</b>
+          </span>
+        ) : null}
+      </div>
+      <div className="leiste" aria-hidden="true">
+        {du != null || einig != null ? <i className="weg" style={{ left: `${bei(heute)}%`, width: `${Math.max(0, bei(einig ?? du ?? heute) - bei(heute))}%` }} /> : null}
+        {luecke != null ? <i className="luecke" style={{ left: `${bei(du ?? 0)}%`, width: `${bei(sie ?? 0) - bei(du ?? 0)}%` }} /> : null}
+        {punkte.map((f, i) => (
+          <i key={i} className={`frueher ${f.wer}`} style={{ left: `${bei(f.wert)}%` }} title={`Früher: ${tischGeld(f.wert)}`} />
+        ))}
+        <i className="heute" style={{ left: `${bei(heute)}%` }} />
+        {sie != null ? <i className="marke er" style={{ left: `${bei(sie)}%` }} /> : null}
+        {du != null || einig != null ? <i className="marke du" style={{ left: `${bei(einig ?? du ?? 0)}%` }} /> : null}
+      </div>
+      <div className="zeile">
+        {sie != null ? (
+          <span className="er" style={stelle(sie)}>
+            {erVerlangt} <b>{tischGeld(sie)}</b>
+          </span>
+        ) : null}
+      </div>
+      {luecke != null ? (
+        <p className="abstand">
+          {offen ? "Noch " : ""}
+          <b>{tischGeld(luecke)}</b> auseinander
+        </p>
+      ) : null}
+      {/* Liegen beide weit auseinander, stehen sie in einer Zeile, sonst untereinander. */}
+      {(Math.abs(bei(erster) - bei(heute)) >= 55 && (sie == null || Math.abs(sie - erster) > 0.005) ? [[heute, erster]] : [[heute], sie == null || Math.abs(sie - erster) > 0.005 ? [erster] : []]).map((reihe, i) =>
+        reihe.length ? (
+          <div key={i} className="zeile fest">
+            {reihe.map((w) => (
+              <span key={w} style={stelle(w)}>
+                {w === heute ? "heute" : "erster Wunsch"} {tischGeld(w)}
+              </span>
+            ))}
+          </div>
+        ) : null,
+      )}
     </div>
   );
 }
