@@ -11,6 +11,9 @@ const pk = (n: number) => (n === 1 ? "ein Punkt" : `${zahlwort(n)} Punkte`);
 const Pk = (n: number) => (n === 1 ? "Ein Punkt" : `${Zahlwort(n)} Punkte`);
 const mit = (n: number) => (n === 1 ? "einem Punkt" : `${zahlwort(n)} Punkten`);
 const ist = (n: number) => (n === 1 ? "ist" : "sind");
+const war = (n: number) => (n === 1 ? "war" : "waren");
+/** Wen oder was: "liegt einen Punkt vor". */
+const Akk = (n: number) => (n === 1 ? "einen Punkt" : pk(n));
 
 /* ---------- Z01 Tabelle ---------- */
 
@@ -111,22 +114,22 @@ export function spitzenTexte(art: SpitzenLage, { A, B, d, davor, punkte, alle }:
     case "geloest":
       return [
         satz`Vor einem Spieltag stand es oben noch unentschieden, jetzt ${ist(d)} es ${pk(d)} Vorsprung auf ${B.akk}.`,
-        satz`Der Gleichstand ist Geschichte: ${A.nom} ${A.v("liegt", "liegen")} ${pk(d)} vor ${B.dat}.`,
+        satz`Der Gleichstand ist Geschichte: ${A.nom} ${A.v("liegt", "liegen")} ${Akk(d)} vor ${B.dat}.`,
         satz`${A.Nom} ${A.v("hat", "haben")} sich aus dem Gleichstand gelöst, Abstand ${pk(d)}.`,
       ];
     case "waechst":
       return [
-        satz`Vor einem Spieltag waren es ${pk(davor)} Vorsprung, jetzt ${ist(d)} es ${pk(d)}. ${B.Nom} ${B.v("verliert", "verlieren")} weiter an Boden.`,
-        satz`Aus ${pk(davor)} Vorsprung ${d === 1 ? "ist" : "sind"} ${pk(d)} geworden, und ${B.nom} ${B.v("schaut", "schauen")} von unten zu.`,
+        satz`Vor einem Spieltag ${war(davor)} es ${pk(davor)} Vorsprung, jetzt ${ist(d)} es ${pk(d)}. ${B.Nom} ${B.v("verliert", "verlieren")} weiter an Boden.`,
+        satz`Aus ${mit(davor)} Vorsprung ${ist(d)} ${pk(d)} geworden, und ${B.nom} ${B.v("schaut", "schauen")} von unten zu.`,
         satz`${Pk(d)} ${ist(d)} es inzwischen vor ${B.dat}, zuletzt ${davor === 1 ? "war es einer" : `waren es ${zahlwort(davor)}`}.`,
         satz`${A.Nom} ${A.v("legt", "legen")} nach: ${pk(d)} Luft auf ${B.akk}, Tendenz steigend.`,
         satz`${B.Nom} ${B.v("müsste", "müssten")} jetzt ${d === 1 ? "einen Punkt" : pk(d)} aufholen, vor einem Spieltag ${davor === 1 ? "war es einer" : `waren es ${zahlwort(davor)}`}.`,
       ];
     case "schrumpft":
       return [
-        satz`Vor einem Spieltag lagen ${pk(davor)} dazwischen, jetzt nur noch ${pk(d)}.`,
+        satz`Vor einem Spieltag ${davor === 1 ? "lag" : "lagen"} ${pk(davor)} dazwischen, jetzt nur noch ${pk(d)}.`,
         satz`${B.Nom} ${B.v("hat", "haben")} den Rückstand von ${mit(davor)} auf ${mit(d)} gedrückt.`,
-        satz`Aus ${pk(davor)} Vorsprung ${ist(d)} ${pk(d)} geworden. ${A.Nom} ${A.v("darf", "dürfen")} sich nicht mehr viel erlauben.`,
+        satz`Aus ${mit(davor)} Vorsprung ${ist(d)} ${pk(d)} geworden. ${A.Nom} ${A.v("darf", "dürfen")} sich nicht mehr viel erlauben.`,
         satz`Nur noch ${pk(d)}: So nah ${B.v("war", "waren")} ${B.nom} zuletzt nicht.`,
         satz`${A.Nom} ${A.v("führt", "führen")} noch, aber nur mit ${mit(d)} statt ${mit(davor)}.`,
       ];
@@ -134,9 +137,9 @@ export function spitzenTexte(art: SpitzenLage, { A, B, d, davor, punkte, alle }:
       return [
         satz`${Pk(d)} Abstand auf ${B.akk}, genau wie vor einem Spieltag.`,
         satz`Der Vorsprung bleibt bei ${mit(d)}. Für ${B.akk} ist ein weiterer Spieltag vergangen, ohne näher zu kommen.`,
-        satz`${A.Nom} und ${B.nom} punkten im Gleichschritt, es bleiben ${pk(d)}.`,
+        satz`${A.Nom} und ${B.nom} punkten im Gleichschritt, es ${d === 1 ? "bleibt" : "bleiben"} ${pk(d)}.`,
         satz`Wieder ${pk(d)} zwischen Platz eins und zwei.`,
-        satz`${B.Nom} ${B.v("hält", "halten")} Schritt, mehr aber nicht: ${pk(d)} fehlen weiterhin.`,
+        satz`${B.Nom} ${B.v("hält", "halten")} Schritt, mehr aber nicht: ${pk(d)} ${d === 1 ? "fehlt" : "fehlen"} weiterhin.`,
       ];
   }
 }
@@ -175,7 +178,7 @@ export function schlussSaetze(K: KlubSatz): Text[] {
 export function andereSaetze(A: KlubSatz, B: KlubSatz, a: number, b: number): Text[] {
   return [
     satz`${A.Nom} ${A.v("führt", "führen")} mit ${mit(a)} vor ${B.dat} mit ${mit(b)}.`,
-    satz`Dort ${A.v("liegt", "liegen")} ${A.nom} vorn, ${pk(a - b)} vor ${B.dat}.`,
+    satz`Dort ${A.v("liegt", "liegen")} ${A.nom} vorn, ${Akk(a - b)} vor ${B.dat}.`,
     satz`${A.Nom} ${A.v("steht", "stehen")} oben, ${B.nom} ${B.v("folgt", "folgen")} mit ${mit(b)}.`,
     satz`An der Spitze dort: ${A.n} (${zahl(a)}) vor ${B.n} (${zahl(b)}).`,
     satz`${B.Nom} ${B.v("jagt", "jagen")} ${A.akk}, Rückstand ${pk(a - b)}.`,

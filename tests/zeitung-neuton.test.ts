@@ -13,7 +13,7 @@ describe("Arenabote, neuer Ton", () => {
     for (const art of LAGEN)
       for (const d of [1, 3]) {
         const s = { A, B, d, davor: d + 1, punkte: 12, alle: [A, B, A] };
-        for (const t of [...spitzenTitel(art, s), ...spitzenTexte(art, s)]) expect(klartext(t)).not.toMatch(/[—–]|undefined|object Object|ein Punkt aufholen|sind \w+ Punkten/);
+        for (const t of [...spitzenTitel(art, s), ...spitzenTexte(art, s)]) expect(klartext(t)).not.toMatch(/[—–]|undefined|object Object|ein Punkt aufholen|sind \w+ Punkten|(liegt|liegen) ein Punkt|(waren|lagen|bleiben) (es )?ein Punkt|[Aa]us ein Punkt|ein Punkt fehlen/);
       }
   });
 
