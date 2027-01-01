@@ -231,6 +231,11 @@ export const AUSLAND_MUT = {
 
 /** Ein einzelner Kauf darf hoechstens diesen Anteil der freien Kasse (nach Ruecklage) des Klubs kosten. */
 export const AUSLAND_KASSE_ANTEIL_MAX = 0.5;
+/**
+ * AUSLAND-SCHUTZ (Stempel `auslandSchutz`, Chris 01.01.): Anteil der Abloese, den ein Klub aus Brumeval/Vesperia einem Klub aus Aurelien/Solmara
+ * fuer dessen Aussortierten zahlt. 0 = der Spieler wechselt ohne Abloese (der reiche Klub spart Gehalt und Abfindung, das Geld bleibt im schwachen Land).
+ */
+export const AUSLAND_SCHUTZ_ABLOESE_ANTEIL = 0; // @stellschraube welt.auslandSchutzAbloese
 /** Passung: starke Kontinente nehmen Spieler ab diesem Vielfachen des Klub-Durchschnitts je Top-6-Platz, schwache nur bis zu diesem Vielfachen. */
 export const PASSUNG_STARK_MIN = 0.9;
 export const PASSUNG_SCHWACH_MAX = 1.25;
