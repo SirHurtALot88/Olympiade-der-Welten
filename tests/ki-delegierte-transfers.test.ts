@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ermittleDelegierteTransferTeamIds, getTransferControlSettings, istTransferAnKiDelegiert } from "@/lib/ai/ki-delegierte-transfers";
+import { ermittleDelegierteTransferTeamIds, fuehrtKiTransfers, getTransferControlSettings, istReinerKiKlub, istTransferAnKiDelegiert } from "@/lib/ai/ki-delegierte-transfers";
+import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { steuertKiTeam } from "@/lib/market/transferliste";
 import type { GameState } from "@/lib/data/olyDataTypes";
 
 function stand(seasonId = "season-2"): GameState {
@@ -57,5 +59,30 @@ describe("Review 22.11. Befund 10 / Runde 2: Voll-KI-Menschenteams im Kauffenste
     expect(getTransferControlSettings(gs, "B")?.controlMode).toBe("manual");
     (e as unknown as { delegation: unknown }).delegation = { stufe: "individuell", bereiche: { transfers: "ki", draft: "ki" } };
     expect(istTransferAnKiDelegiert(gs, "B")).toBe(true);
+  });
+});
+
+describe("Chris 01.01.: abgegebene Teams handeln auf dem ganzen Markt selbst", () => {
+  it("Kaufgebote, Vormerken, Transferliste: abgegebene Transfers zaehlen wie KI-Klubs, Selbstspieler nicht", () => {
+    const gs = stand();
+    for (const pruefe of [fuehrtKiTransfers, istKiTeam, steuertKiTeam]) {
+      expect(["A", "B", "C", "D"].filter((id) => pruefe(gs, id))).toEqual(["B", "D"]);
+    }
+  });
+
+  it("Saison 1 nach dem ersten Spieltag: Transfers abgegeben genuegt, auch wenn selbst gedraftet wurde", () => {
+    const gs = stand("season-1");
+    (gs.seasonState.teamControlSettings!.B as unknown as { delegation: unknown }).delegation = { stufe: "halbautomatik", bereiche: { transfers: "ki" } };
+    expect(istKiTeam(gs, "B")).toBe(false);
+    (gs.seasonState as unknown as { matchdayResults: unknown[] }).matchdayResults = [{ seasonId: "season-1", matchdayId: "md-1" }];
+    expect(istKiTeam(gs, "B")).toBe(true);
+  });
+
+  it("nur der Bereich Transfers abgegeben genuegt; was einen Menschen meint, bleibt beim Menschen", () => {
+    const gs = stand();
+    (gs.seasonState.teamControlSettings!.C as unknown as { delegation: unknown }).delegation = { stufe: "halbautomatik", bereiche: { transfers: "ki" } };
+    expect(istKiTeam(gs, "C")).toBe(true);
+    expect(istReinerKiKlub(gs, "C")).toBe(false);
+    expect(istReinerKiKlub(gs, "B")).toBe(false);
   });
 });

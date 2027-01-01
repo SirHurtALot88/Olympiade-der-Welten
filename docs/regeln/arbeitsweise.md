@@ -75,6 +75,11 @@ Login, Besitzer `ramona_local`). **Jede neue Seite und jede neue Mechanik** muss
   getan hat, steht als Information im Postfach (`lib/foundation/gm-bericht.ts`). Stand 31.12.: Ansage hängt an „Kabine,
   Presse und Briefe“, Reparaturen an Gebäude (nur im Verwaltungsfenster), Auflösungs-Wünsche und Saison-Kredit an
   Käufe/Verkäufe/Verträge. Offen: Leih-Kaufoption (KI-Klubs ziehen sie auch nicht).
+- **Abgegebene Transfers heißen voller Markt (Chris, 01.01.):** „wenn es mein team ist was ich abgebe sollen sie das ja trotzdem
+  machen sie sind ja dann verantwortlich für transfers usw“. Wer den Bereich `transfers` abgibt, bietet, listet, merkt vor und hat
+  dieselben Geldbremsen wie ein KI-Klub. Neue Marktfunktionen fragen `fuehrtKiTransfers` (`lib/ai/ki-delegierte-transfers.ts`);
+  `istReinerKiKlub` nur, wo wirklich „kein Mensch“ gemeint ist (Meldungen, Bremsen gegen Ausnutzen, andere Bereiche). Ausgenommen
+  bleiben Leihen und Klub-Gespräche.
 
 Konzept, Lückenliste und offene Fragen: `docs/design/mehrspieler-delegation-18-11.md`. Ramonas Passwort steht nur auf
 dem Server (`OLY_USER_RAMONA_PASSWORD` in `deploy/hetzner/.env`), nie im Repo.

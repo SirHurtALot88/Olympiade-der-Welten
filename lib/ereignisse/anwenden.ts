@@ -4,6 +4,7 @@
  * Jeder Geldbetrag wird genau einmal gebucht: ein beantworteter Eintrag nimmt keine zweite Antwort an.
  * Wertung und Spielerwerte bleiben unberuehrt (nur Kasse, Moral, Vertrauen, Fans, Transferliste, Zusage, Beziehung, Kapitaen).
  */
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import { gedaechtnisVon, mitGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 import { BRUCH_FAKTOR, kiHaeltWort, versprechenAktiv } from "@/lib/morale/versprechen-kern";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -20,7 +21,7 @@ import { gehaltsAngebot } from "@/lib/ereignisse/katalog-beschwerde";
 import { setzeRolle } from "@/lib/ereignisse/katalog-wort";
 import { entscheideKartenStrafe, ungleichesMass } from "@/lib/resolve/karten-strafe-buchung";
 import { bucheVersprechen, pruefeZusageAngebot } from "@/lib/morale/versprechen";
-import { nimmVonTransferliste, setzeAufTransferliste, steuertKiTeam } from "@/lib/market/transferliste";
+import { nimmVonTransferliste, setzeAufTransferliste } from "@/lib/market/transferliste";
 import { beendeListenStimmung } from "@/lib/morale/listen-stimmung";
 import { listenStimmungAktiv } from "@/lib/morale/listen-stimmung";
 import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
@@ -250,7 +251,7 @@ export function bucheMoral(gameState: GameState, spielerIds: string[], punkte: n
 function setzeAufListe(gameState: GameState, eintrag: EreignisEintrag, playerId: string): GameState {
   const vertrag = gameState.rosters.find((r) => r.teamId === eintrag.teamId && r.playerId === playerId);
   if (!vertrag) return gameState;
-  const ergebnis = setzeAufTransferliste(gameState, { teamId: eintrag.teamId, activePlayerId: vertrag.id, quelle: steuertKiTeam(gameState, eintrag.teamId) ? "ki" : "mensch" });
+  const ergebnis = setzeAufTransferliste(gameState, { teamId: eintrag.teamId, activePlayerId: vertrag.id, quelle: istReinerKiKlub(gameState, eintrag.teamId) ? "ki" : "mensch" });
   if (!ergebnis.ok) return gameState;
   const stand = ergebnis.gameState;
   if (!listenStimmungAktiv(stand)) return stand;

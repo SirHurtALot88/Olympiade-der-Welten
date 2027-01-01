@@ -89,7 +89,6 @@ export function ermittleKiFruehKandidaten(save: PersistedSaveGame): KiFruehKandi
       const wertvoll = faellig(entry.contractLength) && istHaltenswert(gameState, teamId, entry.playerId);
       if (!istFruehFall(entry) || entry.contractLength > KI_FRUEH.TALENT_REST_BIS || (rang > (ersatzRegel ? KADER_ERSATZ_ZAHLEN.absichernBisRang : KI_FRUEH.TALENT_RANG) && !wertvoll)) return;
       // STARS_HALTEN: die sechs Wertvollsten werden frueh in der Saison gefragt (vor der Mitte), damit ein Nein noch zum vollen Preis verkauft.
-      // Nur KI-Klubs: wer als Mensch die Vertraege delegiert, bekommt die alte Fruehverlaengerung.
       const haeltStars = starsHaltenAktivFuer(gameState) && steuertKiTeam(gameState, teamId);
       const starRang = haeltStars ? STARS_HALTEN_WERTE.kern : KI_FRUEH.STAR_RANG;
       const starTag = haeltStars && rang <= starRang && faellig(entry.contractLength);

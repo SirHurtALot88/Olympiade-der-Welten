@@ -10,6 +10,7 @@
  *  - Apron (Draft, Tarife): `estimateApronLevyAtSalary`.
  *  - Wertverlust und Verjüngen (Potenzial, Alter): Topf `verjuengen`, `kaderAusblick` (Regel `kaderErsatz`).
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import { kaderAusblick } from "@/lib/contracts/kader-ausblick";
 import { kaderErsatzAktivFuer } from "@/lib/resolve/kader-ersatz";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -25,7 +26,6 @@ import { istJeSpieltagSaison, ungebuchterAnteil, ungebuchtesGehalt } from "@/lib
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
 import { pflichtKaderFuer, platzPreisAusMarkt } from "@/lib/finance/vorstand-budgetfreigabe";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { aufAbErgebnis, playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
@@ -86,7 +86,7 @@ export function geldplanSperrtKauf(
   if (!geldplanGilt(gameState) || input.kaderVorher < pflichtKaderFuer(gameState)) return false;
   // Im Startdraft (Saison 1) gilt der Draft-Plan.
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return false;
-  if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return false;
+  if (!fuehrtKiTransfers(gameState, teamId)) return false;
   const kaderMinimum = gameState.teams.find((t) => t.teamId === teamId)?.rosterMinTarget ?? 0;
   const plan = klubGeldplan(gameState, teamId);
   const billig = input.kaderVorher < kaderMinimum && input.gehalt <= platzPreisAusMarkt(gameState).billigSalary + 0.005;
