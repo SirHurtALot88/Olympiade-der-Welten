@@ -20,7 +20,7 @@ describe("Arenabote, neuer Ton", () => {
   it("nennt in der Vorschau Klubnamen statt [object Object]", () => {
     const d = { H: A, G: B, O: A, U: B, rh: 2, rg: 11, ro: 2, ru: 11, ph: 20, pg: 9, po: 20, pu: 9, dz: "Fechten und Hockey" };
     for (const fassungen of Object.values(VORSCHAU_TEXT))
-      for (const f of fassungen) expect(klartext(f(d))).not.toContain("object Object");
+      for (const f of fassungen) expect(klartext(f(d as unknown as Parameters<typeof f>[0]))).not.toContain("object Object");
     expect(klartext(satz`${A.Nom}`)).toBe("Die Hell Raisers");
   });
 });
