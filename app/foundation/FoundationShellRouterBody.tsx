@@ -43,6 +43,7 @@ import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
+import TrainingSaisonstartLeiste from "@/app/foundation/saisonstart/TrainingSaisonstartLeiste";
 import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
 import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
 import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -2710,6 +2711,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
                 if (isSeasonEndPhase(gameState.gamePhase)) void runPreSeasonWorkflowPreview();
               }}
+            />
+          ) : null}
+
+          {activeView === "trainingCompact" && activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly && selectedTeam?.teamId === activeManagerTeamId ? (
+            <TrainingSaisonstartLeiste
+              gameState={gameState}
+              teamId={activeManagerTeamId}
+              kaderSteht={wochenSeite?.halt.woche.art === "preseason" && wochenSeite.halt.woche.imBlock === 3}
+              onUebernehmen={saisonstartUebernehmen}
+              onWeiter={() => setFoundationView("homeV2", setActiveView, { push: true })}
             />
           ) : null}
 
