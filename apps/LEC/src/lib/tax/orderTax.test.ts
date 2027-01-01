@@ -83,13 +83,22 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
     expect(set.get("201")).toBe(VAT_MODE_REGEL);
   }, DB_TEST_TIMEOUT_MS);
 
-  it("Drittland: zugeteilt, aber LEC schreibt nichts", async () => {
+  it("Drittland mit 19er Ware: zugeteilt, aber LEC schreibt nichts (Chris entscheidet)", async () => {
     await applyStichtag(db.prisma, JAN);
-    await order("C-1", "301", [{ articleId: alt, qty: 1 }], "CH");
+    await order("C-1", "301", [{ articleId: display, qty: 1 }], "CH");
     const { client, set } = fakeBillbee();
     await runOrderTax(db.prisma, client, JAN);
     expect(set.size).toBe(0);
     expect((await loadKontrollliste(db.prisma, JAN))[0].status).toBe("ausland");
+  }, DB_TEST_TIMEOUT_MS);
+
+  it("Drittland mit reiner § 25a-Ware: LEC setzt die Differenzbesteuerung selbst", async () => {
+    await applyStichtag(db.prisma, JAN);
+    await order("C-2", "302", [{ articleId: alt, qty: 1 }], "CH");
+    const { client, set } = fakeBillbee();
+    await runOrderTax(db.prisma, client, JAN);
+    expect(set.get("302")).toBe(VAT_MODE_DIFF);
+    expect((await loadKontrollliste(db.prisma, JAN))[0].status).toBe("gesetzt");
   }, DB_TEST_TIMEOUT_MS);
 
   it("Notschalter aus: zuteilen ja, schreiben nein; Fehler und Abweichung werden gemeldet", async () => {
