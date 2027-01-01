@@ -14,45 +14,50 @@ import {
 } from "@/lib/verletzung/verletzungs-koerperstelle";
 import { punkteZahl, verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 
-/** Punkte je Stelle im Feld 80 × 170; alle drei Umrisse haben dieselben Maße. Ellipse: [x, y, rx, ry]. */
+/** Punkte je Stelle im Feld 80 × 172; alle drei Umrisse haben dieselben Maße, jede Marke liegt innerhalb ihres Glieds. Ellipse: [x, y, rx, ry]. */
 const MARKEN: Record<Exclude<Koerperstelle, "ganz">, ReadonlyArray<readonly [number, number, number, number]>> = {
-  kopf: [[40, 12, 10, 8]], gesicht: [[40, 19, 8, 7]], auge: [[36, 15, 3, 2.5], [44, 15, 3, 2.5]], hals: [[40, 29, 6, 5]],
-  schulter: [[23, 40, 7, 7], [57, 40, 7, 7]], arm: [[17, 56, 5, 11], [63, 56, 5, 11]], hand: [[9, 90, 6, 7], [71, 90, 6, 7]],
-  brust: [[40, 48, 13, 9]], flanke: [[29, 64, 6, 10]], bauch: [[40, 70, 11, 10]], ruecken: [[40, 60, 8, 22]], huefte: [[31, 90, 6, 6], [49, 90, 6, 6]],
-  becken_hinten: [[40, 88, 13, 8]], oberschenkel: [[32, 103, 5, 11], [48, 103, 5, 11]], oberschenkel_hinten: [[32, 105, 5, 11], [48, 105, 5, 11]],
-  knie: [[33, 122, 6, 6], [47, 122, 6, 6]], schienbein: [[33, 140, 4, 11], [47, 140, 4, 11]], wade: [[33, 138, 5, 11], [47, 138, 5, 11]],
-  achilles: [[34, 154, 4, 8], [46, 154, 4, 8]], knoechel: [[34, 158, 5, 5], [46, 158, 5, 5]], fuss: [[33, 164, 7, 4], [47, 164, 7, 4]],
+  kopf: [[40, 11, 8, 6]], gesicht: [[40, 18, 7, 6]], auge: [[36, 14, 2.8, 2.3], [44, 14, 2.8, 2.3]], hals: [[40, 28, 5, 4]],
+  schulter: [[22, 40, 5, 5], [58, 40, 5, 5]], arm: [[17, 54, 4, 9], [63, 54, 4, 9]], hand: [[11, 89, 3.5, 5], [69, 89, 3.5, 5]],
+  brust: [[40, 47, 13, 9]], flanke: [[31, 66, 4, 9]], bauch: [[40, 70, 10, 10]], ruecken: [[40, 60, 7, 22]], huefte: [[32, 88, 5, 5], [48, 88, 5, 5]],
+  becken_hinten: [[40, 85, 12, 6]], oberschenkel: [[32, 104, 5, 11], [48, 104, 5, 11]], oberschenkel_hinten: [[32, 106, 5, 11], [48, 106, 5, 11]],
+  knie: [[32, 122, 5, 6], [48, 122, 5, 6]], schienbein: [[32, 141, 3.5, 11], [48, 141, 3.5, 11]], wade: [[32, 139, 4.5, 11], [48, 139, 4.5, 11]],
+  achilles: [[32, 154, 3, 7], [48, 154, 3, 7]], knoechel: [[32, 159, 4, 4], [48, 159, 4, 4]], fuss: [[32, 165, 5, 3], [48, 165, 5, 3]],
 };
 
-const MENSCH = "M34 28h12l14 7 8 22 4 30 3 8-8 3-3-11-5-30-2 30 5 20-2 14-1 38 3 10h-10l-1-46-3-16-1 0-3 16-1 46h-10l3-10-1-38-2-14 5-20-2-30-5 30-3 11-8-3 3-8 4-30 8-22z";
+/** Mensch und Tier teilen Rumpf, Arme und Beine; nur der Kopf (und beim Tier der Schwanz) unterscheidet sich. */
+const ARME = "M21 34C14 36 12 41 11.5 48L7 85C5 92 7 97 11 97s5-4 5.5-9L21 64l6-14z M59 34c7 2 9 7 9.5 14L73 85c2 7 0 12-4 12s-5-4-5.5-9L59 64l-6-14z";
+const BEINE = "M25 86h15l-.5 36-1 18-1 20 1.5 8H25l1.5-8-1-20-.5-18z M40 86h15v18l-.5 18-1 18-.5 20 2 8H41l1.5-8-1-20-1-18z";
+const RUMPF = "M35 24v6l-14 4c-3 2-3 7 0 12l6 8 2 20-4 17q7 5 15 1q8 4 15-1l-4-17 2-20 6-8c3-5 3-10 0-12l-14-4v-6z";
 
 function Figur({ umriss, hinten, stelle }: { umriss: Umriss; hinten: boolean; stelle: Koerperstelle | null }) {
   const ganz = stelle === "ganz";
   const marken = stelle && stelle !== "ganz" && STELLE_HINTEN.has(stelle) === hinten ? MARKEN[stelle] : [];
-  const fuellung = ganz ? "rgba(255,96,88,.28)" : "rgba(244,230,196,.05)";
+  const fuellung = ganz ? "rgba(255,96,88,.3)" : "var(--grund)";
   return (
     <figure style={{ margin: 0, textAlign: "center" }}>
-      <svg viewBox="0 0 80 172" style={{ width: "calc(5.2 * var(--ibx-u))", height: "auto", display: "block" }} aria-hidden="true">
+      <svg viewBox="0 0 80 172" style={{ width: "calc(6.9 * var(--ibx-u))", height: "auto", display: "block" }} aria-hidden="true">
         <g fill={fuellung} stroke="var(--leise)" strokeWidth="1.4" strokeLinejoin="round">
           {umriss === "konstrukt" ? (
             <>
-              <path d="M30 4h20v22H30z M35 26h10v5H35z M22 32h36v50H22z M26 82h28v12H26z" />
-              <path d="M11 34h10v28H11z M59 34h10v28H59z M6 64h10v30H6z M64 64h10v30H64z M27 95h12v32H27z M41 95h12v32H41z M28 128h10v40H28z M42 128h10v40H42z" />
+              <path d="M30 3h20v21H30z M35 24h10v7H35z M21 31h38v52H21z M25 83h30v10H25z" />
+              <path d="M11 33h10v29H11z M59 33h10v29H59z M5 64h11v31H5z M64 64h11v31H64z M26 93h13v33H26z M41 93h13v33H41z M26 128h13v40H26z M41 128h13v40H41z" />
             </>
           ) : (
             <>
-              <path d={MENSCH} />
+              <path d={ARME} />
+              <path d={BEINE} />
+              <path d={RUMPF} />
               {umriss === "tier" ? (
                 <>
-                  <path d="M31 10 25 1l10 5c3-2 7-2 10 0l10-5-6 9c3 6 2 13-2 17l-2 4H35l-2-4c-4-4-5-11-2-17z" />
-                  {hinten ? <path d="M36 86c0 26 2 44 14 58 6 7 14 10 24 9-8-3-14-9-18-18-6-14-10-32-12-49z" /> : null}
+                  <path d="M31 10 25 1l10 5c3-2 7-2 10 0l10-5-6 9c3 6 2 13-2 17l-2 3H35l-2-3c-4-4-5-11-2-17z" />
+                  {hinten ? <path d="M36 82c0 28 3 47 15 61 6 7 14 10 25 9-8-3-14-9-18-18-6-14-10-33-12-52z" /> : null}
                 </>
               ) : (
-                <circle cx="40" cy="16" r="11.5" />
+                <circle cx="40" cy="14" r="11.5" />
               )}
             </>
           )}
-          {hinten && umriss !== "konstrukt" ? <path d="M40 36v46" fill="none" /> : null}
+          {hinten && umriss !== "konstrukt" ? <path d="M40 34v44" fill="none" /> : null}
         </g>
         {marken.map(([x, y, rx, ry]) => (
           <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={rx} ry={ry} fill="var(--warn)" opacity=".85" data-testid="verletzung-marke" />
