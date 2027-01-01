@@ -2710,6 +2710,10 @@ export function previewContractRenewalAction(eingang: {
       ? "morale_contract_length_limited"
       : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension" : null,
+    // SOELDNER (Stempel `moralAbsage`): unter dem erhoehten Preis unterschreibt er nicht.
+    morale?.soeldnerPreis && input.offeredSalary != null && moraleAdjustedExpectedSalary != null && input.offeredSalary < moraleAdjustedExpectedSalary - 0.05
+      ? "morale_soeldner_preis"
+      : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // ZWEI JA (28.12.): die Spielerseite sperrt fuer alle; die Klubseite nur fuer KI-Klubs, Menschen entscheiden selbst (No-Go nur Hinweis).
   const zweiJa =

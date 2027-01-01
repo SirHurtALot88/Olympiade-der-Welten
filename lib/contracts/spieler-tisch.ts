@@ -65,7 +65,7 @@ function vorschauFuer(e: Eingabe, a: SpielerTischAngebot, gehalt: number | null,
 }
 
 /** Sperren, mit denen ER nein sagt (nicht Kasse, Vorstand oder Regeln des Klubs). */
-const SPIELER_SPERREN = ["morale_refuses_extension", ZWEI_JA_SPIELER_NEIN, "early_renewal_player_unhappy"];
+const SPIELER_SPERREN = ["morale_refuses_extension", "morale_soeldner_preis", ZWEI_JA_SPIELER_NEIN, "early_renewal_player_unhappy"];
 /** Sperren, die nur am zu kleinen Angebot haengen koennen. */
 const ANGEBOTS_SPERREN = [...SPIELER_SPERREN, VERDIKT_ABGELEHNT_BLOCKER, "early_renewal_salary_below_current"];
 
@@ -75,6 +75,7 @@ function neinSatzAus(vorschau: ContractActionPreview): string | null {
   if (gruende.includes(ZWEI_JA_SPIELER_NEIN) && vorschau.zweiJa?.spieler.satz) return vorschau.zweiJa.spieler.satz;
   if (gruende.includes("early_renewal_player_unhappy")) return "Ich denke an Abschied. Vorzeitig verlängere ich nicht.";
   if (gruende.includes("morale_refuses_extension")) return "So wie es hier läuft, verlängere ich nicht. Zeig mir erst, dass sich etwas ändert.";
+  if (gruende.includes("morale_soeldner_preis")) return "So wie es hier läuft, bleibe ich nur für richtig viel Geld.";
   return "Bei euch bleibe ich nicht.";
 }
 

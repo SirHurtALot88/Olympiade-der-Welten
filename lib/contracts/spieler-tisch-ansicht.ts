@@ -66,6 +66,7 @@ export const standMarke = marke;
 /** Sperren, die am Angebot haengen: die zeigt der Tisch nicht als Klub-Hindernis, sie sind seine Antwort. */
 const ANGEBOT_ODER_ER = new Set([
   "morale_refuses_extension",
+  "morale_soeldner_preis",
   "zwei_ja_spieler_nein",
   "early_renewal_player_unhappy",
   "negotiation_verdict_rejected",

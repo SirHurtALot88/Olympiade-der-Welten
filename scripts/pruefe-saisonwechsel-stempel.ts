@@ -21,6 +21,7 @@
  *   OLY_APP_SQLITE_PATH=/tmp/e2e/lauf.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 \
  *     npx tsx scripts/pruefe-saisonwechsel-stempel.ts stempel <saveId>
  */
+import { moralAbsageFuer } from "@/lib/resolve/moral-absage";
 import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
@@ -528,6 +529,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("moralAbsage", "moralAbsage", moralAbsageFuer(gs, md)),
     z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),

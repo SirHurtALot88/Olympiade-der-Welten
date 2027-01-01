@@ -6410,6 +6410,8 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERFOLGS_GEHALT (01.01., lib/resolve/erfolgs-gehalt.ts): Wechselliste der laufenden Saison. */
   erfolgsGehalt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MORAL_ABSAGE (01.01., lib/resolve/moral-absage.ts): Wechselliste der laufenden Saison. */
+  moralAbsage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_ANGRIFFSTEMPO (31.12., lib/resolve/tdm-angriffstempo.ts): Wechselliste der laufenden Saison. */
   tdmAngriffstempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_WENDIGKEIT (31.12., lib/resolve/tdm-wendigkeit.ts): Wechselliste der laufenden Saison. */

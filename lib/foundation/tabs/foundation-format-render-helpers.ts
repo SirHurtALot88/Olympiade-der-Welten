@@ -516,6 +516,7 @@ const NEGOTIATION_SIGNAL_LABELS: Record<string, string> = {
   in_season_renewal_disabled: "Verlängern mitten in der Saison ist abgeschaltet — es geht im Saisonende-Fenster.",
   in_season_renewal_window: "Verlängerung mitten in der Saison: gilt ab dem nächsten Spieltag.",
   morale_contract_length_limited: "Die Moral begrenzt die Laufzeit — wähle eine kürzere.",
+  morale_soeldner_preis: "Er bleibt nur für deutlich mehr Gehalt (Moral).",
   morale_refuses_extension: "Der Spieler lehnt eine Verlängerung aktuell ab (Moral).",
   vertrag_freigegeben: "Der Klub hat ihn freigegeben. Erst zurücknehmen, dann verlängern.",
   unter_schmerzgrenze: "So weit unter seinem heutigen Gehalt verlängert er nicht.",
