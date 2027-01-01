@@ -47,7 +47,7 @@ export type Tabellenzeile = {
   kasse: number;
 };
 
-export type Auftritt = { spieltag: string; teamId: string; playerId: string; disziplin: string; seite: string; basis: number; wert: number; punkte: number; kapitaen: number };
+export type Auftritt = { spieltag: string; teamId: string; playerId: string; disziplin: string; seite: string; basis: number; /** Wertung VOR der Simulation (`finalPlayerScore`), nicht die Arena-Leistung. */ wert: number; /** Gebuchte Spielerpunkte. */ punkte: number; kapitaen: number };
 
 export type Saison = {
   nr: number;

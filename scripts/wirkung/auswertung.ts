@@ -59,19 +59,27 @@ const platzVon = (s: Saison | undefined, team: string) => {
 const saisonVon = (d: WirkungDaten, nr: number) => d.saisons.find((s) => s.nr === nr);
 const notizen = <A extends Notiz["art"]>(n: Notiz[], art: A) => n.filter((x): x is Extract<Notiz, { art: A }> => x.art === art);
 
-/** Wie weit ein Auftritt ueber oder unter dem liegt, was die Grundstaerke erwarten laesst (je Saison und Disziplin, in Prozent). */
-export function abweichungen(s: Saison): Array<{ playerId: string; teamId: string; spieltag: string; prozent: number; kapitaen: number }> {
-  const aus: Array<{ playerId: string; teamId: string; spieltag: string; prozent: number; kapitaen: number }> = [];
+/**
+ * Wie weit ein Auftritt ueber oder unter dem liegt, was die Grundstaerke erwarten laesst (je Saison und Disziplin), in zwei Massen:
+ * `prozent` = Wertung VOR der Simulation (`finalPlayerScore`: Form, Moral, Karte, Kapitaen stecken drin, das Spiel selbst nicht),
+ * `pp` = gebuchte Spielerpunkte mehr oder weniger. Nur die Punkte tragen die Arena-Leistung; ihren Rohwert speichert der Stand nicht.
+ */
+export function abweichungen(s: Saison): Array<{ playerId: string; teamId: string; spieltag: string; prozent: number; pp: number; kapitaen: number }> {
+  const aus: Array<{ playerId: string; teamId: string; spieltag: string; prozent: number; pp: number; kapitaen: number }> = [];
   for (const w of gruppiere(s.auftritte, (a) => a.disziplin).values()) {
     const x = w.map((a) => a.basis);
-    const y = w.map((a) => a.wert);
     const mx = mittel(x);
-    const my = mittel(y);
     const nenner = x.reduce((a, v) => a + (v - mx) ** 2, 0);
-    const b = nenner ? x.reduce((a, v, i) => a + (v - mx) * (y[i]! - my), 0) / nenner : 0;
+    const gerade = (y: number[]) => {
+      const my = mittel(y);
+      const b = nenner ? x.reduce((a, v, i) => a + (v - mx) * (y[i]! - my), 0) / nenner : 0;
+      return (basis: number) => my + b * (basis - mx);
+    };
+    const wertErwartet = gerade(w.map((a) => a.wert));
+    const punkteErwartet = gerade(w.map((a) => a.punkte));
     for (const a of w) {
-      const erwartet = my + b * (a.basis - mx);
-      if (erwartet > 1) aus.push({ playerId: a.playerId, teamId: a.teamId, spieltag: a.spieltag, prozent: 100 * (a.wert / erwartet - 1), kapitaen: a.kapitaen });
+      const erwartet = wertErwartet(a.basis);
+      if (erwartet > 1) aus.push({ playerId: a.playerId, teamId: a.teamId, spieltag: a.spieltag, prozent: 100 * (a.wert / erwartet - 1), pp: a.punkte - punkteErwartet(a.basis), kapitaen: a.kapitaen });
     }
   }
   return aus;
@@ -81,7 +89,7 @@ const MORAL_STUFEN: Array<[string, number, number]> = [["unter 40", 0, 40], ["40
 
 export function moral(d: WirkungDaten, n: Notiz[]): Abschnitt {
   const tage = notizen(n, "spieltag");
-  const jeStufe = MORAL_STUFEN.map(() => [] as number[]);
+  const jeStufe = MORAL_STUFEN.map(() => [] as Array<{ prozent: number; pp: number }>);
   const jeSpielerTag = new Map<string, SpieltagNotiz>(tage.map((t) => [`${t.saison}|${t.spieltag}`, t]));
   for (const s of d.saisons) {
     for (const a of abweichungen(s)) {
@@ -90,13 +98,15 @@ export function moral(d: WirkungDaten, n: Notiz[]): Abschnitt {
       const vorher = jeSpielerTag.get(`${s.nr}|${a.spieltag.replace(/\d+$/, String(nr - 1))}`);
       const m = vorher?.moral[a.playerId];
       if (m == null) continue;
-      jeStufe[MORAL_STUFEN.findIndex(([, von, bis]) => m >= von && m < bis)]?.push(a.prozent);
+      jeStufe[MORAL_STUFEN.findIndex(([, von, bis]) => m >= von && m < bis)]?.push(a);
     }
   }
   const mitDaten = jeStufe.some((w) => w.length);
+  const kopfMoral = ["Moral", "Auftritte", "Wertung vor dem Spiel %", "Spielerpunkte mehr/weniger"];
+  const zeilenMoral = (je: Array<Array<{ prozent: number; pp: number }>>) => MORAL_STUFEN.map(([name], i) => [name, je[i]!.length, zeige(mittel(je[i]!.map((x) => x.prozent)), 2), zeige(mittel(je[i]!.map((x) => x.pp)), 2)]);
 
   const wuensche: Array<Array<string | number>> = [];
-  const nachgetragen: number[][] = MORAL_STUFEN.map(() => []);
+  const nachgetragen: Array<Array<{ prozent: number; pp: number }>> = MORAL_STUFEN.map(() => []);
   for (const e of notizen(n, "saisonende")) {
     const mit = new Set(e.wechselWuensche.map((w) => w.playerId));
     const a = Object.entries(e.moralEnde).filter(([id]) => mit.has(id)).map(([, m]) => m);
@@ -105,7 +115,7 @@ export function moral(d: WirkungDaten, n: Notiz[]): Abschnitt {
     const s = e.nachgetragen ? saisonVon(d, e.saison) : undefined;
     for (const x of s ? abweichungen(s) : []) {
       const m = e.moralEnde[x.playerId];
-      if (m != null) nachgetragen[MORAL_STUFEN.findIndex(([, von, bis]) => m >= von && m < bis)]?.push(x.prozent);
+      if (m != null) nachgetragen[MORAL_STUFEN.findIndex(([, von, bis]) => m >= von && m < bis)]?.push(x);
     }
   }
 
@@ -118,10 +128,10 @@ export function moral(d: WirkungDaten, n: Notiz[]): Abschnitt {
     titel: "1. Moral: schwaechere Leistung, Wechselwuensche?",
     tabellen: [
       ...(mitDaten
-        ? [{ titel: "Leistung gegen Grundstaerke nach Moral vor dem Spieltag", kopf: ["Moral", "Auftritte", "Abweichung %"], zeilen: MORAL_STUFEN.map(([name], i) => [name, jeStufe[i]!.length, zeige(mittel(jeStufe[i]!), 2)]) }]
+        ? [{ titel: "Gegen die Grundstaerke nach Moral vor dem Spieltag", kopf: kopfMoral, zeilen: zeilenMoral(jeStufe) }]
         : []),
       ...(!mitDaten && nachgetragen.some((w) => w.length)
-        ? [{ titel: "Nur Anhaltspunkt: Leistung der letzten Saison nach Moral an ihrem Ende (Ursache und Folge nicht trennbar)", kopf: ["Moral", "Auftritte", "Abweichung %"], zeilen: MORAL_STUFEN.map(([name], i) => [name, nachgetragen[i]!.length, zeige(mittel(nachgetragen[i]!), 2)]) }]
+        ? [{ titel: "Nur Anhaltspunkt: letzte Saison nach Moral an ihrem Ende (Ursache und Folge nicht trennbar)", kopf: kopfMoral, zeilen: zeilenMoral(nachgetragen) }]
         : []),
       ...(wuensche.length ? [{ titel: "Wechselwuensche und Moral am Saisonende", kopf: ["Saison", "mit Wunsch", "Moral", "ohne Wunsch", "Moral"], zeilen: wuensche }] : []),
       { titel: "Gescheiterte Verlaengerungen wegen Moral", kopf: ["Saison", "gescheitert", "davon Moral", "%"], zeilen: verlaengern },
@@ -351,14 +361,15 @@ export function disziplinen(d: WirkungDaten): Abschnitt {
     .sort((a, b) => Number(a[3]) - Number(b[3]));
   return {
     titel: "7. Disziplinen: setzt sich die Eignung durch?",
-    tabellen: [{ titel: `Zusammenhang Eignung (1,0 = perfekt), Ziel Spielerpunkte rund ${ZIEL_EIGNUNG_PUNKTE}`, kopf: ["Disziplin", "Spieler-Saisons", "zur Wertung", "zu Spielerpunkten", ""], zeilen }],
+    tabellen: [{ titel: `Zusammenhang Eignung (1,0 = perfekt), Ziel Spielerpunkte rund ${ZIEL_EIGNUNG_PUNKTE}`, kopf: ["Disziplin", "Spieler-Saisons", "zur Wertung vor dem Spiel", "zu Spielerpunkten (aus dem Spiel)", ""], zeilen }],
+    hinweise: ["„Wertung vor dem Spiel“ ist der Wert, mit dem ein Spieler antritt; die Arena-Leistung steckt erst in den Spielerpunkten. Einen Rohwert der Arena je Spieler speichert der Spielstand nicht."],
   };
 }
 
 export function kapitaeneBeziehungenAnsprachen(d: WirkungDaten, n: Notiz[]): Abschnitt {
   const tabellen: Tabelle[] = [];
-  const mit: number[] = [];
-  const ohne: number[] = [];
+  const mit: Array<{ prozent: number; pp: number }> = [];
+  const ohne: Array<{ prozent: number; pp: number }> = [];
   let auftritte = 0;
   let mitBonus = 0;
   const bonus: number[] = [];
@@ -376,7 +387,7 @@ export function kapitaeneBeziehungenAnsprachen(d: WirkungDaten, n: Notiz[]): Abs
       const kap = tage.get(`${s.nr}|${w[0]!.spieltag}`)?.kapitaene[w[0]!.teamId];
       if (!kap) continue;
       const dabei = w.some((a) => a.playerId === kap);
-      (dabei ? mit : ohne).push(...w.filter((a) => a.playerId !== kap).map((a) => a.prozent));
+      (dabei ? mit : ohne).push(...w.filter((a) => a.playerId !== kap));
     }
   }
   tabellen.push({
@@ -384,8 +395,13 @@ export function kapitaeneBeziehungenAnsprachen(d: WirkungDaten, n: Notiz[]): Abs
     kopf: ["Kennzahl", "Wert"],
     zeilen: [
       ["Auftritte mit spuerbarer Kapitaenswirkung %", zeige(anteil(mitBonus, auftritte), 1)],
-      ["Wirkung auf den Wert, Median %", zeige(median(bonus))],
-      ...(mit.length && ohne.length ? [["Mitspieler: Abweichung % mit Kapitaen auf dem Feld", zeige(mittel(mit), 2)], ["Mitspieler: Abweichung % ohne", zeige(mittel(ohne), 2)]] : []),
+      ["Wirkung auf die Wertung vor dem Spiel, Median %", zeige(median(bonus))],
+      ...(mit.length && ohne.length ? [
+            ["Mitspieler mit Kapitaen auf dem Feld: Wertung vor dem Spiel %", zeige(mittel(mit.map((x) => x.prozent)), 2)],
+            ["Mitspieler ohne: Wertung vor dem Spiel %", zeige(mittel(ohne.map((x) => x.prozent)), 2)],
+            ["Mitspieler mit Kapitaen: Spielerpunkte mehr/weniger", zeige(mittel(mit.map((x) => x.pp)), 2)],
+            ["Mitspieler ohne: Spielerpunkte mehr/weniger", zeige(mittel(ohne.map((x) => x.pp)), 2)],
+          ] : []),
     ],
   });
 
@@ -407,14 +423,14 @@ export function kapitaeneBeziehungenAnsprachen(d: WirkungDaten, n: Notiz[]): Abs
   tabellen.push({ titel: "Beziehungen", kopf: ["Kennzahl", "Wert"], zeilen: [["Klub-Saisons", x.length], ["Zusammenhang Zusammenhalt zu „Platz besser als der Kaderwert“", zeige(korrelation(x, y), 2)]] });
 
   const ansprachen = ende.flatMap((e) => e.ansprachen.map((a) => ({ ...a, saison: e.saison })));
-  const abwJe = new Map(d.saisons.map((s) => [s.nr, new Map(abweichungen(s).map((a) => [`${a.spieltag}|${a.playerId}`, a.prozent]))]));
+  const abwJe = new Map(d.saisons.map((s) => [s.nr, new Map(abweichungen(s).map((a) => [`${a.spieltag}|${a.playerId}`, a]))]));
   const jeTon = gruppiere(ansprachen, (a: Obj) => a.ton);
   tabellen.push({
     titel: "Ansprachen: Leistung am selben Spieltag",
-    kopf: ["Ton", "Ansprachen", "gespielt", "Abweichung %"],
+    kopf: ["Ton", "Ansprachen", "gespielt", "Wertung vor dem Spiel %", "Spielerpunkte mehr/weniger"],
     zeilen: [...jeTon].map(([ton, w]) => {
-      const p = (w as Obj[]).map((a) => abwJe.get(a.saison)?.get(`${a.matchdayId}|${a.playerId}`)).filter((v): v is number => v != null);
-      return [ton, w.length, p.length, zeige(mittel(p), 2)];
+      const p = (w as Obj[]).map((a) => abwJe.get(a.saison)?.get(`${a.matchdayId}|${a.playerId}`)).filter((v): v is NonNullable<typeof v> => v != null);
+      return [ton, w.length, p.length, zeige(mittel(p.map((x) => x.prozent)), 2), zeige(mittel(p.map((x) => x.pp)), 2)];
     }),
   });
   const ansagen = ende.flatMap((e) => e.ansagen);
