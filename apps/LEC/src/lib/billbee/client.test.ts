@@ -69,3 +69,12 @@ describe("BillbeeClient", () => {
     expect(n).toBe(3);
   });
 });
+
+describe("parseBillbeeJson", () => {
+  it("behält 17-stellige Billbee-Ids genau", async () => {
+    const { parseBillbeeJson } = await import("./client");
+    const a = parseBillbeeJson<{ Data: { BillBeeOrderId: string; Qty: number }[] }>('{"Data":[{"BillBeeOrderId":20000000122297296,"Qty":2},{"BillBeeOrderId": 20000000122297297,"Qty":1}]}');
+    expect(a.Data.map((o) => o.BillBeeOrderId)).toEqual(["20000000122297296", "20000000122297297"]);
+    expect(a.Data[0].Qty).toBe(2);
+  });
+});
