@@ -146,3 +146,14 @@ Chris 29.12.: Leistung soll sich lohnen; mehr Geld nur über TV-Geld.
 - **Befund Lauf 4 (100 Klub-Saisons je Liga):** Die Platzgruppen-Tabelle („Platz 1–5 gewinnt am wenigsten“) vergleicht teure mit billigen Kadern. Je 100 C mehr Kaderwert am Start wächst der Wert rund 26 C (Liga 1) bzw. 18 C (Liga 2) weniger. Bei gleichem Start-Kaderwert bringt jeder bessere Platz +2,2 C (Liga 1) und +1,0 C (Liga 2) Wert je Saison. Das laufende Geld je Platz ist in Liga 1 dabei rund 0 (TV +0,7, Sponsor +0,2, Vorstand +0,6, Apron −0,5, Gehälter −0,1, Tickets −0,4, Marketing −0,2).
 - **Rechnung an Lauf 4 (ohne Verhaltensänderung):** TV je Platz bei gleichem Kader 0,67 → 0,87 C (Liga 1), 0,30 → 0,41 C (Liga 2); Streuung der Wertveränderung 70,7 → 71,9. Kleine Wirkung.
 - Rückweg `OLY_TV_LEISTUNG=alt`, Notbremse `alt-sofort`. Modul `lib/resolve/tv-leistung.ts`, Gewichte `LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG`.
+
+## Marketing wächst mit (Stempel `marketingWachstum`, 01.01.)
+
+Chris 01.01. zum Gebäude-Unterhalt: „das müsste eigentlich gut durch marketing aufgefangen werden können wenn sich das normal weiter entwickelt“.
+
+**Befund am Langlauf S1–S11:** Der Rückgang von 14,1 auf 8,4 C je Erstligist war fast ganz der Weltfaktor (S1 1,15, S11 0,90; Marketing fällt mit dem Doppelten, also ×1,15 gegen ×0,80). Bereinigt lag das Marketing 12 Saisons lang unverändert bei rund 9,8 C, weil Teammarke und Werbe-Höchstwert feste Beträge sind, während neue Verträge je Saison 1,5 % teurer werden.
+
+- **Regel:** Marketing-Geld der Klubs (Teammarke + Team-Anteile) × `lohnWachstumFaktorFuer`, also dieselbe Stufe wie die Löhne (nach 10 Saisons +16 %). Angewandt in `fanEinnahmenFaktorFuer` (Buchung, Plan der Geldregel und Anzeige). Werbegeld und Moral der Spieler bleiben.
+- **Unter `geldRest` kein neues Geld:** TV-Geld und fester Sponsor sinken um dieselbe Summe. Es verschiebt Einnahmen auf das Marketing, die Liga-Summe bleibt.
+- **Geltung:** nur zusammen mit `lohnWachstum`. Neue Spiele ab Saison 2 sichtbar, laufende ab dem nächsten Saisonwechsel. Rückweg `OLY_MARKETING_WACHSTUM=alt`, Notbremse `alt-sofort`.
+- Unverändert: Marketing fällt in der Krise mit dem Doppelten und steigt im Boom einfach (`welt-boerse.md`, Chris 20.12.).
