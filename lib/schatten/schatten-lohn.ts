@@ -33,7 +33,8 @@ import { gehaltPufferAktivFuer } from "@/lib/resolve/gehalt-puffer";
 import { kaderSicherungAktivFuer } from "@/lib/resolve/kader-sicherung";
 import { geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
-import { mitLohnKurve, mitSchattenLaufzeitPlan, type LandLohn } from "./schatten-kern";
+import { mitLohnKurve, mitAuslandSchutz, mitSchattenLaufzeitPlan, type LandLohn } from "./schatten-kern";
+import { auslandSchutzFuer } from "@/lib/resolve/ausland-schutz";
 import { lohnWachstumStufenFuer } from "@/lib/resolve/lohn-wachstum";
 import { HANDGELD_ANTEIL } from "./schatten-parameter";
 
@@ -121,7 +122,7 @@ export function mitLohnKlassen<T>(gameState: GameState, arbeit: () => T): T {
         return { alter: alterVonSpieler(gameState, id), klaresPotenzial: player ? hatKlaresPotenzial(gameState, player) : false, laesstNach: alterVerlaufFuer(gameState, player)?.laesstNach };
       }
     : null;
-  return mitSchattenLaufzeitPlan(info, () =>
+  return mitSchattenLaufzeitPlan(info, () => mitAuslandSchutz(auslandSchutzFuer(gameState) === "neu", () =>
     mitLohnKurve(lohnKlassenRelativFuer(gameState), arbeit, auslandGehaltWeltAktivFuer(gameState), auslandGeldAktivFuer(gameState), lohnGebietWirktFuer(gameState), geldGebietWirktFuer(gameState), auslandKaderAktivFuer(gameState), auslandPufferFuer(gameState), kaderSicherungAktivFuer(gameState), geldVerteilungAktivFuer(gameState), auslandMarktAktivFuer(gameState), auslandLohnAktivFuer(gameState) ? landLohnAus(gameState) : null, kaderNachBedarfAktivFuer(gameState), auslandVolleKaderAktivFuer(gameState), auslandBesteFreieAktivFuer(gameState), lohnWachstumStufenFuer(gameState), kaufAbfindungFuer(gameState), auslandAufAbstiegAktivFuer(gameState)),
-  );
+  ));
 }
