@@ -1002,6 +1002,10 @@ describe("contract renewal service", () => {
       }),
     );
 
+    // Alte Regel (Brückenvertrag); die neue Absage (`moralAbsage`) prüft der Test darunter.
+    const seasonState = save.gameState.seasonState;
+    Object.assign(seasonState, { moralAbsage: { seasonId: seasonState.seasonId, wechsel: [{ ab: null, format: "alt" }] } });
+
     const shortPreview = previewContractRenewalAction({
       save,
       teamId: "A-A",
@@ -1024,6 +1028,18 @@ describe("contract renewal service", () => {
     expect(shortPreview.negotiationPreview?.offeredSalary).toBe(shortPreview.negotiationPreview?.expectedSalary);
     expect(longPreview.ok).toBe(false);
     expect(longPreview.blockingReasons).toContain("morale_contract_length_limited");
+  });
+
+  it("moralAbsage: ein sehr unzufriedener Söldner verlängert nur noch für deutlich mehr Gehalt", () => {
+    const player = createPlayer("p1", { salaryDemand: 12, displaySalary: 12, traitsNegative: ["Lazy", "Diva", "Mercenary", "Renegade"], trainingMode: "hart" });
+    const save = createSave(
+      createGameState({ players: [player], rosters: [createRosterEntry("p1", { contractLength: 0, contractStatus: "renewal_pending", salary: 3 })] }),
+    );
+    const billig = previewContractRenewalAction({ save, teamId: "A-A", playerId: "p1", action: "renew", contractLength: 1, offeredSalary: 3 });
+
+    expect(billig.morale?.contractIntent).toBe("demands_raise");
+    expect(billig.ok).toBe(false);
+    expect(billig.blockingReasons).toContain("morale_soeldner_preis");
   });
 
   it("bucht ohne offeredSalary genau die gezeigte Forderung (Moral steckt in ihr, Fall Calista)", () => {

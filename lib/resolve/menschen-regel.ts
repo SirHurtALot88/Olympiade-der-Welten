@@ -62,8 +62,9 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "presse-geruechte" = Wechselgeruechte aus echtem Interesse, jedes dritte eine Ente mit Richtigstellung (lib/morale/presse-geruechte.ts)
  *   "liga-ansehen" = Unsere Ligen gewinnen mit den Jahren an Ansehen: bessere Ausbildung, Stars bleiben eher (lib/liga/liga-ansehen.ts)
  *   "liste-aufstand" = Wer gekraenkt auf der Transferliste steht, wehrt sich: Brief S93, Freunde, Presse (lib/morale/liste-aufstand.ts)
+ *   "backstage" = Backstage-Vorfaelle S94 bis S98: Wette, Freund beim Gegner, Formkarte, Preisschild, Kurve (lib/ereignisse/katalog-backstage.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand", "backstage"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).
@@ -94,6 +95,7 @@ export const MENSCHEN_NACHRUESTBAR: readonly string[] = [
   "gehalt-wert", // 31.12.: Gehaltsbeschwerde nach eigenem Wert
   "aufloesung-ruhe",
   "liste-aufstand", // 31.12.: Aufstand gegen die Transferliste (ohne Vorgeschichte)
+  "backstage", // 01.01.: Backstage-Vorfälle S94 bis S98 (ohne Vorgeschichte)
   "philosophie", // KI-Klubs nach eigener Linie (29.12.)
 ];
 
@@ -191,7 +193,7 @@ function nachruestenAbgeschaltet(): boolean {
  * Teile, die auch ein ALTSTAND ganz ohne Stempel am Saisonwechsel bekommt (Chris 31.12.: laufende Spiele ab dem naechsten
  * Saisonwechsel). Bewusst einzeln benannt: ein Altstand bekommt dadurch NICHT die ganze Spur Menschen.
  */
-export const MENSCHEN_ALTSTAND: readonly string[] = ["liste-aufstand"];
+export const MENSCHEN_ALTSTAND: readonly string[] = ["liste-aufstand", "backstage"];
 
 /**
  * NUR VOM SAISONWECHSEL GERUFEN, auf dem Stand der NEUEN Saison: ergänzt fertige, nachrüstbare Teile, die diesem Spiel

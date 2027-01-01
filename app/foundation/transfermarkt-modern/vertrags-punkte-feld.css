@@ -32,3 +32,12 @@
 .vpf .vpf-hoehe button { width: calc(1.4 * var(--u)); height: calc(1.4 * var(--u)); display: grid; place-items: center; border: 1px solid var(--linie-2); border-radius: calc(.3 * var(--u)); background: var(--flaeche-1); color: var(--tinte); font: inherit; cursor: pointer; padding: 0; }
 .vpf .vpf-hoehe small { color: var(--leise); }
 .vpf button:disabled { opacity: .45; cursor: default; }
+
+/* Erfolgsgehalt */
+.vpf-erfolg { display: grid; gap: 6px; }
+.vpf-bonus { display: flex; align-items: center; gap: 8px; }
+.vpf-bonus select, .vpf-bonus button { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 2px 8px; font: inherit; cursor: pointer; }
+.vpf-bonus select option { color: #111; }
+.vpf-bonus input[type="range"] { flex: 1; min-width: 60px; }
+.vpf-bonus b { min-width: 56px; text-align: right; }
+.vpf-bonus small { opacity: 0.75; white-space: nowrap; }

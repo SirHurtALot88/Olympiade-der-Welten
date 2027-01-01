@@ -21,6 +21,7 @@
  *   OLY_APP_SQLITE_PATH=/tmp/e2e/lauf.sqlite OLY_AUTO_EXPORT_SAVES=0 OLY_AUTO_EXPORT_PUSH=0 \
  *     npx tsx scripts/pruefe-saisonwechsel-stempel.ts stempel <saveId>
  */
+import { moralAbsageFuer } from "@/lib/resolve/moral-absage";
 import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
@@ -209,6 +210,7 @@ import { draftLaufzeitFuer } from "@/lib/resolve/draft-laufzeit";
 import { vorstandZielPoolFuer } from "@/lib/resolve/vorstand-ziel-pool";
 import { draftVerhandlungFuer } from "@/lib/resolve/draft-verhandlung";
 import { vertragsPunkteFuer } from "@/lib/resolve/vertrags-punkte";
+import { erfolgsGehaltFuer } from "@/lib/resolve/erfolgs-gehalt";
 import { kiScoutZielFuer } from "@/lib/resolve/ki-scout-ziel";
 import { teamKernFuer } from "@/lib/resolve/team-kern";
 import { lohnUntenFuer } from "@/lib/resolve/lohn-unten";
@@ -527,6 +529,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
         .join(", ") || "–",
     },
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
+    z("moralAbsage", "moralAbsage", moralAbsageFuer(gs, md)),
     z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
@@ -689,6 +692,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("draftLaufzeit", "draftLaufzeit", draftLaufzeitFuer(gs, md)),
     z("draftVerhandlung", "draftVerhandlung", draftVerhandlungFuer(gs, md)),
     z("vertragsPunkte", "vertragsPunkte", vertragsPunkteFuer(gs, md)),
+    z("erfolgsGehalt", "erfolgsGehalt", erfolgsGehaltFuer(gs, md)),
     z("kiScoutZiel", "kiScoutZiel", kiScoutZielFuer(gs, md)),
     z("teamKern", "teamKern", teamKernFuer(gs, md)),
     z("eigeneSponsoren", "eigeneSponsoren", eigeneSponsorenFuer(gs, md)),

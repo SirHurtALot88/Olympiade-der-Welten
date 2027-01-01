@@ -122,6 +122,8 @@ export const VORSCHAU_TEXT: Record<VorschauLage, Fassung[]> = {
     (d) => satz`Der Erste gegen den ${d.ru}. Dazwischen: ${abstand(d, "ein")}.`,
     (d) => satz`${d.O.Nom} ${d.O.v("kommt", "kommen")} als Tabellenführer und ${d.O.v("wird", "werden")} das vermutlich auch wissen. ${d.U.Nom} ${d.U.v("hat", "haben")} ${pkt(d.pu)} ${punktWort(d.pu)}.`,
     (d) => satz`Wenn jemand oben wackeln soll, dann gern jetzt. Das sagt man jedenfalls ${d.U.bei}.`,
+    (d) => satz`${d.O.Nom} ${d.O.v("darf", "dürfen")} sich wenig leisten, wenn es so bleiben soll. ${d.U.Nom} ${d.U.v("hat", "haben")} dagegen wenig zu verlieren.`,
+    (d) => satz`Auf Rang ${d.ro} steht man bequem, bis jemand kommt. Diesmal ${d.U.v("kommt", "kommen")} ${d.U.nom}.`,
   ],
   knapp: [
     (d) => satz`${stand(d)} ${nachDisziplinen(d)} könnte die Reihenfolge eine andere sein.`,
@@ -131,7 +133,7 @@ export const VORSCHAU_TEXT: Record<VorschauLage, Fassung[]> = {
   ],
   gefaelle: [
     (d) => satz`${raenge(d)} ${stand(d)} Gespielt wird trotzdem.`,
-    (d) => satz`${d.ru - d.ro} Plätze liegen zwischen beiden.${d.dz ? ` ${d.U.Nom} ${d.U.v("hofft", "hoffen")} auf ${d.dz}.` : ""}`,
+    (d) => satz`${d.ru - d.ro} Plätze liegen zwischen beiden.${d.dz ? satz` ${d.U.Nom} ${d.U.v("hofft", "hoffen")} auf ${d.dz}.` : []}`,
     (d) => satz`${d.U.Nom} ${d.U.v("kann", "können")} eigentlich nur gewinnen. Verlieren wäre ja erwartet worden.`,
     (d) => satz`${d.O.Nom} ${d.O.v("reist", "reisen")} mit ${pkt(d.po)} Punkten an den Tisch, ${d.U.nom} ${d.U.v("sitzt", "sitzen")} dort mit ${pkt(d.pu)}.`,
   ],
@@ -140,6 +142,8 @@ export const VORSCHAU_TEXT: Record<VorschauLage, Fassung[]> = {
     (d) => satz`${stand(d)} Für einen von beiden geht es danach nach oben.`,
     (d) => satz`Kein Spitzenspiel, aber eines, das in der Endabrechnung fehlen oder zählen kann. ${raenge(d)}`,
     (d) => satz`${nachDisziplinen(d)} weiß man, wer den Blick nach oben richten darf.`,
+    (d) => satz`Zwischen ${d.H.dat} und ${d.G.dat} geht es um Anschluss. Wer verliert, schaut in der Tabelle erst einmal nach unten.`,
+    (d) => satz`${d.H.Nom} ${d.H.v("empfängt", "empfangen")} ${d.G.akk}, und beide haben noch etwas vor.${d.dz ? ` Entschieden wird es in ${d.dz}.` : ""}`,
   ],
 };
 

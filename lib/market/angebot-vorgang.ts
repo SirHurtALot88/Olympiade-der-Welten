@@ -1382,7 +1382,7 @@ function einigKaufParams(
     contractLength: einig.laufzeit,
     contractShape: einig.form,
     promisedRole: altePromisedRole(einig.rolle),
-    rollenFaktor: Math.round(rollenFaktor(angebot.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spieler)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * 10000) / 10000,
+    rollenFaktor: Math.round(rollenFaktor(angebot.spieler?.erwartet ?? einig.rolle, einig.rolle, nimmtTieferRolleGelassen(spieler)) * klauselFaktor(forderung, Boolean(einig.klausel), einig.klauselVielfaches) * (freiwillig?.faktor ?? 1) * (freiwillig?.erfolg?.faktor ?? 1) * 10000) / 10000,
   };
 }
 

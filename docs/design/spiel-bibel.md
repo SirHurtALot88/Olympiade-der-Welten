@@ -289,3 +289,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Offene Fragen** (Messrunde, Breaking, Wettessen, Eingreifen, Zufallsereignisse, mehr Risiko der KI in guten Jahren u. a.) stehen gesammelt in `plan/arbeitsliste-ab-26-12.md` im Projektordner.
 - Pflicht für 1.0 gegen Ausbau trennen: welche Punkte je Disziplin müssen sein, welche sind Kür (Maßstab oben).
 - KI-Schwierigkeitsgrade: drei Stufen gebaut (31.12.), Höllenschlund offen.
+
+## Backstage-Vorfälle (Chris, 31.12.)
+
+Hinter den Kulissen passieren Dinge, die man am Spieltag wiedersieht: Wetten zwischen Rivalen, Freunde beim Gegner, übergangene Formkarten, teure Neuzugänge mit Preisschild, eine Kurve, die ihren Liebling ruft. Jeder Vorfall verlangt eine Entscheidung, keine Antwort hat nur Vorteile (`docs/regeln/ereignisse.md`).

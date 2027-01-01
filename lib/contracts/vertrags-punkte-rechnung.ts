@@ -9,6 +9,7 @@ import { KADERROLLEN, altePromisedRole, rollenFaktor, rollenInfo, sollEinsaetze 
 import { AUSSTIEG, ausstiegRabatt, ausstiegVielfachesBegrenzen, ausstiegBetragAus } from "@/lib/market/klauseln";
 import { SPIELER_KLAUSELN, praemieJeEinsatz, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
+import { erfolgsAnsichtFuer, setzeErfolgsBoni } from "@/lib/contracts/erfolgsgehalt-spielstand";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 
 export type VertragsPunkteEingabe = {
@@ -77,12 +78,17 @@ export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEing
     rolle: e.erwartet ? (e.rolleOffen ? roh.rolle : (roh.rolle ?? e.erwartet)) : null,
     ausstiegVielfaches: e.klauseln && roh.ausstiegVielfaches != null ? ausstiegVielfachesBegrenzen(roh.ausstiegVielfaches, e.klauseln.wunsch) : null,
     einsatzPraemie: e.klauseln ? roh.einsatzPraemie : false,
+    ...(roh.erfolg?.length ? { erfolg: roh.erfolg } : {}),
   };
   const spieltage = resolveSeasonTotalMatchdays(gameState);
   const rolleF = e.erwartet && wahl.rolle ? rollenFaktor(e.erwartet, wahl.rolle, e.bescheiden) : 1;
   const ausstiegF = e.klauseln ? ausstiegFaktor(e.forderung, e.klauseln.wunsch, wahl.ausstiegVielfaches) : 1;
   const praemieF = e.klauseln ? praemieFaktor(e.forderung, wahl.einsatzPraemie) : 1;
+  const erfolg = erfolgsAnsichtFuer(gameState, e.teamId, e.playerId, wahl.erfolg ?? []);
+  if (erfolg && wahl.erfolg) wahl.erfolg = wahl.erfolg.filter((b) => erfolg.ziele.some((z) => z.ziel === b.ziel));
+  if (!erfolg) delete wahl.erfolg;
   return {
+    erfolg,
     kennung: vertragsKennung(wahl),
     wahl,
     rolle: e.erwartet
@@ -167,6 +173,9 @@ export function wendeVertragsPunkteAn(
   });
   if (!gesetzt) return gameState;
   let mitKader: GameState = { ...gameState, rosters };
+  if (eingabe.ansicht.erfolg) {
+    mitKader = setzeErfolgsBoni(mitKader, { id: eingabe.praemieId, playerId: eingabe.playerId, teamId: eingabe.teamId, boni: wahl.erfolg ?? [], bisSaisonNr: eingabe.bisSaisonNr });
+  }
   if (ersetzen && praemie && mitKader.seasonState.klauselVertraege?.some((v) => istOffenePraemie(v, eingabe.playerId, eingabe.teamId))) {
     mitKader = {
       ...mitKader,

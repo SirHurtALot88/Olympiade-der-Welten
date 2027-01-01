@@ -9,6 +9,7 @@
  * Rechte und Phase kommen als fertige Knopf-Stati von der Team-Seite (`verlaengernStatus`, `verkaufenStatus`); hier wird nichts
  * selbst entschieden. Rechte fuer fremde Teams fehlen, die Knoepfe sind dort grau mit Hinweis.
  */
+import { moralWarnung } from "@/lib/morale/moral-absage-kern";
 import { fruehVerlaengernAktivFuer } from "@/lib/resolve/frueh-verlaengern";
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import { darfFreigegebenWerden, istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
@@ -272,6 +273,7 @@ export default function TeamVertraege({
                                 Wird nicht verlängert
                               </span>
                             ) : null}
+                            {eigenesTeam && !frei ? <MoralWarnMarke gameState={gameState} teamId={team.teamId} playerId={z.playerId} /> : null}
                           </b>
                           <span className="tsm-sm">
                             <span className="tsm-kt" style={farbe ? ({ "--kf": farbe.farbe } as CSSProperties) : undefined}>
@@ -483,6 +485,16 @@ export default function TeamVertraege({
 }
 
 /** LIGAKLAUSEL (29.12.): unter dem Gehalt das der anderen Liga, mit dem ganzen Satz als Hinweis. */
+/** WER SAUER IST (Stempel `moralAbsage`): Warnung am eigenen Spieler, der Weg heraus im Hover. */
+function MoralWarnMarke({ gameState, teamId, playerId }: { gameState: GameState; teamId: string; playerId: string }) {
+  const warnung = moralWarnung(gameState, teamId, playerId);
+  return warnung ? (
+    <span className={`tsm-tag ${warnung.stufe === "absage" ? "w" : "a"}`} style={{ marginLeft: 8 }} title={warnung.hilfe} data-testid="team-vertrag-moral-warnung">
+      {warnung.kurz}
+    </span>
+  ) : null;
+}
+
 function KlauselZeile({ gameState, eintrag }: { gameState: GameState; eintrag: GameState["rosters"][number] }) {
   const satz = abstiegsKlauselSatz(gameState, { teamId: eintrag.teamId, eintrag, gehalt: eintrag.negotiatedAnnualSalary ?? eintrag.salary });
   if (!satz || !hatAbstiegsKlausel(gameState, eintrag)) return null;

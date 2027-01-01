@@ -1,4 +1,7 @@
 import { mitVerhandlungsBasis, unterschreibeMitKlausel, verhandlungsBasis } from "@/lib/contracts/abstiegs-klausel";
+import { persoenlichkeitVon } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
+import type { ErfolgsBonus } from "@/lib/contracts/erfolgsgehalt";
+import { erfolgsAnsichtFuer, erfolgsGehaltAktivFuer, setzeErfolgsBoni, staerkeRang } from "@/lib/contracts/erfolgsgehalt-spielstand";
 import { istWichtig, sprengtEinnahmen, eigeneKasse } from "@/lib/contracts/gehaltsmasse";
 import { gehaltTraegtSich } from "@/lib/contracts/stamm-halten";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
@@ -751,6 +754,19 @@ function getTeamRosterSalaryTotal(gameState: GameState, teamId: string) {
   return gameState.rosters
     .filter((entry) => entry.teamId === teamId)
     .reduce((sum, entry) => sum + (entry.salary ?? 0), 0);
+}
+
+/** Nur reine KI-Klubs: Ehrgeiz ab 65 und Kader unter den sechs staerksten der Liga, dann ein Top-6-Bonus (15 % vom Gehalt). */
+function kiErfolgsAngebot(gameState: GameState, teamId: string, playerId: string): { boni: ErfolgsBonus[]; faktor: number } | null {
+  if (!erfolgsGehaltAktivFuer(gameState)) return null;
+  const grund = getTeamControlSettings(gameState, teamId)?.controlMode ?? (gameState.teams.find((t) => t.teamId === teamId)?.humanControlled ? "manual" : "ai");
+  const player = gameState.players.find((p) => p.id === playerId);
+  if (grund !== "ai" || !player || persoenlichkeitVon(player).werte.EHR < 65 || staerkeRang(gameState, teamId) > 6) return null;
+  const basis = erfolgsAnsichtFuer(gameState, teamId, playerId, []);
+  if (!basis || !(basis.gehalt > 0)) return null;
+  const boni: ErfolgsBonus[] = [{ ziel: "top6", betrag: Math.round(basis.gehalt * 15) / 100 }];
+  const ansicht = erfolgsAnsichtFuer(gameState, teamId, playerId, boni);
+  return ansicht ? { boni, faktor: ansicht.faktor } : null;
 }
 
 /**
@@ -2633,15 +2649,19 @@ export function previewContractRenewalAction(eingang: {
     input.action === "renew" && player && rosterEntry && input.vertragsPunkte !== undefined
       ? verlaengerungsPunkte(input.save.gameState, input.teamId, player, rosterEntry, input.vertragsPunkte)
       : null;
-  const punkteFaktor = punkteFaktorVon(vertragsPunkte);
+  // ERFOLGSGEHALT der KI: ehrgeiziger Spieler in starkem Kader bekommt einen Bonus statt Festgehalt.
+  const kiErfolg = input.action === "renew" && player && input.vertragsPunkte === undefined ? kiErfolgsAngebot(input.save.gameState, input.teamId, player.id) : null;
+  const punkteFaktor = punkteFaktorVon(vertragsPunkte) * (kiErfolg?.faktor ?? 1);
   // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
+  // Erfolgsgehalt senkt auch den Boden: ein Teil des heutigen Gehalts wird zum Bonus (sonst wirkte er bei der fruehen Verlaengerung nie).
+  const erfolgsFaktor = kiErfolg?.faktor ?? vertragsPunkte?.erfolg?.faktor ?? 1;
   const fruehBoden =
     frueh && rosterEntry && !input.ohneFruehBoden
-      ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId))
+      ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) * erfolgsFaktor
       : null;
   const gehaltsBoden =
     input.action === "renew" && rosterEntry
-      ? Math.max(fruehBoden ?? 0, schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) || null
+      ? Math.max(fruehBoden ?? 0, (schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) * erfolgsFaktor) || null
       : null;
   // WÜNSCHE (29.12.): Zusagen aus diesem Angebot, Stimmung ohne Blick auf das Geld (einmal gerechnet).
   const wuensche =
@@ -2690,6 +2710,10 @@ export function previewContractRenewalAction(eingang: {
       ? "morale_contract_length_limited"
       : null,
     morale?.contractIntent === "refuses_extension" ? "morale_refuses_extension" : null,
+    // SOELDNER (Stempel `moralAbsage`): unter dem erhoehten Preis unterschreibt er nicht.
+    morale?.soeldnerPreis && input.offeredSalary != null && moraleAdjustedExpectedSalary != null && input.offeredSalary < moraleAdjustedExpectedSalary - 0.05
+      ? "morale_soeldner_preis"
+      : null,
   ].filter((blocker): blocker is string => Boolean(blocker));
   // ZWEI JA (28.12.): die Spielerseite sperrt fuer alle; die Klubseite nur fuer KI-Klubs, Menschen entscheiden selbst (No-Go nur Hinweis).
   const zweiJa =
@@ -2763,7 +2787,7 @@ export function previewContractRenewalAction(eingang: {
     if (sperre) fruehBlockingReasons.push(sperre);
     if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
     if (morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch) fruehBlockingReasons.push("early_renewal_player_unhappy");
-    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
+    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * erfolgsFaktor - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
   }
   const vorvertragSperre =
     input.action === "renew" && rosterEntry
@@ -3117,8 +3141,12 @@ export function applyContractRenewalAction(input: {
           ersetzen: true,
         })
       : ohneEntwurf;
+  const kiBoni = input.action === "renew" && !preview.vertragsPunkte && newSalary != null ? kiErfolgsAngebot(input.save.gameState, input.teamId, input.playerId) : null;
+  const standMitErfolg = kiBoni
+    ? setzeErfolgsBoni(standOhneEntwurf, { id: event.eventId, playerId: input.playerId, teamId: input.teamId, boni: kiBoni.boni, bisSaisonNr: neuerKaderEintrag?.contractEndSeasonNumber ?? abloeseSaisonNr(input.save.gameState.season.id) + nextLength - 1 })
+    : standOhneEntwurf;
   // Wechselsperre: mit der Verlaengerung enden auch die offenen Wechsel des Spielers.
-  const gameStateOhneEntwurf0 = input.action === "renew" ? beendeOffeneWechsel(standOhneEntwurf, [input.playerId]) : standOhneEntwurf;
+  const gameStateOhneEntwurf0 = input.action === "renew" ? beendeOffeneWechsel(standMitErfolg, [input.playerId]) : standMitErfolg;
   // Treueprämie (Office 21.11): bei einer Verlängerung durch den Menschen ODER in seinem Auftrag durch die KI (Halbautomatik/Voll KI:
   // der Mensch hat den Plan gesetzt), aus dem Gehaltstopf. Reine KI-Teams haben keinen Plan, ohne Plan passiert nichts.
   const gameStateOhneEntwurf =

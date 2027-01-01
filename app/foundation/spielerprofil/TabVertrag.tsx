@@ -1,5 +1,6 @@
 "use client";
 
+import { moralWarnung } from "@/lib/morale/moral-absage-kern";
 import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -566,14 +567,17 @@ function MitVertrag({
   const wege: Aktion[] = [];
   if (eigen) {
     const { geht: verlaengernGeht, kurz: verlaengernGrund, status } = verlaengernStand(gameState, eintrag, aktionen, data.morale?.contractIntent);
+    const moral = frei ? null : moralWarnung(gameState, teamId, data.playerId);
     wege.push({
       id: "verlaengern",
       knopf: "Verlängern",
       art: "haupt",
       gesperrt: !verlaengernGeht,
-      marke: verlaengernGeht
-        ? { art: "gut", text: "geht jetzt" }
-        : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
+      marke: moral
+        ? { art: verlaengernGeht ? "gold" : "zu", text: moral.kurz }
+        : verlaengernGeht
+          ? { art: "gut", text: "geht jetzt" }
+          : { art: "zu", text: verlaengernGrund ?? "geht nicht" },
       gross: forderung ? c(forderung.gehalt) : marktueblich != null ? c(marktueblich) : "–",
       grossText: forderung ? `verlangt ${pr.er} je Saison (${forderung.laufzeit} Saisons)` : "marktüblich je Saison",
       fakten: [
@@ -584,7 +588,7 @@ function MitVertrag({
       tip: {
         titel: "Verlängern",
         zeilen: [...(forderung ? ([[`${pr.Er} verlangt`, c(forderung.gehalt)]] as Array<[string, string]>) : []), ["Marktüblich", c(marktueblich)], ...(grenze != null ? ([["Untergrenze", c(grenze)]] as Array<[string, string]>) : [])],
-        hinweis: frei ? "Freigegeben: erst zurücknehmen." : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
+        hinweis: frei ? "Freigegeben: erst zurücknehmen." : moral ? moral.hilfe : status.aktiv ? "Öffnet die Verhandlung. Dort kommen Rolle, Klauseln und Boni dazu." : status.titel,
       },
       onKlick: aktionen.onVerlaengern,
       testId: "spielerprofil-verlaengern",

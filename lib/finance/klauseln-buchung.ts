@@ -13,6 +13,7 @@
  */
 import { istAuslandKlubId, mitAuslandKasse, vereinsName } from "@/lib/market/ausland-direktkauf";
 import type { AngebotKlauseln, AngebotVorgangRecord, GameLogEntry, GameState, KlauselVertrag } from "@/lib/data/olyDataTypes";
+import { erfolgsZielName, erreichteZieleAmSaisonende } from "@/lib/contracts/erfolgsgehalt-spielstand";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { buildPlayerSeasonPerformance } from "@/lib/foundation/player-season-performance";
 import { KLAUSELN } from "@/lib/market/klauseln";
@@ -160,6 +161,7 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
     return { seasonId: gameState.season.id, matchdayId, createdAt: jetzt, betrag, grund };
   };
   const teamName = (id: string | null) => (id ? (istAuslandKlubId(id) || gameState.teams.some((t) => t.teamId === id) ? vereinsName(gameState, id) : "ein Team") : "ein Team");
+  const erreicht = vertraege.some((v) => v.art === "erfolgs_bonus" && !v.erledigt) ? erreichteZieleAmSaisonende(gameState, matchdayId) : null;
   const neu = vertraege.map((v) => {
     if (v.erledigt) return v;
     const spieler = v.playerName ?? gameState.players.find((p) => p.id === v.playerId)?.name ?? "Spieler";
@@ -206,6 +208,14 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
     if (!imKader || verkauft) {
       geaendert = true;
       return { ...v, erledigt: true };
+    }
+    if (v.art === "erfolgs_bonus") {
+      // Erfolgsgehalt: einmal je Saison, am letzten Spieltag, nur wenn das Ziel erreicht ist.
+      if (!erreicht || !v.ziel || !erreicht(v.zahlerTeamId, v.ziel) || (v.gebucht ?? []).some((g) => g.seasonId === gameState.season.id)) return v;
+      geaendert = true;
+      const betrag = r2(v.betrag ?? 0);
+      const text = `${spieler}: Erfolgsbonus ${erfolgsZielName(v.ziel)}, ${betrag} C von ${teamName(v.zahlerTeamId)}.`;
+      return { ...v, gebucht: [...(v.gebucht ?? []), buche(v, betrag, text, "erfolgs_bonus")] };
     }
     const einsaetzeNun = einsaetzeJetzt(gameState, v.playerId);
     const stand = v.stand ?? { seasonId: gameState.season.id, einsaetze: einsaetzeNun };

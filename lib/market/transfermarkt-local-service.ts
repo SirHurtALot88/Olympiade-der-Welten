@@ -1,4 +1,5 @@
 import { ruhestaendlerIds } from "@/lib/alter/karriere-aus-lesen";
+import { gesamtPunkteFaktor } from "@/lib/contracts/vertrags-punkte";
 import { mitAbgangsGrund } from "@/lib/morale/abgangs-grund";
 import { mindestGehaltFuerSpieler } from "@/lib/market/wechsel-gehalt";
 import { frischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -1364,7 +1365,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
           grundGehalt: felder.salary,
           laufzeitFaktor: draftLaufzeitFaktor(gameState, params.teamId, player, contractLength),
           // VERTRAGS_PUNKTE: dieselben Grenzen wie der Rollen-Faktor beim Kauf.
-          punkteFaktor: Math.min(1.6, Math.max(0.85, felder.vertragsPunkte?.faktor ?? 1)),
+          punkteFaktor: gesamtPunkteFaktor(felder.vertragsPunkte),
         }
       : null;
   // GEHALTSKURVE (L1): Draft-Festkonditionen tragen sie schon im Grundgehalt der Kaufkontext-Rechnung, die Verhandlung hier in der Forderung.
@@ -1372,7 +1373,8 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   // VERTRAGS_PUNKTE: am Tisch eines Vertragslosen dieselbe Stellschraube (am Draft-Tisch wirkt sie ueber `draftForderung`).
   const gewichtKauf = params.draftVerhandlung === true ? params.rollenFaktor : (params.rollenFaktor ?? felder.vertragsPunkte?.faktor);
   const rollenFaktorKauf =
-    params.draftFestkonditionen === true || typeof gewichtKauf !== "number" || !Number.isFinite(gewichtKauf) ? 1 : Math.min(1.6, Math.max(0.85, gewichtKauf));
+    (params.draftFestkonditionen === true || typeof gewichtKauf !== "number" || !Number.isFinite(gewichtKauf) ? 1 : Math.min(1.6, Math.max(0.85, gewichtKauf))) *
+    (params.draftVerhandlung === true || params.draftFestkonditionen === true ? 1 : (felder.vertragsPunkte?.erfolg?.faktor ?? 1));
   const gehaltskurveFaktorKauf = (params.draftFestkonditionen === true ? 1 : gehaltskurveFaktorFuer(gameState, player)) * rollenFaktorKauf;
   // FORDERUNGS-AUFSCHLAEGE (V4): Ego, Potenzial, Interessenten; Draft-Festkonditionen sind ausgenommen. `null` solange die Unterstempel alt sind.
   const forderungAufschlagKauf = params.draftFestkonditionen === true ? null : forderungAufschlagEingabeFuer(gameState, player, { teamId: params.teamId });

@@ -4251,7 +4251,9 @@ export type KlauselVertrag = {
   id: string;
   /** `gehalt_zuschuss` (Verhandlungstisch): der abgebende Klub (Zahler) trägt je Spieltag `betrag` vom Gehalt, solange der Spieler beim Empfänger steht. */
   /** `rueckkauf` (Stempel `klauselRueckkauf`): der Empfaenger (alter Klub) darf den Spieler beim Zahler (neuer Klub) für `betrag` zurückholen; bucht selbst nie Geld. */
-  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss" | "rueckkauf";
+  art: "weiterverkauf" | "einsatz_bonus" | "spieltag_bonus" | "einsatz_praemie" | "gehalt_zuschuss" | "rueckkauf" | "erfolgs_bonus";
+  /** `erfolgs_bonus` (Erfolgsgehalt): Ziel am Saisonende; `betrag` zahlt der Klub an den Spieler, je Saison der Vertragslaufzeit. */
+  ziel?: "meister" | "aufstieg" | "top3" | "top6" | "top10" | "klassenerhalt";
   playerId: string;
   playerName?: string | null;
   /** Wer die Klausel bezahlt (der Kaeufer, der den Spieler hat), und wer das Geld bekommt (der Verkaeufer von damals; null bei der Spieler-Praemie). */
@@ -6406,6 +6408,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ERFOLGS_GEHALT (01.01., lib/resolve/erfolgs-gehalt.ts): Wechselliste der laufenden Saison. */
+  erfolgsGehalt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MORAL_ABSAGE (01.01., lib/resolve/moral-absage.ts): Wechselliste der laufenden Saison. */
+  moralAbsage?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_ANGRIFFSTEMPO (31.12., lib/resolve/tdm-angriffstempo.ts): Wechselliste der laufenden Saison. */
   tdmAngriffstempo?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** TDM_WENDIGKEIT (31.12., lib/resolve/tdm-wendigkeit.ts): Wechselliste der laufenden Saison. */
