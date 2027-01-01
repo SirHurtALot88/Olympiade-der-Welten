@@ -69,9 +69,12 @@ describe("pp-eignung: Zuordnung", () => {
   const werte = (m: ReadonlyMap<string, number>) => [...m.values()].sort((x, y) => x - y);
 
   it("vergibt genau dieselben PP-Werte, nur an andere Spieler", () => {
-    const neu = ordnePpNachEignung(pp, wertung, "climbing");
+    const neu = ordnePpNachEignung(pp, new Map([["a", 10], ["b", 40], ["c", 30], ["d", 20]]), "climbing");
     expect(werte(neu)).toEqual(werte(pp));
-    expect(neu.get("d")).toBeGreaterThan(neu.get("a")!);
+    expect(neu.get("b")).toBeGreaterThan(neu.get("a")!);
+    // Die Arena zaehlt weiter: beim genauen Gegensatz (Anteil 0,5) gewinnt der bessere Arena-Platz.
+    const gegen = ordnePpNachEignung(pp, wertung, "climbing");
+    expect(gegen.get("a")).toBeGreaterThan(gegen.get("d")!);
   });
 
   it("Disziplin ohne Anteil bleibt unveraendert", () => {
