@@ -114,16 +114,16 @@ describe("buildSalaryFactorOutlook (Verdrahtung auf das kanonische Season-Ökono
 });
 
 // --- UI-Verdrahtungs-Contract (Source-Scan, gleiches Muster wie die anderen
-// *-ui-contract-Tests): der Salary Factor muss im Finanzen-Reiter sichtbar
+// *-ui-contract-Tests): der Wirtschaftsfaktor muss im Finanzen-Reiter sichtbar
 // verdrahtet sein — mit Richtungs-Ton nach Spieler-Nutzen und echter saveId.
 describe("finances salary factor ui contract", () => {
   it("zeigt den Salary-Factor-Chip im Finanzen-Reiter mit Richtungs-Ton und Erklär-Tooltip", async () => {
     // Die Finanzseite wurde durch FinanzenModern ersetzt (Finanzseite V2); der Chip ist dort im Reiter GuV, mit gleichem Ton, Tooltip und Ehrlichkeitsregel.
     const viewText = await fs.readFile(path.join(root, "app/foundation/finances/FinanzenModern.tsx"), "utf8");
     // Seit 24.12. heißt der Chip wie die Kachel oben „Wirtschaftsfaktor“ (Chris' Wort) — der Tooltip nennt weiterhin
-    // den englischen Begriff „Salary Factor", damit der Draht zu Season-Briefing/KI-Doku nicht abreißt.
+    // den Begriff „Wirtschaftsfaktor", damit der Draht zu Season-Briefing/KI-Doku nicht abreißt.
     expect(viewText).toContain('label="Wirtschaftsfaktor"');
-    expect(viewText).toContain("Salary Factor");
+    expect(viewText).toContain("Wirtschaftsfaktor");
     expect(viewText).toContain("salaryFactorOutlook");
     // Ton nach Nutzen für den Spieler: steigender Faktor = mehr Liga-Einnahmen = good.
     expect(viewText).toContain('if (direction === "up") return "good"');

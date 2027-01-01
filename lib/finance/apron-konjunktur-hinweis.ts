@@ -52,12 +52,12 @@ export function apronKonjunkturKurzhinweis(input: {
   if (k <= 0) {
     return f == null
       ? `Konjunktur zu schwach: in dieser Saison keine Abgabe`
-      : `Konjunktur zu schwach (Salary Factor ${zahl(f)} unter ${zahl(APRON_KONJUNKTUR_FACTOR_MIN)}): in dieser Saison keine Abgabe`;
+      : `Konjunktur zu schwach (Wirtschaftsfaktor ${zahl(f)} unter ${zahl(APRON_KONJUNKTUR_FACTOR_MIN)}): in dieser Saison keine Abgabe`;
   }
   const prozent = Math.round(k * 100);
   return f == null
     ? `Konjunktur drosselt die Abgabe auf ${prozent} %`
-    : `Konjunktur drosselt die Abgabe auf ${prozent} % (Salary Factor ${zahl(f)})`;
+    : `Konjunktur drosselt die Abgabe auf ${prozent} % (Wirtschaftsfaktor ${zahl(f)})`;
 }
 
 /**
@@ -71,7 +71,7 @@ export function apronKonjunkturSatz(input: {
   const k = input.konjunkturhebel;
   if (typeof k !== "number" || !Number.isFinite(k) || k >= NENNENSWERTE_DROSSELUNG) return "";
   const f = typeof input.salaryFactor === "number" && Number.isFinite(input.salaryFactor) ? input.salaryFactor : null;
-  const faktorTeil = f == null ? "Der Salary Factor liegt" : `Der Salary Factor liegt bei ${zahl(f)} und damit`;
+  const faktorTeil = f == null ? "Der Wirtschaftsfaktor liegt" : `Der Wirtschaftsfaktor liegt bei ${zahl(f)} und damit`;
   if (k <= 0) {
     return (
       ` Abgabe in dieser Saison abgeschaltet: ${faktorTeil} unter ${zahl(APRON_KONJUNKTUR_FACTOR_MIN)} —` +

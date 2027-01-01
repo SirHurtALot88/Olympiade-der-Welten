@@ -1056,7 +1056,7 @@ function buildCandidate(
     const faktorSaison = apronZiel.salaryFactorHorizonIndex === 1 ? "naechste Saison" : "laufende Saison";
     pushSell(
       "apron_levy_relief",
-      `senkt die Apron-Abgabe der naechsten Saison um rund ${roundValue(apronRelief, 1)} (Schaetzung auf den Linien dieser Saison, Salary Factor ${roundValue(apronZiel.salaryFactor, 2)} der ${faktorSaison})`,
+      `senkt die Apron-Abgabe der naechsten Saison um rund ${roundValue(apronRelief, 1)} (Schaetzung auf den Linien dieser Saison, Wirtschaftsfaktor ${roundValue(apronZiel.salaryFactor, 2)} der ${faktorSaison})`,
     );
   }
 

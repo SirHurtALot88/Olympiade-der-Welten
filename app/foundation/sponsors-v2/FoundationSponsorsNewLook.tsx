@@ -382,11 +382,11 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
     <NlCard
       className="nl-sponsor-faktor-card"
       eyebrow="Liga-Konjunktur"
-      title="Gehaltsfaktor dieser und der nächsten Saisons"
+      title="Wirtschaftsfaktor dieser und der nächsten Saisons"
       data-testid="nl-sponsor-salary-factor"
     >
       <p className="nl-sponsor-faktor-lead">
-        Der Gehaltsfaktor ist der Konjunkturmaßstab der Liga: er skaliert den Topf, aus dem Sponsoren
+        Der Wirtschaftsfaktor ist der Konjunkturmaßstab der Liga: er skaliert den Topf, aus dem Sponsoren
         und Preisgeld bezahlt werden. <strong>Höherer Faktor = mehr Sponsorgeld</strong>, niedrigerer
         = weniger.{" "}
         {outlook.seasons.some((s) => s.vorhersage)
@@ -406,7 +406,7 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
               ? `wer über ${outlook.coveredSeasons} Saisons unterschreibt, bindet sich an alle ${outlook.coveredSeasons}.`
               : "wer jetzt unterschreibt, bindet sich an die laufende Saison."}
       </p>
-      <div className="nl-sponsor-faktor-reihe" role="list" aria-label="Gehaltsfaktor je Saison">
+      <div className="nl-sponsor-faktor-reihe" role="list" aria-label="Wirtschaftsfaktor je Saison">
         {outlook.seasons.map((season) => (
           <div
             key={season.horizonIndex}

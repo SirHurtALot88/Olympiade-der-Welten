@@ -376,7 +376,7 @@ export function useFoundationCrossTabSeasonBriefing(input: {
         stepId: "season_intro",
         title: "Season-Briefing",
         kicker: "Startsignal",
-        detail: "Salary Factor, Diszi-Reihenfolge, große Slot-Tage und Farb-Dopplungen einmal lesen.",
+        detail: "Wirtschaftsfaktor, Diszi-Reihenfolge, große Slot-Tage und Farb-Dopplungen einmal lesen.",
         targetLabel: "Briefing öffnen",
         targetView: "home",
         status: getResolvedStatus("season_intro", false),

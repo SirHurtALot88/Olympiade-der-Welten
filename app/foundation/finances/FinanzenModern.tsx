@@ -1243,7 +1243,7 @@ function buildSalaryFactorSub(outlook: SalaryFactorOutlook): string | undefined 
 }
 
 const SALARY_FACTOR_TOOLTIP =
-  "Liga-Ökonomiefaktor der laufenden Season (engl. „Salary Factor“, derselbe Wert wie im Season-Briefing): " +
+  "Wirtschaftsfaktor der laufenden Saison (derselbe Wert wie im Saison-Einstieg): " +
   "skaliert die Einnahmenseite — der Sponsor-Topf der Liga entspricht ungefähr Liga-Gehaltssumme × Faktor, " +
   "Meilenstein-/Preisleitern skalieren mit. Über 1,0 fließt mehr Geld in die Liga als Gehälter kosten (gute " +
   "Zeiten), unter 1,0 weniger (sparen!). Für die nächste Saison gibt es eine Vorhersage mit Spanne.";

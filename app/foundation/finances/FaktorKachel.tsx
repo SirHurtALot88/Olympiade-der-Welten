@@ -56,9 +56,9 @@ export function faktorKachel(gameState: GameState): SeitenKachel | null {
       {kommend.length > (vorhergesagt ? 0 : 1) ? (
         <div className="bc-hk__kopf" style={{ marginTop: 6, display: "grid", gap: 2 }}>
           {kommend.slice(vorhergesagt ? 0 : 1).map((k) => (
-            <span key={k.abstand}>
+            <div key={k.abstand}>
               In {k.abstand === 1 ? "1 Saison" : `${k.abstand} Saisons`}: {k.v ? `${k.v.wort}, ${spanneText(k.v, verhaeltnis)}` : `×${komma2(k.faktor)}`}
-            </span>
+            </div>
           ))}
         </div>
       ) : null}

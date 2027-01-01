@@ -82,7 +82,7 @@ function Weltwirtschaft({ s }: { s: TvGelderSeite }) {
             {w.fenster.map((e) => (
               <div key={e.saison} className={e.stand === "jetzt" ? "jetzt" : undefined}>
                 <em>Saison {e.saison}</em>
-                <b className={`bc-t ${ton(e.faktor - 1)}`}>{e.spanne ?? `×${komma2(e.faktor)}`}</b>
+                <b className={`bc-t ${ton(e.faktor - 1)}`}>{e.spanne?.replace(" bis ", "–") ?? `×${komma2(e.faktor)}`}</b>
                 <span>{e.stand === "jetzt" ? "jetzt" : e.stand === "fest" ? "steht fest" : `Prognose: ${e.wort}`}</span>
               </div>
             ))}

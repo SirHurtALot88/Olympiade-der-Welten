@@ -123,9 +123,9 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
 
           <div className="sai-kacheln" role="group" aria-label="Saison-Faktoren">
             <article className="sai-kachel is-gold" style={reveal(0)}>
-              <span className="sai-kachel__label">Gehaltsfaktor</span>
+              <span className="sai-kachel__label">Wirtschaftsfaktor</span>
               <b className="sai-kachel__wert">{p.faktor != null ? `${p.zahl(p.faktor, 2)}x` : "—"}</b>
-              <span className="sai-kachel__sub">Basis für Gehälter, Sponsoren und Prognose</span>
+              <span className="sai-kachel__sub">Wirkt auf TV-Gelder, Sponsoren, Tickets und Marketing</span>
             </article>
             <article className="sai-kachel" style={reveal(1)}>
               <span className="sai-kachel__label">Spieltage</span>
