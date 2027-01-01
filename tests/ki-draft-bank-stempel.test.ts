@@ -57,8 +57,9 @@ describe("ki-draft-bank: Stempel und Rueckweg", () => {
     expect(kiDraftBankFuer(mitRueckweg, "md-2")).toBe("alt");
   });
 
-  it("Manager-Spielstand wird nicht gestempelt", () => {
-    const gs = { ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never;
-    expect(stempleKiDraftBank(gs)).toBe(gs);
+  it("Manager-Spielstand: dieselbe Regel, sie haengt nicht am Spielmodus", () => {
+    const gs = stempleKiDraftBank({ ...(spielstand() as object), scenarioMeta: { gameMode: "manager" } } as never);
+    expect(kiDraftBankFuer(gs, "md-1")).toBe("neu");
   });
+
 });
