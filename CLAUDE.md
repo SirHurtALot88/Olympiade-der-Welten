@@ -62,12 +62,12 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Wachstum** (Chris, 22.12.): (Training + Leistung je Spiel, 31.12.) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
-Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
+Neue Texte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
 - **Frisch verlängert, kein Wechsel im nächsten Fenster** (Chris, 23.12.; auflösen bleibt; `verlaengert-sperre.md`).
 - **KI verlangt nie über 2 × Marktwert**, ab 50 C 1,6 × (Chris, 28.12.; `verhandlung.md`).
-- **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
+- **Kein harter Gehaltsdeckel** (arme Klubs: `gehalts-falle.md`). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht); `gebaeude-werte.md` (Geld).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Verlängern: `frueh-verlaengern.md`, `vertrags-mitte.md`.
@@ -77,7 +77,7 @@ Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
 - **Wirtschaftssystem der Welt** (Chris, 20.12.; `wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. **Geldregel** (`geld-rest.md`, `OLY_GELD_REST`): Einnahmen beider Ligen = Kosten + (Faktor−1)×Kassen; TV/Sponsor zahlen den Rest, 1,75:1, Löhne +1,5 %/J. VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
-- **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`, Startdraft `ki-draft-plan.md`). Kasse ins Gehalt: `gehalt-aus-kasse.md`.
+- **Notreserve, Kredite, Kader mindestens 12, KI gibt Geld aus** (`wirtschaft.md`, „Kurzregeln“; `not-reserve.md`, `kader-minimum.md`, `saison-kredit.md`).
 
 ## Stil und Bau (`docs/regeln/ui-stil.md`)
 - **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, CSS im Mockup-Stil, alte Fassung fliegt raus (Plan `seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups `public/mockups/{basketball-ui-mockup,einsatzliste-modern,oly-start-modern}-17-11.html`.

@@ -4,6 +4,7 @@
  * einzige Stelle, die sagt, wen ein Klub abgeben und was er suchen will; der Plan ersetzt ihren Inhalt (Eintrag „verleihen“).
  */
 import { pronomen } from "@/lib/text/pronomen";
+import { istKlamm } from "@/lib/ai/gehalts-falle";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { AUSLAND_LEIHE_KADER_MAX, auslandLeiheMoeglich, leiheSicht, spielStufe } from "@/lib/leihe/leihe-ausland";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -47,6 +48,9 @@ export const LEIHE_KI = {
   auslandJeRichtung: 4,
 } as const;
 const K = LEIHE_KI;
+
+/** GEHALTSFALLE: ein klammer Klub traegt beim Leihen nur den Mindestanteil, der reichere Verleiher den Rest. */
+const anteilFuer = (gameState: GameState, ausleiher: string) => (istKlamm(gameState, ausleiher) ? LEIHE_ZAHLEN.anteilMin : K.anteil);
 
 /** Wen ein KI-Klub verleihen will (beste Anlagen zuerst). Ersetzt spaeter der Saisonplan. */
 export function kiLeihPlan(gameState: GameState, teamId: string): { verleiht: string[] } {
@@ -169,7 +173,7 @@ export function kiLeihRunde(gameState: GameState): GameState {
         .filter((z) => z.rang <= 8)
         .sort((a, b) => a.rang - b.rang || (a.t < b.t ? -1 : 1));
       for (const { t } of ziele) {
-        const b: LeiheBedingungen = { verleiherTeamId: verleiher, ausleiherTeamId: t, playerId, dauer: "saisonende", gehaltsAnteil: K.anteil, einsatzVersprechen: false, kaufOption: null, rueckruf: false };
+        const b: LeiheBedingungen = { verleiherTeamId: verleiher, ausleiherTeamId: t, playerId, dauer: "saisonende", gehaltsAnteil: anteilFuer(stand, t), einsatzVersprechen: false, kaufOption: null, rueckruf: false };
         if (pruefeLeihe(stand, b) || !kiNimmt(stand, b)) continue;
         stand = fuehreLeiheAus(stand, b);
         genommen.add(t);
@@ -190,7 +194,7 @@ export function kiLeihRunde(gameState: GameState): GameState {
 function kiAuslandLeihRunde(gameState: GameState, ki: string[]): GameState {
   if (!auslandLeiheMoeglich(gameState)) return gameState;
   let stand = gameState;
-  const angebot = (verleiher: string, ausleiher: string, playerId: string): LeiheBedingungen => ({ verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer: "saisonende", gehaltsAnteil: K.anteil, einsatzVersprechen: false, kaufOption: null, rueckruf: false });
+  const angebot = (verleiher: string, ausleiher: string, playerId: string): LeiheBedingungen => ({ verleiherTeamId: verleiher, ausleiherTeamId: ausleiher, playerId, dauer: "saisonende", gehaltsAnteil: anteilFuer(stand, ausleiher), einsatzVersprechen: false, kaufOption: null, rueckruf: false });
   const mw = new Map(stand.players.map((p) => [p.id, marktwertFuerId(stand, p.id)] as const));
   const nachWert = (ids: string[]) => ids.map((id) => mw.get(id) ?? 0).sort((a, b) => b - a);
 
@@ -231,21 +235,28 @@ function kiAuslandLeihRunde(gameState: GameState, ki: string[]): GameState {
     .sort((a, b) => b.wert - a.wert || (a.playerId < b.playerId ? -1 : 1));
   let herein = 0;
   const geber = new Set<string>();
-  for (const ausleiher of ki) {
-    if (herein >= K.auslandJeRichtung) break;
+  // GEHALTSFALLE: klamme Klubs kommen zuerst dran und zaehlen gegen ein eigenes Kontingent.
+  const klamme = new Set(ki.filter((t) => istKlamm(stand, t)));
+  let klammHerein = 0;
+  for (const ausleiher of [...klamme, ...ki.filter((t) => !klamme.has(t))]) {
+    const klamm = klamme.has(ausleiher);
+    if ((klamm ? klammHerein : herein) >= K.auslandJeRichtung) continue;
     if (geliehene(stand, ausleiher).length > 0) continue;
     const eigene = nachWert(stand.rosters.filter((r) => r.teamId === ausleiher).map((r) => r.playerId));
     const schwelle = eigene[7] ?? 0;
     let versuche = 0;
-    for (const k of kandidaten) {
+    // GEHALTSFALLE: die Teuersten kann sich ein klammer Klub nie leisten. Er fragt von unten (guenstigstes Gehalt, das ihn noch verstaerkt),
+    // und der Stammklub verzichtet auf die Gebuehr, damit der Junge spielt.
+    for (const k of klamm ? [...kandidaten].reverse() : kandidaten) {
       if (geber.has(k.klubId) || k.wert <= schwelle || spielStufe(stand, k.klubId) > spielStufe(stand, ausleiher)) continue;
       const sicht = leiheSicht(stand, k.klubId);
-      const b = angebot(k.klubId, ausleiher, k.playerId);
+      const b: LeiheBedingungen = { ...angebot(k.klubId, ausleiher, k.playerId), ...(klamm ? { gebuehr: 0 } : {}) };
       versuche += 1;
       if (!pruefeLeihe(sicht, b) && kiNimmt(sicht, b)) {
         stand = fuehreLeiheAus(stand, b);
         geber.add(k.klubId);
-        herein += 1;
+        if (klamm) klammHerein += 1;
+        else herein += 1;
         break;
       }
       if (versuche >= 12) break;

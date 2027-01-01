@@ -1,4 +1,5 @@
 import type { GameState, PlayerGeneratorAttributeName, TeamFacilityCollection } from "@/lib/data/olyDataTypes";
+import { gehaltsFalleFuer } from "@/lib/resolve/gehalts-falle";
 import {
   FACILITY_CATALOG,
   FACILITY_CATALOG_BY_ID,
@@ -92,6 +93,7 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
             akademieNachAlter: alterRegelFuer(gameState) === "neu",
             leidenPlaetze: leidenBehandlungAktivFuer(gameState),
             geld: geldGebaeudeKontextFuer(gameState, teamId),
+            einstiegGuenstig: gehaltsFalleFuer(gameState) === "neu",
           },
         }
       : {}),
@@ -103,6 +105,9 @@ export function getTeamFacilityState(source: FacilityStateSource, teamId: string
 
   return { ...legeLeihgabenUeberBestand({ facilities }, leihgaben as SponsorLeihgabe[]), ...abgeleitet };
 }
+
+/** GEHALTSFALLE: Baupreis der ersten Stufe von Fanshop und Marketing-Zentrale (C), ohne Unterhalt. */
+export const GELD_EINSTIEG_BAU = 1.2;
 
 /**
  * GEBAEUDE_WERTE (24.12.): die Stufendefinition eines Gebäudes für DIESE Sammlung. EINE Stelle für Buchung, Vorschau, KI-Plan und Karten: ohne den Stempel der Katalog,
@@ -116,29 +121,32 @@ export function facilityLevelDefinitionFuer(
   const katalog = getFacilityLevelDefinition(facilityId, level);
   const werte = teamFacilities?.gebaeudeWerte;
   if (!katalog || !werte) return katalog;
+  // GEHALTSFALLE: der Einstieg in die Geldgebaeude lohnt sich auch mit wenig Fans.
+  const einstieg = (def: FacilityLevelDefinition): FacilityLevelDefinition =>
+    werte.einstiegGuenstig && level === 1 ? { ...def, upgradeCost: GELD_EINSTIEG_BAU, seasonUpkeep: 0 } : def;
   if (facilityId === "fan_shop") {
     const { bau, unterhalt, ertrag } = GELD_GEBAEUDE.fanshop;
     const bremse = Math.round(GEBAEUDE_ARTEN.schwundBremseJeStufe * level * 100);
     const betrag = geldStufenWert(ertrag, level);
-    return {
+    return einstieg({
       ...katalog,
       upgradeCost: geldStufenWert(bau, level),
       seasonUpkeep: geldStufenWert(unterhalt, level),
       seasonIncome: betrag,
       effectDescription: `+${betrag.toFixed(1)} Cash/Saison × Fans · Fan-Schwund −${bremse} %`,
-    };
+    });
   }
   if (facilityId === "marketing_center") {
     const { bau, unterhalt, pct } = GELD_GEBAEUDE.marketing;
     const p = geldStufenWert(pct, level);
-    return {
+    return einstieg({
       ...katalog,
       upgradeCost: geldStufenWert(bau, level),
       seasonUpkeep: geldStufenWert(unterhalt, level),
       seasonIncome: undefined,
       modifierPct: p,
       effectDescription: `+${p} % Marketing-Geld`,
-    };
+    });
   }
   if (facilityId === "analytics_room") {
     const { bau, unterhalt } = GELD_GEBAEUDE.lagezentrum;

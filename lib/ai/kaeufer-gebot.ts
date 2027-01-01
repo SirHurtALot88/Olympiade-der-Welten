@@ -60,6 +60,7 @@ import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
+import { gehaltZuTeuer, istKlamm } from "@/lib/ai/gehalts-falle";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { abnehmerVorschau } from "@/lib/ai/ki-tausch-abnehmer";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
@@ -354,6 +355,7 @@ function bereiteTeamVor(
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);
   const stoppWunsch = kvGelegenheitSchwelle(stopp);
+  const klamm = istKlamm(gameState, teamId);
   // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
@@ -367,6 +369,8 @@ function bereiteTeamVor(
     const mitGehalt = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
     const view = rechnung ? { ...mitGehalt, ...rechnung(mitGehalt.playerId, mitGehalt.marketValue) } : mitGehalt;
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
+    // GEHALTSFALLE: auch das Mindestgehalt im Wechsel darf einen klammen Klub nicht ueberteuern.
+    if (klamm && gehaltZuTeuer(gameState, teamId, view.salary, view.marketValue)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     // KADER_AM_WECHSEL (22.12.): es zaehlt der Kader des Verkaeufers am Wechseltag; wer als Mensch selbst entscheidet, bekommt das Angebot trotzdem.
     if (amWechsel) {
