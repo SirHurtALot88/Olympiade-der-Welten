@@ -178,6 +178,17 @@ export const STELLSCHRAUBEN: readonly Stellschraube[] = [
     status: "angeschlossen",
   },
   {
+    id: "wirtschaft.marketingtvabzug",
+    system: "Wirtschaft",
+    name: "TV-Abzug fuer das wachsende Marketing",
+    richtung: "Hoeher = das TV-Geld rechnet das Anker-Marketing hoeher an, es fliesst weniger TV-Geld.",
+    austritt: { datei: "lib/resolve/marketing-wachstum.ts", stelle: "MARKETING_TV_ABZUG" },
+    koppelt: "TV-Geld beider Ligen (Geldregel) und die Marketing-Einnahmen mit Wachstum.",
+    symptom: "Die Kassen wachsen oder schrumpfen ueber viele Saisons, weil Marketing mehr oder weniger bringt als angerechnet.",
+    messung: BENCHMARK,
+    status: "angeschlossen",
+  },
+  {
     id: "wirtschaft.bonusquote",
     system: "Wirtschaft",
     name: "Erwartete Quote der Sponsorboni (Geldregel)",
