@@ -32,7 +32,11 @@ import { gewaehltesAushaengeschild, kiAushaengeschild } from "@/lib/marketing/ma
 import { marketingBotschafterKandidaten } from "@/lib/marketing/marketing-team";
 import { sponsorZielMitBotschafter } from "@/lib/sponsors/sponsor-topf-buchung";
 import { gespeicherterKapitaen, KAPITAEN_AUTO_QUELLE, kapitaensProfilVon, kapitaensVizeVorschlag, kapitaensVorschlag } from "@/lib/morale/kapitaens-binde";
-import { KAPITAENS_ROLLEN_NAME, KAPITAENS_WIRKUNGEN } from "@/lib/morale/kapitaens-profil-rechner";
+import { wirkZeilen } from "@/lib/morale/kapitaens-ansicht";
+import { besteKapitaensWirkung, KAPITAENS_ROLLEN_NAME } from "@/lib/morale/kapitaens-profil-rechner";
+import { vz } from "@/lib/morale/kapitaens-moment-text";
+import { MARKETING_KONFIG } from "@/lib/marketing/marketing-modell";
+import { werbeKurveFuer } from "@/lib/marketing/marketing-regel";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
 import { c } from "./gemeinsam";
@@ -45,6 +49,11 @@ const TRAINING: Array<{ modus: PlayerTrainingMode; titel: string; satz: string }
 ];
 
 const OPT = { kaderSteht: true };
+
+const C2 = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Beträge des Werbegelds sind klein (Bruchteile von C): zwei Stellen, sonst sähen alle drei gleich aus. */
+const c2 = (wert: number) => `${C2.format(wert)} C`;
+const zusatzText = (wert: number) => `${wert < 0 ? "−" : "+"}${c2(Math.abs(wert))} für euch`;
 
 /** Bis zu drei Kandidaten für die Binde: der Vorschlag, sein Vize und der beste Ersatz für den Vorschlag. */
 function kandidatenFuerBinde(gameState: GameState, teamId: string): Player[] {
@@ -187,6 +196,10 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     : vorschlag
       ? kapitaensVizeVorschlag(gameState, teamId, vorschlag.kapitaen.id)?.name
       : null;
+  const vizeSpieler = vizeName ? kader.find((p) => p.name === vizeName) ?? null : null;
+  const vizeBeste = vizeSpieler ? besteKapitaensWirkung(kapitaensProfilVon(gameState, teamId, vizeSpieler)) : null;
+  const werbeStar = werbeKurveFuer(gameState) === "star";
+  const vizeZusatz = vizeBeste && vizeBeste.stufe > 0 ? wirkZeilen(kapitaensProfilVon(gameState, teamId, vizeSpieler!), { werbeStar }).find((z) => z.key === vizeBeste.key)?.name : null;
 
   return (
     <WochenSeite
@@ -249,13 +262,14 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
         <section className="dwo-t dpre-binde" id="dpre-binde" data-testid="preseason-binde">
           <header>
             <h2>Wer trägt die Binde?</h2>
-            <small>gilt für die ganze Saison{vizeName ? `, Vize wird ${vizeName}` : ""}</small>
+            <small>
+              gilt für die ganze Saison · Stufe −2 bis +5 = Attribute + Rolle + Wesenszüge{vizeName ? ` · Vize wird ${vizeName}${vizeZusatz ? ` und gibt ${vizeZusatz} ${vz(vizeBeste!.stufe / 2)} dazu` : ""}` : ""}
+            </small>
           </header>
           <div className="dpre-captains">
             {karten.map((spieler) => {
               const profil = kapitaensProfilVon(gameState, teamId, spieler);
-              const staerkste = [...profil.wirkungen].sort((a, b) => b.stufe - a.stufe)[0];
-              const gut = staerkste && staerkste.stufe > 0 ? KAPITAENS_WIRKUNGEN.find((w) => w.key === staerkste.key)?.gut : null;
+              const zeilen = wirkZeilen(profil, { werbeStar });
               return (
                 <button
                   key={spieler.id}
@@ -273,10 +287,21 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                   }
                 >
                   <OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} />
-                  <span>
+                  <span className="dpre-captain__wer">
                     {gewaehlt === spieler.id ? <em>✓ Kapitän</em> : vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
                     <b>{spieler.name}</b>
-                    <small>{gut ? `${gut.charAt(0).toUpperCase()}${gut.slice(1)}` : KAPITAENS_ROLLEN_NAME[profil.rolle]}</small>
+                    <small>{KAPITAENS_ROLLEN_NAME[profil.rolle]} · Summe {vz(profil.summe)}</small>
+                  </span>
+                  <span className="dpre-captain__werte">
+                    {zeilen.map((z) => (
+                      <span key={z.key} className="dpre-wirkung">
+                        <i className={`is-${z.ton}`}>{vz(z.stufe)}</i>
+                        <span>
+                          <strong>{z.name}</strong> {z.text}
+                          <small>{z.herleitung}</small>
+                        </span>
+                      </span>
+                    ))}
                   </span>
                 </button>
               );
@@ -361,12 +386,19 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     >
                       <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
                       <b>{spielerVon.get(k.playerId)?.name ?? k.playerId}</b>
+                      <strong>{zusatzText(k.zusatz)}</strong>
+                      <small>
+                        Werbegeld {c2(k.jetzt.werbegeld)} → {c2(k.alsGesicht.werbegeld)}
+                      </small>
+                      <small>
+                        Verein {c2(k.jetzt.ansTeam)} → {c2(k.alsGesicht.ansTeam)}
+                      </small>
                       {gesichtZiele.get(k.playerId) != null ? <small>Ziel Platz {gesichtZiele.get(k.playerId)}</small> : null}
                     </button>
                   ))}
                 </div>
                 <p className="dpre-hinweis">
-                  {gesichtSperre.ok ? (zeigtZiel ? "Sponsorziel: Euer Gesicht muss diesen Platz unter allen Spielern eurer Liga erreichen, gezählt nach PP der Saison." : "Wirbt für euch und lockt Fans.") : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
+                  {gesichtSperre.ok ? (zeigtZiel ? "Sponsorziel: Euer Gesicht muss diesen Platz unter allen Spielern eurer Liga erreichen, gezählt nach PP der Saison." : `Sein Werbegeld +${Math.round((MARKETING_KONFIG.gesichtWerbeFaktor - 1) * 100)} %${werbeStar ? "" : `, Vereins-Anteil +${MARKETING_KONFIG.gesichtAnteilPunkte} Punkte`}, je Saison. Zweimal dasselbe Gesicht: Fans mögen seine Klasse.${werbeStar ? " Der Kapitän bringt kein Geld dazu." : " Die Strahlkraft des Kapitäns ändert auch seinen Anteil."}`) : gesichtSperre.reason === "gesperrt" ? "Steht bis Saisonende fest." : gesichtSperre.meldung}
                 </p>
               </>
             )}

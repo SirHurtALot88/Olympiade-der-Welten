@@ -38,14 +38,30 @@ import { kapitaensMoralUrsachen } from "@/lib/morale/player-morale-service";
 import { kapitaensWechselStatus } from "@/lib/morale/team-captain-service";
 
 export { vz } from "@/lib/morale/kapitaens-moment-text";
+import { werbeKurveFuer } from "@/lib/marketing/marketing-regel";
 import { vz } from "@/lib/morale/kapitaens-moment-text";
 
 export function ton(x: number): "plus" | "minus" | "null" {
   return x > 0.04 ? "plus" : x < -0.04 ? "minus" : "null";
 }
 
+/**
+ * WERBE-STERNKURVE (Stempel `marketingRegel.werbeKurve`): dort gibt es den Posten „Kapitän“ im Team-Anteil nicht, jeder Spieler bringt dem
+ * Verein den Werbesatz. Strahlkraft wirkt dann NUR auf die Moral bei „Verein nimmt mehr“ (`satzMoralAus`: −1/20 je Punkt). `werbeStar` muss
+ * deshalb in jeden Text, sonst verspricht die Anzeige Geld, das nie gebucht wird.
+ */
+export type WirkungsTextOptionen = { werbeStar?: boolean };
+
+export function kapitaensWirkungSatz(key: KapitaensWirkungKey, positiv: boolean, optionen: WirkungsTextOptionen = {}): string {
+  if (key === "strahl" && optionen.werbeStar) {
+    return positiv ? "dämpft den Moral-Ärger, wenn der Verein mehr Werbegeld nimmt" : "verstärkt den Moral-Ärger, wenn der Verein mehr Werbegeld nimmt";
+  }
+  const def = KAPITAENS_WIRKUNG_VON[key];
+  return positiv ? def.gut : def.schlecht;
+}
+
 /** Wirkung einer Stufe als Klartext in ihrer Einheit (Mockup `eff`). */
-export function wirkungsText(key: KapitaensWirkungKey, stufe: number): string {
+export function wirkungsText(key: KapitaensWirkungKey, stufe: number, optionen: WirkungsTextOptionen = {}): string {
   // Form-Wirkungen tragen den Disziplin-Faktor (Standard der Tabelle `kapitaens-form-faktoren.json`): gezeigt = gebucht.
   const v = kapitaensWirkungsWert(key, stufe) * (key === "plan" || key === "nerven" ? kapitaensFormFaktor(null) : 1);
   switch (key) {
@@ -58,7 +74,7 @@ export function wirkungsText(key: KapitaensWirkungKey, stufe: number): string {
     case "vorstand":
       return `Vorstands-Druck ${vz(-v, 1)}`;
     case "strahl":
-      return `Team-Anteil am Werbegeld ${vz(v, 1)} Punkte`;
+      return optionen.werbeStar ? `Werbe-Ärger bei „Verein nimmt mehr“ ${vz(-v * 5, 0)} %` : `Team-Anteil am Werbegeld ${vz(v, 1)} Punkte`;
     case "plan":
       return `Kapitäns-Karte bis ${vz(v, 1)} Form`;
     case "nerven":
@@ -87,22 +103,22 @@ function herleitungVon(w: KapitaensWirkungStufe): string {
   return teile.join(" · ");
 }
 
-export function wirkZeilen(profil: KapitaensProfil): KapitaensWirkZeile[] {
+export function wirkZeilen(profil: KapitaensProfil, optionen: WirkungsTextOptionen = {}): KapitaensWirkZeile[] {
   return profil.wirkungen.map((w) => {
     const def = KAPITAENS_WIRKUNG_VON[w.key];
-    return { key: w.key, name: def.name, kurz: def.kurz, wertung: def.wertung, stufe: w.stufe, ton: ton(w.stufe), text: wirkungsText(w.key, w.stufe), herleitung: herleitungVon(w) };
+    return { key: w.key, name: def.name, kurz: def.kurz, wertung: def.wertung, stufe: w.stufe, ton: ton(w.stufe), text: wirkungsText(w.key, w.stufe, optionen), herleitung: herleitungVon(w) };
   });
 }
 
 /** Staerken (Stufe ≥ 2, hoechstens drei) und Schwaechen (Stufe ≤ 0,6, hoechstens drei) in Klartext. */
-export function klartext(profil: KapitaensProfil): { staerken: Array<{ text: string; stufe: number }>; schwaechen: Array<{ text: string; stufe: number }> } {
+export function klartext(profil: KapitaensProfil, optionen: WirkungsTextOptionen = {}): { staerken: Array<{ text: string; stufe: number }>; schwaechen: Array<{ text: string; stufe: number }> } {
   const sortiert = profil.wirkungen.slice().sort((a, b) => b.stufe - a.stufe);
-  const staerken = sortiert.filter((w) => w.stufe >= 2).slice(0, 3).map((w) => ({ text: KAPITAENS_WIRKUNG_VON[w.key].gut, stufe: w.stufe }));
+  const staerken = sortiert.filter((w) => w.stufe >= 2).slice(0, 3).map((w) => ({ text: kapitaensWirkungSatz(w.key, true, optionen), stufe: w.stufe }));
   const schwaechen = sortiert
     .filter((w) => w.stufe <= 0.6)
     .reverse()
     .slice(0, 3)
-    .map((w) => ({ text: w.stufe < -0.04 ? KAPITAENS_WIRKUNG_VON[w.key].schlecht : `kaum Wirkung: ${KAPITAENS_WIRKUNG_VON[w.key].name}`, stufe: w.stufe }));
+    .map((w) => ({ text: w.stufe < -0.04 ? kapitaensWirkungSatz(w.key, false, optionen) : `kaum Wirkung: ${KAPITAENS_WIRKUNG_VON[w.key].name}`, stufe: w.stufe }));
   return { staerken, schwaechen };
 }
 
@@ -210,6 +226,7 @@ export type KapitaensVerlaufZeile = {
 export type KapitaensKachel = {
   binde: KapitaensBinde;
   titel: string;
+  werbeStar: boolean;
   zeilen: KapitaensWirkZeile[];
   vize: { name: string; rolleName: string; satz: string } | null;
   vertretungText: string | null;
@@ -282,7 +299,8 @@ export function kapitaensKachel(gameState: GameState, teamId: string): Kapitaens
   return {
     binde,
     titel: kapitaensTitel(binde.traeger),
-    zeilen: wirkZeilen(binde.profil),
+    werbeStar: werbeKurveFuer(gameState) === "star",
+    zeilen: wirkZeilen(binde.profil, { werbeStar: werbeKurveFuer(gameState) === "star" }),
     vize,
     vertretungText: binde.vertretung ? `${binde.traeger.name} vertritt ${binde.kapitaen.name}` : null,
     summeMitVize: binde.profil.summe,

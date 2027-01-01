@@ -1,3 +1,4 @@
+import { werbeKurveFuer } from "@/lib/marketing/marketing-regel";
 import type { GameState, Player, TeamCaptainRecord } from "@/lib/data/olyDataTypes";
 import { BOARD_V2_CAPTAIN } from "@/lib/board/board-objectives-config";
 import { getCachedPlayerRatingContractMap, mvsBetrag } from "@/lib/foundation/player-rating-contract";
@@ -31,7 +32,8 @@ function round(value: number, digits = 1) {
  */
 export function getTeamCaptainEffectsTooltip(gameState?: Parameters<typeof kapitaensProfilAktiv>[0]) {
   if (gameState && kapitaensProfilAktiv(gameState)) {
-    return "Der Saison-Kapitän bringt ein Profil aus acht Wirkungen: Rückhalt, Aufrichten und Kabinenfrieden (Moral), Draht zum Vorstand, Strahlkraft (Werbegeld), Spielplan und Nervenstärke (Form in der Wertung, zusammen höchstens +3,0) und Härte (Erschöpfung). Jede Wirkung ist eine Stufe von −2 bis +5.";
+    const strahl = werbeKurveFuer(gameState as Parameters<typeof werbeKurveFuer>[0]) === "star" ? "Werbe-Ärger" : "Werbegeld";
+    return "Der Saison-Kapitän bringt ein Profil aus acht Wirkungen: Rückhalt, Aufrichten und Kabinenfrieden (Moral), Draht zum Vorstand, Strahlkraft (" + strahl + "), Spielplan und Nervenstärke (Form in der Wertung, zusammen höchstens +3,0) und Härte (Erschöpfung). Jede Wirkung ist eine Stufe von −2 bis +5.";
   }
   return areTeamPowersEnabled()
     ? "Der Saison-Kapitän puffert Moral, nimmt Druck vom Vorstand und verstärkt eine gespielte Team-Power leicht."
