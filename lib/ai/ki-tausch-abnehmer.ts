@@ -10,6 +10,8 @@ import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { rosterMaxFuer } from "@/lib/ai/organic-squad/types";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
+import { ersatzAuchInsAusland } from "@/lib/market/ueberschuss-kauf";
+import { sucheAuslandsKaeufer } from "@/lib/schatten/auslands-angebote";
 import { handschlagFuer } from "@/lib/market/handschlag";
 import { kaderPlusFuer } from "@/lib/resolve/kader-regel";
 
@@ -23,6 +25,15 @@ export function abnehmerKandidat(gameState: GameState, eintrag: RosterEntry): Ab
 /** Kauf-Interesse je Spieler; Klubs ohne freien Platz sind noch nicht gefiltert (`mitFreiemPlatz`). */
 export function abnehmerInteresse(gameState: GameState, kandidaten: ReadonlyArray<AbnehmerKandidat>, saveId: string | null) {
   return vermittlerKaeufer(gameState, kandidaten.map((k) => ({ playerId: k.eintrag.playerId, preisMin: k.preisMin })), saveId);
+}
+
+/**
+ * UEBERSCHUSS_KAUF: nimmt ihn bei uns keiner, ist ein Auslandsklub dran, der ihn wirklich will und bezahlt (echter Klub, echter Kader; Chris 19.12.: keine Geister-Transfers).
+ * Preis zwischen dem kleinsten Drittpreis und dem Marktwert.
+ */
+export function auslandsAbnehmer(gameState: GameState, kandidat: AbnehmerKandidat) {
+  const playerId = kandidat.eintrag.playerId;
+  return (sucheAuslandsKaeufer(gameState, [{ playerId, preisMin: kandidat.preisMin, preisMax: kandidat.wert }]).get(playerId) ?? []).slice(0, 4);
 }
 
 /** Die Klubs, die ihn wirklich nehmen können: nicht Käufer oder Verkäufer des Ziels, und noch ein Platz frei (`belegt` = schon verplante Plätze). */
@@ -55,7 +66,10 @@ export function abnehmerVorschau(gameState: GameState, saveId: string | null) {
     finde(playerId: string, kaeuferTeamId: string, verkaeuferTeamId: string): string | null {
       if (handschlagFuer(gameState, playerId)) return null;
       interesse ??= rechne();
-      return mitFreiemPlatz(gameState, interesse.get(playerId) ?? [], [kaeuferTeamId, verkaeuferTeamId], belegt)[0]?.teamId ?? null;
+      const hier = mitFreiemPlatz(gameState, interesse.get(playerId) ?? [], [kaeuferTeamId, verkaeuferTeamId], belegt)[0]?.teamId;
+      if (hier) return hier;
+      const eintrag = ersatzAuchInsAusland(gameState, kaeuferTeamId) ? gameState.rosters.find((r) => r.teamId === kaeuferTeamId && r.playerId === playerId) : undefined;
+      return eintrag ? (auslandsAbnehmer(gameState, abnehmerKandidat(gameState, eintrag))[0]?.klubId ?? null) : null;
     },
     belege(teamId: string, delta: 1 | -1) {
       belegt.set(teamId, (belegt.get(teamId) ?? 0) + delta);

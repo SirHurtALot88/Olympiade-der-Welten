@@ -5,6 +5,7 @@
  * Alle Fragen der Regel an EINER Stelle: Staffelung der Laufzeiten, Verkauf zwei Saisons vor Ablauf, Verstaerkungen im Ausland, Preisgrenze unter
  * unseren KI-Klubs. Browser-tauglich (nur Lesen und Rechnen), nur KI-Klubs; Menschen bleiben frei.
  */
+import { ueberschussPreisFaktor } from "@/lib/market/ueberschuss-kauf";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -142,7 +143,9 @@ export function klubPreisGrenze(gameState: GameState, kaeuferTeamId: string, ver
   if (!steuertKiTeam(gameState, kaeuferTeamId) || !steuertKiTeam(gameState, verkaeuferTeamId)) return Infinity;
   const mw = marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId));
   if (!(mw > 0)) return Infinity;
-  const faktor = mw >= STARS_HALTEN_WERTE.starAbMarktwert ? STARS_HALTEN_WERTE.deckelStar : STARS_HALTEN_WERTE.deckel;
+  const grund = mw >= STARS_HALTEN_WERTE.starAbMarktwert ? STARS_HALTEN_WERTE.deckelStar : STARS_HALTEN_WERTE.deckel;
+  // UEBERSCHUSS_KAUF: wer viel uebrig hat, zahlt mehr Aufschlag.
+  const faktor = ueberschussPreisFaktor(gameState, kaeuferTeamId, mw, grund);
   // HANDELSKLUB: seine Untergrenze (Einstand plus Gewinn) bleibt stehen.
   return Math.round(Math.max(mw * faktor, handelsUntergrenze(gameState, verkaeuferTeamId, playerId) ?? 0) * 100) / 100;
 }

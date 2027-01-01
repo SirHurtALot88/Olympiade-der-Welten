@@ -311,6 +311,9 @@ import { saisonKreditFuer } from "@/lib/resolve/saison-kredit";
 import { handelsklubFuer } from "@/lib/resolve/handelsklub";
 import { klubGeldplanFuer } from "@/lib/resolve/klub-geldplan";
 import { stammHaltenFuer } from "@/lib/resolve/stamm-halten";
+import { kiUeberschussKaufFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
+import { klubHaltungFuer } from "@/lib/resolve/klub-haltung";
+import { kaufRechnungFuer } from "@/lib/resolve/kauf-rechnung";
 import { kiKaufpreisFuer } from "@/lib/resolve/ki-kaufpreis";
 import { kaufMitVertragFuer } from "@/lib/resolve/kauf-mit-vertrag";
 import { zinsenFuer } from "@/lib/resolve/zinsen";
@@ -532,6 +535,9 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("moralAbsage", "moralAbsage", moralAbsageFuer(gs, md)),
     z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
+    z("kiUeberschussKauf", "kiUeberschussKauf", kiUeberschussKaufFuer(gs, md)),
+    z("klubHaltung", "klubHaltung", klubHaltungFuer(gs, md)),
+    z("kaufRechnung", "kaufRechnung", kaufRechnungFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),

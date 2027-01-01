@@ -7,10 +7,10 @@
  *
  * Keine Prozentgrenze beim Gehalt, kein Deckel: je mehr Geld liegt, desto mehr geht. Nur KI-Teams.
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kassenPrognose } from "@/lib/finance/saison-kredit";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { saisonKreditAktivFuer } from "@/lib/resolve/saison-kredit";
 
 /** Offene Saison-Kredite eines Teams (auch aus früheren Saisons, solange sie laufen). */
@@ -49,7 +49,7 @@ export function kiKaufOhneKreditTragbar(
 ): boolean {
   if (!saisonKreditAktivFuer(gameState)) return true;
   if (gameState.seasonState.leagueSetupStatus === "in_progress" || /(^|-)1$/.test(gameState.season.id)) return true;
-  if (getTeamControlSettings(gameState, teamId)?.controlMode !== "ai") return true;
+  if (!fuehrtKiTransfers(gameState, teamId)) return true;
   // Kein Team darf unter den Mindestkader rutschen, Vertragslose sind nie gesperrt (Chris 22.12.).
   if (input.vertragslos || input.kaderVorher < pflichtKaderFuer(gameState)) return true;
   const kosten = Math.max(0, input.fee) + Math.max(0, input.gehalt) * restSaisonAnteil(gameState);

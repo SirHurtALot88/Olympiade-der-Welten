@@ -16,6 +16,7 @@
  */
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { haltefristSperrt, kiRueckholSperre } from "@/lib/market/haltefrist";
+import { haltungHaelt } from "@/lib/market/klub-haltung";
 import { beginneVorgemerkt, gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { abloeseFuerMitStufe } from "@/lib/market/abloese-modell";
 import { handelsUntergrenze } from "@/lib/finance/handelsklub";
@@ -313,7 +314,7 @@ export function legeAngebotAn(
   const klubGrenze = vonKi ? klubPreisGrenze(gameState, input.kaeuferTeamId, roster.teamId, input.playerId) : Infinity;
   const betrag = vonKi ? Math.min(klubGrenze, hoechstensKaufpreis(gameState, roster.teamId, input.playerId, runde(input.betrag))) : runde(input.betrag);
   // HALTEFRIST: unter KI-Klubs wird ein frischer Zugang nicht weitergereicht und ein gerade Verkaufter nicht zurueckgeholt.
-  if (vonKi && (kiRueckholSperre(gameState, input.kaeuferTeamId, input.playerId) || haltefristSperrt(gameState, roster.teamId, input.playerId, betrag))) return { ok: false, grund: "unverkaeuflich" };
+  if (vonKi && (kiRueckholSperre(gameState, input.kaeuferTeamId, input.playerId) || haltefristSperrt(gameState, roster.teamId, input.playerId, betrag) || haltungHaelt(gameState, roster.teamId, input.playerId))) return { ok: false, grund: "unverkaeuflich" };
   const marktwert = marktwertFuer(gameState, spieler);
   if (marktwert > 0 && betrag > marktwert * ANGEBOT_MAX_VIELFACHES_MW) return { ok: false, grund: "betrag_zu_hoch" };
   // VERHANDLUNG-GEDULD: Geduld des Gegenübers für die erste Runde.

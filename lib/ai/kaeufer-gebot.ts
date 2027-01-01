@@ -15,6 +15,11 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
+import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
+import { verstaerkungsEifer } from "@/lib/market/ueberschuss-kauf";
+import { haltungsEifer } from "@/lib/market/klub-haltung";
+import { erloesEifer, kaufRechnungFuerKlub } from "@/lib/market/kauf-rechnung";
 import { klubPreisGrenze, STARS_HALTEN_WERTE, verstaerkungAbMarktwert } from "@/lib/market/stars-halten";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -337,6 +342,11 @@ function bereiteTeamVor(
     (klubPlanVon(gameState, teamId)?.wuensche ?? []).some(
       (w) => (w.weg === "erst_verkaufen" || w.weg === "sommer") && istSpitzeFuer(linie, achsWerte(eintragJeSpieler.get(w.playerId)?.spieler)),
     );
+  // UEBERSCHUSS_KAUF: viel Geld uebrig senkt die Schwelle fuer klare Verstaerkungen und zieht sie in der Zielliste vor.
+  const eifer = erloesEifer(gameState, teamId, haltungsEifer(gameState, teamId, verstaerkungsEifer(gameState, teamId)));
+  // KAUF_RECHNUNG: Wiederverkaufswert und sofortige Hilfe gehen in den Nutzen jedes Ziels.
+  const rechnung = kaufRechnungFuerKlub(gameState, teamId);
+  const neinVorher = kiUeberschussKaufAktivFuer(gameState);
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);
   const stoppWunsch = kvGelegenheitSchwelle(stopp);
@@ -350,7 +360,8 @@ function bereiteTeamVor(
     const zeile = eintragJeSpieler.get(kandidat.playerId);
     // WECHSEL_GEHALT: er kommt nur fuer deutlich mehr Gehalt; damit rechnen Nutzen, Rahmen und Abgang.
     const mindest = mindestGehaltImWechsel(gameState, zeile?.eintrag);
-    const view = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
+    const mitGehalt = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
+    const view = rechnung ? { ...mitGehalt, ...rechnung(mitGehalt.playerId, mitGehalt.marketValue) } : mitGehalt;
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     // KADER_AM_WECHSEL (22.12.): es zaehlt der Kader des Verkaeufers am Wechseltag; wer als Mensch selbst entscheidet, bekommt das Angebot trotzdem.
@@ -364,6 +375,8 @@ function bereiteTeamVor(
     if (!amWechsel && ohneTausch && istKiTeam(gameState, zeile.eintrag.teamId) && (kaderGroesse.get(zeile.eintrag.teamId) ?? 0) <= OHNE_TAUSCH_MINDESTKADER) continue;
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null, null, view.marketValue) != null)) continue;
     if (spart && philosophieFaktor(linie!, view) < 1) continue;
+    // UEBERSCHUSS_KAUF: wer ohnehin Nein sagt, belegt keinen Gebotsplatz; das naechstbeste Ziel rueckt nach (gleiche Rechnung wie beim Abschluss).
+    if (neinVorher && !spielerSagtJa(gameState, { playerId: view.playerId, teamId, gehaltNeu: view.salary, gehaltMarkt: view.salary })) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
     const geplant = planWuensche.get(view.playerId) ?? null;
@@ -371,7 +384,9 @@ function bereiteTeamVor(
     const spitze = linie != null && !linie.steht && !linie.grundbedarf && istSpitzeFuer(linie, view);
     // Verstaerkung nur, wenn sie zur Linie passt.
     const verstaerkung = istVerstaerkung(zeile.eintrag.teamId, view.marketValue) && !(linie && philosophieFaktor(linie, view) < 1);
-    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > (geplant || spitze || verstaerkung ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit))) continue;
+    const mehrEifer = linie && philosophieFaktor(linie, view) < 1 ? 1 : eifer(view.marketValue);
+    const schwelleVor = (geplant || spitze || verstaerkung ? Math.min(stoppGelegenheit, stoppWunsch) : stoppGelegenheit) / mehrEifer;
+    if (!(buyUtility({ ...view, preisAbloese: Math.min(0.1 * view.marketValue, wunsch ?? Infinity) }, zustand) > schwelleVor)) continue;
     // Beim Auslandsklub rechnen Preis und Verfuegbarkeit auf seiner Sicht (dieselbe wie bei seiner Antwort); bei unseren Teams ist sie der Spielstand selbst.
     const verkaeuferStand = sichtFuerVerein(gameState, zeile.eintrag.teamId);
     const richtpreisErgebnis = richtpreisGemerkt(verkaeuferStand, zeile.spieler, zeile.eintrag, saveId);
@@ -426,6 +441,8 @@ function bereiteTeamVor(
     let gelegenheit = false;
     if (!(nutzen - stopp > 0) && ((geplant && richtpreis <= geplant.hoechstpreis) || spitze || verstaerkung) && nutzen - stoppWunsch > 0) {
       stoppZiel = stoppWunsch;
+    } else if (!(nutzen - stopp > 0) && mehrEifer > 1 && nutzen - stopp / mehrEifer > 0) {
+      stoppZiel = stopp / mehrEifer;
     } else if (!(nutzen - stopp > 0)) {
       // Gelegenheitskauf: ein gelisteter Spieler unter 80 % seines normalen Richtpreises darf die Schwelle um 15 % senken.
       if (!(kv && gelegenheitFrei && sicht?.zuHaben && kvIstGelegenheitsPreis(richtpreis, richtpreisNormal) && nutzen - stoppGelegenheit > 0)) continue;
@@ -467,7 +484,7 @@ function bereiteTeamVor(
   const imGespraech = geruechtSpieler(gameState);
   const gewogen = ziele.flatMap((ziel) => {
     const spieler = eintragJeSpieler.get(ziel.playerId)?.spieler;
-    const vorrang = istVerstaerkung(ziel.besitzerTeamId, ziel.marktwert) ? STARS_HALTEN_WERTE.verstaerkungGewicht : 1;
+    const vorrang = istVerstaerkung(ziel.besitzerTeamId, ziel.marktwert) || eifer(ziel.marktwert) > 1 ? STARS_HALTEN_WERTE.verstaerkungGewicht : 1;
     return spieler ? [{ spieler, ziel, nutzen: ziel.vorsprung * spezialist(ziel.playerId, ziel.view) * vorrang * (imGespraech.has(ziel.playerId) ? GERUECHTE.blickFaktor : 1) }] : [];
   });
   if (geschmack) {

@@ -17,6 +17,9 @@ vi.mock("@/lib/market/transfermarkt-local-service", async (importOriginal) => ({
   executeLocalTransfermarktSell: () => verkaufMock.ergebnis,
 }));
 
+// UEBERSCHUSS_KAUF: der Verkaufsweg erreicht ueber den KI-Tausch die Auslandsangebote (Import-Kreis bis hierher); ohne Attrappe bindet er den echten Verkauf.
+vi.mock("@/lib/schatten/auslands-angebote", () => ({ sucheAuslandsKaeufer: () => new Map(), verkaufeUeberVermittlerInsAusland: () => null }));
+
 import { fuehreVerkaufsVormerkungenAus } from "@/lib/market/verkauf-vormerkung";
 
 const MD = Array.from({ length: 20 }, (_, i) => `matchday-${i + 1}`);

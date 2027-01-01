@@ -10,6 +10,7 @@
 import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE, KI_GELD_MINDESTKADER as MINDESTKADER } from "@/lib/ai/ki-geld-bau-aussicht";
 import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
+import { kaderVorGebaeudeReserve } from "@/lib/market/klub-haltung";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -60,7 +61,8 @@ export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBau
   }
   // Das Geld zuletzt: die Kreditpruefung rechnet die ganze Kassenprognose des Klubs, sie lohnt nur, wenn es etwas zu bauen gibt.
   if (kandidaten.length === 0) return null;
-  const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId);
+  // KLUB_HALTUNG: erst der Kader, dann bauen.
+  const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId) - kaderVorGebaeudeReserve(gameState, teamId);
   if (!kandidaten.some((k) => k.kosten <= nachRuecklage + 1e-9)) return null;
   const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY);
   if (!(frei > 0)) return null;

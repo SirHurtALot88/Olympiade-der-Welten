@@ -10,7 +10,9 @@
  * Wirft, wenn nichts geht oder der Verkaeufer unter den Mindestkader fiele; der Aufrufer (`fuehreEinsAus`) nimmt dann alles auf den Stand davor zurueck.
  */
 import { handschlagFuer } from "@/lib/market/handschlag";
-import { abnehmerInteresse, abnehmerKandidat, mitFreiemPlatz } from "@/lib/ai/ki-tausch-abnehmer";
+import { ersatzAuchInsAusland } from "@/lib/market/ueberschuss-kauf";
+import { verkaufeUeberVermittlerInsAusland } from "@/lib/schatten/auslands-angebote";
+import { abnehmerInteresse, abnehmerKandidat, auslandsAbnehmer, mitFreiemPlatz } from "@/lib/ai/ki-tausch-abnehmer";
 import { istKiTeam } from "@/lib/ai/ki-merkliste";
 import { tauschKandidaten } from "@/lib/ai/ki-tausch";
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
@@ -170,6 +172,20 @@ export function fuehreTauschAbgangAus(
         }
         input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status, restoresPreviousState: true });
       }
+    }
+  }
+  // UEBERSCHUSS_KAUF: bei uns nimmt ihn keiner, dann ein Auslandsklub.
+  if (ohneTausch && ersatzAuchInsAusland(g, angebot.kaeuferTeamId)) {
+    const eigen = g.rosters.find((eintrag) => eintrag.teamId === angebot.kaeuferTeamId && eintrag.playerId === abgang)!;
+    for (const klub of auslandsAbnehmer(g, abnehmerKandidat(g, eigen))) {
+      try {
+        if (verkaufeUeberVermittlerInsAusland({ saveId: input.saveId, persistence: input.persistence, teamId: angebot.kaeuferTeamId, activePlayerId: eigen.id, klubId: klub.klubId, preis: klub.preis })) {
+          return { weg: "dritter", gehaltAbgang: eigen.salary ?? 0 };
+        }
+      } catch {
+        // naechster Klub, nach Rueckkehr zum Stand davor
+      }
+      input.persistence.saveSingleplayerState(input.saveId, g, { status: vorher.status, restoresPreviousState: true });
     }
   }
   if (ohneTausch) throw new Error("tausch_kein_abnehmer");

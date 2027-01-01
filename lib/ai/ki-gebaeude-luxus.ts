@@ -14,6 +14,7 @@ import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
 import { kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { kaderVorGebaeudeReserve } from "@/lib/market/klub-haltung";
 import { GELD_VERTEILUNG, geldVerteilungAktivFuer } from "@/lib/resolve/geld-verteilung";
 
 export type KiBauKasse = {
@@ -57,7 +58,9 @@ export function kiBaugeldFuerTeam(gameState: GameState, teamId: string): number 
     auslaufendeGehaelter: kader.filter((r) => r.contractLength <= 1).reduce((s, r) => s + (r.salary ?? 0), 0),
     kaufziele: kiMerklisteFuerTeam(gameState, teamId).length > 0,
   });
-  return kreditGrenze == null ? luxus : Math.min(luxus, kreditGrenze);
+  // KLUB_HALTUNG: erst der Kader (Chris 01.01.), dann bauen.
+  const nachKader = Math.max(0, luxus - kaderVorGebaeudeReserve(gameState, teamId));
+  return kreditGrenze == null ? nachKader : Math.min(nachKader, kreditGrenze);
 }
 
 /** Darf die KI jetzt eine Stufe fuer `kosten` bauen? Ohne die Regel immer. */
