@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BillbeeClient } from "../billbee/client";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { applyStichtag } from "./lotsDb";
-import { loadKontrollliste, pruefeSatzJePosition, runOrderTax, setVatModeAuto, VAT_MODE_DIFF, VAT_MODE_REGEL } from "./orderTax";
+import { loadKontrollliste, loadSteuerartStand, pruefeSatzJePosition, runOrderTax, setVatModeAuto, VAT_MODE_DIFF, VAT_MODE_REGEL } from "./orderTax";
 
 const DB_TEST_TIMEOUT_MS = 30_000;
 const JAN = new Date("2027-01-05T10:00:00Z");
@@ -134,4 +134,21 @@ describe("Satz je Position aus der Billbee-Antwort", () => {
     expect(pruefeSatzJePosition(lots, [{ Quantity: 1, TaxIndex: 0 }, { Quantity: 2, TaxIndex: 0 }])).toMatch(/0 von 3 Stück mit 19 %, laut Töpfen sollten es 1/);
     expect(pruefeSatzJePosition(lots, undefined)).toBeNull();
   });
+});
+
+describe("wartende Bestellungen und gemischte Positionen", () => {
+  let db: TestDb;
+  beforeEach(async () => {
+    db = await createTestDb();
+  }, DB_TEST_TIMEOUT_MS);
+  afterEach(async () => {
+    await db.cleanup();
+  });
+
+  it("eine Bestellung nur aus eBay (ohne Billbee-Nummer) steht als „wartet“ in der Kontrollliste und im Morgenstand", async () => {
+    await db.prisma.shopOrder.create({ data: { ref: "W-1", billbeeId: null, placedAt: JAN, country: "CH", items: { create: [{ articleId: null, title: "Yu-Gi-Oh! Karte", qty: 1, unitPrice: 5 }] } } });
+    const k = await loadKontrollliste(db.prisma, JAN);
+    expect(k.map((r) => [r.ref, r.status])).toEqual([["W-1", "wartet"]]);
+    expect((await loadSteuerartStand(db.prisma)).offen).toBe(1);
+  }, DB_TEST_TIMEOUT_MS);
 });

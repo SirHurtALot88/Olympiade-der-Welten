@@ -130,7 +130,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, satzAbw, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
   const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
   const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
-  const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
+  const STATUS_TEXT: Record<string, string> = { wartet: "wartet auf Billbee", offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
   const quoteHint = annahmeHinweis(quote.rows);
   const proPunkt = euroProPunkt(quote.wareneinkaufVorjahr);
@@ -387,6 +387,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
         <section className="bst-card" id="steuerart">
           <h3>Steuerart der Bestellungen (Kontrollliste vor dem Rechnungslauf)</h3>
+          {kontrolle.some((k) => k.status !== "gesetzt" && k.status !== "storniert" && k.status !== "erstattet") && (
+            <p className="bst-sub neg"><b>Noch nicht geprüft: {kontrolle.filter((k) => k.status !== "gesetzt" && k.status !== "storniert" && k.status !== "erstattet").length} Bestellung(en). Für diese noch keine Rechnung erstellen.</b></p>
+          )}
           {kontrolle.length === 0 ? (
             <p className="bst-sub">Ab 01.01.2027 setzt LEC bei jeder neuen Bestellung in Billbee die Steuerart: nur §-25a-Ware → Differenzbesteuerung, sonst Regelbesteuerung (19 %). Hier steht dann je Bestellung, ob das geklappt hat.</p>
           ) : (

@@ -72,6 +72,9 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
         }
         const mine = lots.filter((l) => l.articleId === it.articleId);
         const { zuteilung, rest } = teileZu(mine, it.qty);
+        // Eine Position mit Stücken aus beiden Töpfen (Chris 01.01.2027): Billbee gibt der Position nur einen Satz. Sobald ein 19er Stück dabei ist,
+        // läuft die ganze Position mit 19 % (Regelbesteuerung nach § 25a Abs. 8, „zu viel gezahlt, nie zu wenig“); die Lose werden trotzdem je Stück abgebucht.
+        if (zuteilung.some((z) => z.topf === "19")) for (const z of zuteilung) z.topf = "19";
         for (const l of mine) l.rest = rest.get(l.id) ?? l.rest;
         all.push(...zuteilung.map((z) => ({ ...z, articleId: it.articleId })));
       }
@@ -218,21 +221,50 @@ export interface KontrollZeile {
   stueck25a: number;
 }
 
-/** Kontrollliste vor dem Rechnungslauf: Bestellungen der letzten `days` Tage mit Status, ohne stornierte. */
+/**
+ * Bestellungen, die LEC schon von eBay kennt, Billbee aber noch nicht geliefert hat (Chris 01.01.2027): Billbee holt sie erst nach einigen Minuten,
+ * LEC setzt die Steuerart erst danach. In der Zwischenzeit darf keine Rechnung entstehen; die Kontrollliste zeigt sie als „wartet“.
+ */
+async function wartendeBestellungen(prisma: PrismaClient): Promise<{ ref: string; placedAt: Date }[]> {
+  const rows = await prisma.shopOrder.findMany({
+    where: { placedAt: { gte: STEUERART_AB }, billbeeId: null },
+    select: { ref: true, placedAt: true, items: { select: { title: true, article: { select: { isCard: true } } } } },
+    orderBy: { placedAt: "desc" },
+  });
+  if (rows.length === 0) return [];
+  const known = new Set((await prisma.orderTax.findMany({ where: { ref: { in: rows.map((r) => r.ref) } }, select: { ref: true } })).map((o) => o.ref));
+  return rows.filter((r) => !known.has(r.ref) && !istPrivateBestellung(r.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null })))).map((r) => ({ ref: r.ref, placedAt: r.placedAt }));
+}
+
+/** Kontrollliste vor dem Rechnungslauf: Bestellungen der letzten `days` Tage mit Status, ohne stornierte; wartende (Billbee fehlt noch) zuerst. */
 export async function loadKontrollliste(prisma: PrismaClient, now: Date = new Date(), days = 14): Promise<KontrollZeile[]> {
   const rows = await prisma.orderTax.findMany({ where: { placedAt: { gte: new Date(now.getTime() - days * 86_400_000) }, status: { not: "storniert" } }, orderBy: { placedAt: "desc" } });
-  return rows.map((r) => {
+  const wartend: KontrollZeile[] = (await wartendeBestellungen(prisma)).map((w) => ({
+    ref: w.ref,
+    placedAt: w.placedAt.toISOString(),
+    expected: VAT_MODE_REGEL,
+    vatModeSet: null,
+    status: "wartet",
+    detail: "Billbee hat die Bestellung noch nicht geliefert: noch keine Rechnung erstellen",
+    stueck19: 0,
+    stueck25a: 0,
+  }));
+  const zeilen = rows.map((r) => {
     const lots = JSON.parse(r.lots) as Zuteilung[];
     const sum = (t: string) => lots.filter((z) => z.topf === t).reduce((s, z) => s + z.qty, 0);
     return { ref: r.ref, placedAt: r.placedAt.toISOString(), expected: r.expected, vatModeSet: r.vatModeSet, status: r.status, detail: r.detail, stueck19: sum("19"), stueck25a: sum("25a") };
   });
+  return [...wartend, ...zeilen];
 }
 
-/** Kurzstand für den Morgenbericht: Bestellungen, deren Steuerart noch nicht sicher in Billbee steht. */
+/** Kurzstand für den Morgenbericht: Bestellungen, deren Steuerart noch nicht sicher in Billbee steht (wartende zählen als offen). */
 export async function loadSteuerartStand(prisma: PrismaClient): Promise<{ offen: number; fehler: number; abweichend: number }> {
-  const rows = await prisma.orderTax.groupBy({ by: ["status"], where: { status: { in: ["offen", "fehler", "abweichend"] } }, _count: { _all: true } });
+  const [rows, wartend] = await Promise.all([
+    prisma.orderTax.groupBy({ by: ["status"], where: { status: { in: ["offen", "fehler", "abweichend"] } }, _count: { _all: true } }),
+    wartendeBestellungen(prisma),
+  ]);
   const n = (s: string) => rows.find((r) => r.status === s)?._count._all ?? 0;
-  return { offen: n("offen"), fehler: n("fehler"), abweichend: n("abweichend") };
+  return { offen: n("offen") + wartend.length, fehler: n("fehler"), abweichend: n("abweichend") };
 }
 
 export { VAT_MODE_DIFF, VAT_MODE_REGEL };
