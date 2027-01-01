@@ -76,6 +76,7 @@ import { abschlussAktiv, type AbschlussArt } from "@/lib/market/abschluss-bestae
 import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
 
 import "./postfach-modern.css";
+import { VerletzungsBild, verletzungsBildDaten } from "./VerletzungsBild";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
@@ -1568,7 +1569,11 @@ function Brief({
   // Abgelaufenes Auslandsangebot (23.12.): „Verkaufen“ steht nur da, wenn es heute noch geht.
   const hindernis = beantwortetJetzt ? null : hindernisEingang;
   const aktionen = (ergebnis || wartet ? [] : baueAktionen(eintrag)).filter((aktion) => !(hindernis && aktion.art === "auslands-annehmen"));
-  const kacheln = kachelnFuer(eintrag, gameState, spieler);
+  // Verletzungsbriefe (Ausfall, verletzter Spieler, Folgeschaden) bekommen das Körperbild; bei den ersten beiden ersetzt es die Kacheln.
+  const schadenBrief = item.source === VERLETZUNGS_SCHADEN_QUELLE;
+  const ausfallBrief = item.source === "player_health_injury" || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");
+  const verletzungsBild = spieler && (schadenBrief || ausfallBrief) && verletzungsBildDaten(gameState, spieler) ? spieler : null;
+  const kacheln = verletzungsBild && ausfallBrief ? [] : kachelnFuer(eintrag, gameState, spieler);
   const portrait = spieler ? getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) : null;
   const wappen = sponsorWappenDerMeldung(gameState, eintrag);
   const klasse = spieler?.className ? klassenKartenfarbe(spieler.className) : null;
@@ -1670,6 +1675,7 @@ function Brief({
             ))}
           </div>
         ) : null}
+        {verletzungsBild ? <VerletzungsBild gameState={gameState} spieler={verletzungsBild} teamId={item.teamId ?? null} mitSchaden={!schadenBrief} /> : null}
         {istAbschluss && abschluss ? (
           <AbschlussKarteLaden
             key={item.itemId}
