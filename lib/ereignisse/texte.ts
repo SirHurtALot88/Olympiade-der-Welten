@@ -41,6 +41,8 @@ export function folgeMarke(f: EreignisFolge): FolgeMarke {
       return { text: `Scouts suchen Nachfolger für ${f.wer} (neues Suchprofil ${f.className})`, ton: "n" };
     case "rate":
       return { text: `später −${f.betrag.toLocaleString("de-DE", { minimumFractionDigits: 2 })} C ${f.an}`, ton: "m" };
+    case "backstage":
+      return { text: f.satz, ton: "n" };
     case "duellwette": {
       const fans = (x: number | undefined) => (x ? `, Fans ${vz(x)} %` : "");
       const sieg = f.moralSieg ? `Sieg gegen ${f.gegner}: Kader Moral ${vz(f.moralSieg)}${fans(f.fansSieg)}. Niederlage: ` : `Niederlage gegen ${f.gegner}: Kader `;
