@@ -240,3 +240,19 @@ export function AbschlussHaken({ month, punkt, erledigt }: { month: string; punk
   }
   return <input type="checkbox" checked={on} disabled={busy} aria-label="abhaken" onChange={(e) => void toggle(e.target.checked)} />;
 }
+
+/** „Umgestellt“: Chris hat den Satz dieser Artikel in Billbee von Hand geändert (LEC merkt sich den neuen Stand). */
+export function SatzUmgestellt({ articleIds }: { articleIds: string[] }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true);
+    try {
+      await fetch("/api/tax/billbee-satz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ articleIds }) });
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <button className="bst-btn" disabled={busy} onClick={() => void go()}>{articleIds.length > 1 ? "Alle umgestellt" : "Umgestellt"}</button>;
+}
