@@ -595,6 +595,32 @@ export function impactImSpieltag(input: {
   return Math.max(0, pp(input.hochgerechnet) + (1 - p) * (input.erwartung - pp(input.erwartetRoh)));
 }
 
+/** Bis zu diesem Spielanteil wächst der laufende Impact erst hinein: ein einzelner früher Treffer ist noch kein Spitzenwert. */
+export const HUD_IMPACT_ANLAUF = 0.25;
+
+/**
+ * GEZEIGTER IMPACT IM LAUFENDEN SPIEL (Chris, 31.12.: „verschiedene Ratings zu Beginn … das ist fake“): nur das bisher Gesehene, in PP
+ * übersetzt (`pp` = Umrechnung des gezeigten Rohwerts). Keine Erwartung, keine Eignung. Beim Anpfiff stehen alle auf 0, ab
+ * `HUD_IMPACT_ANLAUF` steht die volle Umrechnung; am Ende damit genau der Wert der Buchung. Die Hochrechnung mit Erwartung
+ * (`impactImSpieltag`) bleibt nur für die Zustandswörter („auf Kurs“).
+ */
+export function impactBisher(input: { pp: number; fortschritt: number }): number {
+  const p = Math.min(1, Math.max(0, Number.isFinite(input.fortschritt) ? input.fortschritt : 0));
+  return Math.max(0, input.pp) * Math.min(1, p / HUD_IMPACT_ANLAUF);
+}
+
+/** Vor diesem Spielanteil sagt ein Zustandsschild nichts aus, außer der Spieler hat schon selbst etwas getan. */
+export const HUD_SCHILD_AB = 0.1;
+
+/**
+ * DARF DAS ZUSTANDSSCHILD SCHON STEHEN? (31.12.): beim Anpfiff stand unter jeder 0,0 „Wie erwartet“. Erst wenn der Spieler etwas getan hat
+ * oder ein Zehntel des Spiels vorbei ist. „wartet“ und „angeschlagen“ sind Tatsachen und stehen immer.
+ */
+export function zustandsSchildSichtbar(input: { zustand: HudZustand; fortschritt: number; hatGetan: boolean }): boolean {
+  if (input.zustand === "wartet" || input.zustand === "angeschlagen") return true;
+  return input.fortschritt >= HUD_SCHILD_AB || (input.hatGetan && input.fortschritt > 0);
+}
+
 /** Der Satz unter „On Fire“ und beim Spieler des Spiels (Chris, 13.12.): „Impact 3,4 (+2,2)“, der Abstand zur Erwartung in Klammern. */
 export function erwartungsSatz(impact: number, erwartung: number): string {
   return `Impact ${de1(impact)} (${vorzeichen1(impact - erwartung)})`;

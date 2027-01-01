@@ -66,6 +66,26 @@ export function kampfProfilGilt(disziplinId: string, kernAktiv: boolean): boolea
 }
 
 /** Ein Kaempfer, wie ihn `window.__arena.hudKampf()` liefert (Lesesonde, Motor-Modul 82-02, reine Anzeige). */
+/** Ein Zustand, der gerade an der Figur wirkt (Meldestelle des Motors, Modul 82-14). Reine Anzeige. */
+export type HudKampfZustand = {
+  /** Kennung, zugleich Bildname unter `/ui/zustand/<art>.svg`. */
+  art: string;
+  name: string;
+  farbe: string;
+  /** Ein Satz, was er bewirkt. */
+  text: string;
+  /** Restzeit 1..0; `null` = ohne festes Ende (der Rand bleibt voll). */
+  anteil: number | null;
+  restSek: number | null;
+};
+
+/** Höchstens so viele Icons stehen nebeneinander, der Rest als „+1“. Der Motor liefert sie schon nach Vorrang sortiert. */
+export const KAMPF_ZUSTAND_MAX = 3;
+
+export function kampfZustandTitel(z: Pick<HudKampfZustand, "name" | "text" | "restSek">): string {
+  return `${z.name}: ${z.text}${z.restSek == null ? "" : ` (noch ${z.restSek} s)`}`;
+}
+
 export type HudKampfSpieler = {
   n: string;
   seite: number;
@@ -93,6 +113,8 @@ export type HudKampfSpieler = {
   wartet?: number | null;
   /** Format Respawn (P7): die Figur ist gerade zurueckgekehrt und geschuetzt (1,5 s). */
   schutz?: boolean;
+  /** Zustände, die gerade wirken (Icons im Charakterfeld), nach Vorrang; `[]`/fehlt ohne Zustand. */
+  zustaende?: HudKampfZustand[];
 };
 
 /** Phase des Formats Respawn: laeuft, letzte 30 Sekunden (keine Rueckkehr, Tore zu), Verlaengerung (naechste Ausschaltung entscheidet), vorbei. */
@@ -207,5 +229,6 @@ export function kampfHoverZeilen(e: KampfHoverEingabe): KampfHoverZeile[] {
     { label: "Support", wert: kampfSupportText(k.support), ton: k.support == null ? "stumm" : undefined },
     { label: "Lage", wert: kampfLageText(k) },
   ];
+  for (const z of k.zustaende ?? []) zeilen.push({ label: z.name, wert: z.text, ton: "stumm" });
   return zeilen;
 }

@@ -80,7 +80,7 @@
 /* Paarungsliste wie im Saisonstand; die Farben des Saisonstands kommen hier aus den Farben der Startseite. */
 .hm-paare{display:flex;flex-direction:column;flex:0 1 auto;min-height:6em;--bl-creme:var(--creme);--bl-gold:var(--gold);--bl-linie-2:var(--linie-2)}
 .hm-paare .bl-wp{object-fit:cover;border-radius:.2em;flex:none}
-.hm button.hm-du{border:1px solid var(--linie);border-radius:.45em;padding:.3em .6em;display:grid;grid-template-columns:2.1em minmax(0,1fr) auto auto;column-gap:.6em;align-items:center;flex:none;min-width:0;text-align:left}
+.hm button.hm-du{border:1px solid var(--linie);border-radius:.45em;padding:.3em .6em;display:grid;grid-template-columns:2.1em minmax(max-content,1fr) auto auto;column-gap:.6em;align-items:center;flex:none;min-width:0;text-align:left}
 .hm button.hm-du+.hm-du{margin-top:.4em}
 .hm button.hm-du:hover{border-color:var(--linie-2)}
 .hm-dbild{width:2.1em;height:2.1em;filter:brightness(1.5);object-fit:contain}
@@ -91,6 +91,11 @@
 .hm-dfeld{display:flex;align-items:center;gap:.55em}
 .hm-dfeld>span{display:flex;align-items:center;gap:.2em;color:var(--leise);font-size:.9em;font-variant-numeric:tabular-nums}
 .hm-dfeld>span.hm-wir{color:var(--gold)}
+.hm-dfeld>span.hm-dmehr{font-weight:700;cursor:help}
+/* Mehr als vier Teams: die Logos bekommen eine eigene Zeile, der Name bleibt immer frei. */
+.hm button.hm-du-feldzeile{grid-template-columns:2.1em minmax(0,1fr) auto;row-gap:.3em}
+.hm-du-feldzeile>.hm-dfeld{grid-column:2/-1;grid-row:2}
+.hm-du-feldzeile>.hm-dstand{grid-column:3;grid-row:1}
 .hm-dstand{color:var(--leise);font-size:.86em;white-space:nowrap}
 .hm-dstand.hm-minus{color:var(--stufe-rot)}
 .hm-wp{width:1.5em;height:1.5em;border-radius:.2em;object-fit:cover;flex:none}
@@ -243,4 +248,7 @@
   .hm-bliste{flex:none;display:block} .hm-bliste>.hm-bz:nth-child(n+7){display:none}
   .hm-raenge{flex-wrap:wrap}
   .hm-dr{flex:1 1 4.5em}
+  .hm button.hm-du{grid-template-columns:2.1em minmax(0,1fr) auto;row-gap:.3em}
+  .hm button.hm-du>.hm-dfeld{grid-column:1/-1;grid-row:2;gap:.45em}
+  .hm button.hm-du>.hm-dstand{grid-column:3;grid-row:1}
 }

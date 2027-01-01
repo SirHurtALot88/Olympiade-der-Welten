@@ -188,6 +188,12 @@ function nachruestenAbgeschaltet(): boolean {
 }
 
 /**
+ * Teile, die auch ein ALTSTAND ganz ohne Stempel am Saisonwechsel bekommt (Chris 31.12.: laufende Spiele ab dem naechsten
+ * Saisonwechsel). Bewusst einzeln benannt: ein Altstand bekommt dadurch NICHT die ganze Spur Menschen.
+ */
+export const MENSCHEN_ALTSTAND: readonly string[] = ["liste-aufstand"];
+
+/**
  * NUR VOM SAISONWECHSEL GERUFEN, auf dem Stand der NEUEN Saison: ergänzt fertige, nachrüstbare Teile, die diesem Spiel
  * fehlen, und führt den Stempel auf die neue Saison. Trägt der Stempel die Saison schon, passiert nichts (ein zweiter
  * Aufruf oder ein späteres Update kann so nie mitten in der Saison etwas ändern).
@@ -199,8 +205,16 @@ export function ruesteMenschenTeileNach<T extends Pick<GameState, "seasonState" 
 ): { gameState: T; neu: string[] } {
   const vorhanden = stempelVon(gameState as Quelle);
   const saisonId = gameState?.seasonState?.seasonId ?? gameState?.season?.id ?? null;
-  if (!vorhanden?.nachruesten || !saisonId || vorhanden.seasonId === saisonId) return { gameState, neu: [] };
+  const altstand = !gameState?.seasonState?.menschenRegel;
+  if (!saisonId || (!altstand && (!vorhanden?.nachruesten || vorhanden.seasonId === saisonId))) return { gameState, neu: [] };
   if (notbremse() || kern.schalter() === "alt" || nachruestenAbgeschaltet()) return { gameState, neu: [] };
+  if (!vorhanden) {
+    // ALTSTAND: nur die benannten Teile, ohne `nachruesten`, damit spaetere Pakete nicht von selbst dazukommen.
+    const aus = menschenTeileAusSchalter();
+    const neu = MENSCHEN_ALTSTAND.filter((t) => gebaut.includes(t) && !aus.includes(t));
+    if (!neu.length) return { gameState, neu: [] };
+    return { gameState: schreibe(gameState, kern.stempelNachLaden(gameState as Quelle, "neu"), neu, { nachgeruestet: [{ seasonId: saisonId, teile: neu }] }), neu };
+  }
   const teile = vorhanden.teile ?? [];
   const aus = menschenTeileAusSchalter();
   const neu = gebaut.filter((t) => nachruestbar.includes(t) && !teile.includes(t) && !aus.includes(t));

@@ -17,6 +17,12 @@ export const API_WRITE_ROUTE_ALLOWLIST: ApiWriteRoutePolicyEntry[] = [
     reason: "Marktrunden im Vorrat: stößt nur eine Rechnung im Speicher an, speichert nichts (der Kindprozess hat query_only).",
   },
   {
+    routePath: "kommentar/stimme",
+    methods: ["POST"],
+    policy: "allowlisted",
+    reason: "Live-Stimmen: spricht einen Satz (Ton-Speicher und Kostenzaehler neben dem Spielstand). Nur angemeldete Mitspieler, sonst 204/401. Kein Spielstand, kein Raum.",
+  },
+  {
     routePath: "werkstatt/direkt",
     methods: ["POST"],
     policy: "allowlisted",

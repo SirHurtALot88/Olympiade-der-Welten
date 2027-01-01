@@ -61,7 +61,7 @@ Chris 22.12.: „warum limit 3? man kann doch theoreitsch alle auf die liste set
 
 ## Aufstand gegen die Liste (Chris, 31.12.: „ja find ich mega!“; Menschen-Teil `liste-aufstand`)
 
-Gilt für alle Klubs, in neuen Spielen sofort, in laufenden ab dem Saisonwechsel (`OLY_MENSCHEN_AUS=liste-aufstand` beim Stempeln).
+Gilt für alle Klubs, in neuen Spielen sofort, in laufenden ab dem Saisonwechsel, auch in Altständen ohne Menschen-Stempel (`MENSCHEN_ALTSTAND`). Dort gibt es Warnung, Brief und Stimmung; Presse und Wählerisch-Sein fehlen, weil sie andere Menschen-Teile brauchen. Aus: `OLY_MENSCHEN_AUS=liste-aufstand`.
 
 - **Wer sich wehrt** (`lib/morale/liste-aufstand.ts`): nur Gekränkte. *Rebell*: Einfluss (Kapitän, Liebling, Leistungsträger oder mindestens 2 Freunde im Kader), nicht ruhig, Rampenlicht oder Aggressivität ab 55. *Bittet um ein Gespräch*: ausdrücklich treu, oder ruhig mit Einfluss. Alle anderen nehmen es hin.
 - **Warnung im Fenster** vor dem Klick: „Vorsicht, Wortführer“, bis zu 3 Freunde (Freund ab 30, Bund), Knopf „Trotzdem auf die Liste“.

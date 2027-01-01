@@ -27,6 +27,7 @@
   }
   let schnelldurchVersprechen=null;
   function schnellDurch(){
+    tgaStopp();   // 70-08: die Schnellsimulation spricht nicht
     if(disc==="mini-dm"){
       const startBtn=document.getElementById("mdffaStart");
       if(startBtn)startBtn.disabled=true;
@@ -37,7 +38,7 @@
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
     // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
+    anpfiffLauf=null; anpfiffOverlayAus(); tdmEinlaufBeenden(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -415,6 +416,7 @@
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
     // TDM: Sonden und Messhebel stehen in 82-02-tdm-best-of-3-verdrahtung (`sondenTdm()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTdm(),
+    ...sondenTdmZustaende(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
     ...sondenFechtRegie(),

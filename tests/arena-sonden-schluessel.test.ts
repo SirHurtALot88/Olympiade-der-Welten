@@ -29,6 +29,7 @@ const SOLL = JSON.parse(readFileSync(path.join(__dirname, "fixtures", "arena-son
 
 /** Sondenfunktion -> Disziplin, deren EIGEN-Modul sie tragen muss. */
 const SONDEN_JE_DISZIPLIN: Record<string, string> = {
+  sondenTdmZustaende: "tdm",
   sondenTimeTrial: "time-trial",
   sondenBattlefield: "battlefield",
   sondenClimbing: "climbing",
