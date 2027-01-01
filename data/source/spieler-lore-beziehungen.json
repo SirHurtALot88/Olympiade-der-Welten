@@ -1,6 +1,7 @@
 {
  "hinweis": "Startbeziehungen aus Chris' Lore. Werte je Stufe in lib/beziehungen/lore-beziehungen.ts. aZuB = was a von b haelt; null = keine Seite.",
  "paare": [
+  {"a":"player-1132-zelda","b":"player-1697-lyselith","aName":"Zelda","bName":"Lyselith","aZuB":"bund","bZuA":"bund","anlass":"Schwestern, mit Brunhild Faelar zu dritt."},
   {"a":"player-1118-leona","b":"player-1647-gabriel","aName":"Leona","bName":"Gabriel","aZuB":"bund","bZuA":"bund","anlass":"Aus der Vorgeschichte: Ehe."},
   {"a":"player-1193-hades","b":"player-1535-neci","aName":"Hades","bName":"Neci","aZuB":"bund","bZuA":"bund","anlass":"Aus der Vorgeschichte: Ehe."},
   {"a":"player-1136-alladin","b":"player-1318-tirana","aName":"Alladin","bName":"Tirana","aZuB":"bund","bZuA":"bund","anlass":"Aus der Vorgeschichte: Liebe."},
