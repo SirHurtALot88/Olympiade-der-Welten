@@ -87,6 +87,8 @@ function spielstand(angebote: unknown[], kaeufe: unknown[], m1 = { kader: HOECHS
       angebotVorgang: stempel(),
       mehrWechsel: stempel(),
       kaderAmWechsel: stempel(),
+      // Dieser Test prueft die harte Kadergrenze; der Ueberhang im Fenster (`fensterUeberhang`) hat eigene Tests.
+      fensterUeberhang: { seasonId: "season-2", wechsel: [{ ab: null, format: "alt" }] },
       kaufZusage: stempel(),
       angebote,
       kaufVormerkungen: kaeufe,
