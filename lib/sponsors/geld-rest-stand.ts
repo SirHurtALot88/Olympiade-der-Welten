@@ -12,6 +12,8 @@ export type GeldRestStand = GeldRestErgebnis & {
   stichtag: string | null;
   /** Leichtes Wachstum (Stempel `lohnWachstum`): Saison und Kosten am ersten Stichtag mit der Regel; davon zaehlt ein Viertel, je Saison fortgeschrieben. */
   grundlinie?: { saison: number; kosten: number } | null;
+  /** Stempel `marketingWachstum`: Marketing je Klub (ohne Faktoren), das das TV-Geld ein fuer alle Mal vorwegnimmt; fehlt ohne die Regel und vor dem ersten Stichtag. */
+  marketingAnker?: JeLiga;
   /** Anerkannte Kosten der Vorsaison (nur fuer die Gehaltsbremse). */
   kostenVorher: number | null;
   /** Je Klub: eigene Plan-Einnahmen (Tickets, Marketing, Gebaeude, Medaillen, Termine, Farb-Anteil, erwartete Boni und Vorstandspraemien). */

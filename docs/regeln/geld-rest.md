@@ -146,3 +146,14 @@ Chris 29.12.: Leistung soll sich lohnen; mehr Geld nur über TV-Geld.
 - **Befund Lauf 4 (100 Klub-Saisons je Liga):** Die Platzgruppen-Tabelle („Platz 1–5 gewinnt am wenigsten“) vergleicht teure mit billigen Kadern. Je 100 C mehr Kaderwert am Start wächst der Wert rund 26 C (Liga 1) bzw. 18 C (Liga 2) weniger. Bei gleichem Start-Kaderwert bringt jeder bessere Platz +2,2 C (Liga 1) und +1,0 C (Liga 2) Wert je Saison. Das laufende Geld je Platz ist in Liga 1 dabei rund 0 (TV +0,7, Sponsor +0,2, Vorstand +0,6, Apron −0,5, Gehälter −0,1, Tickets −0,4, Marketing −0,2).
 - **Rechnung an Lauf 4 (ohne Verhaltensänderung):** TV je Platz bei gleichem Kader 0,67 → 0,87 C (Liga 1), 0,30 → 0,41 C (Liga 2); Streuung der Wertveränderung 70,7 → 71,9. Kleine Wirkung.
 - Rückweg `OLY_TV_LEISTUNG=alt`, Notbremse `alt-sofort`. Modul `lib/resolve/tv-leistung.ts`, Gewichte `LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG`.
+
+## Marketing wächst mit und kommt obendrauf (Stempel `marketingWachstum`, 01.01.)
+
+Chris 01.01. zum Gebäude-Unterhalt: „das müsste eigentlich gut durch marketing aufgefangen werden können wenn sich das normal weiter entwickelt“, danach: „ja es soll oben drauf kommen das hatte doch eigentlich ne eigene regelung wie es zum wirtschaftsfaktor sich entwickelt, das sollte eigentlich entkoppelt sein -> dafür dann die tv gelder oder so etwas senken“. Das ersetzt für das **Marketing** seine Vorgabe vom 24.12. („Sowas wie Tickets, Marketing und so, was runtergeht“: TV und Sponsor zahlen den Rest). Tickets bleiben wie bisher.
+
+**Befund am Langlauf S1–S11:** 14,1 → 8,4 C je Erstligist war fast ganz der Weltfaktor (S1 1,15, S11 0,90). Bereinigt lag das Marketing bei rund 9,8 C fest.
+
+- **Wachstum:** Marketing × `lohnWachstumFaktorFuer` (je Saison 1,5 %, wie neue Verträge), in `fanEinnahmenFaktorFuer`.
+- **Entkoppelt:** die Geldregel zählt beim Marketing statt des echten Werts den Anker (`geldRestStand.marketingAnker`: Marketing je Klub ohne Faktoren am ersten Stichtag mit der Regel) × Fan-Aufschlag × `MARKETING_TV_ABZUG` 1,04. Wirtschaftslage (`welt-boerse.md`: runter doppelt, hoch einfach), Wachstum und bessere Kader wirken damit direkt auf die Kasse.
+- **TV:** durch den Abzug 1,04 einmalig rund 0,5 C je Klub weniger; das gleicht über viele Saisons Wachstum und die schiefe Börsen-Wirkung aus.
+- **Geltung:** nur zusammen mit `geldRest` und `lohnWachstum`; laufende Spiele ab dem nächsten Saisonwechsel. Rückweg `OLY_MARKETING_WACHSTUM=alt`, Notbremse `alt-sofort`.

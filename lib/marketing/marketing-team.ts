@@ -41,6 +41,8 @@ import { werbesatzFuer } from "@/lib/marketing/werbesatz";
 import { summeSpieltagBuchungen, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
 import { buildMoraleLookupIndex, moralOhneWerbung, type MoraleLookupIndex } from "@/lib/morale/player-morale-service";
 import { fanEinnahmenFaktorFuer } from "@/lib/resolve/einnahmen-fans";
+import { lohnWachstumStufenFuer } from "@/lib/resolve/lohn-wachstum";
+import { marketingWachstumAktivFuer } from "@/lib/resolve/marketing-wachstum";
 
 export type MarketingKaderZeile = {
   playerId: string;
@@ -101,7 +103,7 @@ export function marketingKaderHash(gameState: GameState, teamId: string): string
     .join(",");
   // Die Kurve gehoert zum Hash (nur wenn sie gilt, alte Hashes bleiben): nach der Notbremse rechnet die Buchung den Stand neu.
   const kurve = werbeKurveFuer(gameState);
-  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve, werbesatzFuer(gameState, teamId)] : []), ...(teammarkeNachFans(gameState) ? ["fans"] : [])].join("|");
+  return [teamId, gameState.seasonState?.marketingAushaengeschild?.[teamId]?.playerId ?? "", kader, ...(kurve ? [kurve, werbesatzFuer(gameState, teamId)] : []), ...(teammarkeNachFans(gameState) ? ["fans"] : []), ...(marketingWachstumAktivFuer(gameState) && lohnWachstumStufenFuer(gameState) > 0 ? ["wachstum"] : [])].join("|");
 }
 
 /** Der Marketing-Stand des Teams in der laufenden Saison (egal ob der Kader-Hash noch passt), sonst `null`. */

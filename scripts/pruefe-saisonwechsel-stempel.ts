@@ -256,6 +256,7 @@ import { eingriffeRegelFuer } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
+import { marketingWachstumFuer } from "@/lib/resolve/marketing-wachstum";
 import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
 import { tvAufschlagFuer } from "@/lib/resolve/tv-aufschlag";
 import { tvLeistungFuer } from "@/lib/resolve/tv-leistung";
@@ -610,6 +611,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("einnahmenFans", "einnahmenFans", einnahmenFansFuer(gs, md)),
+    z("marketingWachstum", "marketingWachstum", marketingWachstumFuer(gs, md)),
     z("tvAufschlag", "tvAufschlag", tvAufschlagFuer(gs, md)),
     z("tvLeistung", "tvLeistung", tvLeistungFuer(gs, md)),
     z("auslandAufAbstieg", "auslandAufAbstieg", auslandAufAbstiegFuer(gs, md)),

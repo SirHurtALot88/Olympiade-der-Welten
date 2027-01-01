@@ -9,6 +9,8 @@
  * Unterschriebene Betraege bleiben (`sponsorTopf.zugesagt`): verschiebt sich der Rest danach, faengt das TV-Geld es auf.
  * Liga 1 und Liga 2 sind die unseren; das Ausland liest weiter `LIGAGELD.summeJeKlub` und bleibt unberuehrt.
  */
+import { marketingAktiv } from "@/lib/marketing/marketing-regel";
+import { MARKETING_TV_ABZUG, marketingWachstumAktivFuer } from "@/lib/resolve/marketing-wachstum";
 import { geldPlanKostenFuer } from "@/lib/resolve/geld-plan-kosten";
 import { geldLueckenFuer } from "@/lib/resolve/geld-luecken";
 import { geplanteVorstandPraemie } from "@/lib/sponsors/geld-luecken-vorstand";
@@ -68,6 +70,9 @@ type Posten = {
   kader: number;
   kasse: number;
   /** Plan-Einnahmen, die vom Rest abgehen (mit Vertragsform: mit den Boni der Plan-Tabelle, unabhaengig von der Unterschrift). */
+  /** Marketing-Geld im Plan (mit Faktoren, steckt in `eigen`) und ohne Faktoren (Grundlage des Ankers). */
+  marketing: number;
+  marketingBasis: number;
   eigen: number;
   /** Plan-Einnahmen, mit denen der Vorstand rechnet (mit Vertragsform: die Boni des unterschriebenen Angebots). */
   eigenVorstand: number;
@@ -165,7 +170,8 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
     const farb = (4 * runde1(SPONSOR_TOPF.farbTopf[liga] * faktorSponsor)) / Math.max(1, klubsJeLiga[liga] ?? 1);
     const zusage = vertrag?.sponsorTopf?.zugesagt?.seasonId === saison ? vertrag.sponsorTopf : null;
     const tickets = (plan.tickets ?? 0) * faktorArena;
-    const marketing = (richtwert ? GELD_REST.richtwertMarketingJeTeam[liga] : (plan.marketing ?? 0)) * faktorMarketing;
+    const marketingBasis = richtwert ? GELD_REST.richtwertMarketingJeTeam[liga] : (plan.marketing ?? 0);
+    const marketing = marketingBasis * faktorMarketing;
     const treue = sp ? treueBonusSterne(sp, vertrag!.sponsorTopf!.jahr, vertrag!.sponsorTopf!.treueSaisons) : vertrag?.sponsorTopf ? treueBonus(vertrag.sponsorTopf.jahr) : 0;
     // Fanshop und Marketing-Zentrale, die gerade gebaut werden, zahlen schon diese Saison: der Plan rechnet sie anteilig mit.
     const imBau = geldGebaeudeImBau(gameState, id);
@@ -181,6 +187,8 @@ function postenJeTeam(gameState: GameState, richtwert = false): Record<string, P
       kader: kaderJe.get(id) ?? 0,
       kasse: team.cash,
       eigen,
+      marketing,
+      marketingBasis,
       eigenVorstand: eigen - boni + boniVorstand,
       boni,
       farb,
@@ -278,11 +286,18 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
   const hauptAlt = Math.max(0, festAlt - farbGesamt - treueSumme);
   const anteilSumme = (liga: GeldRestLiga) => ids[liga].reduce((s, id) => s + (anteil[id] ?? 0), 0);
 
+  // MARKETING OBENDRAUF (Stempel `marketingWachstum`, Chris 01.01.): Marketing je Klub ohne Faktoren am ersten Stichtag mit der Regel; bis dahin der heutige Wert.
+  const entkoppelt = marketingAktiv(gameState) && marketingWachstumAktivFuer(gameState);
+  const ankerHeute = (l: GeldRestLiga) => runde1(ids[l].reduce((s, id) => s + posten[id]!.marketingBasis, 0) / Math.max(1, ids[l].length));
+  const marketingAnker = da?.marketingAnker ?? { 1: ankerHeute(1), 2: ankerHeute(2) };
+  const ankerFaktor = (einnahmenFansAktivFuer(gameState) ? EINNAHMEN_FANS.ertragFaktor : 1) * MARKETING_TV_ABZUG;
+
   const liga = (l: GeldRestLiga) => ({
     klubs: ids[l].length,
     kosten: ids[l].reduce((s, id) => s + kostenVon(id, l), 0),
     kassen: opts.richtwert ? ids[l].length * GELD_REST.richtwertKasseJeTeam[l] : ids[l].reduce((s, id) => s + posten[id]!.kasse, 0),
-    planEigen: ids[l].reduce((s, id) => s + posten[id]!.eigen, 0),
+    // Stempel `marketingWachstum`: statt des echten Marketings zaehlt der feste Anker, mehr oder weniger Marketing verschiebt TV und Sponsor nicht.
+    planEigen: ids[l].reduce((s, id) => s + posten[id]!.eigen - (entkoppelt ? posten[id]!.marketing : 0), 0) + (entkoppelt ? ids[l].length * marketingAnker[l] * ankerFaktor : 0),
     tvAlt: ids[l].length * ligageldMitte({ liga: l, n1: ids[1].length, n2: ids[2].length, faktor, liga2Anteil }),
     festAlt: hauptAlt * anteilSumme(l) + ids[l].reduce((s, id) => s + posten[id]!.treue, 0),
   });
@@ -383,6 +398,7 @@ function rechneStand(gameState: GameState, opts: StandOptionen): GeldRestStand {
     stichtag: opts.stichtag ?? null,
     kostenVorher,
     grundlinie,
+    ...(entkoppelt && (da?.marketingAnker || opts.stichtag) ? { marketingAnker } : {}),
     sponsorAnteilRest,
     sponsorTopfGesamt,
     eigenJeTeam,

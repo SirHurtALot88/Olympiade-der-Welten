@@ -8,6 +8,8 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
+import { lohnWachstumFaktorFuer } from "@/lib/resolve/lohn-wachstum";
+import { marketingWachstumAktivFuer } from "@/lib/resolve/marketing-wachstum";
 import { einnahmenFaktorFuer } from "@/lib/resolve/sponsor-regel";
 
 export type EinnahmenFans = "alt" | "neu";
@@ -33,9 +35,11 @@ export const EINNAHMEN_FANS = {
   apronAusschuettungMax: 8,
 } as const;
 
-/** Liga-Faktor der Saison fuer Tickets bzw. Marketing, mit dem Aufschlag der Regel. Buchung, Plan und Anzeige lesen diese eine Funktion. */
+/** Liga-Faktor der Saison fuer Tickets bzw. Marketing, mit dem Aufschlag der Regel; Marketing dazu mit dem Wachstum der Regel `marketingWachstum`. Buchung, Plan und Anzeige lesen diese eine Funktion. */
 export function fanEinnahmenFaktorFuer(gameState: Parameters<typeof einnahmenFaktorFuer>[0], bereich: "arena" | "marketing"): number {
-  return einnahmenFaktorFuer(gameState, bereich) * (einnahmenFansAktivFuer(gameState as Parameters<typeof einnahmenFansAktivFuer>[0]) ? EINNAHMEN_FANS.ertragFaktor : 1);
+  const quelle = gameState as Parameters<typeof einnahmenFansAktivFuer>[0];
+  const wachstum = bereich === "marketing" && marketingWachstumAktivFuer(quelle) ? lohnWachstumFaktorFuer(quelle) : 1;
+  return einnahmenFaktorFuer(gameState, bereich) * (einnahmenFansAktivFuer(quelle) ? EINNAHMEN_FANS.ertragFaktor : 1) * wachstum;
 }
 
 const kern = definiereRegelStempel<EinnahmenFans>({
