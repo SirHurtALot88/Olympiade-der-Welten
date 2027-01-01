@@ -663,6 +663,12 @@ export function originateLoan(
      */
     geberZugestimmt?: boolean;
     /**
+     * NUR FUER DIE VORSCHAU IM BROWSER (01.01.): der Server hat dieses Angebot auf dem vollen Spielstand gerechnet (`kreditAngeboteWieBeimBuchen`).
+     * Der Browser sieht fremde Kassen nur als Stufe (`nebelKasseFuerBrowser`), darum prueft er den Geber nicht ein zweites Mal und nimmt den Satz aus dem Angebot.
+     * Kein Schreibweg darf das setzen.
+     */
+    serverZusage?: { zins: number };
+    /**
      * SAISON_KREDIT (22.12., Stempel `saisonKredit`): Kredit fuer die Zahlungsfaehigkeit (Gehaelter, Verlaengerungen, Vertragslose). Rahmen und geplatzte
      * Schuld sperren ihn nicht; darueber hinaus kostet er bei der Bank den Aufschlag. Ohne die Regel ohne Wirkung.
      */
@@ -708,7 +714,7 @@ export function originateLoan(
   let relationshipValue = 0;
   // KM8: Kredit aus dem Ausland -- der Geber ist kein Team unserer Liga, Geld kommt aus seiner Kasse.
   const auslandGeber = lenderType === "team" && istAuslandKlubId(input.lenderTeamId) ? input.lenderTeamId! : null;
-  if (auslandGeber && !auslandKreditGeber(gameState, input.borrowerTeamId, input.principal).some((klub) => klub.id === auslandGeber)) {
+  if (auslandGeber && !options?.serverZusage && !auslandKreditGeber(gameState, input.borrowerTeamId, input.principal).some((klub) => klub.id === auslandGeber)) {
     return { ok: false, loan: null, reason: "lender_insufficient_cash", capacity: 0, terms: null, gameState };
   }
 
@@ -731,15 +737,15 @@ export function originateLoan(
     if (!options?.geberZugestimmt && (getTeamControlSettings(gameState, lenderTeamId)?.controlMode ?? "ai") !== "manual") {
       lenderOfferAmount = nurUeberschuss(gameState, lenderTeamId, lenderOfferAmount, ganzzahlig ? Math.min(roh, input.principal) : input.principal);
     }
-    if (ganzzahlig && lenderOfferAmount < input.principal && lenderOfferAmount >= roh && input.principal > 1) input = { ...input, principal: input.principal - 1 };
-    if (lenderOfferAmount < input.principal) {
+    if (ganzzahlig && !options?.serverZusage && lenderOfferAmount < input.principal && lenderOfferAmount >= roh && input.principal > 1) input = { ...input, principal: input.principal - 1 };
+    if (!options?.serverZusage && lenderOfferAmount < input.principal) {
       return { ok: false, loan: null, reason: "lender_insufficient_cash", capacity: 0, terms: null, gameState };
     }
     // MEHRSPIELER (M3): ein von Hand gefuehrter Geber verleiht nur sein freigegebenes `lendingBudget` (minus dem, was schon draussen ist) --
     // dieselbe Regel wie im Angebot (`buildLoanOffers`), damit ein direkter POST kein fremdes Geld ueber die Freigabe hinaus holt. Ohne
     // Freigabe gar nichts. Der Notkredit laeuft ueber die Bank und beruehrt das nicht.
     const lenderControl = getTeamControlSettings(gameState, lenderTeamId);
-    if ((lenderControl?.controlMode ?? "ai") === "manual" && !options?.geberZugestimmt) {
+    if ((lenderControl?.controlMode ?? "ai") === "manual" && !options?.geberZugestimmt && !options?.serverZusage) {
       const rahmen = Math.max(0, (lenderControl?.lendingBudget ?? 0) - getTeamLentOutTotal(gameState, lenderTeamId));
       if (rahmen < input.principal) {
         return { ok: false, loan: null, reason: "lender_budget_not_released", capacity: 0, terms: null, gameState };
@@ -819,6 +825,10 @@ export function originateLoan(
       interestRatePerSeason: teamRate,
       installmentPerSeason: annuityInstallment(input.principal, teamRate, termSeasons),
     };
+  }
+  if (options?.serverZusage) {
+    const zins = options.serverZusage.zins;
+    terms = { interestRatePerSeason: zins, installmentPerSeason: annuityInstallment(input.principal, zins, termSeasons) };
   }
   // RATEN JE SPIELTAG (22.11.): in einer Raten-Saison tilgt der Kredit je Spieltag; die Jahresrate ist dann Rate x Spieltage.
   const konditionen = kreditKonditionen(gameState, input.principal, terms.interestRatePerSeason, termSeasons);
