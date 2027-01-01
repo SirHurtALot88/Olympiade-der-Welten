@@ -8,8 +8,8 @@
   "background_color": "#131019",
   "theme_color": "#1d1726",
   "icons": [
-    { "src": "/icons/lec-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/lec-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/lec-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/lec-app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/lec-app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/lec-app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
