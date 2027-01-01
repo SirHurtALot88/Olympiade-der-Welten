@@ -179,10 +179,13 @@ export default function LigaDraftSeite({
   const [wahl, setzeWahl] = useState<string | null>(null);
   // Vorbelegt ist nur der Vorschlag des GM; erst ein eigener Klick oder Tastendruck macht daraus „ausgewählt“.
   const [wahlIstVorschlag, setWahlIstVorschlag] = useState(false);
+  // Rechts startet immer „Mein Kader“ (Chris, 01.01.); erst wer selbst einen Spieler wählt, sieht „Spieler“ mit dem Angebot.
+  const [blattReiter, setBlattReiter] = useState<"spieler" | "kader" | "zug">("kader");
   const setWahl = useCallback((id: string | null) => {
     setzeWahl(id);
     setWahlIstVorschlag(false);
-  }, []);
+    setBlattReiter("spieler");
+  }, [setBlattReiter]);
   const [schau, setSchau] = useState<string | null>(null);
   const [skipOffen, setSkipOffen] = useState(false);
   const [abbruchOffen, setAbbruchOffen] = useState(false);
@@ -611,7 +614,13 @@ export default function LigaDraftSeite({
     schluessel: meinStand?.darfPicken ? `zug-${ansicht?.stand}` : `warte-${meinStand?.kader ?? 0}`,
     laden: aktionen.laufzeitFragen,
   });
-  const [blattReiter, setBlattReiter] = useState<"spieler" | "kader" | "zug">("spieler");
+  // Jeder neue eigene Zug beginnt wieder bei „Mein Kader“ (auch nach „Auslassen“ und beim Wechsel auf den nächsten eigenen Klub).
+  const zugMarke = meinStand?.darfPicken ? `${meinStand.teamId}:${meinStand.kader}` : null;
+  const [gesehenerZug, setGesehenerZug] = useState<string | null>(null);
+  if (zugMarke !== gesehenerZug) {
+    setGesehenerZug(zugMarke);
+    if (zugMarke) setBlattReiter("kader");
+  }
   const [vergleichId, setVergleichId] = useState<string | null>(null);
   const listenRef = useRef<string[]>([]);
   const naechstenAnsehen = () => {
@@ -624,7 +633,6 @@ export default function LigaDraftSeite({
       const z = zeilenById.get(id);
       if (id !== wahl && z && !abgesagt.has(id) && !(meinStand && draftSperre(meinStand, z.item.marketValue ?? 0, z.gehaltEcht, verhandlung))) {
         setWahl(id);
-        setBlattReiter("spieler");
         return;
       }
     }
@@ -677,7 +685,10 @@ export default function LigaDraftSeite({
     if (gegen) return bereit(gegen.gegenGehalt != null ? `${betragC(gegen.gegenGehalt)} annehmen und picken` : "Annehmen und picken", `${z.item.name}: ${gegen.text}`, () => void angebot.annehmen());
     if (!angebot.stand && angebot.fehler) return bereit("Angebot neu laden", angebot.fehler, () => angebot.neu());
     if (angebot.laedt || angebot.angebot == null) return bereit("Angebot wird gerechnet …", z.item.name, () => {});
-    return bereit(`${betragC(angebot.angebot)} bieten: ${z.item.name}`, "Du bist dran · kein Zeitlimit · bei Zusage ist er sofort gepickt", () => void angebot.bieten());
+    return bereit(`${betragC(angebot.angebot)} bieten: ${z.item.name}`, "Du bist dran · kein Zeitlimit · bei Zusage ist er sofort gepickt", () => {
+      setBlattReiter("spieler"); // Gegenangebot oder Absage stehen dort
+      void angebot.bieten();
+    });
   })();
 
   // Tasten rund um das Blatt rechts; ↑/↓ und Enter liegen in der Liste, die Leertaste beim goldenen Knopf der Shell.
@@ -701,8 +712,10 @@ export default function LigaDraftSeite({
         setVergleichId((alt) => (alt ? null : (z?.item.playerId ?? null)));
         setBlattReiter("spieler");
       } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && verhandelt && angebot.angebot != null) {
+        setBlattReiter("spieler"); // die Änderung muss man sehen
         angebot.setzeGehalt(angebot.angebot + (e.key === "ArrowRight" ? GEHALT_SCHRITT : -GEHALT_SCHRITT));
       } else if (/^[1-5]$/.test(e.key) && verhandelt) {
+        setBlattReiter("spieler");
         angebot.setzeLaenge(Number(e.key));
       } else if (/^[1-5]$/.test(e.key) && wahlVertrag.angebot) {
         wahlVertrag.waehle(Number(e.key));
@@ -900,7 +913,7 @@ export default function LigaDraftSeite({
                   ))}
               </div>
             </div>
-            {blattReiter === "kader" ? (
+            {blattReiter === "kader" && mein ? (
               <div className="drf-blatt-kader">
                 {mein?.geld ? (
                   <DraftGeldZeile
