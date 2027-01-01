@@ -3,6 +3,8 @@
  * Reine Funktionen ueber `WirkungDaten` und den Mitschrieb. Vergleiche sind Beobachtungen, kein Experiment: wo es geht, steht eine
  * Vergleichsgruppe daneben (gleiche Ausgangslage), und jede Zeile nennt ihre Fallzahl.
  */
+import { apronKonjunkturhebel } from "@/lib/season/apron-service";
+
 import type { Saison, WirkungDaten, Spieler, Tabellenzeile } from "./daten";
 import { saisonNr } from "./daten";
 import type { Notiz, SaisonNotiz, SpieltagNotiz } from "./mitschrieb";
@@ -575,11 +577,12 @@ export function verletzungen(d: WirkungDaten, n: Notiz[]): Abschnitt {
   };
 }
 
-/** Saisons ohne Luxussteuer oder ohne Vorstandspraemien: beides ist in jeder gespielten Saison zu erwarten. */
+/** Saisons ohne Vorstandspraemien oder ohne Luxussteuer. Bis zum Wirtschaftsfaktor 0,88 faellt laut Regel keine Steuer an: keine Warnung. */
 export function warnungen(d: WirkungDaten): string[] {
   const aus: string[] = [];
   for (const s of d.saisons) {
-    if (!d.apron.some((a) => saisonNr(a.seasonId) === s.nr && a.kind === "levy")) aus.push(`Saison ${s.nr}: KEINE Luxussteuer gebucht.`);
+    const abgabefrei = s.faktor != null && apronKonjunkturhebel(s.faktor) === 0;
+    if (!abgabefrei && !d.apron.some((a) => saisonNr(a.seasonId) === s.nr && a.kind === "levy")) aus.push(`Saison ${s.nr}: KEINE Luxussteuer gebucht.`);
     if (!d.praemien.some((a) => saisonNr(a.seasonId) === s.nr)) aus.push(`Saison ${s.nr}: KEINE Vorstandspraemien gebucht.`);
   }
   return aus;
@@ -608,7 +611,7 @@ export function alsMarkdown(abschnitte: Abschnitt[], warnliste: string[]): strin
   return [
     "# Wirkungs-Tracking",
     "",
-    warnliste.length ? `## WARNUNG\n\n${warnliste.map((w) => `- ${w}`).join("\n")}\n` : "Keine Saison ohne Luxussteuer oder Vorstandspraemien.\n",
+    warnliste.length ? `## WARNUNG\n\n${warnliste.map((w) => `- ${w}`).join("\n")}\n` : "Keine Saison mit fehlender Luxussteuer oder fehlenden Vorstandspraemien.\n",
     ...abschnitte.map((a) => [`## ${a.titel}`, "", ...(a.hinweise ?? []).map((h) => `> ${h}\n`), ...a.tabellen.map(tabelle)].join("\n")),
   ].join("\n");
 }

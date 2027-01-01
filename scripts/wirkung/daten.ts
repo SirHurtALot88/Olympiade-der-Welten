@@ -55,6 +55,8 @@ export type Saison = {
   spieler: Map<string, Spieler>;
   leistungen: Leistung[];
   tabelle: Tabellenzeile[];
+  /** Wirtschaftsfaktor (Gehaltsfaktor) der Saison; `null`, wenn nicht abgelegt. */
+  faktor: number | null;
   gm: Array<{ teamId: string; gmId: string; vertrauen: number | null }>;
   auftritte: Auftritt[];
   verletzungen: Array<{ playerId: string; teamId: string; spieltage: number; schwere: string }>;
@@ -130,6 +132,7 @@ export function baueDaten(g: GameState, chronik: (art: string, seasonId: string)
         kasse: zahl(t.cashSeasonEnd ?? t.cashEnd),
       })),
       gm: liste(s.gmAssignments).map((x) => ({ teamId: x.teamId, gmId: x.gmId, vertrauen: x.boardConfidenceValue ?? null })),
+      faktor: chronik("wirtschaftsfaktoren", id).find((f) => f.seasonId === id && f.horizonIndex === 0)?.factor ?? null,
       auftritte: chronik("auftritte", id).map((a) => ({
         spieltag: String(a.matchdayResultId ?? "").split("__").at(-1) ?? "",
         teamId: a.teamId,

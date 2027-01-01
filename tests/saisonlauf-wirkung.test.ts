@@ -8,7 +8,7 @@ import { baueDaten } from "../scripts/wirkung/daten";
 const zeile = (teamId: string, rank: number) => ({ teamId, rank, leagueTier: "liga1", points: 10, marketValueSeasonEnd: 100 });
 const spieler = (id: string, teamId: string, kraft: number) => ({ playerId: id, teamId, attribute: { power: kraft }, disciplineRatings: { tdm: kraft }, marketValue: 10 });
 
-function daten(seasonState: Record<string, unknown>) {
+function daten(seasonState: Record<string, unknown>, faktor = 1) {
   const g = {
     season: { id: "season-3" },
     seasonState: {
@@ -18,7 +18,7 @@ function daten(seasonState: Record<string, unknown>) {
     transferHistory: [],
     playerLifecycle: [{ playerId: "p", alterBasis: 18, basisSaison: 1 }],
   } as unknown as GameState;
-  const chronik = (art: string, saison: string) => (art === "spieler" ? [spieler("p", "A", saison === "season-1" ? 50 : 62)] : []);
+  const chronik = (art: string, saison: string) => (art === "wirtschaftsfaktoren" ? [{ seasonId: saison, horizonIndex: 0, factor: faktor }] : art === "spieler" ? [spieler("p", "A", saison === "season-1" ? 50 : 62)] : []);
   return baueDaten(g, chronik);
 }
 
@@ -26,6 +26,11 @@ describe("Wirkungs-Tracking", () => {
   it("warnt je Saison ohne Luxussteuer oder Vorstandspraemien", () => {
     const d = daten({ apronSettlementLogs: [{ seasonId: "season-1", kind: "levy" }, { seasonId: "season-2", kind: "payout" }], objectiveRewardApplyLogs: [{ seasonId: "season-2" }] });
     expect(warnungen(d)).toEqual(["Saison 1: KEINE Vorstandspraemien gebucht.", "Saison 2: KEINE Luxussteuer gebucht."]);
+  });
+
+  it("warnt nicht wegen Luxussteuer, wenn der Faktor laut Regel keine zulaesst", () => {
+    const d = daten({ objectiveRewardApplyLogs: [{ seasonId: "season-1" }, { seasonId: "season-2" }] }, 0.87);
+    expect(warnungen(d)).toEqual([]);
   });
 
   it("ordnet den Zuwachs eines verliehenen Talents der Leihgruppe zu", () => {
