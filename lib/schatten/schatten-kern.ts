@@ -21,6 +21,7 @@ import {
   AUSLAND_TV_VIELFACHES,
   AUSLAND_GELD_FUELL_MW,
   AUSLAND_KASSE_ANTEIL_MAX,
+  AUSLAND_SCHUTZ_ABLOESE_ANTEIL,
   AUSLAND_TOPF_BREMSE,
   AUSLAND_TOPF_SATZ,
   AUSLAND_TOPF_UEBERSCHUSS,
@@ -284,6 +285,19 @@ export function auslandsEinnahmen(input: {
   return { ist, plan, topf };
 }
 
+/** AUSLAND-SCHUTZ (Stempel `auslandSchutz`): schwache Laender zahlen reichen Laendern keine Abloese fuer Aussortierte. */
+let aktiverAuslandSchutz = false;
+export function mitAuslandSchutz<T>(aktiv: boolean, arbeit: () => T): T {
+  const vorher = aktiverAuslandSchutz;
+  aktiverAuslandSchutz = aktiv;
+  try {
+    return arbeit();
+  } finally {
+    aktiverAuslandSchutz = vorher;
+  }
+}
+const istReichesLand = (k: KontinentId): boolean => k === "AUR" || k === "SOL";
+
 type ErsetztenEingabe = {
   teams: readonly SchattenTeam[];
   stammVon: ReadonlyMap<string, TeamStammKurz>;
@@ -305,7 +319,8 @@ function sucheKaeuferFuerErsetzten(input: ErsetztenEingabe & { preisFaktor?: num
   for (const kaeufer of reihe) {
     const stamm = input.stammVon.get(kaeufer.id);
     if (!stamm || !nimmtDazu(kaeufer, wert, input.mw, input.bremse)) continue;
-    const preis = runde((input.preisFaktor ?? HANDEL_PREIS_FAKTOR[kaeufer.k]) * wert);
+    const schutz = aktiverAuslandSchutz && istReichesLand(input.verkaeufer.k) && !istReichesLand(kaeufer.k) ? AUSLAND_SCHUTZ_ABLOESE_ANTEIL : 1;
+    const preis = runde((input.preisFaktor ?? HANDEL_PREIS_FAKTOR[kaeufer.k]) * wert * schutz);
     const gehaltNeu = aktiverAuslandMarkt ? Math.max(gehaltZiel(wert, kaeufer.k, input.vertrag.p), input.vertrag.g) : gehaltZiel(wert, kaeufer.k, input.vertrag.p);
     const gehaltAlle = kaeufer.spieler.reduce((a, v) => a + v.g, 0);
     const plan = input.einPlan(kaeufer.id) ?? einnahmenVon(stamm, 1);

@@ -1056,6 +1056,8 @@ services:
       OLY_KI_UEBERSCHUSS: ${OLY_KI_UEBERSCHUSS:-}
       # klub-haltung (lib/resolve/klub-haltung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_HALTUNG: ${OLY_KI_HALTUNG:-}
+      # ausland-schutz (lib/resolve/ausland-schutz.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_AUSLAND_SCHUTZ: ${OLY_AUSLAND_SCHUTZ:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

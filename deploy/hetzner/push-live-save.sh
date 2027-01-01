@@ -72,7 +72,7 @@ STAND_DATEI="${OLY_LIVE_SAVE_STAND_DATEI:-/var/lib/oly-deploy/live-save-stand}"
 LEBENSZEICHEN_SEK="${OLY_LIVE_SAVE_LEBENSZEICHEN_SEK:-3600}"
 
 DB_IM_CONTAINER="/app/data/persistence/oly-app.sqlite"
-trap 'rm -f "$TMP_DB" "$TMP_DB-wal" "$TMP_DB-shm"' EXIT
+trap 'rm -f "$TMP_DB" "$TMP_DB-wal" "$TMP_DB-shm" "$TMP_DIR/oly-live-werkstatt.json"' EXIT
 
 # WARUM DIESER SCHRITT: die App laeuft mit `journal_mode = WAL` (lib/persistence/sqlite.ts).
 # Dabei landen frische Schreibvorgaenge NICHT sofort in `oly-app.sqlite`, sondern in der
@@ -144,7 +144,13 @@ tagesfassung() {
 
 echo "[2/4] Live-Save aus dem Container kopieren ..."
 docker compose -f "$COMPOSE" cp "oly-app:$DB_IM_CONTAINER" "$TMP_DB"
-SUMME="$(sha256sum "$TMP_DB" | cut -d' ' -f1)"
+# Freigeschaltete Werkstatt-Figuren fuer Testlaeufe (1.1.). Scheitert das, geht die Sicherung trotzdem raus.
+TMP_FIGUREN="$TMP_DIR/oly-live-werkstatt.json"
+if ! docker compose -f "$COMPOSE" exec -T oly-app node - < deploy/hetzner/werkstatt-paket.js > "$TMP_FIGUREN"; then
+  echo "WARNUNG: Werkstatt-Figuren nicht lesbar -- Sicherung ohne sie." >&2
+  : > "$TMP_FIGUREN"
+fi
+SUMME="$(cat "$TMP_DB" "$TMP_FIGUREN" | sha256sum | cut -d' ' -f1)"
 ALT_SUMME="" ALT_BAUM="" ALT_ZEIT=0
 if [ -f "$STAND_DATEI" ]; then read -r ALT_SUMME ALT_BAUM ALT_ZEIT < "$STAND_DATEI" || true; fi
 JETZT="$(date +%s)"
@@ -171,6 +177,9 @@ else
   git read-tree --empty
   BLOB="$(git hash-object -w "$TMP_GZ")"
   git update-index --add --cacheinfo 100644 "$BLOB" "data/online-saves/hetzner-live.sqlite.gz"
+  if [ -s "$TMP_FIGUREN" ]; then
+    git update-index --add --cacheinfo 100644 "$(git hash-object -w "$TMP_FIGUREN")" "data/online-saves/werkstatt-freigaben.json"
+  fi
   TREE="$(git write-tree)"
   unset GIT_INDEX_FILE
   rm -f "$TMP_GZ"

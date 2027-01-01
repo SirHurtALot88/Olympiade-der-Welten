@@ -316,10 +316,16 @@ async function main() {
   // 1. NEUES SPIEL UND ECHTER STARTDRAFT
   let saveId = opt("save");
   if (!saveId) {
+    const { uebernehmeWerkstattBestand } = await import("@/lib/werkstatt/testlauf-bestand");
+    const neueSpieler = uebernehmeWerkstattBestand();
+    console.log(`${neueSpieler.ok ? "" : "WARNUNG: "}${neueSpieler.zeile}`);
     const eingabe = { presetId: "solo_1", gameMode: opt("mess-modus", "battle") === "manager" ? "manager" : "battle", chrisTeamIds: ["M-M"], delegationByOwner: { chris: "voll_ki" }, sandbox: true, saveName: "Saisonlauf echt" } as never;
     const vorschau = previewNewGameSetup(eingabe);
     const angelegt = applyNewGameSetup({ ...(eingabe as object), confirmToken: vorschau.confirmToken } as never, persistence);
     saveId = angelegt.save.saveId;
+    const spielerZeile = `${neueSpieler.zeile}\nSpieler im Testspiel: ${persistence.getSaveById(saveId)!.gameState.players.length}`;
+    console.log(spielerZeile.split("\n").at(-1));
+    fs.writeFileSync(path.join(ordner, "neue-spieler.txt"), `${neueSpieler.ok ? "" : "WARNUNG: "}${spielerZeile}\n`);
     // KI_STUFEN (31.12.): je Liga nach Startkasse sortiert im Wechsel L, B, F, F, B, L, damit jede Stufe gleich reiche Klubs hat.
     if (opt("ki-stufen") === "gemischt") {
       const g = persistence.getSaveById(saveId)!.gameState;
