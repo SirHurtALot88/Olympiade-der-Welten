@@ -137,7 +137,9 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
               <div
                 className="st-kpi"
                 data-testid="st-tv-geld"
-                title={u.tvGeld.modus === "laufend"
+                title={u.tvGeld.spanne
+                  ? `TV-Gelder der Liga: vor dem ersten Spieltag gibt es noch keine Tabelle. Sicher ist der Sockel von ${zahlDe(u.tvGeld.sockel, 1)} C, mit der Leistung sind es am Ende ${zahlDe(u.tvGeld.spanne.min, 1)} bis ${zahlDe(u.tvGeld.spanne.max, 1)} C.`
+                  : u.tvGeld.modus === "laufend"
                   ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${u.tvGeld.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
                   : u.tvGeld.modus === "wertung"
                   ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Fünfjahreswertung (${u.tvGeld.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
@@ -145,8 +147,12 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
               >
                 <span className="st-gk">TV-Gelder</span>
                 <b className="bc-t">
-                  {zahlDe(u.tvGeld.gesamt, 1)} C
-                  <small className="st-kpi-klein">Sockel {zahlDe(u.tvGeld.sockel, 1)} + {u.tvGeld.modus === "neu" ? "Preisgeld" : "Leistung"} {zahlDe(u.tvGeld.preisgeld, 1)}{u.tvGeld.gebucht ? "" : " (Hochrechnung)"}</small>
+                  {u.tvGeld.spanne ? `${zahlDe(u.tvGeld.spanne.min, 1)} bis ${zahlDe(u.tvGeld.spanne.max, 1)} C` : `${zahlDe(u.tvGeld.gesamt, 1)} C`}
+                  <small className="st-kpi-klein">
+                    {u.tvGeld.spanne
+                      ? `Sockel ${zahlDe(u.tvGeld.sockel, 1)} sicher, Rest nach Tabelle`
+                      : `Sockel ${zahlDe(u.tvGeld.sockel, 1)} + ${u.tvGeld.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahlDe(u.tvGeld.preisgeld, 1)}${u.tvGeld.gebucht ? "" : " (Hochrechnung)"}`}
+                  </small>
                 </b>
               </div>
             ) : null}
@@ -1280,14 +1286,14 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
               </div>
               <div>
                 <span>
-                  TV-Gelder {tv.modus === "wertung" ? "Leistung" : "Preisgeld"}
-                  <small>{tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(tv.rang)} in der Wertung`}</small>
+                  TV-Gelder {tv.modus === "neu" ? "Preisgeld" : "Leistung"}
+                  <small>{tv.spanne ? "noch keine Tabelle" : tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(tv.rang)} in der Wertung`}</small>
                 </span>
-                <b className="bc-t plus">+{zahlDe(tv.preisgeld, 1)} C</b>
+                <b className="bc-t plus">{tv.spanne ? `0 bis ${zahlDe(tv.spanne.max - tv.sockel, 1)} C` : `+${zahlDe(tv.preisgeld, 1)} C`}</b>
               </div>
               <div className="st-summe">
                 <span>TV-Gelder in dieser Saison</span>
-                <b className="bc-t">{C(tv.gesamt)}</b>
+                <b className="bc-t">{tv.spanne ? `${zahlDe(tv.spanne.min, 1)} bis ${zahlDe(tv.spanne.max, 1)} C` : C(tv.gesamt)}</b>
               </div>
             </div>
           ) : null}

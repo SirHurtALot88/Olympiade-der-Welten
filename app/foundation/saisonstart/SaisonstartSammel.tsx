@@ -57,6 +57,8 @@ export default function SaisonstartSammel({
     .filter((z) => z.stand !== "entfaellt")
     .map((z) => ({ ...z, standText: saisonstartStandText(gameState, teamId, z.art), empfehlung: z.stand === "offen" ? saisonstartEmpfehlung(gameState, teamId, z.art) : null }));
   const offene = zeilen.filter((z) => z.empfehlung);
+  // Das Training geht nie im Paket mit (Chris, 01.01.): wer es übersieht, trainiert ungewollt nach Vorgabe.
+  const imPaket = offene.filter((z) => z.art !== "training");
 
   async function uebernehmen(liste: SaisonstartEmpfehlung[]) {
     if (laeuft) return;
@@ -116,8 +118,8 @@ export default function SaisonstartSammel({
         </p>
       ) : null}
       <div className="saisonstart-fuss">
-        {offene.length > 0 ? (
-          <button type="button" className="is-ja" disabled={laeuft} onClick={() => void uebernehmen(offene.map((z) => z.empfehlung!))} data-testid="saisonstart-alle">
+        {imPaket.length > 0 ? (
+          <button type="button" className="is-ja" disabled={laeuft} onClick={() => void uebernehmen(imPaket.map((z) => z.empfehlung!))} data-testid="saisonstart-alle">
             {laeuft ? "Speichert …" : "Alle Vorschläge übernehmen"}
           </button>
         ) : null}

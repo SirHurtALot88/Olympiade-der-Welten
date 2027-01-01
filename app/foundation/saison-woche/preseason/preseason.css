@@ -131,6 +131,9 @@
 .dwoche .dpre-gesichter small { display: block; padding: 0 0.3em 0.15em; color: var(--wo-leise); line-height: 1.2; }
 .dwoche .dpre-gesichter strong { display: block; color: var(--wo-gold); font-size: 1.1em; }
 
+.dwoche .dpre-training-stand { font-size: 1.2em; margin-bottom: 0.6em; }
+.dwoche .dpre-training-knopf { width: 100%; }
+.dwoche .dpre-training-knopf.is-offen { border: 2px solid var(--wo-gold); background: var(--wo-gold); color: #17120a; }
 .dwoche .dpre-fuss { display: flex; align-items: center; justify-content: flex-end; gap: 0.8em; font-size: 1.05em; color: var(--wo-leise); }
 .dwoche .dpre-fuss > span { min-width: 0; text-align: right; }
 .dwoche .dpre-fuss .dwo-kn { white-space: nowrap; flex: none; }

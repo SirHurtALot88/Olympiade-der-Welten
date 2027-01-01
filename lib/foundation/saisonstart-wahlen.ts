@@ -116,6 +116,16 @@ export function saisonstartStand(
   }
 }
 
+/**
+ * Leiste auf der Trainingsseite (01.01.): `null` = keine, sonst ob die Härte noch unbestätigt ist. In Preseason-Woche 3
+ * (`kaderSteht`) bleibt sie auch nach der ersten Änderung stehen, als Weg zurück in den Ablauf.
+ */
+export function trainingSaisonstartLeiste(gameState: GameState, teamId: string | null | undefined, kaderSteht: boolean): { offen: boolean } | null {
+  const stand = saisonstartStand(gameState, teamId, "training", { kaderSteht });
+  if (stand === "offen") return { offen: true };
+  return kaderSteht && stand === "erledigt" ? { offen: false } : null;
+}
+
 /** Ein Sammelschritt ist offen, solange eine seiner Wahlen offen ist; er entfaellt, wenn es keine einzige gibt. */
 export function saisonstartSchrittStand(gameState: GameState, teamId: string | null | undefined, schritt: SaisonstartSchritt): SaisonstartStand {
   const staende = SAISONSTART_WAHLEN[schritt].map((art) => saisonstartStand(gameState, teamId, art));

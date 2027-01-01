@@ -17,7 +17,6 @@ import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
-import type { PlayerTrainingMode } from "@/lib/training/training-plan-types";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import {
   saisonstartEmpfehlung,
@@ -41,12 +40,6 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 
 import { c } from "./gemeinsam";
 import "./preseason.css";
-
-const TRAINING: Array<{ modus: PlayerTrainingMode; titel: string; satz: string }> = [
-  { modus: "leicht", titel: "Leicht", satz: "schont" },
-  { modus: "mittel", titel: "Mittel", satz: "ausgewogen" },
-  { modus: "hart", titel: "Hart", satz: "bringt mehr, macht müde" },
-];
 
 const OPT = { kaderSteht: true };
 
@@ -73,8 +66,6 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   const { gameState, teamId, saveId, source, roomContext, laden, halt, aktionen, oeffne } = props;
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
-  // Die angeklickte Härte steht sofort markiert da, noch während gespeichert und neu geladen wird.
-  const [angeklickt, setAngeklickt] = useState<PlayerTrainingMode | null>(null);
   const fertig = useWochenFertig({ saveId, teamId, source, laden });
 
   const stand = (art: SaisonstartWahl) => saisonstartStand(gameState, teamId, art, OPT);
@@ -101,8 +92,6 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   );
   const zeigtZiel = [...gesichtZiele.values()].some((z) => z != null);
   const spielerVon = useMemo(() => new Map(gameState.players.map((p) => [p.id, p])), [gameState.players]);
-  const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => spielerVon.get(r.playerId)).filter((p): p is Player => Boolean(p));
-  const haeufigster = TRAINING.map((t) => t.modus).sort((a, b) => kader.filter((p) => (p.trainingMode ?? "mittel") === b).length - kader.filter((p) => (p.trainingMode ?? "mittel") === a).length)[0]!;
   const portraet = (id: string) => {
     const p = spielerVon.get(id);
     return getPlayerPortraitBrowserUrl(id, p?.portraitUrl, p?.portraitPath);
@@ -130,28 +119,11 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     return antwort.ok;
   };
 
-  /** Härte für den ganzen Kader setzen (nur wer abweicht) und bestätigen, in EINEM Schreibvorgang. */
-  const setzeTraining = async (modus: PlayerTrainingMode) => {
-    setAngeklickt(modus);
-    setLaeuft(true);
-    setMeldung(null);
-    try {
-      const abweichend = kader.filter((spieler) => (spieler.trainingMode ?? "mittel") !== modus).map((spieler) => spieler.id);
-      const koerper = abweichend.length > 0 ? { playerIds: abweichend, trainingMode: modus } : { bestaetigen: true };
-      if (!(await post("/api/training", koerper))) throw new Error("training");
-    } catch {
-      setAngeklickt(null);
-      setMeldung("Das Training ließ sich nicht setzen.");
-    } finally {
-      await laden();
-      setAngeklickt(null);
-      setLaeuft(false);
-    }
-  };
-
   /** Liegengebliebene Vorschläge übernehmen, damit nach der Woche nichts davon noch einmal gefragt wird. */
-  const uebernimm = async () => {
-    const arten: SaisonstartWahl[] = ["kapitaen", "dauerkarten", "training", "botschafter", "werbesatz", "praemien"];
+  // Das Training (01.01.) nimmt nur „Die KI soll das machen“ mit: sonst legt es der Mensch auf der Trainingsseite fest.
+  const uebernimm = async (mitTraining = false) => {
+    const arten: SaisonstartWahl[] = ["kapitaen", "dauerkarten", "botschafter", "werbesatz", "praemien"];
+    if (mitTraining) arten.push("training");
     for (const art of arten) {
       if (stand(art) !== "offen") continue;
       const empfehlung = saisonstartEmpfehlung(gameState, teamId, art);
@@ -161,7 +133,10 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
   };
 
   const bindeOffen = binde === "offen" && karten.length > 0;
-  const vereinArten: SaisonstartWahl[] = ["dauerkarten", "training", "botschafter"];
+  const trainingStand = stand("training");
+  const trainingOffen = trainingStand === "offen";
+  const zumTraining = () => oeffne.ansicht("trainingCompact");
+  const vereinArten: SaisonstartWahl[] = ["dauerkarten", "botschafter"];
   const vereinStaende = vereinArten.map(stand);
   const aufgaben: WochenAufgabe[] = [
     {
@@ -172,9 +147,23 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
       kurz: "Kapitän",
       oeffnen: () => document.querySelector<HTMLButtonElement>("#dpre-binde button")?.focus(),
     },
+    ...(trainingStand === "entfaellt"
+      ? []
+      : [
+          {
+            id: "training",
+            titel: "Training",
+            hinweis: trainingOffen ? "Härte und Ziel festlegen" : "steht",
+            stand: trainingOffen ? ("offen" as const) : ("erledigt" as const),
+            kurz: "Training",
+            knopf: "Weiter: Training",
+            status: "Training noch nicht festgelegt",
+            oeffnen: zumTraining,
+          },
+        ]),
     {
       id: "verein",
-      titel: "Dauerkarten, Training, Gesicht",
+      titel: "Dauerkarten, Gesicht",
       hinweis: vereinStaende.includes("offen") ? "Vorschläge liegen bereit" : "steht",
       stand: vereinStaende.includes("offen") ? "frei" : "erledigt",
     },
@@ -208,17 +197,18 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
       fertigHinweis="das Fenster schließt, dann Spieltag 1"
       nichtsTun={{
         bild: assistentinPortrait(gameState),
-        satz: `Dauerkarten, Training und Gesicht: dann gelten meine Vorschläge.${angebot ? ` ${angebotName} bleibt bei uns.` : ""}`,
+        satz: `Dauerkarten und Gesicht: dann gelten meine Vorschläge.${angebot ? ` ${angebotName} bleibt bei uns.` : ""}`,
       }}
       vorFertig={() => uebernimm()}
       kiKnopf={
-        bindeOffen
+        bindeOffen || trainingOffen
           ? {
               onClick: () =>
                 void (async () => {
-                  if (await uebernimm()) await fertig.melde(halt.woche.nr, true);
+                  if (await uebernimm(true)) await fertig.melde(halt.woche.nr, true);
                 })(),
               gesperrt: laeuft || fertig.laeuft,
+              satz: trainingOffen ? "Dann bleibt auch das Training, wie es ist." : undefined,
             }
           : null
       }
@@ -342,26 +332,15 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
             <header>
               <h2>Training</h2>
             </header>
-            {stand("training") === "entfaellt" ? (
+            {trainingStand === "entfaellt" ? (
               <p className="dpre-fertig">Das Training regelt deine Assistentin.</p>
             ) : (
               <>
-                <div className="dpre-wahlreihe">
-                  {TRAINING.map((t) => (
-                    <button
-                      key={t.modus}
-                      type="button"
-                      aria-pressed={angeklickt ? angeklickt === t.modus : stand("training") === "erledigt" && haeufigster === t.modus}
-                      className={!angeklickt && stand("training") === "offen" && haeufigster === t.modus ? "is-tipp" : undefined}
-                      disabled={laeuft}
-                      onClick={() => void setzeTraining(t.modus)}
-                    >
-                      <b>{t.titel}</b>
-                      <small>{t.satz}</small>
-                    </button>
-                  ))}
-                </div>
-                <p className="dpre-hinweis">Für den ganzen Kader. Einzelne Spieler kannst du jederzeit ändern.</p>
+                <p className="dpre-training-stand">{saisonstartStandText(gameState, teamId, "training")}</p>
+                <button type="button" className={`dwo-kn dpre-training-knopf${trainingOffen ? " is-offen" : ""}`} onClick={zumTraining} data-testid="preseason-zum-training">
+                  {trainingOffen ? "Training festlegen" : "Training ändern"}
+                </button>
+                <p className="dpre-hinweis">Härte und Ziel je Spieler. Ohne dein Ziel wählt deine Assistentin eins.</p>
               </>
             )}
           </section>

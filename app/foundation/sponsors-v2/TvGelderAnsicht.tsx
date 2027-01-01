@@ -11,6 +11,7 @@ import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import type { TvGelderKlub, TvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
 
 const C = (x: number, stellen = 1) => `${zahlDe(x, stellen)} C`;
+const bis = (von: number, zu: number, stellen = 1) => `${zahlDe(von, stellen)} bis ${zahlDe(zu, stellen)}`;
 const komma2 = (x: number) => zahlDe(x, 2);
 const vorzeichen = (x: number) => (x >= 0.05 ? "+" : x <= -0.05 ? "−" : "±");
 const ton = (x: number) => (x >= 0.05 ? "plus" : x <= -0.05 ? "minus" : "");
@@ -166,7 +167,8 @@ function FragmentBalken({ liga, sockelSumme, leistungSumme, sockel, max }: { lig
 
 function DeinTvGeld({ s }: { s: TvGelderSeite }) {
   const t = s.team;
-  const k = t.korrektur;
+  // Ohne Tabelle und ohne gezahlten Spieltag gibt es weder Stand noch Korrektur.
+  const k = s.offen ? null : t.korrektur;
   const spanne = Math.max(0.0001, t.max - t.min);
   const platz = t.rang == null ? null : Math.round(t.rang * 10) / 10;
   const stelle = Math.min(100, Math.max(0, ((t.saison - t.min) / spanne) * 100));
@@ -178,22 +180,35 @@ function DeinTvGeld({ s }: { s: TvGelderSeite }) {
       </header>
       <div className="st-inh">
         <div className="tv-gross-zeile">
-          <div className="tv-gross bc-t" data-testid="tv-dein-saison">{zahlDe(t.saison, 1)} <small>C</small></div>
-          <p className="tv-klein">
-            {k?.gebucht ? "Endstand" : "Stand heute"} = Sockel <b>{C(t.sockel)}</b> + Leistung <b>{C(t.leistung)}</b>
-            <br />
-            {k?.gebucht ? "im Schnitt" : "heute"} <b>{C(t.jeSpieltag, 2)}</b> je Spieltag
-          </p>
+          {s.offen ? (
+            <>
+              <div className="tv-gross bc-t" data-testid="tv-dein-saison">{bis(t.min, t.max)} <small>C</small></div>
+              <p className="tv-klein">
+                Sicher: Sockel <b>{C(t.sockel)}</b>
+                <br />
+                Leistung <b>0 bis {zahlDe(t.max - t.sockel, 1)} C</b>, je nach Tabelle
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="tv-gross bc-t" data-testid="tv-dein-saison">{zahlDe(t.saison, 1)} <small>C</small></div>
+              <p className="tv-klein">
+                {k?.gebucht ? "Endstand" : "Stand heute"} = Sockel <b>{C(t.sockel)}</b> + Leistung <b>{C(t.leistung)}</b>
+                <br />
+                {k?.gebucht ? "im Schnitt" : "heute"} <b>{C(t.jeSpieltag, 2)}</b> je Spieltag
+              </p>
+            </>
+          )}
         </div>
         <div className="tv-spanne">
           <span>Platz {t.klubs}: {C(t.min)}</span>
           <div className="tv-skala gold">
-            <i style={{ left: `${stelle}%` }} />
+            {s.offen ? null : <i style={{ left: `${stelle}%` }} />}
           </div>
           <span>Platz 1: {C(t.max)}</span>
           {/* Die Beschriftung steht unter der Marke; translateX um denselben Anteil haelt sie an beiden Enden im Balken. */}
           <div className="tv-du">
-            <span data-testid="tv-du" style={{ left: `${stelle}%`, transform: `translateX(-${stelle}%)` }}>
+            <span data-testid="tv-du" style={s.offen ? { left: "50%", transform: "translateX(-50%)" } : { left: `${stelle}%`, transform: `translateX(-${stelle}%)` }}>
               {platz != null ? `du: Platz ${zahlDe(platz, Number.isInteger(platz) ? 0 : 1)}` : "noch keine Tabelle"}
             </span>
           </div>
@@ -249,7 +264,8 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
   const [liga, setLiga] = useState<1 | 2>(s.liga);
   const [sort, setSort] = useState<{ key: SortKey; auf: boolean }>({ key: "rang", auf: true });
   const l = s.ligen.find((x) => x.liga === liga) ?? s.ligen[0]!;
-  const maxSaison = Math.max(...l.tabelle.map((k) => k.saison), 0.0001);
+  const maxSaison = Math.max(...l.tabelle.map((k) => k.saison), s.offen ? l.max : 0.0001);
+  const n = Math.max(1, s.spieltageGesamt);
   const klick = (key: SortKey) => setSort((x) => ({ key, auf: x.key === key ? !x.auf : key === "rang" || key === "name" }));
   const kopf = (key: SortKey, titel: string, rechts?: boolean) => (
     <button type="button" className={`${sort.key === key ? "an" : ""}${rechts ? " re" : ""}`} onClick={() => klick(key)} aria-label={`Nach ${titel} sortieren`}>
@@ -262,7 +278,15 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
       <header>
         <h2>Liga {liga}: Platz für Platz</h2>
         <span className="tv-kopfrechts">
-          <span className="st-gk">{s.laufend ? "Stand: Tabelle von heute · ändert sich mit jedem Spieltag" : "Stand: Wertung der Vorjahre"}</span>
+          <span className="st-gk" data-testid="tv-stand">
+            {s.offen
+              ? "Noch keine Tabelle · sicher ist nur der Sockel"
+              : s.ohneTabelle
+                ? "Noch keine Tabelle · Stand: Wertung der Vorjahre"
+                : s.laufend
+                  ? "Stand: Tabelle von heute · ändert sich mit jedem Spieltag"
+                  : "Stand: Wertung der Vorjahre"}
+          </span>
           {s.ligen.map((x) => (
             <button key={x.liga} type="button" className={`st-knopf${x.liga === liga ? " haupt" : ""}`} onClick={() => setLiga(x.liga)}>
               Liga {x.liga}
@@ -270,7 +294,7 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
           ))}
         </span>
       </header>
-      <div className="tv-tab">
+      <div className={`tv-tab${s.offen ? " offen" : ""}`}>
         <div className="tv-zeile tv-th">
           {kopf("rang", "Platz")}
           {kopf("name", "Klub")}
@@ -290,12 +314,12 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
               </span>
               <span className="tv-balken">
                 <i className="so" style={{ width: `${(k.sockel / maxSaison) * 100}%` }} />
-                <i className="le" style={{ width: `${(Math.max(0, k.leistung) / maxSaison) * 100}%` }} />
+                <i className={`le${s.offen ? " offen" : ""}`} style={{ width: `${(Math.max(0, s.offen ? l.max - k.sockel : k.leistung) / maxSaison) * 100}%` }} />
               </span>
               <span className="re st-leise">{C(k.sockel)}</span>
-              <span className="re">{C(k.leistung)}</span>
-              <b className="re bc-t">{C(k.saison)}</b>
-              <span className="re st-leise">{C(k.jeSpieltag, 2)}</span>
+              <span className="re">{s.offen ? `0 bis ${zahlDe(l.max - k.sockel, 1)} C` : C(k.leistung)}</span>
+              <b className="re bc-t">{s.offen ? `${bis(l.min, l.max)} C` : C(k.saison)}</b>
+              <span className="re st-leise">{s.offen ? `${bis(l.min / n, l.max / n, 2)} C` : C(k.jeSpieltag, 2)}</span>
             </div>
           ))}
         </div>
@@ -343,7 +367,9 @@ function Verteilung({ s }: { s: TvGelderSeite }) {
           </Schritt>
         ) : null}
         <Schritt n={5} titel={s.laufend ? "Gezahlt wird je Spieltag nach der Tabelle von heute" : "Gezahlt wird je Spieltag"}>
-          {k ? (
+          {k && s.offen ? (
+            <>Wer klettert, bekommt ab dem nächsten Spieltag mehr. Am <b>letzten Spieltag</b> gleicht eine <b>Korrekturbuchung</b> auf die Endtabelle aus.</>
+          ) : k ? (
             <>
               Wer klettert, bekommt ab dem nächsten Spieltag mehr. Am <b>letzten Spieltag</b> gleicht eine <b>Korrekturbuchung</b> auf die Endtabelle aus. Was sie heute ausmachen würde, steht oben bei
               „Dein TV-Geld“.
