@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, FiledButton, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, FiledButton, SatzUmgestellt, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -21,6 +21,7 @@ import { STICHTAG_GRUND, vatModeLabel } from "@/lib/tax/lots";
 import { loadZugaenge } from "@/lib/tax/lotsSync";
 import { loadEbayVatStand } from "@/lib/tax/ebayVat";
 import { annahmeHinweis, BELEGQUOTE, ersparnisBeiZiel, euroProPunkt } from "@/lib/tax/belegquote";
+import { loadSatzAbweichungen } from "@/lib/tax/billbeeSatz";
 import { loadAufzeichnung } from "@/lib/tax/aufzeichnungLoad";
 import { loadAbschluesse, monatName } from "@/lib/tax/monatsabschluss";
 import { loadEinkaufAbgleich } from "@/lib/tax/einkaufAbgleichLoad";
@@ -105,6 +106,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const stichtagP = m.mess("Töpfe", loadStichtagStand(prisma).then(async (stand) => ({ stand, plan: stand ? null : await loadStichtagPlan(prisma) })));
   const zweiteP = Promise.all([
     m.mess("Kontrollliste", loadKontrollliste(prisma, now)),
+    m.mess("Satz in Billbee", loadSatzAbweichungen(prisma)),
     m.mess("USt-Automatik", vatModeAuto(prisma)),
     m.mess("Zugänge", loadZugaenge(prisma)),
     m.mess("eBay-USt", loadEbayVatStand(prisma)),
@@ -125,7 +127,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   ]);
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
-  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
+  const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, satzAbw, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
   const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
   const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
   const STATUS_TEXT: Record<string, string> = { offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
@@ -409,8 +411,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           {ebayVat.fehler.length > 0 && <p className="bst-sub neg">Letzte Fehler am eBay-Angebot: {ebayVat.fehler.map((f) => `${f.itemId}: ${f.text}`).join(" · ")}</p>}
           <SteuerartSchalter auto={autoVat} ebayAuto={ebayVat.auto} />
-          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen laufen mit 19 % (Billbee kennt nur eine Steuerart je Bestellung). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
+          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen rechnet Billbee je Position (Display 19 %, private 0 % mit § 25a-Satz). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
         </section>
+
+        {satzAbw.length > 0 && (
+          <section className="bst-card" id="satz-billbee">
+            <h3>Satz in Billbee umstellen ({satzAbw.length} Artikel)</h3>
+            <p className="bst-sub">Bei diesen Artikeln passt der Satz in Billbee nicht mehr zum Topf, der als Nächstes verkauft wird (zuerst Topf 19). Die Billbee-API kann das nicht setzen: Artikel markieren, Stift+, Preise &amp; Lager, „USt. Index“, „Speichern“ (nie „Speichern &amp; Exportieren“). Danach hier „Umgestellt“.</p>
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Artikel</th><th>Jetzt in Billbee</th><th>Soll</th><th className="num">Stück 19 %</th><th className="num">Stück § 25a</th><th></th></tr></thead>
+              <tbody>
+                {satzAbw.slice(0, 200).map((a) => (
+                  <tr key={a.articleId}>
+                    <td>{a.setCode ? `${a.setCode} ` : ""}{a.name}</td>
+                    <td>{a.inBillbee} %</td>
+                    <td><b>{a.soll} %</b></td>
+                    <td className="num">{a.stueck19}</td>
+                    <td className="num">{a.stueck25a}</td>
+                    <td><SatzUmgestellt articleIds={[a.articleId]} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+            <SatzUmgestellt articleIds={satzAbw.map((a) => a.articleId)} />
+          </section>
+        )}
 
         <section className="bst-card" id="aufzeichnung">
           <h3>§ 25a-Aufzeichnung {quarterLabel(id)}: Dateien für Prüfer und Lexoffice</h3>
@@ -421,7 +446,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="bst-kv"><span>Bestellungen (Steuertag = Versanddatum)</span><b className="bst-num">{aufz.bestellungen}</b></div>
               <div className="bst-kv"><span>Differenzbesteuerung § 25a: Verkauf · Einkauf · Gesamtdifferenz</span><b className="bst-num">{eur(aufz.summe.differenz.vk)} · {eur(aufz.summe.differenz.ek)} · <span className={aufz.summe.differenz.gesamtdifferenz < 0 ? "neg" : undefined}>{eur(aufz.summe.differenz.gesamtdifferenz)}</span></b></div>
               <div className="bst-kv"><span>Differenzbesteuerung: Bemessungsgrundlage netto · Steuer</span><b className="bst-num">{eur(aufz.summe.differenz.bemessung)} · {eur(aufz.summe.differenz.steuer)}</b></div>
-              <div className="bst-kv"><span>Regelbesteuerung 19 % (auch gemischte Bestellungen): Verkauf · Steuer</span><b className="bst-num">{eur(aufz.summe.regel.vk)} · {eur(aufz.summe.regel.steuer)}</b></div>
+              <div className="bst-kv"><span>Regelbesteuerung 19 % (auch die 19-%-Positionen gemischter Bestellungen): Verkauf · Steuer</span><b className="bst-num">{eur(aufz.summe.regel.vk)} · {eur(aufz.summe.regel.steuer)}</b></div>
               {aufz.summe.ohneEk > 0 && <p className="bst-sub neg">{aufz.summe.ohneEk} Zeilen ohne Einkaufspreis: in der Datei als 0 gerechnet (eher zu viel Steuer). EK im Artikel nachtragen, dann stimmen künftige Lose.</p>}
             </>
           )}
