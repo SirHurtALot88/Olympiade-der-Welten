@@ -17,7 +17,7 @@ describe("§ 25a-Aufzeichnung je Verkauf", () => {
     expect(z[1].hinweis).toMatch(/Finanzamt/);
   });
 
-  it("gemischte Bestellung läuft ganz mit 19 % auf den Verkaufspreis, das §-25a-Stück bekommt einen Hinweis", () => {
+  it("gemischte Bestellung wird je Position gerechnet: 19-%-Stück Regel, §-25a-Stück Differenz, Versand 19 %", () => {
     const z = zeilenFuerBestellung(best({
       expected: VAT_MODE_REGEL,
       lots: [
@@ -25,9 +25,10 @@ describe("§ 25a-Aufzeichnung je Verkauf", () => {
         { articleId: "b", lotId: "l2", topf: "25a", qty: 1, ek: 0.5 },
       ],
       items: [{ articleId: "a", title: "A", qty: 1, unitPrice: 11.9 }, { articleId: "b", title: "B", qty: 1, unitPrice: 2.38 }],
+      versand: 1.19,
     }));
-    expect(z.map((r) => [r.besteuerung, r.differenz, r.bemessung, r.steuer])).toEqual([["regel", null, 10, 1.9], ["regel", null, 2, 0.38]]);
-    expect(z[1].hinweis).toMatch(/gemischter Bestellung/);
+    expect(z.map((r) => [r.besteuerung, r.differenz, r.bemessung, r.steuer])).toEqual([["regel", null, 10, 1.9], ["differenz", 1.88, 1.58, 0.3], ["regel", null, 1, 0.19]]);
+    expect(z[1].hinweis).toBe("");
   });
 
   it("ein Artikel aus zwei Losen: VK je Stück gleich, EK je Los; fehlender EK zählt als 0 mit Hinweis; Position ohne Artikel der Reihe nach", () => {
@@ -40,7 +41,7 @@ describe("§ 25a-Aufzeichnung je Verkauf", () => {
       items: [{ articleId: "a", title: "A", qty: 3, unitPrice: 3 }, { articleId: null, title: "Sonstiges", qty: 1, unitPrice: 5 }],
       status: "ausland",
     }));
-    expect(z.map((r) => [r.artikel, r.ek, r.vk, r.differenz])).toEqual([["A", 1, 3, 2], ["A", 0, 6, 6], ["Sonstiges", 0, 5, 5]]);
+    expect(z.map((r) => [r.artikel, r.ek, r.vk, r.differenz])).toEqual([["A", 1, 3, 2], ["A", 0, 6, 6], ["Sonstiges", 0, 5, null]]);
     expect(z[1].hinweis).toMatch(/EK fehlt/);
     expect(z[2].hinweis).toMatch(/kein Los/);
     expect(z.every((r) => r.hinweis.includes("Drittland"))).toBe(true);
