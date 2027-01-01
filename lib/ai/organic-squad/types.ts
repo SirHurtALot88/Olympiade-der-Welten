@@ -112,6 +112,10 @@ export type OrganicPlayerView = {
    * NOT reinvented here — see draft-adapter.ts computeThemeFit. Undefined ⇔ 0 (no theme signal).
    */
   themeFit?: number;
+  /** KAUF_RECHNUNG (01.01.): erwarteter Wiederverkaufserloes in C, mindert den gefuehlten Preis. Nur beim Bieten, fehlt = 0. */
+  wiederverkauf?: number;
+  /** KAUF_RECHNUNG: ein fertiger Spieler hilft sofort, Faktor auf seinen Staerke-Nutzen. Fehlt = 1. */
+  sofortFaktor?: number;
   /** GELDVERLEIHER (22.12.): Kaufwert-Zuschlag fuer Vermarktbarkeit, nur bei den Cash Creators gesetzt. */
   werbeBonus?: number;
   /** KI_SCOUT_ZIEL (23.12.): kleiner Kaufwert-Zuschlag fuer gescoutete Spieler, nur im Startdraft. */
