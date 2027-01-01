@@ -154,7 +154,7 @@ export interface MorningInput {
   /** Wareneingänge ohne bestätigten Topf (Pflicht ab 2027); fehlt oder 0 = nichts offen. */
   zugaenge?: { anzahl: number; neuestesId: string | null } | null;
   /** Rechnungs-Abgleich gegen Billbee (Bestellnummern je Art); fehlt oder leer = nichts offen. */
-  rechnungen?: { ohneRechnung: string[]; nichtInLexoffice: string[]; privatMitRechnung: string[] } | null;
+  rechnungen?: { ohneRechnung: string[]; nichtInLexoffice: string[]; privatMitRechnung: string[]; nichtInBillbee?: string[] } | null;
   /** Monatsabschlüsse, die noch nicht zu sind (ab dem 1. des Folgemonats); fehlt = keiner. */
   abschluss?: { month: string; label: string; offen: number; gesamt: number; bis: string }[];
 }
@@ -384,6 +384,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     if (rg.ohneRechnung.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:fehlt:${rg.ohneRechnung.join(",")}`, title: `Verschickt ohne Rechnung: ${rg.ohneRechnung.length} ${rg.ohneRechnung.length === 1 ? "Bestellung" : "Bestellungen"}`, detail: `In Billbee Rechnung schreiben (Bestellnr. ${liste(rg.ohneRechnung)}).`, href: "/bestellungen" });
     if (rg.nichtInLexoffice.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:lexoffice:${rg.nichtInLexoffice.join(",")}`, title: `Rechnung nicht in Lexoffice markiert: ${rg.nichtInLexoffice.length}`, detail: `Billbee zeigt kein „Lexware Office“ bei Bestellnr. ${liste(rg.nichtInLexoffice)}. In Lexoffice nachsehen und übertragen, falls sie fehlen.`, href: "/bestellungen" });
     if (rg.privatMitRechnung.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:privat:${rg.privatMitRechnung.join(",")}`, title: `Privatverkauf mit Rechnung: ${rg.privatMitRechnung.length}`, detail: `Bestellnr. ${liste(rg.privatMitRechnung)}: Privatverkäufe bekommen keine Rechnung, in Billbee stornieren.`, href: "/bestellungen" });
+    if (rg.nichtInBillbee?.length) fresh.push({ kind: "steuer", key: `steuer:rechnung:billbee:${rg.nichtInBillbee.join(",")}`, title: `Bestellung seit über 2 Tagen nicht in Billbee: ${rg.nichtInBillbee.length}`, detail: `eBay-Bestellnr. ${liste(rg.nichtInBillbee)} fehlt in Billbee (oder dort unter anderer Nummer zusammengeführt). In Billbee nachsehen, Versand und Rechnung prüfen.`, href: "/bestellungen" });
   }
   for (const a of input.abschluss ?? []) {
     fresh.push({ kind: "steuer", key: `steuer:abschluss:${a.month}`, title: `Monatsabschluss ${a.label}: ${a.offen} von ${a.gesamt} offen`, detail: today > a.bis ? `vorgesehen bis ${dmy(a.bis)}, überfällig` : `bis ${dmy(a.bis)} abhaken`, href: "/steuer#abschluss", due: a.bis });
