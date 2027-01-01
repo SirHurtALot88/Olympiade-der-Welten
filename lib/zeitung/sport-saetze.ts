@@ -490,7 +490,7 @@ export function sensationPapier({ n, erOderName, er, Im, im, ergebnis, stufe }: 
     return [
       satz`Auf dem Papier zählte ${n} ${stufe}. ${Im} wurde es trotzdem ${ergebnis}.`,
       satz`Wer nur die Werte las, hätte ${im} nie auf ${n} getippt. Es wurde ${ergebnis}.`,
-      satz`Die Werte sprachen klar dagegen, und doch stand ${im} ${ergebnis} auf der Tafel.`,
+      satz`Die Werte sprachen klar gegen ${n}, und doch stand ${im} ${ergebnis} auf der Tafel.`,
     ];
   return [
     satz`Auf dem Papier gehörte ${erOderName} ${stufe}. ${Im} wurde es trotzdem ${ergebnis}.`,

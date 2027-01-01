@@ -73,6 +73,8 @@ function lage(opt: {
       disziplinName: (id: string) => ({ id, das: "das Climbing", im: "im Climbing", name: "Climbing" }),
     },
     vorher8: { texte: [], geruechte: [], ausgaben: opt.ausgaben ?? [] },
+    // Die Papier-Fassungen 2 bis 4 gelten als gelesen: gedruckt wird die erste, die den Rang nach Werten nennt.
+    gedaechtnis: { nr: 0, oft: { "K01s#1": 1, "K01s#2": 1, "K01s#3": 1 }, zuletzt: {} },
     w: <T,>(_z: string, fassungen: readonly T[]) => fassungen[0]!,
   } as unknown as Lage;
 }

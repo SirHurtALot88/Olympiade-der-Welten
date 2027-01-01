@@ -91,7 +91,8 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null };
           const titel = frisch(lage, "K01t", sensationTitel(s));
           const papier = frisch(lage, P.er ? "K01s" : "K01s:ohne", sensationPapier(s));
-          const einordnung = wer ? frisch(lage, `K01e:${sensationLage(s)}`, sensationEinordnung(s)) : null;
+          // Ohne bekanntes Geschlecht trägt schon der Papier-Satz den Namen: keine Einordnung davor, sonst steht er zweimal da.
+          const einordnung = wer && P.er ? frisch(lage, `K01e:${sensationLage(s)}`, sensationEinordnung(s)) : null;
           const pp = !eigener || eigener.pp <= 0 ? null : frisch(lage, alleinVorn && eigener.pp >= hoechstePp - 0.005 ? "K01w:allein" : "K01w", sensationPp(zahl(eigener.pp), alleinVorn && eigener.pp >= hoechstePp - 0.005));
           const text = satz`${einordnung ? satz`${einordnung.wert} ` : []}${papier.wert}${pp ? satz` ${pp.wert}` : []}`;
           const textIds = [titel.id, papier.id, ...(einordnung ? [einordnung.id] : []), ...(pp ? [pp.id] : [])];
