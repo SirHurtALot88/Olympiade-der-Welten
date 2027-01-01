@@ -27,12 +27,30 @@ import { WERKSTATT_ATTRIBUTE, type WerkstattPotenzial } from "@/lib/werkstatt/ty
 
 const BEZIEHUNG_QUELLE = "werkstatt";
 /** Wo zwischen heutigem Können und fünf Sternen das Talent liegt (0 bis 1; sonst gewürfelt). */
+/**
+ * Marktwert und Gehalt rechnen je Figur einmal über die ganze Spielerliste (rund ein Viertel einer Sekunde). Bei 235 Freischaltungen stand der
+ * Server bei JEDER Vorschau eines neuen Spiels über eine Minute (01.01.). Das Ergebnis hängt nur an den Werten, deshalb je Prozess gemerkt;
+ * auf `globalThis`, weil `server.ts` (wärmt beim Start vor) und die gebauten Routen getrennte Modul-Kopien laden.
+ */
+type Wirtschaft = Pick<ReturnType<typeof werkstattWirtschaft>, "eignung" | "marktwert" | "gehalt">;
+const merker = globalThis as typeof globalThis & { olyFigurWirtschaft?: Map<string, Wirtschaft> };
+function wirtschaftFuer(werte: Freigabe["werte"]): Wirtschaft {
+  const cache = (merker.olyFigurWirtschaft ??= new Map());
+  const schluessel = JSON.stringify(werte);
+  let treffer = cache.get(schluessel);
+  if (!treffer) {
+    const { eignung, marktwert, gehalt } = werkstattWirtschaft(werte);
+    cache.set(schluessel, (treffer = { eignung, marktwert, gehalt }));
+  }
+  return { ...treffer, eignung: { ...treffer.eignung } };
+}
+
 const TALENT_ANTEIL: Record<WerkstattPotenzial, number> = { niedrig: 0.1, mittel: 0.45, hoch: 0.8, "sehr hoch": 0.97 };
 const runde = (x: number) => Number(x.toFixed(2));
 /** Der Teil der Figur, den das Spiel als Spieler kennt; Zahlen aus denselben Formeln wie in der Werkstatt. */
 export function figurAlsSpieler(f: Freigabe, optik?: KampfartOptik, vorgabe?: Player["kampfart"]): Player {
   const w = f.werte;
-  const { eignung, marktwert, gehalt } = werkstattWirtschaft(w);
+  const { eignung, marktwert, gehalt } = wirtschaftFuer(w);
   const werte = Object.values(eignung);
   const rating = runde(werte.reduce((s, x) => s + x, 0) / werte.length);
   const beste = [...werte].sort((a, b) => b - a).slice(0, 3);
