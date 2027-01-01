@@ -84,3 +84,7 @@ Chris, wörtlich (30.12.): „davon bräuchten wir ne menge texte und auch die v
 - **Das Preisschild** (Z91, nach Spieltag 6, 12, 17): Ablöse gegen geholte PP, nur Zukäufe der laufenden Saison mit genug Einsätzen. **Heiß und kalt** (Z92, nach 9, 13, 18): PP je Spieltag mit Einsatz, letzte vier gegen davor, sortiert nach Zuwachs bzw. Rückgang (heiß erst ab 1,5 PP).
 - **Nie Gehälter, nie Punkte je Marktwert oder Gehalt:** beides ist bei fremden Klubs im Scouting-Nebel, die Zeitung ist für alle gleich. Die Ablöse ist öffentlich.
 - Neue Fassungen gelten für neu gedruckte Ausgaben; eingefrorene bleiben, wie sie sind.
+
+## Neuer Ton (31.12.)
+
+Chris zu den sieben Proben: „deutlöich besser ja […] alles so übernehmen und rein bringen“. Für neue Texte: erst die Geschichte, dann warum sie zählt (Serie, Abstand, Einsatz), eine bis zwei Zahlen je Satz mit Vergleich, Fassungen je **Lage** (nicht nur andere Überschriften), Gerüchte zeigen, wie sicher sie sind, Witz nur, wenn er passt. Fassungen in `lib/zeitung/sport-saetze.ts` (Tabelle, Gerüchte, Serie, Auftritt, Verträge, Sensation), Auswahl über `frisch`.

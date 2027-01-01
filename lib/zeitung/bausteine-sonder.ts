@@ -12,7 +12,8 @@ import { baueAchievements } from "@/lib/awards/awards-historie";
 import { aufstiegPlayoffFuer } from "@/lib/resolve/aufstieg-playoff";
 import { weltKlub, weltKontinente, weltTabelle } from "@/lib/schatten/schatten-anzeige";
 import { aufAbErgebnis, playoffErgebnisFuer } from "@/lib/season/auf-abstieg";
-import { klub, sortiert, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { klub, sortiert, verlauf, zeile, type Kandidat, type Lage, frisch } from "@/lib/zeitung/baustein";
+import { vertragFolge, vertragKern, vertragTitel } from "@/lib/zeitung/sport-saetze";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import { rueckkehrSatz } from "@/lib/zeitung/spieler-saetze";
 import { tabelle, type Spieler, type Wechsel } from "@/lib/zeitung/lage";
@@ -314,22 +315,14 @@ function z34(lage: Lage): Kandidat[] {
       punkte: lage.art === "halbzeit" ? 90 : 33,
       klubs: [id],
       spieler: [],
-      baue: () => ({
-        titel: lage.w("Z34t", [
-          satz`${K.Bei} laufen ${zahlwort(n)} Verträge aus.`,
-          satz`${Zahlwort(n)} Verträge ${K.bei} enden mit der Saison.`,
-          satz`${K.Nom} ${K.v("hat", "haben")} ${zahlwort(n)} offene Verträge.`,
-          satz`Im Büro ${K.bei} stapelt sich Papier.`,
-        ]),
-        text: [
-          satz`Für ${zahlwort(n)} Leute ${K.bei} ist es das letzte Vertragsjahr. ${lage.w("Z34p", [
-            "Die anderen Klubs haben sich den Termin notiert.",
-            "In der Kabine wird viel telefoniert.",
-            "Der Vorstand nennt das eine Gelegenheit zum Gestalten.",
-            "Wer bleiben will, sollte jetzt freundlich sein.",
-          ])}`,
-        ],
-      }),
+      baue: () => {
+        const z = lage.tabelle.find((x) => x.klub.id === id);
+        const zone = z && z.rang <= 5 ? "oben" : z && z.rang > lage.tabelle.length - 5 ? "unten" : "mitte";
+        const titel = frisch(lage, "Z34t", vertragTitel(K, n));
+        const kern = frisch(lage, "Z34x", vertragKern(K, n));
+        const folge_ = frisch(lage, `Z34f:${zone}`, vertragFolge(zone, z?.rang ?? null));
+        return { titel: titel.wert, text: [satz`${kern.wert} ${folge_.wert}`], textIds: [titel.id, kern.id, folge_.id] };
+      },
     },
   ];
 }

@@ -39,6 +39,8 @@ export type Lage = {
   gedaechtnis: TextGedaechtnis;
   /** Sonderausgabe zur Halbzeit bzw. nach dem letzten Spieltag (siehe `ausgabeArt`). */
   art: AusgabeArt;
+  /** Zaehler der Ausweich-Versuche gegen doppelte Wendungen auf einer Seite (`ausgabe.ts`). */
+  versuch?: { n: number };
 };
 
 /** Was in den acht Ausgaben davor stand (aelteste zuerst). */
@@ -156,9 +158,16 @@ export function summeJeSpieler(lage: Lage, nurTag: boolean): Array<{ spieler: Sp
  * Eine Fassung aus einem grossen Vorrat: Ungelesenes zuerst, dann das am laengsten nicht Gedruckte, auch ueber die Saison hinaus.
  * Die `id` gehoert in `Inhalt.textIds`, sonst merkt sich die Zeitung nichts. Vorraete nur hinten verlaengern (die Nummer zaehlt).
  */
-export function frisch<T>(lage: Pick<Lage, "gedaechtnis" | "saison" | "nr">, schluessel: string, fassungen: readonly T[]): { id: string; wert: T } {
+export function frisch<T>(lage: Pick<Lage, "gedaechtnis" | "saison" | "nr" | "versuch">, schluessel: string, fassungen: readonly T[]): { id: string; wert: T } {
   const kandidaten = fassungen.map((wert, i) => ({ id: `${schluessel}#${i}`, wert }));
-  return waehleText(kandidaten, lage.gedaechtnis, `${lage.saison.saveId}:${lage.saison.nummer}:${lage.nr}:${schluessel}`)!;
+  const saat = `${lage.saison.saveId}:${lage.saison.nummer}:${lage.nr}:${schluessel}`;
+  // Ausweichen: die ersten `versuch` Wahlen ueberspringen, solange noch etwas anderes da ist.
+  let offen = kandidaten;
+  for (let n = lage.versuch?.n ?? 0; n > 0 && offen.length > 1; n -= 1) {
+    const weg = waehleText(offen, lage.gedaechtnis, saat)!;
+    offen = offen.filter((k) => k !== weg);
+  }
+  return waehleText(offen, lage.gedaechtnis, saat)!;
 }
 
 export { mitGelesen };

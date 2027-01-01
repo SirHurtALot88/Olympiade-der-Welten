@@ -2,7 +2,9 @@
  * MARKT, FANS, WELT UND BUNTES (Z31 bis Z59). Privat bleibt privat: keine Kassen, keine Preise, keine Merklisten der Menschen.
  * Geruechte nennen Namen und Richtung, nie Zahlen; das Talent-Geruecht nennt nicht einmal den Namen.
  */
-import { klub, kurven, sortiert, summeJeSpieler, verlauf, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { frisch, klub, kurven, sortiert, summeJeSpieler, verlauf, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { einordneSpieler } from "@/lib/zeitung/einordnung";
+import { geruechtLage, geruechtStand, geruechtTitel, type GeruechtWerte } from "@/lib/zeitung/sport-saetze";
 import type { Klub } from "@/lib/zeitung/lage";
 import { satz, spieltagen, streu, zahl, Zahlwort } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
@@ -40,8 +42,8 @@ function z31(lage: Lage): Kandidat[] {
   // Ein interessierter Klub hoechstens einmal in vier Ausgaben, ein Spieler einmal in acht, solange es andere gibt.
   const klubGesperrt = new Set(lage.vorher8.geruechte.slice(-3).flat().map((g) => g.klubId));
   const spielerGesperrt = new Set(lage.vorher8.geruechte.flat().map((g) => g.spielerId));
-  const frisch = plaene.filter((w) => !spielerGesperrt.has(w.playerId));
-  const vorrat = frisch.length ? frisch : plaene;
+  const neue = plaene.filter((w) => !spielerGesperrt.has(w.playerId));
+  const vorrat = neue.length ? neue : plaene;
   const freie = vorrat.filter((w) => !klubGesperrt.has(w.teamId!));
   // Je Klub sein auffaelligstes Ziel; die Klubs wechseln in fester Zufallsfolge.
   const jeKlub = new Map<string, (typeof plaene)[number]>();
@@ -63,9 +65,14 @@ function z31(lage: Lage): Kandidat[] {
       klubs: [I.id, K.id],
       spieler: [P.id],
       baue: () => {
-        const titel = lage.w(`Z31t${i}`, [satz`${I.Nom} ${I.v("hat", "haben")} ${P.n} auf dem Zettel.`, satz`${I.Nom} ${I.v("beobachtet", "beobachten")} ${P.n}.`, satz`Wird ${P.n} umworben? ${I.Nom} ${I.v("schaut", "schauen")} genau hin.`, satz`Bei ${P.n} ${I.v("wird", "werden")} ${I.nom} hellhörig.`]);
-        const pointe = lage.w(`Z31p${i}`, ["Ein Angebot liegt bisher nicht auf dem Tisch.", "Auf Nachfrage gab es nur ein sehr langes Schweigen.", "Die Scouts haben jedenfalls schon Dienstreisen beantragt.", "Ob daraus etwas wird, ist völlig offen."]);
-        return { titel, text: [satz`${P.ErOderName} spielt derzeit ${K.bei}. ${pointe}`], bild: P.bild, knopf: { art: "merken", spielerId: P.id, text: `${P.name} merken`, fertig: "Gemerkt" } };
+        const e = einordneSpieler(lage.saison, P.id, lage.nr);
+        const dz = e?.staerksteDisziplin ? lage.saison.disziplinName(e.staerksteDisziplin.id).im : null;
+        const s: GeruechtWerte = { I, K, P, dz };
+        const art = e?.form === "stark" ? "form" : e?.form === "schwach" ? "delle" : (e?.rolle ?? "ergaenzung");
+        const titel = frisch(lage, "Z31t", geruechtTitel(s));
+        const lageSatz = frisch(lage, `Z31l:${art}${dz ? "" : ":ohne"}`, geruechtLage(art, s));
+        const stand = frisch(lage, "Z31s", geruechtStand(s));
+        return { titel: titel.wert, text: [satz`${lageSatz.wert} ${stand.wert}`], bild: P.bild, knopf: { art: "merken", spielerId: P.id, text: `${P.name} merken`, fertig: "Gemerkt" }, textIds: [titel.id, lageSatz.id, stand.id] };
       },
     };
   });
