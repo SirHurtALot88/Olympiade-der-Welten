@@ -307,6 +307,16 @@ Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, a
 
 **Verkaufsbewertung nach eigener Leistung** (23.12.): derselbe Vergleich für die KI, nur neue Spiele; die Sätze im Verkaufsfenster gelten für alle (`docs/regeln/ki-verkauf-leistung.md`).
 
+## PP passend zur Eignung (01.01.)
+
+Wörtlich (Chris): „es wäre gut wenn die PPs aller teilnehmer sich ungefähr gleich bei allen diszis verteilt -> klar geht nicht immer aber auch hier wären 0,75 schon sinnvoll als ziel“.
+
+- **Befund (Langlauf-Saison 11, Zusammenhang Eignung zu PP je Einsatz):** Climbing 0,29, Football 0,42, Spurt 0,49, Staffel 0,51, Takeshi 0,52, sonst 0,64 bis 0,82. Die PP folgen der Rangfolge im Motor; `finalPlayerScore` ist die Wertung **vor** der Simulation und sagt nichts über die Arena.
+- **Regel:** je Disziplin und Spieltag werden **dieselben PP-Werte** neu zugeordnet, Reihenfolge = Mischung aus Arena-Platz und Wertungs-Platz, Anteil je Disziplin in `PP_EIGNUNG_ANTEIL` (`lib/resolve/pp-eignung.ts`, höchstens 0,75). Teamergebnis, Tabelle, Geld, PP-Summe und Motor bleiben gleich; Platz, Medaillen, MVS, Training und Marktwert folgen den neuen PP.
+- **Hochgerechnet, nicht gemessen** (Nachrechnung an den Saisonmitteln): Climbing 0,69, Football 0,68, alle anderen 0,72 bis 0,82. Bestätigung im nächsten Langlauf.
+- **Stempel** `seasonState.ppEignung` (`ppEignungFuer`), ab dem nächsten Spieltag, gebuchte bleiben. Rückweg `OLY_PP_EIGNUNG=alt`.
+- **Offen:** Der laufende Impact im Arena-HUD zeigt weiter den Arena-Stand; beim Abpfiff steht die gebuchte Zahl.
+
 ## Platz und Medaillen folgen der echten Leistung (22.12.)
 
 Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der

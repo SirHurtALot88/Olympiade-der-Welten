@@ -396,6 +396,7 @@ import { auslandEntwicklungFuer } from "@/lib/resolve/ausland-entwicklung";
 import { klassenAusgleichFuer } from "@/lib/resolve/klassen-ausgleich";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
+import { ppEignungFuer } from "@/lib/resolve/pp-eignung";
 import { altersRisikoFuer } from "@/lib/resolve/alters-risiko";
 import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
@@ -802,6 +803,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandEntwicklung", "auslandEntwicklung", auslandEntwicklungFuer(gs, md)),
     z("nachwuchsSchub", "nachwuchsSchub", nachwuchsSchubFuer(gs, md)),
     z("leistungJeSpiel", "leistungJeSpiel", leistungJeSpielFuer(gs, md)),
+    z("ppEignung", "ppEignung", ppEignungFuer(gs, md)),
     z("klassenAusgleich", "klassenAusgleich", klassenAusgleichFuer(gs, md)),
     z("altersRisiko", "altersRisiko", altersRisikoFuer(gs, md)),
     z("volkAlterung", "volkAlterung", volkAlterungFuer(gs, md)),
