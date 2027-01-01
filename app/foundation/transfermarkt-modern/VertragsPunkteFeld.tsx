@@ -10,6 +10,8 @@ import { useState } from "react";
 import { betragC } from "@/app/foundation/transfermarkt-modern/tm-format";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { ausstiegBetragAus } from "@/lib/market/klauseln";
+import { ErfolgsFeld } from "@/app/foundation/transfermarkt-modern/ErfolgsFeld";
+import { gesamtPunkteFaktor } from "@/lib/contracts/vertrags-punkte";
 import "./vertrags-punkte-feld.css";
 
 /** „Gehalt −3 %“ / „+4 %“ / „gleich“. */
@@ -44,11 +46,12 @@ export function VertragsPunkteFeld({
   const aendere = (teil: Partial<VertragsPunkteWahl>) => onWahl({ ...wahl, ...teil });
   const rollenName = rolle?.optionen.find((o) => o.key === wahl.rolle)?.name;
   const rollenOption = rolle?.optionen.find((o) => o.key === wahl.rolle);
-  const gesamt = (Math.min(1.6, Math.max(0.85, ansicht.faktor)) - 1) * 100;
+  const gesamt = (gesamtPunkteFaktor(ansicht) - 1) * 100;
   const kurz = [
     rollenName ?? (rolle ? "keine Rollenzusage" : null),
     ausstieg ? (wahl.ausstiegVielfaches != null ? `Klausel ${betragC(ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches))}` : "keine Klausel") : null,
     praemie ? (wahl.einsatzPraemie ? "Einsatzprämie" : "keine Prämie") : null,
+    wahl.erfolg?.length ? `${wahl.erfolg.length}× Erfolgsbonus` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -66,7 +69,7 @@ export function VertragsPunkteFeld({
   return (
     <div className={`vpf${offen ? " offen" : ""}${schwebend ? " schwebend" : ""}`} data-testid="vertrags-punkte">
       <button type="button" className="vpf-kopf" aria-expanded={offen} onClick={() => setOffen((v) => !v)} data-testid="vertrags-punkte-auf">
-        <span className="vpf-titel">Rolle &amp; Klauseln</span>
+        <span className="vpf-titel">Rolle, Klauseln &amp; Boni</span>
         <span className="vpf-kurz" data-testid="vertrags-punkte-kurz">{kurz}</span>
         <b className={`t ${ton(gesamt)}`} title="Wirkung auf seine Gehaltsforderung">{wirkung(gesamt)}</b>
         <i aria-hidden>{offen ? "▴" : "▾"}</i>
@@ -74,6 +77,7 @@ export function VertragsPunkteFeld({
       {verlangt ? <p className="vpf-verlangt" data-testid="vertrags-punkte-verlangt">Verlangt {verlangt}.</p> : null}
       {offen ? (
         <div className="vpf-inhalt">
+          {ansicht.erfolg ? <ErfolgsFeld erfolg={ansicht.erfolg} boni={wahl.erfolg ?? []} gesperrt={gesperrt} onBoni={(erfolg) => aendere({ erfolg })} /> : null}
           {rolle ? (
             <>
               <div className="vpf-rollen" role="group" aria-label="Versprochene Rolle">

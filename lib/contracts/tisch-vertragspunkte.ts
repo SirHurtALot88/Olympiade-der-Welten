@@ -4,6 +4,8 @@
  * von sich aus verlangt der Spieler Rolle und Klauseln nur, wo die Verhandlungs-Stempel der neuen Spiele das schon tun.
  */
 import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import { offeneErfolgsBoni } from "@/lib/contracts/erfolgsgehalt-spielstand";
+import { gesamtPunkteFaktor } from "@/lib/contracts/vertrags-punkte";
 import { istOffenePraemie, rechneVertragsPunkte } from "@/lib/contracts/vertrags-punkte-rechnung";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
@@ -101,7 +103,7 @@ function tischPunkte(
     bescheiden: nimmtTieferRolleGelassen(player),
     forderung,
     klauseln: { basis, wunsch: ausstiegWunschFuer(gameState, player, teamId) },
-    wahl: wahl ?? ausgangsWahl(gameState, teamId, player, eintrag, erwartet, basis, forderung?.art === "praemie"),
+    wahl: wahl ?? { ...ausgangsWahl(gameState, teamId, player, eintrag, erwartet, basis, forderung?.art === "praemie"), erfolg: offeneErfolgsBoni(gameState, teamId, player.id) },
   });
 }
 
@@ -139,6 +141,7 @@ export function freiwilligePunkte(
       rolle: null,
       ausstiegVielfaches: verlangt === "ausstieg" ? null : (wahl?.ausstiegVielfaches ?? null),
       einsatzPraemie: verlangt === "praemie" ? false : (wahl?.einsatzPraemie ?? false),
+      erfolg: wahl?.erfolg,
     },
   });
   return { ...ansicht, ausstieg: verlangt === "ausstieg" ? null : ansicht.ausstieg, praemie: verlangt === "praemie" ? null : ansicht.praemie };
@@ -146,5 +149,5 @@ export function freiwilligePunkte(
 
 /** Der Faktor auf seine Forderung, in denselben Grenzen wie der Rollen-Faktor beim Kauf. */
 export function punkteFaktorVon(ansicht: VertragsPunkteAnsicht | null | undefined): number {
-  return Math.min(1.6, Math.max(0.85, ansicht?.faktor ?? 1));
+  return gesamtPunkteFaktor(ansicht);
 }

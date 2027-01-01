@@ -8,6 +8,7 @@
 import type { KaderRolle } from "@/lib/data/olyDataTypes";
 import { istKaderRolle } from "@/lib/market/kaderrolle";
 import { ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
+import { leseErfolgsBoni, type ErfolgsAnsicht, type ErfolgsBonus } from "@/lib/contracts/erfolgsgehalt";
 
 export const VERTRAGS_PUNKTE = ["gehalt", "laufzeit", "vertragsform", "werbeklausel", "handgeld", "rolle", "ausstiegsklausel", "einsatzpraemie"] as const;
 export type VertragsPunkt = (typeof VERTRAGS_PUNKTE)[number];
@@ -32,6 +33,8 @@ export type VertragsPunkteWahl = {
   rolle: KaderRolle | null;
   ausstiegVielfaches: number | null;
   einsatzPraemie: boolean;
+  /** Erfolgsgehalt: Boni nach Endplatz (hoechstens drei). */
+  erfolg?: ErfolgsBonus[];
 };
 
 export type VertragsRollenOption = {
@@ -75,13 +78,19 @@ export type VertragsPunkteAnsicht = {
     /** Betrag je Einsatz beim gebotenen Gehalt (setzt die Vorschau). */
     jeEinsatz?: number;
   } | null;
-  /** Gehaltsfaktor aller Punkte zusammen (1 = wie ohne). */
+  erfolg?: ErfolgsAnsicht | null;
+  /** Gehaltsfaktor von Rolle und Klauseln (1 = wie ohne), ohne Erfolgsgehalt; zusammen siehe `gesamtPunkteFaktor`. */
   faktor: number;
 };
 
+/** Der Faktor auf seine Forderung: Rolle/Klauseln in ihren Grenzen, mal Erfolgsgehalt. */
+export function gesamtPunkteFaktor(ansicht: VertragsPunkteAnsicht | null | undefined): number {
+  return Math.min(1.6, Math.max(0.85, ansicht?.faktor ?? 1)) * (ansicht?.erfolg?.faktor ?? 1);
+}
+
 /** Gleiche Zusagen = gleiche Kennung. Aendert sie sich, beginnt die Verhandlung sachlich neu (kein „Rückzieher“). */
 export function vertragsKennung(wahl: VertragsPunkteWahl): string {
-  return `${wahl.rolle ?? "-"}|${wahl.ausstiegVielfaches ?? "-"}|${wahl.einsatzPraemie ? 1 : 0}`;
+  return `${wahl.rolle ?? "-"}|${wahl.ausstiegVielfaches ?? "-"}|${wahl.einsatzPraemie ? 1 : 0}${wahl.erfolg?.length ? `|${wahl.erfolg.map((b) => `${b.ziel}:${b.betrag}`).join(",")}` : ""}`;
 }
 
 /**
@@ -96,5 +105,6 @@ export function leseVertragsPunkteWahl(roh: unknown): VertragsPunkteWahl | undef
     rolle: istKaderRolle(w.rolle) ? w.rolle : null,
     ausstiegVielfaches: v == null ? null : ausstiegVielfachesBegrenzen(v, AUSSTIEG.vielfachesMin),
     einsatzPraemie: w.einsatzPraemie === true,
+    ...(w.erfolg !== undefined ? { erfolg: leseErfolgsBoni(w.erfolg) } : {}),
   };
 }

@@ -33,7 +33,7 @@ export function offeneBoniFuer(gameState: GameState, teamId: string): OffenerBon
   const rest = restSpieltage(gameState);
   const liste: OffenerBonus[] = [];
   for (const v of gameState.seasonState.klauselVertraege ?? []) {
-    if (v.erledigt || v.art === "weiterverkauf") continue;
+    if (v.erledigt || v.art === "weiterverkauf" || v.art === "erfolgs_bonus") continue;
     const rolle = v.zahlerTeamId === teamId ? "zahlt" : v.empfaengerTeamId === teamId ? "bekommt" : null;
     if (!rolle) continue;
     // Gehaltszuschuss: der Spieler steht beim Empfaenger, der Zahler ist sein alter Klub.
