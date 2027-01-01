@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
 import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
 import { verstaerkungsEifer } from "@/lib/market/ueberschuss-kauf";
@@ -704,8 +705,11 @@ function rechneKaeuferGebote(
           if (abnehmer && kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length - 1, rosterMaxFuer(kaderPlusFuer(gameState)))) continue;
           const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, mehr || kiOhneTauschAktivFuer(gameState) ? null : verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null,
             abnehmer ? (playerId) => (kaeufersAbnehmer = abnehmer.finde(playerId, team.teamId, ziel.besitzerTeamId)) != null : null, ziel.view.marketValue);
-          if (!wahl) continue;
-          abgang = wahl.playerId;
+          // FENSTER_UEBERHANG: findet sich jetzt kein Abgang, darf er fuer eine klare Verstaerkung erst kaufen und verkauft bis Fensterschluss.
+          const erstKaufen = !wahl && ueberhangFensterOffen(gameState) && verstaerkungsEifer(gameState, team.teamId)(ziel.view.marketValue) > 1 &&
+            !kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length, rosterMaxFuer(kaderPlusFuer(gameState)));
+          if (!wahl && !erstKaufen) continue;
+          abgang = wahl?.playerId ?? null;
         }
         const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
         const mindestGebot = ueberWert ? Math.max(preisUeber, ziel.richtpreis) : null;

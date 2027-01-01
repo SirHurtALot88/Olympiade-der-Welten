@@ -14,6 +14,7 @@
  *     faellt mit Grund weg. Ist das Fenster beim Anlegen schon offen, laeuft Antwort und Wechsel sofort danach (`fuehreAngeboteAus`).
  * V1 kennt keine Zusage des Spielers (V2) und keine KI als Anbieter (V3); `anbieterart: "ki"` und die Wege dafuer sind vorbereitet.
  */
+import { ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
 import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import { haltefristSperrt, kiRueckholSperre } from "@/lib/market/haltefrist";
 import { haltungHaelt } from "@/lib/market/klub-haltung";
@@ -1481,7 +1482,7 @@ function fuehreEinsAus(
     const kaeuferKader = kaderGroesse(snapshot, angebot.kaeuferTeamId);
     if (!aktuell.tauschAbgangPlayerId) {
       // KADER_AM_WECHSEL (22.12.): Hoechstkader mit den Entwicklungsplaetzen; wer noch abgibt, wartet auf seinen Verkauf.
-      const voll = amWechsel ? kaderVollFuerKauf(snapshot, angebot.kaeuferTeamId, angebot.playerId, kaeuferKader, grenze) : kaeuferKader >= grenze;
+      const voll = amWechsel || ueberhangFensterOffen(snapshot) ? kaderVollFuerKauf(snapshot, angebot.kaeuferTeamId, angebot.playerId, kaeuferKader, grenze) : kaeuferKader >= grenze;
       if (voll) {
         if (amWechsel && kaderBewegungenFuer(snapshot, angebot.kaeuferTeamId).abgaenge.length > 0) return { angebotId: angebot.id, ergebnis: "aufgeschoben" };
         return { angebotId: angebot.id, ergebnis: "gescheitert", grund: "kader_voll" };

@@ -6412,6 +6412,8 @@ export type SeasonState = {
   kaufRechnung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_HALTUNG (01.01., lib/resolve/klub-haltung.ts): Wechselliste der laufenden Saison. */
   klubHaltung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FENSTER_UEBERHANG (01.01., lib/resolve/fenster-ueberhang.ts): Wechselliste der laufenden Saison. */
+  fensterUeberhang?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_UEBERSCHUSS_KAUF (01.01., lib/resolve/ki-ueberschuss-kauf.ts): Wechselliste der laufenden Saison. */
   kiUeberschussKauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_SCHUTZ (01.01., lib/resolve/ausland-schutz.ts): Wechselliste der laufenden Saison. */

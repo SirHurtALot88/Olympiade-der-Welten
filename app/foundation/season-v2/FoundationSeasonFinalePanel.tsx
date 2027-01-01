@@ -17,6 +17,7 @@
  * Handler, die auch das Cockpit aufruft. Neu ist ausschließlich die REIHENFOLGE und die
  * Sprache: was ist passiert → was steht an → ein Knopf je Schritt.
  */
+import { kaderUeberhangText } from "@/lib/market/fenster-ueberhang-lage";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Rueckfrage } from "@/app/foundation/shared/Rueckfrage";
@@ -678,7 +679,7 @@ export default function FoundationSeasonFinalePanel(props: FoundationSeasonFinal
           <strong>Das hält den Saisonwechsel noch auf:</strong>
           <ul>
             {workflowBlockingReasons.map((code) => (
-              <li key={code}>{vertragsSperrText(gameState, code) ?? blockerText(code)}</li>
+              <li key={code}>{vertragsSperrText(gameState, code) ?? kaderUeberhangText(gameState, code) ?? blockerText(code)}</li>
             ))}
           </ul>
         </div>
