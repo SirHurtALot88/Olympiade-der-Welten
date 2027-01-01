@@ -4,6 +4,8 @@ const interesse = vi.hoisted(() => ({ fuer: new Map<string, Array<{ teamId: stri
 const handschlag = vi.hoisted(() => ({ ids: new Set<string>() }));
 
 vi.mock("@/lib/ai/kaeufer-gebot", () => ({ vermittlerKaeufer: () => { interesse.laeufe += 1; return interesse.fuer; } }));
+vi.mock("@/lib/schatten/auslands-angebote", () => ({ sucheAuslandsKaeufer: () => new Map() }));
+vi.mock("@/lib/market/ueberschuss-kauf", () => ({ ersatzAuchInsAusland: () => false }));
 vi.mock("@/lib/ai/ki-tausch", () => ({ tauschKandidaten: () => [] }));
 vi.mock("@/lib/ai/ki-merkliste", () => ({ istKiTeam: () => true }));
 vi.mock("@/lib/ai/organic-squad/types", () => ({ rosterMaxFuer: () => 3 }));
