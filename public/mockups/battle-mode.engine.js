@@ -72300,7 +72300,7 @@ function hypot(...werte) {
         if(!!a.aktiv!==!!b.aktiv)return a.aktiv?-1:1;
         return (a.bein??0)-(b.bein??0);
       }
-      if(bahnMauersturmAktiv)return MS.burgen?mwbWert(b)-mwbWert(a):msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
+      if(bahnMauersturmAktiv)return MS.burgen&&!MS.fair?mwbWert(b)-mwbWert(a):msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr; MS.fair s. msWertungNeu
       const fa=a.fertig!=null, fb=b.fertig!=null;
       if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
@@ -72365,6 +72365,7 @@ function hypot(...werte) {
         // BAHN-KONTAKT (H4b): Support-Impact des Helfers (Teil des Zeitgewinns des Geholfenen), dieselbe Funktion fuer Anzeige und Buchung.
         if(zfKoAn)p+=zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil);
       }
+      if(bahnMauersturmAktiv&&MS.fair)p=msPunkte(u,N);   // CLIMBING-WERTUNG (01.01.): absolute Punkte statt Rang
       if(vorStart)p=0;
       punkte.set(u.id,p); seiten[u.seite]+=p;
     });
@@ -72494,7 +72495,8 @@ function hypot(...werte) {
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
     // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
-    if(bahnMauersturmAktiv){ const t=MS.burgen?mwbTeamstand():msTeamstand(); return {...t, gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?mwbDe(v)+" m":v,
+    if(bahnMauersturmAktiv){ const t=MS.burgen?mwbTeamstand():msTeamstand(); return {...t, punkteVon:(u)=>mwbDe((t.punkte&&t.punkte.get(u.id))||0),   // Punkte sind keine Meter
+      gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?mwbDe(v)+" m":v,
       // Spalten der Endtafel (renderEndstandBahn): statt einer Zielzeit Hoehe, gehaltene Stuerze und Treffer
       zeitKopf:"Höhe", zeitVon:(u)=>mwbDe((mwbWerte(u)||{}).hoehe||0)+" m", wechselKopf:"Halt", wechselVon:(u)=>String((mwbWerte(u)||{}).halt||0), gesamtKopf:"Treffer", gesamtVon:(u)=>String((mwbWerte(u)||{}).treffer||0)}; }
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),
@@ -90017,6 +90019,8 @@ function hypot(...werte) {
       BAHN_FLAGS.hyroxAnsicht=startFlags.hyroxAnsicht;
     if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"||startFlags.climbingFormat==="mauersturm"))
       { BAHN_FLAGS.climbingFormat=startFlags.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
+    // CLIMBING-WERTUNG (01.01., 64-11 msWertungNeu): Messhebel "alt"/"neu"; ohne ihn entscheidet der Kader-Umschlag.
+    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingWertung==="alt"||startFlags.climbingWertung==="neu"))BAHN_FLAGS.climbingWertung=startFlags.climbingWertung;
   }catch(e){}
   const BAHN_ART={
     spurt:{
@@ -96619,7 +96623,10 @@ function hypot(...werte) {
     // Solo-Wert: Hoehe + eigene Kletterarbeit + Restzeit + Zug + Halt + Hilfe + verhinderte Meter gegenueber dem Schnitt
     wertHoehe:0.3, wertArbeit:1, wertRest:0.08, wertZug:0.3, wertHalt:0.15, wertHilfe:0.15,
     // Werfer: Schnitt aller Kletterer * (1 + werferSpanne * Abweichung seiner Wurfleistung (Meter + Treffer) vom Schnitt beider Werfer)
-    wertTreffer:0.4, werferSpanne:0.25, werferGleich:2, werferAnteil:0.85
+    wertTreffer:0.4, werferSpanne:0.25, werferGleich:2, werferAnteil:0.85,
+    // CLIMBING-WERTUNG "neu" (01.01., lib/resolve/climbing-wertung.ts): Werfer und Kletterer punkten gleich stark, die eigene
+    // Wurfleistung zaehlt doppelt so viel. punkteSpitze: dieser Wert entspricht N Punkten (N = Laeufer im Duell).
+    fair:{werferAnteil:0.9, werferGleich:1, werferSpanne:0.5, punkteSpitze:30}
   };
   let MS_P=JSON.parse(JSON.stringify(MS_P_STANDARD));
   let msLetzteMessung=null;   // Messwerte des zuletzt beendeten Spiels (nur Mess-/Testzugriff)
@@ -96666,7 +96673,7 @@ function hypot(...werte) {
     burgen.forEach((B,b)=>{ for(let i=0;i<ns;i++)B.schiris.push({id:-10*(b+1)-i, x:B.haken.x+1.2+i*1.2, y:P.hoehe, lad:P.schiriErst+i*P.schiriTakt/ns, plan:null, schiri:true}); });
     const m=Math.max(burgen[0].kletterer.length,burgen[1].kletterer.length);
     const tempoF=P.tempoFaktor+P.tempoFaktorJeKopf*Math.max(0,m-1);
-    MS={A, tempoF, burgen, einzeln:m===1, t:0, schiriTakte:Array.from({length:ns},(_,i)=>({rest:P.schiriErst+i*P.schiriTakt/ns, n:0})), gunst:[null,null],
+    MS={A, tempoF, burgen, fair:msWertungNeu(), einzeln:m===1, t:0, schiriTakte:Array.from({length:ns},(_,i)=>({rest:P.schiriErst+i*P.schiriTakt/ns, n:0})), gunst:[null,null],
       strafe:[0,0], protokoll:[], seilMax:0, dauern:[]};
     burgen.forEach((B,b)=>msNotiere(b,"start",null,null,null,{seite:b, kletterer:B.kletterer.map(k=>k.id), werfer:B.werfer?B.werfer.id:-1,
       schiris:B.schiris.map(s=>s.id), vorrat:Object.assign({},B.vorrat), stand:[0,0]}));
@@ -97112,16 +97119,16 @@ function hypot(...werte) {
   }
   function msWertTeile(k){
     if(!k.werfer)return msKletterTeile(k);
-    const P=MS_P;
+    const P=MS_P, W=MS.fair?P.fair:P;
     let kletter=0, tempo=0, nk=0, wurf=0, nw=0;
     for(const o of MS.A.values()){
       if(o.werfer){ wurf+=msWurfLeistung(o); nw++; }
       else { const t=msKletterTeile(o); kletter+=t.hoehe+t.arbeit+t.rest+t.zug+t.halt+t.hilfe; tempo+=msGrundTempo(o); nk++; }
     }
     // "So viel wert wie ein gleich guter Kletterer": Kletterer-Schnitt, verschoben nach seinem eigenen Koennen an der Wand, mal Wurfleistung.
-    const gleich=nk?P.werferAnteil*(kletter/nk)*Math.pow(msGrundTempo(k)/Math.max(1e-6,tempo/nk),P.werferGleich):0;
+    const gleich=nk?W.werferAnteil*(kletter/nk)*Math.pow(msGrundTempo(k)/Math.max(1e-6,tempo/nk),W.werferGleich):0;
     const schnitt=nw?wurf/nw:0;
-    const abwehr=Math.max(0,gleich*(1+P.werferSpanne*(msWurfLeistung(k)-schnitt)/Math.max(1,schnitt))-k.strafe);
+    const abwehr=Math.max(0,gleich*(1+W.werferSpanne*(msWurfLeistung(k)-schnitt)/Math.max(1,schnitt))-k.strafe);
     return {hoehe:0, arbeit:0, rest:0, zug:0, halt:0, hilfe:0, abwehr};
   }
   // Der Wert, nach dem bahnRangliste() ordnet (Solo).
@@ -97130,6 +97137,14 @@ function hypot(...werte) {
     const t=msWertTeile(k);
     return t.hoehe+t.arbeit+t.rest+t.zug+t.halt+t.hilfe+t.abwehr;
   }
+  // CLIMBING-WERTUNG: gilt im echten Spiel nur mit dem Umschlag-Feld; Sonden ohne Umschlag rechnen "neu", Rueckweg bahnFlags({climbingWertung:"alt"}).
+  function msWertungNeu(){
+    if(BAHN_FLAGS.climbingWertung)return BAHN_FLAGS.climbingWertung!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return f&&f.climbingMauersturm==="neu"?f.climbingWertung==="neu":true;
+  }
+  // Laeuferpunkte "neu": absolut aus dem Wert (nicht Rang im eigenen Duell), damit die Spielerpunkte ueber alle Duelle vergleichen.
+  const msPunkte=(u,n)=>Math.round(msWert(u)*n/MS_P.fair.punkteSpitze*100)/100;
   // Teamstand: Summe der Hoehenmeter (eine Nachkommastelle), Laeuferpunkte aus der Rangliste wie jede Bahn.
   function msTeamstand(){
     const w=bahnRangliste();
@@ -108519,12 +108534,13 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function mwbBugZeile(){ if(!(MS&&MS.burgen))return ""; const d=mwbStandSumme(MS.burgen[0])-mwbStandSumme(MS.burgen[1]); return Math.abs(d)<0.05?"Gleichauf":hudSeitenName(d>0?0:1)+" führt mit "+mwbDe(Math.abs(d))+" m"; }
   function mwbWertungsTabelle(){
     const zeilen=()=>LAEUFER.map(u=>({n:u.n, side:u.seite, raus:false, eig:u.eig, u, w:mwbWerte(u)||{}}));
-    const spalten=[{id:"hoehe",kopf:"Höhe",titel:"erreichte Höhe",top:true,wert:z=>z.w.geklettert?z.w.hoehe:null,fmt:v=>mwbDe(v)+" m"},
+    const punkte=MS.fair?bahnRangliste().punkte:null;
+    const spalten=[...(punkte?[{id:"wert",kopf:"Wert",titel:"Wertung: Klettern oder Werfen, danach wird gereiht",top:true,wert:z=>punkte.get(z.u.id)||0,fmt:v=>mwbDe(v)}]:[]),{id:"hoehe",kopf:"Höhe",titel:"erreichte Höhe",top:true,wert:z=>z.w.geklettert?z.w.hoehe:null,fmt:v=>mwbDe(v)+" m"},
       {id:"halt",kopf:"Halt",titel:"gehaltene Stürze eines Seilpartners",top:true,wert:z=>z.w.halt||null},
       {id:"treff",kopf:"Treff",titel:"Gegner von oben getroffen",top:true,wert:z=>z.w.treffer||null},
       {id:"kass",kopf:"Kass",titel:"selbst getroffen",wert:z=>z.w.kassiert||null},
       {id:"eig",kopf:"Eig",wert:z=>z.eig?Math.round(z.eig):null}];
-    return {namen:"Kletterer", zeilen, spalten, sortierung:(a,b)=>mwbWert(b.u)-mwbWert(a.u), fuss:""};
+    return {namen:"Kletterer", zeilen, spalten, sortierung:(a,b)=>MS.fair?msWert(b.u)-msWert(a.u):mwbWert(b.u)-mwbWert(a.u), fuss:""};
   }
 
   // ---------------- Kamera, Schrift, Kopfanzeige ----------------
@@ -120356,7 +120372,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
           tr.appendChild(el("td",null,stand.zeitVon(u)));
           if(stand.wechselVon)tr.appendChild(el("td",null,stand.wechselVon(u)));
           if(stand.gesamtVon)tr.appendChild(el("td",null,stand.gesamtVon(u)));
-          tr.appendChild(el("td",null,fmtP(stand.punkte.get(u.id))));
+          tr.appendChild(el("td",null,stand.punkteVon?stand.punkteVon(u):fmtP(stand.punkte.get(u.id))));
           tb.appendChild(tr); return;
         }
         // AUSGESCHIEDENE HABEN KEINE ZEIT. `u.fertig` traegt bei ihnen den Sortierschluessel
@@ -135816,6 +135832,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         { BAHN_FLAGS.climbingFormat=neu.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
       if(neu&&typeof neu==="object"&&neu.climbingFormat===null)
         { BAHN_FLAGS.climbingFormat="canyon"; BAHN_FLAGS.climbingFormatExplizit=false; }
+      // CLIMBING-WERTUNG (01.01.): {climbingWertung:"alt"|"neu"|null}, s. msWertungNeu (64-11).
+      if(neu&&typeof neu==="object"&&"climbingWertung" in neu)BAHN_FLAGS.climbingWertung=(neu.climbingWertung==="alt"||neu.climbingWertung==="neu")?neu.climbingWertung:undefined;
       // KONTAKT (Schritt 0): {kontakt:{spurt:{...}|null}} -> BAHN_ART[d].kontakt, s. kontaktFlags.
       if(neu&&typeof neu==="object"&&neu.kontakt&&typeof neu.kontakt==="object")kontaktFlagsSetzen(neu.kontakt,BAHN_ART);
       return {...BAHN_FLAGS};

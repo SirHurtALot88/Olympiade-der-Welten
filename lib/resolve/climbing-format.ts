@@ -60,6 +60,7 @@ import { takeshiKursFuer, type TakeshiKurs } from "@/lib/resolve/takeshi-kurs";
 import { staffelStreckeUmschlag } from "@/lib/resolve/staffel-strecke";
 import { dauerRegelFuer, hatDauerRegel, type DauerRegel } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { climbingMauersturmUmschlag } from "@/lib/resolve/climbing-mauersturm";
+import { climbingWertungFuer } from "@/lib/resolve/climbing-wertung";
 import { climbingRouteFuer, type ClimbingRoute } from "@/lib/resolve/climbing-route";
 import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } from "@/lib/resolve/buehne-inhalt";
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
@@ -230,6 +231,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   climbing?: ClimbingFormat;
   /** MAUERSTURM (30.12., lib/resolve/climbing-mauersturm.ts): nur die neue Regel reist mit (Climbing und "alle"); noch nie, solange die Buehne fehlt. */
   climbingMauersturm?: "neu";
+  /** CLIMBING-WERTUNG (01.01., lib/resolve/climbing-wertung.ts): reist nur im Mauersturm und nur unter "neu" mit. */
+  climbingWertung?: "neu";
   /** Torwart- und Rollen-Regel in einem Wert (28.11., lib/resolve/hockey-rollen.ts): "alt" | "neu" | "rollen". */
   hockey?: HockeyFormat;
   /** HOCKEY-SHOOTOUT (29.11., lib/resolve/hockey-modus.ts): nur gesetzt, wenn der Spieltag als Shootout laeuft. */
@@ -357,6 +360,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof takeshiKursFuer>[0] &
     Parameters<typeof climbingRouteFuer>[0] &
     Parameters<typeof climbingMauersturmUmschlag>[0] &
+    Parameters<typeof climbingWertungFuer>[0] &
     Parameters<typeof buehneInhaltFuer>[0] &
     Parameters<typeof spielzeitRegelFuer>[0] &
     Parameters<typeof dauerRegelFuer>[0] &
@@ -395,7 +399,7 @@ export function arenaFormatByDisciplineId(
   const ohneMauersturm = arenaFormatOhneRueckfall(gameState, matchdayId, disziplin);
   // MAUERSTURM (30.12.): nur Climbing (und "alle"); nur die neue Regel reist mit, sonst bleibt der Umschlag wie vorher.
   const sturm = disziplin === "climbing" || disziplin === "alle" ? climbingMauersturmUmschlag(gameState, matchdayId) : {};
-  const mitModus = sturm.climbingMauersturm ? { ...(ohneMauersturm ?? {}), ...sturm } : ohneMauersturm;
+  const mitModus = sturm.climbingMauersturm ? { ...(ohneMauersturm ?? {}), ...sturm, ...(climbingWertungFuer(gameState, matchdayId) === "neu" ? { climbingWertung: "neu" as const } : {}) } : ohneMauersturm;
   // GAST-RUECKFALL (07.12.): gilt fuer jede Disziplin; nur der Rueckweg "alt" reist mit, unter "neu" bleibt der Umschlag wie vorher.
   const rueckfall = disziplin ? gastRueckfallUmschlag(gameState, matchdayId) : {};
   const mitRueckfall = rueckfall.gastRueckfall ? { ...(mitModus ?? {}), ...rueckfall } : mitModus;

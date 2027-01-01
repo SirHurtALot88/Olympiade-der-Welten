@@ -1159,7 +1159,7 @@
           tr.appendChild(el("td",null,stand.zeitVon(u)));
           if(stand.wechselVon)tr.appendChild(el("td",null,stand.wechselVon(u)));
           if(stand.gesamtVon)tr.appendChild(el("td",null,stand.gesamtVon(u)));
-          tr.appendChild(el("td",null,fmtP(stand.punkte.get(u.id))));
+          tr.appendChild(el("td",null,stand.punkteVon?stand.punkteVon(u):fmtP(stand.punkte.get(u.id))));
           tb.appendChild(tr); return;
         }
         // AUSGESCHIEDENE HABEN KEINE ZEIT. `u.fertig` traegt bei ihnen den Sortierschluessel

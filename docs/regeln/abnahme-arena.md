@@ -410,6 +410,14 @@ Sonden: `__arena.bahnFlags({climbingFormat:"mauersturm"})`, Messung `scripts/mis
 Nur Kleinmessung (rho 24 Spiele × 5 Kader; Pp n=12, 1 Kader, zwei Saatstämme, bei k=2 n=36): rho 0,78 / 0,77 / 0,83 / 0,88 / 0,90 für 2 bis 6 je Seite; Pp 13/20, 23/16, 10/8, 7/11, 13/9; oben kommen 34 bis 37 % aller Figuren an (2v2 rund 22 %).
 Der volle Lauf ist offen (braucht Chris' Ja). Zurückwerfen ist selten (< 0,3 je Spiel).
 
+**Climbing-Wertung (01.01.).** Chris, 01.01.: gute Spieler sollen in jeder Disziplin verlässlich die hohen Punkte bekommen; Kletterer und Werfer sind
+bei den Punkten gleichberechtigt, jeder muss bei überragender Leistung 5 Spielerpunkte erreichen können. Die Bühne (#3845, reine Anzeige) hatte die
+Rangfolge versehentlich auf „Höhe + 3 × Treffer + Halten“ gestellt: der Werfer war in 76 % der Fälle Bester seines Teams. Stempel
+`seasonState.climbingWertung` (nur Mauersturm, auch laufende Stände ab dem nächsten Spieltag), Rückweg `OLY_CLIMBING_WERTUNG=alt`.
+Unter „neu“: Rangfolge nach `msWert`, Werfer `werferAnteil` 0,9 / `werferGleich` 1 / `werferSpanne` 0,5, Läuferpunkte absolut (`msWert` × N / 30)
+statt Rang im eigenen Duell. Kleinmessung (`miss-mauersturm.mjs --spiele=24 --pp=12`, `--wertung=alt` zum Vergleich), 2 bis 6 je Seite:
+rho 0,45/0,23/0,22/0,42/– (alt) gegen 0,76/0,80/0,82/0,85/0,89 (neu); Pp neu höchstens 24,2. Teamstände (Höhenmeter) unverändert.
+
 **Veraltete Arena-Vorschau wird neu aufgesetzt, der Spieltag haengt nie (20.12., Fund aus der Live-Messung am Abbild „CF new“, Spieltag 11).** Mit dem ersten Spieltag nach Oeffnung des Saisonmitte-Fensters laeuft der KI-Fensterlauf im Hintergrund und tauscht Spieler zwischen den Kadern, waehrend der Vorlauf (Chromium) noch mit dem alten Stand rechnet. Der Eingabe-Hash divergiert, der erzwungene zweite Vorlauf sieht die neuen Kader, die KI-Aufstellungen nennen aber noch Gegangene (`Missing discipline score`, Vorschau `missing_scores`) — frueher endete der Auto-Run dann ohne Buchung und ohne Sperrgrund. Jetzt setzt sich `runLocalMatchdayAutoRun` in diesem Fall bis zu `MAX_NEU_AUFSETZEN` (3) Mal neu auf (KI-Aufstellungsschritt ersetzt veraltete Entwuerfe, danach Vorschau, Vorlauf, Buchen); ist die Grenze erreicht, steht `resolve_status:<status>` als Sperrgrund. Wertung und Eingabe-Hash unveraendert. Test `tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts`. Offen: `kickoffArenaMatchdayApply` (Buchung aus der Buehne) hat dieselbe Ursache, scheitert dort aber laut (`failed`), nicht still.
 
 ## Hockey: Bully und Blickrichtung (Chris, 30.12.)

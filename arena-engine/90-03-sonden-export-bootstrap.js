@@ -229,6 +229,8 @@
         { BAHN_FLAGS.climbingFormat=neu.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
       if(neu&&typeof neu==="object"&&neu.climbingFormat===null)
         { BAHN_FLAGS.climbingFormat="canyon"; BAHN_FLAGS.climbingFormatExplizit=false; }
+      // CLIMBING-WERTUNG (01.01.): {climbingWertung:"alt"|"neu"|null}, s. msWertungNeu (64-11).
+      if(neu&&typeof neu==="object"&&"climbingWertung" in neu)BAHN_FLAGS.climbingWertung=(neu.climbingWertung==="alt"||neu.climbingWertung==="neu")?neu.climbingWertung:undefined;
       // KONTAKT (Schritt 0): {kontakt:{spurt:{...}|null}} -> BAHN_ART[d].kontakt, s. kontaktFlags.
       if(neu&&typeof neu==="object"&&neu.kontakt&&typeof neu.kontakt==="object")kontaktFlagsSetzen(neu.kontakt,BAHN_ART);
       return {...BAHN_FLAGS};

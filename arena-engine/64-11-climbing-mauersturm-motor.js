@@ -70,7 +70,10 @@
     // Solo-Wert: Hoehe + eigene Kletterarbeit + Restzeit + Zug + Halt + Hilfe + verhinderte Meter gegenueber dem Schnitt
     wertHoehe:0.3, wertArbeit:1, wertRest:0.08, wertZug:0.3, wertHalt:0.15, wertHilfe:0.15,
     // Werfer: Schnitt aller Kletterer * (1 + werferSpanne * Abweichung seiner Wurfleistung (Meter + Treffer) vom Schnitt beider Werfer)
-    wertTreffer:0.4, werferSpanne:0.25, werferGleich:2, werferAnteil:0.85
+    wertTreffer:0.4, werferSpanne:0.25, werferGleich:2, werferAnteil:0.85,
+    // CLIMBING-WERTUNG "neu" (01.01., lib/resolve/climbing-wertung.ts): Werfer und Kletterer punkten gleich stark, die eigene
+    // Wurfleistung zaehlt doppelt so viel. punkteSpitze: dieser Wert entspricht N Punkten (N = Laeufer im Duell).
+    fair:{werferAnteil:0.9, werferGleich:1, werferSpanne:0.5, punkteSpitze:30}
   };
   let MS_P=JSON.parse(JSON.stringify(MS_P_STANDARD));
   let msLetzteMessung=null;   // Messwerte des zuletzt beendeten Spiels (nur Mess-/Testzugriff)
@@ -117,7 +120,7 @@
     burgen.forEach((B,b)=>{ for(let i=0;i<ns;i++)B.schiris.push({id:-10*(b+1)-i, x:B.haken.x+1.2+i*1.2, y:P.hoehe, lad:P.schiriErst+i*P.schiriTakt/ns, plan:null, schiri:true}); });
     const m=Math.max(burgen[0].kletterer.length,burgen[1].kletterer.length);
     const tempoF=P.tempoFaktor+P.tempoFaktorJeKopf*Math.max(0,m-1);
-    MS={A, tempoF, burgen, einzeln:m===1, t:0, schiriTakte:Array.from({length:ns},(_,i)=>({rest:P.schiriErst+i*P.schiriTakt/ns, n:0})), gunst:[null,null],
+    MS={A, tempoF, burgen, fair:msWertungNeu(), einzeln:m===1, t:0, schiriTakte:Array.from({length:ns},(_,i)=>({rest:P.schiriErst+i*P.schiriTakt/ns, n:0})), gunst:[null,null],
       strafe:[0,0], protokoll:[], seilMax:0, dauern:[]};
     burgen.forEach((B,b)=>msNotiere(b,"start",null,null,null,{seite:b, kletterer:B.kletterer.map(k=>k.id), werfer:B.werfer?B.werfer.id:-1,
       schiris:B.schiris.map(s=>s.id), vorrat:Object.assign({},B.vorrat), stand:[0,0]}));
@@ -563,16 +566,16 @@
   }
   function msWertTeile(k){
     if(!k.werfer)return msKletterTeile(k);
-    const P=MS_P;
+    const P=MS_P, W=MS.fair?P.fair:P;
     let kletter=0, tempo=0, nk=0, wurf=0, nw=0;
     for(const o of MS.A.values()){
       if(o.werfer){ wurf+=msWurfLeistung(o); nw++; }
       else { const t=msKletterTeile(o); kletter+=t.hoehe+t.arbeit+t.rest+t.zug+t.halt+t.hilfe; tempo+=msGrundTempo(o); nk++; }
     }
     // "So viel wert wie ein gleich guter Kletterer": Kletterer-Schnitt, verschoben nach seinem eigenen Koennen an der Wand, mal Wurfleistung.
-    const gleich=nk?P.werferAnteil*(kletter/nk)*Math.pow(msGrundTempo(k)/Math.max(1e-6,tempo/nk),P.werferGleich):0;
+    const gleich=nk?W.werferAnteil*(kletter/nk)*Math.pow(msGrundTempo(k)/Math.max(1e-6,tempo/nk),W.werferGleich):0;
     const schnitt=nw?wurf/nw:0;
-    const abwehr=Math.max(0,gleich*(1+P.werferSpanne*(msWurfLeistung(k)-schnitt)/Math.max(1,schnitt))-k.strafe);
+    const abwehr=Math.max(0,gleich*(1+W.werferSpanne*(msWurfLeistung(k)-schnitt)/Math.max(1,schnitt))-k.strafe);
     return {hoehe:0, arbeit:0, rest:0, zug:0, halt:0, hilfe:0, abwehr};
   }
   // Der Wert, nach dem bahnRangliste() ordnet (Solo).
@@ -581,6 +584,14 @@
     const t=msWertTeile(k);
     return t.hoehe+t.arbeit+t.rest+t.zug+t.halt+t.hilfe+t.abwehr;
   }
+  // CLIMBING-WERTUNG: gilt im echten Spiel nur mit dem Umschlag-Feld; Sonden ohne Umschlag rechnen "neu", Rueckweg bahnFlags({climbingWertung:"alt"}).
+  function msWertungNeu(){
+    if(BAHN_FLAGS.climbingWertung)return BAHN_FLAGS.climbingWertung!=="alt";
+    const f=echterKader&&echterKader.formatByDisciplineId;
+    return f&&f.climbingMauersturm==="neu"?f.climbingWertung==="neu":true;
+  }
+  // Laeuferpunkte "neu": absolut aus dem Wert (nicht Rang im eigenen Duell), damit die Spielerpunkte ueber alle Duelle vergleichen.
+  const msPunkte=(u,n)=>Math.round(msWert(u)*n/MS_P.fair.punkteSpitze*100)/100;
   // Teamstand: Summe der Hoehenmeter (eine Nachkommastelle), Laeuferpunkte aus der Rangliste wie jede Bahn.
   function msTeamstand(){
     const w=bahnRangliste();

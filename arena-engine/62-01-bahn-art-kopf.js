@@ -98,5 +98,7 @@
       BAHN_FLAGS.hyroxAnsicht=startFlags.hyroxAnsicht;
     if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingFormat==="standard"||startFlags.climbingFormat==="canyon"||startFlags.climbingFormat==="mauersturm"))
       { BAHN_FLAGS.climbingFormat=startFlags.climbingFormat; BAHN_FLAGS.climbingFormatExplizit=true; }
+    // CLIMBING-WERTUNG (01.01., 64-11 msWertungNeu): Messhebel "alt"/"neu"; ohne ihn entscheidet der Kader-Umschlag.
+    if(startFlags&&typeof startFlags==="object"&&(startFlags.climbingWertung==="alt"||startFlags.climbingWertung==="neu"))BAHN_FLAGS.climbingWertung=startFlags.climbingWertung;
   }catch(e){}
   const BAHN_ART={
