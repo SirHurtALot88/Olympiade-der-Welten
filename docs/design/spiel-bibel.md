@@ -138,6 +138,7 @@ Je System: **Vision** (was Chris will), **Heute** (was gilt oder gebaut ist), **
 
 - **Vision:** Seelische und körperliche Leiden (Depression, Abschottung, Grob- und Feinmotorik) als Statuseffekt, teils heilbar, teils bleibend. Sie haben **einen Auslöser** und treten nur sehr selten einfach so auf (Chris, 23.12.). Ernst und knapp erzählt, Humor nur in Kommentar und Liga-Zeitung. Gilt in **allen Ligen**, auch im Ausland.
 - **Heute** (neue Spiele): rund 25 neue Fälle je Saison in einer Liga, mit Icons und Hover-Erklärung. Die Behandlung im Reha-Zentrum wählt man selbst (15 bis 10 % Tagesgehalt je Spieltag und Fall, je nach Reha-Stufe; Spezialtrakt billiger); selten verweigert ein Spieler. Regeln: `spieler-leiden.md`.
+- **Potenzial** (Chris, 01.01.; nur neue Spiele): Schwere Verletzungen senken das Potenzial um das, was nicht zurückkommt; schwere und chronische Leiden drücken es, nach der Heilung kommt das meiste zurück; leichte ändern nichts. Selten wächst jemand daran mental. Details `verletzung-folgen.md`, Abschnitt „Potenzial“.
 - **Offen:** Sonderwirkungen (Beziehungen, Müdigkeit, Verletzungsgefahr), Linderung durch Freunde und Kapitän, KI schont Leidende, Ereigniskarten, Schübe, Kachel auf der Teamseite; die Fallzahlen am echten Spiel sind nicht gemessen.
 
 ## Teams, Welt, Rivalität

@@ -24,6 +24,8 @@ export type SchadenAnsicht = {
   heute: number;
   /** „Kommt ab der Rückkehr über 2 Spieltage zurück“, „Noch 1 Spieltag Erholung“ oder „Erholung abgeschlossen“. */
   stand: string;
+  /** Satz zum Potenzial (Stempel `potenzialSchaden`), sonst `null`. Ohne Zahl: das Potenzial selbst bleibt verdeckt. */
+  potenzial: string | null;
 };
 
 const rund = (w: number) => Math.round(w * 10) / 10;
@@ -32,6 +34,7 @@ const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const summe = (liste: readonly SchadenAttribut[], feld: "verloren" | "kommtZurueck" | "bleibt" | "heute") => rund(liste.reduce((s, a) => s + a[feld], 0));
 
 export function schadenAnsichtVon(eintrag: VerletzungsSchadenRecord): SchadenAnsicht {
+  const gesenkt = Object.keys(eintrag.imPotenzial ?? {}) as PlayerGeneratorAttributeName[];
   const heute = restAbzug(eintrag, eintrag.schritt);
   const ende = restAbzug(eintrag, eintrag.dauer);
   const attribute = (Object.entries(eintrag.verlust) as Array<[PlayerGeneratorAttributeName, number]>).map(([attribut, verloren]) => ({
@@ -50,6 +53,7 @@ export function schadenAnsichtVon(eintrag: VerletzungsSchadenRecord): SchadenAns
     titel: eintrag.diagnose ?? ARTEN[eintrag.art as VerletzungsArt]?.name ?? "Verletzung",
     schwereName: SCHWERE_NAME[eintrag.schwere],
     attribute,
+    potenzial: gesenkt.length ? `Auch das Potenzial ist dauerhaft gesunken (${gesenkt.map(gross).join(", ")}).` : null,
     verloren: summe(attribute, "verloren"),
     kommtZurueck: summe(attribute, "kommtZurueck"),
     bleibt: summe(attribute, "bleibt"),
@@ -73,4 +77,16 @@ export function verletzungsSchaedenFuer(gameState: GameState | null | undefined,
 /** Zeile je Attribut: „Speed −18,2 (kommt 12,1 zurück, bleibt 6,1)“. */
 export function schadenZeilen(a: SchadenAnsicht): string {
   return a.attribute.map((z) => `${z.name} −${punkteZahl(z.verloren)}`).join(" · ");
+}
+
+/** Was sonst noch am Potenzial haengt (Stempel `potenzialSchaden`): ausgeheilte Leiden und das seltene Daran-Wachsen. Nur der eigene Klub, ohne Zahlen. */
+export function potenzialSaetzeFuer(gameState: GameState | null | undefined, playerId: string, viewerTeamId: string | null | undefined): string[] {
+  if (!gameState || !viewerTeamId) return [];
+  if (!gameState.rosters.some((r) => r.playerId === playerId && r.teamId === viewerTeamId)) return [];
+  const zeilen = gameState.playerPotential?.find((r) => r.playerId === playerId)?.potenzialSchaeden ?? [];
+  return zeilen.flatMap((z) => {
+    if (z.quelle === "gewachsen") return [`An „${z.anlass}“ mental gewachsen: Das Potenzial ist gestiegen.`];
+    if (z.quelle === "leiden" && z.geheilt) return [`„${z.anlass}“ ist ausgeheilt. Das meiste Potenzial ist zurück, ein kleiner Rest fehlt.`];
+    return [];
+  });
 }

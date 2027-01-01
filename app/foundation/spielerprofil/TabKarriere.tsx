@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import { LeidenAkte } from "@/components/foundation/leiden";
 import { VerletzungsSchadenAkte } from "@/components/foundation/verletzung/VerletzungsSchadenAkte";
-import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
+import { potenzialSaetzeFuer, verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -85,7 +85,9 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
   // Leiden stehen mit den Verletzungen: Anlass, Wirkung und Behandlung im Klartext.
   const mitLeiden = leidenAnsichtFuer(modell?.gameState, data.playerId, betrachterTeamId).art !== "nichts";
   const schaeden = verletzungsSchaedenFuer(modell?.gameState, data.playerId, betrachterTeamId);
-  const mitVerletzungen = daten.verletzungen.length > 0 || mitLeiden || schaeden.length > 0;
+  const potenzialSaetze = potenzialSaetzeFuer(modell?.gameState, data.playerId, betrachterTeamId);
+  const mitSchaden = schaeden.length > 0 || potenzialSaetze.length > 0;
+  const mitVerletzungen = daten.verletzungen.length > 0 || mitLeiden || mitSchaden;
   // Die Geschichte steht im Reiter Charakter; nur wenn es den nicht gibt, hier.
   const geschichte = charakterReiter ? null : (daten.geschichte ?? data.flavorDe);
   const heute = daten.weg[daten.weg.length - 1];
@@ -107,9 +109,9 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         <VerlaufTafel zeilen={zeilen} spieltage={daten.spieltage} gewertet={daten.gewerteterSpieltag} vertragBis={heute?.vertragBis ?? null} fremd={fremd} gross={hoch} wechsel={daten.wechsel} />
         <DisziplinenTafel daten={daten} zeilen={zeilen} />
         <AwardsTafel playerId={data.playerId} name={data.name} geschlecht={data.gender} sds={summe(zeilen, (z) => z.sds).wert} zeilen={hoch ? 2 : 3} />
-        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden || schaeden.length > 0 ? (
+        {mitVerletzungen ? <VerletzungenTafel daten={daten} zeilen={zeilen} leiden={mitLeiden || mitSchaden ? (
           <>
-            <VerletzungsSchadenAkte schaeden={schaeden} />
+            <VerletzungsSchadenAkte schaeden={schaeden} saetze={potenzialSaetze} />
             {mitLeiden ? <LeidenAkte gameState={modell?.gameState} playerId={data.playerId} viewerTeamId={betrachterTeamId} /> : null}
           </>
         ) : undefined} /> : null}

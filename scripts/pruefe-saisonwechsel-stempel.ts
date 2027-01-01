@@ -23,6 +23,7 @@
  */
 import { moralAbsageFuer } from "@/lib/resolve/moral-absage";
 import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
+import { potenzialSchadenFuer } from "@/lib/resolve/potenzial-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
@@ -552,6 +553,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("gehaltsFalle", "gehaltsFalle", gehaltsFalleFuer(gs, md)),
     z("abstiegsKlausel", "abstiegsKlausel", abstiegsKlauselFuer(gs, md)),
     z("verletzungsSchaden", "verletzungsSchaden", verletzungsSchadenFuer(gs, md)),
+    z("potenzialSchaden", "potenzialSchaden", potenzialSchadenFuer(gs, md)),
     z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),

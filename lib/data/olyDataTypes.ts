@@ -1420,6 +1420,8 @@ export type VerletzungsSchadenRecord = {
   schritt: number;
   zuletzt?: string;
   fertig?: { seasonId: string; matchdayId: string };
+  /** Bleibender Teil, der ins Potenzial gewandert ist (Stempel `potenzialSchaden`): das Wachstum rechnet ihn nicht mehr als nachholbare Luft. */
+  imPotenzial?: Partial<Record<PlayerGeneratorAttributeName, number>>;
 };
 
 /** Leiden-Meldung der laufenden Saison (Postfach). */
@@ -1665,6 +1667,21 @@ export type PotenzialBereiche = { pow: number; spe: number; men: number; soc: nu
 
 export type PotenzialGrund = "leistung_stark" | "leistung_schwach" | "einsaetze_viele" | "einsaetze_wenige" | "verletzung" | "einstellung_gut" | "einstellung_schwach" | "ueberschaetzt" | "unterschaetzt" | "kein_klarer_grund";
 
+export type PotenzialSchadenZeile = {
+  /** Eindeutig je Fall: `verletzung:…`, `leiden:…` oder `gewachsen:…`. */
+  ref: string;
+  quelle: "verletzung" | "leiden" | "gewachsen";
+  seit: { seasonId: string; matchdayId: string };
+  /** Anlass im Klartext (Diagnose bzw. Leiden), fuer die Akte. */
+  anlass: string;
+  /** Wovon abgezogen wurde: Punkte je Attribut-Obergrenze (negativ = dazugewonnen). */
+  werte: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Vom Potenzialwert abgezogen (alte Skala; negativ = dazugewonnen). */
+  punkte: number;
+  /** Leiden: ausgeheilt, der Rest steht noch. */
+  geheilt?: true;
+};
+
 export type PlayerPotentialRecord = {
   playerId: string;
   potentialBand: PlayerPotentialBand;
@@ -1696,6 +1713,8 @@ export type PlayerPotentialRecord = {
   potenzialFall?: "geplatzt" | "frueh" | "spaet" | "normal";
   /** Gewichte je Bereich (Mittel 1), mit denen Decken-Verschiebungen verteilt werden; verdeckt wie `wahresPotenzial`. */
   potenzialVerteilung?: PotenzialBereiche;
+  /** Was schwere Verletzungen und Leiden vom Potenzial abgezogen haben (Stempel `potenzialSchaden`); schon in Wert und Obergrenzen eingerechnet. */
+  potenzialSchaeden?: PotenzialSchadenZeile[];
   /** Letzter Saisonwechsel: um wie viel sich die Schaetzung bewegt hat und warum (fuer die Anzeige; ohne wahren Wert). */
   potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund; /** Bewegung der Schaetz-Decken je Bereich. */ bereiche?: PotenzialBereiche };
   /**
@@ -6430,6 +6449,8 @@ export type SeasonState = {
   marketingWachstum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** PP_EIGNUNG (01.01., lib/resolve/pp-eignung.ts): Wechselliste der laufenden Saison. */
   ppEignung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** POTENZIAL_SCHADEN (01.01., lib/resolve/potenzial-schaden.ts): Wechselliste der laufenden Saison. */
+  potenzialSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_SCHUTZ (01.01., lib/resolve/ausland-schutz.ts): Wechselliste der laufenden Saison. */
   auslandSchutz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERFOLGS_GEHALT (01.01., lib/resolve/erfolgs-gehalt.ts): Wechselliste der laufenden Saison. */
