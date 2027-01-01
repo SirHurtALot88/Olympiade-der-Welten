@@ -443,6 +443,9 @@ b.st-farbwort.soc { --f: var(--bereich-soc); }
 .st-seite .tv-klub { display: flex; align-items: center; gap: 0.45em; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-seite .tv-klub img { width: 1.25em; height: 1.25em; border-radius: 0.2em; object-fit: cover; flex: none; }
 .st-seite .tv-balken { display: flex; height: 0.65em; border-radius: 0.2em; overflow: hidden; background: rgba(244, 230, 196, 0.05); }
+/* Vor dem ersten Spieltag: Leistung ist nur moeglich, nicht gezahlt (schraffiert), die Spannen brauchen breitere Spalten. */
+.st-seite .tv-tab.offen .tv-zeile { grid-template-columns: 3.2em minmax(0, 12em) minmax(0, 1fr) 5.2em 7.4em 8.2em 8.4em; }
+.st-seite .tv-balken i.le.offen { opacity: 0.4; -webkit-mask-image: repeating-linear-gradient(-45deg, #000 0 4px, transparent 4px 7px); mask-image: repeating-linear-gradient(-45deg, #000 0 4px, transparent 4px 7px); }
 .st-seite .tv-tabkarte .so { background: #8a7335; }
 .st-seite .tv-tabkarte .le { background: var(--gold); }
 .st-seite .tv-tabkarte.liga2 .so { background: #3d5f8f; }
