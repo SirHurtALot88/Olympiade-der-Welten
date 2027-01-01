@@ -1236,6 +1236,7 @@ function salaryFactorDirectionTone(direction: SalaryFactorOutlook["direction"]):
 /** Untertitel: ehrlich nur dann eine Richtung, wenn die naechste Saison vorliegt. */
 function buildSalaryFactorSub(outlook: SalaryFactorOutlook): string | undefined {
   if (outlook.nextFactor == null || outlook.direction == null) return undefined;
+  if (outlook.nextSpanne) return `nächste Saison voraussichtlich ${outlook.nextSpanne}`;
   const arrow = outlook.direction === "up" ? "▲" : outlook.direction === "down" ? "▼" : "±";
   const word = outlook.direction === "up" ? "steigt" : outlook.direction === "down" ? "fällt" : "stabil";
   return `${arrow} ${word} → ×${zahl(outlook.nextFactor, 2)} nächste Saison`;
@@ -1245,8 +1246,7 @@ const SALARY_FACTOR_TOOLTIP =
   "Liga-Ökonomiefaktor der laufenden Season (engl. „Salary Factor“, derselbe Wert wie im Season-Briefing): " +
   "skaliert die Einnahmenseite — der Sponsor-Topf der Liga entspricht ungefähr Liga-Gehaltssumme × Faktor, " +
   "Meilenstein-/Preisleitern skalieren mit. Über 1,0 fließt mehr Geld in die Liga als Gehälter kosten (gute " +
-  "Zeiten), unter 1,0 weniger (sparen!). Die nächste Season ist bereits ausgewürfelt — der Pfeil zeigt, wohin " +
-  "sich die Ökonomie entwickelt.";
+  "Zeiten), unter 1,0 weniger (sparen!). Für die nächste Saison gibt es eine Vorhersage mit Spanne.";
 
 function FaktorChip({ label, value, tone, sub, title }: { label: string; value: string; tone: "good" | "risk" | "neutral"; sub?: string; title: string }) {
   return (

@@ -1,5 +1,5 @@
 import type { GamePhase, SeasonEconomyFactorRecord, SeasonState } from "@/lib/data/olyDataTypes";
-import { BOERSE, boerseErwartung, boerseSchritt } from "@/lib/season/welt-boerse";
+import { BOERSE, boerseSchritt } from "@/lib/season/welt-boerse";
 
 export const SEASON_ECONOMY_FACTOR_WINDOW_SIZE = 5;
 
@@ -133,7 +133,63 @@ function boerseFaktorFuerSaison(saveId: string, absolutNummer: number, vorher: n
   return boerseSchritt(vorher, createSeededRandom(`${saveId}:welt-boerse:${absolutNummer}`));
 }
 
-/** Zwei feste Horizonte (Aktuell, +1) und drei Prognose-Horizonte (bedingter Erwartungswert), siehe `welt-boerse.ts` Baustein C. */
+/**
+ * VORHERSAGE (Chris, 01.01.): die Faktoren stehen je Saison fest (Kette ab der laufenden Saison), gezeigt wird fuer die vier
+ * naechsten nur eine Spanne, in der der echte Wert IMMER liegt. Die Abstaende nach unten und oben sind getrennt gewuerfelt
+ * (je Zielsaison fest) und wachsen mit der Entfernung um eigene Zufallsschritte: die Spanne wird beim Naeherruecken nur enger,
+ * der Wert liegt nicht in der Mitte und laesst sich aus zwei Ansichten nicht ausrechnen. Der echte Wert steht NIE im Fenster,
+ * dort steht die Mitte der Spanne; alle Leser des Fensters sehen also nur die Vorhersage.
+ */
+export type VorhersageWort = "Krise" | "schwach" | "normal" | "gut" | "Boom";
+export type FaktorVorhersage = { von: number; bis: number; mitte: number; wort: VorhersageWort };
+
+/** Das Wort kommt allein aus der gezeigten Spanne. */
+function wortFuer(mitte: number): VorhersageWort {
+  if (mitte < 0.86) return "Krise";
+  if (mitte < 0.95) return "schwach";
+  if (mitte <= 1.05) return "normal";
+  return mitte <= 1.15 ? "gut" : "Boom";
+}
+
+const inGrenzen = (x: number) => round2(Math.min(BOERSE.max, Math.max(BOERSE.min, x)));
+
+/** Abstand vom echten Wert zu einem Rand: Grundabstand 0,02 bis 0,08, je weitere Saison Entfernung 0,01 bis 0,05 dazu. */
+function randAbstand(saveId: string, zielSaison: number, seite: "unten" | "oben", abstand: number) {
+  const u = createSeededRandom(`${saveId}:welt-boerse:vorhersage:${zielSaison}:${seite}`);
+  let weite = 0.02 + 0.06 * u();
+  for (let j = 2; j <= abstand; j += 1) weite += 0.01 + 0.04 * u();
+  return weite;
+}
+
+function vorhersageRechnen(saveId: string, saison: number, abstand: number, aktuell: number): FaktorVorhersage {
+  let f = aktuell;
+  for (let k = saison + 1; k <= saison + abstand; k += 1) f = boerseFaktorFuerSaison(saveId, k, f);
+  const von = inGrenzen(f - randAbstand(saveId, saison + abstand, "unten", abstand));
+  const bis = inGrenzen(f + randAbstand(saveId, saison + abstand, "oben", abstand));
+  const mitte = round2((von + bis) / 2);
+  return { von, bis, mitte, wort: wortFuer(mitte) };
+}
+
+/** Vorhersage zu einem Eintrag des Fensters; `null` fuer die laufende Saison und den alten Wuerfel. Braucht nur das Fenster. */
+export function faktorVorhersage(
+  fenster: ReadonlyArray<SeasonEconomyFactorRecord>,
+  eintrag: SeasonEconomyFactorRecord,
+): FaktorVorhersage | null {
+  const dieser = fenster.filter((r) => r.seasonId === eintrag.seasonId);
+  if (eintrag.horizonIndex < 1 || !dieser.some((r) => r.source === "prognose")) return null;
+  const aktuell = dieser.find((r) => r.horizonIndex === 0);
+  const saveId = aktuell?.rollSeed?.split(":welt-boerse:")[0] ?? dieser.find((r) => r.horizonIndex === 1)?.rollSeed?.split(":welt-boerse:")[0];
+  if (!aktuell || !saveId) return null;
+  return vorhersageRechnen(saveId, parseSeasonNumber(eintrag.seasonId), eintrag.horizonIndex, aktuell.factor);
+}
+
+const komma2 = (v: number) => v.toFixed(2).replace(".", ",");
+/** „0,94 bis 1,06“; `mal` fuer Anzeigen, die den Faktor mit dem Grundwert der Einnahme-Regel zeigen. */
+export function spanneText(v: Pick<FaktorVorhersage, "von" | "bis">, mal = 1) {
+  return `${komma2(v.von * mal)} bis ${komma2(v.bis * mal)}`;
+}
+
+/** Die laufende Saison steht fest, die vier naechsten zeigt das Fenster als Vorhersage (`welt-boerse.ts` Baustein C). */
 function boerseFenster(input: {
   saveId: string;
   seasonId: string;
@@ -142,23 +198,19 @@ function boerseFenster(input: {
   aktuell?: number | null;
 }): SeasonEconomyFactorRecord[] {
   const nummer = parseSeasonNumber(input.seasonId);
-  let f: number = BOERSE.mittel;
-  const kette: number[] = [];
-  for (let k = 1; k <= nummer + 1; k += 1) {
-    f = k === nummer && input.aktuell != null ? input.aktuell : boerseFaktorFuerSaison(input.saveId, k, f);
-    kette.push(f);
+  let aktuell: number = input.aktuell ?? BOERSE.mittel;
+  if (input.aktuell == null) {
+    for (let k = 1; k <= nummer; k += 1) aktuell = boerseFaktorFuerSaison(input.saveId, k, aktuell);
   }
-  const aktuell = kette[nummer - 1]!;
-  const naechster = kette[nummer]!;
   return Array.from({ length: SEASON_ECONOMY_FACTOR_WINDOW_SIZE }, (_, horizonIndex) => {
-    const fest = horizonIndex <= 1;
+    const fest = horizonIndex === 0;
     return {
       seasonId: input.seasonId,
       seasonLabel: getHorizonLabel(horizonIndex),
       horizonIndex,
-      factor: horizonIndex === 0 ? aktuell : horizonIndex === 1 ? naechster : boerseErwartung(naechster, horizonIndex - 1),
+      factor: fest ? aktuell : vorhersageRechnen(input.saveId, nummer, horizonIndex, aktuell).mitte,
       source: fest ? "rolled" : "prognose",
-      rollSeed: fest ? `${input.saveId}:welt-boerse:${nummer + horizonIndex}` : null,
+      rollSeed: fest ? `${input.saveId}:welt-boerse:${nummer}` : null,
       carriedFromSeasonId: null,
       generatedAt: input.generatedAt,
     } satisfies SeasonEconomyFactorRecord;
@@ -249,8 +301,8 @@ export function advanceSeasonEconomyFactorWindow(input: {
   // longer) season pattern stay in full effect for the whole run.
   patternFactors?: number[] | null;
   /**
-   * Welt-Börse (Stempel weltBoerse): Aktuell und +1 stehen fest, +2 bis +4 sind eine Prognose; der Faktor der neuen Saison +1 wird aus dem
-   * neuen Aktuell gewürfelt (Beharrung, Einbrüche). Ein festes Muster (Balancing-Läufe) hat Vorrang.
+   * Welt-Börse (Stempel weltBoerse): nur Aktuell steht im Fenster, +1 bis +4 sind eine Vorhersage; der Faktor der neuen Saison folgt aus
+   * der laufenden (Beharrung, Einbrüche). Ein festes Muster (Balancing-Läufe) hat Vorrang.
    */
   boerse?: boolean;
 }) {
@@ -261,7 +313,9 @@ export function advanceSeasonEconomyFactorWindow(input: {
     seasonState: input.seasonState,
   });
   if (input.boerse && !input.patternFactors?.length && !parseSalaryFactorPatternEnv()) {
-    const aktuell = currentWindow[1]?.factor ?? null;
+    // Der echte Faktor der neuen Saison steht nicht im Fenster: er folgt aus der laufenden Saison und dem Seed der neuen.
+    const laufend = currentWindow[0]?.factor ?? BOERSE.mittel;
+    const aktuell = boerseFaktorFuerSaison(input.saveId, parseSeasonNumber(input.toSeasonId), laufend);
     const nextWindow = boerseFenster({ saveId: input.saveId, seasonId: input.toSeasonId, generatedAt: now, aktuell }).map((record) => ({
       ...record,
       carriedFromSeasonId: input.fromSeasonId,

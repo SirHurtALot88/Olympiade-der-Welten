@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { advanceSeasonEconomyFactorWindow, getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
+import { advanceSeasonEconomyFactorWindow, faktorVorhersage, getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
 import { BOERSE, MARKT_ELASTIZITAET, boerseErwartung, boerseSchritt, marktIndexNach } from "@/lib/season/welt-boerse";
 
 function zufall(seed: number) {
@@ -56,9 +56,9 @@ describe("Welt-Börse: Marktindex (nur Versuch im Benchmark)", () => {
 });
 
 describe("Welt-Börse: Faktor-Fenster", () => {
-  it("zwei feste Horizonte, drei Prognose-Horizonte, reproduzierbar", () => {
+  it("nur die laufende Saison fest, vier Vorhersagen, reproduzierbar", () => {
     const w = getSeasonEconomyFactorWindow({ saveId: "s", seasonId: "season-1", boerse: true });
-    expect(w.map((r) => r.source)).toEqual(["rolled", "rolled", "prognose", "prognose", "prognose"]);
+    expect(w.map((r) => r.source)).toEqual(["rolled", "prognose", "prognose", "prognose", "prognose"]);
     expect(w.every((r) => r.factor >= BOERSE.min && r.factor <= BOERSE.max)).toBe(true);
     expect(getSeasonEconomyFactorWindow({ saveId: "s", seasonId: "season-1", boerse: true }).map((r) => r.factor)).toEqual(w.map((r) => r.factor));
     // ohne die Regel bleibt es der alte Würfel
@@ -66,25 +66,51 @@ describe("Welt-Börse: Faktor-Fenster", () => {
     expect(alt.some((r) => r.source === "prognose")).toBe(false);
   });
 
-  it("Saisonwechsel: das neue Aktuell ist das alte +1, die neue +1 ist dieselbe wie in der Kette ab Saison 1", () => {
+  it("Saisonwechsel: die Fortschreibung liefert dasselbe wie die Kette ab Saison 1", () => {
     const w1 = getSeasonEconomyFactorWindow({ saveId: "s", seasonId: "season-1", boerse: true });
     const adv = advanceSeasonEconomyFactorWindow({ saveId: "s", fromSeasonId: "season-1", toSeasonId: "season-2", seasonState: { seasonEconomyFactors: w1 }, boerse: true });
-    expect(adv.nextWindow[0]!.factor).toBe(w1[1]!.factor);
-    expect(adv.nextWindow.map((r) => r.source)).toEqual(["rolled", "rolled", "prognose", "prognose", "prognose"]);
+    expect(adv.nextWindow.map((r) => r.source)).toEqual(["rolled", "prognose", "prognose", "prognose", "prognose"]);
     const frisch = getSeasonEconomyFactorWindow({ saveId: "s", seasonId: "season-2", boerse: true });
     expect(adv.nextWindow.map((r) => r.factor)).toEqual(frisch.map((r) => r.factor));
   });
 
-  it("Ausblick unscharf: Horizonte ab +2 verraten nicht den echten Faktor der Saison", () => {
-    // Fortgeschrieben über zehn Saisons: die Prognose von +2 weicht von dem später wirklich gewürfelten Faktor ab.
+  it("Ausblick unscharf: das Fenster verrät den echten Faktor der nächsten Saison nicht", () => {
+    // Fortgeschrieben über zehn Saisons: der Wert im Fenster für +1 weicht meist von dem später geltenden Faktor ab.
     let w = getSeasonEconomyFactorWindow({ saveId: "unscharf", seasonId: "season-1", boerse: true });
     let abweichungen = 0;
     for (let n = 2; n <= 11; n += 1) {
-      const prognoseFuerNaechsteNach = w[2]!.factor;
+      const angezeigt = w[1]!.factor;
       const adv = advanceSeasonEconomyFactorWindow({ saveId: "unscharf", fromSeasonId: `season-${n - 1}`, toSeasonId: `season-${n}`, seasonState: { seasonEconomyFactors: w }, boerse: true });
       w = adv.nextWindow;
-      if (Math.abs(w[1]!.factor - prognoseFuerNaechsteNach) >= 0.02) abweichungen += 1;
+      if (Math.abs(w[0]!.factor - angezeigt) >= 0.02) abweichungen += 1;
     }
     expect(abweichungen).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe("Welt-Börse: Vorhersage mit Spanne", () => {
+  it("der echte Wert liegt immer darin, die Spanne wird beim Näherrücken nur enger und steht nie als Wert im Fenster", () => {
+    for (const saveId of ["a", "b", "c", "d", "e"]) {
+      let w = getSeasonEconomyFactorWindow({ saveId, seasonId: "season-1", boerse: true });
+      const gesehen = new Map<number, Array<{ von: number; bis: number }>>();
+      for (let n = 1; n <= 12; n += 1) {
+        for (const r of w.slice(1)) {
+          const v = faktorVorhersage(w, r)!;
+          const ziel = n + r.horizonIndex;
+          const vorher = gesehen.get(ziel)?.at(-1);
+          if (vorher) {
+            expect(v.von).toBeGreaterThanOrEqual(vorher.von);
+            expect(v.bis).toBeLessThanOrEqual(vorher.bis);
+          }
+          expect(r.factor).toBe(v.mitte);
+          gesehen.set(ziel, [...(gesehen.get(ziel) ?? []), v]);
+        }
+        w = advanceSeasonEconomyFactorWindow({ saveId, fromSeasonId: `season-${n}`, toSeasonId: `season-${n + 1}`, seasonState: { seasonEconomyFactors: w }, boerse: true }).nextWindow;
+        for (const v of gesehen.get(n + 1) ?? []) {
+          expect(w[0]!.factor).toBeGreaterThanOrEqual(v.von);
+          expect(w[0]!.factor).toBeLessThanOrEqual(v.bis);
+        }
+      }
+    }
   });
 });

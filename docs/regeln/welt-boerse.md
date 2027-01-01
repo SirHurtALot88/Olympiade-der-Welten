@@ -2,6 +2,8 @@
 
 **Wortlaut 1:** „Ich will eine Stellschraube … der Weltwirtschaftsfaktor soll wirklich sagen: die Weltwirtschaft sinkt um 10 %, wenn der Faktor 0,9 ist … Inflation ist da, aber nur leicht.“ Und: „Vorsorge schafft kein Geld. Wer verkauft, verliert Kaderwert.“
 
+**Wortlaut 3 (01.01.):** „ich will generell stärkere aber ich will auch nen forecast der es etwas einschränkt … ich will nicht dass max und min schwanken!“ und „man braucht ja trotzdem eine Range, in dem es liegt. Und dann natürlich wieder nicht genau in der Mitte, sondern sauber vernebeln“.
+
 **Wortlaut 2 (später am 20.12.):** Der Faktor soll das **Cash der Teams** heben oder senken, nicht die Marktwerte auf einen Schlag, „sonst ist es nur Inflation“. Marktwerte wachsen normal weiter. Der Faktor wirkt auf Sponsoren und die allgemeine Stimmung. Zuschauer reagieren nicht 1:1, Marketing wird in der Krise zuerst gestrichen.
 
 Stempel `seasonState.weltBoerse` (`lib/resolve/welt-boerse.ts`), Rückweg `OLY_WELT_BOERSE=alt`, gilt neu ab Saison 1, in laufenden Spielständen ab dem nächsten Saisonwechsel (`neuErstAbSaisonwechsel`). Die Übergänge am Saisonende (Faktor-Fenster) lesen `weltBoerseUebergangAktiv()`, alles während der Saison `weltBoerseFuer(gameState)`.
@@ -10,10 +12,10 @@ Stempel `seasonState.weltBoerse` (`lib/resolve/welt-boerse.ts`), Rückweg `OLY_W
 
 | Baustein | Wirkung | Stelle |
 |---|---|---|
-| A Börsen-Würfel | Faktor bleibt eine Weile (Beharrung 0,55), Streuung 0,09, 12 % je Saison ein Einbruch um 0,12 bis 0,25, Grenzen 0,70 bis 1,30, Langzeit-Mittel 1,00 | `boerseSchritt`, Fenster in `season-economy-factors.ts` (`boerse: true`) |
+| A Börsen-Würfel | Faktor bleibt eine Weile (Beharrung 0,55), Streuung 0,13 (01.01., vorher 0,09), 12 % je Saison ein Einbruch um 0,12 bis 0,25, Grenzen 0,70 bis 1,30, Langzeit-Mittel 1,00 | `boerseSchritt`, Fenster in `season-economy-factors.ts` (`boerse: true`) |
 | A Einnahmen | Sponsor **1:1**, Zuschauer und Tickets **0,5** (Fans sind treu, im Boom nur bis zum vollen Stadion), Marketing (steckt Merch und Fanartikel mit ein) nach unten **2,0** und nach oben **1,0** | `einnahmenFaktorFuer`, `WELT_BOERSE_ELASTIZITAET` |
 | B Angriff (leicht) | ein ehrgeiziger (≥ 7), finanzstarker (≥ 7) Klub mit Vertrauen ≥ 6 bittet auch ohne Risiko-Charakter „aggressiv“ um einen Ambitionsschritt | `kiHebelWahl` in `lib/finance/vorstand-budget-gespraech.ts` |
-| C Ausblick unscharf | Aktuell und +1 stehen fest, +2 bis +4 sind eine Prognose (`source: "prognose"`, bedingter Erwartungswert `boerseErwartung`); alle Leser des Fensters sehen automatisch nur das | Fenster-Aufbau |
+| C Vorhersage | Nur die laufende Saison steht im Fenster. Die vier nächsten zeigen Wort (Krise, schwach, normal, gut, Boom) und Spanne, in der der echte Wert immer liegt, nicht erkennbar in der Mitte; sie wird nur enger. Der echte Wert folgt je Saison fest aus der Kette und steht nie im Fenster (`source: "prognose"` = Mitte der Spanne) | `faktorVorhersage` |
 | ~~M Marktwerte folgen~~ | **herausgenommen** (Chris, 20.12.): Marktwerte und Gehälter hängen nicht am Faktor. Der Benchmark kann es als Versuch zuschalten (`--markt 0.5,1`), im Spiel gibt es keinen Marktindex | `marktIndexNach` (nur Benchmark) |
 
 Folge: das **Vermögen** (Kasse + Marktwerte) bewegt sich deutlich weniger als der Faktor, weil die Marktwerte über 80 % davon sind. Das Cash bewegt sich dafür kräftig. Ein Boom macht die Teams flüssig, er macht keine Spieler teurer.
@@ -41,5 +43,5 @@ Ein Jahr mit festem Faktor nach zehn ruhigen Jahren (Durchschnittsteam, 3 Saaten
 - **Stadionkapazität:** der Faktor multipliziert das Geld je Platz nach der Auslastung. Ein volles Stadion bringt im Boom bei Elastizität 0,5 trotzdem etwas mehr Geld (höhere Preise), nicht mehr Besucher.
 - Gehälter folgen im Spiel der Marktwert-Formel für neue und verlängerte Verträge; da die Marktwerte dem Faktor nicht mehr folgen, steigen sie im Boom nicht. Vor dem Scharfschalten am echten Spiel messen (nur nach Chris' Ja).
 - Anlagen (Ausbau) sind im Modell eine Senke ohne Obergrenze; die Hauptzahl lässt sie weg (`--mit-anlagen`).
-- Die Prognose-Horizonte erscheinen in der Faktor-Anzeige als gewöhnliche Zahlen (Season +2 bis +4); ein Hinweis „Prognose“ in der Oberfläche fehlt noch.
+- Wer den Programmcode im Browser auseinandernimmt, kann den echten Faktor nachrechnen (der Seed liegt im Spielstand).
 - Baustein B ist im Spiel eine Näherung des Modell-Schalters `--angriff` (Modell: 20 % der Kasse über der Reserve); nicht am Spiel gemessen.

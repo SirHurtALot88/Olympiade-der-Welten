@@ -1,5 +1,5 @@
 import type { SeasonState } from "@/lib/data/olyDataTypes";
-import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
+import { faktorVorhersage, getSeasonEconomyFactorWindow, spanneText } from "@/lib/season/season-economy-factors";
 
 /**
  * Salary-Factor-Ausblick für den Finanzen-Reiter.
@@ -33,6 +33,8 @@ export type SalaryFactorOutlook = {
   direction: SalaryFactorDirection | null;
   /** nextFactor − currentFactor (nur wenn beide vorhanden), auf 2 Stellen gerundet. */
   delta: number | null;
+  /** Welt-Börse: Spanne der nächsten Saison als Text, sonst nicht gesetzt (Wert steht fest). */
+  nextSpanne?: string | null;
 };
 
 /**
@@ -89,5 +91,6 @@ export function buildSalaryFactorOutlook(input: {
     seasonId: input.seasonId,
     seasonState: input.seasonState,
   });
-  return deriveSalaryFactorOutlook(window.map((entry) => entry.factor));
+  const v = window[1] ? faktorVorhersage(window, window[1]) : null;
+  return { ...deriveSalaryFactorOutlook(window.map((entry) => entry.factor)), nextSpanne: v ? spanneText(v) : null };
 }

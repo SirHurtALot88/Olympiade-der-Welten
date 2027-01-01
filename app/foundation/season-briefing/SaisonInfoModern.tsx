@@ -7,6 +7,7 @@
  * Disziplinen mit vier Teams (Mini DM, Battlefield, Takeshi, Staffel) tragen die Marke „4 Teams“
  * (nicht „4er“: das las sich wie die Zahl der Plätze).
  */
+import { spanneText, type FaktorVorhersage } from "@/lib/season/season-economy-factors";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
@@ -53,7 +54,7 @@ export type SaisonInfoModernProps = {
   plan: SaisonInfoSpieltag[];
   grosse: SaisonInfoGross[];
   doppelungen: SaisonInfoSpieltag[];
-  kuenftigeFaktoren: Array<{ label: string; factor: number }>;
+  kuenftigeFaktoren: Array<{ label: string; factor: number; abstand: number; vorhersage: FaktorVorhersage | null }>;
   kategorieLabel: (kategorie: string | null | undefined) => string;
   zahl: (wert: number, stellen: number) => string;
   onSpaeter: () => void;
@@ -228,7 +229,10 @@ export default function SaisonInfoModern(p: SaisonInfoModernProps) {
                 {p.kuenftigeFaktoren.length > 0 ? (
                   <div className="sai-faktoren">
                     {p.kuenftigeFaktoren.map((f) => (
-                      <span key={`sai-f-${f.label}`}><small>{f.label.replace(/^Season\b/, "Saison")}</small><b>{p.zahl(f.factor, 2)}x</b></span>
+                      <span key={`sai-f-${f.label}`}>
+                        <small>In {f.abstand === 1 ? "1 Saison" : `${f.abstand} Saisons`}{f.vorhersage ? ` · ${f.vorhersage.wort}` : ""}</small>
+                        <b>{f.vorhersage ? spanneText(f.vorhersage) : `${p.zahl(f.factor, 2)}x`}</b>
+                      </span>
                     ))}
                   </div>
                 ) : null}
