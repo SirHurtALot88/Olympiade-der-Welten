@@ -18,6 +18,7 @@
 import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
 import { verstaerkungsEifer } from "@/lib/market/ueberschuss-kauf";
+import { haltungsEifer } from "@/lib/market/klub-haltung";
 import { klubPreisGrenze, STARS_HALTEN_WERTE, verstaerkungAbMarktwert } from "@/lib/market/stars-halten";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
@@ -341,7 +342,7 @@ function bereiteTeamVor(
       (w) => (w.weg === "erst_verkaufen" || w.weg === "sommer") && istSpitzeFuer(linie, achsWerte(eintragJeSpieler.get(w.playerId)?.spieler)),
     );
   // UEBERSCHUSS_KAUF: viel Geld uebrig senkt die Schwelle fuer klare Verstaerkungen und zieht sie in der Zielliste vor.
-  const eifer = verstaerkungsEifer(gameState, teamId);
+  const eifer = haltungsEifer(gameState, teamId, verstaerkungsEifer(gameState, teamId));
   const neinVorher = kiUeberschussKaufAktivFuer(gameState);
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);

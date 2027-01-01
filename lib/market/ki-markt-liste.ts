@@ -6,6 +6,7 @@
  * jeder weitere Spieler braucht einen etwas staerkeren Grund als der vorige. Die Liste ist unverbindlich; den Mindestkader schuetzt erst der Verkauf.
  */
 import { haltefristSperrt } from "@/lib/market/haltefrist";
+import { haltungHaelt } from "@/lib/market/klub-haltung";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -219,7 +220,7 @@ function unsereWuensche(gameState: GameState, spielerJeId: ReadonlyMap<string, P
         gehalt: r.salary ?? 0,
         rest: restSaisonenMitBruchteil(gameState, r),
         entwicklung: entwicklung.has(r.playerId),
-        unverkaeuflich: istUnverkaeuflich(gameState, r.playerId) || istFrischVerlaengert(gameState, r.playerId) || haltefristSperrt(gameState, r.teamId, r.playerId),
+        unverkaeuflich: istUnverkaeuflich(gameState, r.playerId) || istFrischVerlaengert(gameState, r.playerId) || haltefristSperrt(gameState, r.teamId, r.playerId) || haltungHaelt(gameState, r.teamId, r.playerId),
         leistungsRang: leistungsRang.get(r.playerId) ?? null,
         gehaltsRang: gehaltsRang.get(r.playerId) ?? 0,
       })),
