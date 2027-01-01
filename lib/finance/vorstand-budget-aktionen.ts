@@ -72,6 +72,7 @@ export function setzeUmschichtung(gameState: GameState, teamId: string, betrag: 
   const vorher = berechneVorstandBudgetStand(gameState, teamId);
   if (!vorher.gedeckelt) return fehler(gameState, "nicht_aktiv", "Umschichten gibt es erst ab Saison 2: vorher ist alles freigegeben.");
   const wert = r2(betrag);
+  if (vorher.umschichten.sperrGrund && wert !== 0) return fehler(gameState, "im_startdraft_fest", vorher.umschichten.sperrGrund);
   // Zusage aus dem Vorstandsgespraech (Office 21.11): ein Gehaltsdeckel verbietet es, Geld ins Gehalt zu schieben.
   // Regel VORSTAND_GESPRAECH „neu" (PM-Entscheid 13.12.): das Einfrieren ist weich, Umschichten bleibt moeglich und kostet 0,3 Vertrauen
   // (Ziel „Gehaltsbudget eingefroren“, `baueGespraechZusageZiele`), keine harte Sperre.

@@ -21,7 +21,7 @@ import { stempleGeldRestVorabMitZusage } from "@/lib/sponsors/sponsor-topf-stich
 import { waehleSponsorenNachDraft } from "@/lib/sponsors/sponsor-nach-draft-wahl";
 import { mitPreisMerker } from "@/lib/foundation/rechen-merker";
 import { fuehreKiBudgetGespraecheAus } from "@/lib/finance/vorstand-budget-gespraech";
-import { friereDraftGehaltBodenEin } from "@/lib/finance/draft-gehalt-boden-einfrieren";
+import { friereDraftGehaltBodenEin, verwerfeDraftUmschichtung } from "@/lib/finance/draft-gehalt-boden-einfrieren";
 import { schliesseTransfersNachDraftAb } from "@/lib/draft/draft-transfer-abschluss";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { stempleDraftPicksS1 } from "@/lib/contracts/draft-pick-markierung";
@@ -187,7 +187,7 @@ function setzeDraftImKontext(ctx: RunContext, draft: LigaDraftZustand): void {
   // DRAFT_GEHALT_BODEN (22.12.): mit dem Ende des Drafts stehen je Team die Gehaelter und der Kaderplatz-Zuschlag fest (einmal).
   // DRAFT_LAUFZEIT (23.12.): erst bekommen KI- und Auto-Picks ihre Längen (Nachlauf, ändert auch den Verlauf), dann frieren die Gehälter ein.
   const abschliessen = draft.status === "fertig" && !nurProbe.has(ctx);
-  const gameStateNachDraft = abschliessen ? stempleGeldRestVorabMitZusage(friereDraftGehaltBodenEin(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } })))) : gameStateOhneWelt;
+  const gameStateNachDraft = abschliessen ? stempleGeldRestVorabMitZusage(friereDraftGehaltBodenEin(verwerfeDraftUmschichtung(vergibDraftLaufzeiten(legeSchattenWeltBeiStart({ ...gameStateOhneWelt, seasonState: { ...gameStateOhneWelt.seasonState, ligaDraft: draft, leagueSetupStatus: "ready" } }))))) : gameStateOhneWelt;
   // SPONSOR_NACH_DRAFT (24.12.): mit dem Draft-Ende stehen die Kader, jetzt entstehen die Angebote; KI und delegierte Teams waehlen sofort.
   const gameState = abschliessen && !warFertig ? waehleSponsorenNachDraft(gameStateNachDraft) : gameStateNachDraft;
   const draftNachher = draft.status === "fertig" ? (gameState.seasonState.ligaDraft ?? draft) : draft;

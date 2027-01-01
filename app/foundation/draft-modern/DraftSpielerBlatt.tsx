@@ -10,7 +10,7 @@ import { BekanntBlock } from "@/app/foundation/shared/KaderBekannte";
 import ApronHinweis from "@/app/foundation/shared/ApronHinweis";
 import { kandidatSpanne } from "@/app/foundation/shared/mein-kader-daten";
 import { betragC, de, gehaltSpanneText, mwSpanneText, mwVerschleiert } from "@/app/foundation/transfermarkt-modern/tm-format";
-import { draftKasseHover, draftKasseMehr } from "@/lib/finance/draft-kassen-anzeige";
+import { draftKasseHover, draftKasseMehr, draftRuecklageSatz, draftRuecklageWarnung } from "@/lib/finance/draft-kassen-anzeige";
 import { apronWarnungAus } from "@/lib/market/apron-warnung";
 import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
 import { MARKT_ACHSEN, type MarktAchse } from "@/lib/market/transfermarkt-sicht";
@@ -70,10 +70,12 @@ function Werte({ k, z, preis }: { k: DraftKontext; z: DraftZeile; preis: number 
 function BudgetZeile({ mein, ablöse, gehalt, pruefung }: { mein: NonNullable<DraftKontext["ansicht"]["mein"]>; ablöse: number | null; gehalt: number | null; pruefung: DraftAngebot["pruefung"] }) {
   // Weiche Grenze: frei bis zum Wunsch des Vorstands (kann ins Minus gehen), nicht bis zur nie bindenden Obergrenze.
   const wunsch = mein.geld?.weicheGrenze ? mein.geld.empfohlen : null;
-  const gehaltFrei = wunsch != null ? wunsch - (mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben) : mein.budget ? mein.budget.gehalt.frei : mein.gehaltTopf.frei;
+  const gehaltFrei = wunsch != null ? wunsch - (mein.geld?.gehalt ?? (mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben)) : mein.budget ? mein.budget.gehalt.frei : mein.gehaltTopf.frei;
   const transferFrei = mein.transferFrei ?? mein.kasse;
   // Startdraft mit einer Kasse: Gehalt über dem Sockel kommt aus demselben Topf wie die Ablöse.
   const mehr = mein.gemeinsameKasse && gehalt != null ? draftKasseMehr(mein.gemeinsameKasse, mein.budget ? mein.budget.gehalt.ausgegeben : mein.gehaltTopf.ausgegeben, gehalt) : 0;
+  const ruecklage = mein.gemeinsameKasse?.ruecklage ?? 0;
+  const warnung = ablöse != null ? draftRuecklageWarnung(ruecklage, mein.kasse, { von: ablöse, bis: ablöse }) : null;
   const posten = [
     {
       id: "transfer",
@@ -107,6 +109,7 @@ function BudgetZeile({ mein, ablöse, gehalt, pruefung }: { mein: NonNullable<Dr
           </b>
         </span>
       ))}
+      {warnung ? <span className="dsb-ruecklage" data-testid="draft-angebot-ruecklage">{draftRuecklageSatz(warnung, ruecklage, betragC)}</span> : null}
     </div>
   );
 }

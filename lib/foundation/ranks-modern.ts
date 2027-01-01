@@ -214,6 +214,9 @@ export function baueRanksModell(input: {
     }
   }
 
+  // Vor dem ersten gewerteten Duell hat niemand Punkte: sonst wären alle „Rang 1“ und der Ertrag sähe schon vor dem Start gut oder schlecht aus.
+  const gewertet = Boolean(duell && [...duell.values()].some((je) => [...je.values()].some((zelle) => zelle.einsaetze.length > 0)));
+
   const teams: RanksTeam[] = gameState.teams.map((team) => {
     const pack = kernJeTeam.get(team.teamId)?.scorePack;
     const staerke: Record<string, number> = {};
@@ -223,7 +226,7 @@ export function baueRanksModell(input: {
       for (const d of disziplinen) staerke[d.id] = (pack.disciplines[d.id] ?? 0) / RANKS_BESTE;
     }
     const punkte: Record<string, number | null> = {};
-    if (duell) {
+    if (duell && gewertet) {
       let gesamt = 0;
       const achsenSumme: Record<RanksAchse, number> = { pow: 0, spe: 0, men: 0, soc: 0 };
       for (const d of disziplinen) {

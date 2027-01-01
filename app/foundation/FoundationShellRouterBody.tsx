@@ -1002,11 +1002,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
   // SPONSOR_NACH_DRAFT (24.12.): nach dem Draft fuehrt „Weiter“ auf die Sponsorenseite, solange dort noch nicht unterschrieben ist.
   const sponsorNachDraftOffen = sponsorNachDraftFuer(gameState) === "neu" && sponsorWahlVorSpieltagEinsOffen(gameState, activeManagerTeamId);
-  const draftAbschliessen = async (ziel: "sponsor" | "uebersicht" | null) => {
+  const draftAbschliessen = async (ziel: "sponsor" | "raenge" | null) => {
     try {
       await foundationMarketV2ShellHostProps.loadSave(activeSaveId);
     } finally {
-      if (ziel === "uebersicht") navigateHomeTab("overview", false);
+      // Chris 01.01.: nach dem Draft einmal auf „Ränge“ (wie gut habe ich im Vergleich gepickt?); von dort führt der große „Weiter“-Knopf weiter.
+      if (ziel === "raenge") {
+        merkeRanksEinsprung({ sicht: "teams" });
+        setFoundationView("ranks", setActiveView, { push: true });
+      }
       ligaDraftTor.schliessen();
       if (ziel === "sponsor") openPrizeFinanceView();
     }
@@ -1942,9 +1946,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }}
           onWeiter={() => void draftAbschliessen(sponsorNachDraftOffen ? "sponsor" : null)}
           onWeiterZumMarkt={() => void draftAbschliessen(null)}
-          weiterLabel={sponsorNachDraftOffen ? "Weiter zum Sponsor" : undefined}
+          weiterLabel="Weiter zu den Rängen"
           // 24.12. (Chris): wer während des Drafts im Office war, landete danach ungefragt wieder dort im Gespräch mit dem Vorstand.
-          onZurUebersicht={() => void draftAbschliessen(sponsorNachDraftOffen ? "sponsor" : "uebersicht")}
+          onZurUebersicht={() => void draftAbschliessen("raenge")}
         />
       ) : (
       <>

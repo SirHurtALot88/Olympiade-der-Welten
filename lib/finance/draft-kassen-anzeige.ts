@@ -15,6 +15,8 @@ export type DraftKasse = {
   sockel: number;
   /** Bis zu diesem Kader sperrt der Vorstand keinen Kauf. */
   pflicht: number;
+  /** Ruecklage des Vorstands: die freie Kasse oben ist das Konto abzueglich dieses Betrags. Bis zum Pflichtkader darf man sie angreifen. */
+  ruecklage: number;
 };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -25,7 +27,7 @@ export function draftKasseAus(gameState: GameState, stand: VorstandBudgetStand):
   if (!draft || draft.status === "fertig" || !stand.gedeckelt) return null;
   const { haltbarPufferRoh, haltbarFeste } = stand.gehalt;
   if (haltbarPufferRoh == null || haltbarFeste == null) return null;
-  return { frei: stand.investition.freiAbloese ?? stand.investition.frei, sockel: haltbarFeste, pflicht: pflichtKaderFuer(gameState) };
+  return { frei: stand.investition.freiAbloese ?? stand.investition.frei, sockel: haltbarFeste, pflicht: pflichtKaderFuer(gameState), ruecklage: r2(stand.kaderpflicht?.notruecklage ?? 0) };
 }
 
 /** Der Budgetstand, wie ihn Seiten ZEIGEN. Nie fuer Sperren oder Buchungen benutzen. Zweimal angewendet aendert sich nichts. */
@@ -48,6 +50,21 @@ export function berechneAnzeigeBudgetStand(gameState: GameState, teamId: string)
 /** So viel eines neuen Gehalts muss die gemeinsame Kasse tragen (der Teil ueber dem Sockel, ohne Apron-Abgabe). */
 export function draftKasseMehr(kasse: DraftKasse, gehaltBisher: number, gehalt: number): number {
   return r2(Math.max(0, gehaltBisher + gehalt - kasse.sockel) - Math.max(0, gehaltBisher - kasse.sockel));
+}
+
+/**
+ * Warnung beim Pick: das Konto (`kasse`) faellt durch die Abloese unter die Ruecklage. `preis` als Spanne bei verdeckter Abloese (nie die genaue Zahl nennen).
+ * Reine Warnung, Kaufen bleibt erlaubt.
+ */
+export function draftRuecklageWarnung(ruecklage: number, kasse: number, preis: { von: number; bis: number }): "greift" | "moeglich" | null {
+  if (!(ruecklage > 0.005)) return null;
+  if (kasse - preis.von < ruecklage - 0.005) return "greift";
+  return kasse - preis.bis < ruecklage - 0.005 ? "moeglich" : null;
+}
+
+/** Der Satz zur Warnung. */
+export function draftRuecklageSatz(art: "greift" | "moeglich", ruecklage: number, c: (v: number) => string): string {
+  return art === "greift" ? `⚠ Greift die Rücklage des Vorstands an (${c(ruecklage)}).` : `⚠ Kann die Rücklage des Vorstands angreifen (${c(ruecklage)}).`;
 }
 
 /** Der eine Satz unter den Toepfen. `c` formatiert einen Betrag samt „C“. */
