@@ -1308,6 +1308,11 @@ export function buildPreSeasonNextSeasonSetupToken(save: PersistedSaveGame) {
   };
 }
 
+/** Was der Mensch vor der neuen Saison selbst erledigen muss (Vertraege entscheiden, auf den Hoechstkader verkaufen). */
+function menschenSperren(gameState: GameState): string[] {
+  return [...vertragsentscheidungSperrgruende(gameState), ...kaderUeberhangSperrgruende(gameState)];
+}
+
 function raeumeVorNeuerSaison(save: PersistedSaveGame, persistence: PersistenceService): PersistedSaveGame {
   raeumeKaderUeberhang({ saveId: save.saveId, persistence });
   return persistence.getSaveById(save.saveId) ?? save;
@@ -1318,7 +1323,9 @@ export function applyPreSeasonNextSeasonSetupLightweight(
   confirmToken: string | null | undefined,
   persistence: PersistenceService = createPersistenceService(),
 ): PreSeasonWorkflowApplyResult {
-  if (confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken) save = raeumeVorNeuerSaison(save, persistence);
+  // Token EINMAL gegen den Stand pruefen, den der Aufrufer gesehen hat; das Raeumen aendert die Kadergroesse und damit den Token.
+  const tokenPasst = confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken;
+  if (tokenPasst) save = raeumeVorNeuerSaison(save, persistence);
   const setup = buildPreSeasonNextSeasonSetupToken(save);
   const basePreview: PreSeasonWorkflowPreview = {
     ok: true,
@@ -1359,7 +1366,7 @@ export function applyPreSeasonNextSeasonSetupLightweight(
     blockingReasons: [],
   };
 
-  if (confirmToken !== setup.confirmToken) {
+  if (!tokenPasst) {
     return {
       ...basePreview,
       dryRun: false,
@@ -1749,18 +1756,50 @@ export async function applyPreSeasonNextSeasonSetup(
    */
   optionen: { ohneVorschau?: boolean } = {},
 ): Promise<PreSeasonWorkflowApplyResult> {
+  // FENSTER_UEBERHANG: wird der Start nach dem Raeumen doch abgelehnt (oder bricht er ab), kommen die Verkaeufe wieder zurueck.
+  const merker: { zurueck?: () => void } = {};
+  try {
+    const ergebnis = await wendeNeueSaisonAn(save, confirmToken, persistence, optionen, merker);
+    if (!ergebnis.applied) merker.zurueck?.();
+    return ergebnis;
+  } catch (error) {
+    merker.zurueck?.();
+    throw error;
+  }
+}
+
+async function wendeNeueSaisonAn(
+  save: PersistedSaveGame,
+  confirmToken: string | null | undefined,
+  persistence: PersistenceService,
+  optionen: { ohneVorschau?: boolean },
+  merker: { zurueck?: () => void },
+): Promise<PreSeasonWorkflowApplyResult> {
   // Captured before any `await` below. Everything from here to the final persist keeps mutating
   // this exact in-memory `save` snapshot; re-checked against the freshly stored saveVersion right
   // before persisting so a concurrent co-op write that lands during one of those awaits (e.g. the
   // prize-money preview's real fs.readFile) is never silently clobbered.
   // FENSTER_UEBERHANG: "Neue Saison" schliesst das Fenster, KI und delegierte Teams raeumen vorher auf (vor dem Merken der saveVersion).
-  if (confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken) save = raeumeVorNeuerSaison(save, persistence);
+  // Token EINMAL gegen den Stand pruefen, den der Aufrufer gesehen hat (das Raeumen aendert die Kadergroesse und damit den Token).
+  // Geraeumt wird erst, wenn auch keine Sperre des Menschen und kein ungeoeffnetes Fenster im Weg steht: sonst bleibt der Stand unberuehrt.
+  const tokenPasst = confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken;
+  if (tokenPasst && menschenSperren(save.gameState).length === 0 && !wechselFensterNochZuOeffnen(save.gameState)) {
+    const vorher = save;
+    save = raeumeVorNeuerSaison(save, persistence);
+    const geraeumt = save.gameState.saveVersion ?? 0;
+    merker.zurueck = () => {
+      // Hat inzwischen ein anderer Weg gespeichert (Koop, oder die neue Saison steht schon), wird nicht ueberschrieben.
+      const jetzt = persistence.getSaveById(vorher.saveId);
+      if (save === vorher || (jetzt?.gameState.saveVersion ?? 0) !== geraeumt) return;
+      persistence.saveSingleplayerState(vorher.saveId, vorher.gameState, { status: vorher.status, restoresPreviousState: true });
+    };
+  }
   const expectedSaveVersion = save.gameState.saveVersion ?? 0;
   const setup = buildPreSeasonNextSeasonSetupToken(save);
   let gemerkteVorschau: Promise<PreSeasonWorkflowPreview> | null = null;
   const vorschau = () => (gemerkteVorschau ??= buildPreSeasonWorkflowPreview(save, persistence));
   if (!optionen.ohneVorschau) await vorschau();
-  if (confirmToken !== setup.confirmToken) {
+  if (!tokenPasst) {
     const preview = await vorschau();
     return {
       ...preview,
@@ -1773,7 +1812,7 @@ export async function applyPreSeasonNextSeasonSetup(
     };
   }
   // VERLÄNGERN ODER FREIGEBEN: die Vorschau meldet es, die Buchung verweigert es auch (sonst liefe ein veralteter Knopf durch).
-  const offeneVertraege = [...vertragsentscheidungSperrgruende(save.gameState), ...kaderUeberhangSperrgruende(save.gameState)];
+  const offeneVertraege = menschenSperren(save.gameState);
   if (offeneVertraege.length > 0) {
     const preview = await vorschau();
     return {

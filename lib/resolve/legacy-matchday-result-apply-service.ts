@@ -992,12 +992,12 @@ export class LegacyMatchdayResultApplyService {
     // FENSTER_UEBERHANG: dieser Spieltag schliesst das Fenster zur Saisonmitte.
     const vorSchluss = this.persistence.getSaveById(params.saveId)?.gameState;
     if (params.execute && vorSchluss && istMittelFensterOffen(vorSchluss)) {
-      raeumeKaderUeberhang({ saveId: params.saveId, persistence: this.persistence });
-      const danach = this.persistence.getSaveById(params.saveId)!.gameState;
-      const zuViele = kaderUeberhangSperrgruende(danach);
+      // Erst die Sperre des Menschen: ist der Spieltag ohnehin gesperrt, wird bei niemandem verkauft.
+      const zuViele = kaderUeberhangSperrgruende(vorSchluss);
       if (zuViele.length > 0) {
-        return { ok: false, source, error: kaderUeberhangText(danach, zuViele[0]!) ?? zuViele[0]!, canApply: false, blockingReasons: zuViele };
+        return { ok: false, source, error: kaderUeberhangText(vorSchluss, zuViele[0]!) ?? zuViele[0]!, canApply: false, blockingReasons: zuViele };
       }
+      raeumeKaderUeberhang({ saveId: params.saveId, persistence: this.persistence });
     }
 
     const prepared = await prepareLegacyMatchdayResultApply(
