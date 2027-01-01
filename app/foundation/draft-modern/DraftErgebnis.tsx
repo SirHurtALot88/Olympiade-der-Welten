@@ -226,7 +226,7 @@ function MeinKader({ k, d }: { k: DraftKontext; d: ErgebnisDaten }) {
   return (
     <section className="pan pkader" ref={panelRef} data-testid="draft-ergebnis-kader">
       <span ref={probe} style={{ position: "absolute", width: "var(--u)", height: 0, visibility: "hidden" }} />
-      <div className="pk"><h2>Mein Kader nach dem Draft</h2><span className="sp" /><span className="gk">{d.spieler.length} Picks · Ablösen {betragC(summeAbl)} · Gehalt {betragC(summeGeh)} je Saison</span></div>
+      <div className="pk"><h2>Mein Kader nach dem Draft</h2><span className="sp" /><span className="gk">{d.spieler.length} Picks · Ablösen {betragC(summeAbl)} · Gehalt {betragC(summeGeh)} je Saison im Schnitt</span></div>
       <div className="tbw">
         <SortTabelle klasse="tkader" spalten={spalten} zeilen={d.spieler} start={{ k: "nr", auf: true }} zeilenKey={(p) => p.playerId} mitFuss zeilenHoehe={zh} />
       </div>
@@ -477,7 +477,7 @@ function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet, weiterLabel = "Weiter" }
         </div>
         <div className="blk">
           <div className="gk"><span>Gehälter je Saison</span>{q.gehaltAnteil != null ? <b className="t">{Math.round(q.gehaltAnteil * 100)} % vom Gehaltstopf</b> : null}</div>
-          <div className="gross"><strong className="t" style={{ fontSize: "calc(1.9 * var(--u))" }}>{betragC(q.gehaltSumme)}</strong><small>Summe der Gehälter dieses Kaders</small></div>
+          <div className="gross"><strong className="t" style={{ fontSize: "calc(1.9 * var(--u))" }}>{betragC(q.gehaltSumme)}</strong><small>je Saison im Schnitt über die Laufzeit</small></div>
           {q.gehaltTopf != null ? (
             <>
               <div className="stp"><i className="g" style={{ width: `${Math.min(100, (q.gehaltSumme / q.gehaltTopf) * 100)}%` }} /></div>
