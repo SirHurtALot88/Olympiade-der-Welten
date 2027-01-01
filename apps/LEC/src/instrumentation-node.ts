@@ -9,6 +9,7 @@ import { startImageSync } from "./lib/images/runner";
 import { marketSyncStale, startMarketSync } from "./lib/market/runner";
 import { FULL_SYNC_HOUR, fullSyncStale, startBillbeeSync } from "./lib/billbee/runner";
 import { runStockReconcile, triggerOrderSync } from "./lib/billbee/webhookRun";
+import { wartendeBestellungen } from "./lib/tax/orderTax";
 import { berlinDayAndHour, dailyRunDue, startLaufTag } from "./lib/dailyRun";
 import { gefragtStand, startGefragtSync } from "./lib/reorder/gefragtSync";
 import { runMorningReport } from "./lib/report/run";
@@ -85,6 +86,8 @@ if (process.env.NODE_ENV === "production") {
   setInterval(einkaufLauf, 30 * 60_000);
   // Sicherheitsnetz fuer den Billbee-Webhook: alle 10 Minuten nur die neuesten Bestellungen (ein einziger Abruf), samt Meldung aufs Handy.
   setInterval(() => triggerOrderSync(prisma, { followUpMs: null }), 10 * 60_000);
+  // Bestellung schon von eBay da, Billbee hat sie noch nicht (Chris 01.01.2027): jede Minute bei Billbee nachfragen, damit die Steuerart sofort gesetzt wird.
+  setInterval(() => void wartendeBestellungen(prisma).then((w) => (w.length > 0 ? triggerOrderSync(prisma, { followUpMs: null }) : undefined)).catch(() => undefined), 60_000);
   // Bestand aller Artikel stündlich mit Billbee abgleichen (Chris 14.12.2026: nach Verkäufen blieb in LEC 1 oder 2 stehen, in Billbee/eBay war es 0).
   setTimeout(() => void runStockReconcile(prisma), 3 * 60_000).unref?.();
   setInterval(() => void runStockReconcile(prisma), HOUR_MS);

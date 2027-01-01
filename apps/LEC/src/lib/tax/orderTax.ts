@@ -19,6 +19,9 @@ import { erstattungInfo, istVoll } from "../orders/erstattung";
  */
 
 const AUTO_KEY = "steuer.vatmode.auto";
+/** Schlagwörter am Billbee-Auftrag: Steuerart geprüft und gesetzt / bitte vor der Rechnung prüfen. */
+export const TAG_OK = "Steuer-OK";
+export const TAG_PRUEFEN = "Steuer-prüfen";
 const berlinDay = berlinTag;
 /** 01.01.2027, 0 Uhr Berliner Zeit. */
 export const STEUERART_AB = new Date("2026-12-31T23:00:00.000Z");
@@ -185,6 +188,8 @@ async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{
         where: { ref: o.ref },
         data: { vatModeSet: got ?? o.expected, status: ok ? "gesetzt" : "abweichend", detail: ok ? null : okMode ? satz : `Billbee meldet Steuermodus ${got}` },
       });
+      // Zeichen direkt in Billbee (Chris 01.01.2027): Schlagwort am Auftrag, damit man vor der Rechnung sieht, ob die Steuerart geprüft ist.
+      await client.send("POST", `/orders/${encodeURIComponent(o.billbeeId)}/tags`, { Tags: [ok ? TAG_OK : TAG_PRUEFEN] }).catch(() => undefined);
       if (ok) gesetzt++;
       else fehler++;
     } catch (e) {
@@ -225,7 +230,7 @@ export interface KontrollZeile {
  * Bestellungen, die LEC schon von eBay kennt, Billbee aber noch nicht geliefert hat (Chris 01.01.2027): Billbee holt sie erst nach einigen Minuten,
  * LEC setzt die Steuerart erst danach. In der Zwischenzeit darf keine Rechnung entstehen; die Kontrollliste zeigt sie als „wartet“.
  */
-async function wartendeBestellungen(prisma: PrismaClient): Promise<{ ref: string; placedAt: Date }[]> {
+export async function wartendeBestellungen(prisma: PrismaClient): Promise<{ ref: string; placedAt: Date }[]> {
   const rows = await prisma.shopOrder.findMany({
     where: { placedAt: { gte: STEUERART_AB }, billbeeId: null },
     select: { ref: true, placedAt: true, items: { select: { title: true, article: { select: { isCard: true } } } } },

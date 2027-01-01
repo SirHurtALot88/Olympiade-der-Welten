@@ -13,6 +13,7 @@ function fakeBillbee(opts: { fail?: boolean; answer?: number } = {}) {
   const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
     const u = new URL(String(url));
     const id = decodeURIComponent(u.pathname.split("/").pop()!);
+    if (init?.method === "POST" && u.pathname.endsWith("/tags")) return new Response("{}");
     if (init?.method === "PATCH" && u.pathname.includes("/orders/")) {
       if (opts.fail) return new Response(JSON.stringify({ ErrorMessage: "kaputt" }), { status: 400 });
       const body = JSON.parse(String(init.body)) as { VatMode: number };
