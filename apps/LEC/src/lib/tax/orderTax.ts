@@ -136,6 +136,27 @@ async function erstattungenAbgleichen(prisma: PrismaClient, live: Set<string>): 
   return n;
 }
 
+/**
+ * Satz je Position (Chris 01.01.2027: Display 19 %, private 0 %, eine Rechnung): Die Billbee-API kann den Satz der Positionen nicht setzen,
+ * nur lesen. Die Antwort auf das PATCH enthält die Positionen; hier zählen die Stücke mit Steuerindex 1 (voll) und vergleichen mit den
+ * Stücken aus Topf 19. Null = nicht prüfbar (keine Positionen in der Antwort), sonst Text bei Abweichung oder "" bei Übereinstimmung.
+ */
+export function pruefeSatzJePosition(lots: readonly Zuteilung[], orderItems: unknown): string | null {
+  if (!Array.isArray(orderItems) || orderItems.length === 0) return null;
+  const erwartet19 = lots.filter((z) => z.topf === "19").reduce((s, z) => s + z.qty, 0);
+  let tatsaechlich19 = 0;
+  let gesamt = 0;
+  for (const it of orderItems as Json[]) {
+    const q = typeof it.Quantity === "number" ? it.Quantity : Number(it.Quantity ?? 1) || 1;
+    const idx = typeof it.TaxIndex === "number" ? it.TaxIndex : Number(it.TaxIndex ?? NaN);
+    if (Number.isNaN(idx)) return null;
+    gesamt += q;
+    if (idx === 1) tatsaechlich19 += q;
+  }
+  if (tatsaechlich19 === erwartet19) return "";
+  return `Satz je Position: Billbee hat ${tatsaechlich19} von ${gesamt} Stück mit 19 %, laut Töpfen sollten es ${erwartet19} sein (Artikel-Satz in Billbee prüfen, Karte „Satz in Billbee umstellen“)`;
+}
+
 /** Offene Bestellungen in Billbee auf den erwarteten Steuermodus setzen und das Ergebnis aus der Antwort prüfen. */
 async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{ gesetzt: number; fehler: number }> {
   const open = await prisma.orderTax.findMany({ where: { status: { in: ["offen", "fehler"] } }, orderBy: { placedAt: "asc" }, take: 100 });
@@ -151,10 +172,12 @@ async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{
       const res = await client.send<Json>("PATCH", `/orders/${encodeURIComponent(o.billbeeId)}`, { VatMode: o.expected });
       const data = (res?.Data ?? res ?? {}) as Json;
       const got = typeof data.VatMode === "number" ? data.VatMode : data.VatMode != null ? Number(data.VatMode) : null;
-      const ok = got === null || got === o.expected;
+      const okMode = got === null || got === o.expected;
+      const satz = okMode ? pruefeSatzJePosition(JSON.parse(o.lots) as Zuteilung[], data.OrderItems) : "";
+      const ok = okMode && !satz;
       await prisma.orderTax.update({
         where: { ref: o.ref },
-        data: { vatModeSet: got ?? o.expected, status: ok ? "gesetzt" : "abweichend", detail: ok ? null : `Billbee meldet Steuermodus ${got}` },
+        data: { vatModeSet: got ?? o.expected, status: ok ? "gesetzt" : "abweichend", detail: ok ? null : okMode ? satz : `Billbee meldet Steuermodus ${got}` },
       });
       if (ok) gesetzt++;
       else fehler++;
