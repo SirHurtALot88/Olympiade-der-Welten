@@ -28840,6 +28840,2056 @@
    "unsicher": false,
    "slug": "zytheron",
    "prioritaet": 2
+  },
+  {
+   "name": "Piu Piu",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Piu Piu",
+   "unsicher": false,
+   "slug": "piu-piu",
+   "prioritaet": 1
+  },
+  {
+   "name": "Rosi",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Rosi",
+   "unsicher": false,
+   "slug": "rosi",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ralle",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ralle",
+   "unsicher": false,
+   "slug": "ralle",
+   "prioritaet": 1
+  },
+  {
+   "name": "PJ",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Pie Dschäi",
+   "unsicher": false,
+   "slug": "pj",
+   "prioritaet": 1
+  },
+  {
+   "name": "Boris Wolkow",
+   "art": "spieler",
+   "sprache": "ru",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Borris Wollkoff",
+   "unsicher": false,
+   "slug": "boris-wolkow",
+   "prioritaet": 1
+  },
+  {
+   "name": "Hausmeister Grump",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Hausmeister Grammp",
+   "unsicher": false,
+   "slug": "hausmeister-grump",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mister Glubsch",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mister Glubsch",
+   "unsicher": false,
+   "slug": "mister-glubsch",
+   "prioritaet": 1
+  },
+  {
+   "name": "Lil’ Clout",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lil Klaut",
+   "unsicher": false,
+   "slug": "lil-clout",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kaiyana",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kaijahna",
+   "unsicher": true,
+   "slug": "kaiyana",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vyrmaul",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Würmaul",
+   "unsicher": true,
+   "slug": "vyrmaul",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ossek",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "original",
+   "sprechtext": "Ossek",
+   "unsicher": false,
+   "slug": "ossek",
+   "prioritaet": 1
+  },
+  {
+   "name": "Krähenmutter",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Krähenmutter",
+   "unsicher": false,
+   "slug": "kraehenmutter",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nahtbald",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Nahtbald",
+   "unsicher": false,
+   "slug": "nahtbald",
+   "prioritaet": 1
+  },
+  {
+   "name": "Galgenweide",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Galgenweide",
+   "unsicher": false,
+   "slug": "galgenweide",
+   "prioritaet": 1
+  },
+  {
+   "name": "Solveil",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Solwejl",
+   "unsicher": false,
+   "slug": "solveil",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sanguine",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sänngwin",
+   "unsicher": false,
+   "slug": "sanguine",
+   "prioritaet": 1
+  },
+  {
+   "name": "Razka",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Raska",
+   "unsicher": false,
+   "slug": "razka",
+   "prioritaet": 1
+  },
+  {
+   "name": "Schorf",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Schorf",
+   "unsicher": false,
+   "slug": "schorf",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sieb",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Sieb",
+   "unsicher": false,
+   "slug": "sieb",
+   "prioritaet": 1
+  },
+  {
+   "name": "Husk",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Hask",
+   "unsicher": false,
+   "slug": "husk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Glockenfraß",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Glockenfraß",
+   "unsicher": false,
+   "slug": "glockenfrass",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vesper",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wesper",
+   "unsicher": false,
+   "slug": "vesper",
+   "prioritaet": 1
+  },
+  {
+   "name": "Glimm",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Glimm",
+   "unsicher": false,
+   "slug": "glimm",
+   "prioritaet": 1
+  },
+  {
+   "name": "Lull",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lall",
+   "unsicher": false,
+   "slug": "lull",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tallow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Tällou",
+   "unsicher": false,
+   "slug": "tallow",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zöllner",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Zöllner",
+   "unsicher": false,
+   "slug": "zoellner",
+   "prioritaet": 1
+  },
+  {
+   "name": "Pfandfrau",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Pfandfrau",
+   "unsicher": false,
+   "slug": "pfandfrau",
+   "prioritaet": 1
+  },
+  {
+   "name": "Klotz",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Klotz",
+   "unsicher": false,
+   "slug": "klotz",
+   "prioritaet": 1
+  },
+  {
+   "name": "Varkas Noct",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Warkas Nokkt",
+   "unsicher": false,
+   "slug": "varkas-noct",
+   "prioritaet": 1
+  },
+  {
+   "name": "Qamar ibn Sahir",
+   "art": "spieler",
+   "sprache": "ar",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kamar ibn Sahir",
+   "unsicher": true,
+   "slug": "qamar-ibn-sahir",
+   "prioritaet": 1
+  },
+  {
+   "name": "Knarz Moorschnabel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Knarz Moorschnabel",
+   "unsicher": false,
+   "slug": "knarz-moorschnabel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Morana Moorhaar",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Morahna Moorhaar",
+   "unsicher": false,
+   "slug": "morana-moorhaar",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tömör",
+   "art": "spieler",
+   "sprache": "hu",
+   "vorlesen": "original",
+   "sprechtext": "Tömör",
+   "unsicher": false,
+   "slug": "toemoer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Aysel",
+   "art": "spieler",
+   "sprache": "tr",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Aisel",
+   "unsicher": false,
+   "slug": "aysel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Níðhild",
+   "art": "spieler",
+   "sprache": "non",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Niedhild",
+   "unsicher": true,
+   "slug": "nidhild",
+   "prioritaet": 1
+  },
+  {
+   "name": "Marzanna",
+   "art": "spieler",
+   "sprache": "pl",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Marsanna",
+   "unsicher": false,
+   "slug": "marzanna",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zorya Kestrel",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sorja Kestrel",
+   "unsicher": false,
+   "slug": "zorya-kestrel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Calypso",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Calypso",
+   "unsicher": false,
+   "slug": "calypso",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ivo Nebelkranich",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ivo Nebelkranich",
+   "unsicher": false,
+   "slug": "ivo-nebelkranich",
+   "prioritaet": 1
+  },
+  {
+   "name": "Silvio Aramant",
+   "art": "spieler",
+   "sprache": "it",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Silwio Aramant",
+   "unsicher": false,
+   "slug": "silvio-aramant",
+   "prioritaet": 1
+  },
+  {
+   "name": "Amara Goldschwinge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Amara Goldschwinge",
+   "unsicher": false,
+   "slug": "amara-goldschwinge",
+   "prioritaet": 1
+  },
+  {
+   "name": "Don Kikeriki",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Don Kikeriki",
+   "unsicher": false,
+   "slug": "don-kikeriki",
+   "prioritaet": 1
+  },
+  {
+   "name": "Madame Celestine Mondschein",
+   "art": "spieler",
+   "sprache": "fr",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Madamm Selestihn Mondschein",
+   "unsicher": false,
+   "slug": "madame-celestine-mondschein",
+   "prioritaet": 1
+  },
+  {
+   "name": "Malrik Rotmaul",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Malrik Rotmaul",
+   "unsicher": false,
+   "slug": "malrik-rotmaul",
+   "prioritaet": 1
+  },
+  {
+   "name": "Morvina Silberlöffel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Morwina Silberlöffel",
+   "unsicher": false,
+   "slug": "morvina-silberloeffel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Eirlys Silbergrat",
+   "art": "spieler",
+   "sprache": "cy",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ehrlis Silbergrat",
+   "unsicher": true,
+   "slug": "eirlys-silbergrat",
+   "prioritaet": 1
+  },
+  {
+   "name": "Miko Pflaumenblüte",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mihko Pflaumenblüte",
+   "unsicher": false,
+   "slug": "miko-pflaumenbluete",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nereza Schweigefeder",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nerehsa Schweigefeder",
+   "unsicher": false,
+   "slug": "nereza-schweigefeder",
+   "prioritaet": 1
+  },
+  {
+   "name": "Oskar Tausendblick",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Oskar Tausendblick",
+   "unsicher": false,
+   "slug": "oskar-tausendblick",
+   "prioritaet": 1
+  },
+  {
+   "name": "Pippa Federflick",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Pippa Federflick",
+   "unsicher": false,
+   "slug": "pippa-federflick",
+   "prioritaet": 1
+  },
+  {
+   "name": "Veyra Dornwind",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wehra Dornwind",
+   "unsicher": false,
+   "slug": "veyra-dornwind",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ragna Aschenfels",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ragna Aschenfels",
+   "unsicher": false,
+   "slug": "ragna-aschenfels",
+   "prioritaet": 1
+  },
+  {
+   "name": "Springer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Springer",
+   "unsicher": false,
+   "slug": "springer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Souffleuse",
+   "art": "spieler",
+   "sprache": "fr",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sufflöhse",
+   "unsicher": false,
+   "slug": "souffleuse",
+   "prioritaet": 1
+  },
+  {
+   "name": "Neige",
+   "art": "spieler",
+   "sprache": "fr",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Näsch",
+   "unsicher": true,
+   "slug": "neige",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zapfer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Zapfer",
+   "unsicher": false,
+   "slug": "zapfer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Abakus",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Abakus",
+   "unsicher": false,
+   "slug": "abakus",
+   "prioritaet": 1
+  },
+  {
+   "name": "Rochade",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Rochahde",
+   "unsicher": false,
+   "slug": "rochade",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sichelmutter",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Sichelmutter",
+   "unsicher": false,
+   "slug": "sichelmutter",
+   "prioritaet": 1
+  },
+  {
+   "name": "Punktum",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Punktum",
+   "unsicher": false,
+   "slug": "punktum",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zirkelmaul",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Zirkelmaul",
+   "unsicher": false,
+   "slug": "zirkelmaul",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kurbel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kurbel",
+   "unsicher": false,
+   "slug": "kurbel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Trixa",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Trixa",
+   "unsicher": false,
+   "slug": "trixa",
+   "prioritaet": 1
+  },
+  {
+   "name": "Motte",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Motte",
+   "unsicher": false,
+   "slug": "motte",
+   "prioritaet": 1
+  },
+  {
+   "name": "Pockel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Pockel",
+   "unsicher": false,
+   "slug": "pockel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mogrosh",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Mogrosch",
+   "unsicher": false,
+   "slug": "mogrosh",
+   "prioritaet": 1
+  },
+  {
+   "name": "Uzzi",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "original",
+   "sprechtext": "Uzzi",
+   "unsicher": false,
+   "slug": "uzzi",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zilli",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Zilli",
+   "unsicher": false,
+   "slug": "zilli",
+   "prioritaet": 1
+  },
+  {
+   "name": "Skrag",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Skräg",
+   "unsicher": false,
+   "slug": "skrag",
+   "prioritaet": 1
+  },
+  {
+   "name": "Grindel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Grindel",
+   "unsicher": false,
+   "slug": "grindel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nixa",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Nixa",
+   "unsicher": false,
+   "slug": "nixa",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nobbe",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Nobbe",
+   "unsicher": false,
+   "slug": "nobbe",
+   "prioritaet": 1
+  },
+  {
+   "name": "Lysander",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Lüsander",
+   "unsicher": false,
+   "slug": "lysander",
+   "prioritaet": 1
+  },
+  {
+   "name": "Fipps",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Fipps",
+   "unsicher": false,
+   "slug": "fipps",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ulgur",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ulgur",
+   "unsicher": false,
+   "slug": "ulgur",
+   "prioritaet": 1
+  },
+  {
+   "name": "Moloss",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Moloss",
+   "unsicher": false,
+   "slug": "moloss",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kappes",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kappes",
+   "unsicher": false,
+   "slug": "kappes",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ferrox",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ferrocks",
+   "unsicher": false,
+   "slug": "ferrox",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kesh",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kesch",
+   "unsicher": false,
+   "slug": "kesh",
+   "prioritaet": 1
+  },
+  {
+   "name": "Gnash",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Näsch",
+   "unsicher": false,
+   "slug": "gnash",
+   "prioritaet": 1
+  },
+  {
+   "name": "Oktopussa",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Oktopussa",
+   "unsicher": false,
+   "slug": "oktopussa",
+   "prioritaet": 1
+  },
+  {
+   "name": "Quill",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kuill",
+   "unsicher": false,
+   "slug": "quill",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tarsk",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Tarsk",
+   "unsicher": false,
+   "slug": "tarsk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zunder",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Zunder",
+   "unsicher": false,
+   "slug": "zunder",
+   "prioritaet": 1
+  },
+  {
+   "name": "Fenja",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Fennja",
+   "unsicher": false,
+   "slug": "fenja",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mossbart",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mossbart",
+   "unsicher": false,
+   "slug": "mossbart",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nimbus",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Nimbus",
+   "unsicher": false,
+   "slug": "nimbus",
+   "prioritaet": 1
+  },
+  {
+   "name": "Skorr",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Skorr",
+   "unsicher": false,
+   "slug": "skorr",
+   "prioritaet": 1
+  },
+  {
+   "name": "Harrak",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Harrak",
+   "unsicher": false,
+   "slug": "harrak",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mirel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mirel",
+   "unsicher": false,
+   "slug": "mirel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Rostkaiser",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Rostkaiser",
+   "unsicher": false,
+   "slug": "rostkaiser",
+   "prioritaet": 1
+  },
+  {
+   "name": "Brakwasser",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Brakwasser",
+   "unsicher": false,
+   "slug": "brakwasser",
+   "prioritaet": 1
+  },
+  {
+   "name": "Gemini",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Dschemminai",
+   "unsicher": false,
+   "slug": "gemini",
+   "prioritaet": 1
+  },
+  {
+   "name": "Geiger",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Geiger",
+   "unsicher": false,
+   "slug": "geiger",
+   "prioritaet": 1
+  },
+  {
+   "name": "Molch",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Molch",
+   "unsicher": false,
+   "slug": "molch",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sporn",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Sporn",
+   "unsicher": false,
+   "slug": "sporn",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kalmar",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kalmar",
+   "unsicher": false,
+   "slug": "kalmar",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kumo",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kumo",
+   "unsicher": false,
+   "slug": "kumo",
+   "prioritaet": 1
+  },
+  {
+   "name": "Retiarius",
+   "art": "spieler",
+   "sprache": "la",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Rehtiarius",
+   "unsicher": false,
+   "slug": "retiarius",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ug-Ugg",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ug-Ugg",
+   "unsicher": false,
+   "slug": "ug-ugg",
+   "prioritaet": 1
+  },
+  {
+   "name": "Gulp",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Gulp",
+   "unsicher": false,
+   "slug": "gulp",
+   "prioritaet": 1
+  },
+  {
+   "name": "Splitt",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Splitt",
+   "unsicher": false,
+   "slug": "splitt",
+   "prioritaet": 1
+  },
+  {
+   "name": "Wimmel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Wimmel",
+   "unsicher": false,
+   "slug": "wimmel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mondzahn",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mondzahn",
+   "unsicher": false,
+   "slug": "mondzahn",
+   "prioritaet": 1
+  },
+  {
+   "name": "Krume",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Krume",
+   "unsicher": false,
+   "slug": "krume",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tilda",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Tilda",
+   "unsicher": false,
+   "slug": "tilda",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kettenbrecher",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kettenbrecher",
+   "unsicher": false,
+   "slug": "kettenbrecher",
+   "prioritaet": 1
+  },
+  {
+   "name": "Wurzel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Wurzel",
+   "unsicher": false,
+   "slug": "wurzel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Fussel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Fussel",
+   "unsicher": false,
+   "slug": "fussel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Trude",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Trude",
+   "unsicher": false,
+   "slug": "trude",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kuckuck",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Kuckuck",
+   "unsicher": false,
+   "slug": "kuckuck",
+   "prioritaet": 1
+  },
+  {
+   "name": "Static",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Stättik",
+   "unsicher": false,
+   "slug": "static",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nadir",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nadihr",
+   "unsicher": false,
+   "slug": "nadir",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vrenna Goldbiss",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wrenna Goldbiss",
+   "unsicher": false,
+   "slug": "vrenna-goldbiss",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vhyssra die Vielmündige",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wüssra die Vielmündige",
+   "unsicher": false,
+   "slug": "vhyssra-die-vielmuendige",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ulmira Leuchtfraß",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ulmira Leuchtfraß",
+   "unsicher": false,
+   "slug": "ulmira-leuchtfrass",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tjark Nachtruf",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Tjark Nachtruf",
+   "unsicher": false,
+   "slug": "tjark-nachtruf",
+   "prioritaet": 1
+  },
+  {
+   "name": "Swantje Silberschwinge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Swantje Silberschwinge",
+   "unsicher": false,
+   "slug": "swantje-silberschwinge",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sunisa Sturmlotse",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Sunisa Sturmlotse",
+   "unsicher": false,
+   "slug": "sunisa-sturmlotse",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sugar",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Schugger",
+   "unsicher": false,
+   "slug": "sugar",
+   "prioritaet": 1
+  },
+  {
+   "name": "Silvio Egelschnitt",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Silvio Egelschnitt",
+   "unsicher": false,
+   "slug": "silvio-egelschnitt",
+   "prioritaet": 1
+  },
+  {
+   "name": "Schmackes",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Schmackes",
+   "unsicher": false,
+   "slug": "schmackes",
+   "prioritaet": 1
+  },
+  {
+   "name": "Roxy Rabenkralle",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Rocksi Rabenkralle",
+   "unsicher": false,
+   "slug": "roxy-rabenkralle",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ombrelle Nahtmund",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ombrell Nahtmund",
+   "unsicher": false,
+   "slug": "ombrelle-nahtmund",
+   "prioritaet": 1
+  },
+  {
+   "name": "Oktavar Knochentakt",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Oktavar Knochentakt",
+   "unsicher": false,
+   "slug": "oktavar-knochentakt",
+   "prioritaet": 1
+  },
+  {
+   "name": "Morrah Aasmutter",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Morrah Aasmutter",
+   "unsicher": false,
+   "slug": "morrah-aasmutter",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mordiane Dornfeld",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mordiane Dornfeld",
+   "unsicher": false,
+   "slug": "mordiane-dornfeld",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mehlach der Nachtbäcker",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mehlach der Nachtbäcker",
+   "unsicher": false,
+   "slug": "mehlach-der-nachtbaecker",
+   "prioritaet": 1
+  },
+  {
+   "name": "Malee Glanzfang",
+   "art": "spieler",
+   "sprache": "th",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Malie Glanzfang",
+   "unsicher": false,
+   "slug": "malee-glanzfang",
+   "prioritaet": 1
+  },
+  {
+   "name": "Larion Buntschwinge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Larion Buntschwinge",
+   "unsicher": false,
+   "slug": "larion-buntschwinge",
+   "prioritaet": 1
+  },
+  {
+   "name": "Konstantin Schillerkopf",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Konstantin Schillerkopf",
+   "unsicher": false,
+   "slug": "konstantin-schillerkopf",
+   "prioritaet": 1
+  },
+  {
+   "name": "Knubbel Schmorhelm",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Knubbel Schmorhelm",
+   "unsicher": false,
+   "slug": "knubbel-schmorhelm",
+   "prioritaet": 1
+  },
+  {
+   "name": "Jucki Mutti",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Jucki Mutti",
+   "unsicher": false,
+   "slug": "jucki-mutti",
+   "prioritaet": 1
+  },
+  {
+   "name": "Gnaurr",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Gnaurr",
+   "unsicher": false,
+   "slug": "gnaurr",
+   "prioritaet": 1
+  },
+  {
+   "name": "Fiepke Rohrsang",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Fiepke Rohrsang",
+   "unsicher": false,
+   "slug": "fiepke-rohrsang",
+   "prioritaet": 1
+  },
+  {
+   "name": "Doktor Quirlath",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Doktor Quirlath",
+   "unsicher": false,
+   "slug": "doktor-quirlath",
+   "prioritaet": 1
+  },
+  {
+   "name": "Dara Donnerhüfte",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Dara Donnerhüfte",
+   "unsicher": false,
+   "slug": "dara-donnerhuefte",
+   "prioritaet": 1
+  },
+  {
+   "name": "Brogg Ohnegrund",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Brogg Ohnegrund",
+   "unsicher": false,
+   "slug": "brogg-ohnegrund",
+   "prioritaet": 1
+  },
+  {
+   "name": "Balduin Zwirbelbart",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Balduin Zwirbelbart",
+   "unsicher": false,
+   "slug": "balduin-zwirbelbart",
+   "prioritaet": 1
+  },
+  {
+   "name": "Amalthe Tintenlos",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Amalthe Tintenlos",
+   "unsicher": false,
+   "slug": "amalthe-tintenlos",
+   "prioritaet": 1
+  },
+  {
+   "name": "Rubina Sturmschwinge",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Rubina Sturmschwinge",
+   "unsicher": false,
+   "slug": "rubina-sturmschwinge",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zeto Kaiman",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Seto Kaiman",
+   "unsicher": false,
+   "slug": "zeto-kaiman",
+   "prioritaet": 1
+  },
+  {
+   "name": "Yskel",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Üskel",
+   "unsicher": false,
+   "slug": "yskel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Yrsa Stillschwinge",
+   "art": "spieler",
+   "sprache": "non",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ürsa Stillschwinge",
+   "unsicher": false,
+   "slug": "yrsa-stillschwinge",
+   "prioritaet": 1
+  },
+  {
+   "name": "Eero Kivimäki",
+   "art": "spieler",
+   "sprache": "fi",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Ehro Kiwimäki",
+   "unsicher": false,
+   "slug": "eero-kivimaeki",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zygmunt Vlekk",
+   "art": "spieler",
+   "sprache": "pl",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Siegmunt Wleck",
+   "unsicher": true,
+   "slug": "zygmunt-vlekk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Cassian Vey",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Kässian Wäi",
+   "unsicher": false,
+   "slug": "cassian-vey",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vasko Škraban",
+   "art": "spieler",
+   "sprache": "sl",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Wasko Schkraban",
+   "unsicher": true,
+   "slug": "vasko-skraban",
+   "prioritaet": 1
+  },
+  {
+   "name": "Balthézar Biss",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Baltasar Biss",
+   "unsicher": false,
+   "slug": "balthezar-biss",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zuleika Nachtkrämer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Suleika Nachtkrämer",
+   "unsicher": false,
+   "slug": "zuleika-nachtkraemer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zé Krawall",
+   "art": "spieler",
+   "sprache": "pt",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Seh Krawall",
+   "unsicher": false,
+   "slug": "ze-krawall",
+   "prioritaet": 1
+  },
+  {
+   "name": "Miette & Monsieur Molle",
+   "art": "spieler",
+   "sprache": "fr",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Miett und Mössjö Moll",
+   "unsicher": false,
+   "slug": "miette-und-monsieur-molle",
+   "prioritaet": 1
+  },
+  {
+   "name": "Altanaa",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Altanaa",
+   "unsicher": false,
+   "slug": "altanaa",
+   "prioritaet": 1
+  },
+  {
+   "name": "Oumé",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Umeh",
+   "unsicher": true,
+   "slug": "oume",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ravenna Chainsong",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ravenna Chainsong",
+   "unsicher": false,
+   "slug": "ravenna-chainsong",
+   "prioritaet": 1
+  },
+  {
+   "name": "Aelwyn Stormbraid",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Aelwyn Stormbraid",
+   "unsicher": false,
+   "slug": "aelwyn-stormbraid",
+   "prioritaet": 1
+  },
+  {
+   "name": "Grenadier Grukk",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Grenadier Grukk",
+   "unsicher": false,
+   "slug": "grenadier-grukk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Old Kessrak",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Old Kessrak",
+   "unsicher": false,
+   "slug": "old-kessrak",
+   "prioritaet": 1
+  },
+  {
+   "name": "Gunsmith Orrin",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Gunsmith Orrin",
+   "unsicher": false,
+   "slug": "gunsmith-orrin",
+   "prioritaet": 1
+  },
+  {
+   "name": "Archon Velkhar",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Archon Velkhar",
+   "unsicher": false,
+   "slug": "archon-velkhar",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mordax the Ripper",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Mordax the Ripper",
+   "unsicher": false,
+   "slug": "mordax-the-ripper",
+   "prioritaet": 1
+  },
+  {
+   "name": "Vesper Nightlance",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Vesper Nightlance",
+   "unsicher": false,
+   "slug": "vesper-nightlance",
+   "prioritaet": 1
+  },
+  {
+   "name": "Bastian Ironwall",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Bastian Ironwall",
+   "unsicher": false,
+   "slug": "bastian-ironwall",
+   "prioritaet": 1
+  },
+  {
+   "name": "Quartermaster Silas",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Quartermaster Silas",
+   "unsicher": false,
+   "slug": "quartermaster-silas",
+   "prioritaet": 1
+  },
+  {
+   "name": "Cassius Embercrown",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Cassius Embercrown",
+   "unsicher": false,
+   "slug": "cassius-embercrown",
+   "prioritaet": 1
+  },
+  {
+   "name": "Klickmaul",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Klickmaul",
+   "unsicher": false,
+   "slug": "klickmaul",
+   "prioritaet": 1
+  },
+  {
+   "name": "Aschgrimm",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Aschgrimm",
+   "unsicher": false,
+   "slug": "aschgrimm",
+   "prioritaet": 1
+  },
+  {
+   "name": "Dicke Berta",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Dicke Berta",
+   "unsicher": false,
+   "slug": "dicke-berta",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ossuar",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ossuar",
+   "unsicher": false,
+   "slug": "ossuar",
+   "prioritaet": 1
+  },
+  {
+   "name": "Grimmelda",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Grimmelda",
+   "unsicher": false,
+   "slug": "grimmelda",
+   "prioritaet": 1
+  },
+  {
+   "name": "Siechwart",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Siechwart",
+   "unsicher": false,
+   "slug": "siechwart",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tiefenvater",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Tiefenvater",
+   "unsicher": false,
+   "slug": "tiefenvater",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nachflüsterer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Nachflüsterer",
+   "unsicher": false,
+   "slug": "nachfluesterer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Klo-Dibbuk",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Klo-Dibbuk",
+   "unsicher": false,
+   "slug": "klo-dibbuk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Purzelwurm",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Purzelwurm",
+   "unsicher": false,
+   "slug": "purzelwurm",
+   "prioritaet": 1
+  },
+  {
+   "name": "Schacker",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Schacker",
+   "unsicher": false,
+   "slug": "schacker",
+   "prioritaet": 1
+  },
+  {
+   "name": "Elfriede",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Elfriede",
+   "unsicher": false,
+   "slug": "elfriede",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mortimer Haas",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mortimer Haas",
+   "unsicher": false,
+   "slug": "mortimer-haas",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ada Morrow",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Ada Morrow",
+   "unsicher": false,
+   "slug": "ada-morrow",
+   "prioritaet": 1
+  },
+  {
+   "name": "Harlan Voss",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Harlan Voss",
+   "unsicher": false,
+   "slug": "harlan-voss",
+   "prioritaet": 1
+  },
+  {
+   "name": "Probe Neun",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Probe Neun",
+   "unsicher": false,
+   "slug": "probe-neun",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sackmann",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Sackmann",
+   "unsicher": false,
+   "slug": "sackmann",
+   "prioritaet": 1
+  },
+  {
+   "name": "Greifer",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Greifer",
+   "unsicher": false,
+   "slug": "greifer",
+   "prioritaet": 1
+  },
+  {
+   "name": "Schlickmutter",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Schlickmutter",
+   "unsicher": false,
+   "slug": "schlickmutter",
+   "prioritaet": 1
+  },
+  {
+   "name": "Flickwerk",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Flickwerk",
+   "unsicher": false,
+   "slug": "flickwerk",
+   "prioritaet": 1
+  },
+  {
+   "name": "Theriak",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Theriak",
+   "unsicher": false,
+   "slug": "theriak",
+   "prioritaet": 1
+  },
+  {
+   "name": "Bruna",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Bruna",
+   "unsicher": false,
+   "slug": "bruna",
+   "prioritaet": 1
+  },
+  {
+   "name": "Klöppel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Klöppel",
+   "unsicher": false,
+   "slug": "kloeppel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Tickett",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Tickett",
+   "unsicher": false,
+   "slug": "tickett",
+   "prioritaet": 1
+  },
+  {
+   "name": "Ortwin",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Ortwin",
+   "unsicher": false,
+   "slug": "ortwin",
+   "prioritaet": 1
+  },
+  {
+   "name": "Hedda Silberguss",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Hedda Silberguss",
+   "unsicher": false,
+   "slug": "hedda-silberguss",
+   "prioritaet": 1
+  },
+  {
+   "name": "Isra",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Isra",
+   "unsicher": false,
+   "slug": "isra",
+   "prioritaet": 1
+  },
+  {
+   "name": "Oneira",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "original",
+   "sprechtext": "Oneira",
+   "unsicher": false,
+   "slug": "oneira",
+   "prioritaet": 1
+  },
+  {
+   "name": "Mutter Eibe",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Mutter Eibe",
+   "unsicher": false,
+   "slug": "mutter-eibe",
+   "prioritaet": 1
+  },
+  {
+   "name": "Sahrek",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "original",
+   "sprechtext": "Sahrek",
+   "unsicher": false,
+   "slug": "sahrek",
+   "prioritaet": 1
+  },
+  {
+   "name": "Aurel",
+   "art": "spieler",
+   "sprache": "de",
+   "vorlesen": "original",
+   "sprechtext": "Aurel",
+   "unsicher": false,
+   "slug": "aurel",
+   "prioritaet": 1
+  },
+  {
+   "name": "Magnor Redmaw",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Magnor Redmaw",
+   "unsicher": false,
+   "slug": "magnor-redmaw",
+   "prioritaet": 1
+  },
+  {
+   "name": "Kethra Redcrest",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Kethra Redcrest",
+   "unsicher": false,
+   "slug": "kethra-redcrest",
+   "prioritaet": 1
+  },
+  {
+   "name": "Morvyn Redshroud",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Morwin Redschraud",
+   "unsicher": false,
+   "slug": "morvyn-redshroud",
+   "prioritaet": 1
+  },
+  {
+   "name": "Nekhtaris",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Nektaris",
+   "unsicher": false,
+   "slug": "nekhtaris",
+   "prioritaet": 1
+  },
+  {
+   "name": "Isolde Thornmere",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Isolde Thornmere",
+   "unsicher": false,
+   "slug": "isolde-thornmere",
+   "prioritaet": 1
+  },
+  {
+   "name": "Zahira Bloodmoon",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Zahira Bloodmoon",
+   "unsicher": false,
+   "slug": "zahira-bloodmoon",
+   "prioritaet": 1
+  },
+  {
+   "name": "Xha'Veth",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Scha Wett",
+   "unsicher": true,
+   "slug": "xha-veth",
+   "prioritaet": 1
+  },
+  {
+   "name": "Szyrrak",
+   "art": "spieler",
+   "sprache": "fx",
+   "vorlesen": "sprechtext",
+   "sprechtext": "Sirrak",
+   "unsicher": true,
+   "slug": "szyrrak",
+   "prioritaet": 1
+  },
+  {
+   "name": "Valeria Ashcroft",
+   "art": "spieler",
+   "sprache": "en",
+   "vorlesen": "original",
+   "sprechtext": "Valeria Ashcroft",
+   "unsicher": false,
+   "slug": "valeria-ashcroft",
+   "prioritaet": 1
   }
  ]
 }

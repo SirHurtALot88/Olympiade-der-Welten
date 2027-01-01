@@ -1,6 +1,6 @@
 {
  "stand": "2026-12-13",
- "anzahl": 3016,
+ "anzahl": 3221,
  "hinweis": "Einträge mit pool=true: Dateien liegen auf dem Daten-Branch kommentar-audio-pool (index-pool.json) Spieler mit Namensfassung enttaeuscht (12.12.): nur die 439 Kaderspieler (prioritaet 1), nicht der Pool. Spott-Fassung seit 13.12. mit der Marke (deadpan) statt (sarcastic). Namensfassung wuetend (13.12.): jetzt auch fuer die 439 Kaderspieler, nicht fuer den Pool. Alle Namen- und Satzaufnahmen sind seit 13.12. auf -19 LUFS angeglichen (Laute nicht).",
  "namen": [
   {
@@ -45325,6 +45325,5951 @@
    "slug": "zytheron",
    "vorlesen": "sprechtext",
    "pool": true
+  },
+  {
+   "name": "Piu Piu",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "piu-piu",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/piu-piu-ruhig.ogg",
+      "dauerMs": 1086
+     },
+     "ruf": {
+      "datei": "gorrak/piu-piu-ruf.ogg",
+      "dauerMs": 897
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/piu-piu-ruhig.ogg",
+      "dauerMs": 846
+     },
+     "ruf": {
+      "datei": "vex/piu-piu-ruf.ogg",
+      "dauerMs": 855
+     }
+    }
+   }
+  },
+  {
+   "name": "Rosi",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "rosi",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/rosi-ruhig.ogg",
+      "dauerMs": 1222
+     },
+     "ruf": {
+      "datei": "gorrak/rosi-ruf.ogg",
+      "dauerMs": 1180
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/rosi-ruhig.ogg",
+      "dauerMs": 978
+     },
+     "ruf": {
+      "datei": "vex/rosi-ruf.ogg",
+      "dauerMs": 1000
+     }
+    }
+   }
+  },
+  {
+   "name": "Ralle",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ralle",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ralle-ruhig.ogg",
+      "dauerMs": 1061
+     },
+     "ruf": {
+      "datei": "gorrak/ralle-ruf.ogg",
+      "dauerMs": 968
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ralle-ruhig.ogg",
+      "dauerMs": 843
+     },
+     "ruf": {
+      "datei": "vex/ralle-ruf.ogg",
+      "dauerMs": 1000
+     }
+    }
+   }
+  },
+  {
+   "name": "PJ",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "pj",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/pj-ruhig.ogg",
+      "dauerMs": 1495
+     },
+     "ruf": {
+      "datei": "gorrak/pj-ruf.ogg",
+      "dauerMs": 1615
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/pj-ruhig.ogg",
+      "dauerMs": 1155
+     },
+     "ruf": {
+      "datei": "vex/pj-ruf.ogg",
+      "dauerMs": 1309
+     }
+    }
+   }
+  },
+  {
+   "name": "Boris Wolkow",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "boris-wolkow",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/boris-wolkow-ruhig.ogg",
+      "dauerMs": 1935
+     },
+     "ruf": {
+      "datei": "gorrak/boris-wolkow-ruf.ogg",
+      "dauerMs": 1748
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/boris-wolkow-ruhig.ogg",
+      "dauerMs": 1790
+     },
+     "ruf": {
+      "datei": "vex/boris-wolkow-ruf.ogg",
+      "dauerMs": 1586
+     }
+    }
+   }
+  },
+  {
+   "name": "Hausmeister Grump",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "hausmeister-grump",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/hausmeister-grump-ruhig.ogg",
+      "dauerMs": 1902
+     },
+     "ruf": {
+      "datei": "gorrak/hausmeister-grump-ruf.ogg",
+      "dauerMs": 1713
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/hausmeister-grump-ruhig.ogg",
+      "dauerMs": 1870
+     },
+     "ruf": {
+      "datei": "vex/hausmeister-grump-ruf.ogg",
+      "dauerMs": 1444
+     }
+    }
+   }
+  },
+  {
+   "name": "Mister Glubsch",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mister-glubsch",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mister-glubsch-ruhig.ogg",
+      "dauerMs": 1633
+     },
+     "ruf": {
+      "datei": "gorrak/mister-glubsch-ruf.ogg",
+      "dauerMs": 1344
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mister-glubsch-ruhig.ogg",
+      "dauerMs": 1685
+     },
+     "ruf": {
+      "datei": "vex/mister-glubsch-ruf.ogg",
+      "dauerMs": 1311
+     }
+    }
+   }
+  },
+  {
+   "name": "Lil’ Clout",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "lil-clout",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/lil-clout-ruhig.ogg",
+      "dauerMs": 1626
+     },
+     "ruf": {
+      "datei": "gorrak/lil-clout-ruf.ogg",
+      "dauerMs": 1379
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/lil-clout-ruhig.ogg",
+      "dauerMs": 1359
+     },
+     "ruf": {
+      "datei": "vex/lil-clout-ruf.ogg",
+      "dauerMs": 1157
+     }
+    }
+   }
+  },
+  {
+   "name": "Kaiyana",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kaiyana",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kaiyana-ruhig.ogg",
+      "dauerMs": 1479
+     },
+     "ruf": {
+      "datei": "gorrak/kaiyana-ruf.ogg",
+      "dauerMs": 1280
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kaiyana-ruhig.ogg",
+      "dauerMs": 1204
+     },
+     "ruf": {
+      "datei": "vex/kaiyana-ruf.ogg",
+      "dauerMs": 1310
+     }
+    }
+   }
+  },
+  {
+   "name": "Vyrmaul",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vyrmaul",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vyrmaul-ruhig.ogg",
+      "dauerMs": 1642
+     },
+     "ruf": {
+      "datei": "gorrak/vyrmaul-ruf.ogg",
+      "dauerMs": 1222
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vyrmaul-ruhig.ogg",
+      "dauerMs": 1315
+     },
+     "ruf": {
+      "datei": "vex/vyrmaul-ruf.ogg",
+      "dauerMs": 1240
+     }
+    }
+   }
+  },
+  {
+   "name": "Ossek",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ossek",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ossek-ruhig.ogg",
+      "dauerMs": 872
+     },
+     "ruf": {
+      "datei": "gorrak/ossek-ruf.ogg",
+      "dauerMs": 886
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ossek-ruhig.ogg",
+      "dauerMs": 843
+     },
+     "ruf": {
+      "datei": "vex/ossek-ruf.ogg",
+      "dauerMs": 741
+     }
+    }
+   }
+  },
+  {
+   "name": "Krähenmutter",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kraehenmutter",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kraehenmutter-ruhig.ogg",
+      "dauerMs": 1528
+     },
+     "ruf": {
+      "datei": "gorrak/kraehenmutter-ruf.ogg",
+      "dauerMs": 1396
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kraehenmutter-ruhig.ogg",
+      "dauerMs": 1265
+     },
+     "ruf": {
+      "datei": "vex/kraehenmutter-ruf.ogg",
+      "dauerMs": 1139
+     }
+    }
+   }
+  },
+  {
+   "name": "Nahtbald",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nahtbald",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nahtbald-ruhig.ogg",
+      "dauerMs": 1302
+     },
+     "ruf": {
+      "datei": "gorrak/nahtbald-ruf.ogg",
+      "dauerMs": 1258
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nahtbald-ruhig.ogg",
+      "dauerMs": 1062
+     },
+     "ruf": {
+      "datei": "vex/nahtbald-ruf.ogg",
+      "dauerMs": 966
+     }
+    }
+   }
+  },
+  {
+   "name": "Galgenweide",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "galgenweide",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/galgenweide-ruhig.ogg",
+      "dauerMs": 1613
+     },
+     "ruf": {
+      "datei": "gorrak/galgenweide-ruf.ogg",
+      "dauerMs": 1455
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/galgenweide-ruhig.ogg",
+      "dauerMs": 1421
+     },
+     "ruf": {
+      "datei": "vex/galgenweide-ruf.ogg",
+      "dauerMs": 1200
+     }
+    }
+   }
+  },
+  {
+   "name": "Solveil",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "solveil",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/solveil-ruhig.ogg",
+      "dauerMs": 1189
+     },
+     "ruf": {
+      "datei": "gorrak/solveil-ruf.ogg",
+      "dauerMs": 1234
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/solveil-ruhig.ogg",
+      "dauerMs": 1081
+     },
+     "ruf": {
+      "datei": "vex/solveil-ruf.ogg",
+      "dauerMs": 1082
+     }
+    }
+   }
+  },
+  {
+   "name": "Sanguine",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sanguine",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sanguine-ruhig.ogg",
+      "dauerMs": 1317
+     },
+     "ruf": {
+      "datei": "gorrak/sanguine-ruf.ogg",
+      "dauerMs": 1230
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sanguine-ruhig.ogg",
+      "dauerMs": 1094
+     },
+     "ruf": {
+      "datei": "vex/sanguine-ruf.ogg",
+      "dauerMs": 1368
+     }
+    }
+   }
+  },
+  {
+   "name": "Razka",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "razka",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/razka-ruhig.ogg",
+      "dauerMs": 1081
+     },
+     "ruf": {
+      "datei": "gorrak/razka-ruf.ogg",
+      "dauerMs": 1166
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/razka-ruhig.ogg",
+      "dauerMs": 927
+     },
+     "ruf": {
+      "datei": "vex/razka-ruf.ogg",
+      "dauerMs": 1151
+     }
+    }
+   }
+  },
+  {
+   "name": "Schorf",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "schorf",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/schorf-ruhig.ogg",
+      "dauerMs": 1064
+     },
+     "ruf": {
+      "datei": "gorrak/schorf-ruf.ogg",
+      "dauerMs": 1091
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/schorf-ruhig.ogg",
+      "dauerMs": 1028
+     },
+     "ruf": {
+      "datei": "vex/schorf-ruf.ogg",
+      "dauerMs": 897
+     }
+    }
+   }
+  },
+  {
+   "name": "Sieb",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sieb",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sieb-ruhig.ogg",
+      "dauerMs": 785
+     },
+     "ruf": {
+      "datei": "gorrak/sieb-ruf.ogg",
+      "dauerMs": 827
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sieb-ruhig.ogg",
+      "dauerMs": 651
+     },
+     "ruf": {
+      "datei": "vex/sieb-ruf.ogg",
+      "dauerMs": 740
+     }
+    }
+   }
+  },
+  {
+   "name": "Husk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "husk",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/husk-ruhig.ogg",
+      "dauerMs": 805
+     },
+     "ruf": {
+      "datei": "gorrak/husk-ruf.ogg",
+      "dauerMs": 811
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/husk-ruhig.ogg",
+      "dauerMs": 770
+     },
+     "ruf": {
+      "datei": "vex/husk-ruf.ogg",
+      "dauerMs": 678
+     }
+    }
+   }
+  },
+  {
+   "name": "Glockenfraß",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "glockenfrass",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/glockenfrass-ruhig.ogg",
+      "dauerMs": 1715
+     },
+     "ruf": {
+      "datei": "gorrak/glockenfrass-ruf.ogg",
+      "dauerMs": 1518
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/glockenfrass-ruhig.ogg",
+      "dauerMs": 1601
+     },
+     "ruf": {
+      "datei": "vex/glockenfrass-ruf.ogg",
+      "dauerMs": 1327
+     }
+    }
+   }
+  },
+  {
+   "name": "Vesper",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vesper",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vesper-ruhig.ogg",
+      "dauerMs": 1215
+     },
+     "ruf": {
+      "datei": "gorrak/vesper-ruf.ogg",
+      "dauerMs": 1258
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vesper-ruhig.ogg",
+      "dauerMs": 938
+     },
+     "ruf": {
+      "datei": "vex/vesper-ruf.ogg",
+      "dauerMs": 1317
+     }
+    }
+   }
+  },
+  {
+   "name": "Glimm",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "glimm",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/glimm-ruhig.ogg",
+      "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "gorrak/glimm-ruf.ogg",
+      "dauerMs": 866
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/glimm-ruhig.ogg",
+      "dauerMs": 863
+     },
+     "ruf": {
+      "datei": "vex/glimm-ruf.ogg",
+      "dauerMs": 739
+     }
+    }
+   }
+  },
+  {
+   "name": "Lull",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "lull",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/lull-ruhig.ogg",
+      "dauerMs": 1028
+     },
+     "ruf": {
+      "datei": "gorrak/lull-ruf.ogg",
+      "dauerMs": 977
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/lull-ruhig.ogg",
+      "dauerMs": 841
+     },
+     "ruf": {
+      "datei": "vex/lull-ruf.ogg",
+      "dauerMs": 856
+     }
+    }
+   }
+  },
+  {
+   "name": "Tallow",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tallow",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tallow-ruhig.ogg",
+      "dauerMs": 1042
+     },
+     "ruf": {
+      "datei": "gorrak/tallow-ruf.ogg",
+      "dauerMs": 1372
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tallow-ruhig.ogg",
+      "dauerMs": 1073
+     },
+     "ruf": {
+      "datei": "vex/tallow-ruf.ogg",
+      "dauerMs": 986
+     }
+    }
+   }
+  },
+  {
+   "name": "Zöllner",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zoellner",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zoellner-ruhig.ogg",
+      "dauerMs": 1074
+     },
+     "ruf": {
+      "datei": "gorrak/zoellner-ruf.ogg",
+      "dauerMs": 1043
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zoellner-ruhig.ogg",
+      "dauerMs": 933
+     },
+     "ruf": {
+      "datei": "vex/zoellner-ruf.ogg",
+      "dauerMs": 944
+     }
+    }
+   }
+  },
+  {
+   "name": "Pfandfrau",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "pfandfrau",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/pfandfrau-ruhig.ogg",
+      "dauerMs": 1322
+     },
+     "ruf": {
+      "datei": "gorrak/pfandfrau-ruf.ogg",
+      "dauerMs": 1245
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/pfandfrau-ruhig.ogg",
+      "dauerMs": 1152
+     },
+     "ruf": {
+      "datei": "vex/pfandfrau-ruf.ogg",
+      "dauerMs": 1114
+     }
+    }
+   }
+  },
+  {
+   "name": "Klotz",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "klotz",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/klotz-ruhig.ogg",
+      "dauerMs": 834
+     },
+     "ruf": {
+      "datei": "gorrak/klotz-ruf.ogg",
+      "dauerMs": 853
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/klotz-ruhig.ogg",
+      "dauerMs": 911
+     },
+     "ruf": {
+      "datei": "vex/klotz-ruf.ogg",
+      "dauerMs": 866
+     }
+    }
+   }
+  },
+  {
+   "name": "Varkas Noct",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "varkas-noct",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/varkas-noct-ruhig.ogg",
+      "dauerMs": 1725
+     },
+     "ruf": {
+      "datei": "gorrak/varkas-noct-ruf.ogg",
+      "dauerMs": 1507
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/varkas-noct-ruhig.ogg",
+      "dauerMs": 1557
+     },
+     "ruf": {
+      "datei": "vex/varkas-noct-ruf.ogg",
+      "dauerMs": 1494
+     }
+    }
+   }
+  },
+  {
+   "name": "Qamar ibn Sahir",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "qamar-ibn-sahir",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/qamar-ibn-sahir-ruhig.ogg",
+      "dauerMs": 2526
+     },
+     "ruf": {
+      "datei": "gorrak/qamar-ibn-sahir-ruf.ogg",
+      "dauerMs": 2246
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/qamar-ibn-sahir-ruhig.ogg",
+      "dauerMs": 2196
+     },
+     "ruf": {
+      "datei": "vex/qamar-ibn-sahir-ruf.ogg",
+      "dauerMs": 1676
+     }
+    }
+   }
+  },
+  {
+   "name": "Knarz Moorschnabel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "knarz-moorschnabel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/knarz-moorschnabel-ruhig.ogg",
+      "dauerMs": 2481
+     },
+     "ruf": {
+      "datei": "gorrak/knarz-moorschnabel-ruf.ogg",
+      "dauerMs": 2001
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/knarz-moorschnabel-ruhig.ogg",
+      "dauerMs": 1969
+     },
+     "ruf": {
+      "datei": "vex/knarz-moorschnabel-ruf.ogg",
+      "dauerMs": 1695
+     }
+    }
+   }
+  },
+  {
+   "name": "Morana Moorhaar",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "morana-moorhaar",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/morana-moorhaar-ruhig.ogg",
+      "dauerMs": 2380
+     },
+     "ruf": {
+      "datei": "gorrak/morana-moorhaar-ruf.ogg",
+      "dauerMs": 2432
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/morana-moorhaar-ruhig.ogg",
+      "dauerMs": 1815
+     },
+     "ruf": {
+      "datei": "vex/morana-moorhaar-ruf.ogg",
+      "dauerMs": 1882
+     }
+    }
+   }
+  },
+  {
+   "name": "Tömör",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "toemoer",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/toemoer-ruhig.ogg",
+      "dauerMs": 1001
+     },
+     "ruf": {
+      "datei": "gorrak/toemoer-ruf.ogg",
+      "dauerMs": 1249
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/toemoer-ruhig.ogg",
+      "dauerMs": 814
+     },
+     "ruf": {
+      "datei": "vex/toemoer-ruf.ogg",
+      "dauerMs": 949
+     }
+    }
+   }
+  },
+  {
+   "name": "Aysel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "aysel",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/aysel-ruhig.ogg",
+      "dauerMs": 1021
+     },
+     "ruf": {
+      "datei": "gorrak/aysel-ruf.ogg",
+      "dauerMs": 938
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/aysel-ruhig.ogg",
+      "dauerMs": 893
+     },
+     "ruf": {
+      "datei": "vex/aysel-ruf.ogg",
+      "dauerMs": 869
+     }
+    }
+   }
+  },
+  {
+   "name": "Níðhild",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nidhild",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nidhild-ruhig.ogg",
+      "dauerMs": 1354
+     },
+     "ruf": {
+      "datei": "gorrak/nidhild-ruf.ogg",
+      "dauerMs": 1117
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nidhild-ruhig.ogg",
+      "dauerMs": 1205
+     },
+     "ruf": {
+      "datei": "vex/nidhild-ruf.ogg",
+      "dauerMs": 999
+     }
+    }
+   }
+  },
+  {
+   "name": "Marzanna",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "marzanna",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/marzanna-ruhig.ogg",
+      "dauerMs": 1505
+     },
+     "ruf": {
+      "datei": "gorrak/marzanna-ruf.ogg",
+      "dauerMs": 1480
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/marzanna-ruhig.ogg",
+      "dauerMs": 1156
+     },
+     "ruf": {
+      "datei": "vex/marzanna-ruf.ogg",
+      "dauerMs": 1201
+     }
+    }
+   }
+  },
+  {
+   "name": "Zorya Kestrel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zorya-kestrel",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zorya-kestrel-ruhig.ogg",
+      "dauerMs": 1916
+     },
+     "ruf": {
+      "datei": "gorrak/zorya-kestrel-ruf.ogg",
+      "dauerMs": 1619
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zorya-kestrel-ruhig.ogg",
+      "dauerMs": 1772
+     },
+     "ruf": {
+      "datei": "vex/zorya-kestrel-ruf.ogg",
+      "dauerMs": 1507
+     }
+    }
+   }
+  },
+  {
+   "name": "Calypso",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "calypso",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/calypso-ruhig.ogg",
+      "dauerMs": 1326
+     },
+     "ruf": {
+      "datei": "gorrak/calypso-ruf.ogg",
+      "dauerMs": 1222
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/calypso-ruhig.ogg",
+      "dauerMs": 1222
+     },
+     "ruf": {
+      "datei": "vex/calypso-ruf.ogg",
+      "dauerMs": 1150
+     }
+    }
+   }
+  },
+  {
+   "name": "Ivo Nebelkranich",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ivo-nebelkranich",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ivo-nebelkranich-ruhig.ogg",
+      "dauerMs": 1994
+     },
+     "ruf": {
+      "datei": "gorrak/ivo-nebelkranich-ruf.ogg",
+      "dauerMs": 1916
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ivo-nebelkranich-ruhig.ogg",
+      "dauerMs": 1784
+     },
+     "ruf": {
+      "datei": "vex/ivo-nebelkranich-ruf.ogg",
+      "dauerMs": 1653
+     }
+    }
+   }
+  },
+  {
+   "name": "Silvio Aramant",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "silvio-aramant",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/silvio-aramant-ruhig.ogg",
+      "dauerMs": 2193
+     },
+     "ruf": {
+      "datei": "gorrak/silvio-aramant-ruf.ogg",
+      "dauerMs": 1784
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/silvio-aramant-ruhig.ogg",
+      "dauerMs": 2036
+     },
+     "ruf": {
+      "datei": "vex/silvio-aramant-ruf.ogg",
+      "dauerMs": 1617
+     }
+    }
+   }
+  },
+  {
+   "name": "Amara Goldschwinge",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "amara-goldschwinge",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/amara-goldschwinge-ruhig.ogg",
+      "dauerMs": 2402
+     },
+     "ruf": {
+      "datei": "gorrak/amara-goldschwinge-ruf.ogg",
+      "dauerMs": 2403
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/amara-goldschwinge-ruhig.ogg",
+      "dauerMs": 1861
+     },
+     "ruf": {
+      "datei": "vex/amara-goldschwinge-ruf.ogg",
+      "dauerMs": 1762
+     }
+    }
+   }
+  },
+  {
+   "name": "Don Kikeriki",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "don-kikeriki",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/don-kikeriki-ruhig.ogg",
+      "dauerMs": 2003
+     },
+     "ruf": {
+      "datei": "gorrak/don-kikeriki-ruf.ogg",
+      "dauerMs": 2091
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/don-kikeriki-ruhig.ogg",
+      "dauerMs": 1687
+     },
+     "ruf": {
+      "datei": "vex/don-kikeriki-ruf.ogg",
+      "dauerMs": 1613
+     }
+    }
+   }
+  },
+  {
+   "name": "Madame Celestine Mondschein",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "madame-celestine-mondschein",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/madame-celestine-mondschein-ruhig.ogg",
+      "dauerMs": 3034
+     },
+     "ruf": {
+      "datei": "gorrak/madame-celestine-mondschein-ruf.ogg",
+      "dauerMs": 2908
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/madame-celestine-mondschein-ruhig.ogg",
+      "dauerMs": 2752
+     },
+     "ruf": {
+      "datei": "vex/madame-celestine-mondschein-ruf.ogg",
+      "dauerMs": 2317
+     }
+    }
+   }
+  },
+  {
+   "name": "Malrik Rotmaul",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "malrik-rotmaul",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/malrik-rotmaul-ruhig.ogg",
+      "dauerMs": 2525
+     },
+     "ruf": {
+      "datei": "gorrak/malrik-rotmaul-ruf.ogg",
+      "dauerMs": 1979
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/malrik-rotmaul-ruhig.ogg",
+      "dauerMs": 2110
+     },
+     "ruf": {
+      "datei": "vex/malrik-rotmaul-ruf.ogg",
+      "dauerMs": 1699
+     }
+    }
+   }
+  },
+  {
+   "name": "Morvina Silberlöffel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "morvina-silberloeffel",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/morvina-silberloeffel-ruhig.ogg",
+      "dauerMs": 2351
+     },
+     "ruf": {
+      "datei": "gorrak/morvina-silberloeffel-ruf.ogg",
+      "dauerMs": 2193
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/morvina-silberloeffel-ruhig.ogg",
+      "dauerMs": 2080
+     },
+     "ruf": {
+      "datei": "vex/morvina-silberloeffel-ruf.ogg",
+      "dauerMs": 2098
+     }
+    }
+   }
+  },
+  {
+   "name": "Eirlys Silbergrat",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "eirlys-silbergrat",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/eirlys-silbergrat-ruhig.ogg",
+      "dauerMs": 2127
+     },
+     "ruf": {
+      "datei": "gorrak/eirlys-silbergrat-ruf.ogg",
+      "dauerMs": 1674
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/eirlys-silbergrat-ruhig.ogg",
+      "dauerMs": 2117
+     },
+     "ruf": {
+      "datei": "vex/eirlys-silbergrat-ruf.ogg",
+      "dauerMs": 1551
+     }
+    }
+   }
+  },
+  {
+   "name": "Miko Pflaumenblüte",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "miko-pflaumenbluete",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/miko-pflaumenbluete-ruhig.ogg",
+      "dauerMs": 2474
+     },
+     "ruf": {
+      "datei": "gorrak/miko-pflaumenbluete-ruf.ogg",
+      "dauerMs": 2128
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/miko-pflaumenbluete-ruhig.ogg",
+      "dauerMs": 1954
+     },
+     "ruf": {
+      "datei": "vex/miko-pflaumenbluete-ruf.ogg",
+      "dauerMs": 1907
+     }
+    }
+   }
+  },
+  {
+   "name": "Nereza Schweigefeder",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nereza-schweigefeder",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nereza-schweigefeder-ruhig.ogg",
+      "dauerMs": 2437
+     },
+     "ruf": {
+      "datei": "gorrak/nereza-schweigefeder-ruf.ogg",
+      "dauerMs": 2616
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nereza-schweigefeder-ruhig.ogg",
+      "dauerMs": 2431
+     },
+     "ruf": {
+      "datei": "vex/nereza-schweigefeder-ruf.ogg",
+      "dauerMs": 1877
+     }
+    }
+   }
+  },
+  {
+   "name": "Oskar Tausendblick",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "oskar-tausendblick",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/oskar-tausendblick-ruhig.ogg",
+      "dauerMs": 1961
+     },
+     "ruf": {
+      "datei": "gorrak/oskar-tausendblick-ruf.ogg",
+      "dauerMs": 1816
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/oskar-tausendblick-ruhig.ogg",
+      "dauerMs": 2063
+     },
+     "ruf": {
+      "datei": "vex/oskar-tausendblick-ruf.ogg",
+      "dauerMs": 1900
+     }
+    }
+   }
+  },
+  {
+   "name": "Pippa Federflick",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "pippa-federflick",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/pippa-federflick-ruhig.ogg",
+      "dauerMs": 1609
+     },
+     "ruf": {
+      "datei": "gorrak/pippa-federflick-ruf.ogg",
+      "dauerMs": 1598
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/pippa-federflick-ruhig.ogg",
+      "dauerMs": 1580
+     },
+     "ruf": {
+      "datei": "vex/pippa-federflick-ruf.ogg",
+      "dauerMs": 1519
+     }
+    }
+   }
+  },
+  {
+   "name": "Veyra Dornwind",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "veyra-dornwind",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/veyra-dornwind-ruhig.ogg",
+      "dauerMs": 1942
+     },
+     "ruf": {
+      "datei": "gorrak/veyra-dornwind-ruf.ogg",
+      "dauerMs": 1827
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/veyra-dornwind-ruhig.ogg",
+      "dauerMs": 1987
+     },
+     "ruf": {
+      "datei": "vex/veyra-dornwind-ruf.ogg",
+      "dauerMs": 1701
+     }
+    }
+   }
+  },
+  {
+   "name": "Ragna Aschenfels",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ragna-aschenfels",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ragna-aschenfels-ruhig.ogg",
+      "dauerMs": 2275
+     },
+     "ruf": {
+      "datei": "gorrak/ragna-aschenfels-ruf.ogg",
+      "dauerMs": 2045
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ragna-aschenfels-ruhig.ogg",
+      "dauerMs": 2121
+     },
+     "ruf": {
+      "datei": "vex/ragna-aschenfels-ruf.ogg",
+      "dauerMs": 1829
+     }
+    }
+   }
+  },
+  {
+   "name": "Springer",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "springer",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/springer-ruhig.ogg",
+      "dauerMs": 1111
+     },
+     "ruf": {
+      "datei": "gorrak/springer-ruf.ogg",
+      "dauerMs": 1101
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/springer-ruhig.ogg",
+      "dauerMs": 965
+     },
+     "ruf": {
+      "datei": "vex/springer-ruf.ogg",
+      "dauerMs": 1044
+     }
+    }
+   }
+  },
+  {
+   "name": "Souffleuse",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "souffleuse",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/souffleuse-ruhig.ogg",
+      "dauerMs": 1460
+     },
+     "ruf": {
+      "datei": "gorrak/souffleuse-ruf.ogg",
+      "dauerMs": 1497
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/souffleuse-ruhig.ogg",
+      "dauerMs": 1201
+     },
+     "ruf": {
+      "datei": "vex/souffleuse-ruf.ogg",
+      "dauerMs": 1254
+     }
+    }
+   }
+  },
+  {
+   "name": "Neige",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "neige",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/neige-ruhig.ogg",
+      "dauerMs": 891
+     },
+     "ruf": {
+      "datei": "gorrak/neige-ruf.ogg",
+      "dauerMs": 801
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/neige-ruhig.ogg",
+      "dauerMs": 913
+     },
+     "ruf": {
+      "datei": "vex/neige-ruf.ogg",
+      "dauerMs": 829
+     }
+    }
+   }
+  },
+  {
+   "name": "Zapfer",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zapfer",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zapfer-ruhig.ogg",
+      "dauerMs": 1177
+     },
+     "ruf": {
+      "datei": "gorrak/zapfer-ruf.ogg",
+      "dauerMs": 1158
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zapfer-ruhig.ogg",
+      "dauerMs": 1006
+     },
+     "ruf": {
+      "datei": "vex/zapfer-ruf.ogg",
+      "dauerMs": 986
+     }
+    }
+   }
+  },
+  {
+   "name": "Abakus",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "abakus",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/abakus-ruhig.ogg",
+      "dauerMs": 1048
+     },
+     "ruf": {
+      "datei": "gorrak/abakus-ruf.ogg",
+      "dauerMs": 926
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/abakus-ruhig.ogg",
+      "dauerMs": 1051
+     },
+     "ruf": {
+      "datei": "vex/abakus-ruf.ogg",
+      "dauerMs": 897
+     }
+    }
+   }
+  },
+  {
+   "name": "Rochade",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "rochade",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/rochade-ruhig.ogg",
+      "dauerMs": 1320
+     },
+     "ruf": {
+      "datei": "gorrak/rochade-ruf.ogg",
+      "dauerMs": 1628
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/rochade-ruhig.ogg",
+      "dauerMs": 1107
+     },
+     "ruf": {
+      "datei": "vex/rochade-ruf.ogg",
+      "dauerMs": 1186
+     }
+    }
+   }
+  },
+  {
+   "name": "Sichelmutter",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sichelmutter",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sichelmutter-ruhig.ogg",
+      "dauerMs": 1401
+     },
+     "ruf": {
+      "datei": "gorrak/sichelmutter-ruf.ogg",
+      "dauerMs": 1376
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sichelmutter-ruhig.ogg",
+      "dauerMs": 1218
+     },
+     "ruf": {
+      "datei": "vex/sichelmutter-ruf.ogg",
+      "dauerMs": 1115
+     }
+    }
+   }
+  },
+  {
+   "name": "Punktum",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "punktum",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/punktum-ruhig.ogg",
+      "dauerMs": 902
+     },
+     "ruf": {
+      "datei": "gorrak/punktum-ruf.ogg",
+      "dauerMs": 973
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/punktum-ruhig.ogg",
+      "dauerMs": 781
+     },
+     "ruf": {
+      "datei": "vex/punktum-ruf.ogg",
+      "dauerMs": 858
+     }
+    }
+   }
+  },
+  {
+   "name": "Zirkelmaul",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zirkelmaul",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zirkelmaul-ruhig.ogg",
+      "dauerMs": 1477
+     },
+     "ruf": {
+      "datei": "gorrak/zirkelmaul-ruf.ogg",
+      "dauerMs": 1317
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zirkelmaul-ruhig.ogg",
+      "dauerMs": 1354
+     },
+     "ruf": {
+      "datei": "vex/zirkelmaul-ruf.ogg",
+      "dauerMs": 1198
+     }
+    }
+   }
+  },
+  {
+   "name": "Kurbel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kurbel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kurbel-ruhig.ogg",
+      "dauerMs": 998
+     },
+     "ruf": {
+      "datei": "gorrak/kurbel-ruf.ogg",
+      "dauerMs": 1167
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kurbel-ruhig.ogg",
+      "dauerMs": 840
+     },
+     "ruf": {
+      "datei": "vex/kurbel-ruf.ogg",
+      "dauerMs": 835
+     }
+    }
+   }
+  },
+  {
+   "name": "Trixa",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "trixa",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/trixa-ruhig.ogg",
+      "dauerMs": 1036
+     },
+     "ruf": {
+      "datei": "gorrak/trixa-ruf.ogg",
+      "dauerMs": 1024
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/trixa-ruhig.ogg",
+      "dauerMs": 858
+     },
+     "ruf": {
+      "datei": "vex/trixa-ruf.ogg",
+      "dauerMs": 906
+     }
+    }
+   }
+  },
+  {
+   "name": "Motte",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "motte",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/motte-ruhig.ogg",
+      "dauerMs": 767
+     },
+     "ruf": {
+      "datei": "gorrak/motte-ruf.ogg",
+      "dauerMs": 1244
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/motte-ruhig.ogg",
+      "dauerMs": 732
+     },
+     "ruf": {
+      "datei": "vex/motte-ruf.ogg",
+      "dauerMs": 1176
+     }
+    }
+   }
+  },
+  {
+   "name": "Pockel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "pockel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/pockel-ruhig.ogg",
+      "dauerMs": 896
+     },
+     "ruf": {
+      "datei": "gorrak/pockel-ruf.ogg",
+      "dauerMs": 980
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/pockel-ruhig.ogg",
+      "dauerMs": 666
+     },
+     "ruf": {
+      "datei": "vex/pockel-ruf.ogg",
+      "dauerMs": 774
+     }
+    }
+   }
+  },
+  {
+   "name": "Mogrosh",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mogrosh",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mogrosh-ruhig.ogg",
+      "dauerMs": 1326
+     },
+     "ruf": {
+      "datei": "gorrak/mogrosh-ruf.ogg",
+      "dauerMs": 1105
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mogrosh-ruhig.ogg",
+      "dauerMs": 1284
+     },
+     "ruf": {
+      "datei": "vex/mogrosh-ruf.ogg",
+      "dauerMs": 1175
+     }
+    }
+   }
+  },
+  {
+   "name": "Uzzi",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "uzzi",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/uzzi-ruhig.ogg",
+      "dauerMs": 892
+     },
+     "ruf": {
+      "datei": "gorrak/uzzi-ruf.ogg",
+      "dauerMs": 969
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/uzzi-ruhig.ogg",
+      "dauerMs": 754
+     },
+     "ruf": {
+      "datei": "vex/uzzi-ruf.ogg",
+      "dauerMs": 803
+     }
+    }
+   }
+  },
+  {
+   "name": "Zilli",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zilli",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zilli-ruhig.ogg",
+      "dauerMs": 1081
+     },
+     "ruf": {
+      "datei": "gorrak/zilli-ruf.ogg",
+      "dauerMs": 1049
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zilli-ruhig.ogg",
+      "dauerMs": 855
+     },
+     "ruf": {
+      "datei": "vex/zilli-ruf.ogg",
+      "dauerMs": 857
+     }
+    }
+   }
+  },
+  {
+   "name": "Skrag",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "skrag",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/skrag-ruhig.ogg",
+      "dauerMs": 1278
+     },
+     "ruf": {
+      "datei": "gorrak/skrag-ruf.ogg",
+      "dauerMs": 1200
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/skrag-ruhig.ogg",
+      "dauerMs": 1085
+     },
+     "ruf": {
+      "datei": "vex/skrag-ruf.ogg",
+      "dauerMs": 976
+     }
+    }
+   }
+  },
+  {
+   "name": "Grindel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "grindel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/grindel-ruhig.ogg",
+      "dauerMs": 1074
+     },
+     "ruf": {
+      "datei": "gorrak/grindel-ruf.ogg",
+      "dauerMs": 1038
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/grindel-ruhig.ogg",
+      "dauerMs": 942
+     },
+     "ruf": {
+      "datei": "vex/grindel-ruf.ogg",
+      "dauerMs": 866
+     }
+    }
+   }
+  },
+  {
+   "name": "Nixa",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nixa",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nixa-ruhig.ogg",
+      "dauerMs": 1117
+     },
+     "ruf": {
+      "datei": "gorrak/nixa-ruf.ogg",
+      "dauerMs": 1049
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nixa-ruhig.ogg",
+      "dauerMs": 881
+     },
+     "ruf": {
+      "datei": "vex/nixa-ruf.ogg",
+      "dauerMs": 880
+     }
+    }
+   }
+  },
+  {
+   "name": "Nobbe",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nobbe",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nobbe-ruhig.ogg",
+      "dauerMs": 1076
+     },
+     "ruf": {
+      "datei": "gorrak/nobbe-ruf.ogg",
+      "dauerMs": 1190
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nobbe-ruhig.ogg",
+      "dauerMs": 843
+     },
+     "ruf": {
+      "datei": "vex/nobbe-ruf.ogg",
+      "dauerMs": 1074
+     }
+    }
+   }
+  },
+  {
+   "name": "Lysander",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "lysander",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/lysander-ruhig.ogg",
+      "dauerMs": 1406
+     },
+     "ruf": {
+      "datei": "gorrak/lysander-ruf.ogg",
+      "dauerMs": 1373
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/lysander-ruhig.ogg",
+      "dauerMs": 1230
+     },
+     "ruf": {
+      "datei": "vex/lysander-ruf.ogg",
+      "dauerMs": 1175
+     }
+    }
+   }
+  },
+  {
+   "name": "Fipps",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "fipps",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/fipps-ruhig.ogg",
+      "dauerMs": 876
+     },
+     "ruf": {
+      "datei": "gorrak/fipps-ruf.ogg",
+      "dauerMs": 800
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/fipps-ruhig.ogg",
+      "dauerMs": 818
+     },
+     "ruf": {
+      "datei": "vex/fipps-ruf.ogg",
+      "dauerMs": 793
+     }
+    }
+   }
+  },
+  {
+   "name": "Ulgur",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ulgur",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ulgur-ruhig.ogg",
+      "dauerMs": 1163
+     },
+     "ruf": {
+      "datei": "gorrak/ulgur-ruf.ogg",
+      "dauerMs": 1181
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ulgur-ruhig.ogg",
+      "dauerMs": 833
+     },
+     "ruf": {
+      "datei": "vex/ulgur-ruf.ogg",
+      "dauerMs": 841
+     }
+    }
+   }
+  },
+  {
+   "name": "Moloss",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "moloss",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/moloss-ruhig.ogg",
+      "dauerMs": 1084
+     },
+     "ruf": {
+      "datei": "gorrak/moloss-ruf.ogg",
+      "dauerMs": 1259
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/moloss-ruhig.ogg",
+      "dauerMs": 1082
+     },
+     "ruf": {
+      "datei": "vex/moloss-ruf.ogg",
+      "dauerMs": 999
+     }
+    }
+   }
+  },
+  {
+   "name": "Kappes",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kappes",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kappes-ruhig.ogg",
+      "dauerMs": 824
+     },
+     "ruf": {
+      "datei": "gorrak/kappes-ruf.ogg",
+      "dauerMs": 931
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kappes-ruhig.ogg",
+      "dauerMs": 863
+     },
+     "ruf": {
+      "datei": "vex/kappes-ruf.ogg",
+      "dauerMs": 859
+     }
+    }
+   }
+  },
+  {
+   "name": "Ferrox",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ferrox",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ferrox-ruhig.ogg",
+      "dauerMs": 1181
+     },
+     "ruf": {
+      "datei": "gorrak/ferrox-ruf.ogg",
+      "dauerMs": 1074
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ferrox-ruhig.ogg",
+      "dauerMs": 1122
+     },
+     "ruf": {
+      "datei": "vex/ferrox-ruf.ogg",
+      "dauerMs": 1065
+     }
+    }
+   }
+  },
+  {
+   "name": "Kesh",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kesh",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kesh-ruhig.ogg",
+      "dauerMs": 730
+     },
+     "ruf": {
+      "datei": "gorrak/kesh-ruf.ogg",
+      "dauerMs": 721
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kesh-ruhig.ogg",
+      "dauerMs": 669
+     },
+     "ruf": {
+      "datei": "vex/kesh-ruf.ogg",
+      "dauerMs": 699
+     }
+    }
+   }
+  },
+  {
+   "name": "Gnash",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "gnash",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/gnash-ruhig.ogg",
+      "dauerMs": 968
+     },
+     "ruf": {
+      "datei": "gorrak/gnash-ruf.ogg",
+      "dauerMs": 922
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/gnash-ruhig.ogg",
+      "dauerMs": 996
+     },
+     "ruf": {
+      "datei": "vex/gnash-ruf.ogg",
+      "dauerMs": 807
+     }
+    }
+   }
+  },
+  {
+   "name": "Oktopussa",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "oktopussa",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/oktopussa-ruhig.ogg",
+      "dauerMs": 1354
+     },
+     "ruf": {
+      "datei": "gorrak/oktopussa-ruf.ogg",
+      "dauerMs": 1452
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/oktopussa-ruhig.ogg",
+      "dauerMs": 1191
+     },
+     "ruf": {
+      "datei": "vex/oktopussa-ruf.ogg",
+      "dauerMs": 1097
+     }
+    }
+   }
+  },
+  {
+   "name": "Quill",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "quill",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/quill-ruhig.ogg",
+      "dauerMs": 1080
+     },
+     "ruf": {
+      "datei": "gorrak/quill-ruf.ogg",
+      "dauerMs": 976
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/quill-ruhig.ogg",
+      "dauerMs": 821
+     },
+     "ruf": {
+      "datei": "vex/quill-ruf.ogg",
+      "dauerMs": 824
+     }
+    }
+   }
+  },
+  {
+   "name": "Tarsk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tarsk",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tarsk-ruhig.ogg",
+      "dauerMs": 940
+     },
+     "ruf": {
+      "datei": "gorrak/tarsk-ruf.ogg",
+      "dauerMs": 923
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tarsk-ruhig.ogg",
+      "dauerMs": 879
+     },
+     "ruf": {
+      "datei": "vex/tarsk-ruf.ogg",
+      "dauerMs": 797
+     }
+    }
+   }
+  },
+  {
+   "name": "Zunder",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zunder",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zunder-ruhig.ogg",
+      "dauerMs": 1008
+     },
+     "ruf": {
+      "datei": "gorrak/zunder-ruf.ogg",
+      "dauerMs": 1129
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zunder-ruhig.ogg",
+      "dauerMs": 933
+     },
+     "ruf": {
+      "datei": "vex/zunder-ruf.ogg",
+      "dauerMs": 948
+     }
+    }
+   }
+  },
+  {
+   "name": "Fenja",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "fenja",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/fenja-ruhig.ogg",
+      "dauerMs": 1166
+     },
+     "ruf": {
+      "datei": "gorrak/fenja-ruf.ogg",
+      "dauerMs": 1191
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/fenja-ruhig.ogg",
+      "dauerMs": 913
+     },
+     "ruf": {
+      "datei": "vex/fenja-ruf.ogg",
+      "dauerMs": 995
+     }
+    }
+   }
+  },
+  {
+   "name": "Mossbart",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mossbart",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mossbart-ruhig.ogg",
+      "dauerMs": 1268
+     },
+     "ruf": {
+      "datei": "gorrak/mossbart-ruf.ogg",
+      "dauerMs": 1457
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mossbart-ruhig.ogg",
+      "dauerMs": 1232
+     },
+     "ruf": {
+      "datei": "vex/mossbart-ruf.ogg",
+      "dauerMs": 1097
+     }
+    }
+   }
+  },
+  {
+   "name": "Nimbus",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nimbus",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nimbus-ruhig.ogg",
+      "dauerMs": 1170
+     },
+     "ruf": {
+      "datei": "gorrak/nimbus-ruf.ogg",
+      "dauerMs": 1093
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nimbus-ruhig.ogg",
+      "dauerMs": 1113
+     },
+     "ruf": {
+      "datei": "vex/nimbus-ruf.ogg",
+      "dauerMs": 992
+     }
+    }
+   }
+  },
+  {
+   "name": "Skorr",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "skorr",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/skorr-ruhig.ogg",
+      "dauerMs": 1137
+     },
+     "ruf": {
+      "datei": "gorrak/skorr-ruf.ogg",
+      "dauerMs": 1196
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/skorr-ruhig.ogg",
+      "dauerMs": 1020
+     },
+     "ruf": {
+      "datei": "vex/skorr-ruf.ogg",
+      "dauerMs": 1012
+     }
+    }
+   }
+  },
+  {
+   "name": "Harrak",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "harrak",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/harrak-ruhig.ogg",
+      "dauerMs": 915
+     },
+     "ruf": {
+      "datei": "gorrak/harrak-ruf.ogg",
+      "dauerMs": 824
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/harrak-ruhig.ogg",
+      "dauerMs": 944
+     },
+     "ruf": {
+      "datei": "vex/harrak-ruf.ogg",
+      "dauerMs": 833
+     }
+    }
+   }
+  },
+  {
+   "name": "Mirel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mirel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mirel-ruhig.ogg",
+      "dauerMs": 1251
+     },
+     "ruf": {
+      "datei": "gorrak/mirel-ruf.ogg",
+      "dauerMs": 1106
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mirel-ruhig.ogg",
+      "dauerMs": 891
+     },
+     "ruf": {
+      "datei": "vex/mirel-ruf.ogg",
+      "dauerMs": 1269
+     }
+    }
+   }
+  },
+  {
+   "name": "Rostkaiser",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "rostkaiser",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/rostkaiser-ruhig.ogg",
+      "dauerMs": 1694
+     },
+     "ruf": {
+      "datei": "gorrak/rostkaiser-ruf.ogg",
+      "dauerMs": 1392
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/rostkaiser-ruhig.ogg",
+      "dauerMs": 1418
+     },
+     "ruf": {
+      "datei": "vex/rostkaiser-ruf.ogg",
+      "dauerMs": 1170
+     }
+    }
+   }
+  },
+  {
+   "name": "Brakwasser",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "brakwasser",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/brakwasser-ruhig.ogg",
+      "dauerMs": 1295
+     },
+     "ruf": {
+      "datei": "gorrak/brakwasser-ruf.ogg",
+      "dauerMs": 1275
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/brakwasser-ruhig.ogg",
+      "dauerMs": 1195
+     },
+     "ruf": {
+      "datei": "vex/brakwasser-ruf.ogg",
+      "dauerMs": 1225
+     }
+    }
+   }
+  },
+  {
+   "name": "Gemini",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "gemini",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/gemini-ruhig.ogg",
+      "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "gorrak/gemini-ruf.ogg",
+      "dauerMs": 1327
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/gemini-ruhig.ogg",
+      "dauerMs": 1172
+     },
+     "ruf": {
+      "datei": "vex/gemini-ruf.ogg",
+      "dauerMs": 1372
+     }
+    }
+   }
+  },
+  {
+   "name": "Geiger",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "geiger",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/geiger-ruhig.ogg",
+      "dauerMs": 1021
+     },
+     "ruf": {
+      "datei": "gorrak/geiger-ruf.ogg",
+      "dauerMs": 1042
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/geiger-ruhig.ogg",
+      "dauerMs": 931
+     },
+     "ruf": {
+      "datei": "vex/geiger-ruf.ogg",
+      "dauerMs": 870
+     }
+    }
+   }
+  },
+  {
+   "name": "Molch",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "molch",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/molch-ruhig.ogg",
+      "dauerMs": 1000
+     },
+     "ruf": {
+      "datei": "gorrak/molch-ruf.ogg",
+      "dauerMs": 956
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/molch-ruhig.ogg",
+      "dauerMs": 884
+     },
+     "ruf": {
+      "datei": "vex/molch-ruf.ogg",
+      "dauerMs": 902
+     }
+    }
+   }
+  },
+  {
+   "name": "Sporn",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sporn",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sporn-ruhig.ogg",
+      "dauerMs": 1197
+     },
+     "ruf": {
+      "datei": "gorrak/sporn-ruf.ogg",
+      "dauerMs": 1271
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sporn-ruhig.ogg",
+      "dauerMs": 1086
+     },
+     "ruf": {
+      "datei": "vex/sporn-ruf.ogg",
+      "dauerMs": 996
+     }
+    }
+   }
+  },
+  {
+   "name": "Kalmar",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kalmar",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kalmar-ruhig.ogg",
+      "dauerMs": 1258
+     },
+     "ruf": {
+      "datei": "gorrak/kalmar-ruf.ogg",
+      "dauerMs": 1226
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kalmar-ruhig.ogg",
+      "dauerMs": 970
+     },
+     "ruf": {
+      "datei": "vex/kalmar-ruf.ogg",
+      "dauerMs": 977
+     }
+    }
+   }
+  },
+  {
+   "name": "Kumo",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kumo",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kumo-ruhig.ogg",
+      "dauerMs": 938
+     },
+     "ruf": {
+      "datei": "gorrak/kumo-ruf.ogg",
+      "dauerMs": 1107
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kumo-ruhig.ogg",
+      "dauerMs": 836
+     },
+     "ruf": {
+      "datei": "vex/kumo-ruf.ogg",
+      "dauerMs": 929
+     }
+    }
+   }
+  },
+  {
+   "name": "Retiarius",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "retiarius",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/retiarius-ruhig.ogg",
+      "dauerMs": 1624
+     },
+     "ruf": {
+      "datei": "gorrak/retiarius-ruf.ogg",
+      "dauerMs": 1476
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/retiarius-ruhig.ogg",
+      "dauerMs": 1608
+     },
+     "ruf": {
+      "datei": "vex/retiarius-ruf.ogg",
+      "dauerMs": 1250
+     }
+    }
+   }
+  },
+  {
+   "name": "Ug-Ugg",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ug-ugg",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ug-ugg-ruhig.ogg",
+      "dauerMs": 1330
+     },
+     "ruf": {
+      "datei": "gorrak/ug-ugg-ruf.ogg",
+      "dauerMs": 1123
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ug-ugg-ruhig.ogg",
+      "dauerMs": 945
+     },
+     "ruf": {
+      "datei": "vex/ug-ugg-ruf.ogg",
+      "dauerMs": 880
+     }
+    }
+   }
+  },
+  {
+   "name": "Gulp",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "gulp",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/gulp-ruhig.ogg",
+      "dauerMs": 815
+     },
+     "ruf": {
+      "datei": "gorrak/gulp-ruf.ogg",
+      "dauerMs": 734
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/gulp-ruhig.ogg",
+      "dauerMs": 684
+     },
+     "ruf": {
+      "datei": "vex/gulp-ruf.ogg",
+      "dauerMs": 618
+     }
+    }
+   }
+  },
+  {
+   "name": "Splitt",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "splitt",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/splitt-ruhig.ogg",
+      "dauerMs": 1028
+     },
+     "ruf": {
+      "datei": "gorrak/splitt-ruf.ogg",
+      "dauerMs": 890
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/splitt-ruhig.ogg",
+      "dauerMs": 831
+     },
+     "ruf": {
+      "datei": "vex/splitt-ruf.ogg",
+      "dauerMs": 880
+     }
+    }
+   }
+  },
+  {
+   "name": "Wimmel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "wimmel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/wimmel-ruhig.ogg",
+      "dauerMs": 798
+     },
+     "ruf": {
+      "datei": "gorrak/wimmel-ruf.ogg",
+      "dauerMs": 1007
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/wimmel-ruhig.ogg",
+      "dauerMs": 792
+     },
+     "ruf": {
+      "datei": "vex/wimmel-ruf.ogg",
+      "dauerMs": 1042
+     }
+    }
+   }
+  },
+  {
+   "name": "Mondzahn",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mondzahn",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mondzahn-ruhig.ogg",
+      "dauerMs": 1419
+     },
+     "ruf": {
+      "datei": "gorrak/mondzahn-ruf.ogg",
+      "dauerMs": 1312
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mondzahn-ruhig.ogg",
+      "dauerMs": 1227
+     },
+     "ruf": {
+      "datei": "vex/mondzahn-ruf.ogg",
+      "dauerMs": 1105
+     }
+    }
+   }
+  },
+  {
+   "name": "Krume",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "krume",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/krume-ruhig.ogg",
+      "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "gorrak/krume-ruf.ogg",
+      "dauerMs": 981
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/krume-ruhig.ogg",
+      "dauerMs": 855
+     },
+     "ruf": {
+      "datei": "vex/krume-ruf.ogg",
+      "dauerMs": 845
+     }
+    }
+   }
+  },
+  {
+   "name": "Tilda",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tilda",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tilda-ruhig.ogg",
+      "dauerMs": 985
+     },
+     "ruf": {
+      "datei": "gorrak/tilda-ruf.ogg",
+      "dauerMs": 964
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tilda-ruhig.ogg",
+      "dauerMs": 849
+     },
+     "ruf": {
+      "datei": "vex/tilda-ruf.ogg",
+      "dauerMs": 868
+     }
+    }
+   }
+  },
+  {
+   "name": "Kettenbrecher",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kettenbrecher",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kettenbrecher-ruhig.ogg",
+      "dauerMs": 1605
+     },
+     "ruf": {
+      "datei": "gorrak/kettenbrecher-ruf.ogg",
+      "dauerMs": 1683
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kettenbrecher-ruhig.ogg",
+      "dauerMs": 1283
+     },
+     "ruf": {
+      "datei": "vex/kettenbrecher-ruf.ogg",
+      "dauerMs": 1168
+     }
+    }
+   }
+  },
+  {
+   "name": "Wurzel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "wurzel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/wurzel-ruhig.ogg",
+      "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "gorrak/wurzel-ruf.ogg",
+      "dauerMs": 999
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/wurzel-ruhig.ogg",
+      "dauerMs": 967
+     },
+     "ruf": {
+      "datei": "vex/wurzel-ruf.ogg",
+      "dauerMs": 993
+     }
+    }
+   }
+  },
+  {
+   "name": "Fussel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "fussel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/fussel-ruhig.ogg",
+      "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "gorrak/fussel-ruf.ogg",
+      "dauerMs": 1254
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/fussel-ruhig.ogg",
+      "dauerMs": 841
+     },
+     "ruf": {
+      "datei": "vex/fussel-ruf.ogg",
+      "dauerMs": 895
+     }
+    }
+   }
+  },
+  {
+   "name": "Trude",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "trude",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/trude-ruhig.ogg",
+      "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "gorrak/trude-ruf.ogg",
+      "dauerMs": 1008
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/trude-ruhig.ogg",
+      "dauerMs": 865
+     },
+     "ruf": {
+      "datei": "vex/trude-ruf.ogg",
+      "dauerMs": 826
+     }
+    }
+   }
+  },
+  {
+   "name": "Kuckuck",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kuckuck",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kuckuck-ruhig.ogg",
+      "dauerMs": 754
+     },
+     "ruf": {
+      "datei": "gorrak/kuckuck-ruf.ogg",
+      "dauerMs": 773
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kuckuck-ruhig.ogg",
+      "dauerMs": 700
+     },
+     "ruf": {
+      "datei": "vex/kuckuck-ruf.ogg",
+      "dauerMs": 708
+     }
+    }
+   }
+  },
+  {
+   "name": "Static",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "static",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/static-ruhig.ogg",
+      "dauerMs": 952
+     },
+     "ruf": {
+      "datei": "gorrak/static-ruf.ogg",
+      "dauerMs": 918
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/static-ruhig.ogg",
+      "dauerMs": 1043
+     },
+     "ruf": {
+      "datei": "vex/static-ruf.ogg",
+      "dauerMs": 929
+     }
+    }
+   }
+  },
+  {
+   "name": "Nadir",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nadir",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nadir-ruhig.ogg",
+      "dauerMs": 1114
+     },
+     "ruf": {
+      "datei": "gorrak/nadir-ruf.ogg",
+      "dauerMs": 1198
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nadir-ruhig.ogg",
+      "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "vex/nadir-ruf.ogg",
+      "dauerMs": 1163
+     }
+    }
+   }
+  },
+  {
+   "name": "Vrenna Goldbiss",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vrenna-goldbiss",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vrenna-goldbiss-ruhig.ogg",
+      "dauerMs": 1867
+     },
+     "ruf": {
+      "datei": "gorrak/vrenna-goldbiss-ruf.ogg",
+      "dauerMs": 1648
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vrenna-goldbiss-ruhig.ogg",
+      "dauerMs": 1729
+     },
+     "ruf": {
+      "datei": "vex/vrenna-goldbiss-ruf.ogg",
+      "dauerMs": 1455
+     }
+    }
+   }
+  },
+  {
+   "name": "Vhyssra die Vielmündige",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vhyssra-die-vielmuendige",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vhyssra-die-vielmuendige-ruhig.ogg",
+      "dauerMs": 2802
+     },
+     "ruf": {
+      "datei": "gorrak/vhyssra-die-vielmuendige-ruf.ogg",
+      "dauerMs": 2405
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vhyssra-die-vielmuendige-ruhig.ogg",
+      "dauerMs": 2481
+     },
+     "ruf": {
+      "datei": "vex/vhyssra-die-vielmuendige-ruf.ogg",
+      "dauerMs": 2151
+     }
+    }
+   }
+  },
+  {
+   "name": "Ulmira Leuchtfraß",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ulmira-leuchtfrass",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ulmira-leuchtfrass-ruhig.ogg",
+      "dauerMs": 2235
+     },
+     "ruf": {
+      "datei": "gorrak/ulmira-leuchtfrass-ruf.ogg",
+      "dauerMs": 2108
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ulmira-leuchtfrass-ruhig.ogg",
+      "dauerMs": 2102
+     },
+     "ruf": {
+      "datei": "vex/ulmira-leuchtfrass-ruf.ogg",
+      "dauerMs": 1685
+     }
+    }
+   }
+  },
+  {
+   "name": "Tjark Nachtruf",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tjark-nachtruf",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tjark-nachtruf-ruhig.ogg",
+      "dauerMs": 1861
+     },
+     "ruf": {
+      "datei": "gorrak/tjark-nachtruf-ruf.ogg",
+      "dauerMs": 1509
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tjark-nachtruf-ruhig.ogg",
+      "dauerMs": 1794
+     },
+     "ruf": {
+      "datei": "vex/tjark-nachtruf-ruf.ogg",
+      "dauerMs": 1535
+     }
+    }
+   }
+  },
+  {
+   "name": "Swantje Silberschwinge",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "swantje-silberschwinge",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/swantje-silberschwinge-ruhig.ogg",
+      "dauerMs": 2261
+     },
+     "ruf": {
+      "datei": "gorrak/swantje-silberschwinge-ruf.ogg",
+      "dauerMs": 2121
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/swantje-silberschwinge-ruhig.ogg",
+      "dauerMs": 2176
+     },
+     "ruf": {
+      "datei": "vex/swantje-silberschwinge-ruf.ogg",
+      "dauerMs": 1950
+     }
+    }
+   }
+  },
+  {
+   "name": "Sunisa Sturmlotse",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sunisa-sturmlotse",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sunisa-sturmlotse-ruhig.ogg",
+      "dauerMs": 2670
+     },
+     "ruf": {
+      "datei": "gorrak/sunisa-sturmlotse-ruf.ogg",
+      "dauerMs": 2358
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sunisa-sturmlotse-ruhig.ogg",
+      "dauerMs": 2281
+     },
+     "ruf": {
+      "datei": "vex/sunisa-sturmlotse-ruf.ogg",
+      "dauerMs": 1970
+     }
+    }
+   }
+  },
+  {
+   "name": "Sugar",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sugar",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sugar-ruhig.ogg",
+      "dauerMs": 991
+     },
+     "ruf": {
+      "datei": "gorrak/sugar-ruf.ogg",
+      "dauerMs": 1136
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sugar-ruhig.ogg",
+      "dauerMs": 883
+     },
+     "ruf": {
+      "datei": "vex/sugar-ruf.ogg",
+      "dauerMs": 903
+     }
+    }
+   }
+  },
+  {
+   "name": "Silvio Egelschnitt",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "silvio-egelschnitt",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/silvio-egelschnitt-ruhig.ogg",
+      "dauerMs": 2140
+     },
+     "ruf": {
+      "datei": "gorrak/silvio-egelschnitt-ruf.ogg",
+      "dauerMs": 1935
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/silvio-egelschnitt-ruhig.ogg",
+      "dauerMs": 2063
+     },
+     "ruf": {
+      "datei": "vex/silvio-egelschnitt-ruf.ogg",
+      "dauerMs": 1749
+     }
+    }
+   }
+  },
+  {
+   "name": "Schmackes",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "schmackes",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/schmackes-ruhig.ogg",
+      "dauerMs": 1233
+     },
+     "ruf": {
+      "datei": "gorrak/schmackes-ruf.ogg",
+      "dauerMs": 1206
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/schmackes-ruhig.ogg",
+      "dauerMs": 1215
+     },
+     "ruf": {
+      "datei": "vex/schmackes-ruf.ogg",
+      "dauerMs": 1091
+     }
+    }
+   }
+  },
+  {
+   "name": "Roxy Rabenkralle",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "roxy-rabenkralle",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/roxy-rabenkralle-ruhig.ogg",
+      "dauerMs": 2293
+     },
+     "ruf": {
+      "datei": "gorrak/roxy-rabenkralle-ruf.ogg",
+      "dauerMs": 2333
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/roxy-rabenkralle-ruhig.ogg",
+      "dauerMs": 2038
+     },
+     "ruf": {
+      "datei": "vex/roxy-rabenkralle-ruf.ogg",
+      "dauerMs": 1865
+     }
+    }
+   }
+  },
+  {
+   "name": "Ombrelle Nahtmund",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ombrelle-nahtmund",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ombrelle-nahtmund-ruhig.ogg",
+      "dauerMs": 2202
+     },
+     "ruf": {
+      "datei": "gorrak/ombrelle-nahtmund-ruf.ogg",
+      "dauerMs": 2035
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ombrelle-nahtmund-ruhig.ogg",
+      "dauerMs": 1810
+     },
+     "ruf": {
+      "datei": "vex/ombrelle-nahtmund-ruf.ogg",
+      "dauerMs": 1561
+     }
+    }
+   }
+  },
+  {
+   "name": "Oktavar Knochentakt",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "oktavar-knochentakt",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/oktavar-knochentakt-ruhig.ogg",
+      "dauerMs": 2344
+     },
+     "ruf": {
+      "datei": "gorrak/oktavar-knochentakt-ruf.ogg",
+      "dauerMs": 2196
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/oktavar-knochentakt-ruhig.ogg",
+      "dauerMs": 2114
+     },
+     "ruf": {
+      "datei": "vex/oktavar-knochentakt-ruf.ogg",
+      "dauerMs": 1756
+     }
+    }
+   }
+  },
+  {
+   "name": "Morrah Aasmutter",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "morrah-aasmutter",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/morrah-aasmutter-ruhig.ogg",
+      "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "gorrak/morrah-aasmutter-ruf.ogg",
+      "dauerMs": 2337
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/morrah-aasmutter-ruhig.ogg",
+      "dauerMs": 1794
+     },
+     "ruf": {
+      "datei": "vex/morrah-aasmutter-ruf.ogg",
+      "dauerMs": 1943
+     }
+    }
+   }
+  },
+  {
+   "name": "Mordiane Dornfeld",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mordiane-dornfeld",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mordiane-dornfeld-ruhig.ogg",
+      "dauerMs": 2461
+     },
+     "ruf": {
+      "datei": "gorrak/mordiane-dornfeld-ruf.ogg",
+      "dauerMs": 2074
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mordiane-dornfeld-ruhig.ogg",
+      "dauerMs": 2174
+     },
+     "ruf": {
+      "datei": "vex/mordiane-dornfeld-ruf.ogg",
+      "dauerMs": 2020
+     }
+    }
+   }
+  },
+  {
+   "name": "Mehlach der Nachtbäcker",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mehlach-der-nachtbaecker",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mehlach-der-nachtbaecker-ruhig.ogg",
+      "dauerMs": 2156
+     },
+     "ruf": {
+      "datei": "gorrak/mehlach-der-nachtbaecker-ruf.ogg",
+      "dauerMs": 2208
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mehlach-der-nachtbaecker-ruhig.ogg",
+      "dauerMs": 2028
+     },
+     "ruf": {
+      "datei": "vex/mehlach-der-nachtbaecker-ruf.ogg",
+      "dauerMs": 1815
+     }
+    }
+   }
+  },
+  {
+   "name": "Malee Glanzfang",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "malee-glanzfang",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/malee-glanzfang-ruhig.ogg",
+      "dauerMs": 2292
+     },
+     "ruf": {
+      "datei": "gorrak/malee-glanzfang-ruf.ogg",
+      "dauerMs": 2054
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/malee-glanzfang-ruhig.ogg",
+      "dauerMs": 1933
+     },
+     "ruf": {
+      "datei": "vex/malee-glanzfang-ruf.ogg",
+      "dauerMs": 1810
+     }
+    }
+   }
+  },
+  {
+   "name": "Larion Buntschwinge",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "larion-buntschwinge",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/larion-buntschwinge-ruhig.ogg",
+      "dauerMs": 2482
+     },
+     "ruf": {
+      "datei": "gorrak/larion-buntschwinge-ruf.ogg",
+      "dauerMs": 2333
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/larion-buntschwinge-ruhig.ogg",
+      "dauerMs": 2166
+     },
+     "ruf": {
+      "datei": "vex/larion-buntschwinge-ruf.ogg",
+      "dauerMs": 1911
+     }
+    }
+   }
+  },
+  {
+   "name": "Konstantin Schillerkopf",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "konstantin-schillerkopf",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/konstantin-schillerkopf-ruhig.ogg",
+      "dauerMs": 2302
+     },
+     "ruf": {
+      "datei": "gorrak/konstantin-schillerkopf-ruf.ogg",
+      "dauerMs": 2022
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/konstantin-schillerkopf-ruhig.ogg",
+      "dauerMs": 2174
+     },
+     "ruf": {
+      "datei": "vex/konstantin-schillerkopf-ruf.ogg",
+      "dauerMs": 1999
+     }
+    }
+   }
+  },
+  {
+   "name": "Knubbel Schmorhelm",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "knubbel-schmorhelm",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/knubbel-schmorhelm-ruhig.ogg",
+      "dauerMs": 1982
+     },
+     "ruf": {
+      "datei": "gorrak/knubbel-schmorhelm-ruf.ogg",
+      "dauerMs": 1963
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/knubbel-schmorhelm-ruhig.ogg",
+      "dauerMs": 1785
+     },
+     "ruf": {
+      "datei": "vex/knubbel-schmorhelm-ruf.ogg",
+      "dauerMs": 1617
+     }
+    }
+   }
+  },
+  {
+   "name": "Jucki Mutti",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "jucki-mutti",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/jucki-mutti-ruhig.ogg",
+      "dauerMs": 1766
+     },
+     "ruf": {
+      "datei": "gorrak/jucki-mutti-ruf.ogg",
+      "dauerMs": 1763
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/jucki-mutti-ruhig.ogg",
+      "dauerMs": 1405
+     },
+     "ruf": {
+      "datei": "vex/jucki-mutti-ruf.ogg",
+      "dauerMs": 1351
+     }
+    }
+   }
+  },
+  {
+   "name": "Gnaurr",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "gnaurr",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/gnaurr-ruhig.ogg",
+      "dauerMs": 1220
+     },
+     "ruf": {
+      "datei": "gorrak/gnaurr-ruf.ogg",
+      "dauerMs": 1713
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/gnaurr-ruhig.ogg",
+      "dauerMs": 1446
+     },
+     "ruf": {
+      "datei": "vex/gnaurr-ruf.ogg",
+      "dauerMs": 1072
+     }
+    }
+   }
+  },
+  {
+   "name": "Fiepke Rohrsang",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "fiepke-rohrsang",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/fiepke-rohrsang-ruhig.ogg",
+      "dauerMs": 2057
+     },
+     "ruf": {
+      "datei": "gorrak/fiepke-rohrsang-ruf.ogg",
+      "dauerMs": 1855
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/fiepke-rohrsang-ruhig.ogg",
+      "dauerMs": 2025
+     },
+     "ruf": {
+      "datei": "vex/fiepke-rohrsang-ruf.ogg",
+      "dauerMs": 1566
+     }
+    }
+   }
+  },
+  {
+   "name": "Doktor Quirlath",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "doktor-quirlath",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/doktor-quirlath-ruhig.ogg",
+      "dauerMs": 1830
+     },
+     "ruf": {
+      "datei": "gorrak/doktor-quirlath-ruf.ogg",
+      "dauerMs": 1496
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/doktor-quirlath-ruhig.ogg",
+      "dauerMs": 1780
+     },
+     "ruf": {
+      "datei": "vex/doktor-quirlath-ruf.ogg",
+      "dauerMs": 1398
+     }
+    }
+   }
+  },
+  {
+   "name": "Dara Donnerhüfte",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "dara-donnerhuefte",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/dara-donnerhuefte-ruhig.ogg",
+      "dauerMs": 2129
+     },
+     "ruf": {
+      "datei": "gorrak/dara-donnerhuefte-ruf.ogg",
+      "dauerMs": 2040
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/dara-donnerhuefte-ruhig.ogg",
+      "dauerMs": 1845
+     },
+     "ruf": {
+      "datei": "vex/dara-donnerhuefte-ruf.ogg",
+      "dauerMs": 2016
+     }
+    }
+   }
+  },
+  {
+   "name": "Brogg Ohnegrund",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "brogg-ohnegrund",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/brogg-ohnegrund-ruhig.ogg",
+      "dauerMs": 2219
+     },
+     "ruf": {
+      "datei": "gorrak/brogg-ohnegrund-ruf.ogg",
+      "dauerMs": 1920
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/brogg-ohnegrund-ruhig.ogg",
+      "dauerMs": 2024
+     },
+     "ruf": {
+      "datei": "vex/brogg-ohnegrund-ruf.ogg",
+      "dauerMs": 1734
+     }
+    }
+   }
+  },
+  {
+   "name": "Balduin Zwirbelbart",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "balduin-zwirbelbart",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/balduin-zwirbelbart-ruhig.ogg",
+      "dauerMs": 2385
+     },
+     "ruf": {
+      "datei": "gorrak/balduin-zwirbelbart-ruf.ogg",
+      "dauerMs": 2147
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/balduin-zwirbelbart-ruhig.ogg",
+      "dauerMs": 2229
+     },
+     "ruf": {
+      "datei": "vex/balduin-zwirbelbart-ruf.ogg",
+      "dauerMs": 2170
+     }
+    }
+   }
+  },
+  {
+   "name": "Amalthe Tintenlos",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "amalthe-tintenlos",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/amalthe-tintenlos-ruhig.ogg",
+      "dauerMs": 2338
+     },
+     "ruf": {
+      "datei": "gorrak/amalthe-tintenlos-ruf.ogg",
+      "dauerMs": 3314
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/amalthe-tintenlos-ruhig.ogg",
+      "dauerMs": 2192
+     },
+     "ruf": {
+      "datei": "vex/amalthe-tintenlos-ruf.ogg",
+      "dauerMs": 1924
+     }
+    }
+   }
+  },
+  {
+   "name": "Rubina Sturmschwinge",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "rubina-sturmschwinge",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/rubina-sturmschwinge-ruhig.ogg",
+      "dauerMs": 2456
+     },
+     "ruf": {
+      "datei": "gorrak/rubina-sturmschwinge-ruf.ogg",
+      "dauerMs": 2457
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/rubina-sturmschwinge-ruhig.ogg",
+      "dauerMs": 2293
+     },
+     "ruf": {
+      "datei": "vex/rubina-sturmschwinge-ruf.ogg",
+      "dauerMs": 2080
+     }
+    }
+   }
+  },
+  {
+   "name": "Zeto Kaiman",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zeto-kaiman",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zeto-kaiman-ruhig.ogg",
+      "dauerMs": 1791
+     },
+     "ruf": {
+      "datei": "gorrak/zeto-kaiman-ruf.ogg",
+      "dauerMs": 1851
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zeto-kaiman-ruhig.ogg",
+      "dauerMs": 1551
+     },
+     "ruf": {
+      "datei": "vex/zeto-kaiman-ruf.ogg",
+      "dauerMs": 1630
+     }
+    }
+   }
+  },
+  {
+   "name": "Yskel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "yskel",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/yskel-ruhig.ogg",
+      "dauerMs": 933
+     },
+     "ruf": {
+      "datei": "gorrak/yskel-ruf.ogg",
+      "dauerMs": 1046
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/yskel-ruhig.ogg",
+      "dauerMs": 879
+     },
+     "ruf": {
+      "datei": "vex/yskel-ruf.ogg",
+      "dauerMs": 1180
+     }
+    }
+   }
+  },
+  {
+   "name": "Yrsa Stillschwinge",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "yrsa-stillschwinge",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/yrsa-stillschwinge-ruhig.ogg",
+      "dauerMs": 2033
+     },
+     "ruf": {
+      "datei": "gorrak/yrsa-stillschwinge-ruf.ogg",
+      "dauerMs": 1792
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/yrsa-stillschwinge-ruhig.ogg",
+      "dauerMs": 1813
+     },
+     "ruf": {
+      "datei": "vex/yrsa-stillschwinge-ruf.ogg",
+      "dauerMs": 1554
+     }
+    }
+   }
+  },
+  {
+   "name": "Eero Kivimäki",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "eero-kivimaeki",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/eero-kivimaeki-ruhig.ogg",
+      "dauerMs": 2045
+     },
+     "ruf": {
+      "datei": "gorrak/eero-kivimaeki-ruf.ogg",
+      "dauerMs": 2082
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/eero-kivimaeki-ruhig.ogg",
+      "dauerMs": 1928
+     },
+     "ruf": {
+      "datei": "vex/eero-kivimaeki-ruf.ogg",
+      "dauerMs": 1724
+     }
+    }
+   }
+  },
+  {
+   "name": "Zygmunt Vlekk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zygmunt-vlekk",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zygmunt-vlekk-ruhig.ogg",
+      "dauerMs": 1664
+     },
+     "ruf": {
+      "datei": "gorrak/zygmunt-vlekk-ruf.ogg",
+      "dauerMs": 1472
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zygmunt-vlekk-ruhig.ogg",
+      "dauerMs": 1535
+     },
+     "ruf": {
+      "datei": "vex/zygmunt-vlekk-ruf.ogg",
+      "dauerMs": 1343
+     }
+    }
+   }
+  },
+  {
+   "name": "Cassian Vey",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "cassian-vey",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/cassian-vey-ruhig.ogg",
+      "dauerMs": 1535
+     },
+     "ruf": {
+      "datei": "gorrak/cassian-vey-ruf.ogg",
+      "dauerMs": 1674
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/cassian-vey-ruhig.ogg",
+      "dauerMs": 1429
+     },
+     "ruf": {
+      "datei": "vex/cassian-vey-ruf.ogg",
+      "dauerMs": 1605
+     }
+    }
+   }
+  },
+  {
+   "name": "Vasko Škraban",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vasko-skraban",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vasko-skraban-ruhig.ogg",
+      "dauerMs": 2070
+     },
+     "ruf": {
+      "datei": "gorrak/vasko-skraban-ruf.ogg",
+      "dauerMs": 2047
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vasko-skraban-ruhig.ogg",
+      "dauerMs": 1916
+     },
+     "ruf": {
+      "datei": "vex/vasko-skraban-ruf.ogg",
+      "dauerMs": 1853
+     }
+    }
+   }
+  },
+  {
+   "name": "Balthézar Biss",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "balthezar-biss",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/balthezar-biss-ruhig.ogg",
+      "dauerMs": 2034
+     },
+     "ruf": {
+      "datei": "gorrak/balthezar-biss-ruf.ogg",
+      "dauerMs": 1750
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/balthezar-biss-ruhig.ogg",
+      "dauerMs": 1873
+     },
+     "ruf": {
+      "datei": "vex/balthezar-biss-ruf.ogg",
+      "dauerMs": 1643
+     }
+    }
+   }
+  },
+  {
+   "name": "Zuleika Nachtkrämer",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zuleika-nachtkraemer",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zuleika-nachtkraemer-ruhig.ogg",
+      "dauerMs": 2461
+     },
+     "ruf": {
+      "datei": "gorrak/zuleika-nachtkraemer-ruf.ogg",
+      "dauerMs": 2254
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zuleika-nachtkraemer-ruhig.ogg",
+      "dauerMs": 2242
+     },
+     "ruf": {
+      "datei": "vex/zuleika-nachtkraemer-ruf.ogg",
+      "dauerMs": 1903
+     }
+    }
+   }
+  },
+  {
+   "name": "Zé Krawall",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ze-krawall",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ze-krawall-ruhig.ogg",
+      "dauerMs": 1853
+     },
+     "ruf": {
+      "datei": "gorrak/ze-krawall-ruf.ogg",
+      "dauerMs": 1738
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ze-krawall-ruhig.ogg",
+      "dauerMs": 1490
+     },
+     "ruf": {
+      "datei": "vex/ze-krawall-ruf.ogg",
+      "dauerMs": 1485
+     }
+    }
+   }
+  },
+  {
+   "name": "Miette & Monsieur Molle",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "miette-und-monsieur-molle",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/miette-und-monsieur-molle-ruhig.ogg",
+      "dauerMs": 2601
+     },
+     "ruf": {
+      "datei": "gorrak/miette-und-monsieur-molle-ruf.ogg",
+      "dauerMs": 2603
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/miette-und-monsieur-molle-ruhig.ogg",
+      "dauerMs": 2475
+     },
+     "ruf": {
+      "datei": "vex/miette-und-monsieur-molle-ruf.ogg",
+      "dauerMs": 1922
+     }
+    }
+   }
+  },
+  {
+   "name": "Altanaa",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "altanaa",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/altanaa-ruhig.ogg",
+      "dauerMs": 1315
+     },
+     "ruf": {
+      "datei": "gorrak/altanaa-ruf.ogg",
+      "dauerMs": 1540
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/altanaa-ruhig.ogg",
+      "dauerMs": 1348
+     },
+     "ruf": {
+      "datei": "vex/altanaa-ruf.ogg",
+      "dauerMs": 1365
+     }
+    }
+   }
+  },
+  {
+   "name": "Oumé",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "oume",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/oume-ruhig.ogg",
+      "dauerMs": 1185
+     },
+     "ruf": {
+      "datei": "gorrak/oume-ruf.ogg",
+      "dauerMs": 1133
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/oume-ruhig.ogg",
+      "dauerMs": 786
+     },
+     "ruf": {
+      "datei": "vex/oume-ruf.ogg",
+      "dauerMs": 864
+     }
+    }
+   }
+  },
+  {
+   "name": "Ravenna Chainsong",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ravenna-chainsong",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ravenna-chainsong-ruhig.ogg",
+      "dauerMs": 2441
+     },
+     "ruf": {
+      "datei": "gorrak/ravenna-chainsong-ruf.ogg",
+      "dauerMs": 1958
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ravenna-chainsong-ruhig.ogg",
+      "dauerMs": 1976
+     },
+     "ruf": {
+      "datei": "vex/ravenna-chainsong-ruf.ogg",
+      "dauerMs": 1757
+     }
+    }
+   }
+  },
+  {
+   "name": "Aelwyn Stormbraid",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "aelwyn-stormbraid",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/aelwyn-stormbraid-ruhig.ogg",
+      "dauerMs": 2496
+     },
+     "ruf": {
+      "datei": "gorrak/aelwyn-stormbraid-ruf.ogg",
+      "dauerMs": 2080
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/aelwyn-stormbraid-ruhig.ogg",
+      "dauerMs": 2080
+     },
+     "ruf": {
+      "datei": "vex/aelwyn-stormbraid-ruf.ogg",
+      "dauerMs": 1713
+     }
+    }
+   }
+  },
+  {
+   "name": "Grenadier Grukk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "grenadier-grukk",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/grenadier-grukk-ruhig.ogg",
+      "dauerMs": 1930
+     },
+     "ruf": {
+      "datei": "gorrak/grenadier-grukk-ruf.ogg",
+      "dauerMs": 1647
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/grenadier-grukk-ruhig.ogg",
+      "dauerMs": 1759
+     },
+     "ruf": {
+      "datei": "vex/grenadier-grukk-ruf.ogg",
+      "dauerMs": 1513
+     }
+    }
+   }
+  },
+  {
+   "name": "Old Kessrak",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "old-kessrak",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/old-kessrak-ruhig.ogg",
+      "dauerMs": 1709
+     },
+     "ruf": {
+      "datei": "gorrak/old-kessrak-ruf.ogg",
+      "dauerMs": 1501
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/old-kessrak-ruhig.ogg",
+      "dauerMs": 1704
+     },
+     "ruf": {
+      "datei": "vex/old-kessrak-ruf.ogg",
+      "dauerMs": 1350
+     }
+    }
+   }
+  },
+  {
+   "name": "Gunsmith Orrin",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "gunsmith-orrin",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/gunsmith-orrin-ruhig.ogg",
+      "dauerMs": 2056
+     },
+     "ruf": {
+      "datei": "gorrak/gunsmith-orrin-ruf.ogg",
+      "dauerMs": 1719
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/gunsmith-orrin-ruhig.ogg",
+      "dauerMs": 1849
+     },
+     "ruf": {
+      "datei": "vex/gunsmith-orrin-ruf.ogg",
+      "dauerMs": 1497
+     }
+    }
+   }
+  },
+  {
+   "name": "Archon Velkhar",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "archon-velkhar",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/archon-velkhar-ruhig.ogg",
+      "dauerMs": 2081
+     },
+     "ruf": {
+      "datei": "gorrak/archon-velkhar-ruf.ogg",
+      "dauerMs": 1969
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/archon-velkhar-ruhig.ogg",
+      "dauerMs": 1776
+     },
+     "ruf": {
+      "datei": "vex/archon-velkhar-ruf.ogg",
+      "dauerMs": 1599
+     }
+    }
+   }
+  },
+  {
+   "name": "Mordax the Ripper",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mordax-the-ripper",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mordax-the-ripper-ruhig.ogg",
+      "dauerMs": 2310
+     },
+     "ruf": {
+      "datei": "gorrak/mordax-the-ripper-ruf.ogg",
+      "dauerMs": 1963
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mordax-the-ripper-ruhig.ogg",
+      "dauerMs": 2072
+     },
+     "ruf": {
+      "datei": "vex/mordax-the-ripper-ruf.ogg",
+      "dauerMs": 1783
+     }
+    }
+   }
+  },
+  {
+   "name": "Vesper Nightlance",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "vesper-nightlance",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/vesper-nightlance-ruhig.ogg",
+      "dauerMs": 2199
+     },
+     "ruf": {
+      "datei": "gorrak/vesper-nightlance-ruf.ogg",
+      "dauerMs": 1891
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/vesper-nightlance-ruhig.ogg",
+      "dauerMs": 2042
+     },
+     "ruf": {
+      "datei": "vex/vesper-nightlance-ruf.ogg",
+      "dauerMs": 1694
+     }
+    }
+   }
+  },
+  {
+   "name": "Bastian Ironwall",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "bastian-ironwall",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/bastian-ironwall-ruhig.ogg",
+      "dauerMs": 2458
+     },
+     "ruf": {
+      "datei": "gorrak/bastian-ironwall-ruf.ogg",
+      "dauerMs": 2226
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/bastian-ironwall-ruhig.ogg",
+      "dauerMs": 2177
+     },
+     "ruf": {
+      "datei": "vex/bastian-ironwall-ruf.ogg",
+      "dauerMs": 1632
+     }
+    }
+   }
+  },
+  {
+   "name": "Quartermaster Silas",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "quartermaster-silas",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/quartermaster-silas-ruhig.ogg",
+      "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "gorrak/quartermaster-silas-ruf.ogg",
+      "dauerMs": 1717
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/quartermaster-silas-ruhig.ogg",
+      "dauerMs": 2090
+     },
+     "ruf": {
+      "datei": "vex/quartermaster-silas-ruf.ogg",
+      "dauerMs": 1601
+     }
+    }
+   }
+  },
+  {
+   "name": "Cassius Embercrown",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "cassius-embercrown",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/cassius-embercrown-ruhig.ogg",
+      "dauerMs": 2375
+     },
+     "ruf": {
+      "datei": "gorrak/cassius-embercrown-ruf.ogg",
+      "dauerMs": 2026
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/cassius-embercrown-ruhig.ogg",
+      "dauerMs": 2082
+     },
+     "ruf": {
+      "datei": "vex/cassius-embercrown-ruf.ogg",
+      "dauerMs": 1738
+     }
+    }
+   }
+  },
+  {
+   "name": "Klickmaul",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "klickmaul",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/klickmaul-ruhig.ogg",
+      "dauerMs": 1320
+     },
+     "ruf": {
+      "datei": "gorrak/klickmaul-ruf.ogg",
+      "dauerMs": 1225
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/klickmaul-ruhig.ogg",
+      "dauerMs": 1045
+     },
+     "ruf": {
+      "datei": "vex/klickmaul-ruf.ogg",
+      "dauerMs": 1054
+     }
+    }
+   }
+  },
+  {
+   "name": "Aschgrimm",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "aschgrimm",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/aschgrimm-ruhig.ogg",
+      "dauerMs": 1279
+     },
+     "ruf": {
+      "datei": "gorrak/aschgrimm-ruf.ogg",
+      "dauerMs": 1144
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/aschgrimm-ruhig.ogg",
+      "dauerMs": 1158
+     },
+     "ruf": {
+      "datei": "vex/aschgrimm-ruf.ogg",
+      "dauerMs": 964
+     }
+    }
+   }
+  },
+  {
+   "name": "Dicke Berta",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "dicke-berta",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/dicke-berta-ruhig.ogg",
+      "dauerMs": 1646
+     },
+     "ruf": {
+      "datei": "gorrak/dicke-berta-ruf.ogg",
+      "dauerMs": 1646
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/dicke-berta-ruhig.ogg",
+      "dauerMs": 1443
+     },
+     "ruf": {
+      "datei": "vex/dicke-berta-ruf.ogg",
+      "dauerMs": 1219
+     }
+    }
+   }
+  },
+  {
+   "name": "Ossuar",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ossuar",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ossuar-ruhig.ogg",
+      "dauerMs": 1094
+     },
+     "ruf": {
+      "datei": "gorrak/ossuar-ruf.ogg",
+      "dauerMs": 1409
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ossuar-ruhig.ogg",
+      "dauerMs": 1053
+     },
+     "ruf": {
+      "datei": "vex/ossuar-ruf.ogg",
+      "dauerMs": 983
+     }
+    }
+   }
+  },
+  {
+   "name": "Grimmelda",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "grimmelda",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/grimmelda-ruhig.ogg",
+      "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "gorrak/grimmelda-ruf.ogg",
+      "dauerMs": 1505
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/grimmelda-ruhig.ogg",
+      "dauerMs": 1180
+     },
+     "ruf": {
+      "datei": "vex/grimmelda-ruf.ogg",
+      "dauerMs": 1083
+     }
+    }
+   }
+  },
+  {
+   "name": "Siechwart",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "siechwart",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/siechwart-ruhig.ogg",
+      "dauerMs": 1269
+     },
+     "ruf": {
+      "datei": "gorrak/siechwart-ruf.ogg",
+      "dauerMs": 1069
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/siechwart-ruhig.ogg",
+      "dauerMs": 1253
+     },
+     "ruf": {
+      "datei": "vex/siechwart-ruf.ogg",
+      "dauerMs": 1058
+     }
+    }
+   }
+  },
+  {
+   "name": "Tiefenvater",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tiefenvater",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tiefenvater-ruhig.ogg",
+      "dauerMs": 1512
+     },
+     "ruf": {
+      "datei": "gorrak/tiefenvater-ruf.ogg",
+      "dauerMs": 1398
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tiefenvater-ruhig.ogg",
+      "dauerMs": 1331
+     },
+     "ruf": {
+      "datei": "vex/tiefenvater-ruf.ogg",
+      "dauerMs": 1229
+     }
+    }
+   }
+  },
+  {
+   "name": "Nachflüsterer",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nachfluesterer",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nachfluesterer-ruhig.ogg",
+      "dauerMs": 1655
+     },
+     "ruf": {
+      "datei": "gorrak/nachfluesterer-ruf.ogg",
+      "dauerMs": 1464
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nachfluesterer-ruhig.ogg",
+      "dauerMs": 1366
+     },
+     "ruf": {
+      "datei": "vex/nachfluesterer-ruf.ogg",
+      "dauerMs": 1211
+     }
+    }
+   }
+  },
+  {
+   "name": "Klo-Dibbuk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "klo-dibbuk",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/klo-dibbuk-ruhig.ogg",
+      "dauerMs": 1496
+     },
+     "ruf": {
+      "datei": "gorrak/klo-dibbuk-ruf.ogg",
+      "dauerMs": 1335
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/klo-dibbuk-ruhig.ogg",
+      "dauerMs": 1405
+     },
+     "ruf": {
+      "datei": "vex/klo-dibbuk-ruf.ogg",
+      "dauerMs": 1341
+     }
+    }
+   }
+  },
+  {
+   "name": "Purzelwurm",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "purzelwurm",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/purzelwurm-ruhig.ogg",
+      "dauerMs": 1575
+     },
+     "ruf": {
+      "datei": "gorrak/purzelwurm-ruf.ogg",
+      "dauerMs": 1501
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/purzelwurm-ruhig.ogg",
+      "dauerMs": 1505
+     },
+     "ruf": {
+      "datei": "vex/purzelwurm-ruf.ogg",
+      "dauerMs": 1574
+     }
+    }
+   }
+  },
+  {
+   "name": "Schacker",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "schacker",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/schacker-ruhig.ogg",
+      "dauerMs": 952
+     },
+     "ruf": {
+      "datei": "gorrak/schacker-ruf.ogg",
+      "dauerMs": 1113
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/schacker-ruhig.ogg",
+      "dauerMs": 909
+     },
+     "ruf": {
+      "datei": "vex/schacker-ruf.ogg",
+      "dauerMs": 899
+     }
+    }
+   }
+  },
+  {
+   "name": "Elfriede",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "elfriede",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/elfriede-ruhig.ogg",
+      "dauerMs": 1326
+     },
+     "ruf": {
+      "datei": "gorrak/elfriede-ruf.ogg",
+      "dauerMs": 1371
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/elfriede-ruhig.ogg",
+      "dauerMs": 1132
+     },
+     "ruf": {
+      "datei": "vex/elfriede-ruf.ogg",
+      "dauerMs": 1027
+     }
+    }
+   }
+  },
+  {
+   "name": "Mortimer Haas",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mortimer-haas",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mortimer-haas-ruhig.ogg",
+      "dauerMs": 1784
+     },
+     "ruf": {
+      "datei": "gorrak/mortimer-haas-ruf.ogg",
+      "dauerMs": 1601
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mortimer-haas-ruhig.ogg",
+      "dauerMs": 1786
+     },
+     "ruf": {
+      "datei": "vex/mortimer-haas-ruf.ogg",
+      "dauerMs": 1440
+     }
+    }
+   }
+  },
+  {
+   "name": "Ada Morrow",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ada-morrow",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ada-morrow-ruhig.ogg",
+      "dauerMs": 1561
+     },
+     "ruf": {
+      "datei": "gorrak/ada-morrow-ruf.ogg",
+      "dauerMs": 1711
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ada-morrow-ruhig.ogg",
+      "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "vex/ada-morrow-ruf.ogg",
+      "dauerMs": 1322
+     }
+    }
+   }
+  },
+  {
+   "name": "Harlan Voss",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "harlan-voss",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/harlan-voss-ruhig.ogg",
+      "dauerMs": 1686
+     },
+     "ruf": {
+      "datei": "gorrak/harlan-voss-ruf.ogg",
+      "dauerMs": 1391
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/harlan-voss-ruhig.ogg",
+      "dauerMs": 1670
+     },
+     "ruf": {
+      "datei": "vex/harlan-voss-ruf.ogg",
+      "dauerMs": 1375
+     }
+    }
+   }
+  },
+  {
+   "name": "Probe Neun",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "probe-neun",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/probe-neun-ruhig.ogg",
+      "dauerMs": 1903
+     },
+     "ruf": {
+      "datei": "gorrak/probe-neun-ruf.ogg",
+      "dauerMs": 1571
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/probe-neun-ruhig.ogg",
+      "dauerMs": 1534
+     },
+     "ruf": {
+      "datei": "vex/probe-neun-ruf.ogg",
+      "dauerMs": 1394
+     }
+    }
+   }
+  },
+  {
+   "name": "Sackmann",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sackmann",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sackmann-ruhig.ogg",
+      "dauerMs": 1202
+     },
+     "ruf": {
+      "datei": "gorrak/sackmann-ruf.ogg",
+      "dauerMs": 1287
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sackmann-ruhig.ogg",
+      "dauerMs": 978
+     },
+     "ruf": {
+      "datei": "vex/sackmann-ruf.ogg",
+      "dauerMs": 1001
+     }
+    }
+   }
+  },
+  {
+   "name": "Greifer",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "greifer",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/greifer-ruhig.ogg",
+      "dauerMs": 1016
+     },
+     "ruf": {
+      "datei": "gorrak/greifer-ruf.ogg",
+      "dauerMs": 1088
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/greifer-ruhig.ogg",
+      "dauerMs": 1006
+     },
+     "ruf": {
+      "datei": "vex/greifer-ruf.ogg",
+      "dauerMs": 899
+     }
+    }
+   }
+  },
+  {
+   "name": "Schlickmutter",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "schlickmutter",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/schlickmutter-ruhig.ogg",
+      "dauerMs": 1419
+     },
+     "ruf": {
+      "datei": "gorrak/schlickmutter-ruf.ogg",
+      "dauerMs": 1476
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/schlickmutter-ruhig.ogg",
+      "dauerMs": 1254
+     },
+     "ruf": {
+      "datei": "vex/schlickmutter-ruf.ogg",
+      "dauerMs": 1234
+     }
+    }
+   }
+  },
+  {
+   "name": "Flickwerk",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "flickwerk",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/flickwerk-ruhig.ogg",
+      "dauerMs": 1126
+     },
+     "ruf": {
+      "datei": "gorrak/flickwerk-ruf.ogg",
+      "dauerMs": 1121
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/flickwerk-ruhig.ogg",
+      "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "vex/flickwerk-ruf.ogg",
+      "dauerMs": 1022
+     }
+    }
+   }
+  },
+  {
+   "name": "Theriak",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "theriak",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/theriak-ruhig.ogg",
+      "dauerMs": 1131
+     },
+     "ruf": {
+      "datei": "gorrak/theriak-ruf.ogg",
+      "dauerMs": 1093
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/theriak-ruhig.ogg",
+      "dauerMs": 1151
+     },
+     "ruf": {
+      "datei": "vex/theriak-ruf.ogg",
+      "dauerMs": 1116
+     }
+    }
+   }
+  },
+  {
+   "name": "Bruna",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "bruna",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/bruna-ruhig.ogg",
+      "dauerMs": 1016
+     },
+     "ruf": {
+      "datei": "gorrak/bruna-ruf.ogg",
+      "dauerMs": 1030
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/bruna-ruhig.ogg",
+      "dauerMs": 848
+     },
+     "ruf": {
+      "datei": "vex/bruna-ruf.ogg",
+      "dauerMs": 899
+     }
+    }
+   }
+  },
+  {
+   "name": "Klöppel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kloeppel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kloeppel-ruhig.ogg",
+      "dauerMs": 909
+     },
+     "ruf": {
+      "datei": "gorrak/kloeppel-ruf.ogg",
+      "dauerMs": 1069
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kloeppel-ruhig.ogg",
+      "dauerMs": 814
+     },
+     "ruf": {
+      "datei": "vex/kloeppel-ruf.ogg",
+      "dauerMs": 937
+     }
+    }
+   }
+  },
+  {
+   "name": "Tickett",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "tickett",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/tickett-ruhig.ogg",
+      "dauerMs": 661
+     },
+     "ruf": {
+      "datei": "gorrak/tickett-ruf.ogg",
+      "dauerMs": 687
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/tickett-ruhig.ogg",
+      "dauerMs": 739
+     },
+     "ruf": {
+      "datei": "vex/tickett-ruf.ogg",
+      "dauerMs": 716
+     }
+    }
+   }
+  },
+  {
+   "name": "Ortwin",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "ortwin",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/ortwin-ruhig.ogg",
+      "dauerMs": 944
+     },
+     "ruf": {
+      "datei": "gorrak/ortwin-ruf.ogg",
+      "dauerMs": 966
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/ortwin-ruhig.ogg",
+      "dauerMs": 879
+     },
+     "ruf": {
+      "datei": "vex/ortwin-ruf.ogg",
+      "dauerMs": 943
+     }
+    }
+   }
+  },
+  {
+   "name": "Hedda Silberguss",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "hedda-silberguss",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/hedda-silberguss-ruhig.ogg",
+      "dauerMs": 2014
+     },
+     "ruf": {
+      "datei": "gorrak/hedda-silberguss-ruf.ogg",
+      "dauerMs": 1740
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/hedda-silberguss-ruhig.ogg",
+      "dauerMs": 1699
+     },
+     "ruf": {
+      "datei": "vex/hedda-silberguss-ruf.ogg",
+      "dauerMs": 1551
+     }
+    }
+   }
+  },
+  {
+   "name": "Isra",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "isra",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/isra-ruhig.ogg",
+      "dauerMs": 868
+     },
+     "ruf": {
+      "datei": "gorrak/isra-ruf.ogg",
+      "dauerMs": 971
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/isra-ruhig.ogg",
+      "dauerMs": 728
+     },
+     "ruf": {
+      "datei": "vex/isra-ruf.ogg",
+      "dauerMs": 860
+     }
+    }
+   }
+  },
+  {
+   "name": "Oneira",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "oneira",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/oneira-ruhig.ogg",
+      "dauerMs": 1264
+     },
+     "ruf": {
+      "datei": "gorrak/oneira-ruf.ogg",
+      "dauerMs": 1066
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/oneira-ruhig.ogg",
+      "dauerMs": 969
+     },
+     "ruf": {
+      "datei": "vex/oneira-ruf.ogg",
+      "dauerMs": 997
+     }
+    }
+   }
+  },
+  {
+   "name": "Mutter Eibe",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "mutter-eibe",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/mutter-eibe-ruhig.ogg",
+      "dauerMs": 1611
+     },
+     "ruf": {
+      "datei": "gorrak/mutter-eibe-ruf.ogg",
+      "dauerMs": 1539
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/mutter-eibe-ruhig.ogg",
+      "dauerMs": 1439
+     },
+     "ruf": {
+      "datei": "vex/mutter-eibe-ruf.ogg",
+      "dauerMs": 1326
+     }
+    }
+   }
+  },
+  {
+   "name": "Sahrek",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "sahrek",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/sahrek-ruhig.ogg",
+      "dauerMs": 1045
+     },
+     "ruf": {
+      "datei": "gorrak/sahrek-ruf.ogg",
+      "dauerMs": 1012
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/sahrek-ruhig.ogg",
+      "dauerMs": 1034
+     },
+     "ruf": {
+      "datei": "vex/sahrek-ruf.ogg",
+      "dauerMs": 928
+     }
+    }
+   }
+  },
+  {
+   "name": "Aurel",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "aurel",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/aurel-ruhig.ogg",
+      "dauerMs": 1107
+     },
+     "ruf": {
+      "datei": "gorrak/aurel-ruf.ogg",
+      "dauerMs": 1009
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/aurel-ruhig.ogg",
+      "dauerMs": 884
+     },
+     "ruf": {
+      "datei": "vex/aurel-ruf.ogg",
+      "dauerMs": 937
+     }
+    }
+   }
+  },
+  {
+   "name": "Magnor Redmaw",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "magnor-redmaw",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/magnor-redmaw-ruhig.ogg",
+      "dauerMs": 2235
+     },
+     "ruf": {
+      "datei": "gorrak/magnor-redmaw-ruf.ogg",
+      "dauerMs": 2259
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/magnor-redmaw-ruhig.ogg",
+      "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "vex/magnor-redmaw-ruf.ogg",
+      "dauerMs": 1809
+     }
+    }
+   }
+  },
+  {
+   "name": "Kethra Redcrest",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "kethra-redcrest",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/kethra-redcrest-ruhig.ogg",
+      "dauerMs": 1966
+     },
+     "ruf": {
+      "datei": "gorrak/kethra-redcrest-ruf.ogg",
+      "dauerMs": 1636
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/kethra-redcrest-ruhig.ogg",
+      "dauerMs": 1837
+     },
+     "ruf": {
+      "datei": "vex/kethra-redcrest-ruf.ogg",
+      "dauerMs": 1508
+     }
+    }
+   }
+  },
+  {
+   "name": "Morvyn Redshroud",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "morvyn-redshroud",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/morvyn-redshroud-ruhig.ogg",
+      "dauerMs": 2492
+     },
+     "ruf": {
+      "datei": "gorrak/morvyn-redshroud-ruf.ogg",
+      "dauerMs": 2265
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/morvyn-redshroud-ruhig.ogg",
+      "dauerMs": 2222
+     },
+     "ruf": {
+      "datei": "vex/morvyn-redshroud-ruf.ogg",
+      "dauerMs": 1957
+     }
+    }
+   }
+  },
+  {
+   "name": "Nekhtaris",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "nekhtaris",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/nekhtaris-ruhig.ogg",
+      "dauerMs": 1409
+     },
+     "ruf": {
+      "datei": "gorrak/nekhtaris-ruf.ogg",
+      "dauerMs": 1223
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/nekhtaris-ruhig.ogg",
+      "dauerMs": 1366
+     },
+     "ruf": {
+      "datei": "vex/nekhtaris-ruf.ogg",
+      "dauerMs": 1148
+     }
+    }
+   }
+  },
+  {
+   "name": "Isolde Thornmere",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "isolde-thornmere",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/isolde-thornmere-ruhig.ogg",
+      "dauerMs": 2138
+     },
+     "ruf": {
+      "datei": "gorrak/isolde-thornmere-ruf.ogg",
+      "dauerMs": 1937
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/isolde-thornmere-ruhig.ogg",
+      "dauerMs": 1991
+     },
+     "ruf": {
+      "datei": "vex/isolde-thornmere-ruf.ogg",
+      "dauerMs": 1760
+     }
+    }
+   }
+  },
+  {
+   "name": "Zahira Bloodmoon",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "zahira-bloodmoon",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/zahira-bloodmoon-ruhig.ogg",
+      "dauerMs": 2497
+     },
+     "ruf": {
+      "datei": "gorrak/zahira-bloodmoon-ruf.ogg",
+      "dauerMs": 2192
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/zahira-bloodmoon-ruhig.ogg",
+      "dauerMs": 2021
+     },
+     "ruf": {
+      "datei": "vex/zahira-bloodmoon-ruf.ogg",
+      "dauerMs": 1792
+     }
+    }
+   }
+  },
+  {
+   "name": "Xha'Veth",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "xha-veth",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/xha-veth-ruhig.ogg",
+      "dauerMs": 1324
+     },
+     "ruf": {
+      "datei": "gorrak/xha-veth-ruf.ogg",
+      "dauerMs": 1115
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/xha-veth-ruhig.ogg",
+      "dauerMs": 1220
+     },
+     "ruf": {
+      "datei": "vex/xha-veth-ruf.ogg",
+      "dauerMs": 1120
+     }
+    }
+   }
+  },
+  {
+   "name": "Szyrrak",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "szyrrak",
+   "vorlesen": "sprechtext",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/szyrrak-ruhig.ogg",
+      "dauerMs": 1095
+     },
+     "ruf": {
+      "datei": "gorrak/szyrrak-ruf.ogg",
+      "dauerMs": 893
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/szyrrak-ruhig.ogg",
+      "dauerMs": 1024
+     },
+     "ruf": {
+      "datei": "vex/szyrrak-ruf.ogg",
+      "dauerMs": 916
+     }
+    }
+   }
+  },
+  {
+   "name": "Valeria Ashcroft",
+   "art": "spieler",
+   "prioritaet": 1,
+   "slug": "valeria-ashcroft",
+   "vorlesen": "original",
+   "dateien": {
+    "gorrak": {
+     "ruhig": {
+      "datei": "gorrak/valeria-ashcroft-ruhig.ogg",
+      "dauerMs": 2193
+     },
+     "ruf": {
+      "datei": "gorrak/valeria-ashcroft-ruf.ogg",
+      "dauerMs": 1926
+     }
+    },
+    "vex": {
+     "ruhig": {
+      "datei": "vex/valeria-ashcroft-ruhig.ogg",
+      "dauerMs": 2023
+     },
+     "ruf": {
+      "datei": "vex/valeria-ashcroft-ruf.ogg",
+      "dauerMs": 1986
+     }
+    }
+   }
   }
  ]
 }
