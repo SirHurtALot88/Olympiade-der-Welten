@@ -411,7 +411,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           {ebayVat.fehler.length > 0 && <p className="bst-sub neg">Letzte Fehler am eBay-Angebot: {ebayVat.fehler.map((f) => `${f.itemId}: ${f.text}`).join(" · ")}</p>}
           <SteuerartSchalter auto={autoVat} ebayAuto={ebayVat.auto} />
-          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen rechnet Billbee je Position (Display 19 %, private 0 % mit § 25a-Satz). Drittland setzt LEC nicht. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
+          <Erklaerung>Rechnungen in Billbee erst erstellen, wenn alle Bestellungen „gesetzt“ zeigen. Gemischte Bestellungen rechnet Billbee je Position (Display 19 %, private 0 % mit § 25a-Satz). Drittland mit 19-%-Ware setzt LEC nicht (du entscheidest); Drittland mit reiner § 25a-Ware läuft mit Differenzbesteuerung. Der Schalter ist der Notschalter: aus = LEC teilt weiter zu, schreibt aber nichts nach Billbee.</Erklaerung>
         </section>
 
         {satzAbw.length > 0 && (

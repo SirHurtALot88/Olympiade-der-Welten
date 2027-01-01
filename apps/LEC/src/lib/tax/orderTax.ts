@@ -15,7 +15,7 @@ import { erstattungInfo, istVoll } from "../orders/erstattung";
  * Chris erstellt die Rechnungen von Hand einmal am Tag; die Kontrollliste zeigt vorher, was gesetzt, offen oder abweichend ist.
  *
  * Status: "offen" (noch nicht geschrieben), "gesetzt", "abweichend" (Billbee meldet einen anderen Modus), "fehler" (Schreiben gescheitert),
- * "ausland" (Drittland: LEC schreibt nichts, Chris entscheidet), "storniert" (Lose zurückgebucht).
+ * "ausland" (Drittland mit 19er Ware: LEC schreibt nichts, Chris entscheidet; reine § 25a-Ware im Drittland läuft wie Inland mit Modus 4), "storniert" (Lose zurückgebucht).
  */
 
 const AUTO_KEY = "steuer.vatmode.auto";
@@ -76,9 +76,12 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
         all.push(...zuteilung.map((z) => ({ ...z, articleId: it.articleId })));
       }
       for (const z of all) if (z.lotId) await tx.stockLot.update({ where: { id: z.lotId }, data: { rest: { decrement: z.qty } } });
-      const ausland = regionOf(o.country) === "drittland";
+      // Drittland (Chris 01.01.2027): reine § 25a-Bestellung ohne Ausfuhrnachweis bleibt steuerpflichtig (§ 25a Abs. 5 UStG) und bekommt
+      // wie jede § 25a-Bestellung die Differenzbesteuerung; Drittland mit 19er Ware entscheidet Chris selbst.
+      const expected = steuerartFuer(all);
+      const ausland = regionOf(o.country) === "drittland" && expected !== VAT_MODE_DIFF;
       await tx.orderTax.create({
-        data: { ref: o.ref, billbeeId: o.billbeeId, placedAt: o.placedAt, expected: steuerartFuer(all), status: ausland ? "ausland" : "offen", lots: JSON.stringify(all) },
+        data: { ref: o.ref, billbeeId: o.billbeeId, placedAt: o.placedAt, expected, status: ausland ? "ausland" : "offen", lots: JSON.stringify(all) },
       });
     });
     zugeteilt++;
