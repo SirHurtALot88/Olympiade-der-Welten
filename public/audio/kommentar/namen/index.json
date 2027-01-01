@@ -47889,12 +47889,20 @@
      "ruhig": {
       "datei": "gorrak/harrak-ruhig.ogg",
       "dauerMs": 915
+     },
+     "ruf": {
+      "datei": "gorrak/harrak-ruf.ogg",
+      "dauerMs": 824
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/harrak-ruhig.ogg",
       "dauerMs": 944
+     },
+     "ruf": {
+      "datei": "vex/harrak-ruf.ogg",
+      "dauerMs": 833
      }
     }
    }
@@ -47910,12 +47918,20 @@
      "ruhig": {
       "datei": "gorrak/mirel-ruhig.ogg",
       "dauerMs": 1251
+     },
+     "ruf": {
+      "datei": "gorrak/mirel-ruf.ogg",
+      "dauerMs": 1106
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mirel-ruhig.ogg",
       "dauerMs": 891
+     },
+     "ruf": {
+      "datei": "vex/mirel-ruf.ogg",
+      "dauerMs": 1269
      }
     }
    }
@@ -47931,12 +47947,20 @@
      "ruhig": {
       "datei": "gorrak/rostkaiser-ruhig.ogg",
       "dauerMs": 1694
+     },
+     "ruf": {
+      "datei": "gorrak/rostkaiser-ruf.ogg",
+      "dauerMs": 1392
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/rostkaiser-ruhig.ogg",
       "dauerMs": 1418
+     },
+     "ruf": {
+      "datei": "vex/rostkaiser-ruf.ogg",
+      "dauerMs": 1170
      }
     }
    }
@@ -47952,12 +47976,20 @@
      "ruhig": {
       "datei": "gorrak/brakwasser-ruhig.ogg",
       "dauerMs": 1295
+     },
+     "ruf": {
+      "datei": "gorrak/brakwasser-ruf.ogg",
+      "dauerMs": 1275
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/brakwasser-ruhig.ogg",
       "dauerMs": 1195
+     },
+     "ruf": {
+      "datei": "vex/brakwasser-ruf.ogg",
+      "dauerMs": 1225
      }
     }
    }
@@ -47973,12 +48005,20 @@
      "ruhig": {
       "datei": "gorrak/gemini-ruhig.ogg",
       "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "gorrak/gemini-ruf.ogg",
+      "dauerMs": 1327
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/gemini-ruhig.ogg",
       "dauerMs": 1172
+     },
+     "ruf": {
+      "datei": "vex/gemini-ruf.ogg",
+      "dauerMs": 1372
      }
     }
    }
@@ -47994,12 +48034,20 @@
      "ruhig": {
       "datei": "gorrak/geiger-ruhig.ogg",
       "dauerMs": 1021
+     },
+     "ruf": {
+      "datei": "gorrak/geiger-ruf.ogg",
+      "dauerMs": 1042
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/geiger-ruhig.ogg",
       "dauerMs": 931
+     },
+     "ruf": {
+      "datei": "vex/geiger-ruf.ogg",
+      "dauerMs": 870
      }
     }
    }
@@ -48015,12 +48063,20 @@
      "ruhig": {
       "datei": "gorrak/molch-ruhig.ogg",
       "dauerMs": 1000
+     },
+     "ruf": {
+      "datei": "gorrak/molch-ruf.ogg",
+      "dauerMs": 956
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/molch-ruhig.ogg",
       "dauerMs": 884
+     },
+     "ruf": {
+      "datei": "vex/molch-ruf.ogg",
+      "dauerMs": 902
      }
     }
    }
@@ -48036,12 +48092,20 @@
      "ruhig": {
       "datei": "gorrak/sporn-ruhig.ogg",
       "dauerMs": 1197
+     },
+     "ruf": {
+      "datei": "gorrak/sporn-ruf.ogg",
+      "dauerMs": 1271
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/sporn-ruhig.ogg",
       "dauerMs": 1086
+     },
+     "ruf": {
+      "datei": "vex/sporn-ruf.ogg",
+      "dauerMs": 996
      }
     }
    }
@@ -48057,12 +48121,20 @@
      "ruhig": {
       "datei": "gorrak/kalmar-ruhig.ogg",
       "dauerMs": 1258
+     },
+     "ruf": {
+      "datei": "gorrak/kalmar-ruf.ogg",
+      "dauerMs": 1226
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kalmar-ruhig.ogg",
       "dauerMs": 970
+     },
+     "ruf": {
+      "datei": "vex/kalmar-ruf.ogg",
+      "dauerMs": 977
      }
     }
    }
@@ -48078,12 +48150,20 @@
      "ruhig": {
       "datei": "gorrak/kumo-ruhig.ogg",
       "dauerMs": 938
+     },
+     "ruf": {
+      "datei": "gorrak/kumo-ruf.ogg",
+      "dauerMs": 1107
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kumo-ruhig.ogg",
       "dauerMs": 836
+     },
+     "ruf": {
+      "datei": "vex/kumo-ruf.ogg",
+      "dauerMs": 929
      }
     }
    }
@@ -48099,12 +48179,20 @@
      "ruhig": {
       "datei": "gorrak/retiarius-ruhig.ogg",
       "dauerMs": 1624
+     },
+     "ruf": {
+      "datei": "gorrak/retiarius-ruf.ogg",
+      "dauerMs": 1476
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/retiarius-ruhig.ogg",
       "dauerMs": 1608
+     },
+     "ruf": {
+      "datei": "vex/retiarius-ruf.ogg",
+      "dauerMs": 1250
      }
     }
    }
@@ -48120,12 +48208,20 @@
      "ruhig": {
       "datei": "gorrak/ug-ugg-ruhig.ogg",
       "dauerMs": 1330
+     },
+     "ruf": {
+      "datei": "gorrak/ug-ugg-ruf.ogg",
+      "dauerMs": 1123
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ug-ugg-ruhig.ogg",
       "dauerMs": 945
+     },
+     "ruf": {
+      "datei": "vex/ug-ugg-ruf.ogg",
+      "dauerMs": 880
      }
     }
    }
@@ -48141,12 +48237,20 @@
      "ruhig": {
       "datei": "gorrak/gulp-ruhig.ogg",
       "dauerMs": 815
+     },
+     "ruf": {
+      "datei": "gorrak/gulp-ruf.ogg",
+      "dauerMs": 734
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/gulp-ruhig.ogg",
       "dauerMs": 684
+     },
+     "ruf": {
+      "datei": "vex/gulp-ruf.ogg",
+      "dauerMs": 618
      }
     }
    }
@@ -48162,12 +48266,20 @@
      "ruhig": {
       "datei": "gorrak/splitt-ruhig.ogg",
       "dauerMs": 1028
+     },
+     "ruf": {
+      "datei": "gorrak/splitt-ruf.ogg",
+      "dauerMs": 890
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/splitt-ruhig.ogg",
       "dauerMs": 831
+     },
+     "ruf": {
+      "datei": "vex/splitt-ruf.ogg",
+      "dauerMs": 880
      }
     }
    }
@@ -48183,12 +48295,20 @@
      "ruhig": {
       "datei": "gorrak/wimmel-ruhig.ogg",
       "dauerMs": 798
+     },
+     "ruf": {
+      "datei": "gorrak/wimmel-ruf.ogg",
+      "dauerMs": 1007
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/wimmel-ruhig.ogg",
       "dauerMs": 792
+     },
+     "ruf": {
+      "datei": "vex/wimmel-ruf.ogg",
+      "dauerMs": 1042
      }
     }
    }
@@ -48204,12 +48324,20 @@
      "ruhig": {
       "datei": "gorrak/mondzahn-ruhig.ogg",
       "dauerMs": 1419
+     },
+     "ruf": {
+      "datei": "gorrak/mondzahn-ruf.ogg",
+      "dauerMs": 1312
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mondzahn-ruhig.ogg",
       "dauerMs": 1227
+     },
+     "ruf": {
+      "datei": "vex/mondzahn-ruf.ogg",
+      "dauerMs": 1105
      }
     }
    }
@@ -48225,12 +48353,20 @@
      "ruhig": {
       "datei": "gorrak/krume-ruhig.ogg",
       "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "gorrak/krume-ruf.ogg",
+      "dauerMs": 981
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/krume-ruhig.ogg",
       "dauerMs": 855
+     },
+     "ruf": {
+      "datei": "vex/krume-ruf.ogg",
+      "dauerMs": 845
      }
     }
    }
@@ -48246,12 +48382,20 @@
      "ruhig": {
       "datei": "gorrak/tilda-ruhig.ogg",
       "dauerMs": 985
+     },
+     "ruf": {
+      "datei": "gorrak/tilda-ruf.ogg",
+      "dauerMs": 964
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/tilda-ruhig.ogg",
       "dauerMs": 849
+     },
+     "ruf": {
+      "datei": "vex/tilda-ruf.ogg",
+      "dauerMs": 868
      }
     }
    }
@@ -48267,12 +48411,20 @@
      "ruhig": {
       "datei": "gorrak/kettenbrecher-ruhig.ogg",
       "dauerMs": 1605
+     },
+     "ruf": {
+      "datei": "gorrak/kettenbrecher-ruf.ogg",
+      "dauerMs": 1683
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kettenbrecher-ruhig.ogg",
       "dauerMs": 1283
+     },
+     "ruf": {
+      "datei": "vex/kettenbrecher-ruf.ogg",
+      "dauerMs": 1168
      }
     }
    }
@@ -48288,12 +48440,20 @@
      "ruhig": {
       "datei": "gorrak/wurzel-ruhig.ogg",
       "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "gorrak/wurzel-ruf.ogg",
+      "dauerMs": 999
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/wurzel-ruhig.ogg",
       "dauerMs": 967
+     },
+     "ruf": {
+      "datei": "vex/wurzel-ruf.ogg",
+      "dauerMs": 993
      }
     }
    }
@@ -48309,12 +48469,20 @@
      "ruhig": {
       "datei": "gorrak/fussel-ruhig.ogg",
       "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "gorrak/fussel-ruf.ogg",
+      "dauerMs": 1254
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/fussel-ruhig.ogg",
       "dauerMs": 841
+     },
+     "ruf": {
+      "datei": "vex/fussel-ruf.ogg",
+      "dauerMs": 895
      }
     }
    }
@@ -48330,12 +48498,20 @@
      "ruhig": {
       "datei": "gorrak/trude-ruhig.ogg",
       "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "gorrak/trude-ruf.ogg",
+      "dauerMs": 1008
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/trude-ruhig.ogg",
       "dauerMs": 865
+     },
+     "ruf": {
+      "datei": "vex/trude-ruf.ogg",
+      "dauerMs": 826
      }
     }
    }
@@ -48351,12 +48527,20 @@
      "ruhig": {
       "datei": "gorrak/kuckuck-ruhig.ogg",
       "dauerMs": 754
+     },
+     "ruf": {
+      "datei": "gorrak/kuckuck-ruf.ogg",
+      "dauerMs": 773
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kuckuck-ruhig.ogg",
       "dauerMs": 700
+     },
+     "ruf": {
+      "datei": "vex/kuckuck-ruf.ogg",
+      "dauerMs": 708
      }
     }
    }
@@ -48372,12 +48556,20 @@
      "ruhig": {
       "datei": "gorrak/static-ruhig.ogg",
       "dauerMs": 952
+     },
+     "ruf": {
+      "datei": "gorrak/static-ruf.ogg",
+      "dauerMs": 918
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/static-ruhig.ogg",
       "dauerMs": 1043
+     },
+     "ruf": {
+      "datei": "vex/static-ruf.ogg",
+      "dauerMs": 929
      }
     }
    }
@@ -48393,12 +48585,20 @@
      "ruhig": {
       "datei": "gorrak/nadir-ruhig.ogg",
       "dauerMs": 1114
+     },
+     "ruf": {
+      "datei": "gorrak/nadir-ruf.ogg",
+      "dauerMs": 1198
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/nadir-ruhig.ogg",
       "dauerMs": 1055
+     },
+     "ruf": {
+      "datei": "vex/nadir-ruf.ogg",
+      "dauerMs": 1163
      }
     }
    }
@@ -48414,12 +48614,20 @@
      "ruhig": {
       "datei": "gorrak/vrenna-goldbiss-ruhig.ogg",
       "dauerMs": 1867
+     },
+     "ruf": {
+      "datei": "gorrak/vrenna-goldbiss-ruf.ogg",
+      "dauerMs": 1648
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/vrenna-goldbiss-ruhig.ogg",
       "dauerMs": 1729
+     },
+     "ruf": {
+      "datei": "vex/vrenna-goldbiss-ruf.ogg",
+      "dauerMs": 1455
      }
     }
    }
@@ -48435,12 +48643,20 @@
      "ruhig": {
       "datei": "gorrak/vhyssra-die-vielmuendige-ruhig.ogg",
       "dauerMs": 2802
+     },
+     "ruf": {
+      "datei": "gorrak/vhyssra-die-vielmuendige-ruf.ogg",
+      "dauerMs": 2405
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/vhyssra-die-vielmuendige-ruhig.ogg",
       "dauerMs": 2481
+     },
+     "ruf": {
+      "datei": "vex/vhyssra-die-vielmuendige-ruf.ogg",
+      "dauerMs": 2151
      }
     }
    }
@@ -48456,12 +48672,20 @@
      "ruhig": {
       "datei": "gorrak/ulmira-leuchtfrass-ruhig.ogg",
       "dauerMs": 2235
+     },
+     "ruf": {
+      "datei": "gorrak/ulmira-leuchtfrass-ruf.ogg",
+      "dauerMs": 2108
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ulmira-leuchtfrass-ruhig.ogg",
       "dauerMs": 2102
+     },
+     "ruf": {
+      "datei": "vex/ulmira-leuchtfrass-ruf.ogg",
+      "dauerMs": 1685
      }
     }
    }
@@ -48477,12 +48701,20 @@
      "ruhig": {
       "datei": "gorrak/tjark-nachtruf-ruhig.ogg",
       "dauerMs": 1861
+     },
+     "ruf": {
+      "datei": "gorrak/tjark-nachtruf-ruf.ogg",
+      "dauerMs": 1509
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/tjark-nachtruf-ruhig.ogg",
       "dauerMs": 1794
+     },
+     "ruf": {
+      "datei": "vex/tjark-nachtruf-ruf.ogg",
+      "dauerMs": 1535
      }
     }
    }
@@ -48498,12 +48730,20 @@
      "ruhig": {
       "datei": "gorrak/swantje-silberschwinge-ruhig.ogg",
       "dauerMs": 2261
+     },
+     "ruf": {
+      "datei": "gorrak/swantje-silberschwinge-ruf.ogg",
+      "dauerMs": 2121
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/swantje-silberschwinge-ruhig.ogg",
       "dauerMs": 2176
+     },
+     "ruf": {
+      "datei": "vex/swantje-silberschwinge-ruf.ogg",
+      "dauerMs": 1950
      }
     }
    }
@@ -48519,12 +48759,20 @@
      "ruhig": {
       "datei": "gorrak/sunisa-sturmlotse-ruhig.ogg",
       "dauerMs": 2670
+     },
+     "ruf": {
+      "datei": "gorrak/sunisa-sturmlotse-ruf.ogg",
+      "dauerMs": 2358
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/sunisa-sturmlotse-ruhig.ogg",
       "dauerMs": 2281
+     },
+     "ruf": {
+      "datei": "vex/sunisa-sturmlotse-ruf.ogg",
+      "dauerMs": 1970
      }
     }
    }
@@ -48540,12 +48788,20 @@
      "ruhig": {
       "datei": "gorrak/sugar-ruhig.ogg",
       "dauerMs": 991
+     },
+     "ruf": {
+      "datei": "gorrak/sugar-ruf.ogg",
+      "dauerMs": 1136
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/sugar-ruhig.ogg",
       "dauerMs": 883
+     },
+     "ruf": {
+      "datei": "vex/sugar-ruf.ogg",
+      "dauerMs": 903
      }
     }
    }
@@ -48561,12 +48817,20 @@
      "ruhig": {
       "datei": "gorrak/silvio-egelschnitt-ruhig.ogg",
       "dauerMs": 2140
+     },
+     "ruf": {
+      "datei": "gorrak/silvio-egelschnitt-ruf.ogg",
+      "dauerMs": 1935
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/silvio-egelschnitt-ruhig.ogg",
       "dauerMs": 2063
+     },
+     "ruf": {
+      "datei": "vex/silvio-egelschnitt-ruf.ogg",
+      "dauerMs": 1749
      }
     }
    }
@@ -48582,12 +48846,20 @@
      "ruhig": {
       "datei": "gorrak/schmackes-ruhig.ogg",
       "dauerMs": 1233
+     },
+     "ruf": {
+      "datei": "gorrak/schmackes-ruf.ogg",
+      "dauerMs": 1206
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/schmackes-ruhig.ogg",
       "dauerMs": 1215
+     },
+     "ruf": {
+      "datei": "vex/schmackes-ruf.ogg",
+      "dauerMs": 1091
      }
     }
    }
@@ -48603,12 +48875,20 @@
      "ruhig": {
       "datei": "gorrak/roxy-rabenkralle-ruhig.ogg",
       "dauerMs": 2293
+     },
+     "ruf": {
+      "datei": "gorrak/roxy-rabenkralle-ruf.ogg",
+      "dauerMs": 2333
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/roxy-rabenkralle-ruhig.ogg",
       "dauerMs": 2038
+     },
+     "ruf": {
+      "datei": "vex/roxy-rabenkralle-ruf.ogg",
+      "dauerMs": 1865
      }
     }
    }
@@ -48624,12 +48904,20 @@
      "ruhig": {
       "datei": "gorrak/ombrelle-nahtmund-ruhig.ogg",
       "dauerMs": 2202
+     },
+     "ruf": {
+      "datei": "gorrak/ombrelle-nahtmund-ruf.ogg",
+      "dauerMs": 2035
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ombrelle-nahtmund-ruhig.ogg",
       "dauerMs": 1810
+     },
+     "ruf": {
+      "datei": "vex/ombrelle-nahtmund-ruf.ogg",
+      "dauerMs": 1561
      }
     }
    }
@@ -48645,12 +48933,20 @@
      "ruhig": {
       "datei": "gorrak/oktavar-knochentakt-ruhig.ogg",
       "dauerMs": 2344
+     },
+     "ruf": {
+      "datei": "gorrak/oktavar-knochentakt-ruf.ogg",
+      "dauerMs": 2196
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/oktavar-knochentakt-ruhig.ogg",
       "dauerMs": 2114
+     },
+     "ruf": {
+      "datei": "vex/oktavar-knochentakt-ruf.ogg",
+      "dauerMs": 1756
      }
     }
    }
@@ -48666,12 +48962,20 @@
      "ruhig": {
       "datei": "gorrak/morrah-aasmutter-ruhig.ogg",
       "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "gorrak/morrah-aasmutter-ruf.ogg",
+      "dauerMs": 2337
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/morrah-aasmutter-ruhig.ogg",
       "dauerMs": 1794
+     },
+     "ruf": {
+      "datei": "vex/morrah-aasmutter-ruf.ogg",
+      "dauerMs": 1943
      }
     }
    }
@@ -48687,12 +48991,20 @@
      "ruhig": {
       "datei": "gorrak/mordiane-dornfeld-ruhig.ogg",
       "dauerMs": 2461
+     },
+     "ruf": {
+      "datei": "gorrak/mordiane-dornfeld-ruf.ogg",
+      "dauerMs": 2074
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mordiane-dornfeld-ruhig.ogg",
       "dauerMs": 2174
+     },
+     "ruf": {
+      "datei": "vex/mordiane-dornfeld-ruf.ogg",
+      "dauerMs": 2020
      }
     }
    }
@@ -48708,12 +49020,20 @@
      "ruhig": {
       "datei": "gorrak/mehlach-der-nachtbaecker-ruhig.ogg",
       "dauerMs": 2156
+     },
+     "ruf": {
+      "datei": "gorrak/mehlach-der-nachtbaecker-ruf.ogg",
+      "dauerMs": 2208
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mehlach-der-nachtbaecker-ruhig.ogg",
       "dauerMs": 2028
+     },
+     "ruf": {
+      "datei": "vex/mehlach-der-nachtbaecker-ruf.ogg",
+      "dauerMs": 1815
      }
     }
    }
@@ -48729,12 +49049,20 @@
      "ruhig": {
       "datei": "gorrak/malee-glanzfang-ruhig.ogg",
       "dauerMs": 2292
+     },
+     "ruf": {
+      "datei": "gorrak/malee-glanzfang-ruf.ogg",
+      "dauerMs": 2054
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/malee-glanzfang-ruhig.ogg",
       "dauerMs": 1933
+     },
+     "ruf": {
+      "datei": "vex/malee-glanzfang-ruf.ogg",
+      "dauerMs": 1810
      }
     }
    }
@@ -48750,12 +49078,20 @@
      "ruhig": {
       "datei": "gorrak/larion-buntschwinge-ruhig.ogg",
       "dauerMs": 2482
+     },
+     "ruf": {
+      "datei": "gorrak/larion-buntschwinge-ruf.ogg",
+      "dauerMs": 2333
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/larion-buntschwinge-ruhig.ogg",
       "dauerMs": 2166
+     },
+     "ruf": {
+      "datei": "vex/larion-buntschwinge-ruf.ogg",
+      "dauerMs": 1911
      }
     }
    }
@@ -48771,12 +49107,20 @@
      "ruhig": {
       "datei": "gorrak/konstantin-schillerkopf-ruhig.ogg",
       "dauerMs": 2302
+     },
+     "ruf": {
+      "datei": "gorrak/konstantin-schillerkopf-ruf.ogg",
+      "dauerMs": 2022
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/konstantin-schillerkopf-ruhig.ogg",
       "dauerMs": 2174
+     },
+     "ruf": {
+      "datei": "vex/konstantin-schillerkopf-ruf.ogg",
+      "dauerMs": 1999
      }
     }
    }
@@ -48792,12 +49136,20 @@
      "ruhig": {
       "datei": "gorrak/knubbel-schmorhelm-ruhig.ogg",
       "dauerMs": 1982
+     },
+     "ruf": {
+      "datei": "gorrak/knubbel-schmorhelm-ruf.ogg",
+      "dauerMs": 1963
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/knubbel-schmorhelm-ruhig.ogg",
       "dauerMs": 1785
+     },
+     "ruf": {
+      "datei": "vex/knubbel-schmorhelm-ruf.ogg",
+      "dauerMs": 1617
      }
     }
    }
@@ -48813,12 +49165,20 @@
      "ruhig": {
       "datei": "gorrak/jucki-mutti-ruhig.ogg",
       "dauerMs": 1766
+     },
+     "ruf": {
+      "datei": "gorrak/jucki-mutti-ruf.ogg",
+      "dauerMs": 1763
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/jucki-mutti-ruhig.ogg",
       "dauerMs": 1405
+     },
+     "ruf": {
+      "datei": "vex/jucki-mutti-ruf.ogg",
+      "dauerMs": 1351
      }
     }
    }
@@ -48834,12 +49194,20 @@
      "ruhig": {
       "datei": "gorrak/gnaurr-ruhig.ogg",
       "dauerMs": 1220
+     },
+     "ruf": {
+      "datei": "gorrak/gnaurr-ruf.ogg",
+      "dauerMs": 1713
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/gnaurr-ruhig.ogg",
       "dauerMs": 1446
+     },
+     "ruf": {
+      "datei": "vex/gnaurr-ruf.ogg",
+      "dauerMs": 1072
      }
     }
    }
@@ -48855,12 +49223,20 @@
      "ruhig": {
       "datei": "gorrak/fiepke-rohrsang-ruhig.ogg",
       "dauerMs": 2057
+     },
+     "ruf": {
+      "datei": "gorrak/fiepke-rohrsang-ruf.ogg",
+      "dauerMs": 1855
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/fiepke-rohrsang-ruhig.ogg",
       "dauerMs": 2025
+     },
+     "ruf": {
+      "datei": "vex/fiepke-rohrsang-ruf.ogg",
+      "dauerMs": 1566
      }
     }
    }
@@ -48876,12 +49252,20 @@
      "ruhig": {
       "datei": "gorrak/doktor-quirlath-ruhig.ogg",
       "dauerMs": 1830
+     },
+     "ruf": {
+      "datei": "gorrak/doktor-quirlath-ruf.ogg",
+      "dauerMs": 1496
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/doktor-quirlath-ruhig.ogg",
       "dauerMs": 1780
+     },
+     "ruf": {
+      "datei": "vex/doktor-quirlath-ruf.ogg",
+      "dauerMs": 1398
      }
     }
    }
@@ -48897,12 +49281,20 @@
      "ruhig": {
       "datei": "gorrak/dara-donnerhuefte-ruhig.ogg",
       "dauerMs": 2129
+     },
+     "ruf": {
+      "datei": "gorrak/dara-donnerhuefte-ruf.ogg",
+      "dauerMs": 2040
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/dara-donnerhuefte-ruhig.ogg",
       "dauerMs": 1845
+     },
+     "ruf": {
+      "datei": "vex/dara-donnerhuefte-ruf.ogg",
+      "dauerMs": 2016
      }
     }
    }
@@ -48918,12 +49310,20 @@
      "ruhig": {
       "datei": "gorrak/brogg-ohnegrund-ruhig.ogg",
       "dauerMs": 2219
+     },
+     "ruf": {
+      "datei": "gorrak/brogg-ohnegrund-ruf.ogg",
+      "dauerMs": 1920
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/brogg-ohnegrund-ruhig.ogg",
       "dauerMs": 2024
+     },
+     "ruf": {
+      "datei": "vex/brogg-ohnegrund-ruf.ogg",
+      "dauerMs": 1734
      }
     }
    }
@@ -48939,12 +49339,20 @@
      "ruhig": {
       "datei": "gorrak/balduin-zwirbelbart-ruhig.ogg",
       "dauerMs": 2385
+     },
+     "ruf": {
+      "datei": "gorrak/balduin-zwirbelbart-ruf.ogg",
+      "dauerMs": 2147
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/balduin-zwirbelbart-ruhig.ogg",
       "dauerMs": 2229
+     },
+     "ruf": {
+      "datei": "vex/balduin-zwirbelbart-ruf.ogg",
+      "dauerMs": 2170
      }
     }
    }
@@ -48960,12 +49368,20 @@
      "ruhig": {
       "datei": "gorrak/amalthe-tintenlos-ruhig.ogg",
       "dauerMs": 2338
+     },
+     "ruf": {
+      "datei": "gorrak/amalthe-tintenlos-ruf.ogg",
+      "dauerMs": 3314
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/amalthe-tintenlos-ruhig.ogg",
       "dauerMs": 2192
+     },
+     "ruf": {
+      "datei": "vex/amalthe-tintenlos-ruf.ogg",
+      "dauerMs": 1924
      }
     }
    }
@@ -48981,12 +49397,20 @@
      "ruhig": {
       "datei": "gorrak/rubina-sturmschwinge-ruhig.ogg",
       "dauerMs": 2456
+     },
+     "ruf": {
+      "datei": "gorrak/rubina-sturmschwinge-ruf.ogg",
+      "dauerMs": 2457
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/rubina-sturmschwinge-ruhig.ogg",
       "dauerMs": 2293
+     },
+     "ruf": {
+      "datei": "vex/rubina-sturmschwinge-ruf.ogg",
+      "dauerMs": 2080
      }
     }
    }
@@ -49002,12 +49426,20 @@
      "ruhig": {
       "datei": "gorrak/zeto-kaiman-ruhig.ogg",
       "dauerMs": 1791
+     },
+     "ruf": {
+      "datei": "gorrak/zeto-kaiman-ruf.ogg",
+      "dauerMs": 1851
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/zeto-kaiman-ruhig.ogg",
       "dauerMs": 1551
+     },
+     "ruf": {
+      "datei": "vex/zeto-kaiman-ruf.ogg",
+      "dauerMs": 1630
      }
     }
    }
@@ -49023,12 +49455,20 @@
      "ruhig": {
       "datei": "gorrak/yskel-ruhig.ogg",
       "dauerMs": 933
+     },
+     "ruf": {
+      "datei": "gorrak/yskel-ruf.ogg",
+      "dauerMs": 1046
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/yskel-ruhig.ogg",
       "dauerMs": 879
+     },
+     "ruf": {
+      "datei": "vex/yskel-ruf.ogg",
+      "dauerMs": 1180
      }
     }
    }
@@ -49044,12 +49484,20 @@
      "ruhig": {
       "datei": "gorrak/yrsa-stillschwinge-ruhig.ogg",
       "dauerMs": 2033
+     },
+     "ruf": {
+      "datei": "gorrak/yrsa-stillschwinge-ruf.ogg",
+      "dauerMs": 1792
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/yrsa-stillschwinge-ruhig.ogg",
       "dauerMs": 1813
+     },
+     "ruf": {
+      "datei": "vex/yrsa-stillschwinge-ruf.ogg",
+      "dauerMs": 1554
      }
     }
    }
@@ -49065,12 +49513,20 @@
      "ruhig": {
       "datei": "gorrak/eero-kivimaeki-ruhig.ogg",
       "dauerMs": 2045
+     },
+     "ruf": {
+      "datei": "gorrak/eero-kivimaeki-ruf.ogg",
+      "dauerMs": 2082
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/eero-kivimaeki-ruhig.ogg",
       "dauerMs": 1928
+     },
+     "ruf": {
+      "datei": "vex/eero-kivimaeki-ruf.ogg",
+      "dauerMs": 1724
      }
     }
    }
@@ -49086,12 +49542,20 @@
      "ruhig": {
       "datei": "gorrak/zygmunt-vlekk-ruhig.ogg",
       "dauerMs": 1664
+     },
+     "ruf": {
+      "datei": "gorrak/zygmunt-vlekk-ruf.ogg",
+      "dauerMs": 1472
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/zygmunt-vlekk-ruhig.ogg",
       "dauerMs": 1535
+     },
+     "ruf": {
+      "datei": "vex/zygmunt-vlekk-ruf.ogg",
+      "dauerMs": 1343
      }
     }
    }
@@ -49107,12 +49571,20 @@
      "ruhig": {
       "datei": "gorrak/cassian-vey-ruhig.ogg",
       "dauerMs": 1535
+     },
+     "ruf": {
+      "datei": "gorrak/cassian-vey-ruf.ogg",
+      "dauerMs": 1674
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/cassian-vey-ruhig.ogg",
       "dauerMs": 1429
+     },
+     "ruf": {
+      "datei": "vex/cassian-vey-ruf.ogg",
+      "dauerMs": 1605
      }
     }
    }
@@ -49128,12 +49600,20 @@
      "ruhig": {
       "datei": "gorrak/vasko-skraban-ruhig.ogg",
       "dauerMs": 2070
+     },
+     "ruf": {
+      "datei": "gorrak/vasko-skraban-ruf.ogg",
+      "dauerMs": 2047
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/vasko-skraban-ruhig.ogg",
       "dauerMs": 1916
+     },
+     "ruf": {
+      "datei": "vex/vasko-skraban-ruf.ogg",
+      "dauerMs": 1853
      }
     }
    }
@@ -49149,12 +49629,20 @@
      "ruhig": {
       "datei": "gorrak/balthezar-biss-ruhig.ogg",
       "dauerMs": 2034
+     },
+     "ruf": {
+      "datei": "gorrak/balthezar-biss-ruf.ogg",
+      "dauerMs": 1750
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/balthezar-biss-ruhig.ogg",
       "dauerMs": 1873
+     },
+     "ruf": {
+      "datei": "vex/balthezar-biss-ruf.ogg",
+      "dauerMs": 1643
      }
     }
    }
@@ -49170,12 +49658,20 @@
      "ruhig": {
       "datei": "gorrak/zuleika-nachtkraemer-ruhig.ogg",
       "dauerMs": 2461
+     },
+     "ruf": {
+      "datei": "gorrak/zuleika-nachtkraemer-ruf.ogg",
+      "dauerMs": 2254
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/zuleika-nachtkraemer-ruhig.ogg",
       "dauerMs": 2242
+     },
+     "ruf": {
+      "datei": "vex/zuleika-nachtkraemer-ruf.ogg",
+      "dauerMs": 1903
      }
     }
    }
@@ -49191,12 +49687,20 @@
      "ruhig": {
       "datei": "gorrak/ze-krawall-ruhig.ogg",
       "dauerMs": 1853
+     },
+     "ruf": {
+      "datei": "gorrak/ze-krawall-ruf.ogg",
+      "dauerMs": 1738
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ze-krawall-ruhig.ogg",
       "dauerMs": 1490
+     },
+     "ruf": {
+      "datei": "vex/ze-krawall-ruf.ogg",
+      "dauerMs": 1485
      }
     }
    }
@@ -49212,12 +49716,20 @@
      "ruhig": {
       "datei": "gorrak/miette-und-monsieur-molle-ruhig.ogg",
       "dauerMs": 2601
+     },
+     "ruf": {
+      "datei": "gorrak/miette-und-monsieur-molle-ruf.ogg",
+      "dauerMs": 2603
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/miette-und-monsieur-molle-ruhig.ogg",
       "dauerMs": 2475
+     },
+     "ruf": {
+      "datei": "vex/miette-und-monsieur-molle-ruf.ogg",
+      "dauerMs": 1922
      }
     }
    }
@@ -49233,12 +49745,20 @@
      "ruhig": {
       "datei": "gorrak/altanaa-ruhig.ogg",
       "dauerMs": 1315
+     },
+     "ruf": {
+      "datei": "gorrak/altanaa-ruf.ogg",
+      "dauerMs": 1540
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/altanaa-ruhig.ogg",
       "dauerMs": 1348
+     },
+     "ruf": {
+      "datei": "vex/altanaa-ruf.ogg",
+      "dauerMs": 1365
      }
     }
    }
@@ -49254,12 +49774,20 @@
      "ruhig": {
       "datei": "gorrak/oume-ruhig.ogg",
       "dauerMs": 1185
+     },
+     "ruf": {
+      "datei": "gorrak/oume-ruf.ogg",
+      "dauerMs": 1133
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/oume-ruhig.ogg",
       "dauerMs": 786
+     },
+     "ruf": {
+      "datei": "vex/oume-ruf.ogg",
+      "dauerMs": 864
      }
     }
    }
@@ -49275,12 +49803,20 @@
      "ruhig": {
       "datei": "gorrak/ravenna-chainsong-ruhig.ogg",
       "dauerMs": 2441
+     },
+     "ruf": {
+      "datei": "gorrak/ravenna-chainsong-ruf.ogg",
+      "dauerMs": 1958
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ravenna-chainsong-ruhig.ogg",
       "dauerMs": 1976
+     },
+     "ruf": {
+      "datei": "vex/ravenna-chainsong-ruf.ogg",
+      "dauerMs": 1757
      }
     }
    }
@@ -49296,12 +49832,20 @@
      "ruhig": {
       "datei": "gorrak/aelwyn-stormbraid-ruhig.ogg",
       "dauerMs": 2496
+     },
+     "ruf": {
+      "datei": "gorrak/aelwyn-stormbraid-ruf.ogg",
+      "dauerMs": 2080
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/aelwyn-stormbraid-ruhig.ogg",
       "dauerMs": 2080
+     },
+     "ruf": {
+      "datei": "vex/aelwyn-stormbraid-ruf.ogg",
+      "dauerMs": 1713
      }
     }
    }
@@ -49317,12 +49861,20 @@
      "ruhig": {
       "datei": "gorrak/grenadier-grukk-ruhig.ogg",
       "dauerMs": 1930
+     },
+     "ruf": {
+      "datei": "gorrak/grenadier-grukk-ruf.ogg",
+      "dauerMs": 1647
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/grenadier-grukk-ruhig.ogg",
       "dauerMs": 1759
+     },
+     "ruf": {
+      "datei": "vex/grenadier-grukk-ruf.ogg",
+      "dauerMs": 1513
      }
     }
    }
@@ -49338,12 +49890,20 @@
      "ruhig": {
       "datei": "gorrak/old-kessrak-ruhig.ogg",
       "dauerMs": 1709
+     },
+     "ruf": {
+      "datei": "gorrak/old-kessrak-ruf.ogg",
+      "dauerMs": 1501
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/old-kessrak-ruhig.ogg",
       "dauerMs": 1704
+     },
+     "ruf": {
+      "datei": "vex/old-kessrak-ruf.ogg",
+      "dauerMs": 1350
      }
     }
    }
@@ -49359,12 +49919,20 @@
      "ruhig": {
       "datei": "gorrak/gunsmith-orrin-ruhig.ogg",
       "dauerMs": 2056
+     },
+     "ruf": {
+      "datei": "gorrak/gunsmith-orrin-ruf.ogg",
+      "dauerMs": 1719
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/gunsmith-orrin-ruhig.ogg",
       "dauerMs": 1849
+     },
+     "ruf": {
+      "datei": "vex/gunsmith-orrin-ruf.ogg",
+      "dauerMs": 1497
      }
     }
    }
@@ -49380,12 +49948,20 @@
      "ruhig": {
       "datei": "gorrak/archon-velkhar-ruhig.ogg",
       "dauerMs": 2081
+     },
+     "ruf": {
+      "datei": "gorrak/archon-velkhar-ruf.ogg",
+      "dauerMs": 1969
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/archon-velkhar-ruhig.ogg",
       "dauerMs": 1776
+     },
+     "ruf": {
+      "datei": "vex/archon-velkhar-ruf.ogg",
+      "dauerMs": 1599
      }
     }
    }
@@ -49401,12 +49977,20 @@
      "ruhig": {
       "datei": "gorrak/mordax-the-ripper-ruhig.ogg",
       "dauerMs": 2310
+     },
+     "ruf": {
+      "datei": "gorrak/mordax-the-ripper-ruf.ogg",
+      "dauerMs": 1963
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mordax-the-ripper-ruhig.ogg",
       "dauerMs": 2072
+     },
+     "ruf": {
+      "datei": "vex/mordax-the-ripper-ruf.ogg",
+      "dauerMs": 1783
      }
     }
    }
@@ -49422,12 +50006,20 @@
      "ruhig": {
       "datei": "gorrak/vesper-nightlance-ruhig.ogg",
       "dauerMs": 2199
+     },
+     "ruf": {
+      "datei": "gorrak/vesper-nightlance-ruf.ogg",
+      "dauerMs": 1891
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/vesper-nightlance-ruhig.ogg",
       "dauerMs": 2042
+     },
+     "ruf": {
+      "datei": "vex/vesper-nightlance-ruf.ogg",
+      "dauerMs": 1694
      }
     }
    }
@@ -49443,12 +50035,20 @@
      "ruhig": {
       "datei": "gorrak/bastian-ironwall-ruhig.ogg",
       "dauerMs": 2458
+     },
+     "ruf": {
+      "datei": "gorrak/bastian-ironwall-ruf.ogg",
+      "dauerMs": 2226
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/bastian-ironwall-ruhig.ogg",
       "dauerMs": 2177
+     },
+     "ruf": {
+      "datei": "vex/bastian-ironwall-ruf.ogg",
+      "dauerMs": 1632
      }
     }
    }
@@ -49464,12 +50064,20 @@
      "ruhig": {
       "datei": "gorrak/quartermaster-silas-ruhig.ogg",
       "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "gorrak/quartermaster-silas-ruf.ogg",
+      "dauerMs": 1717
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/quartermaster-silas-ruhig.ogg",
       "dauerMs": 2090
+     },
+     "ruf": {
+      "datei": "vex/quartermaster-silas-ruf.ogg",
+      "dauerMs": 1601
      }
     }
    }
@@ -49485,12 +50093,20 @@
      "ruhig": {
       "datei": "gorrak/cassius-embercrown-ruhig.ogg",
       "dauerMs": 2375
+     },
+     "ruf": {
+      "datei": "gorrak/cassius-embercrown-ruf.ogg",
+      "dauerMs": 2026
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/cassius-embercrown-ruhig.ogg",
       "dauerMs": 2082
+     },
+     "ruf": {
+      "datei": "vex/cassius-embercrown-ruf.ogg",
+      "dauerMs": 1738
      }
     }
    }
@@ -49506,12 +50122,20 @@
      "ruhig": {
       "datei": "gorrak/klickmaul-ruhig.ogg",
       "dauerMs": 1320
+     },
+     "ruf": {
+      "datei": "gorrak/klickmaul-ruf.ogg",
+      "dauerMs": 1225
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/klickmaul-ruhig.ogg",
       "dauerMs": 1045
+     },
+     "ruf": {
+      "datei": "vex/klickmaul-ruf.ogg",
+      "dauerMs": 1054
      }
     }
    }
@@ -49527,12 +50151,20 @@
      "ruhig": {
       "datei": "gorrak/aschgrimm-ruhig.ogg",
       "dauerMs": 1279
+     },
+     "ruf": {
+      "datei": "gorrak/aschgrimm-ruf.ogg",
+      "dauerMs": 1144
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/aschgrimm-ruhig.ogg",
       "dauerMs": 1158
+     },
+     "ruf": {
+      "datei": "vex/aschgrimm-ruf.ogg",
+      "dauerMs": 964
      }
     }
    }
@@ -49548,12 +50180,20 @@
      "ruhig": {
       "datei": "gorrak/dicke-berta-ruhig.ogg",
       "dauerMs": 1646
+     },
+     "ruf": {
+      "datei": "gorrak/dicke-berta-ruf.ogg",
+      "dauerMs": 1646
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/dicke-berta-ruhig.ogg",
       "dauerMs": 1443
+     },
+     "ruf": {
+      "datei": "vex/dicke-berta-ruf.ogg",
+      "dauerMs": 1219
      }
     }
    }
@@ -49569,12 +50209,20 @@
      "ruhig": {
       "datei": "gorrak/ossuar-ruhig.ogg",
       "dauerMs": 1094
+     },
+     "ruf": {
+      "datei": "gorrak/ossuar-ruf.ogg",
+      "dauerMs": 1409
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ossuar-ruhig.ogg",
       "dauerMs": 1053
+     },
+     "ruf": {
+      "datei": "vex/ossuar-ruf.ogg",
+      "dauerMs": 983
      }
     }
    }
@@ -49590,12 +50238,20 @@
      "ruhig": {
       "datei": "gorrak/grimmelda-ruhig.ogg",
       "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "gorrak/grimmelda-ruf.ogg",
+      "dauerMs": 1505
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/grimmelda-ruhig.ogg",
       "dauerMs": 1180
+     },
+     "ruf": {
+      "datei": "vex/grimmelda-ruf.ogg",
+      "dauerMs": 1083
      }
     }
    }
@@ -49611,12 +50267,20 @@
      "ruhig": {
       "datei": "gorrak/siechwart-ruhig.ogg",
       "dauerMs": 1269
+     },
+     "ruf": {
+      "datei": "gorrak/siechwart-ruf.ogg",
+      "dauerMs": 1069
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/siechwart-ruhig.ogg",
       "dauerMs": 1253
+     },
+     "ruf": {
+      "datei": "vex/siechwart-ruf.ogg",
+      "dauerMs": 1058
      }
     }
    }
@@ -49632,12 +50296,20 @@
      "ruhig": {
       "datei": "gorrak/tiefenvater-ruhig.ogg",
       "dauerMs": 1512
+     },
+     "ruf": {
+      "datei": "gorrak/tiefenvater-ruf.ogg",
+      "dauerMs": 1398
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/tiefenvater-ruhig.ogg",
       "dauerMs": 1331
+     },
+     "ruf": {
+      "datei": "vex/tiefenvater-ruf.ogg",
+      "dauerMs": 1229
      }
     }
    }
@@ -49653,12 +50325,20 @@
      "ruhig": {
       "datei": "gorrak/nachfluesterer-ruhig.ogg",
       "dauerMs": 1655
+     },
+     "ruf": {
+      "datei": "gorrak/nachfluesterer-ruf.ogg",
+      "dauerMs": 1464
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/nachfluesterer-ruhig.ogg",
       "dauerMs": 1366
+     },
+     "ruf": {
+      "datei": "vex/nachfluesterer-ruf.ogg",
+      "dauerMs": 1211
      }
     }
    }
@@ -49674,12 +50354,20 @@
      "ruhig": {
       "datei": "gorrak/klo-dibbuk-ruhig.ogg",
       "dauerMs": 1496
+     },
+     "ruf": {
+      "datei": "gorrak/klo-dibbuk-ruf.ogg",
+      "dauerMs": 1335
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/klo-dibbuk-ruhig.ogg",
       "dauerMs": 1405
+     },
+     "ruf": {
+      "datei": "vex/klo-dibbuk-ruf.ogg",
+      "dauerMs": 1341
      }
     }
    }
@@ -49695,12 +50383,20 @@
      "ruhig": {
       "datei": "gorrak/purzelwurm-ruhig.ogg",
       "dauerMs": 1575
+     },
+     "ruf": {
+      "datei": "gorrak/purzelwurm-ruf.ogg",
+      "dauerMs": 1501
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/purzelwurm-ruhig.ogg",
       "dauerMs": 1505
+     },
+     "ruf": {
+      "datei": "vex/purzelwurm-ruf.ogg",
+      "dauerMs": 1574
      }
     }
    }
@@ -49716,12 +50412,20 @@
      "ruhig": {
       "datei": "gorrak/schacker-ruhig.ogg",
       "dauerMs": 952
+     },
+     "ruf": {
+      "datei": "gorrak/schacker-ruf.ogg",
+      "dauerMs": 1113
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/schacker-ruhig.ogg",
       "dauerMs": 909
+     },
+     "ruf": {
+      "datei": "vex/schacker-ruf.ogg",
+      "dauerMs": 899
      }
     }
    }
@@ -49737,12 +50441,20 @@
      "ruhig": {
       "datei": "gorrak/elfriede-ruhig.ogg",
       "dauerMs": 1326
+     },
+     "ruf": {
+      "datei": "gorrak/elfriede-ruf.ogg",
+      "dauerMs": 1371
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/elfriede-ruhig.ogg",
       "dauerMs": 1132
+     },
+     "ruf": {
+      "datei": "vex/elfriede-ruf.ogg",
+      "dauerMs": 1027
      }
     }
    }
@@ -49758,12 +50470,20 @@
      "ruhig": {
       "datei": "gorrak/mortimer-haas-ruhig.ogg",
       "dauerMs": 1784
+     },
+     "ruf": {
+      "datei": "gorrak/mortimer-haas-ruf.ogg",
+      "dauerMs": 1601
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mortimer-haas-ruhig.ogg",
       "dauerMs": 1786
+     },
+     "ruf": {
+      "datei": "vex/mortimer-haas-ruf.ogg",
+      "dauerMs": 1440
      }
     }
    }
@@ -49779,12 +50499,20 @@
      "ruhig": {
       "datei": "gorrak/ada-morrow-ruhig.ogg",
       "dauerMs": 1561
+     },
+     "ruf": {
+      "datei": "gorrak/ada-morrow-ruf.ogg",
+      "dauerMs": 1711
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ada-morrow-ruhig.ogg",
       "dauerMs": 1293
+     },
+     "ruf": {
+      "datei": "vex/ada-morrow-ruf.ogg",
+      "dauerMs": 1322
      }
     }
    }
@@ -49800,12 +50528,20 @@
      "ruhig": {
       "datei": "gorrak/harlan-voss-ruhig.ogg",
       "dauerMs": 1686
+     },
+     "ruf": {
+      "datei": "gorrak/harlan-voss-ruf.ogg",
+      "dauerMs": 1391
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/harlan-voss-ruhig.ogg",
       "dauerMs": 1670
+     },
+     "ruf": {
+      "datei": "vex/harlan-voss-ruf.ogg",
+      "dauerMs": 1375
      }
     }
    }
@@ -49821,12 +50557,20 @@
      "ruhig": {
       "datei": "gorrak/probe-neun-ruhig.ogg",
       "dauerMs": 1903
+     },
+     "ruf": {
+      "datei": "gorrak/probe-neun-ruf.ogg",
+      "dauerMs": 1571
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/probe-neun-ruhig.ogg",
       "dauerMs": 1534
+     },
+     "ruf": {
+      "datei": "vex/probe-neun-ruf.ogg",
+      "dauerMs": 1394
      }
     }
    }
@@ -49842,12 +50586,20 @@
      "ruhig": {
       "datei": "gorrak/sackmann-ruhig.ogg",
       "dauerMs": 1202
+     },
+     "ruf": {
+      "datei": "gorrak/sackmann-ruf.ogg",
+      "dauerMs": 1287
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/sackmann-ruhig.ogg",
       "dauerMs": 978
+     },
+     "ruf": {
+      "datei": "vex/sackmann-ruf.ogg",
+      "dauerMs": 1001
      }
     }
    }
@@ -49863,12 +50615,20 @@
      "ruhig": {
       "datei": "gorrak/greifer-ruhig.ogg",
       "dauerMs": 1016
+     },
+     "ruf": {
+      "datei": "gorrak/greifer-ruf.ogg",
+      "dauerMs": 1088
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/greifer-ruhig.ogg",
       "dauerMs": 1006
+     },
+     "ruf": {
+      "datei": "vex/greifer-ruf.ogg",
+      "dauerMs": 899
      }
     }
    }
@@ -49884,12 +50644,20 @@
      "ruhig": {
       "datei": "gorrak/schlickmutter-ruhig.ogg",
       "dauerMs": 1419
+     },
+     "ruf": {
+      "datei": "gorrak/schlickmutter-ruf.ogg",
+      "dauerMs": 1476
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/schlickmutter-ruhig.ogg",
       "dauerMs": 1254
+     },
+     "ruf": {
+      "datei": "vex/schlickmutter-ruf.ogg",
+      "dauerMs": 1234
      }
     }
    }
@@ -49905,12 +50673,20 @@
      "ruhig": {
       "datei": "gorrak/flickwerk-ruhig.ogg",
       "dauerMs": 1126
+     },
+     "ruf": {
+      "datei": "gorrak/flickwerk-ruf.ogg",
+      "dauerMs": 1121
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/flickwerk-ruhig.ogg",
       "dauerMs": 1050
+     },
+     "ruf": {
+      "datei": "vex/flickwerk-ruf.ogg",
+      "dauerMs": 1022
      }
     }
    }
@@ -49926,12 +50702,20 @@
      "ruhig": {
       "datei": "gorrak/theriak-ruhig.ogg",
       "dauerMs": 1131
+     },
+     "ruf": {
+      "datei": "gorrak/theriak-ruf.ogg",
+      "dauerMs": 1093
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/theriak-ruhig.ogg",
       "dauerMs": 1151
+     },
+     "ruf": {
+      "datei": "vex/theriak-ruf.ogg",
+      "dauerMs": 1116
      }
     }
    }
@@ -49947,12 +50731,20 @@
      "ruhig": {
       "datei": "gorrak/bruna-ruhig.ogg",
       "dauerMs": 1016
+     },
+     "ruf": {
+      "datei": "gorrak/bruna-ruf.ogg",
+      "dauerMs": 1030
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/bruna-ruhig.ogg",
       "dauerMs": 848
+     },
+     "ruf": {
+      "datei": "vex/bruna-ruf.ogg",
+      "dauerMs": 899
      }
     }
    }
@@ -49968,12 +50760,20 @@
      "ruhig": {
       "datei": "gorrak/kloeppel-ruhig.ogg",
       "dauerMs": 909
+     },
+     "ruf": {
+      "datei": "gorrak/kloeppel-ruf.ogg",
+      "dauerMs": 1069
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kloeppel-ruhig.ogg",
       "dauerMs": 814
+     },
+     "ruf": {
+      "datei": "vex/kloeppel-ruf.ogg",
+      "dauerMs": 937
      }
     }
    }
@@ -49989,12 +50789,20 @@
      "ruhig": {
       "datei": "gorrak/tickett-ruhig.ogg",
       "dauerMs": 661
+     },
+     "ruf": {
+      "datei": "gorrak/tickett-ruf.ogg",
+      "dauerMs": 687
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/tickett-ruhig.ogg",
       "dauerMs": 739
+     },
+     "ruf": {
+      "datei": "vex/tickett-ruf.ogg",
+      "dauerMs": 716
      }
     }
    }
@@ -50010,12 +50818,20 @@
      "ruhig": {
       "datei": "gorrak/ortwin-ruhig.ogg",
       "dauerMs": 944
+     },
+     "ruf": {
+      "datei": "gorrak/ortwin-ruf.ogg",
+      "dauerMs": 966
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/ortwin-ruhig.ogg",
       "dauerMs": 879
+     },
+     "ruf": {
+      "datei": "vex/ortwin-ruf.ogg",
+      "dauerMs": 943
      }
     }
    }
@@ -50031,12 +50847,20 @@
      "ruhig": {
       "datei": "gorrak/hedda-silberguss-ruhig.ogg",
       "dauerMs": 2014
+     },
+     "ruf": {
+      "datei": "gorrak/hedda-silberguss-ruf.ogg",
+      "dauerMs": 1740
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/hedda-silberguss-ruhig.ogg",
       "dauerMs": 1699
+     },
+     "ruf": {
+      "datei": "vex/hedda-silberguss-ruf.ogg",
+      "dauerMs": 1551
      }
     }
    }
@@ -50052,12 +50876,20 @@
      "ruhig": {
       "datei": "gorrak/isra-ruhig.ogg",
       "dauerMs": 868
+     },
+     "ruf": {
+      "datei": "gorrak/isra-ruf.ogg",
+      "dauerMs": 971
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/isra-ruhig.ogg",
       "dauerMs": 728
+     },
+     "ruf": {
+      "datei": "vex/isra-ruf.ogg",
+      "dauerMs": 860
      }
     }
    }
@@ -50073,12 +50905,20 @@
      "ruhig": {
       "datei": "gorrak/oneira-ruhig.ogg",
       "dauerMs": 1264
+     },
+     "ruf": {
+      "datei": "gorrak/oneira-ruf.ogg",
+      "dauerMs": 1066
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/oneira-ruhig.ogg",
       "dauerMs": 969
+     },
+     "ruf": {
+      "datei": "vex/oneira-ruf.ogg",
+      "dauerMs": 997
      }
     }
    }
@@ -50094,12 +50934,20 @@
      "ruhig": {
       "datei": "gorrak/mutter-eibe-ruhig.ogg",
       "dauerMs": 1611
+     },
+     "ruf": {
+      "datei": "gorrak/mutter-eibe-ruf.ogg",
+      "dauerMs": 1539
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/mutter-eibe-ruhig.ogg",
       "dauerMs": 1439
+     },
+     "ruf": {
+      "datei": "vex/mutter-eibe-ruf.ogg",
+      "dauerMs": 1326
      }
     }
    }
@@ -50115,12 +50963,20 @@
      "ruhig": {
       "datei": "gorrak/sahrek-ruhig.ogg",
       "dauerMs": 1045
+     },
+     "ruf": {
+      "datei": "gorrak/sahrek-ruf.ogg",
+      "dauerMs": 1012
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/sahrek-ruhig.ogg",
       "dauerMs": 1034
+     },
+     "ruf": {
+      "datei": "vex/sahrek-ruf.ogg",
+      "dauerMs": 928
      }
     }
    }
@@ -50136,12 +50992,20 @@
      "ruhig": {
       "datei": "gorrak/aurel-ruhig.ogg",
       "dauerMs": 1107
+     },
+     "ruf": {
+      "datei": "gorrak/aurel-ruf.ogg",
+      "dauerMs": 1009
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/aurel-ruhig.ogg",
       "dauerMs": 884
+     },
+     "ruf": {
+      "datei": "vex/aurel-ruf.ogg",
+      "dauerMs": 937
      }
     }
    }
@@ -50157,12 +51021,20 @@
      "ruhig": {
       "datei": "gorrak/magnor-redmaw-ruhig.ogg",
       "dauerMs": 2235
+     },
+     "ruf": {
+      "datei": "gorrak/magnor-redmaw-ruf.ogg",
+      "dauerMs": 2259
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/magnor-redmaw-ruhig.ogg",
       "dauerMs": 2083
+     },
+     "ruf": {
+      "datei": "vex/magnor-redmaw-ruf.ogg",
+      "dauerMs": 1809
      }
     }
    }
@@ -50178,12 +51050,20 @@
      "ruhig": {
       "datei": "gorrak/kethra-redcrest-ruhig.ogg",
       "dauerMs": 1966
+     },
+     "ruf": {
+      "datei": "gorrak/kethra-redcrest-ruf.ogg",
+      "dauerMs": 1636
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/kethra-redcrest-ruhig.ogg",
       "dauerMs": 1837
+     },
+     "ruf": {
+      "datei": "vex/kethra-redcrest-ruf.ogg",
+      "dauerMs": 1508
      }
     }
    }
@@ -50199,12 +51079,20 @@
      "ruhig": {
       "datei": "gorrak/morvyn-redshroud-ruhig.ogg",
       "dauerMs": 2492
+     },
+     "ruf": {
+      "datei": "gorrak/morvyn-redshroud-ruf.ogg",
+      "dauerMs": 2265
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/morvyn-redshroud-ruhig.ogg",
       "dauerMs": 2222
+     },
+     "ruf": {
+      "datei": "vex/morvyn-redshroud-ruf.ogg",
+      "dauerMs": 1957
      }
     }
    }
@@ -50220,12 +51108,20 @@
      "ruhig": {
       "datei": "gorrak/nekhtaris-ruhig.ogg",
       "dauerMs": 1409
+     },
+     "ruf": {
+      "datei": "gorrak/nekhtaris-ruf.ogg",
+      "dauerMs": 1223
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/nekhtaris-ruhig.ogg",
       "dauerMs": 1366
+     },
+     "ruf": {
+      "datei": "vex/nekhtaris-ruf.ogg",
+      "dauerMs": 1148
      }
     }
    }
@@ -50241,12 +51137,20 @@
      "ruhig": {
       "datei": "gorrak/isolde-thornmere-ruhig.ogg",
       "dauerMs": 2138
+     },
+     "ruf": {
+      "datei": "gorrak/isolde-thornmere-ruf.ogg",
+      "dauerMs": 1937
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/isolde-thornmere-ruhig.ogg",
       "dauerMs": 1991
+     },
+     "ruf": {
+      "datei": "vex/isolde-thornmere-ruf.ogg",
+      "dauerMs": 1760
      }
     }
    }
@@ -50262,12 +51166,20 @@
      "ruhig": {
       "datei": "gorrak/zahira-bloodmoon-ruhig.ogg",
       "dauerMs": 2497
+     },
+     "ruf": {
+      "datei": "gorrak/zahira-bloodmoon-ruf.ogg",
+      "dauerMs": 2192
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/zahira-bloodmoon-ruhig.ogg",
       "dauerMs": 2021
+     },
+     "ruf": {
+      "datei": "vex/zahira-bloodmoon-ruf.ogg",
+      "dauerMs": 1792
      }
     }
    }
@@ -50283,12 +51195,20 @@
      "ruhig": {
       "datei": "gorrak/xha-veth-ruhig.ogg",
       "dauerMs": 1324
+     },
+     "ruf": {
+      "datei": "gorrak/xha-veth-ruf.ogg",
+      "dauerMs": 1115
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/xha-veth-ruhig.ogg",
       "dauerMs": 1220
+     },
+     "ruf": {
+      "datei": "vex/xha-veth-ruf.ogg",
+      "dauerMs": 1120
      }
     }
    }
@@ -50304,12 +51224,20 @@
      "ruhig": {
       "datei": "gorrak/szyrrak-ruhig.ogg",
       "dauerMs": 1095
+     },
+     "ruf": {
+      "datei": "gorrak/szyrrak-ruf.ogg",
+      "dauerMs": 893
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/szyrrak-ruhig.ogg",
       "dauerMs": 1024
+     },
+     "ruf": {
+      "datei": "vex/szyrrak-ruf.ogg",
+      "dauerMs": 916
      }
     }
    }
@@ -50325,12 +51253,20 @@
      "ruhig": {
       "datei": "gorrak/valeria-ashcroft-ruhig.ogg",
       "dauerMs": 2193
+     },
+     "ruf": {
+      "datei": "gorrak/valeria-ashcroft-ruf.ogg",
+      "dauerMs": 1926
      }
     },
     "vex": {
      "ruhig": {
       "datei": "vex/valeria-ashcroft-ruhig.ogg",
       "dauerMs": 2023
+     },
+     "ruf": {
+      "datei": "vex/valeria-ashcroft-ruf.ogg",
+      "dauerMs": 1986
      }
     }
    }
