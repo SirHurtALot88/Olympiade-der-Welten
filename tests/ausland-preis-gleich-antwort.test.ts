@@ -24,7 +24,12 @@ function stand(regel: "alt" | "neu", laufzeit: number) {
     ...gs,
     teams: gs.teams.map((t) => (t.teamId === teamId ? { ...t, cash: 500, humanControlled: false } : t)),
     rosters: gs.rosters.map((r) => (r.id === eintrag.id ? eintrag : r)),
-    seasonState: { ...gs.seasonState, auslandPreisGleich: { seasonId: gs.season.id, wechsel: [{ ab: null, format: regel }] } } as GameState["seasonState"],
+    seasonState: {
+      ...gs.seasonState,
+      auslandPreisGleich: { seasonId: gs.season.id, wechsel: [{ ab: null, format: regel }] },
+      // KLUB_HALTUNG haelt die Besten reicher Klubs ganz fest; hier geht es nur um den Preis.
+      klubHaltung: { seasonId: gs.season.id, wechsel: [{ ab: null, format: "alt" }] },
+    } as GameState["seasonState"],
   };
   const wert = mw(eintrag.playerId);
   const angebot = (faktor: number) => ({ teamId, playerId: eintrag.playerId, activePlayerId: eintrag.id, mw: wert, betrag: wert * faktor, preisRegel: "neu" }) as AuslandsAngebotRecord;

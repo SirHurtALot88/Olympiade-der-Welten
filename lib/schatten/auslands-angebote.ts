@@ -24,6 +24,7 @@
  * an jedem Spieltagsabschluss bis zum Fenster zur Saisonmitte (hoechstens eines je Spieler und Saison).
  */
 import { haltefristSperrt } from "@/lib/market/haltefrist";
+import { haltungHaelt } from "@/lib/market/klub-haltung";
 import { stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { gehaltOhneKuerzung } from "@/lib/contracts/abstiegs-klausel";
 import { istLinienTraeger, PHILOSOPHIE } from "@/lib/ai/klub-philosophie";
@@ -229,6 +230,8 @@ function kiUrteil(gameState: GameState, angebot: AuslandsAngebotRecord, eintrag:
   if (!listenVerkaufFrei(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
   // HALTEFRIST: ein frischer Zugang geht nur bei Geldnot, Haendlern, Fehlkauf oder einem sehr guten Angebot.
   if (haltefristSperrt(gameState, angebot.teamId, eintrag.playerId, angebot.betrag)) return "ablehnen";
+  // KLUB_HALTUNG: wer Geld hat, gibt seine Leistungstraeger nicht weiter weg (`klub-haltung.ts`).
+  if (haltungHaelt(gameState, angebot.teamId, eintrag.playerId)) return "ablehnen";
   // Eine KI verkauft für ein Menschen-Team keinen frisch Vertragslosen zum gedeckelten Preis.
   if (vertragslosHoechstpreis(gameState, { teamId: angebot.teamId, playerId: eintrag.playerId }) != null) return "ablehnen";
   const mw = mwFunktion(gameState);
