@@ -6412,6 +6412,12 @@ export type SeasonState = {
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
   gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_RECHNUNG (01.01., lib/resolve/kauf-rechnung.ts): Wechselliste der laufenden Saison. */
+  kaufRechnung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_HALTUNG (01.01., lib/resolve/klub-haltung.ts): Wechselliste der laufenden Saison. */
+  klubHaltung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KI_UEBERSCHUSS_KAUF (01.01., lib/resolve/ki-ueberschuss-kauf.ts): Wechselliste der laufenden Saison. */
+  kiUeberschussKauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_SCHUTZ (01.01., lib/resolve/ausland-schutz.ts): Wechselliste der laufenden Saison. */
   auslandSchutz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERFOLGS_GEHALT (01.01., lib/resolve/erfolgs-gehalt.ts): Wechselliste der laufenden Saison. */

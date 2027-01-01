@@ -4,6 +4,8 @@ Chris, 01.01., zu den Vorschlägen: überbezahlte Spieler loswerden „ja!“; G
 
 Rückweg `OLY_GEHALTSFALLE=alt` (ab dem nächsten gewerteten Spieltag). Abfrage `gehaltsFalleFuer`. Code und Zahlen `lib/ai/gehalts-falle.ts`. Alle Zahlen Vorschläge, kein Saisonlauf.
 
+Die 1,2-C-Stufe ist von der Reserve „Kader vor Gebäuden“ (`klub-haltung.md`) ausgenommen.
+
 **Klamm** ist ein KI-Klub, dessen Gehälter über den festen Einnahmen liegen. **Überteuert** ist ein Gehalt ab dem 1,35-Fachen des Üblichen je Marktwert und mindestens 0,8 C darüber. Offensive Manager dürfen ihren besten drei bis zum 1,8-Fachen zahlen. Das Alter spielt keine Rolle.
 
 Ein klammer Klub:

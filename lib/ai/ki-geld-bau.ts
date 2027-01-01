@@ -7,15 +7,17 @@
  *
  * Läuft nach dem Startdraft und an jedem Spieltagsabschluss, höchstens ein Bau je Klub und Aufruf. Menschen ohne delegierten Bereich „Gebäude“ bleiben unberührt.
  */
+import { gehaltsFalleAktivFuer } from "@/lib/ai/gehalts-falle";
 import { kaderSparkurs } from "@/lib/contracts/kader-ersatz";
 import { KI_GELD_BAU_MAX_SAISONS, KI_GELD_GEBAEUDE, KI_GELD_MINDESTKADER as MINDESTKADER } from "@/lib/ai/ki-geld-bau-aussicht";
 import { kiBauKreditGrenze } from "@/lib/ai/ki-kredit-sperre";
+import { kaderVorGebaeudeReserve } from "@/lib/market/klub-haltung";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { freiesGeldNachRuecklage } from "@/lib/arena/arena-ki-bewertung";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { bauzeitAktiv, bauzeitFuerStufe, bauzeitPasstInSaison, leseGebaeudeBau } from "@/lib/facilities/facility-bauzeit";
 import type { FacilityId } from "@/lib/facilities/facility-catalog";
-import { getTeamFacilityState } from "@/lib/facilities/facility-effects";
+import { GELD_EINSTIEG_BAU, getTeamFacilityState } from "@/lib/facilities/facility-effects";
 import { applyFacilityUpgrade, previewFacilityUpgrade } from "@/lib/facilities/facility-upgrade-service";
 import { gebaeudeErtrag } from "@/lib/facilities/gebaeude-ertrag";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
@@ -60,13 +62,16 @@ export function waehleKiGeldBau(gameState: GameState, teamId: string): KiGeldBau
   }
   // Das Geld zuletzt: die Kreditpruefung rechnet die ganze Kassenprognose des Klubs, sie lohnt nur, wenn es etwas zu bauen gibt.
   if (kandidaten.length === 0) return null;
-  const nachRuecklage = freiesGeldNachRuecklage(gameState, teamId);
-  if (!kandidaten.some((k) => k.kosten <= nachRuecklage + 1e-9)) return null;
-  const frei = Math.min(nachRuecklage, kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY);
-  if (!(frei > 0)) return null;
+  // KLUB_HALTUNG: erst der Kader, dann bauen. GEHALTS_FALLE: die billige Einstiegsstufe ist davon ausgenommen.
+  const ruecklage = freiesGeldNachRuecklage(gameState, teamId);
+  const reserve = kaderVorGebaeudeReserve(gameState, teamId);
+  const nachRuecklage = (k: KiGeldBauWahl) => ruecklage - (gehaltsFalleAktivFuer(gameState) && k.stufe === 1 && k.kosten <= GELD_EINSTIEG_BAU ? 0 : reserve);
+  const passend = kandidaten.filter((k) => k.kosten <= nachRuecklage(k) + 1e-9);
+  if (passend.length === 0) return null;
+  const kredit = kiBauKreditGrenze(gameState, teamId) ?? Number.POSITIVE_INFINITY;
   let beste: KiGeldBauWahl | null = null;
-  for (const k of kandidaten) {
-    if (k.kosten <= frei + 1e-9 && (!beste || k.saisons < beste.saisons)) beste = k;
+  for (const k of passend) {
+    if (k.kosten <= Math.min(nachRuecklage(k), kredit) + 1e-9 && (!beste || k.saisons < beste.saisons)) beste = k;
   }
   return beste;
 }

@@ -1,4 +1,5 @@
 import type { CashPrizeApplyLogRecord, GameState } from "@/lib/data/olyDataTypes";
+import { gesammeltSpeichern } from "@/lib/persistence/gesammelt-speichern";
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { requireLocalPersistedSave } from "@/lib/persistence/resolve-local-save";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -633,14 +634,24 @@ export async function executeCashPrizeApply(
     }
   }
 
-  const auditLog = writeLocalCashPrizeApply({
-    persistence,
-    saveId: params.saveId,
-    preview: effective.preview,
-    idempotencyKey: effective.idempotencyKey,
-    matchdayId: params.matchdayId ?? resolveLocalSave(persistence, params.saveId).gameState.matchdayState.matchdayId,
-    phase: params.phase === "matchday" ? "matchday" : "season_end",
-  });
+  /**
+   * GANZ ODER GAR NICHT (01.01.): die Abrechnung schreibt sonst in Etappen (Sponsor und Apron, dann Gebäude je Klub, dann Kredite und
+   * Vorstandsziele). Bricht der Prozess dazwischen ab, gilt die Saison wegen des Sponsor-Logs als bezahlt und der Rest wird nie
+   * nachgeholt. Im Langlauf fehlten so in Saison 3 die Vorstandsprämien und die Gebäude-Abrechnung von 30 Klubs.
+   */
+  const auditLog = gesammeltSpeichern(
+    params.saveId,
+    () =>
+      writeLocalCashPrizeApply({
+        persistence,
+        saveId: params.saveId,
+        preview: effective.preview,
+        idempotencyKey: effective.idempotencyKey,
+        matchdayId: params.matchdayId ?? resolveLocalSave(persistence, params.saveId).gameState.matchdayState.matchdayId,
+        phase: params.phase === "matchday" ? "matchday" : "season_end",
+      }),
+    { beiAbbruch: "verwerfen" },
+  );
 
   return {
     ...buildResult(effective, { applied: true, auditLogId: auditLog.id }),

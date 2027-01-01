@@ -466,6 +466,8 @@ function peakFrontLoadFactor(player: OrganicPlayerView, state: OrganicTeamState)
  * Utility of BUYING this free agent. Market value is used as PRICE only; budget-relativity comes
  * through wThrift (which rises for poorer teams), not from reading marketValue as quality.
  */
+/** KAUF_RECHNUNG: so viel vom Preis fuehlt ein Klub mindestens, egal wie sicher der Wiederverkauf scheint. */
+const MIN_PREIS_ANTEIL = 0.25;
 const KERN_PLAETZE_VOLL = 3;
 const KERN_PLAETZE_HALB = 8;
 
@@ -477,7 +479,9 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
     fullness *
     identityAxisTilt(player, state) *
     // DRAFT_ALTER: wer noch viele gute Jahre hat, zaehlt mehr. Ohne Stempel 1.
-    (player.alterFaktor ?? 1);
+    (player.alterFaktor ?? 1) *
+    // KAUF_RECHNUNG: ein fertiger Spieler hilft sofort. Ohne Stempel 1.
+    (player.sofortFaktor ?? 1);
   // Budget-relative cost measured in remaining-OPT-slots of budget: transfer price + capitalized wage.
   const optSlotsRemaining = Math.max(1, w.optTarget - state.rosterSize);
   // ANPASSUNG PEAK (flag-gated): a qualifying single on-identity peak may draw on the team's discretionary
@@ -485,7 +489,10 @@ export function buyUtility(player: OrganicPlayerView, state: OrganicTeamState): 
   // 1) for every other pick and whenever OLY_DRAFT_PEAK is off. The min-fill affordability guard in
   // draft-builder still independently caps the spend, so this only decides WHICH affordable pick wins.
   const budgetPerOptSlot = Math.max(1, ((state.budget ?? state.cash) * peakFrontLoadFactor(player, state)) / optSlotsRemaining);
-  const effectiveCost = Math.max(0, player.preisAbloese ?? player.marketValue) + Math.max(0, player.handgeld ?? 0) + SALARY_CAPITALIZATION * Math.max(0, player.salary);
+  // KAUF_RECHNUNG: was er spaeter wieder einbringt, ist nicht verloren.
+  const preisVoll = Math.max(0, player.preisAbloese ?? player.marketValue);
+  const preis = player.wiederverkauf ? Math.max(preisVoll * MIN_PREIS_ANTEIL, preisVoll - player.wiederverkauf) : preisVoll;
+  const effectiveCost = preis + Math.max(0, player.handgeld ?? 0) + SALARY_CAPITALIZATION * Math.max(0, player.salary);
   const priceInSlots = effectiveCost / budgetPerOptSlot;
   // ANPASSUNG B2 (flag-gated): once a single pick eats more than the GM's own "star appetite" worth of
   // slot-budget, the strain grows superlinearly instead of linearly — a rich/star-biased club (high

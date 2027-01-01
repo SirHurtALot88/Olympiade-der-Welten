@@ -6,7 +6,7 @@
  * Bremsen: erst ab Spieltag 5, nie am letzten, höchstens ein Wechsel je Spieltag und je Klub und Saison, höchstens ein
  * Achtel der Klubs je Saisonmitte. Kein Würfel je Aufruf: derselbe Spielstand ergibt immer dieselbe Entscheidung.
  */
-import { istKiTeam } from "@/lib/ai/ki-merkliste";
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import type { GameState, ManagerEntlassungsGrund, ManagerWechselEintrag, TeamIdentity } from "@/lib/data/olyDataTypes";
 import { buildResolvedTeamIdentities } from "@/lib/foundation/team-identity-settings";
 import {
@@ -91,7 +91,7 @@ export function bewerteManagerStuehle(gameState: GameState, gewertet: number): K
   const ergebnis: KarussellBewertung[] = [];
   for (const team of gameState.teams) {
     const { teamId } = team;
-    if (team.humanControlled || !istKiTeam(gameState, teamId)) continue;
+    if (team.humanControlled || !istReinerKiKlub(gameState, teamId)) continue;
     const current = gameState.seasonState.teamGeneralManagers?.[teamId];
     // Schonfrist: ein Wechsel je Klub und Saison, der Neue vom Saisonstart zählt mit.
     if (!current || current.changedSeasonId === saisonId) continue;

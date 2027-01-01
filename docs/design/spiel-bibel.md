@@ -224,6 +224,9 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Einsetzen macht man selbst.** Ein Assistent (optimiert einsetzen bzw. alle einsetzen) ist optional.
 - **Schwierigkeitsgrade der KI:** Stand 31.12. (`docs/regeln/ki-stufen.md`): „Leichenschmaus“, „Blutzoll“ (= KI von heute) und „Fegefeuer“ sind gebaut, „Höllenschlund“ folgt später. Wahl beim neuen Spiel, später jederzeit änderbar (ab sofort, mit Zustimmung aller Manager). Leitplanke: Eine höhere Stufe trifft bessere Entscheidungen, bekommt aber nie bessere Zahlen oder mehr Information und schummelt nie.
 - **Die KI nutzt alle Features wie der Mensch** und sieht beim Scouting nur Bereiche. Upgrades machen auch sie besser. Sie geht beim Geld denselben Weg wie der Mensch: erst den Vorstand um Budget bitten, dann Kredit, dann verkaufen; sie kauft nur, was sie halten kann, füllt zuerst den Kader und baut Gebäude aus Überschuss. KI-Teams treffen Entscheidungen mit einem **Grund**, der im Transferverlauf steht.
+- **KI-Klubs wollen wettbewerbsfähig bleiben** (Chris 01.01., `klub-haltung.md`): Verkaufsgewinne sind gut, aber wer Geld hat, hält seine Leistungsträger, ersetzt Abgänge und steckt Geld zuerst in den Kader, dann in Gebäude.
+- **Hochtraden lohnt sich** (Chris 01.01., `kauf-rechnung.md`): Verkaufserlös ist zuerst Transfergeld; die KI rechnet beim Kauf ein, dass ein fertiger Spieler sofort hilft und später wieder etwas einbringt.
+- **Reiche KI-Klubs setzen ihr Geld ein** (Chris, 01.01.): je mehr übrig ist, desto eher und teurer kaufen sie Bessere; Sparen wird nicht bestraft (`docs/regeln/ki-ueberschuss-kauf.md`).
   - GMs haben Investitionsvorlieben (Scouting, Training, Reha).
   - Ihre Entscheidungen erscheinen nachvollziehbar in den Liga-News (Transfers, Gerüchte, „warum geboostet“).
 - **Kein Gummiband.** Sponsoren sichern die unteren Plätze so ab, dass man mit Sparen im Plus bleibt, auch in tieferen Ligen.
@@ -236,7 +239,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
   - Private Ereignisse: Urlaub, „Chef, kann ich an Spieltag X fehlen?“.
   - Liga-News: Gerüchte, Skandale, Dopingfälle.
   - Kleine Fan-Infos.
-  - Ereignisse lassen sich an den GM delegieren. Seit 31.12. gilt das auch für die neueren Dinge (Ansage, Ausfall-Meldungen, Reparaturen, bei abgegebenen Verträgen auch Auflösungs-Wünsche und Kredit); was der GM entschieden hat, steht kurz im Postfach (`arbeitsweise.md`, „Mehrspieler“).
+  - Ereignisse lassen sich an den GM delegieren. Seit 31.12. gilt das auch für die neueren Dinge (Ansage, Ausfall-Meldungen, Reparaturen, bei abgegebenen Verträgen auch Auflösungs-Wünsche und Kredit); was der GM entschieden hat, steht kurz im Postfach (`arbeitsweise.md`, „Mehrspieler“). Wer Käufe, Verkäufe und Verträge abgibt, dessen Klub handelt am ganzen Markt wie ein KI-Klub (Chris, 01.01.).
 - **Nicht gewollt:** Pressekonferenzen und lange Gesprächsfenster. Es gibt die **Ansprache** (Loben, Klartext oder Ruhe geben) als einen Klick, höchstens eine je Spieltag (Chris, 26.12.), dazu Versprechen, Beschwerde- und Karten-Gespräch mit festen Antworten (`menschen.md`). Fragt einer im Gespräch nach mehr Gehalt, wird am Spieler-Tisch verhandelt statt sofort voll gezahlt (Chris, 31.12.; `spieler-tisch.md`). Gefordert wird nur bis zum eigenen Wert; wer fair bezahlt ist und einen Überbezahlten neben sich hat, ist kurz neidisch (Chris, 31.12.; `menschen.md` „Wann ein Gehalt zählt“).
 - **Tutorials** erklären den Saisonstart kurz, auch die Aprons (Chris, 24.12.; Ergänzung offen).
 - **Medien:** eine Liga-Zeitung mit schwarzem Humor, nur wenn sie sitzt (echtes Ereignis, passende Disziplin, keine Wiederholung).

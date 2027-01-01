@@ -9,6 +9,7 @@
  * „Favorit / Außenseiter“ im Spielplan). Eine Favoriten-Ansage bringt fast nichts. Die Wahl ist zu, sobald der Manager die Arena
  * öffnet oder ein Ergebnis steht. Rein, ohne Zufall (die KI würfelt nicht, sie rechnet aus Saison, Spieltag und Klub).
  */
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import type { AnsageEintrag, AnsageMut, GameState } from "@/lib/data/olyDataTypes";
 import { bucheMoral } from "@/lib/ereignisse/anwenden";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
@@ -19,7 +20,6 @@ import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { mitGmBericht } from "@/lib/foundation/gm-bericht";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
-import { steuertKiTeam } from "@/lib/market/transferliste";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { staffelGrossAktivFuer } from "@/lib/resolve/staffel-format";
@@ -239,8 +239,8 @@ export function kiAnsagen(gameState: GameState, matchdayId: string, saveId?: str
   let stand = gameState;
   for (const { teamId } of gameState.teams) {
     // Seit 31.12. auch fuer Menschen, die „Kabine, Presse und Briefe“ abgegeben haben: dann sagt ihr eigener GM an.
-    const abgegeben = !steuertKiTeam(gameState, teamId) && isBereichDelegiert(getTeamControlSettings(gameState, teamId), "ereignisse");
-    if ((!steuertKiTeam(gameState, teamId) && !abgegeben) || ansageVon(stand, teamId, matchdayId)) continue;
+    const abgegeben = !istReinerKiKlub(gameState, teamId) && isBereichDelegiert(getTeamControlSettings(gameState, teamId), "ereignisse");
+    if ((!istReinerKiKlub(gameState, teamId) && !abgegeben) || ansageVon(stand, teamId, matchdayId)) continue;
     const gm = getTeamGeneralManager(gameState, teamId)?.profile;
     const laut = gm?.popularity ?? 5;
     const ehrgeiz = gm?.ambition ?? 5;

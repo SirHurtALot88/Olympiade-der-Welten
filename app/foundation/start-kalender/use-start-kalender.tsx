@@ -4,6 +4,7 @@
  * Die Startseite mit Kalender (P8) an die App-Schale angeschlossen: Sicht („Start“ / „Deine Woche“), die drei Karten samt Merker,
  * und was die eine Kopfzeile (Titel, Woche, „Weiter“) solange zeigt. Ohne Saisonkalender oder auf fremden Teams: `null`.
  */
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { AnsageAnzeige } from "@/app/foundation/start-kalender/Ansage";
@@ -37,7 +38,6 @@ import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
-import { steuertKiTeam } from "@/lib/market/transferliste";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
 
@@ -232,7 +232,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   function gegnerZeile(spieltagId: string): string | null {
     const paarung = (gameState.seasonState.schedule ?? []).find((f) => f.matchdayId === spieltagId && (f.homeTeamId === teamId || f.awayTeamId === teamId));
     const gegnerId = paarung ? (paarung.homeTeamId === teamId ? paarung.awayTeamId : paarung.homeTeamId) : null;
-    if (!gegnerId || !steuertKiTeam(gameState, gegnerId)) return null;
+    if (!gegnerId || !istReinerKiKlub(gameState, gegnerId)) return null;
     const e = ansageVon(gameState, gegnerId, spieltagId);
     if (!e || e.art === "nichts") return null;
     const was =

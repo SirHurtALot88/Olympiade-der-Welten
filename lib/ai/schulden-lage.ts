@@ -2,6 +2,7 @@
  * SCHULDEN (29.12., Teil des Klub-Geldplans): wann gilt ein Klub als zu hoch verschuldet? Eigene Datei ohne Markt-Importe, damit auch die Kaufsperre
  * (`ki-kredit-sperre.ts`) und der Vermittler sie lesen koennen. Ablauf: `ki-schulden-verkauf.ts`, Doku `docs/regeln/klub-geldplan.md`.
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { MAX_TERM_SEASONS, SAISON_KREDIT_AUFSTOCKEN_RATEN_GRENZE } from "@/lib/finance/kredit-konditionen-rein";
 import { istJeSpieltagSaison, ungebuchterAnteil } from "@/lib/finance/finanzen-je-spieltag";
@@ -103,7 +104,7 @@ export function saisonBegonnen(gameState: GameState, teamId: string): boolean {
 
 /** Verschuldeter KI-Klub unter der Regel: er verkauft und kauft ueber dem Pflichtkader niemanden dazu. */
 export function istInSchuldenNot(gameState: GameState, teamId: string): boolean {
-  if (!regelNeu(gameState) || !istKi(gameState, teamId)) return false;
+  if (!regelNeu(gameState) || !fuehrtKiTransfers(gameState, teamId)) return false;
   const lage = schuldenLage(gameState, teamId);
   if (lage.zuHoch) return true;
   // Sonst Zwang nur, wenn Kasse plus erwartete Einnahmen die Gehaelter und Raten (bis Saisonende) nicht decken.

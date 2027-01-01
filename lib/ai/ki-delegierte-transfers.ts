@@ -12,10 +12,26 @@ import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 export function istTransferAnKiDelegiert(gameState: GameState, teamId: string): boolean {
   const e = gameState.seasonState?.teamControlSettings?.[teamId];
   if (e == null || e.controlMode !== "manual" || !isBereichDelegiert(e, "transfers")) return false;
-  // Saison 1: der Draft laeuft. Delegierte Transfers allein lassen die KI dort NICHT kaufen; nur zusammen mit dem delegierten Draft.
+  // Saison 1, noch kein gewerteter Spieltag: der Draft laeuft. Delegierte Transfers allein lassen die KI dort NICHT kaufen; nur zusammen mit
+  // dem delegierten Draft. Ab dem ersten Spieltag zaehlt allein der Bereich `transfers` (Chris 01.01.).
   const nummer = getCurrentSeasonNumber(gameState);
-  if (nummer == null || nummer < 2) return isBereichDelegiert(e, "draft");
+  if ((nummer == null || nummer < 2) && !gameState.seasonState.matchdayResults?.length) return isBereichDelegiert(e, "draft");
   return true;
+}
+
+/** Ein Klub ohne Menschen. Fuer alles, was einen Menschen meint: Meldungen an ihn, Bremsen gegen Ausnutzen, Bereiche ausserhalb der Transfers. */
+export function istReinerKiKlub(gameState: GameState, teamId: string): boolean {
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  if (!team) return false;
+  return (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
+}
+
+/**
+ * Macht die KI die Transfers dieses Teams (Kaufen, Verkaufen, Vertraege)? KI-Klubs immer, Menschen-Teams, die den Bereich `transfers` abgegeben
+ * haben, genauso (Chris 01.01.: „sie sind ja dann verantwortlich für transfers usw“).
+ */
+export function fuehrtKiTransfers(gameState: GameState, teamId: string): boolean {
+  return istReinerKiKlub(gameState, teamId) || istTransferAnKiDelegiert(gameState, teamId);
 }
 
 /** Kontrolleinstellung fuer Transferdienste: delegierte Menschenteams erscheinen als KI (nur gelesen, nie gespeichert). */

@@ -11,6 +11,7 @@
  *
  * Vertragslose und Vorvertraege stehen nicht hier: es gibt keinen Verkaeufer, der Geld bekaeme (beim Vertragslosen ist es ohnehin reserviert).
  */
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import type { AbloeseRatenPlan, AngebotVorgangRecord, GameLogEntry, GameState } from "@/lib/data/olyDataTypes";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { gehaltskurveFaktorFuer } from "@/lib/contracts/gehaltskurve";
@@ -218,7 +219,7 @@ function schliesseAndere(gameState: GameState, deal: Deal): GameState {
   };
 }
 
-const istMenschTeam = (gameState: GameState, teamId: string) => Boolean(gameState.teams.some((t) => t.teamId === teamId)) && !istKiTeam(gameState, teamId);
+const istMenschTeam = (gameState: GameState, teamId: string) => Boolean(gameState.teams.some((t) => t.teamId === teamId)) && !istReinerKiKlub(gameState, teamId);
 
 const c = (betrag: number) => `${betrag.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} C`;
 

@@ -27,6 +27,7 @@
  *
  * Neu berechnet beim Spieltagsabschluss (`aktualisiereKiMerkliste`).
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import { nachfolgerGesuchtFuer } from "@/lib/alter/karriere-vorzeichen-lesen";
 import { grundGehaltFuer } from "@/lib/contracts/grund-gehalt";
 import { buildOrganicDraftFrame } from "@/lib/ai/organic-squad/draft-adapter";
@@ -39,13 +40,10 @@ import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, KlubPlan, Player,
 import { KI_MERKLISTE_STUFEN_AB, KI_MERKLISTE_TECHNIK_MAX, kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
 import { refreshScoutPipeline } from "@/lib/scouting/facility-scout-pipeline-service";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 
+/** Handelt die KI hier auf dem Transfermarkt? Auch fuer Menschen-Teams, die ihre Transfers abgegeben haben (`fuehrtKiTransfers`). */
 export function istKiTeam(gameState: GameState, teamId: string): boolean {
-  const team = gameState.teams.find((entry) => entry.teamId === teamId);
-  if (!team) return false;
-  const modus = getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai");
-  return modus === "ai";
+  return fuehrtKiTransfers(gameState, teamId);
 }
 
 function stufeFuer(vorsprung: number, bester: number): KiMerklisteStufe {

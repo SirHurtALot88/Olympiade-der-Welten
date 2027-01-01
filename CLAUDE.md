@@ -77,7 +77,7 @@ Neue Texte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
 - **Wirtschaftssystem der Welt** (Chris, 20.12.; `wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. **Geldregel** (`geld-rest.md`, `OLY_GELD_REST`): Einnahmen beider Ligen = Kosten + (Faktor−1)×Kassen; TV/Sponsor zahlen den Rest, 1,75:1, Löhne +1,5 %/J. VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
-- **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`, Startdraft `ki-draft-plan.md`). Kasse ins Gehalt: `gehalt-aus-kasse.md`.
+- **Notreserve, Kredite, Kader mindestens 12, KI gibt Geld aus** (`wirtschaft.md`, „Kurzregeln“; `not-reserve.md`, `kader-minimum.md`, `saison-kredit.md`).
 
 ## Stil und Bau (`docs/regeln/ui-stil.md`)
 - **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, CSS im Mockup-Stil, alte Fassung fliegt raus (Plan `seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups `public/mockups/{basketball-ui-mockup,einsatzliste-modern,oly-start-modern}-17-11.html`.
@@ -153,7 +153,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Ligageld, Liga-1-zu-2-Schere, Apron 1,15/1,42|`docs/regeln/ligageld.md`, `geld-verteilung.md`|Sponsor-Topf, Apron, KI-Bauen|
 |Notreserve, Kadergeld nicht für Gebäude|`docs/regeln/not-reserve.md`, `kadergeld-ohne-bau.md`|Kasse, Gebäude-Freigabe|
 |Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`)|`docs/regeln/ki-markt-liste.md`, `transferliste.md`|Liste, KI-Verkauf, Vermittler|
-|Transferfenster|`transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md`|Angebote, Menge|
+|Transferfenster|`transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md`, `klub-haltung.md`, `kauf-rechnung.md`|Angebote, Menge|
 |Prägung (`praegung`)|`docs/regeln/praegung.md`|Persönlichkeit ändert sich|
 |Spur Menschen (`menschenRegel`)|`docs/regeln/menschen.md`, `liga-ansehen.md`|Beziehungen, Derby, Ansprache, Chronik|
 |Stellschrauben (`@stellschraube`)|`docs/regeln/stellschrauben.md`|Rebalancen großer Systeme|
