@@ -203,7 +203,7 @@
         if(!!a.aktiv!==!!b.aktiv)return a.aktiv?-1:1;
         return (a.bein??0)-(b.bein??0);
       }
-      if(bahnMauersturmAktiv)return MS.burgen?mwbWert(b)-mwbWert(a):msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr
+      if(bahnMauersturmAktiv)return MS.burgen&&!MS.fair?mwbWert(b)-mwbWert(a):msWert(b)-msWert(a);   // Mauersturm (64-11): Hoehe, Restzeit, Zug, Halt, Abwehr; MS.fair s. msWertungNeu
       const fa=a.fertig!=null, fb=b.fertig!=null;
       if(fa&&fb)return zfRfWertZeit(a)-zfRfWertZeit(b);   // R5: im Solo-Modus der Rundfahrt zaehlen Punkte statt Zeit (61-12)
       if(fa!==fb)return fa?-1:1;
@@ -268,6 +268,7 @@
         // BAHN-KONTAKT (H4b): Support-Impact des Helfers (Teil des Zeitgewinns des Geholfenen), dieselbe Funktion fuer Anzeige und Buchung.
         if(zfKoAn)p+=zfKontaktSupportPunkte(u,zeitSpanne,N,marginAnteil);
       }
+      if(bahnMauersturmAktiv&&MS.fair)p=msPunkte(u,N);   // CLIMBING-WERTUNG (01.01.): absolute Punkte statt Rang
       if(vorStart)p=0;
       punkte.set(u.id,p); seiten[u.seite]+=p;
     });
@@ -397,7 +398,8 @@
   // ist — seit dem Prototyp betrifft das keine der fuenf Bahnen mehr.
   function bahnTeamstand(){
     // MAUERSTURM: der Teamstand ist auch in Solo-Duelle-Spielen die Summe der Hoehenmeter (30.12., Kopf = Buchung); die Einzelleistung steht je Spieler.
-    if(bahnMauersturmAktiv){ const t=MS.burgen?mwbTeamstand():msTeamstand(); return {...t, gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?mwbDe(v)+" m":v,
+    if(bahnMauersturmAktiv){ const t=MS.burgen?mwbTeamstand():msTeamstand(); return {...t, punkteVon:(u)=>mwbDe((t.punkte&&t.punkte.get(u.id))||0),   // Punkte sind keine Meter
+      gewertet:done&&t.gewertet, suffix:done?t.suffix:mwbSuffix(false), fmt:(v)=>typeof v==="number"?mwbDe(v)+" m":v,
       // Spalten der Endtafel (renderEndstandBahn): statt einer Zielzeit Hoehe, gehaltene Stuerze und Treffer
       zeitKopf:"Höhe", zeitVon:(u)=>mwbDe((mwbWerte(u)||{}).hoehe||0)+" m", wechselKopf:"Halt", wechselVon:(u)=>String((mwbWerte(u)||{}).halt||0), gesamtKopf:"Treffer", gesamtVon:(u)=>String((mwbWerte(u)||{}).treffer||0)}; }
     // WERTUNGSMODUS (28.11.): Spurt/Climbing/Zeitfahren als Solo-Duelle -- je Seite die Laeuferpunkte (bahnRangliste(),

@@ -22,6 +22,7 @@ const GROESSEN = arg("groessen", "2,3,4,5,6").split(",").map(Number);
 const FAMILIE_N = Number(arg("familie", 5));
 const PP_FAMILIE = Number(arg("pp-familie", 1));
 const PARAM = arg("param", null);
+const WERTUNG = arg("wertung", "neu");   // CLIMBING-WERTUNG: --wertung=alt fuer den Vergleich
 const SAATSTAEMME = arg("staemme", "0,10000000").split(",").map(Number);
 
 const start = Date.now();
@@ -31,7 +32,7 @@ const familie = familieGastSortiert(geladen.familie, "climbing").slice(0, FAMILI
 const beste = (liste, k) => gastSortiert(liste, "climbing").slice(0, k);
 
 const seite = await oeffneNodeSeite(path.join(WURZEL, "public/mockups"), {
-  bahnFlags: { climbingFormat: "mauersturm" },
+  bahnFlags: { climbingFormat: "mauersturm", climbingWertung: WERTUNG },
   kader: { heim: familie[0].heim, gast: familie[0].gast, aufstellung: {} },
 });
 try {

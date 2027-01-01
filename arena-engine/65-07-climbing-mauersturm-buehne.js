@@ -558,12 +558,13 @@
   function mwbBugZeile(){ if(!(MS&&MS.burgen))return ""; const d=mwbStandSumme(MS.burgen[0])-mwbStandSumme(MS.burgen[1]); return Math.abs(d)<0.05?"Gleichauf":hudSeitenName(d>0?0:1)+" führt mit "+mwbDe(Math.abs(d))+" m"; }
   function mwbWertungsTabelle(){
     const zeilen=()=>LAEUFER.map(u=>({n:u.n, side:u.seite, raus:false, eig:u.eig, u, w:mwbWerte(u)||{}}));
-    const spalten=[{id:"hoehe",kopf:"Höhe",titel:"erreichte Höhe",top:true,wert:z=>z.w.geklettert?z.w.hoehe:null,fmt:v=>mwbDe(v)+" m"},
+    const punkte=MS.fair?bahnRangliste().punkte:null;
+    const spalten=[...(punkte?[{id:"wert",kopf:"Wert",titel:"Wertung: Klettern oder Werfen, danach wird gereiht",top:true,wert:z=>punkte.get(z.u.id)||0,fmt:v=>mwbDe(v)}]:[]),{id:"hoehe",kopf:"Höhe",titel:"erreichte Höhe",top:true,wert:z=>z.w.geklettert?z.w.hoehe:null,fmt:v=>mwbDe(v)+" m"},
       {id:"halt",kopf:"Halt",titel:"gehaltene Stürze eines Seilpartners",top:true,wert:z=>z.w.halt||null},
       {id:"treff",kopf:"Treff",titel:"Gegner von oben getroffen",top:true,wert:z=>z.w.treffer||null},
       {id:"kass",kopf:"Kass",titel:"selbst getroffen",wert:z=>z.w.kassiert||null},
       {id:"eig",kopf:"Eig",wert:z=>z.eig?Math.round(z.eig):null}];
-    return {namen:"Kletterer", zeilen, spalten, sortierung:(a,b)=>mwbWert(b.u)-mwbWert(a.u), fuss:""};
+    return {namen:"Kletterer", zeilen, spalten, sortierung:(a,b)=>MS.fair?msWert(b.u)-msWert(a.u):mwbWert(b.u)-mwbWert(a.u), fuss:""};
   }
 
   // ---------------- Kamera, Schrift, Kopfanzeige ----------------

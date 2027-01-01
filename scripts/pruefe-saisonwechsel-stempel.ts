@@ -268,6 +268,7 @@ import { sponsorSterneGewichtFuer } from "@/lib/resolve/sponsor-sterne-gewicht";
 import { sponsorTypenFuer } from "@/lib/resolve/sponsor-typen";
 import { platzLeistungFuer } from "@/lib/resolve/platz-leistung";
 import { climbingMauersturmFuer } from "@/lib/resolve/climbing-mauersturm";
+import { climbingWertungFuer } from "@/lib/resolve/climbing-wertung";
 import { ispyRuheFuer } from "@/lib/resolve/ispy-ruhe";
 import { schiriNachsichtFuer } from "@/lib/resolve/schiri-nachsicht";
 import { kartenStrafenFuer } from "@/lib/resolve/karten-strafen";
@@ -541,6 +542,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("hockeyTorwart", "hockeyTorwart", hockeyTorwartFuer(gs, md)),
     z("moralAbsage", "moralAbsage", moralAbsageFuer(gs, md)),
     z("climbingMauersturm", "climbingMauersturm", climbingMauersturmFuer(gs, md)),
+    z("climbingWertung", "climbingWertung", climbingWertungFuer(gs, md)),
     z("kiUeberschussKauf", "kiUeberschussKauf", kiUeberschussKaufFuer(gs, md)),
     z("klubHaltung", "klubHaltung", klubHaltungFuer(gs, md)),
     z("kaufRechnung", "kaufRechnung", kaufRechnungFuer(gs, md)),
