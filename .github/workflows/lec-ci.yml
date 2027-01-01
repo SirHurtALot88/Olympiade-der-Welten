@@ -76,14 +76,14 @@ jobs:
           cache-dependency-path: apps/LEC/package-lock.json
 
       - name: Next-Cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/LEC/.next/cache
           key: lec-next-${{ hashFiles('apps/LEC/package-lock.json') }}-${{ github.sha }}
           restore-keys: lec-next-${{ hashFiles('apps/LEC/package-lock.json') }}-
 
       - name: Playwright-Cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: lec-playwright-${{ hashFiles('apps/LEC/package-lock.json') }}
