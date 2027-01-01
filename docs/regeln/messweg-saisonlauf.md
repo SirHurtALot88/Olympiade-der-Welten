@@ -75,3 +75,6 @@ OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/me
 - `--sichern <Ordner>` legt den Spielstand laufend gepackt ab, `--save <Id> --ab-saison 2 --saisons 3` spielt daran weiter, `--spieltage-max 1` ist die Kurzprobe.
 - Mit Claude (kostet Geld, nur nach Chris' Ja): `--claude`, Deckel `--claude-deckel-usd` und je Kassenbuch `OLY_CLAUDE_DECKEL_USD`.
 
+
+## Neue Spieler im Testlauf (Chris, 1.1.)
+„wieos nur auf dem server dann soll der langlauf etc sich das rein zeihen“: Vor dem Anlegen eines Testspiels übernimmt der Lauf die freigeschalteten Werkstatt-Figuren und -Änderungen (`lib/werkstatt/testlauf-bestand.ts`): `data/online-saves/werkstatt-freigaben.json` vom Branch `live-save` (schreibt `push-live-save.sh`), sonst der Lese-Zugang der Live-Seite (nur Cloud). Anzahl, Datum und Quelle stehen im Log und in `neue-spieler.txt`; scheitert es, steht dort „WARNUNG“. `OLY_WERKSTATT_BESTAND=<datei>` nimmt ein Paket aus einer Datei, `=aus` rechnet ohne (Vergleich mit alten Läufen). Fortgesetzte Läufe behalten ihre Spieler.
