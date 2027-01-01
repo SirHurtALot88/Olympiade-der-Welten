@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { buyerFingerprint, type OrderMeta, type SaleRow } from "../billbee/map";
 import { normalizeArticleName } from "../parsing/name";
-import { persistShopOrders, resolveSalesToArticles, type ResolvedSale } from "../orders/persist";
+import { dayKey } from "../orders/days";
+import { istNurDatum, persistShopOrders, resolveSalesToArticles, type ResolvedSale } from "../orders/persist";
 import { getAccessToken } from "./oauth";
 import { ziehBestandFuerNeueEbayBestellungen } from "../orders/ebayOffen";
 import { zusammengefuehrteRefs } from "../orders/zusammengefuehrt";
@@ -173,10 +174,32 @@ export async function syncEbayOrders(prisma: PrismaClient, opts: { fetchFn?: Fet
     await prisma.sale.createMany({ data: verkaeufe });
   }
   const persisted = await persistShopOrders(prisma, aufgeloest, { markNotified: false, now, meta });
+  await holeEchteUhrzeiten(prisma, orders);
   await ziehBestandFuerNeueEbayBestellungen(prisma, aufgeloest.filter((r) => r.orderRef && persisted.newRefs.includes(r.orderRef)));
   await raeumeEbayVerkaeufeAuf(prisma);
 
   return { geholt: orders.length, neu: persisted.newRefs, schonDa: refs.length - new Set(offen.map((z) => z.orderRef)).size, storniertEntfernt, ohneArtikel: aufgeloest.filter((r) => !r.articleId).length };
+}
+
+/** Bestellungen, die Billbee nur mit Datum (Mitternacht) geliefert hat, bekommen die echte Uhrzeit von eBay, wenn der Berliner Tag gleich bleibt. */
+export async function holeEchteUhrzeiten(prisma: PrismaClient, orders: EbayOrder[]): Promise<number> {
+  const am = new Map<string, Date>();
+  for (const o of orders) {
+    const ref = o.orderId ?? o.legacyOrderId;
+    const t = new Date(o.creationDate ?? "");
+    if (ref && !Number.isNaN(t.getTime())) am.set(ref, t);
+  }
+  if (am.size === 0) return 0;
+  const rows = await prisma.shopOrder.findMany({ where: { ref: { in: [...am.keys()] } }, select: { ref: true, placedAt: true } });
+  let n = 0;
+  for (const r of rows) {
+    // Umgekehrte Richtung von bestellZeit: alt = Mitternacht, eBay = echte Zeit am selben Tag.
+    if (istNurDatum(r.placedAt) && !istNurDatum(am.get(r.ref)!) && dayKey(r.placedAt.toISOString()) === dayKey(am.get(r.ref)!.toISOString())) {
+      await prisma.shopOrder.update({ where: { ref: r.ref }, data: { placedAt: am.get(r.ref)! } });
+      n++;
+    }
+  }
+  return n;
 }
 
 /** Einzelverkäufe aus eBay, deren Bestellung Billbee inzwischen geliefert hat, entfernen (Billbee zählt sie selbst). */

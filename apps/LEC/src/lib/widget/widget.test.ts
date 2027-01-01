@@ -199,10 +199,12 @@ describe("Versand offen (Datenbank)", () => {
     await db.cleanup();
   });
   it("zählt nur Bestellungen ohne Versanddatum und ohne Status versendet/archiviert, im 30-Tage-Fenster", async () => {
-    const mk = (ref: string, placedAt: string, extra: { shippedAt?: Date; state?: number } = {}) =>
+    const mk = (ref: string, placedAt: string, extra: { shippedAt?: Date; state?: number; billbeeId?: string } = {}) =>
       db.prisma.shopOrder.create({ data: { ref, placedAt: new Date(placedAt), ...extra, items: { create: [{ title: "Yu-Gi-Oh! AAAA-DE001 Alpha Rare NM", qty: 1, unitPrice: 5 }] } } });
-    await mk("A", "2026-12-03T10:00:00Z", { state: 3 });
-    await mk("B", "2026-12-05T10:00:00Z");
+    await mk("A", "2026-12-03T10:00:00Z", { state: 3, billbeeId: "1" });
+    await mk("B", "2026-12-05T10:00:00Z", { billbeeId: "2" });
+    // Nur von eBay, nie in Billbee (Privatverkauf oder zusammengeführt): kein Versandstatus, zählt nicht als offen.
+    await mk("F", "2026-12-03T10:00:00Z");
     await mk("C", "2026-12-02T10:00:00Z", { shippedAt: new Date("2026-12-03T10:00:00Z") });
     await mk("D", "2026-12-01T10:00:00Z", { state: 4 });
     await mk("E", "2026-10-01T10:00:00Z");
