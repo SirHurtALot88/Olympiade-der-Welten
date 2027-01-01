@@ -18,6 +18,8 @@ import { abgabeMerker } from "@/lib/contracts/vertrags-mitte-merker";
 import { festeEinnahmenFuer } from "@/lib/finance/gehalt-nach-einnahmen";
 import { kasseVorSpieltagsbuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
+import { gehaltZuTeuer, istKlamm } from "@/lib/ai/gehalts-falle";
+import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { getTeamAnnualLoanInstallment } from "@/lib/finance/loan-service";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 
@@ -102,6 +104,14 @@ export function sprengtEinnahmen(
   if (istInSchuldenNot(gameState, input.teamId)) {
     const alt = gameState.rosters.find((r) => r.teamId === input.teamId && r.playerId === input.playerId)?.salary ?? 0;
     if (input.neuesGehalt > alt + 0.005) return true;
+  }
+  // GEHALTSFALLE: ein klammer Klub verlaengert keinen ueberteuerten Vertrag, auch nicht zu gesenktem Gehalt. Am Mindestkader bleibt er.
+  if (istKlamm(gameState, input.teamId)) {
+    const eigene = gameState.rosters.filter((r) => r.teamId === input.teamId);
+    const dieser = eigene.find((r) => r.playerId === input.playerId);
+    const amMindestkader = eigene.length <= GEHALTSMASSE.kaderMin && (dieser?.contractLength ?? 0) <= 1;
+    const mw = marktwertFuer(gameState, gameState.players.find((p) => p.id === input.playerId));
+    if (!amMindestkader && gehaltZuTeuer(gameState, input.teamId, input.neuesGehalt, mw)) return true;
   }
   if (kiVertragsMassFuer(gameState) !== "neu") return false;
   const kader = gameState.rosters.filter((r) => r.teamId === input.teamId);
