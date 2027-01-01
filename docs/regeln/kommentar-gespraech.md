@@ -31,3 +31,5 @@ und zum Zahlen-Sprecher: „aber der soll RELEVANTE stats bringen die auch was b
 4. `tgPlane(eingabe)` liefert `zeilen` `{t, sprecher, stimmung, text, dauer, figur, anlass, verfaellt}`; `t` = Zuschauer-Sekunde ab Beginn der Wiedergabe. `tgPlane` steht im Motor, ist aber noch nirgends aufgerufen.
 5. Abspielen: laufend `stimmeVorausladen(zeilen, jetztS)`, zur Zeit `t` `stimmeHolen`. Nie zwei gleichzeitig (Start frühestens 0,2 s nach Ende des vorigen); `verfaellt` und mehr als 2 s zu spät: weglassen. Abbruch: `stimmeAbbrechen`.
 6. Kamera: `figur` nennt die Figur, um die es geht (`regieFrei`, gut 1 s vorher).
+
+**Stand 01.01.: angeschlossen** (`arena-engine/70-08`, Fakten `tdmGespraechMetaFuer`). Das Gespräch beginnt mit dem Einlauf, die Einzelsätze (70-02) schweigen solange; ist der Dienst aus, das Limit erreicht oder dreimal kein Ton gekommen, übernehmen sie. Ab Tempo 2 nur Sätze zu Bild, Einstieg und Ende, darüber Stille; Schnellsimulation und Zurücksetzen brechen ab.

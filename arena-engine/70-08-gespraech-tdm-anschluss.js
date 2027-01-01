@@ -7,6 +7,7 @@
     takt:100,          // ms zwischen zwei Blicken auf die Uhr
     pause:0.2,         // Sekunden Luft zwischen zwei Saetzen
     spaet:1.5,         // ein Satz, der verfallen darf, kommt hoechstens so viel spaeter
+    spaetBild:4,       // Saetze zu Ausschaltungen und anderem Bild duerfen laenger warten
     fehler:3,          // so viele Fehlschlaege hintereinander: zurueck zu den Einzelsaetzen
     blickVor:3,        // Sekunden, die die Kamera eine Figur im Voraus erfaehrt
     schnell:2          // ab diesem Tempo nur noch Saetze zum Bild und zum Ende, darueber Stille
@@ -39,6 +40,7 @@
     return t*zeitFaktor();
   }
   const tgaSteht=()=>!running&&!done&&!tdmEinlaufLauf&&!anpfiffLauf;
+  const tgaGeduld=(z)=>z.anlass==="bild"?TGA.spaetBild:TGA.spaet;
   const tgaWichtig=(z)=>z.anlass==="bild"||z.anlass==="ende"||z.anlass==="einstieg";
   function tgaTonAus(){
     const a=tga&&tga.ton; if(!a)return;
@@ -85,7 +87,7 @@
       g.fehler=0;
       // Pause oder Tempo waehrend des Ladens: der Satz bleibt dran und kommt beim naechsten Blick.
       if(tgaSteht()||speed>TGA.schnell||!stimmeErlaubt()){ g.i=Math.max(0,g.i-1); return; }
-      if(z.verfaellt&&!done&&tgaUhr()-z.t>TGA.spaet+0.5)return;
+      if(z.verfaellt&&!done&&tgaUhr()-z.t>tgaGeduld(z)+0.5)return;
       tgaSpielen(z,ton);
     });
   }
@@ -113,7 +115,7 @@
         if(z.t>uhr)return;
         g.i++;
         if(done){ if(z.t<g.ende-0.5)continue; }   // nach dem Schluss nur noch der Abgesang
-        else if(z.verfaellt&&uhr-z.t>TGA.spaet)continue;
+        else if(z.verfaellt&&uhr-z.t>tgaGeduld(z))continue;
         if(z.t<0&&uhr>=0&&uhr-z.t>4)continue;   // Einlauf uebersprungen: der Vorspann wird nicht nachgeholt
         if(speed>=TGA.schnell&&!tgaWichtig(z))continue;
         tgaLaden(z); return;
