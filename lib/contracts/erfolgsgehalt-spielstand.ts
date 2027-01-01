@@ -90,6 +90,8 @@ export function erreichteZieleAmSaisonende(gameState: GameState, matchdayId: str
     if (eigene == null) return false;
     const platz = 1 + reihen.filter((r) => ligen[r.teamId] === ligen[teamId] && r.rank != null && r.rank < eigene).length;
     if (ziel === "aufstieg") return auf.has(teamId);
+    // Meister und Klassenerhalt gibt es nur in Liga 1 (sonst zahlte nach einem Abstieg jede Saison den Klassenerhalt).
+    if ((ziel === "meister" || ziel === "klassenerhalt") && ligen[teamId] === "liga2") return false;
     if (ziel === "klassenerhalt") return !ab.has(teamId);
     return platz <= (ziel === "meister" ? 1 : ziel === "top3" ? 3 : ziel === "top6" ? 6 : 10);
   };

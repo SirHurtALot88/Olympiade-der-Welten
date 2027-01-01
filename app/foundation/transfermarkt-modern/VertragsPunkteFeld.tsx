@@ -51,7 +51,7 @@ export function VertragsPunkteFeld({
     rollenName ?? (rolle ? "keine Rollenzusage" : null),
     ausstieg ? (wahl.ausstiegVielfaches != null ? `Klausel ${betragC(ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches))}` : "keine Klausel") : null,
     praemie ? (wahl.einsatzPraemie ? "Einsatzprämie" : "keine Prämie") : null,
-    wahl.erfolg?.length ? `${wahl.erfolg.length}× Erfolgsbonus` : null,
+    wahl.erfolg?.length ? `${wahl.erfolg.length}× Boni` : null,
   ]
     .filter(Boolean)
     .join(" · ");

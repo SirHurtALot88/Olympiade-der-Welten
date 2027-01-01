@@ -2653,13 +2653,15 @@ export function previewContractRenewalAction(eingang: {
   const kiErfolg = input.action === "renew" && player && input.vertragsPunkte === undefined ? kiErfolgsAngebot(input.save.gameState, input.teamId, player.id) : null;
   const punkteFaktor = punkteFaktorVon(vertragsPunkte) * (kiErfolg?.faktor ?? 1);
   // W6: der Aufschlag gilt auch auf den Boden (nicht unter dem heutigen Gehalt), sonst verschluckt der Boden ihn.
+  // Erfolgsgehalt senkt auch den Boden: ein Teil des heutigen Gehalts wird zum Bonus (sonst wirkte er bei der fruehen Verlaengerung nie).
+  const erfolgsFaktor = kiErfolg?.faktor ?? vertragsPunkte?.erfolg?.faktor ?? 1;
   const fruehBoden =
     frueh && rosterEntry && !input.ohneFruehBoden
-      ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId))
+      ? fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * (1 + wechselAufschlag(input.save.gameState, rosterEntry.playerId, input.teamId)) * erfolgsFaktor
       : null;
   const gehaltsBoden =
     input.action === "renew" && rosterEntry
-      ? Math.max(fruehBoden ?? 0, schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) || null
+      ? Math.max(fruehBoden ?? 0, (schmerzgrenzeFuer(input.save.gameState, player, rosterEntry)?.gehalt ?? 0) * erfolgsFaktor) || null
       : null;
   // WÜNSCHE (29.12.): Zusagen aus diesem Angebot, Stimmung ohne Blick auf das Geld (einmal gerechnet).
   const wuensche =
@@ -2781,7 +2783,7 @@ export function previewContractRenewalAction(eingang: {
     if (sperre) fruehBlockingReasons.push(sperre);
     if (contractLength < fruehMindestLaufzeit(rosterEntry) && sperre !== "early_renewal_max_length") fruehBlockingReasons.push("early_renewal_must_extend");
     if (morale?.contractIntent === "considering_exit" && !morale.nurWechselwunsch) fruehBlockingReasons.push("early_renewal_player_unhappy");
-    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
+    if (basisGehalt < fruehGehaltsBodenFuer(input.save.gameState, player, rosterEntry, contractLength) * erfolgsFaktor - 0.05) fruehBlockingReasons.push("early_renewal_salary_below_current");
   }
   const vorvertragSperre =
     input.action === "renew" && rosterEntry
