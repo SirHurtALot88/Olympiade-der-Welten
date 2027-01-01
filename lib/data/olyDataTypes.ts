@@ -6408,6 +6408,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KAUF_RECHNUNG (01.01., lib/resolve/kauf-rechnung.ts): Wechselliste der laufenden Saison. */
+  kaufRechnung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_HALTUNG (01.01., lib/resolve/klub-haltung.ts): Wechselliste der laufenden Saison. */
   klubHaltung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_UEBERSCHUSS_KAUF (01.01., lib/resolve/ki-ueberschuss-kauf.ts): Wechselliste der laufenden Saison. */

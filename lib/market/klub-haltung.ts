@@ -13,6 +13,7 @@ import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { istGeldverleiher } from "@/lib/finance/geldverleiher";
 import { istHandelsklub } from "@/lib/finance/handelsklub";
+import { offenerErloes } from "@/lib/market/kauf-rechnung";
 import { kaderNachWert } from "@/lib/market/stars-halten";
 import { steuertKiTeam } from "@/lib/market/transferliste";
 import { istFreigegeben } from "@/lib/contracts/vertrag-freigeben";
@@ -126,5 +127,6 @@ export function kaderVorGebaeudeReserve(gameState: GameState, teamId: string): n
   const ausgegeben = (gameState.transferHistory ?? [])
     .filter((h) => h.seasonId === gameState.season.id && h.transferType === "buy" && h.toTeamId === teamId)
     .reduce((s, h) => s + Math.max(0, h.fee ?? 0), 0);
-  return Math.max(0, ziel - ausgegeben);
+  // KAUF_RECHNUNG: Verkaufserloes ist zuerst Transfergeld, er wird nicht verbaut.
+  return Math.max(0, ziel - ausgegeben, offenerErloes(gameState, teamId));
 }
