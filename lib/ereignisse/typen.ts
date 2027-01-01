@@ -88,6 +88,8 @@ export type EreignisFolge =
   /** Beziehung zweier Spieler, beide Richtungen. Nur mit aktivem Beziehungs-Stand. `wer` = kurze Beschreibung der Paare. */
   /** `narbe`: dazu auf die Narbe von a zu b. `narbeWeniger`: Narbe beider um so viel Richtung 0. `verdeckt`: vor der Wahl nichts zeigen. */
   | { art: "beziehung"; paare: Array<{ a: string; b: string; punkte: number; narbe?: number; narbeWeniger?: number }>; wer: string; verdeckt?: boolean }
+  /** BACKSTAGE (katalog-backstage.ts): Wette, Formkarten-Wort oder Hinweis. `satz` = Zeile nach der Wahl; abgerechnet in takt-backstage.ts. */
+  | { art: "backstage"; satz: string; spiel: BackstageSpiel }
   /** Binde umhaengen wie von Hand (samt deren Moral-Preis mitten in der Saison). */
   | { art: "kapitaen"; spielerId: string; wer: string; rolle: "kapitaen" | "vize" }
   /** Versprechen „bleibt auch naechste Saison“: abgerechnet am ersten Spieltag der neuen Saison (lib/ereignisse/takt-spieler.ts). */
@@ -107,6 +109,11 @@ export type EreignisFolge =
   | { art: "versprechen"; spielerId: string; wer: string; versprechen: VersprechenArt; satz: string }
   /** PRESSE: wirkt auf die laufende Geschichte des Klubs. Vor der Wahl unsichtbar, danach steht `satz`. */
   | { art: "presse"; wirkung: import("@/lib/morale/presse-kern").PresseWirkung; satz: string };
+
+export type BackstageSpiel =
+  | { typ: "wette"; a: string; b: string; spieltag: number; preis: boolean }
+  | { typ: "karte"; spielerId: string; kartenIds: string[]; bis: number }
+  | { typ: "hinweis" };
 
 /**
  * `rang`: bis Spieltag `bisSpieltag` mindestens Rang `zielRang` (gehalten/gebrochen in Vertrauens-Punkten).

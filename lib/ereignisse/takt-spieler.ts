@@ -15,11 +15,14 @@ import { versprechenAktiv } from "@/lib/morale/versprechen-kern";
 /** Seltene Anlaesse gehen vor, damit sie nicht an haeufigeren vorbeirutschen; der Rest kommt in fester, je Team gemischter Reihenfolge. */
 const SELTEN: EreignisNr[] = ["S11", "S01", "S34", "S30", "S10", "S20"];
 const REGULAER: EreignisNr[] = ["S03", "S16", "S04", "S05", "S06", "S07", "S08", "S12", "S15", "S18", "S19", "S21", "S26", "S27", "S28", "S29", "S31", "S33", "S35"];
+const NEU: EreignisNr[] = ["S94", "S95", "S96", "S97", "S98"];
 
 export function spielerKandidaten(ctx: EreignisKontext): EreignisNr[] {
   const platz = `${ctx.saveId}|${ctx.seasonId}|${ctx.teamId}|${ctx.halbserie}`;
   const gemischt = [...REGULAER].sort((a, b) => saat(`${platz}|${a}`) - saat(`${platz}|${b}`));
-  return [...SELTEN, ...gemischt, "T07"];
+  // BACKSTAGE (01.01.): jeder hoechstens einmal je Saison und nur mit echtem Anlass, sonst greift der uebliche Vorrat.
+  const neu = [...NEU].sort((a, b) => saat(`${platz}|${a}`) - saat(`${platz}|${b}`));
+  return [...SELTEN, ...neu, ...gemischt, "T07"];
 }
 
 /* ---------- KI ---------- */

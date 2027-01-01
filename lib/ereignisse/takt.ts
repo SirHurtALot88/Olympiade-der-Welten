@@ -22,6 +22,8 @@ import { presseKiOption } from "@/lib/ereignisse/katalog-presse";
 import { endspurtKandidaten, endspurtKiOption } from "@/lib/ereignisse/katalog-endspurt";
 import { beschwerdeKiOption } from "@/lib/ereignisse/katalog-beschwerde";
 import { aufstandKiOption } from "@/lib/ereignisse/katalog-aufstand";
+import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
+import { backstageKiOption, rechneBackstageAb } from "@/lib/ereignisse/takt-backstage";
 import { bauPosition } from "@/lib/facilities/facility-bauzeit";
 import { BESTECHUNG_NR, bestechungKiOption, bestechungsAnlaesse, bestechungsBrief } from "@/lib/ereignisse/katalog-bestechung";
 import { kartenGespraechKi, kartenGespraecheFuer } from "@/lib/ereignisse/karten-gespraech";
@@ -93,6 +95,8 @@ function kiGrundOption(gameState: GameState, eintrag: EreignisEintrag, team: Tea
   if (eintrag.platz === "karte") return kartenGespraechKi(gameState, eintrag, team);
   const schicksal = eintrag.platz === "schicksal" ? schicksalFuerSpieltag(gameState, eintrag.spieltag) : null;
   if (schicksal) return schicksalKiWahl(gameState, schicksal, team.teamId, (eintrag.optionen ?? []).filter((o) => istBezahlbar(gameState, team.teamId, o)).map((o) => o.id), delegierterMensch);
+  const backstageWahl = backstageKiOption(gameState, eintrag, team, delegierterMensch, getTeamGeneralManager(gameState, team.teamId)?.profile?.harmony ?? 5);
+  if (backstageWahl) return backstageWahl;
   const endspurtWahl = endspurtKiOption(gameState, eintrag, team, saveId, delegierterMensch);
   if (endspurtWahl) return endspurtWahl;
   const spielerWahl = aufstandKiOption(gameState, eintrag, team, delegierterMensch) ?? beschwerdeKiOption(gameState, eintrag, team, delegierterMensch) ?? presseKiOption(gameState, eintrag, team, delegierterMensch) ?? spielerKiOption(gameState, eintrag, team, delegierterMensch) ?? kabineKiOption(gameState, eintrag, team, delegierterMensch) ?? kabinePaarKiOption(gameState, eintrag, team, delegierterMensch);
@@ -455,6 +459,15 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
   if (!ereignisseAktivFuer(gameState) || input.gewertet < 1) return gameState;
   let stand = rechneWettenAb(rechneZusagenAb(gameState, input.gewertet), input.gewertet);
   stand = rechneKabineAb(stand, {
+    saveId: input.saveId,
+    gewertet: input.gewertet,
+    spieltag: input.naechster ?? input.gewertet,
+    istKi: (teamId) => {
+      const team = gameState.teams.find((t) => t.teamId === teamId);
+      return !team || antwortRechtVon(gameState, team) === "ki";
+    },
+  });
+  stand = rechneBackstageAb(stand, {
     saveId: input.saveId,
     gewertet: input.gewertet,
     spieltag: input.naechster ?? input.gewertet,

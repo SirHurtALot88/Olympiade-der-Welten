@@ -36,6 +36,10 @@ function markeVorDerWahl(f: EreignisFolge): string | null {
       return `${f.wer} trainieren ${f.modus}`;
     case "zustand":
       return f.sperren ? `${f.wer} wird abgesperrt` : null;
+    case "backstage":
+      // Der Hinweis selbst steht erst nach der Wahl da.
+      if (f.spiel.typ === "wette") return `zählt: die Punkte am Spieltag ${f.spiel.spieltag}`;
+      return f.spiel.typ === "karte" ? f.satz : null;
     case "duellwette":
       return `zählt: das Spiel gegen ${f.gegner}`;
     case "zusage":

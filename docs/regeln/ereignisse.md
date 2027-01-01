@@ -166,3 +166,15 @@ Große Weltereignisse mit spürbaren Folgen, null bis zweimal je Saison. Aus: `O
 `lib/ereignisse/` (Katalog, Takt, Anwenden, Ereignisbuch, Lesehelfer in `helfer.ts`), `lib/resolve/ereignisse.ts` (Stempel), `app/foundation/inbox-v2/EreignisBrief.tsx`, `app/api/ereignisse/antwort/route.ts`, Tests `tests/ereignisse*.test.ts`.
 
 Neues Ereignis: eine Vorlage in `lib/ereignisse/katalog.ts`, dann in `takt.ts` in den Platz eintragen.
+
+## Backstage-Vorfälle (01.01., Teil `backstage`, Chris' Ja zu fünf Ideen)
+
+Chris, 31.12.: „können wir nicht noch ein paar Sachen für Backstage schreiben, was passieren könnte“. Code `lib/ereignisse/katalog-backstage.ts`, Abrechnung `takt-backstage.ts`. Sie füllen den Spieler-Platz (nicht mehr Post), jeder höchstens einmal je Saison und Klub, nur mit Anlass. Zahlen in `BACKSTAGE`, ungemessen. Neue Spiele ab Start, laufende ab dem nächsten Saisonwechsel, Rückweg `OLY_MENSCHEN_AUS=backstage`.
+
+| Nr. | Anlass | Entscheidung |
+|---|---|---|
+| S94 Wette | zwei Rivalen (Beziehung ab −30), beide zuletzt aufgestellt | laufen lassen, 0,5 C drauflegen, verbieten, nichts sagen; es zählen die gebuchten PP |
+| S95 Gegner | guter Freund beim nächsten Gegner | vertrauen, Kontaktverbot, umhören lassen (wahrer Hinweis, nie bei menschlichem Gegner), nichts sagen |
+| S96 Formkarte | 3+ Karten anderer gespielt, keine eigene (ehrgeizig, Diva u. ä.) | Karte bis 3. Spieltag zusagen, begründen, abwinken |
+| S97 Preisschild | teuerster Kauf der Saison, erste zwei Einsätze unter Grundwert | dahinter stellen, Kapitän, Druck, nichts sagen |
+| S98 Kurve | Fanliebling dreimal nicht aufgestellt | Einsatz zusagen, Fans erklären, überhören |
