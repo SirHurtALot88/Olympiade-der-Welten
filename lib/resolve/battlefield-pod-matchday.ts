@@ -19,7 +19,6 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { battlefieldFormatFuer } from "@/lib/resolve/battlefield-format";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
-import { ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
 import {
   runBattlefieldPodFixtures,
@@ -190,7 +189,7 @@ export async function runBattlefieldPodMatchday(input: RunBattlefieldPodMatchday
   // PP-TAGESANKER (scharf 22.11., Saison-Stempel): ueber alle Pods des Spieltags, s. pp-tagesanker.ts.
   return {
     rohdatenByPodId,
-    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId), fuenf: ppFuenfFuer(input.gameState, input.matchdayId) === "neu" }) : playerPpsByPlayerId,
+    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId) }) : playerPpsByPlayerId,
     ...(tagesanker ? { playerPpsVorAnkerByPlayerId: ppVorTagesanker(playerPpsByPlayerId) } : {}),
     warnings,
   };

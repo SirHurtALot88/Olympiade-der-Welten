@@ -62,7 +62,7 @@ import { baueErgebnisTeileArena } from "@/lib/resolve/ergebnis-teile-arena";
 import { packeEinsatzWertTeile, type EinsatzKartenSeite, type EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
 import { erwartungImSpieltag, tagesErwartungsGrundlage, tagesPpQuantile } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ordnePpNachEignung, ppEignungFuer } from "@/lib/resolve/pp-eignung";
-import { hebeGeteilteSpitze, ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
+import { hebeTagesbesten, ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
 import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
@@ -965,10 +965,10 @@ export function buildLegacyMatchdayResolvePreview(
       arenaPpsRoh && ppEignungFuer(base.gameState, base.matchdayId) === "neu"
         ? ordnePpNachEignung(arenaPpsRoh, spielerWertung, disciplineId)
         : arenaPpsRoh;
-    // PP 5,0 ERREICHBAR (01.01., lib/resolve/pp-fuenf.ts): bei geteiltem Tagesbestwert hoechstens einer.
+    // PP 5,0 ERREICHBAR (01.01., lib/resolve/pp-fuenf.ts): der klar ueberragende Tagesbeste bekommt 5,0.
     const arenaIndividualPpsForThisDiscipline =
       arenaPpsZugeordnet && ppFuenfFuer(base.gameState, base.matchdayId) === "neu" && ppTagesankerFuer(base.gameState, base.matchdayId)
-        ? hebeGeteilteSpitze(arenaPpsZugeordnet, spielerWertung)
+        ? hebeTagesbesten(arenaPpsZugeordnet, spielerWertung)
         : arenaPpsZugeordnet;
     // PPS-DUELL-BRUECKE (docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md, Konzept
     // battle-mode-20-spieltage-liga-mechanik-16-10.md Abschnitt 5): jede Battle-Seite OHNE

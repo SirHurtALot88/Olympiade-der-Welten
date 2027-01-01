@@ -100,10 +100,10 @@ ab dem nächsten Saisonwechsel, gebuchte Spieltage bleiben), jeder Rechenweg fra
 Rückweg `OLY_PP_TAGESANKER=aus` (neue Saisons), Notbremse `=aus-sofort`. Doku: `docs/design/pp-tagesanker-live-22-11.md`.
 
 **PP 5,0 erreichbar (Chris, 01.01.):** „das gilt aber für fast alle diszis jeder muss theoretisch die chance haben ne 5 zu erreichen an PPs“. Stempel
-`seasonState.ppFuenf` (`lib/resolve/pp-fuenf.ts`, laufender Spielstand ab dem nächsten Spieltag, Rückweg `OLY_PP_FUENF=alt`): die weiche Kappe zielt
-auf 5,25 und wird bei 5,0 abgeschnitten. Teilen sich mehrere den Tagesbestwert, bekommt höchstens einer die 5 (höchste Wertung, mindestens 20 % vor dem
-Nächsten im Block). Einsatz- und Mutator-PP kommen wie bisher obendrauf. Nachgerechnet an Saison 11 (22 Spieltage): etwa 4 von 10
-Disziplin-Spieltagen haben eine 5, jede Disziplin mindestens 2 in der Saison (TDM 2, Football 18).
+`seasonState.ppFuenf` (`lib/resolve/pp-fuenf.ts`, laufender Spielstand ab dem nächsten Spieltag, Rückweg `OLY_PP_FUENF=alt`), eine Regel für alle
+Disziplinen: Der Tagesbeste (bei geteiltem Bestwert der mit der höchsten Wertung) bekommt 5,0, wenn seine Wertung mindestens 20 % über der des
+Tageszweiten liegt. Einsatz- und Mutator-PP kommen obendrauf, die Kurve bleibt. Nachgerechnet an Saison 11 (22 Spieltage): eine 5 in jedem dritten
+Disziplin-Spieltag, je Disziplin 5 bis 10 in der Saison, Staffel 13.
 
 **PP nach Platz im Feld (22.12., Auftrag „gleich gute Leistung bringt in jeder Disziplin ähnlich viele PP“):** Der
 Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem

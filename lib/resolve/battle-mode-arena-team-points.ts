@@ -192,7 +192,6 @@ import type { Karte } from "@/lib/resolve/schiri-karten";
 import type { EinsatzAktion } from "@/lib/resolve/einsatz-pp";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
-import { ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
 import { baueTagesPpKurve, type PpTagesKurve } from "@/lib/resolve/pp-tages-kurve";
 
 /**
@@ -456,8 +455,6 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   dauerFaktor: DauerWertFaktor | null = null,
   /** PP NACH PLATZ IM FELD (`ppTagesverteilungFuer`), nur zusammen mit dem Tagesanker. */
   verteilung: boolean = false,
-  /** 5,0 erreichbar (`ppFuenfFuer`), nur zusammen mit dem Tagesanker. */
-  fuenf: boolean = false,
 ): Map<string, number> {
   // Fail-fast wie bisher: ohne gueltige gezogene Referenz wirft schon dieser Aufruf (vor jedem Eintrag).
   // Die PPS-Referenz kennt nur alt/neu (Basketball "defense" teilt die Referenz, nur die C2-Anker unterscheiden sich).
@@ -498,7 +495,7 @@ export function computeIndividualBoxscorePpsFromFixtureResults(
   }
   if (tagesanker && ppSkala === "an") {
     if (vorAnkerAus) vorAnkerAus.ppVorAnker = ppVorTagesanker(ppsByPlayerId);
-    return verteilePpNachTagesanker(ppsByPlayerId, { verteilung, fuenf });
+    return verteilePpNachTagesanker(ppsByPlayerId, { verteilung });
   }
   return ppsByPlayerId;
 }
@@ -880,7 +877,6 @@ export async function runBattleModeArenaMatchday(
     // DAUER NACH KADERGROESSE (30.11.): die Anker der gezogenen Blockzahl auf die Blockzahl dieses Spieltags skalieren.
     dauerWertFaktorFuer(gameState, disciplineId, fieldSizeGewuerfelt, matchdayId),
     ppTagesverteilungFuer(gameState, matchdayId),
-    ppFuenfFuer(gameState, matchdayId) === "neu",
   );
 
   // SUPPORT: nur Statistik, nie in `wert`/PP; fehlt das Feld im Boxscore (jede andere Disziplin), bleibt die Map leer und wird nicht zurueckgegeben.

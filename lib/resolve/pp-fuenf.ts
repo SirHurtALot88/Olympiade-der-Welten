@@ -1,11 +1,8 @@
 /**
  * REGEL PP_FUENF (01.01., docs/regeln/wertung-spieler.md). Chris: „das gilt aber fuer fast alle diszis jeder muss theoretisch die chance
- * haben ne 5 zu erreichen an PPs“. Zwei Teile:
- *   1. Die weiche Kappe des Tagesankers zielt auf 5,25 und wird bei 5,0 abgeschnitten (`tagesKappe`, pp-tagesanker.ts): wer das Feld
- *      deutlich abhaengt, bekommt eine glatte 5.
- *   2. Teilen sich mehrere den Tagesbestwert (Climbing, Spurt, Staffel, Time Trial: jeder Sieger einer Begegnung bekommt denselben Wert),
- *      bekommt hoechstens EINER die 5: der mit der hoechsten Spieler-Wertung, und nur wenn er damit den Naechsten im Block deutlich schlaegt.
- * Einsatz- und Mutator-PP kommen wie bisher obendrauf. Teamergebnis, Tabelle und Motor bleiben gleich (Fingerabdruck unberuehrt).
+ * haben ne 5 zu erreichen an PPs“. Eine Regel fuer alle Disziplinen: Der Tagesbeste (nach gebuchten PP; bei geteiltem Bestwert der mit der
+ * hoechsten Wertung) bekommt eine glatte 5,0, wenn seine Spieler-Wertung mindestens 20 % ueber der des Tageszweiten liegt. Hoechstens einer je
+ * Disziplin und Spieltag. Einsatz- und Mutator-PP kommen wie bisher obendrauf; Teamergebnis, Tabelle, Kurve und Motor bleiben gleich.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.ppFuenf`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
@@ -53,25 +50,22 @@ export function ppFuenfFuer(gameState: RegelStempelQuelle, matchdayId?: string |
   return kern.fuer(gameState, matchdayId);
 }
 
-/** So viel hoeher muss die Wertung des Besten im geteilten Tagesbestwert sein als die des Naechsten. @stellschraube Wie selten die 5 bei geteiltem Bestwert ist. */
-export const PP_FUENF_BLOCK_VORSPRUNG = 0.2;
+/** So viel hoeher als die des Tageszweiten muss die Wertung des Tagesbesten sein. @stellschraube Wie selten eine 5,0 ist (hoeher = seltener). */
+export const PP_FUENF_VORSPRUNG = 0.2;
 
 /**
- * Geteilter Tagesbestwert EINER Disziplin: hoechstens einer wird auf 5,0 gehoben (hoechste Wertung, klar vor dem Naechsten).
- * Alleiniger Bestwert bleibt, wie ihn die Kurve gebucht hat. Rein und deterministisch.
+ * Hebt den Tagesbesten EINER Disziplin auf 5,0, wenn seine Wertung die des Tageszweiten klar schlaegt. Rein und deterministisch
+ * (Reihenfolge: PP, dann Wertung, dann Spieler-Kennung); alle anderen behalten ihre PP.
  */
-export function hebeGeteilteSpitze(
+export function hebeTagesbesten(
   ppJeSpieler: ReadonlyMap<string, number>,
   wertungJeSpieler: ReadonlyMap<string, number>,
 ): ReadonlyMap<string, number> {
-  const spitze = Math.max(0, ...ppJeSpieler.values());
-  if (spitze >= 5) return ppJeSpieler;
-  const block = [...ppJeSpieler]
-    .filter(([, pp]) => pp === spitze)
-    .map(([id]) => ({ id, wertung: wertungJeSpieler.get(id) ?? 0 }))
-    .sort((a, b) => b.wertung - a.wertung || a.id.localeCompare(b.id));
-  if (block.length < 2 || spitze <= 0) return ppJeSpieler;
-  const [erster, zweiter] = block;
-  if (!(erster!.wertung > 0) || erster!.wertung < zweiter!.wertung * (1 + PP_FUENF_BLOCK_VORSPRUNG)) return ppJeSpieler;
-  return new Map(ppJeSpieler).set(erster!.id, 5);
+  const reihe = [...ppJeSpieler]
+    .map(([id, pp]) => ({ id, pp, wertung: wertungJeSpieler.get(id) ?? 0 }))
+    .sort((a, b) => b.pp - a.pp || b.wertung - a.wertung || a.id.localeCompare(b.id));
+  const [erster, zweiter] = reihe;
+  if (!erster || !zweiter || erster.pp <= 0 || erster.pp >= 5) return ppJeSpieler;
+  if (!(erster.wertung > 0) || erster.wertung < zweiter.wertung * (1 + PP_FUENF_VORSPRUNG)) return ppJeSpieler;
+  return new Map(ppJeSpieler).set(erster.id, 5);
 }
