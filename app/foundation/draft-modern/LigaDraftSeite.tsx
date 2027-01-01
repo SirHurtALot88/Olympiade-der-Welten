@@ -567,6 +567,10 @@ export default function LigaDraftSeite({
         setWahl,
         // Die Zeile wählt nur aus; das Profil öffnet der Name (`nameKlick`).
         klick: (id) => setWahl(id),
+        verhandeln: (id) => {
+          setWahl(id);
+          setTischSpieler(id);
+        },
         nameKlick: (id) => nameKlickAuswahlUndProfil(id, !gepickt.has(id), setWahl, setProfilId),
         schau,
         setSchau,

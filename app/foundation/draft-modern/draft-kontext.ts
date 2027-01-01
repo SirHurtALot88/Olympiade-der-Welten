@@ -80,6 +80,8 @@ export type DraftKontext = {
   setWahl: (playerId: string | null) => void;
   /** Klickregel (UX 19.11.): 1. Klick wählt aus, Klick auf das Ausgewählte öffnet das Profil; Vergebenes öffnet sofort das Profil. */
   klick: (playerId: string) => void;
+  /** Vertragsfenster direkt aus der Liste (Chris, 01.01.). */
+  verhandeln?: (playerId: string) => void;
   /** Name = Abkürzung: wählt aus (wenn noch frei) und öffnet das Profil. */
   nameKlick: (playerId: string) => void;
   schau: string | null;
