@@ -1789,7 +1789,7 @@ export default function ArenaHudErlebnis({
           setSortierung({ spalte: "imp", richtung: -1 });
           setBlatt("leistung");
         }}
-        title={k ? undefined : `${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : ""}`}
+        title={k ? undefined : `${x.n} · Eignung ${x.nebel ? (x.nebel.exakt ? de1(x.nebel.mitte) : `${x.nebel.von}–${x.nebel.bis}`) : "?"} · erwarteter Impact ${nebelText && x.erwartungSpanne ? spanneText(x.erwartungSpanne) : de1(x.erwartung)} (${x.erwartungHinweis}) · jetzt ${de1(x.impact)}${x.gebucht ? " (gebucht)" : " (vorläufig)"}`}
       >
         {k ? (
           rolle ? <span className="du rolle" style={{ ["--rf" as string]: rolle.farbe } as CSSProperties}>{rolle.name}</span> : null
@@ -2306,7 +2306,7 @@ export default function ArenaHudErlebnis({
             <span className="x" />
             <small>
               {tabHalt
-                ? "Tab gehalten · Loslassen blendet aus · Impact = laufende PP-Hochrechnung, am Ende die gebuchten PP"
+                ? "Tab gehalten · Loslassen blendet aus · Impact = vorläufige PP-Hochrechnung, am Ende die gebuchten PP"
                 : blatt === "tabelle"
                 ? "Rang 1 ist der beste · Pfeil = Veränderung gegen die Tabelle vor dem Spieltag"
                 : blatt === "leistung"

@@ -1068,6 +1068,8 @@ services:
       OLY_STAR_LOHN: ${OLY_STAR_LOHN:-}
       # marketing-wachstum (lib/resolve/marketing-wachstum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MARKETING_WACHSTUM: ${OLY_MARKETING_WACHSTUM:-}
+      # pp-eignung (lib/resolve/pp-eignung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_PP_EIGNUNG: ${OLY_PP_EIGNUNG:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach

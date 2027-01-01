@@ -61,6 +61,7 @@ import { baueErgebnisTeilePps } from "@/lib/resolve/ergebnis-teile";
 import { baueErgebnisTeileArena } from "@/lib/resolve/ergebnis-teile-arena";
 import { packeEinsatzWertTeile, type EinsatzKartenSeite, type EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
 import { erwartungImSpieltag, tagesErwartungsGrundlage, tagesPpQuantile } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
+import { ordnePpNachEignung, ppEignungFuer } from "@/lib/resolve/pp-eignung";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
@@ -951,10 +952,20 @@ export function buildLegacyMatchdayResolvePreview(
     // BOXSCORE-AN-PPS: dieselbe Sperre wie oben — s. docs/design/boxscore-an-pps.md.
     // PP-SKALA-PROTOTYP (docs/design/pp-skala-18-11.md): diese Map kommt bei OLY_PP_SKALA=an schon
     // skaliert aus den Erzeugern (Arena, Bahn-/Battlefield-/Mini-DM-Pod) -- hier NICHT nochmal skalieren.
-    const arenaIndividualPpsForThisDiscipline =
+    const arenaPpsRoh =
       isBattleModeArenaEligible
         ? resolveOptions.arenaIndividualBoxscorePpsByDisciplineId?.get(disciplineId) ?? null
         : null;
+    // PP PASSEND ZUR EIGNUNG (01.01., lib/resolve/pp-eignung.ts): dieselben PP-Werte des Spieltags, neu zugeordnet nach Arena-Platz und
+    // Spieler-Wertung. Hier an der einen Stelle, die Buehne, persistierte Zeile und damit Platz/Medaillen lesen (gezeigt = gebucht).
+    const arenaIndividualPpsForThisDiscipline =
+      arenaPpsRoh && ppEignungFuer(base.gameState, base.matchdayId) === "neu"
+        ? ordnePpNachEignung(
+            arenaPpsRoh,
+            new Map(bucket.flatMap(({ score }) => score.entries.map((entry) => [entry.playerId, entry.finalContribution ?? entry.score ?? 0] as const))),
+            disciplineId,
+          )
+        : arenaPpsRoh;
     // PPS-DUELL-BRUECKE (docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md, Konzept
     // battle-mode-20-spieltage-liga-mechanik-16-10.md Abschnitt 5): jede Battle-Seite OHNE
     // Arena-Ergebnis, die ein Fixture hat, wird aus dem PPS-Score beider Seiten als Duell gewertet
