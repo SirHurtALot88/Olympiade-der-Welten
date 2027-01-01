@@ -546,7 +546,8 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
       {aufSeiteZwei && ausblickLiga ? (
         <AusblickSeite l={ausblickLiga} ziele={ziele} />
       ) : ausgabe.meldungen.length === 0 ? (
-        <p className="arb-nichts">Die erste Ausgabe erscheint nach dem Draft.</p>
+        // Nur vor Saison 1 kommt noch ein Draft; ab Saison 2 erscheint die erste Ausgabe mit dem ersten Spieltag.
+        <p className="arb-nichts">Die erste Ausgabe erscheint nach dem {ausgabe.saison > 1 ? "ersten Spieltag" : "Draft"}.</p>
       ) : (
         <>
           <div className="arb-reihe r1">
