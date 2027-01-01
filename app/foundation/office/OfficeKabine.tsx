@@ -491,10 +491,10 @@ export function OfficeKabine({ gameState, teamId, saveId = null, kannSchreiben, 
               <b className={wertKlasse(zaehler.vorstand)}>{vz(-zaehler.vorstand)}</b>
               <em>Draht zum Vorstand</em>
             </div>
-            <div className="ov-box" data-bc-tip="Posten „Kapitän“ beim Werbegeld.">
-              <span>Werbegeld</span>
-              <b className={wertKlasse(zaehler.werbegeld)}>{vz(zaehler.werbegeld)}</b>
-              <em>Punkte Team-Anteil</em>
+            <div className="ov-box" data-bc-tip={kachel?.werbeStar ? "Strahlkraft dämpft den Moral-Ärger aus einem hohen Werbesatz. Geld bringt sie nicht." : "Posten „Kapitän“ beim Werbegeld."}>
+              <span>{kachel?.werbeStar ? "Werbe-Ärger" : "Werbegeld"}</span>
+              <b className={wertKlasse(zaehler.werbegeld)}>{kachel?.werbeStar ? `${vz(-zaehler.werbegeld * 5, 0)} %` : vz(zaehler.werbegeld)}</b>
+              <em>{kachel?.werbeStar ? "bei „Verein nimmt mehr“" : "Punkte Team-Anteil"}</em>
             </div>
           </div>
         ) : null}

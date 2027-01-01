@@ -8,6 +8,7 @@
  * Knoepfe Kapitaen / Vize / Abbrechen. Alle Zahlen aus `lib/morale/kapitaens-ansicht.ts` (eine Rechenstelle, gezeigt = gebucht);
  * Texte geschlechtsrichtig. Klassen in Klassenfarbe mit Icon.
  */
+import { werbeKurveFuer } from "@/lib/marketing/marketing-regel";
 import { PassendText } from "@/components/foundation/PassendText";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -315,7 +316,8 @@ function Detail({
   onWaehlen: (playerId: string, rolle: "kapitaen" | "vize") => void | Promise<void>;
   onSchliessen: () => void;
 }) {
-  const kt = klartext(x.profil);
+  const werbeStar = werbeKurveFuer(gameState) === "star";
+  const kt = klartext(x.profil, { werbeStar });
   const hinweis = formHinweis(gameState, teamId, x);
   const kannKapitaen = darfWaehlen && !busy && !x.istKapitaen && (status.frei || status.moeglich);
   const kannVize = darfWaehlen && !busy && !x.istVize && !x.istKapitaen;
@@ -370,7 +372,7 @@ function Detail({
         </div>
       </div>
       <div className="kpt-wirk">
-        {wirkZeilen(x.profil).map((z) => (
+        {wirkZeilen(x.profil, { werbeStar }).map((z) => (
           <div className="kpt-wz" key={z.key} title={z.herleitung}>
             <b className={`n${z.wertung ? " wertung" : ""}`}>{z.name}</b>
             <Balken stufe={z.stufe} wertung={z.wertung} />

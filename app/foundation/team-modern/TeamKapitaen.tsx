@@ -139,7 +139,9 @@ export default function TeamKapitaen({
           titel: zaehler.druckJetzt != null && druckOhne != null ? `Jetzt ${zaehler.druckJetzt.toFixed(1).replace(".", ",")} statt ${druckOhne.toFixed(1).replace(".", ",")}.` : "Draht zum Vorstand.",
           testId: "team-kachel-druck",
         },
-        { id: "werbegeld", label: "Werbegeld", gross: vz(zaehler.werbegeld), klein: "Punkte Team-Anteil", titel: "Punkte Team-Anteil (Posten „Kapitän“).", testId: "team-kachel-werbegeld" },
+        kachel.werbeStar
+          ? { id: "werbegeld", label: "Werbe-Ärger", gross: `${vz(-zaehler.werbegeld * 5, 0)} %`, klein: "bei „Verein nimmt mehr“", titel: "Strahlkraft dämpft den Moral-Ärger aus einem hohen Werbesatz. Geld bringt sie nicht.", testId: "team-kachel-werbegeld" }
+          : { id: "werbegeld", label: "Werbegeld", gross: vz(zaehler.werbegeld), klein: "Punkte Team-Anteil", titel: "Punkte Team-Anteil (Posten „Kapitän“).", testId: "team-kachel-werbegeld" },
       ])}
       {/* Sprungziel von „Kapitän ernennen“: hier wird gewählt, die Karte leuchtet beim Ankommen auf. */}
       <section className="kpt-tafel kpt-tk" id="foundation-teams-captain-picker">
@@ -238,9 +240,9 @@ export default function TeamKapitaen({
               <small>{zaehler.druckJetzt != null && druckOhne != null ? `jetzt ${zaehler.druckJetzt.toFixed(1).replace(".", ",")} statt ${druckOhne.toFixed(1).replace(".", ",")}` : "Draht zum Vorstand"}</small>
             </div>
             <div>
-              <span className="kpt-gk">Werbegeld</span>
-              <b className={`kpt-t ${ton(zaehler.werbegeld)}`}>{vz(zaehler.werbegeld)}</b>
-              <small>Punkte Team-Anteil (Posten „Kapitän“)</small>
+              <span className="kpt-gk">{kachel.werbeStar ? "Werbe-Ärger" : "Werbegeld"}</span>
+              <b className={`kpt-t ${ton(zaehler.werbegeld)}`}>{kachel.werbeStar ? `${vz(-zaehler.werbegeld * 5, 0)} %` : vz(zaehler.werbegeld)}</b>
+              <small>{kachel.werbeStar ? "bei „Verein nimmt mehr“" : "Punkte Team-Anteil (Posten „Kapitän“)"}</small>
             </div>
           </div>
         )}
