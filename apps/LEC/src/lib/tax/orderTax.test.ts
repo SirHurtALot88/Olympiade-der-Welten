@@ -8,12 +8,15 @@ const DB_TEST_TIMEOUT_MS = 30_000;
 const JAN = new Date("2027-01-05T10:00:00Z");
 
 /** Billbee im Speicher: PATCH /orders/{id} merkt sich den Steuermodus. */
+const REFS = new Map<string, string>();
+
 function fakeBillbee(opts: { fail?: boolean; answer?: number } = {}) {
   const set = new Map<string, number>();
   const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
     const u = new URL(String(url));
     const id = decodeURIComponent(u.pathname.split("/").pop()!);
     if (init?.method === "POST" && u.pathname.endsWith("/tags")) return new Response("{}");
+    if ((init?.method ?? "GET") === "GET" && u.pathname.includes("/orders/")) return new Response(JSON.stringify({ Data: { BillBeeOrderId: Number(id), OrderNumber: REFS.get(id) ?? "?" } }));
     if (init?.method === "PATCH" && u.pathname.includes("/orders/")) {
       if (opts.fail) return new Response(JSON.stringify({ ErrorMessage: "kaputt" }), { status: 400 });
       const body = JSON.parse(String(init.body)) as { VatMode: number };
@@ -31,7 +34,7 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
   let display: string;
   let alt: string;
   const order = (ref: string, billbeeId: string, items: { articleId: string | null; qty: number }[], country: string | null = "DE", placedAt = JAN) =>
-    db.prisma.shopOrder.create({ data: { ref, billbeeId, placedAt, country, items: { create: items.map((i) => ({ articleId: i.articleId, title: ref, qty: i.qty, unitPrice: 5 })) } } });
+    (REFS.set(billbeeId, ref), db.prisma.shopOrder.create({ data: { ref, billbeeId, placedAt, country, items: { create: items.map((i) => ({ articleId: i.articleId, title: ref, qty: i.qty, unitPrice: 5 })) } } }));
 
   beforeEach(async () => {
     db = await createTestDb();
@@ -151,5 +154,29 @@ describe("wartende Bestellungen und gemischte Positionen", () => {
     const k = await loadKontrollliste(db.prisma, JAN);
     expect(k.map((r) => [r.ref, r.status])).toEqual([["W-1", "wartet"]]);
     expect((await loadSteuerartStand(db.prisma)).offen).toBe(1);
+  }, DB_TEST_TIMEOUT_MS);
+});
+
+describe("Sicherung gegen gerundete Billbee-IDs", () => {
+  let db: TestDb;
+  beforeEach(async () => {
+    db = await createTestDb();
+  }, DB_TEST_TIMEOUT_MS);
+  afterEach(async () => {
+    await db.cleanup();
+  });
+
+  it("gehört die ID zu einer anderen Bestellnummer, schreibt LEC nichts und meldet einen Fehler", async () => {
+    await db.prisma.appSetting.create({ data: { key: "ygo.setDates", value: JSON.stringify({ at: "2026-12-08T00:00:00.000Z", dates: {} }) } });
+    await applyStichtag(db.prisma, JAN);
+    const art = await db.prisma.article.create({ data: { nameNormalized: "x", nameRaw: "X", stock: 1, currentEk: null, setCode: "JUSH-DE009", createdAt: new Date("2026-11-01T12:00:00Z") } });
+    await db.prisma.shopOrder.create({ data: { ref: "X-1", billbeeId: "999", placedAt: JAN, country: "DE", items: { create: [{ articleId: art.id, title: "X", qty: 1, unitPrice: 5 }] } } });
+    REFS.set("999", "ANDERE-1");
+    const { client, set } = fakeBillbee();
+    await runOrderTax(db.prisma, client, JAN);
+    expect(set.size).toBe(0);
+    const k = (await loadKontrollliste(db.prisma, JAN)).find((r) => r.ref === "X-1");
+    expect(k?.status).toBe("fehler");
+    expect(k?.detail).toMatch(/gehört zur Bestellung ANDERE-1/);
   }, DB_TEST_TIMEOUT_MS);
 });

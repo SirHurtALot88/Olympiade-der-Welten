@@ -176,6 +176,16 @@ async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{
       continue;
     }
     try {
+      // Sicherung (01.01.2027): Billbee-IDs haben 17 Stellen und können als Zahl gerundet worden sein. Vor dem Schreiben muss der Auftrag mit dieser ID
+      // dieselbe Bestellnummer tragen wie unsere Bestellung, sonst würde die Steuerart an einem fremden Auftrag geändert.
+      const vorher = (await client.get<Json>(`/orders/${encodeURIComponent(o.billbeeId)}`)) as Json;
+      const vorherData = (vorher?.Data ?? vorher ?? {}) as Json;
+      const nummer = vorherData.OrderNumber != null ? String(vorherData.OrderNumber) : null;
+      if (nummer !== o.ref) {
+        await prisma.orderTax.update({ where: { ref: o.ref }, data: { status: "fehler", detail: `Billbee-ID ${o.billbeeId} gehört zur Bestellung ${nummer ?? "?"}, nicht zu ${o.ref}: nichts geschrieben` } });
+        fehler++;
+        continue;
+      }
       const res = await client.send<Json>("PATCH", `/orders/${encodeURIComponent(o.billbeeId)}`, { VatMode: o.expected });
       const data = (res?.Data ?? res ?? {}) as Json;
       const got = typeof data.VatMode === "number" ? data.VatMode : data.VatMode != null ? Number(data.VatMode) : null;
