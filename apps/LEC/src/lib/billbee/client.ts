@@ -54,6 +54,15 @@ export interface ClientOptions {
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/**
+ * Billbee-Ids sind 17-stellige Zahlen (20000000122297296), die über 2^53 liegen: JSON.parse rundet sie, benachbarte Bestellungen bekämen dieselbe Id
+ * (17-15614-49040 und 18-15612-69201 beide ...296), und die Doppelt-Erkennung warf die zweite weg (Fehler vom 01.01.2027: 6 Bestellungen ohne Bezug).
+ * Große ganze Zahlen hinter Feldern, die auf „Id“ enden, werden deshalb vor dem Lesen zu Text.
+ */
+export function parseBillbeeJson<T = unknown>(text: string): T {
+  return JSON.parse(text.replace(/("[A-Za-z]*Id"\s*:\s*)(-?\d{16,})(?=\s*[,}\]])/g, '$1"$2"')) as T;
+}
+
 export class BillbeeClient {
   private last = 0;
   private readonly fetchFn: typeof fetch;
@@ -87,7 +96,7 @@ export class BillbeeClient {
       const res = await this.fetchFn(url, {
         headers: { Authorization: this.authHeader(), "X-Billbee-Api-Key": this.config.apiKey, Accept: "application/json" },
       });
-      if (res.ok) return (await res.json()) as T;
+      if (res.ok) return parseBillbeeJson<T>(await res.text());
 
       const retryable = res.status === 429 || res.status >= 500;
       if (retryable && attempt < this.maxRetries) {
@@ -125,7 +134,7 @@ export class BillbeeClient {
     const text = await res.text();
     if (!text.trim()) return null;
     try {
-      return JSON.parse(text) as T;
+      return parseBillbeeJson<T>(text);
     } catch {
       return null;
     }
