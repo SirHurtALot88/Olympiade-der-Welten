@@ -34,6 +34,8 @@ export interface RechnungsStand {
   nichtInLexoffice: string[];
   /** Privatverkauf, der trotzdem eine Rechnung hat. */
   privatMitRechnung: string[];
+  /** Gewerbliche eBay-Bestellung seit über 2 Tagen ohne Billbee-Bezug (Import fehlt oder in Billbee unter anderer Nummer zusammengeführt): Rechnung prüfen. */
+  nichtInBillbee: string[];
 }
 
 /** Stornos („-GS“) und Bestellungen, die Billbee nie auf Rechnungen prüfte, lösen nie Alarm aus. */
@@ -43,7 +45,7 @@ function zaehlt(o: RechnungsBestellung): boolean {
 
 export function pruefeRechnungen(orders: RechnungsBestellung[], opts: { lexofficeBis?: string | null } = {}): RechnungsStand {
   const bis = opts.lexofficeBis === undefined ? LEXOFFICE_BIS_STANDARD : opts.lexofficeBis;
-  const out: RechnungsStand = { ohneRechnung: [], nichtInLexoffice: [], privatMitRechnung: [] };
+  const out: RechnungsStand = { ohneRechnung: [], nichtInLexoffice: [], privatMitRechnung: [], nichtInBillbee: [] };
   for (const o of orders) {
     if (!zaehlt(o)) continue;
     const tag = dayKey(o.shippedAt!.toISOString());
@@ -61,7 +63,7 @@ export function pruefeRechnungen(orders: RechnungsBestellung[], opts: { lexoffic
 }
 
 export function rechnungOffen(s: RechnungsStand): number {
-  return s.ohneRechnung.length + s.nichtInLexoffice.length + s.privatMitRechnung.length;
+  return s.ohneRechnung.length + s.nichtInLexoffice.length + s.privatMitRechnung.length + s.nichtInBillbee.length;
 }
 
 /** Lädt die Bestellungen ab `RECHNUNG_AB` und prüft sie. `lexofficeBis` aus der Einstellung „rechnung.lexofficeBis“ ("" = Lexoffice-Prüfung aus). */
@@ -73,9 +75,17 @@ export async function loadRechnungsStand(prisma: PrismaClient): Promise<Rechnung
     }),
     prisma.appSetting.findUnique({ where: { key: LEXOFFICE_BIS_KEY } }),
   ]);
+  const grenze = new Date(Date.now() - 2 * 86_400_000);
+  const seit = new Date(Date.now() - 30 * 86_400_000);
+  const ohneBillbee = await prisma.shopOrder.findMany({
+    where: { excluded: false, billbeeId: null, placedAt: { gte: seit, lt: grenze } },
+    select: { ref: true, items: { select: { title: true, article: { select: { isCard: true } } } } },
+  });
+  const nichtInBillbee = ohneBillbee.filter((o) => !/-GS$/i.test(o.ref) && !istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null })))).map((o) => o.ref).sort();
   const lexofficeBis = setting ? setting.value.replace(/"/g, "").trim() || null : LEXOFFICE_BIS_STANDARD;
-  return pruefeRechnungen(
+  const stand = pruefeRechnungen(
     rows.map((r) => ({ ...r, items: r.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null })) })),
     { lexofficeBis }
   );
+  return { ...stand, nichtInBillbee };
 }
