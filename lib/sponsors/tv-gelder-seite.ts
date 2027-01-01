@@ -71,6 +71,10 @@ export type TvGelderSeite = {
   /** Die laufende Saison zaehlt mit (Stempel `laufend`), sonst nur die Vorjahre. */
   laufend: boolean;
   gewichte: readonly number[];
+  /** Die laufende Saison zaehlt mit, aber noch ist kein Spieltag gewertet (reine Anzeige). */
+  ohneTabelle: boolean;
+  /** `ohneTabelle` und auch keine Vorjahre: der Klub hat noch keinen Platz, sicher ist nur der Sockel, die Leistung ist eine Spanne. */
+  offen: boolean;
   faktor: TvGelderFaktor;
   ligen: TvGelderLiga[];
   gesamt: number;
@@ -179,7 +183,12 @@ export function baueTvGelderSeite(spielstand: GameState, teamId: string): TvGeld
     ? r1(Object.values(stand.teams).reduce((s, x) => s + x.grundbetrag + x.treue, 0) + 4 * (stand.farbTopf[0]! + stand.farbTopf[1]!))
     : null;
 
+  const ohneTabelle =
+    ligageldLaufendAktiv(gameState) && !(gameState.seasonState.matchdayResults ?? []).some((r) => r.seasonId === gameState.seasonState.seasonId);
+
   return {
+    ohneTabelle,
+    offen: ohneTabelle && !ligageldHatWertung(gameState),
     saison,
     spieltageGesamt: n,
     liga: eigen.liga,

@@ -520,6 +520,8 @@ async function handgriff(s, l) {
     const text = await page.locator("body").innerText();
     if (/Die Klubs handeln|Aktion läuft/.test(text)) { await sleep(10000); return null; }
   }
+  // Training im Saisonstart (01.01.): die Trainingsseite hat keine Wochenseite, ihre Leiste führt zurück in den Ablauf.
+  if (has("training-saisonstart-leiste")) return tue("Training steht, weiter", () => klick(page.locator('[data-testid="training-saisonstart-leiste"] button')), 20000);
   if (l.woche) return wochenSeite(s, l);
   if (has("vt-ohne-aenderung")) return tue("Vorstand ohne Änderung", () => klick(page.locator('[data-testid="vt-ohne-aenderung"]')), 30000);
   if (has("postfach-pflicht-gelesen")) return tue("Pflicht gelesen", () => klick(page.locator('[data-testid="postfach-pflicht-gelesen"]')));
