@@ -1333,10 +1333,11 @@ export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip 
     <div className="fb" data-testid="draft-mein">
       {neu && vertrag.laufzeit != null ? (
         <NachPickZeile
-          gehalt={{ topf: mein.gehaltTopf, budget: mein.budget, gehaltKandidat: gehaltEcht, kandidatSpanne: gehaltSpanne, gemeinsameKasse: mein.gemeinsameKasse ?? null, preisKandidat: preis, pflichtPick: mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null, wunsch: gehaltsWunsch }}
+          gehalt={{ topf: mein.gehaltTopf, budget: mein.budget, gehaltKandidat: gehaltEcht, kandidatSpanne: gehaltSpanne, gemeinsameKasse: mein.gemeinsameKasse ?? null, preisKandidat: preis, pflichtPick: mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null, wunsch: gehaltsWunsch, wunschGehalt: mein.geld?.gehalt ?? null }}
           transferFrei={mein.transferFrei}
           kasse={mein.kasse}
           preis={preis}
+          ruecklage={mein.gemeinsameKasse?.ruecklage ?? 0}
           preisSpanne={mwVerschleiert(neu.item.marktwertSpanne) ? neu.item.marktwertSpanne : null}
         />
       ) : null}
@@ -1358,8 +1359,8 @@ export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip 
         {k.laufzeitWahl && mein.art === "mensch" ? <VertragsEnden enden={k.meineVertragsEnden} neu={neu ? vertrag.laufzeit : null} ersteSaison={vertrag.angebot?.zeilen[0]?.endeSaison ?? k.saisonNummer} /> : null}
         <KartenfarbenLeiste klassen={k.meinKader.map((s) => s.className)} kandidatKlasse={neu ? neu.item.className : null} lage={k.kartenfarbenLage} />
       </div>
-      <KasseBlock kasse={kasse} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
-      <GehaltsBudgetBlock wunsch={gehaltsWunsch} gehaltPicks={a.teams.find((t) => t.teamId === mein.teamId)?.gehaltSumme ?? 0} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={neu ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
+      <KasseBlock kasse={kasse} ruecklage={mein.gemeinsameKasse?.ruecklage ?? 0} hinweis="Reserve für Pflichtplätze eingerechnet" nachLabel="Pick" titelHinweis={mein.transferFrei == null ? "Der Draft prüft Kasse und Pflichtplätze; der Vorstand setzt keinen Deckel." : `Alles Geld auf dem Konto. Sobald du ${mein.pflichtKader} Spieler hast, begrenzt der Transfertopf darunter die Ablösen; bis dahin die Kasse samt Reserve.`} />
+      <GehaltsBudgetBlock wunsch={gehaltsWunsch} wunschGehalt={mein.geld?.gehalt ?? null} gehaltPicks={mein.gehaltTopf.ausgegeben} topf={mein.gehaltTopf} nachDraft={mein.gehaltNachDraft ?? null} gehaltKandidat={neu ? gehaltEcht : null} kandidatSpanne={gehaltSpanne} budget={mein.budget} onUmschichten={k.umschichten} darfVerwalten={mein.art === "mensch"} pflichtPick={mein.gehaltTopf.gedeckelt && mein.freigabeGehalt == null} gemeinsameKasse={mein.gemeinsameKasse} preisKandidat={z?.item.marketValue ?? 0} gebundenBisSaison={vertrag.angebot?.zeilen.find((x) => x.laufzeit === vertrag.laufzeit)?.endeSaison ?? null} />
     </div>
   );
 }

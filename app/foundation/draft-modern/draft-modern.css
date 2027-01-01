@@ -683,3 +683,7 @@
 .drf .db .mz:is(.an,:hover) .vs .vhd { display:inline-block }
 .drf .db .mz:is(.an,:hover) .vs .vhd ~ .vs-zahl { display:none }
 .drf .db .mz .vs .vhd:disabled { opacity:.4;cursor:default }
+
+/* Warnung: der Pick greift die Rücklage des Vorstands an (01.01.). */
+.drf .vtr-frei .vtr-warn { flex-basis: 100%; color: var(--acht); }
+.drf .dsb-budget .dsb-ruecklage { grid-column: 1 / -1; font-size: calc(.84 * var(--u)); color: var(--acht); line-height: 1.3; }

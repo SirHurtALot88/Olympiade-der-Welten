@@ -30,7 +30,7 @@ export default function DraftGeldZeile({ lage, kandidat, gameState, teamId }: { 
   return (
     <div className="dgz" data-testid="draft-geld-zeile">
       <div title={wunsch ? wunsch.warnung ?? "Summe der Jahresgehälter deines Kaders. Der Wunsch des Vorstands richtet sich danach, was sich trägt, und nach dem geschätzten 1st Apron. Eine harte Grenze ist er in Saison 1 nicht." : "Summe der Jahresgehälter deines Kaders. Empfohlen ist der kleinste Wert aus dem, was sich trägt, dem geschätzten 1st Apron und dem, was der Vorstand höchstens freigibt."}>
-        <span>Dein Gehalt</span>
+        <span>Dein Gehalt im Schnitt</span>
         <b className={gehaltTon} data-testid="draft-geld-gehalt">{f1(lage.gehalt)} C</b>
         <small data-testid="draft-geld-wunsch-stand">{wunsch ? (wunsch.ueber > 0 ? `⚠ ${f1(wunsch.ueber)} über dem Wunsch` : `noch ${f1(wunsch.frei)} bis zum Wunsch`) : luft >= 0 ? `noch ${f1(luft)} bis empfohlen` : `${f1(-luft)} über empfohlen`}</small>
       </div>

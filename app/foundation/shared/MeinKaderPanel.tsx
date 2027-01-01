@@ -131,7 +131,7 @@ export function MeinKaderListe({
   );
 }
 
-export function KasseBlock({ kasse, hinweis, nachLabel, titelHinweis }: { kasse: KasseAnsicht; hinweis: string; nachLabel: "Pick" | "Kauf"; titelHinweis?: string }) {
+export function KasseBlock({ kasse, hinweis, nachLabel, titelHinweis, ruecklage = 0 }: { ruecklage?: number; kasse: KasseAnsicht; hinweis: string; nachLabel: "Pick" | "Kauf"; titelHinweis?: string }) {
   return (
     <div className="kasse-block" data-testid="kasse-block">
       <h4 title={titelHinweis}>Kasse <span>{hinweis}</span></h4>
@@ -139,6 +139,12 @@ export function KasseBlock({ kasse, hinweis, nachLabel, titelHinweis }: { kasse:
         {kasse.segmente.map((s, i) => <i key={i} className={s.art} style={{ width: `${Math.max(0, Math.min(100, s.wert * 100))}%` }} />)}
       </div>
       <div className="gz2"><span>frei jetzt</span><b className="t">{C(kasse.freiJetzt)}</b></div>
+      {ruecklage > 0 ? (
+        <div className="gz2" data-testid="kasse-ruecklage" title="Diese Summe will der Vorstand auf dem Konto behalten. Bis zum Pflichtkader sperrt er trotzdem keinen Kauf.">
+          <span>Rücklage des Vorstands</span>
+          <b className={`t ${kasse.freiJetzt < ruecklage - 0.005 ? "minus" : ""}`}>{C(ruecklage)}{kasse.freiJetzt < ruecklage - 0.005 ? <span className="stumm"> · angegriffen, es fehlen {C(ruecklage - kasse.freiJetzt)}</span> : null}</b>
+        </div>
+      ) : null}
       {kasse.nach ? (
         <div className="gz2" data-testid="kasse-nach">
           <span>frei nach {nachLabel}</span>

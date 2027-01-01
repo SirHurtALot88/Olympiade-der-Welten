@@ -270,6 +270,8 @@ function imStartdraftLaufend(gameState: GameState): boolean {
   return draft != null && draft.status !== "fertig";
 }
 
+export const UMSCHICHT_IM_STARTDRAFT_GRUND = "Im Startdraft zählt nur die Kasse. Umschichten geht erst nach dem Draft.";
+
 /** Anteil des Ruecklage-Ziels im ersten Fenster (Saison 2). */
 export const RUECKLAGE_ERSTES_FENSTER = 0.5;
 /** Anteils-Stufen der Transfer-Quote, von streng nach locker. */
@@ -403,6 +405,8 @@ export type VorstandUmschichten = {
   /** Erlaubter Bereich der Umschichtung: von (negativ) bis (positiv). */
   moeglichVon: number;
   moeglichBis: number;
+  /** Warum gerade nicht umgeschichtet werden kann (Startdraft mit einer Kasse). */
+  sperrGrund?: string;
 };
 
 export type VorstandLockerung = {
@@ -1008,7 +1012,9 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
   // ergibt sich daraus, im Gehalt ist sie halb so gross. `zustand.umschichtung` bleibt in C Jahresgehalt.
   const verhaeltnis = gedeckelt && vorstandReglerAktivFuer(gameState) ? UMSCHICHT_VERHAELTNIS_NEU : 1;
   const grenzeAnteil = alle ? UMSCHICHT_GRENZE_ANTEIL[1]! : (UMSCHICHT_GRENZE_ANTEIL[q0] ?? 0.25);
-  const grenze = gedeckelt ? grenzeAnteil * gehaltBudget0 : 0;
+  // STARTDRAFT MIT EINER KASSE (01.01.): der Transfertopf ist dort die Kasse (`transferFreiFuer`), Umschichten gaebe nie einen Coin frei und kostete nur Gehaltsbudget. Also gesperrt.
+  const umschichtGesperrt = gedeckelt && draftPuffer ? UMSCHICHT_IM_STARTDRAFT_GRUND : null;
+  const grenze = gedeckelt && !umschichtGesperrt ? grenzeAnteil * gehaltBudget0 : 0;
   const haelfteSicherheit = 0.5 * (ruecklageZiel + gehaltspuffer);
   const maxHinZuGehalt = grenze / verhaeltnis;
   const maxHinZuTransfer = Math.min(grenze, haelfteSicherheit) / verhaeltnis;
@@ -1377,6 +1383,7 @@ function rechneVorstandBudgetStand(gameState: GameState, teamId: string): Vorsta
       grenzeAnteil,
       moeglichVon: r2(-maxHinZuTransfer),
       moeglichBis: r2(maxHinZuGehalt),
+      ...(umschichtGesperrt ? { sperrGrund: umschichtGesperrt } : {}),
     },
     lockerung: {
       vonAnteil: q0,

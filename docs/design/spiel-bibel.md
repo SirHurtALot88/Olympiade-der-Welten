@@ -170,6 +170,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Stars und Talente** (1.1., Entwurf, `star-lohn.md`): Wer zum Star wird, will spätestens bei der Verlängerung wie ein Star verdienen; Talente preisen ihr Wachstum ein, selbstbewusste binden sich nur kurz.
 - **Vorstand:** Verhandlungstisch zum Zusammenstellen (`verhandlungstisch.md`, alle Stände). Die Saison hat ein Saisonziel plus Nebenziele (`vorstand-ziele.md`); Sommergeld wird nach der Abrechnung sofort frei.
 - **Apron** (Luxusabgabe) ist scharf: in neuen Spielen ab dem 1,15- bzw. 1,42-Fachen des Median-Gehalts, sonst 1,00 bzw. 1,15; schon im Startdraft berücksichtigt.
+- **Startdraft, eine Kasse** (01.01.): Umschichten Transfer ↔ Gehalt gibt es erst nach dem Draft; die Rücklage des Vorstands ist sichtbar, beim Pick wird gewarnt, Kaufen bleibt erlaubt. Nach dem Draft geht es einmal auf „Ränge“.
 
 ### Kader, Draft und Sponsor
 

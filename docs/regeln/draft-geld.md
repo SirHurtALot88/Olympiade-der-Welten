@@ -61,3 +61,11 @@ Tutorial-Satz: kein Tutorial-Satz betroffen. Wertung unberührt (Fingerabdruck u
 - Nur neue Spiele (`ursprung`). Rückweg `OLY_DRAFT_RESTGELD=alt`, Notbremse `alt-sofort`, Abfrage nur `draftRestgeldAktivFuer(gameState)`.
 - **10 % sind die Untergrenze, nicht das Ziel nach oben** (Koordinator 30.12.: rund 8 bis 13 % sollen übrig bleiben). Der Planer hatte die Vorstands-Rücklage ein zweites Mal abgezogen (13 bis 30 % Rest); jetzt bekommt er den Abzug im Deckel zurück und hält keine zweite Notrücklage. Was beim letzten Platz bis zum Zielkader noch über den 10 % liegt, geht in einen teureren Spieler (`teurererSchlusspick`, gerechnet mit dem echten Kaufpreis, nie über die Kaufsperre).
 - Messung (`scripts/miss-draft-restgeld.ts`, sechs Teams vom GM gedraftet, je zwei Läufe; der Draft streut je Lauf): vorher 0 C frei. Jetzt bleiben bei fünf Teams 10 bis 13 % frei, Kader 13 bis 16 wie ohne Regel. **C-C 18 %:** hier gibt die Kaufsperre des Vorstands nur rund 236 von 287 C frei (am Ende noch 1,3 C je Kauf), mehr kann niemand ausgeben. Kader-Marktwert gegenüber „ohne Regel“ etwa 2 bis 16 % niedriger. Ein bloßer Ausgabendeckel bei unverändertem Plan wurde verworfen (Kader 12 statt 16), Aufstocken über mehrere Schlusspicks auch (Kader bis zu 2 Plätze kleiner).
+
+## 5. Eine Kasse im Startdraft: Umschichten gesperrt, Rücklage sichtbar (01.01.2027)
+
+**Chris, 01.01. (wörtlich):** „glaube das umschichten hat nicht geklappt, bin aber nicht sicher ob cash da oben wirklich cash ist oder mein budget, weil ich im kopf habe der vorstand wollte 40 cash als puffer“, danach „ja bitte anpassen“ und „vllt sollte man nach dem draft im ränge screen landen dass man da mal einen blick drauf wirft wie gut oder schlecht man denn im vergleich letztendlich gepickt hat“.
+
+- Mit `kiGeldNutzen` ist der Transfertopf im Startdraft die Kasse minus Rücklage. Umschichten gab dort nie Transfer frei und kostete nur Gehaltsbudget: jetzt **gesperrt** (`umschichten.sperrGrund`), ein gespeicherter Wert wirkt nicht und fällt mit dem Draft-Ende weg (`verwerfeDraftUmschichtung`).
+- Die **Rücklage** steht unter „Kasse“, beim Pick kommt eine Warnung, wenn er sie angreift. Kaufen bleibt erlaubt (bis zum Pflichtkader sperrt der Vorstand nie).
+- Nach dem Draft führt „Weiter“ einmal auf **Ränge**. Dort zählen Punkte-Ränge erst ab dem ersten gewerteten Duell (vorher „–“).
