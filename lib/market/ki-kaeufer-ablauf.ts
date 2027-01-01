@@ -92,6 +92,7 @@ export function legeKiAngebote(gameState: GameState, opt: { eroeffnungNaeher?: n
       anbieterart: "ki",
       kiZahlung: zb,
       kiLernGrenze: gebot.lernGrenze ?? null,
+      gehaltFaktor: gebot.gehaltFaktor ?? null,
     });
     if (!ergebnis.ok) continue;
     stand = mitTauschAbgang(ergebnis.gameState, ergebnis.angebot.id, gebot.tauschAbgangPlayerId);

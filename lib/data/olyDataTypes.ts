@@ -317,6 +317,8 @@ export type KiGebot = {
   ersatzGrenze?: number | null;
   /** KI-TAUSCH (21.12., lib/ai/ki-tausch.ts): der eigene Spieler, der fuer dieses Gebot geht, weil der Gehaltsrahmen sonst nicht reicht. */
   tauschAbgangPlayerId?: string | null;
+  /** NACHLEGEN: Gehaltsfaktor, mit dem ein reicher KI-Klub ihn ueberzeugt (ohne Feld: das normale Angebot). */
+  gehaltFaktor?: number;
   /** MEHR_WECHSEL: Gebot klar ueber Marktwert (reicher Klub); der KI-Kaeufer eroeffnet gleich mit diesem Betrag. */
   ueberWert?: boolean;
   /** KI_KLUB_WISSEN: Faktor unter 1 auf das erste Gebot, wenn der Klub den Preis nicht genau kennt. */
@@ -4438,6 +4440,8 @@ export type AngebotVorgangRecord = {
   kiGrenze?: number | null;
   /** KI-TAUSCH (21.12.): der eigene Spieler, der mit dem Kauf geht (verkauft im Wechsel vor dem Kauf); der Gehaltsrahmen des Kaeufers rechnet mit seinem Gehalt. */
   tauschAbgangPlayerId?: string | null;
+  /** NACHLEGEN: Gehaltsfaktor, mit dem ein reicher KI-Klub ihn ueberzeugt (ohne Feld: das normale Angebot). */
+  gehaltFaktor?: number;
   /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
   verhandlungMitbieter?: number | null;
   verhandlungRivale?: boolean | null;

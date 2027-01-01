@@ -15,8 +15,8 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { gehaltZumUeberzeugen, NACHLEGEN_STUFEN } from "@/lib/market/ueberschuss-nachlegen";
 import { ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
-import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
 import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
 import { verstaerkungsEifer } from "@/lib/market/ueberschuss-kauf";
 import { haltungsEifer } from "@/lib/market/klub-haltung";
@@ -124,6 +124,8 @@ type Ziel = {
   stoppZiel: number;
   /** KB1b: nur durch die gesenkte Schwelle ein Ziel. */
   gelegenheit: boolean;
+  /** NACHLEGEN: ueber dem normalen Angebot, damit er Ja sagt. */
+  gehaltFaktor?: number;
   sicht: KvSicht | null;
   stufe: number | null;
   vorsprung: number;
@@ -377,7 +379,8 @@ function bereiteTeamVor(
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null, null, view.marketValue) != null)) continue;
     if (spart && philosophieFaktor(linie!, view) < 1) continue;
     // UEBERSCHUSS_KAUF: wer ohnehin Nein sagt, belegt keinen Gebotsplatz; das naechstbeste Ziel rueckt nach (gleiche Rechnung wie beim Abschluss).
-    if (neinVorher && !spielerSagtJa(gameState, { playerId: view.playerId, teamId, gehaltNeu: view.salary, gehaltMarkt: view.salary })) continue;
+    const gehaltFaktor = neinVorher ? gehaltZumUeberzeugen(gameState, view.playerId, teamId) : NACHLEGEN_STUFEN[0];
+    if (gehaltFaktor == null) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
     const geplant = planWuensche.get(view.playerId) ?? null;
@@ -457,6 +460,7 @@ function bereiteTeamVor(
     if (richtpreis > klubGrenze + 0.005) continue;
     ziele.push({
       playerId: view.playerId,
+      ...(gehaltFaktor > NACHLEGEN_STUFEN[0] ? { gehaltFaktor } : {}),
       besitzerTeamId: zeile.eintrag.teamId,
       marktwert,
       richtpreis,
@@ -794,6 +798,7 @@ function rechneKaeuferGebote(
             }
           : {}),
         ...(sieger.abgang ? { tauschAbgangPlayerId: sieger.abgang } : {}),
+        ...(sieger.ziel.gehaltFaktor ? { gehaltFaktor: sieger.ziel.gehaltFaktor } : {}),
         ...(sieger.mindestGebot != null ? { ueberWert: true } : {}),
         ...(sieger.ziel.eroeffnungFaktor != null && sieger.ziel.eroeffnungFaktor < 1 ? { eroeffnungFaktor: Math.round(sieger.ziel.eroeffnungFaktor * 1000) / 1000 } : {}),
       });
