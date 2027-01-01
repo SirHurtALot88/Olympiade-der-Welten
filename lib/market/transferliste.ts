@@ -12,9 +12,10 @@
  * Standard heute: Oberschalter alt, also nirgends sichtbar.
  *
  * Mehrspieler: die Liste ist je Team getrennt (`teamId`); der Schreibweg (Route `transferliste`) geht ueber `authorizeServerRoomWrite`.
- * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, die die KI steuert: ein Menschen-Team, auch mit delegiertem Bereich,
+ * Die KI-Seite (`kiTransferlisteAbschluss`) fasst nur Teams an, deren Transfers die KI macht (`fuehrtKiTransfers`): ein Menschen-Team, das selbst handelt,
  * pflegt seine Liste selbst.
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import { starVerkaeufe } from "@/lib/market/stars-halten";
 import { gemerkt } from "@/lib/foundation/rechen-merker";
 import { frischVerlaengertGrund, istFrischVerlaengert, type FrischVerlaengertGrund } from "@/lib/market/verlaengert-sperre";
@@ -26,7 +27,6 @@ import { erwarteteKaderIds, kaderAmWechselAktiv, KI_OFFENE_LUECKEN } from "@/lib
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import type { SchattenWeltDaten } from "@/lib/schatten/schatten-typen";
 import { resolvePlannerRosterTargets } from "@/lib/foundation/roster-limits";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { restSaisonenMitBruchteil } from "@/lib/market/abloese-modell";
 import { transferlisteRegelFuer } from "@/lib/resolve/transferliste-regel";
 import { verhandlungNeuFuer } from "@/lib/resolve/verhandlung-regel";
@@ -154,12 +154,9 @@ export function listenEintragFuer(gameState: GameState, teamId: string, playerId
 // KI-Seite: „Ueberzaehlige“ eintragen (Spieltagsabschluss, nie beim Klick)
 // ------------------------------------------------------------------------------------------------------------------------------
 
-/** Steuert die KI dieses Team? Menschen-Teams (auch mit delegiertem Bereich) pflegen ihre Liste selbst. */
+/** Pflegt die KI die Liste dieses Teams? Auch fuer Menschen-Teams, die ihre Transfers abgegeben haben; eigene Eintraege des Menschen bleiben. */
 export function steuertKiTeam(gameState: GameState, teamId: string): boolean {
-  const team = gameState.teams.find((t) => t.teamId === teamId);
-  if (!team) return false;
-  const einstellung = getTeamControlSettings(gameState, teamId);
-  return (einstellung?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
+  return fuehrtKiTransfers(gameState, teamId);
 }
 
 export type KiListenKandidat = { activePlayerId: string; playerId: string; grund: TransferlisteGrund };
@@ -231,6 +228,8 @@ export function kiTransferlisteAbschluss(gameState: GameState, matchdayId?: stri
   for (const team of gameState.teams) {
     if (!steuertKiTeam(gameState, team.teamId)) continue;
     for (const kandidat of kiListenKandidaten(gameState, team.teamId)) {
+      // Was der Mensch selbst gelistet hat (auch mit Wunschpreis), steht schon da.
+      if (behalten.some((e) => e.teamId === team.teamId && e.activePlayerId === kandidat.activePlayerId)) continue;
       const alt = bisher.find((e) => e.teamId === team.teamId && e.activePlayerId === kandidat.activePlayerId);
       neu.push({
         id: `transferliste-${team.teamId}-${kandidat.activePlayerId}`,

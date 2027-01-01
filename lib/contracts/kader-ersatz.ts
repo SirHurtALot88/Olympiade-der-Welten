@@ -3,6 +3,7 @@
  * Vier kleine Urteile, je an genau einer Stelle gerufen: früh absichern, Alte verkaufen statt verlängern, lieber verkaufen als auslaufen lassen, und der
  * Vorstand als Notbremse (Sparkurs nach einem Wertsturz). Die Rechnung „wer kann gehen“ ist `kaderAusblick`. Rein und nur lesend bis auf das Wertbuch.
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { eigeneKasse } from "@/lib/contracts/gehaltsmasse";
 import { altersStufe, KADER_AUSBLICK } from "@/lib/contracts/kader-ausblick";
@@ -29,10 +30,6 @@ export const KADER_ERSATZ_ZAHLEN = {
   sparkursGehalt: 0.9,
 } as const;
 
-const istKiTeam = (gameState: GameState, teamId: string) => {
-  const team = gameState.teams.find((t) => t.teamId === teamId);
-  return !!team && (getTeamControlSettings(gameState, teamId)?.controlMode ?? (team.humanControlled ? "manual" : "ai")) === "ai";
-};
 
 const marktwert = (gameState: GameState, playerId: string) => marktwertFuer(gameState, gameState.players.find((p) => p.id === playerId));
 
@@ -49,7 +46,7 @@ const stufe = (gameState: GameState, playerId: string) => altersStufe(alterVonSp
 
 /** KI-Klub mit offenen Schulden oder ohne eigene Kasse: er verkauft auslaufende Nicht-Verlängerte auch ohne gesichertes Ersatzgeld. */
 export function inVerkaufsNot(gameState: GameState, teamId: string): boolean {
-  if (!kaderErsatzAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return false;
+  if (!kaderErsatzAktivFuer(gameState) || !fuehrtKiTransfers(gameState, teamId)) return false;
   const schulden = (gameState.seasonState.loans ?? []).some((l) => l.borrowerTeamId === teamId && (l.status === "active" || l.status === "defaulted") && l.principalOutstanding > 0);
   return schulden || eigeneKasse(gameState, teamId) <= 0;
 }
@@ -70,7 +67,7 @@ export function kiNotAusland(gameState: GameState, teamId: string, playerId: str
 
 /** Soll der KI-Klub ihn lieber anbieten als verlängern? Alter Star mit sicherem Ersatzgeld, oder im Sparkurs jeder Ältere außerhalb des Kerns. */
 export function verkaufStattVerlaengern(gameState: GameState, teamId: string, playerId: string, rang: number): boolean {
-  if (!kaderErsatzAktivFuer(gameState) || !istKiTeam(gameState, teamId)) return false;
+  if (!kaderErsatzAktivFuer(gameState) || !fuehrtKiTransfers(gameState, teamId)) return false;
   const andere = abgabeMerker(gameState).filter((e) => e.teamId === teamId && e.playerId !== playerId);
   if (andere.filter((e) => e.grund === "kader_ersatz").length >= KADER_ERSATZ_ZAHLEN.verkaeufeJeKlub) return false;
   const alter = stufe(gameState, playerId);
@@ -105,7 +102,7 @@ export function fuehreKaderWertBuch<T extends GameState>(gameState: T): T {
   const werte: Record<string, number> = {};
   const sparkurs: string[] = [];
   for (const team of gameState.teams) {
-    if (!istKiTeam(gameState, team.teamId)) continue;
+    if (!fuehrtKiTransfers(gameState, team.teamId)) continue;
     const wert = klubWert(gameState, team.teamId);
     werte[team.teamId] = wert;
     const vorher = bisher?.werte[team.teamId];

@@ -2,9 +2,9 @@
  * KI-KLUBS GEBEN IHR GELD AUS (Stempel `kiGeldNutzen`, Doku `docs/regeln/ki-geld-nutzen.md`): die eine Stelle für Kaderziel, Rücklage und Baugeld der KI-Klubs.
  * Gilt nur für echte KI-Klubs (Steuerung „ai“), nie für Menschen, auch nicht für delegierte Bereiche. Ohne die Regel liefert jede Funktion `null` bzw. den alten Wert.
  */
+import { fuehrtKiTransfers } from "@/lib/ai/ki-delegierte-transfers";
 import { gmReserveC } from "@/lib/ai/gm-reserve";
 import type { GameState, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
-import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { GELD_VERTEILUNG } from "@/lib/resolve/geld-verteilung";
 import { kiGeldNutzenAktivFuer } from "@/lib/resolve/ki-geld-nutzen";
@@ -37,7 +37,7 @@ export function kiGeldBauAnteil(archetype: TeamGeneralManagerArchetype | null | 
 
 export function istKiGeldKlub(gameState: GameState | null | undefined, teamId: string): boolean {
   if (!gameState || !kiGeldNutzenAktivFuer(gameState)) return false;
-  if (getTeamControlSettings(gameState, teamId)?.controlMode === "ai") return true;
+  if (fuehrtKiTransfers(gameState, teamId)) return true;
   // Im laufenden Startdraft auch jeder Klub, dessen Picks die KI macht (delegierter Draft): sie fuellt nach denselben Zielen.
   const draft = gameState.seasonState?.ligaDraft;
   return draft != null && draft.status !== "fertig" && draft.teams?.[teamId]?.autoPick === true;

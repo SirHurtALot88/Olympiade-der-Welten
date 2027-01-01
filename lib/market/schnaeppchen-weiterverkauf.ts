@@ -3,11 +3,11 @@
  * selben oder nächsten Fenster weiterverkauft, bekommt als Grundlage höchstens seinen Kaufpreis. Danach zählt wieder der Verkaufswert.
  * Gelesen wird nur die Transfer-Historie (Ablöse und damaliger Marktwert stehen dort); nichts wird zusätzlich gemerkt.
  */
+import { istReinerKiKlub } from "@/lib/ai/ki-delegierte-transfers";
 import type { GameState, RosterEntry, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import { wechselKlubs } from "@/lib/foundation/wechsel-wege";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { marktKaufpreisFuer } from "@/lib/market/markt-preis-gleich";
-import { steuertKiTeam } from "@/lib/market/transferliste";
 import { vertragslosWeiterverkaufAktivFuer } from "@/lib/resolve/vertragslos-weiterverkauf";
 import { zuHabenAktivFuer } from "@/lib/resolve/zu-haben";
 import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
@@ -56,12 +56,12 @@ function letzterKauf(gameState: GameState, teamId: string, playerId: string): Tr
 export function schnaeppchenGrundlage(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
   const vertragslos = vertragslosHoechstpreis(gameState, roster);
   if (vertragslos != null) return vertragslos;
-  if (!gameState.seasonState.zuHaben || !zuHabenAktivFuer(gameState) || steuertKiTeam(gameState, roster.teamId)) return null;
+  if (!gameState.seasonState.zuHaben || !zuHabenAktivFuer(gameState) || istReinerKiKlub(gameState, roster.teamId)) return null;
   const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
   if (!kauf || !(kauf.fee > 0) || !(kauf.fee < kauf.marketValue)) return null;
   // Käufe bei Klubs unserer Ligen tragen den Verkäufer nur in der Gegenbuchung. Nachgetragen mit derselben Regel wie die Vertragslosen (nur neue Spiele).
   const von = kauf.fromTeamId ?? (vertragslosWeiterverkaufAktivFuer(gameState) ? wechselKlubs(gameState, kauf).vonId : null);
-  if (!von || !(istAuslandKlubId(von) || steuertKiTeam(gameState, von))) return null;
+  if (!von || !(istAuslandKlubId(von) || istReinerKiKlub(gameState, von))) return null;
   return nochFrisch(gameState, kauf) ? kauf.fee : null;
 }
 
@@ -74,7 +74,7 @@ export const VERTRAGSLOS_MINDESTGRUNDLAGE = 0.5;
  * Sprung bei 10 %: nur die Entwicklung zahlt sich aus, nie das Umsonst-Holen. Nur Menschen-Teams; `null` = keine Grenze.
  */
 export function vertragslosHoechstpreis(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
-  if (!vertragslosWeiterverkaufAktivFuer(gameState) || steuertKiTeam(gameState, roster.teamId)) return null;
+  if (!vertragslosWeiterverkaufAktivFuer(gameState) || istReinerKiKlub(gameState, roster.teamId)) return null;
   const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
   if (!kauf || kauf.fromTeamId || kauf.fee !== 0 || !imSelbenOderNaechstenFenster(gameState, kauf)) return null;
   const spieler = gameState.players.find((p) => p.id === roster.playerId);
@@ -102,7 +102,7 @@ function nochFrisch(gameState: GameState, kauf: TransferHistoryEntry): boolean {
  * mehrerer Klubs das Doppelte für jemanden, der eben noch umsonst zu haben war. Nur Menschen-Teams; `null` = keine Grenze.
  */
 export function vertragslosGrenze(gameState: GameState, roster: Pick<RosterEntry, "teamId" | "playerId">): number | null {
-  if (steuertKiTeam(gameState, roster.teamId)) return null;
+  if (istReinerKiKlub(gameState, roster.teamId)) return null;
   const kauf = letzterKauf(gameState, roster.teamId, roster.playerId);
   if (!kauf || kauf.fromTeamId || kauf.fee !== 0 || !nochFrisch(gameState, kauf)) return null;
   const spieler = gameState.players.find((p) => p.id === roster.playerId);

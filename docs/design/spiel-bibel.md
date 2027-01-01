@@ -236,7 +236,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
   - Private Ereignisse: Urlaub, „Chef, kann ich an Spieltag X fehlen?“.
   - Liga-News: Gerüchte, Skandale, Dopingfälle.
   - Kleine Fan-Infos.
-  - Ereignisse lassen sich an den GM delegieren. Seit 31.12. gilt das auch für die neueren Dinge (Ansage, Ausfall-Meldungen, Reparaturen, bei abgegebenen Verträgen auch Auflösungs-Wünsche und Kredit); was der GM entschieden hat, steht kurz im Postfach (`arbeitsweise.md`, „Mehrspieler“).
+  - Ereignisse lassen sich an den GM delegieren. Seit 31.12. gilt das auch für die neueren Dinge (Ansage, Ausfall-Meldungen, Reparaturen, bei abgegebenen Verträgen auch Auflösungs-Wünsche und Kredit); was der GM entschieden hat, steht kurz im Postfach (`arbeitsweise.md`, „Mehrspieler“). Wer Käufe, Verkäufe und Verträge abgibt, dessen Klub handelt am ganzen Markt wie ein KI-Klub (Chris, 01.01.).
 - **Nicht gewollt:** Pressekonferenzen und lange Gesprächsfenster. Es gibt die **Ansprache** (Loben, Klartext oder Ruhe geben) als einen Klick, höchstens eine je Spieltag (Chris, 26.12.), dazu Versprechen, Beschwerde- und Karten-Gespräch mit festen Antworten (`menschen.md`). Fragt einer im Gespräch nach mehr Gehalt, wird am Spieler-Tisch verhandelt statt sofort voll gezahlt (Chris, 31.12.; `spieler-tisch.md`). Gefordert wird nur bis zum eigenen Wert; wer fair bezahlt ist und einen Überbezahlten neben sich hat, ist kurz neidisch (Chris, 31.12.; `menschen.md` „Wann ein Gehalt zählt“).
 - **Tutorials** erklären den Saisonstart kurz, auch die Aprons (Chris, 24.12.; Ergänzung offen).
 - **Medien:** eine Liga-Zeitung mit schwarzem Humor, nur wenn sie sitzt (echtes Ereignis, passende Disziplin, keine Wiederholung).
