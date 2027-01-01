@@ -15,6 +15,7 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
+import { vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 import { gehaltZumUeberzeugen, NACHLEGEN_STUFEN } from "@/lib/market/ueberschuss-nachlegen";
 import { ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
 import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
@@ -603,6 +604,7 @@ function rechneKaeuferGebote(
   }
 
   const gebote: KiGebot[] = [];
+  const vorstandVorab = kiUeberschussKaufAktivFuer(gameState);
   const einstieg = kaeuferEinstiegAktivFuer(gameState);
   let verloren = 0;
   const vergeben = new Set<string>();
@@ -718,6 +720,8 @@ function rechneKaeuferGebote(
         const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
         const mindestGebot = ueberWert ? Math.max(preisUeber, ziel.richtpreis) : null;
         // Reservierung: was im Gebot steckt, ist ausgegeben (gerechnet mit dem Allein-Gebot; im Wettstreit hebt es nur bis zur ZB, die selbst im Rest liegt).
+        // Gibt der Vorstand diese Ablöse nicht frei, platzt das Angebot beim Anlegen: dann gleich das naechste Ziel (reiche Klubs zahlen bar).
+        if (vorstandVorab && !vorstandGibtAbloeseFrei(gameState, team.teamId, mindestGebot ?? ziel.richtpreis)) continue;
         const reserviert = mindestGebot ?? kbGebot(ziel.richtpreis, zb, KB_EIFER_ALLEIN, wissensgrad);
         if (!team.budget.reserviere(reserviert)) continue;
         genannt += 1;

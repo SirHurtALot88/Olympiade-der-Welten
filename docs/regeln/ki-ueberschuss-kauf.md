@@ -24,3 +24,4 @@ Unverändert: Gehalt, Vorstandsrahmen, Rücklage, Mindestkader, Marktwert.
 - Fensterschluss (Spieltag nach der Mitte bzw. neue Saison): KI und Menschen mit delegierten Verkaeufen verkaufen automatisch an einen echten Klub.
 - Wer selbst verkauft und zu viele hat, kommt nicht weiter, bis er wieder bei hoechstens 18 ist (Koordinator 01.01., leicht aenderbar).
 - Nimmt keinen Ueberzaehligen jemand, bleibt er im Kader (keine Geister-Transfers).
+- Reiche KI-Klubs nennen nur Ziele, deren Abloese der Vorstand freigibt, sonst platzt das Angebot und sie gehen leer aus.
