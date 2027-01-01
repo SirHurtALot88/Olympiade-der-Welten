@@ -6433,6 +6433,8 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** PP_FUENF (01.01., lib/resolve/pp-fuenf.ts): Wechselliste der laufenden Saison. */
+  ppFuenf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
   gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_RECHNUNG (01.01., lib/resolve/kauf-rechnung.ts): Wechselliste der laufenden Saison. */

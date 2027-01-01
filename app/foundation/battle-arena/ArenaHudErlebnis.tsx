@@ -92,7 +92,8 @@ import { hockeyRegelFuer } from "@/lib/resolve/hockey-modus";
 import { formatAnzeigeFuer } from "@/lib/resolve/format-varianten-anzeige";
 import { basketballFormatVarianteFuer, footballFormatVarianteFuer, gewichthebenFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { ppSkalaModus } from "@/lib/resolve/pp-skala";
-import { ppTagesankerFuer, weicheKappe } from "@/lib/resolve/pp-tagesanker";
+import { ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
+import { ppTagesankerFuer, tagesKappe } from "@/lib/resolve/pp-tagesanker";
 import { wertungsModusFuer, WERTUNGS_MODUS_TABELLE } from "@/lib/resolve/wertungs-modus";
 import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
 import { nebelStufeFuer } from "@/lib/training/trainings-vorlieben-sicht";
@@ -1024,6 +1025,7 @@ export default function ArenaHudErlebnis({
   // TAGESANKER (13.12.): gebucht wird mit dem Tagesfaktor und der weichen Kappe (lib/resolve/pp-tagesanker.ts); die Anzeige rechnet
   // Impact UND Erwartung auf derselben Skala (typischer Faktor der Disziplin), sonst lag die Erwartung 30 bis 40 % zu niedrig.
   const tagesanker = useMemo(() => ppTagesankerFuer(gameState, matchdayId), [gameState, matchdayId]);
+  const ppFuenf = useMemo(() => ppFuenfFuer(gameState, matchdayId) === "neu", [gameState, matchdayId]);
   const feldQuantile = useMemo(
     () => arenaErwartungsQuantile(disc, playerCount, "feld", regel === "alt" ? "alt" : regel === "shootout" ? "shootout" : regel === "dreier" ? "dreier" : regel === "schicht" ? "schicht" : regel === "seil" ? "seil" : regel === "goalline" ? "goalline" : "neu", dauerFaktor),
     [disc, playerCount, regel, dauerFaktor],
@@ -1040,9 +1042,9 @@ export default function ArenaHudErlebnis({
   const ppAusWert = useCallback(
     (wert: number, torwart: boolean) =>
       tagesFaktor != null
-        ? Math.round(weicheKappe(Math.max(0, ppUngedeckelt(wert, torwart)) * tagesFaktor) * 100) / 100
+        ? Math.round(tagesKappe(Math.max(0, ppUngedeckelt(wert, torwart)) * tagesFaktor, ppFuenf) * 100) / 100
         : ppFuerArenaBoxscoreEintrag({ disciplineId: disc, wert, torwart, playerCount, ppSkala, regel, deckel: true, ...(dauerFaktor ? { dauerFaktor } : {}) }),
-    [tagesFaktor, ppUngedeckelt, disc, playerCount, ppSkala, regel, dauerFaktor],
+    [tagesFaktor, ppFuenf, ppUngedeckelt, disc, playerCount, ppSkala, regel, dauerFaktor],
   );
   // VERTEILUNG DES SPIELTAGS (22.12.): liegt die Buchung vor, liest die Erwartung dort ab, was heute ueblich war. Bei einer
   // Wiederholung mit heutigem Spielstand („heute“) bleibt die gezogene Referenz.

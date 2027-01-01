@@ -155,6 +155,14 @@ export function weicheKappe(x: number, knie: number = PP_TAGESANKER_KNIE, max: n
   return knie + spanne * (1 - Math.exp(-(x - knie) / spanne));
 }
 
+/** REGEL PP_FUENF (01.01., lib/resolve/pp-fuenf.ts): die Kappe zielt ueber 5 und wird bei 5,0 abgeschnitten, damit eine 5 erreichbar ist. @stellschraube Wie schwer eine 5,0 ist (hoeher = leichter). */
+export const PP_FUENF_KAPPE_MAX = 5.25;
+
+/** Die Kappe eines Spieltags: alte Regel naehert sich 5 nur an, `fuenf` erreicht 5,0. Buchung und Arena-Anzeige lesen diese Funktion. */
+export function tagesKappe(x: number, fuenf: boolean, knie: number = PP_TAGESANKER_KNIE): number {
+  return fuenf ? Math.min(PP_TAGESANKER_MAX, weicheKappe(x, knie, PP_FUENF_KAPPE_MAX)) : weicheKappe(x, knie);
+}
+
 function runde2(wert: number): number {
   return Math.round(wert * 100) / 100;
 }
@@ -180,6 +188,8 @@ export type PpTagesankerOptionen = {
   max?: number;
   /** `ppTagesverteilungFuer(gameState, matchdayId)`: auch die Plaetze unter der Spitze angleichen. */
   verteilung?: boolean;
+  /** `ppFuenfFuer(gameState, matchdayId) === "neu"`: 5,0 ist erreichbar. */
+  fuenf?: boolean;
 };
 
 /** Der Tagesanker `A` (Mittel der besten `topK` Werte > 0), `null` ohne positiven Wert. */
@@ -208,7 +218,7 @@ export function verteilePpNachTagesanker(
   const ergebnis = new Map<string, number>();
   for (const [spielerId, wert] of ungedeckelt) {
     const vorKappe = punkte ? ausStuetzpunkten(Math.max(0, wert), punkte) : Math.max(0, wert) * faktor;
-    ergebnis.set(spielerId, runde2(weicheKappe(vorKappe, knie, max)));
+    ergebnis.set(spielerId, runde2(optionen.fuenf ? tagesKappe(vorKappe, true, knie) : weicheKappe(vorKappe, knie, max)));
   }
   return ergebnis;
 }

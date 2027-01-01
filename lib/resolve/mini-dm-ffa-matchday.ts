@@ -30,6 +30,7 @@ import type { Begegnung } from "@/lib/beziehungen/begegnungen";
 import type { ArenaVorfall } from "@/lib/verletzung/verletzungs-moment";
 import { ppAusKurveSkaliert, ppSkalaModus, type PpSkalaModus } from "@/lib/resolve/pp-skala";
 import { ppTagesankerFuer, ppTagesverteilungFuer, ppVorTagesanker, verteilePpNachTagesanker } from "@/lib/resolve/pp-tagesanker";
+import { ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { dauerWertAufAlt, dauerWertFaktorFuer, type DauerWertFaktor } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { buildArenaAufstellung } from "@/lib/foundation/battle-arena/arena-aufstellung-adapter";
@@ -334,7 +335,7 @@ export async function runMiniDmFfaMatchday(input: RunMiniDmFfaMatchdayInput): Pr
   // PP-TAGESANKER (scharf 22.11., Saison-Stempel): ueber alle Pods des Spieltags, s. pp-tagesanker.ts.
   return {
     rohdatenByPodId,
-    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId) }) : playerPpsByPlayerId,
+    playerPpsByPlayerId: tagesanker ? verteilePpNachTagesanker(playerPpsByPlayerId, { verteilung: ppTagesverteilungFuer(input.gameState, input.matchdayId), fuenf: ppFuenfFuer(input.gameState, input.matchdayId) === "neu" }) : playerPpsByPlayerId,
     ...(tagesanker ? { playerPpsVorAnkerByPlayerId: ppVorTagesanker(playerPpsByPlayerId) } : {}),
     ...(begegnungen.length > 0 ? { begegnungen } : {}),
     ...(verletzungen.length > 0 ? { verletzungen } : {}),
