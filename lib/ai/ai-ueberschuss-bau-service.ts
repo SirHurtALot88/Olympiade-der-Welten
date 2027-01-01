@@ -43,7 +43,7 @@ import { GELDVERLEIHER, istGeldverleiher, verleihPufferFuer } from "@/lib/financ
 
 export type UeberschussBauWahl =
   | { art: "fanshop" | "marketing" | "bedarf"; kind: "facility"; facilityId: FacilityId; kosten: number; confirmToken: string; variant: string | null }
-  | { art: "stadion"; kind: "arena"; bereich: ArenaBereich; kosten: number };
+  | { art: "stadion"; kind: "arena"; bereich: ArenaBereich; schritte: number; kosten: number };
 
 export type KiUeberschussBauErgebnis = {
   teamsGeprueft: number;
@@ -149,13 +149,18 @@ function stadionKandidat(gs: GameState, teamId: string, rest: number): Ueberschu
   const schnitt = letzteDreiSchnitt(stand);
   if (!schnitt || schnitt.n < 2) return null;
   const bereiche: ArenaBereich[] = ["sitz", "steh"];
+  // Ein Bau sind so viele kleine Schritte, wie ein Grundschritt gross ist (Massstab 2,5: drei).
+  const massstab = stand.massstab ?? 1;
+  const jeBau = Math.round(massstab);
   const kandidaten = bereiche
     .filter((b) => schnitt.auslastung[b] >= GEBAEUDE_UEBERSCHUSS.stadionAuslastungAb)
-    .filter((b) => stand.ausbauSaison[b] < KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON && schritteGebaut(b, stand.plaetze[b], stand.massstab) < maxSchritte(b))
+    .filter((b) => stand.ausbauSaison[b] < Math.round(KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON * massstab) && schritteGebaut(b, stand.plaetze[b], massstab) < maxSchritte(b, massstab))
     .sort((a, b) => schnitt.auslastung[b] - schnitt.auslastung[a]);
   for (const b of kandidaten) {
-    const kosten = ausbauKosten(gs, teamId, { [b]: 1 });
-    if (kosten > 0 && kosten <= rest + 1e-9) return { art: "stadion", kind: "arena", bereich: b, kosten };
+    for (let schritte = jeBau; schritte >= 1; schritte -= 1) {
+      const kosten = ausbauKosten(gs, teamId, { [b]: schritte });
+      if (kosten > 0 && kosten <= rest + 1e-9) return { art: "stadion", kind: "arena", bereich: b, schritte, kosten };
+    }
   }
   return null;
 }
@@ -212,7 +217,7 @@ export function bauKiAusUeberschussBeiKassensturz(input: { saveId: string; match
         save = angewendet.save ?? persistence.getSaveById(save.saveId) ?? save;
         ergebnis.gebaut.push({ teamId: team.teamId, art: wahl.art, was: `${wahl.facilityId} auf Stufe ${angewendet.nextLevel ?? "?"}`, kosten: wahl.kosten });
       } else {
-        const r = bauArenaAus(save.gameState, team.teamId, { [wahl.bereich]: 1 }, { von: "ki", ausUeberschuss: true });
+        const r = bauArenaAus(save.gameState, team.teamId, { [wahl.bereich]: wahl.schritte }, { von: "ki", ausUeberschuss: true });
         if (!r.ok) break;
         save = persistence.saveSingleplayerState(save.saveId, r.gameState);
         ergebnis.gebaut.push({ teamId: team.teamId, art: "stadion", was: `Arena: 1 Schritt ${wahl.bereich}`, kosten: r.kosten });

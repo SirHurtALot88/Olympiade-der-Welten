@@ -9,7 +9,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { randomUUID } from "@/lib/utils/random-id";
 import { pruefeGebaeudeGegenVorstandFreigabe } from "@/lib/finance/vorstand-budgetfreigabe";
-import { bauKosten, maxSchritte, mapBereiche, plaetzeNachSchritten, runde2, schritteGebaut } from "@/lib/arena/arena-modell";
+import { ausbauPreis, mapBereiche, offeneSchritte, plaetzeNachSchritten, runde2, schritteGebaut } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand, seasonIdVon } from "@/lib/arena/arena-stand";
 import { ARENA_BEREICHE, type ArenaBereich } from "@/lib/arena/arena-typen";
@@ -30,7 +30,7 @@ export function ausbauErlaubt(gameState: GameState): boolean {
 
 export function ausbauKosten(gameState: GameState, teamId: string, schritte: Partial<Record<ArenaBereich, number>>): number {
   const stand = holeArenaStand(gameState, teamId);
-  return runde2(ARENA_BEREICHE.reduce((s, b) => s + bauKosten(b, schritteGebaut(b, stand.plaetze[b], stand.massstab), Math.max(0, Math.round(schritte[b] ?? 0))), 0));
+  return runde2(ARENA_BEREICHE.reduce((s, b) => s + ausbauPreis(b, stand.plaetze[b], Math.max(0, Math.round(schritte[b] ?? 0)), stand.massstab), 0));
 }
 
 export function bauArenaAus(
@@ -51,7 +51,7 @@ export function bauArenaAus(
   if (ARENA_BEREICHE.some((b) => Number.isNaN(wunsch[b]) || wunsch[b] < 0)) return fehler(gameState, "ungueltig", "Die Schritte müssen ganze Zahlen ab 0 sein.");
   if (ARENA_BEREICHE.every((b) => wunsch[b] === 0)) return fehler(gameState, "nichts_zu_bauen", "Es ist kein Schritt gewählt.");
   for (const b of ARENA_BEREICHE) {
-    if (schritteGebaut(b, stand.plaetze[b], stand.massstab) + wunsch[b] > maxSchritte(b)) {
+    if (wunsch[b] > offeneSchritte(b, stand.plaetze[b], stand.massstab)) {
       return fehler(gameState, "obergrenze", `${BEREICH_NAME[b]}: die Obergrenze ist erreicht.`);
     }
   }
@@ -78,7 +78,7 @@ export function bauArenaAus(
     matchdayIndex: Math.max(0, index - 1),
     bereich: b,
     schritte: wunsch[b],
-    kosten: bauKosten(b, schritteGebaut(b, stand.plaetze[b], stand.massstab), wunsch[b]),
+    kosten: ausbauPreis(b, stand.plaetze[b], wunsch[b], stand.massstab),
     von: optionen?.von ?? "mensch",
     zeit,
   }));
@@ -90,7 +90,7 @@ export function bauArenaAus(
   };
   const next: GameState = {
     ...gameState,
-    teams: gameState.teams.map((t) => (t.teamId === teamId ? { ...t, cash: Math.round((t.cash - kosten) * 10) / 10 } : t)),
+    teams: gameState.teams.map((t) => (t.teamId === teamId ? { ...t, cash: runde2(t.cash - kosten) } : t)),
     seasonState: {
       ...gameState.seasonState,
       arena: { ...(gameState.seasonState.arena ?? {}), [teamId]: neuerStand },

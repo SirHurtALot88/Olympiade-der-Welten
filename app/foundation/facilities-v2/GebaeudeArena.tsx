@@ -12,7 +12,9 @@ import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
 import { ausbauErlaubt, BEREICH_NAME } from "@/lib/arena/arena-ausbau";
 import {
   obergrenze,
-  schrittGroesse,
+  SCHRITT_GROESSE,
+  ausbauPreis,
+  offeneSchritte,
   ausbauVorschau,
   gesamtPlaetze,
   maxSchritte,
@@ -20,7 +22,6 @@ import {
   rechneHeimspiel,
   runde2,
   schritteGebaut,
-  schrittPreis,
   DAUERKARTEN_LABEL,
 } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -70,7 +71,7 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
   const setzeSchritt = (b: ArenaBereich, d: number) => {
     setGeprueft(false);
     setMeldung(null);
-    setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
+    setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(offeneSchritte(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
   };
   const kannBauen = kannSchreiben && Boolean(onAktion) && aktiv && erlaubt && geplant && !sperre && !laeuft;
   const bauen = async () => {
@@ -94,7 +95,7 @@ export function useArenaModell(gameState: GameState, teamId: string, f: Freigabe
 
 function ArenaSchema({ a, sel }: { a: ArenaModell; sel: string }) {
   const p = a.stand.plaetze;
-  const schritt = schrittGroesse(a.stand.massstab);
+  const schritt = SCHRITT_GROESSE;
   const hoechstens = obergrenze(a.stand.massstab);
   const r = (b: ArenaBereich, plus: number) => 20 + 60 * Math.sqrt(Math.min(hoechstens[b], p[b] + plus * schritt[b]) / hoechstens[b]);
   const font = { fontFamily: "var(--schrift-zahl)" } as const;
@@ -135,7 +136,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
     );
   }
   const { stand } = a;
-  const schritt = schrittGroesse(stand.massstab);
+  const schritt = SCHRITT_GROESSE;
   const hoechstens = obergrenze(stand.massstab);
   return (
     <div className="geb-arena" data-testid="gebaeude-arena">
@@ -146,7 +147,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
         {ARENA_BEREICHE.map((b) => {
           const z = a.vorschau.zeilen.find((x) => x.bereich === b)!;
           const gebaut = schritteGebaut(b, stand.plaetze[b], stand.massstab);
-          const alle = maxSchritte(b);
+          const alle = maxSchritte(b, stand.massstab);
           const pro = schritt[b] * preisJePlatz(b, a.liga1, stand.massstab) * a.heim;
           const nach = stand.plaetze[b] + a.plan[b] * schritt[b];
           return (
@@ -168,7 +169,7 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
               <div>
                 <h4>{BEREICH_NAME[b]}</h4>
                 <small className="bc-t">
-                  {gebaut < alle ? `Schritt +${ganz(schritt[b])} · ${C(schrittPreis(b, gebaut + 1))}` : "Obergrenze erreicht"}
+                  {offeneSchritte(b, stand.plaetze[b], stand.massstab) > 0 ? `Schritt +${ganz(schritt[b])} · ${zahl(ausbauPreis(b, stand.plaetze[b], 1, stand.massstab), 2)} C` : "Obergrenze erreicht"}
                 </small>
               </div>
               <div>
@@ -185,12 +186,12 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
                 </small>
               </div>
               <div>
-                <strong className="bc-t">{a.plan[b] > 0 ? <Delta wert={z.nettoErwartet} nk={1} suffix="C" /> : <>bis <Delta wert={pro} nk={1} suffix="C" /></>}</strong>
+                <strong className="bc-t">{a.plan[b] > 0 ? <Delta wert={z.nettoErwartet} nk={2} suffix="C" /> : <>bis <Delta wert={pro} nk={2} suffix="C" /></>}</strong>
                 <small>{a.plan[b] > 0 ? "bringt ca. netto je Saison" : "ein Schritt, voll"}</small>
               </div>
               <div>
-                <strong className="bc-t">{a.plan[b] > 0 ? C(z.kosten) : "–"}</strong>
-                <small className="bc-t">{a.plan[b] > 0 ? `+${ganz(a.plan[b] * schritt[b])} · Unterhalt +${C(z.unterhalt)}` : "kein Ausbau geplant"}</small>
+                <strong className="bc-t">{a.plan[b] > 0 ? C(z.kosten, 2) : "–"}</strong>
+                <small className="bc-t">{a.plan[b] > 0 ? `+${ganz(a.plan[b] * schritt[b])} · Unterhalt +${zahl(z.unterhalt, 2)} C` : "kein Ausbau geplant"}</small>
               </div>
               <span className="geb-step" onClick={(e) => e.stopPropagation()}>
                 <button type="button" aria-label={`${BEREICH_NAME[b]} weniger`} disabled={a.plan[b] <= 0} onClick={() => {
@@ -247,10 +248,10 @@ export function ArenaBlock({ a, sel, onWaehle, beliebtheit, onOpenFinances }: { 
 /** Das Blatt "Ausbau planen" rechts, wenn eine Platzart gewaehlt ist. */
 export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaModell; sel: string; onWaehle: (b: ArenaBereich) => void; delegiert: boolean; kasse: number }) {
   const { stand, vorschau } = a;
-  const schritt = schrittGroesse(stand.massstab);
+  const schritt = SCHRITT_GROESSE;
   const hoechstens = obergrenze(stand.massstab);
   const bringt = vorschau.nettoErwartet;
-  const label = !a.geplant ? "Erst Schritte wählen" : a.geprueft ? `Ausbau bestätigen · ${C(a.kosten)}` : `Ausbau prüfen · ${C(a.kosten)}`;
+  const label = !a.geplant ? "Erst Schritte wählen" : a.geprueft ? `Ausbau bestätigen · ${C(a.kosten, 2)}` : `Ausbau prüfen · ${C(a.kosten, 2)}`;
   return (
     <>
       <div className="geb-bk">
@@ -281,7 +282,7 @@ export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaMod
                   </span>
                 </span>
                 <i className="bc-t">{a.plan[b]}</i>
-                <i className="bc-t">{a.plan[b] > 0 ? C(z.kosten) : "–"}</i>
+                <i className="bc-t">{a.plan[b] > 0 ? C(z.kosten, 2) : "–"}</i>
               </button>
             );
           })}
@@ -289,21 +290,21 @@ export function ArenaBlatt({ a, sel, onWaehle, delegiert, kasse }: { a: ArenaMod
         <div className="geb-vn">
           <div>
             <small>Kosten einmalig</small>
-            <strong className="bc-t">{C(a.kosten)}</strong>
+            <strong className="bc-t">{C(a.kosten, 2)}</strong>
           </div>
           <div>
             <small>Kasse danach</small>
             <strong className="bc-t">
-              <s>{C(kasse)} →</s> {C(kasse - a.kosten)}
+              <s>{C(kasse, 2)} →</s> {C(kasse - a.kosten, 2)}
             </strong>
           </div>
           <div>
             <small>Unterhalt je Saison</small>
-            <strong className="bc-t"><Delta wert={-a.unterhaltPlan} nk={1} suffix="C" /></strong>
+            <strong className="bc-t"><Delta wert={-a.unterhaltPlan} nk={2} suffix="C" /></strong>
           </div>
           <div>
             <small>Bringt ca. netto je Saison</small>
-            <strong className="bc-t">{a.geplant ? <Delta wert={bringt} nk={1} suffix="C" /> : "–"}</strong>
+            <strong className="bc-t">{a.geplant ? <Delta wert={bringt} nk={2} suffix="C" /> : "–"}</strong>
           </div>
           <div className="geb-vn__breit">
             <small>Rechnet sich nach</small>

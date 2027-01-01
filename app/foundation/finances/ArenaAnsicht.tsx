@@ -20,15 +20,16 @@ import {
   DAUERKARTEN_LABEL,
   DAUERKARTEN_RABATT,
   DAUERKARTEN_STUFEN,
+  GRUND_PLAETZE,
   obergrenze,
-  schrittGroesse,
+  SCHRITT_GROESSE,
   ausbauVorschau,
   gesamtPlaetze,
   leiterZeile,
   maxSchritte,
+  offeneSchritte,
   preisJePlatz,
   rechneHeimspiel,
-  schritteGebaut,
   volleHausSaison,
 } from "@/lib/arena/arena-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
@@ -114,7 +115,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
     );
   }
 
-  const aendere = (b: ArenaBereich, d: number) => setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(maxSchritte(b) - schritteGebaut(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
+  const aendere = (b: ArenaBereich, d: number) => setPlan((p) => ({ ...p, [b]: Math.max(0, Math.min(offeneSchritte(b, stand.plaetze[b], stand.massstab), p[b] + d)) }));
   const absenden = async () => {
     if (!onAktion || laeuft) return;
     setLaeuft(true);
@@ -135,7 +136,8 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
   const dauerGeldStufen = DAUERKARTEN_STUFEN.map((s) => (dauer?.stufe === s ? dauer.geld : dauerkartenFuer(gameState, teamId, s).geld));
   const dauerOffen = dauerKannWaehlen && saisonstartStand(gameState, teamId, "dauerkarten") === "offen";
   const voll = volleHausSaison(stand.plaetze, liga1, heim, stand.massstab);
-  const schritt = schrittGroesse(stand.massstab);
+  const schritt = SCHRITT_GROESSE;
+  const massstab = stand.massstab ?? 1;
   const hoechstens = obergrenze(stand.massstab);
   const letztes = stand.heimspiele[stand.heimspiele.length - 1] ?? null;
   const fanSaisonDelta = stand.fanbasis - (stand.fanStart ?? stand.fanbasis);
@@ -279,20 +281,21 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
             </thead>
             <tbody>
               {ARENA_BEREICHE.map((b) => {
-                const erste = leiterZeile(b, 1, liga1, heim, stand.massstab);
-                const letzte = leiterZeile(b, maxSchritte(b), liga1, heim, stand.massstab);
-                const zweite = leiterZeile(b, BAU_STAFFEL[b].erste + 1, liga1, heim, stand.massstab);
+                const erste = leiterZeile(b, 1, liga1, heim, massstab);
+                // Letzter GANZER Schritt: der allerletzte kann kleiner sein.
+                const letzte = leiterZeile(b, Math.floor(((hoechstens[b] / massstab - GRUND_PLAETZE[b]) * massstab) / schritt[b]), liga1, heim, massstab);
+                const zweite = leiterZeile(b, Math.ceil(BAU_STAFFEL[b].erste * massstab) + 1, liga1, heim, massstab);
                 const einSchritt = ausbauVorschau({ plaetze: stand.plaetze, schritte: { [b]: 1 }, fanbasis: stand.fanbasis, stimmung: stand.stimmung, liga1, sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim, massstab: stand.massstab });
-                const amEnde = schritteGebaut(b, stand.plaetze[b], stand.massstab) >= maxSchritte(b);
+                const amEnde = offeneSchritte(b, stand.plaetze[b], massstab) <= 0;
                 return (
                   <tr key={b}>
                     <td>{BEREICH_NAME[b]}</td>
                     <td className="bc-t">+{ganz(schritt[b])}</td>
-                    <td className="bc-t">{zahl(erste.bau, 1)} · {zahl(letzte.bau, 1)} C</td>
-                    <td className="bc-t">{zahl(erste.unterhalt, 1)} C</td>
-                    <td className="bc-t">{zahl(schritt[b] * preisJePlatz(b, liga1, stand.massstab) * heim, 1)} C</td>
-                    <td className="bc-t" data-testid={`arena-leiter-heute-${b}`}>{amEnde ? "–" : `${zahl(einSchritt.nettoErwartet + einSchritt.unterhalt, 1)} C`}</td>
-                    <td className="bc-t">{zahl(erste.nettoSchritt, 1)} C</td>
+                    <td className="bc-t">{zahl(erste.bau)} · {zahl(letzte.bau)} C</td>
+                    <td className="bc-t">{zahl(erste.unterhalt)} C</td>
+                    <td className="bc-t">{zahl(schritt[b] * preisJePlatz(b, liga1, stand.massstab) * heim)} C</td>
+                    <td className="bc-t" data-testid={`arena-leiter-heute-${b}`}>{amEnde ? "–" : `${zahl(einSchritt.nettoErwartet + einSchritt.unterhalt)} C`}</td>
+                    <td className="bc-t">{zahl(erste.nettoSchritt)} C</td>
                     <td className="bc-t">{saisons(erste.bezahlt)} · {saisons(zweite.bezahlt)}</td>
                     <td className="bc-t">{ganz(stand.plaetze[b])} · {ganz(hoechstens[b])}</td>
                   </tr>
@@ -300,7 +303,7 @@ export default function ArenaAnsicht({ gameState, teamId, onAktion, kannSchreibe
               })}
               <tr className="is-su">
                 <td>Voll ausgebaut</td><td />
-                <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b), liga1, heim, stand.massstab).bauGesamt, 0), 1)} gesamt</td>
+                <td className="bc-t" colSpan={2}>{C(ARENA_BEREICHE.reduce((s, b) => s + leiterZeile(b, maxSchritte(b, massstab), liga1, heim, massstab).bauGesamt, 0), 1)} gesamt</td>
                 <td className="bc-t">{C(volleHausSaison(hoechstens, liga1, heim, stand.massstab), 1)}</td><td colSpan={3} /><td className="bc-t">{ganz(gesamtPlaetze(hoechstens))}</td>
               </tr>
             </tbody>

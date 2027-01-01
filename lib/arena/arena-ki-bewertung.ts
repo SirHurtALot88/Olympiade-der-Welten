@@ -16,7 +16,7 @@
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { KI_REHA_RUECKLAGE_S1_FAKTOR } from "@/lib/ai/ki-schonung-reha-regeln";
 import { resolveKiRuecklageFuerTeam } from "@/lib/finance/ki-ruecklage";
-import { schrittGroesse, ausbauVorschau, maxSchritte, schritteGebaut } from "@/lib/arena/arena-modell";
+import { SCHRITT_GROESSE, ausbauVorschau, offeneSchritte } from "@/lib/arena/arena-modell";
 import { fanPrognoseFaktor } from "@/lib/arena/fan-modell";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { holeArenaStand, istLiga1, letzteDreiSchnitt, ligaTabellenAnteil, sponsorStufen, heimspieleDerSaison } from "@/lib/arena/arena-stand";
@@ -80,13 +80,15 @@ export function bewerteKiArena(gameState: GameState, teamId: string): KiArenaEnt
       aus.abgelehnt.push({ bereich: b, grund: "Logen erst mit Erfolg und großem Sponsor" });
       continue;
     }
-    const grenze = Math.min(KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON - stand.ausbauSaison[b], maxSchritte(b) - schritteGebaut(b, stand.plaetze[b], stand.massstab));
+    // Die KI-Grenze zaehlt in Grundschritten: im Massstab 2,5 sind das entsprechend mehr der kleinen Schritte (gleich viele Plaetze wie vorher).
+    const massstab = stand.massstab ?? 1;
+    const grenze = Math.min(Math.round(KI_MAX_SCHRITTE_JE_BEREICH_UND_SAISON * massstab) - stand.ausbauSaison[b], offeneSchritte(b, stand.plaetze[b], massstab));
     if (grenze <= 0) {
       aus.abgelehnt.push({ bereich: b, grund: "Grenze erreicht" });
       continue;
     }
     // Ueberhang der Nachfrage in Schritten (mindestens einer, weil der Bereich voll ist); Logen fuellen sich anteilig, dort ein Schritt.
-    const ueberhang = b === "loge" ? 1 : Math.max(1, Math.floor((schnitt.nachfrage[b] * fanFaktor - stand.plaetze[b]) / schrittGroesse(stand.massstab)[b]));
+    const ueberhang = b === "loge" ? Math.round(massstab) : Math.max(1, Math.floor((schnitt.nachfrage[b] * fanFaktor - stand.plaetze[b]) / SCHRITT_GROESSE[b]));
     // Schritte so weit zuruecknehmen, bis sie sich in acht Saisons bezahlen und das freie Geld reicht.
     for (let n = Math.min(ueberhang, grenze); n >= 1; n -= 1) {
       const v = ausbauVorschau({ plaetze: stand.plaetze, schritte: { [b]: n }, fanbasis: stand.fanbasis * fanFaktor, stimmung: stand.stimmung, liga1: istLiga1(gameState, teamId), sponsorStufe: sponsor, tabellenAnteil: tabelle, heimspiele: heim, massstab: stand.massstab });

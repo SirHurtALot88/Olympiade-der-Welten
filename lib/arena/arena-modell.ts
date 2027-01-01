@@ -25,7 +25,7 @@ export const PREIS_JE_1000: Record<ArenaBereich, number> = {
 
 /** Die Grundarena: 4.000 Plaetze, davon 3.000 Steh und 1.000 Sitz, keine Logen. Kostet nichts und hat keinen Unterhalt. */
 export const GRUND_PLAETZE: ArenaPlaetze = { steh: 3000, sitz: 1000, loge: 0 };
-/** Ein Ausbau-Schritt (h.1): Steh und Sitz +1.000, Loge +100. */
+/** Ein Ausbau-Schritt (h.1): Steh und Sitz +1.000, Loge +100. In JEDEM Massstab gleich (Chris, 01.01.). */
 export const SCHRITT_GROESSE: ArenaPlaetze = { steh: 1000, sitz: 1000, loge: 100 };
 /** Obergrenzen (PM 22.11.): 15.000 Steh, 10.000 Sitz, 1.200 Logen. */
 export const OBERGRENZE: ArenaPlaetze = { steh: 15000, sitz: 10000, loge: 1200 };
@@ -59,13 +59,14 @@ export const ZUSCHLAG_MAX: Record<ArenaBereich, number> = { steh: 0.25, sitz: 0.
 
 /**
  * MASSSTAB (Chris, 24.12.; Stempel `arenaSpreizung`): in neuen Spielen haben die Stadien rund 2,5-mal so viele Plaetze und Fans, dafuer kostet eine
- * Karte nur zwei Fuenftel. Grundarena, Ausbau-Schritt und Obergrenzen wachsen mit, Bau und Unterhalt je Schritt bleiben gleich: das Geld bleibt dasselbe.
+ * Karte nur zwei Fuenftel. Grundarena und Obergrenzen wachsen mit.
+ * KLEINE SCHRITTE (Chris, 01.01.): der Ausbau-Schritt waechst NICHT mit (bleibt 1.000 / 100 Plaetze); dafuer kostet er beim Bau und im Unterhalt
+ * nur 1/Massstab eines Grundschrittes (BAU_STAFFEL, UNTERHALT_JE_SCHRITT). Je Platz bleibt das Geld dasselbe.
  * Der Massstab steht am Arena-Stand (`ArenaTeamStand.massstab`, fehlt = 1); jede Rechnung mit Plaetzen bekommt ihn von dort.
  */
 export const ARENA_MASSSTAB_WEIT = 2.5;
 export const malMassstab = (p: ArenaPlaetze, massstab: number): ArenaPlaetze => ({ steh: p.steh * massstab, sitz: p.sitz * massstab, loge: p.loge * massstab });
 export const grundPlaetze = (massstab = 1): ArenaPlaetze => malMassstab(GRUND_PLAETZE, massstab);
-export const schrittGroesse = (massstab = 1): ArenaPlaetze => malMassstab(SCHRITT_GROESSE, massstab);
 export const obergrenze = (massstab = 1): ArenaPlaetze => malMassstab(OBERGRENZE, massstab);
 
 export const NULL_PLAETZE: ArenaPlaetze = { steh: 0, sitz: 0, loge: 0 };
@@ -94,13 +95,40 @@ export function volleHausSaison(plaetze: ArenaPlaetze, liga1: boolean, heimspiel
 
 /* ------------------------------------------------------------------------------------------------ Ausbau */
 
-/** Zahl der Schritte, die ein Bereich ueber der Grundarena hat. */
+/** Zahl der Schritte, die ein Bereich ueber der Grundarena des Massstabs hat. */
 export function schritteGebaut(bereich: ArenaBereich, plaetze: number, massstab = 1): number {
-  return Math.max(0, Math.round((plaetze / massstab - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich]));
+  return Math.max(0, Math.round((plaetze - GRUND_PLAETZE[bereich] * massstab) / SCHRITT_GROESSE[bereich]));
 }
 
-export function maxSchritte(bereich: ArenaBereich): number {
-  return Math.round((OBERGRENZE[bereich] - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich]);
+/** Schritte von der Grundarena bis zur Obergrenze (der letzte kann kleiner sein: 22,5 Sitz-Schritte im Massstab 2,5). */
+export function maxSchritte(bereich: ArenaBereich, massstab = 1): number {
+  return Math.ceil(((OBERGRENZE[bereich] - GRUND_PLAETZE[bereich]) * massstab) / SCHRITT_GROESSE[bereich]);
+}
+
+/** So viele Schritte gehen ab `plaetze` noch. Massstab 1 wie bisher; sonst bis zur Obergrenze (auch unter der Grundarena). */
+export function offeneSchritte(bereich: ArenaBereich, plaetze: number, massstab = 1): number {
+  if (massstab === 1) return Math.max(0, maxSchritte(bereich) - schritteGebaut(bereich, plaetze));
+  return Math.max(0, Math.ceil((OBERGRENZE[bereich] * massstab - plaetze) / SCHRITT_GROESSE[bereich]));
+}
+
+/** Grundschritte (in Massstab-1-Schritten, auch Bruchteile), die ueber der Grundarena stehen. */
+function grundSchritte(bereich: ArenaBereich, plaetze: number, massstab: number): number {
+  return Math.max(0, plaetze / massstab - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich];
+}
+
+/** Bau der Grundschritte zwischen `von` und `bis` (Bruchteile anteilig, Staffel wie `schrittPreis`). */
+function bauZwischen(bereich: ArenaBereich, von: number, bis: number): number {
+  const s = BAU_STAFFEL[bereich];
+  const billig = Math.min(bis, s.erste) - Math.min(von, s.erste);
+  return billig * s.preisA + (bis - von - billig) * s.preisB;
+}
+
+/** Bau von `schritte` Schritten ab dem heutigen Stand. Massstab 1: ganze Schritte wie bisher; sonst anteilig je Platz. */
+export function ausbauPreis(bereich: ArenaBereich, plaetze: number, schritte: number, massstab = 1): number {
+  if (massstab === 1) return bauKosten(bereich, schritteGebaut(bereich, plaetze), schritte);
+  const mehr = Math.max(0, Math.min(schritte * SCHRITT_GROESSE[bereich], OBERGRENZE[bereich] * massstab - plaetze));
+  const von = grundSchritte(bereich, plaetze, massstab);
+  return runde2(bauZwischen(bereich, von, von + mehr / massstab / SCHRITT_GROESSE[bereich]));
 }
 
 /** Bau des `nr`-ten Schrittes (1-basiert) in C. */
@@ -116,12 +144,17 @@ export function bauKosten(bereich: ArenaBereich, gebaut: number, schritte: numbe
   return runde2(summe);
 }
 
+function unterhaltBereich(bereich: ArenaBereich, plaetze: number, massstab: number): number {
+  const schritte = massstab === 1 ? schritteGebaut(bereich, plaetze) : grundSchritte(bereich, plaetze, massstab);
+  return schritte * UNTERHALT_JE_SCHRITT[bereich];
+}
+
 export function unterhaltSaison(plaetze: ArenaPlaetze, massstab = 1): number {
-  return runde2(ARENA_BEREICHE.reduce((s, b) => s + schritteGebaut(b, plaetze[b], massstab) * UNTERHALT_JE_SCHRITT[b], 0));
+  return runde2(ARENA_BEREICHE.reduce((s, b) => s + unterhaltBereich(b, plaetze[b], massstab), 0));
 }
 
 export function plaetzeNachSchritten(plaetze: ArenaPlaetze, schritte: Partial<Record<ArenaBereich, number>>, massstab = 1): ArenaPlaetze {
-  return mapBereiche((b) => Math.min(OBERGRENZE[b] * massstab, plaetze[b] + (schritte[b] ?? 0) * SCHRITT_GROESSE[b] * massstab));
+  return mapBereiche((b) => Math.min(OBERGRENZE[b] * massstab, plaetze[b] + (schritte[b] ?? 0) * SCHRITT_GROESSE[b]));
 }
 
 /* ------------------------------------------------------------------------------------------------ Nachfrage und Kasse */
@@ -343,12 +376,11 @@ export function ausbauVorschau(input: {
   const neu = rechneHeimspiel({ ...basis, plaetze: nachher });
   const zeilen: AusbauZeile[] = ARENA_BEREICHE.map((b) => {
     const gewuenscht = Math.max(0, Math.round(input.schritte[b] ?? 0));
-    const gebaut = schritteGebaut(b, input.plaetze[b], m);
-    const schritte = Math.min(gewuenscht, maxSchritte(b) - gebaut);
-    const kosten = bauKosten(b, gebaut, schritte);
+    const offen = offeneSchritte(b, input.plaetze[b], m);
+    const schritte = Math.min(gewuenscht, offen);
+    const kosten = ausbauPreis(b, input.plaetze[b], schritte, m);
     // Mehr Unterhalt = was die Buchung danach nimmt (kleine Stadien unter der Grundarena zahlen erst ab ihr); gezeigt = gebucht.
-    const gebautNachher = schritteGebaut(b, input.plaetze[b] + Math.max(0, schritte) * SCHRITT_GROESSE[b] * m, m);
-    const unterhalt = runde2((gebautNachher - gebaut) * UNTERHALT_JE_SCHRITT[b]);
+    const unterhalt = runde2(unterhaltBereich(b, nachher[b], m) - unterhaltBereich(b, input.plaetze[b], m));
     const mehrPlaetze = nachher[b] - input.plaetze[b];
     const voll = mehrPlaetze * preisJePlatz(b, input.liga1, m) * n - unterhalt;
     const erwartet = (neu.kasse[b] - alt.kasse[b]) * n - unterhalt;
@@ -364,7 +396,7 @@ export function ausbauVorschau(input: {
       bezahltVoll: schritte > 0 ? saisonsBisBezahlt(kosten, voll) : null,
       bezahltErwartet: schritte > 0 ? saisonsBisBezahlt(kosten, erwartet) : null,
       nichtVoll: input.plaetze[b] > 0 && alt.auslastung[b] < 0.9,
-      amLimit: gebaut + schritte >= maxSchritte(b),
+      amLimit: schritte >= offen,
     };
   });
   const kosten = runde2(zeilen.reduce((s, z) => s + z.kosten, 0));
@@ -381,14 +413,18 @@ export function ausbauVorschau(input: {
   };
 }
 
-/** Eine Zeile der Ausbau-Leiter (h.2 / i.1): Schritt `nr` eines Bereichs. */
+/** Eine Zeile der Ausbau-Leiter (h.2 / i.1): Schritt `nr` eines Bereichs (Schritte zu 1.000 bzw. 100 Plaetzen ab der Grundarena). */
 export function leiterZeile(bereich: ArenaBereich, nr: number, liga1: boolean, heimspiele = HEIMSPIELE_REFERENZ, massstab = 1) {
-  const plaetze = (GRUND_PLAETZE[bereich] + nr * SCHRITT_GROESSE[bereich]) * massstab;
-  const bauGesamt = bauKosten(bereich, 0, nr);
-  const unterhalt = runde2(nr * UNTERHALT_JE_SCHRITT[bereich]);
-  const schrittPreisNr = nr > 0 ? schrittPreis(bereich, nr) : 0;
+  const anteil = 1 / massstab;
+  // Der letzte Schritt endet an der Obergrenze (im Massstab 2,5 hat Sitz dort nur noch 500 Plaetze).
+  const grundMax = (OBERGRENZE[bereich] - GRUND_PLAETZE[bereich]) / SCHRITT_GROESSE[bereich];
+  const bis = (n: number) => (massstab === 1 ? n : Math.min(n * anteil, grundMax));
+  const plaetze = GRUND_PLAETZE[bereich] * massstab + bis(nr) * massstab * SCHRITT_GROESSE[bereich];
+  const bauGesamt = massstab === 1 ? bauKosten(bereich, 0, nr) : runde2(bauZwischen(bereich, 0, bis(nr)));
+  const unterhalt = runde2(bis(nr) * UNTERHALT_JE_SCHRITT[bereich]);
+  const schrittPreisNr = nr <= 0 ? 0 : massstab === 1 ? schrittPreis(bereich, nr) : runde2(bauZwischen(bereich, bis(nr - 1), bis(nr)));
   const hausSaison = plaetze * preisJePlatz(bereich, liga1, massstab) * heimspiele;
-  const nettoSchritt = SCHRITT_GROESSE[bereich] * massstab * preisJePlatz(bereich, liga1, massstab) * heimspiele - UNTERHALT_JE_SCHRITT[bereich];
+  const nettoSchritt = SCHRITT_GROESSE[bereich] * preisJePlatz(bereich, liga1, massstab) * heimspiele - anteil * UNTERHALT_JE_SCHRITT[bereich];
   return {
     nr,
     plaetze,
