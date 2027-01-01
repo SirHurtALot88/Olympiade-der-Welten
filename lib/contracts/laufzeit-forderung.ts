@@ -76,6 +76,8 @@ export type LaufzeitFenster = {
   alterPreis?: readonly number[];
   /** Stempel `alterLaufzeitRegel`: ein Star. Unter seiner Forderung unterschreibt er nur 1 bis 2 Saisons. */
   star?: boolean;
+  /** Stempel `starLohn`: ein selbstbewusstes Talent unterschreibt nie laenger als das, egal was es kostet. */
+  nieUeber?: number;
 };
 
 export type LaufzeitBewertung = LaufzeitFenster & {
@@ -151,7 +153,7 @@ export function bewerteLaufzeit(fenster: LaufzeitFenster, laufzeit: number): Lau
   const proUeber = LAUFZEIT_FORDERUNG.UEBER_GRUND + LAUFZEIT_FORDERUNG.UEBER_FEST * fenster.festigkeit;
   // TENDENZ: nie eine harte Ablehnung; jede Saison darunter zaehlt, der Aufschlag skaliert mit der Anziehung des Teams.
   const tendenz = fenster.tendenz ?? null;
-  const abgelehnt = tendenz ? false : unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB;
+  const abgelehnt = (fenster.nieUeber != null && l > fenster.nieUeber) || (tendenz ? false : unter >= LAUFZEIT_FORDERUNG.ABLEHNUNG_AB);
   const faktor = tendenz ? tendenz.aufschlagFaktor : 1;
   const aufschlagPct = (tendenz ? (unter > 0 ? unter * proUnter : ueber * proUeber) * faktor : unter > 0 ? proUnter : ueber * proUeber);
   return { ...fenster, laufzeit: l, unter, ueber, aufschlagPct: Math.round(aufschlagPct * 10000) / 10000, abgelehnt, alterFaktor: fenster.alterPreis?.[l - 1] ?? 1 };
@@ -203,7 +205,7 @@ export function naechsteAnnehmbareLaufzeit(
 
 /** Satz fuer die Anzeige („will mindestens 3 Saisons oder geht“). */
 export function laufzeitForderungSatz(
-  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz"> & { alterFaktor?: number },
+  b: Pick<LaufzeitBewertung, "mindest" | "wunsch" | "hoechst" | "abgelehnt" | "unter" | "ueber" | "aufschlagPct" | "tendenz" | "nieUeber"> & { alterFaktor?: number },
   /** Mit Spielstand steht hinter jeder Länge das Vertragsende. */
   gameState?: Pick<GameState, "season" | "gamePhase"> | null,
 ): string {
@@ -214,6 +216,7 @@ export function laufzeitForderungSatz(
   const alterSatz =
     Math.abs(alter - 1) < 0.02 ? "" : alter < 1 ? ` Im Schnitt der Jahre ist er weniger wert: ${Math.round((alter - 1) * 100)} %.` : ` Er legt in diesen Jahren noch zu: +${Math.round((alter - 1) * 100)} %.`;
   const mit = (satz: string) => `${grund ? `${satz} ${grund}` : satz}${alterSatz}`;
+  if (b.abgelehnt && b.nieUeber != null && b.unter === 0) return `Glaubt an seinen Durchbruch und bindet sich höchstens ${s(b.nieUeber)}.`;
   if (b.abgelehnt) return `Will mindestens ${s(b.mindest)} oder geht.`;
   if (b.unter > 0) {
     return mit(
