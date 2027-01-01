@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient } from "../billbee/client";
 import { loadBillbeeConfig } from "../billbee/credentials";
 import { applyStichtag } from "./lotsDb";
+import { stichtagEkNachtragen } from "./stichtagEkNachtrag";
 import { runOrderTax, type OrderTaxRun } from "./orderTax";
 import { abgleichLose } from "./lotsSync";
 import { protokolliere } from "../protokoll/lauf";
@@ -23,6 +24,8 @@ export async function steuerTakt(prisma: PrismaClient, now: Date = new Date()): 
     // Set-Erscheinungsdaten für die Stichtag-Regel „ältere Editionen“ (wöchentlich, auch schon vor dem Stichtag für die Vorschau).
     await refreshSetDates(prisma, fetch, now);
     await applyStichtag(prisma, now);
+    // Einmaliger EK-Nachtrag für die drei Dreireich-Riss-Stichtag-Lose (Chris 01.01.2027); danach ohne Wirkung.
+    await stichtagEkNachtragen(prisma, now);
     const { config } = await loadBillbeeConfig(prisma);
     // Reihenfolge: zuerst Bestellungen zuteilen (auch Stornos zurückbuchen), dann neue Zugänge als Lose, dann eBay-Steuer nach dem neuen Topfstand.
     const run = await runOrderTax(prisma, config ? new BillbeeClient(config, { maxRetries: 1 }) : null, now);
