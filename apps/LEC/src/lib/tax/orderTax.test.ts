@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BillbeeClient } from "../billbee/client";
 import { createTestDb, type TestDb } from "../pipeline/testDb";
 import { applyStichtag } from "./lotsDb";
-import { loadKontrollliste, runOrderTax, setVatModeAuto, VAT_MODE_DIFF, VAT_MODE_REGEL } from "./orderTax";
+import { loadKontrollliste, pruefeSatzJePosition, runOrderTax, setVatModeAuto, VAT_MODE_DIFF, VAT_MODE_REGEL } from "./orderTax";
 
 const DB_TEST_TIMEOUT_MS = 30_000;
 const JAN = new Date("2027-01-05T10:00:00Z");
@@ -116,4 +116,13 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
     expect((await db.prisma.stockLot.findFirst({ where: { articleId: alt } }))?.rest).toBe(3);
     expect(await loadKontrollliste(db.prisma, JAN)).toEqual([]);
   }, DB_TEST_TIMEOUT_MS);
+});
+
+describe("Satz je Position aus der Billbee-Antwort", () => {
+  const lots = [{ articleId: "a", lotId: "1", topf: "19" as const, qty: 1, ek: null }, { articleId: "b", lotId: "2", topf: "25a" as const, qty: 2, ek: 0.5 }];
+  it("stimmt, weicht ab, nicht prüfbar", () => {
+    expect(pruefeSatzJePosition(lots, [{ Quantity: 1, TaxIndex: 1 }, { Quantity: 2, TaxIndex: 0 }])).toBe("");
+    expect(pruefeSatzJePosition(lots, [{ Quantity: 1, TaxIndex: 0 }, { Quantity: 2, TaxIndex: 0 }])).toMatch(/0 von 3 Stück mit 19 %, laut Töpfen sollten es 1/);
+    expect(pruefeSatzJePosition(lots, undefined)).toBeNull();
+  });
 });
