@@ -1222,7 +1222,16 @@ export function DraftBrett({
               <span className={`re${sperre === "abloese" ? " nicht" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className="t">{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
               <span className={`re${sperre === "gehalt" ? " nicht" : ""}`} title={it.gehaltSpanne ? "Gehalt als Spanne: genau steht es nach dem Pick fest" : undefined} data-testid="draft-gehalt"><b className="t">{it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)}</b></span>
               <span><span className={`gef g${Math.min(3, g)} t`}>{g ? `${g}×` : "–"}</span></span>
-              <span className="vs">{sperrMarke ?? (staerkt != null ? <span className="t"><b>{staerkt}</b> /{DISZIPLINEN.length}</span> : "—")}</span>
+              <span className="vs">
+                {sperrMarke ?? (
+                  <>
+                    {k.verhandlung ? (
+                      <button type="button" className="vhd" disabled={!mein?.darfPicken} title={mein?.darfPicken ? "Vertragsfenster öffnen" : "Erst wenn du am Zug bist"} onClick={(e) => { e.stopPropagation(); k.verhandeln?.(it.playerId); }} data-testid="draft-zeile-verhandeln">Verhandeln</button>
+                    ) : null}
+                    {staerkt != null ? <span className="t vs-zahl"><b>{staerkt}</b> /{DISZIPLINEN.length}</span> : <span className="vs-zahl">—</span>}
+                  </>
+                )}
+              </span>
             </div>
           );
         })}

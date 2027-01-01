@@ -677,3 +677,9 @@
 .drf .dsb-vgl-zeile > b { font-size: calc(1.05 * var(--u)); text-align: center; }
 .drf .dsb-vgl-zeile > span { text-align: center; }
 .drf .dsb-vgl-zeile > .besser { color: var(--gut); }
+
+/* Verhandeln aus der Liste (01.01.): nur an der gewählten und überfahrenen Zeile, statt der Disziplin-Zahl. */
+.drf .db .mz .vs .vhd { display:none;max-width:100%;font:inherit;font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:0;white-space:nowrap;line-height:1;padding:calc(.3 * var(--u)) calc(.2 * var(--u));border:1px solid var(--gold);border-radius:calc(.25 * var(--u));background:transparent;color:var(--gold);cursor:pointer }
+.drf .db .mz:is(.an,:hover) .vs .vhd { display:inline-block }
+.drf .db .mz:is(.an,:hover) .vs .vhd ~ .vs-zahl { display:none }
+.drf .db .mz .vs .vhd:disabled { opacity:.4;cursor:default }

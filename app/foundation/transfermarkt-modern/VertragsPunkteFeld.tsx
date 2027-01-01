@@ -47,6 +47,8 @@ export function VertragsPunkteFeld({
   const rollenName = rolle?.optionen.find((o) => o.key === wahl.rolle)?.name;
   const rollenOption = rolle?.optionen.find((o) => o.key === wahl.rolle);
   const gesamt = (gesamtPunkteFaktor(ansicht) - 1) * 100;
+  // 01.01.: die Zahl am Kopf wurde als Laufzeit-Aufschlag gelesen, darum steht davor, wofür sie gilt.
+  const nurRolle = rolle != null && !(ausstieg && wahl.ausstiegVielfaches != null) && !(praemie && wahl.einsatzPraemie) && !wahl.erfolg?.length;
   const kurz = [
     rollenName ?? (rolle ? "keine Rollenzusage" : null),
     ausstieg ? (wahl.ausstiegVielfaches != null ? `Klausel ${betragC(ausstiegBetragAus(ausstieg.basis, wahl.ausstiegVielfaches))}` : "keine Klausel") : null,
@@ -71,7 +73,7 @@ export function VertragsPunkteFeld({
       <button type="button" className="vpf-kopf" aria-expanded={offen} onClick={() => setOffen((v) => !v)} data-testid="vertrags-punkte-auf">
         <span className="vpf-titel">Rolle, Klauseln &amp; Boni</span>
         <span className="vpf-kurz" data-testid="vertrags-punkte-kurz">{kurz}</span>
-        <b className={`t ${ton(gesamt)}`} title="Wirkung auf seine Gehaltsforderung">{wirkung(gesamt)}</b>
+        <b className={`t ${ton(gesamt)}`} title="Wirkung auf seine Gehaltsforderung"><small>{nurRolle ? "Rolle " : "dafür "}</small>{wirkung(gesamt)}</b>
         <i aria-hidden>{offen ? "▴" : "▾"}</i>
       </button>
       {verlangt ? <p className="vpf-verlangt" data-testid="vertrags-punkte-verlangt">Verlangt {verlangt}.</p> : null}
