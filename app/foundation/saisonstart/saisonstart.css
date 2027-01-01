@@ -164,3 +164,41 @@
   min-height: clamp(30px, 1.7vw, 44px);
   font-size: clamp(14px, 0.8vw, 22px);
 }
+
+/* Leiste über der Trainingsseite; die Seite darunter wird um ihre Höhe niedriger, damit nichts scrollt. */
+.saisonstart-leiste {
+  height: clamp(62px, 4vw, 96px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 16px;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 10px;
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-creme, #f4e6c4);
+  font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif);
+}
+.saisonstart-leiste p {
+  margin: 2px 0 0;
+  font-size: clamp(16px, 1vw, 26px);
+}
+.saisonstart-leiste button {
+  flex: none;
+  min-height: clamp(40px, 2.3vw, 56px);
+  padding: 0 24px;
+  border: 1px solid var(--bc-gold, #f0c35a);
+  border-radius: 7px;
+  background: var(--bc-gold, #f0c35a);
+  color: #17120a;
+  font: 700 clamp(18px, 1.1vw, 28px) var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  cursor: pointer;
+}
+.saisonstart-leiste button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.saisonstart-leiste ~ .te {
+  height: max(520px, calc(var(--fb-seiten-h, calc(100dvh - 158px - 5.1 * var(--fb-u, 16px) - max(0px, (100vw - 1700px) * 0.07))) - clamp(62px, 4vw, 96px) - 16px));
+}

@@ -71,3 +71,12 @@ Chris (24.12.): „dann müsste die wahl dort ja auch ausgegraut sein und nicht 
 - KI, delegierte Bereiche und der gemeinsame Raum werden nicht aufgehalten; ohne Wahl gilt, was vorher galt. Eine schon getroffene Wahl zählt.
 - Verlässt der Kapitän oder der Botschafter den Klub, kommt eine Aufgabe in die Inbox. Die Neuwahl ist dann auch mitten in der Saison frei und kostet keine Moral.
 - Bewusst nicht drin: Ticketpreise (gibt es nicht), Entwicklungsplätze (ergeben sich aus dem Kader), Scouting-Aufträge (Chefscout läuft von selbst), Gebäude, Kredit und Formkarten (freiwillig bzw. je Spieltag).
+
+## Training im Saisonstart (01.01.)
+Chris (01.01.): „vor dem ersten spieltag war gar nicht training im flow jetzt hab dort nichts eingestellt! das muss mit in den flow zu beginn der season“
+
+- Preseason-Woche 3 hat „Training“ als eigene offene Aufgabe; „Weiter“ führt auf die Trainingsseite.
+- Dort steht vor Spieltag 1 die Leiste „Training steht, weiter“ (`TrainingSaisonstartLeiste`): sie bestätigt den Stand und führt zurück.
+- „Alle Vorschläge übernehmen“ und „Fertig“ nehmen das Training **nicht** mit. Nur „Die KI soll das machen“ tut es, mit Hinweis darunter.
+- Delegiertes Training und KI-Teams: wie bisher, keine Aufgabe.
+
