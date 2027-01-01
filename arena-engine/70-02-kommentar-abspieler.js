@@ -160,7 +160,7 @@
   // ---- Meldung aus der Disziplin ------------------------------------------------------------------
   function kommentarEreignis(key,ctx){
     try{
-      if(!kommentarAn()||bkMuted)return;
+      if(!kommentarAn()||bkMuted||tgaStumm())return;   // 70-08: das TDM-Gespraech spricht, die Einzelsaetze schweigen
       const def=KOM_EV[key]; if(!def)return;
       const jetzt=wandMs();
       // Tempo: ab doppelter Geschwindigkeit nur noch Entscheidendes (der Ton kaeme sonst nicht mehr hinterher).
@@ -416,6 +416,7 @@
   function kommentarStopp(){
     try{
       komAbbrechen(); komQueue=[]; komTaktStoppen(); komPausiert=false;
+      stimmeAbbrechen(); // offene Live-Stimmen (70-05)
     }catch(e){}
   }
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)

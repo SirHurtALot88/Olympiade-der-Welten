@@ -27,6 +27,7 @@
   }
   let schnelldurchVersprechen=null;
   function schnellDurch(){
+    tgaStopp();   // 70-08: die Schnellsimulation spricht nicht
     if(disc==="mini-dm"){
       const startBtn=document.getElementById("mdffaStart");
       if(startBtn)startBtn.disabled=true;
@@ -37,7 +38,7 @@
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
     // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
+    anpfiffLauf=null; anpfiffOverlayAus(); tdmEinlaufBeenden(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
