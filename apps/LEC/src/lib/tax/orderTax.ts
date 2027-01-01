@@ -4,7 +4,6 @@ import type { PrismaClient } from "@prisma/client";
 import type { BillbeeClient } from "../billbee/client";
 import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung } from "./lots";
 import { loadStichtagStand } from "./lotsDb";
-import { regionOf } from "./quarter";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { erstattungInfo, istVoll } from "../orders/erstattung";
 
@@ -15,7 +14,7 @@ import { erstattungInfo, istVoll } from "../orders/erstattung";
  * Chris erstellt die Rechnungen von Hand einmal am Tag; die Kontrollliste zeigt vorher, was gesetzt, offen oder abweichend ist.
  *
  * Status: "offen" (noch nicht geschrieben), "gesetzt", "abweichend" (Billbee meldet einen anderen Modus), "fehler" (Schreiben gescheitert),
- * "ausland" (Drittland mit 19er Ware: LEC schreibt nichts, Chris entscheidet; reine § 25a-Ware im Drittland läuft wie Inland mit Modus 4), "storniert" (Lose zurückgebucht).
+ * "ausland" (alte Einträge vom 01.01.2027; Drittland läuft seither wie Inland), "storniert" (Lose zurückgebucht).
  */
 
 const AUTO_KEY = "steuer.vatmode.auto";
@@ -82,12 +81,11 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
         all.push(...zuteilung.map((z) => ({ ...z, articleId: it.articleId })));
       }
       for (const z of all) if (z.lotId) await tx.stockLot.update({ where: { id: z.lotId }, data: { rest: { decrement: z.qty } } });
-      // Drittland (Chris 01.01.2027): reine § 25a-Bestellung ohne Ausfuhrnachweis bleibt steuerpflichtig (§ 25a Abs. 5 UStG) und bekommt
-      // wie jede § 25a-Bestellung die Differenzbesteuerung; Drittland mit 19er Ware entscheidet Chris selbst.
+      // Drittland (Chris 31.12.2026 und 01.01.2027): kein Ausfuhrnachweis, also steuerpflichtig wie im Inland. Reine § 25a-Ware bekommt die
+      // Differenzbesteuerung, alles andere die Regelbesteuerung mit 19 %. LEC prüft solche Bestellungen wie alle anderen (Status „ausland“ gibt es nicht mehr).
       const expected = steuerartFuer(all);
-      const ausland = regionOf(o.country) === "drittland" && expected !== VAT_MODE_DIFF;
       await tx.orderTax.create({
-        data: { ref: o.ref, billbeeId: o.billbeeId, placedAt: o.placedAt, expected, status: ausland ? "ausland" : "offen", lots: JSON.stringify(all) },
+        data: { ref: o.ref, billbeeId: o.billbeeId, placedAt: o.placedAt, expected, status: "offen", lots: JSON.stringify(all) },
       });
     });
     zugeteilt++;
