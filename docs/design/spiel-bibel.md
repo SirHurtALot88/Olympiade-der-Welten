@@ -226,6 +226,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **KI-Klubs wollen wettbewerbsfähig bleiben** (Chris 01.01., `klub-haltung.md`): Verkaufsgewinne sind gut, aber wer Geld hat, hält seine Leistungsträger, ersetzt Abgänge und steckt Geld zuerst in den Kader, dann in Gebäude.
 - **Hochtraden lohnt sich** (Chris 01.01., `kauf-rechnung.md`): Verkaufserlös ist zuerst Transfergeld; die KI rechnet beim Kauf ein, dass ein fertiger Spieler sofort hilft und später wieder etwas einbringt.
 - **Reiche KI-Klubs setzen ihr Geld ein** (Chris, 01.01.): je mehr übrig ist, desto eher und teurer kaufen sie Bessere; Sparen wird nicht bestraft (`docs/regeln/ki-ueberschuss-kauf.md`).
+- Im Transferfenster darf jeder Kader kurz auf 20; bis Fensterschluss wieder höchstens 18, sonst geht es nicht weiter (Chris 1.1.; `ki-ueberschuss-kauf.md`).
   - GMs haben Investitionsvorlieben (Scouting, Training, Reha).
   - Ihre Entscheidungen erscheinen nachvollziehbar in den Liga-News (Transfers, Gerüchte, „warum geboostet“).
 - **Kein Gummiband.** Sponsoren sichern die unteren Plätze so ab, dass man mit Sparen im Plus bleibt, auch in tieferen Ligen.

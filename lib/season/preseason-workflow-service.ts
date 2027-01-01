@@ -1,4 +1,5 @@
 import { arenaRegelFuerNeueSaison } from "@/lib/arena/arena-regel";
+import { kaderUeberhangSperrgruende, raeumeKaderUeberhang } from "@/lib/market/fenster-ueberhang-schluss";
 import { buchePraegungSaisonende } from "@/lib/persoenlichkeit/praegung";
 import { stemplePotenzialUnsicher } from "@/lib/resolve/potenzial-unsicher";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
@@ -1306,11 +1307,17 @@ export function buildPreSeasonNextSeasonSetupToken(save: PersistedSaveGame) {
   };
 }
 
+function raeumeVorNeuerSaison(save: PersistedSaveGame, persistence: PersistenceService): PersistedSaveGame {
+  raeumeKaderUeberhang({ saveId: save.saveId, persistence });
+  return persistence.getSaveById(save.saveId) ?? save;
+}
+
 export function applyPreSeasonNextSeasonSetupLightweight(
   save: PersistedSaveGame,
   confirmToken: string | null | undefined,
   persistence: PersistenceService = createPersistenceService(),
 ): PreSeasonWorkflowApplyResult {
+  if (confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken) save = raeumeVorNeuerSaison(save, persistence);
   const setup = buildPreSeasonNextSeasonSetupToken(save);
   const basePreview: PreSeasonWorkflowPreview = {
     ok: true,
@@ -1745,6 +1752,8 @@ export async function applyPreSeasonNextSeasonSetup(
   // this exact in-memory `save` snapshot; re-checked against the freshly stored saveVersion right
   // before persisting so a concurrent co-op write that lands during one of those awaits (e.g. the
   // prize-money preview's real fs.readFile) is never silently clobbered.
+  // FENSTER_UEBERHANG: "Neue Saison" schliesst das Fenster, KI und delegierte Teams raeumen vorher auf (vor dem Merken der saveVersion).
+  if (confirmToken === buildPreSeasonNextSeasonSetupToken(save).confirmToken) save = raeumeVorNeuerSaison(save, persistence);
   const expectedSaveVersion = save.gameState.saveVersion ?? 0;
   const setup = buildPreSeasonNextSeasonSetupToken(save);
   let gemerkteVorschau: Promise<PreSeasonWorkflowPreview> | null = null;
@@ -1763,7 +1772,7 @@ export async function applyPreSeasonNextSeasonSetup(
     };
   }
   // VERLÄNGERN ODER FREIGEBEN: die Vorschau meldet es, die Buchung verweigert es auch (sonst liefe ein veralteter Knopf durch).
-  const offeneVertraege = vertragsentscheidungSperrgruende(save.gameState);
+  const offeneVertraege = [...vertragsentscheidungSperrgruende(save.gameState), ...kaderUeberhangSperrgruende(save.gameState)];
   if (offeneVertraege.length > 0) {
     const preview = await vorschau();
     return {

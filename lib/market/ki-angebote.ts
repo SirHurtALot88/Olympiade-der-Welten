@@ -94,7 +94,7 @@ export function legeKiAngeboteAn(gameState: GameState): { gameState: GameState; 
       zaehle(bericht, "kasse");
       continue;
     }
-    const ergebnis = legeAngebotAn(stand, { kaeuferTeamId: gebot.teamId, playerId: gebot.playerId, betrag: gebot.betrag, anbieterart: "ki" });
+    const ergebnis = legeAngebotAn(stand, { kaeuferTeamId: gebot.teamId, playerId: gebot.playerId, betrag: gebot.betrag, anbieterart: "ki", gehaltFaktor: gebot.gehaltFaktor ?? null });
     if (!ergebnis.ok) {
       zaehle(bericht, ergebnis.grund);
       continue;
