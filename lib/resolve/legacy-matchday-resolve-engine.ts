@@ -62,6 +62,8 @@ import { baueErgebnisTeileArena } from "@/lib/resolve/ergebnis-teile-arena";
 import { packeEinsatzWertTeile, type EinsatzKartenSeite, type EinsatzWertRoh } from "@/lib/resolve/einsatz-wert-teile";
 import { erwartungImSpieltag, tagesErwartungsGrundlage, tagesPpQuantile } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import { ordnePpNachEignung, ppEignungFuer } from "@/lib/resolve/pp-eignung";
+import { hebeTagesbesten, ppFuenfFuer } from "@/lib/resolve/pp-fuenf";
+import { ppTagesankerFuer } from "@/lib/resolve/pp-tagesanker";
 import { ppAusKurveSkaliert, ppSkalaModus } from "@/lib/resolve/pp-skala";
 import { ergebnisSkalaVersionFuer } from "@/lib/resolve/wertungs-skalen";
 import { wendeErgebnisSkalaE1An } from "@/lib/resolve/ergebnis-skala-anwenden";
@@ -958,14 +960,16 @@ export function buildLegacyMatchdayResolvePreview(
         : null;
     // PP PASSEND ZUR EIGNUNG (01.01., lib/resolve/pp-eignung.ts): dieselben PP-Werte des Spieltags, neu zugeordnet nach Arena-Platz und
     // Spieler-Wertung. Hier an der einen Stelle, die Buehne, persistierte Zeile und damit Platz/Medaillen lesen (gezeigt = gebucht).
-    const arenaIndividualPpsForThisDiscipline =
+    const spielerWertung = new Map(bucket.flatMap(({ score }) => score.entries.map((entry) => [entry.playerId, entry.finalContribution ?? entry.score ?? 0] as const)));
+    const arenaPpsZugeordnet =
       arenaPpsRoh && ppEignungFuer(base.gameState, base.matchdayId) === "neu"
-        ? ordnePpNachEignung(
-            arenaPpsRoh,
-            new Map(bucket.flatMap(({ score }) => score.entries.map((entry) => [entry.playerId, entry.finalContribution ?? entry.score ?? 0] as const))),
-            disciplineId,
-          )
+        ? ordnePpNachEignung(arenaPpsRoh, spielerWertung, disciplineId)
         : arenaPpsRoh;
+    // PP 5,0 ERREICHBAR (01.01., lib/resolve/pp-fuenf.ts): der klar ueberragende Tagesbeste bekommt 5,0.
+    const arenaIndividualPpsForThisDiscipline =
+      arenaPpsZugeordnet && ppFuenfFuer(base.gameState, base.matchdayId) === "neu" && ppTagesankerFuer(base.gameState, base.matchdayId)
+        ? hebeTagesbesten(arenaPpsZugeordnet, spielerWertung)
+        : arenaPpsZugeordnet;
     // PPS-DUELL-BRUECKE (docs/design/pps-duell-bruecke-punkteverhaeltnis-16-10.md, Konzept
     // battle-mode-20-spieltage-liga-mechanik-16-10.md Abschnitt 5): jede Battle-Seite OHNE
     // Arena-Ergebnis, die ein Fixture hat, wird aus dem PPS-Score beider Seiten als Duell gewertet

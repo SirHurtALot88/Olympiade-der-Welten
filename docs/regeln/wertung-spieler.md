@@ -99,6 +99,12 @@ Schalter ist der Stempel `seasonState.wertungsSkalen.ppTagesanker` (neues Spiel 
 ab dem nächsten Saisonwechsel, gebuchte Spieltage bleiben), jeder Rechenweg fragt `ppTagesankerFuer(gameState, matchdayId)`.
 Rückweg `OLY_PP_TAGESANKER=aus` (neue Saisons), Notbremse `=aus-sofort`. Doku: `docs/design/pp-tagesanker-live-22-11.md`.
 
+**PP 5,0 erreichbar (Chris, 01.01.):** „das gilt aber für fast alle diszis jeder muss theoretisch die chance haben ne 5 zu erreichen an PPs“. Stempel
+`seasonState.ppFuenf` (`lib/resolve/pp-fuenf.ts`, laufender Spielstand ab dem nächsten Spieltag, Rückweg `OLY_PP_FUENF=alt`), eine Regel für alle
+Disziplinen: Der Tagesbeste (bei geteiltem Bestwert der mit der höchsten Wertung) bekommt 5,0, wenn seine Wertung mindestens 20 % über der des
+Tageszweiten liegt. Einsatz- und Mutator-PP kommen obendrauf, die Kurve bleibt. Nachgerechnet an Saison 11 (22 Spieltage): eine 5 in jedem dritten
+Disziplin-Spieltag, je Disziplin 5 bis 10 in der Saison, Staffel 13.
+
 **PP nach Platz im Feld (22.12., Auftrag „gleich gute Leistung bringt in jeder Disziplin ähnlich viele PP“):** Der
 Tagesanker glich nur die Spitze an; darunter hing die Verteilung an den gezogenen Referenzen je Disziplin, die bei jedem
 Motorwechsel veralten (Mitte Basketball 1,98, Gewichtheben 0,63). Mit dem Stempel `wertungsSkalen.ppTagesverteilung`

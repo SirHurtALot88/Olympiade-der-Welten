@@ -3,6 +3,16 @@
   "eintraege": [
     {
       "datum": "2027-01-01",
+      "titel": "Eine 5,0 ist erreichbar",
+      "seite": "Arena · Spielerpunkte",
+      "pr": null,
+      "text": "Bisher kam auch der beste Auftritt nur knapp an 5 Spielerpunkte heran. Jetzt gibt ein überragender Auftritt in jeder Disziplin eine glatte 5,0. Gebuchte Spieltage bleiben.",
+      "quelle": "gepflegt",
+      "gewicht": "behebung",
+      "version": null
+    },
+    {
+      "datum": "2027-01-01",
       "seite": "Spieltag · Spielerpunkte",
       "pr": null,
       "text": "Gute Spieler bekommen in allen Disziplinen verlässlicher die höheren Spielerpunkte (vor allem Climbing, Football, Spurt, Staffel und Takeshi); Ergebnisse und Tabelle bleiben gleich.",
