@@ -61,7 +61,11 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   const latest = await prisma.shopOrder.findFirst({ orderBy: { placedAt: "desc" }, select: { placedAt: true } });
   // Ohne bekannte Bestellung (oder bei langer Pause) 14 Tage zurueck, sonst drei Tage vor der juengsten.
   const sinceDate = latest ? new Date(Math.max(latest.placedAt.getTime() - 3 * 86_400_000, now.getTime() - 30 * 86_400_000)) : new Date(now.getTime() - 14 * 86_400_000);
-  const since = sinceDate.toISOString().slice(0, 10);
+  // Bestellungen ohne Billbee-Bezug (nur von eBay gemeldet, Billbee hat sie noch nicht geliefert oder sie wurden früher fälschlich aussortiert) holen
+  // den Bezug nach, auch wenn sie älter als das Fenster sind: sonst wartet LEC bis zum nächtlichen vollen Abruf (höchstens 45 Tage zurück).
+  const unverknuepft = await prisma.shopOrder.findFirst({ where: { billbeeId: null, excluded: false, placedAt: { gte: new Date(now.getTime() - 45 * 86_400_000) } }, orderBy: { placedAt: "asc" }, select: { placedAt: true } });
+  const fensterStart = unverknuepft && unverknuepft.placedAt < sinceDate ? new Date(unverknuepft.placedAt.getTime() - 86_400_000) : sinceDate;
+  const since = fensterStart.toISOString().slice(0, 10);
 
   const fetched = await client.getAll<Json>("/orders", {
     minOrderDate: since,
