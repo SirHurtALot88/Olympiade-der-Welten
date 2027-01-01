@@ -4,12 +4,17 @@
  */
 import { andereLigaAbschluss, endstandSaetze } from "@/lib/zeitung/bausteine-sonder";
 import { z14 } from "@/lib/zeitung/vorschau";
-import { folge, klub, naechsterGegner, rangSprung, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { folge, frisch, klub, naechsterGegner, rangSprung, sortiert, summeJeSpieler, verlauf, zeile, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import type { Klub, Paarung, Rangzeile, Spieler } from "@/lib/zeitung/lage";
 import { mitPunkten, punkte, reihe, satz, spieltagen, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
 import type { Inhalt, TabellenZeile, Text } from "@/lib/zeitung/typen";
 import { ausfallSaetze } from "@/lib/zeitung/spieler-saetze";
+import {
+  andereGleichSaetze, andereSaetze, auftrittKlub, auftrittTexte, auftrittTitel, kletterSaetze, rutschSaetze, schlussSaetze,
+  SERIE_POINTE_GUT, SERIE_POINTE_SCHLECHT, serienTitel, spitzenTexte, spitzenTitel, tagesbesteSaetze, weiterSaetze, zuletztSaetze,
+  type SerienWerte, type SpitzenLage, type SpitzenWerte,
+} from "@/lib/zeitung/sport-saetze";
 import { KABINE, KABINE_OHNE, oeffentlicheWesenszuege, SIEGER_ZITAT, SIEGER_ZITAT_OHNE } from "@/lib/zeitung/zitate";
 
 /** Zitat zu einem Spieler, mit Beleg "Name, Klasse, Klub". */
@@ -51,26 +56,19 @@ export function tabellenZeilen(lage: Lage, oben = 7, unten = 3): TabellenZeile[]
   return aus;
 }
 
-/** Schlusslicht und groesster Sprung (ab zwei Plaetzen): mehr steht unter der Spitze nicht. */
-function schlussUndSprung(lage: Lage): Text {
+/** Die Bewegung des Tages (ab zwei Plaetzen), sonst der Blick ans Tabellenende: nur eines von beiden. */
+function bewegungOderSchluss(lage: Lage): { id: string; wert: Text } {
   const letzter = lage.tabelle[lage.tabelle.length - 1]!;
-  const K = letzter.klub;
-  const hinten = satz` ${lage.w("Z01l", [
-    satz`Ganz hinten ${K.v("steht", "stehen")} ${K.nom}.`,
-    satz`Am Tabellenende ${K.v("steht", "stehen")} ${K.nom}.`,
-    satz`Die rote Laterne ${K.v("trägt", "tragen")} ${K.nom}.`,
-  ])}`;
   const sprung = lage.tabelle
-    .filter((z) => z.rang > 2 && z !== letzter)
+    .filter((z) => z.rang > 2)
     .sort((a, b) => Math.abs(rangSprung(lage, b)) - Math.abs(rangSprung(lage, a)) || a.rang - b.rang)[0];
   const d = sprung ? rangSprung(lage, sprung) : 0;
-  if (!sprung || Math.abs(d) < 2) return hinten;
-  const S = sprung.klub;
-  return satz` ${S.Nom} ${d > 0 ? S.v("klettert", "klettern") : S.v("rutscht", "rutschen")} von Rang ${sprung.rang + d} auf ${sprung.rang}.${hinten}`;
+  if (!sprung || Math.abs(d) < 2) return frisch(lage, "Z01:schluss", schlussSaetze(letzter.klub));
+  return frisch(lage, d > 0 ? "Z01:hoch" : "Z01:runter", (d > 0 ? kletterSaetze : rutschSaetze)(sprung.klub, sprung.rang + d, sprung.rang));
 }
 
 /** Kasten unter der Tabelle: was in der anderen Liga los ist. */
-function andereLigaKasten(lage: Lage, andereTabelle: Rangzeile[]): Inhalt["kasten"] {
+function andereLigaKasten(lage: Lage, andereTabelle: Rangzeile[]): { titel: string; text: Text; textIds?: string[] } | undefined {
   const [a, b] = andereTabelle;
   if (!a || !b || !lage.saison.liga) return undefined;
   const liga = lage.saison.liga === 1 ? 2 : 1;
@@ -79,10 +77,7 @@ function andereLigaKasten(lage: Lage, andereTabelle: Rangzeile[]): Inhalt["kaste
   if (ende) return { titel, text: satz`${ende.titel} ${ende.text}` };
   const A = a.klub;
   const B = b.klub;
-  const spitze =
-    a.punkte === b.punkte
-      ? satz`${A.Nom} ${A.v("führt", "führen")} punktgleich vor ${B.dat}, beide mit ${mitPunkten(a.punkte)}.`
-      : satz`${A.Nom} ${A.v("führt", "führen")} mit ${mitPunkten(a.punkte)} vor ${B.dat} mit ${mitPunkten(b.punkte)}.`;
+  const spitze = frisch(lage, a.punkte === b.punkte ? "Z01:andereGleich" : "Z01:andere", a.punkte === b.punkte ? andereGleichSaetze(A, B, a.punkte) : andereSaetze(A, B, a.punkte, b.punkte));
   // Die meisten PP des Tages dort.
   const je = new Map<string, { klubId: string; pp: number }>();
   for (const x of lage.tag.alleAuftritte) {
@@ -91,8 +86,8 @@ function andereLigaKasten(lage: Lage, andereTabelle: Rangzeile[]): Inhalt["kaste
   }
   const bester = [...je.entries()].sort((x, y) => y[1].pp - x[1].pp || x[0].localeCompare(y[0]))[0];
   const P = bester ? lage.saison.spieler(bester[0]) : null;
-  const tagesbeste = bester && P ? satz` Die meisten PP des Tages holte dort ${P.n} (${klub(lage, bester[1].klubId).n}): ${zahl(bester[1].pp)}.` : satz``;
-  return { titel, text: satz`${spitze}${tagesbeste}` };
+  const beste = bester && P ? frisch(lage, "Z01:tagesbeste", tagesbesteSaetze(P.n, klub(lage, bester[1].klubId), zahl(bester[1].pp))) : null;
+  return { titel, text: satz`${spitze.wert}${beste ? satz` ${beste.wert}` : []}`, textIds: [spitze.id, ...(beste ? [beste.id] : [])] };
 }
 
 /** Z01 Lage an der Spitze: Schlagzeile zur Tabelle, immer. Mit dem Kasten zur anderen Liga. */
@@ -101,39 +96,21 @@ export function z01(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
   if (!a || !b) return [];
   const A = a.klub;
   const B = b.klub;
-  const gleich = a.punkte === b.punkte;
-  const neu = !gleich && lage.vorher != null && lage.vorher[0]?.klub.id !== A.id;
   // Ab drei punktgleichen Klubs an der Spitze nennt die Meldung nicht nur zwei (23.12.).
   const gleichauf = lage.tabelle.filter((z) => z.punkte === a.punkte);
-  const titel = gleichauf.length > 2
-    ? satz`${Zahlwort(gleichauf.length)} Teams punktgleich an der Spitze.`
-    : gleich
-    ? lage.w("Z01g", [
-        satz`${A.Nom} und ${B.nom} punktgleich an der Spitze.`,
-        satz`An der Spitze wird es eng: ${A.nom} und ${B.nom} haben gleich viele Punkte.`,
-        satz`Gleichstand ganz oben zwischen ${A.dat} und ${B.dat}.`,
-        satz`${A.Nom} ${A.v("führt", "führen")} nur noch nach Feinwertung vor ${B.dat}.`,
-      ])
-    : neu
-      ? lage.w("Z01n", [
-          satz`Wechsel an der Spitze: ${A.Nom} ${A.v("steht", "stehen")} jetzt oben.`,
-          satz`Neuer Tabellenführer: ${A.nom}.`,
-          satz`${A.Nom} ${A.v("übernimmt", "übernehmen")} die Tabellenführung.`,
-          satz`${A.Nom} ${A.v("klettert", "klettern")} auf Platz eins.`,
-        ])
-      : lage.w("Z01v", [
-          satz`${A.Nom} ${A.v("bleibt", "bleiben")} vorn.`,
-          satz`${A.Nom} ${A.v("führt", "führen")} die Liga an.`,
-          satz`Oben nichts Neues: ${A.nom} vor ${B.dat}.`,
-          satz`${A.Nom} ${A.v("gibt", "geben")} die Spitze nicht her.`,
-        ]);
-  const oben = gleichauf.length > 2
-    ? satz`${reihe(gleichauf.map((z, i) => (i === 0 ? z.klub.Nom : z.klub.nom)))} haben je ${punkte(a.punkte)}, die Feinwertung entscheidet.`
-    : gleich
-    ? satz`Beide haben ${punkte(a.punkte)}, die Feinwertung entscheidet.`
-    : a.punkte - b.punkte === 1
-      ? satz`Der Vorsprung auf ${B.akk} beträgt nur einen Punkt.`
-      : satz`Der Vorsprung auf ${B.akk} beträgt ${punkte(a.punkte - b.punkte)}.`;
+  const d = a.punkte - b.punkte;
+  const [va, vb] = lage.vorher ?? [];
+  const davor = va && vb && va.klub.id === A.id ? va.punkte - vb.punkte : null;
+  const art: SpitzenLage =
+    gleichauf.length > 2 ? "viele"
+    : d === 0 ? "gleich"
+    : va && va.klub.id !== A.id ? "neu"
+    : davor == null ? "start"
+    : davor === 0 ? "geloest"
+    : d > davor ? "waechst"
+    : d < davor ? "schrumpft"
+    : "gleichbleibt";
+  const s: SpitzenWerte = { A, B, d, davor: davor ?? 0, punkte: a.punkte, alle: gleichauf.map((z) => z.klub) };
   const ende = endstandSaetze(lage);
   return [
     {
@@ -143,12 +120,19 @@ export function z01(lage: Lage, andereTabelle: Rangzeile[]): Kandidat[] {
       punkte: 100,
       klubs: [A.id, B.id],
       spieler: [],
-      baue: () => ({
-        titel: ende?.titel ?? titel,
-        text: [ende?.text ?? satz`${oben}${schlussUndSprung(lage)}`],
-        tabelle: tabellenZeilen(lage),
-        kasten: andereLigaKasten(lage, andereTabelle),
-      }),
+      baue: () => {
+        const titel = frisch(lage, `Z01t:${art}`, spitzenTitel(art, s));
+        const text = frisch(lage, `Z01x:${art}`, spitzenTexte(art, s));
+        const rest = bewegungOderSchluss(lage);
+        const kasten = andereLigaKasten(lage, andereTabelle);
+        return {
+          titel: ende?.titel ?? titel.wert,
+          text: [ende?.text ?? satz`${text.wert} ${rest.wert}`],
+          tabelle: tabellenZeilen(lage),
+          kasten: kasten && { titel: kasten.titel, text: kasten.text },
+          textIds: [...(ende ? [] : [titel.id, text.id, rest.id]), ...(kasten?.textIds ?? [])],
+        };
+      },
     },
   ];
 }
@@ -353,27 +337,20 @@ function serien(lage: Lage): Kandidat[] {
         klubs: [K.id],
         spieler: [],
         baue: (platz) => {
-          const titel =
-            art === "s"
-              ? lage.w("Z06s", [satz`${Zahlwort(len)} Siege in Folge für ${K.akk}.`, satz`${K.Nom} ${K.v("gewinnt", "gewinnen")} schon wieder.`, satz`${K.Nom} ${K.v("ist", "sind")} nicht zu stoppen.`, satz`Der Lauf ${K.bei} hält an.`])
-              : art === "n"
-                ? lage.w("Z06n", [satz`${Zahlwort(len)} Niederlagen in Folge ${K.bei}.`, satz`${K.Nom} ${K.v("wartet", "warten")} seit ${zahlwort(len)} Spieltagen auf einen Sieg.`, satz`Die Krise ${K.bei} geht weiter.`, satz`${K.Nom} ${K.v("findet", "finden")} nicht aus dem Loch.`])
-                : lage.w("Z06o", [satz`${K.Nom} ${K.v("ist", "sind")} seit ${zahlwort(len)} Spieltagen ungeschlagen.`, satz`${Zahlwort(len)} Spiele, keine Niederlage ${K.bei}.`, satz`${K.Nom} ${K.v("lässt", "lassen")} sich nicht schlagen.`, satz`Gegen ${K.akk} findet derzeit keiner ein Mittel.`]);
-          const g = naechsterGegner(lage, K.id);
-          const weiter = g ? satz`Als Nächstes ${g.v("wartet", "warten")} ${g.nom}.` : satz``;
-          const pointe =
-            art === "n"
-              ? lage.w("Z06pn", ["Der Kapitän hat eine Aussprache angekündigt.", "Der Vorstand schaut sehr genau auf den Kalender.", "Aufgegeben wird nicht, sagt die Kabine, und zwar zweimal.", "Die Fans üben inzwischen Geduld."])
-              : lage.w("Z06ps", ["Die Liga sucht ein Gegenmittel.", "In der Kabine redet keiner darüber, aus Aberglauben.", "Irgendwann wird es jemand merken und etwas dagegen tun.", "Der Zeugwart wäscht seitdem nichts mehr."]);
           const last = v[v.length - 1]!;
           const G = klub(lage, last.gegnerId);
-          const zuletzt =
-            last.ausgang === "u"
-              ? satz`Zuletzt gab es ein ${zahl(last.eigen)} zu ${zahl(last.gegner)} gegen ${G.akk}.`
-              : satz`Zuletzt ${K.v("hieß", "hieß")} es ${zahl(last.eigen)} zu ${zahl(last.gegner)} gegen ${G.akk}.`;
-          if (platz !== "A") return { titel, text: [g ? satz`${zuletzt} ${weiter} ${pointe}` : satz`${zuletzt} ${pointe}`], bild: K.bild };
+          const g = naechsterGegner(lage, K.id);
+          const s: SerienWerte = { K, G, len, eigen: zahl(last.eigen), gegner: zahl(last.gegner) };
+          const titel = frisch(lage, `Z06t:${art}`, serienTitel(art, s));
+          const art2 = last.ausgang === "u" ? "u" : Math.abs(last.eigen - last.gegner) >= 4 ? "deutlich" : "knapp";
+          const zuletzt = frisch(lage, `Z06z:${last.ausgang}:${art2}`, zuletztSaetze(last.ausgang, art2, s));
+          const weiter = g ? frisch(lage, `Z06w:${art === "n" ? "n" : "s"}`, weiterSaetze(art, K, g)) : null;
+          const pointe = frisch(lage, `Z06p:${art === "n" ? "n" : "s"}`, art === "n" ? SERIE_POINTE_SCHLECHT : SERIE_POINTE_GUT);
+          const textIds = [titel.id, zuletzt.id, pointe.id, ...(weiter ? [weiter.id] : [])];
+          const ausblick = weiter ? satz` ${weiter.wert}` : satz``;
+          if (platz !== "A") return { titel: titel.wert, text: [satz`${zuletzt.wert}${ausblick} ${pointe.wert}`], bild: K.bild, textIds };
           const star = art === "n" ? null : besterVon(lage, K.id);
-          return { titel, unter: satz`${pointe}`, text: [zuletzt, satz`${rangSatz(lage, K)} ${weiter}`], bild: star?.bild ?? K.bild, zitat: star ? zitatVon(lage, star) : undefined };
+          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [zuletzt.wert, satz`${rangSatz(lage, K)}${ausblick}`], bild: star?.bild ?? K.bild, zitat: star ? zitatVon(lage, star) : undefined, textIds };
         },
       });
       continue;
@@ -462,14 +439,10 @@ function z09(lage: Lage): Kandidat[] {
         klubs: [K.id],
         spieler: [P.id],
         baue: (platz) => {
-          const titel = lage.w("Z09t", [
-            satz`${P.n} liefert ${dz.im} den stärksten Auftritt.`,
-            satz`Bester Auftritt des Tages: ${P.n} ${dz.im}.`,
-            satz`${P.n} setzt ${dz.im} die Marke.`,
-            satz`${dz.im.replace(/^i/, "I")} kommt an ${P.n} niemand vorbei.`,
-          ]);
-          const text = i === 0 ? satz`Eine Wertung von ${wert} schaffte an diesem Spieltag sonst niemand.` : satz`Die Wertung von ${wert} gehört zu den besten des Spieltags.`;
-          return { titel, text: [platz === "C" ? satz`${text} ${P.ErOderName} tritt für ${K.akk} an.` : text], bild: P.bild };
+          const titel = frisch(lage, "Z09t", auftrittTitel(P.n, dz.im, wert));
+          const text = frisch(lage, i === 0 ? "Z09x:1" : "Z09x:n", auftrittTexte(i === 0, wert, dz.im));
+          const verein = platz === "C" ? frisch(lage, "Z09k", auftrittKlub(P.ErOderName, K)) : null;
+          return { titel: titel.wert, text: [verein ? satz`${text.wert} ${verein.wert}` : text.wert], bild: P.bild, textIds: [titel.id, text.id, ...(verein ? [verein.id] : [])] };
         },
       },
     ];

@@ -59,6 +59,7 @@ function baueLage(saison: Saison, tag: Tag, vorher8: Vorgeschichte, zitiert: Set
     w: fassungsWahl(saison.saveId, saison.nummer, tag.nr, vorher8.texte, zitiert, versuch),
     vorher8,
     gedaechtnis,
+    versuch,
     art: ausgabeArt(saison, tag.nr),
   };
 }
@@ -78,6 +79,7 @@ function beideTabellen(haupt: Lage, neben: Lage): Kandidat[] {
         const zwei = b.baue(platz);
         return {
           titel: eins.titel,
+          textIds: [...(eins.textIds ?? []), ...(zwei.textIds ?? [])],
           text: [...eins.text, satz`Liga ${neben.saison.liga!}: ${zwei.titel}`],
           tabelle: [...tabellenZeilen(haupt, 5, 0), ...tabellenZeilen(neben, 5, 0)],
         };

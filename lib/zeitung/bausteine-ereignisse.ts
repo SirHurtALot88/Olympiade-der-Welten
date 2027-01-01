@@ -13,6 +13,8 @@
  */
 import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { einordneSpieler } from "@/lib/zeitung/einordnung";
+import { SENSATION_POINTE, sensationEinordnung, sensationLage, sensationPapier, sensationPp, sensationTitel, type SensationWerte } from "@/lib/zeitung/sport-saetze";
 import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
 import { startBeziehungPaare } from "@/lib/beziehungen/spieler-beziehungen";
@@ -26,7 +28,7 @@ import { klubBuchVon } from "@/lib/klub/klub-buch";
 import { derbyBezeichnung, derbyGewesen, derbyLebendig } from "@/lib/rivalries/derby";
 import { derbyGrundText, pokalWort } from "@/lib/rivalries/derby-texte";
 import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensation";
-import { klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
+import { frisch, klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
 import type { Auftritt, Klub, Spieler } from "@/lib/zeitung/lage";
 import { reihe, satz, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
@@ -83,36 +85,19 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
         klubs: [K.id],
         spieler: [P.id],
         baue: (platz) => {
-          const titel = lage.w(`K01t${i}`, [
-            satz`Niemand hatte ${P.n} auf dem Zettel.`,
-            satz`${P.n} verblüfft die ganze Liga.`,
-            satz`Sensation ${dz.im}: ${P.n}.`,
-            satz`Damit hatte keiner gerechnet: ${P.n}.`,
-          ]);
           const stufe = PAPIER[papierStufe(a.rangNachWert, a.feld)];
-          // Ohne bekanntes Geschlecht kein Fürwort: dann steht der Name nur einmal im Text und nicht dreimal.
           const ergebnis = satz`Platz ${a.platz} von ${a.feld}`;
-          const papier = lage.w(`K01s${i}`, [
-            P.er
-              ? satz`Auf dem Papier gehörte ${P.erOderName} ${stufe}. ${grossDz(dz.im)} kam ${P.erOderName} trotzdem auf ${ergebnis}.`
-              : satz`Auf dem Papier zählte ${P.n} ${stufe}. ${grossDz(dz.im)} wurde es trotzdem ${ergebnis}.`,
-            satz`Wer vorher nur die Werte las, hätte ${dz.im} nie auf ${P.n} getippt. Es wurde ${ergebnis}.`,
-            satz`Die Werte sprachen klar gegen ${P.n}. Am Ende stand ${dz.im} trotzdem ${ergebnis}.`,
-          ]);
-          const pp = !eigener || eigener.pp <= 0 ? satz`` : alleinVorn && eigener.pp >= hoechstePp - 0.005 ? satz` Mehr als diese ${zahl(eigener.pp)} PP gab es dort für niemanden.` : lage.w(`K01w${i}`, [satz` Das brachte ${zahl(eigener.pp)} PP.`, satz` Dafür gab es ${zahl(eigener.pp)} PP.`, satz` Macht ${zahl(eigener.pp)} PP auf dem Konto.`]);
-          const pointe = lage.w(`K01p${i}`, [
-            "Die Scouts blättern noch in ihren Notizen.",
-            "In der Kabine wird seitdem sehr laut nachgerechnet.",
-            "Wer das vorher behauptet hat, möge sich bitte melden.",
-            "Die Wettbüros möchten dazu nichts sagen.",
-          ]);
-          const trikot = lage.w(`K01k${i}`, [
-            P.er ? satz`${P.ErOderName} tritt für ${K.akk} an.` : satz`Jubeln ${K.v("darf", "dürfen")} ${K.nom}.`,
-            satz`Gefeiert wird das ${K.bei}.`,
-            satz`Das Trikot dazu: ${K.n}.`,
-          ]);
-          if (platz !== "A") return { titel, text: [satz`${papier}${pp} ${trikot}`], bild: P.bild };
-          return { titel, unter: satz`${pointe}`, text: [satz`${papier}${pp}`, trikot], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id) };
+          const wer = einordneSpieler(lage.saison, a.playerId, lage.nr);
+          const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null };
+          const titel = frisch(lage, "K01t", sensationTitel(s));
+          const papier = frisch(lage, P.er ? "K01s" : "K01s:ohne", sensationPapier(s));
+          const einordnung = wer ? frisch(lage, `K01e:${sensationLage(s)}`, sensationEinordnung(s)) : null;
+          const pp = !eigener || eigener.pp <= 0 ? null : frisch(lage, alleinVorn && eigener.pp >= hoechstePp - 0.005 ? "K01w:allein" : "K01w", sensationPp(zahl(eigener.pp), alleinVorn && eigener.pp >= hoechstePp - 0.005));
+          const text = satz`${einordnung ? satz`${einordnung.wert} ` : []}${papier.wert}${pp ? satz` ${pp.wert}` : []}`;
+          const textIds = [titel.id, papier.id, ...(einordnung ? [einordnung.id] : []), ...(pp ? [pp.id] : [])];
+          if (platz !== "A") return { titel: titel.wert, text: [text], bild: P.bild, textIds };
+          const pointe = frisch(lage, "K01p", SENSATION_POINTE);
+          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [text], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id), textIds: [...textIds, pointe.id] };
         },
       },
     ];
