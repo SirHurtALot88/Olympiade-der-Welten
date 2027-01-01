@@ -108,6 +108,8 @@ async function main() {
   const bericht = await import("./saisonlauf-bericht");
   const { klickeWochen, beginneNeueSaison } = await import("./saisonlauf-wochen");
   const funktionen = await import("./saisonlauf-funktionen");
+  const mitschrieb = await import("./wirkung/mitschrieb");
+  const { schreibeWirkung } = await import("./werte-wirkung-aus");
   const { kalenderFuer } = await import("@/lib/season/saison-kalender");
   const { marktwertFuerId } = await import("@/lib/marktwert/marktwert-spielstand");
   // „uebersprungen“: so melden die Wochen- und Spieltagswege einen verschluckten Fehler. Je Meldung mitzaehlen.
@@ -463,6 +465,14 @@ async function main() {
     });
     nachSchritt();
   };
+  /** Wirkungs-Tracking (`docs/regeln/messweg-saisonlauf.md`): nur lesend, ein Fehler hier bricht den Lauf nie ab. */
+  const wirkungSicher = (was: string, tu: () => void) => {
+    try {
+      tu();
+    } catch (e) {
+      console.warn(`WARNUNG Wirkungs-Tracking (${was}): ${e instanceof Error ? e.message : e}`);
+    }
+  };
   /** Zaehlerliste und Kennzahlen der Saison schreiben (auch in der Kurzprobe). */
   const schliesseZaehlung = (saison: number, seasonId: string, gehaltZuEinnahmen: Record<string, number>) => {
     nachSchritt();
@@ -493,6 +503,10 @@ async function main() {
     fs.writeFileSync(path.join(ordner, `protokoll-s${saison}.md`), protokoll.schliesseSaison(saison, nie));
     if (nie.length) console.warn(`\n!!!!!!!! WARNUNG Saison ${saison}: ${nie.length} Funktionen kamen NIE vor !!!!!!!!\n  - ${nie.join("\n  - ")}\n`);
     console.log(`Zaehlerliste: ${path.join(ordner, `funktionen-s${saison}.md`)} (${zaehler.filter((z) => z.n === 0).length} Funktionen kamen nie vor)`);
+    wirkungSicher(`Saisonende ${saison}`, () => mitschrieb.schreibeNotiz(ordner, mitschrieb.saisonNotiz(stand(), seasonId)));
+    wirkungSicher(`Bericht ${saison}`, () => {
+      for (const w of schreibeWirkung(stand(), process.env.OLY_APP_SQLITE_PATH!, saveId!, ordner)) console.warn(`WARNUNG Wirkung: ${w}`);
+    });
   };
 
   for (let s = Number(opt("ab-saison", "1")); s <= saisonen; s += 1) {
@@ -543,6 +557,7 @@ async function main() {
       }
       erfasse(`s${s}-spieltag-${tage}`);
       nachSchritt();
+      wirkungSicher(`Spieltag ${matchdayId}`, () => mitschrieb.schreibeNotiz(ordner, mitschrieb.spieltagNotiz(stand(), matchdayId)));
       protokoll.notiere(stand(), `Spieltag ${tage}`);
       // Vor dem Auf-/Abstieg gemessen, sonst rutschen Gehaelter in die falsche Liga.
       if (!isSeasonEndPhase(stand().gamePhase)) gehaltQuote = funktionen.gehaltZuEinnahmenJeLiga(stand(), helfer);

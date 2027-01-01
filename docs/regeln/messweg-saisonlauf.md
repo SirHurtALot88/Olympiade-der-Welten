@@ -78,3 +78,14 @@ OLY_LIGA_FORMAT=40 OLY_APP_SQLITE_PATH=/tmp/saisonlauf.sqlite npx tsx scripts/me
 
 ## Neue Spieler im Testlauf (Chris, 1.1.)
 „wieos nur auf dem server dann soll der langlauf etc sich das rein zeihen“: Vor dem Anlegen eines Testspiels übernimmt der Lauf die freigeschalteten Werkstatt-Figuren und -Änderungen (`lib/werkstatt/testlauf-bestand.ts`): `data/online-saves/werkstatt-freigaben.json` vom Branch `live-save` (schreibt `push-live-save.sh`), sonst der Lese-Zugang der Live-Seite (nur Cloud). Anzahl, Datum und Quelle stehen im Log und in `neue-spieler.txt`; scheitert es, steht dort „WARNUNG“. `OLY_WERKSTATT_BESTAND=<datei>` nimmt ein Paket aus einer Datei, `=aus` rechnet ohne (Vergleich mit alten Läufen). Fortgesetzte Läufe behalten ihre Spieler.
+
+## Wirkungs-Tracking (Chris, 1.1.)
+
+Chris, 1.1.: „1-9 fürs tracking hinzufügen momentan lieber zu viel als zu wenig wenn wir sehen dass manche dinge gut funktionieren können wir die dann wieder vernachlässigen“. Zu Disziplinen zählt die Eignung, nicht der Marktwert (Zielwert Eignung zu Spielerpunkten rund 0,75).
+
+Die Zählerliste sagt, wie oft etwas passiert; `wirkung.md` / `wirkung.json` sagen, was es bringt: Moral, Leihen, Trainerwechsel, Vorstandsziele, gescheiterte Verlängerungen, Talente und Scouting, Disziplinen, Kapitäne/Beziehungen/Ansprachen, Ausland, dazu Einnahmen und Ausgaben je Klub und Liga, Kaderwert gekommen gegen gegangen, Gehalt gewachsener Stars, Vertragsrolle gegen Marktwert, Gebäude je Ligahälfte, Verletzungen und Leiden, Käufe mit Ablöse. Oben steht eine Warnung je Saison ohne Luxussteuer oder Vorstandsprämien.
+
+- Der Messlauf schreibt den Bericht nach jedem Saisonende neu. Was der Spielstand vergisst (Moral je Spieltag, Kapitäne, Ansprachen, Ansagen, Derbys, Leiden, Beziehungen, Stärke je Auslandsliga), hält er in `wirkung-mitschrieb.jsonl` fest.
+- Alte Läufe: `npx tsx scripts/werte-wirkung-aus.ts --db <Kopie>.sqlite --ordner outputs/wirkung` (ohne Mitschrieb; diese Punkte nur für die letzte Saison oder gar nicht).
+- Code: `scripts/wirkung/` (`daten.ts`, `mitschrieb.ts`, `auswertung.ts`), Test `tests/saisonlauf-wirkung.test.ts`. Alles nur lesend, keine Spielregel.
+- Grenzen: Vergleiche sind Beobachtungen, kein Versuch. Scouting-Stufe und Wohlstand hängen zusammen, Moral und Leistung wirken in beide Richtungen.

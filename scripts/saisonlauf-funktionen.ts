@@ -70,6 +70,9 @@ export const FUNKTIONEN: Funktion[] = [
   { name: "Disziplin-Medaillen vergeben", lese: (_g, ss) => (ss.medaillenVergabe ? [`${ss.medaillenVergabe.seasonId ?? "?"}:medaillen`] : []) },
   { name: "Saison-Auszeichnungen vergeben", lese: (_g, ss) => (ss.awardsVergabe ? [`${ss.awardsVergabe.seasonId ?? "?"}:awards`] : []) },
   { name: "Apron-Abrechnung", lese: buch("apronSettlementLogs") },
+  // Beide fehlten im Langlauf je eine Saison lang unbemerkt (1.1.): 0 wird damit laut gewarnt.
+  { name: "Luxussteuer gezahlt", lese: (_g, ss) => liste(ss.apronSettlementLogs).filter((e) => e.kind === "levy") },
+  { name: "Vorstandspraemien gebucht", lese: buch("objectiveRewardApplyLogs") },
   { name: "Gebaeude gebaut oder ausgebaut", lese: buch("facilityEvents") },
   { name: "Sponsor-Ereignisse", lese: buch("sponsorEvents") },
   { name: "Ausland: Spieler mit Einsatz", lese: (g) => (auslandsWertung(g)?.spieler ?? []).map((z) => `${g.season.id}:${z[0]}`) },
