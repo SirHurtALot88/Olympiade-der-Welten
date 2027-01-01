@@ -1375,6 +1375,7 @@
     { const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1; TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+1.35*D, dx:dx/l, dy:dy/l, ruck:0.45*D}); }
     const nah=Math.hypot(A.x-Z.x,A.y-Z.y)<=TDM_TAUMEL_NAEHE;
     if(nah)tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
+    zustandMelden(Z,"betaeubt",1.35*D*zeitFaktor());
     tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe, fig:Z});   // folgt der wankenden Figur
     schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.4,crit:true,randHell:true,gross:true});   // dunkler Rand und grosse Schrift: auf dem blauen Boden sonst kaum zu lesen
     feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" ("+TDM_RUESTUNG_NAME[stufe]+") und verliert den nächsten Zug.");
@@ -1382,6 +1383,7 @@
   // K3 PUSTE (19.12.): wer unter 30 Puste faellt, keucht -- Schweisstropfen und Atemwolken am Kopf, "ausser Atem" an der Figur; ab 50 wieder "bei Atem". Reine Anzeige (die Wirkung, Wucht und Tempo je -25 %, steht im Motor).
   function tdmKoerperPuste(e,still){
     const A=U[e.wer]; if(!A||still)return;
+    if(e.art==="leer")zustandMelden(A,"geschwaecht",null,"außer Atem: Schläge und Schritte 25 % schwächer"); else zustandLoeschen(A,"geschwaecht");
     if(e.art==="leer"){
       tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:2600, farbe:"#9fd8ff", fig:A});
       schwebe({x:A.x,y:A.y-20,txt:"außer Atem",life:2.4,crit:true,randHell:true,gross:true});
@@ -1470,6 +1472,7 @@
     P.hp=Math.min(P.max,P.hp+(e.heil||0)); H.tgt=P;
     if(still)return;
     H.lunge=Math.max(H.lunge||0,0.1);
+    zustandMelden(P,"geheilt",1.6);
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
     klangHeil();
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
@@ -1484,6 +1487,7 @@
     D.tgt=T;
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
+    zustandMelden(W,"geschuetzt",1.4,D.n+" fängt den Schlag ab");
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
     klangParade(120);
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
@@ -1994,6 +1998,7 @@
       return;
     }
     t+=dt;
+    tgaStarten(0);   // TDM-Gespraech (70-08); laeuft es schon seit dem Einlauf, passiert nichts
     kommentarTdmBeobachten();   // Kommentar (70-02): Beginn des Gefechts ansagen, nur Ton
     const R=tdmReplay, g=R.g, D=tdmTaktSek(R), takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
     const tl=t-R.tStart;
@@ -2115,7 +2120,7 @@
       const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), pers:(typeof persOf!=="undefined"&&persOf[k.n])||null, slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
-        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
+        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t), zustaende:u?zustaendeVon(u):[]};
     }), format:tdmKampfFormat()};
   }
   // Support-Zelle fuer das Blatt "Leistung" (hudErlebnisTabelle in 90-03): Text wie die Karte ("12,3") oder null ("–"), je Figur ueber Name und Seite.
@@ -2189,6 +2194,7 @@
     tdmGefechtEinfluss,
     tdmGefechtParameter,
     spieleTdmGefecht,
+    tdmDrehbuch,   // Kommentar-Gespraech (70-07): Zeitpunkte und Namen des Gefechts, nur Anzeige
     // BEZIEHUNGEN (B4, 15.12.): wie spieleTdmGefecht, plus die Nachlese `begegnungen` (Ausschaltung, Heilung, Abfangen mit Namen und Abstand in Metern; nur Format Respawn, nur wenn es welche gab). Eigener Einstieg
     // (Muster `spieleBahnMitSupport`), damit das Ergebnis von `spieleTdmGefecht` selbst -- und damit der Fingerabdruck der Wertung -- unberuehrt bleibt.
     spieleTdmGefechtMitBeziehungen:(fd,saat)=>{

@@ -117,6 +117,13 @@ services:
       OLY_AUTH_ENABLED: ${OLY_AUTH_ENABLED:-}
       # Rueckwege Stabilitaet 07.12. (docs/design/stabilitaet-07-12.md): API ohne Login (=aus), API-gzip aus (=aus).
       OLY_API_LOGIN: ${OLY_API_LOGIN:-}
+      # Live-Stimmen fuer den Arena-Kommentar (31.12., docs/design/kommentar-stimmen-dienst.md): leer = AUS, "an" = ein (braucht FISH_API_KEY).
+      # Grenzen in US-Dollar, leer = 0.40 je Tag und 2 je 7 Tage; Speicher der Tondateien in MB, leer = 200.
+      FISH_API_KEY: ${FISH_API_KEY:-}
+      OLY_KOMMENTAR_STIMME: ${OLY_KOMMENTAR_STIMME:-an}
+      OLY_KOMMENTAR_STIMME_TAG_USD: ${OLY_KOMMENTAR_STIMME_TAG_USD:-}
+      OLY_KOMMENTAR_STIMME_WOCHE_USD: ${OLY_KOMMENTAR_STIMME_WOCHE_USD:-}
+      OLY_KOMMENTAR_STIMME_CACHE_MB: ${OLY_KOMMENTAR_STIMME_CACHE_MB:-}
       OLY_API_GZIP: ${OLY_API_GZIP:-}
       # Ladezeit 31.12.: =eingebettet legt den Spielstand wieder in die Seite (alter Weg).
       OLY_SEITE_STAND: ${OLY_SEITE_STAND:-}

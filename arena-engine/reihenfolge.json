@@ -1583,6 +1583,34 @@
       "inhalt": "Kommentar-Abspieler (Gorrak/Vex): Ereignis-Tabelle KOM_EV, Warteschlange mit Vorrang, Satzwahl ohne Wiederholung, Wiedergabe ueber bkPegel; Zeitfahren-Beobachter kommentarZeitfahrenBeobachten (nur Anzeige und Ton)"
     },
     {
+      "datei": "70-05-kommentar-stimme.js",
+      "anker": "  // ==================== LIVE-STIMMEN: Schnittstelle zum Stimmen-Dienst",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Live-Stimmen (Fish ueber den Server): stimmeHolen, stimmeVorausladen, stimmeAbbrechen, stimmeErlaubt (nur Ton)"
+    },
+    {
+      "datei": "70-06-gespraech-regie.js",
+      "anker": "  // GESPRAECHSREGIE (31.12.",
+      "davor": 0,
+      "disziplinen": ["kern"],
+      "inhalt": "Gespraechsregie der Kommentatoren, disziplinfrei: Zeitachse, Bloecke mit Antworten, Fassungswahl ueber Spiele hinweg (nur Anzeige)"
+    },
+    {
+      "datei": "70-07-gespraech-tdm.js",
+      "anker": "  // GESPRAECHSBLATT TEAM DEATHMATCH",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Gespraechsblatt: Satzbank, Drehbuch aus dem Takt-Protokoll, Planung (nur Anzeige)"
+    },
+    {
+      "datei": "70-08-gespraech-tdm-anschluss.js",
+      "anker": "  // <hash-aus> TDM-GESPRAECH AM KAMPF",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Gespraech am Kampf (31.12., hash-aus): plant mit 70-07, holt die Stimmen (70-05), spielt, lenkt die Kamera (82-14); Rueckfall auf 70-02"
+    },
+    {
       "datei": "71-01-ui-hud-system.js",
       "anker": "  // HUD-SYSTEM (17.11., docs/design/hud-syst",
       "davor": 1,
@@ -1744,6 +1772,27 @@
       "davor": 0,
       "disziplinen": ["tdm"],
       "inhalt": "TDM-Angriffstempo: seltener, haerter, Rhythmus nach Dex, Rolle, Ruestung"
+    },
+    {
+      "datei": "82-13-tdm-einlauf.js",
+      "anker": "  // <hash-aus> TDM-EINLAUF (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Einlauf (31.12., hash-aus): beide Teams treten durch ihr Tor auf den Aufstellungsplatz, nur Anzeige, ueberspringbar; Rueckweg localStorage tdmeinlauf=alt"
+    },
+    {
+      "datei": "82-14-tdm-kommentar-blick.js",
+      "anker": "  // <hash-aus> TDM-KOMMENTAR-BLICK (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Kommentar-Blick (31.12., hash-aus): Kamera schwenkt auf die Figur, ueber die der Kommentar gleich redet (tdmKommentarBlick)"
+    },
+    {
+      "datei": "82-15-tdm-zustaende.js",
+      "anker": "  // <hash-aus> ZUSTANDS-ICONS (31.12.",
+      "davor": 0,
+      "disziplinen": ["tdm"],
+      "inhalt": "TDM-Zustands-Icons (31.12., hash-aus): Meldestelle zustandMelden(figur, art, dauerSek), Icons ueber der Figur, Daten fuers Charakterfeld; reine Anzeige"
     },
     {
       "datei": "82-05-tdm-schiri.js",

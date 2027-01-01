@@ -77550,8 +77550,27 @@ function hypot(...werte) {
     +".tonmix-feld[hidden]{display:none}.oly-arena-buehne-bedien .tonmix-feld{top:calc(100% + 8px);bottom:auto}"
     +".tonmix-feld label{display:grid;grid-template-columns:86px 1fr 40px;align-items:center;gap:8px}"
     +".tonmix-feld input{width:100%;min-width:0;accent-color:var(--gold,#d9a93a)}"
-    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}";
+    +".tonmix-feld output{text-align:right;font-variant-numeric:tabular-nums}"
+    +".tonmix-zaehler{display:grid;gap:4px;font-weight:600;letter-spacing:.02em;text-transform:none;color:#b9bdc7;font-variant-numeric:tabular-nums}"
+    +".tonmix-zaehler:empty{display:none}";
   function tmWert(k){ return Math.round((k==="gesamt"?bkVolume:tonKanal[k])*100); }
+  // Zaehler der Live-Stimmen (70-05): nur beim Oeffnen des Felds gelesen, kostet nichts.
+  const tmGeld=v=>Number(v)>0&&Number(v)<0.01?"unter 0,01 $":Number(v||0).toFixed(2).replace(".",",")+" $";
+  function tmZaehlerZeilen(s){
+    if(!s)return [];
+    if(!s.aktiv)return ["Live-Stimmen: auf dem Server ausgeschaltet"];
+    const n=s.heuteSaetze||0;
+    return ["Live-Stimmen: "+n+(n===1?" Satz":" Sätze")+" heute",
+      "Heute: "+tmGeld(s.heuteUsd)+" von "+tmGeld(s.tagUsd),
+      "7 Tage: "+tmGeld(s.wocheUsd)+" von "+tmGeld(s.wocheGrenzeUsd)];
+  }
+  function tmZaehlerLaden(w){
+    const ziel=w.querySelector(".tonmix-zaehler"); if(!ziel||typeof fetch!=="function")return;
+    fetch(STIMME_URL,{cache:"no-store"}).then(r=>r.ok?r.json():null).then(s=>{
+      ziel.textContent="";
+      for(const z of tmZaehlerZeilen(s)){ const d=document.createElement("div"); d.textContent=z; ziel.appendChild(d); }
+    }).catch(()=>{});
+  }
   function tonMischerVerdrahten(){
     const tonBtn=document.getElementById("ton"), wurzeln=[...document.querySelectorAll(".tonmix")];
     if(!document.getElementById("tonmixStil")){ const s=document.createElement("style"); s.id="tonmixStil"; s.textContent=TM_CSS; document.head.appendChild(s); }
@@ -77561,33 +77580,41 @@ function hypot(...werte) {
         for(const i of w.querySelectorAll("input")){ i.value=String(tmWert(i.dataset.kanal)); i.nextElementSibling.textContent=i.value; }
         const stumm=w.querySelector(".tonmix-stumm");
         if(stumm){ stumm.textContent=bkMuted?"Ton ist aus, einschalten":"Alles stumm"; stumm.setAttribute("aria-pressed",bkMuted?"true":"false"); }
+        const kom=w.querySelector(".tonmix-kom");
+        if(kom){ kom.textContent=komSchalter?"Kommentar ausschalten":"Kommentar ist aus, einschalten"; kom.setAttribute("aria-pressed",komSchalter?"false":"true"); }
       }
     };
     const stummSchalten=()=>{
       bkMuted=!bkMuted; localStorage.setItem("bkMuted",bkMuted?"1":"0");
       anzeigen(); bkLoopLautstaerkeAnwenden();
+      if(bkMuted)stimmeAbbrechen();
     };
     if(tonBtn)tonBtn.addEventListener("click",stummSchalten);
     for(const w of wurzeln){
       w.innerHTML='<button class="btn g tonmix-knopf" type="button" aria-expanded="false" title="Lautstärke mischen">Mischen</button>'
         +'<div class="tonmix-feld" role="group" aria-label="Lautstärke mischen" hidden>'
         +TM_REGLER.map(([k,n])=>'<label><span>'+n+'</span><input type="range" min="0" max="100" data-kanal="'+k+'" aria-label="'+n+'"><output></output></label>').join("")
-        +'<button class="btn g tonmix-stumm" type="button"></button></div>';
+        +'<button class="btn g tonmix-kom" type="button"></button>'
+        +'<button class="btn g tonmix-stumm" type="button"></button>'
+        +'<div class="tonmix-zaehler"></div></div>';
       const knopf=w.querySelector(".tonmix-knopf"), feld=w.querySelector(".tonmix-feld");
       // Oben in der Spieltags-Leiste laege das Feld sonst unter der Anzeigetafel: die Leiste solange nach vorn holen.
       const zeigen=an=>{
         feld.hidden=!an; knopf.setAttribute("aria-expanded",an?"true":"false");
+        if(an)tmZaehlerLaden(w);
         const leiste=w.closest&&w.closest(".oly-arena-buehne-leiste");
         if(leiste){ leiste.style.zIndex=an?"90":""; leiste.style.position=an&&getComputedStyle(leiste).position==="static"?"relative":""; }
       };
       knopf.addEventListener("click",()=>zeigen(feld.hidden));
       w.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!feld.hidden){ e.stopPropagation(); zeigen(false); knopf.focus(); } else if(feld.contains(e.target))e.stopPropagation(); });
       w.querySelector(".tonmix-stumm").addEventListener("click",stummSchalten);
+      w.querySelector(".tonmix-kom").addEventListener("click",()=>{ kommentarSchalten(!komSchalter); anzeigen(); });
       for(const i of w.querySelectorAll("input"))i.addEventListener("input",()=>{
         const k=i.dataset.kanal, v=Number(i.value)/100;
         if(k==="gesamt"){ bkVolume=v; localStorage.setItem("bkVolume",String(v)); }
         else { tonKanal[k]=v; localStorage.setItem(TON_KANAL_SCHLUESSEL[k],String(v)); }
         anzeigen(); bkLoopLautstaerkeAnwenden();
+        if(!(bkVolume>0&&tonKanal.kommentar>0))stimmeAbbrechen();
       });
       const draussen=e=>{ if(instanzGestoppt){ document.removeEventListener("pointerdown",draussen,true); return; } if(!w.contains(e.target))zeigen(false); };
       document.addEventListener("pointerdown",draussen,true);
@@ -112258,7 +112285,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
     if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
-    if(disc==="tdm"){
+    if(disc==="tdm"&&!tdmEinlaufLauf){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
         tdmFrontFarbe=frontX>tdmFrontLetzteX?0:1;
@@ -112291,7 +112318,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
     const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
-    for(const u of ohneLinien?[]:U){
+    for(const u of ohneLinien||tdmEinlaufLauf?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -112386,6 +112413,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
+      if(tdmEinlaufLauf&&tdmEinlaufVerborgen(u))continue;   // Einlauf (82-13): noch nicht durchs Tor
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -112456,7 +112484,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         }
       }
       // <hash-aus>
-      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel&&!tdmEinlaufLauf)tdmBalken.push({u,x,y});
       // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
@@ -112483,8 +112511,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
-      const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
-      const nameTxt=imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
+      // Einlauf (82-13): keine Kuerzel, nur kurz der Star. Kommentar (82-14): die besprochene Figur traegt dasselbe gelbe Schild.
+      const schild=disc==="tdm"&&kr?(tdmEinlaufLauf?tdmEinlaufName(u):tdmKommentarSchild(u)?u.n:""):"";
+      const imDuell=schild?TDM_DUELL_GOLD:duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
+      const nameTxt=schild?schild:tdmEinlaufLauf||imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
       const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
@@ -112501,7 +112531,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
       const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
-      const statusTxt=imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
+      const statusTxt=tdmEinlaufLauf||imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
       const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
@@ -112543,6 +112573,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
       }
       ctx.restore();
+      tdmZustandZeichnen(tdmBalken,kr,duell);   // Zustands-Icons ueber dem Kopf (82-14)
     }
     // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
@@ -112776,7 +112807,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
-    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt&&!tdmEinlaufLauf)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
@@ -112786,6 +112817,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
     if(kr)kernRegieOben();
+    if(tdmEinlaufLauf&&disc==="tdm")tdmEinlaufOben();   // Einlauf (82-13): Teamname gross
     // </hash-aus>
   }
 
@@ -114190,6 +114222,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
     try{ kommentarStopp(); }catch{}
+    try{ tgaStopp(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
     try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}
@@ -114918,7 +114951,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // ---- Meldung aus der Disziplin ------------------------------------------------------------------
   function kommentarEreignis(key,ctx){
     try{
-      if(!kommentarAn()||bkMuted)return;
+      if(!kommentarAn()||bkMuted||tgaStumm())return;   // 70-08: das TDM-Gespraech spricht, die Einzelsaetze schweigen
       const def=KOM_EV[key]; if(!def)return;
       const jetzt=wandMs();
       // Tempo: ab doppelter Geschwindigkeit nur noch Entscheidendes (der Ton kaeme sonst nicht mehr hinterher).
@@ -114942,7 +114975,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function komNameDatei(name,sprecher,fassung){
     const e=komDaten.namen.get(komKlein(name))||komDaten.namen.get(komStamm(name)); if(!e||!e.dateien||!e.dateien[sprecher])return null;
     const f=e.dateien[sprecher];
-    const wahl=[fassung,"ruf","ruhig"].filter(Boolean);
+    // Fehlt die Fassung (Pool und neue Figuren haben nicht alle): Zorn ruft, Spott und Trauer bleiben lieber neutral als jubelnd.
+    const wahl=(fassung==="spott"||fassung==="enttaeuscht"?[fassung,"ruhig","ruf"]:[fassung,"ruf","ruhig"]).filter(Boolean);
     for(const w of wahl)if(f[w])return {datei:KOM_NAMEN_PFAD+f[w].datei,dauerMs:f[w].dauerMs||1400};
     return null;
   }
@@ -115174,6 +115208,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kommentarStopp(){
     try{
       komAbbrechen(); komQueue=[]; komTaktStoppen(); komPausiert=false;
+      stimmeAbbrechen(); // offene Live-Stimmen (70-05)
     }catch(e){}
   }
   // neues Spiel: Gedaechtnis des Spiels leeren (der Ringspeicher im Browser bleibt)
@@ -115407,6 +115442,1289 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     kommentarEreignis("allg_verabschiedung",{});
     kommentarEreignis("hs_silas_ende",{});
   }
+  // ==================== LIVE-STIMMEN: Schnittstelle zum Stimmen-Dienst (31.12., nur Ton) ====================
+  // Fuer Gespraechsregie und Einlauf. Ein Satz ist {sprecher:"gorrak"|"vex"|"kobold",
+  // stimmung:"neutral"|"begeistert"|"wuetend"|"trocken"|"ruhig" (auch ""|"excited"|"angry"|"deadpan"|"calm"),
+  // text:"fertiger Satz", tSpiel:Spielsekunde (auch abS)}; weitere Felder (id, figur ...) bleiben bei der Regie.
+  //   stimmeVorausladen(saetze, jetztS)  fordert nur an, was in den naechsten 30 s dran ist
+  //   await stimmeHolen(satz)            {url, dauerMs} oder null (dann still oder alte Aufnahme)
+  //   stimmeAbbrechen()                  offene Anforderungen sofort beenden
+  // Abgespielt wird mit bkPegel(x,"kommentar"). Ohne Nutzen wird nichts angefordert (stimmeErlaubt).
+  // Server: app/api/kommentar/stimme, Doku docs/design/kommentar-stimmen-dienst.md. Kein rr(), keine Wertung.
+  // <stimme> (Test tests/kommentar-stimme-client.test.ts wertet genau diesen Block aus)
+  const STIMME_URL="/api/kommentar/stimme", STIMME_VORAUS_S=30, STIMME_MERKEN=60, STIMME_RUHE_MS=300000;
+  const STIMME_STIMMUNG={"":"neutral",excited:"begeistert",angry:"wuetend",deadpan:"trocken",calm:"ruhig"};
+  const stimmeStimmung=(s)=>STIMME_STIMMUNG[s.stimmung||""]||s.stimmung;
+  const stimmeMerker=new Map();    // Satz-Schluessel -> {versprechen, abbruch, url}
+  let stimmeStillBis=0;
+  function stimmeErlaubt(){
+    try{
+      if(!komSchalter||stumm||schnelldurchAktiv||instanzGestoppt)return false;
+      if(bkMuted||!(bkVolume>0)||!(tonKanal.kommentar>0))return false;
+      return typeof fetch==="function"&&Date.now()>=stimmeStillBis;
+    }catch(e){ return false; }
+  }
+  const stimmeSchluessel=(s)=>s.sprecher+"|"+stimmeStimmung(s)+"|"+s.text;
+  function stimmeVergessen(k){
+    const e=stimmeMerker.get(k); if(!e)return;
+    e.abbruch.abort(); if(e.url)URL.revokeObjectURL(e.url);
+    stimmeMerker.delete(k);
+  }
+  function stimmeHolen(satz){
+    if(!satz||!satz.text||!stimmeErlaubt())return Promise.resolve(null);
+    const k=stimmeSchluessel(satz), da=stimmeMerker.get(k); if(da)return da.versprechen;
+    const e={abbruch:new AbortController(),url:null,versprechen:null};
+    stimmeMerker.set(k,e);
+    e.versprechen=fetch(STIMME_URL,{method:"POST",headers:{"Content-Type":"application/json"},signal:e.abbruch.signal,
+      body:JSON.stringify({sprecher:satz.sprecher,stimmung:stimmeStimmung(satz),text:satz.text})}).then(async r=>{
+        if(r.status!==200){
+          const grund=r.headers.get("X-Stimme-Grund");
+          // Dienst aus, Grenze erreicht oder nicht angemeldet: eine Weile gar nicht mehr fragen.
+          if(grund==="aus"||grund==="grenze"||r.status===401)stimmeStillBis=Date.now()+STIMME_RUHE_MS;
+          if(grund!=="tonhoehe")stimmeMerker.delete(k);
+          return null;
+        }
+        const ton=await r.blob();
+        if(stimmeMerker.get(k)!==e)return null;
+        e.url=URL.createObjectURL(ton);
+        return {url:e.url,dauerMs:Number(r.headers.get("X-Dauer-Ms"))||0};
+      }).catch(()=>{ if(stimmeMerker.get(k)===e)stimmeMerker.delete(k); return null; });
+    for(const alt of stimmeMerker.keys()){ if(stimmeMerker.size<=STIMME_MERKEN)break; stimmeVergessen(alt); }
+    return e.versprechen;
+  }
+  function stimmeVorausladen(saetze,jetztS){
+    if(!stimmeErlaubt())return 0;
+    let n=0;
+    for(const s of saetze||[]){ const bis=(s.tSpiel??s.abS??0)-jetztS; if(bis>=0&&bis<=STIMME_VORAUS_S){ stimmeHolen(s); n++; } }
+    return n;
+  }
+  function stimmeAbbrechen(){
+    for(const [k,e] of [...stimmeMerker]){ if(!e.url)stimmeVergessen(k); }
+  }
+  // </stimme>
+  // GESPRAECHSREGIE (31.12., Chris: "dynamisch, die Kommentatoren gehen auf Dinge und aufeinander ein"). Disziplinfrei: entscheidet, wer wann
+  // welchen Satz sagt. Reine Funktionen, reine Anzeige: kein rr(), nichts schreibt an Figuren oder Wertung. Doku: docs/regeln/kommentar-gespraech.md.
+  // Ursachlich: zu jedem Zeitpunkt wird nur gelesen, was bis dahin geschehen ist (Ausgang nie verraten); voraus wird nur geschaut, um niemandem
+  // ins Wort zu fallen. Kein Zufall: gleiches Spiel, gleicher Text; ueber Spiele hinweg dreht `spielNr` die Fassungen weiter.
+  // RG-REIN-ANFANG (Tests und Protokoll-Skript loesen diesen Block heraus)
+  const RG_ZAHL=["null","eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn","elf","zwölf","dreizehn","vierzehn","fünfzehn","sechzehn","siebzehn","achtzehn","neunzehn","zwanzig"];
+  const rgZahl=(n)=>Number.isInteger(n)&&n>=0&&n<RG_ZAHL.length?RG_ZAHL[n]:String(n).replace(".",",");
+  const rgGross=(s)=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
+  const RG_PAUSE=0.2, RG_VERSPAETUNG=2.0;
+  const RG_SPRECHER={V:"vex",G:"gorrak",K:"kobold"};
+  const rgDauer=(text)=>Math.round((0.55+text.length/15)*100)/100;
+  const rgSaetze=(s)=>rgGross(s).replace(/([.!?] )([a-zäöü])/g,(m,p,c)=>p+c.toUpperCase());
+  const rgHash=(s)=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
+  // Teamnamen in richtiger Zahl (Chris 31.12.: "Hell Raisers treffen"). Von Hand geprueft, nie am "s" geraten. [Mehrzahl, Artikel im Werfall]
+  const RG_TEAMS={
+    "Armageddon Aftermath":[0,""],"Black Panthers":[1,"die"],"Blazing Beasts":[1,"die"],"Cash Creators":[1,"die"],"Catch of the Day":[0,""],
+    "Cold Steel":[0,""],"Crownless Kings":[1,"die"],"Death Peaches":[1,"die"],"Dire Legion":[0,"die"],"Golden Gladiators":[1,"die"],
+    "Hell Raisers":[1,"die"],"Hostile Takeover":[0,""],"Last Ride":[0,""],"Late Bloomers":[1,"die"],"Loaded Dice":[1,"die"],"Lost Kingdom":[0,""],
+    "Mayhem Mavericks":[1,"die"],"Mortal Sin":[0,""],"Natures Wrath":[0,""],"Nunchuck Ninjas":[1,"die"],"Pirate Crew":[0,"die"],
+    "Pitch Invaders":[1,"die"],"Project Suicide":[0,""],"Raging Lunatics":[1,"die"],"Riptide Rivers":[1,"die"],"Royal Court":[0,""],
+    "Side Effects":[1,"die"],"Silver Soldiers":[1,"die"],"Stronghold Crusaders":[1,"die"],"Terrible Teachers":[1,"die"],"The Chantry":[0,""],
+    "The Giants":[1,""],"Undercover Agents":[1,"die"],"Vicious & Delicious":[0,""],"Vigilante Wranglers":[1,"die"],"Vigorous Vikings":[1,"die"],
+    "Well Done":[0,""],"Wicked Wizards":[1,"die"],"Wrecking Legionnaires":[1,"die"],"Zero Heroes":[1,"die"]
+  };
+  // {T} Name, {die_T} Name mit Artikel (wo es natuerlich klingt), {T:gewinnt/gewinnen} das Wort in der Zahl des Teams in T
+  const rgFuelle=(s,w)=>s.replace(/\{(die_)?(\w+)(?::([^/{}]*)\/([^{}]*))?\}/g,(m,art,k,ein,mehr)=>{
+    if(w[k]===undefined||w[k]===null)return m;
+    const t=RG_TEAMS[w[k]];
+    if(ein!==undefined)return t&&t[0]?mehr:ein;
+    return art&&t&&t[1]?t[1]+" "+w[k]:String(w[k]);
+  });
+
+  // Eine Fassung ist ein Array von "Sprecher|Stimmung|Text", wahlweise {z:[...], wenn:(w)=>bool}. Fehlt ein Platzhalter, faellt die Fassung weg.
+  function rgZeilen(fassung,w){
+    const z=fassung.z||fassung, aus=[];
+    for(const roh of z){
+      const [s,stimmung,vorlage]=roh.split("|");
+      const text=rgFuelle(vorlage,w);
+      if(/\{[^}]*\}/.test(text))return null;
+      aus.push({sprecher:RG_SPRECHER[s],stimmung,text:rgSaetze(text),dauer:rgDauer(text)});
+    }
+    return aus;
+  }
+
+  // Die Buehne der Regie: legt Bloecke (ein bis vier Saetze, die aufeinander antworten) auf die Zeitachse.
+  function rgNeu(o){
+    const bank=o.bank, saat=o.saat>>>0, spielNr=o.spielNr|0;
+    const zeilen=[], benutzt=new Set(), weg=new Set(), OFT=(o.oft||[]), jeSchluessel=new Map(), bloecke={n:0};
+    let frei=o.start||0;
+    const waehle=(key,w)=>{
+      const liste=bank[key]; if(!liste)return null;
+      const passend=[];
+      for(let i=0;i<liste.length;i++){
+        const f=liste[i];
+        if((weg.has(key+"#"+i)&&!OFT.includes(key))||(f.wenn&&!f.wenn(w)))continue;   // keine Fassung zweimal im selben Spiel (ausser den Alltagsrufen `oft`, deren Namen wechseln)
+        const z=rgZeilen(f,w);
+        if(z&&!z.some(x=>benutzt.has(x.text)))passend.push({z,id:key+"#"+i});
+      }
+      if(!passend.length)return null;
+      const n=jeSchluessel.get(key)||0;
+      // Haeufige Rufe mit langer Liste springen je Spiel um einen ganzen Block weiter, damit der n-te Ruf nicht wiederkehrt
+      return passend[(rgHash(key)+spielNr*(passend.length>=7?4:1)+n)%passend.length];
+    };
+    return {
+      zeilen,
+      get frei(){ return frei; },
+      // Luecke fuellen: ein einzelner kurzer Ruf zwischen zwei schon gelegten Bloecken. Nimmt die erste passende Fassung (in der Drehung), die bis `bis` fertig ist.
+      // Ergebnis: Ende des Rufs oder null.
+      einschieben(key,w,{ab,bis,figur=null,anlass="luecke",quelle=""}){
+        const liste=bank[key]; if(!liste)return null;
+        const n=jeSchluessel.get(key)||0, start=rgHash(key)+spielNr*(liste.length>=7?4:1)+n;
+        for(let j=0;j<liste.length;j++){
+          const i=(start+j)%liste.length, f=liste[i];
+          if(weg.has(key+"#"+i)||(f.wenn&&!f.wenn(w)))continue;
+          const z=rgZeilen(f,w);
+          if(!z||z.some(x=>benutzt.has(x.text)))continue;
+          const laenge=z.reduce((a,x)=>a+x.dauer,0)+RG_PAUSE*(z.length-1);
+          if(ab+laenge>bis+1e-9)continue;
+          let t=ab; const blockNr=bloecke.n++; weg.add(key+"#"+i); jeSchluessel.set(key,n+1);
+          for(const x of z){ benutzt.add(x.text); zeilen.push({id:key+"#"+i+"."+zeilen.length, t:Math.round(t*100)/100, sprecher:x.sprecher, stimmung:x.stimmung, text:x.text, dauer:x.dauer,
+            figur, anlass, quelle, verfaellt:true, block:blockNr, art:key}); t+=x.dauer+RG_PAUSE; }
+          return t-RG_PAUSE;
+        }
+        return null;
+      },
+      // Block `key` fruehestens `ab`; spaetestens `bis` (Start des ersten Satzes). `ende` = bis hier muss alles gesagt sein (naechstes wichtiges Ereignis),
+      // `kuerzen`: hintere Saetze duerfen wegfallen (nie eine offene Frage). Ergebnis: true, wenn gelegt.
+      lege(key,w,{ab,bis,ende,kuerzen=true,figur=null,anlass="bild",quelle="",verfaellt=true}){
+        const s=Math.max(ab,frei);
+        if(bis!=null&&s>bis+1e-9)return false;
+        const wahl=waehle(key,w); if(!wahl)return false;
+        let k=wahl.z.length;
+        const laenge=(n)=>wahl.z.slice(0,n).reduce((a,z)=>a+z.dauer,0)+RG_PAUSE*(n-1);
+        if(ende!=null){
+          while(k>0&&s+laenge(k)>ende+1e-9)k--;
+          if(!kuerzen&&k<wahl.z.length)return false;
+          while(k>0&&/\?$/.test(wahl.z[k-1].text)&&k<wahl.z.length)k--;
+          if(!k)return false;
+        }
+        let t=s; const blockNr=bloecke.n++; weg.add(wahl.id);
+        for(const z of wahl.z.slice(0,k)){
+          benutzt.add(z.text);
+          zeilen.push({id:wahl.id+"."+zeilen.length, t:Math.round(t*100)/100, sprecher:z.sprecher, stimmung:z.stimmung, text:z.text, dauer:z.dauer,
+            figur, anlass, quelle, verfaellt, block:blockNr, art:key});
+          t+=z.dauer+RG_PAUSE;
+        }
+        frei=t; jeSchluessel.set(key,(jeSchluessel.get(key)||0)+1);
+        return true;
+      }
+    };
+  }
+  // RG-REIN-ENDE
+  // GESPRAECHSBLATT TEAM DEATHMATCH (31.12., zweite Runde): Gespraech statt Meldeliste. Liest das fertige Takt-Protokoll (nur Anzeige) und plant mit
+  // der Regie (70-06). Vex fuehrt sachlich, Gorrak poltert, der Kobold bringt zwei- bis dreimal eine Zahl samt Folgerung.
+  // Hoechstens jede dritte Ausschaltung wird einzeln genannt; der Rest kommt in Zusammenhaengen (Lauf, Jagd, Einzelkaempfer, Lawine, Kopf an Kopf).
+  // Jede Zahl kommt aus Protokoll oder Spielstand; nie wird etwas vom Ausgang vorweggenommen.
+  // TG-REIN-ANFANG
+  // Fassung = Zeilen "Sprecher|Stimmung|Text" (V = Vex, G = Gorrak, K = Kobold), meist als Wechselrede. Teamnamen nie gebeugt, nie mit Artikel,
+  // nie als Subjekt eines Verbs. Personen ohne "er" oder "sie".
+  const TG_BANK={
+    // ================= EINSTIEG =================
+    hallo:[
+      ["V||Willkommen! {T0} gegen {T1}, Deathmatch."],
+      ["V||Guten Abend aus der Arena: {T0} gegen {T1}."],
+      ["V||Die Ränge sind voll: {T0} gegen {T1}."],
+      ["V||Deathmatch-Zeit. Auf dem Sand: {T0} und {T1}."],
+      ["V||Die Tore gehen gleich auf für {T0} und {T1}."],
+      ["G|excited|Endlich wieder Deathmatch! {T0} gegen {T1}!"],
+      ["V||Schön, dass ihr da seid. Heute {T0} gegen {T1}."]],
+    lage_oben:[
+      {z:["V||Platz {r0} gegen {r1}, ein Spitzenduell um {siegPunkte}.","G|excited|Wer verliert, sieht die Spitze nur noch von hinten!"]},
+      {z:["V||Ganz oben wird es eng: Platz {r0} trifft Platz {r1}.","G||Eng ist gut. Eng heißt Schrammen."]},
+      {z:["V||Zwei aus der oberen Tabelle, Platz {r0} und Platz {r1}.","G|excited|Die Großen prügeln sich. Mein Lieblingsprogramm!"]},
+      {z:["V||Platz {r0} gegen Platz {r1}. Das kann am Saisonende den Ausschlag geben.","G||Saisonende! Ich denke nur bis zur nächsten Keule."]}],
+    lage_keller:[
+      {z:["V||Platz {r0} gegen {r1}, beide brauchen die {siegPunkte}.","G|angry|Von unten kommt man nicht durch Zuschauen weg!"]},
+      {z:["V||Unten in der Tabelle: Platz {r0} gegen Platz {r1}.","G||Kellerduell. Da wird nicht schön gekämpft, da wird gebissen."]},
+      {z:["V||Für beide zählt heute jeder Punkt, Platz {r0} und Platz {r1}.","G|angry|Dann will ich Blut sehen und keine Höflichkeiten!"]}],
+    lage_gefaelle:[
+      {z:["V||Platz {r0} gegen {r1}, {siegPunkte} zu holen. Auf dem Papier klar.","G|angry|Papier! Hab ich noch nie zuschlagen sehen."]},
+      {z:["V||Ein ungleiches Paar: Platz {r0} gegen Platz {r1}.","G||Ungleich ist bloß die Tabelle. Keulen wiegen alle gleich."]},
+      {z:["V||Platz {r0} und Platz {r1}, da liegt einiges dazwischen.","G||Dazwischen liegt ab jetzt nur noch Sand."]}],
+    lage_mitte:[
+      {wenn:(w)=>w.kletter,z:["V||Platz {r0} gegen {r1}, und {die_kletter} {kletter:kann/können} mit einem Sieg einen Platz klettern.","G||Dann soll mal geklettert werden."]},
+      {wenn:(w)=>w.kletter,z:["V||Für {kletter} ist heute ein Platz nach oben drin.","G|excited|Das riecht nach Ehrgeiz!"]},
+      {z:["V||Platz {r0} gegen Platz {r1}, da sortiert sich die Tabelle.","G||Sortieren? Umhauen!"]},
+      {z:["V||Platz {r0} und Platz {r1}, da ist noch einiges offen.","G||Nach unten geht immer am schnellsten."]},
+      {z:["V||{siegPunkteGross} sind heute zu holen, Platz {r0} gegen {r1}.","G|excited|Dann holt sie euch mit Gewalt!"]}],
+    lage_fremd:[
+      {z:["V||Ein Sieg bringt hier {siegPunkte}.","G|excited|Dann holt sie euch!"]},
+      {z:["V||Es geht um {siegPunkte}.","G||Und um die Ehre, die gibt es gratis dazu."]},
+      {z:["V||{siegPunkteGross} liegen im Sand.","G||Bücken muss man sich selbst."]}],
+    letztes:[
+      {wenn:(w)=>w.letzterSieger,z:["V||Spieltag {tag} gab es das schon: {ergebnis}.","G|angry|Und {die_letzterVerlierer} {letzterVerlierer:will/wollen} das geradebiegen!"]},
+      {wenn:(w)=>w.letzterSieger,z:["V||Man kennt sich. Spieltag {tag}: {ergebnis}.","G||{letzterVerlierer}, das habt ihr hoffentlich nicht vergessen."]},
+      {wenn:(w)=>w.letzterSieger,z:["V||Zur Erinnerung an Spieltag {tag}: {ergebnis}.","G|excited|Rache! Ich rieche Rache!"]},
+      {wenn:(w)=>!w.letzterSieger,z:["V||Spieltag {tag} trennte man sich unentschieden.","G|angry|Heute bitte mit Sieger!"]},
+      {wenn:(w)=>!w.letzterSieger,z:["V||Offene Rechnung: Am Spieltag {tag} gab es keinen Sieger.","G||Dann wird sie heute beglichen."]}],
+    erstes_duell:[
+      ["V||Erstes Duell der Saison, keine alte Rechnung."],
+      ["V||Die beiden treffen heute zum ersten Mal in dieser Saison aufeinander."],
+      ["V||Diese Saison noch nie begegnet.","G||Dann wird heute die erste Rechnung geschrieben."],
+      ["V||Ein neues Duell für diese Saison."],
+      ["G||Die zwei hatten diese Saison noch nichts miteinander.","V|calm|Das ändert sich jetzt."]],
+    form_sieglos:[
+      {z:["V|calm|{t}: seit {n} Spieltagen kein Sieg.","G|angry|Dann haut mal auf den Tisch!"]},
+      {z:["V|calm|Bei {t} wartet man seit {n} Spieltagen auf einen Sieg.","G||Warten ist was für Bushaltestellen."]},
+      {z:["V|calm|{nGross} Spieltage ohne Sieg für {t}.","G||Heute wäre ein guter Tag, damit aufzuhören."]}],
+    form_serie:[
+      {z:["V|calm|{die_t} {t:kommt/kommen} mit {n} Siegen in Folge.","G||Umso lauter knallt der Sturz."]},
+      {z:["V|calm|{nGross} Siege hintereinander für {t}.","G||Hochmut kommt vor der Keule."]},
+      {z:["V|calm|Breite Brust bei {t}, {n} Siege am Stück.","G|angry|Breite Brust, große Zielscheibe!"]}],
+    form_ungeschlagen:[
+      {z:["V|calm|{t}: seit {n} Spieltagen ungeschlagen.","G||Irgendwann erwischt es jeden."]},
+      {z:["V|calm|Seit {n} Spieltagen hat niemand {t} bezwungen.","G||Freiwillige vor!"]},
+      {z:["V|calm|{die_t} {t:ist/sind} seit {n} Spieltagen ohne Niederlage.","G||Klingt langweilig. Ändert das!"]}],
+    form_bilanz:[
+      {z:["V|calm|{die_t} {t:hat/haben} zuletzt {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote>=0.6},
+      {z:["V|calm|Starke Ausbeute für {t}: {siege} Siege aus {spiele} Tagesduellen."],wenn:(w)=>w.quote>=0.6},
+      {z:["V|calm|{siegeGross} von {spiele} Tagesduellen gingen zuletzt an {t}."],wenn:(w)=>w.quote>=0.6},
+      {z:["V|calm|{die_t} {t:hat/haben} zuletzt nur {siege} von {spiele} Tagesduellen gewonnen."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1},
+      {z:["V|calm|Nur ein Sieg aus {spiele} Tagesduellen für {t}."],wenn:(w)=>w.anzahl===1},
+      {z:["V|calm|Kein Sieg aus {spiele} Tagesduellen für {t}."],wenn:(w)=>w.anzahl===0},
+      {z:["V|calm|Magere Bilanz bei {t}: {siege} Siege aus {spiele}."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1},
+      {z:["V|calm|Für {t} lief es zuletzt selten, {siege} Siege in {spiele} Tagesduellen."],wenn:(w)=>w.quote<=0.4&&w.anzahl>1}],
+    fehlt:[
+      {z:["V||{a} fehlt bei {T} verletzt."]},
+      {z:["V||Verletzt nicht dabei: {a} von {T}.","G||Gute Besserung. Und jetzt weiter."]},
+      {z:["V||{die_T} {T:muss/müssen} auf {a} verzichten, verletzt."]}],
+    anderswo:[
+      {z:["V||{T} ohne {a}: heute in der Disziplin {disziplin} aufgestellt.","G|angry|Die stärkste Waffe nicht in der Arena?!"]},
+      {z:["V||Überraschung: {a} steht für {T} heute in der Disziplin {disziplin}.","G||Mutig. Oder leichtsinnig."]},
+      {z:["V||{a} sucht man hier vergebens, {die_T} {T:schickt/schicken} die Figur zum {disziplin}.","G||Wer so stark ist, darf wohl wählen."]},
+      {z:["V||Die Aufstellung von {T}: {a} geht zum {disziplin}, nicht in die Arena.","G|angry|Wer hat das unterschrieben?"]}],
+    sterne:[
+      {z:["V||Die Stars: {a0} bei {T0}, {a1} bei {T1}."]},
+      {z:["V||Achtet auf {a0} und auf {a1}."]},
+      {z:["V||Zwei Namen für euren Zettel: {a0} und {a1}."]},
+      {z:["V||Bei {T0} führt {a0} die Punkte an, bei {T1} ist es {a1}."]},
+      {z:["G|excited|{a0} gegen {a1}, darauf hab ich gewartet!"]}],
+    stern_eins:[
+      {z:["V||Star bei {t}: {a}."]},
+      {z:["V||Bei {t} schaut man heute auf {a}."]},
+      {z:["V||Ein Name für euren Zettel: {a} von {t}."]}],
+    bruecke:[
+      {wenn:(w)=>w.da,z:["V||Und es läuft schon: {stand}."]},
+      {wenn:(w)=>w.da,z:["V||Unten wird längst gekämpft, {stand}."]},
+      {wenn:(w)=>w.da,z:["G|excited|Während wir quatschen, steht es schon {stand}!"]},
+      {wenn:(w)=>!w.da,z:["G|excited|Tore auf!"]},
+      {wenn:(w)=>!w.da,z:["V||Es kann losgehen."]},
+      {wenn:(w)=>!w.da,z:["G|excited|Maul halten, es geht los!"]}],
+    zwischenruf:[
+      ["G|excited|Moment, es knallt schon! {a} erwischt {b}!"],
+      ["G|excited|Halt, halt: {b} liegt! Das war {a}."],
+      ["V||Kurz dazwischen: {a} hat {b} erwischt."],
+      ["G|excited|Die warten nicht auf uns! {b} am Boden!"]],
+    // ================= STREITFRAGEN (roter Faden) =================
+    streit_einzel:[
+      ["G|excited|So einen Kampf reißt ein Einzelner herum!","V|calm|Nein, die Mannschaft, die zusammenbleibt."],
+      ["V|calm|Heute entscheidet, wer als Mannschaft auftritt.","G|angry|Quatsch, ein Wüterich reicht!"],
+      ["G||Am Ende holt's einer allein.","V|calm|Ich tippe auf die Breite, Gorrak."]],
+    streit_einzel_g:[
+      ["G|excited|Ein Einzelner, Vex! Hab ich's nicht gesagt?","V|calm|{a} mit {zahl}. Du hattest recht. Einmal."],
+      ["V||Ich gebe es zu: {a} mit {zahl} Ausschaltungen, das war viel Einzelarbeit.","G|excited|Schreib dir das auf!"],
+      ["G||Und wer hat am meisten gehauen? {a}!","V|deadpan|Mit freundlicher Unterstützung."]],
+    streit_einzel_v:[
+      ["V|calm|Kein Alleinherrscher heute, die Treffer sind verteilt.","G||Ja, ja. Die Mannschaft. Du hast gewonnen."],
+      ["V|calm|Frage beantwortet: Das war die Breite.","G|angry|Diesmal. Nur diesmal!"],
+      ["G||Gut, gut, die haben das zusammen erledigt.","V|calm|Ich rahme diesen Satz ein."]],
+    streit_erster:[
+      ["G|excited|Wer zuerst trifft, gewinnt. Uralte Arena-Regel!","V|calm|Uralt und unbewiesen."],
+      ["V|calm|Die erste Ausschaltung wird überschätzt.","G|angry|Die erste Ausschaltung ist alles!"],
+      ["G||Merk dir, wer den ersten Treffer setzt.","V|calm|Merken ja. Daran glauben nein."]],
+    streit_erster_g:[
+      ["G|excited|Erster Treffer, Sieg. Die Arena-Regel lebt!","V|calm|Sie hat heute gehalten. Heute."],
+      ["G||Wer hat zuerst getroffen? Und wer hat gewonnen? Na also.","V|deadpan|Ein Beweis aus einem Fall."],
+      ["V|calm|Das muss ich dir lassen: erster Treffer, Sieg.","G|excited|Ich nehme Bargeld und Bier."]],
+    streit_erster_v:[
+      ["V|calm|So viel zur ersten Ausschaltung.","G|angry|Ausnahmen bestätigen die Regel!"],
+      ["V|calm|Der erste Treffer kam von der Verliererseite.","G||Die haben die Regel nicht gelesen."],
+      ["G||Na schön, der erste Treffer war nichts wert.","V|calm|Endlich Einsicht."]],
+    streit_halbzeit:[
+      ["V|calm|Wer nach zwei Minuten vorn liegt, bringt das nach Hause.","G|angry|Quatsch! Halbzeit ist für Feiglinge!"],
+      ["G||Zur Halbzeit ist noch gar nichts entschieden.","V|calm|Meistens doch, Gorrak."],
+      ["V|calm|Mein Blick geht auf den Stand nach der Hälfte.","G||Mein Blick geht auf den Stand am Ende. Verrückt, ich weiß."]],
+    streit_halbzeit_g:[
+      ["G|excited|Zur Halbzeit vorn und trotzdem nicht gewonnen. Ha!","V|calm|Gebongt, der Punkt geht an dich."],
+      ["G||Was war jetzt mit deiner Halbzeit, Vex?","V|deadpan|Ich habe sie anders in Erinnerung."],
+      ["V|calm|Der Halbzeitstand hat nichts gehalten.","G|excited|Sag das nochmal, langsam!"]],
+    streit_halbzeit_v:[
+      ["V|calm|Nach zwei Minuten vorn, am Ende vorn. So einfach.","G||Langweilig richtig ist auch langweilig."],
+      ["V|calm|Die Halbzeit hat es schon verraten, Gorrak.","G|angry|Spielverderberin!"],
+      ["G||Jaja, zur Halbzeit stand es fest.","V|calm|Danke."]],
+    streit_spaet:[
+      ["G|excited|Das entscheidet sich in der letzten Minute!","V|calm|Ich glaube, die Sache ist vorher durch."],
+      ["V|calm|Wer früh davonzieht, hat hinten Ruhe.","G|angry|Ruhe gibt's erst auf dem Friedhof!"],
+      ["G||Bleibt bis zum Schluss sitzen, sag ich.","V|calm|Sitzen bleiben ja. Zittern eher nicht."]],
+    streit_spaet_g:[
+      ["G|excited|Letzte Minute! Wie bestellt!","V|calm|Du darfst dir auf die Schulter klopfen."],
+      ["G||Und wann war es entschieden? Ganz am Ende!","V|calm|Meine Nerven bestätigen das."],
+      ["V|calm|Das hing tatsächlich bis zuletzt.","G|excited|Ich sag's doch!"]],
+    streit_spaet_v:[
+      ["V|calm|Die letzte Minute hat nichts mehr gedreht.","G||Aber sie war trotzdem schön."],
+      ["V|calm|Entschieden war das schon vor der letzten Minute.","G|angry|Dann hätten sie ja früher heimgehen können!"],
+      ["G||Na gut, in der letzten Minute hat sich nichts gedreht.","V|calm|Sag ich doch: vorher durch."]],
+    streit_stars:[
+      ["G|excited|Die großen Namen entscheiden das!","V|calm|Oft sind es die, die keiner auf dem Zettel hat."],
+      ["V|calm|Ich wette auf die Unbekannten.","G||Die Unbekannten kennt keiner. Deshalb heißen die so."],
+      ["G||Schaut auf die Stars, den Rest könnt ihr vergessen.","V|calm|Der Rest hört zu, Gorrak."]],
+    streit_stars_g:[
+      ["G|excited|Und wer führt die Liste an? {a}! Ein großer Name!","V|calm|Zugegeben, angekündigt und geliefert."],
+      ["V|calm|Die meisten Treffer: {a}. Die Namen haben gehalten.","G||Die Namen halten immer."],
+      ["G||{a}, sag ich nur.","V|calm|Sagst du. Zu Recht diesmal."]],
+    streit_stars_v:[
+      ["V|calm|Die meisten Treffer hat {a}, und niemand hatte das auf dem Zettel.","G|angry|Ich hatte keinen Zettel!"],
+      ["V|calm|{a} vorneweg. So viel zu den großen Namen.","G||Ab morgen ist das ein großer Name."],
+      ["G||Wer bitte ist auf einmal {a}?","V|deadpan|Die Antwort auf deine Frage."]],
+    streit_tabelle:[
+      {wenn:(w)=>w.besser,z:["V|calm|Die Tabelle lügt nicht, {die_besser} {besser:ist/sind} vorn.","G|angry|Die Tabelle hat noch nie eine Keule gehalten!"]},
+      {wenn:(w)=>w.besser,z:["G||Heute fällt der Tabellenbessere, spür ich im Zeh.","V|calm|Dein Zeh gegen {besser}. Mutig."]},
+      {wenn:(w)=>w.besser,z:["V|calm|Nach Tabelle {besser:ist/sind} {die_besser} dran.","G||Nach Tabelle! Hier wird nach Sand und Blut entschieden."]}],
+    streit_tabelle_g:[
+      ["G|excited|Die Tabelle! Zerknüllt und weggeworfen!","V|calm|Sie wird sich erholen."],
+      ["G||Was sagt deine Tabelle jetzt?","V|deadpan|Sie möchte nicht gestört werden."],
+      ["V|calm|Der Tabellenbessere hat nicht gewonnen. Dein Abend, Gorrak.","G|excited|Jeder Abend ist mein Abend!"]],
+    streit_tabelle_v:[
+      ["V|calm|Die Tabelle hatte recht.","G||Die Tabelle ist eine Besserwisserin."],
+      ["V|calm|Es kam, wie es die Plätze gesagt haben.","G|angry|Nächstes Mal höre ich gar nicht erst hin!"],
+      ["G||Na schön. Die Zahlen haben gewonnen.","V|calm|Wie so oft."]],
+    streit_knapp:[
+      ["G|excited|Das wird eine Abreibung, ich rieche es!","V|calm|Ich rechne mit einem engen Ding."],
+      ["V|calm|Das wird knapp, verlasst euch drauf.","G||Knapp ist, wenn mir der Gürtel nicht mehr passt."],
+      ["G||Einer wird heute untergehen.","V|calm|Oder beide halten bis zum Schluss."]],
+    streit_knapp_g:[
+      ["G|excited|Untergegangen! Gründlich!","V|calm|Von knapp war wirklich nichts zu sehen."],
+      ["G||Na, wer ist untergegangen?","V|deadpan|Nicht beide, das gebe ich zu."],
+      ["V|calm|Deutlicher geht es nicht. Dein Abend, Gorrak.","G|excited|Und wie!"]],
+    streit_knapp_v:[
+      ["V|calm|Eng war es. Wie gesagt.","G||Du hast zweimal im Jahr recht, heute war eins davon."],
+      ["V|calm|Nur ein paar Treffer dazwischen.","G|angry|Ich will klare Verhältnisse!"],
+      ["G||Das war ja Millimeterarbeit.","V|calm|Schön, dass du es selbst sagst."]],
+    streit_heilung:[
+      ["V|calm|Unterschätzt mir die Heilung nicht.","G|angry|Heilen! Gewinnen tut, wer zuhaut!"],
+      ["G||Pflaster gewinnen keine Kämpfe.","V|calm|Ohne Pflaster verliert man sie."],
+      ["V|calm|Wer öfter flickt, steht länger.","G||Wer öfter haut, muss nie flicken."]],
+    streit_heilung_g:[
+      ["G|excited|Und? Die Flicker haben verloren!","V|calm|Die Hauer hatten heute die besseren Argumente."],
+      ["G||Zuhauen schlägt Pflaster, sag ich doch.","V|deadpan|Ich schreibe es auf ein Pflaster."],
+      ["V|calm|Mehr geheilt hat die Verliererseite.","G|excited|Merkt euch das, Sanitäter!"]],
+    streit_heilung_v:[
+      ["V|calm|Mehr geflickt und gewonnen. Kein Zufall.","G||Doch, Zufall. Ein sehr verbundener."],
+      ["V|calm|Die Heilung stand beim Sieger.","G|angry|Dann heiraten die halt den Sanitäter!"],
+      ["G||Gut, das Verbandszeug hat geholfen.","V|calm|Notiert: Gorrak lobt Verbandszeug."]],
+    streit_opfer:[
+      ["G||Wartet ab, eine arme Seele wird heute gejagt, und deren Seite verliert.","V|calm|Gejagte können auch Zeit binden."],
+      ["G||Wer am öftesten fällt, zieht seine Seite mit runter.","V|calm|Das sehen wir noch."],
+      ["G||Wer den Prügelknaben stellt, verliert.","V|calm|Das sehen wir am Ende."]],
+    streit_opfer_g:[
+      ["G|excited|{b} lag am häufigsten, und diese Seite hat verloren.","V|calm|Diesmal passt deine Theorie."],
+      ["G||{b}, so oft am Boden wie niemand. Ergebnis bekannt.","V|calm|Traurig, aber wahr."],
+      ["V|calm|Am häufigsten erwischt: {b}, auf der Verliererseite.","G|excited|Ich bin ein Prophet!"]],
+    streit_opfer_v:[
+      ["V|calm|{b} lag am häufigsten und hat trotzdem gewonnen.","G||Tapfer. Blau, aber tapfer."],
+      ["V|calm|Der Prügelknabe steht auf der Siegerseite, das ist {b}.","G|angry|Undankbare Theorie!"],
+      ["G||{b} hat mehr eingesteckt als alle und feiert.","V|calm|So kann es gehen."]],
+    streit_wende:[
+      ["G|excited|Das Ding dreht sich noch, egal wer vorn liegt!","V|calm|Führungen halten meistens."],
+      ["V|calm|Wer einmal vorn ist, gibt das nicht her.","G||Führungen sind aus Glas."],
+      ["G||Ich will eine Aufholjagd.","V|calm|Man bekommt nicht alles, was man will."]],
+    streit_wende_g:[
+      ["G|excited|Gedreht! Ich hab meine Aufholjagd!","V|calm|Sie sei dir gegönnt."],
+      ["G||Führung aus Glas, klirr.","V|calm|Ich kehre die Scherben weg."],
+      ["V|calm|Die frühe Führung hat nicht gehalten.","G|excited|Nie tut sie das, wenn ich hier sitze!"]],
+    streit_wende_v:[
+      ["V|calm|Keine Wende, die den Namen verdient.","G||Feige Führung. Hat sich nicht mal gewehrt."],
+      ["V|calm|Die Aufholjagd ist ausgefallen.","G|angry|Ich will mein Geld zurück!"],
+      ["G||Kaum was gedreht.","V|calm|Führungen halten eben."]],
+    // ================= EINZELNE HOEHEPUNKTE =================
+    erste:[
+      ["V||Erste Ausschaltung: {a} erwischt {b}.","G|excited|So fängt man an!"],
+      ["G|excited|Da liegt {b}! {a} eröffnet den Abend!","V|calm|{stand}."],
+      ["V||{a} macht den Anfang, {b} muss zurück ans Tor.","G||Guten Morgen, {b}!"],
+      ["G|excited|Erstes Opfer: {b}!","V|calm|Mit Grüßen von {a}."]],
+    wende:[
+      ["G|excited|Jetzt ist es gedreht! {a} holt die Führung!","V||{stand}. Vor einem Augenblick sah das anders aus."],
+      ["V||{a} bringt {T} nach vorn: {stand}.","G|excited|Ich hab's doch gerochen!"],
+      ["G|excited|Führungswechsel! {a}!","V|calm|{stand}."],
+      ["V||Das Blatt liegt jetzt anders, dank {a}.","G||{O}, gerade wart ihr noch so fröhlich."]],
+    ausgleich:[
+      ["G|excited|Gleichstand! {a}!","V|calm|{stand}. Alles auf Anfang."],
+      ["V||{a} gleicht aus, {stand}.","G||Jetzt zählt jeder Fehler."],
+      ["G|excited|{a} stellt wieder auf Gleichstand!","V|calm|{stand}."],
+      ["V||Ausgeglichen durch {a}.","G|excited|So mag ich das!"]],
+    stern_trifft:[
+      ["V||Da ist {a}, wie angekündigt.","G|angry|Ja, ja. Schreib dir ruhig einen Stern auf."],
+      ["G|excited|Da! {a}! Da ist der Name!","V|calm|Angekündigt und geliefert."],
+      ["V||{a} meldet sich.","G||Wurde auch Zeit."],
+      ["G|excited|{a} hat Hunger!","V|calm|Und {b} stand auf der Speisekarte."]],
+    stern_beides:[
+      ["G|excited|{a} trifft, und liegt gleich selbst!","V|calm|Großer Name, kurze Freude."],
+      ["V||{a} schlägt zu und geht im selben Atemzug zu Boden.","G|angry|Austeilen ja, einstecken auch!"],
+      ["G|excited|Zack, zack! {a} gibt und bekommt!","V|calm|Eine sehr ausgeglichene Sekunde."]],
+    stern_faellt:[
+      {wenn:(w)=>!w.liegt,z:["G|excited|Und da geht {a} zu Boden! Unser großer Name!","V|calm|Die Rückkehr läuft. Aber die Lücke spürt man."]},
+      ["V||{a} erwischt, ausgerechnet.","G|angry|Ausgerechnet? Genau deshalb geht man auf die Besten!"],
+      ["G||So viel zum Star: {a} liegt im Sand.","V|calm|Jetzt muss jemand anderes die Verantwortung übernehmen."],
+      {wenn:(w)=>!w.liegt,z:["G|excited|{a} liegt! Rahmt euch das ein!","V|calm|In ein paar Sekunden steht {a} wieder."]},
+      {wenn:(w)=>!w.liegt,z:["V||Das trifft {T}: {a} ist draußen.","G||Kurz draußen. Aber kurz reicht manchmal."]}],
+    serie:[
+      ["V||Zum {nte} Mal schlägt {a} zu.","G|excited|Den Lauf muss jemand brechen!"],
+      ["G|excited|{a}! Schon {serie} Ausschaltungen!","V|calm|Und noch hat niemand eine Antwort darauf."],
+      ["G|angry|Stellt endlich jemanden vor {a}!","V|deadpan|Freiwillige werden gesucht."],
+      ["V||{a} steht jetzt bei {serie} Ausschaltungen.","G||Das ist kein Zufall mehr, das ist Handwerk."],
+      ["G|excited|Guckt euch {a} an, die Figur ist heiß!","V|calm|{serieGross} Treffer sprechen dafür."],
+      ["V|calm|Schon wieder {a}. Das summiert sich.","G||Summiert sich? Das stapelt sich!"],
+      ["G||Wenn {a} so weitermacht, braucht die Gegenseite neue Leute.","V|calm|{serieGross} bisher."]],
+    mut:[
+      {z:["G|excited|Schaut mal, {a} geht ganz allein nach vorn. Mutig. Oder sehr, sehr dumm."]},
+      {z:["V|calm|{a} löst sich von der eigenen Gruppe."]},
+      {z:["G|excited|{a} macht einen Ausflug ganz ohne Begleitung!"]}],
+    mut_bestraft:[
+      ["G|excited|Da habt ihr es! Allein vor, und weg!","V|calm|{b} hatte keine Rückendeckung."],
+      ["V||Allein vorn, und jetzt am Boden: {b}.","G||Ohne Hilfe nach vorn, selbst schuld."],
+      ["G||Tja, {b}. Freunde sind zum Mitnehmen da.","V|calm|Zu weit weg von allen."]],
+    mut_belohnt:[
+      ["V|calm|Nicht dumm: {a} trifft trotzdem.","G|angry|Glück! Reines Glück!"],
+      ["G|excited|{a} geht allein hin und kommt mit Beute zurück!","V|calm|Das hätte auch anders ausgehen können."],
+      ["V|calm|Allein, aber erfolgreich: {a}.","G||Bitte nicht nachmachen, Kinder."]],
+    verletzt:[
+      ["V|calm|{b} hat sich verletzt und muss raus. Das ist bitter.","G||Kopf hoch, {b}. Sowas will keiner sehen."],
+      ["V|calm|Für {b} ist der Abend vorbei, verletzt.","G||Jetzt wird es ernst. Gute Besserung."],
+      ["G||Oh. {b} steht nicht mehr auf.","V|calm|Verletzung. Hier endet der Spaß."]],
+    verletzt_weiter:[
+      ["V|calm|{b} hat etwas abbekommen, macht aber weiter.","G||Zäh! Das mag ich."],
+      ["V|calm|{b} humpelt, bleibt aber dabei.","G||Humpeln zählt als Laufen."],
+      ["G||{b} beißt auf die Zähne.","V|calm|Angeschlagen, aber auf den Beinen."]],
+    pfiff:[
+      ["V||Pfiff gegen {a}.","G|angry|Ach komm! Das war doch Sport!","V|calm|Nicht nach meinem Regelbuch."],
+      ["G|angry|Der Schiri pfeift {a}? Wofür denn?","V|calm|Für genau das, was wir alle gesehen haben."],
+      ["V||Die Pfeife meldet sich, es geht um {a}.","G||Die Pfeife soll was Anständiges lernen."]],
+    pfiff_streng:[
+      ["V||Strafe gegen {a}. Das tut weh.","G|angry|Viel zu hart!"],
+      ["G|angry|Strafe für {a}? Der Schiri hat wohl schlecht gefrühstückt!","V|calm|Die Entscheidung steht."],
+      ["V||{a} wird bestraft.","G||Ein bisschen Foul gehört zum Anstand."]],
+    falle:[
+      ["G|excited|{b} tappt in die Falle! Ha!","V|calm|Die steht da schon die ganze Zeit."],
+      ["V||{b} hat die Falle übersehen.","G||Augen auf, das Ding leuchtet doch!"],
+      ["G|excited|Schnapp! {b}!","V|calm|Auch der Boden kämpft heute mit."],
+      ["V||Die Falle erwischt {b}.","G||Beste Figur auf dem Platz, die Falle."]],
+    wand:[
+      ["G|excited|Die Wand bricht!","V|calm|Damit gibt es einen neuen Weg nach drüben."],
+      ["V||Da fällt die Wand.","G|excited|Endlich freie Sicht zum Zuhauen!"],
+      ["G|excited|Krach! Durch die Mauer!","V|calm|Die Wege sind jetzt kürzer."]],
+    schlussphase:[
+      {wenn:(w)=>Math.abs(w.diff)<8&&w.diff!==0,z:["V||Letzte dreißig Sekunden: keine Rückkehr mehr. {stand}.","G|excited|Jetzt nur nicht hinfallen!"]},
+      {wenn:(w)=>Math.abs(w.diff)<8&&w.diff!==0,z:["V||Ab jetzt kommt niemand zurück, {stand}.","G|excited|Jeder Fehler bleibt liegen!"]},
+      {wenn:(w)=>Math.abs(w.diff)<8&&w.diff!==0,z:["G|excited|Schlussphase! Wer jetzt fällt, bleibt unten!","V||{stand}."]},
+      {wenn:(w)=>w.diff===0,z:["V||Letzte dreißig Sekunden bei Gleichstand, und niemand kommt mehr zurück.","G|excited|Ich halt's nicht aus!"]},
+      {wenn:(w)=>w.diff===0,z:["G|excited|Gleichstand und keine Rückkehr mehr!","V|calm|Die nächste Lücke entscheidet."]},
+      {wenn:(w)=>w.diff===0,z:["V||Alles gleich vor den letzten dreißig Sekunden.","G|excited|Meine Fingernägel!"]},
+      {wenn:(w)=>Math.abs(w.diff)>=8,z:["V|calm|Letzte dreißig Sekunden.","G||Wer noch steht, soll wenigstens ordentlich aufhören."]},
+      {wenn:(w)=>Math.abs(w.diff)>=8,z:["V|calm|Die Schlussphase läuft.","G||Zugaben nehme ich gern."]},
+      {wenn:(w)=>Math.abs(w.diff)>=8,z:["V|calm|Noch eine halbe Minute, ohne Rückkehr.","G||Aufräumen können die später."]}],
+    verlaengerung:[
+      ["G|excited|Verlängerung!","V||Die nächste Ausschaltung entscheidet alles."],
+      ["V||Es geht in die Verlängerung.","G|excited|Mehr Kampf fürs gleiche Geld!"],
+      ["G|excited|Noch nicht vorbei! Weiter!","V||Der nächste Treffer gewinnt."]],
+    letzter:[
+      ["V||Und {b} bleibt draußen, diesmal endgültig.","G|angry|So kurz vor Schluss!"],
+      ["G|excited|{b} liegt, und da kommt nichts mehr!","V|calm|Kein Weg zurück."],
+      ["V||{b} fehlt jetzt bis zum Ende.","G||Das kann teuer werden."]],
+    // ================= KURZE RUFE GEGEN STILLE =================
+    ruf_aus:[
+      ["G|excited|{b} liegt! {a}!"],
+      ["V||{a} erwischt {b}."],
+      ["G|excited|Peng! {a} gegen {b}!"],
+      ["G|excited|Und weg ist {b}!"],
+      ["V||Treffer {a}, {b} am Boden."],
+      ["G|angry|{b}, steh auf!"],
+      ["G|excited|{a}! {a}!"],
+      ["V||Jetzt fällt {b}."],
+      ["G|excited|Da kippt {b}!"],
+      ["V||{a} lässt {b} keine Chance."],
+      ["G|excited|Autsch, {b}!"],
+      ["V||{b} muss runter, {a} war's."],
+      ["G|excited|{a} räumt auf!"],
+      ["V||Wieder ein Loch: {b}."]],
+    ruf_zeit:[
+      {wenn:(w)=>w.rest===20,z:["G|excited|Noch zwanzig Sekunden!"]},
+      {wenn:(w)=>w.rest===20,z:["V||Zwanzig Sekunden noch."]},
+      {wenn:(w)=>w.rest===20,z:["G|excited|Zwanzig Sekunden, beißt!"]},
+      {wenn:(w)=>w.rest===10,z:["G|excited|Zehn Sekunden!"]},
+      {wenn:(w)=>w.rest===10,z:["V||Die letzten zehn Sekunden."]},
+      {wenn:(w)=>w.rest===10,z:["G|excited|Nur noch zehn!"]}],
+    ruf_stand:[
+      {wenn:(w)=>w.diff>0,z:["V||{stand}."]},
+      {wenn:(w)=>w.diff>0,z:["V||Es steht {stand}."]},
+      {wenn:(w)=>w.diff>0,z:["G|excited|{stand}! Weiter!"]},
+      {wenn:(w)=>w.diff>0,z:["V||Zwischenstand {stand}."]},
+      {wenn:(w)=>w.diff>0,z:["V||Auf der Tafel: {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["G|excited|Gleichstand, {stand}!"]},
+      {wenn:(w)=>w.diff===0,z:["V||Alles offen, {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["V||Weiter {stand}."]},
+      {wenn:(w)=>w.diff===0,z:["G|excited|{stand}, ich werd verrückt!"]}],
+    ruf_laut:[
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Zuhauen!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Jetzt oder nie!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Jeder Treffer zählt."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Nicht wackeln!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Beißt euch durch!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Es ist ganz eng."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Ich kann nicht hinsehen!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Keiner darf jetzt fallen."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Los! Los! Los!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["V||Ein Fehler, und das war's."]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Haltet stand!"]},
+      {wenn:(w)=>w.diff<=3&&w.diff>=-3,z:["G|excited|Was für ein Finale!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Noch einen!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Bis zum Schluss wird gekämpft."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Nicht nachlassen!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Hier gibt keiner auf."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Zugabe!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Die letzten Körner werden verbraucht."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Haut rein, solange es geht!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Noch ist Betrieb."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Keine Gnade!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["V||Die Arena steht."]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Weiter, weiter!"]},
+      {wenn:(w)=>w.diff>3||w.diff<-3,z:["G|excited|Alles raus jetzt!"]}],
+    fuell:[
+      ["G||Da, schon wieder Staub!"],
+      ["V|calm|Es wird um jeden Meter gerungen."],
+      ["G|angry|Näher ran, nicht gucken!"],
+      ["V|calm|Man sortiert sich neu."],
+      ["G||Das riecht nach Ärger."],
+      ["V|calm|Die Abstände werden enger."],
+      ["G|excited|Jetzt kracht's gleich!"],
+      ["V|calm|Kurzes Abtasten."],
+      ["G||Keule hoch, Kopf runter!"],
+      ["V|calm|Beide suchen die Lücke."],
+      ["G||Ich mag diesen Lärm."],
+      ["V|calm|Die Laufwege sind lang."],
+      ["G|angry|Wer da trödelt, liegt!"],
+      ["V|calm|Geduld auf dem Sand."],
+      ["G||Der Sand hat heute viel zu tun."],
+      ["V|calm|Niemand will den ersten Fehler."],
+      ["G|excited|Ran da!"],
+      ["V|calm|Die Gruppen rücken zusammen."],
+      ["G||Schöne Beulen heute."],
+      ["V|calm|Konzentration auf beiden Seiten."],
+      ["G|angry|Nicht so zaghaft!"],
+      ["V|calm|Der Takt bleibt hoch."],
+      ["G||Hört ihr das Publikum?"],
+      ["V|calm|Gleich passiert wieder etwas."],
+      ["G|excited|Los, traut euch!"],
+      ["V|calm|Die Deckung steht vorerst."],
+      ["G||Ein feiner Tumult."],
+      ["V|calm|Kaum eine Atempause."],
+      ["G||Die Wunden zählt man später."],
+      ["V|calm|Jetzt wird neu angelaufen."],
+      ["G|excited|Ich spür was kommen!"],
+      ["V|calm|Viel Bewegung in der Mitte."],
+      ["G||So klingt ein guter Abend."],
+      ["V|calm|Die Rückkehrer sind unterwegs."],
+      ["G|angry|Kämpfen, nicht spazieren!"],
+      ["V|calm|Das bleibt intensiv."]],
+    fuell_zahl:[
+      ["V|calm|{a} führt die Liste an, {zahl} Treffer."],
+      ["V|calm|Vorneweg weiter {a} mit {zahl}."],
+      ["G||{a} hat schon {zahl} auf dem Kerbholz."],
+      ["V|calm|{zahlGross} Ausschaltungen für {a} bisher."],
+      ["G||Zählt mit: {a} steht bei {zahl}."],
+      ["V|calm|Die beste Quote: {a}, {zahl}."],
+      ["G|excited|{a} ist bei {zahl}!"]],
+    // ================= ZUSAMMENHAENGE =================
+    solo_start:[
+      {z:["G|excited|Merkt ihr das? Bei {t} trifft eigentlich nur {a}.","V|calm|{zahlGross} von {gesamt}. Du hast ausnahmsweise recht.","G||Ausnahmsweise?!"]},
+      {z:["V|calm|Das Bild wird klar: {a} trägt {t} fast allein, {zahl} von {gesamt}.","G|excited|Ein Wüterich! Genau davon rede ich!"]},
+      {z:["G||Sag mal, Vex, haben die bei {t} nur eine Keule?","V|calm|Sieht so aus: {zahl} von {gesamt} durch {a}."]},
+      {z:["V|calm|{zahlGross} der {gesamt} Treffer von {t} gehen auf {a}.","G|excited|Die Figur hat heute Überstunden!"]}],
+    solo_plan:[
+      {z:["V|calm|Wenn ich {O} wäre: zwei auf {a}, und der Spuk ist vorbei.","G||Wenn du {O} wärst, hätten die schon verloren.","V|deadpan|Danke."]},
+      {z:["G|angry|Warum {O:nimmt/nehmen} sich {die_O} {a} nicht zur Brust?","V|calm|Weil man dafür erst einmal rankommen muss."]},
+      {z:["V|calm|Alles hängt an {a}. Fällt {a} zweimal schnell, {t:steht/stehen} {die_t} ohne Angriff da.","G||Dann sollen die mal anfangen."]},
+      {z:["G||Ein Netz! Werft doch ein Netz über {a}!","V|calm|Netze sind nicht erlaubt.","G||Kleines Netz?"]}],
+    solo_weiter:[
+      {z:["G|excited|{a} ist ein Ein-Personen-Heer! {zahlGross} inzwischen!","V|calm|Und der Rest von {t} schaut mit."]},
+      {z:["V|calm|{zahlGross} Ausschaltungen für {a}, {gesamt} für ganz {t}.","G|angry|Dann macht euch endlich nützlich, ihr anderen!"]},
+      {z:["G||Ich sag {a}, {a} und noch mal {a}.","V|calm|Viel länger wird die Liste leider nicht."]},
+      {z:["G|excited|{a} schon wieder ganz vorn, {zahl} Treffer!","V|calm|Die anderen dürfen gern mitmachen."]},
+      {z:["V|calm|Die Rechnung von {t} heißt weiter {a}, {zahl} von {gesamt}.","G||Eine sehr kurze Rechnung."]}],
+    lauf:[
+      {z:["G|excited|Was für eine Welle von {T}!","V|calm|{zahlGross} zu {gegen} seit unserem letzten Blick. {stand}."]},
+      {z:["V|calm|Gerade läuft alles für {T}: {zahl} zu {gegen} in kurzer Zeit.","G|angry|{O}, ihr steht da wie bestellt und nicht abgeholt!"]},
+      {z:["G|excited|Jetzt rollt {T}!","V|calm|{zahlGross} zu {gegen} in wenigen Augenblicken."]},
+      {z:["V|calm|Eine starke Phase für {T}, {zahl} zu {gegen}.","G||Phase! Das ist eine Lawine mit Beinen."]},
+      {z:["G|excited|{die_T} {T:findet/finden} jede Lücke!","V|calm|{stand}, und die Richtung ist klar."]},
+      {z:["V|calm|{die_O} {O:verliert/verlieren} gerade die Ordnung.","G||Die lag da vorn. Ich hab sie fallen sehen."]},
+      {z:["G|angry|Hallo {O}, noch jemand wach?","V|calm|{zahlGross} zu {gegen}, offenbar nicht alle."]}],
+    jagd:[
+      {z:["V|calm|Es fällt auf, wie oft es {b} trifft. {zahlGross}mal schon.","G||Da hat jemand eine Zielscheibe auf die Brust gemalt.","V|calm|Und {die_t} {t:muss/müssen} da absichern."]},
+      {z:["G|angry|Immer wieder {b}! Lasst {b} doch mal Luft holen!","V|calm|Die Gegenseite denkt nicht daran."]},
+      {z:["G||{b} kennt den Weg vom Tor inzwischen auswendig.","V|calm|{zahlGross} Rückkehren, ja."]},
+      {z:["V|calm|{b} ist heute das bevorzugte Ziel.","G||Beliebt sein ist nicht immer schön."]},
+      {z:["G|angry|Stellt mal jemanden neben {b}!","V|calm|Nach {zahl} Ausschaltungen wäre das an der Zeit."]}],
+    breit:[
+      {z:["V|calm|Bei {T} treffen {zahl} verschiedene. Da gibt es keinen, den man ausschalten muss.","G||Alle hauen. So mag ich das."]},
+      {z:["G|excited|Guckt euch {T} an, das ist ein ganzes Rudel!","V|calm|{zahlGross} verschiedene Schützen. Das ist schwer zu verteidigen."]},
+      {z:["V|calm|{die_T} {T:verteilt/verteilen} die Arbeit, {zahl} haben schon getroffen.","G||Gewerkschaftlich organisiert!"]},
+      {z:["G||Bei {T} darf wohl jeder mal.","V|calm|{zahlGross} bisher, ja."]}],
+    eng:[
+      {z:["V|calm|{stand}. Niemand setzt sich ab.","G|excited|So will ich das! Zahn um Zahn!"]},
+      {z:["G||Keiner gibt einen Schritt her.","V|calm|Darum entscheidet jetzt, wer als Erster einen Fehler macht."]},
+      {z:["V|calm|Bei diesem Abstand kippt alles mit zwei schnellen Ausschaltungen.","G||Dann macht sie, verdammt!"]},
+      {z:["G|excited|Hin und her, hin und her!","V|calm|{stand}, völlig offen."]},
+      {z:["V|calm|Hier kann noch alles passieren.","G||Außer Frieden."]},
+      {z:["G||Mir wird schwindlig vom Hinschauen.","V|calm|Es bleibt auf Messers Schneide."]},
+      {z:["V|calm|Beide Seiten halten dagegen.","G|excited|Mehr davon!"]}],
+    aufholen:[
+      {z:["G|excited|Die kommen zurück! Eben noch weit hinten!","V|calm|{stand}. Aus dem Rückstand ist ein Kampf geworden."]},
+      {z:["V|calm|Das Blatt wendet sich. {die_T} {T:war/waren} schon abgehängt.","G||Ich hatte {T} längst beerdigt. Nehm ich zurück."]},
+      {z:["G|excited|{die_T} {T:lebt/leben}!","V|calm|Der Rückstand ist fast weg."]},
+      {z:["V|calm|Zäh, was {die_T} hier {T:zurückholt/zurückholen}.","G||Wie Unkraut. Schönes Unkraut."]}],
+    vorn:[
+      {z:["V|calm|Das ist inzwischen ein Polster: {stand}.","G||Polster sind zum Draufschlagen da."]},
+      {z:["G|angry|{O}, wacht endlich auf!","V|calm|Noch ist das aufzuholen. Aber die Zeit läuft."]},
+      {z:["V|calm|Der Unterschied liegt im Nachsetzen: {die_T} {T:lässt/lassen} keine Pause zu.","G||Und {die_O} {O:macht/machen} Pause."]},
+      {z:["V|calm|{stand}, das ist ein Vorsprung mit Gewicht.","G||Gewicht kann man abwerfen. Mit Gewalt."]},
+      {z:["G||{die_O} {O:läuft/laufen} hinterher.","V|calm|Und zwar nicht zum ersten Mal in den letzten Minuten."]},
+      {z:["V|calm|Geduldig bleiben {O:muss/müssen} {die_O} jetzt.","G|angry|Geduld! Zuhauen {O:muss/müssen} {die_O}!"]},
+      {z:["G|excited|{die_T} {T:macht/machen} sich breit!","V|calm|{stand}."]}],
+    faden_solo:[
+      {z:["G|excited|Na, Vex? Ein Einzelner! {a}! Ich bleib dabei!","V|calm|Abgerechnet wird am Schluss."]},
+      {z:["G||Siehst du {a}, Vex? Genau so hab ich das gemeint.","V|calm|Der Abend ist noch nicht um."]},
+      {z:["G|excited|{a}! Meine Seite der Wette sieht gut aus.","V|deadpan|Freu dich leise."]}],
+    faden_breit:[
+      {z:["V|calm|Bei {T} verteilt sich das auf viele Schultern, Gorrak.","G||Noch ist nichts abgerechnet!"]},
+      {z:["V|calm|Viele Namen bei {T}, kein Alleingang.","G||Warte, bis einer ausrastet."]},
+      {z:["V|calm|Bisher gewinnt die Gruppe unseren Streit, Gorrak.","G|angry|Bisher!"]}],
+    // ---------- Lawine ----------
+    lawine_warum_anderswo:[
+      {z:["V|calm|Jetzt rächt sich, dass {a} in der Disziplin {disziplin} steht.","G|angry|Während hier alles brennt!"]},
+      {z:["V|calm|Man denkt an {a}, gerade in der Disziplin {disziplin}.","G||Ich denke auch an {a}. Sehnsüchtig."]},
+      {z:["G|angry|Holt {a} aus der Disziplin {disziplin} zurück!","V|calm|Die Aufstellung steht, Gorrak."]}],
+    lawine_warum_fehlt:[
+      {z:["V|calm|Ein Grund liegt auf der Hand: {a} fehlt verletzt.","G||Ein Grund. Aber doch nicht für so was!"]},
+      {z:["V|calm|Ohne {a} fehlt hier etwas.","G||Etwas? Alles!"]},
+      {z:["G||Mit {a} wäre das nicht passiert.","V|calm|Das wissen wir nicht. {a} ist verletzt."]}],
+    lawine_warum_breit:[
+      {z:["G|angry|Wie kann das sein?","V|calm|Bei {T} treffen {zahl} verschiedene. {die_O} {O:findet/finden} kein Mittel dagegen."]},
+      {z:["G||Woran liegt das, Vex?","V|calm|{zahlGross} Leute von {T} treffen, da kann man nicht einen zustellen und fertig."]},
+      {z:["V|calm|Der Grund ist die Breite bei {T}, {zahl} Schützen schon.","G|angry|Und bei {O} schläft die Breite!"]}],
+    lawine_tabelle:[
+      {z:["V|calm|Für die Tabelle heißt das: {siegPunkte} an {T}, nichts für {O}.","G|angry|Da liest heute jemand die Tabelle lieber gar nicht."]},
+      {z:["V|calm|Platz {rv} gegen Platz {ro}, und heute liegen Welten dazwischen.","G||Und zwar dicke Welten."]},
+      {z:["V|calm|{siegPunkteGross} wandern wohl zu {T}.","G||{die_O} {O:darf/dürfen} zum Trost die Sandkörner zählen."]}],
+    lawine_humor:[
+      {z:["G||Ich hole mir was zu trinken. Ruft mich, wenn {die_O} {O:trifft/treffen}.","V|deadpan|Du wirst verdursten."]},
+      {z:["V|deadpan|Die gute Nachricht für {O}: Viel schlimmer kann es nicht mehr werden.","G||Schlimmer geht immer."]},
+      {z:["G|angry|Meine Großmutter verteidigt besser, und die ist ein Stein!","V|calm|Ich habe sie gesehen. Ein guter Stein."]},
+      {z:["V|calm|Ich höre auf zu zählen, Gorrak.","G||Gut. Mir gehen sowieso die Finger aus."]},
+      {z:["G||Sagt mal, {O}, soll ich euch eine Karte zur anderen Seite zeichnen?","V|deadpan|Zeichne langsam."]},
+      {z:["V|calm|So ein Abend bleibt in der Kabine hängen. {die_O} {O:braucht/brauchen} danach ein langes Gespräch.","G||Und ein kurzes Bier."]},
+      {z:["G|angry|Stellt wenigstens eine Kiste in den Weg!","V|calm|Die Kiste hätte heute die beste Quote bei {O}."]},
+      {z:["G||Sagt mal, ist das Tor von {O} eigentlich offen, damit alle rausgehen können?","V|deadpan|Nicht komisch. Ein wenig komisch."]},
+      {z:["G||{O:Darf/Dürfen} {die_O} eigentlich mit dem Publikum die Plätze tauschen?","V|deadpan|Freiwillige?","G||Hinten hebt eine Oma die Hand."]},
+      {z:["V|calm|Der Sanitäter von {O} hat Dienst für drei.","G||Und bezahlt wird nur für einen, typisch."]},
+      {z:["G||Bei {O} läuft das Tor heiß vom vielen Durchgehen.","V|calm|Es ist ein gutes Tor."]},
+      {z:["G||Ich nehme Wetten an, ob {die_O} heute noch {O:lächelt/lächeln}.","V|deadpan|Ich setze nichts."]},
+      {z:["V|calm|Die Zuschauer bei {O} studieren jetzt den Boden.","G||Schöner Boden. Sehr viel los da unten."]},
+      {z:["G||Das ist kein Kampf, das ist eine Führung durch den Sand.","V|calm|Mit {O} als Besuchergruppe."]},
+      {z:["V|calm|Trainingspläne werden heute Nacht neu geschrieben.","G||Seite eins: nicht umfallen."]},
+      {z:["G|angry|Wenigstens böse gucken könnten die!","V|calm|Das tun sie. Vom Boden aus."]}],
+    lawine_stolz:[
+      {z:["V|calm|Für {O} geht es jetzt nur noch um eines: ein Zeichen setzen, damit man sich morgen noch in die Augen sehen kann.","G||Einer reicht. Nur einer!"]},
+      {z:["V|calm|Jetzt zählt für {O} die Haltung.","G||Und eine Keule. Haltung mit Keule."]},
+      {z:["G||Los, {O}, wenigstens mit Würde!","V|calm|Jeder Treffer wäre etwas wert."]}],
+    ehre:[
+      ["G|excited|Da! Ein Treffer für {T}! Da lebt noch was!","V|calm|{a} hat {b} erwischt. Das wird heute gefeiert."],
+      ["V||{a} schlägt zurück für {T}.","G|excited|Ein Funke!"],
+      ["G|excited|{a}! Endlich beißt jemand zurück!","V|calm|Gegen {b}. Das tut dem Team gut."]],
+    // ---------- Liga und Team ----------
+    f_mvp:[
+      {z:["V|calm|Nebenbei: {a} steht im MVP-Rennen beider Ligen auf Platz {p}.","G||Und heute wird nachgelegt, oder?"]},
+      {z:["V|calm|{a} gehört zur MVP-Spitze, Platz {p}.","G||Dann will ich MVP-Arbeit sehen."]},
+      {z:["G||Wie steht {a} eigentlich im MVP-Rennen?","V|calm|Platz {p} über beide Ligen."]}],
+    f_mvp_spitze:[
+      {z:["V|calm|An der MVP-Spitze liegt {m} mit {abstand} Punkten Vorsprung vor {m2}.","G|angry|Dann soll sich das hier zeigen!"]},
+      {z:["V|calm|Das MVP-Rennen führt {m} an, {abstand} Punkte vor {m2}.","G||Dann soll {m2} eben nachlegen."]},
+      {z:["G||Wer ist eigentlich gerade der Beste in beiden Ligen?","V|calm|{m}, {abstand} Punkte vor {m2}."]}],
+    f_teambester:[
+      {z:["V|calm|{a} hat bei {t} diese Saison am meisten geliefert.","G||Dann ist das heute die Figur, die man stellen muss."]},
+      {z:["V|calm|Die meisten Saisonpunkte bei {t}: {a}.","G||Fleißig. Verdächtig fleißig."]},
+      {z:["G||Auf wen bei {t} pass ich auf?","V|calm|Auf {a}, die Figur trägt die Saison."]}],
+    f_disziplin_top:[
+      {z:["V|calm|In der Deathmatch-Wertung dieser Saison steht {a} auf Platz {p}.","G||Sieht man das auch heute?"]},
+      {z:["V|calm|{a} zählt im Deathmatch zu den Besten, Platz {p}.","G||Dann zeig her."]},
+      {z:["G||Kann {a} das hier überhaupt?","V|calm|Platz {p} in der Deathmatch-Wertung sagt ja."]}],
+    f_form:[
+      {z:["V|calm|{a} war die letzten zwei Spieltage so stark wie nie in dieser Saison.","G||Lass die Figur ruhig so weitermachen."]},
+      {z:["V|calm|Formhoch bei {a}, zwei Spieltage in Folge.","G||Hochs sind zum Ausnutzen da."]},
+      {z:["G||{a} hat doch gerade einen Lauf, oder?","V|calm|Die beste Phase dieser Saison."]}],
+    f_zuwachs:[
+      {z:["V|calm|Kaum jemand wächst diese Saison so schnell wie {a}.","G||Training! Ich predige das seit Jahren.","V|deadpan|Du predigst Bier."]},
+      {z:["V|calm|{a} gehört zu den größten Aufsteigern der Saison.","G||Aus Küken werden Schläger."]},
+      {z:["G||{a} war früher kleiner, oder bilde ich mir das ein?","V|calm|Stark gewachsen diese Saison, ja."]}],
+    f_rueckkehr:[
+      {z:["V|calm|{a} ist nach der Verletzung zurück.","G|excited|Willkommen zurück in der Hölle!"]},
+      {z:["V|calm|Erstmals wieder dabei nach Verletzung: {a}.","G||Hat sich ausgeschlafen."]},
+      {z:["G||Ist das {a}? War die Figur nicht eben noch dick verbunden?","V|calm|Wieder gesund."]}],
+    f_exklub:[
+      {z:["V|calm|{a} hat früher für die Gegenseite gekämpft.","G|angry|Und das haben die dort nicht vergessen!"]},
+      {z:["V|calm|Für {a} ist das ein Wiedersehen mit dem alten Klub.","G||Hoffentlich mit Blumen. Aus Eisen."]},
+      {z:["G||Kennt {a} die da drüben nicht?","V|calm|Sehr gut sogar, das war mal das eigene Team."]}],
+    f_debuet:[
+      {z:["V|calm|{a} steht heute zum ersten Mal für {t} in der Arena.","G||Dann zeig mal was!"]},
+      {z:["V|calm|Premiere für {a} im Trikot von {t}.","G||Lampenfieber ist was für Lampen."]},
+      {z:["G||Neues Gesicht bei {t}!","V|calm|{a}, erster Auftritt."]}],
+    f_disziplin_sieglos:[
+      {z:["V|calm|Für {t} gab es diese Saison noch keinen Sieg im Deathmatch.","G|angry|Dann wird's Zeit!"]},
+      {z:["V|calm|{die_t} {t:wartet/warten} im Deathmatch noch auf den ersten Saisonsieg.","G||Wartezimmer zu, Keulen raus."]},
+      {z:["G||Wann {t:hat/haben} {die_t} zuletzt im Deathmatch gewonnen?","V|calm|Diese Saison noch gar nicht."]}],
+    f_disziplin_stark:[
+      {z:["V|calm|Jedes Deathmatch dieser Saison ging an {t}.","G||Die können das einfach."]},
+      {z:["V|calm|{die_t} {t:ist/sind} im Deathmatch diese Saison makellos.","G||Makel kann man machen."]},
+      {z:["G||{t:Hat/Haben} {die_t} hier eigentlich schon mal verloren?","V|calm|Im Deathmatch diese Saison nicht."]}],
+    // ================= KOBOLD =================
+    k_anteil:[
+      ["K||Aufgemerkt! {zahlGross} Ausschaltungen für {t} stammen schon von {a}. Also: Wer {a} stellt, stellt {t}.","G||Der kleine Schnüffler hat ja Augen!"],
+      {wenn:(w)=>w.rest!=="null",z:["K||Moment mal! Ohne {a} hätte {t} heute nur {rest} Ausschaltungen. Eine einzige gute Deckung würde reichen.","V|calm|Sauber gerechnet."]},
+      {wenn:(w)=>w.rest==="null",z:["K||Moment mal! Ohne {a} hätte {t} heute gar keine Ausschaltung.","V|calm|Sauber gerechnet."]},
+      ["K||Psst! {a} hat schon {zahl} Treffer für {t}. Heißt: Der Rest ist Begleitmusik.","G||Frecher Winzling."],
+      ["K||Ich hab's notiert: {zahl} Treffer durch {a}. Also zuerst diese Figur, dann der Rest.","V|calm|Das wäre auch mein Plan."]],
+    k_opfer:[
+      ["K||Auffällig! {a} lag schon {zahl}mal. Die Gegenseite sucht genau diese Stelle.","G||Dann soll da mal jemand aufpassen!"],
+      ["K||Eine Spur! {zahlGross}mal {a} am Boden. Heißt: Da gehört eine zweite Person hin.","V|calm|Gute Idee. Mal sehen, ob sie jemand hat."],
+      ["K||Hört her! Der Weg durch die Abwehr führt über {a}, schon {zahl}mal.","G||Armes Türchen."],
+      ["K||Kombiniere: {zahl} Treffer gegen {a}. Also hinten einreihen, {a}, und nicht vorn.","V|calm|Ein Rat vom Fachmann."]],
+    k_breit:[
+      ["K||Nachgezählt! Bei {t} haben {zahl} verschiedene getroffen. Einen Einzelnen zuzustellen, bringt also nichts.","G||Dann stellt halt alle zu!"],
+      ["K||Interessant! {gesamtGross} Ausschaltungen, verteilt auf {zahl} Köpfe. Das ist kein Lauf, das ist ein System.","V|calm|Und {die_O} {O:hat/haben} noch keins dagegen."],
+      ["K||Mal ehrlich: {zahl} Schützen bei {t}. Heißt, {die_O} {O:muss/müssen} die Gruppe trennen.","G||Mit dem Besen!"]],
+    k_heil:[
+      ["K||Bemerkt? {a} hat schon {zahl}mal jemanden zusammengeflickt. Also zuerst die Heilung stellen, dann fallen die anderen.","G||Hinterhältig. Gefällt mir."],
+      ["K||Seht genau hin: {zahl} Heilungen von {a}. Ohne die stünde die Gruppe nicht mehr.","V|calm|Die stille Arbeit."],
+      ["K||Der wahre Held versteckt sich hinten: {a} hat schon {zahl}mal geheilt.","G||Held mit Verbandsrolle."]],
+    k_tempo:[
+      ["K||Ausgerechnet! Etwa alle {sekunden} Sekunden fällt bei {t} jemand. Das geht Schlag auf Schlag.","G|angry|Dann lauft schneller!"],
+      ["K||Ich habe die Uhr gestellt: rund {sekunden} Sekunden zwischen zwei Verlusten bei {t}.","V|calm|Das ist zu schnell."],
+      ["K||Messung! Alle {sekunden} Sekunden ein Loch bei {t}.","G||Schweizer Käse."]],
+    k_bilanz:[
+      ["K||Verglichen! {a}: {zahl} Ausschaltungen, selbst {tode} am Boden. An dieser Figur {O:kommt/kommen} {die_O} bisher nicht vorbei.","G||Dann geht halt hintenrum!"],
+      ["K||Seltener Vogel: {a} hat {zahl} Treffer und lag {tode}.","V|calm|Eine sehr saubere Bilanz."],
+      ["K||Notiz: {a} teilt aus, {zahl}mal, und steckt kaum ein.","G||Geizhals beim Einstecken."]],
+    k_paar:[
+      ["K||Ein Muster! {a} hat {b} schon {zahl}mal erwischt. Also sollte {b} den Weg wechseln.","G||Oder zurückschlagen!"],
+      ["K||Die zwei haben was laufen: {a} gegen {b}, {zahl}mal.","V|calm|Einseitige Beziehung."],
+      ["K||Kurios: {zahl}mal dieselbe Geschichte, {a} findet {b}.","G||{b}, zieh um!"]],
+    // ================= SCHLUSS =================
+    ende_klar:[
+      ["V||Aus! {stand}.","G|excited|Keine Fragen mehr offen!"],
+      ["V||Schluss. {stand}.","G||Das geht so in Ordnung."],
+      ["V||Vorbei, {stand}.","G||Verdient ist verdient."],
+      ["G|excited|Ende Gelände! {stand}!"]],
+    ende_knapp:[
+      ["V||Aus! {stand}.","G|excited|Mein Herz! Was für ein Abend!"],
+      ["V||Schluss, {stand}.","G||Davon wird man bei {O} noch lange reden."],
+      ["V||Das war's, {stand}.","G|excited|Ich brauche neue Nerven!"],
+      ["G|excited|Aus! {stand}! Um Haaresbreite!"]],
+    ende_impact:[
+      ["V||Gleichstand bei den Ausschaltungen. Die bessere Gesamtleistung gibt {T} den Sieg.","G|angry|Am Ende zählt, wer mehr gearbeitet hat!"],
+      ["V||Ausschaltungen gleich, die Leistung entscheidet für {T}.","G||Fleißpunkte! In meiner Arena!"],
+      ["V||Kein Unterschied bei den Treffern, der Sieg geht über die Gesamtleistung an {T}.","G||Das muss ich erst verdauen."]],
+    ende_tabelle:[
+      {wenn:(w)=>w.ueberraschung,z:["V|calm|{siegPunkteGross} für {T}: Platz {rs} schlägt Platz {rv}.","G|excited|Das hat keiner kommen sehen!"]},
+      {wenn:(w)=>w.ueberraschung,z:["V|calm|Eine Überraschung, Platz {rs} gegen Platz {rv} geht an {T}.","G|excited|Ich liebe Unordnung!"]},
+      {wenn:(w)=>w.ueberraschung,z:["V|calm|{die_T} {T:holt/holen} {siegPunkte} als Außenseiter.","G||Außenseiter beißen am liebsten."]},
+      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|Damit gehen {siegPunkte} an {T}, und {die_O} {O:wartet/warten} auf den nächsten Spieltag.","G||Und kommt hoffentlich wacher wieder."]},
+      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|{siegPunkteGross} für {T}.","G||{O}, Kopf hoch. Oder wenigstens Kopf dran."]},
+      {wenn:(w)=>!w.ueberraschung&&w.rv,z:["V|calm|{die_T} {T:nimmt/nehmen} {siegPunkte} mit nach Hause.","G||Nicht fallen lassen unterwegs."]},
+      {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|{siegPunkteGross} gehen an {T}."]},
+      {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|{die_T} {T:verbucht/verbuchen} {siegPunkte}."]},
+      {wenn:(w)=>!w.ueberraschung&&!w.rv,z:["V|calm|Aufs Konto von {T}: {siegPunkte}."]}],
+    ende_fehlt:[
+      ["G||Und {f} schaut hoffentlich zu. Nächstes Mal mit dabei."],
+      ["V|calm|{f} fehlte. Vielleicht beim nächsten Mal wieder."],
+      ["G||Gute Besserung, {f}, du hast was verpasst."]],
+    tschuess:[
+      ["V||Bis zum nächsten Kampf."],
+      ["G||Ich brauch ein Bier.","V|calm|Du hattest drei."],
+      ["V|calm|Das war's aus der Arena."],
+      ["G|excited|Gute Nacht, ihr Wahnsinnigen!"],
+      ["V||Wir sehen uns im Sand.","G||Du nie. Du sitzt immer."],
+      ["G||Fegt mal einer durch?","V|calm|Gute Nacht."],
+      ["V||Macht's gut und kommt wieder."]]
+  };
+
+  const TG_TOP=["eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun","zehn"];
+  // ---------------- Protokoll -> Drehbuch ----------------
+  // g = Ergebnis von tdmGefecht (Format Respawn), zeit(e, takt) = Anzeige-Sekunde des Ereignisses (Zuschauersekunden ab Start der Wiedergabe).
+  function tgDrehbuch(g,zeit){
+    const k=g.kaempfer, ev=[];
+    g.gefecht.takte.forEach((tk,ti)=>tk.ereignisse.forEach(e=>{
+      const t=Math.round(zeit(e,ti+1)*100)/100;
+      const a=e.wer!=null&&k[e.wer]?k[e.wer]:null, b=e.ziel!=null&&k[e.ziel]?k[e.ziel]:null;
+      const rec=(art,x)=>ev.push(Object.assign({t,art,a:a&&a.n,b:b&&b.n,sa:a?a.side:null,sb:b?b.side:null},x));
+      if(e.typ==="ko"){
+        let zurueck=false;
+        for(let j=ti+1;j<g.gefecht.takte.length&&!zurueck;j++)zurueck=g.gefecht.takte[j].ereignisse.some(x=>x.typ==="rueckkehr"&&x.wer===e.ziel);
+        rec("aus",{liegt:!zurueck});
+      } else if(e.typ==="verletzung"&&e.ziel!=null)rec("verletzt",{raus:!!e.raus});
+      else if(e.typ==="foul-gelb")rec("pfiff",{});
+      else if(e.typ==="foul-zeit"||e.typ==="foul-rot")rec("pfiff_streng",{});
+      else if(e.typ==="falle")rec("falle",{});
+      else if(e.typ==="wand-bricht")rec("wand",{});
+      else if(e.typ==="heilen")rec("heilen",{});
+      else if(e.typ==="abfang")rec("abfang",{});
+      else if(e.typ==="schlussphase")rec("schlussphase",{});
+      else if(e.typ==="verlaengerung")rec("verlaengerung",{});
+    }));
+    // "Allein nach vorn": weiter von allen Mitspielern weg als sonst (oberstes Zehntel des Spiels) und naeher am Gegner als an den Eigenen.
+    const lagen=[], alle=[];
+    g.gefecht.takte.forEach((tk,ti)=>{
+      const p=tk.k||[];
+      p.forEach((q,i)=>{
+        if(!q||q.x==null||q.down||q.raus)return;
+        let eigen=1e9, fremd=1e9;
+        p.forEach((o,j)=>{ if(j===i||!o||o.x==null||o.down||o.raus)return; const d=Math.hypot(o.x-q.x,o.y-q.y); if(k[j].side===k[i].side)eigen=Math.min(eigen,d); else fremd=Math.min(fremd,d); });
+        if(eigen<1e9&&fremd<1e9){ alle.push(eigen); lagen.push({ti,i,eigen,fremd}); }
+      });
+    });
+    alle.sort((a,b)=>a-b);
+    const weit=alle.length?alle[Math.floor(alle.length*0.9)]:1e9;
+    for(const l of lagen)if(l.eigen>weit&&l.fremd<l.eigen)ev.push({t:Math.round(zeit({typ:"sturm"},l.ti+1)*100)/100,art:"allein",a:k[l.i].n,sa:k[l.i].side,b:null,sb:null});
+    ev.sort((x,y)=>x.t-y.t);
+    const letzte=ev.length?ev[ev.length-1].t:0;
+    return {ereignisse:ev, ende:Math.max(letzte+1.5,zeit({typ:"rueckkehr"},g.gefecht.gespielt+1)),
+      figuren:k.map(x=>({n:x.n,seite:x.side})), stand:g.teams.map(x=>x.seite!=null?x.seite:x.punkte), roh:g.teams.map(x=>x.punkte), entscheidung:g.entscheidung};
+  }
+
+  // ---------------- Planung ----------------
+  // e = {drehbuch, teams, fakten:[Weltfakt], siegPunkte, vorn, raenge, duell, fehlt, anderswo, kopf, bilanz, spielNr, saat}
+  // Durchgang 1 sucht die Hoehepunkte (ursachlich, je nur mit dem Stand davor), Durchgang 2 fuellt die Zeit davor mit Gespraechen ueber Zusammenhaenge.
+  const TG_ORD=["","ersten","zweiten","dritten","vierten","fünften","sechsten","siebten","achten","neunten","zehnten","elften","zwölften","dreizehnten","vierzehnten","fünfzehnten","sechzehnten","siebzehnten","achtzehnten","neunzehnten","zwanzigsten"];
+  const TG_INTRO=29;
+  // Wer hat bei der Streitfrage recht? "g" = Gorraks Seite, "v" = Vex.
+  function tgUrteil(frage,x){
+    const {D,z,zustand,sieger,held,seiteVon,angekuendigt,besserSeite}=x, klar=(g,w)=>({wer:g?"g":"v",w});
+    const vornBei=(t)=>{ const y=zustand(t); return y.stand[0]===y.stand[1]?null:y.vorn; };
+    if(frage==="einzel")return held&&held[1]>=3?klar(held[1]/Math.max(1,D.roh[seiteVon(held[0])])>=0.4):null;
+    if(frage==="erster"){ const k=D.ereignisse.find(y=>y.art==="aus"&&y.a&&y.sa!==y.sb); return k?klar(k.sa===sieger):null; }
+    if(frage==="halbzeit"){ const v=vornBei(120); return v==null?null:klar(v!==sieger); }
+    if(frage==="spaet"){ const y=zustand(D.ende-60); return klar(vornBei(D.ende-60)!==sieger||y.diff<=2); }
+    if(frage==="stars")return held?klar(angekuendigt.includes(held[0])):null;
+    if(frage==="tabelle")return klar(besserSeite!==sieger);
+    if(frage==="knapp")return klar(Math.abs(D.roh[0]-D.roh[1])>5);
+    if(frage==="heilung"){ const h=[0,0]; for(const y of D.ereignisse)if(y.art==="heilen"&&y.a&&y.a!==y.b){ const s=seiteVon(y.a); if(s!=null)h[s]++; } return h[0]===h[1]?null:klar((h[0]>h[1]?0:1)!==sieger); }
+    if(frage==="opfer"){ const t=Object.entries(z.tode).sort((a,b)=>b[1]-a[1]); if(!t[0]||(t[1]&&t[1][1]===t[0][1]))return null; return klar(seiteVon(t[0][0])!==sieger,{b:t[0][0]}); }
+    if(frage==="wende")return klar(z.maxRueck[sieger]>=2);
+    return null;
+  }
+  function tgPlane(e){
+    const D=e.drehbuch, T=e.teams, saat=e.saat>>>0;
+    const vorlauf=Math.max(0,e.vorlauf||0), anfang=0.4-vorlauf;   // 70-08: beginnt das Gespraech schon mit dem Einlauf, liegt der Anfang vor dem Anpfiff
+    const R=rgNeu({bank:TG_BANK,saat,spielNr:e.spielNr,start:anfang});
+    const fakten=(e.fakten||[]).slice();
+    const sp=e.siegPunkte?(e.siegPunkte===1?"ein Punkt":rgZahl(e.siegPunkte)+" Punkte"):null;
+    const rr=e.raenge||null;
+    const basis={T0:T[0],T1:T[1],siegPunkte:sp,siegPunkteGross:sp?rgGross(sp):null,r0:rr?rgZahl(rr[0]):null,r1:rr?rgZahl(rr[1]):null};
+    const kletterSeite=e.siegPunkte?[0,1].find(s=>e.abstand&&e.abstand[s]!=null&&e.abstand[s]<e.siegPunkte):undefined;
+    basis.kletter=kletterSeite!=null?T[kletterSeite]:null;
+    const seiteVon=(n)=>{ const x=D.figuren.find(q=>q.n===n); return x?x.seite:null; };
+    const standText=(a,b,s)=>a===b?rgZahl(a)+" zu "+rgZahl(b):a>b?rgZahl(a)+" zu "+rgZahl(b)+" für "+T[s]:rgZahl(b)+" zu "+rgZahl(a)+" für "+T[1-s];
+    // Zustand bis zur Zeit `t` (einschliesslich): alles, was man da wissen kann
+    const zustand=(t)=>{
+      const z={stand:[0,0],kos:{},tode:{},paar:{},heil:{},n:0,liste:[],maxRueck:[0,0]};
+      for(const x of D.ereignisse){
+        if(x.t>t)break;
+        if(x.art==="heilen"&&x.a&&x.a!==x.b)z.heil[x.a]=(z.heil[x.a]||0)+1;
+        if(x.art!=="aus")continue;
+        z.n++; z.liste.push(x); z.tode[x.b]=(z.tode[x.b]||0)+1;
+        if(x.a&&x.sa!==x.sb){ z.kos[x.a]=(z.kos[x.a]||0)+1; z.stand[x.sa]++; z.paar[x.a+">"+x.b]=(z.paar[x.a+">"+x.b]||0)+1;
+          z.maxRueck[1-x.sa]=Math.max(z.maxRueck[1-x.sa],z.stand[x.sa]-z.stand[1-x.sa]); }
+      }
+      z.vorn=z.stand[0]>=z.stand[1]?0:1; z.diff=Math.abs(z.stand[0]-z.stand[1]);
+      z.schuetzen=(s)=>Object.keys(z.kos).filter(n=>seiteVon(n)===s).length;
+      z.solo=Object.entries(z.kos).map(([n,k])=>({n,k,s:seiteVon(n)})).filter(x=>x.s!=null&&x.k>=3&&z.stand[x.s]>=4&&x.k/z.stand[x.s]>=0.6).sort((a,b)=>b.k-a.k)[0]||null;
+      return z;
+    };
+    const sicht=(z,s)=>({stand:standText(z.stand[s],z.stand[1-s],s),T:T[s],O:T[1-s],diff:z.stand[s]-z.stand[1-s]});
+    const zahlen=(k,v)=>{ const o={}; o[k]=rgZahl(v); o[k+"Gross"]=rgGross(rgZahl(v)); return o; };
+
+    // ---------- Einstieg ----------
+    const sterne=[0,1].map(s=>(e.kopf||[]).find(x=>x.seite===s)||null);
+    const f=(e.fehlt||[])[0]||null, anderswo=(e.anderswo||[])[0]||null;
+    const faktWeg=new Set();
+    let gerufen=0;
+    const ein=(key,w,extra)=>{
+      // Der Einstieg laesst sich von einer fruehen Ausschaltung unterbrechen (hoechstens einmal)
+      const k=D.ereignisse.find(x=>x.art==="aus"&&x.a&&x.t<=R.frei);
+      if(k&&!gerufen){ gerufen=1; R.lege("zwischenruf",{a:k.a,b:k.b},{ab:R.frei,ende:null,anlass:"bild",figur:k.a,verfaellt:true}); }
+      return R.lege(key,Object.assign({},basis,w),Object.assign({ab:anfang,ende:null,anlass:"einstieg",verfaellt:false},extra));
+    };
+    const platz=()=>R.frei<TG_INTRO-6-vorlauf;
+    ein("hallo",{},{});
+    if(rr){ const hoch=rr[0]<=5&&rr[1]<=5, keller=rr[0]>=14&&rr[1]>=14, gefaelle=Math.abs(rr[0]-rr[1])>=7;
+      ein(sp?(hoch?"lage_oben":keller?"lage_keller":gefaelle?"lage_gefaelle":"lage_mitte"):"lage_fremd",{},{anlass:"welt",quelle:"Tabelle: "+e.vorn}); }
+    else if(sp)ein("lage_fremd",{},{anlass:"welt"});
+    if(e.duell)ein("letztes",{tag:rgZahl(e.duell.tag),ergebnis:e.duell.text,letzterSieger:e.duell.sieger!=null?T[e.duell.sieger]:null,letzterVerlierer:e.duell.sieger!=null?T[1-e.duell.sieger]:null},{anlass:"welt",quelle:e.duell.quelle});
+    else ein("erstes_duell",{},{anlass:"welt",quelle:"kein Treffen in dieser Saison"});
+    // Form: die auffaelligste Serie, sonst die Bilanz
+    const formArt=fakten.filter(x=>x.seite!=null&&!x.spieler&&["sieglos","siegesserie","ungeschlagen"].includes(x.art)).sort((a,b)=>b.gewicht-a.gewicht)[0];
+    if(anderswo&&platz())ein("anderswo",{a:anderswo.a,T:T[anderswo.seite],disziplin:anderswo.disziplin},{anlass:"welt",quelle:anderswo.quelle,figur:anderswo.a});
+    else if(f&&platz())ein("fehlt",{a:f.a,T:T[f.seite]},{anlass:"welt",quelle:f.quelle});
+    let angekuendigt=[];
+    {
+      if(sterne[0]&&sterne[1]){ if(ein("sterne",{a0:sterne[0].a,a1:sterne[1].a},{anlass:"welt",quelle:sterne[0].quelle+"; "+sterne[1].quelle}))angekuendigt=[sterne[0].a,sterne[1].a]; }
+      else { const x=sterne[0]||sterne[1]; if(x&&ein("stern_eins",{a:x.a,t:T[x.seite]},{anlass:"welt",quelle:x.quelle}))angekuendigt=[x.a]; }
+    }
+    if(platz()){
+      if(formArt){ ein("form_"+(formArt.art==="siegesserie"?"serie":formArt.art),Object.assign({t:T[formArt.seite],nGross:rgGross(String(formArt.w.n))},formArt.w),{anlass:"welt",quelle:formArt.quelle}); faktWeg.add(formArt); }
+      else { const i=(e.bilanz||[]).findIndex(b=>b&&b.spiele>=6&&(b.siege/b.spiele>=0.6||b.siege/b.spiele<=0.4)); if(i>=0){ const b=e.bilanz[i]; ein("form_bilanz",{t:T[i],siege:rgZahl(b.siege),siegeGross:rgGross(rgZahl(b.siege)),spiele:rgZahl(b.spiele),quote:b.siege/b.spiele,anzahl:b.siege},{anlass:"welt",quelle:"Tabelle"}); } }
+    }
+    // Die Streitfrage des Abends: je Spiel eine andere (spielNr dreht weiter); am Ende wird sie aus den Zahlen entschieden.
+    const besserSeite=rr&&Math.abs(rr[0]-rr[1])>=2?(rr[0]<rr[1]?0:1):null;
+    const fragen=["einzel","erster","halbzeit","spaet","stars","tabelle","knapp","heilung","opfer","wende"].filter(k=>(k!=="tabelle"||besserSeite!=null)&&(k!=="stars"||angekuendigt.length)&&(k!=="heilung"||D.ereignisse.some(x=>x.art==="heilen")));
+    const streit=fragen[((e.spielNr|0)+rgHash("streit"))%fragen.length];
+    ein("streit_"+streit,{besser:besserSeite!=null?T[besserSeite]:null},{anlass:"faden"});
+    { const ab=Math.max(R.frei,6), z=zustand(ab); R.lege("bruecke",Object.assign({da:z.n>0},sicht(z,z.vorn)),{ab,anlass:"stand"}); }
+    const introEnde=R.frei;
+
+    // ---------- Durchgang 1: Hoehepunkte ----------
+    const hoehe=[]; let letzteHoehe=introEnde-6, genannt=0;
+    const gesehen=new Set(); let mutDa=null;
+    for(let i=0;i<D.ereignisse.length;i++){
+      const x=D.ereignisse[i];
+      if(x.t<introEnde-1)continue;
+      const z=zustand(x.t), vor=zustand(x.t-0.001);
+      let h=null;
+      const push=(key,w,prio,fig,o)=>{ if(!h||prio>h.prio)h=Object.assign({t:x.t,key,w:Object.assign({},w),prio,figur:fig},o||{}); };
+      if(x.art==="schlussphase")push("schlussphase",sicht(z,z.vorn),100,null);
+      else if(x.art==="verlaengerung")push("verlaengerung",{},100,null);
+      else if(x.art==="verletzt")push(x.raus?"verletzt":"verletzt_weiter",{b:x.b},60,x.b);
+      else if(x.art==="pfiff"||x.art==="pfiff_streng")push(x.art,{a:x.a},40,x.a,{einmal:x.art});
+      else if(x.art==="falle"&&x.b)push("falle",{b:x.b},30,x.b,{einmal:"falle"});
+      else if(x.art==="wand")push("wand",{},20,null,{einmal:"wand"});
+      else if(x.art==="allein"&&!mutDa&&D.ereignisse.some(y=>y.art==="aus"&&y.t>x.t+2&&y.t-x.t<9&&(y.a===x.a||y.b===x.a))){ push("mut",{a:x.a},45,x.a); if(h)mutDa={n:x.a,t:x.t}; }
+      else if(x.art==="aus"){
+        const s=x.sa, dv=s!=null?vor.stand[s]-vor.stand[1-s]:0, dn=s!=null?z.stand[s]-z.stand[1-s]:0, k=x.a?z.kos[x.a]:0;
+        const w=Object.assign({a:x.a,b:x.b,serie:rgZahl(k),serieGross:rgGross(rgZahl(k)),nte:TG_ORD[k]||null},sicht(z,s!=null?s:z.vorn));
+        if(mutDa&&x.t-mutDa.t<9&&x.b===mutDa.n){ push("mut_bestraft",w,80,x.b); mutDa.t=-99; }
+        else if(mutDa&&x.t-mutDa.t<9&&x.a===mutDa.n){ push("mut_belohnt",w,75,x.a); mutDa.t=-99; }
+        if(angekuendigt.includes(x.b)&&!gesehen.has("faellt"+x.b))push("stern_faellt",{a:x.b,liegt:!!x.liegt},86,x.b,{merke:"faellt"+x.b});
+        if(angekuendigt.includes(x.a)&&!gesehen.has("trifft"+x.a)&&z.kos[x.a]===1)push("stern_trifft",w,55,x.a,{merke:"trifft"+x.a});
+        if(vor.n===0&&x.a)push("erste",w,65,x.a);
+        if(x.a&&dv<0&&dn>0&&z.stand[s]>=3)push("wende",w,90,x.a);
+        else if(x.a&&dv<0&&dn===0&&z.stand[s]>=3)push("ausgleich",w,72,x.a);
+        if(x.a&&[3,6,10,15,20].includes(k)&&z.diff<12)push("serie",w,50,x.a);
+        if(x.a&&dv<=-10&&dn<0&&!gesehen.has("ehre"+s))push("ehre",w,85,x.a,{merke:"ehre"+s});
+        if(x.liegt&&z.diff<=3)push("letzter",w,78,x.b);
+      }
+      if(!h)continue;
+      if(h.einmal&&gesehen.has(h.einmal))continue;
+      // Ein angekuendigter Name trifft und faellt sofort: ein Satz statt zwei, die sich widersprechen
+      const davor=hoehe[hoehe.length-1];
+      if(h.key==="stern_faellt"&&davor&&davor.key==="stern_trifft"&&davor.w.a===h.w.a&&h.t-davor.t<3){ davor.key="stern_beides"; davor.t=h.t; davor.prio=h.prio; gesehen.add(h.merke); letzteHoehe=h.t; continue; }
+      const frei=h.prio>=85?3:h.prio>=70?9:15;
+      if(h.t-letzteHoehe<frei&&h.prio<100)continue;
+      // hoechstens jede dritte Ausschaltung einzeln
+      if(x.art==="aus"&&h.prio<85){ if((genannt+1)*3>z.n)continue; }
+      if(x.art==="aus")genannt++;
+      if(h.einmal)gesehen.add(h.einmal); if(h.merke)gesehen.add(h.merke);
+      hoehe.push(h); letzteHoehe=h.t;
+    }
+
+    // ---------- Durchgang 2: Zusammenhaenge ----------
+    let letzterBlick=zustand(introEnde), zuletztArt="", koboldN=0, koboldT=introEnde, soloSeit=null, soloN=0, lawineSeit=null, faden=0;
+    const benutztArt={};
+    const darf=(k,max,abstand,ab)=>{ const l=benutztArt[k]||[]; return l.length<(max||1)&&(!l.length||ab-l[l.length-1]>=(abstand||0)); };
+    const sage=(key,w,ab,ende,o)=>{
+      const ok=R.lege(key,Object.assign({},basis,w),Object.assign({ab,ende,anlass:"zusammenhang",kuerzen:false},o||{}));
+      if(ok){ (benutztArt[key]=benutztArt[key]||[]).push(ab); zuletztArt=key; }
+      return ok;
+    };
+    const kobold=(z,ab,ende)=>{
+      const lead=z.vorn, o={anlass:"zahl"}, kurz={kuerzen:true,anlass:"zahl"};
+      const kand=[];
+      const so=z.solo; if(so&&z.stand[so.s]>=6)kand.push(["k_anteil",Object.assign({a:so.n,t:T[so.s],gesamt:rgZahl(z.stand[so.s]),rest:rgZahl(z.stand[so.s]-so.k)},zahlen("zahl",so.k)),so.n]);
+      const tv=Object.entries(z.tode).sort((a,b)=>b[1]-a[1]); if(tv[0]&&tv[0][1]>=3&&(!tv[1]||tv[0][1]>tv[1][1]))kand.push(["k_opfer",Object.assign({a:tv[0][0]},zahlen("zahl",tv[0][1])),tv[0][0]]);
+      const br=z.schuetzen(lead); if(br>=4&&z.stand[lead]>=8&&!so&&!benutztArt.lawine_warum_breit&&!benutztArt.breit)kand.push(["k_breit",Object.assign({t:T[lead],O:T[1-lead],gesamtGross:rgGross(rgZahl(z.stand[lead]))},zahlen("zahl",br)),null]);
+      const best=Object.entries(z.kos).map(([n,k])=>({n,k,d:z.tode[n]||0,s:seiteVon(n)})).filter(x=>x.s!=null&&x.k>=3&&x.d<=1).sort((a,b)=>b.k-a.k||a.d-b.d)[0];
+      if(best)kand.push(["k_bilanz",Object.assign({a:best.n,O:T[1-best.s],tode:best.d===0?"noch nie":"erst einmal"},zahlen("zahl",best.k)),best.n]);
+      const pv=Object.entries(z.paar).sort((a,b)=>b[1]-a[1])[0]; if(pv&&pv[1]>=3){ const [a,b]=pv[0].split(">"); kand.push(["k_paar",Object.assign({a,b},zahlen("zahl",pv[1])),a]); }
+      const hv=Object.entries(z.heil).sort((a,b)=>b[1]-a[1])[0]; if(hv&&hv[1]>=4)kand.push(["k_heil",Object.assign({a:hv[0]},zahlen("zahl",hv[1])),hv[0]]);
+      const opfer=1-lead, seit=z.liste.length?z.liste[z.liste.length-1].t-z.liste[0].t:0; if(z.diff>=8&&z.stand[lead]>=10&&seit>30){ const sek=Math.round(seit/z.stand[lead]); if(sek>=2&&sek<=12)kand.push(["k_tempo",{sekunden:rgZahl(sek),t:T[opfer]},null]); }
+      for(const [k,w,fig] of kand){ if(!darf(k,1,0,ab))continue; if(sage(k,w,ab,ende,Object.assign({},o,{figur:fig}))||sage(k,w,ab,ende,Object.assign({},kurz,{figur:fig}))){ koboldN++; koboldT=ab; return true; } }
+      return false;
+    };
+    const nimmFakt=(ab,ende,z)=>{
+      const L=fakten.filter(x=>TG_BANK["f_"+x.art]&&!faktWeg.has(x)&&!(x.art==="mvp"&&!(TG_TOP.includes(x.w.p)))&&!angekuendigt.includes(x.spieler&&x.art==="teambester"?x.spieler:"")
+          &&!(x.art==="mvp_spitze"&&!D.figuren.some(q=>q.n===x.w.m||q.n===x.w.m2))
+          &&!((x.art==="rueckkehr"||x.art==="debuet")&&(z.kos[x.spieler]||0)>=2))
+        .sort((a,b)=>b.gewicht-a.gewicht||rgHash(a.art+a.spieler+saat)-rgHash(b.art+b.spieler+saat));
+      for(const x of L){
+        const w=Object.assign({},x.w,x.spieler?{a:x.spieler}:{},x.seite!=null?{t:T[x.seite]}:{});
+        if(!darf("f_"+x.art,1,0,ab))continue;
+        if(sage("f_"+x.art,w,ab,ende,{anlass:"welt",quelle:x.quelle,figur:x.spieler})){ faktWeg.add(x); return true; }
+      }
+      return false;
+    };
+    // Ein Gespraech ueber das, was gerade zaehlt. Reihenfolge = Rang; was eben dran war, kommt nicht sofort wieder.
+    const gespraech=(ab,ende)=>{
+      const z=zustand(ab), lead=z.vorn, w=sicht(z,lead);
+      if(z.diff>=10&&lawineSeit==null)lawineSeit=ab;
+      const faellig=lawineSeit==null&&z.solo&&(soloSeit==null||ab-soloSeit>=30);
+      if(!faellig&&koboldN<3&&ab-koboldT>=(koboldN?52:20)&&zuletztArt.indexOf("k_")!==0&&kobold(z,ab,ende))return true;
+      if(lawineSeit!=null){
+        // Lawine: nicht mehr zaehlen. Warum, Tabelle, Galgenhumor, Liga.
+        const stufen=[
+          ()=>anderswo&&anderswo.seite===1-lead&&darf("lawine_warum_anderswo",1,0,ab)&&sage("lawine_warum_anderswo",{a:anderswo.a,disziplin:anderswo.disziplin,t:T[anderswo.seite]},ab,ende),
+          ()=>f&&f.seite===1-lead&&darf("lawine_warum_fehlt",1,0,ab)&&sage("lawine_warum_fehlt",{a:f.a},ab,ende),
+          ()=>z.schuetzen(lead)>=4&&!benutztArt.k_breit&&darf("lawine_warum_breit",1,0,ab)&&sage("lawine_warum_breit",Object.assign({},w,zahlen("zahl",z.schuetzen(lead))),ab,ende),
+          ()=>sp&&rr&&darf("lawine_tabelle",1,0,ab)&&ab-lawineSeit>15&&sage("lawine_tabelle",Object.assign({},w,{rv:rgZahl(rr[lead]),ro:rgZahl(rr[1-lead])}),ab,ende),
+          ()=>darf("lawine_humor",3,30,ab)&&zuletztArt!=="lawine_humor"&&sage("lawine_humor",w,ab,ende),
+          ()=>nimmFakt(ab,ende,z),
+          ()=>darf("lawine_stolz",1,0,ab)&&ab-lawineSeit>60&&sage("lawine_stolz",w,ab,ende),
+          ()=>darf("lawine_humor",4,20,ab)&&sage("lawine_humor",w,ab,ende)];
+        return stufen.some(s=>s());
+      }
+      const so=z.solo;
+      if(so&&z.stand[so.s]>=4){
+        const sw=Object.assign({a:so.n,t:T[so.s],O:T[1-so.s],gesamt:rgZahl(z.stand[so.s])},zahlen("zahl",so.k));
+        const schritt=soloN===0?"solo_start":soloN===1?"solo_plan":"solo_weiter";
+        if((soloSeit==null||ab-soloSeit>=24)&&sage(schritt,sw,ab,ende,{figur:so.n})){ soloSeit=ab; soloN++; return true; }
+        if(streit==="einzel"&&soloN>=1&&faden===0&&ab>100&&sage("faden_solo",{a:so.n},ab,ende,{anlass:"faden"})){ faden=1; return true; }
+      } else if(streit==="einzel"&&faden===0&&ab>110&&z.schuetzen(lead)>=4&&sage("faden_breit",w,ab,ende,{anlass:"faden"})){ faden=1; return true; }
+      const neu=[z.stand[0]-letzterBlick.stand[0],z.stand[1]-letzterBlick.stand[1]], ls=neu[0]>=neu[1]?0:1;
+      const stufen=[
+        ()=>z.maxRueck[0]>=4&&z.stand[1]-z.stand[0]<=1&&z.stand[1]>=z.stand[0]-1&&z.diff<=1&&darf("aufholen",2,40,ab)&&sage("aufholen",sicht(z,0),ab,ende),
+        ()=>z.maxRueck[1]>=4&&z.diff<=1&&darf("aufholen",2,40,ab)&&sage("aufholen",sicht(z,1),ab,ende),
+        ()=>neu[ls]>=3&&neu[1-ls]<=1&&darf("lauf",3,30,ab)&&sage("lauf",Object.assign({gegen:rgZahl(neu[1-ls]),zuzweit:false},sicht(z,ls),zahlen("zahl",neu[ls])),ab,ende),
+        ()=>{ const tv=Object.entries(z.tode).sort((a,b)=>b[1]-a[1])[0]; return !!tv&&tv[1]>=3&&darf("jagd",2,45,ab)&&sage("jagd",Object.assign({b:tv[0],t:T[seiteVon(tv[0])]},zahlen("zahl",tv[1])),ab,ende,{figur:tv[0]}); },
+        ()=>z.schuetzen(lead)>=4&&z.stand[lead]>=6&&!so&&darf("breit",2,60,ab)&&sage("breit",Object.assign({},w,zahlen("zahl",z.schuetzen(lead))),ab,ende),
+        ()=>nimmFakt(ab,ende,z)&&ab>0,
+        ()=>z.diff<=2&&z.n>=4&&darf("eng",3,35,ab)&&sage("eng",w,ab,ende),
+        ()=>z.diff>=3&&darf("vorn",3,35,ab)&&sage("vorn",w,ab,ende)];
+      // nach jedem Gespraech abwechseln: erst Spiel, dann Welt
+      const welt=zuletztArt.indexOf("f_")!==0&&Object.keys(benutztArt).length%3===2;
+      if(welt&&nimmFakt(ab,ende,z))return true;
+      return stufen.some(s=>s());
+    };
+    const fuelle=(bis)=>{
+      let ab=R.frei+1.4;
+      for(let n=0;n<60&&bis-ab>=4;n++){
+        if(gespraech(ab,bis+1.6)){ letzterBlick=zustand(ab); ab=R.frei+1.4; }
+        else ab+=5;
+      }
+    };
+    const schlussT=(hoehe.find(h=>h.key==="schlussphase")||{t:D.ende}).t;
+    for(const h of hoehe){
+      if(h.t<=schlussT)fuelle(h.t);
+      const prio=h.prio>=100;
+      const ok=R.lege(h.key,Object.assign({},basis,h.w),{ab:h.t+0.2,bis:prio?h.t+4:h.t+RG_VERSPAETUNG,ende:null,figur:h.figur,anlass:"bild",verfaellt:!prio});
+      if(ok)letzterBlick=zustand(h.t);
+    }
+
+    // ---------- Ende ----------
+    const z=zustand(D.ende+1);
+    const sieger=D.stand[0]>=D.stand[1]?0:1;
+    const we=Object.assign({},basis,{T:T[sieger],O:T[1-sieger],stand:standText(D.roh[sieger],D.roh[1-sieger],sieger),
+      ueberraschung:!!(rr&&rr[sieger]>rr[1-sieger]+4),rs:rr?rgZahl(rr[sieger]):null,rv:rr?rgZahl(rr[1-sieger]):null});
+    const am=Math.max(D.ende,R.frei+0.3);
+    const fin=(key,w,opt)=>R.lege(key,w,Object.assign({ab:am,anlass:"ende",verfaellt:false},opt||{}));
+    fin(D.entscheidung==="impact"?"ende_impact":(Math.abs(D.roh[0]-D.roh[1])<=3?"ende_knapp":"ende_klar"),we);
+    // Die Streitfrage aufloesen: Gorrak (g) oder Vex (v), rein aus dem Verlauf. Laesst sie sich nicht entscheiden, bleibt sie liegen.
+    const held=Object.entries(z.kos).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0];
+    const urteil=tgUrteil(streit,{D,z,zustand,sieger,held,seiteVon,angekuendigt,besserSeite});
+    if(urteil){
+      const w=Object.assign({},held?Object.assign({a:held[0]},zahlen("zahl",held[1])):{},urteil.w||{});
+      fin("streit_"+streit+"_"+urteil.wer,w,{figur:w.a||w.b||null,anlass:"faden"});
+    }
+    if(sp)fin("ende_tabelle",we);
+    if(f&&!anderswo)fin("ende_fehlt",{f:f.a},{anlass:"rueckbezug"});
+    fin("tschuess",{});
+    // ---------- Keine Stille (Koordinator 31.12.): in der Schlussphase hoechstens drei Sekunden, dort dichter und lauter, sonst hoechstens sechs ----------
+    // Geplant wird mit etwas Luft, weil die gesprochenen Saetze kuerzer ausfallen als geschaetzt.
+    {
+      const Z=R.zeilen.slice().sort((a,b)=>a.t-b.t), uhr=D.uhr||null, angesagt=new Set();
+      for(let i=0;i<Z.length;i++){
+        let fertig=Z[i].t+Z[i].dauer;
+        const bis=i+1<Z.length?Z[i+1].t:D.ende;
+        for(let n=0;n<40;n++){
+          const finale=fertig>=schlussT-3&&fertig<D.ende;
+          const grenze=finale?2.4:5.2, ende=Math.min(bis,D.ende);
+          if(ende-fertig<=grenze)break;
+          let ab=fertig+(finale?0.3:1.2);
+          // eine Ausschaltung in Reichweite: auf sie warten und sie ausrufen
+          const k=D.ereignisse.find(x=>x.art==="aus"&&x.a&&x.t>=ab-2&&x.t+0.2<=fertig+grenze&&x.t+1.8<=bis&&!R.zeilen.some(y=>(y.figur===x.a||y.figur===x.b)&&Math.abs(y.t-x.t)<3));
+          let neu=null;
+          if(k&&finale)neu=R.einschieben("ruf_aus",{a:k.a,b:k.b},{ab:Math.max(ab,k.t+0.2),bis:bis-0.15,figur:k.a,anlass:"bild"});
+          const zs=zustand(ab), w=sicht(zs,zs.vorn);
+          if(neu==null&&finale&&uhr){ const rest=Math.round(uhr.spielSek-(ab-uhr.null0)), r=Math.abs(rest-20)<=1?20:Math.abs(rest-10)<=1?10:null; if(r&&!angesagt.has(r)){ neu=R.einschieben("ruf_zeit",{rest:r},{ab,bis:bis-0.15}); if(neu!=null)angesagt.add(r); } }
+          if(neu==null&&finale)neu=(n%3===2?R.einschieben("ruf_stand",w,{ab,bis:bis-0.15}):null)??R.einschieben("ruf_laut",w,{ab,bis:bis-0.15})??R.einschieben("ruf_stand",w,{ab,bis:bis-0.15});
+          if(neu==null&&!finale){
+            const top=Object.entries(zs.kos).sort((a,b)=>b[1]-a[1])[0];
+            const art=(i+n)%4;
+            if(art===1&&top&&top[1]>=3)neu=R.einschieben("fuell_zahl",Object.assign({a:top[0]},zahlen("zahl",top[1])),{ab,bis:bis-0.15,figur:top[0]});
+            if(neu==null&&art===3&&zs.n)neu=R.einschieben("ruf_stand",w,{ab,bis:bis-0.15});
+            if(neu==null)neu=R.einschieben("fuell",w,{ab,bis:bis-0.15});
+          }
+          if(neu==null)break;
+          fertig=neu;
+        }
+      }
+      R.zeilen.sort((a,b)=>a.t-b.t);
+    }
+    return {zeilen:R.zeilen};
+  }
+  // TG-REIN-ENDE
+  // Drehbuch aus dem gebuchten Rechenweg (Headless, Protokoll-Skript und Anzeige lesen dasselbe).
+  function tdmDrehbuchAus(g){
+    if(!g||g.format!=="respawn")return null;
+    const rg=g.gefecht.regel, R={g,mitOrt:!!g.gefecht.start};
+    const zeit=(e,takt)=>(TDM_REPLAY_ANMARSCH+(takt-1+tdmRespZeitpunkt(e,R))*rg.taktSek)*rg.dehnung;
+    // Spieluhr im HUD: Rest = spielSek - (t - null0), t = Zuschauer-Sekunde
+    return Object.assign(tgDrehbuch(g,zeit),{sekunden:rg.spielSek,uhr:{null0:TDM_REPLAY_ANMARSCH*rg.dehnung,spielSek:rg.spielSek}});
+  }
+  function tdmDrehbuch(saat){
+    const {mine,gegner,n}=tdmDuellRoster();
+    if(!mine.length||!gegner.length)return null;
+    return tdmDrehbuchAus(tdmGefecht([mine,gegner],saat,n));
+  }
+  // <hash-aus> TDM-GESPRAECH AM KAMPF (31.12., Chris: "die Kommentatoren gehen auf Dinge und aufeinander ein"): reine Anzeige und Ton; kein rr(),
+  // kein Feld an Figuren oder Protokollobjekten. Plant mit 70-06/70-07 aus dem gezeigten Gefecht (`tdmReplay.g`) und den Weltfakten der App
+  // (`__olyArenaKader.meta.tdmGespraech`), holt die Stimmen beim Dienst (70-05), spielt sie nacheinander und nennt der Kamera die Figur (82-14).
+  // Ohne Meta, mit ausgeschaltetem Dienst oder nach dem Tageslimit sprechen die bisherigen Einzelsaetze (70-02).
+  // ==================== TDM: DAS GESPRAECH AM LAUFENDEN KAMPF ====================
+  const TGA=Object.freeze({
+    takt:100,          // ms zwischen zwei Blicken auf die Uhr
+    pause:0.2,         // Sekunden Luft zwischen zwei Saetzen
+    spaet:1.5,         // ein Satz, der verfallen darf, kommt hoechstens so viel spaeter
+    spaetBild:4,       // Saetze zu Ausschaltungen und anderem Bild duerfen laenger warten
+    fehler:3,          // so viele Fehlschlaege hintereinander: zurueck zu den Einzelsaetzen
+    blickVor:3,        // Sekunden, die die Kamera eine Figur im Voraus erfaehrt
+    schnell:2          // ab diesem Tempo nur noch Saetze zum Bild und zum Ende, darueber Stille
+  });
+  var tga=null;        // Zustand dieses Spiels (var: kommentarEreignis fragt tgaStumm() schon frueh)
+  const tgaStumm=()=>!!tga&&disc==="tdm"&&tga.R===tdmReplay&&!tga.aus;
+  const tgaMeta=()=>(echterKader&&echterKader.meta&&echterKader.meta.tdmGespraech)||null;
+  function tgaStarten(vorlauf){
+    try{
+      if(disc!=="tdm"||!tdmReplay||(tga&&tga.R===tdmReplay))return false;
+      const M=tgaMeta();
+      if(!M||speed>TGA.schnell||!tdmReplay.mitOrt||!tdmReplay.respawn||tdmReplay.serie||!stimmeErlaubt())return false;
+      // Mitten im Spiel (Ton erst spaeter eingeschaltet) beginnt kein neues Gespraech.
+      if(t*zeitFaktor()>2)return false;
+      const drehbuch=tdmDrehbuchAus(tdmReplay.g); if(!drehbuch)return false;
+      const saat=rgHash(drehbuch.figuren.map(f=>f.n).join("|"));
+      const plan=tgPlane(Object.assign({},M,{drehbuch,saat,vorlauf}));
+      tgaStopp();
+      tga={R:tdmReplay, vorlauf, zeilen:plan.zeilen.map(z=>Object.assign({},z,{tSpiel:z.t})), i:0, ton:null, laedt:null, endeAb:0,
+        aus:false, fehler:0, ende:drehbuch.ende, blick:new Set(), protokoll:[], timer:0};
+      tga.timer=setInterval(tgaTick,TGA.takt);
+      tgaTick();
+      return true;
+    }catch(e){ console.warn("TDM-Gespraech nicht gestartet",e); tga={R:tdmReplay,aus:true,timer:0}; return false; }   // nicht in jedem Takt neu versuchen
+  }
+  // Gespraechs-Uhr in Zuschauersekunden ab Anpfiff; waehrend Einlauf und "Kampf!" liegt sie davor.
+  function tgaUhr(){
+    if(tdmEinlaufLauf)return tdmEinlaufLauf.sek-tga.vorlauf;
+    if(anpfiffLauf&&t===0)return -TDM_EINLAUF.kampfMs/2000;
+    return t*zeitFaktor();
+  }
+  const tgaSteht=()=>!running&&!done&&!tdmEinlaufLauf&&!anpfiffLauf;
+  const tgaGeduld=(z)=>z.anlass==="bild"?TGA.spaetBild:TGA.spaet;
+  const tgaWichtig=(z)=>z.anlass==="bild"||z.anlass==="ende"||z.anlass==="einstieg";
+  function tgaTonAus(){
+    const a=tga&&tga.ton; if(!a)return;
+    tga.ton=null; tga.endeAb=wandMs();
+    try{ a.au.pause(); }catch(e){}
+  }
+  function tgaStopp(){
+    if(!tga)return;
+    tgaTonAus(); clearInterval(tga.timer); tga=null;
+    stimmeAbbrechen();
+  }
+  // Dienst aus, Tageslimit oder wiederholt kein Ton: die Einzelsaetze uebernehmen, ohne Pause.
+  function tgaRueckfall(){
+    if(!tga||tga.aus)return;
+    tga.aus=true; clearInterval(tga.timer);
+    if(t*zeitFaktor()<5&&!done&&tdmReplay===tga.R)kommentarEreignis("tdm_ansage",{});
+  }
+  function tgaBlick(z,ab,dauer){
+    if(z.figur&&ab>=0)tdmKommentarBlick({id:z.id,figur:z.figur,t:ab,dauer});
+  }
+  function tgaSpielen(z,ton){
+    const au=new Audio(ton.url), a={au,z};
+    au.volume=komVol();
+    const fertig=()=>{ if(tga&&tga.ton===a){ tga.ton=null; tga.endeAb=wandMs(); } };
+    au.addEventListener("ended",fertig); au.addEventListener("error",fertig);
+    a.bis=wandMs()+(ton.dauerMs||z.dauer*1000)+4000;   // Notbremse, falls "ended" ausbleibt
+    tga.ton=a;
+    const uhr=done?t*zeitFaktor():tgaUhr(), dauer=(ton.dauerMs||z.dauer*1000)/1000;
+    tga.protokoll.push({id:z.id,uhr:Math.round(uhr*100)/100,geplant:z.t,dauer,sprecher:z.sprecher,stimmung:z.stimmung,text:z.text,figur:z.figur||null,anlass:z.anlass});
+    // Das Gespraech braucht die Leitung: ein noch laufender Einzelsatz blendet aus.
+    komQueue=[]; komAbbrechen();
+    tgaBlick(z,Math.max(z.t,uhr),dauer*speed);
+    const p=au.play(); if(p&&p.catch)p.catch(fertig);
+  }
+  function tgaLaden(z){
+    const g=tga; g.laedt=z;
+    stimmeHolen(z).then(ton=>{
+      if(tga!==g||g.laedt!==z)return;
+      g.laedt=null;
+      if(!ton){
+        if(Date.now()<stimmeStillBis||++g.fehler>=TGA.fehler)tgaRueckfall();
+        return;
+      }
+      g.fehler=0;
+      // Pause oder Tempo waehrend des Ladens: der Satz bleibt dran und kommt beim naechsten Blick.
+      if(tgaSteht()||speed>TGA.schnell||!stimmeErlaubt()){ g.i=Math.max(0,g.i-1); return; }
+      if(z.verfaellt&&!done&&tgaUhr()-z.t>tgaGeduld(z)+0.5)return;
+      tgaSpielen(z,ton);
+    });
+  }
+  function tgaTick(){
+    const g=tga; if(!g||g.aus)return;
+    try{
+      if(instanzGestoppt||disc!=="tdm"||tdmReplay!==g.R||cv.isConnected===false){ tgaStopp(); return; }
+      if(!stimmeErlaubt()){ tgaTonAus(); if(Date.now()<stimmeStillBis)tgaRueckfall(); return; }
+      const a=g.ton;
+      if(tgaSteht()){ if(a&&!a.halt){ a.halt=wandMs(); a.au.pause(); } return; }
+      if(a&&a.halt){ a.bis+=wandMs()-a.halt; a.halt=0; const p=a.au.play(); if(p&&p.catch)p.catch(()=>{}); }
+      const uhr=done?Infinity:tgaUhr();
+      if(speed>TGA.schnell){ tgaTonAus(); while(g.i<g.zeilen.length&&g.zeilen[g.i].t<=uhr)g.i++; return; }
+      if(a){ a.au.volume=komVol(); if(wandMs()>a.bis)tgaTonAus(); }
+      if(!done){
+        stimmeVorausladen(g.zeilen.slice(g.i).filter(z=>speed<TGA.schnell||tgaWichtig(z)),uhr);
+        for(const z of g.zeilen.slice(g.i)){
+          if(z.t>uhr+TGA.blickVor)break;
+          if(z.t>uhr&&!g.blick.has(z.id)){ g.blick.add(z.id); tgaBlick(z,z.t,z.dauer); }
+        }
+      }
+      if(g.ton||g.laedt||wandMs()-g.endeAb<TGA.pause*1000)return;
+      while(g.i<g.zeilen.length){
+        const z=g.zeilen[g.i];
+        if(z.t>uhr)return;
+        g.i++;
+        if(done){ if(z.t<g.ende-0.5)continue; }   // nach dem Schluss nur noch der Abgesang
+        else if(z.verfaellt&&uhr-z.t>tgaGeduld(z))continue;
+        if(z.t<0&&uhr>=0&&uhr-z.t>4)continue;   // Einlauf uebersprungen: der Vorspann wird nicht nachgeholt
+        if(speed>=TGA.schnell&&!tgaWichtig(z))continue;
+        tgaLaden(z); return;
+      }
+      if(done&&!g.ton&&!g.laedt)clearInterval(g.timer);
+    }catch(e){ console.warn("TDM-Gespraech",e); tgaRueckfall(); }
+  }
+  // Lesesonde (Abnahme): was gesprochen wurde und wann; aendert nichts.
+  function tdmGespraechStand(){
+    if(!tga)return null;
+    return {aus:tga.aus, uhr:tgaUhr(), laeuft:tga.ton?tga.ton.z.id:null, offen:tga.zeilen.length-tga.i, gesamt:tga.zeilen.length, protokoll:tga.protokoll.slice()};
+  }
+  // </hash-aus>
   // =====================================================================================
   // HUD-SYSTEM (17.11., docs/design/hud-system-17-11.md). Ein Broadcast-HUD fuer alle zwanzig
   // Disziplinen, das eine Disziplin nur KONFIGURIERT statt neu baut: Kopfleiste (Scorebug mit
@@ -116615,6 +117933,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Zahl je Bild aendert sich, das Ergebnis nie.
     let dt=Math.min(.2,(ts-last)/1000);last=ts;
     if(anpfiffLauf)anpfiffTick();
+    if(tdmEinlaufLauf)tdmEinlaufTick();
     stingerPruefen();
     // PAUSE-FIX (30.11.): (a) Waehrend die Spielpause (Viertel/Drittel/Halbzeit) eingeblendet ist, steht das Spiel -- die
     // Simulation selbst pausiert nur ~1 s Sendezeit (Rangtreue, s. FELDSPIEL_ART.live), die Tafel stand aber 2-3,6 s Wandzeit
@@ -120003,6 +121322,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // ein frisches Finale (Riegel + Opt-out je Spiel) und keinen haengenden Nachlauf/Wischer.
     // `speed` (der Wunschwert) bleibt wie bisher ueber reset() hinweg stehen.
     anpfiffLauf=null; anpfiffErfolgt=false; anpfiffOverlayAus(); stingerAus();
+    tdmEinlaufLauf=null; tdmEinlaufDurch=false; tdmKommentarBlickLeeren(); tgaStopp();
     finaleAktiv=false; finaleAbgewaehlt=false;
     endstandNachlauf=null; ticksSeitReset=0;
     // Broadcast-Bausteine fuer ein neues Spiel zuruecksetzen: HIGHLIGHTS gehoert zum
@@ -120320,6 +121640,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return;
     }
     if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; }
+    if(an&&!running&&tdmEinlaufStarten())return;   // TDM: erst durch die Tore einlaufen (82-13)
     running=an;
     kommentarSpielLaeuft(an); // KOMMENTAR-ABSPIELER (70-02): die Stimme haelt mit dem Spiel an
     if(an)anpfiffErfolgt=true;
@@ -120364,13 +121685,14 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // (Vor die Verzweigung gezogen, damit auch die Countdown-Toene schon klingen.)
     try{ const c=tonKontext(); if(c&&c.state==="suspended")c.resume(); }catch(e){}
     if(done)reset();
+    if(tdmEinlaufLauf){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }   // Einlauf ueberspringen
     // A4: zweiter Klick waehrend des Countdowns = sofortiger Anpfiff.
     if(anpfiffLauf){ anpfiffAusfuehren(true); return; }
     // A4: Countdown nur beim ERSTEN Start dieses Spiels (nicht beim Fortsetzen nach Pause),
     // nur bei Tempo 1× (>=2× komplett uebersprungen) und nur, solange keine Sonde ihn
     // ausdruecklich abgeschaltet hat.
     if(figurenWarten)return;   // LADER: waehrend "Lade ..." (bis 45 s beim TDM und Zeitfahren) startet ein zweiter Klick keinen weiteren Countdown
-    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2)?anpfiffRitualVon(disc):null;
+    const ritual=(!running&&!anpfiffErfolgt&&anpfiffCountdownAn&&speed<2&&!tdmEinlaufMoeglich())?anpfiffRitualVon(disc):null;
     if(ritual){ anpfiffCountdownStarten(ritual); return; }
     spielLaeuft(!running);
   });
@@ -124240,6 +125562,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     { const dx=Z.x-A.x, dy=Z.y-A.y, l=Math.hypot(dx,dy)||1; TDM_TAUMEL_BIS.set(Z,{ab:t, bis:t+1.35*D, dx:dx/l, dy:dy/l, ruck:0.45*D}); }
     const nah=Math.hypot(A.x-Z.x,A.y-Z.y)<=TDM_TAUMEL_NAEHE;
     if(nah)tdmKoerperFxLegen({typ:"rempler", ax:A.x, ay:A.y, zx:Z.x, zy:Z.y, dauer:560, farbe:"#f6e08a"});
+    zustandMelden(Z,"betaeubt",1.35*D*zeitFaktor());
     tdmKoerperFxLegen({typ:"taumel", ax:Z.x, ay:Z.y, zx:Z.x, zy:Z.y, dauer:3200, farbe:"#f6e08a", stufe, fig:Z});   // folgt der wankenden Figur
     schwebe({x:Z.x,y:Z.y-52,txt:"taumelt",life:1.4,crit:true,randHell:true,gross:true});   // dunkler Rand und grosse Schrift: auf dem blauen Boden sonst kaum zu lesen
     feedEreignis(Z.side,Z.n+" taumelt unter dem Schlag von "+A.n+" ("+TDM_RUESTUNG_NAME[stufe]+") und verliert den nächsten Zug.");
@@ -124247,6 +125570,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // K3 PUSTE (19.12.): wer unter 30 Puste faellt, keucht -- Schweisstropfen und Atemwolken am Kopf, "ausser Atem" an der Figur; ab 50 wieder "bei Atem". Reine Anzeige (die Wirkung, Wucht und Tempo je -25 %, steht im Motor).
   function tdmKoerperPuste(e,still){
     const A=U[e.wer]; if(!A||still)return;
+    if(e.art==="leer")zustandMelden(A,"geschwaecht",null,"außer Atem: Schläge und Schritte 25 % schwächer"); else zustandLoeschen(A,"geschwaecht");
     if(e.art==="leer"){
       tdmKoerperFxLegen({typ:"keuch", ax:A.x, ay:A.y, zx:A.x, zy:A.y, dauer:2600, farbe:"#9fd8ff", fig:A});
       schwebe({x:A.x,y:A.y-20,txt:"außer Atem",life:2.4,crit:true,randHell:true,gross:true});
@@ -124335,6 +125659,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     P.hp=Math.min(P.max,P.hp+(e.heil||0)); H.tgt=P;
     if(still)return;
     H.lunge=Math.max(H.lunge||0,0.1);
+    zustandMelden(P,"geheilt",1.6);
     tdmKoerperFxLegen({typ:"heilen", ax:H.x, ay:H.y, zx:P.x, zy:P.y, dauer:1000, farbe:"#7be0a4"});
     klangHeil();
     schwebe({x:P.x,y:P.y-30,txt:"+"+Math.round(e.heil||0),life:1,heil:true});
@@ -124349,6 +125674,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     D.tgt=T;
     if(still)return;
     D.lunge=Math.max(D.lunge||0,0.12);
+    zustandMelden(W,"geschuetzt",1.4,D.n+" fängt den Schlag ab");
     tdmKoerperFxLegen({typ:"abfang", ax:D.x, ay:D.y, zx:W.x, zy:W.y, tx:T.x, ty:T.y, dauer:900, farbe:"#9ed0ff"});
     klangParade(120);
     schwebeT({x:D.x,y:D.y-62,txt:"Abgefangen!",life:1.2,crit:true});
@@ -124859,6 +126185,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       return;
     }
     t+=dt;
+    tgaStarten(0);   // TDM-Gespraech (70-08); laeuft es schon seit dem Einlauf, passiert nichts
     kommentarTdmBeobachten();   // Kommentar (70-02): Beginn des Gefechts ansagen, nur Ton
     const R=tdmReplay, g=R.g, D=tdmTaktSek(R), takte=g.gefecht.takte, gespielt=g.gefecht.gespielt;
     const tl=t-R.tStart;
@@ -124980,7 +126307,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       const pt=gf.takte.length?KP_TAKT.get(gf.takte[Math.max(0,Math.min(takt,gf.takte.length)-1)]):null;   // T1a: Puste 0..100 am gezeigten Takt (nur mit kampfLeicht und Puste, sonst null)
       return {n:k.n, seite:k.side, rolle:tdmHudRolle(u), pers:(typeof persOf!=="undefined"&&persOf[k.n])||null, slot:sl?sl.label:null, ko:ko[i], gefallen:gefallen[i], raus:!!(u&&u.down), puste:pt?(u&&u.down?KZW_PUSTE.vorrat:pt[i]):null,
         leben:u&&u.max>0?Math.max(0,Math.min(1,u.hp/u.max)):null, support:mitSupport?Math.round(sup[i]*10)/10:null, heilt:!!(u&&u.heiler),
-        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t)};
+        wartet, schutz:!!(R.respawn&&u&&!u.down&&u.invuln>t), zustaende:u?zustaendeVon(u):[]};
     }), format:tdmKampfFormat()};
   }
   // Support-Zelle fuer das Blatt "Leistung" (hudErlebnisTabelle in 90-03): Text wie die Karte ("12,3") oder null ("–"), je Figur ueber Name und Seite.
@@ -125054,6 +126381,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     tdmGefechtEinfluss,
     tdmGefechtParameter,
     spieleTdmGefecht,
+    tdmDrehbuch,   // Kommentar-Gespraech (70-07): Zeitpunkte und Namen des Gefechts, nur Anzeige
     // BEZIEHUNGEN (B4, 15.12.): wie spieleTdmGefecht, plus die Nachlese `begegnungen` (Ausschaltung, Heilung, Abfangen mit Namen und Abstand in Metern; nur Format Respawn, nur wenn es welche gab). Eigener Einstieg
     // (Muster `spieleBahnMitSupport`), damit das Ergebnis von `spieleTdmGefecht` selbst -- und damit der Fingerabdruck der Wertung -- unberuehrt bleibt.
     spieleTdmGefechtMitBeziehungen:(fd,saat)=>{
@@ -125923,6 +127251,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   function kernRegieKameraFuer(basis){
     if(!basis||!tdmRegieAktiv()){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return basis; }
     kernRegieVerdrahten();
+    if(tdmEinlaufLauf){ tdmDuellJetzt=null; regieZ=null; regieR=null; regieKam=null; regieUhrLetzte=null; return tdmEinlaufKamera(basis); }   // Einlauf (82-13): Tore, dann Totale
     const R=tdmReplay, zf=zeitFaktor(), uhr=t*zf, b=KERN_BUEHNEN.tdm;
     const dtU=regieUhrLetzte==null?0:Math.min(0.25,Math.max(0,uhr-regieUhrLetzte)); regieUhrLetzte=uhr; regieUhr=uhr;
     if(!regieZ||regieR!==R||regieIdx!==R.idx){
@@ -125937,6 +127266,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     const lo=uhr-REGIE_REGELN.ruheSek-1, hi=uhr+REGIE_REGELN.horizontSek+1;
     const fenster=regieEv.filter(x=>x.zeit>=lo&&x.zeit<=hi);
     regieEnde={knapp:tdmRegieKnapp(regieEv,regieAnfang,uhr+2.5),voraus:tdmRegieKnapp(regieEv,regieAnfang,uhr+4.5)};
+    if(!regieFrei){ const blick=tdmKommentarBlickKamera(basis,uhr,dtU); if(blick)return blick; }   // 82-14: der Kommentar redet ueber jemanden
     // 30.12.: im Respawn-Gefecht EIN Duell nach dem anderen (82-09); die freie Kamera und ?tdmregie=alt nehmen die Kern-Regie.
     if(!tdmDuellAlt&&R.respawn&&!regieFrei)return tdmDuellKamera(basis,uhr,dtU,regieEnde.knapp);
     tdmDuellJetzt=null;
@@ -126056,6 +127386,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     regieStand:()=>tdmRegieStand(),
     regieFrei:(arg)=>tdmRegieFreiSetzen(arg),
     regieFenster:(r)=>{ regieFensterRect=(r&&Number.isFinite(r.x)&&Number.isFinite(r.y)&&r.b>0&&r.h>0)?{x:r.x,y:r.y,b:r.b,h:r.h}:null; return regieFensterRect; },
+    tdmKommentarBlick:(saetze)=>tdmKommentarBlick(saetze), tdmKommentarBlickLeeren, tdmBlickWahl, tdmEinlaufStand:()=>tdmEinlaufStand(), tdmGespraechStand:()=>tdmGespraechStand(),
     regieKamera:(an)=>{ const vorher=!regieKamAus; regieKamAus=an===false; return vorher; }
   }; }
   // </hash-aus>
@@ -126630,6 +127961,382 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     TDM_STILL_AB=jetzt+50; TDM_STILL_BIS=jetzt+200;   // erst ein Bild mit Zahl und Aufprall zeichnen, dann 150 ms stehen lassen
     setTimeout(()=>{ if(typeof cv!=="undefined"&&cv&&cv.animate)cv.animate([{transform:"translate(0,0)"},{transform:"translate("+(dx*12)+"px,"+(dy*9)+"px)"},{transform:"translate("+(-dx*7)+"px,"+(-dy*5)+"px)"},{transform:"translate(0,0)"}],{duration:220}); },200);
   }
+  // <hash-aus> TDM-EINLAUF (31.12., Chris: "die Figuren laufen durch ihr Tor in die Arena und stellen sich auf, nur wenige Sekunden"): reine Anzeige; kein rr(),
+  // kein Feld an Kaempfer- oder Protokollobjekten, laeuft nur im Browser vor dem ersten Takt. Rueckweg: localStorage "tdmeinlauf"="alt" (oder ?tdmeinlauf=alt).
+  // ==================== TDM: EINLAUF DURCH DIE TORE ====================
+  // Ablauf (rund 7,4 s, danach 0,6 s "Kampf!"): die Kamera steht dicht am Heimtor, die Heimfiguren treten nacheinander heraus; sie schwenkt zum Gasttor, dort
+  // beginnt der Einlauf der Gaeste entsprechend spaeter; am Schluss die Totale mit der Aufstellung. Jede Figur geht auf ihren Aufstellungsplatz (`tdmReplay.aufbau`,
+  // von dort beginnt das Abspielen ohnehin): nach dem Einlauf steht jede auf den Punkt dort, es gibt keinen Sprung. Uhr ist die Wanduhr (`t` steht bei 0).
+  // Waehrenddessen keine Lebensbalken und Kuerzel; gross der Teamname, beim Star jedes Teams (hoechste Eignung) kurz der Name.
+  // Die Figuren treten abwechselnd auf zwei Bahnen aus dem Tor; die Reihenfolge wird so gewaehlt, dass sie sich im Bild moeglichst nicht ueberdecken.
+  // In Schnellsimulation, bei Tempo 2x/4x und beim "Sofort starten" gibt es ihn nicht; ein Klick auf #play waehrend des Einlaufs beendet ihn und startet den Kampf.
+  const TDM_EINLAUF=Object.freeze({
+    dauerMs:7400, kampfMs:600,
+    erster:Object.freeze([0.15,3.2]), ankunft:Object.freeze([5.2,7.0]), staffel:0.5,   // Sekunden je Seite (Heim, Gast): erster Schritt, spaetestens stehen alle; Abstand zwischen zwei am selben Tor
+    tore:Object.freeze([Object.freeze([0.9,9]),Object.freeze([27.8,9])]), bahn:0.9,   // Bodenmeter: vor dem Heimtor (hintere linke Mauer), hinter den Fahnenpfosten des Gasttors; halber Abstand der zwei Bahnen
+    boden:1.3, bildX:1.1, bildY:1.7, rund:0.8,   // gewuenschter Mindestabstand am Boden (Meter) und im Bild (Kachelbreiten); Halbmesser um ein Hindernis
+    kamera:Object.freeze({zoom:2.4, mitte:Object.freeze([Object.freeze([3.6,9]),Object.freeze([22.1,6.7])]), schwenkAb:2.9, schwenkBis:3.5, totaleAb:6.4}),
+    sternSek:1.8,
+  });
+  let tdmEinlaufLauf=null;    // {start, plan, R, letzte} waehrend des Einlaufs
+  let tdmEinlaufDurch=false;  // dieses Spiel hat seinen Einlauf gehabt (reset() stellt zurueck)
+  function tdmEinlaufAus(){
+    try{ if(typeof location!=="undefined"&&/[?&]tdmeinlauf=alt(&|$)/.test(location.search||""))return true; return typeof localStorage!=="undefined"&&localStorage.getItem("tdmeinlauf")==="alt"; }catch(e){ return false; }
+  }
+  function tdmEinlaufMoeglich(){
+    return disc==="tdm"&&!tdmEinlaufDurch&&!tdmEinlaufLauf&&!anpfiffErfolgt&&!done&&t===0&&speed<2&&anpfiffCountdownAn&&!tdmEinlaufAus()
+      &&tdmReplayAktiv()&&tdmReplay.mitOrt&&arenaKernAktiv();
+  }
+  function tdmEinlaufHindernisse(){
+    const h=[], th=tdmBThema(), mx=28/W, my=18/H;
+    for(const [gx,gy] of th.saeulen)h.push([gx,gy]);
+    for(const [gx,gy] of th.barrikaden)h.push([gx,gy]);
+    for(const [gx,gy] of TDM_B_KESSEL)h.push([gx,gy]);
+    if(tdmHindAnz)for(const w of tdmHindAnz.waende)for(let j=0;j<tdmHindAnz.seg;j++)h.push([w.x*mx,tdmHSegY(w,j)*my]);
+    return h;
+  }
+  // Weg in Bodenmetern vom Tor zum Platz; liegt ein Hindernis im Weg, ein Knick daran vorbei.
+  function tdmEinlaufWeg(von,nach,hind){
+    const weg=[von,nach];
+    for(let runde=0;runde<4;runde++){
+      let neu=null;
+      for(let s=0;s<weg.length-1&&!neu;s++){
+        const a=weg[s], b=weg[s+1], dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy||1;
+        for(const o of hind){
+          const q=Math.max(0,Math.min(1,((o[0]-a[0])*dx+(o[1]-a[1])*dy)/l2)), px=a[0]+dx*q, py=a[1]+dy*q, d=Math.hypot(px-o[0],py-o[1]);
+          // Hindernisse direkt am Start oder Ziel gehoeren zum Platz selbst und werden nicht umgangen.
+          if(d<TDM_EINLAUF.rund&&Math.hypot(o[0]-von[0],o[1]-von[1])>TDM_EINLAUF.rund&&Math.hypot(o[0]-nach[0],o[1]-nach[1])>TDM_EINLAUF.rund){
+            const nx=d>0.01?(px-o[0])/d:-dy/Math.sqrt(l2), ny=d>0.01?(py-o[1])/d:dx/Math.sqrt(l2);
+            neu={s,p:[o[0]+nx*TDM_EINLAUF.rund*1.25,o[1]+ny*TDM_EINLAUF.rund*1.25]}; break;
+          }
+        }
+      }
+      if(!neu)break;
+      weg.splice(neu.s+1,0,neu.p);
+    }
+    return weg;
+  }
+  const tdmEinlaufLaenge=(weg)=>weg.reduce((a,p,i)=>i?a+Math.hypot(p[0]-weg[i-1][0],p[1]-weg[i-1][1]):0,0);
+  // Ort auf dem Weg nach `s` Metern.
+  function tdmEinlaufOrt(weg,s){
+    for(let i=1;i<weg.length;i++){
+      const a=weg[i-1], b=weg[i], l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      if(s<=l){ const q=l>0?s/l:1; return [a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q]; }
+      s-=l;
+    }
+    return weg[weg.length-1];
+  }
+  // Fahrplan EINER Seite fuer eine Reihenfolge: abwechselnd auf zwei Bahnen aus dem Tor, gemeinsames Gehtempo, so dass alle bis `ankunft` stehen.
+  function tdmEinlaufFahrplan(folge,wege,seite){
+    const E=TDM_EINLAUF, starts=folge.map((_,k)=>E.erster[seite]+k*E.staffel), w=folge.map((i,k)=>wege[i][k%2]);
+    let v=1;
+    w.forEach((weg,k)=>{ v=Math.max(v,tdmEinlaufLaenge(weg)/Math.max(0.5,E.ankunft[seite]-starts[k])); });
+    return folge.map((i,k)=>({i,weg:w[k],start:starts[k],v,an:starts[k]+tdmEinlaufLaenge(w[k])/v}));
+  }
+  // Kleinster Abstand zweier Figuren einer Seite, als Anteil des Gewuenschten (1 = passt): am Boden und, mit Ansicht, im Bild (dort sind Figuren hoeher als breit).
+  function tdmEinlaufEngste(fp,ans){
+    const E=TDM_EINLAUF, ende=Math.max(...fp.map(f=>f.an));
+    let min=Infinity;
+    for(let tt=0;tt<=ende+0.01;tt+=0.1){
+      const orte=fp.map(f=>tt<f.start?null:tdmEinlaufOrt(f.weg,(tt-f.start)*f.v));
+      for(let a=0;a<orte.length;a++)for(let b=a+1;b<orte.length;b++)if(orte[a]&&orte[b]){
+        const dx=orte[a][0]-orte[b][0], dy=orte[a][1]-orte[b][1];
+        let d=Math.hypot(dx,dy)/E.boden;
+        if(ans)d=Math.min(d,Math.hypot((ans.a*dx+ans.c*dy)/E.bildX,(ans.b*dx+ans.d*dy)/E.bildY));
+        if(d<min)min=d;
+      }
+    }
+    return min;
+  }
+  // Beste Reihenfolge: zuerst die mit den weitesten Wegen; bis zu sieben Figuren werden alle Reihenfolgen geprueft, bis eine die Abstaende haelt.
+  function tdmEinlaufFolge(ids,wege,seite,ans){
+    const lang=(i)=>tdmEinlaufLaenge(wege[i][0]), weit=ids.slice().sort((a,b)=>lang(b)-lang(a)||a-b);
+    let best=tdmEinlaufFahrplan(weit,wege,seite), wert=tdmEinlaufEngste(best,ans);
+    if(wert>=1||weit.length>7)return {fp:best,engste:wert};
+    const folge=[], frei=weit.slice();
+    const suche=()=>{
+      if(wert>=1)return;
+      if(!frei.length){ const fp=tdmEinlaufFahrplan(folge,wege,seite), w=tdmEinlaufEngste(fp,ans); if(w>wert){ wert=w; best=fp; } return; }
+      for(let k=0;k<frei.length;k++){ const i=frei.splice(k,1)[0]; folge.push(i); suche(); folge.pop(); frei.splice(k,0,i); }
+    };
+    suche();
+    return {fp:best,engste:wert};
+  }
+  function tdmEinlaufPlanen(ziele,seiten){
+    const mx=28/W, my=18/H, hind=tdmEinlaufHindernisse(), kr=kernKameraSpeicher&&kernKameraSpeicher.kr, ans=kr?kr.ans:null;
+    const plan=new Array(ziele.length), engste=[];
+    for(const s of [0,1]){
+      const ids=ziele.map((_,i)=>i).filter(i=>seiten[i]===s), wege=[], tor=TDM_EINLAUF.tore[s];
+      for(const i of ids)wege[i]=[-1,1].map(b=>tdmEinlaufWeg([tor[0],tor[1]+b*TDM_EINLAUF.bahn],[ziele[i].x*mx,ziele[i].y*my],hind));
+      const r=tdmEinlaufFolge(ids,wege,s,ans);
+      for(const f of r.fp)plan[f.i]=f;
+      engste.push(r.engste);
+    }
+    return {plan,engste};
+  }
+  // Star je Seite: hoechste Eignung (Index in U).
+  function tdmEinlaufSterne(kaempfer){
+    return [0,1].map(s=>kaempfer.reduce((best,k,i)=>k.side===s&&(best<0||k.eig>kaempfer[best].eig)?i:best,-1));
+  }
+  // Namensschild waehrend des Einlaufs: nur der Star, kurz nachdem er aus dem Tor kommt.
+  function tdmEinlaufName(u){
+    const L=tdmEinlaufLauf; if(!L)return "";
+    const i=U.indexOf(u), f=L.plan[i];
+    return f&&L.sterne.includes(i)&&L.sek>=f.start&&L.sek<f.start+TDM_EINLAUF.sternSek?u.n:"";
+  }
+  // Kamera (aus kernRegieKameraFuer, 82-04): dicht am Heimtor, Schwenk zum Gasttor, am Ende die Totale.
+  function tdmEinlaufKamera(basis){
+    const L=tdmEinlaufLauf, K=TDM_EINLAUF.kamera;
+    if(!L||L.sek>=K.totaleAb)return basis;
+    const q=kzwGlatt((L.sek-K.schwenkAb)/(K.schwenkBis-K.schwenkAb)), a=K.mitte[0], b=K.mitte[1];
+    const zoom=K.zoom-0.6*Math.sin(Math.PI*q);
+    regieKrAbgeleitet=kernRegieKrBauen(basis,zoom,a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,W/2,H*0.56,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
+  // Ueber dem Bild: gross der Name des Teams, das gerade einlaeuft.
+  function tdmEinlaufOben(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    const K=TDM_EINLAUF.kamera; if(L.sek>=K.totaleAb)return;
+    const s=L.sek<(K.schwenkAb+K.schwenkBis)/2?0:1, name=VEREIN[s]&&VEREIN[s].name; if(!name)return;
+    ctx.save(); ctx.textAlign="right"; ctx.textBaseline="middle"; ctx.lineJoin="round";
+    ctx.font="400 46px 'RaniraSeason',Georgia,'Times New Roman',serif"; ctx.lineWidth=10; ctx.strokeStyle="rgba(6,8,12,.92)";
+    const x=s===0?W-24:24, y=s===0?H-92:108;   // dort steht niemand: beim Heimtor unten rechts (ueber der Bedienleiste), beim Gasttor oben links (unter der Teamtafel)
+    ctx.textAlign=s===0?"right":"left";
+    ctx.strokeText(name,x,y); ctx.fillStyle=kampfSeitenFarbe(s); ctx.fillText(name,x,y);
+    ctx.restore();
+  }
+  // Setzt alle Figuren auf den Stand nach `sek` Sekunden (nur Bild: x, y, vx, vy, Schrittphase).
+  function tdmEinlaufStellen(L,sek){
+    const px=W/28, py=H/18;
+    U.forEach((u,i)=>{
+      const f=L.plan[i]; if(!f)return;
+      const lang=tdmEinlaufLaenge(f.weg), s=Math.max(0,Math.min(lang,(sek-f.start)*f.v)), geht=sek>=f.start&&s<lang;
+      const p=tdmEinlaufOrt(f.weg,s), q=geht?tdmEinlaufOrt(f.weg,Math.min(lang,s+0.3)):p;
+      u.x=p[0]*px; u.y=p[1]*py;
+      let vx=(q[0]-p[0])*px, vy=(q[1]-p[1])*py;
+      if(geht&&Math.hypot(vx,vy)>0.5){ const d=Math.hypot(vx,vy); u.vx=vx/d*60; u.vy=vy/d*60; }
+      else if(sek<f.start){ u.vx=(u.side===0?1:-1)*60; u.vy=0; }
+      else { u.vx=(u.side===0?1:-1)*2; u.vy=0; }
+      u.vizAniPhase=geht?s/1.2+(i*0.37)%1:0;
+    });
+  }
+  function tdmEinlaufVerborgen(u){
+    const L=tdmEinlaufLauf; if(!L)return false;
+    const f=L.plan[U.indexOf(u)];
+    return !!f&&L.sek<f.start;
+  }
+  function tdmEinlaufStarten(){
+    if(!tdmEinlaufMoeglich())return false;
+    const R=tdmReplay, p=tdmEinlaufPlanen(R.aufbau,U.map(u=>u.side));
+    tdmEinlaufLauf={start:wandMs(), sek:0, plan:p.plan, engste:p.engste, R, sterne:tdmEinlaufSterne(R.g.kaempfer),
+      vorher:U.map(u=>({vx:u.vx,vy:u.vy,ani:u.vizAniPhase}))};
+    tdmEinlaufStellen(tdmEinlaufLauf,0);
+    const b=document.getElementById("play"); if(b)b.textContent="Überspringen";
+    feed(null,"Die Teams laufen ein.");
+    tgaStarten((TDM_EINLAUF.dauerMs+TDM_EINLAUF.kampfMs)/1000);   // 70-08: das Gespraech beginnt mit dem Einlauf
+    return true;
+  }
+  // Ende oder Abbruch: jede Figur exakt auf ihren Aufstellungsplatz zurueck.
+  function tdmEinlaufBeenden(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    tdmEinlaufLauf=null; tdmEinlaufDurch=true;
+    if(L.R!==tdmReplay)return;   // inzwischen neu aufgebaut: nichts anfassen
+    U.forEach((u,i)=>{ const z=L.R.aufbau[i], v=L.vorher[i]; if(!z||!v)return; u.x=z.x; u.y=z.y; u.vx=v.vx; u.vy=v.vy; u.vizAniPhase=v.ani; });
+  }
+  // Je Bild aus loop(): Figuren weiterstellen; am Ende kurzer Ruf "Kampf!" und Anpfiff.
+  function tdmEinlaufTick(){
+    const L=tdmEinlaufLauf; if(!L)return;
+    if(L.R!==tdmReplay||disc!=="tdm"){ tdmEinlaufLauf=null; return; }
+    if(speed>=2){ tdmEinlaufBeenden(); spielLaeuft(true,true); return; }
+    L.sek=(wandMs()-L.start)/1000;
+    if(L.sek*1000>=TDM_EINLAUF.dauerMs){ tdmEinlaufBeenden(); anpfiffCountdownStarten({dauer:TDM_EINLAUF.kampfMs,stufen:[{ab:0,txt:"Kampf!"}],ton:["broadcast","gong"]}); return; }
+    tdmEinlaufStellen(L,L.sek);
+  }
+  // Lesesonde (Abnahme): Fahrplan mit kleinstem Abstand je Seite; rechnet ohne zu starten, wenn kein Einlauf laeuft.
+  function tdmEinlaufStand(){
+    if(!tdmReplayAktiv()||disc!=="tdm")return null;
+    const L=tdmEinlaufLauf, p=L?{plan:L.plan,engste:L.engste}:tdmEinlaufPlanen(tdmReplay.aufbau,U.map(u=>u.side));
+    return {laeuft:!!L, sek:L?L.sek:null, dauer:TDM_EINLAUF.dauerMs/1000, engste:p.engste, sterne:tdmEinlaufSterne(tdmReplay.g.kaempfer).map(i=>U[i]&&U[i].n),
+      figuren:U.map((u,i)=>({n:u.n,seite:u.side,x:u.x,y:u.y,ziel:tdmReplay.aufbau[i],start:p.plan[i].start,an:p.plan[i].an,weg:p.plan[i].weg}))};
+  }
+  // </hash-aus>
+  // <hash-aus> TDM-KOMMENTAR-BLICK (31.12., Chris: redet der Kommentar ueber eine Figur, sieht man sie): reine Anzeige (Kamera); kein rr(), kein Feld an Figuren.
+  // ==================== TDM: DIE KAMERA FOLGT DEM KOMMENTAR ====================
+  // Schnittstelle fuer die Gespraechsregie: `tdmKommentarBlick({id, figur, t, dauer})` = "Satz `id` ueber Figur `figur` (Name) beginnt um `t`" (Zuschauersekunden seit
+  // Start der Wiedergabe, wie `t` der Zeilen aus 70-07). Liste oder Einzelsatz; `tdmKommentarBlickLeeren()` verwirft alles. Die Kamera schwenkt `vorlauf` Sekunden frueher.
+  // Vorrang: freie Kamera des Zuschauers, dann Ausschaltungen, Verletzungen, Karten, Fallen und Treffer mit Wirkung; hoechstens ein Schwenk je `abstand` Sekunden.
+  // Wer gefallen ist, wird nicht angeschaut (er geht zum Tor, das Bild spraenge dorthin): die Regie nennt bei Ausschaltungen den Taeter.
+  const TDM_BLICK=Object.freeze({
+    vorlauf:1.5,   // so lange vor dem Satz beginnt der Schwenk
+    halt:5,        // so lange nach Satzbeginn bleibt die Kamera hoechstens (kuerzere Saetze: ihre Dauer, mindestens 1,5 s)
+    abstand:6,     // Sekunden zwischen zwei Schwenks
+    sperreVor:1.0, sperreNach:2.0,   // um ein entscheidendes Ereignis herum gehoert das Bild der Regie
+    startFrei:2.0, spaet:1.0,   // ein Schwenk beginnt nur, wenn so lange nichts Entscheidendes ansteht; nachholen hoechstens so lange nach Satzbeginn
+  });
+  let tdmBlickSaetze=[], tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:null};
+  function tdmKommentarBlick(saetze){
+    let n=0;
+    for(const s of [].concat(saetze||[])){
+      if(!s||!s.figur||!Number.isFinite(s.t))continue;
+      const id=s.id!=null?String(s.id):s.figur+"@"+s.t;
+      tdmBlickSaetze=tdmBlickSaetze.filter(x=>x.id!==id);
+      tdmBlickSaetze.push({id,figur:s.figur,t:s.t,dauer:Number.isFinite(s.dauer)?s.dauer:TDM_BLICK.halt}); n++;
+    }
+    tdmBlickSaetze.sort((a,b)=>a.t-b.t);
+    return n;
+  }
+  function tdmKommentarBlickLeeren(){ tdmBlickSaetze=[]; tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:null}; }
+  // Reine Funktion: welcher Satz haelt jetzt die Kamera? `ereignisse` wie tdmRegieEreignisseAus, `liegt(name)` = gefallen oder nicht da.
+  // Gibt den neuen Zustand; `aktiv` ist {id, figur, t, bis} oder null.
+  function tdmBlickWahl(z,saetze,ereignisse,uhr,liegt){
+    const vorrang=(tt,vor)=>(ereignisse||[]).some(e=>e.meta&&TDM_DUELL_RANG[e.meta.typ]>=2&&e.zeit>=tt-TDM_BLICK.sperreNach&&e.zeit<=tt+(vor||TDM_BLICK.sperreVor));
+    let aktiv=z.aktiv, zuletzt=z.zuletzt;
+    if(aktiv&&(uhr>aktiv.bis||liegt(aktiv.figur)||vorrang(uhr)))aktiv=null;
+    if(!aktiv&&uhr-zuletzt>=TDM_BLICK.abstand&&!vorrang(uhr,TDM_BLICK.startFrei)){
+      const s=saetze.find(x=>uhr>=x.t-TDM_BLICK.vorlauf&&uhr<=x.t+TDM_BLICK.spaet&&!liegt(x.figur)&&x.id!==z.letzteId);
+      if(s){ aktiv={id:s.id,figur:s.figur,t:s.t,bis:s.t+Math.max(1.5,Math.min(TDM_BLICK.halt,s.dauer))}; zuletzt=uhr; }
+    }
+    return {aktiv,zuletzt,letzteId:aktiv?aktiv.id:z.letzteId,uhr,R:z.R};
+  }
+  // Namensschild (das gelbe der Duellsicht) an der besprochenen Figur: solange ihr Satz laeuft oder die Kamera fuer ihn auf ihr steht.
+  function tdmKommentarSchild(u){
+    if(!tdmBlickSaetze.length||u.down)return false;
+    const a=tdmBlickZ.aktiv; if(a&&a.figur===u.n)return true;
+    const uhr=t*zeitFaktor();
+    return tdmBlickSaetze.some(x=>x.figur===u.n&&uhr>=x.t&&uhr<=x.t+x.dauer);
+  }
+  // Steht die Figur im laufenden Bild schon etwa im mittleren Drittel?
+  function tdmBlickMittig(u){
+    const kr=kernAktuell; if(!kr)return false;
+    const p=kernKoerper(kr,u.x,u.y);
+    return p[0]>=W/3&&p[0]<=W*2/3&&p[1]>=H*0.25&&p[1]<=H*0.8;
+  }
+  // Aus kernRegieKameraFuer() (82-04): die Kamera auf die besprochene Figur, oder null (dann entscheidet die Regie).
+  function tdmKommentarBlickKamera(basis,uhr,dtU){
+    if(tdmBlickZ.R!==tdmReplay||(tdmBlickZ.uhr!=null&&uhr<tdmBlickZ.uhr-0.01))tdmBlickZ={aktiv:null,zuletzt:-1e9,uhr:null,R:tdmReplay};
+    const idx=(n)=>U.findIndex(u=>u.n===n);
+    const vorher=tdmBlickZ.aktiv;
+    // Zeigt das laufende Duell die Figur schon mittig, wird nicht geschwenkt (das Schild traegt sie trotzdem).
+    const d=tdmDuellJetzt&&tdmDuellJetzt.seg, imDuell=(i)=>!!d&&!vorher&&(i===d.a||i===d.z);
+    tdmBlickZ=tdmBlickWahl(tdmBlickZ,tdmBlickSaetze,regieEv,uhr,(n)=>{ const i=idx(n), u=U[i]; return !u||u.down||tdmStrafeAus.has(u)||(imDuell(i)&&tdmBlickMittig(u)); });
+    const a=tdmBlickZ.aktiv; if(!a)return null;
+    const i=idx(a.figur), u=U[i], b=KERN_BUEHNEN.tdm, mx=b.breite/W, my=b.tiefe/H, ni=1;   // weniger Randabstand als die Regie: die Figur soll in die Bildmitte
+    const gx=Math.max(ni,Math.min(b.breite-ni,u.x*mx)), gy=Math.max(ni,Math.min(b.tiefe-ni,u.y*my));
+    const neu=!vorher||vorher.id!==a.id||!regieKam||regieKam.blick!==a.id;
+    if(neu){
+      // Schwenk: von dort, wo die Kamera gerade ist, weich hinueber; aus der Totale direkt auf die Figur.
+      regieKam={naehe:"mittel",blick:a.id,id:null,gx:regieKam?regieKam.gx:gx,gy:regieKam?regieKam.gy:gy};
+    }
+    const q=1-Math.exp(-dtU*REGIE_FAHRT_RATE);
+    regieKam.gx+=(gx-regieKam.gx)*q; regieKam.gy+=(gy-regieKam.gy)*q;
+    tdmDuellJetzt=null;
+    const ziel={gx:regieKam.gx,gy:regieKam.gy,figuren:[i]}, text="Im Gespräch: "+u.n;
+    regieZ={aktuell:{naehe:"mittel",ziel,text,grund:text,ortName:tdmRegieOrtName(gx,gy),etiketten:[],wichtigkeit:0,ereignisId:null,seit:a.t-TDM_BLICK.vorlauf,art:"kommentar"},
+      letzterHart:-1e9,geplant:null,fenster:null,fensterAus:null,kamera:{naehe:"mittel",ziel,text,grund:text,quelle:"regie"},ansage:null,uhr};
+    regieKrAbgeleitet=kernRegieKrBauen(basis,REGIE_NAEHEN.mittel.zoom,regieKam.gx,regieKam.gy,W/2,H*0.54,regieKrAbgeleitet);
+    return regieKrAbgeleitet;
+  }
+  // </hash-aus>
+  // <hash-aus> ZUSTANDS-ICONS (31.12., Chris: "so kleine Icons, die eindeutig sagen, was ist"): reine Anzeige, kein rr(), nichts davon rechnet.
+  // EINE Meldestelle fuer alle Quellen (heutige Kampfereignisse, spaeter das Skill-System): `zustandMelden(figur, art, dauerSek)` sagt
+  // Zustand, Figur und Dauer (Sekunden der Zuschauer-Uhr, null = bis `zustandLoeschen`). Icons ueber der Figur (hier) und im Charakterfeld
+  // (ArenaHudZustaende.tsx) lesen beide `zustaendeVon`. Bilder: /ui/zustand/<art>.svg. Reihenfolge der Tabelle = Vorrang, wenn mehr als drei.
+  const TDM_ZUSTAND=Object.freeze({
+    betaeubt:Object.freeze({name:"Betäubt", farbe:"#ffe25c", text:"verliert die nächste Aktion"}),
+    eingefroren:Object.freeze({name:"Eingefroren", farbe:"#a8ecff", text:"steckt im Eis"}),
+    gefesselt:Object.freeze({name:"Gefesselt", farbe:"#d3dbe8", text:"kann nicht weg"}),
+    brennt:Object.freeze({name:"Brennt", farbe:"#ff8a3c", text:"steht in Flammen"}),
+    vergiftet:Object.freeze({name:"Vergiftet", farbe:"#9be15a", text:"Gift wirkt"}),
+    verlangsamt:Object.freeze({name:"Verlangsamt", farbe:"#e2b877", text:"bewegt sich langsamer"}),
+    geschwaecht:Object.freeze({name:"Geschwächt", farbe:"#c9a2ff", text:"schlägt und läuft schwächer"}),
+    geschuetzt:Object.freeze({name:"Geschützt", farbe:"#7fb4ff", text:"ein Schild hält Schaden ab"}),
+    gestaerkt:Object.freeze({name:"Gestärkt", farbe:"#ffb43a", text:"kämpft stärker"}),
+    geheilt:Object.freeze({name:"Geheilt", farbe:"#5fe08f", text:"hat gerade Leben zurückbekommen"}),
+  });
+  const TDM_ZUSTAND_MAX=3;
+  const tdmZustaende=new WeakMap();   // Figur (Anzeigeobjekt) -> Map art -> {ab, bis (Spielzeit t | null), text}
+  const tdmZustandBilder=new Map();
+  const tdmZustandFigur=(f)=>typeof f==="number"?U[f]:f;
+  function zustandMelden(figur,art,dauerSek,text){
+    const u=tdmZustandFigur(figur); if(!u||!TDM_ZUSTAND[art]||u.down)return false;
+    let m=tdmZustaende.get(u); if(!m)tdmZustaende.set(u,m=new Map());
+    const alt=m.get(art);
+    m.set(art,{ab:alt&&(alt.bis==null||alt.bis>t)&&dauerSek==null?alt.ab:t, bis:dauerSek==null?null:t+dauerSek/zeitFaktor(), text:text||TDM_ZUSTAND[art].text});
+    return true;
+  }
+  function zustandLoeschen(figur,art){ const u=tdmZustandFigur(figur), m=u&&tdmZustaende.get(u); if(!m)return; if(art)m.delete(art); else tdmZustaende.delete(u); }
+  // Was JETZT an der Figur wirkt, nach Vorrang: {art, name, farbe, text, anteil (Restzeit 1..0, null = ohne Ende), restSek}.
+  function zustaendeVon(figur){
+    const u=tdmZustandFigur(figur); if(!u)return [];
+    if(u.down){ tdmZustaende.delete(u); return []; }   // wer liegt, traegt keinen Zustand (auch nach der Rueckkehr nicht)
+    const m=tdmZustaende.get(u);
+    const aus=[];
+    for(const art in TDM_ZUSTAND){
+      let e=m&&m.get(art);
+      if(e&&(e.ab>t+0.01||(e.bis!=null&&e.bis<=t))){ m.delete(art); e=null; }   // abgelaufen oder die Uhr wurde zurueckgesetzt
+      // Schutz nach der Rueckkehr: steht schon an der Figur (`invuln` = Ablaufzeit), braucht keine Meldung.
+      if(!e&&art==="geschuetzt"&&tdmReplay&&tdmReplay.respawn&&u.invuln>t){
+        const D=tdmReplay.respawn.schutz*tdmReplay.respawn.taktSek; e={ab:u.invuln-D, bis:u.invuln, text:"gerade zurück: teilt nichts aus, nimmt nichts an"};
+      }
+      if(!e)continue;
+      const d=TDM_ZUSTAND[art];
+      aus.push({art, name:d.name, farbe:d.farbe, text:e.text||d.text,
+        anteil:e.bis==null?null:Math.round(Math.max(0,Math.min(1,(e.bis-t)/Math.max(0.001,e.bis-e.ab)))*40)/40,
+        restSek:e.bis==null?null:Math.max(1,Math.ceil((e.bis-t)*zeitFaktor()))});
+    }
+    return aus;
+  }
+  function tdmZustandBild(art){
+    let im=tdmZustandBilder.get(art);
+    if(!im){ im=new Image(); im.src="/ui/zustand/"+art+".svg"; tdmZustandBilder.set(art,im); }
+    return im.complete&&im.naturalWidth>0?im:null;
+  }
+  // Ein Plaettchen: dunkle Scheibe, ablaufender Rand in der Zustandsfarbe, Symbol (Form allein unterscheidet, Farbe hilft nur).
+  function tdmZustandMarke(z,cx,cy,r){
+    ctx.fillStyle="#0b101b"; ctx.beginPath(); ctx.arc(cx,cy,r+1,0,6.283); ctx.fill();
+    ctx.lineWidth=Math.max(2,r*0.2); ctx.lineCap="butt";
+    ctx.strokeStyle="#2a3346"; ctx.beginPath(); ctx.arc(cx,cy,r-0.5,0,6.283); ctx.stroke();
+    ctx.strokeStyle=z.farbe; ctx.beginPath(); ctx.arc(cx,cy,r-0.5,-1.5708,-1.5708+6.283*(z.anteil==null?1:z.anteil)); ctx.stroke();
+    const im=tdmZustandBild(z.art), s=r*1.42; if(im)ctx.drawImage(im,cx-s/2,cy-s/2,s,s);
+  }
+  // Name beim Drueberfahren: ein Zuhoerer an der Leinwand, die Felder kommen aus dem letzten Bild.
+  const tdmZustandFelder=[];
+  let tdmZustandHoert=false;
+  function tdmZustandHover(){
+    if(tdmZustandHoert)return; tdmZustandHoert=true;
+    cv.addEventListener("mousemove",(ev)=>{
+      const b=cv.getBoundingClientRect(), x=(ev.clientX-b.left)*W/b.width, y=(ev.clientY-b.top)*H/b.height;
+      const f=tdmZustandFelder.find(q=>Math.hypot(q.x-x,q.y-y)<=q.r), titel=f?f.titel:"";
+      if(cv.title!==titel)cv.title=titel;
+    });
+  }
+  // Reihe ueber dem Kopf jeder stehenden Figur (liste = {u,x,y} wie die Lebensbalken), hoechstens drei, der Rest als "+1".
+  function tdmZustandZeichnen(liste,kr,duell){
+    const k=kr?Math.max(1,Math.min(1.25,kr.fig||1)):1, r=Math.round(10*k);
+    tdmZustandFelder.length=0; tdmZustandHover();
+    ctx.save(); ctx.globalAlpha=1; ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(const {u,x,y} of liste){
+      const alle=zustaendeVon(u); if(!alle.length)continue;
+      // Die Icons blenden mit ihrer Figur: in der Duellsicht treten alle ausser dem Paar zurueck, und am oberen Rand laeuft das Bild weich in den unscharfen Hintergrund.
+      const hinten=duell&&u!==duell.a&&u!==duell.z;
+      const zeigen=alle.slice(0,TDM_ZUSTAND_MAX), mehr=alle.length-zeigen.length, schritt=2*r+3;
+      const n=zeigen.length+(mehr?1:0), x0=x-(n-1)*schritt/2, cy=y-(kr?44*kr.fig:44)-r;
+      ctx.globalAlpha=(hinten?0.45:1)*Math.max(0.25,Math.min(1,(cy-r)/48));
+      zeigen.forEach((z,i)=>{ const cx=x0+i*schritt; tdmZustandMarke(z,cx,cy,r); tdmZustandFelder.push({x:cx,y:cy,r:r+2,titel:z.name+": "+z.text+(z.restSek==null?"":" (noch "+z.restSek+" s)")}); });
+      if(mehr){
+        const cx=x0+zeigen.length*schritt;
+        ctx.fillStyle="#0b101b"; ctx.beginPath(); ctx.arc(cx,cy,r+1,0,6.283); ctx.fill();
+        ctx.fillStyle="#f4efe2"; ctx.font="700 "+Math.round(r*1.2)+"px 'Barlow Condensed',sans-serif"; ctx.fillText("+"+mehr,cx,cy+1);
+      }
+    }
+    ctx.restore();
+  }
+  function sondenTdmZustaende(){ return {
+    // Vorfuehren und Sichtpruefung (reine Anzeige): `kampfZustand(nummer, art, dauerSek)`; `kampfZustandStand()` liest, was gerade angezeigt wird.
+    kampfZustand:(figur,art,dauerSek,text)=>zustandMelden(figur,art,dauerSek,text),
+    kampfZustandStand:()=>U.map((u,i)=>({i, n:u.n, seite:u.side, raus:!!u.down, zustaende:zustaendeVon(u)})),
+  }; }
+  // </hash-aus>
   // ===================================================================================
   // SCHIEDSRICHTER IM TDM (Baustein P10, 15.12.; Kern `lib/resolve/schiri-kern.ts`, Stempel `seasonState.schiriRegel`, Andocken `docs/design/schiri-kern-15-12.md`).
   // Chris 15.12.: „Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein.“ Gilt NUR im Format Respawn und NUR unter dem Kader-Umschlag
@@ -133907,6 +135614,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   }
   let schnelldurchVersprechen=null;
   function schnellDurch(){
+    tgaStopp();   // 70-08: die Schnellsimulation spricht nicht
     if(disc==="mini-dm"){
       const startBtn=document.getElementById("mdffaStart");
       if(startBtn)startBtn.disabled=true;
@@ -133917,7 +135625,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     if(schnelldurchVersprechen)return schnelldurchVersprechen;
     const startDisc=disc;
     // Countdown weg, Echtzeit-Schleife anhalten: loop() tickt nur, solange `running`.
-    anpfiffLauf=null; anpfiffOverlayAus(); anpfiffErfolgt=true;
+    anpfiffLauf=null; anpfiffOverlayAus(); tdmEinlaufBeenden(); anpfiffErfolgt=true;
     running=false;
     bkLoopStop(); tonLoopStop();
     schnelldurchAktiv=true;
@@ -134295,6 +136003,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     dauerBloecke:(r)=>{ const vorher=DAUER_EXPLIZIT; DAUER_EXPLIZIT=(r==="alt"||r==="neu"||r==="neu2")?r:null; return vorher; },
     // TDM: Sonden und Messhebel stehen in 82-02-tdm-best-of-3-verdrahtung (`sondenTdm()`, Phase 2 Schritt 3, 06.12.).
     ...sondenTdm(),
+    ...sondenTdmZustaende(),
     ...sondenFechtenPlanke(),
     ...sondenFechtIso(),
     ...sondenFechtRegie(),
