@@ -45,13 +45,22 @@ const HALTBAR_MS = 15 * 60_000;
 /** Luft zwischen zwei Zügen. */
 const PAUSE_MS = 5;
 
+/**
+ * Hat das Aufräumen nicht gereicht, so lange nicht noch einmal (01.01.): der Lauf hält den ganzen Server an, und `erlaubt` läuft nach jedem
+ * angeklickten Spieler. Bei knappem Speicher stockte so beim Durchklicken der Draft, ohne dass je vorgerechnet wurde.
+ */
+const AUFRAEUM_PAUSE_MS = 5 * 60_000;
+let ohneAufraeumenBis = 0;
+
 let lauf: Promise<void> = Promise.resolve();
 
 function erlaubt(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.OLY_DRAFT_VORRECHNEN?.trim().toLowerCase() === "aus") return false;
   const gesetzt = Number(env.OLY_DRAFT_VORRECHNEN_MIN_FREI_MB?.trim() || Number.NaN);
   const minFreiMb = Number.isFinite(gesetzt) && gesetzt >= 0 ? gesetzt : MIN_FREI_MB_STANDARD;
-  const freiImRechnerMb = freierSpeicherMb(minFreiMb);
+  const darfAufraeumen = Date.now() >= ohneAufraeumenBis;
+  const freiImRechnerMb = freierSpeicherMb(darfAufraeumen ? minFreiMb : 0); // 0 = nur nachsehen
+  if (darfAufraeumen && freiImRechnerMb < minFreiMb) ohneAufraeumenBis = Date.now() + AUFRAEUM_PAUSE_MS;
   const heap = getHeapStatistics();
   const freiImHeapMb = (heap.heap_size_limit - heap.used_heap_size) / (1024 * 1024);
   const heapReicht = freiImHeapMb >= Math.min(minFreiMb, MIN_FREI_HEAP_MB);
