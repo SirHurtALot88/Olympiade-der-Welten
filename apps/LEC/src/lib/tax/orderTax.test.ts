@@ -180,3 +180,31 @@ describe("Sicherung gegen gerundete Billbee-IDs", () => {
     expect(k?.detail).toMatch(/gehört zur Bestellung ANDERE-1/);
   }, DB_TEST_TIMEOUT_MS);
 });
+
+describe("aktuelle Billbee-Nummer und alte Auslands-Einträge", () => {
+  let db: TestDb;
+  beforeEach(async () => {
+    db = await createTestDb();
+  }, DB_TEST_TIMEOUT_MS);
+  afterEach(async () => {
+    await db.cleanup();
+  });
+
+  it("eine korrigierte Billbee-Nummer wird übernommen; ein alter „ausland“-Eintrag wird geschrieben", async () => {
+    await db.prisma.appSetting.create({ data: { key: "ygo.setDates", value: JSON.stringify({ at: "2026-12-08T00:00:00.000Z", dates: {} }) } });
+    await applyStichtag(db.prisma, JAN);
+    const art = await db.prisma.article.create({ data: { nameNormalized: "y", nameRaw: "Y", stock: 1, currentEk: null, setCode: "JUSH-DE008", createdAt: new Date("2026-11-01T12:00:00Z") } });
+    await db.prisma.shopOrder.create({ data: { ref: "Y-1", billbeeId: "500", placedAt: JAN, country: "CH", items: { create: [{ articleId: art.id, title: "Y", qty: 1, unitPrice: 5 }] } } });
+    REFS.set("500", "Y-1");
+    REFS.set("501", "Y-1");
+    const { client, set } = fakeBillbee();
+    await runOrderTax(db.prisma, client, JAN);
+    expect(set.get("500")).toBeDefined();
+    // Neue Lage: alter Eintrag „ausland“ mit veralteter Nummer, Bestellung hat jetzt Nummer 501.
+    await db.prisma.orderTax.update({ where: { ref: "Y-1" }, data: { status: "ausland", billbeeId: "499", vatModeSet: null } });
+    await db.prisma.shopOrder.update({ where: { ref: "Y-1" }, data: { billbeeId: "501" } });
+    await runOrderTax(db.prisma, client, JAN);
+    expect(set.get("501")).toBeDefined();
+    expect((await loadKontrollliste(db.prisma, JAN)).find((r) => r.ref === "Y-1")?.status).toBe("gesetzt");
+  }, DB_TEST_TIMEOUT_MS);
+});
