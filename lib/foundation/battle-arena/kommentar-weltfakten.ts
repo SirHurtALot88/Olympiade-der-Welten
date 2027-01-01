@@ -368,7 +368,7 @@ export function tdmGespraechMetaFuer(
       const name = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
       jeStand.set(schluessel, {
         ...baueKommentarRahmen(gameState, { matchdayId, teams, spieler, aufstellung: eingabe.aufstellung ?? undefined, disciplineId: "tdm" }),
-        teams: [name(teams[0]), name(teams[1])],
+        teams: [name(eingabe.heimTeamId), name(eingabe.gastTeamId)],
         fakten: baueKommentarWeltfakten(gameState, { matchdayId, disciplineId: "tdm", teams, spieler }),
         siegPunkte: moeglichePunkteJeEinsatz(gameState, matchdayId, "tdm"),
         spielNr: (gameState.season.year % 100) * 8 + frueher,
