@@ -24,6 +24,8 @@ import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach }
 import { leistungsGehaltFaktorOhneUnsereFuer } from "@/lib/contracts/leistungs-gehalt";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
+import { starLohnAktivFuer } from "@/lib/resolve/star-lohn";
+import { STAR_LOHN_TALENT, talentHaltung } from "@/lib/contracts/star-lohn-talent";
 import { istAufstrebendesTalent } from "@/lib/contracts/leistungs-gehalt-spielstand";
 import { vertragsCharakterVon } from "@/lib/persoenlichkeit/vertrags-charakter";
 import { gesamtwertAufAlteSkala } from "@/lib/resolve/attribut-skala";
@@ -163,13 +165,17 @@ export function laufzeitFensterFuer(
   const star = leistung >= STAR_AB_LAGE || marktwertPerzentil(gameState, player) >= STAR_AB_PERZENTIL;
   // TALENT MIT EHRGEIZ ODER SOELDNER (Chris 28.12.): bindet sich lieber kurz und verhandelt spaeter neu.
   const kurzErstmal = !verlauf.laesstNach && ["titeljaeger", "soeldner"].includes(vertragsCharakterVon(player)) && istAufstrebendesTalent(gameState, player);
+  // STAR_LOHN: was ein Talent an kommendem Wachstum schon heute verlangt, und wie lange sich ein selbstbewusstes hoechstens bindet.
+  const talent = starLohnAktivFuer(gameState) && !verlauf.laesstNach ? talentHaltung(gameState, player) : null;
+  const preis = talent ? verlauf.preis.map((p) => p * (1 + STAR_LOHN_TALENT.anteilJetzt * Math.max(0, (verlauf.preis[1] ?? 1) - 1))) : verlauf.preis;
   return {
     ...fenster,
-    ...(kurzErstmal ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 2), hoechst: Math.min(fenster.hoechst, 3) } : {}),
+    ...(talent === "selbstbewusst" ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 2), hoechst: STAR_LOHN_TALENT.hoechst, nieUeber: STAR_LOHN_TALENT.nieUeber } : {}),
+    ...(kurzErstmal && talent !== "selbstbewusst" ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 2), hoechst: Math.min(fenster.hoechst, 3) } : {}),
     // Wer nachlaesst, muss auch kurz unterschreiben koennen, ohne Aufschlag.
     ...(verlauf.laesstNach ? { mindest: 1, wunsch: Math.min(fenster.wunsch, 3) } : {}),
     // Lage und Alter zusammen hoechstens +30 %; der Altersabschlag wirkt voll.
-    alterPreis: deckleAlterPreis(verlauf.preis, leistung),
+    alterPreis: deckleAlterPreis(preis, leistung),
     ...(star ? { star: true } : {}),
   };
 }

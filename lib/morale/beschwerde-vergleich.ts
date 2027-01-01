@@ -12,6 +12,9 @@ import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { ausfallTage, istAbgefallen } from "@/lib/morale/wort-zaehlt";
 import { berechnePersoenlichkeitsWerte } from "@/lib/persoenlichkeit/persoenlichkeit-kern";
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
+import { starLohnAktivFuer } from "@/lib/resolve/star-lohn";
+import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
+import { rollenIndex } from "@/lib/market/kaderrolle";
 import { sperreFuer } from "@/lib/resolve/schiri-karten";
 
 export const GESPRAECH_ZWEI_TEIL = "gespraech-zwei";
@@ -95,12 +98,15 @@ export function beschwerdenIm(gameState: GameState, teamId: string, gewertet: nu
   const matchdayId = gameState.matchdayState?.matchdayId;
 
   const funde: Array<Beschwerde & { gewicht: number }> = [];
+  const starLohn = starLohnAktivFuer(gameState);
   kader.forEach((ich, i) => {
     const id = ich.player.id;
     const tiefere = kader.slice(i + BESCHWERDE.raenge).filter((o) => o.staerke <= ich.staerke * (1 - BESCHWERDE.schwaecher));
     if (!tiefere.length) return;
     const zusage = ich.eintrag.rollenVersprechen;
     const fehlte = zusage ? ausfallTage(gameState, zusage) : 0;
+    // STAR_LOHN: wer ueber die Rolle in seinem Vertrag hinausgewachsen ist, meldet sich bei jedem schwaecheren Besserverdiener, zuerst und ohne zu schlucken.
+    const gewachsen = starLohn && zusage != null && rollenIndex(erwarteteRolleImTeam(gameState, teamId, ich.player)) < rollenIndex(zusage.rolle);
     let beste: (Beschwerde & { gewicht: number }) | null = null;
     const gehaltsVergleiche: NonNullable<Beschwerde["gehaltsVergleiche"]> = [];
     for (const o of tiefere) {
@@ -116,14 +122,16 @@ export function beschwerdenIm(gameState: GameState, teamId: string, gewertet: nu
       };
       const mehr = neu.has(id) || neu.has(o.player.id) ? 0 : basis.vergleichEinsaetze - basis.einsaetze - fehlte;
       const faktor = basis.gehalt > 0 ? basis.vergleichGehalt / basis.gehalt : 1;
-      const geld = faktor >= BESCHWERDE.gehaltFaktor && basis.vergleichGehalt - basis.gehalt >= BESCHWERDE.gehaltBetrag;
+      const geld = gewachsen
+        ? basis.vergleichGehalt > basis.gehalt
+        : faktor >= BESCHWERDE.gehaltFaktor && basis.vergleichGehalt - basis.gehalt >= BESCHWERDE.gehaltBetrag;
       if (geld) gehaltsVergleiche.push({ vergleichId: basis.vergleichId, vergleichRang: basis.vergleichRang, vergleichEinsaetze: basis.vergleichEinsaetze, vergleichGehalt: basis.vergleichGehalt });
       // Spielzeit geht vor Geld.
       const fund =
         mehr >= BESCHWERDE.einsaetze
           ? { grund: "einsaetze" as const, stark: mehr >= BESCHWERDE.starkEinsaetze, gewicht: 100 + mehr }
           : geld
-            ? { grund: "gehalt" as const, stark: faktor >= BESCHWERDE.starkGehaltFaktor, gewicht: faktor }
+            ? { grund: "gehalt" as const, stark: gewachsen || faktor >= BESCHWERDE.starkGehaltFaktor, gewicht: gewachsen ? 200 + faktor : faktor }
             : null;
       if (fund && (!beste || fund.gewicht > beste.gewicht)) beste = { ...basis, ...fund, stufe: "gespraech" };
     }
