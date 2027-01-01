@@ -9,7 +9,8 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { spieltageDerSaison, tvGeldBuchungsStand } from "@/lib/finance/finanzen-je-spieltag";
 import { tvGeldSpieltagAktivFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-service";
-import { ligageldAktiv, ligageldHatWertung, ligageldLaufendAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldSockelJahr, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
+import { ligageldGesamt } from "@/lib/sponsors/ligageld-modell";
+import { ligageldAktiv, ligageldHatWertung, ligageldLaufendAktiv, ligageldLaufendJahr, ligageldPreisgeldFuer, ligageldSockelJahr, ligageldTeam, ligageldWertungAktiv, ligageldWertungsRang } from "@/lib/sponsors/ligageld-spielstand";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 
 export type TvGeldDerSaison = {
@@ -31,6 +32,8 @@ export type TvGeldDerSaison = {
   modus: "neu" | "wertung" | "laufend";
   /** TV-GELD JE SPIELTAG (Stempel `tvGeldSpieltag`): Stand der Korrektur am letzten Spieltag; `null` ohne die Regel. */
   korrektur: TvKorrekturStand | null;
+  /** Vor dem ersten Spieltag ohne Vorjahre: `gesamt` ist nur die Ligamitte, moeglich ist diese Spanne (Sockel sicher). Reine Anzeige. */
+  spanne?: { min: number; max: number } | null;
 };
 
 export type TvKorrekturStand = {
@@ -85,7 +88,9 @@ export function tvGeldDerSaison(gameState: GameState, teamId: string, ohneVertra
     const wertungsRang = ligageldWertungsRang(gameState, teamId);
     // Die Mitte ohne Wertung (erste Saison vor dem ersten Spieltag) ist KEIN echter Platz: dann zeigt die Anzeige "Ligamitte".
     const hatWertung = ligageldHatWertung(gameState);
-    return { sockel: runde2(sockelW), preisgeld: runde2(laufend - sockelW), gesamt: runde2(laufend), rang: hatWertung ? wertungsRang : null, gebucht: true, modus: ligageldLaufendAktiv(gameState) ? "laufend" : "wertung", korrektur: vertrag ? tvKorrekturStand(gameState, teamId) : null };
+    const t = vertrag && !hatWertung && ligageldLaufendAktiv(gameState) ? ligageldTeam(gameState, teamId) : null;
+    const spanne = t ? { min: ligageldGesamt(t.mitte, t.ligaGroesse, t.ligaGroesse), max: ligageldGesamt(t.mitte, 1, t.ligaGroesse) } : null;
+    return { sockel: runde2(sockelW), preisgeld: runde2(laufend - sockelW), gesamt: runde2(laufend), rang: hatWertung ? wertungsRang : null, gebucht: true, modus: ligageldLaufendAktiv(gameState) ? "laufend" : "wertung", korrektur: vertrag ? tvKorrekturStand(gameState, teamId) : null, spanne };
   }
   const sockel = ohneVertragVorschau || getTeamSponsorContract(gameState, teamId) ? ligageldSockelJahr(gameState, teamId) : 0;
   const logId = `ligageld:${gameState.season.id}:preisgeld`;
