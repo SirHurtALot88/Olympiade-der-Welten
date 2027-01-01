@@ -166,7 +166,18 @@ export function pruefeSatzJePosition(lots: readonly Zuteilung[], orderItems: unk
 
 /** Offene Bestellungen in Billbee auf den erwarteten Steuermodus setzen und das Ergebnis aus der Antwort prüfen. */
 async function schreiben(prisma: PrismaClient, client: BillbeeClient): Promise<{ gesetzt: number; fehler: number }> {
+  // Alte „ausland“-Einträge (bis 01.01.2027): Drittland läuft seither wie Inland, also neu prüfen und schreiben (Chris 01.01.2027).
+  await prisma.orderTax.updateMany({ where: { status: "ausland" }, data: { status: "offen" } });
   const open = await prisma.orderTax.findMany({ where: { status: { in: ["offen", "fehler"] } }, orderBy: { placedAt: "asc" }, take: 100 });
+  // Die Billbee-Nummer der Bestellung kann sich nach der Zuteilung ändern (gerundete Nummern wurden korrigiert): immer die aktuelle aus der Bestellung nehmen.
+  const frisch = new Map((await prisma.shopOrder.findMany({ where: { ref: { in: open.map((o) => o.ref) } }, select: { ref: true, billbeeId: true } })).map((r) => [r.ref, r.billbeeId]));
+  for (const o of open) {
+    const neu = frisch.get(o.ref);
+    if (neu && neu !== o.billbeeId) {
+      await prisma.orderTax.update({ where: { ref: o.ref }, data: { billbeeId: neu } });
+      o.billbeeId = neu;
+    }
+  }
   let gesetzt = 0;
   let fehler = 0;
   for (const o of open) {
