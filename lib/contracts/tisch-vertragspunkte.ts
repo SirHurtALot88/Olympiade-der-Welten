@@ -9,6 +9,7 @@ import { gesamtPunkteFaktor } from "@/lib/contracts/vertrags-punkte";
 import { istOffenePraemie, rechneVertragsPunkte } from "@/lib/contracts/vertrags-punkte-rechnung";
 import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/vertrags-punkte";
 import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
+import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenIndex } from "@/lib/market/kaderrolle";
 import { ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
 import { ausstiegBasisFuer, ausstiegGilt, ausstiegWunschFuer, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
@@ -23,8 +24,15 @@ import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
 /** Unter diese Kadergroesse rechnet die erwartete Rolle nicht: im halbleeren Kader waere sonst jeder „Star“. */
 export const MINDEST_BEZUGSKADER = 12;
 
-/** Die Zahl, die man als Staerke sieht („Platz 2 von 12“ am Tisch und in der Akte). */
-const sichtbareStaerke = (p: Player) => p.ovr ?? p.rating ?? 0;
+/**
+ * Die Zahl, die man als Staerke sieht (Akte, Tisch). Nie `ovr ?? rating`: `ovr` fehlt bei den meisten und liegt auf einer anderen Skala,
+ * dadurch stand ein Star im eigenen Kader als „Reserve“ im Vertrag (01.01.).
+ */
+function sichtbareStaerken(gameState: GameState, spieler: readonly Player[]): number[] {
+  const gezeigt = spieler.map((p) => potenzialAnzeigeFuer(gameState, p.id)?.staerke ?? null);
+  // Ganzer Vergleich auf einer Skala: fehlt einem die Anzeige (ohne Attribute), zaehlt fuer alle `rating`.
+  return gezeigt.every((w) => w != null) ? (gezeigt as number[]) : spieler.map((p) => p.rating ?? 0);
+}
 
 /** Regelmaessig heisst wie beim Grund „spielt hier regelmaessig“ (Zwei Ja): ab 5 gewerteten Spieltagen mindestens jeder zweite. */
 function spieltRegelmaessig(gameState: GameState, playerId: string): boolean {
@@ -42,7 +50,8 @@ export function erwarteteRolleImTeam(gameState: GameState, teamId: string, playe
   if (spielerTischAktiv(gameState)) {
     const imKader = new Set(gameState.rosters.filter((e) => e.teamId === teamId && e.playerId !== player.id).map((e) => e.playerId));
     const andere = gameState.players.filter((p) => imKader.has(p.id));
-    const rang = andere.filter((p) => sichtbareStaerke(p) > sichtbareStaerke(player)).length + 1;
+    const [eigene, ...uebrige] = sichtbareStaerken(gameState, [player, ...andere]);
+    const rang = uebrige.filter((w) => w > eigene!).length + 1;
     const nachRang = rolleMitEgo(rolleNachRang(rang, Math.max(MINDEST_BEZUGSKADER, andere.length + 1)), hatEgoAnspruch(player));
     return spieltRegelmaessig(gameState, player.id) && rollenIndex(nachRang) > rollenIndex("rotation") ? "rotation" : nachRang;
   }

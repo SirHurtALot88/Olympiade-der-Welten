@@ -9,6 +9,8 @@ import { geldLageFuer, ligaGeldFuer } from "@/lib/finance/liga-geld";
 import { erwarteteEinnahmenFuer } from "@/lib/finance/sponsor-erwartung";
 import { berechneAnzeigeBudgetStand } from "@/lib/finance/draft-kassen-anzeige";
 import { createSingleplayerGameState } from "@/lib/game-state/singleplayer-state";
+import { stempleMarketingBeimAnlegen } from "@/lib/marketing/marketing-regel";
+import { MARKETING_TV_ABZUG } from "@/lib/resolve/marketing-wachstum";
 import { stempleMedaillenBeimAnlegen } from "@/lib/medaillen/medaillen-regel";
 import { stempleEigeneSponsorenNeuesSpiel } from "@/lib/resolve/eigene-sponsoren";
 import { stempleGeldRestNeuesSpiel } from "@/lib/resolve/geld-rest";
@@ -74,6 +76,19 @@ describe("Geldregel am Spielstand", () => {
       expect(jeLiga[0]! / jeLiga[1]!).toBeGreaterThan(1.68);
       expect(jeLiga[0]! / jeLiga[1]!).toBeLessThan(1.82);
     }
+  });
+
+  it("Marketing obendrauf (marketingWachstum): in den Plan geht der Anker, nicht das echte Marketing", () => {
+    const g = stempleMarketingBeimAnlegen(stempleGeldRestStandVorab(spiel({ kasse: 40 })));
+    const mit = (anker: number) => {
+      const stand = { ...g.seasonState.geldRestStand!, marketingAnker: { 1: anker, 2: anker } };
+      return berechneGeldRestStand({ ...g, seasonState: { ...g.seasonState, geldRestStand: stand } }, { stichtag: "2027-01-01T00:00:00.000Z" })!;
+    };
+    const ohne = mit(0);
+    const hoch = mit(10);
+    expect(hoch.marketingAnker).toEqual({ 1: 10, 2: 10 });
+    expect(hoch.planEigen[1] - ohne.planEigen[1]).toBeCloseTo(16 * 10 * MARKETING_TV_ABZUG, 0);
+    expect(hoch.restJeLiga[1]).toBeLessThan(ohne.restJeLiga[1]);
   });
 
   it("plant die Vorstandspraemien mit festem Erwartungswert je Liga, egal ob schon Ziele mit Betrag im Stand stehen", () => {

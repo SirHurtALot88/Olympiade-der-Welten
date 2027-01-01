@@ -5,6 +5,7 @@
  */
 import { istLinienTraeger, philosophieFuer } from "@/lib/ai/klub-philosophie";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { apronKonjunkturhebel } from "@/lib/season/apron-service";
 
 import { ATTRIBUTE } from "./saisonlauf-bericht";
 
@@ -70,6 +71,16 @@ export const FUNKTIONEN: Funktion[] = [
   { name: "Disziplin-Medaillen vergeben", lese: (_g, ss) => (ss.medaillenVergabe ? [`${ss.medaillenVergabe.seasonId ?? "?"}:medaillen`] : []) },
   { name: "Saison-Auszeichnungen vergeben", lese: (_g, ss) => (ss.awardsVergabe ? [`${ss.awardsVergabe.seasonId ?? "?"}:awards`] : []) },
   { name: "Apron-Abrechnung", lese: buch("apronSettlementLogs") },
+  // Fehlt eine der beiden Buchungen eine Saison lang, wird die 0 laut gewarnt (1.1.).
+  {
+    name: "Luxussteuer gezahlt (oder abgabefreie Saison bis Faktor 0,88)",
+    lese: (g, ss) => {
+      const faktor = liste(ss.seasonEconomyFactors).find((e) => e.horizonIndex === 0)?.factor;
+      if (typeof faktor === "number" && apronKonjunkturhebel(faktor) === 0) return [`${g.season.id}:abgabefrei`];
+      return liste(ss.apronSettlementLogs).filter((e) => e.kind === "levy");
+    },
+  },
+  { name: "Vorstandspraemien gebucht", lese: buch("objectiveRewardApplyLogs") },
   { name: "Gebaeude gebaut oder ausgebaut", lese: buch("facilityEvents") },
   { name: "Sponsor-Ereignisse", lese: buch("sponsorEvents") },
   { name: "Ausland: Spieler mit Einsatz", lese: (g) => (auslandsWertung(g)?.spieler ?? []).map((z) => `${g.season.id}:${z[0]}`) },

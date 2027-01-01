@@ -28,6 +28,7 @@ import {
   lohnHoeheSignal,
   lohnHoeheVon,
   lohnKlassenNachziehen,
+  lohnNiveauStart,
   lohnNiveauVon,
   LOHN_KLASSEN,
   type LohnGebietId,
@@ -37,6 +38,7 @@ import { GEHALTSMASS_TEIL, kaderBandAbstand } from "@/lib/contracts/gehaltsmass"
 import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
 import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
+import { starLohnAktivFuer } from "@/lib/resolve/star-lohn";
 import { einnahmenVon } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 
@@ -73,6 +75,7 @@ function gehaltsBudgetVon(gameState: GameState, teamId: string): number {
 
 /** Druck und Zahl je Leistungsklasse ueber alle Klubs (rein lesend). Die Reihenfolge der Klubs spielt keine Rolle. */
 export function messeLohnDruck(gameState: GameState): Druck {
+  const starLohn = starLohnAktivFuer(gameState);
   const druck: Druck["druck"] = [0, 0, 0, 0];
   const zahl: Druck["zahl"] = [0, 0, 0, 0];
   const kader: number[] = [];
@@ -121,7 +124,9 @@ export function messeLohnDruck(gameState: GameState): Druck {
     const lasten = gruppe.filter((k) => k.budget > 0 && k.gehalt > 0).map((k) => k.gehalt / k.budget).sort((a, b) => a - b);
     const median = lasten.length ? lasten[Math.floor(lasten.length / 2)]! : 1;
     for (const k of gruppe) {
-      buche(k.ids, arbeitgeberDruck(k.ids.length, k.gehalt, Math.max(1e-6, k.budget * median)));
+      // STAR_LOHN: nur ein nicht voller Kader ist Druck. Die Gehaltslast am Median traf immer die Klubs mit Stars (sie zahlen am meisten),
+      // ihre Klasse wurde dadurch jede Saison billiger.
+      buche(k.ids, starLohn ? (k.ids.length < LOHN_KLASSEN.kaderZiel ? 1 : 0) : arbeitgeberDruck(k.ids.length, k.gehalt, Math.max(1e-6, k.budget * median)));
       kader.push(k.ids.length);
       const g = gebiete[k.gebiet];
       (k.liga === 2 ? g.liga2 : g.liga1).push(k.ids.length);
@@ -140,7 +145,8 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
   if (gameState.seasonState.lohnNiveau?.saison === gameState.season.id) return gameState;
   try {
     const { druck, zahl, kader, gebiete } = messeLohnDruck(gameState);
-    const niveau: LohnNiveau = lohnKlassenNachziehen(lohnNiveauVon(gameState), druck, zahl);
+    const starLohn = starLohnAktivFuer(gameState);
+    const niveau: LohnNiveau = lohnKlassenNachziehen(lohnNiveauVon(gameState), druck, zahl, starLohn ? lohnNiveauStart() : undefined);
     const rund = (x: number) => Math.round(x * 1e6) / 1e6;
     const mittel = zahl.map((n, k) => (n ? druck[k]! / n : 0));
     // Die allgemeine Hoehe folgt den Kadergroessen aller Klubs (nicht dem Druck-Mittel: die Last wird am Median gemessen und ist darum strukturell im Plus, Modell 20.12.).
@@ -176,6 +182,7 @@ export function aktualisiereLohnKlassen(gameState: GameState): GameState {
           druck: mittel.map((x) => Math.round(x * 1000) / 1000) as [number, number, number, number],
           hoehe: rund(hoehe),
           hoeheSignal: Math.round(signal * 1000) / 1000,
+          ...(starLohn ? { starLohn: true as const } : {}),
           ...gebietZusatz,
         },
       },

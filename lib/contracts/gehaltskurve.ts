@@ -32,6 +32,7 @@ import { lohnKlassenAktivFuer } from "@/lib/resolve/lohn-klassen";
 import { lohnUntenAktivFuer } from "@/lib/resolve/lohn-unten";
 import { lohnWachstumFaktorFuer } from "@/lib/resolve/lohn-wachstum";
 import { lohnGebietAktivFuer } from "@/lib/resolve/lohn-gebiet";
+import { starLohnAktivFuer } from "@/lib/resolve/star-lohn";
 import { geldGebietAktivFuer } from "@/lib/resolve/geld-gebiet";
 import { auslandGeldAktivFuer } from "@/lib/resolve/ausland-geld";
 import { LIGAGELD } from "@/lib/sponsors/ligageld-modell";
@@ -194,7 +195,13 @@ export function lohnNiveauStuetzen(niveau: readonly number[]): Stuetzen {
  * aller Spieler wird 4 % billiger (die Arbeitgeber koennen sie nicht bezahlen), eine mit deutlich niedrigerem 4 % teurer (Geld uebrig, die Reichen bieten). Danach die weiche
  * Bremse zur Mitte und die Rueckfuehrung auf Mittel 1 (nur das Verhaeltnis der Klassen wandert, die Hoehe regelt der Weltfaktor).
  */
-export function lohnKlassenNachziehen(niveau: readonly number[], druck: readonly number[], zahl: readonly number[]): LohnNiveau {
+export function lohnKlassenNachziehen(
+  niveau: readonly number[],
+  druck: readonly number[],
+  zahl: readonly number[],
+  /** STAR_LOHN: wohin die weiche Bremse zieht (die Startkurve statt 1). */
+  mitte: readonly number[] = [1, 1, 1, 1],
+): LohnNiveau {
   const alleZahl = zahl.reduce((a, b) => a + b, 0);
   const alle = alleZahl > 0 ? druck.reduce((a, b) => a + b, 0) / alleZahl : 0;
   const neu = [0, 1, 2, 3].map((k) => {
@@ -202,7 +209,7 @@ export function lohnKlassenNachziehen(niveau: readonly number[], druck: readonly
     const d = (zahl[k] ? druck[k]! / zahl[k]! : alle) - alle;
     if (d > LOHN_KLASSEN.schwelle) f *= 1 - LOHN_KLASSEN.schritt;
     else if (d < -LOHN_KLASSEN.schwelle) f *= 1 + LOHN_KLASSEN.schritt;
-    return Math.pow(f, 1 - LOHN_KLASSEN.feder);
+    return mitte[k]! * Math.pow(f / mitte[k]!, 1 - LOHN_KLASSEN.feder);
   });
   const mittel = neu.reduce((a, b) => a + b, 0) / 4;
   return neu.map((x) => x / mittel) as LohnNiveau;
@@ -268,7 +275,10 @@ export function lohnUntenBodenFuer(gameState: Parameters<typeof lohnKlassenAktiv
 
 /** Das Buch der Niveaus eines Spielstands; ohne Eintrag der Start (die heutige Kurve). */
 export function lohnNiveauVon(gameState: Pick<GameState, "seasonState"> | null | undefined): LohnNiveau {
-  const n = gameState?.seasonState?.lohnNiveau?.niveau;
+  const buch = gameState?.seasonState?.lohnNiveau;
+  // STAR_LOHN: ein Buch aus der alten Rechnung (Topklasse abgesackt) zaehlt nicht.
+  if (gameState && starLohnAktivFuer(gameState as never) && !buch?.starLohn) return lohnNiveauStart();
+  const n = buch?.niveau;
   if (Array.isArray(n) && n.length === 4 && n.every((x) => Number.isFinite(x) && x > 0)) return [n[0]!, n[1]!, n[2]!, n[3]!];
   return lohnNiveauStart();
 }
@@ -401,6 +411,9 @@ export function gehaltskurveNormFuer(
   return normFuer(gameState as Pick<GameState, "players" | "rosters" | "teams">, poolFuer(gameState.players), gehaltskurveStuetzenFuer(gameState));
 }
 
+/** STAR_LOHN: die Topklasse wird wieder teurer, dafuer alle Vertraege 7 % guenstiger, damit die Ligasumme nicht steigt (am S11-Stand gemessen). */
+export const STAR_LOHN_AUSGLEICH = 0.93;
+
 /**
  * DER FAKTOR FUER EINEN NEUEN VERTRAG. 1, solange beide Stempel (`gehaltskurve`, `lohnKlassen`) alt sind oder die Notbremse greift; dazu immer das Lohnwachstum (`lohnWachstum`).
  * Mit `lohnKlassen` neu stehen die Niveaus der vier Leistungsklassen an der Stelle der festen Stuetzstellen (Schritt 4); sonst die Kurve vom 19.12.
@@ -412,7 +425,8 @@ export function gehaltskurveFaktorFuer(
 ): number {
   if (!gameState || !player) return 1;
   // LEISTUNGS-GEHALT (28.12., Stempel `leistungsGehaltRegel`): Leistungstraeger verlangen mehr, die anderen weniger (ohne Regel 1).
-  return gehaltskurveFaktorOhneLeistungFuer(gameState, player) * leistungsGehaltFaktorFuer(gameState, player.id);
+  const ausgleich = starLohnAktivFuer(gameState as never) && lohnKlassenAktivFuer(gameState) ? STAR_LOHN_AUSGLEICH : 1;
+  return gehaltskurveFaktorOhneLeistungFuer(gameState, player) * leistungsGehaltFaktorFuer(gameState, player.id) * ausgleich;
 }
 
 /** Die Kurve allein (ohne Leistungsaufschlag): Gewicht fuer den Ausgleich des Leistungs-Gehalts. */

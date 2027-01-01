@@ -19,6 +19,7 @@ import { abgabeAufloesungAktivFuer } from "@/lib/resolve/abgabe-aufloesung";
 import { selbstAngebotAuslandFuer } from "@/lib/contracts/selbstangebot-spielstand";
 import { kiDraftKleinBudgetFuer } from "@/lib/resolve/ki-draft-klein-budget";
 import { kaufHaltbarAktivFuer } from "@/lib/resolve/kauf-haltbar";
+import { gehaltZuTeuer, istKlamm } from "@/lib/ai/gehalts-falle";
 import { handgeldFuerKauf } from "@/lib/contracts/handgeld-spielstand";
 import { baueStoryKontext, ladeSpielerOptik, loreMarktAktiv, loreMarktPassung, loreVerkaufsAnpassung, storyAktiv, storyDelta } from "@/lib/ai/organic-squad/draft-story";
 import { projectCashFlow } from "@/lib/ai/organic-squad/cash-flow-forecast";
@@ -664,6 +665,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     imStartdraft && kiDraftAlterAktivFuer(input.gameState)
       ? draftAlterGewicht({ ambition: input.identity?.ambition, ...resolveGmBias(input.gameState, input.team.teamId) })
       : null;
+  const klamm = !imStartdraft && startingSquad.length >= 12 && istKlamm(input.gameState, input.team.teamId);
   const bezahlbarBis = input.nurBezahlbareBewerten ? Math.min(ctx.cash, feeCap ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
   const candidates = input.candidates
     .map((player) => {
@@ -693,7 +695,8 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
       const handgeld = handgeldFuerKauf(input.gameState, player, { jahresgehalt: mitAbschlag.salary, laufzeit: KAUF_HALTBAR_LAUFZEIT_SCHAETZUNG })?.betrag ?? 0;
       return handgeld > 0 ? { ...mitAlter, handgeld } : mitAlter;
     })
-    .filter((view) => view.marketValue > 0);
+    // GEHALTSFALLE: ein klammer Klub plant keine ueberteuerten Zugaenge (nie im Startdraft, nie unter 12 Spielern).
+    .filter((view) => view.marketValue > 0 && !(klamm && gehaltZuTeuer(input.gameState, input.team.teamId, view.salary, view.marketValue)));
   const salaryTotal = startingSquad.reduce((sum, view) => sum + view.salary, 0);
   // STARTDRAFT MIT PLAN (K6): nur im laufenden Startdraft, nie für die Merkliste (`marktModus`).
   // KI_STUFEN: „Leichenschmaus“ draftet ohne Blick auf die eigenen Schwächen, „Fegefeuer“ mit weniger Zufall.

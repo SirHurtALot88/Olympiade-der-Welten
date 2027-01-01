@@ -11,6 +11,7 @@
  *
  * Rein, ohne node:-Importe. Ohne Stempel (Regel "alt", Manager-Spielstand, kein Lebenslauf) gibt es keine Entwicklungsplaetze (0).
  */
+import { FENSTER_UEBERHANG_PLAETZE, ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
 import { gehaltsFaktor } from "@/lib/leihe/leihe-gehalt";
 import { handgeldProJahrAusEintrag } from "@/lib/contracts/handgeld";
 import type { GameState, RosterEntry } from "@/lib/data/olyDataTypes";
@@ -124,6 +125,8 @@ export function kaderVollFuerKauf(gameState: Quelle, teamId: string, playerId: s
   // LEIHE: Geliehene zaehlen nicht fuer das Normalmaximum.
   const geliehen = gameState.rosters.filter((eintrag) => eintrag.teamId === teamId && eintrag.leihe).length;
   if (kaderSizeBefore - geliehen < normalMax) return false;
+  // FENSTER_UEBERHANG: im offenen Fenster bis zwei ueber den Hoechstkader; bis Fensterschluss muss er wieder runter.
+  if (ueberhangFensterOffen(gameState)) return kaderSizeBefore - geliehen >= normalMax + entwicklungsplaetzeAnzahl(gameState) + FENSTER_UEBERHANG_PLAETZE;
   // `kaderSizeBefore` zaehlt zugesagte Zugaenge mit, `darfAufEntwicklungsplatz` nur den Kader: ohne diese Zeile wurde daraus Platz 19.
   if (kaderSizeBefore >= normalMax + entwicklungsplaetzeAnzahl(gameState)) return true;
   return !darfAufEntwicklungsplatz(gameState, teamId, playerId);

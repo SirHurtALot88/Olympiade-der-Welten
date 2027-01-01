@@ -2,6 +2,24 @@
   "hinweis": "GENERIERT — nicht von Hand editieren. Quellen: die changelog:-Zeilen in data/bug-reports/triage/*.md und die Eintragsdateien in data/changelog/eintraege/ (abgeloest, aber weiter gelesen: data/changelog/eintraege.json). Neu bauen: npm run changelog:bauen.",
   "eintraege": [
     {
+      "datum": "2027-01-01",
+      "seite": "Spieltag · Spielerpunkte",
+      "pr": null,
+      "text": "Gute Spieler bekommen in allen Disziplinen verlässlicher die höheren Spielerpunkte (vor allem Climbing, Football, Spurt, Staffel und Takeshi); Ergebnisse und Tabelle bleiben gleich.",
+      "quelle": "gepflegt",
+      "gewicht": "grundlegend",
+      "version": null
+    },
+    {
+      "datum": "2026-12-24",
+      "seite": "Transfermarkt",
+      "pr": null,
+      "text": "Neue Spiele: Jeder ablösefreie Neuzugang kostet Handgeld, je höher der Marktwert, desto mehr. Das Ausland zahlt höchstens den Marktwert, nur bei echter Kaderlücke bis 20 % mehr.",
+      "quelle": "gepflegt",
+      "gewicht": "grundlegend",
+      "version": null
+    },
+    {
       "datum": "2026-12-20",
       "seite": null,
       "pr": null,

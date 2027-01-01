@@ -54,7 +54,7 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Form, Moral, Formkarten** sind scharf (Schalter `OLY_FORM_MORAL`, `OLY_FORMKARTEN_FARBREGEL`, `OLY_FORMKARTEN_PLUSMINUS`). **Eine Wahrheit für Kartenwerte:** `calculateFormModifierForSide` über `formkartenZerlegungFuerSpieler`; ein Pfad, der selbst x2 rechnet, ist ein Fehler. Gelegte Karte zählt in allen 20; Farbbonus = Klassenfarbe gleich Kartenfarbe.
 - **Mutator = Form, keine Punkte** (kein Score, keine PP im Battle-Modus). Moral als Gesicht in Farbe plus Zahl, nicht als Herz oder Emoji.
 - **Verletzt heißt: nicht einsetzbar** (nicht manuell, nicht von der KI, nicht per Auto-Auffüllen, nicht gewertet) und 50 % der Basisleistung in der Verletzungs-Disziplin; nie als bloßer Formabzug anzeigen.
-- **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Gleicher Platz im Feld = ähnlich viele PP in jeder Disziplin (22.12., Stempel `ppTagesverteilung`, nur neue Spiele). Jede PP-Änderung muss alle Abnehmer kennen. **Platz und Medaillen folgen den gebuchten PP** (22.12., Stempel `platzLeistung`, nur neue Spiele). **MVS** (Chris, 22.12.; Stempel `mvsSkala`): Kurve 20 → 0,5 bis Saisonrang 50 über beide Ligen; wer den MVS als Betrag verrechnet, liest `mvsBetrag`.
+- **PP:** Leistungsmaß, Top-Spieler um 5 je Disziplin; Skala C2, Ergebnisskala E1, Tagesanker (Stempel `seasonState.wertungsSkalen`, `ppSkalaModus(gameState)`, `ppTagesankerFuer`). Gleicher Platz im Feld = ähnlich viele PP in jeder Disziplin (22.12., Stempel `ppTagesverteilung`, nur neue Spiele). Jede PP-Änderung muss alle Abnehmer kennen. **PP nach Eignung** (01.01., Stempel `ppEignung`). **Platz und Medaillen folgen den gebuchten PP** (22.12., Stempel `platzLeistung`, nur neue Spiele). **MVS** (Chris, 22.12.; Stempel `mvsSkala`): Kurve 20 → 0,5 bis Saisonrang 50 über beide Ligen; wer den MVS als Betrag verrechnet, liest `mvsBetrag`.
 - **Training wirkt je Spieltag**, Ziel-Disziplin mit Primär-/Nebenweg, Matrix nur gelesen; Verletzte trainieren nicht. **Alter gibt es** (Chris, 18.12.; Stempel `alterRegel`). Vorlieben: je Saison 2 Lieblings-, 1 ungeliebte Disziplin (Stempel, `trainingsVorliebenAktivFuer`). **Leicht < Mittel < Hart immer** (Chris, 07.12.): der Intensitätswunsch ist nur ein kleiner Trainingsfaktor, wirkt über Moral (Stempel `trainingsWunsch`).
 - **Drei Punkte (Chris, 13.12.):** Ein Sieg in einer Disziplin mit 5 oder 6 Slots bringt 3 statt 2 Punkte (Remis 1, Niederlage 0); Bilanzspalte überall **3P-2P-U-N**, 5er/6er gold; Stempel `dreiPunkte` (`siegPunkteFuer`), Rückweg `OLY_DREI_PUNKTE=alt`.
 - **Entwicklung** je Saison nach Verteilung 10/20/40/20/10 %, aus Ursachen, nicht Würfel. **Spiele zählen** (20.12.): Entfaltung 60 % fest, 40 % Einsatz (`entfaltungEinsatz`, Rückweg `OLY_ENTFALTUNG_EINSATZ=alt`). **Korridor** (21.12.): Welt-Schnitt der Stärke (`welt-staerke.ts`), Spitze eng; Stempel `entwicklungsRegel` „neu8“ (nur neue Spiele, **weiche Bremse statt Deckel**; Rückweg `OLY_ENTWICKLUNG=neu7`).
@@ -62,12 +62,12 @@ App `https://olympiade.duckdns.org/foundation`, Healthcheck `/api/health`, Repo 
 - **Wachstum** (Chris, 22.12.): (Training + Leistung je Spiel, 31.12.) × Alter × Potenzial, kein eigener Talentposten; Stempel `wachstumsFormel`, nur neue Spiele (`wachstums-formel.md`).
 
 ## Wirtschaft: harte Vorgaben (Wortlaut, Stempel und Rückwege in `docs/regeln/wirtschaft.md`)
-Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
+Neue Texte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 
 - **Verkaufen ist immer erlaubt, keine Kadergrößen-Bremse** (Chris, 24.11.); Verkauf unter Marktwert erlaubt. **Zwei Fenster (Saisonmitte, Saisonwechsel), sonst Verkauf vormerken, Kauf verbindlich einigen (`kauf-zusage.md`), kein Sofort, kein Abschlag**; Geld fließt schon mit der Einigung (`transfer-geld-sofort.md`) (Chris, 18./19.12.; Ausnahme Vertragslose: immer). **Vertragsende ist ablösefrei**, Vorvertrag ab Mitte.
 - **Frisch verlängert, kein Wechsel im nächsten Fenster** (Chris, 23.12.; auflösen bleibt; `verlaengert-sperre.md`).
 - **KI verlangt nie über 2 × Marktwert**, ab 50 C 1,6 × (Chris, 28.12.; `verhandlung.md`).
-- **Kein harter Gehaltsdeckel.** **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
+- **Kein harter Gehaltsdeckel** (arme Klubs: `gehalts-falle.md`). **Der Vorstand verhängt keine Geldstrafen**, er gibt nur weniger Budget frei; die Sperre ist hart, für Mensch und KI gleich; Rücklage nach Finanzwert ist weich.
 - **Transfer-Bilanz:** nur kleines Vertrauen, nie Strafe oder Sperre. **Gebäude haben Bauzeit** (Arena-Ausbauten nicht); `gebaeude-werte.md` (Geld).
 - **Kisten: nur für Ruhm oder als Belohnung, nie für Geld**.
 - **Vertragswert W** (`lib/contracts/vertragswert.ts`), Laufzeit 1–5, **keine Rollen-Etiketten**. Verlängern: `frueh-verlaengern.md`, `vertrags-mitte.md`.
@@ -77,7 +77,7 @@ Neue Regeltexte: `wirtschaft.md`, „Kurzregeln aus der Wurzel“.
 - **Scouting-Nebel:** nie „~Zahl“ um den wahren Wert, Sortieren/Filtern verraten nichts; Marktwert Fremder = Spanne. Scouting: neue Spiele Punkte statt Gebühren (`scouting-kraft.md`, Stempel `scoutKraft`), alte Stände: erster Auftrag gratis, weitere kosten.
 - **Wirtschaftssystem der Welt** (Chris, 20.12.; `wirtschaftssystem-welt.md`): geschlossenes Geld, Kader 12–16; **Käufer übernimmt den Vertrag ab dem Wechsel**; Handgeld gestaffelt, Ablöse in Raten; **Gehalt dynamisch**. **Messung vor jedem Scharfschalten:** `scripts/wirtschafts-benchmark/lauf.ts`; jede Wirtschafts-PR zieht nach.
 - **Weltfaktor wirkt aufs Cash, nicht auf Marktwerte**; der Liga-Faktor wirkt auf alle Einnahmen. **Geldregel** (`geld-rest.md`, `OLY_GELD_REST`): Einnahmen beider Ligen = Kosten + (Faktor−1)×Kassen; TV/Sponsor zahlen den Rest, 1,75:1, Löhne +1,5 %/J. VK und Preis-Brackets entfallen (`vk-weg.md`). 16 + 2 Entwicklungsplätze bis 23.
-- **Kleine Notreserve statt Horten** (`not-reserve.md`). Rücklage sperrt nie Verlängern oder Vertragslose (`kader-sicherung.md`), **Kader überall mindestens 12** (`kader-minimum.md`). KI-Kredit: je einer in Saison und Übergangsfenster (`saison-kredit.md`); C-C verleiht Geld (`geldverleiher.md`). KI-Klubs geben ihr Geld aus (`ki-geld-nutzen.md`, Startdraft `ki-draft-plan.md`). Kasse ins Gehalt: `gehalt-aus-kasse.md`.
+- **Notreserve, Kredite, Kader mindestens 12, KI gibt Geld aus** (`wirtschaft.md`, „Kurzregeln“; `not-reserve.md`, `kader-minimum.md`, `saison-kredit.md`).
 
 ## Stil und Bau (`docs/regeln/ui-stil.md`)
 - **Neuer Stil überall, Seite für Seite neu bauen, nicht mischen** (Chris, 18.11.): eigene Komponente, CSS im Mockup-Stil, alte Fassung fliegt raus (Plan `seiten-umbau-fahrplan-18-11.md`). Verbindliche Mockups `public/mockups/{basketball-ui-mockup,einsatzliste-modern,oly-start-modern}-17-11.html`.
@@ -146,7 +146,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Spieler-Werkstatt; neue Felder in die Vorlage|`docs/regeln/spieler-werkstatt.md`, `figur-vorlage.md`|neue Figuren|
 |40 Teams, 2 × 20, `OLY_LIGA_FORMAT`|`docs/regeln/liga-format-40.md`|Teamzahl, Ligagröße, neues Spiel, Draft|
 |Schatten-Welt, Auslandsangebote|`docs/regeln/schatten-welt.md`, `ausland-markt.md`, `auslands-gm.md`, `ausland-volle-kader.md`, `ausland-beste-freie.md`, `kauf-bedarf.md`, `kader-nach-bedarf.md`|Ausland, Pool, Angebote|
-|Verhandlung|`erfolgsgehalt.md`, `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md`|Ablöse|
+|Verhandlung|`star-lohn.md`, `erfolgsgehalt.md`, `verhandlung.md`, `abstiegsklausel.md`, `spieler-wuensche.md`, `vertrags-punkte.md`, `draft-*.md`, `angebots-tisch.md`|Ablöse|
 |Entwicklungsplätze (2 Plätze U23)|`docs/regeln/entwicklungsplaetze.md`|Kadergröße, Kaufsperre, junge Spieler|
 |Weltfaktor, Börse, Weltvermögen|`docs/regeln/welt-boerse.md`|Faktor, Marktwerte, Ausblick|
 |Normalpreis = Marktwert (`OLY_NORMALPREIS`)|`docs/regeln/normal-preis.md`|Ablöse, Forderung, KI-Gebote|

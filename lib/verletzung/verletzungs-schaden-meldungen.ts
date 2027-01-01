@@ -12,7 +12,7 @@ function texte(a: SchadenAnsicht, name: string, fertig: boolean): { titel: strin
   if (fertig) {
     return {
       titel: `${name}: erholt von ${a.titel}`,
-      text: `${punkteZahl(a.kommtZurueck)} Punkte sind zurück. Bleibend verloren: ${punkteZahl(a.bleibt)} von ${punkteZahl(a.verloren)} Punkten.`,
+      text: `${punkteZahl(a.kommtZurueck)} Punkte sind zurück. Bleibend verloren: ${punkteZahl(a.bleibt)} von ${punkteZahl(a.verloren)} Punkten.${a.potenzial ? ` ${a.potenzial}` : ""}`,
     };
   }
   return {

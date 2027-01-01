@@ -3,11 +3,14 @@ import "./verletzungs-schaden.css";
 import { punkteZahl, type SchadenAnsicht } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 
 /** Block in der Akte (Reiter Karriere, bei den Verletzungen): was eine Verletzung gekostet hat, was zurueckkommt, was bleibt. */
-export function VerletzungsSchadenAkte({ schaeden }: { schaeden: SchadenAnsicht[] }) {
-  if (!schaeden.length) return null;
+export function VerletzungsSchadenAkte({ schaeden, saetze = [] }: { schaeden: SchadenAnsicht[]; saetze?: string[] }) {
+  if (!schaeden.length && !saetze.length) return null;
   return (
     <div className="vschaden" data-testid="verletzungs-schaden-akte">
-      <h4>Verlorene Werte</h4>
+      <h4>{schaeden.length ? "Verlorene Werte" : "Potenzial"}</h4>
+      {saetze.map((satz) => (
+        <p key={satz} className="vschaden__potenzial">{satz}</p>
+      ))}
       {schaeden.slice(0, 3).map((s) => (
         <div key={s.id} className="vschaden__fall">
           <div className="vschaden__kopf">
@@ -36,6 +39,7 @@ export function VerletzungsSchadenAkte({ schaeden }: { schaeden: SchadenAnsicht[
               ))}
             </tbody>
           </table>
+          {s.potenzial ? <p className="vschaden__potenzial">{s.potenzial}</p> : null}
         </div>
       ))}
     </div>

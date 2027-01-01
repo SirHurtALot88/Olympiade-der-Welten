@@ -317,6 +317,8 @@ export type KiGebot = {
   ersatzGrenze?: number | null;
   /** KI-TAUSCH (21.12., lib/ai/ki-tausch.ts): der eigene Spieler, der fuer dieses Gebot geht, weil der Gehaltsrahmen sonst nicht reicht. */
   tauschAbgangPlayerId?: string | null;
+  /** NACHLEGEN: Gehaltsfaktor, mit dem ein reicher KI-Klub ihn ueberzeugt (ohne Feld: das normale Angebot). */
+  gehaltFaktor?: number;
   /** MEHR_WECHSEL: Gebot klar ueber Marktwert (reicher Klub); der KI-Kaeufer eroeffnet gleich mit diesem Betrag. */
   ueberWert?: boolean;
   /** KI_KLUB_WISSEN: Faktor unter 1 auf das erste Gebot, wenn der Klub den Preis nicht genau kennt. */
@@ -1418,6 +1420,8 @@ export type VerletzungsSchadenRecord = {
   schritt: number;
   zuletzt?: string;
   fertig?: { seasonId: string; matchdayId: string };
+  /** Bleibender Teil, der ins Potenzial gewandert ist (Stempel `potenzialSchaden`): das Wachstum rechnet ihn nicht mehr als nachholbare Luft. */
+  imPotenzial?: Partial<Record<PlayerGeneratorAttributeName, number>>;
 };
 
 /** Leiden-Meldung der laufenden Saison (Postfach). */
@@ -1663,6 +1667,21 @@ export type PotenzialBereiche = { pow: number; spe: number; men: number; soc: nu
 
 export type PotenzialGrund = "leistung_stark" | "leistung_schwach" | "einsaetze_viele" | "einsaetze_wenige" | "verletzung" | "einstellung_gut" | "einstellung_schwach" | "ueberschaetzt" | "unterschaetzt" | "kein_klarer_grund";
 
+export type PotenzialSchadenZeile = {
+  /** Eindeutig je Fall: `verletzung:…`, `leiden:…` oder `gewachsen:…`. */
+  ref: string;
+  quelle: "verletzung" | "leiden" | "gewachsen";
+  seit: { seasonId: string; matchdayId: string };
+  /** Anlass im Klartext (Diagnose bzw. Leiden), fuer die Akte. */
+  anlass: string;
+  /** Wovon abgezogen wurde: Punkte je Attribut-Obergrenze (negativ = dazugewonnen). */
+  werte: Partial<Record<PlayerGeneratorAttributeName, number>>;
+  /** Vom Potenzialwert abgezogen (alte Skala; negativ = dazugewonnen). */
+  punkte: number;
+  /** Leiden: ausgeheilt, der Rest steht noch. */
+  geheilt?: true;
+};
+
 export type PlayerPotentialRecord = {
   playerId: string;
   potentialBand: PlayerPotentialBand;
@@ -1694,6 +1713,8 @@ export type PlayerPotentialRecord = {
   potenzialFall?: "geplatzt" | "frueh" | "spaet" | "normal";
   /** Gewichte je Bereich (Mittel 1), mit denen Decken-Verschiebungen verteilt werden; verdeckt wie `wahresPotenzial`. */
   potenzialVerteilung?: PotenzialBereiche;
+  /** Was schwere Verletzungen und Leiden vom Potenzial abgezogen haben (Stempel `potenzialSchaden`); schon in Wert und Obergrenzen eingerechnet. */
+  potenzialSchaeden?: PotenzialSchadenZeile[];
   /** Letzter Saisonwechsel: um wie viel sich die Schaetzung bewegt hat und warum (fuer die Anzeige; ohne wahren Wert). */
   potenzialTrend?: { seasonId: string; delta: number; grund: PotenzialGrund; /** Bewegung der Schaetz-Decken je Bereich. */ bereiche?: PotenzialBereiche };
   /**
@@ -2026,6 +2047,8 @@ export type GebaeudeWerteKontext = {
   leidenPlaetze: boolean;
   /** GELDGEBÄUDE (24.12., Scheibe 3): Faktoren für Fanshop und Marketing-Zentrale. Fehlt = bisherige Einnahmen. */
   geld?: GeldGebaeudeKontext;
+  /** GEHALTSFALLE (01.01.): Stufe 1 von Fanshop und Marketing-Zentrale ist guenstig und ohne Unterhalt. */
+  einstiegGuenstig?: boolean;
 };
 
 export type GeldGebaeudeKontext = {
@@ -4438,6 +4461,8 @@ export type AngebotVorgangRecord = {
   kiGrenze?: number | null;
   /** KI-TAUSCH (21.12.): der eigene Spieler, der mit dem Kauf geht (verkauft im Wechsel vor dem Kauf); der Gehaltsrahmen des Kaeufers rechnet mit seinem Gehalt. */
   tauschAbgangPlayerId?: string | null;
+  /** NACHLEGEN: Gehaltsfaktor, mit dem ein reicher KI-Klub ihn ueberzeugt (ohne Feld: das normale Angebot). */
+  gehaltFaktor?: number;
   /** VERHANDLUNG-INTERESSEN (21.12.): so viele andere Klubs fragen nach dem Spieler und ob der Kaeufer ein Rivale des Verkaeufers ist, beim letzten Urteil (der Verkaeufer verweist darauf). */
   verhandlungMitbieter?: number | null;
   verhandlungRivale?: boolean | null;
@@ -6408,12 +6433,24 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
+  gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAUF_RECHNUNG (01.01., lib/resolve/kauf-rechnung.ts): Wechselliste der laufenden Saison. */
   kaufRechnung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KLUB_HALTUNG (01.01., lib/resolve/klub-haltung.ts): Wechselliste der laufenden Saison. */
   klubHaltung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** FENSTER_UEBERHANG (01.01., lib/resolve/fenster-ueberhang.ts): Wechselliste der laufenden Saison. */
+  fensterUeberhang?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KI_UEBERSCHUSS_KAUF (01.01., lib/resolve/ki-ueberschuss-kauf.ts): Wechselliste der laufenden Saison. */
   kiUeberschussKauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** STAR_LOHN (01.01., lib/resolve/star-lohn.ts): Wechselliste der laufenden Saison. */
+  starLohn?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** MARKETING_WACHSTUM (01.01., lib/resolve/marketing-wachstum.ts): Wechselliste der laufenden Saison. */
+  marketingWachstum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** PP_EIGNUNG (01.01., lib/resolve/pp-eignung.ts): Wechselliste der laufenden Saison. */
+  ppEignung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** POTENZIAL_SCHADEN (01.01., lib/resolve/potenzial-schaden.ts): Wechselliste der laufenden Saison. */
+  potenzialSchaden?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** AUSLAND_SCHUTZ (01.01., lib/resolve/ausland-schutz.ts): Wechselliste der laufenden Saison. */
   auslandSchutz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ERFOLGS_GEHALT (01.01., lib/resolve/erfolgs-gehalt.ts): Wechselliste der laufenden Saison. */
@@ -7091,7 +7128,7 @@ export type SeasonState = {
    * LOHNNIVEAU JE LEISTUNGSKLASSE (20.12., lib/contracts/gehaltskurve.ts, Stempel `lohnKlassen`): das Buch der vier Klassen-Niveaus (schwach bis stark, Mittel 1).
    * `saison` = die Saison, an deren Ende zuletzt nachgezogen wurde (je Saison genau einmal). Fehlt es, gilt der Start (die heutige Gehaltskurve).
    */
-  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number; /** Lohnhoehe der vier Kontinente (Stempel `lohnGebiet`); Olympiade steht in `hoehe`. Fehlt = 1. */ hoeheGebiet?: { AUR: number; SOL: number; BRU: number; VES: number }; /** Kontrolle (Stempel `lohnGebiet`): Abstand der Kader zum Soll und Anteil Klubs im Minus je Gebiet. */ gebietAbstand?: Record<string, number>; gebietNot?: Record<string, number> } | null;
+  lohnNiveau?: { saison: string; niveau: [number, number, number, number]; druck?: [number, number, number, number]; /** Allgemeine Lohnhoehe (weicher Regler, Start 1); fehlt = 1. */ hoehe?: number; /** Signal der Hoehe in dieser Messung: Anteil Klubs mit Kader unter 12 minus Anteil ab 15 (Kontrolle). */ hoeheSignal?: number; /** Lohnhoehe der vier Kontinente (Stempel `lohnGebiet`); Olympiade steht in `hoehe`. Fehlt = 1. */ hoeheGebiet?: { AUR: number; SOL: number; BRU: number; VES: number }; /** Kontrolle (Stempel `lohnGebiet`): Abstand der Kader zum Soll und Anteil Klubs im Minus je Gebiet. */ gebietAbstand?: Record<string, number>; gebietNot?: Record<string, number>; /** STAR_LOHN: Niveau stammt aus der Rechnung mit der Regel. */ starLohn?: true } | null;
   /** MARKTWERT_MODELL (21.12., lib/resolve/marktwert-modell.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = das Spiel wurde als Marktwert-Modell-Spiel angelegt. */
   marktwertModell?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**

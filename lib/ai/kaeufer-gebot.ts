@@ -15,7 +15,9 @@
  * gebucht wird noch nichts (der Angebotsablauf V1 und der Bieterwettstreit V3 lesen die Gebote später). Ohne den Stempel (Standard alt)
  * oder ohne `OLY_VERHANDLUNG=neu` kauft die KI wie heute, der Stand bleibt leer.
  */
-import { spielerSagtJa } from "@/lib/wechsel/zwei-ja-spielstand";
+import { vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
+import { gehaltZumUeberzeugen, NACHLEGEN_STUFEN } from "@/lib/market/ueberschuss-nachlegen";
+import { ueberhangFensterOffen } from "@/lib/market/fenster-ueberhang-lage";
 import { kiUeberschussKaufAktivFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
 import { verstaerkungsEifer } from "@/lib/market/ueberschuss-kauf";
 import { haltungsEifer } from "@/lib/market/klub-haltung";
@@ -58,6 +60,7 @@ import { seededFormJitter } from "@/lib/lineups/legacy-lineup-modifiers";
 import { istAuslandKlubId, sichtFuerVerein } from "@/lib/market/ausland-direktkauf";
 import { auslandsVorauswahl, auslandsZiele } from "@/lib/market/ki-direkt-ausland";
 import { mindestGehaltImWechsel } from "@/lib/market/wechsel-gehalt";
+import { gehaltZuTeuer, istKlamm } from "@/lib/ai/gehalts-falle";
 import { OHNE_TAUSCH_MINDESTKADER, kiOhneTauschAktivFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { abnehmerVorschau } from "@/lib/ai/ki-tausch-abnehmer";
 import { kiTauschAktivFuer, schonGewechselt, verkaeuferKapazitaetFuer, tauschKandidaten, volltauschFuer, waehleTauschAbgang } from "@/lib/ai/ki-tausch";
@@ -123,6 +126,8 @@ type Ziel = {
   stoppZiel: number;
   /** KB1b: nur durch die gesenkte Schwelle ein Ziel. */
   gelegenheit: boolean;
+  /** NACHLEGEN: ueber dem normalen Angebot, damit er Ja sagt. */
+  gehaltFaktor?: number;
   sicht: KvSicht | null;
   stufe: number | null;
   vorsprung: number;
@@ -350,6 +355,7 @@ function bereiteTeamVor(
   // KLUB_PLAN (K2): seine Wünsche stehen vorn und dürfen bis zu seinem Höchstpreis die Schwelle wie ein Gelegenheitskauf senken.
   const planWuensche = planWunschFolge(gameState, teamId, saveId);
   const stoppWunsch = kvGelegenheitSchwelle(stopp);
+  const klamm = istKlamm(gameState, teamId);
   // KI_DIREKT_AUSLAND: vom Ausland nur die Spieler genau rechnen, die sich fuer diesen Klub lohnen koennen.
   const kandidatenViews = auslandsVorauswahl(
     plan.candidates,
@@ -363,6 +369,8 @@ function bereiteTeamVor(
     const mitGehalt = mindest > kandidat.salary ? { ...kandidat, salary: mindest } : kandidat;
     const view = rechnung ? { ...mitGehalt, ...rechnung(mitGehalt.playerId, mitGehalt.marketValue) } : mitGehalt;
     if (!zeile || schonVersucht.has(view.playerId) || gewechselt.has(view.playerId)) continue;
+    // GEHALTSFALLE: auch das Mindestgehalt im Wechsel darf einen klammen Klub nicht ueberteuern.
+    if (klamm && gehaltZuTeuer(gameState, teamId, view.salary, view.marketValue)) continue;
     // Verkäufer unter dem Mindestkader gibt keinen Spieler her (Konzept 8c, „nicht zu haben“; die Feinheiten kommen mit KB1b).
     // KADER_AM_WECHSEL (22.12.): es zaehlt der Kader des Verkaeufers am Wechseltag; wer als Mensch selbst entscheidet, bekommt das Angebot trotzdem.
     if (amWechsel) {
@@ -376,7 +384,8 @@ function bereiteTeamVor(
     if (brauchtTausch && !(kiTauschAktivFuer(gameState) && (mehr || ohneTausch || istKiTeam(gameState, zeile.eintrag.teamId)) && waehleTauschAbgang(gameState, teamId, view.salary, gehaltFrei ?? Number.POSITIVE_INFINITY, new Set(), mehr || ohneTausch ? null : verkaeuferKapazitaetFuer(gameState, zeile.eintrag.teamId, zeile.eintrag.salary ?? 0), volltausch ? view.marketValue : null, null, view.marketValue) != null)) continue;
     if (spart && philosophieFaktor(linie!, view) < 1) continue;
     // UEBERSCHUSS_KAUF: wer ohnehin Nein sagt, belegt keinen Gebotsplatz; das naechstbeste Ziel rueckt nach (gleiche Rechnung wie beim Abschluss).
-    if (neinVorher && !spielerSagtJa(gameState, { playerId: view.playerId, teamId, gehaltNeu: view.salary, gehaltMarkt: view.salary })) continue;
+    const gehaltFaktor = neinVorher ? gehaltZumUeberzeugen(gameState, view.playerId, teamId) : NACHLEGEN_STUFEN[0];
+    if (gehaltFaktor == null) continue;
     // Billige Vorprüfung: schon beim kleinstmöglichen Richtpreis (0,1 × MW) verliert „kaufen“ gegen „nichts tun“? Dann weiter.
     const wunsch = wunschpreise?.get(`${zeile.eintrag.teamId}:${view.playerId}`) ?? null;
     const geplant = planWuensche.get(view.playerId) ?? null;
@@ -456,6 +465,7 @@ function bereiteTeamVor(
     if (richtpreis > klubGrenze + 0.005) continue;
     ziele.push({
       playerId: view.playerId,
+      ...(gehaltFaktor > NACHLEGEN_STUFEN[0] ? { gehaltFaktor } : {}),
       besitzerTeamId: zeile.eintrag.teamId,
       marktwert,
       richtpreis,
@@ -598,6 +608,7 @@ function rechneKaeuferGebote(
   }
 
   const gebote: KiGebot[] = [];
+  const vorstandVorab = kiUeberschussKaufAktivFuer(gameState);
   const einstieg = kaeuferEinstiegAktivFuer(gameState);
   let verloren = 0;
   const vergeben = new Set<string>();
@@ -704,12 +715,17 @@ function rechneKaeuferGebote(
           if (abnehmer && kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length - 1, rosterMaxFuer(kaderPlusFuer(gameState)))) continue;
           const wahl = waehleTauschAbgang(gameState, team.teamId, ziel.view.salary, team.gehaltFrei ?? (ziel.volltausch ? Number.POSITIVE_INFINITY : 0), team.abgaengeVergeben, mehr || kiOhneTauschAktivFuer(gameState) ? null : verkaeuferKapazitaetFuer(gameState, ziel.besitzerTeamId, ziel.besitzerGehalt), ziel.volltausch ? ziel.view.marketValue : null,
             abnehmer ? (playerId) => (kaeufersAbnehmer = abnehmer.finde(playerId, team.teamId, ziel.besitzerTeamId)) != null : null, ziel.view.marketValue);
-          if (!wahl) continue;
-          abgang = wahl.playerId;
+          // FENSTER_UEBERHANG: findet sich jetzt kein Abgang, darf er fuer eine klare Verstaerkung erst kaufen und verkauft bis Fensterschluss.
+          const erstKaufen = !wahl && ueberhangFensterOffen(gameState) && verstaerkungsEifer(gameState, team.teamId)(ziel.view.marketValue) > 1 &&
+            !kaderVollFuerKauf(gameState, team.teamId, ziel.playerId, gameState.rosters.filter((e) => e.teamId === team.teamId).length, rosterMaxFuer(kaderPlusFuer(gameState)));
+          if (!wahl && !erstKaufen) continue;
+          abgang = wahl?.playerId ?? null;
         }
         const wissensgrad = Math.max(optionen?.wissensgradMin ?? 0, team.wissen(ziel.playerId));
         const mindestGebot = ueberWert ? Math.max(preisUeber, ziel.richtpreis) : null;
         // Reservierung: was im Gebot steckt, ist ausgegeben (gerechnet mit dem Allein-Gebot; im Wettstreit hebt es nur bis zur ZB, die selbst im Rest liegt).
+        // Gibt der Vorstand diese Ablöse nicht frei, platzt das Angebot beim Anlegen: dann gleich das naechste Ziel (reiche Klubs zahlen bar).
+        if (vorstandVorab && !vorstandGibtAbloeseFrei(gameState, team.teamId, mindestGebot ?? ziel.richtpreis)) continue;
         const reserviert = mindestGebot ?? kbGebot(ziel.richtpreis, zb, KB_EIFER_ALLEIN, wissensgrad);
         if (!team.budget.reserviere(reserviert)) continue;
         genannt += 1;
@@ -790,6 +806,7 @@ function rechneKaeuferGebote(
             }
           : {}),
         ...(sieger.abgang ? { tauschAbgangPlayerId: sieger.abgang } : {}),
+        ...(sieger.ziel.gehaltFaktor ? { gehaltFaktor: sieger.ziel.gehaltFaktor } : {}),
         ...(sieger.mindestGebot != null ? { ueberWert: true } : {}),
         ...(sieger.ziel.eroeffnungFaktor != null && sieger.ziel.eroeffnungFaktor < 1 ? { eroeffnungFaktor: Math.round(sieger.ziel.eroeffnungFaktor * 1000) / 1000 } : {}),
       });

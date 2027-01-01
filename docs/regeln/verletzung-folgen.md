@@ -100,3 +100,15 @@
 - **Schalter:** neue Spiele; Rückweg `OLY_VERLETZUNG_SCHADEN=alt` (gibt alle Abzüge zurück), Notbremse `alt-sofort`. Wirkt nur zusammen mit `verletzungsFolgen`.
 - **Offen:** Anfälligkeit (V6), Potenzial-Anzeige (V5).
 - **Wächter:** `tests/verletzungs-schaden-buchung.test.ts`, `tests/verletzungs-schaden-stempel.test.ts`.
+
+## Potenzial (Stempel `potenzialSchaden`, Chris 01.01.)
+
+**Chris:** „wirken sich leiden und shcwere verletzungen wirkklich auf spieler und deren entwicklung aus? Ich finde das könnte sich auch auf deren potential auswirken“. Zu den Beispielen dazu: „sieht gut aus“.
+
+- **Verletzung:** nur schwer und sehr schwer. Sobald die Erholung abgeschlossen ist, fehlt der bleibende Attributverlust auch beim Potenzial: Schätzung, wahrer Wert (`potenzialUnsicher`) und Obergrenze des betroffenen Attributs. Der Wert wandert nach `VerletzungsSchadenRecord.imPotenzial`, damit `ohneVerletzungsAbzug` ihn nicht ein zweites Mal als Luft rechnet.
+- **Was sich ändert:** Die erreichbare Gesamtstärke war über die Wachstumsrechnung schon vorher um die Narbe gesenkt. Neu ist, dass das gezeigte Potenzial, Marktwert und KI das wissen und dass das verletzte Attribut nicht wieder aufgefüllt wird.
+- **Leiden:** nur Stufe 3 beim Beginn oder chronisch. Solange es da ist, zählt die Hälfte seines Abzugs; nach der Heilung bleibt ein Fünftel davon (`POTENZIAL_SCHADEN_ZAHLEN`). Leichte ändern nichts.
+- **Selten andersherum:** nach einer sehr schweren Verletzung oder einem ausgeheilten schweren Leiden mit 8 % ein Plus auf Wille und Entschlossenheit.
+- **Code:** `lib/progression/potenzial-schaden-spieltag.ts`, Buchung nach Leiden und Folgeschaden, vor dem Marktwert. Gilt auch im Ausland. Anzeige ohne Zahlen: Akte (Karriere), Postfach, Leiden-Hover.
+- **Schalter:** nur neue Spiele; Rückweg `OLY_POTENZIAL_SCHADEN=alt` (gibt alles zurück), Notbremse `alt-sofort`.
+- **Wächter:** `tests/potenzial-schaden-buchung.test.ts`, `tests/potenzial-schaden-stempel.test.ts`.

@@ -138,6 +138,7 @@ Je System: **Vision** (was Chris will), **Heute** (was gilt oder gebaut ist), **
 
 - **Vision:** Seelische und körperliche Leiden (Depression, Abschottung, Grob- und Feinmotorik) als Statuseffekt, teils heilbar, teils bleibend. Sie haben **einen Auslöser** und treten nur sehr selten einfach so auf (Chris, 23.12.). Ernst und knapp erzählt, Humor nur in Kommentar und Liga-Zeitung. Gilt in **allen Ligen**, auch im Ausland.
 - **Heute** (neue Spiele): rund 25 neue Fälle je Saison in einer Liga, mit Icons und Hover-Erklärung. Die Behandlung im Reha-Zentrum wählt man selbst (15 bis 10 % Tagesgehalt je Spieltag und Fall, je nach Reha-Stufe; Spezialtrakt billiger); selten verweigert ein Spieler. Regeln: `spieler-leiden.md`.
+- **Potenzial** (Chris, 01.01.; nur neue Spiele): Schwere Verletzungen senken das Potenzial um das, was nicht zurückkommt; schwere und chronische Leiden drücken es, nach der Heilung kommt das meiste zurück; leichte ändern nichts. Selten wächst jemand daran mental. Details `verletzung-folgen.md`, Abschnitt „Potenzial“.
 - **Offen:** Sonderwirkungen (Beziehungen, Müdigkeit, Verletzungsgefahr), Linderung durch Freunde und Kapitän, KI schont Leidende, Ereigniskarten, Schübe, Kachel auf der Teamseite; die Fallzahlen am echten Spiel sind nicht gemessen.
 
 ## Teams, Welt, Rivalität
@@ -166,6 +167,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 
 - **Vision:** Gehalt ist **dynamisch** (Gebiet, Leistungsklasse, Wesen, Reiz des Klubs). Wer unbedingt kommen will, gibt spürbar nach. **Erst das Geld, dann das Gehalt.** Kein harter Gehaltsdeckel; der Vorstand straft nie mit Geld.
 - **Heute:** Das Gehalt liest den Leistungswert. KI-Klubs haben beim Kauf eine Gehaltsgrenze als Pleiteschutz (darüber nur Tausch; bleibt so, 30.12.). Die persönliche Lage wirkt um höchstens ±30 %; wer altersbedingt nachlässt, bekommt höchstens 2 Saisons. **Liga-Klausel** in jedem neuen Vertrag (neue Spiele): Abstieg −25 %, Aufstieg +33 % Gehalt. **Spielerwünsche** und Nachlass für Spieler, die zu uns wollen (`spieler-wuensche.md`, `gehalts-nachlass.md`). Die KI verlangt nie über 2 × MW, ab 50 C 1,6 × (alle Stände).
+- **Stars und Talente** (1.1., Entwurf, `star-lohn.md`): Wer zum Star wird, will spätestens bei der Verlängerung wie ein Star verdienen; Talente preisen ihr Wachstum ein, selbstbewusste binden sich nur kurz.
 - **Vorstand:** Verhandlungstisch zum Zusammenstellen (`verhandlungstisch.md`, alle Stände). Die Saison hat ein Saisonziel plus Nebenziele (`vorstand-ziele.md`); Sommergeld wird nach der Abrechnung sofort frei.
 - **Apron** (Luxusabgabe) ist scharf: in neuen Spielen ab dem 1,15- bzw. 1,42-Fachen des Median-Gehalts, sonst 1,00 bzw. 1,15; schon im Startdraft berücksichtigt.
 
@@ -179,6 +181,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 
 - **Vision:** Verhandlungen sind **Chris' Lieblingsteil**: Hin und Her mit FM-Tiefe, bei Klubs (Ablöse) wie bei Spielern (Vertrag). Reger Handel, loyale Spieler, alte Veteranen für kleine Teams. „Krüppel auslaufen lassen, Star ablösefrei holen“ muss teuer sein. Kein ständiges Hin und Her derselben Spieler.
 - **Heute:** Zwei Fenster (Saisonmitte, Saisonwechsel), dazwischen vormerken oder verbindlich zusagen. Höchstens ein Wechsel je Spieler und Fenster, frisch verlängert heißt kein Wechsel im nächsten Fenster. Vertragsende ist ablösefrei, **aber jeder ablösefreie Neuzugang kostet Handgeld** (10 bis 55 % des MW; `handgeld.md`). Raten wie im FM. Dazu **Kaderrollen mit Einsatzversprechen** (Chris, 21.12.), Angebots-Tisch, **Leihe mit Kaufoption**, **Rückkaufrecht**, Interesse-Aufschlag, „Zu haben“ und Marktwoche in drei Runden.
+- **Arme Klubs** (01.01.): wer klamm ist, verlängert nichts Überteuertes, leiht günstig aus dem Ausland, und die erste Stufe Fanshop und Marketing lohnt sich auch für Kleine (`gehalts-falle.md`).
 - **KI-Klubs** halten Stars und Stamm, ersetzen Abgänge früh, zahlen untereinander höchstens das 1,3-Fache (ab 40 C 1,5-fache) des MW und geben ab hoher Ablöse mindestens 2 Vertragsjahre. Die Cash Creators handeln nur mit Gewinn.
 - **Ausland:** zahlt normal höchstens den MW, bei echter Kaderlücke 20 % mehr; **für unsere Stammkräfte und besten sechs bis zum 1,6-Fachen** (Chris, 28.12.; alle Stände). Direktkauf bei Auslandsklubs geht. Ziel (Chris, 29.12., Richtwert): nach 20 Saisons spielen 45 bis 50 der besten 300 bei uns. Brumeval und Vesperia zahlen für die Aussortierten aus Aurelien und Solmara keine Ablöse, damit sie nicht ausbluten (01.01.).
 - **Offen:** Verhandlungsfenster in voller FM-Tiefe; der Satz „Mehr Geld ändert daran nichts“ soll nicht immer stimmen (zu prüfen).
@@ -226,6 +229,7 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **KI-Klubs wollen wettbewerbsfähig bleiben** (Chris 01.01., `klub-haltung.md`): Verkaufsgewinne sind gut, aber wer Geld hat, hält seine Leistungsträger, ersetzt Abgänge und steckt Geld zuerst in den Kader, dann in Gebäude.
 - **Hochtraden lohnt sich** (Chris 01.01., `kauf-rechnung.md`): Verkaufserlös ist zuerst Transfergeld; die KI rechnet beim Kauf ein, dass ein fertiger Spieler sofort hilft und später wieder etwas einbringt.
 - **Reiche KI-Klubs setzen ihr Geld ein** (Chris, 01.01.): je mehr übrig ist, desto eher und teurer kaufen sie Bessere; Sparen wird nicht bestraft (`docs/regeln/ki-ueberschuss-kauf.md`).
+- Im Transferfenster darf jeder Kader kurz auf 20; bis Fensterschluss wieder höchstens 18, sonst geht es nicht weiter (Chris 1.1.; `ki-ueberschuss-kauf.md`).
   - GMs haben Investitionsvorlieben (Scouting, Training, Reha).
   - Ihre Entscheidungen erscheinen nachvollziehbar in den Liga-News (Transfers, Gerüchte, „warum geboostet“).
 - **Kein Gummiband.** Sponsoren sichern die unteren Plätze so ab, dass man mit Sparen im Plus bleibt, auch in tieferen Ligen.

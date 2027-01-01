@@ -23,12 +23,14 @@
  */
 import { moralAbsageFuer } from "@/lib/resolve/moral-absage";
 import { verletzungsSchadenFuer } from "@/lib/resolve/verletzungs-schaden";
+import { potenzialSchadenFuer } from "@/lib/resolve/potenzial-schaden";
 import { abstiegsKlauselFuer } from "../lib/resolve/abstiegs-klausel";
 import { gemeinsamerMarktFuer } from "@/lib/resolve/gemeinsamer-markt";
 import { auslandPreisGleichFuer } from "@/lib/resolve/ausland-preis-gleich";
 import { sponsorZielTauschFuer } from "@/lib/resolve/sponsor-ziel-tausch";
 import { erstVerlaengernFuer } from "@/lib/resolve/erst-verlaengern";
 import { kiVertragsMassFuer } from "@/lib/resolve/ki-vertrags-mass";
+import { gehaltsFalleFuer } from "@/lib/resolve/gehalts-falle";
 import { verlaengernVorVerkaufFuer } from "@/lib/resolve/verlaengern-vor-verkauf";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -239,6 +241,7 @@ import { auslandsVerletzungenFuer } from "@/lib/resolve/auslands-verletzungen";
 import { vkWegFuer } from "@/lib/resolve/vk-weg";
 import { kaufHaltbarFuer } from "@/lib/resolve/kauf-haltbar";
 import { gehaltPufferFuer } from "@/lib/resolve/gehalt-puffer";
+import { starLohnFuer } from "@/lib/resolve/star-lohn";
 import { gehaltAusKasseFuer } from "@/lib/resolve/gehalt-aus-kasse";
 import { mehrWechselFuer } from "@/lib/resolve/mehr-wechsel";
 import { verkaeuferWichtigkeitFuer } from "@/lib/resolve/verkaeufer-wichtigkeit";
@@ -255,6 +258,7 @@ import { eingriffeRegelFuer } from "@/lib/resolve/eingriffe-regel";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
 import { normalPreisFuer } from "@/lib/resolve/normal-preis";
 import { geldVerteilungFuer } from "@/lib/resolve/geld-verteilung";
+import { marketingWachstumFuer } from "@/lib/resolve/marketing-wachstum";
 import { einnahmenFansFuer } from "@/lib/resolve/einnahmen-fans";
 import { tvAufschlagFuer } from "@/lib/resolve/tv-aufschlag";
 import { tvLeistungFuer } from "@/lib/resolve/tv-leistung";
@@ -314,6 +318,7 @@ import { stammHaltenFuer } from "@/lib/resolve/stamm-halten";
 import { kiUeberschussKaufFuer } from "@/lib/resolve/ki-ueberschuss-kauf";
 import { klubHaltungFuer } from "@/lib/resolve/klub-haltung";
 import { kaufRechnungFuer } from "@/lib/resolve/kauf-rechnung";
+import { fensterUeberhangFuer } from "@/lib/resolve/fenster-ueberhang";
 import { kiKaufpreisFuer } from "@/lib/resolve/ki-kaufpreis";
 import { kaufMitVertragFuer } from "@/lib/resolve/kauf-mit-vertrag";
 import { zinsenFuer } from "@/lib/resolve/zinsen";
@@ -399,6 +404,7 @@ import { auslandEntwicklungFuer } from "@/lib/resolve/ausland-entwicklung";
 import { klassenAusgleichFuer } from "@/lib/resolve/klassen-ausgleich";
 import { nachwuchsSchubFuer } from "@/lib/resolve/nachwuchs-schub";
 import { leistungJeSpielFuer } from "@/lib/resolve/leistung-je-spiel";
+import { ppEignungFuer } from "@/lib/resolve/pp-eignung";
 import { altersRisikoFuer } from "@/lib/resolve/alters-risiko";
 import { volkAlterungFuer } from "@/lib/resolve/volk-alterung";
 import { entwicklungsplaetzeFuer } from "@/lib/resolve/entwicklungsplaetze";
@@ -538,13 +544,16 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kiUeberschussKauf", "kiUeberschussKauf", kiUeberschussKaufFuer(gs, md)),
     z("klubHaltung", "klubHaltung", klubHaltungFuer(gs, md)),
     z("kaufRechnung", "kaufRechnung", kaufRechnungFuer(gs, md)),
+    z("fensterUeberhang", "fensterUeberhang", fensterUeberhangFuer(gs, md)),
     z("gemeinsamerMarkt", "gemeinsamerMarkt", gemeinsamerMarktFuer(gs, md)),
     z("auslandPreisGleich", "auslandPreisGleich", auslandPreisGleichFuer(gs, md)),
     z("erstVerlaengern", "erstVerlaengern", erstVerlaengernFuer(gs, md)),
     z("sponsorZielTausch", "sponsorZielTausch", sponsorZielTauschFuer(gs, md)),
     z("kiVertragsMass", "kiVertragsMass", kiVertragsMassFuer(gs, md)),
+    z("gehaltsFalle", "gehaltsFalle", gehaltsFalleFuer(gs, md)),
     z("abstiegsKlausel", "abstiegsKlausel", abstiegsKlauselFuer(gs, md)),
     z("verletzungsSchaden", "verletzungsSchaden", verletzungsSchadenFuer(gs, md)),
+    z("potenzialSchaden", "potenzialSchaden", potenzialSchadenFuer(gs, md)),
     z("verlaengernVorVerkauf", "verlaengernVorVerkauf", verlaengernVorVerkaufFuer(gs, md)),
     z("moralLeistung", "moralLeistung", moralLeistungFuer(gs, md)),
     z("kiVerkaufLeistung", "kiVerkaufLeistung", kiVerkaufLeistungFuer(gs, md)),
@@ -591,6 +600,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("kaufHaltbar", "kaufHaltbar", kaufHaltbarFuer(gs, md)),
     z("gehaltPuffer", "gehaltPuffer", gehaltPufferFuer(gs, md)),
     z("gehaltAusKasse", "gehaltAusKasse", gehaltAusKasseFuer(gs, md)),
+    z("starLohn", "starLohn", starLohnFuer(gs, md)),
     z("mehrWechsel", "mehrWechsel", mehrWechselFuer(gs, md)),
     z("verkaeuferWichtigkeit", "verkaeuferWichtigkeit", verkaeuferWichtigkeitFuer(gs, md)),
     z("angebotsStreuung", "angebotsStreuung", angebotsStreuungFuer(gs, md)),
@@ -606,6 +616,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("normalPreis", "normalPreis", normalPreisFuer(gs, md)),
     z("geldVerteilung", "geldVerteilung", geldVerteilungFuer(gs, md)),
     z("einnahmenFans", "einnahmenFans", einnahmenFansFuer(gs, md)),
+    z("marketingWachstum", "marketingWachstum", marketingWachstumFuer(gs, md)),
     z("tvAufschlag", "tvAufschlag", tvAufschlagFuer(gs, md)),
     z("tvLeistung", "tvLeistung", tvLeistungFuer(gs, md)),
     z("auslandAufAbstieg", "auslandAufAbstieg", auslandAufAbstiegFuer(gs, md)),
@@ -808,6 +819,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("auslandEntwicklung", "auslandEntwicklung", auslandEntwicklungFuer(gs, md)),
     z("nachwuchsSchub", "nachwuchsSchub", nachwuchsSchubFuer(gs, md)),
     z("leistungJeSpiel", "leistungJeSpiel", leistungJeSpielFuer(gs, md)),
+    z("ppEignung", "ppEignung", ppEignungFuer(gs, md)),
     z("klassenAusgleich", "klassenAusgleich", klassenAusgleichFuer(gs, md)),
     z("altersRisiko", "altersRisiko", altersRisikoFuer(gs, md)),
     z("volkAlterung", "volkAlterung", volkAlterungFuer(gs, md)),

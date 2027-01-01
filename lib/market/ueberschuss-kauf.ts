@@ -20,7 +20,7 @@ export const UEBERSCHUSS_KAUF = {
   anteilZweiteLiga: 0.5,
 } as const;
 
-function lage(gameState: GameState, teamId: string): { ueberschuss: number; gehaelter: number } {
+export function lage(gameState: GameState, teamId: string): { ueberschuss: number; gehaelter: number } {
   const gehaelter = gameState.rosters.filter((r) => r.teamId === teamId).reduce((s, r) => s + (r.salary ?? 0), 0);
   const kasse = gameState.teams.find((t) => t.teamId === teamId)?.cash ?? 0;
   if (!(gehaelter > 0) || istGeldverleiher(gameState, teamId)) return { ueberschuss: 0, gehaelter };

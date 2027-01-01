@@ -301,6 +301,8 @@ describe("(c) Resolve-Engine bucht das Rennen", () => {
       ],
     };
     const ppByPlayer = new Map(["A", "B", "C", "D"].flatMap((t) => [[`${t}-p0`, 4.4], [`${t}-p1`, 1.1]] as const));
+    // Hier geht es um die Quelle der PP (Rennen). "PP nach Eignung" ordnet dieselben Werte im Feld neu zu und hat eigene Tests.
+    (gs.seasonState as unknown as Record<string, unknown>).ppEignung = { seasonId: gs.season.id, wechsel: [{ ab: null, format: "alt" }] };
     const preview = buildLegacyMatchdayResolvePreview(resolveContexts(gs), {
       bahnPodRohdatenByDisciplineId: new Map([[STAFFEL, new Map([[pod!.id, roh]])]]),
       arenaIndividualBoxscorePpsByDisciplineId: new Map([[STAFFEL, ppByPlayer]]),

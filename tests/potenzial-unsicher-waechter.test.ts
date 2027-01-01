@@ -19,6 +19,8 @@ const ERLAUBT: Record<string, Erlaubnis> = {
   "lib/data/olyDataTypes.ts": { namen: ["wahresPotenzial", "potenzialFall", "potenzialVerteilung"] },
   // Saisonwechsel schreibt den verschobenen Wert; die Modell-Migration behaelt ihn.
   "lib/progression/player-potential-service.ts": { namen: ["wahresPotenzial", "potenzialFall", "potenzialVerteilung"] },
+  // Potenzialschaden (01.01.): senkt den wahren Wert um dieselben Punkte wie die Schaetzung, zeigt ihn nie.
+  "lib/progression/potenzial-schaden-spieltag.ts": { namen: ["wahresPotenzial"] },
   // Wiedergeburt: wirft die alten Werte weg.
   "lib/alter/karriere-ende.ts": { namen: ["wahresPotenzial", "potenzialFall", "potenzialVerteilung"] },
   // Gebuchtes Wachstum: Training je Spieltag, Saisonende, Spieler ohne Kader.

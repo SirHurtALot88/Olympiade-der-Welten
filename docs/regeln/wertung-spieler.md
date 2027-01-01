@@ -307,6 +307,17 @@ Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, a
 
 **Verkaufsbewertung nach eigener Leistung** (23.12.): derselbe Vergleich für die KI, nur neue Spiele; die Sätze im Verkaufsfenster gelten für alle (`docs/regeln/ki-verkauf-leistung.md`).
 
+## PP passend zur Eignung (01.01.)
+
+Wörtlich (Chris): „es wäre gut wenn die PPs aller teilnehmer sich ungefähr gleich bei allen diszis verteilt -> klar geht nicht immer aber auch hier wären 0,75 schon sinnvoll als ziel“.
+
+- **Befund (Langlauf-Saison 11, Zusammenhang Eignung zu PP je Einsatz):** Climbing 0,29, Football 0,42, Spurt 0,49, Staffel 0,51, Takeshi 0,52, sonst 0,64 bis 0,82. Die PP folgen der Rangfolge im Motor; `finalPlayerScore` ist die Wertung **vor** der Simulation und sagt nichts über die Arena.
+- **Regel:** je Disziplin und Spieltag werden **dieselben PP-Werte** neu zugeordnet, Reihenfolge = Mischung aus Arena-Platz und Wertungs-Platz, Anteil je Disziplin in `PP_EIGNUNG_ANTEIL` (`lib/resolve/pp-eignung.ts`, höchstens 0,5). Teamergebnis, Tabelle, Geld, PP-Summe und Motor bleiben gleich; Platz, Medaillen, MVS, Training und Marktwert folgen den neuen PP.
+- **Nachgerechnet, nicht neu gespielt** (neue Zuordnung auf die gebuchten Spiele der Saison 11): Climbing 0,58, Football 0,61, alle anderen 0,70 bis 0,82. Bestätigung im nächsten Langlauf.
+- **Arena muss spürbar zählen** (Koordinator, 01.01.): Anteil deshalb höchstens 0,5. Mittelstarke Spieler in Climbing: starkes Arena-Spiel etwa 2,6 PP, verpatztes 0,6 (vorher 3,4 und 0,3); Football 2,7 und 0,2 (vorher 3,7 und 0,0). Bei 0,75 wären es in Climbing nur 1,8 und 0,9 gewesen (rho 0,68).
+- **Stempel** `seasonState.ppEignung` (`ppEignungFuer`), ab dem nächsten Spieltag, gebuchte bleiben. Rückweg `OLY_PP_EIGNUNG=alt`.
+- **Offen:** Der laufende Impact im Arena-HUD zeigt weiter den Arena-Stand und ist als vorläufig benannt; beim Abpfiff steht die gebuchte Zahl.
+
 ## Platz und Medaillen folgen der echten Leistung (22.12.)
 
 Fund beim Bau der Leistungsseite: in Arena-Disziplinen kam `rankInDiscipline` (daraus Medaillen, Top 10/25/50, Tages-MVP) aus der
