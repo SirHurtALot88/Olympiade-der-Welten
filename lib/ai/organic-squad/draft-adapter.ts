@@ -26,6 +26,9 @@ import { classifyCompositionLane, deriveCompositionCounts } from "@/lib/ai/organ
 import { computeDisciplineNeeds, deriveNeedAxisWeights, ligaMittelfeld, type LageDisziplin } from "@/lib/ai/organic-squad/discipline-need";
 import { kiDraftPlanAktivFuer } from "@/lib/resolve/ki-draft-plan";
 import { kiStufenProfilFuer } from "@/lib/ai/ki-stufe-werte";
+import { draftKaderBank } from "@/lib/ai/organic-squad/draft-bank";
+import { kiDraftBankFuer } from "@/lib/resolve/ki-draft-bank";
+import { kiStufeFuer } from "@/lib/resolve/ki-stufen";
 import { draftAlterGewicht, draftAlterWerte } from "@/lib/ai/organic-squad/draft-alter";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { kiDraftAlterAktivFuer } from "@/lib/resolve/ki-draft-alter";
@@ -701,6 +704,16 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
   const draftPlan = imStartdraft && kiDraftPlanAktivFuer(input.gameState) && (stufenProfil?.draftMitPlan ?? true);
   const ligaFeld = draftPlan ? baueLigaFeld(input.gameState, input.team.teamId, kiSicht) : null;
 
+  // KADERBANK (Stempel `kiDraftBank`): nur im laufenden Startdraft; wie streng, sagen KI-Stufe und Risikofreude des Sportchefs.
+  const kaderBank =
+    imStartdraft && kiDraftBankFuer(input.gameState) === "neu"
+      ? draftKaderBank({
+          stufe: kiStufeFuer(input.gameState, input.team.teamId),
+          risiko: resolveGmBias(input.gameState, input.team.teamId).riskTolerance,
+          stammPreis: () => buildLeagueMarketBrackets(input.gameState.players.map((player) => preisWertFuer(input.gameState, player))).depth.targetMw,
+        })
+      : undefined;
+
   // FINANZKONZEPT V2 (Stufe 1 bis 3), alles per Env einzeln abschaltbar fuer den A/B-Vergleich.
   //  Stufe 1: Ruecklage nach Finanzwert (Budget = Kasse + Kaderwert, Zielgehalt statt Gehalt des leeren Kaders).
   //  Stufe 3: der Vorstand sperrt vom Geld UEBER der Ruecklage den Anteil (1 - Freigabe); das Team plant mit
@@ -1012,6 +1025,7 @@ export function buildOrganicDraftFrame(input: OrganicDraftPlanInput): OrganicDra
     economy: economyFuer(planWeights, gmRuecklage != null ? undefined : salaryCeilingDebug?.salaryCeiling),
     draftSeed: input.draftSeed ?? null,
     ...(stufenProfil && stufenProfil.draftZufall !== 1 ? { draftZufall: stufenProfil.draftZufall } : {}),
+    ...(kaderBank ? { kaderBank } : {}),
     // KI_KLUB_WISSEN: vor dem Kauf erfragt das Team den genauen Preis (wie der Mensch im Draft); die Merkliste (`marktModus`) rechnet nur mit der Schätzung.
     ...(klubWissen && !input.marktModus ? { preisErfragen: preisAuskunftFuer(input.gameState, input.candidates) } : {}),
     // Nur gesetzt, wenn der Kaderplan laeuft (sonst fehlt das Feld: Builder bit-gleich zum Stand davor).

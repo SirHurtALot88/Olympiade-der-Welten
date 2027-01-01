@@ -264,6 +264,11 @@ export type OrganicSquadPlanInput = {
   /** KI_STUFEN: Anteil des Saat-Zufalls (1 bzw. fehlt = wie heute, kleiner = „Fegefeuer“ waehlt schaerfer). */
   draftZufall?: number;
   /**
+   * KADERBANK (Stempel `kiDraftBank`, s. `draft-bank.ts`): ab dem zweiten Spieler hält ein Kauf je weiterem Platz bis zum `spieler`-ten `platzPreis` statt des Platzpreises frei.
+   * Weich: passt damit niemand, gilt die Rechnung ohne sie.
+   */
+  kaderBank?: { spieler: number; platzPreis: number };
+  /**
    * PREISAUSKUNFT (KI_KLUB_WISSEN, Chris 22.12.): die Kandidaten stehen mit dem GESCHÄTZTEN Marktwert im Pool. Wie der Mensch darf das Team vor dem
    * Kauf den genauen Preis erfragen: `organicBuyStep` fragt ihn für die Kandidaten, die es wirklich kaufen würde, und bewertet damit neu. Fehlt = echte Preise.
    */
@@ -921,20 +926,26 @@ function bewerteSchritt(
     input.preisErfragen && grenze && belowOpt
       ? billigeReserve(pool.map(reservePreis).sort((left, right) => left - right), optTarget - squad.length - 1, Math.ceil((input.economy.platzWettbewerb ?? 1) / 4))
       : 0;
+  // KADERBANK: nach dem ersten Spieler bleibt für jeden weiteren Kernplatz etwas mehr liegen als der Platzpreis. Der erste Star bleibt frei.
+  let bankAufschlag =
+    input.kaderBank && squad.length > 0
+      ? Math.max(0, input.kaderBank.platzPreis - KADERPLAN_PLATZ_MIN_MW) *
+        Math.max(0, Math.min(input.kaderBank.spieler, input.economy.weights.optTarget) - squad.length - 1)
+      : 0;
   const hauptDurchgang = (mitFuellerSperre: boolean, ab = 0) => {
     for (const candidate of pool) {
       if (price(candidate) < ab || ueberGehaltsGrenze(candidate)) continue;
-      if (cash - kaufKosten(candidate) - reserveForPlan < planBoden) continue;
+      if (cash - kaufKosten(candidate) - reserveForPlan - bankAufschlag < planBoden) continue;
       if (mitFuellerSperre && price(candidate) < KADERPLAN_PLATZ_MIN_MW) continue;
       // Mit Kaderplan plant der Topf dieselben Plaetze wie die Kasse (Chris: gegen den echten Rahmen planen, nicht gegen die Kasse).
       const feeReserve = kaderplan ? reserveForPlan : reserveForMin;
       const gehaltReserve = kaderplan ? reserveSalaryForPlan : reserveSalaryForMin;
       if (grenze) {
         // Kaderpflicht-Freigabe (#1618): die laufende Grenze ist schon „ab jetzt" (abzueglich des bisher Ausgegebenen).
-        if (kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + Math.max(feeReserve, topfBisZiel) > grenze.fee + 1e-9) continue;
+        if (kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + Math.max(feeReserve + bankAufschlag, topfBisZiel) > grenze.fee + 1e-9) continue;
         if (Math.max(0, candidate.salary) + gehaltReserve > grenze.salary + 1e-9) continue;
       } else {
-        if (feeCap != null && spentFee + kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve > feeCap + 1e-9) continue;
+        if (feeCap != null && spentFee + kaufKosten(candidate) + haltbarBedarf(input, salaryTotal, candidate) + feeReserve + bankAufschlag > feeCap + 1e-9) continue;
         if (salaryCap != null && spentSalary + Math.max(0, candidate.salary) + gehaltReserve > salaryCap + 1e-9) continue;
       }
       if (salaryCeilingActive && salaryTotal + Math.max(0, candidate.salary) > salaryCeiling!) continue;
@@ -947,11 +958,12 @@ function bewerteSchritt(
   const sperreAktiv = rahmen ? (fuellerSperreImmer() && !input.economy.fuellenZuerst ? true : fuellerSperre) : ueberOptSperre;
   if (mindestPreis > 0) hauptDurchgang(sperreAktiv, mindestPreis);
   if (!best) hauptDurchgang(sperreAktiv);
-  if (!best && topfBisZiel > 0) {
+  if (!best && (topfBisZiel > 0 || bankAufschlag > 0)) {
     // Erst die Füller-Sperre lösen und die Reserve behalten, dann die Reserve aufgeben und wie ohne sie rechnen.
     if (sperreAktiv) hauptDurchgang(false);
     if (!best) {
       topfBisZiel = 0;
+      bankAufschlag = 0;
       if (mindestPreis > 0) hauptDurchgang(sperreAktiv, mindestPreis);
       if (!best) hauptDurchgang(sperreAktiv);
     }
