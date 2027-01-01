@@ -13,7 +13,7 @@
 
 ## Maßstab
 
-Neue Spiele rechnen mit Maßstab 2,5 (`ARENA_MASSSTAB_WEIT`, `lib/arena/arena-modell.ts`): Grundarena, Ausbau-Schritt (2.500, Logen 250) und Obergrenzen mal 2,5, Kartenpreis durch 2,5, Start-Fans der Formel und Stern-Wirkung mal 2,5. **Bau und Unterhalt je Schritt bleiben**, deshalb ist das Geld dasselbe.
+Neue Spiele rechnen mit Maßstab 2,5 (`ARENA_MASSSTAB_WEIT`, `lib/arena/arena-modell.ts`): Grundarena und Obergrenzen mal 2,5, Kartenpreis durch 2,5, Start-Fans der Formel und Stern-Wirkung mal 2,5. **Ausbau in kleinen Schritten (Chris, 01.01.: „sollten das nicht 1k und 100er schritte sein statt 2,5k und 250?“):** ein Schritt ist in jedem Maßstab 1.000 Plätze (Logen 100); Bau und Unterhalt je Schritt sind dafür durch den Maßstab geteilt, deshalb bleibt das Geld je Platz dasselbe. Gilt auch für laufende Spiele im Maßstab 2,5. Die KI darf je Saison entsprechend mehr Schritte bauen (6 × Maßstab).
 
 Der Maßstab steht am Arena-Stand (`ArenaTeamStand.massstab`, fehlt = 1). **Wer mit Plätzen rechnet, gibt ihn mit** (`preisJePlatz`, `schritteGebaut`, `rechneHeimspiel`, `ausbauVorschau` …). Stadien unter der Grundarena (10.000) zahlen erst darüber Unterhalt.
 

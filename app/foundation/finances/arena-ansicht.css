@@ -22,11 +22,14 @@
 .arena-balken i.is-loge { background: var(--bc-gold); }
 .arena-balken u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bc-creme); opacity: 0.7; text-decoration: none; }
 .arena-regler { display: inline-flex; align-items: center; gap: 4px; }
-.arena-regler button { width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--bc-linie); background: rgba(0, 0, 0, 0.3); color: var(--bc-tinte); cursor: pointer; font-size: 15px; line-height: 1; }
+.arena-regler button { width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--bc-linie); background: rgba(0, 0, 0, 0.3); color: var(--bc-tinte); cursor: pointer; font-size: 15px; line-height: 1; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .arena-regler button:disabled { opacity: 0.35; cursor: default; }
 .arena-regler b { min-width: 52px; text-align: center; font-size: 14px; color: var(--bc-creme); }
 .arena-fuss { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--bc-linie); }
 .arena-fuss .fin-txt { margin: 0; font-size: 12px; }
+/* Meldung nach Wahl oder Bau: mit Innenabstand im Kasten; der Inhalt darüber rückt zusammen statt sie hinauszuschieben. */
+.arena-ausbau > .fin-in { min-height: 0; overflow: auto; }
+.arena-ausbau > .fin-meldung { flex-shrink: 0; padding: 0 12px 8px; }
 .arena-leiter { min-height: 0; overflow: auto; }
 .arena-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
 .arena-tab th { text-align: right; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; color: var(--bc-stumm); padding: 4px 8px; }
