@@ -252,6 +252,18 @@ Kader-Schnitte am Spielstand vom 26.12. (591 Spieler, Form um 4 angehoben wie in
 - Schonen: Abzüge und Schwellen bleiben; beim Tausch eines müden Starters entscheidet unter den zulässigen Ersatzleuten der Wert mit Form und Moral.
 
 
+## Moral und Verlängern (Stempel `moralAbsage`, Chris 31.12./01.01.)
+
+Chris: Spieler sollen richtig sauer werden und dann nicht verlängern; Moral wird fortgeschrieben statt zurückgesetzt und darf sich über den
+Saisonwechsel zur Mitte bewegen. Code `lib/morale/moral-absage-kern.ts`. Neue Spiele sofort, laufende **ab dem nächsten Saisonwechsel**.
+Rückweg `OLY_MORAL_ABSAGE=alt`.
+
+- Keine Verlängerung unter Moral 30; Ehrgeizige, Söldner, Diven, Selbstverliebte 36; Loyale 22.
+- Keine Verlängerung mit offenem Wechselwunsch, solange die Moral unter der eigenen Wunsch-Schwelle (40/30/46) liegt.
+- Söldner sagen nie hart nein: +30 % Gehaltsforderung, darunter unterschreiben sie nicht.
+- Sommer: im selben Klub bleibt 80 % des Abstands zu 50, und der alte Stand zählt zu 75 % (vorher 70 % und 38 %).
+- Warnung am eigenen Spieler (Vertragsliste, Profil „Vertrag“) auch schon vor dem Wechsel der Regel: „Wird unruhig“ ab 6 Punkten über der Schwelle.
+
 ## Teil `wechsel-pflege` (27.12., gegen die Häufung der Wechselwünsche)
 
 Code `lib/morale/wechsel-pflege.ts`, baut auf `moral-verhalten` auf. Nur neue Spiele; Rückweg `OLY_MENSCHEN_AUS=wechsel-pflege`.

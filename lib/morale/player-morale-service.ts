@@ -1,4 +1,6 @@
 // Zyklus mit marketing-team (das den Moral-Dienst fuer `moralOhneWerbung` liest) ist gewollt: beide nutzen die Funktionen erst zur Laufzeit.
+import { istSoeldner, lehntAb, SOELDNER_AUFSCHLAG, SOMMER } from "@/lib/morale/moral-absage-kern";
+import { moralAbsageFuer } from "@/lib/resolve/moral-absage";
 import { gemerktJe } from "@/lib/foundation/rechen-merker";
 import { leidenMoralZeilen } from "@/lib/leiden/leiden-wirkung";
 import { spielerLeidenAktivFuer } from "@/lib/resolve/spieler-leiden";
@@ -65,6 +67,8 @@ export type PlayerMoraleAssessment = PlayerMoraleState & {
   moraleSalaryModifier: number;
   /** `considering_exit` allein wegen des Wechselwunschs (Teil `wechsel-am-tisch`): kostet Aufschlag, sperrt nicht. */
   nurWechselwunsch?: boolean;
+  /** Soeldner, der sonst abgelehnt haette (Stempel `moralAbsage`): bleibt nur zum vollen, erhoehten Preis. */
+  soeldnerPreis?: boolean;
   moraleContractLengthLimit: number | null;
   moraleRenewalRisk: number;
   suggestedActions: string[];
@@ -827,7 +831,7 @@ function mitAufschlaegen(assessment: PlayerMoraleAssessment, aufschlaege: MoralA
   };
 }
 
-function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, currentTeamId: string | null) {
+function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, currentTeamId: string | null, fortschreiben = false) {
   if (stored.lastUpdatedSeasonId === seasonId) {
     return {
       morale: stored.morale,
@@ -846,6 +850,11 @@ function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, c
     };
   }
 
+  // SOMMER (Stempel `moralAbsage`): im selben Klub wird fortgeschrieben, nur ein Stueck Richtung Mitte.
+  if (fortschreiben && sameTeamCarry) {
+    return { morale: roundValue(clamp(50 + (stored.morale - 50) * SOMMER.naeheZurAltenMoral, 0, 100)), carryWeight: SOMMER.gewicht };
+  }
+
   return {
     morale: roundValue(clamp(50 + (stored.morale - 50) * (sameTeamCarry ? 0.7 : 0.3), 0, 100)),
     carryWeight: sameTeamCarry ? 0.38 : 0.18,
@@ -853,6 +862,32 @@ function normalizeCarryOverMorale(stored: PlayerMoraleState, seasonId: string, c
 }
 
 export function assessPlayerMorale(input: PlayerMoraleInput): PlayerMoraleAssessment | null {
+  const bewertung = assessPlayerMoraleMitWunsch(input);
+  if (!bewertung || moralAbsageFuer(input.gameState) !== "neu") return bewertung;
+  const player = input.index?.playersById.get(input.playerId) ?? input.gameState.players.find((entry) => entry.id === input.playerId);
+  if (!player || !lehntAb(input.gameState, player, bewertung.teamId ?? "", bewertung.morale)) {
+    // Ueber der neuen Schwelle bleibt alles wie bisher.
+    return bewertung;
+  }
+  if (istSoeldner(player)) {
+    // Kaeuflich: kein Nein, aber ein deutlich hoeherer Preis (`soeldnerPreis` sperrt Angebote darunter).
+    return {
+      ...bewertung,
+      contractIntent: "demands_raise",
+      soeldnerPreis: true,
+      nurWechselwunsch: true,
+      moraleSalaryModifier: roundValue(Math.max(1, bewertung.moraleSalaryModifier) + SOELDNER_AUFSCHLAG, 3),
+    };
+  }
+  return {
+    ...bewertung,
+    contractIntent: "refuses_extension",
+    nurWechselwunsch: false,
+    suggestedActions: getSuggestedActions({ morale: bewertung.morale, intent: "refuses_extension", player }),
+  };
+}
+
+function assessPlayerMoraleMitWunsch(input: PlayerMoraleInput): PlayerMoraleAssessment | null {
   const bewertung = assessPlayerMoraleOhneWunsch(input);
   if (!bewertung) return bewertung;
   // W6: wer weg will, verlangt mehr (alle Verlaengerungswege lesen `moraleSalaryModifier`).
@@ -917,6 +952,7 @@ function assessPlayerMoraleOhneWunsch(input: PlayerMoraleInput): PlayerMoraleAss
     gespeicherterAufschlag ? { ...stored, morale: stored.morale - gespeicherterAufschlag } : stored,
     input.gameState.season.id,
     rosterEntry.teamId,
+    moralAbsageFuer(input.gameState) === "neu",
   );
   const blendedMorale = roundValue(
     clamp(
