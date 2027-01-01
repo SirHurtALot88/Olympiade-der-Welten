@@ -185,7 +185,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     : vorschlag
       ? kapitaensVizeVorschlag(gameState, teamId, vorschlag.kapitaen.id)?.name
       : null;
-  const vizeSpieler = vizeName ? kader.find((p) => p.name === vizeName) ?? null : null;
+  const vizeSpieler = vizeName ? gameState.rosters.filter((r) => r.teamId === teamId).map((r) => spielerVon.get(r.playerId)).find((p) => p?.name === vizeName) ?? null : null;
   const vizeBeste = vizeSpieler ? besteKapitaensWirkung(kapitaensProfilVon(gameState, teamId, vizeSpieler)) : null;
   const werbeStar = werbeKurveFuer(gameState) === "star";
   const vizeZusatz = vizeBeste && vizeBeste.stufe > 0 ? wirkZeilen(kapitaensProfilVon(gameState, teamId, vizeSpieler!), { werbeStar }).find((z) => z.key === vizeBeste.key)?.name : null;
