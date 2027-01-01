@@ -638,7 +638,7 @@
     // BLUT-EFFEKTE: Flecken, Lachen, Truemmer und Laub liegen auf dem Boden, unter Linien und Figuren.
     blutKampfTakt();
     if(kr)blutBodenKlemme(kr,()=>kernBodenMatrix(kr,()=>blutKampf.boden(ctx,blutKampfUhr))); else blutKampf.boden(ctx,blutKampfUhr);
-    if(disc==="tdm"){
+    if(disc==="tdm"&&!tdmEinlaufLauf){
       const frontX=(teamFront(0)+teamFront(1))/2;
       if(tdmFrontLetzteX!=null && Math.abs(frontX-tdmFrontLetzteX)>0.05){
         tdmFrontFarbe=frontX>tdmFrontLetzteX?0:1;
@@ -671,7 +671,7 @@
     // waehrend sie noch unterwegs sind, nicht erst wenn sie ankommen.
     const kfZ=kfZiel();
     const ohneLinien=typeof tdmDuellSicht==="function"&&!!tdmDuellSicht();   // TDM-Duellsicht: nur der Pfeil des Paars
-    for(const u of ohneLinien?[]:U){
+    for(const u of ohneLinien||tdmEinlaufLauf?[]:U){
       if(u.down)continue;
       const tg=u.tgt;
       if(!tg||tg.down)continue;
@@ -766,6 +766,7 @@
     if(samV&&samV.size)reihe=reihe.filter(u=>!samV.has(u)).concat(reihe.filter(u=>samV.has(u)));
     for(const u of reihe){
       if(tdmStrafeAus.has(u))continue;   // P10: wer in der Zeitstrafe oder vom Platz ist, steht nicht auf dem Feld (nur TDM, 82-05)
+      if(tdmEinlaufLauf&&tdmEinlaufVerborgen(u))continue;   // Einlauf (82-13): noch nicht durchs Tor
       const c=kampfSeitenFarbe(u.side);
       const imNebel=disc==="battlefield"&&!bfPodAktiv()&&u.side===1&&!u.down&&!((u.nebelSichtBis||0)>=t);
       let x=u.x,y=u.y;
@@ -836,7 +837,7 @@
         }
       }
       // <hash-aus>
-      if(!u.down&&kr&&disc==="tdm"&&!imNebel)tdmBalken.push({u,x,y});
+      if(!u.down&&kr&&disc==="tdm"&&!imNebel&&!tdmEinlaufLauf)tdmBalken.push({u,x,y});
       // </hash-aus>
       ctx.globalAlpha=u.down?.22:.95;
       // Beschriftung mit dunklem Rand. Auf dem alten, hellen Untergrund reichte graue
@@ -863,8 +864,10 @@
       // nahe steht (s. Kommentar an labelPositionen oben) — sonst (Normalfall) +0.
       const nameDy=44+labelVersatz*LABEL_ZEILENHOEHE;
       // TDM-Duellsicht: nur das gezeigte Paar traegt Namen (ganz, Gold = greift an, Rot = Ziel), alle anderen keine.
-      const imDuell=duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
-      const nameTxt=imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
+      // Einlauf (82-13): keine Kuerzel, nur kurz der Star. Kommentar (82-14): die besprochene Figur traegt dasselbe gelbe Schild.
+      const schild=disc==="tdm"&&kr?(tdmEinlaufLauf?tdmEinlaufName(u):tdmKommentarSchild(u)?u.n:""):"";
+      const imDuell=schild?TDM_DUELL_GOLD:duell?(u===duell.a?TDM_DUELL_GOLD:u===duell.z?TDM_DUELL_ROT:""):null;
+      const nameTxt=schild?schild:tdmEinlaufLauf||imDuell===""?"":imDuell?u.n:kr?kernKuerzel(u):(u.n.length>14?u.n.slice(0,13)+"…":u.n);
       const nameHalb=schrift(nameTxt,nameDy,imDuell||c,imDuell?17:kr?12:9.5,0);   // TDM/Raute: groesser (PM-Sichtung 20.12.)
       labelSchwebeBoxen.push({x,y:y+nameDy,halbBreite:nameHalb});
       // Der eingestellte Befehl steht am Icon: so laesst sich nachpruefen, dass die Einheit
@@ -881,7 +884,7 @@
       // Befehls-Etikett, und war nie Teil des Audit-Befunds.
       const statusDy=(kr?57:55)+labelVersatz*LABEL_ZEILENHOEHE;
       const zeigeBefehl=u.id===kampfHoverId||(kfZ&&u===kfZ);
-      const statusTxt=imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
+      const statusTxt=tdmEinlaufLauf||imDuell===""?"":u.heiler?"HEILER":(zeigeBefehl&&ORDTIP[u.ord]?ORDTIP[u.ord].l.toUpperCase():"");
       const statusHalb=schrift(statusTxt,statusDy,u.heiler?css("--ok"):"#a9b6c6",kr?10.5:8.5,1);
       if(statusTxt)labelSchwebeBoxen.push({x,y:y+statusDy,halbBreite:statusHalb});
       ctx.globalAlpha=1;
@@ -923,6 +926,7 @@
         ctx.fillStyle=p>.5?"#46d35c":p>.25?"#f2c230":"#ff4438"; ctx.fillRect(bx,by,w*p,h);
       }
       ctx.restore();
+      tdmZustandZeichnen(tdmBalken,kr,duell);   // Zustands-Icons ueber dem Kopf (82-14)
     }
     // </hash-aus>
     // BESCHRIFTUNGEN ZULETZT (QA 16.11., Fix-Paket C): Name/Status aller Figuren liegen jetzt ueber
@@ -1156,7 +1160,7 @@
       ctx.fillText(f.txt,fx,fy);ctx.globalAlpha=1;
     }
     if(bfPodAktiv()){ if(bfPodReplayAktiv())zeichneBfPodSpuren(); if(KP&&KP.pod&&bfIstD5(KP.pod.format))bfd5ZeichneOrtNamen(); zeichneBfPodTafel(); }
-    if(tdmReplayAktiv()&&tdmReplay.mitOrt)zeichneTdmZiele();
+    if(tdmReplayAktiv()&&tdmReplay.mitOrt&&!tdmEinlaufLauf)zeichneTdmZiele();
     // <hash-aus> FORMAT "RESPAWN" (P7): Wartezeit am Tor, Schutzring, Respawn-Licht; reine Anzeige.
     if(tdmReplayAktiv()&&tdmReplay.respawn){ zeichneTdmRespawn(); zeichneTdmKoerper(); if(tdmTextblasenAktiv())tdmTbNachzeichnen(ctx); zeichneTdmBeziehung(); zeichneTdmSchiri(); }
     // </hash-aus>
@@ -1166,6 +1170,7 @@
     if(vm&&vmBild)tdmVerletztSchild(vmBild.x,vmBild.y,kr?kr.fig:1);   // VERLETZUNG ALS MOMENT: "VERLETZT" direkt ueber der Figur, ueber allem anderen
     // <hash-aus> P5 (13.12.): das kleine Fenster der Regie (82-04), nach allem anderen gezeichnet; reine Anzeige.
     if(kr)kernRegieOben();
+    if(tdmEinlaufLauf&&disc==="tdm")tdmEinlaufOben();   // Einlauf (82-13): Teamname gross
     // </hash-aus>
   }
 
@@ -2570,6 +2575,7 @@
     try{ tonLoopStop(); }catch{}
     try{ bkLoopStop(); }catch{}
     try{ kommentarStopp(); }catch{}
+    try{ tgaStopp(); }catch{}
     try{ if(figurenWarten){ clearInterval(figurenWarten); figurenWarten=null; } }catch{}
     try{ if(calloutTimer){ ptClear(calloutTimer); calloutTimer=null; } }catch{}
     try{ if(bbugWechselTimer){ clearTimeout(bbugWechselTimer); bbugWechselTimer=null; } }catch{}

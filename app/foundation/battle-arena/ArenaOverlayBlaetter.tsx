@@ -662,7 +662,7 @@ function LeistungDuell({
           ["eig", "Eign.", true],
           ["erw", "Erwart.", true],
           ["imp", fertig ? "PP" : "Impact", true],
-          ["dif", "± Erwartung", false],
+          ["dif", fertig ? "± Erwartung" : "± Kurs", false],
         ] as Array<[string, string, boolean]>)
       : []),
     ...kz.map((c) => [c.id, c.kopf, true] as [string, string, boolean]),
