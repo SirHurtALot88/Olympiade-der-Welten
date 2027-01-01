@@ -61,11 +61,11 @@ export function ppEignungFuer(gameState: RegelStempelQuelle, matchdayId?: string
  * @stellschraube Anteil der Wertung an der PP-Reihenfolge je Disziplin.
  */
 export const PP_EIGNUNG_ANTEIL: Readonly<Record<string, number>> = {
-  climbing: 0.75,
-  football: 0.75,
-  fechten: 0.65,
-  "takeshis-castle": 0.55,
-  staffel: 0.55,
+  climbing: 0.5,
+  football: 0.5,
+  fechten: 0.5,
+  "takeshis-castle": 0.5,
+  staffel: 0.5,
   spurt: 0.5,
   tennis: 0.4,
   battlefield: 0.35,
