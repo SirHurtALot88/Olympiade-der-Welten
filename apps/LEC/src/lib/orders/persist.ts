@@ -44,6 +44,25 @@ export async function resolveSalesToArticles(prisma: PrismaClient, sales: SaleRo
   return { rows, matchedBySetCode };
 }
 
+const berlinTag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" });
+const berlinUhr = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
+/** Mitternacht (Berliner oder UTC-Zeit, ohne Sekundenbruchteil): Billbee liefert bei manchen Bestellungen nur das Datum. */
+export function istNurDatum(d: Date): boolean {
+  const utc = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0;
+  return utc || berlinUhr.format(d) === "00:00:00";
+}
+
+/**
+ * Bestellzeit beim erneuten Speichern: hat LEC schon eine echte Uhrzeit (zum Beispiel direkt von eBay) und Billbee liefert am selben
+ * Berliner Tag nur Mitternacht, bleibt die echte Zeit. So verschiebt sich weder Tag noch Umsatz (Chris, 01.01.2027).
+ */
+export function bestellZeit(alt: Date | null, neu: Date): Date {
+  if (!alt || alt.getTime() === neu.getTime()) return neu;
+  if (istNurDatum(neu) && !istNurDatum(alt) && berlinTag.format(alt) === berlinTag.format(neu)) return alt;
+  return neu;
+}
+
 /** So weit zurueck werden Bestellungen als Bestellseiten gespeichert (aeltere zaehlen nur in den Verkaufszahlen). */
 export const ORDER_KEEP_DAYS = 400;
 
@@ -73,14 +92,16 @@ export async function persistShopOrders(
     list.push(s);
     byRef.set(s.orderRef, list);
   }
-  const existing = new Set((await prisma.shopOrder.findMany({ where: { ref: { in: [...byRef.keys()] } }, select: { ref: true } })).map((o) => o.ref));
+  const existingRows = await prisma.shopOrder.findMany({ where: { ref: { in: [...byRef.keys()] } }, select: { ref: true, placedAt: true } });
+  const existing = new Set(existingRows.map((o) => o.ref));
+  const altZeit = new Map(existingRows.map((o) => [o.ref, o.placedAt]));
   // EK zum Verkaufszeitpunkt: beim ersten Speichern aus dem Artikel, danach nie mehr ueberschreiben.
   const articleIds = [...new Set([...byRef.values()].flatMap((l) => l.map((x) => x.articleId).filter((a): a is string => !!a)))];
   const ekByArticle = new Map((await prisma.article.findMany({ where: { id: { in: articleIds } }, select: { id: true, currentEk: true } })).map((a) => [a.id, a.currentEk != null && a.currentEk > 0 ? a.currentEk : null]));
   const newRefs: string[] = [];
   let updated = 0;
   for (const [ref, lines] of byRef) {
-    const placedAt = new Date(Math.min(...lines.map((l) => l.soldAt.getTime())));
+    const placedAt = bestellZeit(altZeit.get(ref) ?? null, new Date(Math.min(...lines.map((l) => l.soldAt.getTime()))));
     const frozen = new Map<string, number>();
     if (existing.has(ref)) {
       const old = await prisma.shopOrderItem.findMany({ where: { order: { ref }, ekAtSale: { not: null } }, select: { title: true, ekAtSale: true } });

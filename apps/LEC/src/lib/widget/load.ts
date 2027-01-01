@@ -24,12 +24,22 @@ const VERSAND_FENSTER_TAGE = 30;
 
 /**
  * „Zu verschicken“: gespeicherte Bestellung (nicht storniert), `shippedAt` leer (Billbee `ShippedAt`) und Status nicht versendet/archiviert,
- * bestellt in den letzten 30 Tagen. Die Bestellseite hat dafür keine eigene Liste; das ist die Definition des Widgets.
+ * bestellt in den letzten 30 Tagen; ohne Billbee-Bezug nur in den letzten 2 Tagen (sonst bliebe jede eBay-Bestellung ohne Statusmeldung für immer „offen“; Chris, 01.01.2027). Die Bestellseite hat dafür keine eigene Liste; das ist die Definition des Widgets.
  */
 export async function ladeVersandOffen(prisma: PrismaClient, now: Date): Promise<WidgetVersandInput> {
   const seit = new Date(now.getTime() - VERSAND_FENSTER_TAGE * 86_400_000);
   const rows = await prisma.shopOrder.findMany({
-    where: { excluded: false, shippedAt: null, placedAt: { gte: seit }, OR: [{ state: null }, { state: { notIn: STATUS_ERLEDIGT } }] },
+    where: {
+      excluded: false,
+      shippedAt: null,
+      placedAt: { gte: seit },
+      OR: [
+        // Von Billbee bekannt: der Status dort entscheidet.
+        { billbeeId: { not: null }, OR: [{ state: null }, { state: { notIn: STATUS_ERLEDIGT } }] },
+        // Nur von eBay gemeldet und noch nicht in Billbee: nur ganz frisch zählen. Ältere ohne Billbee-Bezug (Privatverkauf, in Billbee zusammengeführt) haben nie einen Versandstatus und sind keine offene Bestellung.
+        { billbeeId: null, placedAt: { gte: new Date(now.getTime() - 2 * 86_400_000) } },
+      ],
+    },
     select: { placedAt: true },
     orderBy: { placedAt: "asc" },
   });
