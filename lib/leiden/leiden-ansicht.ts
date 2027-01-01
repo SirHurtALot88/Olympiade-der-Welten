@@ -71,6 +71,8 @@ function eintragVoll(gameState: GameState, teamId: string, player: Player, l: Pl
       .join(" · ") || null;
   const moral = leidenMoralZeilen({ leiden: [l] })[0]?.wert;
   const folgen = l.bleibt ? null : `Training −${Math.round(LEIDEN_TRAINING_MINUS[l.stufe - 1]! * 100)} % · Moral −${Math.abs(moral ?? 0)}`;
+  const drueckt = gameState.playerPotential?.find((r) => r.playerId === player.id)?.potenzialSchaeden?.some((z) => z.ref === `${leidenRef(l)}:${l.seit.seasonId}:${l.seit.matchdayId}`);
+  const mitPotenzial = [folgen, drueckt ? "Potenzial gedrückt" : null].filter(Boolean).join(" · ") || null;
   const zusatz = l.bleibt ? "bleibende Folge" : l.rest == null ? `${LEIDEN_STUFE_NAME[l.stufe]}, chronisch` : LEIDEN_STUFE_NAME[l.stufe];
   const behandlung = behandlungsText(gameState, teamId, player, l);
   return {
@@ -80,10 +82,10 @@ function eintragVoll(gameState: GameState, teamId: string, player: Player, l: Pl
     zusatz,
     ausloeser: l.ausloeser,
     attribute,
-    folgen,
+    folgen: mitPotenzial,
     behandlung,
     abzug: Object.entries(werte).flatMap(([attribut, punkte]) => (typeof punkte === "number" && punkte > 0 ? [{ attribut, punkte }] : [])),
-    hover: [`${def.name} (${zusatz})`, `Anlass: ${l.ausloeser}`, [attribute, folgen].filter(Boolean).join(" · "), behandlung].filter(Boolean).join("\n"),
+    hover: [`${def.name} (${zusatz})`, `Anlass: ${l.ausloeser}`, [attribute, mitPotenzial].filter(Boolean).join(" · "), behandlung].filter(Boolean).join("\n"),
   };
 }
 
