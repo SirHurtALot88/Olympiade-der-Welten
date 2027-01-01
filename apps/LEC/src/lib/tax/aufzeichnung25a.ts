@@ -5,7 +5,9 @@ import { VAT_MODE_DIFF, type Zuteilung } from "./lots";
  * Aufzeichnung nach § 25a Abs. 6 UStG je Quartal (Review 13.12.2026, Punkt 4.1, vor der ersten Voranmeldung am 10.04.2027):
  * Verkaufspreis, Einkaufspreis und Bemessungsgrundlage je Verkauf getrennt. Grundlage ist die Zuteilung der Stücke zu den Losen
  * (OrderTax.lots, ./orderTax.ts) und die Steuerart, die LEC in Billbee gesetzt hat: Nur eine Bestellung, die ganz aus §-25a-Stücken
- * besteht, läuft mit Differenzbesteuerung; gemischte Bestellungen laufen ganz mit 19 % („zu viel gezahlt, nie zu wenig“, Chris 08.12.2026).
+ * besteht, läuft mit Differenzbesteuerung. Gemischte Bestellungen werden seit 01.01.2027 je Position gerechnet (Chris 31.12.2026: Display-Karten 19 %,
+ * private Karten 0 % mit § 25a-Satz, eine gemeinsame Rechnung): § 25a-Stücke Differenzbesteuerung, 19-%-Stücke Regelbesteuerung. Der Versand einer
+ * gemischten Bestellung zählt als 19 % („zu viel gezahlt, nie zu wenig“).
  *
  * Regeln der Datei:
  * - Steuertag = Lieferdatum (Versanddatum), sonst Bestelldatum (wie die Quartalsrechnung, ./load.ts `steuerTag`).
@@ -65,7 +67,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Zeilen der Aufzeichnung für eine Bestellung. */
 export function zeilenFuerBestellung(o: AufzeichnungBestellung): AufzeichnungZeile[] {
-  const besteuerung: Besteuerung = o.expected === VAT_MODE_DIFF ? "differenz" : "regel";
+  // Versand: nur bei reiner §-25a-Bestellung mit Differenzbesteuerung, sonst 19 %.
+  const versandBesteuerung: Besteuerung = o.expected === VAT_MODE_DIFF ? "differenz" : "regel";
   const ausland = o.status === "ausland" ? "Drittland: Ausfuhr selbst prüfen" : "";
   // VK je Stück je Artikel (mehrere Positionen desselben Artikels: Durchschnitt), Positionen ohne Artikel der Reihe nach.
   const vkJe = new Map<string, { qty: number; vk: number; title: string }>();
@@ -79,7 +82,7 @@ export function zeilenFuerBestellung(o: AufzeichnungBestellung): AufzeichnungZei
   }
   let naechsteOhne = 0;
   const out: AufzeichnungZeile[] = [];
-  const zeile = (artikel: string, stueck: number, topf: AufzeichnungZeile["topf"], ekStueck: number | null, vkStueck: number, hinweise: string[]): AufzeichnungZeile => {
+  const zeile = (artikel: string, stueck: number, topf: AufzeichnungZeile["topf"], ekStueck: number | null, vkStueck: number, hinweise: string[], besteuerung: Besteuerung): AufzeichnungZeile => {
     const vk = vkStueck * stueck;
     const ek = (ekStueck ?? 0) * stueck;
     const differenz = besteuerung === "differenz" ? vk - ek : null;
@@ -114,14 +117,14 @@ export function zeilenFuerBestellung(o: AufzeichnungBestellung): AufzeichnungZei
       titel = it?.title ?? "Position ohne Artikel";
       vkStueck = it?.unitPrice ?? 0;
     }
+    const besteuerung: Besteuerung = z.topf === "25a" ? "differenz" : "regel";
     const hinweise: string[] = [];
     if (z.ek == null && besteuerung === "differenz") hinweise.push("EK fehlt, als 0 gerechnet");
     if (!z.lotId) hinweise.push("kein Los (als 19 % gezählt)");
-    if (z.topf === "25a" && besteuerung === "regel") hinweise.push("§-25a-Stück in gemischter Bestellung, mit 19 % versteuert");
-    out.push(zeile(titel, z.qty, z.topf, z.ek, vkStueck, hinweise));
+    out.push(zeile(titel, z.qty, z.topf, z.ek, vkStueck, hinweise, besteuerung));
   }
   if (o.versand && o.versand > 0) {
-    out.push(zeile("Versand", 1, "–", 0, o.versand, besteuerung === "differenz" ? ["Versand im Verkaufspreis (Frage ans Finanzamt offen, Steuer gleich)"] : []));
+    out.push(zeile("Versand", 1, "–", 0, o.versand, versandBesteuerung === "differenz" ? ["Versand im Verkaufspreis (Frage ans Finanzamt offen, Steuer gleich)"] : [], versandBesteuerung));
   }
   return out;
 }

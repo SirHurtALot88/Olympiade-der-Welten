@@ -1,5 +1,5 @@
 import { registeredRateBelowThreshold } from "../pricing/costEngine";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildDashboardViewModel,
   buildFullSortiment,
@@ -350,6 +350,8 @@ describe("Gewinn heute mit Regelbesteuerung (ab 2027)", () => {
   });
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe("Sortiment-Zeile: EK-Basis, eine Verlustgrenze, Gewinn heute, dynamischer VK", () => {
   const settings = withUmsatzsteuer(DEFAULT_COST_SETTINGS, REGEL_UST);
   const quote = { priceFrom: 20, priceTrend: 22, priceAvg30: 22, priceAvg7: 22, priceAvg1: 22, available: 5, fetchedAt: new Date() };
@@ -377,6 +379,9 @@ describe("Sortiment-Zeile: EK-Basis, eine Verlustgrenze, Gewinn heute, dynamisch
   });
 
   it("F7: 'heute' = Kleinunternehmer plus Aktion (4,9 % + 0,10 € je Bestellung), getrennt vom Gewinn ab 2027", () => {
+    // Uhr fest auf 2026: ab 01.01.2027 ist „heute“ nicht mehr Kleinunternehmer.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
     const promo = { rate: 0.049, fixedPerOrder: 0.1, until: "2099-12-31" };
     const a = article("H", { stock: 2, currentVk: 4.99, currentEk: 1.5 });
     const mit = buildSortimentRow(a, "beobachten", settings, null, promo).today!;
