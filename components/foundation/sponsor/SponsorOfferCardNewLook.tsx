@@ -387,12 +387,12 @@ export function SponsorOfferCardNewLook({
                         <p className="nl-sponsor-term-season-factor">
                           {entry.factorSource === "vorausgewuerfelt" ? (
                             <>
-                              Salary Factor dieser Saison <strong className="nl-tnum">{entry.salaryFactor.toFixed(2)}</strong>{" "}
+                              Wirtschaftsfaktor dieser Saison <strong className="nl-tnum">{entry.salaryFactor.toFixed(2)}</strong>{" "}
                               — steht bereits fest.
                             </>
                           ) : (
                             <>
-                              Für diese Saison ist der Salary Factor noch nicht gewürfelt. Gerechnet mit dem
+                              Für diese Saison ist der Wirtschaftsfaktor noch nicht gewürfelt. Gerechnet mit dem
                               Faktor bei Unterschrift (<strong className="nl-tnum">{entry.salaryFactor.toFixed(2)}</strong>).
                             </>
                           )}
@@ -412,7 +412,7 @@ export function SponsorOfferCardNewLook({
           ) : null}
           <p className="nl-sponsor-term-condition">
             Sockel steht mit dem Startrang bei Unterschrift fest, der Wertungsanteil schwankt jede Saison
-            neu mit dem Salary Factor.
+            neu mit dem Wirtschaftsfaktor.
           </p>
         </div>
       ) : null}

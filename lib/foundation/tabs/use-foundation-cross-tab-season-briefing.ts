@@ -15,7 +15,7 @@ import type { HomeNextMatchdayStatus } from "@/lib/foundation/tabs/use-foundatio
 import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-client";
 import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
 import { getDisciplineColor } from "@/lib/season/season-discipline-schedule";
-import { getSeasonEconomyFactorWindow } from "@/lib/season/season-economy-factors";
+import { faktorVorhersage, getSeasonEconomyFactorWindow, type FaktorVorhersage } from "@/lib/season/season-economy-factors";
 import type { OlyRoomState } from "@/types/game";
 
 type CurrentMatchdayDisciplineSchedule = {
@@ -200,7 +200,7 @@ export function buildLocalSeasonTransitionGate(input: {
 
 const EMPTY_SEASON_BRIEFING_DATA = {
   currentFactor: null as number | null,
-  futureFactors: [] as Array<{ label: string; factor: number }>,
+  futureFactors: [] as Array<{ label: string; factor: number; abstand: number; vorhersage: FaktorVorhersage | null }>,
   firstMatchdays: [] as Array<{
     matchdayId: string;
     label: string;
@@ -376,7 +376,7 @@ export function useFoundationCrossTabSeasonBriefing(input: {
         stepId: "season_intro",
         title: "Season-Briefing",
         kicker: "Startsignal",
-        detail: "Salary Factor, Diszi-Reihenfolge, große Slot-Tage und Farb-Dopplungen einmal lesen.",
+        detail: "Wirtschaftsfaktor, Diszi-Reihenfolge, große Slot-Tage und Farb-Dopplungen einmal lesen.",
         targetLabel: "Briefing öffnen",
         targetView: "home",
         status: getResolvedStatus("season_intro", false),
@@ -534,6 +534,8 @@ export function useFoundationCrossTabSeasonBriefing(input: {
     const futureFactors = factorWindow.slice(1, 5).map((entry) => ({
       label: entry.seasonLabel,
       factor: entry.factor,
+      abstand: entry.horizonIndex,
+      vorhersage: faktorVorhersage(factorWindow, entry),
     }));
     const slots = input.seasonDisciplineScheduleRows.flatMap((entry, matchdayIndex) =>
       [entry.discipline1, entry.discipline2]

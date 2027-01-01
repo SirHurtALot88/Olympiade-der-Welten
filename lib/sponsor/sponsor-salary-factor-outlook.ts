@@ -48,7 +48,9 @@ import {
 } from "@/lib/foundation/finances/salary-factor-outlook";
 import {
   SEASON_ECONOMY_FACTOR_WINDOW_SIZE,
+  faktorVorhersage,
   getSeasonEconomyFactorWindow,
+  spanneText,
   parseSeasonNumber,
 } from "@/lib/season/season-economy-factors";
 import { getSponsorV3Terms } from "@/lib/sponsor/sponsor-v3-offer-service";
@@ -63,6 +65,8 @@ export type SponsorSalaryFactorSeason = {
   seasonNumber: number;
   label: string;
   factor: number;
+  /** Welt-Börse: Wort und Spanne der Vorhersage; `null` bei feststehendem Wert. */
+  vorhersage?: { wort: string; spanne: string } | null;
   /** Faktor-Differenz zur laufenden Saison, auf 2 Stellen. 0 beim Horizont 0. */
   deltaToCurrent: number;
   /** Richtung gegenueber der LAUFENDEN Saison — „mehr Geld" (up) / „weniger Geld" (down). */
@@ -193,6 +197,7 @@ export function buildSponsorSalaryFactorOutlook(input: {
       seasonNumber: currentSeasonNumber + horizonIndex,
       label: horizonIndex === 0 ? `Saison ${currentSeasonNumber}` : `Saison ${currentSeasonNumber + horizonIndex}`,
       factor,
+      vorhersage: vorhersageZu(window, horizonIndex),
       deltaToCurrent: horizonIndex === 0 ? 0 : round2(factor - currentFactor),
       direction: horizonIndex === 0 ? "flat" : richtung(factor, currentFactor),
       covered: horizonIndex < coveredSeasons,
@@ -209,6 +214,12 @@ export function buildSponsorSalaryFactorOutlook(input: {
     offerTermMin,
     contract: buildContractState(input.contract ?? null, currentFactor),
   };
+}
+
+function vorhersageZu(window: ReturnType<typeof getSeasonEconomyFactorWindow>, horizonIndex: number) {
+  const eintrag = window[horizonIndex];
+  const v = eintrag ? faktorVorhersage(window, eintrag) : null;
+  return v ? { wort: v.wort, spanne: spanneText(v) } : null;
 }
 
 function buildContractState(

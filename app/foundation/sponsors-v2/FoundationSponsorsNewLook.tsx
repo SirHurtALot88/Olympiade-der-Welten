@@ -382,13 +382,16 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
     <NlCard
       className="nl-sponsor-faktor-card"
       eyebrow="Liga-Konjunktur"
-      title="Gehaltsfaktor dieser und der nächsten Saisons"
+      title="Wirtschaftsfaktor dieser und der nächsten Saisons"
       data-testid="nl-sponsor-salary-factor"
     >
       <p className="nl-sponsor-faktor-lead">
-        Der Gehaltsfaktor ist der Konjunkturmaßstab der Liga: er skaliert den Topf, aus dem Sponsoren
+        Der Wirtschaftsfaktor ist der Konjunkturmaßstab der Liga: er skaliert den Topf, aus dem Sponsoren
         und Preisgeld bezahlt werden. <strong>Höherer Faktor = mehr Sponsorgeld</strong>, niedrigerer
-        = weniger. Die kommenden Saisons sind bereits ausgewürfelt und stehen fest —{" "}
+        = weniger.{" "}
+        {outlook.seasons.some((s) => s.vorhersage)
+          ? "Für die kommenden Saisons gibt es nur eine Vorhersage mit Spanne —"
+          : "Die kommenden Saisons sind bereits ausgewürfelt und stehen fest —"}{" "}
         {/* Ein laufender Vertrag ist schon unterschrieben; ihm „wer unterschreibt" zu sagen waere
             eine Aufforderung zu einer Entscheidung, die er nicht mehr hat. */}
         {/* Die Bindung haengt am GEWAEHLTEN Angebot: liegen ein Einjahres- und ein Dreijahresangebot
@@ -403,7 +406,7 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
               ? `wer über ${outlook.coveredSeasons} Saisons unterschreibt, bindet sich an alle ${outlook.coveredSeasons}.`
               : "wer jetzt unterschreibt, bindet sich an die laufende Saison."}
       </p>
-      <div className="nl-sponsor-faktor-reihe" role="list" aria-label="Gehaltsfaktor je Saison">
+      <div className="nl-sponsor-faktor-reihe" role="list" aria-label="Wirtschaftsfaktor je Saison">
         {outlook.seasons.map((season) => (
           <div
             key={season.horizonIndex}
@@ -423,7 +426,9 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
             title={
               season.horizonIndex === 0
                 ? "Der Faktor, mit dem die laufende Saison abgerechnet wird."
-                : `Steht bereits fest. ${
+                : season.vorhersage
+                  ? `Vorhersage: ${season.vorhersage.wort}. Der echte Wert liegt in der Spanne.`
+                  : `Steht bereits fest. ${
                     season.direction === "up"
                       ? "Höher als jetzt — in dieser Saison fließt mehr Sponsorgeld."
                       : season.direction === "down"
@@ -434,7 +439,7 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
           >
             <span className="nl-sponsor-faktor-chip-label">{season.label}</span>
             <span className="nl-sponsor-faktor-chip-value nl-tnum">
-              {formatSalaryFactorValue(season.factor)}
+              {season.vorhersage ? season.vorhersage.spanne : formatSalaryFactorValue(season.factor)}
             </span>
             <span className="nl-sponsor-faktor-chip-sub">
               {/* Der Pfeil traegt das Vorzeichen, deshalb steht der Abstand als Betrag da — „▼ -0,16"
@@ -444,7 +449,9 @@ export function SponsorSalaryFactorPanel({ outlook }: { outlook: SponsorSalaryFa
                 ? season.covered
                   ? "läuft · im Vertrag"
                   : "läuft"
-                : `${salaryFactorArrow(season.direction)} ${formatSalaryFactorDistance(season.deltaToCurrent)} ${
+                : season.vorhersage
+                  ? `${season.vorhersage.wort}${season.covered ? " · im Vertrag" : ""}`
+                  : `${salaryFactorArrow(season.direction)} ${formatSalaryFactorDistance(season.deltaToCurrent)} ${
                     season.direction === "up"
                       ? "mehr Geld"
                       : season.direction === "down"

@@ -9,8 +9,8 @@
  *   A  Börsen-Würfel: der Faktor bleibt eine Weile (Beharrung) und hat Einbrüche, statt jede Saison unabhängig zu streuen.
  *      Fans und Marketing folgen dem Faktor voll (Elastizität 1, vorher 0,6 bis 0,8; siehe `einnahmenFaktorFuer`).
  *   B  (leicht) Ehrgeizige, reiche Vorstände greifen an, auch ohne Risiko-Charakter „aggressiv“ (`kiHebelWahl`).
- *   C  Ausblick unschärfer: nur diese und die nächste Saison stehen fest, die drei weiteren Horizonte sind eine Prognose
- *      (bedingter Erwartungswert, `source: "prognose"`). Wer vorsorgt, sieht die Krise nicht fünf Jahre voraus.
+ *   C  Ausblick unschärfer: nur diese und die nächste Saison stehen fest, die drei weiteren Horizonte sind eine Vorhersage
+ *      (`source: "prognose"`, Wort und Spanne um den wirklich kommenden Wert, je näher desto enger; `faktorVorhersage`).
  *   (M, Marktwerte folgen dem Faktor, ist herausgenommen: Marktwerte wachsen normal weiter. Der Benchmark kann sie als Versuch zuschalten, `--markt`.)
  *
  * Alle Funktionen hier sind rein. Der Zufall kommt als Funktion `u()` in [0, 1) hinein (Spiel: Seed je Saison, Benchmark: eigener Strom).
@@ -22,7 +22,7 @@ export const BOERSE = {
   /** Wie viel vom Abstand zur Mitte in die nächste Saison mitgenommen wird (0 = unabhängig, 1 = Irrfahrt). */
   beharrung: 0.55,
   /** Streuung je Saison (Standardabweichung des Rauschens). */
-  streuung: 0.09,
+  streuung: 0.13,
   /** Chance je Saison auf einen Einbruch und seine Größe (Minimum plus Spanne mal Zufall). */
   einbruchChance: 0.12,
   einbruchMin: 0.12,

@@ -2,6 +2,7 @@
  * REITER "TV-GELDER" (22.12., Konzept `docs/design/marketing-preisgeld-konzept-21-12.md`, Scheibe S1, Mockup `public/mockups/marketing-preisgeld-21-12.html`).
  * Reine Anzeige: alles wird aus denselben Funktionen gelesen, die auch buchen (`ligageld-spielstand.ts`, `tv-geld.ts`). Ohne Ligageld nach der Wertung `null` (der Reiter erscheint nicht).
  */
+import { faktorVorhersage, spanneText } from "@/lib/season/season-economy-factors";
 import { geldRestAnzeigeSicht } from "@/lib/sponsors/geld-rest-anzeige";
 import { geldRestStandVon } from "@/lib/sponsors/geld-rest-stand";
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -59,7 +60,7 @@ export type TvGelderFaktor = {
   /** TV-Gelder je Klub im Mittel beider Ligen: ohne und mit Faktor. */
   jeKlubOhne: number;
   jeKlub: number;
-  fenster: Array<{ saison: number; faktor: number; stand: "jetzt" | "fest" | "prognose" }>;
+  fenster: Array<{ saison: number; faktor: number; stand: "jetzt" | "fest" | "prognose"; spanne: string | null; wort: string | null }>;
 };
 
 export type TvGelderSeite = {
@@ -158,7 +159,16 @@ export function baueTvGelderSeite(spielstand: GameState, teamId: string): TvGeld
   const basis = fensterRoh[0]?.factor;
   const verhaeltnis = faktorAktiv && basis && basis > 0 ? faktor / basis : 1;
   const fenster = faktorAktiv
-    ? fensterRoh.map((e, i) => ({ saison: saison + i, faktor: i === 0 ? faktor : e.factor * verhaeltnis, stand: i === 0 ? ("jetzt" as const) : i === 1 ? ("fest" as const) : ("prognose" as const) }))
+    ? fensterRoh.map((e, i) => {
+        const v = faktorVorhersage(fensterRoh, e);
+        return {
+          saison: saison + i,
+          faktor: i === 0 ? faktor : e.factor * verhaeltnis,
+          stand: i === 0 ? ("jetzt" as const) : v ? ("prognose" as const) : ("fest" as const),
+          spanne: v ? spanneText(v, verhaeltnis) : null,
+          wort: v?.wort ?? null,
+        };
+      })
     : [];
 
   const meineLiga = ligen.find((l) => l.liga === eigen.liga) ?? ligen[0]!;
