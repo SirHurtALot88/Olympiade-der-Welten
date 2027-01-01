@@ -331,3 +331,14 @@ Zielkader inklusive Entwicklungsplätze Aurelien/Solmara 16,5 / 14,5, Brumeval 1
 - Stempel `seasonState.auslandEntwicklung` (`lib/resolve/ausland-entwicklung.ts`), nur Battle; laufende Spiele ab dem nächsten Saisonwechsel (gerechnet wird nur dort). Rückweg `OLY_AUSLAND_ENTWICKLUNG=alt`.
 
 **Jeder Teil der Saison zählt einmal (29.12., Fehlerbehebung ohne Schalter):** wer in der Saison den Kader verlässt oder dazukommt, bekommt Zuwachs und Abbau nicht doppelt und nicht halb (`saisonAnteile` in `lib/schatten/welt-entwicklung-rechnung.ts`).
+
+## Schwache Länder: keine Ablöse für Aussortierte der Reichen (01.01., Stempel `auslandSchutz`)
+
+Chris 01.01.: „ok das ist ein Problem auf dauer sterben die so“ und „das sind dicke bugs zum fixen die musst du direkt angehen“ (Brumeval und Vesperia verloren in 11 Saisons mehr als die Hälfte ihrer Kasse).
+
+- **Ursache (Langlauf-Stand S11):** Rüstet ein reicher Klub auf, verkauft er den Ersetzten weiter, oft an ein schwaches Land. Je Saisonwechsel flossen so netto rund 900 bis 1.200 C von arm nach reich.
+- **Regel:** Ein Klub aus Brumeval/Vesperia zahlt einem Klub aus Aurelien/Solmara dafür keine Ablöse (`AUSLAND_SCHUTZ_ABLOESE_ANTEIL` = 0). Der Spieler wechselt wie bisher, der reiche Klub spart Gehalt und Abfindung. Alle anderen Ablösen bleiben.
+- **Gilt** auch in laufenden Spielen ab dem nächsten gewerteten Spieltag. Rückweg `OLY_AUSLAND_SCHUTZ=alt`.
+- **Nachrechnung** (S11-Stand, 6 Saisonabschlüsse ohne gespielte Saison, Liga 1, alt → neu): Kasse BRU 26 → 56, VES 22 → 43; Kader VES 12,8 → 13,8. Mit zusätzlich 144 Spielern im Pool: Kader VES 15.
+- **Noch offen:** Die vollen Kader (`auslandVolleKader`) füllen nur, solange mehr als 70 Spieler frei sind; bei knappem Pool bleiben die schwachen Länder unter ihrem Wunschkader.
+
