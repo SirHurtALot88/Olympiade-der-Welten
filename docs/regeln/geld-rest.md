@@ -147,13 +147,13 @@ Chris 29.12.: Leistung soll sich lohnen; mehr Geld nur über TV-Geld.
 - **Rechnung an Lauf 4 (ohne Verhaltensänderung):** TV je Platz bei gleichem Kader 0,67 → 0,87 C (Liga 1), 0,30 → 0,41 C (Liga 2); Streuung der Wertveränderung 70,7 → 71,9. Kleine Wirkung.
 - Rückweg `OLY_TV_LEISTUNG=alt`, Notbremse `alt-sofort`. Modul `lib/resolve/tv-leistung.ts`, Gewichte `LIGAGELD_WERTUNG_GEWICHTE_LEISTUNG`.
 
-## Marketing wächst mit (Stempel `marketingWachstum`, 01.01.)
+## Marketing wächst mit und kommt obendrauf (Stempel `marketingWachstum`, 01.01.)
 
-Chris 01.01. zum Gebäude-Unterhalt: „das müsste eigentlich gut durch marketing aufgefangen werden können wenn sich das normal weiter entwickelt“.
+Chris 01.01. zum Gebäude-Unterhalt: „das müsste eigentlich gut durch marketing aufgefangen werden können wenn sich das normal weiter entwickelt“, danach: „ja es soll oben drauf kommen das hatte doch eigentlich ne eigene regelung wie es zum wirtschaftsfaktor sich entwickelt, das sollte eigentlich entkoppelt sein -> dafür dann die tv gelder oder so etwas senken“. Das ersetzt für das **Marketing** seine Vorgabe vom 24.12. („Sowas wie Tickets, Marketing und so, was runtergeht“: TV und Sponsor zahlen den Rest). Tickets bleiben wie bisher.
 
-**Befund am Langlauf S1–S11:** Der Rückgang von 14,1 auf 8,4 C je Erstligist war fast ganz der Weltfaktor (S1 1,15, S11 0,90; Marketing fällt mit dem Doppelten, also ×1,15 gegen ×0,80). Bereinigt lag das Marketing 12 Saisons lang unverändert bei rund 9,8 C, weil Teammarke und Werbe-Höchstwert feste Beträge sind, während neue Verträge je Saison 1,5 % teurer werden.
+**Befund am Langlauf S1–S11:** 14,1 → 8,4 C je Erstligist war fast ganz der Weltfaktor (S1 1,15, S11 0,90). Bereinigt lag das Marketing bei rund 9,8 C fest.
 
-- **Regel:** Marketing-Geld der Klubs (Teammarke + Team-Anteile) × `lohnWachstumFaktorFuer`, also dieselbe Stufe wie die Löhne (nach 10 Saisons +16 %). Angewandt in `fanEinnahmenFaktorFuer` (Buchung, Plan der Geldregel und Anzeige). Werbegeld und Moral der Spieler bleiben.
-- **Unter `geldRest` kein neues Geld:** TV-Geld und fester Sponsor sinken um dieselbe Summe. Es verschiebt Einnahmen auf das Marketing, die Liga-Summe bleibt.
-- **Geltung:** nur zusammen mit `lohnWachstum`. Neue Spiele ab Saison 2 sichtbar, laufende ab dem nächsten Saisonwechsel. Rückweg `OLY_MARKETING_WACHSTUM=alt`, Notbremse `alt-sofort`.
-- Unverändert: Marketing fällt in der Krise mit dem Doppelten und steigt im Boom einfach (`welt-boerse.md`, Chris 20.12.).
+- **Wachstum:** Marketing × `lohnWachstumFaktorFuer` (je Saison 1,5 %, wie neue Verträge), in `fanEinnahmenFaktorFuer`.
+- **Entkoppelt:** die Geldregel zählt beim Marketing statt des echten Werts den Anker (`geldRestStand.marketingAnker`: Marketing je Klub ohne Faktoren am ersten Stichtag mit der Regel) × Fan-Aufschlag × `MARKETING_TV_ABZUG` 1,04. Wirtschaftslage (`welt-boerse.md`: runter doppelt, hoch einfach), Wachstum und bessere Kader wirken damit direkt auf die Kasse.
+- **TV:** durch den Abzug 1,04 einmalig rund 0,5 C je Klub weniger; das gleicht über viele Saisons Wachstum und die schiefe Börsen-Wirkung aus.
+- **Geltung:** nur zusammen mit `geldRest` und `lohnWachstum`; laufende Spiele ab dem nächsten Saisonwechsel. Rückweg `OLY_MARKETING_WACHSTUM=alt`, Notbremse `alt-sofort`.

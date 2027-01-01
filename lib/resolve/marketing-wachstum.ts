@@ -1,9 +1,12 @@
 /**
- * REGEL MARKETING_WACHSTUM (01.01., Doku `docs/regeln/geld-rest.md`, Abschnitt "Marketing waechst mit"): das Marketing-Geld der Klubs waechst wie die Loehne.
+ * REGEL MARKETING_WACHSTUM (01.01., Doku `docs/regeln/geld-rest.md`, Abschnitt "Marketing waechst mit"): das Marketing-Geld der Klubs waechst wie die Loehne und kommt OBENDRAUF.
  *
  * Chris 01.01. zum Gebaeude-Unterhalt: "das muesste eigentlich gut durch marketing aufgefangen werden koennen wenn sich das normal weiter entwickelt". Bis dahin
  * hatte das Marketing keinen Wachstumsweg (Teammarke und Werbe-Hoechstwert sind feste Betraege), waehrend neue Vertraege je Saison 1,5 % teurer werden.
  * Faktor = `lohnWachstumFaktorFuer` (ohne die Regeln `lohnWachstum` und `geldRest` 1). Angewandt in `fanEinnahmenFaktorFuer` (Buchung, Plan, Anzeige).
+ *
+ * Chris 01.01.: "ja es soll oben drauf kommen ... das sollte eigentlich entkoppelt sein, dafuer dann die tv gelder oder so etwas senken". Die Geldregel zaehlt beim
+ * Marketing nur noch den Anker vom ersten Stichtag mit der Regel (mal `MARKETING_TV_ABZUG`); Wachstum, Wirtschaftslage und bessere Kader bleiben beim Klub.
  *
  * Gezeigt = gebucht: die Regel steht IM SPIELSTAND als Wechselliste der laufenden Saison (`seasonState.marketingWachstum`);
  * gebuchte Spieltage behalten ihren Wert. Neues Spiel und Saisonwechsel stempeln, die Lade-Migration holt Alt-Staende nach.
@@ -16,6 +19,9 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type RegelWechsel } from "@/lib/resolve/regel-stempel-kern";
+
+/** Das TV-Geld zaehlt das Anker-Marketing etwas hoeher: im Mittel vieler Saisons gleicht das Wachstum und die schiefe Boersen-Wirkung (runter doppelt) aus. */
+export const MARKETING_TV_ABZUG = 1.04; // @stellschraube wirtschaft.marketingtvabzug
 
 export type MarketingWachstum = "alt" | "neu";
 
