@@ -13,7 +13,8 @@ import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-pl
 import { ALTER_STUFEN, passtStamm, VERTRAG_STUFEN, type StammFilter } from "@/lib/market/spieler-filter";
 import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 
-import { spielerBild } from "./ScoutPlanSeite";
+import SpielerFoto from "./SpielerFoto";
+import { urteilZeilen } from "./urteil-zeilen";
 import SpielerKarte from "./SpielerKarte";
 import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
 import { NoteHover } from "./NoteHover";
@@ -25,7 +26,7 @@ type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "
 
 const SPALTEN: Array<[Spalte, string]> = [
   ["name", "Spieler"], ["alter", "Alter"], ["wissen", "Wissen"], ["staerke", "Stärke"], ["potenzial", "Potenzial"], ["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"],
-  ["verein", "Verein"], ["marktwert", "Marktwert"], ["abloese", "Ablöse"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["bezahlbar", "Bezahlbar"], ["fit", "Fit"], ["rang", "Note"], ["urteil", "Urteil des Scouts"],
+  ["verein", "Verein"], ["marktwert", "Marktwert"], ["abloese", "Zu zahlen"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["bezahlbar", "Bezahlbar"], ["fit", "Fit"], ["rang", "Note"], ["urteil", "Urteil des Scouts"],
 ];
 
 /** Sortierwert nur aus dem, was angezeigt wird (Mitte der Spanne), nie aus dem wahren Wert. */
@@ -39,7 +40,7 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
     case "pow": case "spe": case "men": case "soc": return mitte(s.achsen[spalte]);
     case "marktwert": return (s.marktwert.von + s.marktwert.bis) / 2;
     case "verein": return s.verein ?? "";
-    case "abloese": return (s.abloese.von + s.abloese.bis) / 2;
+    case "abloese": return s.zuZahlen?.sortWert ?? -1;
     case "bezahlbar": return s.bezahlbar ? 1 : 0;
     case "beste": return mitte(s.beste?.wert ?? null);
     case "gehalt": return (s.gehalt.von + s.gehalt.bis) / 2;
@@ -77,6 +78,8 @@ export default function MappeAnsicht(p: Props) {
   const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
   const [stamm, setStamm] = useSeitenStand<StammFilter & { nurBezahlbar?: boolean }>("mappe:stamm", {});
   const [mehr, setMehr] = useState(false);
+  // Die Spalte „Zu zahlen“ nur, wenn sie irgendwo mehr sagt als der Marktwert (gelistet oder ablösefrei).
+  const mitZuZahlen = mappe.some((s) => s.zuZahlen);
   const [jeSeite, setJeSeite] = useState(12);
   // Favoriten direkt aus dem Spielstand (nicht aus der Server-Ansicht): der Stern leuchtet sofort, auch vor dem nächsten Speichern.
   const favoriten = useMemo(() => leseFavoritenIds(p.gameState, { teamId: p.teamId }), [p.gameState, p.teamId]);
@@ -98,7 +101,7 @@ export default function MappeAnsicht(p: Props) {
   }, [p.gameState, p.teamId, favoriten]);
   const tabelle = useRef<HTMLDivElement>(null);
   const spalten = useSpaltenLayout("scoutmappe", MAPPE_SPALTEN);
-  const { vorlage, minBreite } = mappeSpaltenVorlage(spalten.breiten);
+  const { vorlage, minBreite } = mappeSpaltenVorlage(spalten.breiten, mitZuZahlen ? [] : ["abloese"]);
   const bild = spalten.breiten.por!;
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={MAPPE_SPALTEN.find((d) => d.id === id)!} gemessen />;
 
@@ -243,7 +246,7 @@ export default function MappeAnsicht(p: Props) {
           <div className="sp-zk">
             <span />
             <span className="sp-kopfzelle" title="Bildgröße: am rechten Rand ziehen">Bild{griff("por")}</span>
-            {SPALTEN.map(([id, text]) => (
+            {SPALTEN.filter(([id]) => mitZuZahlen || id !== "abloese").map(([id, text]) => (
               <span key={id} className="sp-kopfzelle">
                 <button
                   type="button"
@@ -266,7 +269,7 @@ export default function MappeAnsicht(p: Props) {
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
-              <img src={spielerBild(s)} alt="" loading="lazy" />
+              <SpielerFoto s={s} />
               <span className="sp-wer">
                 <button type="button" className="sp-zeilenname sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} data-testid="scout-mappe-name">{s.name}</button>
                 <small>
@@ -284,12 +287,13 @@ export default function MappeAnsicht(p: Props) {
               <span><Wert wert={s.achsen.soc} tip={bereichFarbTip()} /></span>
               <span className={`sp-verein${s.verein ? "" : " frei"}`} title={s.verein ?? "Hat keinen Klub."}>{s.verein ?? "vereinslos"}</span>
               <Geld wert={s.marktwert} max={geldMax.marktwert} />
-              {s.abloese.frei ? (
-                <span className="sp-abloesefrei" title="Vereinslos: du zahlst keine Ablöse.">ablösefrei</span>
-              ) : (
-                <span title={s.verein ? "Richtwert: der Klub verhandelt den Preis." : "Wer im Draft geholt wird, kostet seinen Marktwert."}>
-                  <Geld wert={s.abloese} max={geldMax.marktwert} />
+              {!mitZuZahlen ? null : s.zuZahlen ? (
+                <span className={`sp-zahlen${s.zuZahlen.frei ? " frei" : ""}`} title={s.zuZahlen.hover}>
+                  <b>{s.zuZahlen.text}</b>
+                  {s.zuZahlen.klein ? <small>{s.zuZahlen.klein}</small> : null}
                 </span>
+              ) : (
+                <span className="sp-zahlen leer" title={s.verein ? "Steht nicht auf der Transferliste: den Preis nennt der Klub erst in der Verhandlung." : "Vereinslos: kostet den Marktwert."}>–</span>
               )}
               <span className="sp-beste">
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
@@ -299,8 +303,8 @@ export default function MappeAnsicht(p: Props) {
               <Fit s={s} />
               <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
-                <b>{s.meinung.rat}</b>
-                <small>{s.meinung.kurz}</small>
+                <b>{urteilZeilen(s.meinung).haupt}</b>
+                <small>{urteilZeilen(s.meinung).neben}</small>
               </span>
             </div>
           ))}

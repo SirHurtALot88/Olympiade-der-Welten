@@ -35,10 +35,11 @@ export const MAPPE_SPALTEN: MappeSpalte[] = [
 ];
 
 /** Grid-Vorlage und die Breite, unter der die Tabelle quer scrollt (mit den Lücken zu 0,3 u). */
-export function mappeSpaltenVorlage(breiten: SpaltenBreiten): { vorlage: string; minBreite: number } {
+export function mappeSpaltenVorlage(breiten: SpaltenBreiten, ohne: readonly string[] = []): { vorlage: string; minBreite: number } {
+  const spalten = MAPPE_SPALTEN.filter((d) => !ohne.includes(d.id));
   const gezogen = (d: MappeSpalte) => breiten[d.id] !== undefined && breiten[d.id] !== d.standard;
   return {
-    vorlage: MAPPE_SPALTEN.map((d) => (gezogen(d) ? u(breiten[d.id]!) : d.spur)).join(" "),
-    minBreite: Math.round((MAPPE_SPALTEN.reduce((s, d) => s + (gezogen(d) ? breiten[d.id]! : d.schmal), 0) + 0.3 * (MAPPE_SPALTEN.length - 1)) * 100) / 100,
+    vorlage: spalten.map((d) => (gezogen(d) ? u(breiten[d.id]!) : d.spur)).join(" "),
+    minBreite: Math.round((spalten.reduce((s, d) => s + (gezogen(d) ? breiten[d.id]! : d.schmal), 0) + 0.3 * (spalten.length - 1)) * 100) / 100,
   };
 }

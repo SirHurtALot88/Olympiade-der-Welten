@@ -87,6 +87,7 @@ export type ScoutNoteZerlegung = {
 
 /** Gewichte der vier Teile; Summe 1. Note und Zerlegung lesen dieselben. */
 export const SCOUT_NOTE_GEWICHT = { staerke: 0.35, preis: 0.3, team: 0.2, zukunft: 0.15 } as const;
+const SCOUT_NOTE_STAERKE_KURVE = 1.6;
 /** Anteil, mit dem ein überdurchschnittlicher Preisrang zusätzlich den Teil „Preis“ drückt. */
 const SCOUT_NOTE_STAR_ABZUG = 0.5;
 const altersAbzug = (alter: number | null) => (alter != null && alter >= 32 ? Math.min(0.15, (alter - 31) * 0.02) : 0);
@@ -121,7 +122,11 @@ function teile(r: ScoutNoteRahmen, s: ScoutNoteEingabe) {
   const bedarf = vergleich.length ? klemme((besser / vergleich.length) * 2) : null;
   const kabine = klemme(0.5 + (s.fit ?? 0) / 24);
   const team = klemme((bedarf == null ? kabine : (kabine + bedarf) / 2) + (s.bevorzugt ? 0.2 : 0));
-  return { staerke, decke, jugend, zukunft, preis, preisRang, besser, bedarf, team };
+  // In die Punkte geht die Stärke gebogen ein (02.01.): seit das Geld die Note nicht mehr deckelt, hatte gut ein Drittel der gescouteten
+  // Spieler eine 1. Gebogen zählt Spitze fast voll (0,96 → 0,94), gutes Mittelfeld weniger (0,75 → 0,63), und ein starker, fair
+  // bezahlter Spieler behält seine 1 (Chris, 24.12.).
+  const kurve = (x: number) => x ** SCOUT_NOTE_STAERKE_KURVE;
+  return { staerke, decke, jugend, zukunft, preis, preisRang, besser, bedarf, team, punkteStaerke: kurve(staerke), punkteZukunft: kurve(zukunft) };
 }
 
 /** Gehalt über dem Restgehalt oder Preis über der Kasse (Mitten der gezeigten Spannen): dann ist er keine Empfehlung zum Holen. */
@@ -140,7 +145,7 @@ export function scoutBezahlbar(r: ScoutNoteRahmen, s: Pick<ScoutNoteEingabe, "ge
 export function scoutNotePunkte(r: ScoutNoteRahmen, s: ScoutNoteEingabe): number {
   const t = teile(r, s);
   const g = SCOUT_NOTE_GEWICHT;
-  const roh = g.staerke * t.staerke + g.zukunft * t.zukunft + g.preis * t.preis + g.team * t.team - altersAbzug(s.alter);
+  const roh = g.staerke * t.punkteStaerke + g.zukunft * t.punkteZukunft + g.preis * t.preis + g.team * t.team - altersAbzug(s.alter);
   // Gestreckt, damit die Noten streuen: ein guter, aber teurer Star ist keine 1. Darauf der Irrtum des Scouts.
   let punkte = Math.min(100, Math.max(0, 50 + (roh - 0.5) * 160 + (s.irrtum ?? 0)));
   // Eine gemiedene Rasse ist höchstens eine 5; daran ändert kein Irrtum etwas. Ob das Geld reicht, sagt die Note nicht (02.01.):
@@ -158,7 +163,7 @@ export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): Sco
   const irrtum = s.irrtum ?? 0;
   const genau: Array<{ id: ScoutNoteTeilId; p: number }> = (["staerke", "preis", "team", "zukunft"] as const).map((id) => ({
     id,
-    p: SCOUT_NOTE_GEWICHT[id] * ((t[id] - 0.5) * 160 + irrtum),
+    p: SCOUT_NOTE_GEWICHT[id] * (((id === "staerke" ? t.punkteStaerke : id === "zukunft" ? t.punkteZukunft : t[id]) - 0.5) * 160 + irrtum),
   }));
   const abzug = altersAbzug(s.alter);
   if (abzug > 0) genau.push({ id: "alter", p: -abzug * 160 });

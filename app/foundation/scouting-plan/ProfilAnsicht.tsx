@@ -12,10 +12,12 @@ import type { ScoutPlanAnsicht, ScoutPlanGeld } from "@/lib/scouting/scout-plan-
 import { VERTRAG_STUFEN } from "@/lib/market/spieler-filter";
 import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 
-import { NEUES_PROFIL, spielerBild, type ProfilStand } from "./ScoutPlanSeite";
+import { NEUES_PROFIL, type ProfilStand } from "./ScoutPlanSeite";
+import SpielerFoto from "./SpielerFoto";
 import { ACHSEN, ALTER, ART, WECHSEL } from "./profil-marken";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Klasse, Wert } from "./Werte";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
@@ -141,12 +143,13 @@ export default function ProfilAnsicht(p: Props) {
             chip(!profil.bereiche?.length, "Alle", () => setze({ bereiche: [] })),
             ...ACHSEN.map(([id, text]) => chip(Boolean(profil.bereiche?.includes(id)), text, () => setze({ bereiche: um(profil.bereiche, id) }), id)),
             ansicht.forderung ? (
-              <span key="forderung" className="sp-forderung" title="Wie dein Team seine 20 Punkte auf die vier Bereiche verteilt. Dein GM ist schon eingerechnet.">
+              <span key="forderung" className="sp-forderung" title="Worauf dein Team in den vier Bereichen geht, wie bei der Teamwahl. Dein GM ist schon eingerechnet.">
                 Dein Team will{" "}
                 {ACHSEN.map(([id, text]) => (
-                  <b key={id} className={`kf ${id}`}>
-                    {text} {ansicht.forderung![id].toLocaleString("de-DE", { maximumFractionDigits: 1 })}
-                  </b>
+                  <span key={id} className="sp-forderung-achse">
+                    <b className={`kf ${id}`}>{text}</b>
+                    <WertKaestchen wert={ansicht.forderung!.werte[id]} skala="liga" feld={ansicht.forderung!.feld[id]} feldName="allen Klubs" />
+                  </span>
                 ))}
               </span>
             ) : null,
@@ -213,7 +216,7 @@ export default function ProfilAnsicht(p: Props) {
           <div className="sp-vor">
             {vorschau.map((s) => (
               <button key={s.id} type="button" className={s.id === karteId ? "an" : ""} onClick={() => p.onGewaehlt(s.id)}>
-                <img src={spielerBild(s)} alt="" loading="lazy" />
+                <SpielerFoto s={s} />
                 <span>
                   <b>{s.name}</b>
                   <small>
