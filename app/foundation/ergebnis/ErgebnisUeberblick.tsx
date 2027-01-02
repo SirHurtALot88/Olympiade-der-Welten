@@ -19,12 +19,6 @@ import "./ergebnis.css";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const FARBNAME: Record<string, string> = { red: "Rot", green: "Grün", blue: "Blau", yellow: "Gelb" };
-const BEREICH: Record<string, string> = {
-  power: "var(--bereich-pow-hell)",
-  speed: "var(--bereich-spe-hell)",
-  mental: "var(--bereich-men-hell)",
-  social: "var(--bereich-soc-hell)",
-};
 const AUSGANG = { s: ["S", "gut", "Sieg"], u: ["U", "mittel", "Remis"], n: ["N", "schlecht", "Niederlage"] } as const;
 const vz = (n: number) => (n > 0 ? `+${ZAHL.format(n)}` : n < 0 ? `−${ZAHL.format(Math.abs(n))}` : "±0");
 const ligaName = (l: ErgebnisLiga | null) => (l === "liga2" ? "Liga 2" : l === "liga1" ? "Liga 1" : "");

@@ -20,7 +20,7 @@ import {
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import ErgebnisUeberblick from "@/app/foundation/ergebnis/ErgebnisUeberblick";
-import { buildMatchdaySummary, getMatchdaySummaryOptions, type MatchdaySummary } from "@/lib/foundation/matchday-summary";
+import { type MatchdaySummary } from "@/lib/foundation/matchday-summary";
 import { baueErgebnisModell } from "@/lib/foundation/ergebnis/ergebnis-modell";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import type { GameState } from "@/lib/data/olyDataTypes";
