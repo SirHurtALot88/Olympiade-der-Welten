@@ -25,6 +25,7 @@ vi.mock("@/lib/room/server-authoritative-write-guard", () => ({ authorizeServerR
 vi.mock("@/lib/room/room-gameplay-write-notifier", () => ({ notifyRoomGameplayWrite: () => undefined }));
 
 import { GET, POST } from "@/app/api/team-settings/tutorial/route";
+import { mitAbschaltung, tutorialStandFuer } from "@/lib/tutorial/tutorial-stand";
 
 function anfrage(body: Record<string, unknown>) {
   return new Request("http://localhost/api/team-settings/tutorial", { method: "POST", body: JSON.stringify(body) });
@@ -87,11 +88,27 @@ describe("/api/team-settings/tutorial", () => {
 
   it("Notbremse OLY_TUTORIAL=aus: GET meldet aus, POST schreibt nichts", async () => {
     process.env.OLY_TUTORIAL = "aus";
-    expect(await (await GET()).json()).toEqual({ aktiv: false });
+    expect(await (await GET(new Request("http://localhost/api/team-settings/tutorial"))).json()).toEqual({ aktiv: false, abgeschaltet: false });
     const res = await POST(anfrage({ saveId: "save-1", teamId: "t-chris", aktion: "start" }));
     expect(res.status).toBe(409);
     expect(gespeichert).toHaveLength(0);
     delete process.env.OLY_TUTORIAL;
-    expect(await (await GET()).json()).toEqual({ aktiv: true });
+    expect(await (await GET(new Request("http://localhost/api/team-settings/tutorial"))).json()).toEqual({ aktiv: true, abgeschaltet: false });
+  });
+
+  it("„Tour beenden“ gilt fuer den Manager in jedem Spielstand, bis er sie wieder einschaltet", async () => {
+    const abfrage = async (besitzer: string) => (await (await GET(new Request(`http://localhost/api/team-settings/tutorial?besitzer=${besitzer}`))).json()).abgeschaltet;
+    await POST(anfrage({ saveId: "save-1", teamId: "t-chris", aktion: "start" }));
+    expect(await abfrage("user_local")).toBe(false);
+    await POST(anfrage({ saveId: "save-1", teamId: "t-chris", aktion: "nie" }));
+    expect(await abfrage("user_local")).toBe(true);
+    expect(await abfrage("franky_local")).toBe(false);
+    // Neues Spiel (ohne tutorialStand): die Merkung des Servers bleibt.
+    delete spielstand.seasonState.tutorialStand;
+    expect(mitAbschaltung(tutorialStandFuer(spielstand, "user_local"), await abfrage("user_local"))).toMatchObject({ ersteSaison: "nie", seitenTouren: false });
+    await POST(anfrage({ saveId: "save-1", teamId: "t-chris", aktion: "tour_gesehen", tourId: "markt" }));
+    expect(await abfrage("user_local")).toBe(true);
+    await POST(anfrage({ saveId: "save-1", teamId: "t-chris", aktion: "start" }));
+    expect(await abfrage("user_local")).toBe(false);
   });
 });

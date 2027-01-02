@@ -30,6 +30,8 @@ import {
 } from "@/lib/tutorial/tutorial-logik";
 import {
   istFrischerAnfang,
+  mitAbschaltung,
+  schaltetTutorialWiederEin,
   seitenTourenAutomatisch,
   tutorialBesitzerFuerTeam,
   tutorialStandFuer,
@@ -50,16 +52,15 @@ export type TutorialHostProps = {
 
 type Manuell = { art: "erste" } | { art: "seite"; tourId: string } | null;
 
-let schalterCache: Promise<boolean> | null = null;
-/** Notbremse `OLY_TUTORIAL=aus`: der Server sagt, ob das Tutorial geladen werden darf. Fehler = an (nie wegen eines Netzfehlers verstecken). */
-function ladeSchalter(): Promise<boolean> {
-  if (!schalterCache) {
-    schalterCache = fetch("/api/team-settings/tutorial", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { aktiv: true }))
-      .then((j: { aktiv?: boolean }) => j.aktiv !== false)
-      .catch(() => true);
-  }
-  return schalterCache;
+/**
+ * Der Server sagt, ob das Tutorial geladen werden darf (Notbremse `OLY_TUTORIAL=aus`) und ob dieser Manager die Tour in irgendeinem Spielstand
+ * beendet hat. Fehler = an (nie wegen eines Netzfehlers verstecken).
+ */
+function ladeSchalter(besitzer: string): Promise<{ aktiv: boolean; abgeschaltet: boolean }> {
+  return fetch(`/api/team-settings/tutorial?besitzer=${encodeURIComponent(besitzer)}`, { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((j: { aktiv?: boolean; abgeschaltet?: boolean }) => ({ aktiv: j.aktiv !== false, abgeschaltet: j.abgeschaltet === true }))
+    .catch(() => ({ aktiv: true, abgeschaltet: false }));
 }
 
 function zielDa(auswahl: string): boolean {
@@ -88,9 +89,8 @@ function ladeGezeigt(besitzer: string): Record<string, string[]> {
 export default function TutorialHost(props: TutorialHostProps) {
   const { gameState, activeManagerTeamId, readOnly, onAktion } = props;
   const activeView = ansichtKanonisch(props.activeView);
-  const [erlaubt, setErlaubt] = useState<boolean | null>(null);
+  const [schalter, setSchalter] = useState<{ besitzer: string; aktiv: boolean; abgeschaltet: boolean } | null>(null);
   const [manuell, setManuell] = useState<Manuell>(null);
-  const [pausiert, setPausiert] = useState(false);
   const [fenster, setFenster] = useState<null | "start" | "ende">(null);
   const [menueOffen, setMenueOffen] = useState(false);
   const [, setTick] = useState(0);
@@ -102,19 +102,23 @@ export default function TutorialHost(props: TutorialHostProps) {
   const startFensterGesehenRef = useRef(false);
   const gesendetRef = useRef<Set<string>>(new Set());
 
+  const teamId = activeManagerTeamId ?? null;
+  const besitzer = tutorialBesitzerFuerTeam(gameState, teamId);
+  const geladen = schalter != null && schalter.besitzer === besitzer ? schalter : null;
+  const erlaubt = geladen?.aktiv === true;
+  const stand = mitAbschaltung(tutorialStandFuer(gameState, besitzer), geladen?.abgeschaltet === true);
+
   useEffect(() => {
+    if (!besitzer) return undefined;
     let tot = false;
-    void ladeSchalter().then((ok) => {
-      if (!tot) setErlaubt(ok);
+    void ladeSchalter(besitzer).then((antwort) => {
+      if (!tot) setSchalter({ besitzer, ...antwort });
     });
     return () => {
       tot = true;
     };
-  }, []);
+  }, [besitzer]);
 
-  const teamId = activeManagerTeamId ?? null;
-  const besitzer = tutorialBesitzerFuerTeam(gameState, teamId);
-  const stand = tutorialStandFuer(gameState, besitzer);
   const kapitelFertig = useMemo(() => new Set(stand.kapitelFertig), [stand.kapitelFertig]);
 
   // „Gezeigt“ ist nur Komfort innerhalb der Sitzung (sessionStorage je Besitzer); wahr ist der Stand im Spielstand.
@@ -159,12 +163,15 @@ export default function TutorialHost(props: TutorialHostProps) {
   const schreibe = useCallback(
     (aktion: TutorialAktion) => {
       if (readOnly || !teamId) return;
+      if (aktion.aktion === "nie" || schaltetTutorialWiederEin(aktion)) {
+        setSchalter((alt) => (alt ? { ...alt, abgeschaltet: aktion.aktion === "nie" } : alt));
+      }
       void onAktion(teamId, aktion);
     },
     [onAktion, readOnly, teamId],
   );
 
-  const bereit = erlaubt === true && besitzer != null;
+  const bereit = erlaubt && besitzer != null;
 
   // Takt: Ziele erscheinen und verschwinden mit der Seite; deshalb regelmaessig neu pruefen (billig: ein paar querySelector).
   useEffect(() => {
@@ -209,7 +216,7 @@ export default function TutorialHost(props: TutorialHostProps) {
   };
   const umfeld: TutorialUmfeld | null = bereit && typeof document !== "undefined" ? { activeView, zielDa: zielDaHier, gameState, teamId } : null;
   const ersteLaeuft = manuell?.art === "erste" || (stand.ersteSaison === "laeuft" && manuell == null);
-  const darfAuto = bereit && !readOnly && !pausiert && fenster == null && !menueOffen && !modalOffen;
+  const darfAuto = bereit && !readOnly && fenster == null && !menueOffen && !modalOffen;
   const darfZeigen = bereit && fenster == null && !menueOffen && !modalOffen && (manuell != null || darfAuto);
 
   type Wahl =
@@ -333,15 +340,11 @@ export default function TutorialHost(props: TutorialHostProps) {
     }
     setVersion((v) => v + 1);
   };
-  const nie = () => {
+  // „Tour beenden“ und das „×“ beenden ALLES, was von selbst aufgeht (Chris, 2.1.), nicht nur die Karten dieser Seite.
+  const beenden = () => {
     schreibe({ aktion: "nie" });
     setManuell(null);
-  };
-  const pausieren = () => {
-    if (wahl?.typ === "seite") merkeSeitenTourZu(wahl.tour.id);
-    else if (wahl?.typ === "erste") schreibe({ aktion: "kapitel_fertig", kapitelId: wahl.kapitel.id });
-    setPausiert(true);
-    setManuell(null);
+    setMenueOffen(false);
   };
 
   // --- Fenster und Menue ---
@@ -373,19 +376,17 @@ export default function TutorialHost(props: TutorialHostProps) {
     };
   }, [menueOffen]);
 
-  if (erlaubt !== true || !besitzer) return null;
+  if (!erlaubt || !besitzer) return null;
 
   const starteSeitenTour = (tour: SeitenTour) => {
     gezeigtFuer(`seite:${tour.id}`).clear();
     abgeschlossenRef.current.delete(tour.id);
     startAnsichtRef.current[`tour:${tour.id}`] = activeView;
-    setPausiert(false);
     setManuell({ art: "seite", tourId: tour.id });
     setMenueOffen(false);
     setVersion((v) => v + 1);
   };
   const setzeErsteSaisonFort = () => {
-    setPausiert(false);
     setMenueOffen(false);
     if (stand.ersteSaison !== "laeuft") schreibe({ aktion: "start" });
     setManuell({ art: "erste" });
@@ -424,8 +425,7 @@ export default function TutorialHost(props: TutorialHostProps) {
           onZurueck={zurueck}
           onSpaeter={weiter}
           onUeberspringen={ueberspringen}
-          onNie={nie}
-          onPause={pausieren}
+          onBeenden={beenden}
           onZielKlick={weiter}
         />
       ) : null}
@@ -450,11 +450,20 @@ export default function TutorialHost(props: TutorialHostProps) {
                   {stand.ersteSaison === "laeuft" ? "Erste-Saison-Tour fortsetzen" : stand.ersteSaison === "fertig" ? "Erste-Saison-Tour noch einmal" : "Erste-Saison-Tour starten"}
                   <small>{kapitelDesSpiels.filter((k) => kapitelFertig.has(k.id)).length} von {kapitelDesSpiels.length} Kapiteln</small>
                 </button>
-                {stand.ersteSaison === "laeuft" ? (
-                  <button type="button" className="pk" data-testid="tutorial-menue-beenden" onClick={() => { schreibe({ aktion: "fertig" }); setManuell(null); setMenueOffen(false); }}>
-                    Erste-Saison-Tour beenden
+                <hr />
+                <button type="button" className="pk" data-testid="tutorial-menue-seitentouren" onClick={schalterSeiten}>
+                  Touren beim ersten Besuch zeigen
+                  <span className={`tut-schalter${stand.seitenTouren ? " an" : ""}`} aria-hidden="true" />
+                </button>
+                {stand.ersteSaison !== "nie" ? (
+                  <button type="button" className="pk" data-testid="tutorial-menue-beenden" onClick={beenden}>
+                    Tour beenden
                   </button>
-                ) : null}
+                ) : (
+                  <button type="button" className="pk" data-testid="tutorial-menue-wieder" onClick={() => { schreibe({ aktion: "seitentouren", an: true }); schreibe({ aktion: "spaeter" }); setMenueOffen(false); }}>
+                    Tutorial wieder einschalten
+                  </button>
+                )}
                 <hr />
                 <h4>Alle Touren</h4>
                 {seitenTourenFuer(gameState).map((tour) => {
@@ -467,20 +476,6 @@ export default function TutorialHost(props: TutorialHostProps) {
                     </button>
                   );
                 })}
-                <hr />
-                <button type="button" className="pk" data-testid="tutorial-menue-seitentouren" onClick={schalterSeiten}>
-                  Touren beim ersten Besuch zeigen
-                  <span className={`tut-schalter${stand.seitenTouren ? " an" : ""}`} aria-hidden="true" />
-                </button>
-                {stand.ersteSaison !== "nie" ? (
-                  <button type="button" className="pk" data-testid="tutorial-menue-nie" onClick={() => { schreibe({ aktion: "nie" }); setManuell(null); setMenueOffen(false); }}>
-                    Tutorial nie wieder zeigen
-                  </button>
-                ) : (
-                  <button type="button" className="pk" data-testid="tutorial-menue-wieder" onClick={() => { schreibe({ aktion: "seitentouren", an: true }); schreibe({ aktion: "spaeter" }); setMenueOffen(false); }}>
-                    Tutorial wieder einschalten
-                  </button>
-                )}
               </div>
             </div>,
             document.body,
@@ -511,14 +506,14 @@ export default function TutorialHost(props: TutorialHostProps) {
                       {kapitelListe.map((k, i) => (<span key={k.id}><b>{i + 1}</b>{k.titel}</span>))}
                     </div>
                     <div className="tut-wahl">
-                      <button type="button" className="ja" data-testid="tutorial-start-los" onClick={() => { setFenster(null); setPausiert(false); vergissGezeigt(); schreibe({ aktion: "start" }); setManuell({ art: "erste" }); }}>
+                      <button type="button" className="ja" data-testid="tutorial-start-los" onClick={() => { setFenster(null); vergissGezeigt(); schreibe({ aktion: "start" }); setManuell({ art: "erste" }); }}>
                         <b>Tutorial starten</b><small>Die Tour begleitet dich durch die Saison</small>
                       </button>
                       <button type="button" data-testid="tutorial-start-spaeter" onClick={() => { setFenster(null); if (stand.ersteSaison === "offen") schreibe({ aktion: "spaeter" }); }}>
                         <b>Später</b><small>Seiten-Touren kommen trotzdem</small>
                       </button>
                       <button type="button" data-testid="tutorial-start-nie" onClick={() => { setFenster(null); schreibe({ aktion: "nie" }); }}>
-                        <b>Nie</b><small>Alles ausschalten</small>
+                        <b>Tour beenden</b><small>Nichts geht mehr von selbst auf</small>
                       </button>
                     </div>
                   </div>

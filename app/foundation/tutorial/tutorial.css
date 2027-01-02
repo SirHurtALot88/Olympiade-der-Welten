@@ -62,8 +62,8 @@
 .tut-ende{display:flex;align-items:center;gap:calc(var(--tu) * 1);margin-top:calc(var(--tu) * .7);padding-top:calc(var(--tu) * .6);border-top:1px solid var(--tut-linie);font-size:calc(var(--tu) * .9);color:var(--tut-leise)}
 .tut-ende button{text-decoration:underline;text-underline-offset:calc(var(--tu) * .15)}
 .tut-ende button:hover{color:var(--tut-tinte)}
-.tut-ende label{margin-left:auto;display:flex;align-items:center;gap:calc(var(--tu) * .4);cursor:pointer;white-space:nowrap}
-.tut-ende input{accent-color:#f0c35a;width:calc(var(--tu) * 1);height:calc(var(--tu) * 1);margin:0}
+.tut-ende button{white-space:nowrap}
+.tut-ende button:last-child{margin-left:auto}
 
 /* ---------- Fenster: Start und Abschluss ---------- */
 .tut-vorhang{position:fixed;inset:0;z-index:2100;background:rgba(2,3,5,.78);display:grid;place-items:center}
@@ -96,7 +96,7 @@
 .tut-hilfe{position:relative}
 .tut-hilfe b{color:var(--tut-creme);font:700 1.15em/1 var(--schrift-haus);font-style:normal}
 .tut-marke{position:absolute;top:calc(var(--tu) * -.35);right:calc(var(--tu) * -.35);min-width:calc(var(--tu) * 1.1);height:calc(var(--tu) * 1.1);padding:0 calc(var(--tu) * .25);border-radius:calc(var(--tu) * .6);background:var(--tut-gold);color:#17120a;font:700 calc(var(--tu) * .72)/calc(var(--tu) * 1.1) var(--schrift-zahl);text-align:center}
-.tut-menue{position:fixed;z-index:2050;width:calc(var(--tu) * 25);max-width:calc(100vw - calc(var(--tu) * 1.5));background:var(--tut-blase);border:1px solid var(--tut-linie-2);border-radius:calc(var(--tu) * .8);box-shadow:0 calc(var(--tu) * 1.2) calc(var(--tu) * 3) rgba(0,0,0,.75);padding:calc(var(--tu) * .6)}
+.tut-menue{position:fixed;z-index:2050;max-height:calc(100vh - calc(var(--tu) * 7));overflow-y:auto;overscroll-behavior:contain;width:calc(var(--tu) * 25);max-width:calc(100vw - calc(var(--tu) * 1.5));background:var(--tut-blase);border:1px solid var(--tut-linie-2);border-radius:calc(var(--tu) * .8);box-shadow:0 calc(var(--tu) * 1.2) calc(var(--tu) * 3) rgba(0,0,0,.75);padding:calc(var(--tu) * .6)}
 .tut-menue h4{margin:calc(var(--tu) * .5) calc(var(--tu) * .6) calc(var(--tu) * .4);font-size:calc(var(--tu) * .72);letter-spacing:.14em;text-transform:uppercase;color:var(--tut-leise);font-weight:600}
 .tut-menue .pk{display:flex;align-items:center;gap:calc(var(--tu) * .6);width:100%;padding:calc(var(--tu) * .55) calc(var(--tu) * .6);border-radius:calc(var(--tu) * .45);font-size:calc(var(--tu) * 1.02)}
 .tut-menue .pk:hover{background:var(--tut-f3)}

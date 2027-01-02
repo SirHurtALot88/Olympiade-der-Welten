@@ -145,6 +145,16 @@ export function wendeTutorialAktionAn(stand: TutorialStand, aktion: TutorialAkti
   }
 }
 
+/** Aktionen, mit denen der Manager das Tutorial ausdruecklich wieder will. */
+export function schaltetTutorialWiederEin(aktion: TutorialAktion): boolean {
+  return aktion.aktion === "start" || aktion.aktion === "spaeter" || aktion.aktion === "zuruecksetzen" || (aktion.aktion === "seitentouren" && aktion.an);
+}
+
+/** Hat der Manager die Tour in irgendeinem Spielstand beendet, gilt das auch hier: nichts geht von selbst auf. */
+export function mitAbschaltung(stand: TutorialStand, abgeschaltet: boolean): TutorialStand {
+  return abgeschaltet ? wendeTutorialAktionAn(stand, { aktion: "nie" }) : stand;
+}
+
 /** Schreibt den Stand eines Besitzers in den Spielstand. Unveraendert = derselbe Spielstand zurueck (Idempotenz: zweimal senden ist einmal senden). */
 export function setzeTutorialStand(gameState: GameState, ownerId: string, aktion: TutorialAktion): GameState {
   const alt = tutorialStandFuer(gameState, ownerId);
