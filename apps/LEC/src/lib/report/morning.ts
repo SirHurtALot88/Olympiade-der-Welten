@@ -152,7 +152,7 @@ export interface MorningInput {
   /** Steuerart der Bestellungen ab 2027 (Kontrollliste vor dem Rechnungslauf); fehlt = nichts offen. */
   steuerart?: { offen: number; fehler: number; abweichend: number } | null;
   /** Wareneingänge ohne bestätigten Topf (Pflicht ab 2027); fehlt oder 0 = nichts offen. */
-  zugaenge?: { anzahl: number; neuestesId: string | null; unbestaetigt?: number } | null;
+  zugaenge?: { anzahl: number; neuestesId: string | null; unbestaetigt?: number; verkauft?: number } | null;
   /** Rechnungs-Abgleich gegen Billbee (Bestellnummern je Art); fehlt oder leer = nichts offen. */
   rechnungen?: { ohneRechnung: string[]; nichtInLexoffice: string[]; privatMitRechnung: string[]; nichtInBillbee?: string[] } | null;
   /** Monatsabschlüsse, die noch nicht zu sind (ab dem 1. des Folgemonats); fehlt = keiner. */
@@ -378,7 +378,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     fresh.push({ kind: "steuer", key: `steuer:zugaenge:${zg.neuestesId ?? "x"}`, title: `Wareneingang ohne Einkaufspreis: ${zg.anzahl} ${zg.anzahl === 1 ? "Eingang" : "Eingänge"}`, detail: "Der Topf ist § 25a, aber ohne EK würde die ganze Einnahme besteuert. Auf der Steuerseite ansehen.", href: "/steuer#zugaenge" });
   }
   if (zg && (zg.unbestaetigt ?? 0) > 0) {
-    fresh.push({ kind: "steuer", key: `steuer:unbestaetigt:${zg.unbestaetigt}`, title: `Unbestätigte Zugänge: ${zg.unbestaetigt} ${zg.unbestaetigt === 1 ? "Eintrag" : "Einträge"}`, detail: "Der Bestand ist gestiegen, ohne dass eine Lieferung erkennbar war. Echter Wareneingang oder kein Einkauf? Auf der Steuerseite entscheiden.", href: "/steuer#unbestaetigt" });
+    fresh.push({ kind: "steuer", key: `steuer:unbestaetigt:${zg.unbestaetigt}:${zg.verkauft ?? 0}`, title: (zg.verkauft ?? 0) > 0 ? `Verkauft, aber Zugang unbestätigt: ${zg.verkauft} ${zg.verkauft === 1 ? "Artikel" : "Artikel"}` : `Unbestätigte Zugänge: ${zg.unbestaetigt} ${zg.unbestaetigt === 1 ? "Eintrag" : "Einträge"}`, detail: (zg.verkauft ?? 0) > 0 ? "Von diesen Artikeln wurde nach dem Bestandsanstieg schon verkauft (Steuer hängt an der Entscheidung, das Stück läuft bis dahin als § 25a mit dem eingetragenen EK). Echter Wareneingang oder kein Einkauf? Auf der Steuerseite entscheiden." : "Der Bestand ist gestiegen, ohne dass eine Lieferung erkennbar war. Echter Wareneingang oder kein Einkauf? Auf der Steuerseite entscheiden.", href: "/steuer#unbestaetigt" });
   }
   const rg = input.rechnungen;
   if (rg) {

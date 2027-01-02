@@ -48,6 +48,23 @@ describe("Steuerart je Bestellung ab 01.01.2027", () => {
     await db.cleanup();
   });
 
+  it("Verkauf eines unbestätigten Stücks: § 25a mit dem eingetragenen EK statt still 19 %, Display-Artikel bleibt 19 %", async () => {
+    await applyStichtag(db.prisma, JAN);
+    // Bestand 3 (= Lose), Anstieg um 1 ohne erkennbare Lieferung: unbestätigt, noch ohne Los.
+    await db.prisma.article.update({ where: { id: alt }, data: { stock: 4 } });
+    await db.prisma.purchase.create({ data: { articleId: alt, date: JAN, qty: 1, unitEk: 0.5, source: "Billbee-Abgleich", status: "unbestaetigt" } });
+    await order("U-1", "201", [{ articleId: alt, qty: 4 }]);
+    const { client, set } = fakeBillbee();
+    await runOrderTax(db.prisma, client, JAN);
+    const t = await db.prisma.orderTax.findUniqueOrThrow({ where: { ref: "U-1" } });
+    const teile = JSON.parse(t.lots) as { topf: string; qty: number; lotId: string | null; ek: number | null }[];
+    expect(teile.every((z) => z.topf === "25a")).toBe(true);
+    expect(teile.reduce((a, z) => a + z.qty, 0)).toBe(4);
+    expect(teile.find((z) => z.lotId === null)).toMatchObject({ qty: 1, ek: 0.5 });
+    expect(t.expected).toBe(VAT_MODE_DIFF);
+    expect(set.size).toBe(1);
+  }, DB_TEST_TIMEOUT_MS);
+
   it("vor dem 01.01.2027 und ohne Stichtag passiert nichts", async () => {
     const { client, set } = fakeBillbee();
     expect((await runOrderTax(db.prisma, client, new Date("2026-12-31T12:00:00Z"))).skipped).toBe("vor dem 01.01.2027");

@@ -265,7 +265,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 ))}
               </tbody>
             </table></div>
-            <Erklaerung>„Echter Wareneingang“: die Ware ist wirklich eingegangen, der Zugang zählt als Einkauf (Topf § 25a, mit dem eingetragenen EK). „Kein Einkauf“: es war nur eine Bestandskorrektur, er wird als Fehlbuchung mit Menge 0 festgehalten, gelöscht wird nichts. Wird ein unbestätigtes Stück verkauft, bevor du entschieden hast, gilt es wie jedes Stück ohne Los als Topf 19 %.</Erklaerung>
+            <Erklaerung>„Echter Wareneingang“: die Ware ist wirklich eingegangen, der Zugang zählt als Einkauf (Topf § 25a, mit dem eingetragenen EK). „Kein Einkauf“: es war nur eine Bestandskorrektur, er wird als Fehlbuchung mit Menge 0 festgehalten, gelöscht wird nichts. Wird ein unbestätigtes Stück verkauft, bevor du entschieden hast, läuft es als § 25a mit dem eingetragenen EK (außer der Artikel ist ausdrücklich 19 %); auf „Heute“ steht dann „Verkauft, aber Zugang unbestätigt“.</Erklaerung>
           </section>
         )}
 

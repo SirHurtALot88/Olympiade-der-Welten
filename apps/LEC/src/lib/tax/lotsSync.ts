@@ -89,10 +89,14 @@ export const OHNE_EK_WHERE = { herkunft: { not: "stichtag" }, topf: "25a", ekBru
  * Wareneingänge, die Chris ansehen sollte: § 25a-Zugänge ohne EK (Anzahl und jüngstes Los, für den Eintrag auf „Heute“).
  * Den Topf bestätigt niemand mehr: § 25a gilt von selbst, 19 % nur mit angehängter Rechnung mit Umsatzsteuer.
  */
-export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null; unbestaetigt?: number }> {
+export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null; unbestaetigt?: number; verkauft?: number }> {
   const [anzahl, neu, unbestaetigt] = await Promise.all([prisma.stockLot.count({ where: OHNE_EK_WHERE }), prisma.stockLot.findFirst({ where: OHNE_EK_WHERE, orderBy: { createdAt: "desc" }, select: { id: true } }), prisma.purchase.count({ where: { status: "unbestaetigt", qty: { gt: 0 } } })]);
   // Unbestätigte Zugänge (Bestandsanstieg ohne erkennbare Lieferung) warten auf Chris' Entscheidung, sie stehen mit auf „Heute“.
-  return { anzahl, neuestesId: neu?.id ?? null, unbestaetigt };
+  // Davon schon verkauft (ein Stück des Artikels ging nach dem Anstieg raus): dringend, die Steuer hängt an der Entscheidung.
+  const offene = unbestaetigt > 0 ? await prisma.purchase.findMany({ where: { status: "unbestaetigt", qty: { gt: 0 } }, select: { articleId: true, date: true } }) : [];
+  let verkauft = 0;
+  for (const o of offene) if ((await prisma.sale.count({ where: { articleId: o.articleId, soldAt: { gt: o.date } } })) > 0) verkauft++;
+  return { anzahl, neuestesId: neu?.id ?? null, unbestaetigt, verkauft };
 }
 
 /** Herkunft nach dem Umstellen: neue Artikel bleiben „neu“ (19 %) bzw. werden „hand“ (privat, § 25a); Nachkäufe „nachkauf_19“ bzw. „nachkauf“. */
