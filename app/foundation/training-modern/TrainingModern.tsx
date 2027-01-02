@@ -1882,7 +1882,7 @@ export default function TrainingModern(props: TrainingModernProps) {
       <div className="bc te" data-testid="training-modern" ref={wurzelRef}>
         {/* Kopf (Chris, 02.01.): EINE Reiter-Zeile mit Wappen, Ansichten (mit ihrer Zahl) und den zwei übrigen Kennzahlen. */}
         <BcReiterZeile wappen={getStaticTeamLogoUrl(selectedTeam.teamId) ?? selectedTeam.logoPath ?? null} wappenAlt={selectedTeam.name}>
-          <div className="te-reiter" data-testid="training-kopf" {...tastenReiter()}>
+          <div className="te-reiterbc" data-testid="training-kopf" {...tastenReiter()}>
             {reiter.map(([id, label]) => (
               <BcReiter
                 key={id}

@@ -1406,7 +1406,8 @@
 }
 
 /* ---- Umschalter Übersicht | Planung | Spieler (Chris, 25.12.: „planung steht oben rechts immernoch so klein drin“). ---- */
-.te-reiter { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 6px; }
+/* Reiter der gemeinsamen Zeile; nicht `.te-reiter` (alte Knopf-Regeln: Großschrift, feste Höhe). */
+.te-reiterbc { display: contents; }
 .te-gebaeude { flex: none; align-self: center; font-size: var(--te-klein); }
 .te-hover { margin: 0; max-width: 30em; }
 

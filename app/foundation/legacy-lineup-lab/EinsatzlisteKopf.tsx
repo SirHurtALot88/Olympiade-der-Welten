@@ -136,7 +136,7 @@ export function EinsatzlisteKopf({
           <div className="elm-kopf__reiterblock">
             <div className="bc-reiterzeile elm-kopf__reiter">
               <div className="bc-reiterzeile__reiter" role="tablist" aria-label="Taktik" {...tastenReiter()}>
-                <TaktikReiter aktiv="lineup" onWahl={(id) => (id === "formBilanz" ? onFormBilanz() : undefined)} note={<span className="elm-kopf__unter">{unterzeile}</span>} />
+                <TaktikReiter aktiv="lineup" onWahl={(id) => (id === "formBilanz" ? onFormBilanz() : undefined)} />
               </div>
             </div>
             {formKopf}
