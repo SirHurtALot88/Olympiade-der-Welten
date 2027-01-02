@@ -89,7 +89,7 @@ describe("foundation v2-only ui contract", () => {
     const foundationText = await readFoundationSurfaceSource(root);
 
     expect(foundationText).toContain('activeView === "lineup"');
-    expect(foundationText).toContain("items={TAKTIK_REITER}");
+    expect(await fs.readFile(`${root}/app/foundation/shared/TaktikReiter.tsx`, "utf8")).toContain("TAKTIK_REITER.map(");
     expect(foundationText).not.toContain('label: "Formplan"');
     // Der eigene Lineup-Shell-Host, den dieser Test vorher separat gelesen hat, wurde entfernt
     // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Taktik-Umschalter

@@ -2518,6 +2518,7 @@ export default function EinsatzlisteModern(props: Props) {
   return (
     <div className={`bc elm${ruettel ? " bc-ruettel" : ""}`} data-testid="lineup-modern">
       <EinsatzlisteKopf
+        onFormBilanz={props.onFormBilanz}
         kulisseUrl={einsatzlisteKulisseBild(disziplin(seite)?.disciplineId, kulisse?.varianteId)}
         wappen={getStaticTeamLogoUrl(context.team.id) ?? context.team.logoPath ?? null}
         teamId={context.team.id}

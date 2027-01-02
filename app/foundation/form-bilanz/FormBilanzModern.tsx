@@ -10,7 +10,7 @@
  * kennt (Mockup: „grosse Tage voll“, Vergleich Regel v1/v2 an einem Saisonverlauf), steht nicht hier, sondern in der Bau-Doku.
  */
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
@@ -29,7 +29,10 @@ import {
 import { FORM_STUFEN_ANZEIGE, formToStufe } from "@/lib/morale/form-moral-modifikator";
 
 import "./form-bilanz.css";
-import { SpielerLink } from "@/components/foundation/broadcast";
+import { BcReiterKachel, BcReiterZeile, SpielerLink } from "@/components/foundation/broadcast";
+import { TaktikReiter, TaktikWechselKontext } from "@/app/foundation/shared/TaktikReiter";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
 export type FormBilanzModernProps = {
   gameState: GameState;
@@ -120,6 +123,7 @@ function hauptgrund(s: FormBilanzSpieler): { text: string; klasse: string } {
 /* ------------------------------------------------------------------ Seite */
 
 export default function FormBilanzModern({ gameState, teamId }: FormBilanzModernProps) {
+  const zurTaktik = useContext(TaktikWechselKontext);
   const eigenesTeamId = useMemo(() => teamId ?? gameState.teams.find((t) => t.humanControlled)?.teamId ?? null, [teamId, gameState.teams]);
   const bilanz: FormBilanz | null = useMemo(() => (eigenesTeamId ? baueFormBilanz(gameState, eigenesTeamId) : null), [gameState, eigenesTeamId]);
   const team = gameState.teams.find((t) => t.teamId === eigenesTeamId);
@@ -158,12 +162,20 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
     }
   };
 
+  // Reiter-Zeile wie auf allen Seiten: Wappen, Taktik, Form-Bilanz, dahinter die Kennzahlen.
+  const kopf = (kacheln: React.ReactNode) => (
+    <BcReiterZeile wappen={eigenesTeamId ? getStaticTeamLogoUrl(eigenesTeamId) ?? team?.logoPath ?? null : null} wappenAlt={team?.name}>
+      <div className="fbz-reiter" {...tastenReiter()}>
+        <TaktikReiter aktiv="formBilanz" onWahl={(id) => (id === "lineup" ? zurTaktik?.() : undefined)} />
+      </div>
+      {kacheln}
+    </BcReiterZeile>
+  );
+
   if (!bilanz || !bilanz.hatVerlauf || spieler.length === 0) {
     return (
       <section className="bc fbz" data-testid="form-bilanz" id="form-bilanz">
-        <header className="fbz-kopf">
-          <span className="fbz-dach">Taktik › Form-Bilanz{team ? ` · ${team.name}` : ""}</span>
-        </header>
+        {kopf(null)}
         <div className="fbz-leer" data-testid="form-bilanz-leer">
           <h3>Noch keine Form-Bilanz</h3>
           <p>
@@ -311,30 +323,14 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
 
   return (
     <section className="bc fbz" data-testid="form-bilanz" id="form-bilanz">
-      <header className="fbz-kopf" data-testid="form-bilanz-kopf">
-        <span className="fbz-dach">
-          Taktik › Form-Bilanz · {team?.name ?? eigenesTeamId} · {bilanz.seasonId.replace("season-", "Saison ")} · nach Spieltag {bilanz.spieltagAbgeschlossen}{bilanz.spieltagLaeuft != null ? ` · Tag ${bilanz.spieltagLaeuft} läuft` : ""}
-          {bilanz.tabellenRang != null ? ` · Tabellenplatz ${bilanz.tabellenRang} von ${bilanz.teamAnzahl}` : ""} · Kader {bilanz.kader}
-        </span>
-        <div className="fbz-kpis">
-          <div>
-            <strong className="bc-t">{de(eigen.formMittel, 0)}</strong>
-            <span>Form Ø Saison{liga ? ` · Liga ${de(liga.formMittel, 0)}` : ""}</span>
-          </div>
-          <div>
-            <strong className={`bc-t ${stufeEnde < 0 ? "minus" : stufeEnde > 0 ? "plus" : ""}`}>{de(kpiEnde, 0)}</strong>
-            <span>Form am Ende{liga ? ` · Liga ${de(liga.formEnde, 0)}` : ""}</span>
-          </div>
-          <div>
-            <strong className={`bc-t ${liga && eigen.anteilSchlecht > liga.anteilSchlecht + 0.03 ? "minus" : ""}`}>{de(eigen.anteilSchlecht * 100, 0)} %</strong>
-            <span>Spieltage mit ▼{liga ? ` · Liga ${de(liga.anteilSchlecht * 100, 0)} %` : ""}</span>
-          </div>
-          <div>
-            <strong className="bc-t">{de(eigen.einsaetzeJeSpieler)}</strong>
-            <span>Einsätze je Spieler{liga ? ` · Liga ${de(liga.einsaetzeJeSpieler)}` : ""}</span>
-          </div>
-        </div>
-      </header>
+      {kopf(
+        <div className="fbz-kacheln" data-testid="form-bilanz-kopf">
+          <BcReiterKachel titel="Form Ø Saison" wert={de(eigen.formMittel, 0)} wertNote={liga ? `Liga ${de(liga.formMittel, 0)}` : undefined} />
+          <BcReiterKachel titel="Form am Ende" wert={<span className={stufeEnde < 0 ? "is-minus" : stufeEnde > 0 ? "plus" : undefined}>{de(kpiEnde, 0)}</span>} wertNote={liga ? `Liga ${de(liga.formEnde, 0)}` : undefined} />
+          <BcReiterKachel titel="Spieltage mit ▼" wert={<span className={liga && eigen.anteilSchlecht > liga.anteilSchlecht + 0.03 ? "is-minus" : undefined}>{de(eigen.anteilSchlecht * 100, 0)} %</span>} wertNote={liga ? `Liga ${de(liga.anteilSchlecht * 100, 0)} %` : undefined} />
+          <BcReiterKachel titel="Einsätze je Spieler" wert={de(eigen.einsaetzeJeSpieler)} wertNote={liga ? `Liga ${de(liga.einsaetzeJeSpieler)}` : undefined} />
+        </div>,
+      )}
 
       <div className="fbz-arbeit">
         <section className="fbz-pan" aria-label="Woher die Form kommt">

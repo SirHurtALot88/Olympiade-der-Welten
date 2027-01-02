@@ -17,16 +17,12 @@
   font-size: clamp(13px, min(0.8vw, 1.4vh), 28px);
   font-family: var(--fbz-zahl);
 }
+.fbz-reiter { flex: 1 1 0; min-width: 0; max-width: 34em; display: flex; align-items: stretch; gap: 6px; }
+.fbz-kacheln { margin-left: auto; display: flex; align-items: stretch; }
 .fbz .plus { color: var(--bc-gut); }
 .fbz .minus { color: var(--bc-warn); }
 .fbz .null { color: var(--bc-stumm); }
 
-.fbz-kopf { flex: none; display: flex; align-items: center; gap: 1.6em; padding: 0.45em 1.1em; border-bottom: 1px solid var(--bc-linie); white-space: nowrap; background: var(--bc-flaeche-1); }
-.fbz-dach { font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--bc-gold); font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fbz-kpis { margin-left: auto; display: flex; align-items: baseline; gap: 2em; }
-.fbz-kpis > div { display: flex; align-items: baseline; gap: 0.5em; }
-.fbz-kpis strong { font-size: 1.6em; line-height: 1; font-weight: 700; color: var(--bc-creme); }
-.fbz-kpis span { font-size: 0.8em; color: var(--bc-stumm); font-weight: 500; }
 
 .fbz-leer { padding: 2em; color: var(--bc-leise); }
 .fbz-leer h3 { margin: 0 0 0.4em; font: 400 1.4em/1.1 var(--fbz-haus); color: var(--bc-creme); }
@@ -112,7 +108,6 @@
 @media (max-width: 1100px) {
   .fbz { height: auto; }
   .fbz-arbeit { grid-template-columns: minmax(0, 1fr); }
-  .fbz-kpis { display: none; }
 }
 /* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
 .bc-name.durch-link { display: contents !important; }

@@ -53,7 +53,7 @@ import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWah
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { HistorieKopf } from "@/components/foundation/historie/historie-bits";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
+import { scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -1837,16 +1837,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
             null
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={TAKTIK_REITER}
-              activeId={lineupDraftBoardView}
-              onSelect={(id) => {
-                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
-                setLineupDraftBoardView(nextView);
-                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
-              }}
-            />
+            // Taktik/Form-Bilanz stehen im Kopf der Ansicht selbst (TaktikReiter).
+            null
           ) : activeView === "inboxV2" ? (
             // EIN Filtersystem (Audit I1): Die äußeren Kategorie-Reiter sind weg — sie
             // konkurrierten mit den Pills in der Inbox selbst und boten Kategorien an
