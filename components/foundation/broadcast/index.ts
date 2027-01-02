@@ -1,9 +1,9 @@
 /**
  * Broadcast-Fundament (Welle 0). Tokens und alle Klassen: ./broadcast.css (Wurzelklasse `bc`).
- * Nutzung: <div className="bc"> … </div>, dann BcHero/BcReiter, BcPanel, BcTable, BcSheet, BcSeg ….
+ * Nutzung: <div className="bc"> … </div>, dann BcHero/BcReiter, BcReiterZeile, BcPanel, BcTable, BcSheet, BcSeg ….
  */
 export { BcIcon, type BcIconName } from "./BcIcon";
-export { BcHero, BcReiter } from "./BcHero";
+export { BcHero, BcReiter, BcReiterZeile, BcReiterKachel } from "./BcHero";
 export { BcPanel } from "./BcPanel";
 export { BcTable, type BcTableColumn } from "./BcTable";
 export { BcSheet } from "./BcSheet";

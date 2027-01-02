@@ -102,7 +102,22 @@ export const SEASON_GUV_POSTEN_KEYS = [
 /** Posten, die nur unter einer Regel erscheinen (heute: "tvgeld", nur wenn das Ligageld gilt) und deshalb nicht in der Pflichtliste stehen; sie stehen VOR "sponsor". */
 export const SEASON_GUV_OPTIONALE_POSTEN = ["tvgeld", "ereignisse"] as const;
 
-export type SeasonGuvPostenKey = (typeof SEASON_GUV_POSTEN_KEYS)[number] | (typeof SEASON_GUV_OPTIONALE_POSTEN)[number];
+/**
+ * Laufende Posten aus dem Kontoauszug (`lib/finance/guv-laufend.ts`, Chris 2.1.): Einnahmen und Ausgaben je getrennt. Sie sind beim Entstehen schon
+ * gebucht (offen sind nur `boni_offen` und der Rest der Abfindungsraten), die Prognose zählt sie deshalb nicht noch einmal dazu.
+ */
+export const SEASON_GUV_LAUFEND_POSTEN = [
+  "sponsorenabend", "ereignisse_aus", "aktionen_ein", "aktionen_aus", "reisekosten", "reisetopf", "strafen", "strafen_einbehalt", "strafen_topf",
+  "leiden", "strafzinsen", "guthabenzinsen", "scouting", "boni_ein", "boni_aus", "boni_offen", "praemien_ein", "praemien_aus", "zuschuss_ein",
+  "zuschuss_aus", "abfindungen", "klub_ein", "klub_aus", "leihe_ein", "leihe_aus", "freundschaft", "vorstandspraemien", "notfall",
+] as const;
+
+export type SeasonGuvLaufendKey = (typeof SEASON_GUV_LAUFEND_POSTEN)[number] | "ereignisse";
+
+export type SeasonGuvPostenKey =
+  | (typeof SEASON_GUV_POSTEN_KEYS)[number]
+  | (typeof SEASON_GUV_OPTIONALE_POSTEN)[number]
+  | (typeof SEASON_GUV_LAUFEND_POSTEN)[number];
 
 export type SeasonGuvPosten = {
   key: SeasonGuvPostenKey;
@@ -155,6 +170,8 @@ export type SeasonGuvParts = {
   sponsorEventCash?: number | null;
   /** Wie viele Ereignisse dahinterstehen — nur für die Hover-Zeile. */
   sponsorEventCount?: number | null;
+  /** Laufende Posten aus dem Kontoauszug (`laufendeGuvPosten`); mit ihnen steht `ereignisCash` nicht mehr als Netto-Posten da. */
+  laufendePosten?: SeasonGuvPosten[] | null;
   /** EREIGNIS-BRIEFE (22.12.): Ausgaben aus Antworten dieser Saison (negativ); nur wenn es welche gab. */
   ereignisCash?: number | null;
   /** Gebäude-Einnahme brutto (vor Unterhalt). */
@@ -238,10 +255,10 @@ export type SeasonGuvParts = {
   transferNet?: number | null;
 };
 
-const POSTEN_LABEL: Record<SeasonGuvPostenKey, string> = {
+const POSTEN_LABEL: Record<Exclude<SeasonGuvPostenKey, (typeof SEASON_GUV_LAUFEND_POSTEN)[number]>, string> = {
   tvgeld: "TV-Gelder",
   sponsor: "Sponsor",
-  sponsorereignisse: "Sponsor-Ereignisse",
+  sponsorereignisse: "Sponsorentermin",
   ereignisse: "Ereignis-Briefe",
   gebaeude_einnahme: "Gebäude-Einnahme",
   marketing: "Marketing",
@@ -307,7 +324,9 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
           ? `${parts.sponsorEventCount} verrechnet`
           : "keine in dieser Saison",
     },
-    ...(num(parts.ereignisCash) !== 0
+    // Der Sponsorenabend zählt bei den Sponsoren mit und steht deshalb direkt beim Sponsorentermin.
+    ...(parts.laufendePosten ?? []).filter((p) => p.key === "sponsorenabend"),
+    ...(!parts.laufendePosten && num(parts.ereignisCash) !== 0
       ? [{ key: "ereignisse" as const, label: POSTEN_LABEL.ereignisse, amount: round2(num(parts.ereignisCash)), counted: true, note: "Antworten auf Ereignis-Briefe" }]
       : []),
     { key: "gebaeude_einnahme", label: POSTEN_LABEL.gebaeude_einnahme, amount: round2(num(parts.facilityIncome)), counted: true },
@@ -406,6 +425,7 @@ export function buildSeasonGuv(parts: SeasonGuvParts): SeasonGuv {
       ...(parts.facilityUpkeepNotiz ? { note: parts.facilityUpkeepNotiz } : {}),
     },
     { key: "kreditzins", label: POSTEN_LABEL.kreditzins, amount: ausgabe(parts.loanInterest), counted: true },
+    ...(parts.laufendePosten ?? []).filter((p) => p.key !== "sponsorenabend"),
     // Ab hier: cash-wirksam, aber KEINE GuV. Siehe Dateikopf.
     {
       key: "kredittilgung",

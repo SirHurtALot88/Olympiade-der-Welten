@@ -297,7 +297,7 @@ function laufendesErgebnis(gameState: GameState, teamId: string): number | null 
     guvLaeuft = true;
     try {
       memo = new Map(
-        [...resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true, nurTeamIds })].map(([id, guv]) => [
+        [...resolveSeasonGuvByTeam(gameState, { ohneBoardziele: true, ohneLaufendePosten: true, nurTeamIds })].map(([id, guv]) => [
           id,
           Math.round(guv.posten.filter((p) => p.counted && p.key !== "transfers" && p.key !== "boardziele").reduce((s, p) => s + p.amount, 0) * 10) / 10,
         ]),

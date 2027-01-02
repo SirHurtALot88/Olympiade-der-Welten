@@ -24,6 +24,7 @@ import { dauerkartenSchonInKasse, erwartungJeHeimspiel } from "@/lib/arena/arena
 import { heimSpieltage } from "@/lib/arena/arena-stand";
 import { istJeSpieltagSaison, summeSpieltagBuchungen } from "@/lib/finance/finanzen-je-spieltag";
 import { kreditSaisonTilgungRaten } from "@/lib/finance/kredit-raten";
+import { SEASON_GUV_LAUFEND_POSTEN } from "@/lib/finance/season-end-guv";
 import { vereinsName } from "@/lib/market/ausland-direktkauf";
 import { boniZahlungBisSaisonende, offeneBoniFuer, type OffenerBonus } from "@/lib/finance/einsatz-boni-offen";
 import { abfindungsRatenDerSaison } from "@/lib/finance/abfindungs-raten";
@@ -214,7 +215,8 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const guv = f?.guv ?? null;
   // Behandlungskosten (Leiden) und Zinsen stehen nicht in der GuV: sie stecken in der Kasse und zählen hier nicht als „schon gebuchte GuV“.
   const gebuchtJe = jeSpieltag ? summeSpieltagBuchungen(gameState, teamId) : null;
-  const jeSpieltagGebucht = gebuchtJe ? r2(gebuchtJe.cashDelta - gebuchtJe.leidenBehandlung - gebuchtJe.zinsen) : 0;
+  // Der Kreditrueckfluss (Geber) steht ebenfalls nicht in der GuV: mit abgezogen zaehlte die Prognose ihn als fehlendes Geld.
+  const jeSpieltagGebucht = gebuchtJe ? r2(gebuchtJe.cashDelta - gebuchtJe.leidenBehandlung - gebuchtJe.zinsen - gebuchtJe.kreditEingang) : 0;
   // KREDITRATEN JE SPIELTAG (22.11.): die GuV zaehlt nur den Zins, die Tilgung steht aber in der Kasse (gebucht) und kommt noch (offen).
   // Die ganze Saisontilgung zieht die Prognose deshalb zusaetzlich ab; ohne Raten-Saison ist es 0 und nichts aendert sich.
   const kreditTilgung = jeSpieltag && !saisonendeGebucht ? kreditSaisonTilgungRaten(gameState, teamId) : 0;
@@ -232,20 +234,21 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   // SAISON_KREDIT (22.12.): Abloese-Raten, die bis Saisonende faellig werden, sind sicher und gehoeren in die Vorschau (die GuV kennt sie nicht).
   const raten = saisonKreditAktivFuer(gameState) && !saisonendeGebucht ? offeneRatenBisSaisonende(gameState, teamId, aktuell) : [];
   const ratenSumme = r2(raten.reduce((x, p) => x + p.betrag, 0));
-  // EREIGNIS-BRIEFE (Generalprobe 23.12.: „noch zu buchen −3,0 C“, obwohl gebucht): ihre Kassen-Folgen sind beim Antworten schon gebucht und zaehlen nur in der GuV.
-  // Offen sind nur die Vorschuss-Raten, die noch zurueckkommen.
-  const ereignisGebucht = saisonendeGebucht ? 0 : r2((f?.guvPosten ?? []).filter((p) => p.counted && p.key === "ereignisse").reduce((x, p) => x + p.amount, 0));
+  // LAUFENDE POSTEN, EREIGNIS-BRIEFE und SPONSORENTERMIN sind beim Entstehen schon gebucht (Kasse) und zaehlen nur in der GuV; offen sind allein die
+  // Boni und Abfindungsraten (unten) und die Vorschuss-Raten, die noch zurueckkommen. Ohne den Abzug stand der Sponsorentermin doppelt in der Prognose.
+  const schonGebucht = new Set<string>([...SEASON_GUV_LAUFEND_POSTEN, "ereignisse", "sponsorereignisse"]);
+  const guvOffen = (f?.guvPosten ?? []).filter((p) => p.counted && schonGebucht.has(p.key)).reduce((x, p) => x + p.amount, 0);
   const vorschussOffen = saisonendeGebucht ? [] : offeneVorschussRaten(gameState, teamId);
   const vorschussSumme = r2(vorschussOffen.reduce((x, p) => x + p.betrag, 0));
   // DAUERKARTEN (25.12.): die Wahl zahlt sofort in die Kasse und steht in keiner Spieltagsbuchung, die GuV fuehrt sie trotzdem. Ohne diesen Abzug
   // zaehlte die Prognose das Geld doppelt.
   const dauerInKasse = saisonendeGebucht ? 0 : dauerkartenSchonInKasse(gameState, teamId);
-  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - ereignisGebucht + vorschussSumme - jeSpieltagGebucht - dauerInKasse - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
+  const erwartung = saisonendeGebucht ? 0 : r2((guv ?? 0) - (saisonendeGebucht ? 0 : guvOffen) + vorschussSumme - jeSpieltagGebucht - dauerInKasse - kreditTilgung - abfindungRaten - vormerkKauf + vormerkVerkauf + ratenSumme - boni);
   const prognosePosten = saisonendeGebucht
     ? undefined
     : [
         ...(f?.guvPosten ?? [])
-          .filter((p) => p.counted && p.key !== "transfers" && p.key !== "ereignisse" && Math.abs(p.amount) > 0.004)
+          .filter((p) => p.counted && p.key !== "transfers" && !schonGebucht.has(p.key) && Math.abs(p.amount) > 0.004)
           // Tickets stehen getrennt: Tageskasse der Spiele und Dauerkarten.
           .flatMap((p) =>
             p.teile
@@ -302,6 +305,21 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   if (zinsSumme !== 0) {
     prognoseEnde = r2(prognoseEnde + zinsSumme);
     prognosePosten?.push({ key: "zinsen", label: zinsSumme < 0 ? "Strafzinsen aufs Minus (Schätzung)" : "Guthabenzinsen (Schätzung)", betrag: zinsSumme });
+    // Die geschaetzten Zinsen gehoeren auch in die GuV dieser Seite, sonst wichen GuV-Zahl und Geldfluss voneinander ab.
+    if (f && f.guv != null) {
+      const key = zinsSumme < 0 ? ("strafzinsen" as const) : ("guthabenzinsen" as const);
+      const bisher = f.guvPosten ?? [];
+      const posten = bisher.some((p) => p.key === key)
+        ? bisher.map((p) => (p.key === key ? { ...p, amount: r2(p.amount + zinsSumme), note: "gebucht plus Schätzung" } : p))
+        : [...bisher, { key, label: zinsSumme < 0 ? "Strafzinsen aufs Minus" : "Guthabenzinsen", amount: zinsSumme, counted: true, note: "Schätzung" }];
+      f = {
+        ...f,
+        guv: r2(f.guv + zinsSumme),
+        totalIncome: r2(f.totalIncome + Math.max(0, zinsSumme)),
+        totalExpenses: r2(f.totalExpenses - Math.min(0, zinsSumme)),
+        guvPosten: posten,
+      };
+    }
   }
   verlauf.push({
     id: "ende",
@@ -332,9 +350,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
       ? { titel: "Im Minus", ton: "warn", text: `Die Kasse ist negativ.${strafzinsText} ${pflichtkredit ? "Am Kassensturz kommt der Pflichtkredit." : "Nimm einen Kredit auf oder verkaufe einen Spieler."}` }
       : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
         ? {
-            titel: "Kasse reicht nicht bis Saisonende",
+            titel: "Kasse vor Saisonende im Minus",
             ton: "warn",
-            text: `Laut Prognose fehlen dir bis Saisonende bis zu ${zahlDe(-tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
+            text: `Bis zur Schlussabrechnung rutscht die Kasse bis auf ${zahlDe(tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C, danach ${prognoseEnde >= 0 ? "steigt sie auf" : "steht sie bei"} ${zahlDe(prognoseEnde)} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
           }
       : !saisonendeGebucht && prognoseEnde < 0
         ? {
@@ -366,7 +384,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     // Geliehenes Geld ist keine Einnahme (Spieltest 22.12.): die Kredit-Aufnahme bleibt im Kontoauszug, zählt hier aber nicht mit.
     einnahmenBisher: r2(kontoauszug.summeZufluss - Math.max(0, kontoauszug.jeArt.kredit_aufnahme ?? 0)),
     ausgabenBisher: kontoauszug.summeAbfluss,
-    guvPrognose: guv,
+    guvPrognose: f?.guv ?? null,
     prognoseEnde,
     zinsSaetze: saetze,
     prognoseSpanne,
