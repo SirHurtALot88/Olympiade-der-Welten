@@ -59,6 +59,7 @@ import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-setti
 import type { TrainingClassDraft, TrainingModeDraft } from "@/lib/foundation/tabs/foundation-page-types";
 import { foundationFetchWithRetry } from "@/lib/foundation/foundation-fetch-with-retry";
 import { ohneUeberlappung } from "@/lib/foundation/ohne-ueberlappung";
+import { darfSeiteNeuLaden, SpeicherWiederholung } from "@/lib/foundation/speicher-wiederholung";
 import { istStandAbgleichPausiert, sollStandNachladen, STAND_ABGLEICH_TAKT_MS } from "@/lib/foundation/stand-abgleich";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import type { FoundationPanelId } from "@/lib/foundation/foundation-navigation-history";
@@ -314,6 +315,10 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   const stosseSpeichernAn = () => setTeilTakt((takt) => takt + 1);
   const teilFehlversucheRef = useRef(0);
   const teilNaechsterVersuchRef = useRef(0);
+  // Volles Speichern ohne Antwort, Konflikte in Folge (`speicher-wiederholung.ts`).
+  const wiederholungRef = useRef<SpeicherWiederholung | null>(null);
+  const wiederholung = (wiederholungRef.current ??= new SpeicherWiederholung());
+  const neuerVersuchRef = useRef<number | null>(null);
   const activeSaveIdRef = useRef(activeSaveId);
   activeSaveIdRef.current = activeSaveId;
 
@@ -447,6 +452,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     autoPersistContentSignatureRef.current = merkeAutoPersistSignatur(geladen);
     uebernahme.merke(standKennung, nextGameState);
     geladeneNummerRef.current = loadSaveRequestVersion.current;
+    wiederholung.geladen();
     setGameState(nextGameState);
     // Ein frischer Stand ist da: die Meldung „Anzeige nicht aktuell“ ist erledigt.
     feedSettersRef.current.setFoundationActionFeedback((current) => (current?.neuLaden ? null : current));
@@ -715,6 +721,21 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
     window.setTimeout(() => setPersistenceError((aktuell) => (aktuell === SPEICHER_KONFLIKT_MELDUNG ? null : aktuell)), 15000);
   }
 
+  /** Speichern kam nicht durch (Abbruch, Netz, Serverfehler, Sperre): von selbst noch einmal, sonst bliebe die Änderung liegen. */
+  function versucheSpaeterErneut() {
+    if (neuerVersuchRef.current != null) return;
+    neuerVersuchRef.current = window.setTimeout(() => {
+      neuerVersuchRef.current = null;
+      stosseSpeichernAn();
+    }, wiederholung.wartezeitNachFehler());
+  }
+
+  /** Zweiter Konflikt trotz Nachladen: die Seite selbst neu laden. Die Meldung zur verlorenen Änderung steht vorher da. */
+  function ladeSeiteNeuBeiFolgeKonflikt() {
+    if (!darfSeiteNeuLaden(window.sessionStorage)) return;
+    window.setTimeout(() => window.location.reload(), 4000);
+  }
+
   // Serialisiert einen Save-Write hinter allen bereits laufenden/wartenden.
   function enqueueSaveWrite<T>(task: () => Promise<T>): Promise<T> {
     const result = saveWriteChainRef.current.then(task, task);
@@ -742,27 +763,34 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
   ): Promise<GameState> {
     const gesendet = withFreshSaveVersion(nextGameState);
     const ladungBeimSenden = geladeneNummerRef.current;
+    const sendung = wiederholung.beginne();
     const response = await putFoundationGameState(
-      buildFoundationPersistPutBody({
-        saveId: activeSaveId,
-        gameState: gesendet,
-        compactPut: loadedWithCompactInitialRef.current,
-        materializeSeasonDerivations: options?.materializeSeasonDerivations,
-      }),
+      {
+        ...buildFoundationPersistPutBody({
+          saveId: activeSaveId,
+          gameState: gesendet,
+          compactPut: loadedWithCompactInitialRef.current,
+          materializeSeasonDerivations: options?.materializeSeasonDerivations,
+        }),
+        ...sendung,
+      },
       fetchRetryOptions,
     );
 
     if (response.status === 409) {
       if (await zeigeSperrHinweis(response)) {
+        wiederholung.abgelehnt(sendung.schreibId);
         throw new Error("Die Änderung ist noch nicht gespeichert.");
       }
       setPersistenceError(SPEICHER_KONFLIKT_MELDUNG);
+      const hartnaeckig = wiederholung.konflikt(sendung.schreibId);
       const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
       if (reloaded) {
         await applySaveConflictReload(reloaded);
         // Das Laden räumt die Fehlerzeile: der Hinweis auf die verlorene Änderung muss stehen bleiben.
         meldeSpeicherKonflikt();
       }
+      if (hartnaeckig) ladeSeiteNeuBeiFolgeKonflikt();
       throw new Error(SPEICHER_KONFLIKT_MELDUNG);
     }
 
@@ -775,6 +803,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       saves?: SaveSummary[];
       vorherigeVersion?: number;
     };
+    wiederholung.gespeichert();
     if (payload.save?.name) {
       setActiveSaveName(payload.save.name);
     }
@@ -1229,18 +1258,23 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         if (teilStand.pruefe(snapshot)?.art === "nichts") return null;
         const gesendet = withFreshSaveVersion(snapshot);
         const ladungBeimSenden = geladeneNummerRef.current;
-        const response = await putFoundationGameState(
-          buildFoundationPersistPutBody({
+        const sendung = wiederholung.beginne();
+        const response = await putFoundationGameState({
+          ...buildFoundationPersistPutBody({
             saveId: activeSaveId,
             gameState: gesendet,
             compactPut: loadedWithCompactInitialRef.current,
           }),
-        );
+          ...sendung,
+        });
         if (response.status === 409) {
           // Gesperrt, weil ein Hintergrundlauf auf dem Stand rechnet: nichts neu laden, nur ein kurzer Hinweis.
           if (await zeigeSperrHinweis(response)) {
+            wiederholung.abgelehnt(sendung.schreibId);
+            versucheSpaeterErneut();
             return null;
           }
+          const hartnaeckig = wiederholung.konflikt(sendung.schreibId);
           // Im laufenden Draft bucht der Server staendig selbst (KI-Picks): der Konflikt ist der Normalfall und wird still nachgeladen.
           const reloaded = await loadSave(activeSaveId, foundationSaveMode, { compactInitial: true });
           if (reloaded) {
@@ -1249,11 +1283,13 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           if (!ligaDraftLaeuft(snapshot)) {
             if (reloaded) meldeSpeicherKonflikt();
             else setPersistenceError("Die Änderung ist nicht gespeichert. Bitte die Seite neu laden.");
+            if (hartnaeckig) ladeSeiteNeuBeiFolgeKonflikt();
           }
           return null;
         }
         if (!response.ok) {
           setPersistenceError("Auto-Save fehlgeschlagen.");
+          versucheSpaeterErneut();
           return null;
         }
         setPersistenceError(null);
@@ -1262,6 +1298,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
           saves?: SaveSummary[];
           vorherigeVersion?: number;
         };
+        wiederholung.gespeichert();
         if (geladeneNummerRef.current !== ladungBeimSenden) return null;
         if (payload.save?.saveVersion != null) {
           payload.save.saveVersion = uebernimmServerVersion(gesendet.saveVersion ?? 0, payload.save.saveVersion, payload.vorherigeVersion);
@@ -1292,7 +1329,8 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
         })
         .catch((error) => {
           console.warn("Auto-Save konnte gerade nicht gespeichert werden.", error);
-          setPersistenceError("Auto-Save fehlgeschlagen.");
+          setPersistenceError("Auto-Save fehlgeschlagen. Neuer Versuch läuft.");
+          versucheSpaeterErneut();
         })
         .finally(() => {
           autoPersistInFlightRef.current = false;
@@ -1327,6 +1365,7 @@ export function useFoundationPersistenceActions(input: UseFoundationPersistenceA
       autoPersistPausedRef.current ||
       autoPersistInFlightRef.current ||
       autoPersistTimerRef.current != null ||
+      neuerVersuchRef.current != null ||
       istStandAbgleichPausiert() ||
       document.visibilityState === "hidden";
 
