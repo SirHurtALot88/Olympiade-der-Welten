@@ -104,6 +104,11 @@ export function zfZeitgleichMit(reihe: HudZfEintrag[], r: HudZfEintrag, k: numbe
   return reihe.filter((o) => o !== r && o.etappen?.[k] != null && (laufend !== k + 1 || o.art === "ziel") && zfZeitText(o.etappen[k]!) === text).map((o) => o.n);
 }
 
+/** Abstand mit Vorzeichen: in der Solo-Wertung (Punkte je Etappe) kann der Vordermann die langsamere Gesamtzeit haben, dann „−4,3“ statt „+-4,3“. */
+export function mitVorzeichen(s: number): string {
+  return `${s < 0 ? "−" : "+"}${de1(Math.abs(s))}`;
+}
+
 /** Gesamttabelle des Zeitfahrens: Platz, Fahrer, Messpunkte, Zeit, Abstände, Punkte, Impact, darunter je Team die Rechnung. */
 export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende, kette, titel, tab, zusatz }: TabellenProps) {
   const imZiel = zf.reihe.filter((r) => r.art === "ziel").length;
@@ -171,8 +176,8 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         {rf ? <Zelle v={etappe(1)} kursiv={rf.etappe === 2 && hoch} gleich={gleichMit(1)} /> : mp(0)}
         {rf ? <Zelle v={etappe(2)} kursiv={rf.etappe === 3 && hoch} gleich={gleichMit(2)} /> : mp(1)}
         <Zelle v={r.zeit == null ? (r.art === "wartet" ? "Rampe" : rf?.offen ? "offen" : "–") : `${hoch ? "~" : ""}${zfZeitText(r.zeit)}`} kursiv={hoch} />
-        <Zelle v={r.zumErsten == null ? "–" : r.zumErsten === 0 ? "–" : `+${de1(r.zumErsten)}`} />
-        <Zelle v={r.zumVorder == null ? "" : `+${de1(r.zumVorder)}`} />
+        <Zelle v={r.zumErsten == null ? "–" : r.zumErsten === 0 ? "–" : mitVorzeichen(r.zumErsten)} />
+        <Zelle v={r.zumVorder == null ? "" : mitVorzeichen(r.zumVorder)} />
         <Zelle v={`${r.platz ? "" : "~"}${de1(r.punkte)}`} kursiv={hoch || !r.platz} />
         <Zelle v={imp == null ? "–" : de1(imp)} />
       </div>
@@ -180,7 +185,9 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
   };
   // Erklaersatz nur noch als Hover (HUD-Runde 1, Punkt 5): kein Dauertext im Bild.
   const erklText = `${
-    rf
+    rf?.modus === "solo"
+      ? `So wird gerechnet: Jede Etappe bringt Punkte nach Platz (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), die Summe der drei Etappen entscheidet, nicht die Gesamtzeit. Darum kann jemand mit der schnelleren Gesamtzeit hinten stehen, dann ist der Abstand negativ.`
+      : rf
       ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte. Ein „=“ hinter einer Zeit heißt: auf die Zehntelsekunde zeitgleich, die Reihenfolge entscheidet die genauere Zeit.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
       : `So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1). Ein Fünftel davon hängt am Zeitabstand: wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. Der Punkt in der Zeile ist die beste Zeit an diesem Messpunkt.`
   }${ende ? " Der Sieg in einer Disziplin mit sechs Plätzen bringt 3 Liga-Punkte." : " Solange jemand fährt, ist der Team-Score ein Zwischenstand."}`;
