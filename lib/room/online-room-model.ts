@@ -223,6 +223,7 @@ export type TeamWriteAction =
   | "ansprache"
   | "reise"
   | "ansage"
+  | "herausforderung"
   | "zuruf"
   /** Fertig für eine Woche ohne Spiel (26.12., /api/kalender/fertig). */
   | "kalender_fertig"

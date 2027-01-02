@@ -71,6 +71,7 @@ import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
 import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
 import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
+import { herausforderungOffen } from "@/lib/herausforderung/herausforderung";
 import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -592,6 +593,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   markiereInboxGelesen,
   speichereKartenMerker,
   speichereAnsage,
+  speichereHerausforderung,
   weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
@@ -1137,6 +1139,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
     speichereAnsage,
+    speichereHerausforderung,
     wege: {
       onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
       onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
@@ -1161,7 +1164,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   useAnsageSchluss({
     arenaOffen,
     schluessel: activeSaveId && activeManagerTeamId && kannVerwaltenAktivesTeam && gameState.matchdayState?.matchdayId ? `${activeSaveId}:${activeManagerTeamId}` : null,
-    offen: Boolean(activeManagerTeamId) && ansageOffen(gameState, activeManagerTeamId ?? ""),
+    offen: Boolean(activeManagerTeamId) && (ansageOffen(gameState, activeManagerTeamId ?? "") || herausforderungOffen(gameState, activeManagerTeamId ?? "")),
     schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
   });
   // Wochen ohne Spiel (Preseason, Winterpause, Postseason): jede Seite zeigt im Kopf die Woche, nicht den alten Spieltag.

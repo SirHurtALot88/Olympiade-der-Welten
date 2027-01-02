@@ -21,6 +21,7 @@ import {
   ansageVorschlaege,
   type AnsageWahl,
 } from "@/lib/ansage/ansage";
+import { herausforderungKarte } from "@/lib/herausforderung/anzeige";
 import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
@@ -59,6 +60,8 @@ export type StartKalenderEingabe = {
   speichereMerker: (teamId: string, merker: NonNullable<ReturnType<typeof dreiKartenFuer>>["merker"]) => void;
   /** Ansage vor dem Spieltag; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
   speichereAnsage: (teamId: string, wahl: AnsageWahl | null) => Promise<string | null>;
+  /** „Rücken stärken“ / „Bremsen“; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
+  speichereHerausforderung: (teamId: string, antwort: "staerken" | "bremsen" | null) => Promise<string | null>;
   wege: AntwortWege & {
     onEreignisAntwort: (eintragId: string, optionId: string) => Promise<{ ok: boolean }>;
     onGelesen: (teamId: string, itemIds: string[]) => void;
@@ -210,6 +213,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
 
   const matchdayId = kalender.aktuell.art === "spieltag" ? kalender.aktuell.matchdayId : null;
   const teamName = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
+  const herausforderung = matchdayId && teamId ? herausforderungKarte(gameState, teamId, matchdayId) : null;
   const ansage: AnsageAnzeige | null = matchdayId && ansageTeilAktiv(gameState, matchdayId) ? baueAnsage(matchdayId) : null;
 
   function baueAnsage(spieltagId: string): AnsageAnzeige {
@@ -334,6 +338,11 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         ) : null
       }
       ansage={ansage}
+      herausforderung={
+        herausforderung
+          ? { karte: herausforderung, onAntwort: (antwort) => void eingabe.speichereHerausforderung(teamId!, antwort).then((m) => (m ? setMeldung(m) : undefined)) }
+          : null
+      }
       laufVon={lauf && lauf.schluessel === laufSchluessel ? lauf.von : null}
       onLaufEnde={beendeLauf}
       meldung={meldung}

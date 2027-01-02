@@ -58,7 +58,8 @@ export type AnsageVorschlag = {
 };
 
 export function ansageTeilAktiv(gameState: GameState, matchdayId?: string | null): boolean {
-  return menschenTeilAktiv(gameState, "ansage", matchdayId) && kalenderFuer(gameState) != null;
+  // Spiele mit Herausforderungen (02.01.) haben keine Ansage mehr; `OLY_MENSCHEN_AUS=herausforderung` bringt sie zurück.
+  return menschenTeilAktiv(gameState, "ansage", matchdayId) && !menschenTeilAktiv(gameState, "herausforderung", matchdayId) && kalenderFuer(gameState) != null;
 }
 
 /** Steht an diesem Spieltag schon ein Ergebnis? Dann ist es für jede Ansage zu spät. */

@@ -39,6 +39,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "versprechen" = Versprechen, die zaehlen (M8, lib/morale/versprechen.ts)
  *   "sponsortermin" = Sponsorentermin rechtzeitig, KI-Entscheidung im Postfach (M11a, lib/foundation/inbox-sponsor-termin.ts)
  *   "ansage" = Ansage vor dem Spieltag (P8, lib/ansage/ansage.ts; nur Spiele mit Saisonkalender)
+ *   "herausforderung" = Spieler fordern sich selbst heraus; ersetzt „ansage“ (02.01., lib/herausforderung/herausforderung.ts; nur Spiele mit Kalender)
  *   "wechsel-am-tisch" = Wer weg will, verlangt bei der Verlaengerung mehr und der Tisch sagt es (W6, lib/morale/moral-verhalten.ts)
  *   "staerke" = Moral und Form zaehlen in der Arena mehr (M10, lib/morale/form-moral-modifikator.ts)
  *   "wiedersehen" = Wiedersehen mit dem alten Klub (Schritt 10a, lib/klub/wiedersehen.ts)
@@ -64,7 +65,7 @@ import { definiereRegelStempel, type RegelStempel, type RegelStempelQuelle, type
  *   "liste-aufstand" = Wer gekraenkt auf der Transferliste steht, wehrt sich: Brief S93, Freunde, Presse (lib/morale/liste-aufstand.ts)
  *   "backstage" = Backstage-Vorfaelle S94 bis S98: Wette, Freund beim Gegner, Formkarte, Preisschild, Kurve (lib/ereignisse/katalog-backstage.ts)
  */
-export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand", "backstage"];
+export const MENSCHEN_TEILE: readonly string[] = ["chronik", "gespraech", "beziehungen", "form", "karriere", "freundschaft-moral", "derby", "moral-verhalten", "versprechen", "sponsortermin", "kabine", "kabine-paare", "staerke", "wechsel-pflege", "ansage", "wechsel-am-tisch", "frust", "zwei-ja", "wiedersehen", "herz", "gespraech-zwei", "abschiedssaison", "verzicht", "derby-lebendig", "reisen", "presse", "presse-geruechte", "spieler-tisch", "nachfolger", "schicksal", "endspurt", "ansprache-takt", "liga-ansehen", "gehaltsmass", "aufloesung-ruhe", "philosophie", "karriere-verletzung", "gehalt-wert", "liste-aufstand", "backstage", "herausforderung"];
 
 /**
  * TEILE, DIE BEIM SAISONWECHSEL IN MARKIERTE LAUFENDE SPIELE NACHKOMMEN DÜRFEN (Konzept „Lebendige Welt“, Schritte 5 bis 11).

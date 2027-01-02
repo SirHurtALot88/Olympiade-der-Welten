@@ -13,6 +13,7 @@ import { ansageBekannt } from "@/lib/alter/abschiedssaison-kern";
 import schattenTeamsJson from "@/data/source/schatten-teams.json";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
+import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { ligaRaenge } from "@/lib/arena/arena-stand";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -124,6 +125,8 @@ const L19: EreignisVorlage = {
   charakter: [],
   baue: (ctx) => {
     const { gameState, teamId, spieltag } = ctx;
+    // Die „Kampfansage“ geht in den Herausforderungen der Spieler auf (02.01.).
+    if (menschenTeilAktiv(gameState, "herausforderung")) return null;
     const gegnerId = gegnerAm(gameState, teamId, spieltag);
     const k = kader(gameState, teamId);
     if (!gegnerId || !k.length) return null;

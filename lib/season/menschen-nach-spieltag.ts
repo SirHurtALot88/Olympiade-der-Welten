@@ -14,6 +14,7 @@ import { menschenChronik } from "@/lib/season/menschen/chronik";
 import { menschenDerby } from "@/lib/season/menschen/derby";
 import { menschenForm } from "@/lib/season/menschen/form";
 import { menschenGespraech } from "@/lib/season/menschen/gespraech";
+import { menschenHerausforderung } from "@/lib/season/menschen/herausforderung";
 import { menschenKarriereVorzeichen } from "@/lib/season/menschen/karriere-vorzeichen";
 import { menschenPresse } from "@/lib/season/menschen/presse";
 import { menschenPresseGeruechte } from "@/lib/season/menschen/presse-geruechte";
@@ -31,6 +32,7 @@ export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenS
   { name: "derby", schritt: menschenDerby },
   { name: "reisen", schritt: menschenReisen },
   { name: "ansage", schritt: menschenAnsage },
+  { name: "herausforderung", schritt: menschenHerausforderung },
   { name: "moral-verhalten", schritt: menschenMoralVerhalten },
   { name: "karriere-vorzeichen", schritt: menschenKarriereVorzeichen },
   { name: "chronik", schritt: menschenChronik },
