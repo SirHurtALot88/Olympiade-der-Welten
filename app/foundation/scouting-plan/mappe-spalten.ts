@@ -23,19 +23,23 @@ export const MAPPE_SPALTEN: MappeSpalte[] = [
   bereich("spe", 3.3, 3.6, 10),
   bereich("men", 3.3, 3.6, 10),
   bereich("soc", 3.3, 3.6, 10),
+  bereich("verein", 4.4, 5.6, 16),
   bereich("marktwert", 4.4, 4.8, 10),
+  bereich("abloese", 4.4, 4.8, 10),
   bereich("beste", 5, 6.4, 14),
   bereich("gehalt", 4, 4.6, 10),
+  fest("bezahlbar", 3.4, 3, 6),
   fest("fit", 2.6, 2.6, 6),
   fest("note", 4.6, 3.6, 9),
   { ...anteil("urteil", 8, 1.6, 40), fest: true },
 ];
 
-/** Grid-Vorlage und die Breite, unter der die Tabelle quer scrollt (mit 16 Lücken zu 0,3 u). */
-export function mappeSpaltenVorlage(breiten: SpaltenBreiten): { vorlage: string; minBreite: number } {
+/** Grid-Vorlage und die Breite, unter der die Tabelle quer scrollt (mit den Lücken zu 0,3 u). */
+export function mappeSpaltenVorlage(breiten: SpaltenBreiten, ohne: readonly string[] = []): { vorlage: string; minBreite: number } {
+  const spalten = MAPPE_SPALTEN.filter((d) => !ohne.includes(d.id));
   const gezogen = (d: MappeSpalte) => breiten[d.id] !== undefined && breiten[d.id] !== d.standard;
   return {
-    vorlage: MAPPE_SPALTEN.map((d) => (gezogen(d) ? u(breiten[d.id]!) : d.spur)).join(" "),
-    minBreite: Math.round((MAPPE_SPALTEN.reduce((s, d) => s + (gezogen(d) ? breiten[d.id]! : d.schmal), 0) + 0.3 * (MAPPE_SPALTEN.length - 1)) * 100) / 100,
+    vorlage: spalten.map((d) => (gezogen(d) ? u(breiten[d.id]!) : d.spur)).join(" "),
+    minBreite: Math.round((spalten.reduce((s, d) => s + (gezogen(d) ? breiten[d.id]! : d.schmal), 0) + 0.3 * (spalten.length - 1)) * 100) / 100,
   };
 }

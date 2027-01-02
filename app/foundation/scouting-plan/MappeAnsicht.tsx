@@ -10,8 +10,11 @@ import { useSpaltenLayout } from "@/app/foundation/shared/spalten-layout";
 import type { GameState, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
+import { ALTER_STUFEN, passtStamm, VERTRAG_STUFEN, type StammFilter } from "@/lib/market/spieler-filter";
+import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 
-import { spielerBild } from "./ScoutPlanSeite";
+import SpielerFoto from "./SpielerFoto";
+import { urteilZeilen } from "./urteil-zeilen";
 import SpielerKarte from "./SpielerKarte";
 import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
 import { NoteHover } from "./NoteHover";
@@ -19,11 +22,11 @@ import { profilMarken } from "./profil-marken";
 import { Fit, Geld, Klasse, mitte, Ring, Wert } from "./Werte";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
-type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "marktwert" | "beste" | "gehalt" | "fit" | "urteil";
+type Spalte = "rang" | "name" | "alter" | "wissen" | "staerke" | "potenzial" | "pow" | "spe" | "men" | "soc" | "verein" | "marktwert" | "abloese" | "beste" | "gehalt" | "bezahlbar" | "fit" | "urteil";
 
 const SPALTEN: Array<[Spalte, string]> = [
   ["name", "Spieler"], ["alter", "Alter"], ["wissen", "Wissen"], ["staerke", "Stärke"], ["potenzial", "Potenzial"], ["pow", "POW"], ["spe", "SPE"], ["men", "MEN"], ["soc", "SOC"],
-  ["marktwert", "Marktwert"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["fit", "Fit"], ["rang", "Note"], ["urteil", "Urteil des Scouts"],
+  ["verein", "Verein"], ["marktwert", "Marktwert"], ["abloese", "Zu zahlen"], ["beste", "Beste Disziplin"], ["gehalt", "Gehalt"], ["bezahlbar", "Bezahlbar"], ["fit", "Fit"], ["rang", "Note"], ["urteil", "Urteil des Scouts"],
 ];
 
 /** Sortierwert nur aus dem, was angezeigt wird (Mitte der Spanne), nie aus dem wahren Wert. */
@@ -36,6 +39,9 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
     case "potenzial": return mitte(s.potenzial);
     case "pow": case "spe": case "men": case "soc": return mitte(s.achsen[spalte]);
     case "marktwert": return (s.marktwert.von + s.marktwert.bis) / 2;
+    case "verein": return s.verein ?? "";
+    case "abloese": return s.zuZahlen?.sortWert ?? -1;
+    case "bezahlbar": return s.bezahlbar ? 1 : 0;
     case "beste": return mitte(s.beste?.wert ?? null);
     case "gehalt": return (s.gehalt.von + s.gehalt.bis) / 2;
     case "fit": return s.fit ?? -999;
@@ -70,6 +76,10 @@ export default function MappeAnsicht(p: Props) {
   const [filter, setFilter] = useSeitenStand<string>("mappe:filter", "alle");
   const [sort, setSort] = useSeitenStand<{ spalte: Spalte; auf: boolean }>("mappe:sort", { spalte: "rang", auf: false });
   const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
+  const [stamm, setStamm] = useSeitenStand<StammFilter & { nurBezahlbar?: boolean }>("mappe:stamm", {});
+  const [mehr, setMehr] = useState(false);
+  // Die Spalte „Zu zahlen“ nur, wenn sie irgendwo mehr sagt als der Marktwert (gelistet oder ablösefrei).
+  const mitZuZahlen = mappe.some((s) => s.zuZahlen);
   const [jeSeite, setJeSeite] = useState(12);
   // Favoriten direkt aus dem Spielstand (nicht aus der Server-Ansicht): der Stern leuchtet sofort, auch vor dem nächsten Speichern.
   const favoriten = useMemo(() => leseFavoritenIds(p.gameState, { teamId: p.teamId }), [p.gameState, p.teamId]);
@@ -91,7 +101,7 @@ export default function MappeAnsicht(p: Props) {
   }, [p.gameState, p.teamId, favoriten]);
   const tabelle = useRef<HTMLDivElement>(null);
   const spalten = useSpaltenLayout("scoutmappe", MAPPE_SPALTEN);
-  const { vorlage, minBreite } = mappeSpaltenVorlage(spalten.breiten);
+  const { vorlage, minBreite } = mappeSpaltenVorlage(spalten.breiten, mitZuZahlen ? [] : ["abloese"]);
   const bild = spalten.breiten.por!;
   const griff = (id: string) => <SpaltenGriff layout={spalten} def={MAPPE_SPALTEN.find((d) => d.id === id)!} gemessen />;
 
@@ -111,10 +121,27 @@ export default function MappeAnsicht(p: Props) {
     return () => beobachter.disconnect();
   }, [mappe.length, bild]);
 
+  // „Ganze Mappe“ (Chris, 24.12./01.01.): nur die Spieler aus den eigenen Suchprofilen, ohne Weltstars (die haben ihren Reiter).
+  const inGanzerMappe = (s: ScoutPlanSpieler) => !s.weltstar && (p.profile.length === 0 || s.profile.length > 0);
+  const setzeStamm = (teil: Partial<typeof stamm>) => {
+    setStamm((alt) => ({ ...alt, ...teil }));
+    setSeite(0);
+  };
+  const um = <T,>(werte: T[] | undefined, x: T): T[] => (werte?.includes(x) ? werte.filter((y) => y !== x) : [...(werte ?? []), x]);
+  const chip = (an: boolean, text: string, klick: () => void, titel?: string) => (
+    <button key={text} type="button" title={titel} className={`sp-tag kl${an ? " an" : ""}`} aria-pressed={an} onClick={klick}>
+      {text}
+    </button>
+  );
+  const mehrAktiv = (stamm.geschlecht?.length ?? 0) + (stamm.rassen?.length ?? 0);
+  const filterAktiv = Boolean(stamm.vertrag || stamm.alter?.length || stamm.nurBezahlbar || mehrAktiv);
+
   const liste = useMemo(() => {
-    const gefiltert = mappe.filter((s) =>
-      // „Ganze Mappe“ ohne Weltstars (Chris, 24.12.: sie verfälschen das Bild); sie haben ihren eigenen Reiter.
-      filter === "alle" ? !s.weltstar : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter)),
+    const gefiltert = mappe.filter(
+      (s) =>
+        (filter === "alle" ? inGanzerMappe(s) : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter))) &&
+        passtStamm({ alter: s.alter, geschlecht: s.geschlecht, rasse: s.rasse, vereinslos: s.verein == null }, stamm) &&
+        (!stamm.nurBezahlbar || s.bezahlbar),
     );
     const richtung = sort.auf ? 1 : -1;
     return [...gefiltert].sort((a, b) => {
@@ -123,7 +150,7 @@ export default function MappeAnsicht(p: Props) {
       const d = typeof x === "string" ? x.localeCompare(String(y), "de") : x - (y as number);
       return d * richtung || (a.id < b.id ? -1 : 1);
     });
-  }, [mappe, filter, sort, favoriten]);
+  }, [mappe, filter, sort, favoriten, stamm, p.profile.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seiten = Math.max(1, Math.ceil(liste.length / jeSeite));
   const blatt = Math.min(seite, seiten - 1);
@@ -161,7 +188,7 @@ export default function MappeAnsicht(p: Props) {
         <div className="sp-pk">
           <h2>Scout-Mappe</h2>
           <div className="sp-tags">
-            {reiter("alle", "Ganze Mappe", mappe.filter((s) => !s.weltstar).length, "Alle Spieler der Mappe ohne die Weltstars")}
+            {reiter("alle", "Ganze Mappe", mappe.filter(inGanzerMappe).length, "Die Spieler aus deinen Suchprofilen. Weltstars haben ihren eigenen Reiter.")}
             {p.profile.map((_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length, `Gesucht: ${marken(i).join(" · ")}`))}
             {reiter("welt", "Weltstars", mappe.filter((s) => s.weltstar).length)}
             {reiter("favoriten", "★ Favoriten", mappe.filter((s) => favoriten.has(s.id)).length)}
@@ -187,6 +214,23 @@ export default function MappeAnsicht(p: Props) {
             <button type="button" className="sp-aendern" onClick={() => p.onProfilAendern(profilNr)} data-testid="scout-mappe-suche-aendern">ändern ›</button>
           </div>
         ) : null}
+        <div className="sp-suche" data-testid="scout-mappe-filter">
+          <span className="sp-gk">Filter</span>
+          {p.ansicht.vertragWaehlbar ? VERTRAG_STUFEN.map(([id, text]) => chip(stamm.vertrag === id, text, () => setzeStamm({ vertrag: stamm.vertrag === id ? null : id }))) : null}
+          {ALTER_STUFEN.map((a) => chip(Boolean(stamm.alter?.includes(a.id)), a.label, () => setzeStamm({ alter: um(stamm.alter, a.id) })))}
+          {chip(Boolean(stamm.nurBezahlbar), "bezahlbar", () => setzeStamm({ nurBezahlbar: !stamm.nurBezahlbar }), "Nur wer heute mit Gehalt und Ablöse ins Geld passt")}
+          <button type="button" className={`sp-tag kl${mehrAktiv ? " an" : ""}`} aria-expanded={mehr} onClick={() => setMehr(!mehr)}>
+            Mehr Filter{mehrAktiv ? ` · ${mehrAktiv}` : ""} {mehr ? "▴" : "▾"}
+          </button>
+          {filterAktiv ? <button type="button" className="sp-aendern" onClick={() => setzeStamm({ vertrag: null, alter: [], geschlecht: [], rassen: [], nurBezahlbar: false })}>Filter zurücksetzen</button> : null}
+          {mehr ? (
+            <div className="sp-mehr">
+              {GESCHLECHTER.map((g) => chip(Boolean(stamm.geschlecht?.includes(g.key)), g.label, () => setzeStamm({ geschlecht: um(stamm.geschlecht, g.key) })))}
+              <span className="sp-trenner" />
+              {p.ansicht.rassen.map((r) => chip(Boolean(stamm.rassen?.includes(r)), r, () => setzeStamm({ rassen: um(stamm.rassen, r) })))}
+            </div>
+          ) : null}
+        </div>
         <div
           className="sp-tabelle"
           ref={tabelle}
@@ -202,7 +246,7 @@ export default function MappeAnsicht(p: Props) {
           <div className="sp-zk">
             <span />
             <span className="sp-kopfzelle" title="Bildgröße: am rechten Rand ziehen">Bild{griff("por")}</span>
-            {SPALTEN.map(([id, text]) => (
+            {SPALTEN.filter(([id]) => mitZuZahlen || id !== "abloese").map(([id, text]) => (
               <span key={id} className="sp-kopfzelle">
                 <button
                   type="button"
@@ -225,7 +269,7 @@ export default function MappeAnsicht(p: Props) {
               <button type="button" className={`sp-stern${favoriten.has(s.id) ? " an" : ""}`} aria-label={favoriten.has(s.id) ? "Favorit entfernen" : "Als Favorit merken"} onClick={(e) => { e.stopPropagation(); stern(s); }}>
                 ★
               </button>
-              <img src={spielerBild(s)} alt="" loading="lazy" />
+              <SpielerFoto s={s} />
               <span className="sp-wer">
                 <button type="button" className="sp-zeilenname sp-link" title="Profil öffnen" onClick={(e) => { e.stopPropagation(); p.onOpenPlayer(s.id); }} data-testid="scout-mappe-name">{s.name}</button>
                 <small>
@@ -241,16 +285,26 @@ export default function MappeAnsicht(p: Props) {
               <span><Wert wert={s.achsen.spe} tip={bereichFarbTip()} /></span>
               <span><Wert wert={s.achsen.men} tip={bereichFarbTip()} /></span>
               <span><Wert wert={s.achsen.soc} tip={bereichFarbTip()} /></span>
+              <span className={`sp-verein${s.verein ? "" : " frei"}`} title={s.verein ?? "Hat keinen Klub."}>{s.verein ?? "vereinslos"}</span>
               <Geld wert={s.marktwert} max={geldMax.marktwert} />
+              {!mitZuZahlen ? null : s.zuZahlen ? (
+                <span className={`sp-zahlen${s.zuZahlen.frei ? " frei" : ""}`} title={s.zuZahlen.hover}>
+                  <b>{s.zuZahlen.text}</b>
+                  {s.zuZahlen.klein ? <small>{s.zuZahlen.klein}</small> : null}
+                </span>
+              ) : (
+                <span className="sp-zahlen leer" title={s.verein ? "Steht nicht auf der Transferliste: den Preis nennt der Klub erst in der Verhandlung." : "Vereinslos: kostet den Marktwert."}>–</span>
+              )}
               <span className="sp-beste">
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
+              <span className={`sp-bezahlbar ${s.bezahlbar ? "ja" : "nein"}`} title={s.bezahlbar ? "Gehalt und Ablöse passen heute in dein Geld." : "Gehalt oder Ablöse passen heute nicht in dein Geld. Die Note sagt nur, wie gut er sportlich passt."}>{s.bezahlbar ? "ja" : "nein"}</span>
               <Fit s={s} />
               <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
-                <b>{s.meinung.rat}</b>
-                <small>{s.meinung.kurz}</small>
+                <b>{urteilZeilen(s.meinung).haupt}</b>
+                <small>{urteilZeilen(s.meinung).neben}</small>
               </span>
             </div>
           ))}

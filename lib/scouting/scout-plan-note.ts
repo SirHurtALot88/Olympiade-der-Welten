@@ -59,8 +59,6 @@ export type ScoutNote = {
   stufe: number;
   /** 0 bis 100 hinter der gezeigten Note, zum Sortieren. */
   punkte: number;
-  /** Gehalt passt nicht ins Restgehalt oder der Preis nicht in die Kasse: höchstens eine 2−. */
-  passtNicht: boolean;
   /** Wie sicher sich der Scout ist. */
   sicher: string;
   /** Günstig oder teuer für die Leistung: färbt das Gehalt, aus derselben Rechnung wie „hebt“/„drückt“. */
@@ -89,6 +87,7 @@ export type ScoutNoteZerlegung = {
 
 /** Gewichte der vier Teile; Summe 1. Note und Zerlegung lesen dieselben. */
 export const SCOUT_NOTE_GEWICHT = { staerke: 0.35, preis: 0.3, team: 0.2, zukunft: 0.15 } as const;
+const SCOUT_NOTE_STAERKE_KURVE = 1.6;
 /** Anteil, mit dem ein überdurchschnittlicher Preisrang zusätzlich den Teil „Preis“ drückt. */
 const SCOUT_NOTE_STAR_ABZUG = 0.5;
 const altersAbzug = (alter: number | null) => (alter != null && alter >= 32 ? Math.min(0.15, (alter - 31) * 0.02) : 0);
@@ -123,28 +122,34 @@ function teile(r: ScoutNoteRahmen, s: ScoutNoteEingabe) {
   const bedarf = vergleich.length ? klemme((besser / vergleich.length) * 2) : null;
   const kabine = klemme(0.5 + (s.fit ?? 0) / 24);
   const team = klemme((bedarf == null ? kabine : (kabine + bedarf) / 2) + (s.bevorzugt ? 0.2 : 0));
-  return { staerke, decke, jugend, zukunft, preis, preisRang, besser, bedarf, team };
+  // In die Punkte geht die Stärke gebogen ein (02.01.): seit das Geld die Note nicht mehr deckelt, hatte gut ein Drittel der gescouteten
+  // Spieler eine 1. Gebogen zählt Spitze fast voll (0,96 → 0,94), gutes Mittelfeld weniger (0,75 → 0,63), und ein starker, fair
+  // bezahlter Spieler behält seine 1 (Chris, 24.12.).
+  const kurve = (x: number) => x ** SCOUT_NOTE_STAERKE_KURVE;
+  return { staerke, decke, jugend, zukunft, preis, preisRang, besser, bedarf, team, punkteStaerke: kurve(staerke), punkteZukunft: kurve(zukunft) };
 }
 
 /** Gehalt über dem Restgehalt oder Preis über der Kasse (Mitten der gezeigten Spannen): dann ist er keine Empfehlung zum Holen. */
-function passtNicht(r: ScoutNoteRahmen, s: ScoutNoteEingabe): boolean {
-  if (s.eigener) return false;
-  return (r.restGehalt != null && mitteVon(s.gehalt) > Math.max(0, r.restGehalt)) || (r.kasseFrei != null && mitteVon(s.marktwert) > r.kasseFrei);
+/**
+ * BEZAHLBAR, getrennt von der Note: passt das Gehalt (Mitte der gezeigten Spanne) ins freie Restgehalt und ins Budget je Kauf, und die
+ * Ablöse in die Kasse? Nur aus dem, was die Seite zeigt. Eigene Spieler sind schon bezahlt.
+ */
+export function scoutBezahlbar(r: ScoutNoteRahmen, s: Pick<ScoutNoteEingabe, "gehalt" | "marktwert" | "eigener">): boolean {
+  if (s.eigener) return true;
+  const gehalt = mitteVon(s.gehalt);
+  if (gehalt > r.gehaltDeckel + 1) return false;
+  if (r.restGehalt != null && gehalt > Math.max(0, r.restGehalt)) return false;
+  return r.kasseFrei == null || mitteVon(s.marktwert) <= r.kasseFrei;
 }
-
-/** Höchste Punktzahl, die noch eine 2− ist. */
-const PASST_NICHT_PUNKTE = 67;
 
 export function scoutNotePunkte(r: ScoutNoteRahmen, s: ScoutNoteEingabe): number {
   const t = teile(r, s);
   const g = SCOUT_NOTE_GEWICHT;
-  const roh = g.staerke * t.staerke + g.zukunft * t.zukunft + g.preis * t.preis + g.team * t.team - altersAbzug(s.alter);
+  const roh = g.staerke * t.punkteStaerke + g.zukunft * t.punkteZukunft + g.preis * t.preis + g.team * t.team - altersAbzug(s.alter);
   // Gestreckt, damit die Noten streuen: ein guter, aber teurer Star ist keine 1. Darauf der Irrtum des Scouts.
   let punkte = Math.min(100, Math.max(0, 50 + (roh - 0.5) * 160 + (s.irrtum ?? 0)));
-  // Zu teuer ist höchstens eine 4, eine gemiedene Rasse höchstens eine 5, wer nicht ins Restgehalt oder in die Kasse passt höchstens
-  // eine 2−; daran ändert kein Irrtum etwas.
-  if (passtNicht(r, s)) punkte = Math.min(punkte, PASST_NICHT_PUNKTE);
-  if ((s.gehalt.von + s.gehalt.bis) / 2 > r.gehaltDeckel + 1) punkte = Math.min(punkte, 30);
+  // Eine gemiedene Rasse ist höchstens eine 5; daran ändert kein Irrtum etwas. Ob das Geld reicht, sagt die Note nicht (02.01.):
+  // sie bewertet nur, wie er sportlich passt, „bezahlbar“ steht daneben (`scoutBezahlbar`).
   if (!s.soeldner && s.gemieden) punkte = Math.min(punkte, 16);
   return Math.round(punkte * 10) / 10;
 }
@@ -158,7 +163,7 @@ export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): Sco
   const irrtum = s.irrtum ?? 0;
   const genau: Array<{ id: ScoutNoteTeilId; p: number }> = (["staerke", "preis", "team", "zukunft"] as const).map((id) => ({
     id,
-    p: SCOUT_NOTE_GEWICHT[id] * ((t[id] - 0.5) * 160 + irrtum),
+    p: SCOUT_NOTE_GEWICHT[id] * (((id === "staerke" ? t.punkteStaerke : id === "zukunft" ? t.punkteZukunft : t[id]) - 0.5) * 160 + irrtum),
   }));
   const abzug = altersAbzug(s.alter);
   if (abzug > 0) genau.push({ id: "alter", p: -abzug * 160 });
@@ -170,10 +175,8 @@ export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): Sco
     punkte[i]!++;
   }
   const gezeigt = Math.floor(scoutNotePunkte(r, s));
-  const zuTeuer = mitteVon(s.gehalt) > r.gehaltDeckel + 1;
   const gemieden = !s.soeldner && s.gemieden;
-  const grund =
-    gemieden && gezeigt === 16 ? "von einer Rasse, die wir meiden" : zuTeuer && gezeigt === 30 ? "für uns zu teuer" : passtNicht(r, s) && gezeigt === PASST_NICHT_PUNKTE ? "zu teuer: höchstens 2−" : summe > 100 ? "mehr als 100 gibt es nicht" : "weniger als 0 gibt es nicht";
+  const grund = gemieden && gezeigt === 16 ? "von einer Rasse, die wir meiden" : summe > 100 ? "mehr als 100 gibt es nicht" : "weniger als 0 gibt es nicht";
   return {
     teile: genau.map((x, i) => ({ id: x.id, punkte: punkte[i]! })),
     summe,
@@ -195,17 +198,15 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const { label: text, whole: farbe } = scoreToScoutGrade(punkte);
 
   const t = teile(r, s);
-  const zuTeuer = (s.gehalt.von + s.gehalt.bis) / 2 > r.gehaltDeckel + 1;
   // Die Reihenfolge zählt: das Erste steht im Satz neben dem Wort.
   const hebt: string[] = [];
   const drueckt: string[] = [];
-  if (zuTeuer) drueckt.push("für uns zu teuer");
   if (!s.soeldner && s.gemieden) drueckt.push("von einer Rasse, die wir meiden");
-  const preis = preisUrteil(t, zuTeuer);
+  const preis = preisUrteil(t);
   if (preis.farbe === "blau" || preis.farbe === "gruen") hebt.push(preis.text);
   if (t.staerke >= 0.85) hebt.push("sehr stark");
   else if (t.staerke <= 0.35) drueckt.push("schwach im Vergleich");
-  if (!zuTeuer && (preis.farbe === "orange" || preis.farbe === "rot")) drueckt.push(preis.text);
+  if ((preis.farbe === "orange" || preis.farbe === "rot")) drueckt.push(preis.text);
   if (t.jugend > 0.5 && t.decke >= 0.75) hebt.push("mit viel Zukunft");
   if (s.alter != null && s.alter >= 32) drueckt.push(`schon ${s.alter} Jahre alt`);
   if (t.bedarf != null && t.bedarf >= 0.5) hebt.push(`Verstärkung in ${t.besser} Disziplinen`);
@@ -220,7 +221,7 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const ton: ScoutUrteilTon = farbe >= 5 ? "nein" : farbe === 4 ? "warn" : farbe === 3 ? "neutral" : talent ? "talent" : "gut";
   const grund = [hebt.slice(0, 2).join(" und "), drueckt[0]].filter(Boolean).join(", aber ") || "solide, nichts sticht heraus";
   const satz = `${grund.charAt(0).toUpperCase()}${grund.slice(1)}.`;
-  return { text, stufe: farbe, punkte, passtNicht: passtNicht(r, s), sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz, zerlegung: scoutNoteZerlegung(r, s) };
+  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz, zerlegung: scoutNoteZerlegung(r, s) };
 }
 
 const NOTEN_FARBE: readonly StufenFarbe[] = ["blau", "gruen", "gelb", "orange", "rot", "rot"];
@@ -234,8 +235,7 @@ export function scoutNoteFarbe(stufe: number | null | undefined): StufenFarbe | 
 }
 
 /** Preis-Urteil aus denselben Schwellen wie der Satz daneben, damit Farbe und Text sich nie widersprechen. */
-function preisUrteil(t: { preis: number; preisRang: number; staerke: number }, zuTeuer: boolean): ScoutNote["preis"] {
-  if (zuTeuer) return { farbe: "rot", text: "für uns zu teuer" };
+function preisUrteil(t: { preis: number; preisRang: number; staerke: number }): ScoutNote["preis"] {
   if (t.preis >= 0.8) return { farbe: "blau", text: "sehr günstig für die Leistung" };
   if (t.preis >= 0.65) return { farbe: "gruen", text: "günstig für die Leistung" };
   if (t.preis > 0.4) return { farbe: "gelb", text: "Preis passt zur Leistung" };
