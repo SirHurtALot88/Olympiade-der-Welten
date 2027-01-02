@@ -408,3 +408,24 @@ Eine schwere Verletzung kann die Karriere beenden. Regel: `docs/regeln/karriere-
 ## Aufstand gegen die Transferliste (31.12., Teil `liste-aufstand`)
 
 Wer gekränkt auf der Transferliste steht, kann sich wehren (Brief S93, Freunde, Presse, wählerischer). Regel: `transferliste.md`, „Aufstand gegen die Liste“.
+
+## Teil `familie` (Familie und Ehe, 2.1.)
+
+Chris, 2.1.: „direkte Verwandtschaft soll nicht einfach nur wie Freunde behandelt werden. Wir haben ja sowas wie Partnerschaften und Ehen. Und Ehe Mutter, Vater, Tochter, wie auch immer, solche Beziehungen zählen natürlich noch mehr“
+
+**Eine Quelle:** `data/source/spieler-familie.json` (219 Paare, von Hand gelesen), Abfrage nur über `lib/beziehungen/familie.ts` (`bandZwischen`, `familienWort` „Tochter“, `meinFamilienWort` „meine Tochter“). **Jeder Brief, jede Geschichte und die Zeitung fragt dort**, bevor ein Paar „Freunde“ oder „Liebespaar“ heißt. Neue Verwandtschaft wird in die Datei eingetragen, nie per Wortsuche geraten.
+
+| Band | im selben Kader | Verkauf des anderen | Wechsel dorthin (zählt wie so viele Freunde) |
+|---|---|---|---|
+| Ehe, Partner, Eltern und Kind (auch Ziehkind) | +4 | −10 | 3 |
+| Geschwister, Zwillinge | +3 | −8 | 2 |
+| Onkel, Tante, Cousins, Großeltern, übrige | +2 | −6 | 1,5 |
+| zum Vergleich: Bund / Freund | +2 / +1 | −6 / −3 | 1 |
+| zerstritten (Reibung oder schlechter) | −3 | 0 | wie ein Rivale |
+
+- Das Band zählt vor der Stufe und verblasst nie; Vertrags- und Karriereende wirken halb. Familie belegt keinen der acht Beziehungsplätze, und der positive Teil der Beziehung schwindet nicht.
+- **Weiche Bremse statt Deckel:** Familie und Freunde stehen in einer Staffel (voll, halb, Viertel); bringt die Familie im Kader mehr als +6, zählt der Rest halb. Leona mit Ehemann und drei Töchtern: +7.
+- Zahlen sind Vorschläge und nicht gemessen. Nur neue Spiele (Teil `familie` im Stempel `menschenRegel`, nicht nachrüstbar). Rückweg `OLY_MENSCHEN_AUS=familie`.
+- Die Wörter (Profil, Briefe) sind reine Anzeige und gelten in jedem Spiel. „Zusammengewachsen“, „jetzt Rivalen“ und „Freund beim Gegner“ gibt es zwischen Verwandten nicht.
+
+**Nicht als Familie gewertet (bleiben Freunde, Chris kann nachtragen):** Gabriel als Vater von Adriana, Miranda und Trish (steht nirgends); Brunhild Faelar (keine Figur im Spiel); Verbände mit „Schwestern/Brüder“ im Namen (Walküren, Orden, Waffen, Clan, Flügel der Burg, Steinbrüder, Spinnen-, Echsen-, Sternen-, Sukkubus-, Hexenhut-, Mond-, Wind- und Blütenschwestern, Schwestern in Stacheln, Killian und Bonehead ausgenommen); Paare, die nur „als Paar jagen“ (Nira/Cheetahr, Shadowmask/Joshi, Rakash/Isla, Stalker/Harbinger, Nightfang/Madonna); einseitige oder bestrittene Verwandtschaft (Dracula/Dr Acula, Malrik/Brother Malrik, Bollum/Fungor, Pan/Asera, Kerrigan/Xal'thrix); Astarra/Devastator (mehrfach entlobt); Splinter/Leonardo, Merrin/Limm, Blaze Hornax/Doc Orion (Ziehkind nur angedeutet); Burnhammer/Lava Golem (Patenkind); Schwesterschiffe und Schwestermodelle.

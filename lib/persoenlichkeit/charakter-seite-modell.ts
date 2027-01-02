@@ -10,6 +10,7 @@
 import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { erwarteteRolleImTeam } from "@/lib/contracts/tisch-vertragspunkte";
 import type { GameState, KaderRolle, Player } from "@/lib/data/olyDataTypes";
+import { FAMILIE_FARBE, familienWort } from "@/lib/beziehungen/familie";
 import {
   beziehungenVon,
   eintragVon,
@@ -158,12 +159,13 @@ function beziehungsBild(stand: SpielerBeziehungenStand, von: string, zu: string,
   const hin = beziehungsWert(eintragVon(stand, von, zu));
   const zurueckEintrag = eintragVon(stand, zu, von);
   const stufe = stufeFuerWert(hin);
+  const familie = familienWort(von, zu);
   return {
     hin,
     zurueck: zeigeZurueck ? beziehungsWert(zurueckEintrag) : null,
     stufe,
-    stufeName: BEZIEHUNG_STUFE_NAME[stufe],
-    farbe: BEZIEHUNG_STUFE_FARBE[stufe],
+    stufeName: familie ?? BEZIEHUNG_STUFE_NAME[stufe],
+    farbe: familie ? FAMILIE_FARBE : BEZIEHUNG_STUFE_FARBE[stufe],
   };
 }
 

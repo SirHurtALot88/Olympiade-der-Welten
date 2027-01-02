@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
+import { FamilieZeichen } from "@/app/foundation/shared/FamilieZeichen";
 import { pronomen } from "@/lib/text/pronomen";
 
 /**
@@ -17,7 +18,7 @@ function Zeile({ z, onOpenPlayer }: { z: BeziehungsZeile; onOpenPlayer?: (id: st
       <button type="button" disabled={!onOpenPlayer} onClick={() => onOpenPlayer?.(z.spielerId)}>
         {z.name}
       </button>{" "}
-      <i style={{ color: z.farbe }}>{z.stufeName}</i>{" "}
+      <i style={{ color: z.farbe }}>{z.familie ? <FamilieZeichen /> : null}{z.stufeName}</i>{" "}
       <span>{z.anlass}</span>
     </p>
   );
@@ -98,7 +99,7 @@ function Beziehungen({ name, eigene, andere, onOpenPlayer }: { name: string; eig
 
 export function vorgeschichteSichtbar(geschichte: string | null, beziehungen: BeziehungenAnzeige | null): boolean {
   if (geschichte) return true;
-  return Boolean(beziehungen && !beziehungen.verdeckt && (beziehungen.freunde.length > 0 || beziehungen.rivalen.length > 0 || beziehungen.eingehend.length > 0));
+  return Boolean(beziehungen && !beziehungen.verdeckt && (beziehungen.familie.length > 0 || beziehungen.freunde.length > 0 || beziehungen.rivalen.length > 0 || beziehungen.eingehend.length > 0));
 }
 
 /**
@@ -166,7 +167,7 @@ export function Vorgeschichte({
   onOpenPlayer?: (id: string) => void;
 }) {
   const p = pronomen(gender);
-  const eigene = beziehungen && !beziehungen.verdeckt ? [...beziehungen.freunde, ...beziehungen.rivalen] : [];
+  const eigene = beziehungen && !beziehungen.verdeckt ? [...beziehungen.familie, ...beziehungen.freunde, ...beziehungen.rivalen] : [];
   const andere = beziehungen && !beziehungen.verdeckt ? beziehungen.eingehend : [];
   return (
     <section className="chk-vg" data-testid="charakter-vorgeschichte">
