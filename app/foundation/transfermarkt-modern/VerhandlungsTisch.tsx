@@ -97,6 +97,8 @@ export type TischProps = {
   disziplinName: string;
   /** Zeile unter dem Namen, z. B. „Eignung ~72 in Hockey · ≈ 3,1 PP". */
   eignungText: ReactNode;
+  /** POW/SPE/MEN/SOC als Spanne wie in der Liste (Chris, 02.01.), Farbklasse schon gerechnet. */
+  achsen?: ReadonlyArray<{ label: string; anzeige: string | null; exakt: boolean; stufe?: string }> | null;
   wirkungen: RangWirkung[];
   /** Verlängerung: Kaderränge ohne ihn (Mockup „Kaderstärke: Rang, wenn er geht“), dieselbe Rechnung wie der Reiter „Verkauf“. */
   raengeWennErGeht?: RangWirkung[] | null;
@@ -909,6 +911,13 @@ export default function VerhandlungsTisch(props: TischProps) {
                 {modus === "kauf" ? <TalentReifeHinweis gameState={gameState} teamId={teamId} playerId={props.playerId} /> : null}
               </div>
             </div>
+            {props.achsen && props.achsen.length > 0 ? (
+              <div className="tisch-achsen" data-testid="tisch-achsen" title="Kraft, Tempo, Kopf und Auftritt; verdeckt als Spanne, Scouten schärft das Bild">
+                {props.achsen.map((a) => (
+                  <div key={a.label}><span>{a.label}</span><b className={`t ${a.stufe ?? ""}`}>{a.anzeige ?? "?"}</b></div>
+                ))}
+              </div>
+            ) : null}
             <SpielerHintergrund playerId={props.playerId} />
             <div className="dsp">
               {fitZeigen ? <h4>Team-Fit</h4> : null}

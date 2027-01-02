@@ -25,6 +25,14 @@ const ton = (prozent: number) => (prozent > 0.05 ? "teurer" : prozent < -0.05 ? 
 
 const vielfachesText = (v: number) => `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })}×`;
 
+/** Was die Prämie spart (Gehalt je Saison) und was sie höchstens kostet. */
+function praemieBilanz(p: NonNullable<VertragsPunkteAnsicht["praemie"]>): string {
+  if (p.gehalt == null || p.jeEinsatz == null) return "";
+  const spart = p.gehalt * ((100 + p.prozentOhne) / (100 + p.prozentMit) - 1);
+  const kostet = p.einsaetze * p.jeEinsatz;
+  return `Spart etwa ${betragC(spart, 2)} Gehalt je Saison, kostet höchstens ${betragC(kostet, 2)}${p.neu ? " je Saison" : ""}.`;
+}
+
 export function VertragsPunkteFeld({
   ansicht,
   eigeneWahl = null,
@@ -102,6 +110,7 @@ export function VertragsPunkteFeld({
                   >
                     <b>{o.name}</b>
                     <small className={`t ${ton(o.prozent)}`}>{rolle.erwartet === o.key ? "Wunsch" : wirkung(o.prozent)}</small>
+                    <small className="t vpf-eins">{o.einsaetze} Einsätze</small>
                   </button>
                 ))}
               </div>
@@ -152,10 +161,18 @@ export function VertragsPunkteFeld({
                 <i aria-hidden />
                 Einsatzprämie
               </button>
-              <span className="vpf-leer">{wahl.einsatzPraemie ? `${betragC(praemie.jeEinsatz ?? null, 2)} je Einsatz, höchstens ${praemie.einsaetze}` : "ohne"}</span>
-              <b className={`t ${ton(wahl.einsatzPraemie ? praemie.prozentMit : praemie.prozentOhne)}`}>{wirkung(wahl.einsatzPraemie ? praemie.prozentMit : praemie.prozentOhne)}</b>
+              <span className="vpf-leer" data-testid="vertrags-praemie-rechnung">
+                {wahl.einsatzPraemie ? `${praemie.einsaetze} Einsätze × ${betragC(praemie.jeEinsatz ?? null, 2)} = ${betragC(praemie.jeEinsatz != null ? praemie.einsaetze * praemie.jeEinsatz : null, 2)}${praemie.neu ? " je Saison" : ""}` : "ohne"}
+              </span>
+              <b
+                className={`t ${ton(wahl.einsatzPraemie ? praemie.prozentMit : praemie.prozentOhne)}`}
+                title={wahl.einsatzPraemie ? praemieBilanz(praemie) : undefined}
+              >
+                {wirkung(wahl.einsatzPraemie ? praemie.prozentMit : praemie.prozentOhne)}
+              </b>
             </div>
           ) : null}
+          {praemie && wahl.einsatzPraemie && praemieBilanz(praemie) ? <p className="vpf-hin" data-testid="vertrags-praemie-bilanz">{praemieBilanz(praemie)}</p> : null}
         </div>
       ) : null}
     </div>

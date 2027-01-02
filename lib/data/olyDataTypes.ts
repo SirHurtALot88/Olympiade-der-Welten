@@ -6920,6 +6920,8 @@ export type SeasonState = {
   vorvertraege?: VorvertragRecord[];
   /** EXTRA-HANDGELD (22.12., lib/resolve/handgeld-aufschlag.ts): Wechselliste der laufenden Saison. */
   handgeldAufschlag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
+  /** Stempel `angebotsRegel` (02.01., nur neue Spiele): Extra-Handgeld, Laufzeit über dem Wunsch, Einsatzprämie (`docs/regeln/angebots-regel.md`). */
+  angebotsRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** VORVERTRAG (22.12., lib/resolve/vorvertrag.ts): Wechselliste der laufenden Saison. */
   vorvertrag?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ABGANGS_REGELN (22.12., lib/resolve/abgangs-regeln.ts): Wechselliste der laufenden Saison. */

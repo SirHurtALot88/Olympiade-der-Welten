@@ -40,7 +40,8 @@ import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { KartenfarbenLeiste, GehaltsBudgetBlock, NachPickZeile } from "./DraftMeinKopf";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
 import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
-import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
+import { spalteDisziplin, stufenKlasse, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
+import { preisStufe, preisPool, gezeigterGehaltWert } from "./draft-preis-farbe";
 import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 import { BEKANNT_FILTER_TEXT, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
 
@@ -820,6 +821,10 @@ export function DraftBrett({
     return weg;
   }, [a.verlauf, dran, mein]);
 
+  // Preisfarben (Chris, 02.01.): nur aus dem GEZEIGTEN Wert (bei Spanne der untere Rand), günstig = blau.
+  const abloesePool = useMemo(() => preisPool(k.zeilen.map((z) => mwSortWert(z.item.marketValue, z.item.marktwertSpanne))), [k.zeilen]);
+  const gehaltPool = useMemo(() => preisPool(k.zeilen.map((z) => gezeigterGehaltWert(z.item.salary, z.item.gehaltSpanne))), [k.zeilen]);
+
   const gefiltert = useMemo(() => {
     const s = suche.trim().toLowerCase();
     const dazu = [...geradeWeg.keys()].flatMap((id) => k.zeilenById.get(id) ?? []);
@@ -1219,8 +1224,8 @@ export function DraftBrett({
               </span>
               <FitZelle item={it} />
               <span className="re" title={it.marketability ? (it.marketability.exakt ? "Vermarktbarkeit für dein Team (gescoutet)" : `Vermarktbarkeit für dein Team: ${it.marketability.text}; Scouten schärft das Bild`) : "Marketing gilt in dieser Saison noch nicht"} data-testid="draft-marketability"><b className="t">{it.marketability ? it.marketability.text : "—"}</b></span>
-              <span className={`re${sperre === "abloese" ? " nicht" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className="t">{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
-              <span className={`re${sperre === "gehalt" ? " nicht" : ""}`} title={it.gehaltSpanne ? "Gehalt als Spanne: genau steht es nach dem Pick fest" : undefined} data-testid="draft-gehalt"><b className="t">{it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)}</b></span>
+              <span className={`re${sperre === "abloese" ? " nicht" : ""}`} title={mwVerschleiert(it.marktwertSpanne) ? "Marktwert verschleiert: je besser gescoutet, desto enger; der Preis des Picks wird genau erst beim Pick gebucht" : undefined}><b className={`t ${sperre === "abloese" ? "" : stufenKlasse(preisStufe(mwSortWert(it.marketValue, it.marktwertSpanne), abloesePool))}`}>{mwSpanneText(it.marketValue ?? 0, it.marktwertSpanne)}</b></span>
+              <span className={`re${sperre === "gehalt" ? " nicht" : ""}`} title={it.gehaltSpanne ? "Gehalt als Spanne: genau steht es nach dem Pick fest" : undefined} data-testid="draft-gehalt"><b className={`t ${sperre === "gehalt" ? "" : stufenKlasse(preisStufe(gezeigterGehaltWert(it.salary, it.gehaltSpanne), gehaltPool))}`}>{it.gehaltSpanne ? gehaltSpanneText(it.salary, it.gehaltSpanne) : de(it.salary ?? 0)}</b></span>
               <span><span className={`gef g${Math.min(3, g)} t`}>{g ? `${g}×` : "–"}</span></span>
               <span className="vs">
                 {sperrMarke ?? (

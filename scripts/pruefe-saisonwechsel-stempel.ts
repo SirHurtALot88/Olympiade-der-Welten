@@ -235,6 +235,7 @@ import { fruehVerlaengernFuer } from "@/lib/resolve/frueh-verlaengern";
 import { vorvertragFuer } from "@/lib/resolve/vorvertrag";
 import { tvGeldSpieltagFuer } from "@/lib/resolve/tv-geld-spieltag";
 import { handgeldAufschlagFuer } from "@/lib/resolve/handgeld-aufschlag";
+import { angebotsRegelFuer } from "@/lib/resolve/angebots-regel";
 import { verletzungsQuoteFuer } from "@/lib/resolve/verletzungs-quote";
 import { vertrauenAktuellFuer } from "@/lib/resolve/vertrauen-aktuell";
 import { auslandsVerletzungenFuer } from "@/lib/resolve/auslands-verletzungen";
@@ -591,6 +592,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("ereignisse", "ereignisse", ereignisseFuer(gs, md)),
     z("marketingAktionen", "marketingAktionen", marketingAktionenFuer(gs, md)),
     z("handgeldAufschlag", "handgeldAufschlag", handgeldAufschlagFuer(gs, md)),
+    z("angebotsRegel", "angebotsRegel", angebotsRegelFuer(gs, md)),
     z("verletzungsQuote", "verletzungsQuote", verletzungsQuoteFuer(gs, md)),
     z("laufzeitPlan", "laufzeitPlan", laufzeitPlanFuer(gs, md)),
     z("kaderErsatz", "kaderErsatz", kaderErsatzFuer(gs, md)),

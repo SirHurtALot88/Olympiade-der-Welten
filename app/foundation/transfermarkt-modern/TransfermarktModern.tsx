@@ -1295,6 +1295,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             kulisseUrl={kulisse}
             disziplinName={disziplinNamen[disziplin]}
             eignungText={d.text}
+            achsen={vorschauDaten(z.item, z.sicht, null, props.stufenGrenzen).achsen}
             wirkungen={d.wirk}
             sofort={sofortMoeglich && sofortLage.moeglich ? {
               abSpieltag: sofortLage.abSpieltag,

@@ -81,6 +81,8 @@ export type RangWirkung = {
   nachherSchlecht: number;
   staerkeVorher: number;
   staerkeNachherMitte: number;
+  /** Teams der Vergleichsliga, für die Rangfarbe. */
+  ligaGroesse?: number;
 };
 
 export type KandidatRange = { von: number; mitte: number; bis: number };
@@ -122,11 +124,13 @@ export function wirkungMitKandidat(
   const eigene = vorbereitung.werte[disziplinId] ?? [];
   const vorherStaerke = berechneStaerke(eigene);
   const vorher = rangGegenLiga(vorbereitung.staerken, vorbereitung.teamId, disziplinId, vorherStaerke);
+  const ligaGroesse = Object.keys(vorbereitung.staerken).length;
   if (!kandidat) {
-    return { disziplinId, vorher, nachherBest: vorher, nachherSchlecht: vorher, staerkeVorher: vorherStaerke, staerkeNachherMitte: vorherStaerke };
+    return { disziplinId, vorher, nachherBest: vorher, nachherSchlecht: vorher, staerkeVorher: vorherStaerke, staerkeNachherMitte: vorherStaerke, ligaGroesse };
   }
   return {
     disziplinId,
+    ligaGroesse,
     vorher,
     nachherBest: rangGegenLiga(vorbereitung.staerken, vorbereitung.teamId, disziplinId, staerkeMit(eigene, kandidat.bis)),
     nachherSchlecht: rangGegenLiga(vorbereitung.staerken, vorbereitung.teamId, disziplinId, staerkeMit(eigene, kandidat.von)),

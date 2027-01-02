@@ -258,7 +258,7 @@ export function SpielerGespraech({
                     className={`spr-kn${freiPraemie ? " is-gold" : ""}${busy ? " is-zu" : ""}`}
                     disabled={busy}
                     onClick={() => setFreiPraemie(!freiPraemie)}
-                    title={`Eine Prämie für jeden Einsatz in den ersten ${ansicht.freiwillig.praemie.einsaetze} Einsätzen.`}
+                    title={ansicht.freiwillig.praemie.neu ? `Eine Prämie je Einsatz, ${ansicht.freiwillig.praemie.einsaetze} garantierte Einsätze je Saison.` : `Eine Prämie für jeden Einsatz in den ersten ${ansicht.freiwillig.praemie.einsaetze} Einsätzen.`}
                     data-testid="spielerprofil-gespraech-frei-praemie"
                   >
                     Einsatzprämie

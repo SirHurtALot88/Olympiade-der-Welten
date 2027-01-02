@@ -10,13 +10,15 @@
  *
  * Alle Zahlen sind Vorschlaege (`SPIELER_KLAUSELN`), ungemessen. Die Forderung ist deterministisch (Hash aus Spieler, Kaeufer, Saison): dieselbe Frage gibt dieselbe Antwort.
  */
-import type { GameState, Player, RosterEntry } from "@/lib/data/olyDataTypes";
+import type { GameState, KaderRolle, Player, RosterEntry } from "@/lib/data/olyDataTypes";
 import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
 import { abloeseSaisonNr } from "@/lib/finance/abloese-raten";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
 import { hash01 } from "@/lib/market/angebot-verhandlung";
 import { ausstiegBetragAus, ausstiegRabatt, ausstiegVielfachesBegrenzen, AUSSTIEG } from "@/lib/market/klauseln";
-import { traitsVon } from "@/lib/market/kaderrolle";
+import { rolleNachRang, rollenInfo, sollEinsaetze, traitsVon } from "@/lib/market/kaderrolle";
+import { angebotsRegelAktivFuer } from "@/lib/resolve/angebots-regel";
+import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
 import type { Pronomen } from "@/lib/text/pronomen";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
@@ -45,7 +47,33 @@ export const SPIELER_KLAUSELN = {
   aufschlagSpanne: 0.04,
   /** Ohne Liga-Split: Herkunft ist staerker, wenn die besten sechs des Verkaeufers so viel mehr Leistung haben wie die des Kaeufers. */
   staerkerFaktor: 1.2,
+  /** Stempel `angebotsRegel` (02.01.): Prämie je Einsatz als Anteil des Saisongehalts; Nachlass = dieser Anteil vom Wert der garantierten Einsätze. */
+  praemieAnteilNeu: 0.03,
+  praemieNachlassAnteil: 0.5,
 } as const;
+
+/** Wie viele Einsätze je Saison diese Rolle verspricht. */
+export function garantierteEinsaetze(gameState: GameState, rolle: KaderRolle): number {
+  return sollEinsaetze(rollenInfo(rolle).quote, resolveSeasonTotalMatchdays(gameState));
+}
+
+/** Gehaltsnachlass für die Prämie (Anteil): halber Wert der garantierten Einsätze. */
+export function praemieNachlassNeu(einsaetze: number): number {
+  return Math.round(SPIELER_KLAUSELN.praemieNachlassAnteil * einsaetze * SPIELER_KLAUSELN.praemieAnteilNeu * 10000) / 10000;
+}
+
+/** Die Rolle, die er im Kader dieses Klubs nach seiner Stärke hätte. */
+export function erwarteteRolleNachStaerke(gameState: GameState, player: Player, teamId: string): KaderRolle {
+  const staerke = (p: Player, r: RosterEntry | null) => getPlayerRosterStrength(p, r);
+  const ich = staerke(player, gameState.rosters.find((r) => r.playerId === player.id) ?? null);
+  const kader = gameState.rosters.filter((r) => r.teamId === teamId && r.playerId !== player.id);
+  const byId = new Map(gameState.players.map((p) => [p.id, p] as const));
+  const besser = kader.filter((r) => {
+    const p = byId.get(r.playerId);
+    return p != null && staerke(p, r) > ich;
+  }).length;
+  return rolleNachRang(besser + 1, kader.length + 1);
+}
 
 const AUSSTIEG_TYPEN = new Set(["ambitious", "egomaniac", "diva", "mercenary"]);
 const PRAEMIE_TYPEN = new Set(["mercenary", "diligent", "motivated", "obsessive"]);
@@ -62,6 +90,8 @@ export type SpielerForderung = {
   ausstiegWunsch: number | null;
   ausstiegBisSaisonNr: number | null;
   einsaetze: number;
+  /** Stempel `angebotsRegel`: `einsaetze` gelten je Saison, Prämie 3 % des Gehalts. */
+  praemieNeu?: boolean;
   /** Sein Grund, den der Text nennt. */
   herkunftStaerker: boolean;
 };
@@ -119,9 +149,9 @@ export function ausstiegWunschFuer(gameState: GameState, player: Player, kaeufer
   return ausstiegVielfachesBegrenzen(AUSSTIEG.vielfachesMin + 0.1 + ueber + typ, AUSSTIEG.vielfachesMin);
 }
 
-/** Einsatzpraemie je Einsatz bei diesem Jahresgehalt (C). */
-export function praemieJeEinsatz(gehalt: number): number {
-  return Math.max(SPIELER_KLAUSELN.praemieMin, r2(gehalt * SPIELER_KLAUSELN.praemieAnteil));
+/** Einsatzpraemie je Einsatz bei diesem Jahresgehalt (C); `neu` = Stempel `angebotsRegel`. */
+export function praemieJeEinsatz(gehalt: number, neu = false): number {
+  return Math.max(SPIELER_KLAUSELN.praemieMin, r2(gehalt * (neu ? SPIELER_KLAUSELN.praemieAnteilNeu : SPIELER_KLAUSELN.praemieAnteil)));
 }
 
 /**
@@ -146,7 +176,9 @@ export function spielerForderungFuer(gameState: GameState, playerId: string, kae
   }
   const praemieWahr = SPIELER_KLAUSELN.praemieChance + (hatEinenVon(player, PRAEMIE_TYPEN) ? SPIELER_KLAUSELN.praemieTraitPlus : 0);
   if (hash01(`praemie|${schluessel}`) < praemieWahr) {
-    return { art: "praemie", ...basis, ausstiegBasis: null, ausstiegWunsch: null, ausstiegBisSaisonNr: null };
+    const neu = angebotsRegelAktivFuer(gameState);
+    const einsaetze = neu ? garantierteEinsaetze(gameState, erwarteteRolleNachStaerke(gameState, player, kaeuferTeamId)) : basis.einsaetze;
+    return { art: "praemie", ...basis, ...(neu ? { einsaetze, praemieNeu: true, faktorGewaehrt: Math.round((1 - praemieNachlassNeu(einsaetze)) * 10000) / 10000 } : {}), ausstiegBasis: null, ausstiegWunsch: null, ausstiegBisSaisonNr: null };
   }
   return null;
 }
@@ -176,7 +208,8 @@ export function forderungSatz(forderung: SpielerForderung, gehalt: number | null
     const herkunft = forderung.herkunftStaerker ? `${pr.Er} kommt aus einem stärkeren Umfeld und will sich den Weg zurück offenhalten` : `${pr.Er} will sich den Weg offenhalten`;
     return `${herkunft}: eine Ausstiegsklausel über der Ablöse (${zahl(forderung.ausstiegBasis ?? 0)} C), über die ganze Vertragslaufzeit. ${pr.Er} wünscht sich das ${zahl(forderung.ausstiegWunsch ?? 0)}-Fache. Wer so viel auf einen Schlag bietet, holt ${pr.ihn} ohne Verhandlung.`;
   }
-  const je = gehalt != null ? ` (${zahl(praemieJeEinsatz(gehalt))} C je Einsatz)` : "";
+  const je = gehalt != null ? ` (${zahl(praemieJeEinsatz(gehalt, forderung.praemieNeu))} C je Einsatz)` : "";
+  if (forderung.praemieNeu) return `${pr.Er} will sich ${pr.sein("en")} Platz verdienen: eine Prämie je Einsatz${je}, bei ${forderung.einsaetze} garantierten Einsätzen je Saison.`;
   return `${pr.Er} will sich ${pr.sein("en")} Platz verdienen: eine Prämie für jeden Einsatz in den ersten ${forderung.einsaetze} Einsätzen${je}.`;
 }
 
@@ -219,11 +252,13 @@ export function mitGewaehrterForderung(
     });
     return gesetzt ? { ...gameState, rosters } : gameState;
   }
+  const jahre = forderung.praemieNeu ? Math.max(1, Math.min(5, Math.round(eingabe.laufzeit ?? 1))) : 1;
   return registriereEinsatzPraemie(gameState, {
     id: `praemie:${eingabe.angebotId}`,
     playerId: eingabe.playerId,
     zahlerTeamId: eingabe.kaeuferTeamId,
-    betrag: praemieJeEinsatz(eingabe.gehalt),
-    einsaetze: forderung.einsaetze,
+    betrag: praemieJeEinsatz(eingabe.gehalt, forderung.praemieNeu),
+    einsaetze: forderung.einsaetze * jahre,
+    ...(forderung.praemieNeu ? { bisSaisonNr: ausstiegBisSaisonNr(gameState, jahre, null) } : {}),
   });
 }
