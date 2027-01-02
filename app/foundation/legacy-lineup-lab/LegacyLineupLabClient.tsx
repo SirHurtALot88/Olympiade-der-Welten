@@ -6374,12 +6374,12 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   // Stelle bereits gelaufen (stabile Hook-Reihenfolge beim Umschalten). Der neue
   // Squad-Builder konsumiert dieselben abgeleiteten Daten und ruft dieselben
   // Handler auf wie der focusV2-Pfad; Flag aus => bestehende Ansicht unverändert.
-    if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
-      return <>{props.formBilanzSlot}</>;
-    }
     return (
       <>
       <EinsatzlisteModern
+        formBilanzAktiv={draftBoardView === "formBilanz"}
+        formBilanzSlot={props.formBilanzSlot}
+        onDraftBoardViewChange={props.onDraftBoardViewChange}
         context={context}
         slots={slots}
         selections={selections}

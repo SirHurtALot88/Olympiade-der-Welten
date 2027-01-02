@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import fs from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
@@ -90,7 +92,10 @@ describe("foundation v2-only ui contract", () => {
     const foundationText = await readFoundationSurfaceSource(root);
 
     expect(foundationText).toContain('activeView === "lineup"');
-    expect(foundationText).toContain("items={TAKTIK_REITER}");
+    // Taktik (02.01.): die Reiter stehen in der einen Reiter-Zeile der Seite selbst (TaktikReiter), nicht mehr als Shell-Pfad.
+    const taktikSeite = await readFile(path.join(root, "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"), "utf8");
+    expect(taktikSeite).toContain("<TaktikReiter");
+    expect(taktikSeite).toContain('onDraftBoardViewChange("formBilanz")');
     expect(foundationText).not.toContain('label: "Formplan"');
     // Der eigene Lineup-Shell-Host, den dieser Test vorher separat gelesen hat, wurde entfernt
     // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Taktik-Umschalter

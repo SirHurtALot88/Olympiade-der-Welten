@@ -28,6 +28,8 @@ export type FoundationTaktgeberProps = {
   istGlobal?: boolean;
   /** Pflichtschritte mit Haken/Rot/Gelb und kritische Punkte (lib/foundation/foundation-takt-plan.ts). */
   plan?: TaktPlan;
+  /** Kleiner Zusatz im Knopf (z. B. „2 Plätze frei“). */
+  zusatz?: string;
   /** Eigene Statuszeile statt „Bereit zum Weiter“ (z. B. solange ein Angebot auf Antwort wartet). */
   statusText?: string;
 };
@@ -53,7 +55,7 @@ export function bestimmeTaktgeberZustand(
   return "bereit";
 }
 
-export default function FoundationTaktgeber({ label, title, statusClass, onClick, busy = false, activities, gesperrt = false, istGlobal = false, plan = LEERER_TAKT_PLAN, statusText: eigenerStatus }: FoundationTaktgeberProps) {
+export default function FoundationTaktgeber({ label, title, statusClass, onClick, busy = false, activities, gesperrt = false, istGlobal = false, plan = LEERER_TAKT_PLAN, statusText: eigenerStatus, zusatz }: FoundationTaktgeberProps) {
   const ablauf = useSyncExternalStore(abonniereTaktAblauf, getTaktAblaufOffen, () => false);
   const setAblauf = (wert: boolean | ((alt: boolean) => boolean)) =>
     setTaktAblaufOffen(typeof wert === "function" ? wert(getTaktAblaufOffen()) : wert);
@@ -151,6 +153,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
         ) : null}
         <span>{zustand === "laeuft" ? "Aktion läuft" : "Weiter"}</span>
         {busy ? <strong>{label}</strong> : zustand === "laeuft" ? pct != null ? <strong>{pct} %</strong> : null : <strong>{label}</strong>}
+        {zusatz ? <em className="foundation-takt-zusatz" data-testid="foundation-takt-zusatz">{zusatz}</em> : null}
         <small>Leertaste</small>
       </button>
       <button

@@ -51,7 +51,7 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
-import { HISTORIE_REITER, TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
+import { HISTORIE_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -1698,7 +1698,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
-            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
+            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, zusatz: einsatzlisteAbgabe.hinweis, plan: taktPlan };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
@@ -1861,16 +1861,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               }
             />
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={TAKTIK_REITER}
-              activeId={lineupDraftBoardView}
-              onSelect={(id) => {
-                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
-                setLineupDraftBoardView(nextView);
-                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
-              }}
-            />
+            // Die Reiter (Disziplinen, Form-Bilanz) stehen in der einen Reiter-Zeile der Seite selbst (TaktikReiter).
+            null
           ) : activeView === "inboxV2" ? (
             // EIN Filtersystem (Audit I1): Die äußeren Kategorie-Reiter sind weg — sie
             // konkurrierten mit den Pills in der Inbox selbst und boten Kategorien an
