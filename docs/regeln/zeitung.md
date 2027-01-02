@@ -104,6 +104,7 @@ Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also 
 Chris, wörtlich (02.01.): „Mach mal den Arena-Boten an die API dran. Das müsste dann über Sonnet laufen. Haiku schreibt zu schlechte Texte und Opus ist zu teuer.“
 
 - **Das Spiel liefert Fakten, Claude (Sonnet) schreibt nur Überschrift und Text** (`lib/zeitung/redaktion.ts`, `redaktion-text.ts`). Listen, Tabellen, Bilder, Zitate, Ausblick und Innenseiten bleiben.
+- **Auftrag** (Chris, 02.01.: „Hier sollen Sachen stehen, die nicht direkt auffallen. Fokus auf Spieler, auf Transfers …, Verletzungen“): Mensch oder Konflikt vorn, Tabellenstand nur als Grund (sonst gar nicht mitgegeben), höchstens zwei Zahlen, nichts als Ursache und Folge verbinden, was die Fakten nicht verbinden. Bei Verletzungen gehen statt PP die Folgen mit (Disziplin, Ersatz).
 - **Prüfung** vor dem Druck: jede Zahl (auch als Wort) und jeder Spieler- und Klubname muss in den Fakten der Meldung stehen, die Länge muss passen. Sonst Vorlage. Nicht prüfbar sind erfundene Namen, die es im Spiel nicht gibt, und erfundene Zusammenhänge ohne Zahl und Namen.
 - **Einmal je Meldung**, ein Aufruf je Ausgabe, gespeichert in der Tabelle `zeitung_texte` der Spielstand-Datenbank; alle sehen dasselbe. Nur die jüngste Ausgabe wird geschrieben, beim ersten Aufschlagen, im Hintergrund.
 - **Rückfall:** ohne Schlüssel, ohne Guthaben, bei Fehler oder Zeitlimit stehen die Vorlagen. Monatsdeckel und Ersteller-Sperre sind die des Claude-Drafts.

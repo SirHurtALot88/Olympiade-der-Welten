@@ -60,7 +60,9 @@ describe("Redaktion: Einsetzen und Wiedererkennen", () => {
   });
 
   it("schickt die Fakten mit und liest nur vollständige Einträge", () => {
-    expect(baueAuftrag({ saison: 1, spieltag: 2 }, [{ id: "m1", m: meldung }])).toContain("Platz 18");
+    // Tabellenstand nur, wo er der Grund der Meldung ist.
+    expect(baueAuftrag({ saison: 1, spieltag: 2 }, [{ id: "m1", m: meldung }])).not.toContain("Platz 18");
+    expect(baueAuftrag({ saison: 1, spieltag: 2 }, [{ id: "m1", m: { ...meldung, rubrik: "Tabelle" } }])).toContain("Platz 18");
     expect([...leseAntwort('{"meldungen":[{"id":"m1","titel":"T","absaetze":["a"]},{"id":"m2"}]}').keys()]).toEqual(["m1"]);
     expect(leseAntwort("kein json").size).toBe(0);
   });

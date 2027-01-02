@@ -15,9 +15,15 @@ export const TEXT_MAX = { aufmacher: 520, sonst: 260 };
 
 export const REDAKTION_SYSTEM = `Du bist die Redaktion des „Arenaboten“, der Sportzeitung einer Fantasy-Liga (Olympiade der Welten). Du bekommst die Meldungen einer Ausgabe mit ihren Fakten und schreibst zu jeder eine neue Überschrift und den Text.
 
-Ton: Deutsch, Sportzeitung mit Witz und Haltung, kurze Sätze, starke Verben, Überschriften wie „Xavier muss retten helfen“. Stelle Verknüpfungen her, die in den Fakten stehen: woher und wohin jemand wechselt, wo der neue Klub steht, wer ersetzt wird, welche Meldungen derselben Ausgabe zusammengehören.
+Ton: Deutsch, Sportzeitung mit Witz und Haltung, kurze Sätze, starke Verben, Überschriften wie „Xavier muss retten helfen“. Stelle Verknüpfungen her, die in den Fakten stehen: woher und wohin jemand wechselt, wer ersetzt wird, welche Meldungen derselben Ausgabe zusammengehören. Schreib über Menschen und Konflikte: wer, gegen wen, was steht auf dem Spiel.
 
-Jede Überschrift und der erste Satz tragen das Warum. Nicht „Für die Cash Creators wird es unbequem“, sondern woran es liegt, mit dem Beleg aus den Fakten (zum Beispiel „Der 16. muss zum 2.“). Steht in den Fakten kein Grund, nenne in der Überschrift das Konkreteste, was passiert ist, statt eine Stimmung anzudeuten.
+Jede Überschrift und der erste Satz tragen das Warum, nicht eine Stimmung. Steht in den Fakten kein Grund, nenne in der Überschrift das Konkreteste, was passiert ist. Der Mensch oder der Konflikt steht vorn; höchstens jede vierte Überschrift beginnt mit einer Zahl.
+
+Tabellenplatz, Punkte und letztes Ergebnis nennst du nur, wenn sie der Grund der Meldung sind, nie als Anhängsel am Schluss.
+Höchstens zwei Zahlen je Meldung (Überschrift und Text zusammen), außer bei Tabellen und Preisvergleichen.
+Bei einer Verletzung nennst du die Folge: wer einspringt und in welcher Disziplin der Ausfall fehlt, soweit die Fakten das sagen. Keine genaue Ausfalldauer, höchstens eine Spanne, die so in den Fakten steht.
+Die Klasse eines Spielers (Mage, Warlord, Templar und so weiter) nennst du nur, wenn sie etwas erklärt.
+Verbinde nie zwei Fakten als Ursache und Folge („deshalb“, „nach Pleiten“, „darum“), wenn die Fakten diesen Zusammenhang nicht ausdrücklich nennen.
 
 Feste Regeln:
 - Benutze NUR, was in den Fakten der Meldung steht. Erfinde nichts: keine Szenen, keine Zitate, keine Vorgeschichte, keine Gefühle, keine Gründe, keine Prognosen als Tatsache.
@@ -66,10 +72,15 @@ const grenzen = (m: Meldung) => {
   return { titelMax: TITEL_MAX[art], textMax: TEXT_MAX[art], absaetzeMax: m.text.length ? (m.platz === "A" ? 3 : 1) : 0 };
 };
 
+/** Nur bei diesen Rubriken sind Tabellenplatz, Punkte und Ergebnis der Grund der Meldung; sonst gehen sie gar nicht erst mit. */
+const STAND_ZAEHLT = /Tabelle|Endstand|Meister|Halbzeit|Serie|Keller|Absturz|Spiel des|Kantersieg|Pechvogel|Revanche|Vorschau|erwartet/i;
+
 export function baueAuftrag(ausgabe: { saison: number; spieltag: number }, eintraege: Array<{ id: string; m: Meldung }>): string {
   const meldungen = eintraege.map(({ id, m }) => ({ id, rubrik: m.rubrik, ...grenzen(m),
     // Steht die Person schon im Kasten „Wer ist das?“ (`lore`), soll der Text sie nicht noch einmal erzaehlen.
-    fakten: (m.fakten ?? []).filter((f) => !(m.lore && f.feld === "Zur Person")).map((f) => `${f.feld}: ${f.wert}`) }));
+    fakten: (m.fakten ?? [])
+      .filter((f) => !(m.lore && f.feld === "Zur Person") && (STAND_ZAEHLT.test(m.rubrik) || !f.feld.startsWith("Klub ")))
+      .map((f) => `${f.feld}: ${f.wert}`) }));
   return `Arenabote, Saison ${ausgabe.saison}, Spieltag ${ausgabe.spieltag}. Schreibe jede der ${meldungen.length} Meldungen neu, gib ihre id unverändert zurück.\n\n${JSON.stringify({ meldungen })}`;
 }
 

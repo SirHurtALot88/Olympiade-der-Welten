@@ -2,6 +2,7 @@
  * DIE FAKTEN JE MELDUNG (02.01., Teil 1 des neuen Arenaboten): eine saubere Liste, die spaeter der Textschreiber bekommt.
  * Nur oeffentliche Werte (Tabelle, Ergebnisse, PP, Einsaetze, Abloese): keine Kassen, Gehaelter, Moral oder Staerken.
  */
+import { einordneSpieler } from "@/lib/zeitung/einordnung";
 import type { Saison, Tag, Rangzeile } from "@/lib/zeitung/lage";
 import { klartext, zahl } from "@/lib/zeitung/sprache";
 import type { Fakt, Meldung } from "@/lib/zeitung/typen";
@@ -36,6 +37,7 @@ export function faktenZu(
       ].join(", "),
     });
   }
+  const ausfall = /Verletzung/.test(m.rubrik);
   for (const id of [...new Set(m.spieler)]) {
     const p = saison.spieler(id);
     if (!p) continue;
@@ -46,12 +48,24 @@ export function faktenZu(
     aus.push({
       feld: `Spieler ${p.name}`,
       wert: [
-        ...(p.klasse ? [p.klasse] : []),
         ...(klubName ? [klubName] : []),
-        ...(heute.length ? [`heute ${heute.map((a) => `${saison.disziplinName(a.disziplinId).name} ${zahl(a.pp)} PP`).join(" und ")}`] : []),
-        ...(bisher.length ? [`Saison ${zahl(bisher.reduce((s, a) => s + a.pp, 0))} PP in ${bisher.length} Einsätzen`] : []),
+        // Beim Ausfall zaehlt die Folge (Fakt „Folge“), nicht die Ausbeute.
+        ...(heute.length && !ausfall ? [`heute ${heute.map((a) => `${saison.disziplinName(a.disziplinId).name} ${zahl(a.pp)} PP`).join(" und ")}`] : []),
+        ...(bisher.length && !ausfall ? [`Saison ${zahl(bisher.reduce((s, a) => s + a.pp, 0))} PP in ${bisher.length} Einsätzen`] : []),
       ].join(", "),
     });
+  }
+  if (ausfall) {
+    for (const id of [...new Set(m.spieler)]) {
+      const e = einordneSpieler(saison, id, tag.nr);
+      if (!e) continue;
+      const ersatz = e.ersatzId ? saison.spieler(e.ersatzId) : null;
+      const folge = [
+        ...(e.staerksteDisziplin ? [`fehlt vor allem in ${saison.disziplinName(e.staerksteDisziplin.id).name}`] : []),
+        ...(ersatz ? [`am ehesten springt ${ersatz.name} ein`] : []),
+      ];
+      if (folge.length) aus.push({ feld: "Folge", wert: folge.join(", ") });
+    }
   }
   if (m.lore) aus.push({ feld: "Zur Person", wert: m.lore });
   // Die heutigen Vorlagensaetze als Beleg, was schon dasteht.
