@@ -15,8 +15,8 @@ import { KONTOAUSZUG_ART_TEXT as ART_TEXT } from "@/lib/finance/kontoauszug-art-
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import FoundationSeitenKennzahlen, { type SeitenKachel } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
-import { BcHero, BcReiter, BcIcon, BcSeg } from "@/components/foundation/broadcast";
+import { BcReiter, BcReiterZeile, BcIcon, BcSeg } from "@/components/foundation/broadcast";
+import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
@@ -322,69 +322,69 @@ function BewegungsBalken({ verlauf, gew, onWahl }: { verlauf: VerlaufPunkt[]; ge
   );
 }
 
-/** Zweite Kopfzeile (Chris 21.12.): die Kassenzahlen der Saison auf allen Reitern. Die Kasse selbst steht oben in Zeile 1 als Cash. */
-function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel[] {
-  const delta = (wert: number) => <Delta wert={wert} nk={1} suffix="C" schwelle={0.05} />;
-  // Höchstens fünf Kacheln: mit Wirtschaftsfaktor stehen Einnahmen und Ausgaben in einer.
-  const faktor = faktorKachel(gameState);
+/** Inhalt der Hover-Karten an den Reitern: was früher in der Kennzahlen-Zeile und im Kopf stand. */
+function reiterHover({ m, gameState, teamId, tief, geldfluss }: { m: FinanzSeiteModell; gameState: GameState; teamId: string; tief: { wert: number; wann: string } | null; geldfluss: ReturnType<typeof buildGeldflussModell> }) {
   const bisher = bisherKartenBloecke(m.kontoauszug.zeilen);
   const kredit = m.kontoauszug.jeArt.kredit_aufnahme ?? 0;
-  const kreditFuss = kredit > 0 ? <>Kredit aufgenommen (keine Einnahme)<strong className="bc-t">{Cv(kredit)}</strong></> : undefined;
-  const kacheln: SeitenKachel[] = [
-    {
-      id: "einnahmen",
-      label: "Einnahmen bisher",
-      gross: delta(m.einnahmenBisher),
-      klein: "diese Saison",
-      titel: "Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite.",
-      hover: <PostenKarte titel="Einnahmen und Ausgaben bisher" bloecke={bisher} fuss={kreditFuss} />,
-      testId: "fin-kachel-einnahmen",
-    },
-    {
-      id: "ausgaben",
-      label: "Ausgaben bisher",
-      gross: delta(m.ausgabenBisher),
-      klein: "diese Saison",
-      titel: "Alle Abflüsse dieser Saison laut Kontoauszug.",
-      hover: <PostenKarte titel="Ausgaben bisher" bloecke={bisher.slice(1)} />,
-      testId: "fin-kachel-ausgaben",
-    },
-    {
-      id: "guv",
-      label: "GuV Prognose",
-      gross: m.guvPrognose == null ? "–" : delta(m.guvPrognose),
-      klein: "ganze Saison",
-      titel: "Die GuV der ganzen Saison, hochgerechnet.",
-      hover: m.finanzen?.guvPosten ? (
-        <PostenKarte
-          titel="GuV-Prognose"
-          bloecke={guvKartenBloecke(m.finanzen.guvPosten)}
-          fuss={<>{(m.guvPrognose ?? 0) >= 0 ? "Bleibt übrig" : "Fehlt"}<strong className={`bc-t ${(m.guvPrognose ?? 0) >= 0 ? "is-ein" : "is-aus"}`}>{Cv(m.guvPrognose ?? 0)}</strong></>}
-        />
-      ) : undefined,
-      testId: "fin-kachel-guv",
-    },
-    {
-      id: "saisonende",
-      label: "Saisonende",
-      gross: C(m.prognoseEnde, 1),
-      klein: m.saisonendeGebucht ? "abgerechnet" : "Prognose Kasse",
-      titel: "Die Kasse nach dem Saisonende.",
-      tipp: m.saisonendeGebucht
-        ? "Die Saison ist abgerechnet, das ist die Kasse nach dem Saisonende."
-        : `Kasse jetzt ${Cv(m.kasse)} plus erwartete Buchungen bis Saisonende ${Cv(m.prognoseEnde - m.kasse)}: ${(m.verlauf[m.verlauf.length - 1]?.prognosePosten ?? []).map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ") || "keine Posten"}.`,
-      testId: "fin-kachel-saisonende",
-    },
-    vorstandKachel(m.stand, gameState, m.teamId),
-  ];
-  if (!faktor) return kacheln;
-  const [einnahmen, , ...rest] = kacheln as [SeitenKachel, SeitenKachel, ...SeitenKachel[]];
-  return [
-    // Eine Kachel für beides: ihre Karte zeigt Einnahmen und Ausgaben.
-    { ...einnahmen, klein: `Ausgaben ${Cv(m.ausgabenBisher, 1)}` },
-    faktor,
-    ...rest,
-  ];
+  const faktor = faktorKachel(gameState);
+  const vorstand = vorstandKachel(m.stand, gameState, m.teamId);
+  const ende = m.verlauf[m.verlauf.length - 1];
+  const zeile = (name: string, wert: ReactNode, minus = false) => (
+    <>
+      <span>{name}</span>
+      <strong className={`bc-t${minus ? " is-minus" : ""}`}>{wert}</strong>
+    </>
+  );
+  return {
+    kasse: (
+      <KennzahlHover titel="Kasse" zusatz={m.lage.titel}>
+        <div className="fin-rh">
+          {zeile("Heute", C(m.kasse, 1), m.kasse < 0)}
+          {tief ? zeile(`Tiefster Stand (${tief.wann})`, C(tief.wert, 1), tief.wert < 0) : null}
+          {m.saisonendeGebucht || !ende ? null : zeile("Noch zu buchen bis Saisonende", Cv(ende.bewegung, 1), ende.bewegung < 0)}
+          {zeile(m.saisonendeGebucht ? "Saisonende (abgerechnet)" : "Saisonende (Prognose)", C(m.prognoseEnde, 1), m.prognoseEnde < 0)}
+        </div>
+        <div className="fin-rh-text">{m.lage.text}</div>
+      </KennzahlHover>
+    ),
+    geldfluss: geldfluss ? (
+      <KennzahlHover titel="Geldfluss" zusatz="ganze Saison">
+        <div className="fin-rh">
+          {zeile("Einnahmen", C(geldfluss.summeEin, 1))}
+          {zeile("Ausgaben", C(geldfluss.summeAus, 1), true)}
+        </div>
+      </KennzahlHover>
+    ) : undefined,
+    kontoauszug: (
+      <PostenKarte titel="Einnahmen und Ausgaben bisher" bloecke={bisher} fuss={kredit > 0 ? <>Kredit aufgenommen (keine Einnahme)<strong className="bc-t">{Cv(kredit)}</strong></> : undefined} />
+    ),
+    budgets: (
+      <>
+        <div className="fin-rh">{zeile("Frei für Transfers", C(transferFreiAufteilung(m.stand.investition).abloese, 1))}</div>
+        <div style={{ marginTop: 8 }}>{vorstand.hover}</div>
+      </>
+    ),
+    sponsor: (
+      <>
+        <div className="fin-rh-text">Alles Sponsor-Geld dieser Saison, Stand heute. Ohne TV-Gelder, die sind ein eigener Posten.</div>
+        {faktor ? <div style={{ marginTop: 8 }}>{faktor.hover}</div> : null}
+      </>
+    ),
+    kredite: <FinanzenKreditKopfRechts gameState={gameState} teamId={teamId} />,
+    guv: m.finanzen?.guvPosten ? (
+      <PostenKarte
+        titel="GuV-Prognose"
+        bloecke={guvKartenBloecke(m.finanzen.guvPosten)}
+        fuss={
+          <>
+            {(m.guvPrognose ?? 0) >= 0 ? "Bleibt übrig" : "Fehlt"}
+            <strong className={`bc-t ${(m.guvPrognose ?? 0) >= 0 ? "is-ein" : "is-aus"}`}>{Cv(m.guvPrognose ?? 0)}</strong>
+            {faktor ? <span>Wirtschaftsfaktor {faktor.gross}</span> : null}
+          </>
+        }
+      />
+    ) : undefined,
+  };
 }
 
 function Uebersicht({ m, gew, setGew, sponsorOhneRang }: { m: FinanzSeiteModell; gew: number; setGew: (i: number) => void; sponsorOhneRang: boolean }) {
@@ -1906,134 +1906,107 @@ export default function FinanzenModern({
     arena: ["Arena & Fans", "Tickets, Dauerkarten, Ausbau von Hand und Medaillen"],
     kredite: ["Kredite", "Was du schuldest, was ein neuer Kredit kostet, wie die Liga dasteht"],
   };
-  const spieltagText = (m.spieltag <= 0 ? "vor Spieltag 1" : `nach Spieltag ${m.spieltag} von ${m.spieltageGesamt}${m.spieltagLaeuft != null ? ` · Tag ${m.spieltagLaeuft} läuft` : ""}`).toUpperCase();
+  const tiefWert = tiefAbHeute({ kasse: m.kasse, prognoseEnde: m.prognoseEnde, saisonendeGebucht: m.saisonendeGebucht, verlauf: m.verlauf });
+  const tiefPunkt = m.verlauf.find((p) => p.art === "spieltag" && !p.gebucht && Math.abs(p.kasse - tiefWert) < 0.005);
+  const tief = m.saisonendeGebucht ? null : { wert: tiefWert, wann: tiefPunkt ? `an Spieltag ${tiefPunkt.spieltag}` : Math.abs(m.kasse - tiefWert) < 0.005 ? "heute" : "nach der Abrechnung" };
+  const kopfHover = reiterHover({ m, gameState, teamId, tief, geldfluss });
 
   return (
     <div className="bc fin" data-testid="finanzen-modern">
       <SeitenInfo seite="finanzen" />
-      <FoundationSeitenKennzahlen testId="finanzen-kennzahlen" kacheln={finanzKacheln(m, gameState)} />
-      <BcHero
-        className="fin-hero-kacheln"
-        wappen={wappen}
-        wappenAlt={m.teamName}
-        dachzeile={
-          <>
-            Saison {m.saisonNummer} · {spieltagText}
-          </>
-        }
-        untertitel={
-          <>
-            {m.teamName} · <span style={{ color: m.lage.ton === "gut" ? "var(--bc-gut)" : m.lage.ton === "acht" ? "var(--bc-acht)" : "var(--bc-warn)" }}>{m.lage.titel}</span>
-          </>
-        }
-        mitte={
-          // EINE Kachelreihe für alle Ansichten (Chris, 24.12.): keine zweite Reiterzeile mehr im Blatt darunter.
-          <>
-            <BcReiter
-              aktiv={ansicht === "uebersicht"}
-              onClick={() => setAnsicht("uebersicht")}
-              eyebrow={m.spieltag <= 0 ? "Vor Spieltag 1" : `Nach Spieltag ${m.spieltag}`}
-              titel="Kasse"
-              testId="fin-tab-uebersicht"
-              symbol={<BcIcon name="karte" />}
-              wert={zahl(m.kasse, 1)}
-              wertNote="C heute"
-            />
-            <BcReiter
-              aktiv={ansicht === "geldfluss"}
-              onClick={() => setAnsicht("geldfluss")}
-              eyebrow="Ganze Saison"
-              titel="Geldfluss"
-              testId="fin-tab-geldfluss"
-              symbol={<BcIcon name="fluss" />}
-              wert={geldfluss ? zahl(geldfluss.summeEin, 1) : "–"}
-              wertNote="C Einnahmen"
-            />
-            <BcReiter
-              aktiv={ansicht === "kontoauszug"}
-              onClick={() => setAnsicht("kontoauszug")}
-              eyebrow="Diese Saison"
-              titel="Kontoauszug"
-              testId="fin-tab-kontoauszug"
-              symbol={<BcIcon name="liste" />}
-              wert={m.kontoauszug.zeilen.length}
-              wertNote={m.kontoauszug.zeilen.length === 1 ? "Buchung" : "Buchungen"}
-            />
-            <BcReiter
-              aktiv={ansicht === "budgets"}
-              onClick={() => setAnsicht("budgets")}
-              eyebrow="Vorstand"
-              titel="Budgets"
-              testId="fin-tab-budgets"
-              symbol={<BcIcon name="krone" />}
-              wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
-              wertNote="C frei"
-            />
-            <BcReiter
-              aktiv={ansicht === "sponsor"}
-              onClick={() => setAnsicht("sponsor")}
-              eyebrow="Erwartet"
-              titel="Sponsor"
-              testId="fin-tab-sponsor"
-              symbol={<BcIcon name="team" />}
-              wert={sponsorStand.hatVertrag ? zahl(sponsorStand.erwartet, 1) : "–"}
-              wertNote="C je Saison"
-              titelAttr={sponsorStand.tv ? "Alles Sponsor-Geld dieser Saison, Stand heute. Ohne TV-Gelder, die sind ein eigener Posten." : "Alles Sponsor-Geld dieser Saison, Stand heute."}
-            />
-            <BcReiter
-              aktiv={ansicht === "kredite"}
-              onClick={() => setAnsicht("kredite")}
-              eyebrow={`${kreditKopf.anzahl} ${kreditKopf.anzahl === 1 ? "Kredit" : "Kredite"}`}
-              titel="Kredite"
-              testId="fin-reiter-kredite"
-              symbol={<BcIcon name="bank" />}
-              wert={zahl(kreditKopf.schulden, 1)}
-              wertNote="C Schulden"
-            />
-            <BcReiter
-              aktiv={ansicht === "guv"}
-              onClick={() => setAnsicht("guv")}
-              eyebrow="Prognose"
-              titel="GuV"
-              testId="fin-tab-guv"
-              symbol={<BcIcon name="balken" />}
-              wert={m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} schwelle={0.05} />}
-              wertNote="C Saison"
-            />
-            <BcReiter
-              aktiv={ansicht === "apron"}
-              onClick={() => setAnsicht("apron")}
-              eyebrow={apron?.gebucht ? "Gebucht" : "Erwartet"}
-              titel="Apron"
-              testId="fin-tab-apron"
-              symbol={<BcIcon name="waage" />}
-              wert={apron ? <Delta wert={apron.nettoDelta} nk={1} schwelle={0.05} /> : "–"}
-              wertNote="C netto"
-              titelAttr={titel.apron[1]}
-            />
-            <BcReiter
-              aktiv={ansicht === "arena"}
-              onClick={() => setAnsicht("arena")}
-              eyebrow="Heimspiele"
-              titel="Arena & Fans"
-              testId="fin-tab-arena"
-              symbol={<BcIcon name="stadion" />}
-              wert={fanbasis == null ? "–" : Math.round(fanbasis).toLocaleString("de-DE")}
-              wertNote="Fans"
-            />
-          </>
-        }
-        rechts={
-          ansicht === "kredite" ? (
-            <FinanzenKreditKopfRechts gameState={gameState} teamId={teamId} />
-          ) : (
-            <div className="fin-frist">
-              <em>{m.saisonendeGebucht ? "Saisonabrechnung gebucht" : "Noch zu buchen bis Saisonende"}</em>
-              <strong className="bc-t"><Delta wert={ende.bewegung} suffix="C" schwelle={0.05} /></strong>
-            </div>
-          )
-        }
+      {/* Wappen und Reiter in EINER Zeile (Chris, 02.01.): keine Kennzahlen-Zeile und kein Kopf mehr darüber, die Reiter tragen die Zahlen. */}
+      <BcReiterZeile wappen={wappen} wappenAlt={m.teamName}>
+      <BcReiter
+        aktiv={ansicht === "uebersicht"}
+        onClick={() => setAnsicht("uebersicht")}
+        titel="Kasse"
+        testId="fin-tab-uebersicht"
+        symbol={<BcIcon name="karte" />}
+        wert={zahl(m.kasse, 1)}
+        wertNote={tief && tief.wert < 0 ? <span className="is-minus">tief {zahl(tief.wert, 1)}</span> : "C heute"}
+        hover={kopfHover.kasse}
       />
+      <BcReiter
+        aktiv={ansicht === "geldfluss"}
+        onClick={() => setAnsicht("geldfluss")}
+        titel="Geldfluss"
+        testId="fin-tab-geldfluss"
+        symbol={<BcIcon name="fluss" />}
+        wert={geldfluss ? zahl(geldfluss.summeEin, 1) : "–"}
+        wertNote="C Einnahmen"
+        hover={kopfHover.geldfluss}
+      />
+      <BcReiter
+        aktiv={ansicht === "kontoauszug"}
+        onClick={() => setAnsicht("kontoauszug")}
+        titel="Kontoauszug"
+        testId="fin-tab-kontoauszug"
+        symbol={<BcIcon name="liste" />}
+        wert={m.kontoauszug.zeilen.length}
+        wertNote={m.kontoauszug.zeilen.length === 1 ? "Buchung" : "Buchungen"}
+        hover={kopfHover.kontoauszug}
+      />
+      <BcReiter
+        aktiv={ansicht === "budgets"}
+        onClick={() => setAnsicht("budgets")}
+        titel="Budgets"
+        testId="fin-tab-budgets"
+        symbol={<BcIcon name="krone" />}
+        wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
+        wertNote="C für Transfers"
+        hover={kopfHover.budgets}
+      />
+      <BcReiter
+        aktiv={ansicht === "sponsor"}
+        onClick={() => setAnsicht("sponsor")}
+        titel="Sponsor"
+        testId="fin-tab-sponsor"
+        symbol={<BcIcon name="team" />}
+        wert={sponsorStand.hatVertrag ? zahl(sponsorStand.erwartet, 1) : "–"}
+        wertNote="C je Saison"
+        hover={kopfHover.sponsor}
+      />
+      <BcReiter
+        aktiv={ansicht === "kredite"}
+        onClick={() => setAnsicht("kredite")}
+        titel="Kredite"
+        testId="fin-reiter-kredite"
+        symbol={<BcIcon name="bank" />}
+        wert={zahl(kreditKopf.schulden, 1)}
+        wertNote="C Schulden"
+        hover={kopfHover.kredite}
+      />
+      <BcReiter
+        aktiv={ansicht === "guv"}
+        onClick={() => setAnsicht("guv")}
+        titel="GuV"
+        testId="fin-tab-guv"
+        symbol={<BcIcon name="balken" />}
+        wert={m.guvPrognose == null ? "–" : <Delta wert={m.guvPrognose} nk={1} schwelle={0.05} />}
+        wertNote="C Prognose"
+        hover={kopfHover.guv}
+      />
+      <BcReiter
+        aktiv={ansicht === "apron"}
+        onClick={() => setAnsicht("apron")}
+        titel="Apron"
+        testId="fin-tab-apron"
+        symbol={<BcIcon name="waage" />}
+        wert={apron ? <Delta wert={apron.nettoDelta} nk={1} schwelle={0.05} /> : "–"}
+        wertNote="C netto"
+        titelAttr={`${apron?.gebucht ? "Gebucht" : "Erwartet"}, unterm Strich. ${titel.apron[1]}`}
+      />
+      <BcReiter
+        aktiv={ansicht === "arena"}
+        onClick={() => setAnsicht("arena")}
+        titel="Arena & Fans"
+        testId="fin-tab-arena"
+        symbol={<BcIcon name="stadion" />}
+        wert={fanbasis == null ? "–" : Math.round(fanbasis).toLocaleString("de-DE")}
+        wertNote="Fans"
+        titelAttr="Fans des Klubs; dazu die Heimspiele in der Arena."
+      />
+      </BcReiterZeile>
       {ansicht === "kredite" ? (
         <FinanzenKredite saveId={saveId} gameState={gameState} teamId={teamId} m={m} kannVerwalten={kannVerwalten} onAufnehmen={onKreditAufnehmen} onAbloesen={onKreditAbloesen} />
       ) : (

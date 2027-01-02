@@ -94,7 +94,6 @@ describe("Kredite · die Seite geht mit ihren drei Tafeln auf", () => {
     expect(html).toContain('data-testid="kre-tilgungsplan"');
     expect(html).toContain('data-testid="kre-wirkung"');
     expect(html).toContain('data-testid="kre-liga"');
-    expect(html).toContain('data-testid="kre-vorstand"');
   });
 
   it("Rate gross je Saison, klein je Spieltag, Einheit C", () => {
