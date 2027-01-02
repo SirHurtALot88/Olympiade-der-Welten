@@ -314,6 +314,49 @@ function hauptSatz(g: Grund, vorn: { name: string; du: boolean }, anteil: number
   }
 }
 
+/** Was sichtbar für eine Seite sprach, ohne zu behaupten, es habe entschieden. `du` = das eigene Team. */
+function sprachFuer(g: Grund, vorn: { name: string; du: boolean }): string {
+  const wer = vorn.du ? "Deine" : null;
+  switch (g.id) {
+    case "staerke":
+      return wer ? "Deine Aufstellung war stärker besetzt" : `${vorn.name} war stärker besetzt`;
+    case "form":
+      return `Form und Formkarten sprachen für ${vorn.du ? "dich" : vorn.name}`;
+    case "kapitaen":
+      return vorn.du ? "Beim Kapitän lagst du vorn" : `Beim Kapitän lag ${vorn.name} vorn`;
+    case "ermuedung":
+      return wer ? "Deine Spieler waren frischer" : `Die Spieler von ${vorn.name} waren frischer`;
+    case "verletzung":
+      return vorn.du ? "Beim Gegner fiel eine Verletzung ins Gewicht" : "Eine Verletzung hat das andere Team gebremst";
+    default:
+      return vorn.du ? "Bei Rolle, Moral und Übrigem lagst du vorn" : `Bei Rolle, Moral und Übrigem lag ${vorn.name} vorn`;
+  }
+}
+
+const VORTEIL: Record<Grund["id"], { der: "die" | "der"; was: string }> = {
+  staerke: { der: "die", was: "stärkere Aufstellung" },
+  form: { der: "der", was: "Vorteil bei Form und Formkarten" },
+  kapitaen: { der: "der", was: "Vorteil beim Kapitän" },
+  ermuedung: { der: "der", was: "Vorteil bei der Frische" },
+  verletzung: { der: "der", was: "Vorteil durch die Verletzung" },
+  rest: { der: "der", was: "Vorteil bei Rolle, Moral und Übrigem" },
+};
+
+/** „Deine bessere Form hat nicht gereicht.“ — ein Vorteil der unterlegenen Seite, ausdrücklich als zu wenig. */
+function reichteNicht(g: Grund, verlierer: { name: string; du: boolean }, ichSpiele: boolean): string {
+  const v = VORTEIL[g.id];
+  if (verlierer.du) return `Dein${v.der === "die" ? "e" : ""} ${v.was} hat nicht gereicht.`;
+  const von = ichSpiele ? "des Gegners" : `von ${verlierer.name}`;
+  return `${v.der === "die" ? "Die" : "Der"} ${v.was} ${von} hat nicht gereicht.`;
+}
+
+/** Was sichtbar für den Sieger sprach, wenn der klarste Grund für die andere Seite sprach. */
+function siegerLagVorn(g: Grund, sieger: { name: string; du: boolean }, ichSpiele: boolean): string {
+  const wer = sieger.du ? "Du lagst" : ichSpiele ? "Der Gegner lag" : `${sieger.name} lag`;
+  if (g.id === "verletzung") return sieger.du ? "Beim Gegner wog eine Verletzung." : ichSpiele ? "Bei dir wog eine Verletzung." : "Beim anderen Team wog eine Verletzung.";
+  return `${wer} ${WORT[g.id]} vorn.`;
+}
+
 function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: boolean, offen: ReadonlySet<string>): { kopf: string; satz: string } {
   const dabei = e.ich !== null;
   const blick = e.ich === "rechts" ? "rechts" : "links";
@@ -340,6 +383,20 @@ function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: 
   const zweit = haupt ? liste.find((g) => g !== haupt && !offen.has(g.id) && g.diff * vorteil > 0.5 && Math.abs(g.diff) >= 0.25 * Math.abs(haupt.diff)) ?? null : null;
   const gegen = haupt ? liste.find((g) => !offen.has(g.id) && g.diff * vorteil < 0 && Math.abs(g.diff) >= 0.3 * Math.abs(haupt.diff)) ?? null : null;
   const spiel = simulation ? "im Spiel selbst" : "in der Wertung";
+  // Wer gewonnen hat, aus Sicht der beiden Seiten. In der Vierergruppe ist Platz 1 gewonnen, sonst zählt `ausgang` gegen das verglichene Team.
+  const sieger = e.platz && dabei && e.platz.eigen === 1 ? "mein" : e.ausgang === "remis" || e.ausgang == null ? null : e.ausgang === blick ? "mein" : "fremd";
+  // DER SATZ WIDERSPRICHT DEM ERGEBNIS NIE (02.01.): spricht der klarste sichtbare Grund für die unterlegene Seite, dann zuerst,
+  // was für den Sieger sprach, und der Vorteil des anderen ausdrücklich als zu wenig.
+  const sichtbar = liste.filter((g) => !offen.has(g.id) && Math.abs(g.diff) > 0.5);
+  const widerspruch = (): string | null => {
+    if (!sieger || !sichtbar.length) return null;
+    const s = sieger === "mein" ? 1 : -1;
+    if (sichtbar[0]!.diff * s > 0) return null;
+    const verlierer = sieger === "mein" ? fremdTeam : meinTeam;
+    const fuerSieger = sichtbar.find((g) => g.diff * s > 0);
+    if (fuerSieger) return `${siegerLagVorn(fuerSieger, sieger === "mein" ? meinTeam : fremdTeam, dabei)} ${reichteNicht(sichtbar[0]!, verlierer, dabei)}`;
+    return `${sprachFuer(sichtbar[0]!, verlierer)}, gereicht hat es nicht. Entschieden hat es sich ${spiel}.`;
+  };
 
   if (gleich) {
     const rest = gewonnen === "remis" ? "" : ` Entschieden hat es sich ${spiel}.`;
@@ -349,11 +406,23 @@ function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: 
   if (offen.has("summe")) {
     const klar = liste.find((g) => !offen.has(g.id) && Math.abs(g.diff) >= 0.03 * mittel);
     const nah = dabei ? "Insgesamt lagt ihr nah beieinander." : "Insgesamt lagen beide nah beieinander.";
-    if (klar) return { kopf, satz: `${hauptSatz(klar, klar.diff > 0 ? meinTeam : fremdTeam, 0)} ${nah}` };
+    if (klar) {
+      const dagegen = widerspruch();
+      if (dagegen) return { kopf, satz: dagegen };
+      const vornTeam = klar.diff > 0 ? meinTeam : fremdTeam;
+      // Bei Unentschieden hat nichts „den Unterschied gemacht“.
+      const erst = gewonnen === "remis" && klar.id === "kapitaen" ? `${sprachFuer(klar, vornTeam)}.` : hauptSatz(klar, vornTeam, 0);
+      return { kopf, satz: `${erst} ${nah}` };
+    }
     return { kopf, satz: gewonnen === "remis" ? "Vor dem Anpfiff lagen beide nah beieinander, und so ging es auch aus." : `Vor dem Anpfiff lagen beide nah beieinander. Entschieden hat es sich ${spiel}.` };
   }
-  const sieger = e.ausgang === "remis" || e.ausgang == null ? null : e.ausgang === blick ? "mein" : "fremd";
-  if (!haupt) return { kopf, satz: "Der Vorsprung kam aus vielen kleinen Dingen." };
+  if (!haupt) {
+    const dagegen = widerspruch();
+    if (dagegen) return { kopf, satz: dagegen };
+    // Außenseitersieg ohne sichtbaren Grund: nicht von einem Vorsprung sprechen.
+    if (sieger && (sieger === "mein") !== meinVorn) return { kopf, satz: `Entschieden hat es sich ${spiel}.` };
+    return { kopf, satz: gewonnen === "remis" ? `Entschieden hat es sich ${spiel}.` : "Der Vorsprung kam aus vielen kleinen Dingen." };
+  }
   const erster = hauptSatz(haupt, vorn, anteil);
   if (sieger && (sieger === "mein") !== meinVorn) {
     // Außenseiter hat gewonnen: die stärkere Seite und warum, dann ehrlich, wo es kippte.
@@ -361,7 +430,7 @@ function urteilSatz(e: WarumEingabe, mein: Fassung, fremd: Fassung, simulation: 
     const ende = sieger === "mein" && dabei ? `Gedreht hast du es ${spiel}.` : meinVorn && dabei ? `Verloren hast du es ${spiel}.` : `Gedreht hat es sich ${spiel}.`;
     return { kopf, satz: `${vor}, vor allem ${WORT[haupt.id]}. ${ende}` };
   }
-  if (gewonnen === "remis") return { kopf, satz: `${erster} Es reichte trotzdem nur zum Unentschieden.` };
+  if (gewonnen === "remis") return { kopf, satz: `${haupt.id === "kapitaen" ? `${sprachFuer(haupt, vorn)}.` : erster} Es reichte trotzdem nur zum Unentschieden.` };
   if (zweit) {
     const was = zweit.id === "form" ? "Form und Formkarten" : zweit.id === "kapitaen" ? "Der Kapitän" : zweit.id === "staerke" ? "Die Stärke der Aufstellung" : zweit.id === "ermuedung" ? "Die Frische" : zweit.id === "verletzung" ? "Die Verletzung" : "Rolle, Moral und Übriges";
     const zusatz = meinVorn ? "den Vorsprung" : "den Rückstand";

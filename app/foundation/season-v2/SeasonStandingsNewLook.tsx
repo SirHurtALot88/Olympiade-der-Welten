@@ -17,6 +17,7 @@ import "@/app/foundation/season-v2/season-standings-new-look.css";
 
 import BudgetedMediaImage from "@/components/foundation/BudgetedMediaImage";
 import PlayerStarFrame from "@/components/foundation/player-portrait-card/PlayerStarFrame";
+import { podPunkteText } from "@/lib/standings/pod-punkte";
 import { buildGuvBreakdown } from "@/lib/finance/guv-breakdown";
 import { sponsorOhneTvGeld, tvGeldAusPosten, tvGeldVonZeile } from "@/lib/finance/season-end-guv";
 import {
@@ -3299,7 +3300,7 @@ export default function SeasonStandingsNewLook({
       <li key={pod.podId} className="nl-card nl-standings-spieltage-pod" data-testid="nl-standings-spieltage-pod">
         <div className="nl-standings-spieltage-pod-head">
           <span className="nl-standings-spieltage-pod-label">{gruppenLabel}</span>
-          <span className="nl-standings-spieltage-pod-disziplin">{pod.disciplineName} · 4-Team-Pod (2-1-0-0)</span>
+          <span className="nl-standings-spieltage-pod-disziplin">{pod.disciplineName} · 4-Team-Pod ({podPunkteText(pod.siegPunkte)})</span>
         </div>
         <ol className="nl-standings-spieltage-pod-mitglieder">
           {pod.mitglieder.map((mitglied) => {
@@ -3321,7 +3322,7 @@ export default function SeasonStandingsNewLook({
                 <span className="nl-standings-spieltage-pod-wert nl-tnum">
                   {mitglied.wert != null ? mitglied.wert : "–"}
                 </span>
-                <span className="nl-standings-spieltage-pod-punkte nl-tnum" title="Liga-Punkte (2-1-0-0 nach Platz)">
+                <span className="nl-standings-spieltage-pod-punkte nl-tnum" title={`Liga-Punkte (${podPunkteText(pod.siegPunkte)} nach Platz)`}>
                   {mitglied.teamPoints != null ? `${mitglied.teamPoints} Pkt` : ""}
                 </span>
               </li>

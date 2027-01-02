@@ -1401,7 +1401,7 @@ export function ArenaVorstellung({
 function KapitaensBauchbinde({ moment, teams }: { moment: NonNullable<VorstellungTafel["kapitaensMoment"]>; teams: VorstellungTafel["teams"] }) {
   const eigen = teams.find((t) => t.eigen) ?? null;
   const zelle = eigen?.zellen.find((z) => z?.playerId === moment.traegerId) ?? null;
-  const bild = zelle?.portraitUrl ?? null;
+  const bild = zelle?.portraitUrl ?? moment.traegerPortraitUrl;
   const minus = moment.moment.ton === "minus";
   return (
     <div className={`bauch${minus ? " minus" : ""}`} data-testid="arena-kapitaens-moment">

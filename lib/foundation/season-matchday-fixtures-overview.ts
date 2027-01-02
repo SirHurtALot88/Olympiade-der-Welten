@@ -49,6 +49,7 @@
  * vier Einträge mit `rolle: "pod"` und einem zusätzlichen Platz-Feld einsetzen, ohne den Typ
  * selbst oder die Builder-Funktion umzubauen — nur ein neuer Zweig bei der Erzeugung.
  */
+import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { wertungsModusFuer, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import type {
   DisciplineResultRecord,
@@ -176,6 +177,8 @@ export type SpieltagsMiniDmPod = {
   disciplineId: string;
   disciplineName: string;
   disciplineSide: "d1" | "d2";
+  /** Punkte für Platz 1 wie gebucht (3 bei 5 oder 6 Plätzen, sonst 2). */
+  siegPunkte: number;
   /** `true`, sobald mindestens ein Mitglied gewertet ist. */
   gespielt: boolean;
   /** Nach Platz sortiert, sobald `gespielt`; sonst in Pod-Reihenfolge (`mini-dm-pod-schedule.ts`). */
@@ -472,6 +475,7 @@ function buildMiniDmPodsForSlot(
       const gespielt = mitgliederRoh.some((mitglied) => mitglied.teamPoints != null);
       return {
         podId: pod.id,
+        siegPunkte: moeglichePunkteJeEinsatz(gameState, matchdayId, slot.disciplineId),
         leagueTier: pod.leagueTier,
         disciplineId: slot.disciplineId,
         disciplineName: slot.displayName,

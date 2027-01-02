@@ -5,6 +5,7 @@
  * des Klubs liegen mit Vorschlag bereit und gelten auch ohne Klick, sobald die Woche endet. Geschrieben wird über die
  * Saisonstart-Wahlen (`saisonstart-wahlen.ts`); danach schließt das Fenster.
  */
+import { zusageVerkaufHinweis } from "@/lib/morale/zusage-verkauf";
 import { useMemo, useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -133,6 +134,10 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
     return true;
   };
 
+  // Was „Alle Vorschläge übernehmen“ jetzt setzen würde (Hover am Knopf).
+  const namen: Partial<Record<SaisonstartWahl, string>> = { kapitaen: "Kapitän", dauerkarten: "Dauerkarten", botschafter: "Markenbotschafter (bis Saisonende)", werbesatz: "Werbesatz", praemien: "Prämien" };
+  const uebernimmtText = (Object.keys(namen) as SaisonstartWahl[]).filter((art) => stand(art) === "offen").map((art) => namen[art]).join(", ");
+
   const bindeOffen = binde === "offen" && karten.length > 0;
   const trainingStand = stand("training");
   const trainingOffen = trainingStand === "offen";
@@ -232,6 +237,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                   bietet {c(angebot.betrag)} für {angebotName}
                 </b>
                 <small>Danach ist das Fenster bis zum Winter zu.</small>
+                {zusageVerkaufHinweis(gameState, teamId, angebot.playerId) ? <small data-testid="dpre-zusage">{zusageVerkaufHinweis(gameState, teamId, angebot.playerId)}</small> : null}
               </div>
             </div>
             <div className="dpre-knoepfe is-reihe">
@@ -392,7 +398,7 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
           <button type="button" className="dwo-kn" onClick={() => aktionen.saisonstartSelbst("werbesatz")}>
             Ändern
           </button>
-          <button type="button" className="dwo-kn dpre-alle" disabled={laeuft} onClick={() => void uebernimm()}>
+          <button type="button" className="dwo-kn dpre-alle" title={uebernimmtText ? `Übernimmt: ${uebernimmtText}.` : undefined} disabled={laeuft} onClick={() => void uebernimm()}>
             Alle Vorschläge übernehmen
           </button>
         </footer>

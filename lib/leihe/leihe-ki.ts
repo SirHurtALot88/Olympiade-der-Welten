@@ -28,7 +28,7 @@ import {
   verliehene,
   type LeiheBedingungen,
 } from "@/lib/leihe/leihe";
-import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
+import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 import { marktwertFuerId, potenzialKarte } from "@/lib/marktwert/marktwert-spielstand";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
 

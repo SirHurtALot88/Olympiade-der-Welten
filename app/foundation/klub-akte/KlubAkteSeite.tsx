@@ -188,9 +188,10 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
             <b>„{a.satz}“</b>
             <span>Du gibst: {a.gebe.join(", ")}</span>
             <span>Du bekommst: {a.bekomme.join(", ")}</span>
+            {a.hindernis ? <span className="kakte-fehler" data-testid="kakte-anruf-hindernis">Das gilt gerade nicht: {a.hindernis}</span> : null}
             <div>
-              <button type="button" className="kakte-knopf gold" disabled={laeuft} onClick={() => void antworte(a.id, true)}>Annehmen</button>
-              <button type="button" className="kakte-knopf" disabled={laeuft} onClick={() => void antworte(a.id, false)}>Ablehnen</button>
+              {a.hindernis ? null : <button type="button" className="kakte-knopf gold" disabled={laeuft} onClick={() => void antworte(a.id, true)}>Annehmen</button>}
+              <button type="button" className="kakte-knopf" disabled={laeuft} onClick={() => void antworte(a.id, false)}>{a.hindernis ? "Weglegen" : "Ablehnen"}</button>
             </div>
           </div>
         ))}

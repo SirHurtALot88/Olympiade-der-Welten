@@ -225,7 +225,7 @@ export type SpDiszZeile = {
   /** Erstes Vorkommen im Spielplan: (Spieltag - 1) * 2 + Slot + 1. */
   reihenfolge: number;
   /** Bis zu zwei Termine (Durchgaenge). */
-  termine: Array<{ nr: number; slot: 0 | 1; spieler: number | null; gewertet: boolean; aktuell: boolean; modus: WertungsModus | null; formatName: string | null; formatKurz: string | null; formatVariante: boolean; formatTipp: string | null; mutatoren: [string, string]; mutatorTreffer: [number | null, number | null]; mutatorSpieler: [string[], string[]] }>;
+  termine: Array<{ nr: number; slot: 0 | 1; spieler: number | null; siegPunkte: number; gewertet: boolean; aktuell: boolean; modus: WertungsModus | null; formatName: string | null; formatKurz: string | null; formatVariante: boolean; formatTipp: string | null; mutatoren: [string, string]; mutatorTreffer: [number | null, number | null]; mutatorSpieler: [string[], string[]] }>;
   /** Kaderstaerke-Rang des Blick-Teams in seiner Liga (Rang 1 ist der beste). */
   rang: number | null;
   punkte: number | null;
@@ -551,7 +551,7 @@ export function baueDiszZeilen(modell: SpielplanModell, teamId: string | null): 
     for (const tag of modell.tage) {
       for (const slot of tag.slots) {
         if (slot.disziplinId !== disziplin.id) continue;
-        termine.push({ nr: tag.nr, slot: slot.slot, spieler: slot.spieler, gewertet: tag.gewertet, aktuell: tag.aktuell, modus: slot.modus, formatName: slot.formatName, formatKurz: slot.formatKurz, formatVariante: slot.formatVariante, formatTipp: slot.formatTipp, mutatoren: slot.mutatoren, mutatorTreffer: slot.mutatorTreffer, mutatorSpieler: slot.mutatorSpieler });
+        termine.push({ nr: tag.nr, slot: slot.slot, spieler: slot.spieler, siegPunkte: slot.siegPunkte, gewertet: tag.gewertet, aktuell: tag.aktuell, modus: slot.modus, formatName: slot.formatName, formatKurz: slot.formatKurz, formatVariante: slot.formatVariante, formatTipp: slot.formatTipp, mutatoren: slot.mutatoren, mutatorTreffer: slot.mutatorTreffer, mutatorSpieler: slot.mutatorSpieler });
       }
     }
     const reihenfolge = termine.length ? (termine[0]!.nr - 1) * 2 + termine[0]!.slot + 1 : 0;

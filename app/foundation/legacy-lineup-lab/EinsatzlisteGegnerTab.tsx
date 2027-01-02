@@ -10,6 +10,7 @@
  * seine Aufstellung noch nicht gesetzt hat, ist es eine PROGNOSE (beste Aufstellung) und steht auch so
  * da. Keine erfundenen Zahlen; reine Anzeige.
  */
+import { GEGNER_ECHT_HINWEIS } from "@/lib/lineups/gegner-schaetzung-text";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useMemo, useState } from "react";
 
@@ -224,9 +225,10 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
         <p className="elm-leer">{gegner.status === "unbekannt" ? `${gegner.grund}.` : "Gegner noch nicht bekannt."}</p>
       )}
       {geschaetzt && !istPod ? (
-        <p className="gg-quelle">
+        <p className="gg-quelle" title={GEGNER_ECHT_HINWEIS}>
           <span className={`bc-marke${geschaetzt.quelle === "prognose" ? " is-gelb" : ""}`}>{geschaetzt.quelle === "prognose" ? "PROGNOSE" : geschaetzt.quelle === "ki-muster" ? "MUSTER" : "VERDECKT"}</span>
           {geschaetzt.stufe <= 0 && geschaetzt.quelle === "prognose" ? "Kaum gescoutet: die Namen sind eine Vermutung aus dem, was du sehen kannst." : QUELLE_TEXT[geschaetzt.quelle]}
+          {geschaetzt.quelle !== "verdeckt" ? " Namen, Plätze und Stärke sind geschätzt." : ""}
         </p>
       ) : null}
 

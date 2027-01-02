@@ -48,11 +48,18 @@ export function bewegung(t: Pick<KurzTeam, "rang" | "vor">): number | null {
   return t.rang != null && t.vor != null ? t.vor - t.rang : null;
 }
 
-export function fazit(t: Pick<KurzTeam, "d">): string {
+export function fazit(t: Pick<KurzTeam, "d">, namen: readonly string[] = []): string {
   const n = (a: KurzAusgang) => t.d.filter((s) => s.ausgang === a).length;
   const s = n("s");
   const u = n("u");
   const v = n("n");
+  // Mit Gruppenplatz steht je Teil die Disziplin dabei, sonst läse sich „Platz 3“ wie der Tabellenplatz.
+  if (namen.length === 2 && t.d.some((x) => x.platz != null)) {
+    const wort = { s: "Sieg", u: "Remis", n: "Niederlage" } as const;
+    return t.d
+      .flatMap((x, i) => (x.platz != null ? [`Platz ${x.platz} in ${namen[i]}`] : x.ausgang ? [`${wort[x.ausgang]} in ${namen[i]}`] : []))
+      .join(", ");
+  }
   if (s + u + v < 2) {
     const plaetze = t.d.flatMap((x) => (x.platz != null ? [`Platz ${x.platz}`] : []));
     return plaetze.length ? plaetze.join(" und ") : s ? "Ein Sieg" : v ? "Eine Niederlage" : "Dein Spieltag";
@@ -201,9 +208,9 @@ export function saetzeFuer(ich: KurzTeam, liga: KurzTeam[], disziplinen: [KurzDi
   return S.slice(0, 5);
 }
 
-/** „Du hast eine Pluskarte gelegt, der Gegner keine Formkarte.“ */
-export function kartenSatzKurz(ich: Array<{ wert: number }>, gegner: Array<{ wert: number }>): string {
+/** „Du hast eine Pluskarte gelegt, der Gegner keine Formkarte.“ In Gruppen steht statt „der Gegner“ der Teamname. */
+export function kartenSatzKurz(ich: Array<{ wert: number }>, gegner: Array<{ wert: number }>, gegnerName?: string | null): string {
   const wort = (k: Array<{ wert: number }>) =>
     k.length === 0 ? "keine Formkarte" : k.length === 1 ? (k[0]!.wert > 0 ? "eine Pluskarte" : "eine Minuskarte") : k.every((c) => c.wert > 0) ? "zwei Pluskarten" : k.every((c) => c.wert < 0) ? "zwei Minuskarten" : "zwei Formkarten";
-  return `Du hast ${wort(ich)} gelegt, der Gegner ${wort(gegner)}.`;
+  return `Du hast ${wort(ich)} gelegt, ${gegnerName || "der Gegner"} ${wort(gegner)}.`;
 }

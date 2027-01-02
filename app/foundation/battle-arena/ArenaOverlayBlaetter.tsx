@@ -914,6 +914,9 @@ function LeistungGruppe({
       ) : !podPaarungen?.length ? (
         <div className="leer">Die Spielerwerte dieser Gruppe stehen, sobald das Spiel läuft.</div>
       ) : null}
+      {disc === "takeshis-castle" && mitPp && zeilen.length && (spalte === "pp" || spalte === "rang") ? (
+        <small data-testid="arena-overlay-gereiht">Gereiht nach PP, nicht nach der Zeit: PP gibt es für die Burgpunkte.</small>
+      ) : null}
       {podPaarungen?.length ? (
         <div className="ohe-paar" data-testid="arena-hud-paarungen">
           {podPaarungen.map((p, i) => (

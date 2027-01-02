@@ -65,6 +65,8 @@ export type TagDisziplin = {
   farbe: DisziplinFarbe | null;
   /** Spieler-Ids, die dort aufgestellt sind (Einsatzliste, sonst Prognose nach Eignung). */
   aufgestellt: string[];
+  /** false = die Einsatzliste ist noch leer, `aufgestellt` ist nur eine Prognose. */
+  ausEinsatzliste: boolean;
 };
 
 /** Die zwei Disziplinen des naechsten Spieltags mit den Aufgestellten dieses Teams. */
@@ -79,9 +81,11 @@ export function tagDisziplinen(gameState: GameState, teamId: string, matchdayId?
     ids = [];
   }
   // Fremde Teams: ihre Aufstellung ist nicht unsere Sache, nur das Getragene ist offen (Konzept §54).
-  const auf = new Map(opts.ohneAufstellung ? [] : aufgestellteSpieler(gameState, teamId, tag).map((a) => [a.disziplinId, a.spielerIds] as const));
+  const liste = opts.ohneAufstellung ? [] : aufgestellteSpieler(gameState, teamId, tag);
+  const ausEinsatzliste = liste.some((a) => a.ausEinsatzliste);
+  const auf = new Map(liste.map((a) => [a.disziplinId, a.spielerIds] as const));
   if (ids.length === 0) ids = [...auf.keys()];
-  return ids.map((id) => ({ id, name: disziplinName(id), kurz: disziplinKurz(id), farbe: DISZIPLIN_FARBE[id] ?? null, aufgestellt: auf.get(id) ?? [] }));
+  return ids.map((id) => ({ id, name: disziplinName(id), kurz: disziplinKurz(id), farbe: DISZIPLIN_FARBE[id] ?? null, aufgestellt: auf.get(id) ?? [], ausEinsatzliste }));
 }
 
 function spielerVon(gameState: GameState, playerId: string) {

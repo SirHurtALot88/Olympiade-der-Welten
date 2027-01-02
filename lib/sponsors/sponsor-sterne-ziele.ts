@@ -67,6 +67,8 @@ export type SterneZielStand = {
   prognose: number;
   erfuellung: number;
   erfuellungPrognose: number;
+  /** true = kann nicht mehr verloren gehen: Saison zu Ende, oder die Messgroesse steigt nur (zugesagte Termine). Nur fuer das Wort „erfuellt“ statt „auf Kurs“. */
+  sicher: boolean;
   zielMax: number;
   bonusHeute: number;
   bonusPrognose: number;
@@ -486,6 +488,7 @@ export function messeSterneZiel(
     prognose,
     erfuellung,
     erfuellungPrognose,
+    sicher: erfuellung >= 1 && (typ === "termine" || gebucht >= n),
     zielMax: vertrag.zielMax,
     bonusHeute: zielBonus(vertrag.zielMax, erfuellung),
     bonusPrognose: zielBonus(vertrag.zielMax, erfuellungPrognose),

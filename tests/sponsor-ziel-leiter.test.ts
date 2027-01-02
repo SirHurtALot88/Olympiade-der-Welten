@@ -118,4 +118,18 @@ describe("Sponsorziel-Leiter", () => {
     expect(e.leiter!.stufen[0]!.wert).toBe(14);
     expect(messeSterneZiel(leer, team, { zielTyp: "aushaengeschild", zielMax: 13, hausfarbe: "pow", termine: 2 })!.leiter).toBeNull();
   });
+
+  it("„erfüllt“ nur, wenn es nicht mehr verloren gehen kann: Saison zu Ende oder Zählziel, das nur steigt", () => {
+    const g = spiel();
+    const team = g.teams[0]!.teamId;
+    const latte = { start: 0, ziel: 20, null: 40 };
+    const platz = (gs: GameState) => messeSterneZiel(gs, team, { zielTyp: "farbplatz", zielMax: 10, hausfarbe: "pow", termine: 2 }, { ...latte, ziel: 99, null: 100 })!;
+    expect(platz(g).erfuellung).toBe(1);
+    expect(platz(g).sicher).toBe(false);
+    const id = g.seasonState.seasonId ?? g.season.id;
+    const zuEnde: GameState = { ...g, seasonState: { ...g.seasonState, matchdayResults: Array.from({ length: 40 }, (_, i) => ({ id: `mr-${i}`, seasonId: id, matchdayId: `md-${i}`, status: "complete" })) as never } };
+    expect(platz(zuEnde).sicher).toBe(true);
+    const termine = messeSterneZiel(g, team, { zielTyp: "termine", zielMax: 10, hausfarbe: "pow", termine: 2 }, { start: 0, ziel: 0, null: -1 })!;
+    expect(termine.sicher).toBe(termine.erfuellung >= 1);
+  });
 });

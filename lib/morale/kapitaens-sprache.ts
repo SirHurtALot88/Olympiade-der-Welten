@@ -58,8 +58,10 @@ export function vizeSatz(vize: Person, kapitaen: Person, besteWirkung: string, w
 }
 
 /** „Vision steht selbst am Brett/auf dem Platz“; neutral mit Namen. */
-export function aufDemPlatzSatz(p: Person, aufgestellt: boolean): string {
+export function aufDemPlatzSatz(p: Person, aufgestellt: boolean, anderswo?: string | null): string {
   if (aufgestellt) return `${p.name} steht selbst auf dem Platz: volle Wirkung.`;
+  // Die Wirkung gilt je Disziplin: halb auch, wenn er heute in der anderen spielt.
+  if (anderswo) return `${p.name} spielt heute in ${anderswo}, nicht hier: halbe Wirkung.`;
   return nachGeschlecht(kapitaensGeschlecht(p.gender), {
     m: `${p.name} ist nicht aufgestellt: er wirkt von der Bank, halbe Wirkung.`,
     f: `${p.name} ist nicht aufgestellt: sie wirkt von der Bank, halbe Wirkung.`,

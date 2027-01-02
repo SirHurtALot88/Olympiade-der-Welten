@@ -35,7 +35,8 @@ import {
 } from "@/lib/foundation/ergebnis-anzeige";
 import type { MatchdayTeamModifiers } from "@/lib/foundation/matchday-team-modifiers";
 import { teileNachLiga } from "@/lib/season/liga-raenge";
-import { vergebeTabellenraenge, vergleicheTabellenKennzahlen, type TabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { vergleicheTabellenKennzahlen } from "@/lib/standings/standings-tiebreaker-policy";
+import { resolveTagesraenge, tagesKennzahlen } from "@/lib/standings/tagesraenge";
 
 export type WertungsSeite = "d1" | "d2";
 export type WertungsLiga = "liga1" | "liga2";
@@ -237,20 +238,7 @@ function erzieltVon(seite: WertungsSeitenWerte): number | null {
   return null;
 }
 
-/** Die Kennzahlen eines Tages fuer die eine Tabellen-Kette: Gesamt (Punkte), Diff, erzielte Punkte. */
-export function tagesKennzahlen(z: Pick<WertungsZeile, "gesamt" | "diff" | "erzielt">): TabellenKennzahlen {
-  return { punkte: z.gesamt, diff: z.diff, erzielt: z.erzielt };
-}
-
-/**
- * Tagesraenge mit der einen Kette (Punkte, dann Diff, dann mehr erzielte Punkte; erst danach geteilter Platz,
- * PM-Beschluss 19.12.). Ersetzt `resolveMatchdayRanks` (nur Gesamt) fuer die Spieltagswertung.
- */
-export function resolveTagesraenge(zeilen: Array<Pick<WertungsZeile, "teamId" | "gesamt" | "diff" | "erzielt">>): Map<string, number> {
-  const sortiert = [...zeilen].sort((a, b) => vergleicheTabellenKennzahlen(tagesKennzahlen(a), tagesKennzahlen(b)));
-  const raenge = vergebeTabellenraenge(sortiert, tagesKennzahlen);
-  return new Map(sortiert.map((z, i) => [z.teamId, raenge[i]!] as const));
-}
+export { resolveTagesraenge, tagesKennzahlen };
 
 export function baueWertungsZeilen(eingabe: WertungsEingabe): WertungsZeile[] {
   const resultByTeam = new Map(eingabe.teamResults.map((r) => [r.teamId, r]));

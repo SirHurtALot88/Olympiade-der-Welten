@@ -13,6 +13,7 @@ import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { podPunkteText } from "@/lib/standings/pod-punkte";
 
 import { DiszIcon, deZahl, kuerzelVon, PodZeichen, tippZeilen, type SpKontext } from "./spielplan-teile";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
@@ -137,7 +138,7 @@ export default function SpielplanDisziplinen({ ctx, achse, setAchse }: { ctx: Sp
       case "format": {
         if (z.disziplin.pod) {
           return (
-            <span className="spl-tag pod vier" data-bc-tip={z.disziplin.id === "staffel" ? "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4. Hat die Liga 16 oder 20 Teams und gilt das große Format, startet die Staffel stattdessen mit allen Teams der Liga gemeinsam." : "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4 (2-1-0-0 Punkte)"} tabIndex={0}>
+            <span className="spl-tag pod vier" data-bc-tip={z.disziplin.id === "staffel" ? "Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4. Hat die Liga 16 oder 20 Teams und gilt das große Format, startet die Staffel stattdessen mit allen Teams der Liga gemeinsam." : `Vierergruppe: vier Teams gleichzeitig, Platz 1 bis 4 (${[...new Set(z.termine.map((t) => podPunkteText(t.siegPunkte)))].join(" bzw. ")} Punkte)`} tabIndex={0}>
               <PodZeichen art="vier" />
               Vierergruppe
             </span>

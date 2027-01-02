@@ -36,7 +36,7 @@ Zwischen zwei Menschen rechnet niemand: der Vorschlag geht an den anderen, er ni
 - Verwaltet in `verwalteAngebote` (nach den Angebots-Vorgängen). KI-Gebote gegen eine Zusage werden nicht angelegt; nur Draufgänger und Hitzköpfe brechen bei einem Wunschziel manchmal.
 - Menschen dürfen brechen, werden am Tisch vorher gewarnt. Bruch (Mensch und KI gleich): Zusage tot, Eintrag in der Akte, die Stimmung sinkt, Klubs, die das Opfer mögen, kühlen ab, und das Opfer hat beim Täter einen großen Gefallen gut (nicht zwischen zwei Menschen). Einen Menschen als Täter kostet es zusätzlich zwei Saisons 30 % Aufschlag am Gesprächstisch.
 - Vorkaufsrecht: die Verkäufer-KI lässt ein fremdes Gebot eine Woche liegen.
-- Gefallen verweigert: Eintrag beim Manager.
+- Gefallen verweigert: Eintrag beim Manager. Geht das Annehmen gar nicht mehr, verfällt der Anruf ohne Folgen und der Gefallen bleibt offen (Koordinator, 02.01.).
 
 ## Anrufe
 

@@ -1974,3 +1974,23 @@
     display: none;
   }
 }
+
+/* Vermutete Gegner: immer eine Zeile, die lange Erklärung steht im Hover. */
+.elm .elm-vermutet {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.elm .elm-gegnerreihe h4.elm-vermutet {
+  letter-spacing: 0.04em;
+}
+.elm .elm-vermutet.is-duell {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  text-align: right;
+  font-size: max(11px, calc(var(--u) * 0.72));
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--bc-gast);
+}

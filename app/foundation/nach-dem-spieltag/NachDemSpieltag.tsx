@@ -182,7 +182,8 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
   const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
   // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
   const fertig = matchdaySummary.completion === "complete";
-  const tagessieger = fertig ? matchdaySummary.topTeams[0] ?? null : null;
+  // Sieger der eigenen Liga, passend zum Tagesrang daneben; ohne Liga-Split das beste Team der ganzen Welt.
+  const tagessieger = fertig ? (zeile?.liga ? matchdaySummary.teamRows.find((z) => z.liga === zeile.liga && z.ligaTagesrang === 1) : matchdaySummary.topTeams[0]) ?? null : null;
   const mvp = fertig ? matchdaySummary.topPlayers[0] ?? null : null;
 
   if (reiter === "besten") {
@@ -215,15 +216,16 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
         mitte={daten?.disziplinen.map((d, i) => <DisziplinReiter key={d.side} d={d} aktiv={i === 0} />)}
         rechts={
           <>
-            {zeile?.matchdayRank != null ? (
-              <span className="nds-tag bc-t" title="Rang unter allen Teams an diesem Spieltag">
+            {zeile && (zeile.ligaTagesrang ?? zeile.matchdayRank) != null ? (
+              <span className="nds-tag bc-t" data-testid="nds-tagesrang" title={zeile.ligaGroesse ? `Rang in deiner Liga nach den Punkten an diesem Spieltag, von ${zeile.ligaGroesse}` : "Rang unter allen Teams an diesem Spieltag"}>
                 <small>Tagesrang</small>
-                <strong>#{zeile.matchdayRank}</strong>
+                <strong>#{zeile.ligaTagesrang ?? zeile.matchdayRank}</strong>
+                {zeile.ligaGroesse ? <span>von {zeile.ligaGroesse}</span> : null}
                 {zeile.matchdayPoints != null ? <span>{new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(zeile.matchdayPoints)} Pkt.</span> : null}
               </span>
             ) : null}
             {tagessieger ? (
-              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
+              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title={zeile?.liga ? "Bestes Team deiner Liga an diesem Spieltag" : "Bestes Team an diesem Spieltag"}>
                 <small>Tagessieger</small>
                 <strong>{tagessieger.teamShortCode}</strong>
                 <span>{tagessieger.matchdayPoints != null ? `${formatPunkte(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>

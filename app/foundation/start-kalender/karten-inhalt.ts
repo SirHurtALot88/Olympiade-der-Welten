@@ -195,7 +195,7 @@ export function baueKartenInhalt(input: {
   const aktionen: KartenAktion[] =
     items.length > 1
       ? []
-      : baueAktionen({ item })
+      : baueAktionen({ item }, gameState)
           .filter((a) => a.art !== "profil" && a.art !== "oeffne" && a.art !== "training-leicht")
           .slice(0, 3)
           .map((a) => knopfWort(a))

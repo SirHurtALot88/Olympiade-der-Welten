@@ -155,6 +155,31 @@ describe("Klub-Abmachungen (Stempel klubAbmachungen)", () => {
     expect(ja.ok).toBe(true);
   });
 
+  it("Gefallen eingelöst: Nein verärgert nur, wenn ein Ja möglich wäre", () => {
+    const anruf = (betrag: number) => ({
+      id: "anruf-x", vonTeamId: "H-T", anTeamId: "T-G", woche: "season-2|1", seasonNr: 2, status: "offen", satz: "x",
+      gebe: [{ art: "geld", betrag }], bekomme: [{ art: "einloesen", gefallenId: "g1" }],
+    });
+    const mit = (betrag: number) =>
+      spielstand({ klubHandel: { abmachungen: [], gefallen: [{ id: "g1", glaeubigerTeamId: "H-T", schuldnerTeamId: "T-G", groesse: "klein", status: "offen" }], anrufe: [anruf(betrag)], gespraeche: {}, berichte: [], wortbruch: [], verlauf: [] } });
+    const nein = (gs: GameState) => {
+      const r = antworteAufAnruf(gs, "T-G", "anruf-x", false);
+      if (!r.ok) throw new Error(r.grund);
+      return { stand: r.gameState, handel: klubHandelVon(r.gameState) };
+    };
+    const moeglich = nein(mit(1));
+    expect(moeglich.handel.anrufe[0]!.status).toBe("abgelehnt");
+    expect(moeglich.handel.gefallen[0]!.status).toBe("verweigert");
+    expect(beziehung(moeglich.stand)).not.toBe(beziehung(mit(1)));
+    // Mehr Geld, als da ist: ein Ja ginge nicht.
+    const gs = mit(9999);
+    expect(antworteAufAnruf(gs, "T-G", "anruf-x", true).ok).toBe(false);
+    const unmoeglich = nein(gs);
+    expect(unmoeglich.handel.anrufe[0]!.status).toBe("verfallen");
+    expect(unmoeglich.handel.gefallen[0]!.status).toBe("offen");
+    expect({ ...unmoeglich.stand.seasonState, klubHandel: null }).toEqual({ ...gs.seasonState, klubHandel: null });
+  });
+
   it("voller Verlauf: die IDs bleiben eindeutig", () => {
     const voll = Array.from({ length: 60 }, (_, i) => ({ id: `alt-${i}`, seasonNr: 2, woche: "season-2|1", a: "T-G", b: "H-T", satz: "x" }));
     const gs = spielstand({ klubHandel: { abmachungen: [], gefallen: [], anrufe: [], gespraeche: {}, berichte: [], wortbruch: [], verlauf: voll } });

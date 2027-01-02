@@ -3,6 +3,7 @@
  * beim Vorkaufsrecht und gebrochenes Wort. Abgeleitet aus `seasonState.klubHandel`, alles Info, hält nie einen Spieltag auf.
  */
 import type { GameInboxItem, GameState, Team } from "@/lib/data/olyDataTypes";
+import { anrufHindernis } from "@/lib/klub/klub-gespraech";
 import { spieleDerSaison } from "@/lib/klub/klub-spiel";
 import { geldText, gespraechsWoche, klubHandelVon, laufendeAbmachungen, offeneAnrufe, saisonNr, spielerName, teamName } from "@/lib/klub/klub-handel-lesen";
 import { klubGespraechAktivFuer } from "@/lib/resolve/klub-gespraech";
@@ -29,7 +30,8 @@ export function buildKlubGespraechMeldungen(input: Eingabe): GameInboxItem[] {
     createdAt: input.createdAt,
     source: "klubgespraech",
   });
-  const items = offeneAnrufe(gameState, team.teamId).map((a) => basis(a.id, `${teamName(gameState, a.vonTeamId)} rufen an`, a.satz, a.vonTeamId));
+  // Zu einem Angebot, das man gerade nicht annehmen kann, ruft das Postfach nicht.
+  const items = offeneAnrufe(gameState, team.teamId).filter((a) => !anrufHindernis(gameState, team.teamId, a)).map((a) => basis(a.id, `${teamName(gameState, a.vonTeamId)} rufen an`, a.satz, a.vonTeamId));
   const woche = gespraechsWoche(gameState);
   for (const recht of laufendeAbmachungen(gameState, team.teamId)) {
     if (recht.art !== "vorkaufsrecht" || recht.nehmerTeamId !== team.teamId) continue;

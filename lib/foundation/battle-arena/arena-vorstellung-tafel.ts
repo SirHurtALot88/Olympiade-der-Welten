@@ -9,7 +9,7 @@ import { baueArenaWertJeSpieler, heuteVerletztSichtbar } from "@/lib/foundation/
 import type { ArenaWertAufschluesselung } from "@/lib/foundation/battle-arena/arena-wert-rechnung";
 import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { eignungImSlot, rundeEignung, VORSTELLUNG_FOOTBALL_SLOT_SKALA } from "@/lib/lineups/slot-eignung";
-import { duellPaarungGilt, duellReihenfolge } from "@/lib/lineups/duell-paarung";
+import { duellPaarungGilt, duelleNachLeistung, duellReihenfolge } from "@/lib/lineups/duell-paarung";
 import { duellStand, type DuellStand } from "@/lib/lineups/einsatzliste-gegner-vergleich";
 import { formationFuerSeite, type FeldArt, type Verbindlichkeit } from "@/lib/lineups/formation";
 import { baueFormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
@@ -227,9 +227,22 @@ export type VorstellungKapitaensMoment = {
   moment: KapitaensMoment;
   text: KapitaensMomentText;
   traegerId: string;
+  /** Porträt des Trägers, auch wenn er in dieser Disziplin nicht aufgestellt ist. */
+  traegerPortraitUrl: string | null;
   /** Kapitaens-Form je Aufgestelltem dieser Seite (gebucht, nach Deckel). */
   jeSpieler: Array<{ playerId: string; name: string; plan: number; nerven: number; summe: number }>;
 };
+
+/** Name der anderen Disziplin des Spieltags, in der der Spieler laut Einsatzliste des Teams steht, sonst `null`. */
+function andereDisziplinVon(gameState: GameState, teamId: string, matchdayId: string, side: "d1" | "d2", playerId: string): string | null {
+  const kaderzeile = new Map(gameState.rosters.map((r) => [r.id, r.playerId] as const));
+  const eintrag = (gameState.seasonState?.lineupDrafts ?? [])
+    .filter((d) => d.teamId === teamId && d.matchdayId === matchdayId)
+    .flatMap((d) => d.entries)
+    .find((e) => e.disciplineSide !== side && (e.activePlayerId ? kaderzeile.get(e.activePlayerId) ?? e.playerId : e.playerId) === playerId);
+  if (!eintrag) return null;
+  return gameState.disciplines.find((d) => d.id === eintrag.disciplineId)?.name ?? eintrag.disciplineId;
+}
 
 function kapitaensMomentDerTafel(
   gameState: GameState,
@@ -256,8 +269,9 @@ function kapitaensMomentDerTafel(
   const nameVon = new Map(gameState.players.map((p) => [p.id, p.name] as const));
   return {
     moment,
-    text: kapitaensMomentText(moment, traeger, gegnerName),
+    text: kapitaensMomentText(moment, traeger, gegnerName, moment.kapitaenAufgestellt ? null : andereDisziplinVon(gameState, ownTeamId, matchdayId, side, traeger.id)),
     traegerId: traeger.id,
+    traegerPortraitUrl: portraitVon(traeger),
     jeSpieler: [...seite.jeSpieler.entries()].map(([playerId, e]) => ({ playerId, name: nameVon.get(playerId) ?? playerId, plan: e.plan, nerven: e.nerven, summe: e.summe })),
   };
 }
@@ -650,7 +664,10 @@ export function baueVorstellungsTafel(input: {
     listenGesperrt: entwurfListe.length > 0 && entwurfListe.every((d) => d.status === "locked" || d.status === "resolved"),
     zeilenName: zeilenName.name,
     nachStaerke: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId),
-    zeilenHinweis: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId) ? "Gleiche Zeile = gleiches Duell: Bester gegen Besten, Zweiter gegen Zweiten." : zeilenName.hinweis,
+    zeilenHinweis: art === "duell" && duellPaarungGilt(gameState, disciplineId, matchdayId) ? "Gleiche Zeile = gleiches Duell: Bester gegen Besten, Zweiter gegen Zweiten."
+      : art === "duell" && duelleNachLeistung(gameState, disciplineId, matchdayId)
+        ? "Gleiche Zeile = gleicher Platz. Die Duelle bildet erst die Leistung im Spiel: Bester gegen Besten."
+        : zeilenName.hinweis,
     slots,
     teams,
     vergleich,

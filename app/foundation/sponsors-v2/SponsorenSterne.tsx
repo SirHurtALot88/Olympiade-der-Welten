@@ -1217,6 +1217,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <div className="st-inh">
         <p className="st-aufgabe">{mitFarbwort(z.aufgabe)}</p>
         <p className="st-stand gross" data-testid="st-stand">
+          {z.erfuellung >= 1 && !z.vorlaeufig ? <b data-testid="st-ziel-status">{z.sicher ? "Ziel erfüllt. " : "Auf Kurs. "}</b> : null}
           {z.standSatz}
           {u.gebuchteSpieltage > 0 ? ` Stand nach Spieltag ${u.gebuchteSpieltage}.` : ""}
           {z.naechsteStufe ? <b> {z.naechsteStufe}</b> : null}

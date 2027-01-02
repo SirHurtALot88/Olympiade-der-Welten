@@ -463,7 +463,7 @@ export default function MarketingModern({ gameState, teamId, startAnsicht, start
   const saisonNr = gameState.season.id.replace(/\D+/g, "") || gameState.season.id;
   const spieltage = Math.max(1, gameState.season.matchdayIds?.length ?? 20);
   const gesicht = u.zeilen.find((z) => z.istGesicht) ?? null;
-  const wahlArt = gewaehltesAushaengeschild(gameState, teamId)?.von === "mensch" ? "gewählt" : "KI-Wahl";
+  const wahlArt = gewaehltesAushaengeschild(gameState, teamId)?.von === "mensch" ? "steht bis Saisonende" : "KI-Wahl";
   const gewaehlt = u.zeilen.find((z) => z.playerId === wahl) ?? gesicht ?? u.zeilen[0] ?? null;
   const arenaAn = arenaAktiv(gameState);
   const stand = arenaAn ? holeArenaStand(gameState, teamId) : null;

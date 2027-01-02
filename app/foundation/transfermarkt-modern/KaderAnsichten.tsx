@@ -1,5 +1,6 @@
 "use client";
 
+import { zusageVerkaufHinweis } from "@/lib/morale/zusage-verkauf";
 import { pflichtKaderFuer } from "@/lib/finance/vorstand-budgetfreigabe";
 import { verlaengernSperrText } from "@/lib/contracts/verlaengerung-in-saison";
 import { TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
@@ -489,6 +490,7 @@ export default function KaderAnsichten(props: Props) {
                 <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b><NamenLink als="span" onOpen={() => props.onProfil(gewaehlt.playerId)} titel="Spielerprofil öffnen">{gewaehlt.name}</NamenLink></b></span>
               </div>
               <div className="fb" style={{ overflow: "auto" }}>
+                {(() => { const z = vormerkGameState ? zusageVerkaufHinweis(vormerkGameState, teamId, gewaehlt.playerId) : null; return z ? <div className="hin w" data-testid="tm-verkauf-zusage">{z}</div> : null; })()}
                 {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}
                 {vorschauLaedt && !vorschau && <div className="hin">Vorschau lädt …</div>}
                 {vorschau && !vorschau.canSell && (vorschau.blockingReasons ?? []).length > 0 && !vormerk?.regelAktiv && (

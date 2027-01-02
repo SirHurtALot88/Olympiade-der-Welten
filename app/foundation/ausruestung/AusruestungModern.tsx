@@ -313,7 +313,7 @@ export default function AusruestungModern({
           ansicht === "ausruesten" ? (
             <div className="ausr2-kacheln" data-testid="ausruesten-kacheln">
               {tagDisz.map((d, i) => (
-                <div key={d.id} className="ausr2-kachel" title={`Summe der Ausrüstung über die Aufgestellten in ${d.name}`}>
+                <div key={d.id} className="ausr2-kachel" title={`Summe der Ausrüstung über die ${d.ausEinsatzliste ? "" : "voraussichtlich "}Aufgestellten in ${d.name}`}>
                   <strong className={(kachelSummen[i] ?? 0) > 0 ? "ausr2-gut" : ""}>{deltaText(kachelSummen[i] ?? 0)}</strong>
                   <span>{d.name}</span>
                 </div>

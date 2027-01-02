@@ -30,3 +30,8 @@ export function podPunkteTabelle(podGroesse: number): readonly number[] {
 export function podTeamPunkte(podGroesse: number, platzIndex: number): number {
   return podPunkteTabelle(podGroesse)[platzIndex] ?? 0;
 }
+
+/** Punkte der Vierergruppe als Text, z. B. „2-1-0-0“; `siegPunkte` aus `siegPunkteFuer` (3 bei 5 oder 6 Plätzen). */
+export function podPunkteText(siegPunkte: number): string {
+  return [siegPunkte, ...MINI_DM_POD_TEAM_PUNKTE.slice(1)].join("-");
+}
