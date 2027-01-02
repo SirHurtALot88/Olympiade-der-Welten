@@ -77,6 +77,6 @@ Chris (01.01.): „vor dem ersten spieltag war gar nicht training im flow jetzt 
 
 - Preseason-Woche 3 hat „Training“ als eigene offene Aufgabe; „Weiter“ führt auf die Trainingsseite.
 - Dort steht vor Spieltag 1 die Leiste „Training steht, weiter“ (`TrainingSaisonstartLeiste`): sie bestätigt den Stand und führt zurück.
-- „Alle Vorschläge übernehmen“ und „Fertig“ nehmen das Training **nicht** mit. Nur „Die KI soll das machen“ tut es, mit Hinweis darunter.
+- „Alle Vorschläge übernehmen“ und „Fertig“ nehmen das Training **nicht** mit. Nur „Mach du“ bzw. „Die KI soll das machen“ tut es, mit Hinweis darunter.
 - Delegiertes Training und KI-Teams: wie bisher, keine Aufgabe.
 

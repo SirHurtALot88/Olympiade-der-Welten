@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { machDuSchritte } from "@/app/foundation/assistentin/mach-du-modell";
+import { machDuDeckt, machDuSchritte } from "@/app/foundation/assistentin/mach-du-modell";
 import { stempleArenaBeimAnlegen } from "@/lib/arena/arena-regel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { stempleFinanzenJeSpieltagBeimAnlegen } from "@/lib/finance/finanzen-je-spieltag";
@@ -36,5 +36,13 @@ describe("Mach du", () => {
     const { gs, teamId } = spiel("manual");
     const spaeter = { ...gs, season: { ...gs.season, currentMatchday: 2 } };
     expect(machDuSchritte(spaeter, teamId)).toEqual([]);
+  });
+
+  it("ersetzt den KI-Knopf der Wochenseite nur, wenn es alles Offene selbst erledigt", () => {
+    const { gs, teamId } = spiel("manual");
+    expect(machDuDeckt(gs, teamId, ["wahl"])).toBe(true);
+    expect(machDuDeckt(gs, teamId, [])).toBe(true);
+    const ki = spiel("ai");
+    expect(machDuDeckt(ki.gs, ki.teamId, ["wahl"])).toBe(false);
   });
 });

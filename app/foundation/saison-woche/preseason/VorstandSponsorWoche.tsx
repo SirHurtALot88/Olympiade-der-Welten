@@ -5,6 +5,7 @@
  * Sponsorenverträge. Unterschrieben wird über die bestehenden Wege (`/api/finance/vorstand`, `/api/sponsor/choose`); Zahlen
  * kommen aus denselben Funktionen, die der Server nachrechnet. Wer selbst am Tisch verhandeln will, öffnet das Budget-Gespräch.
  */
+import { machDuDeckt } from "@/app/foundation/assistentin/mach-du-modell";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
@@ -155,6 +156,9 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
     }
   };
 
+  // „Mach du“ oben erledigt dasselbe: dann steht unten kein zweiter Knopf (die Woche schließt „Weiter“ oben rechts).
+  const machDu = source !== "prisma" && machDuDeckt(gameState, teamId, [...(vorstandOffen ? (["vorstand"] as const) : []), ...(sponsorOffen ? (["sponsor"] as const) : [])]);
+
   const uebernimm = async () => {
     if (vorstandOffen) {
       const aktion: VorstandAktionEingabe = verhandlungstischGilt(gameState)
@@ -242,8 +246,11 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
       kontext={props}
       aufgaben={aufgaben}
       fertigHinweis="dann beginnt Woche 2"
-      nichtsTun={{ bild: assistentinPortrait(gameState), satz: "Ohne dich unterschreibe ich nichts. Erst wenn du mir die Woche gibst, nehme ich seinen Vorschlag und den Sponsor, der am besten passt." }}
-      kiKnopf={{ onClick: () => void uebernimm(), gesperrt: laeuft != null || fertig.laeuft }}
+      nichtsTun={{
+        bild: assistentinPortrait(gameState),
+        satz: `Ohne dich unterschreibe ich nichts. Erst ${machDu ? "mit „Mach du“ oben" : "wenn du mir die Woche gibst,"} nehme ich seinen Vorschlag und den Sponsor, der am besten passt.`,
+      }}
+      kiKnopf={machDu ? null : { onClick: () => void uebernimm(), gesperrt: laeuft != null || fertig.laeuft }}
       spaltenRaster="minmax(0, 1fr) minmax(0, 1.85fr)"
       spalte={
         neuigkeiten.length ? (

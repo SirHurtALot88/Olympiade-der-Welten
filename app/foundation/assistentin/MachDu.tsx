@@ -139,7 +139,7 @@ export default function MachDu({
             <div className="mach-du-fuss">
               {erledigt ? (
                 <button type="button" className="is-ja" onClick={schliessen} data-testid="mach-du-fertig">
-                  Weiter
+                  Fertig
                 </button>
               ) : (
                 <>

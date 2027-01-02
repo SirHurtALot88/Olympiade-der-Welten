@@ -18,7 +18,6 @@ import {
 } from "@/lib/foundation/saisonstart-wahlen";
 import { buildTeamControlSettingsMap } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
-import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { getTeamSponsorContract } from "@/lib/sponsor/sponsor-offer-read";
 import type { SponsorVertragsart } from "@/lib/sponsors/sponsor-topf-typen";
 
@@ -44,8 +43,6 @@ export function machDuSchritte(gameState: GameState, teamId: string | null | und
   const schritte: MachDuSchritt[] = [];
 
   if (
-    gameState.season.id === "season-1" &&
-    toepfeAbSaison1(gameState) &&
     menschEntscheidet(gameState, teamId, "vorstand") &&
     !lesBudgetVereinbarung(gameState, teamId) &&
     !budgetGespraechSperre(gameState, teamId)
@@ -73,4 +70,14 @@ export function machDuSchritte(gameState: GameState, teamId: string | null | und
     }
   }
   return schritte;
+}
+
+/**
+ * Wochenseiten: deckt „Mach du“ oben schon ab, was der KI-Knopf unten täte? Dann steht dort keiner (Chris: nie zwei Knöpfe mit demselben Ziel).
+ * Sonst (z. B. Vorstand delegiert) bleibt der untere Knopf.
+ */
+export function machDuDeckt(gameState: GameState, teamId: string, offen: ReadonlyArray<MachDuSchritt["art"]>): boolean {
+  // Ist nichts offen, täte der untere Knopf nur, was „Weiter“ oben tut.
+  const arten = new Set(machDuSchritte(gameState, teamId).map((s) => s.art));
+  return offen.every((art) => arten.has(art));
 }
