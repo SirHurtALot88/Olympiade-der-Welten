@@ -19,7 +19,7 @@ import type { ScoutPlanAnsicht, ScoutPlanBericht } from "@/lib/scouting/scout-pl
 
 import ProfilAnsicht from "./ProfilAnsicht";
 import MappeAnsicht from "./MappeAnsicht";
-import { BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import "./scout-plan.css";
@@ -287,11 +287,11 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
   const zeile = (
     <div className="bc sp-reiterzeile" {...tastenReiter()}>
       <BcReiterZeile wappen={getStaticTeamLogoUrl(teamId) ?? team.logoPath ?? null} wappenAlt={team.name}>
-        <BcReiter testId="scout-reiter-profile" aktiv={!merklisteAktiv && reiter === "profil"} onClick={() => { props.merkliste?.onSchliessen(); setReiter("profil"); }} titel="Suchprofile" wert={eigene.length} wertNote={`von ${SCOUT_KRAFT_PROFILE_MAX}`} titelAttr={`${team.name}: ${ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}`} />
-        <BcReiter testId="scout-reiter-mappe" aktiv={!merklisteAktiv && reiter === "mappe" && filter !== "welt"} onClick={() => zeigeMappe("alle")} titel="Mappe" wert={inGanzerMappe ?? "…"} wertNote="Spieler" titelAttr="Die Spieler aus deinen Suchprofilen." />
-        <BcReiter testId="scout-reiter-welt" aktiv={!merklisteAktiv && reiter === "mappe" && filter === "welt"} onClick={() => zeigeMappe("welt")} titel="Weltstars" wert={weltstars ?? "…"} wertNote="Spieler" />
+        <BcReiter testId="scout-reiter-profile" symbol={<BcIcon name="liste" />} aktiv={!merklisteAktiv && reiter === "profil"} onClick={() => { props.merkliste?.onSchliessen(); setReiter("profil"); }} titel="Suchprofile" wert={eigene.length} wertNote={`von ${SCOUT_KRAFT_PROFILE_MAX}`} titelAttr={`${team.name}: ${ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}`} />
+        <BcReiter testId="scout-reiter-mappe" symbol={<BcIcon name="karte" />} aktiv={!merklisteAktiv && reiter === "mappe" && filter !== "welt"} onClick={() => zeigeMappe("alle")} titel="Mappe" wert={inGanzerMappe ?? "…"} wertNote="Spieler" titelAttr="Die Spieler aus deinen Suchprofilen." />
+        <BcReiter testId="scout-reiter-welt" symbol={<BcIcon name="krone" />} aktiv={!merklisteAktiv && reiter === "mappe" && filter === "welt"} onClick={() => zeigeMappe("welt")} titel="Weltstars" wert={weltstars ?? "…"} wertNote="Spieler" />
         {props.merkliste ? (
-          <BcReiter testId="scout-reiter-merkliste" aktiv={merklisteAktiv} onClick={props.merkliste.onOeffnen} titel="Merkliste" wert={leseFavoritenIds(gameState, { teamId }).size} wertNote="★ Favoriten" titelAttr="Ein Stern, eine Liste: Mappe, Draft, Markt und Profil." />
+          <BcReiter testId="scout-reiter-merkliste" symbol={<BcIcon name="info" />} aktiv={merklisteAktiv} onClick={props.merkliste.onOeffnen} titel="Merkliste" wert={leseFavoritenIds(gameState, { teamId }).size} wertNote="★ Favoriten" titelAttr="Ein Stern, eine Liste: Mappe, Draft, Markt und Profil." />
         ) : null}
         <BcReiterKachel testId="scout-kraft" titel={vorDraftOffen ? "Scout-Kraft vor dem Draft" : "Scout-Kraft"} wert={(ansicht?.punkte ?? 0).toLocaleString("de-DE")} wertNote={vorDraftOffen ? "Punkte" : "Punkte je Spieltag"} />
       </BcReiterZeile>

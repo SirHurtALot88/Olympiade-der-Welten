@@ -38,7 +38,7 @@ import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielpl
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
@@ -826,11 +826,11 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
       {profilId ? null : (
         <div className="bc tmk-reiterzeile" data-testid="tm-bandslot" {...tastenReiter()}>
           <BcReiterZeile wappen={getStaticTeamLogoUrl(teamId) ?? team?.logoPath ?? null} wappenAlt={team?.name}>
-            <BcReiter testId="tm-reiter-markt" aktiv={ansicht === "markt"} onClick={() => setAnsicht("markt")} titel="Markt" wert={cash != null ? de(cash) : undefined} wertNote="C Kasse" />
-            <BcReiter testId="tm-reiter-verkauf" aktiv={ansicht === "verkauf"} onClick={() => setAnsicht("verkauf")} titel="Verkauf" wert={kader ?? undefined} wertNote="Spieler" />
-            <BcReiter testId="tm-reiter-vertraege" aktiv={ansicht === "vertraege"} onClick={() => setAnsicht("vertraege")} titel="Verträge" wert={laufenAus ?? undefined} wertNote="laufen aus" />
-            <BcReiter testId="tm-reiter-vorgemerkt" aktiv={ansicht === "vorgemerkt"} onClick={() => setAnsicht("vorgemerkt")} titel="Zugesagt" wert={vormerkAnzahl} wertNote="Wechsel" />
-            <BcReiter testId="tm-reiter-historie" aktiv={false} onClick={() => props.onOpenHistory?.()} titel="Historie" wert="→" wertNote="Chronik" />
+            <BcReiter testId="tm-reiter-markt" symbol={<BcIcon name="blitz" />} aktiv={ansicht === "markt"} onClick={() => setAnsicht("markt")} titel="Markt" wert={cash != null ? de(cash) : undefined} wertNote="C Kasse" />
+            <BcReiter testId="tm-reiter-verkauf" symbol={<BcIcon name="team" />} aktiv={ansicht === "verkauf"} onClick={() => setAnsicht("verkauf")} titel="Verkauf" wert={kader ?? undefined} wertNote="Spieler" />
+            <BcReiter testId="tm-reiter-vertraege" symbol={<BcIcon name="bank" />} aktiv={ansicht === "vertraege"} onClick={() => setAnsicht("vertraege")} titel="Verträge" wert={laufenAus ?? undefined} wertNote="laufen aus" />
+            <BcReiter testId="tm-reiter-vorgemerkt" symbol={<BcIcon name="liste" />} aktiv={ansicht === "vorgemerkt"} onClick={() => setAnsicht("vorgemerkt")} titel="Zugesagt" wert={vormerkAnzahl} wertNote="Wechsel" />
+            <BcReiter testId="tm-reiter-historie" symbol={<BcIcon name="info" />} aktiv={false} onClick={() => props.onOpenHistory?.()} titel="Historie" wert="→" wertNote="Chronik" />
             <BcReiterKachel
               testId="tm-fenster"
               titel="Transferfenster"

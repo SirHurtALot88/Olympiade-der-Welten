@@ -163,6 +163,15 @@
   color: var(--bc-warn);
 }
 
+/* Bis 2200 px Breite rückt Zeile 1 zusammen, damit die Knöpfe rechts nie in eine zweite Zeile rutschen (02.01.). */
+@media (max-width: 2199px) {
+  .fb-kz--kopf .fb-kz-kachel { padding: 0 0.5em; }
+  .fb-band .fb-werte { gap: 0.4em; }
+  .fb-band .fb-saison { padding: 0 0.6em; }
+  .fb-band .fb-striche { gap: 0.06em; }
+  .fb-band .fb-striche i { width: 0.14em; }
+}
+
 /*
  * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
  * Zeile 1. Links eine Spalte so breit wie der Seitenname oben (`--fb-spalte`), damit die Kacheln an derselben Kante beginnen.

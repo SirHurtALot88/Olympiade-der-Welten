@@ -81,7 +81,7 @@ export default function FoundationKopfLage({ gameState, teamId, saveId, playerRa
         testId="kopf-kachel-form"
       />
       <KennzahlKachel
-        label={lage.gegner ? `Spieltag ${lage.gegner.spieltag} gegen` : "Nächster Gegner"}
+        label="Gegner"
         gross={
           gegnerTeam && logo ? (
             <span className="fb-kl-gegner">
