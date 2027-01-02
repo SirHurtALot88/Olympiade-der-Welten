@@ -2,6 +2,7 @@
 
 import type { DisciplineHighlightCandidate } from "@/lib/resolve/legacy-matchday-resolve-types";
 import { formatMatchdayHighlight } from "@/lib/foundation/matchday-highlight-labels";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 export type DisciplineStageHighlightMeta = { code: string; name: string; logoUrl: string | null };
 
@@ -46,6 +47,19 @@ function describe(
   return parts.length > 0 ? parts.join(" ") : (HIGHLIGHT_META[candidate.highlightType]?.label ?? "Highlight");
 }
 
+/** Den Spielernamen im fertigen Satz anklickbar machen; steht er nicht darin, bleibt der Satz wie er ist. */
+function mitSpielerLink(satz: string, playerId: string | null | undefined, name: string | null | undefined) {
+  const ab = name ? satz.indexOf(name) : -1;
+  if (!name || ab < 0) return satz;
+  return (
+    <>
+      {satz.slice(0, ab)}
+      <SpielerLink id={playerId}>{name}</SpielerLink>
+      {satz.slice(ab + name.length)}
+    </>
+  );
+}
+
 export default function DisciplineStageHighlights({
   candidates,
   teamMetaById,
@@ -85,7 +99,11 @@ export default function DisciplineStageHighlights({
                   {meta.label}
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 700, marginTop: 2, overflowWrap: "anywhere" }}>
-                  {describe(candidate, teamMetaById, playerNameById)}
+                  {mitSpielerLink(
+                    describe(candidate, teamMetaById, playerNameById),
+                    candidate.playerId,
+                    candidate.playerId ? playerNameById.get(candidate.playerId) : null,
+                  )}
                 </div>
               </div>
             </div>

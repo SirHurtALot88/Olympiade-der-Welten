@@ -97,6 +97,7 @@ import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type TrainingModernProps = TrainingCompactClientProps & {
   gameState: GameState;
@@ -887,7 +888,7 @@ function KaderTabelle({
       ...kopf("name", "Spieler", "auf"),
       render: (z) => (
         <span className="te-sp">
-          <Medaillon zeile={z} klein />
+          <SpielerBildLink id={z.playerId}><Medaillon zeile={z} klein /></SpielerBildLink>
           <span>
             <PassendText as="strong" mindest={0.6}><SpielerName zeile={z} onDetails={onDetails} /></PassendText>
             <small>
@@ -1132,7 +1133,7 @@ function ImBlick({
       </header>
       <div className="te-blick__koerper">
         <div className="te-blick__kopf">
-          <Medaillon zeile={zeile} />
+          <SpielerBildLink id={zeile.playerId}><Medaillon zeile={zeile} /></SpielerBildLink>
           <div>
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>
@@ -1583,7 +1584,7 @@ function SpielerAnsicht({
     <div className="te-spieler" data-testid="training-spieler">
       <section className="te-tafel te-sp-links">
         <div className="te-sp-fig">
-          <PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} />
+          <SpielerBildLink id={zeile.playerId}><PlayerPixelSprite playerId={zeile.playerId} size={200} dir="south" anim="walk" fallback={<Medaillon zeile={zeile} />} /></SpielerBildLink>
           <div className="te-sp-name">
             <h3><SpielerName zeile={zeile} onDetails={onDetails} /></h3>
             <p>

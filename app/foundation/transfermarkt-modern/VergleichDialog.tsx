@@ -13,6 +13,7 @@ import { WertBalken, WertKaestchen } from "@/components/foundation/broadcast/Wer
 import { spalteDisziplin } from "@/lib/foundation/stufen-farbe";
 import { potenzialFarbKlasse } from "@/lib/scouting/potenzial-farbe";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 type Zeile = { item: TransfermarktFreeAgentItem; sicht: SpielerSicht };
 
@@ -140,9 +141,9 @@ export default function VergleichDialog(props: {
               <div key={z.item.playerId}>
                 <div className="kopfk" style={props.kulisse ? { backgroundImage: `url(${props.kulisse})` } : undefined}>
                   <button type="button" className="knopf klein" onClick={() => props.onEntfernen(z.item.playerId)}>Entfernen</button>
-                  {bild ? <img className="por" src={bild} alt="" /> : sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : null}
+                  {bild ? <SpielerLink id={z.item.playerId} als="span" className="durch-link"><img className="por" src={bild} alt="" /></SpielerLink> : sprite ? <img className="fig" src={figurPoseUrl(sprite, "south")} alt="" /> : null}
                   <div className="txt">
-                    <h3>{z.item.name}</h3>
+                    <h3><SpielerLink id={z.item.playerId} als="span">{z.item.name}</SpielerLink></h3>
                     <small><KlassenFarbTag className={z.item.className} mitAchse={false} /> · {z.item.race}</small>
                     <div><button type="button" className="knopf klein" onClick={() => props.onVerhandeln(z.item.playerId)}>Verhandeln</button></div>
                   </div>

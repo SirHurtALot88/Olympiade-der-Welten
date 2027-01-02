@@ -17,6 +17,7 @@ import { FANPROFILE, type Fanfarbe } from "@/lib/marketing/marketing-daten";
 import type { MarketingTeamUebersicht } from "@/lib/marketing/marketing-team";
 import { getLeagueOf } from "@/lib/season/league-split";
 import { festerEigenerTopf } from "@/lib/sponsors/sponsor-topf-eingaben";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 import { C2, FarbeBalken, Liste, MINUS, ganz, tonWort, vz } from "./marketing-bausteine";
 
@@ -295,7 +296,7 @@ export default function MarketingFans({ gameState, teamId, u }: { gameState: Gam
             <div className="mk-hs" key={h.matchdayId}>
               <b className="bc-t mk-hs-tag">{h.matchdayIndex}</b>
               <span className="mk-hs-geg">
-                {teamName(h.gegnerId)}
+                <TeamLink id={h.gegnerId}>{teamName(h.gegnerId)}</TeamLink>
                 {h.ereignisse[0] ? <small>{h.ereignisse[0]}</small> : null}
               </span>
               {(["steh", "sitz", "loge"] as const).map((k) => (
@@ -349,7 +350,7 @@ export default function MarketingFans({ gameState, teamId, u }: { gameState: Gam
           </div>
           <p className="mk-note">
             Du liegst mit <b>{ganz(fans)}</b> Fans auf Platz <b>{rang}</b>.
-            {davor ? ` Zum Platz davor fehlen ${ganz(davor.fans - fans + 1)} Fans (${davor.name}).` : " Mehr Fans hat in deiner Liga niemand."}
+            {davor ? <> Zum Platz davor fehlen {ganz(davor.fans - fans + 1)} Fans (<TeamLink id={davor.teamId}>{davor.name}</TeamLink>).</> : " Mehr Fans hat in deiner Liga niemand."}
           </p>
         </div>
       </section>

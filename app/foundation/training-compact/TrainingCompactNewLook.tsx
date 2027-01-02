@@ -50,6 +50,7 @@ import {
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { bisEinschlText } from "@/lib/contracts/vertragsende";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 /**
  * "Neuer Look" Training — Steuer-Tabelle (Paket T5) + Klassen-Stat-Vorschau (Paket T6).
@@ -866,6 +867,7 @@ function NlTrainingPlayerRow({
         <td className="nl-training-row-player">
           <FoundationPlayerPortraitPreview {...portraitPreviewProps}>
             <span className="nl-training-row-avatar">
+              <SpielerBildLink id={row.player.id}>
               <OptimizedMediaImage
                 className="nl-training-row-avatar-media"
                 src={portrait.previewSrc ?? portrait.src}
@@ -874,6 +876,7 @@ function NlTrainingPlayerRow({
                 onErrorClassName="nl-training-row-avatar-media"
                 loading="lazy"
               />
+              </SpielerBildLink>
             </span>
           </FoundationPlayerPortraitPreview>
           <span className="nl-training-row-copy">

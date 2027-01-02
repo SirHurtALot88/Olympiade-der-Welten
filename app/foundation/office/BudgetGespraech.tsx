@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, TeamLink } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
 import { liesBudgetEntwurf, merkeBudgetEntwurf, vergissBudgetEntwurf, gezeigteTischPunkte } from "@/lib/finance/budget-gespraech-entwurf";
@@ -53,6 +53,7 @@ import BudgetHebelSpalten from "./BudgetHebelSpalten";
 import { Verhandlungstisch, type TischKachel, type TischWerk } from "./Verhandlungstisch";
 
 import { VORSTAND_PORTRAET as PORTRAET } from "@/lib/finance/vorstand-portraet";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import "./budget-gespraech.css";
 
@@ -213,7 +214,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         titel="Budget-Gespräch"
         untertitel={
           <>
-            <b className="bc-t">{team?.name}</b> · Saison {saisonNr} · {saisonNr <= 1 ? "vor dem Draft" : "vor dem Transferfenster"}
+            <b className="bc-t"><TeamLink id={teamId}>{team?.name}</TeamLink></b> · Saison {saisonNr} · {saisonNr <= 1 ? "vor dem Draft" : "vor dem Transferfenster"}
           </>
         }
         mitte={titel.map(([name, erw, erwText], i) => (
@@ -746,8 +747,10 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
           {tisch.map((z) => (
             <div key={z.teamId} title={z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
-              <span><b>{z.ownerLabel} · {z.teamName}</b><small>{z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}</small></span>
+              <TeamBildLink id={z.teamId}>
+                <img src={getStaticTeamLogoUrl(z.teamId) ?? ""} alt="" />
+              </TeamBildLink>
+              <span><b>{z.ownerLabel} · <TeamLink id={z.teamId}>{z.teamName}</TeamLink></b><small>{z.fuehrung === "ki" ? "Halbautomatik: KI führt das Gespräch" : "selbst"}</small></span>
               <span className={`marke ${z.status === "unterschrieben" ? "gut" : "gold"}`}>{z.teamId === teamId && !unterschrieben ? `Schritt ${schritt}` : z.status === "unterschrieben" ? "unterschrieben" : "verhandelt"}</span>
             </div>
           ))}
@@ -808,6 +811,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         wahl={punkte}
         onWahl={(w) => setPunkte(w as TischWahl)}
         wappen={wappen}
+        teamId={teamId}
         teamName={team?.name ?? teamId}
         manager={tisch.find((z) => z.teamId === teamId)?.ownerLabel ?? "Manager"}
         portraet={`/portraits/vorstand/${p.datei}.png`}

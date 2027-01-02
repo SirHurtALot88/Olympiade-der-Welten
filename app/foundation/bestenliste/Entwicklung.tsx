@@ -13,16 +13,17 @@ import {
   Spaltenkopf,
   TipInhalt,
   Tz,
-  Wappen,
   naechsterSort,
   sortiere,
   z,
   type Sort,
   type Spalte,
   type TeamKurz,
+  WappenLink,
 } from "@/app/foundation/bestenliste/teile";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueEntwicklungsRangliste, entwicklungsListen, type EntwicklungsZeile } from "@/lib/foundation/bestenlisten/entwicklung-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type Props = {
   gameState: GameState;
@@ -129,8 +130,8 @@ function Liste({
                 <KlassenBild klasse={x.klasse} />
               </span>
               <span className="li bl-ew-team">
-                <Wappen team={teams.get(x.teamId)} />
-                <span>{teamName(x.teamId)}</span>
+                <WappenLink team={teams.get(x.teamId)} teamId={x.teamId} />
+                <span><TeamLink id={x.teamId}>{teamName(x.teamId)}</TeamLink></span>
               </span>
               {zweiLigen ? <span className="mi">{x.liga ? <span className={`bl-lg l${x.liga}`}>{x.liga}</span> : "–"}</span> : null}
               <Tz

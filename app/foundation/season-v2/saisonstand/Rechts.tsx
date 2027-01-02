@@ -8,10 +8,11 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { TipInhalt, Tz } from "@/app/foundation/bestenliste/teile";
 import { formkartenStrafeSatz, type FormkartenStrafe } from "@/lib/season/form-card-penalty-service";
-import { DIkon, mitVorzeichen, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, mitVorzeichen, RangKaestchen, TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { BalkenSchild, PaarListe } from "@/app/foundation/season-v2/saisonstand/PaarListe";
 import { platzRaenge, type Paarung } from "@/lib/season/saisonstand-liga-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /* ------------------------------------------------------------------ Nächster Spieltag ------------------------------------------------------------------ */
 
@@ -102,9 +103,9 @@ export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: Saison
   return (
     <section className="bl-tafel ssn-team" data-testid="ssm-teamkarte">
       <div className="ssn-tkopf">
-        <TeamWappen team={team} className="ssn-tlogo" />
+        <TeamWappenLink team={team} className="ssn-tlogo" />
         <div>
-          <h2>{team.zeile.teamName}</h2>
+          <h2><TeamLink id={team.id} als="span">{team.zeile.teamName}</TeamLink></h2>
           <small>
             {hat ? `Platz ${team.platz} · ${zahl(team.punkte)} Punkte` : "noch keine Wertung"}
             {team.zeile.isSelected ? " · dein Team" : ctx.manager(team.id) ? ` · Manager ${ctx.manager(team.id)}` : " · KI"}
@@ -150,7 +151,7 @@ export function TeamTafel({ ctx, team, duellSatz, strafe = null }: { ctx: Saison
           return (
             <Tz key={r.st} className={`ssn-rpk${r.st === ctx.naechster?.nr ? " als" : ""}`} inhalt={<SpielTip ctx={ctx} a={team} b={g} nr={r.st} />} onClick={() => ctx.waehle(g.id)} ausrichtung="rechts">
               <span className="ssn-stnr"><span className="lang">Spieltag </span><span className="kurz">ST </span>{r.st}</span>
-              <TeamWappen team={g} />
+              <TeamWappenLink team={g} />
               <RangKaestchen rang={gegnerRang(g.id)} groesse={n} />
               <span className="ssn-dz">
                 {disziplinen.map((x) => {

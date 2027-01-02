@@ -26,6 +26,7 @@ import type { KarriereDaten, KarriereZeile } from "@/lib/foundation/spielerprofi
 import { SpanneKaestchen } from "../stufen-anzeige";
 import type { SichtZeile } from "./sicht";
 import { de, DiszZeichen, Liste, Nix, spieltageText, Tipp, type Eintrag } from "./teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type Ctx = {
   /** Feld aller Spieler, an dem eine Stärke-Spanne eingefärbt wird (wie im Überblick). */
@@ -257,9 +258,9 @@ const SPALTEN: Spalte[] = [
     sort: (z) => z.teamName,
     zelle: (z) => (
       <Tipp inhalt={teamHover(z)} klasse="kr-team" ausrichtung="links">
-        {z.logoUrl ? <OptimizedMediaImage className="kr-wappen" src={z.logoUrl} alt="" fallbackLabel={z.teamName?.slice(0, 2).toUpperCase()} /> : null}
+        {z.logoUrl ? <TeamLink id={z.teamId} als="span" className="durch-link"><OptimizedMediaImage className="kr-wappen" src={z.logoUrl} alt="" fallbackLabel={z.teamName?.slice(0, 2).toUpperCase()} /></TeamLink> : null}
         <PassendText as="span" mindest={0.7} className="kr-passt">
-          {z.teamName ?? (z.ort === "frei" ? "ohne Verein" : "–")}
+          <TeamLink id={z.teamId} als="span">{z.teamName ?? (z.ort === "frei" ? "ohne Verein" : "–")}</TeamLink>
           {z.teamTeile ? <small> +{z.teamTeile.length - 1}</small> : null}
           {z.zeitraum ? <small> {z.zeitraum}</small> : null}
         </PassendText>

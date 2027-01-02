@@ -8,7 +8,7 @@
  */
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
-import { BcIcon, NamenLink } from "@/components/foundation/broadcast";
+import { BcIcon, NamenLink, SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
@@ -52,7 +52,9 @@ function Koepfe({ spieler, gewertet, onOpenPlayer }: { spieler: SpTopSpieler[]; 
         <span key={p.playerId} className={`kf a-${p.achse ?? "soc"}`} data-bc-tip={`${p.name}\n${p.text.replaceAll(" · ", "\n")}`} tabIndex={0}>
           {p.portraitSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.portraitSrc} alt="" loading="lazy" />
+            <SpielerLink id={onOpenPlayer ? p.playerId : null} als="span" className="spl-bildlink" titel={`${p.name} · Spielerprofil öffnen`}>
+              <img src={p.portraitSrc} alt="" loading="lazy" />
+            </SpielerLink>
           ) : (
             <i className="ph">{p.initials}</i>
           )}
@@ -109,7 +111,9 @@ function GruppeMitte({ ctx, tag, slot }: { ctx: SpKontext; tag: SpTag; slot: SpS
           const t = modell.teamVon.get(m.teamId);
           return (
             <span key={m.teamId} className="gt">
-              <Wappen team={t} klasse="s" />
+              <TeamLink id={m.teamId} als="span" className="spl-bildlink">
+                <Wappen team={t} klasse="s" />
+              </TeamLink>
               <b className="bc-t">{tag.gewertet && m.platz != null ? `${m.platz}.` : raenge[m.teamId] != null ? `${raenge[m.teamId]}.` : "–"}</b>
             </span>
           );
@@ -292,7 +296,9 @@ export default function SpielplanSpiel({ ctx, tag, gameState, nach }: { ctx: SpK
     const f = formVor(modell, t.teamId, tag.nr);
     return (
       <div className={`spl-tm ${seite}`}>
-        <Wappen team={t} klasse="riesig" />
+        <TeamLink id={ctx.onOpenTeam ? t.teamId : null} als="span" className="spl-bildlink" titel={`${t.name} · Teamseite öffnen`}>
+          <Wappen team={t} klasse="riesig" />
+        </TeamLink>
         <div className="txt">
           <span className="zl">
             <span className="ort" data-bc-tip={seite === "h" ? (t.teamId === blickId ? ticketTipp : "Heimrecht dieses Spieltags") : "Gast in dieser Paarung"} tabIndex={0}>

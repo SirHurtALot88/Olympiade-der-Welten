@@ -15,6 +15,8 @@ import type { GespraechAnsicht, Karte } from "@/lib/klub/klub-gespraech";
 
 import "./angebots-tisch.css";
 import "./klub-gespraech.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export type GespraechSende = (daten: Record<string, unknown>) => Promise<{ success?: boolean; error?: string | null; ansicht?: GespraechAnsicht | null; gesendet?: boolean; geaendert?: boolean }>;
 
@@ -107,6 +109,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
+  useZuBeiTeamseite(onZu);
 
   // Kredit: Satz und Raten rechnet der Server, sobald Betrag, Laufzeit oder Zugabe wechseln.
   const kreditVorschlag = (() => {
@@ -303,7 +306,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
         {a.ich.logo ? <OptimizedMediaImage src={a.ich.logo} alt={a.ich.name} className="wappen gross" /> : null}
         <div>
           <span>Klubgespräch</span>
-          <h2>{a.partner.name}</h2>
+          <h2><TeamLink id={a.partner.teamId} als="span">{a.partner.name}</TeamLink></h2>
         </div>
         {kopf ? <div className="klubzahlen">{kopf}</div> : null}
         <div className="weiter">
@@ -317,11 +320,11 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             {a.partner.bild ? (
               <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
             ) : a.partner.logo ? (
-              <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen riesig" />
+              <TeamLink id={a.partner.teamId} als="span" className="durch-link"><OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen riesig" /></TeamLink>
             ) : null}
             <div>
               <h2>{a.partner.manager}</h2>
-              <small>{a.partner.name} · {a.partner.stufe}</small>
+              <small><TeamLink id={a.partner.teamId} als="span">{a.partner.name}</TeamLink> · {a.partner.stufe}</small>
             </div>
           </div>
           {!a.partner.mensch ? (

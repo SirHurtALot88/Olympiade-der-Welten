@@ -33,6 +33,8 @@ import {
   type WeiterEingabe,
 } from "@/lib/foundation/battle-arena/arena-spielende";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * SPIELENDE DER ARENA (13.12., Mockup public/mockups/arena-spielende-modern-07-12.html, Erklaerung docs/design/arena-spielende-modern-07-12.md).
@@ -398,10 +400,14 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
         <div className="rechts">
           {stern ? (
             <div className="sds" data-testid="arena-spielende-spieler-des-spiels">
-              <Portrait src={stern.portrait} name={stern.n} />
+              <SpielerBildLink id={stern.playerId}>
+                <Portrait src={stern.portrait} name={stern.n} />
+              </SpielerBildLink>
               <div>
                 <small>★ Spieler des Spiels</small>
-                <b>{stern.n}</b>
+                <b>
+                  <SpielerLink id={stern.playerId}>{stern.n}</SpielerLink>
+                </b>
                 <span>
                   Impact {de1(stern.impact)} (<i className={stern.delta > 0.04 ? "plus" : stern.delta < -0.04 ? "minus" : "null"}>{vorzeichen1(stern.delta)}</i>)
                 </span>
@@ -410,12 +416,16 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
           ) : null}
           {teamplayer?.team ? (
             <div className="sds tp" data-testid="arena-spielende-teamplayer" title="Die meisten Hilfen im Spiel: am Seil hochgezogen oder angeschoben. Der Helfer zahlt mit Stillstand und Puste.">
-              <Portrait src={teamplayer.portrait} name={teamplayer.n} />
+              <SpielerBildLink id={teamplayer.playerId}>
+                <Portrait src={teamplayer.portrait} name={teamplayer.n} />
+              </SpielerBildLink>
               <div>
                 <small>
                   <Ico n="team" /> Teamplayer des Spiels
                 </small>
-                <b>{teamplayer.n}</b>
+                <b>
+                  <SpielerLink id={teamplayer.playerId}>{teamplayer.n}</SpielerLink>
+                </b>
                 <span>{teamHilfeText(teamplayer.team)}</span>
               </div>
             </div>
@@ -564,10 +574,12 @@ function TafelLeistung({ p, stern }: { p: ArenaSpielendeProps; stern: string | n
       <div key={x.key} className={`tz ${x.seite === 0 ? "heim" : "gast"} ${stern === x.key ? "stern" : ""}`} data-testid="arena-spielende-spieler">
         <span className="nr">{rang}</span>
         <span className="sp1">
-          <Portrait src={x.portrait} name={x.n} />
+          <SpielerBildLink id={x.playerId}>
+            <Portrait src={x.portrait} name={x.n} />
+          </SpielerBildLink>
           <div>
             <b>
-              <u>{teamKurzVon(p, x.seite === 0 ? p.heimTeamId : p.gastTeamId)}</u> {x.n}
+              <u>{teamKurzVon(p, x.seite === 0 ? p.heimTeamId : p.gastTeamId)}</u> <SpielerLink id={x.playerId}>{x.n}</SpielerLink>
               {stern === x.key ? <Ico n="stern" /> : null}
               {x.team?.gegeben ? (
                 <em className="hilfe" title={teamHilfeText(x.team)} data-testid="arena-spielende-hilfe-marke">

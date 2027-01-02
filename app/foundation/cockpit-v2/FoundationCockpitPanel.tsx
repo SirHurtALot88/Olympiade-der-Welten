@@ -77,6 +77,7 @@ import type { TeamManagementSnapshotRow } from "@/lib/foundation/team-management
 import type { SaveSummary } from "@/lib/persistence/types";
 import { formatGermanSaveTimestamp } from "@/lib/utils/format-datetime";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export interface FoundationCockpitPanelProps {
   activeSaveId: string;
@@ -2154,7 +2155,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <tr key={`matchday-mvp-top-d1-${entry.playerId}-${entry.rankInDiscipline}`} onClick={() => void openPlayerDrawerById(entry.playerId)}>
                               <td>{entry.rankInDiscipline}</td>
                               <td>{entry.playerName}</td>
-                              <td>{entry.teamName}</td>
+                              <td><TeamLink id={entry.teamId} als="span">{entry.teamName}</TeamLink></td>
                               <td>{formatLocalePoints(entry.finalPlayerScore, 1)}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
                               <td>{entry.mutatorPpsBonus != null && entry.mutatorPpsBonus > 0 ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
@@ -2185,7 +2186,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <tr key={`matchday-mvp-top-d2-${entry.playerId}-${entry.rankInDiscipline}`} onClick={() => void openPlayerDrawerById(entry.playerId)}>
                               <td>{entry.rankInDiscipline}</td>
                               <td>{entry.playerName}</td>
-                              <td>{entry.teamName}</td>
+                              <td><TeamLink id={entry.teamId} als="span">{entry.teamName}</TeamLink></td>
                               <td>{formatLocalePoints(entry.finalPlayerScore, 1)}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
                               <td>{entry.mutatorPpsBonus != null && entry.mutatorPpsBonus > 0 ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
@@ -2215,7 +2216,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <tr key={`matchday-mvp-pp-${entry.disciplineSide}-${entry.playerId}-${entry.rankInDiscipline}`} onClick={() => void openPlayerDrawerById(entry.playerId)}>
                               <td>{entry.disciplineName}</td>
                               <td>{entry.playerName}</td>
-                              <td>{entry.teamName}</td>
+                              <td><TeamLink id={entry.teamId} als="span">{entry.teamName}</TeamLink></td>
                               <td>{entry.mutatorPpsBonus != null ? formatLocalePoints(entry.mutatorPpsBonus, 1) : "—"}</td>
                               <td>{entry.mutatorSelectedTraitLabels?.length ? entry.mutatorSelectedTraitLabels.map(traitAnzeige).join(" + ") : "—"}</td>
                               <td>{entry.pointsAwarded != null ? formatLocalePoints(entry.pointsAwarded, 1) : "—"}</td>
@@ -2890,7 +2891,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                         </div>
                         {cockpitAiSeasonAuditWarningTeams.slice(0, 5).map((team) => (
                           <div className="season-completion-ai-team" key={`completion-ai-${team.teamId}`}>
-                            <strong>{team.teamCode} · {team.teamName}</strong>
+                            <strong><TeamLink id={team.teamId}>{team.teamCode}</TeamLink> · <TeamLink id={team.teamId}>{team.teamName}</TeamLink></strong>
                             <span>
                               {team.warnings.map(formatAiLineupAuditWarning).join(" · ")}
                             </span>
@@ -2959,18 +2960,20 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                               return (
                                 <>
                                   <div className="season-review-hero-logo">
-                                    <OptimizedMediaImage
-                                      className="season-review-hero-logo-img"
-                                      src={logo?.src}
-                                      alt={`${champion?.name ?? "Champion"} Logo`}
-                                      loading="lazy"
-                                      fetchPriority="low"
-                                      fallback={<span>{logo?.initials ?? "CH"}</span>}
-                                    />
+                                    <TeamLink id={champion?.teamId} als="span">
+                                      <OptimizedMediaImage
+                                        className="season-review-hero-logo-img"
+                                        src={logo?.src}
+                                        alt={`${champion?.name ?? "Champion"} Logo`}
+                                        loading="lazy"
+                                        fetchPriority="low"
+                                        fallback={<span>{logo?.initials ?? "CH"}</span>}
+                                      />
+                                    </TeamLink>
                                   </div>
                                   <div>
                                     <span className="eyebrow">Champion</span>
-                                    <h4>{champion?.name ?? "—"}</h4>
+                                    <h4><TeamLink id={champion?.teamId} als="span">{champion?.name ?? "—"}</TeamLink></h4>
                                     <p>{champion?.label ?? "Kein finaler Saisonstand vorhanden."}</p>
                                   </div>
                                 </>
@@ -2981,7 +2984,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <div>
                               <strong>Top 3 Teams</strong>
                               {seasonTransitionFeed.seasonReview.finalTable.slice(0, 3).map((entry, tableIndex) => (
-                                <span key={`review-table-${entry.id}`}>{tableIndex + 1}. {entry.name} · {entry.label}</span>
+                                <span key={`review-table-${entry.id}`}>{tableIndex + 1}. <TeamLink id={entry.id} als="span">{entry.name}</TeamLink> · {entry.label}</span>
                               ))}
                               {seasonTransitionFeed.seasonReview.finalTable.length === 0 ? <span>—</span> : null}
                             </div>
@@ -2994,15 +2997,19 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                                   <span className="season-review-player-row" key={`review-player-${entry.id}`}>
                                     <span className="season-review-player-avatar">
                                       {portrait?.thumbSrc ?? portrait?.src ? (
-                                        <PlayerPortrait
-                                          src={portrait.thumbSrc ?? portrait.src}
-                                          initials={portrait.initials}
-                                          alt={`${entry.name} Portrait`}
-                                          className=""
-                                        />
+                                        <SpielerLink id={entry.id} als="span">
+                                          <PlayerPortrait
+                                            src={portrait.thumbSrc ?? portrait.src}
+                                            initials={portrait.initials}
+                                            alt={`${entry.name} Portrait`}
+                                            className=""
+                                          />
+                                        </SpielerLink>
                                       ) : portrait?.initials ?? playerIndex + 1}
                                     </span>
-                                    {entry.name} · {entry.label}
+                                    <span>
+                                      <SpielerLink id={entry.id} als="span">{entry.name}</SpielerLink> · {entry.label}
+                                    </span>
                                   </span>
                                 );
                               })}
@@ -3013,7 +3020,15 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             {seasonTransitionFeed.seasonReview.awards.slice(0, 8).map((award) => (
                               <div className="season-review-award-card" key={`review-award-${award.awardId}`}>
                                 <span>{award.label}</span>
-                                <strong>{award.winnerName}</strong>
+                                <strong>
+                                  {award.winnerType === "player" ? (
+                                    <SpielerLink id={award.winnerId}>{award.winnerName}</SpielerLink>
+                                  ) : award.winnerType === "team" ? (
+                                    <TeamLink id={award.winnerId}>{award.winnerName}</TeamLink>
+                                  ) : (
+                                    award.winnerName
+                                  )}
+                                </strong>
                                 <small>{award.reason}</small>
                               </div>
                             ))}
@@ -3039,7 +3054,7 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                                       className={`season-review-award-card is-${entry.resultLabel}`}
                                       key={`objective-settlement-${entry.teamId}`}
                                     >
-                                      <span>{entry.teamName}</span>
+                                      <span><TeamLink id={entry.teamId} als="span">{entry.teamName}</TeamLink></span>
                                       <strong>
                                         {entry.completed}/{entry.completed + entry.failed + entry.atRisk + entry.open} Ziele
                                       </strong>
@@ -3055,14 +3070,14 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <div>
                               <strong>Diszi-Highlights</strong>
                               {seasonTransitionFeed.seasonReview.topDisciplinePerformances.slice(0, 4).map((entry) => (
-                                <span key={`review-diszi-${entry.id}`}>{entry.name} · {entry.label}</span>
+                                <span key={`review-diszi-${entry.id}`}><SpielerLink id={entry.playerId} als="span">{entry.name}</SpielerLink> · {entry.label}</span>
                               ))}
                               {seasonTransitionFeed.seasonReview.topDisciplinePerformances.length === 0 ? <span>—</span> : null}
                             </div>
                             <div>
                               <strong>Transfers</strong>
                               {seasonTransitionFeed.seasonReview.transferHighlights.slice(0, 4).map((entry) => (
-                                <span key={`review-transfer-${entry.transferId}`}>{entry.label}: {entry.playerName} · {entry.value ?? "—"}</span>
+                                <span key={`review-transfer-${entry.transferId}`}>{entry.label}: <SpielerLink id={entry.playerId} als="span">{entry.playerName}</SpielerLink> · {entry.value ?? "—"}</span>
                               ))}
                               {seasonTransitionFeed.seasonReview.transferHighlights.length === 0 ? <span>—</span> : null}
                             </div>
@@ -3076,14 +3091,14 @@ function FoundationCockpitPanelComponent(props: FoundationCockpitPanelProps) {
                             <div>
                               <strong>XP Entwicklung</strong>
                               {(seasonTransitionFeed.seasonReview.xpDevelopmentRankings?.topImproved ?? []).slice(0, 3).map((entry) => (
-                                <span key={`review-xp-top-${entry.playerId}`}>{entry.playerName} · +{entry.attributeDelta} Attr · {entry.xpEarned} XP</span>
+                                <span key={`review-xp-top-${entry.playerId}`}><SpielerLink id={entry.playerId} als="span">{entry.playerName}</SpielerLink> · +{entry.attributeDelta} Attr · {entry.xpEarned} XP</span>
                               ))}
                               {(seasonTransitionFeed.seasonReview.xpDevelopmentRankings?.topImproved.length ?? 0) === 0 ? <span>noch keine fairen Before/After-Snapshots</span> : null}
                             </div>
                             <div>
                               <strong>{seasonTransitionFeed.seasonReview.xpDevelopmentRankings?.bottomLabel === "declined" ? "Regression Bottom" : "Least improved"}</strong>
                               {(seasonTransitionFeed.seasonReview.xpDevelopmentRankings?.bottom20 ?? []).slice(0, 3).map((entry) => (
-                                <span key={`review-xp-bottom-${entry.playerId}`}>{entry.playerName} · {entry.attributeDelta} Attr · {entry.xpSpent} XP spent</span>
+                                <span key={`review-xp-bottom-${entry.playerId}`}><SpielerLink id={entry.playerId} als="span">{entry.playerName}</SpielerLink> · {entry.attributeDelta} Attr · {entry.xpSpent} XP spent</span>
                               ))}
                               {(seasonTransitionFeed.seasonReview.xpDevelopmentRankings?.bottom20.length ?? 0) === 0 ? <span>—</span> : null}
                             </div>

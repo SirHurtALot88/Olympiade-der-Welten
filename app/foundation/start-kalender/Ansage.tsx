@@ -7,6 +7,7 @@
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { ANSAGE_EINSATZ, type AnsageVorschlag } from "@/lib/ansage/ansage";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 export type AnsageAnzeige = {
   vorschlaege: Array<AnsageVorschlag & { bild: string | null }>;
@@ -61,7 +62,9 @@ export function AnsageListe({ a }: { a: AnsageAnzeige }) {
                 {v.art === "disziplin" ? (
                   <DisziplinIkon disciplineId={v.disciplineId} label={v.titel} size="3.6em" rand="0" />
                 ) : v.bild ? (
-                  <OptimizedMediaImage src={v.bild} alt="" className="skal-ansageportrait" loading="eager" fallback={<span className="skal-ansageportrait skal-leer">?</span>} />
+                  <SpielerLink id={v.playerId} als="span" className="skal-bildlink">
+                    <OptimizedMediaImage src={v.bild} alt="" className="skal-ansageportrait" loading="eager" fallback={<span className="skal-ansageportrait skal-leer">?</span>} />
+                  </SpielerLink>
                 ) : (
                   <span className="skal-ansageportrait skal-leer">?</span>
                 )}

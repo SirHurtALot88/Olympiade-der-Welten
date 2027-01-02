@@ -270,3 +270,6 @@
 .skal .skal-zwei b.is-offen { color: var(--stufe-orange); }
 .skal .skal-zwei b.is-gut { color: var(--stufe-gruen); }
 @media (max-width: 760px) { .skal .skal-geldreihe { grid-auto-flow: row; } .skal .skal-linie-feld { min-height: 8em; } }
+
+/* Bild als Link (Profil/Teamseite): kein eigener Kasten, das Layout bleibt wie ohne Link. */
+.bc-name.skal-bildlink { display: contents; }

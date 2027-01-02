@@ -21,6 +21,8 @@ import HausregelSchalter from "./HausregelSchalter";
 import { antwortHinweis, antwortTitel, geld, HALTUNG_KOPF, KARTE_NAME, kartenLage, karteVon, REAKTION, strafeErklaerung, ZITAT } from "./karten-modell";
 import "@/components/foundation/broadcast/broadcast.css";
 import "./gespraech.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export default function KartenGespraechFenster({
   eintrag,
@@ -55,6 +57,7 @@ export default function KartenGespraechFenster({
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onClose]);
+  useZuBeiTeamseite(onClose);
 
   const lage = kartenLage(gameState, eintrag, spieler);
   const haltung = karteVon(eintrag)?.haltung ?? "normal";
@@ -89,10 +92,10 @@ export default function KartenGespraechFenster({
   return createPortal(
     <div className="bc gz gz-karte" role="dialog" aria-modal="true" aria-label={`Strafe für ${spieler.name}`} data-testid="karten-gespraech">
       <header className="gz-kopf">
-        <OptimizedMediaImage src={wappen} alt={team?.name ?? ""} className="gz-wappen" fallback={<span />} />
+        <TeamLink id={team?.teamId} als="span" className="durch-link"><OptimizedMediaImage src={wappen} alt={team?.name ?? ""} className="gz-wappen" fallback={<span />} /></TeamLink>
         <div>
           <small>Nach Spieltag {eintrag.spieltag - 1}</small>
-          <h2>Strafe für {spieler.name}</h2>
+          <h2>Strafe für <SpielerLink id={spieler.id} als="span">{spieler.name}</SpielerLink></h2>
         </div>
         <div className="gz-spaeter">
           <button type="button" onClick={onClose} data-testid="gespraech-schliessen">
@@ -104,9 +107,9 @@ export default function KartenGespraechFenster({
 
       <aside className="gz-wer">
         <div className="gz-portraet">
-          <GrossesPortraet className="gz-gross" ersatzKlasse="gz-gross gz-ersatz" url={bild} name={spieler.name} testId="gespraech-portraet" />
+          <SpielerLink id={spieler.id} als="span" className="durch-link"><GrossesPortraet className="gz-gross" ersatzKlasse="gz-gross gz-ersatz" url={bild} name={spieler.name} testId="gespraech-portraet" /></SpielerLink>
           <div className="gz-name">
-            <b>{spieler.name}</b>
+            <b><SpielerLink id={spieler.id} als="span">{spieler.name}</SpielerLink></b>
             <span>{[spieler.className, alter != null ? `${alter} Jahre` : null].filter(Boolean).join(", ")}</span>
           </div>
         </div>

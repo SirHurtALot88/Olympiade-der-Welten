@@ -875,3 +875,5 @@
 .tmk [data-testid="tm-tisch"] .dg .buehne-f:has(+ .tisch-achsen) .sbf-bild{height:calc(11 * var(--u))}
 
 .tmk [data-testid="tm-tisch"] .dg>div>.dsp:has(.chance){gap:calc(.4 * var(--u))}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

@@ -26,6 +26,7 @@ import { geld, marktwertGeld, zahl } from "./bausteine";
 import { DisziplinWert, OvrWert } from "./stufen-anzeige";
 import { VerhandlungWerte } from "./VerhandlungWerte";
 import type { SpielerprofilModell } from "./use-spielerprofil-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /** Ein Hover mit Überschrift und einem Satz (die Erklärungen stehen nur hier, nie im Fließtext der Maske). */
 function Tipp({ titel, text, klasse, children }: { titel: string; text: string; klasse?: string; children: ReactNode }) {
@@ -145,8 +146,8 @@ export function VerhandlungUeberblick({ data, modell }: { data: PlayerDetailDraw
               )}
             </div>
             <div className="vf-zeile">
-              {logo ? <OptimizedMediaImage className="vf-wp" src={logo} alt="" /> : null}
-              <span className="vf-tm">{data.teamName ?? "Vertragslos"}</span>
+              {logo ? <TeamLink id={data.teamId} als="span" className="durch-link"><OptimizedMediaImage className="vf-wp" src={logo} alt="" /></TeamLink> : null}
+              <span className="vf-tm">{data.teamName ? <TeamLink id={data.teamId} als="span">{data.teamName}</TeamLink> : "Vertragslos"}</span>
             </div>
             {data.teamId !== meinTeamId ? <TalentReifeHinweis gameState={gameState} teamId={meinTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
           </div>

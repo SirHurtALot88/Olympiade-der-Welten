@@ -7,8 +7,8 @@
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { naechsterSort, Portrait, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, PlatzWechsel, TeamWappen, zahl, type SaisonKontext } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
-import { NamenLink } from "@/components/foundation/broadcast";
+import { DIkon, PlatzWechsel, TeamWappenLink, zahl, type SaisonKontext } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { NamenLink, SpielerLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
 import { effizienzMindestEinsaetze, effizienzSortWert, effizienzText, ppEffizienzRechner } from "@/lib/foundation/bestenlisten/effizienz";
@@ -102,10 +102,12 @@ export default function TopSpieler({
                   <span className="mi ssn-rang">{z.rang}</span>
                   {vorSaison ? null : <PlatzWechsel wechsel={z.wechsel} vorPlatz={z.vorRang} platz={z.rang} name={z.name} />}
                   <span className="li">
-                    <Portrait s={z} />
+                    <SpielerLink id={z.playerId} als="span" className="bl-bl">
+                      <Portrait s={z} />
+                    </SpielerLink>
                     <NamenLink als="span" className="bl-nm ssn-spn" onOpen={() => onSpieler(z.playerId)} titel={`${z.name} · Spielerakte öffnen`}>{z.name}</NamenLink>
                   </span>
-                  <span className="mi">{team ? <TeamWappen team={team} /> : "–"}</span>
+                  <span className="mi">{team ? <TeamWappenLink team={team} /> : "–"}</span>
                   <span className="staerke">{z.staerke ? (z.staerke.von === z.staerke.bis ? zahl(z.staerke.von) : `${zahl(z.staerke.von)}–${zahl(z.staerke.bis)}`) : zahl(z.wert)}</span>
                   {vorSaison || schmal ? null : <span>{effizienzText(effizienz.get(z.playerId) ?? null)}</span>}
                   {hatForm ? (

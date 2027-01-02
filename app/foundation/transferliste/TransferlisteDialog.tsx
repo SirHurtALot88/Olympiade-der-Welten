@@ -15,6 +15,7 @@ import { auslandsAngeboteFuer } from "@/lib/resolve/auslands-angebote";
 import { gueltigerWunschpreis } from "@/lib/market/transferliste";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import "./transferliste.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 export type TransferlisteAktion = "setzen" | "preis" | "entfernen";
 
@@ -95,8 +96,8 @@ function AufstandWarnung({ aufstand, gameState, gender }: { aufstand: NonNullabl
               const bild = getPlayerPortraitBrowserUrl(f.id, s?.portraitUrl ?? null, s?.portraitPath ?? null);
               return (
                 <li key={f.id}>
-                  <OptimizedMediaImage src={bild} alt={f.name} className="tl-bild" width={96} height={96} />
-                  <b>{f.name}</b>
+                  <SpielerLink id={f.id} als="span" className="durch-link"><OptimizedMediaImage src={bild} alt={f.name} className="tl-bild" width={96} height={96} /></SpielerLink>
+                  <b><SpielerLink id={f.id} als="span">{f.name}</SpielerLink></b>
                   <span>{f.bund ? "Bund" : "Freund"}</span>
                 </li>
               );
@@ -203,7 +204,7 @@ export function TransferlisteDialog({
       >
         <header>
           <small>{stand.gelistet ? "Steht auf der Transferliste" : "Auf die Transferliste"}</small>
-          <h3>{spieler.name}</h3>
+          <h3><SpielerLink id={spieler.id} als="span">{spieler.name}</SpielerLink></h3>
         </header>
         <dl className="tl-werte">
           <div>

@@ -18,6 +18,7 @@ import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { abendDaten, saisonSchicksal, teamKopf } from "@/lib/foundation/saison-woche/postseason-modell";
 import { sommerGeldDaten, vorstandGesicht } from "@/lib/foundation/saison-woche/sommer-geld-modell";
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export default function AbendWoche(kontext: WochenSeitenProps) {
   const { gameState, teamId, saveId } = kontext;
@@ -106,7 +107,7 @@ export default function AbendWoche(kontext: WochenSeitenProps) {
       <section className="dpo dpo-eingang" data-testid="postseason-abend-eingang">
         <OptimizedMediaImage className="dpo-eingang__bild" src="/sprites/feier/buehne-liga2.png" alt="" fallbackLabel="" loading="eager" />
         <div className="dpo-eingang__text">
-          <OptimizedMediaImage className="dpo-logo" src={team.logoUrl} alt="" fallbackLabel="?" />
+          <TeamLink id={team.teamId} als="span" className="durch-link"><OptimizedMediaImage className="dpo-logo" src={team.logoUrl} alt="" fallbackLabel="?" /></TeamLink>
           <h2>Der große Abend</h2>
           <p>
             {schicksal.titel} {schicksal.satz}

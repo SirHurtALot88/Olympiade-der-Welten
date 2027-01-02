@@ -29,6 +29,7 @@ import { SponsorWappenBild } from "./sponsoren-bits";
 import { ZielInfo, ZielLeiterListe, mitFarbwort, zielInfoAbsaetze } from "./SponsorZielBausteine";
 import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type SterneAnsicht = "angebote" | "vertrag" | "saison" | "tv";
 export type SterneWahl = { vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] };
@@ -102,7 +103,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
         wappenAlt={teamName}
         untertitel={
           <>
-            {teamName} · <b>Liga {u.liga}</b> · {phase}
+            <TeamLink id={teamId}>{teamName}</TeamLink> · <b>Liga {u.liga}</b> · {phase}
           </>
         }
         mitte={
@@ -1338,7 +1339,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
                   {p.tabelle.map((r) => (
                     <div key={r.teamId} className={r.eigenes ? "ich" : undefined}>
                       <span className="bc-t">{r.rang}</span>
-                      <span>{r.teamName}</span>
+                      <span><TeamLink id={r.teamId}>{r.teamName}</TeamLink></span>
                       <span className="bc-t">{formatPunkte(r.punkte)}</span>
                       <span className={`bc-t${r.praemie > 0 ? " plus" : ""}`}>{r.praemie > 0 ? `+${zahlDe(r.praemie, 1)} C` : "0 C"}</span>
                     </div>

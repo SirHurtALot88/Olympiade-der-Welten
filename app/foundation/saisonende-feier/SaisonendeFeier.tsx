@@ -36,6 +36,7 @@ import { aufAbGrenzen, playoffPaarungenAusErgebnis } from "@/lib/season/auf-abst
 import { sortiereZeilen, type SortRichtung, type SortWert } from "@/lib/ui/tabellen-sortierung";
 
 import "./saisonende-feier.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type SaisonendeFeierAnsicht = "feier" | "rueckblick" | "galerie";
 
@@ -240,6 +241,11 @@ export default function SaisonendeFeier(props: SaisonendeFeierProps) {
 
 type Innen = SaisonendeFeierProps & { feier: FeierAnsicht; logoFuer: (teamId: string, code: string) => string; kopfReiter: ReactNode };
 
+/** Figuren-Slug des Fotos -> Spieler-ID (`player-0001-umbros` -> `umbros`), fürs Anklicken. */
+function slugZuId(spieler: GameState["players"]): ReadonlyMap<string, string> {
+  return new Map(spieler.map((p) => [p.id.replace(/^player-\d+-/, ""), p.id] as const));
+}
+
 function Kopf({ dach, kpis, reiter }: { dach?: ReactNode; kpis: ReactNode; reiter?: ReactNode }) {
   return (
     <header className="sfe-kopf">
@@ -275,6 +281,7 @@ function besitzerLabel(gameState: GameState, teamId: string): string {
 /* ============================== 1. Feier ============================== */
 function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOpenAlbum, onRueckblick }: Innen & { onRueckblick: () => void }) {
   const fotos = useMemo(() => sortiereFotos(feier.fotos, viewerTeamId), [feier.fotos, viewerTeamId]);
+  const idVonSlug = useMemo(() => slugZuId(gameState.players), [gameState.players]);
   const [wahl, setWahl] = useState<string | null>(null);
   const [abspielen, setAbspielen] = useState(0);
   const foto = fotos.find((f) => f.id === wahl) ?? fotos[0]!;
@@ -298,8 +305,8 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
         reiter={kopfReiter}
         kpis={
           <>
-            <Kpi titel="Meister Liga 1" haus wert={m1?.teamName ?? "–"} sub={m1 ? `${pkt(m1.points)} P.` : undefined} />
-            <Kpi titel="Meister Liga 2" haus wert={m2?.teamName ?? "–"} sub={m2 ? `${pkt(m2.points)} P.` : undefined} />
+            <Kpi titel="Meister Liga 1" haus wert={m1 ? <TeamLink id={m1.teamId}>{m1.teamName}</TeamLink> : "–"} sub={m1 ? `${pkt(m1.points)} P.` : undefined} />
+            <Kpi titel="Meister Liga 2" haus wert={m2 ? <TeamLink id={m2.teamId}>{m2.teamName}</TeamLink> : "–"} sub={m2 ? `${pkt(m2.points)} P.` : undefined} />
             {mein ? <Kpi titel="Dein Team" wert={`${mein.rank ?? "–"}.`} sub={<span title={meinAbzug ? formkartenAbzugSatz(meinAbzug) : undefined} data-testid={meinAbzug ? "feier-abzug" : undefined}>{`Liga ${mein.liga ?? "–"}${mein.aufstieg ? " · Aufstieg" : mein.abstieg ? " · Abstieg" : ""}`}{meinAbzug ? <b className="sfe-abzug">{meinAbzug.gebucht ? ` · −${de(meinAbzug.punkte, 0)} P. Formkarten` : ` · noch −${de(meinAbzug.punkte, 0)} P. Formkarten`}</b> : null}</span>} /> : null}
           </>
         }
@@ -316,7 +323,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   return (
                     <a key={f.id} className={aktiv ? "sfe-an" : undefined} onClick={() => setWahl(f.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setWahl(f.id); }} data-testid={`feier-wahl-${f.id}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={logoFuer(g.team, g.code)} alt="" />
+                      <TeamLink id={g.team} als="span" className="sfe-bl"><img src={logoFuer(g.team, g.code)} alt="" /></TeamLink>
                       <span>
                         <small>{f.art === "siegerehrung" ? `Liga ${f.liga}` : istEigenesFoto(f, viewerTeamId) ? "Dein Team" : g.name}</small>
                         <b>{f.art === "siegerehrung" ? "Siegerehrung" : "Mannschaftsfoto"}</b>
@@ -347,8 +354,10 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   {kader.slice(0, 7).map((q) => (
                     <div key={q.s} title={`${q.n} · ${de(q.pp)} PP`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
-                      <b>{q.n}</b>
+                      <SpielerLink id={idVonSlug.get(q.s)} className="sfe-bl sfe-blraster">
+                        <img src={`/portraits/${q.p ?? q.s}.jpg`} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                      </SpielerLink>
+                      <b><SpielerLink id={idVonSlug.get(q.s)}>{q.n}</SpielerLink></b>
                       <small>{de(q.pp)} PP</small>
                     </div>
                   ))}
@@ -369,7 +378,9 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   <img className="sfe-p" src="/sprites/feier/podest.png" alt="" />
                   {foto.gruppen.map((g, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={g.team} className={`sfe-w sfe-r${i + 1}`} src={logoFuer(g.team, g.code)} alt="" />
+                    <TeamLink key={g.team} id={g.team}>
+                      <img className={`sfe-w sfe-r${i + 1}`} src={logoFuer(g.team, g.code)} alt="" />
+                    </TeamLink>
                   ))}
                 </div>
                 {ligaZeilen.map((z, i) => (
@@ -377,7 +388,7 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="sfe-emb" src={`/sprites/awards/meister-${["gold", "silber", "bronze"][i]}.png`} alt="" />
                     <span className="sfe-nm">
-                      <b>{z.teamName}</b>
+                      <b><TeamLink id={z.teamId}>{z.teamName}</TeamLink></b>
                       <small>
                         <span className={`sfe-tag${besitzerLabel(gameState, z.teamId) === "KI" ? "" : " sfe-go"}`}>{besitzerLabel(gameState, z.teamId)}</span>
                         {z.startplatz != null ? <> · Start {startText(z)}</> : null}
@@ -409,8 +420,8 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
               <div className="sfe-pan">
                 <div className="sfe-pk">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="sfe-wap" src={logoFuer(mein.teamId, mein.teamCode)} alt="" />
-                  <h2>{mein.teamName}</h2>
+                  <TeamLink id={mein.teamId} className="sfe-bl"><img className="sfe-wap" src={logoFuer(mein.teamId, mein.teamCode)} alt="" /></TeamLink>
+                  <h2><TeamLink id={mein.teamId}>{mein.teamName}</TeamLink></h2>
                   <span className="sfe-sp" />
                   {mein.aufstieg ? <span className="sfe-tag sfe-g">▲ Aufstieg</span> : mein.abstieg ? <span className="sfe-tag sfe-w">▼ Abstieg</span> : null}
                 </div>
@@ -442,8 +453,8 @@ function FeierAnsichtSeite({ gameState, feier, logoFuer, kopfReiter, viewerTeamI
                   return (
                     <div className="sfe-imz" key={g.team}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img className="sfe-wap" src={logoFuer(g.team, g.code)} alt="" />
-                      <span>{g.rang}. {g.name}</span>
+                      <TeamLink id={g.team} className="sfe-bl"><img className="sfe-wap" src={logoFuer(g.team, g.code)} alt="" /></TeamLink>
+                      <span>{g.rang}. <TeamLink id={g.team}>{g.name}</TeamLink></span>
                       <small className="sfe-t">{mit} von {g.figuren.length} Figuren{foto.art === "siegerehrung" && g !== foto.gruppen[0] ? " · Abordnung" : ""}</small>
                     </div>
                   );
@@ -482,8 +493,8 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
         html: (t) => (
           <span className="sfe-tn" title={t.teamName}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="sfe-wap" src={logoFuer(t.teamId, t.teamCode)} alt="" />
-            <b>{t.teamName}</b>
+            <TeamLink id={t.teamId} className="sfe-bl"><img className="sfe-wap" src={logoFuer(t.teamId, t.teamCode)} alt="" /></TeamLink>
+            <b><TeamLink id={t.teamId}>{t.teamName}</TeamLink></b>
           </span>
         ),
       },
@@ -518,12 +529,12 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
       <div className="sfe-aw" key={a.id} title={`${a.titel}: ${a.kriterium}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="sfe-emb" src={`/sprites/awards/${a.id}-gold.png`} alt="" />
-        {w ? (<img className="sfe-por" src={gameState.players.find((p) => p.id === w.playerId)?.portraitUrl ?? `/portraits/${w.playerId.replace(/^player-\d+-/, "")}.jpg`} alt="" />) : <span />}
+        {w ? (<SpielerLink id={w.playerId} className="sfe-bl"><img className="sfe-por" src={gameState.players.find((p) => p.id === w.playerId)?.portraitUrl ?? `/portraits/${w.playerId.replace(/^player-\d+-/, "")}.jpg`} alt="" /></SpielerLink>) : <span />}
         <span className="sfe-wi">
           <em>{a.titel}</em>
-          <b><span>{w?.name ?? "–"}</span></b>
+          <b><span><SpielerLink id={w?.playerId}>{w?.name ?? "–"}</SpielerLink></span></b>
           <small>
-            {a.platz[1] ? (<><span className="sfe-g1">2.</span> {a.platz[1].name}{a.platz[2] ? <> · <span className="sfe-g2">3.</span> {a.platz[2].name}</> : null}</>) : a.kriterium}
+            {a.platz[1] ? (<><span className="sfe-g1">2.</span> <SpielerLink id={a.platz[1].playerId}>{a.platz[1].name}</SpielerLink>{a.platz[2] ? <> · <span className="sfe-g2">3.</span> <SpielerLink id={a.platz[2].playerId}>{a.platz[2].name}</SpielerLink></> : null}</>) : a.kriterium}
           </small>
         </span>
         <span className="sfe-wt"><b className="sfe-t">{w ? de(w.wert) : "–"}</b><small>PP</small></span>
@@ -533,7 +544,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
 
   const medRows = feier.zeilen.filter((z) => z.liga === mliga).map((t) => ({ t, m: feier.medaillen?.[t.teamId] ?? [0, 0, 0] }));
   const medCols: Array<Spalte<(typeof medRows)[number]>> = [
-    { k: "team", t: "Team", w: "minmax(0,1fr)", std: "auf", wert: (x) => x.t.teamName, html: (x) => (<span className="sfe-tn" title={x.t.teamName}>{/* eslint-disable-next-line @next/next/no-img-element */}<img className="sfe-wap" src={logoFuer(x.t.teamId, x.t.teamCode)} alt="" /><b>{x.t.teamName}</b></span>) },
+    { k: "team", t: "Team", w: "minmax(0,1fr)", std: "auf", wert: (x) => x.t.teamName, html: (x) => (<span className="sfe-tn" title={x.t.teamName}>{/* eslint-disable-next-line @next/next/no-img-element */}<TeamLink id={x.t.teamId} className="sfe-bl"><img className="sfe-wap" src={logoFuer(x.t.teamId, x.t.teamCode)} alt="" /></TeamLink><b><TeamLink id={x.t.teamId}>{x.t.teamName}</TeamLink></b></span>) },
     { k: "med", t: "Gold", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[0] * 10000 + x.m[1] * 100 + x.m[2], html: (x) => <b className="sfe-t sfe-g0" style={{ opacity: x.m[0] ? 1 : 0.28 }}>{x.m[0]}</b> },
     { k: "s", t: "Silber", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[1], html: (x) => <b className="sfe-t sfe-g1" style={{ opacity: x.m[1] ? 1 : 0.28 }}>{x.m[1]}</b> },
     { k: "b", t: "Bronze", w: "calc(2.7 * var(--spu))", r: true, wert: (x) => x.m[2], html: (x) => <b className="sfe-t sfe-g2" style={{ opacity: x.m[2] ? 1 : 0.28 }}>{x.m[2]}</b> },
@@ -561,9 +572,9 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
         reiter={kopfReiter}
         kpis={
           <>
-            <Kpi titel="MVP der Saison" haus wert={mvp?.name ?? "–"} sub={mvp ? `${de(mvp.wert)} PP` : undefined} />
-            <Kpi titel="Aufsteiger" wert={<span className="sfe-wl">{wappen(feier.aufsteiger).map((z) => (/* eslint-disable-next-line @next/next/no-img-element */ <img key={z.teamId} src={logoFuer(z.teamId, z.teamCode)} alt={z.teamName} title={z.teamName} />))}</span>} />
-            <Kpi titel="Absteiger" wert={<span className="sfe-wl">{wappen(feier.absteiger).map((z) => (/* eslint-disable-next-line @next/next/no-img-element */ <img key={z.teamId} src={logoFuer(z.teamId, z.teamCode)} alt={z.teamName} title={z.teamName} />))}</span>} />
+            <Kpi titel="MVP der Saison" haus wert={mvp ? <SpielerLink id={mvp.playerId}>{mvp.name}</SpielerLink> : "–"} sub={mvp ? `${de(mvp.wert)} PP` : undefined} />
+            <Kpi titel="Aufsteiger" wert={<span className="sfe-wl">{wappen(feier.aufsteiger).map((z) => (<TeamLink key={z.teamId} id={z.teamId}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={logoFuer(z.teamId, z.teamCode)} alt={z.teamName} title={z.teamName} /></TeamLink>))}</span>} />
+            <Kpi titel="Absteiger" wert={<span className="sfe-wl">{wappen(feier.absteiger).map((z) => (<TeamLink key={z.teamId} id={z.teamId}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={logoFuer(z.teamId, z.teamCode)} alt={z.teamName} title={z.teamName} /></TeamLink>))}</span>} />
           </>
         }
       />
@@ -585,8 +596,10 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                       const z = feier.zeilen.find((x) => x.teamId === teamId);
                       return (
                         <span className={`sfe-po-team${p.ergebnis?.siegerTeamId === teamId ? " sfe-po-sieger" : ""}${teamId === viewerTeamId ? " sfe-po-ich" : ""}`} title={z?.teamName}>
-                          <OptimizedMediaImage className="sfe-wap" src={logoFuer(teamId, z?.teamCode ?? teamId)} alt="" fallbackLabel={z?.teamCode ?? teamId} />
-                          <span><b>{z?.teamName ?? teamId}</b><small>Liga {liga} · {rang}.</small></span>
+                          <TeamLink id={teamId} className="sfe-bl">
+                            <OptimizedMediaImage className="sfe-wap" src={logoFuer(teamId, z?.teamCode ?? teamId)} alt="" fallbackLabel={z?.teamCode ?? teamId} />
+                          </TeamLink>
+                          <span><b><TeamLink id={teamId}>{z?.teamName ?? teamId}</TeamLink></b><small>Liga {liga} · {rang}.</small></span>
                         </span>
                       );
                     };
@@ -614,7 +627,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                       <span className={farbe}>{titel}</span>
                       {ids.length === 0 ? <small>niemand</small> : null}
                       {wappen([...ids]).map((z) => (
-                        <b key={z.teamId} className={z.teamId === viewerTeamId ? "sfe-po-ich" : undefined} title={z.teamName}>{z.teamCode}</b>
+                        <b key={z.teamId} className={z.teamId === viewerTeamId ? "sfe-po-ich" : undefined} title={z.teamName}><TeamLink id={z.teamId}>{z.teamCode}</TeamLink></b>
                       ))}
                     </p>
                   ))}
@@ -630,8 +643,8 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
                     {wappen([...ids]).map((z) => (
                       <div className="sfe-z" key={z.teamId}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img className="sfe-wap" src={logoFuer(z.teamId, z.teamCode)} alt="" />
-                        <span><b>{z.teamName}</b><small>{z.rank}. in Liga {z.liga} · {pkt(z.points)} P.</small></span>
+                        <TeamLink id={z.teamId} className="sfe-bl"><img className="sfe-wap" src={logoFuer(z.teamId, z.teamCode)} alt="" /></TeamLink>
+                        <span><b><TeamLink id={z.teamId}>{z.teamName}</TeamLink></b><small>{z.rank}. in Liga {z.liga} · {pkt(z.points)} P.</small></span>
                       </div>
                     ))}
                   </div>
@@ -693,7 +706,7 @@ function Rueckblick({ gameState, feier, logoFuer, kopfReiter, viewerTeamId, onOp
 }
 
 /* ============================== 3. Album (Historie) ============================== */
-function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }: SaisonendeFeierProps & { feier: FeierAnsicht | null; fotos: ErinnerungsFoto[]; logoFuer: (teamId: string, code: string) => string }) {
+function Album({ gameState, feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }: SaisonendeFeierProps & { feier: FeierAnsicht | null; fotos: ErinnerungsFoto[]; logoFuer: (teamId: string, code: string) => string }) {
   const saisons = useMemo(() => {
     const nachSaison = new Map<string, ErinnerungsFoto[]>();
     for (const f of fotos) nachSaison.set(f.saison, [...(nachSaison.get(f.saison) ?? []), f]);
@@ -703,6 +716,7 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
   const [gross, setGross] = useState(false);
   const sel = fotos.find((f) => f.id === wahl) ?? saisons[0]?.fotos.find((f) => istEigenesFoto(f, viewerTeamId)) ?? saisons[0]?.fotos[0] ?? null;
   const spalten = Math.max(2, ...saisons.map((s) => s.fotos.length));
+  const idVonSlug = useMemo(() => slugZuId(gameState.players), [gameState.players]);
 
   useEffect(() => {
     if (!gross) return;
@@ -744,8 +758,8 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
                           <span className="sfe-zo"><FeierSzene foto={f} logoFuer={logoFuer} klein /></span>
                           <span className="sfe-ut">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={logoFuer(g.team, g.code)} alt="" />
-                            <b>{f.art === "siegerehrung" ? `Liga ${f.liga} · ${g.name}` : `${istEigenesFoto(f, viewerTeamId) ? "Dein Team" : g.name} · ${g.rang}. Liga ${f.liga}`}</b>
+                            <TeamLink id={g.team} als="span" className="sfe-bl"><img src={logoFuer(g.team, g.code)} alt="" /></TeamLink>
+                            <b><TeamLink id={g.team} als="span">{f.art === "siegerehrung" ? `Liga ${f.liga} · ${g.name}` : `${istEigenesFoto(f, viewerTeamId) ? "Dein Team" : g.name} · ${g.rang}. Liga ${f.liga}`}</TeamLink></b>
                             <span className="sfe-sp" />
                             {f.art === "siegerehrung" ? "Siegerehrung" : "Mannschaftsfoto"}
                           </span>
@@ -766,10 +780,10 @@ function Album({ feier, fotos, logoFuer, viewerTeamId, fotoWunsch, onOpenFeier }
               <div className="sfe-leute" data-testid="album-leute">
                 {sel.gruppen.map((g) => (
                   <section key={g.team}>
-                    <h4>{g.rang}. {g.name}<small className="sfe-t">{pkt(g.punkte)} P.</small></h4>
+                    <h4><span>{g.rang}. <TeamLink id={g.team}>{g.name}</TeamLink></span><small className="sfe-t">{pkt(g.punkte)} P.</small></h4>
                     <ul>
                       {g.figuren.slice().sort((x, y) => y.pp - x.pp).map((q) => (
-                        <li key={q.s}><span>{q.n}</span><b className="sfe-t">{de(q.pp)}</b></li>
+                        <li key={q.s}><span><SpielerLink id={idVonSlug.get(q.s)}>{q.n}</SpielerLink></span><b className="sfe-t">{de(q.pp)}</b></li>
                       ))}
                     </ul>
                   </section>

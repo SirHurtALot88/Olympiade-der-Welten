@@ -571,6 +571,13 @@
   gap: 0.5em;
   min-width: 0;
 }
+.bc-name.so-bl {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  overflow: visible;
+}
+
 .so-tm img {
   width: 1.7em;
   height: 1.7em;

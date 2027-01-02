@@ -9,8 +9,13 @@ import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import type { GameState, ManagerErinnerung, TeamGeneralManagerArchetype } from "@/lib/data/olyDataTypes";
 import { ligageldPlatzFuer } from "@/lib/sponsors/sponsor-topf-buchung";
 import { sponsorLigaVon } from "@/lib/sponsors/sponsor-topf-eingaben";
-import { getTeamLogoModel } from "@/lib/data/mediaAssets";
-import { transferlisteAktiv, transferlisteFuer } from "@/lib/market/transferliste";
+import { getPlayerPortraitBrowserUrl, getTeamLogoModel } from "@/lib/data/mediaAssets";
+import { abloeseFuer } from "@/lib/market/abloese-modell";
+import { begrenzeForderung } from "@/lib/market/forderungs-obergrenze";
+import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
+import { marktwertAnzeigeFuerTeam } from "@/lib/marktwert/marktwert-sicht";
+import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
+import { gueltigerWunschpreis, transferlisteAktiv, transferlisteFuer } from "@/lib/market/transferliste";
 import { getGmAussehen, gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager, getTeamGeneralManagerProfile } from "@/lib/foundation/team-general-managers";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
@@ -37,6 +42,18 @@ export type KlubAkteZeile = {
 
 export type KlubAkteErinnerung = { id: string; text: string; wann: string; gut: boolean };
 
+export type KlubAkteAbgabe = {
+  playerId: string;
+  name: string;
+  portraet: string | null;
+  /** POW/SPE/MEN/SOC aus Sicht deines Teams: Zahl bzw. Scouting-Spanne, nie mehr als der Markt zeigt. */
+  achsen: { label: string; text: string }[];
+  /** Preisspanne in Worten, z. B. „14 bis 17 C“. */
+  preis: string;
+  /** Der Manager hat selbst einen Wunschpreis genannt. */
+  wunsch: boolean;
+};
+
 export type KlubAkteDetail = KlubAkteZeile & {
   portraet: string | null;
   charakterSatz: string | null;
@@ -53,7 +70,7 @@ export type KlubAkteDetail = KlubAkteZeile & {
   /** Wie der Manager kauft und aufstellt (in einfachem Deutsch, je Manager-Typ); `null` ohne GM. */
   tickt: { kauf: string; aufstellung: string } | null;
   /** Wen der Klub laut Transferliste gerade abgeben will; leer, wenn die Liste nicht gilt oder nichts draufsteht. */
-  abzugeben: { playerId: string; name: string; preis: string | null }[];
+  abzugeben: KlubAkteAbgabe[];
   /** Die Stufe stand schon vor allem, was zwischen euch passiert ist. */
   schonImmer: boolean;
   /** Lage auf der Skala verfeindet (−5) bis befreundet (+5). */
@@ -134,6 +151,46 @@ function nameVon(gameState: GameState, teamId: string): string {
 
 function spielerName(gameState: GameState, playerId: string | null | undefined): string {
   return gameState.players.find((p) => p.id === playerId)?.name ?? "einen Spieler";
+}
+
+const ACHSEN = ["pow", "spe", "men", "soc"] as const;
+const ganz = (n: number) => Math.round(n).toLocaleString("de-DE");
+const spanneWort = (von: number, bis: number) => (ganz(von) === ganz(bis) ? ganz(von) : `${ganz(von)} bis ${ganz(bis)}`);
+
+/** „Will abgeben“ (02.01.): Porträt, Achsen und Preis je gelistetem Spieler, mit demselben Nebel wie der Transfermarkt. */
+function abgabeZeilen(gameState: GameState, meinTeamId: string, teamId: string): KlubAkteAbgabe[] {
+  if (!transferlisteAktiv(gameState)) return [];
+  const eintraege = transferlisteFuer(gameState, teamId).slice(0, 4);
+  if (eintraege.length === 0) return [];
+  const nebelAus = isScoutingNebelAus(gameState);
+  return eintraege.flatMap((e) => {
+    const spieler = gameState.players.find((p) => p.id === e.playerId);
+    if (!spieler) return [];
+    // Derselbe Richtpreis wie im Transfermarkt (`transferliste-markt.ts`); die Datei selbst zieht Server-Code nach und geht hier nicht.
+    const platz = gameState.rosters.find((r) => r.id === e.activePlayerId);
+    const abloese = platz ? abloeseFuer(gameState, spieler, platz, { ohneStempel: true }) : null;
+    const spannen = !nebelAus && scoutNurSpannen(gameState, meinTeamId, spieler.id) ? scoutSichtFuer(gameState, meinTeamId, spieler).achsen : null;
+    const achsen = ACHSEN.map((a) => {
+      const s = spannen?.[a];
+      const offen = spieler.coreStats?.[a];
+      const text = spannen ? (s ? (s.exakt ? ganz(s.von) : `${ganz(s.von)}–${ganz(s.bis)}`) : "?") : offen != null ? ganz(offen) : "?";
+      return { label: a.toUpperCase(), text };
+    });
+    const wunsch = abloese?.abloesefrei ? null : gueltigerWunschpreis(e.wunschpreis);
+    let preis = "Preis offen";
+    if (wunsch != null) preis = geld(wunsch);
+    else if (abloese?.abloesefrei) preis = "ablösefrei";
+    else if (abloese) {
+      const richtpreis = begrenzeForderung(gameState, abloese.richtpreis, abloese.marktwert);
+      const mw = marktwertAnzeigeFuerTeam(gameState, meinTeamId, spieler);
+      // Verschleierter Marktwert: dieselbe Spanne wie im Markt, auf den Preis umgerechnet; sonst rund um den Richtpreis.
+      preis =
+        mw && !mw.exakt && abloese.marktwert > 0
+          ? `${spanneWort(mw.von * (richtpreis / abloese.marktwert), mw.bis * (richtpreis / abloese.marktwert))} C`
+          : `${spanneWort(richtpreis * 0.9, richtpreis * 1.1)} C`;
+    }
+    return [{ playerId: spieler.id, name: spieler.name, portraet: getPlayerPortraitBrowserUrl(spieler.id, spieler.portraitUrl, spieler.portraitPath) ?? null, achsen, preis, wunsch: wunsch != null }];
+  });
 }
 
 export function erinnerungsSatz(gameState: GameState, e: ManagerErinnerung): string {
@@ -379,11 +436,7 @@ export function baueKlubAkteDetail(gameState: GameState, meinTeamId: string, tea
     arena: direkteDuelle(gameState, meinTeamId, teamId),
     kredite,
     tickt: gm ? SO_TICKT[gm.profile.archetype] : null,
-    abzugeben: transferlisteAktiv(gameState)
-      ? transferlisteFuer(gameState, teamId)
-          .slice(0, 4)
-          .map((e) => ({ playerId: e.playerId, name: spielerName(gameState, e.playerId), preis: e.wunschpreis ? geld(e.wunschpreis) : null }))
-      : [],
+    abzugeben: abgabeZeilen(gameState, meinTeamId, teamId),
     schonImmer: !basis.mitspieler && basis.stufe !== "neutral" && klubStufe(klubStartwert(teamId, meinTeamId)) === basis.stufe,
     handel: handelMit(gameState, meinTeamId, teamId),
     leihe: leiheAktivFuer(gameState) || gameState.rosters.some((r) => r.leihe && [r.teamId, r.leihe.verleiherTeamId].includes(meinTeamId)),

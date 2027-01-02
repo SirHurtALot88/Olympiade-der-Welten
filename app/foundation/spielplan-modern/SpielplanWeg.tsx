@@ -13,6 +13,7 @@ import { erwartungTag } from "@/lib/foundation/spielplan-prognose";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 
 import { DiszMarke, Ico, nurGruppenName, PodZeichen, podArt, tippZeilen, Wappen, type SpKontext } from "./spielplan-teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type SpPrognoseEnde = { ende: Map<string, number>; platz: Map<string, number> };
 
@@ -61,16 +62,24 @@ export default function SpielplanWeg({ ctx, prognose }: { ctx: SpKontext; progno
                   {gegner?.tabellenRang != null ? `${gegner.tabellenRang}.` : ""}
                 </span>
                 {gegner ? (
-                  <Wappen team={gegner} klasse="s" />
+                  <TeamLink id={gegner.teamId} als="span" className="spl-bildlink">
+                    <Wappen team={gegner} klasse="s" />
+                  </TeamLink>
                 ) : (
                   <span className="spl-wap s gruppe" data-bc-tip="Gruppenspieltag: kein einzelner Gegner">
                     <PodZeichen art={tag.slots.some((s) => podArt(s) === "alle") ? "alle" : "vier"} />
                   </span>
                 )}
                 <span className="nn">
-                  {nameTeile.length ? `${nameTeile.join(" ")} ` : ""}
+                  {nameTeile.length ? (
+                    <TeamLink id={gegner?.teamId} als="span">
+                      {`${nameTeile.join(" ")} `}
+                    </TeamLink>
+                  ) : null}
                   <span>
-                    {letztes}
+                    <TeamLink id={gegner?.teamId} als="span">
+                      {letztes}
+                    </TeamLink>
                     {hinspiel ? (
                       <span className="rk" data-bc-tip={`Rückspiel\nHinspiel: Spieltag ${w.hinspielNr}${hinspiel.punkte != null ? `\n${formatPunkte(hinspiel.punkte)} Punkte` : ""}`}>
                         <Ico name="rueck" />

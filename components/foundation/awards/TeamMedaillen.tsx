@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { BcPanel } from "@/components/foundation/broadcast";
 import { ligaDerSaisonVon } from "@/lib/season/liga-raenge";
@@ -19,6 +19,7 @@ import {
 } from "@/lib/awards/awards-historie";
 import { AwardEmblem, StufenZaehler } from "./AwardEmblem";
 import "./awards-medaillen.css";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type Ansicht = "team" | "disziplinen";
 const FARB_NAME = { pow: "Power", spe: "Speed", men: "Mental", soc: "Social" } as const;
@@ -212,9 +213,15 @@ function DisziplinenSicht({ gameState, teamId, dis, onDis }: { gameState: GameSt
             {uebersicht.map((u) => (
               <div key={u.disziplin.id} className="awd-tz" role="row" onClick={() => onDis(u.disziplin.id)} data-testid={`disziplin-uebersicht-${u.disziplin.id}`}>
                 <span className={`li awd-dn f-${u.disziplin.farbe}`}>{u.disziplin.name}</span>
-                <span className="li">{u.rekord?.gold1 ? `${u.rekord.gold1.teamName} · ${kurz(u.rekord.gold1.l1)}` : <i className="awd-null">noch keiner</i>}</span>
-                <span className="li l2">{u.rekord?.gold2 ? `${u.rekord.gold2.teamName} · ${kurz(u.rekord.gold2.l2)}` : <i className="awd-null">noch keiner</i>}</span>
-                <span className="li">{u.letzteGold.length > 0 ? u.letzteGold.map((g) => `${g.teamName}${g.liga === 2 ? " (L2)" : ""}`).join(", ") : <i className="awd-null">noch keine Saison</i>}</span>
+                <span className="li">{u.rekord?.gold1 ? <><TeamLink id={u.rekord.gold1.teamId} als="span">{u.rekord.gold1.teamName}</TeamLink> · {kurz(u.rekord.gold1.l1)}</> : <i className="awd-null">noch keiner</i>}</span>
+                <span className="li l2">{u.rekord?.gold2 ? <><TeamLink id={u.rekord.gold2.teamId} als="span">{u.rekord.gold2.teamName}</TeamLink> · {kurz(u.rekord.gold2.l2)}</> : <i className="awd-null">noch keiner</i>}</span>
+                <span className="li">{u.letzteGold.length > 0 ? u.letzteGold.map((g, gi) => (
+                  <Fragment key={g.teamId}>
+                    {gi > 0 ? ", " : ""}
+                    <TeamLink id={g.teamId} als="span">{g.teamName}</TeamLink>
+                    {g.liga === 2 ? " (L2)" : ""}
+                  </Fragment>
+                )) : <i className="awd-null">noch keine Saison</i>}</span>
               </div>
             ))}
           </div>
@@ -241,7 +248,7 @@ function DisziplinenSicht({ gameState, teamId, dis, onDis }: { gameState: GameSt
               {zeilen.map((z, i) => (
                 <div key={z.teamId} className={`awd-tz${z.teamId === teamId ? " ich" : ""}`} role="row" data-testid={`disziplin-zeile-${z.teamId}`}>
                   <span className="rg">{i + 1}</span>
-                  <span className="li">{z.teamName}</span>
+                  <span className="li"><TeamLink id={z.teamId}>{z.teamName}</TeamLink></span>
                   <span className="awd-z" title={`Liga 1: ${z.l1.gold} × ${MEDAILLEN_GEWICHT[1][0]} + ${z.l1.silber} × ${MEDAILLEN_GEWICHT[1][1]} + ${z.l1.bronze} × ${MEDAILLEN_GEWICHT[1][2]}`}>{kurz(z.l1)}</span>
                   <span className="awd-z l2" title={`Liga 2: ${z.l2.gold} × ${MEDAILLEN_GEWICHT[2][0]} + ${z.l2.silber} × ${MEDAILLEN_GEWICHT[2][1]} + ${z.l2.bronze} × ${MEDAILLEN_GEWICHT[2][2]}`}>{kurz(z.l2)}</span>
                   <span className="awd-z" title={`${gewichtetePunkte(z.l1, z.l2)} Punkte`}><b>{z.punkte}</b></span>
@@ -275,7 +282,7 @@ function DisziplinenSicht({ gameState, teamId, dis, onDis }: { gameState: GameSt
                       .map((m) => (
                         <span key={`${m.liga}-${m.platz}-${m.teamId}`} className={`awd-sw${m.liga === 2 ? " l2" : ""}`} title={`${m.teamName} · Platz ${m.platz} · Liga ${m.liga}`}>
                           <AwardEmblem emblem="medaille" stufe={PLATZ_STUFE[m.platz]} label={m.teamName} groesse={1.5} liga2={m.liga === 2} />
-                          {m.teamName}
+                          <TeamLink id={m.teamId}>{m.teamName}</TeamLink>
                         </span>
                       )),
                   )}
@@ -305,7 +312,7 @@ function Kachel({ titel, z, text, l2 = false }: { titel: string; z: DisziplinTea
   return (
     <div className={`awd-kachel${l2 ? " l2" : ""}`}>
       <small>{titel}</small>
-      <strong>{z ? z.teamName : "—"}</strong>
+      <strong>{z ? <TeamLink id={z.teamId}>{z.teamName}</TeamLink> : "—"}</strong>
       <span>{z ? text(z) : "noch keiner"}</span>
     </div>
   );

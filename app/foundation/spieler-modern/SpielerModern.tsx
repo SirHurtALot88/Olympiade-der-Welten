@@ -1023,7 +1023,7 @@ export default function SpielerModern(props: SpielerModernProps) {
               </span>
               <span className="c">
                 <span className="spm-por">
-                  <OptimizedMediaImage src={portrait.thumbSrc ?? portrait.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{portrait.initials}</b>} />
+                  <NamenLink als="span" className="durch-link" onOpen={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)} titel={`${z.name} · Spielerprofil öffnen`}><OptimizedMediaImage src={portrait.thumbSrc ?? portrait.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{portrait.initials}</b>} /></NamenLink>
                 </span>
               </span>
               <span className="c nm">
@@ -1225,11 +1225,11 @@ export default function SpielerModern(props: SpielerModernProps) {
               <span key={z.id} className="vk" onMouseEnter={() => setNetzHover(z.id)} onMouseLeave={() => setNetzHover(null)}>
                 <button type="button" className="raus" aria-label={`${z.name} entfernen`} onClick={() => setVgl((v) => v.filter((x) => x !== z.id))}>✕</button>
                 <span className="spm-por gross">
-                  <OptimizedMediaImage src={p.previewSrc ?? p.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{p.initials}</b>} />
+                  <NamenLink als="span" className="durch-link" onOpen={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)} titel={`${z.name} · Spielerprofil öffnen`}><OptimizedMediaImage src={p.previewSrc ?? p.src} alt="" className="" loading="eager" fallback={<b className="ersatz">{p.initials}</b>} /></NamenLink>
                 </span>
-                <h3>{z.name}</h3>
+                <h3><NamenLink als="span" onOpen={() => props.openPlayerDrawerById(z.id, z.roster?.id ?? null)} titel={`${z.name} · Spielerprofil öffnen`}>{z.name}</NamenLink></h3>
                 <span className="zl"><KlasseTag klasse={z.klasse} /><RasseTag rasse={z.rasse} /></span>
-                <span className="zl">{z.team?.name ?? "frei"} · {z.spannen ? "als Spanne" : NEBEL_STUFE_WORT[z.stufe]}</span>
+                <span className="zl">{z.team ? <NamenLink als="span" onOpen={() => props.openTeamProfileById(z.team!.teamId)} titel="Teamseite öffnen">{z.team.name}</NamenLink> : "frei"} · {z.spannen ? "als Spanne" : NEBEL_STUFE_WORT[z.stufe]}</span>
               </span>
             );
           })}
