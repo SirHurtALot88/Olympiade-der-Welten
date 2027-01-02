@@ -9,6 +9,9 @@ import { setzeTaktRegistrierung } from "@/lib/foundation/takt-klick-store";
 import { abonniereTaktAblauf, getTaktAblaufOffen, setTaktAblaufOffen } from "@/lib/foundation/takt-ablauf-store";
 
 export type FoundationTaktgeberProps = {
+  /** Kennung des Schritts für Skripte (`data-ziel`, `data-ziel-art`). */
+  ziel?: string;
+  zielArt?: string;
   /** Beschriftung des nächsten Schritts („Einsatzliste setzen“). */
   label: string;
   title?: string;
@@ -53,7 +56,7 @@ export function bestimmeTaktgeberZustand(
   return "bereit";
 }
 
-export default function FoundationTaktgeber({ label, title, statusClass, onClick, busy = false, activities, gesperrt = false, istGlobal = false, plan = LEERER_TAKT_PLAN, statusText: eigenerStatus }: FoundationTaktgeberProps) {
+export default function FoundationTaktgeber({ ziel, zielArt, label, title, statusClass, onClick, busy = false, activities, gesperrt = false, istGlobal = false, plan = LEERER_TAKT_PLAN, statusText: eigenerStatus }: FoundationTaktgeberProps) {
   const ablauf = useSyncExternalStore(abonniereTaktAblauf, getTaktAblaufOffen, () => false);
   const setAblauf = (wert: boolean | ((alt: boolean) => boolean)) =>
     setTaktAblaufOffen(typeof wert === "function" ? wert(getTaktAblaufOffen()) : wert);
@@ -131,7 +134,7 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
       : zustand === "zu"
         ? `Hält auf · ${kritisch > 0 ? `${kritisch} kritisch · Leertaste springt hin` : "offener Schritt · Leertaste zeigt es"}`
         : zustand === "weiter"
-          ? eigenerStatus ?? "Bereit zum Weiter · Leertaste"
+          ? eigenerStatus ?? "Leertaste"
           : "Bereit · Leertaste";
 
   return (
@@ -140,6 +143,8 @@ export default function FoundationTaktgeber({ label, title, statusClass, onClick
         type="button"
         className={`foundation-takt-knopf foundation-global-next-button ${statusClass}`}
         data-testid="foundation-global-next-button"
+        data-ziel={ziel}
+        data-ziel-art={zielArt}
         data-laenge={label.length > 30 ? "sehr-lang" : label.length > 20 ? "lang" : undefined}
         onClick={() => ausloesenRef.current()}
         title={title}

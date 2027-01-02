@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { gehaltsbudgetNachDraft, nachDraftSatz } from "@/lib/finance/draft-gehalt-boden-ansicht";
@@ -667,7 +668,7 @@ export default function BudgetGespraech({ gameState, teamId, onAktion, kannSchre
         <span className="hin">{meldung ?? (gekauft ? "Es wurde schon gekauft: die Vereinbarung steht." : unterschrieben ? "Gestempelt. Die Töpfe gelten ab dem ersten Pick." : "Mit der Unterschrift gelten die Töpfe für die ganze Saison.")}</span>
         {unterschrieben ? null : ohneKnopf}
         {unterschrieben && onFertig ? (
-          <button type="button" className="btn ja" onClick={onFertig} disabled={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined}>{fertigLabel}<BcIcon name="rechts" /></button>
+          <SeitenWeiter label={fertigLabel} onClick={onFertig} gesperrt={wartetAuf.length > 0} title={wartetAuf.length > 0 ? `Der Draft wartet auf ${wartetAuf.join(", ")}.` : undefined} ziel="budget-fertig" />
         ) : (
           <button type="button" className="btn ja" data-testid="budget-unterschreiben" disabled={!darf} onClick={() => void unterschreibe(u.wirksam, u.urteil === "zustimmung" ? punkte : {})} title={kannSchreiben ? undefined : "Nur der Manager dieses Teams kann unterschreiben."}>
             <BcIcon name="liste" />{unterschrieben ? "Neu unterschreiben" : u.urteil === "zustimmung" ? "Unterschreiben" : "Vorschlag unterschreiben"}

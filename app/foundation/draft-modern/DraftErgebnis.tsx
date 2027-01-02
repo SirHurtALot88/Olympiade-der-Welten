@@ -8,6 +8,7 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import ClassIcon from "@/app/foundation/ClassIcon";
 import RaceIcon from "@/app/foundation/RaceIcon";
 import { officialDisciplineWeightLabels, officialDisciplineWeightOrder } from "@/lib/player-generator/official-discipline-weights";
@@ -509,7 +510,7 @@ function Kasse({ d, onWeiter, onZumMarkt, marktOeffnet, weiterLabel = "Weiter" }
         </div>
         <div className="akt">
           <button type="button" className="knopf" onClick={onZumMarkt} disabled={marktOeffnet} data-testid="draft-zum-markt">{marktOeffnet ? "Transfermarkt wird geöffnet …" : `Zum Transfermarkt · ${betragC(q.restbudget)} frei`}</button>
-          <button type="button" className="knopf haupt" onClick={onWeiter} data-testid="draft-weiter">{weiterLabel}</button>
+          <SeitenWeiter label={weiterLabel} onClick={onWeiter} ziel="draft-weiter" />
         </div>
       </div>
     </section>
@@ -575,7 +576,7 @@ export function ErgebnisSeite({
       ) : (
         <section className="pan" style={{ gridColumn: "1 / -1" }}>
           <div className="pk"><h2>Draft beendet</h2></div>
-          <div className="fb"><div className="hin">Dieses Team ist nicht im Draft — keine eigene Kaderstärke.</div><div className="akt"><button type="button" className="knopf haupt" onClick={onWeiter} data-testid="draft-weiter">{weiterLabel}</button></div></div>
+          <div className="fb"><div className="hin">Dieses Team ist nicht im Draft — keine eigene Kaderstärke.</div><div className="akt"><SeitenWeiter label={weiterLabel} onClick={onWeiter} ziel="draft-weiter" /></div></div>
         </section>
       )}
     </div>

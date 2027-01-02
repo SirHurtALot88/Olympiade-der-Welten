@@ -97,16 +97,6 @@ export default function WochenSpalte({
         </p>
       ) : null}
       {fehler ? <p className="dwo-fehler" role="alert">{fehler}</p> : null}
-      <button
-        type="button"
-        className={`dwo-haupt${knopf.art === "warten" ? " is-leise" : ""}`}
-        data-testid="wochen-knopf"
-        data-art={knopf.art}
-        onClick={onKnopf}
-        disabled={laeuft || knopf.art === "gesperrt"}
-      >
-        {knopf.label}
-      </button>
     </aside>
   );
 }

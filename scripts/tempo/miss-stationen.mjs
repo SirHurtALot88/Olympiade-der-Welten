@@ -198,7 +198,7 @@ async function raeume() {
 /** Eine Woche ohne Spiel beenden: „Fertig“, sonst „Die KI soll das machen“. */
 async function wocheBeenden(name, bereit) {
   await raeume();
-  const haupt = seite.locator(tid("wochen-knopf"));
+  const haupt = seite.locator('[data-ziel="wochen-knopf"]');
   await haupt.waitFor({ timeout: 300_000 });
   const text = await haupt.innerText();
   const ki = seite.getByRole("button", { name: "Die KI soll das machen" });
@@ -251,7 +251,7 @@ const STATIONEN = {
       await schritt("Ansage → zum Kalender", knopf(/zum Kalender/), () => sichtbar(".skal-woche"));
       await seite.mouse.move(900, 500);
     }
-    await schritt("Einsatzliste öffnen", knopf("Einsatzliste ansehen"), () => seite.getByRole("button", { name: "Beste Aufstellung" }).isEnabled({ timeout: 100 }));
+    await schritt("Einsatzliste öffnen", klick(tid("foundation-global-next-button")), () => seite.getByRole("button", { name: "Beste Aufstellung" }).isEnabled({ timeout: 100 }));
     await schritt("Beste Aufstellung", knopf("Beste Aufstellung"), async () => /abgeben/i.test(await seite.locator(tid("foundation-global-next-button")).innerText()));
     await schritt("„Abgeben“ (Nachfrage)", klick(tid("foundation-global-next-button")), () => sichtbar('button:has-text("Abgeben und festlegen")'));
     await schritt("Abgeben und festlegen → Arena", klick('button:has-text("Abgeben und festlegen")'), () => sichtbar(tid("arena-vorstellung-quicksim")));

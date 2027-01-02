@@ -7,6 +7,7 @@
  */
 import { useMemo, useState } from "react";
 
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import GrossesPortraet from "@/app/foundation/spielerprofil/GrossesPortraet";
@@ -515,9 +516,7 @@ export default function KarriereendenUebersicht({ gameState, activeTeamId, busy,
         <button type="button" className="kre-knopf kre-leise" onClick={() => setAblauf((x) => !x)} aria-expanded={ablauf}>
           Wann passiert das?
         </button>
-        <button type="button" className="kre-knopf" disabled={busy || readOnly || nurHost} title={nurHost ? "Das geht nur vom Host-Platz aus" : undefined} onClick={onWeiter} data-testid="kre-weiter">
-          Weiter zu den Verträgen
-        </button>
+        <SeitenWeiter label="Weiter zu den Verträgen" gesperrt={busy || readOnly || nurHost} title={nurHost ? "Das geht nur vom Host-Platz aus" : undefined} onClick={onWeiter} ziel="kre-weiter" />
       </footer>
     </section>
   );

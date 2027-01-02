@@ -115,7 +115,7 @@ async function lage() {
       takt: btn ? btn.innerText.replace(/\s+/g, " ").replace(/ Leertaste$/i, "") : "",
       taktState: takt?.dataset.taktState ?? "",
       woche: q('[data-testid="wochen-seite"]')[0]?.dataset.woche ?? null,
-      knopf: q('[data-testid="wochen-knopf"]')[0] ? { art: q('[data-testid="wochen-knopf"]')[0].dataset.art, text: t('[data-testid="wochen-knopf"]'), aus: q('[data-testid="wochen-knopf"]')[0].disabled } : null,
+      knopf: q('[data-ziel="wochen-knopf"]')[0] ? { art: q('[data-ziel="wochen-knopf"]')[0].dataset.zielArt, text: t('[data-ziel="wochen-knopf"]'), aus: q('[data-ziel="wochen-knopf"]')[0].disabled } : null,
       dialoge: q('[role="dialog"],[role="alertdialog"]').map((e) => (e.getAttribute("aria-label") ? e.getAttribute("aria-label") + ": " : "") + e.innerText.replace(/\s+/g, " ").slice(0, 160)),
       kopf: t('[data-testid="foundation-breadcrumb"]'),
       fehler: t(".dwo-fehler"),
@@ -381,7 +381,7 @@ async function wochenSeite(s, l) {
   if (k.art === "weiter") {
     // Offene Aufgabe: erst der Knopf der Seite; bleibt die Aufgabe offen, der KI-Knopf.
     const n = (erledigt.verhandelt[key + "-weiter"] = (erledigt.verhandelt[key + "-weiter"] ?? 0) + 1);
-    if (n <= 2) return tue("Wochenknopf (weiter)", () => klick(page.locator('[data-testid="wochen-knopf"]')), 8000);
+    if (n <= 2) return tue("Wochenknopf (weiter)", () => klick(page.locator('[data-ziel="wochen-knopf"]')), 8000);
     merke(`${art}: offene Aufgabe nicht von Hand lösbar, nehme „Die KI soll das machen“`);
     const ki = page.getByRole("button", { name: "Die KI soll das machen" });
     if (await ki.count()) return tue("KI-Knopf", () => klick(ki), 60000);
@@ -396,7 +396,7 @@ async function wochenSeite(s, l) {
   await ruhe(90000);
   if ((await stand()).nr !== vorher) { await kiZaehlung(key, hv); return true; }
   merke(`${art}: Leertaste allein schließt die Woche nicht, Knopf nötig`);
-  await tue("Wochenknopf (Fertig)", () => klick(page.locator('[data-testid="wochen-knopf"]')), 60000);
+  await tue("Wochenknopf (Fertig)", () => klick(page.locator('[data-ziel="wochen-knopf"]')), 60000);
   await ruhe(120000);
   if ((await stand()).nr === vorher) merke(`${art}: „${k.text}“ geklickt, Woche blieb ${vorher} (erster Versuch)`);
   else await kiZaehlung(key, hv);
@@ -521,7 +521,7 @@ async function handgriff(s, l) {
     if (/Die Klubs handeln|Aktion läuft/.test(text)) { await sleep(10000); return null; }
   }
   // Training im Saisonstart (01.01.): die Trainingsseite hat keine Wochenseite, ihre Leiste führt zurück in den Ablauf.
-  if (has("training-saisonstart-leiste")) return tue("Training steht, weiter", () => klick(page.locator('[data-testid="training-saisonstart-leiste"] button')), 20000);
+  if (has("training-saisonstart-leiste")) return tue("Training steht, weiter", () => klick(page.locator('[data-ziel="training-steht"]')), 20000);
   if (l.woche) return wochenSeite(s, l);
   if (has("vt-ohne-aenderung")) return tue("Vorstand ohne Änderung", () => klick(page.locator('[data-testid="vt-ohne-aenderung"]')), 30000);
   if (has("postfach-pflicht-gelesen")) return tue("Pflicht gelesen", () => klick(page.locator('[data-testid="postfach-pflicht-gelesen"]')));

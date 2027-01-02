@@ -5,6 +5,7 @@
  * gedraftet wird, an welcher Stelle der Reihenfolge man steht: Geld in der Liga, Vorstand, Sponsor, Scouting, Draft bzw. mit
  * `sponsorNachDraft` (24.12.) Geld in der Liga, Vorstand, Scouting, Draft, Sponsor. Nur Anzeige.
  */
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import { startSchritteStand, startZielText } from "@/lib/board/start-schritte";
@@ -93,11 +94,7 @@ export default function StartZielLeiste({
       <StartZielZeile gameState={gameState} teamId={teamId} />
       {offenText ? <span className="stz-offen" data-testid="start-ziel-offen">{offenText}</span> : null}
       {!ohneGeldKnopf && (aktiv === "vorstand" || aktiv === "scouting") ? <LigaGeldKnopf gameState={gameState} teamId={teamId!} /> : null}
-      {weiter ? (
-        <button type="button" className="stz-weiter" onClick={weiter.onClick} data-testid="start-ziel-weiter">
-          {weiter.label} →
-        </button>
-      ) : null}
+      {weiter ? <SeitenWeiter label={weiter.label} onClick={weiter.onClick} ziel="start-ziel-weiter" /> : null}
     </div>
   );
 }
