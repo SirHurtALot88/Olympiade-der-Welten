@@ -2598,6 +2598,10 @@ export type ScoutProfilSuche = {
   gehaltBis?: number | null;
   /** Ab welchem Team-Fit ein Spieler zu uns käme (Söldner immer); `null` = auch Unwillige. */
   fitAb?: number | null;
+  /** Nur Vereinslose oder nur Spieler unter Vertrag; fehlt = egal. */
+  vertrag?: "vereinslos" | "vertrag" | null;
+  geschlecht?: Array<"m" | "f" | "n">;
+  rassen?: string[];
 };
 
 /**

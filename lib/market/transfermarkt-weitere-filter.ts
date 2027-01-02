@@ -3,6 +3,8 @@
  * Kartenfarbe der Klasse, Marktwert, Gehalt, Value (Marktwert ÷ Gehalt) und Mindestnote je Attribut.
  * Verdecktes besteht keinen Mindestwert-Filter; eine Zweier-Gruppe („B–A“) besteht, wenn ihre obere Note reicht.
  */
+import { passtAlter } from "@/lib/market/spieler-filter";
+import type { ScoutProfilAlter } from "@/lib/data/olyDataTypes";
 import { getClassColorToken } from "@/app/foundation/classVisuals";
 import type { TransfermarktFreeAgentItem } from "@/lib/market/transfermarkt-read-service";
 import { TRANSFERMARKT_ATTRIBUTE_KEYS, type TransfermarktAttributeKey } from "@/lib/market/transfermarkt-attribute-filter";
@@ -65,6 +67,9 @@ export type WeitereFilter = {
   farben: MarktAchse[];
   /** Geschlechter, von denen eines passen muss; leer = egal (Chris 28.11.: „Ich brauche noch einen Gender-Filter!“). Fehlt in älteren gemerkten Filtern. */
   geschlecht?: GeschlechtKey[];
+  /** Altersstufen und Rassen (dieselben Namen wie Suchprofil und Scout-Mappe, `spieler-filter.ts`); leer = egal. */
+  alter?: ScoutProfilAlter[];
+  rassen?: string[];
   mwMin: number | null;
   mwMax: number | null;
   gehaltMax: number | null;
@@ -72,7 +77,7 @@ export type WeitereFilter = {
   attributMin: Partial<Record<TransfermarktAttributeKey, number>>;
 };
 
-export const LEERE_FILTER: WeitereFilter = { achsenMin: {}, farben: [], geschlecht: [], mwMin: null, mwMax: null, gehaltMax: null, valueMin: null, attributMin: {} };
+export const LEERE_FILTER: WeitereFilter = { achsenMin: {}, farben: [], geschlecht: [], mwMin: null, mwMax: null, gehaltMax: null, valueMin: null, attributMin: {}, alter: [], rassen: [] };
 
 /** Setzt NUR die Mindestnoten je Attribut zurück (Chris 07.12.); alle anderen Filter bleiben, das Ergebnis ist ein neues Objekt. */
 export function setzeAttributFilterZurueck(f: WeitereFilter): WeitereFilter {
@@ -84,12 +89,17 @@ export function zaehleAktiveFilter(f: WeitereFilter): number {
     Object.keys(f.achsenMin).length +
     (f.farben.length ? 1 : 0) +
     (f.geschlecht?.length ? 1 : 0) +
+    (f.alter?.length ? 1 : 0) +
+    (f.rassen?.length ? 1 : 0) +
     [f.mwMin, f.mwMax, f.gehaltMax, f.valueMin].filter((x) => x != null).length +
     Object.keys(f.attributMin).length
   );
 }
 
-export function erfuelltFilter(item: TransfermarktFreeAgentItem, sicht: SpielerSicht, f: WeitereFilter): boolean {
+/** `alter`: Alter in Jahren (`null` unbekannt); nur für den Alters-Filter. */
+export function erfuelltFilter(item: TransfermarktFreeAgentItem, sicht: SpielerSicht, f: WeitereFilter, alter: number | null = null): boolean {
+  if (!passtAlter(alter, f.alter)) return false;
+  if (f.rassen?.length && !f.rassen.includes(item.race)) return false;
   for (const [achse, min] of Object.entries(f.achsenMin) as [MarktAchse, number][]) {
     if (!erfuelltAchsenMinimum(sicht, achse, min)) return false;
   }

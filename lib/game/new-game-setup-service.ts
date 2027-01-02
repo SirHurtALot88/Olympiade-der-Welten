@@ -252,8 +252,15 @@ import { stempleVkWegNeuesSpiel } from "@/lib/resolve/vk-weg";
 import { stempleMarktwertModellNeuesSpiel } from "@/lib/resolve/marktwert-modell";
 import { kaderRegelFuerNeuesSpiel } from "@/lib/resolve/kader-regel";
 import { withNormalizedTeamIdentityOverrides } from "@/lib/foundation/team-identity-settings";
-import { withNormalizedTeamGeneralManagers } from "@/lib/foundation/team-general-managers";
-import { teamWahlAnzeige, teamWahlKern, teamWahlVorstand, type TeamWahlKern, type TeamWahlVorstand } from "@/lib/foundation/team-wahl-anzeige";
+import {
+  applyGeneralManagerIdentityEffect,
+  festeGmZuteilungBeiSpielstart,
+  getTeamGeneralManagerProfile,
+  menschGmZuteilung,
+  withNormalizedTeamGeneralManagers,
+} from "@/lib/foundation/team-general-managers";
+import { managerKarussellAktiv } from "@/lib/resolve/manager-karussell";
+import { teamWahlAnzeige, teamWahlKern, teamWahlVorstand, type TeamWahlKern, type TeamWahlMitGm, type TeamWahlVorstand } from "@/lib/foundation/team-wahl-anzeige";
 import { stempleWertungsSkalenBeimAnlegen } from "@/lib/resolve/wertungs-skalen";
 import { stempleFormkartenRegelBeimAnlegen } from "@/lib/resolve/formkarten-regel";
 import { stempleSponsorRegelBeimAnlegen } from "@/lib/resolve/sponsor-regel";
@@ -348,6 +355,8 @@ export type NewGameSetupInput = {
   confirmToken?: string | null;
   now?: string;
   saveId?: string;
+  /** Einmal gewürfelt von der Seite „Neues Spiel“: damit stehen die General Manager schon bei der Teamwahl fest. Ohne sie wie früher. */
+  gmSaat?: string;
 };
 
 export type NewGameTeamPreview = {
@@ -366,6 +375,10 @@ export type NewGameTeamPreview = {
   beschreibung?: string;
   kern?: TeamWahlKern;
   vorstand?: TeamWahlVorstand;
+  /** Name des General Managers (nur mit `gmSaat`; seine Art ist in Ausrichtung und Vorstand schon eingerechnet). */
+  gm?: string;
+  /** Dasselbe, falls dieser Mensch den Klub als ersten führt. */
+  fuerMensch?: Partial<Record<"chris" | "franky" | "ramona", TeamWahlMitGm>>;
   controlMode: TeamControlMode;
   ownerId: string;
   ownerLabel: string;
@@ -1102,6 +1115,15 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   );
   // UNSICHERES POTENZIAL (29.12.): nach den Lebenslaeufen (die Ziehung haengt am Alter); ab Saison 1.
   const gameState: GameState = stemplePotenzialUnsicherNeuesSpiel(gameStateOhnePotenzialZug, input.saveId ?? "season-1-new-game-preview");
+  // GENERAL MANAGER schon jetzt festlegen (01.01., `festeGmZuteilungBeiSpielstart`): was die Teamwahl zeigt, steht auch im Spielstand.
+  const gmSaat = input.gmSaat?.trim() || null;
+  const basisIdentitaeten = withNormalizedTeamIdentityOverrides(gameState).teamIdentities;
+  const gmRahmen = gmSaat
+    ? { seasonId: gameState.season.id, identities: basisIdentitaeten, saat: gmSaat, karussell: managerKarussellAktiv(gameState) ? { wechsel: [] } : null }
+    : null;
+  if (gmRahmen) {
+    gameState.seasonState = { ...gameState.seasonState, teamGeneralManagers: festeGmZuteilungBeiSpielstart({ ...gmRahmen, teams: gameState.teams, teamControlSettings }) };
+  }
 
   // Derselbe Schritt wie beim Laden des Spielstands (General Manager faerbt die Identitaet): sonst zeigte die Teamwahl andere
   // POW/SPE/MEN/SOC als das Spiel danach und bei einzelnen Klubs einen anderen Vorstand als der Schritt „Vorstand“.
@@ -1120,6 +1142,30 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     aiTeamIds,
     teams: gameState.teams.map((team) => {
       const setting = teamControlSettings[team.teamId]!;
+      const gm = gmRahmen ? getTeamGeneralManagerProfile(wieGeladen.seasonState.teamGeneralManagers?.[team.teamId]?.gmId) : null;
+      const fuerMensch = gmRahmen
+        ? Object.fromEntries(
+            (
+              [
+                ["chris", DEFAULT_ACTIVE_OWNER_ID],
+                ["franky", FRANKY_OWNER_ID],
+                ["ramona", RAMONA_OWNER_ID],
+              ] as const
+            ).flatMap(([wer, ownerId]) => {
+              const zuteilung = menschGmZuteilung({ ...gmRahmen, team, ownerId });
+              const profil = getTeamGeneralManagerProfile(zuteilung?.gmId);
+              if (!zuteilung || !profil) return [];
+              const mit: GameState = {
+                ...wieGeladen,
+                teamIdentities: wieGeladen.teamIdentities.map((i) =>
+                  i.teamId === team.teamId ? applyGeneralManagerIdentityEffect(basisIdentitaeten.find((b) => b.teamId === i.teamId)!, profil, zuteilung.influencePct) : i,
+                ),
+                seasonState: { ...wieGeladen.seasonState, teamGeneralManagers: { ...wieGeladen.seasonState.teamGeneralManagers, [team.teamId]: zuteilung } },
+              };
+              return [[wer, { gm: profil.name, ausrichtung: teamWahlAnzeige(team, mit.teamIdentities).ausrichtung, vorstand: teamWahlVorstand(gameState, mit, team.teamId) }]];
+            }),
+          )
+        : undefined;
       return {
         teamId: team.teamId,
         shortCode: team.shortCode,
@@ -1130,6 +1176,8 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
         ...teamWahlAnzeige(team, wieGeladen.teamIdentities),
         kern: teamWahlKern(gameState, team.teamId),
         vorstand: teamWahlVorstand(gameState, wieGeladen, team.teamId),
+        gm: gm?.name,
+        fuerMensch,
         controlMode: setting.controlMode,
         ownerId: setting.ownerId ?? AI_OWNER_ID,
         ownerLabel: setting.displayLabel ?? "AI",

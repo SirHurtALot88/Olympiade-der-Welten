@@ -842,7 +842,7 @@ export function DraftBrett({
       for (const [x, min] of Object.entries(achsenMin) as [MarktAchse, number][]) {
         if (!erfuelltAchsenMinimum(z.sicht, x, min)) return false;
       }
-      if (aktiveWeitere > 0 && !erfuelltFilter(z.item, z.sicht, weitere)) return false;
+      if (aktiveWeitere > 0 && !erfuelltFilter(z.item, z.sicht, weitere, k.alterVon?.(z.item.playerId) ?? null)) return false;
       return true;
     });
     const schluessel = (z: DraftZeile): number | null => {
@@ -1145,7 +1145,7 @@ export function DraftBrett({
         </button>
       </div>
       ) : null}
-      {filterOffen && weitereOffen ? <WeitereFilterPanel filter={weitere} alsZahl={k.zeilen.some((z) => z.item.scoutSpannen != null)} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
+      {filterOffen && weitereOffen ? <WeitereFilterPanel filter={weitere} rassen={[...new Set(k.zeilen.map((z) => z.item.race).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de"))} alsZahl={k.zeilen.some((z) => z.item.scoutSpannen != null)} onChange={(f) => { setWeitere(f); setBlatt(0); }} /> : null}
       <div className="fl">
         <span className="gk" style={{ marginLeft: 0 }}>Eignung in</span>
         <button type="button" className={`fc${ovrAn ? " an" : ""}`} style={{ marginRight: "calc(.55 * var(--u))" }} title="OVR = Gesamtstärke, Ø aller Eignungen (nach Scouting-Stufe). Für die Suche ohne bestimmte Disziplin." aria-pressed={ovrAn} onClick={() => { setEignungWahl("ovr"); setSort("eignung"); setBlatt(0); }} data-testid="draft-eignung-ovr">OVR</button>

@@ -18,6 +18,8 @@ import type { GameState, Player, ScoutAuftrag, ScoutAuftragAchse, ScoutAuftragBe
 import { isScoutingNebelAus } from "@/lib/market/transfermarkt-nebel-einstellung";
 import { scoutNurSpannen, scoutSichtFuer } from "@/lib/scouting/scout-sicht";
 import { SCOUT_PROFIL_ALTER } from "@/lib/scouting/scout-profil";
+import { VERTRAG_STUFEN } from "@/lib/market/spieler-filter";
+import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 import { SCOUT_TALENT_ABSTAND } from "@/lib/scouting/scout-potenzial";
 import {
   scoutAuftraegeAktivFuer,
@@ -268,6 +270,9 @@ export function scoutProfilText(gameState: GameState, profil: ScoutProfilSuche):
     (profil.bereiche ?? []).map((a) => a.toUpperCase()).join("/"),
     (profil.disziplinen ?? []).map((id) => disziplinName(gameState, id)).join("/"),
     (profil.klassen ?? []).join("/"),
+    profil.vertrag ? VERTRAG_STUFEN.find(([id]) => id === profil.vertrag)![1] : "",
+    (profil.geschlecht ?? []).map((g) => GESCHLECHTER.find((x) => x.key === g)?.label ?? g).join("/"),
+    (profil.rassen ?? []).join("/"),
     profil.mwBis != null ? `MW ${geldText(profil.mwVon ?? 0)}–${geldText(profil.mwBis)}` : profil.mwVon != null ? `MW ab ${geldText(profil.mwVon)}` : "",
     profil.gehaltBis != null ? `Gehalt bis ${geldText(profil.gehaltBis)}` : "",
   ].filter(Boolean);

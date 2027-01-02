@@ -1154,6 +1154,46 @@ export function getTeamGeneralManager(gameState: GameState, teamId: string) {
   return assignment && profile ? { assignment, profile } : null;
 }
 
+/**
+ * DER GM STEHT SCHON BEI DER TEAMWAHL FEST (Chris, 01.01.): die KI-GMs werden mit einer Saat gezogen, die die Seite „Neues Spiel“ einmal
+ * würfelt, und zwar für alle Klubs so, als führte sie die KI. Damit hängt nichts an der Klubwahl. Wählt ein Mensch einen Klub, bekommt
+ * sein erster Klub seinen festen GM (`menschGmZuteilung`). Das Ergebnis wandert in den Spielstand und bleibt beim Laden stehen.
+ */
+export function festeGmZuteilungBeiSpielstart(input: {
+  teams: Team[];
+  seasonId: string;
+  identities: TeamIdentity[];
+  saat: string;
+  teamControlSettings: Record<string, TeamControlSettings>;
+  karussell: { wechsel: readonly ManagerWechselEintrag[] } | null;
+}): Record<string, TeamGeneralManagerAssignment> {
+  const alleKi = input.teams.map((team) => ({ ...team, humanControlled: false }));
+  const zuteilung = buildTeamGeneralManagerAssignments(alleKi, input.seasonId, null, input.identities, null, null, input.saat, null, input.karussell);
+  const vergeben = new Set<string>();
+  for (const team of input.teams) {
+    if (!team.humanControlled) continue;
+    const mensch = menschGmZuteilung({ ...input, team, ownerId: input.teamControlSettings[team.teamId]?.ownerId });
+    if (!mensch || vergeben.has(mensch.gmId)) continue;
+    vergeben.add(mensch.gmId);
+    zuteilung[team.teamId] = mensch;
+  }
+  return zuteilung;
+}
+
+/** Der GM, den ein Klub bekommt, wenn dieser Mensch ihn als ersten führt. */
+export function menschGmZuteilung(input: {
+  team: Team;
+  ownerId: string | null | undefined;
+  seasonId: string;
+  identities: TeamIdentity[];
+  saat: string;
+  karussell: { wechsel: readonly ManagerWechselEintrag[] } | null;
+}): TeamGeneralManagerAssignment | null {
+  const settings = { [input.team.teamId]: { ownerId: input.ownerId } as TeamControlSettings };
+  const einzeln = buildTeamGeneralManagerAssignments([{ ...input.team, humanControlled: true }], input.seasonId, null, input.identities, null, null, input.saat, settings, input.karussell);
+  return einzeln[input.team.teamId] ?? null;
+}
+
 export function applyGeneralManagerIdentityEffect(
   identity: TeamIdentity,
   profile: TeamGeneralManagerProfile | null,
