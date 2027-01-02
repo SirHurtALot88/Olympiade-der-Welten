@@ -477,7 +477,7 @@ function WirkungText(z: WirkungsZeile, offen: number): { l: string; k: string } 
     case "kasse":
       return { l: "Kasse", k: "sofort" };
     case "transfertopf":
-      return { l: "Transfertopf", k: "freier Betrag" };
+      return { l: "Transfers und Gebäude", k: "frei zum Ausgeben" };
     case "rate":
       return { l: "Raten diese Saison", k: "Fixkosten" };
     case "guv":
@@ -726,7 +726,13 @@ function NeuerKredit({
             ) : sperre ? (
               <b className="bc-delta bc-minus">{sperre}</b>
             ) : (
-              `Der Betrag landet im Transfertopf und unterliegt der Freigabe (${pz(k.vorstand.anteil, 0)}). Erste Rate am Spieltag ${v?.ersteRateSpieltag ?? 1}.`
+              `${
+                v?.saisonKredit
+                  ? "Saison-Kredit: er deckt Gehälter bis Saisonende und gibt nichts für Transfers oder Gebäude frei."
+                  : (v?.dazuFrei ?? 0) + 0.05 < betrag
+                    ? `Dadurch werden ${z1(v?.dazuFrei ?? 0)} C für Transfers und Gebäude frei, der Rest deckt das Minus in der Kasse.`
+                    : `Dadurch werden ${z1(v?.dazuFrei ?? 0)} C voll frei für Transfers und Gebäude, ohne Abzug. Das Gehaltsbudget steigt nicht.`
+              } Erste Rate am Spieltag ${v?.ersteRateSpieltag ?? 1}.`
             )}
           </span>
           <button type="button" className="kre-btn kre-ja" disabled={gesperrt} onClick={aufnehmen} data-testid="kre-aufnehmen">

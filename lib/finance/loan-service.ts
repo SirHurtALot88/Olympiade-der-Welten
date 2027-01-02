@@ -1,4 +1,5 @@
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
+import { kreditGeldModus, kreditGeldNachRueckzahlung, neuesKreditGeld } from "@/lib/finance/kredit-geld";
 import { kiAbrechnungAmSaisonende, kreditDeckelAktiv, kreditSperrGrund, laufzeitDeckel } from "@/lib/ai/schulden-lage";
 import { klubGeldplanAktivFuer } from "@/lib/resolve/klub-geldplan";
 import { GELDVERLEIHER, istGeldverleiher, verleihRahmenFuer, verliehenOffen } from "@/lib/finance/geldverleiher";
@@ -845,6 +846,8 @@ export function originateLoan(
     status: "active",
     missedPayments: 0,
     ...(saison ? { zweck: "saison" as const } : {}),
+    // KREDITGELD (01.01.): Saison-, Not- und Auffuell-Kredite decken Gehaelter bzw. Pflichtkader und sind kein freies Transfergeld.
+    ...(!saison && !emergency && kreditGeldModus() === "neu" ? { kreditGeld: neuesKreditGeld(gameState, input.borrowerTeamId, roundCash(input.principal)) } : {}),
     ...(uebergang != null ? { uebergangsFensterSaison: uebergang } : {}),
     ...(konditionen.rateJeSpieltag != null
       ? { ratenJeSaison: konditionen.ratenJeSaison, ratenOffen: konditionen.ratenGesamt, rateJeSpieltag: konditionen.rateJeSpieltag }
@@ -1439,12 +1442,14 @@ export function applyEarlyPayoff(
             ? {
                 // Anteilig: Rest, Jahresrate und Spieltagsrate sinken gleich, Laufzeit und Status bleiben.
                 ...entry,
+                ...(entry.kreditGeld ? { kreditGeld: kreditGeldNachRueckzahlung(gameState, entry, principalPortion) } : {}),
                 principalOutstanding: roundCash(entry.principalOutstanding - principalPortion),
                 installmentPerSeason: roundCash(entry.installmentPerSeason * (1 - teil)),
                 ...(entry.rateJeSpieltag != null ? { rateJeSpieltag: entry.rateJeSpieltag * (1 - teil) } : {}),
               }
             : {
               ...entry,
+              ...(entry.kreditGeld ? { kreditGeld: kreditGeldNachRueckzahlung(gameState, entry, principalPortion) } : {}),
               status: "paid" as const,
               bezahltSaisonId: gameState.season.id,
               abgeloestNachRaten: istRatenKredit(entry)
