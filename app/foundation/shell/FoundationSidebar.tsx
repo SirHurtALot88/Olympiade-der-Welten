@@ -4,86 +4,65 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { FoundationRailIcon } from "@/app/foundation/shell/foundation-nav-icons";
+import { FoundationAreaIcon } from "@/app/foundation/shell/foundation-nav-icons";
 
 import { getAppVersionBadge } from "@/lib/app-version";
-import { FOUNDATION_NAV_GROUPS, isFoundationNavViewActive, NUR_ENTWICKLER_ANSICHTEN } from "@/lib/foundation/foundation-nav-config";
+import {
+  FOUNDATION_NAV_GROUPS,
+  isFoundationNavViewActive,
+  NUR_ENTWICKLER_ANSICHTEN,
+  VORSTAND_PUNKT,
+  type FoundationNavGroup,
+  type FoundationNavItem,
+} from "@/lib/foundation/foundation-nav-config";
 import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-attention";
 import {
   applyFoundationSidebarOrder,
+  loadFoundationPins,
   loadFoundationSidebarOrder,
+  loadFoundationZuletzt,
   reorderFoundationSidebarItems,
+  saveFoundationPins,
   saveFoundationSidebarOrder,
-  type FoundationSidebarOrderState,
+  saveFoundationZuletzt,
+  toggleFoundationPin,
+  type FoundationZuletzt,
 } from "@/lib/foundation/foundation-sidebar-order";
 import { getDefaultFoundationViewTarget, type FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 
-// Monochrome line-icons (currentColor) für Views, bei denen ein bildhaftes Icon
-// klarer ist als ein Unicode-Glyph. Fällt auf item.icon (Glyph) zurück, wenn
-// keine SVG hinterlegt ist. viewBox 0 0 16 16, damit sie zum 14px-Slot passen.
-const NAV_VIEW_ICON_SVGS: Partial<Record<FoundationViewId, ReactNode>> = {
-  // Hantel — Training
-  trainingCompact: (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" focusable="false" aria-hidden="true">
-      <line x1="5.2" y1="8" x2="10.8" y2="8" />
-      <line x1="3.4" y1="5.4" x2="3.4" y2="10.6" />
-      <line x1="1.7" y1="6.4" x2="1.7" y2="9.6" />
-      <line x1="12.6" y1="5.4" x2="12.6" y2="10.6" />
-      <line x1="14.3" y1="6.4" x2="14.3" y2="9.6" />
-    </svg>
-  ),
-  // Stadion — Arena
-  matchdayArena: (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <ellipse cx="8" cy="8" rx="6.6" ry="4.3" />
-      <rect x="5" y="6.1" width="6" height="3.8" rx="1.3" />
-    </svg>
-  ),
-  // Tabelle — Saisonstand
-  seasonV2: (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <rect x="2.5" y="3" width="11" height="10" rx="1.2" />
-      <line x1="2.5" y1="6.3" x2="13.5" y2="6.3" />
-      <line x1="2.5" y1="9.7" x2="13.5" y2="9.7" />
-      <line x1="8" y1="6.3" x2="8" y2="13" />
-    </svg>
-  ),
-};
-
+/**
+ * MENÜLEISTE (Chris, 2.1.): sechs Bereiche und das Zahnrad „Hilfe“. Die Namen sind immer lesbar; Maus oder Tastatur klappt die
+ * Seiten eines Bereichs daneben auf, jede mit einer aktuellen Zeile und einem Stern zum Anheften. Ein Klick auf den Bereich öffnet
+ * die Seite, auf der man dort zuletzt war. Tasten 1 bis 6 springen in die Bereiche.
+ */
 type FoundationSidebarProps = {
   activeView: FoundationViewId;
   onNavigate: (view: FoundationViewId) => void;
   onPrefetchView?: (view: FoundationViewId) => void;
   attentionByViewId?: FoundationNavAttentionMap;
   zahlByViewId?: Partial<Record<string, number>>;
-  // Kompakter "Aktives Team"-Picker, direkt unter dem Neuer-Look-Toggle.
-  // Wiring (value/onChange/Optionsliste) kommt unverändert aus der Router-Body.
+  /** „Aktives Team“-Wahl; liegt mit Spielständen und Version im Menü am Wappen. */
   teamPicker?: ReactNode;
-  /** Wappen und Name des aktiven Teams: Kopf der Schiene (18.11., App-Rahmen modern). */
   teamCrest?: ReactNode;
   teamName?: string | null;
-  /** Office: erster Punkt der Gruppe „Verein“. */
   onOpenOffice?: () => void;
-  /**
-   * Icon-Schiene: ohne diese Prop bleibt die breite Seitenleiste. Mit ihr ist die Leiste kompakt
-   * (nur Symbole), fährt bei Hover/Tastaturfokus aus und hält sich bei `pinned` dauerhaft offen.
-   */
-  rail?: { pinned: boolean; onPinnedChange: (pinned: boolean) => void };
+  /** „Start“ muss das Office schließen, sonst bleibt man auf dessen Reiter. */
+  onOpenStart?: () => void;
+  officeAktiv?: boolean;
+  /** Wird erst beim Aufklappen gerechnet. */
+  kurzinfo?: () => Partial<Record<string, string>>;
+  tastenAus?: boolean;
 };
 
-// Kurze Absicht, bevor die Schiene ausfährt: ein Streifen über die Leiste soll sie nicht aufblitzen
-// lassen (Mockup: ruhige Leiste, Beschriftung nur auf Wunsch).
-const RAIL_HOVER_DELAY_MS = 140;
+// Kurze Absicht vor dem Aufklappen und eine Gnadenfrist beim Verlassen, damit der Weg ins Feld nicht abreißt.
+const AUF_MS = 120;
+const ZU_MS = 260;
 
-type SidebarDragState = {
-  groupId: keyof FoundationSidebarOrderState;
-  itemId: FoundationViewId;
-} | null;
-
-// Statisch pro Build (hängt nur von Version + zur Build-Zeit inlined
-// NEXT_PUBLIC_OLY_BUILD_*-Env-Vars ab) — einmal pro Modul-Load berechnen,
-// nicht bei jedem Render.
 const APP_VERSION_BADGE = getAppVersionBadge();
+
+function sichtbareItems(group: FoundationNavGroup) {
+  return group.items.filter((item) => !NUR_ENTWICKLER_ANSICHTEN.has(item.id));
+}
 
 export default function FoundationSidebar({
   activeView,
@@ -95,371 +74,361 @@ export default function FoundationSidebar({
   teamCrest,
   teamName,
   onOpenOffice,
-  rail,
+  onOpenStart,
+  officeAktiv = false,
+  kurzinfo,
+  tastenAus = false,
 }: FoundationSidebarProps) {
-  // Gleitende Marke: EINE Goldmarke fährt zum aktiven Punkt, statt an jedem Punkt neu zu erscheinen.
-  const asideRef = useRef<HTMLElement | null>(null);
-  const [marke, setMarke] = useState<{ top: number; height: number } | null>(null);
-  const [railHover, setRailHover] = useState(false);
-  const [menueOffen, setMenueOffen] = useState(false);
-  const railTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clearRailTimer = () => {
-    if (railTimer.current) {
-      clearTimeout(railTimer.current);
-      railTimer.current = null;
-    }
-  };
-  useEffect(() => clearRailTimer, []);
-  const railMode = rail ? (rail.pinned ? "pinned" : railHover ? "open" : "compact") : undefined;
   const [navGroups, setNavGroups] = useState(FOUNDATION_NAV_GROUPS);
-  const [draggingItem, setDraggingItem] = useState<SidebarDragState>(null);
-  const dragState = useRef<SidebarDragState>(null);
+  const [pins, setPins] = useState<FoundationViewId[]>([]);
+  const [offen, setOffen] = useState<FoundationNavGroup["id"] | null>(null);
+  const [feldTop, setFeldTop] = useState(8);
+  const [menueOffen, setMenueOffen] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
+  const feldRef = useRef<HTMLDivElement | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const zuletzt = useRef<FoundationZuletzt>({});
+  const gezogen = useRef<{ groupId: FoundationNavGroup["id"]; itemId: FoundationViewId } | null>(null);
+  const [zieht, setZieht] = useState<FoundationViewId | null>(null);
+
+  const stoppeTimer = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stoppeTimer, []);
 
   useEffect(() => {
-    const savedOrder = loadFoundationSidebarOrder();
-    setNavGroups(applyFoundationSidebarOrder(FOUNDATION_NAV_GROUPS, savedOrder));
+    setNavGroups(applyFoundationSidebarOrder(FOUNDATION_NAV_GROUPS, loadFoundationSidebarOrder()));
+    setPins(loadFoundationPins());
+    zuletzt.current = { ...loadFoundationZuletzt(), ...zuletzt.current };
   }, []);
 
-  useLayoutEffect(() => {
-    if (!rail) return undefined;
-    const messen = () => {
-      const aside = asideRef.current;
-      const aktiv = aside?.querySelector<HTMLElement>(".foundation-sidebar-item.is-active");
-      if (!aside || !aktiv) {
-        setMarke(null);
-        return;
-      }
-      const a = aside.getBoundingClientRect();
-      const b = aktiv.getBoundingClientRect();
-      const top = Math.round(b.top - a.top + aside.scrollTop + b.height * 0.2);
-      const height = Math.round(b.height * 0.6);
-      setMarke((alt) => (alt && alt.top === top && alt.height === height ? alt : { top, height }));
-    };
-    messen();
-    const timer = setTimeout(messen, 220);
-    return () => clearTimeout(timer);
-  }, [activeView, railMode, navGroups, rail]);
+  const istAktiv = (id: FoundationViewId) => {
+    if (id === VORSTAND_PUNKT) return officeAktiv;
+    if (id === "homeV2" && officeAktiv) return false;
+    return isFoundationNavViewActive(activeView, id);
+  };
+  const aktiveGruppe = navGroups.find((group) => group.items.some((item) => istAktiv(item.id))) ?? null;
+  const aktiveSeite = aktiveGruppe?.items.find((item) => istAktiv(item.id))?.id ?? null;
 
-  const persistGroupOrder = (groupId: keyof FoundationSidebarOrderState, itemIds: FoundationViewId[]) => {
-    const savedOrder = loadFoundationSidebarOrder() ?? {};
-    saveFoundationSidebarOrder({
-      ...savedOrder,
-      [groupId]: itemIds,
-    });
+  useEffect(() => {
+    if (!aktiveGruppe || !aktiveSeite) return;
+    zuletzt.current = { ...loadFoundationZuletzt(), [aktiveGruppe.id]: aktiveSeite };
+    saveFoundationZuletzt(zuletzt.current);
+  }, [aktiveGruppe?.id, aktiveSeite]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const schliesse = () => {
+    stoppeTimer();
+    setOffen(null);
   };
 
-  const reorderGroupItems = (
-    groupId: keyof FoundationSidebarOrderState,
-    sourceId: FoundationViewId,
-    targetId: FoundationViewId,
-  ) => {
-    if (sourceId === targetId) {
-      return;
-    }
+  const oeffne = (item: FoundationNavItem) => {
+    schliesse();
+    if (item.id === VORSTAND_PUNKT) onOpenOffice?.();
+    else if (item.id === "homeV2" && onOpenStart) onOpenStart();
+    else onNavigate(getDefaultFoundationViewTarget(item.id));
+  };
 
-    setNavGroups((currentGroups) =>
-      currentGroups.map((group) => {
-        if (group.id !== groupId) {
-          return group;
-        }
+  /** Klick auf den Bereich oder Zahlentaste: die zuletzt besuchte Seite, sonst die erste. */
+  const oeffneBereich = (group: FoundationNavGroup) => {
+    const items = sichtbareItems(group);
+    const ziel = items.find((item) => item.id === zuletzt.current[group.id]) ?? items[0];
+    if (ziel) oeffne(ziel);
+  };
+  const oeffneBereichRef = useRef(oeffneBereich);
+  oeffneBereichRef.current = oeffneBereich;
+  const gruppenRef = useRef(navGroups);
+  gruppenRef.current = navGroups;
 
-        const currentOrder = group.items.map((item) => item.id);
-        const nextOrder = reorderFoundationSidebarItems(currentOrder, sourceId, targetId);
-        if (nextOrder.every((id, index) => id === currentOrder[index])) {
-          return group;
-        }
+  useEffect(() => {
+    if (tastenAus) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (!/^[1-6]$/.test(event.key)) return;
+      const el = event.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const group = gruppenRef.current.filter((g) => g.id !== "system")[Number(event.key) - 1];
+      if (group) {
+        event.preventDefault();
+        oeffneBereichRef.current(group);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tastenAus]);
 
-        const itemById = new Map(group.items.map((item) => [item.id, item]));
-        const nextItems = nextOrder
-          .map((id) => itemById.get(id))
-          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const zeigeFeld = (id: FoundationNavGroup["id"], sofort = false) => {
+    stoppeTimer();
+    if (sofort || offen) setOffen(id);
+    else timer.current = setTimeout(() => setOffen(id), AUF_MS);
+  };
+  const verlasse = () => {
+    stoppeTimer();
+    timer.current = setTimeout(() => setOffen(null), ZU_MS);
+  };
 
-        persistGroupOrder(groupId, nextOrder);
-        return {
-          ...group,
-          items: nextItems,
-        };
+  // Das Feld steht neben seinem Bereich und bleibt ganz im Fenster.
+  useLayoutEffect(() => {
+    if (!offen) return;
+    const knopf = asideRef.current?.querySelector<HTMLElement>(`[data-testid="foundation-area-${offen}"]`);
+    const feld = feldRef.current;
+    if (!knopf || !feld) return;
+    const oben = knopf.getBoundingClientRect().top;
+    const hoehe = feld.offsetHeight;
+    setFeldTop(Math.max(8, Math.min(oben, window.innerHeight - hoehe - 8)));
+  }, [offen]);
+
+  // Ein Tipp neben die Leiste schließt Feld und Wappen-Menü (Touch hat kein „Maus raus“).
+  useEffect(() => {
+    if (!offen && !menueOffen) return undefined;
+    const draussen = (event: PointerEvent) => {
+      if (asideRef.current?.contains(event.target as Node)) return;
+      setOffen(null);
+      setMenueOffen(false);
+    };
+    document.addEventListener("pointerdown", draussen);
+    return () => document.removeEventListener("pointerdown", draussen);
+  }, [offen, menueOffen]);
+
+  const verschiebe = (groupId: FoundationNavGroup["id"], quelle: FoundationViewId, ziel: FoundationViewId) => {
+    setNavGroups((gruppen) =>
+      gruppen.map((group) => {
+        if (group.id !== groupId) return group;
+        const alt = group.items.map((item) => item.id);
+        const neu = reorderFoundationSidebarItems(alt, quelle, ziel);
+        if (neu.every((id, index) => id === alt[index])) return group;
+        saveFoundationSidebarOrder({ ...(loadFoundationSidebarOrder() ?? {}), [groupId]: neu });
+        const nachId = new Map(group.items.map((item) => [item.id, item]));
+        return { ...group, items: neu.map((id) => nachId.get(id)!).filter(Boolean) };
       }),
     );
   };
 
-  const getItemDragProps = (groupId: keyof FoundationSidebarOrderState, itemId: FoundationViewId) => ({
-    onDragOver: (event: React.DragEvent<HTMLButtonElement>) => {
-      const drag = dragState.current;
-      if (!drag || drag.groupId !== groupId || drag.itemId === itemId) {
-        return;
-      }
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
-    },
-    onDrop: (event: React.DragEvent<HTMLButtonElement>) => {
-      event.preventDefault();
-      const drag = dragState.current;
-      dragState.current = null;
-      setDraggingItem(null);
-      if (!drag || drag.groupId !== groupId) {
-        return;
-      }
-      reorderGroupItems(groupId, drag.itemId, itemId);
-    },
-  });
+  const schalteStern = (id: FoundationViewId) => {
+    setPins((alt) => {
+      const neu = toggleFoundationPin(alt, id);
+      saveFoundationPins(neu);
+      return neu;
+    });
+  };
 
-  const getHandleDragProps = (groupId: keyof FoundationSidebarOrderState, itemId: FoundationViewId) => ({
-    draggable: true,
-    onDragStart: (event: React.DragEvent<HTMLSpanElement>) => {
-      dragState.current = { groupId, itemId };
-      setDraggingItem({ groupId, itemId });
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", itemId);
-    },
-    onDragEnd: () => {
-      dragState.current = null;
-      setDraggingItem(null);
-    },
-    onMouseDown: (event: React.MouseEvent<HTMLSpanElement>) => {
-      event.stopPropagation();
-    },
-    onClick: (event: React.MouseEvent<HTMLSpanElement>) => {
-      event.stopPropagation();
-    },
-  });
+  const alleItems = navGroups.flatMap(sichtbareItems);
+  const gepinnt = pins.map((id) => alleItems.find((item) => item.id === id)).filter((item): item is FoundationNavItem => Boolean(item));
+  const info = offen ? (kurzinfo?.() ?? {}) : {};
 
-  // Kopfblock (Spielstände, Oly Manager, Version, Aktives Team). In der Icon-Schiene liegt er als Menü am
-  // Wappen (`foundation-rail-menue`, absolut positioniert): er nimmt keine Höhe ein und verschiebt die Icons nie (18.11.).
-  const brandBlock = (
-    <>
-      <div className="foundation-sidebar-brand">
-        <Link className="foundation-sidebar-save-link" href="/">
-          Spielstände
-        </Link>
-        <div className="foundation-sidebar-brand-row">
-          <strong>Oly Manager</strong>
-          <span
-            className="foundation-sidebar-version-badge"
-            data-testid="foundation-sidebar-version-badge"
-            title={APP_VERSION_BADGE.title}
-          >
-            {APP_VERSION_BADGE.compact}
-          </span>
+  const zeichen = (items: FoundationNavItem[]) => {
+    const zahl = items.reduce((summe, item) => summe + (zahlByViewId?.[item.id] ?? 0), 0);
+    if (zahl > 0) return { text: String(Math.min(zahl, 99)), art: "zahl" };
+    return items.some((item) => attentionByViewId?.[item.id]) ? { text: "!", art: "attention" } : null;
+  };
+
+  const renderGruppe = (group: FoundationNavGroup, nummer: number) => {
+    const items = sichtbareItems(group);
+    const marke = zeichen(items);
+    const auf = offen === group.id;
+    const aktiv = aktiveGruppe?.id === group.id;
+    return (
+      <div
+        key={group.id}
+        className={`oly-menue-bereich${group.id === "system" ? " is-hilfe" : ""}`}
+        data-menue-bereich={group.id}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") zeigeFeld(group.id);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") verlasse();
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) verlasse();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && auf) {
+            schliesse();
+            event.currentTarget.querySelector<HTMLElement>(".oly-menue-knopf")?.focus();
+          }
+        }}
+      >
+        <button
+          type="button"
+          className={`oly-menue-knopf${aktiv ? " is-active" : ""}`}
+          data-testid={`foundation-area-${group.id}`}
+          aria-expanded={auf}
+          aria-current={aktiv ? "true" : undefined}
+          title={nummer > 0 ? `Taste ${nummer}` : undefined}
+          onFocus={(event) => {
+            if (event.target.matches(":focus-visible")) zeigeFeld(group.id, true);
+          }}
+          onClick={() => {
+            // Touch kennt kein Überfahren: der erste Tipp klappt auf, die Seite wird im Feld gewählt.
+            if (window.matchMedia?.("(hover: none)").matches) setOffen(auf ? null : group.id);
+            else oeffneBereich(group);
+          }}
+        >
+          <FoundationAreaIcon areaId={group.id} />
+          <span className="oly-menue-name">{group.label}</span>
+          {marke ? (
+            <span className="oly-menue-zahl" data-testid={`foundation-area-zahl-${group.id}`} aria-label={marke.art === "zahl" ? `${marke.text} neu` : "braucht Aufmerksamkeit"}>
+              {marke.text}
+            </span>
+          ) : null}
+        </button>
+        <div ref={auf ? feldRef : undefined} className="oly-menue-feld" data-offen={auf ? "1" : "0"} style={auf ? { top: feldTop } : undefined}>
+          <div className="oly-menue-feld-kopf">
+            <strong>{group.label}</strong>
+            <span>{group.frage}</span>
+          </div>
+          <ul>
+            {items.map((item) => {
+              const seiteAktiv = istAktiv(item.id);
+              const zahl = zahlByViewId?.[item.id] ?? 0;
+              const achtung = Boolean(attentionByViewId?.[item.id]);
+              const stern = pins.includes(item.id);
+              return (
+                <li key={item.id} className={`oly-menue-zeile${zieht === item.id ? " is-dragging" : ""}`}>
+                  <button
+                    type="button"
+                    className={`foundation-sidebar-item${seiteAktiv ? " is-active" : ""}${achtung ? " is-attention" : ""}`}
+                    data-testid={`foundation-nav-${item.id}`}
+                    title={item.tooltip}
+                    aria-current={seiteAktiv ? "page" : undefined}
+                    onClick={() => oeffne(item)}
+                    onPointerEnter={() => onPrefetchView?.(item.id)}
+                    onFocus={() => onPrefetchView?.(item.id)}
+                    draggable
+                    onDragStart={(event) => {
+                      gezogen.current = { groupId: group.id, itemId: item.id };
+                      setZieht(item.id);
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", item.id);
+                    }}
+                    onDragEnd={() => {
+                      gezogen.current = null;
+                      setZieht(null);
+                    }}
+                    onDragOver={(event) => {
+                      const zug = gezogen.current;
+                      if (zug && zug.groupId === group.id && zug.itemId !== item.id) event.preventDefault();
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const zug = gezogen.current;
+                      gezogen.current = null;
+                      setZieht(null);
+                      if (zug && zug.groupId === group.id) verschiebe(group.id, zug.itemId, item.id);
+                    }}
+                  >
+                    <span className="foundation-sidebar-drag-handle" aria-hidden="true" title="Reihenfolge ändern">
+                      ⠿
+                    </span>
+                    <span className="foundation-sidebar-item-label">{item.label}</span>
+                    <span className="oly-menue-info">{info[item.id] ?? item.kurz}</span>
+                    {zahl > 0 ? (
+                      <span className="oly-menue-zahl" data-testid={`foundation-nav-zahl-${item.id}`}>
+                        {Math.min(zahl, 99)}
+                      </span>
+                    ) : achtung ? (
+                      <span className="oly-menue-zahl" data-testid={`foundation-nav-attention-${item.id}`}>
+                        !
+                      </span>
+                    ) : null}
+                    {item.badge ? (
+                      <span className="foundation-sidebar-item-badge" data-testid={`foundation-nav-badge-${item.id}`}>
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="oly-menue-stern"
+                    data-testid={`foundation-pin-${item.id}`}
+                    aria-pressed={stern}
+                    aria-label={`${item.label} anheften`}
+                    title={stern ? "Nicht mehr anheften" : "Oben in der Leiste anheften"}
+                    onClick={() => schalteStern(item.id)}
+                  >
+                    {stern ? "★" : "☆"}
+                  </button>
+                </li>
+              );
+            })}
+            {/* Spieler-Werkstatt (26.12.): eigene Seite ohne Spielstand, deshalb ein Link statt einer Ansicht. */}
+            {group.id === "system" ? (
+              <li className="oly-menue-zeile">
+                <a className="foundation-sidebar-item" data-testid="foundation-werkstatt-link" href="/werkstatt" title="Neue Figuren prüfen: Ramonas Charaktere mit vollem Profil.">
+                  <span className="foundation-sidebar-item-label">Werkstatt</span>
+                  <span className="oly-menue-info">Neue Figuren prüfen</span>
+                </a>
+              </li>
+            ) : null}
+          </ul>
         </div>
       </div>
-      {teamPicker ? <div className="foundation-sidebar-team-picker">{teamPicker}</div> : null}
-    </>
-  );
+    );
+  };
 
   return (
-    <aside
-      ref={asideRef}
-      className="foundation-sidebar"
-      data-testid="foundation-sidebar"
-      data-rail={railMode}
-      aria-label="Foundation Navigation"
-      onMouseEnter={
-        rail
-          ? () => {
-              clearRailTimer();
-              railTimer.current = setTimeout(() => setRailHover(true), RAIL_HOVER_DELAY_MS);
-            }
-          : undefined
-      }
-      onMouseLeave={
-        rail
-          ? () => {
-              clearRailTimer();
-              setRailHover(false);
-              setMenueOffen(false);
-            }
-          : undefined
-      }
-      onFocus={
-        rail
-          ? (event) => {
-              // Nur Tastaturfokus klappt aus; ein Mausklick soll die Leiste nicht aufgeklappt festhalten.
-              if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) {
-                clearRailTimer();
-                setRailHover(true);
-              }
-            }
-          : undefined
-      }
-      onBlur={
-        rail
-          ? (event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                setRailHover(false);
-                setMenueOffen(false);
-              }
-            }
-          : undefined
-      }
-    >
+    <aside ref={asideRef} className="foundation-sidebar oly-menue" data-testid="foundation-sidebar" aria-label="Foundation Navigation">
       <a className="foundation-skip-link" href="#foundation-main-content">
         Zum Hauptinhalt springen
       </a>
-      {rail ? (
-        <div className="foundation-rail-head">
-          {teamCrest ? (
-            <button
-              type="button"
-              className="foundation-rail-wappen"
-              data-testid="foundation-rail-wappen"
-              title={teamName ? `${teamName} – Spielstand, Version und Team wählen` : "Spielstand, Version und Team wählen"}
-              aria-haspopup="true"
-              aria-expanded={menueOffen}
-              onClick={() => {
-                clearRailTimer();
-                setRailHover(true);
-                setMenueOffen((offen) => !offen);
-              }}
-            >
-              {teamCrest}
-              {teamName ? <strong className="foundation-rail-wappen-name">{teamName}</strong> : null}
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="foundation-rail-pin"
-            data-testid="foundation-rail-pin"
-            aria-pressed={rail.pinned}
-            aria-label="Beschriftung immer zeigen"
-            title={rail.pinned ? "Beschriftung wieder einklappen" : "Beschriftung immer zeigen"}
-            onClick={() => rail.onPinnedChange(!rail.pinned)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" />
-            </svg>
-            <span className="foundation-rail-pin-text">{rail.pinned ? "Angeheftet" : "Anheften"}</span>
-          </button>
-        </div>
-      ) : null}
-      {rail ? (
+      <div className="oly-menue-kopf">
+        <button
+          type="button"
+          className="foundation-rail-wappen"
+          data-testid="foundation-rail-wappen"
+          title={teamName ? `${teamName} – Spielstand, Version und Team wählen` : "Spielstand, Version und Team wählen"}
+          aria-haspopup="true"
+          aria-expanded={menueOffen}
+          onClick={() => {
+            schliesse();
+            setMenueOffen((wert) => !wert);
+          }}
+        >
+          {teamCrest}
+          <strong className="foundation-rail-wappen-name">{teamName ?? "Spielstände"}</strong>
+        </button>
         <div
           className="foundation-rail-menue"
           data-testid="foundation-rail-menue"
-          data-offen={menueOffen && railMode !== "compact" ? "1" : "0"}
+          data-offen={menueOffen ? "1" : "0"}
           onKeyDown={(event) => {
             if (event.key === "Escape") setMenueOffen(false);
           }}
         >
-          {brandBlock}
+          <div className="foundation-sidebar-brand">
+            <Link className="foundation-sidebar-save-link" href="/">
+              Spielstände
+            </Link>
+            <div className="foundation-sidebar-brand-row">
+              <strong>Oly Manager</strong>
+              <span className="foundation-sidebar-version-badge" data-testid="foundation-sidebar-version-badge" title={APP_VERSION_BADGE.title}>
+                {APP_VERSION_BADGE.compact}
+              </span>
+            </div>
+          </div>
+          {teamPicker ? <div className="foundation-sidebar-team-picker">{teamPicker}</div> : null}
+        </div>
+      </div>
+      {gepinnt.length ? (
+        <div className="oly-menue-pins" data-testid="foundation-menue-pins">
+          <span>angeheftet</span>
+          {gepinnt.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`oly-menue-pin${istAktiv(item.id) ? " is-active" : ""}`}
+              data-testid={`foundation-pinned-${item.id}`}
+              title={item.tooltip}
+              onClick={() => oeffne(item)}
+              onPointerEnter={() => onPrefetchView?.(item.id)}
+            >
+              <span aria-hidden="true">★</span> {item.label}
+            </button>
+          ))}
         </div>
       ) : null}
-      {!rail ? brandBlock : null}
-      {navGroups.map((group) => (
-        <section key={group.id} className="foundation-sidebar-group">
-          <span className="foundation-sidebar-group-label">{group.label}</span>
-          <div className="foundation-sidebar-items">
-            {/* Office (18.12.): erster Punkt der Gruppe „Verein“, öffnet den Office-Reiter im Home. */}
-            {group.id === "club" && onOpenOffice ? (
-              <button
-                type="button"
-                className="foundation-sidebar-item foundation-rail-office"
-                data-testid="foundation-rail-office"
-                aria-label="Office öffnen"
-                title="Office öffnen"
-                onClick={onOpenOffice}
-              >
-                <span
-                  className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon"
-                  aria-hidden="true"
-                >
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <rect x="3.5" y="7.5" width="17" height="12" rx="2" />
-                    <path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17" />
-                  </svg>
-                </span>
-                <span className="foundation-sidebar-item-label">Office</span>
-              </button>
-            ) : null}
-            {/* Spieler-Werkstatt (26.12.): eigene Seite ohne Spielstand, deshalb ein Link statt einer Ansicht. */}
-            {group.id === "system" ? (
-              <a className="foundation-sidebar-item foundation-rail-werkstatt" data-testid="foundation-werkstatt-link" href="/werkstatt" title="Neue Figuren prüfen: Ramonas Charaktere mit vollem Profil." aria-label="Spieler-Werkstatt öffnen">
-                <span className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" focusable="false">
-                    <circle cx="10" cy="8" r="3.5" />
-                    <path d="M4 20c0-3.6 2.7-6 6-6 1.4 0 2.6.4 3.6 1.1" />
-                    <path d="M15 19l5-5 1.5 1.5-5 5H15z" />
-                  </svg>
-                </span>
-                <span className="foundation-sidebar-item-label">Werkstatt</span>
-              </a>
-            ) : null}
-            {group.items.filter((item) => !NUR_ENTWICKLER_ANSICHTEN.has(item.id)).map((item) => {
-              const targetView = getDefaultFoundationViewTarget(item.id);
-              const isActive = isFoundationNavViewActive(activeView, item.id);
-              const needsAttention = Boolean(attentionByViewId?.[item.id]);
-              const isDragging = draggingItem?.groupId === group.id && draggingItem.itemId === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`foundation-sidebar-item${isActive ? " is-active" : ""}${needsAttention ? " is-attention" : ""}${isDragging ? " is-dragging" : ""}`}
-                  data-testid={`foundation-nav-${item.id}`}
-                  title={item.tooltip}
-                  aria-label={rail ? `${item.label}${item.badge ? ` (${item.badge})` : ""}${needsAttention ? " — braucht Aufmerksamkeit" : ""}` : undefined}
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => onNavigate(targetView)}
-                  onMouseEnter={() => onPrefetchView?.(item.id)}
-                  onFocus={() => onPrefetchView?.(item.id)}
-                  {...getItemDragProps(group.id, item.id)}
-                >
-                  <span
-                    className="foundation-sidebar-drag-handle"
-                    aria-hidden="true"
-                    title="Reihenfolge ändern"
-                    {...getHandleDragProps(group.id, item.id)}
-                  >
-                    <svg viewBox="0 0 12 12" width="12" height="12" focusable="false" aria-hidden="true">
-                      <circle cx="3" cy="2" r="1" />
-                      <circle cx="9" cy="2" r="1" />
-                      <circle cx="3" cy="6" r="1" />
-                      <circle cx="9" cy="6" r="1" />
-                      <circle cx="3" cy="10" r="1" />
-                      <circle cx="9" cy="10" r="1" />
-                    </svg>
-                  </span>
-                  {rail ? (
-                    <span className="foundation-sidebar-icon foundation-sidebar-icon-svg foundation-rail-icon" aria-hidden="true">
-                      <FoundationRailIcon viewId={item.id} fallback={item.icon} />
-                    </span>
-                  ) : NAV_VIEW_ICON_SVGS[item.id] ? (
-                    <span className="foundation-sidebar-icon foundation-sidebar-icon-svg" aria-hidden="true">
-                      {NAV_VIEW_ICON_SVGS[item.id]}
-                    </span>
-                  ) : item.icon ? (
-                    <span className="foundation-sidebar-icon" aria-hidden="true">{item.icon}</span>
-                  ) : null}
-                  <span className="foundation-sidebar-item-label">{item.label}</span>
-                  {rail && (zahlByViewId?.[item.id] ?? 0) > 0 ? (
-                    <span className="foundation-rail-zahl" data-testid={`foundation-nav-zahl-${item.id}`} aria-hidden="true">
-                      {Math.min(zahlByViewId?.[item.id] ?? 0, 99)}
-                    </span>
-                  ) : rail && needsAttention ? (
-                    <span className="foundation-rail-zahl" data-testid={`foundation-nav-attention-${item.id}`} aria-hidden="true">
-                      !
-                    </span>
-                  ) : null}
-                  {item.badge ? (
-                    <span className="foundation-sidebar-item-badge" data-testid={`foundation-nav-badge-${item.id}`}>
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-      {rail ? (
-        <>
-          <span
-            className={`foundation-rail-marke${marke ? " is-da" : ""}`}
-            style={marke ? { transform: `translateY(${marke.top}px)`, height: marke.height } : undefined}
-            aria-hidden="true"
-          />
-          <div className="foundation-rail-unten" />
-        </>
-      ) : null}
+      <nav className="oly-menue-bereiche">{navGroups.map((group, index) => renderGruppe(group, group.id === "system" ? 0 : index + 1))}</nav>
     </aside>
   );
 }
