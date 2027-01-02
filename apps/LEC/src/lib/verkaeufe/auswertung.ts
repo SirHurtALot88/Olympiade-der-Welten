@@ -1,5 +1,5 @@
 /** Auswertung der Monatstabelle für Kennzahlen, Grafiken und Jahressummen. Reine Rechnung. */
-import { berechneZeile, rechne, type VerkaufTabelle } from "./tabelle";
+import { berechneZeile, rechne, type UstQuoten, type VerkaufTabelle } from "./tabelle";
 
 export interface MonatsWert {
   monat: string;
@@ -25,19 +25,19 @@ export interface Summe {
 const z0 = (v: string | null) => rechne(v) ?? 0;
 
 /** Abgeschlossene Monate (vor dem laufenden) mit Umsatz; der laufende Monat wäre nur halb und verzerrt Grafiken und Vergleiche. */
-export function monatsWerte(t: VerkaufTabelle, heute: string): MonatsWert[] {
+export function monatsWerte(t: VerkaufTabelle, heute: string, quoten?: UstQuoten): MonatsWert[] {
   return t.zeilen.flatMap((z, i) => {
     if (z.monat >= heute.slice(0, 7) || rechne(z.b) === null) return [];
-    const r = berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute);
+    const r = berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute, quoten);
     return [{ monat: z.monat, umsatz: z0(z.b), netto: r.e, gewinn: r.u, einkauf: z0(z.q) }];
   });
 }
 
-export function jahresSumme(t: VerkaufTabelle, jahr: string, heute: string): Summe {
+export function jahresSumme(t: VerkaufTabelle, jahr: string, heute: string, quoten?: UstQuoten): Summe {
   const s: Summe = { umsatz: 0, kosten: 0, netto: 0, gewinn: 0, p: 0, q: 0, r: 0, s: 0, t: 0 };
   t.zeilen.forEach((z, i) => {
     if (!z.monat.startsWith(jahr)) return;
-    const r = berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute);
+    const r = berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute, quoten);
     s.umsatz += z0(z.b);
     s.kosten += z0(z.c);
     s.netto += r.e;

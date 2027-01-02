@@ -4,7 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import "./verkaeufe.css";
 import { JahresVergleich, MaterialQuote, VerlaufDiagramm } from "./Diagramme";
 import { jahresSumme, monatsWerte, zwoelfMonate, type Vergleich } from "@/lib/verkaeufe/auswertung";
-import { berechneSummen, berechneZeile, type EingabeFeld, type VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
+import { berechneSummen, berechneZeile, type EingabeFeld, type UstQuoten, type VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
 
 const f2 = (n: number | null) => (n === null ? "–" : n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const eur = (n: number | null) => (n === null ? "–" : `${f2(n)} €`);
@@ -14,7 +14,8 @@ const anzeige = (roh: string | null) => (roh ?? "").replace(/\./g, ",");
 const SPALTEN: { feld: EingabeFeld | null; key: string; kopf: string }[] = [
   { feld: "b", key: "b", kopf: "Umsatz eBay" },
   { feld: "c", key: "c", kopf: "Verkaufskosten inkl. Shopgebühr" },
-  { feld: null, key: "e", kopf: "Umsatz nach Kosten" },
+  { feld: null, key: "ust", kopf: "Umsatzsteuer (ab 2027)" },
+  { feld: null, key: "e", kopf: "Netto nach Kosten" },
   { feld: null, key: "g", kopf: "VK-Kosten in %" },
   { feld: null, key: "i", kopf: "VK inkl. Briefmarken in %" },
   { feld: null, key: "j", kopf: "Umsatz / Tag" },
@@ -64,7 +65,7 @@ function ZelleEingabe({ roh, onSave }: { roh: string | null; onSave: (text: stri
   return <input value={text} title={fehler ?? undefined} aria-invalid={fehler ? true : undefined} style={fehler ? { outline: "2px solid var(--crit)" } : undefined} onChange={(e) => setText(e.target.value)} onBlur={() => void speichern()} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} inputMode="decimal" />;
 }
 
-export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabelle | null; heute: string }) {
+export function VerkaeufePage({ tabelle: start, heute, quoten }: { tabelle: VerkaufTabelle | null; heute: string; quoten?: UstQuoten }) {
   const [t, setT] = useState<VerkaufTabelle | null>(start);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,12 +105,12 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
     );
   }
 
-  const ber = t.zeilen.map((z, i) => berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute));
-  const sum = berechneSummen(t, heute);
+  const ber = t.zeilen.map((z, i) => berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute, quoten));
+  const sum = berechneSummen(t, heute, quoten);
   const letzter = t.zeilen[t.zeilen.length - 1];
   const [ly, lm] = letzter.monat.split("-").map(Number);
   const naechster = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, "0")}`;
-  const werte = monatsWerte(t, heute);
+  const werte = monatsWerte(t, heute, quoten);
   const jahre = [...new Set(t.zeilen.map((z) => z.monat.slice(0, 4)))].reverse();
   const zahl = (z: (typeof t.zeilen)[number], r: (typeof ber)[number], key: string): number | null => (key in r ? (r as unknown as Record<string, number | null>)[key] : null) ?? null;
 
@@ -117,7 +118,7 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
     <div className="vk-wrap">
       <div className="vk-kacheln">
         <Kachel titel="Umsatz, letzte 12 Monate" v={zwoelfMonate(werte, (w) => w.umsatz)} />
-        <Kachel titel="Nach Verkaufskosten" v={zwoelfMonate(werte, (w) => w.netto)} />
+        <Kachel titel="Netto nach Verkaufskosten" v={zwoelfMonate(werte, (w) => w.netto)} />
         <Kachel titel="Gewinn" v={zwoelfMonate(werte, (w) => w.gewinn)} />
         <Kachel titel="Einkauf Cardmarket" v={zwoelfMonate(werte, (w) => w.einkauf)} wenigerIstGut />
       </div>
@@ -136,7 +137,7 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
           <MaterialQuote werte={werte} />
         </div>
       </div>
-      <div className="bst-sub">Grafiken und Kennzahlen zählen nur abgeschlossene Monate, der laufende steht in der Tabelle oben.</div>
+      <div className="bst-sub">Grafiken und Kennzahlen zählen nur abgeschlossene Monate, der laufende steht in der Tabelle unten. Ab Januar 2027 rechnet „Netto“ und „Gewinn“ ohne Umsatzsteuer, davor galten Bruttowerte (Kleinunternehmer). Umsatz und Verkaufskosten trägst du weiter so ein, wie eBay sie zeigt.</div>
       {t.notizen.length > 0 && <div className="bst-sub">{t.notizen.join(" · ")}</div>}
       <div className="vk-tools">
         <span>Gelb = Eingabe (Zahl oder Rechnung wie =10+20). Mit Enter oder beim Verlassen der Zelle gespeichert, jede Änderung bleibt im Protokoll.</span>
@@ -155,7 +156,7 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
           </thead>
           <tbody>
             {jahre.map((j) => {
-              const js = jahresSumme(t, j, heute);
+              const js = jahresSumme(t, j, heute, quoten);
               const jw: Record<string, number> = { b: js.umsatz, c: js.kosten, e: js.netto, p: js.p, q: js.q, r: js.r, s: js.s, t: js.t, u: js.gewinn };
               return (
                 <Fragment key={j}>
