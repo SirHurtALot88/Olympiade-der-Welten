@@ -48,9 +48,6 @@
 .skal .skal-tafel > header small { color: var(--skal-leise); font-size: 0.9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .skal button.skal-mehr { margin-left: auto; color: var(--skal-gold); font-weight: 600; font-size: 0.9em; white-space: nowrap; }
 
-/* Kalenderleiste */
-.skal .skal-kalender { flex: none; }
-.skal .skal-countdown { margin-left: auto; align-self: center; border: 1px solid var(--skal-linie2); border-radius: 1em; padding: 0.15em 0.8em; color: var(--skal-gold); font-size: 0.86em; font-weight: 700; white-space: nowrap; }
 .skal .skal-wochen { display: flex; gap: 0.6em; min-width: 0; }
 .skal .skal-block { display: flex; flex-direction: column; gap: 0.25em; flex-basis: 0; min-width: 0; }
 .skal .skal-block > div { display: flex; gap: 0.2em; }
@@ -100,11 +97,8 @@
 .skal button.skal-knopf.is-gold { background: var(--skal-gold); border-color: var(--skal-gold); color: #17120a; }
 
 /* Karten: drei Zeilen wie im Mockup, links das Bild, rechts Bereich und Anliegen */
-.skal .skal-kurzkarten,
 .skal .skal-grosskarten { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.7em; }
-.skal button.skal-kurz,
 .skal .skal-gross { display: flex; flex-direction: row; align-items: stretch; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--skal-linie2); border-radius: 0.6em; background: linear-gradient(180deg, #141b28, #0d121c); text-align: left; overflow: hidden; }
-.skal button.skal-kurz:hover { border-color: var(--skal-gold); }
 .skal .skal-bildfeld { flex: 0 0 27%; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
 .skal .skal-gross .skal-bildfeld { flex-basis: 30%; }
 .skal .skal-kartenbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
@@ -113,9 +107,7 @@
 .skal .skal-kartenbild.is-truhe { image-rendering: pixelated; }
 .skal .skal-kartenbild.skal-leer { position: static; font-size: 2.4em; width: 3.2em; height: 3.2em; }
 .skal .skal-text { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0.4em; padding: 0.6em 1.4em; }
-.skal .skal-kurz small,
 .skal .skal-gross small { flex: none; font-size: 0.74em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--skal-gold); font-weight: 700; }
-.skal .skal-kurz b { flex: none; font: italic 400 1.5em/1.2 var(--schrift-haus); color: var(--skal-creme); }
 .skal .skal-gross h3 { flex: none; font: italic 400 1.55em/1.2 var(--schrift-haus); color: var(--skal-creme); }
 .skal .skal-gross p { min-height: 0; color: var(--skal-leise); font-size: 1.05em; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .skal .skal-gross em { flex: none; font-style: normal; color: var(--stufe-orange); font-size: 0.9em; }
@@ -124,20 +116,7 @@
 .skal .skal-meldung { flex: none; color: var(--stufe-orange); text-align: center; }
 
 /* Rechte Spalte */
-.skal button.skal-assi { flex: none; display: flex; flex-direction: row; align-items: center; gap: 0.8em; border-color: rgba(240, 195, 90, 0.4); text-align: left; }
-.skal button.skal-assi:hover { border-color: var(--skal-gold); }
-.skal .skal-assibild { width: 4.6em; height: 5.4em; object-fit: cover; image-rendering: pixelated; border: 2px solid var(--skal-gold); border-radius: 0.5em; flex: none; }
-.skal .skal-assi > span { display: flex; flex-direction: column; gap: 0.2em; min-width: 0; }
-.skal .skal-assi b { font: italic 400 1.2em/1.1 var(--schrift-haus); color: var(--skal-creme); }
-.skal .skal-assi small { color: var(--skal-leise); font-size: 0.95em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.skal .skal-assi em { font-style: normal; color: var(--skal-gold); font-weight: 700; font-size: 0.9em; }
-.skal .skal-laeuft { flex: none; }
-.skal .skal-laeuft ul,
 .skal .skal-tabelle ul { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
-.skal .skal-laeuft li button { width: 100%; display: flex; align-items: center; gap: 0.55em; padding: 0.2em 0; border-bottom: 1px solid var(--skal-linie); }
-.skal .skal-laeuft li span:not(.skal-kopf) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.skal .skal-laeuft .skal-kopf { width: 2.2em; height: 2.2em; }
-.skal .skal-laeuft em { font-style: normal; font-size: 0.82em; border: 1px solid var(--skal-linie2); border-radius: 0.3em; padding: 0.05em 0.45em; color: var(--skal-creme); white-space: nowrap; }
 
 @media (max-width: 760px) {
   .skal { height: auto; overflow: visible; }
@@ -147,12 +126,11 @@
   .skal .skal-wochen { overflow-x: auto; }
   .skal .skal-block { flex-basis: auto; min-width: max-content; }
   .skal .skal-block button.skal-woche { min-width: 2.8em; }
-  .skal .skal-kurzkarten,
   .skal .skal-grosskarten { grid-template-rows: none; grid-auto-rows: minmax(9em, auto); }
 }
 
 /* Roter Brief, zwei Porträts, Paarungsliste (02.01.) */
-.skal button.skal-kurz.is-rot, .skal .skal-gross.is-rot { border-color: #c9574b; box-shadow: inset 0.28em 0 0 #c9574b; }
+.skal .skal-gross.is-rot { border-color: #c9574b; box-shadow: inset 0.28em 0 0 #c9574b; }
 .skal .skal-bildfeld.is-paar { flex-basis: 34%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 0.15em; }
 .skal .skal-bildfeld.is-paar > span { position: relative; min-width: 0; min-height: 0; }
 .skal .skal-bildfeld.is-paar .skal-kartenbild.skal-leer { position: absolute; width: 100%; height: 100%; }
@@ -168,15 +146,6 @@
 .skal .skal-paare .ssn-torzeile .ssn-di img { width: 0.78em; height: 0.78em; }
 .skal .skal-paare .ssn-tor { gap: 0; }
 .skal .skal-paare .ssn-torzeile .ssn-di { height: 0.85em; }
-/* Die Karten nehmen nur ihren Platz, den Rest bekommt die Paarungsliste. */
-.skal .skal-mitte-spalte > .skal-braucht { flex: 0 1 auto; }
-.skal .skal-mitte-spalte .skal-kurzkarten { flex: 0 1 auto; grid-template-rows: none; grid-auto-rows: auto; gap: 0.4em; }
-.skal .skal-mitte-spalte button.skal-kurz { height: 4.5em; }
-.skal .skal-mitte-spalte .skal-braucht { gap: 0.35em; }
-.skal .skal-mitte-spalte .skal-braucht .skal-mitte { margin: 0.2em auto; font-size: 1em; }
-.skal .skal-mitte-spalte > .skal-braucht.is-leer { flex: 0 0 auto; }
-.skal .skal-braucht.is-leer .skal-mitte { margin: 0.4em auto; }
-
 /* Deine Ansage (Mockup Ansicht 3, linke Spalte) */
 .skal .skal-ansagetafel { overflow: auto; }
 .skal .skal-ansagen { display: flex; flex-direction: column; gap: 0.5em; flex: 0 1 auto; min-height: 0; }
@@ -234,7 +203,7 @@
 .skal .skal-geldreihe { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.7em; }
 .skal button.skal-geld { display: flex; flex-direction: column; align-items: stretch; text-align: left; background: var(--skal-tafel); border: 1px solid var(--skal-linie); border-radius: 0.55em; padding: 0.65em 0.9em 0.75em; }
 .skal button.skal-geld:hover { border-color: var(--skal-gold); }
-.skal .skal-mitte-spalte:has(.skal-paartafel) .skal-geldreihe { flex: 0 0 11.2em; }
+.skal .skal-mitte-spalte > .skal-geldreihe { flex: 0 0 11.2em; }
 .skal .skal-linie-feld { position: relative; flex: 1; min-height: 3em; }
 .skal .skal-linie-feld svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .skal .skal-linie-feld path { fill: none; stroke: var(--skal-gold); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
@@ -338,3 +307,91 @@
 .skal .skal-gfuss { flex: none; display: flex; flex-wrap: wrap; gap: 0.4em; }
 .skal .skal-gchip { display: inline-flex; align-items: center; gap: 0.35em; border: 1px solid var(--skal-linie2); border-radius: 0.35em; padding: 0.1em 0.55em; color: var(--skal-leise); cursor: help; }
 .skal .skal-gchip i { font-style: normal; color: var(--skal-gold); }
+
+/* Obere Zeile (02.01.): „Was ansteht“ und „Das braucht dich“ in einem. */
+.skal .skal-leiste { flex: none; display: flex; gap: 0.6em; min-width: 0; height: 4.6em; }
+.skal .skal-leiste > p { margin: auto 0; }
+.skal button.skal-kachel { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 0.7em; padding: 0.35em 0.8em; border: 1px solid var(--skal-linie2); border-radius: 0.55em; background: var(--skal-tafel); text-align: left; overflow: hidden; }
+.skal button.skal-kachel:hover { border-color: var(--skal-gold); }
+.skal button.skal-kachel.is-rot { border-color: #c9574b; background: #1c0f10; }
+.skal .skal-kachelbilder { display: flex; flex: none; gap: 0.2em; }
+.skal .skal-kachelbild { width: 3.3em; height: 3.5em; object-fit: cover; object-position: 50% 15%; border-radius: 0.35em; }
+.skal .skal-kachelbild.is-team, .skal .skal-kachelbild.is-truhe { object-fit: contain; object-position: center; }
+.skal .skal-kachelzeichen { flex: none; width: 2.4em; height: 2.4em; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--skal-gold); color: var(--skal-gold); font-weight: 700; }
+.skal .is-rot .skal-kachelzeichen { border-color: #ff9d92; color: #ff9d92; }
+.skal .skal-kacheltext { display: flex; flex-direction: column; min-width: 0; gap: 0.1em; }
+.skal .skal-kacheltext b { font: italic 400 1.25em/1.2 var(--schrift-haus); color: var(--skal-creme); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-kacheltext span { color: var(--skal-leise); font-size: 0.9em; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Dein Team */
+.skal .skal-mitte-spalte { display: flex; flex-direction: column; gap: 0.7em; min-height: 0; min-width: 0; }
+.skal .skal-mitte-spalte > .skal-deinteam { flex: 1.15 1 0; }
+.skal .skal-mitte-spalte > .skal-training { flex: 1 1 0; }
+.skal .skal-gesichter { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.5em; }
+.skal button.skal-gesicht { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--skal-linie2); border-radius: 0.5em; background: #111723; overflow: hidden; text-align: left; }
+.skal button.skal-gesicht.is-stark { border-color: rgba(111, 207, 141, 0.55); }
+.skal button.skal-gesicht.is-krise { border-color: rgba(201, 87, 75, 0.75); }
+.skal button.skal-gesicht:hover { border-color: var(--skal-gold); }
+.skal .skal-gesichtbild { flex: 1; min-height: 0; position: relative; display: block; }
+.skal .skal-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
+.skal .skal-gesichtbild i { position: absolute; top: 0.3em; right: 0.3em; font-style: normal; background: rgba(6, 8, 12, 0.85); border-radius: 0.3em; padding: 0 0.35em; color: var(--skal-auf); }
+.skal .is-krise .skal-gesichtbild i { color: #ff7d73; }
+.skal .skal-gesicht > b { flex: none; height: 2.6em; display: flex; align-items: flex-end; padding: 0.15em 0.45em 0; font: italic 400 1em/1.2 var(--schrift-haus); color: var(--skal-creme); overflow: hidden; }
+.skal .skal-pp { flex: none; padding: 0 0.6em; font-size: 1.25em; font-weight: 700; white-space: nowrap; }
+.skal .skal-pp small { font-size: 0.65em; color: var(--skal-leise); }
+.skal .skal-grund { flex: none; display: flex; align-items: center; min-height: 1.5em; padding: 0 0.55em 0.35em; color: var(--skal-auf); font-weight: 600; font-size: 0.92em; white-space: nowrap; overflow: hidden; }
+.skal .is-krise .skal-grund { color: #ff7d73; }
+
+/* Training */
+.skal .skal-trainingfeld { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 13em; gap: 0.8em; }
+.skal .skal-lerner { display: grid; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+.skal .skal-lerner li { min-height: 0; display: flex; }
+.skal .skal-lerner button { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) 3.6em; align-items: center; gap: 0.7em; border-bottom: 1px solid var(--skal-linie); min-height: 0; overflow: hidden; }
+.skal .skal-lerner .skal-kopf { height: 2.2em; width: 2.2em; }
+.skal .skal-lerner b { font: italic 400 1.05em/1.2 var(--schrift-haus); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-balken { height: 0.5em; background: #1a2231; border-radius: 0.3em; overflow: hidden; }
+.skal .skal-balken i { display: block; height: 100%; background: var(--stufe-gruen, #6fcf8d); }
+.skal .skal-lerner em { font-style: normal; font-weight: 700; text-align: right; color: var(--stufe-gruen, #6fcf8d); }
+.skal .skal-lerner em.is-schlecht { color: #ff7d73; }
+.skal .skal-ueberlast { display: flex; flex-direction: column; gap: 0.4em; min-height: 0; overflow: hidden; border-left: 1px solid var(--skal-linie); padding-left: 0.8em; }
+.skal .skal-ueberlast > small { color: #ff9d92; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.76em; font-weight: 700; }
+.skal .skal-ueberlast > button:not(.skal-knopf) { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.skal .skal-ueberlast > button > span { display: flex; flex-direction: column; min-width: 0; }
+.skal .skal-ueberlast b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skal .skal-ueberlast em { font-style: normal; color: #ff7d73; font-weight: 700; }
+.skal .skal-ueberlast .skal-knopf { margin-top: auto; }
+.skal .skal-rechts .skal-paartafel { flex: 1.4 1 0; }
+.skal .skal-rechts .skal-tabelle { flex: 0 1 auto; }
+.skal .skal-rechts .skal-letztes { flex: none; }
+/* Neben der Herausforderung stehen Kasse und Sponsorziel untereinander in der rechten Spalte. */
+.skal .skal-rechts > .skal-geldreihe { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: 0.7em; }
+.skal .skal-rechts > .skal-geldreihe > * { flex: 1 1 0; min-height: 0; }
+/* Erklärungen beim Drüberfahren (Warnung auf den Karten): das gemeinsame Tooltip-Muster gilt nur unter `.bc`. */
+.skal .skal-grosskarten em[data-bc-tip] { position: relative; }
+.skal .skal-grosskarten em[data-bc-tip]:hover::after { content: attr(data-bc-tip); position: absolute; z-index: var(--z-hover); left: 0; bottom: calc(100% + 0.5em); width: max-content; max-width: 24em; white-space: pre-line; padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa; font: 500 0.95rem/1.4 var(--schrift-zahl); pointer-events: none; }
+/* Linke Spalte (02.01.): Nächstes Spiel halb so hoch, darunter Post und Zeitung. */
+.skal .skal-links { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; min-height: 0; }
+.skal .skal-links > .skal-spiel { flex: 0 0 auto; min-height: 0; }
+.skal .skal-links > .skal-post { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.skal .skal-spiel.is-vorschau .skal-diszis:has(.is-kompakt) { flex: 0 0 auto; overflow: visible; }
+.skal .skal-gdiszi.is-kompakt { flex: 0 0 auto; }
+.skal .skal-gdiszi.is-kompakt ul { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.35em; justify-content: flex-start; align-content: center; }
+.skal .skal-gdiszi.is-kompakt li { flex: 0 0 auto; }
+.skal .skal-gdiszi.is-kompakt li button { display: flex; flex-direction: column; align-items: center; gap: 0.15em; width: auto; padding: 0.15em; }
+.skal .skal-gdiszi.is-kompakt li .skal-gname,
+.skal .skal-gdiszi.is-kompakt li .skal-gspanne { display: none; }
+.skal .skal-gdiszi.is-kompakt li .skal-gkopf { width: 2.5em; height: 2.5em; }
+.skal .skal-gdiszi.is-kompakt li button.is-star .skal-gkopf { box-shadow: 0 0 0 2px #e8c468; }
+.skal .skal-post header { margin-bottom: 0.2em; }
+.skal .skal-briefe,
+.skal .skal-meldungen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3em; min-height: 0; }
+.skal .skal-briefe button,
+.skal .skal-meldungen button { display: flex; align-items: center; gap: 0.6em; width: 100%; text-align: left; background: none; border: 1px solid var(--skal-linie); border-radius: 0.45em; padding: 0.35em 0.6em; color: inherit; font: inherit; cursor: pointer; }
+.skal .skal-briefe button i { flex: none; font-style: normal; color: var(--skal-leise); }
+.skal .skal-briefe button.is-neu { border-color: #8a6a2a; }
+.skal .skal-briefe button.is-neu i { color: #e8c468; }
+.skal .skal-briefe span,
+.skal .skal-meldungen b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
+.skal .skal-meldungen span { min-width: 0; }
+.skal .skal-meldungen small { display: block; color: var(--skal-leise); font-size: 0.8em; }
+.skal .skal-meldungen .skal-zbild { flex: none; width: 2.8em; height: 2.8em; object-fit: cover; border-radius: 0.35em; display: grid; place-items: center; }

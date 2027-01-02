@@ -202,6 +202,10 @@ Vorbild ist der Football Manager. Zahlen und Rückwege stehen in `docs/regeln/`,
 - **Heute:** Scouting in neuen Spielen mit Punkten (`scouting-kraft.md`), fremde Werte als Spanne (auch Gehalt im Startdraft), Alters-Wörter nur über die Scouting-Stufe, Duelle geben Wissen.
 - **Offen:** Ob der eigene Kader erst ab Büro 5 exakt sichtbar ist.
 
+## Herausforderungen zwischen Spielern (Chris, 02.01.)
+
+Keine Ansagen zur Auswahl: Geschichten entstehen von selbst. Spieler fordern aus Anlass und Charakter einen Gegner heraus, wer mehr PP holt, liegt vorn; weit nach oben nur die Wilden. Der Manager stärkt den Rücken, bremst oder tut nichts. Nur Fans, Moral und Beziehung, nie Punkte (`docs/regeln/herausforderungen.md`).
+
 ## Dreck-System
 
 - **Schiedsrichter überall**, auch beim Wettessen.

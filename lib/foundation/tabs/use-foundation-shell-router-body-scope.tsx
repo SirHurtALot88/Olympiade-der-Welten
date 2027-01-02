@@ -276,6 +276,7 @@ import { buildFoundationNavAttention } from "@/lib/foundation/foundation-nav-att
 import { inboxBesitzerFuerTeam, setzeInboxGelesen } from "@/lib/foundation/inbox-gelesen";
 import { setzeKartenMerker } from "@/lib/foundation/start-kalender/merker";
 import { schliesseAnsage, setzeAnsage, type AnsageWahl } from "@/lib/ansage/ansage";
+import { schliesseHerausforderung, setzeHerausforderungAntwort } from "@/lib/herausforderung/herausforderung";
 import { feierBesitzerFuerTeam, setzeFeierGesehen } from "@/lib/feier/feier-gesehen";
 import { useFeierAutoOeffnen } from "@/lib/feier/use-feier-auto-oeffnen";
 import { setzeTutorialStand, tutorialBesitzerFuerTeam, type TutorialAktion } from "@/lib/tutorial/tutorial-stand";
@@ -2300,7 +2301,7 @@ export function useFoundationShellRouterBodyScope({
     }
     const matchdayId = gameState.matchdayState.matchdayId;
     const aenderung = (stand: GameState) => {
-      if (!wahl) return schliesseAnsage(stand, teamId, matchdayId);
+      if (!wahl) return schliesseHerausforderung(schliesseAnsage(stand, teamId, matchdayId), teamId, matchdayId);
       const ergebnis = setzeAnsage(stand, { teamId, matchdayId, wahl, saveId: activeSaveId });
       return ergebnis.ok ? ergebnis.gameState : stand;
     };
@@ -2328,6 +2329,46 @@ export function useFoundationShellRouterBodyScope({
             if (!wahl) merkeListenUnveraendert(activeSaveId, current.saveVersion, saveVersion);
             return { ...current, saveVersion };
           });
+        }
+        return true;
+      } catch (error) {
+        console.error(error);
+        meldung = "Das hat nicht geklappt.";
+        return false;
+      }
+    });
+    return meldung;
+  }
+
+  /** „Rücken stärken“ / „Bremsen“ bei einer Herausforderung (lib/herausforderung): erst lokal, dann der Server. */
+  async function speichereHerausforderung(teamId: string, antwort: "staerken" | "bremsen" | null): Promise<string | null> {
+    if (readMeta.readOnly || readMeta.source === "prisma") {
+      return null;
+    }
+    const matchdayId = gameState.matchdayState.matchdayId;
+    const aenderung = (stand: GameState) => {
+      const ergebnis = setzeHerausforderungAntwort(stand, { teamId, matchdayId, antwort });
+      return ergebnis.ok ? ergebnis.gameState : stand;
+    };
+    setGameState(aenderung);
+    let meldung: string | null = null;
+    await speichereGezielt(aenderung, async () => {
+      try {
+        const response = await fetch("/api/herausforderung", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(withRoomBody({ saveId: activeSaveId, teamId, matchdayId, antwort })),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (await handleStaleRoomSaveWrite(payload)) {
+          return true;
+        }
+        if (!response.ok || !payload.ok) {
+          meldung = payload.meldung ?? "Das hat nicht geklappt.";
+          return false;
+        }
+        if (payload.saveVersion != null) {
+          setGameState((current) => ({ ...current, saveVersion: uebernimmServerVersion(current.saveVersion, payload.saveVersion) }));
         }
         return true;
       } catch (error) {
@@ -14464,6 +14505,7 @@ export function useFoundationShellRouterBodyScope({
     antworteKiKreditAnfrage,
     speichereKartenMerker,
     speichereAnsage,
+    speichereHerausforderung,
     weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,

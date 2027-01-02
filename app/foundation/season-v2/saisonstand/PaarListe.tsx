@@ -49,6 +49,7 @@ export function PaarListe<T extends PaarTeam>({
   wahlId,
   tip,
   waehle,
+  kurzName,
 }: {
   paarungen: readonly Paarung[];
   nachId: ReadonlyMap<string, T>;
@@ -57,6 +58,8 @@ export function PaarListe<T extends PaarTeam>({
   wahlId: string | null;
   tip: (a: T, b: T) => ReactElement;
   waehle: (teamId: string) => void;
+  /** Schmale Spalte (Startseite): Kürzel statt vollem Namen, der ganze Name steht im Hover. */
+  kurzName?: (teamId: string) => string;
 }) {
   const { reihe, nah, ersterRest } = ordnePaarungen(paarungen, nachId, wahlId);
   return (
@@ -82,11 +85,11 @@ export function PaarListe<T extends PaarTeam>({
         return (
           <div key={`${h}-${g}`} className={`ssn-paar${haupt ? " haupt" : ""}${i === ersterRest ? " luft" : ""}`} data-testid="ssm-showdown-paarung">
             {zelle("rl", <RangKaestchen rang={a.platz} groesse={groesse} />)}
-            {zelle(name(a, "nl"), <b><TeamLink id={a.id} als="span">{a.zeile.teamName}</TeamLink></b>, h)}
+            {zelle(name(a, "nl"), <b><TeamLink id={a.id} als="span">{kurzName?.(a.id) ?? a.zeile.teamName}</TeamLink></b>, h)}
             {zelle("mi", wappen(a), h)}
             {zelle("mi", <span className="ssn-tor">{disziplinen.map((d) => <span className="ssn-torzeile" key={d.id}>{balken(d)}</span>)}</span>)}
             {zelle("mi", wappen(b), g)}
-            {zelle(name(b, "nr"), <b><TeamLink id={b.id} als="span">{b.zeile.teamName}</TeamLink></b>, g)}
+            {zelle(name(b, "nr"), <b><TeamLink id={b.id} als="span">{kurzName?.(b.id) ?? b.zeile.teamName}</TeamLink></b>, g)}
             {zelle("ssn-rechts", <RangKaestchen rang={b.platz} groesse={groesse} />)}
           </div>
         );

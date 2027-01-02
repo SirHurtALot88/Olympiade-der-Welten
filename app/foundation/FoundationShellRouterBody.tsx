@@ -47,7 +47,7 @@ import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
 import TrainingSaisonstartLeiste from "@/app/foundation/saisonstart/TrainingSaisonstartLeiste";
 import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
 import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
-import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
+import { kalenderKopfDaten, wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
@@ -67,11 +67,14 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { fordereStartSichtAn } from "@/lib/foundation/start-sicht-anfrage";
+import KalenderFenster from "@/app/foundation/start-kalender/KalenderFenster";
 import WasAnsteht from "@/app/foundation/start-kalender/WasAnsteht";
-import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
+import { baueWasAnsteht, type WasAnstehtZiel } from "@/lib/foundation/was-ansteht";
 import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
 import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
+import { herausforderungOffen } from "@/lib/herausforderung/herausforderung";
 import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
@@ -198,6 +201,7 @@ import { canAdvanceMatchdayFromStep } from "@/lib/foundation/resolve-game-flow-a
 import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-schedule";
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
 import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
+import StartReiter from "@/app/foundation/start-kalender/StartReiter";
 import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
@@ -596,6 +600,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   markiereInboxGelesen,
   speichereKartenMerker,
   speichereAnsage,
+  speichereHerausforderung,
   weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
@@ -1149,18 +1154,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     () => (activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam ? baueWasAnsteht(gameState, activeManagerTeamId, gameInboxItems) : null),
     [activeView, homeV2Tab, kannVerwaltenAktivesTeam, gameState, activeManagerTeamId, gameInboxItems],
   );
-  const wasAnstehtZeile = wasAnsteht ? (
-    <WasAnsteht
-      eintraege={wasAnsteht}
-      onZiel={(ziel) => {
-        if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
-        if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
-        setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
-      }}
-    />
-  ) : null;
+  const oeffneAnliegen = (ziel: WasAnstehtZiel) => {
+    if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
+    if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
+    setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
+  };
+  const wasAnstehtZeile = wasAnsteht ? <WasAnsteht eintraege={wasAnsteht} onZiel={oeffneAnliegen} /> : null;
   const startKalender = useStartKalender({
-    oben: wasAnstehtZeile,
+    wasAnsteht: wasAnsteht ?? [],
+    onZiel: oeffneAnliegen,
     offen: imBrowser && !zeigtWochenSeite && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
     gameState,
     teamId: activeManagerTeamId ?? null,
@@ -1173,6 +1175,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
     speichereAnsage,
+    speichereHerausforderung,
     wege: {
       onTrainingModus: (playerId, modus, marke) => setPlayerTrainingMode(playerId, modus, marke),
       onStatus: (item, status, marke) => antworteInboxStatus(item, status, marke),
@@ -1197,14 +1200,16 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   useAnsageSchluss({
     arenaOffen,
     schluessel: activeSaveId && activeManagerTeamId && kannVerwaltenAktivesTeam && gameState.matchdayState?.matchdayId ? `${activeSaveId}:${activeManagerTeamId}` : null,
-    offen: Boolean(activeManagerTeamId) && ansageOffen(gameState, activeManagerTeamId ?? ""),
+    offen: Boolean(activeManagerTeamId) && (ansageOffen(gameState, activeManagerTeamId ?? "") || herausforderungOffen(gameState, activeManagerTeamId ?? "")),
     schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
   });
   // Wochen ohne Spiel (Preseason, Winterpause, Postseason): jede Seite zeigt im Kopf die Woche, nicht den alten Spieltag.
-  const pausenKopf = useMemo(() => {
-    const kalender = imBrowser ? kalenderFuer(gameState) : null;
-    return kalender ? wochenKopfDaten(kalender, Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1)) : null;
-  }, [imBrowser, gameState]);
+  const kalenderImKopf = useMemo(() => (imBrowser ? kalenderFuer(gameState) : null), [imBrowser, gameState]);
+  // Dieselbe „Woche x / y“ auf jeder Seite, auch in Spieltag-Wochen (der Kalender hängt daran).
+  const kalenderSaisonNr = Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1);
+  const pausenKopf = kalenderImKopf
+    ? (wochenKopfDaten(kalenderImKopf, kalenderSaisonNr) ?? kalenderKopfDaten(kalenderImKopf, kalenderSaisonNr))
+    : null;
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
@@ -1490,6 +1495,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onSpieler={(playerId) => openPlayerDrawerById(playerId)}
           onTeam={(teamId) => openTeamProfileById(teamId)}
           onGespeichert={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+          onGrenzen={() => {
+            fordereStartSichtAn();
+            navigateHomeTab("overview");
+            setFoundationView("homeV2", setActiveView, { push: true });
+          }}
         />
       ) : null}
       {ligaDraftTor.hinweis ? (
@@ -1753,6 +1763,22 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
+        saisonKalender={
+          kalenderImKopf && activeManagerTeamId && kannVerwaltenAktivesTeam && !ligaDraftTor.aktiv && !ligaDraftTor.hinweis
+            ? (schliessen) => (
+                <KalenderFenster
+                  gameState={gameState}
+                  teamId={activeManagerTeamId}
+                  kalender={kalenderImKopf}
+                  verlauf={seasonV2Verlauf}
+                  onSpielplan={() => {
+                    schliessen();
+                    setFoundationView("diszis", setActiveView, { push: true });
+                  }}
+                />
+              )
+            : null
+        }
         teamName={selectedTeam?.name ?? null}
         teamCrest={
           selectedTeam ? (
@@ -1798,15 +1824,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             />
             ) : null
           ) : activeView === "homeV2" && !officeKopf ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={[
-                { id: "overview", label: "Übersicht" },
-                { id: "office", label: "Office" },
-              ]}
-              activeId={homeV2Tab}
-              onSelect={(id) => navigateHomeTab(id === "office" ? "office" : "overview")}
-            />
+            // Übersicht/Office stehen in Zeile 2 auf der Seite selbst (StartReiter), damit „Weiter“ oben bleibt.
+            null
           ) : /* S5/S5 (Audit Spieltag): die Sidebar-Kopie "Datenansicht"/"Manager"
                  kontrollierte hier nichts — `viewMode`/`onViewModeChange` wurden
                  zwar bis in SeasonStandingsV2Client.tsx durchgereicht, aber nie
@@ -2548,6 +2567,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             ? getTeamOutstandingDebt(gameState, activeManagerTeamId)
             : null;
           return (
+          <>
+          {officeKopf ? null : <StartReiter wappen={homeActiveTeamLogo?.src ?? null} tab={homeV2Tab} onSelect={navigateHomeTab} />}
           <FoundationHomeV2Panel
             active
             tab={homeV2Tab}
@@ -2724,6 +2745,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               onNavigateInboxItem: navigateToInboxItem,
             }}
           />
+          </>
           );
           })() : null}
 

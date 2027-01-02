@@ -104,7 +104,9 @@ export function DuellDisziplin({
   spielerBild,
   onSpieler,
   onAufstellen,
+  kompakt,
 }: {
+  kompakt?: boolean;
   karte: SpieltagsKarte;
   d: VorschauDisziplin | undefined;
   /** Deine echte Aufstellung; leer, solange nichts steht. */
@@ -125,7 +127,7 @@ export function DuellDisziplin({
     : d?.bester ? [d.bester] : [];
   const marke = meine.reduce<number | null>((max, m) => (m.wert != null && (max == null || m.wert > max) ? m.wert : max), null);
   return (
-    <div className="skal-diszi skal-gdiszi" data-testid={`gegner-diszi-${karte.disciplineId}`} style={{ flexGrow: Math.max(2, namen.length) }}>
+    <div className={`skal-diszi skal-gdiszi${kompakt ? " is-kompakt" : ""}`} data-testid={`gegner-diszi-${karte.disciplineId}`} style={kompakt ? undefined : { flexGrow: Math.max(2, namen.length) }}>
       <p>
         <b>
           <DisziplinIkon disciplineId={karte.disciplineId} label={karte.name} size="1.4em" rand="0.35em" />
@@ -186,7 +188,7 @@ export function DuellDisziplin({
             return (
               <button type="button" key={m.playerId} title={`${m.name} · ${karte.name} in der Einsatzliste öffnen`} onClick={onAufstellen} data-testid="gegner-dein-bester">
                 <Bild src={b.src} kuerzel={b.kuerzel} className="skal-gkopf" />
-                {meine.length <= 2 ? <span className="skal-gname">{m.name}</span> : null}
+                {meine.length <= 2 && !kompakt ? <span className="skal-gname">{m.name}</span> : null}
                 {m.wert != null ? <WertKaestchen wert={m.wert} skala="fest" ohneHover /> : null}
               </button>
             );

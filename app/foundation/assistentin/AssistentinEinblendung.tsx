@@ -93,6 +93,8 @@ export function AssistentinEinblendung(props: {
   ansicht: string;
   gesperrt: boolean;
   onAnsicht: (ansicht: EinblendungZiel) => void;
+  /** Führt zu „Deine Woche“, wo ihre Grenzen stehen. */
+  onGrenzen: () => void;
   onSpieler: (playerId: string) => void;
   onTeam: (teamId: string) => void;
   onGespeichert: () => Promise<unknown>;
@@ -291,6 +293,9 @@ export function AssistentinEinblendung(props: {
         onSpieler={props.onSpieler}
         onTeam={props.onTeam}
       />
+      <button type="button" className="asse-grenzen" data-testid="assistentin-zu-grenzen" onClick={props.onGrenzen}>
+        Grenzen einstellen ›
+      </button>
     </aside>
   );
 }

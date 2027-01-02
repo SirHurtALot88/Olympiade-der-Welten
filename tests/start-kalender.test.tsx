@@ -72,6 +72,8 @@ function anschluss(gameState: GameState, startseite: StartKalenderEingabe["start
     startseite,
     verlauf: null,
     items: [],
+    wasAnsteht: [],
+    onZiel: () => {},
     weiter: { globalNextDisabled: false, globalNextLabel: "Arena öffnen", globalNextTitle: "", globalNextStatusClass: "is-ready", pflicht: false, ausloesen: () => {} },
     speichereMerker: () => {},
     speichereAnsage: async () => null,
@@ -86,6 +88,7 @@ function anschluss(gameState: GameState, startseite: StartKalenderEingabe["start
     onSpieler: () => {},
     onTeam: () => {},
     onNeuLaden: async () => {},
+    onSponsor: () => {},
   };
   function Probe() {
     ergebnis = useStartKalender(eingabe);

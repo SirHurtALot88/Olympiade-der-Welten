@@ -13,6 +13,14 @@ import { ErzaehlMir } from "@/app/foundation/assistentin/ErzaehlMir";
 import { bucheAntwort, type AntwortWege } from "@/app/foundation/inbox-v2/PostfachModern";
 import { baueKartenInhalt, type KartenAktion, type KartenInhalt } from "@/app/foundation/start-kalender/karten-inhalt";
 import StartKalender, { type StartSicht } from "@/app/foundation/start-kalender/StartKalender";
+import DeinTeam from "@/app/foundation/start-kalender/DeinTeam";
+import TrainingKasten from "@/app/foundation/start-kalender/TrainingKasten";
+import PostZeitung from "@/app/foundation/start-kalender/PostZeitung";
+import { gelesenIdsFuer, inboxBesitzerFuerTeam, istMeldungUngelesen } from "@/lib/foundation/inbox-gelesen";
+import { istRoterBrief } from "@/lib/foundation/inbox-rot";
+import { baueStartLeiste } from "@/app/foundation/start-kalender/start-leiste-inhalt";
+import type { WasAnstehtEintrag, WasAnstehtZiel } from "@/lib/foundation/was-ansteht";
+import { holeStartSicht, hoereAufStartSicht } from "@/lib/foundation/start-sicht-anfrage";
 import {
   ansageEintraege,
   ansageOffen,
@@ -21,17 +29,15 @@ import {
   ansageVorschlaege,
   type AnsageWahl,
 } from "@/lib/ansage/ansage";
+import { herausforderungKarte } from "@/lib/herausforderung/anzeige";
 import { ansageSchlagzeile } from "@/lib/ansage/ansage-texte";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { assistentinLage } from "@/lib/assistent/assistent-stand";
-import { grosserHinweis, quittung } from "@/lib/assistent/vorausschau";
-import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { FACILITY_CATALOG_BY_ID, type FacilityId } from "@/lib/facilities/facility-catalog";
 import { dreiKartenFuer } from "@/lib/foundation/drei-karten";
 import { oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
-import { baueAngestossen, type AngestossenZeile } from "@/lib/foundation/start-kalender/angestossen";
 import { baueGegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import { kartenMerkerVon } from "@/lib/foundation/start-kalender/merker";
 import { WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
@@ -45,8 +51,9 @@ import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-mod
 export type StartKalenderEingabe = {
   /** Die Startseite ist offen und zeigt ein eigenes Team. Ob es einen Kalender gibt, prüft der Hook selbst. */
   offen: boolean;
-  /** Die Zeile „Was ansteht“ ganz oben auf der Seite. */
-  oben?: ReactNode;
+  /** „Was ansteht“: die Einträge der Zeile ganz oben und ihr Sprung. */
+  wasAnsteht: readonly WasAnstehtEintrag[];
+  onZiel: (ziel: WasAnstehtZiel) => void;
   gameState: GameState;
   teamId: string | null;
   saveId: string;
@@ -60,12 +67,14 @@ export type StartKalenderEingabe = {
   speichereMerker: (teamId: string, merker: NonNullable<ReturnType<typeof dreiKartenFuer>>["merker"]) => void;
   /** Ansage vor dem Spieltag; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
   speichereAnsage: (teamId: string, wahl: AnsageWahl | null) => Promise<string | null>;
+  /** „Rücken stärken“ / „Bremsen“; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
+  speichereHerausforderung: (teamId: string, antwort: "staerken" | "bremsen" | null) => Promise<string | null>;
   wege: AntwortWege & {
     onEreignisAntwort: (eintragId: string, optionId: string) => Promise<{ ok: boolean }>;
     onGelesen: (teamId: string, itemIds: string[]) => void;
     onPostfach: (item: GameInboxItem) => void;
   };
-  onAnsicht: (ansicht: AngestossenZeile["ansicht"] | "lineup" | "ausruestung" | "seasonV2" | "finances") => void;
+  onAnsicht: (ansicht: "lineup" | "ausruestung" | "seasonV2" | "finances" | "marketV2" | "teams" | "trainingCompact" | "inboxV2" | "zeitung") => void;
   onSponsor: () => void;
   onSpieler: (playerId: string) => void;
   onTeam: (teamId: string) => void;
@@ -91,6 +100,22 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   // Eine neue Woche beginnt wieder auf der Startsicht.
   const sicht: StartSicht = gewaehlt.woche === woche ? gewaehlt.sicht : "start";
   const setSicht = (naechste: StartSicht) => setGewaehlt({ woche, sicht: naechste });
+  // „Grenzen einstellen“ in der Assistentin (andere Seiten) öffnet gleich „Deine Woche“.
+  useEffect(() => {
+    if (!woche) return undefined;
+    const zeige = () => {
+      setGewaehlt({ woche, sicht: "woche" });
+      // Die Grenzen gleich aufgeklappt zeigen; die Karte steht erst, wenn die Sicht geladen ist, darum mehrere Versuche.
+      let versuche = 0;
+      const takt = window.setInterval(() => {
+        const grenzen = document.querySelector<HTMLDetailsElement>('details[data-testid="assistentin-grenzen"]');
+        if (grenzen) grenzen.open = true;
+        if (grenzen || ++versuche > 40) window.clearInterval(takt);
+      }, 150);
+    };
+    if (holeStartSicht()) zeige();
+    return hoereAufStartSicht(zeige);
+  }, [woche]);
 
   const merker = teamId ? kartenMerkerVon(gameState, teamId) : null;
   const auswahl = useMemo(
@@ -126,7 +151,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     [kalender, gameState, teamId, eingabe.verlauf],
   );
 
-  // Gegnervorschau (27.12.): nächstes Spiel groß, eine angeklickte kommende Woche in Kurzform.
+  // Gegnervorschau (27.12.) zum nächsten Spiel.
   const naechstes = startseite?.naechster ?? null;
   const verlauf = eingabe.verlauf;
   const vorschau = useMemo(() => {
@@ -135,14 +160,6 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     const form = (id: string) => formAusVerlauf(verlauf?.byTeamId[id], 3).map((f) => f.punkte);
     return v ? { ...v, zuletzt: form(v.gegnerTeamId), eigeneForm: form(teamId) } : null;
   }, [kalender, gameState, teamId, naechstes, verlauf]);
-  const kurzVorschau = useCallback(
-    (wochenNr: number) => {
-      const matchdayId = kalender?.wochen.find((w) => w.nr === wochenNr)?.matchdayId;
-      return matchdayId && teamId ? baueGegnerVorschau({ gameState, teamId, matchdayId }) : null;
-    },
-    [kalender, gameState, teamId],
-  );
-
   // „Die Saison läuft“: seit dem letzten Besuch ist eine Woche vergangen. Nur im Browser gemerkt, reine Anzeige.
   const [lauf, setLauf] = useState<{ schluessel: string; von: number } | null>(null);
   const laufSchluessel = kalender && teamId ? `oly:saisonlauf:${eingabe.saveId}:${teamId}:${gameState.season.id}` : null;
@@ -180,7 +197,6 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const spielerName = (id: string) => gameState.players.find((p) => p.id === id)?.name ?? id;
   const lage = assistentinLage(gameState, teamId, { spieler: spielerName, gebaeude: (id) => FACILITY_CATALOG_BY_ID[id as FacilityId]?.label ?? id });
   const logo = getTeamLogoModel(team);
-  const hinweis = grosserHinweis(gameState, teamId);
   const gesperrt = eingabe.schreibgeschuetzt || beschaeftigt;
 
   /** „Für später aufheben“ und „Verstanden“: der Platz bleibt diese Woche leer, die Sache liegt im Postfach bzw. auf ihrer Seite. */
@@ -212,6 +228,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
 
   const matchdayId = kalender.aktuell.art === "spieltag" ? kalender.aktuell.matchdayId : null;
   const teamName = (id: string) => gameState.teams.find((t) => t.teamId === id)?.name ?? id;
+  const herausforderung = matchdayId && teamId ? herausforderungKarte(gameState, teamId, matchdayId) : null;
   const ansage: AnsageAnzeige | null = matchdayId && ansageTeilAktiv(gameState, matchdayId) ? baueAnsage(matchdayId) : null;
 
   function baueAnsage(spieltagId: string): AnsageAnzeige {
@@ -283,9 +300,44 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       ? { satz: minusHinweis, dringend: minusDringend }
       : null;
 
+  const spielerBild = (id: string) => {
+    const player = gameState.players.find((p) => p.id === id);
+    const bild = player ? getPlayerPortraitMediaModel(player) : null;
+    return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
+  };
+  const leiste = baueStartLeiste({
+    karten,
+    // Offene Post steht unten im Kasten „Post“; oben nur, wenn ein roter Brief dabei ist.
+    wasAnsteht: eingabe.wasAnsteht.filter((e) => e.id !== "post" || e.rot),
+    spielerBild,
+    onKarte: () => setSicht("woche"),
+    onZiel: eingabe.onZiel,
+    onMehr: () => eingabe.onAnsicht("inboxV2"),
+  });
+  // Die neuesten offenen Briefe, ohne die, die schon oben in der Zeile stehen: Ungelesene zuerst.
+  const obenIds = new Set([...karten.flatMap((k) => k.karte.itemIds), ...eingabe.wasAnsteht.filter((e) => e.id !== "post" || e.rot).flatMap((e) => e.itemIds ?? [])]);
+  const gelesen = gelesenIdsFuer(gameState, inboxBesitzerFuerTeam(gameState, teamId));
+  const ungelesen = new Set(items.filter((i) => istMeldungUngelesen(i, gelesen)).map((i) => i.itemId));
+  const briefe = items
+    .filter((i) => i.status === "open" && (!i.teamId || i.teamId === teamId) && !obenIds.has(i.itemId))
+    .sort((a, b) => Number(istRoterBrief(b)) - Number(istRoterBrief(a)) || Number(ungelesen.has(b.itemId)) - Number(ungelesen.has(a.itemId)) || b.createdAt.localeCompare(a.createdAt));
+
   const seite = (
     <StartKalender
-      oben={eingabe.oben}
+      leiste={leiste}
+      post={
+        <PostZeitung
+          briefe={briefe}
+          ungelesen={ungelesen}
+          saveId={eingabe.saveId}
+          stand={`${gameState.season.id}|${gameState.matchdayState?.matchdayId ?? ""}|${gameState.matchdayState?.status ?? ""}`}
+          onBrief={eingabe.wege.onPostfach}
+          onPostfach={() => eingabe.onAnsicht("inboxV2")}
+          onZeitung={() => eingabe.onAnsicht("zeitung")}
+        />
+      }
+      deinTeam={<DeinTeam gameState={gameState} teamId={teamId} spielerBild={spielerBild} onSpieler={eingabe.onSpieler} onOeffnen={() => eingabe.onAnsicht("teams")} />}
+      training={<TrainingKasten gameState={gameState} teamId={teamId} spielerBild={spielerBild} onSpieler={eingabe.onSpieler} onOeffnen={() => eingabe.onAnsicht("trainingCompact")} />}
       sicht={sicht}
       onSicht={setSicht}
       modell={modell}
@@ -298,7 +350,6 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         window.history.replaceState({ ...(window.history.state ?? {}), [`${SEITEN_STAND_PRAEFIX}taktik:seite`]: seite }, "");
       }}
       letztes={startseite?.letzterSpieltag ? { ...startseite.letzterSpieltag, spieler: startseite.spielerDesTages } : null}
-      kurzVorschau={kurzVorschau}
       aufstellung={startseite?.neu.aufstellung ?? {}}
       geld={startseite?.neu ?? null}
       onKasse={() => eingabe.onAnsicht("finances")}
@@ -308,13 +359,9 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       minusWarnung={minusWarnung}
       karten={karten}
       erledigtePlaetze={erledigtePlaetze}
-      angestossen={baueAngestossen(gameState, teamId, new Set(karten.map((k) => k.karte.schluessel)))}
-      spielerBild={(id) => {
-        const player = gameState.players.find((p) => p.id === id);
-        const bild = player ? getPlayerPortraitMediaModel(player) : null;
-        return { src: bild?.src ?? null, kuerzel: bild?.initials ?? "?" };
-      }}
-      assistentin={lage ? { bild: assistentinPortrait(gameState), satz: hinweis?.satz ?? quittung(gameState, teamId)?.satz ?? lage.satz, fragt: hinweis != null, ruhen: lage.ruhen } : null}
+      spielerBild={spielerBild}
+      teamKuerzel={(id) => gameState.teams.find((t) => t.teamId === id)?.shortCode ?? id}
+      assistentin={lage ? { ruhen: lage.ruhen } : null}
       assistentinKarte={
         lage ? (
           <AssistentinKarte
@@ -342,6 +389,11 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
         ) : null
       }
       ansage={ansage}
+      herausforderung={
+        herausforderung
+          ? { karte: herausforderung, onAntwort: (antwort) => void eingabe.speichereHerausforderung(teamId!, antwort).then((m) => (m ? setMeldung(m) : undefined)) }
+          : null
+      }
       laufVon={lauf && lauf.schluessel === laufSchluessel ? lauf.von : null}
       onLaufEnde={beendeLauf}
       meldung={meldung}

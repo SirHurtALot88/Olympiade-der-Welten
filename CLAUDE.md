@@ -155,7 +155,7 @@ Es spielen bis zu **drei Menschen**: Chris, Franky, Ramona (`ramona_local`). Jed
 |Transferliste: alle 200 Klubs bieten an (`OLY_KI_MARKT_LISTE`)|`docs/regeln/ki-markt-liste.md`, `transferliste.md`|Liste, KI-Verkauf, Vermittler|
 |Transferfenster|`transfer-mitte.md`, `-wechsel.md`, `-immer.md`, `angebote.md`, `mehr-wechsel.md`, `ki-fehlkauf.md`, `haltefrist.md`, `kauf-mit-vertrag.md`, `stars-halten.md`, `klub-haltung.md`, `kauf-rechnung.md`|Angebote, Menge|
 |Prägung (`praegung`)|`docs/regeln/praegung.md`|Persönlichkeit ändert sich|
-|Spur Menschen (`menschenRegel`)|`docs/regeln/menschen.md`, `liga-ansehen.md`|Beziehungen, Derby, Ansprache, Chronik|
+|Spur Menschen (`menschenRegel`)|`docs/regeln/menschen.md`, `liga-ansehen.md`, `herausforderungen.md`|Beziehungen, Derby, Ansprache, Chronik|
 |Stellschrauben (`@stellschraube`)|`docs/regeln/stellschrauben.md`|Rebalancen großer Systeme|
 |Zinsen, Geldplan|`zinsen.md`, `klub-geldplan.md`, `kader-ersatz.md`|Kredite|
 |KI: Duelle, Klub-Plan, Nachlegen, GM, Märkte|`klub-philosophie.md`, `ki-duell.md`, `ki-training-lage.md`, `ki-stufen.md`, `klub-plan.md`, `ki-beobachter.md`, `ki-marktrunden.md`, `manager-karussell.md`, `ki-draft-alter.md`|KI|
