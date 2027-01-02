@@ -8,6 +8,7 @@
  */
 import { previewContractRenewalAction, type ContractActionPreview } from "@/lib/contracts/contract-renewal-service";
 import { gespraechImFenster, SPIELER_TISCH, spielerTischRunde, verlangtFuer, type SpielerTischAntwort, type SpielerTischStand, type SpielerTischUrteil } from "@/lib/contracts/spieler-tisch-kern";
+import { tischBringt } from "@/lib/contracts/spieler-tisch-bringt";
 import { charakterVon, gruendeAus, standMarke, tischAnsicht, type TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
 import { aktuellesFenster, spielerTischAktiv, spielerTischSchluessel } from "@/lib/contracts/spieler-tisch-stand";
 import { eroeffnungsSatz, inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
@@ -149,6 +150,7 @@ export function gehaltsGespraechAnsicht(e: Eingabe): { ok: true; daten: TischAns
       restSaisons: rest,
       marktwert: vorschau.abgang?.marktwert ?? null,
       kaderRang: null,
+      bringt: tischBringt(gameState, e.teamId, g.playerId),
       paket: { laufzeit: rest, wahl: null, werbeklausel: 0, form: "balanced" },
       verlangt,
       laufzeiten: [],

@@ -1,7 +1,7 @@
 "use client";
 
 import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
@@ -648,6 +648,42 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : (
           <p className="stt-leer">Nichts Besonderes. Es geht ums Geld.</p>
         )}
+        {ansicht?.bringt ? (
+          <div className="stt-bringt" data-testid="spieler-tisch-bringt">
+            <h3>{t("Was er dir bringt")}</h3>
+            <div className="stt-achsen">
+              {ansicht.bringt.achsen.map((a) => (
+                <span key={a.key} style={{ "--c": `var(--bereich-${a.key})` } as CSSProperties}>
+                  <small>{a.kuerzel}</small>
+                  <b>{a.wert}</b>
+                  <em title={`PP in ${a.kuerzel} in dieser Saison`}>{ansicht.bringt!.einsaetze ? `${a.pp.toLocaleString("de-DE")} PP` : "– PP"}</em>
+                </span>
+              ))}
+            </div>
+            <ul>
+              {ansicht.bringt.top.map((d) => (
+                <li key={d.name}>
+                  <span>{d.name}</span>
+                  <b>{d.wert}</b>
+                  <small>Nr. {d.platz} im Kader</small>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Unter den besten 6 in <b>{ansicht.bringt.besteSechs}</b> von {ansicht.bringt.disziplinen} Disziplinen
+            </p>
+            <p className="stt-bringt-fuss">
+              {[
+                ansicht.kaderRang ? `Platz ${ansicht.kaderRang.rang} von ${ansicht.kaderRang.von} im Kader` : null,
+                ansicht.bringt.alter != null ? `${ansicht.bringt.alter} Jahre` : null,
+                ansicht.bringt.form ? `Form: ${ansicht.bringt.form}` : null,
+                ansicht.bringt.einsaetze ? `${ansicht.bringt.einsaetze} ${ansicht.bringt.einsaetze === 1 ? "Einsatz" : "Einsätze"}` : "noch kein Einsatz",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+        ) : null}
         <h3>Dein Klub</h3>
         <dl>
           {ansicht ? (
@@ -658,14 +694,6 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 <>
                   <dt>Marktwert</dt>
                   <dd>{tischGeld(ansicht.marktwert)}</dd>
-                </>
-              ) : null}
-              {ansicht.kaderRang ? (
-                <>
-                  <dt>Stärke im Kader</dt>
-                  <dd>
-                    Platz {ansicht.kaderRang.rang} von {ansicht.kaderRang.von}
-                  </dd>
                 </>
               ) : null}
               <dt>Vertrag noch</dt>

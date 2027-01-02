@@ -2,6 +2,7 @@
  * WAS DER BROWSER VOM SPIELER-TISCH SIEHT (28.12., Schritt 6b). Eine schmale Antwort, Feld fuer Feld zusammengesetzt: keine Schwellen, keine
  * „Zusage ab“-Zahl, keine Karrierejahre, kein Potenzial, keine Vorschau und kein Spielstand. Server-seitig; der Browser importiert nur die Typen.
  */
+import { tischBringt, type TischBringt } from "@/lib/contracts/spieler-tisch-bringt";
 import { spielerTischLesen, type SpielerTischAngebot, type SpielerTischGrund } from "@/lib/contracts/spieler-tisch";
 import { SPIELER_TISCH, FENSTER_NAME, type SpielerTischAntwort, type SpielerTischStand } from "@/lib/contracts/spieler-tisch-kern";
 import { spielerTischLage } from "@/lib/contracts/spieler-tisch-stand";
@@ -40,6 +41,8 @@ export type TischAnsichtDaten = {
   heute: number;
   restSaisons: number;
   marktwert: number | null;
+  /** „Was er dir bringt“: Werte, Disziplinen mit Kaderrang, Alter, Form. */
+  bringt: TischBringt | null;
   kaderRang: { rang: number; von: number } | null;
   /** Gewaehltes Paket (der Server setzt die Ausgangslage). */
   paket: { laufzeit: number; wahl: VertragsPunkteWahl | null; werbeklausel: Werbeklausel; form: "balanced" | "front_loaded" | "back_loaded" };
@@ -183,6 +186,7 @@ export function tischAnsicht(e: { save: PersistedSaveGame; teamId: string; playe
       heute: eintrag.salary ?? 0,
       restSaisons: eintrag.contractLength ?? 1,
       marktwert: abgang?.marktwert ?? null,
+      bringt: tischBringt(gameState, teamId, playerId),
       kaderRang: ovrRang ? { rang: ovrRang, von: kaderSpieler.size } : null,
       paket: { laufzeit, wahl, werbeklausel, form },
       verlangt,

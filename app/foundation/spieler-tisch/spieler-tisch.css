@@ -143,3 +143,15 @@
 .stt-plan b{font-size:calc(20 * var(--s));font-weight:600;color:#e9e4d6}
 .stt-plan .summe{padding-left:calc(20 * var(--s));border-left:1px solid #2f394c}
 .stt-plan .summe b{color:#f0c35a}
+
+.stt-achsen{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(7 * var(--s));margin-top:calc(6 * var(--s))}
+.stt-achsen span{display:flex;flex-direction:column;align-items:center;padding:calc(5 * var(--s)) 0;border-top:calc(3 * var(--s)) solid var(--c);background:#141a26;border-radius:calc(5 * var(--s))}
+.stt-achsen small{color:var(--c);font-size:calc(13 * var(--s));font-weight:600}
+.stt-achsen b{font-size:calc(25 * var(--s));line-height:1.1;color:#fff}
+.stt-achsen em{font-style:normal;font-size:calc(13 * var(--s));color:#9aa3b4}
+.stt-bringt ul{list-style:none;margin-top:calc(6 * var(--s))}
+.stt-bringt li{display:grid;grid-template-columns:1fr auto calc(112 * var(--s));gap:calc(10 * var(--s));align-items:baseline;padding:calc(3 * var(--s)) 0;border-bottom:1px solid #1d2430}
+.stt-bringt li b{font-size:calc(20 * var(--s));color:#fff}
+.stt-bringt li small{text-align:right;color:#f0c35a;font-size:calc(15 * var(--s))}
+.stt-bringt p{margin-top:calc(6 * var(--s));color:#c6ccd8}
+.stt-bringt .stt-bringt-fuss{color:#9aa3b4;font-size:calc(15 * var(--s))}
