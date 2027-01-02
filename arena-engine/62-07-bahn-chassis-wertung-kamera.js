@@ -238,7 +238,7 @@
       // Zuschauzeit um, `bahnZeitText` formatiert gleich.
       {id:"hindZeit", kopf:"Ø"+hw.slice(0,4), titel:"durchschnittliche Zeit an den "+hwMz[1]+
         " selbst (Kraftzug/Sturz"+(art.hindernisTypen?"/Technik-Stopp":"")+") — unabhängig von der reinen Laufgeschwindigkeit, niedriger ist besser",
-        wert:z=>z.erreicht>0?+bahnRealSek((z.u.hindernisZeit||0)/z.erreicht).toFixed(2):null,
+        wert:z=>z.erreicht>0&&LAEUFER.some(u=>u.hindernisZeit>0)?+bahnRealSek((z.u.hindernisZeit||0)/z.erreicht).toFixed(2):null,   // Hatz: keine Station kostet Zeit, dann „—“ statt „0,0 s“ bei allen
         fmt:v=>bahnZeitText(v)}]:[]),
       ...(art.schatten?[{id:"sog",kopf:"Sog",titel:"Anteil im Windschatten",
         wert:z=>Math.round(z.u.schattenS/Math.max(0.1,z.u.schattenS+z.u.spitzeS)*100),fmt:v=>v+"%"}]:[]),

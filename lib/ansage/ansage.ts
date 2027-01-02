@@ -14,6 +14,7 @@ import type { AnsageEintrag, AnsageMut, GameState } from "@/lib/data/olyDataType
 import { bucheMoral } from "@/lib/ereignisse/anwenden";
 import { isPlayerAvailabilityInjured } from "@/lib/fatigue/fatigue-injury-service";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
+import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { erwartungDuell, erwartungPod } from "@/lib/foundation/spielplan-prognose";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
@@ -152,7 +153,8 @@ export function ansageVorschlaege(gameState: GameState, teamId: string, matchday
   const aus: AnsageVorschlag[] = slots.map((slot) => {
     const eintrag = [plan?.discipline1, plan?.discipline2].find((d) => d?.disciplineId === slot.disciplineId);
     const plaetze = eintrag?.playerCount ?? null;
-    const punkte = siegPunkteFuer(gameState, matchdayId, plaetze);
+    // Derselbe Siegwert wie Startseite und Wertung (02.01.: Große Staffel zeigte hier „2 Punkte“, dort „Sieg zählt 5“).
+    const punkte = gebuchteSiegPunkte(gameState, matchdayId, slot.disciplineId, plaetze);
     const mut = mutFuer(gameState, teamId, matchdayId, slot);
     return {
       schluessel: `disziplin:${slot.disciplineId}`,

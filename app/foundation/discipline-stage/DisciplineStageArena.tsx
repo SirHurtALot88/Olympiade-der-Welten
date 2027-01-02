@@ -1,5 +1,7 @@
 "use client";
 
+import { KALENDER_WOCHE_OFFEN, kalenderSperrtSpieltag } from "@/lib/season/kalender-sperre";
+import { formatCockpitReason } from "@/lib/foundation/tabs/cockpit-ui-helpers";
 import { leseArenaDisziplin, merkeArenaDisziplin } from "@/lib/foundation/arena-gemerkte-disziplin";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { standVorSpieltag } from "@/lib/standings/stand-vor-spieltag";
@@ -4496,6 +4498,12 @@ export default function DisciplineStageArena({
           kein Spoiler). Beide Disziplinen des Spieltags werden zusammengefasst. */}
       {/* Wertungsstatus der gerade beendeten Disziplin. Ersetzt den frueheren Abschluss-Knopf:
           der Spieler klickt nichts mehr, er sieht nur, dass die Punkte stehen. */}
+      {/* WOCHE OFFEN (02.01.): gewertet wird erst, wenn die laufende Woche fertig ist — das steht schon vor dem Spiel da, nicht erst danach. */}
+      {mode === "real" && !roomContext && !commitState && kalenderSperrtSpieltag(gameState) ? (
+        <div role="status" data-testid="arena-woche-offen" style={{ marginTop: 14, fontSize: 13, fontWeight: 700, padding: "9px 12px", borderRadius: 12, border: "1px solid var(--nl-gold)", background: "var(--nl-panel)" }}>
+          {formatCockpitReason(KALENDER_WOCHE_OFFEN)} Vorher wird dieses Spiel nicht gewertet.
+        </div>
+      ) : null}
       {mode === "real" && disciplineEnded && commitState ? (
         <div
           role="status"
