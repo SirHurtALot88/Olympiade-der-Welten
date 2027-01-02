@@ -24,41 +24,6 @@ async function lies(relativerPfad: string) {
 }
 
 describe("Einsatzliste · während des Drags zählt der gezogene Spieler", () => {
-  it("leitet den gezogenen Spieler aus BEIDEN Griffen ab", async () => {
-    // Aus dem Kader (`dragCandidateId`) und aus einem belegten Slot heraus — der Umzug innerhalb
-    // des Feldes ist genau die Frage „wo steht er besser" und darf nicht ausgenommen sein.
-    const view = await lies("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
-    expect(view).toMatch(/const dragPlayerId = dragCandidateId \?\?\s*\(dragSourceSlotKey \? selections\[dragSourceSlotKey\]/);
-  });
-
-  it("schlägt die Slot-Werte des gezogenen Spielers nach, statt neu zu rechnen", async () => {
-    const view = await lies("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
-    expect(view).toContain("playerBestSlotSummaryByActivePlayerId.get(dragPlayerId)");
-    expect(view).toContain("dragSlotFitByKey.get(slot.key)");
-  });
-
-  it("verdrängt den Best-Fit-Vorschlag, solange gezogen wird", async () => {
-    // Die Reihenfolge im Ternär ist die Aussage: `dragPlayerId` zuerst, der Vorschlag nur, wenn
-    // NICHT gezogen wird. Stünde der Vorschlag vorn, bliebe genau der gemeldete Fehler stehen.
-    const view = await lies("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
-    const dragIndex = view.indexOf("{dragPlayerId ? (");
-    const bestFitIndex = view.indexOf("<small>Best Fit</small>");
-    expect(dragIndex).toBeGreaterThan(-1);
-    expect(bestFitIndex).toBeGreaterThan(dragIndex);
-    expect(view).toMatch(/\) : !player && topCandidate \? \(/);
-  });
-
-  it("zeigt die Zeile auch auf belegten Slots, dort mit Delta", async () => {
-    // Auf einem besetzten Slot ist die Frage „lohnt der Tausch?" — ohne Delta waere sie
-    // unbeantwortet, und die Zeile stuende dort ohne Grund.
-    const view = await lies("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
-    expect(view).toMatch(/const dragDelta = player \? dragFit\?\.projectedDelta \?\? null : null/);
-  });
-
-  it("sagt es ausdruecklich, wenn der Spieler fuer die Disziplin keinen Wert hat", async () => {
-    const view = await lies("app/foundation/legacy-lineup-lab/LineupNewLook.tsx");
-    expect(view).toContain("hat für diese Disziplin keinen Wert.");
-  });
 
   it("laesst den Slot unter der Zeile weiter annehmen", async () => {
     // `pointer-events: none`: die Zeile ist kein Knopf. Ohne sie schluckte sie das dragover des

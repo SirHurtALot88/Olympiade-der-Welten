@@ -25,6 +25,7 @@ import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-
 import { formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
+import type { AuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
 import {
   UEBERBLICK_GEFAEHRLICH,
   type TeamUeberblickModell,
@@ -34,7 +35,8 @@ import { BILANZ_KOPF } from "@/lib/standings/standings-bilanz";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
-import TeamFinanzenTransfers from "./TeamFinanzenTransfers";
+import TeamFinanzenTransfers, { TeamNurTransfers } from "./TeamFinanzenTransfers";
+import TeamAuslandErgebnisse from "./TeamAuslandErgebnisse";
 import TeamHeuteGegenUns from "./TeamHeuteGegenUns";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
@@ -111,7 +113,22 @@ const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: strin
   { id: "finanzen", text: "Finanzen und Transfers", hover: "Vermögen, Einnahmen und Ausgaben, Transferchronik, Arena und Sponsor (fremde Kassen im Nebel)" },
 ];
 
+/** Auslandsklub: was die Seite anders zeigt. Was es dort nicht gibt (Finanzen, PP je Disziplin), fällt weg. */
+export type TeamUeberblickAusland = {
+  kontinentName: string;
+  ergebnisse: AuslandTeamSeite["ergebnisse"];
+  fruehereSaisons: AuslandTeamSeite["fruehereSaisons"];
+  transfers: ReturnType<typeof baueAuslandTransfers> | null;
+};
+
+const REITER_AUSLAND: typeof REITER = [
+  { id: "ueberblick", text: "Überblick", hover: "Kopf, Ergebnisse, Kader, Tabelle, letzte Transfers und Stärken" },
+  { id: "kader", text: "Kader und Verträge", hover: "Verträge nach Restlaufzeit und gebundene Gehälter" },
+  { id: "finanzen", text: "Transfers", hover: "Wechsel mit unseren Teams samt Ablöse" },
+];
+
 export type TeamUeberblickProps = {
+  ausland?: TeamUeberblickAusland;
   modell: TeamUeberblickModell;
   reiter: TeamProfilReiterId;
   onReiter: (id: TeamProfilReiterId) => void;
@@ -131,7 +148,7 @@ export type TeamUeberblickProps = {
   logoVon: (teamId: string) => { src: string | null; initials: string };
 };
 
-export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, onOpenWeltkarte, portraitVon, logoVon }: TeamUeberblickProps) {
+export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verlauf, kd, fin, saisonNr, team, heute, onClose, onOpenPlayer, onOpenTeam, onOpenWeltkarte, portraitVon, logoVon }: TeamUeberblickProps) {
   const logo = getTeamLogoModel(team, { variant: "thumb" });
   const heimat = heimatVon(modell.teamId);
   const spalten = {
@@ -176,7 +193,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           <div className="tue-name">
             <h2>{modell.teamName}</h2>
             <p>
-              <span>Olympiade</span>
+              <span>{ausland ? ausland.kontinentName : "Olympiade"}</span>
               {modell.ligaName ? <span>{modell.ligaName}</span> : null}
               {heimat && onOpenWeltkarte ? (
                 <span>
@@ -242,21 +259,26 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
       </header>
 
       <nav className="tue-reiter" aria-label="Teamprofil" data-testid="team-ueberblick-reiter">
-        {REITER.map((r) => (
+        {(ausland ? REITER_AUSLAND : REITER).map((r) => (
           <button key={r.id} type="button" title={r.hover} aria-current={reiter === r.id ? "page" : undefined} className={reiter === r.id ? "tue-reiter__an" : undefined} onClick={() => onReiter(r.id)} data-testid={`tue-reiter-${r.id}`}>
             {r.text}
           </button>
         ))}
       </nav>
 
-      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
+      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} ohneMatrix={Boolean(ausland)} /> : null}
+      {reiter === "finanzen" && ausland?.transfers ? (
+        <TeamNurTransfers fin={ausland.transfers} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
+      ) : null}
       {reiter === "finanzen" && fin && verlauf ? (
         <TeamFinanzenTransfers fin={fin} verlauf={verlauf} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
       ) : null}
       {reiter === "ueberblick" ? (
       <>
-      <div className={`tue-koerper${verlauf || heute ? " tue-koerper--drei" : ""}`}>
-        {heute && links === "heute" ? (
+      <div className={`tue-koerper${verlauf || heute || ausland ? " tue-koerper--drei" : ""}`}>
+        {ausland ? (
+          <TeamAuslandErgebnisse ergebnisse={ausland.ergebnisse} fruehereSaisons={ausland.fruehereSaisons} onOpenTeam={onOpenTeam} logoVon={logoVon} />
+        ) : heute && links === "heute" ? (
           <div className="tue-links">
             <BcPanel
               className="tue-heute"
@@ -286,7 +308,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           titel="Kader"
           kopfInhalt={
             <>
-              <SkalaSchild skala="liga" name={feldName} />
+              {ausland ? null : <SkalaSchild skala="liga" name={feldName} />}
               <span className="tsm-tag">{modell.spielerZahl} Spieler</span>
               <span className="tue-hinweis">Klick auf den Namen öffnet das Profil</span>
               <span className="tsm-chips tue-ansicht" role="group" aria-label="Ansicht">
@@ -304,13 +326,15 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
           {ansicht === "bilder" ? (
             <TeamUeberblickBilder modell={modell} kader={sortiert} onOpenPlayer={onOpenPlayer} />
           ) : (
-          <div className={`tue-tab${modell.verdeckt ? " tue-tab--spannen" : ""}`} role="table">
+          <div className={`tue-tab${modell.verdeckt ? " tue-tab--spannen" : ""}${ausland ? " tue-tab--ausland" : ""}`} role="table">
             <div className="tue-kr tue-kr--kopf" role="row">
               <span />
               {th("name", "Spieler", "Name", true)}
               {modell.verdeckt
                 ? th("ovr", "Stärke", "Stärke aus deinem Scouting als Spanne, sortiert nach der Mitte")
-                : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.")}
+                : ausland
+                  ? th("ovr", "OVR", "Gesamtwert, Farbe = Stufe im Spiel")
+                  : th("ovr", "OVR Liga", "OVR Liga: Gesamtwert gemessen an der eigenen Liga (bester Stammspieler = 100), Farbe = Stufe in der Liga.")}
               {th("pp", "PP", "Player Points der Saison")}
               {th("dz", "Stärkste Disziplin", "Beste Eignung des Spielers, im Scouting-Nebel nur als Bereich", true)}
               {th("mw", "MW", modell.verdeckt ? "Marktwert: fremde Spieler als Spanne aus deinem Scouting, sortiert nach dem unteren Wert" : "Marktwert, für alle Spieler exakt sichtbar")}
@@ -443,7 +467,7 @@ export default function TeamUeberblick({ modell, reiter, onReiter, verlauf, kd, 
             </div>
           </BcPanel>
 
-          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis">öffentliche Ablösen</span>} data-testid="team-ueberblick-transfers">
+          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis" title={ausland ? "Wechsel zwischen Auslandsklubs werden nicht einzeln festgehalten" : undefined}>{ausland ? "Wechsel mit unseren Teams" : "öffentliche Ablösen"}</span>} data-testid="team-ueberblick-transfers">
             <div className="tue-trl">
               {modell.transfers.length === 0 ? <p className="tue-leer">Noch keine Transfers.</p> : null}
               {modell.transfers.map((t) => {

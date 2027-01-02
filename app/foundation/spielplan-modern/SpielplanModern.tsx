@@ -285,7 +285,7 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
       ) : (
         <div className="spl-arbeit">
           {fremd && ansicht !== "disziplinen" ? (
-            <WeltSpielplan gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} st={ctx.st} setSt={setSt} blickId={fremdBlickId} setBlick={setFremdBlick} anzahlTage={modell.anzahlTage} />
+            <WeltSpielplan gameState={gameState} kontinent={fremd} stufe={weltWahl.stufe} st={ctx.st} setSt={setSt} blickId={fremdBlickId} setBlick={setFremdBlick} anzahlTage={modell.anzahlTage} onOpenTeam={onOpenTeam} />
           ) : null}
           {!fremd && ansicht === "saison" ? <SpielplanSaison ctx={ctx} gameState={gameState} /> : null}
           {!fremd && ansicht === "kalender" ? <SpielplanKalender ctx={ctx} /> : null}

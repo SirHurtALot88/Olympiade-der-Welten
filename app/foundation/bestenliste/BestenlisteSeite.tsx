@@ -35,6 +35,8 @@ export type BestenlisteSeiteProps = LeagueLeadersClientProps & {
   ownTeamId: string | null;
   /** Die Historie öffnet dieselbe Seite direkt auf den ewigen Rekorden und merkt sich ihre Wahl getrennt. */
   einstieg?: "historie";
+  /** Teamseite öffnen (auch Auslandsklubs). */
+  onOpenTeam?: (teamId: string) => void;
 };
 
 type Reiter = "spieler" | "teams" | "entwicklung" | "awards" | "rekorde";
@@ -128,8 +130,8 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
           <div className="bl-leer">Die früheren Saisons werden geladen …</div>
         ) : inWelt ? (
           <div className="bl-welt">
-            <WeltBestenliste gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} />
-            <WeltTabelle gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe ?? 1} saisonText={`Saison ${saisons.aktuelleNr}`} />
+            <WeltBestenliste gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe} titel="Beste Spieler" onSpieler={onOpenPlayer} onOpenTeam={props.onOpenTeam} />
+            <WeltTabelle gameState={gameState} kontinent={inWelt} stufe={weltWahl.stufe ?? 1} saisonText={`Saison ${saisons.aktuelleNr}`} onOpenTeam={props.onOpenTeam} />
           </div>
         ) : reiter === "awards" ? (
           <Awards gameState={gameState} modell={spielerModell} teamModell={teamModell} teams={teams} ownTeamId={ownTeamId} ansicht={ansicht} onSpieler={onOpenPlayer} />
