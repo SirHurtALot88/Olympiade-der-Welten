@@ -2,7 +2,10 @@
 
 import { TalentReifeHinweis } from "@/app/foundation/shared/TalentReifeHinweis";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { springe, useSprungZiel } from "@/lib/foundation/sprung";
+import { useSprungStelle } from "./use-sprung-stelle";
 
 import { BcIcon } from "@/components/foundation/broadcast";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
@@ -83,6 +86,11 @@ export default function SpielerprofilSeite({
   // „Bericht“ gibt es nur bei fremden Spielern mit Scout-Kraft; sonst zeigt die Seite an dieser Stelle den Überblick.
   const berichtAn = scoutBerichtReiterFuer(modell.gameState, betrachterTeamId, data.playerId);
   const activeTab: PlayerProfileTabId = gewaehlterReiter === "report" && !berichtAn ? "overview" : gewaehlterReiter;
+  // Sprung-Karte (02.01.): die Marke gilt nur für genau diesen Spieler und den offenen Reiter.
+  const sprung = useSprungZiel();
+  const marke = sprung?.art === "profil" && sprung.playerId === data.playerId && sprung.reiter === activeTab ? sprung : null;
+  const wurzel = useRef<HTMLDivElement>(null);
+  useSprungStelle(wurzel, marke?.stelle ?? null);
   useEffect(() => {
     merkeAngesehen(betrachterTeamId, data.playerId);
   }, [betrachterTeamId, data.playerId]);
@@ -138,7 +146,7 @@ export default function SpielerprofilSeite({
 
   return (
     <KlubSprung.Provider value={onOpenTeam ?? null}>
-      <div className="bc spr spr--start" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
+      <div ref={wurzel} className="bc spr spr--start" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
         {/* Regieband des App-Rahmens: Blättern und Aktionen stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
             des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. In allen Reitern dieselbe Höhe und dieselbe Reihenfolge. */}
         <FoundationBandSlot>
@@ -201,12 +209,14 @@ export default function SpielerprofilSeite({
             onDepthChart={onOpenTeamTab && data.teamId && !istAuslandKlubId(data.teamId) ? () => onOpenTeamTab(data.teamId!, "depth") : undefined}
             onOpenDisziplin={(id) => {
               onStartDisziplin?.(id);
-              onTabChange("disciplines");
+              // Seine Einsätze in dieser Disziplin; ohne Einsatzliste (Ausland) bleibt es beim Reiter Disziplinen.
+              if (data.ausland) onTabChange("disciplines");
+              else springe({ art: "profil", playerId: data.playerId, reiter: "performance", disziplinId: id });
             }}
           />
         ) : null}
-        {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={startDisziplin} /> : null}
-        {activeTab === "performance" ? <TabLeistung data={data} modell={modell} onOpenPlayer={onNavigatePlayer} onOpenBestenliste={onOpenBestenliste} /> : null}
+        {activeTab === "disciplines" ? <TabDisziplinen key={`${data.playerId}-${startDisziplin ?? ""}`} data={data} modell={modell} startDisziplin={marke?.disziplinId ?? startDisziplin} /> : null}
+        {activeTab === "performance" ? <TabLeistung key={data.playerId} data={data} modell={modell} marke={marke} onOpenPlayer={onNavigatePlayer} onOpenBestenliste={onOpenBestenliste} /> : null}
         {activeTab === "compare" ? <TabVergleich data={data} modell={modell} gegnerId={vergleichId} onGegner={setVergleichId} ownerId={ownerId} /> : null}
         {activeTab === "development" ? <TabEntwicklung data={data} modell={modell} training={training} /> : null}
         {planErlaubt && planOffen === data.playerId ? <TrainingsplanFenster data={data} modell={modell} training={training} onZu={() => setPlanOffen(null)} /> : null}

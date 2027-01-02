@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { oeffneSpielerProfil, oeffneTeamSeite } from "@/lib/foundation/profil-ruf";
+import { springe, type SprungZiel } from "@/lib/foundation/sprung";
 
 import { NamenLink } from "./NamenLink";
 
@@ -36,4 +37,28 @@ export function TeamLink({ id, children, titel = "Teamseite öffnen", ...rest }:
       {children}
     </NamenLink>
   );
+}
+
+/**
+ * SPRUNG (Sprung-Karte, 02.01.): macht eine Zahl, Zeile oder Kachel zum Link an die passende Stelle. Als Eigenschaften auf das
+ * vorhandene Element gestreut, damit sich am Layout nichts ändert: `<div {...sprungEigenschaften(ziel, "…")}>`.
+ * Ohne Ziel (`null`) bleibt das Element, wie es ist.
+ */
+export function sprungEigenschaften(ziel: SprungZiel | null, titel: string) {
+  if (!ziel) return {};
+  const los = (ereignis: MouseEvent | KeyboardEvent) => {
+    ereignis.preventDefault();
+    ereignis.stopPropagation();
+    springe(ziel);
+  };
+  return {
+    role: "link" as const,
+    tabIndex: 0,
+    title: titel,
+    "data-sprung-link": ziel.art === "profil" ? ziel.reiter : ziel.art,
+    onClick: (ereignis: MouseEvent) => los(ereignis),
+    onKeyDown: (ereignis: KeyboardEvent) => {
+      if (ereignis.key === "Enter" || ereignis.key === " ") los(ereignis);
+    },
+  };
 }

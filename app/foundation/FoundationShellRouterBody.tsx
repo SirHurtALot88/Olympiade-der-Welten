@@ -94,6 +94,7 @@ import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVo
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
 import { SPIELER_PROFIL_EREIGNIS, TEAM_SEITE_EREIGNIS } from "@/lib/foundation/profil-ruf";
+import { merkeSprung, SPRUNG_EREIGNIS, type SprungZiel } from "@/lib/foundation/sprung";
 import {
   FACILITY_CATALOG,
   FoundationShell,
@@ -998,6 +999,25 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       window.removeEventListener(TEAM_SEITE_EREIGNIS, team);
     };
   }, []);
+  // Sprung-Karte (02.01.): ein Ohr für alle Klicks auf Zahlen. Gleiches Profil: nur der Reiter wechselt, mit eigenem
+  // History-Eintrag, damit „Zurück“ wieder zur Ausgangsstelle führt.
+  const sprungRef = useRef<(ziel: SprungZiel) => void>(() => {});
+  sprungRef.current = (ziel) => {
+    merkeSprung(ziel);
+    if (ziel.art === "training") {
+      setFoundationView("trainingCompact", setActiveView, { push: true });
+    } else if ((activeView as string) === "playerProfile" && playerProfileData?.playerId === ziel.playerId) {
+      setPlayerProfileTab(ziel.reiter);
+      syncFoundationViewInUrl("playerProfile", ziel.reiter, ziel.playerId, { push: true });
+    } else {
+      void props.openPlayerProfileById?.(ziel.playerId, null, { tab: ziel.reiter, push: true });
+    }
+  };
+  useEffect(() => {
+    const sprung = (e: Event) => sprungRef.current((e as CustomEvent<SprungZiel>).detail);
+    window.addEventListener(SPRUNG_EREIGNIS, sprung);
+    return () => window.removeEventListener(SPRUNG_EREIGNIS, sprung);
+  }, []);
   const arenaHaltSchritt = !roomContext && kannVerwaltenAktivesTeam ? offenerSaisonstartSchritt(gameState, activeManagerTeamId) : null;
   const saisonstartSelbstWaehlen = (art: SaisonstartWahl) => {
     setSaisonstartFenster(null);
@@ -1788,6 +1808,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               ).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
               onSelect={(id) => {
+                merkeSprung(null);
                 setPlayerProfileTab(id as PlayerProfileTabId);
                 if (playerProfileData) {
                   syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
@@ -2770,6 +2791,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 data={playerProfileData}
                 activeTab={playerProfileTab}
                 onTabChange={(tab) => {
+                  merkeSprung(null);
                   setPlayerProfileTab(tab);
                   syncFoundationViewInUrl("playerProfile", tab, playerProfileData.playerId);
                 }}

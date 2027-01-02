@@ -1,6 +1,8 @@
 "use client";
 
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
+import { sprungEigenschaften } from "@/components/foundation/broadcast";
+import type { ProfilMarke, SprungZiel } from "@/lib/foundation/sprung";
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { medailleFuerPlatz, PLATZ_ERKLAERUNG, type ErwarteterSpieltag, type LeistungEinsatz, type LeistungStart } from "@/lib/foundation/spielerprofil-leistung-modell";
@@ -25,8 +27,10 @@ function SpieltagSaeulen({
   disziplinLabel,
   eignungVerdeckt,
   erwartung,
+  nach,
 }: {
   erwartung: readonly ErwarteterSpieltag[];
+  nach: (marke: ProfilMarke) => SprungZiel;
   leistung: LeistungStart;
   modell: SpielerprofilModell;
   aktuell: number | null;
@@ -74,7 +78,7 @@ function SpieltagSaeulen({
                     }
                   >
                     {(p) => (
-                      <b {...p} className={erg ? `wk-${erg.farbe}` : undefined} style={{ height: `${Math.max(3, (e.pp / maximum) * 100)}%` }}>
+                      <b {...p} {...sprungEigenschaften(nach({ spieltag: nr }), "")} className={erg ? `wk-${erg.farbe}` : undefined} style={{ height: `${Math.max(3, (e.pp / maximum) * 100)}%` }}>
                         <span>{zahl(e.pp, 1)}</span>
                       </b>
                     )}
@@ -120,7 +124,9 @@ export function StartLeistung({
   disziplinWert,
   onTab,
   erwartung = [],
+  playerId,
 }: {
+  playerId: string;
   /** Richtwert für die offenen Spieltage; leer, wenn die Werte im Nebel liegen. */
   erwartung?: readonly ErwarteterSpieltag[];
   modell: SpielerprofilModell;
@@ -132,6 +138,7 @@ export function StartLeistung({
   /** Abweichender Text der leeren Kachel (Auslandsspieler). */
   leer?: string;
 }) {
+  const nach = (marke: ProfilMarke): SprungZiel => ({ art: "profil", playerId, reiter: "performance", ...marke });
   const raenge = modell.raenge;
   const ligaName = modell.liga?.name ?? "Liga";
   const aktuell = modell.gameState?.season.currentMatchday ?? null;
@@ -181,7 +188,7 @@ export function StartLeistung({
                 }
               >
                 {(p) => (
-                  <div {...p} className="sps-gr">
+                  <div {...p} {...sprungEigenschaften(nach({}), "")} className="sps-gr">
                     {/* Die Stufe steht als Kästchen um die Zahl selbst, kein Stufenwort daneben (steht eine Zahl, keine Note). */}
                     {erg ? <WertKaestchen ohneHover wert={leistung.pp} skala="liga" feld={ppFeld} text={zahl(leistung.pp, 1)} /> : zahl(leistung.pp, 1)}
                     <em>PP</em>
@@ -234,7 +241,7 @@ export function StartLeistung({
               {leistung.bereiche.map((bereich) => {
                 const achse = ACHSEN.find((a) => a.id === bereich.achse);
                 return (
-                  <div key={bereich.achse} className={`sps-bz ${achseKlasse(bereich.achse)}`} title={achse?.label}>
+                  <div key={bereich.achse} className={`sps-bz ${achseKlasse(bereich.achse)}`} {...sprungEigenschaften(nach({ bereich: bereich.achse }), `${achse?.label}: diese Einsätze`)}>
                     <span className="sps-bn">{BEREICH_KURZ[bereich.achse]}</span>
                     <WertBalken wert={bereich.pp} max={maxBereich} skala="liga" feld={bereich.feld} feldName={ligaName} />
                     <b className="spr-t">{zahl(bereich.pp, 1)}</b>
@@ -247,7 +254,7 @@ export function StartLeistung({
           <div className="sps-lsp">
             <h3>Punkte je Spieltag{erwartung.length > 0 ? <span className="sps-vor-note"> · gestrichelt erwartet</span> : null}</h3>
             <div className="sps-vwrap">
-              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} eignungVerdeckt={eignungVerdeckt} erwartung={erwartung} />
+              <SpieltagSaeulen leistung={leistung} modell={modell} aktuell={aktuell} disziplinLabel={modell.disziplinLabel} eignungVerdeckt={eignungVerdeckt} erwartung={erwartung} nach={nach} />
             </div>
             <h3>Letzte Einsätze</h3>
             <table className="sps-eins" data-testid="spielerprofil-letzte-einsaetze">
@@ -267,7 +274,7 @@ export function StartLeistung({
                   .map((e) => (
                     <tr key={`${e.spieltag}-${e.disziplinId}-${e.seite}`}>
                       <td className="spr-t is-stumm">{e.spieltag ?? "–"}</td>
-                      <td>
+                      <td {...sprungEigenschaften(nach({ disziplinId: e.disziplinId }), "Seine Einsätze in dieser Disziplin")}>
                         <span className="sps-dn">
                           <DisziplinIkon disciplineId={e.disziplinId} label={modell.disziplinLabel(e.disziplinId)} size="1.2em" rand="0" />
                           {modell.disziplinLabel(e.disziplinId)}
@@ -280,7 +287,7 @@ export function StartLeistung({
                           <FeldKaestchen wert={e.eignung} feld={felder.disziplin(e.disziplinId)} felder={felder} modell={{ nebel: false, nebelBreite: 0 }} />
                         )}
                       </td>
-                      <td>
+                      <td {...sprungEigenschaften(e.spieltag != null ? nach({ spieltag: e.spieltag }) : null, "Diesen Spieltag aufklappen")}>
                         <WertKaestchen wert={e.pp} skala="liga" feld={leistung.feldPpEinsatz} feldName={ligaName} text={zahl(e.pp, 1)} />
                       </td>
                       <td>

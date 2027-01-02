@@ -3,6 +3,7 @@
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { LeidenIcon } from "@/components/foundation/leiden";
 import "@/components/foundation/leiden/leiden.css";
+import { sprungEigenschaften } from "@/components/foundation/broadcast";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import "@/components/foundation/verletzung/verletzungs-schaden.css";
@@ -54,7 +55,12 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                 const verlauf = entwicklung?.jeAttribut.get(attribut as PlayerGeneratorAttributeName);
                 const schadenText = attributSchadenText(schaeden, attribut, wert);
                 return (
-                  <div key={attribut} className={`sps-az${schadenText ? " is-verletzt" : ""}`} data-attribut={attribut}>
+                  <div
+                    key={attribut}
+                    className={`sps-az${schadenText ? " is-verletzt" : ""}`}
+                    data-attribut={attribut}
+                    {...sprungEigenschaften({ art: "profil", playerId: data.playerId, reiter: "development", stelle: attribut }, `${ATTRIBUT_LABEL[attribut]}: Entwicklung ansehen`)}
+                  >
                     <span className="n">
                       {ATTRIBUT_LABEL[attribut]}
                       {(leiden.art === "bekannt" ? leiden.eintraege : []).map((e) => {

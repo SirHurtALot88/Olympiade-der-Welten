@@ -80,6 +80,7 @@ export function KopfKacheln({ data, modell, ew, training }: { data: PlayerDetail
       </div>
       <div className="ew-kacheln">
         <Kachel
+          testId="entwicklung-kachel-staerke"
           label="Stärke"
           wert={staerke}
           klein={seit != null ? <span className={ton(seit)}>{pfeil(seit)} seit Saisonstart</span> : null}
