@@ -285,10 +285,9 @@
 /* ===================== Handarbeit ===================== */
 .drf .dv, .drf .tf, .drf .en { flex: 1; min-height: 0; }
 /* Live-Raster (Mockup „SEITE DRAFT“): links Am Zug / Danach, Mitte Brett, rechts Mein Draft, unten Ticker */
-.drf .dv { display: grid; grid-template-columns: calc(31 * var(--u)) minmax(0, 1fr) calc(27 * var(--u)); grid-template-rows: auto minmax(0, 1fr) calc(3.3 * var(--u)); gap: calc(.72 * var(--u)); padding: calc(.8 * var(--u)) calc(1 * var(--u)); }
+.drf .dv { display: grid; grid-template-columns: calc(31 * var(--u)) minmax(0, 1fr) calc(27 * var(--u)); grid-template-rows: auto minmax(0, 1fr); gap: calc(.72 * var(--u)); padding: calc(.8 * var(--u)) calc(1 * var(--u)); }
 .drf .dv > .folge, .drf .tf > .folge, .drf .en > .folge { grid-column: 1 / -1; }
 .drf .lsp { display: grid; grid-template-rows: calc(25.5 * var(--u)) minmax(0, 1fr); gap: calc(.72 * var(--u)); min-height: 0; min-width: 0; }
-.drf #l-tick { grid-column: 1 / 3; grid-row: 3; }
 .drf .dv > .pan, .drf .lsp > .pan { min-height: 0; }
 .drf .rd small { white-space: nowrap; }
 .drf .kette :is(a,button) { cursor: pointer; padding: 0; }
@@ -580,10 +579,9 @@
 .drf .drf-rechnet-karte strong { color: #f4e6c4; }
 
 /* ===================== NEUER SPIELFLUSS (24.12.): Liste links, alles zum Spieler rechts ===================== */
-.drf .dv { grid-template-columns: minmax(0, 1fr) calc(38 * var(--u)); grid-template-rows: auto minmax(0, 1fr) calc(3.3 * var(--u)); }
+.drf .dv { grid-template-columns: minmax(0, 1fr) calc(38 * var(--u)); grid-template-rows: auto minmax(0, 1fr); }
 .drf .dv > #l-brett { grid-column: 1; grid-row: 2; }
-.drf .dv > #l-blatt { grid-column: 2; grid-row: 2 / 4; }
-.drf .dv > #l-tick { grid-column: 1; grid-row: 3; }
+.drf .dv > #l-blatt { grid-column: 2; grid-row: 2; }
 .drf .drf-stand { font-size: calc(.86 * var(--u)); color: var(--leise); white-space: nowrap; }
 .drf #l-blatt .pk .tabs { margin-left: 0; }
 /* Die Liste rollt, feste Zeilenhöhe: sie springt weder beim Zugwechsel noch beim Nachladen. */
@@ -692,3 +690,17 @@
 .drf .folge.df > .drf-vhin { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(.6 * var(--u)); margin-top: calc(.4 * var(--u)); font-size: calc(.86 * var(--u)); color: var(--tinte); min-width: 0; }
 .drf .drf-vhin img { width: calc(1.9 * var(--u)); height: calc(1.9 * var(--u)); border-radius: 50%; object-fit: cover; flex: none; }
 .drf .drf-vhin button { margin-left: auto; background: none; border: 0; color: var(--leise); font-size: calc(1.1 * var(--u)); cursor: pointer; }
+
+/* Ticker im Kopf statt der Punktleiste (Chris, 02.01.). Was nicht passt, bricht in eine verdeckte Zeile um: nie angeschnitten. */
+.drf .folge.df .ltick { flex-wrap: wrap; align-content: flex-start; height: calc(2.2 * var(--u)); align-self: center; padding: 0; border: 0; background: none; -webkit-mask-image: none; mask-image: none; }
+.drf .folge.df .ltick .lab { height: calc(2.2 * var(--u)); display: flex; align-items: center; box-sizing: border-box; }
+
+/* Reiter-Zeile (Chris, 02.01.): Listen links, Kennzahlen rechts. */
+.drf .drf-reiterbc { flex: none; background: transparent; }
+.drf .drf-reiterbc .bc-reiterzeile { padding: 0 calc(1 * var(--u)); }
+.drf .drf-reiterknoepfe { flex: none; display: flex; align-items: center; gap: 8px; }
+.drf .drf-reiterknoepfe .knopf { white-space: nowrap; }
+/* Reiter ohne Symbol: kein leerer Kasten, Text linksbündig. */
+.drf .drf-reiterbc .bc-reiterzeile .bc-reiter .bc-reiter__ic:empty { display: none; }
+.drf .drf-reiterbc .bc-reiterzeile .bc-reiter { grid-template-columns: minmax(0, 1fr); }
+.drf .drf-reiterbc .bc-reiterzeile .bc-reiter .bc-reiter__wert { grid-column: 1; }

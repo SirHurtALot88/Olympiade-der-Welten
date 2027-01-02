@@ -189,8 +189,11 @@ export function Kopfleiste({
   onVor,
   onFertig,
   zeig,
+  ticker,
 }: {
   k: DraftKontext;
+  /** Live-Ansicht: der Ticker ersetzt die Team-Kette, sobald es Picks gibt (Chris, 02.01.: „sonst ist das doppelt“). */
+  ticker?: React.ReactNode;
   tempo: DraftTempo;
   setTempo: (t: DraftTempo) => void;
   onPause: () => void;
@@ -240,6 +243,7 @@ export function Kopfleiste({
         <b>{vorbei ? "Draft beendet" : a.status === "nachzug" ? "Nachzug" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
         <small>{vorbei ? `${a.picks} Picks` : a.status === "nachzug" ? "KI ist fertig · ohne Reihenfolge" : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
       </div>
+      {ticker && a.picks > 0 && !vorbei ? ticker : (
       <div className="kette" data-testid="draft-kette" style={{ ["--kette-n" as string]: Math.max(1, a.kette.length) }}>
         {a.kette.map((c) => {
           const t = teamZeile.get(c.teamId);
@@ -270,6 +274,7 @@ export function Kopfleiste({
           );
         })}
       </div>
+      )}
       <div className="dst">
         <div className="sitze">
           {sitze.map((t) => (
@@ -740,12 +745,15 @@ function verstaerktIn(vorbereitung: NonNullable<DraftKontext["vorbereitung"]>, z
   return n;
 }
 
+export type DraftBrettReiter = "frei" | "wunsch" | "picks";
+
 export function DraftBrett({
   k,
   aktionen,
   tastenAktiv = true,
   onVorauswahl,
   listenRef,
+  tab,
 }: {
   k: DraftKontext;
   aktionen: DraftAktionen;
@@ -754,13 +762,14 @@ export function DraftBrett({
   onVorauswahl?: (id: string) => void;
   /** Die noch freien Spieler in der Reihenfolge der Liste (für „Nächsten Spieler ansehen“). */
   listenRef?: MutableRefObject<string[]>;
+  /** Welche Liste gezeigt wird; die Reiter dazu stehen oben in der Reiter-Zeile (Chris, 02.01.). */
+  tab: DraftBrettReiter;
 }) {
   const a = k.ansicht;
   const mein = a.mein;
   // Filter bleiben beim Reiterwechsel (Live / Pick-Tafel / Liga & Ränge) stehen (Chris 21.11.): `filter-gedaechtnis.ts`.
   // Seit 07.12. je Spielstand UND Manager-Team gespeichert (Mehrspieler), auch Reiter, Blatt und Sortierrichtung.
   const fk = (feld: string) => filterSchluessel("draft-brett", k.saveId, feld, mein?.teamId ?? null);
-  const [tab, setTab] = useGemerkterFilter<"frei" | "wunsch" | "picks">(fk("reiter"), "frei");
   const [suche, setSuche] = useGemerkterFilter(fk("suche"), "");
   const [sort, setSort] = useGemerkterFilter<SortKey>(fk("sort"), "eignung");
   // OVR statt Disziplin (Chris 19.12.): „auto“ = OVR, solange andere picken (man sucht dann nicht gezielt), die gewählte Disziplin,
@@ -1006,25 +1015,13 @@ export function DraftBrett({
   const seitenPicks = Math.max(1, Math.ceil(picks.length / 14));
   const seiteP = Math.min(blatt, seitenPicks - 1);
 
-  const kopf = (
-    <div className="pk">
-      <h2 data-testid="draft-stand">{a.status === "fertig" ? "Draft beendet" : dran ? "Du bist dran" : mein?.art === "mensch" && mein.picksBisZug ? "Die anderen picken" : "Draft-Brett"}</h2>
-      {dran ? <small className="drf-stand">kein Zeitlimit</small> : mein?.art === "mensch" && mein.picksBisZug ? <small className="drf-stand">noch {mein.picksBisZug} Picks bis zu dir</small> : null}
-      <div className="tabs">
-        <button type="button" className={tab === "frei" ? "an" : ""} onClick={() => { setTab("frei"); setBlatt(0); }}>Freie Spieler · {k.zeilen.length}</button>
-        {mein?.art === "mensch" ? (
-          <button type="button" className={tab === "wunsch" ? "an" : ""} onClick={() => setTab("wunsch")} data-testid="draft-tab-wunschliste">
-            Wunschliste · {mein.wunschliste?.reihenfolge.filter((id) => !vergeben.has(id)).length ?? 0}
-          </button>
-        ) : null}
-        <button type="button" className={tab === "picks" ? "an" : ""} onClick={() => { setTab("picks"); setBlatt(0); }}>Alle Picks · {a.picks + a.anzeigeVersatz}</button>
-      </div>
-      <span className="sp" />
-      <span className={`schalter${k.nebelAus ? "" : " an"}`} title={mitSpannen(k) ? "Scouting-Nebel: Werte Fremder als Spanne, je besser gescoutet desto enger; voll gescoutet genau, Ablöse und Gehalt bleiben eine enge Spanne. Eine Einstellung des Spielstands." : "Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt, die Ablöse Fremder ggf. als Spanne. Eine Einstellung des Spielstands."}>
-        Scouting-Nebel<i />{k.nebelAus ? "aus" : "an"}
-      </span>
-    </div>
+  const nebelSchalter = (
+    <span className={`schalter${k.nebelAus ? "" : " an"}`} title={mitSpannen(k) ? "Scouting-Nebel: Werte Fremder als Spanne, je besser gescoutet desto enger; voll gescoutet genau, Ablöse und Gehalt bleiben eine enge Spanne. Eine Einstellung des Spielstands." : "Scouting-Nebel: unbekannt 10er-Stufe, beobachtet 5er-Stufe, gescoutet exakt, die Ablöse Fremder ggf. als Spanne. Eine Einstellung des Spielstands."}>
+      Scouting-Nebel<i />{k.nebelAus ? "aus" : "an"}
+    </span>
   );
+  // Wunschliste und Picks haben keine Filterzeile: dort trägt eine schmale Zeile nur den Nebel-Schalter.
+  const kopf = <div className="pk"><span className="sp" />{nebelSchalter}</div>;
 
   if (tab === "wunsch" && mein?.art === "mensch") {
     return (
@@ -1085,7 +1082,6 @@ export function DraftBrett({
   );
   return (
     <section className="pan db" id="l-brett" data-testid="draft-brett">
-      {kopf}
       <div className="fl">
         <input value={suche} placeholder="Name oder Klasse ( / )" style={{ width: "calc(11 * var(--u))" }} onChange={(e) => { setSuche(e.target.value); setGrenze(ZEILEN_JE_SCHUB); }} data-testid="draft-suche" />
         <button type="button" className={`fc${nurLeistbar ? " an" : ""}`} aria-pressed={nurLeistbar} title="Nur Spieler, die du dir gerade leisten kannst." onClick={() => setNurLeistbar(!nurLeistbar)} data-testid="draft-leistbar">
@@ -1098,6 +1094,7 @@ export function DraftBrett({
         <span className="sp" />
         <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="draft-spalten-zuruecksetzen">Spalten ↺</button>
         <button type="button" className="fc" onClick={() => { setSuche(""); setNurLeistbar(true); setNurWunsch(false); setNurScouting(false); setNurBekannte(false); setFitNegativ(false); setFitMin(FIT_AUS); setAchsenMin({}); setWeitere(LEERE_FILTER); }} data-testid="draft-filter-zuruecksetzen" title="Alle Filter zurücksetzen">Filter ↺</button>
+        {nebelSchalter}
       </div>
       {filterOffen ? (
       <div className="fl">
