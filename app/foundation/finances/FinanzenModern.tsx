@@ -507,12 +507,15 @@ function Kontoauszug({ m, gew, onZeile }: { m: FinanzSeiteModell; gew: string | 
   return (
     <div className="fin-tl" data-testid="fin-kontoauszug">
       {!m.saisonendeGebucht && prog.prognosePosten && prog.prognosePosten.length > 0 ? (
-        <div className="fin-hinweis">
-          <b>Noch zu buchen bis Saisonende {Cv(prog.bewegung)}</b>
-          <span>
-            {prog.prognosePosten.map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ")}
-          </span>
-        </div>
+        <details className="fin-boni" data-testid="fin-noch-zu-buchen">
+          <summary className="fin-hinweis">
+            <b>Noch zu buchen bis Saisonende {Cv(prog.bewegung)}</b>
+            <span>Klicken zum Aufklappen.</span>
+          </summary>
+          <div className="fin-hinweis">
+            <span>{prog.prognosePosten.map((p) => `${p.label} ${Cv(p.betrag, 1)}`).join(" · ")}</span>
+          </div>
+        </details>
       ) : null}
       <OffeneBoni zeilen={m.offeneBoni} />
       <div className="fin-hausregel">

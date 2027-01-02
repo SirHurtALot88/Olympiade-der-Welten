@@ -1387,17 +1387,17 @@ tr.bc-zeile-wahl.is-gewaehlt > td {
 }
 
 /* ---------- Reiter-Zeile: Wappen und Reiter mit Zahlen in einer Zeile, so hoch wie die obersten Kennzahlen (Chris, 02.01.) ---------- */
-.bc-reiterzeile { flex: none; display: flex; align-items: stretch; gap: 12px; padding: 6px 14px 0; border-bottom: 1px solid var(--bc-linie); }
-.bc-reiterzeile__wappen { flex: none; align-self: center; width: clamp(40px, 2.4vw, 58px); height: clamp(40px, 2.4vw, 58px); margin-bottom: 5px; }
+.bc-reiterzeile { flex: none; display: flex; align-items: stretch; gap: 12px; padding: 4px 14px 0; border-bottom: 1px solid var(--bc-linie); }
+.bc-reiterzeile__wappen { flex: none; align-self: center; width: clamp(36px, 2.1vw, 54px); height: clamp(36px, 2.1vw, 54px); margin-bottom: 3px; }
 .bc-reiterzeile__wappen img { width: 100%; height: 100%; object-fit: contain; }
 .bc-reiterzeile__reiter { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 6px; }
-.bc .bc-reiterzeile .bc-reiter { flex: 1 1 0; min-width: 0; max-width: none; min-height: clamp(48px, 3vw, 70px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 9px; row-gap: 0; padding: 4px 14px 5px; }
+.bc .bc-reiterzeile .bc-reiter { flex: 1 1 0; min-width: 0; max-width: none; min-height: clamp(54px, 2.9vw, 70px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 9px; row-gap: 0; row-gap: 2px; padding: 5px 14px 6px; }
 .bc .bc-reiterzeile .bc-reiter.is-kachel { grid-template-columns: minmax(0, 1fr); cursor: default; }
 .bc .bc-reiterzeile .bc-reiter__ic { grid-row: 1 / -1; align-self: center; width: 28px; height: 28px; font-size: 17px; }
-.bc .bc-reiterzeile .bc-reiter__ti { font-size: clamp(15px, 0.9vw, 22px); line-height: 1.15; white-space: nowrap; overflow: hidden; }
+.bc .bc-reiterzeile .bc-reiter__ti { font-size: clamp(14px, 0.78vw, 20px); line-height: 1.1; white-space: nowrap; overflow: hidden; }
 .bc .bc-reiterzeile .bc-reiter__wert { grid-column: 2; display: flex; align-items: baseline; gap: 6px; text-align: left; white-space: nowrap; min-width: 0; overflow: hidden; line-height: 1.1; }
 .bc .bc-reiterzeile .bc-reiter.is-kachel .bc-reiter__wert { grid-column: 1; }
-.bc .bc-reiterzeile .bc-reiter__wert strong { font-size: clamp(19px, 1.15vw, 28px); line-height: 1.1; }
+.bc .bc-reiterzeile .bc-reiter__wert strong { font-size: clamp(18px, 1.04vw, 27px); line-height: 1.05; }
 .bc .bc-reiterzeile .bc-reiter__wert strong span { font-size: inherit; letter-spacing: 0; }
 .bc .bc-reiterzeile .bc-reiter__wert .is-minus { color: var(--richtung-schlecht); font-weight: 700; }
 @media (max-width: 1800px) {
@@ -1405,3 +1405,9 @@ tr.bc-zeile-wahl.is-gewaehlt > td {
   .bc .bc-reiterzeile .bc-reiter__ic { display: none; }
   .bc .bc-reiterzeile .bc-reiter__wert { grid-column: 1; }
 }
+/* Keine Trennlinie und kein Abstand zwischen der obersten Leiste und der Reiter-Zeile: sie schließt direkt an (Chris, 02.01.). */
+/* Doppelte Klassen, damit diese Regeln die Abstände aus rahmen.css schlagen. */
+.foundation-shell.app-shell .foundation-shell-main:has(.bc-reiterzeile) .foundation-shell-header.fb-band { border-bottom: 0; padding-bottom: 2px; }
+.foundation-shell.app-shell .foundation-shell-main .foundation-shell-content.foundation-view-enter:has(.bc-reiterzeile),
+.foundation-shell.app-shell .foundation-shell-main .foundation-shell-content:has(.bc-reiterzeile) { padding-top: 0; }
+.foundation-shell.app-shell .bc:has(> .bc-reiterzeile) { border-top: 0; }

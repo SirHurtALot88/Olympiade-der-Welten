@@ -1501,7 +1501,7 @@ button.fin-tz:hover {
 .fin-rh { display: grid; grid-template-columns: auto auto; gap: 3px 18px; align-items: baseline; }
 .fin-rh strong { text-align: right; }
 .fin-rh .is-minus { color: var(--richtung-schlecht); }
-.fin-rh-text { max-width: 340px; margin-top: 6px; }
+.fin-rh-text { width: 300px; margin-top: 6px; white-space: normal; }
 
 /* Schalter der Hausregel bei Karten (nur mit der Regel kartenStrafen). */
 .fin-hausregel { flex: none; padding: 6px 14px; }
