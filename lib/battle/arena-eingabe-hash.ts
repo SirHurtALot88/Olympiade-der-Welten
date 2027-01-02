@@ -35,6 +35,7 @@ import { charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisunge
 import { zurufeUmschlag } from "@/lib/resolve/eingriffe-zurufe";
 import { zurufKiFehlerUmschlag } from "@/lib/resolve/ki-stufen-zuruf";
 import { eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
+import { rennRollenUmschlag } from "@/lib/resolve/renn-rollen";
 import { kampfLeichtAktivFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
 import { tdmAngriffstempoFuer } from "@/lib/resolve/tdm-angriffstempo";
@@ -294,6 +295,8 @@ export function berechneArenaEingabeHash(input: {
       ...(input.disciplineId === "tdm" || input.disciplineId === "time-trial" ? charakterAnweisungenUmschlag(input.gameState, input.disciplineId, input.matchdayId) : {}),
       // EINGRIFFE_REGEL (30.12., lib/resolve/eingriffe-regel.ts): nur angeschlossene Disziplinen neuer Spiele; sonst bleibt der Hash.
       ...eingriffeUmschlag(input.gameState, input.disciplineId, input.matchdayId),
+      // RENN_ROLLEN (02.01.): nur Zeitfahren und nur unter "neu"; sonst bleibt der Hash.
+      ...rennRollenUmschlag(input.gameState, input.disciplineId, input.matchdayId),
       // BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): nur Showcase, Wettessen, Speed-Schach; jede andere Disziplin behaelt ihren Hash.
       ...(istBuehneInhaltDisziplin(input.disciplineId) ? { buehneInhalt: buehneInhaltFuer(input.gameState, input.disciplineId, input.matchdayId) } : {}),
       // SPIELZEIT-REGEL (30.11., lib/resolve/spielzeit-regel.ts): nur Hockey, Basketball, Gewichtheben, Spurt; jede andere Disziplin behaelt ihren Hash.

@@ -773,6 +773,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     const mit=zeilen.filter(r=>r.sim!=null).sort((a,b)=>a.sim-b.sim||a.u.id-b.u.id);
     if(zfRfSolo()&&mit.length)zfRfR7SoloLive(mit);   // R7 (61-12): Solo-Modus, das Rangband ordnet nach Punkten (Platz dieser Etappe jetzt plus die gelaufenen Etappen), nicht nach Gesamtzeit
+    if(zfRoAn()&&mit.length){ mit.forEach(r=>{ r.rfp=zfRoPunkte(r.u); }); mit.sort((a,b)=>b.rfp-a.rfp||a.sim-b.sim||a.u.id-b.u.id); }   // Rollen (61-12c): Rangband nach Etappenpunkten
     const rang=(r)=>r.art==="faehrt"?0:r.art==="wartet"?1:2;
     const ohne=zeilen.filter(r=>r.sim==null).sort((a,b)=>rang(a)-rang(b)||(a.u.startT||0)-(b.u.startT||0)||a.u.id-b.u.id);
     const best=mit.length?mit[0].sim:0, spanne=mit.length?mit[mit.length-1].sim-best:0;
@@ -805,7 +806,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ...(zfRfAn()?{pers:zfBzPers(u).wort}:{})};   // 20.12.: Persoenlichkeit als Wort im Hover der Tabelle (61-12, nur Anzeige)
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
-    return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
+    return {reihe:eintraege, seiten:zfRoAn()?zfRoTeam():[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
   }
 
   // SICHT-WAECHTER-SONDE (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md, lib/battle/sicht-waechter.ts): faehrt EIN Zeitfahren stumm
@@ -1169,6 +1170,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zurufLauf:(saat)=>{ const M=MOTOREN["time-trial"], g=M.sichern(); try{ return zfZrLauf(saat); } finally { M.zurueck(g); } },
     zurufSpielEnde:(saat)=>{ const M=MOTOREN["time-trial"], alt=stumm; stumm=true; try{ M.vorher(); M.bau(saat); M.lauf(); } finally { stumm=alt; } return done; },   // am Ende: hat sich jeder Ruf ausgewirkt? hoechstens ein stummer Lauf je Aufruf (Kern 20-10)
     zurufSchutzQa:(v)=>{ const vorher=ZF_ZS_QA; ZF_ZS_QA=(v===true||v===false)?v:null; return vorher; },   // 02.01.: Messhebel echter Schutz (null = Umschlag)
+    rennRollenQa:(v)=>{ const vorher=ZF_RO_QA; ZF_RO_QA=(v===true||v===false||(v&&typeof v==="object"))?v:null; return vorher; },   // 02.01.: Messhebel Rollen (null = Umschlag, {rollen:[Seite0,Seite1]} = Plan)
+    rennRollenStand:()=>zfRoBericht(),
     // 30.12., nur Messen/Test: faehrt die gesetzte Rundfahrt stumm zu Ende und gibt Gesamtzeiten (Anzeige-s), Rufprotokoll und Etappendauern (Spieluhr) zurueck; aendert am laufenden Spiel nichts.
     zurufWirkungProbe:(saat)=>{
       const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;

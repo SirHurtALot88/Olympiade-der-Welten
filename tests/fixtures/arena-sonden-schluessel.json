@@ -535,6 +535,8 @@
     "zurufBilanz",
     "zurufLauf",
     "zurufSchutzQa",
+    "rennRollenQa",
+    "rennRollenStand",
     "zurufSpielEnde"
   ]
 }

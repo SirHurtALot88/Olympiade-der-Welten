@@ -272,6 +272,7 @@
       if(vorStart)p=0;
       punkte.set(u.id,p); seiten[u.seite]+=p;
     });
+    if(zfRoAn()&&!vorStart){ zfRoLohn(reihe,punkte); seiten[0]=0; seiten[1]=0; for(const u of reihe)seiten[u.seite]+=punkte.get(u.id)||0; }   // Helferlohn (61-12c), nur Spielerpunkte
     return {reihe,punkte,seiten,vorStart};
   }
   // Der Wert, nach dem die Bahnen ihre Solo-Duelle paaren (Stand UND Duellkarten): Laeuferpunkte auf eine Nachkommastelle.
@@ -508,6 +509,13 @@
       // je Fahrer zeigen), auf eine Nachkommastelle wie angezeigt -- ein angezeigter Gleichstand ist ein Remis. Die
       // Zeitsummen bleiben als `zusatz` (Info), `zeiten` (Anzeige-Zahl der Buchung) entfaellt, weil sie nicht mehr das
       // Ergebnis ist. Vorher gewann WW mit 5 Fahrern gegen 6 ueber die kleinere Zeitsumme (29,8 gegen 39,5 Punkte).
+      // ROLLEN (02.01., 61-12c): das Teamergebnis sind die Etappenpunkte; die Spielerpunkte (`punkte`, mit Helferlohn) bleiben getrennt.
+      if(zfRoAn()){
+        const pS=w.vorStart?[0,0]:zfRoTeam(), d=Math.abs(pS[0]-pS[1]);
+        return {seiten:pS, suffix:alleFertig?"Etappenpunkte":"Etappenpunkte (Zwischenstand)", punkte:w.punkte, gewertet:alleFertig,
+          vorStart:!!w.vorStart, zusatz, bannerZusatz:alleFertig&&d>0?"mit "+d+" Etappenpunkten Vorsprung":null,
+          delta:null, deltaSeite:null, fmt, zeiten:null, einMass:true};
+      }
       if(einMassNeu()){
         const r1=(v)=>Math.round(v*10)/10;
         const pS=[r1(w.seiten[0]),r1(w.seiten[1])];

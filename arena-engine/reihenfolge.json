@@ -1141,6 +1141,13 @@
       "inhalt": "Zurufe im Zeitfahren (30.12.): Befehle, Haltungen, Wirkung auf Tempo/Angriff/Fuehrung, Co-Trainer-Regeln, Ruf-Bild und Regie"
     },
     {
+      "datei": "61-12c-zeitfahren-rollen.js",
+      "anker": "  // ==================== ZEITFAHREN: ROLLEN, HELFER MIT PREIS, ETAPPENPUNKTE",
+      "davor": 0,
+      "disziplinen": ["time-trial"],
+      "inhalt": "Rollen im Team-Rennen (Stempel rennRollen): Helfer fuer einen Schuetzling mit Preis in Puste, Dauerzustand schneller/schonen, Etappenpunkte, Helferlohn"
+    },
+    {
       "datei": "61-13-zeitfahren-abschnitte.js",
       "anker": "  // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.)",
       "davor": 0,

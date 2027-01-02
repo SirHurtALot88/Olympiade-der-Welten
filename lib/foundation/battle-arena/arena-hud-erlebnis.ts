@@ -159,6 +159,8 @@ export type HudZfRundfahrt = {
   von: number;
   /** R5: Solo = Punkte je Etappe nach Platz, Team = Gesamtzeit (im Feld zusammen ins Ziel = gleiche Zeit). */
   modus?: "solo" | "team";
+  /** Rollen (Stempel rennRollen): das Team-Ergebnis sind Etappenpunkte, diese Zahlen stehen je Seite; ohne das Feld gilt die Gesamtzeit. */
+  etappenpunkte?: [number, number];
   satz: HudZfEtappe[];
   /** Noch keine Zeit und kein Platz in dieser Rundfahrt: die Anzeige schreibt „offen“ statt einer Hochrechnung. */
   offen: boolean;
@@ -918,7 +920,7 @@ export function zfZeit(sek: number): string {
 
 /** Den Umschalter „Etappe / Gesamt“ braucht es erst, wenn beides etwas anderes sagt: Solo-Wertung oder ab Etappe 2. */
 export function zfUmschalterNoetig(rf: HudZfRundfahrt | null | undefined): boolean {
-  return !!rf && (rf.modus === "solo" || rf.etappe >= 2);
+  return !!rf && (rf.modus === "solo" || !!rf.etappenpunkte || rf.etappe >= 2);
 }
 
 export function zfMitglied(zf: HudZfStand, id: number): { gruppe: HudZfGruppe; mitglied: HudZfGruppe["mitglieder"][number] } | null {
@@ -945,7 +947,7 @@ export function zfRangliste(zf: HudZfStand, optionen: { ansicht: ZfRangAnsicht; 
   const idx = rf ? rf.etappe - 1 : 0;
   const folge = new Map(zf.reihe.map((r, i) => [r, i] as const));
   const imRennen = zf.reihe.filter((r) => r.art !== "raus");
-  const solo = gesamt && rf?.modus === "solo" && !rf.offen;
+  const solo = gesamt && (rf?.modus === "solo" || !!rf?.etappenpunkte) && !rf.offen;
 
   // Zeit, nach der geordnet wird (null = noch keine)
   const zeiten = new Map<HudZfEintrag, number | null>(imRennen.map((r) => [r, gesamt ? r.zeit : (r.etappen?.[idx] ?? (idx === 0 ? r.zeit : null))] as const));

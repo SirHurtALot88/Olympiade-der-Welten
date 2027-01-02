@@ -77,6 +77,8 @@ services:
         NEXT_PUBLIC_OLY_DAUER_REGEL: ${NEXT_PUBLIC_OLY_DAUER_REGEL:-${OLY_DAUER_REGEL:-}}
         # bahn-kontakt: derselbe Weg, ohne eigenen Wert gilt der Server-Schalter OLY_BAHN_KONTAKT. Leer = neue Regel.
         NEXT_PUBLIC_OLY_BAHN_KONTAKT: ${NEXT_PUBLIC_OLY_BAHN_KONTAKT:-${OLY_BAHN_KONTAKT:-}}
+        # renn-rollen: derselbe Weg, ohne eigenen Wert gilt der Server-Schalter OLY_RENN_ROLLEN. Leer = neue Regel.
+        NEXT_PUBLIC_OLY_RENN_ROLLEN: ${NEXT_PUBLIC_OLY_RENN_ROLLEN:-${OLY_RENN_ROLLEN:-}}
     restart: unless-stopped
     # E1 (docs/design/battle-arena-auto-run-anbindung-plan-16-10.md Abschnitt 4.1, Fund F11):
     # Chromium braucht beides, nicht nur eins von beiden.
@@ -1077,6 +1079,8 @@ services:
       OLY_POTENZIAL_SCHADEN: ${OLY_POTENZIAL_SCHADEN:-}
       # climbing-wertung (lib/resolve/climbing-wertung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_CLIMBING_WERTUNG: ${OLY_CLIMBING_WERTUNG:-}
+      # renn-rollen (lib/resolve/renn-rollen.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_RENN_ROLLEN: ${OLY_RENN_ROLLEN:-}
     volumes:
       - oly-data:/app/data/persistence
       # Bug-Meldungen MUESSEN ein eigenes Volume haben. Ohne dieses Mount schreibt die Flagge nach
