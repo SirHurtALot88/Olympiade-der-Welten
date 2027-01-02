@@ -350,9 +350,9 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
       ? { titel: "Im Minus", ton: "warn", text: `Die Kasse ist negativ.${strafzinsText} ${pflichtkredit ? "Am Kassensturz kommt der Pflichtkredit." : "Nimm einen Kredit auf oder verkaufe einen Spieler."}` }
       : saisonKreditAktivFuer(gameState) && !saisonendeGebucht && tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }) < -0.049
         ? {
-            titel: "Kasse reicht nicht bis Saisonende",
+            titel: "Kasse vor Saisonende im Minus",
             ton: "warn",
-            text: `Laut Prognose fehlen dir bis Saisonende bis zu ${zahlDe(-tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
+            text: `Bis zur Schlussabrechnung rutscht die Kasse bis auf ${zahlDe(tiefAbHeute({ kasse, prognoseEnde, saisonendeGebucht, verlauf }))} C, danach ${prognoseEnde >= 0 ? "steigt sie auf" : "steht sie bei"} ${zahlDe(prognoseEnde)} C. Den passenden Kreditvorschlag findest du im Reiter Kredite.`,
           }
       : !saisonendeGebucht && prognoseEnde < 0
         ? {

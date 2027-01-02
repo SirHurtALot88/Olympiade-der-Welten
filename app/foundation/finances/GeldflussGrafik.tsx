@@ -20,6 +20,8 @@ const prozent = (teil: number, gesamt: number) => (gesamt > 0 ? `${Math.round((t
 /** Ab diesem Anteil der Achse steht der Name im Segment, darunter nur im Hover und in der Zeile unter dem Balken. */
 const MIN_BESCHRIFTUNG = 0.055;
 
+const mehrzahl = (label: string) => ["Sponsoren", "Vorstandsziele", "TV-Gelder", "Tickets", "Ticket-Einnahmen", "Gehälter"].includes(label);
+
 function Segment({
   p,
   index,
@@ -51,14 +53,17 @@ function Segment({
           {beschriftet ? (
             <>
               {/* Im Balken ist wenig Platz: der volle Name steht beim Drüberfahren. */}
-              <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
-              <span className="bc-t">
-                {zahl(p.betrag)}
-                {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
-              </span>
+              {/* Mit Quellen darunter stehen Name und Zahl in einer Zeile, sonst wird die letzte Quelle unten abgeschnitten. */}
+              <div className={p.teile && anteil >= 0.15 ? "fin-gf-segkopf" : "fin-gf-segstapel"}>
+                <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
+                <span className="bc-t">
+                  {zahl(p.betrag)}
+                  {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
+                </span>
+              </div>
               {p.teile?.map((t) => (
                 <small key={t.label} className="bc-t">
-                  {t.label} {zahl(t.betrag)}
+                  {t.label === "Dauerkarten" ? "Karten" : t.label} {zahl(t.betrag)}
                 </small>
               ))}
             </>
@@ -337,12 +342,12 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
       <div className="fin-gf-satz">
         {g.einnahmen[0] ? (
           <span>
-            <b>{g.einnahmen[0].label}</b> bringt {C(g.einnahmen[0].betrag)}, das sind {prozent(g.einnahmen[0].betrag, g.summeEin)} aller Einnahmen.
+            <b>{g.einnahmen[0].label}</b> {mehrzahl(g.einnahmen[0].label) ? "bringen" : "bringt"} {C(g.einnahmen[0].betrag)}, das sind {prozent(g.einnahmen[0].betrag, g.summeEin)} aller Einnahmen.
           </span>
         ) : null}
         {g.ausgaben[0] ? (
           <span>
-            <b>{g.ausgaben[0].label}</b> sind {C(g.ausgaben[0].betrag)} von {C(g.summeAus)} Ausgaben ({prozent(g.ausgaben[0].betrag, g.summeAus)}).
+            <b>{g.ausgaben[0].label}</b> {mehrzahl(g.ausgaben[0].label) ? "sind" : "ist"} {C(g.ausgaben[0].betrag)} von {C(g.summeAus)} Ausgaben ({prozent(g.ausgaben[0].betrag, g.summeAus)}).
           </span>
         ) : null}
         <span>

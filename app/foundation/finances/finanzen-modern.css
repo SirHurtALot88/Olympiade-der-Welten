@@ -1295,8 +1295,17 @@ button.fin-tz:hover {
 .fin-gf-seg span {
   font: 700 clamp(17px, 1.05vw, 28px) / 1.1 var(--bc-zahl);
 }
+.fin-gf-segstapel {
+  display: contents;
+}
+.fin-gf-segkopf {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
 .fin-gf-seg small {
-  font: 600 clamp(14px, 0.8vw, 21px) / 1.15 var(--bc-zahl);
+  font: 600 clamp(13px, 0.72vw, 21px) / 1.15 var(--bc-zahl);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1480,6 +1489,9 @@ button.fin-tz:hover {
   display: flex;
   flex-direction: column;
   border-bottom: 2px solid var(--bc-linie);
+}
+.fin-boni > summary {
+  cursor: pointer;
 }
 .fin-boni .fin-th {
   position: static;

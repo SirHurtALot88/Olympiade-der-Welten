@@ -1209,7 +1209,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
       <header>
         <h2>Sponsorziel von {v?.markeName}</h2>
         <span className="st-gk">
-          bis +{zahlDe(z.zielMax, 0)} C am Saisonende <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(z, z.woSehen)} />
+          bis +{ZIEL_EINHEIT_ZAHL(z.zielMax)} C am Saisonende <ZielInfo titel="So zählt das Ziel" absaetze={zielInfoAbsaetze(z, z.woSehen)} />
         </span>
       </header>
       <div className="st-inh">
@@ -1255,7 +1255,7 @@ function ZielKarte({ u, onOeffne }: { u: SterneUebersicht; onOeffne?: (a: string
           <div className="st-abrechnung">
             <span>Bei Abrechnung heute</span>
             <b className="bc-t">
-              +{zahlDe(z.bonusHeute, 1)} C <small>von {zahlDe(z.zielMax, 0)} C</small>
+              +{zahlDe(z.bonusHeute, 1)} C <small>von {ZIEL_EINHEIT_ZAHL(z.zielMax)} C</small>
             </b>
             <span>Prognose +{zahlDe(z.bonusPrognose, 1)} C</span>
           </div>
