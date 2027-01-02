@@ -11,9 +11,10 @@ const MODERN = lies("app/foundation/season-v2/SeasonStandingsModern.tsx");
 const KACHELN = lies("app/foundation/season-v2/saisonstand/Kacheln.tsx");
 
 describe("Saisonstand-Kopf: Liga-Umschalter mit Top-Info (eine Reiterzeile)", () => {
-  it("kein Auswahlfeld, keine zweite Reiterzeile aus Kacheln, keine Gesamt-Kachel", () => {
+  it("kein Auswahlfeld, genau eine Reiter-Zeile im Kopf, keine Gesamt-Kachel", () => {
     expect(MODERN).not.toMatch(/<select\s/);
-    expect(MODERN).not.toMatch(/<BcReiter/);
+    expect(MODERN.match(/<BcReiterZeile/g)?.length).toBe(1);
+    expect(MODERN).not.toContain('className="bl-kopf"');
     expect(MODERN).not.toMatch(/id: "gesamt", eyebrow: "Alle 32"/);
   });
   it("ein Umschalter Liga 1 / Liga 2, gesteuert über aktiveLiga und setLiga", () => {
@@ -26,9 +27,9 @@ describe("Saisonstand-Kopf: Liga-Umschalter mit Top-Info (eine Reiterzeile)", ()
     expect(MODERN).toMatch(/liga \?\? \(eigene\?\.leagueTier === "liga2" \? "liga2" : eigene\?\.leagueTier === "liga1" \? "liga1" : "liga1"\)/);
     expect(MODERN).not.toMatch(/teams\[0\]/);
   });
-  it("Rang und Punkte des eigenen Teams stehen in der eigenen Kachel, aus deiner Liga", () => {
+  it("Rang und Punkte des eigenen Teams stehen am Reiter Tabelle, aus deiner Liga", () => {
     expect(MODERN).toContain("const eigenesKachel = useMemo(");
     expect(MODERN).toContain('eigene.leagueTier === "liga2" ? 2 : 1');
-    expect(KACHELN).toMatch(/function EigeneKachel/);
+    expect(KACHELN).toMatch(/function eigenerWert/);
   });
 });

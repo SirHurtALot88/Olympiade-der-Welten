@@ -1,5 +1,6 @@
 "use client";
 
+import { TaktikWechselKontext } from "@/app/foundation/shared/TaktikReiter";
 import { rollenName } from "@/lib/lineups/rollen-anzeige";
 import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
@@ -6374,12 +6375,13 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
   // Stelle bereits gelaufen (stabile Hook-Reihenfolge beim Umschalten). Der neue
   // Squad-Builder konsumiert dieselben abgeleiteten Daten und ruft dieselben
   // Handler auf wie der focusV2-Pfad; Flag aus => bestehende Ansicht unverändert.
+    if (draftBoardView === "formBilanz" && props.formBilanzSlot) {
+      return <TaktikWechselKontext.Provider value={() => setDraftBoardView("lineup")}>{props.formBilanzSlot}</TaktikWechselKontext.Provider>;
+    }
     return (
       <>
       <EinsatzlisteModern
-        formBilanzAktiv={draftBoardView === "formBilanz"}
-        formBilanzSlot={props.formBilanzSlot}
-        onDraftBoardViewChange={props.onDraftBoardViewChange}
+        onFormBilanz={props.formBilanzSlot ? () => setDraftBoardView("formBilanz") : undefined}
         context={context}
         slots={slots}
         selections={selections}

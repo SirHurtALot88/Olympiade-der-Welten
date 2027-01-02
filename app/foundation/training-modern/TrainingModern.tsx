@@ -20,10 +20,11 @@ import type { TrainingCompactClientProps } from "@/app/foundation/training-compa
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import KlassenWechselKarte from "@/app/foundation/training-compact/KlassenWechselKarte";
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import SaisonRueckblick from "@/app/foundation/training-modern/SaisonRueckblick";
 import { useSaisonRueckblick } from "@/app/foundation/training-modern/use-saison-rueckblick";
-import { BcIcon, BcSeg, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile, BcSeg, BcTable, type BcIconName, type BcTableColumn } from "@/components/foundation/broadcast";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import { SkalaSchild, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
 import { scoutStufenGrenzen } from "@/lib/scouting/scout-stufen-grenzen";
@@ -1748,6 +1749,8 @@ function useFesteTipps(wurzel: React.RefObject<HTMLElement | null>) {
   }, [wurzel]);
 }
 
+const REITER_SYMBOL: Record<Ansicht, BcIconName> = { kader: "liste", plan: "auf2", spieler: "team", rueckblick: "zurueck" };
+
 export default function TrainingModern(props: TrainingModernProps) {
   const {
     gameState,
@@ -1877,64 +1880,59 @@ export default function TrainingModern(props: TrainingModernProps) {
       }}
     >
       <div className="bc te" data-testid="training-modern" ref={wurzelRef}>
-        {/* Zweite Kopfzeile wie auf allen Teamseiten (Chris 21.12.): höchstens 5 Kennzahlen, rechts die Reiter der Seite. */}
-        <FoundationSeitenKennzahlen
-          testId="training-kennzahlen"
-          kacheln={[
-            {
-              id: "netto",
-              label: "Attribute im Kader",
-              gross: <span className={ton(nettoSaisonSumme)}>{vz(nettoSaisonSumme, 1)}</span>,
-              klein: "Punkte, Alter abgezogen",
-              titel: "Training plus Spiel plus Alter im ganzen Kader, ganze Saison (bisher gebucht plus Prognose)",
-              tipp: "Training + Spiel + Alter im ganzen Kader: die Summe der Spalte „Gesamt“.",
-              testId: "training-kennzahl-netto",
-            },
-            { id: "belastung", label: "Belastung Ø", gross: kenn.belastungMittel, klein: "von 100", titel: "Mittlere Belastung im Kader.", testId: "training-kennzahl-belastung" },
-            {
-              id: "ueberlastet",
-              label: "Überlastet",
-              gross: kenn.ueberlastet,
-              klein: "über 50",
-              titel: "Spieler mit Belastung über 50.",
-              warnt: kenn.ueberlastet > 0,
-              testId: "training-kennzahl-ueberlastet",
-            },
-            {
-              id: "wuensche",
-              label: "Wünsche offen",
-              gross: kenn.wuenscheOffen,
-              klein: `von ${kenn.wuenscheGesamt}`,
-              titel: "Offene Trainingswünsche.",
-              warnt: kenn.wuenscheOffen > 0,
-              testId: "training-kennzahl-wuensche",
-            },
-            stimmung.aktiv
-              ? {
-                  id: "stimmung",
-                  label: "Team-Stimmung",
-                  gross: <span className={ton(stimmung.moral)}>{vz(stimmung.moral, 0)}</span>,
-                  klein: `${stimmung.erfuellt} von ${stimmung.mitWunsch} erfüllt`,
-                  titel: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt`,
-                  tipp: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`,
-                  warnt: stimmung.moral <= 0,
-                  testId: "training-kennzahl-stimmung",
+        {/* Kopf (Chris, 02.01.): EINE Reiter-Zeile mit Wappen, Ansichten (mit ihrer Zahl) und den zwei übrigen Kennzahlen. */}
+        <BcReiterZeile wappen={getStaticTeamLogoUrl(selectedTeam.teamId) ?? selectedTeam.logoPath ?? null} wappenAlt={selectedTeam.name}>
+          <div className="te-reiterbc" data-testid="training-kopf" {...tastenReiter()}>
+            {reiter.map(([id, label]) => (
+              <BcReiter
+                key={id}
+                aktiv={ansicht === id}
+                onClick={() => setAnsicht(id)}
+                titel={label}
+                symbol={<BcIcon name={REITER_SYMBOL[id]} />}
+                testId={`training-reiter-${id}`}
+                wert={
+                  id === "kader" ? (
+                    <span className={ton(nettoSaisonSumme)} data-testid="training-kennzahl-netto">{vz(nettoSaisonSumme, 1)}</span>
+                  ) : id === "plan" ? (
+                    <span className={kenn.wuenscheOffen > 0 ? "is-minus" : undefined} data-testid="training-kennzahl-wuensche">{kenn.wuenscheOffen}</span>
+                  ) : undefined
                 }
-              : { id: "verletzt", label: "Verletzt", gross: kenn.verletzt, klein: "in Reha", titel: "Verletzte Spieler: ihr Training ruht.", testId: "training-kennzahl-verletzt" },
-          ]}
-        />
-        <nav className="te-umschalter" data-testid="training-kopf" role="tablist" aria-label="Ansicht">
-          {reiter.map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={ansicht === id} className={ansicht === id ? "is-an" : ""} onClick={() => setAnsicht(id)}>
-              {label}
-            </button>
-          ))}
+                wertNote={id === "kader" ? "Attribute" : id === "plan" ? `von ${kenn.wuenscheGesamt} Wünschen offen` : undefined}
+                titelAttr={
+                  id === "kader"
+                    ? "Attribute im Kader: Training + Spiel + Alter, ganze Saison (bisher gebucht plus Prognose), die Summe der Spalte „Gesamt“."
+                    : id === "plan"
+                      ? "Offene Trainingswünsche."
+                      : label
+                }
+              />
+            ))}
+          </div>
+          <BcReiterKachel
+            testId="training-kennzahl-belastung"
+            titel="Belastung Ø"
+            wert={kenn.belastungMittel}
+            wertNote={<span className={kenn.ueberlastet > 0 ? "is-minus" : undefined} data-testid="training-kennzahl-ueberlastet">{kenn.ueberlastet} über 50</span>}
+            hover={<p className="te-hover">Mittlere Belastung im Kader, von 100. Dahinter die Zahl der Spieler mit Belastung über 50.</p>}
+          />
+          {stimmung.aktiv ? (
+            <BcReiterKachel
+              testId="training-kennzahl-stimmung"
+              titel="Team-Stimmung"
+              wert={<span className={ton(stimmung.moral)}>{vz(stimmung.moral, 0)}</span>}
+              wertNote={`${stimmung.erfuellt} von ${stimmung.mitWunsch} erfüllt`}
+              hover={<p className="te-hover">{`${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`}</p>}
+            />
+          ) : (
+            <BcReiterKachel testId="training-kennzahl-verletzt" titel="Verletzt" wert={kenn.verletzt} wertNote="in Reha" hover={<p className="te-hover">Verletzte Spieler: ihr Training ruht.</p>} />
+          )}
           {onOpenFacilities ? (
-            <button type="button" className="te-umschalter__neben" onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
+            <button type="button" className="te-link te-gebaeude" onClick={onOpenFacilities} data-bc-tip="Gebäude öffnen">
               Gebäude ›
             </button>
           ) : null}
-        </nav>
+        </BcReiterZeile>
         {managementLockedReason ? <p className="te-sperre">{managementLockedReason}</p> : null}
         {legendeOffen ? (
           <aside className="te-legende" data-testid="training-legende" aria-label="So rechnet die Entwicklung">

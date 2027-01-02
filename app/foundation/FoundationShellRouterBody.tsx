@@ -51,7 +51,9 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
-import { HISTORIE_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
+import { HistorieKopf } from "@/components/foundation/historie/historie-bits";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -104,7 +106,6 @@ import {
   FoundationSubNav,
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
-  sichtbareProfilReiter,
   SPECIALIST_WING_VARIANTS,
   SortableHeader,
   TooltipHeading,
@@ -1830,36 +1831,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                  Zustandsquellen für dieselbe Frage), fällt die tote Ebene weg —
                  "Vereine" im Panel selbst zeigt exakt denselben Manager-Inhalt. */
           activeView === "playerProfile" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={sichtbareProfilReiter(
-                Boolean(gameState?.seasonState?.spielerBeziehungen),
-                gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false,
-                scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId),
-              ).map((tab) => ({ id: tab.id, label: tab.label }))}
-              activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
-              onSelect={(id) => {
-                merkeSprung(null);
-                setPlayerProfileTab(id as PlayerProfileTabId);
-                if (playerProfileData) {
-                  syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
-                }
-              }}
-            />
+            // Die Profil-Reiter stehen in der Reiter-Zeile der Seite selbst (SpielerprofilSeite).
+            null
           ) : activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
-            // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={HISTORIE_REITER.map(({ id, label }) => ({ id, label }))}
-              activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
-              onSelect={(id) =>
-                setFoundationView(
-                  id === "ewig" ? "allTimeTable" : id === "rekorde" ? "recordsLegends" : id === "transfers" ? "historyV2" : id === "fotos" ? "erinnerungsfotos" : "seasonArchive",
-                  setActiveView,
-                  { push: true },
-                )
-              }
-            />
+            // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
+            null
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
             // Die Reiter (Disziplinen, Form-Bilanz) stehen in der einen Reiter-Zeile der Seite selbst (TaktikReiter).
             null
@@ -3801,6 +3777,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "leagueLeaders" ? <FoundationLeagueLeadersHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
 
+          {activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
+            <HistorieKopf
+              aktiv={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
+              onReiter={(reiter) => setFoundationView(reiter.view, setActiveView, { push: true })}
+              wappen={getStaticTeamLogoUrl(activeManagerTeamId ?? "") ?? gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.logoPath ?? null}
+              teamName={gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.name}
+            />
+          ) : null}
           {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}

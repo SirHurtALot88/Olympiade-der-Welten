@@ -256,17 +256,17 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
   const bandEin = voll ? voll.eigeneEin : eigeneEin;
   const bandItems = kaderaufbauAnsicht
     ? [
-        { label: "Käufe", wert: kaderaufbauPicks },
-        { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
+        { label: "Käufe", wert: kaderaufbauPicks, klein: `${fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0)} C` },
         { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C" },
-        { label: "Transferbilanz", wert: "—" },
       ]
     : [
-        { label: "Deals", wert: voll ? voll.deals : sichtZeilen.length },
-        { label: "Umsatz", wert: fmtC(voll ? voll.umsatz : umsatz, 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(bandAus), klein: "C" },
-        { label: "Dein Team · Einnahmen", wert: fmtC(bandEin), klein: "C" },
-        { label: "Netto", wert: fmtVz(bandEin - bandAus), klein: "C", ton: bandEin - bandAus < 0 ? ("minus" as const) : ("plus" as const) },
+        { label: "Deals", wert: voll ? voll.deals : sichtZeilen.length, klein: `Umsatz ${fmtC(voll ? voll.umsatz : umsatz, 0)} C` },
+        {
+          label: "Dein Netto",
+          wert: `${fmtVz(bandEin - bandAus)} C`,
+          klein: `+${fmtC(bandEin)} / −${fmtC(bandAus)}`,
+          ton: bandEin - bandAus < 0 ? ("minus" as const) : ("plus" as const),
+        },
       ];
 
   const fuss = (

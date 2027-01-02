@@ -1,11 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile, type BcIconName } from "@/components/foundation/broadcast";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { HISTORIE_REITER } from "@/lib/foundation/suche-ziele";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import type { HistorieTeamSaison } from "@/lib/foundation/historie-modern";
 
 import "./historie-modern.css";
@@ -142,22 +145,47 @@ export function Strich() {
 
 export type BandKpi = { label: string; wert: ReactNode; klein?: ReactNode; ton?: "plus" | "minus" };
 
-/** Kennzahlen im Seiten-Slot des Regiebands (Mockup: Kennzahlen im Band statt eigenem Seitenkopf). */
-export function HistorieBandKpis({ items }: { items: readonly BandKpi[] }) {
+/** Platz hinter den Reitern, in den die Historie-Seiten ihre Kennzahlen setzen. */
+const KOPF_SLOT_ID = "historie-reiter-slot";
+
+const REITER_SYMBOL: Record<string, BcIconName> = { archiv: "liste", transfers: "fluss", ewig: "team", rekorde: "krone", fotos: "karte" };
+
+/** Kopf der Historie (Chris, 02.01.): Wappen und Reiter in EINER Zeile, die Kennzahlen der Seite dahinter. */
+export function HistorieKopf({
+  aktiv,
+  onReiter,
+  wappen,
+  teamName,
+}: {
+  aktiv: string;
+  onReiter: (reiter: (typeof HISTORIE_REITER)[number]) => void;
+  wappen?: string | null;
+  teamName?: string;
+}) {
   return (
-    <FoundationBandSlot>
-      <div className="hi-bandkpis" data-testid="historie-bandkpis">
-        {items.map((item) => (
-          <div key={item.label} className="hi-bk">
-            <span className="hi-gk">{item.label}</span>
-            <strong className={item.ton ? `hi-${item.ton}` : undefined}>
-              {item.wert}
-              {item.klein ? <small>{item.klein}</small> : null}
-            </strong>
-          </div>
+    <div className="bc hi-kopf" data-testid="historie-reiter" {...tastenReiter()}>
+      <BcReiterZeile wappen={wappen} wappenAlt={teamName}>
+        {HISTORIE_REITER.map((r) => (
+          <BcReiter key={r.id} testId={`historie-reiter-${r.id}`} aktiv={aktiv === r.id} onClick={() => onReiter(r)} titel={r.label} symbol={<BcIcon name={REITER_SYMBOL[r.id] ?? "liste"} />} />
         ))}
-      </div>
-    </FoundationBandSlot>
+        <div id={KOPF_SLOT_ID} className="hi-kopf__slot" />
+      </BcReiterZeile>
+    </div>
+  );
+}
+
+/** Kennzahlen der Seite als Kacheln in der Reiter-Zeile (ohne Kopf, z. B. in Tests, wird nichts gerendert). */
+export function HistorieBandKpis({ items }: { items: readonly BandKpi[] }) {
+  const [ziel, setZiel] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setZiel(document.getElementById(KOPF_SLOT_ID)), []);
+  if (!ziel) return null;
+  return createPortal(
+    <div className="hi-kopf__kacheln" data-testid="historie-bandkpis">
+      {items.map((item) => (
+        <BcReiterKachel key={item.label} titel={item.label} wert={item.ton === "minus" ? <span className="is-minus">{item.wert}</span> : item.wert} wertNote={item.klein} />
+      ))}
+    </div>,
+    ziel,
   );
 }
 
