@@ -54,14 +54,14 @@ function Segment({
             <>
               {/* Im Balken ist wenig Platz: der volle Name steht beim Drüberfahren. */}
               {/* Mit Quellen darunter stehen Name und Zahl in einer Zeile, sonst wird die letzte Quelle unten abgeschnitten. */}
-              <div className={p.teile && anteil >= 0.15 ? "fin-gf-segkopf" : "fin-gf-segstapel"}>
+              <div className={p.teile && p.key !== "kleinkram" && anteil >= 0.15 ? "fin-gf-segkopf" : "fin-gf-segstapel"}>
                 <b>{p.key === "tickets" ? "Tickets" : p.label}</b>
                 <span className="bc-t">
                   {zahl(p.betrag)}
                   {anteil >= 0.12 ? ` · ${prozent(p.betrag, summe)}` : ""}
                 </span>
               </div>
-              {p.teile?.map((t) => (
+              {(p.key === "kleinkram" ? undefined : p.teile)?.map((t) => (
                 <small key={t.label} className="bc-t">
                   {t.label === "Dauerkarten" ? "Karten" : t.label} {zahl(t.betrag)}
                 </small>
@@ -120,7 +120,14 @@ function Balken({
   g: GeldflussModell;
   rest?: ReactNode;
 }) {
+  // Viele kleine Posten sind als Zeile nicht lesbar: sie stehen zusammen als „Sonstiges“, die Einzelheiten im Hover.
   const klein = posten.filter((p) => p.betrag / g.achseMax < MIN_BESCHRIFTUNG);
+  const sonstiges: GeldflussPosten | null =
+    klein.length > 1
+      ? { key: "kleinkram", label: "Sonstiges", betrag: Math.round(klein.reduce((x, p) => x + p.betrag, 0) * 100) / 100, note: null, teile: klein.map((p) => ({ label: p.label, betrag: p.betrag })) }
+      : null;
+  const gezeigt = sonstiges ? [...posten.filter((p) => !klein.includes(p)), sonstiges] : posten;
+  const unten = sonstiges ? (sonstiges.betrag / g.achseMax < MIN_BESCHRIFTUNG ? [sonstiges] : []) : klein;
   return (
     <div className="fin-gf-zeile">
       <div className="fin-gf-kopf">
@@ -128,18 +135,21 @@ function Balken({
         <strong className={`bc-t is-${seite}`}>{C(summe)}</strong>
       </div>
       <div className="fin-gf-bahn">
-        {posten.map((p, i) => (
+        {gezeigt.map((p, i) => (
           <Segment key={p.key} p={p} index={i} achseMax={g.achseMax} seite={seite} summe={summe} hover={<PostenHover p={p} summe={summe} seite={seite} />} />
         ))}
         {rest}
       </div>
-      {klein.length > 0 ? (
+      {unten.length > 0 ? (
         <div className="fin-gf-klein bc-t">
-          {klein.map((p) => (
-            <span key={p.key}>
-              {p.label} {C(p.betrag)}
-              {p.teile ? ` (${p.teile.map((t) => `${t.label} ${zahl(t.betrag)}`).join(", ")})` : ""}
-            </span>
+          {unten.map((p) => (
+            <HoverKarte<HTMLSpanElement> key={p.key} inhalt={<PostenHover p={p} summe={summe} seite={seite} />}>
+              {(h) => (
+                <span {...h} tabIndex={0}>
+                  {p.label} {C(p.betrag)}
+                </span>
+              )}
+            </HoverKarte>
           ))}
         </div>
       ) : null}
