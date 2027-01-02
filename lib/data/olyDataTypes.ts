@@ -6471,6 +6471,8 @@ export type SeasonState = {
   /** KI_UEBERSCHUSS_KAUF (01.01., lib/resolve/ki-ueberschuss-kauf.ts): Wechselliste der laufenden Saison. */
   kiUeberschussKauf?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STAR_LOHN (01.01., lib/resolve/star-lohn.ts): Wechselliste der laufenden Saison. */
+  /** GEHALTS_POKER (02.01.): Stempel der Regel, nur neue Spiele. */
+  gehaltsPoker?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   starLohn?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** MARKETING_WACHSTUM (01.01., lib/resolve/marketing-wachstum.ts): Wechselliste der laufenden Saison. */
   marketingWachstum?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;

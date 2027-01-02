@@ -972,6 +972,20 @@ export default function VerhandlungsTisch(props: TischProps) {
               ) : (
                 <div className="gz"><span>Heutiges Gehalt</span><b className="t">{betragC(props.aktuellesGehalt ?? null)}<small>{betragC(jeSpieltag(props.aktuellesGehalt ?? null), 2)} je Spieltag</small></b></div>
               )}
+              {/* GEHALTS_POKER (02.01.): warum er ueber Wert fordert; Bausteine im Hover, der Bluff bleibt geheim. */}
+              {neg.gehaltsPoker ? (
+                <div className="nachlass poker" data-testid="tisch-poker" title={neg.gehaltsPoker.bausteine.join("\n")}>
+                  <b>{neg.gehaltsPoker.nachAusstieg ? "Nach dem Poker" : "Gehalts-Poker"}</b>
+                  <span>{neg.gehaltsPoker.grund}</span>
+                  <span>
+                    {neg.gehaltsPoker.nachAusstieg
+                      ? `Wert ${betragC(neg.gehaltsPoker.wert)}, verlangt ${betragC(neg.gehaltsPoker.forderung)}.`
+                      : neg.gehaltsPoker.kurzZumWert
+                        ? "1 Saison: Unterschrift zum Wert."
+                        : `Wert ${betragC(neg.gehaltsPoker.wert)}, verlangt ${betragC(neg.gehaltsPoker.forderung)}. 1 Saison: ${betragC(neg.gehaltsPoker.wert)}.`}
+                  </span>
+                </div>
+              ) : null}
               {/* GEHALTSNACHLASS (24.12.): warum er nachgibt, ohne die Grenze zu verraten. */}
               {neg.gehaltsNachlass && !stand?.wunschHinweis ? (
                 <div className={`nachlass ${neg.gehaltsNachlass.stufe === "unbedingt" || neg.gehaltsNachlass.stufe === "gern" ? "gut" : ""}`} data-testid="tisch-nachlass">
@@ -1131,7 +1145,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               {klauselSatz ? <div className="lz-satz" data-testid="tisch-abstiegsklausel">{klauselSatz}</div> : null}
               {plan.length > 0 && (
                 <>
-                  <h4>Gehalt je Saison der Laufzeit</h4>
+                  <h4 data-testid="tisch-plan-summe">Gehalt je Saison der Laufzeit · Summe {de(planGehaelter.reduce((s, x) => s + x, 0), 1)}</h4>
                   <div className="treppe">
                     {plan.map((j, i) => (
                       <div key={i}>

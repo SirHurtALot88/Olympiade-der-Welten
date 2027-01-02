@@ -209,3 +209,5 @@
 .vf .vf-unten .vf-lk em{white-space:normal}
 /* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
 .bc-name.durch-link { display: contents !important; }
+
+.vf .spr-gespraech-fuss{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:calc(var(--u)*.3);padding:calc(var(--u)*.4) 0;background:var(--vf-f1)}

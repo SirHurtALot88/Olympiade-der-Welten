@@ -1073,6 +1073,7 @@ services:
       OLY_FENSTER_UEBERHANG: ${OLY_FENSTER_UEBERHANG:-}
       # star-lohn (lib/resolve/star-lohn.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_STAR_LOHN: ${OLY_STAR_LOHN:-}
+      OLY_GEHALTS_POKER: ${OLY_GEHALTS_POKER:-}
       # marketing-wachstum (lib/resolve/marketing-wachstum.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_MARKETING_WACHSTUM: ${OLY_MARKETING_WACHSTUM:-}
       # pp-eignung (lib/resolve/pp-eignung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

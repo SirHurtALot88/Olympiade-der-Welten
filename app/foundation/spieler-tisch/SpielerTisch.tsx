@@ -1,7 +1,7 @@
 "use client";
 
 import { SpielerHintergrund } from "@/app/foundation/shared/SpielerHintergrund";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { TischAnsichtDaten } from "@/lib/contracts/spieler-tisch-ansicht";
@@ -14,6 +14,7 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { rollenNameFuer } from "@/lib/market/kaderrolle";
 import { ausstiegBetragAus } from "@/lib/market/klauseln";
+import { verteileJahresgehalt } from "@/lib/market/contract-shape-weights";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 
@@ -250,23 +251,51 @@ export default function SpielerTisch(props: SpielerTischProps) {
         )}
       </>
     ) : null;
-  const ausstiegWahl = () =>
-    ausstieg ? (
+  // FREI WAEHLBAR (Chris 2.1.): dieselben Stufen wie beim Server (Zehntel-Vielfache zwischen min und max), per Regler wie beim Gehalt.
+  const ausstiegWahl = () => {
+    if (!ausstieg) return null;
+    const gewaehlt = paket?.wahl?.ausstiegVielfaches ?? null;
+    const stand = gewaehlt ?? ausstieg.wunsch;
+    const setze = (v: number) => aendereWahl({ ausstiegVielfaches: Math.round(Math.min(ausstieg.max, Math.max(ausstieg.min, v)) * 10) / 10 });
+    const aus = !offen || laeuft;
+    return (
       <>
-        {wahlKnopf("ohne", paket?.wahl?.ausstiegVielfaches == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
-        {[...new Set([ausstieg.wunsch, ausstieg.max])].map((v) =>
-          wahlKnopf(
-            v,
-            paket?.wahl?.ausstiegVielfaches === v,
-            <>
-              für {tischGeld(ausstiegBetragAus(ausstieg.basis, v))}
-              {ausstieg.gefordert && v === ausstieg.wunsch && !gewuenscht("ausstieg") ? wunschPunkt : null}
-            </>,
-            () => aendereWahl({ ausstiegVielfaches: v }),
-          ),
-        )}
+        {wahlKnopf("ohne", gewaehlt == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
+        <div className={`stt-regler stt-klausel${gewaehlt == null ? " aus" : ""}`}>
+          <button type="button" aria-label="Klausel niedriger" disabled={aus} onClick={() => setze(stand - ausstieg.schritt)}>
+            −
+          </button>
+          <input type="range" min={ausstieg.min} max={ausstieg.max} step={ausstieg.schritt} value={stand} disabled={aus} aria-label="Summe der Ausstiegsklausel" data-testid="spieler-tisch-ausstieg" onChange={(e) => setze(Number(e.target.value))} />
+          <button type="button" aria-label="Klausel höher" disabled={aus} onClick={() => setze(stand + ausstieg.schritt)}>
+            +
+          </button>
+          <output data-testid="spieler-tisch-ausstieg-betrag">
+            {gewaehlt == null ? "keine" : <>für {tischGeld(ausstiegBetragAus(ausstieg.basis, gewaehlt))}</>}
+            {ausstieg.gefordert && gewaehlt === ausstieg.wunsch && !gewuenscht("ausstieg") ? wunschPunkt : null}
+          </output>
+        </div>
       </>
-    ) : null;
+    );
+  };
+  /** Was in jeder Saison gezahlt wird: dieselbe Verteilung wie bei der Unterschrift, auf das Gehalt, das im Vertrag steht. */
+  const gehaltsPlan = () => {
+    if (!paket || gebot <= 0) return null;
+    const plan = verteileJahresgehalt(runde2(gebot * faktor), paket.laufzeit, paket.laufzeit < 2 ? "balanced" : paket.form);
+    return (
+      <div className="stt-plan" data-testid="spieler-tisch-plan">
+        {plan.map((betrag, i) => (
+          <span key={i}>
+            <small>{i + 1}. Saison</small>
+            <b>{tischGeld(betrag)}</b>
+          </span>
+        ))}
+        <span className="summe">
+          <small>Summe</small>
+          <b>{tischGeld(runde2(plan.reduce((s, x) => s + x, 0)))}</b>
+        </span>
+      </div>
+    );
+  };
   const praemieWahl = () =>
     praemie ? (
       <>
@@ -346,6 +375,17 @@ export default function SpielerTisch(props: SpielerTischProps) {
           <p className="stt-charakter">
             <b>{ansicht.charakter.wort}</b> {t(ansicht.charakter.satz)}
           </p>
+        ) : null}
+        {ansicht?.poker ? (
+          <div className="stt-poker" data-testid="spieler-tisch-poker" title={ansicht.poker.bausteine.map(t).join("\n")}>
+            <b>Gehalts-Poker</b>
+            <span>{t(ansicht.poker.grund)}</span>
+            <small>
+              {ansicht.poker.kurzZumWert
+                ? t("1 Saison: Er unterschreibt zum Wert.")
+                : `Wert ${tischGeld(ansicht.poker.wert)}, ${t("er will")} ${tischGeld(ansicht.poker.forderung)}. 1 Saison: ${tischGeld(ansicht.poker.wert)}. ${t("Ob er blufft, weißt du nicht.")}`}
+            </small>
+          </div>
         ) : null}
         {ansicht ? (
           <div className="stt-geduld" data-testid="spieler-tisch-geduld">
@@ -461,6 +501,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
             {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
             {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
+            {nurGehalt ? null : gehaltsPlan()}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
                   "Werbung",
@@ -471,7 +512,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
 
             {wuensche ? (
               <div className="stt-wuensche" data-testid="spieler-tisch-wuensche">
-                <h3>{t("Was er sich wünscht")}</h3>
+                <h3>Wünsche</h3>
                 {wuensche.liste.map((w) => (
                   <div key={w.key} className={`stt-wunschzeile${w.erfuellt ? " erfuellt" : ""}`} title={w.grund}>
                     <i aria-label={w.erfuellt ? "erfüllt" : "offen"}>{w.erfuellt ? "✓" : ""}</i>
@@ -533,7 +574,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 {gebot > 0 && props.klauselSatz ? <small data-testid="spieler-tisch-klausel">{props.klauselSatz(runde2(gebot * faktor))}</small> : null}
               </div>
               <div className="stt-verlangt">
-                <small>{t("Er verlangt gerade")}</small>
+                <small>Forderung</small>
                 <b data-testid="spieler-tisch-verlangt">{verlangt != null ? tischGeld(verlangt) : "…"}</b>
               </div>
             </div>
@@ -593,9 +634,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
       <aside className="stt-neben">
         <h3>Wo ihr steht</h3>
         {ansicht && erster != null ? (
-          <Skala heute={ansicht.heute} erster={erster} du={du} sie={sie} einig={vertrag ? (einigBei ?? vertrag.gehalt) : null} frueher={frueher} offen={offen} erVerlangt={t("Er verlangt")} />
+          <Skala heute={ansicht.heute} erster={erster} du={du} sie={sie} einig={vertrag ? (einigBei ?? vertrag.gehalt) : null} frueher={frueher} offen={offen} erVerlangt="Forderung" />
         ) : null}
-        <h3>{t("Was für ihn zählt")}</h3>
+        <h3>Was zählt</h3>
         {ansicht?.gruende.length ? (
           <ul className="stt-gruende" data-testid="spieler-tisch-gruende">
             {ansicht.gruende.map((g) => (
@@ -607,6 +648,42 @@ export default function SpielerTisch(props: SpielerTischProps) {
         ) : (
           <p className="stt-leer">Nichts Besonderes. Es geht ums Geld.</p>
         )}
+        {ansicht?.bringt ? (
+          <div className="stt-bringt" data-testid="spieler-tisch-bringt">
+            <h3>Nutzen fürs Team</h3>
+            <div className="stt-achsen">
+              {ansicht.bringt.achsen.map((a) => (
+                <span key={a.key} style={{ "--c": `var(--bereich-${a.key})` } as CSSProperties}>
+                  <small>{a.kuerzel}</small>
+                  <b>{a.wert}</b>
+                  <em title={`PP in ${a.kuerzel} in dieser Saison`}>{ansicht.bringt!.einsaetze ? `${a.pp.toLocaleString("de-DE")} PP` : "– PP"}</em>
+                </span>
+              ))}
+            </div>
+            <ul>
+              {ansicht.bringt.top.map((d) => (
+                <li key={d.name}>
+                  <span>{d.name}</span>
+                  <b>{d.wert}</b>
+                  <small>Nr. {d.platz} im Kader</small>
+                </li>
+              ))}
+            </ul>
+            <p>
+              Unter den besten 6 in <b>{ansicht.bringt.besteSechs}</b> von {ansicht.bringt.disziplinen} Disziplinen
+            </p>
+            <p className="stt-bringt-fuss">
+              {[
+                ansicht.kaderRang ? `Platz ${ansicht.kaderRang.rang} von ${ansicht.kaderRang.von} im Kader` : null,
+                ansicht.bringt.alter != null ? `${ansicht.bringt.alter} Jahre` : null,
+                ansicht.bringt.form ? `Form: ${ansicht.bringt.form}` : null,
+                ansicht.bringt.einsaetze ? `${ansicht.bringt.einsaetze} ${ansicht.bringt.einsaetze === 1 ? "Einsatz" : "Einsätze"}` : "noch kein Einsatz",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+        ) : null}
         <h3>Dein Klub</h3>
         <dl>
           {ansicht ? (
@@ -617,14 +694,6 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 <>
                   <dt>Marktwert</dt>
                   <dd>{tischGeld(ansicht.marktwert)}</dd>
-                </>
-              ) : null}
-              {ansicht.kaderRang ? (
-                <>
-                  <dt>Stärke im Kader</dt>
-                  <dd>
-                    Platz {ansicht.kaderRang.rang} von {ansicht.kaderRang.von}
-                  </dd>
                 </>
               ) : null}
               <dt>Vertrag noch</dt>

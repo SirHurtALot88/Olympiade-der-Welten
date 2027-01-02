@@ -58,6 +58,10 @@
 .stt-wunschzeile .stt-knoepfe{flex-wrap:wrap;gap:calc(5 * var(--s))}
 .stt-wunschzeile .stt-wahl{flex:1 1 30%;min-height:calc(36 * var(--s));padding:calc(3 * var(--s)) calc(6 * var(--s));font-size:calc(16 * var(--s))}
 .stt-stand{color:#9aa3b4}
+.stt-poker{margin-top:calc(6 * var(--s));padding:calc(7 * var(--s)) calc(12 * var(--s));border:1px solid #b9893a;border-radius:calc(8 * var(--s));background:rgba(240,195,90,.09);display:grid;gap:calc(2 * var(--s));line-height:1.25;cursor:help}
+.stt-poker b{font:400 calc(21 * var(--s))/1.1 var(--schrift-haus);color:#f0c35a}
+.stt-poker span{font-size:calc(17 * var(--s));color:#fff}
+.stt-poker small{font-size:calc(14 * var(--s));color:#b9c0ce}
 .stt-rechnung{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(14 * var(--s));margin-top:auto;padding:calc(9 * var(--s)) calc(20 * var(--s)) calc(3 * var(--s))}
 .stt-rechnung b{display:block;font-size:calc(24 * var(--s));color:#fff;white-space:nowrap}
 .stt-rechnung small{display:block;color:#9aa3b4;font-size:calc(13 * var(--s));line-height:1.2}
@@ -128,3 +132,26 @@
 .stt-neben dd{text-align:right;font-weight:600;color:#fff}
 /* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
 .bc-name.durch-link { display: contents !important; }
+
+.stt-klausel{flex:3 1 0;min-width:0;gap:calc(10 * var(--s))}
+.stt-klausel output{min-width:calc(150 * var(--s));font-size:calc(22 * var(--s));white-space:nowrap}
+.stt-klausel.aus input,.stt-klausel.aus output{opacity:.45}
+.stt-wunschzeile .stt-klausel{flex:1 1 100%}
+.stt-plan{display:flex;justify-content:flex-end;gap:calc(22 * var(--s));padding:calc(7 * var(--s)) 0;border-bottom:1px solid #1d2430}
+.stt-plan span{display:flex;align-items:baseline;gap:calc(7 * var(--s))}
+.stt-plan small{color:#9aa3b4;font-size:calc(14 * var(--s))}
+.stt-plan b{font-size:calc(20 * var(--s));font-weight:600;color:#e9e4d6}
+.stt-plan .summe{padding-left:calc(20 * var(--s));border-left:1px solid #2f394c}
+.stt-plan .summe b{color:#f0c35a}
+
+.stt-achsen{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(7 * var(--s));margin-top:calc(6 * var(--s))}
+.stt-achsen span{display:flex;flex-direction:column;align-items:center;padding:calc(5 * var(--s)) 0;border-top:calc(3 * var(--s)) solid var(--c);background:#141a26;border-radius:calc(5 * var(--s))}
+.stt-achsen small{color:var(--c);font-size:calc(13 * var(--s));font-weight:600}
+.stt-achsen b{font-size:calc(25 * var(--s));line-height:1.1;color:#fff}
+.stt-achsen em{font-style:normal;font-size:calc(13 * var(--s));color:#9aa3b4}
+.stt-bringt ul{list-style:none;margin-top:calc(6 * var(--s))}
+.stt-bringt li{display:grid;grid-template-columns:1fr auto calc(112 * var(--s));gap:calc(10 * var(--s));align-items:baseline;padding:calc(3 * var(--s)) 0;border-bottom:1px solid #1d2430}
+.stt-bringt li b{font-size:calc(20 * var(--s));color:#fff}
+.stt-bringt li small{text-align:right;color:#f0c35a;font-size:calc(15 * var(--s))}
+.stt-bringt p{margin-top:calc(6 * var(--s));color:#c6ccd8}
+.stt-bringt .stt-bringt-fuss{color:#9aa3b4;font-size:calc(15 * var(--s))}

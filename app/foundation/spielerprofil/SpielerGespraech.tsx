@@ -280,25 +280,28 @@ export function SpielerGespraech({
               ) : null}
             </div>
           ) : null}
-          <div className="spr-angebot-zeile">
-            <small>
-              {rn(gewaehlt.name)}: {gewaehlt.satz}
-            </small>
-            {ansicht.gegen ? (
-              <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_gegen_annehmen")} data-testid="spielerprofil-gespraech-gegen-annehmen">
-                {pr.Sein("en")} Vorschlag annehmen
+          {/* Knöpfe und Frist bleiben im Blick, auch wenn das Feld darüber scrollt (Testrunde 2.1.: „halb verdeckt“). */}
+          <div className="spr-gespraech-fuss">
+            <div className="spr-angebot-zeile">
+              <small>
+                {rn(gewaehlt.name)}: {gewaehlt.satz}
+              </small>
+              {ansicht.gegen ? (
+                <button type="button" className={`spr-kn is-gold${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_gegen_annehmen")} data-testid="spielerprofil-gespraech-gegen-annehmen">
+                  {pr.Sein("en")} Vorschlag annehmen
+                </button>
+              ) : null}
+              <button type="button" className={`spr-kn${ansicht.gegen ? "" : " is-gold"}${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_bieten")} data-testid="spielerprofil-gespraech-bieten">
+                {gestartet && ansicht.gebot ? "Neu anbieten" : "Anbieten"}
               </button>
-            ) : null}
-            <button type="button" className={`spr-kn${ansicht.gegen ? "" : " is-gold"}${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_bieten")} data-testid="spielerprofil-gespraech-bieten">
-              {gestartet && ansicht.gebot ? "Neu anbieten" : "Anbieten"}
-            </button>
-            <button type="button" className={`spr-kn${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_standard")} data-testid="spielerprofil-gespraech-standard" title={`Du sprichst nicht mit ${pr.ihm}: ${pr.er} nimmt ${pr.sein("e")} Standardbedingungen, ohne Rollenzusage.`}>
-              Ohne Gespräch
-            </button>
+              <button type="button" className={`spr-kn${busy ? " is-zu" : ""}`} disabled={busy} onClick={() => void aktion("spieler_standard")} data-testid="spielerprofil-gespraech-standard" title={`Du sprichst nicht mit ${pr.ihm}: ${pr.er} nimmt ${pr.sein("e")} Standardbedingungen, ohne Rollenzusage.`}>
+                Ohne Gespräch
+              </button>
+            </div>
+            <small data-testid="spielerprofil-gespraech-frist">
+              {pr.Er} wartet noch {ansicht.fristRest} {ansicht.fristRest === 1 ? "Spieltagsabschluss" : "Spieltagsabschlüsse"} bei offenem Fenster, dann nimmt {pr.er} die Standardbedingungen.
+            </small>
           </div>
-          <small data-testid="spielerprofil-gespraech-frist">
-            {pr.Er} wartet noch {ansicht.fristRest} Spieltagsabschluss{ansicht.fristRest === 1 ? "" : "e"} bei offenem Fenster, dann nimmt {pr.er} die Standardbedingungen.
-          </small>
         </>
       )}
       {meldung ? (

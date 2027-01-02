@@ -155,6 +155,7 @@ import { buildLegacyMatchdayReadiness, type LegacyMatchdayReadinessStatus } from
 import { loadLocalLegacyLineupContextFromGameState } from "@/lib/lineups/legacy-lineup-local-service";
 import type { AiNeedSummary } from "@/lib/ai/types";
 import { gehaltsNachlassFaktorFuerAbschluss, gehaltsNachlassKontext } from "@/lib/contracts/gehalts-nachlass-spielstand";
+import { GEHALTS_POKER, istReicherKlub, pokerAusstiegVon } from "@/lib/contracts/gehalts-poker";
 import { alleTraitsVon, klauselFuerVertrag, klauselTraitInfo, klauselZeilen } from "@/lib/marketing/marketing-klausel";
 import { gehaltMitKlausel, klauselErlaubt } from "@/lib/marketing/marketing-modell";
 import { werbesatzFuer } from "@/lib/marketing/werbesatz";
@@ -1386,6 +1387,15 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
   // Startdraft: „wäre Stammspieler“ misst gegen den erwarteten vollen Kader, nicht gegen die paar schon Gedrafteten.
   const erwarteterKader = nachlassBasis && player && params.draftVerhandlung === true ? draftStammMassstab(gameState, params.teamId, player.id) : undefined;
   const nachlassKontext = nachlassBasis && erwarteterKader ? { ...nachlassBasis, erwarteterKader } : nachlassBasis;
+  // GEHALTS_POKER: nach geplatztem Poker nimmt er beim reichen Klub seinen Poker-Aufschlag, sonst weniger als seinen Wert.
+  const pokerAusstieg = params.draftFestkonditionen === true ? null : pokerAusstiegVon(gameState, player);
+  const gehaltsPokerKauf = pokerAusstieg
+    ? {
+        haltung: pokerAusstieg.haltung,
+        faktorNachAusstieg: istReicherKlub(gameState.teams, params.teamId) ? pokerAusstieg.haltung.aufschlag : GEHALTS_POKER.nachAusstieg,
+        vonTeamName: gameState.teams.find((t) => t.teamId === pokerAusstieg.vonTeamId)?.name ?? null,
+      }
+    : null;
   const negotiationCacheKey = [
     marketContext.cacheKey,
     handgeldAufschlag > 0 ? `hga${handgeldAufschlag}` : "-",
@@ -1414,6 +1424,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
     forderungAufschlagCacheSchluessel(forderungAufschlagKauf),
     draftForderung ? `df${draftForderung.grundGehalt}x${draftForderung.laufzeitFaktor}x${draftForderung.punkteFaktor}` : "-",
     nachlassKontext ? `gn${nachlassKontext.ruf ?? "x"}${nachlassKontext.alsForderung ? "k" : "m"}${nachlassKontext.erwarteterKader?.join(",") ?? ""}` : "-",
+    gehaltsPokerKauf ? `gp${gehaltsPokerKauf.faktorNachAusstieg}` : "-",
     player && nachlassKontext?.herz ? `hz${nachlassKontext.herz(player)?.anteil ?? 0}` : "-",
     params.saveId ?? marketContext.save.saveId,
   ].join(":");
@@ -1446,6 +1457,7 @@ function kaufVerhandlung(params: TransfermarktBuyParams, felder: KaufVerhandlung
       handgeldWertNeu: angebotsRegelAktivFuer(gameState),
       laufzeitNachlass: laufzeitNachlassFuer(gameState),
       gehaltsNachlass: nachlassKontext,
+      gehaltsPoker: gehaltsPokerKauf,
       ...planBeschriftungsBasis(gameState),
     });
     const approxBytes = estimateLocalNegotiationPreviewApproxBytes(negotiationCacheKey);
