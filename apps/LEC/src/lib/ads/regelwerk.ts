@@ -140,6 +140,8 @@ export interface RegelArtikel {
   /** Geschätztes Mindestalter des Angebots in Tagen; null = unbekannt. */
   listedDays: number | null;
   inTest: boolean;
+  /** Stück je Angebot (1 = Einzelkarte, 3 = 3er-Pack); fehlt = 1. */
+  packQty?: number;
 }
 
 export interface Zielspanne {

@@ -150,6 +150,7 @@ export async function ladeRegelArtikel(prisma: PrismaClient, now: Date = new Dat
         daysSinceSale: tageSeitVerkaufVonZeile({ lastSoldAt: a.lastSoldAt ? a.lastSoldAt.toISOString() : null, windows: a.windows as never }, now),
         listedDays: a.listedDays ?? null,
         inTest: inTest.has(a.articleId),
+        packQty: a.packQty ?? 1,
       },
     });
   }

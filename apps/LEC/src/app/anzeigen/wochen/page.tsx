@@ -18,6 +18,8 @@ import { ladeNeueKarten } from "@/lib/ads/neueKarten";
 import { RegelwerkKarte } from "@/components/ads/RegelwerkKarte";
 import { EbaySetzenKarte } from "@/components/ads/EbaySetzenKarte";
 import { ladeAnzeigenSetzenStand } from "@/lib/ads/anzeigenAutomatik";
+import { TrashRegelKarte } from "@/components/ads/TrashRegelKarte";
+import { ladeTrashState } from "@/lib/ads/trashRegel";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,7 @@ const dmy = (iso: string) => {
 /** Wochen-Tracking der Anzeigen: nur Datenbank, nie eBay (der Abruf läuft nachts im Hintergrund). */
 export default async function Page() {
   const now = new Date();
-  const [data, sync, connected, regelwerk, setzen, vergleich, neueKarten] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now), loadRegelwerk(prisma, now), ladeAnzeigenSetzenStand(prisma), loadVergleichSeite(prisma), ladeNeueKarten(prisma, now)]);
+  const [data, sync, connected, regelwerk, setzen, vergleich, neueKarten, trash] = await Promise.all([loadWeeksPage(prisma), loadWeekSync(prisma), isEbayConnected(prisma, now), loadRegelwerk(prisma, now), ladeAnzeigenSetzenStand(prisma), loadVergleichSeite(prisma), ladeNeueKarten(prisma, now), ladeTrashState(prisma)]);
   const latest = data.weeks[0] ?? null;
   return (
     <AppShell title="Anzeigen nach Wochen" subtitle="Was wurde geändert, welcher Satz lief, was kam an Impressions und Verkäufen heraus: immer Montag bis Sonntag">
@@ -40,6 +42,7 @@ export default async function Page() {
         <RegelwerkKarte stand={regelwerk} />
         <NeueKartenKarte karten={neueKarten} />
         <EbaySetzenKarte stand={setzen} verbunden={connected} />
+        <TrashRegelKarte stand={trash} />
         <section className="bst-card">
           <h3>{latest ? `Auswertung ${latest.label}` : "Auswertung"}</h3>
           {latest ? (
