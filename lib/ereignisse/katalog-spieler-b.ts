@@ -2,6 +2,7 @@
  * SPIELER-EREIGNISSE, zweiter Teil (22.12.). Aufbau, Regeln und Helfer wie in `katalog-spieler.ts`; auch hier nur Typ-Importe aus `katalog.ts`.
  * Nicht gebaut: S13 Beiname (ein Beiname hat im Spiel noch keinen Ort) und S24 Ueber den Berg (das Leiden-System gibt es noch nicht).
  */
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { istFrischVerlaengert } from "@/lib/market/verlaengert-sperre";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
@@ -519,7 +520,7 @@ const S29 = vorlage("S29", "kabine", (ctx) => {
   return {
     spielerId: p.id,
     titel: `${p.name} fällt die Decke auf den Kopf`,
-    text: [`${p.name} fällt noch ${ausfallRest(gameState, teamId, p.id, spieltag)} Spieltage aus und weiß nichts mit sich anzufangen.`, "An der Dauer der Pause ändert keine Antwort etwas."],
+    text: [`${p.name} fällt ${verletzungsAngabeFuer(gameState, p.id)?.restText ?? `noch ${ausfallRest(gameState, teamId, p.id, spieltag)} Spieltage`} aus und weiß nichts mit sich anzufangen.`, "An der Dauer der Pause ändert keine Antwort etwas."],
     kacheln: kachelnZu(ctx, p),
     optionen: [
       {

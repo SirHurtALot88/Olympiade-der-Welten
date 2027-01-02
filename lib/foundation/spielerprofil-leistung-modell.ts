@@ -490,7 +490,7 @@ export function baueKarriereStart(
     stationen.push({
       art: "verletzung",
       titel: verletzung.diagnose ?? "Verletzung",
-      zusatz: verletzung.karriereAus ? "Karriereende" : verletzung.ausfallSpanne ? spanneText(verletzung.ausfallSpanne) : dauer > 0 ? `${dauer} ${dauer === 1 ? "Spieltag" : "Spieltage"}` : null,
+      zusatz: verletzung.karriereAus ? "Karriereende" : verletzung.ausfallSpanne ? `insgesamt ${spanneText(verletzung.ausfallSpanne)}` : dauer > 0 ? `${dauer} ${dauer === 1 ? "Spieltag" : "Spieltage"}` : null,
       wann: kurz(verletzung.seasonId, tag),
       anzahl: 1,
       sortierung: sortierSchluessel(nummerAusId(verletzung.seasonId), tag ?? 0),

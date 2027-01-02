@@ -108,7 +108,7 @@ export function verletzungsAngabeFuer(gameState: GameState | null | undefined, p
     : bisSaisonende
       ? "bis Saisonende"
       : vielleichtSaisonende
-        ? `noch ${spieltageText(spanne!.min)} bis Saisonende`
+        ? `noch ${spieltageText(spanne!.min)} oder länger`
         : `noch ${spanneText(spanne!)}`;
   let zurueckText: string | null = null;
   if (!bisSaisonende && zurueckNr != null && zurueckNr + spanne!.min <= spieltageJeSaison) {
