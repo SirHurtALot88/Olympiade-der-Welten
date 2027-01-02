@@ -1,0 +1,72 @@
+/* „Mach du“: Liste vor dem Ja, im Stil des Saisonstart-Fensters. */
+.mach-du-schleier {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-dialog, 1200) + 10);
+  display: grid;
+  place-items: center;
+  background: rgba(6, 9, 15, 0.7);
+}
+.mach-du {
+  box-sizing: border-box;
+  width: min(92vw, 44rem);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 18px 22px;
+  border: 2px solid var(--bc-gold, #f0c35a);
+  border-radius: 10px;
+  background: var(--bc-flaeche-2, #121824);
+  color: var(--bc-creme, #f4e6c4);
+  font-family: var(--schrift-zahl, "Barlow Condensed", sans-serif);
+  font-size: clamp(17px, 1.05vw, 28px);
+  text-align: left;
+  text-transform: none;
+}
+.mach-du h2 {
+  margin: 0 0 8px;
+  font-family: var(--schrift-haus, Georgia, serif);
+  font-size: 1.5em;
+  color: var(--bc-gold, #f0c35a);
+}
+.mach-du ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mach-du li {
+  display: grid;
+  grid-template-columns: minmax(8em, 30%) 1fr;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(244, 230, 196, 0.18);
+}
+.mach-du p {
+  margin: 10px 0 0;
+}
+.mach-du .mach-du-fehler {
+  color: #ff9d8a;
+}
+.mach-du-fuss {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.mach-du-fuss button {
+  padding: 8px 20px;
+  border: 1px solid rgba(244, 230, 196, 0.5);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.mach-du-fuss button.is-ja {
+  border-color: var(--bc-gold, #f0c35a);
+  background: var(--bc-gold, #f0c35a);
+  color: #14110a;
+  font-weight: 800;
+}
+.mach-du-fuss button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

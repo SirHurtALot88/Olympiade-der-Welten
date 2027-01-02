@@ -5,6 +5,7 @@
  * des Klubs liegen mit Vorschlag bereit und gelten auch ohne Klick, sobald die Woche endet. Geschrieben wird über die
  * Saisonstart-Wahlen (`saisonstart-wahlen.ts`); danach schließt das Fenster.
  */
+import { machDuDeckt } from "@/app/foundation/assistentin/mach-du-modell";
 import { useMemo, useState } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
@@ -201,7 +202,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
       }}
       vorFertig={() => uebernimm()}
       kiKnopf={
-        bindeOffen || trainingOffen
+        // „Mach du“ oben erledigt dasselbe samt Training: dann kein zweiter Knopf.
+        (bindeOffen || trainingOffen) && !(source !== "prisma" && machDuDeckt(gameState, teamId, ["wahl"]))
           ? {
               onClick: () =>
                 void (async () => {

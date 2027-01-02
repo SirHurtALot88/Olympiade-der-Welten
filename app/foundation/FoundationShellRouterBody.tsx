@@ -41,6 +41,7 @@ import { toepfeAbSaison1 } from "@/lib/resolve/wirtschafts-regeln";
 import { DraftHinweis } from "@/app/foundation/draft-modern/DraftHinweis";
 import { SaisonstartFortschritt } from "@/app/foundation/saisonstart/SaisonstartFortschritt";
 import StartZielLeiste from "@/app/foundation/start-ziele/StartZielLeiste";
+import MachDu from "@/app/foundation/assistentin/MachDu";
 import { useLigaGeldGesehen } from "@/app/foundation/liga-geld/liga-geld-gesehen";
 import { startSchritteStand } from "@/lib/board/start-schritte";
 import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
@@ -3967,4 +3968,26 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     </main>
     </AbschlussBewertungenProvider>
   );
+            {activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly && readMeta.source !== "prisma" && activeView !== "matchdayArena" ? (
+              <MachDu
+                gameState={gameState}
+                saveId={activeSaveId}
+                source="sqlite"
+                teamId={activeManagerTeamId}
+                roomContext={roomContext}
+                onVorstand={vorstandBudgetAktion}
+                onUebernehmen={saisonstartUebernehmen}
+                onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+                onVorDraftFertig={
+                  startStand
+                    ? () => {
+                        setBudgetTorQuittiert(activeManagerTeamId);
+                        setStartScoutingGesehen(startSchluessel);
+                        merkeGeldGesehen();
+                        geheZuStartSchritt("draft");
+                      }
+                    : null
+                }
+              />
+            ) : null}
 }
