@@ -6,15 +6,13 @@
  * und die eigenen Leute. Alle Zahlen kommen aus `lib/foundation/nach-dem-spieltag/besten-modell.ts`.
  * Spielerbilder in den Listen sind immer gleich groß und stehen in einer Linie (Chris 26.12.).
  */
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { setBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { baueBesten, type BestenDisziplin, type BestenLiga, type BestenUeberraschung } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
-import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import "./die-besten.css";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
@@ -23,10 +21,6 @@ export type DieBestenProps = {
   gameState: GameState;
   teamId: string;
   matchdayId: string;
-  /** „Weiter zur Startseite“ in der Kopfzeile. */
-  onWeiter: () => void;
-  onForm: () => void;
-  onTageswertung: () => void;
   onSpieler?: (playerId: string) => void;
   onTeam?: (teamId: string) => void;
   istBeobachtet?: (playerId: string) => boolean;
@@ -51,25 +45,6 @@ export default function DieBesten(p: DieBestenProps) {
   const [ligaWahl, setLiga] = useSeitenStand<BestenLiga | null>("nachSpieltag:liga", null);
   const daten = baueBesten(p.gameState, p.teamId, p.matchdayId, ligaWahl);
   const spieler = new Map(p.gameState.players.map((s) => [s.id, s] as const));
-
-  // Titel, Woche und „Weiter zur Startseite“ stehen in der einen Kopfzeile der App (Leertaste inklusive).
-  const weiterRef = useRef(p.onWeiter);
-  weiterRef.current = p.onWeiter;
-  const spieltagNr = daten?.spieltag ?? null;
-  const wocheNr = daten?.kalender.woche.nr ?? null;
-  const wochenArten = daten?.kalender.wochen.map((w) => (w.art === "spieltag" ? "s" : "p")).join("") ?? "";
-  const saisonNr = parseSeasonNumber(p.gameState.season.id);
-  useEffect(() => {
-    if (wocheNr == null) return;
-    setBestenKopf({
-      spieltag: spieltagNr,
-      saisonNr: Number.isFinite(saisonNr) ? saisonNr! : 1,
-      woche: wocheNr,
-      wochen: Array.from(wochenArten, (art, i) => ({ nr: i + 1, pause: art === "p" })),
-      onWeiter: () => weiterRef.current(),
-    });
-    return () => setBestenKopf(null);
-  }, [spieltagNr, wocheNr, wochenArten, saisonNr]);
 
   if (!daten) return null;
   const bild = (playerId: string, klasse: string, gross: boolean) => {
@@ -180,8 +155,6 @@ export default function DieBesten(p: DieBestenProps) {
           </>
         ) : null}
         <div className="db-erg__re">
-          <button type="button" className="db-link" onClick={p.onForm} data-testid="db-form">Form und Moral</button>
-          <button type="button" className="db-link" onClick={p.onTageswertung}>Tageswertung</button>
           {daten.ligen ? (
             <div className="db-umsch" role="group" aria-label="Liga wählen">
               {(["liga2", "liga1"] as const).map((l) => (

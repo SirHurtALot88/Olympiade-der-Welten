@@ -65,7 +65,6 @@ import { baueVertragsAktionen } from "@/app/foundation/spielerprofil/vertrags-ak
 import { TransferlisteDialog } from "@/app/foundation/transferliste/TransferlisteDialog";
 import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
-import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
 import WasAnsteht from "@/app/foundation/start-kalender/WasAnsteht";
 import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
@@ -1131,9 +1130,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // Abgabe der Einsatzliste als Hauptaktion des Taktgebers (statt zweitem Knopf im Dock der Einsatzliste).
   const einsatzlisteAbgabe = useSyncExternalStore(abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe, () => null);
   const arenaTakt = useSyncExternalStore(abonniereArenaTakt, getArenaTakt, () => null);
-  // „Die Besten“ (Saisonkalender): die eine Kopfzeile trägt Titel, Woche und „Weiter zur Startseite“.
-  const bestenKopfRoh = useSyncExternalStore(abonniereBestenKopf, getBestenKopf, () => null);
-  const bestenKopf = activeView === "nachDemSpieltag" ? bestenKopfRoh : null;
   const [trainingLook] = useTrainingLook();
   // Den Reiter „Office“ aus der Adresse kennt erst der Browser: der Server rendert „Start“, sonst bricht die Hydration.
   const imBrowser = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -1209,8 +1205,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
-    bestenKopf
-      ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
+    activeView === "nachDemSpieltag"
+      ? { group: "Spieltag", view: "Ergebnis" }
       : wochenKopf
       ? { group: wochenKopf.group, view: wochenKopf.view }
       : startKalender
@@ -1630,15 +1626,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
         spieltageGesamt={gameState.season.matchdayIds?.length}
-        saisonKopf={
-          bestenKopf
-            ? {
-                klein: `Saison ${bestenKopf.saisonNr}${bestenKopf.spieltag != null ? ` · Spieltag ${bestenKopf.spieltag}` : ""}`,
-                gross: `Woche ${bestenKopf.woche} / ${bestenKopf.wochen.length}`,
-                striche: bestenKopf.wochen.map((w) => `${w.pause ? "is-pause " : ""}${w.nr < bestenKopf.woche ? "is-gespielt" : w.nr === bestenKopf.woche ? "is-jetzt" : ""}`),
-              }
-            : wochenKopf ?? startKalender?.saisonKopf ?? pausenKopf
-        }
+        saisonKopf={wochenKopf ?? startKalender?.saisonKopf ?? pausenKopf}
         onNavigate={(view) => {
           if (view === "prize") {
             openPrizeFinanceView();
@@ -1680,9 +1668,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { ...anderesTeamWeiter, label: `${anderesStartTeam.kuerzel} ${SCHRITT_NAME[anderesStartTeam.fehlt[0]!]}`, title: eigeneOffenText(startOffenStand), statusClass: "is-ready" };
           }
           if (torTakt) return torTakt;
-          // „Die Besten“: ein Knopf, er führt nach Hause (Mockup saison-26-12). Die Leertaste nimmt denselben Weg.
-          if (bestenKopf) {
-            return { label: "zur Startseite", title: "Der Spieltag ist gewertet, weiter zur Startseite", statusClass: "is-ready", onClick: bestenKopf.onWeiter };
+          // „Ergebnis“: ein Knopf, er führt nach Hause. Die Leertaste nimmt denselben Weg (`triggerGlobalNext`).
+          if (activeView === "nachDemSpieltag") {
+            return { label: "Start", title: "Weiter zur Startseite", statusClass: "is-ready", onClick: () => void triggerGlobalNext() };
           }
           if (quelle === "draft" && draftTakt) {
             return { label: draftTakt.label, title: draftTakt.title, statusClass: draftTakt.statusClass, onClick: draftTakt.onClick };

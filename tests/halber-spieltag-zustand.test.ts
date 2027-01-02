@@ -154,7 +154,7 @@ describe("Nach dem Spieltag benennt den Zwischenstand statt eines Tagessiegers a
   const ARENA = readFileSync(join(process.cwd(), "app/foundation/discipline-stage/DisciplineStageArena.tsx"), "utf8");
 
   it("partial zeigt „läuft“ und keinen Tagessieger und keinen Tages-MVP", () => {
-    expect(SEITE).toContain('matchdaySummary.completion === "partial" ? " · läuft"');
+    expect(SEITE).toContain('matchdaySummary.completion !== "complete" ? "läuft"');
     expect(SEITE).toContain('const fertig = matchdaySummary.completion === "complete";');
     expect(SEITE).toContain("const tagessieger = fertig ?");
     expect(SEITE).toContain("const mvp = fertig ?");

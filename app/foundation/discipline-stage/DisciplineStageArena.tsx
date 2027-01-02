@@ -49,7 +49,6 @@ import DisciplineStageHighlights from "@/app/foundation/discipline-stage/Discipl
 import { SPIELTAGS_TOPSPIELER_LIMIT } from "@/lib/foundation/discipline-stage/discipline-stage-matchday-top-players";
 import DisciplineStageTopPlayers, { type DisciplineStageTopPlayer } from "@/app/foundation/discipline-stage/DisciplineStageTopPlayers";
 import { getRankToPointsValue, resolveDisciplinePlayerCount } from "@/lib/resolve/rank-to-points";
-import { getLeagueOf } from "@/lib/season/league-split";
 import { baueFixtureIndex, findeSpieltagsFixtures, istDuellWertung } from "@/lib/resolve/battle-mode-pps-duell";
 import { ermittleSpielerHoehe } from "@/lib/player-generator/provisional-height";
 import DisciplineStageNativeArena, { type StagePrimitive, type StageMotif, type StageEnv, type StageLiveResultsByTeam } from "@/app/foundation/discipline-stage/arena/DisciplineStageNativeArena";
@@ -89,8 +88,7 @@ const FoundationBattleArenaHostNachgeladen = dynamic(ladeBattleArenaHost, {
 // Panel ohnehin sofort erscheinen soll — im Cache-Treffer-Fall bekäme der Spieler einen
 // echten Ladeframe direkt unter der Bühne zu sehen, den es vorher nicht gab. Das wäre ein
 // sichtbarer Rückschritt, deshalb bleibt dieser Import unverändert.
-import SpieltagswertungKurz from "@/app/foundation/discipline-stage/SpieltagswertungKurz";
-import { saisonRangOffen } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
+import ErgebnisVollflaeche from "@/app/foundation/ergebnis/ErgebnisVollflaeche";
 import { baueArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { ARENA_ZWEITE_DISZIPLIN_EREIGNIS, nochmalBuchenEingabe } from "@/lib/foundation/battle-arena/arena-spielende";
 import type {
@@ -1579,25 +1577,6 @@ export default function DisciplineStageArena({
     return { d1, d2, standings, mutatorByTeam, modifierBaseByTeam, playersByTeam, modifiersByTeam, teamResults };
   }, [preview, gameState, matchdayId, briefingItems, standingsItems, ratingByPlayerId, portraitById]);
 
-  /**
-   * Liga und Besitzer je Team für die Filter der Spieltagswertung (Ligen, „Menschen") und die Marke „Du" bzw.
-   * den Namen des Menschen. Quelle sind `seasonState.leagueByTeamId` und `teamControlSettings` — dieselben
-   * wie bei der Arena-Teamauswahl; auf einem halbfertigen Spielstand ohne `seasonState` bleibt beides leer.
-   */
-  const wertungsTeamInfo = useMemo(() => {
-    const leagueByTeam = new Map<string, "liga1" | "liga2">();
-    const humanLabelByTeam = new Map<string, string>();
-    if (!gameState?.seasonState) return { leagueByTeam, humanLabelByTeam };
-    for (const team of gameState.teams ?? []) {
-      const tier = getLeagueOf(gameState, team.teamId);
-      if (tier) leagueByTeam.set(team.teamId, tier);
-    }
-    for (const teamId of getManualControlTeamIds(gameState)) {
-      const label = resolveOwnerDisplayLabel(getTeamOwner(getTeamControlSettings(gameState, teamId)));
-      humanLabelByTeam.set(teamId, label ?? "Mensch");
-    }
-    return { leagueByTeam, humanLabelByTeam };
-  }, [gameState]);
 
   /**
    * Buchungszustand des Spieltags aus dem SAVE (nicht aus Session-State): welche
@@ -4552,33 +4531,10 @@ export default function DisciplineStageArena({
 
       {/* Spieltagswertung erst, wenn BEIDE Disziplinen aufgedeckt sind (Chris, 22.12.): eine Seite, keine Zwischenfassung. */}
       {wertungOffen && preview && matchdayPanel ? (
-        <SpieltagswertungKurz
+        <ErgebnisVollflaeche
           gameState={gameState}
-          preview={preview}
+          ownTeamId={ownTeamId}
           matchdayId={matchdayId ?? ""}
-          eingabe={{
-            teamResults: matchdayPanel.teamResults,
-            standings: matchdayPanel.standings,
-            d1: matchdayPanel.d1,
-            d2: matchdayPanel.d2,
-            d1Revealed: panelD1Revealed,
-            d2Revealed: panelD2Revealed,
-            rangOffen: saisonRangOffen({
-              teilweiseGebucht: Object.values(gameState.seasonState?.standings ?? {}).some((row) => matchdayId != null && row?.matchdayBaselineId === matchdayId),
-              seiten: (["d1", "d2"] as const).map((seite) => ({
-                aufgedeckt: seite === "d1" ? panelD1Revealed : panelD2Revealed,
-                gewertet: scoringProgress?.[seite].scored ?? false,
-                buchung: commitStateByDiscipline[matchdayPanel[seite]?.disciplineId ?? ""] ?? null,
-              })),
-            }),
-            teamMetaById,
-            ownTeamId,
-            mutatorByTeam: matchdayPanel.mutatorByTeam,
-            playersByTeam: matchdayPanel.playersByTeam,
-            modifiersByTeam: matchdayPanel.modifiersByTeam,
-            leagueByTeam: wertungsTeamInfo.leagueByTeam,
-            humanLabelByTeam: wertungsTeamInfo.humanLabelByTeam,
-          }}
           weiter={onAdvanceMatchday ? { onWeiter: abschlussKlick, gesperrt: abschlussGesperrt, laeuft: advancing, label: abschlussLabel } : null}
           onErgebnis={(id) => {
             setWertungWahl({ matchdayId: matchdayId ?? null, offen: false });
@@ -4587,7 +4543,6 @@ export default function DisciplineStageArena({
             scrollArenaIntoView();
           }}
           onSchliessen={() => setWertungWahl({ matchdayId: matchdayId ?? null, offen: false })}
-          onTeam={(teamId) => openDrawerPinned({ kind: "team", teamId })}
           tastaturGesperrt={drawerTarget != null}
         />
       ) : mode === "real" && !wertungVerfuegbar && !nurLadeHinweis ? (

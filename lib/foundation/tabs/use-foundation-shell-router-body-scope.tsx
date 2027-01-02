@@ -5322,9 +5322,13 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("homeV2", setActiveView, { push: true });
   }
 
-  /** DIE BESTEN (26.12., P10): in Spielen mit Saisonkalender kommt nach dem Spieltag zuerst die Bestenliste, von dort geht es auf Home. */
+  /**
+   * DIE BESTEN (26.12.): in Spielen mit Saisonkalender kommt nach dem Spieltag zuerst die Ergebnisseite, von dort geht es auf Home.
+   * Form und Moral rechnet das Spiel erst beim Weiterschalten; wer den Überblick schon in der Arena gesehen hat, landet deshalb dort.
+   */
   function landeNachSpieltag(beendeterSpieltagId: string) {
     if (!zeigtDieBesten(gameState)) return landeAufHome();
+    if (activeView === "matchdayArena") wuenscheReiter("nachSpieltag:reiter", "form");
     setSelectedMatchdaySummaryId(beendeterSpieltagId);
     setFoundationView("nachDemSpieltag", setActiveView, { push: true });
   }
