@@ -125,7 +125,7 @@ function Chart({ cur, py, plan, metric, year }: { cur: Row[]; py: Row[]; plan: R
   );
 }
 
-export function ForecastPage({ data, hochrechnung = null }: { data: ForecastData; hochrechnung?: HochrechnungDaten | null }) {
+export function ForecastPage({ data, hochrechnung = null, grenzen = {} }: { data: ForecastData; hochrechnung?: HochrechnungDaten | null; grenzen?: Record<string, number> }) {
   const router = useRouter();
   const [settings, setSettings] = useState<Settings>(data.settings);
   const [adj, setAdj] = useState<Adjustment[]>(data.adjustments);
@@ -334,7 +334,7 @@ export function ForecastPage({ data, hochrechnung = null }: { data: ForecastData
 
   return (
     <div className="fc">
-      {hochrechnung && <HochrechnungKasten daten={hochrechnung} settings={data.settings} />}
+      {hochrechnung && <HochrechnungKasten daten={hochrechnung} euer={data.euer} settings={settings} adjustments={adj} faktoren={fak} ustRegel={ustRegel} grenzen={grenzen} onUebernehmen={setAdj} />}
       <div className="sticky">
         <div className="row nowrap">
           <span className="savestate" aria-live="polite">{save === "speichert" ? "speichert …" : save === "gespeichert" ? "gespeichert" : save === "fehler" ? "Speichern fehlgeschlagen" : ""}</span>

@@ -50,19 +50,32 @@ export const SET_KALENDER_2027: KalenderSet[] = [
   set("pokemon", "Pokémon", "2027-02", "pokemon", "moeglich", 0, 60),
 ];
 
-/** Anteil am Umsatz des ersten Jahres je Monat; Index 0 = Monat der Bezahlung/des Einstellens. */
-export const VERKAUFSKURVE: number[] = [0.45, 0.15, 0.1, 0.04, 0.03, 0.03, 0.04, 0.04, 0.03, 0.03, 0.03, 0.03];
+/**
+ * Anteil am Umsatz des ersten Jahres je Monat; Index 0 = Monat des Kaufs, Index 1..12 = die zwölf Monate danach.
+ * Kumuliert 20 % bis Monat 3, 55 % bis Monat 6, 100 % bis Monat 12, dazwischen linear.
+ */
+export const VERKAUFSKURVE: number[] = [0, ...[20 / 3, 35 / 3].flatMap((x) => [x, x, x]), ...Array<number>(6).fill(45 / 6)].map((x) => x / 100);
 
-/** Umsatz im ersten Jahr je Euro Einkauf. */
+/**
+ * Verkaufskurve für zusätzliche Einzelkarten: Einzelkarten drehen schneller als Displays.
+ * Index 0 = Kaufmonat; kumuliert 10 % im Kaufmonat, 45 % bis Monat 1, 70 % bis Monat 3, 100 % bis Monat 12.
+ */
+export const EINZEL_KURVE: number[] = [10, 35, 13, 12, ...Array<number>(9).fill(30 / 9)].map((x) => x / 100);
+
+/** Umsatz (brutto) in zwölf Monaten je Euro zusätzlichem Einkauf. Premium zählt wie ein Sonderset. */
 export const UMSATZ_FAKTOR: Record<SetArt | "einzel", number> = {
-  core: 1.1,
-  sonder: 2.5,
-  premium: 1.1,
-  deckbuild: 1.1,
-  magic: 1.0,
-  pokemon: 1.0,
-  einzel: 2.8,
+  core: 1.0,
+  sonder: 0.8,
+  premium: 0.8,
+  deckbuild: 0.6,
+  magic: 0.6,
+  pokemon: 0.6,
+  // Grenznutzen zusätzlicher Einzelkarten (2,8 ist der Lebenszeit-Schnitt, nicht der Zuwachs).
+  einzel: 2.0,
 };
+
+/** Standard der Pokémon-/Magic-Displays je Monat in € (Chris: ein Display je Monat bis März). Danach nach Auswertung neu setzen. */
+export const PM_STANDARD: Record<string, number> = { "2027-02": 120, "2027-03": 120 };
 
 export interface KalenderMonat {
   /** Neuer Einkauf des Monats (ohne schon gekaufte Sets). */
