@@ -64,6 +64,10 @@ export interface BelegZeile {
   ekFehlt: boolean;
   /** eBay-Brutto minus LEC-Verkaufspreis; null = eBay-Betrag unbekannt. */
   abweichungEbay: number | null;
+  /** eBay-Verkaufsgebühr dieser Bestellung. */
+  gebuehr: number;
+  /** Alle Buchungen der Bestellung in dieser Auszahlung (Verkauf nach Gebühr, Versandetikett, Erstattung …). */
+  netto: number;
 }
 
 export type HinweisArt = "regel19" | "vorjahr" | "gemischt" | "nichtInLec" | "nichtZugeteilt" | "storniert" | "erstattet";
@@ -75,6 +79,11 @@ export interface HinweisZeile {
   rechnungsDatum: string | null;
   /** eBay-Brutto der Bestellung in dieser Auszahlung (Verkauf vor Gebühr). */
   brutto: number | null;
+  gebuehr: number | null;
+  /** Versandetikett (negativ), falls bei eBay gekauft. */
+  etikett: number | null;
+  /** Alle Buchungen der Bestellung in dieser Auszahlung (bei Privatverkäufen der Betrag der Privateinlage). */
+  netto: number | null;
   text: string;
 }
 
@@ -84,7 +93,7 @@ const KATEGORIE_LABEL: Record<KategorieArt, string> = {
   regel19: "19 %, einzelne Rechnung über Billbee",
   vorjahr: "Rechnung aus 2026 (ohne USt)",
   gemischt: "gemischt (§ 25a und 19 %), nicht auf dem Beleg",
-  nichtInLec: "nicht in LEC (Privatverkauf oder unbekannt)",
+  nichtInLec: "Privatverkauf (nicht in LEC)",
   nichtZugeteilt: "noch nicht zugeteilt",
   storniert: "storniert",
   erstattet: "nur Erstattung in dieser Auszahlung",
@@ -108,6 +117,8 @@ export interface Sammelbeleg {
     bemessungNetto: number;
   };
   hinweise: HinweisZeile[];
+  /** Privatverkäufe (nicht in LEC): Summe für die Privateinlage. */
+  privat: { anzahl: number; brutto: number; gebuehr: number; etikett: number; netto: number };
   abgleich: {
     /** Summe aller Buchungen der Auszahlung (Verkäufe nach Gebühr, Erstattungen, Gebühren …). */
     buchungenSumme: number;
@@ -137,8 +148,16 @@ export function baueSammelbeleg(auszahlung: SbAuszahlung, transaktionen: readonl
   let verkaeufeBrutto = 0;
   let gebuehrenVerkauf = 0;
   let erstattungen = 0;
+  const detail = new Map<string, { netto: number; gebuehr: number; etikett: number }>();
   for (const t of transaktionen) {
     summe += t.betrag;
+    if (t.orderId) {
+      const d = detail.get(t.orderId) ?? { netto: 0, gebuehr: 0, etikett: 0 };
+      d.netto += t.betrag;
+      if (t.typ === "SALE") d.gebuehr += t.gebuehr;
+      if (t.typ === "SHIPPING_LABEL") d.etikett += t.betrag;
+      detail.set(t.orderId, d);
+    }
     const typ = t.typ ?? "unbekannt";
     if (typ === "SALE" && t.orderId) {
       const e = je.get(t.orderId) ?? { brutto: 0, refund: 0 };
@@ -170,15 +189,17 @@ export function baueSammelbeleg(auszahlung: SbAuszahlung, transaktionen: readonl
   };
   const zeilen: BelegZeile[] = [];
   const hinweise: HinweisZeile[] = [];
-  const hinweis = (art: HinweisArt, ref: string, b: SbBestellung | undefined, brutto: number | null, text: string) =>
-    hinweise.push({ art, ref, rechnungsNr: b?.invoiceNo ?? null, rechnungsDatum: b?.invoiceDate ?? null, brutto: brutto == null ? null : r2(brutto), text });
+  const hinweis = (art: HinweisArt, ref: string, b: SbBestellung | undefined, brutto: number | null, text: string) => {
+    const d = detail.get(ref);
+    hinweise.push({ art, ref, rechnungsNr: b?.invoiceNo ?? null, rechnungsDatum: b?.invoiceDate ?? null, brutto: brutto == null ? null : r2(brutto), gebuehr: d ? r2(d.gebuehr) : null, etikett: d && d.etikett !== 0 ? r2(d.etikett) : null, netto: d ? r2(d.netto) : null, text });
+  };
 
   for (const ref of [...je.keys()].sort()) {
     const e = je.get(ref)!;
     const b = bestellungen.get(ref);
     const brutto = e.brutto > 0 ? e.brutto : null;
     if (!b) {
-      hinweis("nichtInLec", ref, b, brutto, "Bestellung nicht in LEC gefunden (Privatverkauf oder noch nicht aus Billbee geholt): nicht auf dem Beleg.");
+      hinweis("nichtInLec", ref, b, brutto, "Privatverkauf (nicht in LEC, keine Billbee-Rechnung): nicht auf dem Beleg, Netto als Privateinlage buchen.");
       zaehle("nichtInLec", e.brutto);
       continue;
     }
@@ -221,7 +242,7 @@ export function baueSammelbeleg(auszahlung: SbAuszahlung, transaktionen: readonl
     const ekFehlt = b.zeilen.some((z) => z.hinweis.includes("EK fehlt"));
     zaehle("beleg25a", e.brutto);
     const abweichung = brutto == null ? null : r2(brutto - vk);
-    zeilen.push({ ref, rechnungsNr: b.invoiceNo, rechnungsDatum: b.invoiceDate, vk, ek, marge: r2(vk - ek), ekFehlt, abweichungEbay: abweichung });
+    zeilen.push({ ref, rechnungsNr: b.invoiceNo, rechnungsDatum: b.invoiceDate, vk, ek, marge: r2(vk - ek), ekFehlt, abweichungEbay: abweichung, gebuehr: r2(detail.get(ref)?.gebuehr ?? 0), netto: r2(detail.get(ref)?.netto ?? 0) });
     if (e.refund > 0 || b.erstattung) hinweis("erstattet", ref, b, brutto, "Auf dem Beleg, hat aber eine (Teil-)Erstattung: Beleg-Betrag dieser Rechnung prüfen.");
   }
 
@@ -258,6 +279,11 @@ export function baueSammelbeleg(auszahlung: SbAuszahlung, transaktionen: readonl
     zeilen,
     summen: { vk, ek, margeGesamt, margeBrutto19, ekAnteil0, ustInMarge: r2((margeBrutto19 * 19) / 119), bemessungNetto: r2(margeBrutto19 / 1.19) },
     hinweise,
+    privat: (() => {
+      const p = hinweise.filter((h) => h.art === "nichtInLec");
+      const sum = (f: (h: HinweisZeile) => number | null) => r2(p.reduce((a, h) => a + (f(h) ?? 0), 0));
+      return { anzahl: p.length, brutto: sum((h) => h.brutto), gebuehr: sum((h) => h.gebuehr), etikett: sum((h) => h.etikett), netto: sum((h) => h.netto) };
+    })(),
     abgleich: {
       buchungenSumme: r2(summe),
       verkaeufeBrutto: r2(verkaeufeBrutto),
@@ -326,4 +352,72 @@ export function fasseMonatZusammen(monat: string, belege: readonly Sammelbeleg[]
     wartet,
     warnungen,
   };
+}
+
+// ---------- Auszahlung → Buchungen zuordnen ----------
+
+export interface ZuordnungsBuchung extends SbTransaktion {
+  payoutId?: string | null;
+}
+
+export interface Zuordnung {
+  /** Buchungen je Auszahlungs-ID. */
+  je: Map<string, ZuordnungsBuchung[]>;
+  /** true = die Buchungen ergeben genau den Auszahlungsbetrag; false = nur nach Zeit abgegrenzt (Rest in der Übersicht beachten). */
+  exakt: Map<string, boolean>;
+  /** Buchungen nach der letzten Auszahlung: warten noch auf ihre Auszahlung. */
+  offen: ZuordnungsBuchung[];
+}
+
+const cent = (n: number) => Math.round(n * 100);
+
+/**
+ * eBay liefert die Auszahlungs-ID NICHT an den Buchungen (Live-Befund 02.01.2027: Feld fehlt, Filter payoutId leer). Eine Auszahlung zieht aber
+ * nacheinander alles ab, was bis dahin gebucht war. Darum: Buchungen (ohne die Abbuchungen selbst) nach Zeit ordnen und je Auszahlung, in der
+ * Reihenfolge der Auszahlungen, den Abschnitt nehmen, dessen Summe auf den Cent dem Auszahlungsbetrag entspricht und der nicht nach der Auszahlung endet.
+ * Der Startpunkt vor der ersten Auszahlung ist unbekannt (Guthaben aus dem Vormonat): probiert werden die ersten Startpunkte, gewählt wird der,
+ * bei dem die meisten Auszahlungen auf den Cent aufgehen. Was nicht aufgeht, wird nur nach Zeit abgegrenzt und ist als „nicht exakt“ markiert.
+ */
+export function ordneAuszahlungenZu(auszahlungen: readonly SbAuszahlung[], buchungen: readonly ZuordnungsBuchung[]): Zuordnung {
+  const tx = buchungen
+    .map((t, i) => ({ t, i }))
+    .filter(({ t }) => t.typ !== "WITHDRAWAL")
+    .sort((a, b) => (a.t.datum ?? "").localeCompare(b.t.datum ?? "") || a.i - b.i)
+    .map(({ t }) => t);
+  const P = [0];
+  for (const t of tx) P.push(P[P.length - 1] + cent(t.betrag));
+  const zeit = (i: number) => tx[i]?.datum ?? "";
+  const pays = auszahlungen.filter((a) => a.betrag != null && a.datum).map((a) => ({ a, ziel: cent(a.betrag!), bis: a.datum! })).sort((x, y) => x.bis.localeCompare(y.bis));
+  const lauf = (s0: number) => {
+    let s = s0;
+    const ende: { e: number; exakt: boolean }[] = [];
+    let treffer = 0;
+    for (const p of pays) {
+      // letzter Index e >= s (Buchungen s..e-1), dessen letzte Buchung nicht nach der Auszahlung liegt
+      let grenze = s;
+      while (grenze < tx.length && zeit(grenze) <= p.bis) grenze++;
+      let gefunden = -1;
+      for (let e = grenze; e >= s; e--) if (P[e] - P[s] === p.ziel) { gefunden = e; break; }
+      if (gefunden >= 0) { ende.push({ e: gefunden, exakt: true }); treffer++; s = gefunden; } else { ende.push({ e: grenze, exakt: false }); s = grenze; }
+    }
+    return { ende, treffer };
+  };
+  let beste = lauf(0);
+  let bestStart = 0;
+  const erste = pays[0];
+  const maxStart = erste ? Math.min(tx.length, tx.findIndex((t) => (t.datum ?? "") > erste.bis) < 0 ? tx.length : tx.findIndex((t) => (t.datum ?? "") > erste.bis)) : 0;
+  for (let s0 = 1; s0 <= maxStart; s0++) {
+    const l = lauf(s0);
+    if (l.treffer > beste.treffer) { beste = l; bestStart = s0; }
+  }
+  const je = new Map<string, ZuordnungsBuchung[]>();
+  const exakt = new Map<string, boolean>();
+  let s = bestStart;
+  pays.forEach((p, k) => {
+    const e = beste.ende[k].e;
+    je.set(p.a.payoutId, tx.slice(s, e));
+    exakt.set(p.a.payoutId, beste.ende[k].exakt);
+    s = e;
+  });
+  return { je, exakt, offen: tx.slice(s) };
 }
