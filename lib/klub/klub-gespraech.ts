@@ -9,7 +9,7 @@ import { gmPortraetPfad } from "@/lib/foundation/gm-aussehen";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { bucheKlubTaten, istKiTeam, klubStufe, klubWert } from "@/lib/klub/klub-beziehung";
 import { postenPunkte, type PostenPunkte } from "@/lib/klub/klub-gespraech-punkte";
-import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
+import { gegnerSpitze, leiheHilft, willSpieler } from "@/lib/klub/klub-wille";
 import { schliesseAb } from "@/lib/klub/klub-handel-abschluss";
 import { charakterNein, istZugabe, KLUB_KREDIT, kiBedarf, kiNimmtNicht, kreditMax, rechneKredit, stundungMoeglich, type KreditRechnung } from "@/lib/klub/klub-kredit";
 import {
@@ -221,6 +221,8 @@ export function kandidaten(gameState: GameState, ich: string, gegen: string): { 
           .filter((p) => !sperreFuer(gameState, ich, gegen, leiheAusPosten(verleiher, ausleiher, p)))
           // Mit `klubPaket` steht nur da, was der andere nehmen bzw. hergeben würde (Chris, 02.01.).
           .filter((p) => mensch || !klubPaketAktivFuer(gameState) || !kiLeihHartesNein(gameState, ich, leiheAusPosten(verleiher, ausleiher, p)))
+          // Wer beim Ausleiher nirgends unter die besten drei käme, steht nicht zur Wahl.
+          .filter((p) => leiheHilft(gameState, ausleiher, p.playerId) !== null)
           .slice(0, KANDIDATEN_MAX);
         for (const p of zeilen) ziel.push(karte(gameState, ich, gegen, p, spalte));
       }
@@ -475,7 +477,8 @@ export function gespraechAnsicht(gameState: GameState, ich: string, gegen: strin
         ? "„Nicht abwerben“ geht nicht: dieser Klub hat schon zwei laufende Zusagen."
         : null,
     gebe: k.gebe.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "gebe") })),
-    bekomme: k.bekomme.map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "bekomme") })),
+    // „Nicht abwerben“ nützt nur, wenn dort jemand einen meiner Spieler im Blick hat. Ein Mitspieler entscheidet das selbst.
+    bekomme: k.bekomme.filter((z) => mensch || z.posten.art !== "nicht_abwerben" || visierte(gameState, gegen, ich).length > 0).map((z) => ({ ...z, wert: postenPunkte(gameState, ich, gegen, z.posten, "bekomme") })),
     geld: { gebeMax: geldMax(gameState, ich), bekommeMax: mensch ? geldMax(gameState, gegen) : kiFreiesGeld(gameState, gegen) },
     kredit: kreditAnsicht(gameState, ich, gegen, vorschlag),
     tickt: mensch

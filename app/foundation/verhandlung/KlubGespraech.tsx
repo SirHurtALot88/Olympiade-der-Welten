@@ -175,6 +175,9 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
   const nurLeihe = liegt.length === 1 && liegt[0].art === "leihe";
   const bereit = kredit ? Boolean(rechnung) : einzeln || nurLeihe ? true : posten("gebe").length > 0 && posten("bekomme").length > 0;
 
+  // Ein ausgegrauter Knopf sagt immer, warum.
+  const sperrGrund = laeuft ? "wird geprüft" : a.zu ? "für diese Woche vorbei" : antwort != null && !einig ? "erst etwas am Tisch ändern" : !bereit ? "beide Seiten brauchen etwas" : null;
+
   const sag = async () => {
     if (laeuft || !bereit) return;
     setLaeuft(true);
@@ -254,7 +257,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             </button>
           ))}
         </div>
-        {arten.size || (a.kredit && !kredit) || (!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5) ? <span className="dl">Dazulegen</span> : null}
+        {arten.size || (a.kredit && !kredit && a.kredit[seite].max >= 1) || (!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5) ? <span className="dl">Dazulegen</span> : null}
         <div className="kchips">
           {!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5 ? (
             <div className="kchip">
@@ -279,10 +282,10 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
               ) : null}
             </div>
           ))}
-          {a.kredit && !kredit ? (
+          {a.kredit && !kredit && a.kredit[seite].max >= 1 ? (
             <div className="kchip">
-              <button type="button" data-testid={`kredit-${seite}`} onClick={() => nimmKredit(seite)} disabled={a.kredit[seite].max < 1}>
-                <span><b>Kredit</b><small>{a.kredit[seite].max >= 1 ? `${seite === "gebe" ? "du verleihst" : "du leihst dir"} bis ${zahl(a.kredit[seite].max)} C` : a.kredit[seite].grund}</small></span><i>+</i>
+              <button type="button" data-testid={`kredit-${seite}`} onClick={() => nimmKredit(seite)}>
+                <span><b>Kredit</b><small>{seite === "gebe" ? "du verleihst" : "du leihst dir"} bis {zahl(a.kredit[seite].max)} C</small></span><i>+</i>
               </button>
             </div>
           ) : null}
@@ -364,7 +367,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             ) : null}
             <button type="button" className="haupt" data-testid="gespraech-vorschlagen" onClick={() => void sag()} disabled={laeuft || !bereit || Boolean(a.zu) || (antwort != null && !einig)}>
               {einig && !a.partner.mensch ? "Handschlag" : "Vorschlagen"}
-              {!a.partner.mensch && !einig ? <small>ein Nein kostet Geduld</small> : null}
+              {sperrGrund ? <small>{sperrGrund}</small> : !a.partner.mensch && !einig ? <small>ein Nein kostet Geduld</small> : null}
             </button>
           </div>
         </section>
