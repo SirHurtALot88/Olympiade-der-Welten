@@ -690,7 +690,7 @@ function DetailSicht({
             <div className="u">
               <KlasseChip klasse={z.className} />
               <RasseChip rasse={z.race} />
-              <span className="ovr">OVR <b className="t">{de(z.ovr, 1)}</b></span>
+              <span className="ovr">OVR <b className="t">{de(z.ovr, 0)}</b></span>
             </div>
           </div>
         </div>

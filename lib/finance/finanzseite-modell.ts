@@ -10,6 +10,7 @@
  * Transfer-Buchungen, die Prognose bis zum Saisonende und die Saisonabrechnung als eigenen Balken — ohne Spieltags-Posten zu erfinden.
  */
 
+import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { offeneVorschussRaten } from "@/lib/ereignisse/buch";
 import { gehaltJeSpieltag as jeSpieltagAnzeige } from "@/lib/foundation/spielerprofil-modell";
@@ -107,7 +108,7 @@ export type FinanzSeiteModell = {
    * Reservierte Kaeufe und erwartete Erloese direkter Verkaeufe stehen in der Prognose; die Gehaelter nach den Vormerkungen daneben.
    */
   vormerk: VormerkAnzeige;
-  /** Jahresgehalt, wenn alle Vormerkungen gelaufen sind (Zugaenge dazu, Abgaenge weg); gleich `gehaltSaison` ohne Vormerkung. */
+  /** Jahresgehalt, wenn alle Vormerkungen gelaufen sind (Zugaenge dazu, Abgaenge weg); gleich dem heutigen Jahresgehalt ohne Vormerkung. */
   gehaltSaisonNachVormerk: number;
 };
 
@@ -152,8 +153,11 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   const stand = berechneVorstandBudgetStand(gameState, teamId);
   let f = finanzen.status === "ready" ? finanzen.team : null;
 
-  const gehaltSaison = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
-  const gehaltJeSpieltag = gehaltSaison / gesamt;
+  // Zwei Größen (02.01.): „Gehälter je Saison“ ist schon gebucht plus Rest (dieselbe Funktion wie Kopfleiste, Geldfluss und Tabellen);
+  // die Rate je Spieltag, die Gehaltsraten und die Vormerkungen rechnen mit dem heutigen Jahresgehalt der Verträge.
+  const jahresgehalt = gameState.rosters.filter((r) => r.teamId === teamId).reduce((x, r) => x + (r.salary ?? 0), 0);
+  const gehaltSaison = getTeamActualSalaryTotal(gameState, teamId);
+  const gehaltJeSpieltag = jahresgehalt / gesamt;
   const gehaltsraten = gehaltJeSpieltag > 0 ? Math.max(0, kasse) / gehaltJeSpieltag : 0;
 
   const saisonendeGebucht = (gameState.seasonState.sponsorPayoutLogs ?? []).some(
@@ -379,7 +383,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     kasse: r2(kasse),
     gehaltSaison: r2(gehaltSaison),
     // Dieselbe Rundung wie Kopfzeile und Transfermarkt (23.12.).
-    gehaltJeSpieltag: Math.round((jeSpieltagAnzeige(gehaltSaison, gesamt) ?? 0) * 100) / 100,
+    gehaltJeSpieltag: Math.round((jeSpieltagAnzeige(jahresgehalt, gesamt) ?? 0) * 100) / 100,
     gehaltsraten: r2(gehaltsraten),
     // Geliehenes Geld ist keine Einnahme (Spieltest 22.12.): die Kredit-Aufnahme bleibt im Kontoauszug, zählt hier aber nicht mit.
     einnahmenBisher: r2(kontoauszug.summeZufluss - Math.max(0, kontoauszug.jeArt.kredit_aufnahme ?? 0)),
@@ -404,12 +408,12 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
     erwartetJeSpieltag,
     jeSpieltagGebucht: r2(jeSpieltagGebucht),
     vormerk,
-    gehaltSaisonNachVormerk: r2(gehaltSaison + vormerk.gehaltZugang - vormerk.gehaltAbgang),
+    gehaltSaisonNachVormerk: r2(jahresgehalt + vormerk.gehaltZugang - vormerk.gehaltAbgang),
   };
 }
 
 /** Rundet wie die Zahlen auf der Seite (halbe Werte weg von der Null), sonst steht -2,8 im Satz und -2,9 im Reiter. */
 export function zahlDe(wert: number): string {
   const text = wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return text === "-0,0" ? "0,0" : text;
+  return text === "-0,0" ? "0,0" : text.replace("-", "−");
 }

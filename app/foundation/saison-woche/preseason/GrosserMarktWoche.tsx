@@ -246,7 +246,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
   const angebotSpielerId = angebot?.playerId ?? null;
   const verlust = useMemo(() => {
     if (!angebotSpielerId) return null;
-    return kaderraengeWennErGeht(gameState, teamId, angebotSpielerId)
+    return kaderraengeWennErGeht(gameState, teamId, angebotSpielerId, { mitVerletzten: true })
       .filter((w) => w.nachherBest > w.vorher)
       .sort((a, b) => b.nachherBest - b.vorher - (a.nachherBest - a.vorher) || a.vorher - b.vorher)[0] ?? null;
   }, [gameState, teamId, angebotSpielerId]);

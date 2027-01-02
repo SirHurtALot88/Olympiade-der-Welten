@@ -95,7 +95,7 @@ export default function VerlaengerungsTischHost(props: {
         disziplinName={disziplinNamen[besteDisziplin] ?? besteDisziplin}
         eignungText={null}
         wirkungen={[]}
-        raengeWennErGeht={kaderraengeWennErGeht(gameState, subjekt.teamId, subjekt.playerId)}
+        raengeWennErGeht={kaderraengeWennErGeht(gameState, subjekt.teamId, subjekt.playerId, { mitVerletzten: true })}
         erwartetePp={besteEignungMitPp(player?.disciplineRatings, disziplinNamen)}
         disziplinNamen={disziplinNamen}
         cash={team?.cash ?? null}

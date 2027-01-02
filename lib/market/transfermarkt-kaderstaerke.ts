@@ -67,7 +67,8 @@ export function rangGegenLiga(staerken: LigaStaerken, eigenesTeamId: string, dis
   let besser = 0;
   for (const [teamId, zeile] of Object.entries(staerken)) {
     if (teamId === eigenesTeamId) continue;
-    if ((zeile[disziplinId] ?? FEHLPLATZ_WERT) > wert) besser += 1;
+    // Kleine Toleranz: 264,8 und 264,7999… sind Gleichstand, wie auf der Team-Seite.
+    if ((zeile[disziplinId] ?? FEHLPLATZ_WERT) > wert + 1e-6) besser += 1;
   }
   return 1 + besser;
 }

@@ -127,7 +127,7 @@ export function AbschiedZeile(props: { gameState: UseMarketSellDerivationsInput[
 export function KaderraengeWennErGeht(props: { gameState: UseMarketSellDerivationsInput["gameState"]; teamId: string; playerId: string }) {
   const { gameState, teamId, playerId } = props;
   const pr = pronomen(gameState.players?.find((p) => p.id === playerId));
-  const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, playerId), [gameState, teamId, playerId]);
+  const raenge = useMemo(() => kaderraengeWennErGeht(gameState, teamId, playerId, { mitVerletzten: true }), [gameState, teamId, playerId]);
   const teams = useMemo(() => {
     const liga = getLeagueOf(gameState, teamId);
     return liga ? getLeagueTeamIds(gameState, liga).length : gameState.teams.length;

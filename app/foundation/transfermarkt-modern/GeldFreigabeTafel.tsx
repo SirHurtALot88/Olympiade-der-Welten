@@ -258,7 +258,7 @@ export default function GeldFreigabeTafel({ geld, kasse, teamGehalt, kader, kade
       {meldung && <div className={`hin ${meldung.ton === "gut" ? "g" : "a"}`} role="status" data-testid="tm-geld-meldung">{meldung.text}</div>}
 
       <div>
-        <div className="gz"><span>Gehalt des Teams je Saison</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
+        <div className="gz" title="Was alle heutigen Verträge zusammen je Saison kosten; damit rechnet das Gehaltsbudget. „Gehälter“ oben ist schon gebucht plus Rest der Saison."><span>Jahresgehalt laut Verträgen</span><b className="t">{betragC(teamGehalt)}<small>{betragC(jeSpieltag(teamGehalt), 2)} je Spieltag</small></b></div>
         <div className="gz"><span>Kader</span><b className="t">{kader ?? "—"}<small>Minimum {kaderMin}{kaderPlatzText(freiePlaetze, kader, d?.kaderErwartet)}{entwicklungsHinweis ? ` · ${entwicklungsHinweis}` : ""}</small></b></div>
       </div>
     </div>

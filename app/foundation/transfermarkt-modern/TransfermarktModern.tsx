@@ -526,13 +526,14 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     () => rosterRows.map((r) => ({ playerId: r.playerId, teamId: r.teamId, ratings: r.disciplineRatings })),
     [rosterRows],
   );
+  // EINE Rechnung mit der Team-Seite (02.01.): der Rang je Disziplin beschreibt den Kader, Verletzte zählen mit (sie kommen wieder).
   const staerken = useMemo(
-    () => baueLigaStaerken({ spieler: staerkeSpieler, teamIds: ligaTeamIds, disziplinIds: DISZIPLINEN, ausgeschlossen: verletzt }),
-    [staerkeSpieler, ligaTeamIds, verletzt],
+    () => baueLigaStaerken({ spieler: staerkeSpieler, teamIds: ligaTeamIds, disziplinIds: DISZIPLINEN }),
+    [staerkeSpieler, ligaTeamIds],
   );
   const vorbereitung = useMemo(
-    () => bereiteTeamVor({ spieler: staerkeSpieler, staerken, teamId, disziplinIds: DISZIPLINEN, ausgeschlossen: verletzt }),
-    [staerkeSpieler, staerken, teamId, verletzt],
+    () => bereiteTeamVor({ spieler: staerkeSpieler, staerken, teamId, disziplinIds: DISZIPLINEN }),
+    [staerkeSpieler, staerken, teamId],
   );
 
   // ---------------------------------------------------------------- Zeilen (alles aus der SICHT)
@@ -904,7 +905,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
                   <span title="Disziplin · bei „Standard“ nach Achse gruppiert">Disziplin</span>
                   <span title="An welchen Spieltagen die Disziplin in dieser Saison drankommt">Spieltag</span>
                   <span title="Einsatz-Slots je Auftritt (höchstens 6)"><KuerzelHover kuerzel="Slots" /></span>
-                  <span role="button" style={{ cursor: "pointer" }} title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), grün = mit dem gewählten Spieler · Klick sortiert" onClick={() => waehleStaerkeSort("staerke")} data-testid="tm-staerke-kopf-staerke">Stärke Ø6{staerkePfeil("staerke")}</span>
+                  <span role="button" style={{ cursor: "pointer" }} title="Kaderstärke: Ø der besten 6 (Skala 20 bis 90), Verletzte zählen mit, grün = mit dem gewählten Spieler · Klick sortiert" onClick={() => waehleStaerkeSort("staerke")} data-testid="tm-staerke-kopf-staerke">Stärke Ø6{staerkePfeil("staerke")}</span>
                   <span role="button" style={{ cursor: "pointer" }} title="Rang in der Liga · 1 = stärkstes Team · Klick sortiert" onClick={() => waehleStaerkeSort("rang")} data-testid="tm-staerke-kopf-rang">Rang{staerkePfeil("rang")}</span>
                   <span title="Rang mit dem gewählten Spieler im Kader">{fokus ? "mit Zugang" : ""}</span>
                 </div>
@@ -1396,7 +1397,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             disziplinName={disziplinNamen[disziplin]}
             eignungText={null}
             wirkungen={DISZIPLINEN.map((d) => wirkungMitKandidat(vorbereitung, d, null))}
-            raengeWennErGeht={DISZIPLINEN.map((d) => wirkungOhneSpieler({ spieler: staerkeSpieler, staerken, teamId, disziplinId: d, playerId: reihe.playerId, ausgeschlossen: verletzt }))}
+            raengeWennErGeht={DISZIPLINEN.map((d) => wirkungOhneSpieler({ spieler: staerkeSpieler, staerken, teamId, disziplinId: d, playerId: reihe.playerId }))}
             erwartetePp={besteEignungMitPp(reihe.disciplineRatings, disziplinNamen)}
             disziplinNamen={disziplinNamen}
             cash={cash}

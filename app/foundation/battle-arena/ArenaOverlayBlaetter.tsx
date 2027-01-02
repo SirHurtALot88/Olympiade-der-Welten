@@ -489,8 +489,8 @@ function SpielerDetail({ d: roh, spalte }: { d: MotorDetails["spieler"][number];
     return {
       ...roh,
       teile: [
-        { k: "Basis-Eignung", v: spalte, t: "Rohe Eignung der Disziplin, dieselbe Zahl wie in der Spalte Eign." },
-        { k: "Form, Moral, Verletzung", v: kader.v - spalte, t: "Wie die App Form, Moral und Verletzung auf die Eignung legt, bevor die Simulation startet (Eignung im Kader " + de1(kader.v) + ")." },
+        { k: "Eignung", v: spalte, t: "Rohe Eignung der Disziplin, dieselbe Zahl wie in der Spalte Eign." },
+        { k: "Form, Moral, Verletzung", v: kader.v - spalte, t: "Wie die App Form, Moral und Verletzung auf die Eignung legt, bevor die Simulation startet (Heute " + de1(kader.v) + ")." },
         ...roh.teile.slice(1),
       ],
     };

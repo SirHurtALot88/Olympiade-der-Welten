@@ -703,13 +703,13 @@ const vorzeichen1 = (wert: number) => `${wert > 0.04 ? "+" : wert < -0.04 ? "−
 
 /**
  * AUFSCHLUESSELUNG JE SPIELER (29.11., docs/design/verletzung-transparenz-28-11.md): was wirkt wie stark auf diesen Spieler in
- * dieser Disziplin – aus `rechneArenaWert`, derselben Rechnung, aus der die Adapter den Motor fuettern. Summe = Arena-Wert.
+ * dieser Disziplin – aus `rechneArenaWert`, derselben Rechnung, aus der die Adapter den Motor fuettern. Summe = Wert „Heute“.
  */
 export function ArenaWertTabelle({ a, slotBonus }: { a: ArenaWertAufschluesselung; slotBonus?: number | null }) {
   return (
     <div className="awt" data-testid="arena-wert-tabelle">
       <div className="awt-z basis">
-        <span>Basis-Eignung</span>
+        <span>Eignung</span>
         <b>{zahl1(a.basis)}</b>
       </div>
       {a.schritte.map((s) => (
@@ -719,7 +719,7 @@ export function ArenaWertTabelle({ a, slotBonus }: { a: ArenaWertAufschluesselun
         </div>
       ))}
       <div className="awt-z summe">
-        <span>Arena-Wert</span>
+        <span>Heute</span>
         <b>{zahl1(a.arenaWert)}</b>
       </div>
       {slotBonus != null && Math.abs(slotBonus) >= 0.05 ? <small>Dazu rechnet der Motor die Rolle im Slot: {vorzeichen1(slotBonus)}</small> : null}
@@ -732,7 +732,7 @@ export function GegnerWertTabelle({ a, karte = null }: { a: VorstellungGegnerAuf
   return (
     <div className="awt" data-testid="arena-gegner-wert-tabelle">
       <div className="awt-z basis">
-        <span>Basis-Eignung</span>
+        <span>Eignung</span>
         <b>{zahl1(a.basis)}</b>
       </div>
       <div className={`awt-z${a.slotBonus == null || Math.abs(a.slotBonus) < 0.05 ? " null" : a.slotBonus > 0 ? " plus" : " minus"}`} title="Rollenpassung im Slot, dieselbe Formel wie beim eigenen Team">
@@ -923,10 +923,11 @@ function SpielerZelle({
         <Figur zelle={zelle} blick={blick} team={team} verletzt={zelle.verletzt} />
       </SpielerLink>
       <div className="wert">
-        <small>Eignung</small>
+        {/* Ein Wort je Größe (02.01.): „Eignung“ ist der Grundwert ohne Rolle (wie auf der Bühne), mit Rolle „im Slot“, mit Form und Moral „Heute“. */}
+        <small>{zelle.eignungSpanne || zelle.slotBonus != null ? "im Slot" : "Eignung"}</small>
         <b className="t">{zelle.eignungSpanne ? spannenText(zelle.eignungSpanne) : zelle.eignung ?? "–"}</b>
         <u title={zelle.slotBonus != null && zelle.roh != null ? `roh ${Math.round(zelle.roh)} ${bonusText(zelle.slotBonus)} Slot-Bonus` : undefined}>
-          {zelle.eignungSpanne ? "Spanne" : zelle.slotBonus != null ? `im Slot · ${bonusText(zelle.slotBonus)}` : "im Slot"}
+          {zelle.eignungSpanne ? "Spanne" : zelle.slotBonus != null ? `${zelle.roh != null ? `Eignung ${Math.round(zelle.roh)} ` : ""}${bonusText(zelle.slotBonus)}` : ""}
         </u>
         {zelle.aufschluesselung ? (
           <button
@@ -937,7 +938,7 @@ function SpielerZelle({
             title="Was wirkt in dieser Disziplin? Basis, Form, Moral, Formkarte, Kapitän, Verletzung, Mutator"
             onClick={() => setOffen((o) => !o)}
           >
-            Arena {zahl1(zelle.aufschluesselung.arenaWert)}
+            Heute {zahl1(zelle.aufschluesselung.arenaWert)}
           </button>
         ) : null}
         {zelle.gegnerAufschluesselung ? (
@@ -1025,7 +1026,7 @@ function GrossesFeldTafel({
           {kopf("staerke", "Stärke", `Kaderstärke in ${disziplinName}: Mittel der besten 6, fremde Kader als Stufe`)}
           {tafel.slots.map((slot, i) => (
             <span key={slot.slotIndex} className="lauf">
-              {kopf(i, `${tafel.zeilenName} ${slot.nr} · ${slot.label}`, "Nach Eignung sortieren")}
+              {kopf(i, `${tafel.zeilenName} ${slot.nr} · ${slot.label}`, "Nach Eignung im Slot sortieren")}
               <button type="button" className={`erkl${gewaehlt === slot.nr ? " an" : ""}`} aria-label={`Rolle ${slot.label} erklären`} onClick={() => waehle(slot.nr)}>
                 ?
               </button>

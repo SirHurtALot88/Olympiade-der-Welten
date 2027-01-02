@@ -600,7 +600,7 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
           ? () => onOpenLeagueLeaders(categoryId, { playerId: playerSeries.playerId, playerName: entityName })
           : undefined;
       return [
-        { id: "ovr", label: "OVR", value: formatNumber(latest?.ovr ?? null, 1), sub: latest?.ovrRank != null ? formatRank(latest.ovrRank) : null, hint: "Overall Rating (letzte Saison) — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("ovr") },
+        { id: "ovr", label: "OVR", value: formatNumber(latest?.ovr ?? null, 0), sub: latest?.ovrRank != null ? formatRank(latest.ovrRank) : null, hint: "Overall Rating (letzte Saison) — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("ovr") },
         { id: "pps", label: "PPs", value: formatNumber(latest?.pps ?? null, 1), sub: latest?.ppsRank != null ? formatRank(latest.ppsRank) : null, hint: "Performance-Punkte der Saison — öffnet die Liga-Leaders-Liste", onClick: buildLeadersClick("pps") },
         { id: "mw", label: "MW", value: formatNumber(latest?.marketValue ?? null, 2), sub: null, hint: "Marktwert (Geld)" },
       ];
@@ -795,7 +795,7 @@ export default function WerdegangPanel(props: WerdegangPanelProps) {
                         <div className="werdegang-season-stats">
                           <span className="werdegang-season-stat">
                             <small>OVR</small>
-                            <strong>{formatNumber(entry.ovr, 1)}</strong>
+                            <strong>{formatNumber(entry.ovr, 0)}</strong>
                             <DeltaChip delta={diff(entry.ovr, previous?.ovr)} />
                           </span>
                           <span className="werdegang-season-stat">

@@ -165,7 +165,7 @@ export default function KaderAnsichten(props: Props) {
     rosterRows,
     {
       name: { wert: (r) => r.name, standard: "auf" },
-      stamm: { wert: (r) => stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt }) },
+      stamm: { wert: (r) => stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId }) },
       mw: { wert: (r) => r.marketValue ?? 0 },
       gehalt: { wert: (r) => r.salary ?? 0 },
       pp: { wert: (r) => props.playerRatingsById?.get(r.playerId)?.ppsSeason ?? r.pps ?? null },
@@ -289,12 +289,12 @@ export default function KaderAnsichten(props: Props) {
   const wirkungen = useMemo(() => {
     if (!gewaehlt) return [];
     return props.disziplinIds.map((d) =>
-      wirkungOhneSpieler({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinId: d, playerId: gewaehlt.playerId, ausgeschlossen: props.verletzt }),
+      wirkungOhneSpieler({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinId: d, playerId: gewaehlt.playerId }),
     );
   }, [gewaehlt, props.disziplinIds, props.spieler, props.staerken, props.verletzt, teamId]);
 
   const stamm = useMemo(
-    () => (gewaehlt ? stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: gewaehlt.playerId, ausgeschlossen: props.verletzt }) : 0),
+    () => (gewaehlt ? stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: gewaehlt.playerId }) : 0),
     [gewaehlt, props.disziplinIds, props.spieler, props.staerken, props.verletzt, teamId],
   );
 
@@ -431,7 +431,7 @@ export default function KaderAnsichten(props: Props) {
           </div>
           {sortiert.map((r) => {
             const l = leistung(r);
-            const stammR = stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt });
+            const stammR = stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId });
             const aus = (r.contractLength ?? 0) <= 1;
             const verletzt = props.verletzt.has(r.playerId);
             const name = (
@@ -582,7 +582,7 @@ export default function KaderAnsichten(props: Props) {
                   {auslaufend.length === 0 && <div><span>Kein Vertrag läuft aus.</span></div>}
                   {auslaufend.map((r) => (
                     <div key={r.playerId}>
-                      <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId, ausgeschlossen: props.verletzt })} Disziplinen</small></span>
+                      <span><NamenLink als="span" onOpen={() => props.onProfil(r.playerId)} titel={`${r.name} · Spielerprofil öffnen`}>{r.name}</NamenLink> <small style={{ color: "var(--leise)" }}>· Stamm in {stammInDisziplinen({ spieler: props.spieler, staerken: props.staerken, teamId, disziplinIds: props.disziplinIds, playerId: r.playerId })} Disziplinen</small></span>
                       <span className="verl">
                         <button type="button" className="knopf klein" disabled={!props.darfVerwalten || Boolean(verlaengernSperre(r.playerId))} title={verlaengernSperre(r.playerId) ?? undefined} onClick={() => props.onVerlaengern(r.playerId)}>Verlängern</button>
                         {verlaengernSperre(r.playerId) ? <small>{verlaengernSperre(r.playerId)}</small> : null}
