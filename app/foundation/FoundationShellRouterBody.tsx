@@ -1888,28 +1888,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               readOnly={Boolean(readMeta.readOnly) || readMeta.source === "prisma"}
               onAktion={props.schreibeTutorialAktion}
             />
-            {activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly && readMeta.source !== "prisma" && activeView !== "matchdayArena" ? (
-              <MachDu
-                gameState={gameState}
-                saveId={activeSaveId}
-                source="sqlite"
-                teamId={activeManagerTeamId}
-                roomContext={roomContext}
-                onVorstand={vorstandBudgetAktion}
-                onUebernehmen={saisonstartUebernehmen}
-                onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
-                onVorDraftFertig={
-                  startStand
-                    ? () => {
-                        setBudgetTorQuittiert(activeManagerTeamId);
-                        setStartScoutingGesehen(startSchluessel);
-                        merkeGeldGesehen();
-                        geheZuStartSchritt("draft");
-                      }
-                    : null
-                }
-              />
-            ) : null}
             {screenPrimaryAction ? (
               <button
                 className={`secondary-button foundation-screen-action-button${screenPrimaryAction.disabled ? " is-disabled" : ""}`}
@@ -3990,4 +3968,26 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     </main>
     </AbschlussBewertungenProvider>
   );
+            {activeManagerTeamId && kannVerwaltenAktivesTeam && !readMeta.readOnly && readMeta.source !== "prisma" && activeView !== "matchdayArena" ? (
+              <MachDu
+                gameState={gameState}
+                saveId={activeSaveId}
+                source="sqlite"
+                teamId={activeManagerTeamId}
+                roomContext={roomContext}
+                onVorstand={vorstandBudgetAktion}
+                onUebernehmen={saisonstartUebernehmen}
+                onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+                onVorDraftFertig={
+                  startStand
+                    ? () => {
+                        setBudgetTorQuittiert(activeManagerTeamId);
+                        setStartScoutingGesehen(startSchluessel);
+                        merkeGeldGesehen();
+                        geheZuStartSchritt("draft");
+                      }
+                    : null
+                }
+              />
+            ) : null}
 }
