@@ -744,7 +744,7 @@
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite); };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite)&&zfRoAbriss(u)===1; };   // Rollen: wer abreisst, wird nicht von der Gruppe mitgezogen
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){

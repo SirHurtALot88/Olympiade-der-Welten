@@ -10,6 +10,7 @@
     schneller:1.03, schonen:0.97,                // Dauerzustand je Fahrer: Tempofaktor, Verbrauch in der dritten Potenz
     abstandM:6, pauseS:4, kraftMin:0.25,         // Helfer geht wieder vor, wenn er nah genug und noch bei Kraft ist
     lohnS:60, lohnAb:0.3, lohnBoden:0.9, lohnSieg:0.2,   // Helferlohn: volle Arbeit = 60 Anzeige-s im Wind; ab 30 % mindestens 90 % der erwarteten Punkte; Sieg des Schuetzlings bis 20 % seiner Punkte
+    abriss:0.12, rueck:0.7,  // Abriss nach dem Helfen: 12 % langsamer, bis das 0,7-Fache des Schubs (Tempo ueber dem eigenen) wieder verloren ist
     kapAbstand:7         // Vorschlag: kein Helfer, wenn der Kapitaen mehr als so viele Eignungspunkte unter dem besten Mitfahrer liegt
   });
   // Etappenpunkte je Teilnehmerzahl: Feld-Etappe nach Reihenfolge im Ziel (steil), Zeitfahr-Etappe nach Zeit (gleichmaessige Stufen), Summe je Zeile gleich.
@@ -22,11 +23,11 @@
     return !!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.rennRollen==="neu");
   };
   // Stand je Spiel (Namen, nicht Figuren): Punkte der gelaufenen Etappen, geleistete Wind-Arbeit je Helfer, Pause bis zum naechsten Versuch
-  let zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), vorschlag:[null,null]};
+  let zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]};
   let zfRoCache=null;
-  function zfRoNeu(){ zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), vorschlag:[null,null]}; zfRoCache=null; }
-  function zfRoSichern(){ return {punkte:new Map(zfRoZ.punkte), etappen:zfRoZ.etappen.slice(), arbeit:new Map(zfRoZ.arbeit), pause:new Map(zfRoZ.pause), beine:new Map(zfRoZ.beine), vorschlag:zfRoZ.vorschlag.slice()}; }
-  function zfRoZurueck(a){ zfRoCache=null; if(!a){ zfRoNeu(); return; } zfRoZ={punkte:new Map(a.punkte), etappen:a.etappen.slice(), arbeit:new Map(a.arbeit), pause:new Map(a.pause), beine:new Map(a.beine), vorschlag:a.vorschlag.slice()}; }
+  function zfRoNeu(){ zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]}; zfRoCache=null; }
+  function zfRoSichern(){ return {punkte:new Map(zfRoZ.punkte), etappen:zfRoZ.etappen.slice(), arbeit:new Map(zfRoZ.arbeit), pause:new Map(zfRoZ.pause), beine:new Map(zfRoZ.beine), schuld:new Map(zfRoZ.schuld), vorschlag:zfRoZ.vorschlag.slice()}; }
+  function zfRoZurueck(a){ zfRoCache=null; if(!a){ zfRoNeu(); return; } zfRoZ={punkte:new Map(a.punkte), etappen:a.etappen.slice(), arbeit:new Map(a.arbeit), pause:new Map(a.pause), beine:new Map(a.beine), schuld:new Map(a.schuld), vorschlag:a.vorschlag.slice()}; }
   // Vorschlag: Kapitaen ist Startplatz 1; Helfer sind die naechststaerksten (ab vier Fahrern bleibt der Zweite frei), ab fuenf Fahrern zwei. Kein Helfer, wenn der Kapitaen zu schwach ist.
   function zfRoVorschlag(seite){
     let v=zfRoZ.vorschlag[seite]; if(v)return v;
@@ -81,6 +82,10 @@
   const zfRoTempo=(u)=>{ const p=zfRoEintrag(u); return p&&p.tempo==="schneller"?ZF_RO.schneller:(p&&p.tempo==="schonen"?ZF_RO.schonen:1); };
   // Schwere Beine: wer in dieser Etappe im Wind gearbeitet hat, faehrt den Rest etwas langsamer (das ist die Zeit, die der Helfer zahlt)
   const zfRoBeine=(u)=>{ if(!zfRoAn())return 1; const a=zfRoZ.beine.get(zfRfSchluessel(u)); return a?1-Math.min(ZF_RO.muedeMax,ZF_RO.muede*bahnRealSek(a)):1; };
+  // Abriss: wer geholfen hat und nicht mehr in der Helfer-Reihe ist, faellt sichtbar zurueck, bis der Schub zurueckgezahlt ist
+  const zfRoAbriss=(u)=>zfRoAn()&&zfRoZ.schuld.get(zfRfSchluessel(u))>0&&!zfZsHelfer(u)?1-ZF_RO.abriss:1;
+  // Rechtzeitig aufhoeren: reicht die Reststrecke gerade noch, um den Schub zurueckzuzahlen, geht der Helfer raus (sonst kaeme er mit geschenkter Zeit ins Ziel). restS = eigene Fahrzeit bis ins Ziel
+  const zfRoMussRaus=(u,restS)=>{ if(!zfRoAn())return false; const p=zfRoEintrag(u), s=zfRoZ.schuld.get(zfRfSchluessel(u))||0; return !!(p&&p.rolle==="helfer"&&s>0&&s/ZF_RO.abriss>=restS-zfSimVon(3)); };
   // Zug: der Schuetzling, der wirklich im Wind seines Helfers haengt, kommt etwas schneller voran
   const zfRoZug=(u)=>{ if(!zfRoAn()||!u.imSchatten)return 1; const so=zfRfSog.get(u); return so&&so.schutz?ZF_RO.zug:1; };
   // Helfer nach Plan wieder vor den Schuetzling schicken (Herausfallen regelt zfZsSchritt: leer, abgehaengt)
@@ -92,7 +97,7 @@
       const ziel=(p.schuetzling&&LAEUFER.find(o=>o.seite===u.seite&&o.n===p.schuetzling))||zfZrKapitaen(u.seite);
       if(!ziel||ziel===u||ziel.fertig!=null||ziel.raus||zfZsReihe(u.seite).some(x=>x.n===u.n))continue;
       const k=zfRfSchluessel(u);
-      if((zfRoZ.pause.get(k)||0)>rennT||zfRfR6Rf(u)<ZF_RO.kraftMin||Math.abs(u.pos-ziel.pos)*L>ZF_RO.abstandM)continue;
+      if((zfRoZ.pause.get(k)||0)>rennT||zfRoZ.schuld.get(k)>0||zfRfR6Rf(u)<ZF_RO.kraftMin||Math.abs(u.pos-ziel.pos)*L>ZF_RO.abstandM)continue;
       zfRoZ.pause.set(k,rennT+zfSimVon(ZF_RO.pauseS));
       zfZsDazu(u,ziel.n);
     }
@@ -100,8 +105,12 @@
   // Wind-Arbeit mitzaehlen (aus zfZsBuchen): nur solange der Helfer wirklich vor seinem Schuetzling faehrt
   function zfRoBuchen(u,dt){
     if(!zfRoAn())return;
-    const x=zfZsHelfer(u); if(!x||!x.jetzt)return;
-    const k=zfRfSchluessel(u); zfRoZ.arbeit.set(k,(zfRoZ.arbeit.get(k)||0)+dt); zfRoZ.beine.set(k,(zfRoZ.beine.get(k)||0)+dt);
+    const x=zfZsHelfer(u), k=zfRfSchluessel(u), s=zfRoZ.schuld.get(k)||0;
+    // Schub-Konto: was der Helfer-Regler ihn ueber sein eigenes Tempo schiebt (Warten zaehlt dagegen), zahlt er danach beim Abreissen zurueck
+    if(x){ const w=zfZsW.get(u); if(w)zfRoZ.schuld.set(k,Math.max(0,s+(w.f-1)*dt*ZF_RO.rueck)); }
+    else if(s>0)zfRoZ.schuld.set(k,Math.max(0,s-ZF_RO.abriss*dt));
+    if(!x||!x.jetzt)return;
+    zfRoZ.arbeit.set(k,(zfRoZ.arbeit.get(k)||0)+dt); zfRoZ.beine.set(k,(zfRoZ.beine.get(k)||0)+dt);
   }
   // Reihenfolge der laufenden Etappe: im Ziel nach Etappenzeit (bei Gleichstand Zieleinlauf), dahinter nach Strecke
   function zfRoEtappeJetzt(){
@@ -133,7 +142,7 @@
     if(!zfRoAn())return;
     const j=zfRoEtappeJetzt(), e={};
     for(const [k,v] of j){ zfRoZ.punkte.set(k,(zfRoZ.punkte.get(k)||0)+v.punkte); e[k]=v.punkte; }
-    zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoCache=null;
+    zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoZ.schuld.clear(); zfRoCache=null;
   }
   const zfRoTeam=()=>{ const s=[0,0]; for(const u of LAEUFER)s[u.seite]+=zfRoPunkte(u); return s; };
   // Rangordnung der Wertung: Pseudo-Zeit aus Etappenpunkten (kleiner = besser), Gleichstand nach Rang der Gesamtzeit (rang)

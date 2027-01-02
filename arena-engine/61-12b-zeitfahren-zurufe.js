@@ -71,6 +71,7 @@
       g=g.filter(x=>{
         const u=figur(x); if(!u||u.fertig!=null||u.raus)return false;
         if(u.leer){ zfZsWort(u,"ZU LEER"); return false; }
+        if(u.v>1&&zfRoMussRaus(u,(1-u.pos)*strecke/u.v)){ zfZsWort(u,"REISST AB"); return false; }
         const d=(u.pos-kap.pos)*L;
         if((x.da&&d<-K.vorbeiM)||d<-K.wegM||(x.da&&d>K.wartM)||(!x.da&&rennT-x.t0>zfSimVon(K.suchS)&&Math.abs(K.zielM-d)>K.suchM)){ zfZsWort(u,"KANN NICHT MITHALTEN"); return false; }
         return true;
@@ -389,7 +390,7 @@
     const s=zfZrW.get(u);
     let f=1;
     if(zfRfGridAn()&&zfZrHaltung(u.seite)==="tempo"&&zfRfR6Rf(u)>ZF_ZR.tempoKraftMin)f*=ZF_ZR.tempoHaltung;
-    const hf=(zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1))*(zfZsRoh?1:zfRoTempo(u)*zfRoZug(u)*zfRoBeine(u));
+    const hf=(zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1))*(zfZsRoh?1:zfRoTempo(u)*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u));
     if(!s)return f*hf;
     if(s.rutschBis>rennT)return f*hf*ZF_ZR.rutschTempo;
     f*=hf;
@@ -407,7 +408,7 @@
   const zfZrZehr=(u)=>{
     const x=zfZsHelfer(u), r=zfRoTempo(u), r3=r*r*r;
     if(x){ const h=(zfZsW.get(u)||{f:1}).f; return h*h*h*r3*(x.jetzt&&zfRoAn()?ZF_RO.wind:1); }
-    const f=zfZrGrundTempo(u)/(r*zfRoZug(u)*zfRoBeine(u)); return (f<=1?1:f*f*f)*r3;   // Dauerzustand spart bzw. kostet, der Zug im Windschatten kostet nichts
+    const f=zfZrGrundTempo(u)/(r*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u)); return (f<=1?1:f*f*f)*r3;   // Dauerzustand spart bzw. kostet, der Zug im Windschatten kostet nichts
   };
   // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
   function zfZrNahFrisch(u){
@@ -442,6 +443,13 @@
     for(const e of liste){
       const [u,x,y,sk]=e; if(u.fertig!=null)continue;
       if(zfZsKap(u)||zfZsNutzt(u))zfZsKapZeichnen(u,x,y,sk);
+      // Abriss nach dem Helfen (rennRollen): solange der Helfer zurueckzahlt, steht das rot an der Figur (nur Bild)
+      if(zfRoAbriss(u)<1){
+        const fh=52.5*sk;
+        zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:"#ff5a4d",txt:"REISST AB",frisch:false,alter:0,gehoert:true,
+          etikett:zfFreiImBild(x,y,fh)?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+        continue;
+      }
       const hx=zfZsHelfer(u);
       if(hx){
         const m=zrMarke(u), frisch=m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS), fh=52.5*sk;

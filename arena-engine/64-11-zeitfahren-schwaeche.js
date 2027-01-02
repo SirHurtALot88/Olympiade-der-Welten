@@ -48,7 +48,7 @@
   // Merkt den Einbruch vor (true = Szene gestartet): nie zweimal je Laeufer, nie ueber eine noch laufende Szene.
   function zfSwEinbruchMerken(R,u,rang,jetzt,dauer,wahl){
     if((R.einbruch&&jetzt<R.einbruch.bis)||R.gemeldet.has(u.id)||!zfSwEinbruchErlaubt(rang,u.pos||0,R.gemeldet.size))return false;
-    const t=u.n+ZF_SW_EINBRUCH[(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];
+    const t=u.n+ZF_SW_EINBRUCH[Math.abs(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];   // chaNamenZahl kann negativ sein (sonst "undefined" in der Zeile)
     R.gemeldet.add(u.id); R.einbruch={id:u.id,n:u.n,t,bis:jetzt+dauer};
     return true;
   }

@@ -83586,7 +83586,7 @@ function hypot(...werte) {
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite); };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite)&&zfRoAbriss(u)===1; };   // Rollen: wer abreisst, wird nicht von der Gruppe mitgezogen
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){
@@ -84270,6 +84270,7 @@ function hypot(...werte) {
       g=g.filter(x=>{
         const u=figur(x); if(!u||u.fertig!=null||u.raus)return false;
         if(u.leer){ zfZsWort(u,"ZU LEER"); return false; }
+        if(u.v>1&&zfRoMussRaus(u,(1-u.pos)*strecke/u.v)){ zfZsWort(u,"REISST AB"); return false; }
         const d=(u.pos-kap.pos)*L;
         if((x.da&&d<-K.vorbeiM)||d<-K.wegM||(x.da&&d>K.wartM)||(!x.da&&rennT-x.t0>zfSimVon(K.suchS)&&Math.abs(K.zielM-d)>K.suchM)){ zfZsWort(u,"KANN NICHT MITHALTEN"); return false; }
         return true;
@@ -84588,7 +84589,7 @@ function hypot(...werte) {
     const s=zfZrW.get(u);
     let f=1;
     if(zfRfGridAn()&&zfZrHaltung(u.seite)==="tempo"&&zfRfR6Rf(u)>ZF_ZR.tempoKraftMin)f*=ZF_ZR.tempoHaltung;
-    const hf=(zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1))*(zfZsRoh?1:zfRoTempo(u)*zfRoZug(u)*zfRoBeine(u));
+    const hf=(zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1))*(zfZsRoh?1:zfRoTempo(u)*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u));
     if(!s)return f*hf;
     if(s.rutschBis>rennT)return f*hf*ZF_ZR.rutschTempo;
     f*=hf;
@@ -84606,7 +84607,7 @@ function hypot(...werte) {
   const zfZrZehr=(u)=>{
     const x=zfZsHelfer(u), r=zfRoTempo(u), r3=r*r*r;
     if(x){ const h=(zfZsW.get(u)||{f:1}).f; return h*h*h*r3*(x.jetzt&&zfRoAn()?ZF_RO.wind:1); }
-    const f=zfZrGrundTempo(u)/(r*zfRoZug(u)*zfRoBeine(u)); return (f<=1?1:f*f*f)*r3;   // Dauerzustand spart bzw. kostet, der Zug im Windschatten kostet nichts
+    const f=zfZrGrundTempo(u)/(r*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u)); return (f<=1?1:f*f*f)*r3;   // Dauerzustand spart bzw. kostet, der Zug im Windschatten kostet nichts
   };
   // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
   function zfZrNahFrisch(u){
@@ -84641,6 +84642,13 @@ function hypot(...werte) {
     for(const e of liste){
       const [u,x,y,sk]=e; if(u.fertig!=null)continue;
       if(zfZsKap(u)||zfZsNutzt(u))zfZsKapZeichnen(u,x,y,sk);
+      // Abriss nach dem Helfen (rennRollen): solange der Helfer zurueckzahlt, steht das rot an der Figur (nur Bild)
+      if(zfRoAbriss(u)<1){
+        const fh=52.5*sk;
+        zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:"#ff5a4d",txt:"REISST AB",frisch:false,alter:0,gehoert:true,
+          etikett:zfFreiImBild(x,y,fh)?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+        continue;
+      }
       const hx=zfZsHelfer(u);
       if(hx){
         const m=zrMarke(u), frisch=m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS), fh=52.5*sk;
@@ -84692,6 +84700,7 @@ function hypot(...werte) {
     schneller:1.03, schonen:0.97,                // Dauerzustand je Fahrer: Tempofaktor, Verbrauch in der dritten Potenz
     abstandM:6, pauseS:4, kraftMin:0.25,         // Helfer geht wieder vor, wenn er nah genug und noch bei Kraft ist
     lohnS:60, lohnAb:0.3, lohnBoden:0.9, lohnSieg:0.2,   // Helferlohn: volle Arbeit = 60 Anzeige-s im Wind; ab 30 % mindestens 90 % der erwarteten Punkte; Sieg des Schuetzlings bis 20 % seiner Punkte
+    abriss:0.12, rueck:0.7,  // Abriss nach dem Helfen: 12 % langsamer, bis das 0,7-Fache des Schubs (Tempo ueber dem eigenen) wieder verloren ist
     kapAbstand:7         // Vorschlag: kein Helfer, wenn der Kapitaen mehr als so viele Eignungspunkte unter dem besten Mitfahrer liegt
   });
   // Etappenpunkte je Teilnehmerzahl: Feld-Etappe nach Reihenfolge im Ziel (steil), Zeitfahr-Etappe nach Zeit (gleichmaessige Stufen), Summe je Zeile gleich.
@@ -84704,11 +84713,11 @@ function hypot(...werte) {
     return !!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.rennRollen==="neu");
   };
   // Stand je Spiel (Namen, nicht Figuren): Punkte der gelaufenen Etappen, geleistete Wind-Arbeit je Helfer, Pause bis zum naechsten Versuch
-  let zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), vorschlag:[null,null]};
+  let zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]};
   let zfRoCache=null;
-  function zfRoNeu(){ zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), vorschlag:[null,null]}; zfRoCache=null; }
-  function zfRoSichern(){ return {punkte:new Map(zfRoZ.punkte), etappen:zfRoZ.etappen.slice(), arbeit:new Map(zfRoZ.arbeit), pause:new Map(zfRoZ.pause), beine:new Map(zfRoZ.beine), vorschlag:zfRoZ.vorschlag.slice()}; }
-  function zfRoZurueck(a){ zfRoCache=null; if(!a){ zfRoNeu(); return; } zfRoZ={punkte:new Map(a.punkte), etappen:a.etappen.slice(), arbeit:new Map(a.arbeit), pause:new Map(a.pause), beine:new Map(a.beine), vorschlag:a.vorschlag.slice()}; }
+  function zfRoNeu(){ zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]}; zfRoCache=null; }
+  function zfRoSichern(){ return {punkte:new Map(zfRoZ.punkte), etappen:zfRoZ.etappen.slice(), arbeit:new Map(zfRoZ.arbeit), pause:new Map(zfRoZ.pause), beine:new Map(zfRoZ.beine), schuld:new Map(zfRoZ.schuld), vorschlag:zfRoZ.vorschlag.slice()}; }
+  function zfRoZurueck(a){ zfRoCache=null; if(!a){ zfRoNeu(); return; } zfRoZ={punkte:new Map(a.punkte), etappen:a.etappen.slice(), arbeit:new Map(a.arbeit), pause:new Map(a.pause), beine:new Map(a.beine), schuld:new Map(a.schuld), vorschlag:a.vorschlag.slice()}; }
   // Vorschlag: Kapitaen ist Startplatz 1; Helfer sind die naechststaerksten (ab vier Fahrern bleibt der Zweite frei), ab fuenf Fahrern zwei. Kein Helfer, wenn der Kapitaen zu schwach ist.
   function zfRoVorschlag(seite){
     let v=zfRoZ.vorschlag[seite]; if(v)return v;
@@ -84763,6 +84772,10 @@ function hypot(...werte) {
   const zfRoTempo=(u)=>{ const p=zfRoEintrag(u); return p&&p.tempo==="schneller"?ZF_RO.schneller:(p&&p.tempo==="schonen"?ZF_RO.schonen:1); };
   // Schwere Beine: wer in dieser Etappe im Wind gearbeitet hat, faehrt den Rest etwas langsamer (das ist die Zeit, die der Helfer zahlt)
   const zfRoBeine=(u)=>{ if(!zfRoAn())return 1; const a=zfRoZ.beine.get(zfRfSchluessel(u)); return a?1-Math.min(ZF_RO.muedeMax,ZF_RO.muede*bahnRealSek(a)):1; };
+  // Abriss: wer geholfen hat und nicht mehr in der Helfer-Reihe ist, faellt sichtbar zurueck, bis der Schub zurueckgezahlt ist
+  const zfRoAbriss=(u)=>zfRoAn()&&zfRoZ.schuld.get(zfRfSchluessel(u))>0&&!zfZsHelfer(u)?1-ZF_RO.abriss:1;
+  // Rechtzeitig aufhoeren: reicht die Reststrecke gerade noch, um den Schub zurueckzuzahlen, geht der Helfer raus (sonst kaeme er mit geschenkter Zeit ins Ziel). restS = eigene Fahrzeit bis ins Ziel
+  const zfRoMussRaus=(u,restS)=>{ if(!zfRoAn())return false; const p=zfRoEintrag(u), s=zfRoZ.schuld.get(zfRfSchluessel(u))||0; return !!(p&&p.rolle==="helfer"&&s>0&&s/ZF_RO.abriss>=restS-zfSimVon(3)); };
   // Zug: der Schuetzling, der wirklich im Wind seines Helfers haengt, kommt etwas schneller voran
   const zfRoZug=(u)=>{ if(!zfRoAn()||!u.imSchatten)return 1; const so=zfRfSog.get(u); return so&&so.schutz?ZF_RO.zug:1; };
   // Helfer nach Plan wieder vor den Schuetzling schicken (Herausfallen regelt zfZsSchritt: leer, abgehaengt)
@@ -84774,7 +84787,7 @@ function hypot(...werte) {
       const ziel=(p.schuetzling&&LAEUFER.find(o=>o.seite===u.seite&&o.n===p.schuetzling))||zfZrKapitaen(u.seite);
       if(!ziel||ziel===u||ziel.fertig!=null||ziel.raus||zfZsReihe(u.seite).some(x=>x.n===u.n))continue;
       const k=zfRfSchluessel(u);
-      if((zfRoZ.pause.get(k)||0)>rennT||zfRfR6Rf(u)<ZF_RO.kraftMin||Math.abs(u.pos-ziel.pos)*L>ZF_RO.abstandM)continue;
+      if((zfRoZ.pause.get(k)||0)>rennT||zfRoZ.schuld.get(k)>0||zfRfR6Rf(u)<ZF_RO.kraftMin||Math.abs(u.pos-ziel.pos)*L>ZF_RO.abstandM)continue;
       zfRoZ.pause.set(k,rennT+zfSimVon(ZF_RO.pauseS));
       zfZsDazu(u,ziel.n);
     }
@@ -84782,8 +84795,12 @@ function hypot(...werte) {
   // Wind-Arbeit mitzaehlen (aus zfZsBuchen): nur solange der Helfer wirklich vor seinem Schuetzling faehrt
   function zfRoBuchen(u,dt){
     if(!zfRoAn())return;
-    const x=zfZsHelfer(u); if(!x||!x.jetzt)return;
-    const k=zfRfSchluessel(u); zfRoZ.arbeit.set(k,(zfRoZ.arbeit.get(k)||0)+dt); zfRoZ.beine.set(k,(zfRoZ.beine.get(k)||0)+dt);
+    const x=zfZsHelfer(u), k=zfRfSchluessel(u), s=zfRoZ.schuld.get(k)||0;
+    // Schub-Konto: was der Helfer-Regler ihn ueber sein eigenes Tempo schiebt (Warten zaehlt dagegen), zahlt er danach beim Abreissen zurueck
+    if(x){ const w=zfZsW.get(u); if(w)zfRoZ.schuld.set(k,Math.max(0,s+(w.f-1)*dt*ZF_RO.rueck)); }
+    else if(s>0)zfRoZ.schuld.set(k,Math.max(0,s-ZF_RO.abriss*dt));
+    if(!x||!x.jetzt)return;
+    zfRoZ.arbeit.set(k,(zfRoZ.arbeit.get(k)||0)+dt); zfRoZ.beine.set(k,(zfRoZ.beine.get(k)||0)+dt);
   }
   // Reihenfolge der laufenden Etappe: im Ziel nach Etappenzeit (bei Gleichstand Zieleinlauf), dahinter nach Strecke
   function zfRoEtappeJetzt(){
@@ -84815,7 +84832,7 @@ function hypot(...werte) {
     if(!zfRoAn())return;
     const j=zfRoEtappeJetzt(), e={};
     for(const [k,v] of j){ zfRoZ.punkte.set(k,(zfRoZ.punkte.get(k)||0)+v.punkte); e[k]=v.punkte; }
-    zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoCache=null;
+    zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoZ.schuld.clear(); zfRoCache=null;
   }
   const zfRoTeam=()=>{ const s=[0,0]; for(const u of LAEUFER)s[u.seite]+=zfRoPunkte(u); return s; };
   // Rangordnung der Wertung: Pseudo-Zeit aus Etappenpunkten (kleiner = besser), Gleichstand nach Rang der Gesamtzeit (rang)
@@ -105027,7 +105044,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Merkt den Einbruch vor (true = Szene gestartet): nie zweimal je Laeufer, nie ueber eine noch laufende Szene.
   function zfSwEinbruchMerken(R,u,rang,jetzt,dauer,wahl){
     if((R.einbruch&&jetzt<R.einbruch.bis)||R.gemeldet.has(u.id)||!zfSwEinbruchErlaubt(rang,u.pos||0,R.gemeldet.size))return false;
-    const t=u.n+ZF_SW_EINBRUCH[(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];
+    const t=u.n+ZF_SW_EINBRUCH[Math.abs(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];   // chaNamenZahl kann negativ sein (sonst "undefined" in der Zeile)
     R.gemeldet.add(u.id); R.einbruch={id:u.id,n:u.n,t,bis:jetzt+dauer};
     return true;
   }
