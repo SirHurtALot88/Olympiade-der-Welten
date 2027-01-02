@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   // `?felder=1`: welche Felder eines Artikels per PATCH änderbar sind (reine Abfrage bei Billbee, ändert nichts).
   if (req.nextUrl.searchParams.get("felder") === "1") {
     try {
-      return NextResponse.json({ felder: await client.get<unknown>("/products/updatablefields") });
+      return NextResponse.json({ felder: await client.get<unknown>("/products/PatchableFields") });
     } catch (e) {
       return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
     }
