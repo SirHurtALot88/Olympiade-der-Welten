@@ -178,3 +178,10 @@ Chris, 31.12.: „können wir nicht noch ein paar Sachen für Backstage schreibe
 | S96 Formkarte | 3+ Karten anderer gespielt, keine eigene (ehrgeizig, Diva u. ä.) | Karte bis 3. Spieltag zusagen, begründen, abwinken |
 | S97 Preisschild | teuerster Kauf der Saison, erste zwei Einsätze unter Grundwert | dahinter stellen, Kapitän, Druck, nichts sagen |
 | S98 Kurve | Fanliebling dreimal nicht aufgestellt | Einsatz zusagen, Fans erklären, überhören |
+
+## Rote Briefe und „Was ansteht“ (Chris, 02.01.)
+- „hier wrude ich gar nicht benachrichtigt bzw das müssten rote briefe sein die ein voranschreiten blockieren“, „anfragen von anderen teams wärean auch WICHTIG und rot“.
+- Was unter „Das braucht dich“ als Karte steht und Anfragen anderer Klubs für eigene Spieler ist im Postfach rot (`lib/foundation/inbox-rot.ts`). Endet die Frist mit diesem Spieltag, hält es „Weiter“ auf; sonst nur rot. Delegierte Bereiche entscheidet der GM, nichts blockiert.
+- Nach Ergebnis und Podium führt „Weiter“ auf Home; oben steht „Was ansteht“ (`lib/foundation/was-ansteht.ts`), danach führt „Weiter“ zur Taktik.
+- Eine Verletzung wird einmal gemeldet (Kennung je Verletzung), dann erst bei Änderung oder Rückkehr. Was an einer Stelle erledigt ist, ist überall erledigt.
+- Karten mit zwei Spielern zeigen beide Porträts mit Namen. Die Postfach-Kacheln filtern per Klick.

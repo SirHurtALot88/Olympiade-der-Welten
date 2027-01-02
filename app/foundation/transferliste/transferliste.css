@@ -241,7 +241,7 @@
   display: grid;
   place-items: center;
 }
-.tl-freunde li span {
+.tl-freunde li > span {
   color: var(--bc-leise);
 }
 .tl-knopf.is-haupt.is-trotzdem {
@@ -249,3 +249,5 @@
   border-color: #c5332d;
   color: #fff;
 }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

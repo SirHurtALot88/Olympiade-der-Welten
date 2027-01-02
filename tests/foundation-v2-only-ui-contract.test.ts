@@ -61,8 +61,8 @@ describe("foundation v2-only ui contract", () => {
     expect(navText).toContain("Offene Aufgaben & Warnungen");
     expect(foundationText).toContain('activeView === "inboxV2"');
     expect(foundationText).toContain("<PostfachModern");
-    expect(commandPaletteText).toContain('label: "Entscheidungen"');
-    expect(commandPaletteText).toContain('label: "Chronik"');
+    // Die Suche kennt das Postfach über die Menüliste und seine beiden Ordner als Reiter (2.1.).
+    expect(commandPaletteText).toContain("baueSucheZiele(");
     // Das Postfach filtert nach Absender in der Seite selbst, nicht in einem äußeren Reiter.
     expect(inboxHostText).toContain("postfach-absender-");
     expect(foundationText).not.toContain('setFoundationView("inbox"');
@@ -90,7 +90,7 @@ describe("foundation v2-only ui contract", () => {
     const foundationText = await readFoundationSurfaceSource(root);
 
     expect(foundationText).toContain('activeView === "lineup"');
-    expect(foundationText).toContain('{ id: "formBilanz", label: "Form-Bilanz" }');
+    expect(foundationText).toContain("items={TAKTIK_REITER}");
     expect(foundationText).not.toContain('label: "Formplan"');
     // Der eigene Lineup-Shell-Host, den dieser Test vorher separat gelesen hat, wurde entfernt
     // (kein Aufrufer mehr). Die geprüfte Eigenschaft — die Shell steuert den Taktik-Umschalter

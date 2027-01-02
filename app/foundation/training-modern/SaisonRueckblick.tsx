@@ -14,6 +14,7 @@ import { BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { PassendText } from "@/components/foundation/PassendText";
 import type { RueckblickAttribut, RueckblickSpieler, SaisonSpotlightModel } from "@/lib/foundation/saison-spotlight";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Bilder = ReadonlyMap<string, { portrait?: string | null; entryId: string }>;
 type Details = ((playerId: string, entryId: string) => void) | undefined;
@@ -52,7 +53,7 @@ function Bild({ id, name, bilder, klein }: { id: string; name: string; bilder: B
   const src = bilder.get(id)?.portrait;
   return (
     <span className={`te-med${klein ? " is-klein" : ""}`}>
-      <OptimizedMediaImage className="te-med__bild" src={src} alt="" fallback={<b>{name.slice(0, 1)}</b>} />
+      <SpielerBildLink id={id}><OptimizedMediaImage className="te-med__bild" src={src} alt="" fallback={<b>{name.slice(0, 1)}</b>} /></SpielerBildLink>
     </span>
   );
 }

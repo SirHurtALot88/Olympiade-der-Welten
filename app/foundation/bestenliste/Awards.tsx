@@ -19,11 +19,12 @@ import {
   S,
   TipInhalt,
   Tz,
-  Wappen,
   oderStrich,
   z,
   type TeamKurz,
   type TipZeile,
+  WappenLink,
+  PortraitLink,
 } from "@/app/foundation/bestenliste/teile";
 import { awardDef, awardEmblemSrc, SPIELER_AWARDS } from "@/lib/awards/awards-katalog";
 import type { AwardsZeile } from "@/lib/awards/awards-typen";
@@ -34,6 +35,7 @@ import { awardSaisonKoepfe, baueAbgeschlosseneAwardSaison, baueLaufendeAwardSais
 import { BL_ACHSEN, BL_ACHSE_LABEL, type BlAchse } from "@/lib/foundation/bestenlisten/saisons";
 import type { BlSpieler, BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeamModell, BlTeamSaison } from "@/lib/foundation/bestenlisten/team-modell";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type AwardsAnsicht = "awards" | "medaillen";
 
@@ -153,10 +155,10 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
             <b>S{k.nr}</b>
             <span className="bl-sw-text">
               <span className="bl-sw-m">
-                {erster && hatPunkte ? <><Wappen team={teams.get(erster.teamId)} /><em>{teamName(erster.teamId)}</em></> : <em>noch ohne Spieltag</em>}
+                {erster && hatPunkte ? <><WappenLink team={teams.get(erster.teamId)} teamId={erster.teamId} /><em><TeamLink id={erster.teamId}>{teamName(erster.teamId)}</TeamLink></em></> : <em>noch ohne Spieltag</em>}
               </span>
               <span className="bl-sw-v">
-                {mvp ? <><Portrait s={person(mvp.playerId, k.nr)} /><em>{lauf ? "führt: " : "MVP "}{person(mvp.playerId, k.nr).name}</em></> : <em>{lauf ? "Zwischenstand" : "kein MVP vergeben"}</em>}
+                {mvp ? <><PortraitLink s={person(mvp.playerId, k.nr)} playerId={mvp.playerId} /><em>{lauf ? "führt: " : "MVP "}<SpielerLink id={mvp.playerId}>{person(mvp.playerId, k.nr).name}</SpielerLink></em></> : <em>{lauf ? "Zwischenstand" : "kein MVP vergeben"}</em>}
               </span>
             </span>
           </Tz>
@@ -282,7 +284,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
           <Portrait s={p} />
           <span className="bl-a1-wer">
             <b>{p.name}</b>
-            <span><Wappen team={teams.get(q.teamId ?? "")} />{teamName(q.teamId)}</span>
+            <span><WappenLink team={teams.get(q.teamId ?? "")} teamId={q.teamId} /><TeamLink id={q.teamId}>{teamName(q.teamId)}</TeamLink></span>
           </span>
           <span className="bl-a1-w">
             <b>{w.wert}</b>
@@ -323,7 +325,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
               <Portrait s={person(q.playerId, saison.nr)} />
               <span className="bl-a1-wer">
                 <b>{person(q.playerId, saison.nr).name}</b>
-                <span><Wappen team={teams.get(q.teamId ?? "")} />{teamName(q.teamId)}</span>
+                <span><WappenLink team={teams.get(q.teamId ?? "")} teamId={q.teamId} /><TeamLink id={q.teamId}>{teamName(q.teamId)}</TeamLink></span>
               </span>
               <span className="bl-a1-w"><b>{q.n}</b><small>Awards</small></span>
             </Tz>
@@ -365,7 +367,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
                       <Portrait s={p} />
                       <span className="bl-star-wer">
                         <b>{p.name}</b>
-                        <span><Wappen team={teams.get(x.teamId ?? "")} />{z(x.wert)} PP</span>
+                        <span><WappenLink team={teams.get(x.teamId ?? "")} teamId={x.teamId} />{z(x.wert)} PP</span>
                       </span>
                     </Tz>
                   );
@@ -447,8 +449,8 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
               if (!q) return <span key={i} className="bl-m0">–</span>;
               return (
                 <Tz key={i} className={`bl-tm-z${q.teamId === ownTeamId ? " mein" : ""}`} inhalt={<TipInhalt titel={`${aw.name} · ${S(saison.nr)}`} zeilen={[{ l: teamName(q.teamId), w: `${q.wert} ${aw.einheit}` }]} fuss={aw.erklaerung} />}>
-                  <Wappen team={teams.get(q.teamId)} />
-                  <span>{teamName(q.teamId)}</span>
+                  <WappenLink team={teams.get(q.teamId)} teamId={q.teamId} />
+                  <span><TeamLink id={q.teamId}>{teamName(q.teamId)}</TeamLink></span>
                   <b>{q.kurz ? <small>{q.kurz} </small> : null}{q.wert}</b>
                 </Tz>
               );
@@ -534,7 +536,7 @@ export default function Awards({ gameState, modell, teamModell, teams, ownTeamId
           {spiegel.map((x, i) => (
             <Tz key={x.teamId} className={`bl-lz${x.teamId === ownTeamId ? " mein" : ""}`} inhalt={spiegelTip(x)}>
               <span className="mi"><span className={`bl-rg r${i + 1}`}>{i + 1}</span></span>
-              <span className="li"><Wappen team={teams.get(x.teamId)} /><span className="bl-nm">{teamName(x.teamId)}</span></span>
+              <span className="li"><WappenLink team={teams.get(x.teamId)} teamId={x.teamId} /><span className="bl-nm"><TeamLink id={x.teamId}>{teamName(x.teamId)}</TeamLink></span></span>
               <span>{oderStrich(x.g)}</span>
               <span>{oderStrich(x.si)}</span>
               <span>{oderStrich(x.br)}</span>

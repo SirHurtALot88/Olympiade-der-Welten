@@ -40,6 +40,7 @@ import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/li
 
 import { c } from "./gemeinsam";
 import "./preseason.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const OPT = { kaderSteht: true };
 
@@ -218,12 +219,12 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
           <section className="dpre-letzte">
             <h3>Letzte Gelegenheit</h3>
             <div className="dpre-letzte__kopf">
-              <OptimizedMediaImage className="dpre-mini" src={portraet(angebot.playerId)} alt="" fallbackLabel="" />
+              <SpielerLink id={angebot.playerId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-mini" src={portraet(angebot.playerId)} alt="" fallbackLabel="" /></SpielerLink>
               <div>
                 <b>
                   {bieter ? (
                     <>
-                      <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /> {bieter.name}
+                      <TeamLink id={bieter.teamId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /></TeamLink> <TeamLink id={bieter.teamId} als="span">{bieter.name}</TeamLink>
                     </>
                   ) : (
                     "Ein Klub von außen"
@@ -276,10 +277,10 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                     })
                   }
                 >
-                  <OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} />
+                  <SpielerLink id={spieler.id} als="span" className="durch-link"><OptimizedMediaImage className="dpre-portrait" src={portraet(spieler.id)} alt={spieler.name} fallbackLabel={spieler.name} /></SpielerLink>
                   <span className="dpre-captain__wer">
                     {gewaehlt === spieler.id ? <em>✓ Kapitän</em> : vorschlag?.kapitaen.id === spieler.id ? <em>Vorschlag</em> : null}
-                    <b>{spieler.name}</b>
+                    <b><SpielerLink id={spieler.id} als="span">{spieler.name}</SpielerLink></b>
                     <small>{KAPITAENS_ROLLEN_NAME[profil.rolle]} · Summe {vz(profil.summe)}</small>
                   </span>
                   <span className="dpre-captain__werte">
@@ -363,8 +364,8 @@ export default function KaderStehtWoche(props: WochenSeitenProps) {
                       disabled={laeuft || !gesichtSperre.ok}
                       onClick={() => void schreibe({ art: "botschafter", playerId: k.playerId, kurz: spielerVon.get(k.playerId)?.name ?? "", grund: "" })}
                     >
-                      <OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" />
-                      <b>{spielerVon.get(k.playerId)?.name ?? k.playerId}</b>
+                      <SpielerLink id={k.playerId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-portrait" src={portraet(k.playerId)} alt="" fallbackLabel="" /></SpielerLink>
+                      <b><SpielerLink id={k.playerId} als="span">{spielerVon.get(k.playerId)?.name ?? k.playerId}</SpielerLink></b>
                       <strong>{zusatzText(k.zusatz)}</strong>
                       <small>
                         Werbegeld {c2(k.jetzt.werbegeld)} → {c2(k.alsGesicht.werbegeld)}

@@ -293,6 +293,14 @@ Chris, 22.12.: „der ist ja genauso gestreckt wie der aktuelle Stärke wert als
 
 Neue Spiele behalten die Attribute aus der Datenbank; auf 1 bis 100 gestreckt wird nur die angezeigte Stärke. Die Streckung der Attribute selbst (Chris, 21.12.) gibt es nur noch mit `OLY_ATTRIBUT_SKALA=gestreckt` (Stempel `attributSkala`); schon gestreckt angelegte Spiele bleiben so. Alles Weitere: `docs/regeln/attribut-skala.md`.
 
+## MVS ist weg (Chris, 02.01.)
+
+Chris, 02.01.: „Ich denke beim MVS eigentlich hauptsächlich an die Brackets und die Angebote und das ist ja jetzt überholt. Für die Brackets ist es theoretisch noch relevant gewesen … Von mir aus kann er weg.“
+
+- **Anzeige (alle Spiele):** der MVS steht nirgends mehr. Die Liga-Bestenliste zeigt an seiner Stelle Medaillenpunkte. Alte, nach MVS vergebene Kronen bleiben gespeichert und werden nicht mehr gezeigt.
+- **Nur neue Spiele** (Stempel `seasonState.mvsErsatz`, `lib/resolve/mvs-ersatz.ts`, Rückweg `OLY_MVS_ERSATZ=alt`): Geld und KI lesen die PP (die internen Felder `mvs`/`mvsRank` werden aus den PP gefüllt, Betrag über `PP_BETRAG_FAKTOR`); Held der Marktwert-Klasse (Fans, Sponsor-Ziele) und die Medaillen-Krone gehen nach Medaillenpunkten, bei Gleichstand PP.
+- Laufende Spielstände rechnen weiter wie unten beschrieben.
+
 ## MVS über beide Ligen (Chris, 22.12.)
 
 Chris, 22.12.: „Jetzt wird ja der MVS über alle von unseren Ligen gemessen, also Liga 1 und 2 … Das heißt, es sind viel mehr Spieler drin.“ und „mach wirklich von Platz 1 mit 20 Punkten erstmal stärker abfallen und dann abflachen, so eine Kurve draus, dass man endet bei Platz 50 mit 0,5.“
@@ -366,6 +374,14 @@ Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal n
 - Weil niemand unter seine heutige Stärke fällt, sind Stürze um 20 bis 30 Punkte seltener als gezogen (rund 3 statt 10 % der großen Talente).
 - **Die Schätzung holt auf:** je Saison 15 % des Irrtums mit 18, 25 % mit 20, 40 % mit 22, 60 % mit 24, 80 % mit 26, ganz ab 28; wer spielt, wird schneller erkannt (Faktor 0,75 bis 1,25). Irrtümer ab 10 Punkten: mindestens 20 % ohne Einsatz bis 55 % immer dabei.
 - **Je Bereich verschieden** (Chris, 29.12.: „das kann ja auch teils nur auf einzelne Potenziale zutreffen also POW SPE MEN SOC, manchmal auch alles ein wenig ... nicht alle attribute gleich betroffen“): je Spieler fest und verdeckt `potenzialVerteilung` (Gewichte je Bereich, Mittel 1): 50 % vor allem ein Bereich, 30 % zwei, 20 % alle ein wenig; in einem Viertel der Ein-/Zwei-Fälle läuft ein Bereich gegen die Richtung. Gilt für Schätz-Decken (Saisonwechsel) und wahre Sicht gleich (`verschiebeNachBereich`); Zahl und Deckensumme bleiben, an 99 oder am heutigen Wert Abgeschnittenes geht auf die anderen Bereiche. Die Anzeige nennt Bereiche nur aus der Bewegung der Schätzung (`potenzialTrend.bereiche`).
+
+## Potenzial und Stärke: eine Skala (02.01.)
+
+**Nur neue Spiele.** Fehler davor: das Potenzial entstand aus den Kernwerten (POW/SPE/MEN/SOC), das Wachstum verglich es mit dem Gesamtwert aus den zwölf Attributen (im Median 18 höher). Rund ein Drittel der Kaderspieler galt als ausgereizt.
+
+- Untergrenze und Startstern des Potenzials kommen aus denselben Attributen wie das Wachstum (`lib/resolve/potenzial-staerke.ts`, `potenzialStaerkeFuer`). Wer Potenzial gegen heutige Stärke rechnet (Forderung, Vertragswert, Scout-Talent), liest dieselbe Funktion.
+- Stempel `seasonState.potenzialStaerke`, beim Anlegen gesetzt; laufende Spiele bleiben. Rückweg `OLY_POTENZIAL_STAERKE=alt` (für danach angelegte Spiele).
+- Bewusst nicht dabei: kein Mindestfaktor, kein stärkerer Abbau.
 
 ## Klassen
 

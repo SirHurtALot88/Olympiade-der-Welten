@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { kaderZuVollText } from "@/lib/market/kader-zu-voll";
 import { NextResponse } from "next/server";
 
 import { pflichtKartenOffen } from "@/lib/ai/pflichtkarten";
@@ -175,6 +176,10 @@ export async function PUT(request: Request) {
     if (!writeAuth.allowed) {
       return NextResponse.json({ error: writeAuth.reason, warnings: writeAuth.warnings }, { status: writeAuth.status });
     }
+
+    // Wer die Aufstellung nach der Winterpause abgibt, geht aus dem Transferfenster: nicht mit zu vollem Kader (Chris, 02.01.), und nicht erst nach der Arena.
+    const zuVoll = kaderZuVollText(save.gameState, [params.teamId]);
+    if (zuVoll) return NextResponse.json({ error: zuVoll, errors: [zuVoll], warnings: [], blockingReasons: ["kader_ueberhang"] }, { status: 409 });
 
     /**
      * Der Riegel gegen das Nachbessern zwischen zwei Arena-Blicken: die Abgabe wird beim

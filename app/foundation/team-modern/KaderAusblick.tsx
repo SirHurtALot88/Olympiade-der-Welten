@@ -7,7 +7,7 @@
 import { useMemo, type ReactNode } from "react";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
-import { BcPanel, NamenLink } from "@/components/foundation/broadcast";
+import { BcPanel, NamenLink, SpielerLink } from "@/components/foundation/broadcast";
 import { karriereEndeAktivFuer } from "@/lib/resolve/karriere-ende";
 import { istLetzteSaison } from "@/lib/alter/karriere-ende";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
@@ -20,6 +20,7 @@ import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { baueAusblickSpalten, type AusblickPosten, type AusblickSaison } from "@/lib/foundation/kader-ausblick-spalten";
 import type { KnopfStatus } from "@/lib/foundation/team-seite-karten";
 import { vormerkAnzeigeFuer, vormerkMarkerNachEintrag, type VormerkMarker } from "@/lib/market/vormerk-anzeige";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import { de } from "../transfermarkt-modern/tm-format";
 import type { VertragsZeile } from "./TeamVertraege";
@@ -114,7 +115,7 @@ export default function KaderAusblick({
     return (
       <div key={z.id} className="kab-z" data-testid="ausblick-zeile" data-player-id={z.playerId} data-art={p.art} data-saison={i}>
         <span className="kab-pt">
-          {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : <i>{z.portrait.initials}</i>}
+          <SpielerBildLink id={z.playerId}>{z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : <i>{z.portrait.initials}</i>}</SpielerBildLink>
         </span>
         <div className="kab-nm">
           <b>
@@ -192,7 +193,7 @@ export default function KaderAusblick({
             {sicher.map((p) => (
               <div key={p.zeile.id} className="kab-s">
                 <span>
-                  {p.zeile.name}
+                  <SpielerLink id={p.zeile.playerId}>{p.zeile.name}</SpielerLink>
                   {p.zeile.vertragBis != null ? ` · bis S${p.zeile.vertragBis}` : ""}
                   {p.zeile.verlaengert ? " · Verlängerung zugesagt" : ""}
                   {p.risiko === "mittel" ? <span className="tsm-tag kab-mittel">Alters-Risiko mittel</span> : null}

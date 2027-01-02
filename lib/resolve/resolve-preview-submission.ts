@@ -13,8 +13,8 @@ import type { LegacyMatchdayResolvePreview } from "@/lib/resolve/legacy-matchday
  *
  * Deshalb schickt die Arena ihre Preview jetzt mit, und der Server bucht sie, statt neu zu rechnen.
  *
- * Diese Datei ist die Annahmestelle. Sie prüft NICHT die Zahlen — die kommen aus der Engine und
- * werden bewusst übernommen. Sie prüft, ob die eingereichte Preview überhaupt VON DIESEM Spieltag
+ * Diese Datei ist die Annahmestelle. Sie prüft die Zahlen nur bei Arena-Spielen (`zeigtAnderesSpiel`),
+ * sonst werden sie bewusst übernommen. Sie prüft, ob die eingereichte Preview überhaupt VON DIESEM Spieltag
  * handelt und dieselben Aufstellungen beschreibt, die jetzt in der Ablage stehen. Denn eine
  * veraltete Preview zu buchen wäre schlimmer als neu zu rechnen: sie schriebe Ergebnisse für
  * Spieler fest, die gar nicht mehr aufgestellt sind.
@@ -62,7 +62,7 @@ export function buildResolvePreviewLineupFingerprint(preview: LegacyMatchdayReso
 }
 
 /** Trägt diese Zeile ein gespieltes Arena-Spiel (Duell oder Vierergruppe aus dem Motor)? */
-function istArenaZeile(zeile: LegacyMatchdayResolvePreview["disciplinePreviews"][number]["teamResults"][number]): boolean {
+export function istArenaZeile(zeile: LegacyMatchdayResolvePreview["disciplinePreviews"][number]["teamResults"][number]): boolean {
   if (zeile.resolutionSource === "arena") return true;
   return zeile.resolutionSource === "mini_dm_pod" && (zeile.miniDmPod?.quelle === "ffa" || zeile.miniDmPod?.quelle === "bahn");
 }
@@ -83,6 +83,37 @@ function fehltArenaSpiel(submitted: LegacyMatchdayResolvePreview, server: Legacy
       return !gegenstueck || !istArenaZeile(gegenstueck);
     });
   });
+}
+
+type DisziplinVorschau = LegacyMatchdayResolvePreview["disciplinePreviews"][number];
+
+/** Was der Motor in dieser Disziplin ausgespielt hat: Endstand, Vierergruppe, Leistung je Spieler, Karten, Verletzungen. */
+function spielAbdruck(disziplin: DisziplinVorschau | undefined): string {
+  const teams = (disziplin?.teamResults ?? [])
+    .filter(istArenaZeile)
+    .map((zeile) => [
+      zeile.teamId,
+      zeile.duellSeiten ?? null,
+      zeile.miniDmPod ? [zeile.miniDmPod.podId, zeile.miniDmPod.platz, zeile.miniDmPod.wert, zeile.miniDmPod.teamWert ?? null] : null,
+      zeile.entries.map((entry) => [entry.playerId, entry.pointsAwarded ?? null]),
+    ])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  return JSON.stringify([teams, disziplin?.karten ?? [], disziplin?.verletzungen ?? []]);
+}
+
+/**
+ * Erzählt die eingereichte Preview ein anderes Spiel als der Server?
+ *
+ * GEFUNDEN AM 02.01. (Zeitfahren mit Zurufen): die Bühne lädt ihre Preview VOR dem Spiel. Ein Zuruf während des Spiels ändert den Ausgang; im
+ * Bild steht dann 21,1 : 24,2, in der alten Preview noch 22 : 23. Gebucht wurde die alte. Der Motor im Bild rechnet mit den gespeicherten
+ * Eingaben, der Server-Vorlauf auch (Signatur und Eingabe-Hash geprüft). Bei Arena-Spielen ist also der Server der Stand, den der Spieler sah.
+ */
+function zeigtAnderesSpiel(submitted: LegacyMatchdayResolvePreview, server: LegacyMatchdayResolvePreview): boolean {
+  return server.disciplinePreviews.some(
+    (disziplin) =>
+      disziplin.teamResults.some(istArenaZeile) &&
+      spielAbdruck(disziplin) !== spielAbdruck(submitted.disciplinePreviews.find((entry) => entry.disciplineId === disziplin.disciplineId)),
+  );
 }
 
 /**
@@ -132,6 +163,14 @@ export function decideResolvePreviewToBook(input: {
       preview: serverPreview,
       source: "server",
       rejectedReason: "submitted_preview_missing_arena_result",
+    };
+  }
+
+  if (zeigtAnderesSpiel(submitted, serverPreview)) {
+    return {
+      preview: serverPreview,
+      source: "server",
+      rejectedReason: "submitted_preview_arena_outdated",
     };
   }
 

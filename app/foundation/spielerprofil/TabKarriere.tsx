@@ -1,5 +1,6 @@
 "use client";
 
+import { NamenText } from "@/app/foundation/shared/NamenText";
 import { KlassenwechselListe } from "@/app/foundation/spielerprofil/karriere/Klassenwechsel";
 import { useMemo } from "react";
 
@@ -122,7 +123,7 @@ export function TabKarriere({ data, modell, charakterReiter = false }: { data: P
         ) : null}
         {geschichte ? (
           <Tafel titel="Geschichte" testId="spielerprofil-geschichte" className="kr-story" koerperClass="kr-scroll">
-            <div className="spr-story">{geschichte}</div>
+            <div className="spr-story"><NamenText text={geschichte} selbstId={data.playerId} /></div>
           </Tafel>
         ) : null}
       </div>

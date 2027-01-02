@@ -8,7 +8,7 @@
  * `laufzeitFensterFuer` — ohne gueltigen Stempel kommt `null` und alles rechnet wie vorher.
  */
 import type { GameState, Player, RosterEntry, TeamStrategyProfile } from "@/lib/data/olyDataTypes";
-import { laufzeitFenster, laufzeitFestigkeit, type LaufzeitFenster } from "@/lib/contracts/laufzeit-forderung";
+import { LAUFZEIT_FORDERUNG, laufzeitFenster, laufzeitFestigkeit, type LaufzeitFenster } from "@/lib/contracts/laufzeit-forderung";
 import { laufzeitAnziehung, laufzeitTendenzInfo } from "@/lib/contracts/laufzeit-tendenz";
 import { buildTransfermarktRosterTokenCounts, calculateTransfermarktFit, hasMercenaryTrait, type TransfermarktRosterTokenCounts } from "@/lib/market/transfermarkt-fit";
 import { laufzeitTendenzAktivFuer } from "@/lib/resolve/laufzeit-tendenz";
@@ -22,6 +22,8 @@ import { marktwertPerzentilListe } from "@/lib/contracts/handgeld-spielstand";
 import { handgeldAktivFuer } from "@/lib/resolve/handgeld-regel";
 import { alterPreisJeLaufzeit, deckleAlterPreis, erwarteteStaerken, laesstNach } from "@/lib/contracts/alter-laufzeit";
 import { leistungsGehaltFaktorOhneUnsereFuer } from "@/lib/contracts/leistungs-gehalt";
+import { angebotsRegelAktivFuer } from "@/lib/resolve/angebots-regel";
+import { traitsVon } from "@/lib/market/kaderrolle";
 import { alterVonSpieler, volkWerteFuer } from "@/lib/alter/lebenslauf";
 import { alterLaufzeitAktivFuer } from "@/lib/resolve/alter-laufzeit";
 import { starLohnAktivFuer } from "@/lib/resolve/star-lohn";
@@ -136,6 +138,18 @@ function laufzeitTeamRuf(gameState: GameState, teamId: string): number | null {
   }
 }
 
+/** Aufschlag je Saison über dem Wunsch: 8 %, aufstrebendes Talent 10 %, gierig/ehrgeizig +4 Punkte, loyal −3 (je höchstens einmal). */
+export function langJeSaisonVon(gameState: GameState, player: Player): number {
+  const zuege = traitsVon(player);
+  const typ = vertragsCharakterVon(player);
+  const gierig = typ === "soeldner" || typ === "titeljaeger" || zuege.some((t) => GIERIG.has(t));
+  const loyal = !gierig && (typ === "treu" || zuege.includes("loyal"));
+  const basis = istAufstrebendesTalent(gameState, player) ? LAUFZEIT_FORDERUNG.LANG_TALENT : LAUFZEIT_FORDERUNG.LANG_JE_SAISON;
+  return Math.round((basis + (gierig ? LAUFZEIT_FORDERUNG.LANG_GIERIG_PLUS : 0) - (loyal ? LAUFZEIT_FORDERUNG.LANG_LOYAL_MINUS : 0)) * 1000) / 1000;
+}
+
+const GIERIG = new Set(["mercenary", "opportunist", "egomaniac", "ambitious"]);
+
 /**
  * Das Laufzeit-Fenster eines Spielers fuer ein Angebot dieses Teams, oder `null`, solange die Regel nicht gilt. Das Wunschprofil kommt aus
  * `buildPlayerContractPreference` (dasselbe, das die Verhandlung und der Rabatt lesen), die Festigkeit aus dem Spielstand.
@@ -158,7 +172,9 @@ export function laufzeitFensterFuer(
   const tendenz = teamId && laufzeitTendenzAktivFuer(gameState)
     ? laufzeitTendenzInfo(laufzeitAnziehung({ fit: laufzeitTeamFit(gameState, teamId, player), ruf: laufzeitTeamRuf(gameState, teamId) }))
     : null;
-  const fenster = laufzeitFenster(profil, festigkeit, tendenz);
+  const grund = laufzeitFenster(profil, festigkeit, tendenz);
+  // Stempel `angebotsRegel` (02.01.): Aufschlag je Saison über der Wunschlänge nach Talent und Charakter.
+  const fenster = angebotsRegelAktivFuer(gameState) ? { ...grund, langJeSaison: langJeSaisonVon(gameState, player) } : grund;
   const verlauf = alterVerlaufFuer(gameState, player);
   if (!verlauf) return fenster;
   const leistung = leistungsGehaltFaktorOhneUnsereFuer(gameState, player.id);

@@ -1,0 +1,2 @@
+/* Bild als Link (Spielerprofil): kein eigener Kasten, das Layout bleibt wie ohne Link. */
+.bc-name.ds-bildlink { display: contents; }

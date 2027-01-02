@@ -236,7 +236,7 @@ export function OfficeBilanzLaufend({
                 {zeilen.map((z) => {
                   const d = diffVon(z);
                   const w = wertVon(z);
-                  const name = <SpielerZelle name={z.playerName} portrait={portrait(z.playerId)} className={z.className ?? ""}>
+                  const name = <SpielerZelle playerId={onOeffneProfil ? null : z.playerId} name={z.playerName} portrait={portrait(z.playerId)} className={z.className ?? ""}>
                     <small>{z.className}</small>
                     {z.verkauft ? <i className="ol-mk">verkauft</i> : null}
                   </SpielerZelle>;

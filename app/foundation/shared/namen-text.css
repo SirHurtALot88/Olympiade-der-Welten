@@ -1,0 +1,67 @@
+.namen-halt,
+.arb-halt.mit-karte {
+  position: relative;
+}
+/* Doppelte Klasse: Seiten-CSS fuer `button` darf die Unterstreichung nicht wegnehmen (Chris: „muss unterstrichen sein“). */
+button.namen-name.namen-name {
+  display: inline;
+  min-height: 0;
+  min-width: 0;
+  background: none;
+  border: 0;
+  border-bottom: 2px dotted currentColor;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  color: inherit;
+  cursor: pointer;
+}
+button.namen-name.namen-name[aria-disabled="true"] {
+  cursor: help;
+}
+.namen-kz {
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+.namen-karte {
+  display: none;
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  z-index: var(--z-hover);
+  gap: 0.6rem;
+  padding: 0.45rem 0.6rem;
+  width: max-content;
+  background: #15181f;
+  color: #f2efe6;
+  border: 1px solid #6b7080;
+  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.45);
+  font: 400 0.95rem/1.25 var(--schrift-zahl, sans-serif);
+  font-style: normal;
+  text-align: left;
+  text-decoration: none;
+}
+.namen-halt:hover > .namen-karte,
+.namen-halt:focus-within > .namen-karte,
+.arb-halt.mit-karte:hover > .namen-karte,
+.arb-halt.mit-karte:focus-within > .namen-karte {
+  display: flex;
+}
+.namen-karte img,
+.namen-karte i {
+  width: 4.2rem;
+  height: 4.2rem;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: #2a2f3a;
+  font-style: normal;
+}
+.namen-karte > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}

@@ -42,6 +42,12 @@ Chris, 26.12.: Ja zu „Gespräch: Loben, Klartext oder Ruhe geben“ (löst sei
 - **Anzeige (M7b, 26.12.):** Zeile „Ansprache“ im Spielerprofil, Überblick. Vor der Wahl nur ein Charakterhinweis, Zahlen erst danach.
   Client-Code importiert `lib/morale/ansprache-kern.ts`, nie `ansprache.ts` (zieht Server-Code in den Build). Die Karte hat noch keinen Knopf.
 
+**Abnutzung und Fehlschlag (02.01., Teil `ansprache-abnutzung`, nur neue Spiele).** Chris (01.01.): „wie oft kann man ansprachen machen? wenn das moral und form boostet ist das ja op“.
+Je Spieler wirkt jede weitere Ansprache der Saison halb so stark (100, 50, 25, 12 %, egal welcher Ton; ersetzt die Gewöhnung je Ton), im
+ganzen Klub jede 5 % schwächer als die davor; beides nur auf gute Anteile. Der passende Ton geht in 15 % daneben, ein neutraler in 35 %:
+dann Moral −3 und kein Formziel (`daneben` am Eintrag, saatfest je Klub, Spieler, Spieltag). Gilt für Mensch, KI und delegiert gleich;
+die KI rechnet mit der Erwartung. Zahlen in `ansprache-kern.ts`, ungemessen. Rückweg `OLY_MENSCHEN_AUS=ansprache-abnutzung`.
+
 ## Gebaute Pakete
 
 - **M3 Zusammenwachsen** (`beziehungen`): `docs/design/zusammenwachsen-26-12.md`.

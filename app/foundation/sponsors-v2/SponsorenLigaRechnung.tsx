@@ -16,6 +16,7 @@ import type { SponsorUebersicht } from "@/lib/sponsors/sponsor-uebersicht";
 import { useTabellenSortierung, type SortSpalte } from "@/lib/ui/tabellen-sortierung";
 
 import { BilanzSaeulen, FarbMarke, SponsorWappenBild } from "./sponsoren-bits";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type LigaZeile = {
   rang: number;
@@ -162,8 +163,12 @@ export function SponsorenLigaAnsicht({ gameState, teamId, u }: { gameState: Game
                 <td className="l">
                   <div className="so-tm">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {z.logo ? <img src={z.logo} alt="" /> : null}
-                    <span className="h">{z.teamName}</span>
+                    {z.logo ? (
+                      <TeamLink id={z.teamId} className="so-bl">
+                        <img src={z.logo} alt="" />
+                      </TeamLink>
+                    ) : null}
+                    <span className="h"><TeamLink id={z.teamId}>{z.teamName}</TeamLink></span>
                   </div>
                 </td>
                 <td className="l">

@@ -36,15 +36,19 @@ export function OffeneBoni({ zeilen }: { zeilen: Zeile[] }) {
     null,
   );
   if (zeilen.length === 0) return null;
-  const cols = { "--cols": "minmax(0,1.3fr) minmax(0,0.9fr) minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,0.8fr)" } as CSSProperties;
+  // Laufen alle Zusagen nur in dieser Saison, sagen beide Betragsspalten dasselbe: dann reicht eine.
+  const eine = zeilen.every((z) => Math.abs(z.bisSaisonende - z.offen) < 0.005);
+  const spalten = eine ? SPALTEN.filter((s) => s.id !== "saison") : SPALTEN;
+  const cols = { "--cols": `minmax(0,1.3fr) minmax(0,0.9fr) minmax(0,1.6fr) minmax(0,1.1fr)${eine ? "" : " minmax(0,1fr)"} minmax(0,0.8fr)` } as CSSProperties;
+  const summe = zeilen.filter((z) => z.rolle === "zahlt").reduce((x, z) => x + z.offen, 0);
   return (
-    <div className="fin-boni" data-testid="fin-offene-boni">
-      <div className="fin-hinweis">
-        <b>Kommende Zahlungen: offene Boni</b>
-        <span>Fällig nur, wenn der Spieler spielt. Verlässt er den Klub, der zahlt, ist Schluss.</span>
-      </div>
+    <details className="fin-boni" data-testid="fin-offene-boni">
+      <summary className="fin-hinweis">
+        <b>Kommende Zahlungen: offene Boni ({zeilen.length}{summe > 0 ? `, wir zahlen höchstens ${geld(summe)}` : ""})</b>
+        <span>Fällig nur, wenn der Spieler spielt. Verlässt er den Klub, der zahlt, ist Schluss. Klicken zum Aufklappen.</span>
+      </summary>
       <div className="fin-th" style={cols}>
-        {SPALTEN.map((s) => {
+        {spalten.map((s) => {
           const k = kopf(s.id);
           return (
             <button key={s.id} type="button" className={`fin-sk${s.re ? " fin-re" : ""}${k.aktiv ? " is-an" : ""}`} onClick={k.onKlick} aria-sort={k.ariaSort} data-bc-tip={s.tip ?? "Klick sortiert, nochmal klicken dreht die Richtung"}>
@@ -60,10 +64,10 @@ export function OffeneBoni({ zeilen }: { zeilen: Zeile[] }) {
           <span className="fin-qu">{ART[z.vertrag.art] ?? "Bonus"}</span>
           <span className="fin-qu">{z.rolle === "zahlt" ? `wir an ${z.gegenName}` : `${z.gegenName} an uns`}</span>
           <span className="fin-qu">{z.stand}</span>
-          <span className="fin-bt bc-t">{geld(z.bisSaisonende)}</span>
+          {eine ? null : <span className="fin-bt bc-t">{geld(z.bisSaisonende)}</span>}
           <span className="fin-bt bc-t">{geld(z.offen)}</span>
         </div>
       ))}
-    </div>
+    </details>
   );
 }

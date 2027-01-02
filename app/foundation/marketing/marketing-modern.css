@@ -146,6 +146,12 @@
   gap: 8px;
   padding: 10px 12px;
 }
+.mk-topstar {
+  margin: 0;
+  font-weight: 700;
+  cursor: help;
+}
+
 .mk-note {
   margin: 0;
   font-size: var(--fin-klein);

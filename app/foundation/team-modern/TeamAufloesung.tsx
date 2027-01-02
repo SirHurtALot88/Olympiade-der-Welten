@@ -16,6 +16,7 @@ import { de } from "../transfermarkt-modern/tm-format";
 import "./aufloesung.css";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
 import { vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type TeamAufloesungProps = {
   gameState: GameState;
@@ -50,9 +51,11 @@ export default function TeamAufloesung({ gameState, angebote, beschaeftigt, port
           const fragt = nachfrage === angebot.playerId && !zuWenig;
           return (
             <li key={angebot.playerId} className="tsa-zeile" data-testid="team-aufloesung-zeile" data-player-id={angebot.playerId}>
-              <span className="tsa-bild" aria-hidden="true">
-                {portrait?.src ? <OptimizedMediaImage src={portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
-                <i>{portrait?.initials ?? angebot.playerName.slice(0, 1)}</i>
+              <span className="tsa-bild">
+                <SpielerBildLink id={angebot.playerId}>
+                  {portrait?.src ? <OptimizedMediaImage src={portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+                  <i>{portrait?.initials ?? angebot.playerName.slice(0, 1)}</i>
+                </SpielerBildLink>
               </span>
               <div className="tsa-wer">
                 <b>

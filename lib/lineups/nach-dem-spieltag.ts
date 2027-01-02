@@ -10,6 +10,7 @@
  * ueberschrieben). Die Moral-Tafel zeigt deshalb den heutigen Wert und den staerksten gespeicherten
  * Grund mit seiner Punktwirkung, nicht "vorher -> nachher".
  */
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { duellErgebnisAnzeige, duellErgebnisText, gruppenWertText } from "@/lib/foundation/ergebnis-anzeige";
 import type { DisciplineResultRecord, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
@@ -40,7 +41,7 @@ export type SpieltagsDisziplin = {
 };
 
 /** Verletzt: nicht einsetzbar, solange die gespeicherte Sperre laeuft (Anzeige; die Spielregel liegt in der Wertung). */
-export type VerletzungsStand = { nichtEinsetzbar: boolean; nochSpieltage: number | null };
+export type VerletzungsStand = { nichtEinsetzbar: boolean; nochSpieltage: number | null; /** „noch 8 bis 14 Spieltage“ bei benannter Verletzung */ restText?: string };
 
 export type SpielerPp = {
   /** Player Points dieses Spieltags (Summe der gebuchten Zeilen, wie der Saison-Ledger). */
@@ -224,7 +225,7 @@ export function formZeile(m: FormMeldung, disziplinName: (id: string) => string 
   const dn = m.disziplinId ? disziplinName(m.disziplinId) : null;
   const erschoepfungBremse = m.bremse?.art === "erschoepfung" ? m.bremse.punkte : 0;
   let kurz: string;
-  const dauer = stand?.nochSpieltage != null ? ` (noch ${stand.nochSpieltage} ${stand.nochSpieltage === 1 ? "Spieltag" : "Spieltage"})` : "";
+  const dauer = stand?.restText ? ` (${stand.restText})` : stand?.nochSpieltage != null ? ` (noch ${stand.nochSpieltage} ${stand.nochSpieltage === 1 ? "Spieltag" : "Spieltage"})` : "";
   const sperre = stand?.nichtEinsetzbar ? `nicht einsetzbar${dauer}` : null;
   if (m.bremse?.art === "verletzung") {
     const leistung = m.eingesetzt !== false && dn && m.abstand != null ? `${dn} ${m.abstand > 0 ? "+" : m.abstand < 0 ? "\u2212" : "\u00b1"}${Math.abs(m.abstand)} \u00b7 ` : "";
@@ -354,6 +355,8 @@ export function verletzungsStand(gameState: GameState, playerId: string, teamId:
   if (!sicht.isUnavailable) return { nichtEinsetzbar: false, nochSpieltage: null };
   // Karten-Sperre (16.12.): genau ein Spieltag, kein Verletzungsende im Spielstand.
   if (sicht.gesperrt && sicht.injuryStatus !== "injured") return { nichtEinsetzbar: true, nochSpieltage: 1 };
+  const angabe = verletzungsAngabeFuer(gameState, playerId);
+  if (angabe) return { nichtEinsetzbar: true, nochSpieltage: angabe.spanne?.max ?? null, restText: angabe.restText };
   const ids = gameState.season.matchdayIds ?? [];
   const bis = sicht.injuryUntilMatchday ? ids.indexOf(sicht.injuryUntilMatchday) : -1;
   const jetzt = ids.indexOf(naechster);

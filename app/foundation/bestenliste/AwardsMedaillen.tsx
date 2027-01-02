@@ -5,7 +5,6 @@
  * zwanzig Disziplinen. Abgeschlossene Saisons zeigen die gebuchte Vergabe, die laufende den Stand, als wäre heute Schluss
  * (gerechnet mit derselben Funktion wie die Buchung). Löst die alte Medaillen-Sicht aus `LeadersModern` ab.
  */
-import { useState } from "react";
 
 import {
   AchsenStrich,
@@ -16,7 +15,6 @@ import {
   Spaltenkopf,
   TipInhalt,
   Tz,
-  Wappen,
   naechsterSort,
   oderStrich,
   sortiere,
@@ -24,11 +22,14 @@ import {
   type Sort,
   type Spalte,
   type TeamKurz,
+  WappenLink,
 } from "@/app/foundation/bestenliste/teile";
 import type { BlAwardSaison } from "@/lib/foundation/bestenlisten/awards-modell";
 import type { BlDisziplin } from "@/lib/foundation/bestenlisten/spieler-modell";
 import { LEADERS_PRAEMIE } from "@/lib/foundation/leaders-modern";
 import { PODEST_PUNKTE, PODEST_PUNKTE_TEXT, podestPunkte } from "@/lib/foundation/medaillen-punkte";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 const MED = ["gold", "silber", "bronze"] as const;
 
@@ -48,8 +49,8 @@ type Zeile = { teamId: string; name: string; g: number; s: number; b: number; ge
 
 export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTeam, zweiLigen, ownTeamId, spieltag }: Props) {
   const eigeneLiga = (ownTeamId ? ligaVonTeam.get(ownTeamId) : null) ?? 1;
-  const [liga, setLiga] = useState<1 | 2>(eigeneLiga);
-  const [sort, setSort] = useState<Sort>({ k: "rang", d: 1 });
+  const [liga, setLiga] = useSeitenStand<1 | 2>("bl:medaillen:liga", eigeneLiga);
+  const [sort, setSort] = useSeitenStand<Sort>("bl:medaillen:sort", { k: "rang", d: 1 });
   const vergabe = saison.medaillen;
   const teamName = (id: string) => teams.get(id)?.name ?? id;
 
@@ -119,7 +120,7 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
             {liste.map((x) => (
               <div key={x.teamId} className={`bl-lz${x.teamId === ownTeamId ? " mein" : ""}`} data-testid="bl-medaillen-zeile">
                 <span className="mi"><span className={`bl-rg r${rang.get(x.teamId)}`}>{rang.get(x.teamId)}</span></span>
-                <span className="li"><Wappen team={teams.get(x.teamId)} /><span className="bl-nm">{x.name}</span></span>
+                <span className="li"><WappenLink team={teams.get(x.teamId)} teamId={x.teamId} /><span className="bl-nm"><TeamLink id={x.teamId}>{x.name}</TeamLink></span></span>
                 <span>{oderStrich(x.g)}</span>
                 <span>{oderStrich(x.s)}</span>
                 <span>{oderStrich(x.b)}</span>
@@ -179,8 +180,8 @@ export default function AwardsMedaillen({ saison, disziplinen, teams, ligaVonTea
                         inhalt={<TipInhalt titel={`${d.name} · ${["Gold", "Silber", "Bronze"][m.platz - 1]}`} zeilen={[{ l: teamName(m.teamId), w: `${z(m.wert)} Ergebnispunkte` }, { l: "Preisgeld", w: `${z(m.geld, 2)} C` }]} fuss={m.geteilt ? "Geteilte Medaille, das Geld wird geteilt." : undefined} />}
                       >
                         <Medaille farbe={MED[m.platz - 1]!} />
-                        <Wappen team={teams.get(m.teamId)} />
-                        <span>{teamName(m.teamId)}</span>
+                        <WappenLink team={teams.get(m.teamId)} teamId={m.teamId} />
+                        <span><TeamLink id={m.teamId}>{teamName(m.teamId)}</TeamLink></span>
                       </Tz>
                     ))}
                     {podium.length > 3 ? (

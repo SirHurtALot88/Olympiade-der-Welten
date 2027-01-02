@@ -151,7 +151,7 @@ describe("foundation ui v2 roadmap contract", () => {
     expect(pageTypesText).toContain('| "inboxV2"');
     expect(shellText).toContain("<ScoutingModern");
     expect(shellText).toContain("<PostfachModern");
-    expect(navText).toContain('{ id: "inboxV2", label: "Inbox"');
+    expect(navText).toContain('{ id: "inboxV2", label: "Postfach"');
     expect(moduleHelpersText).toContain('label: "Scouting Hub"');
     expect(scopeText).toContain("getTransfermarktScoutingVisibilityBuckets");
   });

@@ -39,3 +39,5 @@
 .tmk .wiw .wege>.vb{flex:1 0 auto}
 .tmk .wiw .vb-unten{position:sticky;bottom:0;background:var(--flaeche-1);padding-top:.4em}
 .tmk .wiw .vb .abk-profil,.tmk .wiw .vb .abk-hinweis{display:none}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

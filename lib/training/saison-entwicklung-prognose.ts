@@ -14,6 +14,7 @@
  * 0), weil die echten PP der kommenden Spieltage niemand kennt. Verletzte Spieltage: kein T, kein L, kein A (wie gebucht).
  * Nichts hier schreibt in den Spielstand.
  */
+import { ausfallFuerVorschau } from "@/lib/verletzung/verletzungs-anzeige";
 import { wachstumsQuelleFuer } from "@/lib/resolve/wachstums-bremse";
 import { leistungErwartungFormelJeTag, wachstumsFaktorenFuer } from "@/lib/training/wachstums-formel-tag";
 import { leereRechnungsSumme, type RechnungsSumme } from "@/lib/training/wachstums-rechnung";
@@ -166,7 +167,7 @@ export function prognostiziereSaisonEntwicklung(input: {
   const grund: AttributWerte = {};
   let einsaetze = 0;
   for (const matchdayId of fenster) {
-    if (bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId).has(input.player.id)) {
+    if (ausfallFuerVorschau(gameState, matchdayId, bestimmeAusfallSpielerFuerSpieltag(gameState, matchdayId)).has(input.player.id)) {
       verletzt += 1;
       continue;
     }

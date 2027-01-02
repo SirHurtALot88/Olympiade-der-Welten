@@ -8,7 +8,7 @@
  * (`BcMoralGesicht`, Chris 18.11.). Fehlt ein Wert, bleibt der Teil leer statt etwas zu erfinden.
  */
 
-import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, SpielerLink } from "@/components/foundation/broadcast";
 import { moralFarbe, moralStufe } from "@/lib/morale/moral-anzeige";
 import { formBegruendung, type FormMoralAnzeige } from "@/lib/lineups/form-moral-anzeige";
 import { FARB_KURZ, type KartenWirkung } from "@/lib/lineups/formkarten-wirkung";
@@ -148,7 +148,7 @@ export function FormMoralUebersicht({
   zeilen,
   onWaehle,
 }: {
-  zeilen: Array<{ id: string; name: string; platz: string; a: FormMoralAnzeige }>;
+  zeilen: Array<{ id: string; playerId?: string; name: string; platz: string; a: FormMoralAnzeige }>;
   onWaehle: (id: string) => void;
 }) {
   if (zeilen.length === 0) return <p className="fm-leise">Noch niemand aufgestellt.</p>;
@@ -174,7 +174,7 @@ export function FormMoralUebersicht({
       </div>
       {zeilen.map((z) => (
         <button key={z.id} type="button" className="fm-zeile" onClick={() => onWaehle(z.id)}>
-          <b>{z.name}</b>
+          <b><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></b>
           <span className="fm-leise">{z.platz}</span>
           <FormMoralMarke a={z.a} />
           <span className={`t ${z.a.gesamtPct > 0 ? "bc-plus" : z.a.gesamtPct < 0 ? "bc-minus" : "fm-leise"}`}>{vz(z.a.gesamtPct)} %</span>

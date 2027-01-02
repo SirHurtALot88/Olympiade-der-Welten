@@ -256,3 +256,5 @@
 .kr-dj th:first-child, .kr-dj th:last-child { z-index: 2; }
 .kr-wl table { font-size: 0.9em; }
 .kr-wl td.kr-wl__klub { max-width: 8.5em; overflow: hidden; text-overflow: ellipsis; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

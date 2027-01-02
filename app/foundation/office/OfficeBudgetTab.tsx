@@ -47,6 +47,8 @@ import {
   verhandlungNeuFuer,
 } from "@/lib/finance/vorstand-gespraech";
 import { budgetHebelAktivFuer } from "@/lib/resolve/budget-hebel";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 import BudgetGespraech from "./BudgetGespraech";
 import { C, prozent, zahl } from "./office-format";
@@ -572,10 +574,12 @@ function Vereinbarung({
             </div>
             {tisch.map((z) => (
               <div key={z.teamId} className="ov-weg obu-tisch">
-                <OptimizedMediaImage src={getStaticTeamLogoUrl(z.teamId)} alt="" className="obu-logo" fallbackLabel={z.teamId} />
+                <TeamBildLink id={z.teamId}>
+                  <OptimizedMediaImage src={getStaticTeamLogoUrl(z.teamId)} alt="" className="obu-logo" fallbackLabel={z.teamId} />
+                </TeamBildLink>
                 <div>
                   <h4>
-                    {z.ownerLabel} · {z.teamName}
+                    {z.ownerLabel} · <TeamLink id={z.teamId}>{z.teamName}</TeamLink>
                   </h4>
                   <p>{z.fuehrung === "ki" ? "die KI führt das Gespräch" : "selbst geführt"}</p>
                 </div>

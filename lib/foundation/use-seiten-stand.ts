@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
+import { hoereAufReiterWunsch, leseReiterWunsch } from "@/lib/foundation/reiter-wunsch";
 import { leseSeitenWert, meldeSeitenWert } from "@/lib/foundation/seiten-stand";
 
 /**
@@ -11,6 +12,8 @@ import { leseSeitenWert, meldeSeitenWert } from "@/lib/foundation/seiten-stand";
  */
 export function useSeitenStand<T>(schluessel: string, start: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
   const [wert, setWert] = useState<T>(() => {
+    const gewuenscht = leseReiterWunsch<T>(schluessel);
+    if (gewuenscht !== undefined) return gewuenscht;
     const gemerkt = leseSeitenWert<T>(schluessel);
     if (gemerkt !== undefined) return gemerkt;
     return typeof start === "function" ? (start as () => T)() : start;
@@ -20,5 +23,7 @@ export function useSeitenStand<T>(schluessel: string, start: T | (() => T)): [T,
     aktuell.current = wert;
   }, [wert]);
   useEffect(() => meldeSeitenWert(() => [schluessel, aktuell.current]), [schluessel]);
+  // Reiter auf Wunsch der Suche (`reiter-wunsch.ts`).
+  useEffect(() => hoereAufReiterWunsch(schluessel, (neu) => setWert(neu as T)), [schluessel]);
   return [wert, setWert];
 }

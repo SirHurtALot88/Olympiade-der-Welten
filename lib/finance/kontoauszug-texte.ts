@@ -43,6 +43,7 @@ const TRANSFER_QUELLE: Record<string, string> = {
   auslandsangebot: "Angebot aus dem Ausland",
   spielervermittler: "Über den Spielervermittler",
   verkauf_vormerkung: "Zugesagter Verkauf",
+  fenster_ueberhang: "Kader war zum Fensterschluss zu voll",
 };
 
 /** Zusätze, die der Saisonlauf an eine Quelle hängt (`…_refill_buy_funding_sell`). */
@@ -160,7 +161,7 @@ const LEDGER_TEXT: Record<string, string> = {
   scoutAuftraegeByTeamId: "Scouting-Aufträge",
   objectiveRewardApplyLogs: "Vorstandsziele",
   spieltagFinanzen: "Spieltag-Abrechnung",
-  sponsorEvents: "Sponsor-Ereignisse",
+  sponsorEvents: "Sponsorentermine",
   sponsorPayoutLogs: "Sponsor-Auszahlung",
   "teams.budget + startbudgetStaffel": "Startbudget",
   transferHistory: "Transferverlauf",

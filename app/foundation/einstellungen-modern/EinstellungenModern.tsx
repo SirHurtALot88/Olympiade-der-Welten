@@ -13,6 +13,7 @@
  * Nebel-Schalter die neue Host-Route `/api/team-settings/regeln` (Aktion `spielregel_update`). Mehrspieler: nichts ist auf Chris verdrahtet, Besitzer
  * und Teams kommen aus den Team-Steuerungs-Einstellungen des Spielstands.
  */
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { KI_STUFEN, KI_STUFE_LABEL, KI_STUFE_TEXT, kiSpielStufeFuer, kiStufenMenschen, type KiStufe } from "@/lib/resolve/ki-stufen";
 import { useEffect, useMemo, useState } from "react";
 
@@ -127,7 +128,7 @@ export default function EinstellungenModern(props: EinstellungenModernProps) {
   } = props;
   const gs = gameState;
 
-  const [reiter, setReiter] = useState<Reiter>(leseReiterAusUrl);
+  const [reiter, setReiter] = useSeitenStand<Reiter>("einstellungen:reiter", leseReiterAusUrl);
   const [meldung, setMeldung] = useState<{ text: string; art: "g" | "w" } | null>(null);
   const [schreibt, setSchreibt] = useState(false);
 

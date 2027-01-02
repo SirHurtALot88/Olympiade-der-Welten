@@ -11,9 +11,11 @@
  * Privat bleibt privat: aus dem Ereignisbuch nur die Antworten, die der Brief selbst als öffentlich beschreibt; Freunde nur
  * aus der bekannten Vorgeschichte; bei Sensation und Absturz nie der Rang nach Werten, nur eine grobe Stufe (Nebel).
  */
+import { spanneDativ } from "@/lib/verletzung/verletzungs-spanne";
 import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
+import { festeWechsel, klubAnzeige } from "@/lib/zeitung/wechsel";
 import { SENSATION_POINTE, sensationEinordnung, sensationLage, sensationPapier, sensationPp, sensationTitel, type SensationWerte } from "@/lib/zeitung/sport-saetze";
 import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
@@ -31,7 +33,7 @@ import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensa
 import { frisch, klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
 import type { Auftritt, Klub, Spieler } from "@/lib/zeitung/lage";
-import { reihe, satz, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import { reihe, satz, streu, zahl, zahlwort, Zahlwort, komma } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
 
 /** Aus der anderen Liga kommt nur das ganz Große in die Zeitung. */
@@ -88,7 +90,19 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           const stufe = PAPIER[papierStufe(a.rangNachWert, a.feld)];
           const ergebnis = satz`Platz ${a.platz} von ${a.feld}`;
           const wer = einordneSpieler(lage.saison, a.playerId, lage.nr);
-          const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null };
+          const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null,
+            neu: festeWechsel(lage.saison).some((w) => w.vollzogen && w.spielerId === a.playerId && w.zuId === a.teamId),
+            verletzt: lage.saison.tage.some((t) => t.nr < lage.nr && t.verletzte.some((v) => v.spielerId === a.playerId)) };
+          const wechsel = festeWechsel(lage.saison).find((w) => w.vollzogen && w.spielerId === a.playerId && w.zuId === a.teamId);
+          const pause = lage.saison.tage.filter((t) => t.nr < lage.nr).flatMap((t) => t.verletzte.filter((v) => v.spielerId === a.playerId).map((v) => v.spieltage));
+          const vorgeschichte = wechsel
+            ? `neu gewechselt${wechsel.vonId ? ` von ${klubAnzeige(lage.saison, wechsel.vonId).name}` : ""}`
+            : pause.length
+              ? `war in dieser Saison ${pause.reduce((x, y) => x + y, 0)} Spieltage verletzt`
+              : s.einsaetze <= 1
+                ? `die ${Math.max(0, s.spieltage - 1)} Spieltage davor ohne Einsatz im Kader`
+                : `bisher ${s.einsaetze - 1} Einsätze in dieser Saison`;
+          const fakten = [{ feld: "Vorgeschichte", wert: vorgeschichte }];
           const titel = frisch(lage, "K01t", sensationTitel(s));
           const papier = frisch(lage, P.er ? "K01s" : "K01s:ohne", sensationPapier(s));
           // Ohne bekanntes Geschlecht trägt schon der Papier-Satz den Namen: keine Einordnung davor, sonst steht er zweimal da.
@@ -96,9 +110,9 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           const pp = !eigener || eigener.pp <= 0 ? null : frisch(lage, alleinVorn && eigener.pp >= hoechstePp - 0.005 ? "K01w:allein" : "K01w", sensationPp(zahl(eigener.pp), alleinVorn && eigener.pp >= hoechstePp - 0.005));
           const text = satz`${einordnung ? satz`${einordnung.wert} ` : []}${papier.wert}${pp ? satz` ${pp.wert}` : []}`;
           const textIds = [titel.id, papier.id, ...(einordnung ? [einordnung.id] : []), ...(pp ? [pp.id] : [])];
-          if (platz !== "A") return { titel: titel.wert, text: [text], bild: P.bild, textIds };
+          if (platz !== "A") return { titel: titel.wert, text: [text], bild: P.bild, textIds, fakten };
           const pointe = frisch(lage, "K01p", SENSATION_POINTE);
-          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [text], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id), textIds: [...textIds, pointe.id] };
+          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [text], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id), textIds: [...textIds, pointe.id], fakten };
         },
       },
     ];
@@ -940,7 +954,7 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
   const P = v ? lage.saison.spieler(v.spielerId) : null;
   if (!v || !P) return [];
   const K = klub(lage, v.klubId);
-  const dauer = v.spieltage === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.spieltage)} Spieltagen`;
+  const dauer = v.dauer.min !== v.dauer.max ? `in den nächsten ${spanneDativ(v.dauer)}` : v.dauer.max === 1 ? "am nächsten Spieltag" : `in den nächsten ${zahlwort(v.dauer.max)} Spieltagen`;
   const weitere = faelle.filter((x) => x.klubId === v.klubId).length - 1;
   return [
     {
@@ -951,11 +965,24 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
       ereignis: true,
       klubs: [K.id],
       spieler: [P.id],
-      baue: () => ({
-        titel: lage.w("K12t", [satz`${P.n} fällt aus.`, satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`]),
-        text: [satz`${P.n} fehlt ${K.dat} ${dauer}.${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
-        bild: P.bild,
-      }),
+      baue: () => {
+        // 02.01. (Grund und Folge): Diagnose, was fehlt, wer am naechsten dran ist.
+        const wer = einordneSpieler(lage.saison, v.spielerId, lage.nr);
+        const E = wer?.ersatzId ? lage.saison.spieler(wer.ersatzId) : null;
+        const stark = wer?.staerksteDisziplin ? lage.saison.disziplinName(wer.staerksteDisziplin.id) : null;
+        const beitrag = wer && wer.einsaetze > 0 ? satz` Damit fehlen ${komma(wer.pp, 1)} PP aus ${zahl(wer.einsaetze)} ${wer.einsaetze === 1 ? "Einsatz" : "Einsätzen"}${stark ? `, die meisten davon ${stark.im}` : ""}.` : satz` Bisher kam ${P.n} noch nicht zum Einsatz.`;
+        const folge = E ? satz` Am nächsten dran ist ${E.n}.` : [];
+        return {
+          titel: wer?.rolle === "leistungstraeger" ? satz`${K.Nom} ${K.v("verliert", "verlieren")} ${K.v("den", "den")} Besten: ${P.n} fällt aus.` : satz`${P.n} fällt ${K.bei} ${dauer} aus.`,
+          text: [satz`${v.diagnose ? `${v.diagnose}: ` : ""}${P.n} fehlt ${K.dat} ${dauer}.${beitrag}${folge}${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
+          bild: P.bild,
+          fakten: [
+            { feld: "Diagnose", wert: v.diagnose ?? "nicht bekannt" },
+            { feld: "Ausfall", wert: dauer },
+            ...(E ? [{ feld: "Nächster Mann", wert: E.name }] : []),
+          ],
+        };
+      },
     },
   ];
 }

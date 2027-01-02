@@ -82,7 +82,20 @@ export function zeitungBeimSpieltagswechsel(vorher: GameState, nachher: GameStat
     const mitWechsel = wechsel ? { ...vorher, seasonState: { ...vorher.seasonState, managerWechsel: wechsel } } : vorher;
     // PRESSE: auch eine Geschichte, die beim Abschluss dieses Spieltags aufkam, steht in seiner Ausgabe.
     const presse = nachher.seasonState.presse;
-    const stand = presse ? { ...mitWechsel, seasonState: { ...mitWechsel.seasonState, presse } } : mitWechsel;
+    const mitPresse = presse ? { ...mitWechsel, seasonState: { ...mitWechsel.seasonState, presse } } : mitWechsel;
+    // Karriereenden und Einigungen, die erst beim Abschluss fallen, gehoeren ebenfalls in diese Ausgabe.
+    const dazu = {
+      karriereBuch: nachher.seasonState.karriereBuch,
+      angebote: nachher.seasonState.angebote,
+      auslandsAngebotListe: nachher.seasonState.auslandsAngebotListe,
+    };
+    const stand = {
+      ...mitPresse,
+      seasonState: {
+        ...mitPresse.seasonState,
+        ...(Object.fromEntries(Object.entries(dazu).filter(([, v]) => v !== undefined)) as typeof dazu),
+      },
+    };
     const archiv = friereAusgabenEin(stand, input.saveId);
     // Wiederholschutz: was jetzt neu eingefroren wird, gilt als gelesen.
     const alt = new Set((stand.seasonState.zeitungsArchiv ?? []).filter((e) => e.seasonId === stand.season.id).map((e) => e.nr));

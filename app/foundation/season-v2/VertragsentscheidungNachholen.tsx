@@ -18,6 +18,7 @@ import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 
 import "@/components/foundation/broadcast/broadcast.css";
 import "./season-finale.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 export type VertragsentscheidungNachholenProps = {
   gameState: GameState;
@@ -69,7 +70,7 @@ export default function VertragsentscheidungNachholen(props: Vertragsentscheidun
             {zeilen.map((zeile) => (
               <li key={zeile.rosterId} data-player={zeile.playerId}>
                 <span>
-                  <strong>{zeile.name}</strong>
+                  <strong><SpielerLink id={zeile.playerId}>{zeile.name}</SpielerLink></strong>
                   <small>
                     MW {formatWert(zeile.marktwert)} C · Gehalt {formatWert(zeile.gehalt)} C · Vertrag schon ausgelaufen
                   </small>

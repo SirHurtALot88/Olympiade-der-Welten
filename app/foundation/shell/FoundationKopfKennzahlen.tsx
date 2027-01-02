@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import CashGuvKarte from "@/app/foundation/shell/CashGuvKarte";
 import { de } from "@/app/foundation/transfermarkt-modern/tm-format";
 import { KennzahlKachel } from "@/components/foundation/broadcast/Kennzahl";
+import { useDraftKopfRang } from "@/lib/foundation/draft-kopf-rang";
 import { baueKopfKennzahlen } from "@/lib/foundation/kopf-kennzahlen";
 import { gehaltsKarte, kaderstaerkeKarte, marktwertKarte } from "@/lib/foundation/kennzahl-karte";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
@@ -43,6 +44,8 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
       }),
     [gameState, teamId, playerRatingsById],
   );
+  const draftRang = useDraftKopfRang(teamId);
+  const rangLiga = draftRang ?? k.rangLiga;
   const feldName = k.ligaName ?? "Liga";
   const anzahl = k.ovrZeilen.length;
   const laedt = !playerRatingsById || playerRatingsById.size === 0;
@@ -66,8 +69,8 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
         .join(" ");
 
   // Die schmale Zeile 1 zeigt nur die Zahl und ein kurzes Wort; was früher als zweite Zeile darunter stand, steht in der Hover-Karte.
-  const staerke = kaderstaerkeKarte({ zeilen: k.ovrZeilen, rang: k.rangLiga, feld: k.feldOvr, feldName, laedt });
-  const alleTeams = k.rangAlle != null ? `Unter allen Teams: ${k.rangAlle}. von ${k.alleGroesse}. ` : "";
+  const staerke = kaderstaerkeKarte({ zeilen: k.ovrZeilen, rang: rangLiga, feld: k.feldOvr, feldName, laedt });
+  const alleTeams = draftRang == null && k.rangAlle != null ? `Unter allen Teams: ${k.rangAlle}. von ${k.alleGroesse}. ` : "";
   const wert = marktwertKarte({ zeilen: k.mwZeilen, summe: k.mwSumme, feld: k.feldMw, feldName });
   const schnitt = anzahl > 0 ? `Im Schnitt ${de(k.mwSumme / anzahl)} je Spieler. ` : "";
 
@@ -75,7 +78,7 @@ export default function FoundationKopfKennzahlen({ gameState, teamId, playerRati
     <div className="bc fb-kz fb-kz--kopf" data-testid="foundation-kopf-kennzahlen">
       <KennzahlKachel
         label="Kaderstärke"
-        gross={k.rangLiga != null ? `${k.rangLiga}.` : "—"}
+        gross={rangLiga != null ? `${rangLiga}.` : "—"}
         // „10. in Liga 1“ statt „10. Liga 1“: die Zahl ist der Rang, nicht Teil des Liga-Namens (23.12.).
         klein={k.ligaName ? `in ${k.ligaName}` : feldName}
         titel="Kaderstärke = Mittel der besten 6 je Disziplin, Rang in der eigenen Liga, klein gegen alle Teams (Rang 1 ist der beste). Klick öffnet die Spieler-Ranks."

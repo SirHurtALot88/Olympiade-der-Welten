@@ -16,6 +16,22 @@ export function naechsteArenaLadeWiederholungMs(bisherigeWiederholungen: number)
   return ARENA_LADE_WIEDERHOLUNGEN_MS[bisherigeWiederholungen] ?? null;
 }
 
+/**
+ * ARENA-SPIEL FEHLT (02.01., Chris: „irgendeine Disziplin … sofort berechnet …, ohne dass ich in eine Arena … gekommen bin“): hat eine
+ * Disziplin ein Spiel im Bild, liegt es aber nicht vor, bot die Arena nur „Disziplin werten“ an. Ein Klick buchte sie ungesehen. Jetzt
+ * holt sie das Spiel erst still noch zweimal, danach ist „Arena erneut laden“ der Hauptknopf.
+ */
+export const ARENA_BILD_WIEDERHOLUNGEN_MS = [2_000, 5_000] as const;
+
+export function naechsteArenaBildWiederholungMs(bisherigeWiederholungen: number): number | null {
+  return ARENA_BILD_WIEDERHOLUNGEN_MS[bisherigeWiederholungen] ?? null;
+}
+
+/** Wartet die Arena noch auf ihr Spiel (stille Wiederholung geplant oder unterwegs)? Dann steht der Ladebalken da, kein Wertungsknopf. */
+export function arenaBildWirdNachgeladen(input: { spielFehlt: boolean; laedtGerade: boolean; wiederholungen: number }): boolean {
+  return input.spielFehlt && (input.laedtGerade || naechsteArenaBildWiederholungMs(input.wiederholungen) != null);
+}
+
 export function arenaLadeZustand(previewState: "idle" | "loading" | "ready" | "unavailable"): ArenaLadeZustand {
   if (previewState === "unavailable") return "fehlgeschlagen";
   if (previewState === "ready") return "ohne_wertung";
