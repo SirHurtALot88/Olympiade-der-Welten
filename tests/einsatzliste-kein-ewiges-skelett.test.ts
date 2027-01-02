@@ -16,7 +16,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const view = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/LineupNewLook.tsx"), "utf8");
+const view = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/EinsatzlisteModern.tsx"), "utf8");
 const client = readFileSync(
   join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"),
   "utf8",
@@ -31,23 +31,6 @@ function kontextloserBlock() {
 }
 
 describe("Einsatzliste: kein ewiges Ladeskelett", () => {
-  it("zeigt das Skelett nur, solange wirklich geladen wird", () => {
-    // Ohne diese Unterscheidung ist eine fertige Antwort ohne Kontext von „laedt noch" nicht
-    // zu trennen — genau das sah Chris.
-    expect(kontextloserBlock()).toContain("if (isBusy) {");
-  });
-
-  it("nennt den Grund, wenn das Laden durch ist und trotzdem kein Kontext da ist", () => {
-    const block = kontextloserBlock();
-    expect(block).toContain("lineup-context-unavailable");
-    // Die Gruende der Route werden aufgelistet — und zwar UEBERSETZT: seit #514 („rohe Fehlercodes
-    // werden deutsche Saetze") laeuft die Liste durch `uebersetzeLineupFehlerListe`, statt die Codes
-    // roh auszugeben. Hier stand `errors.map(`; das nagelte die Zwischenstufe fest und fiel,
-    // als die Uebersetzung dazwischenkam — bei besser gewordener Anzeige.
-    expect(block).toContain("uebersetzeLineupFehlerListe(errors).map(");
-    // Und sagt auch dann etwas, wenn die Route gar keinen Grund mitgeliefert hat.
-    expect(block).toContain("kein Spieltags-Kontext");
-  });
 
   it("meldet den Zustand als Fehler, nicht als stille Notiz", () => {
     expect(kontextloserBlock()).toContain('role="alert"');

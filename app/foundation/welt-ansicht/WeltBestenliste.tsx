@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
-import { BcPanel, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcPanel, BcTable, NamenLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { weltKlub, weltSpielerListe, type WeltKontinent, type WeltSpielerZeile } from "@/lib/schatten/schatten-anzeige";
 
@@ -23,7 +23,10 @@ export default function WeltBestenliste({
   limit = 50,
   onSpieler,
   kompakt = false,
+  onOpenTeam,
 }: {
+  /** Klick auf das Klubkürzel öffnet die Teamseite (statt des Spielerprofils der Zeile). */
+  onOpenTeam?: (teamId: string) => void;
   gameState: Pick<GameState, "schattenWelt" | "season" | "players">;
   kontinent: WeltKontinent;
   /** `null` = alle Ligen des Kontinents. */
@@ -88,7 +91,15 @@ export default function WeltBestenliste({
         return (
           <span className="wlt-name" data-bc-tip={z.klubName}>
             {stamm && !kompakt ? <KlubMarke klub={stamm} /> : null}
-            <small>{z.klubKuerzel}</small>
+            <small onClick={(e) => e.stopPropagation()}>
+              {onOpenTeam ? (
+                <NamenLink als="span" onOpen={() => onOpenTeam(z.klubId)} titel={`${z.klubName} · Teamseite öffnen`} testId="welt-spieler-klub">
+                  {z.klubKuerzel}
+                </NamenLink>
+              ) : (
+                z.klubKuerzel
+              )}
+            </small>
           </span>
         );
       },

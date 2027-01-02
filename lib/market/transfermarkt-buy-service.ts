@@ -198,6 +198,8 @@ export type TransfermarktBuyPreview = {
   verhandlungsInfo?: VerhandlungsInfo | null;
   /** Laufzeit-Forderung (28.11.): Fenster, Aufschlag und Absage fuer die angebotene Laufzeit; `null` ohne Regel. */
   laufzeitForderung?: LaufzeitBewertung | null;
+  /** Nur Vorschau am Draft-Tisch (02.01.): seine Gehaltsforderung fuer 1 bis 5 Saisons. */
+  forderungJeLaufzeit?: (number | null)[];
   /** HANDGELD (H1, Stempel `handgeldRegel`): einmalig bei Unterschrift aus der Kasse, nie Teil der Ablöse; `null` ohne Regel. */
   handgeld?: HandgeldInfo | null;
   /** EXTRA-HANDGELD (22.12.): darf der Mensch hier freiwillig drauflegen, und wie viel mehr Gehalt zählt es für die Zusage (Anteil)? */

@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { TransferlisteKnopf } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { vorsichtFaktor } from "@/lib/market/vermittler-bieter";
 import { chanceWort } from "@/lib/market/vermittler-chance-wort";
@@ -26,7 +27,7 @@ const klein = (text: string) => text.toLowerCase();
 const wie = (n: number) => (n === 1 ? "Einer" : zahl(n));
 
 function Wappen({ zeile, gameState }: { zeile: BieterZeile; gameState: GameState }) {
-  const url = zeile.ausland ? null : getTeamLogoBrowserUrl(zeile.teamId, gameState.teams.find((t) => t.teamId === zeile.teamId)?.logoPath);
+  const url = zeile.ausland ? auslandLogoUrl(zeile.teamId) : getTeamLogoBrowserUrl(zeile.teamId, gameState.teams.find((t) => t.teamId === zeile.teamId)?.logoPath);
   const kuerzel = <i aria-hidden="true">{zeile.name.split(/\s+/).filter((w) => !w.startsWith("(")).map((w) => w[0]).join("").slice(0, 3)}</i>;
   return <OptimizedMediaImage className="vb-wappen" src={url} alt="" fallback={kuerzel} />;
 }
