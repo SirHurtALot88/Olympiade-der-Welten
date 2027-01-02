@@ -32,5 +32,27 @@ export async function ziehBestandFuerNeueEbayBestellungen(prisma: PrismaClient, 
 export async function artikelMitOffenerEbayBestellung(prisma: PrismaClient, now: Date = new Date()): Promise<Set<string>> {
   const since = new Date(now.getTime() - EBAY_OFFEN_STUNDEN * 3_600_000);
   const sales = await prisma.sale.findMany({ where: { source: "ebay-api", soldAt: { gte: since } }, select: { articleId: true } });
-  return new Set(sales.map((x) => x.articleId));
+  const ids = new Set(sales.map((x) => x.articleId));
+  for (const [id, bis] of abgezogen()) if (bis > now.getTime()) ids.add(id);
+  return ids;
+}
+
+/** So lange hält ein in LEC schon abgezogener Bestand, den Billbee noch nicht gebucht hat (Billbee bucht eBay-Verkäufe manchmal erst nach Minuten). */
+export const ABZUG_HALTEN_MS = 2 * 3_600_000;
+declare global {
+  // eslint-disable-next-line no-var
+  var __lecBestandAbgezogen: Map<string, number> | undefined;
+}
+const abgezogen = () => (globalThis.__lecBestandAbgezogen ??= new Map<string, number>());
+
+/**
+ * Neue Bestellung kam über Billbee, Billbee zeigt den Bestand aber noch unverändert (noch nicht abgebucht): der Bestand wird sofort in LEC
+ * abgezogen (Chris 02.01.2027). Der Billbee-Stand ersetzt ihn später, kein doppelter Abzug; bis dahin hebt der Abgleich ihn nicht wieder an.
+ */
+export async function ziehBestandWennBillbeeNochNichtGebucht(prisma: PrismaClient, articleId: string, stock: number, qty: number, now: Date = new Date()): Promise<boolean> {
+  const after = Math.max(0, stock - Math.round(qty));
+  if (qty <= 0 || after === stock) return false;
+  await applyStockChange(prisma, articleId, stock, after);
+  abgezogen().set(articleId, now.getTime() + ABZUG_HALTEN_MS);
+  return true;
 }

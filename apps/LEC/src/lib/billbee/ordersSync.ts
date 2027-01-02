@@ -5,6 +5,7 @@ import { dedupeOrders, extractOrderMeta, extractSales, makeCanonicalizer, type M
 import { BillbeeNotConfigured } from "./sync";
 import { rarityFromTitle } from "../market/rarity";
 import { raeumeZusammengefuehrteAuf } from "../orders/zusammengefuehrt";
+import { ziehBestandWennBillbeeNochNichtGebucht } from "../orders/ebayOffen";
 import { applyStockChange, persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 
 type Json = Record<string, unknown>;
@@ -101,6 +102,9 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   const touchedIds = [...new Set(resolved.map((r) => r.articleId).filter((id): id is string => !!id))];
   const touched = touchedIds.length > 0 ? await prisma.article.findMany({ where: { id: { in: touchedIds }, billbeeId: { not: null } }, select: { id: true, billbeeId: true, stock: true, currentEk: true } }) : [];
   let stockChanged = 0;
+  // Mengen der NEUEN Bestellungen je Artikel: zeigt Billbee den Bestand noch unverändert, wird er sofort in LEC abgezogen.
+  const neueMenge = new Map<string, number>();
+  for (const r of resolved) if (r.articleId && r.orderRef && persisted.newRefs.includes(r.orderRef)) neueMenge.set(r.articleId, (neueMenge.get(r.articleId) ?? 0) + r.qty);
   for (const a of touched) {
     try {
       const body = await client.get<{ Data?: Json }>(`/products/${encodeURIComponent(a.billbeeId!)}`);
@@ -112,6 +116,8 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
         // EK des Einkaufs: Billbee-Einkaufspreis aus derselben Antwort, sonst der gespeicherte.
         const cost = typeof body.Data?.CostPrice === "number" ? body.Data.CostPrice : a.currentEk;
         await applyStockChange(prisma, a.id, a.stock, after, true, { ek: cost, now });
+        stockChanged++;
+      } else if (neueMenge.has(a.id) && (await ziehBestandWennBillbeeNochNichtGebucht(prisma, a.id, a.stock, neueMenge.get(a.id)!, now))) {
         stockChanged++;
       }
     } catch {
