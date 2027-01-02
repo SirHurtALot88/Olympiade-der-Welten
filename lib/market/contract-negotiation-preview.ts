@@ -1,7 +1,7 @@
 import { vertragsendeBringtAbloese } from "@/lib/contracts/vertragsende-abloese";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { forderungAufschlagAnzeige, wendeForderungAufschlagAn, type ForderungAufschlagAnzeige, type ForderungAufschlagEingabe } from "@/lib/contracts/forderung-aufschlag";
-import { buildShapeWeights } from "@/lib/market/contract-shape-weights";
+import { verteileJahresgehalt } from "@/lib/market/contract-shape-weights";
 import { wendeLiquiditaetUndMixAn } from "@/lib/market/contract-shape-context";
 import {
   staffleVertragsende,
@@ -557,24 +557,12 @@ export function buildContractSalarySchedule(input: ContractPreviewInput): Contra
   }
 
   const totalSalary = roundMoney(annualSalary * contractLength, 2);
-  const weights = buildShapeWeights(contractLength, input.shape);
-  const weightSum = weights.reduce((sum, value) => sum + value, 0);
-
-  const rawSchedule = weights.map((weight) => totalSalary * (weight / weightSum));
-  const roundedSchedule: ContractYearSalary[] = [];
-  let roundedSpent = 0;
-
-  rawSchedule.forEach((value, index) => {
-    const isLast = index === rawSchedule.length - 1;
-    const roundedValue = isLast ? roundMoney(totalSalary - roundedSpent, 2) : roundMoney(value, 2);
-    roundedSpent = roundMoney(roundedSpent + roundedValue, 2);
-    roundedSchedule.push({
-      yearIndex: index + 1,
-      seasonOffset: index,
-      label: buildSeasonLabel(input.seasonLabelBase, index, input.seasonIdBase),
-      salary: roundedValue,
-    });
-  });
+  const roundedSchedule: ContractYearSalary[] = verteileJahresgehalt(annualSalary, contractLength, input.shape).map((salary, index) => ({
+    yearIndex: index + 1,
+    seasonOffset: index,
+    label: buildSeasonLabel(input.seasonLabelBase, index, input.seasonIdBase),
+    salary,
+  }));
 
   const roundingAdjustment = roundMoney(totalSalary - roundedSchedule.reduce((sum, row) => sum + row.salary, 0), 2);
 

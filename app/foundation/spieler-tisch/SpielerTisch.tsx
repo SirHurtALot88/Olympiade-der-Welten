@@ -14,6 +14,7 @@ import type { FoundationRoomContext } from "@/lib/room/foundation-room-context-c
 import { formatNegotiationSignalLabel } from "@/lib/foundation/tabs/foundation-format-render-helpers";
 import { rollenNameFuer } from "@/lib/market/kaderrolle";
 import { ausstiegBetragAus } from "@/lib/market/klauseln";
+import { verteileJahresgehalt } from "@/lib/market/contract-shape-weights";
 import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 
@@ -250,23 +251,51 @@ export default function SpielerTisch(props: SpielerTischProps) {
         )}
       </>
     ) : null;
-  const ausstiegWahl = () =>
-    ausstieg ? (
+  // FREI WAEHLBAR (Chris 2.1.): dieselben Stufen wie beim Server (Zehntel-Vielfache zwischen min und max), per Regler wie beim Gehalt.
+  const ausstiegWahl = () => {
+    if (!ausstieg) return null;
+    const gewaehlt = paket?.wahl?.ausstiegVielfaches ?? null;
+    const stand = gewaehlt ?? ausstieg.wunsch;
+    const setze = (v: number) => aendereWahl({ ausstiegVielfaches: Math.round(Math.min(ausstieg.max, Math.max(ausstieg.min, v)) * 10) / 10 });
+    const aus = !offen || laeuft;
+    return (
       <>
-        {wahlKnopf("ohne", paket?.wahl?.ausstiegVielfaches == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
-        {[...new Set([ausstieg.wunsch, ausstieg.max])].map((v) =>
-          wahlKnopf(
-            v,
-            paket?.wahl?.ausstiegVielfaches === v,
-            <>
-              für {tischGeld(ausstiegBetragAus(ausstieg.basis, v))}
-              {ausstieg.gefordert && v === ausstieg.wunsch && !gewuenscht("ausstieg") ? wunschPunkt : null}
-            </>,
-            () => aendereWahl({ ausstiegVielfaches: v }),
-          ),
-        )}
+        {wahlKnopf("ohne", gewaehlt == null, "keine", () => aendereWahl({ ausstiegVielfaches: null }))}
+        <div className={`stt-regler stt-klausel${gewaehlt == null ? " aus" : ""}`}>
+          <button type="button" aria-label="Klausel niedriger" disabled={aus} onClick={() => setze(stand - ausstieg.schritt)}>
+            −
+          </button>
+          <input type="range" min={ausstieg.min} max={ausstieg.max} step={ausstieg.schritt} value={stand} disabled={aus} aria-label="Summe der Ausstiegsklausel" data-testid="spieler-tisch-ausstieg" onChange={(e) => setze(Number(e.target.value))} />
+          <button type="button" aria-label="Klausel höher" disabled={aus} onClick={() => setze(stand + ausstieg.schritt)}>
+            +
+          </button>
+          <output data-testid="spieler-tisch-ausstieg-betrag">
+            {gewaehlt == null ? "keine" : <>für {tischGeld(ausstiegBetragAus(ausstieg.basis, gewaehlt))}</>}
+            {ausstieg.gefordert && gewaehlt === ausstieg.wunsch && !gewuenscht("ausstieg") ? wunschPunkt : null}
+          </output>
+        </div>
       </>
-    ) : null;
+    );
+  };
+  /** Was in jeder Saison gezahlt wird: dieselbe Verteilung wie bei der Unterschrift, auf das Gehalt, das im Vertrag steht. */
+  const gehaltsPlan = () => {
+    if (!paket || gebot <= 0) return null;
+    const plan = verteileJahresgehalt(runde2(gebot * faktor), paket.laufzeit, paket.laufzeit < 2 ? "balanced" : paket.form);
+    return (
+      <div className="stt-plan" data-testid="spieler-tisch-plan">
+        {plan.map((betrag, i) => (
+          <span key={i}>
+            <small>{i + 1}. Saison</small>
+            <b>{tischGeld(betrag)}</b>
+          </span>
+        ))}
+        <span className="summe">
+          <small>Summe</small>
+          <b>{tischGeld(runde2(plan.reduce((s, x) => s + x, 0)))}</b>
+        </span>
+      </div>
+    );
+  };
   const praemieWahl = () =>
     praemie ? (
       <>
@@ -472,6 +501,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
             {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
             {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
+            {nurGehalt ? null : gehaltsPlan()}
             {ansicht.werbeklauselWaehlbar?.length
               ? knopfReihe(
                   "Werbung",

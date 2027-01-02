@@ -24,3 +24,20 @@ export function buildShapeWeights(contractLength: number, shape: ContractShape):
     return Math.max(0.2, Number(weight.toFixed(4)));
   });
 }
+
+/**
+ * Das Jahresgehalt auf die Laufzeit verteilt, auf Cent gerundet; die letzte Zeile traegt den Rest, die Summe bleibt Jahresgehalt × Laufzeit.
+ * Dieselbe Rechnung fuer die Unterschrift (`buildContractSalarySchedule`) und die Anzeige am Tisch (gezeigt = gebucht).
+ */
+export function verteileJahresgehalt(annualSalary: number, contractLength: number, shape: ContractShape): number[] {
+  const cent = (x: number) => Number(x.toFixed(2));
+  const total = cent(annualSalary * contractLength);
+  const weights = buildShapeWeights(contractLength, shape);
+  const weightSum = weights.reduce((sum, value) => sum + value, 0);
+  let verteilt = 0;
+  return weights.map((weight, index) => {
+    const betrag = index === weights.length - 1 ? cent(total - verteilt) : cent(total * (weight / weightSum));
+    verteilt = cent(verteilt + betrag);
+    return betrag;
+  });
+}
