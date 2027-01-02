@@ -226,7 +226,7 @@
           const ta=t0+dauer*(i++)/n;
           schlagT.set(e.wer,ta+0.08);
           k[e.wer].lunge={ziel:e.ziel, t:ta, d:Math.min(lang?0.45:0.2,dauer*0.9)};
-          if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":"daneben", farbe:"#d8dde6"});
+          if(e.typ==="daneben"||e.typ==="leer")effekt({art:"text", side:e.ziel, t:ta+0.08, text:e.typ==="leer"?"ins Leere":e.bedraengt?"bedrängt, daneben":"daneben", farbe:"#d8dde6"});
           else if(e.typ==="finisher")effekt({art:"text", side:e.ziel, t:ta+0.08, text:"FINISHER", farbe:"#ffd36b", gross:true});
           else{
             effekt({art:"hieb", von:e.wer, side:e.ziel, t:ta+0.08, farbe:FARBE_HELL[e.wer], schwach:e.typ==="schwachstelle"});
@@ -256,6 +256,7 @@
             halteMf+=0.7/tempo();
             blutMelden({typ:"treffer", wer:e.ausgang==="drin"?e.wer:e.ziel, ziel:e.ausgang==="drin"?e.ziel:e.wer, wucht:e.wucht},t1+0.3,false);
           }else effekt({art:"text", side:e.ziel, t:t1, farbe:"#b6f0a0", gross:true, text:e.ausgang==="rand"?nB+" fängt sich!":e.ausgang==="gewarnt"?"ausgewichen!":nB+" hält dagegen!"});
+        }else if(e.typ==="gegenangriff"){ effekt({art:"text", side:e.wer, t:t0+dauer*0.5, text:"Jetzt reicht's!", farbe:"#ffd36b", gross:true});
         }else if(e.typ==="deckt"){
           effekt({art:"ruf", side:e.wer, t:t0+dauer*0.3, lang:true, text:k[e.wer].n.split(" ")[0]+" deckt "+k[e.ziel].n.split(" ")[0]+"!", farbe:"#9fe0ff"});
         }else if(e.typ==="beute-da"){

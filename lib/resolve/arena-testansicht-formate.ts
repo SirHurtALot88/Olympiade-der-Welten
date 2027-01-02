@@ -55,6 +55,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       fechtenPlanke: wechsel("neu"),   // 22.12.: Fechten in der Testansicht wie in einem neuen Spiel (Planke mit Wortgefecht, Durchgaenge)
       juryRegel: wechsel("neu"),
       minidmFallen: wechsel("neu"),   // 28.12.: Fallen und Beute in Mini-DM
+      minidmSchuetzen: wechsel("neu"),   // 02.01.: Beschossene gehen auf den Schuetzen los
       kampfRollen: wechsel("neu"),   // 23.12.: Kampfrollen in Mini-DM und Battlefield wie in einem neuen Spiel
       battlefieldBund: wechsel("neu"),   // 23.12.: Ueberzahl, Buendnis und Verrat im Battlefield wie in einem neuen Spiel
       schiriRegel: wechsel("neu"),
