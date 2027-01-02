@@ -56,7 +56,7 @@ const dmy = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 export async function zugaengeDatei(prisma: PrismaClient, id: QuarterId): Promise<{ name: string; csv: string }> {
   const { from, to } = quarterRange(id);
   const rows = await prisma.stockLot.findMany({
-    where: { herkunft: { not: "stichtag" }, am: { gte: startOfBerlinDay(from), lt: new Date(startOfBerlinDay(to).getTime() + 36 * 3_600_000) } },
+    where: { herkunft: { not: "stichtag" }, menge: { gt: 0 }, am: { gte: startOfBerlinDay(from), lt: new Date(startOfBerlinDay(to).getTime() + 36 * 3_600_000) } },
     orderBy: { am: "asc" },
     select: { am: true, topf: true, herkunft: true, menge: true, ekBrutto: true, topfBestaetigt: true, article: { select: { nameRaw: true } } },
   });

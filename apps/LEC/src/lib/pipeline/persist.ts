@@ -3,7 +3,7 @@ import type { ImportPlan } from "./importPlan";
 import type { SaleWindowKey } from "../parsing/date";
 import type { BillbeeArtikelRow } from "./rows";
 import { laterOf, nachbuchenOhneEk } from "../billbee/purchases";
-import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
+import { artikelMitOffenerEbayBestellung, wirksamerBillbeeStand } from "../orders/ebayOffen";
 
 export interface PersistResult {
   articlesUpserted: number;
@@ -145,6 +145,11 @@ export async function persistBillbeeArtikel(
     const prev = before.get(row.nameNormalized);
     // eBay-Bestellung, die Billbee noch nicht gebucht hat: der schon abgezogene Bestand wird nicht wieder angehoben.
     if (prev && offeneEbay.has(prev.id) && row.stock > prev.stock) row = { ...row, stock: prev.stock };
+    // In LEC abgezogen, Billbee noch nicht gebucht (Abzug gehalten): wie im Bestellabruf nur den echten Zugang übernehmen.
+    if (prev) {
+      const wirksam = wirksamerBillbeeStand(prev.id, row.stock, prev.stock, now);
+      if (wirksam !== row.stock) row = { ...row, stock: wirksam };
+    }
     // Erster EK nach einem Zugang ohne EK aus einem früheren Lauf: nachbuchen (Chris 29.12.2026), bevor die Bewegung dieses Laufs entsteht.
     if (hadApiRun && prev && prev.ek === null && row.currentEk !== null && row.currentEk > 0) await nachbuchenOhneEk(prisma, prev.id, row.currentEk, now);
     if (hadApiRun && prev && prev.active && prev.stock !== row.stock) {

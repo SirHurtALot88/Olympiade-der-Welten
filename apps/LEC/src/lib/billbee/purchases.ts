@@ -141,10 +141,10 @@ export async function nachbuchenOhneEk(prisma: PrismaClient, articleId: string, 
 export const FEHLBUCHUNG_QUELLE = "Fehlbuchung";
 
 /**
- * Von Chris bestätigte Scheinzugänge (02.01.2027): LEC hatte einen Verkauf sofort abgezogen, Billbee hob den Bestand mit seinem alten Stand wieder an,
+ * Von Chris bestätigte Scheinzugänge (02.01.2027; die drei aus dem Dezember nach seinem „nein, nur kalkulatorisch nachgekauft“): LEC hatte einen Verkauf sofort abgezogen, Billbee hob den Bestand mit seinem alten Stand wieder an,
  * und der Anstieg wurde als Einkauf gebucht. Werden beim nächsten Bestandsabgleich einmalig neutralisiert (idempotent). Weitere Ids nur nach Chris' Ja.
  */
-export const BESTAETIGTE_FEHLBUCHUNGEN: readonly string[] = ["cmydabf6d04rrlf0ch1x0sopj", "cmye4rmbd26bplf0cquupmsmy"];
+export const BESTAETIGTE_FEHLBUCHUNGEN: readonly string[] = ["cmydabf6d04rrlf0ch1x0sopj", "cmye4rmbd26bplf0cquupmsmy", "cmyagpmid00mtox0dnc7alu15", "cmy640h6n01ags50botizdb31", "cmy9xjh2k0025p20ckhkf10rt"];
 
 /**
  * Scheinzugang neutralisieren, nicht löschen (Chris: in LEC wird nichts gelöscht): Menge und Versand auf 0, Herkunft „Fehlbuchung (… ursprünglich N Stück)“;

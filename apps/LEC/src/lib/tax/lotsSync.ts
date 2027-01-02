@@ -65,8 +65,8 @@ export interface ZugangZeile {
 export async function loadZugaenge(prisma: PrismaClient, take = 200): Promise<ZugangZeile[]> {
   const sel = { id: true, articleId: true, topf: true, herkunft: true, menge: true, rest: true, am: true, ekBrutto: true, topfBestaetigt: true, article: { select: { nameRaw: true } } } as const;
   const [offen, rest] = await Promise.all([
-    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: null }, orderBy: { am: "asc" }, take, select: sel }),
-    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: { not: null } }, orderBy: { am: "desc" }, take, select: sel }),
+    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, menge: { gt: 0 }, topfBestaetigt: null }, orderBy: { am: "asc" }, take, select: sel }),
+    prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, menge: { gt: 0 }, topfBestaetigt: { not: null } }, orderBy: { am: "desc" }, take, select: sel }),
   ]);
   return [...offen, ...rest].slice(0, Math.max(take, offen.length)).map((r) => ({
     id: r.id,
