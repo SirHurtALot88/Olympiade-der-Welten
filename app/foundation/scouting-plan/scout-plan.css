@@ -49,6 +49,9 @@
 .scoutplan .sp-grp>span{padding-top:calc(var(--u)*.3);line-height:1.15}
 .scoutplan .sp-grp>span small{display:block;letter-spacing:0;text-transform:none;font-size:calc(var(--u)*.74);color:var(--stumm);font-weight:500}
 .scoutplan .sp-tags{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.28);min-width:0}
+.scoutplan .sp-forderung{display:inline-flex;align-items:center;gap:calc(var(--u)*.4);margin-left:calc(var(--u)*.4);font-size:calc(var(--u)*.84);color:var(--leise);white-space:nowrap}
+.scoutplan .sp-geldzeile{grid-column:1/-1;font-size:calc(var(--u)*.82);color:var(--leise);white-space:nowrap}
+.scoutplan .sp-geldzeile b{color:var(--creme);font-weight:700}
 /* In der Mappe gibt zuerst der Hinweistext nach (er kürzt sich), sonst brechen die Reiter um und werden oben abgeschnitten. */
 .scoutplan .sp-buehne.mappe .sp-pk .sp-tags{flex:none}
 .scoutplan .sp-tag{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;height:calc(var(--u)*1.62);padding:0 calc(var(--u)*.6);border-radius:calc(var(--u)*.9);background:rgba(255,255,255,.045);border:1px solid var(--linie);font-size:calc(var(--u)*.9);font-weight:600;color:var(--leise);white-space:nowrap}
@@ -206,5 +209,13 @@
 
 /* Mappe: womit das gewählte Profil gesucht hat (24.12.). */
 .scoutplan .sp-suche{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.32);padding:calc(var(--u)*.35) calc(var(--u)*.9);border-bottom:1px solid var(--linie);flex:none}
+.scoutplan .sp-suche .sp-mehr{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:calc(var(--u)*.28);align-items:center}
+.scoutplan .sp-trenner{width:1px;height:calc(var(--u)*1.2);background:var(--linie-2)}
+.scoutplan .sp-zr .sp-verein{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*.88)}
+.scoutplan .sp-zr .sp-verein.frei{color:var(--stumm)}
+.scoutplan .sp-abloesefrei{font-size:calc(var(--u)*.88);color:var(--gold);white-space:nowrap}
+.scoutplan .sp-bezahlbar{font-weight:700;font-size:calc(var(--u)*.88)}
+.scoutplan .sp-bezahlbar.ja{color:var(--creme)}
+.scoutplan .sp-bezahlbar.nein{color:var(--stumm)}
 .scoutplan .sp-suche .sp-marke{text-transform:none;letter-spacing:0;font-size:calc(var(--u)*.86)}
 .scoutplan .sp-aendern{flex:none;font-size:calc(var(--u)*.9);font-weight:700;color:var(--gold);cursor:pointer;white-space:nowrap}

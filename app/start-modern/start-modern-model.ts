@@ -9,6 +9,7 @@ import { DELEGATION_BEREICHE, DELEGATION_BEREICH_LABEL, DELEGATION_STUFEN, type 
 import type { FoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
 import { matchesFoundationSaveMode } from "@/lib/persistence/foundation-save-mode";
 import type { SaveSummary } from "@/lib/persistence/types";
+import type { NewGameTeamPreview } from "@/lib/game/new-game-setup-service";
 
 export type StartAnsicht = "start" | "neu" | "raum";
 export type Wer = "chris" | "franky" | "ramona" | "ki";
@@ -23,6 +24,21 @@ export const WER_INFO: Record<Wer, { name: string; kurz: string; farbe: string }
 
 /** Hoechstens so viele Klubs je Mensch beim Anlegen (Obergrenze des freien Anlege-Wegs, `getGameModeOwnershipLimits("custom")`). */
 export const MAX_KLUBS_JE_MENSCH = 4;
+
+/**
+ * Der erste Klub eines Menschen bekommt seinen eigenen GM: dann zeigen Teamwahl und Steckbrief dessen Werte statt der KI-Werte
+ * (dieselbe Regel wie beim Anlegen, `festeGmZuteilungBeiSpielstart`).
+ */
+export function mitMenschGm<T extends Pick<NewGameTeamPreview, "teamId" | "gm" | "fuerMensch" | "ausrichtung" | "vorstand">>(teams: T[], besitz: Record<string, Wer>): T[] {
+  const vergeben = new Set<Wer>();
+  return teams.map((t) => {
+    const wer = besitz[t.teamId];
+    if (!wer || wer === "ki" || vergeben.has(wer)) return t;
+    vergeben.add(wer);
+    const eigen = t.fuerMensch?.[wer];
+    return eigen ? { ...t, gm: eigen.gm, ausrichtung: eigen.ausrichtung, vorstand: eigen.vorstand } : t;
+  });
+}
 
 /** Die acht Schritte des `newGameFlow` bis zur Einsatzliste, in der Reihenfolge von `buildNewGameStateFromBaseline`. */
 export const FLOW_SCHRITTE: ReadonlyArray<{ stepId: string; titel: string; text: string }> = [

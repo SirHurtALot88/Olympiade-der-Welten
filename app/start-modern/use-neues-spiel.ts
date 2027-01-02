@@ -37,6 +37,8 @@ function gleich(a: string[], b: string[]) {
 }
 
 export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) => void; /** Trockenlauf (Klubs, Regelstand) erst laden, wenn die Ansicht gebraucht wird. */ laden: boolean }) {
+  // Einmal je Besuch gewürfelt: Vorschau und Anlegen ziehen damit dieselben General Manager.
+  const [gmSaat] = useState(() => `gm-${Math.random().toString(36).slice(2, 10)}`);
   const [modus, setModusRoh] = useState<GameMode>("battle");
   const [name, setNameRoh] = useState("");
   const [sandbox, setSandboxRoh] = useState(false);
@@ -94,8 +96,9 @@ export function useNeuesSpiel(opts: { onAngelegt: (r: NewGameSetupApplyResult) =
       ...(kiStufe !== "blutzoll" ? { kiStufe } : {}),
       sandbox,
       saveName: name.trim() || undefined,
+      gmSaat,
     };
-  }, [besitz, kiStufe, ligaOverride, modus, nebelAus, name, presetId, sandbox, wahlFuer]);
+  }, [besitz, gmSaat, kiStufe, ligaOverride, modus, nebelAus, name, presetId, sandbox, wahlFuer]);
   const schluessel = useMemo(() => JSON.stringify(nutzlast), [nutzlast]);
 
   const rufeApi = useCallback(

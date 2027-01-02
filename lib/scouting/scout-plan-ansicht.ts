@@ -38,7 +38,11 @@ import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
 import { POTENZIAL_GRENZEN_7 } from "@/lib/scouting/potenzial-farbe";
 import { scoutBerichtBudgetFuer } from "@/lib/scouting/scout-bericht-budget";
 import { scoutKasseFreiFuer } from "@/lib/scouting/scout-kauf-grenze";
-import { scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
+import { scoutBezahlbar, scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
+import { vereinJeSpieler } from "@/lib/scouting/scout-verein";
+import { vereinslosAbloeseFrei } from "@/lib/market/vereinslos-kaufpreis";
+import { budgetJeSpieler, type BudgetJeSpieler } from "@/lib/market/budget-je-spieler";
+import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { scoutStufeAusWissen, type Spanne } from "@/lib/scouting/scout-spanne";
 import { getScoutingOfficeLevel } from "@/lib/scouting/scouting-reveal-state";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
@@ -66,6 +70,13 @@ export type ScoutPlanSpieler = {
   achsen: { pow: ScoutPlanWert; spe: ScoutPlanWert; men: ScoutPlanWert; soc: ScoutPlanWert };
   marktwert: { von: number; bis: number; exakt: boolean };
   gehalt: { von: number; bis: number; exakt: boolean };
+  /** Name des Klubs; `null` = vereinslos. */
+  verein: string | null;
+  geschlecht: string | null;
+  /** Was ein Wechsel an Ablöse kostet: `frei` = ablösefrei, sonst die Spanne wie beim Marktwert. */
+  abloese: { frei: boolean; von: number; bis: number; exakt: boolean };
+  /** Passen Gehalt und Ablöse heute ins Geld? Getrennt von der Note. */
+  bezahlbar: boolean;
   beste: { name: string; wert: ScoutPlanWert } | null;
   fit: number | null;
   soeldner: boolean;
@@ -98,6 +109,13 @@ export type ScoutPlanProfilZahlen = {
   jeLauf: { grob: number; halb: number; ganz: number };
 };
 
+/** Das Geld des Teams an den Reglern: frei und je fehlendem Spieler (`budgetJeSpieler`, dieselbe Rechnung wie im Draft). */
+export type ScoutPlanGeld = {
+  abloese: { frei: number; jeSpieler: BudgetJeSpieler | null; gedeckelt: boolean };
+  /** `null`: der Vorstand setzt keinen Gehaltsrahmen. */
+  gehalt: { frei: number; jeSpieler: BudgetJeSpieler | null } | null;
+};
+
 export type ScoutPlanAnsicht = {
   /** Was KI-Teams laut Kabine suchen (`scoutGeruechte` aus ihren echten Suchprofilen), neuestes zuerst; vor dem ersten Spieltag leer. */
   geruechte: Array<{ id: string; teamId: string; team: string; was: string }>;
@@ -105,8 +123,15 @@ export type ScoutPlanAnsicht = {
   pool: number;
   punkte: number;
   vorDraft: { moeglich: boolean; gelaufen: boolean; punkte: number };
+  /** Spieler in der „Ganzen Mappe“: die aus den eigenen Suchprofilen, ohne Weltstars. */
   bekannt: number;
+  geld: ScoutPlanGeld;
+  /** Was das Team in den vier Bereichen fordert (1 bis 20, mit GM). */
+  forderung: { pow: number; spe: number; men: number; soc: number } | null;
   klassen: string[];
+  rassen: string[];
+  /** Gibt es überhaupt Spieler mit Verein außerhalb des eigenen Kaders? Vor dem Draft nicht. */
+  vertragWaehlbar: boolean;
   disziplinen: Array<{ id: string; name: string; kategorie: string }>;
   marktwertMax: number;
   gehaltMax: number;
@@ -117,7 +142,7 @@ export type ScoutPlanAnsicht = {
 
 export type ScoutPlanAnfrage = {
   /** Die Profile, wie sie gerade auf der Seite stehen (auch noch nicht gespeicherte). */
-  profile: Array<{ profil: ScoutProfilSuche; anteil: number; breite: number }>;
+  profile: Array<{ id?: string; profil: ScoutProfilSuche; anteil: number; breite: number }>;
   mappe?: boolean;
   bericht?: string | null;
 };
@@ -273,6 +298,8 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
   const weltstars = scoutWeltstars(gameState);
   const favoriten = leseFavoritenIds(gameState, { teamId });
   const disziplinNamen = new Map(gameState.disciplines.map((d) => [d.id, d] as const));
+  const vereine = vereinJeSpieler(gameState);
+  const abloesefreiVereinslos = vereinslosAbloeseFrei(gameState);
   const stand = scoutAuftragStand(gameState, teamId);
   const vorDraft = scoutVorDraftMoeglich(gameState, teamId);
   const vorDraftGelaufen = scoutVorDraftGelaufen(gameState, teamId);
@@ -289,6 +316,10 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     for (const [id, spanne] of Object.entries(sicht.disziplinen)) if (!beste || mitte(spanne) > mitte(beste.spanne)) beste = { id, spanne };
     const e = feld.eindruck(player);
     const stufe = scoutStufeAusWissen(wissen);
+    const marktwert = marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0);
+    const gehalt = scoutGehaltAnzeige(gameState, player, stufe, teamId);
+    const verein = vereine.get(player.id) ?? null;
+    const frei = verein == null && abloesefreiVereinslos;
     const roh = {
       id: player.id,
       name: player.name,
@@ -308,8 +339,12 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
         men: wert(sicht.achsen.men, rahmen.grenzen.men),
         soc: wert(sicht.achsen.soc, rahmen.grenzen.soc),
       },
-      marktwert: marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0),
-      gehalt: scoutGehaltAnzeige(gameState, player, stufe, teamId),
+      marktwert,
+      gehalt,
+      verein,
+      geschlecht: player.gender ?? null,
+      abloese: frei ? { frei, von: 0, bis: 0, exakt: true } : { frei, von: marktwert.von, bis: marktwert.bis, exakt: marktwert.exakt },
+      bezahlbar: scoutBezahlbar(rahmen.note, { gehalt, marktwert: frei ? { von: 0, bis: 0 } : marktwert, eigener: eigene.has(player.id) }),
       beste: beste ? { name: disziplinNamen.get(beste.id)?.name ?? beste.id, wert: wert(beste.spanne, rahmen.grenzen.disziplin) } : null,
       fit: e.fit,
       soeldner: e.soeldner,
@@ -342,7 +377,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     };
   };
 
-  return { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte };
+  return { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte, inProfil, weltstars, vereine };
 }
 
 /** Obergrenze je Anfrage: eine Seite Mappe plus Reserve. */
@@ -354,8 +389,32 @@ export function baueScoutPlanAkten(gameState: GameState, teamId: string, ids: re
   return [...new Set(ids)].slice(0, SCOUT_AKTEN_MAX).flatMap((id) => akte(id) ?? []);
 }
 
+function forderungFuer(gameState: GameState, teamId: string): ScoutPlanAnsicht["forderung"] {
+  const i = gameState.teamIdentities?.find((x) => x.teamId === teamId);
+  return i ? { pow: i.pow, spe: i.spe, men: i.men, soc: i.soc } : null;
+}
+
+function scoutPlanGeld(gameState: GameState, teamId: string): ScoutPlanGeld {
+  const rahmen = kaufRahmen(gameState, teamId);
+  const geld = gehaltsgeldFuer(gameState, teamId);
+  const team = gameState.teams.find((t) => t.teamId === teamId);
+  const identitaet = gameState.teamIdentities?.find((i) => i.teamId === teamId);
+  const kader = (gameState.rosters ?? []).filter((r) => r.teamId === teamId).length;
+  const wunsch = identitaet?.playerOpt ?? team?.rosterOptTarget ?? null;
+  // Dieselbe Zahl wie die Draft-Kachel „Transfer frei“ (ohne Deckel die Kasse).
+  const abloeseFrei = rahmen.gedeckelt ? rahmen.abloeseFrei : Math.max(0, team?.cash ?? 0);
+  // Gehalt: im Startdraft „empfohlen“ minus gebunden (wie Draft und Vorstandsgespräch), sonst was die Kaufsperre dem nächsten Kauf lässt.
+  const draft = gameState.seasonState?.ligaDraft;
+  const imDraft = draft != null && draft.status !== "fertig";
+  const gehaltFrei = !geld.gedeckelt ? null : Math.max(0, imDraft ? (scoutBerichtBudgetFuer(gameState, teamId)?.rest ?? geld.frei) : geld.frei);
+  return {
+    abloese: { frei: abloeseFrei, jeSpieler: budgetJeSpieler({ frei: abloeseFrei, kader, wunsch }), gedeckelt: rahmen.gedeckelt },
+    gehalt: gehaltFrei == null ? null : { frei: gehaltFrei, jeSpieler: budgetJeSpieler({ frei: gehaltFrei, kader, wunsch }) },
+  };
+}
+
 export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfrage: ScoutPlanAnfrage): ScoutPlanAnsicht {
-  const { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte } = scoutPlanBauer(gameState, teamId, anfrage);
+  const { feld, fremde, spielerNach, vorDraft, vorDraftGelaufen, zeile, akte, inProfil, weltstars, vereine } = scoutPlanBauer(gameState, teamId, anfrage);
 
   const punkte = vorDraft && !vorDraftGelaufen ? SCOUT_KRAFT_VOR_DRAFT : scoutKraftJeSpieltag(getScoutingOfficeLevel(gameState, teamId));
   const summe = anfrage.profile.reduce((s, p) => s + Math.max(0, p.anteil), 0);
@@ -392,12 +451,22 @@ export function baueScoutPlanAnsicht(gameState: GameState, teamId: string, anfra
       const team = gameState.teams.find((t) => t.teamId === g.teamId);
       return team ? [{ id: g.id, teamId: g.teamId, team: team.name, was: scoutGeruchtBereichWort(gameState, g) }] : [];
     });
+  // Ohne eigenes Profil („Scout wählt selbst“) zählt alles, was er mitbrachte.
+  const eigeneProfile = anfrage.profile.some((p) => p.id);
+  const inGanzerMappe = [...bekannt.keys()].filter((id) => {
+    const player = spielerNach.get(id);
+    return player != null && !weltstars.has(id) && (!eigeneProfile || inProfil(player).length > 0);
+  }).length;
   return {
     geruechte,
+    geld: scoutPlanGeld(gameState, teamId),
+    forderung: forderungFuer(gameState, teamId),
+    rassen: [...new Set(fremde.map((p) => p.race))].sort((a, b) => a.localeCompare(b, "de")),
+    vertragWaehlbar: fremde.some((p) => vereine.has(p.id)),
     pool: fremde.length,
     punkte,
     vorDraft: { moeglich: vorDraft, gelaufen: vorDraftGelaufen, punkte: SCOUT_KRAFT_VOR_DRAFT },
-    bekannt: bekannt.size,
+    bekannt: inGanzerMappe,
     klassen: [...new Set(fremde.map((p) => p.className))].sort(nachBereichKlasse),
     disziplinen: [...gameState.disciplines].sort(nachBereichDisziplin).map((d) => ({ id: d.id, name: d.name, kategorie: d.category })),
     marktwertMax: Math.ceil(quantil(eindruecke.map((e) => e.mw), 0.99)),
