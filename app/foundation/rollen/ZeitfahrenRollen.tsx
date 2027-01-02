@@ -108,7 +108,7 @@ export default function ZeitfahrenRollen(props: Props) {
         ],
       });
     }
-    const satz = zfSatz(fahrer, p.rolle, alle.find((f) => f.id === p.fuer), helfer.length > 0);
+    const satz = zfSatz(fahrer, p.rolle, alle.find((f) => f.id === p.fuer), helfer.length > 0, taktik === "kapitaen");
     const mitmachen = zfMitmachWort(chance);
     return {
       id,

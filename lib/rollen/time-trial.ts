@@ -2,7 +2,7 @@
  * ROLLEN IM TIME TRIAL (02.01., Stempel `rennRollen`, docs/regeln/zeitfahren-rollen.md). EINE Quelle fuer Anzeige (Rollen-Bildschirm) und Uebergabe an den
  * Motor (arena-aufstellung-adapter): gezeigt = gerechnet. Fehlt eine Wahl, gilt `schlageRollenVor`; niemand muss klicken.
  */
-import type { GrundtaktikDef, RolleDef, RollenWahlen } from "@/lib/rollen/rollen-plan";
+import { rollenZeichen, type GrundtaktikDef, type RolleDef, type RollenWahlen } from "@/lib/rollen/rollen-plan";
 
 export const ZF_ROLLEN: readonly RolleDef[] = [
   { id: "kapitaen", name: "Kapitän", zeichen: "♛", farbe: "#f0c04a", tut: "Spart hinter seinen Helfern und greift einmal richtig an.", bringt: "Viele Punkte ganz vorn.", kostet: "Ohne Helfer wenig Vorteil.", passt: "überall im Feld" },
@@ -69,26 +69,36 @@ export function zfKapitaenId(fahrer: readonly ZfFahrer[]): string | null {
 /** Abstand, ab dem der Kapitaen zu schwach fuer Helfer ist (wie `ZF_RO.kapAbstand` im Motor). */
 const KAP_ABSTAND = 15;
 
-/** Vorschlag der Grundtaktik: steht immer, auch wenn niemand klickt (KI, Delegation, abwesende Manager). */
-export function schlageRollenVor(fahrer: readonly ZfFahrer[], taktik: GrundtaktikId = "kapitaen"): Record<string, ZfPlanEintrag> {
+/**
+ * Vorschlag der Grundtaktik: steht immer, auch wenn niemand klickt (KI, Delegation, abwesende Manager). Er setzt keine Rolle mit rotem Dreieck, wenn es eine bessere gibt:
+ * Helfer wird nur, wer mit seinem Schuetzling mithalten kann. Bei "Alles fuer den Kapitaen" ist (ohne Binde) Kapitaen der Staerkste, fuer den wenigstens einer fahren kann.
+ */
+export function schlageRollenVor(fahrer: readonly ZfFahrer[], taktik: GrundtaktikId = "kapitaen", kapWunsch: string | null = null): Record<string, ZfPlanEintrag> {
   const aus: Record<string, ZfPlanEintrag> = {};
   if (fahrer.length === 0) return aus;
-  const kapId = zfKapitaenId(fahrer)!;
-  const kap = fahrer.find((f) => f.id === kapId)!;
-  aus[kapId] = { rolle: "kapitaen", fuer: null, gehtMit: null };
-  const andere = fahrer.filter((f) => f.id !== kapId).sort((a, b) => b.eignung - a.eignung || a.name.localeCompare(b.name));
-  const staerksterAnderer = andere[0]?.eignung ?? 0;
-  const kapTraegt = kap.eignung >= staerksterAnderer - KAP_ABSTAND;
+  const nachStaerke = [...fahrer].sort((a, b) => b.eignung - a.eignung || a.name.localeCompare(b.name));
+  const hatHelferFuer = (k: ZfFahrer) => fahrer.some((f) => f.id !== k.id && !zfHelferZuSchwach(f, k));
+  const fest = fahrer.find((f) => f.id === kapWunsch) ?? fahrer.find((f) => f.kapitaen);
+  const kap = fest ?? (taktik === "kapitaen" ? nachStaerke.find(hatHelferFuer) : undefined) ?? nachStaerke[0]!;
+  aus[kap.id] = { rolle: "kapitaen", fuer: null, gehtMit: null };
+  const andere = nachStaerke.filter((f) => f.id !== kap.id);
+  const kapTraegt = kap.eignung >= (andere[0]?.eignung ?? 0) - KAP_ABSTAND;
   const k = fahrer.length;
   let helfer = 0;
   if (kapTraegt && taktik === "kapitaen") helfer = k >= 5 ? 2 : 1;
   if (kapTraegt && taktik === "ausgeglichen" && k >= 4) helfer = 1;
-  // Die Helfer: wer am meisten Teamgeist hat und nicht die beste Waffe nach dem Kapitaen ist
-  const kandidaten = [...andere.slice(k >= 4 ? 1 : 0)].sort((a, b) => b.teamgeist - a.teamgeist || b.eignung - a.eignung || a.name.localeCompare(b.name));
-  for (const f of kandidaten.slice(0, helfer)) aus[f.id] = { rolle: "helfer", fuer: kapId, gehtMit: null };
+  // Die Helfer: wer am meisten Teamgeist hat und nicht die beste Waffe nach dem Kapitaen ist - unter denen, die mithalten koennen.
+  const nachGeist = (liste: ZfFahrer[]) => [...liste].sort((a, b) => b.teamgeist - a.teamgeist || b.eignung - a.eignung || a.name.localeCompare(b.name));
+  const ohneZweiten = andere.slice(k >= 4 ? 1 : 0);
+  const kann = (f: ZfFahrer) => rollenZeichen(zfUrteil(f, "helfer", { ...aus, [f.id]: { rolle: "helfer", fuer: kap.id, gehtMit: null } }, fahrer)) !== "runter";
+  const erste = nachGeist(ohneZweiten.filter(kann));
+  const kandidaten = [...erste, ...nachGeist(andere.filter((f) => kann(f) && !erste.includes(f)))];
+  for (const f of kandidaten.slice(0, helfer)) aus[f.id] = { rolle: "helfer", fuer: kap.id, gehtMit: null };
+  // Wer nach Teamgeist Helfer waere, dem Kapitaen aber nicht folgen kann, faehrt spaeter fuer den Bergfahrer (oder frei).
+  const zuLangsam = nachGeist(ohneZweiten).slice(0, helfer).filter((f) => zfHelferZuSchwach(f, kap));
   const rest = andere.filter((f) => !aus[f.id]);
   const vergib = (rolle: string, wert: (f: ZfFahrer) => number, ab: number) => {
-    const offen = rest.filter((f) => !aus[f.id]);
+    const offen = rest.filter((f) => !aus[f.id] && !zuLangsam.includes(f));
     const b = beste(offen, wert);
     if (b && wert(b) >= ab) aus[b.id] = { rolle, fuer: null, gehtMit: null };
   };
@@ -96,6 +106,13 @@ export function schlageRollenVor(fahrer: readonly ZfFahrer[], taktik: Grundtakti
   vergib("sprinter", (f) => zfSkillWert(f.attribute, "sprint"), 45);
   if (taktik === "angriff") vergib("ausreisser", (f) => zfSkillWert(f.attribute, "ausdauer"), 35);
   for (const f of rest) if (!aus[f.id]) aus[f.id] = { rolle: "frei", fuer: null, gehtMit: null };
+  const berg = fahrer.find((f) => aus[f.id]?.rolle === "bergfahrer");
+  for (const f of zuLangsam) if (berg && !zfHelferZuSchwach(f, berg)) aus[f.id] = { rolle: "helfer", fuer: berg.id, gehtMit: null };
+  // Letzte Probe: was rot waere, wird "Freie Fahrt" (gelb).
+  for (const f of fahrer) {
+    if (f.id === kap.id || aus[f.id]!.rolle === "frei") continue;
+    if (rollenZeichen(zfUrteil(f, aus[f.id]!.rolle, aus, fahrer)) === "runter") aus[f.id] = { rolle: "frei", fuer: null, gehtMit: null };
+  }
   return aus;
 }
 
@@ -105,12 +122,12 @@ export function loeseRollenPlan(
   taktik: GrundtaktikId,
   wahlen: RollenWahlen | null | undefined,
 ): Record<string, ZfPlanEintrag> {
-  const plan = schlageRollenVor(fahrer, taktik);
-  const ids = new Set(fahrer.map((f) => f.id));
   const eigenerKap = fahrer.find((f) => wahlen?.[f.id]?.rolle === "kapitaen")?.id ?? null;
+  const plan = schlageRollenVor(fahrer, taktik, eigenerKap);
+  const ids = new Set(fahrer.map((f) => f.id));
   for (const f of fahrer) {
     const w = wahlen?.[f.id];
-    if (w?.rolle && ZF_ROLLEN_IDS.has(w.rolle)) plan[f.id] = { ...plan[f.id]!, rolle: w.rolle, fuer: null };
+    if (w?.rolle && ZF_ROLLEN_IDS.has(w.rolle) && w.rolle !== plan[f.id]!.rolle) plan[f.id] = { ...plan[f.id]!, rolle: w.rolle, fuer: null };
     if (w?.gehtMit) plan[f.id] = { ...plan[f.id]!, gehtMit: w.gehtMit === "niemand" ? null : w.gehtMit };
   }
   if (eigenerKap) for (const f of fahrer) if (f.id !== eigenerKap && plan[f.id]!.rolle === "kapitaen") plan[f.id] = { ...plan[f.id]!, rolle: "frei" };
@@ -119,7 +136,8 @@ export function loeseRollenPlan(
     const p = plan[f.id]!;
     if (p.rolle !== "helfer") { p.fuer = null; } else {
       const wunsch = wahlen?.[f.id]?.fuer;
-      p.fuer = wunsch && ids.has(wunsch) && wunsch !== f.id && plan[wunsch]!.rolle !== "helfer" ? wunsch : kapId !== f.id ? kapId : null;
+      const vorschlag = p.fuer && p.fuer !== f.id && plan[p.fuer]?.rolle !== "helfer" ? p.fuer : null;
+      p.fuer = wunsch && ids.has(wunsch) && wunsch !== f.id && plan[wunsch]!.rolle !== "helfer" ? wunsch : vorschlag ?? (kapId !== f.id ? kapId : null);
     }
     if (p.gehtMit && p.gehtMit !== "gegner" && (!ids.has(p.gehtMit) || p.gehtMit === f.id)) p.gehtMit = null;
   }
@@ -186,9 +204,9 @@ export function zfUrteil(f: ZfFahrer, rolle: string, plan: Record<string, ZfPlan
 }
 
 /** Ein kurzer Satz: was er aktiv tut. `rot` ist der Preis oder Haken. */
-export function zfSatz(f: ZfFahrer, rolle: string, ziel: ZfFahrer | undefined, hatHelfer: boolean): { text: string; rot: string | null } {
+export function zfSatz(f: ZfFahrer, rolle: string, ziel: ZfFahrer | undefined, hatHelfer: boolean, keinerKann = false): { text: string; rot: string | null } {
   switch (rolle) {
-    case "kapitaen": return { text: hatHelfer ? "Spart hinter seinen Helfern und greift einmal richtig an." : "Fährt selbst im Wind und greift einmal richtig an.", rot: null };
+    case "kapitaen": return { text: hatHelfer ? "Spart hinter seinen Helfern und greift einmal richtig an." : "Fährt selbst im Wind und greift einmal richtig an.", rot: !hatHelfer && keinerKann ? "Keiner kann gut für ihn fahren." : null };
     case "helfer": {
       const text = `Fährt vor ${ziel?.name ?? "dem Kapitän"} im Wind.`;
       if (zfHelferZuSchwach(f, ziel)) return { text, rot: "Zu langsam für ihn, kommt kaum nach vorn." };

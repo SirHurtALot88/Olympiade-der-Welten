@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { bereinigeRollen } from "@/lib/rollen/rollen-plan";
 import { ZF_ETAPPENPUNKTE, ZF_ROLLEN_IDS, ZF_SKILL_REZEPT, loeseRollenPlan, schlageRollenVor, zfFolgtChance, type ZfFahrer } from "@/lib/rollen/time-trial";
 import { rollenZeichen } from "@/lib/rollen/rollen-plan";
-import { zfSatz } from "@/lib/rollen/time-trial";
+import { zfSatz, zfUrteil } from "@/lib/rollen/time-trial";
 
 const lese = (p: string) => readFileSync(p, "utf8");
 const fahrer = (id: string, eignung: number, teamgeist = 50, attribute: ZfFahrer["attribute"] = {}): ZfFahrer => ({ id, name: id, eignung, attribute, teamgeist, profi: 50 });
@@ -84,5 +84,29 @@ describe("Ein Zeichen je Rolle", () => {
     const stark = { ...basis, id: "b", name: "B", eignung: 73 };
     expect(zfSatz(schwach, "helfer", stark, false).rot).toMatch(/Zu langsam/);
     expect(zfSatz(stark, "helfer", schwach, false).rot).toMatch(/Kostet Puste/);
+  });
+});
+
+describe("Der Vorschlag setzt nichts Rotes", () => {
+  const berg = { speed: 80, stamina: 80, intelligence: 80, dexterity: 80, power: 80, awareness: 80 };
+  const team = [fahrer("jin", 73, 1, berg), fahrer("ripper", 64, 60, berg), fahrer("zyra", 55, 43, berg), fahrer("veit", 47, 76, { stamina: 55, intelligence: 55, awareness: 55, dexterity: 55 })];
+  it("Helfer fuer den Kapitaen wird nur, wer mithalten kann; der Langsame faehrt fuer den Bergfahrer", () => {
+    const plan = schlageRollenVor(team, "kapitaen");
+    expect(plan.jin!.rolle).toBe("kapitaen");
+    expect(plan.veit).toMatchObject({ rolle: "helfer" });
+    expect(plan.veit!.fuer).not.toBe("jin");
+    expect(Object.values(plan).some((p) => p.rolle === "helfer" && p.fuer === "jin")).toBe(true);
+    for (const f of team) expect(rollenZeichen(zfUrteil(f, plan[f.id]!.rolle, plan, team)), f.id).not.toBe("runter");
+    expect(loeseRollenPlan(team, "kapitaen", null)).toEqual(plan);
+  });
+  it("wer nur ungern und schlecht helfen wuerde, wird nicht Helfer, sondern behaelt seine gute Rolle", () => {
+    const plan = schlageRollenVor([team[0]!, fahrer("ripper", 64, 1, berg), team[2]!, team[3]!], "kapitaen");
+    expect(plan.ripper!.rolle).toBe("bergfahrer");
+    expect(Object.values(plan).some((p) => p.fuer === "jin")).toBe(false);
+    expect(zfSatz(team[0]!, "kapitaen", undefined, false, true).rot).toMatch(/Keiner kann/);
+  });
+  it("kann keiner mithalten, bekommt ein Kapitaen mit Binde keinen Helfer", () => {
+    const solo = [{ ...fahrer("a", 90, 50, berg), kapitaen: true }, fahrer("b", 60, 80), fahrer("c", 55, 80), fahrer("d", 50, 80)];
+    expect(Object.values(schlageRollenVor(solo, "kapitaen")).some((p) => p.rolle === "helfer" && p.fuer === "a")).toBe(false);
   });
 });
