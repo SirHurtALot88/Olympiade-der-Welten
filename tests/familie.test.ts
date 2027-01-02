@@ -42,6 +42,8 @@ describe("Familienbande", () => {
   it("sagt mit Richtung, wer was ist", () => {
     expect(familienWort(LEONA, TRISH)).toBe("Tochter");
     expect(familienWort(TRISH, LEONA)).toBe("Mutter");
+    expect(familienWort(TRISH, GABRIEL)).toBe("Vater");
+    expect(familienWort(GABRIEL, ADRIANA)).toBe("Tochter");
     expect(meinFamilienWort(LEONA, TRISH)).toBe("meine Tochter");
     expect(meinFamilienWort(LEONA, GABRIEL, "dat")).toBe("meinem Ehemann");
     expect(bandZwischen(ADRIANA, TRISH)?.band).toBe("geschwister");
