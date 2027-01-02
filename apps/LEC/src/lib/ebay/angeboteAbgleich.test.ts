@@ -35,6 +35,14 @@ describe("planeAbgleich", () => {
     expect(p.ohneArtikel).toEqual([]);
   });
 
+  it("löst eine vertauschte Nummer: das Angebot geht an den Artikel mit dem passenden Titel, der Träger verliert die Nummer", () => {
+    const qc = art({ id: "qc", nameRaw: "Yu-Gi-Oh! RA03-DE004 Tiefseetaucher 25th QCSCR NM 1st", ebayItemId: "226451057606" });
+    const plat = art({ id: "plat", nameRaw: "Yu-Gi-Oh! RA03-DE004 Tiefseetaucher Platinum SecR NM 1st", ebayItemId: "226616299925" });
+    const p = planeAbgleich([l("226616299925", qc.nameRaw, 5.99)], [qc, plat]);
+    expect(p.zuordnungen).toEqual([expect.objectContaining({ articleId: "qc", weg: "name", alteNummer: "226451057606" })]);
+    expect(p.entknuepfen).toEqual([{ articleId: "plat", itemId: "226616299925" }]);
+  });
+
   it("meldet Artikel, deren Nummer nicht mehr aktiv ist, und Angebote ohne Artikel", () => {
     const a = [art({ id: "b", nameRaw: "Neos", ebayItemId: "226451069944" })];
     const p = planeAbgleich([l("333", "Ganz anderer Titel", 1.99)], a);

@@ -313,7 +313,7 @@ async function anmelden(page) {
 // Im Dev-Server kompiliert jede Ansicht beim ersten Besuch, das dauert mitunter eine Minute.
 async function bereit(page, aktiveSchiene) {
   let erreicht = true;
-  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { timeout: Math.min(90000, TIMEOUT) }).then(() => true).catch(() => false);
+  if (aktiveSchiene) erreicht = await page.waitForSelector(`[data-testid="foundation-nav-${aktiveSchiene}"][aria-current="page"]`, { state: "attached", timeout: Math.min(90000, TIMEOUT) }).then(() => true).catch(() => false);
   await page.waitForFunction(() => !/(wird geladen|lädt\.\.\.|laedt|wird vorbereitet|loading\.\.\.)/i.test(document.body.innerText), null, { timeout: Math.min(120000, TIMEOUT) }).catch(() => {});
   return erreicht;
 }
@@ -423,7 +423,7 @@ async function main() {
               await schliesseBriefing(page);
               await oeffneMenueFeld(page, a.id);
               await btn.first().click({ timeout: 20000 });
-              geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { timeout: v === 0 ? 25000 : 15000 }).then(() => true).catch(() => false);
+              geklickt = await page.waitForSelector(`[data-testid="foundation-nav-${a.id}"][aria-current="page"]`, { state: "attached", timeout: v === 0 ? 25000 : 15000 }).then(() => true).catch(() => false);
             }
             if (!geklickt) {
               // App-Fund: der Schienenklick selbst kam nicht an (Ersatz: URL laden, damit die Ansicht trotzdem geprueft wird)

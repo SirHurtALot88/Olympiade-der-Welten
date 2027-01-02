@@ -134,6 +134,8 @@ export interface MorningInput {
   autoAds?: AutoAdsInput | null;
   /** Wochenauswertung der Anzeigen; fehlt = keine Woche gespeichert. */
   adsWoche?: AdsWocheInput | null;
+  /** Anzeigen-Zeile (Satzänderungen, auffälliger Traffic), schon als Text aus `anzeigenText`; null = keine Zeile. */
+  anzeigen?: string | null;
   state: MorningState;
   /** Laufende und beendete Tests (Seite „Tests“); fehlt = keine. */
   tests?: TestEnde[];
@@ -367,6 +369,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
     // Montag (bzw. der Tag, an dem die Woche nachts abgerufen wurde): die Auswertung der Vorwoche, ganz in den Stichpunkten.
     fresh.push({ kind: "kampagne", key: `ads-woche:${aw.weekStart}`, title: `Anzeigen: Auswertung KW ${aw.kw}`, detail: aw.bullets.join(" "), href: "/anzeigen/wochen" });
   }
+  if (input.anzeigen) fresh.push({ kind: "kampagne", key: `ads-lage:${today}`, title: input.anzeigen, detail: "Anzeigensätze und Einblendungen, gesteuert nach den Regeln auf Anzeigen > Wochen.", href: "/anzeigen/wochen" });
   const sa = input.steuerart;
   if (sa && sa.offen + sa.fehler + sa.abweichend > 0) {
     const teile = [sa.offen ? `${sa.offen} offen` : "", sa.fehler ? `${sa.fehler} mit Fehler` : "", sa.abweichend ? `${sa.abweichend} abweichend` : ""].filter(Boolean).join(", ");
@@ -437,6 +440,8 @@ export function summarize(entries: MorningEntry[], today: string): string {
   if (termine) parts.push(`${termine} ${termine === 1 ? "Termin" : "Termine"}`);
   const tests = n("test");
   if (tests) parts.push(`${tests} ${tests === 1 ? "Test" : "Tests"} fertig`);
+  const lage = entries.find((e) => e.key.startsWith("ads-lage:"));
+  if (lage) parts.push(lage.title);
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
   if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");

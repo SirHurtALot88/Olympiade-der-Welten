@@ -43,6 +43,8 @@ type NewGameRequestBody = {
   saveName?: string;
   dryRun?: boolean;
   confirmToken?: string | null;
+  /** Von der Seite einmal gewürfelt, damit die General Manager bei der Teamwahl schon feststehen. */
+  gmSaat?: string;
 };
 
 function normalizeDelegationByOwner(roh: NewGameRequestBody["delegationByOwner"]) {
@@ -81,6 +83,7 @@ function normalizeBody(body: NewGameRequestBody) {
     sandbox: Boolean(body.sandbox),
     saveName: body.saveName,
     confirmToken: body.confirmToken,
+    gmSaat: typeof body.gmSaat === "string" && /^[a-z0-9-]{4,64}$/i.test(body.gmSaat) ? body.gmSaat : undefined,
   };
 }
 

@@ -53,7 +53,7 @@ export function faktenZu(
       ].join(", "),
     });
   }
-  if (m.lore) aus.push({ feld: "Zur Person", wert: m.lore });
+  if (m.lore) aus.push({ feld: "Zur Person", wert: klartext(m.lore) });
   // Die heutigen Vorlagensaetze als Beleg, was schon dasteht.
   aus.push({ feld: "Bisherige Fassung", wert: [m.titel, ...m.text].map(klartext).join(" ") });
   return aus;

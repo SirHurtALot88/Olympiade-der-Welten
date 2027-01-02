@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { createHash } from "node:crypto";
 import ExcelJS from "exceljs";
+import { verkaufTabelleEinkauf } from "../verkaeufe/speicher";
 
 /**
  * Chris' eigene Verkaufs-Tabelle (Dropbox, „Yu Gi Oh Verkäufe.xlsx“, Blatt „eBay Verkäufe“): je Monat eine Zeile („2026-12“), in Spalte
@@ -177,6 +178,9 @@ function refresh(prisma: PrismaClient, url: string, fetchFn: typeof fetch): Prom
  * bekannte Wert, der Abruf läuft im Hintergrund weiter.
  */
 export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch, waitMs?: number): Promise<number | null> {
+  // Seit 02.01.2027 liegt die Tabelle „eBay Verkäufe“ in LEC selbst (Reiter unter Finanzen); ist sie übernommen, gilt sie statt der Excel-Datei.
+  const lokal = await verkaufTabelleEinkauf(prisma, month).catch(() => ({ vorhanden: false, q: null as number | null }));
+  if (lokal.vorhanden) return lokal.q;
   const url = await loadPurchaseSheetUrl(prisma);
   if (!url) return null;
   await ladeGespeichertenStand(prisma, url);
@@ -195,6 +199,8 @@ export async function sheetPurchaseForMonth(prisma: PrismaClient, month: string,
  * `purchase` null = Zeile oder Wert fehlt bzw. Datei nicht lesbar.
  */
 export async function refreshPurchaseSheetNow(prisma: PrismaClient, month: string, fetchFn: typeof fetch = fetch): Promise<{ linked: boolean; purchase: number | null }> {
+  const lokal = await verkaufTabelleEinkauf(prisma, month).catch(() => ({ vorhanden: false, q: null as number | null }));
+  if (lokal.vorhanden) return { linked: true, purchase: lokal.q };
   const url = await loadPurchaseSheetUrl(prisma);
   if (!url) return { linked: false, purchase: null };
   failedAt = null;
@@ -204,6 +210,7 @@ export async function refreshPurchaseSheetNow(prisma: PrismaClient, month: strin
 
 /** Hintergrund (Serverstart und alle 30 Minuten): Tabelle laden, damit keine Seite auf Dropbox warten muss. */
 export async function warmPurchaseSheet(prisma: PrismaClient, fetchFn: typeof fetch = fetch): Promise<void> {
+  if ((await verkaufTabelleEinkauf(prisma, "0000-00").catch(() => ({ vorhanden: false }))).vorhanden) return;
   const url = await loadPurchaseSheetUrl(prisma);
   if (!url) return;
   await ladeGespeichertenStand(prisma, url);

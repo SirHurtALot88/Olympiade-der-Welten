@@ -3,7 +3,8 @@
  * Nutzung: <div className="bc"> … </div>, dann BcHero/BcReiter, BcReiterZeile, BcPanel, BcTable, BcSheet, BcSeg ….
  */
 export { BcIcon, type BcIconName } from "./BcIcon";
-export { BcHero, BcReiter, BcReiterZeile, BcReiterKachel } from "./BcHero";
+export { BcHero, BcReiter, BcReiterKachel } from "./BcHero";
+export { BcReiterZeile } from "./BcReiterZeile";
 export { BcPanel } from "./BcPanel";
 export { BcTable, type BcTableColumn } from "./BcTable";
 export { BcSheet } from "./BcSheet";

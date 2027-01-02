@@ -1,3 +1,4 @@
+import { leiheHilft } from "@/lib/klub/klub-wille";
 import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -47,5 +48,18 @@ describe("Klubgespräch: Punkte je Posten", () => {
     expect(wert.farbe).toBe("gruen");
     expect(wert.punkte).toBeGreaterThan(0);
     expect(Number.isInteger(wert.punkte)).toBe(true);
+  });
+});
+
+describe("Leihe: nur wo er hilft", () => {
+  const stand = (meine: number) =>
+    ({
+      players: [{ id: "leih", disciplineRatings: { fechten: meine } }, ...[50, 60, 70].map((w, i) => ({ id: `k${i}`, disciplineRatings: { fechten: w } }))],
+      rosters: [0, 1, 2].map((i) => ({ teamId: "A", playerId: `k${i}` })),
+    }) as never;
+  it("nennt den Rang unter den besten drei, sonst nichts", () => {
+    expect(leiheHilft(stand(80), "A", "leih")).toEqual({ disziplinId: "fechten", rang: 1 });
+    expect(leiheHilft(stand(55), "A", "leih")).toEqual({ disziplinId: "fechten", rang: 3 });
+    expect(leiheHilft(stand(40), "A", "leih")).toBeNull();
   });
 });

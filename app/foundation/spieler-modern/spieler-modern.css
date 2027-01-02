@@ -5,7 +5,8 @@
  * Schrift nur ueber die Tokens: RaniraSeason (--bc-haus) fuer Ueberschriften und Namen, Barlow Condensed (--bc-zahl) fuer Zahlen und Labels.
  */
 .spm {
-  --spu: clamp(12px, min(0.78vw, 1.36vh), 30px);
+  /* ohne die Breite der Menüleiste (`--rw`), sonst wird rechts abgeschnitten */
+  --spu: clamp(12px, min(calc((100vw - var(--rw, 0px)) * 0.0078), 1.36vh), 30px);
   --spm-a0: #e8695c;
   --spm-a1: #5fcf8f;
   --spm-a2: #62a6ec;

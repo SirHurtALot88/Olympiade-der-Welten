@@ -19,6 +19,9 @@ export type TeamWahlAnzeige = {
   beschreibung?: string;
 };
 
+/** Was sich am Klub ändert, wenn ein Mensch ihn führt (sein eigener GM statt des KI-GM). */
+export type TeamWahlMitGm = { gm: string; ausrichtung?: TeamWahlAnzeige["ausrichtung"]; vorstand: TeamWahlVorstand };
+
 /** Spielertypen, die den Klub ausmachen (`team-kern`), in der Schreibweise des Spielerbestands. */
 export type TeamWahlKern = { haupt: string[]; zweit: string[] };
 

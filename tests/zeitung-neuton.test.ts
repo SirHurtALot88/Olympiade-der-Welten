@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { klartext, klubSatz, satz } from "@/lib/zeitung/sprache";
+import { klartext, klubSatz } from "@/lib/zeitung/sprache";
 import { spitzenTexte, spitzenTitel, type SpitzenLage } from "@/lib/zeitung/sport-saetze";
-import { VORSCHAU_TEXT } from "@/lib/zeitung/vorschau";
+import { anlaesse } from "@/lib/zeitung/vorschau";
 
 const A = klubSatz("a", "Hell Raisers");
 const B = klubSatz("b", "Well Done");
@@ -17,10 +17,26 @@ describe("Arenabote, neuer Ton", () => {
       }
   });
 
-  it("nennt in der Vorschau Klubnamen statt [object Object]", () => {
-    const d = { H: A, G: B, O: A, U: B, rh: 2, rg: 11, ro: 2, ru: 11, ph: 20, pg: 9, po: 20, pu: 9, dz: "Fechten und Hockey" };
-    for (const fassungen of Object.values(VORSCHAU_TEXT))
-      for (const f of fassungen) expect(klartext(f(d as unknown as Parameters<typeof f>[0]))).not.toContain("object Object");
-    expect(klartext(satz`${A.Nom}`)).toBe("Die Hell Raisers");
+  it("druckt eine Vorschau nur mit Anlass und nennt ihn", () => {
+    const lage = (auftritte: unknown[], verletzt: unknown[]) =>
+      ({
+        nr: 2,
+        tabelle: [],
+        saison: {
+          tage: [{ nr: 1, alleAuftritte: auftritte, paarungen: [] }],
+          spieler: (id: string) => ({ ...klubSatz(id, "Mino"), id, name: "Mino", n: "Mino" }),
+          gameState: { season: { id: "s", matchdayIds: ["m1", "m2", "m3"] }, rosters: [{ playerId: "p", teamId: "a" }], seasonState: { injuryEvents: verletzt } },
+        },
+      }) as unknown as Parameters<typeof anlaesse>[0];
+    const H = { ...A, id: "a" } as unknown as Parameters<typeof anlaesse>[1];
+    const G = { ...B, id: "b" } as unknown as Parameters<typeof anlaesse>[2];
+    expect(anlaesse(lage([], []), H, G)).toEqual([]);
+    const ausfall = anlaesse(
+      lage([{ klubId: "a", spielerId: "p", pp: 4.5 }], [{ seasonId: "s", result: "injured", matchdayId: "m2", playerId: "p", unavailableForMatchdays: 2 }]),
+      H,
+      G,
+    );
+    expect(ausfall.map((x) => x.art)).toEqual(["ausfall"]);
+    expect(klartext(ausfall[0]!.titel)).toBe("Die Hell Raisers müssen bei Well Done ohne Mino ran.");
   });
 });
