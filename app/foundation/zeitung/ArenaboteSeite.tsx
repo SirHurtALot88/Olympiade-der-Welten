@@ -117,17 +117,18 @@ function Pfeil({ sprung }: { sprung: number }) {
   return sprung ? <i className={sprung > 0 ? "hoch" : "runter"}>{sprung > 0 ? `▲${sprung}` : `▼${-sprung}`}</i> : null;
 }
 
-function Balken({ titel, zeilen, ziele }: { titel?: string; zeilen: Array<{ name: Text; wert: string; anteil: number; jetzt?: boolean }>; ziele: Ziele }) {
+function Balken({ titel, zeilen, ziele }: { titel?: string; zeilen: Array<{ name: Text; wert: string; anteil: number; jetzt?: boolean; tipp?: ReactNode }>; ziele: Ziele }) {
   return (
     <div className="arb-balken-liste">
       {titel ? <div className="arb-rubrik">{titel}</div> : null}
       {zeilen.map((z, i) => (
-        <div key={i} className={`arb-bz${z.jetzt ? " jetzt" : ""}`}>
+        <div key={i} className={`arb-bz${z.jetzt ? " jetzt" : ""}${z.tipp ? " mit-tipp" : ""}`} tabIndex={z.tipp ? 0 : undefined}>
           <span>
             <Schrift text={z.name} ziele={ziele} />
           </span>
           <i style={{ width: `${Math.max(3, Math.round(z.anteil * 100))}%` }} />
           <b>{z.wert}</b>
+          {z.tipp ? <div className="arb-tipp">{z.tipp}</div> : null}
         </div>
       ))}
     </div>
@@ -353,16 +354,21 @@ function Titelseite({ a, b, ziele, knopf, zeige }: { a: Ausgabe; b: Blatt; ziele
                 <b>
                   <Schrift text={h.m.titel} ziele={ziele} />
                 </b>
+                {h.m.text[0] ? (
+                  <span className="arb-grund">
+                    <Schrift text={h.m.text[0]} ziele={ziele} />
+                  </span>
+                ) : null}
               </div>
             ) : null,
           )}
           {b.morgen ? (
             <div className="arb-sp">
-              <div className="arb-rubrik">Morgen</div>
-              <b>{b.morgen.disziplinen}</b>
-              <span>
+              <div className="arb-rubrik">Nächster Spieltag</div>
+              <b>
                 <Schrift text={b.morgen.titel} ziele={ziele} />
-              </span>
+              </b>
+              {b.morgen.disziplinen ? <span>Gespielt werden {b.morgen.disziplinen}.</span> : null}
             </div>
           ) : null}
         </div>
@@ -550,7 +556,7 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
           ) : null}
           {b.markt.gebaut.length ? (
             <div className="arb-sp">
-              <div className="arb-rubrik">Neu gebaut</div>
+              <div className="arb-rubrik">Baustellen und Neubauten</div>
               {b.markt.gebaut.map((t, i) => (
                 <p key={i}>
                   <Schrift text={t} ziele={ziele} />
@@ -587,7 +593,24 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
         <div className="arb-zeile zwei">
           <div>
             {dort ? <Artikel m={dort} ziele={ziele} knopf={knopf} groesse="mittel" /> : null}
-            {b.welt.ziele.length ? <Balken titel="Wohin es unsere Spieler zieht" zeilen={b.welt.ziele.map((z) => ({ name: [z.land], wert: String(z.anzahl), anteil: z.anzahl / hoechstesZiel }))} ziele={ziele} /> : null}
+            {b.welt.ziele.length ? <Balken titel="Wohin es unsere Spieler zieht" zeilen={b.welt.ziele.map((z) => ({
+              name: [z.land],
+              wert: String(z.anzahl),
+              anteil: z.anzahl / hoechstesZiel,
+              tipp: (
+                <>
+                  <div className="arb-rubrik">Nach {z.land}{z.anzahl > z.spieler.length ? `: die ${z.spieler.length} teuersten` : ""}</div>
+                  {z.spieler.map((s) => (
+                    <div key={s.id} className="arb-tipp-zeile">
+                      <span>
+                        <Schrift text={[{ art: "spieler" as const, id: s.id, name: s.name }]} ziele={ziele} />
+                      </span>
+                      <b>{cbetrag(s.abloese)}</b>
+                    </div>
+                  ))}
+                </>
+              ),
+            }))} ziele={ziele} /> : null}
           </div>
           {b.welt.besten.length ? (
             <div className="arb-sp">

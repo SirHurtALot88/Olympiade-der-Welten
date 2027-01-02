@@ -367,6 +367,17 @@
   font-size: 1.02em;
   color: var(--tinte-grau);
 }
+/* Der Grund unter dem Anreisser: hoechstens drei Zeilen. */
+.arb-innen .arb-grund {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: 400;
+}
+.arb-innen .arb-grund span {
+  font-size: 1em;
+}
 .arb-rand-tabellen {
   display: flex;
   flex-direction: column;
@@ -813,4 +824,33 @@
   margin-top: 0.9em;
   border-top: 1px solid var(--linie);
   padding-top: 0.6em;
+}
+
+/* Hover: wer wohin gegangen ist. */
+.arb-bz.mit-tipp {
+  position: relative;
+  cursor: default;
+}
+.arb-tipp {
+  display: none;
+  position: absolute;
+  left: 30%;
+  bottom: 100%;
+  z-index: 5;
+  min-width: 17em;
+  background: #ece8dc;
+  border: 2px solid var(--tinte);
+  box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.35);
+  padding: 0.5em 0.7em;
+  text-align: left;
+}
+.arb-bz.mit-tipp:hover .arb-tipp,
+.arb-bz.mit-tipp:focus-within .arb-tipp {
+  display: block;
+}
+.arb-tipp-zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  white-space: nowrap;
 }

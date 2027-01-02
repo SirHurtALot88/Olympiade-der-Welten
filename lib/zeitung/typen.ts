@@ -118,7 +118,8 @@ export type Blatt = {
   welt: {
     ligen: Array<{ land: string; zeilen: Array<BlattKlub & { punkte: number; rang: number; sprung: number }> }>;
     besten: Array<BlattSpieler & { pp: number }>;
-    ziele: Array<{ land: string; anzahl: number }>;
+    /** `spieler`: die zehn teuersten Wechsel dorthin (Abloese), fuer das Hover. */
+    ziele: Array<{ land: string; anzahl: number; spieler: Array<{ id: string; name: string; abloese: number }> }>;
   };
   menschen: {
     verletzte: number;

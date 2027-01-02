@@ -2,6 +2,7 @@
  * DIE INNENSEITEN (02.01.): Tabellen, Ergebnisse, Wechselliste, Ausland, Verletzte, Extrablatt. Rein aus gebuchten Zahlen zum
  * Spieltag `nr`, deshalb auch fuer alte Ausgaben baubar. Oeffentlich ist nur, was hier steht (keine Kassen, Gehaelter, Leihen).
  */
+import { bauzeitFuerStufe } from "@/lib/facilities/bauzeit-tabelle";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
 import { weltKontinente, weltSpieltag, weltSpielerListe, weltTabelle, weltKlub } from "@/lib/schatten/schatten-anzeige";
@@ -91,6 +92,25 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
     return satz`${label} ${art === "neu" ? "neu" : "ausgebaut"}: ${namen}.`;
   });
 
+  // Baubeginne groesserer Umbauten (02.01.): ab Zielstufe 3, also mindestens 3 Spieltage Baustelle.
+  const beginne = new Map<string, string[]>();
+  for (const e of gs.seasonState.facilityEvents ?? []) {
+    const i = gs.season.matchdayIds.indexOf(e.matchdayId ?? "") + 1;
+    const ziel = e.previousLevel + 1;
+    if (e.seasonId !== gs.season.id || e.source !== "facility_build_started" || i < gebautAb || i > nr || ziel < 3) continue;
+    const schluessel = `${e.facilityId}|${ziel}`;
+    beginne.set(schluessel, [...(beginne.get(schluessel) ?? []), e.teamId]);
+  }
+  const baubeginne = [...beginne.entries()]
+    .sort((a, b) => Number(b[0].split("|")[1]) - Number(a[0].split("|")[1]))
+    .slice(0, 3)
+    .map(([schluessel, ids]) => {
+      const [anlage, stufe] = schluessel.split("|") as [string, string];
+      const label = FACILITY_CATALOG_BY_ID[anlage as keyof typeof FACILITY_CATALOG_BY_ID]?.label ?? anlage;
+      const namen = reihe(ids.slice(0, 4).map((id) => klubSatz(id, klubVon(id).name).n));
+      return satz`Baubeginn ${label} Stufe ${stufe}: ${namen}. ${bauzeitFuerStufe(Number(stufe))} Spieltage Baustelle.`;
+    });
+
   // Ausland: die ersten Ligen, Plaetze seit dem letzten Spieltag (zurueckgerechnet aus den Duellen).
   const kontinente = weltKontinente(gs);
   const auslandsLigen = kontinente
@@ -129,10 +149,12 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
         .slice(0, 5)
         .map((z) => ({ id: z.spielerId, name: z.name, kuerzel: z.klubKuerzel, bild: bildVon(haupt, "spieler", z.spielerId), pp: z.summe }))
     : [];
-  const jeLand = new Map<string, number>();
+  const jeLand = new Map<string, Array<{ id: string; name: string; abloese: number }>>();
   for (const w of alle) {
     const land = weltKlub(w.zuId) ? klubAnzeige(haupt, w.zuId).land : null;
-    if (land) jeLand.set(land, (jeLand.get(land) ?? 0) + 1);
+    if (!land) continue;
+    const name = haupt.spieler(w.spielerId)?.name ?? gs.players.find((p) => p.id === w.spielerId)?.name ?? w.spielerId;
+    jeLand.set(land, [...(jeLand.get(land) ?? []), { id: w.spielerId, name, abloese: w.abloese }]);
   }
 
   // Verletzte: alle, die nach diesem Spieltag noch fehlen (auch von frueher).
@@ -212,9 +234,9 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
       ausland: alle.filter(auslandsziel).length,
       zeilen: alle.slice(0, 10).map(zeileVon),
       abgeber: summeJeKlub(alle, "vonId").slice(0, 3).map(([id, summe]) => ({ ...klubVon(id), summe })),
-      gebaut,
+      gebaut: [...baubeginne, ...gebaut],
     },
-    welt: { ligen: auslandsLigen, besten, ziele: [...jeLand.entries()].map(([land, anzahl]) => ({ land, anzahl })).sort((a, b) => b.anzahl - a.anzahl) },
+    welt: { ligen: auslandsLigen, besten, ziele: [...jeLand.entries()].map(([land, liste]) => ({ land, anzahl: liste.length, spieler: [...liste].sort((a, b) => b.abloese - a.abloese).slice(0, 10) })).sort((a, b) => b.anzahl - a.anzahl) },
     menschen: { verletzte: imSpiel.length, laengste, trainer },
     morgen,
     extrablatt,
