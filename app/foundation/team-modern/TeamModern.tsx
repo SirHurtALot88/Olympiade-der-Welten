@@ -3,10 +3,10 @@
 import { JeSpieltag } from "@/components/ui/GameTerm";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
-import { KaderKarten, KaderRangLeiste, SpielerSpalte, type KarteDaten, type RechtsDaten } from "./KaderUebersicht";
+import { KaderKarten, KaderRangLeiste, SpielerSpalte, type KarteDaten, type RechtsDaten, bereichsPp, ListenBereiche, ListenPortraet, ListenZustand } from "./KaderUebersicht";
 import { BcSheet, NamenLink, useZeilenWahl, SpielerLink } from "@/components/foundation/broadcast";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
@@ -374,7 +374,26 @@ export default function TeamModern(props: TeamModernProps) {
   );
   const feldName = ligaName ?? "Liga";
 
+  const ppEinsaetze = useMemo(() => baueTeamPpEinsaetze(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
+  // Sortierwert eines Bereichs: dieselbe Zahl wie in der Zelle; verdeckt nur die Mitte der sichtbaren Spanne.
+  const bereichWert = (s: KartenSpieler, k: "pow" | "spe" | "men" | "soc") => {
+    if (!s.sicht) return achsenWert(s.row.player, k);
+    const spanne = s.sicht.achsen[k];
+    return spanne ? spanneMitte(spanne) : null;
+  };
+  const bereichPp = (s: KartenSpieler, k: "pow" | "spe" | "men" | "soc") => bereichsPp(ppEinsaetze.get(s.id) ?? null, k);
   const spalten = {
+    pow: { wert: (s: KartenSpieler) => bereichWert(s, "pow") },
+    spe: { wert: (s: KartenSpieler) => bereichWert(s, "spe") },
+    men: { wert: (s: KartenSpieler) => bereichWert(s, "men") },
+    soc: { wert: (s: KartenSpieler) => bereichWert(s, "soc") },
+    powPp: { wert: (s: KartenSpieler) => bereichPp(s, "pow") },
+    spePp: { wert: (s: KartenSpieler) => bereichPp(s, "spe") },
+    menPp: { wert: (s: KartenSpieler) => bereichPp(s, "men") },
+    socPp: { wert: (s: KartenSpieler) => bereichPp(s, "soc") },
+    form: { wert: (s: KartenSpieler) => (s.fm?.formVerfuegbar ? s.fm.form : null) },
+    moral: { wert: (s: KartenSpieler) => s.fm?.moral ?? null },
+    muede: { wert: (s: KartenSpieler) => (s.fm && typeof s.row.player.fatigue === "number" ? s.row.player.fatigue : null), standard: "auf" as const },
     ovr: { wert: (s: KartenSpieler) => s.ovr },
     alter: { wert: (s: KartenSpieler) => s.alter, standard: "ab" as const },
     pp: { wert: (s: KartenSpieler) => s.pps },
@@ -530,7 +549,6 @@ export default function TeamModern(props: TeamModernProps) {
   const leistenFeld = [...rangLiga.values()].filter((z) => !ligaAktiv || z.league === getLeagueOf(gameState, selectedTeam.teamId)).length || 1;
 
   /* ---- Kader-Seite (Skizze 02.01.): Karten, Spalte zum gewählten Spieler, Rangleiste. Alles aus vorhandenen Rechenstellen. ---- */
-  const ppEinsaetze = useMemo(() => baueTeamPpEinsaetze(gameState, selectedTeam.teamId), [gameState, selectedTeam.teamId]);
   const gewaehltId = sortiert.some((s) => s.id === kartenWahl.gewaehlt) ? kartenWahl.gewaehlt : (sortiert[0]?.id ?? null);
 
   const depthModell = useMemo(() => {
@@ -798,7 +816,7 @@ export default function TeamModern(props: TeamModernProps) {
                   <select
                     className="tsm-sort"
                     aria-label="Kader sortieren"
-                    value={zustand?.key ?? ""}
+                    value={sortChips.some((c) => c.key === zustand?.key) ? zustand!.key : ""}
                     title={sortChips.find((c) => c.key === zustand?.key)?.titel ?? "Sortierung wählen"}
                     onChange={(e) => {
                       if (e.target.value) klick(e.target.value as keyof typeof spalten);
@@ -935,6 +953,8 @@ export default function TeamModern(props: TeamModernProps) {
                   wertName={wertName}
                   ligaFeldOvr={ligaFeldOvr}
                   feldName={feldName}
+                  kartenDaten={kartenDaten}
+                  achsenFelder={ligaFeldAchsen}
                   onOpen={(s) => void props.openPlayerDrawerById(s.id, s.row.entry.id)}
                 />
               )}
@@ -1212,6 +1232,8 @@ export default function TeamModern(props: TeamModernProps) {
 
 /* ================================================================ Listenansicht (Tabelle, sortierbar) */
 
+type ListenSpalte = "ovr" | "alter" | "pp" | "mw" | "diff" | "geh" | "lz" | "name" | "pow" | "spe" | "men" | "soc" | "powPp" | "spePp" | "menPp" | "socPp" | "form" | "moral" | "muede";
+
 function ListenAnsicht({
   spieler,
   kopf,
@@ -1226,7 +1248,11 @@ function ListenAnsicht({
   viewerTeamId,
   onTransferliste,
   wahl,
+  kartenDaten,
+  achsenFelder,
 }: {
+  kartenDaten: (s: KartenSpieler) => KarteDaten;
+  achsenFelder: ReadonlyArray<readonly number[]>;
   wahl: ReturnType<typeof useZeilenWahl>;
   gameState: GameState;
   viewerTeamId: string | null;
@@ -1238,11 +1264,20 @@ function ListenAnsicht({
   ligaFeldOvr: ReadonlyArray<number>;
   feldName: string;
   spieler: KartenSpieler[];
-  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, "ovr" | "alter" | "pp" | "mw" | "diff" | "geh" | "lz" | "name">>["kopf"];
+  kopf: ReturnType<typeof useTabellenSortierung<KartenSpieler, ListenSpalte>>["kopf"];
   eigenesTeam: boolean;
   onOpen: (s: KartenSpieler) => void;
 }) {
-  const sp = (key: "ovr" | "alter" | "pp" | "mw" | "diff" | "geh" | "lz" | "name", text: string, titel: string, links = false) => {
+  const knopf = (key: ListenSpalte, text: string, titel: string) => {
+    const k = kopf(key);
+    return (
+      <button type="button" title={titel} onClick={k.onKlick} data-testid={`team-liste-sort-${key}`}>
+        {text}
+        {k.pfeil}
+      </button>
+    );
+  };
+  const sp = (key: ListenSpalte, text: string, titel: string, links = false) => {
     const k = kopf(key);
     return (
       <th key={key} aria-sort={k.ariaSort} title={titel} className={links ? "l" : undefined}>
@@ -1264,6 +1299,15 @@ function ListenAnsicht({
             {sp("ovr", wertName, wertName === "OVR" ? "Gesamtwert" : "Stärke als Spanne aus deinem Scouting")}
             {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
+            {(["pow", "spe", "men", "soc"] as const).map((k) => (
+              <th key={k} className="ku-lb" aria-sort={kopf(k).aktiv ? kopf(k).ariaSort : kopf(`${k}Pp`).ariaSort} style={{ "--c": `var(--bereich-${k})` } as CSSProperties}>
+                {knopf(k, k.toUpperCase(), `${k.toUpperCase()}: Schnitt der fünf Disziplinen`)}
+                {knopf(`${k}Pp`, "PP", `PP in ${k.toUpperCase()} in dieser Saison`)}
+              </th>
+            ))}
+            {sp("form", "Form", "Form")}
+            {sp("moral", "Moral", "Moral")}
+            {sp("muede", "Müde", "Müdigkeit (frisch zuerst)")}
             {sp("mw", eigenesTeam && !vkWeg ? "VK" : "MW", vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}
             {eigenesTeam ? sp("geh", "Gehalt", "Gehalt je Saison, klein je Spieltag") : null}
             {sp("lz", "Vertrag", "Letzte Vertragssaison (früh zuerst)")}
@@ -1271,17 +1315,27 @@ function ListenAnsicht({
           </tr>
         </thead>
         <tbody>
-          {spieler.map((s) => (
+          {spieler.map((s) => {
+            const karte = kartenDaten(s);
+            return (
             <tr key={s.id} {...wahl.zeile(s.id, s.verletzt ? "verl" : undefined)}>
               <td className="l bc-t">{s.rang}</td>
               <td className="l">
-                <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b> <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} />{(s.row.entry as { leihe?: unknown }).leihe ? " · Leihspieler" : null}</small>
+                <span className="ku-lspieler">
+                  <ListenPortraet karte={karte} />
+                  <span>
+                    <b><NamenLink onOpen={() => onOpen(s)} titel={`${s.name} · Spielerprofil öffnen`} testId="team-liste-name">{s.name}</NamenLink></b>
+                    <small><KlassenFarbTag className={s.row.player.className} mitAchse={false} />{karte.leihe ? " · Leihspieler" : null}</small>
+                  </span>
+                </span>
               </td>
               <td className="bc-t">
                 <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />
               </td>
               {mitAlter ? <td className="bc-t" data-testid="team-liste-alter">{s.alter ?? "—"}</td> : null}
               <td className="bc-t">{formatPpKarte(s.pps)}</td>
+              <ListenBereiche karte={karte} achsenFelder={achsenFelder} />
+              <ListenZustand karte={karte} />
               <td className="bc-t">
                 {s.mwText ?? (s.mwVkZahl != null ? de(s.mwVkZahl) : "—")}
                 {s.diff != null && Math.abs(s.diff) >= 0.05 ? <> <Delta wert={s.diff} klammer tag="em" /></> : null}
@@ -1294,9 +1348,9 @@ function ListenAnsicht({
               ) : null}
               <td className={`bc-t${s.rest <= 1 ? " acht" : ""}`}><VertragsEnde saison={s.vertragBis} /></td>
               <td>
-                {s.verletzt ? <span className="tsm-tag w" title={s.verletztText}>{s.verletztKurz ?? "verletzt"}</span> : s.muede ? <span className="tsm-tag a">müde</span> : null}
-                {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} /> : null}
-                <TransferlisteMarke gameState={gameState} playerId={s.id} />
+                {karte.verletztRest != null ? <span className="tsm-tag w" title={karte.verletztText ?? undefined}>⚠ {karte.verletztRest}</span> : null}
+                {forderungen.get(s.id) ? <ForderungsMarke forderungen={forderungen.get(s.id)!} kompakt /> : null}
+                <TransferlisteMarke gameState={gameState} playerId={s.id} kurz />
                 <LeidenMarken gameState={gameState} playerId={s.id} viewerTeamId={viewerTeamId} />
                 <TransferlisteKnopf
                   gameState={gameState}
@@ -1305,10 +1359,11 @@ function ListenAnsicht({
                   className="tsm-knopf tsm-tl-zeile"
                   kurz
                 />
-                {!s.verletzt && !s.muede && !forderungen.get(s.id) && !onTransferliste && !transferlisteStandFuer(gameState, s.id)?.gelistet ? "—" : null}
+                {!s.verletzt && !forderungen.get(s.id) && !onTransferliste && !transferlisteStandFuer(gameState, s.id)?.gelistet ? "—" : null}
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -207,3 +207,22 @@
   white-space: nowrap;
 }
 .ku-schalter button[aria-pressed="true"] { background: #efe0b4; border-color: #efe0b4; color: #1b1404; }
+
+/* ---------- Liste ---------- */
+.ku .tsm-liste th,
+.ku .tsm-liste td { padding-left: calc(0.35 * var(--tsu)); padding-right: calc(0.35 * var(--tsu)); }
+.ku .tsm-liste td { vertical-align: middle; }
+.ku .tsm-liste th.ku-lb { border-bottom: 3px solid var(--c); text-align: center; white-space: nowrap; }
+.ku .tsm-liste th.ku-lb button + button { margin-left: 0.7em; opacity: 0.75; }
+.ku .tsm-liste td.ku-lb { text-align: center; }
+.ku .tsm-liste td.ku-lb .ku-wert { display: block; border: 0; font-size: calc(1.35 * var(--tsu)); font-weight: 700; }
+.ku .tsm-liste td.ku-lb .ku-ap { display: block; width: 3.2em; margin: 0 auto; font: 700 calc(1.05 * var(--tsu)) / 1.25 var(--bc-zahl); color: var(--bc-tinte); }
+.ku .tsm-liste td.ku-lb .ku-ap.leer { color: var(--bc-stumm); }
+.ku .tsm-liste td.ku-lb .ku-ap.top { color: var(--bc-gold); }
+.ku .tsm-liste td.ku-lz { text-align: center; }
+.ku .tsm-liste td.ku-lm { width: calc(5.5 * var(--tsu)); }
+.ku .tsm-liste td.ku-lm .ku-muede { margin: 0; gap: 0.3em; }
+.ku-lspieler { display: flex; align-items: center; gap: calc(0.6 * var(--tsu)); }
+.ku-lspieler > span:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.ku-lbild { position: relative; flex: none; width: calc(3.1 * var(--tsu)); height: calc(3.1 * var(--tsu)); border-radius: 7px; border-bottom: 2px solid var(--kf, var(--bc-linie)); overflow: hidden; display: grid; place-items: center; background: #141c28; }
+.ku-lbild .ku-ini { font-size: calc(1.8 * var(--tsu)); }
