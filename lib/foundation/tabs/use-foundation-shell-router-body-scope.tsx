@@ -421,6 +421,8 @@ import { useFoundationCrossTabGameFlow } from "@/lib/foundation/tabs/use-foundat
 import { useFoundationCrossTabSeasonPrize } from "@/lib/foundation/tabs/use-foundation-cross-tab-season-prize";
 import { useFoundationCrossTabTeamControl } from "@/lib/foundation/tabs/use-foundation-cross-tab-team-control";
 import { useFoundationCrossTabCommandPalette } from "@/lib/foundation/tabs/use-foundation-cross-tab-command-palette";
+import { wuenscheReiter } from "@/lib/foundation/reiter-wunsch";
+import type { SucheOeffnen } from "@/lib/foundation/suche-ziele";
 import { useFoundationCrossTabFlowCoach } from "@/lib/foundation/tabs/use-foundation-cross-tab-flow-coach";
 import { useFoundationCrossTabScreenPrimaryAction } from "@/lib/foundation/tabs/use-foundation-cross-tab-screen-primary-action";
 import { useFoundationCrossTabFoundationActivities } from "@/lib/foundation/tabs/use-foundation-cross-tab-foundation-activities";
@@ -8556,6 +8558,29 @@ export function useFoundationShellRouterBodyScope({
     scrollToFoundationTarget("foundation-encyclopedia");
   };
 
+  /** Ein Treffer der Suche: Seite öffnen wie im Menü, dann den Reiter (`suche-ziele.ts`). */
+  const oeffneSuchZiel = (ziel: SucheOeffnen) => {
+    if (ziel.art === "seite") {
+      openFoundationViewCommand(ziel.view);
+    } else if (ziel.art === "taktik") {
+      openFoundationViewCommand("lineup");
+      const reiter = ziel.reiter === "formBilanz" ? "formBilanz" : "lineup";
+      setLineupDraftBoardView(reiter);
+      syncFoundationViewInUrl("lineup", reiter === "formBilanz" ? "formbilanz" : "lineup");
+    } else if (ziel.art === "scouting") {
+      openFoundationViewCommand("scoutingCenterV2");
+      setScoutingCenterTab(ziel.reiter as typeof scoutingCenterTab);
+      syncFoundationViewInUrl("scoutingCenterV2", ziel.reiter);
+    } else {
+      openFoundationViewCommand("teams");
+      setSelectedTeamDetailTab(ziel.reiter as typeof selectedTeamDetailTab);
+      syncFoundationViewInUrl("teams", ziel.reiter);
+    }
+    if (ziel.art === "seite" || ziel.art === "scouting") {
+      for (const [schluessel, wert] of ziel.wuensche ?? []) wuenscheReiter(schluessel, wert);
+    }
+  };
+
   const { foundationCommandItems, visibleFoundationCommandItems } = useFoundationCrossTabCommandPalette({
     activeView,
     activeManagerTeamId,
@@ -8564,17 +8589,13 @@ export function useFoundationShellRouterBodyScope({
     globalNextLabel,
     globalNextStatusClass,
     gameFlowActionStepCta: gameFlowActionStep.cta,
-    isTransferMarketViewActive,
     primaryInboxItem,
     selectedEncyclopediaEntryId,
     triggerGlobalNext,
-    openFoundationViewCommand,
+    oeffneSuchZiel,
     openTeamDrawerById,
     openPlayerDrawerById,
     openEncyclopediaEntry,
-    inboxCategoryFilter,
-    setInboxCategoryFilter,
-    setActiveView,
   });
   const { activeFlowCoach, foundationFlowLoopStages, activeFlowLoopIndex } = useFoundationCrossTabFlowCoach({
     activeView,
