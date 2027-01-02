@@ -86,7 +86,7 @@ export default function ErgebnisVollflaeche({ gameState, ownTeamId, matchdayId, 
         <span className="erg-voll__frei" />
         {weiter ? (
           <button type="button" className="erg-voll__weiter" data-testid="arena-finish-matchday" disabled={weiter.gesperrt || weiter.laeuft} title={weiter.gesperrt ? "Der Host steuert die gemeinsame Anzeige" : undefined} onClick={weiter.onWeiter}>
-            {weiter.laeuft ? "schaltet weiter …" : (weiter.label ?? (zeigtDieBesten(gameState) ? "Weiter: Form und Moral" : "Weiter: Start"))}
+            {weiter.laeuft ? "schaltet weiter …" : (weiter.label ?? (zeigtDieBesten(gameState) ? "Weiter" : "Weiter: Start"))}
             <kbd>Leertaste</kbd>
           </button>
         ) : (

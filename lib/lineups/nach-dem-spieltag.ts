@@ -272,9 +272,14 @@ export function baueMoralZeilen(gameState: GameState | null | undefined, teamId:
   const zeilen: MoralZeile[] = [];
   for (const z of gameState.playerMoraleState ?? []) {
     if (!eigene.has(z.playerId)) continue;
-    const grund = [...(z.reasons ?? [])].filter((r) => Math.abs(r.valueDelta) >= MORAL_GRUND_MIN).sort((a, b) => Math.abs(b.valueDelta) - Math.abs(a.valueDelta))[0] ?? null;
     // Der Vorwert gilt nur, wenn er zu DIESEM Spieltag gehoert (sonst waere es die Bewegung eines anderen Tages).
     const vorher = z.vorher && (!matchdayId || z.vorher.matchdayId === matchdayId) ? z.vorher.morale : null;
+    // Die Gründe sind dauerhafte Einflüsse, keine Bewegung des Tages: genannt wird nur einer, der zur Richtung passt.
+    const richtung = vorher != null ? Math.sign(Number((z.morale - vorher).toFixed(1))) : 0;
+    const grund =
+      [...(z.reasons ?? [])]
+        .filter((r) => Math.abs(r.valueDelta) >= MORAL_GRUND_MIN && (richtung === 0 || Math.sign(r.valueDelta) === richtung))
+        .sort((a, b) => Math.abs(b.valueDelta) - Math.abs(a.valueDelta))[0] ?? null;
     zeilen.push({
       playerId: z.playerId,
       name: namen.get(z.playerId) ?? z.playerId,

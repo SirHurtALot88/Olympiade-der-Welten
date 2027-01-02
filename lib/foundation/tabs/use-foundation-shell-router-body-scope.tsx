@@ -5324,11 +5324,11 @@ export function useFoundationShellRouterBodyScope({
 
   /**
    * DIE BESTEN (26.12.): in Spielen mit Saisonkalender kommt nach dem Spieltag zuerst die Ergebnisseite, von dort geht es auf Home.
-   * Form und Moral rechnet das Spiel erst beim Weiterschalten; wer den Überblick schon in der Arena gesehen hat, landet deshalb dort.
+   * Sie beginnt immer beim Überblick; Form und Moral stehen dann im Reiter daneben.
    */
   function landeNachSpieltag(beendeterSpieltagId: string) {
     if (!zeigtDieBesten(gameState)) return landeAufHome();
-    if (activeView === "matchdayArena") wuenscheReiter("nachSpieltag:reiter", "form");
+    wuenscheReiter("nachSpieltag:reiter", "ueberblick");
     setSelectedMatchdaySummaryId(beendeterSpieltagId);
     setFoundationView("nachDemSpieltag", setActiveView, { push: true });
   }

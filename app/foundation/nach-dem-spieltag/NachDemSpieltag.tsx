@@ -98,36 +98,6 @@ function Anteile({ z }: { z: FormZeile }) {
   );
 }
 
-function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spieltag: number | null; portrait: (id: string) => string | null }) {
-  const [index, setIndex] = useState(0);
-  if (liste.length === 0) return null;
-  const m = liste[((index % liste.length) + liste.length) % liste.length];
-  const auf = m.delta >= 0;
-  return (
-    <div className="nds-einbl" role="status" data-testid="nds-bauchbinde" style={{ "--ef": auf ? "var(--bc-gut)" : "var(--bc-warn)" } as CSSProperties}>
-      <SpielerLink id={m.playerId} als="span" className="durch-link"><Por klasse="nds-einbl__por" url={portrait(m.playerId)} name={m.name} /></SpielerLink>
-      <div className="nds-einbl__tx">
-        <em>{m.kopf}{spieltag != null ? ` · Spieltag ${spieltag}` : ""}</em>
-        <b>{m.titel}</b>
-        <p><WarumText text={m.warum} /><Anteile z={m} /></p>
-      </div>
-      <div className="nds-einbl__re">
-        <span className="nds-einbl__pf">
-          <BcFormPfeil stufe={m.stufeVorher} /><span className="nds-pfeil">→</span><BcFormPfeil stufe={m.stufeNachher} />
-          <span className={`bc-t ${ton(m.delta)}`}>{vz(m.delta)}</span>
-        </span>
-        {liste.length > 1 ? (
-          <span className="nds-einbl__nv bc-t">
-            <button type="button" onClick={() => setIndex((i) => i - 1)} aria-label="Vorige Meldung"><BcIcon name="links" /></button>
-            {(((index % liste.length) + liste.length) % liste.length) + 1} von {liste.length}
-            <button type="button" onClick={() => setIndex((i) => i + 1)} aria-label="Nächste Meldung"><BcIcon name="rechts" /></button>
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
 export type ErgebnisReiter = "ueberblick" | "form" | "besten" | "tag";
 
 export type ErgebnisSeiteProps = {
@@ -160,9 +130,7 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
     return p ? getPlayerPortraitMediaModel(p).thumbSrc ?? getPlayerPortraitMediaModel(p).src : null;
   };
   const spieltag = matchdaySummary.matchdayNumber;
-  const bewegt = (daten?.form ?? []).filter((z) => z.richtung !== "gleich");
-  const bauchbinde = (bewegt.length > 0 ? bewegt : daten?.form ?? []).slice(0, 5);
-  const topId = bauchbinde[0]?.playerId ?? null;
+  const topId = ((daten?.form ?? []).find((z) => z.richtung !== "gleich") ?? daten?.form[0])?.playerId ?? null;
   // DIE BESTEN (26.12.): nur in Spielen mit Saisonkalender und fertigem Spieltag.
   const hatBesten = useMemo(
     () => !!teamId && matchdaySummary.completion === "complete" && zeigtDieBesten(gameState) && auftritteAm(gameState!, matchdaySummary.matchdayId).length > 0,
@@ -311,7 +279,7 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
                 {daten.moral.map((z) => (
                   <div key={z.playerId} className="nds-ur" data-testid="nds-moral-zeile">
                     <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por nds-por--s" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
-                    <span className="nds-ul"><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink><span> · {z.grund}</span></span>
+                    <span className="nds-ul"><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink>{z.grund ? <span> · {z.grund}</span> : null}</span>
                     <span className="nds-mg">
                       {z.vorher != null ? (
                         <>
@@ -359,7 +327,6 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
         </div>
       )}
 
-      {reiter === "form" ? <Bauchbinde key={matchdaySummary.matchdayId} liste={bauchbinde} spieltag={spieltag} portrait={portrait} /> : null}
     </div>
   );
 }

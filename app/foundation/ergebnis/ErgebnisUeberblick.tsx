@@ -257,7 +257,6 @@ function DerSpieltag({ modell, gameState }: { modell: ErgebnisModell; gameState:
           <div className="erg-hl" key={h.art} title={h.satz}>
             <header>
               <span>{h.art}</span>
-              <small>{h.satz}</small>
             </header>
             <div>
               <TeamLink id={h.heim.teamId} als="span" titel={h.heim.name}>
@@ -268,6 +267,7 @@ function DerSpieltag({ modell, gameState }: { modell: ErgebnisModell; gameState:
                 <Wappen id={h.gast.teamId} klasse="erg-wp erg-wp--gross" />
               </TeamLink>
             </div>
+            <p>{h.satz}</p>
           </div>
         ))}
       </div>

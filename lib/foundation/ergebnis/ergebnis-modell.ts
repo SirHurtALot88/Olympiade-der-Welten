@@ -30,6 +30,8 @@ export type ErgebnisZelle = {
   stand: { eigen: string; gegen: string } | null;
   /** Platz in der Vierer- bzw. Staffelgruppe. */
   platz: number | null;
+  /** Die anderen der Gruppe (nur bei `platz`). */
+  gruppe: string[];
   punkte: number | null;
   gegnerId: string | null;
   karten: ErgebnisKarte[];
@@ -101,12 +103,12 @@ const AUSGANG = { sieg: "s", remis: "u", niederlage: "n" } as const;
 const zahlText = (n: number) => kommaZahl(n);
 
 function leer(): ErgebnisZelle {
-  return { ausgang: null, stand: null, platz: null, punkte: null, gegnerId: null, karten: [] };
+  return { ausgang: null, stand: null, platz: null, punkte: null, gegnerId: null, gruppe: [], karten: [] };
 }
 
 function zelleAus(zelle: DuellZelle | undefined, paar: SpieltagsDuellDisziplin | null, heim: boolean): Omit<ErgebnisZelle, "karten"> {
   const e = zelle?.einsaetze[0];
-  if (!e) return { ausgang: null, stand: null, platz: null, punkte: null, gegnerId: null };
+  if (!e) return { ausgang: null, stand: null, platz: null, punkte: null, gegnerId: null, gruppe: [] };
   const nativ = paar?.ergebnisNativ;
   const zahlen =
     e.platz != null
@@ -116,7 +118,7 @@ function zelleAus(zelle: DuellZelle | undefined, paar: SpieltagsDuellDisziplin |
         : e.eigene != null && e.gegnerZahl != null
           ? { eigen: zahlText(e.eigene), gegen: zahlText(e.gegnerZahl) }
           : null;
-  return { ausgang: AUSGANG[e.ausgang], stand: zahlen, platz: e.platz, punkte: e.punkte, gegnerId: e.platz == null ? (e.gegner[0] ?? null) : null };
+  return { ausgang: AUSGANG[e.ausgang], stand: zahlen, platz: e.platz, punkte: e.punkte, gegnerId: e.platz == null ? (e.gegner[0] ?? null) : null, gruppe: e.platz == null ? [] : [...e.gegner] };
 }
 
 export function ligaZonen(gameState: GameState, matchdayId: string, liga: ErgebnisLiga | null, groesse: number): KurzZonen {
@@ -235,16 +237,23 @@ export function baueErgebnisModell(gameState: GameState, teamId: string, matchda
         const zelle = eigene.d[k] ?? leer();
         const gegner = zelle.gegnerId ? nameVon.get(zelle.gegnerId) : null;
         let grund: string | null = null;
-        if (gegner && zelle.ausgang) {
-          const daten = baueWarumDaten({ gameState, preview: null, matchdayId, disciplineId: d.id, teamIds: [eigene.teamId, gegner.teamId], ownTeamId: eigene.teamId });
+        // Vierer-Gruppe wie in der Arena: das eigene Team gegen den Besten der anderen.
+        const andere = zelle.platz != null ? zelle.gruppe.flatMap((id) => nameVon.get(id) ?? []).sort((x, y) => (x.d[k]?.platz ?? 99) - (y.d[k]?.platz ?? 99))[0] : null;
+        const vergleich = gegner ?? andere ?? null;
+        const ausgang = gegner
+          ? zelle.ausgang === "s" ? "links" : zelle.ausgang === "n" ? "rechts" : zelle.ausgang === "u" ? "remis" : null
+          : andere?.d[k]?.platz != null && zelle.platz != null ? (zelle.platz < andere.d[k]!.platz! ? "links" : zelle.platz > andere.d[k]!.platz! ? "rechts" : "remis") : null;
+        if (vergleich && ausgang) {
+          const daten = baueWarumDaten({ gameState, preview: null, matchdayId, disciplineId: d.id, teamIds: [eigene.teamId, vergleich.teamId], ownTeamId: eigene.teamId });
           const seite = (t: ErgebnisZeile): WarumSeite | null => {
             const x = daten[t.teamId];
             return x ? { teamId: t.teamId, name: t.name, kurz: t.teamId, daten: x, spieler: x.spieler } : null;
           };
           const links = seite(eigene);
-          const rechts = seite(gegner);
+          const rechts = seite(vergleich);
           if (links && rechts) {
-            grund = baueWarum({ links, rechts, ich: "links", ausgang: zelle.ausgang === "s" ? "links" : zelle.ausgang === "n" ? "rechts" : "remis", platz: null, disziplin: d.name })?.satz ?? null;
+            const platz = zelle.platz != null ? { eigen: zelle.platz, von: zelle.gruppe.length + 1 } : null;
+            grund = baueWarum({ links, rechts, ich: "links", ausgang, platz, disziplin: d.name })?.satz ?? null;
           }
         }
         return { disziplin: d, zelle, gegnerName: gegner?.name ?? null, grund };

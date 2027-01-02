@@ -94,12 +94,13 @@
 .erg-mover { display: flex; align-items: center; gap: calc(0.45 * var(--u)); padding: calc(0.18 * var(--u)) 0; min-width: 0; }
 .erg-mover > span:nth-child(2) { flex: 1; min-width: 0; font-family: var(--schrift-haus); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .erg-highlights { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(0.4 * var(--u)); padding: 0 calc(0.6 * var(--u)); overflow: hidden; }
-.erg-hl { flex: 0 1 calc(8.5 * var(--u)); min-height: 0; display: flex; flex-direction: column; justify-content: center; border: 1px solid rgba(244, 230, 196, 0.13); border-radius: calc(0.45 * var(--u)); padding: calc(0.55 * var(--u)) calc(0.7 * var(--u)); overflow: hidden; }
-.erg-hl > header { display: flex; justify-content: space-between; gap: 0.6em; font-size: calc(0.82 * var(--u)); }
+.erg-hl { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid rgba(244, 230, 196, 0.13); border-radius: calc(0.45 * var(--u)); padding: calc(0.35 * var(--u)) calc(0.7 * var(--u)); overflow: hidden; }
+.erg-hl > header { font-size: calc(0.82 * var(--u)); }
 .erg-hl > header span { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #9aa7ba; white-space: nowrap; }
-.erg-hl > header small { font-size: 1em; color: #cfd6df; text-align: right; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.erg-hl > div { display: flex; align-items: center; justify-content: center; gap: calc(0.9 * var(--u)); }
-.erg-hl > div > b { font-size: calc(1.6 * var(--u)); }
+.erg-hl > div { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: calc(1.4 * var(--u)); }
+.erg-hl > div > b { font-size: calc(2.6 * var(--u)); }
+.erg-hl .erg-wp--gross { width: calc(4.2 * var(--u)); height: calc(4.2 * var(--u)); }
+.erg-hl > p { margin: 0; font-size: calc(0.95 * var(--u)); color: #cfd6df; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .erg-sens { display: flex; align-items: center; gap: calc(0.7 * var(--u)); padding: 0 calc(0.9 * var(--u)); }
 .erg-sens__tx { display: flex; flex-direction: column; min-width: 0; }
 .erg-sens .erg-pt { width: calc(3.4 * var(--u)); height: calc(3.4 * var(--u)); }
