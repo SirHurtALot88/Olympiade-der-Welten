@@ -27,10 +27,21 @@ export async function ladeAuszahlungen(prisma: PrismaClient, von: string, bis: s
 }
 
 /** Sammelbeleg einer Auszahlung; `auszahlung` (Datum, Betrag) kommt aus der Liste, fehlt sie, wird aus den Buchungen abgeleitet. */
-export async function ladeSammelbeleg(prisma: PrismaClient, payoutId: string, bekannt?: SbAuszahlung | null): Promise<Sammelbeleg> {
+export async function ladeSammelbeleg(prisma: PrismaClient, payoutId: string, bekannt: SbAuszahlung | null = null): Promise<Sammelbeleg> {
   const token = await getAccessToken(prisma);
   const signer = await ladeOderErzeugeSchluessel(prisma);
-  const { wert: buchungen } = await mitSignaturVarianten((v) => holeTransaktionenMitFilter(token, `payoutId:{${payoutId}}`, fetch, signer, v));
+  let { wert: buchungen } = await mitSignaturVarianten((v) => holeTransaktionenMitFilter(token, `payoutId:{${payoutId}}`, fetch, signer, v));
+  if (buchungen.length === 0) {
+    // Live-Befund 02.01.2027: der Filter payoutId liefert leer. Dann Buchungen der 60 Tage vor der Auszahlung holen und die Auszahlung selbst herausfiltern.
+    if (!bekannt) bekannt = (await ladeAuszahlungen(prisma, "2026-12-01", new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10))).auszahlungen.find((a) => a.payoutId === payoutId) ?? null;
+    const datum = bekannt?.datum ?? null;
+    if (datum) {
+      const bis = new Date(new Date(datum).getTime() + 86_400_000).toISOString().slice(0, 10);
+      const von = new Date(new Date(datum).getTime() - 60 * 86_400_000).toISOString().slice(0, 10);
+      const alle = (await mitSignaturVarianten((v) => holeTransaktionen(token, von, bis, fetch, signer, v))).wert;
+      buchungen = alle.filter((t) => t.payoutId === payoutId);
+    }
+  }
   const auszahlung: SbAuszahlung = bekannt ?? auszahlungenAusBuchungen(buchungen.map((t) => ({ payoutId: t.payoutId ?? payoutId, datum: t.datum, betrag: t.betrag })))[0] ?? { payoutId, datum: null, betrag: null, quelle: "berechnet" };
   const refs = [...new Set(buchungen.map((t) => t.orderId).filter((r): r is string => !!r))];
   const bestellungen = await ladeBestellungen(prisma, refs);
