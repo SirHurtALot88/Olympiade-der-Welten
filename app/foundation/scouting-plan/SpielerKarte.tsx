@@ -4,7 +4,8 @@
 import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import type { ScoutPlanBericht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
-import { spielerBild } from "./ScoutPlanSeite";
+import SpielerFoto from "./SpielerFoto";
+import { urteilZeilen } from "./urteil-zeilen";
 import { NoteHover } from "./NoteHover";
 import { Fit, Geld, Klasse, Ring, Wert, type GeldMax } from "./Werte";
 
@@ -25,7 +26,7 @@ export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, g
   return (
     <>
       <div className="sp-kopf">
-        <img src={spielerBild(s)} alt="" className="sp-link" title="Profil öffnen" onClick={() => onOpenPlayer(s.id)} />
+        <SpielerFoto s={s} className="sp-link" title="Profil öffnen" onClick={() => onOpenPlayer(s.id)} />
         <div>
           <button type="button" className="sp-name sp-link" title="Profil öffnen" onClick={() => onOpenPlayer(s.id)}>{s.name}</button>
           <p>
@@ -42,7 +43,8 @@ export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, g
           <div className="sp-zeugnis">
             <div><span className="sp-gk">Scout-Note</span><NoteHover s={s} gross onOpen={() => onOpenPlayer(s.id)} /></div>
             <div className="sp-urteil">
-              <b>{s.meinung.rat}</b>
+              <b>{urteilZeilen(s.meinung).haupt}</b>
+              {urteilZeilen(s.meinung).haupt !== s.meinung.rat ? <span>{s.meinung.rat}</span> : null}
               {bericht?.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
             </div>
           </div>
