@@ -14,6 +14,7 @@ export function VoucherForm() {
   const [supplier, setSupplier] = useState("");
   const [amount, setAmount] = useState("");
   const [rate, setRate] = useState("19");
+  const [fehlt, setFehlt] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const hint = VOUCHER_KINDS.find((k) => k.kind === kind)?.hint ?? "";
@@ -22,7 +23,7 @@ export function VoucherForm() {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await fetch("/api/tax/vouchers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day, kind, supplier, amount, rate }) });
+      const r = await fetch("/api/tax/vouchers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day, kind, supplier, amount, rate, rechnungFehlt: fehlt && (kind === "display" || kind === "haendler") }) });
       const d = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
       else {
@@ -45,10 +46,24 @@ export function VoucherForm() {
       <label>Lieferant / Notiz<input value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder={kind === "entnahme" ? "z. B. 3 Karten aus Display RA05" : "z. B. Card-Attack"} /></label>
       <label>{kind === "entnahme" ? "Netto-Wert €" : "Brutto €"}<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" /></label>
       <label>Satz<select value={rate} onChange={(e) => setRate(e.target.value)}><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
+      {(kind === "display" || kind === "haendler") && <label className="tax-filed-item"><input type="checkbox" checked={fehlt} onChange={(e) => setFehlt(e.target.checked)} /> Rechnung fehlt noch (zählt schon als 19-%-Ware, die Vorsteuer erst mit der Rechnung)</label>}
       <button className="bst-btn pri" disabled={busy || !amount} onClick={save}>Beleg speichern</button>
       <small className="tax-hint">{hint}</small>
       {msg && <small className="tax-msg">{msg}</small>}
     </div>
+  );
+}
+
+/** Rechnung zu einem gebuchten Display-/Händlerkauf liegt vor: ab jetzt zählt die Vorsteuer. */
+export function RechnungDa({ id }: { id: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button className="bst-btn" disabled={busy} title="Die Rechnung mit ausgewiesener Umsatzsteuer liegt vor: Vorsteuer zählt ab jetzt" onClick={async () => {
+      setBusy(true);
+      await fetch("/api/tax/vouchers", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, rechnungFehlt: false }) }).catch(() => null);
+      router.refresh();
+    }}>Rechnung liegt vor</button>
   );
 }
 

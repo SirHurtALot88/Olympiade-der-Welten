@@ -205,7 +205,7 @@ export async function loadDifferenzJahr(
     const monate = [0, 1, 2].map((i) => (q - 1) * 3 + i);
     const mitRechnung = (m: number) => vouchers.filter((v) => (v.kind === "haendler" || v.kind === "display") && v.day.startsWith(`${year}-${String(m + 1).padStart(2, "0")}`));
     const belege = monate.map((m) => mitRechnung(m).reduce((s, v) => s + v.amount, 0));
-    const vst = monate.flatMap(mitRechnung).reduce((s, v) => s + (v.amount * (v.rate / 100)) / (1 + v.rate / 100), 0);
+    const vst = monate.flatMap(mitRechnung).filter((v) => !v.rechnungFehlt).reduce((s, v) => s + (v.amount * (v.rate / 100)) / (1 + v.rate / 100), 0);
     return differenzQuartal({
       id,
       echt,

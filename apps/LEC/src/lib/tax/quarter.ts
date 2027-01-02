@@ -185,6 +185,8 @@ export interface TaxVoucherInput {
   amount: number;
   /** Steuersatz in Prozent. */
   rate: number;
+  /** Rechnung fehlt noch: Kauf gebucht, Vorsteuer erst mit der Rechnung (steht bis dahin als „offen“ daneben). */
+  rechnungFehlt?: boolean;
 }
 
 /** Länder außerhalb der EU: Lieferungen dorthin sind nur mit Ausfuhrnachweis steuerfrei. LEC rechnet sie sicherheitshalber mit 19 %. */
@@ -256,6 +258,10 @@ export interface QuarterTax {
   aboVstQuartal: number;
   /** Aufteilung nach Töpfen (Differenzbesteuerung ab 2027): Regelteil brutto, § 25a-Teil VK/EK brutto, Stück ohne EK. */
   toepfe: { regelBrutto: number; diffVk: number; diffEk: number; gesamtdifferenz: number; ohneEk: number };
+  /** Vorsteuer aus Belegen, deren Rechnung noch fehlt: zählt nicht in Kz 66 und Rücklage, steht nur daneben. */
+  vorsteuerOffen: number;
+  /** Anzahl Belege ohne Rechnung. */
+  belegeOhneRechnung: number;
   /** Umsätze in Drittländer (mit 19 % gerechnet, steuerfrei nur mit Ausfuhrnachweis). */
   drittland: { orders: number; gross: number };
   /** EU-Privatkunden in diesem Quartal (Summe fürs Jahr in `euYear`). */
@@ -284,7 +290,16 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
   const byKind = new Map<string, number>();
   let entnahmeBase = 0;
   let entnahmeUst = 0;
+  let vorsteuerOffen = 0;
+  let ohneRechnung = 0;
+  const offenIm = new Map<string, number>();
   for (const v of vs) {
+    if (v.rechnungFehlt && v.kind !== "entnahme") {
+      vorsteuerOffen += vstOf(v);
+      ohneRechnung += 1;
+      offenIm.set(v.day.slice(0, 7), (offenIm.get(v.day.slice(0, 7)) ?? 0) + vstOf(v));
+      continue;
+    }
     if (v.kind === "entnahme") {
       entnahmeBase += v.amount;
       entnahmeUst += v.amount * (v.rate / 100);
@@ -332,12 +347,14 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
     belegVst: r2(belegVst),
     aboVst: r2(aboVst),
     aboVstQuartal: r2(aboVstQuartal),
+    vorsteuerOffen: r2(vorsteuerOffen),
+    belegeOhneRechnung: ohneRechnung,
     toepfe: { regelBrutto: r2(nachTopf.regelBrutto), diffVk: r2(nachTopf.diffVk), diffEk: r2(nachTopf.diffEk), gesamtdifferenz: r2(nachTopf.gesamtdifferenz), ohneEk: nachTopf.ohneEk },
     drittland: sumOf(os.filter((o) => region(o) === "drittland")),
     eu: sumOf(os.filter((o) => region(o) === "eu")),
     months: months.map((m) => {
       const mo = os.filter((o) => o.day.startsWith(m));
-      const mv = vs.filter((v) => v.day.startsWith(m));
+      const mv = vs.filter((v) => v.day.startsWith(m) && !(v.rechnungFehlt && v.kind !== "entnahme"));
       const g = mo.reduce((s, o) => s + o.revenue + o.shipping, 0);
       const est = ebayVoucherMonths.has(m) ? 0 : mo.reduce((s, o) => s + ebayVstOf(o) * ef, 0);
       const abo = ebayVoucherMonths.has(m) || `${m}-01` > (opts.today ?? "9999-12-31") ? 0 : aboMonat;
