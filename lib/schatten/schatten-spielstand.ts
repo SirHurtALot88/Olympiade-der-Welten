@@ -55,6 +55,7 @@ import { auslandMarktAktivFuer } from "@/lib/resolve/ausland-markt";
 import { fremdeBilder, fremdeWerte } from "@/lib/schatten/fremde-werte";
 import { kaufBedarfAktivFuer } from "@/lib/resolve/kauf-bedarf";
 import { normaleForderungNachKennung } from "@/lib/contracts/normale-forderung";
+import { mitAuslandsChronik } from "./auslands-chronik";
 import { schattenHandelsrunde } from "./auslands-kern";
 import { auslandsGm, saeulenMitGm, verteileAuslandsGms, wechsleAuslandsGms } from "./auslands-gm";
 import { auslandsGmAktivFuer } from "@/lib/resolve/auslands-gm";
@@ -411,7 +412,8 @@ function auslandsSaisonLuecken(gameState: GameState, welt: SchattenWeltDaten): M
 /** Saisonende, NACH der Marktwert-Neuberechnung: Welt anlegen, Jahresabschluss oder (Rueckweg) aufloesen. Rein. */
 export function schattenSaisonende(gameState: GameState): GameState {
   // LOHNKLASSEN (Stempel `lohnKlassen`): die neuen Vertraege der Auslandsklubs tragen das Niveau der Saison (ohne Stempel unveraendert).
-  return mitLohnKlassen(gameState, () => schattenSaisonendeRoh(gameState));
+  // CHRONIK: Wechsel und Finanzen der Auslandsklubs für die Teamseite mitschreiben (reine Mitschrift, ändert nichts).
+  return mitAuslandsChronik(gameState, "ende", () => mitLohnKlassen(gameState, () => schattenSaisonendeRoh(gameState)));
 }
 
 /** Die Welt ohne Eintraege, deren Spieler es nicht mehr gibt (laufende Staende mit Altlasten aus dem Karriereende heilen sich so beim Saisonende). */
