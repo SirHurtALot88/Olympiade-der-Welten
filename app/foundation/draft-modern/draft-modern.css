@@ -579,7 +579,7 @@
 .drf .drf-rechnet-karte strong { color: #f4e6c4; }
 
 /* ===================== NEUER SPIELFLUSS (24.12.): Liste links, alles zum Spieler rechts ===================== */
-.drf .dv { grid-template-columns: minmax(0, 1fr) calc(38 * var(--u)); grid-template-rows: auto minmax(0, 1fr); }
+.drf .dv { grid-template-columns: minmax(0, 1fr) calc(32 * var(--u)); grid-template-rows: auto minmax(0, 1fr); }
 .drf .dv > #l-brett { grid-column: 1; grid-row: 2; }
 .drf .dv > #l-blatt { grid-column: 2; grid-row: 2; }
 .drf .drf-stand { font-size: calc(.86 * var(--u)); color: var(--leise); white-space: nowrap; }
@@ -687,9 +687,6 @@
 .drf .dsb-budget .dsb-ruecklage { grid-column: 1 / -1; font-size: calc(.84 * var(--u)); color: var(--acht); line-height: 1.3; }
 
 /* Hinweis der Assistentin: Vereinslose nach dem Draft (Chris, 02.01.). */
-.drf .folge.df > .drf-vhin { grid-column: 1 / -1; display: flex; align-items: center; gap: calc(.6 * var(--u)); margin-top: calc(.4 * var(--u)); font-size: calc(.86 * var(--u)); color: var(--tinte); min-width: 0; }
-.drf .drf-vhin img { width: calc(1.9 * var(--u)); height: calc(1.9 * var(--u)); border-radius: 50%; object-fit: cover; flex: none; }
-.drf .drf-vhin button { margin-left: auto; background: none; border: 0; color: var(--leise); font-size: calc(1.1 * var(--u)); cursor: pointer; }
 
 /* Ticker im Kopf statt der Punktleiste (Chris, 02.01.). Was nicht passt, bricht in eine verdeckte Zeile um: nie angeschnitten. */
 .drf .folge.df .ltick { flex-wrap: wrap; align-content: flex-start; height: calc(2.2 * var(--u)); align-self: center; padding: 0; border: 0; background: none; -webkit-mask-image: none; mask-image: none; }
@@ -707,3 +704,12 @@
 /* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
 .bc-name.durch-link { display: contents !important; }
 
+
+/* Runden-Leiste als EINE flache Zeile: Ticker (oder Kette), Tempo, „Du bist dran“ (Chris, 02.01.). */
+.drf .folge.df { grid-template-columns: minmax(0, 1fr) auto; padding: calc(.45 * var(--u)) calc(.9 * var(--u)); }
+.drf .folge.df .wann { display: flex; align-items: baseline; gap: calc(.4 * var(--u)); }
+.drf .drf-abbr { background: none; border: 0; padding: 0; color: var(--stumm); font-size: calc(.76 * var(--u)); text-decoration: underline; cursor: pointer; min-height: 0; }
+.drf .drf-abbr:hover { color: var(--tinte); }
+.drf h4 .drf-abbr { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* Alle Reiter-Namen auf derselben Höhe, auch ohne Zahl. */
+.drf .drf-reiterbc .bc-reiterzeile .bc-reiter { align-content: start; padding-top: 9px; }

@@ -24,8 +24,6 @@ import { OVR_SPALTE, ovrAusEignungen, ovrAusSicht } from "./draft-ovr";
 import { baueKartenfarbenLage } from "./DraftMeinKopf";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sichereDraftMarke } from "./draft-tor";
-import { DraftVereinslosHinweis } from "./DraftVereinslosHinweis";
-import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
 import { gesamtRangAusStaerken, setzeDraftKopfRang } from "@/lib/foundation/draft-kopf-rang";
 import { setFoundationView } from "@/lib/foundation/foundation-navigation";
 
@@ -53,6 +51,7 @@ import { useDraftLaufzeit } from "./DraftVertrag";
 import { useHistorienUnterzustand } from "@/lib/foundation/history-unterzustand";
 import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import { AmZug, DanachAmZug, DraftBrett, Kopfleiste, LiveTicker, MeinDraft, type DraftBrettReiter } from "./DraftLive";
+import { VEREINSLOS_HINWEIS } from "./draft-format";
 import { BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { DraftSpielerBlatt } from "./DraftSpielerBlatt";
@@ -831,24 +830,33 @@ export default function LigaDraftSeite({
   const vergebenIds = new Set((ansicht?.verlauf ?? []).map((e) => e.playerId));
   const wunschAnzahl = mein?.wunschliste?.reihenfolge.filter((id) => !vergebenIds.has(id)).length ?? 0;
 
+  const abbrechen = istGastgeber && ansicht && ansicht.status !== "fertig" ? () => setAbbruchOffen(true) : null;
+
   const stil = hoehe != null ? ({ ["--tmk-hoehe" as string]: `${hoehe}px` } as CSSProperties) : undefined;
   /* START-ZIELE (22.12.): wonach gekauft wird, bleibt beim Draften sichtbar. */
   const startZiel = mein ? startZielFuer(gameState, mein.teamId) : null;
   const sponsorZiel = mein && startZiel ? sterneZielKachel(gameState, mein.teamId) : null;
+  // „Kasse“ ist oben schon „Cash“ (nie zweimal dieselbe Zahl): ohne Topf zeigt die Kachel das Budget je Spieler.
+  const geldKachel = (m: NonNullable<typeof mein>) => {
+    const g = draftGeldKachel(m);
+    if (g.label !== "Kasse") return [{ id: "frei", ...g, testId: "draft-kachel-frei" }];
+    const je = g.klein.startsWith("je Spieler ") ? g.klein.slice("je Spieler ".length).replace(/ C$/, "") : null;
+    return je ? [{ id: "frei", label: "Je Spieler", gross: je, klein: "C", titel: g.titel, testId: "draft-kachel-frei" }] : [];
+  };
   /* Die Zahlen des Drafts als offizielle Kennzahl-Kacheln in der zweiten Kopfzeile. */
   const draftKacheln: SeitenKachel[] = ansicht
     ? [
-        { id: "runde", label: ansicht.status === "fertig" ? "Runden" : "Runde", gross: String(ansicht.status === "fertig" ? gespielteRunden(ansicht.verlauf) : ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : `von ${ansicht.regeln.maxRunden}`, titel: ansicht.status === "fertig" ? "So viele Runden hatte der Draft." : "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
+        { id: "runde", label: ansicht.status === "fertig" ? "Runden" : "Runde", gross: String(ansicht.status === "fertig" ? gespielteRunden(ansicht.verlauf) : ansicht.runde), klein: sponsorZiel ? `von ${ansicht.regeln.maxRunden} · ${ansicht.picks + ansicht.anzeigeVersatz} ${ansicht.picks + ansicht.anzeigeVersatz === 1 ? "Pick" : "Picks"}` : ansicht.status === "laeuft" ? `von ${ansicht.regeln.maxRunden} · Pick ${naechsterPickText(ansicht)}` : `von ${ansicht.regeln.maxRunden}`, titel: ansicht.status === "fertig" ? "So viele Runden hatte der Draft." : "Die laufende Draft-Runde.", testId: "draft-kachel-runde" },
         /* Die Zeile fasst fuenf Kacheln: mit dem Sponsorziel rutscht die Pick-Zahl in die Runden-Kachel. */
         ...(sponsorZiel ? [] : [{ id: "picks", label: "Picks", gross: String(ansicht.picks + ansicht.anzeigeVersatz), klein: "gemacht", titel: "So viele Spieler wurden im Draft schon gezogen.", testId: "draft-kachel-picks" }]),
         ...(mein
           ? [
-              { id: "frei", ...draftGeldKachel(mein), testId: "draft-kachel-frei" },
+              ...geldKachel(mein),
               ...(startZiel
                 ? [{ id: "ziel", label: "Vorstandsziel", gross: `Top ${startZiel.rang}`, klein: `${START_ZIEL_BEREICH_NAME[startZiel.bereich]} Top ${startZiel.bereichRang}`, titel: `Der Vorstand erwartet Gesamtrang ${startZiel.rang} oder besser und in ${START_ZIEL_BEREICH_NAME[startZiel.bereich]} einen Platz unter den besten ${startZiel.bereichRang}.`, testId: "draft-kachel-ziel" }]
                 : []),
               ...(sponsorZiel ? [{ id: "sponsorziel", label: "Sponsorziel", ...sponsorZiel, testId: "draft-kachel-sponsorziel" }] : []),
-              { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: "Spieler in deinem Kader, klein der Pflichtkader.", testId: "draft-kachel-kader" },
+              { id: "kader", label: "Mein Kader", gross: String(mein.kader), klein: `Pflicht ${ansicht.regeln.minKader}`, titel: `Spieler in deinem Kader, klein der Pflichtkader. ${VEREINSLOS_HINWEIS}`, testId: "draft-kachel-kader" },
             ]
           : []),
       ]
@@ -875,16 +883,6 @@ export default function LigaDraftSeite({
             {draftKacheln.map((kachel) => (
               <BcReiterKachel key={kachel.id} titel={kachel.label} wert={kachel.gross} wertNote={kachel.klein} hover={kachel.tipp ?? kachel.titel} testId={kachel.testId} />
             ))}
-            {ansicht.status !== "fertig" && (onZumOffice || istGastgeber) ? (
-              <div className="drf-reiterknoepfe">
-                {onZumOffice ? (
-                  <button type="button" className="knopf" onClick={onZumOffice} title="Der Draft pausiert, bis du zurückkommst. Der Hinweis oben bringt dich zurück." data-testid="draft-zum-office">← Office</button>
-                ) : null}
-                {istGastgeber ? (
-                  <button type="button" className="knopf" onClick={() => setAbbruchOffen(true)} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button>
-                ) : null}
-              </div>
-            ) : null}
           </BcReiterZeile>
         </div>
       )}
@@ -893,12 +891,12 @@ export default function LigaDraftSeite({
         <div className="drf-leerzeile" data-testid="draft-laedt">{draft.geladen ? "Für diese Saison gibt es keinen Draft." : "Draft wird geladen …"}</div>
       ) : ans === "tafel" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} mitSkip onAbbrechen={abbrechen} /></div>
           <PickTafel k={kontext} />
         </div>
       ) : ans === "liga" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} mitSkip onAbbrechen={abbrechen} /></div>
           <DraftLiga k={kontext} gameState={gameState} />
         </div>
       ) : ans === "ende" && ansicht.status === "fertig" ? (
@@ -919,8 +917,7 @@ export default function LigaDraftSeite({
       ) : (
         <div className="dv drf-seite" data-testid="draft-live">
           <div className="folge df">
-            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} ticker={<LiveTicker k={kontext} zeig={draft.zeig} />} />
-            <DraftVereinslosHinweis saveId={activeSaveId} bild={assistentinPortrait(gameState)} />
+            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} ticker={<LiveTicker k={kontext} zeig={draft.zeig} />} onAbbrechen={mein?.art === "mensch" ? null : abbrechen} />
           </div>
           <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={tastenFrei} onVorauswahl={vorauswahl} listenRef={listenRef} tab={brettReiter} />
           <section className="pan" id="l-blatt">
@@ -949,7 +946,7 @@ export default function LigaDraftSeite({
                     kandidat={wahlZeile ? { name: wahlZeile.item.name, gehalt: wahlZeile.item.salary ?? 0, spanne: wahlZeile.item.gehaltSpanne ?? null } : null}
                   />
                 ) : null}
-                <MeinDraft k={kontext} aktionen={aktionenMitFrage} vertrag={wahlVertrag} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} />
+                <MeinDraft k={kontext} aktionen={aktionenMitFrage} vertrag={wahlVertrag} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onAbbrechen={abbrechen} />
               </div>
             ) : blattReiter === "zug" ? (
               <div className="drf-blatt-zug">

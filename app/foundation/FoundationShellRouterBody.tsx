@@ -1193,11 +1193,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
       ? { group: bestenKopf.spieltag != null ? `Spieltag ${bestenKopf.spieltag} ist vorbei` : "Der Spieltag ist vorbei", view: "Die Besten" }
       : wochenKopf
       ? { group: wochenKopf.group, view: wochenKopf.view }
+      : // Während des Drafts heißt die Seite „Draft“, auch am Saisonstart (vor dem Start-Kalender geprüft).
+        ligaDraftTor.aktiv
+      ? { group: startKalender?.breadcrumb?.group ?? "Markt", view: "Draft" }
       : startKalender
       ? startKalender.breadcrumb
-      : // Während des Drafts heißt die Seite „Draft“, nicht nach dem Menüpunkt dahinter.
-    ligaDraftTor.aktiv
-      ? { group: "Markt", view: "Draft" }
       : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
       ? { group: "Mannschaft · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
@@ -1786,7 +1786,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 { id: "office", label: "Office" },
               ]}
               activeId={homeV2Tab}
-              onSelect={(id) => navigateHomeTab(id === "office" ? "office" : "overview")}
+              onSelect={(id) => {
+                // Im Draft ersetzen diese Reiter den Knopf „← Office“ (Chris, 02.01.: nie zweimal dasselbe).
+                if (ligaDraftTor.aktiv) ligaDraftTor.schliessen();
+                navigateHomeTab(id === "office" ? "office" : "overview");
+              }}
             />
           ) : /* S5/S5 (Audit Spieltag): die Sidebar-Kopie "Datenansicht"/"Manager"
                  kontrollierte hier nichts — `viewMode`/`onViewModeChange` wurden

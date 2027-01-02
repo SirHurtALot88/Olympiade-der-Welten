@@ -316,3 +316,6 @@ export function draftGeldKachel(mein: {
 export function gehaltMitte(team: { gehaltSumme: number; gehaltSpanne?: { von: number; bis: number } | null }): number {
   return team.gehaltSpanne ? (team.gehaltSpanne.von + team.gehaltSpanne.bis) / 2 : team.gehaltSumme;
 }
+
+/** Hover bei „Pflichtplätze“ (Chris, 02.01.): keine eigene Zeile mehr. */
+export const VEREINSLOS_HINWEIS = "Du musst nicht jeden Platz füllen: nach dem Draft gibt es Vereinslose ohne Ablöse, gegen ein Handgeld.";

@@ -107,6 +107,7 @@ export function NichtPicken({
   onFertig,
   onSkip,
   nachzug = false,
+  onAbbrechen,
 }: {
   mein: NonNullable<DraftKontext["ansicht"]["mein"]>;
   minKader: number;
@@ -114,6 +115,7 @@ export function NichtPicken({
   nachzug?: boolean;
   onAuslassen: () => void;
   onFertig: () => void;
+  onAbbrechen?: (() => void) | null;
   onSkip: () => void;
 }) {
   if (mein.art !== "mensch" || mein.status === "fertig") return null;
@@ -130,7 +132,10 @@ export function NichtPicken({
   }
   return (
     <>
-      <h4 data-testid="draft-nicht-picken-kopf">Nicht picken? <span>drei Wege</span></h4>
+      <h4 data-testid="draft-nicht-picken-kopf">
+        Nicht picken? <span>drei Wege</span>
+        {onAbbrechen ? <button type="button" className="drf-abbr" onClick={onAbbrechen} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button> : null}
+      </h4>
       <div className="np" data-testid="draft-nicht-picken">
         <button type="button" className={mein.darfAuslassen ? "" : "zu"} disabled={!mein.darfAuslassen} title={auslassenGrund ?? "Dieser Pick entfällt, in der nächsten Runde bist du wieder dran."} onClick={onAuslassen} data-testid="draft-auslassen">
           <b>Pick auslassen</b>
@@ -140,7 +145,7 @@ export function NichtPicken({
           <b>Ich bin fertig</b>
           <small>{mein.darfFertig ? `Draft für mich beenden · Kader ${mein.kader}` : fehlend > 0 ? `ab ${minKader} Spielern · noch ${fehlend} Pflichtplätze` : fertigGrund}</small>
         </button>
-        <button type="button" className={mein.darfUeberspringen ? "" : "zu"} disabled={!mein.darfUeberspringen} title="KI fertig picken lassen oder Auto-Draft" onClick={onSkip} data-testid="draft-ueberspringen-block">
+        <button type="button" className={mein.darfUeberspringen ? "" : "zu"} disabled={!mein.darfUeberspringen} title="KI fertig picken lassen oder Auto-Draft" onClick={onSkip} data-testid="draft-ueberspringen">
           <b>Überspringen …</b>
           <small>{mein.darfUeberspringen ? "KI picken lassen oder Auto-Draft" : "gerade nicht möglich"}</small>
         </button>
@@ -192,10 +197,15 @@ export function Kopfleiste({
   onFertig,
   zeig,
   ticker,
+  mitSkip,
+  onAbbrechen,
 }: {
   k: DraftKontext;
   /** Live-Ansicht: der Ticker ersetzt die Team-Kette, sobald es Picks gibt (Chris, 02.01.: „sonst ist das doppelt“). */
   ticker?: React.ReactNode;
+  /** Ohne rechte Spalte (Pick-Tafel, Liga): „Überspringen“ steht in der Leiste. In der Live-Ansicht nur bei „Nicht picken?“ (nie doppelt). */
+  mitSkip?: boolean;
+  onAbbrechen?: (() => void) | null;
   tempo: DraftTempo;
   setTempo: (t: DraftTempo) => void;
   onPause: () => void;
@@ -235,16 +245,12 @@ export function Kopfleiste({
                 : a.mein
                   ? "nicht in der Reihenfolge"
                   : "";
-  const wannDazu = vorbei || meinNachzug ? "ohne Reihenfolge" : wartetStart ? "Startwahl offen" : a.status === "nachzug" ? "Mitspieler kauft noch" : dran ? `am Zug: ${k.teamKuerzel(dran)}` : "";
+  const wannDazu = vorbei || meinNachzug ? "ohne Reihenfolge" : wartetStart ? "Startwahl offen" : a.status === "nachzug" ? "Mitspieler kauft noch" : dran && dran !== a.mein?.teamId ? `am Zug: ${k.teamKuerzel(dran)}` : "";
   const sitze = a.teams.filter((t) => t.art === "mensch");
   const zustand = (t: (typeof sitze)[number]) =>
     t.teamId === a.mein?.teamId ? (t.status === "nachzug" ? "pickst später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? "fertig" : "") : t.status === "nachzug" ? "pickt später" : t.autoPick ? "Auto-Draft" : t.status === "fertig" ? (t.fertigGrund === "abgebrochen" ? "abgebrochen" : "fertig") : "spielt mit";
   return (
     <>
-      <div className="rd">
-        <b>{vorbei ? "Draft beendet" : a.status === "nachzug" ? "Nachzug" : rest ? "KI-Draft läuft aus" : `Runde ${a.runde} von ${a.regeln.maxRunden}`}</b>
-        <small>{vorbei ? `${a.picks} Picks` : a.status === "nachzug" ? "KI ist fertig · ohne Reihenfolge" : `Pick ${naechsterPickText(a)} · schwächstes Team zuerst`}</small>
-      </div>
       {ticker && a.picks > 0 && !vorbei ? ticker : (
       <div className="kette" data-testid="draft-kette" style={{ ["--kette-n" as string]: Math.max(1, a.kette.length) }}>
         {a.kette.map((c) => {
@@ -278,14 +284,15 @@ export function Kopfleiste({
       </div>
       )}
       <div className="dst">
-        <div className="sitze">
+        {/* „Du am Zug“ sagt allein schon „Du bist dran“: die Sitze stehen nur mit Mitspielern. */}
+        {sitze.length > 1 ? <div className="sitze">
           {sitze.map((t) => (
             <span key={t.teamId} className={`${sitzKlasse(t.ownerId)}${t.teamId === dran && !t.autoPick ? " dran" : ""}`}>
               <i />
               <b>{t.teamId === a.mein?.teamId ? "Du" : sitzName(t.ownerId)}</b> {zustand(t)}
             </span>
           ))}
-        </div>
+        </div> : null}
         {!vorbei && a.mein?.art === "mensch" ? (
           <>
             {/* 23.12.: im Nachzug läuft kein KI-Takt mehr, es gibt nichts abzuspielen */}
@@ -309,10 +316,13 @@ export function Kopfleiste({
                 Immer vorspulen
               </button>
             ) : null}
-            {a.mein.darfUeberspringen ? (
+            {a.mein.darfUeberspringen && (mitSkip || a.mein.status === "fertig") ? (
               <button type="button" className="knopf" onClick={onSkip} title="Den ganzen Draft überspringen: KI fertig picken lassen oder Auto-Draft" data-testid="draft-ueberspringen">Draft überspringen …</button>
             ) : null}
           </>
+        ) : null}
+        {onAbbrechen && (mitSkip || a.mein?.status === "fertig" || a.mein?.art !== "mensch") ? (
+          <button type="button" className="drf-abbr" onClick={onAbbrechen} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button>
         ) : null}
         <div className={`wann${a.mein?.amZug || meinNachzug ? " jetzt" : ""}`}>
           <b className="t">{wann}</b>
@@ -1299,7 +1309,7 @@ export function DraftBrett({
 // Mein Draft
 // ---------------------------------------------------------------------------------------------------------------------
 
-export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip }: { k: DraftKontext; aktionen: DraftAktionen; vertrag: DraftLaufzeitSicht; onAuslassen: () => void; onFertig: () => void; onSkip: () => void }) {
+export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip, onAbbrechen }: { k: DraftKontext; aktionen: DraftAktionen; vertrag: DraftLaufzeitSicht; onAuslassen: () => void; onFertig: () => void; onSkip: () => void; onAbbrechen?: (() => void) | null }) {
   const a = k.ansicht;
   const mein = a.mein;
   if (!mein) {
@@ -1345,7 +1355,7 @@ export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip 
           preisSpanne={mwVerschleiert(neu.item.marktwertSpanne) ? neu.item.marktwertSpanne : null}
         />
       ) : null}
-      <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
+      <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} onAbbrechen={onAbbrechen} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
       <AutoPickZeile mein={mein} minKader={a.regeln.minKader} imNachzug={a.status === "nachzug" || mein.status === "nachzug"} onSchalte={(an) => void aktionen.autoPick(an)} />
       <div className="kaderteil">
         {neu ? <WirkungAufKader wirkungen={wirkungen} namen={disziplinNamen} /> : null}

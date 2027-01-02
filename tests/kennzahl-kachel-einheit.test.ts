@@ -40,9 +40,13 @@ describe("Kennzahl-Kacheln oben: ein Baustein", () => {
   });
 
   it("jede Kachel im Kopfband kommt aus dem Baustein", async () => {
-    for (const datei of ["app/foundation/inbox-v2/PostfachModern.tsx", "app/foundation/draft-modern/LigaDraftSeite.tsx"]) {
+    for (const datei of ["app/foundation/inbox-v2/PostfachModern.tsx"]) {
       expect(await fs.readFile(path.join(wurzel, datei), "utf8"), datei).toContain("<FoundationSeitenKennzahlen");
     }
+    // Der Draft hat seit 02.01. Reiter und Kennzahlen in EINER Zeile (Chris); die Kacheln kommen aus deren Baustein.
+    const draft = await fs.readFile(path.join(wurzel, "app/foundation/draft-modern/LigaDraftSeite.tsx"), "utf8");
+    expect(draft).toContain("<BcReiterZeile");
+    expect(draft).toContain("<BcReiterKachel");
   });
 
   it("ohne Bewertung steht „?“, nie ein alter Grundwert", () => {
