@@ -35,6 +35,7 @@ import { bestechungUmschlag, type BestechungsUmschlag } from "@/lib/resolve/best
 import { dirtySportFuer, dirtySportUmschlag } from "@/lib/resolve/dirty-sport";
 import { streitZeitFuer, streitZeitUmschlag } from "@/lib/resolve/streit-zeit";
 import { wettessenKoennenFuer, wettessenKoennenUmschlag } from "@/lib/resolve/wettessen-koennen";
+import { tennisBallFuer, tennisBallUmschlag } from "@/lib/resolve/tennis-ball";
 import { wettessenGerichteFuer, wettessenGerichteUmschlag } from "@/lib/resolve/wettessen-gerichte";
 import type { GameState, SeasonState } from "@/lib/data/olyDataTypes";
 import { hockeyTorwartFuer } from "@/lib/resolve/hockey-torwart";
@@ -333,6 +334,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   ausweichen?: "neu";
   frust?: "neu";
   wettessenGerichte?: "an";
+  /** TENNIS-BALL (02.01.): Ballgewinner ausgelost; fehlt = fester Punktvergleich wie vorher. */
+  tennisBall?: "neu";
   /** FORMAT-VARIANTEN (29.11.): Basketball-Spiel als Dreier-Shootout gezogen; fehlt sonst (Standard-Umschlag byte-gleich). */
   basketballFormat?: "dreier";
   /** FORMAT-VARIANTEN (29.11.): Gewichtheben-Spiel als Sandsack-Schicht gezogen; fehlt sonst (Hantel-Umschlag byte-gleich). */
@@ -343,6 +346,7 @@ export function arenaFormatByDisciplineId(
   gameState: FormatQuelle &
     Parameters<typeof hockeyTorwartFuer>[0] &
     Parameters<typeof dirtySportFuer>[0] &
+    Parameters<typeof tennisBallFuer>[0] &
     Parameters<typeof streitZeitFuer>[0] &
     Parameters<typeof wettessenKoennenFuer>[0] &
     Parameters<typeof wettessenGerichteFuer>[0] &
@@ -473,9 +477,11 @@ export function arenaFormatByDisciplineId(
   const mitGerichten = gerichte.wettessenGerichte ? { ...(mitStreit ?? {}), ...gerichte } : mitStreit;
   const koennen = wettessenKoennenUmschlag(gameState, disziplin, matchdayId);
   const mitKoennen = koennen.wettessenKoennen ? { ...(mitGerichten ?? {}), ...koennen } : mitGerichten;
+  const tennis = tennisBallUmschlag(gameState, disziplin, matchdayId);
+  const mitTennis = tennis.tennisBall ? { ...(mitKoennen ?? {}), ...tennis } : mitKoennen;
   // MATRIX-STAND (30.12.): nur die getauschten Disziplinen (und "alle"); nur der neue Stand reist mit, ohne Feld rechnet der Motor die offizielle Matrix.
   const matrix = (disziplin != null && MATRIX_STAND_DISZIPLINEN.has(disziplin)) || disziplin === "alle" ? matrixStandFuer(gameState) : "alt";
-  const mitMatrix = matrix === "alt" ? mitKoennen : { ...(mitKoennen ?? {}), matrixStand: matrix };
+  const mitMatrix = matrix === "alt" ? mitTennis : { ...(mitTennis ?? {}), matrixStand: matrix };
   // BESTECHUNG (lib/resolve/bestechung-spieltag.ts): nur mit Fall an diesem Spieltag, sonst bleibt der Umschlag wie vorher.
   const beutel = bestechungUmschlag(gameState as unknown as GameState, disziplin, matchdayId);
   return beutel.bestechung ? { ...(mitMatrix ?? {}), ...beutel } : mitMatrix;

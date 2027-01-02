@@ -24,6 +24,19 @@
   // mit Sekundaerquellen-Vorbehalt wie dort vermerkt). Reine Vergleichsgroesse (s. oben).
   const TENNIS_AUFSCHLAG_H=10;
 
+  // BALLGEWINNER AUSGELOST (02.01., lib/resolve/tennis-ball.ts, nur neue Spiele; Umschlag `formatByDisciplineId.tennisBall="neu"`).
+  // Der feste Vergleich "mehr Punkte = Ball" liess ab rund 20 Eignungspunkten Rueckstand keinen Ball mehr zu (48 % der
+  // Begegnungen 5:0). Jetzt gewinnt Seite 0 den Ball mit p = 1/(1+exp(-Differenz/TENNIS_BALL_SPANNE)). Die Zahl kommt aus
+  // einem Hash ueber die schon gezogenen Wuerfe, KEIN zweiter rr(): u.summe (Wertung, rho, Pp) bleibt Zeichen fuer Zeichen.
+  const TENNIS_BALL_SPANNE=30;
+  function tennisBallLos(){ const f=echterKader&&echterKader.formatByDisciplineId; return !!f&&f.tennisBall==="neu"; }
+  function tennisBallZahl(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619); }
+    h^=h>>>16; h=Math.imul(h,2246822507); h^=h>>>13; h=Math.imul(h,3266489909); h^=h>>>16;
+    return (h>>>0)/4294967296;
+  }
+
   // T-N1 -- DER DRUCKMESSER, ABGESCHWAECHTE FASSUNG (Tennis-Nachtkonzept 03.10.,
   // docs/design/tennis-nachtkonzept-03-10.md Abschnitt 3.1 Absatz "rho/Pp" und Abschnitt 6
   // Frage 1: "mit Nein bleibt Tennis bei `vorteil`, und T-N1 muss den Druckmesser ueber die
@@ -102,6 +115,12 @@
   // Runde (k=0) die feste Wertung aus `vorteil` (>0 Sieg, 0 Remis = halb, <0 Niederlage).
   function tennisSiegchance(v,k){
     if(k<=0)return v>0?1:v<0?0:0.5;
+    // Ausgeloste Baelle: v ist der Vorsprung in Baellen, offene Baelle je 50:50 -- exakte Binomialrechnung.
+    if(tennisBallLos()){
+      let c=1, w=0; const n=Math.round(k);
+      for(let g=0;g<=n;g++){ const end=v+2*g-n; w+=c*(end>0?1:end<0?0:0.5); c=c*(n-g)/(g+1); }
+      return w/Math.pow(2,n);
+    }
     return 0.5*(1+tennisDruckErf(v/(TENNIS_DRUCK_SIGMA*Math.sqrt(k))/Math.SQRT2));
   }
   // Voller Druckstand VOR einer Runde: Siegchance jetzt, erwartete Siegchance nach gewonnener
@@ -110,6 +129,7 @@
   function tennisDruckStand(v,k){
     const w=tennisSiegchance(v,k);
     if(k<=0)return {w,gew:w,ver:w,imp:0};
+    if(tennisBallLos()){ const gew=tennisSiegchance(v+1,k-1), ver=tennisSiegchance(v-1,k-1); return {w,gew,ver,imp:gew-ver}; }
     let sg=0,sv=0,g=0;
     for(let i=0;i<TENNIS_DRUCK_STUETZ;i++){
       const z=(i+0.5)/TENNIS_DRUCK_STUETZ*4, gw=Math.exp(-z*z/2), d=z*TENNIS_DRUCK_SIGMA;
@@ -178,7 +198,7 @@
       const d=vNach-vVor, s=d>0?0:d<0?1:-1;
       meldungen.push({seite:s<0?0:s,big:false,txt:"Großer Ballwechsel auf "+platz+" ("+ballw
         +", Wichtigkeit "+vor.imp.toFixed(2).replace(".",",")+"): "
-        +(s<0?"keiner macht Punkte gut":name(s)+" macht "+Math.abs(d)+" Punkte gut")
+        +(s<0?"keiner macht Punkte gut":tennisBallLos()?name(s)+" holt den Ball":name(s)+" macht "+Math.abs(d)+" Punkte gut")
         +" — Siegchance jetzt "+chance(nach)+"."});
     }
     // 3) ANKUENDIGUNG FUER DIE NAECHSTE RUNDE (nur solange noch eine offen ist).
@@ -186,7 +206,7 @@
       const f=vNach>0?0:vNach<0?1:-1;
       meldungen.push({seite:f<0?0:f,big:true,kind:"tennisEntscheidung",txt:"ENTSCHEIDUNGSPUNKT — "+platz
         +": der letzte Ballwechsel entscheidet, "+(f<0?"Gleichstand":name(f)+" liegt nur "+Math.abs(vNach)
-        +" Punkte vorn")+" (Siegchance "+chance(nach)+")."});
+        +(tennisBallLos()?(Math.abs(vNach)===1?" Ball vorn":" Bälle vorn"):" Punkte vorn"))+" (Siegchance "+chance(nach)+")."});
     } else if(kNach>0){
       for(const s of [0,1]){
         // Gast gewinnt die naechste Runde, wenn d<0 -- seine Siegchance ist dann 1-ver.

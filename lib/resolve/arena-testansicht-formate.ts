@@ -49,6 +49,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       tdmSammeln: { ...wechsel("neu"), ursprung: "neu" },
       tdmAnteile: { ...wechsel("neu"), ursprung: "neu" },
       showcaseRegel: wechsel("neu"),
+      tennisBall: wechsel("neu"),         // 02.01.: Tennis-Ballgewinner ausgelost, wie in einem neuen Spiel
       duellPaarung: wechsel("neu"),       // 29.12.: Einzelduelle Bester gegen Besten, wie in einem neuen Spiel
       spurtTackleNaehe: wechsel("neu"),   // 23.12.: Spurt-Rempler nur bei echter Naehe, wie in einem neuen Spiel
       spurtDraengeln: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Draengeln mit Wirkung, wie in einem neuen Spiel

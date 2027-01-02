@@ -72,7 +72,7 @@
   // nur bei sehr grossem Abstand oder in jedem fuenften deutlichen Aufschlagpunkt, sonst wird derselbe Punkt nach einem Ballwechsel als Winner gezeigt.
   function tiArt(pa,lang){
     const r=[pa.ra,pa.rb], S=pa.ra.aufschlag, W=pa.ra.punktGewinner, L=1-W;
-    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
+    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=tennisBallLos()?Math.max(0,eigen-gegner):Math.abs(eigen-gegner);
     const deutlich=S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6, ass=deutlich&&(!lang||vorsprung>=48||tiH(pa.a,pa.p*5+77)<0.2);
     const art=ass?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
     return {S,W,L,art,vorsprung};

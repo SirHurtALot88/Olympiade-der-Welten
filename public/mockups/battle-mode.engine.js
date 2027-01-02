@@ -33306,6 +33306,19 @@ function hypot(...werte) {
   // mit Sekundaerquellen-Vorbehalt wie dort vermerkt). Reine Vergleichsgroesse (s. oben).
   const TENNIS_AUFSCHLAG_H=10;
 
+  // BALLGEWINNER AUSGELOST (02.01., lib/resolve/tennis-ball.ts, nur neue Spiele; Umschlag `formatByDisciplineId.tennisBall="neu"`).
+  // Der feste Vergleich "mehr Punkte = Ball" liess ab rund 20 Eignungspunkten Rueckstand keinen Ball mehr zu (48 % der
+  // Begegnungen 5:0). Jetzt gewinnt Seite 0 den Ball mit p = 1/(1+exp(-Differenz/TENNIS_BALL_SPANNE)). Die Zahl kommt aus
+  // einem Hash ueber die schon gezogenen Wuerfe, KEIN zweiter rr(): u.summe (Wertung, rho, Pp) bleibt Zeichen fuer Zeichen.
+  const TENNIS_BALL_SPANNE=30;
+  function tennisBallLos(){ const f=echterKader&&echterKader.formatByDisciplineId; return !!f&&f.tennisBall==="neu"; }
+  function tennisBallZahl(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++){ h^=text.charCodeAt(i); h=Math.imul(h,16777619); }
+    h^=h>>>16; h=Math.imul(h,2246822507); h^=h>>>13; h=Math.imul(h,3266489909); h^=h>>>16;
+    return (h>>>0)/4294967296;
+  }
+
   // T-N1 -- DER DRUCKMESSER, ABGESCHWAECHTE FASSUNG (Tennis-Nachtkonzept 03.10.,
   // docs/design/tennis-nachtkonzept-03-10.md Abschnitt 3.1 Absatz "rho/Pp" und Abschnitt 6
   // Frage 1: "mit Nein bleibt Tennis bei `vorteil`, und T-N1 muss den Druckmesser ueber die
@@ -33384,6 +33397,12 @@ function hypot(...werte) {
   // Runde (k=0) die feste Wertung aus `vorteil` (>0 Sieg, 0 Remis = halb, <0 Niederlage).
   function tennisSiegchance(v,k){
     if(k<=0)return v>0?1:v<0?0:0.5;
+    // Ausgeloste Baelle: v ist der Vorsprung in Baellen, offene Baelle je 50:50 -- exakte Binomialrechnung.
+    if(tennisBallLos()){
+      let c=1, w=0; const n=Math.round(k);
+      for(let g=0;g<=n;g++){ const end=v+2*g-n; w+=c*(end>0?1:end<0?0:0.5); c=c*(n-g)/(g+1); }
+      return w/Math.pow(2,n);
+    }
     return 0.5*(1+tennisDruckErf(v/(TENNIS_DRUCK_SIGMA*Math.sqrt(k))/Math.SQRT2));
   }
   // Voller Druckstand VOR einer Runde: Siegchance jetzt, erwartete Siegchance nach gewonnener
@@ -33392,6 +33411,7 @@ function hypot(...werte) {
   function tennisDruckStand(v,k){
     const w=tennisSiegchance(v,k);
     if(k<=0)return {w,gew:w,ver:w,imp:0};
+    if(tennisBallLos()){ const gew=tennisSiegchance(v+1,k-1), ver=tennisSiegchance(v-1,k-1); return {w,gew,ver,imp:gew-ver}; }
     let sg=0,sv=0,g=0;
     for(let i=0;i<TENNIS_DRUCK_STUETZ;i++){
       const z=(i+0.5)/TENNIS_DRUCK_STUETZ*4, gw=Math.exp(-z*z/2), d=z*TENNIS_DRUCK_SIGMA;
@@ -33460,7 +33480,7 @@ function hypot(...werte) {
       const d=vNach-vVor, s=d>0?0:d<0?1:-1;
       meldungen.push({seite:s<0?0:s,big:false,txt:"Großer Ballwechsel auf "+platz+" ("+ballw
         +", Wichtigkeit "+vor.imp.toFixed(2).replace(".",",")+"): "
-        +(s<0?"keiner macht Punkte gut":name(s)+" macht "+Math.abs(d)+" Punkte gut")
+        +(s<0?"keiner macht Punkte gut":tennisBallLos()?name(s)+" holt den Ball":name(s)+" macht "+Math.abs(d)+" Punkte gut")
         +" — Siegchance jetzt "+chance(nach)+"."});
     }
     // 3) ANKUENDIGUNG FUER DIE NAECHSTE RUNDE (nur solange noch eine offen ist).
@@ -33468,7 +33488,7 @@ function hypot(...werte) {
       const f=vNach>0?0:vNach<0?1:-1;
       meldungen.push({seite:f<0?0:f,big:true,kind:"tennisEntscheidung",txt:"ENTSCHEIDUNGSPUNKT — "+platz
         +": der letzte Ballwechsel entscheidet, "+(f<0?"Gleichstand":name(f)+" liegt nur "+Math.abs(vNach)
-        +" Punkte vorn")+" (Siegchance "+chance(nach)+")."});
+        +(tennisBallLos()?(Math.abs(vNach)===1?" Ball vorn":" Bälle vorn"):" Punkte vorn"))+" (Siegchance "+chance(nach)+")."});
     } else if(kNach>0){
       for(const s of [0,1]){
         // Gast gewinnt die naechste Runde, wenn d<0 -- seine Siegchance ist dann 1-ver.
@@ -48645,7 +48665,8 @@ function hypot(...werte) {
         // Konzept "schon trägt" -- kein neuer rr()-Aufruf.
         const eigenePunkte=(r?r.punkte:0)+(serviert?TENNIS_AUFSCHLAG_H:0);
         const gegnerPunkte=(rg?rg.punkte:eigenePunkte)+(!serviert&&serverSeite!=null?TENNIS_AUFSCHLAG_H:0);
-        const vorsprung=Math.abs(eigenePunkte-gegnerPunkte);
+        // Bei ausgelosten Baellen kann auch die Seite mit weniger Punkten gewinnen: dann kein Vorsprung (kein Ass/Winner).
+        const vorsprung=tennisBallLos()&&r&&rg&&(eigenePunkte<gegnerPunkte)===warGewinner?0:Math.abs(eigenePunkte-gegnerPunkte);
         const geometrie=tennisPlatzGeometrie();
         const gegnerSeite=1-u.side; // 0=oben/topY, 1=unten/botY (s. zeichneTennis() fyOben/fyUnten)
         const cornerHash=kuerHash(u.id,u.aktuell*7+2), stilHash=kuerHash(u.id,u.aktuell*7+5);
@@ -49323,11 +49344,18 @@ function hypot(...werte) {
       const pa=ra.punkte+(server===0?TENNIS_AUFSCHLAG_H:0);
       const pb=rb.punkte+(server===1?TENNIS_AUFSCHLAG_H:0);
       let gewinner;
-      if(pa>pb)gewinner=0;
+      if(tennisBallLos())gewinner=tennisBallZahl(i+"|"+r+"|"+a.n+"|"+b.n+"|"+ra.marge+"|"+rb.marge)<1/(1+Math.exp(-(pa-pb)/TENNIS_BALL_SPANNE))?0:1;
+      else if(pa>pb)gewinner=0;
       else if(pb>pa)gewinner=1;
       else gewinner=(ra.marge??0)>=(rb.marge??0)?0:1;
       ra.punktGewinner=gewinner; rb.punktGewinner=gewinner;
       ra.aufschlag=server; rb.aufschlag=server;
+    }
+    // Ausgeloste Baelle: Verlauf und Vorteil zaehlen in Baellen, damit Kurve, Druckmesser und Banner zum Ausgang passen.
+    if(tennisBallLos()){
+      let lauf=0; const verlauf=[];
+      for(let r=0;r<art.rundenN;r++){ const ra=a.runden[r]; if(ra&&ra.punktGewinner!=null)lauf+=ra.punktGewinner===0?1:-1; verlauf.push(lauf); }
+      a.vorteil=lauf; b.vorteil=-lauf; a.verlauf=verlauf; b.verlauf=verlauf.map(v=>-v);
     }
   }
 
@@ -59630,7 +59658,7 @@ function hypot(...werte) {
   // nur bei sehr grossem Abstand oder in jedem fuenften deutlichen Aufschlagpunkt, sonst wird derselbe Punkt nach einem Ballwechsel als Winner gezeigt.
   function tiArt(pa,lang){
     const r=[pa.ra,pa.rb], S=pa.ra.aufschlag, W=pa.ra.punktGewinner, L=1-W;
-    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=Math.abs(eigen-gegner);
+    const eigen=r[W].punkte+(S===W?TENNIS_AUFSCHLAG_H:0), gegner=r[L].punkte+(S===L?TENNIS_AUFSCHLAG_H:0), vorsprung=tennisBallLos()?Math.max(0,eigen-gegner):Math.abs(eigen-gegner);
     const deutlich=S===W&&vorsprung>=TENNIS_AUFSCHLAG_H+6, ass=deutlich&&(!lang||vorsprung>=48||tiH(pa.a,pa.p*5+77)<0.2);
     const art=ass?"ass":vorsprung>=12?"winner":(r[L].knapp?"netz":"aus");
     return {S,W,L,art,vorsprung};

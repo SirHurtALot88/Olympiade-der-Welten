@@ -100,6 +100,7 @@ import { kampfartNachtragFuer } from "@/lib/resolve/kampfart-nachtrag";
 import { spurtTackleNaeheFuer } from "@/lib/resolve/spurt-tackle-naehe";
 import { spurtDraengelnFuer } from "@/lib/resolve/spurt-draengeln";
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
+import { tennisBallFuer } from "@/lib/resolve/tennis-ball";
 import { takeshiPoolFuer } from "@/lib/resolve/takeshi-pool";
 import { kampfLeichtFuer } from "@/lib/resolve/kampf-leicht";
 import { tdmFaelltFuer } from "@/lib/resolve/tdm-faellt";
@@ -769,6 +770,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("spurtTackleNaehe", "spurtTackleNaehe", spurtTackleNaeheFuer(gs, md)),
     z("spurtDraengeln", "spurtDraengeln", spurtDraengelnFuer(gs, md)),
     z("duellPaarung", "duellPaarung", duellPaarungFuer(gs, md)),
+    z("tennisBall", "tennisBall", tennisBallFuer(gs, md)),
     z("takeshiPool", "takeshiPool", takeshiPoolFuer(gs, md)),
     z("showcaseRegel", "showcaseRegel", showcaseRegelFuer(gs, md)),
     z("kampfLeicht", "kampfLeicht", kampfLeichtFuer(gs, md)),

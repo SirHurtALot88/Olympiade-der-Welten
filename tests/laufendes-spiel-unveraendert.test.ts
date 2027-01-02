@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { abstiegsKlauselFuer, stempleAbstiegsKlausel, stempleAbstiegsKlauselNeuesSpiel } from "@/lib/resolve/abstiegs-klausel";
+import { stempleTennisBall, stempleTennisBallNeuesSpiel, tennisBallFuer } from "@/lib/resolve/tennis-ball";
 import { duellPaarungFuer, stempleDuellPaarung, stempleDuellPaarungNeuesSpiel } from "@/lib/resolve/duell-paarung";
 import { lageAusgleichFuer, stempleLageAusgleich, stempleLageAusgleichNeuesSpiel } from "@/lib/resolve/lage-ausgleich";
 import {
@@ -32,6 +33,7 @@ const REGELN = [
   ["abstiegsKlausel", stempleAbstiegsKlausel, stempleAbstiegsKlauselNeuesSpiel, abstiegsKlauselFuer],
   ["duellPaarung", stempleDuellPaarung, stempleDuellPaarungNeuesSpiel, duellPaarungFuer],
   ["lageAusgleich", stempleLageAusgleich, stempleLageAusgleichNeuesSpiel, lageAusgleichFuer],
+  ["tennisBall", stempleTennisBall, stempleTennisBallNeuesSpiel, tennisBallFuer],
   ["spielerWuensche", stempleSpielerWuensche, stempleSpielerWuenscheNeuesSpiel, spielerWuenscheFuer],
 ] as const;
 
