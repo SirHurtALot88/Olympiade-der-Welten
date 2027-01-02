@@ -8,7 +8,8 @@ import { istKiTeam } from "@/lib/klub/klub-beziehung";
 import { berichtNutzen, gefallenWert, klubGewichte, postenWert, visierte } from "@/lib/klub/klub-handel-bewertung";
 import { interesseStufe, klubHandelVon, teamName } from "@/lib/klub/klub-handel-lesen";
 import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
-import { gegnerSpitze, leiheHilft, willSpieler } from "@/lib/klub/klub-wille";
+import { leiheGrund } from "@/lib/klub/klub-leihe-grund";
+import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
 import { leiheAusPosten, leiheKosten } from "@/lib/leihe/leihe";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 
@@ -18,14 +19,6 @@ const NICHTS: PostenPunkte = { punkte: 0, farbe: "gelb", grund: "" };
 const ganze = (wert: number) => Math.max(1, Math.round(wert));
 /** Eine Zuordnung für alle Posten: ab 2 Punkten grün („will sie“, „hilft dir“), 1 Punkt gelb („hilft etwas“). */
 const zeile = (wert: number, grund: string): PostenPunkte => ({ punkte: ganze(wert), farbe: ganze(wert) >= 2 ? "gruen" : "gelb", grund });
-
-const RANG_WORT = ["Bester", "Zweitbester", "Drittbester"];
-function leiheGrund(gameState: GameState, ausleiher: string, playerId: string, gebe: boolean): string | null {
-  const h = leiheHilft(gameState, ausleiher, playerId);
-  if (!h) return null;
-  const name = gameState.disciplines?.find((d) => d.id === h.disziplinId)?.name ?? h.disziplinId;
-  return `Wäre ${gebe ? "ihr" : "dein"} ${RANG_WORT[h.rang - 1]} in ${name}.`;
-}
 
 /** Kredit und Stundung rechnen mit Zins und Raten, sie haben keine Punkte (`null`). */
 export function postenPunkte(gameState: GameState, ich: string, gegen: string, p: GespraechPosten, spalte: "gebe" | "bekomme"): PostenPunkte | null {
@@ -80,7 +73,7 @@ export function postenPunkte(gameState: GameState, ich: string, gegen: string, p
       const knapp = kader <= 12;
       const gebuehr = leiheKosten(gameState, leiheAusPosten(gebe ? ich : gegen, gebe ? gegen : ich, p)).gebuehr;
       const wert = klubPaketAktivFuer(gameState) ? postenWert(gameState, ich, gegen, p, gebe ? "gebe" : "bekomme")[gebe ? "nutzen" : "kosten"] / klubGewichte(gameState, gegen).geld : gebuehr;
-      return zeile(wert, leiheGrund(gameState, empfaenger, p.playerId, gebe) ?? (knapp ? `${gebe ? "Sie haben" : "Du hast"} nur ${kader} Spieler.` : "Ein Spieler mehr im Kader."));
+      return zeile(wert, leiheGrund(gameState, ich, empfaenger, p.playerId, gebe) ?? (knapp ? `${gebe ? "Sie haben" : "Du hast"} nur ${kader} Spieler.` : "Ein Spieler mehr im Kader."));
     }
     case "freundschaftsspiel":
       return zeile(1, "Eintrittsgeld und Einsätze.");

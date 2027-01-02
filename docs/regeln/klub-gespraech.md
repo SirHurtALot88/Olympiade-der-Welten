@@ -79,3 +79,5 @@ Die KI liest die Berichte aus Klubgesprächen bei der Formkarten-Wahl.
 - **Gefallen:** klein (1 Punkt) deckt Bericht, Vortritt („Nicht bieten“) oder Leihe; groß (3 Punkte) deckt Schützenhilfe, eine Rate später oder
   einen günstigen Kredit (0,3 Nachlass auf den Banksatz, ohne Charakterfrage). „Nicht abwerben“ und Vorkaufsrecht deckt ein Gefallen nicht mehr.
 - Alle Zahlen ungemessene Startwerte.
+
+**Grund an der Leihe (02.01.):** Der genannte Platz rechnet fremde Spieler nur mit dem eigenen Scouting-Wissen (Spannen-Mitte, „wohl“ bei Unsicherheit, sonst „Könnte helfen“; `lib/klub/klub-leihe-grund.ts`). Ob die Leihe angeboten wird, rechnet der Klub echt. Die Punkte richten sich nach der Leihgebühr (Hover).

@@ -32,7 +32,7 @@ const artSchluessel = (p: GespraechPosten) => (p.art === "schuetzenhilfe" ? `sch
 const PUNKTE_WORT = { gebe: { gruen: "will sie", gelb: "hilft etwas" }, bekomme: { gruen: "hilft dir", gelb: "hilft etwas" } };
 const farbe = (k: Karte) => (k.wert?.punkte ? k.wert.farbe : "");
 /** Erklärungen stehen nur im Hover. */
-const hover = (k: Karte) => [k.unter, k.folge].filter(Boolean).join(" · ");
+const hover = (k: Karte) => [k.unter, k.posten.art === "leihe" ? "Die Punkte richten sich nach der Leihgebühr, also nach dem ganzen Spieler, nicht nur nach dieser Disziplin." : null, k.folge].filter(Boolean).join(" · ");
 
 function Zeile({ k, seite, zeichen }: { k: Karte; seite: Seite; zeichen: "+" | "−" }) {
   return (
