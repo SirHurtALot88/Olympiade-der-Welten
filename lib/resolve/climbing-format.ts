@@ -87,6 +87,7 @@ import { spurtDraengelnFuer, spurtDraengelnUmschlag } from "@/lib/resolve/spurt-
 import { takeshiPoolFuer, takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinFuer, sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { eingriffeRegelFuer, eingriffeUmschlag } from "@/lib/resolve/eingriffe-regel";
+import { zeitfahrenSoloRangUmschlag } from "@/lib/resolve/zeitfahren-solo-rang";
 import { charakterAnweisungenFuer, charakterAnweisungenUmschlag } from "@/lib/resolve/charakter-anweisungen";
 import { schiriRegelFuer, schiriUmschlag } from "@/lib/resolve/schiri-regel";
 import { gastRueckfallFuer, gastRueckfallUmschlag } from "@/lib/resolve/gast-rueckfall";
@@ -306,6 +307,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   charakterNeun?: "neu";
   /** ZURUF_WIRKUNG (30.12.): spuerbare Folgen der Zurufe; nur zusammen mit `eingriffe`. */
   zurufWirkung?: "neu";
+  /** ZEITFAHREN_SOLO_RANG (02.01.): Solo-Wertung je Etappe nach Etappenzeit; nur Zeitfahren und "alle". */
+  zeitfahrenSoloRang?: "neu";
   /** ZURUF_SCHUTZ (02.01.): Team-Befehl "Schuetzt den Kapitaen"; nur zusammen mit `zurufWirkung`. */
   zurufSchutz?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
@@ -355,6 +358,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof kampfRegelFuer>[0] &
     Parameters<typeof zeitfahrenStreckeFuer>[0] &
     Parameters<typeof zeitfahrenRundfahrtUmschlag>[0] &
+    Parameters<typeof zeitfahrenSoloRangUmschlag>[0] &
     Parameters<typeof streckenAbschnitteUmschlag>[0] &
     Parameters<typeof staffelStreckeUmschlag>[0] &
     Parameters<typeof bahnKontaktAktivFuer>[0] &
@@ -522,6 +526,7 @@ function arenaFormatOhneModus(
       ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
+      ...zeitfahrenSoloRangUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
       ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),
@@ -563,6 +568,7 @@ function arenaFormatOhneModus(
       ...(schiriAktivFuer(gameState, matchdayId) ? { schiri: "neu" as const, ...schiriNachsichtUmschlag(gameState, matchdayId) } : {}),
       ...zeitfahrenTypUmschlag(gameState, matchdayId),
       ...zeitfahrenRundfahrtUmschlag(gameState, matchdayId),
+      ...zeitfahrenSoloRangUmschlag(gameState, matchdayId),
       ...streckenAbschnitteUmschlag(gameState, matchdayId),
       ...zeitfahrenEtappenProfilUmschlag(gameState, matchdayId),
       ...zeitfahrenKontaktNaeheUmschlag(gameState, matchdayId),

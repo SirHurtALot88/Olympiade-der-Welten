@@ -126,6 +126,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       case "ze": return r.zumErsten ?? 1e9;
       case "zv": return r.zumVorder ?? 1e9;
       case "pu": return r.punkte;
+      case "ep": return r.rfPunkte ?? -1;
       case "im": return impact(r.n, r.seite) ?? -1;
       default: return r.platz ?? 1e9;
     }
@@ -141,7 +142,9 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       {sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}
     </span>
   );
-  const spalten = "calc(2.2*var(--r)) minmax(0,1.9fr) calc(3.6*var(--r)) calc(4*var(--r)) repeat(2,calc(5*var(--r))) calc(5.6*var(--r)) calc(5*var(--r)) calc(5.4*var(--r)) calc(4.6*var(--r)) calc(3.6*var(--r))";
+  const solo = rf?.modus === "solo";
+  // Solo-Wertung: statt "Zum Vordermann" (Zeitabstand, ordnet hier nichts) die Etappenpunkte als Rechnung; Reihenfolge = Summe dieser Punkte
+  const spalten = `calc(2.2*var(--r)) minmax(0,1.9fr) calc(3.6*var(--r)) calc(4*var(--r)) repeat(2,calc(${solo ? 4.4 : 5}*var(--r))) calc(5.6*var(--r)) ${solo ? "calc(6.4*var(--r)) calc(5*var(--r))" : "calc(5*var(--r)) calc(5.4*var(--r))"} calc(4.6*var(--r)) calc(3.6*var(--r))`;
   const bester = (k: number) => zf.mpBest[k]?.zeit ?? null;
   const summe = (seite: number) => zf.reihe.filter((r) => r.seite === seite).sort((a, b) => b.punkte - a.punkte);
   const zeile = (r: HudZfEintrag) => {
@@ -176,8 +179,13 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         {rf ? <Zelle v={etappe(1)} kursiv={rf.etappe === 2 && hoch} gleich={gleichMit(1)} /> : mp(0)}
         {rf ? <Zelle v={etappe(2)} kursiv={rf.etappe === 3 && hoch} gleich={gleichMit(2)} /> : mp(1)}
         <Zelle v={r.zeit == null ? (r.art === "wartet" ? "Rampe" : rf?.offen ? "offen" : "–") : `${hoch ? "~" : ""}${zfZeitText(r.zeit)}`} kursiv={hoch} />
+        {solo ? (
+          <span className="t" data-testid="arena-zf-etappenpunkte">
+            {r.etPunkte?.some((v) => v != null) ? <>{r.etPunkte.map((v) => v ?? "–").join("+")} = <b>{r.rfPunkte ?? "–"}</b></> : "–"}
+          </span>
+        ) : null}
         <Zelle v={r.zumErsten == null ? "–" : r.zumErsten === 0 ? "–" : mitVorzeichen(r.zumErsten)} />
-        <Zelle v={r.zumVorder == null ? "" : mitVorzeichen(r.zumVorder)} />
+        {solo ? null : <Zelle v={r.zumVorder == null ? "" : mitVorzeichen(r.zumVorder)} />}
         <Zelle v={`${r.platz ? "" : "~"}${de1(r.punkte)}`} kursiv={hoch || !r.platz} />
         <Zelle v={imp == null ? "–" : de1(imp)} />
       </div>
@@ -186,7 +194,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
   // Erklaersatz nur noch als Hover (HUD-Runde 1, Punkt 5): kein Dauertext im Bild.
   const erklText = `${
     rf?.modus === "solo"
-      ? `So wird gerechnet: Jede Etappe bringt Punkte nach Platz (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), die Summe der drei Etappen entscheidet, nicht die Gesamtzeit. Darum kann jemand mit der schnelleren Gesamtzeit hinten stehen, dann ist der Abstand negativ.`
+      ? `So wird gerechnet: Jede Etappe bringt Punkte nach Platz (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), die Summe der drei Etappen entscheidet, nicht die Gesamtzeit.${rf.gleichNachZeit ? " Bei gleicher Summe steht die bessere Gesamtzeit vorn." : " Bei gleicher Summe zählt der Platz der letzten Etappe."}${rf.punkteNachZieleinlauf ? " In diesem Spiel gilt noch: die Punkte der letzten Etappe (Zeitfahren mit versetztem Start) gehen nach der Reihenfolge über die Ziellinie, nicht nach der Etappenzeit." : ""} Darum kann jemand mit der schnelleren Gesamtzeit hinten stehen, dann ist der Abstand negativ.`
       : rf
       ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte. Ein „=“ hinter einer Zeit heißt: auf die Zehntelsekunde zeitgleich, die Reihenfolge entscheidet die genauere Zeit.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
       : `So wird gerechnet: Der Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1). Ein Fünftel davon hängt am Zeitabstand: wer dicht am Vordermann bleibt, verliert weniger als einen ganzen Punkt, wer weit zurückliegt, mehr. Der Punkt in der Zeile ist die beste Zeit an diesem Messpunkt.`
@@ -210,8 +218,9 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         {kopf("m1", rf ? "Etappe 2" : "Messpunkt 1")}
         {kopf("m2", rf ? "Etappe 3" : "Messpunkt 2")}
         {kopf("zt", rf ? "Gesamtzeit" : "Zeit")}
+        {solo ? kopf("ep", "Etappenpkt.", -1) : null}
         {kopf("ze", "Zum Ersten")}
-        {kopf("zv", "Zum Vordermann")}
+        {solo ? null : kopf("zv", "Zum Vordermann")}
         {kopf("pu", "Punkte", -1)}
         {kopf("im", "Impact", -1)}
       </div>
@@ -422,8 +431,12 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
         {erster ? portrait(erster.n, erster.seite) : null}
         <span>
           <small>Gesamtsieg nach {rf.von} Etappen</small>
-          <b className="nz"><span className="nm">{erster?.n}</span>{erster?.zeit != null ? <> · <i className="t">{zfZeitText(erster.zeit)}</i></> : null}</b>
-          {gesamtGleich ? (
+          <b className="nz"><span className="nm">{erster?.n}</span>{solo && erster?.rfPunkte != null ? <> · <i className="t">{erster.rfPunkte} P</i></> : erster?.zeit != null ? <> · <i className="t">{zfZeitText(erster.zeit)}</i></> : null}</b>
+          {solo && erster?.rfPunkte != null && zweiter?.rfPunkte != null ? (
+            <em className="t gl">
+              {erster.rfPunkte === zweiter.rfPunkte ? `punktgleich mit ${zweiter.n} · ${rf.gleichNachZeit ? "bessere Gesamtzeit entscheidet" : "Platz der letzten Etappe entscheidet"}` : `${erster.rfPunkte - zweiter.rfPunkte} vor ${zweiter.n}`}
+            </em>
+          ) : gesamtGleich ? (
             <em className="t gl" data-testid="arena-zf-gleichstand">zeitgleich mit {zweiter!.n} · genauere Zeit entscheidet</em>
           ) : zweiter?.zumErsten ? <em className="t">{de1(zweiter.zumErsten)} s vor {zweiter.n}</em> : null}
         </span>
@@ -438,6 +451,7 @@ export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: 
               <small>Etappe {e.nr} · {zfEtappeKurz(e)}</small>
               <b className="nz">{w ? <><span className="nm">{w.n}</span> · <i className="t">{zfZeitText(w.zeit)}</i></> : "–"}</b>
               {gleich.length ? <em className="t gl" data-testid="arena-zf-gleichstand">zeitgleich mit {gleich.join(" und ")}</em> : null}
+              {rf.punkteNachZieleinlauf && i === rf.von - 1 ? <em className="t gl" data-testid="arena-zf-zieleinlauf">Punkte nach Zieleinlauf</em> : null}
             </span>
           </div>
         );
