@@ -297,6 +297,14 @@ Chris, 27.12.: „Es ist nicht einfach nur Stopp und die Zahlen gehen hoch, sond
 - Nur neue Spiele, Stempel `minidmFallen` (`minidmFallenFuer`), Rückweg `OLY_MINIDM_FALLEN=alt`, Umschlag `minidmFallen`, Baustein `arena-engine/82-08-minidm-fallen.js`; braucht die Kampf-Rollen (Orte). TDM unverändert.
 - Messhebel `window.__arena.miniDmFallen("an"|"alt")`, Abnahme `node scripts/miss-mini-dm-ffa-abnahme.mjs 4 --node --rollen=an --fallen=an --pp=2`. Stand 28.12. (vier Events je Gruppe, zwei Ströme): rho je Runde 0,80 (ohne Fallen 0,80), Pp 6,8 und 6,1.
 
+## Mini-DM: Wer beschossen wird, wehrt sich (02.01.)
+
+Chris, 02.01.: „es gab einen Fernkämpfer, der wahrscheinlich schwächer war als andere, aber der konnte sich gut raushalten und hat einfach immer nur von hinten drauf geballert.“
+
+- Nach zwei Treffern desselben Schützen geht der Getroffene vier Takte lang auf ihn los (Bild: „Jetzt reicht's!“). Wer niemanden in Schlagweite hat, nimmt eher einen unbedrängten Schützen. Ein Schütze mit Nahkämpfer im Nacken trifft 15 Punkte schlechter. K.o.- und Finisher-Punkte gehen nach Anteil am Schaden, Schaden zählt nur bis zum vorhandenen Stand.
+- Nur neue Spiele, Stempel `minidmSchuetzen` (`minidmSchuetzenFuer`), Rückweg `OLY_MINIDM_SCHUETZEN=alt`, Baustein `arena-engine/82-16-minidm-schuetzen.js` (Stellwerte `MDS`); braucht die Kampf-Rollen. TDM unverändert.
+- Messhebel `window.__arena.miniDmSchuetzen("an"|"alt")`, `--schuetzen=an|alt` in `scripts/miss-mini-dm-ffa-abnahme.mjs`. Stand 02.01. (6 Events je Gruppe, zwei Ströme): rho je Runde 0,80 (ohne 0,80), Pp 6,9 und 7,0. Fernkämpfer gewinnen 28 % statt 39 % ihrer Runden, schwache Fernkämpfer holen 112 statt 151 Punkte (schwache Nahkämpfer 135).
+
 ## Battlefield-Bund: Einnahme unter Gegenwehr, Bündnisse, Verrat (23.12.)
 
 Gilt für den Pod mit fünf Orten (`domination5frei`) ab drei Teams. Baustein `arena-engine/82-07-battlefield-bund.js`, Stellwerte in `BFB_GRUND`.
