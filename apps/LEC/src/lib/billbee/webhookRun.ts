@@ -6,6 +6,7 @@ import { runTracked } from "../syncStatus";
 import { steuerTakt } from "../tax/steuerTakt";
 import { syncEbayOrders } from "../ebay/orders";
 import { reconcileStockFromBillbee } from "./stockReconcile";
+import { BESTAETIGTE_FEHLBUCHUNGEN, neutralisiereFehlbuchung } from "./purchases";
 
 /**
  * Loest den kompakten Bestellabruf samt Meldung aus. Hoechstens ein Lauf gleichzeitig je Prozess; kommt waehrend eines Laufs eine
@@ -23,6 +24,7 @@ export const STOCK_RECONCILE_MS = 6 * 60_000;
 
 /** Bestandsabgleich aller Artikel mit Billbee (Billbee ist die Wahrheit); ein Fehler wird nur protokolliert. */
 export async function runStockReconcile(prisma: PrismaClient): Promise<void> {
+  for (const id of BESTAETIGTE_FEHLBUCHUNGEN) await neutralisiereFehlbuchung(prisma, id).catch((e: unknown) => console.error("[fehlbuchung]", e));
   await protokolliere(
     prisma,
     "bestandsabgleich",
