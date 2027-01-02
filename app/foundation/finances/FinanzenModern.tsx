@@ -31,6 +31,7 @@ import { ledgerText } from "@/lib/finance/kontoauszug-texte";
 import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { ZINSEN, zinsProzent } from "@/lib/finance/zinsen";
 import { buildOperatingGuvHoverText } from "@/lib/finance/guv-breakdown";
+import { bisherKartenBloecke, guvKartenBloecke } from "@/lib/finance/posten-karte";
 import { buildFinanzSeiteModell, startAufteilung, type FinanzSeiteModell, type VerlaufPunkt } from "@/lib/finance/finanzseite-modell";
 import { kontoauszugReihenfolge, kontoauszugStation, type KontoauszugZeile } from "@/lib/finance/kontoauszug";
 import { buildGeldflussModell } from "@/lib/finance/geldfluss-modell";
@@ -59,6 +60,7 @@ import ArenaAnsicht from "./ArenaAnsicht";
 import { hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
 import { OffeneBoni } from "./OffeneBoni";
 import { GeldflussGrafik } from "./GeldflussGrafik";
+import { PostenKarte } from "./PostenKarte";
 import { vorstandKachel } from "./VorstandKachel";
 import { faktorKachel } from "./FaktorKachel";
 import type { ArenaAktionFn } from "@/lib/arena/arena-aktion-typen";
@@ -325,6 +327,9 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
   const delta = (wert: number) => <Delta wert={wert} nk={1} suffix="C" schwelle={0.05} />;
   // Höchstens fünf Kacheln: mit Wirtschaftsfaktor stehen Einnahmen und Ausgaben in einer.
   const faktor = faktorKachel(gameState);
+  const bisher = bisherKartenBloecke(m.kontoauszug.zeilen);
+  const kredit = m.kontoauszug.jeArt.kredit_aufnahme ?? 0;
+  const kreditFuss = kredit > 0 ? <>Kredit aufgenommen (keine Einnahme)<strong className="bc-t">{Cv(kredit)}</strong></> : undefined;
   const kacheln: SeitenKachel[] = [
     {
       id: "einnahmen",
@@ -332,7 +337,7 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       gross: delta(m.einnahmenBisher),
       klein: "diese Saison",
       titel: "Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite.",
-      tipp: `Alle Zuflüsse dieser Saison laut Kontoauszug, ohne Kredite (geliehenes Geld ist keine Einnahme): ${Cv(m.einnahmenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      hover: <PostenKarte titel="Einnahmen und Ausgaben bisher" bloecke={bisher} fuss={kreditFuss} />,
       testId: "fin-kachel-einnahmen",
     },
     {
@@ -341,7 +346,7 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       gross: delta(m.ausgabenBisher),
       klein: "diese Saison",
       titel: "Alle Abflüsse dieser Saison laut Kontoauszug.",
-      tipp: `Alle Abflüsse dieser Saison laut Kontoauszug: ${Cv(m.ausgabenBisher)}. Die einzelnen Buchungen stehen im Kontoauszug.`,
+      hover: <PostenKarte titel="Ausgaben bisher" bloecke={bisher.slice(1)} />,
       testId: "fin-kachel-ausgaben",
     },
     {
@@ -350,9 +355,13 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
       gross: m.guvPrognose == null ? "–" : delta(m.guvPrognose),
       klein: "ganze Saison",
       titel: "Die GuV der ganzen Saison, hochgerechnet.",
-      tipp: m.finanzen
-        ? buildOperatingGuvHoverText({ totalIncome: m.finanzen.totalIncome, totalExpenses: m.finanzen.totalExpenses, transferNet: m.finanzen.transfer?.net ?? null })
-        : "Die GuV der ganzen Saison, hochgerechnet. Die Posten stehen im Reiter GuV.",
+      hover: m.finanzen?.guvPosten ? (
+        <PostenKarte
+          titel="GuV-Prognose"
+          bloecke={guvKartenBloecke(m.finanzen.guvPosten)}
+          fuss={<>{(m.guvPrognose ?? 0) >= 0 ? "Bleibt übrig" : "Fehlt"}<strong className={`bc-t ${(m.guvPrognose ?? 0) >= 0 ? "is-ein" : "is-aus"}`}>{Cv(m.guvPrognose ?? 0)}</strong></>}
+        />
+      ) : undefined,
       testId: "fin-kachel-guv",
     },
     {
@@ -369,9 +378,10 @@ function finanzKacheln(m: FinanzSeiteModell, gameState: GameState): SeitenKachel
     vorstandKachel(m.stand, gameState, m.teamId),
   ];
   if (!faktor) return kacheln;
-  const [einnahmen, ausgaben, ...rest] = kacheln as [SeitenKachel, SeitenKachel, ...SeitenKachel[]];
+  const [einnahmen, , ...rest] = kacheln as [SeitenKachel, SeitenKachel, ...SeitenKachel[]];
   return [
-    { ...einnahmen, klein: `Ausgaben ${Cv(m.ausgabenBisher, 1)}`, tipp: `${einnahmen.tipp as string} ${ausgaben.tipp as string}` },
+    // Eine Kachel für beides: ihre Karte zeigt Einnahmen und Ausgaben.
+    { ...einnahmen, klein: `Ausgaben ${Cv(m.ausgabenBisher, 1)}` },
     faktor,
     ...rest,
   ];

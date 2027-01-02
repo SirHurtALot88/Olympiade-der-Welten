@@ -303,6 +303,14 @@ table.st-profil td.stumm { color: var(--stumm); }
 .st-stapelz b { text-align: right; white-space: nowrap; }
 .st-stapel { display: flex; height: 1.3em; border-radius: 0.375em; overflow: hidden; background: rgba(244, 230, 196, 0.08); }
 .st-stapel i { display: block; height: 100%; }
+.st-ta { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.st-ta-zeile { display: grid; grid-template-columns: 7em minmax(0, 1fr) 6em 6em; gap: 0.7em; align-items: baseline; padding: 0.28em 0; border-bottom: 1px solid var(--linie); font-weight: 600; }
+.st-ta-zeile .tag { color: var(--leise); font-weight: 500; }
+.st-ta-zeile .name small { margin-left: 0.5em; color: var(--leise); font-weight: 500; }
+.st-ta-zeile b { text-align: right; }
+.st-ta-zeile .status { color: var(--leise); }
+.st-ta-zeile .status.offen { color: var(--gold); }
+.st-ta-zeile .status.erledigt { color: var(--gut, #62d394); }
 .st-termine { display: flex; flex-direction: column; gap: 0.35em; }
 .st-termin { display: flex; justify-content: space-between; align-items: center; gap: 0.5em; padding: 0.35em 0.5em; border: 1px solid var(--linie-2); border-radius: 0.375em; background: rgba(240, 195, 90, 0.06); }
 .st-termin > span:first-child { display: flex; flex-direction: column; min-width: 0; }

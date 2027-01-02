@@ -1160,7 +1160,7 @@ button.fin-tz:hover {
 
 /* ---------- Geldfluss (Chris, 20.12.): zwei Balken im selben Maßstab, Richtungsfarben ---------- */
 .fin-gf {
-  --gf-hoehe: clamp(70px, 6.2vw, 120px);
+  --gf-hoehe: clamp(62px, 5.2vw, 120px);
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1192,6 +1192,9 @@ button.fin-tz:hover {
 }
 .fin-gf-leg i.is-luecke {
   border: 2px dashed var(--richtung-schlecht);
+}
+.fin-gf-leg i.is-uebrig {
+  border: 2px dashed var(--richtung-gut);
 }
 .fin-gf-feld {
   position: relative;
@@ -1323,6 +1326,13 @@ button.fin-tz:hover {
   align-items: center;
   text-align: center;
 }
+.fin-gf-seg.is-uebrig {
+  background: transparent;
+  border: 2px dashed var(--richtung-gut);
+  color: var(--richtung-gut);
+  align-items: center;
+  text-align: center;
+}
 .fin-gf-seg.is-luecke b {
   font-size: clamp(15px, 0.9vw, 24px);
 }
@@ -1348,6 +1358,16 @@ button.fin-tz:hover {
   gap: 6px;
   border-top: 1px solid var(--bc-linie);
   padding-top: 8px;
+}
+.fin-gf-nebeneinander {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.fin-gf-nebeneinander > .fin-gf-invest {
+  flex: 1 1 0;
+  min-width: 300px;
 }
 .fin-gf-karten {
   display: flex;
@@ -1493,3 +1513,72 @@ button.fin-tz:hover {
 /* Schalter der Hausregel bei Karten (nur mit der Regel kartenStrafen). */
 .fin-hausregel { flex: none; padding: 6px 14px; }
 .fin-hausregel:empty { display: none; }
+
+/* ---------- Hover-Karten mit Balken je Posten (Chris, 2.1.) ---------- */
+.fin-postk {
+  width: 400px;
+}
+.fin-postk-block + .fin-postk-block {
+  margin-top: 7px;
+}
+.fin-postk-titel,
+.fin-postk-fuss {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc-stumm);
+}
+.fin-postk-fuss {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid var(--bc-linie);
+  align-items: baseline;
+}
+.fin-postk strong {
+  letter-spacing: 0;
+  text-align: right;
+  font-size: 13.5px;
+}
+.fin-postk-zeile {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 62px;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 18px;
+}
+.fin-postk-zeile > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fin-postk-posten small {
+  display: block;
+  font-size: 11px;
+  color: var(--bc-stumm);
+}
+.fin-postk-balken {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(244, 230, 196, 0.08);
+  overflow: hidden;
+}
+.fin-postk-balken i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+.fin-postk .is-ein {
+  color: var(--richtung-gut);
+}
+.fin-postk .is-aus {
+  color: var(--richtung-schlecht);
+}
+.fin-postk-balken i.is-ein {
+  background: var(--richtung-gut);
+}
+.fin-postk-balken i.is-aus {
+  background: var(--richtung-schlecht);
+}

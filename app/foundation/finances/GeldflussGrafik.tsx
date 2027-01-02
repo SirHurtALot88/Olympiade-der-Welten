@@ -192,6 +192,26 @@ function Investitionen({ g }: { g: GeldflussModell }) {
   );
 }
 
+/** Kredite und Vorschüsse, jede Art für sich: Aufnahme, Rate, Ablösung, Rückfluss. */
+function Kredite({ g }: { g: GeldflussModell }) {
+  if (g.kreditPosten.length === 0) return null;
+  return (
+    <div className="fin-gf-invest" data-testid="fin-gf-kredite">
+      <div className="fin-gf-kopf">
+        <span>Kredite und Vorschüsse (nicht in der GuV)</span>
+      </div>
+      <div className="fin-gf-karten">
+        {g.kreditPosten.map((p) => (
+          <div key={p.key} className="fin-gf-karte">
+            <span>{p.label}</span>
+            <strong className={`bc-t is-${p.betrag >= 0 ? "ein" : "aus"}`}>{vz(p.betrag)}{C(Math.abs(p.betrag))}</strong>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Die Kasse als Rechnung: Saisonstart + laufendes Geschäft + Investitionen (+ Kredite, Sonstiges) = Saisonende. */
 function Kassenzeile({ g }: { g: GeldflussModell }) {
   const k = g.kasse;
@@ -246,7 +266,7 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
       <div className="fin-gf-leg" aria-hidden="true">
         <span><i className="is-ein" /> Einnahmen</span>
         <span><i className="is-aus" /> Ausgaben</span>
-        <span><i className="is-luecke" /> {fehlt ? "Lücke" : "Überschuss"}</span>
+        {fehlt || ueberschuss ? <span><i className={fehlt ? "is-luecke" : "is-uebrig"} /> {fehlt ? "Lücke" : "Überschuss"}</span> : null}
         <span>alle Balken im selben Maßstab, Linien alle {zahl(g.schritt, 0)} C</span>
       </div>
       <div className="fin-gf-feld">
@@ -286,7 +306,21 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
             ) : null
           }
         />
-        <Balken titel="Ausgaben ganze Saison" seite="aus" posten={g.ausgaben} summe={g.summeAus} g={g} />
+        <Balken
+          titel="Ausgaben ganze Saison"
+          seite="aus"
+          posten={g.ausgaben}
+          summe={g.summeAus}
+          g={g}
+          rest={
+            ueberschuss ? (
+              <div className="fin-gf-seg is-uebrig" style={{ width: `${(-luecke / g.achseMax) * 100}%` }} data-testid="fin-gf-uebrig">
+                <b>übrig</b>
+                <span className="bc-t">{zahl(-luecke)} C</span>
+              </div>
+            ) : null
+          }
+        />
         <div className="fin-gf-achse bc-t" aria-hidden="true">
           {linien.map((v) => (
             <span key={v} style={{ left: prozentX(v) }}>
@@ -295,7 +329,10 @@ export function GeldflussGrafik({ m }: { m: FinanzSeiteModell }) {
           ))}
         </div>
       </div>
-      <Investitionen g={g} />
+      <div className="fin-gf-nebeneinander">
+        <Investitionen g={g} />
+        <Kredite g={g} />
+      </div>
       <Kassenzeile g={g} />
       <div className="fin-gf-satz">
         {g.einnahmen[0] ? (

@@ -1,3 +1,5 @@
+import { KONTOAUSZUG_ART_TEXT } from "@/lib/finance/kontoauszug-art-text";
+import { sponsorenZusammen } from "@/lib/finance/posten-karte";
 import type { FinanzSeiteModell } from "@/lib/finance/finanzseite-modell";
 import type { KontoauszugArt, KontoauszugZeile } from "@/lib/finance/kontoauszug";
 
@@ -43,6 +45,8 @@ export type GeldflussKasse = {
 
 export type GeldflussModell = {
   investitionen: GeldflussInvestition[];
+  /** Kredite und Vorschüsse, je Buchungsart und Richtung ein Posten (nie verrechnet). */
+  kreditPosten: Array<{ key: string; label: string; betrag: number }>;
   /** `null` ohne Kassenverlauf (z. B. Teilmodell im Test). */
   kasse: GeldflussKasse | null;
   einnahmen: GeldflussPosten[];
@@ -96,7 +100,7 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
   const vorschauVon = (key: string) => vorschau.filter((p) => p.key === key).reduce((s, p) => s + p.betrag, 0);
   const guv = (m.finanzen?.guvPosten ?? []).filter((p) => p.counted && Math.abs(p.amount) > 0.004);
   if (guv.length === 0) return null;
-  const roh = guv;
+  const roh = sponsorenZusammen(guv);
   const zu = (p: (typeof roh)[number]): GeldflussPosten => ({
     key: p.key,
     label: p.label,
@@ -129,6 +133,23 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
       return { key, label: INVEST_LABEL[key], betrag: r1(liste.reduce((s, z) => s + z.betrag, 0)), zeilen: liste };
     });
 
+  // Die Vorschau führt die Tilgung der GANZEN Saison: die schon gebuchten Raten dürfen dann nicht noch einmal zählen.
+  const tilgungInVorschau = vorschau.some((p) => p.key === "kredittilgung");
+  const jeKredit = new Map<string, { key: string; label: string; betrag: number }>();
+  const legeKredit = (label: string, betrag: number) => {
+    const key = `${label}:${betrag > 0 ? "+" : "-"}`;
+    const g = jeKredit.get(key) ?? jeKredit.set(key, { key, label, betrag: 0 }).get(key)!;
+    g.betrag = Math.round((g.betrag + betrag) * 100) / 100;
+  };
+  for (const z of zeilen) {
+    if (KREDIT_ARTEN.includes(z.art) && !(z.art === "kredit_tilgung_spieltag" && tilgungInVorschau)) legeKredit(KONTOAUSZUG_ART_TEXT[z.art], z.betrag);
+  }
+  for (const p of vorschau) {
+    if (p.key === "kredittilgung") legeKredit("Kredittilgung (ganze Saison)", p.betrag);
+    if (p.key === "vorschuss_raten") legeKredit("Offene Vorschuss-Rückzahlungen", p.betrag);
+  }
+  const kreditPosten = [...jeKredit.values()].filter((p) => Math.abs(p.betrag) > 0.004);
+
   let kasse: GeldflussKasse | null = null;
   const anfang = m.verlauf?.[0];
   if (anfang) {
@@ -137,10 +158,7 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
     const ende = r1(m.prognoseEnde);
     const laufend = r1(summeEin - summeAus);
     const invest = r1(investitionen.reduce((s, x) => s + x.betrag, 0));
-    const kredite = r1(
-      // Die Vorschau führt die Tilgung der GANZEN Saison: die schon gebuchten Raten dürfen dann nicht noch einmal zählen.
-      zeilen.filter((z) => KREDIT_ARTEN.includes(z.art) && !(z.art === "kredit_tilgung_spieltag" && vorschau.some((p) => p.key === "kredittilgung"))).reduce((s, z) => s + z.betrag, 0) + vorschauVon("kredittilgung") + vorschauVon("vorschuss_raten"),
-    );
+    const kredite = r1(kreditPosten.reduce((sum, p) => sum + p.betrag, 0));
     kasse = { start, laufend, investitionen: invest, kredite, sonstiges: r1(ende - start - laufend - invest - kredite), ende };
   }
   // Maßstab für ALLE Balken: der längste, den die Grafik zeigt (Einnahmen plus Lücke ist so lang wie die Ausgaben).
@@ -149,6 +167,7 @@ export function buildGeldflussModell(m: Quelle): GeldflussModell | null {
   const achseMax = Math.ceil((laengster * 1.06) / schritt) * schritt;
   return {
     investitionen,
+    kreditPosten,
     kasse,
     einnahmen,
     ausgaben,
