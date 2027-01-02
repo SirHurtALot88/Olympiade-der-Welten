@@ -552,18 +552,24 @@ function buildPlayerHealthInboxTasks(input: {
           ? ` Überlastung ohne Fremdeinwirkung: Der Einsatz würfelte bei Erschöpfung ${Math.round(lastRoll.fatigueBefore)} mit ${prozentText(lastRoll.riskPercent)} % Verletzungsrisiko.`
           : "";
       // Rot nur, wenn der Verletzte in der Einsatzliste steht (16.12.): dort muss er ersetzt werden. Sonst Info; die neue Verletzung meldet die
-      // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste bleibt es wie bisher kritisch (sie fehlt ohnehin).
+      // rote Pflicht-Meldung (`inbox-ausfall-pflicht.ts`). Ohne Einsatzliste rot nur, solange die Verletzung neu ist.
       // Ist Disziplin 1 schon gewertet, steht die Aufstellung fest: kein Halt, den niemand aufloesen kann.
       const festgelegt = (input.gameState.seasonState.matchdayResults ?? []).some(
         (r) => r.seasonId === seasonId && r.matchdayId === matchdayId,
       );
+      // EINE VERLETZUNG, EINE MELDUNG (Chris, 02.01.): die Kennung haengt an der Verletzung, nicht am Spieltag. Gelesen bleibt gelesen,
+      // bis sich etwas aendert (neue Verletzung, er steht in der Einsatzliste, Rueckkehr).
+      const verletztAm = availability.injuredAtMatchdayId ?? matchdayId;
+      const letzter = [...(input.gameState.seasonState.matchdayResults ?? [])].reverse().find((r) => r.seasonId === seasonId && r.status === "preview_applied");
+      const neu = !letzter || verletztAm === letzter.matchdayId || verletztAm === matchdayId;
       const imAufstellung =
         !festgelegt &&
-        (!input.lineupDraft ||
-          input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId));
+        (input.lineupDraft
+          ? input.lineupDraft.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId)
+          : neu);
       items.push(
         createItem({
-          itemId: `player_injured:${input.saveId}:${seasonId}:${matchdayId}:${input.team.teamId}:${entry.playerId}`,
+          itemId: `player_injured:${input.saveId}:${availability.injuredAtSeasonId ?? seasonId}:${verletztAm}:${input.team.teamId}:${entry.playerId}`,
           saveId: input.saveId,
           seasonId,
           matchday: matchdayId,

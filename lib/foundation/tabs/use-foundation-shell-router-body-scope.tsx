@@ -1,4 +1,5 @@
 "use client";
+import { istHaltenderBrief, istRoterBrief, markiereRoteBriefe } from "@/lib/foundation/inbox-rot";
 import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -5320,10 +5321,8 @@ export function useFoundationShellRouterBodyScope({
       return null;
     }
     // EREIGNISSE (22.12.): auch der Abschluss-Knopf der Arena schaltet erst weiter, wenn die eigenen Pflicht-Briefe abgehandelt sind.
-    const pflichtBrief = offenePflichtBriefeEigen[0];
-    if (pflichtBrief) {
-      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den Pflicht-Brief im Postfach abhandeln." });
-      oeffnePflichtBrief(pflichtBrief);
+    if (oeffneHaltendenBrief()) {
+      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den roten Brief im Postfach beantworten." });
       return null;
     }
     const beendeterSpieltagId = gameState.matchdayState.matchdayId;
@@ -8306,12 +8305,37 @@ export function useFoundationShellRouterBodyScope({
     setFoundationView("inboxV2", setActiveView);
     setShowGameFlowPanel(false);
   };
-  const pflichtAnzahl = offenePflichtBriefeEigen.length;
+  // ROTE BRIEFE (02.01.): Frist endet mit diesem Spieltag. Sie halten „Weiter“ wie ein Pflicht-Brief auf und öffnen sich im Postfach.
+  const haltendeBriefeEigen =
+    readMeta.readOnly || readMeta.source === "prisma"
+      ? []
+      : gameInboxItems.filter((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId));
+  const oeffneHaltendenBrief = (): boolean => {
+    if (offenePflichtBriefeEigen[0]) {
+      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      return true;
+    }
+    // Arena und Taktik bauen die Meldungen nicht mit (Tempo): dann erst beim Druecken rechnen.
+    const halter =
+      haltendeBriefeEigen[0] ??
+      (gameInboxItems.length > 0 || readMeta.readOnly || readMeta.source === "prisma"
+        ? undefined
+        : markiereRoteBriefe(
+            buildGameInboxItems({ gameState, saveId: activeSaveId, activeTeamId: activeManagerTeamId, activeOwnerId: effectiveActiveOwnerId, hostMode: false, gameFlowState }),
+            gameState,
+          ).find((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId)));
+    if (halter) {
+      oeffnePostfachBeiMeldung(halter);
+      return true;
+    }
+    return false;
+  };
+  const pflichtAnzahl = offenePflichtBriefeEigen.length + haltendeBriefeEigen.length;
   const { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass } = pflichtAnzahl
     ? {
         globalNextDisabled: false,
-        globalNextLabel: `Gesperrt · ${pflichtAnzahl} Pflicht-Brief${pflichtAnzahl === 1 ? "" : "e"}`,
-        globalNextTitle: "Leertaste springt zum Pflicht-Brief",
+        globalNextLabel: `Gesperrt · ${pflichtAnzahl} Brief${pflichtAnzahl === 1 ? "" : "e"}`,
+        globalNextTitle: "Leertaste springt zum Brief",
         globalNextStatusClass: "is-blocked",
       }
     : weiterLeisteOhneBriefe;
@@ -8403,10 +8427,12 @@ export function useFoundationShellRouterBodyScope({
   const triggerGlobalNext = async (opt?: { nurDringend?: boolean }) => {
     // `onClick` reicht auch Maus-Ereignisse herein: nur der ausdrückliche Schalter zählt.
     const inboxZuerst = opt?.nurDringend === true ? inboxDringend(primaryInboxItem) : primaryInboxItem;
-    if (offenePflichtBriefeEigen[0]) {
-      oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+    // Nach Ergebnis und Podium fuehrt „Weiter“ zuerst auf die Startseite (Chris, 02.01.), auch wenn dort Briefe offen sind.
+    if (activeView === "nachDemSpieltag") {
+      landeAufHome();
       return;
     }
+    if (oeffneHaltendenBrief()) return;
     // Chris, 24.12.: nach dem Draft schließen sich die Transfers von selbst. Spielstände, die schon am offenen Schritt stehen, lösen ihn
     // beim nächsten „Weiter“ mit, auch wenn der Knopf gerade woanders hinführt („Taktik öffnen“). Spätere Saisons bleiben beim Klick.
     const offenNachDraft = gameFlowState.steps.find(
@@ -8621,9 +8647,10 @@ export function useFoundationShellRouterBodyScope({
       detail: item.description,
       // Ein schreibgeschützter Spielstand kann „gelesen“ nicht buchen: dort darf eine Pflicht-Meldung die Leertaste nicht festhalten.
       severity: istOffeneAusfallPflicht(item) && (readMeta.readOnly || readMeta.source === "prisma") ? "info" : schwereFuerWeiter(item),
-      sprung: () => (istOffeneAusfallPflicht(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
+      sprung: () => (istOffeneAusfallPflicht(item) || istRoterBrief(item) ? oeffnePostfachBeiMeldung(item) : navigateToInboxItem(item)),
       pflicht: istLesePflicht(item),
-    })).filter((eintrag) => !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
+      rot: istRoterBrief(item),
+    })).filter((eintrag) => eintrag.rot || !(eintrag.id.startsWith("ereignis:") && eintrag.severity === "critical")),
     ],
   });
 

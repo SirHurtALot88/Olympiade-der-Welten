@@ -165,8 +165,13 @@ describe("alter Eintrag „Verletzter Spieler“: rot nur, wenn der Verletzte in
   };
   const alt = (gs: GameState) => baue(gs).find((item) => item.source === "player_health_injury" && item.playerId === "p-verletzt");
 
-  it("ohne Einsatzliste bleibt er kritisch wie bisher", () => {
-    expect(alt(aelter())?.severity).toBe("critical");
+  it("ohne Einsatzliste ist eine alte Verletzung nur Info: sie wurde schon gemeldet (02.01.)", () => {
+    expect(alt(aelter())?.severity).toBe("info");
+  });
+  it("die Kennung bleibt über die Spieltage gleich, gelesen bleibt damit gelesen (02.01.)", () => {
+    const spaeter = aelter();
+    spaeter.matchdayState = { ...spaeter.matchdayState, matchdayId: "s-md-4" };
+    expect(alt(spaeter)?.itemId).toBe(alt(aelter())?.itemId);
   });
   it("Verletzter in der Einsatzliste: kritisch; Einsatzliste ohne ihn: Info", () => {
     const mit = aelter();

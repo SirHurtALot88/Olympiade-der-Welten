@@ -44,6 +44,8 @@ import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-mod
 export type StartKalenderEingabe = {
   /** Die Startseite ist offen und zeigt ein eigenes Team. Ob es einen Kalender gibt, prüft der Hook selbst. */
   offen: boolean;
+  /** Die Zeile „Was ansteht“ ganz oben auf der Seite. */
+  oben?: ReactNode;
   gameState: GameState;
   teamId: string | null;
   saveId: string;
@@ -167,6 +169,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     .map((karte) => {
       const inhalt = baueKartenInhalt({ gameState, teamId, karte, items, belegt });
       if (inhalt?.bild.src) belegt.add(inhalt.bild.src);
+      if (inhalt) inhalt.rot = inhalt.karte.itemIds.some((id) => items.find((item) => item.itemId === id)?.targetParams.rot === true);
       return inhalt;
     })
     .filter((k): k is KartenInhalt => k != null);
@@ -280,6 +283,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
 
   const seite = (
     <StartKalender
+      oben={eingabe.oben}
       sicht={sicht}
       onSicht={setSicht}
       modell={modell}
@@ -361,7 +365,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
           ? { label: "Ansage", title: "Freiwillig: sag an, was heute passiert", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
           : {
             label: weiter.globalNextLabel,
-            title: karten.length > 0 ? "Offene Karten kannst du liegen lassen" : weiter.globalNextTitle,
+            title: weiter.globalNextTitle,
             statusClass: weiter.globalNextStatusClass,
             onClick: weiter.ausloesen,
             gesperrt: weiter.globalNextDisabled,
