@@ -4,6 +4,7 @@ import { rarityFromTitle } from "../market/rarity";
 import { laterOf, recordPurchases } from "../billbee/purchases";
 import { archiviereBestellungen } from "./erstattungDb";
 import { sortimentVeraltet } from "../dashboard/sortimentCache";
+import { versandPlausibel } from "./rating";
 
 /** Ein Verkauf, dem ein Artikel zugeordnet ist (oder nicht: articleId null). */
 export interface ResolvedSale {
@@ -109,7 +110,10 @@ export async function persistShopOrders(
     }
     const items = lines.map((l) => ({ articleId: l.articleId, title: l.nameRaw, qty: l.qty, unitPrice: l.unitPrice, ekAtSale: frozen.get(l.nameRaw) ?? (l.articleId ? ekByArticle.get(l.articleId) ?? null : null) }));
     const m = opts.meta?.get(ref);
-    const extra = m ? { country: m.country, shippingPaid: m.shippingPaid, state: m.state, shippedAt: m.shippedAt, ...(m.billbeeId ? { billbeeId: m.billbeeId } : {}), ...(m.lexware ? { invoiceNo: m.invoiceNo ?? null, invoiceDate: m.invoiceDate ?? null, lexware: m.lexware, invoiceChecked: now } : {}) } : {};
+    // Unglaubwürdiger Käuferversand (Billbee-Importfehler, z. B. 14 × 6,49 € für 14 Karten): nicht übernehmen, ein gespeicherter Wert bleibt.
+    const stueck = items.reduce((s, i) => s + i.qty, 0);
+    const versandOk = m ? versandPlausibel(m.shippingPaid, stueck) : true;
+    const extra = m ? { country: m.country, ...(versandOk ? { shippingPaid: m.shippingPaid } : {}), state: m.state, shippedAt: m.shippedAt, ...(m.billbeeId ? { billbeeId: m.billbeeId } : {}), ...(m.lexware ? { invoiceNo: m.invoiceNo ?? null, invoiceDate: m.invoiceDate ?? null, lexware: m.lexware, invoiceChecked: now } : {}) } : {};
     if (existing.has(ref)) {
       const o = await prisma.shopOrder.update({ where: { ref }, data: { placedAt, ...extra }, select: { id: true } });
       await prisma.shopOrderItem.deleteMany({ where: { orderId: o.id } });
