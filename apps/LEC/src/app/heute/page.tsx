@@ -208,7 +208,7 @@ async function EinstellungenBereich() {
   return (
     <section className="bst-card">
       <h3>Einstellungen</h3>
-      <MorningSettingsForm hour={settings.hour} marketAlertsInReport={settings.marketAlertsInReport} />
+      <MorningSettingsForm hour={settings.hour} marketAlertsInReport={settings.marketAlertsInReport} hinweise={settings.hinweise} />
       <Erklaerung>Neue Bestellungen melden sich weiterhin einzeln. Ohne offene Einträge schickt LEC keinen Bericht.</Erklaerung>
     </section>
   );

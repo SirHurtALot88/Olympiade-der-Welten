@@ -11,7 +11,7 @@ import { loadZahlplan } from "../tax/zahlplan";
 import { loadFiled, loadQuarterTax } from "../tax/load";
 import { anzeigenText, ladeAnzeigenLage } from "../ads/anzeigenMeldung";
 import { ladeTrashZeile } from "../ads/trashRegel";
-import { buildMorningReport, catchUpDays, type EinkaufStand, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
+import { buildMorningReport, catchUpDays, type EinkaufStand, type MorningInput, type MorningReport, type MorningState, type RennerArticle, EMPTY_STATE, DEFAULT_SETTINGS, RENNER_MIN_STUECK, RENNER_MAX_BESTAND } from "./morning";
 import { loadRechnungsStand, rechnungOffen } from "../rechnung/pruefung";
 import { loadRadar } from "../reorder/load";
 import { monatsVerkaeufe } from "./marktZeilen";
@@ -22,6 +22,15 @@ import { loadRegelwerk, regelwerkZusammenfassung } from "../ads/regelwerkLoad";
 import { anzeigenSetzenZusammenfassung, ladeAnzeigenSetzenStand } from "../ads/anzeigenAutomatik";
 import { isoWeek } from "../ads/weeks";
 import { vergleichZeile } from "../ads/vergleichLoad";
+import { wachstumEintraege, WACHSTUM_REGELN, type KursEingabe, type BremseEingabe, type SetEingabe, type SchnellEingabe } from "./wachstum";
+import { ladeHochrechnung } from "../forecast/hochrechnungLoad";
+import { hochrechnung } from "../forecast/wasWaere";
+import { saisonIndex } from "../forecast/hochrechnung";
+import { loadForecast } from "../forecast/store";
+import { buildModel, totals, type Year } from "../forecast/model";
+import { SET_KALENDER_2027 } from "../forecast/setKalender";
+import { loadSetAuswertung } from "../sets/setAuswertungLoad";
+import type { Radar } from "../reorder/radar";
 import { loadMorningCalendar, loadMorningDone, loadMorningSettings, loadMorningState } from "./store";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -100,7 +109,7 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   const today = dayKey(now.toISOString());
   const fehler: string[] = [];
   const [settings, state, calendar, done] = await Promise.all([
-    safe("Einstellungen", fehler, () => loadMorningSettings(prisma), { hour: 8, marketAlertsInReport: true }),
+    safe("Einstellungen", fehler, () => loadMorningSettings(prisma), { ...DEFAULT_SETTINGS }),
     safe("Merker", fehler, () => loadMorningState(prisma), { ...EMPTY_STATE, rennerShown: {}, offen: {} }),
     safe("Termine", fehler, () => loadMorningCalendar(prisma), []),
     safe("Häkchen", fehler, () => loadMorningDone(prisma, today), {}),
@@ -133,8 +142,8 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
     safe("Einkauf", fehler, async () => {
       const r = await loadRadar(prisma, now);
       const stand: EinkaufStand | null = r.kennzahlen.leer > 0 ? { rennerLeer: r.kennzahlen.leer, entgehtWoche: r.kennzahlen.entgehtWoche } : null;
-      return { stand, ids: r.jetzt.map((z) => z.id) };
-    }, null as { stand: EinkaufStand | null; ids: string[] } | null),
+      return { stand, ids: r.jetzt.map((z) => z.id), radar: r };
+    }, null as { stand: EinkaufStand | null; ids: string[]; radar: Radar } | null),
     safe("Steuerart", fehler, () => loadSteuerartStand(prisma), null),
     safe("Wareneingang", fehler, () => loadOffeneZugaenge(prisma), null),
     safe("Rechnungsabgleich", fehler, async () => {
@@ -149,11 +158,43 @@ export async function loadMorningInput(prisma: PrismaClient, now: Date, opts: Lo
   // Trash-Regel (Chris 02.01.2027): eine Zeile, wenn nachts Preise auf 3,99 € gesenkt wurden.
   const trashZ = await safe("Trash-Regel", fehler, () => ladeTrashZeile(prisma, seitTag), null);
   const anzeigen = [anzeigenBasis, trashZ].filter(Boolean).join(" · ") || null;
+  // Wachstums-Hinweise (Chris 02.01.2027): nur laden, was eingeschaltet ist; der Kurs nur an seinen Prüftagen.
+  const hw = settings.hinweise;
+  const kursTag = days.some((d) => WACHSTUM_REGELN.kursTage.includes(Number(d.slice(8, 10))));
+  const kurs: KursEingabe | null = hw.an.monatskurs && kursTag
+    ? await safe("Hochrechnung", fehler, async () => {
+        const d = await ladeHochrechnung(prisma, now);
+        if (!d) return null;
+        const h = hochrechnung(d, 0);
+        const saison = saisonIndex(d.monate)[Number(d.heuteMonat.slice(5, 7)) - 1] ?? 1;
+        return { monat: d.heuteMonat, mitte: h.ende.mitte, tief: h.ende.tief, hoch: h.ende.hoch, istBisHeute: d.istBisHeute, saison };
+      }, null)
+    : null;
+  // Set-Auswertung liest alle Verkäufe: nur im Versand, nicht bei jedem Aufruf der Seite „Heute“ (Ladezeit).
+  const sets: SetEingabe[] = hw.an.setLaeuft && opts.useState
+    ? await safe("Set-Auswertung", fehler, async () => (await loadSetAuswertung(prisma, now)).zeilen.map((z) => ({ set: z.set, tageOnline: z.tageOnline, artikel: z.artikel, umsatz: z.umsatz, umsatz4: z.fenster[4]?.umsatz ?? 0, voll4: z.fenster[4]?.voll ?? false, tageBisBezahlt: z.tageBisBezahlt, einsatz: z.einsatz })), [] as SetEingabe[])
+    : [];
+  // Forecast (nur lesen): Umsatzziel des Jahres für den Kurs, erwarteter Jahresgewinn und Einkaufsquote für die Bremse.
+  const jahr = Number(today.slice(0, 4));
+  const brauchtForecast = hw.an.bremse || (kurs !== null && hw.jahresZiel === null);
+  const fc = brauchtForecast
+    ? await safe("Forecast", fehler, async () => {
+        const f = await loadForecast(prisma);
+        const rows = buildModel(f.euer, f.settings, f.adjustments, f.faktoren, now).rows[jahr as Year] ?? null;
+        const ziele: Record<number, number> = { 2026: f.settings.ziel26, 2027: f.settings.ziel27, 2028: f.settings.ziel28 };
+        return { rows, ziel: ziele[jahr] ?? null };
+      }, null)
+    : null;
+  const bremse: BremseEingabe | null = hw.an.bremse && fc?.rows
+    ? { jahr, gewinnErwartet: totals(fc.rows).En, istMonate: fc.rows.filter((r) => r.ist && !r.laufend).slice(-3).map((r) => ({ monat: `${r.y}-${String(r.m + 1).padStart(2, "0")}`, U: r.U, WE: r.WE })) }
+    : null;
+  const schnell: SchnellEingabe[] = (einkauf?.radar.jetzt ?? []).map((z) => ({ id: z.id, name: z.name, setCode: z.setCode, stock: z.stock, tempoMonat: z.tempoMonat, stueck90: z.stueck90, unitProfit: z.unitProfit, menge: z.menge }));
+  const wachstum = wachstumEintraege({ settings: hw, jahresZielForecast: fc?.ziel ?? null, bremse, kurs, sets, schnell, termine: SET_KALENDER_2027.filter((t) => t.datum).map((t) => ({ id: t.id, name: t.name, datum: t.datum!, art: t.art, status: t.status })), shown: opts.useState ? (state.hinweisShown ?? {}) : {}, days }, today);
   const use: MorningState = opts.useState ? state : { ...EMPTY_STATE, rennerShown: {}, lastRunDay: state.lastRunDay, offen: state.offen };
   return {
     today,
     state,
-    input: { anzeigen, articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart, zugaenge, abschluss, rechnungen },
+    input: { anzeigen, articles, priceMoves, tax, calendar, reportAt: reportAt ? reportAt.toISOString().slice(0, 10) : null, autoAds, adsWoche, state: use, tests, einkauf: einkauf?.stand ?? null, einkaufArtikelIds: einkauf?.ids ?? [], days, done, now: now.toISOString(), fehler, steuerart, zugaenge, abschluss, rechnungen, wachstum },
   };
 }
 
