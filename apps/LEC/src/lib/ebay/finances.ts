@@ -134,6 +134,8 @@ export interface EbayTransaktion {
   datum: string | null;
   betrag: number;
   gebuehr: number;
+  /** Auszahlung, in der die Buchung ausgezahlt wurde (null = noch nicht ausgezahlt). */
+  payoutId?: string | null;
 }
 
 /**
@@ -141,21 +143,58 @@ export interface EbayTransaktion {
  * `von` = "2026-12-01", `bis` = "2026-12-21" (bis ausschließlich). Blättert über `offset`.
  */
 export async function holeTransaktionen(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante): Promise<EbayTransaktion[]> {
+  return holeTransaktionenMitFilter(token, `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`, fetchFn, signer, variante);
+}
+
+/** Wie `holeTransaktionen`, aber mit frei gewähltem eBay-Filter (z. B. `payoutId:{123}`), blättert über `offset`. */
+export async function holeTransaktionenMitFilter(token: string, filter: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante): Promise<EbayTransaktion[]> {
   const out: EbayTransaktion[] = [];
   for (let offset = 0; offset < 10_000; offset += 200) {
-    const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`;
     const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200&offset=${offset}`;
-    const body = await hole<{ transactions?: { orderId?: string; transactionType?: string; transactionDate?: string; amount?: Betrag; totalFeeAmount?: Betrag; bookingEntry?: string }[]; next?: string }>(url, token, fetchFn, signer, variante);
+    const body = await hole<{ transactions?: { orderId?: string; transactionType?: string; transactionDate?: string; amount?: Betrag; totalFeeAmount?: Betrag; bookingEntry?: string; payoutId?: string }[]; next?: string }>(url, token, fetchFn, signer, variante);
     const liste = body.transactions ?? [];
     for (const t of liste) {
       const vorzeichen = t.bookingEntry === "DEBIT" ? -1 : 1;
-      out.push({ orderId: t.orderId ?? null, typ: t.transactionType ?? null, datum: t.transactionDate ?? null, betrag: vorzeichen * (zahl(t.amount) ?? 0), gebuehr: zahl(t.totalFeeAmount) ?? 0 });
+      out.push({ orderId: t.orderId ?? null, typ: t.transactionType ?? null, datum: t.transactionDate ?? null, betrag: vorzeichen * (zahl(t.amount) ?? 0), gebuehr: zahl(t.totalFeeAmount) ?? 0, payoutId: t.payoutId ?? null });
     }
     if (liste.length < 200) break;
   }
   return out;
 }
 
+export interface EbayAuszahlung {
+  payoutId: string;
+  datum: string | null;
+  betrag: number | null;
+  status: string | null;
+}
+
+/** Auszahlungen eines Zeitraums (Auszahlungsdatum, `bis` ausschließlich), nur Id, Datum, Betrag und Status, keine Bankdaten. */
+export async function holeAuszahlungenListe(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante): Promise<EbayAuszahlung[]> {
+  const filter = `payoutDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z]`;
+  const out: EbayAuszahlung[] = [];
+  for (let offset = 0; offset < 2_000; offset += 200) {
+    const url = `${FINANCES_BASE}/payout?filter=${encodeURIComponent(filter)}&limit=200&offset=${offset}&sort=-payoutDate`;
+    const body = await hole<{ payouts?: { payoutId?: string; payoutDate?: string; amount?: Betrag; payoutStatus?: string }[] }>(url, token, fetchFn, signer, variante);
+    const liste = body.payouts ?? [];
+    for (const p of liste) if (p.payoutId) out.push({ payoutId: p.payoutId, datum: p.payoutDate ?? null, betrag: zahl(p.amount), status: p.payoutStatus ?? null });
+    if (liste.length < 200) break;
+  }
+  return out;
+}
+
+/** Probiert die Signatur-Varianten nacheinander (die zuletzt bewährte „ohneQuery“ zuerst), die erste, die antwortet, gilt. */
+export async function mitSignaturVarianten<T>(fn: (v: SignierVariante) => Promise<T>): Promise<{ wert: T; variante: SignierVariante; versuche: string[] }> {
+  const versuche: string[] = [];
+  for (const v of ["ohneQuery", "pfadUndQuery", "pfadMitQuery"] as const) {
+    try {
+      return { wert: await fn(v), variante: v, versuche };
+    } catch (e) {
+      versuche.push(`${v}: ${e instanceof Error ? e.message.slice(0, 160) : String(e)}`);
+    }
+  }
+  throw new Error(`alle Signatur-Varianten abgelehnt: ${versuche.join(" | ")}`);
+}
 
 /** Nicht-Verkaufsgebühren (Einstellgebühr, Anzeigen …) je Zeitraum mit Gebührenart und Angebotsnummer, nur lesend. */
 export async function holeNichtVerkaufsgebuehren(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante) {

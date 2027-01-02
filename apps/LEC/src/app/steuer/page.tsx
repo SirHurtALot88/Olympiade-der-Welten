@@ -491,6 +491,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="tax-dl">
             <a className="bst-btn pri" href={`/api/tax/export?art=verkaeufe&q=${quarterKey(id)}`} download>Verkäufe {quarterLabel(id)} (CSV)</a>
             <a className="bst-btn" href={`/api/tax/export?art=zugaenge&q=${quarterKey(id)}`} download>Wareneingänge {quarterLabel(id)} (CSV)</a>
+            <Link className="bst-btn" href="/steuer/sammelbeleg">Sammelbeleg je eBay-Auszahlung (Lexoffice)</Link>
             <a className="bst-btn" href="/api/tax/export?art=stichtag" download>Stichtagsliste 31.12.2026{stichtagStand ? "" : " (Vorschau)"} (CSV)</a>
           </div>
           <Erklaerung>Je Verkauf: Steuertag, Bestellung, Artikel, Topf, Besteuerung, Einkaufs- und Verkaufspreis, Differenz, Bemessungsgrundlage und Steuer (§ 25a Abs. 6 UStG). Nur Bestellungen, die ganz aus §-25a-Stücken bestehen, laufen mit Differenzbesteuerung; gemischte ganz mit 19 %. Die Steuer der Differenzbesteuerung entsteht aus der Gesamtdifferenz des Zeitraums, ein negativer Rest wird 0. Versand steht als eigene Zeile (EK 0, Steuer in beiden Lesarten gleich). Die Stichtagsliste wird beim Festschreiben am 01.01.2027 eingefroren. Keine Steuerberatung.</Erklaerung>
