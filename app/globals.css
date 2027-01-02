@@ -256,6 +256,26 @@ body:has(.foundation-global-next-button) .oly-auth-status-badge {
   display: none;
 }
 
+/* Im Spiel sitzt sie im Seitenkopf neben der Suche; das Meldefenster klappt darunter auf. */
+.fb-melde-platz {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.7em;
+}
+.oly-bug-report-flag.is-im-kopf {
+  position: relative;
+  top: auto;
+  right: auto;
+}
+body:has(.oly-auth-status-badge) .oly-bug-report-flag.is-im-kopf {
+  top: auto;
+}
+.oly-bug-report-flag.is-im-kopf .oly-bug-report-flag-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+}
 .oly-bug-report-flag-button {
   display: inline-flex;
   align-items: center;

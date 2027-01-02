@@ -7,6 +7,7 @@ import type { FoundationNavAttentionMap } from "@/lib/foundation/foundation-nav-
 import type { FoundationActivityItem } from "@/lib/foundation/foundation-activity-types";
 import { FoundationBandSlotProvider, FoundationBandSlotTarget } from "@/app/foundation/shell/foundation-band-slot";
 import { InfoSlotProvider, InfoSlotTarget } from "@/components/foundation/info-fenster/info-slot";
+import { setzeMeldePlatz } from "@/components/feedback/melde-platz";
 import FoundationMeldungen, { type FoundationMeldung } from "@/app/foundation/shell/FoundationMeldungen";
 import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
@@ -364,6 +365,8 @@ export default function FoundationShell({
             ) : null}
             <InfoSlotTarget />
             {headerActions}
+            {/* Fester Platz der Meldeflagge zwischen „?“ und Suche (02.01.), vorher lag sie auf dem Weiter-Knopf. */}
+            <span className="fb-melde-platz" ref={setzeMeldePlatz} />
             {onSearch ? (
               <button
                 className="fb-icon foundation-tab foundation-tab-search"
