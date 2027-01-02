@@ -98,3 +98,13 @@ Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also 
 - **Feste Wechsel** stehen sofort mit Ablöse drin, auch bei Menschen (`wechsel.ts`); Kassen, Kredite, Leihen, Gehälter und offene Verhandlungen bleiben geheim. Nach dem Fenster kommt ein Extrablatt.
 - **Transfer-Geschichten** T01 (Einigung), T02 („Der Mann nach …“), T03 (Lage beim Auslandsklub); ohne Beleg fehlt der Satz.
 - **Fakten je Meldung** (`Meldung.fakten`, `fakten.ts`): nur öffentliche Werte; Grundlage für den späteren Textschreiber, fährt nicht zum Browser.
+
+## Texte von Claude (02.01., Teil 2)
+
+Chris, wörtlich (02.01.): „Mach mal den Arena-Boten an die API dran. Das müsste dann über Sonnet laufen. Haiku schreibt zu schlechte Texte und Opus ist zu teuer.“
+
+- **Das Spiel liefert Fakten, Claude (Sonnet) schreibt nur Überschrift und Text** (`lib/zeitung/redaktion.ts`, `redaktion-text.ts`). Listen, Tabellen, Bilder, Zitate, Ausblick und Innenseiten bleiben.
+- **Prüfung** vor dem Druck: jede Zahl (auch als Wort) und jeder Spieler- und Klubname muss in den Fakten der Meldung stehen, die Länge muss passen. Sonst Vorlage. Nicht prüfbar sind erfundene Namen, die es im Spiel nicht gibt, und erfundene Zusammenhänge ohne Zahl und Namen.
+- **Einmal je Meldung**, ein Aufruf je Ausgabe, gespeichert in der Tabelle `zeitung_texte` der Spielstand-Datenbank; alle sehen dasselbe. Nur die jüngste Ausgabe wird geschrieben, beim ersten Aufschlagen, im Hintergrund.
+- **Rückfall:** ohne Schlüssel, ohne Guthaben, bei Fehler oder Zeitlimit stehen die Vorlagen. Monatsdeckel und Ersteller-Sperre sind die des Claude-Drafts.
+- **Schalter** `OLY_ZEITUNG_CLAUDE=an` (Standard AUS). Reine Anzeige, kein Regel-Stempel. Proben: `scripts/zeitung-redaktion-probe.ts`.

@@ -17,6 +17,7 @@ export const CLAUDE_DRAFT_DECKEL_USD_STANDARD = 100;
 /** [Eingabe, Ausgabe] in Dollar je Million Token. */
 const PREISE: Record<string, [number, number]> = {
   "claude-haiku-5-5": [0.1, 0.5],
+  "claude-sonnet-5-6": [2, 10],
   "claude-sonnet-5-5": [2, 10],
   "claude-sonnet-5": [2, 10],
   "claude-opus-5-5": [4, 20],

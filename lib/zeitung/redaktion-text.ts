@@ -1,0 +1,140 @@
+/**
+ * DIE REDAKTION, reiner Teil (02.01., Teil 2 des neuen Arenaboten): aus den Fakten je Meldung wird die Anfrage an Claude, die Antwort
+ * wird gegen dieselben Fakten geprueft und in die Meldung gesetzt. Claude schreibt nur Ueberschrift und Text; Listen, Tabellen, Bilder
+ * und Zitate bleiben, wie das Spiel sie baut. Was nicht zu den Fakten passt, wird verworfen (dann steht die Vorlage da).
+ */
+import { klartext } from "@/lib/zeitung/sprache";
+import type { Meldung, Text } from "@/lib/zeitung/typen";
+import { verlinkeText } from "@/lib/zeitung/verlinken";
+
+export type RedaktionsText = { titel: string; absaetze: string[] };
+export type Namen = { spieler: Array<{ id: string; name: string }>; klubs: Array<{ id: string; name: string }> };
+
+export const TITEL_MAX = { aufmacher: 70, sonst: 60 };
+export const TEXT_MAX = { aufmacher: 520, sonst: 260 };
+
+export const REDAKTION_SYSTEM = `Du bist die Redaktion des „Arenaboten“, der Sportzeitung einer Fantasy-Liga (Olympiade der Welten). Du bekommst die Meldungen einer Ausgabe mit ihren Fakten und schreibst zu jeder eine neue Überschrift und den Text.
+
+Ton: Deutsch, Sportzeitung mit Witz und Haltung, kurze Sätze, starke Verben, Überschriften wie „Xavier muss retten helfen“. Stelle Verknüpfungen her, die in den Fakten stehen: woher und wohin jemand wechselt, wo der neue Klub steht, wer ersetzt wird, welche Meldungen derselben Ausgabe zusammengehören.
+
+Jede Überschrift und der erste Satz tragen das Warum. Nicht „Für die Cash Creators wird es unbequem“, sondern woran es liegt, mit dem Beleg aus den Fakten (zum Beispiel „Der 16. muss zum 2.“). Steht in den Fakten kein Grund, nenne in der Überschrift das Konkreteste, was passiert ist, statt eine Stimmung anzudeuten.
+
+Feste Regeln:
+- Benutze NUR, was in den Fakten der Meldung steht. Erfinde nichts: keine Szenen, keine Zitate, keine Vorgeschichte, keine Gefühle, keine Gründe, keine Prognosen als Tatsache.
+- Jede Zahl als Ziffer und genau so geschrieben wie in den Fakten („1,5“, „Platz 18“). Keine Zahlwörter wie „drei“ oder „sechzehn“, keine selbst errechneten Zahlen.
+- Namen von Spielern und Klubs immer vollständig und unverändert. Nenne keine Namen, die nicht in den Fakten dieser Meldung stehen.
+- Die „Bisherige Fassung“ zeigt, worum es geht. Schreibe sie neu, nicht ab.
+- Halte die Längen ein: titel höchstens „titelMax“ Zeichen, alle Absätze zusammen höchstens „textMax“ Zeichen, höchstens „absaetzeMax“ Absätze. Bei absaetzeMax 0 bleibt „absaetze“ leer.
+- Kein Markdown, keine Anführungszeichen um die Überschrift, keine Emojis, keine Gedankenstriche.`;
+
+export const REDAKTION_FORMAT = {
+  type: "json_schema",
+  schema: {
+    type: "object",
+    properties: {
+      meldungen: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { id: { type: "string" }, titel: { type: "string" }, absaetze: { type: "array", items: { type: "string" } } },
+          required: ["id", "titel", "absaetze"],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ["meldungen"],
+    additionalProperties: false,
+  },
+};
+
+/** Woran eine Meldung wiedererkannt wird, auch wenn sie inzwischen auf einem anderen Platz steht. */
+export function schluesselJe(meldungen: Meldung[]): string[] {
+  const gesehen = new Map<string, number>();
+  return meldungen.map((m) => {
+    const basis = `${m.z}|${[...m.spieler].sort().join(",")}|${[...m.klubs].sort().join(",")}`;
+    const n = gesehen.get(basis) ?? 0;
+    gesehen.set(basis, n + 1);
+    return n ? `${basis}#${n}` : basis;
+  });
+}
+
+/** Alte Ausgaben ohne Fakten bleiben, wie sie sind. */
+export const istBeschreibbar = (m: Meldung) => Boolean(m.fakten?.length) && klartext(m.titel).length > 0;
+
+const grenzen = (m: Meldung) => {
+  const art = m.platz === "A" ? "aufmacher" : "sonst";
+  return { titelMax: TITEL_MAX[art], textMax: TEXT_MAX[art], absaetzeMax: m.text.length ? (m.platz === "A" ? 3 : 1) : 0 };
+};
+
+export function baueAuftrag(ausgabe: { saison: number; spieltag: number }, eintraege: Array<{ id: string; m: Meldung }>): string {
+  const meldungen = eintraege.map(({ id, m }) => ({ id, rubrik: m.rubrik, ...grenzen(m), fakten: (m.fakten ?? []).map((f) => `${f.feld}: ${f.wert}`) }));
+  return `Arenabote, Saison ${ausgabe.saison}, Spieltag ${ausgabe.spieltag}. Schreibe jede der ${meldungen.length} Meldungen neu, gib ihre id unverändert zurück.\n\n${JSON.stringify({ meldungen })}`;
+}
+
+export function leseAntwort(text: string): Map<string, RedaktionsText> {
+  const aus = new Map<string, RedaktionsText>();
+  try {
+    const j = JSON.parse(text) as { meldungen?: Array<{ id?: unknown; titel?: unknown; absaetze?: unknown }> };
+    for (const e of j.meldungen ?? []) {
+      if (typeof e.id !== "string" || typeof e.titel !== "string" || !Array.isArray(e.absaetze)) continue;
+      aus.set(e.id, { titel: e.titel.trim(), absaetze: e.absaetze.filter((a): a is string => typeof a === "string").map((a) => a.trim()).filter(Boolean) });
+    }
+  } catch {
+    // unlesbar = nichts davon wird gedruckt
+  }
+  return aus;
+}
+
+const ZAHL = /\d+(?:[.,]\d+)*/g;
+const ZAHLWORT: Record<string, string> = { zwei: "2", drei: "3", vier: "4", fünf: "5", sechs: "6", sieben: "7", acht: "8", neun: "9", zehn: "10", elf: "11", zwölf: "12", dreizehn: "13", vierzehn: "14", fünfzehn: "15", sechzehn: "16", siebzehn: "17", achtzehn: "18", neunzehn: "19", zwanzig: "20", dreißig: "30", hundert: "100" };
+
+const maskiert = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const alsWort = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${maskiert(name)}(?![\\p{L}\\p{N}])`, "u");
+
+/**
+ * Passt der Text zu den Fakten? `null` = ja, sonst der Grund. Geprueft: jede Zahl (auch als Wort) steht in den Fakten dieser Meldung,
+ * jeder Spieler- und Klubname der Welt, der vorkommt, steht in ihren Fakten, und die Laenge passt auf die Seite.
+ */
+export function pruefeText(m: Meldung, t: RedaktionsText, namen: Namen): string | null {
+  const fakten = (m.fakten ?? []).map((f) => `${f.feld}: ${f.wert}`).join("\n");
+  const ganz = [t.titel, ...t.absaetze].join("\n");
+  const g = grenzen(m);
+  if (!t.titel) return "ohne Überschrift";
+  if (g.absaetzeMax > 0 && t.absaetze.length === 0) return "ohne Text";
+  if (t.titel.length > g.titelMax * 1.15) return "Überschrift zu lang";
+  if (t.absaetze.length > g.absaetzeMax || t.absaetze.join("").length > g.textMax * 1.15) return "Text zu lang";
+  if (/[*_#<>{}\[\]]/.test(ganz)) return "Auszeichnung im Text";
+  const erlaubt = new Set(fakten.match(ZAHL) ?? []);
+  for (const z of ganz.match(ZAHL) ?? []) if (!erlaubt.has(z)) return `Zahl ${z} steht nicht in den Fakten`;
+  for (const wort of ganz.toLowerCase().match(/\p{L}+/gu) ?? []) {
+    const z = Object.hasOwn(ZAHLWORT, wort) ? ZAHLWORT[wort]! : null;
+    if (z && !erlaubt.has(z) && !fakten.toLowerCase().includes(wort)) return `Zahlwort „${wort}“ steht nicht in den Fakten`;
+  }
+  // Erst die erlaubten Namen herausnehmen, damit ein kurzer Name nicht in einem langen gefunden wird.
+  const alle = [...new Set([...namen.spieler, ...namen.klubs].map((n) => n.name))].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);
+  let rest = ganz;
+  for (const name of alle) if (fakten.includes(name)) rest = rest.replace(new RegExp(alsWort(name), "gu"), " ");
+  for (const name of alle) if (!fakten.includes(name) && alsWort(name).test(rest)) return `Name „${name}“ steht nicht in den Fakten`;
+  return null;
+}
+
+/** Den geprueften Text in die Meldung setzen: Namen wieder anklickbar, Klubkuerzel hinter jedem Spieler einmal. */
+export function setzeText(m: Meldung, t: RedaktionsText, namen: Namen, kuerzel: (spielerId: string) => string | undefined): Meldung {
+  const fakten = (m.fakten ?? []).map((f) => `${f.feld}: ${f.wert}`).join("\n");
+  const ziele = [
+    ...namen.klubs.filter((k) => m.klubs.includes(k.id) || fakten.includes(k.name)).map((k) => ({ art: "klub" as const, ...k })),
+    ...namen.spieler.filter((s) => m.spieler.includes(s.id)).map((s) => ({ art: "spieler" as const, ...s })),
+  ];
+  const dran = new Set<string>();
+  const baue = (roh: string): Text =>
+    verlinkeText([roh], ziele).map((s) => {
+      if (typeof s === "string" || s.art !== "spieler" || dran.has(s.id)) return s;
+      const k = kuerzel(s.id);
+      if (!k) return s;
+      dran.add(s.id);
+      return { ...s, kuerzel: k };
+    });
+  // Kuerzel zuerst im Text, sonst in der Ueberschrift (wie bei den Vorlagen).
+  const text = t.absaetze.map(baue);
+  return { ...m, text, titel: baue(t.titel) };
+}

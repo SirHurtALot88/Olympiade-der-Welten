@@ -807,25 +807,33 @@ export default function ArenaboteSeite({ gameState, ownTeamId, saveId, onOpenTea
   useEffect(() => {
     if (!saveId) return;
     let abgebrochen = false;
+    let nachsehen: ReturnType<typeof setTimeout> | undefined;
     // Eine Zeitung fuer alle: die Ausgabe haengt nicht vom Leser-Team ab.
     const query = new URLSearchParams({ saveId });
     if (nr != null) query.set("nr", String(nr));
-    fetch(`/api/zeitung?${query}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((antwort: { ok?: boolean; ausgabe?: Ausgabe }) => {
-        if (abgebrochen) return;
-        if (antwort.ok && antwort.ausgabe) {
-          setAusgabe(antwort.ausgabe);
-          setSeite("titel");
-          setLigaWahl(0);
-        }
-        setFehler(!antwort.ok);
-      })
-      .catch(() => {
-        if (!abgebrochen) setFehler(true);
-      });
+    // Schreibt die Redaktion noch, wird ein paar Mal leise nachgesehen und nur der Inhalt getauscht (Seite bleibt).
+    const lade = (versuch: number) =>
+      fetch(`/api/zeitung?${query}`, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((antwort: { ok?: boolean; ausgabe?: Ausgabe; schreibt?: boolean }) => {
+          if (abgebrochen) return;
+          if (antwort.ok && antwort.ausgabe) {
+            setAusgabe(antwort.ausgabe);
+            if (versuch === 0) {
+              setSeite("titel");
+              setLigaWahl(0);
+            }
+            if (antwort.schreibt && versuch < 8) nachsehen = setTimeout(() => lade(versuch + 1), 15_000);
+          }
+          if (versuch === 0) setFehler(!antwort.ok);
+        })
+        .catch(() => {
+          if (!abgebrochen && versuch === 0) setFehler(true);
+        });
+    void lade(0);
     return () => {
       abgebrochen = true;
+      clearTimeout(nachsehen);
     };
   }, [saveId, nr, stand]);
 

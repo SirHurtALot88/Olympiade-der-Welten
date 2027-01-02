@@ -463,6 +463,10 @@ services:
       # Team-Auswahl: leer/"alle" = alle KI-Teams fragen Claude, "schwach" = nur Teams mit schwacher Code-Passung unter der Schwelle (Standard 70 Prozent).
       OLY_KI_DRAFT_CLAUDE_TEAMS: ${OLY_KI_DRAFT_CLAUDE_TEAMS:-}
       OLY_KI_DRAFT_CLAUDE_SCHWELLE: ${OLY_KI_DRAFT_CLAUDE_SCHWELLE:-}
+      # Arenabote von Claude (lib/zeitung/redaktion.ts, docs/regeln/zeitung.md): "an" = Sonnet schreibt Ueberschriften und Texte der juengsten
+      # Ausgabe (braucht ANTHROPIC_API_KEY; Monatsdeckel und Ersteller-Sperre wie der Claude-Draft). Leer = AUS, die Vorlagen stehen.
+      OLY_ZEITUNG_CLAUDE: ${OLY_ZEITUNG_CLAUDE:-}
+      OLY_ZEITUNG_CLAUDE_MODELL: ${OLY_ZEITUNG_CLAUDE_MODELL:-}
       # ki-draft-story (lib/resolve/ki-draft-story.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_KI_DRAFT_STORY: ${OLY_KI_DRAFT_STORY:-}
       # ki-draft-klein-budget (lib/resolve/ki-draft-klein-budget.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

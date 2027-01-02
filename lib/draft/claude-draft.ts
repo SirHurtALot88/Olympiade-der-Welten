@@ -154,38 +154,42 @@ export function leseRangliste(text: string, erlaubt: ReadonlySet<string>): { ran
 // API-Aufruf mit Zeitlimit
 // ---------------------------------------------------------------------------------------------------------------
 
-export type ClaudeAntwort = { ok: true; text: string; tokensEin: number; tokensAus: number; ms: number } | { ok: false; grund: "zeit" | "fehler"; meldung: string; ms: number };
+export type ClaudeAntwort = { ok: true; text: string; tokensEin: number; tokensAus: number; ms: number; ende?: string } | { ok: false; grund: "zeit" | "fehler"; meldung: string; ms: number };
 
 let ohneEffort = false;
 
-export async function frageClaudeMitZeitlimit(userText: string): Promise<ClaudeAntwort> {
+/** Abweichungen vom Draft-Aufruf, fuer andere Nutzer derselben Anbindung (Arenabote, `lib/zeitung/redaktion.ts`). */
+export type ClaudeAnfrageOptionen = { system: string; modell: string; maxTokens: number; zeitMs: number; format: Record<string, unknown> };
+
+export async function frageClaudeMitZeitlimit(userText: string, opt?: ClaudeAnfrageOptionen): Promise<ClaudeAntwort> {
   const t0 = Date.now();
   const abbruch = new AbortController();
-  const timer = setTimeout(() => abbruch.abort(), zeitMs());
+  const grenzeMs = opt?.zeitMs ?? zeitMs();
+  const timer = setTimeout(() => abbruch.abort(), grenzeMs);
   try {
     const antwort = await fetchImpl(apiUrl(), {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": schluessel(), "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: modell(),
-        max_tokens: 4000,
-        ...(ohneEffort ? {} : { output_config: { effort: "low" } }),
-        system: CLAUDE_DRAFT_SYSTEM,
+        model: opt?.modell ?? modell(),
+        max_tokens: opt?.maxTokens ?? 4000,
+        ...(opt ? { output_config: { effort: "low", format: opt.format } } : ohneEffort ? {} : { output_config: { effort: "low" } }),
+        system: opt?.system ?? CLAUDE_DRAFT_SYSTEM,
         messages: [{ role: "user", content: userText }],
       }),
       signal: abbruch.signal,
     });
     const roh = await antwort.text();
-    if (antwort.status === 400 && !ohneEffort && /output_config|effort/i.test(roh)) {
+    if (antwort.status === 400 && !opt && !ohneEffort && /output_config|effort/i.test(roh)) {
       ohneEffort = true; // ein Modell ohne `effort`: ab jetzt ohne (die nächste Anfrage geht ohne)
     }
     if (!antwort.ok) return { ok: false, grund: "fehler", meldung: `HTTP ${antwort.status}`, ms: Date.now() - t0 };
-    const j = JSON.parse(roh) as { content?: Array<{ type: string; text?: string }>; usage?: { input_tokens?: number; output_tokens?: number } };
+    const j = JSON.parse(roh) as { stop_reason?: string; content?: Array<{ type: string; text?: string }>; usage?: { input_tokens?: number; output_tokens?: number } };
     const text = (j.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
-    return { ok: true, text, tokensEin: j.usage?.input_tokens ?? 0, tokensAus: j.usage?.output_tokens ?? 0, ms: Date.now() - t0 };
+    return { ok: true, text, tokensEin: j.usage?.input_tokens ?? 0, tokensAus: j.usage?.output_tokens ?? 0, ms: Date.now() - t0, ...(j.stop_reason ? { ende: j.stop_reason } : {}) };
   } catch (fehler) {
     const zeit = abbruch.signal.aborted;
-    return { ok: false, grund: zeit ? "zeit" : "fehler", meldung: zeit ? `Zeitlimit ${zeitMs()} ms` : fehler instanceof Error ? fehler.message : String(fehler), ms: Date.now() - t0 };
+    return { ok: false, grund: zeit ? "zeit" : "fehler", meldung: zeit ? `Zeitlimit ${grenzeMs} ms` : fehler instanceof Error ? fehler.message : String(fehler), ms: Date.now() - t0 };
   } finally {
     clearTimeout(timer);
   }
