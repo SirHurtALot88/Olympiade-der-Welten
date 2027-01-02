@@ -1956,7 +1956,7 @@ export default function FinanzenModern({
         testId="fin-tab-budgets"
         symbol={<BcIcon name="krone" />}
         wert={zahl(transferFreiAufteilung(s.investition).abloese, 1)}
-        wertNote="C für Transfers"
+        wertNote="C Transfers"
         hover={kopfHover.budgets}
       />
       <BcReiter
