@@ -8,10 +8,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { springe, useSprungZiel } from "@/lib/foundation/sprung";
 import { useSprungStelle } from "./use-sprung-stelle";
 
-import { BcIcon } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterZeile, type BcIconName } from "@/components/foundation/broadcast";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { persoenlichkeitsRegelFuer } from "@/lib/resolve/persoenlichkeits-regel";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
-import { type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
+import { sichtbareProfilReiter, type PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import { TabDisziplinen } from "./TabDisziplinen";
 import { TabEntwicklung, type TrainingSteuerung } from "./TabEntwicklung";
 import { useKarriereDaten } from "./karriere/use-karriere-daten";
@@ -40,6 +43,18 @@ import { KlubName, KlubSprung } from "./gemeinsam/KlubName";
 import "./spielerprofil.css";
 import "./gemeinsam/gemeinsam.css";
 
+const REITER_SYMBOL: Record<PlayerProfileTabId, BcIconName> = {
+  report: "info",
+  overview: "liste",
+  performance: "balken",
+  development: "auf2",
+  contract: "bank",
+  disciplines: "blitz",
+  compare: "waage",
+  relations: "team",
+  career: "krone",
+};
+
 export type SpielerprofilSeiteProps = {
   data: PlayerDetailDrawerData;
   activeTab: PlayerProfileTabId;
@@ -58,12 +73,14 @@ export type SpielerprofilSeiteProps = {
   /** Disziplin, die der Reiter „Disziplinen“ vorwählt (Sprung aus dem Überblick oder dem Kurzprofil). */
   startDisziplin?: string | null;
   onStartDisziplin?: (disziplinId: string | null) => void;
+  /** Die Reiter zeichnet das umgebende Fenster selbst (großes Profil über dem Draft). */
+  reiterAussen?: boolean;
 };
 
 /**
  * SPIELERPROFIL (Seite), Neubau 18.11. nach `public/mockups/spielerprofil-modern-18-11.html`. Eigene Komponente, eigenes CSS
  * (`spielerprofil.css`, Präfix `spr-`), kein Bestandteil der alten Spieler-Schublade. Sechs Reiter, je ein Bildschirm.
- * Blättern, Aktionen und Reiter stehen im Kopf der Seite (Regieband). Form, Moral und Status stehen im Überblick,
+ * Blättern, Aktionen und Reiter stehen in einer Reiter-Zeile im Kopf der Seite. Form, Moral und Status stehen im Überblick,
  * der Weg zum Klub hängt am Klubnamen in der Namenszeile (`KlubName`).
  */
 export default function SpielerprofilSeite({
@@ -80,6 +97,7 @@ export default function SpielerprofilSeite({
   ownerId,
   startDisziplin,
   onStartDisziplin,
+  reiterAussen,
 }: SpielerprofilSeiteProps) {
   const data = useMoralSicht(rohData);
   const modell = useSpielerprofilModell(data);
@@ -147,61 +165,92 @@ export default function SpielerprofilSeite({
   const nameInDerLeiste = activeTab === "contract" || activeTab === "relations";
   const planErlaubt = activeTab === "development" && !modell.nebel && modell.fremdesTeam == null && data.teamId != null && training.row != null;
 
+  // Reiter des Profils: „Bericht“ nur bei fremden Spielern mit Scout-Kraft, „Beziehungen“/„Charakter“ nur, wenn das Spiel sie führt.
+  const reiter = sichtbareProfilReiter(
+    Boolean(modell.gameState?.seasonState?.spielerBeziehungen),
+    modell.gameState ? persoenlichkeitsRegelFuer(modell.gameState) === "neu" : false,
+    berichtAn,
+  );
+  const blaettern = (
+    <>
+      {onClose ? (
+        <button type="button" className="spr-zurueck" aria-label={zurueckText()} title={zurueckText()} onClick={onClose} data-testid="spielerprofil-zurueck">
+          <BcIcon name="links" /> <span className="spr-zurueck__text">{zurueckText()}</span>
+        </button>
+      ) : null}
+      <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Im Kader blättern">
+        <button type="button" disabled={!vorher} onClick={() => vorher && onNavigatePlayer?.(vorher)} aria-label="Vorheriger Spieler" title="Vorheriger Spieler (↑)">
+          <BcIcon name="auf" />
+        </button>
+        {position >= 0 ? (
+          <span className="spr-blaettern__stand" title="Platz im Kader">
+            <b>{position + 1}</b> von {modell.kaderIds.length}
+          </span>
+        ) : null}
+        <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
+          <BcIcon name="ab" />
+        </button>
+      </span>
+    </>
+  );
+  const knoepfe = (
+    <>
+      {aktionen.steuerbar ? <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} /> : null}
+      {verlaengern ? (
+        <button type="button" className="spr-kn" disabled={!verlaengern.geht} title={verlaengern.titel} onClick={aktionen.onVerlaengern} data-testid="spielerprofil-kopf-verlaengern">
+          Vertrag verlängern
+          {verlaengern.kurz ? <small className="spr-kn__grund">{verlaengern.kurz}</small> : null}
+        </button>
+      ) : null}
+      {planErlaubt ? (
+        <button type="button" className="spr-kn is-gold" aria-expanded={planOffen === data.playerId} onClick={() => setPlanOffen((alt) => (alt === data.playerId ? null : data.playerId))} data-testid="spielerprofil-trainingsplan">
+          Trainingsplan ändern
+        </button>
+      ) : null}
+      {merken.verfuegbar && !aktionen.steuerbar && !data.nachfolge?.karriereEnde ? (
+        <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
+          {merken.gemerkt ? "Gemerkt" : "Merken"}
+        </button>
+      ) : null}
+      {nameInDerLeiste ? (
+        <>
+          <h2 className="spr-kopf__name">{data.name}</h2>
+          <span className="spr-kopf__klubzeile">
+            <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
+          </span>
+        </>
+      ) : null}
+      <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
+      {data.teamId !== betrachterTeamId ? <TalentReifeHinweis gameState={modell.gameState} teamId={betrachterTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
+    </>
+  );
+
   return (
     <KlubSprung.Provider value={onOpenTeam ?? null}>
       <SpielerSprung.Provider value={{ selbst: data.playerId, oeffne: onNavigatePlayer ?? null }}>
       <div ref={wurzel} className="bc spr spr--start" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
-        {/* Regieband des App-Rahmens: Blättern und Aktionen stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
-            des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. In allen Reitern dieselbe Höhe und dieselbe Reihenfolge. */}
-        <FoundationBandSlot>
-          <div className="bc spr-slot spr-slot--start" data-testid="spielerprofil-kopf">
-            {onClose ? (
-              <button type="button" className="spr-zurueck" aria-label={zurueckText()} title={zurueckText()} onClick={onClose} data-testid="spielerprofil-zurueck">
-                <BcIcon name="links" /> <span className="spr-zurueck__text">{zurueckText()}</span>
-              </button>
-            ) : null}
-            <span className="spr-blaettern spr-blaettern--start" role="group" aria-label="Im Kader blättern">
-              <button type="button" disabled={!vorher} onClick={() => vorher && onNavigatePlayer?.(vorher)} aria-label="Vorheriger Spieler" title="Vorheriger Spieler (↑)">
-                <BcIcon name="auf" />
-              </button>
-              {position >= 0 ? (
-                <span className="spr-blaettern__stand" title="Platz im Kader">
-                  <b>{position + 1}</b> von {modell.kaderIds.length}
-                </span>
-              ) : null}
-              <button type="button" disabled={!nachher} onClick={() => nachher && onNavigatePlayer?.(nachher)} aria-label="Nächster Spieler" title="Nächster Spieler (↓)">
-                <BcIcon name="ab" />
-              </button>
-            </span>
-            {aktionen.steuerbar ? <TransferlisteKnopf gameState={modell.gameState} playerId={data.playerId} onOeffnen={aktionen.onTransferliste} /> : null}
-            {verlaengern ? (
-              <button type="button" className="spr-kn" disabled={!verlaengern.geht} title={verlaengern.titel} onClick={aktionen.onVerlaengern} data-testid="spielerprofil-kopf-verlaengern">
-                Vertrag verlängern
-                {verlaengern.kurz ? <small className="spr-kn__grund">{verlaengern.kurz}</small> : null}
-              </button>
-            ) : null}
-            {planErlaubt ? (
-              <button type="button" className="spr-kn is-gold" aria-expanded={planOffen === data.playerId} onClick={() => setPlanOffen((alt) => (alt === data.playerId ? null : data.playerId))} data-testid="spielerprofil-trainingsplan">
-                Trainingsplan ändern
-              </button>
-            ) : null}
-            {merken.verfuegbar && !aktionen.steuerbar && !data.nachfolge?.karriereEnde ? (
-              <button type="button" className="spr-kn" aria-pressed={merken.gemerkt} onClick={merken.umschalten} data-testid="spielerprofil-merken">
-                {merken.gemerkt ? "Gemerkt" : "Merken"}
-              </button>
-            ) : null}
-            {nameInDerLeiste ? (
-              <>
-                <h2 className="spr-kopf__name">{data.name}</h2>
-                <span className="spr-kopf__klubzeile">
-                  <KlubName teamId={data.teamId} name={data.teamName ?? "Vertragslos"} />
-                </span>
-              </>
-            ) : null}
-            <TransferlisteMarke gameState={modell.gameState} playerId={data.playerId} />
-            {data.teamId !== betrachterTeamId ? <TalentReifeHinweis gameState={modell.gameState} teamId={betrachterTeamId} playerId={data.playerId} gezeigt={modell.spannen} /> : null}
-          </div>
-        </FoundationBandSlot>
+        {/* Kopf (Chris, 02.01.): EINE Reiter-Zeile mit Wappen, Zurück/Blättern, Reitern und Aktionen, in allen Reitern gleich.
+            Im großen Profil über dem Draft (`reiterAussen`) gehören die Reiter dem Fenster; dort bleiben Blättern und Aktionen im Band. */}
+        {reiterAussen ? (
+          <FoundationBandSlot>
+            <div className="bc spr-slot spr-slot--start" data-testid="spielerprofil-kopf">
+              {blaettern}
+              {knoepfe}
+            </div>
+          </FoundationBandSlot>
+        ) : (
+          <BcReiterZeile wappen={data.teamId ? getStaticTeamLogoUrl(data.teamId) : null} wappenAlt={data.teamName ?? undefined} className="spr-reiterzeile">
+            <div className="spr-slot spr-rz-links" data-testid="spielerprofil-kopf">
+              {blaettern}
+            </div>
+            <div className="spr-rz-reiter" data-testid="spielerprofil-reiter" {...tastenReiter()}>
+              {reiter.map((tab) => (
+                <BcReiter key={tab.id} testId={`spielerprofil-reiter-${tab.id}`} aktiv={activeTab === tab.id} onClick={() => onTabChange(tab.id)} titel={tab.label} symbol={<BcIcon name={REITER_SYMBOL[tab.id]} />} />
+              ))}
+            </div>
+            <div className="spr-slot spr-rz-rechts">{knoepfe}</div>
+          </BcReiterZeile>
+        )}
         <NachfolgeZeile nachfolge={data.nachfolge} onOpenPlayer={onNavigatePlayer} />
         {data.nachfolge?.kurzakte ? <KurzAkte data={data} /> : (<>
         {activeTab === "report" ? <TabBericht key={data.playerId} data={data} modell={modell} /> : null}

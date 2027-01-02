@@ -106,7 +106,6 @@ import {
   FoundationSubNav,
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
-  sichtbareProfilReiter,
   SPECIALIST_WING_VARIANTS,
   SortableHeader,
   TooltipHeading,
@@ -1832,22 +1831,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                  Zustandsquellen für dieselbe Frage), fällt die tote Ebene weg —
                  "Vereine" im Panel selbst zeigt exakt denselben Manager-Inhalt. */
           activeView === "playerProfile" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={sichtbareProfilReiter(
-                Boolean(gameState?.seasonState?.spielerBeziehungen),
-                gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false,
-                scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId),
-              ).map((tab) => ({ id: tab.id, label: tab.label }))}
-              activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
-              onSelect={(id) => {
-                merkeSprung(null);
-                setPlayerProfileTab(id as PlayerProfileTabId);
-                if (playerProfileData) {
-                  syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
-                }
-              }}
-            />
+            // Die Profil-Reiter stehen in der Reiter-Zeile der Seite selbst (SpielerprofilSeite).
+            null
           ) : activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
             // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
             null
