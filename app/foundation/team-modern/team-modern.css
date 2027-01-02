@@ -6,7 +6,8 @@
  * Schrift: RaniraSeason fuer Ueberschriften und Namen, Barlow Condensed fuer Zahlen und Labels (beide lokal, Tokens aus `bc`).
  */
 .tsm {
-  --tsu: clamp(12px, min(0.78vw, 1.36vh), 30px);
+  /* ohne die Breite der Menüleiste (`--rw`), sonst wird rechts abgeschnitten */
+  --tsu: clamp(12px, min(calc((100vw - var(--rw, 0px)) * 0.0078), 1.36vh), 30px);
   --tsm-a0: var(--bereich-pow);
   --tsm-a1: var(--bereich-spe);
   --tsm-a2: var(--bereich-men);

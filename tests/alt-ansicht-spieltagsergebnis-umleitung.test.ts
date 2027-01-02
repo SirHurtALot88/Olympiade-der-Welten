@@ -29,7 +29,7 @@ describe("matchdayResult → nachDemSpieltag", () => {
 
   it("ein altes Inbox-Ziel fällt nicht auf Home zurück und trägt den Namen der neuen Seite", () => {
     expect(normalizeInboxTargetView("matchdayResult")).toBe("nachDemSpieltag");
-    expect(resolveInboxTargetViewLabel("matchdayResult")).toBe("Nach dem Spieltag");
+    expect(resolveInboxTargetViewLabel("matchdayResult")).toBe("Ergebnis");
   });
 
   it("die Seite hat keinen Knopf mehr zur Alt-Ansicht und der Router hängt sie nicht mehr ein", () => {
