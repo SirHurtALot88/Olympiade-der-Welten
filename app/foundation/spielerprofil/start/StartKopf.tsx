@@ -325,7 +325,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />
               <span className="n">{zeile.label}</span>
               {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
-              <FeldKaestchen wert={zeile.value} spanne={modell.spannen?.disziplinen[zeile.id]} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} stellen={1} />
+              <FeldKaestchen wert={zeile.value} spanne={modell.spannen?.disziplinen[zeile.id]} feld={felder.disziplin(zeile.id)} felder={felder} modell={modell} />
             </div>
           );
         })}

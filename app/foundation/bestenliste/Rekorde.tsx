@@ -237,7 +237,8 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
             <DisziplinBild id={d.id} name={d.name} />
             <span className="bl-dzz-d">{d.name}</span>
             <span className="bl-dzz-wer">{x ? <>{bild(x)}<span>{wer(x)}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch nicht gespielt</span>}</span>
-            <b>{x ? z(x.wert, zeit === "saison" ? 2 : 1) : "–"}</b>
+            {/* Dieselbe Rundung wie Liste und Hover (02.01.): die Anzeige aus dem Modell, nicht eine eigene. */}
+            <b>{x ? x.anzeige.replace(/ PP$/, "") : "–"}</b>
           </Tz>
         );
       })}

@@ -171,7 +171,7 @@ function TransferTafel({
             {th("art", "Art", "Wie der Wechsel zustande kam", true)}
             {th("partner", zugang ? "Von" : "An", zugang ? "Abgebender Verein" : "Aufnehmender Verein", true)}
             {th("abl", zugang ? "Ablöse" : "Erlös", zugang ? "Ablösesumme in C. Teuer färbt rot." : "Erlös in C nach Abzug des Restgehalts. Hoch färbt blau.", false, true)}
-            {th("geh", "Gehalt / Saison", "Verhandeltes Jahresgehalt beim Wechsel (Schnitt über die Laufzeit), klein je Spieltag. Die Rate der laufenden Saison steht unter Verträge. Niedrig ist gut.", false, true)}
+            {th("geh", "Ø Gehalt", "Verhandeltes Jahresgehalt beim Wechsel (Schnitt über die Laufzeit), klein je Spieltag. Die Rate der laufenden Saison steht unter Verträge. Niedrig ist gut.", false, true)}
             {th("wert", "Wert seit Wechsel", "Marktwert heute minus Marktwert beim Wechsel, in C")}
             {th("lz", "Vertrag", zugang ? "Letzte Saison des unterschriebenen Vertrags" : "Letzte Saison des Vertrags beim Wechsel")}
           </tr>
@@ -507,7 +507,7 @@ export default function TeamTransfers({
                     {kopfZeile ? null : <span className="bc-t">{de(G.einSumme)}</span>}
                   </div>
                   {G.ein.map((z) => (
-                    <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
+                    <GuvZeile key={z.id} z={!alle && S.laufend && z.id === "gehaelter" ? { ...z, label: "Gehälter bisher" } : z} saison={S} vergleich={gruppe} />
                   ))}
                 </div>
                 <div className="tch-blk">
@@ -516,7 +516,7 @@ export default function TeamTransfers({
                     {kopfZeile ? null : <span className="bc-t">{de(G.ausSumme)}</span>}
                   </div>
                   {G.aus.map((z) => (
-                    <GuvZeile key={z.id} z={z} saison={S} vergleich={gruppe} />
+                    <GuvZeile key={z.id} z={!alle && S.laufend && z.id === "gehaelter" ? { ...z, label: "Gehälter bisher" } : z} saison={S} vergleich={gruppe} />
                   ))}
                 </div>
                 {G.kaderaufbau > 0 ? (

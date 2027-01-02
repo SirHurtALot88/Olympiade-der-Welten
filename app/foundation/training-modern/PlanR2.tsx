@@ -574,7 +574,7 @@ function EignungKaestchen({
       skala="liga"
       grenzen={grenzen[`d:${disziplinId}`]}
       feldName="Eigene Liga"
-      text={zahl(wert, 1)}
+      text={zahl(wert, 0)}
       className="ek"
     />
   );

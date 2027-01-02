@@ -24,6 +24,7 @@ const KACHELN = /^(Kennzahl|KennzahlKachel|KennzahlHover|Kachel|Kpi|StatChip|Wer
 // Beschriftungen, die keine Zahl benennen: Textspalten, Namen, Auswahl- und Zustandsspalten, Überschriften.
 export const KEINE_KENNZAHL = new Set([
   // Wer und was
+  "Einig seit", "Geldfluss",
   "Spieler", "Team", "Teams", "Klub", "Verein", "Vereine", "Name", "Mitspieler", "Gegner", "Dein Team", "Mein Kader", "Kapitän",
   "Captain", "Klasse", "Unterklassen", "Rasse", "Geber", "Rolle", "Sponsor", "Aktiver Sponsor", "Hauptsponsor", "Vorstand", "Charakter",
   "Wesenszüge", "Vorlieben im Training", "Liebt", "Liebste Disziplinen", "Disziplin", "Beste Disziplin", "Beste Disziplinen",

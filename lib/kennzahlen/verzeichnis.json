@@ -38,7 +38,7 @@
       "name": "OVR",
       "ebene": "spieler",
       "bedeutung": "Gesamtwert des Spielers von 0 bis 100 im Vergleich mit allen.",
-      "warum": "Er steigt mit Attributen, PP und MVS der Saison, und er sinkt, wenn andere stärker zulegen.",
+      "warum": "Er steigt mit Attributen und Saisonleistung, und er sinkt, wenn andere stärker zulegen.",
       "rechenstelle": "lib/foundation/player-rating-contract.ts#buildPlayerRatingContractRows",
       "einheit": "",
       "nachkommastellen": 0,
@@ -265,9 +265,9 @@
       "id": "gehaltssumme",
       "name": "Gehälter",
       "ebene": "team",
-      "bedeutung": "Gehälter des ganzen Kaders je Saison.",
+      "bedeutung": "Gehälter des ganzen Kaders in dieser Saison: schon gebucht plus Rest der Saison.",
       "warum": "Sie steigen durch Käufe und teurere Verträge und sinken durch Abgänge.",
-      "rechenstelle": "lib/foundation/kopf-kennzahlen.ts#baueKopfKennzahlen",
+      "rechenstelle": "lib/sponsor/sponsor-team-salary-display.ts#getTeamActualSalaryTotal",
       "einheit": "C",
       "nachkommastellen": 1,
       "beschriftungen": [
@@ -866,6 +866,98 @@
       "nachkommastellen": 1,
       "beschriftungen": [
         "Einnahmen bisher"
+      ]
+    },
+    {
+      "id": "gehalt-beim-wechsel",
+      "name": "Ø Gehalt",
+      "ebene": "spieler",
+      "bedeutung": "Verhandeltes Jahresgehalt beim Wechsel, im Schnitt über die Laufzeit.",
+      "warum": "Es steht mit der Unterschrift fest und hängt an Forderung und Verhandlung.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferBilanz",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ø Gehalt"
+      ]
+    },
+    {
+      "id": "gehaelter-bisher",
+      "name": "Gehälter bisher",
+      "ebene": "team",
+      "bedeutung": "Schon gebuchte Gehälter der laufenden Saison.",
+      "warum": "Sie wachsen mit jedem Spieltag.",
+      "rechenstelle": "lib/finance/finanzen-je-spieltag.ts#summeSpieltagBuchungen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Gehälter bisher"
+      ]
+    },
+    {
+      "id": "kaderaufbau",
+      "name": "Kaderaufbau",
+      "ebene": "team",
+      "bedeutung": "Ablösen für den ersten Kader aus dem Draft.",
+      "warum": "Jeder Draft-Kauf erhöht ihn.",
+      "rechenstelle": "lib/foundation/team-seiten-ansichten.ts#transferBilanz",
+      "einheit": "C",
+      "nachkommastellen": 0,
+      "beschriftungen": [
+        "Kaderaufbau",
+        "Dein Team · Kaderaufbau"
+      ]
+    },
+    {
+      "id": "ausland-gehaelter-gezahlt",
+      "name": "Gehälter gezahlt",
+      "ebene": "team",
+      "bedeutung": "Gehälter eines Auslandsklubs in einer abgeschlossenen Saison.",
+      "warum": "Sie hängen an Größe und Preis seines Kaders.",
+      "rechenstelle": "lib/foundation/team-ausland-modell.ts#baueAuslandFinanzen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Gehälter gezahlt"
+      ]
+    },
+    {
+      "id": "ausland-abloesen-erhalten",
+      "name": "Ablösen erhalten",
+      "ebene": "team",
+      "bedeutung": "Ablösen, die ein Auslandsklub in einer Saison bekommen hat.",
+      "warum": "Jeder Verkauf erhöht sie.",
+      "rechenstelle": "lib/foundation/team-ausland-modell.ts#baueAuslandFinanzen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ablösen erhalten"
+      ]
+    },
+    {
+      "id": "ausland-abloesen-gezahlt",
+      "name": "Ablösen gezahlt",
+      "ebene": "team",
+      "bedeutung": "Ablösen, die ein Auslandsklub in einer Saison bezahlt hat.",
+      "warum": "Jeder Kauf erhöht sie.",
+      "rechenstelle": "lib/foundation/team-ausland-modell.ts#baueAuslandFinanzen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Ablösen gezahlt"
+      ]
+    },
+    {
+      "id": "ausland-kasse-ende",
+      "name": "Kasse am Ende",
+      "ebene": "team",
+      "bedeutung": "Kontostand eines Auslandsklubs am Saisonende.",
+      "warum": "Er folgt Einnahmen, Gehältern und Ablösen der Saison.",
+      "rechenstelle": "lib/foundation/team-ausland-modell.ts#baueAuslandFinanzen",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Kasse am Ende"
       ]
     },
     {

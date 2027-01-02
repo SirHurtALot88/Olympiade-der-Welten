@@ -252,5 +252,5 @@ export function arenaWertKurztext(a: ArenaWertAufschluesselung): string {
   const z = (wert: number) => wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const teile = a.schritte.filter((s) => Math.abs(s.delta) >= 0.05).map((s) => `${s.label} ${s.delta > 0 ? "+" : "−"}${z(Math.abs(s.delta))}`);
   const rolle = a.rolle ? [`Rolle ${a.rolle.label} ${a.rolle.aufschlag >= 0 ? "+" : "−"}${z(Math.abs(a.rolle.aufschlag))}`] : [];
-  return [`Stärke ${z(a.basis)}`, ...teile, ...rolle].join(" · ") + ` = echte Stärke ${z(a.rolle?.eignungImSlot ?? a.arenaWert)}`;
+  return [`Eignung ${z(a.basis)}`, ...teile, ...rolle].join(" · ") + ` = echte Stärke ${z(a.rolle?.eignungImSlot ?? a.arenaWert)}`;
 }

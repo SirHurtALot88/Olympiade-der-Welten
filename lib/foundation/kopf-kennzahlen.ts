@@ -14,6 +14,7 @@ import { zusagenReserviert } from "@/lib/market/kauf-zusage";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { gehaltsgeldAusStand } from "@/lib/finance/gehaltsgeld";
+import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 import { transferFreiAufteilung } from "@/lib/finance/transfer-frei";
 import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-discipline-rank-engine";
 import { getRosterEntryDisplayMarketValue, getRosterEntryDisplaySalary } from "@/lib/foundation/tabs/season-stand-render-helpers";
@@ -40,6 +41,8 @@ export type KopfKennzahlen = {
   alleGroesse: number;
   mwSumme: number;
   gehaltSumme: number;
+  /** Heutiges Jahresgehalt aller Verträge (Summe der Zeilen), Grundlage der Rate je Spieltag. */
+  gehaltJahr: number;
   ovrZeilen: KopfKennzahlZeile[];
   mwZeilen: KopfKennzahlZeile[];
   gehaltZeilen: KopfKennzahlZeile[];
@@ -128,7 +131,9 @@ export function baueKopfKennzahlen(input: {
     rangAlle: meine.length > 0 ? alle?.totalRank ?? null : null,
     alleGroesse: alleRows.length,
     mwSumme: meine.reduce((s, x) => s + (x.mw ?? 0), 0),
-    gehaltSumme: meine.reduce((s, x) => s + (x.gehalt ?? 0), 0),
+    // Dieselbe Zahl wie Finanzen und Tabellen: schon gebucht plus Rest der Saison. Die Rate je Spieltag folgt den heutigen Verträgen.
+    gehaltSumme: getTeamActualSalaryTotal(gameState, teamId),
+    gehaltJahr: meine.reduce((s, x) => s + (x.gehalt ?? 0), 0),
     ovrZeilen,
     mwZeilen,
     gehaltZeilen,

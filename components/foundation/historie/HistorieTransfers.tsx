@@ -258,7 +258,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
     ? [
         { label: "Käufe", wert: kaderaufbauPicks },
         { label: "Summe", wert: fmtC(kennzahlenSicht ? kennzahlenSicht.pickSumme : kaderaufbauAlle.filter((z) => z.type === "buy").reduce((s, z) => s + z.fee, 0), 0), klein: "C" },
-        { label: "Dein Team · Ausgaben", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C" },
+        { label: "Dein Team · Kaderaufbau", wert: fmtC(voll ? voll.eigeneAusKaderaufbau : eigeneAus), klein: "C" },
         { label: "Transferbilanz", wert: "—" },
       ]
     : [

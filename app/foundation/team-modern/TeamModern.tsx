@@ -36,6 +36,7 @@ import {
 } from "@/lib/foundation/player-star-tier";
 import { deriveRosterTargets } from "@/lib/foundation/roster-limits";
 import { gehaltJeSpieltag } from "@/lib/foundation/spielerprofil-modell";
+import { getTeamActualSalaryTotal } from "@/lib/sponsor/sponsor-team-salary-display";
 import { formatAchsenWert, formatPpKarte, kartenRaster, verkaufenStatus, verlaengernStatus } from "@/lib/foundation/team-seite-karten";
 import { achseDerDisziplin, heutigeDisziplinIds, verletzteIdsVon, MUEDE_AB, type NebelStufe } from "@/lib/foundation/team-seite-modell";
 import DisziplinRangLeiste, { type LeistenZeile } from "@/app/foundation/shared/DisziplinRangLeiste";
@@ -444,7 +445,9 @@ export default function TeamModern(props: TeamModernProps) {
   // Fremdes Team im Spannen-Spiel: Kaderwert nur als Summe der sichtbaren Spannen.
   const kaderSpanne = verdeckt ? scoutKaderwertSpanneFuer(gameState, selectedTeam.teamId) : null;
   const kaderwertText = kaderSpanne ? marktwertAnzeigeText(kaderSpanne, 0) : null;
-  const gehaltSumme = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
+  // „Gehälter je Saison“: wie Kopfleiste und Finanzen (schon gebucht plus Rest); die Rate je Spieltag folgt den heutigen Verträgen.
+  const gehaltSumme = eigenesTeam ? getTeamActualSalaryTotal(gameState, selectedTeam.teamId) : null;
+  const gehaltJahr = eigenesTeam ? spieler.reduce((s, x) => s + (x.gehalt ?? 0), 0) : null;
 
   const inSaisonOffen = darfVerwalten && istVerlaengernInSaisonOffen(gameState);
   // Verkaufen und Verlängern folgen demselben Phasen-Riegel wie der Server (`evaluateGamePhaseAction`, 29.11.): im gemeinsamen Fenster
@@ -585,7 +588,7 @@ export default function TeamModern(props: TeamModernProps) {
     const kennzahlen = (
       <div className="kk-kzs">
         <span className="kk-kz">
-          <small title={verdeckt ? "Stärke aus deinem Scouting (Spanne)" : "Gesamtwert aus Können und Saisonleistung (0 bis 100)"}>{wertName}</small>
+          <small title={verdeckt ? "Stärke aus deinem Scouting (Spanne)" : "Gesamtwert im Vergleich mit allen Spielern, aus Können und Saisonleistung (0 bis 100). Die Stärke im Profil kommt nur aus den zwölf Attributen."}>{wertName}</small>
           <WertKaestchen wert={s.ovr} skala="liga" feld={ligaFeldOvr} feldName={feldName} text={ovrAnzeige(s)} ohneHover={!!s.sicht} />
           <em className="bc-t" title="Rang unter allen Spielern in Kadern">{s.ovrRang != null ? `#${s.ovrRang}` : "—"}</em>
         </span>
@@ -855,7 +858,7 @@ export default function TeamModern(props: TeamModernProps) {
           id: "gehalt",
           label: "Gehälter / Saison",
           gross: gehaltText,
-          klein: gehaltSumme != null ? <>{de(gehaltJeSpieltag(gehaltSumme) ?? 0, 2)} <JeSpieltag /></> : "in 10er-Schritten",
+          klein: gehaltJahr != null ? <>{de(gehaltJeSpieltag(gehaltJahr) ?? 0, 2)} <JeSpieltag /></> : "in 10er-Schritten",
           titel: "Gehälter des Kaders. Klick öffnet die Gehälter aller Teams (günstigstes zuerst).",
           karte: gehaltKarte,
           onKlick: () => { setLigaStart({ key: "gehalt", richtung: "auf" }); props.onTab("liga"); },
@@ -1464,7 +1467,7 @@ function ListenAnsicht({
           <tr>
             <th className="l">#</th>
             {sp("name", "Spieler", "Name", true)}
-            {sp("ovr", wertName, wertName === "OVR" ? "Gesamtwert" : "Stärke als Spanne aus deinem Scouting")}
+            {sp("ovr", wertName, wertName === "OVR" ? "Gesamtwert aus Können und Saisonleistung. Die Stärke im Profil kommt nur aus den zwölf Attributen." : "Stärke als Spanne aus deinem Scouting")}
             {mitAlter ? sp("alter", "Alter", "Alter in Jahren (alte zuerst)") : null}
             {sp("pp", "PP", "Player Points der Saison")}
             {sp("mw", eigenesTeam && !vkWeg ? "VK" : "MW", vkWeg ? "Marktwert" : "Gezeigte Zahl: VK bei eigenen Spielern, sonst Marktwert; Klammer VK − MW")}

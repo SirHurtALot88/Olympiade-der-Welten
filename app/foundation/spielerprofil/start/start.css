@@ -162,7 +162,7 @@
 .sps-med b { font-size: inherit; }
 
 .sps-bz-liste { display: flex; flex-direction: column; }
-.sps-bz { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) 3em 4.1em; align-items: center; gap: 0.6em; height: 1.72em; font-size: 1em; white-space: nowrap; border-bottom: 1px solid var(--bc-linie); }
+.sps-bz { display: grid; grid-template-columns: 5.8em minmax(0, 1fr) 3em 4.1em; align-items: center; gap: 0.6em; height: 1.72em; font-size: 1em; white-space: nowrap; border-bottom: 1px solid var(--bc-linie); }
 .sps-bz:last-child { border-bottom: 0; }
 .sps-bn { display: inline-flex; align-items: center; gap: 0.4em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.76em; color: var(--ax, var(--bc-leise)); }
 .sps-bn::before { content: ""; width: 0.24em; height: 0.95em; border-radius: 0.1em; background: var(--ax, var(--bc-leise)); }

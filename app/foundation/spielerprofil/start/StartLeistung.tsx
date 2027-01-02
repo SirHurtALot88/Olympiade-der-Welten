@@ -242,7 +242,7 @@ export function StartLeistung({
                 const achse = ACHSEN.find((a) => a.id === bereich.achse);
                 return (
                   <div key={bereich.achse} className={`sps-bz ${achseKlasse(bereich.achse)}`} {...sprungEigenschaften(nach({ bereich: bereich.achse }), `${achse?.label}: diese Einsätze`)}>
-                    <span className="sps-bn">{BEREICH_KURZ[bereich.achse]}</span>
+                    <span className="sps-bn" title={`${achse?.label}: geholte Player Points aus den Disziplinen dieses Bereichs. Der Bereichswert auf der Kaderkarte ist etwas anderes.`}>PP {BEREICH_KURZ[bereich.achse]}</span>
                     <WertBalken wert={bereich.pp} max={maxBereich} skala="liga" feld={bereich.feld} feldName={ligaName} />
                     <b className="spr-t">{zahl(bereich.pp, 1)}</b>
                     <span className="sps-rg">{bereich.platz != null ? `Platz ${bereich.platz}` : "–"}</span>

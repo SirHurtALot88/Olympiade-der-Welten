@@ -74,6 +74,15 @@ export function marktwertKarte(input: { zeilen: ReadonlyArray<KaderZeileRoh>; su
 
 /** Balken = Gehalt, Farbe = Gehalt je OVR-Punkt gegen die eigene Liga (`stufenWert`). */
 export function gehaltsKarte(input: { zeilen: ReadonlyArray<KaderZeileRoh>; summe: number | null | undefined; feld?: ReadonlyArray<number> | null; feldName: string }): KennzahlKarte {
+  const zeilenSumme = input.zeilen.reduce((s, z) => s + (z.wert ?? 0), 0);
+  // Die Summe ist „schon gebucht plus Rest der Saison“; nach Verlängerung oder Transfer weicht sie von den Einzelgehältern ab.
+  const abweichung =
+    input.summe != null && Math.abs(input.summe - zeilenSumme) >= 0.05
+      ? `Summe: schon gebuchte Gehälter plus Rest der Saison. Die Zeilen zeigen die heutigen Verträge (zusammen ${de(zeilenSumme)}).`
+      : null;
+  const balken = input.feld
+    ? `Balken = Gehalt, Farbe = Gehalt im Verhältnis zur Leistung (C je OVR-Punkt) gegenüber allen Spielern in ${input.feldName}. Blau und Grün: günstig für die Leistung, Gelb: üblich, Orange und Rot: teuer.`
+    : null;
   return {
     titel: "Gehalt je Spieler und Saison",
     summe: input.summe != null ? de(input.summe) : undefined,
@@ -81,9 +90,7 @@ export function gehaltsKarte(input: { zeilen: ReadonlyArray<KaderZeileRoh>; summ
     feldName: input.feldName,
     wenigerIstBesser: true,
     zeilen: zeilenMit(input.zeilen, 1),
-    fuss: input.feld
-      ? `Balken = Gehalt, Farbe = Gehalt im Verhältnis zur Leistung (C je OVR-Punkt) gegenüber allen Spielern in ${input.feldName}. Blau und Grün: günstig für die Leistung, Gelb: üblich, Orange und Rot: teuer.`
-      : undefined,
+    fuss: [abweichung, balken].filter(Boolean).join(" ") || undefined,
   };
 }
 
