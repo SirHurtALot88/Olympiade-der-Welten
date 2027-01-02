@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeQuarter, dueDay, ebayVorsteuer, hochgerechneteZahllast, shopAboVstMonat, openFilings, parseQuarter, projectQuarter, quarterOfDay, quarterRange, regionOf } from "./quarter";
+import { computeQuarter, ebayVstFaktor, dueDay, ebayVorsteuer, hochgerechneteZahllast, shopAboVstMonat, openFilings, parseQuarter, projectQuarter, quarterOfDay, quarterRange, regionOf } from "./quarter";
 
 describe("Quartale", () => {
   it("Bereich, Zuordnung und Eingabe", () => {
@@ -129,5 +129,20 @@ describe("Umsatzsteuer nach Töpfen", () => {
   });
   it("ohne Topf-Angabe bleibt es bei 19/119 auf alles", () => {
     expect(computeQuarter({ year: 2027, q: 1 }, [o("2027-01-05", 119)], []).ustUmsatz).toBeCloseTo(19, 2);
+  });
+});
+
+describe("Aufschlag auf die geschätzte eBay-Vorsteuer", () => {
+  it("vorsichtig: kleinster Monatswert, mindestens 1, höchstens 1,5, ohne Rechnung 1", () => {
+    expect(ebayVstFaktor([])).toBe(1);
+    expect(ebayVstFaktor([{ beleg: 130, schaetzung: 100 }, { beleg: 120, schaetzung: 100 }])).toBeCloseTo(1.2, 5);
+    expect(ebayVstFaktor([{ beleg: 90, schaetzung: 100 }])).toBe(1);
+    expect(ebayVstFaktor([{ beleg: 300, schaetzung: 100 }])).toBe(1.5);
+  });
+  it("Schätzung in Monaten ohne Rechnung wird aufgeschlagen, mit Rechnung zählt nur sie", () => {
+    const o = (day: string) => ({ day, revenue: 100, shipping: 0, ebayFees: 0, ebayVst: 10, country: "DE" });
+    const t = computeQuarter({ year: 2027, q: 1 }, [o("2027-01-05"), o("2027-02-05")], [{ day: "2027-02-28", kind: "ebay", amount: 11.9, rate: 19 }], { ebayVstFaktor: 1.2 });
+    expect(t.ebayVst).toBeCloseTo(12, 5);
+    expect(t.months[1].vorsteuer).toBeCloseTo(1.9, 2);
   });
 });

@@ -154,6 +154,20 @@ export const shopAboVstMonat = (jahresBrutto: number): number => (Math.max(0, ja
 
 const ebayVstOf = (o: TaxOrder): number => o.ebayVst ?? o.ebayFees * UST_IN_BRUTTO;
 
+/** Obergrenze des Aufschlags auf die geschätzte eBay-Vorsteuer (vorsichtig: lieber zu wenig Vorsteuer als zu viel). */
+export const EBAY_VST_FAKTOR_MAX = 1.5;
+
+/**
+ * Aufschlag auf die geschätzte eBay-Vorsteuer aus echten Monatsrechnungen (Chris 02.01.2027: die Schätzung aus den Bestellungen liegt unter der echten Rechnung,
+ * weil Anzeigen, Auslandsgebühren u. a. im Kostenmodell knapp gerechnet sind). Je Monat mit Rechnung: Vorsteuer der Rechnung gegen die Schätzung
+ * (Gebühren der Bestellungen plus Abo). Vorsichtig: der kleinste Wert der Monate, mindestens 1, höchstens `EBAY_VST_FAKTOR_MAX`. Ohne Rechnung 1.
+ */
+export function ebayVstFaktor(monate: readonly { beleg: number; schaetzung: number }[]): number {
+  const w = monate.filter((m) => m.beleg > 0 && m.schaetzung > 0).map((m) => m.beleg / m.schaetzung);
+  if (w.length === 0) return 1;
+  return Math.min(EBAY_VST_FAKTOR_MAX, Math.max(1, Math.min(...w)));
+}
+
 export type VoucherKind = "display" | "haendler" | "ebay" | "verpackung" | "sonstiges" | "entnahme";
 
 export const VOUCHER_KINDS: { kind: VoucherKind; label: string; hint: string }[] = [
@@ -254,6 +268,8 @@ export interface QuarterOptions {
   shopAboJahr?: number;
   /** Heute (JJJJ-MM-TT): Monate, die noch nicht begonnen haben, zählen für das Abo nicht. Ohne Angabe zählen alle drei Monate. */
   today?: string;
+  /** Aufschlag auf die geschätzte eBay-Vorsteuer der Monate ohne Rechnung (siehe `ebayVstFaktor`), Vorgabe 1. */
+  ebayVstFaktor?: number;
 }
 
 export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxVoucherInput[], opts: QuarterOptions = {}): QuarterTax {
@@ -275,8 +291,9 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
     } else byKind.set(v.kind, (byKind.get(v.kind) ?? 0) + vstOf(v));
   }
   // eBay-Gebühren: aus der echten Monatsrechnung, sonst aus den Bestellungen geschätzt (R1: ab 2027 netto × 19 %).
+  const ef = opts.ebayVstFaktor ?? 1;
   let ebayEstimate = 0;
-  for (const o of os) if (!ebayVoucherMonths.has(o.day.slice(0, 7))) ebayEstimate += ebayVstOf(o);
+  for (const o of os) if (!ebayVoucherMonths.has(o.day.slice(0, 7))) ebayEstimate += ebayVstOf(o) * ef;
   // Shop-Abo: dieselbe Logik, ein Monat mit eBay-Rechnung braucht keine Schätzung (die Rechnung enthält das Abo).
   const aboMonat = shopAboVstMonat(opts.shopAboJahr ?? 0);
   const aboMonths = months.filter((m) => !ebayVoucherMonths.has(m));
@@ -322,7 +339,7 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
       const mo = os.filter((o) => o.day.startsWith(m));
       const mv = vs.filter((v) => v.day.startsWith(m));
       const g = mo.reduce((s, o) => s + o.revenue + o.shipping, 0);
-      const est = ebayVoucherMonths.has(m) ? 0 : mo.reduce((s, o) => s + ebayVstOf(o), 0);
+      const est = ebayVoucherMonths.has(m) ? 0 : mo.reduce((s, o) => s + ebayVstOf(o) * ef, 0);
       const abo = ebayVoucherMonths.has(m) || `${m}-01` > (opts.today ?? "9999-12-31") ? 0 : aboMonat;
       const vst = mv.filter((v) => v.kind !== "entnahme").reduce((s, v) => s + vstOf(v), 0) + est + abo;
       const eUst = mv.filter((v) => v.kind === "entnahme").reduce((s, v) => s + v.amount * (v.rate / 100), 0);

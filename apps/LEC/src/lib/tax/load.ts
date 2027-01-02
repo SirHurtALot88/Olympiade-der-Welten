@@ -4,7 +4,7 @@ import { abschlussHolen, bestellFingerabdruck, hash, kostenFingerabdruck } from 
 import { dayKey, startOfBerlinDay } from "../orders/days";
 import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
 import { quoteRow, type QuoteRow } from "./belegquote";
-import { computeQuarter, ebayVorsteuer, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
+import { computeQuarter, ebayVorsteuer, ebayVstFaktor, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
 import { umsatzsteuerAm, REGEL_UST, REGELBESTEUERUNG_AB } from "./regime";
 import { loadDiffJeBestellung } from "./diffJeBestellung";
 import { differenzQuartal, summiereJahr, type DifferenzJahr } from "./differenz";
@@ -116,7 +116,31 @@ export async function loadTaxOrders(prisma: PrismaClient, from: string, to: stri
 export async function loadQuarterTax(prisma: PrismaClient, id: QuarterId, today?: string): Promise<QuarterTax> {
   const { from, to } = quarterRange(id);
   const [orders, vouchers, cs] = await Promise.all([loadTaxOrders(prisma, from, to), prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } } }), loadActiveCostSettings(prisma)]);
-  return computeQuarter(id, orders, vouchers, { shopAboJahr: cs.fixedYearlyEbayShop, today });
+  const ebayVstFaktor = await loadEbayVstFaktor(prisma, id, cs.fixedYearlyEbayShop, today);
+  return computeQuarter(id, orders, vouchers, { shopAboJahr: cs.fixedYearlyEbayShop, today, ebayVstFaktor });
+}
+
+/**
+ * Aufschlag auf die geschätzte eBay-Vorsteuer aus den echten eBay-Rechnungen der letzten abgeschlossenen Monate (bis 6 Monate vor dem Quartal bis heute):
+ * Rechnung gegen Schätzung aus den Bestellungen plus Abo. Vorsichtig (kleinster Wert, 1 bis 1,5), ohne Rechnung 1.
+ */
+export async function loadEbayVstFaktor(prisma: PrismaClient, id: QuarterId, shopAboJahr: number, today?: string): Promise<number> {
+  const heute = today ?? dayKey(new Date().toISOString());
+  const { from } = quarterRange(id);
+  const ab = new Date(Date.parse(`${from}T12:00:00Z`) - 190 * 86_400_000).toISOString().slice(0, 10);
+  const ebayBelege = await prisma.taxVoucher.findMany({ where: { kind: "ebay", day: { gte: ab, lte: heute } }, select: { day: true, amount: true, rate: true } });
+  const monate = [...new Set(ebayBelege.map((v) => v.day.slice(0, 7)))].filter((m) => `${m}-31` < heute);
+  if (monate.length === 0) return 1;
+  const bis = monate.reduce((a, b) => (a > b ? a : b));
+  const von = monate.reduce((a, b) => (a < b ? a : b));
+  const orders = await loadTaxOrders(prisma, `${von}-01`, `${bis}-31`.replace(/-31$/, `-${new Date(Date.UTC(Number(bis.slice(0, 4)), Number(bis.slice(5, 7)), 0)).getUTCDate()}`));
+  const abo = shopAboJahr > 0 ? (shopAboJahr / 12) * (19 / 119) : 0;
+  return ebayVstFaktor(
+    monate.map((m) => ({
+      beleg: ebayBelege.filter((v) => v.day.startsWith(m)).reduce((s, v) => s + (v.amount * (v.rate / 100)) / (1 + v.rate / 100), 0),
+      schaetzung: orders.filter((o) => o.day.startsWith(m)).reduce((s, o) => s + (o.ebayVst ?? o.ebayFees * (19 / 119)), 0) + abo,
+    })),
+  );
 }
 
 /**
