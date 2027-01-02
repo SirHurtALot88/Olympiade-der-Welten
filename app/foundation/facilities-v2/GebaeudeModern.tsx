@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcPanel } from "@/components/foundation/broadcast";
+import { BcHero, BcPanel, TeamLink } from "@/components/foundation/broadcast";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
@@ -198,7 +198,7 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
         wappenAlt={selectedTeam.name}
         dachzeile={
           <>
-            {selectedTeam.name} · {saisonText}
+            <TeamLink id={selectedTeam.teamId}>{selectedTeam.name}</TeamLink> · {saisonText}
             {` · ${spieltagKurz(tagStand)}`}
           </>
         }

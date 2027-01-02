@@ -22,6 +22,7 @@ import type { FoundationPrizePreviewItem } from "@/lib/foundation/tabs/cockpit-t
 import { getTeamLogoModel } from "@/lib/data/mediaAssets";
 import { clampValue } from "@/lib/foundation/tabs/prize-v2-ui-helpers";
 import { getCockpitStatusPillClass } from "@/lib/foundation/tabs/cockpit-ui-helpers";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * "Neuer Look" Preisgeld — Verteilung, Forecast-Chart, Champion-Moment
@@ -228,19 +229,21 @@ export default function FoundationPrizeV2NewLook({
               className="nl-prize-champion-banner-main nl-reveal"
               style={{ "--nl-reveal-i": 1 } as CSSProperties}
             >
-              <BudgetedMediaImage
-                src={championLogo?.src ?? null}
-                alt={`${seasonEndChampionRow.team.name} Logo`}
-                className="nl-prize-champion-banner-crest"
-                width={88}
-                height={88}
-                loading="lazy"
-                fallback={
-                  <span className="nl-prize-champion-banner-crest nl-prize-crest-fallback">
-                    {championLogo?.initials ?? "?"}
-                  </span>
-                }
-              />
+              <TeamLink id={championTeamId}>
+                <BudgetedMediaImage
+                  src={championLogo?.src ?? null}
+                  alt={`${seasonEndChampionRow.team.name} Logo`}
+                  className="nl-prize-champion-banner-crest"
+                  width={88}
+                  height={88}
+                  loading="lazy"
+                  fallback={
+                    <span className="nl-prize-champion-banner-crest nl-prize-crest-fallback">
+                      {championLogo?.initials ?? "?"}
+                    </span>
+                  }
+                />
+              </TeamLink>
               <div className="nl-prize-champion-banner-copy">
                 <button
                   type="button"

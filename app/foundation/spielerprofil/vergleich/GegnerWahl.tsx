@@ -9,6 +9,7 @@ import { leseFavoritenIds } from "@/lib/merkliste/spieler-favoriten";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getCachedPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
 import { leseZuletztAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * Auswahl des Vergleichsspielers (Chris, 20.12.): „Zuletzt angesehen“ (lokal im Browser, je Manager-Team), „Merkliste“ (je Manager)
@@ -209,9 +210,9 @@ export function GegnerWahl({
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {z.bild ? <img src={z.bild} alt="" /> : <span className="vgl-ohne" />}
+                  {z.bild ? <SpielerLink id={z.id} als="span" className="durch-link"><img src={z.bild} alt="" /></SpielerLink> : <span className="vgl-ohne" />}
                   <span>
-                    <b>{z.name}</b>
+                    <b><SpielerLink id={z.id} als="span">{z.name}</SpielerLink></b>
                     <em>{z.unter}</em>
                   </span>
                 </button>

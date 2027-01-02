@@ -31,7 +31,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { KiMittelrundeHinweis } from "@/components/foundation/KiMittelrundeHinweis";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
 import { merkeBrettAufMerkliste } from "@/app/foundation/draft-modern/brett-merkliste";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
@@ -91,6 +91,7 @@ import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
 import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVorbei";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
+import { SPIELER_PROFIL_EREIGNIS, TEAM_SEITE_EREIGNIS } from "@/lib/foundation/profil-ruf";
 import {
   FACILITY_CATALOG,
   FoundationShell,
@@ -980,6 +981,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // SAISONSTART-WAHLEN (25.12.): Fenster je Sammelschritt (über „Weiter“) und Halt vor der Arena, solange vor Spieltag 1 etwas offen ist.
   const [saisonstartFenster, setSaisonstartFenster] = useState<SaisonstartSchritt | null>(null);
   useEffect(() => hoereAufSeitenReiter("saisonstart", setSaisonstartFenster), []);
+  // SpielerLink/TeamLink (02.01.): ein Ohr für alle Seiten, darum braucht keine Seite eigene onOpen-Props.
+  const profilRufRef = useRef({ openPlayerDrawerById, openTeamProfileById });
+  profilRufRef.current = { openPlayerDrawerById, openTeamProfileById };
+  useEffect(() => {
+    const spieler = (e: Event) => void profilRufRef.current.openPlayerDrawerById((e as CustomEvent<{ playerId: string }>).detail.playerId);
+    const team = (e: Event) => profilRufRef.current.openTeamProfileById((e as CustomEvent<{ teamId: string }>).detail.teamId);
+    window.addEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+    window.addEventListener(TEAM_SEITE_EREIGNIS, team);
+    return () => {
+      window.removeEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+      window.removeEventListener(TEAM_SEITE_EREIGNIS, team);
+    };
+  }, []);
   const arenaHaltSchritt = !roomContext && kannVerwaltenAktivesTeam ? offenerSaisonstartSchritt(gameState, activeManagerTeamId) : null;
   const saisonstartSelbstWaehlen = (art: SaisonstartWahl) => {
     setSaisonstartFenster(null);

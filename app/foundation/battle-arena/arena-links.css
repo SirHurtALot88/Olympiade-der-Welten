@@ -1,0 +1,4 @@
+/* SPIELER-LINKS in Arena und HUD: der Textlink erbt alles von seiner Umgebung (auch gegen `span`-Regeln des HUD),
+   der Bildlink hat keinen eigenen Kasten. Nur Anzeige. */
+.bc-name.ba-link.ba-link.ba-link.ba-link { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+.bc-name.ba-bildlink.ba-bildlink.ba-bildlink.ba-bildlink { display: contents; }

@@ -27,6 +27,7 @@ import WeltSpielplan from "@/app/foundation/welt-ansicht/WeltSpielplan";
 import "./spielplan-modern.css";
 import { DisziplinIkon, getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type SpielplanModernProps = {
   gameState: GameState;
@@ -217,7 +218,9 @@ export default function SpielplanModern({ gameState, ownTeamId: ownTeamIdProp, s
         </span>
         <span className="gk">Blick auf</span>
         <span className="wahl" data-bc-tip="Dein Team oder ein anderes Team der Liga: sein Weg und seine Spiele werden gezeigt" tabIndex={0}>
-          <Wappen team={blickTeam ?? undefined} klasse="s" />
+          <TeamLink id={blickTeam?.teamId} className="spl-bildlink">
+            <Wappen team={blickTeam ?? undefined} klasse="s" />
+          </TeamLink>
           <select className="spl-sel" aria-label="Blick auf ein Team" value={ctx.blickId} onChange={(e) => setBlick(e.target.value)} data-testid="spielplan-blick-wahl">
             {ligaTeams.map((t) => (
               <option key={t.teamId} value={t.teamId}>

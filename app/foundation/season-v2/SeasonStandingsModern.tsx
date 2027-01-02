@@ -13,7 +13,7 @@ import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
 import { PassendText } from "@/components/foundation/PassendText";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { BcPanel, BcSeg, NamenLink } from "@/components/foundation/broadcast";
+import { BcPanel, BcSeg, NamenLink, TeamLink } from "@/components/foundation/broadcast";
 import type { SeasonStandingsV2ClientProps, SeasonV2StandingsRow } from "@/app/foundation/season-v2/SeasonStandingsV2Client";
 import {
   SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER,
@@ -530,7 +530,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
             <tr key={z.teamId} className={z.isSelected ? "is-eigene" : undefined}>
               <th className="ssm-matrix__team">
                 <button type="button" onClick={() => waehleTeam(z.teamId)}>
-                  <Wappen zeile={z} /> <span className="ssm-team__kz">{z.teamCode}</span> <PassendText as="span" className="ssm-team__name" mindest={0.7}><NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-matrix-team-name">{z.teamName}</NamenLink></PassendText>
+                  <TeamLink id={z.teamId} als="span"><Wappen zeile={z} /></TeamLink> <span className="ssm-team__kz">{z.teamCode}</span> <PassendText as="span" className="ssm-team__name" mindest={0.7}><NamenLink als="span" onOpen={() => onOpenTeam(z.teamId)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-matrix-team-name">{z.teamName}</NamenLink></PassendText>
                 </button>
               </th>
               {SEASON_DISCIPLINE_AREA_GROUPS_IN_STANDARD_ORDER.map((g, gi) => (

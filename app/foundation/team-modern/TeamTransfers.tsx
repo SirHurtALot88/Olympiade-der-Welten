@@ -42,9 +42,10 @@ import type { VormerkAnzeige } from "@/lib/market/vormerk-anzeige";
 import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 
 import { Delta, formatDelta } from "@/components/foundation/broadcast/Delta";
-import { NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
+import { NamenLink, useZeilenWahl, TeamLink } from "@/components/foundation/broadcast";
 import { de } from "../transfermarkt-modern/tm-format";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
+import { TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Daten = TransferZeile & { mwHeute: number | null; aenderung: number | null; klasse: string | null; sortFenster: number; fenster: string; artText: ReturnType<typeof chronikArt> };
 
@@ -87,10 +88,14 @@ function Partner({ z, teams }: { z: TransferZeile; teams: Map<string, Team> }) {
   return (
     <span className="tch-pn" title={`${team.name} · Team unserer Olympiade`}>
       <span className="tch-wp">
-        <i>{logo.initials}</i>
-        {logo.src ? <OptimizedMediaImage src={logo.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+        <TeamBildLink id={team.teamId}>
+          <i>{logo.initials}</i>
+          {logo.src ? <OptimizedMediaImage src={logo.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+        </TeamBildLink>
       </span>
-      <span className="tch-nn">{team.name}</span>
+      <span className="tch-nn">
+        <TeamLink id={team.teamId}>{team.name}</TeamLink>
+      </span>
       <span className="tch-kz">OLY</span>
     </span>
   );

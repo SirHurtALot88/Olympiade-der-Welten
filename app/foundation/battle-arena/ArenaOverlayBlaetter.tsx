@@ -19,6 +19,8 @@ import { ppAusBahnPodWert, resolveBahnPodSpielerPpReferenz } from "@/lib/resolve
 import { takeshiKursAnkerVariante } from "@/lib/resolve/takeshi-kurs";
 import { WERTUNGS_MODUS_MARKE, type WertungsModus } from "@/lib/resolve/wertungs-modus";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/battle-arena/arena-links.css";
 
 /**
  * ARENA-OVERLAYS (07.12., docs/design/arena-overlays-live-07-12.md): die vier Blaetter des Arena-HUD (Spieltag, Tabelle, Leistung,
@@ -735,8 +737,12 @@ function LeistungDuell({
               <span className="r t">{x ? rangNachImpact.indexOf(z) + 1 : "–"}</span>
               <span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {x?.portrait ? <img className="por" src={x.portrait} alt="" loading="lazy" /> : null}
-                <b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}>{z.n}</b>
+                {x?.portrait ? (
+                  <SpielerLink id={x.playerId} als="span" className="ba-bildlink">
+                    <img className="por" src={x.portrait} alt="" loading="lazy" />
+                  </SpielerLink>
+                ) : null}
+                <b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}><SpielerLink id={x?.playerId} als="span" className="ba-link">{z.n}</SpielerLink></b>
                 {x?.zustandText ? <span className={x.zustand === "fire" ? "live feuer" : x.zustand === "kalt" ? "live kaltm" : `zu ${x.zustand}`}>{x.zustandText}</span> : null}
               </span>
               <span style={{ color: z.seite ? "var(--gast)" : "var(--heim)" }}>{teamKurz((z.seite ? 1 : 0) as 0 | 1)}</span>
@@ -890,7 +896,7 @@ function LeistungGruppe({
             return (
               <div key={`${x.z.seite}|${x.z.n}`} className={`z ${x.team?.teamId && x.team.teamId === ownTeamId ? "ich" : ""} ${x.z.raus ? "ohe-raus" : ""}`} style={{ ["--sp" as string]: sp }}>
                 <span className="r t">{x.pp != null ? rangNachPp.indexOf(x) + 1 : "–"}</span>
-                <span><b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}>{x.z.n}</b></span>
+                <span><b style={{ color: klasseFarbe(player) }} title={player?.className ?? undefined}><SpielerLink id={x.playerId} als="span" className="ba-link">{x.z.n}</SpielerLink></b></span>
                 <span style={{ color: x.team?.farbe }} title={x.team?.name}>{x.team?.kurz}</span>
                 {mitPp ? (
                   <>

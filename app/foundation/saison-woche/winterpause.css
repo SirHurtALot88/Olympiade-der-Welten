@@ -92,3 +92,5 @@
 .wp-kleine-liste { position: absolute; top: calc(100% + 0.4em); left: 0; z-index: var(--z-hover); width: max-content; min-width: 100%; margin: 0; padding: 0.6em; list-style: none; display: grid; gap: 0.5em; border: 1px solid var(--wo-gold); border-radius: 0.55em; background: #0f141d; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); }
 .wp-kleine-liste li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6em; align-items: center; font-weight: 700; }
 .wp-kleine-liste small { display: block; font-weight: 400; color: var(--wo-leise); }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

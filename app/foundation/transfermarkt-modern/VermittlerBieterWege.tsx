@@ -14,6 +14,7 @@ import { pronomen } from "@/lib/text/pronomen";
 import { betragC } from "./tm-format";
 import { VERMITTLER_GRUND, type VermittlerImPostfach } from "./VermittlerKasten";
 import "./vermittler-bieter.css";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * „WIE VERKAUFST DU?“ (27.12., Paket KM4, Mockup `4-interesse`, `4b-bieter`, `4c-keiner`): selbst verhandeln oder den Vermittler schicken.
@@ -149,8 +150,8 @@ export default function VermittlerBieterWege(props: {
           <ul className="vb-bieter">
             {e.bieter.map((b) => (
               <li key={b.teamId} className={b.gewinnt ? "gewinnt" : undefined} data-testid="tm-vb-bieter">
-                {props.gameState ? <Wappen zeile={b} gameState={props.gameState} /> : <i aria-hidden="true" />}
-                <span><b>{b.name}</b><small>{b.gewinnt ? `bekommt ${pr.ihn}` : b.preis < e.bieter[0]!.preis ? "steigt aus" : "bietet gleich viel"}</small></span>
+                {props.gameState ? <TeamLink id={b.teamId} als="span" className="durch-link"><Wappen zeile={b} gameState={props.gameState} /></TeamLink> : <i aria-hidden="true" />}
+                <span><b><TeamLink id={b.teamId} als="span">{b.name}</TeamLink></b><small>{b.gewinnt ? `bekommt ${pr.ihn}` : b.preis < e.bieter[0]!.preis ? "steigt aus" : "bietet gleich viel"}</small></span>
                 <strong className="t">{betragC(b.preis)}</strong>
               </li>
             ))}

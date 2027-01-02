@@ -4,9 +4,12 @@
  * Gegnervorschau in „Nächstes Spiel“ (27.12.): wer ihr Star ist, wie sie wohl antreten und wo es gefährlich wird.
  * Reine Anzeige, Inhalt aus `baueGegnerVorschau`.
  */
+import { Fragment } from "react";
+
 import { Bild } from "@/app/foundation/start-kalender/teile";
 import type { GegnerVorschau, VorschauDisziplin, VorschauSpieler } from "@/lib/foundation/start-kalender/gegner-vorschau";
 import { minMaxText } from "@/lib/lineups/gegner-schaetzung";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type SpielerBild = (playerId: string) => { src: string | null; kuerzel: string };
 
@@ -28,7 +31,7 @@ export function VorschauStar({ star, spielerBild, onSpieler }: { star: NonNullab
   );
 }
 
-function Namen({ namen, spielerBild, onSpieler }: { namen: VorschauSpieler[]; spielerBild: SpielerBild; onSpieler: (id: string) => void }) {
+function Namen({ namen, feld, spielerBild, onSpieler }: { namen: VorschauSpieler[]; feld: VorschauDisziplin["feld"]; spielerBild: SpielerBild; onSpieler: (id: string) => void }) {
   return (
     <div className={`skal-namen${namen.some((n) => n.teamName) ? " is-feld" : ""}`}>
       {namen.map((n) => (
@@ -36,7 +39,13 @@ function Namen({ namen, spielerBild, onSpieler }: { namen: VorschauSpieler[]; sp
           <Bild {...spielerBild(n.playerId)} className="skal-namenbild" />
           <span>
             {n.name}
-            {n.teamName ? <small>{n.teamName}</small> : null}
+            {n.teamName ? (
+              <small>
+                <TeamLink id={feld.find((g) => g.teamName === n.teamName)?.teamId} als="span">
+                  {n.teamName}
+                </TeamLink>
+              </small>
+            ) : null}
           </span>
         </button>
       ))}
@@ -69,12 +78,18 @@ export function VorschauDisziplinBlock({ d, spielerBild, onSpieler }: { d: Vorsc
           </>
         ) : (
           <span>
-            Du <b>{platz(d.rangEigen)}</b> · gegen {d.feld.map((g) => `${g.teamName} ${platz(g.rang)}`).join(", ")}
+            Du <b>{platz(d.rangEigen)}</b> · gegen{" "}
+            {d.feld.map((g, i) => (
+              <Fragment key={g.teamId}>
+                {i > 0 ? ", " : null}
+                <TeamLink id={g.teamId}>{g.teamName}</TeamLink> {platz(g.rang)}
+              </Fragment>
+            ))}
             {weitere > 0 ? ` und ${weitere} weitere` : ""}
           </span>
         )}
       </p>
-      {d.namen.length > 0 ? <Namen namen={d.namen} spielerBild={spielerBild} onSpieler={onSpieler} /> : <p className="skal-still">Wer antritt, ist noch nicht zu erkennen.</p>}
+      {d.namen.length > 0 ? <Namen namen={d.namen} feld={d.feld} spielerBild={spielerBild} onSpieler={onSpieler} /> : <p className="skal-still">Wer antritt, ist noch nicht zu erkennen.</p>}
     </div>
   );
 }
@@ -86,10 +101,18 @@ export function VorschauFuss({ v }: { v: GegnerVorschau }) {
       <span>
         {v.verletzte.length === 0
           ? "Bei ihnen fehlt niemand verletzt."
-          : `Bei ihnen verletzt: ${v.verletzte
-              .slice(0, 3)
-              .map((x) => `${x.name} (${x.angabe})`)
-              .join(", ")}${v.verletzte.length > 3 ? ` und ${v.verletzte.length - 3} weitere` : ""}.`}
+          : (
+              <>
+                Bei ihnen verletzt:{" "}
+                {v.verletzte.slice(0, 3).map((x, i) => (
+                  <Fragment key={x.playerId}>
+                    {i > 0 ? ", " : null}
+                    <SpielerLink id={x.playerId}>{x.name}</SpielerLink> ({x.angabe})
+                  </Fragment>
+                ))}
+                {v.verletzte.length > 3 ? ` und ${v.verletzte.length - 3} weitere` : ""}.
+              </>
+            )}
       </span>
       {v.vermutung ? <span> Die Namen sind eine Vermutung, mehr Scouting macht sie sicherer.</span> : null}
     </p>

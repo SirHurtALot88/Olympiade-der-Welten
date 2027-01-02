@@ -29,6 +29,7 @@ import {
 import { FORM_STUFEN_ANZEIGE, formToStufe } from "@/lib/morale/form-moral-modifikator";
 
 import "./form-bilanz.css";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 export type FormBilanzModernProps = {
   gameState: GameState;
@@ -428,10 +429,10 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
                 >
                   <span className="por">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={getPlayerPortraitBrowserUrl(s.playerId, pl?.portraitUrl, pl?.portraitPath) ?? undefined} alt="" loading="lazy" />
+                    <SpielerLink id={s.playerId} als="span" className="durch-link"><img src={getPlayerPortraitBrowserUrl(s.playerId, pl?.portraitUrl, pl?.portraitPath) ?? undefined} alt="" loading="lazy" /></SpielerLink>
                   </span>
                   <span className="nmz">
-                    <b>{s.name}</b>
+                    <b><SpielerLink id={s.playerId} als="span">{s.name}</SpielerLink></b>
                     <span>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {ik ? <img src={ik} alt="" /> : null}
@@ -467,7 +468,7 @@ export default function FormBilanzModern({ gameState, teamId }: FormBilanzModern
           <div className="fbz-pb fbz-det" data-testid="form-bilanz-detail">
             {aktiv ? (
               <>
-                <h3>{aktiv.name}</h3>
+                <h3><SpielerLink id={aktiv.playerId} als="span">{aktiv.name}</SpielerLink></h3>
                 <div className="unter">
                   Form Ø <b className="bc-t">{de(aktiv.formMittel)}</b> · Ende <b className="bc-t">{de(aktiv.formEnde)}</b> {FORM_STUFEN_ANZEIGE[formToStufe(aktiv.formEnde)]}
                   {aktiv.leistung != null && aktiv.erwartung != null ? ` · Leistung ${Math.round(aktiv.leistung)} gegen Erwartung ${Math.round(aktiv.erwartung)}` : ""}

@@ -43,6 +43,8 @@ import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/m
 import { spalteDisziplin, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
 import { BEKANNT_FILTER_TEXT, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 const ACHSEN_LABEL: Record<MarktAchse, string> = { pow: "POW", spe: "SPE", men: "MEN", soc: "SOC" };
 const DISZIPLINEN = DISZIPLINEN_GEORDNET;
@@ -324,9 +326,9 @@ function TeamKopf({ k, teamId, extra }: { k: DraftKontext; teamId: string; extra
   const sk = t?.art === "mensch" ? sitzKlasse(t.ownerId) : "";
   return (
     <div className={`zt ${sk}${teamId === k.ansicht.mein?.teamId ? " ich" : ""}`}>
-      <span className="lg"><Wappen url={k.wappen(teamId)} kuerzel={k.teamKuerzel(teamId)} /></span>
+      <span className="lg"><TeamLink id={teamId} als="span" className="durch-link"><Wappen url={k.wappen(teamId)} kuerzel={k.teamKuerzel(teamId)} /></TeamLink></span>
       <div className="mi">
-        <h3>{k.teamName(teamId)}</h3>
+        <h3><TeamLink id={teamId} als="span">{k.teamName(teamId)}</TeamLink></h3>
         <small>{t?.art === "mensch" ? `${sitzName(t.ownerId)} · pickt selbst` : "KI-Team"} · Kader {t?.kader ?? 0} · {t?.picks ?? 0} Picks</small>
       </div>
       <div className="tp">Kasse<br /><b className="t">{betragC(t?.kasse ?? 0)}</b>{extra}</div>
@@ -554,9 +556,9 @@ export function DanachAmZug({ k }: { k: DraftKontext }) {
             return (
               <div key={`${z.teamId}-${i}`} className={`nx ${ich ? "ich" : sk}`}>
                 <span className="nr t">{nr}</span>
-                <span className="lg"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></span>
+                <span className="lg"><TeamLink id={z.teamId} als="span" className="durch-link"><Wappen url={k.wappen(z.teamId)} kuerzel={k.teamKuerzel(z.teamId)} /></TeamLink></span>
                 <span className="tx">
-                  <b>{ich ? `Du · ${k.teamName(z.teamId)}` : `${sitzName(z.ownerId)} · ${k.teamName(z.teamId)}`}</b>
+                  <b>{ich ? "Du" : sitzName(z.ownerId)} · <TeamLink id={z.teamId} als="span">{k.teamName(z.teamId)}</TeamLink></b>
                   <small>{ich ? (vorgemerkt ? <>{k.wahlIstVorschlag ? "Vorschlag" : "ausgewählt"}: <u>{vorgemerkt}</u></> : "noch nichts ausgewählt") : "pickt selbst · der Draft wartet"}</small>
                 </span>
                 <span className="tag">Mensch</span>
@@ -617,7 +619,7 @@ export function LiveTicker({ k, zeig }: { k: DraftKontext; zeig: DraftZeig | nul
         return (
           <span key={e.nr} className={`tc ${sk}${i === 0 && zeig ? " neu" : ""}`}>
             <span className="nr t">{rundePick(e, k.ansicht.anzeigeVersatz)}</span>
-            <Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} />
+            <TeamLink id={e.teamId} als="span" className="durch-link"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></TeamLink>
             <b className="drf-pl" role="link" title="Vergeben · Klick öffnet das Profil" onClick={() => { if (e.playerId) k.profil(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b>
             <small>{k.teamKuerzel(e.teamId)}</small>
             {e.quelle === "sonderregel" ? <small title={MASKOTTCHEN_ERKLAERUNG}>Maskottchen von Project Suicide</small> : null}
@@ -1045,9 +1047,9 @@ export function DraftBrett({
             return (
               <div key={e.nr} className={`mz pz${e.teamId === mein?.teamId ? " an" : ""}${e.playerId && k.wahl === e.playerId ? " gew" : ""}`} onClick={() => { if (e.playerId) k.klick(e.playerId); }} title="Vergeben · Klick wählt aus, der Name öffnet das Profil" aria-selected={Boolean(e.playerId && k.wahl === e.playerId)} data-testid="draft-pick-zeile">
                 <b className="t" style={{ color: "var(--stumm)" }}>{rundePick(e, a.anzeigeVersatz)}</b>
-                <span className="lg"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></span>
-                <span className="nm"><b>{k.teamName(e.teamId)}</b><small title={e.quelle === "sonderregel" ? MASKOTTCHEN_ERKLAERUNG : undefined}>{pickHerkunft(e)}</small></span>
-                <OptimizedMediaImage className="por" src={bild} alt={e.playerId ? spielerName(k, e.playerId) : ""} loading="lazy" />
+                <span className="lg"><TeamLink id={e.teamId} als="span" className="durch-link"><Wappen url={k.wappen(e.teamId)} kuerzel={k.teamKuerzel(e.teamId)} /></TeamLink></span>
+                <span className="nm"><b><TeamLink id={e.teamId} als="span">{k.teamName(e.teamId)}</TeamLink></b><small title={e.quelle === "sonderregel" ? MASKOTTCHEN_ERKLAERUNG : undefined}>{pickHerkunft(e)}</small></span>
+                <NamenLink als="span" className="durch-link" onOpen={() => { if (e.playerId) k.nameKlick(e.playerId); }} titel="Spielerprofil öffnen"><OptimizedMediaImage className="por" src={bild} alt={e.playerId ? spielerName(k, e.playerId) : ""} loading="lazy" /></NamenLink>
                 <span className="nm"><b className={e.playerId ? "drf-pl" : undefined} role={e.playerId ? "link" : undefined} title={e.playerId ? "Name öffnet das Profil" : undefined} onClick={(ev) => { if (!e.playerId) return; ev.stopPropagation(); k.nameKlick(e.playerId); }}>{e.playerId ? spielerName(k, e.playerId) : "—"}</b><small>{e.playerId ? <><KlassenFarbTag className={z?.item.className ?? info?.className} /> · {z?.item.race ?? info?.race ?? ""}</> : ""}</small></span>
                 <span className="ax t">
                   {MARKT_ACHSEN.map((x) => {
@@ -1198,7 +1200,7 @@ export function DraftBrett({
             <div key={it.playerId} className={`mz${gewaehlt ? " an" : ""}${wegAn ? " gerade-weg" : ""}${sperre ? " nicht-leistbar" : ""}`} onClick={() => k.klick(it.playerId)} title={gewaehlt ? `${k.wahlIstVorschlag ? "Vorschlag" : "Ausgewählt"} · der Name öffnet das Profil` : "Klick wählt aus"} aria-selected={gewaehlt} data-testid="draft-zeile" data-player-id={it.playerId}>
               <button type="button" className={`st${wunsch ? " an" : ""}`} title="Merkliste" aria-pressed={wunsch} onClick={(e) => { e.stopPropagation(); k.toggleWunsch(it); }}>{wunsch ? "★" : "☆"}</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {bild ? <img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, k.stufenSchwellen))} onMouseLeave={vorschau.verstecke} /> : <span className="por" />}
+              {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.nameKlick(it.playerId)} titel="Spielerprofil öffnen"><img className="por" src={bild} alt="" loading="lazy" data-testid="draft-portrait" onMouseEnter={(e) => vorschau.zeige(e.currentTarget, vorschauDaten(it, z.sicht, bild, k.stufenSchwellen))} onMouseLeave={vorschau.verstecke} /></NamenLink> : <span className="por" />}
               <span className="nm">
                 <b className="drf-pl" role="link" title="Name: wählt aus und öffnet das Profil" onClick={(e) => { e.stopPropagation(); k.nameKlick(it.playerId); }} data-testid="draft-profil-link">{it.name}</b>
                 <small><span className={`scp ${scouteKlasse(z)}`}><i /><i /></span><KlassenFarbTag className={it.className} mitAchse={false} /> · {it.race}</small>
@@ -1244,12 +1246,12 @@ export function DraftBrett({
             <div key={`weg-${id}`} className={`mz drf-weg${k.wahl === id ? " an" : ""}`} onClick={() => { angesehenRef.current = id; k.klick(id); }} title="Diesen Favoriten hat ein anderes Team gezogen · Klick wählt aus, der Name öffnet das Profil" aria-selected={k.wahl === id} data-testid="draft-weg-zeile" data-player-id={id}>
               <button type="button" className="st an" title="Von der Merkliste nehmen" aria-pressed onClick={(ev) => { ev.stopPropagation(); k.streicheWunsch(id); }}>★</button>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {bild ? <img className="por" src={bild} alt="" loading="lazy" /> : <span className="por" />}
+              {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.nameKlick(id)} titel="Spielerprofil öffnen"><img className="por" src={bild} alt="" loading="lazy" /></NamenLink> : <span className="por" />}
               <span className="nm">
                 <b className="drf-pl" role="link" title="Name öffnet das Profil" onClick={(ev) => { ev.stopPropagation(); k.nameKlick(id); }} data-testid="draft-profil-link">{name}</b>
                 <small>{info?.className ? <KlassenFarbTag className={info.className} mitAchse={false} /> : null} · {info?.race}</small>
               </span>
-              <span className="wegan">weg an <b>{k.teamName(e.teamId)}</b> · {rundePick(e, a.anzeigeVersatz)}</span>
+              <span className="wegan">weg an <b><TeamLink id={e.teamId} als="span">{k.teamName(e.teamId)}</TeamLink></b> · {rundePick(e, a.anzeigeVersatz)}</span>
             </div>
           );
         })}

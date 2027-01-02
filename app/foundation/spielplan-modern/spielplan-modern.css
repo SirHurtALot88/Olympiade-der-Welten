@@ -473,3 +473,6 @@
 .spl .spl-dp .dk [data-bc-tip]:hover::after, .spl .spl-dp .dk [data-bc-tip]:focus-visible::after { top: calc(100% + 7px); bottom: auto; left: auto; right: 0; transform: none; }
 .spl-wap.gruppe { display: grid; place-items: center; color: var(--bc-leise); }
 .spl-wap.gruppe .spl-podz { width: 78%; height: 78%; fill: currentColor; }
+
+/* Bild als Link (Profil/Teamseite): kein eigener Kasten, das Layout bleibt wie ohne Link. */
+.bc-name.spl-bildlink { display: contents; }

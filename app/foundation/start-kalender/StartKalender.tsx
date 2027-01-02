@@ -20,6 +20,7 @@ import type { GegnerVorschau } from "@/lib/foundation/start-kalender/gegner-vors
 import type { StartKalenderModell } from "@/lib/foundation/start-kalender/modell";
 import { zonenKlasse, ZONEN_WORT, type LigaZeile, type NaechsterSpieltag } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu, StartSpieler } from "@/lib/foundation/startseite-neu";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 import "./start-kalender.css";
 
@@ -127,7 +128,7 @@ function Kalender({ modell, offeneKarten, kurzVorschau, tabelle }: { modell: Sta
           ))}
           {kurz?.star ? (
             <span data-testid="kurzvorschau-star">
-              Pass auf: {kurz.star.name} ({kurz.star.disziplinName})
+              Pass auf: <SpielerLink id={kurz.star.playerId}>{kurz.star.name}</SpielerLink> ({kurz.star.disziplinName})
             </span>
           ) : null}
           {zelle.nr === modell.aktuellNr && offeneKarten > 0 ? <span className="is-gold">{offeneKarten === 1 ? "Eine Karte wartet auf dich" : `${offeneKarten} Karten warten auf dich`}</span> : null}
@@ -159,8 +160,12 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
         <>
           <div className="skal-duell">
             <div className="skal-seite">
-              <Bild src={eigenesTeam.logoUrl} kuerzel={eigenesTeam.logoInitials} className="skal-wappen" />
-              <b>{eigenesTeam.name}</b>
+              <TeamLink id={eigen?.teamId} className="skal-bildlink">
+                <Bild src={eigenesTeam.logoUrl} kuerzel={eigenesTeam.logoInitials} className="skal-wappen" />
+              </TeamLink>
+              <b>
+                <TeamLink id={eigen?.teamId}>{eigenesTeam.name}</TeamLink>
+              </b>
               <small>{rangZeile(eigen?.rang, eigen?.punkte, vorschau ? props.ligaName : undefined)}</small>
             </div>
             <span>gegen</span>
@@ -269,7 +274,7 @@ function Braucht({ props }: { props: StartKalenderProps }) {
           {props.karten.map((k) => (
             <button type="button" key={k.karte.schluessel} className="skal-kurz" data-testid={`start-karte-${k.karte.bereich}`} onClick={() => props.onSicht("woche")}>
               <span className="skal-bildfeld">
-                <Bild src={k.bild.src} kuerzel={k.bild.kuerzel} className={`skal-kartenbild is-${k.bild.art}`} />
+                <KartenBildLink bild={k.bild} />
               </span>
               <span className="skal-text">
                 <small>{k.kategorie}</small>
@@ -313,7 +318,7 @@ function Rechts({ props }: { props: StartKalenderProps }) {
             {props.angestossen.slice(0, 5).map((zeile) => (
               <li key={zeile.id}>
                 <button type="button" onClick={() => props.onAnsicht(zeile.ansicht)}>
-                  {zeile.playerId ? <Bild {...props.spielerBild(zeile.playerId)} className="skal-kopf" /> : <span className="skal-kopf skal-leer" aria-hidden="true">{ZEICHEN[zeile.ansicht] ?? "·"}</span>}
+                  {zeile.playerId ? <SpielerLink id={zeile.playerId} als="span" className="skal-bildlink"><Bild {...props.spielerBild(zeile.playerId)} className="skal-kopf" /></SpielerLink> : <span className="skal-kopf skal-leer" aria-hidden="true">{ZEICHEN[zeile.ansicht] ?? "·"}</span>}
                   <span>{zeile.text}</span>
                   <em>{zeile.wann}</em>
                 </button>
@@ -352,11 +357,19 @@ function Rechts({ props }: { props: StartKalenderProps }) {
   );
 }
 
+/** Kartenbild; Spieler- und Team-Bilder führen zum Profil bzw. zur Teamseite (auch innerhalb der klickbaren Kurzkarte). */
+function KartenBildLink({ bild }: { bild: KartenInhalt["bild"] }) {
+  const el = <Bild src={bild.src} kuerzel={bild.kuerzel} className={`skal-kartenbild is-${bild.art}`} />;
+  if (bild.art === "spieler") return <SpielerLink id={bild.id} als="span" className="skal-bildlink">{el}</SpielerLink>;
+  if (bild.art === "team") return <TeamLink id={bild.id} als="span" className="skal-bildlink">{el}</TeamLink>;
+  return el;
+}
+
 function GrossKarte({ inhalt, props }: { inhalt: KartenInhalt; props: StartKalenderProps }) {
   return (
     <article className="skal-gross" data-testid={`woche-karte-${inhalt.karte.bereich}`}>
       <span className="skal-bildfeld">
-        <Bild src={inhalt.bild.src} kuerzel={inhalt.bild.kuerzel} className={`skal-kartenbild is-${inhalt.bild.art}`} />
+        <KartenBildLink bild={inhalt.bild} />
       </span>
       <div className="skal-text">
         <small>{inhalt.kategorie}</small>

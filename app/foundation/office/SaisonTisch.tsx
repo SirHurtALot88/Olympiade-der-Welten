@@ -142,6 +142,7 @@ export function SaisonTisch({
             setWahl(w);
           }}
           wappen={getStaticTeamLogoUrl(teamId) ?? team?.logoPath ?? null}
+          teamId={teamId}
           teamName={team?.name ?? teamId}
           manager={manager}
           portraet={PORTRAET[m.charakter]}

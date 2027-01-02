@@ -37,3 +37,5 @@
 
 /* Winterpause: Spalte „Zu haben“ links neben dem Brett. */
 .dwoche .zh-winter { display: grid; min-height: 0; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

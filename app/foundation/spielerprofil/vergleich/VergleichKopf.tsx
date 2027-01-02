@@ -10,6 +10,7 @@ import type { Auswertung, SpielerErgebnis } from "./auswertung";
 import { bereichGeld, bereichText, EignungKaestchen, HoverInhalt, HoverReihe, Linie, summeText, Unscharf } from "./teile";
 import type { VergleichSpieler } from "./vergleich-daten";
 import { KlubName } from "../gemeinsam/KlubName";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /** Obere Reihe: zwei oder drei Spielerkarten und rechts das Urteil. */
 
@@ -35,7 +36,7 @@ export function SpielerKarte({ s, profil, felder, aktion }: { s: VergleichSpiele
   return (
     <div className={`vgl-karte is-${s.seite}`} data-testid={`vergleich-karte-${s.seite}`}>
       <div className="vgl-karte__bild">
-        <GrossesPortraet url={s.data.portraitUrl} name={s.name} />
+        <SpielerLink id={s.seite === "a" ? null : s.data.playerId} als="span" className="durch-link"><GrossesPortraet url={s.data.portraitUrl} name={s.name} /></SpielerLink>
       </div>
       <div className="vgl-karte__text">
         <div className="vgl-karte__titel">
@@ -43,7 +44,7 @@ export function SpielerKarte({ s, profil, felder, aktion }: { s: VergleichSpiele
           <small>{kartenTitel(s, profil)}</small>
           {aktion}
         </div>
-        <h3 title={s.name}>{s.name}</h3>
+        <h3 title={s.name}><SpielerLink id={s.seite === "a" ? null : s.data.playerId} als="span">{s.name}</SpielerLink></h3>
         <div className="vgl-karte__zeile">
           <span className="vgl-karte__team" title={teamName}>
             <KlubName teamId={s.data.teamId} name={teamName} />

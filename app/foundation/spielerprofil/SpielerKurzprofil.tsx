@@ -30,6 +30,8 @@ import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-model
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import "./spielerprofil.css";
 import { KlasseUndRasse } from "@/app/foundation/ClassIcon";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export type SpielerKurzprofilProps = {
   data: PlayerDetailDrawerData;
@@ -58,6 +60,9 @@ export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, 
   const huelle = useRef<HTMLDivElement | null>(null);
   const [reiter, setReiter] = useState<KurzReiterId>(startReiter);
   useFocusTrap(true, huelle);
+  useZuBeiTeamseite(onClose, { nurTeam: true });
+  // Aus einem Vollbild-Gespraech geoeffnet (Spielerlink am Tisch): dann ueber dem Gespraech liegen, nicht unsichtbar darunter.
+  const [ueberDialog] = useState(() => typeof document !== "undefined" && document.querySelector(".atisch, .bc.gz, .stt-tisch, .tl-schleier, .bc.vf, .tmk-tisch-host") != null);
 
   useEffect(() => {
     function beiTaste(ereignis: KeyboardEvent) {
@@ -93,10 +98,10 @@ export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, 
 
   return (
     <>
-      <div className="spr-schleier" onClick={onClose} aria-hidden="true" data-testid="spielerkurzprofil-schleier" />
+      <div className={`spr-schleier${ueberDialog ? " is-ueber-dialog" : ""}`} onClick={onClose} aria-hidden="true" data-testid="spielerkurzprofil-schleier" />
       <div
         ref={huelle}
-        className="bc spr spr-drawer"
+        className={`bc spr spr-drawer${ueberDialog ? " is-ueber-dialog" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label={`Kurzprofil ${data.name}`}
@@ -107,7 +112,7 @@ export default function SpielerKurzprofil({ data: rohData, onClose, onOpenFull, 
           <div style={{ minWidth: 0 }}>
             <h2>{data.name}</h2>
             <small>
-              {data.teamName ?? "Vertragslos"} · <KlasseUndRasse klasse={data.className} rasse={data.race} />
+              {data.teamName ? <TeamLink id={data.teamId} als="span">{data.teamName}</TeamLink> : "Vertragslos"} · <KlasseUndRasse klasse={data.className} rasse={data.race} />
               {modell.alter != null ? <span data-testid="spielerkurzprofil-alter"> · {modell.alter} Jahre</span> : null}
             </small>
           </div>
