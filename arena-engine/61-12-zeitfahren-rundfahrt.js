@@ -53,7 +53,7 @@
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
-    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu(); zfZsNeu();
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu(); zfZsNeu(); zfRoNeu();
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
@@ -61,7 +61,7 @@
     zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:zfKaFlag||!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");   // die echte Karte schliesst die echte Naehe ein (Kontakte in Metern derselben Karte)
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
+  function zfRfAus(){ zfAbsListe=null; zfRoNeu(); zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -94,6 +94,7 @@
       z.set(k,neu-alt); zfRfVorher.set(k,neu);
     }
     if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); (z.pkt||(z.pkt=new Map())).set(k,N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
+    zfRoEtappeBuchen();   // Rollen (61-12c): Etappenpunkte, solange Rennuhr und Zieleinlauf dieser Etappe stehen
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfKontakteFrueher.push(...zfKontaktStand().log); zfRfKartenFrueher.push(...zfSchiriKartenLesen());   // vor dem Bau: danach sind beide Listen leer
@@ -156,10 +157,10 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern(),zs:zfZsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern(),zs:zfZsSichern(),ro:zfRoSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
-    zfAbsZurueck(a.abs); zrZurueck(a.zr); zfZsZurueck(a.zs);
+    zfAbsZurueck(a.abs); zrZurueck(a.zr); zfZsZurueck(a.zs); zfRoZurueck(a.ro);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn; zfKaFlag=!!a.ka;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
@@ -325,6 +326,7 @@
       gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
       modus:zfRfModus(),
       ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfSrAn()?zfRfVorher.get(zfRfSchluessel(u))||0:0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
+      ...(zfRoAn()&&!zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRoZ.punkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfRfVorher.get(zfRfSchluessel(u))||0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
       naechste:null};
   }
   // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
@@ -353,7 +355,8 @@
     // ETAPPENPUNKTE-SPALTE (02.01., nur Anzeige): Punkte je Etappe, aus denen die Summe rfPunkte besteht (laufende Etappe: Rest zur Summe; null = noch keine).
     if(solo){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u), jetzt=e.rfPunkte!=null&&e.art!=="wartet"?e.rfPunkte-(zfRfSoloPunkte.get(k)||0):null;
       e.etPunkte=[0,1,2].map(i=>i<idx?((zfRfEtappenZeit[i]&&zfRfEtappenZeit[i].pkt&&zfRfEtappenZeit[i].pkt.get(k))||0):i===idx?jetzt:null); } }
-    return {etappe:idx+1,von:N,modus:zfRfModus(),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
+    if(zfRoAn()){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u); e.rfPunkte=zfRoPunkte(u); const jetzt=e.art!=="wartet"?e.rfPunkte-(zfRoZ.punkte.get(k)||0):null; e.etPunkte=[0,1,2].map(i=>i<idx?((zfRoZ.etappen[i]&&zfRoZ.etappen[i][k])||0):i===idx?jetzt:null); } }
+    return {etappe:idx+1,von:N,modus:zfRfModus(),...(zfRoAn()?{etappenpunkte:zfRoTeam(),gleichNachZeit:true}:{}),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
@@ -451,6 +454,7 @@
   // Pseudo-Zeit fuer die Rangordnung im Solo-Modus (kleiner = besser): fehlende Punkte zur Hoechstzahl, dazu ein Hundertstel je Platz als Gleichstandsregel.
   function zfRfWertZeit(u){
     const z=bahnZeit(u);
+    if(z!=null&&zfRoAn())return zfRoWertZeit(u,zfSrRang(u,bahnZeit));   // Rollen (61-12c): Etappenpunkte statt Gesamtzeit, Gleichstand wie Solo nach Gesamtzeit
     if(z==null||!zfRfSolo())return z;
     const N=LAEUFER.length, pl=zfRfEtappenPlatz(u), p=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?N+1-pl:0);
     return (3*N-p)+0.01*(zfSrAn()?zfSrRang(u,bahnZeit):pl);
@@ -740,7 +744,7 @@
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite); };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite)&&zfRoAbriss(u)===1; };   // Rollen: wer abreisst, wird nicht von der Gruppe mitgezogen
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){

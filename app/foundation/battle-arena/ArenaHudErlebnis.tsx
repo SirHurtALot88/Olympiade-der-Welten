@@ -1946,9 +1946,9 @@ export default function ArenaHudErlebnis({
     return (
       <ZfEndKette
         felder={[
-          { nr: 1, kopf: "Zeit", text: "jeder fährt für sich" },
-          { nr: 2, kopf: "Platz", text: stand.zf.rundfahrt?.modus === "solo" ? "nach Punkten je Etappe" : `alle ${N} nach Zeit` },
-          { nr: 3, kopf: "Punkte", text: `Platz 1 = ${N} … letzter = 1` },
+          { nr: 1, kopf: "Zeit", text: stand.zf.rundfahrt?.etappenpunkte ? "nur zur Info" : "jeder fährt für sich" },
+          { nr: 2, kopf: "Platz", text: stand.zf.rundfahrt?.modus === "solo" || stand.zf.rundfahrt?.etappenpunkte ? "nach Punkten je Etappe" : `alle ${N} nach Zeit` },
+          { nr: 3, kopf: "Punkte", text: stand.zf.rundfahrt?.etappenpunkte ? "Vorne bringt mehr" : `Platz 1 = ${N} … letzter = 1` },
           { nr: 4, kopf: "Team-Score", text: `${de1(stand.zf.seiten[0])} : ${de1(stand.zf.seiten[1])}` },
           { nr: 5, kopf: "Ergebnis", text: zahlen && !istPod ? `${zahlText(zahlen[0])} : ${zahlText(zahlen[1])}` : "–" },
           { nr: 6, kopf: "Liga", text: ligaText, hell: true },

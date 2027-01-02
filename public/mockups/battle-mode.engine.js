@@ -72428,6 +72428,7 @@ function hypot(...werte) {
       if(vorStart)p=0;
       punkte.set(u.id,p); seiten[u.seite]+=p;
     });
+    if(zfRoAn()&&!vorStart){ zfRoLohn(reihe,punkte); seiten[0]=0; seiten[1]=0; for(const u of reihe)seiten[u.seite]+=punkte.get(u.id)||0; }   // Helferlohn (61-12c), nur Spielerpunkte
     return {reihe,punkte,seiten,vorStart};
   }
   // Der Wert, nach dem die Bahnen ihre Solo-Duelle paaren (Stand UND Duellkarten): Laeuferpunkte auf eine Nachkommastelle.
@@ -72664,6 +72665,13 @@ function hypot(...werte) {
       // je Fahrer zeigen), auf eine Nachkommastelle wie angezeigt -- ein angezeigter Gleichstand ist ein Remis. Die
       // Zeitsummen bleiben als `zusatz` (Info), `zeiten` (Anzeige-Zahl der Buchung) entfaellt, weil sie nicht mehr das
       // Ergebnis ist. Vorher gewann WW mit 5 Fahrern gegen 6 ueber die kleinere Zeitsumme (29,8 gegen 39,5 Punkte).
+      // ROLLEN (02.01., 61-12c): das Teamergebnis sind die Etappenpunkte; die Spielerpunkte (`punkte`, mit Helferlohn) bleiben getrennt.
+      if(zfRoAn()){
+        const pS=w.vorStart?[0,0]:zfRoTeam(), d=Math.abs(pS[0]-pS[1]);
+        return {seiten:pS, suffix:alleFertig?"Etappenpunkte":"Etappenpunkte (Zwischenstand)", punkte:w.punkte, gewertet:alleFertig,
+          vorStart:!!w.vorStart, zusatz, bannerZusatz:alleFertig&&d>0?"mit "+d+" Etappenpunkten Vorsprung":null,
+          delta:null, deltaSeite:null, fmt, zeiten:null, einMass:true};
+      }
       if(einMassNeu()){
         const r1=(v)=>Math.round(v*10)/10;
         const pS=[r1(w.seiten[0]),r1(w.seiten[1])];
@@ -82885,7 +82893,7 @@ function hypot(...werte) {
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
-    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu(); zfZsNeu();
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu(); zfZsNeu(); zfRoNeu();
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
@@ -82893,7 +82901,7 @@ function hypot(...werte) {
     zfKnFlag=ZF_KN_QA!=null?!!ZF_KN_QA:zfKaFlag||!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenKontaktNaehe==="neu");   // die echte Karte schliesst die echte Naehe ein (Kontakte in Metern derselben Karte)
   }
   // Aufruf in bauSpurt() fuer jede andere Bahn: kein Rundfahrt-Zustand ausserhalb des Zeitfahrens.
-  function zfRfAus(){ zfAbsListe=null; zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
+  function zfRfAus(){ zfAbsListe=null; zfRoNeu(); zfRfSatz=null; zfAbFlag=false; zfEpFlag=false; zfElFlag=false; zfKnFlag=false; zfKaFlag=false; zfRfIdx=0; zfRfUebergang=false; zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null; zfRfVorgeladen=null; zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; }
   // Streckentyp der laufenden Etappe (zfTypWaehlen in 61-11 fragt zuerst hier).
   // S1 STRECKEN-ABSCHNITTE (Stempel streckenAbschnitte, Konzept docs/design/strecken-abschnitte-14-12.md): NUR in einer Rundfahrt UND mit Umschlag-Feld. Ohne beides liefert zfAbAn() falsch und jede Stelle,
   // die danach fragt, bleibt bit-gleich (Fingerabdruck). Wirkung: Karte 104 x 72 (61-09), Weg als Spuren (Start/Ziel 6, danach 3), Massenstart 6 x 2 nach Slots (hier), Einzelstart des Zeitfahrens von Slot 6 bis Slot 1.
@@ -82926,6 +82934,7 @@ function hypot(...werte) {
       z.set(k,neu-alt); zfRfVorher.set(k,neu);
     }
     if(zfRfSolo()){ const N=LAEUFER.length; LAEUFER.filter(u=>!u.raus&&z.get(zfRfSchluessel(u))!=null).sort((a,b)=>z.get(zfRfSchluessel(a))-z.get(zfRfSchluessel(b))||a.id-b.id).forEach((u,i)=>{ const k=zfRfSchluessel(u); zfRfSoloPunkte.set(k,(zfRfSoloPunkte.get(k)||0)+N-i); (z.pkt||(z.pkt=new Map())).set(k,N-i); }); }   // R5: Platz 1 = N Punkte (12) bis Platz N = 1
+    zfRoEtappeBuchen();   // Rollen (61-12c): Etappenpunkte, solange Rennuhr und Zieleinlauf dieser Etappe stehen
     zfRfEtappenZeit.push(z); zfRfDauer.push(rennT);
     const tafel=stumm?null:zfRfTafelDaten(z,zfRfIdx);   // R2: Daten der gelaufenen Etappe, solange LAEUFER noch das alte Rennen ist
     zfRfKontakteFrueher.push(...zfKontaktStand().log); zfRfKartenFrueher.push(...zfSchiriKartenLesen());   // vor dem Bau: danach sind beide Listen leer
@@ -82988,10 +82997,10 @@ function hypot(...werte) {
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern(),zs:zfZsSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern(),zs:zfZsSichern(),ro:zfRoSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
-    zfAbsZurueck(a.abs); zrZurueck(a.zr); zfZsZurueck(a.zs);
+    zfAbsZurueck(a.abs); zrZurueck(a.zr); zfZsZurueck(a.zs); zfRoZurueck(a.ro);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn; zfKaFlag=!!a.ka;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
@@ -83157,6 +83166,7 @@ function hypot(...werte) {
       gesamt:gesamt.map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,zeit:bahnRealSek(x.sim),ab:bahnRealSek(x.sim-bestG),vorher:altRang?altRang.get(x.id)||null:null})),
       modus:zfRfModus(),
       ...(zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRfSoloPunkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfSrAn()?zfRfVorher.get(zfRfSchluessel(u))||0:0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
+      ...(zfRoAn()&&!zfRfSolo()?{punkte:lauf.map(u=>({n:u.n,seite:u.seite,punkte:zfRoZ.punkte.get(zfRfSchluessel(u))||0,id:u.id,ges:zfRfVorher.get(zfRfSchluessel(u))||0})).sort((a,b)=>b.punkte-a.punkte||a.ges-b.ges||a.id-b.id).map((x,k)=>({n:x.n,seite:x.seite,platz:k+1,punkte:x.punkte}))}:{}),
       naechste:null};
   }
   // Der Block `rundfahrt` im Anzeige-Stand (zfAnzeigeStand in 64-06): Etappe x von 3, die drei Etappen, "offen" vor der ersten Zeit, Etappensieger, die laufende Tafel.
@@ -83185,7 +83195,8 @@ function hypot(...werte) {
     // ETAPPENPUNKTE-SPALTE (02.01., nur Anzeige): Punkte je Etappe, aus denen die Summe rfPunkte besteht (laufende Etappe: Rest zur Summe; null = noch keine).
     if(solo){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u), jetzt=e.rfPunkte!=null&&e.art!=="wartet"?e.rfPunkte-(zfRfSoloPunkte.get(k)||0):null;
       e.etPunkte=[0,1,2].map(i=>i<idx?((zfRfEtappenZeit[i]&&zfRfEtappenZeit[i].pkt&&zfRfEtappenZeit[i].pkt.get(k))||0):i===idx?jetzt:null); } }
-    return {etappe:idx+1,von:N,modus:zfRfModus(),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
+    if(zfRoAn()){ for(const e of eintraege){ const u=LAEUFER.find(x=>x.id===e.id); if(!u)continue; const k=zfRfSchluessel(u); e.rfPunkte=zfRoPunkte(u); const jetzt=e.art!=="wartet"?e.rfPunkte-(zfRoZ.punkte.get(k)||0):null; e.etPunkte=[0,1,2].map(i=>i<idx?((zfRoZ.etappen[i]&&zfRoZ.etappen[i][k])||0):i===idx?jetzt:null); } }
+    return {etappe:idx+1,von:N,modus:zfRfModus(),...(zfRoAn()?{etappenpunkte:zfRoTeam(),gleichNachZeit:true}:{}),...(solo&&zfSrAn()?{gleichNachZeit:true}:{}),...(solo&&!zfSrAn()&&zfRfSatz[N-1].art==="zeitfahren"?{punkteNachZieleinlauf:true}:{}),
       satz:zfRfSatz.map((e,i)=>({...zfRfEtappenInfo(i),stufe:i<idx?"fertig":i===idx?(fertigAlle?"fertig":"laeuft"):"offen"})),
       offen:keinePlaetze, sieger,
       tafel:zfRfTafelHalt()?{rest:+Math.max(0,zfRfTafel.bis-zfRfJetzt()).toFixed(2),...zfRfTafel.daten}:null};
@@ -83283,6 +83294,7 @@ function hypot(...werte) {
   // Pseudo-Zeit fuer die Rangordnung im Solo-Modus (kleiner = besser): fehlende Punkte zur Hoechstzahl, dazu ein Hundertstel je Platz als Gleichstandsregel.
   function zfRfWertZeit(u){
     const z=bahnZeit(u);
+    if(z!=null&&zfRoAn())return zfRoWertZeit(u,zfSrRang(u,bahnZeit));   // Rollen (61-12c): Etappenpunkte statt Gesamtzeit, Gleichstand wie Solo nach Gesamtzeit
     if(z==null||!zfRfSolo())return z;
     const N=LAEUFER.length, pl=zfRfEtappenPlatz(u), p=(zfRfSoloPunkte.get(zfRfSchluessel(u))||0)+(pl>0?N+1-pl:0);
     return (3*N-p)+0.01*(zfSrAn()?zfSrRang(u,bahnZeit):pl);
@@ -83572,7 +83584,7 @@ function hypot(...werte) {
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite); };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite)&&zfRoAbriss(u)===1; };   // Rollen: wer abreisst, wird nicht von der Gruppe mitgezogen
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){
@@ -84205,7 +84217,8 @@ function hypot(...werte) {
   const ZF_ZS=Object.freeze({rufM:18, kraftMin:0.1, fuehrKraft:0.25, zielM:1.0, abloesM:2.5, reiheM:1.15, spar1:0.40, spar2:0.50, nutzF:1.12, nutzAb:0.65, zugS:1.2, unten:0.8, oben:1.14, ran:1.22, hintenM:8, wartM:7,
     seitM:0.8, vorbeiM:3, suchS:25, suchM:2.5, wegM:25, kiNahM:10, kiAb:0.15});
   let ZF_ZS_QA=null;   // Messhebel/Test: false = aus, true = an, null = Umschlag
-  const zfZsAn=()=>zfZwAn()&&(ZF_ZS_QA!=null?!!ZF_ZS_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufSchutz==="neu"));
+  const zfZsRufAn=()=>zfZwAn()&&(ZF_ZS_QA!=null?!!ZF_ZS_QA:!!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zurufSchutz==="neu"));
+  const zfZsAn=()=>zfZsRufAn()||zfRoAn();   // Mechanik: Team-Ruf "schutz" oder Helfer-Rolle (61-12c)
   // Stand je Spiel (Namen, nicht Figuren: jede Etappe baut neue): Helfer-Reihe je Seite (nur laufende Etappe) und gesparte Puste je Kapitaen (ganzes Spiel)
   let zfZsZ={e:-1, g:[[],[]], gespart:new Map(), konto:new Map()};   // konto: in dieser Etappe gesparte, noch nicht ausgegebene Puste (Tanks)
   const zfZsW=new WeakMap();    // je Laeufer: {an, f Tempofaktor, q Querlage in m}
@@ -84217,16 +84230,17 @@ function hypot(...werte) {
   const zfZsStand=()=>{ if(zfZsZ.e!==zfRfIdx){ zfZsZ.e=zfRfIdx; zfZsZ.g=[[],[]]; zfZsZ.konto.clear(); } return zfZsZ; };
   const zfZsReihe=(seite)=>zfZsStand().g[seite];
   const zfZsHelfer=(u)=>disc==="time-trial"&&zfZsAn()?zfZsReihe(u.seite).find(x=>x.n===u.n)||null:null;
-  const zfZsKap=(u)=>disc==="time-trial"&&zfZsAn()&&zfZsReihe(u.seite).length>0&&zfZrKapitaen(u.seite)===u;
+  // SCHUETZLING je Helfer (02.01.): Eintrag {n, ziel}; zfZsKap = "jemand faehrt fuer mich" (Vorgabe Kapitaen)
+  const zfZsKap=(u)=>disc==="time-trial"&&zfZsAn()&&zfZsReihe(u.seite).some(x=>x.ziel===u.n);
   // der Kapitaen ist "dabei" (kein eigener Angriff, keine Abloesung), solange ein Helfer wirklich vor ihm faehrt
-  const zfZsDabei=(u)=>!!zfZsHelfer(u)||(zfZsKap(u)&&zfZsReihe(u.seite).some(x=>x.jetzt));
+  const zfZsDabei=(u)=>!!zfZsHelfer(u)||(zfZsKap(u)&&zfZsReihe(u.seite).some(x=>x.ziel===u.n&&x.jetzt));
   // wer in keine Tempo-Angleichung passt: "Freie Fahrt" (unter dem Stempel echt)
-  const zfZsFrei=(seite)=>zfZsAn()&&zfZrHaltung(seite)==="frei";
+  const zfZsFrei=(seite)=>zfZsRufAn()&&zfZrHaltung(seite)==="frei";
   const zfZrBleibt=(u)=>zfZrHaelt(u)||zfZrOpfert(u)||zfZsDabei(u);   // R6: kein eigener Angriff
   // DIE GESPARTE PUSTE WIRD GEFAHREN: sind die Helfer weg (oder im letzten Drittel), faehrt der Kapitaen mit ihr schneller (dritte Potenz) - nur so viel, wie er wirklich gespart hat. Keine Zeitgutschrift.
   const zfZsNutzt=(u)=>{
     if(disc!=="time-trial"||!zfZsAn()||!zfRfGridAn()||u.leer||!((zfZsStand().konto.get(zfRfSchluessel(u))||0)>0))return false;
-    return !zfZsReihe(u.seite).length||u.pos>=ZF_ZS.nutzAb;
+    return !zfZsKap(u)||u.pos>=ZF_ZS.nutzAb;
   };
   // Querlage wie in 61-09 zfIsoFuss (ohne Ausscheren), in Metern
   function zfZsBasisQuer(u){
@@ -84244,12 +84258,17 @@ function hypot(...werte) {
     const strecke=zfStreckeF()!==1?(W-170)*zfStreckeF():W-170;
     for(const u of LAEUFER){ const w=zfZsW.get(u); if(w&&w.an&&!Z.g[u.seite].some(x=>x.n===u.n)){ w.f=1; w.q*=1-dtQ; if(Math.abs(w.q)<0.02||u.fertig!=null)w.an=false; } }
     for(const seite of [0,1]){
-      let g=Z.g[seite]; if(!g.length)continue;
-      const kap=zfZrKapitaen(seite); if(!zfRfGridAn()||!kap||kap.fertig!=null||kap.raus){ Z.g[seite]=[]; continue; }
+      const alle=Z.g[seite]; if(!alle.length)continue;
+      if(!zfRfGridAn()){ Z.g[seite]=[]; continue; }
+      const rest=[];
+      for(const ziel of [...new Set(alle.map(x=>x.ziel))]){
+      let g=alle.filter(x=>x.ziel===ziel);
+      const kap=LAEUFER.find(o=>o.seite===seite&&o.n===ziel); if(!kap||kap.fertig!=null||kap.raus)continue;
       const figur=(x)=>LAEUFER.find(o=>o.seite===seite&&o.n===x.n);
       g=g.filter(x=>{
         const u=figur(x); if(!u||u.fertig!=null||u.raus)return false;
         if(u.leer){ zfZsWort(u,"ZU LEER"); return false; }
+        if(u.v>1&&zfRoMussRaus(u,(1-u.pos)*strecke/u.v)){ zfZsWort(u,"REISST AB"); return false; }
         const d=(u.pos-kap.pos)*L;
         if((x.da&&d<-K.vorbeiM)||d<-K.wegM||(x.da&&d>K.wartM)||(!x.da&&rennT-x.t0>zfSimVon(K.suchS)&&Math.abs(K.zielM-d)>K.suchM)){ zfZsWort(u,"KANN NICHT MITHALTEN"); return false; }
         return true;
@@ -84259,7 +84278,7 @@ function hypot(...werte) {
       if(g.length>1){ let b=g[0]; for(const x of g)if(weg(x)<weg(b))b=x; if(b!==g[0]&&weg(b)+1<weg(g[0]))g=[b,...g.filter(x=>x!==b)]; }
       // Abloesen: ist der Vorderste muede und ein frischerer schon in seiner Naehe, geht er heraus
       if(g.length>1){ const v=figur(g[0]); if(zfRfR6Rf(v)<K.fuehrKraft&&g.slice(1).some(x=>zfRfR6Rf(figur(x))>=K.fuehrKraft&&weg(x)<=K.abloesM)){ zfZsWort(v,"LÖST AB"); g=g.slice(1); } }
-      Z.g[seite]=g;
+      rest.push(...g);
       const kq=zfZsBasisQuer(kap)+zfRfR7Quer(kap);
       g.forEach((x,i)=>{
         const u=figur(x); let w=zfZsW.get(u); if(!w){ w={an:false,f:1,q:0}; zfZsW.set(u,w); }
@@ -84276,11 +84295,13 @@ function hypot(...werte) {
         const vor=d>=0.5&&d<=1.6+K.reiheM*i&&Math.abs(w.q-(kq-ub))<=0.4;
         x.jetzt=vor; if(vor)x.da=true;
       });
+      }
+      Z.g[seite]=rest;
     }
   }
-  function zfZsDazu(u){
-    const g=zfZsReihe(u.seite), kap=zfZrKapitaen(u.seite); if(!kap||kap===u||g.some(x=>x.n===u.n))return;
-    g.push({n:u.n,t0:rennT,da:false,jetzt:false});
+  function zfZsDazu(u,zielName){
+    const g=zfZsReihe(u.seite), kap=(zielName&&LAEUFER.find(o=>o.seite===u.seite&&o.n===zielName))||zfZrKapitaen(u.seite); if(!kap||kap===u||g.some(x=>x.n===u.n))return;
+    g.push({n:u.n,ziel:kap.n,t0:rennT,da:false,jetzt:false});
     // Reihenfolge: wer noch Kraft zum Fuehren hat, zuerst, dann der Naechste am Kapitaen
     const fig=(x)=>LAEUFER.find(o=>o.seite===u.seite&&o.n===x.n);
     const rang=(x)=>{ const o=fig(x); return (zfRfR6Rf(o)<ZF_ZS.fuehrKraft?1000:0)+Math.abs(o.pos-kap.pos)*zfRfL(); };
@@ -84292,7 +84313,7 @@ function hypot(...werte) {
     if(!zfZsKap(u))return null;
     const S=ZF_RF_SCHATTEN, L=zfRfL(), fu=zfRfFuss(u); let best=null, bestD=99, bestL=0, n=0;
     for(const o of LAEUFER){
-      if(o===u||o.seite!==u.seite||o.fertig!=null||!zfZsHelfer(o))continue;
+      if(o===u||o.seite!==u.seite||o.fertig!=null||!(zfZsHelfer(o)&&zfZsHelfer(o).ziel===u.n))continue;
       const dl=(o.pos-u.pos)*L; if(dl<=0||dl>S.reiheM)continue;
       const fo=zfRfFuss(o), dist=Math.hypot(fo[0]-fu[0],fo[1]-fu[1]), lat=Math.sqrt(Math.max(0,dist*dist-dl*dl));
       if(lat<=S.reiheSeitM)n++;
@@ -84302,7 +84323,8 @@ function hypot(...werte) {
   }
   // Mitzaehlen (64-02, direkt vor dem Abzug): gesparte Puste des Kapitaens und, nur im Bilanz-Lauf, der Verbrauch je Fahrer
   function zfZsBuchen(u,zehr,dt){
-    if(disc!=="time-trial"||!zrAn())return;
+    if(disc!=="time-trial"||!(zrAn()||zfRoAn()))return;
+    zfRoBuchen(u,dt);
     const so=u.imSchatten?zfRfSog.get(u):null;
     const nutzt=zfZsNutzt(u);
     if(so&&so.schutz){ const k=zfRfSchluessel(u), s=zehr*(1/so.spar-1)*dt*10/Math.max(1,u.reserveMax); zfZsZ.gespart.set(k,(zfZsZ.gespart.get(k)||0)+s*100); zfZsStand().konto.set(k,(zfZsZ.konto.get(k)||0)+s); }
@@ -84316,7 +84338,7 @@ function hypot(...werte) {
   function zfZsBruecke(seite){
     if(!zfZsAn())return null;
     const kap=zfZrKapitaen(seite); if(!kap)return null;
-    const g=zfZsReihe(seite), gespart=zfZsZ.gespart.get(zfRfSchluessel(kap))||0; if(!g.length&&!gespart)return null;
+    const g=zfZsReihe(seite).filter(x=>x.ziel===kap.n), gespart=zfZsZ.gespart.get(zfRfSchluessel(kap))||0; if(!g.length&&!gespart)return null;
     const so=zfRfSog.get(kap);
     return {kapitaen:kap.n, helfer:g.map(x=>x.n), aktiv:!!(g.length&&kap.fertig==null&&kap.imSchatten&&so&&so.schutz), gespart:Math.round(gespart*10)/10};
   }
@@ -84334,7 +84356,7 @@ function hypot(...werte) {
       }
       const wort=(s)=>st.seiten[s]>st.seiten[1-s]?"Sieg":st.seiten[s]<st.seiten[1-s]?"Niederlage":"Remis";
       const ab=(s)=>{ const d=Math.abs(team[0]-team[1]); return wort(s)+(wort(s)==="Remis"?"":" um "+d.toFixed(1).replace(".",",")+" s"); };
-      return {fahrer,team,ergebnis:[ab(0),ab(1)]};
+      return {fahrer,team,ergebnis:[ab(0),ab(1)],rollen:zfRoBericht(),spieler:Object.fromEntries(LAEUFER.map(u=>[zfRfSchluessel(u),+(bahnRangliste().punkte.get(u.id)||0).toFixed(2)]))};
     } finally { zfZrMess=mess; M.zurueck(g); stumm=alt; }
   }
   const zfZrW=new WeakMap();         // je Laeufer (nur diese Etappe): {halt, opfer, risiko, rutschBis, sektor, rutschT}
@@ -84464,10 +84486,10 @@ function hypot(...werte) {
     figur:(seite,n)=>LAEUFER.find(o=>o.seite===seite&&o.n===n)||null,
     spieler:(u)=>kontaktSpielerMap.get(u), kapitaen:(seite)=>zfZrKapitaen(seite),
     karte:(u)=>({kraft:Math.round(zfRfR6Rf(u)*100), fertig:u.fertig!=null, raus:!!u.raus, ...(zfZwAn()&&u.fertig==null&&!u.raus?{lage:zfZwLage(u)}:{})}),
-    befehle:()=>zfRfGridAn()?(zfZsAn()?ZF_ZR_FELD_S:ZF_ZR_FELD):ZF_ZR_ZEIT, alleBefehle:{...ZF_ZR_FELD_S,...ZF_ZR_ZEIT},
-    haltungen:()=>zfRfGridAn()||zfRfTafel||rennT<=0?(zfZsAn()?ZF_ZR_HALTUNG_S:ZF_ZR_HALTUNG):null, haltungStandard:"kapitaen",
+    befehle:()=>zfRfGridAn()?(zfZsRufAn()?ZF_ZR_FELD_S:ZF_ZR_FELD):ZF_ZR_ZEIT, alleBefehle:{...ZF_ZR_FELD_S,...ZF_ZR_ZEIT},
+    haltungen:()=>zfRfGridAn()||zfRfTafel||rennT<=0?(zfZsRufAn()?ZF_ZR_HALTUNG_S:ZF_ZR_HALTUNG):null, haltungStandard:"kapitaen",
     // SCHUTZ (02.01.): Team-Ruf, Hindernisse nach dem Hoeren und Gruende
-    teamBefehle:()=>zfRfGridAn()&&zfZsAn()?["schutz"]:[],
+    teamBefehle:()=>zfRfGridAn()&&zfZsRufAn()?["schutz"]:[],
     teamHoerer:(seite)=>{ const k=zfZrKapitaen(seite); return LAEUFER.filter(u=>u.seite===seite&&u!==k&&u.fertig==null&&!u.raus&&(u.startT||0)<=rennT).sort((a,b)=>(zfRfSlot.get(a)??9)-(zfRfSlot.get(b)??9)); },
     teamGrund:(seite,befehl,t,wirken)=>{
       const k=zfZrKapitaen(seite); if(!k)return "kein Kapitän"; if(k.fertig!=null||k.raus)return "Kapitän ist im Ziel"; if((k.startT||0)>t)return "noch nicht gestartet";
@@ -84536,8 +84558,9 @@ function hypot(...werte) {
   };
   // Jeder Rechenschritt (64-02, vor R6): Rufe und Co-Trainer (Kern), dann die Rutscher bei vollem Risiko
   function zfZrSchritt(){
-    if(disc!=="time-trial"||!zrAn())return;
-    zrSchritt();
+    if(disc!=="time-trial"||!(zrAn()||zfRoAn()))return;
+    if(zrAn())zrSchritt();
+    zfRoSchritt();
     zfZsSchritt(1/60);
     for(const u of LAEUFER){
       const s=zfZrW.get(u); if(!s||u.fertig!=null||u.raus)continue;
@@ -84560,11 +84583,11 @@ function hypot(...werte) {
     return z.einbruch&&rennT<z.ab?ZF_ZW.antritt:z.f;
   }
   function zfZrGrundTempo(u){
-    if(!zrAn()||disc!=="time-trial")return 1;
+    if(disc!=="time-trial"||!(zrAn()||zfRoAn()))return 1;
     const s=zfZrW.get(u);
     let f=1;
     if(zfRfGridAn()&&zfZrHaltung(u.seite)==="tempo"&&zfRfR6Rf(u)>ZF_ZR.tempoKraftMin)f*=ZF_ZR.tempoHaltung;
-    const hf=zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1);
+    const hf=(zfZsHelfer(u)?(zfZsRoh?1:(zfZsW.get(u)||{f:1}).f):(zfZsNutzt(u)?ZF_ZS.nutzF:1))*(zfZsRoh?1:zfRoTempo(u)*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u));
     if(!s)return f*hf;
     if(s.rutschBis>rennT)return f*hf*ZF_ZR.rutschTempo;
     f*=hf;
@@ -84579,7 +84602,11 @@ function hypot(...werte) {
     return f;
   }
   // Helfer im Schutz: sein Tempofaktor kostet bzw. spart in der dritten Potenz
-  const zfZrZehr=(u)=>{ if(zfZsHelfer(u)){ const h=(zfZsW.get(u)||{f:1}).f; return h*h*h; } const f=zfZrGrundTempo(u); return f<=1?1:f*f*f; };
+  const zfZrZehr=(u)=>{
+    const x=zfZsHelfer(u), r=zfRoTempo(u), r3=r*r*r;
+    if(x){ const h=(zfZsW.get(u)||{f:1}).f; return h*h*h*r3*(x.jetzt&&zfRoAn()?ZF_RO.wind:1); }
+    const f=zfZrGrundTempo(u)/(r*zfRoZug(u)*zfRoBeine(u)*zfRoAbriss(u)); return (f<=1?1:f*f*f)*r3;   // Dauerzustand spart bzw. kostet, der Zug im Windschatten kostet nichts
+  };
   // Vorrang (30.12.): solange ein Ruf frisch ist, schweigen Paar-Marken und fremde Sprechblasen in der Naehe des Gerufenen. Nur Anzeige.
   function zfZrNahFrisch(u){
     if(disc!=="time-trial"||!zrAn()||!u)return false;
@@ -84609,10 +84636,17 @@ function hypot(...werte) {
     ctx.restore();
   }
   function zfZrZeichnen(liste){
-    if(disc!=="time-trial"||!zrAn()||stumm)return;
+    if(disc!=="time-trial"||!(zrAn()||zfRoAn())||stumm)return;
     for(const e of liste){
       const [u,x,y,sk]=e; if(u.fertig!=null)continue;
       if(zfZsKap(u)||zfZsNutzt(u))zfZsKapZeichnen(u,x,y,sk);
+      // Abriss nach dem Helfen (rennRollen): solange der Helfer zurueckzahlt, steht das rot an der Figur (nur Bild)
+      if(zfRoAbriss(u)<1){
+        const fh=52.5*sk;
+        zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:"#ff5a4d",txt:"REISST AB",frisch:false,alter:0,gehoert:true,
+          etikett:zfFreiImBild(x,y,fh)?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
+        continue;
+      }
       const hx=zfZsHelfer(u);
       if(hx){
         const m=zrMarke(u), frisch=m&&rennT>=m.t&&rennT<m.t+zfSimVon(ZR.zeigS), fh=52.5*sk;
@@ -84645,12 +84679,149 @@ function hypot(...werte) {
     // unter den spuerbaren Folgen laenger (die Folge braucht einen Moment, und ein Kontakt-Halt kann davor liegen)
     for(const u of fahrende){ const m=zrMarke(u); if(m&&rennT>=m.t&&rennT<m.t+zfSimVon(zfZwAn()?ZF_ZW.kameraS:ZR.kameraS)&&(!bm||m.t>bm.t)){ best=u; bm=m; } }
     if(!best)return null;
-    if(zfZsAn()&&(bm.befehl==="schutz"||bm.befehl==="opfern")){
+    if(zfZsRufAn()&&(bm.befehl==="schutz"||bm.befehl==="opfern")){
       const kap=zfZrKapitaen(best.seite), g=zfZsReihe(best.seite), vorn=g.length?LAEUFER.find(o=>o.seite===best.seite&&o.n===g[0].n):null;
       if(kap&&kap.fertig==null&&vorn)return {id:kap.id,duell:Math.abs(vorn.pos-kap.pos)*zfRfL()<=12?vorn.id:null,regel:5,art:"angriff",grund:"Zuruf · Schutz für "+kap.n};
     }
     const k=bm.befehl==="opfern"?zfZrKapitaen(best.seite):null, duell=k&&k!==best&&Math.abs(k.pos-best.pos)*zfRfL()<=4?k.id:null;
     return {id:best.id,duell,regel:5,art:"angriff",grund:"Zuruf · "+best.n+(bm.hoert?": "+(ZF_ZR_FELD_S[bm.befehl]||ZF_ZR_ZEIT[bm.befehl]):" hört nicht: "+bm.warum)};
+  }
+  // ==================== ZEITFAHREN: ROLLEN, HELFER MIT PREIS, ETAPPENPUNKTE (02.01., Stempel rennRollen, docs/regeln/zeitfahren-rollen.md) ====================
+  // Chris 02.01.: "Helfer, die einfach versuchen, den Wind aufzufangen fuer den Team-Captain ... Und den Rest macht der Spieler." NUR im Team-Rennen der Rundfahrt und nur mit
+  // `formatByDisciplineId.rennRollen="neu"`; ohne Feld liefert alles hier falsch/1/null und der Motor rechnet wie vorher. Kein rr(), kein Feld an Figur-Objekten.
+  // DATEN (Taktikseite und Live-Eingriffe schreiben spaeter dieselbe Form): echterKader.rennRollen = [Seite0, Seite1], je {"<Name>":{rolle:"helfer", schuetzling:"<Name>"|null (Kapitaen), tempo:"schneller"|"schonen"|null}}.
+  // Ohne Angabe fuer eine Seite gilt der Vorschlag unten.
+  const ZF_RO=Object.freeze({
+    wind:1.30,           // Verbrauch des Helfers, solange er wirklich vor seinem Schuetzling im Wind faehrt
+    muede:0.0025, muedeMax:0.20,                 // Preis der Wind-Arbeit: je Anzeige-Sekunde im Wind 0,25 % Tempo fuer den Rest der Etappe (schwere Beine), hoechstens 20 %
+    zug:1.01,            // Tempo des Schuetzlings im Windschatten eines Helfers (der Helfer nimmt ihm den Wind)
+    schneller:1.03, schonen:0.97,                // Dauerzustand je Fahrer: Tempofaktor, Verbrauch in der dritten Potenz
+    abstandM:6, pauseS:4, kraftMin:0.25,         // Helfer geht wieder vor, wenn er nah genug und noch bei Kraft ist
+    lohnS:60, lohnAb:0.3, lohnBoden:0.9, lohnSieg:0.2,   // Helferlohn: volle Arbeit = 60 Anzeige-s im Wind; ab 30 % mindestens 90 % der erwarteten Punkte; Sieg des Schuetzlings bis 20 % seiner Punkte
+    abriss:0.12, rueck:0.7,  // Abriss nach dem Helfen: 12 % langsamer, bis das 0,7-Fache des Schubs (Tempo ueber dem eigenen) wieder verloren ist
+    kapAbstand:7         // Vorschlag: kein Helfer, wenn der Kapitaen mehr als so viele Eignungspunkte unter dem besten Mitfahrer liegt
+  });
+  // Etappenpunkte je Teilnehmerzahl: Feld-Etappe nach Reihenfolge im Ziel (steil), Zeitfahr-Etappe nach Zeit (gleichmaessige Stufen), Summe je Zeile gleich.
+  const ZF_RO_FELD=Object.freeze({4:[25,15,8,3], 6:[25,17,11,7,4,1], 8:[25,18,13,9,6,4,2,1], 10:[25,18,14,11,8,6,4,2,1,0], 12:[25,18,15,12,10,8,6,4,2,1,0,0]});
+  const ZF_RO_ZEIT=Object.freeze({4:[18,15,11,7], 6:[18,15,12,9,7,4], 8:[17,15,13,11,9,7,4,2], 10:[16,14,13,11,10,8,7,5,3,2], 12:[15,14,13,11,10,9,8,7,6,4,3,1]});
+  let ZF_RO_QA=null;     // Messhebel/Test: false = aus, true = an, {rollen:[Seite0,Seite1]} = an mit Plan; null = Umschlag
+  const zfRoAn=()=>{
+    if(disc!=="time-trial"||!zfRfAn()||zfRfSolo())return false;
+    if(ZF_RO_QA!=null)return !!ZF_RO_QA;
+    return !!(typeof echterKader!=="undefined"&&echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.rennRollen==="neu");
+  };
+  // Stand je Spiel (Namen, nicht Figuren): Punkte der gelaufenen Etappen, geleistete Wind-Arbeit je Helfer, Pause bis zum naechsten Versuch
+  let zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]};
+  let zfRoCache=null;
+  function zfRoNeu(){ zfRoZ={punkte:new Map(), etappen:[], arbeit:new Map(), pause:new Map(), beine:new Map(), schuld:new Map(), vorschlag:[null,null]}; zfRoCache=null; }
+  function zfRoSichern(){ return {punkte:new Map(zfRoZ.punkte), etappen:zfRoZ.etappen.slice(), arbeit:new Map(zfRoZ.arbeit), pause:new Map(zfRoZ.pause), beine:new Map(zfRoZ.beine), schuld:new Map(zfRoZ.schuld), vorschlag:zfRoZ.vorschlag.slice()}; }
+  function zfRoZurueck(a){ zfRoCache=null; if(!a){ zfRoNeu(); return; } zfRoZ={punkte:new Map(a.punkte), etappen:a.etappen.slice(), arbeit:new Map(a.arbeit), pause:new Map(a.pause), beine:new Map(a.beine), schuld:new Map(a.schuld), vorschlag:a.vorschlag.slice()}; }
+  // Vorschlag: Kapitaen ist Startplatz 1; Helfer sind die naechststaerksten (ab vier Fahrern bleibt der Zweite frei), ab fuenf Fahrern zwei. Kein Helfer, wenn der Kapitaen zu schwach ist.
+  function zfRoVorschlag(seite){
+    let v=zfRoZ.vorschlag[seite]; if(v)return v;
+    v={}; const kap=zfZrKapitaen(seite), andere=LAEUFER.filter(u=>u.seite===seite&&u!==kap).sort((a,b)=>b.eig-a.eig||(a.n<b.n?-1:1));
+    if(kap&&andere.length&&kap.eig>=andere[0].eig-ZF_RO.kapAbstand){
+      const k=andere.length+1, ab=k>=4?1:0, nH=k>=5?2:1;
+      for(const u of andere.slice(ab,ab+nH))v[u.n]={rolle:"helfer", schuetzling:null};
+    }
+    zfRoZ.vorschlag[seite]=v; return v;
+  }
+  function zfRoPlan(seite){
+    const q=ZF_RO_QA&&ZF_RO_QA.rollen&&ZF_RO_QA.rollen[seite];
+    const e=typeof echterKader!=="undefined"&&echterKader&&echterKader.rennRollen&&echterKader.rennRollen[seite];
+    return q||e||zfRoVorschlag(seite);
+  }
+  const zfRoEintrag=(u)=>zfRoAn()?(zfRoPlan(u.seite)[u.n]||null):null;
+  // Dauerzustand "schneller"/"schonen" (Taktik, spaeter Live-Eingriff): Tempofaktor; der Verbrauch folgt in der dritten Potenz (zfZrZehr)
+  const zfRoTempo=(u)=>{ const p=zfRoEintrag(u); return p&&p.tempo==="schneller"?ZF_RO.schneller:(p&&p.tempo==="schonen"?ZF_RO.schonen:1); };
+  // Schwere Beine: wer in dieser Etappe im Wind gearbeitet hat, faehrt den Rest etwas langsamer (das ist die Zeit, die der Helfer zahlt)
+  const zfRoBeine=(u)=>{ if(!zfRoAn())return 1; const a=zfRoZ.beine.get(zfRfSchluessel(u)); return a?1-Math.min(ZF_RO.muedeMax,ZF_RO.muede*bahnRealSek(a)):1; };
+  // Abriss: wer geholfen hat und nicht mehr in der Helfer-Reihe ist, faellt sichtbar zurueck, bis der Schub zurueckgezahlt ist
+  const zfRoAbriss=(u)=>zfRoAn()&&zfRoZ.schuld.get(zfRfSchluessel(u))>0&&!zfZsHelfer(u)?1-ZF_RO.abriss:1;
+  // Rechtzeitig aufhoeren: reicht die Reststrecke gerade noch, um den Schub zurueckzuzahlen, geht der Helfer raus (sonst kaeme er mit geschenkter Zeit ins Ziel). restS = eigene Fahrzeit bis ins Ziel
+  const zfRoMussRaus=(u,restS)=>{ if(!zfRoAn())return false; const p=zfRoEintrag(u), s=zfRoZ.schuld.get(zfRfSchluessel(u))||0; return !!(p&&p.rolle==="helfer"&&s>0&&s/ZF_RO.abriss>=restS-zfSimVon(3)); };
+  // Zug: der Schuetzling, der wirklich im Wind seines Helfers haengt, kommt etwas schneller voran
+  const zfRoZug=(u)=>{ if(!zfRoAn()||!u.imSchatten)return 1; const so=zfRfSog.get(u); return so&&so.schutz?ZF_RO.zug:1; };
+  // Helfer nach Plan wieder vor den Schuetzling schicken (Herausfallen regelt zfZsSchritt: leer, abgehaengt)
+  function zfRoSchritt(){
+    if(!zfRoAn()||!zfRfGridAn()||rennT<=ZF_RF_AUFSTELLUNG_S)return;
+    const L=zfRfL();
+    for(const u of LAEUFER){
+      const p=zfRoEintrag(u); if(!p||p.rolle!=="helfer"||u.fertig!=null||u.raus||u.leer)continue;
+      const ziel=(p.schuetzling&&LAEUFER.find(o=>o.seite===u.seite&&o.n===p.schuetzling))||zfZrKapitaen(u.seite);
+      if(!ziel||ziel===u||ziel.fertig!=null||ziel.raus||zfZsReihe(u.seite).some(x=>x.n===u.n))continue;
+      const k=zfRfSchluessel(u);
+      if((zfRoZ.pause.get(k)||0)>rennT||zfRoZ.schuld.get(k)>0||zfRfR6Rf(u)<ZF_RO.kraftMin||Math.abs(u.pos-ziel.pos)*L>ZF_RO.abstandM)continue;
+      zfRoZ.pause.set(k,rennT+zfSimVon(ZF_RO.pauseS));
+      zfZsDazu(u,ziel.n);
+    }
+  }
+  // Wind-Arbeit mitzaehlen (aus zfZsBuchen): nur solange der Helfer wirklich vor seinem Schuetzling faehrt
+  function zfRoBuchen(u,dt){
+    if(!zfRoAn())return;
+    const x=zfZsHelfer(u), k=zfRfSchluessel(u), s=zfRoZ.schuld.get(k)||0;
+    // Schub-Konto: was der Helfer-Regler ihn ueber sein eigenes Tempo schiebt (Warten zaehlt dagegen), zahlt er danach beim Abreissen zurueck
+    if(x){ const w=zfZsW.get(u); if(w)zfRoZ.schuld.set(k,Math.max(0,s+(w.f-1)*dt*ZF_RO.rueck)); }
+    else if(s>0)zfRoZ.schuld.set(k,Math.max(0,s-ZF_RO.abriss*dt));
+    if(!x||!x.jetzt)return;
+    zfRoZ.arbeit.set(k,(zfRoZ.arbeit.get(k)||0)+dt); zfRoZ.beine.set(k,(zfRoZ.beine.get(k)||0)+dt);
+  }
+  // Reihenfolge der laufenden Etappe: im Ziel nach Etappenzeit (bei Gleichstand Zieleinlauf), dahinter nach Strecke
+  function zfRoEtappeJetzt(){
+    const zeit=(u)=>{ const v=bahnZeit(u); return v==null?null:v-zfRfVorherVon(u); };
+    const im=(u)=>{ const i=rennFertig.indexOf(u); return i<0?999:i; };
+    const feld=zfRfGridAn();
+    const reihe=LAEUFER.filter(u=>!u.raus).sort((a,b)=>{
+      const za=zeit(a), zb=zeit(b);
+      if(za!=null&&zb!=null)return feld?(im(a)-im(b)):(za-zb||im(a)-im(b));
+      if((za!=null)!==(zb!=null))return za!=null?-1:1;
+      if(!feld){ const ha=bahnHochrechnung(a), hb=bahnHochrechnung(b); if(ha!==hb)return ha-hb; }
+      return b.pos-a.pos||a.id-b.id;
+    });
+    const n=LAEUFER.length, T=feld?ZF_RO_FELD:ZF_RO_ZEIT, tab=T[n]||T[n+1]||T[12], m=new Map();
+    reihe.forEach((u,i)=>m.set(zfRfSchluessel(u),{punkte:tab[i]||0, platz:i+1}));
+    return m;
+  }
+  // Gesamtstand je Schluessel: gelaufene Etappen plus laufende (vorlaeufig). Je Rechenschritt einmal.
+  function zfRoStand(){
+    const key=zfRfIdx+"|"+rennT+"|"+rennFertig.length+"|"+LAEUFER.length;
+    if(zfRoCache&&zfRoCache.key===key&&zfRoCache.l===LAEUFER)return zfRoCache.m;
+    const jetzt=rennT>0?zfRoEtappeJetzt():new Map(), m=new Map();
+    for(const u of LAEUFER){ const k=zfRfSchluessel(u), j=jetzt.get(k); m.set(k,{summe:(zfRoZ.punkte.get(k)||0)+(j?j.punkte:0), platz:j?j.platz:LAEUFER.length}); }
+    zfRoCache={key,l:LAEUFER,m}; return m;
+  }
+  const zfRoPunkte=(u)=>(zfRoStand().get(zfRfSchluessel(u))||{summe:0}).summe;
+  // Etappenende (zfRfEtappenEnde, VOR dem Bau der naechsten Etappe)
+  function zfRoEtappeBuchen(){
+    if(!zfRoAn())return;
+    const j=zfRoEtappeJetzt(), e={};
+    for(const [k,v] of j){ zfRoZ.punkte.set(k,(zfRoZ.punkte.get(k)||0)+v.punkte); e[k]=v.punkte; }
+    zfRoZ.etappen.push(e); zfRoZ.pause.clear(); zfRoZ.beine.clear(); zfRoZ.schuld.clear(); zfRoCache=null;
+  }
+  const zfRoTeam=()=>{ const s=[0,0]; for(const u of LAEUFER)s[u.seite]+=zfRoPunkte(u); return s; };
+  // Rangordnung der Wertung: Pseudo-Zeit aus Etappenpunkten (kleiner = besser), Gleichstand nach Rang der Gesamtzeit (rang)
+  function zfRoWertZeit(u,rang){ const s=zfRoStand(), v=s.get(zfRfSchluessel(u))||{summe:0}; let max=0; for(const x of s.values())if(x.summe>max)max=x.summe; return (max-v.summe+1)+0.01*rang; }
+  // HELFERLOHN, nur Spielerpunkte (nie das Teamergebnis), erst wenn alle im Ziel sind: wer im Wind gearbeitet hat, bekommt mindestens die nach Eignung erwarteten Punkte,
+  // und gewinnt sein Schuetzling, bis zu 40 % von dessen Punkten dazu, nach geleisteter Arbeit.
+  function zfRoLohn(reihe,punkte){
+    if(!zfRoAn()||!LAEUFER.every(u=>u.fertig!=null))return;
+    const N=LAEUFER.length, erwartet=[...LAEUFER].sort((a,b)=>b.eig-a.eig||a.id-b.id);
+    for(const u of LAEUFER){
+      const p=zfRoEintrag(u); if(!p||p.rolle!=="helfer")continue;
+      const w=Math.min(1,bahnRealSek(zfRoZ.arbeit.get(zfRfSchluessel(u))||0)/ZF_RO.lohnS); if(w<=0)continue;
+      let pk=punkte.get(u.id)??0;
+      if(w>=ZF_RO.lohnAb)pk=Math.max(pk,ZF_RO.lohnBoden*(N-erwartet.indexOf(u)));
+      const ziel=(p.schuetzling&&LAEUFER.find(o=>o.seite===u.seite&&o.n===p.schuetzling))||zfZrKapitaen(u.seite);
+      if(ziel&&reihe[0]===ziel)pk+=ZF_RO.lohnSieg*(punkte.get(ziel.id)??0)*w;
+      punkte.set(u.id,pk);
+    }
+  }
+  // Lesesonde (Anzeige, Probe): Rollen, Arbeit und Punkte je Fahrer
+  function zfRoBericht(){
+    if(!zfRoAn())return null;
+    const s=zfRoStand();
+    return {team:zfRoTeam(), fahrer:Object.fromEntries(LAEUFER.map(u=>{ const k=zfRfSchluessel(u), p=zfRoEintrag(u);
+      return [k,{rolle:p&&p.rolle||null, punkte:(s.get(k)||{summe:0}).summe, arbeitS:+bahnRealSek(zfRoZ.arbeit.get(k)||0).toFixed(1), eig:Math.round(u.eig)}]; })), etappen:zfRoZ.etappen.slice()};
   }
   // ==================== ZEITFAHREN: STRECKEN-ABSCHNITTE S2 (Frostpass, 14.12.): Untergrund, Spuren, Engstellen, Eis ====================
   // Konzept: docs/design/strecken-abschnitte-14-12.md Abschnitte 3 bis 6 und 19 (S2). NUR mit dem Stempel streckenAbschnitte (zfAbAn, 61-12) UND in einem Gebiet aus ZF_ABS_AN (S3: alle vier Gebiete)
@@ -104036,6 +104207,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     });
     const mit=zeilen.filter(r=>r.sim!=null).sort((a,b)=>a.sim-b.sim||a.u.id-b.u.id);
     if(zfRfSolo()&&mit.length)zfRfR7SoloLive(mit);   // R7 (61-12): Solo-Modus, das Rangband ordnet nach Punkten (Platz dieser Etappe jetzt plus die gelaufenen Etappen), nicht nach Gesamtzeit
+    if(zfRoAn()&&mit.length){ mit.forEach(r=>{ r.rfp=zfRoPunkte(r.u); }); mit.sort((a,b)=>b.rfp-a.rfp||a.sim-b.sim||a.u.id-b.u.id); }   // Rollen (61-12c): Rangband nach Etappenpunkten
     const rang=(r)=>r.art==="faehrt"?0:r.art==="wartet"?1:2;
     const ohne=zeilen.filter(r=>r.sim==null).sort((a,b)=>rang(a)-rang(b)||(a.u.startT||0)-(b.u.startT||0)||a.u.id-b.u.id);
     const best=mit.length?mit[0].sim:0, spanne=mit.length?mit[mit.length-1].sim-best:0;
@@ -104068,7 +104240,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
         ...(zfRfAn()?{pers:zfBzPers(u).wort}:{})};   // 20.12.: Persoenlichkeit als Wort im Hover der Tabelle (61-12, nur Anzeige)
     });
     const seiten=[0,0]; reihe.forEach(r=>{ seiten[r.u.seite]+=r.punkte; });
-    return {reihe:eintraege, seiten:[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
+    return {reihe:eintraege, seiten:zfRoAn()?zfRoTeam():[Math.round(seiten[0]*10)/10,Math.round(seiten[1]*10)/10], alleFertig, ...zfMessBeste(), ...(zfRfAn()?{rundfahrt:zfRfAnzeige(eintraege)}:{}), ...(zfRfGridAn()&&zfRfR7Feld()?{feld:zfRfR7Feld()}:{})};
   }
 
   // SICHT-WAECHTER-SONDE (13.12., Chris: "Bild = Wertung"; docs/regeln/sicht-waechter.md, lib/battle/sicht-waechter.ts): faehrt EIN Zeitfahren stumm
@@ -104433,6 +104605,8 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zurufSpielEnde:(saat)=>{ const M=MOTOREN["time-trial"], alt=stumm; stumm=true; try{ M.vorher(); M.bau(saat); M.lauf(); } finally { stumm=alt; } return done; },   // am Ende: hat sich jeder Ruf ausgewirkt? hoechstens ein stummer Lauf je Aufruf (Kern 20-10)
     zeitfahrenSoloRangQa:(v)=>{ const vorher=ZF_SR_QA; ZF_SR_QA=(v===true||v===false)?v:null; return vorher; },   // 02.01.: Messhebel Solo-Rang nach Etappenzeit (null = Umschlag)
     zurufSchutzQa:(v)=>{ const vorher=ZF_ZS_QA; ZF_ZS_QA=(v===true||v===false)?v:null; return vorher; },   // 02.01.: Messhebel echter Schutz (null = Umschlag)
+    rennRollenQa:(v)=>{ const vorher=ZF_RO_QA; ZF_RO_QA=(v===true||v===false||(v&&typeof v==="object"))?v:null; return vorher; },   // 02.01.: Messhebel Rollen (null = Umschlag, {rollen:[Seite0,Seite1]} = Plan)
+    rennRollenStand:()=>zfRoBericht(),
     // 30.12., nur Messen/Test: faehrt die gesetzte Rundfahrt stumm zu Ende und gibt Gesamtzeiten (Anzeige-s), Rufprotokoll und Etappendauern (Spieluhr) zurueck; aendert am laufenden Spiel nichts.
     zurufWirkungProbe:(saat)=>{
       const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;
@@ -104834,7 +105008,7 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // Merkt den Einbruch vor (true = Szene gestartet): nie zweimal je Laeufer, nie ueber eine noch laufende Szene.
   function zfSwEinbruchMerken(R,u,rang,jetzt,dauer,wahl){
     if((R.einbruch&&jetzt<R.einbruch.bis)||R.gemeldet.has(u.id)||!zfSwEinbruchErlaubt(rang,u.pos||0,R.gemeldet.size))return false;
-    const t=u.n+ZF_SW_EINBRUCH[(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];
+    const t=u.n+ZF_SW_EINBRUCH[Math.abs(wahl+R.gemeldet.size)%ZF_SW_EINBRUCH.length];   // chaNamenZahl kann negativ sein (sonst "undefined" in der Zeile)
     R.gemeldet.add(u.id); R.einbruch={id:u.id,n:u.n,t,bis:jetzt+dauer};
     return true;
   }

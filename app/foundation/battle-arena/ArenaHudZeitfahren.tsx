@@ -142,7 +142,8 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
       {sort.k === k ? (sort.dir > 0 ? " ▲" : " ▼") : ""}
     </span>
   );
-  const solo = rf?.modus === "solo";
+  // Etappenpunkte-Spalte auch im Team-Rennen mit Rollen (rennRollen): dort entscheiden die Punkte, nicht der Zeitabstand
+  const solo = rf?.modus === "solo" || !!rf?.etappenpunkte;
   // Solo-Wertung: statt "Zum Vordermann" (Zeitabstand, ordnet hier nichts) die Etappenpunkte als Rechnung; Reihenfolge = Summe dieser Punkte
   const spalten = `calc(2.2*var(--r)) minmax(0,1.9fr) calc(3.6*var(--r)) calc(4*var(--r)) repeat(2,calc(${solo ? 4.4 : 5}*var(--r))) calc(5.6*var(--r)) ${solo ? "calc(6.4*var(--r)) calc(5*var(--r))" : "calc(5*var(--r)) calc(5.4*var(--r))"} calc(4.6*var(--r)) calc(3.6*var(--r))`;
   const bester = (k: number) => zf.mpBest[k]?.zeit ?? null;
@@ -193,7 +194,9 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
   };
   // Erklaersatz nur noch als Hover (HUD-Runde 1, Punkt 5): kein Dauertext im Bild.
   const erklText = `${
-    rf?.modus === "solo"
+    rf?.etappenpunkte
+      ? "So wird gerechnet: Jede Etappe bringt Punkte nach Reihenfolge, vorn deutlich mehr als hinten (Zeitfahren: gleichmäßige Stufen nach Zeit). Die Summe der drei Etappen entscheidet das Team-Ergebnis, die Zeiten sind nur Info. Helfer fahren für einen Mitspieler im Wind und zahlen dafür Puste; wer im Wind gearbeitet hat, bekommt mindestens die erwarteten Spielerpunkte."
+      : rf?.modus === "solo"
       ? `So wird gerechnet: Jede Etappe bringt Punkte nach Platz (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), die Summe der drei Etappen entscheidet, nicht die Gesamtzeit.${rf.gleichNachZeit ? " Bei gleicher Summe steht die bessere Gesamtzeit vorn." : " Bei gleicher Summe zählt der Platz der letzten Etappe."}${rf.punkteNachZieleinlauf ? " In diesem Spiel gilt noch: die Punkte der letzten Etappe (Zeitfahren mit versetztem Start) gehen nach der Reihenfolge über die Ziellinie, nicht nach der Etappenzeit." : ""} Darum kann jemand mit der schnelleren Gesamtzeit hinten stehen, dann ist der Abstand negativ.`
       : rf
       ? `So wird gerechnet: Es zählt die Gesamtzeit aller drei Etappen, ohne Bonussekunden. Ihr Platz bringt die Punkte (Platz 1 = ${zf.reihe.length}, letzter Platz = 1), ein Fünftel davon hängt am Zeitabstand. Ein Etappensieg ist nur eine Ehrung und bringt keine Punkte. Ein „=“ hinter einer Zeit heißt: auf die Zehntelsekunde zeitgleich, die Reihenfolge entscheidet die genauere Zeit.${rf.offen ? " Noch ist nichts gelaufen: die Gesamtwertung ist offen." : ""}`
@@ -221,7 +224,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
         {solo ? kopf("ep", "Etappenpkt.", -1) : null}
         {kopf("ze", "Zum Ersten")}
         {solo ? null : kopf("zv", "Zum Vordermann")}
-        {kopf("pu", "Punkte", -1)}
+        {kopf("pu", rf?.etappenpunkte ? "Spielerpkt." : "Punkte", -1)}
         {kopf("im", "Impact", -1)}
       </div>
       <div className="zt-liste">{reihe.map(zeile)}</div>
@@ -230,7 +233,7 @@ export function ZfGesamtTabelle({ zf, teamName, teamKurz, portrait, impact, ende
           <div key={s} className={`zt-team ${s ? "g" : ""}`}>
             <b>{teamName[s]}</b>
             <strong className="t">{de1(zf.seiten[s])}</strong>
-            <span className="t">= {summe(s).map((r) => de1(r.punkte)).join(" + ")}</span>
+            <span className="t" title={rf?.etappenpunkte ? "Etappenpunkte der Fahrer" : undefined}>= {summe(s).map((r) => (rf?.etappenpunkte ? r.rfPunkte ?? 0 : r.punkte)).sort((a, b) => b - a).map((v) => (rf?.etappenpunkte ? String(v) : de1(v))).join(" + ")}{rf?.etappenpunkte ? " Etappenpunkte" : ""}</span>
           </div>
         ))}
       </div>
@@ -294,7 +297,7 @@ export function ZfEtappenZeile({ rf }: { rf: HudZfRundfahrt | null }) {
   const stufe = (e: { nr: number; stufe?: "fertig" | "laeuft" | "offen" }) => (tafel ? (e.nr <= tafel.nr ? "fertig" : "offen") : e.stufe ?? "offen");
   const gebiet = tafel ? tafel.gebiet : rf.satz[rf.etappe - 1]?.gebiet;
   return (
-    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Solo-Wertung: es zählen die Punkte je Etappe nach Platz." : "Team-Wertung: es zählt die Gesamtzeit aller Etappen."}>
+    <span className="zfrf" data-testid="arena-zf-etappenleiste" title={rf.modus === "solo" ? "Solo-Wertung: es zählen die Punkte je Etappe nach Platz." : rf.etappenpunkte ? "Team-Wertung: es zählen die Etappenpunkte, vorn deutlich mehr als hinten." : "Team-Wertung: es zählt die Gesamtzeit aller Etappen."}>
       <b className="zfz-x">
         Etappe {nr} von {rf.von}
         {gebiet ? ` · ${gebietName(gebiet)}` : ""}
@@ -423,7 +426,7 @@ export function ZfEtappenTafel({ tafel, teamName, portrait, onWeiter }: TafelPro
 export function ZfRundfahrtEnde({ rf, zf, portrait }: { rf: HudZfRundfahrt; zf: HudZfStand; portrait: (n: string, seite: number) => ReactNode }) {
   const erster = zf.reihe.find((r) => r.platz === 1) ?? zf.reihe[0];
   const zweiter = zf.reihe.find((r) => r.platz === 2);
-  const solo = rf.modus === "solo";
+  const solo = rf.modus === "solo" || !!rf.etappenpunkte;
   const gesamtGleich = !solo && erster?.zeit != null && zweiter?.zeit != null && zfZeitText(zweiter.zeit) === zfZeitText(erster.zeit);
   return (
     <div className="zfrf-ende" data-testid="arena-zf-rundfahrt-ende">

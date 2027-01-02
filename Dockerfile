@@ -95,6 +95,9 @@ ENV NEXT_PUBLIC_OLY_DAUER_REGEL=$NEXT_PUBLIC_OLY_DAUER_REGEL
 # bahn-kontakt (lib/resolve/bahn-kontakt.ts): leer = neue Regel, "alt" = Rueckweg, "aus-sofort" = Notbremse (wirkt auch in der Anzeige, daher Build-Argument).
 ARG NEXT_PUBLIC_OLY_BAHN_KONTAKT=""
 ENV NEXT_PUBLIC_OLY_BAHN_KONTAKT=$NEXT_PUBLIC_OLY_BAHN_KONTAKT
+# renn-rollen (lib/resolve/renn-rollen.ts): leer = neue Regel, "alt" = Rueckweg.
+ARG NEXT_PUBLIC_OLY_RENN_ROLLEN=""
+ENV NEXT_PUBLIC_OLY_RENN_ROLLEN=$NEXT_PUBLIC_OLY_RENN_ROLLEN
 
 COPY . .
 RUN npm run db:generate
