@@ -245,10 +245,5 @@
     "components/foundation/verletzung/VerletzungsSchadenAkte.tsx|kommt zurück",
     "components/foundation/verletzung/VerletzungsSchadenAkte.tsx|verloren"
   ],
-  "abweichungen": [
-    "gehaltssumme|wert|finances>fin-tab-arena|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-budgets|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-geldfluss|kopfzeile>-",
-    "gehaltssumme|wert|finances>fin-tab-kontoauszug|kopfzeile>-"
-  ]
+  "abweichungen": []
 }

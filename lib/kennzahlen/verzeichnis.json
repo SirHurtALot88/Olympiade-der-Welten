@@ -974,6 +974,19 @@
       ]
     },
     {
+      "id": "jahresgehalt-vertraege",
+      "name": "Jahresgehalt laut Verträgen",
+      "ebene": "team",
+      "bedeutung": "Summe der heutigen Vertragsgehälter je Saison; damit rechnet das Gehaltsbudget.",
+      "warum": "Es ändert sich mit jedem Zugang, Abgang und neuen Vertrag.",
+      "rechenstelle": "lib/finance/gehaltsgeld.ts#gehaltsgeldFuer",
+      "einheit": "C",
+      "nachkommastellen": 1,
+      "beschriftungen": [
+        "Jahresgehalt laut Verträgen"
+      ]
+    },
+    {
       "id": "ausgaben-bisher",
       "name": "Ausgaben bisher",
       "ebene": "team",
