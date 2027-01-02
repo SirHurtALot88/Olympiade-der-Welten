@@ -13,6 +13,8 @@ import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing"
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
 import { useTastaturSteuerung } from "@/lib/foundation/use-tastatur-steuerung";
+import { useSeitenTasten } from "@/lib/foundation/seiten-tasten";
+import { useSpielerReiheMerken } from "@/lib/foundation/spieler-reihe";
 import "@/components/foundation/broadcast/broadcast.css";
 import "@/components/foundation/broadcast/rahmen.css";
 import "@/components/foundation/broadcast/hausschrift.css";
@@ -239,6 +241,9 @@ export default function FoundationShell({
 
   // Tastatursteuerung überall (Chris, 21.12.): Pfeile in Listen, Tab durch die Fenster der Seite.
   useTastaturSteuerung();
+  // W A S D = Pfeile, ←/→ = Reiter der Seite (Chris 02.01.). Arena und Einsatzliste behalten ihre eigenen Tasten.
+  useSeitenTasten(istArena || activeView === "lineup" || activeView === "lineupV2");
+  useSpielerReiheMerken(activeView === "playerProfile");
 
   // Die Höhe des Kopfs wird GEMESSEN (mit zweiter Zeile, Reitern, Schriftskala) und als `--fb-kopf-h` an die Seiten gegeben. Seiten mit fester
   // Höhe nehmen `var(--fb-seiten-h)` (rahmen.css) statt eigene Abzüge zu rechnen, sonst passt nach jeder Kopf-Änderung keine mehr.

@@ -109,3 +109,9 @@
 .tut-schalter::after{content:"";position:absolute;left:calc(var(--tu) * .15);top:calc(var(--tu) * .15);width:calc(var(--tu) * .95);height:calc(var(--tu) * .95);border-radius:50%;background:#17120a}
 .tut-schalter.an{background:var(--tut-gold)}
 .tut-schalter.an::after{left:auto;right:calc(var(--tu) * .15)}
+
+/* Tasten und Maus im Hilfe-Menü (02.01.) */
+.tut-menue .tut-tasten summary { cursor: pointer; padding: calc(var(--tu) * .45) calc(var(--tu) * .6); font-size: calc(var(--tu) * 1.02); }
+.tut-menue .tut-tasten dl { margin: 0; padding: 0 calc(var(--tu) * .6); display: grid; gap: calc(var(--tu) * .45); font-size: calc(var(--tu) * .92); }
+.tut-menue .tut-tasten dt { font-weight: 700; white-space: pre; }
+.tut-menue .tut-tasten dd { margin: 0; opacity: 0.75; }
