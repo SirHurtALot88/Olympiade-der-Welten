@@ -51,6 +51,16 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     expect(n.kurz.zeile.length).toBeLessThanOrEqual(50);
   });
 
+  it("nennt je Talent, worin es unsere Nummer 1 werden könnte, und rechnet nur mit den gezeigten Spannen (Koordinator, 02.01.)", () => {
+    const talent = (id: string, potenzial = { von: 80, bis: 100 }) =>
+      scoutNote(rahmen, spieler({ wissen: 25, alter: 19, staerke: { von: 50, bis: 70 }, potenzial, disziplinen: { ...in_(0, 0), [id]: { von: 50, bis: 74 } }, gehalt: genau(20), marktwert: genau(20) }))!;
+    expect(talent("d3").grund).toContain("könnte in Disziplin d3");
+    expect(talent("d7").grund).toContain("könnte in Disziplin d7");
+    expect(talent("d3").kurz.zeile).toContain("Nr. 1 in Disziplin d3 möglich");
+    // Eng oder weit: gleiche Mitte, gleiche Note. Wo der wahre Wert in der Spanne liegt, erfährt die Rechnung nie.
+    expect(talent("d3", { von: 88, bis: 92 }).punkte).toBe(talent("d3").punkte);
+  });
+
   it("eine Lücke schließen allein reicht für eine 1 und nennt die Plätze", () => {
     const gegner = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [`t${i}`, je(36 + i)]));
     const liga = { teamId: "wir", staerken: { ...gegner, wir: je(30) }, werte: Object.fromEntries(ids.map((id) => [id, [30, 30, 30, 30, 30, 30]])) };

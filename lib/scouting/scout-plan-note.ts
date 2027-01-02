@@ -288,6 +288,24 @@ export function scoutNoteZerlegung(r: ScoutNoteRahmen, s: ScoutNoteEingabe): Sco
 
 const ANTEIL_WORT: ReadonlyArray<readonly [number, string]> = [[0.45, "fast die Hälfte"], [0.3, "ein Drittel"], [0.22, "ein Viertel"], [0.17, "ein Fünftel"]];
 
+/**
+ * Worin ein Talent einmal am meisten bringt: seine Disziplinen von heute plus der Abstand von Stärke zu Potenzial, alles aus den Mitten der
+ * gezeigten Spannen. `nr1`: käme über unseren Besten; sonst die Disziplin mit dem größten Vorsprung auf unseren Startplatz.
+ */
+function zukunftZiel(r: ScoutNoteRahmen, s: ScoutNoteEingabe): { id: string; id2: string | null; nr1: boolean } | null {
+  if (!s.potenzial || !s.staerke) return null;
+  const plus = Math.max(0, mitteVon(s.potenzial) - mitteVon(s.staerke));
+  const ziele = (latte: Readonly<Record<string, number>>) =>
+    Object.entries(s.disziplinen)
+      .flatMap(([id, v]) => (latte[id] == null ? [] : [{ id, ueber: Math.min(100, mitteVon(v) + plus) - latte[id]! }]))
+      .filter((x) => x.ueber > 0)
+      .sort((a, b) => b.ueber - a.ueber);
+  const spitze = ziele(r.spitze);
+  if (spitze[0]) return { id: spitze[0].id, id2: spitze[1]?.id ?? null, nr1: true };
+  const start = ziele(r.startplatz);
+  return start[0] ? { id: start[0].id, id2: start[1]?.id ?? null, nr1: false } : null;
+}
+
 /** Der Satz zum stärksten Weg. */
 function wegSatz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof teile>): string {
   const weg = t.wege[0]!;
@@ -306,7 +324,11 @@ function wegSatz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof t
     const [a, b] = t.ueberNummer1;
     return `Wäre sofort unsere Nummer 1 in ${name(a!.id)}${b && b.plus >= 5 ? ` und ${name(b.id)}` : ""}${a!.plus >= 20 ? ", mit großem Abstand" : ""}`;
   }
-  if (weg.id === "zukunft") return `${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial mit ${s.alter} Jahren: kann besser werden als unsere Leistungsträger`;
+  if (weg.id === "zukunft") {
+    const ziel = zukunftZiel(r, s);
+    const wofuer = ziel ? `könnte ${ziel.nr1 ? "" : "uns "}in ${name(ziel.id)}${ziel.id2 ? ` und ${name(ziel.id2)}` : ""} ${ziel.nr1 ? "unsere Nummer 1 werden" : "verstärken"}` : "kann besser werden als unsere Leistungsträger";
+    return `${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial mit ${s.alter} Jahren: ${wofuer}`;
+  }
   return breit!;
 }
 
@@ -334,7 +356,10 @@ function grundKurz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof
   if (!t.verglichen && weg.id !== "zukunft") return mit(`Besser als ${Math.min(99, Math.floor(t.staerke * 100))} %`, "aller Spieler");
   if (weg.voll >= 0.25 && weg.id === "luecke") return mit(`Lücke: ${name(t.spruenge[0]!.id)}`, `Platz ${t.spruenge[0]!.vorher} auf ${s.wissen >= 100 ? "" : "etwa "}${t.spruenge[0]!.nachher}`);
   if (weg.voll >= 0.25 && weg.id === "spitze") return mit(`Nr. 1: ${name(t.ueberNummer1[0]!.id)}`, t.ueberNummer1[0]!.plus >= 20 ? "großer Abstand" : null);
-  if (weg.voll >= 0.25 && weg.id === "zukunft") return mit(`${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial`, `erst ${s.alter} Jahre`);
+  if (weg.voll >= 0.25 && weg.id === "zukunft") {
+    const ziel = zukunftZiel(r, s);
+    return mit(`${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial`, ziel ? (ziel.nr1 ? `Nr. 1 in ${name(ziel.id)} möglich` : `hilft später in ${name(ziel.id)}`) : `erst ${s.alter} Jahre`);
+  }
   return t.besser ? mit(`Hilft in ${t.besser} ${t.besser === 1 ? "Disziplin" : "Disziplinen"}`, t.klar ? `${t.klar} davon klar` : "aber nur knapp") : mit("Nichts Neues für uns");
 }
 
