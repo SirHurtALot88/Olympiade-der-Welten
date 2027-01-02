@@ -70,7 +70,9 @@ export async function hole<T>(url: string, token: string, fetchFn: FetchFn, sign
     const text = await res.text().catch(() => "");
     throw new Error(`eBay-Guthaben: HTTP ${res.status}${res.status === 403 ? " (fehlt das Recht „Finanzen lesen“? Dann einmal neu mit eBay verbinden)" : ""} ${text.slice(0, 200)}`);
   }
-  return (await res.json()) as T;
+  // Leere Antwort (z. B. 204 bei einem Filter ohne Treffer) ist kein Fehler, sondern eine leere Liste.
+  const text = await res.text();
+  return (text.trim() ? JSON.parse(text) : {}) as T;
 }
 
 /** Holt Guthaben und die letzten Auszahlungen direkt von eBay. */
