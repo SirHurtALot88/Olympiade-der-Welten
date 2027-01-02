@@ -117,7 +117,7 @@ export function registriereGehaltZuschuss(
 /** Legt die Einsatzpraemie des Spielers an (S8): `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen beim Zahler. Idempotent ueber die Id. */
 export function registriereEinsatzPraemie(
   gameState: GameState,
-  eingabe: { id: string; playerId: string; zahlerTeamId: string; betrag: number; einsaetze: number },
+  eingabe: { id: string; playerId: string; zahlerTeamId: string; betrag: number; einsaetze: number; bisSaisonNr?: number },
   jetzt: string = new Date().toISOString(),
 ): GameState {
   if ((gameState.seasonState.klauselVertraege ?? []).some((v) => v.id === eingabe.id)) return gameState;
@@ -130,7 +130,7 @@ export function registriereEinsatzPraemie(
     empfaengerTeamId: null,
     seasonId: gameState.season.id,
     erstelltAm: jetzt,
-    bisSaisonNr: abloeseSaisonNr(gameState.season.id) + 1,
+    bisSaisonNr: eingabe.bisSaisonNr ?? abloeseSaisonNr(gameState.season.id) + 1,
     einsaetze: eingabe.einsaetze,
     betrag: eingabe.betrag,
     gezaehlt: 0,

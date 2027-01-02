@@ -695,6 +695,8 @@ services:
       OLY_VORVERTRAG: ${OLY_VORVERTRAG:-}
       # handgeldAufschlag (lib/resolve/handgeld-aufschlag.ts, docs/regeln/handgeld.md): nur neue Spiele, Extra-Handgeld bei ablösefreien Wechseln. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
       OLY_HANDGELD_AUFSCHLAG: ${OLY_HANDGELD_AUFSCHLAG:-}
+      # angebotsRegel (lib/resolve/angebots-regel.ts, docs/regeln/angebots-regel.md): nur neue Spiele. "alt" = Rueckweg ab dem naechsten gewerteten Spieltag, "alt-sofort" = Notbremse.
+      OLY_ANGEBOTS_REGEL: ${OLY_ANGEBOTS_REGEL:-}
       # abgangs-regeln (lib/resolve/abgangs-regeln.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ABGANGS_REGELN: ${OLY_ABGANGS_REGELN:-}
       # tv-geld-spieltag (lib/resolve/tv-geld-spieltag.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
