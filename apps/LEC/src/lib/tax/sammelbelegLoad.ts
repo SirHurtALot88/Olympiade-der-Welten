@@ -1,11 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
 import { getAccessToken } from "../ebay/oauth";
-import { holeAuszahlungenListe, holeTransaktionen, holeTransaktionenMitFilter, mitSignaturVarianten } from "../ebay/finances";
+import { holeAuszahlungenListe, holeTransaktionen, mitSignaturVarianten } from "../ebay/finances";
 import { ladeOderErzeugeSchluessel } from "../ebay/signatur";
 import { zeilenFuerBestellung } from "./aufzeichnung25a";
 import type { Zuteilung } from "./lots";
 import { steuerTag } from "./load";
-import { auszahlungenAusBuchungen, baueSammelbeleg, berlinerTag, fasseMonatZusammen, type Monatsbeleg, type Sammelbeleg, type SbAuszahlung, type SbBestellung } from "./sammelbeleg";
+import { auszahlungenAusBuchungen, baueSammelbeleg, berlinerTag, fasseMonatZusammen, ordneAuszahlungenZu, type Monatsbeleg, type Sammelbeleg, type SbAuszahlung, type SbBestellung, type Zuordnung } from "./sammelbeleg";
 
 /** Datenbank- und eBay-Seite des Sammelbelegs (./sammelbeleg.ts). Nur lesend bei eBay. */
 
@@ -26,26 +26,38 @@ export async function ladeAuszahlungen(prisma: PrismaClient, von: string, bis: s
   }
 }
 
-/** Sammelbeleg einer Auszahlung; `auszahlung` (Datum, Betrag) kommt aus der Liste, fehlt sie, wird aus den Buchungen abgeleitet. */
-export async function ladeSammelbeleg(prisma: PrismaClient, payoutId: string, bekannt: SbAuszahlung | null = null): Promise<Sammelbeleg> {
+interface Fenster {
+  auszahlungen: SbAuszahlung[];
+  zuordnung: Zuordnung;
+}
+
+const TAG_MS = 86_400_000;
+const plusTage = (iso: string, n: number) => new Date(new Date(iso).getTime() + n * TAG_MS).toISOString().slice(0, 10);
+
+/** Auszahlungen und alle Buchungen des Fensters (`bis` ausschließlich), Buchungen den Auszahlungen zugeordnet (siehe `ordneAuszahlungenZu`). */
+async function ladeFenster(prisma: PrismaClient, von: string, bis: string): Promise<Fenster> {
   const token = await getAccessToken(prisma);
   const signer = await ladeOderErzeugeSchluessel(prisma);
-  let { wert: buchungen } = await mitSignaturVarianten((v) => holeTransaktionenMitFilter(token, `payoutId:{${payoutId}}`, fetch, signer, v));
-  if (buchungen.length === 0) {
-    // Live-Befund 02.01.2027: der Filter payoutId liefert leer. Dann Buchungen der 60 Tage vor der Auszahlung holen und die Auszahlung selbst herausfiltern.
-    if (!bekannt) bekannt = (await ladeAuszahlungen(prisma, "2026-12-01", new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10))).auszahlungen.find((a) => a.payoutId === payoutId) ?? null;
-    const datum = bekannt?.datum ?? null;
-    if (datum) {
-      const bis = new Date(new Date(datum).getTime() + 86_400_000).toISOString().slice(0, 10);
-      const von = new Date(new Date(datum).getTime() - 60 * 86_400_000).toISOString().slice(0, 10);
-      const alle = (await mitSignaturVarianten((v) => holeTransaktionen(token, von, bis, fetch, signer, v))).wert;
-      buchungen = alle.filter((t) => t.payoutId === payoutId);
-    }
+  const liste = await ladeAuszahlungen(prisma, von, bis);
+  const buchungen = (await mitSignaturVarianten((v) => holeTransaktionen(token, von, bis, fetch, signer, v))).wert;
+  return { auszahlungen: liste.auszahlungen, zuordnung: ordneAuszahlungenZu(liste.auszahlungen, buchungen) };
+}
+
+/** Sammelbeleg einer Auszahlung. `fenster` (intern) spart beim Monatsbeleg das mehrfache Laden. */
+export async function ladeSammelbeleg(prisma: PrismaClient, payoutId: string, bekannt: SbAuszahlung | null = null, fenster?: Fenster): Promise<Sammelbeleg> {
+  if (!fenster) {
+    const morgen = plusTage(new Date().toISOString(), 2);
+    if (!bekannt) bekannt = (await ladeAuszahlungen(prisma, "2026-10-01", morgen)).auszahlungen.find((a) => a.payoutId === payoutId) ?? null;
+    if (!bekannt?.datum) throw new Error(`Auszahlung ${payoutId} nicht gefunden`);
+    fenster = await ladeFenster(prisma, plusTage(bekannt.datum, -100), plusTage(bekannt.datum, 2));
   }
-  const auszahlung: SbAuszahlung = bekannt ?? auszahlungenAusBuchungen(buchungen.map((t) => ({ payoutId: t.payoutId ?? payoutId, datum: t.datum, betrag: t.betrag })))[0] ?? { payoutId, datum: null, betrag: null, quelle: "berechnet" };
+  const auszahlung = bekannt ?? fenster.auszahlungen.find((a) => a.payoutId === payoutId);
+  if (!auszahlung) throw new Error(`Auszahlung ${payoutId} nicht gefunden`);
+  const buchungen = fenster.zuordnung.je.get(payoutId) ?? [];
   const refs = [...new Set(buchungen.map((t) => t.orderId).filter((r): r is string => !!r))];
-  const bestellungen = await ladeBestellungen(prisma, refs);
-  return baueSammelbeleg(auszahlung, buchungen.map((t) => ({ orderId: t.orderId, typ: t.typ, datum: t.datum, betrag: t.betrag, gebuehr: t.gebuehr })), bestellungen);
+  const b = baueSammelbeleg(auszahlung, buchungen, await ladeBestellungen(prisma, refs));
+  if (fenster.zuordnung.exakt.get(payoutId) === false) b.warnungen.unshift("Die Buchungen dieser Auszahlung konnten nur nach Zeit abgegrenzt werden, nicht auf den Cent: Rest in der Übersicht beachten.");
+  return b;
 }
 
 export async function ladeBestellungen(prisma: PrismaClient, refs: string[]): Promise<Map<string, SbBestellung>> {
@@ -87,18 +99,15 @@ export async function ladeMonatsbeleg(prisma: PrismaClient, monat: string, heute
   const { von, bis } = monatsGrenzen(monat);
   // Fenster um je einen Tag erweitern (UTC gegen Berliner Tag), danach exakt nach Berliner Tag filtern.
   const tag = (d: string, plus: number) => new Date(new Date(`${d}T00:00:00Z`).getTime() + plus * 86_400_000).toISOString().slice(0, 10);
-  const liste = await ladeAuszahlungen(prisma, tag(von, -1), tag(bis, 1));
-  const imMonat = liste.auszahlungen.filter((a) => {
+  const fenster = await ladeFenster(prisma, plusTage(von, -100), tag(bis, 1));
+  const imMonat = fenster.auszahlungen.filter((a) => {
     const t = berlinerTag(a.datum);
     return t != null && t >= von && t < bis;
   });
   const belege: Sammelbeleg[] = [];
-  for (const a of imMonat) belege.push(await ladeSammelbeleg(prisma, a.payoutId, a));
-  // Noch nicht ausgezahlt: Verkäufe des Monats ohne Auszahlungs-ID.
-  const token = await getAccessToken(prisma);
-  const signer = await ladeOderErzeugeSchluessel(prisma);
-  const { wert } = await mitSignaturVarianten((v) => holeTransaktionen(token, von, bis, fetch, signer, v));
-  const offen = wert.filter((t) => t.typ === "SALE" && !t.payoutId);
+  for (const a of imMonat) belege.push(await ladeSammelbeleg(prisma, a.payoutId, a, fenster));
+  // Noch nicht ausgezahlt: Verkäufe nach der letzten Auszahlung.
+  const offen = fenster.zuordnung.offen.filter((t) => t.typ === "SALE");
   const wartet = { anzahl: new Set(offen.map((t) => t.orderId ?? t.datum)).size, brutto: Math.round(offen.reduce((s, t) => s + t.betrag + t.gebuehr, 0) * 100) / 100 };
   return fasseMonatZusammen(monat, belege, wartet, heute);
 }

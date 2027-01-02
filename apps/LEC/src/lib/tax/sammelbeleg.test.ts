@@ -82,3 +82,25 @@ describe("Monatsbeleg", () => {
     expect(fasseMonatZusammen("2027-12", [], { anzahl: 0, brutto: 0 }, "2028-01-01").fertig).toBe(true);
   });
 });
+
+import { ordneAuszahlungenZu } from "./sammelbeleg";
+describe("Zuordnung Auszahlung → Buchungen", () => {
+  const b = (datum: string, betrag: number, orderId: string | null = "X", typ = "SALE") => ({ orderId, typ, datum, betrag, gebuehr: 0 });
+  const p = (payoutId: string, datum: string, betrag: number) => ({ payoutId, datum, betrag, quelle: "ebay" as const });
+  it("teilt Buchungen auf den Cent auf, trotz Übertrag vor der ersten Auszahlung", () => {
+    const buchungen = [
+      b("2026-12-01T10:00:00Z", 5), b("2026-12-02T10:00:00Z", 10), b("2026-12-03T10:00:00Z", 20),
+      b("2026-12-04T10:00:00Z", 7), b("2026-12-05T10:00:00Z", 3.5), b("2026-12-06T10:00:00Z", 1),
+      b("2026-12-06T12:00:00Z", -30, null, "WITHDRAWAL"), b("2026-12-07T10:00:00Z", 4),
+    ];
+    // erste Auszahlung 2026-12-04 nimmt Übertrag (5) + 10 + 20 = 35, zweite 2026-12-06 nimmt 7 + 3,5 + 1 = 11,5
+    const z = ordneAuszahlungenZu([p("A", "2026-12-04T00:00:00Z", 30), p("B", "2026-12-06T12:00:00Z", 11.5)], buchungen);
+    expect(z.exakt.get("B")).toBe(true);
+    expect(z.je.get("B")!.map((t) => t.betrag)).toEqual([7, 3.5, 1]);
+    expect(z.offen.map((t) => t.betrag)).toEqual([4]);
+  });
+  it("markiert nicht aufgehende Auszahlungen", () => {
+    const z = ordneAuszahlungenZu([p("A", "2026-12-04T00:00:00Z", 99)], [b("2026-12-01T10:00:00Z", 5)]);
+    expect(z.exakt.get("A")).toBe(false);
+  });
+});

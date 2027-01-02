@@ -15,17 +15,18 @@ function Abschnitt({ b }: { b: Sammelbeleg }) {
     <>
       <h2>Rechnungen nach § 25a auf diesem Beleg ({b.zeilen.length})</h2>
       <table>
-        <thead><tr><th>Rechnungsnr.</th><th>Datum</th><th>Bestellung</th><th className="num">Verkauf brutto</th><th className="num">Einkauf</th><th className="num">Marge</th><th className="num">eBay − LEC</th><th>Hinweis</th></tr></thead>
+        <thead><tr><th>Rechnungsnr.</th><th>Datum</th><th>Bestellung</th><th className="num">Verkauf brutto</th><th className="num">Einkauf</th><th className="num">Marge</th><th className="num">eBay − LEC</th><th className="num">Gebühr</th><th className="num">Netto bei eBay</th><th>Hinweis</th></tr></thead>
         <tbody>
           {b.zeilen.map((z) => (
             <tr key={z.ref}>
               <td>{z.rechnungsNr ?? "–"}</td><td>{dmy(z.rechnungsDatum)}</td><td>{z.ref}</td>
               <td className="num">{de2(z.vk)}</td><td className="num">{de2(z.ek)}</td><td className={`num${z.marge < 0 ? " flag" : ""}`}>{de2(z.marge)}</td>
               <td className={`num${z.abweichungEbay != null && Math.abs(z.abweichungEbay) > 0.015 ? " flag" : ""}`}>{z.abweichungEbay == null ? "–" : de2(z.abweichungEbay)}</td>
+              <td className="num">{de2(z.gebuehr)}</td><td className="num">{de2(z.netto)}</td>
               <td className="flag">{[z.ekFehlt ? "EK fehlt" : "", !z.rechnungsNr ? "Nr. fehlt" : ""].filter(Boolean).join(", ")}</td>
             </tr>
           ))}
-          <tr><th colSpan={3}>Summe</th><th className="num">{de2(b.summen.vk)}</th><th className="num">{de2(b.summen.ek)}</th><th className="num">{de2(b.summen.margeGesamt)}</th><th colSpan={2}></th></tr>
+          <tr><th colSpan={3}>Summe</th><th className="num">{de2(b.summen.vk)}</th><th className="num">{de2(b.summen.ek)}</th><th className="num">{de2(b.summen.margeGesamt)}</th><th colSpan={4}></th></tr>
         </tbody>
       </table>
       <h2>Zum Abtippen in Lexoffice (eine Einnahme, zwei Positionen)</h2>
@@ -50,15 +51,29 @@ function Abschnitt({ b }: { b: Sammelbeleg }) {
           <tr><th>Rest (muss 0,00 sein)</th><th></th><th className={`num${b.abgleich.rest != null && Math.abs(b.abgleich.rest) > 0.015 ? " flag" : ""}`}>{b.abgleich.rest == null ? "nicht prüfbar" : de2(b.abgleich.rest)}</th></tr>
         </tbody>
       </table>
-      {b.hinweise.length > 0 && (
+      {b.hinweise.some((h) => h.art !== "nichtInLec") && (
         <>
-          <h2>Nicht auf dem Beleg, nur zur Kontrolle ({b.hinweise.length})</h2>
+          <h2>Nicht auf dem Beleg, nur zur Kontrolle ({b.hinweise.filter((h) => h.art !== "nichtInLec").length})</h2>
           <table>
-            <thead><tr><th>Bestellung</th><th>Rechnungsnr.</th><th>Datum</th><th className="num">Brutto</th><th>Hinweis</th></tr></thead>
+            <thead><tr><th>Bestellung</th><th>Rechnungsnr.</th><th>Datum</th><th className="num">Brutto</th><th className="num">Gebühr</th><th className="num">Etikett</th><th className="num">Netto bei eBay</th><th>Hinweis</th></tr></thead>
             <tbody>
-              {b.hinweise.map((h) => (
-                <tr key={`${h.art}-${h.ref}`}><td>{h.ref}</td><td>{h.rechnungsNr ?? "–"}</td><td>{dmy(h.rechnungsDatum)}</td><td className="num">{h.brutto == null ? "–" : de2(h.brutto)}</td><td>{h.text}</td></tr>
+              {b.hinweise.filter((h) => h.art !== "nichtInLec").map((h) => (
+                <tr key={`${h.art}-${h.ref}`}><td>{h.ref}</td><td>{h.rechnungsNr ?? "–"}</td><td>{dmy(h.rechnungsDatum)}</td><td className="num">{h.brutto == null ? "–" : de2(h.brutto)}</td><td className="num">{h.gebuehr == null ? "–" : de2(h.gebuehr)}</td><td className="num">{h.etikett == null ? "–" : de2(h.etikett)}</td><td className="num">{h.netto == null ? "–" : de2(h.netto)}</td><td>{h.text}</td></tr>
               ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {b.privat.anzahl > 0 && (
+        <>
+          <h2>Privatverkäufe in dieser Auszahlung: als Privateinlage buchen ({b.privat.anzahl})</h2>
+          <table>
+            <thead><tr><th>Bestellung</th><th className="num">Verkauf brutto</th><th className="num">eBay-Gebühr</th><th className="num">Versandetikett</th><th className="num">Netto (Privateinlage)</th></tr></thead>
+            <tbody>
+              {b.hinweise.filter((h) => h.art === "nichtInLec").map((h) => (
+                <tr key={h.ref}><td>{h.ref}</td><td className="num">{h.brutto == null ? "–" : de2(h.brutto)}</td><td className="num">{h.gebuehr == null ? "–" : de2(-h.gebuehr)}</td><td className="num">{h.etikett == null ? "–" : de2(h.etikett)}</td><td className="num">{h.netto == null ? "–" : de2(h.netto)}</td></tr>
+              ))}
+              <tr><th>Summe</th><th className="num">{de2(b.privat.brutto)}</th><th className="num">{de2(-b.privat.gebuehr)}</th><th className="num">{de2(b.privat.etikett)}</th><th className="num">{de2(b.privat.netto)}</th></tr>
             </tbody>
           </table>
         </>
