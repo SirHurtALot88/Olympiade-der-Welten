@@ -1,7 +1,6 @@
 import { bucheBestechungNachSpieltag } from "@/lib/resolve/bestechung-spieltag";
 import { kaderUeberhangText } from "@/lib/market/fenster-ueberhang-lage";
-import { kaderUeberhangSperrgruende, raeumeKaderUeberhang } from "@/lib/market/fenster-ueberhang-schluss";
-import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
+import { schliesseMittelFenster } from "@/lib/market/fenster-ueberhang-schluss";
 import { stempleSponsorZielTausch } from "@/lib/resolve/sponsor-ziel-tausch";
 import { stempleAbstiegsKlausel } from "@/lib/resolve/abstiegs-klausel";
 import { fuehreKaderWertBuch } from "@/lib/contracts/kader-ersatz";
@@ -997,14 +996,11 @@ export class LegacyMatchdayResultApplyService {
     }
 
     // FENSTER_UEBERHANG: dieser Spieltag schliesst das Fenster zur Saisonmitte.
-    const vorSchluss = this.persistence.getSaveById(params.saveId)?.gameState;
-    if (params.execute && vorSchluss && istMittelFensterOffen(vorSchluss)) {
-      // Erst die Sperre des Menschen: ist der Spieltag ohnehin gesperrt, wird bei niemandem verkauft.
-      const zuViele = kaderUeberhangSperrgruende(vorSchluss);
-      if (zuViele.length > 0) {
-        return { ok: false, source, error: kaderUeberhangText(vorSchluss, zuViele[0]!) ?? zuViele[0]!, canApply: false, blockingReasons: zuViele };
-      }
-      raeumeKaderUeberhang({ saveId: params.saveId, persistence: this.persistence });
+    // Der Auto-Run hat das schon vor den Aufstellungen getan; hier greift es fuer Wege ohne ihn.
+    const zuViele = params.execute ? schliesseMittelFenster({ saveId: params.saveId, persistence: this.persistence }) : [];
+    if (zuViele.length > 0) {
+      const stand = this.persistence.getSaveById(params.saveId)?.gameState;
+      return { ok: false, source, error: (stand && kaderUeberhangText(stand, zuViele[0]!)) ?? zuViele[0]!, canApply: false, blockingReasons: zuViele };
     }
 
     const prepared = await prepareLegacyMatchdayResultApply(

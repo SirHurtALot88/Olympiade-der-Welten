@@ -22,6 +22,7 @@ import { ZuHabenKarte, ZuHabenListe } from "@/app/foundation/saison-woche/zu-hab
 import { useMarktFeed } from "@/app/foundation/transfermarkt-modern/tm-daten";
 import { winterPost, type WinterAntwort } from "@/app/foundation/saison-woche/winterpause-api";
 import { assistentinPortrait } from "@/lib/assistent/assistentin-portraet";
+import { kaderZuVollText } from "@/lib/market/kader-zu-voll";
 import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
 import { wuenscheMarktReiter } from "@/lib/foundation/markt-ansicht-wunsch";
 import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
@@ -152,8 +153,27 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
     };
   });
   const offeneSchritte = schritte.filter((x) => !liegen.has(x.playerId));
+  // Kader zu voll (Chris, 02.01.): am Ende von Woche 3 schließt das Fenster, vorher ist es nur ein Hinweis.
+  const zuVoll = kaderZuVollText(gameState, [teamId]);
   const aufgaben: WochenAufgabe[] = [
     ...schrittAufgaben,
+    ...(zuVoll
+      ? [
+          {
+            id: "kader-zu-voll",
+            titel: "Kader zu voll",
+            hinweis: woche === 3 ? zuVoll : "bis zum Ende von Woche 3 verkaufen oder auflösen",
+            stand: woche === 3 ? ("offen" as const) : ("frei" as const),
+            kurz: "Kader verkleinern",
+            knopf: "Kader verkleinern",
+            status: "Kader zu voll",
+            oeffnen: () => {
+              wuenscheMarktReiter("verkauf");
+              oeffne.ansicht("marketV2");
+            },
+          },
+        ]
+      : []),
     ...(entscheidungen
       ? [
           {

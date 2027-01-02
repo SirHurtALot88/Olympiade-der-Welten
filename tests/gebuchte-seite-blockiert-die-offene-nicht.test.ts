@@ -280,4 +280,34 @@ describe("Die Freigabe zaehlt nur die Seiten, die dieser Lauf schreibt", () => {
     expect(wertung!.blockingReasons).toContain("resolve_status:missing_scores");
     expect(seitenZaehlen(persistence.getSaveById(SAVE_ID)!.gameState, matchdayId).d2).toBe(0);
   }, 180_000);
+
+  /** Spieltag 11 im Testspiel (02.01.): nach D1 verliess ein Gewerteter den Klub, D2 war danach fuer immer gesperrt, ohne genannten Grund. */
+  it.each(["d1", "d2"] as const)("nach D1 hat ein in %s Aufgestellter den Klub verlassen: D2 wird trotzdem gebucht, D1 bleibt", async (seite) => {
+    const persistence = createInMemoryPersistence(baueAllesKiStand());
+    const start = persistence.getSaveById(SAVE_ID)!.gameState;
+    const matchdayId = start.matchdayState.matchdayId;
+    applyAiLegacyLineupBatchLocally(
+      { saveId: SAVE_ID, seasonId: start.season.id, matchdayId, dryRun: false, includeWarningTeams: true, overwriteExisting: true },
+      persistence,
+    );
+    await laufe(persistence, "d1");
+    const d1Zeilen = (gs: GameState) => (gs.seasonState.disciplineResults ?? []).filter((zeile) => zeile.disciplineSide === "d1").map((zeile) => [zeile.teamId, zeile.rank, zeile.totalScore, zeile.teamPoints]);
+    const zustand = persistence.getSaveById(SAVE_ID)!.gameState;
+    const vorher = d1Zeilen(zustand);
+    expect(vorher.length).toBeGreaterThan(0);
+
+    const draft = zustand.seasonState.lineupDrafts!.find((entry) => entry.matchdayId === matchdayId && entry.entries.some((slot) => slot.disciplineSide === seite))!;
+    const verkauft = draft.entries.find((slot) => slot.disciplineSide === seite)!.playerId;
+    const ersatz = zustand.players.find((spieler) => !zustand.rosters.some((r) => r.playerId === spieler.id))!;
+    persistence.saveSingleplayerState(SAVE_ID, {
+      ...zustand,
+      rosters: zustand.rosters.map((r) => (r.playerId === verkauft ? { ...r, id: "ersatz", playerId: ersatz.id } : r)),
+    });
+
+    const lauf = await laufe(persistence, "d2");
+    expect(lauf.blockingReasons).toEqual([]);
+    const danach = persistence.getSaveById(SAVE_ID)!.gameState;
+    expect(seitenZaehlen(danach, matchdayId).d2).toBeGreaterThan(0);
+    expect(d1Zeilen(danach)).toEqual(vorher);
+  }, 180_000);
 });
