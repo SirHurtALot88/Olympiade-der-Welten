@@ -83,7 +83,7 @@ describe("GuV · der Posten steht immer da", () => {
     const zeile = guv.posten.find((entry) => entry.key === "sponsorereignisse");
     expect(zeile?.amount).toBe(0);
     expect(zeile?.note).toBe("keine in dieser Saison");
-    expect(buildSeasonGuvHoverText(guv)).toContain("Sponsor-Ereignisse (keine in dieser Saison): 0");
+    expect(buildSeasonGuvHoverText(guv)).toContain("Sponsorentermin (keine in dieser Saison): 0");
   });
 
   it("zaehlt in die Summe", () => {

@@ -1538,7 +1538,7 @@ export default function FoundationSponsorsNewLook({
             {/* #21: Sponsor-Auszahlungs-Timeline aus echten Saison-Events */}
             <NlCard className="nl-sponsor-payout-card" eyebrow="Saison-Ereignisse" title="Sponsor-Auszahlungs-Timeline">
               {sponsorPayoutEvents.length ? (
-                <div className="nl-sponsor-payout-timeline" role="list" aria-label="Sponsor-Ereignisse dieser Saison">
+                <div className="nl-sponsor-payout-timeline" role="list" aria-label="Sponsorentermine dieser Saison">
                   {sponsorPayoutEvents.map((event) => (
                     <div key={event.eventId} role="listitem" className={`nl-sponsor-payout-event is-${event.eventType}`}>
                       <span className="nl-sponsor-payout-matchday nl-tnum">MD {event.matchday}</span>
