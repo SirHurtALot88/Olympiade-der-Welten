@@ -125,14 +125,22 @@ function quantil(werte: readonly number[], q: number): number {
   return sortiert[Math.min(sortiert.length - 1, Math.floor(q * sortiert.length))]!;
 }
 
-const FELDER = new WeakMap<object, Map<string, ScoutProfilFeld>>();
+const FELDER = new WeakMap<object, Map<string, { kader: unknown; stand: string; feld: ScoutProfilFeld }>>();
+
+/** Wer bei wem spielt: Fit und „vereinslos“ hängen daran, ein Kauf ändert aber nur die Kader, nicht die Spielerliste. */
+const kaderStand = (gameState: GameState) => (gameState.rosters ?? []).map((r) => `${r.teamId}:${r.playerId}`).join("|");
 
 /** Der erste Eindruck aller Spieler aus Sicht von `teamId`, faul gerechnet und je Spielstand gemerkt. */
 export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProfilFeld {
   let jeTeam = FELDER.get(gameState.players);
   if (!jeTeam) FELDER.set(gameState.players, (jeTeam = new Map()));
   const vorhanden = jeTeam.get(teamId);
-  if (vorhanden) return vorhanden;
+  if (vorhanden && vorhanden.kader === gameState.rosters) return vorhanden.feld;
+  const stand = kaderStand(gameState);
+  if (vorhanden?.stand === stand) {
+    vorhanden.kader = gameState.rosters;
+    return vorhanden.feld;
+  }
 
   const skala = staerkeSkalaFuer(gameState);
   const fit = fitRechner(gameState, teamId);
@@ -233,7 +241,7 @@ export function scoutProfilFeld(gameState: GameState, teamId: string): ScoutProf
   };
 
   const feld: ScoutProfilFeld = { eindruck, schwellen };
-  jeTeam.set(teamId, feld);
+  jeTeam.set(teamId, { kader: gameState.rosters, stand, feld });
   return feld;
 }
 

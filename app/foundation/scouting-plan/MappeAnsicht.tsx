@@ -5,15 +5,20 @@ import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import "@/app/foundation/shared/portraet-vorschau.css";
+import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout } from "@/app/foundation/shared/spalten-layout";
 import type { GameState, ScoutProfilSuche } from "@/lib/data/olyDataTypes";
 import { leseFavoritenIds, setzeFavorit } from "@/lib/merkliste/spieler-favoriten";
 import type { ScoutPlanAnsicht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
+import { getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { auslandLogoUrl } from "@/lib/schatten/ausland-logo";
 import { ALTER_STUFEN, passtStamm, VERTRAG_STUFEN, type StammFilter } from "@/lib/market/spieler-filter";
 import { GESCHLECHTER } from "@/lib/market/transfermarkt-weitere-filter";
 
 import SpielerFoto from "./SpielerFoto";
+import { aufTransferliste, istSchnaeppchen } from "./mappe-filter";
 import { urteilZeilen } from "./urteil-zeilen";
 import SpielerKarte from "./SpielerKarte";
 import { MAPPE_SPALTEN, mappeSpaltenVorlage } from "./mappe-spalten";
@@ -77,7 +82,7 @@ export default function MappeAnsicht(p: Props) {
   const [filter, setFilter] = useSeitenStand<string>("mappe:filter", "alle");
   const [sort, setSort] = useSeitenStand<{ spalte: Spalte; auf: boolean }>("mappe:sort", { spalte: "rang", auf: false });
   const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
-  const [stamm, setStamm] = useSeitenStand<StammFilter & { nurBezahlbar?: boolean }>("mappe:stamm", {});
+  const [stamm, setStamm] = useSeitenStand<StammFilter & { nurBezahlbar?: boolean; nurListe?: boolean; nurSchnaeppchen?: boolean }>("mappe:stamm", {});
   const [mehr, setMehr] = useState(false);
   // Die Spalte „Zu zahlen“ nur, wenn sie irgendwo mehr sagt als der Marktwert (gelistet oder ablösefrei).
   const mitZuZahlen = mappe.some((s) => s.zuZahlen);
@@ -135,14 +140,16 @@ export default function MappeAnsicht(p: Props) {
     </button>
   );
   const mehrAktiv = (stamm.geschlecht?.length ?? 0) + (stamm.rassen?.length ?? 0);
-  const filterAktiv = Boolean(stamm.vertrag || stamm.alter?.length || stamm.nurBezahlbar || mehrAktiv);
+  const filterAktiv = Boolean(stamm.vertrag || stamm.alter?.length || stamm.nurBezahlbar || stamm.nurListe || stamm.nurSchnaeppchen || mehrAktiv);
 
   const liste = useMemo(() => {
     const gefiltert = mappe.filter(
       (s) =>
         (filter === "alle" ? inGanzerMappe(s) : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter))) &&
         passtStamm({ alter: s.alter, geschlecht: s.geschlecht, rasse: s.rasse, vereinslos: s.verein == null }, stamm) &&
-        (!stamm.nurBezahlbar || s.bezahlbar),
+        (!stamm.nurBezahlbar || s.bezahlbar) &&
+        (!stamm.nurListe || aufTransferliste(s)) &&
+        (!stamm.nurSchnaeppchen || istSchnaeppchen(s)),
     );
     const richtung = sort.auf ? 1 : -1;
     return [...gefiltert].sort((a, b) => {
@@ -220,10 +227,12 @@ export default function MappeAnsicht(p: Props) {
           {p.ansicht.vertragWaehlbar ? VERTRAG_STUFEN.map(([id, text]) => chip(stamm.vertrag === id, text, () => setzeStamm({ vertrag: stamm.vertrag === id ? null : id }))) : null}
           {ALTER_STUFEN.map((a) => chip(Boolean(stamm.alter?.includes(a.id)), a.label, () => setzeStamm({ alter: um(stamm.alter, a.id) })))}
           {chip(Boolean(stamm.nurBezahlbar), "bezahlbar", () => setzeStamm({ nurBezahlbar: !stamm.nurBezahlbar }), "Nur wer heute mit Gehalt und Ablöse ins Geld passt")}
+          {p.ansicht.vertragWaehlbar ? chip(Boolean(stamm.nurListe), "Transferliste", () => setzeStamm({ nurListe: !stamm.nurListe }), "Nur wen sein Klub gerade abgeben will") : null}
+          {chip(Boolean(stamm.nurSchnaeppchen), "Schnäppchen", () => setzeStamm({ nurSchnaeppchen: !stamm.nurSchnaeppchen }), "Jetzt zu haben (Transferliste oder vereinslos), hilft uns (Note 1 bis 3) und ist günstig für die Leistung")}
           <button type="button" className={`sp-tag kl${mehrAktiv ? " an" : ""}`} aria-expanded={mehr} onClick={() => setMehr(!mehr)}>
             Mehr Filter{mehrAktiv ? ` · ${mehrAktiv}` : ""} {mehr ? "▴" : "▾"}
           </button>
-          {filterAktiv ? <button type="button" className="sp-aendern" onClick={() => setzeStamm({ vertrag: null, alter: [], geschlecht: [], rassen: [], nurBezahlbar: false })}>Filter zurücksetzen</button> : null}
+          {filterAktiv ? <button type="button" className="sp-aendern" onClick={() => setzeStamm({ vertrag: null, alter: [], geschlecht: [], rassen: [], nurBezahlbar: false, nurListe: false, nurSchnaeppchen: false })}>Filter zurücksetzen</button> : null}
           {mehr ? (
             <div className="sp-mehr">
               {GESCHLECHTER.map((g) => chip(Boolean(stamm.geschlecht?.includes(g.key)), g.label, () => setzeStamm({ geschlecht: um(stamm.geschlecht, g.key) })))}
@@ -286,7 +295,10 @@ export default function MappeAnsicht(p: Props) {
               <span><Wert wert={s.achsen.spe} tip={bereichFarbTip()} /></span>
               <span><Wert wert={s.achsen.men} tip={bereichFarbTip()} /></span>
               <span><Wert wert={s.achsen.soc} tip={bereichFarbTip()} /></span>
-              <span className={`sp-verein${s.verein ? "" : " frei"}`} title={s.verein ?? "Hat keinen Klub."}>{s.verein ?? "vereinslos"}</span>
+              <span className={`sp-verein${s.verein ? "" : " frei"}`} title={s.verein ?? "Hat keinen Klub."}>
+                {s.vereinId ? <OptimizedMediaImage className="sp-klublogo" src={istAuslandKlubId(s.vereinId) ? auslandLogoUrl(s.vereinId) : getTeamLogoBrowserUrl(s.vereinId, null)} alt="" fallbackLabel="" /> : null}
+                <span>{s.verein ?? "vereinslos"}</span>
+              </span>
               <Geld wert={s.marktwert} max={geldMax.marktwert} />
               {!mitZuZahlen ? null : s.zuZahlen ? (
                 <span className={`sp-zahlen${s.zuZahlen.frei ? " frei" : ""}`} title={s.zuZahlen.hover}>
@@ -300,12 +312,12 @@ export default function MappeAnsicht(p: Props) {
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
-              <span className={`sp-bezahlbar ${s.bezahlbar ? "ja" : "nein"}`} title={s.bezahlbar ? "Gehalt und Ablöse passen heute in dein Geld." : "Gehalt oder Ablöse passen heute nicht in dein Geld. Die Note sagt nur, wie gut er sportlich passt."}>{s.bezahlbar ? "ja" : "nein"}</span>
+              <span className={`sp-bezahlbar ${s.bezahlbar ? "ja" : "nein"}`} title={s.bezahlbar ? "Gehalt und Ablöse passen heute in dein Geld." : "Gehalt oder Ablöse passen heute nicht in dein Geld."}>{s.bezahlbar ? "ja" : "nein"}</span>
               <Fit s={s} />
               <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
-                <b>{urteilZeilen(s.meinung).haupt}</b>
-                <small>{s.note?.grund ?? urteilZeilen(s.meinung).neben}</small>
+                <b>{s.note && s.meinung.rat !== "Vergeben." ? s.note.kurz.kopf : urteilZeilen(s.meinung).haupt}</b>
+                <small>{s.note ? (s.meinung.rat === "Vergeben." ? s.note.kurz.kopf : s.note.kurz.zeile) : urteilZeilen(s.meinung).neben}</small>
               </span>
             </div>
           ))}

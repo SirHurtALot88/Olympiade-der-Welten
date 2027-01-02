@@ -37,6 +37,7 @@ import { scoutBegruendungKontext, type ScoutBegruendung } from "@/lib/scouting/s
 import type { ScoutMeinung } from "@/lib/scouting/scout-meinung";
 import { POTENZIAL_GRENZEN_7 } from "@/lib/scouting/potenzial-farbe";
 import { scoutBerichtBudgetFuer } from "@/lib/scouting/scout-bericht-budget";
+import { baueScoutKaderKontext } from "@/lib/scouting/scout-kaderwirkung";
 import { scoutKasseFreiFuer } from "@/lib/scouting/scout-kauf-grenze";
 import { scoutBezahlbar, scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
 import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
@@ -75,6 +76,8 @@ export type ScoutPlanSpieler = {
   gehalt: { von: number; bis: number; exakt: boolean };
   /** Name des Klubs; `null` = vereinslos. */
   verein: string | null;
+  /** Id desselben Klubs, für das Logo. */
+  vereinId: string | null;
   geschlecht: string | null;
   /** Wie „Zu zahlen“ im Markt (gelistet oder ablösefrei), schon vernebelt; `null`: nichts Eigenes bekannt. */
   zuZahlen: { text: string; klein: string | null; hover: string; frei: boolean; sortWert: number } | null;
@@ -151,6 +154,9 @@ export type ScoutPlanAnfrage = {
 };
 
 const VORSCHAU = 12;
+/** Unter so vielen Spielern ist der Kader im Aufbau: dann gibt es noch keine Lücken, nur gute Spieler. */
+const KADER_IM_AUFBAU = 8;
+const IM_AUFBAU_QUANTIL = 0.6;
 const ATTRIBUTE = playerGeneratorAttributeKeys;
 
 const quantil = (werte: number[], q: number) => {
@@ -229,12 +235,18 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
   const gehaltDeckel = !geld.gedeckelt ? Number.POSITIVE_INFINITY : geld.kader >= geld.pflicht ? geld.frei : (geld.frei / Math.max(1, geld.pflicht)) * 2.5;
   const sortiert = (werte: number[]) => werte.sort((a, b) => a - b);
-  // Die eigenen Werte je Disziplin (die kennt das Team genau): vierter Beste für die Begründung, letzter Startplatz für die Note.
+  // Die eigenen Werte je Disziplin (die kennt das Team genau): vierter Beste für die Begründung, Startplatz und Nummer 1 für die Note.
   const eigeneIds = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
   const kader = gameState.players.filter((p) => eigeneIds.has(p.id));
   const plaetze = buildSeasonDisciplinePlayerCountMap(gameState);
   const vierte: Record<string, number> = {};
-  const letzterStartplatz: Record<string, number> = {};
+  const startplatz: Record<string, number> = {};
+  const spitze: Record<string, number> = {};
+  const ligaMitte: Record<string, number> = {};
+  // Solange der Kader im Aufbau ist (Draft), ist die Messlatte ein ordentlicher Spieler der Welt, danach die eigene Liga.
+  const imAufbau = kader.length < KADER_IM_AUFBAU;
+  const liga = imAufbau ? null : baueScoutKaderKontext(gameState, teamId).vorbereitung;
+  const ligaTeams = liga ? Object.keys(liga.staerken).filter((id) => id !== teamId) : [];
   for (const d of gameState.disciplines) {
     const werte = kader
       .map((p) => p.currentDisciplineValues?.[d.id] ?? p.disciplineRatings?.[d.id])
@@ -242,15 +254,33 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
       .sort((a, b) => b - a);
     const k = plaetze.get(d.id) ?? d.playerCount ?? 0;
     if (werte.length >= 4) vierte[d.id] = werte[3]!;
-    if (k > 0 && werte.length >= k) letzterStartplatz[d.id] = werte[k - 1]!;
+    const mittel = liga ? quantil(ligaTeams.map((id) => liga.staerken[id]?.[d.id] ?? 0), 0.5) : quantil(zahlen((e) => e.disziplinen[d.id]), IM_AUFBAU_QUANTIL);
+    ligaMitte[d.id] = mittel;
+    startplatz[d.id] = Math.max(mittel - 4, k > 0 ? (werte[k - 1] ?? 0) : 0);
+    spitze[d.id] = Math.max(mittel + 8, werte[0] ?? 0);
   }
+  // Der drittbeste eigene Spieler auf der Stärke-Skala, mindestens das Mittel der Liga.
+  const skala = staerkeSkalaFuer(gameState)?.jeSpieler;
+  const drittbester = (id: string) => (gameState.rosters ?? []).flatMap((r) => (r.teamId === id ? [skala?.get(r.playerId) ?? 0] : [])).sort((a, b) => b - a)[2] ?? 0;
+  const leistungstraeger = liga ? Math.max(drittbester(teamId), quantil(ligaTeams.map(drittbester), 0.5)) : Math.max(drittbester(teamId), quantil(staerke, IM_AUFBAU_QUANTIL));
+  const budget = scoutBerichtBudgetFuer(gameState, teamId);
+  const gehaelter = (gameState.rosters ?? []).reduce((a, r) => a + (r.teamId === teamId ? (r.salary ?? 0) : 0), 0);
   return {
     grenzen,
     note: {
       feld: { staerke: sortiert(zahlen((e) => e.staerke)), potenzial: sortiert(zahlen((e) => e.potenzial)), gehalt: sortiert(zahlen((e) => e.gehalt)), marktwert: sortiert(zahlen((e) => e.mw)) },
-      eigene: letzterStartplatz,
+      startplatz,
+      spitze,
+      ligaMitte,
+      liga,
+      imAufbau,
+      leistungstraeger,
+      // Im Aufbau ist der Kaderwert noch keiner: dort entscheidet das Gehalt.
+      kaderwert: imAufbau ? Number.POSITIVE_INFINITY : kader.reduce((a, p) => a + (p.marketValue ?? 0), 0),
+      gehaltRahmen: gehaelter + Math.max(0, budget?.rest ?? 0),
+      namen: Object.fromEntries(gameState.disciplines.map((d) => [d.id, d.name])),
       gehaltDeckel,
-      restGehalt: scoutBerichtBudgetFuer(gameState, teamId)?.rest ?? null,
+      restGehalt: budget?.rest ?? null,
       kasseFrei: scoutKasseFreiFuer(gameState, teamId),
       spezialist: quantil(beste, 0.92),
     },
@@ -332,7 +362,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     const stufe = scoutStufeAusWissen(wissen);
     const marktwert = marktwertAnzeigeFuerTeam(gameState, teamId, player) ?? marktwertAnzeigeVon(player.marketValue ?? 0);
     const gehalt = scoutGehaltAnzeige(gameState, player, stufe, teamId);
-    const verein = vereine.get(player.id) ?? null;
+    const verein = vereine.get(player.id)?.name ?? null;
     const liste = gelistet.get(player.id) ?? null;
     let zuZahlen: ScoutPlanSpieler["zuZahlen"] = null;
     // Was an Ablöse ins Geld passen muss; ohne Listenpreis der (vernebelte) Marktwert.
@@ -373,6 +403,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
       marktwert,
       gehalt,
       verein,
+      vereinId: vereine.get(player.id)?.id ?? null,
       geschlecht: player.gender ?? null,
       zuZahlen,
       bezahlbar: scoutBezahlbar(rahmen.note, { gehalt, marktwert: preis, eigener: eigene.has(player.id) }),
@@ -382,6 +413,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
     };
     const note = scoutNote(rahmen.note, {
       ...roh,
+      abloese: preis,
       disziplinen: sicht.disziplinen,
       bevorzugt: rahmen.bevorzugt.has(roh.klasse),
       gemieden: rahmen.gemieden.has(roh.rasse),

@@ -45,7 +45,7 @@ export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, g
             <div className="sp-urteil">
               <b>{urteilZeilen(s.meinung).haupt}</b>
               {urteilZeilen(s.meinung).haupt !== s.meinung.rat ? <span>{s.meinung.rat}</span> : null}
-              {bericht?.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
+              {s.note ? <span>{s.note.grund}</span> : bericht?.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
             </div>
           </div>
           <div className="sp-meinung" data-testid="scout-mappe-meinung">
