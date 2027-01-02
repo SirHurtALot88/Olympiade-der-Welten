@@ -673,7 +673,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
         <div className={`bl-haupt ssn-haupt${ansichtJetzt === "tabelle" ? " ssn-haupt--halb" : ""}`}>
           {fremd && weltQuelle ? (
             <div className="ssn-inhalt">
-              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} />
+              <WeltTabelle gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} saisonText={saisonAnzeige(selectedSeasonLabel)} onOpenTeam={onOpenTeam} />
             </div>
           ) : ansichtJetzt === "matrix" ? (
             <div className="ssn-inhalt">{matrix}</div>
@@ -684,7 +684,7 @@ export default function SeasonStandingsModern(props: SeasonStandingsModernProps)
           )}
           {fremd && weltQuelle ? (
             <aside className="ssn-rechts ssn-rechts--frei wlt-rand" aria-label="Auslandsliga im Überblick" data-testid="welt-rand">
-              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={16} onSpieler={onOpenPlayer} />
+              <WeltBestenliste gameState={weltQuelle} kontinent={fremd} stufe={weltWahl.stufe} titel="Beste Spieler" limit={16} onSpieler={onOpenPlayer} onOpenTeam={onOpenTeam} />
             </aside>
           ) : (
             <aside className={`ssn-rechts${playoffOben ? " ssn-rechts--playoff" : ""}${!playoffOben && !zeigeTop ? " ssn-rechts--ohne-top" : ""}`} aria-label="Beste Spieler, Spieltag und gewähltes Team" {...tastenBereich()}>

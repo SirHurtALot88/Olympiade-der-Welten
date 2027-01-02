@@ -79,6 +79,7 @@ import { verkaufsVorschauFuer } from "@/lib/market/abschluss-profil";
 
 import "./postfach-modern.css";
 import { VerletzungsBild, verletzungsBildDaten } from "./VerletzungsBild";
+import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 
 export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
@@ -228,7 +229,7 @@ export type Aktion = {
   gilt: string;
   /** Erklärung nur beim Darüberfahren. */
   hover?: string;
-  art: AntwortArt | "training-leicht" | "oeffne" | "profil" | "tisch";
+  art: AntwortArt | "training-leicht" | "oeffne" | "profil" | "tisch" | "verstanden";
   /** Abweichendes Ziel für „oeffne“ (zweiter Knopf); sonst das Ziel der Meldung. */
   ziel?: GameInboxItem;
 };
@@ -624,6 +625,10 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
   }
   // Verletzung: zusätzlich „Zum Profil“ (Chris 25.12.), hinten angehängt; die empfohlene Option bleibt vorn.
   const verletzung = item.source === "player_health_injury" || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");
+  // Bestätigen (Chris, 01.01.: „hält den Spieltag auf, aber ich kann es gar nicht bestätigen“).
+  if (item.source === "player_health_injury" && item.status === "open") {
+    aktionen.push({ id: "verstanden", label: "Verstanden", detail: "Meldung abhaken; sie hält den Spieltag nicht auf.", gilt: "Gilt sofort", art: "verstanden" });
+  }
   if (verletzung && item.playerId) {
     aktionen.push({ id: "zum-profil", label: "Zum Profil", detail: "Verletzung, Werte und Vertrag ansehen.", gilt: "Öffnet Seite", art: "profil" });
   }
@@ -678,8 +683,10 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     const sicht = getPlayerAvailabilityView(gameState, spieler.id, item.teamId, gameState.matchdayState.matchdayId);
     const index = gameState.season.matchdayIds?.findIndex((id) => id === sicht.injuryUntilMatchday) ?? -1;
     const angabe = verletzungsAngabeFuer(gameState, spieler.id);
+    const diagnoseKachel = angabe ? [{ titel: "Diagnose", wert: angabe.diagnose, unter: `${angabe.schwereName} · ${angabe.ursacheText}` }] : [];
+    if (istSportinvalide(gameState, spieler.id)) return [...diagnoseKachel, { titel: "Karriere", wert: "beendet", unter: "Vertrag endet mit der Saison" }];
     return [
-      ...(angabe ? [{ titel: "Diagnose", wert: angabe.diagnose, unter: `${angabe.schwereName} · ${angabe.ursacheText}` }] : []),
+      ...diagnoseKachel,
       { titel: "Fehlt bis", wert: index >= 0 ? `Spieltag ${index + 1}` : "offen", unter: angabe ? angabe.restText : "einsatzbereit danach" },
       { titel: "Risiko beim Einsatz", wert: sicht.injuryRiskLastRoll ? `${sicht.injuryRiskLastRoll.riskPercent} %` : "—", unter: "letzter Wurf" },
       { titel: "Belastung", wert: Math.round(sicht.fatigue), unter: "Gesamt aus Spielen und Training" },
@@ -689,14 +696,17 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     const p = item.targetParams;
     const art = p.art === "sperre" ? "sperre" : "verletzung";
     const tage = typeof p.spieltage === "number" ? p.spieltage : 1;
+    const karriereAus = art === "verletzung" && istSportinvalide(gameState, item.playerId);
     return [
       {
         titel: art === "sperre" ? "Grund" : typeof p.details === "string" ? "Diagnose" : "Ursache",
         wert: typeof p.grund === "string" ? p.grund : "—",
         unter: art === "sperre" ? "Schiedsrichter" : typeof p.details === "string" ? p.details : "Teamarzt",
       },
+      ...(karriereAus ? [{ titel: "Karriere", wert: "beendet", unter: "Vertrag endet mit der Saison" }] : [
       { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
+      ]),
     ];
   }
   if (item.source === VERLETZUNGS_SCHADEN_QUELLE && spieler) {
@@ -901,6 +911,10 @@ export default function PostfachModern({
     if (aktion.art === "tisch") {
       const angebotId = angebotDaten(item)?.angebotId;
       if (angebotId) oeffneAngebotsTisch({ angebotId });
+      return;
+    }
+    if (aktion.art === "verstanden") {
+      onStatus(item, "done");
       return;
     }
     if (aktion.art === "training-leicht") {

@@ -3,6 +3,7 @@ import "./gsuche.css";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { seitenSuche } from "@/lib/navigation";
+import { ANGEBOT_STATUS_TEXT } from "@/lib/ebay/angebotStatus";
 
 interface ArtikelTreffer {
   id: string;
@@ -11,6 +12,8 @@ interface ArtikelTreffer {
   rarity: string | null;
   stock: number;
   aktiv: boolean;
+  ebayStatus: "laeuft" | "beendet" | "unbekannt";
+  vorgemerkt: boolean;
 }
 interface BestellTreffer {
   id: string;
@@ -103,7 +106,7 @@ export function GlobalSuche() {
         gruppe: "Artikel" as const,
         href: `/sortiment?artikel=${encodeURIComponent(a.id)}`,
         titel: a.name,
-        zusatz: [a.setCode, a.rarity, a.aktiv ? `${a.stock} auf Lager` : "nicht aktiv"].filter(Boolean).join(" · "),
+        zusatz: [a.setCode, a.rarity, `${a.stock} auf Lager`, ANGEBOT_STATUS_TEXT[a.ebayStatus], a.vorgemerkt ? "zum Auslisten vorgemerkt" : null].filter(Boolean).join(" · "),
       })),
       ...bestellungen.map((b) => ({ gruppe: "Bestellungen" as const, href: `/bestellungen/${b.id}`, titel: `${b.ref} · ${tag(b.am)}`, zusatz: b.titel })),
     ];

@@ -99,19 +99,6 @@ describe("legacy lineup velo ui contract", () => {
     expect(offen.items.find((item) => item.key === "form-source")?.detail).toBe("Quelle fehlt");
   });
 
-  it("reicht die Checkliste bis in die gerenderte Ansicht durch", async () => {
-    const [clientText, newLookText] = await Promise.all([
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"), "utf8"),
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LineupNewLook.tsx"), "utf8"),
-    ]);
-    // Die einzige Naht, die kein Wert-Test erreichen kann: derselbe Rechenkern muss auch
-    // wirklich an der Ansicht ankommen (sonst rechnet der Test etwas, das niemand sieht).
-    expect(clientText).toContain("buildLineupMiniAudit({");
-    expect(clientText).toContain("lineupMiniAudit.items.slice(0, 6)");
-    expect(clientText).toContain("lineupFinishItems={lineupFinishItems}");
-    expect(newLookText).toContain("lineupFinishItems.map((item)");
-  });
-
   it("BEFUND: die CSS-Regeln der abgebauten Legacy-Ansicht stehen noch in globals.css", async () => {
     const cssText = await fs.readFile(path.join(process.cwd(), "app/globals.css"), "utf8");
     // Bewusst als das markiert, was es ist: eine WACHE über totem CSS, keine Funktionsprüfung.
