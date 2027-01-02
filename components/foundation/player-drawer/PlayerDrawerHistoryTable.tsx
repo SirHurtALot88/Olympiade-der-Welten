@@ -34,7 +34,6 @@ const PLAYER_DRAWER_HISTORY_PREFIX_COLUMNS: GlobalTableColumnConfig[] = [
   { id: "matchdaysMissed", label: "Ausfall", dataKey: "matchdaysMissed", defaultWidth: 64, minWidth: 52, align: "right" },
   { id: "pps", label: "PPs", dataKey: "pps", defaultWidth: 72, minWidth: 56, align: "right" },
   { id: "ovr", label: "OVR", dataKey: "ovr", defaultWidth: 72, minWidth: 56, align: "right" },
-  { id: "mvs", label: "MVS", dataKey: "mvs", defaultWidth: 72, minWidth: 56, align: "right" },
 ];
 
 const PLAYER_DRAWER_HISTORY_AXIS_COLUMN: Record<SeasonDisciplineAreaId, GlobalTableColumnConfig> = {

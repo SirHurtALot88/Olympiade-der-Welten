@@ -15,6 +15,8 @@ import type { GespraechAnsicht, Karte } from "@/lib/klub/klub-gespraech";
 
 import "./angebots-tisch.css";
 import "./klub-gespraech.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 export type GespraechSende = (daten: Record<string, unknown>) => Promise<{ success?: boolean; error?: string | null; ansicht?: GespraechAnsicht | null; gesendet?: boolean; geaendert?: boolean }>;
 
@@ -30,6 +32,24 @@ const istEinzeln = (p: GespraechPosten) => p.art === "leihe" || p.art === "freun
 const istZugabe = (p: GespraechPosten) => p.art === "vorkaufsrecht" || p.art === "gefallen";
 const zahl = (wert: number) => new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(wert);
 const artSchluessel = (p: GespraechPosten) => (p.art === "gefallen" ? `gefallen:${p.groesse}` : p.art === "einloesen" ? `einloesen:${p.gefallenId}` : p.art);
+
+const PUNKTE_WORT = { gebe: { gruen: "will sie", gelb: "hilft etwas" }, bekomme: { gruen: "hilft dir", gelb: "hilft etwas" } };
+const farbe = (k: Karte) => (k.wert?.punkte ? k.wert.farbe : "");
+/** Erklärungen stehen nur im Hover. */
+const hover = (k: Karte) => [k.unter, k.folge].filter(Boolean).join(" · ");
+
+function Zeile({ k, seite, zeichen }: { k: Karte; seite: Seite; zeichen: "+" | "−" }) {
+  return (
+    <>
+      <span><b>{k.titel}</b><small>{k.wert ? k.wert.grund : k.unter}</small></span>
+      {k.wert ? (
+        <i className="punkte"><b>{k.wert.punkte}</b><small>{PUNKTE_WORT[seite][k.wert.farbe]}</small></i>
+      ) : (
+        <i>{zeichen}</i>
+      )}
+    </>
+  );
+}
 
 /** Hängt einmal in der Spielhülle und öffnet das Gespräch auf `oeffneKlubGespraech`. */
 /** `kopf` = die Zahlen des eigenen Klubs und die Woche, wie oben in jeder Seite. */
@@ -89,6 +109,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onZu]);
+  useZuBeiTeamseite(onZu);
 
   // Kredit: Satz und Raten rechnet der Server, sobald Betrag, Laufzeit oder Zugabe wechseln.
   const kreditVorschlag = (() => {
@@ -178,7 +199,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
     const zugabeSeite = kredit != null && !kreditHier && (kredit.seite === "bekomme" || a.partner.mensch);
     const offen = karten(seite).filter((k) => !wahl[seite].includes(k.schluessel) && (!kredit || (zugabeSeite && !wahl[seite].length && istZugabe(k.posten))));
     const arten = new Map<string, Karte[]>();
-    for (const k of offen) {
+    for (const k of [...offen].sort((a, b) => (b.wert?.punkte ?? 0) - (a.wert?.punkte ?? 0))) {
       // Je Art eine Zeile (mit Auswahl, wenn es mehrere gibt); schon Gewähltes derselben Art bleibt wählbar.
       const art = artSchluessel(k.posten);
       arten.set(art, [...(arten.get(art) ?? []), k]);
@@ -230,20 +251,13 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             </div>
           ) : null}
           {gewaehlt(seite).map((k) => (
-            <button type="button" className="karte" key={k.schluessel} onClick={() => weg(seite, k.schluessel)}>
-              <span><b>{k.titel}</b><small>{k.unter}</small></span><i>−</i>
+            <button type="button" className={`karte ${farbe(k)}`} key={k.schluessel} title={hover(k)} onClick={() => weg(seite, k.schluessel)}>
+              <Zeile k={k} seite={seite} zeichen="−" />
             </button>
           ))}
         </div>
         {arten.size || (a.kredit && !kredit) || (!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5) ? <span className="dl">Dazulegen</span> : null}
         <div className="kchips">
-          {a.kredit && !kredit ? (
-            <div className="kchip">
-              <button type="button" data-testid={`kredit-${seite}`} onClick={() => nimmKredit(seite)} disabled={a.kredit[seite].max < 1}>
-                <span><b>Kredit</b><small>{a.kredit[seite].max >= 1 ? `${seite === "gebe" ? "du verleihst" : "du leihst dir"} bis ${zahl(a.kredit[seite].max)} C` : a.kredit[seite].grund}</small></span><i>+</i>
-              </button>
-            </div>
-          ) : null}
           {!kredit && geld(seite) === 0 && geldMax(seite) >= 0.5 ? (
             <div className="kchip">
               <button type="button" onClick={() => setzeGeld(seite, Math.min(2, geldMax(seite)))}>
@@ -253,20 +267,27 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
           ) : null}
           {[...arten.values()].map((liste) => (
             <div className="kchip" key={liste[0].schluessel}>
-              <button type="button" onClick={() => dazu(seite, liste[0].schluessel)}>
-                <span><b>{liste[0].titel}</b><small>{liste[0].unter}</small></span><i>+</i>
+              <button type="button" className={farbe(liste[0])} title={hover(liste[0])} onClick={() => dazu(seite, liste[0].schluessel)}>
+                <Zeile k={liste[0]} seite={seite} zeichen="+" />
               </button>
               {liste.length > 1 ? (
                 <label>
                   andere
                   <select value="" aria-label={`Anderes wählen statt ${liste[0].titel}`} onChange={(e) => e.target.value && dazu(seite, e.target.value)}>
                     <option value="">wählen</option>
-                    {liste.slice(1).map((k) => <option key={k.schluessel} value={k.schluessel}>{k.titel} ({k.unter})</option>)}
+                    {liste.slice(1).map((k) => <option key={k.schluessel} value={k.schluessel}>{k.titel}{k.wert ? ` (${k.wert.punkte} P.)` : ""}</option>)}
                   </select>
                 </label>
               ) : null}
             </div>
           ))}
+          {a.kredit && !kredit ? (
+            <div className="kchip">
+              <button type="button" data-testid={`kredit-${seite}`} onClick={() => nimmKredit(seite)} disabled={a.kredit[seite].max < 1}>
+                <span><b>Kredit</b><small>{a.kredit[seite].max >= 1 ? `${seite === "gebe" ? "du verleihst" : "du leihst dir"} bis ${zahl(a.kredit[seite].max)} C` : a.kredit[seite].grund}</small></span><i>+</i>
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -285,7 +306,7 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
         {a.ich.logo ? <OptimizedMediaImage src={a.ich.logo} alt={a.ich.name} className="wappen gross" /> : null}
         <div>
           <span>Klubgespräch</span>
-          <h2>{a.partner.name}</h2>
+          <h2><TeamLink id={a.partner.teamId} als="span">{a.partner.name}</TeamLink></h2>
         </div>
         {kopf ? <div className="klubzahlen">{kopf}</div> : null}
         <div className="weiter">
@@ -299,11 +320,11 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
             {a.partner.bild ? (
               <OptimizedMediaImage src={a.partner.bild} alt={a.partner.manager} className="gmbild" loading="eager" />
             ) : a.partner.logo ? (
-              <OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen riesig" />
+              <TeamLink id={a.partner.teamId} als="span" className="durch-link"><OptimizedMediaImage src={a.partner.logo} alt={a.partner.name} className="wappen riesig" /></TeamLink>
             ) : null}
             <div>
               <h2>{a.partner.manager}</h2>
-              <small>{a.partner.name} · {a.partner.stufe}</small>
+              <small><TeamLink id={a.partner.teamId} als="span">{a.partner.name}</TeamLink> · {a.partner.stufe}</small>
             </div>
           </div>
           {!a.partner.mensch ? (
@@ -360,12 +381,10 @@ export function KlubGespraechFenster({ gegenTeamId, sende, onZu, onTransfertisch
               <dl>{a.tickt.map((t) => <div key={t.wort}><dt>{t.wort}</dt><dd>{t.satz}</dd></div>)}</dl>
             </>
           ) : null}
-          <h2>Wer sein Wort bricht</h2>
-          <p className="leise">{a.warnung}</p>
+          <p className="leise wortbruch" title={a.warnung}>Wer sein Wort bricht, zahlt dafür. ⓘ</p>
           {a.grenze ? <p className="leise">{a.grenze}</p> : null}
           <div className="fuss">
-            <p className="leise">Spieler kaufen und verkaufen läuft weiter über den normalen Tisch.</p>
-            <button type="button" className="kn" onClick={onTransfertisch}>Zum Transfermarkt</button>
+            <button type="button" className="kn" title="Spieler kaufen und verkaufen läuft weiter über den normalen Tisch." onClick={onTransfertisch}>Zum Transfermarkt</button>
           </div>
         </section>
       </div>

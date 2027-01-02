@@ -38,6 +38,7 @@ import { abgegeben, c } from "./gemeinsam";
 import SommerUrteilFlaeche, { SommerAusgegeben } from "./SommerUrteilFlaeche";
 import { sponsorKarten, TAGS } from "./sponsor-karten";
 import "./preseason.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const BudgetGespraech = dynamic(() => import("@/app/foundation/office/BudgetGespraech"), { ssr: false });
 
@@ -252,7 +253,7 @@ export default function VorstandSponsorWoche(props: WochenSeitenProps) {
             <ul>
               {neuigkeiten.map((n) => (
                 <li key={n.id}>
-                  {n.logo ? <OptimizedMediaImage className="dpre-logo" src={n.logo} alt="" fallbackLabel="" /> : <i />}
+                  {n.logo ? <TeamLink id={n.teamId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-logo" src={n.logo} alt="" fallbackLabel="" /></TeamLink> : <i />}
                   <div>
                     <b>{n.titel}</b>
                     <small>{n.unter}</small>
@@ -417,8 +418,14 @@ function neuesAusDerLiga(gameState: GameState, teamId: string) {
     .reverse()
     .map((t) => ({
       id: t.id,
+      teamId: t.toTeamId!,
       logo: logo(t.toTeamId!),
-      titel: `${teamVon.get(t.toTeamId!)?.name ?? "Ein Klub"} holt ${t.playerName ?? spielerVon.get(t.playerId) ?? "einen Spieler"}`,
+      titel: (
+        <>
+          <TeamLink id={t.toTeamId} als="span">{teamVon.get(t.toTeamId!)?.name ?? "Ein Klub"}</TeamLink> holt{" "}
+          <SpielerLink id={t.playerId} als="span">{t.playerName ?? spielerVon.get(t.playerId) ?? "einen Spieler"}</SpielerLink>
+        </>
+      ),
       unter: `${c(t.fee)} Ablöse`,
     }));
   if (kaeufe.length) return kaeufe;
@@ -426,7 +433,7 @@ function neuesAusDerLiga(gameState: GameState, teamId: string) {
     .filter((t) => t.teamId !== teamId)
     .flatMap((t) => {
       const vertrag = getTeamSponsorContract(gameState, t.teamId);
-      return vertrag ? [{ id: t.teamId, logo: logo(t.teamId), titel: `${t.name} hat einen Sponsor`, unter: vertrag.name }] : [];
+      return vertrag ? [{ id: t.teamId, teamId: t.teamId, logo: logo(t.teamId), titel: (<><TeamLink id={t.teamId} als="span">{t.name}</TeamLink> hat einen Sponsor</>), unter: vertrag.name }] : [];
     })
     .slice(0, 3);
 }

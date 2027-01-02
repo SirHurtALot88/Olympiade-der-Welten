@@ -13,6 +13,10 @@ import { baueKlubAkte, baueKlubAkteDetail, kurzeKlubListe, type KlubAkteDetail, 
 import type { KlubStufe } from "@/lib/klub/klub-beziehung";
 import { oeffneKlubGespraech } from "@/lib/foundation/klub-gespraech-ruf";
 import { oeffneLeihe } from "@/lib/foundation/leihe-ruf";
+import { angebotsTischMoeglich, oeffneAngebotsTisch } from "@/lib/foundation/angebots-tisch-ruf";
+import { oeffneSpielerProfil } from "@/lib/foundation/profil-ruf";
+import { SpielerBildLink, TeamBildLink } from "@/app/foundation/shared/ProfilBild";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -119,6 +123,12 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
     setFehler(await onAntwort(detail.teamId, anrufId, ja));
     setLaeuft(false);
   };
+  // „Anfragen“: ins Angebotsgespräch zu genau diesem Spieler; geht das (noch) nicht, zum Klubgespräch, sonst auf sein Profil.
+  const anfragen = (playerId: string) => {
+    if (angebotsTischMoeglich(gameState, { playerId }, meinTeamId ?? null)) oeffneAngebotsTisch({ playerId });
+    else if (detail.handel) oeffneKlubGespraech(detail.teamId);
+    else oeffneSpielerProfil(playerId);
+  };
   const vorname = detail.mitspieler ? detail.manager : detail.manager.split(" ")[0];
 
   return (
@@ -145,13 +155,19 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
 
       <aside className="kakte-rechts">
         <div className={`kakte-stand ${detail.mitspieler ? "neutral" : STUFEN_KLASSE[detail.stufe]}`}>
-          <Wappen logo={modell.meinTeam.logo} name={modell.meinTeam.name} />
+          <TeamBildLink id={meinTeamId}>
+            <Wappen logo={modell.meinTeam.logo} name={modell.meinTeam.name} />
+          </TeamBildLink>
           <div>
-            <span>{detail.name}</span>
+            <span>
+              <TeamLink id={detail.teamId}>{detail.name}</TeamLink>
+            </span>
             <b>{detail.mitspieler ? "Mitspieler" : detail.stufe}</b>
             {detail.schonImmer ? <small>war schon immer so</small> : !detail.mitspieler && detail.vonHausAus !== detail.stufe ? <small>von Haus aus {detail.vonHausAus}</small> : null}
           </div>
-          <Wappen logo={detail.logo} name={detail.name} />
+          <TeamBildLink id={detail.teamId}>
+            <Wappen logo={detail.logo} name={detail.name} />
+          </TeamBildLink>
         </div>
 
         {detail.mitspieler ? null : (
@@ -241,8 +257,28 @@ export default function KlubAkteSeite({ gameState, meinTeamId, onOpenTeam, onOpe
             <ul className="kakte-abgeben">
               {detail.abzugeben.map((s) => (
                 <li key={s.playerId}>
-                  <b>{s.name}</b>
-                  <span>{s.preis ?? "Preis offen"}</span>
+                  <SpielerBildLink id={s.playerId}>
+                    <OptimizedMediaImage src={s.portraet} alt="" className="kakte-gesicht" onErrorClassName="kakte-gesicht kakte-initialen" fallbackLabel={s.name.slice(0, 2)} />
+                  </SpielerBildLink>
+                  <div className="kakte-wer">
+                    <b>
+                      <SpielerLink id={s.playerId}>{s.name}</SpielerLink>
+                    </b>
+                    <small className="kakte-achsen">
+                      {s.achsen.map((x) => (
+                        <span key={x.label}>
+                          {x.label} <i>{x.text}</i>
+                        </span>
+                      ))}
+                    </small>
+                  </div>
+                  <span className="kakte-preis">
+                    {s.preis}
+                    <small>{s.wunsch ? "Wunschpreis" : "geschätzt"}</small>
+                  </span>
+                  <button type="button" className="kakte-knopf klein" data-testid="klub-abgabe-anfragen" onClick={() => anfragen(s.playerId)}>
+                    Anfragen
+                  </button>
                 </li>
               ))}
             </ul>

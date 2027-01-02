@@ -558,103 +558,6 @@ button.fb-chip:hover {
 .foundation-shell-content.foundation-view-enter > *:nth-child(3) { animation-delay: 0.08s; }
 .foundation-shell-content.foundation-view-enter > *:nth-child(n + 4) { animation-delay: 0.12s; }
 
-/* ── Schiene: Wappenkopf, gleitende Marke, Office und Flagge unten ──────────────────────────────── */
-@media (min-width: 761px) {
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar {
-    font-family: var(--fb-zahl);
-  }
-  .foundation-rail-wappen {
-    display: flex;
-    align-items: center;
-    gap: 0.7em;
-    min-width: 0;
-  }
-  .foundation-rail-wappen-bild,
-  .foundation-rail-wappen img {
-    width: 2.75rem;
-    height: 2.75rem;
-    flex: none;
-    object-fit: cover;
-    border-radius: 0.55rem;
-    border: 1px solid var(--fb-linie-2);
-  }
-  .foundation-rail-wappen-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--fb-haus);
-    font-weight: 400;
-    font-size: 1.05rem;
-    color: var(--fb-creme);
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-wappen-name {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-wappen {
-    justify-content: center;
-  }
-  /* Eine Marke statt je einem Balken pro Punkt. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar .foundation-sidebar-item.is-active::before {
-    display: none;
-  }
-  .foundation-rail-marke {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 3px;
-    border-radius: 0 2px 2px 0;
-    background: var(--fb-gold);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
-      height 0.2s ease,
-      opacity 0.2s ease;
-  }
-  .foundation-rail-marke.is-da {
-    opacity: 1;
-  }
-  .foundation-rail-unten {
-    margin-top: auto;
-    display: grid;
-    gap: 2px;
-    padding-bottom: 3.2em;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-unten .foundation-sidebar-item {
-    position: relative;
-    justify-content: center;
-    width: 44px;
-    height: 40px;
-    margin: 0 auto;
-    padding: 0;
-    border-color: transparent;
-    border-radius: 9px;
-  }
-  .foundation-rail-office svg,
-  .foundation-rail-werkstatt svg {
-    width: 1.25em;
-    height: 1.25em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  /* Fehler-Flagge unten in der Schiene statt über dem Inhalt. */
-  body:has(.foundation-shell-layout.is-bc-rail) .oly-bug-report-flag {
-    top: auto;
-    right: auto;
-    bottom: 10px;
-    left: 19px;
-    align-items: flex-start;
-    flex-direction: column-reverse;
-  }
-  :root[data-oly-shell-arena-rail="1"][data-oly-shell-arena-rail="1"] body .oly-bug-report-flag {
-    display: none;
-  }
-}
-
 /* ── Meldungen: Bauchbinde unten rechts ─────────────────────────────────────────────────────────── */
 .fb-bauchbinde {
   position: fixed;
@@ -717,11 +620,7 @@ button.fb-chip:hover {
     width: 100vw;
   }
   .foundation-shell-layout.is-bc-rail .foundation-sidebar {
-    transition:
-      width 0.18s ease,
-      box-shadow 0.18s ease,
-      padding 0.18s ease,
-      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 .fb-griff {
@@ -786,14 +685,13 @@ button.fb-chip:hover {
   .fb-bauchbinde,
   .foundation-shell-content.foundation-view-enter > *,
   .foundation-takt-knopf::after,
-  .foundation-takt-linie::after,
-  .foundation-rail-marke {
+  .foundation-takt-linie::after {
     animation: none !important;
     transition: none !important;
   }
 }
 
-/* Phone: das Band bricht um; Schiene oben bleibt wie sie ist. */
+/* Phone: das Band bricht um; die Menüzeile oben regelt `menue-leiste.css`. */
 @media (max-width: 760px) {
   .foundation-shell.app-shell .foundation-shell-header.fb-band {
     flex-wrap: wrap;
@@ -897,156 +795,6 @@ button.fb-chip:hover {
 .foundation-takt-erledigt summary::-webkit-details-marker{display:none}
 .foundation-takt-erledigt summary::after{content:"▾";margin-left:auto}
 .foundation-takt-erledigt[open] summary::after{content:"▴"}
-
-/* ── Schiene: Ausklappen verschiebt NICHTS (Chris 18.11.) ────────────────────────────────────────
-   „Wenn ich links in die Navigation reinhover, verschieben sich alle Icons — das darf nicht passieren.“
-   Regel: jede Maße-Eigenschaft, die die y- oder x-Lage eines Icons bestimmt (Innenabstand der Leiste,
-   Kopfhöhe, Gruppenabstand, Zeilenhöhe, Gruppenüberschrift, Ziehgriff, Scrollbalken), ist in
-   kompakt / offen / angeheftet GLEICH. Ausgeklappt wächst nur die Breite nach rechts. Der Block mit
-   Spielstände, Oly Manager, Version und Team-Wahl liegt als Menü am Wappen (`.foundation-rail-menue`,
-   absolut, nur nach Klick); er nimmt keine Höhe ein. */
-@media (min-width: 761px) {
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] {
-    padding: 10px 9px;
-    gap: 0;
-    scrollbar-width: none;
-    scrollbar-gutter: auto;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail]::-webkit-scrollbar {
-    display: none;
-  }
-  /* Kopf: gleiche Höhe in jedem Zustand (Wappenzeile 44 px, Anheften 34 px). */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-head {
-    display: grid;
-    grid-template-rows: 44px 34px;
-    gap: 4px;
-    margin-bottom: 8px;
-    flex: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-wappen {
-    height: 44px;
-    padding-left: 1px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] .foundation-rail-wappen {
-    justify-content: center;
-    padding-left: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-pin {
-    height: 34px;
-    min-height: 34px;
-  }
-  /* Gruppen: gleicher Abstand und KEINE Überschrift (die Trennlinie ersetzt sie, wie kompakt). */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-sidebar-group-label {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-sidebar-group {
-    flex: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-sidebar-group + .foundation-sidebar-group {
-    margin-top: 4px;
-    padding-top: 6px;
-    border-top: 1px solid var(--bc-linie, rgba(244, 230, 196, 0.13));
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-sidebar-items {
-    gap: 2px;
-  }
-  /* Zeile: gleiche Höhe, das Icon bleibt auf derselben Mitte (x = 32 px), die Beschriftung läuft daneben. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-sidebar-item {
-    position: relative;
-    box-sizing: border-box;
-    height: 40px;
-    min-height: 40px;
-    border-radius: 9px;
-    flex: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item {
-    width: 100%;
-    margin: 0;
-    padding: 0 8px 0 9.5px;
-    gap: 12px;
-    justify-content: flex-start;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item-label,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item-label {
-    flex: 1 1 auto;
-    min-width: max-content;
-    overflow: visible;
-    text-overflow: clip;
-    font-size: 1.02rem;
-    line-height: 1.1;
-  }
-  /* Ziehgriff nimmt keinen Platz: er liegt am rechten Zeilenrand und erscheint nur beim Überfahren. */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-drag-handle,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-drag-handle {
-    position: absolute;
-    right: 4px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 14px;
-    flex: none;
-    opacity: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item:hover .foundation-sidebar-drag-handle,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item:hover .foundation-sidebar-drag-handle {
-    opacity: 0.6;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item-badge,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item-badge {
-    margin-right: 14px;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="open"] .foundation-sidebar-item.is-active::before,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="pinned"] .foundation-sidebar-item.is-active::before {
-    left: -9px;
-  }
-  /* Wappen ist der Knopf des Menüs (Spielstände, Oly Manager + Version, Aktives Team). */
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] button.foundation-rail-wappen {
-    width: 100%;
-    margin: 0;
-    padding: 0 0 0 1px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    text-align: left;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail="compact"] button.foundation-rail-wappen {
-    padding: 0;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] button.foundation-rail-wappen:focus-visible {
-    outline: 2px solid var(--fb-gold);
-    outline-offset: 1px;
-  }
-  /* Das Menü liegt als Karte ÜBER der Schiene (absolut, ohne Platz im Fluss) und nur, wenn man das Wappen
-     anklickt: so verschiebt es kein Icon, und wer nur hovert, sieht es nicht. */
-  .foundation-rail-menue {
-    display: none;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-menue[data-offen="1"] {
-    display: grid;
-    position: absolute;
-    left: 9px;
-    right: 9px;
-    top: 102px;
-    z-index: 5;
-    gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--fb-linie-2);
-    border-radius: 9px;
-    background: var(--fb-f1);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-menue .foundation-sidebar-brand,
-  .foundation-shell-layout.is-bc-rail .foundation-sidebar[data-rail] .foundation-rail-menue .foundation-sidebar-team-picker {
-    display: grid;
-  }
-  .foundation-shell-layout.is-bc-rail .foundation-rail-menue .foundation-sidebar-brand strong {
-    font-family: var(--fb-haus);
-    font-weight: 400;
-    color: var(--fb-creme);
-  }
-}
 
 /* TASTATURSTEUERUNG (Chris, 21.12.): dezenter, gut sichtbarer Rahmen um das aktive Fenster. Liegt als eigene Linie über der Seite (use-tastatur-steuerung). */
 [data-tasten-fenster]:focus,

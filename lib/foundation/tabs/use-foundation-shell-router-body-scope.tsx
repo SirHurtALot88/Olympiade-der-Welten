@@ -1,5 +1,6 @@
 "use client";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
+import { saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
 import { uebernimmServerVersion } from "@/lib/foundation/server-version";
 import { merkeKlubAkteWahl } from "@/lib/foundation/klub-akte-ruf";
 import { angebotGrundText } from "@/lib/market/angebot-lesen";
@@ -864,6 +865,7 @@ import {
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { laufzeitAuswahlText, naechsteSaisonNummer, vertragsEndSaisonFuerSpieler } from "@/lib/contracts/vertragsende";
 import { stelleSeitenScrollWiederHer } from "@/lib/foundation/seiten-stand";
+import { bewacheSpielRand, istWachEintrag, useSeitenName } from "@/lib/foundation/zurueck-ziel";
 
 
 const TeamProfileClient = dynamic(() => import("@/app/foundation/team-profile/TeamProfileClient"), {
@@ -3643,6 +3645,13 @@ export function useFoundationShellRouterBodyScope({
     if (state.view === "teamProfile" && state.team) {
       setTeamProfileTeamId(state.team);
     }
+    if (state.view === "homeV2" || state.view === "hq") {
+      setHomeV2Tab(state.tab === "office" || state.view === "hq" ? "office" : "overview");
+    }
+    if (state.view === "scoutingCenterV2") {
+      const tab = state.tab;
+      setScoutingCenterTab(tab === "reports" || tab === "recommended" || tab === "merkliste" || tab === "auftraege" ? tab : "overview");
+    }
     if (state.panel === "briefing" && state.view !== "playerProfile" && !shouldSuppressSeasonBriefingReopen() && !saisonVorschauNochNicht) {
       // History-Restore: der View aus dem History-Eintrag gewinnt, nicht Home.
       openSeasonBriefingPanel({ push: false, keepView: true, view: state.view as FoundationView });
@@ -5707,6 +5716,8 @@ export function useFoundationShellRouterBodyScope({
   useEffect(() => {
     function handlePopState() {
       setRoomContext(readFoundationRoomContextFromLocation());
+      // Wache am Rand des Spiels: `bewacheSpielRand` schickt sofort wieder vor.
+      if (istWachEintrag()) return;
       stelleSeitenScrollWiederHer();
       const fromHistory = readFoundationHistoryState();
       if (fromHistory) {
@@ -5719,6 +5730,8 @@ export function useFoundationShellRouterBodyScope({
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
+
+  useEffect(() => bewacheSpielRand(), []);
 
   useFoundationKeyboardNavigation({
     onBack: () => {
@@ -8972,7 +8985,6 @@ export function useFoundationShellRouterBodyScope({
       { id: "race", label: "Rasse", dataKey: "race", defaultWidth: 120, minWidth: 96 },
       { id: "pps", label: "PPs", dataKey: "pps", defaultWidth: 96, minWidth: 78 },
       { id: "ovr", label: "OVR", dataKey: "ovr", defaultWidth: 96, minWidth: 78 },
-      { id: "mvs", label: "MVS", dataKey: "mvs", defaultWidth: 96, minWidth: 78 },
       { id: "mw", label: "MW", dataKey: "mw", defaultWidth: 120, minWidth: 100 },
       { id: "salary", label: "Gehalt", dataKey: "salary", defaultWidth: 120, minWidth: 100 },
       { id: "contract", label: "Vertrag", dataKey: "contract", defaultWidth: 96, minWidth: 80 },
@@ -12045,6 +12057,7 @@ export function useFoundationShellRouterBodyScope({
         .map((row, index) => ({ ...row, rank: index + 1 }));
     }
 
+    const medaillenPunkte = saisonMedaillenPunkte(gameState);
     const rosterByPlayerId = new Map(gameState.rosters.map((roster) => [roster.playerId, roster] as const));
 
     return gameState.players
@@ -12077,6 +12090,7 @@ export function useFoundationShellRouterBodyScope({
           ovr: rating?.ovrNormalized ?? null,
           ovrRank: rating?.ovrRank ?? null,
           mvs: rating?.mvs ?? null,
+          medaillenPunkte: medaillenPunkte.get(player.id) ?? null,
           marketValue,
           bracket: getTransfermarktBracket(marketValue),
           ppPow:
@@ -13009,7 +13023,6 @@ export function useFoundationShellRouterBodyScope({
     const watchReasons = watchPick
       ? [
           watchPick.item.ovr != null ? `OVR ${formatWholeNumber(watchPick.item.ovr)}` : null,
-          watchPick.item.mvs != null ? `MVS ${formatPpsValue(watchPick.item.mvs)}` : null,
           watchPick.item.marketValue != null ? formatTransfermarktCurrency(watchPick.item.marketValue) : null,
         ].filter((entry): entry is string => Boolean(entry)).slice(0, 3)
       : ["Kandidaten merken"];

@@ -159,7 +159,7 @@ export function VorvertragKasten({ data, gameState, weg }: { data: PlayerDetailD
                   <strong data-testid="vorvertrag-handgeld">{zahlText(handgeldSumme)}</strong>
                 </div>
               ) : null}
-              {mitExtra ? <HandgeldExtra wert={extra} max={gehaltZahl || wunsch?.gehalt || 1} bonus={handgeldBonusFuer(extra, gehaltZahl)} gesperrt={busy} onAendern={setExtra} faellig="Bis zum Wechsel zurückgelegt, dann bezahlt." /> : null}
+              {mitExtra ? <HandgeldExtra wert={extra} max={gehaltZahl || wunsch?.gehalt || 1} bonus={handgeldBonusFuer(extra, gehaltZahl, wunsch?.handgeldWert ? { laufzeit, vorneSchwer: wunsch.handgeldWert.vorneSchwer } : null)} gesperrt={busy} onAendern={setExtra} faellig="Bis zum Wechsel zurückgelegt, dann bezahlt." /> : null}
               <div className="spr-knreihe">
                 <button type="button" className="spr-kn is-gold" disabled={busy || !(gehaltZahl > 0)} onClick={() => void bieten()} data-testid="vorvertrag-anbieten">
                   {laeuft ? "Neues Angebot abgeben" : "Vorvertrag anbieten"}

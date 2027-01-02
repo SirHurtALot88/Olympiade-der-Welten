@@ -449,6 +449,7 @@ b.st-farbwort.soc { --f: var(--bereich-soc); }
 .st-seite .tv-th { grid-template-columns: 4.1em minmax(0, 15.4em) minmax(0, 1fr) 6.66em 7.18em 8.46em 7.44em; }
 .st-seite .tv-th .q { display: inline-block; width: 0.75em; height: 0.75em; border-radius: 2px; }
 .st-seite .tv-klub { display: flex; align-items: center; gap: 0.45em; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-seite .bc-name.tv-bl { display: inline-flex; flex: none; line-height: 0; overflow: visible; }
 .st-seite .tv-klub img { width: 1.25em; height: 1.25em; border-radius: 0.2em; object-fit: cover; flex: none; }
 .st-seite .tv-balken { display: flex; height: 0.65em; border-radius: 0.2em; overflow: hidden; background: rgba(244, 230, 196, 0.05); }
 /* Vor dem ersten Spieltag: Leistung ist nur moeglich, nicht gezahlt (schraffiert), die Spannen brauchen breitere Spalten. */

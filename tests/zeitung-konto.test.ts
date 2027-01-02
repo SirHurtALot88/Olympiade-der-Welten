@@ -29,8 +29,8 @@ describe("Arenabote: Vorschau", () => {
   it("schreibt den Abstand in Einzahl und mit Komma richtig", () => {
     const klub = klubSatz("k", "Well Done");
     const titel = (po: number, pu: number) => klartext(VORSCHAU_TITEL.knapp[1]!({ H: klub, G: klub, po, pu } as never));
-    expect(titel(10, 9)).toBe("Ein Punkt Abstand, zwei Disziplinen.");
-    expect(titel(10.5, 9)).toBe("1,5 Punkte Abstand, zwei Disziplinen.");
+    expect(titel(10, 9)).toBe("Ein Punkt Abstand: Well Done gegen Well Done.");
+    expect(titel(10.5, 9)).toBe("1,5 Punkte Abstand: Well Done gegen Well Done.");
   });
 
   it("nimmt Ungelesenes zuerst, auch über die Saison hinaus", () => {

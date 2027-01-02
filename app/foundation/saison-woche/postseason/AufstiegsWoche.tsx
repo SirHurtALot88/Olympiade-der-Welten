@@ -26,6 +26,7 @@ import {
 import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import type { PlayoffRundenAufstellung } from "@/lib/season/playoff-arena";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const RUNDEN_SEITE = ["d1", "d2", "d1"] as const;
 const SPIEL_TITEL = ["Spiel 1", "Spiel 2", "Entscheidung"] as const;
@@ -142,7 +143,7 @@ export default function AufstiegsWoche(kontext: WochenSeitenProps) {
         ) : (
           <>
             <section className={`dpo-schicksal is-${schicksal.art}`}>
-              <Logo url={teamKopf(gameState, teamId).logoUrl} />
+              <Logo url={teamKopf(gameState, teamId).logoUrl} teamId={teamId} />
               <div>
                 <h2>{schicksal.titel}</h2>
                 <p>{schicksal.satz}</p>
@@ -241,8 +242,8 @@ function DuellTafel({
       <OptimizedMediaImage className="dpo-duell__arena" src={arena} alt="" fallbackLabel="" loading="eager" />
       <div className="dpo-vs">
         <span>
-          <Logo url={duell.liga1.logoUrl} />
-          <b>{duell.liga1.name}</b>
+          <Logo url={duell.liga1.logoUrl} teamId={duell.liga1.teamId} />
+          <b><TeamLink id={duell.liga1.teamId} als="span">{duell.liga1.name}</TeamLink></b>
           <small>
             {duell.liga1.rang}. in Liga 1
           </small>
@@ -262,8 +263,8 @@ function DuellTafel({
           )}
         </span>
         <span>
-          <Logo url={duell.liga2.logoUrl} />
-          <b>{duell.liga2.name}</b>
+          <Logo url={duell.liga2.logoUrl} teamId={duell.liga2.teamId} />
+          <b><TeamLink id={duell.liga2.teamId} als="span">{duell.liga2.name}</TeamLink></b>
           <small>
             {duell.liga2.rang}. in Liga 2
           </small>
@@ -302,7 +303,7 @@ function DuellTafel({
                   <div className="dpo-starter">
                     {starter.map((e) => {
                       const s = gameStateName(e.playerId);
-                      return <Gesicht key={e.playerId} url={s.portraitUrl} name={s.name} />;
+                      return <Gesicht key={e.playerId} url={s.portraitUrl} name={s.name} playerId={e.playerId} />;
                     })}
                   </div>
                 ) : (
@@ -370,14 +371,14 @@ function AnderesDuell({
     <div className="dpo-mini">
       <div>
         <span className="dpo-mini__seite">
-          <Logo url={duell.liga1.logoUrl} />
-          <b>{duell.liga1.name}</b>
+          <Logo url={duell.liga1.logoUrl} teamId={duell.liga1.teamId} />
+          <b><TeamLink id={duell.liga1.teamId} als="span">{duell.liga1.name}</TeamLink></b>
           <small>{duell.liga1.rang}. in Liga 1</small>
         </span>
         <em>{duell.siege1 + duell.siege2 > 0 ? `${duell.siege1} : ${duell.siege2}` : "gegen"}</em>
         <span className="dpo-mini__seite">
-          <Logo url={duell.liga2.logoUrl} />
-          <b>{duell.liga2.name}</b>
+          <Logo url={duell.liga2.logoUrl} teamId={duell.liga2.teamId} />
+          <b><TeamLink id={duell.liga2.teamId} als="span">{duell.liga2.name}</TeamLink></b>
           <small>{duell.liga2.rang}. in Liga 2</small>
         </span>
       </div>

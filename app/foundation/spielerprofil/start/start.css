@@ -352,3 +352,7 @@
 
 /* Karriere beendet: ohne Entwicklung und Rolle nimmt der Disziplinen-Block die Breite. */
 .sps-raster.is-beendet > .sps-disziplinen { grid-column: 1 / -1; }
+
+/* Verletzter Wert: zweite Zeile „32 → 19, erholt sich auf 25“ im Klartext. */
+.sps-az.is-verletzt { flex-wrap: wrap; height: auto; min-height: 1.72em; row-gap: 0; padding-bottom: 0.16em; }
+.sps-az.is-verletzt .vschaden-attribut { flex-basis: 100%; font-size: 0.84em; font-weight: 700; color: var(--bc-schlecht, #ff8f87); line-height: 1.15; }

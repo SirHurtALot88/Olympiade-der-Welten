@@ -32,7 +32,7 @@ import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { formatNlMoney, formatNlCoins } from "@/components/foundation/new-look/nl-format";
 import { KiMittelrundeHinweis } from "@/components/foundation/KiMittelrundeHinweis";
 import { VeloPendingRanking } from "@/components/foundation/velo-ui";
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useLigaDraftTor } from "@/app/foundation/draft-modern/draft-tor";
 import { merkeBrettAufMerkliste } from "@/app/foundation/draft-modern/brett-merkliste";
 import { lesBudgetVereinbarung, teamsOhneVereinbarung } from "@/lib/finance/vorstand-budget-gespraech";
@@ -81,6 +81,7 @@ import {
 import { getTeamAnnualLoanInstallment, getTeamOutstandingDebt } from "@/lib/finance/loan-service";
 import { groupGameEncyclopediaEntriesByCategory } from "@/lib/ui/game-encyclopedia";
 import { getFoundationBreadcrumb } from "@/lib/foundation/foundation-breadcrumb";
+import { baueMenueKurzinfo } from "@/lib/foundation/menue-kurzinfo";
 import { RanksRankCell } from "@/components/foundation/RanksRankCell";
 import { RivalTag } from "@/components/foundation/RivalTag";
 import { getActiveTeamRivalTeamIds } from "@/lib/rivalries/team-rivalries";
@@ -92,6 +93,8 @@ import { findOwnRoomParticipant } from "@/lib/room/online-room-model";
 import RaumSpieltagVorbei from "@/app/foundation/discipline-stage/RaumSpieltagVorbei";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import { canFoundationNavigateBack, foundationNavigateBack } from "@/lib/foundation/foundation-navigation-history";
+import { SPIELER_PROFIL_EREIGNIS, TEAM_SEITE_EREIGNIS } from "@/lib/foundation/profil-ruf";
+import { merkeSprung, SPRUNG_EREIGNIS, type SprungZiel } from "@/lib/foundation/sprung";
 import {
   FACILITY_CATALOG,
   FoundationShell,
@@ -984,6 +987,38 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // SAISONSTART-WAHLEN (25.12.): Fenster je Sammelschritt (über „Weiter“) und Halt vor der Arena, solange vor Spieltag 1 etwas offen ist.
   const [saisonstartFenster, setSaisonstartFenster] = useState<SaisonstartSchritt | null>(null);
   useEffect(() => hoereAufSeitenReiter("saisonstart", setSaisonstartFenster), []);
+  // SpielerLink/TeamLink (02.01.): ein Ohr für alle Seiten, darum braucht keine Seite eigene onOpen-Props.
+  const profilRufRef = useRef({ openPlayerDrawerById, openTeamProfileById });
+  profilRufRef.current = { openPlayerDrawerById, openTeamProfileById };
+  useEffect(() => {
+    const spieler = (e: Event) => void profilRufRef.current.openPlayerDrawerById((e as CustomEvent<{ playerId: string }>).detail.playerId);
+    const team = (e: Event) => profilRufRef.current.openTeamProfileById((e as CustomEvent<{ teamId: string }>).detail.teamId);
+    window.addEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+    window.addEventListener(TEAM_SEITE_EREIGNIS, team);
+    return () => {
+      window.removeEventListener(SPIELER_PROFIL_EREIGNIS, spieler);
+      window.removeEventListener(TEAM_SEITE_EREIGNIS, team);
+    };
+  }, []);
+  // Sprung-Karte (02.01.): ein Ohr für alle Klicks auf Zahlen. Gleiches Profil: nur der Reiter wechselt, mit eigenem
+  // History-Eintrag, damit „Zurück“ wieder zur Ausgangsstelle führt.
+  const sprungRef = useRef<(ziel: SprungZiel) => void>(() => {});
+  sprungRef.current = (ziel) => {
+    merkeSprung(ziel);
+    if (ziel.art === "training") {
+      setFoundationView("trainingCompact", setActiveView, { push: true });
+    } else if ((activeView as string) === "playerProfile" && playerProfileData?.playerId === ziel.playerId) {
+      setPlayerProfileTab(ziel.reiter);
+      syncFoundationViewInUrl("playerProfile", ziel.reiter, ziel.playerId, { push: true });
+    } else {
+      void props.openPlayerProfileById?.(ziel.playerId, null, { tab: ziel.reiter, push: true });
+    }
+  };
+  useEffect(() => {
+    const sprung = (e: Event) => sprungRef.current((e as CustomEvent<SprungZiel>).detail);
+    window.addEventListener(SPRUNG_EREIGNIS, sprung);
+    return () => window.removeEventListener(SPRUNG_EREIGNIS, sprung);
+  }, []);
   const arenaHaltSchritt = !roomContext && kannVerwaltenAktivesTeam ? offenerSaisonstartSchritt(gameState, activeManagerTeamId) : null;
   const saisonstartSelbstWaehlen = (art: SaisonstartWahl) => {
     setSaisonstartFenster(null);
@@ -1165,13 +1200,13 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     ligaDraftTor.aktiv
       ? { group: "Markt", view: "Draft" }
       : activeView === "trainingCompact" && trainingLook === "modern" && breadcrumbBasis
-      ? { group: "Team · Training und Gebäude", view: "Entwicklung" }
+      ? { group: "Mannschaft · Training und Gebäude", view: "Entwicklung" }
       : // Fremdes Team (Überblick, F1): der Seitentitel heißt „Teamprofil“, nicht nur „Team“.
         activeView === "teamProfile" && breadcrumbBasis && !teamProfileCanManage
         ? { ...breadcrumbBasis, view: "Teamprofil" }
         : // Office (22.12.): eigene Überschrift, die sechs Kacheln darunter sind die Reiter.
           officeKopf && breadcrumbBasis
-          ? { group: "Verein", view: "Office" }
+          ? { group: "Verein", view: "Vorstand" }
           : breadcrumbBasis;
   // Regieband (18.11.): goldene Kopfzeile (Gruppe, bei Teamseiten das Team) über dem Seitentitel.
   const newLookBreadcrumb = newLookBreadcrumbData ? (
@@ -1561,6 +1596,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
         activeView={activeView as FoundationViewId}
         attentionByViewId={foundationNavAttention}
         zahlByViewId={inboxSchienenZahl > 0 ? { inboxV2: inboxSchienenZahl } : undefined}
+        onOpenStart={() => {
+          navigateHomeTab("overview");
+          setFoundationView("homeV2", setActiveView, { push: true });
+        }}
+        officeAktiv={activeView === "homeV2" && homeV2Tab === "office"}
+        menueKurzinfo={() => {
+          const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
+          const teamId = eigenesKopfzeilenTeamId(gameState, selectedTeam?.teamId, effectiveActiveOwnerId);
+          return baueMenueKurzinfo({ gameState, teamId, ungelesen: inboxSchienenZahl, kasseLabel: kasse != null ? formatNlCoins(kasse) : null });
+        }}
+        menueTastenAus={ligaDraftTor.aktiv}
         seasonLabel={canonicalSeasonLabel}
         matchdayDisplayLabel={currentMatchdayDisplayLabel}
         currentMatchday={gameState.season.currentMatchday}
@@ -1774,6 +1820,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               ).map((tab) => ({ id: tab.id, label: tab.label }))}
               activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
               onSelect={(id) => {
+                merkeSprung(null);
                 setPlayerProfileTab(id as PlayerProfileTabId);
                 if (playerProfileData) {
                   syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
@@ -2751,6 +2798,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 data={playerProfileData}
                 activeTab={playerProfileTab}
                 onTabChange={(tab) => {
+                  merkeSprung(null);
                   setPlayerProfileTab(tab);
                   syncFoundationViewInUrl("playerProfile", tab, playerProfileData.playerId);
                 }}
@@ -2881,6 +2929,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               />
             ) : activeView === "teamProfile" && teamProfileData ? (
               <TeamProfileClient
+                key={teamProfileData.teamId}
                 data={teamProfileData}
                 onClose={closeTeamProfile}
                 onOpenPlayer={(playerId, activePlayerId) => void openPlayerDrawerById(playerId, activePlayerId)}

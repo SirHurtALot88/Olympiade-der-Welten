@@ -17,6 +17,7 @@ import type { MarketingAktionFn } from "@/lib/marketing/marketing-aktion-typen";
 import { marketingAngebote, aktionsLage, werbetopfJeLiga, type MarketingAngebot } from "@/lib/marketing/marketing-aktionen";
 import { aktionsGesichter } from "@/lib/marketing/marketing-aktionen-gesichter";
 import { AKTIONS_BLOCK_LAENGE, aktionVon, aktionsWahlen, blockDesEintrags, blockEnde, blockStart, topfId } from "@/lib/marketing/marketing-aktionen-buch";
+import { SpielerBildLink, TeamBildLink } from "@/app/foundation/shared/ProfilBild";
 
 const MINUS = "−";
 const zahl = (x: number, stellen = 1) => Math.abs(x).toLocaleString("de-DE", { maximumFractionDigits: stellen });
@@ -63,7 +64,15 @@ function Bild({ gameState, teamId, spielerId }: { gameState: GameState; teamId: 
     : (getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null);
   return (
     <span className={`mk-akt-bild${spieler ? "" : " is-wappen"}`}>
-      <OptimizedMediaImage src={src} alt="" className="mk-akt-img" fallback={<span />} />
+      {spieler ? (
+        <SpielerBildLink id={spieler.id}>
+          <OptimizedMediaImage src={src} alt="" className="mk-akt-img" fallback={<span />} />
+        </SpielerBildLink>
+      ) : (
+        <TeamBildLink id={teamId}>
+          <OptimizedMediaImage src={src} alt="" className="mk-akt-img" fallback={<span />} />
+        </TeamBildLink>
+      )}
     </span>
   );
 }

@@ -447,7 +447,7 @@ export default function KaderAnsichten(props: Props) {
             );
             return (
               <div key={r.playerId} className={`mz${gewaehlt?.playerId === r.playerId ? " an" : ""}`} onClick={() => setWahl(r.playerId)} title={gewaehlt?.playerId === r.playerId ? "Ausgewählt · Enter oder Klick auf den Namen öffnet das Profil" : "Klick wählt aus, Klick auf den Namen öffnet das Profil"} aria-selected={gewaehlt?.playerId === r.playerId} data-testid="tm-kaderzeile" data-player-id={r.playerId}>
-                {r.portraitUrl ? <img className="por" src={r.portraitUrl} alt="" loading="lazy" /> : <span className="por" />}
+                {r.portraitUrl ? <NamenLink als="span" className="durch-link" onOpen={() => nameKlickAuswahlUndProfil(r.playerId, true, setWahl, props.onProfil)} titel="Spielerprofil öffnen"><img className="por" src={r.portraitUrl} alt="" loading="lazy" /></NamenLink> : <span className="por" />}
                 {name}
                 {kopfSpalten ? (
                   <>
@@ -485,8 +485,8 @@ export default function KaderAnsichten(props: Props) {
             <>
               <div className="pk"><h2>{gewaehlt.name} verkaufen</h2><span className="sp" /><button type="button" className="knopf klein" onClick={() => props.onProfil(gewaehlt.playerId)} title="Profil öffnen (Enter oder nochmal klicken)" data-testid="tm-kader-profil">Profil ›</button><span className="gk">Stamm in {stamm} Disziplinen</span></div>
               <div className="vk-bildkopf" data-testid="tm-verkauf-bildkopf">
-                <SpielerBildUndFigur playerId={gewaehlt.playerId} name={gewaehlt.name} portraitUrl={gewaehlt.portraitUrl ?? null} hoehe="calc(7 * var(--u))" />
-                <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b>{gewaehlt.name}</b></span>
+                <NamenLink als="span" className="durch-link" onOpen={() => props.onProfil(gewaehlt.playerId)} titel="Spielerprofil öffnen"><SpielerBildUndFigur playerId={gewaehlt.playerId} name={gewaehlt.name} portraitUrl={gewaehlt.portraitUrl ?? null} hoehe="calc(7 * var(--u))" /></NamenLink>
+                <span><em><KlassenFarbTag className={gewaehlt.className} mitAchse={false} /> · {gewaehlt.race ?? ""}</em><b><NamenLink als="span" onOpen={() => props.onProfil(gewaehlt.playerId)} titel="Spielerprofil öffnen">{gewaehlt.name}</NamenLink></b></span>
               </div>
               <div className="fb" style={{ overflow: "auto" }}>
                 {kaderWarnText && <div className="vorst rot" data-testid="tm-verkauf-kader-warnung"><b>{kaderWarnText}</b></div>}

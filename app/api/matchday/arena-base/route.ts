@@ -58,6 +58,7 @@ export async function GET(request: Request) {
       teamId,
       activeOwnerId,
       includeDetails,
+      arenaErneut: searchParams.get("arenaErneut") === "1",
     });
 
     if (!payload.context) {

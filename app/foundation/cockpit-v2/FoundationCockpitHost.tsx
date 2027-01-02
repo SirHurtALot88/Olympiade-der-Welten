@@ -27,6 +27,7 @@ import {
   useCockpitPanelDerivations,
   type UseCockpitPanelDerivationsInput,
 } from "@/lib/foundation/tabs/use-cockpit-panel-derivations";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * Cockpit host (Strangler Phase 1.6). Owns the cockpit-only status derivations
@@ -218,7 +219,7 @@ export default function FoundationCockpitHost(props: FoundationCockpitHostProps)
 
   const renderMultiSeasonPlayerCell = (row: MultiSeasonBalancePlayerRow, columnId: string) => {
     if (columnId === "player") return <strong>{row.playerName}</strong>;
-    if (columnId === "team") return row.teamName ?? row.teamId ?? "—";
+    if (columnId === "team") return <TeamLink id={row.teamId} als="span">{row.teamName ?? row.teamId ?? "—"}</TeamLink>;
     if (columnId === "seasons") return row.seasons;
     if (columnId === "points") return row.totalPoints != null ? formatLocalePoints(row.totalPoints, 1) : "—";
     if (columnId === "avg") return row.averageContribution != null ? formatLocalePoints(row.averageContribution, 2) : "—";

@@ -854,6 +854,9 @@
 .tmk .kr4-sp s{text-decoration:none;color:var(--leise);font-weight:600}
 .tmk .kr4-sp i{font-style:normal}
 .tmk .kr4-sp i.null{color:var(--tinte)}
+.tmk .kr4-sp i.plus{color:var(--gut)}
+.tmk .kr4-sp i.minus{color:var(--warn)}
+.tmk .kr4-sp i.kr4-pfeil{font-size:calc(.62 * var(--u));margin-left:calc(.25 * var(--u))}
 
 /* Rechte Spalte enger, damit Budget, Gehaltsverlauf und alle 20 Kaderränge ohne Scrollen nebeneinander stehen. */
 .tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp{gap:calc(.45 * var(--u))}
@@ -863,3 +866,15 @@
 .tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z.sum b{font-size:calc(1.3 * var(--u))}
 .tmk [data-testid="tm-tisch"] .dg>div:last-child>.dsp .fw .z:not(.sum) b small{display:inline;margin-left:calc(.4 * var(--u))}
 .tmk .tmk-reiterzeile { flex: none; }
+
+/* Achsenwerte im Verhandlungstisch (Chris, 02.01.). */
+.tmk .tisch-achsen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(.35 * var(--u));flex:none}
+.tmk .tisch-achsen>div{display:flex;flex-direction:column;align-items:center;line-height:1.15;border:1px solid rgba(244,230,196,.12);border-radius:calc(.25 * var(--u));padding:calc(.18 * var(--u)) 0;min-width:0}
+.tmk .tisch-achsen span{font-size:calc(.64 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
+.tmk .tisch-achsen b{font-size:calc(1 * var(--u));color:var(--tinte);white-space:nowrap}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f:has(+ .tisch-achsen){height:calc(15.8 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f:has(+ .tisch-achsen) .sbf-bild{height:calc(11 * var(--u))}
+
+.tmk [data-testid="tm-tisch"] .dg>div>.dsp:has(.chance){gap:calc(.4 * var(--u))}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

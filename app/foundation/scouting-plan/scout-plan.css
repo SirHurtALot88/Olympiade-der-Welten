@@ -229,3 +229,6 @@
 .scoutplan .sp-zr .sp-zahlen.frei b{color:var(--gold)}
 .scoutplan .sp-zr .sp-zahlen.leer{color:var(--stumm)}
 .scoutplan .sp-forderung-achse{display:inline-flex;align-items:center;gap:calc(var(--u)*.2)}
+
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

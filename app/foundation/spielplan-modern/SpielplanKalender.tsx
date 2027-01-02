@@ -14,6 +14,7 @@ import { formatPunkte } from "@/lib/standings/punkte-format";
 import { formTon } from "@/lib/season/saisonstand-modern-logik";
 
 import { DiszMarke, Ico, Wappen, type SpKontext } from "./spielplan-teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type KalSortKey = "platz" | "team" | "punkte";
 
@@ -87,8 +88,14 @@ export default function SpielplanKalender({ ctx }: { ctx: SpKontext }) {
                 title={`${team.name}${team.mensch ? " · Mensch" : ""}`}
               >
                 <span className="r bc-t">{team.tabellenRang ?? "–"}</span>
-                <Wappen team={team} klasse="s" />
-                <span className="nn">{team.name}</span>
+                <TeamLink id={team.teamId} als="span" className="spl-bildlink">
+                  <Wappen team={team} klasse="s" />
+                </TeamLink>
+                <span className="nn">
+                  <TeamLink id={team.teamId} als="span">
+                    {team.name}
+                  </TeamLink>
+                </span>
                 <span className="pt bc-t" title="Tabellenpunkte heute">
                   {team.tabellenPunkte != null ? formatPunkte(team.tabellenPunkte) : "–"}
                 </span>

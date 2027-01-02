@@ -48,6 +48,8 @@ import { TeilIcon, MiniTeil, SELTENHEIT_FARBE } from "@/app/foundation/ausruestu
 import "./ruhm-truhen.css";
 import "./ausruesten-ansicht.css";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type AusruestenAktionFn = (input: AusruestungAktion) => Promise<{ ok: boolean; reason: string | null; meldung: string }>;
 
@@ -421,7 +423,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
         <div className="ausr2-vorschau" data-testid="vorschau-leiste">
           <span className="ausr2-txt">
             <span>
-              <b style={{ font: "600 calc(1.5 * var(--u)) var(--zahl)", color: "var(--tinte)" }}>{teamName(ansehenId)}</b>
+              <b style={{ font: "600 calc(1.5 * var(--u)) var(--zahl)", color: "var(--tinte)" }}><TeamLink id={ansehenId}>{teamName(ansehenId)}</TeamLink></b>
             </span>
             <span>Nur ansehen: von fremden Teams ist das Getragene offen, das Lager bleibt verdeckt.</span>
           </span>
@@ -563,14 +565,16 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                 aria-pressed={z.playerId === spielerId}
               >
                 <span className="ausr2-wer">
-                  {bild ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={bild} alt="" loading="lazy" />
-                  ) : (
-                    <span className="ausr2-ohnebild" />
-                  )}
+                  <SpielerBildLink id={z.playerId}>
+                    {bild ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={bild} alt="" loading="lazy" />
+                    ) : (
+                      <span className="ausr2-ohnebild" />
+                    )}
+                  </SpielerBildLink>
                   <span>
-                    <b>{z.name}</b>
+                    <b><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></b>
                     <small>
                       <u><KlassenFarbTag className={z.klasse} mitAchse={false} /></u> · {z.aufgestelltIn ? <em>aufgestellt {disz.find((d) => d.id === z.aufgestelltIn)?.name}</em> : eigen ? "Bank" : ""}
                     </small>
@@ -600,7 +604,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
       {/* ---------- Spieler ---------- */}
       <section className={`pan ${achseVon(spieler)}`} aria-label="Spieler" data-testid="spieler-mitte">
         <div className="pk">
-          <h2>{spieler.name}</h2>
+          <h2><SpielerLink id={spieler.id}>{spieler.name}</SpielerLink></h2>
           <span className="hin">{rolle}</span>
           <span className="sp" />
           <span className="ausr2-blaettern" role="group" aria-label="Spieler blättern">
@@ -615,11 +619,13 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
           {platzKarte(0)}
           <div className="ausr2-mitte">
             {getStaticPortraitUrl(spieler.id) ?? spieler.portraitUrl ?? spieler.portraitPath ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={(getStaticPortraitUrl(spieler.id) ?? spieler.portraitUrl ?? spieler.portraitPath) as string} alt="" />
+              <SpielerBildLink id={spieler.id}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={(getStaticPortraitUrl(spieler.id) ?? spieler.portraitUrl ?? spieler.portraitPath) as string} alt="" />
+              </SpielerBildLink>
             ) : null}
             <div className="ausr2-nm">
-              {spieler.name}
+              <SpielerLink id={spieler.id}>{spieler.name}</SpielerLink>
               <small>
                 <u><KlassenFarbTag className={spieler.className} mitAchse={false} /></u> · {platzTextKopf}
               </small>

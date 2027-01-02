@@ -9,6 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import { TipInhalt, Tz, Wappen } from "@/app/foundation/bestenliste/teile";
 import { DIkon, RangKaestchen } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { ordnePaarungen, type Paarung, type PaarTeam } from "@/lib/season/saisonstand-liga-modell";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 type PaarDisziplin = { id: string; name: string; kurz: string };
 
@@ -70,15 +71,19 @@ export function PaarListe<T extends PaarTeam>({
           );
         };
         const name = (t: T, klasse: string) => `${klasse}${nah(t.id) ? " kon" : ""}${t.zeile.isSelected ? " ich" : ""}`;
-        const wappen = (t: T) => <Wappen team={{ logoSrc: t.zeile.logoUrl ?? null, initials: t.zeile.logoInitials, name: t.zeile.teamName }} className="bl-wp" />;
+        const wappen = (t: T) => (
+          <TeamLink id={t.id} als="span" className="bl-bl">
+            <Wappen team={{ logoSrc: t.zeile.logoUrl ?? null, initials: t.zeile.logoInitials, name: t.zeile.teamName }} className="bl-wp" />
+          </TeamLink>
+        );
         return (
           <div key={`${h}-${g}`} className={`ssn-paar${haupt ? " haupt" : ""}${i === ersterRest ? " luft" : ""}`} data-testid="ssm-showdown-paarung">
             {zelle("rl", <RangKaestchen rang={a.platz} groesse={groesse} />)}
-            {zelle(name(a, "nl"), <b>{a.zeile.teamName}</b>, h)}
+            {zelle(name(a, "nl"), <b><TeamLink id={a.id} als="span">{a.zeile.teamName}</TeamLink></b>, h)}
             {zelle("mi", wappen(a), h)}
             {zelle("mi", <span className="ssn-tor">{disziplinen.map((d) => <span className="ssn-torzeile" key={d.id}>{balken(d)}</span>)}</span>)}
             {zelle("mi", wappen(b), g)}
-            {zelle(name(b, "nr"), <b>{b.zeile.teamName}</b>, g)}
+            {zelle(name(b, "nr"), <b><TeamLink id={b.id} als="span">{b.zeile.teamName}</TeamLink></b>, g)}
             {zelle("ssn-rechts", <RangKaestchen rang={b.platz} groesse={groesse} />)}
           </div>
         );

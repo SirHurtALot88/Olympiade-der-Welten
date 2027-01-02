@@ -187,3 +187,25 @@
 .spr .bc-hk .spl-ich { color: var(--bc-gold); }
 .spr .spl-einsaetze .spl-z > span:has(> .spl-ausn) { justify-content: flex-start; }
 .spr .spl-ausn { color: var(--bc-leise); font-size: 0.84em; font-weight: 500; white-space: nowrap; }
+
+/* Sprung-Karte (02.01.): Filterzeile und aufgeklappter Spieltag. */
+.spr .spl-filter {
+  flex: none;
+  margin-bottom: 0.4em;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.35em 0.8em;
+  border: 1px solid var(--bc-gold);
+}
+.spr .spl-auf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 2em;
+  padding: 0.5em 0.8em 0.6em;
+  border: 2px solid var(--bc-gold);
+  border-top: 0;
+}
+.spr .spl-auf__t {
+  min-width: 16em;
+}

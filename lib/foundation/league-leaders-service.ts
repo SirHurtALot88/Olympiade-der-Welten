@@ -15,6 +15,8 @@ export type LeagueLeaderSourceRow = {
   ppMen: number | null;
   ppSoc: number | null;
   ovr: number | null;
+  /** Medaillenpunkte der laufenden Saison (`medaillen-punkte-saison.ts`). */
+  medaillenPunkte?: number | null;
   /**
    * Ligaweiter OVR-Rang des Spielers (nicht der Rang IN dieser Kategorie) —
    * einzige Grundlage für den Star-Tier-Rahmen im Portrait, siehe
@@ -76,7 +78,7 @@ export type LeagueLeaderCategoryId =
   | "men"
   | "soc"
   | "ovr"
-  | "mvs"
+  | "medaillen"
   | "training"
   | "mostImproved";
 
@@ -165,7 +167,7 @@ function formatLeaderValue(categoryId: string, value: number): string {
     return `${value > 0 ? "+" : ""}${formatLocalePoints(value, 1)}`;
   }
 
-  if (categoryId === "mvs" || categoryId === "ovr") {
+  if (categoryId === "ovr") {
     return formatLocalePoints(value, 0);
   }
 
@@ -264,7 +266,7 @@ export function buildLeagueLeaderBoards(input: {
     buildCategory("spe", "PP Spe", "spe", mapSeasonRows((row) => row.ppSpe), limit),
     buildCategory("men", "PP Men", "men", mapSeasonRows((row) => row.ppMen), limit),
     buildCategory("soc", "PP Soc", "soc", mapSeasonRows((row) => row.ppSoc), limit),
-    buildCategory("mvs", "MVS", "mvs", mapSeasonRows((row) => row.mvs), limit),
+    buildCategory("medaillen", "Medaillenpunkte", "mvs", mapSeasonRows((row) => row.medaillenPunkte ?? null), limit),
     buildCategory("ovr", "OVR", "ovr", mapSeasonRows((row) => row.ovr), limit),
   ];
 

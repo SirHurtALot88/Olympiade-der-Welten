@@ -18,6 +18,7 @@ import { ACHSEN, ALTER, ART, WECHSEL } from "./profil-marken";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Klasse, Wert } from "./Werte";
 import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
@@ -216,9 +217,9 @@ export default function ProfilAnsicht(p: Props) {
           <div className="sp-vor">
             {vorschau.map((s) => (
               <button key={s.id} type="button" className={s.id === karteId ? "an" : ""} onClick={() => p.onGewaehlt(s.id)}>
-                <SpielerFoto s={s} />
+                <SpielerLink id={s.id} als="span" className="durch-link"><SpielerFoto s={s} /></SpielerLink>
                 <span>
-                  <b>{s.name}</b>
+                  <b><SpielerLink id={s.id} als="span">{s.name}</SpielerLink></b>
                   <small>
                     <Klasse klasse={s.klasse} />
                     {s.alter != null ? `${s.alter} J.` : ""} {fitText(s)}
@@ -319,9 +320,9 @@ export default function ProfilAnsicht(p: Props) {
               <span className="sp-gk">Die anderen Teams scouten auch · Gerüchte</span>
               {ansicht.geruechte.map((g) => (
                 <div key={g.id}>
-                  <OptimizedMediaImage className="sp-glogo" src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" fallbackLabel={g.team.slice(0, 2)} />
+                  <TeamLink id={g.teamId} als="span" className="durch-link"><OptimizedMediaImage className="sp-glogo" src={getTeamLogoBrowserUrl(g.teamId) ?? ""} alt="" fallbackLabel={g.team.slice(0, 2)} /></TeamLink>
                   <span>
-                    <b>{g.team}</b> · gesucht: {g.was}
+                    <b><TeamLink id={g.teamId} als="span">{g.team}</TeamLink></b> · gesucht: {g.was}
                   </span>
                 </div>
               ))}

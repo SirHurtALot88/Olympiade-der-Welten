@@ -65,14 +65,14 @@ describe("reconcileStockFromBillbee", () => {
     expect(JSON.parse(log!.value)).toMatchObject([{ name: alt, before: 2 }]);
   });
 
-  it("lässt in Billbee nur deaktivierte Artikel unberührt (Bestand bleibt)", async () => {
+  it("nullt auch in Billbee nur deaktivierte, in LEC inaktive Artikel", async () => {
     await seed();
     const alt = "Yu-Gi-Oh! ABCD-DE003 Gamma Rare NM";
     await db.prisma.article.create({ data: { packQty: 1, isCard: true, active: false, nameNormalized: normalizeArticleName(alt).normalized, nameRaw: alt, stock: 2 } });
-    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: alt, StockCurrent: 2, IsDeactivated: true }]);
+    const fetchFn = stamm([{ Id: 1, Title: A, StockCurrent: 2 }, { Id: 3, Title: [{ LanguageCode: "DE", Text: alt }], StockCurrent: 2, IsDeactivated: true }]);
     const r = await reconcileStockFromBillbee(db.prisma, { config: CONFIG, fetchFn, minGapMs: 0, sleep: async () => {} });
-    expect(r.verwaistAufNull).toBe(0);
-    expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))!.stock).toBe(2);
+    expect(r.verwaistAufNull).toBe(1);
+    expect((await db.prisma.article.findFirst({ where: { nameRaw: alt } }))).toMatchObject({ stock: 0, active: false });
   });
 
   it("hebt den Bestand einer eBay-Bestellung, die Billbee noch nicht gebucht hat, nicht wieder an", async () => {

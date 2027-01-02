@@ -106,7 +106,6 @@ export function Kennzahlen({ data, modell }: Gemeinsam) {
   const gesamt = raenge?.ppGesamt ?? data.seasonPerformance?.totalPoints ?? null;
   const HINWEIS: Record<string, string> = {
     OVR: "OVR: Gesamtstärke des Spielers",
-    MVS: "MVS (Marktwert-Score): der Marktwert, umgerechnet auf eine ligaweit vergleichbare Skala",
     PP: "PP (Player Points): das Leistungsmaß, gebucht über die Saison",
   };
   const kachel = (name: string, wert: React.ReactNode, rang: number | null | undefined, testId: string) => (
@@ -121,7 +120,6 @@ export function Kennzahlen({ data, modell }: Gemeinsam) {
   return (
     <div className="spr-vz" data-testid="spielerkurzprofil-kennzahlen">
       {kachel("OVR", <OvrWert wert={data.ovr} modell={modell} gross />, data.ovrRank, "spielerkurzprofil-kachel-ovr")}
-      {kachel("MVS", nebel ? (grobBereich(data.mvs, modell.nebelBreite) ?? "?") : zahl(data.mvs, 1), data.mvsRank, "spielerkurzprofil-kachel-mvs")}
       {kachel("PP", zahl(gesamt, 1), raenge?.ppGesamtLigaRang ?? data.ppsRank, "spielerkurzprofil-kachel-pp")}
     </div>
   );

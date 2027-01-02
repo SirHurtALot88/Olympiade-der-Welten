@@ -51,20 +51,20 @@ describe("Inbox-Ziele tragen einen Namen, den ein Mensch lesen kann", () => {
     // Die drei Faelle, an denen sich die Verwechslung im Spiel gezeigt hat.
     expect(resolveInboxTargetViewLabel("trainingV2")).toBe("Gebäude");
     expect(resolveInboxTargetViewLabel("trainingCompact")).toBe("Training");
-    expect(resolveInboxTargetViewLabel("teams")).toBe("Team");
+    expect(resolveInboxTargetViewLabel("teams")).toBe("Kader");
 
     const navLabels = new Set(FOUNDATION_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.label)));
     expect(navLabels.has(resolveInboxTargetViewLabel("trainingV2")!)).toBe(true);
   });
 
-  it("Aliase finden ihren Reiter (market → Transfermarkt, history → Historie, season → Saisonstand)", () => {
+  it("Aliase finden ihren Reiter (market → Transfermarkt, history → Historie, season → Tabelle)", () => {
     expect(resolveInboxTargetViewLabel("market")).toBe("Transfermarkt");
     expect(resolveInboxTargetViewLabel("history")).toBe("Historie");
-    expect(resolveInboxTargetViewLabel("season")).toBe("Saisonstand");
+    expect(resolveInboxTargetViewLabel("season")).toBe("Tabelle");
   });
 
   it("das Panel sagt, wo genau auf der Seite", () => {
-    expect(resolveInboxTargetLabel({ targetView: "teams", targetParams: { panel: "contracts" } })).toBe("Team · Verträge");
+    expect(resolveInboxTargetLabel({ targetView: "teams", targetParams: { panel: "contracts" } })).toBe("Kader · Verträge");
     expect(resolveInboxTargetLabel({ targetView: "matchdayArena", targetParams: { panel: "arena-result-summary" } })).toBe(
       "Arena · Ergebnis",
     );

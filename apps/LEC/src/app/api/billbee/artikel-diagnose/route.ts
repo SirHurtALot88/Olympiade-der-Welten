@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
+import { titleOf } from "@/lib/billbee/map";
 import { BillbeeClient } from "@/lib/billbee/client";
 import { loadBillbeeConfig } from "@/lib/billbee/credentials";
 
@@ -22,9 +23,9 @@ export async function GET(req: NextRequest) {
   const raw = await client.getAll<Json>("/products", {}, 250, 400);
   const s = (v: unknown) => (v === undefined || v === null ? null : String(v));
   const treffer = raw
-    .filter((p) => `${s(p.Title ?? p.Name) ?? ""} ${s(p.SKU) ?? ""}`.toLowerCase().includes(q))
+    .filter((p) => `${titleOf(p.Title ?? p.Name)} ${s(p.SKU) ?? ""}`.toLowerCase().includes(q))
     .slice(0, 20)
-    .map((p) => ({ Id: s(p.Id), SKU: s(p.SKU), Titel: s(p.Title ?? p.Name), StockCurrent: s(p.StockCurrent ?? p.Stock), IsDeactivated: p.IsDeactivated === true, IsDigital: p.IsDigital === true, IsBom: p.IsBom === true }));
+    .map((p) => ({ Id: s(p.Id), SKU: s(p.SKU), Titel: titleOf(p.Title ?? p.Name), StockCurrent: s(p.StockCurrent ?? p.Stock), IsDeactivated: p.IsDeactivated === true, IsDigital: p.IsDigital === true, IsBom: p.IsBom === true }));
   const lec = await prisma.article.findMany({ where: { billbeeId: { in: treffer.map((t) => t.Id).filter((i): i is string => !!i) } }, select: { id: true, nameRaw: true, stock: true, active: true, billbeeId: true } });
   return NextResponse.json({ q, anzahlBillbee: raw.length, treffer, lec });
 }

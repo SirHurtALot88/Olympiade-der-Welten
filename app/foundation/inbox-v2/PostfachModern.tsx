@@ -685,7 +685,9 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
     if (istSportinvalide(gameState, spieler.id)) return [...diagnoseKachel, { titel: "Karriere", wert: "beendet", unter: "Vertrag endet mit der Saison" }];
     return [
       ...diagnoseKachel,
-      { titel: "Fehlt bis", wert: index >= 0 ? `Spieltag ${index + 1}` : "offen", unter: angabe ? angabe.restText : "einsatzbereit danach" },
+      angabe
+        ? { titel: "Wieder einsetzbar", wert: angabe.zurueckText ?? "nächste Saison", unter: angabe.restText }
+        : { titel: "Fehlt bis", wert: index >= 0 ? `Spieltag ${index + 1}` : "offen", unter: "einsatzbereit danach" },
       { titel: "Risiko beim Einsatz", wert: sicht.injuryRiskLastRoll ? `${sicht.injuryRiskLastRoll.riskPercent} %` : "—", unter: "letzter Wurf" },
       { titel: "Belastung", wert: Math.round(sicht.fatigue), unter: "Gesamt aus Spielen und Training" },
     ];
@@ -702,7 +704,7 @@ function kachelnFuer(eintrag: PostfachEintrag, gameState: GameState, spieler: Pl
         unter: art === "sperre" ? "Schiedsrichter" : typeof p.details === "string" ? p.details : "Teamarzt",
       },
       ...(karriereAus ? [{ titel: "Karriere", wert: "beendet", unter: "Vertrag endet mit der Saison" }] : [
-      { titel: "Fällt aus", wert: tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
+      { titel: "Fällt aus", wert: typeof p.dauerText === "string" ? p.dauerText : tage === 1 ? "1 Spieltag" : `${tage} Spieltage`, unter: "nicht einsetzbar" },
       { titel: "Wieder einsetzbar", wert: typeof p.zurueck === "string" ? p.zurueck : "nächste Saison", unter: art === "sperre" ? "Gesperrt, nicht verletzt" : "danach einsatzbereit" },
       ]),
     ];

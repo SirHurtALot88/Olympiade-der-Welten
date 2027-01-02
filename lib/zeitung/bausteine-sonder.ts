@@ -687,7 +687,7 @@ function z25Verletzung(lage: Lage): Kandidat[] {
     {
       z: "Z25",
       rubrik: "Abschied",
-      plaetze: ["C", "G"],
+      plaetze: ["A", "C", "G"],
       punkte: 190,
       klubs: [K.id],
       spieler: [P.id],

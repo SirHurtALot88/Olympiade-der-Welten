@@ -24,6 +24,7 @@ import HistorieBlatt, { type HistorieBlattDeal } from "./HistorieBlatt";
 import HistorieZeitleiste, { ZEITLEISTE_ALLE, baueZeitleistenGlieder } from "./HistorieZeitleiste";
 import { Cv, HistorieBandKpis, HistorieSeite, Seg, ThZeile, Wappen, fmtC, fmtVz } from "./historie-bits";
 import { saisonAnzeige } from "@/lib/season/season-label";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type HistorieTransfersProps = TransferHistoryV2ClientProps & {
   gameState: GameState;
@@ -211,6 +212,7 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
       .slice(0, 3)
       .map((z) => ({
         id: z.transferId,
+        playerId: z.playerId,
         spieler: z.playerName,
         portraitUrl: z.portraitUrl,
         text: `${z.toTeamId === blattTeam ? "geholt" : "abgegeben"} · ${saisonAnzeige(z.seasonLabel)}`,
@@ -302,9 +304,9 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
   const wegSeite = (teamId: string | null | undefined, name: string | null, leer: string) =>
     teamId ? (
       <>
-        <Wappen teamId={teamId} name={name ?? teamId} />
+        <TeamLink id={teamId} className="hi-bl" als="span"><Wappen teamId={teamId} name={name ?? teamId} /></TeamLink>
         {/* Auslandsklubs haben kein Kuerzel: dann der Name statt der Kennung. */}
-        <span>{codeNachId.get(teamId) ?? name ?? teamId}</span>
+        <span><TeamLink id={teamId} als="span">{codeNachId.get(teamId) ?? name ?? teamId}</TeamLink></span>
       </>
     ) : (
       <span className="m">{leer}</span>
@@ -369,9 +371,9 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
               onClick={() => onTeamFilterChange(teamFilter === b.teamId ? "ALL" : b.teamId)}
               title={`Ausgaben ${fmtC(b.aus)} C · Einnahmen ${fmtC(b.ein)} C`}
             >
-              <Wappen teamId={b.teamId} name={b.teamName} />
+              <TeamLink id={b.teamId} className="hi-bl" als="span"><Wappen teamId={b.teamId} name={b.teamName} /></TeamLink>
               <span className="n">
-                <span>{b.teamName}</span>
+                <span><TeamLink id={b.teamId} als="span">{b.teamName}</TeamLink></span>
                 <small>
                   {b.deals} {kaderaufbauAnsicht ? "Käufe" : "Deals"}
                   {kaderaufbauAnsicht ? "" : ` · ${b.kaeufe} K / ${b.verkaeufe} V`}
@@ -558,15 +560,15 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                       >
                         <span className="rg">{laufend}</span>
                         <span className="nm">
-                          <Portrait url={z.portraitUrl} name={z.playerName} />
+                          <SpielerLink id={z.playerId} className="hi-bl"><Portrait url={z.portraitUrl} name={z.playerName} /></SpielerLink>
                           <span>
-                            {z.playerName}
+                            <SpielerLink id={z.playerId} als="span">{z.playerName}</SpielerLink>
                             <small>{z.className ?? "—"}</small>
                           </span>
                         </span>
                         <span className="nm">
-                          <Wappen teamId={teamId} name={namenNachId.get(teamId) ?? teamId} />
-                          <span>{namenNachId.get(teamId) ?? teamId}</span>
+                          <TeamLink id={teamId} className="hi-bl"><Wappen teamId={teamId} name={namenNachId.get(teamId) ?? teamId} /></TeamLink>
+                          <span><TeamLink id={teamId} als="span">{namenNachId.get(teamId) ?? teamId}</TeamLink></span>
                         </span>
                         <b className="gr">{fmtC(z.fee)}</b>
                         <span className="lz">{fmtC(z.salary)}</span>
@@ -604,9 +606,9 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                       >
                         <span className="li lz">{zeitText(z, mittelSpieltagNummer(gameState))}</span>
                         <span className="nm">
-                          <Portrait url={z.portraitUrl} name={z.playerName} />
+                          <SpielerLink id={z.playerId} className="hi-bl"><Portrait url={z.portraitUrl} name={z.playerName} /></SpielerLink>
                           <span>
-                            {z.playerName}
+                            <SpielerLink id={z.playerId} als="span">{z.playerName}</SpielerLink>
                             <small>{z.className ?? "—"}</small>
                           </span>
                         </span>
@@ -646,10 +648,10 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                 .map((z, index) => (
                   <button key={z.transferId} type="button" className="top" onClick={() => setGewaehlterDeal(z.transferId)}>
                     <i>{index + 1}</i>
-                    <Portrait url={z.portraitUrl} name={z.playerName} />
+                    <SpielerLink id={z.playerId} className="hi-bl" als="span"><Portrait url={z.portraitUrl} name={z.playerName} /></SpielerLink>
                     <span className="n">
-                      <b>{z.playerName}</b>
-                      <small>{namenNachId.get(z.toTeamId ?? "") ?? z.toTeamName}</small>
+                      <b><SpielerLink id={z.playerId} als="span">{z.playerName}</SpielerLink></b>
+                      <small><TeamLink id={z.toTeamId} als="span">{namenNachId.get(z.toTeamId ?? "") ?? z.toTeamName}</TeamLink></small>
                     </span>
                     <strong>{fmtC(z.fee)} C</strong>
                   </button>
@@ -679,11 +681,11 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
                 return (
                   <button key={z.transferId} type="button" className="top" onClick={() => setGewaehlterDeal(z.transferId)}>
                     <i>{index + 1}</i>
-                    <Portrait url={z.portraitUrl} name={z.playerName} />
+                    <SpielerLink id={z.playerId} className="hi-bl" als="span"><Portrait url={z.portraitUrl} name={z.playerName} /></SpielerLink>
                     <span className="n">
-                      <b>{z.playerName}</b>
+                      <b><SpielerLink id={z.playerId} als="span">{z.playerName}</SpielerLink></b>
                       <small>
-                        {namenNachId.get(teamId ?? "") ?? "—"} · {saisonAnzeige(z.seasonLabel)}
+                        <TeamLink id={teamId} als="span">{namenNachId.get(teamId ?? "") ?? "—"}</TeamLink> · {saisonAnzeige(z.seasonLabel)}
                       </small>
                     </span>
                     <strong>{hoehe === "guv" ? <Cv wert={z.guv} /> : `${fmtC(z.fee)} C`}</strong>
@@ -703,9 +705,9 @@ export default function HistorieTransfers(props: HistorieTransfersProps) {
           {blick ? (
             <div className="pb sc">
               <div className="blick">
-                <Portrait url={blick.portraitUrl} name={blick.playerName} klein={false} />
+                <SpielerLink id={blick.playerId} className="hi-bl"><Portrait url={blick.portraitUrl} name={blick.playerName} klein={false} /></SpielerLink>
                 <div>
-                  <h3>{blick.playerName}</h3>
+                  <h3><SpielerLink id={blick.playerId}>{blick.playerName}</SpielerLink></h3>
                   <small>
                     {blick.className ?? "—"}
                     {blick.remainingContractLength != null ? ` · Vertrag ${blick.remainingContractLength} ${blick.remainingContractLength === 1 ? "Saison" : "Saisons"}` : ""} · {blick.sourceLabel}

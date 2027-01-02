@@ -145,4 +145,5 @@ Kampfart (nahkampf, fernkampf, magie, heiler, assassine), Waffe, Rüstung und El
 
 - Die Tags geben die Heilung, das Bild die Kampfart (Chris, 13.12.).
 - Die Kampfart geht in die Wertung ein (TDM, Mini-DM, Battlefield, I-Spy). Der Nachtrag wirkt in neuen Spielen ab Saison 1, in laufenden ab dem nächsten Saisonwechsel (Stempel `seasonState.kampfartNachtrag`, Rückweg `OLY_KAMPFART_NACHTRAG=alt`).
+- Battlefield und Mini-DM buchen die Kampfart erst seit 02.01. mit (Stempel `podKampfart`, `gezeigt-gebucht.md`).
 - **Neue Werkstatt-Figuren bekommen sie von selbst:** ohne Eintrag leitet `lib/kampf/kampfart-ableiten.ts` sie beim Anlegen eines neuen Spiels aus Bildbeschreibung und Unterklassen ab (`Player.kampfart`). Ohne Bildbeschreibung zählen nur die Unterklassen, also die Bildbeschreibung mitliefern.

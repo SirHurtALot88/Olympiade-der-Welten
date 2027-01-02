@@ -16,14 +16,13 @@
   isolation: isolate;
   --haus: var(--schrift-haus);
   --zahl: var(--schrift-zahl);
-  font-size: clamp(12px, min(0.8vw, 1.36vh), 30px);
+  font-size: clamp(11px, min(0.9vw, 1.55vh), 32px);
   height: max(640px, var(--fb-seiten-h, calc(100dvh - 158px - max(0px, (100vw - 1700px) * 0.04))));
   box-sizing: border-box;
-  display: grid;
-  /* Jede Zeile so hoch wie ihr Inhalt; die Schriftgroesse waehlt die Seite so, dass das Blatt voll ist. */
-  grid-template-rows: auto auto auto auto;
-  align-content: space-between;
-  gap: 0.75em;
+  display: flex;
+  /* Die Schriftgroesse waehlt die Seite so, dass das Blatt voll ist (useBlattFuellen). */
+  flex-direction: column;
+  gap: 0.65em;
   padding: calc(var(--rand) + 0.65em) calc(var(--rand) + 1.3em) calc(var(--rand) + 0.55em);
   color: var(--tinte);
   font-family: var(--zahl);
@@ -63,11 +62,8 @@
   font-size: 1.2em;
 }
 /* Noch keine Ausgabe: der Hinweis steht mitten auf dem leeren Blatt. */
-.arb.ohne {
-  grid-template-rows: auto 1fr;
-}
 .arb .arb-nichts {
-  place-self: center;
+  margin: auto;
   text-align: center;
 }
 .arb-leer {
@@ -157,123 +153,75 @@
   color: var(--papier);
 }
 
-.arb-reihe {
-  display: grid;
-  gap: 1.3em;
-}
-.arb-reihe.r1 {
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-}
-.arb-reihe.r2 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.arb-reihe.r3 {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1fr);
-}
-.arb-reihe.r2,
-.arb-reihe.r3 {
-  border-top: 1px solid var(--linie);
-  padding-top: 0.65em;
-}
-/* Keine eigene Beschneidung: nur so merkt das Fuellen (useBlattFuellen), wann der Inhalt zu hoch ist. */
-.arb-spalte {
-  min-width: 0;
-}
-.arb-spalte + .arb-spalte {
-  border-left: 1px solid var(--linie);
-  padding-left: 1.3em;
-}
-
-.arb-meldung + .arb-meldung {
-  margin-top: 0.55em;
-  padding-top: 0.5em;
-  border-top: 1px solid var(--linie-zart);
-}
-/* Die zweite Meldung derselben Spalte braucht die gleiche Rubrik nicht noch einmal. */
-.arb-meldung.pD + .arb-meldung.pD .arb-rubrik {
-  display: none;
-}
-.arb .pF .arb-unter {
-  font-family: var(--haus);
-  font-size: 3em;
-  line-height: 1;
-  color: var(--tinte);
+.arb-wahl.arb-seiten {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 .arb-rubrik {
-  font-size: 0.8em;
+  font-size: 0.86em;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--rot);
-  margin-bottom: 0.25em;
+  margin-bottom: 0.2em;
+}
+.arb button.arb-rubrik {
+  font-size: 0.86em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rot);
+}
+.arb h2,
+.arb h3,
+.arb h4 {
+  margin: 0 0 0.25em;
+  font-family: var(--haus);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.arb h2 {
+  font-size: 2.4em;
 }
 .arb h3 {
-  margin: 0;
-  font-family: var(--haus);
-  font-size: 1.2em;
-  line-height: 1.08;
+  font-size: 1.6em;
 }
-.arb .pA h3 {
-  font-size: 2.55em;
-}
-.arb .pB h3,
-.arb .pC h3 {
-  font-size: 1.5em;
+.arb h4 {
+  font-size: 1.15em;
 }
 .arb p {
-  margin: 0.28em 0 0;
-  font-size: 1.08em;
-  line-height: 1.34;
+  margin: 0 0 0.4em;
+  font-size: 1.13em;
+  line-height: 1.27;
   color: var(--tinte);
-}
-.arb .arb-unter {
-  font-size: 1.4em;
-  font-weight: 600;
-  margin: 0.4em 0 0;
-  color: var(--tinte);
+  text-wrap: pretty;
 }
 .arb .arb-klein {
-  font-size: 0.92em;
+  font-size: 0.95em;
   color: var(--tinte-grau);
 }
-
-.arb-koerper {
-  display: grid;
-  grid-template-columns: 16em minmax(0, 1fr);
-  gap: 1.1em;
-  margin-top: 0.6em;
+.arb .arb-grund {
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--tinte-grau);
 }
-.arb-bild {
-  display: block;
-  width: 11em;
-  height: 11em;
-  object-fit: cover;
-  border: 1px solid var(--linie);
-  filter: grayscale(1) contrast(1.08) brightness(1.14);
+.arb-kz {
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--tinte-grau);
+}
+.arb h2 .arb-kz,
+.arb h3 .arb-kz {
+  font-family: var(--zahl);
+  font-style: normal;
+  font-size: 0.5em;
 }
 .arb-halt {
   white-space: nowrap;
 }
-.arb-koerper .arb-bild {
-  width: 16em;
-  height: 16em;
-}
-.arb-bild.klein {
-  width: 4em;
-  height: 4em;
-}
-.arb-bild.mini {
-  flex: none;
-  width: 1.45em;
-  height: 1.45em;
-  font-size: 1em;
-}
-.arb-kasten .arb-bild.mini {
-  float: left;
-  width: 2.8em;
-  height: 2.8em;
-  margin: 0.15em 0.6em 0 0;
-}
+
+/* Bilder */
 .arb .arb-gesicht {
   display: block;
   flex: none;
@@ -282,56 +230,277 @@
   background: none;
   cursor: pointer;
 }
-.arb-kasten .arb-gesicht {
-  float: left;
+.arb-bild {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 20%;
+  filter: grayscale(1) contrast(1.08) brightness(1.12);
+  font-size: 1em;
 }
-.arb-liste li {
-  align-items: center;
+.arb-bild.logo {
+  object-fit: contain;
+}
+.arb-bild.held {
+  width: 19em;
+  height: 23em;
+}
+.arb-bild.held.logo {
+  height: 19em;
+}
+.arb-bild.mittel {
+  width: 7em;
+  height: 8.6em;
+}
+.arb-bild.mittel.logo {
+  height: 7em;
+}
+.arb-bild.klein {
+  width: 4.4em;
+  height: 5.2em;
+}
+.arb-bild.klein.logo {
+  height: 4.4em;
+}
+.arb-bild.mini {
+  width: 1.55em;
+  height: 1.55em;
+  object-position: 50% 12%;
+}
+.arb-bild.logo-mini {
+  width: 1.35em;
+  height: 1.35em;
+}
+.arb-bild.wappen {
+  width: 3.4em;
+  height: 3.4em;
 }
 .arb-initialen {
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--haus);
-  font-size: 1em;
   color: var(--tinte);
   background: rgba(23, 21, 15, 0.08);
 }
-.arb-kopfbild {
+
+/* Raster: Trennlinien wie in der Zeitung */
+.arb-sp {
+  border-left: 1px solid var(--linie);
+  padding-left: 1.1em;
+  min-width: 0;
+}
+.arb-sp:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.arb-zeile {
   display: grid;
-  grid-template-columns: 4em minmax(0, 1fr);
+  gap: 1.1em;
+  border-top: 2px solid var(--tinte);
+  padding-top: 0.55em;
+}
+.arb-zeile.zwei {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.arb-zeile.drei {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.arb-zeile.ohne {
+  border-top: 0;
+  padding-top: 0;
+}
+.arb-zeile > div {
+  min-width: 0;
+}
+
+/* Titelseite */
+.arb-titelseite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22em;
+  gap: 1.3em;
+  flex: 1 0 auto;
+}
+.arb-links {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.7em;
+  min-width: 0;
+}
+.arb-gross {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.3em;
+  align-items: start;
+}
+.arb .arb-gross h3 {
+  font-size: 3.4em;
+}
+.arb .arb-gross p {
+  font-size: 1.26em;
+}
+.arb-zweit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.3em;
+}
+.arb-mitbild {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.8em;
   align-items: start;
 }
-.arb blockquote {
-  margin: 0.7em 0 0;
-  padding: 0.1em 0 0.1em 0.8em;
-  border-left: 0.18em solid var(--tinte);
-  font-family: var(--haus);
-  font-size: 1.6em;
-  line-height: 1.12;
-  color: var(--tinte);
+.arb-innen {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1.1em;
+  border-top: 2px solid var(--tinte);
+  padding-top: 0.5em;
 }
-.arb blockquote cite {
+.arb-innen b {
   display: block;
-  margin-top: 0.35em;
-  font-family: var(--zahl);
+  font-size: 1.2em;
+  line-height: 1.12;
+}
+.arb-innen span {
+  font-size: 1.02em;
+  color: var(--tinte-grau);
+}
+/* Der Grund unter dem Anreisser: hoechstens drei Zeilen. */
+.arb-innen .arb-grund {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: 400;
+}
+.arb-innen .arb-grund span {
+  font-size: 1em;
+}
+.arb-rand-tabellen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+.arb-rand-tabellen.arb-sp:first-child {
+  border-left: 1px solid var(--linie);
+}
+
+/* Wechsel-Kasten, Duell, Balken */
+.arb-weg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5em;
+  text-align: center;
+  border: 1px solid var(--linie);
+  padding: 0.5em 0.6em;
+  margin-bottom: 0.6em;
+}
+.arb-weg .arb-bild.wappen {
+  width: 4em;
+  height: 4em;
+  margin: 0 auto 0.15em;
+}
+.arb-weg .arb-gesicht {
+  width: 100%;
+}
+.arb-weg b {
+  display: block;
+  font-size: 1.05em;
+  line-height: 1.05;
+}
+.arb-weg small {
+  display: block;
+  color: var(--tinte-grau);
+  font-size: 0.92em;
+}
+.arb-weg .preis {
+  font-size: 1.8em;
+  font-weight: 700;
+  line-height: 1;
+}
+.arb-weg .preis i {
+  display: block;
   font-style: normal;
-  font-size: 0.58em;
+  font-size: 1em;
+}
+.arb-duell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5em;
+  border-block: 1px solid var(--linie);
+  padding: 0.3em 0;
+  margin-bottom: 0.4em;
+}
+.arb-duell b {
+  font-size: 1.05em;
+  line-height: 1.08;
+}
+.arb-duell b.rechts {
+  text-align: right;
+}
+.arb-duell strong {
+  font-size: 1.9em;
+  line-height: 1;
+}
+.arb-balken-liste + .arb-balken-liste {
+  margin-top: 0.8em;
+}
+.arb-bz {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr) 4.2em;
+  gap: 0.5em;
+  align-items: center;
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+.arb-bz span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arb-bz i {
+  display: block;
+  height: 0.7em;
+  background: rgba(23, 21, 15, 0.42);
+}
+.arb-bz.jetzt {
+  font-weight: 700;
+}
+.arb-bz.jetzt i {
+  background: var(--rot);
+}
+.arb-bz b {
+  text-align: right;
+  font-weight: inherit;
+}
+
+/* Tabellen */
+.arb table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.arb td,
+.arb th {
+  padding: 0.1em 0.3em;
+  border-bottom: 1px solid var(--linie-zart);
+  text-align: left;
+  white-space: nowrap;
+}
+.arb th {
+  font-size: 0.82em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tinte-grau);
+  font-weight: 600;
 }
-
 .arb-tabelle {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 1.05em;
-  margin-top: 0.4em;
-}
-.arb-tabelle td {
-  padding: 0.08em 0.3em;
-  border-bottom: 1px solid var(--linie-zart);
+  font-size: 1.08em;
 }
 .arb-tabelle td:first-child {
   width: 2em;
@@ -341,55 +510,139 @@
   text-align: right;
   font-weight: 700;
 }
-.arb-tabelle tr.kopf th {
-  padding: 0.3em 0.3em 0.1em;
-  border-bottom: 2px solid var(--tinte);
-  font-size: 0.78em;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-align: left;
-  color: var(--tinte-grau);
-}
-.arb-tabelle tr.kopf th:first-child {
-  padding-left: 2.9em;
-}
-.arb-tabelle tr.kopf th:last-child {
-  text-align: right;
-}
-.arb-tabelle i {
+.arb i.hoch,
+.arb i.runter {
   font-style: normal;
-  font-size: 0.8em;
+  font-size: 0.82em;
+  font-weight: 700;
   margin-left: 0.4em;
 }
-.arb-tabelle i.hoch {
-  color: #2f6320;
+.arb i.hoch {
+  color: #2c5a25;
 }
-.arb-tabelle i.runter {
+.arb i.runter {
   color: var(--rot);
 }
-.arb-kasten {
-  margin-top: 0.7em;
+.arb-ergebnisse {
+  font-size: 1.05em;
 }
-.arb-tabelle tr.luecke td {
-  border: 0;
-  padding: 0 0.3em;
-  line-height: 0.6;
-  font-size: 0.8em;
-  color: var(--tinte-grau);
+.arb-ergebnisse td {
+  width: 45%;
+}
+.arb-ergebnisse td:nth-child(2) {
+  width: 10%;
+  text-align: center;
+  font-weight: 700;
+}
+.arb-ergebnisse td:nth-child(3) {
+  text-align: right;
+}
+.arb-liste-tabelle {
+  font-size: 1.05em;
+}
+.arb-liste-tabelle td:first-child .arb-gesicht,
+.arb-wechsel td:first-child .arb-gesicht {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.4em;
+}
+.arb-liste-tabelle td:last-child {
+  text-align: right;
+  font-weight: 700;
+}
+.arb-wechsel {
+  font-size: 1.05em;
+}
+.arb-wechsel td:last-child,
+.arb-wechsel th:last-child {
+  text-align: right;
+}
+.arb-wechsel tr.neu td {
+  font-weight: 700;
+}
+.arb-marke {
+  background: var(--tinte);
+  color: var(--papier);
+  font-size: 0.75em;
+  padding: 0.02em 0.4em;
+  margin-left: 0.4em;
+  font-weight: 700;
 }
 
+/* Innenseiten: Doppelseite mit Falz */
+.arb-doppel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2.2em;
+  flex: 1 0 auto;
+}
+.arb-halb {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.6em;
+  min-width: 0;
+}
+.arb-halb.oben {
+  justify-content: flex-start;
+  gap: 1em;
+}
+.arb-person {
+  margin-top: 0.6em;
+  border-top: 1px solid var(--linie-zart);
+  padding-top: 0.4em;
+}
+.arb-ressort {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid var(--tinte);
+}
+.arb-ressort b {
+  font: italic 700 1.8em/1.15 var(--haus);
+}
+.arb-ressort span {
+  color: var(--tinte-grau);
+  font-size: 1.02em;
+}
+.arb-welt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 1.1em;
+}
+.arb-welt ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1.02em;
+}
+.arb-welt li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  border-bottom: 1px solid var(--linie-zart);
+  padding: 0.04em 0;
+  line-height: 1.15;
+}
+.arb-welt li .n {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .arb-liste {
   list-style: none;
-  margin: 0.35em 0 0;
+  margin: 0.3em 0 0;
   padding: 0;
   font-size: 1.02em;
 }
 .arb-liste li {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.6em;
   border-bottom: 1px solid var(--linie-zart);
-  padding: 0.06em 0;
+  padding: 0.04em 0;
 }
 .arb-liste .n {
   flex: 1;
@@ -399,20 +652,22 @@
   font-style: normal;
   color: var(--tinte-grau);
 }
-.arb-liste b {
-  white-space: nowrap;
-}
 .arb-liste li.kopf {
-  margin-top: 0.4em;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
   font-size: 0.86em;
 }
-
+.arb-zitat {
+  font-style: italic;
+  font-size: 1.02em;
+  color: var(--tinte-grau);
+  border-top: 1px solid var(--linie-zart);
+  padding-top: 0.3em;
+  margin-top: 0.35em;
+}
 .arb .arb-knopf {
   display: inline-block;
-  margin-top: 0.35em;
+  margin-top: 0.3em;
   padding: 0.1em 0.7em;
   border: 1px solid var(--tinte);
   color: var(--tinte);
@@ -426,149 +681,17 @@
   color: var(--papier);
 }
 
-.arb-akte {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 0.6em 1.4em;
-  margin-top: 0.6em;
-  padding-top: 0.5em;
-  border-top: 1px solid var(--linie-zart);
-}
-.arb-akte h4,
-.arb-akte dt {
-  margin: 0;
-  font-family: var(--zahl);
-  font-size: 0.82em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--rot);
-}
-.arb-akte dl {
-  margin: 0;
-}
-.arb-akte dd {
-  margin: 0 0 0.35em;
-}
-.arb-akte .voll {
-  grid-column: 1 / -1;
-}
-.arb-akte .arb-funke {
-  height: 3.6em;
-}
-
-.arb-funke {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.3em;
-  height: 3em;
-  margin-top: 0.4em;
-}
-.arb-funke div {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  text-align: center;
-  font-size: 0.85em;
-}
-.arb-funke u {
-  display: block;
-  background: rgba(23, 21, 15, 0.45);
-  border-radius: 0.1em 0.1em 0 0;
-}
-.arb-funke .tief u {
-  background: var(--rot);
-}
-.arb-funke .jetzt u {
-  background: var(--tinte);
-}
-
-/* Draft-Ausgabe: vier Meldungen in der Mitte, darunter das Zeugnis aller Klubs ueber die volle Breite. */
-.arb.draft .arb-reihe.r2 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.arb-reihe.voll {
-  grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--linie);
-  padding-top: 0.65em;
-}
-.arb .pH .arb-liste {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(5, auto);
-  grid-auto-flow: column;
-  column-gap: 1.6em;
-}
-.arb .pH .arb-liste li {
-  align-items: flex-start;
-}
-.arb .pH .arb-gesicht .arb-bild.mini {
-  width: 2.3em;
-  height: 2.3em;
-  margin-top: 0.15em;
-}
-.arb .pH .arb-liste em {
-  display: block;
-  font-size: 0.9em;
-}
-
-/* „Wer ist das?“ unter dem Aufmacher über einen Spieler. */
-.arb-person {
-  margin-top: 0.9em;
-  padding-top: 0.5em;
-  border-top: 1px solid var(--linie-zart);
-}
-.arb-person h4 {
-  margin: 0;
-  font-family: var(--zahl);
-  font-size: 0.82em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--rot);
-}
-.arb-person p {
-  margin: 0.2em 0 0;
-  font-size: 1.15em;
-}
-
-/* „Woher der Vorsprung kam“ (28.12.): im Aufmacher als dritte Spalte, sonst knapp unter dem Text. */
-.arb-koerper.mit-warum {
-  grid-template-columns: 14em minmax(0, 1fr) minmax(0, 17em);
-}
-.arb-koerper.mit-warum .arb-bild {
-  width: 14em;
-  height: 14em;
-}
-.arb-warum {
-  min-width: 0;
-}
-.arb-koerper .arb-warum {
-  border-left: 1px solid var(--linie);
-  padding-left: 1.1em;
-}
-.arb-warum h4 {
-  margin: 0 0 0.2em;
-  font-family: var(--haus);
-  font-size: 1.25em;
-  line-height: 1.1;
-}
+/* „Woher der Vorsprung kam“ */
 .arb-wz {
   display: grid;
-  grid-template-columns: 7.6em minmax(0, 1fr);
+  grid-template-columns: 8em minmax(0, 1fr);
   align-items: center;
   column-gap: 0.6em;
-  padding: 0.25em 0;
-  border-top: 1px solid var(--linie-zart);
-}
-.arb-wz b {
-  font-size: 1em;
+  padding: 0.15em 0;
 }
 .arb-balken {
   display: block;
-  height: 0.85em;
+  height: 0.75em;
 }
 .arb-balken i {
   display: block;
@@ -578,39 +701,35 @@
 .arb-wz.haupt .arb-balken i {
   background: var(--rot);
 }
-/* Vorteil des Verlierers: schraffiert, damit er nicht wie ein Grund für den Sieg aussieht. */
 .arb-wz.verlierer .arb-balken i {
   background: repeating-linear-gradient(135deg, var(--tinte) 0 0.12em, transparent 0.12em 0.34em);
   box-shadow: inset 0 0 0 1px var(--tinte);
 }
-.arb .arb-wz p {
+
+/* Draft-Ausgabe */
+.arb-draft {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1em 1.4em;
+}
+.arb-draft > .voll {
   grid-column: 1 / -1;
-  margin: 0.15em 0 0;
-  font-size: 0.98em;
-  line-height: 1.25;
-}
-.arb-meldung > .arb-warum {
-  margin-top: 0.5em;
-}
-.arb-meldung > .arb-warum h4,
-.arb-meldung > .arb-warum p {
-  display: none;
-}
-.arb-legende {
-  display: block;
-  margin-top: 0.15em;
-  font-size: 0.82em;
-  color: var(--tinte-grau);
+  border-top: 2px solid var(--tinte);
+  padding-top: 0.5em;
 }
 
 /* Seite 2, der Ausblick: Prognosetabelle, Favoriten, die naechsten Spieltage. */
-.arb-wahl.arb-seiten {
-  flex-wrap: wrap;
-}
 .arb-reihe.arb-ausblick {
+  display: grid;
+  gap: 1.3em;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
-  grid-row: span 3;
-  align-self: start;
+}
+.arb-spalte {
+  min-width: 0;
+}
+.arb-spalte + .arb-spalte {
+  border-left: 1px solid var(--linie);
+  padding-left: 1.3em;
 }
 .arb .arb-ausblick h3 {
   font-size: 1.5em;
@@ -705,4 +824,33 @@
   margin-top: 0.9em;
   border-top: 1px solid var(--linie);
   padding-top: 0.6em;
+}
+
+/* Hover: wer wohin gegangen ist. */
+.arb-bz.mit-tipp {
+  position: relative;
+  cursor: default;
+}
+.arb-tipp {
+  display: none;
+  position: absolute;
+  left: 30%;
+  bottom: 100%;
+  z-index: 5;
+  min-width: 17em;
+  background: #ece8dc;
+  border: 2px solid var(--tinte);
+  box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.35);
+  padding: 0.5em 0.7em;
+  text-align: left;
+}
+.arb-bz.mit-tipp:hover .arb-tipp,
+.arb-bz.mit-tipp:focus-within .arb-tipp {
+  display: block;
+}
+.arb-tipp-zeile {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  white-space: nowrap;
 }

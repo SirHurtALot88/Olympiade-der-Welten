@@ -30,6 +30,8 @@ import { SponsorWappenBild } from "./sponsoren-bits";
 import { ZielInfo, ZielLeiterListe, mitFarbwort, zielInfoAbsaetze } from "./SponsorZielBausteine";
 import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
 export type SterneAnsicht = "angebote" | "vertrag" | "saison" | "tv";
 export type SterneWahl = { vertragsart?: SponsorVertragsart; laufzeit?: 1 | 2 | 3; farben?: SponsorFarbe[] };
@@ -75,7 +77,7 @@ function meldungText(message: string): string {
 
 export default function SponsorenSterne(props: SponsorenSterneProps) {
   const { gameState, teamId, teamName, u } = props;
-  const [ansicht, setAnsicht] = useState<SterneAnsicht>(props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
+  const [ansicht, setAnsicht] = useSeitenStand<SterneAnsicht>("sponsoren:sterne:ansicht", props.startAnsicht ?? (u.vertrag ? "saison" : "angebote"));
   const kiOffer = u.kiWahl?.offerId ?? u.angebote[1]?.offerId ?? u.angebote[0]?.offerId ?? null;
   const [gewaehlt, setGewaehlt] = useState<string | null>(kiOffer);
   // Vorausgewählt ist nur der Vorschlag; „Ausgewählt“ heißt es erst nach einem eigenen Klick.
@@ -103,7 +105,7 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
         wappenAlt={teamName}
         untertitel={
           <>
-            {teamName} · <b>Liga {u.liga}</b> · {phase}
+            <TeamLink id={teamId}>{teamName}</TeamLink> · <b>Liga {u.liga}</b> · {phase}
           </>
         }
         mitte={
@@ -1339,7 +1341,7 @@ function PraemienKarte({ u }: { u: SterneUebersicht }) {
                   {p.tabelle.map((r) => (
                     <div key={r.teamId} className={r.eigenes ? "ich" : undefined}>
                       <span className="bc-t">{r.rang}</span>
-                      <span>{r.teamName}</span>
+                      <span><TeamLink id={r.teamId}>{r.teamName}</TeamLink></span>
                       <span className="bc-t">{formatPunkte(r.punkte)}</span>
                       <span className={`bc-t${r.praemie > 0 ? " plus" : ""}`}>{r.praemie > 0 ? `+${zahlDe(r.praemie, 1)} C` : "0 C"}</span>
                     </div>

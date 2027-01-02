@@ -5,7 +5,8 @@
 import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
-import { gedaechtnisSumme, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
+import { gedaechtnisSumme, istKiTeam, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
+import { gegnerSpitze } from "@/lib/klub/klub-wille";
 import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon, laufendeAbmachungen, saisonNr } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
@@ -89,6 +90,18 @@ export function berichtSchonGegeben(gameState: GameState, geber: string, nehmer:
   return klubHandelVon(gameState).berichte.includes(berichtSchluessel(gameState, geber, nehmer, playerId));
 }
 
+/**
+ * Was ein Bericht dem Nehmer nützt. KI-Klub (Chris, 02.01.): nur wirklich Gewolltes zählt, Wunschziel 3, interessiert 2, sonst nichts
+ * (scouten kann er selbst); dazu 1 für eine Spitze seines nächsten Gegners. Ein Mensch schätzt selbst, dort bleibt der Wissenswert.
+ */
+export function berichtNutzen(gameState: GameState, geber: string, nehmer: string, playerId: string): number {
+  const wert = berichtWert(gameState, geber, nehmer, playerId);
+  if (!istKiTeam(gameState, nehmer)) return wert * klubGewichte(gameState, nehmer).bericht;
+  if (wert <= 0) return 0;
+  const stufe = interesseStufe(gameState, nehmer, playerId);
+  return stufe >= 2 ? stufe : gegnerSpitze(gameState, nehmer, playerId) ? 1 : 0;
+}
+
 /** Spieler eines Klubs, die der andere im Visier hat (KI: Merkliste ab „interessiert“, Mensch: Wunschliste oder gut gescoutet). */
 export function visierte(gameState: GameState, vonTeamId: string, beiTeamId: string): string[] {
   const merk = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === vonTeamId && (!z.ki || z.ki.stufe >= 2)).map((z) => z.playerId));
@@ -122,7 +135,7 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
       return spalte === "gebe" ? { nutzen: posten.betrag * g.geld, kosten: 0 } : { nutzen: 0, kosten: posten.betrag * g.geld };
     case "bericht":
       return spalte === "gebe"
-        ? { nutzen: berichtWert(gameState, ich, gegen, posten.playerId) * g.bericht, kosten: 0 }
+        ? { nutzen: berichtNutzen(gameState, ich, gegen, posten.playerId), kosten: 0 }
         : { nutzen: 0, kosten: 0.2 + berichtWert(gameState, gegen, ich, posten.playerId) * 0.8 };
     case "nicht_abwerben":
       // Gilt für beide: sie gewinnen Schutz vor mir und geben ihre eigenen Ziele bei mir auf.
