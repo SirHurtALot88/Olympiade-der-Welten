@@ -141,11 +141,11 @@ export default function ProfilAnsicht(p: Props) {
             chip(!profil.bereiche?.length, "Alle", () => setze({ bereiche: [] })),
             ...ACHSEN.map(([id, text]) => chip(Boolean(profil.bereiche?.includes(id)), text, () => setze({ bereiche: um(profil.bereiche, id) }), id)),
             ansicht.forderung ? (
-              <span key="forderung" className="sp-forderung" title="Was dein Team in den vier Bereichen fordert, von 1 bis 20. Dein GM ist schon eingerechnet.">
+              <span key="forderung" className="sp-forderung" title="Wie dein Team seine 20 Punkte auf die vier Bereiche verteilt. Dein GM ist schon eingerechnet.">
                 Dein Team will{" "}
                 {ACHSEN.map(([id, text]) => (
                   <b key={id} className={`kf ${id}`}>
-                    {text} {ansicht.forderung![id]}
+                    {text} {ansicht.forderung![id].toLocaleString("de-DE", { maximumFractionDigits: 1 })}
                   </b>
                 ))}
               </span>
