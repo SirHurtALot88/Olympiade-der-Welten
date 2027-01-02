@@ -46,6 +46,9 @@ describe("Scout-Note 1+ bis 6 (Chris 22.12.)", () => {
     const n = scoutNote(rahmen, spieler(x))!;
     expect(n.stufe).toBe(1);
     expect(n.grund).toContain(grund);
+    // Die enge Spalte der Mappe schneidet nichts ab: Kopf und Zeile bleiben kurz.
+    expect(n.kurz.kopf.length).toBeLessThanOrEqual(24);
+    expect(n.kurz.zeile.length).toBeLessThanOrEqual(50);
   });
 
   it("eine Lücke schließen allein reicht für eine 1 und nennt die Plätze", () => {

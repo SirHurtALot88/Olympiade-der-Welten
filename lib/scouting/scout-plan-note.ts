@@ -93,6 +93,8 @@ export type ScoutNote = {
   satz: string;
   /** Warum es diese Note ist, in ein bis zwei Sätzen: der stärkste Weg, dazu das Geld, wenn es auffällt. */
   grund: string;
+  /** Derselbe Grund für die enge Spalte der Mappe: Kopf und eine Zeile, aus derselben Rechnung. */
+  kurz: { kopf: string; zeile: string };
   /** Dieselbe Rechnung in Punkten je Teil; die Teile zusammen ergeben die Note. */
   zerlegung: ScoutNoteZerlegung;
 };
@@ -316,6 +318,26 @@ function grundSatz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof
   return `${wegSatz(r, s, t)}${alt}.${geld}`;
 }
 
+const ANTEIL_KURZ: Record<string, string> = { "fast die Hälfte": "fast ½", "ein Drittel": "⅓", "ein Viertel": "¼", "ein Fünftel": "⅕" };
+
+/** Der Grund in zwei kurzen Zeilen für die Mappe; der volle Satz steht im Hover und im Bericht. */
+function grundKurz(r: ScoutNoteRahmen, s: ScoutNoteEingabe, t: ReturnType<typeof teile>): ScoutNote["kurz"] {
+  const weg = t.wege[0]!;
+  const name = (id: string) => r.namen[id] ?? id;
+  const anteil = ANTEIL_WORT.find(([ab]) => t.gehaltAnteil >= ab)?.[1];
+  const geld = s.eigener ? null : t.abloeseAnteil > t.gehaltAnteil && t.abloeseAnteil >= 0.22 ? "hohe Ablöse" : anteil ? (t.gehaltAnteil >= 0.55 ? "über ½ unseres Gehalts" : `${ANTEIL_KURZ[anteil] ?? anteil} unseres Gehalts`) : t.preis >= 0.6 ? "günstig" : t.preis <= -0.6 ? "zu teuer" : null;
+  const alt = s.alter != null && s.alter >= 32 ? `schon ${s.alter}` : null;
+  const mit = (kopf: string, ...rest: Array<string | null>) => {
+    const zeile = [...rest, alt, geld].filter(Boolean).join(", ");
+    return { kopf, zeile: zeile.charAt(0).toUpperCase() + zeile.slice(1) };
+  };
+  if (!t.verglichen && weg.id !== "zukunft") return mit(`Besser als ${Math.min(99, Math.floor(t.staerke * 100))} %`, "aller Spieler");
+  if (weg.voll >= 0.25 && weg.id === "luecke") return mit(`Lücke: ${name(t.spruenge[0]!.id)}`, `Platz ${t.spruenge[0]!.vorher} auf ${s.wissen >= 100 ? "" : "etwa "}${t.spruenge[0]!.nachher}`);
+  if (weg.voll >= 0.25 && weg.id === "spitze") return mit(`Nr. 1: ${name(t.ueberNummer1[0]!.id)}`, t.ueberNummer1[0]!.plus >= 20 ? "großer Abstand" : null);
+  if (weg.voll >= 0.25 && weg.id === "zukunft") return mit(`${weg.voll >= 0.7 ? "Riesiges" : "Viel"} Potenzial`, `erst ${s.alter} Jahre`);
+  return t.besser ? mit(`Hilft in ${t.besser} ${t.besser === 1 ? "Disziplin" : "Disziplinen"}`, t.klar ? `${t.klar} davon klar` : "aber nur knapp") : mit("Nichts Neues für uns");
+}
+
 /** `null`, solange der Scout zu wenig gesehen hat (dieselbe Grenze wie „Zu wenig gesehen“). */
 export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | null {
   if (s.wissen < 20) return null;
@@ -355,7 +377,7 @@ export function scoutNote(r: ScoutNoteRahmen, s: ScoutNoteEingabe): ScoutNote | 
   const ton: ScoutUrteilTon = farbe >= 5 ? "nein" : farbe === 4 ? "warn" : farbe === 3 ? "neutral" : talent ? "talent" : "gut";
   const stichworte = [hebt.slice(0, 2).join(" und "), drueckt[0]].filter(Boolean).join(", aber ") || "solide, nichts sticht heraus";
   const satz = `${stichworte.charAt(0).toUpperCase()}${stichworte.slice(1)}.`;
-  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz, grund: grundSatz(r, s, t), zerlegung: scoutNoteZerlegung(r, s) };
+  return { text, stufe: farbe, punkte, sicher: scoutSicherheit(s.wissen), preis, hebt, drueckt, wort, ton, satz, grund: grundSatz(r, s, t), kurz: grundKurz(r, s, t), zerlegung: scoutNoteZerlegung(r, s) };
 }
 
 const NOTEN_FARBE: readonly StufenFarbe[] = ["blau", "gruen", "gelb", "orange", "rot", "rot"];

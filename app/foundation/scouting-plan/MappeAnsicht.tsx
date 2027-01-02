@@ -300,12 +300,12 @@ export default function MappeAnsicht(p: Props) {
                 {s.beste ? (<><Wert wert={s.beste.wert} /><small>{s.beste.name}</small></>) : "?"}
               </span>
               <Geld wert={s.gehalt} max={geldMax.gehalt} urteil={s.note?.preis} />
-              <span className={`sp-bezahlbar ${s.bezahlbar ? "ja" : "nein"}`} title={s.bezahlbar ? "Gehalt und Ablöse passen heute in dein Geld." : "Gehalt oder Ablöse passen heute nicht in dein Geld. Die Note sagt nur, wie gut er sportlich passt."}>{s.bezahlbar ? "ja" : "nein"}</span>
+              <span className={`sp-bezahlbar ${s.bezahlbar ? "ja" : "nein"}`} title={s.bezahlbar ? "Gehalt und Ablöse passen heute in dein Geld." : "Gehalt oder Ablöse passen heute nicht in dein Geld."}>{s.bezahlbar ? "ja" : "nein"}</span>
               <Fit s={s} />
               <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
-                <b>{urteilZeilen(s.meinung).haupt}</b>
-                <small>{s.note?.grund ?? urteilZeilen(s.meinung).neben}</small>
+                <b>{s.note && s.meinung.rat !== "Vergeben." ? s.note.kurz.kopf : urteilZeilen(s.meinung).haupt}</b>
+                <small>{s.note?.kurz.zeile ?? urteilZeilen(s.meinung).neben}</small>
               </span>
             </div>
           ))}
