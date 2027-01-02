@@ -167,6 +167,23 @@ export function ausfallDauerFuer(
   return { min: ausfall.vergangen + ausfall.spanne.min, max: ausfall.vergangen + ausfall.spanne.max };
 }
 
+/**
+ * Restdauer NACH dem Spieltag `nr` (1-basiert), für Rückschauen wie den Arenaboten: dieselbe Spanne wie Postfach und Profil
+ * (`ausfallStand`, gleicher Schlüssel), nur für einen festen Spieltag statt für heute. `restSpieltage` ist die gebuchte Restdauer.
+ */
+export function restNachSpieltag(gameState: GameState, event: InjuryEventRecord, nr: number, restSpieltage: number): { spanne: Spanne; text: string } {
+  const vergangen = Math.max(0, nr - ((gameState.season.matchdayIds ?? []).indexOf(event.matchdayId) + 1));
+  const spanne = restSpanne({
+    dauer: vergangen + restSpieltage + (event.ueberhangSpieltage ?? 0),
+    vergangen,
+    schluessel: SCHLUESSEL(event.seasonId, event.playerId, event.matchdayId),
+    rehaStufe: event.rehaStufe,
+  });
+  const saisonRest = (gameState.season.matchdayIds ?? []).length - nr;
+  const text = spanne.max <= saisonRest ? spanneText(spanne) : spanne.min >= saisonRest ? "bis Saisonende" : `${spieltageText(spanne.min)} oder länger`;
+  return { spanne, text };
+}
+
 /** Bisher wirklich verpasste Spieltage (eine laufende Verletzung zählt nicht im Voraus, sonst verrät die Summe ihr Ende). */
 export function verpasstBisher(
   gameState: GameState | null | undefined,

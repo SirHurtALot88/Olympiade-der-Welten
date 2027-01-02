@@ -652,7 +652,7 @@ function Marktseite({ a, b, ziele, knopf }: { a: Ausgabe; b: Blatt; ziele: Ziele
                         <Gesicht bild={v.spieler.bild} klasse="mini" ziele={ziele} />
                         <Name art="spieler" id={v.spieler.id} name={v.spieler.name} kuerzel={v.spieler.kuerzel} ziele={ziele} />
                       </td>
-                      <td>{v.spieltage === 1 ? "1 Spieltag" : `${v.spieltage} Spieltage`}</td>
+                      <td>{v.dauer}</td>
                     </tr>
                   ))}
                 </tbody>

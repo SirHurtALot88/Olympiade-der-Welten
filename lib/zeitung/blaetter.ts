@@ -2,6 +2,7 @@
  * DIE INNENSEITEN (02.01.): Tabellen, Ergebnisse, Wechselliste, Ausland, Verletzte, Extrablatt. Rein aus gebuchten Zahlen zum
  * Spieltag `nr`, deshalb auch fuer alte Ausgaben baubar. Oeffentlich ist nur, was hier steht (keine Kassen, Gehaelter, Leihen).
  */
+import { restNachSpieltag } from "@/lib/verletzung/verletzungs-anzeige";
 import { bauzeitFuerStufe } from "@/lib/facilities/bauzeit-tabelle";
 import { FACILITY_CATALOG_BY_ID } from "@/lib/facilities/facility-catalog";
 import { gedaechtnisVon } from "@/lib/text/textbausteine";
@@ -158,22 +159,23 @@ export function baueBlatt({ haupt, neben, andere, nr, juengste }: BlattEingabe):
   }
 
   // Verletzte: alle, die nach diesem Spieltag noch fehlen (auch von frueher).
-  const raus = new Map<string, { klubId: string; spieltage: number }>();
+  const raus = new Map<string, { klubId: string; spieltage: number; rest: ReturnType<typeof restNachSpieltag> }>();
   for (const e of gs.seasonState.injuryEvents ?? []) {
     if (e.seasonId !== gs.season.id || e.result !== "injured") continue;
     const verletztAn = gs.season.matchdayIds.indexOf(e.matchdayId) + 1;
     if (verletztAn < 1 || verletztAn > nr) continue;
     const bis = e.unavailableUntil ? gs.season.matchdayIds.indexOf(e.unavailableUntil) + 1 || verletztAn + (e.unavailableForMatchdays ?? 1) : verletztAn + (e.unavailableForMatchdays ?? 1);
     const rest = bis - nr;
-    if (rest > 0 && rest > (raus.get(e.playerId)?.spieltage ?? 0)) raus.set(e.playerId, { klubId: e.teamId, spieltage: rest });
+    if (rest > 0 && rest > (raus.get(e.playerId)?.spieltage ?? 0)) raus.set(e.playerId, { klubId: e.teamId, spieltage: rest, rest: restNachSpieltag(gs, e, nr, rest) });
   }
   // Wer seine Karriere beendet hat, fehlt nicht "noch ein paar Spieltage".
   for (const k of karriereBuchVon(gs)?.entscheidungen ?? []) if (k.verletzung && k.verletzung.spieltag <= nr) raus.delete(k.playerId);
   const imSpiel = [...raus.entries()].filter(([, v]) => haupt.klubs.has(v.klubId) || haupt.andere.has(v.klubId));
+  // Gereiht nach der gezeigten Spanne, nicht nach der gebuchten Dauer: sonst verriete die Reihenfolge, was die Spanne offen lässt.
   const laengste = imSpiel
-    .sort((a, b) => b[1].spieltage - a[1].spieltage || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1].rest.spanne.max - a[1].rest.spanne.max || b[1].rest.spanne.min - a[1].rest.spanne.min || a[0].localeCompare(b[0]))
     .slice(0, 5)
-    .map(([id, v]) => ({ spieler: spielerVon(id), klub: klubVon(v.klubId), spieltage: v.spieltage }));
+    .map(([id, v]) => ({ spieler: spielerVon(id), klub: klubVon(v.klubId), dauer: v.rest.text }));
 
   const entlassen = (gs.seasonState.managerWechsel ?? []).filter((w) => w.seasonId === gs.season.id && w.grund && (w.spieltag ?? 0) <= nr && (w.spieltag ?? 0) > nr - 4);
   let trainer: Text | null = null;
