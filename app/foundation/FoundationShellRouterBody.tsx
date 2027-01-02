@@ -2118,7 +2118,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                   type="button"
                   onClick={() => runFoundationCommand(command)}
                 >
-                  <span className="foundation-command-section">{command.section}</span>
+                  <span className="foundation-command-section">{command.schild ?? command.section}</span>
                   <span className="foundation-command-copy">
                     <strong>{command.label}</strong>
                     <small>{command.detail}</small>

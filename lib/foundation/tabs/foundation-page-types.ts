@@ -127,7 +127,9 @@ export type FoundationCommandItem = {
   id: string;
   label: string;
   detail: string;
-  section: "Flow" | "Seite" | "Reiter" | "Team" | "Spieler" | "Aktion" | "Lexikon";
+  /** Text des Schilds, wenn er nicht die Art ist (Auslandsklubs: das Land). */
+  schild?: string;
+  section: "Weiter" | "Seite" | "Reiter" | "Team" | "Spieler" | "Aktion" | "Lexikon";
   keywords: string;
   tone?: "ready" | "warning" | "blocked";
   run: () => void;

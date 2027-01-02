@@ -2,13 +2,42 @@ import { useMemo } from "react";
 
 import { GAME_ENCYCLOPEDIA_ENTRIES } from "@/lib/ui/game-encyclopedia";
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
+import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
+import { weltKlub, weltKontinente } from "@/lib/schatten/schatten-anzeige";
+import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { baueSucheZiele, suchForm, type SucheOeffnen } from "@/lib/foundation/suche-ziele";
 import { resolveFoundationViewTarget } from "@/lib/foundation/tabs/foundation-page-module-helpers";
 import type { FoundationCommandItem, FoundationView } from "@/lib/foundation/tabs/foundation-page-types";
 
+/** Die Klubs der Auslandswelt; das Schild zeigt das Land. Ohne Welt keine Treffer. */
+export function baueAuslandSuchTreffer(gameState: GameState, oeffne: (klubId: string) => void): FoundationCommandItem[] {
+  const welt = gameState.schattenWelt;
+  if (!welt) return [];
+  const saison = parseSeasonNumber(gameState.season.id);
+  const laender = new Map(weltKontinente(gameState).map((k) => [k.id, k] as const));
+  return welt.teams.flatMap((klub) => {
+    const stamm = weltKlub(klub.id);
+    const land = stamm ? laender.get(stamm.kontinent) : undefined;
+    if (!stamm || !land) return [];
+    const stufe = ligaDesKlubs(welt, stamm, saison);
+    const liga = land.ligen.find((l) => l.stufe === stufe)?.name ?? `Liga ${stufe}`;
+    return [
+      {
+        id: `ausland-${klub.id}`,
+        label: stamm.name,
+        detail: `${stamm.kuerzel} · ${liga} · Team öffnen`,
+        section: "Team" as const,
+        schild: land.name,
+        keywords: `${stamm.kuerzel} ${land.name} ${liga} ausland team verein klub`,
+        run: () => oeffne(klub.id),
+      },
+    ];
+  });
+}
+
 export const SUCHE_TREFFER_MAX = 14;
 
-const ART_RANG: Record<FoundationCommandItem["section"], number> = { Seite: 60, Reiter: 40, Flow: 0, Aktion: 0, Team: 20, Spieler: 10, Lexikon: 0 };
+const ART_RANG: Record<FoundationCommandItem["section"], number> = { Seite: 60, Reiter: 40, Weiter: 0, Aktion: 0, Team: 20, Spieler: 10, Lexikon: 0 };
 
 /**
  * Jedes Wort muss irgendwo vorkommen. Rang: wie gut der Name passt (genau, Anfang), dann die Art
@@ -86,6 +115,8 @@ export function useFoundationCrossTabCommandPalette(input: {
       },
     }));
     const teamById = new Map(input.gameState.teams.map((team) => [team.teamId, team] as const));
+    // Auslandsklubs (2.1.): die Teamseite gibt es für sie, sobald der Spielstand eine Auslandswelt hat.
+    const auslandCommands = baueAuslandSuchTreffer(input.gameState, input.openTeamDrawerById);
     const rosterByPlayerId = new Map(input.gameState.rosters.map((entry) => [entry.playerId, entry] as const));
     const playerCommands: FoundationCommandItem[] = input.gameState.players.map((player) => {
       const roster = rosterByPlayerId.get(player.id) ?? null;
@@ -132,7 +163,7 @@ export function useFoundationCrossTabCommandPalette(input: {
         id: "flow-next",
         label: input.globalNextLabel,
         detail: input.primaryInboxItem ? input.primaryInboxItem.description : input.gameFlowActionStepCta,
-        section: "Flow",
+        section: "Weiter",
         keywords: `weiter next flow leertaste ${input.globalNextLabel}`,
         tone:
           input.globalNextStatusClass === "is-blocked"
@@ -144,6 +175,7 @@ export function useFoundationCrossTabCommandPalette(input: {
       },
       ...zielCommands,
       ...teamCommands,
+      ...auslandCommands,
       ...playerCommands,
       ...encyclopediaCommands,
     ];

@@ -7,7 +7,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { FOUNDATION_NAV_GROUPS, NUR_ENTWICKLER_ANSICHTEN } from "@/lib/foundation/foundation-nav-config";
 import { hoereAufReiterWunsch, leseReiterWunsch, wuenscheReiter } from "@/lib/foundation/reiter-wunsch";
 import { baueSucheZiele, suchForm } from "@/lib/foundation/suche-ziele";
-import { filtereSuchTreffer } from "@/lib/foundation/tabs/use-foundation-cross-tab-command-palette";
+import { baueAuslandSuchTreffer, filtereSuchTreffer } from "@/lib/foundation/tabs/use-foundation-cross-tab-command-palette";
 import type { FoundationCommandItem } from "@/lib/foundation/tabs/foundation-page-types";
 
 const spiel = { season: { id: "season-2" }, seasonState: {} } as unknown as GameState;
@@ -85,5 +85,21 @@ describe("Reiter auf Wunsch", () => {
     wuenscheReiter("marketing:ansicht", "fans");
     expect(bekommen).toEqual(["verlauf", "fans"]);
     ab();
+  });
+});
+
+describe("Suche: Klubs im Ausland", () => {
+  it("findet sie mit dem Land als Schild und öffnet ihre Teamseite", () => {
+    const welt = { season: { id: "season-1" }, seasonState: {}, schattenWelt: { teams: [{ id: "AUR-1-01" }] } } as unknown as GameState;
+    const geoeffnet: string[] = [];
+    const treffer = baueAuslandSuchTreffer(welt, (id) => geoeffnet.push(id));
+    expect(treffer).toEqual([expect.objectContaining({ label: "Gilded Hounds", schild: "Aurelien", section: "Team" })]);
+    expect(filtereSuchTreffer(treffer, "gilded")).toHaveLength(1);
+    treffer[0]!.run();
+    expect(geoeffnet).toEqual(["AUR-1-01"]);
+  });
+
+  it("zeigt ohne Auslandswelt nichts", () => {
+    expect(baueAuslandSuchTreffer(spiel, () => {})).toEqual([]);
   });
 });
