@@ -6897,6 +6897,8 @@ export type SeasonState = {
   /** GELDVERLEIHER (22.12., lib/resolve/geldverleiher.ts): Wechselliste der laufenden Saison; `ursprung: "neu"` = neues Spiel mit der Regel. */
   geldverleiher?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** MVS_SKALA (22.12., lib/resolve/mvs-skala.ts): Wechselliste der laufenden Saison. */
+  /** MVS ersetzt durch PP (Geld, KI) und Medaillenpunkte (Ruhm), `lib/resolve/mvs-ersatz.ts`. */
+  mvsErsatz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   mvsSkala?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** KAPITAEN_VERLETZT (22.12., lib/resolve/kapitaen-verletzt.ts): Wechselliste der laufenden Saison. */
   kapitaenVerletzt?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;

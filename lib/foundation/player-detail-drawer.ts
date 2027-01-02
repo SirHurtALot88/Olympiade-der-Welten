@@ -2766,8 +2766,8 @@ export function buildPlayerDrawerDataFromGameState(input: {
     mvsDeltaSourceLabel: previousHistoryRow?.mvs != null ? `Vergleich zu ${previousHistoryRow.seasonName}` : null,
     mvsSourceLabel:
       playerRating?.sourceStatus.mvs === "ready"
-        ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
-        : "Keine belegte MVS-Quelle",
+        ? "Saisonleistung aus den Spieltagen"
+        : "Keine belegte Leistungsquelle",
     marketValue: economy.marketValue,
     marktwertSpanne: player.marktwertAnzeige ?? null,
     marktwertVerlauf: player.marktwertVerlauf ?? null,
@@ -3239,8 +3239,8 @@ export function buildPlayerDrawerDataFromLegacyContext(input: {
     mvsDeltaSourceLabel: null,
     mvsSourceLabel:
       playerRating?.sourceStatus.mvs === "ready"
-        ? "MVS aus Retool-Season-Rankpunkten, Clutch, Vielseitigkeit und Einsaetzen"
-        : "Keine belegte MVS-Quelle",
+        ? "Saisonleistung aus den Spieltagen"
+        : "Keine belegte Leistungsquelle",
     marketValue: economy.marketValue,
     marktwertSpanne: catalogPlayer?.marktwertAnzeige ?? null,
     marketValueSource: economy.marketValueSource,

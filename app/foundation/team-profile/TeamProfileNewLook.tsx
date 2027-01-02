@@ -1268,7 +1268,6 @@ export default function TeamProfileNewLook({
             <tr>
               <th className="nl-teamprofile-th-player">Spieler</th>
               <th>OVR</th>
-              <th>MVS</th>
               <th>PPs</th>
               <th>MW</th>
               <th>Gehalt</th>
@@ -1319,7 +1318,6 @@ export default function TeamProfileNewLook({
                     </button>
                   </td>
                   <td>{formatNlNumber(player.ovr, 0)}</td>
-                  <td>{formatNlNumber(player.mvs, 1)}</td>
                   <td>{formatNlNumber(player.pps, 1)}</td>
                   <td>
                     <span className="nl-teamprofile-money-stack">

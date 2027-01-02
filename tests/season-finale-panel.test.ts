@@ -83,7 +83,7 @@ describe("Saisonabschluss: eine Bühne statt des Cockpits", () => {
    * auseinanderlaufen, sobald jemand die eine Seite anfasst.
    */
   it("nutzt dieselbe Datenquelle wie der Cockpit-Rückblick", () => {
-    expect(PANEL).toContain('import { buildSeasonReview } from "@/lib/season/season-review-service";');
+    expect(PANEL).toContain('import { buildSeasonReview, sichtbareAwards } from "@/lib/season/season-review-service";');
     expect(PANEL).toContain("buildSeasonReview(gameState)");
   });
 
@@ -104,7 +104,7 @@ describe("Saisonabschluss: eine Bühne statt des Cockpits", () => {
    * faktisch nirgends.
    */
   it("zeigt die Auszeichnungen, die es längst gab", () => {
-    expect(PANEL).toContain("review.awards.map");
+    expect(PANEL).toContain("sichtbareAwards(review.awards).map");
     expect(PANEL).toContain('data-testid="season-finale-awards"');
   });
 

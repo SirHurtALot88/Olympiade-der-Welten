@@ -282,6 +282,7 @@ import { wettessenGerichteFuer } from "@/lib/resolve/wettessen-gerichte";
 import { tauziehenFuer } from "@/lib/resolve/tauziehen";
 import { ispyGemeinsamFuer } from "@/lib/resolve/ispy-gemeinsam";
 import { mvsSkalaFuer } from "@/lib/resolve/mvs-skala";
+import { mvsErsatzFuer } from "@/lib/resolve/mvs-ersatz";
 import { kiAngeboteFuer } from "@/lib/resolve/ki-angebote";
 import { kiOhneTauschFuer } from "@/lib/resolve/ki-ohne-tausch";
 import { wechselGehaltFuer } from "@/lib/resolve/wechsel-gehalt";
@@ -639,6 +640,7 @@ function stempelTabelle(saveId: string): { saison: string; spieltag: string; zei
     z("tauziehen", "tauziehen", tauziehenFuer(gs, md)),
     z("ispyGemeinsam", "ispyGemeinsam", ispyGemeinsamFuer(gs, md)),
     z("mvsSkala", "mvsSkala", mvsSkalaFuer(gs, md)),
+    z("mvsErsatz", "mvsErsatz", mvsErsatzFuer(gs, md)),
     z("kiAngebote", "kiAngebote", kiAngeboteFuer(gs, md)),
     z("kiFehlkauf", "kiFehlkauf", kiFehlkaufFuer(gs, md)),
     z("kiOhneTausch", "kiOhneTausch", kiOhneTauschFuer(gs, md)),

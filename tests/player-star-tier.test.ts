@@ -106,7 +106,6 @@ describe("Star-Tier: Renderpfade", () => {
     // fließt jetzt nur noch in Tier/Chip ein, wenn `mvsAlsGuete` die 0 nicht schon verworfen hat
     // (`mvsRankForDisplay`), sonst bliebe die Sterne-Stufe an derselben erfundenen Bewertung
     // hängen, die die Zahl selbst schon nicht mehr zeigt.
-    expect(presetText).toContain('starTierStatExtra("MVS", mvsRankForDisplay)');
     // Das Heat-Band bleibt daneben bestehen — beide Aussagen sind gewollt.
     expect(presetText).toContain("heatClass: getPoolHeatClass(input.playerOvr, input.leagueHeatPools.ovr)");
   });

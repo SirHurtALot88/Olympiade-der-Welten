@@ -1,4 +1,6 @@
 import type { GameState, Player, RosterEntry, StandingRecord, TeamBeliebtheitRecord } from "@/lib/data/olyDataTypes";
+import { mvsErsatzFuer } from "@/lib/resolve/mvs-ersatz";
+import { ruhmRangwert, saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
 import { computeTopSixAxisAverage } from "@/lib/market/transfermarkt-roster-impact";
 import { computeCosmeticTraitPopularityBonus } from "@/lib/traits/cosmetic-trait-soft-effects";
 import { computeTeamExpectation } from "@/lib/board/team-season-objectives-service";
@@ -534,8 +536,12 @@ export function buildTeamSpotlightSignalsFromGameState(gameState: GameState): Te
   // Bracket-Helden: liga-weite bracketScore≈1 spiegeln (Bester MVS je Marktwert-Klasse).
   const ratingMap = buildPlayerRatingContractMap(gameState);
   const bracketMembers = new Map<number, Array<{ playerId: string; mvs: number }>>();
+  // Regel `mvsErsatz`: der Held der Klasse ist, wer die meisten Medaillenpunkte hat (`mvs` heißt hier nur noch „Rangwert“).
+  const medaillen = mvsErsatzFuer(gameState) === "neu" ? saisonMedaillenPunkte(gameState) : null;
   for (const [playerId, row] of ratingMap) {
-    const mvs = typeof row.mvs === "number" && Number.isFinite(row.mvs) ? row.mvs : 0;
+    const mvs = medaillen
+      ? ruhmRangwert(medaillen.get(playerId), row.ppsSeason)
+      : typeof row.mvs === "number" && Number.isFinite(row.mvs) ? row.mvs : 0;
     if (mvs <= 0) {
       continue;
     }
