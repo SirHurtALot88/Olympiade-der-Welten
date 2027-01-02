@@ -25,6 +25,7 @@ import {
   baueKreditPlan,
   baueKreditSeitenModell,
   baueKreditVorschau,
+  KREDIT_ABSAGE_TEXT,
   geberWappen,
   KREDIT_LAUFZEITEN,
   SCHULDENDIENST_KI_GRENZE,
@@ -57,14 +58,10 @@ const pz = (v: number, st = 1) => `${zahlDe(v * 100, st)} %`;
 const geld = (v: number, st = 1) => `${zahlDe(v, st)} C`;
 
 const FEHLER_TEXT: Record<string, string> = {
-  over_capacity: "Über dem Kreditrahmen.",
+  ...KREDIT_ABSAGE_TEXT,
   not_preseason: "Kredite gibt es gerade nicht: nur in der Vorsaison und zwischen den Spieltagen.",
   schuldendienst_obergrenze: "Über 20 % der Planeinnahmen: der Vorstand verlangt erst Verkäufe.",
   vorstand_sparauflage: "Sparauflage des Vorstands: kein freiwilliger Kredit.",
-  lender_insufficient_cash: "Der Geber leiht diesen Betrag nicht mehr.",
-  lender_hostile_relationship: "Dieser Geber leiht dir nichts.",
-  distress_defaulted_debt: "Ein geplatzter Kredit sperrt neue Kredite.",
-  debt_cap_income: "Deine Schulden wären dann höher als deine festen Einnahmen einer Saison. Zahl erst Kredite ab.",
   not_available: "Nicht möglich: Seite nur lesbar oder nicht dein Team.",
   network_error: "Keine Verbindung zum Server.",
   stale_season: "Die Saison hat gewechselt. Seite neu laden.",
