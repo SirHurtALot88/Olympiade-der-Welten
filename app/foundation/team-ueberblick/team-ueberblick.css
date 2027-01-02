@@ -313,6 +313,12 @@ span.tue-th {
 .tue-tab--spannen .tue-kr {
   grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) calc(2.6 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
 }
+.tue-tab--ausland .tue-kr {
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(4.8 * var(--tsu)) calc(3.2 * var(--tsu)) minmax(0, 1.65fr) calc(3.3 * var(--tsu)) calc(4.2 * var(--tsu)) calc(8.4 * var(--tsu));
+}
+.tue-tab--ausland.tue-tab--spannen .tue-kr {
+  grid-template-columns: var(--ph) minmax(0, 1.5fr) calc(6.2 * var(--tsu)) calc(3.2 * var(--tsu)) minmax(0, 1.65fr) calc(5 * var(--tsu)) calc(4 * var(--tsu)) calc(7.6 * var(--tsu));
+}
 .tue-tab--spannen .tue-zahl {
   white-space: nowrap;
 }
@@ -2314,3 +2320,48 @@ span.tue-th {
 .hgu button > b { flex: none; border: 1px dashed var(--bc-linie); border-radius: calc(0.3 * var(--tsu)); padding: 0 calc(0.4 * var(--tsu)); }
 .hgu-still { color: var(--bc-leise); font-size: calc(0.9 * var(--tsu)); }
 .hgu-fuss { margin-top: auto !important; color: var(--bc-leise); font-size: calc(0.8 * var(--tsu)); line-height: 1.3; }
+
+/* ---------- Auslandsklub: Ergebnisse, Verträge ohne PP-Matrix ---------- */
+.tue-koerper--kd.tue-koerper--ohne-matrix {
+  grid-template-columns: minmax(0, calc(46 * var(--tsu)));
+  justify-content: center;
+}
+.tue-erg {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.tue-erg__zeile {
+  display: grid;
+  grid-template-columns: calc(2 * var(--tsu)) calc(1.8 * var(--tsu)) minmax(0, 1fr) calc(3.6 * var(--tsu));
+  gap: calc(0.4 * var(--tsu));
+  align-items: center;
+  flex: 1;
+  min-height: calc(1.6 * var(--tsu));
+  text-align: left;
+  font-size: calc(0.9 * var(--tsu));
+}
+.tue-erg__zeile b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tue-erg__zeile .r {
+  text-align: right;
+}
+.tue-erg__zeile .sieg {
+  color: var(--bc-gruen);
+}
+.tue-erg__zeile .nied {
+  color: var(--bc-rot);
+}
+.tue-erg__frueher {
+  color: var(--bc-leise);
+  font-size: calc(0.85 * var(--tsu));
+  padding-bottom: calc(0.3 * var(--tsu));
+}
+.tue-fkoerper--nur-transfers {
+  grid-template-rows: minmax(0, 1fr);
+}
