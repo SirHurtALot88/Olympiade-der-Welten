@@ -367,6 +367,14 @@ Chris wörtlich: „wir haben keine Überraschung, dass sich Potenzial nochmal n
 - **Die Schätzung holt auf:** je Saison 15 % des Irrtums mit 18, 25 % mit 20, 40 % mit 22, 60 % mit 24, 80 % mit 26, ganz ab 28; wer spielt, wird schneller erkannt (Faktor 0,75 bis 1,25). Irrtümer ab 10 Punkten: mindestens 20 % ohne Einsatz bis 55 % immer dabei.
 - **Je Bereich verschieden** (Chris, 29.12.: „das kann ja auch teils nur auf einzelne Potenziale zutreffen also POW SPE MEN SOC, manchmal auch alles ein wenig ... nicht alle attribute gleich betroffen“): je Spieler fest und verdeckt `potenzialVerteilung` (Gewichte je Bereich, Mittel 1): 50 % vor allem ein Bereich, 30 % zwei, 20 % alle ein wenig; in einem Viertel der Ein-/Zwei-Fälle läuft ein Bereich gegen die Richtung. Gilt für Schätz-Decken (Saisonwechsel) und wahre Sicht gleich (`verschiebeNachBereich`); Zahl und Deckensumme bleiben, an 99 oder am heutigen Wert Abgeschnittenes geht auf die anderen Bereiche. Die Anzeige nennt Bereiche nur aus der Bewegung der Schätzung (`potenzialTrend.bereiche`).
 
+## Potenzial und Stärke: eine Skala (02.01.)
+
+**Nur neue Spiele.** Fehler davor: das Potenzial entstand aus den Kernwerten (POW/SPE/MEN/SOC), das Wachstum verglich es mit dem Gesamtwert aus den zwölf Attributen (im Median 18 höher). Rund ein Drittel der Kaderspieler galt als ausgereizt.
+
+- Untergrenze und Startstern des Potenzials kommen aus denselben Attributen wie das Wachstum (`lib/resolve/potenzial-staerke.ts`, `potenzialStaerkeFuer`). Wer Potenzial gegen heutige Stärke rechnet (Forderung, Vertragswert, Scout-Talent), liest dieselbe Funktion.
+- Stempel `seasonState.potenzialStaerke`, beim Anlegen gesetzt; laufende Spiele bleiben. Rückweg `OLY_POTENZIAL_STAERKE=alt` (für danach angelegte Spiele).
+- Bewusst nicht dabei: kein Mindestfaktor, kein stärkerer Abbau.
+
 ## Klassen
 
 Wechsel nur am Saisonwechsel, weltweit etwa gleich besetzt: `klassen-ausgleich.md` (Stempel `klassenAusgleich`).

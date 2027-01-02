@@ -19,6 +19,7 @@ import { ergaenzeWerkstattBeziehungen } from "@/lib/resolve/lore-beziehungen-reg
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 import { aktiveFreigaben, leseFreigaben, type Freigabe, type FreigabeAblage } from "@/lib/werkstatt/freigabe-ablage";
 import { spielerMitAenderungen } from "@/lib/werkstatt/bestand-anwenden";
+import { mitGemeinsamemRang, startRangAn } from "@/lib/werkstatt/start-rang";
 import { ladeAlles, werkstattKampfarten, werkstattOptik } from "@/lib/werkstatt/eigene";
 import { klasseAusWerten } from "@/lib/werkstatt/klasse";
 import { mitRamonaPersoenlichkeit } from "@/lib/werkstatt/ramona-bestand";
@@ -134,8 +135,11 @@ function neueWelt(players: Player[], ablage: FreigabeAblage): { liste: Player[];
   const figuren = aktiveFreigaben(ablage)
     .filter((f) => !vorhanden.has(f.playerId) && !vorhanden.has(f.name))
     .map((f) => figurAlsSpieler(f, optik[f.playerId] as KampfartOptik | undefined, kampfarten[f.playerId]));
-  if (!attributVerteilungAn()) return { liste: geaendert, figuren };
-  const alle = verteileWelt([...geaendert, ...figuren], festgehalten(players, ablage));
+  // Alle gemeinsam ranken, sobald sich die Welt gegenüber der Spielerliste ändert (Figuren dazu, Werte verstellt); `start-rang.ts`.
+  const welt = [...geaendert, ...figuren];
+  const gerankt = startRangAn() && (figuren.length > 0 || Object.keys(ablage.bestand ?? {}).length > 0) ? mitGemeinsamemRang(welt) : welt;
+  if (!attributVerteilungAn()) return { liste: gerankt.slice(0, geaendert.length), figuren: gerankt.slice(geaendert.length) };
+  const alle = verteileWelt(gerankt, festgehalten(players, ablage));
   return { liste: alle.slice(0, geaendert.length), figuren: alle.slice(geaendert.length) };
 }
 
@@ -157,8 +161,8 @@ export function mitFreigeschaltetenFiguren(gameState: GameState): GameState {
     ...(verteilt ? { attributVerteilung: "gleich" as const } : {}),
   };
   const { liste: players, figuren: neu } = neueWelt(gameState.players, ablage);
-  // Grundwerte nur für Spieler, deren Werte sich geändert haben (mit Verteilung: alle): sie kennen keine Persönlichkeit.
-  const geaendert = verteilt ? players : players.filter((p) => ablage.bestand?.[p.id]);
+  // Grundwerte nur für Spieler, deren Werte sich geändert haben (mit Verteilung oder gemeinsamem Rang: alle): sie kennen keine Persönlichkeit.
+  const geaendert = verteilt || (neu.length > 0 && startRangAn()) ? players : players.filter((p) => ablage.bestand?.[p.id]);
   if (neu.length === 0 && geaendert.length === 0) return { ...gameState, seasonState, players };
   const ids = new Set(geaendert.map((p) => p.id));
   return {

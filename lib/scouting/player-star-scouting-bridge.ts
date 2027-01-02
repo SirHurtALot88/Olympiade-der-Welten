@@ -53,6 +53,7 @@ export function buildPlayerStarScoutingSnapshot(input: {
     saveId: input.saveId,
     player: input.player,
     existing: existingRecord,
+    gameState: input.gameState,
   });
   const potentialCeiling = buildPlayerPotentialCeilingProfile({
     saveId: input.saveId,
@@ -119,6 +120,7 @@ export function buildScoutingWatchTargetStarFields(input: {
     saveId: input.saveId,
     player: input.player,
     existing: record,
+    gameState: input.gameState,
   });
 
   return {

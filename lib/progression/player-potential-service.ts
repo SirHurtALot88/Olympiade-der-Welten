@@ -18,7 +18,7 @@ import { gesamtwertAusAttributen } from "@/lib/training/entwicklung-alter";
 const scoutPotentialCache = new WeakMap<GameState, Map<string, PlayerScoutPotential>>();
 import { buildPlayerAxisStarProfile } from "@/lib/scouting/player-axis-star-rating";
 import { buildHiddenAttributeCeilingsFromPotentialScore, entwicklungNeuDriftVerschiebung } from "@/lib/scouting/player-attribute-ceiling-service";
-import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { potenzialStaerkeFuer } from "@/lib/resolve/potenzial-staerke";
 import { entwicklungNeuFuer } from "@/lib/resolve/entwicklung-regel";
 import { mitSpannenSaat } from "@/lib/resolve/spannen-saat";
 import {
@@ -369,13 +369,17 @@ function deriveHiddenPotentialScore(input: {
   player: Player;
   currentAbilityStars?: number | null;
   talentAnteil?: number;
+  gameState?: GameState | null;
 }) {
   const seed = input.talentAnteil ?? getPlayerSeedValue(`${input.saveId}:${input.player.id}:potential-v6`);
-  const currentAbilityScore = computeCurrentAbilityScore(input.player.coreStats) ?? 35;
+  // POTENZIAL AUF DER TRAININGSSKALA (02.01.): mit dem Stempel kommen Untergrenze UND Startstern aus den Attributen, mit denen auch das
+  // Wachstum rechnet; der Achsen-Stern (aus den Kernwerten) gilt dann nicht.
+  const aufTrainingsSkala = input.gameState?.seasonState?.potenzialStaerke === "neu";
+  const currentAbilityScore = potenzialStaerkeFuer(input.gameState, input.player) ?? 35;
   // CA-Stern als untere Bandgrenze: bevorzugt der angezeigte Achsen-Overall-Stern,
   // Fallback der Score-basierte CA-Stern (wenn beim Read-Time-Aufruf ohne GameState
   // kein Achsenprofil vorliegt).
-  const caStars = clamp(input.currentAbilityStars ?? potentialScoreToStars(currentAbilityScore), 0.5, 5);
+  const caStars = clamp((aufTrainingsSkala ? null : input.currentAbilityStars) ?? potentialScoreToStars(currentAbilityScore), 0.5, 5);
   const targetStars = caStars + seed * (5 - caStars);
   const rawScore = starsToPotentialScore(targetStars);
   const traitBonus = getTalentTraitPotentialModifier(input.player);
@@ -390,6 +394,8 @@ export function buildPlayerPotentialRecord(input: {
   existing?: PlayerPotentialRecord | null;
   currentAbilityStars?: number | null;
   talentAnteil?: number;
+  /** Für den Stempel `potenzialStaerke`; ohne Angabe die alte Lesart (Kernwerte). */
+  gameState?: GameState | null;
 }): PlayerPotentialRecord {
   if (input.existing?.hiddenPotentialScore != null) {
     return input.existing;
@@ -428,6 +434,7 @@ export function buildPlayerPotentialRecordsForSave(input: {
       player,
       currentAbilityStars: currentStars?.overall ?? null,
       talentAnteil: input.talentAnteil,
+      gameState: input.gameState,
     });
     if (!input.gameState || !currentStars) {
       return record;
@@ -556,6 +563,7 @@ function resolvePlayerPotentialRecord(input: {
     saveId: input.saveId ?? input.gameState?.season.id ?? "local-save",
     player: input.player,
     existing,
+    gameState: input.gameState,
   });
 }
 
@@ -1182,7 +1190,7 @@ export function applySeasonEndPotentialUpdates(input: {
   );
   const insights = input.gameState.players.map((player) => ({
     player,
-    record: existingRecords.get(player.id) ?? buildPlayerPotentialRecord({ saveId: input.saveId, player }),
+    record: existingRecords.get(player.id) ?? buildPlayerPotentialRecord({ saveId: input.saveId, player, gameState: input.gameState }),
     outlook: buildPlayerDevelopmentInsight({ gameState: input.gameState, player }).growthOutlook,
   }));
   // Entwicklung neu: der Liga-Schnitt der Ausblick-Verschiebungen wird abgezogen, damit die Drift der Decken den Mittelwert nicht

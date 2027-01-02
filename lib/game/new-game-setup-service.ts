@@ -5,6 +5,7 @@ import { stempleClimbingMauersturmNeuesSpiel } from "@/lib/resolve/climbing-maue
 import { stempleTvLeistungNeuesSpiel } from "@/lib/resolve/tv-leistung";
 import { stempleKaderErsatzNeuesSpiel } from "@/lib/resolve/kader-ersatz";
 import { istEinzelschrittDraftAktiv } from "@/lib/draft/liga-draft-modell";
+import { potenzialStaerkeNeuesSpiel } from "@/lib/resolve/potenzial-staerke";
 import { stemplePotenzialUnsicherNeuesSpiel } from "@/lib/resolve/potenzial-unsicher";
 import { stempleMarktwertVerletzungNeuesSpiel } from "@/lib/resolve/marktwert-verletzung";
 import { stempleGeldLuecken } from "@/lib/resolve/geld-luecken";
@@ -780,6 +781,7 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
   }
 
   const resetGameState = baselineReset.ok ? baselineReset.gameState : baseGameState;
+  const potenzialStaerke = potenzialStaerkeNeuesSpiel();
   // KADER-REGEL (29.11., lib/resolve/kader-regel.ts): ein neues Battle-Spiel startet mit +40 C Startkasse je Team (steckt im Aufschlag); ein
   // Manager-Spiel nicht. Der Stempel unten sagt, welche Kadergroessen gelten.
   // STARTBUDGET JE LIGA (Gehaltskonzept Schritt 7, lib/resolve/startbudget-ligageld.ts): mit dem Stempel `ligageld` = `neu` (der Weg "neues Spiel" stempelt mit demselben Schalter)
@@ -934,16 +936,18 @@ export function buildNewGameStateFromBaseline(input: NewGameSetupInput & { saveI
     rosters: [],
     contracts: [],
     transferHistory: [],
+    // POTENZIAL AUF DER TRAININGSSKALA (02.01.): der Stempel steht schon, wenn die Potenziale entstehen.
     playerPotential: buildPlayerPotentialRecordsForSave({
       saveId: input.saveId ?? "season-1-new-game-preview",
       players: resetGameState.players,
-      gameState: resetGameState,
+      gameState: { ...resetGameState, seasonState: { ...resetGameState.seasonState, potenzialStaerke } },
     }),
     playerProgressionEvents: [],
     seasonState: {
       ...resetGameState.seasonState,
       seasonId: "season-1",
       startbudgetStaffel,
+      potenzialStaerke,
       ...(isBattleMode ? { kaderRegel: kaderRegelFuerNeuesSpiel("season-1") } : {}),
       standings,
       // Liga-Split-Aktivierung (siehe Kommentar oben) NUR fuer Battle-Mode-Saves. Manager Mode:

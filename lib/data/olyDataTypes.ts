@@ -6548,6 +6548,8 @@ export type SeasonState = {
   einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
   potenzialUnsicher?: { seit: string; aus?: true; ursprung?: "neu" } | null;
+  /** POTENZIAL AUF DER TRAININGSSKALA (02.01., lib/resolve/potenzial-staerke.ts): nur neue Spiele, beim Anlegen gesetzt. */
+  potenzialStaerke?: "neu";
   /** EINSATZ_PP (29.12., lib/resolve/einsatz-pp.ts): Wechselliste der laufenden Saison. */
   einsatzPp?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** LIGAKLAUSEL: Kadereinträge von vor der Regel (ohne Klausel, bis neu unterschrieben wird). Nur beim ersten Stempeln eines laufenden Spiels. */
