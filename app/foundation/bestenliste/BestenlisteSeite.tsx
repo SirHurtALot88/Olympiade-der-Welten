@@ -45,6 +45,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const { gameState, onOpenPlayer } = props;
   const historie = props.einstieg === "historie";
   const schluessel = historie ? "bestenliste:historie" : "bestenliste";
+  // In der Historie beginnt die Seite bei den Rekorden; die übrigen Listen sind eine kleine Auswahl im Inhalt (keine zweite Reiter-Zeile).
   const [reiter, setReiter] = useSeitenStand<Reiter>(`${schluessel}:reiter`, historie ? "rekorde" : "spieler");
   const [ansicht, setAnsicht] = useSeitenStand<AwardsAnsicht>(`${schluessel}:awards`, "awards");
   const [zeitWahl, setZeit] = useSeitenStand<"saison" | "ewig" | null>(`${schluessel}:zeit`, historie ? "ewig" : null);
@@ -98,7 +99,7 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   return (
     <section className="bc bl" data-testid="bestenliste">
       <header className="bl-kopf">
-        <nav className="bl-reiter" data-testid="bl-reiter">
+        <nav className={historie ? "bl-zeit" : "bl-reiter"} data-testid="bl-reiter">
           <button type="button" className={klasse("spieler")} data-testid="bl-reiter-spieler" onClick={() => setReiter("spieler")}>Spieler</button>
           <button type="button" className={klasse("teams")} data-testid="bl-reiter-teams" onClick={() => setReiter("teams")}>Teams</button>
           <button type="button" className={klasse("entwicklung")} data-testid="bl-reiter-entwicklung" onClick={() => setReiter("entwicklung")}>Entwicklung</button>

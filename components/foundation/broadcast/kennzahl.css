@@ -126,6 +126,52 @@
   font-weight: 700;
 }
 
+/* LAGE IN ZEILE 1 (02.01.): Platz, Form, nächster Gegner, Verletzte. */
+.fb-kz--lage .fb-kl-form {
+  display: inline-flex;
+  gap: 0.22em;
+  align-items: center;
+  height: 1.15em;
+}
+.fb-kz--lage .fb-kl-form i {
+  width: 0.52em;
+  height: 0.52em;
+  border-radius: 50%;
+  background: var(--bc-warn);
+}
+.fb-kz--lage .fb-kl-form i.is-s {
+  background: var(--bc-gut);
+}
+.fb-kz--lage .fb-kl-form i.is-u {
+  background: var(--bc-gold, #e0b04a);
+}
+.fb-kz--lage .fb-kl-gegner {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+}
+.fb-kz--lage .fb-kl-gegner img {
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+  border-radius: 0.2em;
+}
+.fb-kz--lage .fb-kl-auf {
+  color: var(--bc-gut);
+}
+.fb-kz--lage .fb-kl-ab {
+  color: var(--bc-warn);
+}
+
+/* Bis 2880 px Breite (also auch bei 2560) rückt Zeile 1 zusammen, damit die Knöpfe rechts nie in eine zweite Zeile rutschen (02.01.). */
+@media (max-width: 2879px) {
+  .fb-kz--kopf .fb-kz-kachel { padding: 0 0.5em; }
+  .fb-band .fb-werte { gap: 0.4em; }
+  .fb-band .fb-saison { padding: 0 0.6em; }
+  .fb-band .fb-striche { gap: 0.06em; }
+  .fb-band .fb-striche i { width: 0.14em; }
+}
+
 /*
  * ZWEITE ZEILE (Chris 21.12. abends): die wichtigsten Kennzahlen der jeweiligen Seite, auf allen Teamseiten in derselben Form wie
  * Zeile 1. Links eine Spalte so breit wie der Seitenname oben (`--fb-spalte`), damit die Kacheln an derselben Kante beginnen.

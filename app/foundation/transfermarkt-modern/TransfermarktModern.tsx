@@ -37,7 +37,10 @@ import { KuerzelHover } from "@/components/ui/GameTerm";
 import { bedarfUrteil, schnittVorkommen, sortiereDisziplinen, slotsKurz, spielplanKurz, spielplanLang, type StaerkeSortModus } from "@/lib/market/transfermarkt-disziplin-bedarf";
 import { erfuelltFitSchwelle, FIT_AUS, fitSortWert, istFitSichtbar, naechsteFitSchwelle, zaehleFitAusgeblendet } from "@/lib/market/transfermarkt-fit";
 
-import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { baueTransferChronik } from "@/lib/foundation/transfer-chronik";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
+import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
 import { achseDerDisziplin, ACHSEN_FARBE_HEX, DISZIPLINEN_GEORDNET } from "@/lib/market/disziplin-reihenfolge";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import VerlaengerungsTischHost from "@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost";
@@ -657,6 +660,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   // ---------------------------------------------------------------- Geld
   const teamGehalt = feed.teamContext?.teamSalary ?? null;
   const kader = feed.teamContext?.rosterCount ?? null;
+  const laufenAus = alterKontext ? alterKontext.rosters.filter((r) => r.teamId === teamId && r.contractLength <= 1).length : null;
+  // Zahl am Reiter „Historie“: Zu- und Abgänge der laufenden Saison aus derselben Chronik wie die Team-Seite.
+  const transfersDieseSaison = useMemo(() => {
+    if (!alterKontext || !teamId) return null;
+    const laufend = baueTransferChronik(alterKontext, teamId, darfVerwalten).find((x) => x.laufend);
+    return laufend ? laufend.zugaenge + laufend.abgaenge : 0;
+  }, [alterKontext, teamId, darfVerwalten]);
   const kaderMin = feed.teamContext?.playerMin ?? team?.rosterMinTarget ?? 8;
   const kaderLimit = team?.rosterLimit ?? feed.teamContext?.playerOpt ?? null;
   const freiePlaetze = kaderLimit != null && kader != null ? Math.max(0, kaderLimit - kader) : null;
@@ -819,36 +829,32 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
           aktionHinweis="Kauf, Verkauf und Verlängerung laufen im Transfermarkt."
         />
       ) : null}
-      {/* Reiter und Fenster-Status wohnen im Seiten-Slot des Regierbands (App-Rahmen); die Seite hat keine eigene Kopfzeile. */}
+      {/* EINE Reiter-Zeile (Chris 02.01.): Wappen, Ansichten mit ihrer wichtigsten Zahl, Transferfenster als Kästchen. */}
       {profilId ? null : (
-      <FoundationBandSlot>
-        <div className="tmk-bs" data-testid="tm-bandslot">
-          <nav className="tmk-bs-reiter" aria-label="Transfermarkt-Ansichten" {...tastenReiter()}>
-            {(
-              [
-                ["markt", "Markt"],
-                ["verkauf", "Verkauf"],
-                ["vertraege", "Verträge"],
-                ["vorgemerkt", "Zugesagt"],
-              ] as Array<[Ansicht, string]>
-            ).map(([id, label]) => (
-              <button key={id} type="button" className={ansicht === id ? "an" : ""} onClick={() => setAnsicht(id)} data-testid={`tm-reiter-${id}`}>
-                {label}
-                {id === "vorgemerkt" && vormerkAnzahl > 0 ? <small> {vormerkAnzahl}</small> : null}
-              </button>
-            ))}
-            <button type="button" onClick={() => props.onOpenHistory?.()} data-testid="tm-reiter-historie">Historie</button>
-          </nav>
-          <div className="tmk-bs-fenster" data-testid="tm-fenster" title={`Kauf und Verkauf teilen sich ein Transferfenster${transferWindow ? ` · Kauf ${transferWindow.canBuy ? "offen" : "zu"} · Verkauf ${transferWindow.canSell ? "offen" : "zu"}` : ""}`}>
-            {/* Kein Fehler, nur noch nicht dran (Chris 22.12.): mit Vormerken steht ruhig da, wann gewechselt wird. */}
-            {transferWindow?.open === false && alterKontext && transferImmerAktiv(alterKontext) ? (
-              <b className="wartet">Wechsel {VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(alterKontext)]}</b>
-            ) : (
-              <b className={transferWindow?.open === false ? "zu" : "auf"}>{transferWindow ? transferWindow.phaseLabel : "Transferfenster"}</b>
-            )}
-          </div>
+        <div className="bc tmk-reiterzeile" data-testid="tm-bandslot" {...tastenReiter()}>
+          <BcReiterZeile wappen={getStaticTeamLogoUrl(teamId) ?? team?.logoPath ?? null} wappenAlt={team?.name}>
+            <BcReiter testId="tm-reiter-markt" symbol={<BcIcon name="blitz" />} aktiv={ansicht === "markt"} onClick={() => setAnsicht("markt")} titel="Markt" wert={cash != null ? de(cash) : undefined} wertNote="C Kasse" />
+            <BcReiter testId="tm-reiter-verkauf" symbol={<BcIcon name="team" />} aktiv={ansicht === "verkauf"} onClick={() => setAnsicht("verkauf")} titel="Verkauf" wert={kader ?? undefined} wertNote="Spieler" />
+            <BcReiter testId="tm-reiter-vertraege" symbol={<BcIcon name="bank" />} aktiv={ansicht === "vertraege"} onClick={() => setAnsicht("vertraege")} titel="Verträge" wert={laufenAus ?? undefined} wertNote="laufen aus" />
+            <BcReiter testId="tm-reiter-vorgemerkt" symbol={<BcIcon name="liste" />} aktiv={ansicht === "vorgemerkt"} onClick={() => setAnsicht("vorgemerkt")} titel="Zugesagt" wert={vormerkAnzahl} wertNote="Wechsel" />
+            <BcReiter testId="tm-reiter-historie" symbol={<BcIcon name="info" />} aktiv={false} onClick={() => props.onOpenHistory?.()} titel="Historie" wert={transfersDieseSaison ?? undefined} wertNote="diese Saison" />
+            <BcReiterKachel
+              testId="tm-fenster"
+              titel="Transferfenster"
+              wert={
+                transferWindow?.open === false && alterKontext && transferImmerAktiv(alterKontext)
+                  ? VORMERK_FENSTER_ZU[naechstesVerkaufsFenster(alterKontext)]
+                  : transferWindow ? transferWindow.phaseLabel : "–"
+              }
+              wertNote={transferWindow?.open === false && alterKontext && transferImmerAktiv(alterKontext) ? "Wechsel" : undefined}
+              hover={
+                <KennzahlHover titel="Transferfenster">
+                  <div className="bc-hk__text">Kauf und Verkauf teilen sich ein Transferfenster.{transferWindow ? ` Kauf ${transferWindow.canBuy ? "offen" : "zu"}, Verkauf ${transferWindow.canSell ? "offen" : "zu"}.` : ""}</div>
+                </KennzahlHover>
+              }
+            />
+          </BcReiterZeile>
         </div>
-      </FoundationBandSlot>
       )}
       {hinweis && (
         <div className="tmk-meldung" role="status" onClick={() => setHinweis(null)}>{hinweis}</div>

@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+
+import { meldePlatz, meldePlatzAbonnieren } from "@/components/feedback/melde-platz";
 
 /**
  * Kleine rote Flagge oben rechts: ein Klick meldet einen Fehler FUER DIE SEITE, auf der man steht.
@@ -19,6 +22,7 @@ export function BugReportFlag() {
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [sentInfo, setSentInfo] = useState<string | null>(null);
+  const platz = useSyncExternalStore(meldePlatzAbonnieren, meldePlatz, () => null);
 
   async function send() {
     setState("sending");
@@ -83,8 +87,8 @@ export function BugReportFlag() {
     }
   }
 
-  return (
-    <div className="oly-bug-report-flag">
+  const flagge = (
+    <div className={`oly-bug-report-flag${platz ? " is-im-kopf" : ""}`}>
       <button
         type="button"
         className="oly-bug-report-flag-button"
@@ -145,4 +149,6 @@ export function BugReportFlag() {
       ) : null}
     </div>
   );
+
+  return platz ? createPortal(flagge, platz) : flagge;
 }

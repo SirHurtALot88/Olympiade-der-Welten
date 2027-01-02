@@ -207,6 +207,7 @@ export function GrossesProfil({
             data={data}
             activeTab={tab}
             onTabChange={setTab}
+            reiterAussen
             onNavigatePlayer={onWechsel}
             ownerId={hostProps.effectiveActiveOwnerId}
             startDisziplin={startDisziplin}

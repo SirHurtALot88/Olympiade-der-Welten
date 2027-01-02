@@ -19,56 +19,6 @@
   background: var(--bc-grund);
   font-size: clamp(12px, min(0.8vw, 1.42vh), 24px);
 }
-.so-seite .bc-hero {
-  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
-  --bc-kul-deckkraft: 0.55;
-}
-.so-seite .bc-hero__mitte {
-  justify-content: flex-start;
-}
-.so-seite .bc-hero__titel {
-  font-size: clamp(30px, 1.1vw + 18px, 46px);
-}
-.so-seite .bc-hero__sub {
-  white-space: normal;
-  font-size: 1em;
-}
-.so-seite .bc-hero__crest {
-  width: clamp(62px, 2.4vw + 12px, 84px);
-  height: clamp(62px, 2.4vw + 12px, 84px);
-}
-.so-fakt {
-  display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 0.7em;
-  align-items: center;
-  padding: 0.4em 0.8em;
-  border: 1px solid rgba(240, 195, 90, 0.45);
-  border-radius: 0.5em;
-  background: rgba(240, 195, 90, 0.07);
-}
-.so-fakt strong {
-  grid-row: span 2;
-  font-size: 2.3em;
-  line-height: 1;
-  font-weight: 700;
-  color: var(--bc-gold);
-}
-.so-fakt span {
-  font-size: 0.72em;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--bc-leise);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.so-fakt i {
-  font-style: normal;
-  font-size: 1em;
-  font-weight: 600;
-  color: var(--bc-creme);
-  white-space: nowrap;
-}
 
 .so-btn {
   display: inline-flex;
@@ -855,6 +805,7 @@
 .so-tab.fuellt { height: 100%; }
 .so-tab.fuellt td { height: auto; }
 .so-seite .so-kurz { display: none; }
+.so-hover { margin: 0; max-width: 30em; }
 @media (max-width: 1800px) {
   .so-seite .so-lang { display: none; }
   .so-seite .so-kurz { display: inline; }

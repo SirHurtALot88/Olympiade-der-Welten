@@ -51,7 +51,9 @@ import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woch
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
-import { HISTORIE_REITER, TAKTIK_REITER, scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
+import { HistorieKopf } from "@/components/foundation/historie/historie-bits";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { scoutingReiterFuer } from "@/lib/foundation/suche-ziele";
 import { sponsorWahlVorSpieltagEinsOffen } from "@/lib/foundation/game-flow-controller";
 import { sponsorNachDraftFuer } from "@/lib/resolve/sponsor-nach-draft";
 import { SCHRITT_NAME, anderesOffenesTeam, eigeneOffenText, startOffen, wartetAufText, type StartSchrittOffen } from "@/app/foundation/draft-modern/start-offen";
@@ -104,7 +106,6 @@ import {
   FoundationSubNav,
   GAME_ENCYCLOPEDIA_ENTRIES,
   GameTerm,
-  sichtbareProfilReiter,
   SPECIALIST_WING_VARIANTS,
   SortableHeader,
   TooltipHeading,
@@ -199,6 +200,7 @@ import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-sche
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
 import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
 import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
+import FoundationKopfLage from "@/app/foundation/shell/FoundationKopfLage";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -1733,23 +1735,34 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (!eigenesId) return null;
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return (
-            <FoundationKopfKennzahlen
-              gameState={gameState}
-              teamId={eigenesId}
-              playerRatingsById={kopfRatingsById}
-              kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
-              onOpenFinanzen={() => setFoundationView("finances", setActiveView, { push: true })}
-              onOpenRanks={() => {
-                merkeRanksEinsprung({ sicht: "spieler" });
-                setFoundationView("ranks", setActiveView, { push: true });
-              }}
-              onOpenAlleTeams={(key, richtung) => {
-                merkeTeamLigaEinsprung({ key, richtung });
-                setFoundationView("teams", setActiveView, { push: true });
-                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
-                syncFoundationViewInUrl("teams", "liga");
-              }}
-            />
+            <>
+              <FoundationKopfKennzahlen
+                gameState={gameState}
+                teamId={eigenesId}
+                playerRatingsById={kopfRatingsById}
+                kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+                onOpenFinanzen={() => setFoundationView("finances", setActiveView, { push: true })}
+                onOpenRanks={() => {
+                  merkeRanksEinsprung({ sicht: "spieler" });
+                  setFoundationView("ranks", setActiveView, { push: true });
+                }}
+                onOpenAlleTeams={(key, richtung) => {
+                  merkeTeamLigaEinsprung({ key, richtung });
+                  setFoundationView("teams", setActiveView, { push: true });
+                  foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
+                  syncFoundationViewInUrl("teams", "liga");
+                }}
+              />
+              <FoundationKopfLage
+                gameState={gameState}
+                teamId={eigenesId}
+                saveId={activeSaveId}
+                playerRatingsById={kopfRatingsById}
+                onOpenSaisonstand={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+                onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenKader={() => setFoundationView("teams", setActiveView, { push: true })}
+              />
+            </>
           );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
@@ -1818,47 +1831,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                  Zustandsquellen für dieselbe Frage), fällt die tote Ebene weg —
                  "Vereine" im Panel selbst zeigt exakt denselben Manager-Inhalt. */
           activeView === "playerProfile" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={sichtbareProfilReiter(
-                Boolean(gameState?.seasonState?.spielerBeziehungen),
-                gameState ? persoenlichkeitsRegelFuer(gameState) === "neu" : false,
-                scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId),
-              ).map((tab) => ({ id: tab.id, label: tab.label }))}
-              activeId={playerProfileTab === "report" && !scoutBerichtReiterFuer(gameState, activeManagerTeamId, playerProfileData?.playerId) ? "overview" : playerProfileTab}
-              onSelect={(id) => {
-                merkeSprung(null);
-                setPlayerProfileTab(id as PlayerProfileTabId);
-                if (playerProfileData) {
-                  syncFoundationViewInUrl("playerProfile", id, playerProfileData.playerId);
-                }
-              }}
-            />
+            // Die Profil-Reiter stehen in der Reiter-Zeile der Seite selbst (SpielerprofilSeite).
+            null
           ) : activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
-            // Historie (Mockup 18.11.): drei Reiter im Regieband statt zwei Schienenpunkten unter Markt und Team.
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={HISTORIE_REITER.map(({ id, label }) => ({ id, label }))}
-              activeId={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
-              onSelect={(id) =>
-                setFoundationView(
-                  id === "ewig" ? "allTimeTable" : id === "rekorde" ? "recordsLegends" : id === "transfers" ? "historyV2" : id === "fotos" ? "erinnerungsfotos" : "seasonArchive",
-                  setActiveView,
-                  { push: true },
-                )
-              }
-            />
+            // Historie: die Reiter stehen im Kopf der Seite (HistorieKopf).
+            null
           ) : activeView === "lineup" || activeView === "lineupV2" ? (
-            <FoundationSubNav
-              className="foundation-shell-subnav"
-              items={TAKTIK_REITER}
-              activeId={lineupDraftBoardView}
-              onSelect={(id) => {
-                const nextView = id === "formBilanz" ? "formBilanz" : "lineup";
-                setLineupDraftBoardView(nextView);
-                syncFoundationViewInUrl("lineup", nextView === "formBilanz" ? "formbilanz" : "lineup", null, { push: true });
-              }}
-            />
+            // Taktik/Form-Bilanz stehen im Kopf der Ansicht selbst (TaktikReiter).
+            null
           ) : activeView === "inboxV2" ? (
             // EIN Filtersystem (Audit I1): Die äußeren Kategorie-Reiter sind weg — sie
             // konkurrierten mit den Pills in der Inbox selbst und boten Kategorien an
@@ -1870,6 +1850,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // einer einzigen Karte plus Erklärtext — in die Übersicht gefaltet
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
+            // Mit Scout-Kraft stehen alle Reiter des Scoutings in EINER Zeile auf der Seite selbst.
+            scoutKraftAktivFuer(gameState) ? null : (
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
@@ -1880,6 +1862,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 syncFoundationViewInUrl("scoutingCenterV2", id, null, { push: true });
               }}
             />
+            )
           ) : activeView === "trainingCompact" ? (
             // Steuerung/Forecast-Subnav entfernt (Audit TR4): „Forecast" war kein eigener
             // Inhalt, sondern nur ein Scroll-Anker auf die Entwicklungsfilter derselben
@@ -3010,7 +2993,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           </section>
 
           <section className={`panel foundation-scouting-center-v2-panel${getViewClass("scoutingCenterV2")}`}>
-            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
+            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" && !scoutKraftAktivFuer(gameState) ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" && scoutKraftAktivFuer(gameState) ? (
               <>
@@ -3031,6 +3014,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
                 onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
                 mitRaum={props.mitRaum}
+                merkliste={{
+                  aktiv: scoutingCenterTab === "merkliste",
+                  inhalt: <FoundationMerklisteHost {...foundationMerklisteHostProps} />,
+                  onOeffnen: () => {
+                    setScoutingCenterTab("merkliste");
+                    syncFoundationViewInUrl("scoutingCenterV2", "merkliste", null, { push: true });
+                  },
+                  onSchliessen: () => {
+                    if (scoutingCenterTab !== "merkliste") return;
+                    setScoutingCenterTab("overview");
+                    syncFoundationViewInUrl("scoutingCenterV2", "overview", null, { push: true });
+                  },
+                }}
                 onInDenDraft={
                   ligaDraftTor.hinweis && !startStand?.vorstandOffen && !startStand?.sponsorOffen
                     ? () => {
@@ -3781,6 +3777,17 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "leagueLeaders" ? <FoundationLeagueLeadersHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
 
+          {activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
+            <HistorieKopf
+              gameState={gameState}
+              teamId={activeManagerTeamId}
+              darfVerwalten={kannVerwaltenAktivesTeam}
+              aktiv={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
+              onReiter={(reiter) => setFoundationView(reiter.view, setActiveView, { push: true })}
+              wappen={getStaticTeamLogoUrl(activeManagerTeamId ?? "") ?? gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.logoPath ?? null}
+              teamName={gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.name}
+            />
+          ) : null}
           {activeView === "recordsLegends" ? <FoundationRecordsLegendsHost {...foundationLeagueLeadersHostProps} onOpenTeam={(teamId: string) => openTeamProfileById(teamId)} /> : null}
           {activeView === "allTimeTable" ? <FoundationAllTimeTableHost {...foundationAllTimeTableHostProps} /> : null}
           {activeView === "seasonArchive" ? <FoundationSeasonArchiveHost {...foundationSeasonArchiveHostProps} /> : null}

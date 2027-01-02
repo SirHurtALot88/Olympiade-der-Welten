@@ -10,7 +10,8 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
-import { BcHero, BcPanel, TeamLink } from "@/components/foundation/broadcast";
+import {  BcPanel, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
+import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { arenaAktiv } from "@/lib/arena/arena-regel";
 import { gebaeudeArtenAktivFuer } from "@/lib/resolve/gebaeude-arten";
@@ -66,6 +67,14 @@ const FILTER: ReadonlyArray<{ id: FilterId; label: string }> = [
 ];
 
 const istArenaBereich = (id: string): id is ArenaBereich => (ARENA_BEREICHE as readonly string[]).includes(id);
+
+function Erklaerung({ titel, text }: { titel: string; text: string }) {
+  return (
+    <KennzahlHover titel={titel}>
+      <div className="bc-hk__text">{text}</div>
+    </KennzahlHover>
+  );
+}
 
 export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
   const {
@@ -194,74 +203,19 @@ export default function GebaeudeModern(props: FacilitiesV2ClientProps) {
 
   return (
     <div className="bc geb" data-testid="foundation-facilities-v2" id="foundation-facilities-v2" data-new-look="true">
-      <BcHero
-        wappen={wappen}
-        wappenAlt={selectedTeam.name}
-        dachzeile={
-          <>
-            <TeamLink id={selectedTeam.teamId}>{selectedTeam.name}</TeamLink> · {saisonText}
-            {` · ${spieltagKurz(tagStand)}`}
-          </>
-        }
-        titel="Gebäude"
-        untertitel={
-          <>
-            Steuerung: <b>{delegiert ? "an die KI delegiert" : "selbst gesteuert"}</b>
-            {selectedTeamControlMode ? <> · {selectedTeamControlMode}</> : null}
-            {training ? (
-              <span className="geb-stufenchips">
-                <span className="geb-tag" title="Scouting-Genauigkeit">Scouting Stufe {training.scouting.level}</span>
-                <span className="geb-tag" title="Lagezentrum-Stufe">Lagezentrum-Stufe {training.analytics.level}</span>
-              </span>
-            ) : null}
-            {managementLockedReason ? <span className="geb-hinweis"> · {managementLockedReason}</span> : null}
-          </>
-        }
-        mitte={
-          <div className="geb-kpis" role="group" aria-label="Kennzahlen">
-            <div className="geb-kpi">
-              <strong className="bc-t">{C(kasse)}</strong>
-              <small>Kasse</small>
-            </div>
-            <div className={`geb-kpi is-topf${topfZu ? " is-zu" : ""}`} data-testid="gebaeude-kpi-topf" title={f.grund}>
-              <strong className="bc-t">{topfZu ? "gesperrt" : f.gedeckelt ? C(f.frei) : "alles frei"}</strong>
-              <small>Investitionstopf frei · Quote {f.quotePct} %</small>
-            </div>
-            {f.gedeckelt && (f.bauGesamt > 0 || f.vorschau) ? (
-              <div className="geb-kpi" data-testid="gebaeude-kpi-baufreigabe" title="Kassensturz des Vorstands nach Spieltag 5, 10 und 15: Geld nur für Gebäude und Arena">
-                <strong className="bc-t">{C(f.bauOffen)}</strong>
-                <small>Baufreigabe offen{f.vorschau && f.vorschau.betrag > 0 ? ` · nach Spieltag ${f.vorschau.nachSpieltag} ca. +${C(f.vorschau.betrag)}` : ""}</small>
-              </div>
-            ) : null}
-            <div className="geb-kpi">
-              <strong className="bc-t"><Delta wert={portfolio.einnahmen} nk={1} suffix="C" /></strong>
-              <small>Gebäude-Einnahmen je Saison</small>
-            </div>
-            <div
-              className="geb-kpi"
-              title={faelligDieseSaison < portfolio.unterhalt - 0.05
-                ? `Laufender Unterhalt aller Gebäude${arenaAn ? " und Ausbau-Schritte" : ""} je Saison. In dieser Saison wird nur ${C(faelligDieseSaison)} gebucht (Finanzen, GuV): ein Gebäude, das in dieser Saison gebaut oder ausgebaut wurde, zahlt seinen Unterhalt erst ab der nächsten Saison.`
-                : undefined}
-            >
-              <strong className="bc-t"><Delta wert={-portfolio.unterhalt} nk={1} suffix="C" /></strong>
-              <small>Unterhalt je Saison{arenaAn ? " (inkl. Arena)" : ""}</small>
-              {faelligDieseSaison < portfolio.unterhalt - 0.05 ? <small data-testid="gebaeude-kpi-unterhalt-heute">diese Saison gebucht {C(faelligDieseSaison)}</small> : null}
-            </div>
-            <div className="geb-kpi">
-              <strong className="bc-t"><Delta wert={portfolio.netto} nk={1} suffix="C" /></strong>
-              <small>Netto je Saison{arenaAn ? " (ohne Tickets)" : ""}</small>
-            </div>
-            {training ? (
-              <div className="geb-kpi" title="Trainings-XP-Bonus durch das Trainingszentrum · Erholung des Teams je Spieltag nach der Trainingsplanung">
-                <strong className="bc-t">
-                  +{ganz(training.trainingXp.modifierPct)} % · {summary.recoveryAfterTraining.toLocaleString("de-DE", { maximumFractionDigits: 1 })}
-                </strong>
-                <small>Trainings-XP · Erholung je Spieltag</small>
-              </div>
-            ) : null}
-          </div>
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt={selectedTeam.name}>
+        <BcReiterKachel titel="Kasse" wert={C(kasse)} hover={<Erklaerung titel="Kasse" text={`${selectedTeam.name}, ${saisonText}, ${spieltagKurz(tagStand)}. Steuerung: ${delegiert ? "an die KI delegiert" : "selbst gesteuert"}${selectedTeamControlMode ? ` (${selectedTeamControlMode})` : ""}.${managementLockedReason ? ` ${managementLockedReason}` : ""}`} />} wertNote={delegiert ? "KI steuert" : undefined} />
+        <BcReiterKachel testId="gebaeude-kpi-topf" titel="Investitionstopf" wert={<span className={topfZu ? "is-minus" : undefined}>{topfZu ? "gesperrt" : f.gedeckelt ? C(f.frei) : "alles frei"}</span>} wertNote={`Quote ${f.quotePct} %`} hover={<Erklaerung titel="Investitionstopf frei" text={f.grund} />} />
+        {f.gedeckelt && (f.bauGesamt > 0 || f.vorschau) ? (
+          <BcReiterKachel testId="gebaeude-kpi-baufreigabe" titel="Baufreigabe" wert={C(f.bauOffen)} wertNote={f.vorschau && f.vorschau.betrag > 0 ? `ST ${f.vorschau.nachSpieltag}: +${C(f.vorschau.betrag)}` : "offen"} hover={<Erklaerung titel="Baufreigabe offen" text="Kassensturz des Vorstands nach Spieltag 5, 10 und 15: Geld nur für Gebäude und Arena." />} />
+        ) : null}
+        <BcReiterKachel titel="Einnahmen" wert={<Delta wert={portfolio.einnahmen} nk={1} suffix="C" />} wertNote="je Saison" hover={<Erklaerung titel="Gebäude-Einnahmen je Saison" text="Was alle Gebäude je Saison einbringen." />} />
+        <BcReiterKachel titel="Unterhalt" wert={<Delta wert={-portfolio.unterhalt} nk={1} suffix="C" />} wertNote={faelligDieseSaison < portfolio.unterhalt - 0.05 ? <span data-testid="gebaeude-kpi-unterhalt-heute">gebucht {C(faelligDieseSaison)}</span> : "je Saison"} hover={<Erklaerung titel={`Unterhalt je Saison${arenaAn ? " (inkl. Arena)" : ""}`} text={faelligDieseSaison < portfolio.unterhalt - 0.05 ? `Laufender Unterhalt aller Gebäude${arenaAn ? " und Ausbau-Schritte" : ""} je Saison. In dieser Saison wird nur ${C(faelligDieseSaison)} gebucht (Finanzen, GuV): ein Gebäude, das in dieser Saison gebaut oder ausgebaut wurde, zahlt seinen Unterhalt erst ab der nächsten Saison.` : `Laufender Unterhalt aller Gebäude${arenaAn ? " und Ausbau-Schritte" : ""} je Saison.`} />} />
+        <BcReiterKachel titel="Netto" wert={<Delta wert={portfolio.netto} nk={1} suffix="C" />} wertNote="je Saison" hover={<Erklaerung titel={`Netto je Saison${arenaAn ? " (ohne Tickets)" : ""}`} text="Einnahmen minus Unterhalt." />} />
+        {training ? (
+          <BcReiterKachel titel="Training · Erholung" wert={`+${ganz(training.trainingXp.modifierPct)} % · ${summary.recoveryAfterTraining.toLocaleString("de-DE", { maximumFractionDigits: 1 })}`} hover={<Erklaerung titel="Training und Erholung" text={`Trainings-XP-Bonus durch das Trainingszentrum und Erholung des Teams je Spieltag nach der Trainingsplanung. Scouting Stufe ${training.scouting.level}, Lagezentrum Stufe ${training.analytics.level}.`} />} />
+        ) : null}
+      </BcReiterZeile>
 
       <div className="geb-raster">
         <BcPanel

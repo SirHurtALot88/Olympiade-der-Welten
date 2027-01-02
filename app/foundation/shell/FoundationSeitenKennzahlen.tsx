@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 
 import { FoundationBandSlot } from "@/app/foundation/shell/foundation-band-slot";
-import { KennzahlKachel, type KennzahlKachelProps } from "@/components/foundation/broadcast/Kennzahl";
+import { KennzahlHover, KennzahlKachel, ListenKarte, type KennzahlKachelProps } from "@/components/foundation/broadcast/Kennzahl";
+import { BcReiter, BcReiterKachel } from "@/components/foundation/broadcast";
 
 /**
  * KENNZAHLEN DER SEITE in der zweiten Kopfzeile (Chris 21.12. abends): auf allen Teamseiten dieselbe Form, höchstens 5 Kacheln,
@@ -41,5 +42,30 @@ export default function FoundationSeitenKennzahlen({
         {hinten ? <div className="fb-sk-hinten">{hinten}</div> : null}
       </div>
     </FoundationBandSlot>
+  );
+}
+
+/** Die Zahlen, die schon ein Reiter oder die erste Kopfzeile trägt und deshalb nicht noch einmal als Kästchen erscheinen. */
+const SCHON_IM_KOPF = new Set(["spieler", "verletzt", "auslauf", "kapitaen", "platz"]);
+
+/**
+ * Kennzahlen einer Seite als Kästchen IN der Reiter-Zeile (Chris 02.01.: eine Zeile, Reiter mit Zahl). Führt eine Zahl irgendwohin
+ * (`onKlick`), ist sie anklickbar, sonst ein reines Kästchen. Erklärung und Liste stehen im Hover.
+ */
+export function ReiterZahlen({ kacheln }: { kacheln: ReadonlyArray<SeitenKachel> }) {
+  return (
+    <>
+      {kacheln
+        .filter((k) => !SCHON_IM_KOPF.has(k.id))
+        .slice(0, 3)
+        .map((k) => {
+          const hover = k.hover ?? (k.karte ? <ListenKarte karte={k.karte} /> : <KennzahlHover titel={k.label}><div className="bc-hk__text">{k.tipp ?? k.titel}</div></KennzahlHover>);
+          return k.onKlick ? (
+            <BcReiter key={k.id} testId={k.testId} aktiv={false} onClick={k.onKlick} titel={k.label} wert={k.gross} wertNote={k.klein} hover={hover} />
+          ) : (
+            <BcReiterKachel key={k.id} testId={k.testId} titel={k.label} wert={k.gross} wertNote={k.klein} hover={hover} />
+          );
+        })}
+    </>
   );
 }

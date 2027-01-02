@@ -1065,7 +1065,13 @@ tr.bc-zeile-wahl.is-gewaehlt > td {
 .bc-reiterzeile__wappen img { width: 100%; height: 100%; object-fit: contain; }
 .bc-reiterzeile__reiter { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 6px; }
 .bc .bc-reiterzeile .bc-reiter { flex: 1 1 0; min-width: 0; max-width: none; min-height: clamp(54px, 2.9vw, 70px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 9px; row-gap: 0; row-gap: 2px; padding: 5px 14px 6px; }
-.bc .bc-reiterzeile .bc-reiter.is-kachel { grid-template-columns: minmax(0, 1fr); cursor: default; }
+/* Anklickbar oder nur Zahl (02.01.): Reiter haben Fläche, Rand und Symbol; reine Zahlen stehen ohne Fläche und kleiner daneben. */
+.bc .bc-reiterzeile button.bc-reiter:not(.is-an) { background: rgba(26, 34, 49, 0.88); border-color: var(--bc-linie-2, rgba(244, 230, 196, 0.3)); }
+.bc .bc-reiterzeile button.bc-reiter:not(.is-an):hover { background: rgba(40, 52, 74, 0.95); }
+.bc .bc-reiterzeile .bc-reiter.is-kachel { grid-template-columns: minmax(0, 1fr); cursor: default; flex: 0 1 auto; background: none; border-color: transparent; clip-path: none; padding-inline: 10px; }
+.bc .bc-reiterzeile .bc-reiter.is-kachel:hover { background: none; }
+.bc .bc-reiterzeile .bc-reiter.is-kachel .bc-reiter__ti { font: 600 clamp(10px, 0.6vw, 15px)/1.2 var(--bc-zahl); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bc-stumm); }
+.bc .bc-reiterzeile .bc-reiter.is-kachel .bc-reiter__wert strong { font-size: clamp(15px, 0.85vw, 22px); }
 .bc .bc-reiterzeile .bc-reiter__ic { grid-row: 1 / -1; align-self: center; width: 28px; height: 28px; font-size: 17px; }
 .bc .bc-reiterzeile .bc-reiter__ti { font-size: clamp(14px, 0.78vw, 20px); line-height: 1.1; white-space: nowrap; overflow: hidden; }
 .bc .bc-reiterzeile .bc-reiter__wert { grid-column: 2; display: flex; align-items: baseline; gap: 6px; text-align: left; white-space: nowrap; min-width: 0; overflow: hidden; line-height: 1.1; }

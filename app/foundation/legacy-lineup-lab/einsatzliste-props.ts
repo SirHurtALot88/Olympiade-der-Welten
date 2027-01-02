@@ -241,6 +241,8 @@ export type EinsatzlisteProps = Pick<
     d2RangeLow: number | null;
     d2RangeHigh: number | null;
   };
+  /** Wechsel zur Form-Bilanz; fehlt er, trägt der Kopf keine Reiter. */
+  onFormBilanz?: () => void;
 };
 
 /* --- Format-Helfer (lokal, präsentational) --------------------------- */
