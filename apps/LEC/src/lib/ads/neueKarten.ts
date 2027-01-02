@@ -26,7 +26,16 @@ export const CHECK_3_TAGE = 90;
 export const PACK_PREIS_UNTER = 5;
 const DAY = 86_400_000;
 
-export type SchrittArt = "beobachten" | "verkauft" | "satz" | "preis" | "pack" | "auslisten";
+export type SchrittArt = "beobachten" | "verkauft" | "satz" | "preis" | "pack" | "abverkauf" | "auslisten";
+
+/**
+ * Abverkauf günstiger Karten (Chris 02.01.2027: „zur Not machen wir 20 %, 3,99, wenn die sich nicht verkaufen nach 90 Tagen“): Karten am Preisboden
+ * (unter `PACK_PREIS_UNTER`) bekommen nach 90 Tagen ohne Verkauf den Vorschlag 3,99 € und 20 % Anzeigensatz statt „auslisten“. Gerechnet mit 19 % USt,
+ * ohne EK (Karte ist schon da), Einzelbrief 0,95 € + Verpackung: mit der Gebührenaktion (4,9 % + 0,10 €) bleiben ca. 1,24 € je Verkauf, mit den normalen
+ * Gebühren (11 % + 0,45 €) ca. 0,72 €; die Nullgrenze liegt bei etwa 2,65 €. Preis und Satz setzt Chris (Vorschlag), der Handsatz 20 % bleibt von den Montagsrunden unberührt.
+ */
+export const ABVERKAUF_PREIS = 3.99;
+export const ABVERKAUF_SATZ = 20;
 
 export interface SchrittEingabe {
   tage: number;
@@ -74,6 +83,9 @@ export function naechsterSchritt(e: SchrittEingabe): Schritt {
     }
     const neu = preisSenkung(e.preis);
     return { art: "preis", faellig: true, checkpoint: 60, text: neu !== null ? `60 Tage ohne Verkauf: Preis auf ${eur(neu)} € senken (etwa 10 %), Anzeigensatz hoch lassen.` : "60 Tage ohne Verkauf: Preis gegen den Markt prüfen, ggf. in ein 3er-Pack umwandeln." };
+  }
+  if (e.preis !== null && e.preis < PACK_PREIS_UNTER && e.preis > ABVERKAUF_PREIS + 0.005) {
+    return { art: "abverkauf", faellig: true, checkpoint: 90, text: `90 Tage ohne Verkauf: Preis auf ${eur(ABVERKAUF_PREIS)} € und Anzeigensatz ${ABVERKAUF_SATZ} % (bleibt auch mit normalen eBay-Gebühren im Plus). Entscheidung bei dir.` };
   }
   return { art: "auslisten", faellig: true, checkpoint: 90, text: "90 Tage ohne Verkauf: zum Auslisten vormerken (oder als 3er-Pack neu einstellen). Entscheidung bei dir." };
 }

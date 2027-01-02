@@ -20,6 +20,12 @@ describe("Neue Karten: nächster Schritt", () => {
     expect(s).toMatchObject({ art: "preis", checkpoint: 60 });
     expect(s.text).toContain("8,99");
   });
+  it("90 Tage unter 5 €: Abverkauf 3,99 € und 20 %, schon auf 3,99 € auslisten", () => {
+    expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 4.99 })).toMatchObject({ art: "abverkauf", checkpoint: 90 });
+    expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 4.99 }).text).toContain("3,99 €");
+    expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 20, preis: 3.99 })).toMatchObject({ art: "auslisten", checkpoint: 90 });
+  });
+
   it("90 Tage: auslisten vormerken", () => {
     expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 5.99 })).toMatchObject({ art: "auslisten", checkpoint: 90 });
   });
