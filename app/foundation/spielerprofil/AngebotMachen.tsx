@@ -258,7 +258,7 @@ export function AngebotMachen({
   const gueltig = gesamt > 0;
   const ratenParam = zahlweise && zahlweise.raten > 0 ? { raten: zahlweise.raten, sofort: zahlweise.sofort } : undefined;
   const gesperrt = verhandlung && wunsch != null && !wunsch.ok && wunsch.grund === "verhandlung_gesperrt";
-  const nichtZuHaben = verhandlung && wunsch != null && !wunsch.ok && !gesperrt && wunsch.grund !== "regel_aus";
+  const nichtZuHaben = verhandlung && !klubsEinig && wunsch != null && !wunsch.ok && !gesperrt && wunsch.grund !== "regel_aus";
   const vorgangFertig = nurAntworten;
   const reglerZu = busy || vorgangFertig || gesperrt || nichtZuHaben || (laufend != null && !nachbessern);
   // Weit unter dem Wunsch: eine Warnung, nie eine Zahl (die Schwellen bleiben verdeckt).
