@@ -801,6 +801,57 @@ function baueFinKopf(
   };
 }
 
+/** Transferchronik (neueste zuerst) und Saldo je Saison aus den Chronik-Saisons; auch fuer die Auslandsklubs (`team-ausland-modell.ts`). */
+export function baueTransferListe(
+  gameState: GameState,
+  jeSaisonOeff: ReadonlyArray<ChronikSaison>,
+): {
+  transfers: FinTransfer[];
+  echte: FinTransfer[];
+  saldoJeSaison: TeamFinanzen["saldoJeSaison"];
+  saldoGesamt: number | null;
+} {
+  const mitteSpieltag = chronikMitteSpieltag(gameState);
+  const transfers: FinTransfer[] = jeSaisonOeff
+    .flatMap((s) => s.zeilen.map((z) => ({ z, nr: s.nr })))
+    .sort((a, b) =>
+      a.z.happenedAt < b.z.happenedAt
+        ? 1
+        : a.z.happenedAt > b.z.happenedAt
+          ? -1
+          : 0,
+    )
+    .map(({ z, nr }) => ({
+      id: z.id,
+      art: chronikArt(z),
+      zugang: z.art === "zugang",
+      playerId: z.playerId,
+      name: z.name,
+      saisonNr: nr,
+      wann: chronikFenster(z, mitteSpieltag),
+      gegenueberId: z.vonAn.teamId,
+      gegenueber: z.vonAn.text,
+      mwDamals: z.mwDamals,
+      betrag: z.art === "zugang" ? -z.abloese : (z.netto ?? z.abloese),
+      kaderaufbau: z.kaderaufbau === true,
+    }));
+  // Draft, Startkader und Startphase-Käufe vor Spieltag 1 sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
+  const echte = transfers.filter((t) => t.art !== "Draft" && !t.kaderaufbau);
+  const saldoNr = new Map<number, number>();
+  for (const t of echte)
+    saldoNr.set(t.saisonNr, r2((saldoNr.get(t.saisonNr) ?? 0) + t.betrag));
+  const laufendNr = saisonNr(gameState.season?.id ?? "");
+  const jetztLaeuft = !gameState.season?.isCompleted;
+  return {
+    transfers,
+    echte,
+    saldoJeSaison: [...saldoNr.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([nr, saldo]) => ({ nr, laufend: nr === laufendNr && jetztLaeuft, saldo })),
+    saldoGesamt: saldoNr.size > 0 ? r2([...saldoNr.values()].reduce((a, b) => a + b, 0)) : null,
+  };
+}
+
 export function baueTeamFinanzen(
   e: Pick<
     TeamReiterEingabe,
@@ -856,37 +907,8 @@ export function baueTeamFinanzen(
     wert: z.wert,
   });
 
-  const mitteSpieltag = chronikMitteSpieltag(gameState);
-  const transfers: FinTransfer[] = jeSaisonOeff
-    .flatMap((s) => s.zeilen.map((z) => ({ z, nr: s.nr })))
-    .sort((a, b) =>
-      a.z.happenedAt < b.z.happenedAt
-        ? 1
-        : a.z.happenedAt > b.z.happenedAt
-          ? -1
-          : 0,
-    )
-    .map(({ z, nr }) => ({
-      id: z.id,
-      art: chronikArt(z),
-      zugang: z.art === "zugang",
-      playerId: z.playerId,
-      name: z.name,
-      saisonNr: nr,
-      wann: chronikFenster(z, mitteSpieltag),
-      gegenueberId: z.vonAn.teamId,
-      gegenueber: z.vonAn.text,
-      mwDamals: z.mwDamals,
-      betrag: z.art === "zugang" ? -z.abloese : (z.netto ?? z.abloese),
-      kaderaufbau: z.kaderaufbau === true,
-    }));
-  // Draft, Startkader und Startphase-Käufe vor Spieltag 1 sind Kaderaufbau aus dem Startbudget, kein Transfer (Chris, 18.11.): sie stehen in der Chronik, zählen aber nicht in den Saldo.
-  const echte = transfers.filter((t) => t.art !== "Draft" && !t.kaderaufbau);
-  const saldoNr = new Map<number, number>();
-  for (const t of echte)
-    saldoNr.set(t.saisonNr, r2((saldoNr.get(t.saisonNr) ?? 0) + t.betrag));
+  const { transfers, echte, saldoJeSaison, saldoGesamt } = baueTransferListe(gameState, jeSaisonOeff);
   const laufendNrJetzt = saisonNr(aktuellId);
-  const jetztLaeuft = !gameState.season?.isCompleted;
   const erloese = r2(
     echte
       .filter((t) => !t.zugang && t.saisonNr === laufendNrJetzt)
@@ -953,17 +975,8 @@ export function baueTeamFinanzen(
     kaderwert: kaderwertAnzeigeFuer(gameState, teamId) ?? stand?.marketValueTotal ?? data.marketValueTotal ?? null,
     kaderwertSpanne: scoutKaderwertSpanneFuer(gameState, teamId),
     transfers,
-    saldoJeSaison: [...saldoNr.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([nr, saldo]) => ({
-        nr,
-        laufend: nr === laufendNrJetzt && jetztLaeuft,
-        saldo,
-      })),
-    saldoGesamt:
-      saldoNr.size > 0
-        ? r2([...saldoNr.values()].reduce((a, b) => a + b, 0))
-        : null,
+    saldoJeSaison,
+    saldoGesamt,
     zugaenge: echte.filter((t) => t.zugang).length,
     abgaenge: echte.filter((t) => !t.zugang).length,
     arena,
