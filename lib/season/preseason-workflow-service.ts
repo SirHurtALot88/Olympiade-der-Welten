@@ -14,6 +14,7 @@ import { stempleGeldRestStandVorab } from "@/lib/sponsors/geld-rest-spielstand";
 import { stempleGeldPlanKosten } from "@/lib/resolve/geld-plan-kosten";
 import { stempleGeldRestSaisonwechsel } from "@/lib/resolve/geld-rest";
 import { stelleSommerUrteile } from "@/lib/finance/sommer-urteil";
+import { stempleTopstarFans } from "@/lib/resolve/topstar-fans";
 import { stempleMarketingWachstum } from "@/lib/resolve/marketing-wachstum";
 import { stempleLohnWachstumSaisonwechsel } from "@/lib/resolve/lohn-wachstum";
 import { ereignisBuchNachSaisonwechsel } from "@/lib/ereignisse/buch";
@@ -1063,7 +1064,7 @@ function buildNextSeasonGameState(
   // hier einen. Das Alter selbst steigt von selbst (Basis + Saisonen), hier muss nichts fortgeschrieben werden.
   const nextGameState = ergaenzeLebenslaeufe(
       save.saveId,
-      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(stempleMarketingWachstum(nextGameStateOhneVorab))))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher }))))
+      stempleAlterRegel(bucheKaderRegelZumSaisonwechsel(save.gameState, stempleVorlaeufig(stempleGeldRestStandVorab(zahleAuslandRueckfluss(stempleKaufMitAbfindung(stempleGeldLuecken(stempleGeldPlanKosten(stempleLohnWachstumSaisonwechsel(stempleGeldRestSaisonwechsel(stempleTopstarFans(stempleMarketingWachstum(nextGameStateOhneVorab)))))))), { kaderVorher, nebenkostenVorher, vorstandAusgleichVorher }))))
   );
 
   // Apron-Linien werden hier BEWUSST NICHT MEHR eingefroren. Ein frueherer Stand tat es und

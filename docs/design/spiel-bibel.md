@@ -102,6 +102,7 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 - **Stars brauchen eine Bühne:**
   - Ruhmeshalle und Rekordbuch je Disziplin.
   - Die Welt reagiert: Marktwert, Fans, Sponsoren, Respekt der Gegner.
+  - **Topstars bringen Fans** (Chris, 02.01., neue Spiele): je Topstar 1 bis 5 % mehr Fans, solange er im Kader steht; jeder weitere zählt halb so viel (`docs/regeln/wirtschaft.md`).
   - Eigener Auftritt (Einlauf, Jubel, Spotlight), Beinamen durch Erfolge, On-Fire-Icon.
 - **Persönlichkeit ist laut:** Verhalten, Sprechblasen-Sprüche und Kommentator-Zeilen.
 - **Wohl der Spieler:**
