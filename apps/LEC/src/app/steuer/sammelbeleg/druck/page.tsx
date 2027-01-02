@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/client";
 import { AutoDruck } from "@/app/sortiment/ladenhueter/druck/AutoDruck";
 import "@/app/sortiment/ladenhueter/druck/druck.css";
-import { ladeAuszahlungen, ladeSammelbeleg } from "@/lib/tax/sammelbelegLoad";
+import { istMonat, ladeAuszahlungen, ladeMonatsbeleg, ladeSammelbeleg } from "@/lib/tax/sammelbelegLoad";
 import type { Sammelbeleg } from "@/lib/tax/sammelbeleg";
 
 export const dynamic = "force-dynamic";
@@ -9,49 +9,10 @@ export const dynamic = "force-dynamic";
 const de2 = (v: number) => v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dmy = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }) : "–");
 
-/**
- * Druckansicht des Sammelbelegs einer eBay-Auszahlung (Chris 02.01.2027). Als PDF speichern über den Druckdialog, dann in Lexoffice als
- * Einnahme hochladen und der Auszahlung zuordnen. Unten die Übersicht, die auf den Cent aufgehen muss; jede Abweichung steht als Warnung da.
- * Die volle Aufzeichnung nach § 25a Abs. 6 UStG je Verkauf liegt in LEC (/steuer, CSV); jede Rechnung hier ist über ihre Nummer dort auffindbar.
- */
-export default async function Page({ searchParams }: { searchParams: Promise<{ payout?: string }> }) {
-  const { payout } = await searchParams;
-  if (!payout) return <div className="druck">Auszahlung fehlt (?payout=…).</div>;
-  let b: Sammelbeleg | null = null;
-  let fehler: string | null = null;
-  try {
-    b = await ladeSammelbeleg(prisma, payout);
-    if (b.auszahlung.quelle === "berechnet") {
-      // Betrag und Datum aus der Auszahlungsliste nachziehen, wenn lesbar (Fenster um das Buchungsdatum).
-      const d = b.auszahlung.datum?.slice(0, 10);
-      if (d) {
-        const bis = new Date(new Date(`${d}T00:00:00Z`).getTime() + 3 * 86_400_000).toISOString().slice(0, 10);
-        const von = new Date(new Date(`${d}T00:00:00Z`).getTime() - 40 * 86_400_000).toISOString().slice(0, 10);
-        const l = await ladeAuszahlungen(prisma, von, bis).catch(() => null);
-        const a = l?.auszahlungen.find((x) => x.payoutId === payout && x.quelle === "ebay");
-        if (a) b = await ladeSammelbeleg(prisma, payout, a);
-      }
-    }
-  } catch (e) {
-    fehler = e instanceof Error ? e.message : String(e);
-  }
-  if (!b) return <div className="druck">Sammelbeleg nicht erzeugt: {fehler}</div>;
+function Abschnitt({ b }: { b: Sammelbeleg }) {
   const a = b.auszahlung;
   return (
-    <div className="druck">
-      <AutoDruck />
-      <div className="druck-kopf noprint">Druckdialog öffnet sich automatisch: Ziel „Als PDF speichern“.</div>
-      <h2>Sammelbeleg § 25a (Differenzbesteuerung) zur eBay-Auszahlung</h2>
-      <p>
-        Auszahlung {dmy(a.datum)} · Betrag {a.betrag == null ? "unbekannt" : `${de2(a.betrag)} €`} · Kennung {a.payoutId}
-        {a.quelle === "berechnet" ? " · Betrag aus den Buchungen berechnet" : ""}
-      </p>
-      {b.warnungen.length > 0 && (
-        <div className="druck-hinweis">
-          ACHTUNG, bitte vor dem Hochladen prüfen:
-          <ul>{b.warnungen.map((w) => <li key={w}>{w}</li>)}</ul>
-        </div>
-      )}
+    <>
       <h2>Rechnungen nach § 25a auf diesem Beleg ({b.zeilen.length})</h2>
       <table>
         <thead><tr><th>Rechnungsnr.</th><th>Datum</th><th>Bestellung</th><th className="num">Verkauf brutto</th><th className="num">Einkauf</th><th className="num">Marge</th><th className="num">eBay − LEC</th><th>Hinweis</th></tr></thead>
@@ -102,6 +63,107 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           </table>
         </>
       )}
+    </>
+  );
+}
+
+/**
+ * Druckansicht des Sammelbelegs (Chris 02.01.2027): `?monat=2027-01` = EIN Beleg je Monat über alle eBay-Auszahlungen des Monats (Hauptweg),
+ * `?payout=<id>` = eine einzelne Auszahlung. Als PDF speichern über den Druckdialog, in Lexoffice als Einnahme hochladen und mit Teilbeträgen den
+ * Auszahlungen zuordnen. Unten die Übersicht, die auf den Cent aufgehen muss; jede Abweichung steht als Warnung da.
+ * Die volle Aufzeichnung nach § 25a Abs. 6 UStG je Verkauf liegt in LEC (/steuer, CSV); jede Rechnung hier ist über ihre Nummer dort auffindbar.
+ */
+export default async function Page({ searchParams }: { searchParams: Promise<{ payout?: string; monat?: string }> }) {
+  const { payout, monat } = await searchParams;
+  if (monat) return istMonat(monat) ? <Monat monat={monat} /> : <div className="druck">Monat im Format JJJJ-MM.</div>;
+  if (!payout) return <div className="druck">Auszahlung oder Monat fehlt (?monat=2027-01 oder ?payout=…).</div>;
+  let b: Sammelbeleg | null = null;
+  let fehler: string | null = null;
+  try {
+    b = await ladeSammelbeleg(prisma, payout);
+  } catch (e) {
+    fehler = e instanceof Error ? e.message : String(e);
+  }
+  if (!b) return <div className="druck">Sammelbeleg nicht erzeugt: {fehler}</div>;
+  const a = b.auszahlung;
+  return (
+    <div className="druck">
+      <AutoDruck />
+      <div className="druck-kopf noprint">Druckdialog öffnet sich automatisch: Ziel „Als PDF speichern“.</div>
+      <h2>Sammelbeleg § 25a (Differenzbesteuerung) zur eBay-Auszahlung</h2>
+      <p>Auszahlung {dmy(a.datum)} · Betrag {a.betrag == null ? "unbekannt" : `${de2(a.betrag)} €`} · Kennung {a.payoutId}{a.quelle === "berechnet" ? " · Betrag aus den Buchungen berechnet" : ""}</p>
+      <Warnungen w={b.warnungen} />
+      <Abschnitt b={b} />
+      <Summen s={b.summen} />
+      <p>Erstellt von LEC. Die Einzelrechnungen (Nummer oben) liegen in Billbee; Verkaufs- und Einkaufspreis je Verkauf und die Bemessungsgrundlagen stehen in der § 25a-Aufzeichnung in LEC (/steuer).</p>
+    </div>
+  );
+}
+
+function Warnungen({ w }: { w: string[] }) {
+  if (w.length === 0) return null;
+  return (
+    <div className="druck-hinweis">
+      ACHTUNG, bitte vor dem Hochladen prüfen:
+      <ul>{w.map((x) => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
+
+function Summen({ s }: { s: Sammelbeleg["summen"] }) {
+  return (
+    <>
+      <h2>Zum Abtippen in Lexoffice (eine Einnahme, zwei Positionen)</h2>
+      <table>
+        <tbody>
+          <tr><td>Marge brutto, Steuersatz 19 % (darin USt {de2(s.ustInMarge)} €, Bemessungsgrundlage netto {de2(s.bemessungNetto)} €)</td><td className="num"><b>{de2(s.margeBrutto19)} €</b></td></tr>
+          <tr><td>Einkaufsanteil, Steuersatz 0 % (ohne USt)</td><td className="num"><b>{de2(s.ekAnteil0)} €</b></td></tr>
+          <tr><td>Belegsumme (= Verkauf brutto aller § 25a-Rechnungen oben)</td><td className="num"><b>{de2(s.vk)} €</b></td></tr>
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+async function Monat({ monat }: { monat: string }) {
+  let m: Awaited<ReturnType<typeof ladeMonatsbeleg>> | null = null;
+  let fehler: string | null = null;
+  try {
+    m = await ladeMonatsbeleg(prisma, monat);
+  } catch (e) {
+    fehler = e instanceof Error ? e.message : String(e);
+  }
+  if (!m) return <div className="druck">Monatsbeleg nicht erzeugt: {fehler}</div>;
+  const [j, mm] = monat.split("-");
+  return (
+    <div className="druck">
+      <AutoDruck />
+      <div className="druck-kopf noprint">Druckdialog öffnet sich automatisch: Ziel „Als PDF speichern“.</div>
+      <h2>Sammelbeleg § 25a (Differenzbesteuerung) {mm}/{j}{m.fertig ? "" : " — ENTWURF, Monat noch nicht vorbei"}</h2>
+      <p>{m.belege.length} eBay-Auszahlung(en) im Monat · Auszahlungen zusammen {de2(m.auszahlungenSumme)} €</p>
+      <Warnungen w={m.warnungen} />
+      <Summen s={m.summen} />
+      <h2>Aufteilung auf die Auszahlungen (für die Zuordnung in Lexoffice)</h2>
+      <table>
+        <thead><tr><th>Auszahlung</th><th className="num">Betrag</th><th className="num">§ 25a-Anteil (Verkauf brutto)</th><th className="num">davon Marge</th><th className="num">Rest der Auszahlung (19 %, 2026, Gebühren …)</th></tr></thead>
+        <tbody>
+          {m.belege.map((b) => (
+            <tr key={b.auszahlung.payoutId}>
+              <td>{dmy(b.auszahlung.datum)} · {b.auszahlung.payoutId}</td>
+              <td className="num">{b.auszahlung.betrag == null ? "–" : de2(b.auszahlung.betrag)}</td>
+              <td className="num">{de2(b.summen.vk)}</td>
+              <td className="num">{de2(b.summen.margeGesamt)}</td>
+              <td className="num">{b.auszahlung.betrag == null ? "–" : de2(b.auszahlung.betrag - b.summen.vk)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {m.belege.map((b) => (
+        <section key={b.auszahlung.payoutId} className="druck-ordner">
+          <h2>Auszahlung {dmy(b.auszahlung.datum)} · Betrag {b.auszahlung.betrag == null ? "unbekannt" : `${de2(b.auszahlung.betrag)} €`} · Kennung {b.auszahlung.payoutId}</h2>
+          <Abschnitt b={b} />
+        </section>
+      ))}
       <p>Erstellt von LEC. Die Einzelrechnungen (Nummer oben) liegen in Billbee; Verkaufs- und Einkaufspreis je Verkauf und die Bemessungsgrundlagen stehen in der § 25a-Aufzeichnung in LEC (/steuer).</p>
     </div>
   );

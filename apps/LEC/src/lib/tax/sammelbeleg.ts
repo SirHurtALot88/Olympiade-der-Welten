@@ -287,3 +287,43 @@ export function auszahlungenAusBuchungen(liste: readonly { payoutId?: string | n
 
 /** Berliner Tag (JJJJ-MM-TT) eines ISO-Zeitpunkts, leer bei null. */
 export const berlinerTag = (iso: string | null | undefined): string | null => (iso ? dayKey(iso) : null);
+
+export interface Monatsbeleg {
+  /** JJJJ-MM, Monat des Auszahlungsdatums (Berliner Tag). */
+  monat: string;
+  /** Erst fertig, wenn der Monat vorbei ist (später eingehende Auszahlungen kämen dazu). */
+  fertig: boolean;
+  belege: Sammelbeleg[];
+  summen: Sammelbeleg["summen"];
+  /** Summe der Auszahlungsbeträge des Monats (null-Beträge zählen 0). */
+  auszahlungenSumme: number;
+  /** Verkäufe des Monats, die noch auf ihre Auszahlung warten (kommen auf den Beleg des Monats, in dem sie ausgezahlt werden). */
+  wartet: { anzahl: number; brutto: number };
+  warnungen: string[];
+}
+
+/** Ein Beleg je Monat (Chris 02.01.2027): alle Auszahlungen des Monats, Summen zum Abtippen über alle; Marge nie negativ (§ 25a Abs. 4 UStG). */
+export function fasseMonatZusammen(monat: string, belege: readonly Sammelbeleg[], wartet: { anzahl: number; brutto: number }, heute: string): Monatsbeleg {
+  const sortiert = [...belege].sort((a, b) => (a.auszahlung.datum ?? "").localeCompare(b.auszahlung.datum ?? ""));
+  const vk = r2(sortiert.reduce((s, b) => s + b.summen.vk, 0));
+  const ek = r2(sortiert.reduce((s, b) => s + b.summen.ek, 0));
+  const margeGesamt = r2(vk - ek);
+  const margeBrutto19 = Math.max(0, margeGesamt);
+  const [j, m] = monat.split("-").map(Number);
+  const naechster = m === 12 ? `${j + 1}-01-01` : `${j}-${String(m + 1).padStart(2, "0")}-01`;
+  const fertig = heute >= naechster;
+  const warnungen: string[] = [];
+  if (!fertig) warnungen.push("Der Monat ist noch nicht vorbei: Entwurf, weitere Auszahlungen können noch dazukommen.");
+  if (sortiert.length === 0) warnungen.push("Keine Auszahlung in diesem Monat.");
+  for (const b of sortiert) for (const w of b.warnungen) warnungen.push(`Auszahlung ${b.auszahlung.datum ? berlinerTag(b.auszahlung.datum) : b.auszahlung.payoutId}: ${w}`);
+  if (wartet.anzahl > 0) warnungen.push(`${wartet.anzahl} Verkäufe (${wartet.brutto.toFixed(2).replace(".", ",")} € brutto) warten noch auf ihre Auszahlung und kommen auf den Beleg des Monats, in dem sie ausgezahlt werden.`);
+  return {
+    monat,
+    fertig,
+    belege: sortiert,
+    summen: { vk, ek, margeGesamt, margeBrutto19, ekAnteil0: r2(vk - margeBrutto19), ustInMarge: r2((margeBrutto19 * 19) / 119), bemessungNetto: r2(margeBrutto19 / 1.19) },
+    auszahlungenSumme: r2(sortiert.reduce((s, b) => s + (b.auszahlung.betrag ?? 0), 0)),
+    wartet,
+    warnungen,
+  };
+}
