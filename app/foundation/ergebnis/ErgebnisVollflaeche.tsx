@@ -74,7 +74,7 @@ export default function ErgebnisVollflaeche({ gameState, ownTeamId, matchdayId, 
   return (
     <div className="erg-voll" ref={wurzelRef} data-testid="spieltagswertung">
       <header className="erg-voll__kopf">
-        <h1>Ergebnis</h1>
+        <h2>Ergebnis</h2>
         <small>
           Spieltag {nr > 0 ? nr : ""} von {gameState.season.matchdayIds.length}
         </small>

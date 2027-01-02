@@ -142,7 +142,7 @@
 }
 .erg-voll > .nds { flex: 1; min-height: 0; height: auto; border: 0; border-radius: 0; }
 .erg-voll__kopf { --u: clamp(13px, min(0.74vw, 1.35vh), 28px); display: flex; align-items: center; gap: calc(0.9 * var(--u)); padding: calc(0.5 * var(--u)) calc(1 * var(--u)); font-size: var(--u); white-space: nowrap; }
-.erg-voll__kopf h1 { margin: 0; font: 400 calc(1.8 * var(--u)) / 1.1 var(--schrift-haus); }
+.erg-voll__kopf h2 { margin: 0; font: 400 calc(1.8 * var(--u)) / 1.1 var(--schrift-haus); }
 .erg-voll__kopf small { color: #9aa7ba; }
 .erg-voll__frei { flex: 1; }
 .erg-voll__kopf .erg-voll__zurueck { font: 700 calc(0.85 * var(--u)) / 1 var(--schrift-zahl); padding: calc(0.5 * var(--u)) calc(0.8 * var(--u)); min-height: 0; background: transparent; color: #cfd6df; border: 1px solid rgba(244, 230, 196, 0.3); border-radius: calc(0.35 * var(--u)); cursor: pointer; }
