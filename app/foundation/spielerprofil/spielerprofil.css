@@ -437,6 +437,7 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-bz-narbe.is-gut { color: var(--bc-gut); border-color: rgba(98, 211, 148, 0.5); background: rgba(98, 211, 148, 0.1); }
 .spr-bz-satz { grid-area: satz; margin-top: 0.4em; font-size: 0.9em; color: var(--bc-leise); line-height: 1.3; }
 .spr-bz-satz b { color: var(--bc-creme); font-weight: 600; }
+.spr-bz-zusammen { color: var(--bc-creme); font-weight: 600; }
 .spr-bz-satz em { font-style: normal; font-weight: 600; }
 .spr-t-bez .spr-pan:last-child .spr-pb { gap: 0.55em; }
 

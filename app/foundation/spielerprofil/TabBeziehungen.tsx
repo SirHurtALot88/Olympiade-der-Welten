@@ -58,6 +58,12 @@ function Karte({ zeile, onOpenPlayer, eingehendFuer }: { zeile: BeziehungsZeile;
       </span>
       <span className="spr-bz-satz">
         {eingehendFuer ? <b>{zeile.name} sieht {eingehendFuer} als {zeile.stufeName}. </b> : null}
+        {zeile.zusammen ? (
+          <span className="spr-bz-zusammen" data-testid={`bz-zusammen-${zeile.spielerId}`}>
+            {zeile.zusammen.vorspann}
+            <TeamLink id={zeile.zusammen.klubId} als="span">{zeile.zusammen.klubName}</TeamLink>.{" "}
+          </span>
+        ) : null}
         {zeile.anlass}
         {!eingehendFuer && zeile.gegenStufeName ? (
           <>

@@ -20,6 +20,8 @@ export const TIPP = {
   /** So viel besser als der Sechstbeste muss der Freund sein. */
   mindestVorsprung: 8,
   jeSaison: 2,
+  /** Fenster-Tipps und Tipps von Neuzugaengen zusammen (Teil `bekannte`). */
+  jeSaisonGesamt: 3,
   wissen: 25,
   wissenScout: 50,
   abrechnungEinsaetze: 5,

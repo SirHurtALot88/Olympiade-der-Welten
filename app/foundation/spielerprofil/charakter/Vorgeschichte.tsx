@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { NamenText } from "@/app/foundation/shared/NamenText";
 import type { BeziehungenAnzeige, BeziehungsZeile } from "@/lib/beziehungen/beziehungen-anzeige";
 import { FamilieZeichen } from "@/app/foundation/shared/FamilieZeichen";
+import { TeamLink } from "@/components/foundation/broadcast";
 import { pronomen } from "@/lib/text/pronomen";
 
 /**
@@ -20,7 +21,15 @@ function Zeile({ z, onOpenPlayer }: { z: BeziehungsZeile; onOpenPlayer?: (id: st
         {z.name}
       </button>{" "}
       <i style={{ color: z.farbe }}>{z.familie ? <FamilieZeichen /> : null}{z.stufeName}</i>{" "}
-      <span>{z.anlass}</span>
+      <span>
+        {z.zusammen ? (
+          <b className="chk-vg-zusammen" data-testid={`vg-zusammen-${z.spielerId}`}>
+            {z.zusammen.vorspann}
+            <TeamLink id={z.zusammen.klubId} als="span">{z.zusammen.klubName}</TeamLink>.{" "}
+          </b>
+        ) : null}
+        {z.anlass}
+      </span>
     </p>
   );
 }

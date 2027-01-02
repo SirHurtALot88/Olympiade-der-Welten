@@ -7478,7 +7478,9 @@ export type SeasonState = {
   loreBeziehungen?: { seasonId: string | null; nachgetragen: boolean; quellen: string[] } | null;
   /** AUSWÄRTSREISEN (28.12., lib/reisen/, Teil `reisen`): eigene Wahlen, gebuchte Fahrten und Rückzahlungen aus dem Reisetopf. */
   reisen?: ReisenStand | null;
-  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number }>>; gebucht?: string[] } | null;
+  spielerBeziehungen?: { version: 1; von: Record<string, Record<string, { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; zusammen?: { klubId: string; klubName: string; saisons: number } }>>; gebucht?: string[] } | null;
+  /** MITGEBRACHTE BEKANNTE (02.01., lib/beziehungen/bekannte.ts, Teil `bekannte`): Klub je Spieler seit wann, und die frischen Neuzugaenge. */
+  bekannte?: import("@/lib/beziehungen/bekannte").BekannteStand | null;
   /** SCHIRI_REGEL (15.12., lib/resolve/schiri-regel.ts): Wechselliste der laufenden Saison. */
   schiriRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /**

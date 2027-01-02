@@ -8,6 +8,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { menschenAnsage } from "@/lib/season/menschen/ansage";
+import { menschenBekannte } from "@/lib/season/menschen/bekannte";
 import { menschenBewaehrung } from "@/lib/season/menschen/bewaehrung";
 import { menschenBeziehungen } from "@/lib/season/menschen/beziehungen";
 import { menschenChronik } from "@/lib/season/menschen/chronik";
@@ -23,6 +24,8 @@ import type { MenschenKontext, MenschenSchritt } from "@/lib/season/menschen/kon
 
 export const MENSCHEN_SCHRITTE: ReadonlyArray<{ name: string; schritt: MenschenSchritt }> = [
   { name: "beziehungen", schritt: menschenBeziehungen },
+  // Nach dem Zusammenwachsen: wer neu da ist, bringt alte Kameraden mit.
+  { name: "bekannte", schritt: menschenBekannte },
   { name: "gespraech", schritt: menschenGespraech },
   // Nach dem Gespräch: was dort geplatzt ist, kann jetzt in der Zeitung stehen.
   { name: "presse", schritt: menschenPresse },
