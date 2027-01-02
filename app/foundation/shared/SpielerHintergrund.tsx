@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { NamenText } from "@/app/foundation/shared/NamenText";
 import { holeSpielerLore, type SpielerLore } from "@/app/foundation/shared/spieler-lore-client";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 
@@ -37,7 +38,7 @@ export function SpielerHintergrund({ playerId }: { playerId: string }) {
           <button type="button" className="spt-knopf" aria-expanded={offen} onClick={() => setOffenFuer(offen ? null : playerId)} data-testid="spieler-geschichte-knopf">
             <span aria-hidden="true">{offen ? "▾" : "▸"}</span> Geschichte
           </button>
-          {offen ? <div className="spt-geschichte" data-testid="spieler-geschichte">{geschichte}</div> : null}
+          {offen ? <div className="spt-geschichte" data-testid="spieler-geschichte"><NamenText text={geschichte} selbstId={playerId} /></div> : null}
         </>
       ) : null}
     </div>
