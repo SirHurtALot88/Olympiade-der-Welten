@@ -8,12 +8,14 @@
  *
  * Alle Zahlen kommen aus `lib/lineups/nach-dem-spieltag.ts` (gespeicherte Werte, keine zweite Rechnung).
  */
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 
 import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
 import { BcFormPfeil, BcIcon, BcMoralGesicht, BcPanel, BcReiter, BcReiterZeile, SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import {
+  baueHinweisZeilen,
   baueNachDemSpieltag,
   type FormZeile,
   type NachDemSpieltag as NachDemSpieltagDaten,
@@ -65,35 +67,34 @@ function NamenReihe({ spieler }: { spieler: readonly { playerId: string; name: s
   );
 }
 
-/** Grund-Satz mit den Zahlen in Creme und der Erschoepfung in Bernstein (Mockup: `.gr b`). */
-function WarumText({ text }: { text: string }) {
-  const teile: ReactNode[] = [];
-  const re = /((?:Leistung |erwartete )\d+)|(Die Erschöpfung bremst zusätzlich \([^)]*\)\.?)/g;
-  let letzte = 0;
-  let treffer: RegExpExecArray | null;
-  let i = 0;
-  while ((treffer = re.exec(text)) !== null) {
-    if (treffer.index > letzte) teile.push(text.slice(letzte, treffer.index));
-    if (treffer[1]) {
-      const [, wort, zahl] = /^(\D+)(\d+)$/.exec(treffer[1]) ?? [];
-      teile.push(<span key={i++}>{wort}<b>{zahl}</b></span>);
-    } else teile.push(<b key={i++} className="nds-acht">{treffer[2]}</b>);
-    letzte = treffer.index + treffer[0].length;
-  }
-  if (letzte < text.length) teile.push(text.slice(letzte));
-  return <>{teile}</>;
-}
+const ANTEIL_KURZ: Record<string, string> = { leistung: "Leistung", mitte: "zur Mitte", verletzung: "Verletzt" };
+const HINWEIS_ZEICHEN = { verletzung: "kreuz", erschoepfung: "blitz", kalt: "ab", moral: "info" } as const;
 
-/** Die Anteile, die zusammen den Wert ergeben: "+21 Zug zur Mitte · \u221210 Verletzt". */
-function Anteile({ z }: { z: FormZeile }) {
-  if (z.anteile.length < 2) return null;
+/** Warum in Kürze: Disziplin-Zeichen, „59 statt 50“, farbige Anteile. Der ganze Satz steht im Hover. */
+function Warum({ z }: { z: FormZeile }) {
+  const src = z.disziplinId && z.eingesetzt !== false ? getDisciplineIconSrc(z.disziplinId, z.disziplinName ?? "") : null;
+  const verletzt = z.bremse?.art === "verletzung";
+  const tage = z.verletzung?.nochSpieltage;
   return (
-    <span className="nds-anteile" data-testid="nds-anteile" title="Alle Anteile zusammen ergeben den Wert links">
-      {z.anteile.map((a) => (
-        <span key={a.id} className={`nds-anteil ${ton(a.wert)}`}>
-          <b className="bc-t">{vz(a.wert)}</b> {a.label}
+    <span className="nds-gr" title={z.warum} aria-label={z.warum}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="nds-dzeichen" src={src} alt={z.disziplinName ?? ""} />
+      ) : null}
+      {z.eingesetzt !== false && z.leistungPerz != null && z.erwartungPerz != null ? (
+        <span className="nds-statt"><b>{z.leistungPerz}</b> statt {z.erwartungPerz}</span>
+      ) : null}
+      {z.eingesetzt === false && !verletzt ? <span className="nds-statt">kein Einsatz</span> : null}
+      {verletzt ? <span className="nds-statt nds-acht">verletzt{tage != null ? `, noch ${tage} ${tage === 1 ? "Spieltag" : "Spieltage"}` : ""}</span> : null}
+      {z.anteile.length > 1 ? (
+        <span className="nds-anteile" data-testid="nds-anteile">
+          {z.anteile.map((a) => (
+            <span key={a.id} className={`nds-anteil ${ton(a.wert)}`}>
+              <b className="bc-t">{vz(a.wert)}</b> {ANTEIL_KURZ[a.id] ?? a.label}
+            </span>
+          ))}
         </span>
-      ))}
+      ) : null}
     </span>
   );
 }
@@ -246,7 +247,7 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
               {daten.form.map((z) => (
                 <div key={z.playerId} className={`nds-mz${z.playerId === topId ? " is-an" : ""}`} data-testid="nds-form-zeile">
                   <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
-                  <span className="nds-nm"><b><SpielerLink id={z.playerId}>{z.name}</SpielerLink></b><span>{z.kurz}</span></span>
+                  <span className="nds-nm"><b><SpielerLink id={z.playerId}>{z.name}</SpielerLink></b></span>
                   <span className="nds-ww">
                     <BcFormPfeil stufe={z.stufeVorher} /><span className="nds-pfeil">→</span><BcFormPfeil stufe={z.stufeNachher} />
                   </span>
@@ -261,7 +262,7 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
                       <small>kein Einsatz</small>
                     )}
                   </span>
-                  <span className="nds-gr"><WarumText text={z.warum} /><Anteile z={z} /></span>
+                  <Warum z={z} />
                 </div>
               ))}
             </div>
@@ -297,11 +298,15 @@ export function ErgebnisSeite(props: ErgebnisSeiteProps) {
               <p className="nds-still">Bei der Moral steht nichts an, das sich bewegt.</p>
             )}
             <div className="nds-hinweis" data-testid="nds-hinweis">
-              <BcIcon name="info" />
-              <span>
-                <b>Was jetzt zu tun ist:</b>{" "}
-                {daten.hinweise.length > 0 ? daten.hinweise.map((h) => h.text).join(" ") : "Nichts Auffälliges: keiner ist erschöpft, verletzt oder auffällig kalt."}
-              </span>
+              <b>Was jetzt zu tun ist</b>
+              {baueHinweisZeilen(daten).map((h) => (
+                <span key={h.playerId} className="nds-hz" title={`${h.name}: ${h.text}`}>
+                  <BcIcon name={HINWEIS_ZEICHEN[h.art]} />
+                  <SpielerLink id={h.playerId} als="span">{h.name}</SpielerLink>
+                  <span>{h.text}</span>
+                </span>
+              ))}
+              {daten.hinweise.length === 0 ? <span>Nichts Auffälliges.</span> : null}
             </div>
             <div className="nds-erg">
               <div className="nds-rk" style={{ "--pc": "var(--bc-gut)" } as CSSProperties} data-testid="nds-heiss">

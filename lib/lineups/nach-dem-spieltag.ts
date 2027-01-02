@@ -14,6 +14,7 @@ import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { duellErgebnisAnzeige, duellErgebnisText, gruppenWertText } from "@/lib/foundation/ergebnis-anzeige";
 import type { DisciplineResultRecord, GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
+import { moralGrundText } from "@/lib/morale/moral-grund-text";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import {
   FORM_ERSCHOEPFUNG_SCHWELLE,
@@ -285,7 +286,7 @@ export function baueMoralZeilen(gameState: GameState | null | undefined, teamId:
       name: namen.get(z.playerId) ?? z.playerId,
       moral: z.morale,
       wort: moralStufe(z.morale).wort,
-      grund: grund?.label ?? null,
+      grund: grund ? moralGrundText(grund.reasonId, grund.label) : null,
       delta: vorher != null ? Number((z.morale - vorher).toFixed(1)) : grund ? grund.valueDelta : null,
       vorher,
     });
@@ -350,6 +351,35 @@ export function baueHinweise(input: {
     });
   }
   return hinweise;
+}
+
+export type HinweisZeile = { playerId: string; name: string; art: "verletzung" | "erschoepfung" | "kalt" | "moral"; text: string };
+
+/** „Was jetzt zu tun ist“ kurz: eine Zeile je Spieler, aus denselben Werten wie `baueHinweise`. */
+export function baueHinweisZeilen(daten: Pick<NachDemSpieltag, "form" | "moral" | "hinweise">): HinweisZeile[] {
+  const zeilen = new Map<string, HinweisZeile>();
+  for (const h of daten.hinweise) {
+    for (const name of h.namen) {
+      const form = daten.form.find((z) => z.name === name);
+      const moral = daten.moral.find((z) => z.name === name);
+      const playerId = form?.playerId ?? moral?.playerId;
+      if (!playerId) continue;
+      const art = h.id as HinweisZeile["art"];
+      const tage = form?.verletzung?.nochSpieltage;
+      const text =
+        art === "verletzung"
+          ? `verletzt${tage != null ? `, noch ${tage} ${tage === 1 ? "Spieltag" : "Spieltage"}` : ""}`
+          : art === "erschoepfung"
+            ? "erschöpft: Pause geben"
+            : art === "kalt"
+              ? "kalt: nicht auf Schlüsselplätze"
+              : `Moral unter ${MORAL_UNZUFRIEDEN_BIS}${moral?.grund ? `: ${moral.grund}` : ""}`;
+      const da = zeilen.get(playerId);
+      if (da) da.text = `${da.text} · ${text}`;
+      else zeilen.set(playerId, { playerId, name, art, text });
+    }
+  }
+  return [...zeilen.values()];
 }
 
 /** Wie lange ein Spieler noch gesperrt ist, aus der gespeicherten Verfuegbarkeit (`getPlayerAvailabilityView`, naechster Spieltag). */
