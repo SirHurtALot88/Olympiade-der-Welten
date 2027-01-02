@@ -100,3 +100,13 @@ describe("Abgleich Wareneinkauf mit Datenbank", () => {
     expect(await loadEinkaufAbgleich(db.prisma, 2027)).toMatchObject({ vorjahrBezahlt: 4, euer25a: 14, versand: 4, versandSteuer: 0.64 });
   }, T);
 });
+
+describe("mögliche fehlende Rechnung", () => {
+  it("normaler Einkaufsversand löst keinen Alarm aus, ein fehlendes Display schon", async () => {
+    const { fehlendeRechnung } = await import("./einkaufAbgleich");
+    expect(fehlendeRechnung(10 * 1.6, 10)).toBe(0);
+    expect(fehlendeRechnung(10 * 1.6 + 4, 10)).toBe(0);
+    expect(fehlendeRechnung(60 + 16, 10)).toBe(60);
+    expect(fehlendeRechnung(0, 0)).toBe(0);
+  });
+});

@@ -54,13 +54,15 @@ export interface ZugangZeile {
   menge: number;
   rest: number;
   am: string;
-  /** Wann Chris den Topf bestätigt hat (ISO); null = offen (Pflicht beim Wareneingang). */
+  /** Einkaufspreis je Stück brutto; null = fehlt. */
+  ekBrutto: number | null;
+  /** Wann Chris den Topf bestätigt hat (ISO), falls je; keine Pflicht mehr (Chris 02.01.2027: LEC setzt § 25a selbst). */
   bestaetigt: string | null;
 }
 
 /** Zugänge seit dem Stichtag (für die Steuerseite): offene zuerst, dann die neuesten. */
 export async function loadZugaenge(prisma: PrismaClient, take = 200): Promise<ZugangZeile[]> {
-  const sel = { id: true, articleId: true, topf: true, herkunft: true, menge: true, rest: true, am: true, topfBestaetigt: true, article: { select: { nameRaw: true } } } as const;
+  const sel = { id: true, articleId: true, topf: true, herkunft: true, menge: true, rest: true, am: true, ekBrutto: true, topfBestaetigt: true, article: { select: { nameRaw: true } } } as const;
   const [offen, rest] = await Promise.all([
     prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: null }, orderBy: { am: "asc" }, take, select: sel }),
     prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: { not: null } }, orderBy: { am: "desc" }, take, select: sel }),
@@ -74,14 +76,20 @@ export async function loadZugaenge(prisma: PrismaClient, take = 200): Promise<Zu
     menge: r.menge,
     rest: r.rest,
     am: r.am.toISOString(),
+    ekBrutto: r.ekBrutto,
     bestaetigt: r.topfBestaetigt ? r.topfBestaetigt.toISOString() : null,
   }));
 }
 
-/** Offene Wareneingänge (Topf noch nicht bestätigt): Anzahl und das jüngste Los (für den Pflicht-Eintrag auf „Heute“). */
+/** Bedingung „Zugang ohne EK“: § 25a-Los ohne Einkaufspreis (die ganze Einnahme würde Differenz, also zu viel Steuer). Topf 19 ohne EK (Display-Ware) ist Regel. */
+export const OHNE_EK_WHERE = { herkunft: { not: "stichtag" }, topf: "25a", ekBrutto: null } as const;
+
+/**
+ * Wareneingänge, die Chris ansehen sollte: § 25a-Zugänge ohne EK (Anzahl und jüngstes Los, für den Eintrag auf „Heute“).
+ * Den Topf bestätigt niemand mehr: § 25a gilt von selbst, 19 % nur mit angehängter Rechnung mit Umsatzsteuer.
+ */
 export async function loadOffeneZugaenge(prisma: PrismaClient): Promise<{ anzahl: number; neuestesId: string | null }> {
-  const where = { herkunft: { not: "stichtag" }, topfBestaetigt: null };
-  const [anzahl, neu] = await Promise.all([prisma.stockLot.count({ where }), prisma.stockLot.findFirst({ where, orderBy: { createdAt: "desc" }, select: { id: true } })]);
+  const [anzahl, neu] = await Promise.all([prisma.stockLot.count({ where: OHNE_EK_WHERE }), prisma.stockLot.findFirst({ where: OHNE_EK_WHERE, orderBy: { createdAt: "desc" }, select: { id: true } })]);
   return { anzahl, neuestesId: neu?.id ?? null };
 }
 

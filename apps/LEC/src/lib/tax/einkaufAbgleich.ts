@@ -25,6 +25,20 @@ import { UST_IN_BRUTTO } from "./regime";
  */
 
 export const ABGLEICH_TOLERANZ = 1;
+/** Normaler Rest je Einkaufsbestellung (Einkaufsversand, von Chris am 02.01.2027 bestätigt: rund 1,60 €). */
+export const VERSAND_JE_EINKAUF = 1.6;
+/** Puffer über dem normalen Versand, bevor LEC eine fehlende Rechnung meldet (Monatsverschiebungen, Rundung). */
+export const RECHNUNG_PUFFER = 5;
+
+/**
+ * Möglicherweise fehlende Display- oder Händlerrechnung: der Teil des EÜR-Rests (§ 25a laut EÜR minus § 25a laut LEC), den der normale
+ * Einkaufsversand (1,60 € je Einkauf) nicht erklärt. `einkaeufe` zählt Einkaufspositionen, das sind mindestens so viele wie Bestellungen, der erlaubte
+ * Versand ist also eher zu hoch als zu niedrig (lieber kein Fehlalarm). Bis zum Puffer 0.
+ */
+export function fehlendeRechnung(rest: number, einkaeufe: number): number {
+  const offen = rest - VERSAND_JE_EINKAUF * Math.max(0, einkaeufe);
+  return offen > RECHNUNG_PUFFER ? r2(offen) : 0;
+}
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -44,6 +58,8 @@ export interface AbgleichMonatInput {
   ohneEk: number;
   /** Versand-Durchschnitt, den LEC bisher je Stück auf die § 25a-Zugänge schätzt (nur Vergleich). */
   versandSchaetzung?: number;
+  /** Einkaufspositionen des Monats (für den normalen Versand-Rest). */
+  einkaeufe?: number;
 }
 
 export interface AbgleichMonat extends AbgleichMonatInput {
@@ -58,6 +74,8 @@ export interface AbgleichMonat extends AbgleichMonatInput {
   ok: boolean | null;
   /** Monat ohne EÜR-Wert (nach dem letzten Abschluss): geschätzter Versand = Warenwert § 25a × bisherige Versandquote. */
   versandForecast: number | null;
+  /** Möglicherweise fehlende Display-/Händlerrechnung in diesem Monat (Rest über dem normalen Versand), null ohne EÜR-Wert. */
+  rechnungFehlt: number | null;
 }
 
 export interface AbgleichJahr {
@@ -90,15 +108,17 @@ export interface AbgleichJahr {
   versandForecast: number;
   /** Bisheriger Versand-Durchschnitt aus LEC für dieselben Monate (Vergleich). */
   versandSchaetzungLec: number;
+  /** Möglicherweise fehlende Display-/Händlerrechnung seit Januar (Rest über dem normalen Versand der Einkäufe). */
+  rechnungFehlt: number;
 }
 
 export function abgleichMonat(i: AbgleichMonatInput): AbgleichMonat {
-  if (i.euer === null) return { ...i, euerBrutto: null, euer25a: null, diffGesamt: null, diff25a: null, ok: null, versandForecast: null };
+  if (i.euer === null) return { ...i, euerBrutto: null, euer25a: null, diffGesamt: null, diff25a: null, ok: null, versandForecast: null, rechnungFehlt: null };
   const euerBrutto = r2(wareneinkaufBrutto(i.month, i.euer, i.belege19));
   const euer25a = r2(Math.max(0, euerBrutto - i.belege19));
   const diffGesamt = r2(euerBrutto - (i.lec25a + i.lec19 + i.lecOhneTopf));
   const diff25a = r2(euer25a - i.lec25a);
-  return { ...i, euerBrutto, euer25a, diffGesamt, diff25a, ok: Math.abs(diffGesamt) <= ABGLEICH_TOLERANZ && Math.abs(diff25a) <= ABGLEICH_TOLERANZ, versandForecast: null };
+  return { ...i, euerBrutto, euer25a, diffGesamt, diff25a, ok: Math.abs(diffGesamt) <= ABGLEICH_TOLERANZ && Math.abs(diff25a) <= ABGLEICH_TOLERANZ, versandForecast: null, rechnungFehlt: fehlendeRechnung(diff25a, i.einkaeufe ?? 0) };
 }
 
 /**
@@ -141,5 +161,6 @@ export function abgleichJahr(input: AbgleichMonatInput[], vorjahrBezahlt = 0): A
     versandSteuer: r2(fehltInLec * UST_IN_BRUTTO),
     versandForecast: r2(versandForecast),
     versandSchaetzungLec: r2(bisher.reduce((s, m) => s + (m.versandSchaetzung ?? 0), 0)),
+    rechnungFehlt: fehlendeRechnung(fehltInLec, bisher.reduce((s, m) => s + (m.einkaeufe ?? 0), 0)),
   };
 }

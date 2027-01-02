@@ -375,7 +375,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   const zg = input.zugaenge;
   if (zg && zg.anzahl > 0) {
     // Ohne `until`: der Eintrag gilt nur, solange er offen ist (kein Nachhalten im Merker). Schlüssel mit dem jüngsten offenen Los: kommt ein neuer Einkauf dazu, steht der Eintrag wieder da, auch wenn er schon abgehakt war.
-    fresh.push({ kind: "steuer", key: `steuer:zugaenge:${zg.neuestesId ?? "x"}`, title: `Topf beim Wareneingang: ${zg.anzahl} ${zg.anzahl === 1 ? "Einkauf" : "Einkäufe"} offen`, detail: "Mit USt-Rechnung (19 %) oder ohne (§ 25a)? Auf der Steuerseite bestätigen.", href: "/steuer#zugaenge" });
+    fresh.push({ kind: "steuer", key: `steuer:zugaenge:${zg.neuestesId ?? "x"}`, title: `Wareneingang ohne Einkaufspreis: ${zg.anzahl} ${zg.anzahl === 1 ? "Eingang" : "Eingänge"}`, detail: "Der Topf ist § 25a, aber ohne EK würde die ganze Einnahme besteuert. Auf der Steuerseite ansehen.", href: "/steuer#zugaenge" });
   }
   const rg = input.rechnungen;
   if (rg) {
@@ -437,7 +437,7 @@ export function summarize(entries: MorningEntry[], today: string): string {
   if (entries.some((e) => e.key === "kampagne-abruf")) parts.push("Anzeigen-Abruf fehlgeschlagen");
   else if (n("kampagne")) parts.push("Kampagnenbericht zu alt");
   if (entries.some((e) => e.key === "steuer:steuerart")) parts.push("Steuerart prüfen");
-  if (entries.some((e) => e.key.startsWith("steuer:zugaenge:"))) parts.push("Topf beim Wareneingang offen");
+  if (entries.some((e) => e.key.startsWith("steuer:zugaenge:"))) parts.push("Wareneingang ohne EK");
   if (entries.some((e) => e.key.startsWith("steuer:rechnung:"))) parts.push("Rechnungen prüfen");
   if (entries.some((e) => e.key.startsWith("steuer:abschluss:"))) parts.push("Monatsabschluss offen");
   if (n("fehler")) parts.push("Daten teils nicht geladen");

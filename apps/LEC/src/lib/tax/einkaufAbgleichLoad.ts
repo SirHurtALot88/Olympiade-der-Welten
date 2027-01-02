@@ -28,7 +28,7 @@ export async function loadEinkaufAbgleich(prisma: PrismaClient, year: number): P
   const monate: AbgleichMonatInput[] = Array.from({ length: 12 }, (_, m) => {
     const month = `${year}-${String(m + 1).padStart(2, "0")}`;
     const e = euer.find((x) => x.monat === m);
-    return { month, euer: e ? e.wareneinkauf : null, belege19: 0, lec25a: 0, lec19: 0, lecOhneTopf: 0, ohneEk: 0, versandSchaetzung: 0 };
+    return { month, euer: e ? e.wareneinkauf : null, belege19: 0, lec25a: 0, lec19: 0, lecOhneTopf: 0, ohneEk: 0, versandSchaetzung: 0, einkaeufe: 0 };
   });
   const zeile = (d: Date) => monate[Number(dayKey(d.toISOString()).slice(5, 7)) - 1];
 
@@ -43,6 +43,7 @@ export async function loadEinkaufAbgleich(prisma: PrismaClient, year: number): P
     } else z.lec19 += wert;
   }
   for (const p of purchases) {
+    if (p.qty > 0) zeile(p.date).einkaeufe = (zeile(p.date).einkaeufe ?? 0) + 1;
     if (mitLos.has(p.id) || p.qty <= 0) continue;
     zeile(p.date).lecOhneTopf += p.qty * p.unitEk;
   }

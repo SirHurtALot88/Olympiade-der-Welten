@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
+import { OHNE_EK_WHERE } from "./lotsSync";
+import { loadEinkaufAbgleich } from "./einkaufAbgleichLoad";
 import { startOfBerlinDay } from "../orders/days";
 
 /**
@@ -22,7 +24,7 @@ export interface AbschlussPunkt {
 }
 
 export const ABSCHLUSS_PUNKTE: AbschlussPunkt[] = [
-  { key: "zugaenge", label: "Wareneingänge mit Topf bestätigt", hilfe: "Jeder Einkauf des Monats hat „mit USt-Rechnung (19 %)“ oder „ohne (§ 25a)“. Prüft LEC selbst.", auto: true },
+  { key: "zugaenge", label: "Wareneingänge mit Einkaufspreis", hilfe: "Jeder § 25a-Eingang des Monats hat einen EK (sonst wird die ganze Einnahme Differenz). Den Topf setzt LEC selbst. Prüft LEC selbst.", auto: true },
   { key: "billbee", label: "Billbee-Abgleich", hilfe: "Bestellungen und Umsatz des Monats in Billbee und LEC stimmen überein, Stornos sind raus." },
   { key: "auszahlung", label: "eBay-Auszahlungen gegen Umsatz", hilfe: "Summe der eBay-Auszahlungen des Monats gegen den Umsatz in LEC; Abweichung erklärt (Gebühren, Zahlungen über den Monatswechsel)." },
   { key: "gebuehren", label: "eBay-Gebührenrechnung als Beleg", hilfe: "Monatsrechnung von eBay als Beleg erfasst; prüfen, ob dort deutsche Umsatzsteuer ausgewiesen ist (nur dann Vorsteuer)." },
@@ -40,6 +42,8 @@ export interface AbschlussStatusPunkt extends AbschlussPunkt {
   am: string | null;
   /** Nur Auto-Punkt: Zahl der offenen Zugänge. */
   offen?: number;
+  /** Hinweis von LEC zu einem von Hand abgehakten Punkt (z. B. mögliche fehlende Rechnung mit offenem Betrag). */
+  hinweis?: string;
 }
 
 export interface AbschlussStatus {
@@ -121,9 +125,16 @@ export async function setzeHaken(prisma: PrismaClient, month: string, key: strin
   return true;
 }
 
-/** Offene Zugänge (Topf nicht bestätigt) mit Datum im Monat. */
+/** Hinweis am Punkt „Händlerrechnungen zugeordnet“: der Wareneinkauf der EÜR liegt über den gebuchten Eingängen in LEC. */
+export function rechnungsHinweis(fehlt: number | null, euerFehlt: boolean): string | null {
+  if (euerFehlt) return "Der Wareneinkauf der EÜR ist für diesen Monat noch nicht eingetragen, der Abgleich mit den Rechnungen ist erst danach möglich.";
+  if (fehlt === null || fehlt <= 0) return null;
+  return `Laut EÜR wurde rund ${fehlt.toLocaleString("de-DE", { style: "currency", currency: "EUR" })} mehr eingekauft, als LEC gebucht hat (ohne den normalen Einkaufsversand). Möglicher Grund: Eine Display- oder Händlerrechnung fehlt noch als Beleg.`;
+}
+
+/** Offene Zugänge (§ 25a ohne EK) mit Datum im Monat. */
 async function offeneZugaengeImMonat(prisma: PrismaClient, month: string): Promise<number> {
-  return prisma.stockLot.count({ where: { herkunft: { not: "stichtag" }, topfBestaetigt: null, am: { gte: startOfBerlinDay(`${month}-01`), lt: startOfBerlinDay(`${naechsterMonat(month)}-01`) } } });
+  return prisma.stockLot.count({ where: { ...OHNE_EK_WHERE, am: { gte: startOfBerlinDay(`${month}-01`), lt: startOfBerlinDay(`${naechsterMonat(month)}-01`) } } });
 }
 
 /** Status aller anstehenden Monate (ab Dezember 2026 bis zum Vormonat), neuester zuerst. */
@@ -132,5 +143,15 @@ export async function loadAbschluesse(prisma: PrismaClient, today: string): Prom
   if (monate.length === 0) return [];
   const haken = await loadHaken(prisma);
   const offen = await Promise.all(monate.map((m) => offeneZugaengeImMonat(prisma, m)));
-  return monate.map((m, i) => abschlussStatus(m, haken, offen[i])).reverse();
+  const abgleiche = new Map<number, Awaited<ReturnType<typeof loadEinkaufAbgleich>>>();
+  for (const y of new Set(monate.map((m) => Number(m.slice(0, 4))))) abgleiche.set(y, await loadEinkaufAbgleich(prisma, y));
+  return monate
+    .map((m, i) => {
+      const st = abschlussStatus(m, haken, offen[i]);
+      const am = abgleiche.get(Number(m.slice(0, 4)))?.monate.find((x) => x.month === m);
+      const hinweis = rechnungsHinweis(am?.rechnungFehlt ?? null, am?.euer === null);
+      if (hinweis) st.punkte = st.punkte.map((p) => (p.key === "haendler" ? { ...p, hinweis } : p));
+      return st;
+    })
+    .reverse();
 }

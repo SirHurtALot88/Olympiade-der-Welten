@@ -53,16 +53,16 @@ describe("Zugänge ab 01.01.2027 und Steuer am eBay-Angebot", () => {
     expect(await db.prisma.stockLot.findFirst({ where: { articleId: mitEk.id } })).toMatchObject({ topf: "25a", herkunft: "neu_ek" });
   }, DB_TEST_TIMEOUT_MS);
 
-  it("Pflicht beim Wareneingang: Zugang ist offen, bis der Topf bestätigt ist; Stichtag-Lose bleiben fest", async () => {
+  it("Kein Topf-Klick mehr: § 25a gilt von selbst; offen ist nur ein § 25a-Zugang ohne EK; Stichtag-Lose bleiben fest", async () => {
     await db.prisma.purchase.create({ data: { articleId: alt, date: new Date("2027-01-03T10:00:00Z"), qty: 1, unitEk: 2, source: "Billbee-Abgleich" } });
     await abgleichLose(db.prisma);
     const [z] = await loadZugaenge(db.prisma);
-    expect(z).toMatchObject({ topf: "25a", herkunft: "nachkauf", name: "Alt", bestaetigt: null });
+    expect(z).toMatchObject({ topf: "25a", herkunft: "nachkauf", name: "Alt", bestaetigt: null, ekBrutto: 2 });
+    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 0, neuestesId: null });
+    await db.prisma.stockLot.update({ where: { id: z.id }, data: { ekBrutto: null } });
     expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 1, neuestesId: z.id });
     expect(await setzeTopf(db.prisma, z.id, "19", JAN)).toEqual({ ok: true, verkauft: 0 });
-    expect((await db.prisma.stockLot.findUnique({ where: { id: z.id } }))).toMatchObject({ topf: "19", herkunft: "nachkauf_19", topfBestaetigt: JAN });
     expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 0, neuestesId: null });
-    expect((await loadZugaenge(db.prisma))[0].bestaetigt).toBe(JAN.toISOString());
     const stichtagLot = await db.prisma.stockLot.findFirst({ where: { herkunft: "stichtag" } });
     expect((await setzeTopf(db.prisma, stichtagLot!.id, "19")).ok).toBe(false);
   }, DB_TEST_TIMEOUT_MS);
