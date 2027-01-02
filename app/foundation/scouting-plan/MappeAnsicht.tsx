@@ -52,6 +52,9 @@ function sortWert(s: ScoutPlanSpieler, spalte: Spalte): number | string {
 
 type Props = {
   ansicht: ScoutPlanAnsicht;
+  /** Welche Auswahl der Mappe offen ist: "alle", "welt" oder die Nummer eines Suchprofils (von den Reitern der Seite gesteuert). */
+  filter: string;
+  onFilter: (filter: string) => void;
   /** Die gespeicherten Suchen der eigenen Profile, in der Reihenfolge der Reiter (nach ihnen ordnet auch der Server die Zeilen zu). */
   profile: ScoutProfilSuche[];
   /** Führt zu Schritt 1, mit diesem Profil ausgewählt. */
@@ -73,7 +76,7 @@ type Props = {
 export default function MappeAnsicht(p: Props) {
   const mappe = useMemo(() => p.ansicht.mappe ?? [], [p.ansicht.mappe]);
   const geldMax = { marktwert: p.ansicht.marktwertMax, gehalt: p.ansicht.gehaltMax };
-  const [filter, setFilter] = useSeitenStand<string>("mappe:filter", "alle");
+  const { filter, onFilter: setFilter } = p;
   const [sort, setSort] = useSeitenStand<{ spalte: Spalte; auf: boolean }>("mappe:sort", { spalte: "rang", auf: false });
   const [seite, setSeite] = useSeitenStand("mappe:seite", 0);
   const [stamm, setStamm] = useSeitenStand<StammFilter & { nurBezahlbar?: boolean }>("mappe:stamm", {});
@@ -139,7 +142,7 @@ export default function MappeAnsicht(p: Props) {
   const liste = useMemo(() => {
     const gefiltert = mappe.filter(
       (s) =>
-        (filter === "alle" ? inGanzerMappe(s) : filter === "favoriten" ? favoriten.has(s.id) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter))) &&
+        (filter === "alle" || filter === "favoriten" ? inGanzerMappe(s) : filter === "welt" ? s.weltstar : s.profile.includes(Number(filter))) &&
         passtStamm({ alter: s.alter, geschlecht: s.geschlecht, rasse: s.rasse, vereinslos: s.verein == null }, stamm) &&
         (!stamm.nurBezahlbar || s.bezahlbar),
     );
@@ -178,7 +181,7 @@ export default function MappeAnsicht(p: Props) {
     </button>
   );
 
-  const profilNr = filter !== "alle" && filter !== "favoriten" && filter !== "welt" ? Number(filter) : null;
+  const profilNr = filter !== "alle" && filter !== "welt" ? Number(filter) : null;
   const gesucht = profilNr != null ? p.profile[profilNr] : undefined;
   const marken = (i: number) => (p.profile[i] ? profilMarken(p.profile[i]!, p.ansicht.disziplinen) : []);
 
@@ -186,13 +189,14 @@ export default function MappeAnsicht(p: Props) {
     <div className="sp-buehne mappe">
       <section className="sp-pan">
         <div className="sp-pk">
-          <h2>Scout-Mappe</h2>
-          <div className="sp-tags">
-            {reiter("alle", "Ganze Mappe", mappe.filter(inGanzerMappe).length, "Die Spieler aus deinen Suchprofilen. Weltstars haben ihren eigenen Reiter.")}
-            {p.profile.map((_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length, `Gesucht: ${marken(i).join(" · ")}`))}
-            {reiter("welt", "Weltstars", mappe.filter((s) => s.weltstar).length)}
-            {reiter("favoriten", "★ Favoriten", mappe.filter((s) => favoriten.has(s.id)).length)}
-          </div>
+          {filter === "welt" ? (
+            <h2>Weltstars</h2>
+          ) : (
+            <div className="sp-tags" role="group" aria-label="Suchprofil">
+              {reiter("alle", "Alle Profile", mappe.filter(inGanzerMappe).length, "Die Spieler aus deinen Suchprofilen. Weltstars haben ihren eigenen Reiter.")}
+              {p.profile.map((_, i) => reiter(String(i), `Profil ${i + 1}`, mappe.filter((s) => s.profile.includes(i)).length, `Gesucht: ${marken(i).join(" · ")}`))}
+            </div>
+          )}
           <span className="sp-sp" />
           <small>★ steht auch auf der Merkliste im Draft und im Markt.</small>
           {spalten.angepasst ? (

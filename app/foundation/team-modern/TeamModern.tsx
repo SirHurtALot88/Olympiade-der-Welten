@@ -4,6 +4,7 @@ import { JeSpieltag } from "@/components/ui/GameTerm";
 import KlassenFarbTag from "@/app/foundation/KlassenFarbTag";
 import { kapitaensStilLabel } from "@/lib/foundation/anzeige-labels";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import KaderKarte from "@/app/foundation/team-modern/KaderKarte";
@@ -61,7 +62,7 @@ import KaderLandkarte from "./KaderLandkarte";
 import TeamAufloesung from "./TeamAufloesung";
 import TeamDepthChart from "./TeamDepthChart";
 import TeamEinsaetze from "./TeamEinsaetze";
-import TeamKopf, { TeamDach, type TeamReiterId } from "./TeamKopf";
+import TeamKopf, { TeamMerken, type TeamReiterId } from "./TeamKopf";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { leseTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { ligaFeldJeKader } from "@/lib/foundation/team-seite-modell";
@@ -73,10 +74,9 @@ import TeamLiga, { baueLigaZeilen } from "./TeamLiga";
 import TeamProfil from "./TeamProfil";
 import TeamTransfers from "./TeamTransfers";
 import { baueVertragsKacheln } from "./vertrags-kacheln";
-import { ohneDoppelte } from "./reiter-kurzwerte";
 import { PassendText } from "@/components/foundation/PassendText";
 import { GEHALT_IM_NEBEL, gehaltsKarte, kaderstaerkeKarte, marktwertKarte } from "@/lib/foundation/kennzahl-karte";
-import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
+import { ReiterZahlen, type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import type { VertragsZeile } from "./TeamVertraege";
 import TeamVertraegeAusblick from "./TeamVertraegeAusblick";
 import VertragsEnde from "@/app/foundation/shared/VertragsEnde";
@@ -91,6 +91,7 @@ import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
 import { LeidenMarken } from "@/components/foundation/leiden";
 import { transferlisteStandFuer } from "@/lib/foundation/transferliste-anzeige";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import "./team-modern.css";
 import "./team-ansichten.css";
 import { verletztHinweis, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
@@ -262,6 +263,7 @@ export default function TeamModern(props: TeamModernProps) {
   const [vizeSofortFragen, setVizeSofortFragen] = useState(false);
   // Sprung von einer Kopfkachel nach „Alle Teams“: gewünschte Sortierung (Chris 18.12.); jeder Reiterklick setzt sie zurück.
   // Seit 21.12. stehen die Kopfkacheln des EIGENEN Teams in der ersten Kopfzeile der Shell; ihr Klick merkt die Sortierung in `team-liga-einsprung`.
+  const [zahlenSlot, setZahlenSlot] = useState<HTMLDivElement | null>(null);
   const [ligaStart, setLigaStart] = useState<{ key: LigaSortSchluessel; richtung: "auf" | "ab" } | null>(() => leseTeamLigaEinsprung());
 
   const reiterTab: TeamReiterId = tab === "portraits" ? "roster" : tab;
@@ -878,15 +880,7 @@ export default function TeamModern(props: TeamModernProps) {
           },
         ]
       : [];
-  const dach = (
-    <TeamDach
-      dach={`${ligaName ? `${ligaName} › ` : "Team › "}${selectedTeam.name}`}
-      merken={props.onToggleTeamMerken ? { gemerkt: Boolean(props.teamGemerkt), name: selectedTeam.name, onToggle: props.onToggleTeamMerken } : null}
-    />
-  );
-  const zweiteZeile: SeitenKopfZeile = (kacheln) => (
-    <FoundationSeitenKennzahlen testId="team-kennzahlen" vorne={dach} kacheln={[...fremdKacheln, ...kacheln, ...vormerkKacheln]} />
-  );
+  const zweiteZeile: SeitenKopfZeile = (kacheln) => (zahlenSlot ? createPortal(<ReiterZahlen kacheln={[...fremdKacheln, ...kacheln, ...vormerkKacheln]} />, zahlenSlot) : null);
   // Seiten, die ihre Kacheln selbst rechnen, bekommen die Funktion nur beim eigenen Team; sonst zeigt die Zeile die drei Team-Werte.
   const kopfZeile = darfVerwalten ? zweiteZeile : undefined;
 
@@ -943,20 +937,20 @@ export default function TeamModern(props: TeamModernProps) {
       <TeamKopf
         aktiv={reiterTab}
         onReiter={(id) => { setLigaStart(null); props.onTab(id); }}
-        kurz={ohneDoppelte(
-          {
-            roster: { wert: spieler.length, note: `Soll ${soll}` },
-            depth: { wert: kaderLage.verletzt, note: "verletzt" },
-            einsaetze: { wert: "Saison", note: "wer spielt" },
-            contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-            transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: "→", note: "Chronik" },
-            profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
-            kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
-            liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
-          },
-          reiterTab,
-          darfVerwalten,
-        )}
+        kurz={{
+          roster: { wert: spieler.length, note: `Soll ${soll} · Pflicht ${deriveRosterTargets(selectedTeam).playerMin}` },
+          depth: { wert: kaderLage.verletzt, note: "verletzt" },
+          einsaetze: { wert: "Saison", note: "wer spielt" },
+          contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
+          transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: "→", note: "Chronik" },
+          profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
+          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
+          liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
+        }}
+        wappen={getStaticTeamLogoUrl(selectedTeam.teamId) ?? selectedTeam.logoPath ?? null}
+        teamName={selectedTeam.name}
+        slotRef={setZahlenSlot}
+        merken={props.onToggleTeamMerken ? <TeamMerken gemerkt={Boolean(props.teamGemerkt)} name={selectedTeam.name} onToggle={props.onToggleTeamMerken} /> : null}
       />
 
       {/* Steht die Karte darueber, behaelt der Koerper seine volle Hoehe und dieser Bereich scrollt (die Kacheln werden nicht flacher). */}

@@ -1825,29 +1825,24 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // einer einzigen Karte plus Erklärtext — in die Übersicht gefaltet
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
+            // Mit Scout-Kraft stehen alle Reiter des Scoutings in EINER Zeile auf der Seite selbst.
+            scoutKraftAktivFuer(gameState) ? null : (
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
-              // Neue Spiele mit Scout-Kraft (22.12.): der Scout-Plan ersetzt Übersicht, Aufträge und Report.
-              items={
-                scoutKraftAktivFuer(gameState)
-                  ? [
-                      { id: "overview", label: "Scout-Plan" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-                  : [
-                      { id: "overview", label: "Übersicht" },
-                      ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
-                      { id: "reports", label: "Scouting Report" },
-                      { id: "merkliste", label: "Merkliste" },
-                    ]
-              }
-              activeId={scoutKraftAktivFuer(gameState) && scoutingCenterTab !== "merkliste" ? "overview" : scoutingCenterTab}
+              items={[
+                { id: "overview", label: "Übersicht" },
+                ...(scoutAuftraegeAktivFuer(gameState) ? [{ id: "auftraege", label: "Aufträge" }] : []),
+                { id: "reports", label: "Scouting Report" },
+                { id: "merkliste", label: "Merkliste" },
+              ]}
+              activeId={scoutingCenterTab}
               onSelect={(id) => {
                 setScoutingCenterTab(id as typeof scoutingCenterTab);
                 syncFoundationViewInUrl("scoutingCenterV2", id, null, { push: true });
               }}
             />
+            )
           ) : activeView === "trainingCompact" ? (
             // Steuerung/Forecast-Subnav entfernt (Audit TR4): „Forecast" war kein eigener
             // Inhalt, sondern nur ein Scroll-Anker auf die Entwicklungsfilter derselben
@@ -2975,7 +2970,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           </section>
 
           <section className={`panel foundation-scouting-center-v2-panel${getViewClass("scoutingCenterV2")}`}>
-            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
+            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" && !scoutKraftAktivFuer(gameState) ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" && scoutKraftAktivFuer(gameState) ? (
               <>
@@ -2996,6 +2991,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
                 onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
                 mitRaum={props.mitRaum}
+                merkliste={{
+                  aktiv: scoutingCenterTab === "merkliste",
+                  inhalt: <FoundationMerklisteHost {...foundationMerklisteHostProps} />,
+                  onOeffnen: () => {
+                    setScoutingCenterTab("merkliste");
+                    syncFoundationViewInUrl("scoutingCenterV2", "merkliste", null, { push: true });
+                  },
+                  onSchliessen: () => {
+                    if (scoutingCenterTab !== "merkliste") return;
+                    setScoutingCenterTab("overview");
+                    syncFoundationViewInUrl("scoutingCenterV2", "overview", null, { push: true });
+                  },
+                }}
                 onInDenDraft={
                   ligaDraftTor.hinweis && !startStand?.vorstandOffen && !startStand?.sponsorOffen
                     ? () => {

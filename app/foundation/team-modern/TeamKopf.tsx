@@ -6,8 +6,7 @@
  * Regiebands (`FoundationSeitenKennzahlen`), nicht mehr in einer eigenen Zeile der Seite.
  */
 import type { ReactNode } from "react";
-import { BcIcon } from "@/components/foundation/broadcast";
-import { PassendText } from "@/components/foundation/PassendText";
+import { BcIcon, BcReiter, BcReiterZeile } from "@/components/foundation/broadcast";
 import type { BcIconName } from "@/components/foundation/broadcast/BcIcon";
 import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 
@@ -31,71 +30,61 @@ export default function TeamKopf({
   aktiv,
   onReiter,
   kurz,
+  wappen,
+  teamName,
+  slotRef,
+  merken,
 }: {
   aktiv: TeamReiterId;
   onReiter: (id: TeamReiterId) => void;
-  /** Kurzwerte je Kachel; fehlt ein Eintrag, zeigt die Kachel nur Symbol und Titel. Was oben schon steht, gehört nicht hinein. */
+  /** Kurzwerte je Reiter; fehlt ein Eintrag, zeigt der Reiter nur Symbol und Titel. */
   kurz?: Partial<Record<TeamReiterId, TeamKachelKurz>>;
+  wappen?: string | null;
+  teamName?: string;
+  /** Platz hinter den Reitern für Zahlen ohne eigenen Reiter (die Seite füllt ihn per Portal). */
+  slotRef?: (element: HTMLDivElement | null) => void;
+  /** Stern der Merkliste neben dem Wappen. */
+  merken?: ReactNode;
 }) {
   return (
-    <nav className="tsm-reiter" aria-label="Team-Bereiche" data-testid="team-kacheln" {...tastenReiter()}>
-      {TEAM_REITER.map((r) => {
-        const k = kurz?.[r.id];
-        return (
-          <button
-            key={r.id}
-            type="button"
-            role="tab"
-            aria-selected={aktiv === r.id}
-            className={`tsm-kachel${aktiv === r.id ? " is-an" : ""}`}
-            onClick={() => onReiter(r.id)}
-            title={k ? `${r.text}: ${k.wert}${k.note ? ` ${k.note}` : ""}` : undefined}
-            data-testid={`team-reiter-${r.id}`}
-          >
-            <span className="tsm-kachel__ic">
-              <BcIcon name={r.symbol} />
-            </span>
-            <span className="tsm-kachel__ti">{r.text}</span>
-            {k ? (
-              <span className="tsm-kachel__wert">
-                {typeof k.wert === "string" && k.wert.length > 8 ? <PassendText as="strong" className="bc-t" mindest={0.6}>{k.wert}</PassendText> : <strong className="bc-t">{k.wert}</strong>}
-                {k.note ? <span>{k.note}</span> : null}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
-    </nav>
+    <div className="tsm-reiterzeile" data-testid="team-kacheln" {...tastenReiter()}>
+      {merken ? <div className="tsm-reiterzeile__merk">{merken}</div> : null}
+      <BcReiterZeile wappen={wappen} wappenAlt={teamName}>
+        {TEAM_REITER.map((r) => {
+          const k = kurz?.[r.id];
+          return (
+            <BcReiter
+              key={r.id}
+              testId={`team-reiter-${r.id}`}
+              aktiv={aktiv === r.id}
+              onClick={() => onReiter(r.id)}
+              titel={r.text}
+              symbol={<BcIcon name={r.symbol} />}
+              wert={k?.wert}
+              wertNote={k?.note}
+              titelAttr={k ? `${r.text}: ${typeof k.wert === "string" || typeof k.wert === "number" ? k.wert : ""}${typeof k.note === "string" ? ` ${k.note}` : ""}` : r.text}
+            />
+          );
+        })}
+        <div className="tsm-reiterzeile__slot" ref={slotRef} />
+      </BcReiterZeile>
+    </div>
   );
 }
 
-/** Dachzeile samt Merken-Stern für die linke Spalte der zweiten Kopfzeile. */
-export function TeamDach({
-  dach,
-  merken,
-}: {
-  dach: ReactNode;
-  /** Stern der Merkliste; fehlt der Schreibweg, entfaellt er. */
-  merken?: { gemerkt: boolean; name: string; onToggle: () => void } | null;
-}) {
+/** Merken-Stern neben dem Wappen. */
+export function TeamMerken({ gemerkt, name, onToggle }: { gemerkt: boolean; name: string; onToggle: () => void }) {
   return (
-    <>
-      <span className="fb-sk-dach" data-testid="team-dachzeile">
-        {dach}
-      </span>
-      {merken ? (
-        <button
-          type="button"
-          className={`fb-sk-merk${merken.gemerkt ? " is-gemerkt" : ""}`}
-          aria-pressed={merken.gemerkt}
-          aria-label={merken.gemerkt ? `${merken.name} von der Merkliste nehmen` : `${merken.name} merken`}
-          title={merken.gemerkt ? "Team von der Merkliste nehmen" : "Team merken"}
-          onClick={merken.onToggle}
-          data-testid="team-merken"
-        >
-          {merken.gemerkt ? "★" : "☆"}
-        </button>
-      ) : null}
-    </>
+    <button
+      type="button"
+      className={`fb-sk-merk${gemerkt ? " is-gemerkt" : ""}`}
+      aria-pressed={gemerkt}
+      aria-label={gemerkt ? `${name} von der Merkliste nehmen` : `${name} merken`}
+      title={gemerkt ? "Team von der Merkliste nehmen" : "Team merken"}
+      onClick={onToggle}
+      data-testid="team-merken"
+    >
+      {gemerkt ? "★" : "☆"}
+    </button>
   );
 }
