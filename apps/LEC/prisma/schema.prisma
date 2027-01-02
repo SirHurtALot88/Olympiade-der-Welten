@@ -283,6 +283,8 @@ model PriceChange {
   at        DateTime @default(now())
   before    Float
   after     Float
+  /// Warum der Preis sich geändert hat (z. B. „Trash-Regel“); leer = von Hand, von eBay oder aus Billbee.
+  reason    String?
 
   @@index([articleId, at])
 }

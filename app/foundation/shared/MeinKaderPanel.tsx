@@ -52,6 +52,7 @@ export function MeinKaderListe({
   entwicklungsPlaetze = 0,
   platzFehlt = false,
   onProfil,
+  muede,
 }: {
   disziplinName: string;
   eigene: readonly EigenerSpieler[];
@@ -65,12 +66,41 @@ export function MeinKaderListe({
   /** Kader voll für den Gewählten: die Zeile zählt dann nicht „16 → 17“, sondern sagt „voll“. */
   platzFehlt?: boolean;
   onProfil: (playerId: string) => void;
+  /** Transfermarkt (Skizze 02.01.): kompakte Liste mit Müdigkeit statt Eignungsbalken, höchstens `zeilen` Zeilen (der Ausgewählte immer dabei), ohne Zähler. */
+  muede?: { werte: ReadonlyMap<string, number>; kandidatSpitze: number | null; zeilen: number };
 }) {
   const { zeilen, trennNach } = baueKaderListe({ eigene, kandidat });
   const eigenerKandidat = kandidat != null && eigene.some((s) => s.playerId === kandidat.playerId);
   const zaehler = baueZaehler({ kader, kandidatDazu: kandidat != null && !eigenerKandidat, pflicht, wunsch, max });
   const maxGesamt = max + entwicklungsPlaetze;
   const maxHinweis = entwicklungsPlaetze > 0 ? `${max} plus ${entwicklungsPlaetze} bis 23 Jahre. Im Draft selbst sind höchstens ${max} Picks möglich.` : undefined;
+  if (muede) {
+    const oben = zeilen.slice(0, muede.zeilen);
+    const neu = zeilen.find((z) => z.neu);
+    const liste = neu && !oben.includes(neu) ? [...oben.slice(0, muede.zeilen - 1), neu] : oben;
+    return (
+      <div className="mk-muede">
+        <div className="mks-titel"><h3 data-testid="mein-kader-kopf">Dein Kader in {disziplinName}</h3><span title="Erschöpfung heute (Konto plus Trainingsschicht); beim Neuen die höchste erwartete bis Saisonende">müde</span></div>
+        <div className="mkl" data-testid="mein-kader-liste">
+          {liste.length === 0 ? <div className="mkr leer">noch kein Spieler im Kader</div> : null}
+          {liste.map((z) => {
+            const m = z.neu ? muede.kandidatSpitze : (muede.werte.get(z.playerId) ?? null);
+            const hoch = m != null && m >= 50;
+            return (
+              <div key={z.playerId} className={`mkr kompakt${z.neu ? " neu" : ""}`} onClick={() => onProfil(z.playerId)} title="Profil öffnen" data-testid={z.neu ? "mein-kader-neu" : "mein-kader-spieler"} data-player-id={z.playerId}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {z.portraitUrl ? <img src={z.portraitUrl} alt="" loading="lazy" /> : <span className="bildleer" />}
+                <PassendText className="n" title={z.name}>{z.name}{z.verletzt ? <small className="rausmark" title={z.verletzungText ?? undefined}>verletzt</small> : null}</PassendText>
+                <span className="w t" title={`Eignung ${disziplinName}`}>{z.text}</span>
+                <span className="mkbal">{!z.neu && m != null ? <i className={hoch ? "hoch" : "z"} style={{ width: `${Math.max(0, Math.min(100, m))}%` }} /> : null}</span>
+                <span className={`m t${hoch ? " hoch" : ""}`}>{m != null ? (z.neu ? `bis ${Math.round(m)}` : Math.round(m)) : "—"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       {/* Der ganze Kader steht hier, nicht nur Spieler „in“ der Disziplin; sie ordnet und bewertet nur (Runde 5, R5-5). */}

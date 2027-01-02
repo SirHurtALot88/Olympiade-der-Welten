@@ -3013,6 +3013,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onNeuLaden={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
                 onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
+                onOpenProfil={(playerId: string) => void props.openPlayerProfileById?.(playerId, null, { push: true })}
+                onOpenMarkt={(playerId: string) => {
+                  props.setMarketFocusPlayerId?.(playerId);
+                  setFoundationView("marketV2", setActiveView);
+                }}
                 mitRaum={props.mitRaum}
                 merkliste={{
                   aktiv: scoutingCenterTab === "merkliste",

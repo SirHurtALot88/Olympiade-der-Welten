@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { dayKey } from "@/lib/orders/days";
 import { currentRate } from "@/lib/ads/rates";
-import { istGuenstigLange, ladenhueterDeckel, planeRunde, tageOhneVerkauf, GANZ_TEUER_AB, SEHR_TEUER_AB, TEUER_AB } from "@/lib/ads/regelwerk";
+import { istGuenstigLange, ladenhueterDeckel, planeRunde, zielspanne, tageOhneVerkauf, GANZ_TEUER_AB, SEHR_TEUER_AB, TEUER_AB } from "@/lib/ads/regelwerk";
 import { ladeRegelArtikel } from "@/lib/ads/regelwerkLoad";
 
 export const runtime = "nodejs";
@@ -12,7 +12,8 @@ export const dynamic = "force-dynamic";
  * Nur lesend, für Agenten mit Token (GET unter /api): in welche Stufe nach Tagen ohne Verkauf und Preis fallen die aktiven Angebote (Chris 31.12.2026),
  * wie viele Sätze über der neuen Obergrenze liegen und was die nächste Runde ändern würde. Ändert nichts.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const charge = new URL(req.url).searchParams.get("charge");
   const now = new Date();
   const { artikel, history } = await ladeRegelArtikel(prisma, now);
   const aktiv = artikel.filter((a) => a.active && a.stock !== null && a.stock > 0);
@@ -45,6 +46,16 @@ export async function GET() {
     if ((t ?? 0) > 180) guenstig.ueber180++;
     if (guenstig.beispiele.length < 15) guenstig.beispiele.push({ id: a.articleId, name: a.name, preis: a.price, satz: cur, tage: t });
   }
+  // ?charge=runde-JJJJ-MM-TT: Angebote, deren jüngster Satz aus dieser Charge stammt und über der heutigen Zielspanne liegt (Prüfung nach einer Regeländerung).
+  const ueberZiel: { id: string; name: string; itemId: string; vorher: number | null; satz: number; zielMax: number; tage: number | null }[] = [];
+  if (charge) {
+    for (const a of artikel) {
+      const e = currentRate(history.get(a.articleId)).entry;
+      if (!e || e.batch !== charge || e.prevRate === null || !(e.rate > e.prevRate)) continue;
+      const z = zielspanne(a);
+      if (e.rate > z.max + 1e-9) ueberZiel.push({ id: a.articleId, name: a.name, itemId: a.itemId, vorher: e.prevRate, satz: e.rate, zielMax: z.max, tage: tageOhneVerkauf(a) });
+    }
+  }
   const stufen: Record<string, number> = { unter180: 0, ueber180: 0, ueber365: 0 };
   for (const [k, n] of Object.entries(zaehl)) stufen[k.split("|")[0]] += n;
   return NextResponse.json({
@@ -57,5 +68,6 @@ export async function GET() {
     ueber50UeberDeckel: ueberDeckel.filter((x) => x.preis !== null && x.preis > SEHR_TEUER_AB).sort((x, y) => y.satz - x.satz).slice(0, 60),
     naechsteRunde: { vorschau: runde.vorschau, aktionen },
     guenstig,
+    ...(charge ? { charge, ueberZiel } : {}),
   });
 }

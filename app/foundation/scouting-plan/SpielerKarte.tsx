@@ -5,14 +5,7 @@ import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
 import type { ScoutPlanBericht, ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
 
 import SpielerFoto from "./SpielerFoto";
-import { urteilZeilen } from "./urteil-zeilen";
-import { NoteHover } from "./NoteHover";
 import { Fit, Geld, Klasse, Ring, Wert, type GeldMax } from "./Werte";
-
-/** `*Wort*` in den Sätzen ist fett. */
-function Fett({ text }: { text: string }) {
-  return <>{text.split(/\*([^*]+)\*/g).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t))}</>;
-}
 
 const KURZ: Record<string, string> = {
   power: "POW", health: "HEA", stamina: "STA", intelligence: "INT", awareness: "AWA", determination: "DET",
@@ -21,7 +14,7 @@ const KURZ: Record<string, string> = {
 const BEREICH: Record<string, string> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 
 /** `spieler` ist die Zeile aus der Liste: sie steht sofort da, `bericht` (Attribute, Disziplinen) folgt, sobald die Akte da ist. */
-export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, geldMax }: { spieler: ScoutPlanSpieler; bericht: ScoutPlanBericht | null; onOpenPlayer: (id: string) => void; urteil?: boolean; geldMax: GeldMax }) {
+export default function SpielerKarte({ spieler, bericht, onOpenPlayer, geldMax }: { spieler: ScoutPlanSpieler; bericht: ScoutPlanBericht | null; onOpenPlayer: (id: string) => void; geldMax: GeldMax }) {
   const s = bericht?.spieler ?? spieler;
   return (
     <>
@@ -38,26 +31,6 @@ export default function SpielerKarte({ spieler, bericht, onOpenPlayer, urteil, g
         </div>
         <Ring prozent={s.wissen} />
       </div>
-      {urteil ? (
-        <>
-          <div className="sp-zeugnis">
-            <div><span className="sp-gk">Scout-Note</span><NoteHover s={s} gross onOpen={() => onOpenPlayer(s.id)} /></div>
-            <div className="sp-urteil">
-              <b>{urteilZeilen(s.meinung).haupt}</b>
-              {urteilZeilen(s.meinung).haupt !== s.meinung.rat ? <span>{s.meinung.rat}</span> : null}
-              {bericht?.begruendung.verstaerkung.some((d) => d.hilft != null) ? <span>Verstärkt uns in {bericht.begruendung.verstaerkung.filter((d) => d.hilft).length} Disziplinen</span> : null}
-            </div>
-          </div>
-          <div className="sp-meinung" data-testid="scout-mappe-meinung">
-            {s.meinung.absaetze.map((t) => (
-              <p key={t}>
-                <Fett text={t} />
-              </p>
-            ))}
-          </div>
-          <button type="button" className="sp-ganz" onClick={() => onOpenPlayer(s.id)} data-testid="scout-mappe-ganzer-bericht">Ganzer Bericht ›</button>
-        </>
-      ) : null}
       <div className="sp-werte">
         <div><span className="sp-gk">Stärke</span><Wert wert={s.staerke} /></div>
         <div><span className="sp-gk">Potenzial</span><Wert wert={s.potenzial} /></div>
