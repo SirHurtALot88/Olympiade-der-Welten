@@ -306,6 +306,8 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   charakterNeun?: "neu";
   /** ZURUF_WIRKUNG (30.12.): spuerbare Folgen der Zurufe; nur zusammen mit `eingriffe`. */
   zurufWirkung?: "neu";
+  /** ZURUF_SCHUTZ (02.01.): Team-Befehl "Schuetzt den Kapitaen"; nur zusammen mit `zurufWirkung`. */
+  zurufSchutz?: "neu";
   /** BUEHNE MEHR INHALT (29.11., lib/resolve/buehne-inhalt.ts): drei Auftrittsrunden ("neu") oder eine ("alt"). */
   showcase?: BuehneInhaltRegel;
   /** BUEHNE MEHR INHALT (29.11.): drei Gaenge ("neu") oder einer ("alt"). */

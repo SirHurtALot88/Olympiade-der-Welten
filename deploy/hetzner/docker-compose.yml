@@ -1033,6 +1033,8 @@ services:
       OLY_KAMPFART_NACHTRAG: ${OLY_KAMPFART_NACHTRAG:-}
       # zuruf-wirkung (lib/resolve/zuruf-wirkung.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_ZURUF_WIRKUNG: ${OLY_ZURUF_WIRKUNG:-}
+      # zuruf-schutz (lib/resolve/zuruf-schutz.ts): "Schuetzt den Kapitaen", NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
+      OLY_ZURUF_SCHUTZ: ${OLY_ZURUF_SCHUTZ:-}
       # sponsor-ziel-tausch (lib/resolve/sponsor-ziel-tausch.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPONSOR_ZIEL_TAUSCH: ${OLY_SPONSOR_ZIEL_TAUSCH:-}
       # tdm-faellt (lib/resolve/tdm-faellt.ts): TDM-Kaempfer fallen schneller, NUR NEUE SPIELE; leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.

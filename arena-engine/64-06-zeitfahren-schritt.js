@@ -1164,6 +1164,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     zurufeSetzen:(liste)=>zrSetzen(liste),
     zurufProtokoll:()=>zrZ?zrZ.log.slice():[],
     zurufeQa:(q)=>zrQa(q),
+    zurufBilanz:(seite)=>zrBilanz(seite),
+    // nur Test/Messung: die gesetzte Rufliste stumm fahren (Messwerte wie in der Bilanz, aendert nichts) bzw. das Rennen selbst stumm zu Ende fahren (danach steht das Spiel fertig da)
+    zurufLauf:(saat)=>{ const M=MOTOREN["time-trial"], g=M.sichern(); try{ return zfZrLauf(saat); } finally { M.zurueck(g); } },
+    zurufSpielEnde:(saat)=>{ const M=MOTOREN["time-trial"], alt=stumm; stumm=true; try{ M.vorher(); M.bau(saat); M.lauf(); } finally { stumm=alt; } return done; },   // am Ende: hat sich jeder Ruf ausgewirkt? hoechstens ein stummer Lauf je Aufruf (Kern 20-10)
+    zurufSchutzQa:(v)=>{ const vorher=ZF_ZS_QA; ZF_ZS_QA=(v===true||v===false)?v:null; return vorher; },   // 02.01.: Messhebel echter Schutz (null = Umschlag)
     // 30.12., nur Messen/Test: faehrt die gesetzte Rundfahrt stumm zu Ende und gibt Gesamtzeiten (Anzeige-s), Rufprotokoll und Etappendauern (Spieluhr) zurueck; aendert am laufenden Spiel nichts.
     zurufWirkungProbe:(saat)=>{
       const M=MOTOREN["time-trial"], g=M.sichern(); M.vorher(); stumm=true;

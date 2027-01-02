@@ -53,7 +53,7 @@
   function zfRfBeiBau(saat){
     if(zfRfUebergang){ zfRfUebergang=false; return; }
     zfRfSatz=zfRfSatzLesen(); zfRfIdx=0; zfRfSaat0=normalisiereSaat(saat); zfRfVorher.clear(); zfRfSoloPunkte.clear(); zfRfEtappenZeit.length=0; zfRfDauer.length=0; zfRfTafel=null; zfRfLadePruefen=false; zfRfLadeSeit=null;
-    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu();
+    zfRfKontakteFrueher.length=0; zfRfKartenFrueher.length=0; zrNeu(); zfZsNeu();
     zfAbFlag=ZF_AB_QA!=null?!!ZF_AB_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.streckenAbschnitte==="abschnitte");
     zfEpFlag=ZF_EP_QA!=null?!!ZF_EP_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenProfil==="neu");
     zfElFlag=ZF_EL_QA!=null?!!ZF_EL_QA:!!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.zeitfahrenEtappenLaenge==="neu");
@@ -156,10 +156,10 @@
   // Stufe einer Steigung fuer Anzeige (Profil-Beschriftung): ab 5 m Berg, darunter Huegel (die festen 4 m der Klassik bleiben Huegel). Reine Anzeige, liest nur die Zone.
   const zfRfBergStufe=(z)=>z&&z.art==="steigung"?((z.h??50)*0.08>=5?"berg":"huegel"):null;
   // Sichern/Zurueck fuer MOTOREN["time-trial"] (83-02): ein Mess- oder Endstand-Lauf mitten in einem Live-Rennen darf dessen Stand nicht zerstoeren.
-  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern()}; }
+  function zfRfSichern(){ return {satz:zfRfSatz,idx:zfRfIdx,saat0:zfRfSaat0,uebergang:zfRfUebergang,vorher:new Map(zfRfVorher),solo:new Map(zfRfSoloPunkte),zeit:zfRfEtappenZeit.slice(),dauer:zfRfDauer.slice(),qa:ZF_RF_QA,tafel:zfRfTafel,lade:zfRfLadePruefen,ab:zfAbFlag,abQa:ZF_AB_QA,pf:zfEpFlag,el:zfElFlag,kn:zfKnFlag,ka:zfKaFlag,abs:zfAbsSichern(),zr:zrSichern(),zs:zfZsSichern()}; }
   function zfRfZurueck(a){
     if(!a){ zfRfAus(); return; }
-    zfAbsZurueck(a.abs); zrZurueck(a.zr);
+    zfAbsZurueck(a.abs); zrZurueck(a.zr); zfZsZurueck(a.zs);
     zfRfSatz=a.satz; zfRfIdx=a.idx; zfRfSaat0=a.saat0; zfRfUebergang=a.uebergang; zfAbFlag=!!a.ab; zfEpFlag=!!a.pf; zfElFlag=!!a.el; zfKnFlag=!!a.kn; zfKaFlag=!!a.ka;
     zfRfVorher.clear(); for(const [k,v] of a.vorher)zfRfVorher.set(k,v);
     zfRfSoloPunkte.clear(); for(const [k,v] of (a.solo||[]))zfRfSoloPunkte.set(k,v);
@@ -404,6 +404,8 @@
       if(lat<=S.reiheSeitM)reihe++;
       if(dist>=S.minM&&dl>=S.laengsM&&dist<=S.hinterM&&lat<=S.seitM&&dist<bestD){ bestD=dist; bestL=lat; best=o; }
     }
+    const sch=zfZsVordermann(u);   // SCHUTZ (02.01., 61-12b): ein zugeteilter Helfer in Windschatten-Lage spart mehr als ein zufaelliges Hinterrad
+    if(sch){ zfRfSog.set(u,sch); return sch.vm; }
     if(!best){ zfRfSog.delete(u); return null; }
     const feld=reihe>=S.reiheN;
     zfRfSog.set(u,{vm:best,abstand:bestD,seit:bestL,feld,spar:1-(feld?S.feld:S.hinterrad)*zfRfSchattenWirkung(u.pos)});
@@ -446,10 +448,11 @@
     dx/=l; dy/=l; const nx=-dy, ny=dx, g=Math.max(2,Math.round(zfIsoStufe()/18));   // g: Pixelblock der Iso-Welt, wie bei den Kontakt-Effekten (64-06)
     // PM-Sichtung 15.12. (zweite Runde): dezent. Drei duenne, halbtransparente Wind-Linien (2 px, hoechstens halb so lang wie die Figur, ohne dunklen Rand, leicht bluelich damit sie auch auf
     // Schnee lesbar sind) fliessen vom Vordermann an den Seiten des Laeufers vorbei nach hinten, entlang der Laufrichtung.
-    const le=Math.min(7*g,Math.max(12,0.4*Math.min(l,70))), br=4*g, amax=s.feld?0.85:0.75;
-    ctx.save(); ctx.lineCap="round"; ctx.lineWidth=2;
-    for(let i=0;i<3;i++){
-      const ph=((rennT*0.55+i/3)%1), a=amax*Math.min(1,3*Math.sin(Math.PI*ph)), seite=(i===1)?1:-1, hoch=[6,4,2][i];
+    const le=Math.min(7*g,Math.max(12,0.4*Math.min(l,70))), br=4*g, amax=s.schutz?1:s.feld?0.85:0.75;
+    ctx.save(); ctx.lineCap="round"; ctx.lineWidth=s.schutz?3:2;
+    const nl=s.schutz?6:3;   // kraeftigere Windlinien nur beim Schutz
+    for(let i=0;i<nl;i++){
+      const ph=((rennT*0.55+i/nl)%1), a=amax*Math.min(1,3*Math.sin(Math.PI*ph)), seite=(i%2===1)?1:-1, hoch=[6,4,2,8,5,3][i];
       const an=l*0.45-ph*(l*0.45+10*g);               // von der Hoehe des Vordermanns bis hinter den Laeufer
       const bx=x+nx*seite*br+dx*an, by=y-hoch*g+ny*seite*br+dy*an;
       ctx.strokeStyle="rgba(214,232,255,"+a.toFixed(3)+")";
@@ -530,7 +533,7 @@
     R.lagen.forEach((lage,li)=>{
       for(const u of aktiv){
         const s=zfRfR6W.get(u);
-        if(s.atk||zfZrHaelt(u)||zfZrOpfert(u)||rennT<s.cd||s.n>=K.jeLaeufer||s.ent.has(lage.id)||u.pos<lage.von||u.pos>lage.bis)continue;
+        if(s.atk||zfZrBleibt(u)||rennT<s.cd||s.n>=K.jeLaeufer||s.ent.has(lage.id)||u.pos<lage.von||u.pos>lage.bis)continue;
         if(aktivA>=K.gleichzeitig)continue;
         const rf=zfRfR6Rf(u); s.ent.add(lage.id);
         if(rf<K.kraftMin)continue;
@@ -543,7 +546,7 @@
         // 3. Mitgehen: wer jetzt direkt am Angreifer dran ist, entscheidet sofort
         let mit=0;
         for(const o of aktiv){
-          const so=zfRfR6W.get(o); if(o===u||so.atk||zfZrHaelt(o)||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
+          const so=zfRfR6W.get(o); if(o===u||so.atk||zfZrBleibt(o)||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
           const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
           const pm=(so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u))*zfChaNeig(o,"mitgehen");   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
           if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
@@ -561,7 +564,7 @@
       const solo=zfRfSolo(), vorn=new Set(a.gruppe.map(o=>o.seite));
       for(const seite of [0,1]){
         if(!solo&&vorn.has(seite))continue;
-        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&!zfZrHaelt(o)&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
+        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&!zfZrBleibt(o)&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
           .sort((p,q)=>(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
         let n=0;
         for(const o of kand){
@@ -676,6 +679,7 @@
   // Querversatz in Metern (Bild und Rechnung der Fuesse, 61-09 zfIsoFuss): glatte Glocke ueber die Dauer der Abloesung
   function zfRfR7Quer(u){
     if(!zfRfR7An())return 0;
+    const hq=zfZsQuer(u); if(hq!=null)return hq;   // SCHUTZ (61-12b): der Helfer faehrt auf der Linie des Kapitaens
     const s=zfRfR7W.get(u); if(!s)return 0;
     let q=s.sep||0;   // Mindest-Seitenabstand (siehe zfRfR7Schritt): nur solange zwei Figuren fast uebereinander stehen
     const K=ZF_RF_R7, a=s.aus;
@@ -717,7 +721,7 @@
       } }
     const a=Math.min(1,dt/zfSimVon(K.glaettS));
     for(const g of gr){
-      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u); };
+      const taugt=(u)=>{ const s6=zfRfR6W.get(u); return !(s6&&s6.atk)&&!u.leer&&u.pos<K.freiAb&&!zfZwAktiv(u)&&!zfZsHelfer(u)&&!zfZsFrei(u.seite); };
       const E=g.filter(u=>taugt(u)&&!(zfRfR7Von(u).aus));
       let M=0; for(const u of E)M+=roh.get(u); if(E.length)M/=E.length;
       for(const u of g){
@@ -726,6 +730,7 @@
         else if(E.length>=2&&E.includes(u)){
           ziel=1+K.zug*(M/roh.get(u)-1); ziel=Math.max(K.unten,Math.min(K.oben,ziel));
           if(ziel>1&&zfRfR7Rf(u)<K.kraftZug)ziel=1;
+          if(ziel<1&&zfZsKap(u))ziel=1;   // SCHUTZ: der Kapitaen behaelt sein Tempo
         }
         s.f+=(ziel-s.f)*a;
       }
@@ -741,7 +746,7 @@
       if(g.length>=3&&!sf.aus&&taugt(front)&&front.pos>=K.ab0){
         if(sf.fuehrt==null)sf.fuehrt=rennT;
         const leer=zfRfR7Rf(front)<K.kraftFuehr, reif=rennT-sf.fuehrt>=zfSimVon(K.fuehrS)*zfBzFuehrFaktor(front,g[1]);   // B3b: Persoenlichkeit und Beziehung zum Naechsten verschieben die Fuehrungszeit leicht
-        if((reif||leer||zfZrHaelt(front)||zfZrHaltung(front.seite)==="frei")&&!zfZrOpfert(front)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
+        if((reif||leer||zfZrHaelt(front)||zfZrHaltung(front.seite)==="frei")&&!zfZrOpfert(front)&&!zfZsDabei(front)&&nah&&rennT>=sf.sperre&&zfRfR7Breit(front)){
           const n=BAHNEN_N(), seite=((front.bahnZ+0.5)/n-0.5)<0?-1:1;
           sf.aus={t0:rennT,bis:rennT+zfSimVon(K.loeseS),seite,ueber:null,mit:g[1]}; R.nAbl++;
           const naechst=g[1];

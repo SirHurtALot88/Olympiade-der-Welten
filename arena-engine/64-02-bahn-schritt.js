@@ -72,7 +72,7 @@
         u.wechsel-=dt;
         u.bahnZ += (u.bahn-u.bahnZ)*Math.min(1,dt*6);
         if(u.wechsel<=0)u.bahnZ=u.bahn;
-      } else if(u.wechselCd<=0 && u.fertig==null){
+      } else if(u.wechselCd<=0 && u.fertig==null && !zfZsHelfer(u)){   // SCHUTZ (61-12b): der Helfer wechselt nicht selbst
         let wunsch=null;
         const frei=(b)=>b>=0&&b<BAHNEN_N()&&!LAEUFER.some(o=>o!==u&&o.fertig==null
           && Math.round(o.bahnZ)===b && Math.abs(o.pos-u.pos)<0.02);
@@ -86,7 +86,7 @@
               && o.pos-u.pos>0.004 && o.pos-u.pos<zfRfSuchAbstand());
             if(kandidat){wunsch=b;break;}
           }
-        } else if(u.imSchatten && u.pos>=u.ab){   // vorbei: raus aus dem Sog
+        } else if(u.imSchatten && u.pos>=u.ab && !zfZsKap(u)){   // vorbei: raus aus dem Sog
           wunsch=frei(u.bahn+1)?u.bahn+1:(frei(u.bahn-1)?u.bahn-1:null);
         }
         if(wunsch!=null && rr()<(0.25+u.WENDIGKEIT*0.009)*dt*3){
@@ -178,6 +178,7 @@
       if(zfStreckeF()!==1)zehr/=zfStreckeF();
       // TAKESHI-KURS lang (29.11.): die Puste reicht wie auf dem Grundkurs fuer das ganze Rennen (je Sekunde / Faktor).
       else if(BA().kursF&&BA().pusteJeRennen!==false)zehr/=BA().kursF;
+      zfZsBuchen(u,zehr,dt);              // ZURUFE (61-12b): gesparte Puste mitzaehlen, nur Lesen
       u.reserve=Math.max(0,u.reserve-zehr*dt*10);
       if(BA().rundePuste)staffelRundeBuchen(u);
       // ---- PUSTE LAEDT WIEDER AUF (13.09.).

@@ -173,6 +173,7 @@
     if(u.pos<=b.pos-gap)return;
     const sp=Math.min(zfAbsSpuren(b.pos),zfAbsSpuren(u.pos));
     if(sp>2)return;                                           // breit genug: Ueberholen frei, wie vorher
+    if(u.seite===b.seite&&(zfZsDabei(u)||zfZsDabei(b)))return;   // SCHUTZ (61-12b): Kapitaen und Helfer machen einander Platz
     if(sp-zfAbsPlatz(b)>=zfAbsPlatz(u)-1e-9)return;            // passt daneben (Gnom neben Mensch): vorbei
     const fr=zfAbsFrei.get(u); if(fr&&fr.has(b))return;        // nach gelungenem Tackle darf er an diesem Mann vorbei
     u.pos=Math.max(vor,b.pos-gap); u.v=Math.min(u.v||0,b.v||0);
