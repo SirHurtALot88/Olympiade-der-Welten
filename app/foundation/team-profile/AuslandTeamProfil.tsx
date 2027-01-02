@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { baueAuslandKader, baueAuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
+import { baueAuslandFinanzen, baueAuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
 import { saisonNr } from "@/lib/foundation/transfer-chronik";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 import { auslandKlubName, istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
@@ -34,7 +34,7 @@ export default function AuslandTeamProfil({
 }) {
   const seite = useMemo(() => baueAuslandTeamSeite({ gameState, klubId, meinTeamId, viewerOwnerId }), [gameState, klubId, meinTeamId, viewerOwnerId]);
   const [reiter, setReiter] = useSeitenStand<TeamProfilReiterId>("teamprofil:reiter", "ueberblick");
-  const kd = useMemo(() => (seite && reiter === "kader" ? baueAuslandKader(seite, viewerOwnerId) : null), [seite, reiter, viewerOwnerId]);
+  const geld = useMemo(() => (seite && reiter === "kader" ? baueAuslandFinanzen(seite) : null), [seite, reiter]);
   const transfers = useMemo(() => (seite && reiter === "finanzen" ? baueAuslandTransfers(seite) : null), [seite, reiter]);
   const team = seite?.sicht.teams.find((t) => t.teamId === klubId) ?? null;
 
@@ -49,11 +49,11 @@ export default function AuslandTeamProfil({
   return (
     <TeamUeberblick
       modell={seite.modell}
-      ausland={{ kontinentName: seite.kontinent.name, ergebnisse: seite.ergebnisse, fruehereSaisons: seite.fruehereSaisons, transfers }}
+      ausland={{ kontinentName: seite.kontinent.name, ergebnisse: seite.ergebnisse, fruehereSaisons: seite.fruehereSaisons, finanzen: geld, transfers }}
       reiter={reiter}
       onReiter={setReiter}
       verlauf={null}
-      kd={kd}
+      kd={null}
       fin={null}
       saisonNr={saisonNr(gameState.season?.id)}
       team={team}

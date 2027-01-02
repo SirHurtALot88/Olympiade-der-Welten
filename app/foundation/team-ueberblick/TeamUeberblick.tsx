@@ -25,7 +25,7 @@ import type { HeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-
 import { formatMvsKarte, formatPpKarte } from "@/lib/foundation/team-seite-karten";
 import type { TeamAchse } from "@/lib/foundation/team-seite-modell";
 import type { TeamFinanzen, TeamKaderDisziplinen as KaderDisziplinenModell, TeamVerlauf } from "@/lib/foundation/team-reiter-modell";
-import type { AuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
+import type { AuslandFinanzen, AuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
 import {
   UEBERBLICK_GEFAEHRLICH,
   type TeamUeberblickModell,
@@ -37,6 +37,7 @@ import { useTabellenSortierung } from "@/lib/ui/tabellen-sortierung";
 import DisziplinRangLeiste from "@/app/foundation/shared/DisziplinRangLeiste";
 import TeamFinanzenTransfers, { TeamNurTransfers } from "./TeamFinanzenTransfers";
 import TeamAuslandErgebnisse from "./TeamAuslandErgebnisse";
+import TeamAuslandFinanzen from "./TeamAuslandFinanzen";
 import TeamHeuteGegenUns from "./TeamHeuteGegenUns";
 import TeamKaderDisziplinen from "./TeamKaderDisziplinen";
 import TeamUeberblickBilder from "./TeamUeberblickBilder";
@@ -113,18 +114,19 @@ const REITER: ReadonlyArray<{ id: TeamProfilReiterId; text: string; hover: strin
   { id: "finanzen", text: "Finanzen und Transfers", hover: "Vermögen, Einnahmen und Ausgaben, Transferchronik, Arena und Sponsor (fremde Kassen im Nebel)" },
 ];
 
-/** Auslandsklub: was die Seite anders zeigt. Was es dort nicht gibt (Finanzen, PP je Disziplin, MVS), fällt weg. */
+/** Auslandsklub: was die Seite anders zeigt. Was es dort nicht gibt (PP je Disziplin, MVS), fällt weg. */
 export type TeamUeberblickAusland = {
   kontinentName: string;
   ergebnisse: AuslandTeamSeite["ergebnisse"];
   fruehereSaisons: AuslandTeamSeite["fruehereSaisons"];
+  finanzen: AuslandFinanzen | null;
   transfers: ReturnType<typeof baueAuslandTransfers> | null;
 };
 
 const REITER_AUSLAND: typeof REITER = [
   { id: "ueberblick", text: "Überblick", hover: "Kopf, Ergebnisse, Kader, Tabelle, letzte Transfers und Stärken" },
-  { id: "kader", text: "Kader und Verträge", hover: "Verträge nach Restlaufzeit und gebundene Gehälter" },
-  { id: "finanzen", text: "Transfers", hover: "Wechsel mit unseren Teams samt Ablöse" },
+  { id: "kader", text: "Finanzen", hover: "Kaderwert, Gehälter und Kasse: heutiger Stand und Verlauf über die Saisons" },
+  { id: "finanzen", text: "Transfers", hover: "Zugänge und Abgänge samt Ablöse" },
 ];
 
 export type TeamUeberblickProps = {
@@ -267,7 +269,8 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
         ))}
       </nav>
 
-      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} ohneMatrix={Boolean(ausland)} /> : null}
+      {reiter === "kader" && kd ? <TeamKaderDisziplinen kd={kd} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
+      {reiter === "kader" && ausland?.finanzen ? <TeamAuslandFinanzen modell={modell} fin={ausland.finanzen} saisonNr={saisonNr} onOpenPlayer={onOpenPlayer} /> : null}
       {reiter === "finanzen" && ausland?.transfers ? (
         <TeamNurTransfers fin={ausland.transfers} onOpenPlayer={onOpenPlayer} onOpenTeam={onOpenTeam} logoVon={logoVon} portraitVon={portraitVon} />
       ) : null}
@@ -476,7 +479,7 @@ export default function TeamUeberblick({ ausland, modell, reiter, onReiter, verl
             </div>
           </BcPanel>
 
-          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis" title={ausland ? "Wechsel zwischen Auslandsklubs werden nicht einzeln festgehalten" : undefined}>{ausland ? "Wechsel mit unseren Teams" : "öffentliche Ablösen"}</span>} data-testid="team-ueberblick-transfers">
+          <BcPanel className="tue-trf" titel="Letzte Transfers" kopfInhalt={<span className="tue-hinweis" title={ausland ? "Wechsel zwischen Auslandsklubs werden erst seit dem Einbau der Mitschrift festgehalten" : undefined}>öffentliche Ablösen</span>} data-testid="team-ueberblick-transfers">
             <div className="tue-trl">
               {modell.transfers.length === 0 ? <p className="tue-leer">Noch keine Transfers.</p> : null}
               {modell.transfers.map((t) => {
