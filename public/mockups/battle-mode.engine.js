@@ -84611,7 +84611,7 @@ function hypot(...werte) {
       if(zfZsAn()&&!folge&&!frisch&&(art==="schutz"||art==="opfern"))continue;
       const mk=folge?[zw.wort,zw.gut?"#6ee182":"#ff5a4d"]:ZF_ZR_MARKE[art]; if(!mk)continue;
       const fh=52.5*sk, gehoert=!frisch||rutsch||m.hoert;
-      zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?mk[1]:"#9aa0ab",txt:rutsch&&!folge?"RUTSCHT":(frisch&&m.hindert&&!folge?m.warum.toUpperCase():(gehoert?mk[0]:zfZrNein(m&&m.warum))),frisch:!!frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
+      zrZeichneMarke({x,fy:y+0.02*fh,fh,farbe:gehoert?(m&&m.hindert&&!folge?"#f0c14b":mk[1]):"#9aa0ab",txt:rutsch&&!folge?"RUTSCHT":(frisch&&m.hindert&&!folge?m.warum.toUpperCase():(gehoert?mk[0]:zfZrNein(m&&m.warum))),frisch:!!frisch,alter:frisch?(rennT-(rutsch?s.rutschT:m.t))/zfSimVon(1.2):0,gehoert,
         etikett:folge&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh)?(w,h)=>zfZwUeberName(x,y,fh,w,h):(!(art==="angriff"&&gehoert&&zfRfR6Von(u).atk)&&zfIsoImBlick(u)&&zfFreiImBild(x,y,fh))?(w,h)=>{ const bx=Math.max(w/2+2,Math.min(W-w/2-2,x)), pl=zfEtikPlatz(bx,w,Math.round(y-fh*1.18-h),h); return {x:bx+pl.dx,y:Math.max(h,y-fh*1.18-h/2+pl.dy)}; }:null});
     }
   }
