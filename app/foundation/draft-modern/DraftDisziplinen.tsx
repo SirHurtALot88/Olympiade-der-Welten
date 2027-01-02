@@ -18,19 +18,16 @@ export function DraftDisziplinen({ k, z }: { k: DraftKontext; z: DraftZeile }) {
   const namen = officialDisciplineWeightLabels as Record<string, string>;
   const imKader = k.meinKader.some((s) => s.playerId === z.item.playerId);
   const info = k.disziplinInfo ?? {};
-  // Unter dem Nebel ist der Platz eine Spanne: „sicher“ nur, wenn auch der schlechteste Fall reicht.
-  let stamm = 0;
-  let vielleicht = 0;
-  let luecken = 0;
-  let besserAlsBester = 0;
-  let offeneLuecken = 0;
-  const zeilen = officialDisciplineWeightOrder.map((d) => {
+  const ergebnis = officialDisciplineWeightOrder.map((d) => {
     const w = z.sicht.disziplinen[d];
     const slots = info[d]?.plaetze ?? 0;
     const name = namen[d] ?? d;
     let bester: React.ReactNode = <s />;
     let mitte: React.ReactNode = <b />;
     let titel = name;
+    // Unter dem Nebel ist der Platz eine Spanne: „sicher“ nur, wenn auch der schlechteste Fall reicht.
+    let art: "stamm" | "vielleicht" | "luecke" | "schwacheLuecke" | null = null;
+    let besser = false;
     if (w && w.schaetzung != null && w.von != null && w.bis != null && k.vorbereitung) {
       // Steht er schon im Kader, ist „dein Bester“ der Beste der anderen und er zählt sich nicht ein zweites Mal.
       const eigene = [...(k.vorbereitung.werte[d] ?? [])];
@@ -39,7 +36,7 @@ export function DraftDisziplinen({ k, z }: { k: DraftKontext; z: DraftZeile }) {
         if (i >= 0) eigene.splice(i, 1);
       }
       const top = eigene.length ? Math.round(Math.max(...eigene)) : null;
-      if (top == null || w.von > top) besserAlsBester += 1;
+      besser = top == null || w.von > top;
       const platz = platzImKader(eigene, w.von, w.bis);
       const platzText = platz.von === platz.bis ? `${platz.von}.` : `${platz.von}.–${platz.bis}.`;
       const luecke = eigene.length < slots;
@@ -52,19 +49,15 @@ export function DraftDisziplinen({ k, z }: { k: DraftKontext; z: DraftZeile }) {
       if (luecke) {
         // Grün nur, wenn er die Lücke brauchbar füllt: sonst läse sich auch ein schwacher Spieler wie ein Gewinn.
         const brauchbar = w.schaetzung >= EIGNUNG_ABDECKUNG;
-        if (brauchbar) {
-          luecken += 1;
-          stamm += 1;
-        } else offeneLuecken += 1;
+        art = brauchbar ? "luecke" : "schwacheLuecke";
         mitte = <b className={brauchbar ? "dd-stamm" : undefined} title={`${titel} · du hast erst ${eigene.length} Spieler dafür`}>Lücke</b>;
       } else {
         const istStamm = platz.bis <= slots;
-        if (istStamm) stamm += 1;
-        else if (platz.von <= slots) vielleicht += 1;
+        art = istStamm ? "stamm" : platz.von <= slots ? "vielleicht" : null;
         mitte = <b className={istStamm ? "dd-stamm" : undefined} title={titel}>{platzText.replace(".–", "–")}</b>;
       }
     }
-    return {
+    const zeile = {
       id: d,
       name,
       kategorie: info[d]?.kategorie ?? "power",
@@ -76,7 +69,16 @@ export function DraftDisziplinen({ k, z }: { k: DraftKontext; z: DraftZeile }) {
         </>
       ),
     };
+    return { zeile, art, besser };
   });
+  const zeilen = ergebnis.map((x) => x.zeile);
+  const anzahl = (art: string) => ergebnis.filter((x) => x.art === art).length;
+  const luecken = anzahl("luecke");
+  const offeneLuecken = anzahl("schwacheLuecke");
+  // Eine brauchbar gefüllte Lücke ist auch ein Stammplatz.
+  const stamm = anzahl("stamm") + luecken;
+  const vielleicht = anzahl("vielleicht");
+  const besserAlsBester = ergebnis.filter((x) => x.besser).length;
   return (
     <section className="dd" data-testid="draft-disziplinen">
       <header>
