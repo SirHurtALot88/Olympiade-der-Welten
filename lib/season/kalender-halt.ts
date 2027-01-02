@@ -11,6 +11,7 @@
  * gerade nicht im Raum sitzt, zählen als eigener (abwesender) Mensch und halten ohne Delegation auf.
  */
 import type { DelegationBereich, GameState } from "@/lib/data/olyDataTypes";
+import { kaderZuVollText } from "@/lib/market/kader-zu-voll";
 import { MARKT_RUNDEN, marktRundeVon } from "@/lib/season/markt-runden-stand";
 import { ligaDraftLaeuft } from "@/lib/draft/liga-draft-modell";
 import { startDraftOffen } from "@/lib/draft/draft-gehalt-anzeige";
@@ -144,7 +145,7 @@ export type KalenderFertigErgebnis =
       /** MARKTRUNDEN: alle waren fertig, die Woche bleibt und die nächste Runde beginnt (2 oder 3). */
       neueRunde?: number;
     }
-  | { ok: false; grund: "kein_halt" | "woche_vorbei" | "draft_laeuft" | "kein_mensch" | "kader_zu_klein"; meldung: string };
+  | { ok: false; grund: "kein_halt" | "woche_vorbei" | "draft_laeuft" | "kein_mensch" | "kader_zu_klein" | "kader_zu_voll"; meldung: string };
 
 /**
  * Meldet den Menschen, dem `teamId` gehört, für die Woche `wocheNr` fertig (oder nimmt das mit `fertig: false` zurück) und
@@ -181,7 +182,15 @@ export function meldeKalenderFertig(
       return { ok: false, grund: "kader_zu_klein", meldung: `Dein Kader hat nur ${kader} Spieler. Hol dir erst mindestens ${KADER_SPIELFAEHIG}.` };
     }
   }
+  // Nach Winterpause Woche 3 ist das Fenster zu: niemand geht mit zu vollem Kader hinaus (Chris, 02.01.).
+  const schliesstWinter = stand.woche.art === "winterpause" && stand.woche.imBlock === 3;
+  if (setzen && schliesstWinter) {
+    const zuVoll = kaderZuVollText(gameState, mensch.teamIds);
+    if (zuVoll) return { ok: false, grund: "kader_zu_voll", meldung: zuVoll };
+  }
   const teamIds = fertigeTeams(gameState, stand.woche.nr);
+  // Wer nach seinem „Fertig“ noch jemanden bekommen hat und nun zu voll ist, muss noch einmal ran.
+  if (schliesstWinter) for (const teamId of [...teamIds]) if (kaderZuVollText(gameState, [teamId])) teamIds.delete(teamId);
   for (const teamId of mensch.teamIds) {
     if (setzen) teamIds.add(teamId);
     else teamIds.delete(teamId);

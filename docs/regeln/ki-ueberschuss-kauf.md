@@ -21,7 +21,9 @@ Unverändert: Gehalt, Vorstandsrahmen, Rücklage, Mindestkader, Marktwert.
 
 ## Kurzer Ueberhang im Fenster (Stempel `fensterUeberhang`, Rueckweg `OLY_FENSTER_UEBERHANG=alt`)
 - Im Fenster zur Saisonmitte und zum Saisonwechsel darf jeder bis zwei ueber den Hoechstkader (bis 20), auch Menschen.
-- Fensterschluss (Spieltag nach der Mitte bzw. neue Saison): KI und Menschen mit delegierten Verkaeufen verkaufen automatisch an einen echten Klub.
-- Wer selbst verkauft und zu viele hat, kommt nicht weiter, bis er wieder bei hoechstens 18 ist (Koordinator 01.01., leicht aenderbar).
-- Nimmt keinen Ueberzaehligen jemand, bleibt er im Kader (keine Geister-Transfers).
+- Chris, 02.01.: „man darf mit übervollem kader gar nicht aus dem transferfenster raus“. Die Grenze gilt fuer Mensch und KI gleich.
+- Zeitpunkt zur Mitte: mit Kalender am Ende von Winterwoche 3, ohne Kalender vor den Aufstellungen des naechsten Spieltags, nie mitten in der Buchung eines Spieltags. Danach gibt es keinen Ueberhang mehr, auch wenn Spieltag 11 noch nicht gespielt ist.
+- KI und Menschen mit delegierten Verkaeufen verkaufen automatisch an einen echten Klub, den Billigsten der Bank zuerst. Nimmt ihn keiner, wird sein Vertrag aufgeloest (bis 02.01. blieb er im Kader).
+- Wer selbst verkauft und zu viele hat, kommt nicht weiter: „Fertig“ und Aufstellung nennen den Grund, der Knopf fuehrt zum Verkauf. Ohne Kaeufer hilft Vertrag aufloesen. Ein automatisches Aufloesen gibt es fuer ihn nie.
+- Wer fuer den Spieltag aufgestellt ist, wird nie automatisch verkauft oder aufgeloest. So bleibt D2 buchbar, wenn D1 schon gebucht ist.
 - Reiche KI-Klubs nennen nur Ziele, deren Abloese der Vorstand freigibt, sonst platzt das Angebot und sie gehen leer aus.

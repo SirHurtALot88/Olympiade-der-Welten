@@ -4,6 +4,7 @@
  * Auch für Teams, die ihre Transfers dauerhaft an die KI gegeben haben. Der Steuermodus im Spielstand wird nie geändert: die KI-Rechnungen
  * lesen eine Sicht, in der das Team als KI erscheint (wie `ki-delegierte-transfers.ts`). Was man zurückgestellt hat, bleibt liegen.
  */
+import { raeumeKaderUeberhang } from "@/lib/market/fenster-ueberhang-schluss";
 import { istWichtig, sprengtEinnahmen } from "@/lib/contracts/gehaltsmasse";
 import {
   applyContractRenewalAction,
@@ -147,5 +148,7 @@ export function kiMachtDieWinterWoche(eingabe: Eingabe): void {
   schritt("Abschluss", () => schliesseAb(eingabe));
   schritt("Verlängern", () => verlaengere(eingabe));
   schritt("Gebot", () => aendere(eingabe, (stand) => biete(stand, saveId, teamId, woche)));
+  // Vor dem Fensterschluss muss der Kader passen, sonst endet die Woche nicht.
+  if (woche === 3) schritt("Höchstkader", () => raeumeKaderUeberhang({ saveId, persistence, imAuftragVon: teamId }));
   schritt("Geld", () => gleicheTransferGeldAbUndSpeichere({ saveId, persistence }));
 }

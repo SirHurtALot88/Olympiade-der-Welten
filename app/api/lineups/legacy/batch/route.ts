@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { kaderZuVollText } from "@/lib/market/kader-zu-voll";
 import { NextResponse } from "next/server";
 
 import { applyAiLegacyLineupBatchLocally, ergaenzeDelegierteFormkarten } from "@/lib/ai/ai-legacy-lineup-batch-apply-service";
@@ -118,7 +119,10 @@ export async function PUT(request: Request) {
       activeOwnerId,
     });
     writeAuthByTeamId.set(team.teamId, writeAuth);
-    if (writeAuth.allowed) {
+    const zuVoll = writeAuth.allowed ? kaderZuVollText(save.gameState, [team.teamId]) : null;
+    if (zuVoll) {
+      rejectedResults.push({ teamId: team.teamId, ok: false, errors: [zuVoll], warnings: [] });
+    } else if (writeAuth.allowed) {
       authorizedTeams.push(team);
       collectedWarnings.push(...writeAuth.warnings);
     } else {
