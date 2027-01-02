@@ -6,11 +6,10 @@ import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
 import { gedaechtnisSumme, istKiTeam, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
-import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
+import { gegnerSpitze } from "@/lib/klub/klub-wille";
 import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon, laufendeAbmachungen, saisonNr } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
-import { klubNutzenAktivFuer } from "@/lib/resolve/klub-nutzen";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutKraftBekannte } from "@/lib/scouting/scout-kraft";
 
@@ -91,6 +90,18 @@ export function berichtSchonGegeben(gameState: GameState, geber: string, nehmer:
   return klubHandelVon(gameState).berichte.includes(berichtSchluessel(gameState, geber, nehmer, playerId));
 }
 
+/**
+ * Was ein Bericht dem Nehmer nützt. KI-Klub (Chris, 02.01.): nur wirklich Gewolltes zählt, Wunschziel 3, interessiert 2, sonst nichts
+ * (scouten kann er selbst); dazu 1 für eine Spitze seines nächsten Gegners. Ein Mensch schätzt selbst, dort bleibt der Wissenswert.
+ */
+export function berichtNutzen(gameState: GameState, geber: string, nehmer: string, playerId: string): number {
+  const wert = berichtWert(gameState, geber, nehmer, playerId);
+  if (!istKiTeam(gameState, nehmer)) return wert * klubGewichte(gameState, nehmer).bericht;
+  if (wert <= 0) return 0;
+  const stufe = interesseStufe(gameState, nehmer, playerId);
+  return stufe >= 2 ? stufe : gegnerSpitze(gameState, nehmer, playerId) ? 1 : 0;
+}
+
 /** Spieler eines Klubs, die der andere im Visier hat (KI: Merkliste ab „interessiert“, Mensch: Wunschliste oder gut gescoutet). */
 export function visierte(gameState: GameState, vonTeamId: string, beiTeamId: string): string[] {
   const merk = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === vonTeamId && (!z.ki || z.ki.stufe >= 2)).map((z) => z.playerId));
@@ -119,14 +130,12 @@ export type PostenWert = { nutzen: number; kosten: number };
 export function postenWert(gameState: GameState, ich: string, gegen: string, posten: GespraechPosten, spalte: "gebe" | "bekomme"): PostenWert {
   const g = klubGewichte(gameState, gegen);
   const mw = (id: string) => marktwertFuerId(gameState, id);
-  // Chris, 02.01.: was ein KI-Klub bekommt, zählt nur, wenn es bei ihm etwas tut.
-  const ohneNutzen = (playerId: string) => klubNutzenAktivFuer(gameState) && istKiTeam(gameState, gegen) && !willSpieler(gameState, gegen, playerId);
   switch (posten.art) {
     case "geld":
       return spalte === "gebe" ? { nutzen: posten.betrag * g.geld, kosten: 0 } : { nutzen: 0, kosten: posten.betrag * g.geld };
     case "bericht":
       return spalte === "gebe"
-        ? { nutzen: ohneNutzen(posten.playerId) && !gegnerSpitze(gameState, gegen, posten.playerId) ? 0 : berichtWert(gameState, ich, gegen, posten.playerId) * g.bericht, kosten: 0 }
+        ? { nutzen: berichtNutzen(gameState, ich, gegen, posten.playerId), kosten: 0 }
         : { nutzen: 0, kosten: 0.2 + berichtWert(gameState, gegen, ich, posten.playerId) * 0.8 };
     case "nicht_abwerben":
       // Gilt für beide: sie gewinnen Schutz vor mir und geben ihre eigenen Ziele bei mir auf.
@@ -134,12 +143,12 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
     case "vorkaufsrecht": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
       return spalte === "gebe"
-        ? { nutzen: ohneNutzen(posten.playerId) ? 0 : mw(posten.playerId) * [0.02, 0.04, 0.07, 0.1][stufe]! * 0.5 ** vorkaufsrechteBeiAnderen(gameState, ich, gegen, posten.playerId), kosten: 0 }
+        ? { nutzen: mw(posten.playerId) * [0.02, 0.04, 0.07, 0.1][stufe]! * 0.5 ** vorkaufsrechteBeiAnderen(gameState, ich, gegen, posten.playerId), kosten: 0 }
         : { nutzen: 0, kosten: 0.5 + mw(posten.playerId) * 0.1 };
     }
     case "nicht_bieten": {
       const stufe = interesseStufe(gameState, gegen, posten.playerId);
-      return spalte === "gebe" ? { nutzen: ohneNutzen(posten.playerId) ? 0 : mw(posten.playerId) * [0, 0.03, 0.06, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 1 + mw(posten.playerId) * [0.02, 0.06, 0.18, 0.3][stufe]! };
+      return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0, 0.03, 0.06, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 1 + mw(posten.playerId) * [0.02, 0.06, 0.18, 0.3][stufe]! };
     }
     case "gefallen":
       return spalte === "gebe" ? { nutzen: Z.gefallenWert[posten.groesse] * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: Z.gefallenWert[posten.groesse] * g.gefallen };
