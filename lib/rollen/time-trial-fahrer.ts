@@ -12,6 +12,7 @@ export function zfFahrerVon(player: Player, opts: { kapitaen?: boolean; attribut
     attribute: (opts.attribute ?? player.attributeSheetStats ?? {}) as ZfFahrer["attribute"],
     teamgeist: werte.TEA,
     profi: werte.PRO,
+    wesen: { agg: werte.AGG, ner: werte.NER, ehr: werte.EHR, ram: werte.RAM, fue: werte.FUE, egoman: [...(player.traitsPositive ?? []), ...(player.traitsNegative ?? [])].some((t) => /egomaniac/i.test(String(t))) },
     ...(opts.kapitaen ? { kapitaen: true } : {}),
   };
 }

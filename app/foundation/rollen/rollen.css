@@ -53,7 +53,13 @@ body.rl-offen .foundation-takt:not(.rl-takt) { display: none; }
 .rl-erkl__bei { margin-top: 0.7em; padding-top: 0.6em; border-top: 1px solid #27304a; }
 .rl-erkl__bei small { display: block; text-transform: uppercase; letter-spacing: 0.12em; color: #97a3bd; font-weight: 700; }
 .rl-werte { margin: 0; display: flex; flex-direction: column; gap: 0.35em; padding-bottom: 0.8em; border-bottom: 1px solid #27304a; }
-.rl-werte div { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; }
+.rl-werte > div { position: relative; display: grid; grid-template-columns: 7.2em 1fr; align-items: center; border-radius: 0.3em; }
+.rl-werte.hat-hell > div:not(.is-hell) { opacity: 0.35; }
+.rl-werte > div.is-hell { background: #222c4a; }
+.rl-werte.hat-hell > div.is-hell dt { color: #fff; font-weight: 800; }
+.rl-erkl--balken { display: none; left: 0; bottom: 120%; width: 100%; }
+.rl-werte > div:hover .rl-erkl--balken, .rl-werte > div:focus-visible .rl-erkl--balken { display: block; }
+.rl-etappe.is-an { border-color: #f0c04a; }
 .rl-werte dt { color: #aab4cc; }
 .rl-werte dd { margin: 0; display: grid; }
 .rl-werte dd span { height: 0.55em; border-radius: 1em; background: #27304a; overflow: hidden; }

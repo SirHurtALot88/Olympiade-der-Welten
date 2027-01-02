@@ -12,7 +12,7 @@ import "./rollen.css";
 
 export type RollenTon = "gut" | "mittel" | "schlecht";
 
-export type RollenZiel = { id: string; name: string; portraitUrl?: string | null; aktiv: boolean };
+export type RollenZiel = { id: string; name: string; portraitUrl?: string | null; aktiv: boolean; /** Noch ohne Wirkung: grau und nicht waehlbar. */ aus?: boolean; tipp?: string };
 
 export type RollenKarte = {
   id: string;
@@ -22,7 +22,8 @@ export type RollenKarte = {
   zeichen: RollenZeichen;
   /** Wahl des Managers (true) oder Vorschlag. */
   eigene: boolean;
-  faehigkeiten: Array<{ label: string; wert: number }>;
+  /** Balken je Faehigkeit; `hell` hebt ihn hervor (z. B. passend zur Etappe unter der Maus). */
+  faehigkeiten: Array<{ id: string; label: string; zeichen: string; wert: number; ton: RollenTon; hell: boolean; erklaerung: string }>;
   /** Ein kurzer Satz: was er aktiv tut; `satzRot` ist der Preis oder Haken. */
   satz: string;
   satzRot?: string | null;
@@ -223,24 +224,25 @@ export default function RollenBildschirm(props: Props) {
                 </div>
               ) : null}
             </div>
-            <dl className="rl-werte">
+            <dl className={`rl-werte${k.faehigkeiten.some((f) => f.hell) ? " hat-hell" : ""}`}>
               {k.faehigkeiten.map((f) => (
-                <div key={f.label}>
-                  <dt>{f.label}</dt>
+                <div key={f.id} className={f.hell ? "is-hell" : ""} tabIndex={0} data-testid={`rollen-balken-${f.id}`}>
+                  <dt><span aria-hidden="true">{f.zeichen}</span> {f.label}</dt>
                   <dd>
-                    <span><i className={ton(f.wert >= 60 ? "gut" : f.wert >= 45 ? "mittel" : "schlecht")} style={{ width: `${Math.max(1, Math.min(100, f.wert))}%` }} /></span>
+                    <span><i className={ton(f.ton)} style={{ width: `${Math.max(1, Math.min(100, f.wert))}%` }} /></span>
                   </dd>
+                  <div className="rl-erkl rl-erkl--balken" role="tooltip">{f.erklaerung}</div>
                 </div>
               ))}
             </dl>
             <p className="rl-satz">{k.satz}{k.satzRot ? <span className="rl-ton--schlecht"> {k.satzRot}</span> : null}</p>
             {k.reihen.map((r) => (
-              <div key={r.schluessel} className="rl-block">
+              <div key={r.titel} className="rl-block">
                 <small>{r.titel}</small>
                 <div className="rl-ziele">
                   {r.ziele.length === 0 ? <span className="rl-ziele__leer">niemand</span> : null}
                   {r.ziele.map((z) => (
-                    <button key={z.id} type="button" className={z.aktiv ? "is-an" : ""} disabled={gesperrt || r.nurAnzeige} onClick={() => props.onZiel(k.id, r.schluessel, z.id)}>
+                    <button key={z.id} type="button" className={z.aktiv ? "is-an" : ""} disabled={gesperrt || r.nurAnzeige || z.aus} title={z.tipp} onClick={() => props.onZiel(k.id, r.schluessel, z.id)}>
                       {z.portraitUrl !== undefined ? <Bild url={z.portraitUrl} name={z.name} klasse="rl-mini" /> : null}
                       {z.name}
                     </button>

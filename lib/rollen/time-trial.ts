@@ -52,6 +52,8 @@ export type ZfFahrer = {
   teamgeist: number;
   profi: number;
   kapitaen?: boolean;
+  /** Vorhandene Charakterwerte (Persoenlichkeit) und der Trait "Egomaniac"; fehlen sie, gilt "unauffaellig". */
+  wesen?: { agg: number; ner: number; ehr: number; ram: number; fue: number; egoman: boolean };
 };
 
 export type ZfPlanEintrag = { rolle: string; fuer: string | null; gehtMit: string | null };
@@ -69,48 +71,63 @@ export function zfKapitaenId(fahrer: readonly ZfFahrer[]): string | null {
 /** Abstand, ab dem der Kapitaen zu schwach fuer Helfer ist (wie `ZF_RO.kapAbstand` im Motor). */
 const KAP_ABSTAND = 15;
 
+/** Grosses Ego (Trait Egomaniac oder Ehrgeiz ab 70): gut als Kapitaen, laesst andere arbeiten. */
+export const zfEgo = (f: ZfFahrer): boolean => Boolean(f.wesen && (f.wesen.egoman || f.wesen.ehr >= 70));
+/** Ungeduld (einen eigenen Wert gibt es nicht: Aggressivitaet ab 70 oder Nervenstaerke bis 35): faehrt den Helfern davon. */
+export const zfUngeduld = (f: ZfFahrer): boolean => Boolean(f.wesen && (f.wesen.agg >= 70 || f.wesen.ner <= 35));
+
+/** Kann dieser Fahrer gut vor `ziel` fahren (Tempo, Teamgeist, Durchhalten, Lust)? */
+export function zfHelferKann(f: ZfFahrer, ziel: ZfFahrer): boolean {
+  if (f.id === ziel.id || zfHelferZuSchwach(f, ziel)) return false;
+  return rollenZeichen({ koennen: zfPassung(f, "helfer").ton, ungern: zfFolgtChance(f.teamgeist, f.profi) < 0.6 }) !== "runter";
+}
+
 /**
- * Vorschlag der Grundtaktik: steht immer, auch wenn niemand klickt (KI, Delegation, abwesende Manager). Er setzt keine Rolle mit rotem Dreieck, wenn es eine bessere gibt:
- * Helfer wird nur, wer mit seinem Schuetzling mithalten kann. Bei "Alles fuer den Kapitaen" ist (ohne Binde) Kapitaen der Staerkste, fuer den wenigstens einer fahren kann.
+ * Vorschlag der Grundtaktik: steht immer, auch wenn niemand klickt (KI, Delegation, abwesende Manager). Keine Rolle mit rotem Dreieck, wenn es eine bessere gibt.
+ * Kapitaen wird nur, wer stark genug und geduldig ist UND mindestens einen Helfer hat, der gut mithalten kann (grosses Ego zuerst). Sonst gibt es keinen Kapitaen
+ * und der Staerkste faehrt als Ausreisser. Binde bzw. eigene Wahl des Managers bleiben immer Kapitaen.
  */
 export function schlageRollenVor(fahrer: readonly ZfFahrer[], taktik: GrundtaktikId = "kapitaen", kapWunsch: string | null = null): Record<string, ZfPlanEintrag> {
   const aus: Record<string, ZfPlanEintrag> = {};
   if (fahrer.length === 0) return aus;
   const nachStaerke = [...fahrer].sort((a, b) => b.eignung - a.eignung || a.name.localeCompare(b.name));
-  const hatHelferFuer = (k: ZfFahrer) => fahrer.some((f) => f.id !== k.id && !zfHelferZuSchwach(f, k));
-  const fest = fahrer.find((f) => f.id === kapWunsch) ?? fahrer.find((f) => f.kapitaen);
-  const kap = fest ?? (taktik === "kapitaen" ? nachStaerke.find(hatHelferFuer) : undefined) ?? nachStaerke[0]!;
-  aus[kap.id] = { rolle: "kapitaen", fuer: null, gehtMit: null };
-  const andere = nachStaerke.filter((f) => f.id !== kap.id);
-  const kapTraegt = kap.eignung >= (andere[0]?.eignung ?? 0) - KAP_ABSTAND;
   const k = fahrer.length;
-  let helfer = 0;
-  if (kapTraegt && taktik === "kapitaen") helfer = k >= 5 ? 2 : 1;
-  if (kapTraegt && taktik === "ausgeglichen" && k >= 4) helfer = 1;
-  // Die Helfer: wer am meisten Teamgeist hat und nicht die beste Waffe nach dem Kapitaen ist - unter denen, die mithalten koennen.
+  const zahl = taktik === "kapitaen" ? (k >= 5 ? 2 : 1) : taktik === "ausgeglichen" && k >= 4 ? 1 : 0;
+  const fest = fahrer.find((f) => f.id === kapWunsch) ?? fahrer.find((f) => f.kapitaen);
+  const traegt = (f: ZfFahrer) => f.eignung >= nachStaerke[0]!.eignung - KAP_ABSTAND;
+  const kap = fest ?? (zahl > 0
+    ? nachStaerke.filter((f) => traegt(f) && !zfUngeduld(f) && fahrer.some((h) => zfHelferKann(h, f))).sort((a, b) => Number(zfEgo(b)) - Number(zfEgo(a)) || b.eignung - a.eignung)[0]
+    : undefined);
+  if (kap) aus[kap.id] = { rolle: "kapitaen", fuer: null, gehtMit: null };
+  const andere = nachStaerke.filter((f) => f.id !== kap?.id);
   const nachGeist = (liste: ZfFahrer[]) => [...liste].sort((a, b) => b.teamgeist - a.teamgeist || b.eignung - a.eignung || a.name.localeCompare(b.name));
-  const ohneZweiten = andere.slice(k >= 4 ? 1 : 0);
-  const kann = (f: ZfFahrer) => rollenZeichen(zfUrteil(f, "helfer", { ...aus, [f.id]: { rolle: "helfer", fuer: kap.id, gehtMit: null } }, fahrer)) !== "runter";
-  const erste = nachGeist(ohneZweiten.filter(kann));
-  const kandidaten = [...erste, ...nachGeist(andere.filter((f) => kann(f) && !erste.includes(f)))];
-  for (const f of kandidaten.slice(0, helfer)) aus[f.id] = { rolle: "helfer", fuer: kap.id, gehtMit: null };
-  // Wer nach Teamgeist Helfer waere, dem Kapitaen aber nicht folgen kann, faehrt spaeter fuer den Bergfahrer (oder frei).
-  const zuLangsam = nachGeist(ohneZweiten).slice(0, helfer).filter((f) => zfHelferZuSchwach(f, kap));
+  // Die Helfer: wer am meisten Teamgeist hat, moeglichst nicht die beste Waffe nach dem Kapitaen, und nur wer mithalten kann.
+  if (kap) {
+    const ohneZweiten = andere.slice(k >= 4 ? 1 : 0);
+    const erste = nachGeist(ohneZweiten.filter((f) => zfHelferKann(f, kap)));
+    const kandidaten = [...erste, ...nachGeist(andere.filter((f) => zfHelferKann(f, kap) && !erste.includes(f)))];
+    for (const f of kandidaten.slice(0, zahl)) aus[f.id] = { rolle: "helfer", fuer: kap.id, gehtMit: null };
+  } else if (taktik === "kapitaen") {
+    aus[nachStaerke[0]!.id] = { rolle: "ausreisser", fuer: null, gehtMit: null };
+  }
   const rest = andere.filter((f) => !aus[f.id]);
   const vergib = (rolle: string, wert: (f: ZfFahrer) => number, ab: number) => {
-    const offen = rest.filter((f) => !aus[f.id] && !zuLangsam.includes(f));
-    const b = beste(offen, wert);
+    const b = beste(rest.filter((f) => !aus[f.id]), wert);
     if (b && wert(b) >= ab) aus[b.id] = { rolle, fuer: null, gehtMit: null };
   };
   vergib("bergfahrer", (f) => zfSkillWert(f.attribute, "berg"), 45);
   vergib("sprinter", (f) => zfSkillWert(f.attribute, "sprint"), 45);
   if (taktik === "angriff") vergib("ausreisser", (f) => zfSkillWert(f.attribute, "ausdauer"), 35);
   for (const f of rest) if (!aus[f.id]) aus[f.id] = { rolle: "frei", fuer: null, gehtMit: null };
+  // Wer uebrig ist und fuer den Bergfahrer mithalten kann, faehrt fuer ihn.
   const berg = fahrer.find((f) => aus[f.id]?.rolle === "bergfahrer");
-  for (const f of zuLangsam) if (berg && !zfHelferZuSchwach(f, berg)) aus[f.id] = { rolle: "helfer", fuer: berg.id, gehtMit: null };
+  if (berg && taktik === "kapitaen") {
+    const frei = nachGeist(rest.filter((f) => aus[f.id]!.rolle === "frei" && zfHelferKann(f, berg)))[0];
+    if (frei) aus[frei.id] = { rolle: "helfer", fuer: berg.id, gehtMit: null };
+  }
   // Letzte Probe: was rot waere, wird "Freie Fahrt" (gelb).
   for (const f of fahrer) {
-    if (f.id === kap.id || aus[f.id]!.rolle === "frei") continue;
+    if (f.id === kap?.id || aus[f.id]!.rolle === "frei") continue;
     if (rollenZeichen(zfUrteil(f, aus[f.id]!.rolle, aus, fahrer)) === "runter") aus[f.id] = { rolle: "frei", fuer: null, gehtMit: null };
   }
   return aus;
@@ -167,7 +184,8 @@ export function zfPassung(f: ZfFahrer, rolle: string): ZfPassung {
   switch (rolle) {
     case "bergfahrer": return urteil(zfSkillWert(f.attribute, "berg"));
     case "sprinter": return urteil(zfSkillWert(f.attribute, "sprint"));
-    case "spezialist": return urteil(Math.round((zfSkillWert(f.attribute, "spez") + zfSkillWert(f.attribute, "dirt")) / 2));
+    // Der Motor rechnet Pflaster- UND Dirt-Angriffe mit demselben Wert (ROBUST, `ZF_RF_R6_SKILL.spez`); "Gespuer" (dirt) wirkt ueberall und ist keiner Rolle zugeordnet.
+    case "spezialist": return urteil(zfSkillWert(f.attribute, "spez"));
     case "ausreisser": return urteil(zfSkillWert(f.attribute, "ausdauer"));
     case "helfer": return urteil(Math.round((f.teamgeist + zfSkillWert(f.attribute, "ausdauer")) / 2));
     case "kapitaen": return urteil(Math.round(f.eignung));
@@ -195,30 +213,32 @@ export function zfBedarf(id: string, rolle: string, plan: Record<string, ZfPlanE
 /** Koennen, Mögen und Bedarf fuer das eine Zeichen. */
 export function zfUrteil(f: ZfFahrer, rolle: string, plan: Record<string, ZfPlanEintrag>, fahrer: readonly ZfFahrer[]) {
   const passung = zfPassung(f, rolle);
-  const ungern = rolle === "helfer" && zfFolgtChance(f.teamgeist, f.profi) < 0.6;
-  const zielId = plan[f.id]?.rolle === "helfer" ? plan[f.id]?.fuer : fahrer.find((x) => x.id !== f.id && plan[x.id]?.rolle === "kapitaen")?.id;
-  const zuSchwach = rolle === "helfer" && zfHelferZuSchwach(f, fahrer.find((x) => x.id === zielId));
   const bedarf = zfBedarf(f.id, rolle, plan);
+  if (rolle === "kapitaen") {
+    // Ego hebt, Ungeduld senkt; ohne Helfer, der mithalten kann, ist Kapitaen die falsche Rolle.
+    const keiner = !fahrer.some((h) => zfHelferKann(h, f));
+    const koennen = keiner ? ("schlecht" as const) : zfEgo(f) && passung.ton === "mittel" ? ("gut" as const) : passung.ton;
+    return { koennen, ungern: zfUngeduld(f), bedarf: keiner ? (0 as const) : bedarf, zuSchwach: false, keiner };
+  }
+  const ungern = rolle === "helfer" && zfFolgtChance(f.teamgeist, f.profi) < 0.6;
+  // Ohne Kapitaen zaehlt fuer "schnell genug" der staerkste Mitspieler.
+  const zielId = (plan[f.id]?.rolle === "helfer" ? plan[f.id]?.fuer : null)
+    ?? fahrer.find((x) => x.id !== f.id && plan[x.id]?.rolle === "kapitaen")?.id
+    ?? [...fahrer].filter((x) => x.id !== f.id).sort((a, b) => b.eignung - a.eignung || a.name.localeCompare(b.name))[0]?.id;
+  const zuSchwach = rolle === "helfer" && zfHelferZuSchwach(f, fahrer.find((x) => x.id === zielId));
   const koennen = zuSchwach ? ("schlecht" as const) : passung.ton;
-  return { koennen, ungern, bedarf: zuSchwach ? (0 as const) : bedarf, zuSchwach };
+  return { koennen, ungern, bedarf: zuSchwach ? (0 as const) : bedarf, zuSchwach, keiner: false };
 }
 
-/** Ein kurzer Satz: was er aktiv tut. `rot` ist der Preis oder Haken. */
-export function zfSatz(f: ZfFahrer, rolle: string, ziel: ZfFahrer | undefined, hatHelfer: boolean, keinerKann = false): { text: string; rot: string | null } {
-  switch (rolle) {
-    case "kapitaen": return { text: hatHelfer ? "Spart hinter seinen Helfern und greift einmal richtig an." : "Fährt selbst im Wind und greift einmal richtig an.", rot: !hatHelfer && keinerKann ? "Keiner kann gut für ihn fahren." : null };
-    case "helfer": {
-      const text = `Fährt vor ${ziel?.name ?? "dem Kapitän"} im Wind.`;
-      if (zfHelferZuSchwach(f, ziel)) return { text, rot: "Zu langsam für ihn, kommt kaum nach vorn." };
-      if (zfFolgtChance(f.teamgeist, f.profi) < 0.4) return { text, rot: "Hört aber selten." };
-      return { text, rot: "Kostet Puste und Plätze." };
-    }
-    case "bergfahrer": return { text: "Spart im Flachen und greift am Anstieg an.", rot: null };
-    case "ausreisser": return { text: "Fährt früh weg, wenn das Feld zögert.", rot: "Wird er gestellt, ist er leer." };
-    case "sprinter": return { text: "Bleibt im Feld und zieht kurz vor dem Ziel an.", rot: null };
-    case "spezialist": return { text: "Greift auf Pflaster und Dirt an.", rot: null };
-    default: return { text: "Entscheidet selbst, was er tut.", rot: null };
-  }
+/** Die vier Balken der Karte, benannt wie die Rollen. Der Helfer-Balken folgt dem Zeichen der Rolle (Teamgeist, Durchhalten UND Tempo), ohne den Teambedarf. */
+export function zfBalken(f: ZfFahrer, rolle: "bergfahrer" | "sprinter" | "spezialist" | "helfer", plan: Record<string, ZfPlanEintrag>, fahrer: readonly ZfFahrer[]): { wert: number; ton: "gut" | "mittel" | "schlecht" } {
+  const roh = rolle === "helfer" ? Math.round((f.teamgeist + zfSkillWert(f.attribute, "ausdauer")) / 2) : zfPassung(f, rolle).wert ?? 0;
+  if (rolle !== "helfer") return { wert: roh, ton: zfPassung(f, rolle).ton };
+  const u = zfUrteil(f, "helfer", plan, fahrer);
+  const z = rollenZeichen({ koennen: u.koennen, ungern: u.ungern });
+  if (z === "hoch") return { wert: Math.max(55, roh), ton: "gut" };
+  if (z === "gleich") return { wert: Math.min(54, Math.max(42, roh)), ton: "mittel" };
+  return { wert: Math.min(38, roh), ton: "schlecht" };
 }
 
 /** Etappenpunkte je Feldgroesse (wie `ZF_RO_FELD` im Motor, ein Test haelt beide gleich). */

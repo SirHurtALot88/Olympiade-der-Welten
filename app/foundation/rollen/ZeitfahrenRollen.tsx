@@ -14,12 +14,12 @@ import {
   loeseRollenPlan,
   zfMitmachWort,
   zfFolgtChance,
-  zfKapitaenId,
-  zfSatz,
   zfUrteil,
-  zfSkillWert,
+  zfBalken,
+  zfHelferKann,
   type ZfFahrer,
 } from "@/lib/rollen/time-trial";
+import { zfSatz } from "@/lib/rollen/time-trial-saetze";
 import { zfFahrerVon } from "@/lib/rollen/time-trial-fahrer";
 import { rennRollenFuer } from "@/lib/resolve/renn-rollen";
 import { zeitfahrenRundfahrtSatzFuer, type RundfahrtSatz } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -43,6 +43,8 @@ const PROFIL: Record<string, string> = {
   bergig: "0,32 30,28 55,10 80,26 110,27 150,22 200,2",
 };
 const FARBE: Record<string, string> = { flach: "#6fa8ff", klassisch: "#b8c2da", kopfstein: "#c9a4ff", dirt: "#e0a55f", bergig: "#f0746a" };
+/** Welche Balken bei einer Etappe zaehlen (dieselben Namen wie in `PASST_ZU`). */
+const BALKEN_BEI: Record<string, string[]> = { flach: ["sprinter", "helfer"], bergig: ["bergfahrer"], kopfstein: ["spezialist", "helfer"], dirt: ["spezialist", "helfer"], klassisch: [] };
 const PASST_ZU: Record<string, string> = { flach: "Sprinter, Helfer", bergig: "Bergfahrer, Kapitän", kopfstein: "Spezialist, Helfer", dirt: "Spezialist, Helfer", klassisch: "jeder nach Stärke" };
 
 type Props = {
@@ -62,6 +64,11 @@ type Props = {
 export default function ZeitfahrenRollen(props: Props) {
   const taktik = istGrundtaktik(props.grundtaktik) ? props.grundtaktik : "kapitaen";
   const [satz] = useState(() => zeitfahrenRollenSatz(props.gameState, props.matchdayId));
+  const [etappe, setEtappe] = useState<number | null>(null);
+  const feld = (satz?.etappen ?? []).filter((e) => e.art !== "zeitfahren");
+  const belaege = [...new Set(feld.map((e) => e.typ).filter((t) => t === "kopfstein" || t === "dirt"))].map((t) => TYP_NAME[t]);
+  const gewaehlt = etappe == null ? null : satz?.etappen[etappe];
+  const hell = gewaehlt && gewaehlt.art !== "zeitfahren" ? BALKEN_BEI[gewaehlt.typ] ?? [] : [];
 
   const spielerVon = new Map(props.gameState.players.map((p) => [p.id, p] as const));
   const kaderZeile = new Map(props.gameState.rosters.map((z) => [z.id, z.playerId]));
@@ -76,7 +83,7 @@ export default function ZeitfahrenRollen(props: Props) {
   const plan = loeseRollenPlan(alle, taktik, wahlen);
   const nameVon = new Map(zeilen.map((z) => [z.activePlayerId, z.name] as const));
   const bildVon = new Map(zeilen.map((z) => [z.activePlayerId, z.portraitUrl ?? null] as const));
-  const kapId = alle.find((f) => plan[f.id]?.rolle === "kapitaen")?.id ?? zfKapitaenId(alle);
+  const kapId = alle.find((f) => plan[f.id]?.rolle === "kapitaen")?.id ?? null;
 
   const karten: RollenKarte[] = zeilen.map(({ activePlayerId: id, name, portraitUrl, fahrer }) => {
     const p = plan[id]!;
@@ -97,18 +104,21 @@ export default function ZeitfahrenRollen(props: Props) {
       if (helfer.length > 0) {
         reihen.push({ schluessel: "hilfe", titel: "Hilfe von", nurAnzeige: true, ziele: helfer.map((f) => ({ id: f.id, name: f.name, portraitUrl: bildVon.get(f.id), aktiv: true })) });
       }
-      const mit = alle.filter((f) => f.id !== id && (plan[f.id]?.rolle === "ausreisser" || f.id === p.gehtMit));
+      const mit = alle.filter((f) => f.id !== id && plan[f.id]?.rolle === "ausreisser");
       reihen.push({
         schluessel: "gehtMit",
-        titel: "Geht mit, wenn … ausreißt",
+        titel: "Wenn ein Gegner ausreißt",
         ziele: [
-          ...mit.map((f) => ({ id: f.id, name: f.name, portraitUrl: bildVon.get(f.id), aktiv: p.gehtMit === f.id })),
-          { id: "gegner", name: "Gegner", aktiv: p.gehtMit === "gegner" },
-          { id: "niemand", name: "niemand", aktiv: !p.gehtMit },
+          { id: "gegner", name: "» Mitgehen", aktiv: p.gehtMit === "gegner", tipp: "Springt hinterher. Bringt: kein Vorsprung für den Gegner. Kostet: Puste." },
+          { id: "luecke", name: "⇥ Lücke schließen", aktiv: false, aus: true, tipp: "Macht das Feld schnell, bis der Ausreißer gestellt ist. Noch nicht im Rennen." },
+          { id: "niemand", name: "‖ Ruhig bleiben", aktiv: !p.gehtMit, tipp: "Fährt den eigenen Plan. Bringt: Puste gespart. Kostet: der Ausreißer kann wegkommen." },
         ],
       });
+      if (mit.length > 0) {
+        reihen.push({ schluessel: "gehtMit", titel: "Mit eigenem Ausreißer mitgehen", ziele: mit.map((f) => ({ id: f.id, name: f.name, portraitUrl: bildVon.get(f.id), aktiv: p.gehtMit === f.id })) });
+      }
     }
-    const satz = zfSatz(fahrer, p.rolle, alle.find((f) => f.id === p.fuer), helfer.length > 0, taktik === "kapitaen");
+    const satz = zfSatz(fahrer, p.rolle, alle.find((f) => f.id === p.fuer), helfer.length > 0, !alle.some((h) => zfHelferKann(h, fahrer)));
     const mitmachen = zfMitmachWort(chance);
     return {
       id,
@@ -117,20 +127,32 @@ export default function ZeitfahrenRollen(props: Props) {
       rolle,
       zeichen: rollenZeichen(zfUrteil(fahrer, p.rolle, plan, alle)),
       eigene: Boolean(wahlen[id]),
-      faehigkeiten: [
-        { label: "Berg", wert: zfSkillWert(fahrer.attribute, "berg") },
-        { label: "Sprint", wert: zfSkillWert(fahrer.attribute, "sprint") },
-        { label: "Dirt", wert: zfSkillWert(fahrer.attribute, "dirt") },
-        { label: "Teamgeist", wert: Math.round(fahrer.teamgeist) },
-      ],
+      faehigkeiten: (["bergfahrer", "sprinter", "spezialist", "helfer"] as const)
+        .filter((b) => b !== "spezialist" || belaege.length > 0)
+        .map((b) => {
+          const def = ZF_ROLLEN.find((r) => r.id === b)!;
+          const zielName = nameVon.get(p.rolle === "helfer" && p.fuer ? p.fuer : kapId ?? "") ?? nameVon.get([...alle].filter((f) => f.id !== id).sort((a, b) => b.eignung - a.eignung)[0]?.id ?? "") ?? "den Kapitän";
+          const erklaerung = {
+            bergfahrer: "Aus Tempo, Ausdauer, Intelligenz und Geschick. Zählt beim Angriff am Anstieg.",
+            sprinter: "Aus Tempo, Kraft, Geschick und Aufmerksamkeit. Zählt im Schlusssprint.",
+            spezialist: `Aus Aufmerksamkeit, Geschick, Ausdauer und Intelligenz. Zählt beim Angriff auf ${belaege.join(" und ")}.`,
+            helfer: id === kapId && p.rolle !== "helfer"
+              ? `Aus Teamgeist (${Math.round(fahrer.teamgeist)}) und Durchhalten.`
+              : `Aus Teamgeist (${Math.round(fahrer.teamgeist)}) und Durchhalten. Dazu zählt, ob er schnell genug ist, um vor ${zielName} zu fahren.`,
+          }[b];
+          return { id: b, label: def.name, zeichen: def.zeichen, ...zfBalken(fahrer, b, plan, alle), hell: hell.includes(b), erklaerung };
+        }),
       satz: satz.text,
       satzRot: satz.rot,
       optionen: ZF_ROLLEN.map((r) => {
-        const u = zfUrteil(fahrer, r.id, plan, alle);
+        const roh = zfUrteil(fahrer, r.id, plan, alle);
+        const keinBelag = r.id === "spezialist" && belaege.length === 0;
+        const u = keinBelag ? { ...roh, koennen: "schlecht" as const, bedarf: 0 as const } : roh;
         const koennen = u.koennen === "gut" ? "gut" : u.koennen === "mittel" ? "geht" : "schwach";
         const zeilen = [
-          r.id === "frei" ? "Fährt, wie er will." : u.zuSchwach ? "Zu langsam für seinen Schützling." : `Können: ${koennen}.`,
+          r.id === "frei" ? "Entscheidet selbst." : keinBelag ? "Heute kein Pflaster und kein Dirt." : u.zuSchwach ? "Zu langsam für seinen Schützling." : `Können: ${koennen}.`,
           r.id === "helfer" ? `Macht er mit? ${mitmachen.text}.` : "",
+          r.id === "kapitaen" && u.keiner ? "Kein Helfer hält mit." : r.id === "kapitaen" && u.ungern ? "Zu ungeduldig, fährt den Helfern davon." : "",
           u.bedarf > 0 ? "Fehlt dem Team noch." : u.bedarf < 0 ? "Ist schon besetzt." : "",
         ];
         return { rolle: r, zeichen: rollenZeichen(u), beiSpieler: zeilen.filter(Boolean).join(" ") };
@@ -151,7 +173,7 @@ export default function ZeitfahrenRollen(props: Props) {
       titel={props.gegnerName ? `${props.teamName} gegen ${props.gegnerName}` : props.teamName}
       logoUrl={props.logoUrl}
       strecken={(satz?.etappen ?? []).map((e, i) => (
-        <div key={i} className="rl-etappe">
+        <div key={i} className={`rl-etappe${etappe === i ? " is-an" : ""}`} onMouseEnter={() => setEtappe(i)} onMouseLeave={() => setEtappe(null)}>
           <div>
             <small>Etappe {i + 1}</small>
             <b>{e.art === "zeitfahren" ? "Zeitfahren" : TYP_NAME[e.typ]}</b>
