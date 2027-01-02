@@ -28,6 +28,8 @@ export interface StockReconcileReport {
   ekCorrected: number;
   /** Einkäufe, die mit dem neuen EK nachbewertet wurden (EK kam kurz nach dem Bestand). */
   purchasesRevalued: number;
+  /** Inaktive LEC-Artikel ohne Billbee-Zeile, die noch Bestand führten (Artikel in Billbee umgewandelt/ersetzt): Bestand auf 0, Artikel und Verkäufe bleiben (bei dryRun: würde). */
+  verwaistAufNull: number;
   dryRun: boolean;
   items: StockCorrection[];
   startedAt: string;
@@ -92,5 +94,16 @@ export async function reconcileStockFromBillbee(
     items.push({ name: a.nameRaw, before: a.stock, after });
     if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now, ekChanged: ekDiffers });
   }
-  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
+  // Verwaiste Artikel (Chris 02.01.2027, Öffnung der Geistertore MP24-DE019): wurde ein Billbee-Artikel umgewandelt (Einzel → 3er-Pack), gilt der alte
+  // Name nicht mehr, deactivateMissing schaltet ihn ab, aber sein Bestand blieb stehen und zählte doppelt. Billbee ist die Wahrheit: ohne Billbee-Zeile
+  // kein Bestand. Nur der Bestand geht auf 0; nichts wird gelöscht, Verkäufe, Umsätze und Steuer bleiben.
+  let verwaistAufNull = 0;
+  const verwaist = await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true } });
+  for (const a of verwaist) {
+    if (byName.has(a.nameNormalized)) continue;
+    verwaistAufNull++;
+    items.push({ name: a.nameRaw, before: a.stock, after: 0 });
+    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, 0, true, { ek: a.currentEk, now });
+  }
+  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
