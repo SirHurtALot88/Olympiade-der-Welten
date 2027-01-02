@@ -6546,6 +6546,8 @@ export type SeasonState = {
   auslandAufAbstieg?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** EINNAHMEN_FANS (29.12., lib/resolve/einnahmen-fans.ts): Wechselliste der laufenden Saison. */
   einnahmenFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** Regel `topstarFans` (`lib/resolve/topstar-fans.ts`, 02.01.): Topstars bringen 1 bis 5 % mehr Fans; nur neue Spiele (`ursprung`). */
+  topstarFans?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /** UNSICHERES POTENZIAL (29.12., lib/resolve/potenzial-unsicher.ts): seit welcher Saison; `aus` = per Schalter ruhend. */
   potenzialUnsicher?: { seit: string; aus?: true; ursprung?: "neu" } | null;
   /** EINSATZ_PP (29.12., lib/resolve/einsatz-pp.ts): Wechselliste der laufenden Saison. */
