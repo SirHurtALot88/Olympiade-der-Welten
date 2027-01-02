@@ -116,85 +116,8 @@ export function useFoundationCrossTabScreenPrimaryAction(input: {
       };
     }
 
-    if (input.activeView === "marketV2") {
-      const marketTeamLocked = input.marketSelectedTeam ? !input.canManageTeamId(input.marketSelectedTeam.teamId) : false;
-      const selectedCandidate = input.marketPreviewPlayer;
-      const disabledReason =
-        !marketTransferWindowOpen
-          ? "Transferfenster geschlossen: Der Markt bleibt zur Ansicht offen, Käufe sind erst im nächsten Fenster möglich."
-          : !input.marketTeamId
-            ? "Wähle erst ein Team, damit Budget, Kaderdruck und Verhandlung für dieses Team berechnet werden."
-            : marketTeamLocked
-              ? `${input.marketSelectedTeam?.name ?? "Dieses Team"} ist hier nur Ansicht. Deals gehen nur mit steuerbaren Teams.`
-              : !selectedCandidate
-                ? "Wähle links erst einen Kandidaten aus der Liste aus."
-                : input.marketBuyBusy
-                  ? "Deal wird gerade vorbereitet."
-                  : null;
-      return {
-        kicker: "Hauptaktion",
-        title: !marketTransferWindowOpen
-          ? "Transferfenster geschlossen"
-          : selectedCandidate
-            ? `${selectedCandidate.name} prüfen`
-            : "Deal vorbereiten",
-        detail: !marketTransferWindowOpen
-          ? "Markt und Scouting kannst du sichten; Käufe und Verkäufe öffnen erst im nächsten Transferfenster."
-          : selectedCandidate
-            ? "Vertragsangebot mit Forderung, Vertrag und Teamwirkung öffnen."
-            : "Links Kandidat wählen, dann Vertrag und Folgen sauber prüfen.",
-        status: disabledReason ? "blockiert" : "bereit",
-        buttonLabel: !marketTransferWindowOpen
-          ? "Nur Ansicht"
-          : selectedCandidate
-            ? "Vertragsangebot öffnen"
-            : "Kandidat wählen",
-        onClick: () => {
-          if (marketTransferWindowOpen && selectedCandidate) {
-            if (input.activeView !== "marketV2") {
-              input.setFoundationView("marketV2", input.setActiveView);
-            }
-            input.openMarketOfferPanel(selectedCandidate.playerId);
-          }
-        },
-        disabled: Boolean(disabledReason),
-        disabledReason,
-      };
-    }
-
-    // Team und Training hatten hier „Taktik öffnen“: dasselbe Ziel wie „Weiter“ oben rechts (Chris 02.01.: nie zwei Knöpfe für denselben Weg).
-    if (input.activeView === "season" || input.activeView === "seasonV2") {
-      return {
-        kicker: "Hauptaktion",
-        title: "Nächste Ursache aufklären",
-        detail: "Wenn ein Rang oder Faktor auffällt, geh von hier direkt in HQ oder Teamprofil und klär den Treiber.",
-        status: "bereit",
-        buttonLabel: "Office öffnen",
-        onClick: () => input.navigateHomeTab("office"),
-      };
-    }
-
-    if (input.activeView === "players") {
-      return {
-        kicker: "Hauptaktion",
-        title: "Spieler konkret prüfen",
-        detail: "Von hier aus erst Leistung lesen, dann Training oder Markt öffnen. Nicht jeder hohe OVR hilft dir sofort im Spieltag.",
-        status: "bereit",
-        buttonLabel: "Training öffnen",
-        onClick: () => input.setFoundationView("trainingCompact", input.setActiveView),
-      };
-    }
-
-    if (input.activeView === "inboxV2" || input.activeView === "inbox") {
-      // #5: Kein separates "Hauptaktion"-Band für die Inbox. Der frühere
-      // "Hinweis öffnen"/"Office öffnen"-Button schwebte in einem leeren Band
-      // ohne klares Ziel und dupliziert die Panel-Interaktion (Klick auf einen
-      // Listeneintrag öffnet ihn direkt, der "kritisch"-Chip springt zum ersten
-      // kritischen Eintrag). Wie Home (oben) liefert die Inbox daher keine
-      // Screen-Hauptaktion.
-      return null;
-    }
-
+    // Markt, Saisonstand, Spieler und Preisgeld hatten hier Knöpfe, die es auf der Seite schon gibt oder die nur das Menü wiederholen
+    // (Chris 02.01.: nichts doppelt, feste Plätze im Kopf). Team und Training hatten „Taktik öffnen“, dasselbe Ziel wie „Weiter“.
     if (input.activeView === "teamSettings" && input.selectedTeamHasUnsavedChanges) {
       return {
         kicker: "Hauptaktion",
@@ -205,17 +128,6 @@ export function useFoundationCrossTabScreenPrimaryAction(input: {
         onClick: () => undefined,
         disabled: true,
         disabledReason: "Es gibt noch ungespeicherte Team-Änderungen. Erst sichern oder bewusst verwerfen.",
-      };
-    }
-
-    if (input.activeView === "prize") {
-      return {
-        kicker: "Hauptaktion",
-        title: "Eigenes Team zuerst lesen",
-        detail: "Von hier aus erst Forecast und Faktor deines Teams prüfen, dann auf Saisonstand oder HQ zurückspringen.",
-        status: "bereit",
-        buttonLabel: "Saisonstand öffnen",
-        onClick: () => input.setFoundationView("seasonV2", input.setActiveView),
       };
     }
 

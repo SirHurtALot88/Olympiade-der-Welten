@@ -1,5 +1,8 @@
 /* Infofenster (07.12.): Mockup-Stil, Tokens aus broadcast.css; Schrift über die zwei Haus-Tokens. */
 .fb-info-slot {
+  /* Fester Platz: auch ohne Info-Knopf bleibt „?“, Suche und Weiter auf jeder Seite an derselben Stelle (02.01.). */
+  min-width: 2.7em;
+  justify-content: center;
   display: inline-flex;
   align-items: center;
 }

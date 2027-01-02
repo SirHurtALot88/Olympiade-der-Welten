@@ -13,8 +13,8 @@
   --haus: var(--schrift-haus);
   --zahl: var(--schrift-zahl);
   --r: calc(0.625 * var(--u));
-  /* Freier Bereich: Breite ohne Schiene (~90 px), Höhe ohne Kopfzeile der Shell (~140 px). */
-  --tmk-breite: calc(100vw - 96px);
+  /* Freier Bereich: Breite ohne Menüleiste (9,5rem) und Rand, Höhe ohne Kopfzeile der Shell (~140 px). */
+  --tmk-breite: calc(100vw - 190px);
   --tmk-hoehe: calc(100vh - 110px);
   --u: clamp(11px, min(calc(var(--tmk-breite) / 118), calc(var(--tmk-hoehe) / 63)), 34px);
   position: relative;
@@ -615,7 +615,7 @@
 .tmk .antw .antw-wahl{display:flex;flex-direction:column;gap:calc(.3 * var(--u))}
 .tmk .fw .z b small{display:block;text-align:right;font-size:calc(.72 * var(--u));color:var(--leise);font-weight:400}
 /* Fenster auf Body-Ebene (Kader, Drawer, Spielerseite, Saisonfinale): nur die Tokens von `.tmk`, keine eigene Flaeche. */
-.tmk.tmk-tisch-host{position:fixed;inset:0;height:0;border:0;background:transparent;overflow:visible;z-index:1200;--tmk-breite:calc(100vw - 96px);--tmk-hoehe:calc(100vh - 110px)}
+.tmk.tmk-tisch-host{position:fixed;inset:0;height:0;border:0;background:transparent;overflow:visible;z-index:1200;--tmk-breite:calc(100vw - 190px);--tmk-hoehe:calc(100vh - 110px)}
 
 /* Verhandlungsfenster (29.11.): Porträt UND Figur im Kopf, rechts neben dem Namen. */
 .tmk .dlg .buehne-f .bf-paar{position:absolute;right:calc(1.2 * var(--u));bottom:calc(.5 * var(--u));z-index:1}
