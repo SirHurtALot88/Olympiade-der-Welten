@@ -390,6 +390,6 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
   };
 }
 
-function zahlDe(wert: number): string {
+export function zahlDe(wert: number): string {
   return (Math.round(wert * 10) / 10).toFixed(1).replace(".", ",");
 }
