@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] b.trim is not a function",
+  "view": null,
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "not_logged_in"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "TypeError",
+    "message": "b.trim is not a function",
+    "stack": "TypeError: b.trim is not a function\n    at M (/app/.next/server/chunks/4142.js:1:75641)\n    at initialReadSource (/app/.next/server/app/foundation/page.js:2:555259)\n    at g.initialPersistenceStateJson (/app/.next/server/app/foundation/page.js:2:574590)\n    at jP (/app/.next/server/app/foundation/page.js:2:895402)\n    at ac (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:86792)\n    at af (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:88608)\n    at af (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:107252)\n    at am (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:110733)\n    at ap (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:107912)\n    at am (/app/node_modules/next/dist/compiled/next-server/app-page.runtime.prod.js:2:110968)",
+    "schluessel": "b.trim is not a function|at m (/app/.next/server/chunks/#.js:#:#)",
+    "methode": "GET",
+    "route": "/foundation"
+  },
+  "reportId": "bug-2026-12-19T22-25-00-292Z-wp4g7o",
+  "createdAt": "2026-12-19T22:25:00.292Z",
+  "page": {
+    "path": "/foundation",
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1797673557541-u8vat6",
+    "saveName": "CF new",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 4,
+    "matchdayId": "matchday-4",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "W-D"
+    ]
+  }
+}

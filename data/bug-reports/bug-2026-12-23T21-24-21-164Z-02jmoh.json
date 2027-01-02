@@ -1,0 +1,36 @@
+{
+  "note": "[auto-server] new_game_setup_confirm_token_stale",
+  "view": null,
+  "path": null,
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "Error",
+    "message": "new_game_setup_confirm_token_stale",
+    "stack": "Error: new_game_setup_confirm_token_stale\n    at dS (/home/user/Olympiade-der-Welten/.next/server/chunks/9259.js:1:27732)\n    at o (/home/user/Olympiade-der-Welten/.next/server/app/api/new-game/route.js:1:1393)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20226)\n    at async _ (/home/user/Olympiade-der-Welten/.next/server/app/api/new-game/route.js:1:6245)\n    at async r5.handleResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:1:130376)\n    at async /home/user/Olympiade-der-Welten/.next/server/app/api/new-game/route.js:1:7408\n    at async /home/user/Olympiade-der-Welten/.next/server/app/api/new-game/route.js:1:7373\n    at async NextNodeServer.renderToResponseWithComponentsImpl (/home/user/Olympiade-der-Welten/node_modules/next/dist/server/base-server.js:1778:9)",
+    "schluessel": "new_game_setup_confirm_token_stale|at ds (/home/user/olympiade-der-welten/.next/server/chunks/#.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-23T21-24-21-164Z-02jmoh",
+  "createdAt": "2026-12-23T21:24:21.164Z",
+  "page": {
+    "path": null,
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": null
+}

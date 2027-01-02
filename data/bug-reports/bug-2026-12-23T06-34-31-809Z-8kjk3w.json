@@ -1,0 +1,36 @@
+{
+  "note": "[auto-server] Expected ':' after property name in JSON at position 511 (line 1 column 512)",
+  "view": null,
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "SyntaxError",
+    "message": "Expected ':' after property name in JSON at position 511 (line 1 column 512)",
+    "stack": "SyntaxError: Expected ':' after property name in JSON at position 511 (line 1 column 512)\n    at JSON.parse (<anonymous>)\n    at i (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:1:337859)\n    at dS (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:220:1718)\n    at d3 (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:222:244)\n    at /home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:272:2850\n    at /home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:272:3319\n    at Array.map (<anonymous>)\n    at Object.listSaves (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:272:2676)\n    at Object.listSaves (/home/user/Olympiade-der-Welten/.next/server/chunks/9421.js:1:165259)\n    at /home/user/Olympiade-der-Welten/.next/server/app/foundation/page.js:2:1061688",
+    "schluessel": "expected ':' after property name in json at position # (line # column #)|at json.parse (<anonymous>)",
+    "methode": "GET",
+    "route": "/foundation"
+  },
+  "reportId": "bug-2026-12-23T06-34-31-809Z-8kjk3w",
+  "createdAt": "2026-12-23T06:34:31.809Z",
+  "page": {
+    "path": "/foundation",
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": null
+}

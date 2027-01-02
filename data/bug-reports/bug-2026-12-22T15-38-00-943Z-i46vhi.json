@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] arena-headless-runner: spieleFeldspiel(\"battlefield\", ...) lieferte null fuer Fixture 0 (W-D vs. P-C) — unbekannte Disziplin?",
+  "view": null,
+  "path": null,
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "Error",
+    "message": "arena-headless-runner: spieleFeldspiel(\"battlefield\", ...) lieferte null fuer Fixture 0 (W-D vs. P-C) — unbekannte Disziplin?",
+    "stack": "Error: arena-headless-runner: spieleFeldspiel(\"battlefield\", ...) lieferte null fuer Fixture 0 (W-D vs. P-C) — unbekannte Disziplin?\n    at /home/user/Olympiade-der-Welten/.next/server/chunks/5073.js:1:6263\n    at Array.map (<anonymous>)\n    at G (/home/user/Olympiade-der-Welten/.next/server/chunks/5073.js:1:6239)\n    at p (/home/user/Olympiade-der-Welten/.next/server/app/api/season/playoff/route.js:1:8727)\n    at async v (/home/user/Olympiade-der-Welten/.next/server/app/api/season/playoff/route.js:1:2235)\n    at async n (/home/user/Olympiade-der-Welten/.next/server/app/api/season/playoff/route.js:1:27785)\n    at async r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17069)\n    at async r5.executeRequest (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20226)\n    at async _ (/home/user/Olympiade-der-Welten/.next/server/app/api/season/playoff/route.js:1:16653)\n    at async r5.handleResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:1:130376)",
+    "schluessel": "arena-headless-runner: spielefeldspiel(\"battlefield\", ...) lieferte null fuer fixture # (w-d vs. p-c) — unbekannte disziplin?|at /home/user/olympiade-der-welten/.next/server/chunks/#.js:#:#",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-22T15-38-00-943Z-i46vhi",
+  "createdAt": "2026-12-22T15:38:00.943Z",
+  "page": {
+    "path": null,
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1797902485226-ukg3fn",
+    "saveName": "Sichtung R3 neu",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 20,
+    "matchdayId": "matchday-20",
+    "matchdayStatus": "resolved",
+    "activeTeamIds": [
+      "W-D"
+    ]
+  }
+}

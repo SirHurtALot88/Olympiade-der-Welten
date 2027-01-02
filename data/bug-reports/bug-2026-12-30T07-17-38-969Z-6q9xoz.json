@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] buehneSpielRestSek is not defined",
+  "view": "battleArena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3217/foundation?view=battleArena&team=V-W&saveId=new-game-1798148950001-9ipc4q",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "clientTime": "2026-12-30T07:17:38.954Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "error",
+    "name": "ReferenceError",
+    "message": "buehneSpielRestSek is not defined",
+    "stack": "ReferenceError: buehneSpielRestSek is not defined\n    at wettessenIsoZeichnen (http://localhost:3217/mockups/battle-mode.engine.js:51491:21)\n    at zeichneBuehne (http://localhost:3217/mockups/battle-mode.engine.js:50327:49)\n    at mitTeamFeierWackeln (http://localhost:3217/mockups/battle-mode.engine.js:49059:14)\n    at draw (http://localhost:3217/mockups/battle-mode.engine.js:106258:25)\n    at reset (http://localhost:3217/mockups/battle-mode.engine.js:113949:5)\n    at HTMLButtonElement.<anonymous> (http://localhost:3217/mockups/battle-mode.engine.js:65602:115)",
+    "schluessel": "buehnespielrestsek is not defined|at wettessenisozeichnen (http://localhost:#/mockups/battle-mode.engine.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-30T07-17-38-969Z-6q9xoz",
+  "createdAt": "2026-12-30T07:17:38.969Z",
+  "page": {
+    "path": "/foundation",
+    "view": "battleArena",
+    "tab": null,
+    "label": "Hilfe & System · Battle Arena"
+  },
+  "game": {
+    "saveId": "new-game-1798148950001-9ipc4q",
+    "saveName": "Vigilante Wranglers",
+    "saveSource": "url",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 13,
+    "matchdayId": "matchday-13",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "V-W"
+    ]
+  }
+}

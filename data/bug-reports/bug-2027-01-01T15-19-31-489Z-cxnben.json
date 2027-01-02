@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] Browser-Event \"error\" auf <link href=\"https://olympiade.duckdns.org/_next/static/css/f2ebabde2801465d.css\"> wurde ohne Error-Objekt abgelehnt/geworfen.",
+  "view": "playerProfile",
+  "path": "/foundation",
+  "tab": "disciplines",
+  "pageTitle": "Olympiade der Welten",
+  "url": "https://olympiade.duckdns.org/foundation?view=playerProfile&tab=disciplines&playerId=player-1632-zaltheris&team=V-W&saveId=new-game-1798148950001-9ipc4q",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 2327,
+    "height": 1186
+  },
+  "clientTime": "2027-01-01T15:19:31.347Z",
+  "reporter": {
+    "username": "chris",
+    "displayName": "Chris",
+    "ownerId": "user_local",
+    "source": "session"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "unhandledrejection",
+    "name": null,
+    "message": "Browser-Event \"error\" auf <link href=\"https://olympiade.duckdns.org/_next/static/css/f2ebabde2801465d.css\"> wurde ohne Error-Objekt abgelehnt/geworfen.",
+    "stack": null,
+    "schluessel": "browser-event \"error\" auf <link href=\"https://olympiade.duckdns.org/_next/static/css/#.css\"> wurde ohne error-objekt abgelehnt/geworfen.|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2027-01-01T15-19-31-489Z-cxnben",
+  "createdAt": "2027-01-01T15:19:31.489Z",
+  "page": {
+    "path": "/foundation",
+    "view": "playerProfile",
+    "tab": "disciplines",
+    "label": "Team · Spieler"
+  },
+  "game": {
+    "saveId": "new-game-1798148950001-9ipc4q",
+    "saveName": "Vigilante Wranglers",
+    "saveSource": "url",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 13,
+    "matchdayId": "matchday-13",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "V-W"
+    ]
+  }
+}

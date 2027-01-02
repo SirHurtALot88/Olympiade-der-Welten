@@ -1,0 +1,48 @@
+{
+  "note": "[auto-server] ENOENT: no such file or directory, open '/sys/fs/cgroup/memory/process_api/olytest/memory.stat'",
+  "view": null,
+  "path": null,
+  "tab": null,
+  "pageTitle": null,
+  "url": null,
+  "userAgent": null,
+  "viewport": null,
+  "clientTime": null,
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-server",
+  "fehler": {
+    "art": "api-route",
+    "name": "Error",
+    "message": "ENOENT: no such file or directory, open '/sys/fs/cgroup/memory/process_api/olytest/memory.stat'",
+    "stack": "Error: ENOENT: no such file or directory, open '/sys/fs/cgroup/memory/process_api/olytest/memory.stat'\n    at Object.readFileSync (node:fs:440:20)\n    at os.freemem (/tmp/abbild/tools/knapp.cjs:6:62)\n    at n (/home/user/Olympiade-der-Welten/.next/server/app/api/health/route.js:1:5055)\n    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)\n    at r5.renderToResponse (/home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:17099)\n    at /home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20770\n    at NextTracerImpl.trace (/home/user/Olympiade-der-Welten/node_modules/next/dist/server/lib/trace/tracer.js:192:72)\n    at /home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20666\n    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:91:14)\n    at /home/user/Olympiade-der-Welten/node_modules/next/dist/compiled/next-server/app-route.runtime.prod.js:5:20324",
+    "schluessel": "enoent: no such file or directory, open '/sys/fs/cgroup/memory/process_api/olytest/memory.stat'|at object.readfilesync (node:fs:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-24T07-27-57-506Z-x483fe",
+  "createdAt": "2026-12-24T07:27:57.506Z",
+  "page": {
+    "path": null,
+    "view": null,
+    "tab": null,
+    "label": null
+  },
+  "game": {
+    "saveId": "new-game-1797673557541-u8vat6",
+    "saveName": "CF new",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 10,
+    "matchdayId": "matchday-10",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "W-D"
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] Browser-Event \"error\" auf <link> wurde ohne Error-Objekt abgelehnt/geworfen.",
+  "view": "lineup",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "https://olympiade.duckdns.org/foundation?view=lineup&team=D-P",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 2327,
+    "height": 1186
+  },
+  "clientTime": "2026-12-18T21:24:33.685Z",
+  "reporter": {
+    "username": "chris",
+    "displayName": "Chris",
+    "ownerId": "user_local",
+    "source": "session"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "unhandledrejection",
+    "name": null,
+    "message": "Browser-Event \"error\" auf <link> wurde ohne Error-Objekt abgelehnt/geworfen.",
+    "stack": null,
+    "schluessel": "browser-event \"error\" auf <link> wurde ohne error-objekt abgelehnt/geworfen.|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-18T21-24-33-863Z-zp76u4",
+  "createdAt": "2026-12-18T21:24:33.863Z",
+  "page": {
+    "path": "/foundation",
+    "view": "lineup",
+    "tab": null,
+    "label": "Spieltag · Taktik"
+  },
+  "game": {
+    "saveId": "new-game-1796654869247-gnyyyw",
+    "saveName": "CF1",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 9,
+    "matchdayId": "matchday-9",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "D-P"
+    ]
+  }
+}

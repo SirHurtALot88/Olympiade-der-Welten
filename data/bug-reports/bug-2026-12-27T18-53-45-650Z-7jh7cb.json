@@ -1,0 +1,39 @@
+{
+  "note": "[auto-browser] Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+  "view": "matchdayArena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "http://localhost:3377/foundation?view=matchdayArena&team=S-C&saveId=new-game-1798071735043-og390d",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "clientTime": "2026-12-27T18:53:45.626Z",
+  "reporter": {
+    "username": null,
+    "displayName": null,
+    "ownerId": null,
+    "source": "auth_disabled"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "react-boundary",
+    "name": "Error",
+    "message": "Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+    "stack": "Error: Minified React error #441; visit https://react.dev/errors/441 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.",
+    "schluessel": "minified react error ##; visit https://react.dev/errors/# for the full message or use the non-minified dev environment for full errors and additional helpful warnings.|",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-27T18-53-45-650Z-7jh7cb",
+  "createdAt": "2026-12-27T18:53:45.650Z",
+  "page": {
+    "path": "/foundation",
+    "view": "matchdayArena",
+    "tab": null,
+    "label": "Spieltag · Arena"
+  },
+  "game": null
+}

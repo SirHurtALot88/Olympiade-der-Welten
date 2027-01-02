@@ -1,0 +1,51 @@
+{
+  "note": "[auto-browser] Der Server antwortete mit HTTP 502 und leerem Inhalt.",
+  "view": "matchdayArena",
+  "path": "/foundation",
+  "tab": null,
+  "pageTitle": "Olympiade der Welten",
+  "url": "https://olympiade.duckdns.org/foundation?view=matchdayArena&team=D-P",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 2327,
+    "height": 1186
+  },
+  "clientTime": "2026-12-16T17:27:03.950Z",
+  "reporter": {
+    "username": "chris",
+    "displayName": "Chris",
+    "ownerId": "user_local",
+    "source": "session"
+  },
+  "quelle": "auto-browser",
+  "fehler": {
+    "art": "unhandledrejection",
+    "name": "AntwortUnlesbarError",
+    "message": "Der Server antwortete mit HTTP 502 und leerem Inhalt.",
+    "stack": "AntwortUnlesbarError: Der Server antwortete mit HTTP 502 und leerem Inhalt.\n    at s (https://olympiade.duckdns.org/_next/static/chunks/app/foundation/page-595440240c50047b.js:1:117108)\n    at async Object.runCockpitMatchdayAdvance (https://olympiade.duckdns.org/_next/static/chunks/app/foundation/page-595440240c50047b.js:1:217791)\n    at async gJ (https://olympiade.duckdns.org/_next/static/chunks/app/foundation/page-595440240c50047b.js:1:768735)\n    at async children.children.ia.aktiv.I.children.children.R.children.onAdvanceMatchday (https://olympiade.duckdns.org/_next/static/chunks/app/foundation/page-595440240c50047b.js:1:640690)\n    at async onClick (https://olympiade.duckdns.org/_next/static/chunks/2580.b4552fd9d7787ce4.js:22:92044)",
+    "schluessel": "der server antwortete mit http # und leerem inhalt.|at s (https://olympiade.duckdns.org/_next/static/chunks/app/foundation/page-#.js:#:#)",
+    "methode": null,
+    "route": null
+  },
+  "reportId": "bug-2026-12-16T17-27-01-218Z-nhpfn3",
+  "createdAt": "2026-12-16T17:27:01.218Z",
+  "page": {
+    "path": "/foundation",
+    "view": "matchdayArena",
+    "tab": null,
+    "label": "Spieltag · Arena"
+  },
+  "game": {
+    "saveId": "new-game-1796654869247-gnyyyw",
+    "saveName": "CF1",
+    "saveSource": "active",
+    "seasonId": "season-1",
+    "seasonYear": 1,
+    "currentMatchday": 8,
+    "matchdayId": "matchday-8",
+    "matchdayStatus": "planning",
+    "activeTeamIds": [
+      "D-P"
+    ]
+  }
+}
