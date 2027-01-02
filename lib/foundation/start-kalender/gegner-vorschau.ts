@@ -11,6 +11,8 @@
  */
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import type { GameState } from "@/lib/data/olyDataTypes";
+import { optimaleZuteilung } from "@/lib/lineups/einsatzliste-anzeige";
+import { getPlayerAvailabilityView } from "@/lib/fatigue/fatigue-injury-service";
 import { slotsJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
 import type { SpieltagsKarte } from "@/lib/foundation/startseite-modern";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
@@ -18,6 +20,7 @@ import { buildTeamDisciplineRankRowsFromGameState } from "@/lib/foundation/team-
 import { schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
 import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
 import { scoutFremdSichtFuer } from "@/lib/scouting/scout-fremd";
+import { getEffectiveScoutingLevel } from "@/lib/scouting/facility-scout-pipeline-service";
 import { spanneMitte } from "@/lib/scouting/scout-spanne";
 import { getLeagueOf, getLeagueTeamIds } from "@/lib/season/league-split";
 import { getSeasonDisciplineScheduleEntry } from "@/lib/season/season-discipline-schedule";
@@ -36,6 +39,9 @@ export type VorschauSpieler = {
   name: string;
   /** Sichtbare Spanne (Scouting), `null` wenn nicht erkennbar. */
   spanne: { min: number; max: number } | null;
+  /** Woher die Schätzung stammt: eigene Scouting-Stufe zu ihm (0 bis 5) und ob ihr Einsatzmuster erkannt ist (sonst Prognose). */
+  scoutStufe?: number;
+  muster?: boolean;
   /** Nur im Feld (Vierergruppe, Staffel): für welches Team er startet. */
   teamName?: string;
 };
@@ -54,6 +60,10 @@ export type VorschauDisziplin = {
   feld: Array<{ teamId: string; teamName: string; rang: number | null }>;
   /** Feld: Gegner insgesamt (ohne eigenes Team). */
   feldGroesse: number;
+  /** Aus dem eigenen Kader: alle, die heute antreten können, der Stärkste zuerst (Disziplinwertung, dieselbe Zahl wie in der Schätzung). */
+  eigene: Array<{ playerId: string; name: string; wert: number }>;
+  /** Vorschlag, solange die Disziplin nicht aufgestellt ist: die beste Verteilung über beide Disziplinen, jeder nur einmal. */
+  bester: { playerId: string; name: string; wert: number } | null;
 };
 
 export type GegnerVorschau = {
@@ -129,12 +139,45 @@ export function baueGegnerVorschau(input: {
   const namenAus = (schaetzung: GegnerSchaetzung | null, seite: GegnerSeite): VorschauSpieler[] =>
     schaetzung?.status === "geschaetzt"
       ? (schaetzung.seiten[seite]?.slots ?? []).flatMap((slot) =>
-          slot.spielerId && slot.spielerName ? [{ playerId: slot.spielerId, name: slot.spielerName, spanne: slot.spanne }] : [],
+          slot.spielerId && slot.spielerName
+            ? [{ playerId: slot.spielerId, name: slot.spielerName, spanne: slot.spanne, scoutStufe: getEffectiveScoutingLevel(gameState, teamId, slot.spielerId), muster: schaetzung.quelle === "ki-muster" }]
+            : [],
         )
       : [];
 
   // Kandidaten für den Star: nur Spieler des Tagesgegners, auch dort, wo er in einer Vierergruppe steht.
   const kandidaten: Array<VorschauSpieler & { disziplinName: string; disciplineId: string }> = [];
+  const eigenKader = gameState.rosters.filter((r) => r.teamId === teamId).flatMap((r) => gameState.players.filter((p) => p.id === r.playerId));
+  const eigeneIn = (disciplineId: string) =>
+    eigenKader
+      .flatMap((p) => {
+        const wert = p.disciplineRatings?.[disciplineId];
+        if (typeof wert !== "number" || getPlayerAvailabilityView(gameState, p.id, teamId, matchdayId).isUnavailable) return [];
+        return [{ playerId: p.id, name: p.name, wert }];
+      })
+      .sort((a, b) => b.wert - a.wert || a.name.localeCompare(b.name, "de"));
+  // Beste Verteilung deiner Leute auf die noch offenen Seiten (dieselbe Zuteilung wie das Gold der Einsatzliste): jeder nur einmal,
+  // zusammen am stärksten. Wer schon aufgestellt ist, steht nicht mehr zur Wahl.
+  const gesetzt = (gameState.seasonState.lineupDrafts ?? []).find((d) => d.teamId === teamId && d.seasonId === gameState.season.id && d.matchdayId === matchdayId)?.entries ?? [];
+  const gesetzteIds = new Set(gesetzt.map((e) => e.playerId));
+  const offen = seiten.filter((s) => !gesetzt.some((e) => e.disciplineSide === s.seite));
+  const slotKeys = offen.flatMap(({ seite, slotCount }) => Array.from({ length: slotCount }, (_, i) => `${seite}-${i}`));
+  const freie = [...new Set(offen.flatMap((s) => eigeneIn(s.disciplineId).map((e) => e.playerId)))].filter((id) => !gesetzteIds.has(id));
+  const wertVon = new Map(offen.map((s) => [s.seite, new Map(eigeneIn(s.disciplineId).map((e) => [e.playerId, e] as const))] as const));
+  const zuteilung = optimaleZuteilung({
+    slotKeys,
+    slotWerteJeSpieler: freie.map((id) => [id, slotKeys.map((slotKey) => ({ slotKey, projectedScore: wertVon.get(slotKey.slice(0, 2) as GegnerSeite)?.get(id)?.wert ?? null }))] as const),
+    nameVon: spielerName,
+  });
+  const besterIn = (seite: GegnerSeite) =>
+    slotKeys
+      .filter((k) => k.startsWith(seite))
+      .flatMap((k) => {
+        const id = zuteilung.jeSlot.get(k)?.id;
+        const e = id ? wertVon.get(seite)?.get(id) : undefined;
+        return e ? [e] : [];
+      })
+      .sort((a, b) => b.wert - a.wert)[0] ?? null;
   const disziplinen = seiten.map((eintrag): VorschauDisziplin => {
     const { seite, disciplineId } = eintrag;
     const name = gameState.disciplines.find((d) => d.id === disciplineId)?.name ?? disciplineId;
@@ -151,7 +194,7 @@ export function baueGegnerVorschau(input: {
         const bester = namenAus(schaetze(g.teamId, eintrag), seite).sort((a, b) => mitte(b.spanne) - mitte(a.spanne))[0];
         return bester ? [{ ...bester, teamName: g.teamName }] : [];
       });
-      return { disciplineId, name, art: "vierer", rangEigen: eigen, rangGegner: null, urteil: null, namen, feld: vorne, feldGroesse: andere.length };
+      return { disciplineId, name, art: "vierer", rangEigen: eigen, rangGegner: null, urteil: null, namen, feld: vorne, feldGroesse: andere.length, eigene: eigeneIn(disciplineId), bester: besterIn(seite) };
     }
     const sie = rang(gegnerId, disciplineId);
     kandidaten.push(...namenAus(duell, seite).map((n) => ({ ...n, disziplinName: name, disciplineId })));
@@ -165,6 +208,8 @@ export function baueGegnerVorschau(input: {
       namen: namenAus(duell, seite),
       feld: [],
       feldGroesse: 0,
+      eigene: eigeneIn(disciplineId),
+      bester: besterIn(seite),
     };
   });
 

@@ -409,7 +409,7 @@ export function buildFinanzSeiteModell(gameState: GameState, teamId: string, fin
 }
 
 /** Rundet wie die Zahlen auf der Seite (halbe Werte weg von der Null), sonst steht -2,8 im Satz und -2,9 im Reiter. */
-function zahlDe(wert: number): string {
+export function zahlDe(wert: number): string {
   const text = wert.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return text === "-0,0" ? "0,0" : text;
 }

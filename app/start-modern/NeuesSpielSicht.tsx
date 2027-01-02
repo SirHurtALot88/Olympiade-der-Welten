@@ -17,6 +17,7 @@ import {
   WER_INFO,
   bereicheDerStufe,
   delegationSatz,
+  mitMenschGm,
   teamIdsVon,
   type MenschWer,
 } from "./start-modern-model";
@@ -44,7 +45,9 @@ const MENSCHEN: MenschWer[] = ["chris", "franky", "ramona"];
 export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperrt: boolean }) {
   const battle = z.modus === "battle";
   const vorschau = z.vorschau;
-  const klubs: KlubKachel[] = (vorschau?.teams ?? []).map((t) => ({
+  // Alle Werte mit General Manager: beim eigenen Klub mit dem eigenen.
+  const teams = mitMenschGm(vorschau?.teams ?? [], z.besitz);
+  const klubs: KlubKachel[] = teams.map((t) => ({
     teamId: t.teamId,
     name: t.name,
     budget: t.budget,
@@ -66,7 +69,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
   const [rechts, setRechts] = useState<"wer" | "regeln">("wer");
   const eigene = MENSCHEN.flatMap((w) => teamIdsVon(z.besitz, w));
   const steckId = gezeigt ?? gewaehlt ?? eigene[0] ?? null;
-  const steckTeam = vorschau?.teams.find((t) => t.teamId === steckId) ?? null;
+  const steckTeam = teams.find((t) => t.teamId === steckId) ?? null;
 
   const staffelSpanne = (() => {
     const aufschlaege = (vorschau?.teams ?? []).map((t) => (t.startkasse ?? t.budget) - t.budget);
@@ -259,7 +262,7 @@ export function NeuesSpielSicht({ z, gesperrt }: { z: NeuesSpielZustand; gesperr
       <div className="sm-sp sm-sp-rechts">
         <KlubSteckbrief
           team={steckTeam}
-          alle={vorschau?.teams ?? []}
+          alle={teams}
           liga={battle && steckId ? (vorschau?.ligaByTeamId[steckId] ?? null) : null}
           wer={(steckId && z.besitz[steckId]) || "ki"}
           eigene={eigene}

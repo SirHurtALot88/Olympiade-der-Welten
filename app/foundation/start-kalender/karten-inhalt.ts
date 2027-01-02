@@ -39,6 +39,10 @@ export type KartenInhalt = {
   warnung?: string | null;
   warnungLang?: string | null;
   bild: KartenBild;
+  /** Karte mit zwei Spielern (Chris, 02.01.): beide Porträts einander gegenüber, mit Namen. */
+  paar?: { bild: KartenBild; name: string }[] | null;
+  /** Steht auch als roter Brief im Postfach. */
+  rot?: boolean;
   aktionen: KartenAktion[];
 };
 
@@ -158,11 +162,18 @@ export function baueKartenInhalt(input: {
     // GESPRAECH_ZWEI: fuenf Antworten sind moeglich, auch die gehoeren ins Postfach.
     const insPostfach = rollenWahl || eintrag.katalogNr === "S91";
     const optionen = insPostfach ? [] : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
+    const beide = eintrag.spielerId && eintrag.partnerId ? [eintrag.spielerId, eintrag.partnerId] : [];
+    const paar = beide.flatMap((id) => {
+      const bild = spielerBild(gameState, id);
+      const name = gameState.players.find((p) => p.id === id)?.name;
+      return bild && name ? [{ bild, name }] : [];
+    });
     return {
       karte,
       kategorie,
       titel: eintrag.titel,
       satz: textVorDerWahl((eintrag.text ?? []).join(" ")),
+      paar: paar.length === 2 ? paar : null,
       bild: frei(spielerBild(gameState, karte.playerId)) ?? frei(teamBild(gameState, teamId)) ?? zeichen(karte.bereich === "mannschaft" ? "K" : "V"),
       aktionen: insPostfach ? [{ id: "ansehen", label: rollenWahl ? "Rolle wählen" : "Antworten", art: "postfach" as const, item }] : optionen.slice(0, 4).map((option) => {
         const marken = markenVorDerWahl(wirkungFuer(gameState, eintrag, option)).map((m) => m.text);

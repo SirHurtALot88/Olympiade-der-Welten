@@ -462,6 +462,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
 
   // TRANSFERLISTE (TL1): gibt es gelistete Spieler anderer Teams, kommen Chip und Spalte „Schnäppchen“ dazu (nur bei aktiver Regel liefert der Feed welche).
   const hatListe = useMemo(() => feed.items.some((i) => i.transferliste != null), [feed.items]);
+  const rassen = useMemo(() => [...new Set(feed.items.map((i) => i.race).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de")), [feed.items]);
   const angebotAnzahl = useMemo(() => feed.items.filter((i) => i.transferliste != null).length, [feed.items]);
   // Reihenfolge des Land-Knopfs: alle, unsere Liga, dann jedes Land, aus dem gerade jemand angeboten wird.
   const angebotsLaender = useMemo(() => {
@@ -580,7 +581,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
     // „kennt jemanden“ zeigt auch negativen Fit, sonst passt die Zahl am Knopf nicht zur Liste.
     if (!fitNegativ && !nurBekannte) liste = liste.filter((z) => istFitSichtbar(z.item, false));
     if (fitMin >= 0) liste = liste.filter((z) => erfuelltFitSchwelle(z.item, fitMin));
-    if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter));
+    if (zaehleAktiveFilter(filter) > 0) liste = liste.filter((z) => erfuelltFilter(z.item, z.sicht, filter, alterVon(z.item.playerId)));
     const schluessel = (z: Zeile): number | null => {
       switch (sortierung) {
         case "eignung": return z.sicht.disziplinen[disziplin]?.schaetzung ?? null;
@@ -1028,7 +1029,7 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
               <button type="button" className={`fc${spalten.angepasst ? " an" : ""}`} onClick={spalten.zuruecksetzen} title="Spaltenbreiten und Porträtgröße auf Standard" data-testid="tm-spalten-zuruecksetzen">Spalten ↺</button>
               <button type="button" className="fc" onClick={() => { setSuche(""); setNurBezahlbar(false); setNurHebt(false); setNurMerkliste(false); setNurGelistet(false); setAngebotLand(""); setNurVereinslos(false); setFitNegativ(false); setFitMin(FIT_AUS); setFilter(LEERE_FILTER); setSortierung("eignung"); setUmgekehrt(false); setBlatt(0); }}>Filter zurücksetzen</button>
             </div>
-            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
+            {weitereOffen ? <WeitereFilterPanel filter={filter} ohneGeschlecht rassen={rassen} alsZahl={hatSpannen} onChange={(f) => { setFilter(f); setBlatt(0); }} /> : null}
             <div ref={setLineal} aria-hidden="true" style={{ position: "absolute", visibility: "hidden", height: 0, width: "calc(10 * var(--u))" }} />
             <div ref={setTabelle} className={`mt sl tm${spalten.zeilenMin > 0 ? " pg" : ""}${eng ? " eng" : ""}`} style={{ ["--zeilen" as string]: SEITE, ["--spalten" as string]: tmVorlage, ["--minbreite" as string]: `calc(${tmMinBreite} * var(--u))`, ["--zmin" as string]: spalten.zeilenMin > 0 ? `calc(${spalten.zeilenMin} * var(--u))` : "0px", ["--pw" as string]: tmBreiten.por }} data-testid="tm-tabelle">
               <div className="mz kopf">

@@ -218,7 +218,7 @@ export type StartseiteDaten = {
   dieseDisziplinen: string[];
   disziplinen: DisziplinKachel[];
   aufDemSpiel: StehtAufDemSpiel[];
-  letzterSpieltag: { nummer: number; punkte: number; moeglich: number; meldungen: LetzteMeldung[] } | null;
+  letzterSpieltag: { nummer: number; punkte: number; moeglich: number; gegnerId: string; gegnerPunkte: number | null; meldungen: LetzteMeldung[] } | null;
   bilanzEnde: Saisonbilanz | null;
   /** Die zwei Kulissenbilder für den Kopf (Disziplin 1 links, 2 rechts). */
   kopfBilder: string[];
@@ -595,7 +595,9 @@ export function baueStartseiteModern(eingabe: StartseiteEingabe): StartseiteDate
   if (hatWertung) {
     const letzteId = gameState.season.matchdayIds[gespielteSpieltage - 1];
     const tag = letzteId ? spieltagErgebnisse(gameState, teamId, letzteId, uebersichtFuer(letzteId), (id) => zeileDe(id)?.teamName ?? "") : null;
-    if (letzteId && tag && tag.meldungen.length > 0) letzterSpieltag = { nummer: nummerAusId(gameState, letzteId), punkte: tag.punkte, moeglich: tag.moeglich, meldungen: tag.meldungen };
+    // Das Ergebnis aus Sicht des Gegners aus derselben Funktion (nur im Duell, Vierergruppen haben keinen Spielstand).
+    const drueben = letzteId && tag && !tag.vierergruppe ? spieltagErgebnisse(gameState, tag.gegnerId, letzteId, uebersichtFuer(letzteId), (id) => zeileDe(id)?.teamName ?? "") : null;
+    if (letzteId && tag && tag.meldungen.length > 0) letzterSpieltag = { nummer: nummerAusId(gameState, letzteId), punkte: tag.punkte, moeglich: tag.moeglich, gegnerId: tag.gegnerId, gegnerPunkte: drueben?.punkte ?? null, meldungen: tag.meldungen };
   }
 
   /* ---- Saisonbilanz (nach Spieltag 20) */

@@ -23,7 +23,7 @@ import { vermittlerGebuehrAuf } from "@/lib/market/verkaufs-chance";
 import { verkaufsWegeAktivFuer } from "@/lib/resolve/verkaufs-wege";
 import { konkurrenzAngebot, konkurrenzSatz, type Konkurrenz } from "@/lib/market/konkurrenz";
 import { abschlussAktiv, angebotBestaetigungFehlt } from "@/lib/market/abschluss-bestaetigung";
-import { angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
+import { ANGEBOT_FRIST_ABSCHLUESSE, angebotVorgangFuer } from "@/lib/resolve/angebot-vorgang";
 import { pronomen } from "@/lib/text/pronomen";
 import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
@@ -151,6 +151,8 @@ function eintrag(input: Eingabe, angebot: AngebotVorgangRecord, rolle: "verkaeuf
       playerId: angebot.playerId,
       angebotId: angebot.id,
       angebotStatus: angebot.status,
+      // Rote Briefe (`inbox-rot.ts`): mit dem naechsten Abschluss verfaellt der Vorgang.
+      ...(offen && (angebot.fristAbschluesse ?? ANGEBOT_FRIST_ABSCHLUESSE) <= 1 ? { fristJetzt: true } : {}),
       rolle,
       betrag: angebot.betrag,
       gegenBetrag: angebot.gegenBetrag ?? null,
