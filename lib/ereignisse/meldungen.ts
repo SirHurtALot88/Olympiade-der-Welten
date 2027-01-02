@@ -13,7 +13,9 @@ export const EREIGNIS_QUELLE = "ereignis";
 function anreisser(text: string[] | undefined): string {
   const erster = text?.[0] ?? "";
   const satz = erster.split(/(?<=[.!?])\s/)[0] ?? "";
-  return satz.length > 140 ? `${satz.slice(0, 137)}…` : satz;
+  const kurz = satz.length > 140 ? `${satz.slice(0, 137)}…` : satz;
+  // Nur der erste Satz eines Zitats: das Anführungszeichen wird wieder geschlossen.
+  return kurz.split("„").length > kurz.split("“").length ? `${kurz}“` : kurz;
 }
 
 export function buildEreignisMeldungen(input: { saveId: string; gameState: GameState; teamId: string; createdAt: string }): GameInboxItem[] {

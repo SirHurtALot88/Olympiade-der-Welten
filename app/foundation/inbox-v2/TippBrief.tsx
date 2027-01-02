@@ -155,10 +155,8 @@ export default function TippBrief({
             <div {...(p as unknown as HoverKartenDivProps)} className="tpb-chip" tabIndex={0} data-testid="tipp-liga">
               <DisziplinIkon disciplineId={tipp.disziplinId} label={tipp.disziplinName} size="2.1em" rand="0" />
               <div>
-                <b>
-                  Platz {tipp.rang} von {tipp.ligaGroesse}
-                </b>
-                <span>in deiner Liga</span>
+                <b>{tipp.rangVon === tipp.rang && tipp.rangBis === tipp.rang ? `bleibt Platz ${tipp.rang}` : `von ${tipp.rang} auf ${spanne(tipp.rangVon, tipp.rangBis)}`}</b>
+                <span>Liga-Platz mit {freund?.name}</span>
               </div>
             </div>
           )}
