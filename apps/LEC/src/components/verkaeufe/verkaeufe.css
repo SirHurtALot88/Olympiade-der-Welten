@@ -93,3 +93,5 @@
   .vk-karte .ein { background: var(--accent-soft); border-radius: 6px; width: 120px; }
   .vk-karte .ein input { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: right; padding: 5px 8px; }
 }
+.vk-tag.auto { background: var(--market-bg); color: var(--market); }
+.vk-table td.ein.auto, .vk-karte .ein.auto { background: var(--market-bg); font-style: italic; }

@@ -16,6 +16,7 @@ import {
   type Bewertung,
   type WocheZahlen,
   ladenhueterDeckel,
+  tageOhneVerkauf,
 } from "./regelwerk";
 import type { RateEntry } from "./rates";
 
@@ -149,6 +150,11 @@ describe("Runde: Schritte", () => {
     expect(d(null, null)).toBe(13);
   });
   const d2 = (preis: number | null, tage: number | null) => ladenhueterDeckel(preis, tage);
+  it("Tage ohne Verkauf: das spätere von letztem Verkauf und Einstellen zählt", () => {
+    expect(tageOhneVerkauf({ daysSinceSale: 2091, listedDays: 4 })).toBe(4);
+    expect(tageOhneVerkauf({ daysSinceSale: 30, listedDays: 400 })).toBe(30);
+    expect(zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: 2091, listedDays: 4, price: 4.99, dbBeforeAds: 1 })).stufe).not.toBe("ladenhueter");
+  });
   it("günstige Karte unter 5 € ab 90 Tagen ohne Verkauf: Ziel 20 % (Chris 02.01.2027)", () => {
     expect([d2(4.99, 60), d2(4.99, 91), d2(4.99, 200), d2(5.99, 91)]).toEqual([13, 20, 20, 13]);
     const z = zielspanne(art({ organicSold: 0, adSold: 0, daysSinceSale: null, listedDays: 100, price: 4.99, dbBeforeAds: 1 }));

@@ -5,7 +5,11 @@ import type { EbayPromo } from "../orders/rating";
 import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, MID_FALL, NOV_VORLAEUFIG, SEED_EUER, SEED_KORREKTUREN, SEED_VERSION, SETTING_KORREKTUREN } from "./defaults";
 
 const TELEFON = DEFAULT_ADJUSTMENTS.find((a) => a.tag === "telefon")!;
-import { FACTOR_MAX, FACTOR_MIN, POSTEN, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
+import { ergaenzeEuer, euerAusTabelle, SCHALTER_KEY } from "./ausVerkaeufe";
+import { ladeVerkaufTabelle } from "../verkaeufe/speicher";
+import { mitAutoWerten } from "../verkaeufe/auto";
+import { ladeAutoDaten } from "../verkaeufe/autoLauf";
+import { FACTOR_MAX, FACTOR_MIN, POSTEN, berlinYmd, flatFactors, type Adjustment, type BudgetYear, type EuerMonat, type Factors, type Settings } from "./model";
 
 export const SZENARIO = "Basis";
 
@@ -164,7 +168,12 @@ export function cleanFactors(raw: unknown): Factors | null {
   return { 2027: r["2027"].map((x) => Math.round(x * 1000) / 1000), 2028: r["2028"].map((x) => Math.round(x * 1000) / 1000) };
 }
 
-export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> {
+/** Schalter „Forecast rechnet mit eBay Verkäufe“ (Standard aus, Chris 02.01.2027). */
+export async function forecastAusVerkaeufeAn(prisma: PrismaClient): Promise<boolean> {
+  return (await prisma.appSetting.findUnique({ where: { key: SCHALTER_KEY } }))?.value === "1";
+}
+
+export async function loadForecast(prisma: PrismaClient, opts: { ausVerkaeufe?: boolean } = {}): Promise<ForecastData> {
   await seedEuer(prisma);
   const [euer, sz] = await Promise.all([prisma.euerMonat.findMany({ orderBy: [{ jahr: "asc" }, { monat: "asc" }] }), prisma.forecastSzenario.findUnique({ where: { name: SZENARIO } })]);
   const settingsRaw = parse<Record<string, unknown> | null>(sz?.settings, null);
@@ -173,11 +182,20 @@ export async function loadForecast(prisma: PrismaClient): Promise<ForecastData> 
   const settings = cleanSettings(parse<unknown>(sz?.settings, null));
   if (aktionMAusEinstellung !== null) settings.aktionM = aktionMAusEinstellung;
   settings.aktionDez26 = aktionImDezember2026(promo) ? 1 : 0;
+  let euerListe = euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz }));
+  if (opts.ausVerkaeufe ?? (await forecastAusVerkaeufeAn(prisma))) {
+    const roh = await ladeVerkaufTabelle(prisma);
+    if (roh) {
+      const heute = berlinYmd(new Date());
+      const tag = `${heute.y}-${String(heute.m + 1).padStart(2, "0")}-${String(heute.d).padStart(2, "0")}`;
+      euerListe = ergaenzeEuer(euerListe, euerAusTabelle(mitAutoWerten(roh, await ladeAutoDaten(prisma)).tabelle, tag));
+    }
+  }
   return {
     aktionMAusEinstellung,
     faktoren: cleanFactors(settingsRaw?.faktoren) ?? flatFactors(),
     ustRegel: cleanUstRegel(settingsRaw?.ustZahlung),
-    euer: euer.map((e) => ({ jahr: e.jahr, monat: e.monat, umsatz: e.umsatz, wareneinkauf: e.wareneinkauf, gebuehren: e.gebuehren, betriebskosten: e.betriebskosten, status: e.status, notiz: e.notiz })),
+    euer: euerListe,
     settings,
     adjustments: cleanAdjustments(parse<unknown>(sz?.adjustments, null)) ?? DEFAULT_ADJUSTMENTS,
     budget: parse<BudgetYear | null>(sz?.budget, null),
