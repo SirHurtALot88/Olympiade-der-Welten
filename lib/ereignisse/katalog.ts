@@ -11,6 +11,7 @@ import { NUTZEN, WICHTIGKEIT_WORT, moralFolge, wichtigkeitVon, type Anlass, type
 import { STADT, aufgestelltAm, ergebnisseAm, hatZug, kader, kassenKachel, listbar, moralVon, saat, schnittMoral, type KaderSpieler } from "@/lib/ereignisse/helfer";
 import { SPIELER_VORLAGEN } from "@/lib/ereignisse/katalog-spieler";
 import { KABINE_VORLAGEN } from "@/lib/ereignisse/katalog-kabine";
+import { TIPP_VORLAGEN } from "@/lib/ereignisse/katalog-tipp";
 import { KABINE_PAAR_VORLAGEN } from "@/lib/ereignisse/katalog-kabine-paare";
 import type { PaarStufe } from "@/lib/beziehungen/spieler-beziehungen";
 import { SPIELER_VORLAGEN_B } from "@/lib/ereignisse/katalog-spieler-b";
@@ -48,6 +49,8 @@ export type EreignisBrief = {
   spielerId?: string | null;
   /** Kabinen-Briefe: der zweite Spieler (Wunsch-Freund bzw. Streitgegner). */
   partnerId?: string;
+  /** Spieler-Tipp (S38). */
+  tipp?: EreignisEintrag["tipp"];
   /** Wird beim Zustellen gebucht, ganz gleich, wie die Antwort ausfaellt (M6 b). */
   vorab?: EreignisFolge[];
   /** Diese Stufen eines Paars gelten mit dem Zustellen als erzaehlt (M6 b). */
@@ -461,5 +464,5 @@ const W04: EreignisVorlage = {
   },
 };
 
-export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2, ...KABINE_VORLAGEN, ...KABINE_PAAR_VORLAGEN, ...ENDSPURT_VORLAGEN, ...BACKSTAGE_VORLAGEN, S90, S91, S92, S93 } as const;
+export const EREIGNIS_VORLAGEN = { ...SPIELER_VORLAGEN, ...SPIELER_VORLAGEN_B, S03, S16, T05, T06, T07, L12, L18, W01, W02, W04, ...LIGA_WELT_VORLAGEN, ...TEAM_VORLAGEN, ...TEAM_VORLAGEN_2, ...KABINE_VORLAGEN, ...TIPP_VORLAGEN, ...KABINE_PAAR_VORLAGEN, ...ENDSPURT_VORLAGEN, ...BACKSTAGE_VORLAGEN, S90, S91, S92, S93 } as const;
 export type EreignisNr = keyof typeof EREIGNIS_VORLAGEN;

@@ -16,7 +16,9 @@
  * Nur mit der Beziehungs-Regel (`spielerBeziehungenRegelAktivFuer`). Kein Verbraucher liest diesen Stempel im Rechenweg.
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { ergaenzeLoreBeziehungen, LORE_QUELLE_NETZ, loreBeziehungPaare, loreQuellen } from "@/lib/beziehungen/lore-beziehungen";
+import { ergaenzeLoreBeziehungen, loreAnlass, LORE_QUELLE_NETZ, loreBeziehungPaare, loreQuellen } from "@/lib/beziehungen/lore-beziehungen";
+import { familieAktiv, familienPaare } from "@/lib/beziehungen/familie";
+import type { SpielerBeziehungenStand } from "@/lib/beziehungen/spieler-beziehungen";
 import { passungGeschichten } from "@/lib/beziehungen/passung";
 import { spielerBeziehungenRegelAktivFuer } from "@/lib/resolve/spieler-beziehungen-regel";
 
@@ -29,9 +31,24 @@ type Spielstand = Pick<GameState, "seasonState" | "season"> & {
 
 /** Beziehungen freigeschalteter Werkstatt-Figuren: gleiche Buchung wie die Lore. Hier, damit die grosse Datei nicht noch einen Lader bekommt. */
 export const ergaenzeWerkstattBeziehungen = ergaenzeLoreBeziehungen;
+/** Der Grund eines Paars fuer den Spieler-Tipp (nur am Server), aus demselben Anlass hier. */
+export const loreAnlassAmServer = loreAnlass;
 
 const schalter = () => (process.env["OLY_LORE_BEZIEHUNGEN"] ?? "").trim().toLowerCase();
 const AUS = ["alt", "aus", "0", "false", "nein", "off", "alt-sofort", "aus-sofort"];
+
+/** Teil `familie`: Eintraege zwischen Verwandten markieren (verblassen nicht, belegen keinen der 8 Plaetze). */
+export function markiereFamilie(gameState: Spielstand, stand: SpielerBeziehungenStand): SpielerBeziehungenStand {
+  if (!familieAktiv(gameState)) return stand;
+  const von = { ...stand.von };
+  for (const p of familienPaare()) {
+    for (const [a, b] of [[p.a, p.b], [p.b, p.a]] as const) {
+      const eintrag = von[a]?.[b];
+      if (eintrag && !eintrag.familie) von[a] = { ...von[a], [b]: { ...eintrag, familie: true } };
+    }
+  }
+  return { ...stand, von };
+}
 
 function buche<T extends Spielstand>(gameState: T, nachgetragen: boolean, quellen: readonly string[] = loreQuellen()): T {
   if (!gameState?.seasonState) return gameState;
@@ -43,7 +60,7 @@ function buche<T extends Spielstand>(gameState: T, nachgetragen: boolean, quelle
     ...gameState,
     seasonState: {
       ...gameState.seasonState,
-      spielerBeziehungen: ergaenzeLoreBeziehungen(gameState.seasonState.spielerBeziehungen, ids, loreBeziehungPaare(), fehlend),
+      spielerBeziehungen: markiereFamilie(gameState, ergaenzeLoreBeziehungen(gameState.seasonState.spielerBeziehungen, ids, loreBeziehungPaare(), fehlend)),
       loreBeziehungen: { seasonId: gameState.seasonState.seasonId ?? gameState.season?.id ?? null, nachgetragen, quellen: [...gebucht, ...fehlend] },
     },
   };

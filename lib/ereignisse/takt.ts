@@ -29,6 +29,7 @@ import { BESTECHUNG_NR, bestechungKiOption, bestechungsAnlaesse, bestechungsBrie
 import { kartenGespraechKi, kartenGespraecheFuer } from "@/lib/ereignisse/karten-gespraech";
 import { kabineKandidaten, kabineKiOption } from "@/lib/ereignisse/katalog-kabine";
 import { rechneKabineAb } from "@/lib/ereignisse/takt-kabine";
+import { rechneTippsAb } from "@/lib/ereignisse/takt-tipp";
 import { meldeZusageEnde, type ZusageEnde } from "@/lib/ereignisse/zusage-ende";
 import { meldeHeimkehrWuensche } from "@/lib/ereignisse/heimkehr-bericht";
 import { erzaehlePaare, kabinePaarKiOption } from "@/lib/ereignisse/katalog-kabine-paare";
@@ -190,10 +191,11 @@ function legeBriefEin(
     pflicht: vorlage.pflicht ?? vorlage.art === "schlagzeile",
     ...(vorlage.teile ? { teile: vorlage.teile } : {}),
     // Karten-Gespraeche sind ein Zusatz-Brief: sie belegen keinen Platz im Brief-Takt.
-    ...(platz === "karte" || vorlage.nachtrag ? { nachtrag: true } : {}),
+    ...(platz === "karte" || platz === "tipp" || vorlage.nachtrag ? { nachtrag: true } : {}),
     teamId: ctx.teamId,
     spielerId: brief.spielerId ?? null,
     ...(brief.partnerId ? { partnerId: brief.partnerId } : {}),
+    ...(brief.tipp ? { tipp: brief.tipp } : {}),
     ...(brief.beschwerde ? { beschwerde: brief.beschwerde } : {}),
     seasonId: ctx.seasonId,
     spieltag: ctx.spieltag,
@@ -439,6 +441,10 @@ export function ziehEreignisse(gameState: GameState, input: { saveId: string; sp
     stand = zieheFuerTeam(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
     stand = stelleBestechungsBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell, stand.season.matchdayIds?.[input.spieltag - 2]);
     stand = stelleKartenGespraecheZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, aktuell);
+    // SPIELER-TIPP: eigener Brief, belegt keinen Platz. KI-Klubs bekommen keinen, sie werten die Freunde in ihrer Merkliste auf.
+    if (antwortRechtVon(stand, aktuell) !== "ki") {
+      stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S38", "tipp", aktuell) ?? stand;
+    }
     // WORT_ZAEHLT: ein schwaecher gewordener Spieler fragt nach; kein Briefplatz, nur mit echtem Anlass.
     stand = stelleBriefZu(stand, { gameState: stand, teamId: team.teamId, saveId: input.saveId, seasonId, spieltag: input.spieltag, halbserie: halbserieVon(input.spieltag, laenge) }, "S90", "nachtrag", aktuell) ?? stand;
     // GESPRAECH_ZWEI: „Hast du kurz Zeit?“; kein Briefplatz, hoechstens ein offenes Gespraech je Klub.
@@ -467,6 +473,7 @@ export function ereignisseNachSpieltag(gameState: GameState, input: { saveId: st
       return !team || antwortRechtVon(gameState, team) === "ki";
     },
   });
+  stand = rechneTippsAb(stand, { saveId: input.saveId, gewertet: input.gewertet, spieltag: input.naechster ?? input.gewertet });
   stand = rechneBackstageAb(stand, {
     saveId: input.saveId,
     gewertet: input.gewertet,

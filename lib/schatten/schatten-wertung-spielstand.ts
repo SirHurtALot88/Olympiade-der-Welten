@@ -10,6 +10,7 @@ import { ligaDesKlubs, stammDerWelt } from "@/lib/schatten/ausland-liga";
 import { auslandsTrainingsFaktorFuer, auslandsTrainingsVerletzungsRisikoFuer } from "@/lib/verletzung/alters-training-risiko";
 import { alterVonSpieler } from "@/lib/alter/lebenslauf";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
+import { tippAktiv, tippFreundeVon } from "@/lib/ereignisse/tipp-regel";
 import { auslandsVerletzungenWirksam } from "@/lib/resolve/auslands-verletzungen";
 import { siegPunkteFuer } from "@/lib/resolve/drei-punkte";
 import { verletzungsFolgenAktivFuer } from "@/lib/resolve/verletzungs-folgen";
@@ -109,6 +110,7 @@ export function schattenWertungNachSpieltag(gameState: GameState, matchdayId: st
       anker,
       paarungen,
       seed,
+      ...(tippAktiv(gameState) ? { merken: new Set([...jeTeam.keys()].flatMap((teamId) => [...tippFreundeVon(gameState, teamId)])) } : {}),
       ...(auslandsVerletzungenWirksam(gameState, matchdayId) === "neu"
         ? {
             verletzungen: {

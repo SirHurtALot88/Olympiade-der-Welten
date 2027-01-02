@@ -39,9 +39,9 @@ export function meldeKarriereAus(gameState: GameState): GameState {
     if (!team || !name) continue;
     const id = `${seasonId}:${team.teamId}:karriere-aus:${fall.playerId}`;
     const freunde = freundschaftMoralAktiv(stand) ? freundeImKlub(stand, fall.playerId, team.teamId) : [];
-    for (const f of freunde) stand = bucheMoral(stand, [f.playerId], KARRIERE_AUS_FREUND_MORAL[f.stufe]);
+    for (const f of freunde) stand = bucheMoral(stand, [f.playerId], f.stufe === "familie" ? f.punkte : KARRIERE_AUS_FREUND_MORAL[f.stufe]);
     const namen = freunde.map((f) => gameState.players.find((p) => p.id === f.playerId)?.name).filter(Boolean);
-    // Die Nachricht selbst bringt der Teamarzt (`inbox-ausfall-pflicht`); ein Brief aus der Kabine nur, wenn Freunde etwas dazu haben.
+    // Die Nachricht selbst bringt der Teamarzt (`inbox-ausfall-pflicht`); ein Brief aus der Kabine nur, wenn Freunde oder Familie etwas dazu haben.
     if (antwortRechtVon(gameState, team) === "ki" || namen.length === 0) continue;
     const text = [`Besonders trifft es ${namen.join(" und ")}. ${name} wird nicht mehr antreten. In der Kabine ist es still.`];
     stand = mitEreignisBuch(stand, [

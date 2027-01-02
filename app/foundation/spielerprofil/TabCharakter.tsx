@@ -106,7 +106,7 @@ export function TabCharakter({
   }, [gameState?.players]);
   // Scouting-Nebel: bei fremden Spielern zeigt das Band die Beziehungen erst, wenn er voll gescoutet ist (Stufe 2). Die Geschichte ist oeffentlich.
   const bandBeziehungen =
-    beziehungen && sicht?.art === "fremd" && charakter.stufe < 2 ? { verdeckt: true, freunde: [], rivalen: [], eingehend: [] } : beziehungen;
+    beziehungen && sicht?.art === "fremd" && charakter.stufe < 2 ? { verdeckt: true, familie: [], freunde: [], rivalen: [], eingehend: [] } : beziehungen;
   const band =
     sicht && vorgeschichteSichtbar(geschichte, bandBeziehungen) ? (
       <Vorgeschichte name={data.name} gender={data.gender} geschichte={geschichte} beziehungen={bandBeziehungen} onOpenPlayer={onOpenPlayer} />

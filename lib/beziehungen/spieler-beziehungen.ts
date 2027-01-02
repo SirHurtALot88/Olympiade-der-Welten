@@ -58,7 +58,7 @@ export const BEZIEHUNG_STUFE_NAME: Record<BeziehungsStufe, string> = {
 /** Ein Eintrag: was A von B haelt. `begegnet` = in dieser Saison gab es ein Ereignis (steuert das Verblassen). */
 /** `seit` (Saison des ersten gemeinsamen Einsatzes) und `gemeinsam` (Zahl gemeinsamer Einsaetze) schreibt nur das Zusammenwachsen (`zusammenwachsen.ts`). */
 /** `gemeldet` = schon bekannte Stufen des Paars (Kabinen-Briefe M6 b), nur am Eintrag der kleineren Kennung; jede wird nur einmal erzaehlt. */
-export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; gemeldet?: PaarStufe[] };
+export type SpielerBeziehungEintrag = { laufend: number; narbe: number; begegnet?: boolean; seit?: string; gemeinsam?: number; gemeldet?: PaarStufe[]; familie?: boolean };
 export type PaarStufe = "freund" | "bund" | "rivale";
 
 /** Der Stand in `seasonState.spielerBeziehungen`: `von[a][b]` ist die Sicht von A auf B. */
@@ -161,7 +161,7 @@ function mitZeile(stand: SpielerBeziehungenStand, a: string, zeile: Record<strin
 function kuerzeZeile(zeile: Record<string, SpielerBeziehungEintrag>): Record<string, SpielerBeziehungEintrag> {
   const neu = { ...zeile };
   for (;;) {
-    const eintraege = Object.entries(neu).filter(([, e]) => !e.gemeinsam);
+    const eintraege = Object.entries(neu).filter(([, e]) => !e.gemeinsam && !e.familie);
     if (eintraege.length <= BEZIEHUNG_MAX_JE_SPIELER) break;
     const ohneNarbe = eintraege.filter(([, e]) => e.narbe === 0);
     const pool = ohneNarbe.length > 0 ? ohneNarbe : eintraege;
@@ -185,8 +185,8 @@ export type BeziehungBuchung = {
 };
 
 /** Was ein Eintrag ueber Buchungen und Saisons hinweg behaelt (ohne die Felder: nichts). */
-function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam" | "gemeldet"> {
-  return { ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}), ...(e.gemeldet?.length ? { gemeldet: e.gemeldet } : {}) };
+function ueberJahre(e: SpielerBeziehungEintrag): Pick<SpielerBeziehungEintrag, "seit" | "gemeinsam" | "gemeldet" | "familie"> {
+  return { ...(e.familie ? { familie: true } : {}), ...(e.seit ? { seit: e.seit } : {}), ...(e.gemeinsam ? { gemeinsam: e.gemeinsam } : {}), ...(e.gemeldet?.length ? { gemeldet: e.gemeldet } : {}) };
 }
 
 /** Bucht eine Aenderung auf die Sicht von `von` auf `zu` (gerichtet). Rein; ein Spieler hat nie eine Beziehung zu sich selbst. */
@@ -241,7 +241,8 @@ export function verblasseSpielerBeziehungen(stand: StandOderNichts, behalte?: (a
     const neueZeile: Record<string, SpielerBeziehungEintrag> = {};
     for (const [b, e] of Object.entries(zeile)) {
       const faktor = e.begegnet ? BEZIEHUNG_VERBLASSEN : BEZIEHUNG_VERBLASSEN_OHNE_BEGEGNUNG;
-      const laufend = rund(e.laufend * faktor);
+      // Familie (2.1., Teil `familie`): was verbindet, schwindet nicht; Zoff kann verheilen.
+      const laufend = e.familie && e.laufend > 0 ? e.laufend : rund(e.laufend * faktor);
       const eintrag: SpielerBeziehungEintrag = { ...ueberJahre(e), laufend, narbe: e.narbe };
       if (e.narbe === 0 && Math.abs(beziehungsWert(eintrag)) < BEZIEHUNG_SPEICHER_SCHWELLE && !behalte?.(a, b)) continue;
       neueZeile[b] = eintrag;

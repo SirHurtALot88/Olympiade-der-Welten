@@ -25,6 +25,7 @@ import type { EreignisEbene, EreignisEintrag, EreignisFolge } from "@/lib/ereign
 import SpielerNamenText from "@/app/foundation/inbox-v2/SpielerNamenText";
 import { gemischteOptionen, markenVorDerWahl, textVorDerWahl } from "@/lib/ereignisse/vor-der-wahl";
 
+import TippBrief from "./TippBrief";
 import ZusageDisziplinen from "./ZusageDisziplinen";
 
 export const EREIGNIS_EBENE_WORT: Record<EreignisEbene, string> = { spieler: "Spieler", team: "Team", liga: "Liga", welt: "Welt" };
@@ -158,6 +159,7 @@ export default function EreignisBrief({
   const gewaehlteOption = eintrag.optionen?.find((o) => o.id === gewaehlt);
   // Eine Rollenwahl ist eine Rangfolge: Reihenfolge von oben nach unten, kompakt, nicht gemischt.
   const rollenWahl = eintrag.katalogNr === "S90";
+  const tippBrief = eintrag.tipp != null && eintrag.art === "brief";
   const optionen = rollenWahl ? (eintrag.optionen ?? []) : gemischteOptionen(eintrag.id, eintrag.optionen ?? []);
   const zusage = eintrag.zusage?.status === "offen" ? eintrag.zusage : null;
 
@@ -251,13 +253,16 @@ export default function EreignisBrief({
             {quittung.text?.[0]}
           </p>
         ) : null}
+        {tippBrief ? (
+          <TippBrief eintrag={eintrag} gameState={gameState} offen={offen} schreibgeschuetzt={schreibgeschuetzt} onAntwort={onAntwort} onOpenPlayer={onOpenPlayer} />
+        ) : null}
         {/* Ist ein Versprechen abgerechnet, faellt die Aufforderung aus seinem Bericht weg. */}
-        {(quittung && eintrag.art === "bericht" ? [] : (eintrag.text ?? [])).map((absatz) => (
+        {(tippBrief || (quittung && eintrag.art === "bericht") ? [] : (eintrag.text ?? [])).map((absatz) => (
           <p key={absatz} className="ibx-txt ibx-ev-txt" data-testid="postfach-brief-text">
             <SpielerNamenText text={offen ? textVorDerWahl(absatz) : absatz} spieler={spieler} alle={gameState.players} onOpenPlayer={onOpenPlayer} />
           </p>
         ))}
-        {kacheln?.length ? (
+        {kacheln?.length && !tippBrief ? (
           <div className={kacheln.length > 3 ? "ibx-kas4" : kacheln.length > 2 ? "ibx-kas3" : "ibx-kas2"} data-testid="postfach-brief-kacheln">
             {kacheln.map((k) => (
               <div key={k.label} className="ibx-fk">
@@ -310,7 +315,7 @@ export default function EreignisBrief({
         ) : null}
         {aufschubFuer ? <AufschubKnopf key={aufschubFuer} eintragId={aufschubFuer} /> : null}
 
-        {eintrag.art === "bericht" || !offen || gespraech ? null : (
+        {eintrag.art === "bericht" || !offen || gespraech || tippBrief ? null : (
           <>
             <div className="ibx-ab">
               <b>Deine Optionen</b>
@@ -459,7 +464,7 @@ export default function EreignisBrief({
           </div>
         ) : null}
 
-        {eintrag.art === "bericht" ? null : (
+        {eintrag.art === "bericht" || (tippBrief && offen) ? null : (
           <div className="ibx-kas3 ibx-ev-merk">
             <div className="ibx-fk">
               <span>{eintrag.pflicht ? "Pflicht-Brief" : "Frist"}</span>

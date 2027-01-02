@@ -36,6 +36,7 @@ import { SOLIDE_THRESHOLD, type OrganicPlayerView } from "@/lib/ai/organic-squad
 import { buyUtility, stopUtility } from "@/lib/ai/organic-squad/utility";
 import { geschmackFaktoren, managerGeschmackFuer, mitGeschmack } from "@/lib/ai/manager-geschmack";
 import { mitWerbeBonus } from "@/lib/ai/werbe-wahl";
+import { TIPP, tippFreundeVon } from "@/lib/ereignisse/tipp-regel";
 import type { GameState, KiMerklisteEintrag, KiMerklisteStufe, KlubPlan, Player, TransferWishlistEntry } from "@/lib/data/olyDataTypes";
 import { KI_MERKLISTE_STUFEN_AB, KI_MERKLISTE_TECHNIK_MAX, kiMerklisteFuerTeam } from "@/lib/ai/ki-merkliste-lesen";
 import { klubPlanVon } from "@/lib/ai/klub-plan-lesen";
@@ -95,7 +96,9 @@ export function berechneKiMerklisteFuerTeam(
     .filter((kandidat) => kandidat.marketValue <= kasse && (topf == null || kandidat.marketValue <= topf))
     .map((kandidat) => ({ kandidat, vorsprung: buyUtility(kandidat, zustand) - stopp }))
     .filter((zeile) => zeile.vorsprung > 0);
+  const freunde = tippFreundeVon(gameState, teamId);
   const bewertet = nachManagerGeschmack(gameState, teamId, lohnend)
+    .map((zeile) => (freunde.has(zeile.kandidat.playerId) ? { ...zeile, vorsprung: zeile.vorsprung * TIPP.kiAufschlag } : zeile))
     .sort((a, b) => b.vorsprung - a.vorsprung || (a.kandidat.playerId < b.kandidat.playerId ? -1 : 1))
     .slice(0, KI_MERKLISTE_TECHNIK_MAX);
   if (bewertet.length === 0) return [];
@@ -154,7 +157,13 @@ function ausWuenschen(gameState: GameState, teamId: string, plan: KlubPlan, vorh
   const besitzer = new Map(gameState.rosters.map((r) => [r.playerId, r.teamId] as const));
   const vorherJeSpieler = new Map(vorher.map((eintrag) => [eintrag.playerId, eintrag] as const));
   const matchdayId = gameState.matchdayState?.matchdayId ?? null;
+  const freunde = tippFreundeVon(gameState, teamId);
+  // Freunde eigener Spieler ruecken in der Planreihenfolge etwas nach oben (Spieler-Tipp).
+  const gewicht = (i: number, id: string) => (plan.wuensche.length - i) * (freunde.has(id) ? TIPP.kiAufschlag : 1);
   return plan.wuensche
+    .map((w, i) => ({ w, g: gewicht(i, w.playerId) }))
+    .sort((a, b) => b.g - a.g)
+    .map((z) => z.w)
     .filter((w) => besitzer.get(w.playerId) !== teamId)
     .map((w, i, alle) => ({
       playerId: w.playerId,
