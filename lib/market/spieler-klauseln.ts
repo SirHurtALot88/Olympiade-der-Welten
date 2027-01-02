@@ -80,6 +80,11 @@ const PRAEMIE_TYPEN = new Set(["mercenary", "diligent", "motivated", "obsessive"
 
 export type SpielerForderungArt = "ausstieg" | "praemie";
 
+/** Stempel `angebotsRegel`: seine Prämien-Forderung erfüllt man mit frei gewählter Art und Höhe (`einsatz-praemie.ts`), nicht per Schalter. */
+export function freiePraemienForderung(forderung: SpielerForderung | null | undefined): SpielerForderung | null {
+  return forderung?.art === "praemie" && forderung.praemieNeu ? forderung : null;
+}
+
 export type SpielerForderung = {
   art: SpielerForderungArt;
   /** Gehaltsfaktor, wenn der Kaeufer die Forderung gewaehrt (unter 1) bzw. ablehnt (ueber 1). */

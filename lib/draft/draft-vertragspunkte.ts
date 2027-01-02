@@ -103,6 +103,7 @@ export function draftVertragsPunkte(
   player: Player,
   preis: number | null,
   wahl: VertragsPunkteWahl | null,
+  laufzeit?: number | null,
 ): VertragsPunkteAnsicht | null {
   if (!draftPunkteAktivFuer(gameState)) return null;
   const draft = ligaDraftDieserSaison(gameState);
@@ -120,5 +121,6 @@ export function draftVertragsPunkte(
     // Ohne Kaderbezug (""): seine Wunschhoehe haengt nur an ihm und bleibt ueber den Draft gleich.
     klauseln: klauseln ? { basis: ausstiegBasisFuer(gameState, player, preis), wunsch: ausstiegWunschFuer(gameState, player, "") } : null,
     wahl,
+    laufzeit,
   });
 }

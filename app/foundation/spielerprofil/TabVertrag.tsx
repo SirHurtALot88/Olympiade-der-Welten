@@ -848,7 +848,7 @@ function MitVertrag({
       ["Handgeld", eintrag.handgeld ? c(eintrag.handgeld.betrag) : "keines"],
       ...klauseln.map((k): [string, string] => [
         k.art === "weiterverkauf" ? "Weiterverkaufsanteil" : k.art === "einsatz_bonus" ? "Einsatz-Bonus" : k.art === "spieltag_bonus" ? "Bonus je Spieltag" : k.art === "gehalt_zuschuss" ? "Gehaltszuschuss je Spieltag" : "Einsatzprämie",
-        k.art === "weiterverkauf" ? `${k.prozent} %` : c(k.betrag),
+        k.art === "weiterverkauf" ? `${k.prozent} %` : k.art === "einsatz_praemie" ? `${c(k.betrag)} ${k.einmalig ? `ab ${k.einsaetze} Einsätzen` : "je Einsatz"}` : c(k.betrag),
       ]),
     ];
     const hat = teile.some(([, w]) => w !== "keine" && w !== "keines");

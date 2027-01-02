@@ -14,6 +14,8 @@ import { SPIELER_KLAUSELN, praemieJeEinsatz, garantierteEinsaetze, erwarteteRoll
 import { registriereEinsatzPraemie } from "@/lib/finance/klauseln-buchung";
 import { erfolgsAnsichtFuer, setzeErfolgsBoni } from "@/lib/contracts/erfolgsgehalt-spielstand";
 import { resolveSeasonTotalMatchdays } from "@/lib/training/matchday-training-accumulator";
+import { freierPraemienFaktor, type PraemienWahl } from "@/lib/contracts/einsatz-praemie";
+import { normaleGehaltsForderung } from "@/lib/contracts/normale-forderung";
 
 export type VertragsPunkteEingabe = {
   playerId: string;
@@ -29,6 +31,8 @@ export type VertragsPunkteEingabe = {
   klauseln: { basis: number; wunsch: number } | null;
   /** `null` = keine Angabe: seine Forderung (erwartete Rolle, Gefordertes gewaehrt). */
   wahl: VertragsPunkteWahl | null;
+  /** Laufzeit des Angebots in Saisons (für die frei gewählte Prämie). */
+  laufzeit?: number | null;
 };
 
 const prozent = (faktor: number) => Math.round((faktor - 1) * 1000) / 10;
@@ -49,7 +53,10 @@ function ausstiegFaktor(forderung: SpielerForderung | null, wunsch: number, viel
 }
 
 /** Gehaltsfaktor der Einsatzpraemie: angeboten = derselbe Rabatt wie gewaehrt beim Kauf (`einsaetze` nur mit Stempel `angebotsRegel`). */
-function praemieFaktor(forderung: SpielerForderung | null, angeboten: boolean, einsaetze: number | null): number {
+function praemieFaktor(forderung: SpielerForderung | null, angeboten: boolean, einsaetze: number | null, frei?: { wahl: PraemienWahl; laufzeit: number; bezug: number } | null): number {
+  if (angeboten && frei && einsaetze != null) {
+    return freierPraemienFaktor(frei.wahl, { einsaetze, laufzeit: frei.laufzeit, bezug: frei.bezug }, forderung?.art === "praemie" ? forderung.faktorAbgelehnt : null);
+  }
   if (angeboten) return einsaetze != null ? 1 - praemieNachlassNeu(einsaetze) : 1 - SPIELER_KLAUSELN.rabatt;
   return forderung?.art === "praemie" ? forderung.faktorAbgelehnt : 1;
 }
@@ -89,9 +96,16 @@ export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEing
   // Stempel `angebotsRegel`: die garantierten Einsätze hängen an der gewählten Rolle.
   const neu = angebotsRegelAktivFuer(gameState);
   const player = neu ? gameState.players.find((p) => p.id === e.playerId) : null;
+  const laufzeit = Math.max(1, Math.min(5, Math.round(e.laufzeit ?? 1) || 1));
+  const bezug = neu ? normaleGehaltsForderung(gameState, player) : 0;
+  if (neu && e.klauseln && wahl.einsatzPraemie && roh.praemie) {
+    // Eine Schwelle jenseits der Spieltage des Vertrags kann er nie erreichen.
+    wahl.praemie = roh.praemie.art === "summe" ? { ...roh.praemie, schwelle: Math.min(roh.praemie.schwelle, spieltage * laufzeit) } : roh.praemie;
+  }
+  const frei = wahl.praemie && bezug > 0 ? { wahl: wahl.praemie, laufzeit, bezug } : null;
   const praemieRolle = wahl.rolle ?? e.erwartet ?? (player ? erwarteteRolleNachStaerke(gameState, player, e.teamId) : "stamm");
   const einsaetze = neu ? garantierteEinsaetze(gameState, praemieRolle) : null;
-  const praemieF = e.klauseln ? praemieFaktor(e.forderung, wahl.einsatzPraemie, einsaetze) : 1;
+  const praemieF = e.klauseln ? praemieFaktor(e.forderung, wahl.einsatzPraemie, einsaetze, frei) : 1;
   const erfolg = erfolgsAnsichtFuer(gameState, e.teamId, e.playerId, wahl.erfolg ?? []);
   if (erfolg && wahl.erfolg) wahl.erfolg = wahl.erfolg.filter((b) => erfolg.ziele.some((z) => z.ziel === b.ziel));
   if (!erfolg) delete wahl.erfolg;
@@ -129,8 +143,8 @@ export function rechneVertragsPunkte(gameState: GameState, e: VertragsPunkteEing
       ? {
           gefordert: e.forderung?.art === "praemie",
           einsaetze: einsaetze ?? SPIELER_KLAUSELN.praemieEinsaetze,
-          ...(neu ? { neu: true } : {}),
-          prozentMit: prozent(praemieFaktor(e.forderung, true, einsaetze)),
+          ...(neu ? { neu: true, bezug, spieltage, laufzeit } : {}),
+          prozentMit: prozent(praemieFaktor(e.forderung, true, einsaetze, frei)),
           prozentOhne: prozent(praemieFaktor(e.forderung, false, einsaetze)),
         }
       : null,
@@ -199,12 +213,14 @@ export function wendeVertragsPunkteAn(
   const neu = praemie?.neu === true;
   const ersteSaison = abloeseSaisonNr(gameState.season.id) + (istWechselFensterOffen(gameState) ? 1 : 0);
   const jahre = neu ? Math.max(1, Math.min(5, eingabe.bisSaisonNr - ersteSaison + 1)) : 1;
+  const frei = neu ? wahl.praemie : undefined;
   return registriereEinsatzPraemie(mitKader, {
     id: eingabe.praemieId,
     playerId: eingabe.playerId,
     zahlerTeamId: eingabe.teamId,
-    betrag: praemieJeEinsatz(eingabe.gehalt, neu),
-    einsaetze: neu ? praemie!.einsaetze * jahre : SPIELER_KLAUSELN.praemieEinsaetze,
+    betrag: frei?.betrag ?? praemieJeEinsatz(eingabe.gehalt, neu),
+    einsaetze: frei?.art === "summe" ? frei.schwelle : neu ? praemie!.einsaetze * jahre : SPIELER_KLAUSELN.praemieEinsaetze,
     ...(neu ? { bisSaisonNr: eingabe.bisSaisonNr } : {}),
+    ...(frei ? { frei: true, ...(frei.art === "summe" ? { einmalig: true } : {}) } : {}),
   });
 }

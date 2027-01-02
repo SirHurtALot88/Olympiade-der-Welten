@@ -42,3 +42,5 @@
 .vpf-bonus b { min-width: 56px; text-align: right; }
 .vpf-bonus small { opacity: 0.75; white-space: nowrap; }
 .vpf .vpf-rollen button small.vpf-eins { color: var(--leise); }
+.vpf .vpf-praemie { display: flex; flex-direction: column; gap: calc(.3 * var(--u)); min-width: 0; font-size: calc(.86 * var(--u)); }
+.vpf .vpf-praemie > span > small { color: var(--leise); }

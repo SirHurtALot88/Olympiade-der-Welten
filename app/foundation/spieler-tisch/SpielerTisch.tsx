@@ -19,6 +19,8 @@ import { postJson, schreibKontext } from "@/app/foundation/transfermarkt-modern/
 import { useEscSchliesst } from "@/app/foundation/shared/klickregel";
 
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
+import { PraemienWahlFeld } from "@/app/foundation/praemie/PraemienWahlFeld";
+
 import "./spieler-tisch.css";
 import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
@@ -297,7 +299,18 @@ export default function SpielerTisch(props: SpielerTischProps) {
     );
   };
   const praemieWahl = () =>
-    praemie ? (
+    praemie?.neu && paket?.wahl ? (
+      <PraemienWahlFeld
+        praemie={praemie}
+        wahl={paket.wahl}
+        laufzeit={paket.laufzeit}
+        gehalt={gebot}
+        gesperrt={!offen || laeuft}
+        wunsch={praemie.gefordert && !gewuenscht("praemie") ? wunschPunkt : null}
+        anUntergrenze={Boolean(wuensche?.untergrenze)}
+        onAendern={aendereWahl}
+      />
+    ) : praemie ? (
       <>
         {wahlKnopf("ohne", !paket?.wahl?.einsatzPraemie, "keine", () => aendereWahl({ einsatzPraemie: false }))}
         {wahlKnopf(
@@ -499,7 +512,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
             )}
             {rolle && !gewuenscht("rolle") ? knopfReihe("Rolle", rolle.optionen.find((o) => o.key === paket.wahl?.rolle)?.satz ?? null, rollenWahl()) : null}
             {ausstieg && !gewuenscht("ausstieg") ? knopfReihe("Ausstiegsklausel", t("für diese Summe darf er gehen"), ausstiegWahl()) : null}
-            {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
+            {praemie && !gewuenscht("praemie") ? knopfReihe("Einsatzprämie", praemie.neu ? `${praemie.einsaetze} Einsätze je Saison sicher` : `bei ${praemie.einsaetze} Einsätzen`, praemieWahl()) : null}
             {nurGehalt ? null : knopfReihe("Verteilung", null, FORMEN.map((f) => wahlKnopf(f.wert, paket.form === f.wert, f.name, () => aendere({ form: f.wert }), paket.laufzeit < 2)))}
             {nurGehalt ? null : gehaltsPlan()}
             {ansicht.werbeklauselWaehlbar?.length

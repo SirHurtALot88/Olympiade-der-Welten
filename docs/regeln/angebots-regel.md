@@ -12,3 +12,11 @@ Nur neue Spiele, Mensch und KI gleich. Rückweg `OLY_ANGEBOTS_REGEL=alt`, Notbre
 
 ## Einsatzprämie (`lib/market/spieler-klauseln.ts`)
 3 % des Saisongehalts je Einsatz. Garantierte Einsätze = Quote der Rolle × Spieltage. Nachlass beim Gehalt = halber Wert dieser Einsätze (Stamm 10 Einsätze: 15 %). Gezahlt je Einsatz, höchstens Einsätze × Laufzeit. Ablehnen kostet wie bisher 4 bis 8 %. Achtung: spielt er alle garantierten Einsätze, zahlt der Klub mehr, als er spart.
+
+### Frei wählbar (Chris, 02.01.: „frei wählbar ob ab X einsätzen oder pro einsatz und Summe“)
+An jedem Tisch (Kauf, Draft, Verlängern, Vertragslose): keine, **je Einsatz** (Betrag per Regler) oder **einmalige Summe ab X Einsätzen** (X und Betrag per Regler, X höchstens die Spieltage der Laufzeit). Darunter steht, was sie höchstens kostet und wie viel Gehalt sie spart. Rechnung `lib/contracts/einsatz-praemie.ts`, Server und Browser gleich.
+- Standard ohne eigene Wahl: 3 % je Einsatz wie oben.
+- Nachlass (Vorschlag, ungemessen): halbe erwartete Auszahlung je Saison nach den garantierten Einsätzen der Rolle, gemessen an seiner normalen Forderung ohne Klub. Die Summe verteilt sich auf die Laufzeit; liegt X über garantiert × Saisons, zählt sie nur mit (garantiert × Saisons / X)³. Gesamtgrenze bleibt Faktor 0,7.
+- Verlangt er selbst eine Prämie und du bietest weniger als den Standard, gleitet seine Forderung vom Aufschlag zum Standard-Nachlass.
+- Gebucht: je Einsatz bis garantiert × Saisons; die Summe einmal, sobald er bei diesem Klub X Einsätze im Vertrag hat. Beim Verlängern bleibt eine laufende eigene Wahl vorgewählt.
+- KI bietet nur den Standard.

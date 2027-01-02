@@ -12,6 +12,8 @@ import type { VertragsPunkteAnsicht, VertragsPunkteWahl } from "@/lib/contracts/
 import { ausstiegBetragAus } from "@/lib/market/klauseln";
 import { ErfolgsFeld } from "@/app/foundation/transfermarkt-modern/ErfolgsFeld";
 import { gesamtPunkteFaktor } from "@/lib/contracts/vertrags-punkte";
+import { PraemienWahlFeld } from "@/app/foundation/praemie/PraemienWahlFeld";
+
 import "./vertrags-punkte-feld.css";
 
 /** „Gehalt −3 %“ / „+4 %“ / „gleich“. */
@@ -147,7 +149,12 @@ export function VertragsPunkteFeld({
               <b className={`t ${ton(wahl.ausstiegVielfaches != null ? ausstieg.prozentMit : ausstieg.prozentOhne)}`}>{wirkung(wahl.ausstiegVielfaches != null ? ausstieg.prozentMit : ausstieg.prozentOhne)}</b>
             </div>
           ) : null}
-          {praemie ? (
+          {praemie?.neu ? (
+            <div className="vpf-praemie">
+              <span>Einsatzprämie <small>({praemie.einsaetze} Einsätze je Saison sicher)</small></span>
+              <PraemienWahlFeld praemie={praemie} wahl={wahl} laufzeit={praemie.laufzeit ?? 1} gesperrt={gesperrt} onAendern={aendere} />
+            </div>
+          ) : praemie ? (
             <div className="vpf-zeile">
               <button
                 type="button"
@@ -172,7 +179,7 @@ export function VertragsPunkteFeld({
               </b>
             </div>
           ) : null}
-          {praemie && wahl.einsatzPraemie && praemieBilanz(praemie) ? <p className="vpf-hin" data-testid="vertrags-praemie-bilanz">{praemieBilanz(praemie)}</p> : null}
+          {praemie && !praemie.neu && wahl.einsatzPraemie && praemieBilanz(praemie) ? <p className="vpf-hin" data-testid="vertrags-praemie-bilanz">{praemieBilanz(praemie)}</p> : null}
         </div>
       ) : null}
     </div>

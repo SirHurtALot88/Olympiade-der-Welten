@@ -1,0 +1,16 @@
+.pw{display:flex;flex-direction:column;gap:.35em;min-width:0;width:100%}
+.pw-arten{display:flex;gap:.4em}
+.pw-art{position:relative;flex:1 1 auto;min-width:0;padding:.35em .6em;border:1px solid #2f394c;border-radius:.3em;background:#141a26;color:#e9e4d6;font:inherit;line-height:1.15;cursor:pointer}
+.pw-art.an{border-color:#f0c35a;background:#332d1c;color:#fff}
+.pw-art:disabled{cursor:default;opacity:.6}
+.pw-art .stt-wunsch{position:absolute}
+.pw-regler{display:flex;align-items:center;gap:.5em;min-width:0}
+.pw-regler>span{flex:0 0 6.6em;font-size:.85em;color:#a9b0bf}
+.pw-regler input{flex:1 1 auto;min-width:0;accent-color:#f0c35a}
+.pw-regler button{flex:none;width:1.6em;height:1.6em;display:grid;place-items:center;padding:0;border:1px solid #3a4457;border-radius:.3em;background:#161c28;color:#fff;font:inherit;cursor:pointer}
+.pw-regler output{flex:0 0 4.6em;text-align:right;font-weight:600;color:#fff}
+.pw-bilanz{margin:0;font-size:.85em;color:#a9b0bf;line-height:1.25}
+.pw-bilanz b{color:#fff;font-weight:600}
+/* Am Spieler-Tisch haben die Zeilen eine feste Hoehe; die Praemie mit Reglern waechst mit ihrem Inhalt. */
+.stt-zeile:has(.pw){flex:0 0 auto;max-height:none;padding:.5em 0}
+.stt-wunschzeile .pw-art{flex:1 1 30%}

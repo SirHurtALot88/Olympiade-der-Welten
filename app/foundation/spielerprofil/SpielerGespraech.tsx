@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { PraemienWahlFeld } from "@/app/foundation/praemie/PraemienWahlFeld";
+import type { PraemienWahl } from "@/lib/contracts/einsatz-praemie";
 import type { AngebotVorgangRecord, ContractShape, KaderRolle } from "@/lib/data/olyDataTypes";
 import { ZAHLUNGSPLAN_TEXT } from "@/lib/foundation/contract-shape-label";
 import type { SpielerGespraechAnsicht } from "@/lib/market/spieler-gespraech";
@@ -65,6 +67,7 @@ export function SpielerGespraech({
   // Von sich aus angeboten (ohne dass er es verlangt).
   const [freiAusstieg, setFreiAusstieg] = useState<number | null>(null);
   const [freiPraemie, setFreiPraemie] = useState(false);
+  const [freiPraemieWahl, setFreiPraemieWahl] = useState<PraemienWahl | undefined>(undefined);
 
   const uebernimm = useCallback((neu: SpielerGespraechAnsicht, ersteMal: boolean) => {
     setAnsicht(neu);
@@ -75,7 +78,8 @@ export function SpielerGespraech({
       setKlausel(Boolean(neu.gebot?.klausel));
       setVielfaches(neu.gebot?.klauselVielfaches ?? neu.forderung?.ausstieg?.wunsch ?? AUSSTIEG.vielfachesMin);
       setFreiAusstieg(neu.gebot?.freiwillig?.ausstiegVielfaches ?? null);
-      setFreiPraemie(Boolean(neu.gebot?.freiwillig?.einsatzPraemie));
+      setFreiPraemie(neu.gebot ? Boolean(neu.gebot.freiwillig?.einsatzPraemie) : Boolean(neu.freiwillig?.praemie?.neu && neu.freiwillig.praemie.gefordert));
+      setFreiPraemieWahl(neu.gebot?.freiwillig?.praemie);
       if (neu.gebot?.form) onZahlungsplan?.(neu.gebot.form);
       setGestartet(true);
     }
@@ -107,7 +111,9 @@ export function SpielerGespraech({
   }, [entwurfMarke]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!weg.spieler || !ansicht) return null;
-  const forderung = ansicht.forderung;
+  // Eine frei erfüllbare Prämien-Forderung steht unten bei der Prämie (Art und Höhe wählbar), nicht als Schalter.
+  const praemieFrei = ansicht.freiwillig?.praemie?.neu ? ansicht.freiwillig.praemie : null;
+  const forderung = ansicht.forderung?.art === "praemie" && praemieFrei?.gefordert ? null : ansicht.forderung;
   // Der Rabatt haengt bei der Ausstiegsklausel an der gewaehlten Hoehe (unter seinem Wunsch mehr, darueber weniger); sonst der feste Satz vom Server.
   const folgeProzent = forderung?.ausstieg ? Math.round(ausstiegRabatt(vielfaches, forderung.ausstieg.wunsch) * 1000) / 10 : Math.abs(forderung?.gewaehrtProzent ?? 0);
   const fertig = ansicht.phase === "einig" || ansicht.phase === "standard";
@@ -123,7 +129,7 @@ export function SpielerGespraech({
     setBusy(true);
     setMeldung(null);
     try {
-      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, form, ...(ansicht?.forderung ? { klausel } : {}), ...(ansicht?.forderung?.ausstieg && klausel ? { klauselVielfaches: vielfaches } : {}), freiwillig: { ausstiegVielfaches: freiAusstieg, einsatzPraemie: freiPraemie } } : undefined);
+      const r = await weg.spieler(angebot.id, art, art === "spieler_bieten" ? { gehalt, laufzeit, rolle, form, ...(ansicht?.forderung ? { klausel } : {}), ...(ansicht?.forderung?.ausstieg && klausel ? { klauselVielfaches: vielfaches } : {}), freiwillig: { ausstiegVielfaches: freiAusstieg, einsatzPraemie: freiPraemie, ...(freiPraemie && freiPraemieWahl ? { praemie: freiPraemieWahl } : {}) } } : undefined);
       if (r.gespraech) uebernimm(r.gespraech, false);
       if (!r.ok) setMeldung(FEHLER_TEXT[r.reason ?? ""] ?? "Das ging nicht.");
     } finally {
@@ -235,7 +241,7 @@ export function SpielerGespraech({
           {ansicht.freiwillig && (ansicht.freiwillig.ausstieg || ansicht.freiwillig.praemie) ? (
             <div className="spr-gespraech-forderung" data-testid="spielerprofil-gespraech-freiwillig">
               <div className="spr-gespraech-forderung-zeile">
-                <span>Von dir aus anbieten (macht {pr.ihn} etwas billiger):</span>
+                <span>{praemieFrei?.gefordert ? ansicht.forderung?.satz : `Von dir aus anbieten (macht ${pr.ihn} etwas billiger):`}</span>
                 {ansicht.freiwillig.ausstieg ? (
                   <button
                     type="button"
@@ -250,7 +256,7 @@ export function SpielerGespraech({
                     Ausstiegsklausel
                   </button>
                 ) : null}
-                {ansicht.freiwillig.praemie ? (
+                {ansicht.freiwillig.praemie && !praemieFrei ? (
                   <button
                     type="button"
                     role="switch"
@@ -265,6 +271,19 @@ export function SpielerGespraech({
                   </button>
                 ) : null}
               </div>
+              {praemieFrei ? (
+                <PraemienWahlFeld
+                  praemie={praemieFrei}
+                  wahl={{ einsatzPraemie: freiPraemie, praemie: freiPraemieWahl }}
+                  laufzeit={laufzeit}
+                  gehalt={gehalt}
+                  gesperrt={busy}
+                  onAendern={(teil) => {
+                    setFreiPraemie(teil.einsatzPraemie);
+                    setFreiPraemieWahl(teil.praemie);
+                  }}
+                />
+              ) : null}
               {freiAusstieg != null && ansicht.freiwillig.ausstieg ? (
                 <ReglerZeile
                   label="Höhe der Klausel"

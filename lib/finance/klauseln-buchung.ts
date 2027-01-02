@@ -7,7 +7,7 @@
  *  - `spieltag_bonus` (Stempel `einsatzBoni`): `betrag` je Spieltag, an dem der Spieler beim Zahler eingesetzt wurde, hoechstens `einsaetze` Spieltage; je Spieltag hoechstens einmal.
  * Offene Boni enden, wenn der Spieler den Zahler verlaesst (Verkauf, Vertragsende, Aufloesung); geschuldet bleibt nur, was bis dahin faellig und gebucht war.
  *  - `gehalt_zuschuss` (Verhandlungstisch): der abgebende Klub (Zahler) zahlt `betrag` je Spieltag an den neuen Klub (Empfaenger), solange der Spieler dort steht, hoechstens `einsaetze` Spieltage.
- *  - `einsatz_praemie` (S8): die Praemie des Spielers selbst, `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen; das Geld geht an niemanden (Senke), der Zahler zahlt.
+ *  - `einsatz_praemie` (S8): die Praemie des Spielers selbst, `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen (mit `einmalig`: `betrag` einmal bei `einsaetze` Einsaetzen); das Geld geht an niemanden (Senke), der Zahler zahlt.
  * Kasse und Verlauf stehen im Kontoauszug (`gebuchteKlauseln`, Arten `weiterverkauf_anteil`, `einsatz_bonus`, `einsatz_praemie`); Zahlungen zwischen Teams sind Umlauf, die Praemie eine Senke.
  * Nichts davon ist hart gedeckelt: die Kasse darf unter 0 fallen (wie bei den Raten), die Notbremsen der Kassen greifen wie sonst.
  */
@@ -117,7 +117,7 @@ export function registriereGehaltZuschuss(
 /** Legt die Einsatzpraemie des Spielers an (S8): `betrag` je Einsatz in seinen ersten `einsaetze` Einsaetzen beim Zahler. Idempotent ueber die Id. */
 export function registriereEinsatzPraemie(
   gameState: GameState,
-  eingabe: { id: string; playerId: string; zahlerTeamId: string; betrag: number; einsaetze: number; bisSaisonNr?: number },
+  eingabe: { id: string; playerId: string; zahlerTeamId: string; betrag: number; einsaetze: number; bisSaisonNr?: number; frei?: boolean; einmalig?: boolean },
   jetzt: string = new Date().toISOString(),
 ): GameState {
   if ((gameState.seasonState.klauselVertraege ?? []).some((v) => v.id === eingabe.id)) return gameState;
@@ -133,6 +133,8 @@ export function registriereEinsatzPraemie(
     bisSaisonNr: eingabe.bisSaisonNr ?? abloeseSaisonNr(gameState.season.id) + 1,
     einsaetze: eingabe.einsaetze,
     betrag: eingabe.betrag,
+    ...(eingabe.frei ? { frei: true } : {}),
+    ...(eingabe.einmalig ? { einmalig: true } : {}),
     gezaehlt: 0,
     stand: { seasonId: gameState.season.id, einsaetze: einsaetzeJetzt(gameState, eingabe.playerId) },
   };
@@ -242,6 +244,13 @@ export function bucheKlauseln(gameState: GameState, matchdayId: string, jetzt: s
       if (gezaehlt < ziel) return { ...v, gezaehlt, stand: neuerStand };
       const text = `${spieler} hat ${ziel} Einsätze für ${teamName(v.zahlerTeamId)}: der Bonus von ${r2(v.betrag ?? 0)} C geht an ${teamName(v.empfaengerTeamId)}.`;
       return { ...v, gezaehlt, stand: neuerStand, erledigt: true, gebucht: [...(v.gebucht ?? []), buche(v, r2(v.betrag ?? 0), text, "einsatz_bonus")] };
+    }
+    // einsatz_praemie als einmalige Summe (frei gewaehlt): erst und nur einmal bei `ziel` Einsaetzen
+    if (v.einmalig) {
+      if (gezaehlt < ziel) return { ...v, gezaehlt, stand: neuerStand };
+      const summe = r2(v.betrag ?? 0);
+      const satz = `${spieler} hat ${ziel} Einsätze: ${summe} C Einsatzprämie von ${teamName(v.zahlerTeamId)}.`;
+      return { ...v, gezaehlt, stand: neuerStand, erledigt: true, gebucht: [...(v.gebucht ?? []), buche(v, summe, satz, "einsatz_praemie")] };
     }
     // einsatz_praemie: je Einsatz, bis `ziel` Einsaetze ausgezahlt sind
     const bezahlbar = Math.max(0, Math.min(ziel, gezaehlt) - Math.min(ziel, v.gezaehlt ?? 0));

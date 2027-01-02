@@ -12,7 +12,8 @@ import { spielerTischAktiv } from "@/lib/contracts/spieler-tisch-stand";
 import { potenzialAnzeigeFuer } from "@/lib/foundation/potenzial-anzeige";
 import { hatEgoAnspruch, nimmtTieferRolleGelassen, rolleMitEgo, rolleNachRang, rollenIndex } from "@/lib/market/kaderrolle";
 import { ausstiegVielfachesBegrenzen } from "@/lib/market/klauseln";
-import { ausstiegBasisFuer, ausstiegGilt, ausstiegWunschFuer, spielerForderungFuer } from "@/lib/market/spieler-klauseln";
+import { lesePraemienWahl } from "@/lib/contracts/einsatz-praemie";
+import { ausstiegBasisFuer, ausstiegGilt, ausstiegWunschFuer, spielerForderungFuer, type SpielerForderung } from "@/lib/market/spieler-klauseln";
 import { einsaetzeDieserSaison } from "@/lib/morale/einsaetze-saison";
 import { getPlayerRosterStrength } from "@/lib/morale/player-morale-service";
 import { vertragsPunkteAktivFuer } from "@/lib/resolve/vertrags-punkte";
@@ -83,11 +84,15 @@ function ausgangsWahl(
   praemieGefordert: boolean,
 ): VertragsPunkteWahl {
   const klausel = eintrag && ausstiegGilt(gameState, eintrag) ? eintrag.ausstiegsKlausel : null;
-  const laeuft = (gameState.seasonState.klauselVertraege ?? []).some((v) => istOffenePraemie(v, player.id, teamId));
+  const laufende = (gameState.seasonState.klauselVertraege ?? []).find((v) => istOffenePraemie(v, player.id, teamId));
+  const laeuft = Boolean(laufende);
+  // Eine frei gewählte Prämie bleibt vorgewählt, wie sie läuft (sonst ersetzte der neue Vertrag sie still durch den Standard).
+  const praemie = laufende?.frei && laufende.betrag ? lesePraemienWahl({ art: laufende.einmalig ? "summe" : "einsatz", betrag: laufende.betrag, schwelle: laufende.einsaetze }) : null;
   return {
     rolle: eintrag?.rollenVersprechen?.rolle ?? (verlangtRolle(gameState) ? erwartet : null),
     ausstiegVielfaches: klausel ? ausstiegVielfachesBegrenzen(klausel.betrag / basis, klausel.betrag / basis) : null,
     einsatzPraemie: laeuft || praemieGefordert,
+    ...(praemie ? { praemie } : {}),
   };
 }
 
@@ -98,6 +103,7 @@ function tischPunkte(
   eintrag: RosterEntry | null,
   preis: number | null,
   wahl: VertragsPunkteWahl | null,
+  laufzeit?: number | null,
 ): VertragsPunkteAnsicht | null {
   if (!vertragsPunkteAktivFuer(gameState)) return null;
   const erwartet = erwarteteRolleImTeam(gameState, teamId, player);
@@ -112,18 +118,19 @@ function tischPunkte(
     bescheiden: nimmtTieferRolleGelassen(player),
     forderung,
     klauseln: { basis, wunsch: ausstiegWunschFuer(gameState, player, teamId) },
+    laufzeit,
     wahl: wahl ?? { ...ausgangsWahl(gameState, teamId, player, eintrag, erwartet, basis, forderung?.art === "praemie"), erfolg: offeneErfolgsBoni(gameState, teamId, player.id) },
   });
 }
 
 /** Verlaengerung: Ausgangslage sind die heutigen Zusagen; die neue Vereinbarung ersetzt sie. `wahl` `null` = Ausgangslage. */
-export function verlaengerungsPunkte(gameState: GameState, teamId: string, player: Player, eintrag: RosterEntry, wahl: VertragsPunkteWahl | null): VertragsPunkteAnsicht | null {
-  return tischPunkte(gameState, teamId, player, eintrag, eintrag.purchasePrice ?? null, wahl);
+export function verlaengerungsPunkte(gameState: GameState, teamId: string, player: Player, eintrag: RosterEntry, wahl: VertragsPunkteWahl | null, laufzeit?: number | null): VertragsPunkteAnsicht | null {
+  return tischPunkte(gameState, teamId, player, eintrag, eintrag.purchasePrice ?? null, wahl, laufzeit);
 }
 
 /** Vertragslose: kein bestehender Vertrag. */
-export function vertragslosPunkte(gameState: GameState, teamId: string, player: Player, preis: number | null, wahl: VertragsPunkteWahl | null): VertragsPunkteAnsicht | null {
-  return tischPunkte(gameState, teamId, player, null, preis, wahl);
+export function vertragslosPunkte(gameState: GameState, teamId: string, player: Player, preis: number | null, wahl: VertragsPunkteWahl | null, laufzeit?: number | null): VertragsPunkteAnsicht | null {
+  return tischPunkte(gameState, teamId, player, null, preis, wahl, laufzeit);
 }
 
 /**
@@ -137,6 +144,9 @@ export function freiwilligePunkte(
   preis: number | null,
   verlangt: "ausstieg" | "praemie" | null,
   wahl: VertragsPunkteWahl | null,
+  laufzeit?: number | null,
+  /** Stempel `angebotsRegel`: seine Prämien-Forderung wird hier mit erfüllt (Art und Höhe frei), nicht im Forderungs-Schalter. */
+  praemienForderung?: SpielerForderung | null,
 ): VertragsPunkteAnsicht | null {
   if (!vertragsPunkteAktivFuer(gameState)) return null;
   const ansicht = rechneVertragsPunkte(gameState, {
@@ -144,16 +154,18 @@ export function freiwilligePunkte(
     teamId,
     erwartet: null,
     bescheiden: false,
-    forderung: null,
+    forderung: praemienForderung ?? null,
     klauseln: { basis: ausstiegBasisFuer(gameState, player, preis), wunsch: ausstiegWunschFuer(gameState, player, teamId) },
+    laufzeit,
     wahl: {
       rolle: null,
       ausstiegVielfaches: verlangt === "ausstieg" ? null : (wahl?.ausstiegVielfaches ?? null),
-      einsatzPraemie: verlangt === "praemie" ? false : (wahl?.einsatzPraemie ?? false),
+      einsatzPraemie: verlangt === "praemie" && !praemienForderung ? false : (wahl?.einsatzPraemie ?? false),
+      praemie: wahl?.praemie,
       erfolg: wahl?.erfolg,
     },
   });
-  return { ...ansicht, ausstieg: verlangt === "ausstieg" ? null : ansicht.ausstieg, praemie: verlangt === "praemie" ? null : ansicht.praemie };
+  return { ...ansicht, ausstieg: verlangt === "ausstieg" ? null : ansicht.ausstieg, praemie: verlangt === "praemie" && !praemienForderung ? null : ansicht.praemie };
 }
 
 /** Der Faktor auf seine Forderung, in denselben Grenzen wie der Rollen-Faktor beim Kauf. */
