@@ -1654,7 +1654,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: { ...taktPlan, kritisch: [] } };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
-            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: { ...taktPlan, kritisch: taktPlan.kritisch.filter((punkt) => punkt.id.startsWith("schritt:")) } };
+            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: { ...taktPlan, kritisch: taktPlan.kritisch.filter((punkt: { id: string }) => punkt.id.startsWith("schritt:")) } };
           }
           // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
           if (wochenSeite) {
