@@ -1,0 +1,59 @@
+/**
+ * DIE FAKTEN JE MELDUNG (02.01., Teil 1 des neuen Arenaboten): eine saubere Liste, die spaeter der Textschreiber bekommt.
+ * Nur oeffentliche Werte (Tabelle, Ergebnisse, PP, Einsaetze, Abloese): keine Kassen, Gehaelter, Moral oder Staerken.
+ */
+import type { Saison, Tag, Rangzeile } from "@/lib/zeitung/lage";
+import { klartext, zahl } from "@/lib/zeitung/sprache";
+import type { Fakt, Meldung } from "@/lib/zeitung/typen";
+
+export function faktenZu(
+  m: Meldung,
+  saison: Saison,
+  tag: Tag,
+  tabellen: { jetzt: Rangzeile[]; vorher: Rangzeile[] | null; andere: Rangzeile[] },
+): Fakt[] {
+  const aus: Fakt[] = [
+    { feld: "Baustein", wert: m.z },
+    { feld: "Rubrik", wert: m.rubrik },
+    { feld: "Spieltag", wert: `${tag.nr} (${tag.disziplinen.map((d) => saison.disziplinName(d).name).join(" und ")})` },
+    ...(m.fakten ?? []),
+  ];
+  for (const id of [...new Set(m.klubs)]) {
+    const z = tabellen.jetzt.find((x) => x.klub.id === id) ?? tabellen.andere.find((x) => x.klub.id === id);
+    if (!z) continue;
+    const vorher = tabellen.vorher?.find((x) => x.klub.id === id);
+    const duell = tag.paarungen.find((p) => p.a === id || p.b === id);
+    const gegnerId = duell ? (duell.a === id ? duell.b : duell.a) : null;
+    const gegner = gegnerId ? (saison.klubs.get(gegnerId) ?? saison.andere.get(gegnerId))?.name : null;
+    const stand = duell ? (duell.a === id ? [duell.punkteA, duell.punkteB] : [duell.punkteB, duell.punkteA]) : null;
+    aus.push({
+      feld: `Klub ${z.klub.name}`,
+      wert: [
+        `Platz ${z.rang}`,
+        ...(vorher && vorher.rang !== z.rang ? [`vorher Platz ${vorher.rang}`] : []),
+        `${zahl(z.punkte)} Punkte`,
+        ...(gegner && stand ? [`heute ${zahl(stand[0]!)}:${zahl(stand[1]!)} gegen ${gegner}`] : []),
+      ].join(", "),
+    });
+  }
+  for (const id of [...new Set(m.spieler)]) {
+    const p = saison.spieler(id);
+    if (!p) continue;
+    const heute = tag.alleAuftritte.filter((a) => a.spielerId === id);
+    const bisher = saison.tage.filter((t) => t.nr <= tag.nr).flatMap((t) => t.alleAuftritte.filter((a) => a.spielerId === id));
+    const klubId = bisher[bisher.length - 1]?.klubId ?? p.klubId;
+    const klubName = (saison.klubs.get(klubId) ?? saison.andere.get(klubId))?.name;
+    aus.push({
+      feld: `Spieler ${p.name}`,
+      wert: [
+        ...(p.klasse ? [p.klasse] : []),
+        ...(klubName ? [klubName] : []),
+        ...(heute.length ? [`heute ${heute.map((a) => `${saison.disziplinName(a.disziplinId).name} ${zahl(a.pp)} PP`).join(" und ")}`] : []),
+        ...(bisher.length ? [`Saison ${zahl(bisher.reduce((s, a) => s + a.pp, 0))} PP in ${bisher.length} Einsätzen`] : []),
+      ].join(", "),
+    });
+  }
+  // Die heutigen Vorlagensaetze als Beleg, was schon dasteht.
+  aus.push({ feld: "Bisherige Fassung", wert: [m.titel, ...m.text].map(klartext).join(" ") });
+  return aus;
+}
