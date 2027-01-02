@@ -104,6 +104,8 @@ function kopiere(von, nach) {
 const protokoll = (o) => fs.appendFileSync(`${D}/protokoll.jsonl`, JSON.stringify({ t: new Date().toISOString(), ...o }) + "\n");
 const fehlerPuffer = [];
 let page;
+/** Letzter Schreibaufruf an den Draft (Spielstand, Team, Stand): für den Auto-Draft ohne eigenen Knopf. */
+let draftKoerper = null;
 
 async function sichtbar(sel) { return (await page.locator(sel).filter({ visible: true }).count()) > 0; }
 async function klick(loc, timeout = 8000) { await loc.filter({ visible: true }).first().click({ timeout }); }
@@ -427,7 +429,12 @@ async function handgriff(s, l) {
   if (has("draft-start-spielen")) return tue("Draft spielen", () => klick(page.locator('[data-testid="draft-start-spielen"]')), 30000);
   const auto = page.getByRole("button", { name: /Auto-Draft starten/i });
   if (await auto.filter({ visible: true }).count()) return tue("Auto-Draft starten", () => klick(auto), 30000, { fertig: (l) => ["draft-ergebnis", "draft-zum-markt"].some((x) => l.tids.includes(x)) || l.dialoge.length > 0 });
-  if (has("draft-ueberspringen")) return tue("Draft überspringen…", () => klick(page.locator('[data-testid="draft-ueberspringen"]')));
+  // Die Seite hat keinen Überspringen-Knopf mehr (02.01.): der Fahrer schaltet den Auto-Draft über dieselbe Schnittstelle.
+  if (draftKoerper && has("liga-draft-seite") && !has("draft-ergebnis") && !has("draft-zum-markt")) {
+    const koerper = { ...draftKoerper, aktion: "ueberspringen", variante: "B" };
+    draftKoerper = null;
+    return tue("Auto-Draft einschalten", () => page.evaluate((k) => fetch("/api/draft", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(k) }).then(() => location.reload()), koerper), 30000);
+  }
   if (has("liga-draft-seite") && !has("draft-ergebnis") && !has("draft-zum-markt")) { await sleep(5000); return null; }
   if (has("arena-vorstellung-quicksim")) {
     const b = page.locator('[data-testid="arena-vorstellung-quicksim"]');
@@ -566,6 +573,10 @@ let browser, context;
     }
   });
   page.on("request", (r) => r.url().includes("/api/") && offen.set(r, Date.now()));
+  page.on("request", (r) => {
+    if (r.method() !== "POST" || !r.url().endsWith("/api/draft")) return;
+    try { const k = r.postDataJSON(); if (k?.aktion === "startwahl") draftKoerper = k; } catch {}
+  });
   for (const ende of ["requestfinished", "requestfailed"]) page.on(ende, (r) => offen.delete(r));
   page.on("dialog", (d) => { protokoll({ browserDialog: d.message().slice(0, 200) }); d.accept().catch(() => {}); });
   await page.goto(`${BASE}/foundation`);

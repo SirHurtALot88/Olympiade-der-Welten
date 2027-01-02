@@ -1,0 +1,12 @@
+/* Zwei Spalten in der schmalen rechten Leiste, ohne eigenes Scrollen. */
+.dd { --r: calc(var(--u) * 1.02); flex: none; display: grid; gap: calc(var(--r) * 0.3); }
+.dd > header { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; flex-wrap: wrap; }
+.dd > header b { font-size: calc(var(--r) * 1.15); }
+.dd > header small { color: var(--leise); font-size: calc(var(--r) * 0.85); }
+.dd .dd-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: calc(var(--r) * 0.35); --dzr-spalten: calc(var(--r) * 1.25) minmax(0, 1fr) auto calc(var(--r) * 2.3) calc(var(--r) * 0.8) calc(var(--r) * 1.5); }
+.dd .dzr-z { font-size: var(--r); line-height: 1.15; padding: calc(var(--r) * 0.05) 0; }
+.dd .dzr-z em { font-style: normal; color: var(--leise); text-align: center; font-size: calc(var(--r) * 0.9); border-left: 1px solid currentColor; }
+.dd .dzr-z b { color: inherit; }
+.dd .dzr-z b.dd-stamm { color: var(--gut); }
+.dd .dzr-z i.dd-auf { color: var(--gut); font-weight: 700; white-space: nowrap; }
+.dd .dzr-z b.dd-vielleicht { color: var(--acht); }

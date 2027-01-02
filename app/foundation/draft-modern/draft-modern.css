@@ -414,15 +414,6 @@
 /* Nicht picken? — drei beschriftete Wege mit Folge, Sperrgrund sichtbar */
 .drf .drf-blatt-kader .fb h4 { white-space: nowrap; font: 400 calc(1.05 * var(--u))/1 var(--haus); letter-spacing: .03em; text-transform: none; color: var(--creme); margin-top: calc(.2 * var(--u)); }
 .drf .drf-blatt-kader .fb h4 span { margin-left: auto; font: 700 calc(.58 * var(--u)) var(--zahl, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--stumm); }
-.drf .np { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(.4 * var(--u)); }
-.drf .np button { display: block; text-align: left; border: 1px solid var(--linie-2); border-radius: calc(.35 * var(--u)); padding: calc(.32 * var(--u)) calc(.5 * var(--u)) calc(.36 * var(--u)); background: var(--flaeche-2); cursor: pointer; }
-.drf .np button b { display: block; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: calc(.74 * var(--u)); color: var(--creme); }
-.drf .np button small { display: block; font-size: calc(.7 * var(--u)); line-height: 1.15; color: var(--leise); margin-top: calc(.1 * var(--u)); }
-.drf .np button:hover:not(:disabled) { border-color: var(--gold); }
-.drf .np button:hover:not(:disabled) b { color: var(--gold); }
-.drf .np button.zu, .drf .np button:disabled { cursor: not-allowed; border-style: dashed; border-color: var(--linie); }
-.drf .np button.zu b { color: var(--stumm); }
-.drf .np button.zu small { color: var(--warn); }
 
 /* Rückfrage-Dialoge (Pick auslassen, Ich bin fertig) */
 .drf .dlg.skip.kurz { width: calc(52 * var(--u)); }
@@ -524,9 +515,6 @@
 .drf .folge.df { grid-template-columns: minmax(calc(12 * var(--u)), max-content) minmax(0, 1fr) auto; }
 .drf .folge.df .rd b { white-space: nowrap; }
 .drf .drf-blatt-kader .kaderteil { display: flex; flex-direction: column; gap: calc(.45 * var(--u)); }
-.drf .drf-blatt-kader .np-zu { display: flex; align-items: baseline; gap: calc(.5 * var(--u)); border: 1px dashed var(--linie); border-radius: calc(.35 * var(--u)); padding: calc(.2 * var(--u)) calc(.5 * var(--u)); font-size: calc(.72 * var(--u)); }
-.drf .drf-blatt-kader .np-zu b { font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--stumm); white-space: nowrap; }
-.drf .drf-blatt-kader .np-zu span { color: var(--warn); }
 @media (max-aspect-ratio: 17/10) {
   .drf .drf-blatt-kader .kaderteil { order: 1; }
   .drf .drf-blatt-kader .fb > .autopick-zeile { order: 2; }

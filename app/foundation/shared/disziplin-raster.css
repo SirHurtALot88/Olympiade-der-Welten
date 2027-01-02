@@ -1,0 +1,12 @@
+/* Maß `--r` und Spalten `--dzr-spalten` setzt die Seite. */
+.dzr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 calc(var(--r) * 0.8); }
+.dzr-bereich { border-top: 0.16em solid var(--k); padding-top: 0.2em; min-width: 0; }
+.dzr-bereich.is-power { --k: var(--bereich-pow); }
+.dzr-bereich.is-speed { --k: var(--bereich-spe); }
+.dzr-bereich.is-mental { --k: var(--bereich-men); }
+.dzr-bereich.is-social { --k: var(--bereich-soc); }
+.dzr-z { display: grid; grid-template-columns: var(--dzr-spalten, calc(var(--r) * 1.3) minmax(0, 1fr) auto calc(var(--r) * 2.35) calc(var(--r) * 0.75)); gap: calc(var(--r) * 0.25); align-items: center; padding: calc(var(--r) * 0.1) 0; }
+.dzr-z > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--r) * 0.95); }
+.dzr .dzr-z .wk { font-size: calc(var(--r) * 0.88); justify-self: end; padding: 0 0.2em; }
+.dzr-z b { font-weight: 600; color: var(--bc-leise); text-align: right; font-variant-numeric: tabular-nums; font-size: calc(var(--r) * 0.92); white-space: nowrap; }
+.dzr-z i { font-style: normal; font-size: calc(var(--r) * 0.82); }

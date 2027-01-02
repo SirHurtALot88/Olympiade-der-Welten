@@ -55,9 +55,10 @@ import { VEREINSLOS_HINWEIS } from "./draft-format";
 import { BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
 import { DraftSpielerBlatt } from "./DraftSpielerBlatt";
+import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
 import { GEHALT_SCHRITT, useDraftAngebot } from "./useDraftAngebot";
 import { baueGeldFreigabe } from "@/lib/market/transfermarkt-geld-freigabe";
-import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog, SkipDialog } from "./DraftAnsichten";
+import { AbbruchDialog, AuslassenDialog, FertigDialog, NachzugPanel, PickTafel, PreisDialog } from "./DraftAnsichten";
 import { AbschlussFenster, WunschBericht, WunschLaeuftFenster } from "./DraftWunschBericht";
 import { ErgebnisSeite } from "./DraftErgebnis";
 import { baueDraftErgebnis } from "./draft-ergebnis";
@@ -190,7 +191,6 @@ export default function LigaDraftSeite({
     setBlattReiter("spieler");
   }, [setBlattReiter]);
   const [schau, setSchau] = useState<string | null>(null);
-  const [skipOffen, setSkipOffen] = useState(false);
   const [abbruchOffen, setAbbruchOffen] = useState(false);
   const [auslassenOffen, setAuslassenOffen] = useState(false);
   const [fertigOffen, setFertigOffen] = useState(false);
@@ -471,6 +471,10 @@ export default function LigaDraftSeite({
   );
 
   // Bekannte im Kader (23.12.): einmal je Kaderstand gerechnet, die Zeilen schlagen nur nach.
+  const disziplinInfo = useMemo(() => {
+    const plaetze = buildSeasonDisciplinePlayerCountMap(gameState);
+    return Object.fromEntries(gameState.disciplines.map((d) => [d.id, { kategorie: d.category, plaetze: plaetze.get(d.id) ?? d.playerCount ?? 0 }]));
+  }, [gameState]);
   const meinKaderIds = useMemo(() => meinKader.map((s) => s.playerId), [meinKader]);
   const bekanntKandidaten = useMemo(() => alleZeilen.map((z) => ({ id: z.item.playerId, offen: z.sicht.stufe >= 5 })), [alleZeilen]);
   const bekannte = useKaderBekannte(gameState, meinKaderIds, bekanntKandidaten, (id) => spielerById.get(id)?.name ?? id);
@@ -536,6 +540,7 @@ export default function LigaDraftSeite({
         teamKuerzel: (id) => ansicht.teams.find((t) => t.teamId === id)?.kuerzel ?? teamsById.get(id)?.shortCode ?? id,
         raenge,
         meinKader,
+        disziplinInfo,
         bekannte,
         kartenfarbenLage,
         vorbereitung,
@@ -681,8 +686,13 @@ export default function LigaDraftSeite({
       },
     });
     const z = wahlZeile;
-    const nichtsLeistbar = zeilen.length > 0 && !zeilen.some((x) => !draftSperre(mein, x.item.marketValue ?? 0, x.gehaltEcht, verhandlung));
-    if (nichtsLeistbar && mein.darfAuslassen) return bereit("Pick auslassen", "Niemand ist mehr bezahlbar", () => setAuslassenOffen(true));
+    // Ohne eigene Knöpfe für „auslassen“ (Chris, 02.01.): ist niemand zu holen, führt der goldene Knopf weiter, sonst hinge der Draft.
+    const leistbar = zeilen.filter((x) => !draftSperre(mein, x.item.marketValue ?? 0, x.gehaltEcht, verhandlung));
+    if (zeilen.length > 0 && !leistbar.some((x) => !mein.abgesagt.includes(x.item.playerId))) {
+      // Haben nur alle abgesagt, ist beim nächsten Pick wieder jemand ansprechbar: dann nicht den Draft beenden.
+      if (mein.darfFertig && (leistbar.length === 0 || !mein.darfAuslassen)) return bereit("Ich bin fertig", "Niemand ist mehr bezahlbar", () => setFertigOffen(true));
+      if (mein.darfAuslassen) return bereit("Zum nächsten Pick", leistbar.length ? "Gerade will niemand unterschreiben" : "Niemand ist mehr bezahlbar", () => setAuslassenOffen(true));
+    }
     if (!z) return bereit("Spieler wählen", "Du bist dran · kein Zeitlimit", naechstenAnsehen);
     if (wahlAbgesagt || wahlSperre || angebot.antwort?.art === "nein") {
       const mindest = angebot.antwort?.mindestLaufzeit;
@@ -706,7 +716,7 @@ export default function LigaDraftSeite({
   })();
 
   // Tasten rund um das Blatt rechts; ↑/↓ und Enter liegen in der Liste, die Leertaste beim goldenen Knopf der Shell.
-  const tastenFrei = ans === "live" && !profilId && !tischSpieler && !preisFrage && !skipOffen && !abbruchOffen && !auslassenOffen && !fertigOffen && meinStand?.startWahl !== "offen";
+  const tastenFrei = ans === "live" && !profilId && !tischSpieler && !preisFrage && !abbruchOffen && !auslassenOffen && !fertigOffen && meinStand?.startWahl !== "offen";
   const tasteRef = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     tasteRef.current = (e: KeyboardEvent) => {
@@ -786,7 +796,7 @@ export default function LigaDraftSeite({
     }
     if (mein?.art === "mensch") {
       return {
-        label: "Vor zu meinem Pick",
+        label: mein.status === "fertig" ? "KI fertig picken lassen" : "Vor zu meinem Pick",
         title: `KI pickt · Pick ${naechsterPickText(ansicht)}${mein.picksBisZug ? ` · noch ${mein.picksBisZug} vor dir` : ""}`,
         statusClass: "is-warning",
         onClick: () => void aktionen.kiHintergrund(),
@@ -893,12 +903,12 @@ export default function LigaDraftSeite({
         <div className="drf-leerzeile" data-testid="draft-laedt">{draft.geladen ? "Für diese Saison gibt es keinen Draft." : "Draft wird geladen …"}</div>
       ) : ans === "tafel" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} mitSkip onAbbrechen={abbrechen} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} onAbbrechen={abbrechen} /></div>
           <PickTafel k={kontext} />
         </div>
       ) : ans === "liga" ? (
         <div className="tf drf-seite">
-          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} mitSkip onAbbrechen={abbrechen} /></div>
+          <div className="folge df"><Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} onAbbrechen={abbrechen} /></div>
           <DraftLiga k={kontext} gameState={gameState} />
         </div>
       ) : ans === "ende" && ansicht.status === "fertig" ? (
@@ -919,7 +929,7 @@ export default function LigaDraftSeite({
       ) : (
         <div className="dv drf-seite" data-testid="draft-live">
           <div className="folge df">
-            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} ticker={<LiveTicker k={kontext} zeig={draft.zeig} />} onAbbrechen={mein?.art === "mensch" ? null : abbrechen} />
+            <Kopfleiste k={kontext} tempo={draft.tempo} setTempo={draft.setTempo} onPause={draft.pausiere} immerVor={draft.immerVor} setImmerVor={draft.setImmerVor} onVor={() => void aktionen.kiHintergrund()} onFertig={() => setFertigOffen(true)} zeig={draft.zeig} ticker={<LiveTicker k={kontext} zeig={draft.zeig} />} onAbbrechen={abbrechen} />
           </div>
           <DraftBrett k={kontext} aktionen={aktionenMitFrage} tastenAktiv={tastenFrei} onVorauswahl={vorauswahl} listenRef={listenRef} tab={brettReiter} />
           <section className="pan" id="l-blatt">
@@ -948,7 +958,7 @@ export default function LigaDraftSeite({
                     kandidat={wahlZeile ? { name: wahlZeile.item.name, gehalt: wahlZeile.item.salary ?? 0, spanne: wahlZeile.item.gehaltSpanne ?? null } : null}
                   />
                 ) : null}
-                <MeinDraft k={kontext} aktionen={aktionenMitFrage} vertrag={wahlVertrag} onAuslassen={() => setAuslassenOffen(true)} onFertig={() => setFertigOffen(true)} onSkip={() => { draft.setTempo(0); setSkipOffen(true); }} onAbbrechen={abbrechen} />
+                <MeinDraft k={kontext} aktionen={aktionenMitFrage} vertrag={wahlVertrag} />
               </div>
             ) : blattReiter === "zug" ? (
               <div className="drf-blatt-zug">
@@ -1039,17 +1049,6 @@ export default function LigaDraftSeite({
           onPicken={(id, name) => pickMitPreisfrage(id, name, profilVertrag.laufzeit)}
           onWechsel={(id) => setProfilId(id)}
           onZu={() => setProfilId(null)}
-        />
-      ) : null}
-
-      {skipOffen && kontext ? (
-        <SkipDialog
-          k={kontext}
-          onZu={() => setSkipOffen(false)}
-          onWahl={(v) => {
-            setSkipOffen(false);
-            void aktionen.ueberspringen(v);
-          }}
         />
       ) : null}
 

@@ -28,10 +28,10 @@ function Wert({ wert, grenzen }: { wert: Spanne | null | undefined; grenzen: num
 const NOTEN_STUFE: readonly Stufe7[] = [1, 3, 4, 5, 7, 7];
 
 /** Platz im eigenen Kader, wenn er dazukäme: aus dem gezeigten Bereich, also bei Unschärfe „2.–3.“. */
-export function platzImKader(eigene: readonly number[], von: number, bis: number): { text: string; von: number; gesamt: number } {
+export function platzImKader(eigene: readonly number[], von: number, bis: number): { text: string; von: number; bis: number; gesamt: number } {
   const best = 1 + eigene.filter((w) => w > bis).length;
   const schlecht = 1 + eigene.filter((w) => w > von).length;
-  return { text: best === schlecht ? `${best}.` : `${best}.–${schlecht}.`, von: best, gesamt: eigene.length + 1 };
+  return { text: best === schlecht ? `${best}.` : `${best}.–${schlecht}.`, von: best, bis: schlecht, gesamt: eigene.length + 1 };
 }
 
 export function DraftSteckbriefSpalte({

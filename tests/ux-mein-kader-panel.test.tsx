@@ -180,14 +180,18 @@ describe("Panel-Markup", () => {
 describe("Verdrahtung: Draft und Markt nutzen dasselbe Panel", () => {
   const lies = (p: string) => readFileSync(p, "utf8");
 
-  it("beide Seiten binden WirkungAufKader, MeinKaderListe und KasseBlock aus app/foundation/shared", () => {
+  it("beide Seiten binden MeinKaderListe und KasseBlock aus app/foundation/shared; der Draft zeigt statt WirkungAufKader alle 20", () => {
     for (const p of ["app/foundation/draft-modern/DraftLive.tsx", "app/foundation/transfermarkt-modern/TransfermarktModern.tsx"]) {
       const q = lies(p);
       expect(q, p).toContain("@/app/foundation/shared/MeinKaderPanel");
-      expect(q, p).toContain("<WirkungAufKader");
       expect(q, p).toContain("<MeinKaderListe");
       expect(q, p).toContain("<KasseBlock");
     }
+  });
+
+  it("Markt: drei größte Rangsprünge; Draft: alle 20 Disziplinen (Chris, 02.01.)", () => {
+    expect(lies("app/foundation/transfermarkt-modern/TransfermarktModern.tsx")).toContain("<WirkungAufKader");
+    expect(lies("app/foundation/draft-modern/DraftLive.tsx")).toContain("<DraftDisziplinen");
   });
 
   it("Draft: keine Kader-Kacheln und keine Wunschlisten-Zeilen mehr rechts; die Rechnung kommt aus transfermarkt-kaderstaerke", () => {

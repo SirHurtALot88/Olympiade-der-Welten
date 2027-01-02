@@ -3,10 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { NichtPicken } from "@/app/foundation/draft-modern/DraftLive";
 import { istDraftKandidat, urteilGilt } from "@/app/foundation/draft-modern/draft-tor";
 import {
-  auslassenSperrGrund,
   fehlerText,
   fertigGrundText,
   fertigSperrGrund,
@@ -83,33 +81,22 @@ describe("Draft-Protokoll: erwarteteNr und Raumfelder", () => {
   });
 });
 
-describe("Draft-Seite: Knöpfe strikt nach darfAuslassen/darfFertig", () => {
-  const mein = (teil: Partial<{ darfAuslassen: boolean; darfFertig: boolean; autoPick: boolean; amZug: boolean; status: string; kader: number }>) =>
-    ({ teamId: "t7", art: "mensch", status: "aktiv", autoPick: false, amZug: true, darfPicken: true, darfAuslassen: true, darfFertig: true, darfUeberspringen: true, kader: 9, kasse: 10, pflichtReserve: 0, maxAbloese: 10, vorschlag: [], picksBisZug: 0, ...teil }) as never;
-  const html = (m: never) => renderToStaticMarkup(createElement(NichtPicken, { mein: m, minKader: 8, onAuslassen: () => undefined, onFertig: () => undefined, onSkip: () => undefined }));
-  const knopf = (h: string, id: string) => h.match(new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`))?.[0] ?? "";
+describe("Draft-Seite: „Ich bin fertig“ oben, auslassen/überspringen ohne eigenen Knopf (Chris, 02.01.)", () => {
+  const live = readFileSync("app/foundation/draft-modern/DraftLive.tsx", "utf8");
 
-  it("beide an", () => {
-    const h = html(mein({}));
-    expect(knopf(h, "draft-auslassen")).not.toContain("disabled");
-    expect(knopf(h, "draft-fertig")).not.toContain("disabled");
+  it("die Knöpfe „Pick auslassen“ und „Überspringen“ gibt es nicht mehr, „Ich bin fertig“ steht in der Kopfleiste", () => {
+    for (const id of ["draft-auslassen", "draft-ueberspringen", "draft-nicht-picken"]) expect(live).not.toContain(`data-testid="${id}"`);
+    expect(live.match(/data-testid="draft-fertig"/g)).toHaveLength(1);
+    expect(live).toContain("disabled={!a.mein.darfFertig}");
   });
 
-  it("gesperrt exakt nach den Flags der Sicht, mit Tooltip", () => {
-    const h = html(mein({ darfAuslassen: false, darfFertig: false, kader: 5 }));
-    expect(knopf(h, "draft-auslassen")).toContain("disabled");
-    expect(knopf(h, "draft-fertig")).toContain("disabled");
-    expect(knopf(h, "draft-fertig")).toContain("title=");
-    const nurFertig = html(mein({ darfAuslassen: false, darfFertig: true }));
-    expect(knopf(nurFertig, "draft-auslassen")).toContain("disabled");
-    expect(knopf(nurFertig, "draft-fertig")).not.toContain("disabled");
+  it("der goldene Knopf führt weiter, wenn niemand zu holen ist (sonst hinge der Draft)", () => {
+    const seite = readFileSync("app/foundation/draft-modern/LigaDraftSeite.tsx", "utf8");
+    expect(seite).toContain('return bereit("Ich bin fertig", "Niemand ist mehr bezahlbar"');
+    expect(seite).toContain('return bereit("Zum nächsten Pick"');
   });
 
-  it("Gründe in Klartext", () => {
-    expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: true, amZug: true, status: "aktiv" })).toMatch(/Auto-Pick/);
-    expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: false, amZug: false, status: "aktiv" })).toMatch(/eigenen Zug/);
-    expect(auslassenSperrGrund({ darfAuslassen: false, autoPick: false, amZug: true, status: "aktiv" })).toMatch(/Mindestkader/);
-    expect(auslassenSperrGrund({ darfAuslassen: true, autoPick: false, amZug: true, status: "aktiv" })).toBeNull();
+  it("Grund in Klartext, warum „Ich bin fertig“ noch gesperrt ist", () => {
     expect(fertigSperrGrund({ darfFertig: false, kader: 5 }, 8)).toMatch(/ab 8 Spielern/);
   });
 });

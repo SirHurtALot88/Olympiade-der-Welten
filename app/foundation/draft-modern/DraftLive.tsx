@@ -35,14 +35,15 @@ import { anzeigeText } from "@/lib/foundation/potenzial-anzeige";
 import { potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
 import SpaltenGriff from "@/app/foundation/shared/SpaltenGriff";
 import { useSpaltenLayout, type SpaltenDef } from "@/app/foundation/shared/spalten-layout";
-import { KasseBlock, MeinKaderListe, WirkungAufKader } from "@/app/foundation/shared/MeinKaderPanel";
+import { KasseBlock, MeinKaderListe } from "@/app/foundation/shared/MeinKaderPanel";
 import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { KartenfarbenLeiste, GehaltsBudgetBlock, NachPickZeile } from "./DraftMeinKopf";
 import { baueKasseDraft, kandidatSpanne, type EigenerSpieler, type KandidatEintrag } from "@/app/foundation/shared/mein-kader-daten";
-import { hebtInDisziplinen, wirkungMitKandidat, type RangWirkung } from "@/lib/market/transfermarkt-kaderstaerke";
+import { hebtInDisziplinen, wirkungMitKandidat } from "@/lib/market/transfermarkt-kaderstaerke";
 import { spalteDisziplin, stufenKlasse, stufenKlasseFuer, stufenKlasseFuerSichtWert } from "@/lib/foundation/stufen-farbe";
 import { preisStufe, preisPool, gezeigterGehaltWert } from "./draft-preis-farbe";
-import { auslassenSperrGrund, betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { betragC, de, draftSperre, fertigGrundText, fertigSperrGrund, GRUND_TAG, GRUND_TEXT, MASKOTTCHEN_ERKLAERUNG, pickHerkunft, picksMitSonder, rundePick, naechsterPickText, sitzBuchstabe, sitzKlasse, sitzName } from "./draft-format";
+import { DraftDisziplinen } from "./DraftDisziplinen";
 import { BEKANNT_FILTER_TEXT, BekanntZeichen } from "@/app/foundation/shared/KaderBekannte";
 import { TeamLink } from "@/components/foundation/broadcast";
 import { NamenLink } from "@/components/foundation/broadcast";
@@ -94,66 +95,6 @@ function AutoPickZeile({ mein, minKader, imNachzug, onSchalte }: { mein: NonNull
   );
 }
 
-/**
- * „Nicht picken?“ (UX 19.11., Mockup `ux-draft-markt-19-11.html`): drei beschriftete Wege unter dem Pick-Knopf, jeder mit einer
- * Zeile Folge. Gesperrt wird STRIKT nach `darfAuslassen`/`darfFertig`/`darfUeberspringen` der Sicht (die Route rechnet; die Seite
- * rechnet nichts nach); der Sperrgrund steht sichtbar unter dem Knopf, nicht nur im Tooltip. Auslassen und Fertig öffnen eine
- * Rückfrage (Dialoge in `DraftAnsichten`), Überspringen den vorhandenen Dialog.
- */
-export function NichtPicken({
-  mein,
-  minKader,
-  onAuslassen,
-  onFertig,
-  onSkip,
-  nachzug = false,
-  onAbbrechen,
-}: {
-  mein: NonNullable<DraftKontext["ansicht"]["mein"]>;
-  minKader: number;
-  /** Im Nachzug: sind alle drei Wege gesperrt, reicht eine Zeile (23.12., die Spalte braucht den Platz fürs Budget). */
-  nachzug?: boolean;
-  onAuslassen: () => void;
-  onFertig: () => void;
-  onAbbrechen?: (() => void) | null;
-  onSkip: () => void;
-}) {
-  if (mein.art !== "mensch" || mein.status === "fertig") return null;
-  const auslassenGrund = auslassenSperrGrund(mein);
-  const fertigGrund = fertigSperrGrund(mein, minKader);
-  const fehlend = Math.max(0, minKader - mein.kader);
-  if (nachzug && !mein.darfAuslassen && !mein.darfFertig && !mein.darfUeberspringen) {
-    return (
-      <div className="np-zu" data-testid="draft-nicht-picken" title={fertigGrund ?? auslassenGrund ?? undefined}>
-        <b>Nicht picken?</b>
-        <span>{fehlend > 0 ? `„Ich bin fertig“ ab ${minKader} Spielern · noch ${fehlend} Pflichtplätze` : "gerade nicht möglich"}</span>
-      </div>
-    );
-  }
-  return (
-    <>
-      <h4 data-testid="draft-nicht-picken-kopf">
-        Nicht picken? <span>drei Wege</span>
-        {onAbbrechen ? <button type="button" className="drf-abbr" onClick={onAbbrechen} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button> : null}
-      </h4>
-      <div className="np" data-testid="draft-nicht-picken">
-        <button type="button" className={mein.darfAuslassen ? "" : "zu"} disabled={!mein.darfAuslassen} title={auslassenGrund ?? "Dieser Pick entfällt, in der nächsten Runde bist du wieder dran."} onClick={onAuslassen} data-testid="draft-auslassen">
-          <b>Pick auslassen</b>
-          <small>{mein.darfAuslassen ? "nur diese Runde · nächste Runde wieder dran" : auslassenGrund}</small>
-        </button>
-        <button type="button" className={mein.darfFertig ? "" : "zu"} disabled={!mein.darfFertig} title={fertigGrund ?? "Nimmt dich aus der Reihenfolge — du pickst nicht mehr."} onClick={onFertig} data-testid="draft-fertig">
-          <b>Ich bin fertig</b>
-          <small>{mein.darfFertig ? `Draft für mich beenden · Kader ${mein.kader}` : fehlend > 0 ? `ab ${minKader} Spielern · noch ${fehlend} Pflichtplätze` : fertigGrund}</small>
-        </button>
-        <button type="button" className={mein.darfUeberspringen ? "" : "zu"} disabled={!mein.darfUeberspringen} title="KI fertig picken lassen oder Auto-Draft" onClick={onSkip} data-testid="draft-ueberspringen">
-          <b>Überspringen …</b>
-          <small>{mein.darfUeberspringen ? "KI picken lassen oder Auto-Draft" : "gerade nicht möglich"}</small>
-        </button>
-      </div>
-    </>
-  );
-}
-
 function Wappen({ url, kuerzel }: { url: string | null; kuerzel: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return url ? <img src={url} alt={kuerzel} /> : <span className="drf-leer">{kuerzel}</span>;
@@ -192,19 +133,15 @@ export function Kopfleiste({
   onPause,
   immerVor,
   setImmerVor,
-  onSkip,
   onVor,
   onFertig,
   zeig,
   ticker,
-  mitSkip,
   onAbbrechen,
 }: {
   k: DraftKontext;
   /** Live-Ansicht: der Ticker ersetzt die Team-Kette, sobald es Picks gibt (Chris, 02.01.: „sonst ist das doppelt“). */
   ticker?: React.ReactNode;
-  /** Ohne rechte Spalte (Pick-Tafel, Liga): „Überspringen“ steht in der Leiste. In der Live-Ansicht nur bei „Nicht picken?“ (nie doppelt). */
-  mitSkip?: boolean;
   onAbbrechen?: (() => void) | null;
   tempo: DraftTempo;
   setTempo: (t: DraftTempo) => void;
@@ -212,10 +149,9 @@ export function Kopfleiste({
   /** Nach jedem eigenen Pick ohne Klick bis zum nächsten menschlichen Zug. */
   immerVor: boolean;
   setImmerVor: (an: boolean) => void;
-  onSkip: () => void;
   /** KI-Picks bis zum nächsten menschlichen Zug in einem Rutsch fahren (19.11.). */
   onVor: () => void;
-  /** Nachzug: „Draft abschließen“ (fragt nach). Bewusst nicht auf der Leertaste. */
+  /** „Ich bin fertig“ (fragt nach). Bewusst nicht auf der Leertaste. */
   onFertig: () => void;
   zeig: DraftZeig | null;
 }) {
@@ -296,9 +232,6 @@ export function Kopfleiste({
         {!vorbei && a.mein?.art === "mensch" ? (
           <>
             {/* 23.12.: im Nachzug läuft kein KI-Takt mehr, es gibt nichts abzuspielen */}
-            {a.status === "nachzug" && a.mein.status === "nachzug" && a.mein.darfFertig ? (
-              <button type="button" className="knopf" onClick={onFertig} title={`Kader ${a.mein.kader} · beendet deinen Kaderaufbau an der Draft-Tafel (fragt nach)`} data-testid="draft-abschliessen">Draft abschließen</button>
-            ) : null}
             {a.status === "nachzug" ? null : (
             <div className="seg" title="Tempo der KI-Picks. Für deinen Pick gibt es kein Zeitlimit.">
               <button type="button" className={tempo === 0 ? "an" : ""} onClick={onPause} title="Pause" aria-label="Pause">❚❚</button>
@@ -316,12 +249,14 @@ export function Kopfleiste({
                 Immer vorspulen
               </button>
             ) : null}
-            {a.mein.darfUeberspringen && (mitSkip || a.mein.status === "fertig") ? (
-              <button type="button" className="knopf" onClick={onSkip} title="Den ganzen Draft überspringen: KI fertig picken lassen oder Auto-Draft" data-testid="draft-ueberspringen">Draft überspringen …</button>
+            {a.mein.status !== "fertig" ? (
+              <button type="button" className="knopf" onClick={onFertig} disabled={!a.mein.darfFertig} title={fertigSperrGrund(a.mein, a.regeln.minKader) ?? `Kader ${a.mein.kader} · beendet deinen Draft, du pickst nicht mehr (fragt nach)`} data-testid="draft-fertig">
+                {a.mein.darfFertig || a.mein.kader >= a.regeln.minKader ? "Ich bin fertig" : `Ich bin fertig · ab ${a.regeln.minKader}`}
+              </button>
             ) : null}
           </>
         ) : null}
-        {onAbbrechen && (mitSkip || a.mein?.status === "fertig" || a.mein?.art !== "mensch") ? (
+        {onAbbrechen ? (
           <button type="button" className="drf-abbr" onClick={onAbbrechen} title="Nur der Gastgeber: beendet den Draft für alle" data-testid="draft-abbrechen">Draft abbrechen</button>
         ) : null}
         <div className={`wann${a.mein?.amZug || meinNachzug ? " jetzt" : ""}`}>
@@ -1309,7 +1244,7 @@ export function DraftBrett({
 // Mein Draft
 // ---------------------------------------------------------------------------------------------------------------------
 
-export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip, onAbbrechen }: { k: DraftKontext; aktionen: DraftAktionen; vertrag: DraftLaufzeitSicht; onAuslassen: () => void; onFertig: () => void; onSkip: () => void; onAbbrechen?: (() => void) | null }) {
+export function MeinDraft({ k, aktionen, vertrag }: { k: DraftKontext; aktionen: DraftAktionen; vertrag: DraftLaufzeitSicht }) {
   const a = k.ansicht;
   const mein = a.mein;
   if (!mein) {
@@ -1337,7 +1272,6 @@ export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip,
     z && kandidatWert && kandidatWert.schaetzung != null
       ? { playerId: z.item.playerId, name: z.item.name, className: z.item.className, portraitUrl: bild, wert: kandidatWert.schaetzung, text: kandidatWert.text }
       : null;
-  const wirkungen: RangWirkung[] = z && k.vorbereitung ? DISZIPLINEN.map((d) => wirkungMitKandidat(k.vorbereitung!, d, kandidatSpanne(z.sicht, d))) : [];
   // Verschleierter Preis: kein „frei nach Pick“, die Differenz nennte die genaue Zahl (sie steht erst beim Pick fest).
   const verschleiert = mwVerschleiert(z?.item.marktwertSpanne);
   const kasse = baueKasseDraft({ kasse: mein.kasse, ausgegeben: gepickt, reserve: mein.pflichtReserve, preis: z && !verschleiert ? preis : null, maxAbloese: mein.maxAbloese });
@@ -1355,10 +1289,9 @@ export function MeinDraft({ k, aktionen, vertrag, onAuslassen, onFertig, onSkip,
           preisSpanne={mwVerschleiert(neu.item.marktwertSpanne) ? neu.item.marktwertSpanne : null}
         />
       ) : null}
-      <NichtPicken mein={mein} minKader={a.regeln.minKader} onAuslassen={onAuslassen} onFertig={onFertig} onSkip={onSkip} onAbbrechen={onAbbrechen} nachzug={a.status === "nachzug" || mein.status === "nachzug"} />
+      {neu ? <DraftDisziplinen k={k} z={neu} /> : null}
       <AutoPickZeile mein={mein} minKader={a.regeln.minKader} imNachzug={a.status === "nachzug" || mein.status === "nachzug"} onSchalte={(an) => void aktionen.autoPick(an)} />
       <div className="kaderteil">
-        {neu ? <WirkungAufKader wirkungen={wirkungen} namen={disziplinNamen} /> : null}
         <MeinKaderListe
           disziplinName={disziplinNamen[k.disziplin] ?? k.disziplin}
           eigene={eigene}

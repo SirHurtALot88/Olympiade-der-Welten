@@ -9,6 +9,7 @@ import ClassIcon from "@/app/foundation/ClassIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
+import { DisziplinRaster } from "@/app/foundation/shared/DisziplinRaster";
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { pronomen, type Pronomen } from "@/lib/text/pronomen";
@@ -25,8 +26,6 @@ import "../start/start.css";
 import "./bericht.css";
 
 const TEIL_NAME: Record<ScoutNoteTeilId, string> = { staerke: "Stärke", team: "Bringt uns", kabine: "Kabine", zukunft: "Zukunft", alter: "Alter" };
-const BEREICHE = ["power", "speed", "mental", "social"] as const;
-
 /** „**Wort**“ im Muster ist `*Wort*`: fett. */
 export function Fett({ text }: { text: string }) {
   return <>{text.split(/\*([^*]+)\*/g).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t))}</>;
@@ -169,23 +168,20 @@ function AlleDisziplinen({ liste }: { liste: ScoutBegruendung["verstaerkung"] })
         <b>{vergleichbar ? <><i className="sbr-auf">▲</i> Verstärkung in {liste.filter((x) => x.hilft).length} von {liste.length} Disziplinen</> : "Dein Kader ist noch zu klein für einen Vergleich"}</b>
         <small>Wert und Platz in deinem Kader</small>
       </div>
-      <div className="sbr-alle">
-        {BEREICHE.map((bereich) => (
-          <div key={bereich} className={`sbr-bereich is-${bereich}`}>
-            {liste
-              .filter((x) => x.kategorie === bereich)
-              .map((x) => (
-                <div className="sbr-az" key={x.id}>
-                  <DisziplinIkon disciplineId={x.id} size="1.25em" rand="0" />
-                  <span title={x.name}>{x.name}</span>
-                  <Kasten wert={x.wert} />
-                  <b>{platz(x)}</b>
-                  <i className="sbr-auf">{x.hilft ? "▲" : ""}</i>
-                </div>
-              ))}
-          </div>
-        ))}
-      </div>
+      <DisziplinRaster
+        zeilen={liste.map((x) => ({
+          id: x.id,
+          name: x.name,
+          kategorie: x.kategorie,
+          inhalt: (
+            <>
+              <Kasten wert={x.wert} />
+              <b>{platz(x)}</b>
+              <i className="sbr-auf">{x.hilft ? "▲" : ""}</i>
+            </>
+          ),
+        }))}
+      />
     </>
   );
 }
