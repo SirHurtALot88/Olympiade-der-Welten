@@ -263,7 +263,16 @@ function z03(lage: Lage): Kandidat[] {
             ]);
         const punktstand = punktstandSatz(lage, p);
         const kurz = satz`${disziplinSaetze(lage, p)} ${pointe}`;
-        if (platz !== "A") return { titel, text: [kurz], bild: W.bild };
+        // Warum ist das das Spiel des Tages (Chris, 02.01.): die Plaetze beider Klubs, dazu, dass kein Duell knapper war.
+        const za = zeile(lage, W.id);
+        const zb = zeile(lage, L.id);
+        const grund = za && zb ? satz`${W.n} ${W.v("ist", "sind")} ${za.rang}., ${L.n} ${zb.rang}. Kein Duell war knapper.` : satz`Kein Duell des Tages war knapper.`;
+        const duell = { a: wegKlub(W, za?.rang), b: wegKlub(L, zb?.rang), stand: `${zahl(e.pw)} : ${zahl(e.pl)}` };
+        const fakten = [
+          { feld: "Grund", wert: "knappstes Duell des Spieltags" },
+          { feld: "Ergebnis", wert: `${W.name} ${zahl(e.pw)}:${zahl(e.pl)} ${L.name}` },
+        ];
+        if (platz !== "A") return { titel, text: [kurz], bild: W.bild, grund, duell, fakten };
         const star = besterVon(lage, W.id);
         return {
           titel,
@@ -271,10 +280,18 @@ function z03(lage: Lage): Kandidat[] {
           text: [disziplinSaetze(lage, p), zeile(lage, W.id) && zeile(lage, L.id) ? satz`In der Tabelle stehen die beiden damit auf den Rängen ${zeile(lage, W.id)!.rang} und ${zeile(lage, L.id)!.rang}.` : []],
           bild: star?.bild ?? W.bild,
           zitat: star ? zitatVon(lage, star) : undefined,
+          grund,
+          duell,
+          fakten,
         };
       },
     },
   ];
+}
+
+/** Wappen samt Tabellenplatz fuer den Kasten einer Partie. */
+function wegKlub(k: Klub, rang: number | undefined) {
+  return { id: k.id, name: k.name, logo: k.bild.src, ...(rang ? { zusatz: `Platz ${rang}` } : {}) };
 }
 
 /** Z04 Ueberraschung: der nach Kaderstaerke deutlich Schwaechere gewinnt. */

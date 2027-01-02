@@ -15,6 +15,7 @@ import { spanneDativ } from "@/lib/verletzung/verletzungs-spanne";
 import type { TransferHistoryEntry } from "@/lib/data/olyDataTypes";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einordneSpieler } from "@/lib/zeitung/einordnung";
+import { festeWechsel, klubAnzeige } from "@/lib/zeitung/wechsel";
 import { SENSATION_POINTE, sensationEinordnung, sensationLage, sensationPapier, sensationPp, sensationTitel, type SensationWerte } from "@/lib/zeitung/sport-saetze";
 import { saisonNummer, spieltagNummer } from "@/lib/foundation/transfer-window-zuordnung";
 import { ansageEintraege, ansageErgebnis } from "@/lib/ansage/ansage";
@@ -89,7 +90,19 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           const stufe = PAPIER[papierStufe(a.rangNachWert, a.feld)];
           const ergebnis = satz`Platz ${a.platz} von ${a.feld}`;
           const wer = einordneSpieler(lage.saison, a.playerId, lage.nr);
-          const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null };
+          const s: SensationWerte = { n: P.n, ErOderName: P.ErOderName, erOderName: P.erOderName, er: P.er, K, im: dz.im, Im: grossDz(dz.im), ergebnis, stufe, einsaetze: wer?.einsaetze ?? 0, spieltage: wer?.klubSpieltage ?? 0, rolle: wer?.rolle ?? null,
+            neu: festeWechsel(lage.saison).some((w) => w.vollzogen && w.spielerId === a.playerId && w.zuId === a.teamId),
+            verletzt: lage.saison.tage.some((t) => t.nr < lage.nr && t.verletzte.some((v) => v.spielerId === a.playerId)) };
+          const wechsel = festeWechsel(lage.saison).find((w) => w.vollzogen && w.spielerId === a.playerId && w.zuId === a.teamId);
+          const pause = lage.saison.tage.filter((t) => t.nr < lage.nr).flatMap((t) => t.verletzte.filter((v) => v.spielerId === a.playerId).map((v) => v.spieltage));
+          const vorgeschichte = wechsel
+            ? `neu gewechselt${wechsel.vonId ? ` von ${klubAnzeige(lage.saison, wechsel.vonId).name}` : ""}`
+            : pause.length
+              ? `war in dieser Saison ${pause.reduce((x, y) => x + y, 0)} Spieltage verletzt`
+              : s.einsaetze <= 1
+                ? `die ${Math.max(0, s.spieltage - 1)} Spieltage davor ohne Einsatz im Kader`
+                : `bisher ${s.einsaetze - 1} Einsätze in dieser Saison`;
+          const fakten = [{ feld: "Vorgeschichte", wert: vorgeschichte }];
           const titel = frisch(lage, "K01t", sensationTitel(s));
           const papier = frisch(lage, P.er ? "K01s" : "K01s:ohne", sensationPapier(s));
           // Ohne bekanntes Geschlecht trägt schon der Papier-Satz den Namen: keine Einordnung davor, sonst steht er zweimal da.
@@ -97,9 +110,9 @@ function k01Sensation({ lage, heute, eigene }: Umfeld): Kandidat[] {
           const pp = !eigener || eigener.pp <= 0 ? null : frisch(lage, alleinVorn && eigener.pp >= hoechstePp - 0.005 ? "K01w:allein" : "K01w", sensationPp(zahl(eigener.pp), alleinVorn && eigener.pp >= hoechstePp - 0.005));
           const text = satz`${einordnung ? satz`${einordnung.wert} ` : []}${papier.wert}${pp ? satz` ${pp.wert}` : []}`;
           const textIds = [titel.id, papier.id, ...(einordnung ? [einordnung.id] : []), ...(pp ? [pp.id] : [])];
-          if (platz !== "A") return { titel: titel.wert, text: [text], bild: P.bild, textIds };
+          if (platz !== "A") return { titel: titel.wert, text: [text], bild: P.bild, textIds, fakten };
           const pointe = frisch(lage, "K01p", SENSATION_POINTE);
-          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [text], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id), textIds: [...textIds, pointe.id] };
+          return { titel: titel.wert, unter: satz`${pointe.wert}`, text: [text], bild: P.bild, zitat: zitatVon(lage, P, 0, K.id), textIds: [...textIds, pointe.id], fakten };
         },
       },
     ];

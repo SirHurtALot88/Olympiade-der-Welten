@@ -20,7 +20,10 @@ export async function GET(request: Request) {
     }
     const save = createPersistenceService().getSaveById(saveId);
     if (!save) return NextResponse.json({ ok: false, reason: "save_not_found" }, { status: 404 });
-    return NextResponse.json({ ok: true, ausgabe: baueAusgabe(save.gameState, { saveId, nr }) });
+    const ausgabe = baueAusgabe(save.gameState, { saveId, nr });
+    // Die Fakten je Meldung braucht nur der Textschreiber auf dem Server.
+    const meldungen = ausgabe.meldungen.map(({ fakten: _fakten, ...m }) => m);
+    return NextResponse.json({ ok: true, ausgabe: { ...ausgabe, meldungen } });
   } catch (error) {
     console.error("[zeitung]", error);
     return NextResponse.json({ ok: false, reason: "zeitung_failed" }, { status: 500 });

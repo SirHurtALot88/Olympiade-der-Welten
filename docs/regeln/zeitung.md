@@ -88,3 +88,13 @@ Chris, wörtlich (30.12.): „davon bräuchten wir ne menge texte und auch die v
 ## Neuer Ton (31.12.)
 
 Chris zu den sieben Proben: „deutlöich besser ja […] alles so übernehmen und rein bringen“. Für neue Texte: erst die Geschichte, dann warum sie zählt (Serie, Abstand, Einsatz), eine bis zwei Zahlen je Satz mit Vergleich, Fassungen je **Lage** (nicht nur andere Überschriften), Gerüchte zeigen, wie sicher sie sind, Witz nur, wenn er passt. Fassungen in `lib/zeitung/sport-saetze.ts` (Tabelle, Gerüchte, Serie, Auftritt, Verträge, Sensation), Auswahl über `frisch`.
+
+## Neuer Aufbau (02.01., `docs/design/arenabote-neu-02-01.md`)
+
+Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also entweder ein Bild von dem Spieler oder ein Bild von dem Team, um was es geht. Sonst fehlt dir da einfach der Bezug. Wenn es um Spieler geht, am besten auch noch dahinter schreiben, entweder wenigstens die Kürzel vom Team.“ — „Spiel des Tages. Könnte man vielleicht noch hinschreiben, warum ist es das Spiel des Tages?“ — „da will ich ja auch auf Last Ride und auf Thunder klicken können.“ — Ausland: „wenigstens ein kleines Logo […] und ein Plus, Minus. Also auch wieder diese Dreiecke“. — „solche Verknüpfungen brauchen wir.“
+
+- **Seiten:** Titel, Sport, Markt und Welt (Ausblick und Extrablatt als eigene Reiter). Kein Scrollen.
+- **Jede Meldung:** Bild (Spieler, sonst Wappen), Namen anklickbar (auch in Überschriften), Klubkürzel hinter Spielern (`lib/zeitung/verlinken.ts`, eine Stelle für alle).
+- **Feste Wechsel** stehen sofort mit Ablöse drin, auch bei Menschen (`wechsel.ts`); Kassen, Kredite, Leihen, Gehälter und offene Verhandlungen bleiben geheim. Nach dem Fenster kommt ein Extrablatt.
+- **Transfer-Geschichten** T01 (Einigung), T02 („Der Mann nach …“), T03 (Lage beim Auslandsklub); ohne Beleg fehlt der Satz.
+- **Fakten je Meldung** (`Meldung.fakten`, `fakten.ts`): nur öffentliche Werte; Grundlage für den späteren Textschreiber, fährt nicht zum Browser.
