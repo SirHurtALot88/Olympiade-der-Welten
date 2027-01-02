@@ -361,7 +361,7 @@ export function ForecastPage({ data, hochrechnung = null }: { data: ForecastData
             </div>
             {LEVERS[year].map((l) => {
               const e = stepEffect(l);
-              const bn = leverBench(model, settings, l.key, year);
+              const bn = leverBench(model, settings, l.key, year, adj);
               const geld = euroJeMonat(l);
               return (
                 <div key={l.key} className="lever">
