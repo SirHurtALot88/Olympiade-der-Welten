@@ -3,7 +3,7 @@ import { istPrivateBestellung } from "../sonstiges/privat";
 import type { PrismaClient } from "@prisma/client";
 import type { BillbeeClient } from "../billbee/client";
 import { steuerartFuer, teileZu, VAT_MODE_DIFF, VAT_MODE_REGEL, type Zuteilung } from "./lots";
-import { loadStichtagStand } from "./lotsDb";
+import { loadStichtagStand, loadUstGekauft } from "./lotsDb";
 import { REGELBESTEUERUNG_AB } from "./regime";
 import { erstattungInfo, istVoll } from "../orders/erstattung";
 
@@ -62,6 +62,15 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
     if (known.has(o.ref)) continue;
     // Privatverkäufe (Chris, 23.12.2026): keine Rechnung, kein Los, nicht in die Steuer.
     if (istPrivateBestellung(o.items.map((i) => ({ title: i.title, articleIsCard: i.article?.isCard ?? null })))) continue;
+    // Unbestätigte Zugänge je Artikel (Nachkauf ohne erkennbare Lieferung) und ausdrücklich-19-%-Artikel vorab lesen, nicht innerhalb der Transaktion.
+    const idsVorab = [...new Set(o.items.map((i) => i.articleId).filter((a): a is string => !!a))];
+    const unbestaetigt = new Map<string, { qty: number; ek: number }>();
+    for (const u of await prisma.purchase.findMany({ where: { articleId: { in: idsVorab }, status: "unbestaetigt", qty: { gt: 0 } }, orderBy: { date: "asc" }, select: { articleId: true, qty: true, unitEk: true } })) {
+      const e = unbestaetigt.get(u.articleId);
+      if (e) e.qty += u.qty;
+      else unbestaetigt.set(u.articleId, { qty: u.qty, ek: u.unitEk });
+    }
+    const ust19 = unbestaetigt.size > 0 ? await loadUstGekauft(prisma) : new Set<string>();
     await prisma.$transaction(async (tx) => {
       const ids = [...new Set(o.items.map((i) => i.articleId).filter((a): a is string => !!a))];
       const lots = await tx.stockLot.findMany({ where: { articleId: { in: ids }, rest: { gt: 0 } } });
@@ -74,6 +83,17 @@ async function zuteilen(prisma: PrismaClient): Promise<{ zugeteilt: number; stor
         }
         const mine = lots.filter((l) => l.articleId === it.articleId);
         const { zuteilung, rest } = teileZu(mine, it.qty);
+        // Reichen die Lose nicht, aber es gibt einen unbestätigten Zugang mit EK (Nachkauf ohne erkennbare Lieferung), gilt das Stück nach der
+        // gewohnten Regel als § 25a (Chris' Standard), außer der Artikel ist ausdrücklich 19 %. Nie still auf 19 % (Steuer und Steuerart in Billbee).
+        const offenEintrag = zuteilung.find((z) => z.lotId === null);
+        const pend = offenEintrag ? unbestaetigt.get(it.articleId) : undefined;
+        if (offenEintrag && pend && pend.qty > 0 && pend.ek > 0 && !ust19.has(it.articleId)) {
+          const take = Math.min(offenEintrag.qty, pend.qty);
+          pend.qty -= take;
+          offenEintrag.qty -= take;
+          zuteilung.push({ lotId: null, topf: "25a", qty: take, ek: pend.ek });
+          if (offenEintrag.qty <= 0) zuteilung.splice(zuteilung.indexOf(offenEintrag), 1);
+        }
         // Eine Position mit Stücken aus beiden Töpfen (Chris 01.01.2027): Billbee gibt der Position nur einen Satz. Sobald ein 19er Stück dabei ist,
         // läuft die ganze Position mit 19 % (Regelbesteuerung nach § 25a Abs. 8, „zu viel gezahlt, nie zu wenig“); die Lose werden trotzdem je Stück abgebucht.
         if (zuteilung.some((z) => z.topf === "19")) for (const z of zuteilung) z.topf = "19";

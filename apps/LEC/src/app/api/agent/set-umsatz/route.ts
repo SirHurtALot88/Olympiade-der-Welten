@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db/client";
+import { NUR_BESTAETIGT } from "@/lib/billbee/einkaufStatus";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export async function GET(req: NextRequest) {
   const r2 = (n: number) => Math.round(n * 100) / 100;
   // Nachkäufe: erfasste Einkäufe (Tabelle Purchase) und Bestandszugänge (StockMovement), je Artikel; zeigt, ob späterer Umsatz aus nachgekauften Karten stammt.
   const [kaeufe, bewegungen] = await Promise.all([
-    prisma.purchase.findMany({ where: { articleId: { in: ids } }, select: { articleId: true, date: true, qty: true } }),
+    prisma.purchase.findMany({ where: { ...NUR_BESTAETIGT, articleId: { in: ids } }, select: { articleId: true, date: true, qty: true } }),
     prisma.stockMovement.findMany({ where: { articleId: { in: ids } }, select: { articleId: true, at: true, before: true, after: true } }),
   ]);
   const zugaenge = bewegungen.filter((b) => b.after > b.before);

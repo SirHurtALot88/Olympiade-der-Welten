@@ -327,3 +327,31 @@ export function SatzUmgestellt({ articleIds }: { articleIds: string[] }) {
   }
   return <button className="bst-btn" disabled={busy} onClick={() => void go()}>{articleIds.length > 1 ? "Alle umgestellt" : "Umgestellt"}</button>;
 }
+
+/** Unbestätigte Zugänge: Bestandsanstieg ohne erkennbare Lieferung. „Echter Wareneingang“ zählt ihn als Einkauf, „Kein Einkauf“ bucht ihn als Fehlbuchung. */
+export function ZugangEntscheiden({ id }: { id: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function tue(aktion: "bestaetigen" | "ablehnen") {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch(`/api/purchase/${id}/zugang`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aktion }) });
+      const d = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
+      else router.refresh();
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="tax-zugang-aktion">
+      <button className="bst-btn pri" disabled={busy} onClick={() => tue("bestaetigen")}>Echter Wareneingang</button>{" "}
+      <button className="bst-btn" disabled={busy} onClick={() => tue("ablehnen")}>Kein Einkauf</button>
+      {msg && <small className="tax-msg"> {msg}</small>}
+    </span>
+  );
+}

@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { dayKey, startOfBerlinDay } from "../orders/days";
 import { abgleichJahr, type AbgleichJahr, type AbgleichMonatInput } from "./einkaufAbgleich";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -19,7 +20,7 @@ export async function loadEinkaufAbgleich(prisma: PrismaClient, year: number): P
     prisma.euerMonat.findMany({ where: { jahr: year }, select: { monat: true, wareneinkauf: true } }),
     prisma.taxVoucher.findMany({ where: { kind: { in: ["haendler", "display"] }, day: { gte: `${year}-01-01`, lte: `${year}-12-31` } }, select: { day: true, amount: true } }),
     prisma.stockLot.findMany({ where: { herkunft: { not: "stichtag" }, am: { gte: von, lt: bis } }, select: { topf: true, menge: true, ekBrutto: true, purchaseId: true, am: true } }),
-    prisma.purchase.findMany({ where: { date: { gte: von, lt: bis } }, select: { id: true, date: true, qty: true, unitEk: true, buyShipping: true } }),
+    prisma.purchase.findMany({ where: { ...NUR_BESTAETIGT, date: { gte: von, lt: bis } }, select: { id: true, date: true, qty: true, unitEk: true, buyShipping: true } }),
     prisma.appSetting.findUnique({ where: { key: vorjahrKey(year) } }),
   ]);
   const versand = new Map(purchases.map((p) => [p.id, p.buyShipping ?? 0]));

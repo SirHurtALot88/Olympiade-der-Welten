@@ -9,10 +9,11 @@ import { loadMonthPlan, purchasesThisMonth } from "../orders/plan";
 import { purchaseFacts, type PurchaseFacts } from "./capital";
 import type { ControllingFacts } from "./guardrails";
 import { buildCockpitViewModel, type CockpitViewModel, type ImportStatus } from "./viewModel";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /** Einkaufsfakten aus der Purchase-Tabelle (Billbee-Abgleich, seit dem 21.11.2026 gefuellt); das Tempo teilt nur durch den erfassten Zeitraum (F5). */
 export async function loadPurchaseFacts(prisma: PrismaClient, now = new Date()): Promise<PurchaseFacts> {
-  const rows = await prisma.purchase.findMany({ select: { date: true, qty: true, unitEk: true, buyShipping: true } });
+  const rows = await prisma.purchase.findMany({ where: NUR_BESTAETIGT, select: { date: true, qty: true, unitEk: true, buyShipping: true } });
   return purchaseFacts(rows, now);
 }
 

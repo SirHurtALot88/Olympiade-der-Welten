@@ -214,6 +214,9 @@ model Purchase {
   unitEk      Float
   buyShipping Float    @default(0)
   source      String // "Cardmarket" | "Billbee"
+  /// "bestaetigt" (Lieferung erkennbar oder von Chris bestätigt) | "unbestaetigt" (Bestandsanstieg ohne Signal: zählt erst nach Chris' Bestätigung, 02.01.2027)
+  status      String   @default("bestaetigt")
+  bestaetigtAm DateTime?
   createdAt   DateTime @default(now())
 }
 

@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, RechnungBox, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, ZugangEntscheiden, RechnungBox, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -19,6 +19,7 @@ import { loadStichtagPlan, loadStichtagStand } from "@/lib/tax/lotsDb";
 import { loadKontrollliste, vatModeAuto } from "@/lib/tax/orderTax";
 import { STICHTAG_GRUND, vatModeLabel } from "@/lib/tax/lots";
 import { loadZugaenge } from "@/lib/tax/lotsSync";
+import { loadUnbestaetigteZugaenge } from "@/lib/tax/zugangBestaetigen";
 import { loadEbayVatStand } from "@/lib/tax/ebayVat";
 import { annahmeHinweis, BELEGQUOTE, ersparnisBeiZiel, euroProPunkt } from "@/lib/tax/belegquote";
 import { loadSatzAbweichungen } from "@/lib/tax/billbeeSatz";
@@ -126,6 +127,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     id.year === 2026 || (id.year === 2027 && id.q === 1) ? loadJahreswechselHinweis(prisma) : Promise.resolve(null),
   ]);
   const { plan, regel, model } = zp;
+  const unbestaetigt = await loadUnbestaetigteZugaenge(prisma).catch(() => []);
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
   const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, satzAbw, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
   const offeneZugaenge = zugaenge.filter((z) => z.topf === "25a" && z.ekBrutto == null).length;
@@ -247,6 +249,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           )}
           <Erklaerung>Ein Monat ist erst zu, wenn alles abgehakt ist. Die Wareneingänge prüft LEC selbst. Die Rücklage überweist du auf dein eigenes Konto; den Betrag nennt der Morgenbericht am Monatsersten.</Erklaerung>
         </section>
+
+        {unbestaetigt.length > 0 && (
+          <section className="bst-card" id="unbestaetigt">
+            <h3>Unbestätigte Zugänge · <span className="bst-pill warn">{unbestaetigt.length} offen</span></h3>
+            <p className="bst-sub">Der Bestand ist in Billbee gestiegen, ohne dass eine Lieferung erkennbar war (kein neuer EK, kein „Gerade nachbestellt“). Das kann ein Storno, eine Korrektur oder ein echter Nachkauf zum gleichen Preis sein. Sie zählen erst mit deiner Bestätigung als Einkauf, in Steuer-Losen und Summen; der Bestand folgt Billbee schon jetzt.</p>
+            <div className="tax-scroll"><table className="tax-table">
+              <thead><tr><th>Datum</th><th>Artikel</th><th className="num">Stück</th><th className="num">EK je Stück</th><th className="num">Bestand jetzt</th><th></th></tr></thead>
+              <tbody>
+                {unbestaetigt.map((u) => (
+                  <tr key={u.id}>
+                    <td>{dmy(dayKey(u.am))}</td><td>{u.name}</td><td className="num">{u.qty}</td><td className="num">{eur(u.unitEk)}</td><td className="num">{u.bestand}</td>
+                    <td><ZugangEntscheiden id={u.id} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+            <Erklaerung>„Echter Wareneingang“: die Ware ist wirklich eingegangen, der Zugang zählt als Einkauf (Topf § 25a, mit dem eingetragenen EK). „Kein Einkauf“: es war nur eine Bestandskorrektur, er wird als Fehlbuchung mit Menge 0 festgehalten, gelöscht wird nichts. Wird ein unbestätigtes Stück verkauft, bevor du entschieden hast, läuft es als § 25a mit dem eingetragenen EK (außer der Artikel ist ausdrücklich 19 %); auf „Heute“ steht dann „Verkauft, aber Zugang unbestätigt“.</Erklaerung>
+          </section>
+        )}
 
         <section className="bst-card" id="zugaenge">
           <h3>Wareneingang: Topf je Einkauf{offeneZugaenge > 0 ? <> · <span className="bst-pill warn">{offeneZugaenge} ohne EK</span></> : null}</h3>

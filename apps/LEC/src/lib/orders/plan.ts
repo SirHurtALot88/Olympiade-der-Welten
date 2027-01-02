@@ -4,6 +4,7 @@ import { budgetRows, buildModel, YEARS, type Year } from "../forecast/model";
 import { dayKey, startOfBerlinDay } from "./days";
 import { sheetPurchaseForMonth } from "./purchaseSheet";
 import type { OrderSums } from "./days";
+import { NUR_BESTAETIGT } from "../billbee/einkaufStatus";
 
 /**
  * Monat gegen Plan (Chris, 03.12.2026): der gespeicherte Forecast (bzw. das festgeschriebene Budget des Jahres) gibt Umsatz und
@@ -65,7 +66,7 @@ export function daysFromTo(from: string, to: string): string[] {
 export async function purchasesThisMonth(prisma: PrismaClient, now: Date = new Date()): Promise<number> {
   const key = dayKey(now.toISOString());
   const from = startOfBerlinDay(`${key.slice(0, 7)}-01`);
-  const rows = await prisma.purchase.findMany({ where: { date: { gte: from } }, select: { qty: true, unitEk: true, buyShipping: true } });
+  const rows = await prisma.purchase.findMany({ where: { ...NUR_BESTAETIGT, date: { gte: from } }, select: { qty: true, unitEk: true, buyShipping: true } });
   return rows.reduce((s, r) => s + r.qty * r.unitEk + (r.buyShipping ?? 0), 0);
 }
 

@@ -58,11 +58,11 @@ describe("Zugänge ab 01.01.2027 und Steuer am eBay-Angebot", () => {
     await abgleichLose(db.prisma);
     const [z] = await loadZugaenge(db.prisma);
     expect(z).toMatchObject({ topf: "25a", herkunft: "nachkauf", name: "Alt", bestaetigt: null, ekBrutto: 2 });
-    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 0, neuestesId: null });
+    expect(await loadOffeneZugaenge(db.prisma)).toMatchObject({ anzahl: 0, neuestesId: null });
     await db.prisma.stockLot.update({ where: { id: z.id }, data: { ekBrutto: null } });
-    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 1, neuestesId: z.id });
+    expect(await loadOffeneZugaenge(db.prisma)).toMatchObject({ anzahl: 1, neuestesId: z.id });
     expect(await setzeTopf(db.prisma, z.id, "19", JAN)).toEqual({ ok: true, verkauft: 0 });
-    expect(await loadOffeneZugaenge(db.prisma)).toEqual({ anzahl: 0, neuestesId: null });
+    expect(await loadOffeneZugaenge(db.prisma)).toMatchObject({ anzahl: 0, neuestesId: null });
     const stichtagLot = await db.prisma.stockLot.findFirst({ where: { herkunft: "stichtag" } });
     expect((await setzeTopf(db.prisma, stichtagLot!.id, "19")).ok).toBe(false);
   }, DB_TEST_TIMEOUT_MS);
