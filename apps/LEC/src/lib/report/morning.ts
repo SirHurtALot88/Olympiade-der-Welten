@@ -5,6 +5,7 @@
  */
 import { reportAgeHint } from "../dashboard/tasks";
 import type { TaxReminder } from "../tax/reminders";
+import { cleanHinweise, DEFAULT_HINWEISE, type HinweisSettings } from "./wachstum";
 
 /** Renner: mindestens so viele Stück in 365 Tagen verkauft. */
 export const RENNER_MIN_STUECK = 4;
@@ -17,7 +18,7 @@ export const KAMPAGNE_HREF = "/anzeigen#traffic-bericht";
 /** Der Hinweis „Kampagnenbericht neu hochladen“ höchstens einmal je Woche. */
 export const KAMPAGNE_PAUSE_TAGE = 7;
 
-export type EntryKind = "einkauf" | "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test" | "fehler";
+export type EntryKind = "einkauf" | "renner" | "markt" | "steuer" | "kalender" | "kampagne" | "test" | "fehler" | "wachstum";
 
 export const KIND_LABEL: Record<EntryKind, string> = {
   einkauf: "Einkauf",
@@ -28,10 +29,11 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   kampagne: "Anzeigen",
   test: "Tests",
   fehler: "Hinweise von LEC",
+  wachstum: "Wachstum und Einkauf",
 };
 
 /** Reihenfolge der Gruppen auf der Seite „Heute“. */
-export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "einkauf", "renner", "markt", "test", "kampagne"];
+export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "wachstum", "einkauf", "renner", "markt", "test", "kampagne"];
 
 /**
  * Häkchen (Chris, 05.12.2026): Einmalige Einträge (Steuer, Termin, Test) bleiben offen, bis sie abgehakt sind
@@ -40,7 +42,7 @@ export const KIND_ORDER: EntryKind[] = ["fehler", "steuer", "kalender", "einkauf
  */
 export const EINMALIG: EntryKind[] = ["steuer", "kalender", "test"];
 /** Abgehakt: so viele Tage ausgeblendet (wiederkehrende Einträge). */
-export const ERLEDIGT_TAGE: Partial<Record<EntryKind, number>> = { einkauf: 3, renner: 30, markt: 7, kampagne: 14, fehler: 1 };
+export const ERLEDIGT_TAGE: Partial<Record<EntryKind, number>> = { einkauf: 3, renner: 30, markt: 7, kampagne: 14, fehler: 1, wachstum: 30 };
 /** Der Fehler beim automatischen Abruf: nach dem Abhaken nur 3 Tage Ruhe. */
 const ERLEDIGT_TAGE_ABRUF = 3;
 /** Nach einem Ausfall holt der Bericht verpasste Tage nach, höchstens so viele. */
@@ -109,6 +111,8 @@ export interface MorningState {
   kampagneShown: string | null;
   /** Offene einmalige Einträge (noch nicht abgehakt), Schlüssel → Eintrag mit `since`/`until`. */
   offen: Record<string, MorningEntry>;
+  /** Wachstums-Hinweise → Tag, an dem sie zuletzt im Bericht standen (Pause je Hinweis, `wachstum.ts`); fehlt = keiner. */
+  hinweisShown?: Record<string, string>;
 }
 
 export const EMPTY_STATE: MorningState = { lastRunDay: null, rennerShown: {}, kampagneShown: null, offen: {} };
@@ -118,9 +122,11 @@ export interface MorningSettings {
   hour: number;
   /** An: Marktwert-Sprünge stehen im Morgenbericht statt als eigene Meldung. */
   marketAlertsInReport: boolean;
+  /** Wachstums-Hinweise (Chris 02.01.2027): Monatsziel und je Hinweis an/aus. */
+  hinweise: HinweisSettings;
 }
 
-export const DEFAULT_SETTINGS: MorningSettings = { hour: 8, marketAlertsInReport: true };
+export const DEFAULT_SETTINGS: MorningSettings = { hour: 8, marketAlertsInReport: true, hinweise: DEFAULT_HINWEISE };
 
 export interface MorningInput {
   articles: RennerArticle[];
@@ -159,6 +165,8 @@ export interface MorningInput {
   rechnungen?: { ohneRechnung: string[]; nichtInLexoffice: string[]; privatMitRechnung: string[]; nichtInBillbee?: string[] } | null;
   /** Monatsabschlüsse, die noch nicht zu sind (ab dem 1. des Folgemonats); fehlt = keiner. */
   abschluss?: { month: string; label: string; offen: number; gesamt: number; bis: string }[];
+  /** Wachstums-Hinweise, schon fertig aus `wachstumEintraege` (mit Einstellungen und Pausen); fehlt = keine. */
+  wachstum?: MorningEntry[];
 }
 
 /** Kurzfassung des Einkauf-Radars für den Morgenbericht (nur wenn mindestens ein Renner leer ist). */
@@ -239,7 +247,7 @@ export function cleanSettings(raw: unknown): MorningSettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const h = typeof r.hour === "number" ? r.hour : Number(r.hour);
   const hour = r.hour !== undefined && r.hour !== "" && Number.isInteger(h) && h >= 0 && h <= 23 ? h : DEFAULT_SETTINGS.hour;
-  return { hour, marketAlertsInReport: r.marketAlertsInReport !== false };
+  return { hour, marketAlertsInReport: r.marketAlertsInReport !== false, hinweise: cleanHinweise(r.hinweise) };
 }
 
 export const sortCalendar = (list: CalendarItem[]): CalendarItem[] => [...list].sort((a, b) => a.day.localeCompare(b.day) || a.text.localeCompare(b.text, "de"));
@@ -269,7 +277,10 @@ export function cleanState(raw: unknown): MorningState {
       }
     }
   }
+  const hinweisShown: Record<string, string> = {};
+  if (r.hinweisShown && typeof r.hinweisShown === "object") for (const [k, v] of Object.entries(r.hinweisShown)) if (typeof v === "string" && DAY.test(v)) hinweisShown[k] = v;
   return {
+    hinweisShown,
     lastRunDay: typeof r.lastRunDay === "string" && DAY.test(r.lastRunDay) ? r.lastRunDay : null,
     rennerShown: shown,
     kampagneShown: typeof r.kampagneShown === "string" && DAY.test(r.kampagneShown) ? r.kampagneShown : null,
@@ -342,6 +353,7 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
   for (const c of input.calendar) {
     if (days.includes(c.day)) fresh.push({ kind: "kalender", key: `kalender:${c.day}:${c.text}`, title: c.day === today ? "Termin heute" : `Termin am ${dmy(c.day)}`, detail: c.text, href: "/heute", until: addDays(c.day, 7) });
   }
+  fresh.push(...(input.wachstum ?? []));
   if (input.einkauf && input.einkauf.rennerLeer > 0) {
     const k = input.einkauf;
     fresh.push({ kind: "einkauf", key: "einkauf:renner-leer", title: `Renner leer: ${k.rennerLeer}`, detail: `entgeht ca. ${Math.round(k.entgehtWoche)} € je Woche`, href: "/einkauf" });
@@ -419,6 +431,14 @@ export function buildMorningReport(input: MorningInput, today: string): MorningR
 export function summarize(entries: MorningEntry[], today: string): string {
   const n = (k: EntryKind) => entries.filter((e) => e.kind === k).length;
   const parts: string[] = [];
+  const kurs = entries.find((e) => e.key.startsWith("wachstum:kurs:"));
+  if (kurs) parts.push(kurs.title.replace(/:.*$/, ""));
+  const setGut = entries.filter((e) => e.key.startsWith("wachstum:set:"));
+  if (setGut.length) parts.push(setGut.length === 1 ? setGut[0].title.replace(/:.*$/, "") : `${setGut.length} Sets laufen gut`);
+  const schnell = entries.filter((e) => e.key.startsWith("wachstum:schnell:")).length;
+  if (schnell) parts.push(`${schnell} ${schnell === 1 ? "Schnelldreher" : "Schnelldreher"} leer`);
+  const termin = entries.filter((e) => e.key.startsWith("wachstum:display:"));
+  if (termin.length) parts.push(`Displays bestellen: ${termin.map((e) => e.title.replace(/ erscheint.*$/, "")).join(", ")}`);
   const einkauf = entries.find((e) => e.kind === "einkauf");
   if (einkauf) parts.push(einkauf.title);
   const renner = n("renner");
@@ -459,5 +479,8 @@ export function applyReportToState(state: MorningState, report: MorningReport, t
   for (const e of report.entries) if (e.kind === "renner") shown[e.key.slice("renner:".length)] = today;
   const offen: Record<string, MorningEntry> = {};
   for (const e of report.entries) if (EINMALIG.includes(e.kind) && e.until && e.until >= today) offen[e.key] = e;
-  return { lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.key === "kampagne") ? today : state.kampagneShown, offen };
+  const hinweisShown: Record<string, string> = {};
+  for (const [k, day] of Object.entries(state.hinweisShown ?? {})) if (daysBetween(day, today) < 120) hinweisShown[k] = day;
+  for (const e of report.entries) if (e.kind === "wachstum") hinweisShown[e.key] = today;
+  return { hinweisShown, lastRunDay: today, rennerShown: shown, kampagneShown: report.entries.some((e) => e.key === "kampagne") ? today : state.kampagneShown, offen };
 }

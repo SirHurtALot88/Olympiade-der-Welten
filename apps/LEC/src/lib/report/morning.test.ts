@@ -129,13 +129,13 @@ describe("leerer Bericht, Merker, Einstellungen", () => {
   it("Merker nach dem Versand: Renner und Hinweis, Tag des Laufs", () => {
     const rep = buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01" }), TODAY);
     const s = applyReportToState(EMPTY_STATE, rep, TODAY);
-    expect(s).toEqual({ lastRunDay: TODAY, rennerShown: { a1: TODAY }, kampagneShown: TODAY, offen: {} });
+    expect(s).toEqual({ hinweisShown: {}, lastRunDay: TODAY, rennerShown: { a1: TODAY }, kampagneShown: TODAY, offen: {} });
     expect(buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01", state: s }), "2026-12-08").entries).toHaveLength(0);
     expect(buildMorningReport(input({ articles: [art()], reportAt: "2026-10-01", state: s }), "2026-12-14").entries.map((e) => e.kind).sort()).toEqual(["kampagne", "renner"]);
   });
   it("Einstellungen: Voreinstellung 8 Uhr und Marktwert im Bericht", () => {
-    expect(cleanSettings(undefined)).toEqual({ hour: 8, marketAlertsInReport: true });
-    expect(cleanSettings({ hour: 6, marketAlertsInReport: false })).toEqual({ hour: 6, marketAlertsInReport: false });
+    expect(cleanSettings(undefined)).toMatchObject({ hour: 8, marketAlertsInReport: true });
+    expect(cleanSettings({ hour: 6, marketAlertsInReport: false })).toMatchObject({ hour: 6, marketAlertsInReport: false });
     expect(cleanSettings({ hour: 25 })).toMatchObject({ hour: 8 });
     expect(cleanSettings({ hour: 0 })).toMatchObject({ hour: 0 });
   });

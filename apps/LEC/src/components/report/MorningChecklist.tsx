@@ -19,6 +19,7 @@ function hint(e: { key: string; kind: EntryKind }): string {
   if (e.kind === "renner") return "Abhaken = 30 Tage Ruhe, danach wieder, falls noch ausverkauft";
   if (e.kind === "markt") return "Abhaken = 7 Tage Ruhe";
   if (e.kind === "kampagne") return "Abhaken = 14 Tage Ruhe";
+  if (e.kind === "wachstum") return "Abhaken = 30 Tage Ruhe (LEC kauft nichts selbst)";
   return "Abhaken = erledigt";
 }
 
