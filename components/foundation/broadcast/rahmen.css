@@ -448,10 +448,11 @@ button.fb-chip:hover {
 .foundation-takt.is-zu .foundation-takt-status i {
   background: var(--fb-warn);
 }
+/* Nie grau, solange der Knopf funktioniert (02.01.): „hält auf“ ist rot umrandet, der Klick führt hin. */
 .foundation-shell.app-shell .fb-band .foundation-takt.is-zu .foundation-takt-knopf {
-  color: var(--fb-leise);
+  color: var(--fb-creme);
   background: var(--fb-f3);
-  box-shadow: inset 0 0 0 1px var(--fb-linie-2);
+  box-shadow: inset 0 0 0 2px var(--fb-warn);
 }
 .foundation-shell.app-shell .fb-band .foundation-takt.is-laeuft .foundation-takt-knopf {
   color: var(--fb-creme);

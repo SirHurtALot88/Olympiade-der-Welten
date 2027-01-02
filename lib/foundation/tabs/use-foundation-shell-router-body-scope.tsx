@@ -8282,8 +8282,14 @@ export function useFoundationShellRouterBodyScope({
    * Jetzt zieht die Leiste ihre Beschriftung aus der Funktion, und die Funktion ist damit
    * pruefbar (`tests/weiter-leiste-beschriftung.test.ts`) statt nur lesbar.
    */
+  // EINE REIHENFOLGE AUF JEDER SEITE (02.01.): erst was aufhält, dann was heute abläuft, dann der nächste Schritt. Eine gewöhnliche
+  // Meldung treibt „Weiter“ nicht mehr (vorher galt das nur auf der Startseite mit Kalender); sie liegt im Postfach.
+  const weiterMeldung =
+    primaryInboxItem && (primaryInboxItem.severity === "critical" || primaryInboxItem.itemId.startsWith("lineup_missing:"))
+      ? primaryInboxItem
+      : null;
   const weiterLeisteOhneBriefe = deriveGlobalNextUi({
-    primaryInboxItem,
+    primaryInboxItem: weiterMeldung,
     gameFlowActionStep,
     cockpitBusyKey,
     seasonTransitionBusy,
@@ -8429,12 +8435,8 @@ export function useFoundationShellRouterBodyScope({
       setCockpitBusyKey(null);
     }
   };
-  /** Auf der Startseite mit Kalender hält nur Dringendes „Weiter“ auf; alles andere sind Karten, die man liegen lassen kann. */
-  const inboxDringend = (item: GameInboxItem | null | undefined) =>
-    item && (item.severity === "critical" || item.itemId.startsWith("lineup_missing:")) ? item : null;
-  const triggerGlobalNext = async (opt?: { nurDringend?: boolean }) => {
-    // `onClick` reicht auch Maus-Ereignisse herein: nur der ausdrückliche Schalter zählt.
-    const inboxZuerst = opt?.nurDringend === true ? inboxDringend(primaryInboxItem) : primaryInboxItem;
+  const triggerGlobalNext = async () => {
+    const inboxZuerst = weiterMeldung;
     // Nach Ergebnis und Podium fuehrt „Weiter“ zuerst auf die Startseite (Chris, 02.01.), auch wenn dort Briefe offen sind.
     if (activeView === "nachDemSpieltag") {
       landeAufHome();
@@ -8532,13 +8534,14 @@ export function useFoundationShellRouterBodyScope({
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
   };
-  /** Der Weiter-Knopf der Kalender-Startseite: wie der globale, nur ohne die liegengelassenen Meldungen. */
+  /** Der Weiter-Knopf der Kalender-Startseite: derselbe wie überall, dazu ob gerade etwas Pflicht ist. */
   const weiterImKalender = {
-    ...(pflichtAnzahl || inboxDringend(primaryInboxItem) === primaryInboxItem
-      ? { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass }
-      : deriveGlobalNextUi({ primaryInboxItem: inboxDringend(primaryInboxItem), gameFlowActionStep, cockpitBusyKey, seasonTransitionBusy, matchdayArenaBlockerSummary, transferWindowHint })),
-    pflicht: pflichtAnzahl > 0 || inboxDringend(primaryInboxItem) != null,
-    ausloesen: () => void triggerGlobalNext({ nurDringend: true }),
+    globalNextDisabled,
+    globalNextLabel,
+    globalNextTitle,
+    globalNextStatusClass,
+    pflicht: pflichtAnzahl > 0 || weiterMeldung != null,
+    ausloesen: () => void triggerGlobalNext(),
   };
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
@@ -8583,7 +8586,7 @@ export function useFoundationShellRouterBodyScope({
     globalNextStatusClass,
     gameFlowActionStepCta: gameFlowActionStep.cta,
     isTransferMarketViewActive,
-    primaryInboxItem,
+    primaryInboxItem: weiterMeldung,
     selectedEncyclopediaEntryId,
     triggerGlobalNext,
     openFoundationViewCommand,

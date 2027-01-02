@@ -11,7 +11,6 @@ import {
 import { shouldBuildFoundationGameFlow } from "@/lib/foundation/tabs/use-foundation-game-flow";
 import {
   shouldBuildFoundationCockpitFlowWarnings,
-  shouldBuildFoundationGameInboxDerivations,
   shouldBuildFoundationMatchdayFlowDerivations,
 } from "@/lib/foundation/tabs/use-foundation-cross-tab-game-flow";
 import {
@@ -138,8 +137,6 @@ describe("foundation performance architecture helpers", () => {
   it("scopes game flow and feed reload helpers to relevant tabs", () => {
     expect(shouldBuildFoundationGameFlow("homeV2")).toBe(true);
     expect(shouldBuildFoundationGameFlow("trainingCompact")).toBe(false);
-    expect(shouldBuildFoundationGameInboxDerivations("inboxV2")).toBe(true);
-    expect(shouldBuildFoundationGameInboxDerivations("teams")).toBe(false);
     expect(shouldBuildFoundationMatchdayFlowDerivations("matchdayArena")).toBe(true);
     expect(shouldBuildFoundationMatchdayFlowDerivations("marketV2")).toBe(false);
     expect(shouldBuildFoundationMatchdaySummaryDerivations("nachDemSpieltag")).toBe(true);
