@@ -156,6 +156,8 @@ describe("Typ, Satz, Urteil", () => {
   it("Namensvetter bekommen ihren eigenen Satz, ein Wort für die Beziehung an einer Stelle", () => {
     expect(tippSatz("ehrlich", "sofort", "Gewichtheben", "mein alter Freund", "Johnny", "Johnny Smoke")).toContain("heißt auch Johnny");
     expect(tippSatz("ehrlich", "sofort", "Sprint", "mein alter Freund", "Vex", "Johnny Smoke")).toContain("Mein alter Freund Vex würde bei uns sofort spielen.");
+    expect(tippSatz("ehrlich", "beste", "Sprint", "meine Bekannte", "Dorga", "Jin", false, true)).toContain("wäre eine der Besten bei uns.");
+    expect(tippSatz("ehrlich", "beste", "Sprint", "meine Bekannte", "Alex Kay", "Alex", false, true)).toContain("Eine der Besten bei uns!");
     expect(beziehungsWort("p1", { id: "f1", gender: "female" } as never, 70)).toBe("meine beste Freundin");
     expect(beziehungsWort("p1", { id: "f1", gender: "male" } as never, 15)).toBe("mein Bekannter");
   });

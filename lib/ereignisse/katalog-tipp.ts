@@ -78,15 +78,16 @@ function tippGrund(gameState: GameState, a: string, b: string): string | null {
 
 const vorname = (name: string) => name.split(" ")[0]!.toLowerCase();
 
-export function tippSatz(typ: TippTyp, urteil: TippUrteil, disziplin: string, wort: string, name: string, sprecher = "", verwandt = false): string {
+export function tippSatz(typ: TippTyp, urteil: TippUrteil, disziplin: string, wort: string, name: string, sprecher = "", verwandt = false, weiblich = false): string {
   // Namensvetter (Johnny Smoke und Johnny): der Grund ist der Name selbst, im Ton des Tipps.
   if (!verwandt && sprecher && vorname(sprecher) === vorname(name)) {
     const kurz = name.split(" ")[0]!;
-    const urteilKurz = urteil === "beste" ? "Einer der Besten bei uns!" : urteil === "sofort" ? "Spielt bei uns sofort!" : "Guter Ersatz.";
+    const einer = weiblich ? "eine" : "einer";
+    const urteilKurz = urteil === "beste" ? `${gross(einer)} der Besten bei uns!` : urteil === "sofort" ? "Spielt bei uns sofort!" : "Guter Ersatz.";
     return `„Bei ${disziplin} sind wir zu schwach. Ich kenne da jemanden, der heißt auch ${kurz}. Gutes Zeichen. ${urteilKurz}“`;
   }
   const spielt =
-    urteil === "beste" ? "wäre einer der Besten bei uns" : urteil === "sofort" ? "würde bei uns sofort spielen" : "wäre ein guter Ersatz";
+    urteil === "beste" ? `wäre ${weiblich ? "eine" : "einer"} der Besten bei uns` : urteil === "sofort" ? "würde bei uns sofort spielen" : "wäre ein guter Ersatz";
   const auftakt: Record<TippTyp, string> = {
     ehrlich: `Bei ${disziplin} sind wir zu schwach.`,
     schwaermer: `Bei ${disziplin} fehlt uns einer. Das ist DIE Gelegenheit!`,
@@ -314,7 +315,7 @@ const S38: EreignisVorlage = {
       vorab: [{ art: "scoutWissen", spielerId: freund.id, ziel: TIPP.wissen, wer: freund.name }],
       ...(fenster === "mitte" ? { fristSpieltage: Math.max(1, Math.min(EREIGNIS_FRIST_SPIELTAGE, bis - spieltag + 1)) } : {}),
       titel: "Ich kenne da jemanden",
-      text: [tippSatz(typ, urteil, hilfe.name, beziehungsWort(p.id, freund, beziehungFuer(spielerBeziehungenVon(gameState)!, p.id, freund.id) || wert), freund.name, p.name, bandZwischen(p.id, freund.id) != null)],
+      text: [tippSatz(typ, urteil, hilfe.name, beziehungsWort(p.id, freund, beziehungFuer(spielerBeziehungenVon(gameState)!, p.id, freund.id) || wert), freund.name, p.name, bandZwischen(p.id, freund.id) != null, pronomen(freund).key === "f")],
       kacheln: [{ label: "Wichtigkeit", wert: WICHTIGKEIT_WORT[wichtigkeitVon(gameState, teamId, p.id)] }],
       standardOptionId: "ablehnen",
       optionen,
