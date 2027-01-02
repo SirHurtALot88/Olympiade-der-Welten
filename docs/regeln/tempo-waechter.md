@@ -8,6 +8,7 @@ Chris, 28.12.: „Dass wir gar nicht erst wieder da reinrutschen und irgendwie, 
 - **Spieltag** (Stand Spieltag 13): Startseite, Kader, Transfermarkt, Postfach, Aufstellung, Abgeben, Quick-Sim 1 und 2, Abschließen.
 - **Saisonwechsel** (Stand Saisonende, Verträge entschieden): Station `wechsel` aus `station-rechnen.ts`, mit 1000 MB Heap. Mit viel
   Platz räumt Node erst spät auf, und die Spitze zeigt Müll statt Bedarf. Kommt ein Stand mit 1000 MB nicht durch, ist das auch rot.
+  Aus demselben Grund läuft beim Spieltag der Rechenprozess im Hintergrund mit 400 MB.
 
 Die Ausrüstungs-Saat steht im Spielstand, beide Seiten würfeln also gleich. Läuft in der CI nur mit Label `volle-ci`
 (Job `tempo-waechter`), main und PR abwechselnd auf derselben Maschine.

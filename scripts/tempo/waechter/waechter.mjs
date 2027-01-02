@@ -67,6 +67,8 @@ function einLauf(teil, ordner, name) {
   Object.assign(env, {
     OLY_APP_SQLITE_PATH: db,
     OLY_WAECHTER_DIR: kinder,
+    // Aus demselben Grund der Abschluss-Kindprozess: mit 1024 sprang er am selben Code zwischen 870 und 1.050 MB, mit 400 bleibt er bei 680 bis 720.
+    OLY_ABSCHLUSS_NEBENLAUF_MAX_HEAP_MB: "400",
     NODE_OPTIONS: `--max-old-space-size=${heapMb} --require ${path.join(ordner, "scripts/tempo/waechter/preload.cjs")}`,
   });
   const aus = path.join(d, "ergebnis.json");

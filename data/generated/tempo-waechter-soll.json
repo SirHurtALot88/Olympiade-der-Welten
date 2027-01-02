@@ -1,7 +1,7 @@
 {
   "hinweis": "Sollwerte des Tempo-Wächters. Nur bewusst ändern: node scripts/tempo/waechter/waechter.mjs --soll-schreiben --grund \"…\" (docs/regeln/tempo-waechter.md).",
   "geschrieben": "2027-01-02",
-  "grund": "PR 4046: Saisonwechsel wird mit 1000 MB Heap gemessen statt 4096 (vorher Müll statt Bedarf, schwankte 2.260 bis 3.130 MB am selben Code). Sollwert sinkt von 2.165 auf 1.450 MB, main und PR gleich; nur dieser eine Zählwert geändert.",
+  "grund": "PR 4046: Saisonwechsel wird mit 1000 MB Heap gemessen statt 4096 (vorher Müll statt Bedarf, schwankte 2.260 bis 3.130 MB am selben Code). Sollwert sinkt von 2.165 auf 1.450 MB, main und PR gleich. Ebenso der Rechenprozess beim Spieltag mit 400 statt 1024 MB: Sollwert sinkt von 870 auf 710 MB. Nur diese zwei Werte geändert.",
   "fruehereGruende": [
     "2026-12-31: PR 3901, gewollt: die Saison-Chronik schreibt beim Saisonwechsel 28 Archivzeilen mehr (nur dieser eine Zählwert geändert).",
     "2026-12-28: Sammelpaket 27, gewollt durch #3597: die Abgabe bestätigt sofort und rechnet den Spieltag danach voraus, deshalb beim Abgeben 4 statt 3 Speichervorgänge (nur diese drei Zählwerte geändert).",
@@ -96,7 +96,7 @@
       "gesamt": {
         "heapMb": 555,
         "spitzeMb": 2399,
-        "kindSpitzeMb": 870,
+        "kindSpitzeMb": 710,
         "standVorherKb": 17968,
         "standNachherKb": 18606
       }
