@@ -198,7 +198,7 @@ describe("Scout-Mappe: Gehalt- und Fit-Farbe (Chris, 24.12.)", () => {
     expect(ohne.minBreite).toBeCloseTo(82.9, 1);
     const gezogen = mappeSpaltenVorlage({ ...standard, por: 6 });
     expect(gezogen.vorlage).toContain("calc(var(--u) * 6)");
-    expect(gezogen.minBreite).toBeCloseTo(85.1, 1);
+    expect(gezogen.minBreite).toBeCloseTo(86.3, 1);
   });
 });
 

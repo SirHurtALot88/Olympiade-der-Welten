@@ -80,9 +80,11 @@ ist auch unseriös weil mehr als 100 ja nicht geht in einer diszi“.
   - Messlatten nie unter dem Niveau der eigenen Liga; im Draft (unter 8 Spielern) ein ordentlicher Spieler der Welt. Feste Schwellen, kein
     Kontingent, nie ein Rang innerhalb der Mappe (Chris, 02.01.: „es gibt natürlich nur wenig Spieler, die wirklich mal eine 1 haben […] Das muss
     ja dann auch begründet sein“). 1+ nur ab 50 % Wissen und Fit ab 0. Gemiedene Rasse höchstens eine 5, unter 20 % Wissen keine Note.
+  - Filter „Transferliste“ und „Schnäppchen“ in der Mappe (Chris, 02.01.: „kann man noch nach schnäppchen suchen wo leute auf der TL stehen“):
+    Schnäppchen = jetzt zu haben (gelistet oder vereinslos), Note 1 bis 3 und günstig für die Leistung (`mappe-filter.ts`).
   - Unter der Note steht der Grund (stärkster Weg, dazu das Geld, wenn es auffällt), im Hover die Punkte je Teil.
   - Gemessen am Live-Stand 02.01. (Einser unter den benoteten Spielern der Mappe): Late Bloomers 8 von 233, Pitch Invaders (schwach) 35 von 410,
-    Golden Gladiators (bestes Team) 2 von 427; von den 40 teuersten bekommt bei Late Bloomers keiner eine 1. Draft mit leerem Kader: 11 von 242.
+    Golden Gladiators (bestes Team) 2 von 427; von den 40 teuersten bekommt bei Late Bloomers keiner eine 1. Draft mit leerem Kader: 10 von 242.
   - Nur Anzeige: keine KI-Entscheidung liest die Note, darum kein Stempel.
 - **Genau eine Note** (Chris, 22.12.: „ich will ne eindeutige note nciht 1-3^^ da muss der scout sich schon festlegen ich erwarte ja nichts
   perfektes“): nie ein Bereich, auf keiner Seite. Gerechnet aus dem, was der Scout zeigt, plus seinem persönlichen Irrtum
