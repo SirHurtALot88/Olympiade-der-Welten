@@ -149,4 +149,25 @@ describe("Teil-Vorschau während des Arena-Vorlaufs", () => {
 
     expect(decision.preview).toBe(shown);
   });
+
+  // Zeitfahren mit Zurufen (02.01.): im Bild 21,1 : 24,2, in der Vorschau von vor dem Start 22 : 23. Gebucht wurde die alte.
+  type TestZeile = { resolutionSource?: string; duellSeiten?: number[]; miniDmPod?: unknown; entries: Array<{ pointsAwarded?: number }> };
+  it.each<[string, (zeile: TestZeile, neu: boolean) => void]>([
+    ["Duell, Endstand", (zeile: TestZeile, neu: boolean) => { zeile.resolutionSource = "arena"; zeile.duellSeiten = neu ? [21.1, 24.2] : [22, 23]; }],
+    ["Duell, nur die Leistung eines Spielers", (zeile: TestZeile, neu: boolean) => { zeile.resolutionSource = "arena"; zeile.duellSeiten = [2, 1]; zeile.entries[0].pointsAwarded = neu ? 4.1 : 3; }],
+    ["Vierergruppe", (zeile: TestZeile, neu: boolean) => { zeile.resolutionSource = "mini_dm_pod"; zeile.miniDmPod = { podId: "p", platz: neu ? 1 : 2, teamIds: [], wert: 7, quelle: "bahn" }; }],
+  ])("bucht das Spiel mit den aktuellen Eingaben, nicht die Vorschau von vor dem Start: %s", (_name, setze) => {
+    const baue = (neu: boolean) => {
+      const preview = makePreview({});
+      for (const zeile of preview.disciplinePreviews[0]!.teamResults) setze(zeile as unknown as TestZeile, neu);
+      return preview;
+    };
+    const serverPreview = baue(true);
+    const decision = decideResolvePreviewToBook({ submitted: baue(false), serverPreview, scope: SCOPE });
+    expect(decision.preview).toBe(serverPreview);
+    expect(decision.rejectedReason).toBe("submitted_preview_arena_outdated");
+
+    const gleich = JSON.parse(JSON.stringify(baue(true)));
+    expect(decideResolvePreviewToBook({ submitted: gleich, serverPreview, scope: SCOPE }).preview).toBe(gleich);
+  });
 });
