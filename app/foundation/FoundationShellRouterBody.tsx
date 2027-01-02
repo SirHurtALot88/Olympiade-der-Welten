@@ -3779,6 +3779,9 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
 
           {activeView === "seasonArchive" || activeView === "erinnerungsfotos" || activeView === "historyV2" || activeView === "history" || activeView === "allTimeTable" || activeView === "recordsLegends" ? (
             <HistorieKopf
+              gameState={gameState}
+              teamId={activeManagerTeamId}
+              darfVerwalten={kannVerwaltenAktivesTeam}
               aktiv={activeView === "erinnerungsfotos" ? "fotos" : activeView === "seasonArchive" ? "archiv" : activeView === "allTimeTable" ? "ewig" : activeView === "recordsLegends" ? "rekorde" : "transfers"}
               onReiter={(reiter) => setFoundationView(reiter.view, setActiveView, { push: true })}
               wappen={getStaticTeamLogoUrl(activeManagerTeamId ?? "") ?? gameState?.teams.find((t: Team) => t.teamId === activeManagerTeamId)?.logoPath ?? null}

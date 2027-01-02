@@ -45,9 +45,8 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   const { gameState, onOpenPlayer } = props;
   const historie = props.einstieg === "historie";
   const schluessel = historie ? "bestenliste:historie" : "bestenliste";
-  const [reiterWahl, setReiter] = useSeitenStand<Reiter>(`${schluessel}:reiter`, "spieler");
-  // In der Historie sind die Rekorde die Seite selbst (nie Reiter in Reitern); die anderen Listen stehen in der Bestenliste.
-  const reiter: Reiter = historie ? "rekorde" : reiterWahl;
+  // In der Historie beginnt die Seite bei den Rekorden; die übrigen Listen sind eine kleine Auswahl im Inhalt (keine zweite Reiter-Zeile).
+  const [reiter, setReiter] = useSeitenStand<Reiter>(`${schluessel}:reiter`, historie ? "rekorde" : "spieler");
   const [ansicht, setAnsicht] = useSeitenStand<AwardsAnsicht>(`${schluessel}:awards`, "awards");
   const [zeitWahl, setZeit] = useSeitenStand<"saison" | "ewig" | null>(`${schluessel}:zeit`, historie ? "ewig" : null);
 
@@ -100,15 +99,13 @@ export default function BestenlisteSeite(props: BestenlisteSeiteProps) {
   return (
     <section className="bc bl" data-testid="bestenliste">
       <header className="bl-kopf">
-        {historie ? null : (
-          <nav className="bl-reiter" data-testid="bl-reiter">
-            <button type="button" className={klasse("spieler")} data-testid="bl-reiter-spieler" onClick={() => setReiter("spieler")}>Spieler</button>
-            <button type="button" className={klasse("teams")} data-testid="bl-reiter-teams" onClick={() => setReiter("teams")}>Teams</button>
-            <button type="button" className={klasse("entwicklung")} data-testid="bl-reiter-entwicklung" onClick={() => setReiter("entwicklung")}>Entwicklung</button>
-            <button type="button" className={klasse("awards")} data-testid="bl-reiter-awards" onClick={() => setReiter("awards")}>Awards</button>
-            <button type="button" className={klasse("rekorde")} data-testid="bl-reiter-rekorde" onClick={() => setReiter("rekorde")}>Rekorde</button>
-          </nav>
-        )}
+        <nav className={historie ? "bl-zeit" : "bl-reiter"} data-testid="bl-reiter">
+          <button type="button" className={klasse("spieler")} data-testid="bl-reiter-spieler" onClick={() => setReiter("spieler")}>Spieler</button>
+          <button type="button" className={klasse("teams")} data-testid="bl-reiter-teams" onClick={() => setReiter("teams")}>Teams</button>
+          <button type="button" className={klasse("entwicklung")} data-testid="bl-reiter-entwicklung" onClick={() => setReiter("entwicklung")}>Entwicklung</button>
+          <button type="button" className={klasse("awards")} data-testid="bl-reiter-awards" onClick={() => setReiter("awards")}>Awards</button>
+          <button type="button" className={klasse("rekorde")} data-testid="bl-reiter-rekorde" onClick={() => setReiter("rekorde")}>Rekorde</button>
+        </nav>
         {reiter === "awards" ? (
           // Awards wählt die Saison über die Kacheln; hier stattdessen Auszeichnungen oder Medaillen mit Preisgeld.
           <div className="bl-zeit" data-testid="bl-awards-ansicht">
