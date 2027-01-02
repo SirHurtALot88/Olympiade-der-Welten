@@ -70,6 +70,7 @@ import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
+import { minidmSchuetzenFuer, minidmSchuetzenUmschlag } from "@/lib/resolve/minidm-schuetzen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
 import { tdmAngriffstempoFuer, tdmAngriffstempoUmschlag } from "@/lib/resolve/tdm-angriffstempo";
@@ -267,6 +268,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
   minidmFallen?: "an";
+  minidmSchuetzen?: "an";
   /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
@@ -391,6 +393,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
+    Parameters<typeof minidmSchuetzenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0] &
     Parameters<typeof matrixStandFuer>[0],
   matchdayId: string | null | undefined,
@@ -451,7 +454,10 @@ export function arenaFormatByDisciplineId(
   const mitKr0 = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
   // MINI-DM-FALLEN (28.12.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
   const mf = disziplin === "mini-dm" || disziplin === "alle" ? minidmFallenUmschlag(gameState, matchdayId) : {};
-  const mitKr = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
+  const mitMf = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
+  // MINI-DM-SCHUETZEN (02.01.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
+  const ms = disziplin === "mini-dm" || disziplin === "alle" ? minidmSchuetzenUmschlag(gameState, matchdayId) : {};
+  const mitKr = ms.minidmSchuetzen ? { ...(mitMf ?? {}), ...ms } : mitMf;
   const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
   const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
   // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.

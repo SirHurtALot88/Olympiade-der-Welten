@@ -315,6 +315,8 @@
     const stehend=()=>kaempfer.filter(k=>!k.raus);
     // FALLEN UND BEUTE (28.12., 82-08): nur mit Stempel und Kampf-Rollen.
     const F=rollenAn&&mdfAktiv()?mdfStart(P.takte,wurf):null;
+    // BESCHOSSENE UND FREIE GEHEN AUF SCHUETZEN LOS (02.01., 82-16): nur mit Stempel und Kampf-Rollen.
+    const S2=rollenAn&&mdsAktiv()?mdsStart():null;
     for(let t=1;t<=P.takte;t++){
       const ereignisse=[];
       const vorn=stehend();
@@ -355,12 +357,14 @@
         else{
           const feinde=vorn.filter(k=>k!==A&&k.side!==partner);
           if(!feinde.length)continue;
-          if(neu){
+          const groll=S2?mdsGroll(S2,A,feinde,t):null;
+          if(groll)ziel=groll;
+          else if(neu){
             // Vergeltung bleibt (wer zuletzt getroffen hat, wird mit P.vergeltung zurueckgenommen -- wenn er in der Naehe steht),
             // sonst die Abwaegung (Schwachstelle nur auf wirklich Angeschlagene).
             const rache=A.letzterAngreifer!=null&&feinde.includes(kaempfer[A.letzterAngreifer])?kaempfer[A.letzterAngreifer]:null;
             if(rache&&kzwDist(A,rache)<=KZW["mini-dm"].naehe*0.6&&wurf(A.side,t,Z.vergeltung)<P.vergeltung)ziel=rache;
-            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?krZusatz(A):null)); if(schwach)A.st.schwachstellen++; }
+            else{ ({ziel,schwach}=kzwWahl("mini-dm",A,feinde,kaempfer,t,wurf,A.schwach,rollenAn?(S2?mdsZusatz(A,kaempfer,krZusatz(A)):krZusatz(A)):null)); if(schwach)A.st.schwachstellen++; }
           }else if(wurf(A.side,t,Z.schwachstelle)<A.schwach){
             ziel=feinde.slice().sort((x,y)=>x.stand/x.stand0-y.stand/y.stand0||x.stand-y.stand||x.side-y.side)[0];
             schwach=true; A.st.schwachstellen++;
@@ -376,7 +380,8 @@
       // BEUTE: wer die Kiste holt, schlaegt in diesem Takt nicht.
       const schadenJe=new Map();
       const schade=(A,ziel,dmg)=>{
-        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg; ziel.letzterAngreifer=A.side;
+        const g=S2?mdsSchaden(S2,A,ziel,dmg):dmg;
+        ziel.stand-=dmg; A.wert+=g; A.st.wucht+=g; ziel.letzterAngreifer=A.side;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
       };
       const gestossen=new Map(), stoesse=[];
@@ -420,7 +425,9 @@
         const p=Math.max(0.05,Math.min(0.98,A.treffer
           +(x.zange?P.buendnis.zange*mdffaGeistFaktor(A):0)
           -(gedeckt?P.buendnis.deckung*mdffaGeistFaktor(ziel):0)));
-        if(wurf(A.side,t,Z.treffer)>=p){ ereignisse.push({typ:"daneben",wer:A.side,ziel:ziel.side}); continue; }
+        // BEDRAENGT (82-16): ein Schuetze mit einem Nahkaempfer im Nacken schiesst schlechter.
+        const eng=!!S2&&mdsBedraengt(A,kaempfer);
+        if(wurf(A.side,t,Z.treffer)>=(eng?Math.max(0.05,p-MDS.bedraengt):p)){ ereignisse.push({typ:"daneben",wer:A.side,ziel:ziel.side,...(eng?{bedraengt:true}:{})}); continue; }
         A.st.treffer++;
         ziel.letzterAngreifer=A.side;
         if(ziel.angeschlagen&&!aufgegebenVon.has(ziel)){
@@ -439,10 +446,12 @@
           ereignisse.push({typ:"uebersteht",wer:ziel.side,von:A.side});
         }
         const dmg=A.wucht*wuchtFaktor(A)*(x.schwach?1+P.schwachstelle.bonus:1);
-        ziel.stand-=dmg; A.wert+=dmg; A.st.wucht+=dmg;
+        const g=S2?mdsSchaden(S2,A,ziel,dmg):dmg;
+        ziel.stand-=dmg; A.wert+=g; A.st.wucht+=g;
         const m=schadenJe.get(ziel)||new Map(); m.set(A,(m.get(A)||0)+dmg); schadenJe.set(ziel,m);
         ereignisse.push({typ:x.schwach?"schwachstelle":x.zange?"zange":"treffer",wer:A.side,ziel:ziel.side,wucht:+dmg.toFixed(1)});
         sozRuf("angriff",A,ziel,ereignisse);
+        if(S2)mdsTreffer(S2,A,ziel,t,ereignisse);
       }
       // Die Stoesse wirken nach allen Schlaegen (Bild = Wertung: kein Schlag auf einen, der schon in der Platte liegt).
       ereignisse.push(...stoesse);
@@ -488,14 +497,18 @@
         if(aufgegebenVon.has(k)){
           const A=aufgegebenVon.get(k);
           k.raus=true; k.rausTakt=t; k.rausArt="finisher";
-          A.wert+=P.wertung.finish; A.st.finishes++; beute(A,P.wertung.finish);
+          A.st.finishes++;
+          if(S2)mdsTeile(S2,k,A,P.wertung.finish,kaempfer,beute);
+          else{ A.wert+=P.wertung.finish; beute(A,P.wertung.finish); }
         }else if(k.stand<=0){
           k.raus=true; k.rausTakt=t; k.rausArt="schaden";
           const m=schadenJe.get(k);
           if(m){
             let bester=null,bw=-1;
             for(const [A,w] of m)if(w>bw||(w===bw&&A.side<bester.side)){bester=A;bw=w;}
-            bester.wert+=P.wertung.schaden; bester.st.kos++; beute(bester,P.wertung.schaden);
+            if(S2)bester=mdsTeile(S2,k,bester,P.wertung.schaden,kaempfer,beute);
+            else{ bester.wert+=P.wertung.schaden; beute(bester,P.wertung.schaden); }
+            bester.st.kos++;
             ereignisse.push({typ:"ko",wer:bester.side,ziel:k.side});
           }else{
             k.rausArt="ring";
@@ -551,6 +564,7 @@
           :e.ausgang==="selbst"?name(e.wer)+" verschätzt sich und tritt selbst in die Stacheln."
           :e.ausgang==="gewarnt"?name(e.retter)+" warnt: "+name(e.ziel)+" weicht der Platte aus."
           :e.ausgang==="rand"?name(e.ziel)+" fängt sich am Rand der Platte.":name(e.ziel)+" hält gegen den Stoß von "+name(e.wer)+"."}); break;
+        case "gegenangriff": z.push({typ:e.typ, text:name(e.wer)+" hat genug und geht auf "+name(e.ziel)+" los."}); break;
         case "deckt": z.push({typ:e.typ, text:name(e.wer)+" stellt sich vor "+name(e.ziel)+"."}); break;
         case "beute-da": z.push({typ:e.typ, text:"Eine Beutekiste fällt in die Grube."}); break;
         case "zerren": z.push({typ:e.typ, text:name(e.wer)+" reißt "+name(e.ziel)+" die Kiste aus den Händen."}); break;
@@ -789,9 +803,10 @@
     const opt=optionen||{};
     if(opt.formSaat!=null)mdffaFormkartenFuer(vierTeams,normalisiereSaat(opt.formSaat));
     // GESPIELTE FORMKARTE (18.11.): die `form` aus `platzJeTeam` fuer die Dauer des Events, s. FORM_POD.
-    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF, mdfVorher=MDF_LAUF;
+    const formPodVorher=FORM_POD, mdffaBasis=MDFFA, krVorher=KR_LAUF, mdfVorher=MDF_LAUF, mdsVorher=MDS_LAUF;
     if(opt.kampfRollen!=null)KR_LAUF=opt.kampfRollen;   // KAMPF-ROLLEN: vom Runner aus dem Saison-Stempel
     if(opt.minidmFallen!=null)MDF_LAUF=opt.minidmFallen;
+    if(opt.minidmSchuetzen!=null)MDS_LAUF=opt.minidmSchuetzen;
     FORM_POD=mdffaFormAusPlatz(platzJeTeam)||formPodVorher;
     try{ try{
     const {rollen,rollenDefs}=mdffaRollenFuerK(opt.k);
@@ -867,7 +882,7 @@
       }))
     };
     } finally { FORM_POD=formPodVorher; MDFFA=mdffaBasis; }
-    } finally { KR_LAUF=krVorher; MDF_LAUF=mdfVorher; }
+    } finally { KR_LAUF=krVorher; MDF_LAUF=mdfVorher; MDS_LAUF=mdsVorher; }
   }
 
   // DAS FINALE (01.12., Dauer-Regel "neu2"). Die besten zwei Teams nach den Rollenrunden schicken je EINEN Kaempfer: den mit der hoechsten Mini-DM-Eignung unter
@@ -1868,6 +1883,7 @@
   // dieselben Funktionen (Waechter tests/arena-sonden-schluessel.test.ts).
   function sondenMiniDm(){ return {
     // <hash-aus> ISO-ANSICHT (22.12., 61-23): nur Sichtproben, "iso" | "alt" | null (= Adresse). Reine Anzeige.
+    miniDmSchuetzen:(w)=>{ MDS_EXPLIZIT=(w==="an"||w==="alt")?w:null; return mdsAktiv(); },
     miniDmFallen:(w)=>{ MDF_EXPLIZIT=(w==="an"||w==="alt")?w:null; return mdfAktiv(); },
     miniDmAnsicht:(w)=>{ mdiQa=(w==="iso"||w==="alt")?w:null; return mdiWahl(); },
     // </hash-aus>

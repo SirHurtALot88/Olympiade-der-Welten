@@ -31,6 +31,7 @@ import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
+import { minidmSchuetzenUmschlag } from "@/lib/resolve/minidm-schuetzen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { leseSupport, type SupportWerte } from "@/lib/resolve/arena-support";
@@ -1348,7 +1349,7 @@ function baueEindeutigeNamenZuordnungFuerTeam(kader: ArenaSpieler[]): Map<string
  * Einschraenkungen: nur Argumente + Browser-Globale, keine Node-Closures).
  */
 async function simuliereMiniDmFfaPodsImBrowser(payload: {
-  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; sozialBaustein?: "neu" } }>;
+  pods: Array<{ teams: ArenaSpieler[][]; seed: number; platzJeTeam: ArenaAufstellung[]; optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; minidmSchuetzen?: "an"; sozialBaustein?: "neu" } }>;
   timeoutMs: number;
 }): Promise<Array<RoherMiniDmFfaEventErgebnis | null>> {
   const fenster = window as unknown as {
@@ -1357,7 +1358,7 @@ async function simuliereMiniDmFfaPodsImBrowser(payload: {
         vierTeams: ArenaSpieler[][],
         saat: number,
         platzJeTeam?: ArenaAufstellung[],
-        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; sozialBaustein?: "neu" },
+        optionen?: { k?: number; formSaat?: number; kampf?: "alt" | "neu"; dauer?: "alt" | "neu" | "neu2"; kampfRollen?: "an"; minidmFallen?: "an"; minidmSchuetzen?: "an"; sozialBaustein?: "neu" },
       ) => RoherMiniDmFfaEventErgebnis | null;
     };
   };
@@ -1395,7 +1396,7 @@ export function bereiteMiniDmPodsVor(
   // DAUER-REGEL (01.12., lib/resolve/dauer-nach-kadergroesse.ts): "neu2" = lange Rollenrunden und Finale; reist wie `kampf` als Event-Option.
   const dauer = dauerRegelFuer(gameState, matchdayId);
   // KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): nur unter dem Stempel eine Event-Option.
-  const rollen = { ...kampfRollenUmschlag(gameState, matchdayId), ...minidmFallenUmschlag(gameState, matchdayId) };
+  const rollen = { ...kampfRollenUmschlag(gameState, matchdayId), ...minidmFallenUmschlag(gameState, matchdayId), ...minidmSchuetzenUmschlag(gameState, matchdayId) };
   const sozial = sozialBausteinUmschlag(gameState, "mini-dm", matchdayId);
   const vorbereitet = pods.map((pod) => {
     const ausAblage = podAblage(options.gebucht, MINI_DM_REPLAY_ID, pod.teamIds);

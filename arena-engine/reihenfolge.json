@@ -1718,6 +1718,13 @@
       "inhalt": "Mini-DM: Stachelplatten und Schubsen, Warnen und Decken, Streit um die Beutekiste (Stempel minidmFallen)"
     },
     {
+      "datei": "82-16-minidm-schuetzen.js",
+      "anker": "  // MINI-DM: WER BESCHOSSEN WIRD, WEHRT SICH",
+      "davor": 1,
+      "disziplinen": ["mini-dm"],
+      "inhalt": "Mini-DM: Beschossene und Freie gehen auf Schuetzen los, bedraengt schiessen, Punkte nach Schadensanteil (Stempel minidmSchuetzen)"
+    },
+    {
       "datei": "82-07-battlefield-bund.js",
       "anker": "  // BATTLEFIELD-BUND (23.12.) -- Einnahme dur",
       "davor": 1,
