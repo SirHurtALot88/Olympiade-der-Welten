@@ -105,7 +105,7 @@ describe("Scout-Begründung: Wissens-Schutz und Inhalt", () => {
       expect(zeile.meinung.kurz.length).toBeGreaterThan(0);
       if (!zeile.note) continue;
       const z = zeile.note.zerlegung;
-      expect(50 + z.teile.reduce((a, t) => a + t.punkte, 0)).toBe(z.summe);
+      expect(z.teile.reduce((a, t) => a + t.punkte, 0)).toBe(z.summe);
     }
   });
 
