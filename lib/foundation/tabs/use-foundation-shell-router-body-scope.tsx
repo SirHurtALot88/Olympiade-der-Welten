@@ -8534,15 +8534,6 @@ export function useFoundationShellRouterBodyScope({
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
   };
-  /** Der Weiter-Knopf der Kalender-Startseite: derselbe wie überall, dazu ob gerade etwas Pflicht ist. */
-  const weiterImKalender = {
-    globalNextDisabled,
-    globalNextLabel,
-    globalNextTitle,
-    globalNextStatusClass,
-    pflicht: pflichtAnzahl > 0 || weiterMeldung != null,
-    ausloesen: () => void triggerGlobalNext(),
-  };
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
     setCommandSearch("");
@@ -14430,7 +14421,6 @@ export function useFoundationShellRouterBodyScope({
     antworteKiKreditAnfrage,
     speichereKartenMerker,
     speichereAnsage,
-    weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,
     antworteAngebot,

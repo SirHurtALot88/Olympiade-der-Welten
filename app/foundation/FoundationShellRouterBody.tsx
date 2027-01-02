@@ -590,7 +590,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   markiereInboxGelesen,
   speichereKartenMerker,
   speichereAnsage,
-  weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
   navigateToTeamPicker,
@@ -1131,7 +1130,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     startseite: homeStartseiteModern,
     verlauf: seasonV2Verlauf,
     items: gameInboxItems,
-    weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
     speichereAnsage,
     wege: {
@@ -1651,11 +1649,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
             return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
-          }
-          // Startseite mit Kalender: erst die Karten, dann der nächste Schritt; liegengelassene Meldungen halten ihn nicht auf.
-          if (startKalender?.takt) {
-            const { zuKarten, ...knopf } = startKalender.takt;
-            return { ...knopf, plan: zuKarten ? { ...taktPlan, kritisch: [] } : taktPlan, istGlobal: !zuKarten };
           }
           // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
           if (wochenSeite) {

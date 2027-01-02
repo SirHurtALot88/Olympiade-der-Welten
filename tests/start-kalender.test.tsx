@@ -72,7 +72,6 @@ function anschluss(gameState: GameState, startseite: StartKalenderEingabe["start
     startseite,
     verlauf: null,
     items: [],
-    weiter: { globalNextDisabled: false, globalNextLabel: "Arena öffnen", globalNextTitle: "", globalNextStatusClass: "is-ready", pflicht: false, ausloesen: () => {} },
     speichereMerker: () => {},
     speichereAnsage: async () => null,
     wege: {
@@ -101,13 +100,11 @@ describe("Startseite mit Kalender: nur neue Spiele", () => {
     expect(anschluss(stand({ alt: true }))).toBeNull();
   });
 
-  it("neue Spiele: Woche, Titel und „Weiter“ aus dem Kalender", () => {
+  it("neue Spiele: Woche und Titel aus dem Kalender", () => {
     const a = anschluss(stand())!;
     expect(a.saisonKopf.gross).toBe("Woche 7 / 29");
     expect(a.saisonKopf.striche).toHaveLength(29);
     expect(a.breadcrumb).toEqual({ group: "Woche von Spieltag 4", view: "Start" });
-    // Ohne Karten führt „Weiter“ zum nächsten Schritt der Saison.
-    expect(a.takt?.label).toBe("Arena öffnen");
   });
 });
 

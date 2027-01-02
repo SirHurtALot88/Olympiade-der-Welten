@@ -54,8 +54,6 @@ export type StartKalenderEingabe = {
   startseite: (StartseiteDaten & { neu: StartseiteNeu }) | null;
   verlauf: SaisonVerlauf | null;
   items: GameInboxItem[];
-  /** „Weiter“ ohne die liegengelassenen Meldungen (`weiterImKalender` aus dem Scope). */
-  weiter: { globalNextDisabled: boolean; globalNextLabel: string; globalNextTitle: string; globalNextStatusClass: string; pflicht: boolean; ausloesen: () => void };
   speichereMerker: (teamId: string, merker: NonNullable<ReturnType<typeof dreiKartenFuer>>["merker"]) => void;
   /** Ansage vor dem Spieltag; die Rückgabe ist eine Meldung, wenn der Server ablehnt. */
   speichereAnsage: (teamId: string, wahl: AnsageWahl | null) => Promise<string | null>;
@@ -75,9 +73,6 @@ export type StartKalenderAnschluss = {
   seite: ReactNode;
   breadcrumb: { group: string; view: string };
   saisonKopf: { klein: string; gross: string; striche: string[] };
-  /** `null`: die Schale zeigt ihren eigenen Weiter-Knopf (etwas Dringendes wartet). */
-  /** `zuKarten`: der Knopf führt nur zu den Karten; er hält nichts auf und springt nicht an den Ablauf vorbei. */
-  takt: { label: string; title: string; statusClass: string; onClick: () => void; gesperrt?: boolean; zuKarten?: boolean } | null;
 };
 
 export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAnschluss | null {
@@ -348,7 +343,6 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const wocheArt = kalender.aktuell.art;
   const wochenName = wocheArt === "spieltag" ? `Spieltag ${spieltag}` : `${WOCHEN_PHASE_NAME[wocheArt]}, Woche ${kalender.aktuell.imBlock}`;
   const saisonNr = Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1);
-  const { weiter } = eingabe;
   return {
     seite,
     breadcrumb: sicht === "woche" ? { group: `Vor ${wochenName}`, view: "Deine Woche" } : { group: wocheArt === "spieltag" ? `Woche von ${wochenName}` : wochenName, view: "Start" },
@@ -357,18 +351,5 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
       gross: `Woche ${woche} / ${kalender.wochen.length}`,
       striche: kalender.wochen.map((w) => `${w.art !== "spieltag" ? "is-pause " : ""}${w.nr < woche ? "is-gespielt" : w.nr === woche ? "is-jetzt" : ""}`),
     },
-    takt: weiter.pflicht
-      ? null
-      : sicht === "start" && karten.length > 0
-        ? { label: karten.length === 1 ? "1 Karte" : `${karten.length} Karten`, title: "Springt zum nächsten Ereignis", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
-        : sicht === "start" && ansage && ansage.offen && !ansage.gewaehlt
-          ? { label: "Ansage", title: "Freiwillig: sag an, was heute passiert", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
-          : {
-            label: weiter.globalNextLabel,
-            title: weiter.globalNextTitle,
-            statusClass: weiter.globalNextStatusClass,
-            onClick: weiter.ausloesen,
-            gesperrt: weiter.globalNextDisabled,
-          },
   };
 }
