@@ -39,6 +39,7 @@ import { POTENZIAL_GRENZEN_7 } from "@/lib/scouting/potenzial-farbe";
 import { scoutBerichtBudgetFuer } from "@/lib/scouting/scout-bericht-budget";
 import { scoutKasseFreiFuer } from "@/lib/scouting/scout-kauf-grenze";
 import { scoutBezahlbar, scoutNote, type ScoutNote, type ScoutNoteRahmen } from "@/lib/scouting/scout-plan-note";
+import { buildSeasonDisciplinePlayerCountMap } from "@/lib/season/season-discipline-schedule";
 import { vereinJeSpieler } from "@/lib/scouting/scout-verein";
 import { gelisteteMarktSpieler } from "@/lib/market/transferliste-markt";
 import { forderungAnzeige } from "@/app/foundation/transfermarkt-modern/tm-team";
@@ -159,6 +160,8 @@ const quantil = (werte: number[], q: number) => {
 
 type Rahmen = {
   grenzen: Record<string, number[] | null>;
+  /** Vierter eigener Wert je Disziplin (Begründung). */
+  vierte: Readonly<Record<string, number>>;
   bevorzugt: ReadonlySet<string>;
   gemieden: ReadonlySet<string>;
   note: ScoutNoteRahmen;
@@ -226,25 +229,32 @@ function baueRahmen(gameState: GameState, teamId: string, feld: ScoutProfilFeld,
   // Im Aufbau zählt nicht das ganze freie Budget: ein Spieler soll höchstens das Zweieinhalbfache des Schnitts je Pflichtplatz kosten.
   const gehaltDeckel = !geld.gedeckelt ? Number.POSITIVE_INFINITY : geld.kader >= geld.pflicht ? geld.frei : (geld.frei / Math.max(1, geld.pflicht)) * 2.5;
   const sortiert = (werte: number[]) => werte.sort((a, b) => a - b);
-  // Bedarf: je Disziplin der vierte Beste im eigenen Kader (den kennt das Team genau).
+  // Die eigenen Werte je Disziplin (die kennt das Team genau): vierter Beste für die Begründung, letzter Startplatz für die Note.
   const eigeneIds = new Set((gameState.rosters ?? []).filter((r) => r.teamId === teamId).map((r) => r.playerId));
   const kader = gameState.players.filter((p) => eigeneIds.has(p.id));
-  const vierte = Object.fromEntries(
-    gameState.disciplines.flatMap((d) => {
-      const werte = kader.map((p) => p.currentDisciplineValues?.[d.id] ?? p.disciplineRatings?.[d.id]).filter((x): x is number => typeof x === "number");
-      return werte.length >= 4 ? [[d.id, werte.sort((a, b) => b - a)[3]!] as const] : [];
-    }),
-  );
+  const plaetze = buildSeasonDisciplinePlayerCountMap(gameState);
+  const vierte: Record<string, number> = {};
+  const letzterStartplatz: Record<string, number> = {};
+  for (const d of gameState.disciplines) {
+    const werte = kader
+      .map((p) => p.currentDisciplineValues?.[d.id] ?? p.disciplineRatings?.[d.id])
+      .filter((x): x is number => typeof x === "number")
+      .sort((a, b) => b - a);
+    const k = plaetze.get(d.id) ?? d.playerCount ?? 0;
+    if (werte.length >= 4) vierte[d.id] = werte[3]!;
+    if (k > 0 && werte.length >= k) letzterStartplatz[d.id] = werte[k - 1]!;
+  }
   return {
     grenzen,
     note: {
       feld: { staerke: sortiert(zahlen((e) => e.staerke)), potenzial: sortiert(zahlen((e) => e.potenzial)), gehalt: sortiert(zahlen((e) => e.gehalt)), marktwert: sortiert(zahlen((e) => e.mw)) },
-      eigene: vierte,
+      eigene: letzterStartplatz,
       gehaltDeckel,
       restGehalt: scoutBerichtBudgetFuer(gameState, teamId)?.rest ?? null,
       kasseFrei: scoutKasseFreiFuer(gameState, teamId),
       spezialist: quantil(beste, 0.92),
     },
+    vierte,
     bevorzugt: new Set(strategie?.preferredClasses ?? []),
     gemieden: new Set(strategie?.avoidedRaces ?? []),
   };
@@ -311,7 +321,7 @@ function scoutPlanBauer(gameState: GameState, teamId: string, anfrage: Pick<Scou
   const gesucht = anfrage.profile.map((p) => p.profil);
   const inProfil = (player: Player) => gesucht.flatMap((profil, i) => (passtInsProfil(feld, profil, player) && kommtZuUns(feld, profil, player) ? [i] : []));
 
-  const scout = scoutBegruendungKontext(gameState, teamId, { vierte: rahmen.note.eigene, wert: (spanne) => wert(spanne, rahmen.grenzen.disziplin) });
+  const scout = scoutBegruendungKontext(gameState, teamId, { vierte: rahmen.vierte, wert: (spanne) => wert(spanne, rahmen.grenzen.disziplin) });
 
   const zeile = (player: Player, profile?: number[]): ScoutPlanSpieler => {
     const wissen = scoutWissenProzentFuer(gameState, teamId, player.id);

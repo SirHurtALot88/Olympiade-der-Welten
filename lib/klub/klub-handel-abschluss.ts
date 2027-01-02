@@ -66,7 +66,8 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
       if (!gebucht) return gameState;
       stand = gebucht;
     } else if (p.art === "leihe") {
-      const b = leiheAusPosten(von, an, p);
+      // Im Paket steckt die Gebühr in den anderen Posten.
+      const b = { ...leiheAusPosten(von, an, p), ...(zeilen.length > 1 ? { gebuehr: 0 } : {}) };
       if (pruefeLeihe(stand, b)) return gameState;
       stand = fuehreLeiheAus(stand, b);
     } else if (p.art === "freundschaftsspiel") {
@@ -103,6 +104,9 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
           vorher,
         });
         break;
+      case "schuetzenhilfe":
+        abmachungen.push({ id: id("abmachung", i), art: p.art, geberTeamId: von, nehmerTeamId: an, matchdayId: p.matchdayId, rivaleTeamId: p.rivaleTeamId, seasonNr: saisonNr(stand), bisSaison: saisonNr(stand), status: "laeuft", vorher });
+        break;
       case "gefallen":
         gefallen.push({ id: id("gefallen", i), schuldnerTeamId: von, glaeubigerTeamId: an, groesse: p.groesse, seasonNr: saison, bisSaison: saison + 2, status: "offen" });
         break;
@@ -129,7 +133,7 @@ export function schliesseAb(gameState: GameState, ich: string, gegen: string, ge
   }
   const titel = (liste: GespraechPosten[]) => (liste.length ? liste.map((p) => postenText(stand, p).titel).join(", ") : "Zins und Raten");
   // Leihe und Freundschaftsspiel sind je eine einzelne Zeile: ein Satz ohne Gegenseite.
-  const allein = [...gebe, ...bekomme].find((p) => p.art === "leihe" || p.art === "freundschaftsspiel");
+  const allein = gebe.length + bekomme.length === 1 ? [...gebe, ...bekomme].find((p) => p.art === "leihe" || p.art === "freundschaftsspiel") : undefined;
   const [verleiher, ausleiher] = gebe.includes(allein!) ? [ich, gegen] : [gegen, ich];
   const satz =
     allein?.art === "leihe"

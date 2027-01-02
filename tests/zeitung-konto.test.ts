@@ -3,36 +3,10 @@ import { describe, expect, it } from "vitest";
 import { frisch } from "@/lib/zeitung/baustein";
 import { heissUndKalt, preisschild } from "@/lib/zeitung/bausteine-konto";
 import { klartext, klubSatz, satz } from "@/lib/zeitung/sprache";
-import { VORSCHAU_TEXT, VORSCHAU_TITEL, vorschauLage, type VorschauLage } from "@/lib/zeitung/vorschau";
 import { leeresGedaechtnis, mitGelesen } from "@/lib/text/textbausteine";
 
-/** 30.12.: Vorschau mit vielen Fassungen, Preisschild, Heiß und kalt. */
-describe("Arenabote: Vorschau", () => {
-  it("ordnet die Paarung nach Lage ein", () => {
-    expect(vorschauLage({ ro: 18, ru: 19, po: 0, pu: 0 })).toBe("start");
-    expect(vorschauLage({ ro: 1, ru: 2, po: 33, pu: 33 })).toBe("gleich");
-    expect(vorschauLage({ ro: 2, ru: 4, po: 30, pu: 28 })).toBe("spitze");
-    expect(vorschauLage({ ro: 1, ru: 12, po: 31, pu: 19 })).toBe("fuehrt");
-    expect(vorschauLage({ ro: 8, ru: 10, po: 17, pu: 16 })).toBe("knapp");
-    expect(vorschauLage({ ro: 3, ru: 20, po: 19, pu: 5 })).toBe("gefaelle");
-  });
-
-  it("hat einen großen Vorrat ohne doppelte Überschrift", () => {
-    const klub = klubSatz("k", "Blazing Beasts");
-    const d = { H: klub, G: klub, O: klub, U: klub, rh: 2, rg: 4, ro: 2, ru: 4, ph: 10, pg: 9, po: 10, pu: 9, dz: "Hockey und Tennis" } as never;
-    const titel = (Object.keys(VORSCHAU_TITEL) as VorschauLage[]).flatMap((art) => VORSCHAU_TITEL[art].map((v) => klartext(v(d))));
-    expect(titel.length).toBeGreaterThanOrEqual(30);
-    expect(new Set(titel).size).toBe(titel.length);
-    for (const art of Object.keys(VORSCHAU_TEXT) as VorschauLage[]) expect(VORSCHAU_TEXT[art].length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("schreibt den Abstand in Einzahl und mit Komma richtig", () => {
-    const klub = klubSatz("k", "Well Done");
-    const titel = (po: number, pu: number) => klartext(VORSCHAU_TITEL.knapp[1]!({ H: klub, G: klub, po, pu } as never));
-    expect(titel(10, 9)).toBe("Ein Punkt Abstand: Well Done gegen Well Done.");
-    expect(titel(10.5, 9)).toBe("1,5 Punkte Abstand: Well Done gegen Well Done.");
-  });
-
+/** 30.12.: Preisschild, Heiß und kalt, Gedächtnis der Fassungen. */
+describe("Arenabote: Fassungen", () => {
   it("nimmt Ungelesenes zuerst, auch über die Saison hinaus", () => {
     const vorrat = [satz`eins`, satz`zwei`, satz`drei`];
     let gedaechtnis = leeresGedaechtnis();

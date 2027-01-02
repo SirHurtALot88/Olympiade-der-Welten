@@ -309,7 +309,7 @@ export default function MappeAnsicht(p: Props) {
               <NoteHover s={s} />
               <span className={`sp-urt${s.meinung.rat === "Vergeben." ? " vergeben" : ""}`}>
                 <b>{urteilZeilen(s.meinung).haupt}</b>
-                <small>{urteilZeilen(s.meinung).neben}</small>
+                <small>{s.note?.grund ?? urteilZeilen(s.meinung).neben}</small>
               </span>
             </div>
           ))}

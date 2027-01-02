@@ -17,8 +17,8 @@ import SpielerFoto from "./SpielerFoto";
 import { ACHSEN, ALTER, ART, WECHSEL } from "./profil-marken";
 import SpielerKarte from "./SpielerKarte";
 import { fitText, Klasse, Wert } from "./Werte";
-import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 
 const KATEGORIE_ACHSE: Record<string, ScoutAuftragAchse> = { power: "pow", speed: "spe", mental: "men", social: "soc" };
 

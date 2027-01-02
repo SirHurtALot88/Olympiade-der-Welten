@@ -39,11 +39,14 @@ import { baueStartKalender } from "@/lib/foundation/start-kalender/modell";
 import type { StartseiteDaten } from "@/lib/foundation/startseite-modern";
 import type { StartseiteNeu } from "@/lib/foundation/startseite-neu";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
+import { SEITEN_STAND_PRAEFIX } from "@/lib/foundation/seiten-stand";
 import { formAusVerlauf, type SaisonVerlauf } from "@/lib/season/saisonstand-modern-logik";
 
 export type StartKalenderEingabe = {
   /** Die Startseite ist offen und zeigt ein eigenes Team. Ob es einen Kalender gibt, prüft der Hook selbst. */
   offen: boolean;
+  /** Die Zeile „Was ansteht“ ganz oben auf der Seite. */
+  oben?: ReactNode;
   gameState: GameState;
   teamId: string | null;
   saveId: string;
@@ -129,7 +132,8 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
   const vorschau = useMemo(() => {
     if (!kalender || !teamId || !naechstes?.matchdayId) return null;
     const v = baueGegnerVorschau({ gameState, teamId, matchdayId: naechstes.matchdayId, karten: naechstes.karten });
-    return v ? { ...v, zuletzt: formAusVerlauf(verlauf?.byTeamId[v.gegnerTeamId], 3).map((f) => f.punkte) } : null;
+    const form = (id: string) => formAusVerlauf(verlauf?.byTeamId[id], 3).map((f) => f.punkte);
+    return v ? { ...v, zuletzt: form(v.gegnerTeamId), eigeneForm: form(teamId) } : null;
   }, [kalender, gameState, teamId, naechstes, verlauf]);
   const kurzVorschau = useCallback(
     (wochenNr: number) => {
@@ -167,6 +171,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
     .map((karte) => {
       const inhalt = baueKartenInhalt({ gameState, teamId, karte, items, belegt });
       if (inhalt?.bild.src) belegt.add(inhalt.bild.src);
+      if (inhalt) inhalt.rot = inhalt.karte.itemIds.some((id) => items.find((item) => item.itemId === id)?.targetParams.rot === true);
       return inhalt;
     })
     .filter((k): k is KartenInhalt => k != null);
@@ -280,12 +285,19 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
 
   const seite = (
     <StartKalender
+      oben={eingabe.oben}
       sicht={sicht}
       onSicht={setSicht}
       modell={modell}
       eigenesTeam={{ name: team.name, logoUrl: logo.src, logoInitials: logo.initials }}
       naechstes={naechstes}
       vorschau={vorschau}
+      onAufstellen={(seite) => {
+        eingabe.onAnsicht("lineup");
+        // Die Einsatzliste liest ihre Seite aus dem Verlaufseintrag (`useSeitenStand`), der gerade angelegt wurde.
+        window.history.replaceState({ ...(window.history.state ?? {}), [`${SEITEN_STAND_PRAEFIX}taktik:seite`]: seite }, "");
+      }}
+      letztes={startseite?.letzterSpieltag ? { ...startseite.letzterSpieltag, spieler: startseite.spielerDesTages } : null}
       kurzVorschau={kurzVorschau}
       aufstellung={startseite?.neu.aufstellung ?? {}}
       geld={startseite?.neu ?? null}
@@ -361,7 +373,7 @@ export function useStartKalender(eingabe: StartKalenderEingabe): StartKalenderAn
           ? { label: "Ansage", title: "Freiwillig: sag an, was heute passiert", statusClass: "is-ready", onClick: () => setSicht("woche"), zuKarten: true }
           : {
             label: weiter.globalNextLabel,
-            title: karten.length > 0 ? "Offene Karten kannst du liegen lassen" : weiter.globalNextTitle,
+            title: weiter.globalNextTitle,
             statusClass: weiter.globalNextStatusClass,
             onClick: weiter.ausloesen,
             gesperrt: weiter.globalNextDisabled,

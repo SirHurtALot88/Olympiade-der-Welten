@@ -4,7 +4,8 @@
  */
 
 /** Ein Textstueck: Klartext oder ein anklickbarer Spieler- bzw. Klubname. */
-export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string };
+export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
+export type NamenInfo = { klasse: string | null; verein: string | null; bild: string | null; initialen: string };
 export type Text = Stueck[];
 
 /** Sieben Plaetze der Seite (Abschnitt 9.1): Aufmacher, Tabelle, Mitte, Geruechte, Welt, Kasten, Kurz notiert. H = volle Breite (Draft-Ausgabe). */
@@ -22,8 +23,8 @@ export type Inhalt = {
   titel: Text;
   text: Text[];
   unter?: Text;
-  /** Wer ist das? Die Kurzzeile aus der Spielergeschichte, nur im Aufmacher über einen Spieler. */
-  lore?: string;
+  /** Wer ist das? Aus der Spielergeschichte, mit anklickbaren Namen; gedruckt nur im grossen Aufmacher. */
+  lore?: Text;
   zitat?: { text: string; von: Text };
   bild?: Bild;
   knopf?: Knopf;

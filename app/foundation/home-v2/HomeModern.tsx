@@ -1185,7 +1185,8 @@ export default function HomeModern(props: HomeV2ClientProps) {
   const zuTun = baueZuTun({ naechsterSchritt: schritt, entscheidungen: sd?.entscheidungen ?? [], inbox: props.inboxItems });
 
   return (
-    <div className="hm bc" data-testid="home-modern" ref={wurzel}>
+    <div className={`hm bc${props.oben ? " hm-mit-oben" : ""}`} data-testid="home-modern" ref={wurzel}>
+      {props.oben}
       {sd ? (
         <>
           <Kacheln p={props} sd={sd} neu={neu} zuTun={zuTun} />
