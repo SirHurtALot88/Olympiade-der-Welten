@@ -64,16 +64,17 @@ const baue = (gameState: GameState) =>
 const pflicht = (items: ReturnType<typeof baue>) => items.filter((item) => item.source === "ausfall_pflicht");
 
 describe("rote Pflicht-Meldungen: Verletzung und Sperre", () => {
-  it("meldet neue Verletzung und Sperre des menschlichen Teams, rot und mit Dauer", () => {
+  it("meldet neue Verletzung und Sperre des menschlichen Teams, rot markiert, mit Dauer, ohne „Weiter“ zu sperren", () => {
     const liste = pflicht(baue(spielstand()));
     const verletzt = liste.find((item) => item.playerId === "p-verletzt");
     const gesperrt = liste.find((item) => item.playerId === "p-gesperrt");
-    expect(verletzt).toMatchObject({ severity: "critical", teamId: "M-M", title: "Verletzt: Vera" });
+    expect(verletzt).toMatchObject({ severity: "warning", teamId: "M-M", title: "Verletzt: Vera" });
     expect(verletzt?.targetParams).toMatchObject({ art: "verletzung", spieltage: 2, zurueck: "Spieltag 4" });
     expect(verletzt?.description).toContain("2 Spieltage");
-    expect(gesperrt).toMatchObject({ severity: "critical", title: "Gesperrt: Gero" });
+    expect(gesperrt).toMatchObject({ severity: "warning", title: "Gesperrt: Gero" });
     expect(gesperrt?.targetParams).toMatchObject({ art: "sperre", grund: "Rote Karte", spieltage: 1, zurueck: "Spieltag 3" });
-    expect(istOffeneAusfallPflicht(verletzt!)).toBe(true);
+    expect(verletzt?.targetParams.rot).toBe(true);
+    expect(istOffeneAusfallPflicht(verletzt!)).toBe(false);
   });
 
   it("KI-Teams bekommen keine Meldung", () => {
@@ -94,15 +95,15 @@ describe("rote Pflicht-Meldungen: Verletzung und Sperre", () => {
     expect(danach).toHaveLength(2);
     expect(danach.every((item) => item.severity === "info" && !istOffeneAusfallPflicht(item))).toBe(true);
     const fremd = setzeInboxGelesen(gs, "franky", ids, true);
-    expect(pflicht(baue(fremd)).every((item) => item.severity === "critical")).toBe(true);
+    expect(pflicht(baue(fremd)).every((item) => item.severity === "warning")).toBe(true);
   });
 
-  it("Postfach: Absender Teamarzt bzw. Spieltag, ungelesen steht unter „hält auf“, gelesen nicht mehr", () => {
+  it("Postfach: Absender Teamarzt bzw. Spieltag, reine Lese-Briefe stehen nie unter „hält auf“", () => {
     const gs = spielstand();
     const items = baue(gs);
     const modell = baueModell({ items: items.filter((item) => item.teamId === "M-M"), gelesen: new Set(), ordner: "post", absender: "alle", sortierung: "dring", nurUngelesen: false });
     const haelt = modell.haelt.map((eintrag) => eintrag.item.source);
-    expect(haelt.filter((quelle) => quelle === "ausfall_pflicht")).toHaveLength(2);
+    expect(haelt).not.toContain("ausfall_pflicht");
     const verletzt = items.find((item) => item.itemId.startsWith("ausfall_verletzung"))!;
     const gesperrt = items.find((item) => item.itemId.startsWith("ausfall_sperre"))!;
     expect(absenderFuerMeldung(verletzt)).toBe("teamarzt");
@@ -110,6 +111,30 @@ describe("rote Pflicht-Meldungen: Verletzung und Sperre", () => {
     const gelesen = baue(setzeInboxGelesen(gs, "user_local", [verletzt.itemId, gesperrt.itemId], true)).filter((item) => item.teamId === "M-M");
     const danach = baueModell({ items: gelesen, gelesen: new Set(), ordner: "post", absender: "alle", sortierung: "dring", nurUngelesen: false });
     expect(danach.haelt.some((eintrag) => eintrag.item.source === "ausfall_pflicht")).toBe(false);
+  });
+});
+
+describe("rot bleibt rot, anhalten nur bei Ausfall in der Aufstellung (02.01.)", () => {
+  const mitAufstellung = (spielerId: string) => {
+    const gs = spielstand();
+    gs.seasonState.lineupDrafts = [
+      { lineupId: "l1", saveId: "save-1", seasonId: "s", matchdayId: gs.matchdayState.matchdayId, teamId: "M-M", status: "draft", createdAt: "", updatedAt: "", entries: [{ disciplineId: "d", disciplineSide: "d1", slotIndex: 0, playerId: spielerId, activePlayerId: spielerId }] },
+    ] as never;
+    return gs;
+  };
+  it("Gesperrter in der Aufstellung hält an, auch gelesen; der andere Ausfall nicht", () => {
+    const gs = mitAufstellung("p-gesperrt");
+    const liste = pflicht(baue(gs));
+    const gesperrt = liste.find((item) => item.playerId === "p-gesperrt")!;
+    expect(gesperrt.severity).toBe("critical");
+    expect(istOffeneAusfallPflicht(gesperrt)).toBe(true);
+    expect(liste.find((item) => item.playerId === "p-verletzt")!.severity).toBe("warning");
+    const gelesen = pflicht(baue(setzeInboxGelesen(gs, "user_local", [gesperrt.itemId], true)));
+    expect(gelesen.find((item) => item.playerId === "p-gesperrt")!.severity).toBe("critical");
+  });
+  it("Verletzter in der Aufstellung: genau eine haltende Meldung", () => {
+    const alle = baue(mitAufstellung("p-verletzt")).filter((item) => item.playerId === "p-verletzt" && item.severity === "critical");
+    expect(alle).toHaveLength(1);
   });
 });
 

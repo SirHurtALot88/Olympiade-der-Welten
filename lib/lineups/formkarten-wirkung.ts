@@ -96,11 +96,14 @@ export function farbGrundText(input: {
   return `kein Farbbonus: ${input.klasse} ist ${farbKurz(input.klassenFarbe)}, Karte ${kartenText}`;
 }
 
+/** Woraus die Team-Summe EINER Karte besteht: `teamSumme` = alle + farbe + gegen (je Spieler gerechnet, wie gebucht). */
+export type KartenTeile = { spieler: number; alle: number; farbSpieler: number; farbe: number; gegenSpieler: number; gegen: number };
+
 export type KartenWirkung = {
   regelNeu: boolean;
   karten: Array<{ id: string; wert: number; farbe: string; passt: boolean; spielerName: string }>;
   /** "Alle Karten im Vergleich": jede freie/gewaehlte Karte, was sie in DIESER Disziplin fuer diese Aufstellung braechte (Schaetzung je Karte allein). */
-  vergleich: Array<{ id: string; wert: number; farbe: string; passt: boolean; spielerName: string; alle: number; traegerZusatz: number; teamSumme: number; gewaehlt: boolean }>;
+  vergleich: Array<{ id: string; wert: number; farbe: string; passt: boolean; spielerName: string; alle: number; traegerZusatz: number; teamSumme: number; gewaehlt: boolean; teile: KartenTeile }>;
   spieler: Array<{
     playerId: string;
     zerlegung: FormkartenZerlegung;
@@ -199,7 +202,28 @@ export function berechneKartenWirkung(input: {
       .filter((c) => !c.isUsed || gewaehlt.some((g) => g.id === c.id))
       .map((c) => {
         const e = kartenEffekt(c, farbe, regelnKarten);
-        const traeger = spielerKlassen.filter((k) => k === c.color).length;
+        // Team-Summe dieser einen Karte aus DERSELBEN Funktion wie die Wertung (mit Form-Hebel und Gegenfarbe).
+        const allein = calculateFormModifierForSide({
+          modifiers: normalizeLineupDraftModifiers({ [input.side]: { primaryFormCardId: c.id, secondaryFormCardId: null } } as never),
+          disciplineSide: input.side,
+          disciplineColor: farbe,
+          playerCount: input.playerIds.length,
+          formCards: [{ ...c, isUsed: false }],
+          players: formkartenSpieler,
+          farbregel: farbregelAusRegeln(regelnKarten),
+        });
+        const je = Object.values(allein.formByPlayerId ?? {});
+        const summe = (x: number[]) => Number(x.reduce((a, b) => a + b, 0).toFixed(1));
+        const teile: KartenTeile = je.length
+          ? {
+              spieler: je.length,
+              alle: summe(je.map((z) => z.alle)),
+              farbSpieler: je.filter((z) => z.istTraeger).length,
+              farbe: summe(je.map((z) => z.traeger + z.form)),
+              gegenSpieler: je.filter((z) => (z.gegen ?? 0) !== 0).length,
+              gegen: summe(je.map((z) => z.gegen ?? 0)),
+            }
+          : { spieler: input.playerIds.length, alle: allein.formModifier, farbSpieler: 0, farbe: 0, gegenSpieler: 0, gegen: 0 };
         return {
           id: c.id,
           wert: c.value,
@@ -208,8 +232,9 @@ export function berechneKartenWirkung(input: {
           spielerName: c.playerName,
           alle: e.alle,
           traegerZusatz: e.traegerZusatz,
-          teamSumme: Number((e.alle * input.playerIds.length + e.traegerZusatz * traeger).toFixed(1)),
+          teamSumme: Number(allein.formModifier.toFixed(1)),
           gewaehlt: gewaehlt.some((g) => g.id === c.id),
+          teile,
         };
       })
       .sort((a, b) => b.teamSumme - a.teamSumme),

@@ -265,6 +265,13 @@
 .tk .tk-duell .elm-geist { border: 0; background: none; box-shadow: none; padding: 0; }
 .tk .tk-plaetze.is-eng .tk-duell .elm-geist { border-top: 1px solid var(--bc-linie); padding-top: 4px; border-radius: 0; }
 
+/* WIRKUNG VOR DEM KLICK (02.01.): was die Karte dem Team bringt, und ob sich der Kapitän heute lohnt. */
+.tk .elm-hka__team { display: block; font-size: .82em; font-weight: 700; white-space: nowrap; color: var(--bc-leise); }
+.tk .elm-hka__team.is-pos { color: #5fd38d; }
+.tk .elm-hka__team.is-neg { color: #ff6b66; }
+.tk .tk-kap { display: block; font-size: .85em; font-weight: 700; white-space: nowrap; color: var(--bc-leise); }
+.tk .tk-kap.is-ja { color: var(--bc-gold); }
+
 /* Die Mitte ist die Hauptsache (Chris, 02.01.): Kader und Spieler schmaler, Plätze deutlich größer. */
 .tk .tk-work { grid-template-columns: minmax(0, 52fr) minmax(0, 92fr) minmax(0, 32fr); }
 .tk .tk-slot__rolle { font-size: 1.4em; }

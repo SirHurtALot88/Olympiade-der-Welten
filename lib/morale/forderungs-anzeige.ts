@@ -45,6 +45,11 @@ export function istOffeneForderung(demand: Pick<ForderungsQuelle, "status" | "ty
   return demand.status === "open" || demand.status === "at_risk" || (demand.status === "failed" && demand.type === "training_mode");
 }
 
+/** Knapp: hinter dem Soll oder schon ignoriert. Eine Forderung, die einfach noch offen ist, drängt nicht. */
+export function istKnappeForderung(a: { demand: Pick<ForderungsQuelle, "status"> }): boolean {
+  return a.demand.status === "at_risk" || a.demand.status === "failed";
+}
+
 export function forderungsAnzeige(demand: ForderungsQuelle): ForderungsAnzeige {
   switch (demand.type) {
     case "training_mode": {

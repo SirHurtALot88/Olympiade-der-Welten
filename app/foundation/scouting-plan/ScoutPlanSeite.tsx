@@ -258,7 +258,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
 
   // Fertige Suchprofile (Postfach-Meldung): dieselbe Ableitung wie im Postfach.
   const meldungen = useMemo(
-    () => (team ? buildScoutFertigMeldungen({ saveId, gameState, team, controlMode: "manual", createdAt: "" }).filter((m) => m.severity === "critical") : []),
+    () => (team ? buildScoutFertigMeldungen({ saveId, gameState, team, controlMode: "manual", createdAt: "" }).filter((m) => m.severity !== "info") : []),
     [gameState, saveId, team],
   );
   const fertigeProfile = eigene.flatMap((a, i) => {

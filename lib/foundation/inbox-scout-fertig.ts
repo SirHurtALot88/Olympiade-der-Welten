@@ -47,7 +47,7 @@ export function buildScoutFertigMeldungen(input: Eingabe): GameInboxItem[] {
         matchday: gameState.matchdayState.matchdayId,
         teamId: team.teamId,
         category: "task" as const,
-        severity: gelesen.has(itemId) ? ("info" as const) : ("critical" as const),
+        severity: gelesen.has(itemId) ? ("info" as const) : ("warning" as const),
         title: zeilen.length === 1 ? "Scouting: ein Suchprofil ist fertig" : `Scouting: ${zeilen.length} Suchprofile sind fertig`,
         description: `${zeilen.join(". ")}. Ändere das Profil oder verteile die Punkte um. Lässt du es so, halten deine Scouts das Wissen frisch und nutzen freie Punkte anderswo.`,
         ctaLabel: "Profil ändern",
