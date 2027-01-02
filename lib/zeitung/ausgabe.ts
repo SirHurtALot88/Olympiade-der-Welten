@@ -7,7 +7,7 @@
  */
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { gedaechtnisVon, type TextGedaechtnis } from "@/lib/text/textbausteine";
-import { loreKurzFuer } from "@/lib/lore/spieler-lore";
+import { loreKurzFuer, loreTextFuer } from "@/lib/lore/spieler-lore";
 import { baueAusblick, hatAusblick } from "@/lib/zeitung/ausblick";
 import { alsKlartext, fassungsWahl, mitGelesen, type Kandidat, type Lage, type Vorgeschichte } from "@/lib/zeitung/baustein";
 import { buntKandidaten, z57 } from "@/lib/zeitung/bausteine-bunt";
@@ -255,7 +255,7 @@ export function baueReihe(
       const tabellen = { jetzt: lage.tabelle, vorher: lage.vorher, andere: tabelle(saison, saison.andere, tag.nr) };
       return fuelle(lage, nebenSaison ? baueLage(nebenSaison, nebenSaison.tage[i]!, vorher8, zitiert, versuch, gedaechtnis) : null, vorige).map(({ k, platz }) => {
         // Im Aufmacher über einen Spieler steht, wer das ist; sonst nirgends.
-        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? (saison.spieler(k.spieler[0]!)?.roh.lore?.kurz ?? loreKurzFuer(k.spieler[0]!)) : null;
+        const lore = saison.auswahlNeu && platz === "A" && k.spieler.length === 1 ? werIstDas(saison.spieler(k.spieler[0]!)?.roh.lore, k.spieler[0]!) : null;
         const roh = mitPortraets(
           {
             ...ohneDoppelte(k, platz),
@@ -306,6 +306,13 @@ export function verfuegbareAusgaben(gameState: GameState): number[] {
   const fertig = fertigeSpieltage(gameState);
   const gedruckt = (gameState.seasonState.zeitungsArchiv ?? []).some((e) => e.seasonId === gameState.season.id && e.nr === 0);
   return gedruckt || (fertigerDraft(gameState) && draftAusgabeNachholbar(gameState)) ? [0, ...fertig] : fertig;
+}
+
+/** „Wer ist das?“ (02.01.): die ersten zwei Saetze der Geschichte; die Kurzzeile allein ist ohne Zusammenhang unverstaendlich. */
+export function werIstDas(amSpieler: { text?: string; kurz?: string } | undefined, spielerId: string): string | null {
+  const text = amSpieler?.text ?? loreTextFuer(spielerId);
+  const saetze = text?.match(/[^.!?…]+(?:[.!?…]+["“”]?(?=\s|$)|$)/g);
+  return saetze?.slice(0, 2).join("").trim() || (amSpieler?.kurz ?? loreKurzFuer(spielerId));
 }
 
 export function baueAusgabe(gameState: GameState, input: { saveId: string; nr?: number | null }): Ausgabe {

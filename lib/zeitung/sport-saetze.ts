@@ -458,7 +458,11 @@ export function vertragFolge(zone: "oben" | "mitte" | "unten", rang: number | nu
 export type SensationWerte = {
   n: Text; ErOderName: Text; erOderName: Text; er: "er" | "sie" | null; K: KlubSatz; im: string; Im: string; ergebnis: Text; stufe: string;
   einsaetze: number; spieltage: number; rolle: SpielerRolle | null;
+  /** Warum vorher kein Einsatz (02.01.): erst waehrend der Saison gekommen oder verletzt; sonst nur draussen. */
+  neu?: boolean; verletzt?: boolean;
 };
+
+const grossWort = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
 export const sensationLage = (s: SensationWerte) => (s.einsaetze <= 3 ? "selten" : s.rolle === "ergaenzung" ? "ergaenzung" : "bekannt");
 
@@ -473,12 +477,24 @@ export function sensationTitel({ n, im }: SensationWerte): Text[] {
   ];
 }
 
+/** 02.01. (Chris: „warum erstmals?“): der erste Einsatz nennt, was vorher war. */
+function ersterEinsatz({ n, K, spieltage, neu, verletzt }: SensationWerte): Text[] {
+  if (neu) return [satz`${n} kam erst während der Saison und durfte ${K.bei} jetzt zum ersten Mal ran.`];
+  if (verletzt) return [satz`Nach einer Verletzung war es für ${n} der erste Einsatz der Saison.`];
+  const davor = spieltage - 1;
+  if (davor < 2) return [satz`Erster Einsatz der Saison und gleich so etwas.`, satz`${n} kam ${K.bei} in dieser Saison erstmals zum Zug.`];
+  return [
+    satz`${grossWort(zahlwort(davor))} Spieltage hatte ${n} ${K.bei} nur zugesehen, jetzt kam der erste Einsatz.`,
+    satz`${n} saß ${K.bei} ${zahlwort(davor)} Spieltage lang nur draußen und durfte jetzt zum ersten Mal ran.`,
+  ];
+}
+
 export function sensationEinordnung(s: SensationWerte): Text[] {
   const { n, K, einsaetze } = s;
   const lage = sensationLage(s);
   if (lage === "selten")
     return einsaetze <= 1
-      ? [satz`Erster Einsatz der Saison und gleich so etwas.`, satz`${n} kam ${K.bei} in dieser Saison erstmals zum Zug.`, satz`Bisher hatte man ${n} in dieser Saison gar nicht gesehen.`]
+      ? ersterEinsatz(s)
       : [satz`Erst Einsatz Nummer ${einsaetze} der Saison, dann so ein Auftritt.`, satz`${n} durfte ${K.bei} bisher nur selten ran.`, satz`Mit ${zahlwort(einsaetze)} Einsätzen zählte ${n} nicht zu den Vielgesehenen.`];
   if (lage === "ergaenzung")
     return [satz`${K.Bei} gilt ${n} bisher als Ergänzung.`, satz`Die großen Auftritte ${K.bei} hatten sonst andere.`, satz`${n} stand ${K.bei} selten im Mittelpunkt.`];

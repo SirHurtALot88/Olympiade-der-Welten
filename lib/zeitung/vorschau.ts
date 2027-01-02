@@ -45,55 +45,69 @@ type Fassung = (d: Duell) => Text;
 /** "ein Punkt", "1,5 Punkte". */
 const abstand = (d: Duell, ein: "ein" | "Ein") => (d.po - d.pu === 1 ? `${ein} Punkt` : `${pkt(d.po - d.pu)} Punkte`);
 
+/** 02.01. (Chris: „sagt nichts aus“): jede Ueberschrift nennt die Paarung und den Grund (Plaetze oder Punkte). */
+const platzPaar = (d: Duell) => satz`${d.H.Nom} (${d.rh}.) gegen ${d.G.akk} (${d.rg}.)`;
+
 export const VORSCHAU_TITEL: Record<VorschauLage, Fassung[]> = {
   start: [
-    () => satz`Zwei leere Konten.`,
-    () => satz`Irgendwer muss anfangen.`,
     (d) => satz`${d.H.Nom} gegen ${d.G.akk}: beide noch ohne Punkt.`,
-    () => satz`Null gegen null.`,
+    (d) => satz`Noch null Punkte: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Auftakt ohne Punktepolster: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Erste Punkte gesucht: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`${d.H.Nom} empfängt ${d.G.akk}, beide stehen bei null.`,
   ],
   gleich: [
-    (d) => satz`${pkt(d.po)} zu ${pkt(d.pu)}. Jetzt wird es ernst.`,
-    (d) => satz`Gleichstand vor dem Anpfiff: ${d.H.nom} gegen ${d.G.akk}.`,
-    () => satz`Punktgleich, aber nicht mehr lange.`,
-    () => satz`Einer von beiden zieht davon.`,
-    (d) => satz`${d.H.Nom} und ${d.G.nom} haben noch eine Rechnung offen: die Tabelle.`,
+    (d) => satz`${d.H.Nom} gegen ${d.G.akk}: beide ${pkt(d.po)} ${punktWort(d.po)}.`,
+    (d) => satz`Punktgleich: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Je ${pkt(d.po)} ${punktWort(d.po)}: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Gleichauf: ${platzPaar(d)}.`,
+    (d) => satz`Wer zieht davon? ${d.H.Nom} und ${d.G.nom} haben je ${pkt(d.po)} ${punktWort(d.po)}.`,
   ],
   spitze: [
-    (d) => satz`Der ${d.rg}. kommt zum ${d.rh}.`,
-    () => satz`Oben wird aussortiert.`,
-    (d) => satz`${d.H.Nom} gegen ${d.G.akk}: ein Duell, das man sich ansehen sollte.`,
-    (d) => (d.ro === 1 ? satz`Der Erste im Härtetest.` : satz`Verfolger unter sich.`),
-    () => satz`Ganz oben wird es eng.`,
+    (d) => satz`Spitzenspiel: ${platzPaar(d)}.`,
+    (d) => satz`Oben wird es eng: ${platzPaar(d)}.`,
+    (d) => satz`Zwei aus der Spitze: ${platzPaar(d)}.`,
+    (d) => satz`Platz ${d.rh} gegen Platz ${d.rg}: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Topspiel: ${platzPaar(d)}.`,
   ],
   fuehrt: [
-    (d) => satz`Die Jagd auf ${d.O.akk}.`,
-    (d) => satz`${d.U.Nom} ${d.U.v("darf", "dürfen")} den Ersten ärgern.`,
-    (d) => satz`Besuch vom Spitzenreiter ${d.U.bei}.`,
-    (d) => satz`Wer stoppt ${d.O.akk}?`,
-    (d) => satz`${d.O.Nom} ${d.O.v("hat", "haben")} etwas zu verteidigen.`,
+    (d) => satz`Spitzenreiter gegen den ${d.ru}.: ${d.O.nom} gegen ${d.U.akk}.`,
+    (d) => satz`Wer stoppt den Ersten? ${d.U.Nom} (${d.ru}.) gegen ${d.O.akk}.`,
+    (d) => satz`Die Jagd auf den Ersten: ${d.U.nom} (${d.ru}.) gegen ${d.O.akk}.`,
+    (d) => satz`Besuch vom Spitzenreiter: ${platzPaar(d)}.`,
+    (d) => satz`Der Erste muss liefern: ${d.O.nom} gegen ${d.U.akk} (${d.ru}.).`,
   ],
   knapp: [
-    () => satz`Wer hier verliert, schaut von unten zu.`,
-    (d) => satz`${abstand(d, "Ein")} Abstand, zwei Disziplinen.`,
-    (d) => satz`${d.H.Nom} gegen ${d.G.akk}: viel enger geht es nicht.`,
-    () => satz`Ein Nachbarschaftsstreit in der Tabelle.`,
-    () => satz`Hier kann die Reihenfolge kippen.`,
+    (d) => satz`Nur ${abstand(d, "ein")} auseinander: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`${abstand(d, "Ein")} Abstand: ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`${platzPaar(d)}: nur ${abstand(d, "ein")} dazwischen.`,
+    (d) => satz`Nachbarn in der Tabelle: ${platzPaar(d)}.`,
+    (d) => satz`Hier kann die Reihenfolge kippen: ${platzPaar(d)}.`,
   ],
   gefaelle: [
-    (d) => satz`Für ${d.U.akk} wird es unbequem.`,
-    (d) => satz`${d.O.Nom} als Favorit.`,
-    () => satz`Auf dem Papier ist das schnell erzählt.`,
-    (d) => satz`Großer Name, große Aufgabe ${d.U.bei}.`,
-    (d) => satz`${d.U.Nom} ${d.U.v("sucht", "suchen")} die Sensation.`,
+    (d) => satz`Der ${d.ru}. gegen den ${d.ro}.: ${d.U.nom} gegen ${d.O.akk}.`,
+    (d) => satz`${d.U.Nom} (${d.ru}.) gegen den Favoriten: ${d.O.nom} (${d.ro}.).`,
+    (d) => satz`Ungleiches Duell: ${platzPaar(d)}.`,
+    (d) => satz`${d.ru - d.ro} Plätze Unterschied: ${d.U.nom} gegen ${d.O.akk}.`,
+    (d) => satz`Außenseiter gesucht: ${d.U.Nom} (${d.ru}.) gegen ${d.O.akk} (${d.ro}.).`,
   ],
   feld: [
-    (d) => satz`Als Nächstes: ${d.H.nom} gegen ${d.G.akk}.`,
-    (d) => satz`${d.H.Nom} ${d.H.v("empfängt", "empfangen")} ${d.G.akk}.`,
-    (d) => satz`${d.H.Nom} ${d.H.v("bekommt", "bekommen")} es mit ${d.G.dat} zu tun.`,
-    () => satz`Mittelfeld mit Ansprüchen.`,
-    () => satz`Zwei, die nach oben wollen.`,
+    (d) => satz`${platzPaar(d)}.`,
+    (d) => satz`Duell im Mittelfeld: ${platzPaar(d)}.`,
+    (d) => satz`Mittelfeld: Platz ${d.rh} gegen Platz ${d.rg}, ${d.H.nom} gegen ${d.G.akk}.`,
+    (d) => satz`Kampf um Anschluss: ${platzPaar(d)}.`,
+    (d) => satz`${d.H.Nom} (${d.rh}.) empfängt ${d.G.akk} (${d.rg}.).`,
   ],
+};
+
+const LAGE_WORT: Record<VorschauLage, string> = {
+  start: "beide noch ohne Punkt",
+  gleich: "punktgleich",
+  spitze: "beide in der Spitzengruppe",
+  fuehrt: "der Tabellenführer ist beteiligt",
+  knapp: "höchstens zwei Punkte Abstand",
+  gefaelle: "mindestens neun Plätze Unterschied",
+  feld: "Mittelfeld",
 };
 
 const nachDisziplinen = (d: Duell) => (d.dz ? `Nach ${d.dz}` : "Nach dem Spieltag");
@@ -194,9 +208,14 @@ export function z14(lage: Lage): Kandidat[] {
         const titel = t.wert(d);
         const text = x_.wert(d);
         const textIds = [t.id, x_.id];
-        if (platz !== "F") return { titel, text: [text], textIds };
+        const fakten = [
+          { feld: "Nächstes Spiel", wert: `Spieltag ${lage.nr + 1}${d.dz ? ` (${d.dz})` : ""}: ${H.name} (Platz ${d.rh}, ${pkt(d.ph)} Punkte) gegen ${G.name} (Platz ${d.rg}, ${pkt(d.pg)} Punkte)` },
+          { feld: "Lage der Paarung", wert: LAGE_WORT[art] },
+        ];
+        if (platz !== "F") return { titel, text: [text], textIds, fakten };
         return {
           textIds,
+          fakten,
           titel,
           text: [text],
           liste: {
