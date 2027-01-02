@@ -5324,10 +5324,7 @@ export function useFoundationShellRouterBodyScope({
       return null;
     }
     // EREIGNISSE (22.12.): auch der Abschluss-Knopf der Arena schaltet erst weiter, wenn die eigenen Pflicht-Briefe abgehandelt sind.
-    if (oeffneHaltendenBrief()) {
-      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den roten Brief im Postfach beantworten." });
-      return null;
-    }
+    if (oeffneHaltendenBrief()) return null;
     const beendeterSpieltagId = gameState.matchdayState.matchdayId;
     // Sofort ein Lebenszeichen: der Wechsel kann je nach Last mehrere Sekunden
     // dauern, und ohne Rueckmeldung wirkt der Knopf in dieser Zeit tot. Genau so
@@ -8320,9 +8317,17 @@ export function useFoundationShellRouterBodyScope({
     readMeta.readOnly || readMeta.source === "prisma"
       ? []
       : gameInboxItems.filter((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId));
+  // Wer statt zum nächsten Schritt im Postfach landet, liest dort auch warum (02.01.): jeder Weg über diese Stelle sagt es.
+  const sageWarumPostfach = (briefTitel: string | null | undefined) =>
+    setFoundationActionFeedback({
+      tone: "warning",
+      title: "Erst dieser Brief, dann geht es weiter",
+      detail: briefTitel ? `Im Postfach wartet: ${briefTitel}` : "Im Postfach wartet ein Brief, den du zuerst beantworten musst.",
+    });
   const oeffneHaltendenBrief = (): boolean => {
     if (offenePflichtBriefeEigen[0]) {
       oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      sageWarumPostfach(gameInboxItems.find((item) => item.itemId === `ereignis:${offenePflichtBriefeEigen[0]!.id}`)?.title);
       return true;
     }
     // Arena und Taktik bauen die Meldungen nicht mit (Tempo): dann erst beim Druecken rechnen.
@@ -8336,6 +8341,7 @@ export function useFoundationShellRouterBodyScope({
           ).find((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId)));
     if (halter) {
       oeffnePostfachBeiMeldung(halter);
+      sageWarumPostfach(halter.title);
       return true;
     }
     return false;
