@@ -19,8 +19,8 @@ import {
   type CSSProperties,
 } from "react";
 
-import FoundationSeitenKennzahlen from "@/app/foundation/shell/FoundationSeitenKennzahlen";
-import { BcHero, BcIcon, BcReiter } from "@/components/foundation/broadcast";
+import { KennzahlHover } from "@/components/foundation/broadcast/Kennzahl";
+import {  BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import type { AusruestungAktion } from "@/lib/ausruestung/ausruestung-aktionen";
@@ -254,74 +254,49 @@ export default function AusruestungModern({
       data-testid="ausruestung-modern"
       data-ansicht={ansicht}
     >
-      <FoundationSeitenKennzahlen
-        testId="ausruestung-kennzahlen"
-        kacheln={[
-          { id: "ruhm", label: "Ruhm", gross: team.ruhm, klein: "Konto", titel: "Ruhm des Teams: die Währung für Truhen und Shop.", onKlick: () => setAnsicht("ruhm"), testId: "ausruestung-kachel-ruhm" },
-          { id: "lager", label: "Lager", gross: belegt, klein: `von ${LAGER_PLAETZE} Plätzen`, titel: "Belegte Plätze im Lager.", warnt: belegt >= LAGER_PLAETZE, onKlick: () => setAnsicht("ausruesten"), testId: "ausruestung-kachel-lager" },
-          { id: "teile", label: "Teile", gross: team.teile, klein: "Material", titel: "Teile aus zerlegter Ausrüstung.", testId: "ausruestung-kachel-teile" },
-        ]}
-      />
-      <BcHero
-        wappen={wappen}
-        wappenAlt={teamEintrag.name}
-        dachzeile={
-          <>
-            Kader · Ausrüstung ·{" "}
-            {saisonNr != null ? `Saison ${saisonNr} · ` : ""}{spieltagKurz(tagStand)}
-          </>
-        }
-        titel={teamEintrag.name}
-        untertitel={
-          <>
-            Ausrüstung ·{" "}
-            <b className="bc-t">
-              {sicht.regel2 ? "Ruhm-Regel 2" : "Regel von heute"}
-            </b>
-          </>
-        }
-        mitte={
-          <>
-            <BcReiter
-              aktiv={ansicht === "ruhm"}
-              onClick={() => setAnsicht("ruhm")}
-              eyebrow="Konto und Shop"
-              titel="Ruhm & Truhen"
-              symbol={<BcIcon name="karte" />}
-            />
-            <BcReiter
-              aktiv={ansicht === "ausruesten"}
-              onClick={() => setAnsicht("ausruesten")}
-              eyebrow="Spieler und Lager"
-              titel="Ausrüsten"
-              symbol={<BcIcon name="karte" />}
-              wert={`${getragenAnzahl}`}
-              wertNote="getragen"
-            />
-            <BcReiter
-              aktiv={ansicht === "familien"}
-              onClick={() => setAnsicht("familien")}
-              eyebrow="Katalog"
-              titel="Familien"
-              symbol={<BcIcon name="liste" />}
-              wert={`${FAMILIEN.length} × ${SELTENHEITEN.length}`}
-              wertNote="Stufen"
-            />
-          </>
-        }
-        rechts={
-          ansicht === "ausruesten" ? (
-            <div className="ausr2-kacheln" data-testid="ausruesten-kacheln">
-              {tagDisz.map((d, i) => (
-                <div key={d.id} className="ausr2-kachel" title={`Summe der Ausrüstung über die Aufgestellten in ${d.name}`}>
-                  <strong className={(kachelSummen[i] ?? 0) > 0 ? "ausr2-gut" : ""}>{deltaText(kachelSummen[i] ?? 0)}</strong>
-                  <span>{d.name}</span>
-                </div>
-              ))}
-            </div>
-          ) : null
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt={teamEintrag.name}>
+        <BcReiter
+          aktiv={ansicht === "ruhm"}
+          onClick={() => setAnsicht("ruhm")}
+          titel="Ruhm & Truhen"
+          symbol={<BcIcon name="karte" />}
+          wert={team.ruhm}
+          wertNote="Ruhm"
+          titelAttr={`Konto und Shop. Ruhm ist die Währung für Truhen und Shop. ${sicht.regel2 ? "Es gilt Ruhm-Regel 2." : "Es gilt die Regel von heute."}`}
+        />
+        <BcReiter
+          aktiv={ansicht === "ausruesten"}
+          onClick={() => setAnsicht("ausruesten")}
+          titel="Ausrüsten"
+          symbol={<BcIcon name="karte" />}
+          wert={`${getragenAnzahl}`}
+          wertNote="getragen"
+          titelAttr="Spieler und Lager"
+        />
+        <BcReiter
+          aktiv={ansicht === "familien"}
+          onClick={() => setAnsicht("familien")}
+          titel="Familien"
+          symbol={<BcIcon name="liste" />}
+          wert={`${FAMILIEN.length} × ${SELTENHEITEN.length}`}
+          wertNote="Stufen"
+          titelAttr="Katalog"
+        />
+        <BcReiterKachel testId="ausruestung-kachel-lager" titel="Lager" wert={<span className={belegt >= LAGER_PLAETZE ? "is-minus" : undefined}>{belegt}</span>} wertNote={`von ${LAGER_PLAETZE} Plätzen`} />
+        <BcReiterKachel testId="ausruestung-kachel-teile" titel="Teile" wert={team.teile} wertNote="Material" />
+        {ansicht === "ausruesten"
+          ? tagDisz.map((d, i) => (
+              <BcReiterKachel
+                key={d.id}
+                testId="ausruesten-kachel"
+                titel={d.name}
+                wert={<span className={(kachelSummen[i] ?? 0) > 0 ? "ausr2-gut" : undefined}>{deltaText(kachelSummen[i] ?? 0)}</span>}
+                wertNote="Ausrüstung"
+                hover={<KennzahlHover titel={d.name}><div className="bc-hk__text">Summe der Ausrüstung über die Aufgestellten in {d.name}.</div></KennzahlHover>}
+              />
+            ))
+          : null}
+      </BcReiterZeile>
 
       {!regel.besitz || bremse ? (
         <div className="aus-work is-einspaltig">

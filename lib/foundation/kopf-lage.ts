@@ -8,7 +8,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildStandingsMatchdayRankPair } from "@/lib/foundation/season-standings-matchday-rank-delta";
 import { buildSpieltagsUebersicht } from "@/lib/foundation/season-matchday-fixtures-overview";
 import { verletzteIdsVon } from "@/lib/foundation/team-seite-modell";
-import { isSeasonEndPhase } from "@/lib/season/season-transition-phases";
+import { isSeasonEndPhase } from "@/lib/season/season-transition-chain";
 import { formTon, type FormTon } from "@/lib/season/saisonstand-modern-logik";
 import { getLeagueOf, isLeagueSplitActive } from "@/lib/season/league-split";
 import { formatLeagueTierLabel } from "@/lib/season/league-history";
