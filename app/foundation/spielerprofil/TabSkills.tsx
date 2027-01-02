@@ -8,7 +8,7 @@ import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
 import { skillBaumStempel } from "@/lib/resolve/skill-baum-regel";
 import { SKILL_BILDER } from "@/lib/skills/skill-bilder";
 import type { SkillKnoten } from "@/lib/skills/skill-baum-daten";
-import { nebenZustand, pfadZustand, skillSets, skillStandFuer, type SkillStand, type SkillZustand } from "@/lib/skills/skill-stand";
+import { astZustand, skillMoeglichkeiten, skillSets, skillStandFuer, type SkillStand, type SkillWahl, type SkillZustand } from "@/lib/skills/skill-stand";
 import "./tab-skills.css";
 
 /* Lage der Knoten im gemalten Hintergrund (1240 × 900), gleich wie in scripts/skill-bilder/layout.json („pc“). */
@@ -21,8 +21,9 @@ const PFADE: readonly (readonly P[])[] = [
   [[445, 612], [445, 462], [445, 312], [445, 128]],
   [[628, 640], [712, 482], [738, 318], [704, 138]],
 ];
-const NEBEN: readonly P[] = [[96, 800], [74, 672]];
 const GROESSE = { erkennung: 9, aktiv: 7, passiv: 6.6, ulti: 10.4 } as const;
+/** Farben passend zu den drei gemalten Stämmen: links, Mitte, rechts. */
+const AST_FARBE = ["#ffd35c", "#c79bff", "#ff9560"] as const;
 
 const DISZIPLINEN: ReadonlyArray<{ set: "kampf" | "tempo" | "kreativ"; titel: string; wofuer: string; liste: ReadonlyArray<readonly [string, string]> }> = [
   { set: "kampf", titel: "Kampf", wofuer: "Kraft und Zweikampf", liste: [["TDM", "TDM"], ["MiniDM", "Mini-DM"], ["Battlefield", "Battlefield"], ["Breaking Point", "Breaking"], ["Hockey", "Hockey"], ["Football", "Football"], ["Fechten", "Fechten"], ["Gewichtheben", "Gewichtheben"]] },
@@ -53,9 +54,9 @@ function abschnitte(punkte: readonly P[]): string[] {
   });
 }
 
-type Wahl = { art: "erkennung" } | { art: "pfad"; pfad: number; stufe: number } | { art: "neben"; stufe: number };
+type Wahl = { art: "erkennung" } | { art: "ast"; ast: number; stufe: number };
 
-const ZUSTAND_KLASSE: Record<SkillZustand, string> = { gelernt: "an", "als-naechstes": "naechst", offen: "zu", ruht: "ruht" };
+const ZUSTAND_KLASSE: Record<SkillZustand, string> = { gelernt: "an", "als-naechstes": "naechst", offen: "zu" };
 
 export type SkillReiterProps = {
   /** `null`: für die Haupt-Unterklasse gibt es noch keinen Baum. */
@@ -63,23 +64,24 @@ export type SkillReiterProps = {
   unterklasse: string;
   /** Nur der eigene Klub kennt Pfade und Gelerntes; fremde Spieler zeigen den Erkennungs-Skill. */
   eigen: boolean;
+  moeglichkeiten: SkillWahl[];
 };
 
-export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
+export function SkillReiter({ stand, unterklasse, eigen, moeglichkeiten }: SkillReiterProps) {
   const [wahl, setWahl] = useState<Wahl>({ art: "erkennung" });
 
   if (!stand) {
     return (
       <div className="skl skl--leer" data-testid="skills-reiter">
         <h3>Der Baum für {unterklasse || "diese Unterklasse"} kommt später</h3>
-        <p>Bisher ist nur der Druid aufgeteilt.</p>
+        <p>Bisher gibt es den Baum nur, wenn Druid die Haupt-Unterklasse ist.</p>
       </div>
     );
   }
 
   const { baum } = stand;
-  const knotenVon = (w: Wahl): SkillKnoten => (w.art === "erkennung" ? baum.erkennung : w.art === "neben" ? stand.neben.knoten[w.stufe] : baum.pfade[w.pfad].knoten[w.stufe]);
-  const zustandVon = (w: Wahl): SkillZustand => (w.art === "erkennung" ? "gelernt" : w.art === "neben" ? nebenZustand(stand, w.stufe) : pfadZustand(stand, w.pfad, w.stufe));
+  const knotenVon = (w: Wahl): SkillKnoten => (w.art === "erkennung" ? baum.erkennung : stand.aeste[w.ast].knoten[w.stufe]);
+  const zustandVon = (w: Wahl): SkillZustand => (w.art === "erkennung" ? "gelernt" : astZustand(stand, w.ast, w.stufe));
   const gewaehlt = eigen || wahl.art === "erkennung" ? knotenVon(wahl) : null;
   const zustand = zustandVon(wahl);
   const gleich = (w: Wahl) => JSON.stringify(w) === JSON.stringify(wahl);
@@ -97,7 +99,7 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
           style={{ ...lage(ort), width: `${groesse}cqw`, "--c": farbe } as CSSProperties}
           onClick={() => setWahl(w)}
           aria-label={bekannt ? knoten.name : "Unbekannter Skill"}
-          data-testid={`skill-knoten-${w.art === "erkennung" ? "erkennung" : w.art === "neben" ? `neben-${w.stufe}` : `${w.pfad}-${w.stufe}`}`}
+          data-testid={`skill-knoten-${w.art === "erkennung" ? "erkennung" : `${w.ast}-${w.stufe}`}`}
         >
           {bekannt ? <Bild knoten={knoten} /> : <i className="skl-unbekannt">?</i>}
         </button>
@@ -111,10 +113,8 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
   };
 
   const sets = skillSets(stand);
-  const lernbar: Wahl[] = [
-    ...(stand.stufen[stand.hauptPfad] < 4 ? [{ art: "pfad", pfad: stand.hauptPfad, stufe: stand.stufen[stand.hauptPfad] } as Wahl] : []),
-    ...(stand.neben.knoten[stand.neben.stufe] ? [{ art: "neben", stufe: stand.neben.stufe } as Wahl] : []),
-  ];
+  const lernbar: Wahl[] = stand.aeste.flatMap((ast, i): Wahl[] => (ast.knoten[ast.stufe] ? [{ art: "ast", ast: i, stufe: ast.stufe }] : []));
+  const plaetze = stand.aeste.flatMap((ast, i) => ast.knoten.map((_, stufe) => ({ w: { art: "ast", ast: i, stufe } as Wahl, ort: PFADE[i][stufe], farbe: AST_FARBE[i] })));
 
   return (
     <div className="skl" data-testid="skills-reiter">
@@ -123,11 +123,11 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
         <div className="skl-baum" style={{ backgroundImage: `url(${baum.hintergrund})` }}>
           <svg viewBox={`0 0 ${B} ${H}`} aria-hidden="true">
             {eigen
-              ? PFADE.map((punkte, i) =>
-                  abschnitte([WURZEL, ...punkte])
-                    .slice(0, i === stand.hauptPfad ? stand.stufen[i] : 0)
+              ? stand.aeste.map((ast, i) =>
+                  abschnitte([WURZEL, ...PFADE[i]])
+                    .slice(0, ast.stufe)
                     .map((d) => (
-                      <g key={d} style={{ "--c": baum.pfade[i].farbe } as CSSProperties}>
+                      <g key={d} style={{ "--c": AST_FARBE[i] } as CSSProperties}>
                         <path className="skl-glut" d={d} />
                         <path className="skl-kern" d={d} />
                       </g>
@@ -136,7 +136,7 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
               : null}
           </svg>
           {eigen
-            ? [...PFADE.flatMap((punkte, i) => punkte.map((ort, stufe) => ({ w: { art: "pfad", pfad: i, stufe } as Wahl, ort, farbe: baum.pfade[i].farbe })))].map(({ w, ort, farbe }) => {
+            ? plaetze.map(({ w, ort, farbe }) => {
                 const knoten = knotenVon(w);
                 const gelernt = zustandVon(w) === "gelernt";
                 return knoten.ausbauten.map((ausbau, i) => {
@@ -155,22 +155,13 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
                 });
               })
             : null}
-          {PFADE.map((punkte, i) => (
-            <div key={i}>
-              {punkte.map((ort, stufe) => knopf({ art: "pfad", pfad: i, stufe }, ort, baum.pfade[i].farbe))}
-              <div className={`skl-pfad${eigen && i === stand.hauptPfad ? " an" : ""}`} style={{ ...lage([punkte[3][0], punkte[3][1] - 118]), "--c": baum.pfade[i].farbe } as CSSProperties}>
-                {eigen ? baum.pfade[i].name : "Pfad unbekannt"}
-                {eigen ? <small>{stand.stufen[i] && i !== stand.hauptPfad ? "ruht" : baum.pfade[i].ziel}</small> : null}
-              </div>
+          {plaetze.map(({ w, ort, farbe }) => knopf(w, ort, farbe))}
+          {stand.aeste.map((ast, i) => (
+            <div key={i} className={`skl-pfad${eigen && ast.haupt ? " an" : ""}`} style={{ ...lage([PFADE[i][3][0], PFADE[i][3][1] - 118]), "--c": AST_FARBE[i] } as CSSProperties} data-testid={`skill-ast-${i}`}>
+              {eigen || ast.haupt ? ast.quelle : "Ast unbekannt"}
+              {eigen && ast.pfad ? <small>{ast.pfad}</small> : null}
             </div>
           ))}
-          {NEBEN.map((ort, stufe) => (stand.neben.knoten[stufe] ? knopf({ art: "neben", stufe }, ort, "#7ff0c0") : null))}
-          {eigen ? (
-            <div className="skl-pfad skl-pfad--neben" style={lage([NEBEN[1][0] + 14, NEBEN[1][1] - 104])}>
-              {stand.neben.unterklasse}
-              <small>Nebenpfad</small>
-            </div>
-          ) : null}
           {knopf({ art: "erkennung" }, WURZEL, "#ffd35c")}
 
           <div className="skl-rechts">
@@ -213,8 +204,6 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
                 ) : null}
                 {zustand === "gelernt" ? (
                   <p className="skl-kann">Gelernt</p>
-                ) : zustand === "ruht" ? (
-                  <p className="skl-wartet">Gelernt, ruht</p>
                 ) : (
                   <p className="skl-wartet">{zustand === "als-naechstes" ? `Als Nächstes, ${gewaehlt.dauer} Spieltage` : "Noch gesperrt"}</p>
                 )}
@@ -245,6 +234,19 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
           </div>
         </div>
       </div>
+      {eigen ? (
+        <div className="skl-wahl" data-testid="skill-moeglichkeiten">
+          <b>3 Äste, frei gemischt:</b>
+          {moeglichkeiten.map((u) => (
+            <span key={u.quelle}>
+              {u.quelle}
+              {u.moeglichkeiten.map((m, i) => (
+                <i key={i} className={m.imBaum ? "an" : m.name ? "" : "folgt"}>{m.name ?? "folgt"}</i>
+              ))}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="skl-legende">
         <span><i className="skl-bild" style={bildStil("Krähenschwarm")} />rund: aktiv</span>
         <span><i className="skl-bild" style={bildStil("Frühling")} />eckig: passiv</span>
@@ -255,6 +257,7 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
       </div>
 
       <div className="skl-sets">
+        <p className="skl-grenze">Aktiv sind höchstens 3 Skills und 1 Ulti.</p>
         {DISZIPLINEN.map(({ set, titel, wofuer, liste }) => {
           const gewaehlteSkills = set === "kampf" ? (eigen ? sets.kampf : [baum.erkennung]) : eigen ? sets[set] : [];
           return (
@@ -300,9 +303,6 @@ function standAus({ gameState, playerId, eigen }: { gameState: GameState | null;
   const spieler = gameState?.players.find((p) => p.id === playerId);
   if (!gameState || !stempel || !spieler) return null;
   const unterklassen = spieler.subclasses ?? [];
-  return {
-    unterklasse: unterklassen[0] ?? "",
-    eigen,
-    stand: skillStandFuer({ stempel, playerId, unterklassen, alter: alterVonSpieler(gameState, playerId), saison: getCurrentSeasonNumber(gameState) ?? stempel.abSaison }),
-  };
+  const stand = skillStandFuer({ stempel, playerId, unterklassen, alter: alterVonSpieler(gameState, playerId), saison: getCurrentSeasonNumber(gameState) ?? stempel.abSaison });
+  return { unterklasse: unterklassen[0] ?? "", eigen, stand, moeglichkeiten: stand ? skillMoeglichkeiten(stand, unterklassen) : [] };
 }
