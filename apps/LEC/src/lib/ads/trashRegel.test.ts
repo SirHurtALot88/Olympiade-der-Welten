@@ -23,6 +23,12 @@ describe("Trash-Regel", () => {
     expect(trashWeg(art({ daysSinceSale: 181 }), satz(9, 1), NOW)).toBe("180 Tage");
     expect(trashWeg(art({ daysSinceSale: 180 }), satz(9, 1), NOW)).toBeNull();
   });
+  it("frisch eingestelltes Angebot zählt ab Einstelldatum, auch wenn der letzte Verkauf viel älter ist", () => {
+    expect(trashWeg(art({ daysSinceSale: 2091, listedDays: 4 }), satz(20, 30), NOW)).toBeNull();
+    expect(trashWeg(art({ daysSinceSale: 2091, listedDays: 100 }), satz(20, 30), NOW)).toBe("90 Tage mit 20 % Werbung");
+    expect(trashWeg(art({ daysSinceSale: 2091, listedDays: 100 }), satz(9, 1), NOW)).toBeNull();
+    expect(trashWeg(art({ daysSinceSale: 400, listedDays: 200 }), satz(9, 1), NOW)).toBe("180 Tage");
+  });
   it("Preisgrenzen: nur über 3,99 und unter 5 €", () => {
     for (const p of [3.99, 5, 5.99, 0.99]) expect(trashWeg(art({ price: p, daysSinceSale: 400 }), satz(20, 30), NOW)).toBeNull();
     expect(trashWeg(art({ price: 4.49, daysSinceSale: 400 }), satz(9, 1), NOW)).toBe("180 Tage");
