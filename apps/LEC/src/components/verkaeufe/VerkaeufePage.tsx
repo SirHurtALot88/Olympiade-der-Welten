@@ -7,6 +7,7 @@ import { MonatBlick, monatName } from "./MonatBlick";
 import { SchnellEintrag } from "./SchnellEintrag";
 import { standardMonat, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
 import type { BestellSumme } from "@/lib/verkaeufe/ust";
+import type { AutoMarke } from "@/lib/verkaeufe/auto";
 import { jahresSumme, monatsWerte, zwoelfMonate, type Vergleich } from "@/lib/verkaeufe/auswertung";
 import { berechneSummen, berechneZeile, rechne, type EingabeFeld, type UstQuoten, type VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
 
@@ -72,23 +73,35 @@ function ZelleEingabe({ roh, onSave }: { roh: string | null; onSave: (text: stri
 /** Kurze Ansicht: die Spalten, nach denen man entscheidet; „Alle Spalten“ zeigt die Excel-Ansicht. */
 const KURZ = new Set(["b", "c", "e", "q", "u", "w", "x"]);
 
-export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, plan }: { tabelle: VerkaufTabelle | null; heute: string; quoten?: UstQuoten; bestellungen?: Record<string, BestellSumme>; plan?: (PlanAusschnitt & { laufenderMonat: string }) | null }) {
+export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, plan, marken: startMarken }: { tabelle: VerkaufTabelle | null; heute: string; quoten?: UstQuoten; bestellungen?: Record<string, BestellSumme>; marken?: Record<string, AutoMarke>; plan?: (PlanAusschnitt & { laufenderMonat: string }) | null }) {
   const [t, setT] = useState<VerkaufTabelle | null>(start);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [monat, setMonat] = useState<string>(() => (start ? standardMonat(start, heute) : ""));
   const [alle, setAlle] = useState(false);
+  const [marken, setMarken] = useState<Record<string, AutoMarke>>(startMarken ?? {});
   // Aktuelles und voriges Jahr offen, ältere eingeklappt.
   const [offen, setOffen] = useState<Record<string, boolean>>({});
   const istOffen = (j: string) => offen[j] ?? Number(j) >= Number(heute.slice(0, 4)) - 1;
 
   async function setze(monat: string, feld: string, wert: string): Promise<string | null> {
     const r = await fetch("/api/ebay-verkaeufe/zelle", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ monat, feld, wert }) }).catch(() => null);
-    const d = (await r?.json().catch(() => null)) as { tabelle?: VerkaufTabelle; error?: string } | null;
+    const d = (await r?.json().catch(() => null)) as { tabelle?: VerkaufTabelle; marken?: Record<string, AutoMarke>; error?: string } | null;
     if (!r || !r.ok || !d?.tabelle) return d?.error ?? "Nicht gespeichert.";
     setT(d.tabelle);
+    setMarken(d.marken ?? {});
     setInfo("Gespeichert.");
     return null;
+  }
+
+  async function jetztHolen() {
+    setBusy(true);
+    setInfo(null);
+    const r = await fetch("/api/ebay-verkaeufe/auto", { method: "POST" }).catch(() => null);
+    const d = (await r?.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+    if (r?.ok && d?.ok) window.location.reload();
+    else setInfo(d?.error ?? "Abruf bei eBay fehlgeschlagen.");
+    setBusy(false);
   }
 
   async function uebernehmen() {
@@ -130,7 +143,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
 
   return (
     <div className="vk-wrap">
-      <MonatBlick t={t} monat={monat} setMonat={setMonat} heute={heute} quoten={quoten} plan={planMonat} />
+      <MonatBlick marke={marken[monat] ?? null} t={t} monat={monat} setMonat={setMonat} heute={heute} quoten={quoten} plan={planMonat} />
       <SchnellEintrag t={t} monat={monat} setze={setze} />
       <div className="vk-kacheln">
         <Kachel titel="Umsatz, letzte 12 Monate" v={zwoelfMonate(werte, (w) => w.umsatz)} />
@@ -162,7 +175,8 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
         )}
         {info && <span role="status">{info}</span>}
       </div>
-      <div className="vk-tools"><button type="button" className="vk-btn" aria-pressed={alle} onClick={() => setAlle(!alle)}>{alle ? "Kurze Ansicht" : "Alle Spalten (Excel-Ansicht)"}</button></div>
+      <div className="vk-tools"><button type="button" className="vk-btn" disabled={busy} onClick={() => void jetztHolen()} title="Holt Umsatz und Kosten bis gestern von eBay, wie jeden Morgen um 6 Uhr. Von Hand gesetzte Werte bleiben.">Jetzt von eBay holen</button>
+        <button type="button" className="vk-btn" aria-pressed={alle} onClick={() => setAlle(!alle)}>{alle ? "Kurze Ansicht" : "Alle Spalten (Excel-Ansicht)"}</button></div>
       <div className="vk-karten">
         {kartenMonate.map((z) => {
           const i = t.zeilen.indexOf(z);
@@ -170,8 +184,8 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
           return (
             <div key={z.monat} className="vk-karte">
               <h4>{monatName(z.monat)}</h4>
-              <div className="zeile"><span>Umsatz eBay</span><span className="ein"><ZelleEingabe roh={z.b} onSave={(w) => setze(z.monat, "b", w)} /></span></div>
-              <div className="zeile"><span>Verkaufskosten</span><span className="ein"><ZelleEingabe roh={z.c} onSave={(w) => setze(z.monat, "c", w)} /></span></div>
+              <div className="zeile"><span>Umsatz eBay</span><span className={`ein${marken[z.monat]?.b ? " auto" : ""}`}><ZelleEingabe roh={z.b} onSave={(w) => setze(z.monat, "b", w)} /></span></div>
+              <div className="zeile"><span>Verkaufskosten</span><span className={`ein${marken[z.monat]?.c ? " auto" : ""}`}><ZelleEingabe roh={z.c} onSave={(w) => setze(z.monat, "c", w)} /></span></div>
               <div className="zeile"><span>EK Cardmarket</span><span className="ein"><ZelleEingabe roh={z.q} onSave={(w) => setze(z.monat, "q", w)} /></span></div>
               <div className="zeile"><span>Netto nach Kosten</span><b>{eur(r.e)}</b></div>
               <div className="zeile"><span>Gewinn</span><b className={r.u < 0 ? "neg" : undefined}>{eur(r.u)}</b></div>
@@ -202,7 +216,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
                     <tr key={z.monat} className={z.monat === heute.slice(0, 7) ? "akt" : undefined}>
                       <td className="mon">{z.monat}</td>
                       {spalten.map((s) => {
-                        if (s.feld) return <td key={s.key} className="ein"><ZelleEingabe roh={z[s.feld]} onSave={(w) => setze(z.monat, s.feld as string, w)} /></td>;
+                        if (s.feld) return <td key={s.key} className={`ein${(s.feld === "b" || s.feld === "c") && marken[z.monat]?.[s.feld] ? " auto" : ""}`} title={(s.feld === "b" || s.feld === "c") && marken[z.monat]?.[s.feld] ? `automatisch von eBay, vorläufig, Stand bis ${marken[z.monat].standBis}` : undefined}><ZelleEingabe roh={z[s.feld]} onSave={(w) => setze(z.monat, s.feld as string, w)} /></td>;
                         const v = zahl(z, r, s.key);
                         return <td key={s.key} className={v !== null && v < 0 ? "neg" : undefined}>{formatiere(s.key, v)}</td>;
                       })}

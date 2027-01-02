@@ -30,6 +30,7 @@ import { repariereHaengende } from "./lib/einstellen/entwuerfe";
 import { starteSpeicherTakt } from "./lib/speicher/verlauf";
 import { starteLadezeitMessung } from "./lib/speicher/ladezeiten";
 import { erkenneErstattungen } from "./lib/orders/erstattungDb";
+import { autoLauf } from "./lib/verkaeufe/autoLauf";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -148,6 +149,29 @@ if (process.env.NODE_ENV === "production") {
       });
     }
   }, 5 * 60_000);
+  // Umsatz und Verkaufskosten des laufenden Monats (bis gestern) von eBay in „eBay Verkäufe“ (Chris 02.01.2027), jeden Morgen um 6 Uhr Berliner Zeit;
+  // in den ersten 7 Tagen auch der Vormonat noch einmal (eBay bucht nach). Handwerte bleiben unberührt.
+  let verkaeufeAutoDay: string | null = startLaufTag(new Date(), 6);
+  setInterval(() => {
+    const d = dailyRunDue(new Date(), verkaeufeAutoDay, 6);
+    if (d.due) {
+      verkaeufeAutoDay = d.day;
+      void protokolliere(prisma, "ebay-verkaeufe-auto", () => autoLauf(prisma), {
+        nichtsGetan: (r) => r.monate.length === 0,
+        ergebnis: (r) => r.monate.map((m) => `${m.monat}: ${m.b.toFixed(0)} € Umsatz, ${m.c.toFixed(0)} € Kosten bis ${m.standBis}`).join("; "),
+      });
+    }
+  }, 5 * 60_000);
+  // Nach einem Start ohne bisherigen Lauf (oder länger als 20 Stunden her) einmal nachholen.
+  setTimeout(() => {
+    void import("./lib/verkaeufe/autoLauf").then(async ({ ladeAutoDaten }) => {
+      const daten = await ladeAutoDaten(prisma);
+      const neuester = Object.values(daten).map((a) => a.at).sort().pop();
+      if (!neuester || Date.now() - Date.parse(neuester) > 20 * HOUR_MS) {
+        await protokolliere(prisma, "ebay-verkaeufe-auto", () => autoLauf(prisma), { nichtsGetan: (r) => r.monate.length === 0 });
+      }
+    }).catch(() => undefined);
+  }, 3 * 60_000);
   // Morgenbericht "LEC heute" (Paket P3): ein kurzer Takt prüft, ob die eingestellte Stunde läuft und heute noch kein Bericht war.
   setInterval(
     () => void protokolliere(prisma, "morgenbericht", () => runMorningReport(prisma), { nichtsGetan: (r) => !r.ran, ergebnis: (r) => `${r.entries} Einträge${r.pushed ? ", Meldung gesendet" : ""}` }),

@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db/client";
 import { setzeZelle } from "@/lib/verkaeufe/speicher";
+import { mitAutoWerten } from "@/lib/verkaeufe/auto";
+import { ladeAutoDaten } from "@/lib/verkaeufe/autoLauf";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,5 +19,6 @@ export async function PUT(req: NextRequest) {
   if (!r.ok) return NextResponse.json({ error: r.fehler }, { status: 400 });
   revalidatePath("/verkaeufe");
   revalidatePath("/bestellungen");
-  return NextResponse.json({ ok: true, tabelle: r.tabelle });
+  const m = mitAutoWerten(r.tabelle, await ladeAutoDaten(prisma));
+  return NextResponse.json({ ok: true, tabelle: m.tabelle, marken: m.marken });
 }
