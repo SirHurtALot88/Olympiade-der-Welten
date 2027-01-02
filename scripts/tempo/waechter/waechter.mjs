@@ -60,10 +60,14 @@ function einLauf(teil, ordner, name) {
   process.chdir(ordner);
   const env = serverUmgebung();
   process.chdir(WURZEL);
+  // Saisonwechsel mit engem Heap (2.1.): bei 4096 räumt Node erst spät auf, die Spitze zeigt dann liegen gebliebenen Müll statt Bedarf
+  // und schwankte am selben Code zwischen 2.260 und 3.130 MB. Gebraucht werden rund 700 MB; wer deutlich mehr braucht, kommt mit 1000
+  // nicht mehr durch, und der Teil wird rot („ließ sich nicht durchspielen“, im Protokoll „heap out of memory“).
+  const heapMb = teil === "saisonwechsel" ? 1000 : 4096;
   Object.assign(env, {
     OLY_APP_SQLITE_PATH: db,
     OLY_WAECHTER_DIR: kinder,
-    NODE_OPTIONS: `--max-old-space-size=4096 --require ${path.join(ordner, "scripts/tempo/waechter/preload.cjs")}`,
+    NODE_OPTIONS: `--max-old-space-size=${heapMb} --require ${path.join(ordner, "scripts/tempo/waechter/preload.cjs")}`,
   });
   const aus = path.join(d, "ergebnis.json");
   const optionen = { cwd: ordner, env, maxBuffer: 256 * 1024 * 1024, timeout: 600_000 };

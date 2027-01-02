@@ -140,6 +140,8 @@ export interface RegelArtikel {
   /** Geschätztes Mindestalter des Angebots in Tagen; null = unbekannt. */
   listedDays: number | null;
   inTest: boolean;
+  /** Stück je Angebot (1 = Einzelkarte, 3 = 3er-Pack); fehlt = 1. */
+  packQty?: number;
 }
 
 export interface Zielspanne {
@@ -202,6 +204,8 @@ export function ladenhueterDeckel(price: number | null, tageOhneVerkauf: number 
 }
 /** Tage ohne Verkauf: seit dem letzten Verkauf, sonst (nie verkauft) seit dem Einstellen ab `GUENSTIG_TAGE`; null = unbekannt oder noch jung. */
 export function tageOhneVerkauf(a: Pick<RegelArtikel, "daysSinceSale" | "listedDays">): number | null {
+  // Maßgeblich ist das spätere von letztem Verkauf und Einstellen (02.01.2027): ein frisch eingestelltes Angebot zählt ab dem Einstellen, auch wenn der letzte Verkauf Jahre her ist.
+  if (a.daysSinceSale !== null && a.listedDays !== null) return Math.min(a.daysSinceSale, a.listedDays);
   return a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > GUENSTIG_TAGE ? a.listedDays : null);
 }
 
