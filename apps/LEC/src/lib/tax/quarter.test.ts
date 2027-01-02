@@ -109,3 +109,25 @@ describe("R2: einmalige Beleg-Vorsteuer wird nicht hochgerechnet", () => {
     expect(hochgerechneteZahllast(t, 3)).toBeCloseTo(380, 2);
   });
 });
+
+describe("Umsatzsteuer nach Töpfen", () => {
+  const o = (day: string, revenue: number, diff?: { vk: number; ek: number; ohneEk?: number }) => ({ day, revenue, shipping: 0, ebayFees: 0, ebayVst: 0, country: "DE", diff: diff ? { ohneEk: 0, ...diff } : undefined });
+  it("reine § 25a-Bestellungen: nur die Marge wird besteuert, nicht der ganze Preis", () => {
+    const t = computeQuarter({ year: 2027, q: 1 }, [o("2027-01-05", 100, { vk: 100, ek: 40 }), o("2027-01-06", 50)], []);
+    // 50 € Regel + 60 € Marge, je 19/119
+    expect(t.ustUmsatz).toBeCloseTo((50 + 60) * 19 / 119, 2);
+    expect(t.kz81).toBe(Math.floor((50 + 60) / 1.19));
+    expect(t.toepfe).toMatchObject({ regelBrutto: 50, diffVk: 100, diffEk: 40, gesamtdifferenz: 60 });
+    expect(t.months[0].ust).toBeCloseTo(t.ustUmsatz, 2);
+  });
+  it("negative Gesamtdifferenz wird 0, ohne EK zählt der volle Preis", () => {
+    const t = computeQuarter({ year: 2027, q: 1 }, [o("2027-01-05", 10, { vk: 10, ek: 30 }), o("2027-01-06", 10, { vk: 10, ek: 0, ohneEk: 1 })], []);
+    expect(t.ustUmsatz).toBeCloseTo(0, 2);
+    expect(t.toepfe.ohneEk).toBe(1);
+    const u = computeQuarter({ year: 2027, q: 1 }, [o("2027-01-06", 10, { vk: 10, ek: 0, ohneEk: 1 })], []);
+    expect(u.ustUmsatz).toBeCloseTo(10 * 19 / 119, 2);
+  });
+  it("ohne Topf-Angabe bleibt es bei 19/119 auf alles", () => {
+    expect(computeQuarter({ year: 2027, q: 1 }, [o("2027-01-05", 119)], []).ustUmsatz).toBeCloseTo(19, 2);
+  });
+});

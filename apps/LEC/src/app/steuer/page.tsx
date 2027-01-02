@@ -193,6 +193,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
           <div className="tax-kz">
             <div><span>Kz 81</span> Umsätze 19 %, Bemessungsgrundlage (volle Euro) <b>{t.kz81.toLocaleString("de-DE")} €</b> · Steuer <b>{eur(t.ust)}</b>{t.entnahmeBase > 0 && <> · darin Entnahmen {eur(t.entnahmeBase)}</>}</div>
+            {t.toepfe.diffVk > 0 && (
+              <div className="bst-sub" title="Die Rücklage rechnet nach Töpfen: 19 % auf den vollen Preis beim Regelteil (Display), bei § 25a nur auf die Marge (Verkauf minus Einkauf), nie negativ. Einzel- oder Gesamtdifferenz ist beim Steuerberater noch offen; hier gilt die Gesamtdifferenz des Zeitraums.">
+                Regelteil {eur(t.toepfe.regelBrutto)} · § 25a: Verkauf {eur(t.toepfe.diffVk)} − Einkauf {eur(t.toepfe.diffEk)} = Marge {eur(t.toepfe.gesamtdifferenz)}
+                {t.toepfe.ohneEk > 0 && <> · <b className="neg">{t.toepfe.ohneEk} Stück ohne EK, vorsichtig mit vollem Preis gerechnet</b></>}
+              </div>
+            )}
             <div><span>Kz 66</span> Vorsteuer aus Rechnungen <b>{eur(t.kz66)}</b></div>
             <div><span>Kz 83</span> Vorauszahlung <b>{eur(t.zahllast)}</b></div>
           </div>

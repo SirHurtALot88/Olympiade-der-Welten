@@ -5,7 +5,8 @@ import { dayKey, startOfBerlinDay } from "../orders/days";
 import { loadOrdersContext, viewOrder, ORDER_INCLUDE } from "../orders/view";
 import { quoteRow, type QuoteRow } from "./belegquote";
 import { computeQuarter, ebayVorsteuer, quarterOfDay, regionOf, quarterRange, type QuarterId, type QuarterTax, type TaxOrder } from "./quarter";
-import { umsatzsteuerAm, REGEL_UST } from "./regime";
+import { umsatzsteuerAm, REGEL_UST, REGELBESTEUERUNG_AB } from "./regime";
+import { loadDiffJeBestellung } from "./diffJeBestellung";
 import { differenzQuartal, summiereJahr, type DifferenzJahr } from "./differenz";
 
 const FILED_KEY = "taxFiled";
@@ -66,7 +67,7 @@ async function loadTaxOrdersLiveEinmal(prisma: PrismaClient, from: string, to: s
       const fees = o.rating.fee + o.rating.adFee;
       // R1: ab 2027 sind die Gebühren im Kostenmodell netto (Vorsteuer = netto × 19 %), davor brutto (brutto × 19/119).
       // R9: Steuertag = Lieferdatum, sobald Billbee eines liefert (steuerTag); bis dahin das Bestelldatum.
-      return { day: steuerTag(o.placedAt, o.shippedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
+      return { ref: o.ref, day: steuerTag(o.placedAt, o.shippedAt), revenue: o.rating.revenue, shipping: o.rating.shippingIncome ?? 0, ebayFees: fees, ebayVst: ebayVorsteuer(fees, umsatzsteuerAm(new Date(o.placedAt)) !== null), country: o.country };
     })
     .filter((o) => o.day >= from && o.day <= to);
 }
@@ -94,11 +95,20 @@ export async function loadTaxOrders(prisma: PrismaClient, from: string, to: stri
     if (cur === qVon && segBis === qBis && qBis < heute) {
       kostenFp ??= await kostenFingerabdruck(prisma);
       const bFp = await bestellFingerabdruck(prisma, startOfBerlinDay(qVon), new Date(startOfBerlinDay(qBis).getTime() + TAGE36));
-      out.push(...(await abschlussHolen(prisma, `steuer-bestellungen:${y}-Q${q}`, hash([kostenFp, bFp]), () => loadTaxOrdersLive(prisma, qVon, qBis), opts.neu)));
+      out.push(...(await abschlussHolen(prisma, `steuer-bestellungen-v2:${y}-Q${q}`, hash([kostenFp, bFp]), () => loadTaxOrdersLive(prisma, qVon, qBis), opts.neu)));
     } else {
       out.push(...(await loadTaxOrdersLive(prisma, cur, segBis)));
     }
     cur = new Date(Date.parse(`${segBis}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  }
+  // Töpfe (Differenzbesteuerung ab 2027) kommen immer frisch aus der Zuteilung, nie aus dem Zwischenspeicher: die Lose ändern sich auch nach dem Quartal (Erstattung, EK-Nachtrag).
+  if (to >= REGELBESTEUERUNG_AB) {
+    const diff = await loadDiffJeBestellung(prisma, out.filter((o) => o.ref && o.day >= REGELBESTEUERUNG_AB).map((o) => o.ref!));
+    return out.map((o) => {
+      const { diff: _alt, ...rest } = o;
+      const d = o.ref ? diff.get(o.ref) : undefined;
+      return d ? { ...rest, diff: d } : rest;
+    });
   }
   return out;
 }

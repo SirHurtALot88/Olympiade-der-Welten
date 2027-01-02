@@ -108,6 +108,42 @@ export interface TaxOrder {
    */
   ebayVst?: number;
   country: string | null;
+  /** Bestellnummer (für die Zuordnung zu den Töpfen). */
+  ref?: string;
+  /**
+   * Anteil der Bestellung nach Differenzbesteuerung (§ 25a): Verkaufspreis und Einkaufspreis dieser Stücke (brutto). Fehlt er, läuft die ganze
+   * Bestellung mit 19 % auf den vollen Preis. Steuer auf diesen Anteil: 19/119 der Gesamtdifferenz des Zeitraums, nie negativ (bisherige Regel,
+   * Einzel- oder Gesamtdifferenz ist beim Steuerberater offen).
+   */
+  diff?: TaxOrderDiff;
+}
+
+export interface TaxOrderDiff {
+  vk: number;
+  ek: number;
+  /** Stück ohne Einkaufspreis (als EK 0 gerechnet, also vorsichtig mit vollem Preis). */
+  ohneEk: number;
+}
+
+/** Umsatzsteuer und Bemessung einer Bestellmenge nach Töpfen: 19 % auf den Regelteil, 19/119 auf die Gesamtdifferenz des § 25a-Teils. */
+export function umsatzsteuerNachToepfen(list: readonly TaxOrder[]): { ust: number; netto: number; regelBrutto: number; diffVk: number; diffEk: number; gesamtdifferenz: number; ohneEk: number } {
+  let regelBrutto = 0;
+  let diffVk = 0;
+  let diffEk = 0;
+  let ohneEk = 0;
+  for (const o of list) {
+    const g = o.revenue + o.shipping;
+    if (o.diff) {
+      const vk = Math.min(o.diff.vk, g);
+      diffVk += vk;
+      diffEk += o.diff.ek;
+      ohneEk += o.diff.ohneEk;
+      regelBrutto += g - vk;
+    } else regelBrutto += g;
+  }
+  const gesamtdifferenz = diffVk - diffEk;
+  const basis = regelBrutto + Math.max(0, gesamtdifferenz);
+  return { ust: basis * UST_IN_BRUTTO, netto: basis / (1 + UST_SATZ), regelBrutto, diffVk, diffEk, gesamtdifferenz, ohneEk };
 }
 
 /** Vorsteuer auf die geschätzten eBay-Gebühren einer Bestellung: `fees` netto (Regelbesteuerung) oder brutto (Probelauf). */
@@ -204,6 +240,8 @@ export interface QuarterTax {
   aboVst: number;
   /** Dasselbe für alle drei Monate des Quartals (fest, für die Hochrechnung). */
   aboVstQuartal: number;
+  /** Aufteilung nach Töpfen (Differenzbesteuerung ab 2027): Regelteil brutto, § 25a-Teil VK/EK brutto, Stück ohne EK. */
+  toepfe: { regelBrutto: number; diffVk: number; diffEk: number; gesamtdifferenz: number; ohneEk: number };
   /** Umsätze in Drittländer (mit 19 % gerechnet, steuerfrei nur mit Ausfuhrnachweis). */
   drittland: { orders: number; gross: number };
   /** EU-Privatkunden in diesem Quartal (Summe fürs Jahr in `euYear`). */
@@ -246,8 +284,9 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
   const aboVst = aboMonat * aboMonths.filter((m) => `${m}-01` <= (opts.today ?? "9999-12-31")).length;
 
   const gross = os.reduce((s, o) => s + o.revenue + o.shipping, 0);
-  const salesNet = gross / (1 + UST_SATZ);
-  const ustUmsatz = gross * UST_IN_BRUTTO;
+  const nachTopf = umsatzsteuerNachToepfen(os);
+  const salesNet = nachTopf.netto;
+  const ustUmsatz = nachTopf.ust;
   const ust = ustUmsatz + entnahmeUst;
   const belegVst = [...byKind.values()].reduce((s, v) => s + v, 0);
   const vorsteuer = [
@@ -276,6 +315,7 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
     belegVst: r2(belegVst),
     aboVst: r2(aboVst),
     aboVstQuartal: r2(aboVstQuartal),
+    toepfe: { regelBrutto: r2(nachTopf.regelBrutto), diffVk: r2(nachTopf.diffVk), diffEk: r2(nachTopf.diffEk), gesamtdifferenz: r2(nachTopf.gesamtdifferenz), ohneEk: nachTopf.ohneEk },
     drittland: sumOf(os.filter((o) => region(o) === "drittland")),
     eu: sumOf(os.filter((o) => region(o) === "eu")),
     months: months.map((m) => {
@@ -286,7 +326,7 @@ export function computeQuarter(id: QuarterId, orders: TaxOrder[], vouchers: TaxV
       const abo = ebayVoucherMonths.has(m) || `${m}-01` > (opts.today ?? "9999-12-31") ? 0 : aboMonat;
       const vst = mv.filter((v) => v.kind !== "entnahme").reduce((s, v) => s + vstOf(v), 0) + est + abo;
       const eUst = mv.filter((v) => v.kind === "entnahme").reduce((s, v) => s + v.amount * (v.rate / 100), 0);
-      return { month: m, orders: mo.length, gross: r2(g), ust: r2(g * UST_IN_BRUTTO + eUst), vorsteuer: r2(vst), ebayEstimated: est + abo > 0 };
+      return { month: m, orders: mo.length, gross: r2(g), ust: r2(umsatzsteuerNachToepfen(mo).ust + eUst), vorsteuer: r2(vst), ebayEstimated: est + abo > 0 };
     }),
   };
 }

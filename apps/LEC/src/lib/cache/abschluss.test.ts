@@ -35,9 +35,9 @@ describe("Zwischenspeicher abgeschlossener Monate und Quartale", () => {
     const live = await loadTaxOrdersLive(db.prisma, "2026-01-01", "2026-12-31");
     const a = await loadTaxOrders(db.prisma, "2026-01-01", "2026-12-31", { heute });
     expect(a).toEqual(live);
-    expect(await db.prisma.appSetting.findUnique({ where: { key: "abschluss:steuer-bestellungen:2026-Q3" } })).not.toBeNull();
+    expect(await db.prisma.appSetting.findUnique({ where: { key: "abschluss:steuer-bestellungen-v2:2026-Q3" } })).not.toBeNull();
     // Q4 läuft noch: nicht gespeichert.
-    expect(await db.prisma.appSetting.findUnique({ where: { key: "abschluss:steuer-bestellungen:2026-Q4" } })).toBeNull();
+    expect(await db.prisma.appSetting.findUnique({ where: { key: "abschluss:steuer-bestellungen-v2:2026-Q4" } })).toBeNull();
     // Nachträglich Versanddatum gesetzt (Q3-Bestellung geht erst im Q4 raus): der Fingerabdruck ändert sich, das Ergebnis folgt.
     await db.prisma.shopOrder.update({ where: { ref: "A2" }, data: { shippedAt: new Date("2026-10-02T08:00:00Z") } });
     const b = await loadTaxOrders(db.prisma, "2026-07-01", "2026-09-30", { heute });
