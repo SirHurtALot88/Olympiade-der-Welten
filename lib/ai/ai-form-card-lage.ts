@@ -10,6 +10,7 @@ import type { KartenCharakter, KartenLage, KartenLageSpiel } from "@/lib/ai/ai-f
 import { klubHandelVon } from "@/lib/klub/klub-handel-lesen";
 import { charakterAusIdentitaet, managerCharakterFuer } from "@/lib/ai/manager-charakter";
 import { kiDuellAktivFuer } from "@/lib/resolve/ki-duell";
+import { klubNutzenAktivFuer } from "@/lib/resolve/klub-nutzen";
 
 /** Duelle klug spielen (`kiDuell`): Anteil der Seiten, die der Manager bei den Formkarten anders sieht als die Raenge. @stellschraube */
 export const KI_DUELL_KARTEN_STREUUNG = 0.3;
@@ -91,10 +92,10 @@ export function baueKartenLage(context: KartenLageKontext): KartenLage | null {
   const disciplineIds = [...new Set(plan.flatMap((e) => [e.discipline1?.disciplineId, e.discipline2?.disciplineId]).filter((d): d is string => Boolean(d)))];
   const bild = ligaBild(gameState, liga, teamIds, disciplineIds);
 
-  // Gescoutete Gegner: die eigenen Berichte, dazu die aus Klubgesprächen dieser Saison.
+  // Gescoutete Gegner: die eigenen Berichte, mit Regel `klubNutzen` dazu die aus Klubgesprächen dieser Saison.
   const gesichtet = new Set([
     ...(gameState.seasonState.scoutIntelByTeamId?.[teamId] ?? []).map((r) => r.playerId),
-    ...(klubHandelVon(gameState).berichte ?? []).flatMap((s) => {
+    ...(klubNutzenAktivFuer(gameState, context.matchdayId) ? (klubHandelVon(gameState).berichte ?? []) : []).flatMap((s) => {
       const [paar, playerId, seasonId] = s.split(":");
       return paar?.endsWith(`>${teamId}`) && seasonId === gameState.season.id && playerId ? [playerId] : [];
     }),

@@ -4,7 +4,7 @@ import type { GameState } from "@/lib/data/olyDataTypes";
 import { postenPunkte } from "@/lib/klub/klub-gespraech-punkte";
 import { postenWert } from "@/lib/klub/klub-handel-bewertung";
 
-function spielstand(stufe: number | null): GameState {
+function spielstand(stufe: number | null, regel = true): GameState {
   return {
     season: { id: "season-1", currentMatchday: 3, matchdayIds: [] },
     matchdayState: { matchdayId: "md3" },
@@ -16,6 +16,7 @@ function spielstand(stufe: number | null): GameState {
       seasonId: "season-1",
       matchdayResults: [],
       schedule: [],
+      ...(regel ? { klubNutzen: { seasonId: "season-1", wechsel: [{ ab: null, format: "neu" }], ursprung: "neu" } } : {}),
       transferWishlist: stufe == null ? [] : [{ teamId: "H-T", playerId: "p1", ki: { stufe } }],
     },
   } as unknown as GameState;
@@ -30,6 +31,12 @@ describe("Klubgespräch: Punkte je Posten", () => {
       expect(postenPunkte(gs, "T-G", "H-T", recht, "gebe")?.punkte).toBe(0);
       expect(postenWert(gs, "T-G", "H-T", recht, "gebe").nutzen).toBe(0);
     }
+  });
+
+  it("laufendes Spiel ohne Regel: die KI gibt noch etwas, also nie „0 / nichts“", () => {
+    const gs = spielstand(null, false);
+    expect(postenWert(gs, "T-G", "H-T", recht, "gebe").nutzen).toBeGreaterThan(0);
+    expect(postenPunkte(gs, "T-G", "H-T", recht, "gebe")).toMatchObject({ wenig: true });
   });
 
   it("will er ihn, sind es ganze Punkte in Grün (nie Nachkommastellen, sonst verrät sich der Marktwert)", () => {

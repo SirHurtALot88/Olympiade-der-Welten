@@ -10,6 +10,7 @@ import { gegnerSpitze, willSpieler } from "@/lib/klub/klub-wille";
 import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon, laufendeAbmachungen, saisonNr } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
+import { klubNutzenAktivFuer } from "@/lib/resolve/klub-nutzen";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutKraftBekannte } from "@/lib/scouting/scout-kraft";
 
@@ -119,7 +120,7 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
   const g = klubGewichte(gameState, gegen);
   const mw = (id: string) => marktwertFuerId(gameState, id);
   // Chris, 02.01.: was ein KI-Klub bekommt, zählt nur, wenn es bei ihm etwas tut.
-  const ohneNutzen = (playerId: string) => istKiTeam(gameState, gegen) && !willSpieler(gameState, gegen, playerId);
+  const ohneNutzen = (playerId: string) => klubNutzenAktivFuer(gameState) && istKiTeam(gameState, gegen) && !willSpieler(gameState, gegen, playerId);
   switch (posten.art) {
     case "geld":
       return spalte === "gebe" ? { nutzen: posten.betrag * g.geld, kosten: 0 } : { nutzen: 0, kosten: posten.betrag * g.geld };
