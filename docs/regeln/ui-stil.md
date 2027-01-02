@@ -191,7 +191,7 @@ Maßgeblich ist die **Untergrenze des sichtbaren Bereichs** bzw. der exakte Wert
 ## Tutorial (13.12.)
 
 - Overlay und Touren: `lib/tutorial/`, `app/foundation/tutorial/`; Ziele sind stabile `data-testid`, nie Texte. Neue Seite oder Umbau: Ziel-IDs in `lib/tutorial/touren.ts` mitpflegen (Wächter `tests/tutorial-touren.test.ts` prüft, dass jede ID im Quelltext existiert).
-- Reine Anzeige, Stand je Manager in `seasonState.tutorialStand[ownerId]`, Notbremse `OLY_TUTORIAL=aus`; berührt nie Wertung oder Taktgeber. Konzept und Abweichungen: `docs/design/tutorial-konzept-07-12.md`.
+- Reine Anzeige, Stand je Manager in `seasonState.tutorialStand[ownerId]`, Notbremse `OLY_TUTORIAL=aus`; berührt nie Wertung oder Taktgeber. **„Tour beenden“ (auch das „×“) gilt je Manager in allen Spielständen** (Chris, 02.01.: „es sollte nur nicht ständig wiederkommen wenn man tour beenden drückt“; Tabelle `tutorial_abgeschaltet`, `lib/tutorial/tutorial-abschaltung.ts`); wieder starten nur über das „?“. Konzept und Abweichungen: `docs/design/tutorial-konzept-07-12.md`.
 
 ## Aufnahme-Kader: keine kahlen Figuren (Chris, 15.12.)
 

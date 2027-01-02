@@ -34,8 +34,8 @@ export type TutorialOverlayProps = {
   onZurueck: () => void;
   onSpaeter: () => void;
   onUeberspringen: () => void;
-  onNie: () => void;
-  onPause: () => void;
+  /** Die ganze Tour ist vorbei: nichts geht mehr von selbst auf, Neustart ueber das „?“. */
+  onBeenden: () => void;
   /** Klick ins Ziel (Pflicht-Schritt): die Tour geht weiter. */
   onZielKlick: () => void;
   hatZurueck: boolean;
@@ -60,10 +60,9 @@ function messeFreiHalten(zielAuswahl: string): TourRechteck[] {
 }
 
 export default function TutorialOverlay(props: TutorialOverlayProps) {
-  const { schritt, onWeiter, onZurueck, onSpaeter, onUeberspringen, onNie, onPause, onZielKlick } = props;
+  const { schritt, onWeiter, onZurueck, onSpaeter, onUeberspringen, onBeenden, onZielKlick } = props;
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [lage, setLage] = useState<TourLage | null>(null);
-  const [nie, setNie] = useState(false);
   const blaseRef = useRef<HTMLDivElement | null>(null);
   const handler = useRef({ onWeiter, onZurueck, onUeberspringen, onZielKlick });
   useEffect(() => {
@@ -176,7 +175,7 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
         <div className="tut-kopf">
           <span className="tut-art" data-testid="tutorial-art">{ART_WORT[schritt.art]}</span>
           <span className="tut-wo">{props.wo}</span>
-          <button type="button" className="tut-zu" onClick={onPause} aria-label="Tour schließen" title="Schließen (über das Fragezeichen wieder aufrufbar)">×</button>
+          <button type="button" className="tut-zu" onClick={onBeenden} aria-label="Tour beenden" title="Tour beenden (über das Fragezeichen wieder startbar)">×</button>
         </div>
         <h3>{schritt.titel}</h3>
         <dl>
@@ -209,19 +208,8 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
           )}
         </div>
         <div className="tut-ende">
-          <button type="button" onClick={onUeberspringen} data-testid="tutorial-ueberspringen">{props.istKapitel ? "Kapitel überspringen" : "Tour überspringen"}</button>
-          <label>
-            <input
-              type="checkbox"
-              checked={nie}
-              data-testid="tutorial-nie"
-              onChange={(e) => {
-                setNie(e.target.checked);
-                if (e.target.checked) onNie();
-              }}
-            />
-            Tutorial nie wieder zeigen
-          </label>
+          <button type="button" onClick={onUeberspringen} data-testid="tutorial-ueberspringen">{props.istKapitel ? "Kapitel überspringen" : "Nur diese Seite überspringen"}</button>
+          <button type="button" onClick={onBeenden} data-testid="tutorial-beenden" title="Wieder starten: über das Fragezeichen oben">Tour beenden</button>
         </div>
       </div>
     </div>,

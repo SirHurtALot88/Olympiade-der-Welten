@@ -7,6 +7,7 @@ import { koopSchreibkonfliktAntwort } from "@/lib/persistence/koop-schreibkonfli
 import { createPersistenceService } from "@/lib/persistence/persistence-service";
 import { notifyRoomGameplayWrite } from "@/lib/room/room-gameplay-write-notifier";
 import { authorizeServerRoomWrite } from "@/lib/room/server-authoritative-write-guard";
+import { istTutorialAbgeschaltet, merkeTutorialAbschaltung } from "@/lib/tutorial/tutorial-abschaltung";
 import { tutorialAktivAusEnv } from "@/lib/tutorial/tutorial-schalter";
 import { pruefeTutorialAktion, setzeTutorialStand, tutorialBesitzerFuerTeam, tutorialStandFuer } from "@/lib/tutorial/tutorial-stand";
 
@@ -23,9 +24,13 @@ type TutorialBody = {
   controlMode?: "human" | "ai" | "passive" | "manual" | null;
 } & Record<string, unknown>;
 
-/** Notbremse und Probe: sagt dem Browser, ob das Tutorial geladen werden darf (`OLY_TUTORIAL=aus` schaltet es ab). */
-export async function GET() {
-  return NextResponse.json({ aktiv: tutorialAktivAusEnv() });
+/**
+ * Notbremse und Probe: sagt dem Browser, ob das Tutorial geladen werden darf (`OLY_TUTORIAL=aus` schaltet es ab) und ob dieser Manager
+ * (`?besitzer=`) die Tour beendet hat.
+ */
+export async function GET(request: Request) {
+  const besitzer = new URL(request.url).searchParams.get("besitzer")?.trim();
+  return NextResponse.json({ aktiv: tutorialAktivAusEnv(), abgeschaltet: besitzer ? istTutorialAbgeschaltet(besitzer) : false });
 }
 
 /**
@@ -84,6 +89,7 @@ export async function POST(request: Request) {
     if (!besitzer) {
       return NextResponse.json({ success: false, error: "team_without_owner" }, { status: 409 });
     }
+    merkeTutorialAbschaltung(besitzer, aktion);
     const nextGameState = setzeTutorialStand(save.gameState, besitzer, aktion);
     if (nextGameState === save.gameState) {
       return NextResponse.json({

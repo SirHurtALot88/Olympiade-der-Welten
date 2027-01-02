@@ -208,6 +208,9 @@ function runMigrations(database: Database.Database) {
     );
   `);
 
+  // Tutorial (2.1.): „Tour beenden“ gilt je Manager ueber alle Spielstaende (lib/tutorial/tutorial-abschaltung.ts).
+  database.exec("CREATE TABLE IF NOT EXISTS tutorial_abgeschaltet (owner_id TEXT PRIMARY KEY, updated_at TEXT NOT NULL)");
+
   // PC-Abgleich (24.12., lib/pc-abgleich/ausleihe.ts): wer einen Spielstand gerade verliehen hat. Bleibt leer, solange `OLY_PC_ABGLEICH` aus ist.
   database.exec(`
     CREATE TABLE IF NOT EXISTS pc_ausleihen (
