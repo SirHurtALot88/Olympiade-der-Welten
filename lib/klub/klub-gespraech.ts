@@ -563,7 +563,10 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
     return mitHandel(stand, { ...h, anrufe: h.anrufe.map((a) => (a.id === anrufId ? { ...a, status } : a)) });
   };
   const einloesen = anruf.bekomme.find((p) => p.art === "einloesen");
+  const hindernis = anrufHindernis(gameState, meinTeamId, anruf);
   if (!ja) {
+    // Ein Ja ginge gar nicht: der Anruf verfällt wie ein unbeantworteter, der Gefallen bleibt geschuldet, niemand ist verärgert.
+    if (hindernis) return { ok: true, gameState: mitStatus(gameState, "verfallen"), antwort: null };
     let stand = mitStatus(gameState, "abgelehnt");
     if (einloesen?.art === "einloesen") {
       const h = klubHandelVon(stand);
@@ -572,7 +575,6 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
     }
     return { ok: true, gameState: stand, antwort: null };
   }
-  const hindernis = anrufHindernis(gameState, meinTeamId, anruf);
   if (hindernis) return { ok: false, grund: hindernis };
   if (!istKiTeam(gameState, anruf.vonTeamId)) {
     return { ok: true, gameState: mitStatus(schliesseAb(gameState, anruf.vonTeamId, meinTeamId, anruf.bekomme, anruf.gebe), "angenommen"), antwort: null };
