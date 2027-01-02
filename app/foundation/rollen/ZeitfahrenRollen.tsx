@@ -5,20 +5,19 @@ import { useState } from "react";
 
 import RollenBildschirm, { type RollenKarte } from "./RollenBildschirm";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import type { RollenWahlen } from "@/lib/rollen/rollen-plan";
+import { rollenZeichen, type RollenWahlen } from "@/lib/rollen/rollen-plan";
 import {
   ZF_ETAPPENPUNKTE,
   ZF_GRUNDTAKTIKEN,
   ZF_ROLLEN,
   istGrundtaktik,
   loeseRollenPlan,
+  zfMitmachWort,
   zfFolgtChance,
   zfKapitaenId,
-  zfMitmachWort,
-  zfPassung,
-  zfPlanSatz,
+  zfSatz,
+  zfUrteil,
   zfSkillWert,
-  zfWarum,
   type ZfFahrer,
 } from "@/lib/rollen/time-trial";
 import { zfFahrerVon } from "@/lib/rollen/time-trial-fahrer";
@@ -109,12 +108,14 @@ export default function ZeitfahrenRollen(props: Props) {
         ],
       });
     }
-    const zielName = p.fuer ? nameVon.get(p.fuer) ?? null : null;
+    const satz = zfSatz(fahrer, p.rolle, alle.find((f) => f.id === p.fuer), helfer.length > 0);
+    const mitmachen = zfMitmachWort(chance);
     return {
       id,
       name,
       portraitUrl,
       rolle,
+      zeichen: rollenZeichen(zfUrteil(fahrer, p.rolle, plan, alle)),
       eigene: Boolean(wahlen[id]),
       faehigkeiten: [
         { label: "Berg", wert: zfSkillWert(fahrer.attribute, "berg") },
@@ -122,18 +123,17 @@ export default function ZeitfahrenRollen(props: Props) {
         { label: "Dirt", wert: zfSkillWert(fahrer.attribute, "dirt") },
         { label: "Teamgeist", wert: Math.round(fahrer.teamgeist) },
       ],
-      warum: wahlen[id]?.rolle ? "Deine Wahl" : zfWarum(fahrer, p.rolle, alle),
-      mitmachen: p.rolle === "frei" ? { text: "Fährt nach eigenem Kopf", ton: "gut" } : p.rolle === "helfer" ? zfMitmachWort(chance) : { text: "Ja, das ist in seinem Sinn", ton: "gut" },
-      plan: zfPlanSatz(p.rolle, zielName),
-      planPreis: p.rolle === "helfer" ? "Kostet Puste und Plätze" : null,
+      satz: satz.text,
+      satzRot: satz.rot,
       optionen: ZF_ROLLEN.map((r) => {
-        const passung = zfPassung(fahrer, r.id);
-        const w = zfMitmachWort(chance);
-        return {
-          rolle: r,
-          passung,
-          beiSpieler: r.id === "frei" ? "fährt, wie er will" : r.id === "helfer" ? `Teamgeist ${Math.round(fahrer.teamgeist)}: ${w.text}` : passung.wert != null ? `Wert ${passung.wert}` : "",
-        };
+        const u = zfUrteil(fahrer, r.id, plan, alle);
+        const koennen = u.koennen === "gut" ? "gut" : u.koennen === "mittel" ? "geht" : "schwach";
+        const zeilen = [
+          r.id === "frei" ? "Fährt, wie er will." : u.zuSchwach ? "Zu langsam für seinen Schützling." : `Können: ${koennen}.`,
+          r.id === "helfer" ? `Macht er mit? ${mitmachen.text}.` : "",
+          u.bedarf > 0 ? "Fehlt dem Team noch." : u.bedarf < 0 ? "Ist schon besetzt." : "",
+        ];
+        return { rolle: r, zeichen: rollenZeichen(u), beiSpieler: zeilen.filter(Boolean).join(" ") };
       }),
       reihen,
     };

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { bereinigeRollen } from "@/lib/rollen/rollen-plan";
 import { ZF_ETAPPENPUNKTE, ZF_ROLLEN_IDS, ZF_SKILL_REZEPT, loeseRollenPlan, schlageRollenVor, zfFolgtChance, type ZfFahrer } from "@/lib/rollen/time-trial";
+import { rollenZeichen } from "@/lib/rollen/rollen-plan";
+import { zfSatz } from "@/lib/rollen/time-trial";
 
 const lese = (p: string) => readFileSync(p, "utf8");
 const fahrer = (id: string, eignung: number, teamgeist = 50, attribute: ZfFahrer["attribute"] = {}): ZfFahrer => ({ id, name: id, eignung, attribute, teamgeist, profi: 50 });
@@ -66,5 +68,21 @@ describe("Vorschlag und eigene Wahl", () => {
 describe("die Rolle kommt beim Motor an", () => {
   it("die Aufstellung wird samt Rolle in place uebernommen", () => {
     expect(lese("arena-engine/50-01-ui-werte-aufstellung-ki-spaehen.js")).toContain("place[n].rolle=e.rolle");
+  });
+});
+
+describe("Ein Zeichen je Rolle", () => {
+  it("Koennen ist der Start, ungern senkt, Teambedarf hebt oder senkt", () => {
+    expect(rollenZeichen({ koennen: "gut" })).toBe("hoch");
+    expect(rollenZeichen({ koennen: "gut", ungern: true })).toBe("gleich");
+    expect(rollenZeichen({ koennen: "mittel", bedarf: 1 })).toBe("hoch");
+    expect(rollenZeichen({ koennen: "schlecht" })).toBe("runter");
+  });
+  it("ein Helfer, der viel schwaecher als sein Schuetzling ist, wird gewarnt", () => {
+    const basis = { attribute: {}, teamgeist: 90, profi: 90 };
+    const schwach = { ...basis, id: "a", name: "A", eignung: 47 };
+    const stark = { ...basis, id: "b", name: "B", eignung: 73 };
+    expect(zfSatz(schwach, "helfer", stark, false).rot).toMatch(/Zu langsam/);
+    expect(zfSatz(stark, "helfer", schwach, false).rot).toMatch(/Kostet Puste/);
   });
 });

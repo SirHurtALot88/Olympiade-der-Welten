@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import type { GrundtaktikDef, RolleDef } from "@/lib/rollen/rollen-plan";
+import type { GrundtaktikDef, RolleDef, RollenZeichen } from "@/lib/rollen/rollen-plan";
 import "./rollen.css";
 
 export type RollenTon = "gut" | "mittel" | "schlecht";
@@ -19,14 +19,14 @@ export type RollenKarte = {
   name: string;
   portraitUrl?: string | null;
   rolle: RolleDef;
+  zeichen: RollenZeichen;
   /** Wahl des Managers (true) oder Vorschlag. */
   eigene: boolean;
   faehigkeiten: Array<{ label: string; wert: number }>;
-  warum: string;
-  mitmachen: { text: string; ton: RollenTon };
-  plan: string;
-  planPreis?: string | null;
-  optionen: Array<{ rolle: RolleDef; passung: { text: string; ton: RollenTon }; beiSpieler: string }>;
+  /** Ein kurzer Satz: was er aktiv tut; `satzRot` ist der Preis oder Haken. */
+  satz: string;
+  satzRot?: string | null;
+  optionen: Array<{ rolle: RolleDef; zeichen: RollenZeichen; beiSpieler: string }>;
   /** Auswahlreihen unter der Karte, z. B. "Helfer für wen?" und "Geht mit, wenn … ausreißt". */
   reihen: Array<{ schluessel: string; titel: string; ziele: RollenZiel[]; nurAnzeige?: boolean }>;
 };
@@ -50,6 +50,17 @@ type Props = {
 
 const ton = (t: RollenTon) => `rl-ton--${t}`;
 
+type Rahmen = { oben: number; links: number; ziel: Element | null };
+
+/** Wo der Bildschirm sitzt: unter dem Seitenkopf, neben dem Menue; "Fertig" an der Stelle von "Weiter". Ohne App-Rahmen die ganze Flaeche. */
+function messeRahmen(): Rahmen {
+  const inhalt = document.querySelector(".foundation-shell-content");
+  const ziel = document.querySelector(".foundation-shell-header-actions");
+  const kopf = ziel?.closest("header");
+  if (!inhalt || !ziel || !kopf) return { oben: 0, links: 0, ziel: null };
+  return { oben: Math.max(0, Math.round(kopf.getBoundingClientRect().bottom)), links: Math.max(0, Math.round(inhalt.getBoundingClientRect().left)), ziel };
+}
+
 function Bild({ url, name, klasse }: { url?: string | null; name: string; klasse: string }) {
   const [fehler, setFehler] = useState(false);
   return (
@@ -71,12 +82,18 @@ function RollenSchild({ rolle }: { rolle: RolleDef }) {
   );
 }
 
-function Erklaerung({ titel, tut, bringt, kostet, passt, beiSpieler, passung }: { titel: ReactNode; tut: string; bringt: string; kostet: string; passt?: string; beiSpieler?: { name: string; text: string }; passung?: { text: string; ton: RollenTon } }) {
+const ZEICHEN_WORT: Record<RollenZeichen, string> = { hoch: "passt gut", gleich: "geht", runter: "passt schlecht" };
+
+function Zeichen({ z }: { z: RollenZeichen }) {
+  return <span className={`rl-z rl-z--${z}`} role="img" aria-label={ZEICHEN_WORT[z]} />;
+}
+
+function Erklaerung({ titel, tut, bringt, kostet, passt, beiSpieler, zeichen }: { titel: ReactNode; tut: string; bringt: string; kostet: string; passt?: string; beiSpieler?: { name: string; text: string }; zeichen?: RollenZeichen }) {
   return (
     <div className="rl-erkl" role="tooltip">
       <div className="rl-erkl__kopf">
         {titel}
-        {passung ? <b className={ton(passung.ton)}>{passung.text}</b> : null}
+        {zeichen ? <Zeichen z={zeichen} /> : null}
       </div>
       <p>{tut}</p>
       <p className="rl-ton--gut">▲ {bringt}</p>
@@ -97,19 +114,42 @@ export default function RollenBildschirm(props: Props) {
   const [offen, setOffen] = useState<string | null>(null);
   const [zeige, setZeige] = useState<{ karte: string; rolle: string } | null>(null);
   const [taktikTipp, setTaktikTipp] = useState<string | null>(null);
-  const [bereit, setBereit] = useState(false);
+  const [rahmen, setRahmen] = useState<Rahmen | null>(null);
+  const { onSchliessen } = props;
   useEffect(() => {
-    setBereit(true);
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === "Escape") props.onSchliessen();
+    const messen = () => setRahmen(messeRahmen());
+    messen();
+    window.addEventListener("resize", messen);
+    document.body.classList.add("rl-offen");
+    return () => {
+      window.removeEventListener("resize", messen);
+      document.body.classList.remove("rl-offen");
     };
-    window.addEventListener("keydown", taste);
-    return () => window.removeEventListener("keydown", taste);
-  }, [props]);
-  if (!bereit) return null;
+  }, []);
+  useEffect(() => {
+    // Fangphase: die Leertaste gehoert hier "Fertig" und darf den verdeckten "Weiter"-Knopf nicht ausloesen.
+    const taste = (e: KeyboardEvent) => {
+      const aufKnopf = e.target instanceof HTMLElement && e.target.closest("button, input, select, textarea");
+      if (e.key === "Escape" || (e.code === "Space" && !aufKnopf)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onSchliessen();
+      }
+    };
+    window.addEventListener("keydown", taste, true);
+    return () => window.removeEventListener("keydown", taste, true);
+  }, [onSchliessen]);
+  if (!rahmen) return null;
   const eigene = karten.some((k) => k.eigene);
+  const fertig = (
+    <div className="foundation-takt is-weiter rl-takt">
+      <button type="button" className="foundation-takt-knopf foundation-global-next-button is-ready" onClick={props.onSchliessen} data-testid="rollen-schliessen">
+        Fertig
+      </button>
+    </div>
+  );
   return createPortal(
-    <div className="rl-flaeche" role="dialog" aria-modal="true" aria-label={props.ueberzeile} data-testid="rollen-bildschirm">
+    <><div className="rl-flaeche" style={{ top: rahmen.oben, left: rahmen.links }} role="dialog" aria-label={props.ueberzeile} data-testid="rollen-bildschirm">
       <header className="rl-kopf">
         {props.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -119,7 +159,7 @@ export default function RollenBildschirm(props: Props) {
           <small>{props.ueberzeile}</small>
           <h2>{props.titel}</h2>
         </div>
-        <button type="button" className="rl-zurueck" onClick={props.onSchliessen} data-testid="rollen-schliessen">Fertig</button>
+        {rahmen.ziel ? null : fertig}
       </header>
       <div className="rl-strecken">{props.strecken}</div>
       <div className="rl-taktik">
@@ -144,43 +184,44 @@ export default function RollenBildschirm(props: Props) {
       <div className="rl-karten" style={{ "--rl-n": karten.length } as React.CSSProperties}>
         {karten.map((k) => (
           <article key={k.id} className="rl-karte" style={{ "--rl-farbe": k.rolle.farbe } as React.CSSProperties} data-testid={`rollen-karte-${k.id}`}>
-            <div className="rl-karte__kopf">
+            <div className="rl-bild">
               <Bild url={k.portraitUrl} name={k.name} klasse="rl-por" />
-              <div>
-                <h3>{k.name}</h3>
-                <div className="rl-wahl">
-                  <button type="button" className="rl-wahl__knopf" disabled={gesperrt} aria-expanded={offen === k.id} onClick={() => setOffen(offen === k.id ? null : k.id)}>
-                    <RollenSchild rolle={k.rolle} /> <span aria-hidden="true">▾</span>
-                  </button>
-                  {offen === k.id ? (
-                    <div className="rl-menue" onMouseLeave={() => setZeige(null)}>
-                      {k.optionen.map((o) => (
-                        <button
-                          key={o.rolle.id}
-                          type="button"
-                          className={o.rolle.id === k.rolle.id ? "is-an" : ""}
-                          onMouseEnter={() => setZeige({ karte: k.id, rolle: o.rolle.id })}
-                          onFocus={() => setZeige({ karte: k.id, rolle: o.rolle.id })}
-                          onClick={() => {
-                            props.onRolle(k.id, o.rolle.id);
-                            setOffen(null);
-                            setZeige(null);
-                          }}
-                        >
-                          <RollenSchild rolle={o.rolle} />
-                          <b className={ton(o.passung.ton)}>{o.passung.text}</b>
-                        </button>
-                      ))}
-                      {zeige?.karte === k.id
-                        ? (() => {
-                            const o = k.optionen.find((x) => x.rolle.id === zeige.rolle);
-                            return o ? <Erklaerung titel={<RollenSchild rolle={o.rolle} />} tut={o.rolle.tut} bringt={o.rolle.bringt} kostet={o.rolle.kostet} passt={o.rolle.passt} beiSpieler={{ name: k.name, text: o.beiSpieler }} passung={o.passung} /> : null;
-                          })()
-                        : null}
-                    </div>
-                  ) : null}
+              <h3>{k.name}</h3>
+            </div>
+            <div className="rl-wahl">
+              <button type="button" className="rl-wahl__knopf" disabled={gesperrt} aria-expanded={offen === k.id} onClick={() => setOffen(offen === k.id ? null : k.id)}>
+                <RollenSchild rolle={k.rolle} /> <Zeichen z={k.zeichen} /> <span aria-hidden="true">▾</span>
+              </button>
+              {offen === k.id ? (
+                <div className="rl-menue" onMouseLeave={() => setZeige(null)}>
+                  {k.optionen.map((o) => (
+                    <button
+                      key={o.rolle.id}
+                      type="button"
+                      className={o.rolle.id === k.rolle.id ? "is-an" : ""}
+                      onMouseEnter={() => setZeige({ karte: k.id, rolle: o.rolle.id })}
+                      onFocus={() => setZeige({ karte: k.id, rolle: o.rolle.id })}
+                      onClick={() => {
+                        props.onRolle(k.id, o.rolle.id);
+                        setOffen(null);
+                        setZeige(null);
+                      }}
+                    >
+                      <span>
+                        <b style={{ color: o.rolle.farbe }}>{o.rolle.zeichen} {o.rolle.name}</b>
+                        <small>{o.rolle.tut}</small>
+                      </span>
+                      <Zeichen z={o.zeichen} />
+                    </button>
+                  ))}
+                  {zeige?.karte === k.id
+                    ? (() => {
+                        const o = k.optionen.find((x) => x.rolle.id === zeige.rolle);
+                        return o ? <Erklaerung titel={<RollenSchild rolle={o.rolle} />} tut={o.rolle.tut} bringt={o.rolle.bringt} kostet={o.rolle.kostet} passt={o.rolle.passt} beiSpieler={{ name: k.name, text: o.beiSpieler }} zeichen={o.zeichen} /> : null;
+                      })()
+                    : null}
                 </div>
-              </div>
+              ) : null}
             </div>
             <dl className="rl-werte">
               {k.faehigkeiten.map((f) => (
@@ -188,23 +229,11 @@ export default function RollenBildschirm(props: Props) {
                   <dt>{f.label}</dt>
                   <dd>
                     <span><i className={ton(f.wert >= 60 ? "gut" : f.wert >= 45 ? "mittel" : "schlecht")} style={{ width: `${Math.max(1, Math.min(100, f.wert))}%` }} /></span>
-                    <b>{f.wert}</b>
                   </dd>
                 </div>
               ))}
             </dl>
-            <div className="rl-block">
-              <small>Warum</small>
-              <p>{k.warum}</p>
-            </div>
-            <div className="rl-block">
-              <small>Macht die Rolle mit?</small>
-              <p className={ton(k.mitmachen.ton)}>{k.mitmachen.text}</p>
-            </div>
-            <div className="rl-block">
-              <small>Plan</small>
-              <p>{k.plan}{k.planPreis ? <span className="rl-ton--schlecht"> {k.planPreis}</span> : null}</p>
-            </div>
+            <p className="rl-satz">{k.satz}{k.satzRot ? <span className="rl-ton--schlecht"> {k.satzRot}</span> : null}</p>
             {k.reihen.map((r) => (
               <div key={r.schluessel} className="rl-block">
                 <small>{r.titel}</small>
@@ -223,7 +252,7 @@ export default function RollenBildschirm(props: Props) {
         ))}
       </div>
       {props.fuss ? <footer className="rl-fuss">{props.fuss}</footer> : null}
-    </div>,
+    </div>{rahmen.ziel ? createPortal(fertig, rahmen.ziel) : null}</>,
     document.body,
   );
 }

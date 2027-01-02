@@ -24,6 +24,20 @@ export type RolleDef = {
 
 export type GrundtaktikDef = { id: string; name: string; tut: string; bringt: string; kostet: string };
 
+/** Das eine Zeichen je Rolle (Chris, 02.01. 21:02): gruenes Dreieck, gelber Strich, rotes Dreieck. */
+export type RollenZeichen = "hoch" | "gleich" | "runter";
+
+/** Soll das Zeichen mitzaehlen, was dem Team noch fehlt? Vorschlag des Konzepts, von Chris noch nicht bestaetigt - hier abschaltbar. */
+export const ROLLEN_ZEICHEN_MIT_TEAMBEDARF = true;
+
+/** Koennen ist der Start (gut 2, geht 1, schwach 0), ungern senkt um eine Stufe, der Teambedarf hebt (+1) oder senkt (-1). */
+export function rollenZeichen(e: { koennen: "gut" | "mittel" | "schlecht"; ungern?: boolean; bedarf?: -1 | 0 | 1 }): RollenZeichen {
+  let n = e.koennen === "gut" ? 2 : e.koennen === "mittel" ? 1 : 0;
+  if (e.ungern) n -= 1;
+  if (ROLLEN_ZEICHEN_MIT_TEAMBEDARF) n += e.bedarf ?? 0;
+  return n >= 2 ? "hoch" : n >= 1 ? "gleich" : "runter";
+}
+
 /** Nur gueltige Rollen und erlaubte Spieler; leer -> null (Feld fehlt = Vorschlag). */
 export function bereinigeRollen(plan: unknown, erlaubt: ReadonlySet<string>, rollenIds: ReadonlySet<string>): RollenWahlen | null {
   if (!plan || typeof plan !== "object") return null;

@@ -157,33 +157,49 @@ export function zfPassung(f: ZfFahrer, rolle: string): ZfPassung {
   }
 }
 
-/** Ein Satz, warum die Rolle hier sitzt. */
-export function zfWarum(f: ZfFahrer, rolle: string, fahrer: readonly ZfFahrer[]): string {
-  const platz = (wert: (x: ZfFahrer) => number) => 1 + fahrer.filter((x) => wert(x) > wert(f)).length;
-  const berg = zfSkillWert(f.attribute, "berg");
-  const sprint = zfSkillWert(f.attribute, "sprint");
-  const nr = (n: number) => (n === 1 ? "am stärksten" : `der ${n}. im Team`);
-  switch (rolle) {
-    case "kapitaen": return f.kapitaen ? "Trägt die Binde" : `Auf dieser Strecke ${nr(platz((x) => x.eignung))}`;
-    case "helfer": return `Teamgeist ${Math.round(f.teamgeist)}, ${f.teamgeist >= 60 ? "arbeitet gern für andere" : "arbeitet eher für sich"}`;
-    case "bergfahrer": return `Berg ${berg}: ${nr(platz((x) => zfSkillWert(x.attribute, "berg")))}`;
-    case "sprinter": return `Sprint ${sprint}: ${nr(platz((x) => zfSkillWert(x.attribute, "sprint")))}`;
-    case "ausreisser": return `Durchhalten ${zfSkillWert(f.attribute, "ausdauer")}, fährt gern vorn weg`;
-    case "spezialist": return `Dirt ${zfSkillWert(f.attribute, "dirt")}, sicher auf schlechtem Boden`;
-    default: return "Keine Rolle passt klar besser, er fährt nach eigenem Kopf";
-  }
+/** Ab diesem Eignungsabstand kommt ein Helfer im Rennen kaum vor seinen Schuetzling (Faustregel aus Proberennen 02.01.: 26 Punkte gar nicht, 5 Punkte gut). */
+export const ZF_HELFER_ZU_SCHWACH = 15;
+
+export function zfHelferZuSchwach(helfer: ZfFahrer, ziel: ZfFahrer | undefined): boolean {
+  return Boolean(ziel) && ziel!.eignung - helfer.eignung > ZF_HELFER_ZU_SCHWACH;
 }
 
-/** Der Plan in einem Satz. */
-export function zfPlanSatz(rolle: string, zielName: string | null): string {
+/** Braucht das Team diese Rolle noch? +1 fehlt, -1 schon besetzt. Gezaehlt wird, was die ANDEREN tun. */
+export function zfBedarf(id: string, rolle: string, plan: Record<string, ZfPlanEintrag>): -1 | 0 | 1 {
+  if (rolle === "frei") return 0;
+  const andere = Object.entries(plan).filter(([x]) => x !== id).map(([, p]) => p.rolle);
+  const schon = andere.filter((r) => r === rolle).length;
+  if (rolle === "kapitaen") return schon > 0 ? -1 : 1;
+  if (rolle === "helfer") return schon >= 2 ? -1 : schon === 0 ? 1 : 0;
+  return schon > 0 ? -1 : 0;
+}
+
+/** Koennen, Mögen und Bedarf fuer das eine Zeichen. */
+export function zfUrteil(f: ZfFahrer, rolle: string, plan: Record<string, ZfPlanEintrag>, fahrer: readonly ZfFahrer[]) {
+  const passung = zfPassung(f, rolle);
+  const ungern = rolle === "helfer" && zfFolgtChance(f.teamgeist, f.profi) < 0.6;
+  const zielId = plan[f.id]?.rolle === "helfer" ? plan[f.id]?.fuer : fahrer.find((x) => x.id !== f.id && plan[x.id]?.rolle === "kapitaen")?.id;
+  const zuSchwach = rolle === "helfer" && zfHelferZuSchwach(f, fahrer.find((x) => x.id === zielId));
+  const bedarf = zfBedarf(f.id, rolle, plan);
+  const koennen = zuSchwach ? ("schlecht" as const) : passung.ton;
+  return { koennen, ungern, bedarf: zuSchwach ? (0 as const) : bedarf, zuSchwach };
+}
+
+/** Ein kurzer Satz: was er aktiv tut. `rot` ist der Preis oder Haken. */
+export function zfSatz(f: ZfFahrer, rolle: string, ziel: ZfFahrer | undefined, hatHelfer: boolean): { text: string; rot: string | null } {
   switch (rolle) {
-    case "kapitaen": return "Hinter den Helfern sparen, einmal richtig angreifen";
-    case "helfer": return zielName ? `Vor ${zielName} im Wind fahren` : "Vor dem Kapitän im Wind fahren";
-    case "bergfahrer": return "Im Flachen sparen, am Anstieg angreifen";
-    case "ausreisser": return "Früh wegfahren, wenn das Feld zögert";
-    case "sprinter": return "Im Feld bleiben, am Ende anziehen";
-    case "spezialist": return "Auf Pflaster und Dirt angreifen";
-    default: return "Fährt, wie es ihm passt";
+    case "kapitaen": return { text: hatHelfer ? "Spart hinter seinen Helfern und greift einmal richtig an." : "Fährt selbst im Wind und greift einmal richtig an.", rot: null };
+    case "helfer": {
+      const text = `Fährt vor ${ziel?.name ?? "dem Kapitän"} im Wind.`;
+      if (zfHelferZuSchwach(f, ziel)) return { text, rot: "Zu langsam für ihn, kommt kaum nach vorn." };
+      if (zfFolgtChance(f.teamgeist, f.profi) < 0.4) return { text, rot: "Hört aber selten." };
+      return { text, rot: "Kostet Puste und Plätze." };
+    }
+    case "bergfahrer": return { text: "Spart im Flachen und greift am Anstieg an.", rot: null };
+    case "ausreisser": return { text: "Fährt früh weg, wenn das Feld zögert.", rot: "Wird er gestellt, ist er leer." };
+    case "sprinter": return { text: "Bleibt im Feld und zieht kurz vor dem Ziel an.", rot: null };
+    case "spezialist": return { text: "Greift auf Pflaster und Dirt an.", rot: null };
+    default: return { text: "Entscheidet selbst, was er tut.", rot: null };
   }
 }
 
