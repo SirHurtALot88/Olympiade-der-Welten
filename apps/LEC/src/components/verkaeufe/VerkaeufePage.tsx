@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import "./verkaeufe.css";
-import { berechneSummen, berechneZeile, type EingabeFeld, type VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
+import { JahresVergleich, MaterialQuote, VerlaufDiagramm } from "./Diagramme";
+import { jahresSumme, monatsWerte, zwoelfMonate, type Vergleich } from "@/lib/verkaeufe/auswertung";
+import { berechneSummen, berechneZeile, type EingabeFeld, type UstQuoten, type VerkaufTabelle } from "@/lib/verkaeufe/tabelle";
 
 const f2 = (n: number | null) => (n === null ? "–" : n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const eur = (n: number | null) => (n === null ? "–" : `${f2(n)} €`);
@@ -12,7 +14,8 @@ const anzeige = (roh: string | null) => (roh ?? "").replace(/\./g, ",");
 const SPALTEN: { feld: EingabeFeld | null; key: string; kopf: string }[] = [
   { feld: "b", key: "b", kopf: "Umsatz eBay" },
   { feld: "c", key: "c", kopf: "Verkaufskosten inkl. Shopgebühr" },
-  { feld: null, key: "e", kopf: "Umsatz nach Kosten" },
+  { feld: null, key: "ust", kopf: "Umsatzsteuer (ab 2027)" },
+  { feld: null, key: "e", kopf: "Netto nach Kosten" },
   { feld: null, key: "g", kopf: "VK-Kosten in %" },
   { feld: null, key: "i", kopf: "VK inkl. Briefmarken in %" },
   { feld: null, key: "j", kopf: "Umsatz / Tag" },
@@ -37,6 +40,18 @@ function formatiere(key: string, v: number | null): string {
   return eur(v);
 }
 
+function Kachel({ titel, v, wenigerIstGut }: { titel: string; v: Vergleich; wenigerIstGut?: boolean }) {
+  const delta = v.vorher === null || v.vorher === 0 ? null : (v.aktuell - v.vorher) / Math.abs(v.vorher);
+  const gut = delta === null ? null : wenigerIstGut ? delta <= 0 : delta >= 0;
+  return (
+    <div className="vk-kachel">
+      <div className="t">{titel}</div>
+      <div className="w">{eur(v.aktuell)}</div>
+      <div className={`d${gut === null ? "" : gut ? " gut" : " schlecht"}`}>{delta === null ? "kein Vorjahresvergleich" : `${delta >= 0 ? "+" : ""}${pct(delta)} zu den 12 Monaten davor`}</div>
+    </div>
+  );
+}
+
 function ZelleEingabe({ roh, onSave }: { roh: string | null; onSave: (text: string) => Promise<string | null> }) {
   const [text, setText] = useState(anzeige(roh));
   const [fehler, setFehler] = useState<string | null>(null);
@@ -50,14 +65,13 @@ function ZelleEingabe({ roh, onSave }: { roh: string | null; onSave: (text: stri
   return <input value={text} title={fehler ?? undefined} aria-invalid={fehler ? true : undefined} style={fehler ? { outline: "2px solid var(--crit)" } : undefined} onChange={(e) => setText(e.target.value)} onBlur={() => void speichern()} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} inputMode="decimal" />;
 }
 
-export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabelle | null; heute: string }) {
+export function VerkaeufePage({ tabelle: start, heute, quoten }: { tabelle: VerkaufTabelle | null; heute: string; quoten?: UstQuoten }) {
   const [t, setT] = useState<VerkaufTabelle | null>(start);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [t === null]);
+  // Aktuelles und voriges Jahr offen, ältere eingeklappt.
+  const [offen, setOffen] = useState<Record<string, boolean>>({});
+  const istOffen = (j: string) => offen[j] ?? Number(j) >= Number(heute.slice(0, 4)) - 1;
 
   async function setze(monat: string, feld: string, wert: string): Promise<string | null> {
     const r = await fetch("/api/ebay-verkaeufe/zelle", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ monat, feld, wert }) }).catch(() => null);
@@ -91,15 +105,39 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
     );
   }
 
-  const ber = t.zeilen.map((z, i) => berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute));
-  const sum = berechneSummen(t, heute);
+  const ber = t.zeilen.map((z, i) => berechneZeile(z, i > 0 ? t.zeilen[i - 1] : null, heute, quoten));
+  const sum = berechneSummen(t, heute, quoten);
   const letzter = t.zeilen[t.zeilen.length - 1];
   const [ly, lm] = letzter.monat.split("-").map(Number);
   const naechster = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, "0")}`;
+  const werte = monatsWerte(t, heute, quoten);
+  const jahre = [...new Set(t.zeilen.map((z) => z.monat.slice(0, 4)))].reverse();
   const zahl = (z: (typeof t.zeilen)[number], r: (typeof ber)[number], key: string): number | null => (key in r ? (r as unknown as Record<string, number | null>)[key] : null) ?? null;
 
   return (
     <div className="vk-wrap">
+      <div className="vk-kacheln">
+        <Kachel titel="Umsatz, letzte 12 Monate" v={zwoelfMonate(werte, (w) => w.umsatz)} />
+        <Kachel titel="Netto nach Verkaufskosten" v={zwoelfMonate(werte, (w) => w.netto)} />
+        <Kachel titel="Gewinn" v={zwoelfMonate(werte, (w) => w.gewinn)} />
+        <Kachel titel="Einkauf Cardmarket" v={zwoelfMonate(werte, (w) => w.einkauf)} wenigerIstGut />
+      </div>
+      <div className="vk-grafiken">
+        <div className="vk-grafik">
+          <h3>Verlauf, letzte 24 Monate</h3>
+          <VerlaufDiagramm werte={werte} />
+          <div className="vk-legende"><span><i className="l-umsatz" />Umsatz</span><span><i className="l-netto" />nach Verkaufskosten</span><span><i className="l-gewinn" />Gewinn</span></div>
+        </div>
+        <div className="vk-grafik">
+          <h3>Umsatz im Jahresvergleich</h3>
+          <JahresVergleich werte={werte} />
+        </div>
+        <div className="vk-grafik">
+          <h3>Einkauf in Prozent vom Umsatz</h3>
+          <MaterialQuote werte={werte} />
+        </div>
+      </div>
+      <div className="bst-sub">Grafiken und Kennzahlen zählen nur abgeschlossene Monate, der laufende steht in der Tabelle unten. Ab Januar 2027 rechnet „Netto“ und „Gewinn“ ohne Umsatzsteuer, davor galten Bruttowerte (Kleinunternehmer). Umsatz und Verkaufskosten trägst du weiter so ein, wie eBay sie zeigt.</div>
       {t.notizen.length > 0 && <div className="bst-sub">{t.notizen.join(" · ")}</div>}
       <div className="vk-tools">
         <span>Gelb = Eingabe (Zahl oder Rechnung wie =10+20). Mit Enter oder beim Verlassen der Zelle gespeichert, jede Änderung bleibt im Protokoll.</span>
@@ -108,7 +146,7 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
         )}
         {info && <span role="status">{info}</span>}
       </div>
-      <div className="vk-scroll" ref={scroll}>
+      <div className="vk-scroll">
         <table className="vk-table">
           <thead>
             <tr>
@@ -117,21 +155,30 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
             </tr>
           </thead>
           <tbody>
-            {t.zeilen.map((z, i) => {
-              const r = ber[i];
+            {jahre.map((j) => {
+              const js = jahresSumme(t, j, heute, quoten);
+              const jw: Record<string, number> = { b: js.umsatz, c: js.kosten, e: js.netto, p: js.p, q: js.q, r: js.r, s: js.s, t: js.t, u: js.gewinn };
               return (
-                <tr key={z.monat} className={z.monat === heute.slice(0, 7) ? "akt" : undefined}>
-                  <td className="mon">{z.monat}</td>
-                  {SPALTEN.map((s) => {
-                    if (s.feld) return <td key={s.key} className="ein"><ZelleEingabe roh={z[s.feld]} onSave={(w) => setze(z.monat, s.feld as string, w)} /></td>;
-                    const v = zahl(z, r, s.key);
-                    return <td key={s.key} className={v !== null && v < 0 ? "neg" : undefined}>{formatiere(s.key, v)}</td>;
-                  })}
-                </tr>
+                <Fragment key={j}>
+                  <tr className="jahr">
+                    <td className="mon"><button type="button" aria-expanded={istOffen(j)} onClick={() => setOffen({ ...offen, [j]: !istOffen(j) })}>{istOffen(j) ? "▾" : "▸"} {j}</button></td>
+                    {SPALTEN.map((s) => <td key={s.key}>{s.key in jw ? eur(jw[s.key]) : ""}</td>)}
+                  </tr>
+                  {istOffen(j) && t.zeilen.map((z, i) => ({ z, r: ber[i] })).filter(({ z }) => z.monat.startsWith(j)).reverse().map(({ z, r }) => (
+                    <tr key={z.monat} className={z.monat === heute.slice(0, 7) ? "akt" : undefined}>
+                      <td className="mon">{z.monat}</td>
+                      {SPALTEN.map((s) => {
+                        if (s.feld) return <td key={s.key} className="ein"><ZelleEingabe roh={z[s.feld]} onSave={(w) => setze(z.monat, s.feld as string, w)} /></td>;
+                        const v = zahl(z, r, s.key);
+                        return <td key={s.key} className={v !== null && v < 0 ? "neg" : undefined}>{formatiere(s.key, v)}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </Fragment>
               );
             })}
             <tr className="sum">
-              <td className="mon">Summe</td>
+              <td className="mon">Gesamt</td>
               {SPALTEN.map((s) => {
                 const v = s.key === "m" || s.key === "n" || s.key === "o" || s.key === "v" || s.key === "w" ? null : ((sum as unknown as Record<string, number | null>)[s.key] ?? null);
                 return <td key={s.key}>{s.key === "m" || s.key === "n" || s.key === "o" || s.key === "v" || s.key === "w" ? "" : formatiere(s.key, v)}</td>;
@@ -140,7 +187,7 @@ export function VerkaeufePage({ tabelle: start, heute }: { tabelle: VerkaufTabel
           </tbody>
         </table>
       </div>
-      <div className="bst-sub">Summen wie in der Excel: Umsatz und Kosten über alle Monate, Einkauf und Gewinn von {t.bereiche.pqrsu.von} bis {t.bereiche.pqrsu.bis}, Tagesschnitt von {t.bereiche.jk.von} bis {t.bereiche.jk.bis}.</div>
+      <div className="bst-sub">Zeile „Gesamt“ wie in der Excel: Umsatz und Kosten über alle Monate, Einkauf und Gewinn von {t.bereiche.pqrsu.von} bis {t.bereiche.pqrsu.bis}, Tagesschnitt von {t.bereiche.jk.von} bis {t.bereiche.jk.bis}.</div>
     </div>
   );
 }
