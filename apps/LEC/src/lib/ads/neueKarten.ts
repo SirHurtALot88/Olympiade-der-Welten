@@ -18,7 +18,7 @@ export function startsatzFuerPreis(preis: number | null | undefined): number {
   return preis !== null && preis !== undefined && preis >= NEU_TEUER_AB ? NEU_ANZEIGENSATZ_TEUER : NEU_ANZEIGENSATZ;
 }
 /** So lange (Tage seit Einstellen) gilt eine Karte als „neu“ und wird begleitet. */
-export const NEU_FENSTER_TAGE = 120;
+export const NEU_FENSTER_TAGE = 200;
 export const CHECK_1_TAGE = 30;
 export const CHECK_2_TAGE = 60;
 export const CHECK_3_TAGE = 90;
@@ -29,11 +29,12 @@ const DAY = 86_400_000;
 export type SchrittArt = "beobachten" | "verkauft" | "satz" | "preis" | "pack" | "abverkauf" | "auslisten";
 
 /**
- * Abverkauf günstiger Karten (Chris 02.01.2027: „zur Not machen wir 20 %, 3,99, wenn die sich nicht verkaufen nach 90 Tagen“): Karten am Preisboden
- * (unter `PACK_PREIS_UNTER`) bekommen nach 90 Tagen ohne Verkauf den Vorschlag 3,99 € und 20 % Anzeigensatz statt „auslisten“. Gerechnet mit 19 % USt,
- * ohne EK (Karte ist schon da), Einzelbrief 0,95 € + Verpackung: mit der Gebührenaktion (4,9 % + 0,10 €) bleiben ca. 1,24 € je Verkauf, mit den normalen
- * Gebühren (11 % + 0,45 €) ca. 0,72 €; die Nullgrenze liegt bei etwa 2,65 €. Preis und Satz setzt Chris (Vorschlag), der Handsatz 20 % bleibt von den Montagsrunden unberührt.
+ * Günstige Karten (Chris 02.01.2027, ersetzt „3,99 € nach 90 Tagen“ vom selben Tag): Karten am Standardpreis (unter `PACK_PREIS_UNTER`) gehen nach 90 Tagen
+ * ohne Verkauf auf 20 % Anzeige, der Preis bleibt 4,99 € (den Satz setzt die Montagsrunde selbst, siehe `istGuenstigLange` im Regelwerk). Erst nach
+ * `CHECK_4_TAGE` Tagen ohne Verkauf schlägt LEC 3,99 € vor. Gerechnet mit 19 % USt, ohne EK, Einzelbrief 0,97 € + Verpackung: 4,99 € bei 20 % bringt
+ * ca. 1,83 € (Aktion) bzw. 1,25 € (normale Gebühren), 3,99 € ca. 1,24 € bzw. 0,72 €; Nullgrenze etwa 2,65 €. Preis setzt Chris.
  */
+export const CHECK_4_TAGE = 180;
 export const ABVERKAUF_PREIS = 3.99;
 export const ABVERKAUF_SATZ = 20;
 
@@ -50,7 +51,7 @@ export interface Schritt {
   art: SchrittArt;
   /** Fällig = LEC schlägt jetzt etwas vor (30/60/90 Tage erreicht, nichts verkauft). */
   faellig: boolean;
-  checkpoint: 30 | 60 | 90 | null;
+  checkpoint: 30 | 60 | 90 | 180 | null;
   text: string;
 }
 
@@ -83,13 +84,19 @@ export function naechsterSchritt(e: SchrittEingabe): Schritt {
     if (e.preis !== null && e.preis < PACK_PREIS_UNTER) {
       // 3er-Pack nur, wenn wirklich 3 Stück da sind (Chris 02.01.2027: Einzelstücke aus Displays bleiben einzeln und gehen mit 90 Tagen in den Abverkauf).
       if ((e.bestand ?? 0) >= 3) return { art: "pack", faellig: true, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: in ein 3er-Pack umwandeln.` };
-      return { art: "beobachten", faellig: false, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: einzeln lassen; ab 90 Tagen Vorschlag ${eur(ABVERKAUF_PREIS)} € und ${ABVERKAUF_SATZ} %.` };
+      return { art: "beobachten", faellig: false, checkpoint: 60, text: `60 Tage ohne Verkauf, Preis ${eur(e.preis)} € ist am Boden: einzeln lassen; ab 90 Tagen geht die Anzeige auf ${ABVERKAUF_SATZ} %, der Preis bleibt.` };
     }
     const neu = preisSenkung(e.preis);
     return { art: "preis", faellig: true, checkpoint: 60, text: neu !== null ? `60 Tage ohne Verkauf: Preis auf ${eur(neu)} € senken (etwa 10 %), Anzeigensatz hoch lassen.` : "60 Tage ohne Verkauf: Preis gegen den Markt prüfen, ggf. in ein 3er-Pack umwandeln." };
   }
-  if (e.preis !== null && e.preis < PACK_PREIS_UNTER && e.preis > ABVERKAUF_PREIS + 0.005) {
-    return { art: "abverkauf", faellig: true, checkpoint: 90, text: `90 Tage ohne Verkauf: Preis auf ${eur(ABVERKAUF_PREIS)} € und Anzeigensatz ${ABVERKAUF_SATZ} % (bleibt auch mit normalen eBay-Gebühren im Plus). Entscheidung bei dir.` };
+  if (e.preis !== null && e.preis < PACK_PREIS_UNTER) {
+    if (e.tage < CHECK_4_TAGE) {
+      return { art: "satz", faellig: false, checkpoint: 90, text: `90 Tage ohne Verkauf: Anzeigensatz geht auf ${ABVERKAUF_SATZ} % (macht die Montagsrunde), Preis bleibt ${eur(e.preis)} €. Nach ${CHECK_4_TAGE} Tagen ohne Verkauf Vorschlag ${eur(ABVERKAUF_PREIS)} €.` };
+    }
+    if (e.preis > ABVERKAUF_PREIS + 0.005) {
+      return { art: "abverkauf", faellig: true, checkpoint: 180, text: `${CHECK_4_TAGE} Tage ohne Verkauf, auch mit ${ABVERKAUF_SATZ} %: Preis auf ${eur(ABVERKAUF_PREIS)} € senken (bleibt auch mit normalen eBay-Gebühren im Plus). Entscheidung bei dir.` };
+    }
+    return { art: "auslisten", faellig: true, checkpoint: 180, text: `${CHECK_4_TAGE} Tage ohne Verkauf, schon auf ${eur(e.preis)} € und ${ABVERKAUF_SATZ} %: zum Auslisten vormerken. Entscheidung bei dir.` };
   }
   return { art: "auslisten", faellig: true, checkpoint: 90, text: "90 Tage ohne Verkauf: zum Auslisten vormerken (oder als 3er-Pack neu einstellen). Entscheidung bei dir." };
 }
