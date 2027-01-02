@@ -206,3 +206,51 @@ describe("Ansprache: Hinweis vor der Wahl (Karte im Profil)", () => {
     expect(anspracheFormNachSpieltag({})).toBe(0);
   });
 });
+
+describe("Ansprache: Abnutzung und Fehlschlag (Teil ansprache-abnutzung)", () => {
+  const neu = () => spielstand({ teile: ["gespraech", "ansprache-abnutzung"] });
+  const gesprochen = (gs: GameState, playerId: string, ton: "loben" | "klartext") => ({
+    seasonId: "season-1",
+    matchdayId: "md-0",
+    teamId: "M",
+    playerId,
+    ton,
+    moral: 1,
+  });
+  const mit = (gs: GameState, eintraege: unknown[]) => ({ ...gs, seasonState: { ...gs.seasonState, ansprachen: eintraege } }) as GameState;
+
+  it("je Spieler halbiert, egal welcher Ton; im Klub 5 % je Ansprache; schlechte Anteile bleiben", () => {
+    const gs = neu();
+    const fleiss = gs.players.find((p) => p.id === "m-fleiss")!;
+    const frisch = anspracheWirkung(gs, "M", fleiss, "klartext");
+    expect([frisch.formziel, frisch.risiko]).toEqual([15, 15]);
+    // Vorher ein anderer Ton: alt waere das voll, neu 0,5 x 0,95.
+    const zweite = anspracheWirkung(mit(gs, [gesprochen(gs, "m-fleiss", "loben")]), "M", fleiss, "klartext");
+    expect(zweite.formziel).toBe(7.1);
+    // Anderer Spieler: nur der Klubanteil.
+    const andere = anspracheWirkung(mit(gs, [gesprochen(gs, "m-diva", "loben")]), "M", fleiss, "klartext");
+    expect(andere.formziel).toBe(14.2);
+    const diva = gs.players.find((p) => p.id === "m-diva")!;
+    const stoert = anspracheWirkung(mit(gs, [gesprochen(gs, "m-diva", "klartext")]), "M", diva, "klartext");
+    expect([stoert.moral, stoert.risiko]).toEqual([-6, 0]);
+  });
+
+  it("daneben heisst kein Bonus und Moral -3, sonst volle Wirkung; ueber viele Spieltage beides", () => {
+    const ergebnisse = Array.from({ length: 40 }, (_, i) => {
+      const gs = { ...neu(), season: { id: `s${i}`, matchdayIds: ["md-1"] } } as GameState;
+      const r = gibAnsprache(gs, { teamId: "M", playerId: "m-fleiss", ton: "klartext" });
+      if (!r.ok) throw new Error(r.fehler);
+      return r.eintrag;
+    });
+    expect(ergebnisse.some((e) => e.daneben)).toBe(true);
+    expect(ergebnisse.some((e) => !e.daneben)).toBe(true);
+    for (const e of ergebnisse) expect([e.moral, e.formziel]).toEqual(e.daneben ? [-3, undefined] : [1, 15]);
+  });
+
+  it("ohne den Teil bleibt alles wie bisher", () => {
+    const gs = spielstand();
+    const fleiss = gs.players.find((p) => p.id === "m-fleiss")!;
+    const w = anspracheWirkung(mit(gs, [gesprochen(gs, "m-fleiss", "loben")]), "M", fleiss, "klartext");
+    expect([w.formziel, w.risiko]).toEqual([15, 0]);
+  });
+});

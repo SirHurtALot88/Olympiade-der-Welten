@@ -6,7 +6,7 @@ import "@/components/foundation/leiden/leiden.css";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { leidenAnsichtFuer } from "@/lib/leiden/leiden-ansicht";
 import "@/components/foundation/verletzung/verletzungs-schaden.css";
-import { verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
+import { attributSchadenText, verletzungsSchaedenFuer } from "@/lib/verletzung/verletzungs-schaden-anzeige";
 import { deltaKlasse, deltaTon, formatDelta } from "@/components/foundation/broadcast/Delta";
 import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-drawer";
 import { ACHSEN, ATTRIBUT_LABEL } from "@/lib/foundation/spielerprofil-modell";
@@ -52,18 +52,11 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                 const zeile = zeilen.get(attribut);
                 const wert = zeile?.value ?? null;
                 const verlauf = entwicklung?.jeAttribut.get(attribut as PlayerGeneratorAttributeName);
+                const schadenText = attributSchadenText(schaeden, attribut, wert);
                 return (
-                  <div key={attribut} className="sps-az" data-attribut={attribut}>
+                  <div key={attribut} className={`sps-az${schadenText ? " is-verletzt" : ""}`} data-attribut={attribut}>
                     <span className="n">
                       {ATTRIBUT_LABEL[attribut]}
-                      {schaeden.map((s) => {
-                        const weg = s.attribute.find((a) => a.attribut === attribut && a.heute > 0);
-                        return weg ? (
-                          <span key={s.id} className="vschaden-attribut" title={`${s.titel}: −${zahl(weg.heute, 1)} Punkte, ${zahl(weg.bleibt, 1)} bleiben`} data-testid="verletzung-attribut">
-                            ✚ −{zahl(weg.heute, 0)}
-                          </span>
-                        ) : null;
-                      })}
                       {(leiden.art === "bekannt" ? leiden.eintraege : []).map((e) => {
                         const weg = e.abzug.find((a) => a.attribut === attribut);
                         return weg ? (
@@ -77,6 +70,11 @@ export function StartAttribute({ data, modell, entwicklung }: { data: PlayerDeta
                     <AttributWert wert={wert} unten={attributFarbWert(zeile)} text={zeile?.rangeLabel ?? zeile?.ratingLabel ?? "?"} />
                     {/* Balken nur bei exaktem Wert: unter dem Nebel verriete seine Länge die wahre Zahl. */}
                     {wert != null && !modell.nebel ? <WertBalken wert={wert} skala="fest" className="sps-azb" /> : null}
+                    {schadenText ? (
+                      <span className="vschaden-attribut" title={schaeden.map((s) => s.titel).join(" · ")} data-testid="verletzung-attribut">
+                        ✚ {schadenText}
+                      </span>
+                    ) : null}
                   </div>
                 );
               })}
