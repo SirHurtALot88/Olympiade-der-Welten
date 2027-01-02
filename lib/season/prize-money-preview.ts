@@ -230,8 +230,11 @@ function parseSeasonCash(value: string | null | undefined) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Im Manager Mode stehen 40 Klubs in einer Tabelle (02.01.); die Preisgeldtabelle endet bei 32. */
+const HOECHSTER_RANG = 40;
+
 function clampRank(rank: number) {
-  return Math.min(32, Math.max(1, rank));
+  return Math.min(HOECHSTER_RANG, Math.max(1, rank));
 }
 
 function isSeasonOne(seasonId: string | null | undefined) {
@@ -300,7 +303,7 @@ function buildSeasonOneStartRankByTeamId(teams: Array<{
 }
 
 function isLikelyRank(value: number | null): value is number {
-  return value != null && Number.isInteger(value) && value >= 1 && value <= 32;
+  return value != null && Number.isInteger(value) && value >= 1 && value <= HOECHSTER_RANG;
 }
 
 function buildRankChangePrize(input: {
@@ -449,6 +452,17 @@ export async function buildPrizeMoneyPreview(
       .filter((row) => row.placementAmount != null)
       .map((row) => [row.rankDelta, row.placementAmount as number] as const),
   );
+  // Rangsprünge jenseits der Tabelle (nur bei mehr als 32 Klubs möglich) zählen wie der äußerste Eintrag.
+  if (save.gameState.teams.length > 32 && placementByRankDelta.size > 0) {
+    const deltas = [...placementByRankDelta.keys()];
+    const min = Math.min(...deltas);
+    const max = Math.max(...deltas);
+    for (let delta = 1 - HOECHSTER_RANG; delta < HOECHSTER_RANG; delta += 1) {
+      if (delta !== 0 && !placementByRankDelta.has(delta) && (delta < min || delta > max)) {
+        placementByRankDelta.set(delta, placementByRankDelta.get(delta < min ? min : max)!);
+      }
+    }
+  }
   // The salary factor is now a per-save random roll within its span (see season-economy-factors),
   // not a fixed sheet pattern — so the sheet's season-factor rows are no longer used to seed it here.
   const seasonFactors = getSeasonEconomyFactorWindow({
@@ -542,6 +556,10 @@ export async function buildPrizeMoneyPreview(
       .map((row) => [row.rank as number, row] as const),
   );
 
+  // Hinter dem letzten Tabellenplatz läuft die Kurve flach aus: Rang 33 bis 40 bekommt die Zeile von Rang 32.
+  const letzterTabellenRang = Math.max(0, ...prizeRowByRank.keys());
+  const prizeRowFor = (rank: number) => prizeRowByRank.get(Math.min(rank, letzterTabellenRang)) ?? null;
+
   const transferBalanceByTeamId = buildTransferBalanceByTeamId(save.gameState.transferHistory);
   const seasonOneStartRankByTeamId = isSeasonOne(seasonId)
     ? buildSeasonOneStartRankByTeamId(save.gameState.teams)
@@ -560,7 +578,7 @@ export async function buildPrizeMoneyPreview(
     const rank = storedRank;
     const points = toFiniteNumber(standing?.points) ?? 0;
     const currentCash = toFiniteNumber(team.cash);
-    const prizeRow = rank != null ? prizeRowByRank.get(rank) ?? null : null;
+    const prizeRow = rank != null ? prizeRowFor(rank) : null;
     const basisCash = prizeRow ? toFiniteNumber(prizeRow.basis) : null;
     const seasonCash = prizeRow ? parseSeasonCash(prizeRow.season) : null;
     const prizeMoney = prizeRow ? toFiniteNumber(prizeRow.prizeMoney) : null;
