@@ -10,6 +10,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import { HoverKarte } from "@/components/foundation/broadcast";
 import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { zielTauschAngebote, type ZielTauschAngebot } from "@/lib/board/ziel-tausch-angebote";
@@ -978,7 +979,11 @@ export function VorstandGespraech({
         ) : null}
         {knopf ? (
           <>
-            <button type="button" className="ov-sprich" disabled={knopf.aus} onClick={knopf.klick} data-testid={knopf.testid}>{knopf.text}</button>
+            {knopf.testid === "office-weiter" ? (
+              <SeitenWeiter label={knopf.text} gesperrt={knopf.aus} title={knopf.unter} onClick={knopf.klick} ziel="office-weiter" />
+            ) : (
+              <button type="button" className="ov-sprich" disabled={knopf.aus} onClick={knopf.klick} data-testid={knopf.testid}>{knopf.text}</button>
+            )}
             <p className="ov-unter">{knopf.unter}</p>
           </>
         ) : (

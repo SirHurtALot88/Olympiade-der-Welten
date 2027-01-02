@@ -4108,14 +4108,17 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
               commitment?.hasCaptain ? "Kapitän gesetzt" : "kein Kapitän für diesen Spieltag",
             ].join(" · ");
         const pflichtWarnung = pflichtKartenWarnung(payload.pflicht?.fehlen ?? 0, payload.pflicht?.punkte ?? 0);
-        setAbgabeWartetAufJa(true);
-        const confirmed = await abgabeFrage.frage({
+        const fensterHinweis = fensterRueckfrage();
+        // Rückfrage nur, wenn etwas fehlt (Chris, 02.01.): alles gelegt, kein Transferfenster offen: der Druck auf „Abgeben“ genügt.
+        const etwasFehlt = !commitment?.hasFormCards || !commitment?.hasCaptain || Boolean(pflichtWarnung) || Boolean(fensterHinweis);
+        setAbgabeWartetAufJa(etwasFehlt);
+        const confirmed = !etwasFehlt || (await abgabeFrage.frage({
           titel: "Aufstellung abgeben?",
           zeilen: [einsatz],
           warnung:
             [
               pflichtWarnung,
-              fensterRueckfrage(),
+              fensterHinweis,
               commitment?.isEmptyCommitment && !pflichtWarnung
                 ? "Ohne Formkarte und ohne Kapitän ist das fast nie Absicht und danach nicht mehr zu ändern."
                 : null,
@@ -4127,7 +4130,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           jaText: pflichtWarnung ? "Trotzdem abgeben" : "Abgeben und festlegen",
           zusatzText: pflichtWarnung ? "Karten automatisch legen" : null,
           warnungTipp: pflichtWarnung ? PFLICHTKARTEN_ERKLAERUNG : null,
-        });
+        }));
         setAbgabeWartetAufJa(false);
         if (confirmed === "zusatz") {
           // Legen und zeigen, nicht gleich festlegen: abgegeben wird erst mit dem nächsten „Abgeben“.

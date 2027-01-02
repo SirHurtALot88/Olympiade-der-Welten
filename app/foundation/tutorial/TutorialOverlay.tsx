@@ -205,7 +205,7 @@ export default function TutorialOverlay(props: TutorialOverlayProps) {
           {schritt.art === "P" ? (
             <button type="button" className="tut-btn" onClick={onSpaeter} data-testid="tutorial-spaeter" title="Die Tour geht weiter, die Aufgabe bleibt im Taktgeber offen">Später</button>
           ) : (
-            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">{props.letzter ? "Fertig" : "Weiter"}</button>
+            <button type="button" className="tut-btn ja" onClick={onWeiter} data-testid="tutorial-weiter">{props.letzter ? "Fertig" : "Nächster Tipp"}</button>
           )}
         </div>
         <div className="tut-ende">

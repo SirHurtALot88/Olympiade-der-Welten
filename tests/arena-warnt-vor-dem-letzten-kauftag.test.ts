@@ -174,7 +174,12 @@ describe("Die Ansage steht in der Abgabe-Rückfrage der Einsatzliste (25.12.)", 
 
   it("Einzel- und Sammelabgabe zeigen sie, die Tafel „Vor dem Anpfiff“ nicht mehr", () => {
     const einsatzliste = readFileSync(join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"), "utf8");
-    expect(einsatzliste.split("fensterRueckfrage(),").length - 1).toBe(2);
+    // Einzelabgabe: der Hinweis erzwingt die Rückfrage und steht in ihr (02.01.: Rückfrage nur, wenn etwas fehlt).
+    expect(einsatzliste).toContain("const fensterHinweis = fensterRueckfrage();");
+    expect(einsatzliste).toContain("Boolean(fensterHinweis)");
+    expect(einsatzliste).toMatch(/pflichtWarnung,\s+fensterHinweis,/);
+    // Sammelabgabe: unverändert.
+    expect(einsatzliste).toContain("[fensterRueckfrage(), uebrig > 0");
     expect(ARENA).not.toContain("arena-prematch-kaufwarnung");
   });
 });

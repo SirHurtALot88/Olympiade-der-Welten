@@ -252,9 +252,6 @@ function NaechstesSpiel({ props }: { props: StartKalenderProps }) {
                 {ansageKnopfText(props.ansage)}
               </button>
             ) : null}
-            <button type="button" className="skal-knopf" onClick={() => props.onAnsicht("lineup")}>
-              Einsatzliste ansehen
-            </button>
           </div>
         </>
       )}
@@ -282,9 +279,6 @@ function DeineAnsage({ props, a }: { props: StartKalenderProps; a: AnsageAnzeige
         <small>eine je Spieltag, wenn du willst</small>
       </header>
       <AnsageListe a={a} />
-      <button type="button" className="skal-knopf skal-zurliste" onClick={() => props.onAnsicht("lineup")}>
-        Einsatzliste ansehen{n?.gegner ? ` · gegen ${n.gegner.name}` : ""}
-      </button>
     </section>
   );
 }

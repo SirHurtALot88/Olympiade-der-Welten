@@ -33,13 +33,8 @@ import {
   resolveGameFlowActionStep,
 } from "@/lib/foundation/resolve-game-flow-action-step";
 import {
-  shouldBuildFoundationGameFlow,
   useFoundationGameInboxItems,
 } from "@/lib/foundation/tabs/use-foundation-game-flow";
-
-export function shouldBuildFoundationGameInboxDerivations(activeView: string, homeV2Tab?: string): boolean {
-  return shouldBuildFoundationGameFlow(activeView, homeV2Tab);
-}
 
 export function shouldBuildFoundationMatchdayFlowDerivations(activeView: string): boolean {
   return (
@@ -90,10 +85,6 @@ export function useFoundationCrossTabGameFlow(input: {
   resolvePreviewFeed: FoundationResolvePreviewResponse | null;
   shouldBuildGameInbox: boolean;
 }) {
-  const shouldBuildInboxDerivations = shouldBuildFoundationGameInboxDerivations(
-    input.activeView,
-    input.homeV2Tab,
-  );
   const shouldBuildMatchdayDerivations = shouldBuildFoundationMatchdayFlowDerivations(input.activeView);
   const shouldBuildFlowWarnings = shouldBuildFoundationCockpitFlowWarnings(input.activeView, input.homeV2Tab);
 
@@ -103,7 +94,7 @@ export function useFoundationCrossTabGameFlow(input: {
   );
 
   const gameInboxItems = useFoundationGameInboxItems({
-    enabled: input.shouldBuildGameInbox,
+    sofort: input.shouldBuildGameInbox,
     gameState: input.inboxGameState,
     saveId: input.activeSaveId,
     activeTeamId: input.activeManagerTeamId,
@@ -113,18 +104,12 @@ export function useFoundationCrossTabGameFlow(input: {
   });
 
   const activeTeamInboxItems = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return [] as GameInboxItem[];
-    }
     return gameInboxItems.filter((item) => isInboxItemOwnedByTeam(item, input.activeManagerTeamId));
-  }, [gameInboxItems, input.activeManagerTeamId, shouldBuildInboxDerivations]);
+  }, [gameInboxItems, input.activeManagerTeamId]);
 
   const activeTeamOpenInboxItems = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return [] as GameInboxItem[];
-    }
     return activeTeamInboxItems.filter((item) => item.status === "open");
-  }, [activeTeamInboxItems, shouldBuildInboxDerivations]);
+  }, [activeTeamInboxItems]);
 
   const flowCycleKey = `${input.gameState.season.id}:${input.gameState.matchdayState.matchdayId}:${gameFlowState.phase}:${input.activeManagerTeamId ?? "no-team"}`;
   const [flowCycleKeyState, setFlowCycleKeyState] = useState(flowCycleKey);
@@ -165,25 +150,16 @@ export function useFoundationCrossTabGameFlow(input: {
   );
 
   const activeTeamDecisionInboxItems = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return [] as GameInboxItem[];
-    }
     return activeTeamOpenInboxItems.filter(isGameInboxDecisionItem);
-  }, [activeTeamOpenInboxItems, shouldBuildInboxDerivations]);
+  }, [activeTeamOpenInboxItems]);
 
   const activeTeamChronicleInboxItems = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return [] as GameInboxItem[];
-    }
     return filterInboxItemsByMode(activeTeamOpenInboxItems, "chronicle");
-  }, [activeTeamOpenInboxItems, shouldBuildInboxDerivations]);
+  }, [activeTeamOpenInboxItems]);
 
   const activeTeamDecisionCriticalInboxItems = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return [] as GameInboxItem[];
-    }
     return activeTeamDecisionInboxItems.filter((item) => item.severity === "critical");
-  }, [activeTeamDecisionInboxItems, shouldBuildInboxDerivations]);
+  }, [activeTeamDecisionInboxItems]);
 
   const foundationNavAttention = useMemo(
     () =>
@@ -207,9 +183,6 @@ export function useFoundationCrossTabGameFlow(input: {
   );
 
   const inboxPrimaryTeamItem = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return null;
-    }
     const scheduleEntry = (input.gameState.seasonState.disciplineSchedule ?? []).find(
       (entry) =>
         entry.seasonId === input.gameState.season.id &&
@@ -239,7 +212,6 @@ export function useFoundationCrossTabGameFlow(input: {
     activeTeamInboxItems,
     focusMatchdayLoop,
     input.gameState,
-    shouldBuildInboxDerivations,
   ]);
 
   const gameFlowActionStep = useMemo(() => {
@@ -338,16 +310,12 @@ export function useFoundationCrossTabGameFlow(input: {
       gameFlowActionStep.targetView === "market");
 
   const flowOverrideInboxItem = useMemo(() => {
-    if (!shouldBuildInboxDerivations) {
-      return null;
-    }
     return shouldPreferGameFlowAction && gameFlowActionStep.stepId === "choose_sponsor"
       ? (activeTeamOpenInboxItems.find((item) => item.category === "sponsor") ?? null)
       : null;
   }, [
     activeTeamOpenInboxItems,
     gameFlowActionStep.stepId,
-    shouldBuildInboxDerivations,
     shouldPreferGameFlowAction,
   ]);
 
@@ -361,9 +329,6 @@ export function useFoundationCrossTabGameFlow(input: {
     if (inboxPrimaryTeamItem) {
       return inboxPrimaryTeamItem;
     }
-    if (!shouldBuildInboxDerivations) {
-      return null;
-    }
     const globalTasks = filterGameInboxItems(gameInboxItems, { includeDismissed: false, includeDone: false }).filter(
       (item) => !item.itemId.startsWith("lineup_missing:") || item.teamId === input.activeManagerTeamId,
     );
@@ -374,7 +339,6 @@ export function useFoundationCrossTabGameFlow(input: {
     gameInboxItems,
     inboxPrimaryTeamItem,
     input.activeManagerTeamId,
-    shouldBuildInboxDerivations,
     shouldPreferGameFlowAction,
   ]);
 

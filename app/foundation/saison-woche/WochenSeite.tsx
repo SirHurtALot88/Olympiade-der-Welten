@@ -104,6 +104,7 @@ export default function WochenSeite({
         busy: fertig.laeuft,
         gesperrt: knopf.art === "gesperrt",
         status: knopf.aufgabe?.status,
+        art: knopf.art,
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- der Schlüssel fasst alles zusammen, was die Kopfzeile zeigt

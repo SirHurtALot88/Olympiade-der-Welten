@@ -217,6 +217,8 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 0.55em;
+  /* An der Oberkante (02.01.): mit zweiter Kopfzeile saß „Weiter“ sonst 2 px höher als ohne. */
+  align-self: flex-start;
 }
 
 .fb-chip {
@@ -448,10 +450,11 @@ button.fb-chip:hover {
 .foundation-takt.is-zu .foundation-takt-status i {
   background: var(--fb-warn);
 }
+/* Nie grau, solange der Knopf funktioniert (02.01.): „hält auf“ ist rot gefüllt, der Klick führt hin.
+   Füllung statt Rahmen: ein innerer Schatten wird hier überschrieben und war im Bild nicht zu sehen. */
 .foundation-shell.app-shell .fb-band .foundation-takt.is-zu .foundation-takt-knopf {
-  color: var(--fb-leise);
-  background: var(--fb-f3);
-  box-shadow: inset 0 0 0 1px var(--fb-linie-2);
+  color: var(--fb-creme);
+  background: color-mix(in srgb, var(--fb-warn) 48%, var(--fb-f3));
 }
 .foundation-shell.app-shell .fb-band .foundation-takt.is-laeuft .foundation-takt-knopf {
   color: var(--fb-creme);

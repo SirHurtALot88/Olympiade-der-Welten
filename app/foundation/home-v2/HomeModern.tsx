@@ -1170,19 +1170,7 @@ export default function HomeModern(props: HomeV2ClientProps) {
   const wurzel = useRef<HTMLDivElement>(null);
   useVolleFlaeche(wurzel);
 
-  const schritt =
-    props.nextStepLabel && props.nextStepTargetView && !/^home/.test(props.nextStepTargetView)
-      ? {
-          titel: props.nextStepLabel,
-          detail:
-            !props.nextStepDetail || /^(Flow bereit|Mindestens ein Board-Ziel)/.test(props.nextStepDetail)
-              ? "Das ist der nächste Schritt im Spiel. Die Leertaste führt direkt hin."
-              : props.nextStepDetail,
-          ziel: props.nextStepTargetView,
-          blockiert: Boolean(props.nextStepBlocked),
-        }
-      : null;
-  const zuTun = baueZuTun({ naechsterSchritt: schritt, entscheidungen: sd?.entscheidungen ?? [], inbox: props.inboxItems });
+  const zuTun = baueZuTun({ naechsterSchritt: null, entscheidungen: sd?.entscheidungen ?? [], inbox: props.inboxItems });
 
   return (
     <div className={`hm bc${props.oben ? " hm-mit-oben" : ""}`} data-testid="home-modern" ref={wurzel}>

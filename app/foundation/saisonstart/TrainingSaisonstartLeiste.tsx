@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 
+import SeitenWeiter from "@/app/foundation/shell/SeitenWeiter";
 import type { SaisonstartUebernehmenFn } from "@/app/foundation/saisonstart/SaisonstartSammel";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { saisonstartEmpfehlung, trainingSaisonstartLeiste } from "@/lib/foundation/saisonstart-wahlen";
@@ -50,9 +51,7 @@ export default function TrainingSaisonstartLeiste({
         <div className="saisonstart-kopf">Vor Spieltag 1 · Training</div>
         <p>{fehler ?? "Leg fest, wie hart und worauf jeder trainiert. Wo du kein Ziel setzt, wählt deine Assistentin."}</p>
       </div>
-      <button type="button" disabled={laeuft} onClick={() => void weiter()}>
-        {laeuft ? "Speichert …" : "Training steht, weiter"}
-      </button>
+      <SeitenWeiter label={laeuft ? "Speichert …" : "Training steht"} title="Training steht, weiter" busy={laeuft} onClick={() => void weiter()} ziel="training-steht" />
     </div>
   );
 }

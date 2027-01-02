@@ -5324,10 +5324,7 @@ export function useFoundationShellRouterBodyScope({
       return null;
     }
     // EREIGNISSE (22.12.): auch der Abschluss-Knopf der Arena schaltet erst weiter, wenn die eigenen Pflicht-Briefe abgehandelt sind.
-    if (oeffneHaltendenBrief()) {
-      setFoundationActionFeedback({ tone: "warning", title: "Weiter gesperrt", detail: "Erst den roten Brief im Postfach beantworten." });
-      return null;
-    }
+    if (oeffneHaltendenBrief()) return null;
     const beendeterSpieltagId = gameState.matchdayState.matchdayId;
     // Sofort ein Lebenszeichen: der Wechsel kann je nach Last mehrere Sekunden
     // dauern, und ohne Rueckmeldung wirkt der Knopf in dieser Zeit tot. Genau so
@@ -8285,8 +8282,14 @@ export function useFoundationShellRouterBodyScope({
    * Jetzt zieht die Leiste ihre Beschriftung aus der Funktion, und die Funktion ist damit
    * pruefbar (`tests/weiter-leiste-beschriftung.test.ts`) statt nur lesbar.
    */
+  // EINE REIHENFOLGE AUF JEDER SEITE (02.01.): erst was aufhält, dann was heute abläuft, dann der nächste Schritt. Eine gewöhnliche
+  // Meldung treibt „Weiter“ nicht mehr (vorher galt das nur auf der Startseite mit Kalender); sie liegt im Postfach.
+  const weiterMeldung =
+    primaryInboxItem && (primaryInboxItem.severity === "critical" || primaryInboxItem.itemId.startsWith("lineup_missing:"))
+      ? primaryInboxItem
+      : null;
   const weiterLeisteOhneBriefe = deriveGlobalNextUi({
-    primaryInboxItem,
+    primaryInboxItem: weiterMeldung,
     gameFlowActionStep,
     cockpitBusyKey,
     seasonTransitionBusy,
@@ -8314,9 +8317,17 @@ export function useFoundationShellRouterBodyScope({
     readMeta.readOnly || readMeta.source === "prisma"
       ? []
       : gameInboxItems.filter((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId));
+  // Wer statt zum nächsten Schritt im Postfach landet, liest dort auch warum (02.01.): jeder Weg über diese Stelle sagt es.
+  const sageWarumPostfach = (briefTitel: string | null | undefined) =>
+    setFoundationActionFeedback({
+      tone: "warning",
+      title: "Erst dieser Brief, dann geht es weiter",
+      detail: briefTitel ? `Im Postfach wartet: ${briefTitel}` : "Im Postfach wartet ein Brief, den du zuerst beantworten musst.",
+    });
   const oeffneHaltendenBrief = (): boolean => {
     if (offenePflichtBriefeEigen[0]) {
       oeffnePflichtBrief(offenePflichtBriefeEigen[0]);
+      sageWarumPostfach(gameInboxItems.find((item) => item.itemId === `ereignis:${offenePflichtBriefeEigen[0]!.id}`)?.title);
       return true;
     }
     // Arena und Taktik bauen die Meldungen nicht mit (Tempo): dann erst beim Druecken rechnen.
@@ -8330,6 +8341,7 @@ export function useFoundationShellRouterBodyScope({
           ).find((item) => istHaltenderBrief(item) && item.teamId != null && canManageTeamId(item.teamId)));
     if (halter) {
       oeffnePostfachBeiMeldung(halter);
+      sageWarumPostfach(halter.title);
       return true;
     }
     return false;
@@ -8432,12 +8444,8 @@ export function useFoundationShellRouterBodyScope({
       setCockpitBusyKey(null);
     }
   };
-  /** Auf der Startseite mit Kalender hält nur Dringendes „Weiter“ auf; alles andere sind Karten, die man liegen lassen kann. */
-  const inboxDringend = (item: GameInboxItem | null | undefined) =>
-    item && (item.severity === "critical" || item.itemId.startsWith("lineup_missing:")) ? item : null;
-  const triggerGlobalNext = async (opt?: { nurDringend?: boolean }) => {
-    // `onClick` reicht auch Maus-Ereignisse herein: nur der ausdrückliche Schalter zählt.
-    const inboxZuerst = opt?.nurDringend === true ? inboxDringend(primaryInboxItem) : primaryInboxItem;
+  const triggerGlobalNext = async () => {
+    const inboxZuerst = weiterMeldung;
     // Nach Ergebnis und Podium fuehrt „Weiter“ zuerst auf die Startseite (Chris, 02.01.), auch wenn dort Briefe offen sind.
     if (activeView === "nachDemSpieltag") {
       landeAufHome();
@@ -8535,14 +8543,6 @@ export function useFoundationShellRouterBodyScope({
     navigateToGameFlowStep(gameFlowActionStep.targetView, gameFlowActionStep.teamId, gameFlowActionStep.targetPanel);
     acknowledgeFlowStep(gameFlowActionStep.stepId);
   };
-  /** Der Weiter-Knopf der Kalender-Startseite: wie der globale, nur ohne die liegengelassenen Meldungen. */
-  const weiterImKalender = {
-    ...(pflichtAnzahl || inboxDringend(primaryInboxItem) === primaryInboxItem
-      ? { globalNextDisabled, globalNextLabel, globalNextTitle, globalNextStatusClass }
-      : deriveGlobalNextUi({ primaryInboxItem: inboxDringend(primaryInboxItem), gameFlowActionStep, cockpitBusyKey, seasonTransitionBusy, matchdayArenaBlockerSummary, transferWindowHint })),
-    pflicht: pflichtAnzahl > 0 || inboxDringend(primaryInboxItem) != null,
-    ausloesen: () => void triggerGlobalNext({ nurDringend: true }),
-  };
   const closeCommandPalette = () => {
     setShowCommandPalette(false);
     setCommandSearch("");
@@ -8586,7 +8586,7 @@ export function useFoundationShellRouterBodyScope({
     globalNextStatusClass,
     gameFlowActionStepCta: gameFlowActionStep.cta,
     isTransferMarketViewActive,
-    primaryInboxItem,
+    primaryInboxItem: weiterMeldung,
     selectedEncyclopediaEntryId,
     triggerGlobalNext,
     openFoundationViewCommand,
@@ -14430,7 +14430,6 @@ export function useFoundationShellRouterBodyScope({
     antworteKiKreditAnfrage,
     speichereKartenMerker,
     speichereAnsage,
-    weiterImKalender,
     antworteEreignisBrief,
     antworteAuslandsAngebot,
     antworteAngebot,

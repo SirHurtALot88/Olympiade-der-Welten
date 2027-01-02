@@ -281,7 +281,7 @@ async function draft() {
     log(`Draft-Status ${d?.status}, Eintraege ${d?.verlauf.length}, leagueSetupStatus ${gs(z.saveId).seasonState.leagueSetupStatus}`);
     await page.getByTestId("draft-ergebnis").waitFor({ state: "visible", timeout: 120_000 }).catch(() => log("Ergebnis-Ansicht NICHT sichtbar"));
     await foto(page, "03-draft-ergebnis.png");
-    await page.getByTestId("draft-weiter").click({ timeout: 30_000 }).catch(() => log("Weiter-Knopf fehlt"));
+    await page.locator('[data-ziel="draft-weiter"]').click({ timeout: 30_000 }).catch(() => log("Weiter-Knopf fehlt"));
     await page.waitForTimeout(8000);
     await schliesseBriefing(page);
     await foto(page, "04-nach-draft-start.png");

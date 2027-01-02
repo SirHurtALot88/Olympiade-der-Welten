@@ -74,6 +74,7 @@ import { ansageOffen } from "@/lib/ansage/ansage";
 import { useAnsageSchluss } from "@/app/foundation/start-kalender/use-ansage-schluss";
 import { setzePostfachFokus } from "@/lib/foundation/postfach-fokus-store";
 import { abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-store";
+import { abonniereSeitenWeiter, getSeitenWeiter } from "@/lib/foundation/seiten-weiter-store";
 import {
   buildTeamShellThemeVars,
   buildTeamVoidVars,
@@ -592,7 +593,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   markiereInboxGelesen,
   speichereKartenMerker,
   speichereAnsage,
-  weiterImKalender,
   gameInboxItems,
   navigateToPrizeFinanceViewFromRouting,
   navigateToTeamPicker,
@@ -688,7 +688,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   scoutingReportSelectedPlayerId,
   setScoutingReportSelectedPlayerId,
   reorderTransferWishlist,
-  screenPrimaryAction,
   seasonBriefingData,
   seasonBriefingOpen,
   seasonBriefingScheduleReady,
@@ -1092,6 +1091,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
   // #81 — Ansichts-Titel + Breadcrumb (nur Neuer Look). Labels stammen aus der
   // bestehenden Nav-Konfiguration; Team-Kontext nur wenn wirklich vorhanden.
   // Abgabe der Einsatzliste als Hauptaktion des Taktgebers (statt zweitem Knopf im Dock der Einsatzliste).
+  const seitenWeiter = useSyncExternalStore(abonniereSeitenWeiter, getSeitenWeiter, () => null);
   const einsatzlisteAbgabe = useSyncExternalStore(abonniereEinsatzlisteAbgabe, getEinsatzlisteAbgabe, () => null);
   const arenaTakt = useSyncExternalStore(abonniereArenaTakt, getArenaTakt, () => null);
   // „Die Besten“ (Saisonkalender): die eine Kopfzeile trägt Titel, Woche und „Weiter zur Startseite“.
@@ -1134,7 +1134,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     startseite: homeStartseiteModern,
     verlauf: seasonV2Verlauf,
     items: gameInboxItems,
-    weiter: weiterImKalender,
     speichereMerker: (teamId, merker) => void speichereKartenMerker(teamId, merker),
     speichereAnsage,
     wege: {
@@ -1623,9 +1622,14 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (saisonstartSchritt) {
             return { label: saisonstartSchritt, title: "Die KI-Klubs stellen ihre Kader auf", statusClass: "is-blocked", onClick: () => {}, busy: true, gesperrt: true };
           }
+          // Die Seite hat einen eigenen nächsten Schritt (`<SeitenWeiter />`): er steht nur hier oben, nirgends im Inhalt.
+          if (seitenWeiter) {
+            // Ein Seiten-Schritt wird nie vom „ersten roten Punkt“ gekapert: der Klick löst genau das aus, was auf dem Knopf steht.
+            return { ...seitenWeiter, plan: { ...taktPlan, kritisch: [] } };
+          }
           if (wochenKopf) {
             const { takt } = wochenKopf;
-            return { label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt, statusText: takt.status };
+            return { ziel: "wochen-knopf", zielArt: takt.art, label: takt.label, title: takt.title, statusClass: takt.gesperrt ? "is-blocked" : "is-ready", onClick: takt.onClick, busy: takt.busy, gesperrt: takt.gesperrt, statusText: takt.status };
           }
           if (anderesTeamWeiter && anderesStartTeam) {
             // Der Knopf schreibt selbst „Weiter“ davor.
@@ -1650,15 +1654,10 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             return { label: "Zum Draft", title: "Der Draft wartet auf dich", statusClass: "is-ready", onClick: startErledigt ? () => geheZuStartSchritt("draft") : ligaDraftTor.oeffnen };
           }
           if (quelle === "einsatzliste" && einsatzlisteAbgabe) {
-            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: taktPlan };
+            return { label: einsatzlisteAbgabe.label, title: einsatzlisteAbgabe.title, statusClass: einsatzlisteAbgabe.statusClass, onClick: einsatzlisteAbgabe.onClick, busy: einsatzlisteAbgabe.busy, plan: { ...taktPlan, kritisch: [] } };
           }
           if (quelle === "arena-vorspiel" && arenaTakt) {
-            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: taktPlan };
-          }
-          // Startseite mit Kalender: erst die Karten, dann der nächste Schritt; liegengelassene Meldungen halten ihn nicht auf.
-          if (startKalender?.takt) {
-            const { zuKarten, ...knopf } = startKalender.takt;
-            return { ...knopf, plan: zuKarten ? { ...taktPlan, kritisch: [] } : taktPlan, istGlobal: !zuKarten };
+            return { label: arenaTakt.label, title: arenaTakt.title, statusClass: arenaTakt.statusClass, onClick: arenaTakt.onClick, busy: arenaTakt.busy, plan: { ...taktPlan, kritisch: taktPlan.kritisch.filter((punkt: { id: string }) => punkt.id.startsWith("schritt:")) } };
           }
           // Außerhalb der Startseite führt „Weiter“ während einer Woche ohne Spiel dorthin zurück, nicht am Block vorbei.
           if (wochenSeite) {
@@ -1905,22 +1904,6 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
               readOnly={Boolean(readMeta.readOnly) || readMeta.source === "prisma"}
               onAktion={props.schreibeTutorialAktion}
             />
-            {screenPrimaryAction ? (
-              <button
-                className={`secondary-button foundation-screen-action-button${screenPrimaryAction.disabled ? " is-disabled" : ""}`}
-                type="button"
-                aria-label={`Hauptaktion dieser Ansicht: ${screenPrimaryAction.buttonLabel}`}
-                onClick={screenPrimaryAction.onClick}
-                disabled={screenPrimaryAction.disabled}
-                title={
-                  [screenPrimaryAction.title, screenPrimaryAction.detail, screenPrimaryAction.disabledReason]
-                    .filter(Boolean)
-                    .join(" · ") || screenPrimaryAction.buttonLabel
-                }
-              >
-                {screenPrimaryAction.buttonLabel}
-              </button>
-            ) : null}
           </>
         }
       >
