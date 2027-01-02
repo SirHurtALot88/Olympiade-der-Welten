@@ -871,3 +871,7 @@
 .tmk .tisch-achsen>div{display:flex;flex-direction:column;align-items:center;line-height:1.15;border:1px solid rgba(244,230,196,.12);border-radius:calc(.25 * var(--u));padding:calc(.18 * var(--u)) 0;min-width:0}
 .tmk .tisch-achsen span{font-size:calc(.64 * var(--u));letter-spacing:.1em;text-transform:uppercase;color:var(--leise)}
 .tmk .tisch-achsen b{font-size:calc(1 * var(--u));color:var(--tinte);white-space:nowrap}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f:has(+ .tisch-achsen){height:calc(15.8 * var(--u))}
+.tmk [data-testid="tm-tisch"] .dg .buehne-f:has(+ .tisch-achsen) .sbf-bild{height:calc(11 * var(--u))}
+
+.tmk [data-testid="tm-tisch"] .dg>div>.dsp:has(.chance){gap:calc(.4 * var(--u))}
