@@ -5,12 +5,12 @@
   // Ohne Angabe fuer eine Seite gilt der Vorschlag unten.
   const ZF_RO=Object.freeze({
     wind:1.30,           // Verbrauch des Helfers, solange er wirklich vor seinem Schuetzling im Wind faehrt
-    muede:0.0012, muedeMax:0.12,                 // Preis der Wind-Arbeit: je Anzeige-Sekunde im Wind 0,12 % Tempo fuer den Rest der Etappe (schwere Beine), hoechstens 12 %
+    muede:0.0025, muedeMax:0.20,                 // Preis der Wind-Arbeit: je Anzeige-Sekunde im Wind 0,25 % Tempo fuer den Rest der Etappe (schwere Beine), hoechstens 20 %
     zug:1.01,            // Tempo des Schuetzlings im Windschatten eines Helfers (der Helfer nimmt ihm den Wind)
     schneller:1.03, schonen:0.97,                // Dauerzustand je Fahrer: Tempofaktor, Verbrauch in der dritten Potenz
     abstandM:6, pauseS:4, kraftMin:0.25,         // Helfer geht wieder vor, wenn er nah genug und noch bei Kraft ist
-    lohnS:60, lohnAb:0.3, lohnSieg:0.4,          // Helferlohn: volle Arbeit = 60 Anzeige-s im Wind; ab 30 % mindestens die erwarteten Punkte; Sieg des Schuetzlings bis 40 % seiner Punkte
-    kapAbstand:15        // Vorschlag: kein Helfer, wenn der Kapitaen mehr als so viele Eignungspunkte unter dem besten Mitfahrer liegt
+    lohnS:60, lohnAb:0.3, lohnBoden:0.9, lohnSieg:0.2,   // Helferlohn: volle Arbeit = 60 Anzeige-s im Wind; ab 30 % mindestens 90 % der erwarteten Punkte; Sieg des Schuetzlings bis 20 % seiner Punkte
+    kapAbstand:7         // Vorschlag: kein Helfer, wenn der Kapitaen mehr als so viele Eignungspunkte unter dem besten Mitfahrer liegt
   });
   // Etappenpunkte je Teilnehmerzahl: Feld-Etappe nach Reihenfolge im Ziel (steil), Zeitfahr-Etappe nach Zeit (gleichmaessige Stufen), Summe je Zeile gleich.
   const ZF_RO_FELD=Object.freeze({4:[25,15,8,3], 6:[25,17,11,7,4,1], 8:[25,18,13,9,6,4,2,1], 10:[25,18,14,11,8,6,4,2,1,0], 12:[25,18,15,12,10,8,6,4,2,1,0,0]});
@@ -113,7 +113,7 @@
       const p=zfRoEintrag(u); if(!p||p.rolle!=="helfer")continue;
       const w=Math.min(1,bahnRealSek(zfRoZ.arbeit.get(zfRfSchluessel(u))||0)/ZF_RO.lohnS); if(w<=0)continue;
       let pk=punkte.get(u.id)??0;
-      if(w>=ZF_RO.lohnAb)pk=Math.max(pk,N-erwartet.indexOf(u));
+      if(w>=ZF_RO.lohnAb)pk=Math.max(pk,ZF_RO.lohnBoden*(N-erwartet.indexOf(u)));
       const ziel=(p.schuetzling&&LAEUFER.find(o=>o.seite===u.seite&&o.n===p.schuetzling))||zfZrKapitaen(u.seite);
       if(ziel&&reihe[0]===ziel)pk+=ZF_RO.lohnSieg*(punkte.get(ziel.id)??0)*w;
       punkte.set(u.id,pk);
