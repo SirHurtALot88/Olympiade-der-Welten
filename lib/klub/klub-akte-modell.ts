@@ -2,6 +2,7 @@
  * KLUB-AKTE (27.12., Paket KM1): was die Seite zeigt. Rein. Es steht nur da, was im Spielstand wirklich passiert ist oder
  * heute wirklich wirkt; fremde Erinnerungen an Dritte zeigt die Seite nicht.
  */
+import { anrufHindernis } from "@/lib/klub/klub-gespraech";
 import { pronomen } from "@/lib/text/pronomen";
 import { FREUNDSCHAFTSSPIEL } from "@/lib/klub/klub-spiel";
 import { leiheAusPosten, leiheKosten } from "@/lib/leihe/leihe";
@@ -87,7 +88,8 @@ export type KlubAkteHandel = {
   abmachungen: { id: string; titel: string; text: string }[];
   gut: number;
   schuldig: number;
-  anrufe: { id: string; satz: string; gebe: string[]; bekomme: string[] }[];
+  /** `hindernis`: warum „Annehmen“ heute nicht geht (dann nur „Ablehnen“). */
+  anrufe: { id: string; satz: string; gebe: string[]; bekomme: string[]; hindernis: string | null }[];
   /** Gebrochenes Wort zwischen euch, diese und letzte Saison. */
   brueche: string[];
 };
@@ -244,7 +246,8 @@ function zeile(gameState: GameState, meinTeamId: string, teamId: string): KlubAk
   const stufe = klubStufe(wert);
   const gm = getTeamGeneralManager(gameState, teamId);
   const gespraech = klubGespraechAktivFuer(gameState);
-  const anruft = gespraech && offeneAnrufe(gameState, meinTeamId).some((a) => a.vonTeamId === teamId);
+  // „ruft an“ nur, wenn man das Angebot auch annehmen kann; sonst steht es mit dem Grund in der Karte.
+  const anruft = gespraech && offeneAnrufe(gameState, meinTeamId).some((a) => a.vonTeamId === teamId && !anrufHindernis(gameState, meinTeamId, a));
   const gefallen = gespraech ? offeneGefallen(gameState, meinTeamId, teamId) : null;
   const gebunden = gespraech && (laufendeAbmachungen(gameState, meinTeamId, teamId).length > 0 || Boolean(gefallen && (gefallen.gut.length || gefallen.schuldig.length)));
   return {
@@ -357,7 +360,7 @@ function handelMit(gameState: GameState, meinTeamId: string, teamId: string): Kl
         gebe.push("deine zweite Reihe, sie geht müder in die Saison");
         bekomme.push(`${geldText(FREUNDSCHAFTSSPIEL.einnahme)} Eintrittsgeld`);
       }
-      return { id: a.id, satz: a.satz, gebe, bekomme };
+      return { id: a.id, satz: a.satz, gebe, bekomme, hindernis: anrufHindernis(gameState, meinTeamId, a) };
     });
   const brueche = klubHandelVon(gameState)
     .wortbruch.filter((w) => saisonNr(gameState.season.id) - w.seasonNr < 2 && ((w.teamId === teamId && w.beiTeamId === meinTeamId) || (w.teamId === meinTeamId && w.beiTeamId === teamId)))

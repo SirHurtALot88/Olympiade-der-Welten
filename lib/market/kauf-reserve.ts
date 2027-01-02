@@ -7,6 +7,8 @@ import { vorabHandgeldReserviert } from "@/lib/finance/transfer-geld-vorab";
 import { abloeseGrenze, kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
 import { kaufOptionReserviert } from "@/lib/leihe/leihe-gehalt";
 import { angebotReserviert } from "@/lib/market/angebot-lesen";
+import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
+import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { vorvertragHandgeldReserviert } from "@/lib/market/vorvertrag-lesen";
 
 /** Eine Gebots-Obergrenze gegen Tippfehler: ueber dem Vielfachen des Marktwerts wird nicht geboten. */
@@ -30,4 +32,15 @@ export function kaufReserviertGesamt(gameState: GameState, teamId: string): numb
     .filter((eintrag) => eintrag.teamId === teamId)
     .reduce((summe, eintrag) => summe + Math.max(0, eintrag.reserviert ?? 0), 0);
   return vormerkungen + angebotReserviert(gameState, teamId) + vorvertragHandgeldReserviert(gameState, teamId) + vorabHandgeldReserviert(gameState, teamId) + kaufOptionReserviert(gameState.rosters, teamId);
+}
+
+/** FESTE VERKÄUFE (22.12.): bei geschlossenem Fenster zählt beim Bieten mit, was sicher verkauft wird. Nur zum Prüfen, nie speichern. */
+export function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
+  return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
+}
+
+/** So viel darf dieses Team für ein Gebot noch aus der Kasse nehmen (dieselbe Rechnung wie beim Anlegen; das eigene laufende Gebot zählt zurück). */
+export function kasseFreiFuerKauf(gameState: GameState, teamId: string, eigeneReservierung = 0): number {
+  const cash = rechenStandFuerKauf(gameState, teamId).teams.find((team) => team.teamId === teamId)?.cash ?? 0;
+  return Math.round((cash - kaufReserviertGesamt(gameState, teamId) + eigeneReservierung) * 100) / 100;
 }

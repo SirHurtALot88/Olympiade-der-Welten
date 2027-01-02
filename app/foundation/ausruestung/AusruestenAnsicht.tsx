@@ -131,6 +131,8 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
   const hatTeamDaten = eigen ? Boolean(gameState.ausruestung?.teams?.[teamId]) || true : Boolean(gameState.ausruestung?.offen?.[ansehenId]);
 
   const disz = useMemo(() => tagDisziplinen(gameState, ansehenId, tag, { ohneAufstellung: !eigen }), [gameState, ansehenId, tag, eigen]);
+  // Leere Einsatzliste: „aufgestellt“ ist dann nur die Prognose nach Eignung, und so heißt es auch.
+  const voraussichtlich = eigen && disz.length > 0 && !disz[0]!.ausEinsatzliste;
   const kader = useMemo(() => kaderZeilen(gameState, ansehenId, disz, tag), [gameState, ansehenId, disz, tag]);
   const team = eigen ? leseTeam(gameState, teamId) : null;
   const delegiertKi = eigen && isBereichDelegiert(gameState.seasonState?.teamControlSettings?.[teamId], "ausruestung");
@@ -351,7 +353,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
   };
 
   const aufgestelltIn = (i: number) => (spielerZeile?.jeDisziplin[i]?.aufgestellt ? true : false);
-  const platzTextKopf = spielerZeile?.aufgestelltIn ? `aufgestellt ${disz.find((d) => d.id === spielerZeile.aufgestelltIn)?.name ?? ""}` : "Bank am nächsten Spieltag";
+  const platzTextKopf = spielerZeile?.aufgestelltIn ? `${voraussichtlich ? "voraussichtlich" : "aufgestellt"} ${disz.find((d) => d.id === spielerZeile.aufgestelltIn)?.name ?? ""}` : `${voraussichtlich ? "voraussichtlich " : ""}Bank am nächsten Spieltag`;
 
   /* ---------- Teile-Karte eines Platzes ---------- */
   const platzKarte = (i: 0 | 1) => {
@@ -576,7 +578,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                   <span>
                     <b><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink></b>
                     <small>
-                      <u><KlassenFarbTag className={z.klasse} mitAchse={false} /></u> · {z.aufgestelltIn ? <em>aufgestellt {disz.find((d) => d.id === z.aufgestelltIn)?.name}</em> : eigen ? "Bank" : ""}
+                      <u><KlassenFarbTag className={z.klasse} mitAchse={false} /></u> · {z.aufgestelltIn ? <em>{voraussichtlich ? "voraussichtlich" : "aufgestellt"} {disz.find((d) => d.id === z.aufgestelltIn)?.name}</em> : eigen ? (voraussichtlich ? "wohl Bank" : "Bank") : ""}
                     </small>
                   </span>
                 </span>
@@ -597,7 +599,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
         <div className="kf">
           <span>Eckig: Ausrüstung · rund: Verbrauchsplatz (gesperrt)</span>
           <span className="sp" />
-          <span>blass = nicht aufgestellt</span>
+          <span>{voraussichtlich ? "blass = voraussichtlich nicht im Einsatz" : "blass = nicht aufgestellt"}</span>
         </div>
       </section>
 
@@ -697,7 +699,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                 <span className="ausr2-li ausr2-dn">
                   <i />
                   <b>{e.name}</b>
-                  {e.tagIndex != null ? <small>{e.aufgestellt ? "EINSATZ" : "BANK"}</small> : null}
+                  {e.tagIndex != null ? <small title={voraussichtlich ? "Die Einsatzliste ist noch leer: das ist nur die Prognose nach Eignung." : undefined}>{voraussichtlich ? (e.aufgestellt ? "WOHL EINSATZ" : "WOHL BANK") : e.aufgestellt ? "EINSATZ" : "BANK"}</small> : null}
                 </span>
                 <span className="ausr2-z t" style={{ color: "var(--leise)" }}>{z1(e.basis)}</span>
                 <span className={`ausr2-z t ${ton(e.delta)}`}>{deltaText(e.delta)}</span>
@@ -741,7 +743,7 @@ export default function AusruestenAnsicht({ gameState, teamId, onAktion, kannVer
                 type="button"
                 className="btn ja"
                 disabled={!darf || busy}
-                title="Dieselbe Regel wie die KI: jedes Teil an den aufgestellten Spieler, bei dem es am Spieltag am meisten bringt. Füllt nur freie Plätze, was du gesetzt hast, bleibt."
+                title="Dieselbe Regel wie die KI: jedes Teil an den aufgestellten (bei leerer Einsatzliste: den voraussichtlich aufgestellten) Spieler, bei dem es am Spieltag am meisten bringt. Füllt nur freie Plätze, was du gesetzt hast, bleibt."
                 onClick={() => void fuehreAus({ aktion: "auto_ausruesten" })}
                 data-testid="knopf-auto"
               >

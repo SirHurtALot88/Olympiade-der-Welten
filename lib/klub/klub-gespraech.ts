@@ -44,7 +44,7 @@ import { FREUNDSCHAFTSSPIEL, spielSperre } from "@/lib/klub/klub-spiel";
 import { leiheAusPosten, leiheFenster, leiheKosten, leiheUnterMenschenErlaubt } from "@/lib/leihe/leihe";
 import { sperreFuer } from "@/lib/leihe/leihe-ansicht";
 import { kiLeihUrteil, LEIHE_KI } from "@/lib/leihe/leihe-ki";
-import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/angebot-vorgang";
+import { kasseFreiFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
 import { klubAbmachungenAktivFuer } from "@/lib/resolve/klub-abmachungen";
 import { leiheAktivFuer } from "@/lib/resolve/leihe";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
@@ -452,6 +452,41 @@ export function schlageVor(gameState: GameState, ich: string, gegen: string, v: 
   return { ok: true, gameState: stand, antwort };
 }
 
+/**
+ * WAS EINEM „ANNEHMEN“ HEUTE IM WEG STEHT (`null` = geht). Rein. `antworteAufAnruf` UND die Klub-Akte fragen hier, damit kein
+ * Knopf „Annehmen“ zu einem Angebot steht, das beim Klick abgelehnt wird (gezeigt = gebucht).
+ */
+export function anrufHindernis(gameState: GameState, meinTeamId: string, anruf: KlubAnruf): string | null {
+  if (anruf.status !== "offen" || geldAnrufVerfallen(gameState, anruf)) return "Das Angebot liegt nicht mehr auf dem Tisch.";
+  // Vorschlag eines Menschen: heute noch einmal prüfen, aus seiner Sicht.
+  if (!istKiTeam(gameState, anruf.vonTeamId)) return pruefeVorschlag(gameState, anruf.vonTeamId, meinTeamId, { gebe: anruf.bekomme, bekomme: anruf.gebe });
+  if (anruf.gebe.some((p) => p.art === "nicht_abwerben") && (zusagenVoll(gameState, meinTeamId, "nicht_abwerben", Z.zusagenMax) || zusagenVoll(gameState, anruf.vonTeamId, "nicht_abwerben", Z.zusagenMax))) {
+    return "Mehr als zwei „Nicht abwerben“ gleichzeitig gehen nicht.";
+  }
+  // Kredit und Stundung: das zugesagte Vorkaufsrecht muss einen Spieler treffen, den ich noch habe.
+  const geldAnruf = anruf.bekomme.some((p) => p.art === "kredit" || p.art === "stundung");
+  const alle = { gebe: anruf.gebe, bekomme: anruf.bekomme };
+  if (einzelZeile(alle)) {
+    const grund = pruefeEinzelZeile(gameState, meinTeamId, anruf.vonTeamId, alle);
+    if (grund) return grund;
+  }
+  for (const p of anruf.gebe) {
+    if (geldAnruf && p.art === "vorkaufsrecht" && !gameState.rosters.some((r) => r.teamId === meinTeamId && r.playerId === p.playerId)) return "Diesen Spieler hast du nicht mehr.";
+    if (p.art === "geld" && p.betrag > geldMax(gameState, meinTeamId) + 1e-9) return "Dafür reicht dein freies Geld nicht.";
+    if (p.art === "bericht" && wissenProzent(gameState, meinTeamId, p.playerId) <= wissenProzent(gameState, anruf.vonTeamId, p.playerId)) return "Dein Bericht sagt ihnen nichts Neues mehr.";
+  }
+  for (const p of anruf.bekomme) {
+    if (p.art === "bericht" && wissenProzent(gameState, anruf.vonTeamId, p.playerId) <= wissenProzent(gameState, meinTeamId, p.playerId)) return "Ihr Bericht sagt dir nichts Neues mehr.";
+    if (p.art === "geld" && p.betrag > kiFreiesGeld(gameState, anruf.vonTeamId) + 1e-9) return "So viel haben sie nicht mehr übrig.";
+    if (p.art === "kredit") {
+      const r = rechneKredit(gameState, { geber: anruf.vonTeamId, nehmer: meinTeamId, betrag: p.betrag, laufzeit: p.laufzeit, zugaben: anruf.gebe, zugesagterZins: p.zins });
+      if (!r.ok) return r.grund;
+    }
+    if (p.art === "stundung" && !stundungMoeglich(gameState, p.loanId, anruf.vonTeamId, meinTeamId)) return "Dieser Kredit braucht keine Stundung mehr.";
+  }
+  return null;
+}
+
 /** Antwort eines Menschen auf einen Anruf (KI) oder einen Vorschlag (Mensch). Nur „Ja“ und ein verweigerter Gefallen haben Folgen. */
 export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anrufId: string, ja: boolean): GespraechErgebnis {
   const handel = klubHandelVon(gameState);
@@ -471,36 +506,10 @@ export function antworteAufAnruf(gameState: GameState, meinTeamId: string, anruf
     }
     return { ok: true, gameState: stand, antwort: null };
   }
+  const hindernis = anrufHindernis(gameState, meinTeamId, anruf);
+  if (hindernis) return { ok: false, grund: hindernis };
   if (!istKiTeam(gameState, anruf.vonTeamId)) {
-    // Vorschlag eines Menschen: heute noch einmal prüfen, aus seiner Sicht.
-    const v = { gebe: anruf.bekomme, bekomme: anruf.gebe };
-    const grund = pruefeVorschlag(gameState, anruf.vonTeamId, meinTeamId, v);
-    if (grund) return { ok: false, grund };
-    return { ok: true, gameState: mitStatus(schliesseAb(gameState, anruf.vonTeamId, meinTeamId, v.gebe, v.bekomme), "angenommen"), antwort: null };
-  }
-  if (anruf.gebe.some((p) => p.art === "nicht_abwerben") && (zusagenVoll(gameState, meinTeamId, "nicht_abwerben", Z.zusagenMax) || zusagenVoll(gameState, anruf.vonTeamId, "nicht_abwerben", Z.zusagenMax))) {
-    return { ok: false, grund: "Mehr als zwei „Nicht abwerben“ gleichzeitig gehen nicht." };
-  }
-  // Kredit und Stundung: das zugesagte Vorkaufsrecht muss einen Spieler treffen, den ich noch habe.
-  const geldAnruf = anruf.bekomme.some((p) => p.art === "kredit" || p.art === "stundung");
-  const alle = { gebe: anruf.gebe, bekomme: anruf.bekomme };
-  if (einzelZeile(alle)) {
-    const grund = pruefeEinzelZeile(gameState, meinTeamId, anruf.vonTeamId, alle);
-    if (grund) return { ok: false, grund };
-  }
-  for (const p of anruf.gebe) {
-    if (geldAnruf && p.art === "vorkaufsrecht" && !gameState.rosters.some((r) => r.teamId === meinTeamId && r.playerId === p.playerId)) return { ok: false, grund: "Diesen Spieler hast du nicht mehr." };
-    if (p.art === "geld" && p.betrag > geldMax(gameState, meinTeamId) + 1e-9) return { ok: false, grund: "Dafür reicht dein freies Geld nicht." };
-    if (p.art === "bericht" && wissenProzent(gameState, meinTeamId, p.playerId) <= wissenProzent(gameState, anruf.vonTeamId, p.playerId)) return { ok: false, grund: "Dein Bericht sagt ihnen nichts Neues mehr." };
-  }
-  for (const p of anruf.bekomme) {
-    if (p.art === "bericht" && wissenProzent(gameState, anruf.vonTeamId, p.playerId) <= wissenProzent(gameState, meinTeamId, p.playerId)) return { ok: false, grund: "Ihr Bericht sagt dir nichts Neues mehr." };
-    if (p.art === "geld" && p.betrag > kiFreiesGeld(gameState, anruf.vonTeamId) + 1e-9) return { ok: false, grund: "So viel haben sie nicht mehr übrig." };
-    if (p.art === "kredit") {
-      const r = rechneKredit(gameState, { geber: anruf.vonTeamId, nehmer: meinTeamId, betrag: p.betrag, laufzeit: p.laufzeit, zugaben: anruf.gebe, zugesagterZins: p.zins });
-      if (!r.ok) return { ok: false, grund: r.grund };
-    }
-    if (p.art === "stundung" && !stundungMoeglich(gameState, p.loanId, anruf.vonTeamId, meinTeamId)) return { ok: false, grund: "Dieser Kredit braucht keine Stundung mehr." };
+    return { ok: true, gameState: mitStatus(schliesseAb(gameState, anruf.vonTeamId, meinTeamId, anruf.bekomme, anruf.gebe), "angenommen"), antwort: null };
   }
   // Der Klub, der eine Schuld einlöst: aus meiner Sicht liegt sie auf seiner Seite.
   return { ok: true, gameState: mitStatus(schliesseAb(gameState, meinTeamId, anruf.vonTeamId, anruf.gebe, anruf.bekomme), "angenommen"), antwort: null };

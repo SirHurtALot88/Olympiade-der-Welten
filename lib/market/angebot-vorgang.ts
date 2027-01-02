@@ -36,7 +36,6 @@ import { kaderAmWechselAktiv, kaderBewegungenFuer, kiAbgabeErlaubt, wartetAufAus
 import { MW_PARAMETER } from "@/lib/ai/mehr-wechsel-parameter";
 import { mehrWechselAktivFuer } from "@/lib/resolve/mehr-wechsel";
 import { neuerKvCache } from "@/lib/ai/kaeufer-verfuegbarkeit";
-import { standMitFestenVerkaeufen } from "@/lib/market/feste-verkaeufe";
 import { vermittlerBieterAktivFuer } from "@/lib/resolve/vermittler-bieter";
 import { sichereHandschlaege, zusageHindernis } from "@/lib/market/handschlag-pruefung";
 import { rosterMaxFuer, rosterMinFuer } from "@/lib/ai/organic-squad/types";
@@ -57,15 +56,14 @@ import { getTeamControlSettings } from "@/lib/foundation/team-control-settings";
 import { isBereichDelegiert } from "@/lib/foundation/team-delegation";
 import { angebotLebt, angeboteVonKaeufer } from "@/lib/market/angebot-lesen";
 import { ANGEBOT_MAX_OFFEN_JE_KAEUFER, gespraechGrund } from "@/lib/market/angebot-gespraech";
-import { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
-export { ANGEBOT_MAX_VIELFACHES_MW, kaufReserviertGesamt, vorstandGibtAbloeseFrei };
+import { ANGEBOT_MAX_VIELFACHES_MW, kasseFreiFuerKauf, kaufReserviertGesamt, rechenStandFuerKauf, vorstandGibtAbloeseFrei } from "@/lib/market/kauf-reserve";
+export { ANGEBOT_MAX_VIELFACHES_MW, kasseFreiFuerKauf, kaufReserviertGesamt, vorstandGibtAbloeseFrei };
 import { verkaeuferPreis } from "@/lib/market/angebot-preis";
 import { hoechstensKaufpreis, vertragslosHoechstpreis } from "@/lib/market/schnaeppchen-weiterverkauf";
 import { klubPreisGrenze } from "@/lib/market/stars-halten";
 import { auslandVertragVon, istAuslandKlubId, sichtFuerSpieler, sichtFuerVerein, vereinsName } from "@/lib/market/ausland-direktkauf";
 import { istMittelFensterOffen } from "@/lib/market/transfer-mitte-fenster";
 import { istWechselFensterOffen } from "@/lib/market/transfer-wechsel-fenster";
-import { isTransferBuyPhaseOpen } from "@/lib/market/transfer-window-policy";
 import { executeLocalTransfermarktBuy, executeLocalTransfermarktSell, previewLocalTransfermarktBuy, resolveTransferBuyAffordabilityCash } from "@/lib/market/transfermarkt-local-service";
 import { transferImmerAktiv } from "@/lib/market/vormerk-regel";
 import type { PersistenceService } from "@/lib/persistence/types";
@@ -255,11 +253,6 @@ export type AngebotAnlegenErgebnis =
   | { ok: true; gameState: GameState; angebot: AngebotVorgangRecord }
   | { ok: false; grund: AngebotAnlegenGrund };
 
-/** FESTE VERKÄUFE (22.12.): bei geschlossenem Fenster zählt beim Bieten mit, was sicher verkauft wird. Nur zum Prüfen, nie speichern. */
-function rechenStandFuerKauf(gameState: GameState, teamId: string): GameState {
-  return isTransferBuyPhaseOpen(gameState) ? gameState : standMitFestenVerkaeufen(gameState, teamId).gameState;
-}
-
 /** NACHLEGEN: das zugesagte Mindestgehalt eines KI-Angebots (0 ohne Nachlegen). */
 function nachgelegtesGehalt(gameState: GameState, angebot: AngebotVorgangRecord): number {
   const roster = angebot.gehaltFaktor ? sichtFuerSpieler(gameState, angebot.playerId).rosters.find((r) => r.playerId === angebot.playerId) : null;
@@ -277,12 +270,6 @@ function zweiJaFuerAngebot(gameState: GameState, kaeuferTeamId: string, roster: 
     abloese: betrag,
     mensch,
   });
-}
-
-/** So viel darf dieses Team für ein Gebot noch aus der Kasse nehmen (dieselbe Rechnung wie beim Anlegen; das eigene laufende Gebot zählt zurück). */
-export function kasseFreiFuerKauf(gameState: GameState, teamId: string, eigeneReservierung = 0): number {
-  const cash = rechenStandFuerKauf(gameState, teamId).teams.find((team) => team.teamId === teamId)?.cash ?? 0;
-  return runde(cash - kaufReserviertGesamt(gameState, teamId) + eigeneReservierung);
 }
 
 /** Obergrenze der Ablöse laut Vorstand (dieselbe Prüfung wie beim Anlegen), `null` ohne Deckel. Nur Anzeige. */

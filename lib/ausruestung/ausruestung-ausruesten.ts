@@ -272,7 +272,8 @@ export function raeumeAusruestungAuf(gameState: GameState): GameState {
 }
 
 /** Die aufgestellten Spieler je Disziplin des naechsten Spieltags: aus der Einsatzliste, sonst die besten nach Eignung (Prognose). */
-export function aufgestellteSpieler(gameState: GameState, teamId: string, matchdayId?: string | null): Array<{ disziplinId: string; spielerIds: string[] }> {
+/** `ausEinsatzliste`: die Spieler stehen wirklich in der Einsatzliste; sonst ist es nur die Prognose nach Eignung (die Anzeige sagt dann „voraussichtlich“). */
+export function aufgestellteSpieler(gameState: GameState, teamId: string, matchdayId?: string | null): Array<{ disziplinId: string; spielerIds: string[]; ausEinsatzliste: boolean }> {
   const tag = matchdayId ?? naechsterOffenerSpieltag(gameState);
   if (!tag) return [];
   const spielerZuZeile = new Map((gameState.rosters ?? []).map((z) => [z.id, z.playerId] as const));
@@ -285,7 +286,7 @@ export function aufgestellteSpieler(gameState: GameState, teamId: string, matchd
       if (!liste.includes(pid)) liste.push(pid);
       out.set(e.disciplineId, liste);
     }
-    return [...out].map(([disziplinId, spielerIds]) => ({ disziplinId, spielerIds }));
+    return [...out].map(([disziplinId, spielerIds]) => ({ disziplinId, spielerIds, ausEinsatzliste: true }));
   }
   let plan: ReturnType<typeof getSeasonDisciplineScheduleEntry> = null;
   try {
@@ -298,14 +299,14 @@ export function aufgestellteSpieler(gameState: GameState, teamId: string, matchd
     .filter((r) => r.teamId === teamId)
     .map((r) => gameState.players.find((p) => p.id === r.playerId))
     .filter((p): p is NonNullable<typeof p> => !!p);
-  const ergebnis: Array<{ disziplinId: string; spielerIds: string[] }> = [];
+  const ergebnis: Array<{ disziplinId: string; spielerIds: string[]; ausEinsatzliste: boolean }> = [];
   for (const slot of [plan.discipline1, plan.discipline2]) {
     if (!slot?.disciplineId) continue;
     const k = Math.max(1, slot.playerCount ?? 1);
     const beste = [...kader]
       .sort((a, b) => (b.disciplineRatings?.[slot.disciplineId] ?? 0) - (a.disciplineRatings?.[slot.disciplineId] ?? 0) || a.id.localeCompare(b.id))
       .slice(0, k);
-    ergebnis.push({ disziplinId: slot.disciplineId, spielerIds: beste.map((p) => p.id) });
+    ergebnis.push({ disziplinId: slot.disciplineId, spielerIds: beste.map((p) => p.id), ausEinsatzliste: false });
   }
   return ergebnis;
 }

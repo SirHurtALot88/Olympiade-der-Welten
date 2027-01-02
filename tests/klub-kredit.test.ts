@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { GameState, LoanRecord } from "@/lib/data/olyDataTypes";
 import { bucheKreditRaten } from "@/lib/finance/kredit-raten";
-import { gespraechAnsicht, schlageVor, antworteAufAnruf, type Vorschlag } from "@/lib/klub/klub-gespraech";
+import { gespraechAnsicht, schlageVor, antworteAufAnruf, anrufHindernis, type Vorschlag } from "@/lib/klub/klub-gespraech";
 import { baueKlubAkteDetail } from "@/lib/klub/klub-akte-modell";
 import { geldAnrufVerfallen, klubHandelVon } from "@/lib/klub/klub-handel-lesen";
 import { klubGedaechtnisFortschreiben, klubWert } from "@/lib/klub/klub-beziehung";
@@ -120,6 +120,23 @@ describe("Kredite im Klubgespräch (KM8)", () => {
     if (!ja.ok) throw new Error(ja.grund);
     expect(ja.gameState.seasonState.loans).toMatchObject([{ borrowerTeamId: "T-G", lenderTeamId: "M-M" }]);
     expect(cash(ja.gameState, "M-M")).toBeCloseTo(78, 6);
+  });
+
+  it("was beim Annehmen scheitert, hat keinen Annehmen-Knopf: Grund in der Karte, kein „ruft an“", () => {
+    const r = schlageVor(spielstand({ "M-M": 80 }), "T-G", "M-M", leihen(2));
+    if (!r.ok) throw new Error(r.grund);
+    const anruf = klubHandelVon(r.gameState).anrufe[0]!;
+    expect(anrufHindernis(r.gameState, "M-M", anruf)).toBeNull();
+    expect(baueKlubAkteDetail(r.gameState, "M-M", "T-G")!.anruft).toBe(true);
+    // Der Geber hat inzwischen nichts mehr übrig.
+    const arm: GameState = { ...r.gameState, teams: r.gameState.teams.map((t) => (t.teamId === "M-M" ? { ...t, cash: 0 } : t)) };
+    const grund = anrufHindernis(arm, "M-M", anruf)!;
+    expect(grund).toBeTruthy();
+    const detail = baueKlubAkteDetail(arm, "M-M", "T-G")!;
+    expect(detail.handel!.anrufe[0]!.hindernis).toBe(grund);
+    expect(detail.anruft).toBe(false);
+    expect(antworteAufAnruf(arm, "M-M", anruf.id, true)).toEqual({ ok: false, grund });
+    expect(antworteAufAnruf(arm, "M-M", anruf.id, false).ok).toBe(true);
   });
 
   it("mehr als der Geber übrig hat, geht nicht", () => {

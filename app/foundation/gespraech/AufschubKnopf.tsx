@@ -10,6 +10,7 @@ import { inGeschlecht } from "@/lib/contracts/spieler-tisch-texte";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import type { EreignisEintrag } from "@/lib/ereignisse/typen";
+import { zusageKurz } from "@/lib/ereignisse/zusage-ende";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { darfAufschubBitten } from "@/lib/morale/aufschub-kern";
 import { pronomen } from "@/lib/text/pronomen";
@@ -70,7 +71,8 @@ export default function AufschubKnopf({ eintragId }: { eintragId: string }) {
   return (
     <div className="auf-box" data-testid="aufschub">
       <span>
-        <b>Du schaffst es nicht rechtzeitig?</b>
+        <b>Deine Zusage wird knapp?</b>
+        <small data-testid="aufschub-zusage">Deine Zusage: {zusageKurz(eintrag.zusage)}.</small>
         <small>{inGeschlecht("Einmal darfst du um mehr Zeit bitten. Das kostet etwas Vertrauen. Sagt er Nein, kostet es mehr, und die Frist bleibt.", pronomen(gameState.players.find((p) => p.id === eintrag.spielerId)).key)}</small>
       </span>
       <button type="button" disabled={laeuft} onClick={() => (sicher ? void bitten() : setSicher(true))} data-testid="aufschub-knopf">

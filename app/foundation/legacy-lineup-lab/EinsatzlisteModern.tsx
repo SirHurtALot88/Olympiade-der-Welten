@@ -14,6 +14,7 @@
  * Es gibt im Spielstand keine Spieler-Form; Erschöpfung (`fatigueCount`), Verletzung und
  * Verletzungsrisiko sind echt und stehen an deren Stelle.
  */
+import { GEGNER_ECHT_HINWEIS, gegnerVermutetText } from "@/lib/lineups/gegner-schaetzung-text";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { LeidenMarken } from "@/components/foundation/leiden";
 import { gebuchteSiegPunkte } from "@/lib/foundation/siegpunkte-je-einsatz";
@@ -56,7 +57,7 @@ import { setEinsatzlisteAbgabe } from "@/lib/foundation/einsatzliste-abgabe-stor
 import { setEinsatzlisteLuecken } from "@/lib/foundation/einsatzliste-luecken-store";
 import { vorladeArenaDateien } from "@/lib/foundation/battle-arena/arena-vorladen";
 import { formationFuerSeite, type GelegteFormation } from "@/lib/lineups/formation";
-import { duellPaarungGilt, gegnerAufPaarPlaetze } from "@/lib/lineups/duell-paarung";
+import { duellPaarungGilt, duelleNachLeistung, gegnerAufPaarPlaetze } from "@/lib/lineups/duell-paarung";
 import { eignungImSlot } from "@/lib/lineups/slot-eignung";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung } from "@/lib/lineups/gegner-schaetzung";
 import { uebersetzeLineupFehlerListe } from "@/lib/lineups/lineup-fehlertexte";
@@ -2981,9 +2982,12 @@ export default function EinsatzlisteModern(props: Props) {
               <div className="elm-fuss">
                 {!duellAnsicht && einGegnerZaehlt && gegnerImFeld.some(Boolean) ? (
                   <div className={`elm-gegnerreihe${vorschauId && rosterCardByActivePlayerId.get(vorschauId) ? " is-verdeckt" : ""}`}>
-                    <h4>Erwartete Aufstellung{gegner.status === "geschaetzt" ? ` der ${gegner.gegnerName}` : ""} · geschätzte Stärke</h4>
+                    <h4 className="elm-vermutet" title={GEGNER_ECHT_HINWEIS} data-testid="elm-gegner-vermutet">{gegnerVermutetText(gegner, Boolean(gs && duelleNachLeistung(gs, dSeite?.disciplineId, context.matchday.id)))}</h4>
                     <div className="elm-raster is-gegner" style={{ "--sp": rasterSpalten } as React.CSSProperties}>{gegnerImFeld.map((g, i) => g ?? <span key={i} />)}</div>
                   </div>
+                ) : null}
+                {duellAnsicht && gegner.status === "geschaetzt" && gegnerImFeld.some(Boolean) ? (
+                  <p className="elm-vermutet is-duell" title={GEGNER_ECHT_HINWEIS} data-testid="elm-gegner-vermutet">{gegnerVermutetText(gegner)}</p>
                 ) : null}
                 {vorschauLeiste("feld")}
               </div>

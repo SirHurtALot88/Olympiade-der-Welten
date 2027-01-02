@@ -5,6 +5,7 @@
  * Zeile (höchstens vier), drei Wochenspalten, die breite wandert mit der Woche. Die Klubs antworten beim Wochenende.
  * Zahlen und Zustände kommen aus `winterpauseBrett`; geschrieben wird nur über die vorhandenen Wege.
  */
+import { zusageVerkaufHinweis } from "@/lib/morale/zusage-verkauf";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
@@ -262,6 +263,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       if (woche === 1) {
         return (
           <>
+            {zusageVerkaufHinweis(gameState, teamId, playerId) ? <small data-testid="wp-zusage" style={{ flexBasis: "100%" }}>{zusageVerkaufHinweis(gameState, teamId, playerId)}</small> : null}
             {feld("Dein Preis", `Marktwert ${c(mw)}`)}
             {regler(playerId, preis, preisSchritt(mw), Math.max(preis, mw * 4))}
             {knopf(`Für ${c(preis)} anbieten`, () => void fordern(preis))}
@@ -281,6 +283,7 @@ export default function WinterpauseSeite(kontext: WochenSeitenProps) {
       }
       return (
         <>
+          {zusageVerkaufHinweis(gameState, teamId, playerId) ? <small data-testid="wp-zusage" style={{ flexBasis: "100%" }}>{zusageVerkaufHinweis(gameState, teamId, playerId)}</small> : null}
           {knopf("Annehmen", () => void annehmen())}
           {/* In Woche 3 antwortet nur noch der Tisch sofort; eine Forderung per Zeile käme zu spät. */}
           {knopf("Verhandeln", () => verhandeln(playerId, beste.id), "gold", woche === 3 && !angebotsTischMoeglich(gameState, { angebotId: beste.id }))}

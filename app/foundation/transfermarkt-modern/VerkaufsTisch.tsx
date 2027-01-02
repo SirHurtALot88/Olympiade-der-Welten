@@ -1,5 +1,7 @@
 "use client";
 
+import { zusageVerkaufHinweis } from "@/lib/morale/zusage-verkauf";
+import type { GameState } from "@/lib/data/olyDataTypes";
 import { frischVerlaengertGrund, frischVerlaengertText } from "@/lib/market/verlaengert-sperre";
 import { interesseStufenAktivFuer } from "@/lib/resolve/interesse-stufen";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -113,6 +115,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
   const fehlerText = props.error ? describeSellPreviewIssue(props.error, gameState.season?.matchdayIds?.length || 10).message : null;
   const sperren = (preview?.blockingReasons ?? []).map((g) => translateSellBlockingReason(g));
   const coaching = preview?.coaching ?? null;
+  const zusageHinweis = zusageVerkaufHinweis(gameState as GameState, teamId, subject.playerId);
   // Steht derselbe Satz schon in der Board-Reaktion, nicht doppelt zeigen (Sichtprüfung 29.11.: „geschützter Core-Spieler“ stand zweimal).
   const boardText = coaching ? `${coaching.boardReaction.title} ${coaching.boardReaction.description}` : "";
   const hinweise = (preview?.warnings ?? [])
@@ -224,6 +227,7 @@ export default function VerkaufsTisch(props: VerkaufsTischProps) {
                     </div>
                   </>
                 ) : null}
+                {zusageHinweis && !frisch ? <div className="hin w" data-testid="tm-verkauf-zusage">{zusageHinweis}</div> : null}
                 {/* Board-Bilanz „Verkaufen X · Halten Y“: dieselbe Quelle wie die Einschätzung (`boardBilanzZahlen`), reine Information. */}
                 {frisch ? null : <BoardBilanzZeile coaching={coaching} gender={gameState.players.find((p) => p.id === subject.playerId)?.gender} ohneSofortPreis={mitVermittler} />}
                 {/* Die Hinweise erklaeren den Sofortverkaufspreis; mit Spielervermittler gibt es den nicht mehr. */}

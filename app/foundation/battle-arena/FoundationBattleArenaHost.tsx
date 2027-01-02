@@ -14,6 +14,7 @@ import ArenaVollflaecheBuehne from "@/app/foundation/battle-arena/ArenaVollflaec
 import { SpielendeWeiterKnopf } from "@/app/foundation/battle-arena/ArenaSpielende";
 import ArenaHudErlebnis from "@/app/foundation/battle-arena/ArenaHudErlebnis";
 import { moeglichePunkteJeEinsatz } from "@/lib/foundation/siegpunkte-je-einsatz";
+import { podPunkteText } from "@/lib/standings/pod-punkte";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import FoundationBattleArenaSpriteGallery from "@/app/foundation/battle-arena/FoundationBattleArenaSpriteGallery";
 import {
@@ -1920,7 +1921,9 @@ export default function FoundationBattleArenaHost({
             <span
               className="oly-arena-tip"
               tabIndex={0}
-              data-bc-tip="Takeshi's Castle, Staffel und Battlefield laufen hier als 4-Team-Format (Punkte 2-1-0-0 nach Platz). Steht die Disziplin am aktuellen Spieltag nicht an, ist es eine Entwurfs-Vierergruppe aus Heim, Gast und zwei weiteren Teams. Nur zum Ansehen, nichts davon wird gebucht."
+              data-bc-tip={`Takeshi's Castle, Staffel und Battlefield laufen hier als 4-Team-Format (${
+                zeigeDisz ? `Punkte ${podPunkteText(moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, zeigeDisz))} nach Platz` : "Punkte nach Platz"
+              }). Steht die Disziplin am aktuellen Spieltag nicht an, ist es eine Entwurfs-Vierergruppe aus Heim, Gast und zwei weiteren Teams. Nur zum Ansehen, nichts davon wird gebucht.`}
             >
               Entwurfs-Vierergruppe (nur zum Ansehen): <i aria-hidden>ⓘ</i>
             </span>{" "}
@@ -1975,7 +1978,7 @@ export default function FoundationBattleArenaHost({
                 <span
                   className="oly-arena-tip"
                   tabIndex={0}
-                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : `Gezeigt wird die gebuchte Vierergruppe (${moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, disciplineId)}-1-0-0 nach Platz).`}
+                  data-bc-tip={pod.teams.length > 4 ? `Gezeigt wird das gebuchte Rennen mit der ganzen Liga (Punkte nach der Leiter${staffelLeiterSpanne(pod.teams.length) ? ` ${staffelLeiterSpanne(pod.teams.length)}` : ""}).` : `Gezeigt wird die gebuchte Vierergruppe (${podPunkteText(moeglichePunkteJeEinsatz(gameState, gameState.matchdayState?.matchdayId ?? null, disciplineId))} nach Platz).`}
                 >
                   {disciplineId === "staffel" && pod.teams.length > 4
                     ? `Staffel als Liga-Rennen mit allen ${pod.teams.length} Teams der Liga`

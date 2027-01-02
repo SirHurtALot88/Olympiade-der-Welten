@@ -11,6 +11,7 @@ import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { baueSpieltagsPunkteJeSpieltag } from "@/lib/foundation/season-matchday-points";
 import { getMatchdayScoringProgress } from "@/lib/season/season-discipline-schedule";
 import { ligaVonAusSpielstand, rangJeLiga } from "@/lib/season/liga-raenge";
+import { resolveTagesraenge } from "@/lib/standings/tagesraenge";
 import { baueTabellenVerlauf, platzNachSpieltag, platzVorSpieltag } from "@/lib/standings/tabellen-verlauf";
 
 type RankDirection = "up" | "down" | "same" | "unknown";
@@ -48,6 +49,10 @@ export type MatchdaySummaryTeamRow = {
   teamName: string;
   teamShortCode: string;
   matchdayRank: number | null;
+  /** Nur mit Liga-Split: Tagesrang in der eigenen Liga (dieselbe Rechnung wie die Spieltagswertung) und deren Größe. */
+  ligaTagesrang?: number | null;
+  ligaGroesse?: number | null;
+  liga?: string | null;
   matchdayPoints: number | null;
   d1Score: number | null;
   d2Score: number | null;
@@ -345,6 +350,26 @@ export function buildMatchdaySummary(
     scoringProgress.d2.disciplineId ??
     null;
 
+  // Tagesrang je Liga wie in der Spieltagswertung: Punkte, Diff der Duelle, erzielte E1-Werte.
+  const ligaTagesraenge = new Map<string, { rang: number; groesse: number; liga: string }>();
+  if (ligaVon) {
+    const summe = (teamId: string, wert: (e: (typeof disciplineRows)[number]) => unknown) => {
+      const werte = disciplineRows.filter((e) => e.teamId === teamId).map(wert).filter(isFiniteNumber);
+      return werte.length ? werte.reduce((a, b) => a + b, 0) : null;
+    };
+    const zeilen = gameState.teams.map((team) => ({
+      teamId: team.teamId,
+      gesamt: roundValue(matchdayPoints.get(team.teamId) ?? 0, 1),
+      diff: summe(team.teamId, (e) => e.verhaeltnis),
+      erzielt: summe(team.teamId, (e) => (e.ergebnisSkala !== "e1" ? null : e.miniDmPod ? e.miniDmPod.wert : e.ergebnisNormiert?.[0])),
+    }));
+    for (const liga of new Set(zeilen.map((z) => ligaVon(z.teamId)))) {
+      if (!liga) continue;
+      const gruppe = zeilen.filter((z) => ligaVon(z.teamId) === liga);
+      resolveTagesraenge(gruppe).forEach((rang, teamId) => ligaTagesraenge.set(teamId, { rang, groesse: gruppe.length, liga }));
+    }
+  }
+
   const teamRows = gameState.teams
     .map<MatchdaySummaryTeamRow>((team) => {
       const scores = scoreByTeam.get(team.teamId);
@@ -364,6 +389,13 @@ export function buildMatchdaySummary(
         teamName: team.name,
         teamShortCode: team.shortCode,
         matchdayRank: matchdayRank.get(team.teamId) ?? null,
+        ...(ligaTagesraenge.size
+          ? {
+              ligaTagesrang: matchdayPoints.size ? ligaTagesraenge.get(team.teamId)?.rang ?? null : null,
+              ligaGroesse: ligaTagesraenge.get(team.teamId)?.groesse ?? null,
+              liga: ligaTagesraenge.get(team.teamId)?.liga ?? null,
+            }
+          : {}),
         matchdayPoints: matchdayPoints.has(team.teamId) ? roundValue(matchdayPoints.get(team.teamId) ?? 0, 1) : null,
         d1Score,
         d2Score,

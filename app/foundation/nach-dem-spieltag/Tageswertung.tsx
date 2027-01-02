@@ -23,7 +23,7 @@ const zahl = (x: number | null) => (x == null ? "–" : ZAHL.format(x));
 /** Sortierwert; fehlende Werte stehen immer hinten (siehe Sortierung unten). */
 function wert(z: MatchdaySummaryTeamRow, key: SortKey): number | string | null {
   switch (key) {
-    case "rang": return z.matchdayRank;
+    case "rang": return z.ligaTagesrang ?? z.matchdayRank;
     case "team": return z.teamName;
     case "punkte": return z.matchdayPoints;
     case "d1": return z.d1Score;
@@ -42,9 +42,14 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
   const d1 = summary.d1.disciplineName ?? "D1";
   const d2 = summary.d2.disciplineName ?? "D2";
 
+  // Mit Liga-Split zählt der Rang je Liga; die eigene Liga steht zuerst.
+  const eigeneLiga = summary.teamRows.find((z) => z.teamId === eigenesTeamId)?.liga ?? null;
   const zeilen = useMemo(() => {
     const kopie = [...summary.teamRows];
     kopie.sort((a, b) => {
+      if (sort.key === "rang" && a.liga !== b.liga) {
+        return Number(b.liga === eigeneLiga) - Number(a.liga === eigeneLiga) || String(a.liga).localeCompare(String(b.liga));
+      }
       const x = wert(a, sort.key);
       const y = wert(b, sort.key);
       if (x == null && y == null) return 0;
@@ -54,7 +59,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
       return (sort.auf ? r : -r) || a.teamName.localeCompare(b.teamName, "de");
     });
     return kopie;
-  }, [summary.teamRows, sort]);
+  }, [summary.teamRows, sort, eigeneLiga]);
 
   const kopf = (key: SortKey) => ({
     aktiv: sort.key === key,
@@ -63,7 +68,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
   const pfeil = (key: SortKey) => (sort.key === key ? (sort.auf ? " ▲" : " ▼") : "");
 
   const spalten: BcTableColumn<MatchdaySummaryTeamRow>[] = [
-    { key: "rang", kopf: `Tag${pfeil("rang")}`, breite: "clamp(50px, 3vw, 80px)", ...kopf("rang"), render: (z) => <b className="bc-t nds-tw-rang">{z.matchdayRank ?? "–"}</b> },
+    { key: "rang", kopf: `Tag${pfeil("rang")}`, breite: "clamp(50px, 3vw, 80px)", ...kopf("rang"), render: (z) => <b className="bc-t nds-tw-rang">{z.ligaTagesrang ?? z.matchdayRank ?? "–"}</b> },
     {
       key: "team",
       kopf: `Team${pfeil("team")}`,
@@ -78,7 +83,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
               {wappen ? <img src={wappen} alt="" loading="lazy" decoding="async" /> : z.teamShortCode}
             </span>
             <b><TeamLink id={z.teamId}>{z.teamName}</TeamLink></b>
-            <small>{z.teamShortCode}</small>
+            <small>{z.teamShortCode}{z.liga ? ` · ${z.liga === "liga2" ? "Liga 2" : "Liga 1"}` : ""}</small>
           </span>
         );
       },

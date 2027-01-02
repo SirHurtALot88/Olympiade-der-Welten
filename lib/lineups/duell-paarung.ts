@@ -12,6 +12,8 @@
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
 import { basketballFormatVarianteFuer } from "@/lib/resolve/format-varianten";
 import { hockeyModusFuer } from "@/lib/resolve/hockey-modus";
+import { showcaseRegelFuer } from "@/lib/resolve/showcase-regel";
+import { WERTUNGS_MODUS_TABELLE, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 
 export type DuellKandidat = { id: string; staerke: number | null; slotIndex: number };
 
@@ -37,6 +39,20 @@ export function duellPaarungGilt(
   if (disciplineId === "basketball") return basketballFormatVarianteFuer(gameState, matchdayId) === "dreier";
   if (disciplineId === "hockey") return hockeyModusFuer(gameState, matchdayId) === "shootout";
   return false;
+}
+
+/**
+ * Bildet erst die Leistung im Spiel die Paare (Motor `wmSoloPaarung`: Bester gegen Besten)? Solo-Duelle der Disziplinen mit
+ * Platz-Paarung. Showcase nur in der alten Talentshow; die Doppelbühne paart rundenweise. Reine Anzeige.
+ */
+export function duelleNachLeistung(
+  gameState: Parameters<typeof wertungsModusFuer>[0] & Parameters<typeof showcaseRegelFuer>[0],
+  disciplineId: string | null | undefined,
+  matchdayId: string | null | undefined,
+): boolean {
+  if (!disciplineId || WERTUNGS_MODUS_TABELLE[disciplineId]?.soloPaarung !== "platz") return false;
+  if (wertungsModusFuer(gameState, disciplineId, matchdayId) !== "solo") return false;
+  return disciplineId !== "showcase" || showcaseRegelFuer(gameState, matchdayId) === "alt";
 }
 
 /**

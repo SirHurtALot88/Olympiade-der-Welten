@@ -25,6 +25,7 @@ import {
 } from "@/app/foundation/discipline-stage/spieltagswertung-zeilen";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueWarum, type WarumSeite } from "@/lib/foundation/battle-arena/arena-warum";
+import { gruppenVergleich } from "@/lib/foundation/battle-arena/arena-warum-vergleich";
 import { baueWarumDaten, kartenVonTeam, zerlegungJeTeam } from "@/lib/foundation/battle-arena/arena-warum-daten";
 import {
   aufUndAbsteiger,
@@ -355,19 +356,32 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
   }, [weiter, onSchliessen, tastaturGesperrt]);
 
   // ---- meine zwei Spiele, kurz erklärt (derselbe Satz wie im Reiter „Warum“)
+  // Vierergruppe bzw. Große Staffel: dasselbe Vergleichsteam wie die Arena (Gruppensieger bzw. der Zweite), nicht der Spieltagsgegner.
+  const vergleichVon = (i: 0 | 1) => {
+    if (!mein) return null;
+    const gruppe = (i === 0 ? mein.zeile.d1 : mein.zeile.d2).gruppe;
+    if (!gruppe) {
+      const a = mein.d[i].ausgang;
+      return gegner ? { team: gegner, inGruppe: false, platz: null, ausgang: a === "s" ? ("links" as const) : a === "n" ? ("rechts" as const) : a === "u" ? ("remis" as const) : null } : null;
+    }
+    const reihe = gruppe.teamIds.map((teamId) => ({ teamId, platz: (i === 0 ? teams.get(teamId)?.zeile.d1 : teams.get(teamId)?.zeile.d2)?.gruppe?.platz ?? null }));
+    const v = gruppenVergleich(reihe, mein.teamId);
+    const team = v ? teams.get(v.rechtsId) : null;
+    return v && team ? { team, inGruppe: true, platz: v.platz, ausgang: v.ausgang } : null;
+  };
   const warumSatz = (i: 0 | 1): string | null => {
-    if (!mein || !gegner) return null;
+    const v = vergleichVon(i);
+    if (!mein || !v) return null;
     const d = i === 0 ? d1 : d2;
-    const daten = baueWarumDaten({ gameState, preview, matchdayId, disciplineId: d.id, teamIds: [mein.teamId, gegner.teamId], ownTeamId: mein.teamId });
+    const daten = baueWarumDaten({ gameState, preview, matchdayId, disciplineId: d.id, teamIds: [mein.teamId, v.team.teamId], ownTeamId: mein.teamId });
     const seite = (t: Team): WarumSeite | null => {
       const x = daten[t.teamId];
       return x ? { teamId: t.teamId, name: t.name, kurz: t.zeile.code, daten: x, spieler: x.spieler } : null;
     };
     const links = seite(mein);
-    const rechts = seite(gegner);
+    const rechts = seite(v.team);
     if (!links || !rechts) return null;
-    const a = mein.d[i].ausgang;
-    return baueWarum({ links, rechts, ich: "links", ausgang: a === "s" ? "links" : a === "n" ? "rechts" : a === "u" ? "remis" : null, platz: null, disziplin: d.name })?.satz ?? null;
+    return baueWarum({ links, rechts, ich: "links", ausgang: v.ausgang, platz: v.platz, disziplin: d.name })?.satz ?? null;
   };
 
   const eigeneLiga = mein ? teamsVon(mein.liga) : ligaTeams;
@@ -511,9 +525,9 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
       </div>
       <div className="sw-unten">
         <div className="sw-fazit">
-          <h2>{fazit(mein)}</h2>
+          <h2>{fazit(mein, [d1.name, d2.name])}</h2>
           <span>
-            <b>+{punkteWort(mein.heute)}</b> für <TeamLink id={mein.teamId} als="span">{mein.name}</TeamLink> gebucht
+            Zusammen <b>+{punkteWort(mein.heute)}</b> für <TeamLink id={mein.teamId} als="span">{mein.name}</TeamLink> gebucht
           </span>
         </div>
         <div className="sw-verlauf">
@@ -960,6 +974,7 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                 const s = mein.d[i];
                 const a = s.ausgang ? AUSGANG[s.ausgang] : null;
                 const satz = warumSatz(i);
+                const v = vergleichVon(i);
                 return (
                   <button type="button" key={d.id} className="sw-ms" style={{ ["--kf" as string]: d.farbe }} data-testid={`spieltagswertung-mein-spiel-${i + 1}`} onClick={() => onErgebnis(d.id)}>
                     <span className="sw-k1">
@@ -972,13 +987,13 @@ export default function SpieltagswertungKurz({ eingabe, gameState, preview, matc
                     </span>
                     <span className="sw-tx">
                       {satz ? `${satz} ` : ""}
-                      {gegner ? kartenSatzKurz(mein.karten[i], gegner.karten[i]) : ""}
+                      {v ? kartenSatzKurz(mein.karten[i], v.team.karten[i], v.inGruppe ? v.team.name : null) : ""}
                     </span>
                     <span className="sw-k2">
                       Du <Pips karten={mein.karten[i]} />
-                      {gegner ? (
+                      {v ? (
                         <span className="sw-tr">
-                          <TeamLink id={gegner.teamId} als="span">{gegner.name}</TeamLink> <Pips karten={gegner.karten[i]} />
+                          <TeamLink id={v.team.teamId} als="span">{v.team.name}</TeamLink> <Pips karten={v.team.karten[i]} />
                         </span>
                       ) : null}
                     </span>

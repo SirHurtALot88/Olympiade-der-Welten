@@ -16,6 +16,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { de1, duellStandText, spanneText, vorzeichen1, type HudMotorDuell } from "@/lib/foundation/battle-arena/arena-hud-erlebnis";
 import type { ArenaHudKontext } from "@/lib/foundation/battle-arena/arena-hud-kontext";
 import { baueGruende, gegnerVergleichFuer, type GrundRoh } from "@/lib/foundation/battle-arena/arena-spielende-gruende";
+import { gruppenVergleich } from "@/lib/foundation/battle-arena/arena-warum-vergleich";
 import { baueWarum, warumPlus, type WarumErgebnis, type WarumSeite } from "@/lib/foundation/battle-arena/arena-warum";
 import type { LiveSpieltag, LiveZeile } from "@/lib/foundation/battle-arena/arena-overlay-live";
 import {
@@ -741,25 +742,20 @@ function warumFuer(p: ArenaSpielendeProps, podZeilen: Array<{ teamId: string | n
   let linksId = p.heimTeamId;
   let rechtsId = p.gastTeamId;
   let platz: { eigen: number; von: number } | null = null;
+  const gruppe = p.istPod ? gruppenVergleich(podZeilen.filter((z): z is { teamId: string; platz: number | null } => !!z.teamId), p.ownTeamId) : null;
   if (p.istPod) {
-    const reihe = podZeilen.filter((z): z is { teamId: string; platz: number | null } => !!z.teamId);
-    const eigen = reihe.find((z) => z.teamId === p.ownTeamId) ?? null;
-    const erster = eigen ?? reihe[0];
-    const zweiter = reihe.find((z) => z.teamId !== erster?.teamId);
-    if (!erster || !zweiter) return null;
-    linksId = erster.teamId;
-    rechtsId = zweiter.teamId;
-    if (eigen?.platz != null) platz = { eigen: eigen.platz, von: reihe.length };
+    if (!gruppe) return null;
+    linksId = gruppe.linksId;
+    rechtsId = gruppe.rechtsId;
+    platz = gruppe.platz;
   }
   const links = seite(linksId);
   const rechts = seite(rechtsId);
   if (!links || !rechts) return null;
   const ich = p.ownTeamId === linksId ? "links" : p.ownTeamId === rechtsId ? "rechts" : null;
   let ausgang: "links" | "rechts" | "remis" | null = null;
-  if (p.istPod) {
-    const a = podZeilen.find((z) => z.teamId === linksId)?.platz;
-    const b = podZeilen.find((z) => z.teamId === rechtsId)?.platz;
-    if (a != null && b != null) ausgang = a === b ? "remis" : a < b ? "links" : "rechts";
+  if (gruppe) {
+    ausgang = gruppe.ausgang;
   } else if (p.zahlen) {
     const [a, b] = p.zahlen;
     ausgang = a === b ? "remis" : a > b ? "links" : "rechts";

@@ -1748,6 +1748,9 @@ function useFesteTipps(wurzel: React.RefObject<HTMLElement | null>) {
   }, [wurzel]);
 }
 
+/** Warum „von 15“ bei 16 Spielern: nicht jeder hat einen Wunsch. */
+const wunschSatz = (mit: number, kader: number) => `${mit} deiner ${kader} Spieler ${mit === 1 ? "hat" : "haben"} einen Trainingswunsch.`;
+
 export default function TrainingModern(props: TrainingModernProps) {
   const {
     gameState,
@@ -1906,6 +1909,7 @@ export default function TrainingModern(props: TrainingModernProps) {
               gross: kenn.wuenscheOffen,
               klein: `von ${kenn.wuenscheGesamt}`,
               titel: "Offene Trainingswünsche.",
+              tipp: wunschSatz(kenn.wuenscheGesamt, zeilen.length),
               warnt: kenn.wuenscheOffen > 0,
               testId: "training-kennzahl-wuensche",
             },
@@ -1916,7 +1920,7 @@ export default function TrainingModern(props: TrainingModernProps) {
                   gross: <span className={ton(stimmung.moral)}>{vz(stimmung.moral, 0)}</span>,
                   klein: `${stimmung.erfuellt} von ${stimmung.mitWunsch} erfüllt`,
                   titel: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt`,
-                  tipp: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2`,
+                  tipp: `${stimmung.erfuellt} von ${stimmung.mitWunsch} Wünschen erfüllt: ${vz(stimmung.moral, 0)} Moral für alle · ab 50 % +1, ab 75 % +2. ${wunschSatz(stimmung.mitWunsch, zeilen.length)}`,
                   warnt: stimmung.moral <= 0,
                   testId: "training-kennzahl-stimmung",
                 }

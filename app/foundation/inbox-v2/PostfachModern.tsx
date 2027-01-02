@@ -79,6 +79,7 @@ import "./postfach-modern.css";
 import { VerletzungsBild, verletzungsBildDaten } from "./VerletzungsBild";
 import { istSportinvalide } from "@/lib/alter/karriere-aus-lesen";
 import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { zusageVerkaufHinweis } from "@/lib/morale/zusage-verkauf";
 
 export type AngebotAntwortArt = "annehmen" | "ablehnen" | "gegenfordern" | "gegen_annehmen" | "gegen_ablehnen";
 
@@ -444,7 +445,15 @@ export function bucheAntwort(item: GameInboxItem, art: AntwortArt, teamId: strin
   return { buchung, marke };
 }
 
-export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
+/** Offene Einsatz-Zusage beim Verkaufen mitsagen (nur Hinweis). */
+function mitZusageHinweis(aktionen: Aktion[], item: GameInboxItem, gameState?: GameState): Aktion[] {
+  if (!gameState || !item.teamId || !item.playerId) return aktionen;
+  const hinweis = zusageVerkaufHinweis(gameState, item.teamId, item.playerId);
+  if (!hinweis) return aktionen;
+  return aktionen.map((a) => (a.art === "angebot-annehmen" || a.art === "auslands-annehmen" ? { ...a, detail: `${a.detail} ${hinweis}`, ...(a.hover ? { hover: `${a.hover} ${hinweis}` } : {}) } : a));
+}
+
+export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">, gameState?: GameState): Aktion[] {
   // Ereignis-Briefe haben ihre Antworten im Brief selbst (EreignisBrief).
   if (eintrag.item.source === EREIGNIS_QUELLE) return [];
   const { item } = eintrag;
@@ -630,7 +639,7 @@ export function baueAktionen(eintrag: Pick<PostfachEintrag, "item">): Aktion[] {
   if (verletzung && item.playerId) {
     aktionen.push({ id: "zum-profil", label: "Zum Profil", detail: "Verletzung, Werte und Vertrag ansehen.", gilt: "Öffnet Seite", art: "profil" });
   }
-  return aktionen;
+  return mitZusageHinweis(aktionen, item, gameState);
 }
 
 /* ------------------------------------------------------------------ Kacheln im Brief */
@@ -1584,7 +1593,7 @@ function Brief({
   const ergebnis = beantwortetJetzt && !wartet ? antwortErgebnis(gameState, item, antwort) : null;
   // Abgelaufenes Auslandsangebot (23.12.): „Verkaufen“ steht nur da, wenn es heute noch geht.
   const hindernis = beantwortetJetzt ? null : hindernisEingang;
-  const aktionen = (ergebnis || wartet ? [] : baueAktionen(eintrag)).filter((aktion) => !(hindernis && aktion.art === "auslands-annehmen"));
+  const aktionen = (ergebnis || wartet ? [] : baueAktionen(eintrag, gameState)).filter((aktion) => !(hindernis && aktion.art === "auslands-annehmen"));
   // Verletzungsbriefe (Ausfall, verletzter Spieler, Folgeschaden) bekommen das Körperbild; bei den ersten beiden ersetzt es die Kacheln.
   const schadenBrief = item.source === VERLETZUNGS_SCHADEN_QUELLE;
   const ausfallBrief = item.source === "player_health_injury" || (item.source === "ausfall_pflicht" && item.targetParams.art === "verletzung");

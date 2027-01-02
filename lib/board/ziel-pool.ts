@@ -544,7 +544,7 @@ function stand(gameState: GameState, teamId: string, key: ZielPoolKey, vorher: T
       );
       const fertig = stufe >= zielStufe || imBau;
       return {
-        label: "Gebäude ausbauen",
+        label: `${name} ausbauen`,
         detail: `Bring das Gebäude „${name}“ auf Stufe ${zielStufe}.`,
         tipp: "Bau in Auftrag geben. Der Baubeginn zählt.",
         target: zielStufe,
