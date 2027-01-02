@@ -25,61 +25,6 @@ import {
  * Abdeckung wurde also verschoben, nicht abgeschwächt.
  */
 describe("foundation lineup ui contract", () => {
-  it("rendert die Einsatzliste mit Slots, Speichern, Kandidaten und Arena-CTA", async () => {
-    const [lineupText, clientText, panelText, routingText] = await Promise.all([
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LineupNewLook.tsx"), "utf8"),
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/LegacyLineupLabClient.tsx"), "utf8"),
-      fs.readFile(path.join(process.cwd(), "app/foundation/legacy-lineup-lab/FoundationLineupPanel.tsx"), "utf8"),
-      fs.readFile(path.join(process.cwd(), "lib/foundation/foundation-view-routing.ts"), "utf8"),
-    ]);
-
-    expect(lineupText).toContain('data-testid="lineup-new-look"');
-    expect(lineupText).toContain('data-testid="nl-lineup-save"');
-    expect(lineupText).toContain('data-testid="nl-lineup-optimize"');
-    expect(lineupText).toContain("nl-lineup-candidate-tabs");
-    expect(lineupText).toContain("onCandidateTabChange");
-    expect(lineupText).toContain("Zur Arena");
-    expect(lineupText).toContain("arenaReady");
-    expect(lineupText).toContain("onNavigateArena");
-    expect(lineupText).toContain("FoundationPlayerPortraitPreview");
-    expect(lineupText).toContain("lineupFinishItems");
-    expect(lineupText).toContain("disciplineTacticPreviewBySide");
-
-    // Die drei Spieltag-Ressourcen stehen je Disziplin beieinander.
-    expect(lineupText).toContain('data-testid={`nl-lineup-formcards-${disciplineSide}`}');
-    expect(lineupText).toContain('data-testid={`nl-lineup-teampower-${disciplineSide}`}');
-    expect(lineupText).toContain('data-testid={`nl-lineup-captain-${disciplineSide}`}');
-
-    // Der Props-Vertrag kommt aus lib/, nicht mehr aus einer Client-Komponente.
-    expect(lineupText).toContain('from "@/lib/lineups/legacy-lineup-board-props"');
-
-    /*
-     * NACHGEZOGEN (P1 / „String nirgends"): hier stand `candidateGroups={teamdeckCandidateGroups}`.
-     * Nachgemessen: `teamdeckCandidateGroups` gibt es weiter (LegacyLineupLabClient.tsx), an die
-     * gerenderte Ansicht geht aber `focusV2CandidateGroups` — beide kommen aus DERSELBEN
-     * Funktion `buildTeamdeckCandidateGroups` (`lib/lineups/lineup-candidate-model.ts`), die
-     * Fokus-Fassung nur mit `teamdeckFilterMode: "all"`. Das ist keine Entfernung, sondern eine
-     * ausdrueckliche Reparatur (Kommentar an Z. 2313 ff.: Chris' „ich habe hier 3 spieler
-     * eingesetzt - 3 sind auf der bank sichtbar - wo sind die uebrigen 3???" — der Modus "free"
-     * warf blockierte Spieler ganz aus der Liste). Der Wert-Test dazu steht unten.
-     */
-    expect(clientText).toContain("candidateGroups={focusV2CandidateGroups}");
-    expect(clientText).toContain("nextOpenSlotKey");
-    expect(clientText).toContain("Formkarten");
-    expect(clientText).toContain("assignDisciplineFormCardFromLineup");
-    expect(clientText).toContain('event.code === "ArrowUp"');
-    expect(clientText).toContain('event.code === "ArrowDown"');
-    expect(clientText).toContain("lineup-v2-arena-handoff");
-    expect(clientText).toContain("focusV2ArenaReady");
-    expect(clientText).toContain("focusV2DisciplineTacticPreviewBySide");
-
-    expect(panelText).toContain('"foundation-lineup-v2"');
-    expect(panelText).toContain("Taktik");
-    expect(panelText).not.toContain("Taktik v2");
-
-    expect(routingText).toContain('return "lineup"');
-    expect(routingText).toContain("lineup-v2");
-  });
 
   it("die Kandidatenliste der Ansicht verliert blockierte Spieler nicht", () => {
     // WERT statt Zeichenkette: genau die Zusicherung, an der der oben genannte Befund hing.

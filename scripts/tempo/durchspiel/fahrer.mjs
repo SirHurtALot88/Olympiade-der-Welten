@@ -447,20 +447,11 @@ async function handgriff(s, l) {
   }
   const werten = page.getByRole("button", { name: "Disziplin werten" }).filter({ visible: true });
   if (l.url.includes("view=matchdayArena") && (await werten.count()) && (await werten.first().isEnabled())) return tue("Disziplin werten", () => klick(werten), 180000);
-  if (/ERSTE TRANSFERS$/.test(l.takt) && !s.season.endsWith("-1")) {
-    merke(`SACKGASSE-Stelle: „Erste Transfers“ hält auf, Umweg über Leiste/„Klassisch“ (Spieltag ${s.spieltag})`);
+  if (/ERSTE TRANSFERS$/.test(l.takt) && !s.season.endsWith("-1") && !l.url.includes("view=lineup")) {
+    merke(`SACKGASSE-Stelle: „Erste Transfers“ hält auf, Umweg über die Leiste (Spieltag ${s.spieltag})`);
     if (l.url.includes("view=matchdayArena")) {
       if (!has("arena-prematch-lineup-cta")) return false;
       return tue("Leiste: Taktik", () => menueKlick(page, "lineup"), 30000);
-    }
-    if (l.url.includes("view=lineup")) {
-      const sp = page.getByRole("button", { name: "Lineup bereit speichern" }).filter({ visible: true });
-      if (await sp.count()) {
-        const auto = page.getByRole("button", { name: "Automatisch füllen" });
-        if (await auto.first().isEnabled()) await tue("Klassisch: Automatisch füllen", () => klick(auto), 8000);
-        return tue("Klassisch: Lineup bereit speichern", () => klick(sp), 60000);
-      }
-      return tue("Taktik: Klassisch", () => klick(page.getByRole("button", { name: "Klassisch" })), 20000);
     }
     return tue("Leiste: Arena", () => menueKlick(page, "matchdayArena"), 120000);
   }

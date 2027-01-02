@@ -33,7 +33,8 @@ export async function POST(req: NextRequest) {
   const action = b?.action;
   // Ab dem Start des Regelwerks löst die Montags-Runde die alte Schritt-Regel ab („apply“ und „runde“ meinen dasselbe).
   if (action === "runde" || (action === "apply" && regelwerkAktiv(dayKey(new Date().toISOString())))) {
-    const res = await uebernehmeRunde(prisma);
+    // { vorziehen: true }: Runde an einem Nicht-Montag übernehmen (Charge mit heutigem Tag); die nächste Montagsrunde wartet dann die Frist ab.
+    const res = await uebernehmeRunde(prisma, new Date(), { vorziehen: b?.vorziehen === true });
     if (!res.ok) return NextResponse.json({ error: res.fehler }, { status: res.status });
     revalidatePath("/anzeigen");
     revalidatePath("/anzeigen/wochen");

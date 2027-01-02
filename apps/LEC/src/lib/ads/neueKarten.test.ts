@@ -15,11 +15,19 @@ describe("Neue Karten: nächster Schritt", () => {
     expect(naechsterSchritt({ tage: 31, verkauft: 0, satz: 10, preis: 9.99 })).toMatchObject({ art: "preis", checkpoint: 30 });
   });
   it("60 Tage: unter 5 € 3er-Pack, sonst Preis senken", () => {
-    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99 })).toMatchObject({ art: "pack", checkpoint: 60 });
+    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99, bestand: 3 })).toMatchObject({ art: "pack", checkpoint: 60 });
+    expect(naechsterSchritt({ tage: 60, verkauft: 0, satz: 9, preis: 4.99, bestand: 1 })).toMatchObject({ art: "beobachten", checkpoint: 60, faellig: false });
     const s = naechsterSchritt({ tage: 70, verkauft: 0, satz: 9, preis: 9.99 });
     expect(s).toMatchObject({ art: "preis", checkpoint: 60 });
     expect(s.text).toContain("8,99");
   });
+  it("unter 5 €: ab 90 Tagen 20 % bei gleichem Preis, ab 180 Tagen 3,99 €, danach auslisten", () => {
+    expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 4.99 })).toMatchObject({ art: "satz", checkpoint: 90, faellig: false });
+    expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 4.99 }).text).toContain("20 %");
+    expect(naechsterSchritt({ tage: 181, verkauft: 0, satz: 20, preis: 4.99 })).toMatchObject({ art: "abverkauf", checkpoint: 180 });
+    expect(naechsterSchritt({ tage: 181, verkauft: 0, satz: 20, preis: 3.99 })).toMatchObject({ art: "auslisten", checkpoint: 180 });
+  });
+
   it("90 Tage: auslisten vormerken", () => {
     expect(naechsterSchritt({ tage: 91, verkauft: 0, satz: 9, preis: 5.99 })).toMatchObject({ art: "auslisten", checkpoint: 90 });
   });

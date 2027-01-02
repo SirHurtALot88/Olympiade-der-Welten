@@ -11,7 +11,19 @@ describe("kompakteHinweise", () => {
       "Kein Preisvorschlag: Preis von Hand eintragen.",
     ];
     const k = kompakteHinweise(h, []);
-    expect(k.aktiv).toEqual(["3x BLCR-DE056 Gale Ultra Rare NM 1st · Bestand 2"]);
+    expect(k.aktiv).toEqual(["BLCR-DE056 Gale Ultra Rare NM 1st · Bestand 2"]);
     expect(k.sonst).toEqual(["Kein Preisvorschlag: Preis von Hand eintragen."]);
+  });
+
+  it("führt dasselbe Angebot aus eBay-Liste und LEC-Artikel zu einer Zeile zusammen", () => {
+    const h = [
+      "Bei eBay aktiv in anderer Seltenheit (du: Common): 226616298935 „Yu-Gi-Oh! RA02-DE007 Chaosjägerin Ultimate Rare NM 1st“ (als Ultimate Rare); 227683305047 „Yu-Gi-Oh! RA02-DE007 Chaosjägerin Secret Rare NM 1st“ (als Secret Rare).",
+      "Den Namen „Chaosjägerin“ gibt es in LEC schon als anderen Druck oder andere Seltenheit: Yu-Gi-Oh! RA02-DE007 Chaosjägerin Ultimate Rare NM 1st (bei eBay aktiv, Bestand 1); Yu-Gi-Oh! RA02-DE007 Chaosjägerin Secret Rare NM 1st (bei eBay aktiv, Bestand 2); Yu-Gi-Oh! RA02-DE007 Chaosjägerin Alt NM 1st (bei eBay nicht aktiv).",
+    ];
+    const k = kompakteHinweise(h, []);
+    expect(k.aktiv).toEqual([
+      "RA02-DE007 Chaosjägerin Ultimate Rare NM 1st · eBay 226616298935 · Bestand 1",
+      "RA02-DE007 Chaosjägerin Secret Rare NM 1st · eBay 227683305047 · Bestand 2",
+    ]);
   });
 });

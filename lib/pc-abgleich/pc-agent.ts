@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { holeBilder } from "@/lib/pc-abgleich/bilder";
 import { closeDatabaseForMaintenance, getDatabase, getDatabasePath } from "@/lib/persistence/sqlite";
 import { leseAusleihe, schreibeAusleihe } from "@/lib/pc-abgleich/ausleihe";
 import { bauePaket, katalogSchluessel, leseVerzeichnis, mitPaket, pruefsummeAus, schemaKennung, spielePaketEin, type Verzeichnis } from "@/lib/pc-abgleich/stand";
@@ -259,6 +260,16 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
     const geholt = getDatabase().prepare("SELECT save_version FROM saves WHERE save_id = ?").get(saveId) as { save_version: number };
     status({ end_version: geholt.save_version });
     return { geladen: Boolean(datei), name: daten.name };
+  }
+
+  /** Porträts freigeschalteter Werkstatt-Figuren nachholen. Wirft nie: ein fehlendes Bild hält das Spiel nicht auf. */
+  async function bilder(): Promise<void> {
+    try {
+      const geholt = await holeBilder(zugang());
+      if (geholt) melde(`${uhr()} ${geholt} Figurenbilder geholt.`);
+    } catch (fehler) {
+      melde(`${uhr()} Figurenbilder nicht geholt (${fehler instanceof Error ? fehler.message : String(fehler)}).`);
+    }
   }
 
   /** Den abweichenden PC-Stand auf dem Server ablegen und hier sperren. Nichts geht verloren, der Mensch waehlt. */
@@ -529,5 +540,5 @@ export function pcAgent(zustand: PcZustand, optionen: AgentOptionen) {
     };
   }
 
-  return { anmelden, spiele, leiheAus, wiederAufnehmen, uebertrage, legeNebenstandAb, beende, begleiter, hatKopie, offeneAenderungen, herzschlag, lebenszeichen, ohneNetz };
+  return { anmelden, spiele, leiheAus, wiederAufnehmen, uebertrage, legeNebenstandAb, beende, begleiter, hatKopie, offeneAenderungen, herzschlag, lebenszeichen, ohneNetz, bilder };
 }

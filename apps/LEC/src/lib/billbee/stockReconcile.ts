@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { BillbeeClient, type BillbeeConfig } from "./client";
 import { loadBillbeeConfig } from "./credentials";
-import { mapProduct, type MasterProduct } from "./map";
+import { mapProduct, titleOf, type MasterProduct } from "./map";
 import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
@@ -28,6 +28,8 @@ export interface StockReconcileReport {
   ekCorrected: number;
   /** Einkäufe, die mit dem neuen EK nachbewertet wurden (EK kam kurz nach dem Bestand). */
   purchasesRevalued: number;
+  /** Inaktive LEC-Artikel ohne Billbee-Zeile, die noch Bestand führten (Artikel in Billbee umgewandelt/ersetzt): Bestand auf 0, Artikel und Verkäufe bleiben (bei dryRun: würde). */
+  verwaistAufNull: number;
   dryRun: boolean;
   items: StockCorrection[];
   startedAt: string;
@@ -92,5 +94,24 @@ export async function reconcileStockFromBillbee(
     items.push({ name: a.nameRaw, before: a.stock, after });
     if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, after, true, { ek: newEk ?? a.currentEk, now, ekChanged: ekDiffers });
   }
-  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
+  // Nicht aktive Artikel haben Bestand 0 (Chris 02.01.2027: „nicht aktive Artikel bitte ALLE auf 0 setzen im Bestand“). Anlass: wurde ein Billbee-Artikel
+  // umgewandelt (Einzel → 3er-Pack, MP24-DE019), schaltet deactivateMissing den alten ab, sein Bestand blieb aber stehen und zählte doppelt.
+  // Nur der Bestand geht auf 0; nichts wird gelöscht, Verkäufe, EK und Steuer bleiben. Wird der Artikel in Billbee wieder aktiv, kommt sein Bestand von dort.
+  let verwaistAufNull = 0;
+  // Schutz: nur bei vollständigem Stamm (mindestens 90 % so viele Billbee-Zeilen, wie LEC Artikel mit billbeeId kennt), damit eine unvollständige
+  // Antwort nie aktive Artikel nullt. Aktive Artikel (auch wenn nur bei eBay beendet) bleiben unberührt: dort gilt Billbee.
+  const mitBillbeeId = await prisma.article.count({ where: { billbeeId: { not: null } } });
+  const stammVollstaendig = raw.length >= Math.floor(mitBillbeeId * 0.9);
+  const verwaist = stammVollstaendig ? await prisma.article.findMany({ where: { active: false, stock: { gt: 0 } }, select: { id: true, nameNormalized: true, nameRaw: true, stock: true, currentEk: true } }) : [];
+  const protokoll: { id: string; name: string; before: number }[] = [];
+  for (const a of verwaist) {
+    if (byName.has(a.nameNormalized)) continue;
+    verwaistAufNull++;
+    items.push({ name: a.nameRaw, before: a.stock, after: 0 });
+    protokoll.push({ id: a.id, name: a.nameRaw, before: a.stock });
+    if (!opts.dryRun) await applyStockChange(prisma, a.id, a.stock, 0, true, { ek: a.currentEk, now });
+  }
+  // Alter Bestand je Artikel zum Zurücknehmen (zusätzlich zur Bestandsbewegung).
+  if (!opts.dryRun && protokoll.length > 0) await prisma.appSetting.create({ data: { key: `verwaist-bestand-${now.toISOString()}`, value: JSON.stringify(protokoll) } });
+  return { checked, corrected: items.length, tooHigh, tooLow, notInBillbee, verwaistAufNull, ekCorrected, purchasesRevalued, dryRun: !!opts.dryRun, items, startedAt, finishedAt: new Date().toISOString() };
 }
