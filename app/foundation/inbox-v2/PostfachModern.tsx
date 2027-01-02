@@ -58,6 +58,8 @@ import {
   zaehleUngelesen,
   type PostfachAbsenderId,
   type PostfachEintrag,
+  passtZurKachel,
+  type PostfachKachel,
   type PostfachOrdner,
   type PostfachSortierung,
 } from "@/lib/foundation/inbox-postfach";
@@ -393,7 +395,7 @@ function wunschDaten(item: GameInboxItem): { wunsch: PlayerTrainingMode; aktuell
 }
 
 function istPflichtBrief(eintrag: PostfachEintrag): boolean {
-  return eintrag.item.source === EREIGNIS_QUELLE && eintrag.item.status === "open" && eintrag.item.severity === "critical";
+  return eintrag.item.source === EREIGNIS_QUELLE && eintrag.item.status === "open" && eintrag.item.severity === "critical" && eintrag.item.targetParams.rot !== true;
 }
 
 function portraitVon(spieler: Player | null): string | null {
@@ -772,6 +774,7 @@ export default function PostfachModern({
   const [absender, setAbsender] = useSeitenStand<PostfachAbsenderId | "alle">("postfach:absender", "alle");
   const [sortierung, setSortierung] = useSeitenStand<PostfachSortierung>("postfach:sortierung", "dring");
   const [nurUngelesen, setNurUngelesen] = useSeitenStand("postfach:nurUngelesen", false);
+  const [kachel, setKachel] = useState<{ art: PostfachKachel; ids: ReadonlySet<string> } | null>(null);
   const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("postfach:gewaehlt", postfachWunsch);
   // Kam man über „Im Postfach bestätigen“, muss die Meldung auch sichtbar sein, egal welcher Ordner zuletzt offen war.
   useEffect(() => {
@@ -780,6 +783,7 @@ export default function PostfachModern({
     setOrdner("post");
     setAbsender("alle");
     setNurUngelesen(false);
+    setKachel(null);
     vergissPostfachWunsch();
   }, [setGewaehlt, setOrdner, setAbsender, setNurUngelesen]);
   const [beantwortet, setBeantwortet] = useState<{ eintrag: PostfachEintrag; antwort: Antwort; ansicht: string; wartet: boolean } | null>(null);
@@ -815,9 +819,10 @@ export default function PostfachModern({
         absender,
         sortierung,
         nurUngelesen,
+        nurIds: kachel?.ids ?? null,
         spielerName: (id) => gameState.players.find((player) => player.id === id)?.name,
       }),
-    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen, gameState.players],
+    [teamItems, gelesen, settings, ordner, absender, sortierung, nurUngelesen, kachel, gameState.players],
   );
   const checkliste = useMemo(() => baueChecklisteFuerTeam(items, aktivesTeamId), [items, aktivesTeamId]);
   const tisch = useMemo(() => baueTischGaeste(gameState, besitzer, settingsMap), [gameState, besitzer, settingsMap]);
@@ -832,7 +837,7 @@ export default function PostfachModern({
   const gewaehlteId = gewaehlterEintrag?.item.itemId ?? null;
 
   // Ereignis-Briefe: offene Pflicht-Briefe stehen rot ganz oben; der gewaehlte Brief kommt direkt aus dem Ereignisbuch.
-  const pflichtOffen = teamItems.filter((item) => item.source === EREIGNIS_QUELLE && item.status === "open" && item.severity === "critical");
+  const pflichtOffen = teamItems.filter((item) => item.source === EREIGNIS_QUELLE && item.status === "open" && item.severity === "critical" && item.targetParams.rot !== true);
   const pflichtEintraege = modell.haelt.filter(istPflichtBrief);
   const ereignisEintrag =
     gewaehlterEintrag?.item.source === EREIGNIS_QUELLE
@@ -1036,18 +1041,31 @@ export default function PostfachModern({
 
   const { zaehler } = modell;
 
+  // Klick auf eine Kennzahl: nur diese Briefe, ein zweiter Klick zeigt wieder alles.
+  const waehleKachel = (art: PostfachKachel) => {
+    setOrdner("post");
+    setAbsender("alle");
+    setBeantwortet(null);
+    setGewaehlt(null);
+    if (kachel?.art === art) return setKachel(null);
+    // Die Auswahl steht beim Klick fest: Öffnen liest einen Brief, er soll dabei nicht aus der Liste fallen.
+    const alle = baueModell({ items: teamItems, gelesen, settings, ordner: "post", absender: "alle", sortierung, nurUngelesen: false, spielerName: (id) => gameState.players.find((p) => p.id === id)?.name }).alle;
+    setKachel({ art, ids: new Set(alle.filter((e) => passtZurKachel(e, art)).map((e) => e.item.itemId)) });
+  };
+  const kennzahl = (art: PostfachKachel, angaben: Parameters<typeof zahlKachel>[0]): SeitenKachel => ({ ...zahlKachel(angaben), onKlick: () => waehleKachel(art), klasse: kachel?.art === art ? "ibx-kz-an" : undefined });
+
   return (
     <div className="bc ibx" data-testid="postfach" data-ordner={ordner} data-team={aktivesTeamId}>
       <FoundationSeitenKennzahlen
         testId="postfach-band"
         kacheln={[
-          zahlKachel({ id: "ungelesen", titel: "Ungelesen", wert: zaehler.ungelesen, klein: "Meldungen", erklaerung: "Meldungen, die du noch nicht geöffnet hast.", testid: "postfach-zahl-ungelesen" }),
+          kennzahl("ungelesen", { id: "ungelesen", titel: "Ungelesen", wert: zaehler.ungelesen, klein: "Meldungen", erklaerung: "Meldungen, die du noch nicht geöffnet hast.", testid: "postfach-zahl-ungelesen" }),
           ...(pflichtOffen.length > 0
             ? [zahlKachel({ id: "pflicht", titel: "Pflicht", wert: pflichtOffen.length, klein: "offen", erklaerung: "Pflicht-Meldungen (Verletzung oder Sperre), die noch offen sind.", ton: "warn", testid: "postfach-zahl-pflicht" })]
             : []),
-          zahlKachel({ id: "handeln", titel: "Handeln", wert: zaehler.handeln, klein: "zu entscheiden", erklaerung: "Meldungen, die eine Entscheidung von dir wollen.", ton: "acht", testid: "postfach-zahl-handeln" }),
-          zahlKachel({ id: "haelt", titel: "Hält auf", wert: zaehler.haelt, klein: "den Spieltag", erklaerung: "Meldungen, die „Weiter“ sperren, bis du sie erledigt hast.", ton: zaehler.haelt > 0 ? "warn" : undefined, testid: "postfach-zahl-haelt" }),
-          zahlKachel({ id: "info", titel: "Info", wert: zaehler.info, klein: "zur Kenntnis", erklaerung: "Meldungen, bei denen du nichts tun musst.", testid: "postfach-zahl-info" }),
+          kennzahl("handeln", { id: "handeln", titel: "Handeln", wert: zaehler.handeln, klein: "zu entscheiden", erklaerung: "Meldungen, die eine Entscheidung von dir wollen.", ton: "acht", testid: "postfach-zahl-handeln" }),
+          kennzahl("haelt", { id: "haelt", titel: "Hält auf", wert: zaehler.haelt, klein: "den Spieltag", erklaerung: "Meldungen, die „Weiter“ sperren, bis du sie erledigt hast.", ton: zaehler.haelt > 0 ? "warn" : undefined, testid: "postfach-zahl-haelt" }),
+          kennzahl("info", { id: "info", titel: "Info", wert: zaehler.info, klein: "zur Kenntnis", erklaerung: "Meldungen, bei denen du nichts tun musst.", testid: "postfach-zahl-info" }),
           // SCHICKSALSTAGE: die laufende Wirkung, aus denselben Funktionen wie die Hebel.
           ...schicksalAnzeigen(gameState, aktivesTeamId).map((a) => zahlKachel({ id: a.id, titel: a.titel, wert: a.wert, klein: a.klein, erklaerung: a.erklaerung, ton: "warn", testid: "postfach-zahl-schicksal" })),
         ]}
@@ -1058,7 +1076,12 @@ export default function PostfachModern({
         <header className="ibx-pk">
           <h2>Postfach</h2>
           <span className="ibx-sp" />
-          {zaehler.ungelesen > 0 ? <span className="ibx-zz ibx-w">{zaehler.ungelesen} ungelesen</span> : <span className="ibx-zz">alles gelesen</span>}
+          {kachel ? (
+            <button type="button" className="ibx-alle" onClick={() => setKachel(null)} data-testid="postfach-kachel-filter">
+              Nur {{ ungelesen: "Ungelesen", handeln: "Handeln", haelt: "Hält auf", info: "Info" }[kachel.art]} ✕
+            </button>
+          ) : null}
+          {kachel ? null : zaehler.ungelesen > 0 ? <span className="ibx-zz ibx-w">{zaehler.ungelesen} ungelesen</span> : <span className="ibx-zz">alles gelesen</span>}
         </header>
         <div className="ibx-pb ibx-sc">
           <button type="button" className={`ibx-fl${ordner === "post" ? " ibx-an" : ""}`} onClick={() => setOrdner("post")} data-testid="postfach-ordner-post">
@@ -1387,13 +1410,14 @@ export default function PostfachModern({
     const istGewaehlt = item.itemId === gewaehlteId;
     // Chris 22.12.: was unter „Handeln“ offen ist, steht gelb da, nicht wie eine Info (Kritisches bleibt rot).
     const tun = eintrag.bahn === "handeln" && item.status === "open" && item.severity !== "critical";
-    const schwere = item.severity === "critical" ? "ibx-s-k" : item.severity === "warning" ? "ibx-s-w" : "";
+    const rot = item.status === "open" && item.targetParams.rot === true;
+    const schwere = rot || item.severity === "critical" ? "ibx-s-k" : item.severity === "warning" ? "ibx-s-w" : "";
     return (
       <div
         key={item.itemId}
         role="button"
         tabIndex={0}
-        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${tun ? " ibx-tun" : ""}${item.status !== "open" ? " ibx-fertig" : ""}${istPflichtBrief(eintrag) ? " ibx-ev-pflicht" : ""}`}
+        className={`ibx-ml${eintrag.ungelesen ? " ibx-neu" : ""}${istGewaehlt ? " ibx-an" : ""}${schwere ? ` ${schwere}` : ""}${tun ? " ibx-tun" : ""}${item.status !== "open" ? " ibx-fertig" : ""}${istPflichtBrief(eintrag) ? " ibx-ev-pflicht" : ""}${rot ? " ibx-rotbrief" : ""}`}
         onClick={() => waehle(eintrag)}
         onKeyDown={(event) => tastatur(event, eintrag)}
         aria-current={istGewaehlt ? "true" : undefined}
@@ -1426,10 +1450,11 @@ export default function PostfachModern({
             ) : (
               <span>· {KATEGORIE_WORT[item.category] ?? item.category}</span>
             )}
-            {eintrag.haelt && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
+            {eintrag.haelt && (item.source !== EREIGNIS_QUELLE || rot) ? <span className="ibx-mk ibx-halt">Hält den Spieltag auf</span> : null}
             {!eintrag.haelt && istLesePflicht(item) ? <span className="ibx-mk ibx-krit" data-testid="postfach-pflicht-gelesen">Pflicht-Meldung · gelesen</span> : null}
-            {!eintrag.haelt && item.severity === "critical" ? <span className="ibx-mk ibx-krit">Kritisch</span> : null}
-            {!eintrag.haelt && item.severity === "warning" && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
+            {!eintrag.haelt && rot ? <span className="ibx-mk ibx-krit" data-testid="postfach-rot">Braucht dich</span> : null}
+            {!eintrag.haelt && !rot && item.severity === "critical" ? <span className="ibx-mk ibx-krit">Kritisch</span> : null}
+            {!eintrag.haelt && !rot && item.severity === "warning" && item.source !== EREIGNIS_QUELLE ? <span className="ibx-mk ibx-warn">Warnung</span> : null}
             {eintrag.kiErledigt ? <span className="ibx-mk ibx-neu" data-testid="postfach-ki-marke">KI hat erledigt</span> : null}
             <span className="ibx-zt">{meldungsZeit(item, gameState)}</span>
           </span>

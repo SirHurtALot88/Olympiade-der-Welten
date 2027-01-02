@@ -25,6 +25,21 @@ export function BalkenSchild({ disziplinen: [d1, d2] }: { disziplinen: readonly 
   );
 }
 
+/** Eine Disziplin als Balken zum stärkeren Kader; `seite` ist die Seite des gewählten Teams (grün und rot), `null` neutral. */
+export function BalkenZeile({ d, ra, rb, groesse, seite }: { d: PaarDisziplin; ra: number | null | undefined; rb: number | null | undefined; groesse: number; seite: "links" | "rechts" | null }) {
+  // Positiv = links ist stärker (kleinerer Rang).
+  const diff = ra && rb ? rb - ra : 0;
+  const breite = `${Math.min(100, (Math.abs(diff) / Math.max(groesse - 1, 1)) * 100).toFixed(0)}%`;
+  const ton = (links: boolean) => (!seite ? "" : (seite === "links") === links ? "gut" : "schlecht");
+  return (
+    <>
+      <span className="li">{diff > 0 ? <b className={ton(true)} style={{ width: breite }} /> : null}</span>
+      <DIkon d={d} />
+      <span>{diff < 0 ? <b className={ton(false)} style={{ width: breite }} /> : null}</span>
+    </>
+  );
+}
+
 export function PaarListe<T extends PaarTeam>({
   paarungen,
   nachId,
@@ -54,21 +69,9 @@ export function PaarListe<T extends PaarTeam>({
         const zelle = (klasse: string, kind: ReactNode, waehlt?: string) => (
           <Tz className={klasse} inhalt={inhalt} onClick={waehlt ? () => waehle(waehlt) : undefined} ausrichtung="rechts">{kind}</Tz>
         );
-        const balken = (d: PaarDisziplin) => {
-          const ra = a.disziplinRang[d.id];
-          const rb = b.disziplinRang[d.id];
-          // Positiv = der Gastgeber ist stärker (kleinerer Rang).
-          const diff = ra && rb ? rb - ra : 0;
-          const breite = `${Math.min(100, (Math.abs(diff) / Math.max(groesse - 1, 1)) * 100).toFixed(0)}%`;
-          const ton = (links: boolean) => (!haupt ? "" : (h === wahlId) === links ? "gut" : "schlecht");
-          return (
-            <>
-              <span className="li">{diff > 0 ? <b className={ton(true)} style={{ width: breite }} /> : null}</span>
-              <DIkon d={d} />
-              <span>{diff < 0 ? <b className={ton(false)} style={{ width: breite }} /> : null}</span>
-            </>
-          );
-        };
+        const balken = (d: PaarDisziplin) => (
+          <BalkenZeile d={d} ra={a.disziplinRang[d.id]} rb={b.disziplinRang[d.id]} groesse={groesse} seite={!haupt ? null : h === wahlId ? "links" : "rechts"} />
+        );
         const name = (t: T, klasse: string) => `${klasse}${nah(t.id) ? " kon" : ""}${t.zeile.isSelected ? " ich" : ""}`;
         const wappen = (t: T) => <Wappen team={{ logoSrc: t.zeile.logoUrl ?? null, initials: t.zeile.logoInitials, name: t.zeile.teamName }} className="bl-wp" />;
         return (

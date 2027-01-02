@@ -559,13 +559,16 @@ function buildPlayerHealthInboxTasks(input: {
       const festgelegt = (input.gameState.seasonState.matchdayResults ?? []).some(
         (r) => r.seasonId === seasonId && r.matchdayId === matchdayId,
       );
+      // EINE VERLETZUNG, EINE MELDUNG (Chris, 02.01.): die Kennung haengt an der Verletzung, nicht am Spieltag. Gelesen bleibt gelesen,
+      // bis sich etwas aendert (neue Verletzung, er steht in der Einsatzliste, Rueckkehr).
+      const verletztAm = availability.injuredAtMatchdayId ?? matchdayId;
       const imAufstellung =
         !festgelegt &&
         (input.lineupDraft?.entries.some((e) => e.playerId === entry.playerId || e.activePlayerId === entry.playerId) ?? false);
       const karriereAus = istSportinvalide(input.gameState, entry.playerId);
       items.push(
         createItem({
-          itemId: `player_injured:${input.saveId}:${seasonId}:${matchdayId}:${input.team.teamId}:${entry.playerId}`,
+          itemId: `player_injured:${input.saveId}:${availability.injuredAtSeasonId ?? seasonId}:${verletztAm}:${input.team.teamId}:${entry.playerId}`,
           saveId: input.saveId,
           seasonId,
           matchday: matchdayId,
