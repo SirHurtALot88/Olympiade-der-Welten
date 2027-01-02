@@ -9,6 +9,7 @@ import { FoundationBandSlotProvider, FoundationBandSlotTarget } from "@/app/foun
 import { InfoSlotProvider, InfoSlotTarget } from "@/components/foundation/info-fenster/info-slot";
 import FoundationMeldungen, { type FoundationMeldung } from "@/app/foundation/shell/FoundationMeldungen";
 import FoundationSidebar from "@/app/foundation/shell/FoundationSidebar";
+import KalenderKlapp from "@/app/foundation/shell/KalenderKlapp";
 import type { FoundationViewId } from "@/lib/foundation/foundation-view-routing";
 import FoundationTaktgeber, { type FoundationTaktgeberProps } from "@/app/foundation/shell/FoundationTaktgeber";
 import { useTooltipImBild } from "@/lib/foundation/tooltip-im-bild";
@@ -37,6 +38,8 @@ type FoundationShellProps = {
   spieltageGesamt?: number | null;
   /** Ersetzt „Saison n · Spieltag x / y“ (z. B. Kalenderwoche auf der Seite „Die Besten“). */
   saisonKopf?: { klein: string; gross: string; striche: string[] } | null;
+  /** Der Aufklapp-Kalender hinter „Woche x / y“ (nur Spiele mit Saisonkalender); sonst führt der Knopf zum Spielplan. */
+  saisonKalender?: ((schliessen: () => void) => ReactNode) | null;
   headerActions?: ReactNode;
   /** Laufender Hintergrund-Hinweis (z. B. KI-Runde): steht im Fluss der ersten Kopfzeile, zwischen Reitern und rechter Gruppe. */
   bandHinweis?: ReactNode;
@@ -133,6 +136,7 @@ export default function FoundationShell({
   currentMatchday,
   spieltageGesamt,
   saisonKopf = null,
+  saisonKalender = null,
   headerActions,
   breadcrumb,
   subNav,
@@ -268,6 +272,35 @@ export default function FoundationShell({
   const saisonNr = seasonLabel?.match(/Season (\d+)/i)?.[1] ?? null;
   const spieltageDerSaison = spieltageGesamt && spieltageGesamt > 0 ? spieltageGesamt : SAISON_SPIELTAGE;
 
+  // „Woche x / y“: mit Kalender öffnet der Knopf das Fenster, sonst führt er zum Spielplan.
+  const saisonKnopf = (schalter: { umschalten: () => void; offen: boolean } | null) => (
+              <button
+                type="button"
+                className="fb-chip fb-saison"
+                data-testid="foundation-band-saison"
+                title={schalter ? undefined : `${seasonContextLabel} — zum Spielplan`}
+                aria-expanded={schalter ? schalter.offen : undefined}
+                onClick={schalter ? schalter.umschalten : onOpenSeason}
+              >
+                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>
+                  {saisonKopf ? saisonKopf.klein : <>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</>}
+                </small>
+                {kiRundeKurz ? (
+                  <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
+                ) : null}
+                <span className="fb-saison-stand">
+                  {saisonKopf ? <b>{saisonKopf.gross}</b> : spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
+                  <span className="fb-striche" aria-hidden="true">
+                    {saisonKopf
+                      ? saisonKopf.striche.map((klasse, index) => <i key={index} className={klasse} />)
+                      : Array.from({ length: spieltageDerSaison }, (_, index) => (
+                          <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
+                        ))}
+                  </span>
+                </span>
+              </button>
+  );
+
   return (
     <FoundationBandSlotProvider>
     <InfoSlotProvider>
@@ -320,30 +353,11 @@ export default function FoundationShell({
           <div className="fb-werte">
             {kopfKennzahlen && !istArena ? kopfKennzahlen : null}
             {seasonContextLabel ? (
-              <button
-                type="button"
-                className="fb-chip fb-saison"
-                data-testid="foundation-band-saison"
-                title={`${seasonContextLabel} — zum Spielplan`}
-                onClick={onOpenSeason}
-              >
-                <small className={kiRundeKurz ? "fb-saison-titel" : undefined}>
-                  {saisonKopf ? saisonKopf.klein : <>Saison {saisonNr ?? ""}{spieltag != null ? " · Spieltag" : ""}</>}
-                </small>
-                {kiRundeKurz ? (
-                  <small className="fb-ki-kurz" title="Nur der nächste Spieltag wartet." role="status">{kiRundeKurz}</small>
-                ) : null}
-                <span className="fb-saison-stand">
-                  {saisonKopf ? <b>{saisonKopf.gross}</b> : spieltag != null ? <b>{spieltag} / {spieltageDerSaison}</b> : null}
-                  <span className="fb-striche" aria-hidden="true">
-                    {saisonKopf
-                      ? saisonKopf.striche.map((klasse, index) => <i key={index} className={klasse} />)
-                      : Array.from({ length: spieltageDerSaison }, (_, index) => (
-                          <i key={index} className={spieltag != null && index + 1 < spieltag ? "is-gespielt" : spieltag === index + 1 ? "is-jetzt" : ""} />
-                        ))}
-                  </span>
-                </span>
-              </button>
+              saisonKalender && !istArena ? (
+                <KalenderKlapp knopf={(schalter) => saisonKnopf(schalter)} fenster={saisonKalender} />
+              ) : (
+                saisonKnopf(null)
+              )
             ) : null}
             {kasseLabel && !kopfKennzahlen ? (
               <span className="fb-chip fb-kasse" data-testid="foundation-band-kasse" title="Kasse des aktiven Teams">

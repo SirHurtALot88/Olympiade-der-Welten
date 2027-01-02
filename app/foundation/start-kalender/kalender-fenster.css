@@ -1,0 +1,36 @@
+/* Aufklapp-Kalender (02.01.). Maße hängen an der Fensterbreite, die zwanzig Spieltage passen immer in eine Reihe. */
+.kf { font-family: var(--schrift-zahl); font-size: clamp(11px, 0.72vw, 20px); color: #eef2f8; background: #0c1017; border: 1px solid #f0c35a; border-radius: 0.8em; padding: 0.9em 1em; width: min(112em, calc(100vw - 2rem)); box-shadow: 0 1.5em 3em rgba(0, 0, 0, 0.6); }
+.kf * { box-sizing: border-box; }
+.kf header { display: flex; align-items: baseline; gap: 0.8em; margin-bottom: 0.6em; }
+.kf h2 { margin: 0; font: italic 400 1.6em/1.1 var(--schrift-haus); color: #f4e6c4; }
+.kf header small { color: #9aa7ba; font-size: 1em; }
+.kf button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.kf button:focus-visible { outline: 2px solid #f0c35a; outline-offset: 2px; }
+.kf .kf-plan { margin-left: auto; color: #f0c35a; font-weight: 700; }
+.kf img { display: block; }
+.kf-wochen { display: flex; gap: 0.35em; align-items: stretch; }
+.kf-block { display: flex; gap: 0.35em; flex-basis: 0; min-width: 0; }
+.kf button.kf-zelle { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.3em; padding: 0.45em 0.1em; border: 1px solid rgba(244, 230, 196, 0.16); border-radius: 0.5em; background: #111723; }
+.kf button.kf-zelle:hover { border-color: #f4e6c4; }
+.kf .kf-zelle.is-jetzt { border: 2px solid #f0c35a; background: rgba(240, 195, 90, 0.16); }
+.kf .kf-zelle.is-derby { border-color: rgba(238, 69, 64, 0.75); }
+.kf .kf-zelle.is-wahl { box-shadow: inset 0 0 0 2px #f4e6c4; }
+.kf .kf-zelle small { color: #9aa7ba; font-weight: 700; }
+.kf .kf-wappen { width: min(100%, 4.2em); height: 4.2em; object-fit: contain; }
+.kf .kf-wappen.skal-leer { display: flex; align-items: center; justify-content: center; background: #1a2231; color: #9aa7ba; border-radius: 0.3em; }
+.kf .kf-zelle b { font-size: 1.05em; white-space: nowrap; }
+.kf .kf-diszis { display: flex; gap: 0.2em; min-height: 1.9em; justify-content: center; }
+.kf .kf-zelle em { font-style: normal; font-weight: 700; color: #9aa7ba; white-space: nowrap; font-size: 0.95em; }
+.kf .kf-zelle em.is-gut { color: var(--stufe-gruen, #6fcf8d); }
+.kf .kf-zelle.is-jetzt em { color: #f0c35a; }
+.kf .kf-zelle.is-derby em:not(.is-gut) { color: #ff7d73; }
+.kf .kf-zelle.is-vorbei { opacity: 0.82; }
+.kf-pause { display: flex; flex-direction: column; gap: 0.3em; align-items: stretch; width: 3em; flex: none; border: 1px solid rgba(124, 196, 238, 0.3); border-radius: 0.5em; padding: 0.3em; }
+.kf-pause > span { writing-mode: vertical-rl; align-self: center; flex: 1; text-align: center; color: #7cc4ee; font-weight: 700; font-size: 0.9em; }
+.kf .kf-pause button { color: #7cc4ee; border-radius: 0.3em; line-height: 1.5; border: 1px solid transparent; }
+.kf .kf-pause button.is-jetzt { border-color: #f0c35a; color: #f0c35a; }
+.kf .kf-pause button.is-wahl { box-shadow: inset 0 0 0 2px #f4e6c4; }
+.kf-auskunft { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; margin-top: 0.7em; min-height: 2em; }
+.kf-auskunft b { font: italic 400 1.2em/1 var(--schrift-haus); color: #f4e6c4; }
+.kf-auskunft span { border: 1px solid rgba(244, 230, 196, 0.16); border-radius: 0.35em; padding: 0.15em 0.6em; color: #9aa7ba; }
+.kf-auskunft i { font-style: normal; }

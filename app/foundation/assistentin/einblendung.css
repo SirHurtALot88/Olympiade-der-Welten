@@ -33,3 +33,7 @@
 .asse .erz-fuss .erz-knoepfe { flex-wrap: nowrap; }
 .asse .erz-fuss .erz-knoepfe button { padding: 0.35em 0.4em; }
 .asse .asse-kopf .asse-woanders { margin: 0 0 0.25em; font-size: 0.85em; }
+/* Der Weg zu den Grenzen („Deine Woche“ auf Start), seit die Assistentin nicht mehr auf der Startseite steht. */
+.asse .asse-grenzen { align-self: flex-end; margin: 0 0.9em 0.55em; padding: 0.15em 0.2em; border: 0; background: none; color: #f0c35a; font: inherit; font-size: 0.85em; font-weight: 700; cursor: pointer; }
+.asse .asse-grenzen:hover,
+.asse .asse-grenzen:focus-visible { text-decoration: underline; }

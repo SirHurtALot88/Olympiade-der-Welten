@@ -47,7 +47,7 @@ import SaisonstartSammel from "@/app/foundation/saisonstart/SaisonstartSammel";
 import TrainingSaisonstartLeiste from "@/app/foundation/saisonstart/TrainingSaisonstartLeiste";
 import { aktiveWochenSeite } from "@/app/foundation/saison-woche/wochen-seiten";
 import { abonniereWochenKopf, getWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
-import { wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
+import { kalenderKopfDaten, wochenKopfDaten, WOCHEN_PHASE_NAME } from "@/lib/foundation/saison-woche/wochen-modell";
 import { kalenderFuer } from "@/lib/season/saison-kalender";
 import { offenerSaisonstartSchritt, type SaisonstartSchritt, type SaisonstartWahl } from "@/lib/foundation/saisonstart-wahlen";
 import { fordereSeitenReiterAn, hoereAufSeitenReiter } from "@/lib/foundation/seiten-reiter-anfrage";
@@ -67,8 +67,10 @@ import type { ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
 import { abonniereArenaTakt, getArenaTakt } from "@/lib/foundation/arena-takt-store";
 import { abonniereBestenKopf, getBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { useStartKalender } from "@/app/foundation/start-kalender/use-start-kalender";
+import { fordereStartSichtAn } from "@/lib/foundation/start-sicht-anfrage";
+import KalenderFenster from "@/app/foundation/start-kalender/KalenderFenster";
 import WasAnsteht from "@/app/foundation/start-kalender/WasAnsteht";
-import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
+import { baueWasAnsteht, type WasAnstehtZiel } from "@/lib/foundation/was-ansteht";
 import { AssistentinEinblendung } from "@/app/foundation/assistentin/AssistentinEinblendung";
 import { OHNE_ASSISTENTIN } from "@/lib/assistent/einblendung";
 import { ansageOffen } from "@/lib/ansage/ansage";
@@ -1149,18 +1151,15 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     () => (activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam ? baueWasAnsteht(gameState, activeManagerTeamId, gameInboxItems) : null),
     [activeView, homeV2Tab, kannVerwaltenAktivesTeam, gameState, activeManagerTeamId, gameInboxItems],
   );
-  const wasAnstehtZeile = wasAnsteht ? (
-    <WasAnsteht
-      eintraege={wasAnsteht}
-      onZiel={(ziel) => {
-        if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
-        if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
-        setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
-      }}
-    />
-  ) : null;
+  const oeffneAnliegen = (ziel: WasAnstehtZiel) => {
+    if (ziel.art === "spieler") return openPlayerDrawerById(ziel.playerId);
+    if (ziel.art === "brief") setzePostfachFokus(ziel.item.itemId);
+    setFoundationView((ziel.art === "brief" ? "inboxV2" : ziel.ansicht) as FoundationView, setActiveView, { push: true });
+  };
+  const wasAnstehtZeile = wasAnsteht ? <WasAnsteht eintraege={wasAnsteht} onZiel={oeffneAnliegen} /> : null;
   const startKalender = useStartKalender({
-    oben: wasAnstehtZeile,
+    wasAnsteht: wasAnsteht ?? [],
+    onZiel: oeffneAnliegen,
     offen: imBrowser && !zeigtWochenSeite && activeView === "homeV2" && homeV2Tab === "overview" && kannVerwaltenAktivesTeam && selectedTeam?.teamId === activeManagerTeamId,
     gameState,
     teamId: activeManagerTeamId ?? null,
@@ -1201,10 +1200,12 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
     schliesse: () => void (activeManagerTeamId && speichereAnsage(activeManagerTeamId, null)),
   });
   // Wochen ohne Spiel (Preseason, Winterpause, Postseason): jede Seite zeigt im Kopf die Woche, nicht den alten Spieltag.
-  const pausenKopf = useMemo(() => {
-    const kalender = imBrowser ? kalenderFuer(gameState) : null;
-    return kalender ? wochenKopfDaten(kalender, Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1)) : null;
-  }, [imBrowser, gameState]);
+  const kalenderImKopf = useMemo(() => (imBrowser ? kalenderFuer(gameState) : null), [imBrowser, gameState]);
+  // Dieselbe „Woche x / y“ auf jeder Seite, auch in Spieltag-Wochen (der Kalender hängt daran).
+  const kalenderSaisonNr = Number(/(\d+)\s*$/.exec(gameState.season.id)?.[1] ?? 1);
+  const pausenKopf = kalenderImKopf
+    ? (wochenKopfDaten(kalenderImKopf, kalenderSaisonNr) ?? kalenderKopfDaten(kalenderImKopf, kalenderSaisonNr))
+    : null;
   const breadcrumbBasis = getFoundationBreadcrumb(activeView as FoundationViewId);
   // Entwicklung (21.11.): Training und Gebäude sind im Mockup EIN Bereich; die neue Seite trägt den Titel im Band.
   const newLookBreadcrumbData =
@@ -1490,6 +1491,11 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           onSpieler={(playerId) => openPlayerDrawerById(playerId)}
           onTeam={(teamId) => openTeamProfileById(teamId)}
           onGespeichert={() => foundationMarketV2ShellHostProps.loadSave(activeSaveId)}
+          onGrenzen={() => {
+            fordereStartSichtAn();
+            navigateHomeTab("overview");
+            setFoundationView("homeV2", setActiveView, { push: true });
+          }}
         />
       ) : null}
       {ligaDraftTor.hinweis ? (
@@ -1753,6 +1759,22 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
+        saisonKalender={
+          kalenderImKopf && activeManagerTeamId && kannVerwaltenAktivesTeam && !ligaDraftTor.aktiv && !ligaDraftTor.hinweis
+            ? (schliessen) => (
+                <KalenderFenster
+                  gameState={gameState}
+                  teamId={activeManagerTeamId}
+                  kalender={kalenderImKopf}
+                  verlauf={seasonV2Verlauf}
+                  onSpielplan={() => {
+                    schliessen();
+                    setFoundationView("diszis", setActiveView, { push: true });
+                  }}
+                />
+              )
+            : null
+        }
         teamName={selectedTeam?.name ?? null}
         teamCrest={
           selectedTeam ? (

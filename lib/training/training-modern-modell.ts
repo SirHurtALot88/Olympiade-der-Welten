@@ -256,6 +256,21 @@ function forecastKurz(gameState: GameState, playerId: string, modus: PlayerTrain
   return { einsaetze: tage.filter((t) => t.einsatz).length, spieltage: tage.length, maximum: spitze.erschoepfung, maximumSpieltag: spitze.nummer, naechste: tage[0]!.erschoepfung };
 }
 
+/** Ziel, Projektion und Töpfe eines Spielers: die Quelle der Spalte „Gesamt“ (Trainingsseite und Startseite). */
+export function trainingsZuwachsVon(gameState: GameState, player: Player | undefined, kontext: TrainingsZielKontext, modus: PlayerTrainingMode) {
+  const bestimmt = player ? bestimmeTrainingsZiel(kontext, player) : null;
+  const saison =
+    player && bestimmt
+      ? prognostiziereSaisonEntwicklung({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus })
+      : null;
+  const toepfe = baueZuwachsToepfe(
+    gameState,
+    player,
+    saison ? { training: saison.training, grund: saison.grund, leistung: saison.leistung, abbau: saison.abbau } : null,
+  );
+  return { bestimmt, saison, toepfe };
+}
+
 export function baueTrainingZeilen(input: {
   gameState: GameState;
   rows: TrainingPlayerRowView[];
@@ -275,16 +290,7 @@ export function baueTrainingZeilen(input: {
   const formJeSpieler = new Map((gameState.playerFormState ?? []).map((f) => [f.playerId, f.form] as const));
   return input.rows.map((row) => {
     const player: Player | undefined = spieler.get(row.player.id);
-    const bestimmt = player ? bestimmeTrainingsZiel(kontext, player) : null;
-    const saison =
-      player && bestimmt
-        ? prognostiziereSaisonEntwicklung({ gameState, player, ziel: bestimmt.ziel, quelle: bestimmt.quelle, modus: row.mode })
-        : null;
-    const toepfe = baueZuwachsToepfe(
-      gameState,
-      player,
-      saison ? { training: saison.training, grund: saison.grund, leistung: saison.leistung, abbau: saison.abbau } : null,
-    );
+    const { bestimmt, saison, toepfe } = trainingsZuwachsVon(gameState, player, kontext, row.mode);
     const profil: TrainingsProfilEintrag[] = bestimmt ? trainingsProfilFuerZiel(bestimmt.ziel, matrixStandFuer(gameState)) : [];
     const verletzt = ausfall.has(row.player.id);
     // Stärke und Potenzial auf der gemeinsamen Anzeige-Skala (`potenzial-anzeige.ts`); die Faktoren rechnen weiter wie gebucht.

@@ -54,6 +54,18 @@ export function wochenStreifen(art: WochenHaltArt, imBlock: number, ergebnisse: 
 
 export type WochenKopfDaten = { klein: string; gross: string; striche: string[]; group: string; view: string };
 
+/** Kopfzeile einer Spieltag-Woche: „Saison 1 · Spieltag 9“, „Woche 12 / 29“. */
+export function kalenderKopfDaten(kalender: Saisonkalender, saisonNr: number): Pick<WochenKopfDaten, "klein" | "gross" | "striche"> {
+  const woche = kalender.aktuell;
+  return {
+    klein: `Saison ${saisonNr} · Spieltag ${woche.spieltag}`,
+    gross: `Woche ${woche.nr} / ${kalender.wochen.length}`,
+    striche: kalender.wochen.map(
+      (w) => `${w.art === "spieltag" ? "" : "is-pause "}${w.nr < woche.nr ? "is-gespielt" : w.nr === woche.nr ? "is-jetzt" : ""}`,
+    ),
+  };
+}
+
 /** Was die eine Kopfzeile der App während einer Woche ohne Spiel trägt (Muster „Die Besten“). */
 export function wochenKopfDaten(kalender: Saisonkalender, saisonNr: number): WochenKopfDaten | null {
   const woche = kalender.aktuell;

@@ -23,6 +23,10 @@ export type WasAnstehtEintrag = {
   text: string;
   rot: boolean;
   ziel: WasAnstehtZiel;
+  /** Betroffene Spieler (Bild auf der Kachel). */
+  playerIds?: string[];
+  /** Die Postfach-Einträge dahinter: eine Karte, die dieselben zeigt, ersetzt die Kachel. */
+  itemIds?: string[];
 };
 
 const ANGEBOTS_QUELLEN = new Set(["angebot_vorgang", "auslands_angebot", "vorvertrag"]);
@@ -47,6 +51,7 @@ export function baueWasAnsteht(gameState: GameState, teamId: string | null | und
       id: "verletzte",
       titel: "Verletzt",
       text: namen(verletzte.map(name)),
+      playerIds: verletzte,
       rot: false,
       ziel: verletzte.length === 1 ? { art: "spieler", playerId: verletzte[0]! } : { art: "ansicht", ansicht: "teams" },
     });
@@ -58,7 +63,7 @@ export function baueWasAnsteht(gameState: GameState, teamId: string | null | und
       .filter((id) => !verletztIds.has(id) && (form.get(id) ?? 50) < ANSPRACHE_ANLASS_FORM)
       .sort((a, b) => (form.get(a) ?? 50) - (form.get(b) ?? 50));
     if (schwach.length > 0) {
-      liste.push({ id: "ansprache", titel: "Ansprache", text: `${namen(schwach.map(name))}: Form im Keller`, rot: false, ziel: { art: "spieler", playerId: schwach[0]! } });
+      liste.push({ id: "ansprache", titel: "Ansprache", text: `${namen(schwach.map(name))}: Form im Keller`, playerIds: schwach, rot: false, ziel: { art: "spieler", playerId: schwach[0]! } });
     }
   }
 
@@ -69,6 +74,7 @@ export function baueWasAnsteht(gameState: GameState, teamId: string | null | und
       titel: "Angebote",
       text: angebote.length === 1 ? angebote[0]!.title : `${angebote.length} offen`,
       rot: angebote.some(istRoterBrief),
+      itemIds: angebote.map((i) => i.itemId),
       ziel: angebote.length === 1 ? { art: "brief", item: angebote[0]! } : { art: "ansicht", ansicht: "inboxV2" },
     });
   }
@@ -80,7 +86,7 @@ export function baueWasAnsteht(gameState: GameState, teamId: string | null | und
 
   const geld = offen.filter((i) => GELD_QUELLEN.has(i.source) && i.severity !== "info");
   if (geld.length > 0) {
-    liste.push({ id: "geld", titel: "Geld", text: geld[0]!.title, rot: geld.some((i) => i.severity === "critical" || istRoterBrief(i)), ziel: { art: "ansicht", ansicht: "finances" } });
+    liste.push({ id: "geld", titel: "Geld", text: geld[0]!.title, itemIds: geld.map((i) => i.itemId), rot: geld.some((i) => i.severity === "critical" || istRoterBrief(i)), ziel: { art: "ansicht", ansicht: "finances" } });
   }
 
   const schonGezeigt = (i: GameInboxItem) => ANGEBOTS_QUELLEN.has(i.source) || GELD_QUELLEN.has(i.source) || ABLAUF_QUELLEN.has(i.source) || i.source === "player_health_injury" || i.source === "roster_contracts";
@@ -93,6 +99,7 @@ export function baueWasAnsteht(gameState: GameState, teamId: string | null | und
       titel: "Offene Post",
       text: post.length === 1 ? erster.title : `${post.length} Briefe, zuerst „${erster.title}“`,
       rot: rot.length > 0,
+      itemIds: post.map((i) => i.itemId),
       ziel: post.length === 1 ? { art: "brief", item: erster } : { art: "ansicht", ansicht: "inboxV2" },
     });
   }
