@@ -20,9 +20,19 @@ export async function POST(req: NextRequest) {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 100_000) return NextResponse.json({ error: "Betrag fehlt oder ist unplausibel." }, { status: 400 });
   if (![0, 7, 19].includes(rate)) return NextResponse.json({ error: "Steuersatz 19, 7 oder 0 %." }, { status: 400 });
   const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 200) : null);
-  const row = await prisma.taxVoucher.create({ data: { day, kind, amount: Math.round(amount * 100) / 100, rate, supplier: text(b?.supplier), note: text(b?.note) } });
+  const row = await prisma.taxVoucher.create({ data: { day, kind, amount: Math.round(amount * 100) / 100, rate, supplier: text(b?.supplier), note: text(b?.note), rechnungFehlt: b?.rechnungFehlt === true && (kind === "display" || kind === "haendler") } });
   revalidatePath("/steuer");
   return NextResponse.json({ ok: true, id: row.id });
+}
+
+/** { id, rechnungFehlt: false }: die Rechnung liegt jetzt vor, die Vorsteuer zählt ab jetzt (oder true: wieder offen). */
+export async function PATCH(req: NextRequest) {
+  const b = (await req.json().catch(() => null)) as { id?: unknown; rechnungFehlt?: unknown } | null;
+  if (!b || typeof b.id !== "string" || typeof b.rechnungFehlt !== "boolean") return NextResponse.json({ error: "id und rechnungFehlt (true/false) fehlen." }, { status: 400 });
+  const r = await prisma.taxVoucher.updateMany({ where: { id: b.id, kind: { in: ["display", "haendler"] } }, data: { rechnungFehlt: b.rechnungFehlt } });
+  if (r.count === 0) return NextResponse.json({ error: "Beleg nicht gefunden (nur Display und Händlerkarten)." }, { status: 404 });
+  revalidatePath("/steuer");
+  return NextResponse.json({ ok: true });
 }
 
 /** ?id=… löscht einen Beleg. */

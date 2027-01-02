@@ -145,13 +145,18 @@ export async function loadAbschluesse(prisma: PrismaClient, today: string): Prom
   const offen = await Promise.all(monate.map((m) => offeneZugaengeImMonat(prisma, m)));
   const abgleiche = new Map<number, Awaited<ReturnType<typeof loadEinkaufAbgleich>>>();
   for (const y of new Set(monate.map((m) => Number(m.slice(0, 4))))) abgleiche.set(y, await loadEinkaufAbgleich(prisma, y));
-  return monate
-    .map((m, i) => {
+  const statusP = monate
+    .map(async (m, i) => {
       const st = abschlussStatus(m, haken, offen[i]);
       const am = abgleiche.get(Number(m.slice(0, 4)))?.monate.find((x) => x.month === m);
-      const hinweis = rechnungsHinweis(am?.rechnungFehlt ?? null, am?.euer === null);
-      if (hinweis) st.punkte = st.punkte.map((p) => (p.key === "haendler" ? { ...p, hinweis } : p));
+      const ohneRechnung = await prisma.taxVoucher.findMany({ where: { rechnungFehlt: true, day: { startsWith: m } }, select: { amount: true, supplier: true, kind: true } });
+      const belege = ohneRechnung.length > 0 ? `${ohneRechnung.length} ${ohneRechnung.length === 1 ? "Beleg" : "Belege"} (Display/Händler) ohne Rechnung, zusammen ${ohneRechnung.reduce((s, v) => s + v.amount, 0).toLocaleString("de-DE", { style: "currency", currency: "EUR" })}: erst mit „Rechnung liegt vor“ bei den Belegen zählt die Vorsteuer.` : null;
+      const hinweis = [belege, rechnungsHinweis(am?.rechnungFehlt ?? null, am?.euer === null)].filter(Boolean).join(" ") || null;
+      if (hinweis) st.punkte = st.punkte.map((p) => (p.key === "haendler" ? { ...p, hinweis, erledigt: p.erledigt && ohneRechnung.length === 0 } : p));
+      // Ein Monat mit Display-/Händlerkauf ohne Rechnung ist nicht zu, auch wenn der Punkt von Hand abgehakt war.
+      st.offen = st.punkte.filter((p) => !p.erledigt).length;
+      st.zu = st.offen === 0;
       return st;
-    })
-    .reverse();
+    });
+  return (await Promise.all(statusP)).reverse();
 }

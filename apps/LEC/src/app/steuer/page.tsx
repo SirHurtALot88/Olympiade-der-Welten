@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, RechnungDa, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -199,7 +199,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 {t.toepfe.ohneEk > 0 && <> · <b className="neg">{t.toepfe.ohneEk} Stück ohne EK, vorsichtig mit vollem Preis gerechnet</b></>}
               </div>
             )}
-            <div><span>Kz 66</span> Vorsteuer aus Rechnungen <b>{eur(t.kz66)}</b></div>
+            <div><span>Kz 66</span> Vorsteuer aus Rechnungen <b>{eur(t.kz66)}</b>{t.belegeOhneRechnung > 0 && <> · <b className="neg">noch offen: {eur(t.vorsteuerOffen)}</b> aus {t.belegeOhneRechnung} {t.belegeOhneRechnung === 1 ? "Beleg" : "Belegen"} ohne Rechnung (zählt erst mit der Rechnung)</>}</div>
             <div><span>Kz 83</span> Vorauszahlung <b>{eur(t.zahllast)}</b></div>
           </div>
           {t.regel && filings.some((f) => filingEnd(f.key) < today) && (
@@ -389,8 +389,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <td>{v.supplier ?? ""}</td>
                       <td className="num">{eur(v.amount)}{v.kind === "entnahme" ? " netto" : ""}</td>
                       <td className="num">{v.rate} %</td>
-                      <td className="num">{v.kind === "entnahme" ? "+" : "−"}{eur(tax)}</td>
-                      <td><DeleteVoucher id={v.id} /></td>
+                      <td className="num">{v.rechnungFehlt ? <><span className="bst-pill warn">Rechnung fehlt</span> <small className="bst-sub">Vorsteuer {eur(tax)} noch offen</small></> : <>{v.kind === "entnahme" ? "+" : "−"}{eur(tax)}</>}</td>
+                      <td>{v.rechnungFehlt && <RechnungDa id={v.id} />} <DeleteVoucher id={v.id} /></td>
                     </tr>
                   );
                 })}

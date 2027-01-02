@@ -146,3 +146,17 @@ describe("Aufschlag auf die geschätzte eBay-Vorsteuer", () => {
     expect(t.months[1].vorsteuer).toBeCloseTo(1.9, 2);
   });
 });
+
+describe("Belege ohne Rechnung", () => {
+  it("Display ohne Rechnung: Vorsteuer steht nur als offen daneben, zählt nicht in Kz 66 und Zahllast", () => {
+    const v = (rechnungFehlt: boolean) => [{ day: "2027-01-04", kind: "display", amount: 119, rate: 19, rechnungFehlt }];
+    const ohne = computeQuarter({ year: 2027, q: 1 }, [], v(true));
+    expect(ohne.kz66).toBe(0);
+    expect(ohne.vorsteuerOffen).toBe(19);
+    expect(ohne.belegeOhneRechnung).toBe(1);
+    expect(ohne.months[0].vorsteuer).toBe(0);
+    const mit = computeQuarter({ year: 2027, q: 1 }, [], v(false));
+    expect(mit.kz66).toBe(19);
+    expect(mit.vorsteuerOffen).toBe(0);
+  });
+});
