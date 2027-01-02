@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, FiledButton, SatzUmgestellt, SteuerartSchalter, TopfBestaetigen, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -128,7 +128,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const { plan, regel, model } = zp;
   // Töpfe (Differenzbesteuerung ab 2027): vor dem Festschreiben die Vorschau, danach der gespeicherte Stand.
   const [{ stand: stichtagStand, plan: stichtag }, [kontrolle, satzAbw, autoVat, zugaenge, ebayVat, aufz, abschluesse, abgleich]] = await Promise.all([stichtagP, zweiteP]);
-  const offeneZugaenge = zugaenge.filter((z) => !z.bestaetigt).length;
+  const offeneZugaenge = zugaenge.filter((z) => z.topf === "25a" && z.ekBrutto == null).length;
   const HERKUNFT: Record<string, string> = { neu: "neuer Artikel", nachkauf: "Nachkauf", nachkauf_19: "Nachkauf mit USt-Rechnung", hand: "neuer Artikel, privat gekauft", neu_ek: "neuer Artikel mit EK (privat gekauft)" };
   const STATUS_TEXT: Record<string, string> = { wartet: "wartet auf Billbee", offen: "noch offen", gesetzt: "gesetzt", abweichend: "abweichend", fehler: "Fehler", ausland: "Ausland: selbst prüfen" };
   const quoteMonths = quote.rows.filter((r) => r.quote !== null);
@@ -238,7 +238,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   {a.punkte.map((p) => (
                     <li key={p.key}>
                       {p.auto ? <input type="checkbox" checked={p.erledigt} disabled aria-label="prüft LEC" /> : <AbschlussHaken month={a.month} punkt={p.key} erledigt={p.erledigt} />}
-                      <span><b>{p.label}</b>{p.auto && !p.erledigt ? <> · {p.offen} offen, <a href="#zugaenge">unten bestätigen</a></> : null}{p.am ? <> · abgehakt am {dmy(p.am)}</> : null}<br /><small className="bst-sub">{p.hilfe}</small></span>
+                      <span><b>{p.label}</b>{p.auto && !p.erledigt ? <> · {p.offen} offen, <a href="#zugaenge">unten ansehen</a></> : null}{p.am ? <> · abgehakt am {dmy(p.am)}</> : null}<br /><small className="bst-sub">{p.hilfe}</small>{p.hinweis ? <><br /><small className="bst-pill warn">{p.hinweis}</small></> : null}</span>
                     </li>
                   ))}
                 </ul>
@@ -249,23 +249,30 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </section>
 
         <section className="bst-card" id="zugaenge">
-          <h3>Wareneingang: Topf je Einkauf{offeneZugaenge > 0 ? <> · <span className="bst-pill warn">{offeneZugaenge} offen</span></> : null}</h3>
+          <h3>Wareneingang: Topf je Einkauf{offeneZugaenge > 0 ? <> · <span className="bst-pill warn">{offeneZugaenge} ohne EK</span></> : null}</h3>
           {zugaenge.length === 0 ? (
-            <p className="bst-sub">Ab 01.01.2027 wird jeder Einkauf und jeder neue Artikel ein Zugang mit Topf. Hier bestätigst du je Zugang: Rechnung mit ausgewiesener Umsatzsteuer (19 %) oder ohne (§ 25a). Bis dahin steht er als offen auf „Heute“.</p>
+            <p className="bst-sub">Ab 01.01.2027 wird jeder Einkauf und jeder neue Artikel ein Zugang. Der Topf setzt sich selbst: § 25a, neue Display-Ware ohne EK 19 %.</p>
           ) : (
             <div className="tax-scroll"><table className="tax-table">
-              <thead><tr><th>Artikel</th><th>Datum</th><th>Herkunft</th><th className="num">Stück</th><th className="num">davon übrig</th><th>Topf</th><th>Rechnung mit USt?</th></tr></thead>
+              <thead><tr><th>Datum</th><th>Artikel</th><th className="num">Stück</th><th className="num">EK je Stück</th><th className="num">EK gesamt</th><th>Topf</th><th className="num">Darin Steuer</th></tr></thead>
               <tbody>
-                {zugaenge.map((z) => (
-                  <tr key={z.id}>
-                    <td>{z.name}</td><td>{dmy(dayKey(z.am))}</td><td>{HERKUNFT[z.herkunft] ?? z.herkunft}</td><td className="num">{z.menge}</td><td className="num">{z.rest}</td><td>{z.topf === "19" ? "19 %" : "§ 25a"}{z.bestaetigt ? "" : " (Vorschlag)"}</td>
-                    <td><TopfBestaetigen lotId={z.id} topf={z.topf} bestaetigt={!!z.bestaetigt} /></td>
-                  </tr>
-                ))}
+                {zugaenge.map((z) => {
+                  const gesamt = z.ekBrutto == null ? null : z.ekBrutto * z.menge;
+                  const ust = z.topf === "19" && gesamt != null ? (gesamt * 19) / 119 : null;
+                  return (
+                    <tr key={z.id}>
+                      <td>{dmy(dayKey(z.am))}</td><td>{z.name}</td><td className="num">{z.menge}</td>
+                      <td className="num">{z.ekBrutto == null ? <span className={z.topf === "25a" ? "bst-pill warn" : "bst-sub"}>{z.topf === "25a" ? "EK fehlt" : "–"}</span> : eur(z.ekBrutto)}</td>
+                      <td className="num">{gesamt == null ? "–" : eur(gesamt)}</td>
+                      <td>{z.topf === "19" ? "19 %" : "§ 25a"}<small className="bst-sub"> · {HERKUNFT[z.herkunft] ?? z.herkunft}</small></td>
+                      <td className="num">{ust == null ? "–" : <>{eur(ust)}<small className="bst-sub"> (netto {eur(gesamt! - ust)})</small></>}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table></div>
           )}
-          <Erklaerung>Vorschlag, bis du bestätigst: neuer Artikel ohne EK 19 % (Display-Ware), neuer Artikel mit EK § 25a, Nachkauf § 25a, Haken „privat gekauft“ im Artikel § 25a. Bestellungen werden mit dem Vorschlag zugeteilt; bestätige deshalb vor dem Rechnungslauf. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
+          <Erklaerung>Den Topf wählst du nicht: Nachkäufe sind § 25a, neue Display-Ware ohne EK ist 19 %. Der EK kommt aus dem Einkauf und gilt als Schätzung, bis du die Ware geprüft hast. Fehlt er bei § 25a, wird beim Verkauf die ganze Einnahme besteuert, das gibt zu viel Steuer. „Darin Steuer“ steht nur bei 19 % und ist 19/119 vom Bruttobetrag. Die Vorsteuer daraus zählt nur über den Beleg (Display- oder Händlerrechnung), nie aus dieser Zeile, damit sie nicht doppelt zählt. Schon verkaufte Stücke bleiben so abgerechnet, wie sie in Billbee stehen.</Erklaerung>
         </section>
 
         <section className="bst-card">
@@ -357,6 +364,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <div className="bst-kv"><span>§ 25a-Einkauf mit Versand (Vorschlag)</span><b className="bst-num">{eur(abgleich.anrechenbarMitVersand)}</b></div>
               {abgleich.versand > ABGLEICH_TOLERANZ && <div className="bst-note">Zählt der Versand in den § 25a-Einkauf, sind es {eur(abgleich.versandSteuer)} weniger Umsatzsteuer (19/119 des Versands). Bisher rechnet LEC mit {eur(abgleich.anrechenbar)} ohne Versand; die Steuerrechnung übernimmt den Versand erst, wenn der Steuerberater zugestimmt hat.{abgleich.versandSchaetzungLec > 0 ? ` Zum Vergleich: der Versand-Durchschnitt der Kalkulation käme nur auf ${eur(abgleich.versandSchaetzungLec)}.` : ""}</div>}
               {abgleich.versandForecast > 0 && <div className="bst-kv"><span>Schätzung Versand für die Monate ohne EÜR (Warenwert × bisherige Quote)</span><b className="bst-num">ca. {eur(abgleich.versandForecast)}</b></div>}
+              {abgleich.rechnungFehlt > 0 && <div className="bst-note">Möglicher Grund für die Abweichung: Eine Display- oder Händlerrechnung fehlt noch als Beleg, offen ca. {eur(abgleich.rechnungFehlt)} (der normale Einkaufsversand von rund 1,60 € je Einkauf ist schon abgezogen). Beleg im Bereich Belege erfassen.</div>}
               {abgleich.versandQuote !== null && abgleich.versandQuote > 0.8 && <div className="bst-note">Der Rest ist ungewöhnlich hoch für reinen Versand. Vermutlich fehlt in LEC ein Zugang oder ein Händlerbeleg mit USt ist nicht als Beleg erfasst.</div>}
               {abgleich.ohneEuer > ABGLEICH_TOLERANZ && <div className="bst-note">In LEC stehen {eur(abgleich.ohneEuer)} mehr § 25a-Einkauf als in der EÜR. Das zählt nicht (sonst wären {eur(abgleich.steuerVermiedenZuWenig)} zu wenig Steuer). Meist ein falscher EK in LEC, ein Einkauf, der in Lexware fehlt, oder Ware, die im Vormonat bezahlt wurde.</div>}
             </>
