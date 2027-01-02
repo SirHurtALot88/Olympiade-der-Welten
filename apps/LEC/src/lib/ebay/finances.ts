@@ -211,3 +211,27 @@ export async function holeNichtVerkaufsgebuehren(token: string, von: string, bis
     angebot: t.references?.find((r) => r.referenceType === "ITEM_ID")?.referenceId ?? null,
   }));
 }
+
+export type NichtVerkaufsGebuehr = Awaited<ReturnType<typeof holeNichtVerkaufsgebuehren>>[number];
+
+/** Wie `holeNichtVerkaufsgebuehren`, blättert aber über `offset` (eBay liefert höchstens 200 je Seite), damit keine Buchung fehlt. */
+export async function holeNichtVerkaufsgebuehrenGanz(token: string, von: string, bis: string, fetchFn: FetchFn = fetch, signer?: SignierSchluessel, variante?: SignierVariante): Promise<NichtVerkaufsGebuehr[]> {
+  const filter = `transactionDate:[${von}T00:00:00.000Z..${bis}T00:00:00.000Z],transactionType:{NON_SALE_CHARGE}`;
+  const out: NichtVerkaufsGebuehr[] = [];
+  for (let offset = 0; offset < 5_000; offset += 200) {
+    const url = `${FINANCES_BASE}/transaction?filter=${encodeURIComponent(filter)}&limit=200&offset=${offset}`;
+    const body = await hole<{ transactions?: { transactionDate?: string; feeType?: string; amount?: Betrag; bookingEntry?: string; transactionMemo?: string; references?: { referenceId?: string; referenceType?: string }[] }[] }>(url, token, fetchFn, signer, variante);
+    const liste = body.transactions ?? [];
+    for (const t of liste) {
+      out.push({
+        datum: t.transactionDate ?? null,
+        gebuehrenart: t.feeType ?? null,
+        betrag: (t.bookingEntry === "DEBIT" ? -1 : 1) * (zahl(t.amount) ?? 0),
+        notiz: t.transactionMemo ?? null,
+        angebot: t.references?.find((r) => r.referenceType === "ITEM_ID")?.referenceId ?? null,
+      });
+    }
+    if (liste.length < 200) break;
+  }
+  return out;
+}
