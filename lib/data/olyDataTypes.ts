@@ -6090,6 +6090,8 @@ export type AnspracheEintrag = {
   ton: "loben" | "klartext" | "ruhe";
   moral: number;
   formziel?: number;
+  /** Teil "ansprache-abnutzung": ging daneben (kein Bonus, Moral sinkt). */
+  daneben?: true;
   /** M8: was mit dieser Ansprache zugesagt wurde (die Zusage selbst steht im Ereignisbuch). */
   versprechen?: "einsaetze" | "rolle" | "vertrag" | "gebaeude";
 };
