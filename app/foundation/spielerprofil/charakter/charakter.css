@@ -24,6 +24,7 @@
 .chk-vg-zeile { margin: 0; padding-left: 0.55em; border-left: 3px solid var(--bc-linie-2); font-size: 0.88em; line-height: 1.3; color: var(--bc-leise); }
 .spr .chk-vg-zeile button { display: inline; padding: 0; font-weight: 700; color: var(--bc-creme); }
 .spr .chk-vg-zeile button:not(:disabled):hover, .spr .chk-vg-zeile button:focus-visible { text-decoration: underline; outline: none; }
+.chk-vg-zusammen { color: var(--bc-creme); font-weight: 600; }
 .chk-vg-zeile i { font-style: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .chk-vg-liste p.is-stumm, .chk-vg-beide p.is-stumm { margin: 0; font-size: 0.88em; }
 .chk-vg-wer { font-size: 0.8em; color: var(--bc-leise); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
