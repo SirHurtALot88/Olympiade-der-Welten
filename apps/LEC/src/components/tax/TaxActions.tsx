@@ -54,16 +54,72 @@ export function VoucherForm() {
   );
 }
 
-/** Rechnung zu einem gebuchten Display-/Händlerkauf liegt vor: ab jetzt zählt die Vorsteuer. */
-export function RechnungDa({ id }: { id: string }) {
+/**
+ * Rechnung zu einem Display-/Händlerbeleg: Datei anhängen (PDF oder Bild, nur mit Anmeldung abrufbar), dann Brutto und Satz nach der Rechnung
+ * prüfen; die Steuer darin rechnet LEC mit. „Rechnung liegt vor“ schaltet die Vorsteuer frei (Chris 02.01.2027).
+ */
+export function RechnungBox({ id, amount, rate, fehlt, files }: { id: string; amount: number; rate: number; fehlt: boolean; files: { id: string; name: string }[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [brutto, setBrutto] = useState(String(amount).replace(".", ","));
+  const [satz, setSatz] = useState(String(rate));
+  const b = Number(brutto.replace(",", "."));
+  const sz = Number(satz);
+  const gueltig = Number.isFinite(b) && b > 0;
+  const steuer = gueltig ? Math.round(((b * (sz / 100)) / (1 + sz / 100)) * 100) / 100 : 0;
+  const eur = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+  async function hochladen(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("voucherId", id);
+      fd.append("file", file);
+      const r = await fetch("/api/tax/vouchers/file", { method: "POST", body: fd });
+      const d = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
+      else router.refresh();
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function bestaetigen() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/tax/vouchers", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, rechnungFehlt: false, amount: b, rate: sz }) });
+      const d = (await r.json().catch(() => null)) as { error?: string } | null;
+      if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
+      else router.refresh();
+    } catch {
+      setMsg("Keine Verbindung.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <button className="bst-btn" disabled={busy} title="Die Rechnung mit ausgewiesener Umsatzsteuer liegt vor: Vorsteuer zählt ab jetzt" onClick={async () => {
-      setBusy(true);
-      await fetch("/api/tax/vouchers", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, rechnungFehlt: false }) }).catch(() => null);
-      router.refresh();
-    }}>Rechnung liegt vor</button>
+    <span className="tax-topf">
+      {files.map((f) => <a key={f.id} className="bst-btn" href={`/api/tax/vouchers/file?id=${encodeURIComponent(f.id)}`} target="_blank" rel="noreferrer" title={f.name}>Rechnung ansehen</a>)}
+      <label className="bst-btn" title="PDF, PNG, JPEG oder WebP, bis 10 MB. Liegt nur in LEC, nie im Repo.">
+        {files.length > 0 ? "Weitere Datei" : "Rechnung anhängen"}
+        <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden disabled={busy} onChange={(e) => void hochladen(e.target.files?.[0])} />
+      </label>
+      {fehlt && files.length > 0 && (
+        <span className="tax-form">
+          <label>Brutto laut Rechnung<input inputMode="decimal" value={brutto} onChange={(e) => setBrutto(e.target.value)} /></label>
+          <label>Satz<select value={satz} onChange={(e) => setSatz(e.target.value)}><option value="19">19 %</option><option value="7">7 %</option><option value="0">0 %</option></select></label>
+          <small className="tax-hint">Darin Steuer {eur(steuer)}, netto {eur(gueltig ? b - steuer : 0)}. Stimmt das mit der Rechnung überein?</small>
+          <button className="bst-btn pri" disabled={busy || !gueltig} onClick={() => void bestaetigen()}>Stimmt: Rechnung liegt vor</button>
+        </span>
+      )}
+      {fehlt && files.length === 0 && <small className="tax-hint">Erst die Rechnung anhängen, dann Brutto und Steuer bestätigen.</small>}
+      {msg && <small className="tax-msg">{msg}</small>}
+    </span>
   );
 }
 

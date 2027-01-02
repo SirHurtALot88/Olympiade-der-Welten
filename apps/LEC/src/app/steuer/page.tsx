@@ -4,7 +4,7 @@ import { Erklaerung } from "@/components/shell/Erklaerung";
 import { BereichFehlerRand, BereichLaden } from "@/components/shell/Bereich";
 import { neueMessung } from "@/lib/messung";
 import { AppShell } from "@/components/shell/AppShell";
-import { AbschlussHaken, DeleteVoucher, RechnungDa, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
+import { AbschlussHaken, DeleteVoucher, RechnungBox, FiledButton, SatzUmgestellt, SteuerartSchalter, UstRegelForm, VorjahrBezahltForm, VoucherForm } from "@/components/tax/TaxActions";
 import { TaxDueBanner } from "@/components/tax/TaxDueBanner";
 import "@/components/orders/bestellungen.css";
 import "@/components/tax/tax.css";
@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const [t, filed, vouchers, quote, zp, wechsel] = await Promise.all([
     m.mess("Quartal", loadQuarterTax(prisma, id, today)),
     loadFiled(prisma),
-    prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }] }),
+    prisma.taxVoucher.findMany({ where: { day: { gte: from, lte: to } }, orderBy: [{ day: "desc" }, { createdAt: "desc" }], include: { files: { select: { id: true, name: true }, orderBy: { createdAt: "asc" } } } }),
     m.mess("Belegquote", loadBelegquote(prisma, id.year)),
     // Zahlplan: dieselbe Funktion wie im Morgenbericht (echte Zahllast für vorbei, Hochrechnung fürs laufende Quartal, sonst Forecast).
     m.mess("Zahlplan", loadZahlplan(prisma, now, { heute: today })),
@@ -390,7 +390,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       <td className="num">{eur(v.amount)}{v.kind === "entnahme" ? " netto" : ""}</td>
                       <td className="num">{v.rate} %</td>
                       <td className="num">{v.rechnungFehlt ? <><span className="bst-pill warn">Rechnung fehlt</span> <small className="bst-sub">Vorsteuer {eur(tax)} noch offen</small></> : <>{v.kind === "entnahme" ? "+" : "−"}{eur(tax)}</>}</td>
-                      <td>{v.rechnungFehlt && <RechnungDa id={v.id} />} <DeleteVoucher id={v.id} /></td>
+                      <td>{(v.kind === "display" || v.kind === "haendler") && <RechnungBox id={v.id} amount={v.amount} rate={v.rate} fehlt={v.rechnungFehlt} files={v.files} />} <DeleteVoucher id={v.id} /></td>
                     </tr>
                   );
                 })}

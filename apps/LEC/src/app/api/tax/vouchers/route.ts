@@ -25,12 +25,28 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ ok: true, id: row.id });
 }
 
-/** { id, rechnungFehlt: false }: die Rechnung liegt jetzt vor, die Vorsteuer zählt ab jetzt (oder true: wieder offen). */
+/**
+ * { id, rechnungFehlt: false, amount?, rate? }: die Rechnung liegt vor, die Vorsteuer zählt ab jetzt. Braucht eine angehängte Rechnungsdatei
+ * (`ohneDatei: true` nur für Notfälle); Brutto und Satz dürfen dabei nach der Rechnung korrigiert werden. `rechnungFehlt: true` macht es wieder offen.
+ */
 export async function PATCH(req: NextRequest) {
-  const b = (await req.json().catch(() => null)) as { id?: unknown; rechnungFehlt?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { id?: unknown; rechnungFehlt?: unknown; amount?: unknown; rate?: unknown; ohneDatei?: unknown } | null;
   if (!b || typeof b.id !== "string" || typeof b.rechnungFehlt !== "boolean") return NextResponse.json({ error: "id und rechnungFehlt (true/false) fehlen." }, { status: 400 });
-  const r = await prisma.taxVoucher.updateMany({ where: { id: b.id, kind: { in: ["display", "haendler"] } }, data: { rechnungFehlt: b.rechnungFehlt } });
-  if (r.count === 0) return NextResponse.json({ error: "Beleg nicht gefunden (nur Display und Händlerkarten)." }, { status: 404 });
+  const v = await prisma.taxVoucher.findFirst({ where: { id: b.id, kind: { in: ["display", "haendler"] } }, select: { id: true, _count: { select: { files: true } } } });
+  if (!v) return NextResponse.json({ error: "Beleg nicht gefunden (nur Display und Händlerkarten)." }, { status: 404 });
+  if (b.rechnungFehlt === false && v._count.files === 0 && b.ohneDatei !== true) return NextResponse.json({ error: "Erst die Rechnung als Datei anhängen." }, { status: 409 });
+  const data: { rechnungFehlt: boolean; amount?: number; rate?: number } = { rechnungFehlt: b.rechnungFehlt };
+  if (b.amount !== undefined) {
+    const amount = typeof b.amount === "number" ? b.amount : Number(String(b.amount).replace(",", "."));
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 100_000) return NextResponse.json({ error: "Betrag unplausibel." }, { status: 400 });
+    data.amount = Math.round(amount * 100) / 100;
+  }
+  if (b.rate !== undefined) {
+    const rate = Number(String(b.rate).replace(",", "."));
+    if (![0, 7, 19].includes(rate)) return NextResponse.json({ error: "Steuersatz 19, 7 oder 0 %." }, { status: 400 });
+    data.rate = rate;
+  }
+  await prisma.taxVoucher.update({ where: { id: b.id }, data });
   revalidatePath("/steuer");
   return NextResponse.json({ ok: true });
 }
