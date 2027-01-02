@@ -1,3 +1,4 @@
+import { abgelehnterSpieltagslauf } from "@/lib/foundation/tabs/abgelehnter-spieltagslauf";
 import { leseAntwortAlsJson } from "@/lib/foundation/antwort-als-json";
 import { abschlussWarteText, type AbschlussSchritt } from "@/lib/season/abschluss-fortschritt";
 import type { Dispatch, SetStateAction } from "react";
@@ -522,11 +523,12 @@ export function createCockpitMatchdayApplyHandlers(
     const payload = (await leseAntwortAlsJson(response)) as {
       success?: boolean;
       summary?: FoundationMatchdayAutoRunSummary;
+      blockingReasons?: string[];
     };
     if (payload.summary) {
       setMatchdayAutoRunFeed(payload.summary);
     }
-    return payload.summary ?? null;
+    return payload.summary ?? abgelehnterSpieltagslauf(payload);
   }
 
   /**
