@@ -47,6 +47,7 @@ import { bisEinschlText } from "@/lib/contracts/vertragsende";
 import { hasSeasonEndContractTickApplied } from "@/lib/contracts/saisonende-alterung-marke";
 import { ersteGedeckteSaisonNummer } from "@/lib/contracts/vertragslaufzeit";
 import { getCurrentSeasonNumber } from "@/lib/foundation/season-history-clamp";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type VertragsZeile = {
   id: string;
@@ -251,8 +252,10 @@ export default function TeamVertraege({
                     <td className="l">
                       <span className="tsv-sp">
                         <span className="tsv-pt">
-                          {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
-                          <i>{z.portrait.initials}</i>
+                          <SpielerBildLink id={z.playerId}>
+                            {z.portrait.src ? <OptimizedMediaImage src={z.portrait.src} alt="" className="" loading="eager" fallback={<></>} /> : null}
+                            <i>{z.portrait.initials}</i>
+                          </SpielerBildLink>
                         </span>
                         <span className="tsv-nm">
                           <b>

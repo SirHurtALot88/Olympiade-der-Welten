@@ -47,6 +47,7 @@
 .hist .pb.eng{padding:.45rem .5rem}
 .hist .pk .zz{font-size:.8rem;font-weight:700;color:var(--leise);padding:.05rem .45rem;border:1px solid var(--linie-2);border-radius:.6rem}
 .hist .pk .zz.w{color:#fff;background:var(--warn);border-color:var(--warn)}
+.hist .bc-name.hi-bl{display:inline-flex;flex:none;line-height:0;overflow:visible}
 .hist .ptr{width:2.5rem;height:2.5rem;border-radius:.4rem;object-fit:cover;object-position:center 18%;border:1px solid var(--linie-2);flex:none;background:#111}
 .hist .ptr.k{width:1.9rem;height:1.9rem;border-radius:.3rem}
 .hist .ptr.g{width:5.5rem;height:5.5rem;border-radius:.6rem}

@@ -56,3 +56,6 @@
 /* Im Verhandlungsfenster (über dem Schleier des Tischs). */
 .abk-fenster { display: flex; flex-direction: column; gap: .7em; align-items: flex-end; width: min(46em, calc(100vw - 4em)); max-height: calc(100vh - 4em); overflow: auto; font-size: clamp(12px, 1.05vw, 22px); }
 .abk-fenster > .abk-erledigt { align-self: stretch; }
+
+/* Bild als Link (Profil/Teamseite): kein eigener Kasten, das Layout bleibt wie ohne Link. */
+.bc-name.abk-bildlink { display: contents; }

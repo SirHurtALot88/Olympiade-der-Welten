@@ -9,6 +9,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import {
   ANSPRACHE_TOENE,
   ANSPRACHE_TON_WORT,
+  anspracheAbnutzungAktiv,
   anspracheFormNachSpieltag,
   anspracheHaltung,
   anspracheHinweis,
@@ -99,7 +100,12 @@ export function AnspracheZeile({ data }: { data: PlayerDetailDrawerData }) {
     inhalt = (
       <div className="sps-ansprache-satz" data-testid="ansprache-ergebnis">
         <span>
-          <b>{GETAN[eintrag.ton]}</b> {player.name} {anspracheHaltung(player, eintrag.ton).grund}.
+          <b>{GETAN[eintrag.ton]}</b>{" "}
+          {eintrag.daneben ? (
+            <b className="is-schlecht" data-testid="ansprache-daneben">Diesmal kam es bei {player.name} nicht an.</b>
+          ) : (
+            `${player.name} ${anspracheHaltung(player, eintrag.ton).grund}.`
+          )}
         </span>
         {moralJetzt != null ? (
           <span>
@@ -148,7 +154,11 @@ export function AnspracheZeile({ data }: { data: PlayerDetailDrawerData }) {
       {inhalt}
       <div
         className="sps-ansprache-rechts"
-        title={`Eine Ansprache je Spieltag für den ganzen Klub. Die Moral ändert sich sofort, die Form erst nach dem Spieltag. Der falsche Ton schadet, derselbe Ton an denselben Spieler wirkt jedes Mal schwächer. Nicht zurückzunehmen.${mitVersprechen ? " Zur Ansprache kannst du etwas versprechen; ein gebrochenes Wort schadet." : ""}`}
+        title={`Eine Ansprache je Spieltag für den ganzen Klub. Die Moral ändert sich sofort, die Form erst nach dem Spieltag. Der falsche Ton schadet, ${
+          anspracheAbnutzungAktiv(gameState, matchdayId)
+            ? "auch der passende kann danebengehen. Jede weitere Ansprache an denselben Spieler wirkt nur noch halb so stark, und im ganzen Klub wird jede etwas schwächer."
+            : "derselbe Ton an denselben Spieler wirkt jedes Mal schwächer."
+        } Nicht zurückzunehmen.${mitVersprechen ? " Zur Ansprache kannst du etwas versprechen; ein gebrochenes Wort schadet." : ""}`}
       >
         {meldung ? (
           <p>{meldung}</p>

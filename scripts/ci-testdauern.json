@@ -6,6 +6,7 @@
   "tests/arena-vorlauf-parity.test.ts": 320,
   "tests/battle-mode-auto-run-invarianten.test.ts": 270,
   "tests/arena-vorlauf-service.test.ts": 257,
+  "tests/arena-gezeigt-gleich-gebucht.test.ts": 250,
   "tests/arena-node-runner-paritaet.test.ts": 249,
   "tests/arena-quick-sim-vorlauf.test.ts": 233,
   "tests/arena-vorschau-veraltet-neu-aufsetzen.test.ts": 232,

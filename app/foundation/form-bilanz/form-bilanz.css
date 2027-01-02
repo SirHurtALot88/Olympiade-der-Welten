@@ -114,3 +114,5 @@
   .fbz-arbeit { grid-template-columns: minmax(0, 1fr); }
   .fbz-kpis { display: none; }
 }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

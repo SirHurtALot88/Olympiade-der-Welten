@@ -21,7 +21,7 @@ import {
 } from "react";
 
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
-import { BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcMoralGesicht, SpielerLink } from "@/components/foundation/broadcast";
 import { deltaKlasse } from "@/components/foundation/broadcast/Delta";
 import { SkalaSchild, WertBalken, WertKaestchen } from "@/components/foundation/broadcast/WertKaestchen";
 import { BELASTUNG_GRENZEN_7, stufeFuer } from "@/lib/foundation/stufen-farbe";
@@ -100,6 +100,7 @@ import { ATTRIBUT_KUERZEL } from "@/lib/ui/attribut-kuerzel";
 import "./training-r2.css";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
 import { matrixStandFuer, type MatrixStand } from "@/lib/player-generator/matrix-stand";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 export type Entwurf = Record<
   string,
@@ -396,8 +397,10 @@ function Kaderliste({
             >
               <span className="po">
                 {z.portrait ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={z.portrait} alt="" loading="lazy" />
+                  <SpielerBildLink id={z.playerId}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={z.portrait} alt="" loading="lazy" />
+                  </SpielerBildLink>
                 ) : null}
               </span>
               <span className="nm">
@@ -610,7 +613,7 @@ function HeatmapTafel({
         <b>1</b>Ziel und Weg
       </h2>
       <small>
-        {spieler.name} · {MASS_TITEL[mass]} ·{" "}
+        <SpielerLink id={spieler.playerId}>{spieler.name}</SpielerLink> · {MASS_TITEL[mass]} ·{" "}
         {MODI.find((m) => m.id === modus)?.name}
       </small>
       <span className="sp" />
@@ -672,7 +675,7 @@ function HeatmapTafel({
         {kopf}
         <div className="nebelhin">
           <span>
-            Für <b>{spieler.name}</b> fehlt der volle Attributbogen, deshalb
+            Für <b><SpielerLink id={spieler.playerId}>{spieler.name}</SpielerLink></b> fehlt der volle Attributbogen, deshalb
             gibt es keine Prognose.
           </span>
         </div>
@@ -1134,8 +1137,10 @@ function Vorschau({
         <div className={`sk c-${kf ?? "bal"}`}>
           <span className="po">
             {zeile.portrait ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={zeile.portrait} alt="" />
+              <SpielerBildLink id={zeile.playerId}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={zeile.portrait} alt="" />
+              </SpielerBildLink>
             ) : null}
           </span>
           <div style={{ minWidth: 0 }}>
@@ -1752,16 +1757,18 @@ function FremdesTeamTafel({
             >
               <span className="po">
                 {(p.portraitUrl ?? p.portraitPath) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={(p.portraitUrl ?? p.portraitPath) as string}
-                    alt=""
-                    loading="lazy"
-                  />
+                  <SpielerBildLink id={p.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={(p.portraitUrl ?? p.portraitPath) as string}
+                      alt=""
+                      loading="lazy"
+                    />
+                  </SpielerBildLink>
                 ) : null}
               </span>
               <span className="nm">
-                <b>{p.name}</b>
+                <b><SpielerLink id={p.id}>{p.name}</SpielerLink></b>
                 <span><KlassenFarbTag className={p.className} mitAchse={false} /></span>
               </span>
               <span>

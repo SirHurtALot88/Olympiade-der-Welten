@@ -704,3 +704,6 @@
 .drf .drf-reiterbc .bc-reiterzeile .bc-reiter .bc-reiter__ic:empty { display: none; }
 .drf .drf-reiterbc .bc-reiterzeile .bc-reiter { grid-template-columns: minmax(0, 1fr); }
 .drf .drf-reiterbc .bc-reiterzeile .bc-reiter .bc-reiter__wert { grid-column: 1; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }
+

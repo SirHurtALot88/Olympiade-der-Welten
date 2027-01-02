@@ -30,6 +30,8 @@ import {
   resolveArenaEffectivePause,
   type ArenaStepSnapshot,
 } from "@/lib/foundation/discipline-stage/arena-timeline";
+import { SpielerLink } from "@/components/foundation/broadcast";
+import "@/app/foundation/discipline-stage/stage-links.css";
 
 // Freund/Feind-Rahmenfarbe (mine=blau, ally=grün, rival=rot) über die globalen
 // --nl-* Tokens (Light/Dark ziehen automatisch mit). Marker = Rahmen, nie Füllung.
@@ -4602,19 +4604,23 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                   <div style={{ flex: "none", fontWeight: 900, fontSize: 15, letterSpacing: "0.06em", color: "var(--nl-warn)" }}>⚔ VS</div>
                 ) : null}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
-                  <PlayerMark
-                    src={side.player?.portraitUrl ?? null}
-                    alt={side.player?.name ?? side.code}
-                    size={34}
-                    isOwn={side.isOwn}
-                    starTier={getPlayerStarTier(side.player?.ovrRank)}
-                  />
+                  <SpielerLink id={side.player?.playerId} als="span" className="ds-bildlink">
+                    <PlayerMark
+                      src={side.player?.portraitUrl ?? null}
+                      alt={side.player?.name ?? side.code}
+                      size={34}
+                      isOwn={side.isOwn}
+                      starTier={getPlayerStarTier(side.player?.ovrRank)}
+                    />
+                  </SpielerLink>
                   <div style={{ minWidth: 0, textAlign: sideIdx === 1 ? "right" : "left" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
                       <TeamMark src={side.logoUrl} alt={side.name} size={15} radius={4} isOwn={side.isOwn} placeholderColor={teamPrimaryColor(side.code)} placeholderLabel={side.code} />
                       <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.04em", color: side.isOwn ? "var(--nl-accent)" : "var(--nl-mut)" }}>{side.code}</span>
                     </div>
-                    <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>{side.player?.name ?? "—"}</div>
+                    <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>
+<SpielerLink id={side.player?.playerId} als="span">{side.player?.name ?? "—"}</SpielerLink>
+</div>
                     <div style={{ fontSize: 11, color: "var(--nl-mut)" }}>
                       Eignung {side.player ? fmt1(side.player.val) : "–"}
                     </div>
@@ -4653,19 +4659,23 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                   <div style={{ flex: "none", fontWeight: 900, fontSize: 15, letterSpacing: "0.06em", color: "var(--nl-warn)" }}>⚔ VS</div>
                 ) : null}
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
-                  <PlayerMark
-                    src={side.player?.portraitUrl ?? null}
-                    alt={side.player?.name ?? side.code}
-                    size={34}
-                    isOwn={side.isOwn}
-                    starTier={getPlayerStarTier(side.player?.ovrRank)}
-                  />
+                  <SpielerLink id={side.player?.playerId} als="span" className="ds-bildlink">
+                    <PlayerMark
+                      src={side.player?.portraitUrl ?? null}
+                      alt={side.player?.name ?? side.code}
+                      size={34}
+                      isOwn={side.isOwn}
+                      starTier={getPlayerStarTier(side.player?.ovrRank)}
+                    />
+                  </SpielerLink>
                   <div style={{ minWidth: 0, textAlign: sideIdx === 1 ? "right" : "left" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 5, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
                       <TeamMark src={side.logoUrl} alt={side.name} size={15} radius={4} isOwn={side.isOwn} placeholderColor={teamPrimaryColor(side.code)} placeholderLabel={side.code} />
                       <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.04em", color: side.isOwn ? "var(--nl-accent)" : "var(--nl-mut)" }}>{side.code}</span>
                     </div>
-                    <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>{side.player?.name ?? "—"}</div>
+                    <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>
+<SpielerLink id={side.player?.playerId} als="span">{side.player?.name ?? "—"}</SpielerLink>
+</div>
                     <div style={{ fontSize: 11, color: "var(--nl-mut)" }}>
                       Eignung {side.player ? fmt1(side.player.val) : "–"}
                     </div>
@@ -4707,7 +4717,9 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
                   {side.players.map((p, pIdx) => (
                     <Fragment key={p.playerId ?? pIdx}>
-                      <PlayerMark src={p.portraitUrl} alt={p.name} size={34} isOwn={side.isOwn} starTier={getPlayerStarTier(p.ovrRank)} />
+                      <SpielerLink id={p.playerId} als="span" className="ds-bildlink">
+<PlayerMark src={p.portraitUrl} alt={p.name} size={34} isOwn={side.isOwn} starTier={getPlayerStarTier(p.ovrRank)} />
+</SpielerLink>
                     </Fragment>
                   ))}
                   <div style={{ minWidth: 0, textAlign: sideIdx === 1 ? "right" : "left" }}>
@@ -4718,7 +4730,7 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                     {side.players.length > 0 ? (
                       side.players.map((p, pIdx) => (
                         <div key={p.playerId ?? pIdx} style={{ fontWeight: 800, fontSize: 13, whiteSpace: "nowrap" }}>
-                          {p.name} <span style={{ fontWeight: 600, fontSize: 10.5, color: "var(--nl-mut)" }}>· Eignung {fmt1(p.val)}</span>
+                          <SpielerLink id={p.playerId} als="span">{p.name}</SpielerLink> <span style={{ fontWeight: 600, fontSize: 10.5, color: "var(--nl-mut)" }}>· Eignung {fmt1(p.val)}</span>
                         </div>
                       ))
                     ) : (
@@ -4764,19 +4776,23 @@ export default function DisciplineStageNativeArena({ teams, slots, onOpenPlayer,
                     <div style={{ flex: "none", fontWeight: 900, fontSize: 14, color: "var(--nl-mut)" }}>vs</div>
                   ) : null}
                   <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
-                    <PlayerMark
-                      src={side.player?.portraitUrl ?? null}
-                      alt={side.player?.name ?? side.code}
-                      size={34}
-                      isOwn={side.isOwn}
-                      starTier={getPlayerStarTier(side.player?.ovrRank)}
-                    />
+                    <SpielerLink id={side.player?.playerId} als="span" className="ds-bildlink">
+                      <PlayerMark
+                        src={side.player?.portraitUrl ?? null}
+                        alt={side.player?.name ?? side.code}
+                        size={34}
+                        isOwn={side.isOwn}
+                        starTier={getPlayerStarTier(side.player?.ovrRank)}
+                      />
+                    </SpielerLink>
                     <div style={{ minWidth: 0, textAlign: sideIdx === 1 ? "right" : "left" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 5, flexDirection: sideIdx === 1 ? "row-reverse" : "row" }}>
                         <TeamMark src={side.logoUrl} alt={side.name} size={15} radius={4} isOwn={side.isOwn} placeholderColor={teamPrimaryColor(side.code)} placeholderLabel={side.code} />
                         <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.04em", color: side.isOwn ? "var(--nl-accent)" : "var(--nl-mut)" }}>{side.code}</span>
                       </div>
-                      <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>{side.player?.name ?? "—"}</div>
+                      <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap" }}>
+<SpielerLink id={side.player?.playerId} als="span">{side.player?.name ?? "—"}</SpielerLink>
+</div>
                     </div>
                   </div>
                 </Fragment>

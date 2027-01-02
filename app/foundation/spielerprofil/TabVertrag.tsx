@@ -67,6 +67,7 @@ import { Tipp, type TippDaten } from "./vertrag/Tipp";
 import { Saeulen, Zeile, type ListenZeile, type Saeule } from "./vertrag/WertVerkauf";
 import { WasTun, type Aktion } from "./vertrag/WasTun";
 import "./vertrag/vertrag.css";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /** Angebot an ein anderes Team (20.12., Stempel `angebotVorgang`): der Schreibweg der Shell. */
 export type AngebotWeg = {
@@ -858,13 +859,13 @@ function MitVertrag({
 
   const interessen: ListenZeile[] = [];
   for (const a of angebote) {
-    interessen.push({ symbol: wappen(a.kaeuferTeamId), titel: teamName(a.kaeuferTeamId), klein: ANGEBOT_STATUS_TEXT[a.status], rechts: gebotText(a, zahl1), tip: { titel: `Angebot von ${teamName(a.kaeuferTeamId)}`, zeilen: [["Ablöse", `${gebotText(a, zahl1)}`], ["Stand", ANGEBOT_STATUS_TEXT[a.status]], ["Verkaufswert heute", vkText ?? "–"]], hinweis: "Annehmen, ablehnen oder nachverhandeln im Postfach." } });
+    interessen.push({ symbol: <TeamLink id={a.kaeuferTeamId} als="span" className="durch-link">{wappen(a.kaeuferTeamId)}</TeamLink>, titel: <TeamLink id={a.kaeuferTeamId} als="span">{teamName(a.kaeuferTeamId)}</TeamLink>, klein: ANGEBOT_STATUS_TEXT[a.status], rechts: gebotText(a, zahl1), tip: { titel: `Angebot von ${teamName(a.kaeuferTeamId)}`, zeilen: [["Ablöse", `${gebotText(a, zahl1)}`], ["Stand", ANGEBOT_STATUS_TEXT[a.status]], ["Verkaufswert heute", vkText ?? "–"]], hinweis: "Annehmen, ablehnen oder nachverhandeln im Postfach." } });
   }
   if (eigen) {
     const beste = vorvertragBestes(gameState, data.playerId);
     for (const v of werber) {
       const name = v.ausland?.name ?? teamName(v.zielTeamId);
-      interessen.push({ symbol: wappen(v.zielTeamId), titel: name, klein: v.status === "zugesagt" ? (v.bestaetigungOffen ? "noch nicht fest" : "unterschrieben") : v === beste ? "Vorvertrag, liegt vorn" : "Vorvertrag angeboten", rechts: c(v.gehalt), rechtsKlein: "je Saison", tip: { titel: `Vorvertrag von ${name}`, zeilen: [["Gehalt je Saison", c(v.gehalt)]], hinweis: v.status === "zugesagt" ? `${pr.Er} geht zum Saisonende ablösefrei.` : `${pr.Er} entscheidet nach Spieltag ${vorvertragEntscheidetNach(gameState, data.playerId)}. Verlängere vorher mit genug Gehalt.` }, testId: "spielerprofil-vorvertrag-eigen" });
+      interessen.push({ symbol: <TeamLink id={v.zielTeamId} als="span" className="durch-link">{wappen(v.zielTeamId)}</TeamLink>, titel: <TeamLink id={v.zielTeamId} als="span">{name}</TeamLink>, klein: v.status === "zugesagt" ? (v.bestaetigungOffen ? "noch nicht fest" : "unterschrieben") : v === beste ? "Vorvertrag, liegt vorn" : "Vorvertrag angeboten", rechts: c(v.gehalt), rechtsKlein: "je Saison", tip: { titel: `Vorvertrag von ${name}`, zeilen: [["Gehalt je Saison", c(v.gehalt)]], hinweis: v.status === "zugesagt" ? `${pr.Er} geht zum Saisonende ablösefrei.` : `${pr.Er} entscheidet nach Spieltag ${vorvertragEntscheidetNach(gameState, data.playerId)}. Verlängere vorher mit genug Gehalt.` }, testId: "spielerprofil-vorvertrag-eigen" });
     }
   }
   const konkurrenz = !eigen && meinTeamId ? konkurrenzAngebot(gameState, meinTeamId, data.playerId, teamId) : null;

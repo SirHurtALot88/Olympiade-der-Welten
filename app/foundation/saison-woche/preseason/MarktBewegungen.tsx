@@ -19,6 +19,7 @@ import { angebotGrundText } from "@/lib/market/angebot-lesen";
 import { readFoundationRoomContextFromLocation, withRoomContextBody } from "@/lib/room/foundation-room-context-client";
 
 import { c } from "./gemeinsam";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 function portrait(gameState: GameState, playerId: string) {
   const spieler = gameState.players.find((p) => p.id === playerId);
@@ -55,7 +56,7 @@ export function MarktFeed({
             return (
               <li key={z.id} className={z.mein ? "is-mein" : undefined}>
                 <button type="button" onClick={() => onSpieler(z.playerId)}>
-                  <OptimizedMediaImage className="dpre-feed__wappen" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : istAuslandKlubId(z.klubId) ? auslandLogoUrl(z.klubId) : null} alt="" fallbackLabel="?" />
+                  <TeamLink id={z.klubId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-feed__wappen" src={klub ? getTeamLogoBrowserUrl(klub.teamId, klub.logoPath) : istAuslandKlubId(z.klubId) ? auslandLogoUrl(z.klubId) : null} alt="" fallbackLabel="?" /></TeamLink>
                   <span>
                     <span className="dpre-feed__satz">{z.satz.map((teil, i) => (teil.fett ? <b key={i}>{teil.text}</b> : <span key={i}>{teil.text}</span>))}</span>
                     <small>{z.folge}</small>

@@ -190,7 +190,7 @@ export function buildCaptainLeadershipBreakdown(
     { key: "will", label: "Wille", rawValue: round(will, 0), weight: 0.2, points: round(will * 0.2, 1) },
     { key: "determination", label: "Entschlossenheit", rawValue: round(determination, 0), weight: 0.18, points: round(determination * 0.18, 1) },
     { key: "awareness", label: "Spielübersicht", rawValue: round(awareness, 0), weight: 0.16, points: round(awareness * 0.16, 1) },
-    { key: "rating", label: "Klasse (MVS)", rawValue: round(rating, 0), weight: 0.08, points: round(rating * 0.08, 1) },
+    { key: "rating", label: "Klasse", rawValue: round(rating, 0), weight: 0.08, points: round(rating * 0.08, 1) },
     { key: "traits", label: "Charakter-Boni", rawValue: round(traitBonus, 1), weight: 1, points: round(traitBonus, 1) },
   ];
 }

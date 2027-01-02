@@ -66,10 +66,12 @@ import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } fr
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { kampfartNachtragFuer, kampfartUmschlag, type KampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
+import { podKampfartFuer, podKampfartWeglassen } from "@/lib/resolve/pod-kampfart";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenFuer, minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
+import { minidmSchuetzenFuer, minidmSchuetzenUmschlag } from "@/lib/resolve/minidm-schuetzen";
 import { battlefieldBundFuer, battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { tdmFaelltFuer, tdmFaelltUmschlag } from "@/lib/resolve/tdm-faellt";
 import { tdmAngriffstempoFuer, tdmAngriffstempoUmschlag } from "@/lib/resolve/tdm-angriffstempo";
@@ -267,6 +269,7 @@ export type ArenaFormatByDisciplineId = KampfartUmschlag & BestechungsUmschlag &
   /** KAMPF-ROLLEN (23.12., lib/resolve/kampf-rollen.ts): Nah-/Fernkaempfer, Heiler und Assassinen stehen und zielen nach Rolle ("an", nur Mini-DM, Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   kampfRollen?: "an";
   minidmFallen?: "an";
+  minidmSchuetzen?: "an";
   /** BATTLEFIELD-BUND (23.12., lib/resolve/battlefield-bund.ts): Einnahme durch Ueberzahl, Buendnisse und Verrat ("an", nur Battlefield und "alle"); fehlt unter "alt" (Umschlag byte-gleich). */
   battlefieldBund?: "an";
   /** SHOWCASE DOPPELBUEHNE (18.12., lib/resolve/showcase-regel.ts): nur der Rueckweg "alt" (die alte Talentshow, Acts nacheinander) reist mit, nur Showcase und "alle"; fehlt unter "neu" (der Motor rechnet die Doppelbuehne). */
@@ -368,6 +371,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof kampfartNachtragFuer>[0] &
     Parameters<typeof kampfartUmschlag>[0] &
+    Parameters<typeof podKampfartFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
@@ -391,6 +395,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof schiriNachsichtFuer>[0] &
     Parameters<typeof kampfRollenFuer>[0] &
     Parameters<typeof minidmFallenFuer>[0] &
+    Parameters<typeof minidmSchuetzenFuer>[0] &
     Parameters<typeof battlefieldBundFuer>[0] &
     Parameters<typeof matrixStandFuer>[0],
   matchdayId: string | null | undefined,
@@ -407,7 +412,8 @@ export function arenaFormatByDisciplineId(
   const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
   const mitKern0 = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
   // KAMPFART-NACHTRAG (30.12.): nur Kampf-Disziplinen und I-Spy; ohne neue Regel und ohne eigene Figuren bleibt der Umschlag wie vorher.
-  const art = kampfartUmschlag(gameState, disziplin, matchdayId);
+  // POD-KAMPFART (02.01.): Battlefield und Mini-DM wurden bis dahin ohne Kampfart gebucht; so ein Spieltag wird auch ohne gezeigt.
+  const art = podKampfartWeglassen(gameState, disziplin, matchdayId) ? ({} as KampfartUmschlag) : kampfartUmschlag(gameState, disziplin, matchdayId);
   const mitKern = art.kampfartNachtrag || art.kampfartEigen ? { ...(mitKern0 ?? {}), ...art } : mitKern0;
   // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
   const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
@@ -451,7 +457,10 @@ export function arenaFormatByDisciplineId(
   const mitKr0 = kr.kampfRollen ? { ...(mitJury ?? {}), ...kr } : mitJury;
   // MINI-DM-FALLEN (28.12.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
   const mf = disziplin === "mini-dm" || disziplin === "alle" ? minidmFallenUmschlag(gameState, matchdayId) : {};
-  const mitKr = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
+  const mitMf = mf.minidmFallen ? { ...(mitKr0 ?? {}), ...mf } : mitKr0;
+  // MINI-DM-SCHUETZEN (02.01.): nur fuer Mini-DM (und "alle"); nur die neue Regel reist mit.
+  const ms = disziplin === "mini-dm" || disziplin === "alle" ? minidmSchuetzenUmschlag(gameState, matchdayId) : {};
+  const mitKr = ms.minidmSchuetzen ? { ...(mitMf ?? {}), ...ms } : mitMf;
   const sozial = sozialBausteinUmschlag(gameState, disziplin, matchdayId);
   const mitSozial = sozial.sozialBaustein ? { ...(mitKr ?? {}), ...sozial } : mitKr;
   // BATTLEFIELD-BUND (23.12.): nur fuer Battlefield (und "alle"); nur die neue Regel reist mit, ohne Feld rechnet der Motor wie vorher.

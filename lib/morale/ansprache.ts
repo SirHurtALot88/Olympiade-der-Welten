@@ -22,13 +22,16 @@ import { pflegeFall } from "@/lib/morale/wechsel-pflege";
 import { bucheVersprechen, kiVersprechen, pruefeZusageAngebot, type LegtAngebotVor, type VersprechenPlan } from "@/lib/morale/versprechen";
 import { kiHaeltWort } from "@/lib/morale/versprechen-kern";
 import {
+  ANSPRACHE_DANEBEN_MORAL,
+  ANSPRACHE_DANEBEN_PROZENT,
   ANSPRACHE_RUHE_UNTER_FORM,
   ANSPRACHE_TOENE,
   ANSPRACHE_WIRKUNG,
+  anspracheAbnutzungAktiv,
   anspracheEintraege,
-  anspracheGewoehnung,
   anspracheHaltung,
   anspracheOffen,
+  anspracheStaerke,
   anspracheVon,
   type AnspracheTon,
 } from "@/lib/morale/ansprache-kern";
@@ -36,19 +39,30 @@ import { menschenTeilAktiv } from "@/lib/resolve/menschen-regel";
 
 export * from "@/lib/morale/ansprache-kern";
 
+const ANSPRACHE_DANEBEN_SATZ = "Diesmal kam es nicht an.";
 const rund = (x: number) => Math.round(x * 10) / 10;
 const grenze = (x: number) => Math.min(100, Math.max(0, x));
 
-/** Was diese Ansprache HEUTE braechte (nach Haltung, Form und Gewoehnung). Vor der Wahl nie als Zahl zeigen. */
-export function anspracheWirkung(gameState: GameState, teamId: string, player: Player, ton: AnspracheTon, eintraege = anspracheEintraege(gameState)) {
+/** Was diese Ansprache HEUTE braechte, wenn sie ankommt (nach Haltung, Form und Abnutzung). Vor der Wahl nie als Zahl zeigen. */
+export function anspracheWirkung(
+  gameState: GameState,
+  teamId: string,
+  player: Player,
+  ton: AnspracheTon,
+  eintraege = anspracheEintraege(gameState),
+  matchdayId = gameState.matchdayState?.matchdayId,
+) {
   const { haltung, grund } = anspracheHaltung(player, ton);
-  const faktor = anspracheGewoehnung(eintraege, teamId, player.id, ton);
+  const faktor = anspracheStaerke(gameState, teamId, player.id, ton, eintraege, matchdayId);
+  const risiko = anspracheAbnutzungAktiv(gameState, matchdayId) ? ANSPRACHE_DANEBEN_PROZENT[haltung] : 0;
   const roh = ANSPRACHE_WIRKUNG[ton][haltung];
   const form = gameState.playerFormState?.find((z) => z.playerId === player.id)?.form ?? 50;
   const abgenutzt = (wert: number) => (wert > 0 ? rund(wert * faktor) : wert);
   return {
     haltung,
     grund,
+    /** Prozent, dass sie danebengeht (der Wurf faellt erst beim Buchen). */
+    risiko,
     moral: abgenutzt(roh.moral),
     formziel: ton === "ruhe" && form >= ANSPRACHE_RUHE_UNTER_FORM ? 0 : abgenutzt(roh.formziel),
   };
@@ -92,7 +106,10 @@ function bucheAnsprache(
   if (eintraege.some((e) => e.teamId === teamId && e.matchdayId === matchdayId)) return gameState;
   const player = gameState.players.find((p) => p.id === playerId);
   if (!player || !gameState.rosters.some((r) => r.teamId === teamId && r.playerId === playerId)) return gameState;
-  const wirkung = anspracheWirkung(gameState, teamId, player, ton, eintraege);
+  const moeglich = anspracheWirkung(gameState, teamId, player, ton, eintraege, matchdayId);
+  // Saatfest und ohne den Ton in der Saat: wer den Ton wechselt, wuerfelt nicht neu.
+  const daneben = saat(`${gameState.season.id}|${matchdayId}|${teamId}|${playerId}|ansprache-daneben`) % 100 < moeglich.risiko;
+  const wirkung = daneben ? { ...moeglich, moral: ANSPRACHE_DANEBEN_MORAL, formziel: 0 } : moeglich;
   const moral = bucheAnspracheMoral(gameState, teamId, playerId, wirkung.moral);
   const eintrag: AnspracheEintrag = {
     seasonId: gameState.seasonState.seasonId,
@@ -102,6 +119,7 @@ function bucheAnsprache(
     ton,
     moral: moral.gebucht,
     ...(wirkung.formziel ? { formziel: wirkung.formziel } : {}),
+    ...(daneben ? { daneben: true as const } : {}),
     ...(versprechen ? { versprechen: versprechen.art } : {}),
   };
   const stand = { ...moral.gameState, seasonState: { ...moral.gameState.seasonState, ansprachen: [...eintraege, eintrag] } };
@@ -135,7 +153,7 @@ export function gibAnsprache(
   const eintrag = anspracheVon(stand, input.teamId, matchdayId);
   if (!eintrag) return nein("nicht_moeglich", "Das hat nicht geklappt.");
   const player = gameState.players.find((p) => p.id === input.playerId)!;
-  return { ok: true, gameState: stand, eintrag, grund: anspracheHaltung(player, ton).grund };
+  return { ok: true, gameState: stand, eintrag, grund: eintrag.daneben ? ANSPRACHE_DANEBEN_SATZ : anspracheHaltung(player, ton).grund };
 }
 
 /**
@@ -155,7 +173,7 @@ export function reicheVersprechenNach(gameState: GameState, input: { teamId: str
   const ansprachen = anspracheEintraege(gebucht).map((e) => (e.teamId === input.teamId && e.matchdayId === matchdayId ? eintrag : e));
   const stand = { ...gebucht, seasonState: { ...gebucht.seasonState, ansprachen } };
   const player = gameState.players.find((p) => p.id === input.playerId)!;
-  return { ok: true, gameState: stand, eintrag, grund: anspracheHaltung(player, eintrag.ton).grund };
+  return { ok: true, gameState: stand, eintrag, grund: eintrag.daneben ? ANSPRACHE_DANEBEN_SATZ : anspracheHaltung(player, eintrag.ton).grund };
 }
 
 /** Formziel im Vergleich zur Moral: so schwer wiegt es fuer die KI. */
@@ -183,7 +201,7 @@ function kiSprichtHeute(gameState: GameState, teamId: string, matchdayId: string
  * Die beste Ansprache eines Klubs: groesster Nutzen, bei Gleichstand der Unzufriedenste. Ohne Nutzen keine. Mit Teil `wechsel-pflege`
  * geht ein Unzufriedener, den der KI-Klub halten will, jedem anderen vor.
  */
-function kiWahl(gameState: GameState, teamId: string, eintraege: AnspracheEintrag[], spieler: Map<string, Player>) {
+function kiWahl(gameState: GameState, teamId: string, eintraege: AnspracheEintrag[], spieler: Map<string, Player>, matchdayId: string) {
   const moral = new Map((gameState.playerMoraleState ?? []).filter((m) => m.teamId === teamId).map((m) => [m.playerId, m.morale]));
   let beste: { playerId: string; ton: AnspracheTon; wert: number; moral: number; sorge: boolean } | null = null;
   const kader = gameState.rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId).sort();
@@ -193,8 +211,10 @@ function kiWahl(gameState: GameState, teamId: string, eintraege: AnspracheEintra
     if (!player || stand == null) continue;
     const sorge = pflegeFall(gameState, teamId, playerId) === "halten";
     for (const ton of ANSPRACHE_TOENE) {
-      const w = anspracheWirkung(gameState, teamId, player, ton, eintraege);
-      const wert = grenze(stand + w.moral) - stand + KI_FORM_GEWICHT * w.formziel;
+      const w = anspracheWirkung(gameState, teamId, player, ton, eintraege, matchdayId);
+      // Die KI kennt den Wurf nicht: sie rechnet mit der Erwartung.
+      const p = w.risiko / 100;
+      const wert = (1 - p) * (grenze(stand + w.moral) - stand + KI_FORM_GEWICHT * w.formziel) + p * (grenze(stand + ANSPRACHE_DANEBEN_MORAL) - stand);
       if (wert <= 0) continue;
       const besser = !beste || (sorge !== beste.sorge ? sorge : wert > beste.wert || (wert === beste.wert && stand < beste.moral));
       if (besser) beste = { playerId, ton, wert, moral: stand, sorge };
@@ -216,7 +236,7 @@ export function kiAnsprachen(gameState: GameState, input: { matchdayId: string; 
     if (recht === "mensch" || (recht === "delegiert" && !input.auchDelegierte)) continue;
     const eintraege = anspracheEintraege(stand);
     if (eintraege.some((e) => e.teamId === team.teamId && e.matchdayId === input.matchdayId)) continue;
-    const wahl = kiWahl(stand, team.teamId, eintraege, spieler);
+    const wahl = kiWahl(stand, team.teamId, eintraege, spieler, input.matchdayId);
     if (!wahl) continue;
     // 29.12. (`ansprache-takt`): ohne Druck spricht ein KI-Klub nur so oft, wie es zu seinem Sportchef passt.
     if (recht === "ki" && !wahl.sorge && wahl.moral >= KI_ANSPRACHE_DRINGEND && menschenTeilAktiv(stand, "ansprache-takt", input.matchdayId) && !kiSprichtHeute(stand, team.teamId, input.matchdayId)) continue;

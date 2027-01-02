@@ -44,11 +44,13 @@ export type KassenPrognose = {
   tief: number;
   /** Stand nach dem naechsten noch offenen Spieltag; `null` ohne offenen Spieltag. */
   naechster: number | null;
+  /** Stand nach der Saisonabrechnung (C). */
+  ende?: number;
 };
 
 export function kassenPrognoseAusModell(modell: FinanzSeiteModell): KassenPrognose {
   const naechster = modell.verlauf.find((punkt) => punkt.art === "spieltag" && !punkt.gebucht)?.kasse ?? null;
-  return { kasse: modell.kasse, tief: tiefAbHeute(modell), naechster };
+  return { kasse: modell.kasse, tief: tiefAbHeute(modell), naechster, ende: modell.prognoseEnde };
 }
 
 export function kassenPrognose(gameState: GameState, teamId: string): KassenPrognose {

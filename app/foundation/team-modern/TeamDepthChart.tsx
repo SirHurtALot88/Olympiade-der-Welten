@@ -29,6 +29,7 @@ import { de } from "../transfermarkt-modern/tm-format";
 import { disziplinKuerzelVon } from "@/lib/ui/disziplin-kuerzel";
 import { verletztHinweis } from "@/lib/verletzung/verletzungs-anzeige";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Portrait = { src: string | null; previewSrc?: string | null; thumbSrc?: string | null; initials: string } | null;
 
@@ -181,7 +182,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
         onClick={() => setFokus((alt) => (alt === z.playerId ? null : z.playerId))}
         onDoubleClick={() => onOpenSpieler(z.playerId)}
       >
-        <Por portrait={portraitVon(z.playerId)} name={z.name} />
+        <SpielerBildLink id={z.playerId}><Por portrait={portraitVon(z.playerId)} name={z.name} /></SpielerBildLink>
         <span className="w">
           <WertKaestchen
             wert={z.wert}
@@ -367,7 +368,7 @@ export default function TeamDepthChart({ gameState, teamId, eigenesTeam, ligaNam
               const sichtbar = stufeVon(t.playerId) >= 2 || eigenesTeam;
               return (
                 <button key={t.playerId} type="button" className={`tsm-trg${fokus === t.playerId ? " an" : ""}${t.verletzt ? " verl" : ""}`} onClick={() => setFokus((alt) => (alt === t.playerId ? null : t.playerId))} onDoubleClick={() => onOpenSpieler(t.playerId)}>
-                  <Por portrait={portraitVon(t.playerId)} name={t.name} />
+                  <SpielerBildLink id={t.playerId}><Por portrait={portraitVon(t.playerId)} name={t.name} /></SpielerBildLink>
                   <span className="nm">
                     <i>
                       <NamenLink als="span" onOpen={() => onOpenSpieler(t.playerId)} titel={`${t.name} · Spielerprofil öffnen`} testId="depth-trager-name">

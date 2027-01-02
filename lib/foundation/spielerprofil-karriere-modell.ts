@@ -6,6 +6,7 @@
  * dieselbe Rechnung mit weniger Zeilen. Nur Anzeige: nichts hier schreibt oder rechnet eine Wertung neu.
  * GRUNDSATZ: Unbekanntes ist `null` (auf der Seite „–“), nie 0. Eine 0 steht nur, wo die Quelle die Saison wirklich erfasst hat.
  */
+import { verpasstBisher } from "@/lib/verletzung/verletzungs-anzeige";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
 import { ligaDesKlubs } from "@/lib/schatten/ausland-liga";
@@ -261,6 +262,8 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
   const transfersGeordnet = [...transfers].sort((a, b) => transferOrdnung(a) - transferOrdnung(b) || (a.happenedAt ?? "").localeCompare(b.happenedAt ?? ""));
 
   const injuries = buildPlayerInjuryHistoryFromEvents({ playerId, gameState, persistedHistory: player.injuryHistory });
+  // Eine laufende Verletzung zählt nur bis heute: die gebuchte Dauer wird nirgends gezeigt.
+  const verpasstVon = (v: PlayerInjuryHistoryRecord) => verpasstBisher(gameState, { seasonId: v.seasonId, playerId, matchdayId: v.matchdayId, dauer: v.matchdaysMissed });
   const saisonenMitVerletzungsWurf = new Set((gameState.seasonState.injuryEvents ?? []).map((e) => parseSeasonNumber(e.seasonId)));
   const konto = gameState.seasonState.kartenKonto ?? null;
   const kontoSpieler = konto?.spieler[playerId] ?? null;
@@ -355,7 +358,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     }
     const liste = injuries.filter((v) => parseSeasonNumber(v.seasonId) === nr);
     if (liste.length === 0 && nr !== aktNr && !saisonenMitVerletzungsWurf.has(nr)) return { verletzungen: null, verpasst: null };
-    return { verletzungen: liste.length, verpasst: liste.reduce((s, v) => s + v.matchdaysMissed, 0) };
+    return { verletzungen: liste.length, verpasst: liste.reduce((s, v) => s + verpasstVon(v), 0) };
   };
 
   const kartenDer = (nr: number, ort: KarriereZeile["ort"]): KarriereKarten | null => {
@@ -456,7 +459,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
         if (klubs.length > 1) {
           const hierVerletzt = verletzt.filter((v) => (haupt ? !klubs.slice(0, -1).includes(v.teamId) : v.teamId === teamId));
           z.verletzungen = hierVerletzt.length;
-          z.verpasst = hierVerletzt.reduce((s, v) => s + v.matchdaysMissed, 0);
+          z.verpasst = hierVerletzt.reduce((s, v) => s + verpasstVon(v), 0);
         }
         if (!haupt) {
           z.karten = null;
@@ -658,7 +661,8 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
     return {
       ursache: v.ursache ?? null,
       halbiert: !v.ohneAbzug,
-      rueckkehr: v.karriereAus ? "keine, Karriereende" : heute && heute.restSpieltage == null ? "nächste Saison" : rueckkehrText(spieltag, v.matchdaysMissed),
+      rueckkehr: v.karriereAus ? "keine, Karriereende" : heute ? (heute.zurueckText ?? "nächste Saison") : rueckkehrText(spieltag, v.matchdaysMissed),
+      ...(heute ? { dauerText: heute.restText } : {}),
       aktuell: heute ? { restText: heute.restText, trainiertNicht: trainiertNichtWennVerletzt } : null,
       attributFolgen: attributFolgenVon(v),
     };
@@ -672,7 +676,7 @@ export function baueKarriereSeite(gameState: GameState, playerId: string, quelle
       diagnose: v.diagnose ?? null,
       schwere: v.schwere ?? null,
       disziplinId: v.disziplinId ?? resolveInjuryMatchdayDisciplines({ gameState, teamId: v.teamId, playerId, matchdayId: v.matchdayId, seasonId: v.seasonId })[0]?.disciplineId ?? null,
-      dauer: v.matchdaysMissed,
+      dauer: verpasstVon(v),
       ausland: false,
       ...folgenEinerVerletzung(v),
     }));

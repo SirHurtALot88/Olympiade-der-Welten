@@ -505,7 +505,7 @@ export function buildTrainingBudgetBreakdown(row: TrainingPlayerRowView): Traini
       value: `+${formatNlNumber(appliedPerformance, 2)}`,
       detail: `Aus echten Matchday-Ergebnissen (Score, Rang, Beitrag). Zum Vergleich: Saison-PPs ${
         row.playerPps != null ? formatNlNumber(row.playerPps, 1) : "—"
-      } · MVS ${row.playerMvs != null ? formatNlNumber(row.playerMvs, 1) : "—"}.`,
+      }.`,
     },
     {
       key: "regression",
@@ -603,7 +603,7 @@ function getDemandStatusLabel(status: PlayerDemandStatus) {
 }
 
 function getTrainingStartStateLabel(row: TrainingPlayerRowView) {
-  if ((row.playerPps ?? 0) <= 0 && (row.playerMvs ?? 0) <= 0) {
+  if ((row.playerPps ?? 0) <= 0) {
     return "Startzustand · erste Saisonwerte bauen sich noch auf";
   }
   return null;
@@ -800,8 +800,7 @@ function TrainingCardDetails({ row }: { row: TrainingPlayerRowView }) {
             className="muted training-v2-reality-note"
             title="Performance-Anteil aus den Matchday-Ergebnissen."
           >
-            Saison-PPs {row.playerPps != null ? formatNlNumber(row.playerPps, 1) : "—"} · MVS{" "}
-            {row.playerMvs != null ? formatNlNumber(row.playerMvs, 1) : "—"}
+            Saison-PPs {row.playerPps != null ? formatNlNumber(row.playerPps, 1) : "—"}
           </p>
 
           <VeloImpactStrip

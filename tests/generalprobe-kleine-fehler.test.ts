@@ -38,13 +38,13 @@ function stand(zurueck: number): GameState {
 describe("Kontoauszug: Vorschuss aus Ereignis-Briefen", () => {
   it("zeigt die Auszahlung und die zurückgeflossenen Raten", () => {
     const auszug = buildTeamKontoauszug(stand(3), "M-M");
-    const zeilen = auszug.zeilen.filter((z) => z.art === "ereignis");
+    const zeilen = auszug.zeilen.filter((z) => z.art === "ereignis" || z.art === "vorschuss_rate");
     expect(zeilen.map((z) => z.betrag)).toEqual([-3, 1.8]);
     expect(zeilen[1]).toMatchObject({ matchdayId: "matchday-3", text: "Fear hat Spielschulden: Rückzahlung (3 von 5 Raten)" });
   });
 
   it("nach allen Raten ist der Vorschuss ausgeglichen", () => {
-    const summe = buildTeamKontoauszug(stand(5), "M-M").zeilen.filter((z) => z.art === "ereignis").reduce((x, z) => x + z.betrag, 0);
+    const summe = buildTeamKontoauszug(stand(5), "M-M").zeilen.filter((z) => z.art === "ereignis" || z.art === "vorschuss_rate").reduce((x, z) => x + z.betrag, 0);
     expect(summe).toBeCloseTo(0, 6);
   });
 });

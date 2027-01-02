@@ -9,7 +9,9 @@ import ClassIcon from "@/app/foundation/ClassIcon";
 import { DisziplinIkon } from "@/app/foundation/DisciplineIcon";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { RasseIkon } from "@/app/foundation/RaceIcon";
-import { BcFormPfeil, BcMoralGesicht } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, sprungEigenschaften } from "@/components/foundation/broadcast";
+import type { ProfilMarke, SprungZiel } from "@/lib/foundation/sprung";
+import type { PlayerProfileTabId } from "@/lib/foundation/player-profile-service";
 import { LeidenMarken } from "@/components/foundation/leiden";
 import { HoverKarte, type HoverKarteAusloeser } from "@/components/foundation/broadcast/HoverKarte";
 import { formatNlNumber } from "@/components/foundation/new-look/nl-tones";
@@ -155,9 +157,10 @@ function StaerkeBalken({ modell, sp }: { modell: SpielerprofilModell; sp: Staerk
   );
 }
 
-function Kennzahl({ klein, children, balken, mitte, unter, tip, hover, testId }: { klein: string; children: React.ReactNode; balken?: React.ReactNode; mitte?: React.ReactNode; unter?: React.ReactNode; tip?: string; hover?: React.ReactNode; testId?: string }) {
+function Kennzahl({ klein, children, balken, mitte, unter, tip, hover, testId, sprung }: { sprung?: SprungZiel; klein: string; children: React.ReactNode; balken?: React.ReactNode; mitte?: React.ReactNode; unter?: React.ReactNode; tip?: string; hover?: React.ReactNode; testId?: string }) {
   const inhalt = (p: Partial<HoverKarteAusloeser<HTMLDivElement>> & { tabIndex?: number }) => (
-    <div {...p} title={tip} className={hover ? "is-hover" : undefined} data-testid={testId}>
+    // Mit eigener Hover-Karte kein zweiter Browser-Tooltip.
+    <div {...p} {...sprungEigenschaften(sprung ?? null, `${klein}: ansehen`)} title={hover ? undefined : (tip ?? (sprung ? `${klein}: ansehen` : undefined))} className={hover ? "is-hover" : undefined} data-testid={testId}>
       <small>{klein}</small>
       <div className="w">{children}</div>
       {balken}
@@ -276,6 +279,10 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
   const verletzt = modell.verletzung.verletzt;
   // Ehemaliger: kein Gehalt, Vertrag, Form, Moral oder Belastung mehr.
   const beendet = Boolean(data.nachfolge?.karriereEnde);
+  // Sprung-Karte: dieselbe Seite, passender Reiter und Stelle. Im Nebel zeigt das Ziel nur, was es ohnehin zeigt.
+  const nach = (reiter: PlayerProfileTabId, marke: ProfilMarke = {}): SprungZiel => ({ art: "profil", playerId: data.playerId, reiter, ...marke });
+  // Die Trainingsseite führt nur das eigene Team.
+  const training: SprungZiel | null = data.teamId && data.teamId === betrachterTeamId ? { art: "training", playerId: data.playerId } : null;
 
 
   return (
@@ -314,7 +321,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
         {staerkste.map((zeile) => {
           const rang = raenge?.disziplinen.get(zeile.id);
           return (
-            <div key={zeile.id} className="sps-zl">
+            <div key={zeile.id} className="sps-zl" {...sprungEigenschaften(data.ausland ? null : nach("performance", { disziplinId: zeile.id }), `${zeile.label}: seine Einsätze`)}>
               <DisziplinIkon disciplineId={zeile.id} label={zeile.label} size="1.2em" />
               <span className="n">{zeile.label}</span>
               {!nebel && rang?.kaderRang != null ? <span className="is-stumm">Nr. {rang.kaderRang} {modell.fremdesTeam ? `bei ${modell.fremdesTeam.kurz}` : "im Kader"}</span> : null}
@@ -327,6 +334,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
 
       <div className="sps-kz" data-testid="spielerprofil-kennzahlen">
         <Kennzahl
+          sprung={nach("development", { stelle: "staerke" })}
           klein="Stärke · Potenzial"
           balken={<StaerkeBalken modell={modell} sp={sp} />}
           unter={ovrPlatz ? <span title="OVR: aus der Leistung genormt, Rang unter allen Spielern mit Team (beide Ligen), wie auf der Kaderkarte. Die Stärke daneben kommt nur aus den zwölf Attributen.">OVR {zahl(ovr, 1)} · <b>Rang {ovrPlatz.platz}</b> von {ovrPlatz.von}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
@@ -358,6 +366,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
         <Kennzahl
           klein={beendet ? "Letzter Marktwert" : "Marktwert"}
           testId="spielerprofil-kachel-marktwert"
+          sprung={nach("contract", { stelle: "marktwert" })}
           hover={mwVerlauf ? <MarktwertHover verlauf={mwVerlauf} /> : undefined}
           mitte={
             mwVerlauf ? (
@@ -379,6 +388,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
         <Kennzahl
           klein="Gehalt je Saison"
           testId="spielerprofil-kachel-gehalt"
+          sprung={nach("contract", { stelle: "gehalt" })}
           hover={eigen ? <GehaltHover data={data} modell={modell} vertragBis={vertragBis} forderung={forderung} /> : undefined}
           mitte={
             forderung != null && mehr != null ? (
@@ -393,14 +403,14 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           {data.gehaltSpanne ? gehaltSpanneText(data.salary, data.gehaltSpanne) : data.salary != null && Number.isFinite(data.salary) ? formatNlNumber(data.salary, 1, 1) : (modell.gehaltNebel?.text ?? "—")}
           <em>C</em>
         </Kennzahl>
-        <Kennzahl klein="Vertrag" unter={modell.verletzung.karriereAus ? "danach ohne Kosten" : absicht}>
+        <Kennzahl sprung={nach("contract", { stelle: "gehalt" })} klein="Vertrag" unter={modell.verletzung.karriereAus ? "danach ohne Kosten" : absicht}>
           {modell.verletzung.karriereAus ? "Saisonende" : <VertragsEnde saison={vertragBis} zweiteilig />}
         </Kennzahl>
         </>)}
       </div>
 
       <div className={`sps-zu${beendet ? " is-beendet" : ""}`} data-testid="spielerprofil-zustand">
-        <div>
+        <div {...sprungEigenschaften(verletzt ? training : null, "Im Training ansehen")}>
           <small>Status</small>
           {verletzt ? (
             <span className="sps-status is-rot" data-testid="spielerprofil-status-verletzt" title={modell.verletzung.text ?? undefined}>
@@ -413,7 +423,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           )}
         </div>
         {beendet ? null : (<>
-        <div>
+        <div {...sprungEigenschaften(data.ausland ? null : nach("performance", { stelle: "form" }), "Form je Spieltag mit Gründen")}>
           <small>Form</small>
           <span className="zw">
             {form?.formVerfuegbar ? (
@@ -426,7 +436,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             )}
           </span>
         </div>
-        <div>
+        <div {...sprungEigenschaften(modell.charakter ? nach("relations", { stelle: "moral" }) : null, "Moral mit Gründen")}>
           <small>Moral</small>
           <span className="zw">
             {moral != null ? (
@@ -439,7 +449,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
             )}
           </span>
         </div>
-        <div>
+        <div {...sprungEigenschaften(training, "Im Training ansehen")}>
           <small>Belastung</small>
           <span className="zw">
             {belastung != null && !nebel ? (

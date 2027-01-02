@@ -44,10 +44,9 @@ describe("Arena-Spielerkarte: Ränge im Ligavergleich", () => {
   });
 
   it("führt jede sichtbare Rangzahl der Karte über dieses Gate", () => {
-    // OVR / PP / MVS
+    // OVR / PP
     expect(DRAWER).toContain("rank={leagueRankLabel(ovrRank)}");
     expect(DRAWER).toContain("rank={leagueRankLabel(ppsRank)}");
-    expect(DRAWER).toContain("leagueRankLabel(mvsRank)");
     // Aktuelle Disziplin + beste Disziplinen
     expect(DRAWER).toContain("leagueRankLabel(currentDiscRank)");
     expect(DRAWER).toContain("leagueRankLabel(d.rank)");

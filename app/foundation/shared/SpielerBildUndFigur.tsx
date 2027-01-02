@@ -4,6 +4,7 @@ import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { getPlayerPortraitInitials } from "@/lib/data/mediaAssets";
 
 import "./spieler-bild-figur.css";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 /**
  * Porträt-Bild UND PixelLab-Figur eines Spielers nebeneinander (Chris 29.11.: „bei den Verhandlungen der Spieler immer das BILD UND
@@ -33,6 +34,7 @@ export default function SpielerBildUndFigur({
       data-testid="spieler-bild-figur"
       style={{ ["--sbf-h" as string]: hoehe }}
     >
+      <SpielerBildLink id={playerId}>
       {portraitUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="sbf-bild" src={portraitUrl} alt={name} data-testid="spieler-bild" />
@@ -51,6 +53,7 @@ export default function SpielerBildUndFigur({
           <span className="sbf-figur-leer" data-testid="spieler-figur-leer" role="img" aria-label="Noch keine Pixel-Figur" title="Noch keine Pixel-Figur" />
         }
       />
+      </SpielerBildLink>
     </span>
   );
 }

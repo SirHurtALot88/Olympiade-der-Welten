@@ -15,7 +15,7 @@ import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
-import { BcHero, BcIcon, BcMoralGesicht, BcReiter } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcMoralGesicht, BcReiter, TeamLink } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
@@ -479,7 +479,7 @@ export default function MarketingModern({ gameState, teamId, startAnsicht, start
         dachzeile={<>Saison {saisonNr} · Kader · Marketing{u.vorschau ? <> · <b data-testid="marketing-vorschau">Vorschau</b></> : null}</>}
         untertitel={
           <>
-            {teamName} · Fans: <b>{u.profil.zielgruppe}</b>
+            <TeamLink id={teamId}>{teamName}</TeamLink> · Fans: <b>{u.profil.zielgruppe}</b>
           </>
         }
         mitte={

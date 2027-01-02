@@ -1267,7 +1267,7 @@ describe("player detail drawer", () => {
     expect(data?.seasonPerformance?.matchdayBreakdown).toHaveLength(2);
     expect(data?.seasonPerformance?.matchdayBreakdown[0]?.matchdayId).toBe("matchday-2");
     expect(data?.mvs).not.toBeNull();
-    expect(data?.mvsSourceLabel).toContain("Retool-Season-Rankpunkten");
+    expect(data?.mvsSourceLabel).toContain("Saisonleistung");
     expect(data?.ovr).toBe(ratingRow?.ovrNormalized ?? null);
     expect(data?.ovrRank).toBe(ratingRow?.ovrRank ?? null);
     expect(data?.ppsRank).toBe(ratingRow?.ppsSeasonRank ?? null);

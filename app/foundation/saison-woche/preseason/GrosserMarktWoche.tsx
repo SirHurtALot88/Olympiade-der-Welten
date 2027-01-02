@@ -52,6 +52,7 @@ import { abgegeben, c } from "./gemeinsam";
 import { EigeneGebote, MarktFeed } from "./MarktBewegungen";
 import { waehleVorschlaege } from "./markt-vorschlaege";
 import "./preseason.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 const DISZIPLINEN = [...officialDisciplineWeightOrder] as string[];
 
@@ -321,12 +322,12 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
           <div className="dpre-antwort">
             <div className="dpre-bieter">
               {fremd ? (
-                <OptimizedMediaImage className="dpre-logo" src={auslandLogoUrl(fremd.kaeuferId)} alt="" fallbackLabel="" />
+                <TeamLink id={fremd.kaeuferId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-logo" src={auslandLogoUrl(fremd.kaeuferId)} alt="" fallbackLabel="" /></TeamLink>
               ) : bieter ? (
-                <OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" />
+                <TeamLink id={bieter.teamId} als="span" className="durch-link"><OptimizedMediaImage className="dpre-logo" src={getTeamLogoBrowserUrl(bieter.teamId, bieter.logoPath)} alt="" fallbackLabel="" /></TeamLink>
               ) : null}
               <p>
-                <b>{bieterName ?? "Ein Klub von außen"}</b> bietet <strong>{c(angebot.betrag)}</strong>
+                <b><TeamLink id={fremd?.kaeuferId ?? bieter?.teamId} als="span">{bieterName ?? "Ein Klub von außen"}</TeamLink></b> bietet <strong>{c(angebot.betrag)}</strong>
               </p>
             </div>
             {leiter.length ? (
@@ -462,7 +463,7 @@ export default function GrosserMarktWoche(props: WochenSeitenProps) {
                   fallbackLabel={item.name}
                 />
               </button>
-              <h3>{item.name}</h3>
+              <h3><SpielerLink id={item.playerId} als="span">{item.name}</SpielerLink></h3>
               <span className={getClassColorClassName(item.className)}>{item.className}</span>
               <p className="dpre-preis">
                 <span>{item.transferliste ? "Steht auf der Liste" : preis === 0 ? "Ohne Klub, keine Ablöse" : "Ohne Klub, verlangt"}</span>

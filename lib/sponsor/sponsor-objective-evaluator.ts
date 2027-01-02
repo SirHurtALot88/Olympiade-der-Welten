@@ -1,4 +1,6 @@
 import type { GameState, SponsorOfferComponent } from "@/lib/data/olyDataTypes";
+import { mvsErsatzFuer } from "@/lib/resolve/mvs-ersatz";
+import { ruhmRangwert, saisonMedaillenPunkte } from "@/lib/foundation/medaillen-punkte-saison";
 import { istLeihZiel, werteLeihZiel } from "@/lib/sponsor/sponsor-leih-ziele";
 import { buildTeamSeasonOverviewRows, type TeamManagementSnapshotRow } from "@/lib/foundation/team-management-overview";
 import { buildPlayerRatingContractMap } from "@/lib/foundation/player-rating-contract";
@@ -203,8 +205,12 @@ function marketValueBracketId(marketValue: number | null | undefined): number {
 function buildBracketScoreMap(gameState: GameState): Map<string, number> {
   const ratingMap = buildPlayerRatingContractMap(gameState);
   const members = new Map<number, Array<{ playerId: string; mvs: number }>>();
+  // Regel `mvsErsatz`: der Held der Klasse ist, wer die meisten Medaillenpunkte hat (`mvs` heißt hier nur noch „Rangwert“).
+  const medaillen = mvsErsatzFuer(gameState) === "neu" ? saisonMedaillenPunkte(gameState) : null;
   for (const [playerId, row] of ratingMap) {
-    const mvs = typeof row.mvs === "number" && Number.isFinite(row.mvs) ? row.mvs : 0;
+    const mvs = medaillen
+      ? ruhmRangwert(medaillen.get(playerId), row.ppsSeason)
+      : typeof row.mvs === "number" && Number.isFinite(row.mvs) ? row.mvs : 0;
     if (mvs <= 0) continue;
     const bracketId = marketValueBracketId(row.marketValue);
     const list = members.get(bracketId) ?? [];

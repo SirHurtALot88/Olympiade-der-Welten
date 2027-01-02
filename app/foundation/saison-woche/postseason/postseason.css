@@ -123,7 +123,7 @@
 .dwoche .dpo-meister .dpo-logo { width: 4em; height: 4em; }
 .dpo-meister b { font: italic 700 1.7em/1.15 var(--schrift-haus); color: var(--wo-creme); }
 .dpo-ich { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; text-align: center; min-height: 0; }
-.dwoche .dpo-ich > .dpo-logo { width: 15em; height: 15em; flex: 0 0 auto; border-radius: 50%; object-fit: cover; border: 0.22em solid var(--wo-gold); box-shadow: 0 0 2.6em rgba(240, 195, 90, 0.45); }
+.dwoche .dpo-ich .dpo-logo { width: 15em; height: 15em; flex: 0 0 auto; border-radius: 50%; object-fit: cover; border: 0.22em solid var(--wo-gold); box-shadow: 0 0 2.6em rgba(240, 195, 90, 0.45); }
 .dwoche .dpo-ich h2 { font: italic 700 3.4em/1.1 var(--schrift-haus); color: var(--wo-gold); text-shadow: 0 0.06em 0.25em #000; }
 .dwoche .dpo-ich.is-abstieg h2 { color: #f0605a; }
 .dpo-ich p { font-size: 1.35em; text-shadow: 0 0.06em 0.3em #000; }
@@ -245,3 +245,5 @@
 .dpo-rueckkauf li > span { flex: 1; min-width: 0; }
 .dpo-rueckkauf li b { display: block; font-size: 1.15em; }
 .dpo-rueckkauf li small { color: var(--wo-leise); font-size: 1em; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

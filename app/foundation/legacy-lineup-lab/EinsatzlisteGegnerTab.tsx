@@ -22,6 +22,7 @@ import { baueGruppenStand, duellStand, spannenMitte, type GruppenEingang } from 
 import { PassendText } from "@/components/foundation/PassendText";
 import { NamenLink } from "@/components/foundation/broadcast/NamenLink";
 import { minMaxText, schaetzeGegnerAufstellung, type GegnerSchaetzung, type GegnerSeite } from "@/lib/lineups/gegner-schaetzung";
+import { TeamBildLink, SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 const ZAHL = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
 const vz = (wert: number) => `${wert > 0.05 ? "+" : wert < -0.05 ? "−" : "±"}${ZAHL.format(Math.abs(wert))}`;
@@ -60,13 +61,15 @@ function TeamLogo({ teamId, name }: { teamId: string; name: string }) {
   const [fehler, setFehler] = useState(false);
   const url = getStaticTeamLogoUrl(teamId);
   return (
-    <span className="gg-logo" aria-hidden="true">
-      {name.slice(0, 2)}
-      {url && !fehler ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFehler(true)} />
-      ) : null}
-    </span>
+    <TeamBildLink id={teamId}>
+      <span className="gg-logo" aria-hidden="true">
+        {name.slice(0, 2)}
+        {url && !fehler ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFehler(true)} />
+        ) : null}
+      </span>
+    </TeamBildLink>
   );
 }
 
@@ -269,7 +272,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
             return (
               <div key={pl.key} className="gg-duell" data-stand={stand}>
                 <span className="gg-duell__l">
-                  {pl.eigenName ? <SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /> : <span className="gg-por is-leer" />}
+                  {pl.eigenName ? <SpielerBildLink id={pl.eigenSpielerId}><SpielerKreis klasse="gg-por" spielerId={pl.eigenSpielerId} url={pl.eigenPortrait} name={pl.eigenName} /></SpielerBildLink> : <span className="gg-por is-leer" />}
                   <span className="gg-duell__nm">
                     <PassendText as="b" mindest={0.72} title={pl.eigenName ?? undefined}>{pl.eigenName ? spielerLink(pl.eigenSpielerId, pl.eigenName) : "frei"}</PassendText>
                     <small>{pl.rolle}</small>
@@ -288,7 +291,7 @@ export function EinsatzlisteGegnerTab(p: GegnerTabProps) {
                       {g?.spanne ? `${p.bestenPaarung ? "" : " · "}Mitte ${ZAHL.format(spannenMitte(g.spanne) ?? 0)}` : `${p.bestenPaarung ? "" : " · "}nicht erkennbar`}
                     </small>
                   </span>
-                  {g?.spielerName ? <SpielerKreis klasse="gg-por" spielerId={g.spielerId} url={portraitVon(g.spielerId)} name={g.spielerName} blick="west" /> : <span className="gg-por is-leer" />}
+                  {g?.spielerName ? <SpielerBildLink id={g.spielerId}><SpielerKreis klasse="gg-por" spielerId={g.spielerId} url={portraitVon(g.spielerId)} name={g.spielerName} blick="west" /></SpielerBildLink> : <span className="gg-por is-leer" />}
                 </span>
               </div>
             );

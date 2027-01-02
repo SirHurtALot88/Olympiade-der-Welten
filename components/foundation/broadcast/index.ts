@@ -15,3 +15,4 @@ export { WertKaestchen, WertBalken, SkalaSchild } from "./WertKaestchen";
 export { HoverKarte, type HoverKarteAusloeser } from "./HoverKarte";
 export { NamenLink } from "./NamenLink";
 export { useZeilenWahl } from "./ZeilenWahl";
+export { SpielerLink, TeamLink, sprungEigenschaften } from "./ProfilLinks";

@@ -12,6 +12,7 @@ import { PlayoffErgebnis, PlayoffSpiel } from "@/app/foundation/season-v2/Playof
 import type { GameState, PlayoffArenaDuell } from "@/lib/data/olyDataTypes";
 import type { PlayoffPaarung } from "@/lib/season/auf-abstieg";
 import { PLAYOFF_GLEICHSTAND_REGEL, PLAYOFF_MUEDIGKEIT_REGEL, serienStand } from "@/lib/season/playoff-serie";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 export type PlayoffTeamKopf = { teamName: string; teamCode: string | null; logoUrl: string | null };
 
@@ -84,8 +85,10 @@ export default function SaisonstandPlayoff({
     const stand = sieger ? (sieger === teamId ? " is-sieger" : " is-verlierer") : "";
     return (
       <button type="button" className={`ssm-po__team${stand}${teamId === eigeneTeamId ? " is-eigen" : ""}`} onClick={() => onTeam(teamId)}>
-        <OptimizedMediaImage className="ssm-po__logo" src={team?.logoUrl} alt="" fallbackLabel={team?.teamCode ?? teamId} />
-        <b>{team?.teamName ?? teamId}</b>
+        <TeamLink id={teamId} als="span">
+          <OptimizedMediaImage className="ssm-po__logo" src={team?.logoUrl} alt="" fallbackLabel={team?.teamCode ?? teamId} />
+        </TeamLink>
+        <b><TeamLink id={teamId} als="span">{team?.teamName ?? teamId}</TeamLink></b>
         <small>Liga {liga} · {rang}.</small>
       </button>
     );

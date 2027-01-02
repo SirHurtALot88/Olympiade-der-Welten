@@ -26,6 +26,7 @@ import type { WochenAufgabe } from "@/lib/foundation/saison-woche/wochen-modell"
 import { formatLocalePoints } from "@/lib/foundation/tabs/home-v2-ui-helpers";
 import { geldKreislaufFuer } from "@/lib/resolve/geld-kreislauf";
 import { pronomen } from "@/lib/text/pronomen";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 const VerlaengerungsTischHost = dynamic(() => import("@/app/foundation/transfermarkt-modern/VerlaengerungsTischHost"), { ssr: false });
 
@@ -189,10 +190,10 @@ export default function AbschiedsWoche(kontext: WochenSeitenProps) {
               const f = forderungen[v.playerId];
               return (
                 <li key={v.playerId} className={`is-${v.stand}`} data-testid={`vertrag-${v.playerId}`}>
-                  <Gesicht url={v.portraitUrl} name={v.name} />
+                  <Gesicht url={v.portraitUrl} name={v.name} playerId={v.playerId} />
                   <div className="dpo-karte">
                     <p className="dpo-karte__kopf">
-                      <b>{v.name}</b>
+                      <b><SpielerLink id={v.playerId} als="span">{v.name}</SpielerLink></b>
                       <span className={getClassColorClassName(v.klasse)}>{v.klasse}</span>
                     </p>
                     {v.stand === "verlaengert" ? (
@@ -301,7 +302,7 @@ function Abschiede({ kontext, liste }: { kontext: WochenSeitenProps; liste: Absc
   return (
     <section className="dwo-t dpo-abschied" data-testid="postseason-abschied">
       <header>
-        <h2>Danke, {a.name}</h2>
+        <h2>Danke, <SpielerLink id={a.playerId} als="span">{a.name}</SpielerLink></h2>
         {liste.length > 1 ? (
           <small>
             {liste.map((x, i) => (
@@ -313,9 +314,9 @@ function Abschiede({ kontext, liste }: { kontext: WochenSeitenProps; liste: Absc
         ) : null}
       </header>
       <figure className={applaus.includes(a.playerId) ? "is-applaus" : ""}>
-        <Gesicht url={a.portraitUrl} name={a.name} />
+        <Gesicht url={a.portraitUrl} name={a.name} playerId={a.playerId} />
         <figcaption>
-          <b>{a.name}</b>
+          <b><SpielerLink id={a.playerId} als="span">{a.name}</SpielerLink></b>
           <span>Karriereende mit {a.alter}, angekündigt im Winter</span>
         </figcaption>
         <OptimizedMediaImage className="dpo-kranz" src="/sprites/feier/lorbeerkranz.png" alt="" fallbackLabel="" loading="eager" />

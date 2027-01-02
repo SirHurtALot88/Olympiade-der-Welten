@@ -483,15 +483,16 @@ export function buildSaisonKreditWarnung(input: NeueMeldungenInput): GameInboxIt
   if (!saisonKreditFaellig(gameState, team.teamId, prognose)) return [];
   const vorschlag = saisonKreditVorschlag(gameState, team.teamId, prognose);
   if (!vorschlag) return [];
-  const fehlt = (Math.round(-vorschlag.tief * 10) / 10).toFixed(1).replace(".", ",");
+  const c = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1).replace(".", ",")} C`;
+  const ende = prognose.ende == null ? "" : `, danach ${prognose.ende >= 0 ? "steigt sie auf" : "steht sie bei"} ${c(prognose.ende)}`;
   return [
     {
       ...basis(input),
       itemId: `saison_kredit:${input.saveId}:${gameState.season.id}:${team.teamId}:${saisonKrediteDerSaison(gameState, team.teamId).length}`,
       category: "finance",
       severity: "warning",
-      title: "Deine Kasse reicht nicht bis Saisonende",
-      description: `Laut Prognose fehlen bis zu ${fehlt} C. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
+      title: "Deine Kasse rutscht vor Saisonende ins Minus",
+      description: `Bis zur Schlussabrechnung rutscht die Kasse bis auf ${c(vorschlag.tief)}${ende}. Ein Kredit über ${vorschlag.betrag} C (${vorschlag.laufzeit} Saisons) deckt das auf einmal. Es wird nichts automatisch aufgenommen.`,
       ctaLabel: "Zu den Finanzen",
       targetView: "finances",
       targetParams: { team: team.teamId },

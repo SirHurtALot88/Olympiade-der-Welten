@@ -26,7 +26,7 @@ import { forderungAufschlagAktivFuer } from "@/lib/resolve/forderung-aufschlag";
 import { verlaengerungLeistungAktivFuer } from "@/lib/resolve/verlaengerung-leistung";
 import { leistungsGehaltAktivFuer } from "@/lib/resolve/leistungs-gehalt";
 import { marketingGehaltsAufschlagFuer } from "@/lib/marketing/marketing-aktionen-buch";
-import { computeCurrentAbilityScore } from "@/lib/scouting/current-ability-score";
+import { potenzialStaerkeFuer } from "@/lib/resolve/potenzial-staerke";
 import { resolvePlayerPotentialScoreFromGameState } from "@/lib/scouting/player-attribute-ceiling-service";
 import { notReserveAktivFuer } from "@/lib/resolve/not-reserve";
 import { interessierteKlubsAnzahl } from "@/lib/market/interesse-anzahl";
@@ -205,9 +205,9 @@ export function wendeForderungAufschlagAn(vorForderung: number, eingabe: Forderu
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 /** Heutige Staerke (CA) und verdecktes Potenzial eines Spielers aus dem Spielstand (null, wenn eins fehlt). */
-export function potenzialAbstandFuer(gameState: Pick<GameState, "playerPotential">, player: Player): { potenzial: number; heute: number } | null {
+export function potenzialAbstandFuer(gameState: Pick<GameState, "playerPotential"> & { seasonState?: GameState["seasonState"] | null }, player: Player): { potenzial: number; heute: number } | null {
   const potenzial = resolvePlayerPotentialScoreFromGameState({ gameState, playerId: player.id });
-  const heute = computeCurrentAbilityScore(player.coreStats);
+  const heute = potenzialStaerkeFuer(gameState, player);
   if (potenzial == null || heute == null || !Number.isFinite(heute)) return null;
   return { potenzial, heute };
 }
