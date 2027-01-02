@@ -47,6 +47,7 @@ import { schiriNachsichtUmschlag } from "@/lib/resolve/schiri-nachsicht";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
 import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
+import { minidmSchuetzenUmschlag } from "@/lib/resolve/minidm-schuetzen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { zeitfahrenStreckeFuer } from "@/lib/resolve/zeitfahren-strecke";
 import { zeitfahrenRundfahrtUmschlag } from "@/lib/resolve/zeitfahren-rundfahrt";
@@ -374,6 +375,7 @@ export function berechneMiniDmFfaEingabeHash(input: {
         ...sozialBausteinUmschlag(input.gameState, "mini-dm", input.matchdayId),
         ...kampfRollenUmschlag(input.gameState, input.matchdayId),
         ...minidmFallenUmschlag(input.gameState, input.matchdayId),
+        ...minidmSchuetzenUmschlag(input.gameState, input.matchdayId),
       }),
     )
     .digest("hex");

@@ -70,6 +70,8 @@ Ein Konzept, das eine dieser Fragen mit Nein beantwortet, wird Chris nicht vorge
 
 **TDM** (Chris, 30.12., neue Spiele): Das Team in Unterzahl oder im Rückstand sammelt sich, bevor es wieder reingeht (gebaut, Stempel `tdmSammeln`); Spawn-Camping ist verboten; Starke machen spürbar mehr Schaden, keine „bullet sponges“ (gebaut, Stempel `tdmFaellt`); Schnellere laufen sichtbar schneller. Dafür tauscht die Eignungsmatrix: TDM Power 28 → 22 und Speed 0 → 6, Gewichtheben Speed 6 → 0 und Power 28 → 34 (die Summen je Attribut bleiben gleich). **Ruhiger und wuchtiger** (Chris, 31.12., Stempel `tdmAngriffstempo`, ab dem nächsten Spieltag): seltener zuschlagen, dafür härter; Assassinen und Geschickte schneller, schwer Gerüstete langsamer (`docs/regeln/tdm-angriffstempo.md`). **Flink gegen wuchtig** (Chris, 31.12., Stempel `tdmWendigkeit`): Schnelle laufen sichtbar agiler, schlagen öfter und schwächer und durchdringen Rüstung besser; Schwere langsam und wuchtig (`docs/regeln/tdm-wendigkeit.md`).
 
+**Mini-Deathmatch** (Chris, 02.01., neue Spiele): Hinten stehen und draufballern darf sich nicht lohnen. Wer beschossen wird, geht auf den Schützen los, bedrängt schießt es sich schlechter, Punkte gibt es nach echtem Anteil am Schaden (gebaut, Stempel `minidmSchuetzen`).
+
 ## Maßstab je Disziplin (Chris, 23.12.)
 
 - **Ziel: etwa 80 % je Disziplin in einer guten Fassung**, mit sichtbaren Aktionen, Anzeige und voll eingebunden.
