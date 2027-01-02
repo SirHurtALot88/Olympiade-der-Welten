@@ -104,3 +104,4 @@ Chris, wörtlich (02.01.): „Ich würde quasi immer ein Bild dazu machen. Also 
 - Reihenfolge: Konflikte und Aussagen (`H0` für Herausforderungen reserviert), Transfers und Gerüchte, Verletzungen mit Folge, Spieler, Klubs. Reine Spiele nie; je Art höchstens zwei, Sensation einmal (`lib/zeitung/seiten.ts`).
 - Vorschau nur mit Anlass (Wiedersehen, Rechnung, bester Mann fehlt oder kehrt zurück). Gestrichen: alle reinen Tabellen-Vorschauen, der Kasten „Nächster Spieltag“, „landet mitten im Feld“.
 - Chris: Namen in Geschichten „muss unterstrichen sein, damit man die anklicken kann“, mit Teamkürzel. Eine Erkennung für Zeitung und Profil: `lib/namen/erkennen.ts`.
+- Chris 02.01.: „Titelgeschichte ein bisschen kompakter … da ist ja noch so ein komplettes Feld frei … Überraschungsfeld“. Aufbau: Aufmacher neben Feld, drei Geschichten, Anreißer, schmale Tabelle. Feld: Spruch, Kleinanzeige, Zahl, Leserbrief, offene Rechnung, reihum (`lib/zeitung/ueberraschung.ts`).

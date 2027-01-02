@@ -857,3 +857,92 @@
 .arb-innen:empty {
   display: none;
 }
+
+/* 02.01. (Chris): Titelgeschichte bis zur Mitte, daneben das Ueberraschungsfeld, darunter drei Geschichten; Tabelle schmaler. */
+.arb-titelseite {
+  grid-template-columns: minmax(0, 1fr) 18.5em;
+}
+.arb-rand-tabellen {
+  font-size: 0.94em;
+}
+.arb-oben {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 1.1em;
+}
+.arb-oben.allein {
+  grid-template-columns: minmax(0, 1fr);
+}
+.arb-oben .arb-bild.held {
+  width: 13em;
+  height: 17em;
+}
+.arb-oben .arb-bild.held.logo {
+  height: 13em;
+}
+.arb .arb-oben .arb-gross h3 {
+  font-size: 2.6em;
+}
+.arb .arb-oben .arb-gross p {
+  font-size: 1.14em;
+}
+.arb-zeile.mitte {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.arb-zeile.mitte.n3 .arb-bild.mittel {
+  width: 5.4em;
+  height: 6.6em;
+}
+.arb-zeile.mitte.n3 .arb-bild.mittel.logo {
+  height: 5.4em;
+}
+.arb-zeile.mitte.n3 h3 {
+  font-size: 1.35em;
+}
+.arb-feld {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.45em;
+  padding: 0.8em 1em;
+  border: 2px solid var(--tinte);
+}
+.arb-feld .arb-rubrik {
+  align-self: stretch;
+}
+.arb-feld p {
+  margin: 0;
+  font-size: 1.08em;
+}
+.arb-feld .gross {
+  font-family: var(--haus);
+  font-size: 1.75em;
+  line-height: 1.08;
+}
+.arb-feld.zahl .gross {
+  font-size: 4.6em;
+}
+.arb-feld .von {
+  color: var(--tinte-grau);
+}
+.arb-feld.anzeige {
+  border-style: dashed;
+}
+.arb-feld.leserbrief {
+  border: 0;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0.2em 0.8em rgba(0, 0, 0, 0.18);
+  transform: rotate(0.6deg);
+}
+.arb-feld.spruch {
+  border-width: 6px;
+  border-style: double;
+}
+/* Beim Leserbrief steht die Unterschrift unter dem Brief. */
+.arb-feld.leserbrief .von {
+  order: 9;
+}

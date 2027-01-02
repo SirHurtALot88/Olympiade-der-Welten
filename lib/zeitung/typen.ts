@@ -105,6 +105,8 @@ export type ZeitungsArchivEintrag = { seasonId: string; nr: number; meldungen: M
 export type BlattSpieler = { id: string; name: string; kuerzel?: string; bild: Bild };
 export type BlattKlub = { id: string; name: string; logo: string | null };
 export type Blatt = {
+  /** Das wechselnde Feld neben der Titelgeschichte. */
+  ueberraschung?: import("@/lib/zeitung/ueberraschung").Ueberraschung | null;
   tabellen: Array<{ liga: number | null; zeilen: Array<BlattKlub & { rang: number; punkte: number; sprung: number }> }>;
   ergebnisse: Array<{ liga: number | null; paarungen: Array<{ a: BlattKlub; b: BlattKlub; stand: string }> }>;
   beste: Array<BlattSpieler & { klub: BlattKlub; pp: number }>;

@@ -50,6 +50,11 @@ export function titelMeldungen(meldungen: Meldung[]) {
     else je.set(`art:${w.art}`, n + 1);
     aus.push(w.m);
   }
+  // Duenne Woche: keine Loecher. Erst eine weitere der uebrigen Meldungen, zur Not Serie oder Ueberraschung aus dem Sport.
+  if (aus.length < 5) {
+    for (const w of wahl) if (aus.length < 5 && !aus.includes(w.m) && !w.m.z.startsWith("K01")) aus.push(w.m);
+    for (const m of alle) if (aus.length < 4 && !aus.includes(m) && /^(Z06|Z04)/.test(m.z)) aus.push(m);
+  }
   return aus.slice(0, 7);
 }
 
@@ -59,8 +64,8 @@ export function teileAuf(meldungen: Meldung[]) {
   const [aufmacher, ...rest] = titelMeldungen(alle);
   return {
     aufmacher,
-    mitte: rest.slice(0, 2),
-    anreisser: rest.slice(2),
+    mitte: rest.slice(0, 3),
+    anreisser: rest.slice(3),
     markt: alle.filter((m) => MARKT.test(m.z)),
     menschen: alle.filter((m) => MENSCHEN.test(m.z)),
     sport: alle.filter((m) => !MARKT.test(m.z) && !MENSCHEN.test(m.z)),
