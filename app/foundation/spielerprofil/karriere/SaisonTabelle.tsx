@@ -118,7 +118,7 @@ export const verletzungsEintraege = (daten: KarriereDaten, filter: (v: KarriereD
   daten.verletzungen.filter(filter).map((v) => ({
     vor: `S${v.saisonNr}${v.spieltag != null ? ` · ST ${v.spieltag}` : ""}`,
     text: v.diagnose ?? (v.ausland ? "Verletzung im Ausland" : "Verletzung"),
-    rechts: `${v.dauer} ST`,
+    rechts: v.dauerText ?? `${v.dauer} ST`,
   }));
 
 const vorErfassung = "Für diese Saison nicht gespeichert.";

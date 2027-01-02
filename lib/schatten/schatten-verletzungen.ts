@@ -6,6 +6,7 @@
  * Pausen, kein Abzug in der laufenden Disziplin). Gespeichert wird ausschliesslich, WER sich verletzt hat (`wertung.verletzungen`, je Verletzung
  * [Spieler, Spieltag, Ausfall in Spieltagen, Diagnose]); gesunde Einsaetze hinterlassen nichts. Eine neue Saison beginnt leer.
  */
+import { restSpanne, spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import { wuerfleEinsatzVerletzung } from "@/lib/verletzung/verletzungs-wurf";
 import { AUSLAND_VERLETZUNG_ERSCHOEPFUNG, AUSLAND_VERLETZUNG_RISIKO_BIS, AUSLAND_VERLETZUNG_RISIKO_VON } from "./schatten-parameter";
 import { saatAus, zufall } from "./schatten-kern";
@@ -73,6 +74,6 @@ export function auslandsVerletzungsText(wertung: SchattenWertungDaten, spielerId
   const naechster = wertung.bisSpieltag + 1;
   const v = auslandsVerletzungAm(wertung, spielerId, wertung.saison, naechster);
   if (!v) return null;
-  const rest = v[1] + v[2] - wertung.bisSpieltag;
-  return `${v[3] ?? "Erschöpfungsverletzung"}, fehlt noch ${rest} ${rest === 1 ? "Spieltag" : "Spieltage"}`;
+  const spanne = restSpanne({ dauer: v[2], vergangen: wertung.bisSpieltag - v[1], schluessel: `${wertung.saison}::${v[0]}::${v[1]}` });
+  return `${v[3] ?? "Erschöpfungsverletzung"}, fehlt noch ${spanneText(spanne)}`;
 }

@@ -3738,6 +3738,8 @@ export type InjuryEventRecord = {
   result: "healthy" | "injured";
   /** Nur bei `injured` gespeichert; fehlt sie, ist sie `1`. Ab Stempel `verletzungsFolgen` auch laenger (Einsatzverletzung: Ausfall-Spieltage). */
   unavailableForMatchdays?: number;
+  /** Reha-Stufe beim Verletzen: nur für die angezeigte Spanne (`verletzungs-spanne.ts`), fehlt ohne Reha. */
+  rehaStufe?: number;
   /**
    * VERLETZUNGS_FOLGEN (V1, 21.12., lib/verletzung/): nur bei einer Verletzung unter Stempel `verletzungsFolgen` = "neu". Fehlen sie, ist es die alte Ausdauerverletzung.
    * `ursache`: Ausdauerverletzung (wie bisher, Schwere leicht) oder Einsatzverletzung. `moment`: Anteil der Disziplin (0 bis 1), an dem es geschah.
@@ -3794,6 +3796,8 @@ export type PlayerInjuryHistoryRecord = {
   riskPercent: number;
   unavailableUntil: string | null;
   matchdaysMissed: number;
+  /** Nur beim Lesen gesetzt, solange die Verletzung läuft: so wird die Dauer angezeigt (nie `matchdaysMissed`). */
+  ausfallSpanne?: { min: number; max: number };
   injuryRecoveryPct: number;
   timestamp: string;
 };

@@ -2,6 +2,7 @@
  * Was die Zeitung aus dem Spielstand liest, einmal je Ausgabe zusammengesucht. Nur oeffentliche Zahlen: Tabelle, Ergebnisse,
  * Einsaetze, Verletzungen, Kaderstaerke-Rang, Weltfaktor. Kassen, Vertraege, Scouting und Trainingsdaten fremder Klubs nie.
  */
+import { ausfallDauerFuer } from "@/lib/verletzung/verletzungs-anzeige";
 import { mitEhemaligen } from "@/lib/alter/ehemalige";
 import { getPlayerPortraitMediaModel, getTeamLogoModel } from "@/lib/data/mediaAssets";
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
@@ -54,7 +55,8 @@ export type Tag = {
   alleAuftritte: Auftritt[];
   /** Teampunkte je Klub an diesem Spieltag. */
   punkte: Map<string, number>;
-  verletzte: Array<{ klubId: string; spielerId: string; spieltage: number; diagnose: string | null }>;
+  /** `spieltage` ist die gebuchte Dauer (nur zum Gewichten); im Text steht `dauer`. */
+  verletzte: Array<{ klubId: string; spielerId: string; spieltage: number; dauer: { min: number; max: number }; diagnose: string | null }>;
   /** Zuschauer je Heimspiel dieses Spieltags (nur Klubs dieser Liga). */
   zuschauer: Array<{ klubId: string; personen: number; ausverkauft: boolean }>;
 };
@@ -224,7 +226,7 @@ export function ladeSaison(gameState: GameState, input: { saveId: string; liga: 
     const disziplinen = [...new Set(zeilen.sort((x, y) => x.disciplineSide.localeCompare(y.disciplineSide)).map((z) => z.disciplineId))];
     const verletzte = (gameState.seasonState.injuryEvents ?? [])
       .filter((e) => e.seasonId === seasonId && e.matchdayId === matchdayId && e.result === "injured" && klubs.has(e.teamId))
-      .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1, diagnose: e.diagnose ?? null }));
+      .map((e) => ({ klubId: e.teamId, spielerId: e.playerId, spieltage: e.unavailableForMatchdays ?? 1, dauer: ausfallDauerFuer(gameState, { seasonId, playerId: e.playerId, matchdayId, dauer: e.unavailableForMatchdays ?? 1 }), diagnose: e.diagnose ?? null }));
     const zuschauer = [...klubs.keys()].flatMap((id) => {
       const heim = gameState.seasonState.arena?.[id]?.heimspiele.find((h) => h.seasonId === seasonId && h.matchdayId === matchdayId);
       if (!heim) return [];

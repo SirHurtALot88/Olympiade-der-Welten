@@ -14,6 +14,7 @@
  * sind oeffentlich (Bestenliste, Spielbericht); der OVR steht in festen Stufen (unbekannt 10er, beobachtet 5er, gescoutet exakt), Form und
  * Moral erst gescoutet. Der eigene Kader ist immer gescoutet.
  */
+import { verletzungsAngabeFuer, verpasstBisher } from "@/lib/verletzung/verletzungs-anzeige";
 import { spieltagNummer } from "@/lib/season/spieltag-kennung";
 import { marktwertFuer } from "@/lib/marktwert/marktwert-spielstand";
 import { marktwertModellAktivFuer } from "@/lib/resolve/marktwert-modell";
@@ -228,11 +229,12 @@ export function baueVerhandlungsInfo(input: {
   const verletzt = verfuegbar?.injuryStatus === "injured";
   const genesend = verfuegbar?.injuryStatus === "recovering";
   const historie = player.injuryHistory ?? [];
+  const angabeVerletzt = verletzt ? verletzungsAngabeFuer(gameState, player.id) : null;
   const verletzung = {
     verletzt,
     genesend,
     text: verletzt
-      ? `verletzt · nicht einsetzbar${verfuegbar?.injuryUntilMatchday ? ` bis ${spieltagText(verfuegbar.injuryUntilMatchday, "Spieltag")}` : ""}`
+      ? `verletzt · nicht einsetzbar${angabeVerletzt ? ` · ${angabeVerletzt.restText}` : verfuegbar?.injuryUntilMatchday ? ` bis ${spieltagText(verfuegbar.injuryUntilMatchday, "Spieltag")}` : ""}`
       : genesend
         ? "genesen, noch im Erholungsfenster"
         : null,
@@ -297,7 +299,7 @@ export function baueVerhandlungsInfo(input: {
         eventId: h.eventId,
         saison: saisonLabel(h.seasonId, h.seasonName),
         spieltag: h.matchdayLabel ?? spieltagText(h.matchdayId, "Spieltag"),
-        verpasst: h.matchdaysMissed,
+        verpasst: verpasstBisher(gameState, { seasonId: h.seasonId, playerId: player.id, matchdayId: h.matchdayId, dauer: h.matchdaysMissed }),
       })),
   };
 }
