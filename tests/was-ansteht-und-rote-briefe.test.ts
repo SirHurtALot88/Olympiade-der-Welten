@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { GameInboxItem, GameState } from "@/lib/data/olyDataTypes";
 import { baueModell, passtZurKachel } from "@/lib/foundation/inbox-postfach";
-import { istHaltenderBrief, istRoterBrief } from "@/lib/foundation/inbox-rot";
+import { istHaltenderBrief, istRoterBrief, markiereRoteBriefe } from "@/lib/foundation/inbox-rot";
 import { baueWasAnsteht } from "@/lib/foundation/was-ansteht";
 
 const meldung = (teil: Partial<GameInboxItem>): GameInboxItem => ({
@@ -57,5 +57,28 @@ describe("Kennzahl als Filter", () => {
     const ids = new Set(alles.alle.filter((e) => passtZurKachel(e, "haelt")).map((e) => e.item.itemId));
     expect(ids.size).toBe(alles.zaehler.haelt);
     expect(baueModell({ ...basis, nurIds: ids }).alle.map((e) => e.item.itemId)).toEqual(["a:1"]);
+  });
+});
+
+describe("Meldungen über Spieler fremder Klubs sperren nie", () => {
+  const stand = () =>
+    ({
+      season: { id: "season-1", matchdayIds: ["md-1"] },
+      matchdayState: { matchdayId: "md-1" },
+      seasonState: { seasonId: "season-1" },
+      teams: [{ teamId: "M-M" }],
+      players: [],
+      rosters: [{ teamId: "M-M", playerId: "eigen" }],
+    }) as unknown as GameState;
+  const lauf = (teil: Partial<GameInboxItem>) => markiereRoteBriefe([meldung({ severity: "critical", ...teil })], stand())[0]!;
+
+  it("ein Brief über einen verletzten Spieler eines Auslandsklubs ist nur Warnung", () => {
+    expect(lauf({ source: "player_health_injury", playerId: "auslaender" }).severity).toBe("warning");
+    expect(lauf({ source: "ereignis", playerId: "auslaender" }).severity).toBe("warning");
+    expect(lauf({ source: "ausfall_pflicht", playerId: "auslaender" }).severity).toBe("warning");
+  });
+  it("eigene Spieler und die eigene offene Zusage halten weiter auf", () => {
+    expect(lauf({ source: "player_health_injury", playerId: "eigen" }).severity).toBe("critical");
+    expect(lauf({ source: "abschluss_bestaetigung", playerId: "auslaender" }).severity).toBe("critical");
   });
 });
