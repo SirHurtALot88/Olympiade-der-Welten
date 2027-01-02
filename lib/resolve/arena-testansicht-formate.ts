@@ -63,6 +63,7 @@ export function mitNeuenFormaten<T extends Quelle>(gameState: T): T {
       charakterAnweisungen: { ...wechsel("neu"), neun: true },   // 23.12./30.12.: Anweisungen und alle neun Charakterwerte wie in einem neuen Spiel
       eingriffeRegel: { ...wechsel("neu"), ursprung: "neu" },   // 30.12.: Zurufe wie in einem neuen Spiel
       zurufWirkung: wechsel("neu"),   // 30.12.: spuerbare Folgen der Zurufe
+      zurufSchutz: { ...wechsel("neu"), ursprung: "neu" },   // 02.01.: "Schuetzt den Kapitaen"
       streckenAbschnitte: wechsel("abschnitte"),
       zeitfahrenEtappenLaenge: wechsel("neu"),
       zeitfahrenRundfahrt: wechsel("rundfahrt"),

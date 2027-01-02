@@ -24,3 +24,23 @@
 
 /* Lage des gewaehlten Fahrers (30.12.): zeigt Kraft und Rennstand, nicht das Urteil */
 .oly-trainerbank .tb-lage { font: 600 0.82rem/1.2 var(--schrift-zahl, inherit); opacity: 0.85; padding: 2px 4px; }
+
+/* Team-Befehl "Schuetzt den Kapitaen" (02.01.): breit ueber den Einzelbefehlen, darunter "wer hoert" und der laufende Schutz. */
+.oly-trainerbank{max-height:75%;overflow-y:auto}
+.oly-trainerbank .tb-team{display:flex;flex-direction:column;gap:.25rem}
+.oly-trainerbank .tb-team button{width:100%;text-align:center;padding:.4rem .45rem;border-color:rgba(242,180,65,.6);background:rgba(242,180,65,.14)}
+.oly-trainerbank .tb-team b{font-size:1.22em;color:#ffd987}
+.oly-trainerbank .tb-hoerer{display:flex;flex-wrap:wrap;gap:.2rem}
+.oly-trainerbank .tb-hoerer>small{flex:0 0 100%}
+.oly-trainerbank .tb-hoerer span{font-size:.9em;padding:.1rem .35rem;border-radius:.25rem;border:1px solid rgba(98,211,148,.55);background:rgba(98,211,148,.14)}
+.oly-trainerbank .tb-hoerer span i{font-style:normal;font-weight:700;color:#62d394}
+.oly-trainerbank .tb-hoerer span[data-hoert="0"]{border-color:rgba(255,96,88,.6);background:rgba(255,96,88,.14)}
+.oly-trainerbank .tb-hoerer span[data-hoert="0"] i{color:#ff8b86}
+.oly-trainerbank .tb-hoerer span[data-hoert="h"]{border-color:rgba(240,193,75,.55);background:rgba(240,193,75,.12)}
+.oly-trainerbank .tb-hoerer span[data-hoert="h"] :is(i,em){color:#f0c14b}
+.oly-trainerbank .tb-hoerer em{font-style:normal;color:#ffc1bc}
+.oly-trainerbank .tb-schutz{display:flex;flex-direction:column;gap:.2rem;font-size:.9em;padding:.25rem .45rem;border-radius:.3rem;border:1px solid rgba(98,211,148,.4);background:rgba(98,211,148,.08)}
+.oly-trainerbank .tb-schutz strong{color:#62d394;white-space:nowrap}
+.oly-trainerbank .tb-schutz[data-aktiv="0"]{opacity:.65}
+.oly-trainerbank .tb-balken{display:block;height:.35rem;border-radius:.2rem;background:rgba(255,255,255,.12);overflow:hidden}
+.oly-trainerbank .tb-balken i{display:block;height:100%;background:#62d394}

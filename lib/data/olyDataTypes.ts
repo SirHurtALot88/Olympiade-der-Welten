@@ -6473,6 +6473,8 @@ export type SeasonState = {
   bestechungBrief?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ZURUF_WIRKUNG (30.12., lib/resolve/zuruf-wirkung.ts): Wechselliste der laufenden Saison. */
   zurufWirkung?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** ZURUF_SCHUTZ (02.01., lib/resolve/zuruf-schutz.ts): "Schuetzt den Kapitaen"; Wechselliste der laufenden Saison, `ursprung` = mit der Regel angelegtes Spiel. */
+  zurufSchutz?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }>; ursprung?: "neu" } | null;
   /**
    * ZURUFE IM SPIEL (30.12., lib/resolve/eingriffe-zurufe.ts): die gerufenen Befehle je Spieltag, Disziplin und Team, in Rufreihenfolge.
    * `fertig` = das Team hat das Spiel zu Ende gesehen, danach gilt kein Ruf mehr.

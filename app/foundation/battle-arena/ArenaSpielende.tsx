@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 
 import "./arena-spielende.css";
 import ArenaWarum, { type WarumBrett } from "./ArenaWarum";
+import ArenaZurufBilanz, { useZurufBilanz, zurufBilanzSichtbar } from "./ArenaZurufBilanz";
 import { kennzahlSpalten, sortWertAusText, useMotorDetails, useMotorTabelle, vergleiche } from "./ArenaOverlayBlaetter";
 
 import { getClassColorToken, getClassIconSrc } from "@/app/foundation/classVisuals";
@@ -259,6 +260,8 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
   const stern = spielerDesSpiels(p.spieler);
   const teamplayer = teamplayerDesSpiels(p.spieler);
   const details = useMotorDetails();
+  // ZURUFE (02.01.): nur die eigene Seite; bleibt auch bei ausgeblendeten Tafeln (Taste E) stehen
+  const zurufe = useZurufBilanz(p.ownTeamId === p.heimTeamId ? 0 : p.ownTeamId === p.gastTeamId ? 1 : null);
 
   const marken = (teamId: string | null, sieger: boolean) => (
     <>
@@ -445,8 +448,9 @@ export default function ArenaSpielende(p: ArenaSpielendeProps) {
   return (
     <div className="oly-spielende" data-testid="arena-spielende" data-ansicht="ergebnis" data-urteil={urteil.art}>
       <div className="abdunkeln" />
-      <main className="erg">
+      <main className={`erg ${zurufBilanzSichtbar(zurufe) ? "mit-zuruf" : ""}`}>
         {band}
+        <ArenaZurufBilanz stand={zurufe} />
         <TafelLeistung p={p} stern={stern?.key ?? null} />
         <TafelVerlauf p={p} warum={warumFuer(p, podZeilen)} />
         {p.liveTabelle.length === 0 ? <TafelDiesesSpiel p={p} stern={stern?.key ?? null} /> : <TafelSpieltag p={p} />}
