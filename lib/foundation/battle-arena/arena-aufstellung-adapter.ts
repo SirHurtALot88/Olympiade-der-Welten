@@ -34,6 +34,7 @@ import {
   STAFFEL_DISCIPLINE_ID,
 } from "@/lib/season/staffel-wechsel-paar-bonus-service";
 import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
+import { rollenEintragen } from "@/lib/foundation/battle-arena/arena-rollen";
 
 /**
  * DAS ROHR VON DER AUFSTELLUNG ZUR ARENA.
@@ -88,6 +89,10 @@ export type ArenaAufstellungEintrag = {
   wechselPaarBonus?: number;
   wechselPaarGeber?: string;
   wechselPaarEingespielt?: boolean;
+  /** ROLLE im Time Trial (02.01., Stempel `rennRollen`, lib/rollen/time-trial.ts): Wahl des Managers, sonst Vorschlag. `rolleFuer`/`rolleGehtMit` sind Namen ("gegner" = jeder Gegner). */
+  rolle?: string;
+  rolleFuer?: string;
+  rolleGehtMit?: string;
   /** ANWEISUNG des Managers (23.12., lib/lineups/anweisungen.ts); nur TDM und Zeitfahren unter dem Stempel `charakterAnweisungen`. Fehlt sie, entscheidet der Motor. */
   anweisung?: string;
   /**
@@ -323,6 +328,8 @@ export function buildArenaAufstellung(
       aufstellung[name] = { ...aufstellung[name], form: saisonKapitaen !== 0 ? mitAusruestung + saisonKapitaen : mitAusruestung, intensitaet: echt.intensitaet };
     }
   }
+
+  rollenEintragen(gameState, teamId, matchdayId, entwurf, aufstellung, attributeSheets ?? null);
 
   // BESTER GEGEN BESTEN (29.12.): Duell-Rang je Disziplin; der Motor paart danach statt nach dem Slot.
   for (const liste of duellKandidaten.values()) {

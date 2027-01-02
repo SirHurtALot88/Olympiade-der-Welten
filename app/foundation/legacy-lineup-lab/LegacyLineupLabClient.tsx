@@ -5,6 +5,8 @@ import { useAbgabeFrage } from "./AbgabeFrage";
 import { kapitaenBonusText } from "@/lib/resolve/kapitaen-regel";
 import { breakingFormatFuer } from "@/lib/resolve/breaking-format";
 import { charakterAnweisungenFuer } from "@/lib/resolve/charakter-anweisungen";
+import ZeitfahrenRollenKnopf from "@/app/foundation/rollen/ZeitfahrenRollenKnopf";
+import type { RollenWahlen } from "@/lib/rollen/rollen-plan";
 import { tdmSerieFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
 import { wertungsModusAnzeige, wertungsModusFuer } from "@/lib/resolve/wertungs-modus";
 import { duellPaarungFuer } from "@/lib/resolve/duell-paarung";
@@ -29,7 +31,7 @@ import FoundationPanelSkeleton from "@/components/foundation/FoundationPanelSkel
 
 import { holeMitKennung } from "@/lib/foundation/kennung-abruf";
 import { isFoundationTeamManagementLocked } from "@/lib/foundation/foundation-admin-dev-flags";
-import { getPlayerPortraitBrowserUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
+import { getPlayerPortraitBrowserUrl, getStaticTeamLogoUrl, getTeamLogoBrowserUrl } from "@/lib/data/mediaAssets";
 import type { DisciplineCategory, FormCardPlanRecord, GameState, LineupDraft, LineupDraftModifiers, Player, PlayerAttributeSheetStats } from "@/lib/data/olyDataTypes";
 import {
   appendRoomContextToParams,
@@ -5404,6 +5406,46 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
 	    });
 	  }
 
+	  // ROLLEN (02.01., lib/rollen): Wahl je Fahrer und Grundtaktik; leeres Objekt = Vorschlag.
+	  function updateRollen(disciplineSide: "d1" | "d2", rollen: RollenWahlen, grundtaktik: string) {
+      if (festNachAbgabe()) return;
+	    setDraft(null);
+	    setModifiers((current) => {
+	      const seite = { ...current[disciplineSide] };
+	      if (Object.keys(rollen).length > 0) seite.rollen = rollen;
+	      else delete seite.rollen;
+	      if (grundtaktik !== "kapitaen") seite.grundtaktik = grundtaktik;
+	      else delete seite.grundtaktik;
+	      return { ...current, [disciplineSide]: seite };
+	    });
+	  }
+
+	  function rollenKnopf(seite: "d1" | "d2") {
+	    const gameState = props.embeddedGameState ?? context?.gameState;
+	    if (!gameState || !params.matchdayId) return null;
+	    const team = gameState.teams.find((t) => t.teamId === (context?.teamId ?? params.teamId));
+	    const fahrer = breakingWaffenSpieler(seite).map((sp) => ({
+	      activePlayerId: sp.activePlayerId,
+	      name: sp.name,
+	      portraitUrl: rosterCardByActivePlayerId.get(sp.activePlayerId)?.portraitUrl ?? null,
+	      kapitaen: captains[seite] === sp.activePlayerId,
+	    }));
+	    return (
+	      <ZeitfahrenRollenKnopf
+	        gameState={gameState}
+	        matchdayId={params.matchdayId}
+	        teamName={team?.name ?? "Dein Team"}
+	        gegnerName={spieltagsGegner?.find((g) => g.disciplineSide === seite)?.gegnerNamen[0] ?? null}
+	        logoUrl={team?.shortCode ? getStaticTeamLogoUrl(team.shortCode) : null}
+	        fahrer={fahrer}
+	        rollen={modifiers[seite]?.rollen ?? null}
+	        grundtaktik={modifiers[seite]?.grundtaktik ?? null}
+	        onAendern={(rollen, grundtaktik) => updateRollen(seite, rollen, grundtaktik)}
+	        gesperrt={abgabeFest}
+	      />
+	    );
+	  }
+
 	  function updateDisciplineIntensityStage(disciplineSide: "d1" | "d2", intensity: MatchdayIntensityStage) {
       if (festNachAbgabe()) return;
 	    // Die letzte Vorschau BLEIBT stehen (Chris 18.11.: „erwartet“ sprang erst runter, dann wieder hoch). Form-,
@@ -6450,6 +6492,7 @@ export default function LegacyLineupLabClient(props: LegacyLineupLabClientProps)
           folge: (seite, activePlayerId) => modifiers[seite]?.breakingWaffen?.[activePlayerId] ?? [],
           setze: updateBreakingWaffe,
         }}
+        rollenKnopf={rollenKnopf}
         anweisungen={{
           aktiv: ((gs) => (gs ? charakterAnweisungenFuer(gs, params.matchdayId) === "neu" : false))(props.embeddedGameState ?? context?.gameState),
           spieler: (seite) => breakingWaffenSpieler(seite),

@@ -310,6 +310,7 @@ export default function EinsatzlisteModern(props: Props) {
     onUpdateDisciplineStrategie,
     breakingWaffen,
     anweisungen,
+    rollenKnopf,
     formCardControlsBySide,
     onAssignDisciplineFormCard,
     formCardSavePendingSide,
@@ -2850,6 +2851,7 @@ export default function EinsatzlisteModern(props: Props) {
                 </div>
               );
             })() : null}
+            {dSeite?.disciplineId === "time-trial" ? rollenKnopf?.(seite) : null}
             {anweisungen && anweisungen.aktiv && dSeite && ANWEISUNG_DISZIPLINEN.has(dSeite.disciplineId) ? (() => {
               // Anweisungen (23.12.): gleiches Muster wie der Waffenplan: in der Zeile die Zusammenfassung, die Wahl klappt als Blatt auf.
               const spieler = anweisungen.spieler(seite);

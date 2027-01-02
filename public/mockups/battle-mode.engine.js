@@ -67424,6 +67424,8 @@ function hypot(...werte) {
         if(e.d==="breaking"&&Array.isArray(e.waffen))place[n].waffen=e.waffen.slice(0,6);
         // ANWEISUNG (23.12., 20-06): vom Manager in der Einsatzliste gewaehlt; nur eine der vier bekannten, nur TDM und Zeitfahren. Fehlt sie, entscheidet der Standard (chaStandard).
         if((e.d==="tdm"||e.d==="time-trial")&&chaGueltig(e.anweisung))place[n].anweisung=e.anweisung;
+        // ROLLEN IM TIME TRIAL (02.01., Stempel rennRollen, 61-12c): Rolle, Schuetzling und "geht mit" aus dem Rollen-Bildschirm bzw. dessen Vorschlag.
+        if(e.d==="time-trial"&&typeof e.rolle==="string"){ place[n].rolle=e.rolle; if(typeof e.rolleFuer==="string")place[n].rolleFuer=e.rolleFuer; if(typeof e.rolleGehtMit==="string")place[n].rolleGehtMit=e.rolleGehtMit; }
         order[n]=slotOrd(e.slot);
       }
     }
@@ -83401,7 +83403,7 @@ function hypot(...werte) {
         const rf=zfRfR6Rf(u); s.ent.add(lage.id);
         if(rf<K.kraftMin)continue;
         const fuehrt=u===spitze&&zweit&&(u.pos-zweit.pos)*zfRfL()>1.5?0.5:1;
-        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfChaNeig(u,"angriff")*(zfZrHaltung(u.seite)==="frei"?ZF_ZR.freiAngriff:1);
+        const p=s.nei*zfRfR6Passung(s,lage.typ)*zfRfR6Klemme(rf/0.7,0,1)*zfRfR6Klassement(u)*fuehrt*zfRoNeig(u,lage.typ)*zfChaNeig(u,"angriff")*(zfZrHaltung(u.seite)==="frei"?ZF_ZR.freiAngriff:1);
         if(kernHash(R.saat,u.id*131+li,0xA77A)>=p)continue;
         s.atk={art:"angriff",t0:rennT,bis:rennT+D,lage,mit:null,gruppe:[u],jagdGeprueft:false}; s.n++; aktivA++; R.z.angriff++;
         if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Angriff!",life:1.3,crit:true,_laeufer:u.id});
@@ -83412,7 +83414,7 @@ function hypot(...werte) {
           const so=zfRfR6W.get(o); if(o===u||so.atk||zfZrBleibt(o)||rennT<so.cd||so.n>=K.jeLaeufer||mit>=2)continue;
           const d=zfRfR6Abstand(u,o); if(d[0]<0.3||d[0]>K.mitgehM||d[1]>K.mitgehSeitM||zfRfR6Rf(o)<K.kraftMin)continue;
           const pm=(so.nei*(0.5+0.5*zfRfR6Passung(so,lage.typ))*zfRfR6Klemme(zfRfR6Rf(o)/0.7,0,1)+zfBzMitPosten(o,u))*zfChaNeig(o,"mitgehen");   // B3b: Freund oder Rivale vorn zieht ein wenig mit (<= 0,3)
-          if(kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
+          if(!zfRoGehtMit(o,u)&&kernHash(R.saat,o.id*131+li,0x3175)>=pm)continue;
           so.atk={art:"mitgehen",t0:rennT,bis:s.atk.bis,lage,mit:u}; so.n++; mit++; R.z.mitgehen++; s.atk.gruppe.push(o);
           if(!stumm)schwebe({...laeuferSchwebeXY(o,-20),txt:"geht mit",life:1.2,_laeufer:o.id});
           const bzz=zfBzMelde(o,u,"mit"); zfRfR6Ereignis(R,"angriff",o,"Mitgegangen",zfBzPers(o).wort+" "+o.n+" bleibt am Hinterrad von "+u.n,[["Abstand",zfRfR6Abstand(u,o)[0].toFixed(1).replace(".",",")+" m"],["Kraft",Math.round(zfRfR6Rf(o)*100)+" %"]].concat(bzz?[bzz]:[]),{p:[o,u],w:"im Windschatten"});
@@ -83426,9 +83428,9 @@ function hypot(...werte) {
       a.jagdGeprueft=true;
       const solo=zfRfSolo(), vorn=new Set(a.gruppe.map(o=>o.seite));
       for(const seite of [0,1]){
-        if(!solo&&vorn.has(seite))continue;
-        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&!zfZrBleibt(o)&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
-          .sort((p,q)=>(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
+        if(!solo&&vorn.has(seite)&&!aktiv.some(o=>o.seite===seite&&zfRoGehtMit(o,u)))continue;
+        const kand=aktiv.filter(o=>{ const so=zfRfR6W.get(o); return o.seite===seite&&!so.atk&&!zfZrBleibt(o)&&rennT>=so.cd&&zfRfR6Rf(o)>=0.45&&!a.gruppe.includes(o)&&(!vorn.has(seite)||solo||zfRoGehtMit(o,u))&&(u.pos-o.pos)*zfRfL()>0&&(u.pos-o.pos)*zfRfL()<=(solo?8:K.jagdM); })
+          .sort((p,q)=>(zfRoGehtMit(q,u)?1:0)-(zfRoGehtMit(p,u)?1:0)||(zfChaJagt(q,u)?1:0)-(zfChaJagt(p,u)?1:0)||q.pos-p.pos);   // wer genau diesen Angreifer jagen soll (und hoert), geht zuerst
         let n=0;
         for(const o of kand){
           if(n>=2)break; const so=zfRfR6W.get(o);
@@ -83443,7 +83445,7 @@ function hypot(...werte) {
     for(const u of aktiv){
       const s=zfRfR6W.get(u); if(s.sprintDa||u.pos<K.sprintAb)continue; s.sprintDa=true;
       const rf=zfRfR6Rf(u);
-      R.z.sprint++; s.sprintF=1+zfRfR6Klemme(0.035+0.03*s.z.sprint,0,K.sprintMax)*(0.35+0.65*zfRfR6Klemme(rf/0.3,0,1));
+      R.z.sprint++; s.sprintF=1+zfRfR6Klemme(0.035+0.03*s.z.sprint,0,K.sprintMax)*zfRoSprint(u)*(0.35+0.65*zfRfR6Klemme(rf/0.3,0,1));
       if(!R.sprintGemeldet){ R.sprintGemeldet=true; zfRfR6Ereignis(R,"angriff",u,"Schlusssprint",u.n+" zieht an",[["Typ",s.typ?ZF_RF_R6_NAME[s.typ]:"Allrounder"],["Kraft",Math.round(rf*100)+" %"]]); if(!stumm)schwebe({...laeuferSchwebeXY(u,-20),txt:"Sprint!",life:1.3,crit:true,_laeufer:u.id}); }
     }
   }
@@ -84365,7 +84367,7 @@ function hypot(...werte) {
   const zfZrHaelt=(u)=>{ const s=zfZrS(u); return !!(s&&s.halt&&u.pos<ZF_ZR.feldBis); };
   const zfZrOpfert=(u)=>{ const s=zfZrS(u); return !!(s&&s.opfer&&zfRfR6Rf(u)>=ZF_ZR.opferAus&&!u.leer&&!zfZsAn()); };
   const zfZrHaltung=(seite)=>zrAn()?zrHaltung(seite):"kapitaen";
-  const zfZrKapitaen=(seite)=>LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
+  const zfZrKapitaen=(seite)=>zfRoKapitaen(seite)||LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
   // ---- SPUERBARE FOLGEN (30.12., Stempel zurufWirkung; Chris: "hat das spuerbar mal positive und mal negative Auswirkungen?") ----
   // Jeder Ruf hat eine passende Lage aus Kraft und Rennstand. Passt er, gewinnt der Fahrer (beim Opfern der Kapitaen) rund `sekunden` Anzeige-s bis ins Ziel, passt er nicht, verliert er sie.
   // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
@@ -84726,12 +84728,46 @@ function hypot(...werte) {
     }
     zfRoZ.vorschlag[seite]=v; return v;
   }
+  // ROLLEN AUS DER AUFSTELLUNG (Rollen-Bildschirm bzw. dessen Vorschlag, lib/rollen/time-trial.ts -> arena-aufstellung-adapter): place[name].rolle/rolleFuer/rolleGehtMit.
+  const zfRoAufW=new WeakMap();   // je Laeufer-Feld einmal gelesen
+  function zfRoAusAufstellung(seite){
+    if(typeof place==="undefined")return null;
+    let beide=zfRoAufW.get(LAEUFER);
+    if(!beide){
+      beide=[null,null];
+      for(const u of LAEUFER){ const a=place[u.n]; if(a&&a.d==="time-trial"&&a.rolle){ (beide[u.seite]||(beide[u.seite]={}))[u.n]={rolle:a.rolle, schuetzling:a.rolleFuer||null, gehtMit:a.rolleGehtMit||null}; } }
+      zfRoAufW.set(LAEUFER,beide);
+    }
+    return beide[seite];
+  }
   function zfRoPlan(seite){
     const q=ZF_RO_QA&&ZF_RO_QA.rollen&&ZF_RO_QA.rollen[seite];
     const e=typeof echterKader!=="undefined"&&echterKader&&echterKader.rennRollen&&echterKader.rennRollen[seite];
-    return q||e||zfRoVorschlag(seite);
+    return q||e||zfRoAusAufstellung(seite)||zfRoVorschlag(seite);
   }
-  const zfRoEintrag=(u)=>zfRoAn()?(zfRoPlan(u.seite)[u.n]||null):null;
+  // MACHT ER MIT? Nur die Helfer-Rolle verlangt etwas fuer andere: dieselbe Kurve wie bei den Anweisungen (20-06, Teamgeist und Profi), einmal je Spiel aus der Spielsaat. Wer nicht hoert, faehrt frei.
+  const ZF_RO_ZWECK=45;
+  function zfRoHoert(u){
+    if(!chaAn())return true;
+    const p=kontaktSpielerMap.get(u); return kernHash(zfRfSaat0,chaNamenZahl(u.n),ZF_RO_ZWECK)<chaFolgtChance(p);
+  }
+  const zfRoEintrag=(u)=>{ if(!zfRoAn())return null; const p=zfRoPlan(u.seite)[u.n]||null; return p&&(p.rolle!=="helfer"||zfRoHoert(u))?p:null; };
+  // WIRKUNG DER ROLLE auf die Angriffs-Entscheidung (R6, 61-12): Faktor je Lage ("berg", "spez" = Belag, "aus" = frueh im Flachen); Sprinter spart sich fuer das Finale. Ohne Rolle exakt 1.
+  const ZF_RO_NEIG=Object.freeze({
+    kapitaen:Object.freeze({berg:1.0, spez:0.8, aus:0.3}),
+    helfer:Object.freeze({berg:0.2, spez:0.2, aus:0.2}),
+    bergfahrer:Object.freeze({berg:2.4, spez:0.5, aus:0.3}),
+    ausreisser:Object.freeze({berg:0.8, spez:0.8, aus:2.6}),
+    sprinter:Object.freeze({berg:0.25, spez:0.25, aus:0.15}),
+    spezialist:Object.freeze({berg:0.5, spez:2.4, aus:0.5})
+  });
+  const ZF_RO_SPRINT=1.35;   // Sprinter: sein Schlusssprint-Zuschlag zaehlt um diesen Faktor mehr
+  const zfRoNeig=(u,lage)=>{ const p=zfRoEintrag(u); const n=p&&ZF_RO_NEIG[p.rolle]; return n?(n[lage]??1):1; };
+  const zfRoSprint=(u)=>{ const p=zfRoEintrag(u); return p&&p.rolle==="sprinter"?ZF_RO_SPRINT:1; };
+  // "Geht mit, wenn … ausreisst": der benannte Mitspieler (oder jeder Gegner) wird sicher mitgegangen bzw. nachgejagt, solange er in Reichweite und bei Kraft ist
+  const zfRoGehtMit=(o,u)=>{ const p=zfRoEintrag(o); if(!p||!p.gehtMit)return false; return p.gehtMit==="gegner"?o.seite!==u.seite:(o.seite===u.seite&&p.gehtMit===u.n); };
+  // nur eine ausdrueckliche Rolle "kapitaen" (Aufstellung bzw. Messhebel) zaehlt; nie der Vorschlag (der fragt selbst nach dem Kapitaen)
+  const zfRoKapitaen=(seite)=>{ if(!zfRoAn())return null; const q=ZF_RO_QA&&ZF_RO_QA.rollen&&ZF_RO_QA.rollen[seite], p=q||zfRoAusAufstellung(seite); return p?LAEUFER.find(o=>o.seite===seite&&p[o.n]&&p[o.n].rolle==="kapitaen")||null:null; };
   // Dauerzustand "schneller"/"schonen" (Taktik, spaeter Live-Eingriff): Tempofaktor; der Verbrauch folgt in der dritten Potenz (zfZrZehr)
   const zfRoTempo=(u)=>{ const p=zfRoEintrag(u); return p&&p.tempo==="schneller"?ZF_RO.schneller:(p&&p.tempo==="schonen"?ZF_RO.schonen:1); };
   // Schwere Beine: wer in dieser Etappe im Wind gearbeitet hat, faehrt den Rest etwas langsamer (das ist die Zeit, die der Helfer zahlt)

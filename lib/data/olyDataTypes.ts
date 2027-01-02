@@ -8018,6 +8018,10 @@ export type LineupDraftModifierSide = {
    * Fehlt das Feld oder ein Eintrag, entscheidet der Motor nach Rolle und Persoenlichkeit. Nur TDM und Zeitfahren.
    */
   anweisungen?: Record<string, string> | null;
+  /** ROLLEN je Spieler (02.01., lib/rollen/rollen-plan.ts), nur Time Trial unter dem Stempel `rennRollen`. Fehlt ein Eintrag, gilt der Vorschlag. */
+  rollen?: Record<string, { rolle?: string | null; fuer?: string | null; gehtMit?: string | null }> | null;
+  /** Gewaehlte Grundtaktik der Rollen ("kapitaen" Standard | "ausgeglichen" | "angriff"). */
+  grundtaktik?: string | null;
   /**
    * ZURUF-PLAN (Konzept 4.2): höchstens zwei vorab gesetzte Wenn-dann-Anweisungen. Im Pilot
    * Wettessen bewusst NICHT gelesen — Bühnen-Würfe fallen vorab, Bühnen haben keinen Zuruf

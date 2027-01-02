@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { WertungsModusAnzeige } from "@/lib/resolve/wertungs-modus";
 import type { LegacyLineupFocusV2BoardProps } from "@/lib/lineups/legacy-lineup-board-props";
 import type { LineupRosterShortfall } from "@/lib/lineups/lineup-roster-shortfall";
@@ -160,6 +161,8 @@ export type EinsatzlisteProps = Pick<
    * ANWEISUNGEN (23.12., lib/lineups/anweisungen.ts): je Spieler eine von vier Anweisungen fuer TDM und Zeitfahren, `null` = automatisch
    * (nach Rolle und Persoenlichkeit). `aktiv` nur unter dem Stempel `charakterAnweisungen`. Fehlt die Prop, gibt es keinen Block.
    */
+  /** ROLLEN-BILDSCHIRM (02.01., app/foundation/rollen): Knopf beim Time-Trial-Block; `null`, wenn es keine Rollen gibt. */
+  rollenKnopf?: (disciplineSide: "d1" | "d2") => ReactNode;
   anweisungen?: {
     aktiv: boolean;
     spieler: (disciplineSide: "d1" | "d2") => Array<{ activePlayerId: string; name: string; slotNr: number }>;

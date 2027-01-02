@@ -168,7 +168,7 @@
   const zfZrHaelt=(u)=>{ const s=zfZrS(u); return !!(s&&s.halt&&u.pos<ZF_ZR.feldBis); };
   const zfZrOpfert=(u)=>{ const s=zfZrS(u); return !!(s&&s.opfer&&zfRfR6Rf(u)>=ZF_ZR.opferAus&&!u.leer&&!zfZsAn()); };
   const zfZrHaltung=(seite)=>zrAn()?zrHaltung(seite):"kapitaen";
-  const zfZrKapitaen=(seite)=>LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
+  const zfZrKapitaen=(seite)=>zfRoKapitaen(seite)||LAEUFER.find(o=>o.seite===seite&&zfRfSlot.get(o)===0)||LAEUFER.find(o=>o.seite===seite)||null;
   // ---- SPUERBARE FOLGEN (30.12., Stempel zurufWirkung; Chris: "hat das spuerbar mal positive und mal negative Auswirkungen?") ----
   // Jeder Ruf hat eine passende Lage aus Kraft und Rennstand. Passt er, gewinnt der Fahrer (beim Opfern der Kapitaen) rund `sekunden` Anzeige-s bis ins Ziel, passt er nicht, verliert er sie.
   // Die Sekunden werden als Tempofaktor auf den REST der Strecke verteilt (geklemmt fMin..fMax), darum wirkt ein spaeter Ruf etwas schwaecher. Kein Zufall ausser den Rutschern (wie bisher).
