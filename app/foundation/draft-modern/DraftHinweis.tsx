@@ -13,6 +13,7 @@
  * Seite (`StartWahlDialog`) — kurze Erklärung beider Wege, zwei große Knöpfe. „Erst Office ansehen“ schließt ihn nur bis zum
  * nächsten Laden der Seite; der Hinweis oben bleibt, und die Wahl bleibt offen, bis sie getroffen ist.
  */
+import { MACH_DU_OEFFNEN } from "@/app/foundation/assistentin/mach-du-modell";
 import { useCallback, useEffect, useState } from "react";
 
 import type { GameState } from "@/lib/data/olyDataTypes";
@@ -140,6 +141,19 @@ export function StartSchritteDialog({
         <button type="button" className="drf-wahl-opt haupt" onClick={onSchritt} data-testid="start-schritte-weiter">
           <b>{vorstandOffen ? "Zum Vorstand" : "Sponsor wählen"}</b>
         </button>
+        {vorstandOffen ? (
+          <button
+            type="button"
+            className="drf-wahl-spaeter"
+            data-testid="start-schritte-mach-du"
+            onClick={() => {
+              onSpaeter();
+              window.dispatchEvent(new Event(MACH_DU_OEFFNEN));
+            }}
+          >
+            Mach du: die Assistentin übernimmt das
+          </button>
+        ) : null}
         <button type="button" className="drf-wahl-spaeter" onClick={onSpaeter} data-testid="start-schritte-spaeter">
           Erst das Office ansehen
         </button>
