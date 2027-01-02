@@ -6,7 +6,6 @@
  */
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { bandZwischen, meinFamilienWort } from "@/lib/beziehungen/familie";
-import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
 import { beziehungFuer, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, wichtigkeitVon } from "@/lib/ereignisse/charakter";
@@ -19,6 +18,7 @@ import { mitTippWissen, tippLage, tippPreis } from "@/lib/ereignisse/tipp-aussic
 import type { EreignisFolge, EreignisOption, SpielerTipp, TippTyp, TippUrteil } from "@/lib/ereignisse/typen";
 import { EREIGNIS_FRIST_SPIELTAGE } from "@/lib/ereignisse/typen";
 import { kaufRahmen } from "@/lib/finance/vorstand-budgetfreigabe";
+import { loreAnlassAmServer } from "@/lib/resolve/lore-beziehungen-regel";
 import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import { istAuslandKlubId } from "@/lib/market/ausland-direktkauf";
 import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
@@ -65,7 +65,7 @@ const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Der Grund aus der Vorgeschichte der beiden ohne den Namens-Vorspann „A und B: “; `null` = keine. */
 export function tippAnlass(a: string, b: string): string | null {
-  const roh = loreAnlass(a, b);
+  const roh = loreAnlassAmServer(a, b);
   return roh ? roh.replace(/^Aus der Vorgeschichte: /, "").replace(/^[^:]{0,60} und [^:]{0,60}: /, "") : null;
 }
 
