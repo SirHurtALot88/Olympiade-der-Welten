@@ -55,7 +55,7 @@ describe("Suche: Seiten und Reiter", () => {
 
   it.each([
     ["kredite", "Kredite"],
-    ["depth chart", "Depth Chart"],
+    ["depth chart", "Plätze"],
     ["tabelle", "Tabelle"],
     ["zeitung", "Arenabote"],
     ["inbox", "Postfach"],

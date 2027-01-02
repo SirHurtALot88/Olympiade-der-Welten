@@ -13,6 +13,7 @@ const host = lies("app/foundation/teams-v2/FoundationTeamsViewHost.tsx");
 const modern = lies("app/foundation/team-modern/TeamModern.tsx");
 const depth = lies("app/foundation/team-modern/TeamDepthChart.tsx");
 const css = lies("app/foundation/team-modern/team-modern.css");
+const kader = lies("app/foundation/team-modern/KaderUebersicht.tsx");
 
 describe("Team-Seite: Verdrahtung", () => {
   it("Schiene und Primaernavigation heissen „Kader“, nicht „Teams“", () => {
@@ -32,7 +33,7 @@ describe("Team-Seite: Verdrahtung", () => {
     expect(modern).not.toMatch(/user_local|ramona_local|teams\[0\]/);
   });
 
-  it("die Reiter der Seite stehen im Kopf: Kader, Depth Chart, Verträge, Transfers, Profil, Alle Teams", () => {
+  it("die Reiter der Seite stehen im Kopf: Kader, Plätze, Einsätze, Verträge, Kabine, dazu Transfers, Profil, Alle Teams", () => {
     const kopf = lies("app/foundation/team-modern/TeamKopf.tsx");
     for (const id of ["roster", "depth", "contracts", "transfer", "profile", "liga"]) expect(kopf).toContain(`id: "${id}"`);
     expect(modern).toContain("<TeamKopf");
@@ -59,8 +60,8 @@ describe("Team-Seite: Karten", () => {
   });
 
   it("Moral als Gesicht (BcMoralGesicht), Form als Pfeil, Verletzte gekennzeichnet", () => {
-    expect(modern).toContain("BcMoralGesicht");
-    expect(modern).toContain("BcFormPfeil");
+    expect(kader).toContain("BcMoralGesicht");
+    expect(kader).toContain("BcFormPfeil");
     expect(modern).toContain("verletzt");
   });
 
@@ -81,22 +82,22 @@ describe("Team-Seite: Karten", () => {
   });
 });
 
-describe("Team-Seite: Karte „Bild zuerst“ (27.12.)", () => {
-  const kartenCss = lies("app/foundation/team-modern/kader-karte.css");
+describe("Team-Seite: Kader nach Skizze (02.01.)", () => {
+  const kaderCss = lies("app/foundation/team-modern/kader-uebersicht.css");
 
-  it("öffnet bei Maus, gewählter Karte (Klick, Antippen, Pfeiltasten), Tastaturfokus und Schalter", () => {
-    expect(kartenCss).toContain("@media (hover: hover)");
-    expect(kartenCss).toContain(".kkarte.is-gewaehlt .kk-sp");
-    expect(modern).toContain("e.detail > 0");
-    expect(kartenCss).toContain(":focus-visible");
-    expect(kartenCss).toContain(".kk-alle .kkarte .kk-sp");
-    expect(modern).toContain('data-testid="team-werte-zeigen"');
-    expect(modern).toContain("WERTE_ZEIGEN_SCHLUESSEL");
+  it("Karten, Spalte zum gewählten Spieler und Rangleiste stehen in der neuen Komponente", () => {
+    for (const teil of ["<KaderKarten", "spielerSpalte(", "<KaderRangLeiste"]) expect(modern).toContain(teil);
+    for (const text of ["So gut ist er", "Seine Punkte", "Profil öffnen", "Verlängern", "Verkaufen"]) expect(kader).toContain(text);
   });
 
-  it("Karte trägt keine eigene Schrift und keinen node-Import", () => {
-    expect(kartenCss).not.toMatch(/font-family\s*:/);
-    expect(lies("app/foundation/team-modern/KaderKarte.tsx")).not.toMatch(/from\s+["']node:/);
+  it("PP je Bereich und je Disziplin kommen aus dem Punkte-Ledger, Karriereende nur, wenn man davon weiß", () => {
+    expect(modern).toContain("baueTeamPpEinsaetze");
+    expect(modern).toContain("istLetzteSaison(");
+  });
+
+  it("keine eigene Schrift, kein node-Import", () => {
+    expect(kaderCss).not.toMatch(/font-family\s*:/);
+    expect(kader).not.toMatch(/from\s+["']node:/);
   });
 });
 

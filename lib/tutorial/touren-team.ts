@@ -17,7 +17,7 @@ export const TEAM_SCHRITTE: readonly TourSchritt[] = [
   {
     id: "team.reiter", art: "I", ziel: t("team-kacheln"), ansichten: ["teams"],
     titel: "Dein Kader in Reitern",
-    was: "Kader, Depth Chart, Verträge, Transfers, Profil, Kapitän und Alle Teams sind je ein Reiter. Auf jedem steht eine Kurzzahl.",
+    was: "Kader, Plätze, Einsätze, Verträge und Kabine sind je ein Reiter mit Kurzzahl. Rechts daneben klein: Transfers, Profil und Alle Teams.",
     tust: "Reiter anklicken. Bei fremden Teams kannst du nur ansehen.",
     wirkt: "Nichts wird gebucht, du schaust nur.",
   },
