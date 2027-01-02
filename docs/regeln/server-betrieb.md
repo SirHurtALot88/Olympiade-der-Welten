@@ -374,3 +374,10 @@ Stellschrauben in `deploy/hetzner/.env`, leer = Standard:
 - Spieltags-Vorschau und Ausrüstungs-Momentaufnahmen der Vorsaison fallen beim Saisonwechsel weg.
 - Die Marktwert-Signatur ist ein Streuwert statt der rund 1 MB langen Werteliste.
 - Baseline-Prüfmeldungen: höchstens 50 (ältere Stände mit mehr behalten ihren Bestand).
+
+## Speichern ohne Antwort (02.01.)
+
+Gemeldet vom PC (1.1.): „Auto-Save … AbortError“, danach Konflikte (409). Bricht ein volles Speichern ab, hat der Server oft trotzdem geschrieben.
+Jede Sendung trägt deshalb eine `schreibId`; liegt beim Server noch genau der Stand aus einer eigenen, unbeantworteten Sendung, wird die nächste angenommen
+(`lib/persistence/eigener-schreibstand.ts`, Browser `lib/foundation/speicher-wiederholung.ts`). Jeder fremde Schreibvorgang bleibt ein Konflikt. Fehlgeschlagenes
+Speichern wird von selbst wiederholt (5 s bis 60 s), das Zeitlimit fürs Speichern ist 90 s, und beim zweiten Konflikt in Folge lädt die Seite sich einmal neu.
