@@ -417,6 +417,14 @@ export async function runAngeboteAbgleich(prisma: PrismaClient, fetchFn: typeof 
       ohneArtikel: r.plan.ohneArtikel.slice(0, LISTEN_CAP).map((l) => ({ itemId: l.itemId, title: l.title, price: l.price, quantity: l.quantity, startTime: l.startTime ?? null })),
     };
     await speichereStand(prisma, stand);
+    // Beendete Angebote (seit mindestens einem Tag) stilllegen: Bestand in Billbee und LEC auf 0 (Chris 02.01.2027). Nur bei vollständigem Abruf; ein Fehler lässt den Abgleich nicht scheitern.
+    if (listings.length >= MIN_ANGEBOTE_FUER_BEENDET) {
+      try {
+        await (await import("../billbee/stilllegung")).stilllegeBeendete(prisma, { now });
+      } catch {
+        /* wird beim nächsten Lauf erneut versucht */
+      }
+    }
     return { ok: true, stand };
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
