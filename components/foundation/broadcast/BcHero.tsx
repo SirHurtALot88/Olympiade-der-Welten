@@ -55,34 +55,6 @@ export function BcHero({
   );
 }
 
-/**
- * REITER-ZEILE (Chris, 02.01.: „dann sind KPI, logo, etc immer in den ersten beiden zeilen“): Wappen und Reiter in EINER Zeile
- * direkt unter der obersten Leiste. Die Reiter tragen die wichtigen Zahlen selbst (`wert`, `wertNote`), die Erklärung steht im
- * `hover` des Reiters. Eine Seite mit dieser Zeile braucht keine eigene Kennzahlen-Zeile und keinen Hero-Kopf.
- * Die Zeile ist so hoch wie die Kennzahlen der obersten Leiste (zwei Textzeilen: Name, Zahl). Zahlen ohne eigenen Reiter
- * stehen als `BcReiterKachel` (nicht anklickbar) in derselben Zeile:
- *
- *   <BcReiterZeile wappen={url}>
- *     <BcReiter aktiv={…} onClick={…} titel="Kasse" symbol={…} wert="2,9" wertNote="C heute" hover={…} />
- *     <BcReiterKachel titel="Fans" wert="12.025" />
- *   </BcReiterZeile>
- */
-export function BcReiterZeile({ wappen, wappenAlt, children, className }: { wappen?: string | null; wappenAlt?: string; children: ReactNode; className?: string }) {
-  return (
-    <header className={`bc-reiterzeile${className ? ` ${className}` : ""}`} aria-label={wappenAlt}>
-      {wappen ? (
-        <div className="bc-reiterzeile__wappen">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={wappen} alt={wappenAlt ?? ""} />
-        </div>
-      ) : null}
-      <div className="bc-reiterzeile__reiter" role="tablist">
-        {children}
-      </div>
-    </header>
-  );
-}
-
 /** Wichtige Zahl in der Reiter-Zeile, zu der es keinen Reiter gibt: gleiche Form, nicht anklickbar. */
 export function BcReiterKachel({ titel, wert, wertNote, hover, testId }: { titel: ReactNode; wert: ReactNode; wertNote?: ReactNode; hover?: ReactNode; testId?: string }) {
   const kachel = (ausloeser?: HoverKarteAusloeser<HTMLDivElement>) => (
