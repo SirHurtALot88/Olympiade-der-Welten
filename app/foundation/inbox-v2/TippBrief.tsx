@@ -28,6 +28,22 @@ type HoverKartenDivProps = React.HTMLAttributes<HTMLDivElement> & { ref: React.R
 const zahl = (x: number) => x.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 const spanne = (von: number, bis: number) => (von === bis ? zahl(von) : `${zahl(von)} bis ${zahl(bis)}`);
 
+/** Auge und Herz auf den Antworten, wie in der Skizze. */
+function KnopfZeichen({ art }: { art: "auge" | "herz" }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {art === "auge" ? (
+        <>
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      ) : (
+        <path d="M12 20s-8-4.9-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 6.1-8 11-8 11z" />
+      )}
+    </svg>
+  );
+}
+
 export default function TippBrief({
   eintrag,
   gameState,
@@ -126,8 +142,10 @@ export default function TippBrief({
                 <i className="tpb-jetzt" style={{ left: ort(tipp.rang) }} />
               </div>
               <div className="tpb-skala">
-                <span>1</span>
-                <span>heute {tipp.rang}</span>
+                <span>Platz 1</span>
+                <span>
+                  <u className="tpb-punkt" /> heute {tipp.rang} · <u className="tpb-punkt tpb-mit" /> mit {freund?.name} {spanne(tipp.rangVon, tipp.rangBis)}
+                </span>
                 <span>{tipp.ligaGroesse}</span>
               </div>
             </>
@@ -205,6 +223,7 @@ export default function TippBrief({
           <div className="tpb-knoepfe">
             {(eintrag.optionen ?? []).map((o) => (
               <button key={o.id} type="button" className="tpb-knopf" title={o.detail} disabled={schreibgeschuetzt} onClick={() => onAntwort(eintrag.id, o.id)} data-testid={`ereignis-option-${o.id}`}>
+                {o.id === "scout" ? <KnopfZeichen art="auge" /> : o.id === "zusagen" ? <KnopfZeichen art="herz" /> : null}
                 {o.label}
               </button>
             ))}
