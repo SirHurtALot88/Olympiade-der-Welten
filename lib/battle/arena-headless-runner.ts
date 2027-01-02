@@ -30,6 +30,7 @@ import { takeshiPoolUmschlag } from "@/lib/resolve/takeshi-pool";
 import { sozialBausteinUmschlag } from "@/lib/resolve/sozial-baustein";
 import { kampfRegelFuer } from "@/lib/resolve/kampf-regel";
 import { kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
+import { podFormatUmschlag } from "@/lib/battle/pod-format-umschlag";
 import { minidmFallenUmschlag } from "@/lib/resolve/minidm-fallen";
 import { battlefieldBundUmschlag } from "@/lib/resolve/battlefield-bund";
 import { dauerRegelFuer } from "@/lib/resolve/dauer-nach-kadergroesse";
@@ -1577,6 +1578,7 @@ export async function runMiniDmFfaPodFixtures(
         gast: bootstrapPod.kaderJeTeam[1],
         aufstellung: {},
         mutatoren: options.mutatoren ?? [],
+        ...podFormatUmschlag(gameState, "mini-dm", options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null),
       },
     );
 
@@ -2118,7 +2120,7 @@ export async function runBattlefieldPodFixtures(
       (kader) => {
         (window as unknown as { __olyArenaKader?: unknown }).__olyArenaKader = kader;
       },
-      { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1], aufstellung: {}, mutatoren: options.mutatoren ?? [] },
+      { heim: bootstrapPod.kaderJeTeam[0], gast: bootstrapPod.kaderJeTeam[1], aufstellung: {}, mutatoren: options.mutatoren ?? [], ...podFormatUmschlag(gameState, "battlefield", options.matchdayId !== undefined ? options.matchdayId : gameState.matchdayState?.matchdayId ?? null) },
     );
     await page.goto(pathToFileURL(seitenPfad).href);
     const rohErgebnisse = await page.evaluate(simuliereBattlefieldPodsImBrowser, {

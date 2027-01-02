@@ -84893,7 +84893,7 @@ function hypot(...werte) {
   // Chris, 15.12.: "Genauso wie Schiedsrichter, wie agieren die Schiedsrichter, was passiert, etc. Das muss alles rein." und: ein Schiri darf nicht dauernd mit gezueckter Karte
   // herumlaufen, die Karte steckt am Hosenbund und kommt nur beim Urteil (Figuren Okto Binde und Brando Bizeps, PR #2350). Kern: lib/resolve/schiri-kern.ts (Regeln, Charaktere),
   // Stempel lib/resolve/schiri-regel.ts (`seasonState.schiriRegel`, Server-Standard AUS, Schalter OLY_SCHIRI=an). Doku docs/design/schiri-zeitfahren-15-12.md.
-  // GATE: nur mit `zfSchiriAn()` = Kontakt-System an (zfKoAn) UND Umschlag `formatByDisciplineId.schiri==="neu"` (oder Messhebel schiriQa). Ohne Gate ist jede Funktion hier ein Nichts: kein rr(),
+  // GATE: nur mit `zfSchiriAn()` = Kontakt-System an (zfKoAn) UND Umschlag `formatByDisciplineId.schiri` = "neu" (Einzel-Umschlag) bzw. "an" (Umschlag "alle") (oder Messhebel schiriQa). Ohne Gate ist jede Funktion hier ein Nichts: kein rr(),
   // kein Zuschlag, kein Bild; die Wertung bleibt bit-gleich. Zustaende nur in WeakMaps und in `zfSchiriRn` (je Rennen), nichts an Laeufer-Objekten (Fingerabdruck); kein Math.random().
   // WAS ES TUT: Der Schiri laeuft am Wegrand mit dem Feld (Mitte der Fahrenden). Jeder Kontakt, den das Kontakt-System schon aus echter Naehe rechnet (Rausschub, Lava-Sturz, misslungener Angriff;
   // 64-06 zfKoBegegnung), geht als Ereignis an den Kern. Der Kern entscheidet: sauber, nicht gesehen, Verwarnung, Zeitstrafe, Platzverweis. Wie gut er sieht, haengt an seinem Abstand zum Geschehen.
@@ -84992,7 +84992,9 @@ function hypot(...werte) {
   function zfSchiriAn(){
     if(!zfKoAn)return false;
     if(ZF_SCHIRI_QA!=null)return ZF_SCHIRI_QA!==false&&!(typeof ZF_SCHIRI_QA==="object"&&ZF_SCHIRI_QA.aus);
-    return !!(echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiri==="neu");
+    // "an" ist derselbe Stempel im Umschlag "alle" (das TDM schreibt dort dasselbe Feld): ohne ihn pfiff in der Arena niemand, in der Buchung schon (02.01., docs/regeln/gezeigt-gebucht.md).
+    const f=echterKader&&echterKader.formatByDisciplineId&&echterKader.formatByDisciplineId.schiri;
+    return f==="neu"||f==="an";
   }
   const zfSchiriZeigt=()=>!stumm&&zfSchiriAn();
   // Zeitaufschlag (Sim-Sekunden) auf die Etappenzeit; 0 ohne Schiri (bahnZeit in 52-02 addiert ihn)

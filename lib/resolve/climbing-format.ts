@@ -66,6 +66,7 @@ import { buehneInhaltFuer, buehneInhaltUmschlagAlle, type BuehneInhaltRegel } fr
 import { spielzeitRegelFuer, spielzeitUmschlag, spielzeitUmschlagAlle, type SpielzeitRegel } from "@/lib/resolve/spielzeit-regel";
 import { arenaKernFuer, arenaKernUmschlag } from "@/lib/resolve/arena-kern";
 import { kampfartNachtragFuer, kampfartUmschlag, type KampfartUmschlag } from "@/lib/resolve/kampfart-nachtrag";
+import { podKampfartFuer, podKampfartWeglassen } from "@/lib/resolve/pod-kampfart";
 import { tdmFormatFuer, tdmFormatUmschlag } from "@/lib/resolve/tdm-format";
 import { kampfLeichtFuer, kampfLeichtUmschlag } from "@/lib/resolve/kampf-leicht";
 import { kampfRollenFuer, kampfRollenUmschlag } from "@/lib/resolve/kampf-rollen";
@@ -368,6 +369,7 @@ export function arenaFormatByDisciplineId(
     Parameters<typeof arenaKernFuer>[0] &
     Parameters<typeof kampfartNachtragFuer>[0] &
     Parameters<typeof kampfartUmschlag>[0] &
+    Parameters<typeof podKampfartFuer>[0] &
     Parameters<typeof tdmFormatFuer>[0] &
     Parameters<typeof fechtenPlankeFuer>[0] &
     Parameters<typeof spurtTackleNaeheFuer>[0] &
@@ -407,7 +409,8 @@ export function arenaFormatByDisciplineId(
   const kern = disziplin && KERN_DISZIPLINEN.has(disziplin) ? arenaKernUmschlag(gameState, matchdayId) : {};
   const mitKern0 = kern.arenaKern ? { ...(mitRueckfall ?? {}), ...kern } : mitRueckfall;
   // KAMPFART-NACHTRAG (30.12.): nur Kampf-Disziplinen und I-Spy; ohne neue Regel und ohne eigene Figuren bleibt der Umschlag wie vorher.
-  const art = kampfartUmschlag(gameState, disziplin, matchdayId);
+  // POD-KAMPFART (02.01.): Battlefield und Mini-DM wurden bis dahin ohne Kampfart gebucht; so ein Spieltag wird auch ohne gezeigt.
+  const art = podKampfartWeglassen(gameState, disziplin, matchdayId) ? ({} as KampfartUmschlag) : kampfartUmschlag(gameState, disziplin, matchdayId);
   const mitKern = art.kampfartNachtrag || art.kampfartEigen ? { ...(mitKern0 ?? {}), ...art } : mitKern0;
   // TDM-FORMAT (13.12., P7): nur fuer TDM (und "alle"); nur der Rueckweg "serie" reist mit, ohne Feld rechnet der Motor das Respawn-Format.
   const tdm = disziplin === "tdm" || disziplin === "alle" ? tdmFormatUmschlag(gameState, matchdayId) : {};
