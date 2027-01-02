@@ -63,6 +63,19 @@ function runMigrations(database: Database.Database) {
       FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
     );
 
+    -- ARENABOTE (02.01.): die von Claude geschriebenen Ueberschriften und Texte, eine Zeile je Meldung (lib/zeitung/redaktion.ts).
+    CREATE TABLE IF NOT EXISTS zeitung_texte (
+      save_id TEXT NOT NULL,
+      season_id TEXT NOT NULL,
+      nr INTEGER NOT NULL,
+      schluessel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      payload_json TEXT,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (save_id, season_id, nr, schluessel),
+      FOREIGN KEY (save_id) REFERENCES saves(save_id) ON DELETE CASCADE
+    );
+
     -- Saison-Chronik (31.12.): volle Zeilen je Saison und Art, gepackt, nur bei Bedarf gelesen (lib/persistence/saison-chronik.ts).
     CREATE TABLE IF NOT EXISTS saison_chronik (
       save_id TEXT NOT NULL,

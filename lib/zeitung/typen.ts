@@ -4,7 +4,7 @@
  */
 
 /** Ein Textstueck: Klartext oder ein anklickbarer Spieler- bzw. Klubname. */
-export type Stueck = string | { art: "spieler" | "klub"; id: string; name: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
+export type Stueck = string | { art: "spieler" | "klub" | "manager"; id: string; name: string; /** Nur Manager: der Klub, dessen Seite der Klick oeffnet. */ klubId?: string; /** Klubkuerzel hinter einem Spielernamen. */ kuerzel?: string; /** Karte beim Drueberfahren (nur Geschichten). */ info?: NamenInfo };
 export type NamenInfo = { klasse: string | null; verein: string | null; bild: string | null; initialen: string };
 export type Text = Stueck[];
 
@@ -105,6 +105,8 @@ export type ZeitungsArchivEintrag = { seasonId: string; nr: number; meldungen: M
 export type BlattSpieler = { id: string; name: string; kuerzel?: string; bild: Bild };
 export type BlattKlub = { id: string; name: string; logo: string | null };
 export type Blatt = {
+  /** Das wechselnde Feld neben der Titelgeschichte. */
+  ueberraschung?: import("@/lib/zeitung/ueberraschung").Ueberraschung | null;
   tabellen: Array<{ liga: number | null; zeilen: Array<BlattKlub & { rang: number; punkte: number; sprung: number }> }>;
   ergebnisse: Array<{ liga: number | null; paarungen: Array<{ a: BlattKlub; b: BlattKlub; stand: string }> }>;
   beste: Array<BlattSpieler & { klub: BlattKlub; pp: number }>;

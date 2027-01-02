@@ -2,12 +2,13 @@
  * EINE STELLE fuer alle Meldungen (Chris, 02.01.): jeder Klub- und Spielername ist anklickbar, auch in Ueberschriften; hinter
  * einem Spielernamen steht das Klubkuerzel; jede Meldung hat ein Bild (Spieler, sonst Wappen).
  */
+import { managerZiele } from "@/lib/namen/manager";
 import { weltKlub } from "@/lib/schatten/schatten-anzeige";
 import type { Saison } from "@/lib/zeitung/lage";
 import type { Bild, Meldung, Stueck, Text } from "@/lib/zeitung/typen";
 import { klubAnzeige, spielerBild } from "@/lib/zeitung/wechsel";
 
-type Ziel = { art: "spieler" | "klub"; id: string; name: string };
+type Ziel = Exclude<Stueck, string>;
 
 const maskiert = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -15,15 +16,17 @@ const maskiert = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function verlinkeText(t: Text, ziele: Ziel[]): Text {
   if (!ziele.length) return t;
   const nachName = new Map(ziele.map((z) => [z.name, z]));
-  const muster = new RegExp(`(?<![\\p{L}\\p{N}])(${[...nachName.keys()].sort((a, b) => b.length - a.length).map(maskiert).join("|")})(?![\\p{L}\\p{N}])`, "gu");
+  const muster = new RegExp(`(?<![\\p{L}\\p{N}])(${[...nachName.keys()].sort((a, b) => b.length - a.length).map(maskiert).join("|")})(?=s?(?![\\p{L}\\p{N}]))`, "gu");
   return t.flatMap((s): Text => {
     if (typeof s !== "string") return [s];
     const aus: Text = [];
     let ab = 0;
     for (const m of s.matchAll(muster)) {
       if (m.index! > ab) aus.push(s.slice(ab, m.index));
-      aus.push({ ...nachName.get(m[1]!)! });
-      ab = m.index! + m[1]!.length;
+      // Genitiv: das „s“ bleibt am Namen.
+      const ende = m.index! + m[1]!.length + (s[m.index! + m[1]!.length] === "s" ? 1 : 0);
+      aus.push({ ...nachName.get(m[1]!)!, name: s.slice(m.index!, ende) });
+      ab = ende;
     }
     if (ab < s.length) aus.push(s.slice(ab));
     return aus;
@@ -55,6 +58,9 @@ function ueberTexte(m: Meldung, f: (t: Text) => Text): Meldung {
     text: m.text.map(f),
     ...(m.unter ? { unter: f(m.unter) } : {}),
     ...(m.grund ? { grund: f(m.grund) } : {}),
+    ...(m.lore ? { lore: f(m.lore) } : {}),
+    ...(m.zitat ? { zitat: { ...m.zitat, von: f(m.zitat.von) } } : {}),
+    ...(m.balken ? { balken: { ...m.balken, zeilen: m.balken.zeilen.map((z) => ({ ...z, name: f(z.name) })) } } : {}),
     ...(m.kasten ? { kasten: { ...m.kasten, text: f(m.kasten.text) } } : {}),
     ...(m.liste ? { liste: { ...m.liste, zeilen: m.liste.zeilen.map((z) => ({ ...z, name: f(z.name), zusatz: f(z.zusatz) })) } } : {}),
   };
@@ -71,13 +77,14 @@ export function verlinke(m: Meldung, saison: Saison, nr: number, kuerzel = kuerz
     const p = saison.spieler(id);
     if (p) ziele.push({ art: "spieler", id, name: p.name });
   }
+  ziele.push(...managerZiele(saison.gameState));
   const aus = ueberTexte(m, (t) => verlinkeText(t, ziele));
 
   // Bild: der erste genannte Spieler, sonst der erste genannte Klub.
   if (!aus.bild) {
     const stuecke = alleStuecke(aus).filter((s): s is Exclude<Stueck, string> => typeof s !== "string");
     const s = stuecke.find((x) => x.art === "spieler") ?? stuecke.find((x) => x.art === "klub") ?? (aus.klubs[0] ? { art: "klub" as const, id: aus.klubs[0], name: "" } : null);
-    if (s) aus.bild = bildVon(saison, s.art, s.id);
+    if (s) aus.bild = bildVon(saison, s.art as "spieler" | "klub", s.id);
   }
 
   // Kuerzel hinter jedem Spieler einmal je Meldung, zuerst im Text, sonst in der Ueberschrift.

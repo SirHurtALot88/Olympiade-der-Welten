@@ -514,6 +514,7 @@ export const SAVE_CHILD_TABLES = [
   "season_states",
   "season_archiv",
   "saison_chronik",
+  "zeitung_texte",
   "matchday_states",
   "game_metadata",
   "teams",

@@ -33,6 +33,7 @@ const ENV = [
   "OLY_LIGA_DRAFT_MODUS",
   "OLY_KI_DRAFT_CLAUDE",
   "ANTHROPIC_API_KEY",
+  "OLY_CLAUDE_KEY",
   "OLY_KI_DRAFT_CLAUDE_VERBRAUCH_DATEI",
   "OLY_KI_DRAFT_CLAUDE_DECKEL_USD",
   "OLY_KI_DRAFT_CLAUDE_ZEIT_MS",
@@ -108,6 +109,7 @@ beforeAll(async () => {
   process.env.OLY_KI_DRAFT_CLAUDE = "an";
   process.env.OLY_KI_DRAFT_CLAUDE_VERBRAUCH_DATEI = path.join(ordner, "verbrauch.json");
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.OLY_CLAUDE_KEY;
   const { createPersistenceService } = await import("@/lib/persistence/persistence-service");
   dienst = await import("@/lib/draft/liga-draft-dienst");
   persistence = createPersistenceService();
@@ -124,6 +126,7 @@ beforeAll(async () => {
 afterEach(() => {
   setzeClaudeDraftFetch(null);
   delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.OLY_CLAUDE_KEY;
   delete process.env.OLY_KI_DRAFT_CLAUDE_SCHWELLE;
   delete process.env.OLY_KI_DRAFT_CLAUDE_TEAMS;
   delete process.env.OLY_KI_DRAFT_CLAUDE_ZEIT_MS;

@@ -303,7 +303,7 @@ export function draftAusgabeNachholbar(gameState: GameState): boolean {
 }
 
 /** Welche Ausgaben es gibt. Die Draft-Ausgabe (0) erscheint mit dem Ende des Drafts und bleibt danach im Archiv. */
-function verfuegbareAusgaben(gameState: GameState): number[] {
+export function verfuegbareAusgaben(gameState: GameState): number[] {
   const fertig = fertigeSpieltage(gameState);
   const gedruckt = (gameState.seasonState.zeitungsArchiv ?? []).some((e) => e.seasonId === gameState.season.id && e.nr === 0);
   return gedruckt || (fertigerDraft(gameState) && draftAusgabeNachholbar(gameState)) ? [0, ...fertig] : fertig;

@@ -45,13 +45,14 @@ export function NamenText({ text, selbstId }: { text: string; selbstId?: string 
       {teile.map((s, i) => {
         if (typeof s === "string") return <span key={i}>{s}</span>;
         const sprung = s.id === selbst ? null : s.art === "spieler" ? zumSpieler : zumKlub;
+        const ziel = s.art === "manager" ? (s.klubId ?? s.id) : s.id;
         return (
           <span key={i} className="namen-halt" onMouseEnter={(e) => verankere(e.currentTarget)} onFocus={(e) => verankere(e.currentTarget)}>
-            <button type="button" className="namen-name" aria-disabled={!sprung} onClick={() => sprung?.(s.id)}>
+            <button type="button" className="namen-name" aria-disabled={!sprung} onClick={() => sprung?.(ziel)}>
               {s.name}
             </button>
             {s.kuerzel ? <small className="namen-kz"> {s.kuerzel}</small> : null}
-            {s.art === "spieler" && s.info ? <NamenKarte name={s.name} info={s.info} ort={ort} /> : null}
+            {s.art !== "klub" && s.info ? <NamenKarte name={s.name} info={s.info} ort={ort} /> : null}
           </span>
         );
       })}
