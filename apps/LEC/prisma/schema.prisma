@@ -534,8 +534,24 @@ model TaxVoucher {
   /// Display-/Händlerkauf ist gebucht, die Rechnung fehlt noch (Chris 02.01.2027): zählt als 19-%-Ware, die Vorsteuer steht bis zur Rechnung nur als „offen“ daneben.
   rechnungFehlt Boolean @default(false)
   createdAt DateTime @default(now())
+  files     TaxVoucherFile[]
 
   @@index([day])
+}
+
+/// Eingangsrechnung (PDF oder Bild) zu einem Beleg (Chris 02.01.2027). Liegt nur in der LEC-Datenbank (wird mit ihr gesichert), nie im Repo,
+/// abrufbar nur mit Anmeldung (nicht mit dem Agent-Token).
+model TaxVoucherFile {
+  id        String     @id @default(cuid())
+  voucherId String
+  voucher   TaxVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  name      String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime   @default(now())
+
+  @@index([voucherId])
 }
 
 /// Schnappschuss je importiertem Kampagnenbericht (Anzeigen, Chris 05.12.2026): Grundlage für ROAS-Verlauf und die Schritt-Regel.

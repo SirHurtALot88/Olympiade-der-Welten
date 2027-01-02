@@ -17,6 +17,6 @@ export function agentZugangErlaubt(method: string, pathname: string): boolean {
   if (method === "POST" && pathname === AGENT_SCHREIBWEG) return true;
   if (method !== "GET" && method !== "HEAD") return false;
   if (!pathname.startsWith("/api/")) return false;
-  const gesperrt = ["/api/auth", "/api/agent-token", "/api/widget-schluessel"];
+  const gesperrt = ["/api/auth", "/api/agent-token", "/api/widget-schluessel", "/api/tax/vouchers/file"];
   return !gesperrt.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
