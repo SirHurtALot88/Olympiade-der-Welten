@@ -7,7 +7,7 @@
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { bandZwischen, meinFamilienWort } from "@/lib/beziehungen/familie";
 import { zusammenSatz } from "@/lib/beziehungen/bekannte";
-import { loreAnlass } from "@/lib/beziehungen/lore-beziehungen";
+import { loreAnlass } from "@/lib/resolve/lore-beziehungen-regel";
 import { beziehungFuer, eintragVon, spielerBeziehungenVon } from "@/lib/beziehungen/spieler-beziehungen";
 import { ereignisEintraege } from "@/lib/ereignisse/buch";
 import { WICHTIGKEIT_WORT, wichtigkeitVon } from "@/lib/ereignisse/charakter";
