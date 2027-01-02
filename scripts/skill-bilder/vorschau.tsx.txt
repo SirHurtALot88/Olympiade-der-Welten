@@ -1,7 +1,0 @@
-import React from "react";
-import { createRoot } from "react-dom/client";
-import { SkillReiter } from "@/app/foundation/spielerprofil/TabSkills";
-import { skillStandFuer } from "@/lib/skills/skill-stand";
-const q = new URLSearchParams(location.search);
-const stand = skillStandFuer({ stempel: { saat: 5, abSaison: 1 }, playerId: q.get("p") ?? "lyrna", unterklassen: ["Druid", "Jungle", "Warlock"], alter: Number(q.get("a") ?? 25), saison: 1 });
-createRoot(document.getElementById("r")!).render(<SkillReiter stand={stand} unterklasse="Druid" eigen={!q.get("fremd")} />);

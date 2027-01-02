@@ -1,12 +1,13 @@
 /* Reiter „Skills“ (02.01.): gemalter Baum links, drei Sets rechts. Ein Bildschirm, kein Seitenscroll. */
-.skl { --skl-gold: #ffe3a0; --skl-leise: #b9ae95; display: flex; gap: 16px; height: 100%; min-height: 0; justify-content: center; color: #efe6d2; font-family: var(--schrift-zahl), sans-serif; }
+.skl { --skl-gold: #ffe3a0; --skl-leise: #b9ae95; width: 100%; display: flex; gap: 16px; height: 100%; min-height: 0; justify-content: center; color: #efe6d2; font-family: var(--schrift-zahl), sans-serif; }
 .skl h3 { font-family: var(--schrift-haus), Georgia, serif; font-weight: 400; color: var(--skl-gold); margin: 0; line-height: 1.05; }
 .skl small { display: block; color: var(--skl-leise); font-size: 15px; }
 .skl--leer { flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .skl--leer h3 { font-size: 30px; }
 .skl-bild { display: block; width: 100%; aspect-ratio: 1; background: url(/skills/skill-bilder.webp) no-repeat; background-size: 800% 600%; }
 
-.skl-buehne { flex: 1 1 auto; min-width: 0; min-height: 0; container-type: size; }
+.skl-links { flex: 0 0 66%; display: flex; flex-direction: column; gap: 6px; min-width: 0; height: 100%; }
+.skl-buehne { flex: 1 1 0; min-height: 0; container-type: size; }
 .skl-baum { position: relative; width: min(100cqw, 137.7cqh); aspect-ratio: 1240 / 900; container-type: inline-size; background-size: 100% 100%; border: 1px solid #2d3a34; margin: 0 auto; overflow: hidden; }
 .skl-baum > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .skl-glut { fill: none; stroke: var(--c); stroke-width: 15; opacity: .45; filter: blur(6px); }
@@ -31,7 +32,15 @@
 .skl-pfad small { font-family: var(--schrift-zahl), sans-serif; font-size: clamp(11px, 1.3cqw, 20px); color: #d8d2c0; }
 .skl-pfad--neben { color: #a8f0d0; font-size: clamp(14px, 1.8cqw, 28px); }
 
-.skl-karte { position: absolute; right: 1.4cqw; top: 1.4cqw; width: 28cqw; max-height: calc(100% - 2.8cqw); overflow: auto; z-index: 5; padding: 1.4cqw; background: linear-gradient(#17130ff2, #0b0a08f5); border: 2px solid #6b4c22; box-shadow: 0 16px 50px #000c; font-size: clamp(13px, 1.4cqw, 20px); line-height: 1.25; }
+.skl-rechts { position: absolute; right: 1.4cqw; top: 1.4cqw; bottom: 1.4cqw; width: 28cqw; z-index: 5; display: flex; flex-direction: column; gap: 1cqw; min-height: 0; }
+.skl-karte, .skl-lernen { padding: 1.2cqw; background: linear-gradient(#17130ff2, #0b0a08f5); border: 2px solid #6b4c22; box-shadow: 0 16px 50px #000c; font-size: clamp(13px, 1.4cqw, 20px); line-height: 1.25; }
+.skl-karte { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.skl-lernen { flex: 0 0 auto; margin-top: auto; display: grid; gap: 4px; }
+.skl-lernen h3 { font-size: clamp(16px, 1.7cqw, 26px); }
+.skl .skl-lernen button { display: flex; gap: .9cqw; align-items: center; text-align: left; background: none; border: 0; padding: 2px; font: inherit; color: #a8a392; cursor: pointer; }
+.skl-lernen button .skl-bild { width: 3.4cqw; flex: none; filter: grayscale(.8) brightness(.75); }
+.skl-lernen b { display: block; color: #d8d2c0; }
+.skl-lernen p { margin: 0; }
 .skl-karte header { display: flex; gap: 1cqw; align-items: center; border-bottom: 1px solid #4a3719; padding-bottom: .8cqw; margin-bottom: .8cqw; }
 .skl-karte header .skl-bild { width: 6cqw; flex: none; }
 .skl-karte h3 { font-size: clamp(18px, 2cqw, 30px); }
@@ -50,16 +59,33 @@
 .skl-karte .skl-kann { color: #9be58a; font-weight: 700; margin: 0; }
 .skl-karte .skl-wartet { color: #ffcf73; margin: 0; }
 
-.skl-sets { flex: 0 0 34%; max-width: 720px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; container-type: inline-size; }
-.skl-hinweis { margin: 0; color: #ffcf73; font-size: 15px; }
-.skl-sets section { background: linear-gradient(#141a17, #0c100e); border: 1px solid #37463e; padding: 7px 12px; }
-.skl-sets h3 { font-size: 22px; display: inline; margin-right: 10px; }
+.skl-sets { flex: 1 1 0; min-width: 330px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; container-type: inline-size; }
+.skl-sets section { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(#141a17, #0c100e); border: 1px solid #37463e; padding: 8px 14px; }
+.skl-sets section > div:first-of-type { align-items: center; }
+.skl-sets h3 { font-size: 26px; display: inline; margin-right: 10px; }
 .skl-sets section > small { display: inline; }
+.skl-titel { display: flex; align-items: baseline; }
 .skl-plaetze { display: flex; gap: 8px; margin: 5px 0; min-height: 62px; }
 .skl-plaetze figure { width: 96px; margin: 0; text-align: center; font-size: 13px; line-height: 1.05; }
-.skl-plaetze .skl-bild { width: 44px; margin: 0 auto 1px; }
+.skl-plaetze .skl-bild { width: 56px; margin: 0 auto 1px; }
 .skl-frei { display: block; width: 38px; height: 38px; margin: 3px auto 4px; border: 2px dashed #3d4a43; border-radius: 50%; }
 .skl-sets ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; list-style: none; margin: 0; padding: 5px 0 0; border-top: 1px solid #2c3832; }
 .skl-sets li { display: flex; align-items: center; gap: 5px; font-size: 14px; white-space: nowrap; }
 .skl-sets li img { width: 20px; height: 20px; object-fit: contain; flex: none; }
-@container (max-width: 520px) { .skl-sets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.skl-ast { fill: none; stroke: #6f6a58; stroke-width: 2; }
+.skl-ast.an { stroke: var(--c); stroke-width: 4; }
+.skl-legende { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; justify-content: center; font-size: 14px; color: #c4beab; }
+.skl-legende span { display: flex; gap: 6px; align-items: center; }
+.skl-legende .skl-bild { width: 24px; }
+.skl-legende .skl-hinweis { color: #ffcf73; }
+/* Rechte Spalte waechst mit ihrer Breite, damit bei 2560 nichts winzig in leeren Kaesten steht. */
+.skl-sets h3 { font-size: clamp(26px, 5cqw, 44px); }
+.skl-sets section > header small { font-size: clamp(15px, 2.4cqw, 20px); }
+.skl-plaetze { gap: 2cqw; align-items: flex-start; margin: 1.6cqw 0; }
+.skl-plaetze figure { width: clamp(84px, 21cqw, 190px); font-size: clamp(14px, 2.6cqw, 21px); }
+.skl-plaetze .skl-bild { width: clamp(56px, 13cqw, 120px); }
+.skl-frei { width: clamp(46px, 11cqw, 100px); height: clamp(46px, 11cqw, 100px); }
+.skl-sets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8cqw 8px; padding-top: 1.2cqw; }
+.skl-sets li { font-size: clamp(14px, 2.6cqw, 21px); gap: 1cqw; }
+.skl-sets li img { width: clamp(20px, 3.8cqw, 32px); height: clamp(20px, 3.8cqw, 32px); }
+.skl-legende { font-size: clamp(14px, .75vw, 19px); }

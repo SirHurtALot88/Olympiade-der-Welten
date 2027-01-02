@@ -77,7 +77,8 @@ describe("foundation v2-only ui contract", () => {
     const huelle = await fs.readFile(`${root}/app/foundation/FoundationShellRouterBody.tsx`, "utf8");
     expect(huelle).toContain("sichtbareProfilReiter");
     expect(seite).toContain("FoundationBandSlot");
-    expect(dienst.match(/\{ id: "/g)?.length).toBe(9);
+    expect(dienst.match(/\{ id: "/g)?.length).toBe(10);
+    expect(dienst).toContain('id: "skills"');
     expect(dienst).toContain('id: "relations"');
     expect(dienst).not.toContain('id: "achievements"');
     expect(dienst).toContain('id: "report"');

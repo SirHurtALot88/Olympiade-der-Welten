@@ -111,9 +111,14 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
   };
 
   const sets = skillSets(stand);
+  const lernbar: Wahl[] = [
+    ...(stand.stufen[stand.hauptPfad] < 4 ? [{ art: "pfad", pfad: stand.hauptPfad, stufe: stand.stufen[stand.hauptPfad] } as Wahl] : []),
+    ...(stand.neben.knoten[stand.neben.stufe] ? [{ art: "neben", stufe: stand.neben.stufe } as Wahl] : []),
+  ];
 
   return (
     <div className="skl" data-testid="skills-reiter">
+      <div className="skl-links">
       <div className="skl-buehne">
         <div className="skl-baum" style={{ backgroundImage: `url(${baum.hintergrund})` }}>
           <svg viewBox={`0 0 ${B} ${H}`} aria-hidden="true">
@@ -130,12 +135,32 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
                 )
               : null}
           </svg>
+          {eigen
+            ? [...PFADE.flatMap((punkte, i) => punkte.map((ort, stufe) => ({ w: { art: "pfad", pfad: i, stufe } as Wahl, ort, farbe: baum.pfade[i].farbe })))].map(({ w, ort, farbe }) => {
+                const knoten = knotenVon(w);
+                const gelernt = zustandVon(w) === "gelernt";
+                return knoten.ausbauten.map((ausbau, i) => {
+                  const ziel: P = [ort[0] + (i ? 76 : -76), ort[1] - 38];
+                  const an = gelernt && stand.ausbauten[knoten.name] === i;
+                  return (
+                    <span key={`${knoten.name}-${ausbau.name}`}>
+                      <svg viewBox={`0 0 ${B} ${H}`} aria-hidden="true">
+                        <path className={`skl-ast${an ? " an" : ""}`} style={{ "--c": farbe } as CSSProperties} d={`M${ort[0]} ${ort[1]}Q${ort[0] + (i ? 62 : -62)} ${ort[1] - 4} ${ziel[0]} ${ziel[1]}`} />
+                      </svg>
+                      <button type="button" className={`skl-knoten skl-klein ${an ? "an" : gelernt ? "naechst" : "zu"}`} style={{ ...lage(ziel), width: "3.5cqw", "--c": farbe } as CSSProperties} onClick={() => setWahl(w)} aria-label={`Ausbau ${ausbau.name} zu ${knoten.name}`} title={ausbau.name} data-testid={`skill-ausbau-${knoten.name}-${i}`}>
+                        <i className="skl-bild" style={bildStil(ausbau.bild)} aria-hidden="true" />
+                      </button>
+                    </span>
+                  );
+                });
+              })
+            : null}
           {PFADE.map((punkte, i) => (
             <div key={i}>
               {punkte.map((ort, stufe) => knopf({ art: "pfad", pfad: i, stufe }, ort, baum.pfade[i].farbe))}
               <div className={`skl-pfad${eigen && i === stand.hauptPfad ? " an" : ""}`} style={{ ...lage([punkte[3][0], punkte[3][1] - 118]), "--c": baum.pfade[i].farbe } as CSSProperties}>
                 {eigen ? baum.pfade[i].name : "Pfad unbekannt"}
-                {eigen ? <small>{i === stand.hauptPfad ? baum.pfade[i].ziel : stand.stufen[i] ? "ruht" : `gesperrt, ${baum.pfade[i].ziel}`}</small> : null}
+                {eigen ? <small>{stand.stufen[i] && i !== stand.hauptPfad ? "ruht" : baum.pfade[i].ziel}</small> : null}
               </div>
             </div>
           ))}
@@ -148,6 +173,7 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
           ) : null}
           {knopf({ art: "erkennung" }, WURZEL, "#ffd35c")}
 
+          <div className="skl-rechts">
           <aside className="skl-karte" aria-live="polite" data-testid="skill-karte">
             {gewaehlt ? (
               <>
@@ -190,26 +216,53 @@ export function SkillReiter({ stand, unterklasse, eigen }: SkillReiterProps) {
                 ) : zustand === "ruht" ? (
                   <p className="skl-wartet">Gelernt, ruht</p>
                 ) : (
-                  <p className="skl-wartet">
-                    {zustand === "als-naechstes" ? `Als Nächstes dran, ${gewaehlt.dauer} Spieltage` : "Noch gesperrt"}. Lernen kommt später.
-                  </p>
+                  <p className="skl-wartet">{zustand === "als-naechstes" ? `Als Nächstes, ${gewaehlt.dauer} Spieltage` : "Noch gesperrt"}</p>
                 )}
               </>
             ) : (
               <p>Über diesen Skill weiß dein Klub noch nichts. Bekannt ist bisher nur der Erkennungs-Skill.</p>
             )}
           </aside>
+          {eigen ? (
+            <section className="skl-lernen" data-testid="skill-lernen">
+              <h3>Als Nächstes</h3>
+              <small>Lernen kommt später</small>
+              {lernbar.map((w) => {
+                const knoten = knotenVon(w);
+                return (
+                  <button type="button" key={knoten.name} onClick={() => setWahl(w)}>
+                    <Bild knoten={knoten} />
+                    <span>
+                      <b>{knoten.name}</b>
+                      {knoten.dauer} Spieltage
+                    </span>
+                  </button>
+                );
+              })}
+              {lernbar.length ? null : <p>Alles gelernt.</p>}
+            </section>
+          ) : null}
+          </div>
         </div>
+      </div>
+      <div className="skl-legende">
+        <span><i className="skl-bild" style={bildStil("Krähenschwarm")} />rund: aktiv</span>
+        <span><i className="skl-bild" style={bildStil("Frühling")} />eckig: passiv</span>
+        <span><i className="skl-bild" style={bildStil("stark")} />klein: Ausbau, einer von zweien</span>
+        <span><i className="skl-bild" style={bildStil("Dornenwald")} />golden: Ulti</span>
+        <span className="skl-hinweis">Skills wirken noch nicht im Spiel.</span>
+      </div>
       </div>
 
       <div className="skl-sets">
-        <p className="skl-hinweis">Skills wirken noch nicht im Spiel, das kommt später.</p>
         {DISZIPLINEN.map(({ set, titel, wofuer, liste }) => {
           const gewaehlteSkills = set === "kampf" ? (eigen ? sets.kampf : [baum.erkennung]) : eigen ? sets[set] : [];
           return (
             <section key={set} data-testid={`skill-set-${set}`}>
-              <h3>{titel}</h3>
-              <small>{wofuer}</small>
+              <header className="skl-titel">
+                <h3>{titel}</h3>
+                <small>{wofuer}</small>
+              </header>
               <div className="skl-plaetze">
                 {gewaehlteSkills.map((s) => (
                   <figure key={s.name}>
