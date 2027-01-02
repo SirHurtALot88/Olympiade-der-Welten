@@ -1,6 +1,6 @@
 /* Reiter „eBay Verkäufe“: breite Monatstabelle wie die Excel, Eingabespalten gelb hinterlegt. */
-.vk-wrap { display: grid; gap: 10px; }
-.vk-scroll { overflow: auto; max-height: calc(100vh - 230px); border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--panel); }
+.vk-wrap { display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.vk-scroll { overflow: auto; max-height: 75vh; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--panel); }
 .vk-table { border-collapse: separate; border-spacing: 0; font-size: 0.82rem; font-variant-numeric: tabular-nums; min-width: 1500px; }
 .vk-table th { position: sticky; top: 0; z-index: 2; background: var(--panel2); color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: normal; min-width: 84px; }
 .vk-table th.mon, .vk-table td.mon { position: sticky; left: 0; z-index: 3; text-align: left; background: var(--panel2); min-width: 72px; font-weight: 650; }
@@ -15,3 +15,24 @@
 .vk-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
 .vk-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .vk-err { color: var(--crit); }
+.vk-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.vk-kachel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 14px; }
+.vk-kachel .t { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.vk-kachel .w { font-size: 1.45rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.vk-kachel .d { font-size: 0.8rem; color: var(--muted); }
+.vk-kachel .d.gut { color: var(--good); }
+.vk-kachel .d.schlecht { color: var(--crit); }
+.vk-grafiken { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 10px; }
+.vk-grafik { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; }
+.vk-grafik h3 { margin: 0 0 4px; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.vk-grafik svg { width: 100%; height: auto; display: block; }
+.vk-gitter { stroke: var(--line); } .vk-null { stroke: var(--border); } .vk-ax { font-size: 10px; fill: var(--muted); }
+.vk-umsatz { fill: var(--accent-soft); } .vk-netto { fill: var(--accent); }
+.vk-gewinn { fill: none; stroke: var(--good); stroke-width: 2; }
+.vk-quote { fill: none; stroke: var(--market); stroke-width: 2; } .vk-punkt { fill: var(--market); }
+.vk-jahr0 { fill: var(--faint); background: var(--faint); } .vk-jahr1 { fill: var(--market); background: var(--market); } .vk-jahr2 { fill: var(--accent); background: var(--accent); }
+.vk-legende { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); flex-wrap: wrap; }
+.vk-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.vk-legende .l-umsatz { background: var(--accent-soft); } .vk-legende .l-netto { background: var(--accent); } .vk-legende .l-gewinn { background: var(--good); }
+.vk-table tr.jahr td { background: var(--panel2); font-weight: 700; border-top: 2px solid var(--border); }
+.vk-table tr.jahr button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 6px 0; }
