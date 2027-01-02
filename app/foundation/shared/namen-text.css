@@ -31,7 +31,7 @@ button.namen-name.namen-name[aria-disabled="true"] {
   position: absolute;
   left: 0;
   bottom: 100%;
-  z-index: 40;
+  z-index: var(--z-hover);
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
   width: max-content;

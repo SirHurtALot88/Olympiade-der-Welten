@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { urteilZeilen } from "@/app/foundation/scouting-plan/urteil-zeilen";
 import { MEINUNG_KURZ_MAX, scoutMeinung, type MeinungSpieler, type MeinungTeam } from "@/lib/scouting/scout-meinung";
 
 import daten from "./fixtures/scout-meinung-147.json";
@@ -37,6 +38,13 @@ describe("Scout-Meinung aus Bausteinen", () => {
       const m = scoutMeinung(s, team);
       expect([m.rat, m.absaetze, m.kurz], s.name).toEqual(e);
     }
+  });
+
+  it("sagt nie „zu teuer“, wo die Note „günstig“ sagt: dann fehlt nur das Gehalt (02.01.)", () => {
+    const { s } = alle.find((x) => x.e[0] === "Stark, aber zu teuer für uns.")!;
+    const m = scoutMeinung({ ...s, note: { stufe: 1, preis: { farbe: "blau" } } }, team);
+    expect(m.rat).toBe("Stark und günstig, aber kein Gehalt frei.");
+    expect(urteilZeilen(m).haupt).not.toBe(m.rat);
   });
 
   it("enthält nie „undefined“, falsche Fürwörter oder zu lange Kurzfassungen", () => {

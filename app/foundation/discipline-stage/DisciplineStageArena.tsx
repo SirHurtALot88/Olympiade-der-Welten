@@ -146,6 +146,7 @@ import {
   waehleArenaFlaeche,
   zeigtArenaDenGebuchtenSieger,
 } from "@/lib/foundation/battle-arena/arena-spieltag-ansicht";
+import { halteAngeschauteSpiele } from "@/lib/foundation/battle-arena/arena-endstand-halten";
 import { ArenaErneutLadenKnopf, ArenaLadeHinweis } from "./ArenaLadeHinweis";
 import { arenaBildWirdNachgeladen, arenaLadeZustand, naechsteArenaBildWiederholungMs, naechsteArenaLadeWiederholungMs } from "@/lib/foundation/battle-arena/arena-lade-zustand";
 import { wirdAusMotorGebucht } from "@/lib/lineups/formkarten-wirkung";
@@ -913,6 +914,33 @@ export default function DisciplineStageArena({
     [gameState?.seasonState?.lineupDrafts, seasonId, matchdayId],
   );
 
+  // DER ENDSTAND BLEIBT STEHEN (02.01., s. arena-endstand-halten.ts): jede neue Vorschau geht hier durch. Ein schon angesehenes Spiel
+  // verschwindet nicht, nur weil der Server den Spieltag gerade neu rechnet.
+  const angeschautSchluessel = `${saveId ?? ""}|${seasonId ?? ""}|${matchdayId ?? ""}|${ownTeamId ?? ""}`;
+  const angeschautRef = useRef<{ fuer: string; ids: Set<string> }>({ fuer: "", ids: new Set() });
+  const merkeAngeschaut = useCallback(
+    (id: string) => {
+      if (angeschautRef.current.fuer !== angeschautSchluessel) angeschautRef.current = { fuer: angeschautSchluessel, ids: new Set() };
+      angeschautRef.current.ids.add(id);
+    },
+    [angeschautSchluessel],
+  );
+  const [gehalteneDisziplinen, setGehalteneDisziplinen] = useState<string[]>([]);
+  const uebernimmVorschau = useCallback(
+    (neu: LegacyMatchdayResolvePreview | null) => {
+      const stand = halteAngeschauteSpiele({
+        bisher: vorschauRef.current,
+        neu,
+        angeschaut: angeschautRef.current.fuer === angeschautSchluessel ? angeschautRef.current.ids : new Set<string>(),
+        spieltag: { saveId: saveId ?? "", seasonId: seasonId ?? "", matchdayId: matchdayId ?? "" },
+      });
+      setPreview(stand.preview);
+      setGehalteneDisziplinen(stand.gehalten);
+      return stand.preview;
+    },
+    [angeschautSchluessel, saveId, seasonId, matchdayId],
+  );
+
   useEffect(() => {
     if (!saveId || !seasonId || !matchdayId) {
       setPreviewState("unavailable");
@@ -951,10 +979,10 @@ export default function DisciplineStageArena({
           }>(sessionKey);
     if (cached) {
       const cachedPreview = (cached.resolvePreview?.preview ?? null) as typeof preview;
-      setPreview(cachedPreview);
+      const gezeigteVorschau = uebernimmVorschau(cachedPreview);
       setBriefingItems(Array.isArray(cached.briefingStandings?.items) ? (cached.briefingStandings.items as MatchdayPanelStandingRow[]) : []);
       setStandingsItems(Array.isArray(cached.standingsPreview?.items) ? (cached.standingsPreview.items as MatchdayPanelStandingRow[]) : []);
-      setPreviewState(cachedPreview ? "ready" : "unavailable");
+      setPreviewState(gezeigteVorschau ? "ready" : "unavailable");
       setArenaVorlaufStatus(cached.arenaVorlauf?.status ?? null);
       setArenaVorlaufFortschritt(cached.arenaVorlauf?.fortschritt ?? null);
       return;
@@ -1000,19 +1028,19 @@ export default function DisciplineStageArena({
         } else {
           spaeterNochmal();
         }
-        setPreview(enginePreview);
+        const gezeigteVorschau = uebernimmVorschau(enginePreview);
         setBriefingItems(Array.isArray(payloadJson?.briefingStandings?.items) ? payloadJson.briefingStandings.items : []);
         setStandingsItems(Array.isArray(payloadJson?.standingsPreview?.items) ? payloadJson.standingsPreview.items : []);
-        setPreviewState(enginePreview ? "ready" : "unavailable");
+        setPreviewState(gezeigteVorschau ? "ready" : "unavailable");
         setArenaVorlaufStatus(payloadJson?.arenaVorlauf?.status ?? null);
         setArenaVorlaufFortschritt(payloadJson?.arenaVorlauf?.fortschritt ?? null);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setPreview(null);
+          const gezeigteVorschau = uebernimmVorschau(null);
           setBriefingItems([]);
           setStandingsItems([]);
-          setPreviewState("unavailable");
+          setPreviewState(gezeigteVorschau ? "ready" : "unavailable");
           setArenaVorlaufStatus(null);
           spaeterNochmal();
         }
@@ -1021,7 +1049,7 @@ export default function DisciplineStageArena({
       controller.abort();
       window.clearTimeout(wiederholung);
     };
-  }, [saveId, seasonId, matchdayId, ownTeamId, previewReloadNonce, lineupRevision]);
+  }, [saveId, seasonId, matchdayId, ownTeamId, previewReloadNonce, lineupRevision, uebernimmVorschau]);
 
   /**
    * STILLER NACHLADE-POLL (Latenz-Fix 18.10.): solange `arenaVorlaufStatus === "in_progress"`,
@@ -1093,7 +1121,7 @@ export default function DisciplineStageArena({
     const uebernehme = (payloadJson: Awaited<ReturnType<typeof holeJson>>) => {
       const enginePreview = payloadJson?.resolvePreview?.preview ?? null;
       if (!enginePreview) return;
-      setPreview(enginePreview);
+      uebernimmVorschau(enginePreview);
       setBriefingItems(Array.isArray(payloadJson?.briefingStandings?.items) ? payloadJson.briefingStandings.items : []);
       setStandingsItems(Array.isArray(payloadJson?.standingsPreview?.items) ? payloadJson.standingsPreview.items : []);
     };
@@ -1159,7 +1187,7 @@ export default function DisciplineStageArena({
       controller.abort();
       window.clearTimeout(timerRef);
     };
-  }, [arenaVorlaufStatus, saveId, seasonId, matchdayId, ownTeamId, lineupRevision]);
+  }, [arenaVorlaufStatus, saveId, seasonId, matchdayId, ownTeamId, lineupRevision, uebernimmVorschau]);
 
   // VORLADEN WAEHREND DES WARTENS (18.11., s. lib/foundation/battle-arena/arena-vorladen.ts): solange
   // der Vorlauf rechnet, holt der Browser schon das Host-Modul und die Arena-Dateien (Huelle, CSS, ~5 MB
@@ -3242,6 +3270,8 @@ export default function DisciplineStageArena({
     setBattleArenaSieger(null);
   }, [disciplineId]);
   const gebuchtesBattleErgebnis = useMemo(() => {
+    // Der Server rechnet das angesehene Spiel gerade nach: bis dahin keine alten Zahlen als „Gewertet“ zeigen.
+    if (gehalteneDisziplinen.includes(disciplineId)) return null;
     const zeilen = battleArenaSpieltag ?? battleWertungsZeilen;
     return zeilen
       ? beschreibeGebuchtesArenaErgebnis(
@@ -3249,7 +3279,7 @@ export default function DisciplineStageArena({
           (teamId) => gameState?.teams?.find((team) => team.teamId === teamId)?.name ?? teamId,
         )
       : null;
-  }, [battleArenaSpieltag, battleWertungsZeilen, gameState?.teams]);
+  }, [battleArenaSpieltag, battleWertungsZeilen, gameState?.teams, gehalteneDisziplinen, disciplineId]);
   const brueckeEnde = disciplineEnded || battleArenaSieger?.disziplin === disciplineId;
   const battleArenaPasst =
     battleArenaSpieltag && gebuchtesBattleErgebnis && battleArenaSieger?.disziplin === disciplineId
@@ -3463,6 +3493,7 @@ export default function DisciplineStageArena({
       if (info.disziplin !== disciplineId) return;
       // Hat der Host inzwischen abgeschlossen, bleibt das Spielende stehen, bis der Gast selbst weiter drueckt.
       if (!leseZuschauen()?.spieltagWeiter) setzeZuschauen(null);
+      merkeAngeschaut(info.disziplin);
       setBattleArenaSieger(info);
       // Dasselbe wie `onEnded` der klassischen Buehne unten -- ein Ende, ein Buchungsweg.
       setArenaEnded(true);
@@ -3470,7 +3501,7 @@ export default function DisciplineStageArena({
       setEndedDisciplineIds((prev) => (prev.has(disciplineId) ? prev : new Set(prev).add(disciplineId)));
       commitFinishedDiscipline(disciplineId);
     },
-    [disciplineId, commitFinishedDiscipline],
+    [disciplineId, commitFinishedDiscipline, merkeAngeschaut],
   );
 
   // S2: Doppel-Klick-Schutz für „Spieltag auswerten & weiter".
@@ -4004,6 +4035,7 @@ export default function DisciplineStageArena({
               weiter: weiterKnopfEingabe,
               onQuickSimStart: beimQuickSimStart,
               onSchaut: (id: string) => {
+                merkeAngeschaut(id);
                 // Nur ein Gast, der nicht allein ist: der Host bucht selbst erst am Ende seines Spiels.
                 if (roomContext && !roomArenaSync.isRoomHost && roomArenaSync.isRoomArenaCoop) {
                   setzeZuschauen({ roomCode: roomContext.roomCode, matchdayId: matchdayId ?? "", disciplineId: id });

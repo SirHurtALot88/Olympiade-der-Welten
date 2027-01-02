@@ -23,7 +23,7 @@ export const MAPPE_SPALTEN: MappeSpalte[] = [
   bereich("spe", 3.3, 3.6, 10),
   bereich("men", 3.3, 3.6, 10),
   bereich("soc", 3.3, 3.6, 10),
-  bereich("verein", 4.4, 5.6, 16),
+  bereich("verein", 5.6, 7.4, 16),
   bereich("marktwert", 4.4, 4.8, 10),
   bereich("abloese", 4.4, 4.8, 10),
   bereich("beste", 5, 6.4, 14),

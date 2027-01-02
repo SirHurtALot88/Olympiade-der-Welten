@@ -3,7 +3,7 @@
  * Team über dem Budget fast überall), wandert er klein dahinter. Nur Anzeige, die Sätze selbst bleiben.
  */
 export function urteilZeilen(meinung: { rat: string; kurz: string }): { haupt: string; neben: string } {
-  if (!/zu teuer/i.test(meinung.rat)) return { haupt: meinung.rat, neben: meinung.kurz };
+  if (!/zu teuer|kein Gehalt frei/i.test(meinung.rat)) return { haupt: meinung.rat, neben: meinung.kurz };
   const ende = meinung.kurz.search(/[.!?](\s|$)/);
   const haupt = ende < 0 ? meinung.kurz : meinung.kurz.slice(0, ende + 1);
   const rest = meinung.kurz.slice(haupt.length).trim();

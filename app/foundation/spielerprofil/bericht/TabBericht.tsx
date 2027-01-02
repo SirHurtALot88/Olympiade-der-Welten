@@ -15,7 +15,7 @@ import { pronomen, type Pronomen } from "@/lib/text/pronomen";
 import { fertigesKaestchen } from "@/lib/foundation/stufen-farbe";
 import type { BegruendungWert, ScoutBegruendung, ScoutPassZeile } from "@/lib/scouting/scout-begruendung";
 import type { ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
-import { SCOUT_NOTE_MAX, scoutNoteFarbe, type ScoutNoteTeilId } from "@/lib/scouting/scout-plan-note";
+import { SCOUT_NOTE_TEIL_NAME, scoutNoteFarbe } from "@/lib/scouting/scout-plan-note";
 import { spanneText } from "@/app/foundation/scouting-plan/Werte";
 import { StartAttribute } from "../start/StartAttribute";
 import { StartBild } from "../start/StartBild";
@@ -24,7 +24,7 @@ import { useScoutBericht } from "./use-scout-bericht";
 import "../start/start.css";
 import "./bericht.css";
 
-const TEIL_NAME: Record<ScoutNoteTeilId, string> = { staerke: "Stärke", team: "Bringt uns", kabine: "Kabine", zukunft: "Zukunft", alter: "Alter" };
+
 const BEREICHE = ["power", "speed", "mental", "social"] as const;
 
 /** „**Wort**“ im Muster ist `*Wort*`: fett. */
@@ -74,9 +74,9 @@ function Urteil({ spieler }: { spieler: ScoutPlanSpieler }) {
         {note ? <p className="sbr-rolle">{note.wort}: {note.grund}</p> : null}
         {z ? (
           <div className="sbr-punkte" data-testid="scout-bericht-punkte">
-            {z.teile.map((t) => (
+            {z.teile.filter((t) => t.punkte !== 0).map((t) => (
               <span key={t.id}>
-                {TEIL_NAME[t.id]} {t.id === "alter" ? <Pfeil wert={t.punkte} /> : <em className="sbr-null">{t.punkte} von {SCOUT_NOTE_MAX[t.id]}</em>}
+                {SCOUT_NOTE_TEIL_NAME[t.id]} <Pfeil wert={t.punkte} />
               </span>
             ))}
             <span>

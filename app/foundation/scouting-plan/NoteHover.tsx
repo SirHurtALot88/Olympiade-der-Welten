@@ -6,12 +6,10 @@
  */
 import { HoverKarte } from "@/components/foundation/broadcast/HoverKarte";
 import type { ScoutPlanSpieler } from "@/lib/scouting/scout-plan-ansicht";
-import { SCOUT_NOTE_MAX, scoutNoteFarbe, type ScoutNoteTeilId } from "@/lib/scouting/scout-plan-note";
+import { SCOUT_NOTE_TEIL_NAME, scoutNoteFarbe } from "@/lib/scouting/scout-plan-note";
 
 import { Note } from "./Werte";
 import "./note-hover.css";
-
-const TEIL: Record<ScoutNoteTeilId, string> = { staerke: "Stärke", team: "Bringt uns", kabine: "Kabine", zukunft: "Zukunft", alter: "Alter" };
 
 function Karte({ s, klickt }: { s: ScoutPlanSpieler; klickt: boolean }) {
   const note = s.note;
@@ -30,10 +28,10 @@ function Karte({ s, klickt }: { s: ScoutPlanSpieler; klickt: boolean }) {
       {z ? (
         <>
           <div className="sbh-teile">
-            {z.teile.map((t) => (
+            {z.teile.filter((t) => t.punkte !== 0).map((t) => (
               <span key={t.id}>
-                {TEIL[t.id]}
-                <em className={t.punkte < 0 ? "sbh-ab" : "sbh-null"}>{t.id === "alter" ? `−${-t.punkte}` : `${t.punkte} von ${SCOUT_NOTE_MAX[t.id]}`}</em>
+                {SCOUT_NOTE_TEIL_NAME[t.id]}
+                <em className={t.punkte < 0 ? "sbh-ab" : "sbh-null"}>{t.punkte < 0 ? `−${-t.punkte}` : `+${t.punkte}`}</em>
               </span>
             ))}
           </div>

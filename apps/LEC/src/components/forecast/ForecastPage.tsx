@@ -6,6 +6,8 @@ import { DEFAULT_ADJUSTMENTS, DEFAULT_SETTINGS, QUICK_TILES, SCENARIOS } from "@
 import { eur0, euerStand, MONTHS, pct1, signed } from "@/lib/forecast/format";
 import { FACTOR_MAX, FACTOR_MIN, POSTEN, YEARS, adjustmentEffect, budgetRows, buildModel, defaultBudget, flatFactors, freezeBudget, metricValue, monthShares, patternBase, totals, type Adjustment, type BudgetYear, type Factors, type Metric, type Row, type Settings, type Year } from "@/lib/forecast/model";
 import type { ForecastData } from "@/lib/forecast/store";
+import type { HochrechnungDaten } from "@/lib/forecast/hochrechnungLoad";
+import { HochrechnungKasten } from "./HochrechnungKasten";
 import { liquiditaetAusModell, type UstRegel } from "@/lib/tax/zahlung";
 import { buildWarnings } from "@/lib/forecast/warnings";
 import { leverBench } from "@/lib/forecast/benchmarks";
@@ -123,7 +125,7 @@ function Chart({ cur, py, plan, metric, year }: { cur: Row[]; py: Row[]; plan: R
   );
 }
 
-export function ForecastPage({ data }: { data: ForecastData }) {
+export function ForecastPage({ data, hochrechnung = null }: { data: ForecastData; hochrechnung?: HochrechnungDaten | null }) {
   const router = useRouter();
   const [settings, setSettings] = useState<Settings>(data.settings);
   const [adj, setAdj] = useState<Adjustment[]>(data.adjustments);
@@ -332,6 +334,7 @@ export function ForecastPage({ data }: { data: ForecastData }) {
 
   return (
     <div className="fc">
+      {hochrechnung && <HochrechnungKasten daten={hochrechnung} settings={data.settings} />}
       <div className="sticky">
         <div className="row nowrap">
           <span className="savestate" aria-live="polite">{save === "speichert" ? "speichert …" : save === "gespeichert" ? "gespeichert" : save === "fehler" ? "Speichern fehlgeschlagen" : ""}</span>

@@ -38,8 +38,17 @@ export async function uebernimmVerkaufTabelle(prisma: PrismaClient, t: VerkaufTa
 
 export type ZellenErgebnis = { ok: true; tabelle: VerkaufTabelle } | { ok: false; fehler: string };
 
+/** Schreibzugriffe laufen nacheinander: setzeZelle liest die ganze Tabelle und schreibt sie zurück, zwei gleichzeitige Eingaben (Formular, Agent) würden sonst eine verlieren. */
+let schreibKette: Promise<unknown> = Promise.resolve();
+
 /** Eine Zelle setzen (auch einen neuen Monat anlegen). `wert` leer = Zelle leeren. */
-export async function setzeZelle(prisma: PrismaClient, monat: string, feld: string, wert: string | null, von: string): Promise<ZellenErgebnis> {
+export function setzeZelle(prisma: PrismaClient, monat: string, feld: string, wert: string | null, von: string): Promise<ZellenErgebnis> {
+  const lauf = schreibKette.then(() => setzeZelleEinzeln(prisma, monat, feld, wert, von));
+  schreibKette = lauf.catch(() => undefined);
+  return lauf;
+}
+
+async function setzeZelleEinzeln(prisma: PrismaClient, monat: string, feld: string, wert: string | null, von: string): Promise<ZellenErgebnis> {
   if (!MONAT_RE.test(monat)) return { ok: false, fehler: "Monat als JJJJ-MM angeben." };
   if (!(EINGABE_FELDER as readonly string[]).includes(feld)) return { ok: false, fehler: "Dieses Feld ist berechnet und nicht änderbar." };
   if (!eingabeGueltig(wert)) return { ok: false, fehler: "Bitte eine Zahl oder eine einfache Rechnung wie =10+20 eingeben." };
