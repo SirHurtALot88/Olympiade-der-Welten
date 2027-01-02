@@ -674,6 +674,8 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
   const kaderMin = feed.teamContext?.playerMin ?? team?.rosterMinTarget ?? 8;
   const kaderLimit = team?.rosterLimit ?? feed.teamContext?.playerOpt ?? null;
   const freiePlaetze = kaderLimit != null && kader != null ? Math.max(0, kaderLimit - kader) : null;
+  // Zusagen zählen mit (wie in der Geld-Tafel, `kaderPlatzText`).
+  const plaetzeNachZusagen = freiePlaetze != null ? Math.max(0, freiePlaetze - Math.max(0, (geld?.daten.kaderErwartet ?? kader ?? 0) - (kader ?? 0))) : null;
   const entwicklungsKader = alterKontext && team ? entwicklungsKaderVon(alterKontext, team.teamId) : null;
   const entwicklungsHinweis = entwicklungsKader && entwicklungsKader.plaetze > 0 ? `${entwicklungsKader.plaetze} Entwicklungsplätze (bis ${ENTWICKLUNGS_ALTER_MAX}), ${entwicklungsKader.belegtIds.length} belegt` : null;
   const bedarf = props.disziplinBedarf ?? {};
@@ -1155,12 +1157,13 @@ export default function TransfermarktModern(props: TransfermarktModernProps) {
             <button type="button" className={`mks-geld${gehaltUeber > 0 ? " ueber" : ""}`} aria-expanded={geldOffen} onClick={() => setGeldOffen((v) => !v)} title="Geld und Freigabe öffnen: Töpfe, Vorstand, Regler Transfer ↔ Gehalt" data-testid="tm-geld">
               {geld ? (
                 <>
-                  <span>Ablöse frei <b className={`t ${geld.daten.transfer.frei <= 0 ? "minus" : ""}`}>{de(geld.daten.transfer.frei, 1)} C</b></span>
-                  <span>Gehalt <b className={`t ${gehaltUeber > 0 ? "minus" : ""}`}>{gehaltUeber > 0 ? `${de(gehaltUeber, 1)} drüber` : `${de(geld.daten.gehalt.frei, 1)} C frei`}</b></span>
+                  <span data-testid="tm-geld-abloese"><small>Ablöse frei</small><b className={`t ${geld.daten.transfer.frei <= 0 ? "minus" : ""}`}>{de(geld.daten.transfer.frei, 1)} C</b></span>
+                  <span data-testid="tm-geld-gehalt"><small>Gehalt frei je Saison</small><b className={`t ${gehaltUeber > 0 ? "minus" : ""}`}>{gehaltUeber > 0 ? `${de(gehaltUeber, 1)} drüber` : `${de(geld.daten.gehalt.frei, 1)} C`}</b></span>
                 </>
               ) : (
-                <span>Kasse <b className="t">{betragC(cash)}</b></span>
+                <span data-testid="tm-geld-abloese"><small>Kasse</small><b className="t">{betragC(cash)}</b></span>
               )}
+              <span data-testid="tm-geld-plaetze" title={`Freie Kaderplätze bis ${kaderLimit ?? "—"} (mit Zusagen)${entwicklungsHinweis ? `. Dazu ${entwicklungsHinweis}` : ""}`}><small>Kaderplätze frei</small><b className={`t ${plaetzeNachZusagen === 0 ? "minus" : ""}`}>{plaetzeNachZusagen ?? "—"}</b></span>
               <i aria-hidden="true">⇄</i>
             </button>
             {geldOffen ? (
@@ -1666,7 +1669,7 @@ function FokusSpieler(props: {
           <button type="button" className="knopf" onClick={props.onVergleichen}>{props.angeheftet ? "Angeheftet" : "Vergleichen"}</button>
           {props.vormerkenMoeglich && props.vorgemerkt ? <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Nimmt den geplanten Kauf wieder heraus." data-testid="tm-kauf-vormerken-zurueck">Plan zurücknehmen</button> : null}
           {props.zusage?.art === "eigene" ? <button type="button" className="knopf" onClick={props.onVormerkZurueck} title="Löst die Einigung, das reservierte Geld wird wieder frei." data-testid="tm-zusage-zurueck">Zusage zurücknehmen</button> : null}
-          {props.ueberKasse || props.platzSperre ? <button type="button" className="knopf" onClick={props.onErstVerkaufen}>Erst verkaufen</button> : null}
+          {props.ueberKasse || props.platzSperre ? <button type="button" className="knopf" onClick={props.onErstVerkaufen} data-testid="tm-erst-verkaufen">Erst verkaufen</button> : null}
         </div>
         {props.zusage ? <div className="hin" data-testid="tm-zusage-satz">{props.zusage.satz}</div> : null}
         {props.vorgemerkt && props.zusage?.art !== "eigene" && props.zusage?.art !== "bestaetigen" ? <div className="hin" title={`Noch nicht zugesagt. Der Kauf läuft im Fenster ${props.vormerkFenster}, zum Preis von dann. Bis dahin wird nichts bezahlt; holt ein anderer Klub den Spieler vorher, entfällt der Plan.`} data-testid="tm-kauf-vormerk-hinweis">{props.vormerkFenster === "zum Saisonwechsel" ? "Geplant für den Saisonwechsel" : "Geplant für die Saisonmitte"}</div> : null}

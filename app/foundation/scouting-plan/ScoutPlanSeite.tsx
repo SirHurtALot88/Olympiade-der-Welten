@@ -36,6 +36,9 @@ export type ScoutPlanProps = {
   /** Solange ein Draft offen ist: führt ans Draft-Brett (Merkliste-Filter an). `null`: keiner offen. */
   onInDenDraft?: (() => void) | null;
   onOpenPlayer: (playerId: string) => void;
+  /** Rechte Spalte der Mappe: Profil (Überblick) und der Weg in den Transfermarkt. */
+  onOpenProfil: (playerId: string) => void;
+  onOpenMarkt: ((playerId: string) => void) | null;
   /** Reiter „Merkliste“ in derselben Zeile (Chris 02.01.: nie Reiter in Reitern); ohne ihn fehlt der Reiter. */
   merkliste?: { aktiv: boolean; inhalt: ReactNode; onOeffnen: () => void; onSchliessen: () => void };
   mitRaum: <T extends Record<string, unknown>>(body: T) => Record<string, unknown>;
@@ -124,7 +127,6 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
 
   // Akten (24.12.: „es dauert immer, bis der Scout die Akte holt“): getrennt von der Ansicht, je Spieler gemerkt, die sichtbaren Zeilen im
   // Voraus. Jede Akte gehört zu der Ansicht, mit der sie geholt wurde; nach einer neuen Ansicht wird sie neu geholt und bis dahin weiter gezeigt.
-  const [sichtbar, setSichtbar] = useState<string[]>([]);
   const [akten, setAkten] = useState<Record<string, ScoutPlanBericht>>({});
   const geladenZu = useRef(new Map<string, ScoutPlanAnsicht>());
   const unterwegs = useRef(new Map<string, ScoutPlanAnsicht>());
@@ -157,10 +159,11 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
   );
 
   // Der gewählte Spieler sofort, die übrigen sichtbaren gleich danach in einer Anfrage.
-  const voraus = (reiter === "mappe" ? sichtbar : (ansicht?.profile[index]?.vorschau.map((s) => s.id) ?? [])).join(",");
+  const voraus = reiter === "profil" ? (ansicht?.profile[index]?.vorschau.map((s) => s.id) ?? []).join(",") : "";
   useEffect(() => {
-    if (ansicht && gewaehlt) void holeAkten([gewaehlt], ansicht);
-  }, [ansicht, gewaehlt, holeAkten]);
+    // Nur die Suchprofile zeigen die Akte in der Seite; die Mappe öffnet dafür den Bericht im Spielerprofil.
+    if (ansicht && gewaehlt && reiter === "profil") void holeAkten([gewaehlt], ansicht);
+  }, [ansicht, gewaehlt, holeAkten, reiter]);
   useEffect(() => {
     if (!ansicht || !voraus) return;
     const timer = setTimeout(() => void holeAkten(voraus.split(","), ansicht), 150);
@@ -343,7 +346,6 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
             setAktiv(i);
             setReiter("profil");
           }}
-          onSichtbar={setSichtbar}
           gewaehlt={gewaehlt}
           onGewaehlt={setGewaehlt}
           filter={filter}
@@ -355,6 +357,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           kannSchreiben={kannSchreiben}
           onAendern={onAendern}
           onOpenPlayer={props.onOpenPlayer}
+          onOpenProfil={props.onOpenProfil}
+          onOpenMarkt={props.onOpenMarkt}
         />
       )}
     </section>

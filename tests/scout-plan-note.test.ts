@@ -194,11 +194,11 @@ describe("Scout-Mappe: Gehalt- und Fit-Farbe (Chris, 24.12.)", () => {
   it("Spalten: unberührt bleibt die alte Spur, gezogen gilt genau die Breite", () => {
     const standard = standardBreiten(MAPPE_SPALTEN);
     const ohne = mappeSpaltenVorlage(standard);
-    expect(ohne.vorlage).toContain("minmax(calc(var(--u) * 7), 1.2fr)");
-    expect(ohne.minBreite).toBeCloseTo(82.9, 1);
+    expect(ohne.vorlage).toContain("minmax(calc(var(--u) * 10), 1.5fr)");
+    expect(ohne.minBreite).toBeCloseTo(70.3, 1);
     const gezogen = mappeSpaltenVorlage({ ...standard, por: 6 });
     expect(gezogen.vorlage).toContain("calc(var(--u) * 6)");
-    expect(gezogen.minBreite).toBeCloseTo(86.3, 1);
+    expect(gezogen.minBreite).toBeCloseTo(72.1, 1);
   });
 });
 
