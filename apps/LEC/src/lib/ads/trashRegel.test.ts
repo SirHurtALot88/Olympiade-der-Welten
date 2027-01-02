@@ -5,6 +5,7 @@ import type { RegelArtikel } from "./regelwerk";
 import type { RateEntry } from "./rates";
 
 const NOW = new Date("2027-01-20T01:30:00Z");
+const VOR_START = new Date("2027-01-03T01:30:00Z");
 const tage = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
 const art = (o: Partial<RegelArtikel> = {}): RegelArtikel => ({
   articleId: "a1", name: "Karte", itemId: "1", active: true, stock: 2, price: 4.99, dbBeforeAds: null, organicSold: 0, adSold: 0, organicImpressions: 0, adImpressions: 0,
@@ -43,6 +44,7 @@ describe("Trash-Regel", () => {
   });
   it("nachts 2 bis 5 Uhr Berlin, einmal je Tag, Schalter", () => {
     expect(trashFaellig(TRASH_LEER, true, NOW)).toBe(true);
+    expect(trashFaellig(TRASH_LEER, true, VOR_START)).toBe(false);
     expect(trashFaellig({ ...TRASH_LEER, an: false }, true, NOW)).toBe(false);
     expect(trashFaellig(TRASH_LEER, false, NOW)).toBe(false);
     expect(trashFaellig({ ...TRASH_LEER, letzteNacht: "2027-01-20" }, true, NOW)).toBe(false);

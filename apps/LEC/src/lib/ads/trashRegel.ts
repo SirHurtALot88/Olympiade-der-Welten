@@ -28,6 +28,8 @@ export const TRASH_SPERRE_TAGE = 90;
 /** Sicherheitsnetz je Nacht (nicht fachlich): läuft ein Fehler in der Auswahl aus dem Ruder, werden nie mehr als so viele Preise gesenkt. */
 export const TRASH_MAX_JE_NACHT = 40;
 export const TRASH_GRUND = "Trash-Regel";
+/** Erster Berliner Tag, an dem der Nachtlauf etwas ändern darf: bis dahin sieht Chris' Agent die Vorschau (GET /api/trash-regel) an echten Daten an (02.01.2027). */
+export const TRASH_START_AB = "2027-01-04";
 export const TRASH_GRUND_ZURUECK = "Trash-Regel zurück";
 export const TRASH_NACHT_VON = 2;
 export const TRASH_NACHT_BIS = 5;
@@ -149,8 +151,9 @@ export async function setzeTrashSchalter(prisma: PrismaClient, an: boolean): Pro
 
 /** Nachts 2 bis 5 Uhr (Berlin), einmal je Tag, nur bei eBay-Verbindung und eingeschaltetem Schalter. */
 export function trashFaellig(state: TrashState, connected: boolean, now: Date): boolean {
-  if (!state.an || !connected) return false;
+  if (!state.an || !connected || process.env.LEC_TRASH_PREIS === "aus") return false;
   const { day, hour } = berlinDayAndHour(now);
+  if (day < TRASH_START_AB) return false;
   return hour >= TRASH_NACHT_VON && hour <= TRASH_NACHT_BIS && state.letzteNacht !== day;
 }
 
