@@ -6,16 +6,15 @@
  * und die eigenen Leute. Alle Zahlen kommen aus `lib/foundation/nach-dem-spieltag/besten-modell.ts`.
  * Spielerbilder in den Listen sind immer gleich groß und stehen in einer Linie (Chris 26.12.).
  */
-import { useEffect, useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
-import { setBestenKopf } from "@/lib/foundation/nach-dem-spieltag/besten-kopf-store";
 import { baueBesten, type BestenDisziplin, type BestenLiga, type BestenUeberraschung } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
-import { parseSeasonNumber } from "@/lib/season/season-economy-factors";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import { buildSeasonPointsLedger } from "@/lib/foundation/season-points-ledger";
 import "./die-besten.css";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -23,10 +22,6 @@ export type DieBestenProps = {
   gameState: GameState;
   teamId: string;
   matchdayId: string;
-  /** „Weiter zur Startseite“ in der Kopfzeile. */
-  onWeiter: () => void;
-  onForm: () => void;
-  onTageswertung: () => void;
   onSpieler?: (playerId: string) => void;
   onTeam?: (teamId: string) => void;
   istBeobachtet?: (playerId: string) => boolean;
@@ -52,25 +47,6 @@ export default function DieBesten(p: DieBestenProps) {
   const daten = baueBesten(p.gameState, p.teamId, p.matchdayId, ligaWahl);
   const spieler = new Map(p.gameState.players.map((s) => [s.id, s] as const));
 
-  // Titel, Woche und „Weiter zur Startseite“ stehen in der einen Kopfzeile der App (Leertaste inklusive).
-  const weiterRef = useRef(p.onWeiter);
-  weiterRef.current = p.onWeiter;
-  const spieltagNr = daten?.spieltag ?? null;
-  const wocheNr = daten?.kalender.woche.nr ?? null;
-  const wochenArten = daten?.kalender.wochen.map((w) => (w.art === "spieltag" ? "s" : "p")).join("") ?? "";
-  const saisonNr = parseSeasonNumber(p.gameState.season.id);
-  useEffect(() => {
-    if (wocheNr == null) return;
-    setBestenKopf({
-      spieltag: spieltagNr,
-      saisonNr: Number.isFinite(saisonNr) ? saisonNr! : 1,
-      woche: wocheNr,
-      wochen: Array.from(wochenArten, (art, i) => ({ nr: i + 1, pause: art === "p" })),
-      onWeiter: () => weiterRef.current(),
-    });
-    return () => setBestenKopf(null);
-  }, [spieltagNr, wocheNr, wochenArten, saisonNr]);
-
   if (!daten) return null;
   const bild = (playerId: string, klasse: string, gross: boolean) => {
     const s = spieler.get(playerId);
@@ -81,14 +57,27 @@ export default function DieBesten(p: DieBestenProps) {
 
   const bester = daten.leute.reduce<number | null>((min, l) => (min == null || l.platz < min ? l.platz : min), null);
   const besterIndex = daten.leute.findIndex((l) => l.platz === bester);
-  const erg = daten.ergebnis;
+  // Leistung = die an diesem Spieltag gebuchten PP (dieselbe Quelle wie „Deine Leute“).
+  const pp = new Map<string, number>();
+  for (const e of buildSeasonPointsLedger(p.gameState, p.gameState.season.id).pointEntries) {
+    if (e.matchdayId === p.matchdayId) pp.set(e.playerId, (pp.get(e.playerId) ?? 0) + e.points);
+  }
+  const umschalter = daten.ligen ? (
+    <div className="db-umsch" role="group" aria-label="Liga wählen">
+      {(["liga2", "liga1"] as const).map((l) => (
+        <button key={l} type="button" aria-pressed={daten.liga === l} onClick={() => setLiga(l)}>
+          {LIGA_NAME[l]}
+        </button>
+      ))}
+    </div>
+  ) : null;
 
-  const pod = (d: BestenDisziplin) => (
+  const pod = (d: BestenDisziplin, nr: number) => (
     <section className="db-t db-pod" key={d.disciplineId} data-testid="db-disziplin">
       <header>
         <Zeichen id={d.disciplineId} name={d.name} />
         <h2>{d.name}</h2>
-        <small>{daten.liga ? `die Besten aus ${LIGA_NAME[daten.liga]}` : "die Besten"}</small>
+        {nr === 0 && umschalter ? <span className="db-pod__um">{umschalter}</span> : <small>{daten.liga ? `die Besten aus ${LIGA_NAME[daten.liga]}` : "die Besten"}</small>}
       </header>
       <div className="db-beste">
         {d.beste.map((x, i) => (
@@ -102,10 +91,18 @@ export default function DieBesten(p: DieBestenProps) {
                 <Wappen teamId={x.teamId} className="db-wp" />
                 <span>{x.teamName}</span>
               </button>
+              <div className="db-bz__zahlen">
+              {pp.has(x.playerId) ? (
+                <span className="db-leistung" title="Leistung an diesem Spieltag in Player Points">
+                  <b className="db-nr">{formatPunkte(pp.get(x.playerId)!)}</b>
+                  <small>PP</small>
+                </span>
+              ) : null}
+              <strong className="db-nr">
+                {daten.liga ? i + 1 : x.platz}.<small>{daten.liga ? `${x.platz}. in beiden Ligen` : "im Feld"}</small>
+              </strong>
+              </div>
             </div>
-            <strong className="db-nr">
-              {x.platz}.<small>im Feld</small>
-            </strong>
           </div>
         ))}
       </div>
@@ -148,52 +145,6 @@ export default function DieBesten(p: DieBestenProps) {
 
   return (
     <div className="dbesten" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag-besten">
-      <section className="db-t db-erg" data-testid="db-ergebnis">
-        {erg ? (
-          <>
-            <Wappen teamId={p.teamId} className="db-erg__wp" />
-            <h2>
-              {formatPunkte(erg.punkte)} {erg.punkte === 1 ? "Punkt" : "Punkte"}
-              {erg.gegner ? " gegen" : ""}
-            </h2>
-            {erg.gegner ? (
-              <>
-                <Wappen teamId={erg.gegner.teamId} className="db-erg__wp" />
-                <h2 className="db-erg__gegner">{erg.gegner.name}</h2>
-              </>
-            ) : null}
-            {erg.disziplinen.map((d) => (
-              <div className="db-r" key={d.disciplineId} title={d.name}>
-                <Zeichen id={d.disciplineId} name={d.name} />
-                <b className={`db-ton-${d.ton}`}>{d.wort}</b>
-                {d.punkte != null ? <span className="db-chip">{d.punkte > 0 ? "+" : ""}{formatPunkte(d.punkte)}</span> : null}
-              </div>
-            ))}
-            {erg.platz ? (
-              <div className="db-r db-r--platz">
-                <span>
-                  <b>Platz {erg.platz.platz}</b>
-                  {erg.platz.rest ? `, ${erg.platz.rest}` : ""}
-                </span>
-              </div>
-            ) : null}
-          </>
-        ) : null}
-        <div className="db-erg__re">
-          <button type="button" className="db-link" onClick={p.onForm} data-testid="db-form">Form und Moral</button>
-          <button type="button" className="db-link" onClick={p.onTageswertung}>Tageswertung</button>
-          {daten.ligen ? (
-            <div className="db-umsch" role="group" aria-label="Liga wählen">
-              {(["liga2", "liga1"] as const).map((l) => (
-                <button key={l} type="button" aria-pressed={daten.liga === l} onClick={() => setLiga(l)}>
-                  {LIGA_NAME[l]}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </section>
-
       <div className={`db-held${daten.disziplinen.length === 1 ? " db-held--eins" : ""}`}>
         {daten.disziplinen.map(pod)}
         {daten.ueberraschung ? ueberraschung(daten.ueberraschung) : null}

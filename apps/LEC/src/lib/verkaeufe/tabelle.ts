@@ -120,7 +120,15 @@ export function tageImMonat(monat: string): number {
 const zahlOder0 = (v: string | null): number => rechne(v) ?? 0;
 const teile = (a: number, b: number): number | null => (b === 0 ? null : a / b);
 
+/** Ab hier Regelbesteuerung: eingetragen wird weiter wie bei eBay angezeigt (brutto), gerechnet wird ohne Umsatzsteuer. */
+export const UST_AB_MONAT = "2027-01";
+const UST_SATZ = 0.19;
+/** Anteil Umsatzsteuer am Bruttoumsatz je Monat, aus den Bestellungen; ohne Angabe gilt der volle Satz. */
+export type UstQuoten = Record<string, number>;
+
 export interface BerechneteZeile {
+  /** Umsatzsteuer im Umsatz (vor 2027 immer 0). */
+  ust: number;
   e: number;
   g: number | null;
   i: number | null;
@@ -136,9 +144,13 @@ export interface BerechneteZeile {
 }
 
 /** `heute` ist der Berliner Tag "JJJJ-MM-TT". Leere Zellen zählen wie in Excel als 0. */
-export function berechneZeile(z: VerkaufZeile, vorher: VerkaufZeile | null, heute: string): BerechneteZeile {
-  const b = zahlOder0(z.b);
-  const c = zahlOder0(z.c);
+export function berechneZeile(z: VerkaufZeile, vorher: VerkaufZeile | null, heute: string, quoten?: UstQuoten): BerechneteZeile {
+  const mitUst = z.monat >= UST_AB_MONAT;
+  const brutto = zahlOder0(z.b);
+  const ust = mitUst ? brutto * (quoten?.[z.monat] ?? UST_SATZ / (1 + UST_SATZ)) : 0;
+  // b und c sind ab 2027 die Beträge ohne Umsatzsteuer (eBay-Kosten enthalten 19 %, die als Vorsteuer zurückkommt).
+  const b = brutto - ust;
+  const c = mitUst ? zahlOder0(z.c) / (1 + UST_SATZ) : zahlOder0(z.c);
   const m = zahlOder0(z.m);
   const e = b - c;
   const tageDe = (t: number | null) => t ?? (z.monat === heute.slice(0, 7) ? Number(heute.slice(8, 10)) : tageImMonat(z.monat));
@@ -146,10 +158,11 @@ export function berechneZeile(z: VerkaufZeile, vorher: VerkaufZeile | null, heut
   const tageK = z.tageK === undefined ? tage : tageDe(z.tageK);
   const u = e - zahlOder0(z.p) - zahlOder0(z.q) - zahlOder0(z.r) - zahlOder0(z.s) - zahlOder0(z.t);
   return {
+    ust,
     e,
     g: teile(c, b),
     i: teile(c + zahlOder0(z.r), b),
-    j: teile(b, tage),
+    j: teile(brutto, tage),
     k: teile(e, tageK),
     n: m * 0.33,
     u,
@@ -179,9 +192,9 @@ export interface Summenzeile {
 
 const imBereich = (monat: string, b: SummenBereich) => monat >= b.von && monat <= b.bis;
 
-export function berechneSummen(t: VerkaufTabelle, heute: string): Summenzeile {
+export function berechneSummen(t: VerkaufTabelle, heute: string, quoten?: UstQuoten): Summenzeile {
   const zeilen = t.zeilen;
-  const ber = zeilen.map((z, i) => berechneZeile(z, i > 0 ? zeilen[i - 1] : null, heute));
+  const ber = zeilen.map((z, i) => berechneZeile(z, i > 0 ? zeilen[i - 1] : null, heute, quoten));
   const summe = (bereich: SummenBereich, f: (z: VerkaufZeile, r: BerechneteZeile) => number) => zeilen.reduce((s, z, i) => (imBereich(z.monat, bereich) ? s + f(z, ber[i]) : s), 0);
   const mittel = (bereich: SummenBereich, f: (r: BerechneteZeile) => number | null) => {
     const werte = zeilen.flatMap((z, i) => (imBereich(z.monat, bereich) ? [f(ber[i])] : [])).filter((v): v is number => v !== null);

@@ -8,21 +8,25 @@
  *
  * Alle Zahlen kommen aus `lib/lineups/nach-dem-spieltag.ts` (gespeicherte Werte, keine zweite Rechnung).
  */
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties } from "react";
 
-import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import type { NachDemSpieltagProps } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
-import { BcFormPfeil, BcHero, BcIcon, BcMoralGesicht, BcPanel, BcSeg, SpielerLink } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcIcon, BcMoralGesicht, BcPanel, BcReiter, BcReiterZeile, SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel, getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
-import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
+  baueHinweisZeilen,
   baueNachDemSpieltag,
   type FormZeile,
   type NachDemSpieltag as NachDemSpieltagDaten,
-  type SpieltagsDisziplin,
 } from "@/lib/lineups/nach-dem-spieltag";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
+import ErgebnisUeberblick from "@/app/foundation/ergebnis/ErgebnisUeberblick";
+import { type MatchdaySummary } from "@/lib/foundation/matchday-summary";
+import { baueErgebnisModell } from "@/lib/foundation/ergebnis/ergebnis-modell";
 import { formatPunkte } from "@/lib/standings/punkte-format";
+import type { GameState } from "@/lib/data/olyDataTypes";
+import type { MatchdaySummaryOption } from "@/app/foundation/nach-dem-spieltag/nach-dem-spieltag-props";
 import { auftritteAm } from "@/lib/season/sensation";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
 import DieBesten from "./DieBesten";
@@ -63,98 +67,60 @@ function NamenReihe({ spieler }: { spieler: readonly { playerId: string; name: s
   );
 }
 
-/** Grund-Satz mit den Zahlen in Creme und der Erschoepfung in Bernstein (Mockup: `.gr b`). */
-function WarumText({ text }: { text: string }) {
-  const teile: ReactNode[] = [];
-  const re = /((?:Leistung |erwartete )\d+)|(Die Erschöpfung bremst zusätzlich \([^)]*\)\.?)/g;
-  let letzte = 0;
-  let treffer: RegExpExecArray | null;
-  let i = 0;
-  while ((treffer = re.exec(text)) !== null) {
-    if (treffer.index > letzte) teile.push(text.slice(letzte, treffer.index));
-    if (treffer[1]) {
-      const [, wort, zahl] = /^(\D+)(\d+)$/.exec(treffer[1]) ?? [];
-      teile.push(<span key={i++}>{wort}<b>{zahl}</b></span>);
-    } else teile.push(<b key={i++} className="nds-acht">{treffer[2]}</b>);
-    letzte = treffer.index + treffer[0].length;
-  }
-  if (letzte < text.length) teile.push(text.slice(letzte));
-  return <>{teile}</>;
-}
+const ANTEIL_KURZ: Record<string, string> = { leistung: "Leistung", mitte: "zur Mitte", verletzung: "Verletzt" };
+const HINWEIS_ZEICHEN = { verletzung: "kreuz", erschoepfung: "blitz", kalt: "ab", moral: "info" } as const;
 
-/** Die Anteile, die zusammen den Wert ergeben: "+21 Zug zur Mitte · \u221210 Verletzt". */
-function Anteile({ z }: { z: FormZeile }) {
-  if (z.anteile.length < 2) return null;
+/** Warum in Kürze: Disziplin-Zeichen, „59 statt 50“, farbige Anteile. Der ganze Satz steht im Hover. */
+function Warum({ z }: { z: FormZeile }) {
+  const src = z.disziplinId && z.eingesetzt !== false ? getDisciplineIconSrc(z.disziplinId, z.disziplinName ?? "") : null;
+  const verletzt = z.bremse?.art === "verletzung";
+  const tage = z.verletzung?.nochSpieltage;
   return (
-    <span className="nds-anteile" data-testid="nds-anteile" title="Alle Anteile zusammen ergeben den Wert links">
-      {z.anteile.map((a) => (
-        <span key={a.id} className={`nds-anteil ${ton(a.wert)}`}>
-          <b className="bc-t">{vz(a.wert)}</b> {a.label}
+    <span className="nds-gr" title={z.warum} aria-label={z.warum}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="nds-dzeichen" src={src} alt={z.disziplinName ?? ""} />
+      ) : null}
+      {z.eingesetzt !== false && z.leistungPerz != null && z.erwartungPerz != null ? (
+        <span className="nds-statt"><b>{z.leistungPerz}</b> statt {z.erwartungPerz}</span>
+      ) : null}
+      {z.eingesetzt === false && !verletzt ? <span className="nds-statt">kein Einsatz</span> : null}
+      {verletzt ? <span className="nds-statt nds-acht">verletzt{tage != null ? `, noch ${tage} ${tage === 1 ? "Spieltag" : "Spieltage"}` : ""}</span> : null}
+      {z.anteile.length > 1 ? (
+        <span className="nds-anteile" data-testid="nds-anteile">
+          {z.anteile.map((a) => (
+            <span key={a.id} className={`nds-anteil ${ton(a.wert)}`}>
+              <b className="bc-t">{vz(a.wert)}</b> {ANTEIL_KURZ[a.id] ?? a.label}
+            </span>
+          ))}
         </span>
-      ))}
+      ) : null}
     </span>
   );
 }
 
-function DisziplinReiter({ d, aktiv }: { d: SpieltagsDisziplin; aktiv: boolean }) {
-  const ikon = getDisciplineIconSrc(d.disciplineId, d.name);
-  const gut = d.ausgang === "sieg";
-  const schlecht = d.ausgang === "niederlage";
-  return (
-    <div className={`nds-dtab${aktiv ? " is-an" : ""}`} data-testid={`nds-disziplin-${d.side}`} data-ausgang={d.ausgang ?? ""}>
-      <span className="nds-dtab__ic">
-        {ikon ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={ikon} alt="" />
-        ) : (
-          d.name.slice(0, 2)
-        )}
-      </span>
-      <span className="nds-dtab__tx">
-        <em>{d.side.toUpperCase()}{d.gegnerName ? ` · gegen ${d.gegnerName}` : d.art === "pod" ? " · vier Teams" : ""}</em>
-        <b>{d.name}</b>
-      </span>
-      <span className="nds-dtab__erg bc-t">
-        <strong className={gut ? "bc-delta bc-plus" : schlecht ? "bc-delta bc-minus" : undefined}>{d.wort}</strong>
-        <span>{d.detail}</span>
-      </span>
-    </div>
-  );
-}
+export type ErgebnisReiter = "ueberblick" | "form" | "besten" | "tag";
 
-function Bauchbinde({ liste, spieltag, portrait }: { liste: FormZeile[]; spieltag: number | null; portrait: (id: string) => string | null }) {
-  const [index, setIndex] = useState(0);
-  if (liste.length === 0) return null;
-  const m = liste[((index % liste.length) + liste.length) % liste.length];
-  const auf = m.delta >= 0;
-  return (
-    <div className="nds-einbl" role="status" data-testid="nds-bauchbinde" style={{ "--ef": auf ? "var(--bc-gut)" : "var(--bc-warn)" } as CSSProperties}>
-      <SpielerLink id={m.playerId} als="span" className="durch-link"><Por klasse="nds-einbl__por" url={portrait(m.playerId)} name={m.name} /></SpielerLink>
-      <div className="nds-einbl__tx">
-        <em>{m.kopf}{spieltag != null ? ` · Spieltag ${spieltag}` : ""}</em>
-        <b>{m.titel}</b>
-        <p><WarumText text={m.warum} /><Anteile z={m} /></p>
-      </div>
-      <div className="nds-einbl__re">
-        <span className="nds-einbl__pf">
-          <BcFormPfeil stufe={m.stufeVorher} /><span className="nds-pfeil">→</span><BcFormPfeil stufe={m.stufeNachher} />
-          <span className={`bc-t ${ton(m.delta)}`}>{vz(m.delta)}</span>
-        </span>
-        {liste.length > 1 ? (
-          <span className="nds-einbl__nv bc-t">
-            <button type="button" onClick={() => setIndex((i) => i - 1)} aria-label="Vorige Meldung"><BcIcon name="links" /></button>
-            {(((index % liste.length) + liste.length) % liste.length) + 1} von {liste.length}
-            <button type="button" onClick={() => setIndex((i) => i + 1)} aria-label="Nächste Meldung"><BcIcon name="rechts" /></button>
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+export type ErgebnisSeiteProps = {
+  gameState: GameState | null | undefined;
+  teamId: string | null;
+  summary: MatchdaySummary;
+  optionen: MatchdaySummaryOption[];
+  onSpieltag: (matchdayId: string) => void;
+  saveId?: string | null;
+  anfangsReiter?: ErgebnisReiter;
+  /** Eigener Merk-Schlüssel für die Arena, sonst holt sie den Reiter-Wunsch ab, der für die Seite danach gilt. */
+  reiterSchluessel?: string;
+  onOeffneTransferBilanz?: () => void;
+  onSpieler?: (playerId: string) => void;
+  onTeam?: (teamId: string) => void;
+  istBeobachtet?: (playerId: string) => boolean;
+  onBeobachten?: (playerId: string) => void;
+};
 
-export default function NachDemSpieltag(props: NachDemSpieltagProps) {
-  const { gameState, activeManagerTeamId, matchdaySummary, matchdaySummaryOptions, activeMatchdaySummaryId, activeTeamMatchdaySummaryRow, selectedTeam, setSelectedMatchdaySummaryId, anfangsReiter, onOeffneTransferBilanz } = props;
-  const teamId = activeManagerTeamId;
+/** DIE EINE ERGEBNIS-SEITE (02.01.): vier Reiter in einer Zeile, im Menü „Ergebnis“ und in der Arena nach der zweiten Disziplin. */
+export function ErgebnisSeite(props: ErgebnisSeiteProps) {
+  const { gameState, teamId, summary: matchdaySummary, optionen, anfangsReiter, onOeffneTransferBilanz } = props;
   const daten: NachDemSpieltagDaten | null = useMemo(
     () => (teamId && matchdaySummary.hasResult ? baueNachDemSpieltag(gameState, teamId, matchdaySummary.matchdayId) : null),
     [gameState, teamId, matchdaySummary.hasResult, matchdaySummary.matchdayId],
@@ -164,113 +130,94 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
     const p = spieler.get(id);
     return p ? getPlayerPortraitMediaModel(p).thumbSrc ?? getPlayerPortraitMediaModel(p).src : null;
   };
-  const teamName = selectedTeam?.name ?? activeTeamMatchdaySummaryRow?.teamName ?? "Dein Team";
-  const wappen = teamId ? getStaticTeamLogoUrl(teamId) ?? selectedTeam?.logoPath ?? null : null;
   const spieltag = matchdaySummary.matchdayNumber;
-  const bewegt = (daten?.form ?? []).filter((z) => z.richtung !== "gleich");
-  const bauchbinde = (bewegt.length > 0 ? bewegt : daten?.form ?? []).slice(0, 5);
-  const topId = bauchbinde[0]?.playerId ?? null;
-  const erste = daten?.disziplinen[0] ?? null;
-  const zeile = activeTeamMatchdaySummaryRow;
-  // DIE BESTEN (26.12.): in Spielen mit Saisonkalender die erste Ansicht nach einem fertigen Spieltag, sonst wie bisher.
+  const topId = ((daten?.form ?? []).find((z) => z.richtung !== "gleich") ?? daten?.form[0])?.playerId ?? null;
+  // DIE BESTEN (26.12.): nur in Spielen mit Saisonkalender und fertigem Spieltag.
   const hatBesten = useMemo(
     () => !!teamId && matchdaySummary.completion === "complete" && zeigtDieBesten(gameState) && auftritteAm(gameState!, matchdaySummary.matchdayId).length > 0,
     [gameState, teamId, matchdaySummary.completion, matchdaySummary.matchdayId],
   );
-  const [wahl, setReiter] = useSeitenStand<"besten" | "form" | "tag" | null>("nachSpieltag:reiter", anfangsReiter ?? null);
-  const reiter = wahl && (wahl !== "besten" || hatBesten) ? wahl : hatBesten ? "besten" : "form";
-  const zeigeTag = reiter === "tag" && matchdaySummary.hasResult;
-  // Aus der Alt-Ansicht „Spieltagsergebnis“ übernommen (07.12.): Tagessieger und Tages-MVP, nur für einen fertigen Spieltag.
+  // Vor dem Weiterschalten (Arena) gibt es noch keine Form-Meldungen: dann auch keinen leeren Reiter.
+  const hatForm = (daten?.form.length ?? 0) > 0 || matchdaySummary.matchdayId !== gameState?.matchdayState.matchdayId;
+  const [wahl, setReiter] = useSeitenStand<ErgebnisReiter | null>(props.reiterSchluessel ?? "nachSpieltag:reiter", anfangsReiter ?? null);
+  const reiter: ErgebnisReiter = wahl && (wahl !== "besten" || hatBesten) && (wahl !== "form" || hatForm) ? wahl : "ueberblick";
+  const zeile = teamId ? matchdaySummary.teamRows.find((t) => t.teamId === teamId) ?? null : null;
+  const modell = useMemo(
+    () => (gameState && teamId && matchdaySummary.hasResult ? baueErgebnisModell(gameState, teamId, matchdaySummary.matchdayId, props.saveId ?? null) : null),
+    [gameState, teamId, matchdaySummary.hasResult, matchdaySummary.matchdayId, props.saveId],
+  );
+  const heute = modell?.eigene?.heute ?? null;
+  const liga = modell?.mitLigen ? modell.eigene?.liga : null;
+  const auf = (daten?.form ?? []).filter((z) => z.richtung === "gestiegen").length;
+  const ab = (daten?.form ?? []).filter((z) => z.richtung === "gefallen").length;
+  // Tagessieger und Tages-MVP (07.12.) nur für einen fertigen Spieltag; sie stehen über der Tageswertung.
   const fertig = matchdaySummary.completion === "complete";
-  const tagessieger = fertig ? matchdaySummary.topTeams[0] ?? null : null;
+  const tagessieger = fertig ? matchdaySummary.teamRows[0] ?? null : null;
   const mvp = fertig ? matchdaySummary.topPlayers[0] ?? null : null;
-
-  if (reiter === "besten") {
-    return (
-      <DieBesten
-        gameState={gameState!}
-        teamId={teamId!}
-        matchdayId={matchdaySummary.matchdayId}
-        onWeiter={props.onZurStartseite ?? (() => props.setActiveView("homeV2"))}
-        onForm={() => setReiter("form")}
-        onTageswertung={() => setReiter("tag")}
-        onSpieler={props.onSpieler}
-        onTeam={props.onTeam}
-        istBeobachtet={props.istBeobachtet}
-        onBeobachten={props.onBeobachten}
-      />
-    );
-  }
+  const index = optionen.findIndex((o) => o.matchdayId === matchdaySummary.matchdayId);
+  const wappen = teamId ? getStaticTeamLogoUrl(teamId) : null;
 
   return (
     <div className="bc nds" id="foundation-nach-dem-spieltag" data-testid="nach-dem-spieltag">
-      <BcHero
-        className="nds-hero"
-        kulisseUrl={einsatzlisteKulisseBild(erste?.disciplineId ?? matchdaySummary.d1.disciplineId)}
-        wappen={wappen}
-        wappenAlt={teamName}
-        dachzeile={<>Spieltag {spieltag ?? "–"}{matchdaySummary.completion === "partial" ? " · läuft" : matchdaySummary.hasResult ? " · abgeschlossen" : ""}</>}
-        titel="Nach dem Spieltag"
-        untertitel={<><b>{teamName}</b> · was der Spieltag mit Form und Moral gemacht hat</>}
-        mitte={daten?.disziplinen.map((d, i) => <DisziplinReiter key={d.side} d={d} aktiv={i === 0} />)}
-        rechts={
-          <>
-            {zeile?.matchdayRank != null ? (
-              <span className="nds-tag bc-t" title="Rang unter allen Teams an diesem Spieltag">
-                <small>Tagesrang</small>
-                <strong>#{zeile.matchdayRank}</strong>
-                {zeile.matchdayPoints != null ? <span>{new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 }).format(zeile.matchdayPoints)} Pkt.</span> : null}
-              </span>
-            ) : null}
-            {tagessieger ? (
-              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
-                <small>Tagessieger</small>
-                <strong>{tagessieger.teamShortCode}</strong>
-                <span>{tagessieger.matchdayPoints != null ? `${formatPunkte(tagessieger.matchdayPoints)} Pkt.` : tagessieger.teamName}</span>
-              </span>
-            ) : null}
-            {mvp ? (
-              <span className="nds-tag nds-tag--klein bc-t" data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
-                <small>Tages-MVP</small>
-                <strong><SpielerLink id={mvp.playerId}>{mvp.playerName}</SpielerLink></strong>
-                <span>{mvp.teamShortCode} · {matchdaySummary.topPlayersNachLeistung && mvp.points != null ? `${ZAHL.format(mvp.points)} PP` : ZAHL.format(mvp.finalPlayerScore)}</span>
-              </span>
-            ) : null}
-            {matchdaySummaryOptions.length > 1 ? (
-              <label className="nds-wahl">
-                <span>Spieltag</span>
-                <select value={activeMatchdaySummaryId} onChange={(e) => setSelectedMatchdaySummaryId(e.target.value)}>
-                  {matchdaySummaryOptions.map((o) => (
-                    <option key={o.matchdayId} value={o.matchdayId}>Spieltag {o.matchdayNumber ?? "–"}</option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </>
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt="Ergebnis">
+        <BcReiter aktiv={reiter === "ueberblick"} onClick={() => setReiter("ueberblick")} titel="Überblick" symbol={<BcIcon name="karte" />} wert={matchdaySummary.completion !== "complete" ? "läuft" : heute == null ? undefined : `+${formatPunkte(heute)}`} wertNote={matchdaySummary.completion === "complete" && heute != null ? (heute === 1 ? "Punkt" : "Punkte") : undefined} />
+        {hatForm ? <BcReiter aktiv={reiter === "form"} onClick={() => setReiter("form")} titel="Form und Moral" symbol={<BcIcon name="liste" />} wert={daten ? `${auf} ▲ ${ab} ▼` : undefined} /> : null}
+        {hatBesten ? <BcReiter aktiv={reiter === "besten"} onClick={() => setReiter("besten")} titel="Die Besten" symbol={<BcIcon name="karte" />} wert={liga ? (liga === "liga2" ? "Liga 2" : "Liga 1") : undefined} /> : null}
+        <BcReiter aktiv={reiter === "tag"} onClick={() => setReiter("tag")} titel="Tageswertung" symbol={<BcIcon name="liste" />} wert={zeile?.matchdayRank != null ? `${zeile.matchdayRank}.` : undefined} wertNote={zeile?.matchdayRank != null ? `von ${matchdaySummary.teamRows.length}` : undefined} />
+        {optionen.length > 1 && index >= 0 ? (
+          <span className="nds-wahlpf" data-testid="nds-spieltag-wahl">
+            <button type="button" aria-label="Früherer Spieltag" disabled={index <= 0} onClick={() => props.onSpieltag(optionen[index - 1]!.matchdayId)}>
+              ←
+            </button>
+            <b>Spieltag {spieltag ?? "–"}</b>
+            <button type="button" aria-label="Späterer Spieltag" disabled={index >= optionen.length - 1} onClick={() => props.onSpieltag(optionen[index + 1]!.matchdayId)}>
+              →
+            </button>
+          </span>
+        ) : null}
+      </BcReiterZeile>
 
-      {matchdaySummary.hasResult ? (
-        <div className="nds-leiste">
-          <BcSeg
-            ariaLabel="Ansicht"
-            wert={reiter}
-            onWahl={setReiter}
-            optionen={[
-              ...(hatBesten ? [{ id: "besten" as const, label: "Die Besten" }] : []),
-              { id: "form", label: "Form und Moral" },
-              { id: "tag", label: "Tageswertung" },
-            ]}
-          />
-        </div>
-      ) : null}
-
-      {gameState && teamId && matchdaySummary.hasResult && !zeigeTag ? (
+      {gameState && teamId && matchdaySummary.hasResult && reiter === "form" ? (
         <TransferBilanzKarte gameState={gameState} teamId={teamId} matchdayId={matchdaySummary.matchdayId} onOeffne={onOeffneTransferBilanz} />
       ) : null}
 
-      {zeigeTag ? (
-        <div className="nds-work nds-work--voll">
+      {reiter === "ueberblick" ? (
+        gameState && teamId && matchdaySummary.hasResult ? (
+          <ErgebnisUeberblick gameState={gameState} matchdayId={matchdaySummary.matchdayId} modell={modell} />
+        ) : (
+          <div className="nds-leer" data-testid="nds-leer">
+            <BcIcon name="info" />
+            <p>Dieser Spieltag ist noch nicht gewertet. Das Ergebnis erscheint, sobald es gebucht ist.</p>
+          </div>
+        )
+      ) : reiter === "besten" ? (
+        <DieBesten
+          gameState={gameState!}
+          teamId={teamId!}
+          matchdayId={matchdaySummary.matchdayId}
+          onSpieler={props.onSpieler}
+          onTeam={props.onTeam}
+          istBeobachtet={props.istBeobachtet}
+          onBeobachten={props.onBeobachten}
+        />
+      ) : reiter === "tag" ? (
+        <div className="nds-work nds-work--voll nds-work--tag">
+          {tagessieger || mvp ? (
+            <div className="nds-tagsieger">
+              {tagessieger ? (
+                <span data-testid="nds-tagessieger" title="Bestes Team an diesem Spieltag">
+                  <small>Tagessieger</small> <b><TeamLink id={tagessieger.teamId} als="span">{tagessieger.teamName}</TeamLink></b>
+                  {tagessieger.matchdayPoints != null ? ` ${formatPunkte(tagessieger.matchdayPoints)} Pkt.` : ""}
+                </span>
+              ) : null}
+              {mvp ? (
+                <span data-testid="nds-mvp" title={`Beste Einzelleistung: ${mvp.playerName} (${mvp.teamName}), ${mvp.disciplineName}`}>
+                  <small>Tages-MVP</small> <b><SpielerLink id={mvp.playerId}>{mvp.playerName}</SpielerLink></b>
+                  {` ${mvp.teamName} · ${matchdaySummary.topPlayersNachLeistung && mvp.points != null ? `${ZAHL.format(mvp.points)} PP` : ZAHL.format(mvp.finalPlayerScore)}`}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <Tageswertung summary={matchdaySummary} eigenesTeamId={teamId} />
         </div>
       ) : !daten || daten.form.length === 0 ? (
@@ -300,7 +247,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               {daten.form.map((z) => (
                 <div key={z.playerId} className={`nds-mz${z.playerId === topId ? " is-an" : ""}`} data-testid="nds-form-zeile">
                   <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
-                  <span className="nds-nm"><b><SpielerLink id={z.playerId}>{z.name}</SpielerLink></b><span>{z.kurz}</span></span>
+                  <span className="nds-nm"><b><SpielerLink id={z.playerId}>{z.name}</SpielerLink></b></span>
                   <span className="nds-ww">
                     <BcFormPfeil stufe={z.stufeVorher} /><span className="nds-pfeil">→</span><BcFormPfeil stufe={z.stufeNachher} />
                   </span>
@@ -315,7 +262,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
                       <small>kein Einsatz</small>
                     )}
                   </span>
-                  <span className="nds-gr"><WarumText text={z.warum} /><Anteile z={z} /></span>
+                  <Warum z={z} />
                 </div>
               ))}
             </div>
@@ -333,7 +280,7 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
                 {daten.moral.map((z) => (
                   <div key={z.playerId} className="nds-ur" data-testid="nds-moral-zeile">
                     <SpielerLink id={z.playerId} als="span" className="durch-link"><Por klasse="nds-por nds-por--s" url={portrait(z.playerId)} name={z.name} /></SpielerLink>
-                    <span className="nds-ul"><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink><span> · {z.grund}</span></span>
+                    <span className="nds-ul"><SpielerLink id={z.playerId} als="span">{z.name}</SpielerLink>{z.grund ? <span> · {z.grund}</span> : null}</span>
                     <span className="nds-mg">
                       {z.vorher != null ? (
                         <>
@@ -351,11 +298,15 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
               <p className="nds-still">Bei der Moral steht nichts an, das sich bewegt.</p>
             )}
             <div className="nds-hinweis" data-testid="nds-hinweis">
-              <BcIcon name="info" />
-              <span>
-                <b>Was jetzt zu tun ist:</b>{" "}
-                {daten.hinweise.length > 0 ? daten.hinweise.map((h) => h.text).join(" ") : "Nichts Auffälliges: keiner ist erschöpft, verletzt oder auffällig kalt."}
-              </span>
+              <b>Was jetzt zu tun ist</b>
+              {baueHinweisZeilen(daten).map((h) => (
+                <span key={h.playerId} className="nds-hz" title={`${h.name}: ${h.text}`}>
+                  <BcIcon name={HINWEIS_ZEICHEN[h.art]} />
+                  <SpielerLink id={h.playerId} als="span">{h.name}</SpielerLink>
+                  <span>{h.text}</span>
+                </span>
+              ))}
+              {daten.hinweise.length === 0 ? <span>Nichts Auffälliges.</span> : null}
             </div>
             <div className="nds-erg">
               <div className="nds-rk" style={{ "--pc": "var(--bc-gut)" } as CSSProperties} data-testid="nds-heiss">
@@ -381,7 +332,24 @@ export default function NachDemSpieltag(props: NachDemSpieltagProps) {
         </div>
       )}
 
-      {zeigeTag ? null : <Bauchbinde key={activeMatchdaySummaryId} liste={bauchbinde} spieltag={spieltag} portrait={portrait} />}
     </div>
+  );
+}
+
+export default function NachDemSpieltag(props: NachDemSpieltagProps) {
+  return (
+    <ErgebnisSeite
+      gameState={props.gameState}
+      teamId={props.activeManagerTeamId}
+      summary={props.matchdaySummary}
+      optionen={props.matchdaySummaryOptions}
+      onSpieltag={(id) => props.setSelectedMatchdaySummaryId(id)}
+      anfangsReiter={props.anfangsReiter}
+      onOeffneTransferBilanz={props.onOeffneTransferBilanz}
+      onSpieler={props.onSpieler}
+      onTeam={props.onTeam}
+      istBeobachtet={props.istBeobachtet}
+      onBeobachten={props.onBeobachten}
+    />
   );
 }

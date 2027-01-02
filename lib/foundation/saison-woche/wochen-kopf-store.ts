@@ -1,5 +1,5 @@
 /**
- * Kleiner Speicher (Muster `besten-kopf-store.ts`): solange eine Seite für eine Woche ohne Spiel offen ist, trägt die eine Kopfzeile
+ * Kleiner Speicher (Muster externer Speicher): solange eine Seite für eine Woche ohne Spiel offen ist, trägt die eine Kopfzeile
  * der App ihren Titel, ihre Woche und ihren Knopf. So gibt es nur einen Weiter-Weg und die Leertaste führt genau dorthin.
  */
 import type { WochenKopfDaten } from "@/lib/foundation/saison-woche/wochen-modell";

@@ -11,7 +11,7 @@
   --db-gold: #f0c35a;
   --db-leise: #a3b0c2;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.75em;
   height: max(620px, var(--fb-seiten-h, calc(100dvh - 152px - max(0px, (100vw - 1700px) * 0.04))));
   font: 500 clamp(10.5px, min(0.8vw, 1.42vh), 34px) / 1.25 var(--schrift-zahl);
@@ -68,8 +68,8 @@
 .dbesten .db-team { display: flex; align-items: center; gap: 0.5em; font-size: 1.1em; color: var(--db-leise); white-space: nowrap; overflow: hidden; }
 .db-team > span { overflow: hidden; text-overflow: ellipsis; }
 .db-wp { width: 1.4em; height: 1.4em; object-fit: contain; flex: none; }
-.db-bz > strong { font-size: 3em; line-height: 0.95; color: var(--f); text-align: right; flex: none; }
-.db-bz > strong small { display: block; font-size: 0.32em; font-weight: 500; margin-top: 0.3em; }
+.db-bz__zahlen > strong { font-size: 3em; line-height: 0.95; color: var(--f); text-align: right; flex: none; }
+.db-bz__zahlen > strong small { display: block; font-size: 0.32em; font-weight: 500; margin-top: 0.3em; }
 
 .db-sens { padding: 0; position: relative; justify-content: flex-end; border-color: rgba(240, 195, 90, 0.5); }
 .db-sens__bild { position: absolute; inset: 0 0 auto; width: 100%; aspect-ratio: 1; max-height: 100%; object-fit: cover; object-position: center top; display: flex; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); }
@@ -95,3 +95,8 @@
 .db-leute em { font-style: normal; font-weight: 700; font-size: 1.3em; line-height: 1; white-space: nowrap; }
 .db-leute em small { font-weight: 500; }
 .db-leer { grid-column: 1 / -1; padding: 0.8em; color: var(--db-leise); }
+
+.db-bz__zahlen { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.8em; margin-top: 0.6em; }
+.db-leistung { flex: none; }
+.db-leistung b { display: block; font-size: 2.6em; line-height: 1; }
+.db-pod__um { margin-left: auto; }

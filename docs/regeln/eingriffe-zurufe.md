@@ -15,6 +15,7 @@ Konzept: `docs/design/eingriffe-im-spiel-16-12.md`. Gebaut am 30.12., angeschlos
 - Ein angenommener Ruf wirkt 1 s später. Gebucht wird Saat plus Rufliste; Anzeige, Vorlauf, Buchung und Eingabe-Hash lesen dieselbe Liste.
 - Nur neue Spiele. Rückweg `OLY_EINGRIFFE=alt` (ab dem nächsten Spieltag), Notbremse `=alt-sofort`. Ein laufender Spielstand bekommt die Regel nicht.
 - Kein Zurückdrehen: ein Ruf darf nicht vor dem letzten liegen, und nach dem Ende des Spiels gilt für dieses Team keiner mehr.
+- **Der Endstand bleibt stehen, bis der Spieler weitergeht** (02.01.). Ein gespeicherter Ruf (auch nur „ich coache selbst“) lässt den Server den Spieltag neu rechnen. Ein angesehenes Spiel behält die Bühne so lange (`arena-endstand-halten.ts`, alle Disziplinen). Gebucht wird das Spiel mit den Rufen, nie die Vorschau von vor dem Start (`submitted_preview_arena_outdated` in `resolve-preview-submission.ts`).
 - Im Arena-Reiter ist es eine Probe: die Rufe werden nicht gespeichert.
 
 ## Zeitfahren (`arena-engine/61-12b-zeitfahren-zurufe.js`)
