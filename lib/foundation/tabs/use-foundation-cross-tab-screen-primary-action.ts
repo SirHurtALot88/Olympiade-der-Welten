@@ -162,44 +162,7 @@ export function useFoundationCrossTabScreenPrimaryAction(input: {
       };
     }
 
-    if (input.activeView === "teams") {
-      return {
-        kicker: "Hauptaktion",
-        title: "Kader aus Einsatzsicht prüfen",
-        detail: "Von hier aus entweder den nächsten Engpass schließen oder direkt Training und Markt nachschärfen.",
-        status: input.isSelectedTeamManagementLocked ? "optional" : "bereit",
-        buttonLabel: input.isSelectedTeamManagementLocked ? "Nur ansehen" : "Taktik öffnen",
-        onClick: () => {
-          if (!input.isSelectedTeamManagementLocked) {
-            input.setFoundationView("lineup", input.setActiveView);
-          }
-        },
-        disabled: input.isSelectedTeamManagementLocked,
-        disabledReason: input.isSelectedTeamManagementLocked
-          ? `${input.selectedTeam?.name ?? "Dieses Team"} ist hier nur Ansicht. Du kannst lesen, aber nicht steuern.`
-          : null,
-      };
-    }
-
-    if (input.activeView === "trainingV2" || input.activeView === "trainingCompact" || input.activeView === "training") {
-      return {
-        kicker: "Hauptaktion",
-        title: "Entwicklung in Einsatz übersetzen",
-        detail: "Training ist kein Selbstzweck. Danach sofort prüfen, ob Slots, Captain oder Markt jetzt besser aussehen.",
-        status: input.selectedTeamCanManage ? "bereit" : "optional",
-        buttonLabel: input.selectedTeamCanManage ? "Zur Taktik" : "Nur ansehen",
-        onClick: () => {
-          if (input.selectedTeamCanManage) {
-            input.setFoundationView("lineup", input.setActiveView);
-          }
-        },
-        disabled: !input.selectedTeamCanManage,
-        disabledReason: !input.selectedTeamCanManage
-          ? `${input.selectedTeam?.name ?? "Dieses Team"} ist hier nur Ansicht. Training lässt sich nur bei steuerbaren Teams ändern.`
-          : null,
-      };
-    }
-
+    // Team und Training hatten hier „Taktik öffnen“: dasselbe Ziel wie „Weiter“ oben rechts (Chris 02.01.: nie zwei Knöpfe für denselben Weg).
     if (input.activeView === "season" || input.activeView === "seasonV2") {
       return {
         kicker: "Hauptaktion",
@@ -232,24 +195,16 @@ export function useFoundationCrossTabScreenPrimaryAction(input: {
       return null;
     }
 
-    if (input.activeView === "teamSettings") {
+    if (input.activeView === "teamSettings" && input.selectedTeamHasUnsavedChanges) {
       return {
         kicker: "Hauptaktion",
-        title: input.selectedTeamHasUnsavedChanges ? "Teamprofil sichern" : "Danach in die Taktik",
-        detail: input.selectedTeamHasUnsavedChanges
-          ? "Kontrolle, Identität und Strategie erst speichern, damit Markt, HQ und Taktik mit denselben Annahmen arbeiten."
-          : "Wenn Team-DNA und Steuerung passen, wird sie erst im Matchday-Flow wirklich relevant.",
-        status: input.selectedTeamHasUnsavedChanges ? "offen" : "bereit",
-        buttonLabel: input.selectedTeamHasUnsavedChanges ? "Änderungen prüfen" : "Taktik öffnen",
-        onClick: () => {
-          if (!input.selectedTeamHasUnsavedChanges) {
-            input.setFoundationView("lineup", input.setActiveView);
-          }
-        },
-        disabled: input.selectedTeamHasUnsavedChanges,
-        disabledReason: input.selectedTeamHasUnsavedChanges
-          ? "Es gibt noch ungespeicherte Team-Änderungen. Erst sichern oder bewusst verwerfen."
-          : null,
+        title: "Teamprofil sichern",
+        detail: "Kontrolle, Identität und Strategie erst speichern, damit Markt, HQ und Taktik mit denselben Annahmen arbeiten.",
+        status: "offen",
+        buttonLabel: "Änderungen prüfen",
+        onClick: () => undefined,
+        disabled: true,
+        disabledReason: "Es gibt noch ungespeicherte Team-Änderungen. Erst sichern oder bewusst verwerfen.",
       };
     }
 

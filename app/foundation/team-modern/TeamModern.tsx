@@ -86,6 +86,7 @@ import { entwicklungsplaetzeAnzahl } from "@/lib/foundation/entwicklungsplaetze-
 import { ForderungsMarke } from "@/app/foundation/shared/ForderungsMarke";
 import { buildTeamPlayerDemandMap } from "@/lib/morale/player-demands-service";
 import { offeneForderungenVon, type ForderungsAnzeige } from "@/lib/morale/forderungs-anzeige";
+import { baueTransferChronik } from "@/lib/foundation/transfer-chronik";
 import { vormerkAnzeigeFuer, gehtSicher } from "@/lib/market/vormerk-anzeige";
 import { tastenListe } from "@/lib/foundation/tastatur-fenster";
 import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transferliste/TransferlisteMarke";
@@ -826,6 +827,11 @@ export default function TeamModern(props: TeamModernProps) {
   // VORGEMERKTE TRANSFERS (Stempel `transferImmer`): nur das eigene Team, dieselbe Rechenstelle wie Chronik, Finanzen und Kader.
   const vormerk = darfVerwalten ? vormerkAnzeigeFuer(gameState, selectedTeam.teamId) : null;
   const vormerkTransfers = vormerk ? vormerk.kaeufe.length + vormerk.verkaeufe.filter(gehtSicher).length : 0;
+  // Zahl am Reiter „Transfers“: Zu- und Abgänge der laufenden Saison aus derselben Chronik wie die Seite darunter.
+  const transfersDieseSaison = useMemo(() => {
+    const laufend = baueTransferChronik(gameState, selectedTeam.teamId, darfVerwalten).find((s) => s.laufend);
+    return laufend ? laufend.zugaenge + laufend.abgaenge : 0;
+  }, [gameState, selectedTeam.teamId, darfVerwalten]);
 
   /* ZWEITE KOPFZEILE (Chris 21.12.): Dachzeile, Stern und die Kennzahlen des Reiters im Regieband, höchstens 5.
    * Fremdes Team: Zeile 1 zeigt das eigene, darum stehen hier immer Stärke, Wert und Gehälter des fremden (mit Nebel). */
@@ -940,9 +946,9 @@ export default function TeamModern(props: TeamModernProps) {
           depth: { wert: kaderLage.verletzt, note: "verletzt" },
           einsaetze: { wert: "Saison", note: "wer spielt" },
           contracts: { wert: kaderLage.laufenAus, note: "laufen aus" },
-          transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: "→", note: "Chronik" },
+          transfer: vormerkTransfers > 0 ? { wert: vormerkTransfers, note: "zugesagt" } : { wert: transfersDieseSaison, note: "diese Saison" },
           profile: { wert: meinLiga ? `${meinLiga.totalRank}.` : "—", note: ligaName ?? "Liga" },
-          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? "gewählt" : "offen" } : { wert: "→", note: "ansehen" },
+          kapitaen: eigenesTeam ? { wert: aktuellerKapitaen ? aktuellerKapitaen.playerName : "—", note: aktuellerKapitaen ? undefined : "offen" } : { wert: "→", note: "ansehen" },
           liga: { wert: meinAlle ? `${meinAlle.totalRank}.` : "—", note: `von ${rangAlle.size}` },
         }}
         wappen={getStaticTeamLogoUrl(selectedTeam.teamId) ?? selectedTeam.logoPath ?? null}
@@ -993,11 +999,6 @@ export default function TeamModern(props: TeamModernProps) {
                   <span className="tsm-tag a" title="Fremdes Team: nur Lesemodus, verdeckte Werte bleiben im Scouting-Nebel">
                     Lesemodus
                   </span>
-                ) : null}
-                {eigenesTeam ? (
-                  <button type="button" className={`tsm-chip kap${aktuellerKapitaen ? "" : " due"}`} onClick={() => { setKapitaenWahl(props.selectedTeamCaptainPlayerId ?? null); setKapitaenOffen(true); }} data-testid="team-kapitaen-knopf" id="foundation-teams-captain-picker" title={getTeamCaptainEffectsTooltip(gameState)}>
-                    {aktuellerKapitaen ? "Kapitän ändern" : "Kapitän wählen"}
-                  </button>
                 ) : null}
               </>
             }
@@ -1094,10 +1095,6 @@ export default function TeamModern(props: TeamModernProps) {
                   >
                     Legende
                   </span>
-                  <span className="tsm-spc" />
-                  <button type="button" className="tsm-link" onClick={() => props.onTab("depth")}>
-                    Depth Chart ›
-                  </button>
                 </div>
               </div>
             ) : ansicht === "landkarte" ? (

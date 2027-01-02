@@ -330,7 +330,6 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           onWeg={weg}
           onScoutWaehlt={scoutWaehlt}
           onLosschicken={(ohne) => void losschicken(ohne)}
-          onZurMappe={() => setReiter("mappe")}
           laeuft={laeuft}
           gewaehlt={gewaehlt}
           onGewaehlt={setGewaehlt}

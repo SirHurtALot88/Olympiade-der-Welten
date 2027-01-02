@@ -44,7 +44,6 @@ type Props = {
   onWeg: (i: number) => void;
   onScoutWaehlt: () => void;
   onLosschicken: (ohneProfile: boolean) => void;
-  onZurMappe: () => void;
   laeuft: boolean;
   gewaehlt: string | null;
   onGewaehlt: (id: string | null) => void;
@@ -353,7 +352,6 @@ export default function ProfilAnsicht(p: Props) {
           ) : (
             <>
               <button type="button" className="sp-tb zwei" disabled={!kannSchreiben} onClick={p.onScoutWaehlt}>Chefscout wählt selbst</button>
-              <button type="button" className="sp-tb" onClick={p.onZurMappe}>Zur Scout-Mappe ▸</button>
             </>
           )}
         </div>
