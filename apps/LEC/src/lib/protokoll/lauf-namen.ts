@@ -18,8 +18,10 @@ export const LAUF_NAMEN: Record<string, string> = {
   erstattungen: "eBay-Erstattungen erkennen",
   "anzeigen-wochen": "Wochen-Tracking der Anzeigen",
   "anzeigen-automatik": "Anzeigensätze bei eBay setzen",
+  "trash-regel": "Trash-Regel (günstige Karten auf 3,99 €)",
   spartest: "Renner-Spartest",
   ranking: "Game Ranking",
   "beendete-angebote": "Beendete Angebote aus dem Kampagnenbericht",
+  "ebay-verkaeufe-auto": "Umsatz und Kosten in eBay Verkäufe eintragen",
   "wal-kuerzen": "Datenbank-Journal kürzen (nachts)",
 };

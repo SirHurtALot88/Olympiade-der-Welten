@@ -140,6 +140,8 @@ export interface RegelArtikel {
   /** Geschätztes Mindestalter des Angebots in Tagen; null = unbekannt. */
   listedDays: number | null;
   inTest: boolean;
+  /** Stück je Angebot (1 = Einzelkarte, 3 = 3er-Pack); fehlt = 1. */
+  packQty?: number;
 }
 
 export interface Zielspanne {
@@ -181,7 +183,18 @@ export const GANZ_TEUER_AB = 100;
 export const TEUER_MAX = 9;
 export const SEHR_TEUER_LADENHUETER_MAX = 10;
 export const GANZ_TEUER_MAX = 8;
+/**
+ * Günstige Karten (Chris 02.01.2027): Angebote unter `GUENSTIG_UNTER` € (Standardpreis 4,99 €) gehen nach `GUENSTIG_TAGE` Tagen ohne Verkauf auf 20 % Anzeige,
+ * der Preis bleibt 4,99 €. Die Anzeige kostet nur beim Verkauf: bei 4,99 € bleiben als Einzelbrief ohne EK ca. 1,83 € (Gebührenaktion) bzw. 1,25 € (normale Gebühren).
+ * Erst nach 180 Tagen ohne Verkauf schlägt LEC 3,99 € vor (Preis löst Chris aus).
+ */
+export const GUENSTIG_UNTER = 5;
+export const GUENSTIG_TAGE = 90;
+export const GUENSTIG_MAX = 20;
+export const istGuenstigLange = (price: number | null, tageOhneVerkauf: number | null): boolean =>
+  price !== null && price < GUENSTIG_UNTER && tageOhneVerkauf !== null && tageOhneVerkauf > GUENSTIG_TAGE;
 export function ladenhueterDeckel(price: number | null, tageOhneVerkauf: number | null): number {
+  if (istGuenstigLange(price, tageOhneVerkauf)) return GUENSTIG_MAX;
   const t = tageOhneVerkauf ?? 0;
   const lade = t > REGEL_LADENHUETER_TAGE;
   if (price !== null && price > GANZ_TEUER_AB) return GANZ_TEUER_MAX;
@@ -189,9 +202,11 @@ export function ladenhueterDeckel(price: number | null, tageOhneVerkauf: number 
   if (price !== null && price >= TEUER_AB && !lade) return TEUER_MAX;
   return t > LADENHUETER_JAHR_TAGE ? LADENHUETER_JAHR_MAX : lade ? LADENHUETER_MAX : NORMAL_MAX;
 }
-/** Tage ohne Verkauf: seit dem letzten Verkauf, sonst (nie verkauft) seit dem Einstellen; null = unbekannt oder noch jung. */
+/** Tage ohne Verkauf: seit dem letzten Verkauf, sonst (nie verkauft) seit dem Einstellen ab `GUENSTIG_TAGE`; null = unbekannt oder noch jung. */
 export function tageOhneVerkauf(a: Pick<RegelArtikel, "daysSinceSale" | "listedDays">): number | null {
-  return a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > REGEL_LADENHUETER_TAGE ? a.listedDays : null);
+  // Maßgeblich ist das spätere von letztem Verkauf und Einstellen (02.01.2027): ein frisch eingestelltes Angebot zählt ab dem Einstellen, auch wenn der letzte Verkauf Jahre her ist.
+  if (a.daysSinceSale !== null && a.listedDays !== null) return Math.min(a.daysSinceSale, a.listedDays);
+  return a.daysSinceSale ?? (a.listedDays !== null && a.listedDays > GUENSTIG_TAGE ? a.listedDays : null);
 }
 
 /** Verkäufe je 30 Tage aus dem 90-Tage-Bericht (organisch + Anzeige). */
@@ -229,7 +244,7 @@ export function zielspanne(a: RegelArtikel, grund: Grundgroesse = GRUNDGROESSE_V
       const punkte = (je30 >= TEMPO_HOCH - 1e-9 ? 2 : je30 >= TEMPO_MITTEL - 1e-9 ? 1 : 0) + (anteil !== null && anteil >= IMPRESSION_HOCH - 1e-9 ? 2 : anteil !== null && anteil >= IMPRESSION_MITTEL - 1e-9 ? 1 : 0);
       stufe = punkte >= PUNKTE_SELBSTLAEUFER ? "selbstlaeufer" : punkte >= PUNKTE_LAEUFER ? "laeufer" : "normal";
     }
-  } else if (daysNoSale !== null && daysNoSale > REGEL_LADENHUETER_TAGE) {
+  } else if ((daysNoSale !== null && daysNoSale > REGEL_LADENHUETER_TAGE) || istGuenstigLange(a.price, daysNoSale)) {
     stufe = "ladenhueter";
   } else if (totalSold === 0 && a.lowQuartileImpressions !== null && impPerDay <= a.lowQuartileImpressions + 1e-12) {
     // „schwach“ nur ohne Verkauf in 90 Tagen: wer 1–2× verkauft hat, ist ein Verkäufer und wird nicht wieder angehoben (Review 12.12.2026).
@@ -239,7 +254,12 @@ export function zielspanne(a: RegelArtikel, grund: Grundgroesse = GRUNDGROESSE_V
   }
   const info = STUFEN[stufe];
   // Ladenhüter (Chris 12.12./31.12.2026): ohne Deckel beim DB; über 365 Tage ohne Verkauf bis 20 % (Spanne 15–20), über 180 bis 15 %. Alle anderen höchstens NORMAL_MAX.
-  const spanneStufe = stufe === "ladenhueter" && daysNoSale !== null && daysNoSale > LADENHUETER_JAHR_TAGE ? { min: LADENHUETER_MAX, max: LADENHUETER_JAHR_MAX } : info.spanne;
+  const spanneStufe =
+    stufe === "ladenhueter" && istGuenstigLange(a.price, daysNoSale)
+      ? { min: GUENSTIG_MAX, max: GUENSTIG_MAX }
+      : stufe === "ladenhueter" && daysNoSale !== null && daysNoSale > LADENHUETER_JAHR_TAGE
+        ? { min: LADENHUETER_MAX, max: LADENHUETER_JAHR_MAX }
+        : info.spanne;
   const preisDeckel = ladenhueterDeckel(a.price, daysNoSale);
   const dbDeckel = adCap(a.dbBeforeAds, a.price);
   const obergrenze = stufe === "ladenhueter" ? preisDeckel : Math.min(preisDeckel, dbDeckel);
@@ -417,6 +437,8 @@ export interface RundenKontext {
   bewertungen?: Map<string, Bewertung>;
   /** Grundgröße der Einstufung (Vorgabe: Impressions und Tempo). */
   grundgroesse?: Grundgroesse;
+  /** Runde vorziehen (Chris 02.01.2027: „mach doch erstmal das allererste Update jetzt“): an einem Nicht-Montag übernehmbar, Charge mit dem heutigen Tag. */
+  vorziehen?: boolean;
 }
 
 /**
@@ -473,7 +495,7 @@ export const istRundenAenderung = (e: RateEntry | null): boolean => !!e && !!e.b
  * Vorschau (`vorschau: true`) vor `REGELWERK_AB` und an Nicht-Montagen: dieselben Vorschläge, nur nicht übernehmbar.
  */
 export function planeRunde(heute: string, artikel: RegelArtikel[], verlauf: Map<string, RateEntry[]>, ctx: RundenKontext = {}): Runde {
-  const vorschau = heute < REGELWERK_AB || !istMontag(heute);
+  const vorschau = heute < REGELWERK_AB || (!istMontag(heute) && !ctx.vorziehen);
   const rundenDatum = vorschau ? naechsteRunde(heute) : heute;
   const bremse = ctx.bremse ?? gesamtbremse(null);
   const label = dm(rundenDatum);
