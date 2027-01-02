@@ -88,7 +88,9 @@ export function wendeErstattungAn(
   const shippingIncome = r2(versandAlt - shipRefund);
   const totalNeu = revenue + shippingIncome;
   const u = umsatzsteuerAm(placedAt);
-  const ust = u ? r2(totalNeu * ustAnteil(u)) : 0;
+  // Mit Steuertopf (§ 25a-Anteil, ab 2027): Umsatzsteuer anteilig zum erstatteten Betrag gekürzt, statt pauschal 19/119 auf alles.
+  const totalAlt = umsatzAlt + versandAlt;
+  const ust = u ? (rating.topf !== null && totalAlt > 0 ? r2(rating.ust * (totalNeu / totalAlt)) : r2(totalNeu * ustAnteil(u))) : 0;
   // Gebührengutschrift: was der Käufer bekam minus was eBay dem Verkäufer abzog (ab 2027 netto wie die Gebühren in LEC).
   const gutschriftBrutto = Math.max(0, brutto - Math.max(0, e.netto));
   const gutschrift = u ? gutschriftBrutto / (1 + u.satz) : gutschriftBrutto;
@@ -127,7 +129,7 @@ export function wendeErstattungAn(
     const c = idx === all.length - 1 ? r2(kostenNeu - vergeben) : r2(kostenNeu * anteil);
     vergeben += c;
     const lek = lineEk ? lineEk[idx] : l.ek;
-    return { revenue: rev, ek: lek, cost: c, profit: r2(rev - lek - c) };
+    return { revenue: rev, ek: lek, cost: c, profit: r2(rev - lek - c), ust: l.ust !== undefined ? r2(l.ust * (ust > 0 && rating.ust > 0 ? ust / rating.ust : 0)) : undefined };
   });
   const netFactor = u ? 1 / (1 + u.satz) : 1;
   return {

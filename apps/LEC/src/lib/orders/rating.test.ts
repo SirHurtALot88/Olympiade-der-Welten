@@ -286,3 +286,50 @@ describe("Umsatzsteuer ab 01.01.2027 (Regel nach Bestelldatum)", () => {
     expect(rateOrder({ items: teuer, settings: S, shop: SHOP, placedAt: NACH }).hint).toMatch(/Umsatzsteuer/);
   });
 });
+
+describe("Steuertopf je Position ab 2027 (§ 25a, 19 %, gemischt)", () => {
+  const NACH = new Date("2027-01-02T10:00:00Z");
+  const basis = (items: { qty: number; unitPrice: number; ek: number; stk25a?: number }[], versand = 6.49) =>
+    rateOrder({ items, settings: S, shop: SHOP, placedAt: NACH, promo: DEFAULT_EBAY_PROMO, country: "DE", shippingPaid: versand });
+
+  it("reine § 25a-Bestellung: USt 19/119 auf (Verkauf + Versand − EK), EK voll", () => {
+    const r = basis([{ qty: 1, unitPrice: 59.99, ek: 29, stk25a: 1 }]);
+    expect(r.topf).toBe("25a");
+    expect(r.ek).toBeCloseTo(29, 2);
+    expect(r.ust).toBeCloseTo(((59.99 + 6.49 - 29) * 19) / 119, 2);
+    expect(r.ust).toBeCloseTo(5.98, 2);
+    expect(r.lines?.[0].ust).toBeCloseTo(r.ust, 2);
+  });
+
+  it("ohne Topf-Angabe bleibt die pauschale Rechnung (halbe Vorsteuer)", () => {
+    const r = basis([{ qty: 1, unitPrice: 59.99, ek: 29 }]);
+    expect(r.topf).toBeNull();
+    expect(r.ust).toBeCloseTo(((59.99 + 6.49) * 19) / 119, 2);
+    expect(r.ek).toBeCloseTo(26.68, 2);
+  });
+
+  it("19-%-Bestellung: USt auf alles, EK netto wie bisher", () => {
+    const r = basis([{ qty: 1, unitPrice: 20, ek: 5, stk25a: 0 }]);
+    expect(r.topf).toBe("regel");
+    expect(r.ust).toBeCloseTo(((20 + 6.49) * 19) / 119, 2);
+  });
+
+  it("gemischt: § 25a auf die Marge, 19er voll samt Versand", () => {
+    const r = basis([{ qty: 1, unitPrice: 30, ek: 10, stk25a: 1 }, { qty: 1, unitPrice: 20, ek: 4, stk25a: 0 }]);
+    expect(r.topf).toBe("gemischt");
+    expect(r.ust).toBeCloseTo(((30 - 10 + 20 + 6.49) * 19) / 119, 2);
+    const summe = r.lines!.reduce((s, l) => s + (l.ust ?? 0), 0);
+    expect(summe).toBeCloseTo(r.ust, 2);
+  });
+
+  it("negative Marge wird nie zu negativer USt", () => {
+    const r = basis([{ qty: 1, unitPrice: 5, ek: 20, stk25a: 1 }], 0);
+    expect(r.ust).toBe(0);
+  });
+
+  it("vor 2027 unverändert (keine USt, kein Topf)", () => {
+    const r = rateOrder({ items: [{ qty: 1, unitPrice: 10, ek: 3, stk25a: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
+    expect(r.topf).toBeNull();
+    expect(r.ust).toBe(0);
+  });
+});
