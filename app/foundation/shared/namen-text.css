@@ -2,17 +2,24 @@
 .arb-halt.mit-karte {
   position: relative;
 }
-.namen-name {
+/* Doppelte Klasse: Seiten-CSS fuer `button` darf die Unterstreichung nicht wegnehmen (Chris: „muss unterstrichen sein“). */
+button.namen-name.namen-name {
+  display: inline;
+  min-height: 0;
+  min-width: 0;
   background: none;
   border: 0;
+  border-bottom: 2px dotted currentColor;
+  border-radius: 0;
   padding: 0;
+  margin: 0;
   font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
   color: inherit;
   cursor: pointer;
-  text-decoration: underline dotted;
-  text-underline-offset: 0.2em;
 }
-.namen-name[aria-disabled="true"] {
+button.namen-name.namen-name[aria-disabled="true"] {
   cursor: help;
 }
 .namen-kz {
