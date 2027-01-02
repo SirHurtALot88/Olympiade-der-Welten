@@ -7203,6 +7203,8 @@ export type SeasonState = {
   /** ZEITFAHREN_ETAPPEN_LAENGE (20.12., lib/resolve/zeitfahren-etappen-laenge.ts): Wechselliste der laufenden Saison. */
   zeitfahrenEtappenLaenge?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** ALTER_REGEL (19.12., lib/resolve/alter-regel.ts, Konzept alter/konzept.md): Wechselliste der laufenden Saison. */
+  /** SKILL_BAUM (02.01., lib/resolve/skill-baum-regel.ts): nur neue Spiele; Saat und erste Saison, aus denen Pfade und Startstufen gelost werden. */
+  skillBaum?: { saat: number; abSaison: number } | null;
   alterRegel?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** STÄRKE-ANKER (20.12., lib/resolve/staerke-anker.ts): einmal gemessener Maßstab der Anzeige „Stärke“ (Mitte aller Spieler = 60). Ohne `knoten`: Bester = 100, linear. Mit `knoten` (21.12.): gestreckt, Rohwerte an neun Stellen der Welt. Nur Anzeige. */
   staerkeAnker?: { gemessenIn: string | null; median: number; best: number; anzahl: number; knoten?: number[] } | null;

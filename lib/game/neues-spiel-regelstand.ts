@@ -120,6 +120,7 @@ import { stempleLohnGebietNeuesSpiel } from "@/lib/resolve/lohn-gebiet";
 import { stempleKaufHaltbarNeuesSpiel } from "@/lib/resolve/kauf-haltbar";
 import { stempleGehaltPufferNeuesSpiel } from "@/lib/resolve/gehalt-puffer";
 import { stempleStarLohn } from "@/lib/resolve/star-lohn";
+import { stempleSkillBaumNeuesSpiel } from "@/lib/resolve/skill-baum-regel";
 import { stempleGehaltAusKasseNeuesSpiel } from "@/lib/resolve/gehalt-aus-kasse";
 import { stempleMehrWechselNeuesSpiel } from "@/lib/resolve/mehr-wechsel";
 import { stempleVerkaeuferWichtigkeitNeuesSpiel } from "@/lib/resolve/verkaeufer-wichtigkeit";
@@ -403,7 +404,7 @@ const TAKESHI_TEXT = { alt: "Takeshi alt", lang: "Takeshi lang", weit: "Takeshi 
  */
 function mitLadeStempeln(eingang: GameState): GameState {
   const gameState = stempleWettessenKoennenNeuesSpiel(stempleWettessenGerichteNeuesSpiel(stempleStreitZeitNeuesSpiel(stempleAusweichen(stempleEinsatzPpNeuesSpiel(stempleDirtySportNeuesSpiel(stempleTauziehenNeuesSpiel(eingang)))))));
-  return stempleSpielzeitRegel(
+  return stempleSkillBaumNeuesSpiel(stempleSpielzeitRegel(
     stempleDauerRegel(
       stempleKaderRegel(
         stempleSpeedSchachFormat(
@@ -439,7 +440,7 @@ function mitLadeStempeln(eingang: GameState): GameState {
         ),
       ),
     ),
-  );
+  ));
 }
 
 /** Liest den Regelstand aus einem frisch gebauten neuen Spiel (Saison 1, Spieltag 1). */

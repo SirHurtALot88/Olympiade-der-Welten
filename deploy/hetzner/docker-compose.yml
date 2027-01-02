@@ -812,6 +812,8 @@ services:
       OLY_GEHALT_AUS_KASSE: ${OLY_GEHALT_AUS_KASSE:-alle}
       # spannen-saat (lib/resolve/spannen-saat.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_SPANNEN_SAAT: ${OLY_SPANNEN_SAAT:-}
+      # SKILL_BAUM (02.01.): Skilltree im Profil, nur neu angelegte Spiele. Rueckweg =aus.
+      OLY_SKILL_BAUM: ${OLY_SKILL_BAUM:-}
       # draft-gehalt-spanne (lib/resolve/draft-gehalt-spanne.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
       OLY_DRAFT_GEHALT_SPANNE: ${OLY_DRAFT_GEHALT_SPANNE:-}
       # ki-scout-ziel (lib/resolve/ki-scout-ziel.ts): leer = neue Regel, "alt" = Rueckweg ab dem naechsten gewerteten Spieltag.
