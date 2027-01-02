@@ -26,4 +26,19 @@
 /* Neben dem Kasten bliebe von der Paarungsliste nur ein Streifen; sie steht auch im Saisonstand. */
 .skal .skal-mitte-spalte.is-herausforderung .skal-paartafel { display: none; }
 .skal .hf-grund { margin: 0; text-align: center; color: #c8d0e0; cursor: help; }
-.skal .hf [data-bc-tip]::after { white-space: pre-line; width: max-content; max-width: 26em; }
+/* Erklärungen beim Drüberfahren. Das gemeinsame Tooltip-Muster gilt nur unter `.bc`, darum hier eigens. */
+.skal .hf [data-bc-tip] { position: relative; }
+.skal .hf [data-bc-tip]:hover::after,
+.skal .hf [data-bc-tip]:focus-visible::after {
+  content: attr(data-bc-tip);
+  position: absolute; z-index: 90; left: 50%; top: calc(100% + 0.5em); transform: translateX(-50%);
+  width: max-content; max-width: 24em; white-space: pre-line; text-align: left;
+  padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa;
+  font: 500 0.95rem/1.4 var(--schrift-zahl); font-style: normal; pointer-events: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+.skal .hf .hf-kopf em[data-bc-tip]:hover::after { left: auto; right: 0; transform: none; }
+/* An den Knöpfen nach oben, sonst schneidet die Kachel die Erklärung ab. */
+.skal .hf .hf-knoepfe [data-bc-tip]:hover::after,
+.skal .hf .hf-knoepfe [data-bc-tip]:focus-visible::after { top: auto; bottom: calc(100% + 0.5em); left: 0; transform: none; max-width: 20em; }
+.skal .hf .hf-knoepfe [data-bc-tip]:last-child:hover::after,
+.skal .hf .hf-knoepfe [data-bc-tip]:last-child:focus-visible::after { left: auto; right: 0; }
