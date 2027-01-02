@@ -1408,7 +1408,7 @@ export default function EinsatzlisteModern(props: Props) {
     slots.filter((s) => s.disciplineSide === seite && !selections[s.key]).map((s) => ({ key: s.key, kandidaten: kandidatenFuer(s.key) })),
     (id) => pausenGruende.has(id),
   );
-  const platzKarte = (slot: (typeof slots)[number]) => {
+  const platzKarte = (slot: (typeof slots)[number], gegnerKarte: ReactNode) => {
     const id = selections[slot.key] ?? "";
     const karte = id ? rosterCardByActivePlayerId.get(id) ?? null : null;
     const vorschau = slotPreviewByKey.get(slot.key) ?? null;
@@ -1530,7 +1530,7 @@ export default function EinsatzlisteModern(props: Props) {
           }}
         >
           <span className="tk-slot__rolle">{rollenZeile(slot.key)}</span>
-          <span className="tk-slot__satz">{slotRoleByKey.get(slot.key)?.description ?? ""}</span>
+          <span className="tk-slot__satz" data-bc-tip={slotRoleByKey.get(slot.key)?.description || undefined}>{(slotRoleByKey.get(slot.key)?.description ?? "").split(/\s+[—–]\s+/)[0]!.replace(/\.$/, "")}</span>
           {id && captains[slot.disciplineSide] === id ? (
             <span className="tk-slot__cap" data-bc-tip={captainArena != null ? `Kapitän: ${captainText ? `${captainText} Stärke` : "Bonus auf die Stärke"} in der Arena${heuteVerletzt ? " (verletzt: aus der halben Stärke)" : ""}` : "Kapitän"}>
               C
@@ -1577,102 +1577,134 @@ export default function EinsatzlisteModern(props: Props) {
                 ▲ <b><SpielerLink id={rosterCardByActivePlayerId.get(tausch.spielerId)?.id} als="span">{spielerName(tausch.spielerId)}</SpielerLink></b> +{f1(tausch.gewinn)}
               </span>
             ) : null}
-            <span className="tk-slot__bild">
-              <SpielerBildLink id={karte.id}><SpielerKreis klasse="tk-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} /></SpielerBildLink>
-              <span className="tk-slot__kl">
-                {karte.className ? (
-                  <span className="elm-kl" style={{ "--kl": klassenFarbeVon(karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${karte.className}`}>
-                    <KlasseIkon klasse={karte.className} size="1.25em" />
-                  </span>
-                ) : null}
-                {fm ? (
-                  <button type="button" className="fm-wz" data-testid={`fm-marke-${slot.key}`} onClick={(event) => { event.stopPropagation(); warum(); }} data-bc-tip="Warum? Form und Moral dieses Spielers">
-                    <FormMoralMarke a={fm} />
-                  </button>
-                ) : null}
-              </span>
-            </span>
-            <span className="tk-slot__wer">
-              <span className="tk-slot__art" style={{ color: klassenFarbeVon(karte.className) }}>{karte.className ?? ""}</span>
-              <PassendText mindest={0.55} className="tk-slot__nm" data-bc-tip={karte.name}>
-                <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="tk-slot-name">
-                  {karte.name}
-                </NamenLink>
-              </PassendText>
-              <button
-                type="button"
-                className={`tk-slot__zahl tk-farbe${heuteVerletzt ? " is-verl" : ""}`}
-                style={stufenStil(seite, zahl)}
-                data-testid={`elm-arenawert-${slot.key}`}
-                data-bc-tip={arenaWert ? `${arenaWertKurztext(arenaWert)}. Damit rechnet die Arena. Klick: Aufschlüsselung.` : undefined}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  warum();
-                }}
-              >
-                <strong className="bc-t">{f1(zahl)}</strong>
-                <small>echte Stärke</small>
-              </button>
-            </span>
-            {bausteine.length > 0 ? (
-              <span className="tk-bau" data-testid={`tk-bau-${slot.key}`}>
-                {bausteine.map((b) => {
-                  const basis = b.id === "staerke";
-                  const ton = basis ? "is-basis" : b.wert > 0.049 ? "is-plus" : b.wert < -0.049 ? "is-minus" : "";
-                  const zusatz =
-                    b.id === "rolle" && glyphe
-                      ? ` Passung ${glyphe}.`
-                      : b.id === "formkarte" && z && kartenGebucht
-                        ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
-                        : "";
-                  return (
-                    <span key={b.id} className={`tk-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={b.anzeige ? `${b.wort}: ${b.satz}. Hier ${vz(b.wert)} Punkte.` : `${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
-                      <small>{b.wort}</small>
-                      <b className="bc-t">{basis ? f0(b.wert) : b.anzeige ?? vz(b.wert)}</b>
+            <span className="tk-slot__haupt">
+              <span className="tk-slot__bild">
+                <SpielerBildLink id={karte.id}><SpielerKreis klasse="tk-slot__por" spielerId={karte.id} url={karte.portraitUrl} name={karte.name} /></SpielerBildLink>
+                <span className="tk-slot__kl">
+                  {karte.className ? (
+                    <span className="elm-kl" style={{ "--kl": klassenFarbeVon(karte.className) ?? "var(--bc-stumm)" } as React.CSSProperties} data-bc-tip={`Klasse ${karte.className}`}>
+                      <KlasseIkon klasse={karte.className} size="1.25em" />
                     </span>
-                  );
-                })}
-              </span>
-            ) : null}
-            <span className="tk-vital">
-              <span
-                className="tk-vital__k"
-                data-testid={`elm-ausdauer-${slot.key}`}
-                data-bc-tip={eigeneLast ? `Verbrauch dieses Einsatzes: ${ZAHL.format(eigeneLast.last)} Ausdauer. Erschöpfung vorher ${Math.round(eigeneLast.fatigueVorher)}, nachher ${Math.round(eigeneLast.fatigueNachher)}.` : undefined}
-              >
-                <small>Ausdauer</small>
-                <b>{eigeneLast ? <LastZahl b={eigeneLast} verbrauch /> : "–"}</b>
-                <span className={`tk-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
-                  <i style={{ width: `${jetzt}%` }} />
-                  <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
+                  ) : null}
+                  {fm ? (
+                    <button type="button" className="fm-wz" data-testid={`fm-marke-${slot.key}`} onClick={(event) => { event.stopPropagation(); warum(); }} data-bc-tip="Warum? Form und Moral dieses Spielers">
+                      <FormMoralMarke a={fm} />
+                    </button>
+                  ) : null}
                 </span>
               </span>
-              <span className={`tk-vital__k${risikoStufe === "rot" ? " is-hoch" : risikoStufe === "gelb" ? " is-gelb" : ""}`} data-testid={`elm-risiko-${slot.key}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
-                <small>Verletzung</small>
-                <b className="bc-t">{risiko ? `${risikoStufe ? "⚠ " : ""}${f1(risiko.riskPercent)} %` : "–"}</b>
+              <span className="tk-slot__wer">
+                <span className="tk-slot__art" style={{ color: klassenFarbeVon(karte.className) }}>{karte.className ?? ""}</span>
+                <PassendText mindest={0.55} className="tk-slot__nm" data-bc-tip={karte.name}>
+                  <NamenLink als="span" onOpen={() => onOpenPlayer(karte.id, karte.activePlayerId)} titel={`${karte.name} · Spielerprofil öffnen`} testId="tk-slot-name">
+                    {karte.name}
+                  </NamenLink>
+                </PassendText>
+              </span>
+                <button
+                  type="button"
+                  className={`tk-slot__zahl tk-farbe${heuteVerletzt ? " is-verl" : ""}`}
+                  style={stufenStil(seite, zahl)}
+                  data-testid={`elm-arenawert-${slot.key}`}
+                  data-bc-tip={arenaWert ? `${arenaWertKurztext(arenaWert)}. Damit rechnet die Arena. Klick: Aufschlüsselung.` : undefined}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    warum();
+                  }}
+                >
+                  <strong className="bc-t">{f1(zahl)}</strong>
+                  <small>echte Stärke</small>
+                </button>
+              {gegnerKarte}
+            </span>
+            <span className="tk-slot__fuss">
+              {bausteine.length > 0 ? (
+                <span className="tk-bau" data-testid={`tk-bau-${slot.key}`}>
+                  {bausteine.map((b) => {
+                    const basis = b.id === "staerke";
+                    const ton = basis ? "is-basis" : b.wert > 0.049 ? "is-plus" : b.wert < -0.049 ? "is-minus" : "";
+                    const zusatz =
+                      b.id === "rolle" && glyphe
+                        ? ` Passung ${glyphe}.`
+                        : b.id === "formkarte" && z && kartenGebucht
+                          ? ` ${vz(z.alle)} für alle, ${vz(z.traeger)} Farbbonus, ${vz(z.form)} Form${z.gegen ? `, ${vz(z.gegen)} Gegenfarbe` : ""}.`
+                          : "";
+                    return (
+                      <span key={b.id} className={`tk-bau__k ${ton}`} data-kachel={b.id} data-bc-tip={b.anzeige ? `${b.wort}: ${b.satz}. Hier ${vz(b.wert)} Punkte.` : `${b.wort}: ${basis ? f1(b.wert) : vz(b.wert)}. ${b.satz}${zusatz}`}>
+                        <small>{b.wort}</small>
+                        <b className="bc-t">{basis ? f0(b.wert) : b.anzeige ?? vz(b.wert)}</b>
+                      </span>
+                    );
+                  })}
+                </span>
+              ) : null}
+              <span className="tk-vital">
+                <span
+                  className="tk-vital__k"
+                  data-testid={`elm-ausdauer-${slot.key}`}
+                  data-bc-tip={eigeneLast ? `Verbrauch dieses Einsatzes: ${ZAHL.format(eigeneLast.last)} Ausdauer. Erschöpfung vorher ${Math.round(eigeneLast.fatigueVorher)}, nachher ${Math.round(eigeneLast.fatigueNachher)}.` : undefined}
+                >
+                  <small>Ausdauer</small>
+                  <b>{eigeneLast ? <LastZahl b={eigeneLast} verbrauch /> : "–"}</b>
+                  <span className={`tk-ersch ${stufenName}`} role="img" aria-label={`Erschöpfung ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}`} data-bc-tip={`Erschöpfung jetzt ${Math.round(jetzt)} von 100${dazu > 0 ? `, nach diesem Einsatz ${Math.round(jetzt + dazu)}` : ""}.`}>
+                    <i style={{ width: `${jetzt}%` }} />
+                    <u style={{ left: `${jetzt}%`, width: `${dazu}%` }} />
+                  </span>
+                </span>
+                <span className={`tk-vital__k${risikoStufe === "rot" ? " is-hoch" : risikoStufe === "gelb" ? " is-gelb" : ""}`} data-testid={`elm-risiko-${slot.key}`} data-bc-tip="Verletzungsrisiko dieses Einsatzes">
+                  <small>Verletzung</small>
+                  <b className="bc-t">{risiko ? `${risikoStufe ? "⚠ " : ""}${f1(risiko.riskPercent)} %` : "–"}</b>
+                </span>
               </span>
             </span>
           </>
         ) : (
-          <span className="tk-slot__leer">
-            <span className="tk-slot__por" style={{ borderStyle: "dashed" }}><BcIcon name="plus" /></span>
-            <span className="tk-slot__offen">Offen</span>
-            {bester ? (
-              <button
-                type="button"
-                className="tk-slot__tipp"
-                disabled={!kannBedienen}
-                data-bc-tip={`Vorschlag: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onAssignPlayer(slot.key, bester.id);
-                }}
-              >
-                <span className="tk-slot__tz bc-t">{f1(bester.wert)}</span> <b>{bester.name}</b>
-              </button>
-            ) : (
-              <span className="tk-slot__tipp">Kein Spieler mit Wert</span>
-            )}
+          <span className="tk-slot__haupt">
+            <span className="tk-slot__leer">
+              {bester ? (
+                <>
+                  <SpielerBildLink id={rosterCardByActivePlayerId.get(bester.id)?.id}><SpielerKreis klasse="tk-slot__por" spielerId={rosterCardByActivePlayerId.get(bester.id)?.id ?? null} url={rosterCardByActivePlayerId.get(bester.id)?.portraitUrl} name={bester.name} /></SpielerBildLink>
+                  <span className="tk-slot__offen">Vorschlag</span>
+                  <button
+                    type="button"
+                    className="tk-slot__tipp"
+                    disabled={!kannBedienen}
+                    data-bc-tip={`Vorschlag: ${bester.name}, echte Stärke ${f1(bester.wert)}. ${bester.erklaerung}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onAssignPlayer(slot.key, bester.id);
+                    }}
+                  >
+                    <b>{bester.name}</b> <span className="tk-slot__tz bc-t">{f1(bester.wert)}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="tk-slot__offen" data-testid={`tk-leer-grund-${slot.key}`}>
+                    {kaderZeilen.some((z) => !z.platz && !z.sperre) ? "Kein freier Spieler darf hier antreten" : "Niemand mehr übrig: alle Einsatzbereiten stehen schon"}
+                  </span>
+                  {(() => {
+                    const umzug = besterUmzug(slot.key);
+                    return umzug ? (
+                      <button
+                        type="button"
+                        className="tk-slot__tipp"
+                        disabled={!kannBedienen}
+                        data-testid={`tk-umzug-${slot.key}`}
+                        data-bc-tip={`${umzug.name} ist hier ${f1(umzug.gewinn)} stärker als auf seinem jetzigen Platz (${slotName(umzug.von)}). Der alte Platz wird frei.`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setzeAuf(slot.key, umzug.id);
+                        }}
+                      >
+                        Besser hier: <b>{umzug.name}</b> <span className="bc-plus bc-t">+{f1(umzug.gewinn)}</span>
+                      </button>
+                    ) : null;
+                  })()}
+                </>
+              )}
+            </span>
+            {gegnerKarte}
           </span>
         )}
         {vorschauId && vsKarte && vorschauId !== id ? (
@@ -1718,6 +1750,20 @@ export default function EinsatzlisteModern(props: Props) {
     );
   };
 
+  /** Wer anderswo steht und auf diesem freien Platz stärker wäre (größter Zugewinn), sonst null. */
+  function besterUmzug(slotKey: string) {
+    let bestes: { id: string; name: string; von: string; gewinn: number } | null = null;
+    for (const z of kaderZeilen) {
+      if (!z.platz || z.sperre || !kannSpielen(z.id, slotKey)) continue;
+      const hier = echtZahl(z.id, slotKey);
+      const dort = echtZahl(z.id, z.platz);
+      if (hier == null || dort == null) continue;
+      const gewinn = hier - dort;
+      if (gewinn > 0.5 && (!bestes || gewinn > bestes.gewinn)) bestes = { id: z.id, name: z.karte.name, von: z.platz, gewinn };
+    }
+    return bestes;
+  }
+
   /** Ein Gegner-Platz der Schätzung (oder null, wenn die Disziplin keinen Gegner auf dem Feld zeigt). */
   const gegnerPlatz = (slot: (typeof slots)[number]) => {
     if (form.definition.gegner === "keiner" || form.definition.gegner === "schatten") return null;
@@ -1725,15 +1771,15 @@ export default function EinsatzlisteModern(props: Props) {
     const g = gegnerSeite?.slots.find((s) => s.slotIndex === slot.slotIndex);
     if (!platz?.gegner || !g || (!g.spielerName && !geteiltFeld)) return null;
     return (
-      <div key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · ${paarSeiten[seite] ? "dein Gegner im Duell (Bester gegen Besten) für" : "gleicher Platz wie dein"} ${slotName(slot.key)}`}>
+      <span key={`g-${slot.key}`} data-gsk={slot.key} className="elm-geist" onClick={(event) => event.stopPropagation()} data-bc-tip={`Geschätzte gegnerische Besetzung (Prognose nach Scouting) · ${paarSeiten[seite] ? "dein Gegner im Duell (Bester gegen Besten) für" : "gleicher Platz wie dein"} ${slotName(slot.key)}`}>
         {/* Bild wie bei den eigenen Karten: Porträt, sonst Profilbild-Quelle/Figur/Initialen (SpielerKreis). Verdeckter Gegner (Scouting-Nebel): nur "?", kein Bild. */}
         <SpielerBildLink id={g.spielerId}><SpielerKreis klasse="elm-geist__por" spielerId={g.spielerId ?? null} name={g.spielerName ?? "?"} blick="west" /></SpielerBildLink>
         <span className="elm-geist__txt">
-          <PassendText as="b" mindest={0.6}><SpielerLink id={g.spielerId} als="span">{g.spielerName ?? "Gegner ?"}</SpielerLink></PassendText>
+          <b><SpielerLink id={g.spielerId} als="span">{g.spielerName ?? "Gegner ?"}</SpielerLink></b>
           <small className="elm-geist__pl">{rollenZeile(slot.key)}</small>
         </span>
         <span className="elm-geist__sp bc-t">{g.spanne ? minMaxText(g.spanne) : "–"}</span>
-      </div>
+      </span>
     );
   };
 
@@ -1822,7 +1868,6 @@ export default function EinsatzlisteModern(props: Props) {
       aktiv: sortKey === "name",
       render: (z) => {
         const a = fmVon(z.id);
-        const platz = z.platz ? slots.find((s) => s.key === z.platz) : null;
         const danachIds = gebraucht.get(z.id) ?? [];
         return (
           <span className="tk-nm">
@@ -1839,11 +1884,11 @@ export default function EinsatzlisteModern(props: Props) {
                   role="button"
                   tabIndex={0}
                   className="fm-wz"
-                  data-bc-tip="Warum? Form und Moral"
+                  data-bc-tip={`${a.moral != null ? `Moral ${Math.round(a.moral)}: ${a.moralWort}. ` : ""}Klick: warum?`}
                   onClick={(event) => { event.stopPropagation(); warumFormMoral(z.id); }}
                   onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); warumFormMoral(z.id); } }}
                 >
-                  <FormMoralMarke a={a} />
+                  <FormMoralMarke a={a} ohneZahl />
                 </span>
               ) : null}
               <LeidenMarken gameState={gs} playerId={z.karte.id} viewerTeamId={eigenTeamId} groesse={14} />
@@ -1855,7 +1900,6 @@ export default function EinsatzlisteModern(props: Props) {
                   {danachIds.map((id) => <DisziplinIkon key={id} disciplineId={id} label={id} size="0.95em" rand="0" />)}
                 </span>
               ) : null}
-              {platz ? <span className="tk-nm__platz">{rollenZeile(platz.key)}</span> : null}
               {platzWahl && kannBedienen && !z.sperre && z.platz !== platzWahl.key && kannSpielen(z.id, platzWahl.key) ? (
                 <span
                   role="button"
@@ -2796,8 +2840,7 @@ export default function EinsatzlisteModern(props: Props) {
               <div className={`tk-plaetze${platzZahlSeite > 4 ? " is-eng" : ""}`} data-n={platzZahlSeite}>
                 {slotsJeSeite[seite].map((slot) => (
                   <div className="tk-duell" key={slot.key}>
-                    {platzKarte(slot)}
-                    {gegnerPlatz(slot)}
+                    {platzKarte(slot, gegnerPlatz(slot))}
                   </div>
                 ))}
               </div>
