@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Player, TransferHistoryEntry } from "@/lib/data/olyDataTypes";
-import { baueAuslandKader, baueAuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
+import { baueAuslandFinanzen, baueAuslandTeamSeite, baueAuslandTransfers } from "@/lib/foundation/team-ausland-modell";
+import { mitAuslandsChronik } from "@/lib/schatten/auslands-chronik";
+import { bucheKonto } from "@/lib/schatten/kontobuch";
 import { erzeugeSchattenWelt, zufall } from "@/lib/schatten/schatten-kern";
 import { SCHATTEN_STAMM } from "@/lib/schatten/schatten-spielstand";
 import { schattenWertungNachSpieltag } from "@/lib/schatten/schatten-wertung-spielstand";
@@ -75,9 +77,9 @@ describe("Teamseite der Auslandsklubs", () => {
     // Fremde Kasse nur als Bereich, nie der wahre Wert.
     expect(seite.modell.kasse.exakt).toBe(false);
     expect(seite.modell.kasse.wert).toBeNull();
-    const kd = baueAuslandKader(seite, "user_local");
-    expect(kd.spalten).toEqual([]);
-    expect(kd.vertraege).toHaveLength(klub.spieler.length);
+    const geld = baueAuslandFinanzen(seite);
+    expect(geld.saisons).toEqual([]);
+    expect(geld.gehaelter).toHaveLength(klub.spieler.length);
     expect(JSON.stringify(gs)).toBe(vorher);
   });
 
@@ -97,6 +99,31 @@ describe("Teamseite der Auslandsklubs", () => {
     expect(t.transfers.find((x) => x.id === "t1")).toMatchObject({ zugang: true, betrag: -40 });
     expect(t.transfers.find((x) => x.id === "t2")).toMatchObject({ zugang: false, betrag: 25 });
     expect(t.saldoGesamt).toBe(-15);
+  });
+
+  it("schreibt Wechsel und Finanzen mit und zeigt sie, ohne an der Welt etwas zu ändern", () => {
+    const welt = gs.schattenWelt!;
+    const [von, an] = welt.teams;
+    const vertrag = von!.spieler[0]!;
+    const rechne = (): GameState => {
+      bucheKonto(an!.id, "abloese_gezahlt", -12, { gegenpartei: von!.id, gruppe: `1:ende:${vertrag.p}` });
+      bucheKonto(von!.id, "abloese_erhalten", 12, { gegenpartei: an!.id, gruppe: `1:ende:${vertrag.p}` });
+      bucheKonto(von!.id, "einnahmen", 100);
+      const teams = welt.teams.map((t) =>
+        t.id === von!.id ? { ...t, spieler: t.spieler.slice(1) } : t.id === an!.id ? { ...t, spieler: [...t.spieler, vertrag] } : t,
+      );
+      return { ...gs, schattenWelt: { ...welt, letzterAbschluss: 1, teams } };
+    };
+    const ohne = rechne();
+    const nach = mitAuslandsChronik(gs, "ende", rechne);
+    expect({ ...nach.schattenWelt, chronik: undefined }).toEqual({ ...ohne.schattenWelt, chronik: undefined });
+    expect(nach.schattenWelt!.chronik!.wechsel).toEqual([[1, 1, vertrag.p, 0, 1, 12, expect.any(Number)]]);
+
+    const seite = baue(nach, von!.id);
+    const finanzen = baueAuslandFinanzen(seite);
+    expect(finanzen.saisons).toMatchObject([{ saison: 1, einnahmen: 100, abloeseEin: 12, abloeseAus: 0 }]);
+    expect(finanzen.saisons[0]!.gehaelter).toBeGreaterThan(0);
+    expect(baueAuslandTransfers(seite).transfers).toMatchObject([{ zugang: false, betrag: 12, gegenueberId: an!.id }]);
   });
 
   it("gibt es nicht ohne Auslandswelt oder für unbekannte Kennungen", () => {
