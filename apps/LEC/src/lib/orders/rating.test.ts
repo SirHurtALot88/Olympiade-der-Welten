@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LIVE_COST_SETTINGS } from "../pricing/costSettings";
-import { DEFAULT_EBAY_PROMO, DEFAULT_ORDER_SHIPPING, isTrackedForeign, orderFee, orderShipping, promoApplies, rateOrder, starsForProfit } from "./rating";
+import { DEFAULT_EBAY_PROMO, DEFAULT_ORDER_SHIPPING, isTrackedForeign, orderFee, orderShipping, promoApplies, rateOrder, starsForProfit, versandPlausibel } from "./rating";
 
 const S = LIVE_COST_SETTINGS;
 const SHOP = { units365d: 2850, unitsAtOrAboveThreshold: 20 };
@@ -331,5 +331,24 @@ describe("Steuertopf je Position ab 2027 (§ 25a, 19 %, gemischt)", () => {
     const r = rateOrder({ items: [{ qty: 1, unitPrice: 10, ek: 3, stk25a: 1 }], settings: S, shop: SHOP, placedAt: AT, promo: DEFAULT_EBAY_PROMO });
     expect(r.topf).toBeNull();
     expect(r.ust).toBe(0);
+  });
+});
+
+describe("Käuferversand bei mehreren Artikeln", () => {
+  const NACH = new Date("2027-01-02T10:00:00Z");
+  const karten = (n: number, versand: number | null) =>
+    rateOrder({ items: [{ qty: n, unitPrice: 5, ek: 1 }], settings: S, shop: SHOP, placedAt: NACH, promo: DEFAULT_EBAY_PROMO, country: "AT", shippingPaid: versand });
+
+  it("plausibel: 6,49 + 13 × 0,25 = 9,74 für 14 Karten; 14 × 6,49 nicht", () => {
+    expect(versandPlausibel(9.74, 14)).toBe(true);
+    expect(versandPlausibel(90.86, 14)).toBe(false);
+    expect(versandPlausibel(12.98, 2)).toBe(false);
+    expect(versandPlausibel(6.74, 2)).toBe(true);
+    expect(versandPlausibel(null, 5)).toBe(true);
+  });
+  it("echter Wert zählt, ein unglaubwürdiger fällt auf Grundsatz + 0,25 € je weiterem Artikel zurück", () => {
+    expect(karten(14, 9.74).shippingIncome).toBeCloseTo(9.74, 2);
+    expect(karten(14, 90.86).shippingIncome).toBeCloseTo(6.99 + 13 * 0.25, 2);
+    expect(karten(3, null).shippingIncome).toBeCloseTo(6.99 + 0.5, 2);
   });
 });
