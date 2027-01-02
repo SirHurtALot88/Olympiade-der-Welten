@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import "./verkaeufe.css";
 import { JahresVergleich, MaterialQuote, VerlaufDiagramm } from "./Diagramme";
 import { MonatBlick, monatName } from "./MonatBlick";
+import { ForecastVerbindung } from "./ForecastVerbindung";
 import { SchnellEintrag } from "./SchnellEintrag";
 import { standardMonat, type PlanAusschnitt } from "@/lib/verkaeufe/ueberblick";
 import type { BestellSumme } from "@/lib/verkaeufe/ust";
@@ -236,6 +237,7 @@ export function VerkaeufePage({ tabelle: start, heute, quoten, bestellungen, pla
         </table>
       </div>
       <div className="bst-sub">Zeile „Gesamt“ wie in der Excel: Umsatz und Kosten über alle Monate, Einkauf und Gewinn von {t.bereiche.pqrsu.von} bis {t.bereiche.pqrsu.bis}, Tagesschnitt von {t.bereiche.jk.von} bis {t.bereiche.jk.bis}.</div>
+      <ForecastVerbindung />
       {abgleich.length > 0 && (
         <details className="vk-abgleich">
           <summary>Abgleich: Tabelle gegen die Bestellungen in LEC</summary>
