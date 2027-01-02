@@ -125,3 +125,26 @@ export async function nachbuchenOhneEk(prisma: PrismaClient, articleId: string, 
   await prisma.stockMovement.updateMany({ where: { id: { in: zu.map((m) => m.id) } }, data: { ek: newEk } });
   return qty;
 }
+
+export const FEHLBUCHUNG_QUELLE = "Fehlbuchung";
+
+/**
+ * Von Chris bestätigte Scheinzugänge (02.01.2027): LEC hatte einen Verkauf sofort abgezogen, Billbee hob den Bestand mit seinem alten Stand wieder an,
+ * und der Anstieg wurde als Einkauf gebucht. Werden beim nächsten Bestandsabgleich einmalig neutralisiert (idempotent). Weitere Ids nur nach Chris' Ja.
+ */
+export const BESTAETIGTE_FEHLBUCHUNGEN: readonly string[] = ["cmydabf6d04rrlf0ch1x0sopj", "cmye4rmbd26bplf0cquupmsmy"];
+
+/**
+ * Scheinzugang neutralisieren, nicht löschen (Chris: in LEC wird nichts gelöscht): Menge und Versand auf 0, Herkunft „Fehlbuchung (… ursprünglich N Stück)“;
+ * unverbrauchte, unbestätigte Lose des Einkaufs gehen auf 0. Menge 0 zählt in Einkaufssummen, FIFO-EK und Steuer-Wareneingang nicht mit.
+ * Gibt true zurück, wenn etwas geändert wurde (schon neutralisiert oder Los schon verbraucht/bestätigt: false bzw. Lose bleiben).
+ */
+export async function neutralisiereFehlbuchung(prisma: PrismaClient, purchaseId: string): Promise<boolean> {
+  const p = await prisma.purchase.findUnique({ where: { id: purchaseId } });
+  if (!p || p.source.startsWith(FEHLBUCHUNG_QUELLE) || p.qty <= 0) return false;
+  await prisma.$transaction(async (tx) => {
+    await tx.purchase.update({ where: { id: purchaseId }, data: { qty: 0, buyShipping: 0, source: `${FEHLBUCHUNG_QUELLE} (Scheinzugang, ursprünglich ${p.qty} Stück zu ${p.unitEk.toFixed(2)} €)` } });
+    await tx.stockLot.updateMany({ where: { purchaseId, topfBestaetigt: null, rest: { equals: p.qty }, menge: { equals: p.qty } }, data: { menge: 0, rest: 0 } });
+  });
+  return true;
+}
