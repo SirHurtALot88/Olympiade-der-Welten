@@ -22,6 +22,8 @@ export interface HinweisSettings {
   jahresZiel: number | null;
   /** Bremse: erwarteter Jahresgewinn nach USt darunter (Voreinstellung 0 €, einstellbar). */
   gewinnGrenze: number;
+  /** Grenze je Jahr („JJJJ“ → €), geht vor `gewinnGrenze`; nur als gespeicherte Einstellung, nie im Code. */
+  gewinnGrenzen: Record<string, number>;
   /** Bremse: Einkauf in Prozent vom Umsatz der letzten drei vollen Monate darüber. */
   einkaufQuoteMax: number;
   an: Record<HinweisArt, boolean>;
@@ -30,6 +32,7 @@ export interface HinweisSettings {
 export const DEFAULT_HINWEISE: HinweisSettings = {
   jahresZiel: null,
   gewinnGrenze: 0,
+  gewinnGrenzen: {},
   einkaufQuoteMax: 50,
   an: { monatskurs: true, setLaeuft: true, schnelldreher: true, vorErscheinen: true, bremse: true },
 };
@@ -245,6 +248,9 @@ export function terminEintraege(termine: TerminEingabe[], shown: Record<string, 
 }
 
 /** Bremse: Einkaufsquote der letzten drei vollen Monate oder erwarteter Jahresgewinn; je Art höchstens alle 14 Tage. */
+/** Gewinngrenze eines Jahres: eigener Wert je Jahr, sonst die allgemeine Grenze. */
+export const gewinnGrenzeFuer = (st: HinweisSettings, jahr: number): number => st.gewinnGrenzen[String(jahr)] ?? st.gewinnGrenze;
+
 export function bremseEintraege(b: BremseEingabe, st: HinweisSettings, shown: Record<string, string>, today: string): MorningEntry[] {
   const out: MorningEntry[] = [];
   const P = WACHSTUM_REGELN.pause.bremse;
@@ -262,11 +268,12 @@ export function bremseEintraege(b: BremseEingabe, st: HinweisSettings, shown: Re
     });
   }
   const kG = `wachstum:bremse:gewinn:${b.jahr}`;
-  if (b.gewinnErwartet < st.gewinnGrenze && frei(shown, kG, today, P)) {
+  const grenze = gewinnGrenzeFuer(st, b.jahr);
+  if (b.gewinnErwartet < grenze && frei(shown, kG, today, P)) {
     out.push({
       kind: "wachstum",
       key: kG,
-      title: `Bremse: erwarteter Gewinn ${b.jahr} nach USt ${eur(b.gewinnErwartet)} (Grenze ${eur(st.gewinnGrenze)})`,
+      title: `Bremse: erwarteter Gewinn ${b.jahr} nach USt ${eur(b.gewinnErwartet)} (Grenze ${eur(grenze)})`,
       detail: "Laut Forecast (Ist plus Plan). Gekaufte Ware zählt in der EÜR sofort als Kosten, sie liegt aber noch im Lager. Einkauf nicht unter das normale Maß senken, sonst fehlt später der Umsatz; zuerst bei Pokémon, Magic und normalen Sets sparen.",
       href: "/forecast",
     });
@@ -291,12 +298,20 @@ export function cleanHinweise(raw: unknown): HinweisSettings {
   const z = Number(r.jahresZiel);
   const g = Number(r.gewinnGrenze);
   const q = Number(r.einkaufQuoteMax);
+  const gewinnGrenzen: Record<string, number> = {};
+  if (r.gewinnGrenzen && typeof r.gewinnGrenzen === "object") {
+    for (const [j, v] of Object.entries(r.gewinnGrenzen as Record<string, unknown>)) {
+      const n = Number(v);
+      if (/^\d{4}$/.test(j) && v !== null && v !== "" && Number.isFinite(n) && Math.abs(n) <= 10_000_000) gewinnGrenzen[j] = Math.round(n);
+    }
+  }
   const anRaw = r.an && typeof r.an === "object" ? (r.an as Record<string, unknown>) : {};
   const an = { ...DEFAULT_HINWEISE.an };
   for (const k of Object.keys(an) as HinweisArt[]) if (typeof anRaw[k] === "boolean") an[k] = anRaw[k] as boolean;
   return {
     jahresZiel: r.jahresZiel !== null && r.jahresZiel !== undefined && r.jahresZiel !== "" && Number.isFinite(z) && z > 0 && z <= 10_000_000 ? Math.round(z) : null,
     gewinnGrenze: r.gewinnGrenze !== undefined && r.gewinnGrenze !== null && r.gewinnGrenze !== "" && Number.isFinite(g) && Math.abs(g) <= 10_000_000 ? Math.round(g) : DEFAULT_HINWEISE.gewinnGrenze,
+    gewinnGrenzen,
     einkaufQuoteMax: Number.isFinite(q) && q > 0 && q <= 200 ? Math.round(q) : DEFAULT_HINWEISE.einkaufQuoteMax,
     an,
   };

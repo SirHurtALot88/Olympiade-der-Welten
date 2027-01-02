@@ -10,7 +10,9 @@ export function MorningSettingsForm({ hour: hour0, marketAlertsInReport: market0
   const [hour, setHour] = useState(String(hour0));
   const [market, setMarket] = useState(market0);
   const [ziel, setZiel] = useState(hinweise0.jahresZiel === null ? "" : String(hinweise0.jahresZiel));
+  const jahre = [new Date().getFullYear(), new Date().getFullYear() + 1].map(String);
   const [grenze, setGrenze] = useState(String(hinweise0.gewinnGrenze));
+  const [grenzen, setGrenzen] = useState<Record<string, string>>(Object.fromEntries(jahre.map((j) => [j, hinweise0.gewinnGrenzen[j] === undefined ? "" : String(hinweise0.gewinnGrenzen[j])])));
   const [quote, setQuote] = useState(String(hinweise0.einkaufQuoteMax));
   const [an, setAn] = useState<Record<HinweisArt, boolean>>(hinweise0.an);
   const [msg, setMsg] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export function MorningSettingsForm({ hour: hour0, marketAlertsInReport: market0
     setBusy(true);
     setMsg(null);
     try {
-      const r = await fetch("/api/heute/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hour: Number(hour), marketAlertsInReport: market, hinweise: { jahresZiel: ziel.trim() === "" ? null : zahl(ziel), gewinnGrenze: zahl(grenze), einkaufQuoteMax: zahl(quote), an } }) });
+      const r = await fetch("/api/heute/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hour: Number(hour), marketAlertsInReport: market, hinweise: { jahresZiel: ziel.trim() === "" ? null : zahl(ziel), gewinnGrenze: zahl(grenze), gewinnGrenzen: Object.fromEntries(Object.entries(grenzen).filter(([, v]) => v.trim() !== "").map(([j, v]) => [j, zahl(v)])), einkaufQuoteMax: zahl(quote), an } }) });
       const d = (await r.json().catch(() => null)) as { error?: string } | null;
       if (!r.ok) setMsg(d?.error ?? "Nicht gespeichert.");
       else {
@@ -58,6 +60,15 @@ export function MorningSettingsForm({ hour: hour0, marketAlertsInReport: market0
         Bremse ab Jahresgewinn unter{" "}
         <input type="text" inputMode="numeric" value={grenze} onChange={(e) => setGrenze(e.target.value)} aria-label="Grenze Jahresgewinn in Euro" style={{ width: 80 }} /> € oder Einkauf über{" "}
         <input type="text" inputMode="numeric" value={quote} onChange={(e) => setQuote(e.target.value)} aria-label="Grenze Einkaufsquote in Prozent" style={{ width: 50 }} /> % vom Umsatz
+      </label>
+      <label>
+        Gewinngrenze je Jahr (geht vor):{" "}
+        {jahre.map((j) => (
+          <span key={j}>
+            {j}{" "}
+            <input type="text" inputMode="numeric" value={grenzen[j] ?? ""} onChange={(e) => setGrenzen({ ...grenzen, [j]: e.target.value })} aria-label={`Gewinngrenze ${j} in Euro`} placeholder="allgemein" style={{ width: 70 }} /> €{" "}
+          </span>
+        ))}
       </label>
       <span className="bst-sub">Wachstums-Hinweise (nur bei echtem Anlass, LEC kauft nichts und ändert keine Preise):</span>
       {(Object.keys(HINWEIS_LABEL) as HinweisArt[]).map((k) => (

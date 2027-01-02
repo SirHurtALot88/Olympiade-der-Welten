@@ -97,6 +97,13 @@ describe("Bremse", () => {
     expect(bremseEintraege(b, st, {}, "2027-03-05").map((x) => x.key)).toEqual(["wachstum:bremse:gewinn:2027"]);
     expect(bremseEintraege(b, st, { "wachstum:bremse:gewinn:2027": "2027-02-25" }, "2027-03-05")).toHaveLength(0);
   });
+  it("Grenze je Jahr geht vor der allgemeinen", () => {
+    const st2 = cleanHinweise({ gewinnGrenze: 0, gewinnGrenzen: { "2027": 800, "20x": 5 } });
+    expect(st2.gewinnGrenzen).toEqual({ "2027": 800 });
+    const b = { jahr: 2027, gewinnErwartet: 500, istMonate: [] };
+    expect(bremseEintraege(b, st2, {}, "2027-03-05")[0].title).toContain("Grenze 800 €");
+    expect(bremseEintraege({ ...b, jahr: 2028 }, st2, {}, "2028-03-05")).toHaveLength(0);
+  });
 });
 
 describe("Einstellungen und Bericht", () => {
