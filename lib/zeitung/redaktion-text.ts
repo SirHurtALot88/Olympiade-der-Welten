@@ -67,7 +67,9 @@ const grenzen = (m: Meldung) => {
 };
 
 export function baueAuftrag(ausgabe: { saison: number; spieltag: number }, eintraege: Array<{ id: string; m: Meldung }>): string {
-  const meldungen = eintraege.map(({ id, m }) => ({ id, rubrik: m.rubrik, ...grenzen(m), fakten: (m.fakten ?? []).map((f) => `${f.feld}: ${f.wert}`) }));
+  const meldungen = eintraege.map(({ id, m }) => ({ id, rubrik: m.rubrik, ...grenzen(m),
+    // Steht die Person schon im Kasten „Wer ist das?“ (`lore`), soll der Text sie nicht noch einmal erzaehlen.
+    fakten: (m.fakten ?? []).filter((f) => !(m.lore && f.feld === "Zur Person")).map((f) => `${f.feld}: ${f.wert}`) }));
   return `Arenabote, Saison ${ausgabe.saison}, Spieltag ${ausgabe.spieltag}. Schreibe jede der ${meldungen.length} Meldungen neu, gib ihre id unverändert zurück.\n\n${JSON.stringify({ meldungen })}`;
 }
 
