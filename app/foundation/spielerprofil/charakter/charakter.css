@@ -299,3 +299,5 @@
 .chk-hk__zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1.2em; }
 .chk-hk__zeile > b { text-align: right; }
 .bc-hk.chk-hk { max-width: 24em; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

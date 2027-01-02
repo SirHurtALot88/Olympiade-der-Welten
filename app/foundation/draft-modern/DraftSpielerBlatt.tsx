@@ -29,6 +29,8 @@ import { OVR_SPALTE, ovrAusSicht } from "./draft-ovr";
 import { potenzialMitte, POTENZIAL_SPALTE } from "./draft-potenzial";
 import { VertragWahl, type DraftLaufzeitSicht } from "./DraftVertrag";
 import { GEHALT_SCHRITT, type DraftAngebot } from "./useDraftAngebot";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 const ACHSEN_NAME: Record<MarktAchse, string> = { pow: "Kraft", spe: "Tempo", men: "Kopf", soc: "Sozial" };
 const BESTE = 4;
@@ -199,8 +201,8 @@ function Vergleich({ k, a, b }: { k: DraftKontext; a: DraftZeile; b: DraftZeile 
         const bild = k.portrait(z.item.playerId);
         return (
           <div key={z.item.playerId} className="dsb-vgl-kopf" style={{ gridColumn: i === 0 ? 1 : 3, gridRow: 1 }}>
-            {bild ? <OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={z.item.name} loading="eager" /> : null}
-            <h3>{z.item.name}</h3>
+            {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.profil(z.item.playerId)} titel="Spielerprofil öffnen"><OptimizedMediaImage key={bild} className="dsb-por" src={bild} alt={z.item.name} loading="eager" /></NamenLink> : null}
+            <h3><NamenLink als="span" onOpen={() => k.profil(z.item.playerId)} titel="Spielerprofil öffnen">{z.item.name}</NamenLink></h3>
           </div>
         );
       })}
@@ -290,7 +292,7 @@ export function DraftSpielerBlatt({
           </button>
         ) : null}
         <div className="dsb-wer">
-          <h3>{it.name}</h3>
+          <h3><NamenLink als="span" onOpen={() => k.profil(it.playerId)} titel="Spielerprofil öffnen">{it.name}</NamenLink></h3>
           <div className="dsb-info">
             <KlassenFarbTag className={it.className} mitAchse={false} />
             <span>{it.race}</span>
@@ -312,7 +314,7 @@ export function DraftSpielerBlatt({
 
       {weg ? (
         <div className={`dsb-angebot ${weg.teamId === mein.teamId ? "" : "nein"}`}>
-          <b className="dsb-gross">{weg.teamId === mein.teamId ? "Dein Spieler" : `Weg an ${k.teamName(weg.teamId)}`}</b>
+          <b className="dsb-gross">{weg.teamId === mein.teamId ? "Dein Spieler" : <>Weg an <TeamLink id={weg.teamId} als="span">{k.teamName(weg.teamId)}</TeamLink></>}</b>
         </div>
       ) : abgesagt ? (
         <div className="dsb-angebot nein" data-testid="draft-angebot-abgesagt">

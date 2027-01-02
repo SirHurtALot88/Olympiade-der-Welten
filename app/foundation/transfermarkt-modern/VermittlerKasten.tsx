@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
 import { betragC, de } from "./tm-format";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /**
  * SPIELERVERMITTLER (Chris 19.12., Stempel `spielervermittler`): zeigt die Preisspanne am unteren Ende des Marktwerts und beauftragt den Vermittler.
@@ -153,7 +154,7 @@ export default function VermittlerKasten(props: {
         <b>{liste.length > 0 ? `Vermittler: ${liste.length} ${liste.length === 1 ? "Angebot" : "Angebote"} für ${props.name}` : "Vermittler beauftragt"}</b>
         {liste.length > 0 ? (
           <small data-testid="tm-vermittler-angebote">
-            {liste.map((a) => `${a.teamName} ${betragC(a.preis)}`).join(" · ")}. Ausgeführt wird im nächsten Fenster, mit dem Team, das dann am meisten zahlt und kauft.
+            {liste.map((a, i) => <span key={a.teamId}>{i > 0 ? " · " : ""}<TeamLink id={a.teamId} als="span">{a.teamName}</TeamLink> {betragC(a.preis)}</span>)}. Ausgeführt wird im nächsten Fenster, mit dem Team, das dann am meisten zahlt und kauft.
           </small>
         ) : (
           <small data-testid="tm-vermittler-keine-angebote">

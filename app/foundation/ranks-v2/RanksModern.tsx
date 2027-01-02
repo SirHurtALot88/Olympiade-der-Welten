@@ -14,7 +14,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { getClassIconSrc } from "@/app/foundation/classVisuals";
 import { getDisciplineIconSrc } from "@/app/foundation/DisciplineIcon";
 import { getRaceIconSrc } from "@/app/foundation/RaceIcon";
-import { BcHero, BcIcon, BcReiter, BcSeg, NamenLink } from "@/components/foundation/broadcast";
+import { BcHero, BcIcon, BcReiter, BcSeg, NamenLink, SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { einsatzlisteKulisseBild } from "@/lib/lineups/einsatzliste-kulisse-bild";
 import {
@@ -127,11 +127,13 @@ function TeamZelle({ team, onOpen }: { team: RanksTeam | undefined; onOpen?: (te
     <span className="rk-team">
       {/* Das Kuerzel steht immer darunter: solange das Bild laedt (oder fehlt), bleibt die Zelle nicht leer. */}
       <span className="wp">
-        <span className="ph">{team.initials}</span>
-        {team.logoThumb ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={team.logoThumb} alt="" loading="eager" decoding="async" />
-        ) : null}
+        <TeamLink id={team.teamId} als="span">
+          <span className="ph">{team.initials}</span>
+          {team.logoThumb ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={team.logoThumb} alt="" loading="eager" decoding="async" />
+          ) : null}
+        </TeamLink>
       </span>
       <b>
         <Name onOpen={onOpen ? () => onOpen(team.teamId) : null} titel={`Teamprofil ${team.name} öffnen`}>
@@ -495,7 +497,9 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
           <div className="kopf">
             {t.logoSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="gr" src={t.logoSrc} alt="" />
+              <TeamLink id={t.teamId} className="rk-bl">
+                <img className="gr" src={t.logoSrc} alt="" />
+              </TeamLink>
             ) : (
               <span className="gr" />
             )}
@@ -711,12 +715,14 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
                   {liga !== "alle" && z.rangAlle != null ? <small>{z.rangAlle}/{modell.spieler.length}</small> : null}
                 </span>
                 <span className="rk-sz">
-                  {z.portraitSrc ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="po" src={z.portraitSrc} alt="" loading="lazy" />
-                  ) : (
-                    <span className="po">{z.initials}</span>
-                  )}
+                  <SpielerLink id={z.id} als="span" className="rk-bl">
+                    {z.portraitSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="po" src={z.portraitSrc} alt="" loading="lazy" />
+                    ) : (
+                      <span className="po">{z.initials}</span>
+                    )}
+                  </SpielerLink>
                   <b>
                     <Name onOpen={onOpenPlayer ? () => onOpenPlayer(z.id) : null} titel="Spielerprofil öffnen">
                       {z.name}
@@ -792,7 +798,9 @@ export default function RanksModern({ gameState, ownTeamId: ownTeamIdProp, spiel
           <div className="kopf" style={{ "--kf": farbe } as React.CSSProperties}>
             {p.portraitSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img className="gr po-g" src={p.portraitSrc} alt="" />
+              <SpielerLink id={p.id} className="rk-bl">
+                <img className="gr po-g" src={p.portraitSrc} alt="" />
+              </SpielerLink>
             ) : (
               <span className="gr po-g">{p.initials}</span>
             )}

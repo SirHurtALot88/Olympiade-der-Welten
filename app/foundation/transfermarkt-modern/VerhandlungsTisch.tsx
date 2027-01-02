@@ -61,6 +61,7 @@ import { angebotAmTisch } from "./tisch-angebot";
 import { bisEinschlText, laufzeitAuswahlText, laufzeitKlammerText, neuerVertragEndSaison } from "@/lib/contracts/vertragsende";
 import { IN_SAISON_MINDEST_LAUFZEIT } from "@/lib/contracts/verlaengerung-in-saison";
 import { standGrundlageKennung } from "@/lib/persistence/stand-delta/client";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * VERHANDLUNGSTISCH (Mockup 18.11.): EIN Dialog für Kauf und Verlängerung. Drei Spalten — der Spieler und warum er so
@@ -889,7 +890,7 @@ export default function VerhandlungsTisch(props: TischProps) {
       <div className="dlg">
         <div className="dk">
           <em>{modus === "kauf" ? (props.draftPick ? "Draft-Pick" : "Kauf") : "Verlängerung"}</em>
-          <h2>{name}</h2>
+          <h2><SpielerLink id={playerId} als="span">{name}</SpielerLink></h2>
           <span className="sp" />
           <div className="schritte">
             <span className={antwort?.art === "ja" ? "ok" : "an"}>1 Verhandeln</span>
@@ -904,7 +905,7 @@ export default function VerhandlungsTisch(props: TischProps) {
               <SpielerBildUndFigur className="bf-paar" playerId={props.playerId} name={name} portraitUrl={props.bildUrl} hoehe="calc(9 * var(--u))" />
               <div className="txt">
                 <em><KlassenFarbTag className={props.klasse} mitAchse={false} /> · {props.rasse}</em>
-                <h3>{name}</h3>
+                <h3><SpielerLink id={playerId} als="span">{name}</SpielerLink></h3>
                 <small>{props.eignungText}</small>
                 {modus === "kauf" ? <TalentReifeHinweis gameState={gameState} teamId={teamId} playerId={props.playerId} /> : null}
               </div>
@@ -1172,7 +1173,7 @@ export default function VerhandlungsTisch(props: TischProps) {
             <div className="dsp-fuss">
               {antwort && (
                 <div className={`antw ${antwort.art === "ja" ? "g" : antwort.art === "nein" ? "w" : "a"}`} data-testid="tm-antwort">
-                  {props.bildUrl ? <img className="por" src={props.bildUrl} alt="" /> : <span />}
+                  {props.bildUrl ? <SpielerLink id={playerId} als="span" className="durch-link"><img className="por" src={props.bildUrl} alt="" /></SpielerLink> : <span />}
                   <span><b>{antwort.titel}</b><small>{antwortText}</small></span>
                   {antwort.art === "gegen" && <button type="button" className="knopf klein" onClick={gegenangebotAnnehmen}>Einschlagen</button>}
                   {antwort.mindestLaufzeit != null && (

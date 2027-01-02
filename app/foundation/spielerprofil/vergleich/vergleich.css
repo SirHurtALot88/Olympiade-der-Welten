@@ -178,3 +178,5 @@
 .vgl-leerseite { grid-row: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8em; color: var(--bc-leise); background: var(--bc-flaeche-1); border: 1px solid var(--bc-linie); border-radius: var(--bc-r); }
 .spr .vgl-leerseite h3 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-size: 2em; color: var(--bc-creme); }
 .vgl-leerseite p { margin: 0; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

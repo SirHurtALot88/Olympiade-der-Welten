@@ -8,6 +8,7 @@ import type { VormerkUebersicht, VormerkZeile } from "@/lib/market/vormerk-liste
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { postJson, schreibKontext } from "./tm-daten";
 import { betragC } from "./tm-format";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * LISTE „VORGEMERKT“ (Chris 19.12., Stempel `transferImmer`, Doku `docs/regeln/transfer-immer.md`): alle Vormerkungen des Teams (Kauf, Verkauf,
@@ -122,8 +123,8 @@ export default function VormerkListe(props: {
             {zeilen.filter((z) => z.gruppe === gruppe.id).map((z) => (
               <li key={z.id} data-testid="tm-vormerkzeile" data-art={z.art}>
                 <span className={`tag ${z.art === "verkauf" ? "w" : ""}`}>{z.aufloesung ? "Auflösung" : ART_TEXT[z.art]}</span>
-                <OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} />
-                <b className="vml-name">{z.spielerName}</b>
+                <SpielerLink id={z.playerId} als="span" className="durch-link"><OptimizedMediaImage className="vml-bild" src={z.portraitUrl} alt={z.spielerName} width={32} height={32} loading="lazy" fetchPriority="low" fallbackLabel={z.spielerName.slice(0, 2).toUpperCase()} /></SpielerLink>
+                <b className="vml-name"><SpielerLink id={z.playerId} als="span">{z.spielerName}</SpielerLink></b>
                 <span className="vml-klub">{z.klub ?? ""}</span>
                 <span className="vml-wann">{z.bestaetigen ? "wartet auf Bestätigung" : z.gruppe === "ohne_kaeufer" ? "erst mit Käufer" : z.gruppe === "offen" && z.art === "verkauf" ? "noch nicht zugesagt" : z.art === "angebot" && z.angebotStatus !== "angenommen" ? z.fensterText : `läuft ${z.fensterText}`}</span>
                 <span className="vml-detail t">{z.detail ?? ""}</span>

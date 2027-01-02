@@ -27,6 +27,8 @@ import AufschubKnopf, { versprechenAusGespraech } from "./AufschubKnopf";
 import { FOLGEN_VORAB_ZEIGEN, folgeVorab, haeltUndZieht, soTicktEr, steckbrief, type Zug } from "./gespraech-modell";
 import "@/components/foundation/broadcast/broadcast.css";
 import "./gespraech.css";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
+import { useZuBeiTeamseite } from "@/app/foundation/verhandlung/use-zu-bei-teamseite";
 
 const bildVon = (p: Player | null | undefined) => (p ? getPlayerPortraitBrowserUrl(p.id, p.portraitUrl, p.portraitPath) : null);
 
@@ -86,6 +88,7 @@ export default function GespraechFenster({
     window.addEventListener("keydown", taste, true);
     return () => window.removeEventListener("keydown", taste, true);
   }, [onClose, amTisch]);
+  useZuBeiTeamseite(onClose);
 
   if (typeof document === "undefined") return null;
 
@@ -130,7 +133,7 @@ export default function GespraechFenster({
   return createPortal(
     <div className="bc gz" role="dialog" aria-modal="true" aria-label={eintrag.titel} data-testid="gespraech">
       <header className="gz-kopf">
-        <OptimizedMediaImage src={wappen} alt={team?.name ?? ""} className="gz-wappen" fallback={<span />} />
+        <TeamLink id={team?.teamId} als="span" className="durch-link"><OptimizedMediaImage src={wappen} alt={team?.name ?? ""} className="gz-wappen" fallback={<span />} /></TeamLink>
         <div>
           <small>Vor Spieltag {spieltag}</small>
           <h2>{eintrag.titel}</h2>
@@ -145,9 +148,9 @@ export default function GespraechFenster({
 
       <aside className="gz-wer">
         <div className="gz-portraet">
-          <GrossesPortraet className="gz-gross" ersatzKlasse="gz-gross gz-ersatz" url={bild} name={spieler.name} testId="gespraech-portraet" />
+          <SpielerLink id={spieler.id} als="span" className="durch-link"><GrossesPortraet className="gz-gross" ersatzKlasse="gz-gross gz-ersatz" url={bild} name={spieler.name} testId="gespraech-portraet" /></SpielerLink>
           <div className="gz-name">
-            <b>{spieler.name}</b>
+            <b><SpielerLink id={spieler.id} als="span">{spieler.name}</SpielerLink></b>
             <span>{steckbrief(gameState, eintrag, spieler)}</span>
           </div>
         </div>
@@ -270,9 +273,9 @@ export default function GespraechFenster({
           {zeilen.map(({ p, i }) =>
             p ? (
               <div key={p.id} className="gz-vergleich">
-                <OptimizedMediaImage src={bildVon(p)} alt={p.name} className="gz-klein" />
+                <SpielerLink id={p.id} als="span" className="durch-link"><OptimizedMediaImage src={bildVon(p)} alt={p.name} className="gz-klein" /></SpielerLink>
                 <span>
-                  <b>{p.name}</b>
+                  <b><SpielerLink id={p.id} als="span">{p.name}</SpielerLink></b>
                   <small>
                     Platz {platz[i]} im Kader, {grund === "einsaetze" ? `Gehalt ${gehaltVon(i)}` : `${einsaetze[i]} Einsätze`}
                   </small>

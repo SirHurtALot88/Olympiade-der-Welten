@@ -13,17 +13,17 @@ import {
   DisziplinBild,
   Kachel,
   Medaille,
-  Portrait,
   Spaltenkopf,
   TipInhalt,
   Tz,
-  Wappen,
   naechsterSort,
   sortiere,
   z,
   type Sort,
   type Spalte,
   type TeamKurz,
+  WappenLink,
+  PortraitLink,
 } from "@/app/foundation/bestenliste/teile";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { getPlayerPortraitInitials, getPlayerPortraitMediaModel } from "@/lib/data/mediaAssets";
@@ -35,6 +35,7 @@ import { baueEwigeRekorde, baueSaisonRekorde, type BlRekord, type BlRekordZeile 
 import type { BlSpielerModell } from "@/lib/foundation/bestenlisten/spieler-modell";
 import type { BlTeamModell } from "@/lib/foundation/bestenlisten/team-modell";
 import { zeigtDieBesten } from "@/lib/foundation/nach-dem-spieltag/besten-modell";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 type Props = {
   gameState: GameState;
@@ -101,7 +102,9 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
     };
   }, [gameState.players, spielerModell.spieler]);
 
-  const bild = (x: BlRekordZeile) => (x.playerId ? <Portrait s={portraits(x.playerId, x.name)} /> : <Wappen team={x.teamId ? teams.get(x.teamId) : undefined} />);
+  const bild = (x: BlRekordZeile) => (x.playerId ? <PortraitLink s={portraits(x.playerId, x.name)} playerId={x.playerId} /> : <WappenLink team={x.teamId ? teams.get(x.teamId) : undefined} teamId={x.teamId} />);
+  /** Name eines Rekordhalters: Spieler öffnet das Profil, sonst das Team die Teamseite. */
+  const wer = (x: BlRekordZeile) => (x.playerId ? <SpielerLink id={x.playerId}>{x.name}</SpielerLink> : <TeamLink id={x.teamId}>{x.name}</TeamLink>);
   const oeffne = (x: BlRekordZeile) => (x.playerId && onSpieler ? () => onSpieler(x.playerId!) : undefined);
   /** Wie viele sich den Wert mit diesem Eintrag teilen. */
   const andere = (x: BlRekordZeile | undefined) => Math.max(0, (x?.gleiche ?? 1) - 1);
@@ -126,7 +129,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
             titel={KACHEL_TITEL[id] ?? r?.kurz ?? id}
             bild={x ? bild(x) : <span className="bl-pt bl-ph">–</span>}
             wert={x ? x.anzeige : "–"}
-            unter={x ? <><em>{x.name}</em>{andere(x) ? <i className="bl-gleich">+{andere(x)} gleich</i> : null}</> : "noch kein Wert"}
+            unter={x ? <><em>{wer(x)}</em>{andere(x) ? <i className="bl-gleich">+{andere(x)} gleich</i> : null}</> : "noch kein Wert"}
             inhalt={r && x ? oben(r) : null}
             mein={Boolean(x && x.teamId === ownTeamId)}
             onClick={r && x ? () => waehle(id) : undefined}
@@ -161,7 +164,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
                     inhalt={oben(r, 3)}
                   >
                     <span className="bl-rb-titel">{r.titel}</span>
-                    <span className="bl-rb-wer">{x ? <>{bild(x)}<span>{x.name}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch offen</span>}</span>
+                    <span className="bl-rb-wer">{x ? <>{bild(x)}<span>{wer(x)}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch offen</span>}</span>
                     <b>{x ? x.anzeige : "–"}</b>
                   </Tz>
                 );
@@ -203,7 +206,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
               <Tz className="mi" inhalt={andere(x) ? <TipInhalt titel={`Rang ${rang.get(x.key)}`} zeilen={[{ l: `Geteilt mit ${andere(x)}`, w: x.anzeige }]} /> : null}>
                 <span className={`bl-rg r${rang.get(x.key)}`}>{rang.get(x.key)}</span>
               </Tz>
-              <span className={`li${x.playerId && onSpieler ? " klick" : ""}`} onClick={oeffne(x)}>{bild(x)}<span className="bl-nm">{x.name}</span></span>
+              <span className={`li${x.playerId && onSpieler ? " klick" : ""}`} onClick={oeffne(x)}>{bild(x)}<span className="bl-nm">{wer(x)}</span></span>
               <Tz className="li" inhalt={<TipInhalt titel={x.name} zeilen={[{ l: x.zusatz || "–", w: x.anzeige }]} />}>
                 <span className="bl-nm bl-leise">{x.zusatz}</span>
               </Tz>
@@ -232,7 +235,7 @@ export default function Rekorde({ gameState, spielerModell, teamModell, teams, o
           >
             <DisziplinBild id={d.id} name={d.name} />
             <span className="bl-dzz-d">{d.name}</span>
-            <span className="bl-dzz-wer">{x ? <>{bild(x)}<span>{x.name}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch nicht gespielt</span>}</span>
+            <span className="bl-dzz-wer">{x ? <>{bild(x)}<span>{wer(x)}</span>{andere(x) ? <i className="bl-gleich">+{andere(x)}</i> : null}</> : <span className="bl-m0">noch nicht gespielt</span>}</span>
             <b>{x ? z(x.wert, zeit === "saison" ? 2 : 1) : "–"}</b>
           </Tz>
         );
@@ -299,7 +302,7 @@ function Legenden({
           />
         }
       >
-        <Portrait s={portraits(k.playerId, k.playerName)} />
+        <PortraitLink s={portraits(k.playerId, k.playerName)} playerId={k.playerId} />
         <span className="bl-leg-wer">
           <b>{k.playerName}</b>
           <span>{k.teamName ?? "ohne Team"} · {z(k.totalPps)} PP</span>

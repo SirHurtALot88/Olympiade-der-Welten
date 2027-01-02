@@ -269,6 +269,8 @@ select.spr-kn option { background: var(--bc-flaeche-3); color: var(--bc-tinte); 
 /* ---------- Kurzprofil (Drawer) ---------- */
 .spr-schleier { position: fixed; inset: 0; z-index: 900; background: rgba(2, 3, 5, 0.55); backdrop-filter: blur(2px); }
 .spr-drawer { position: fixed; z-index: 901; top: 0; right: 0; bottom: 0; width: min(34em, 100vw); display: flex; flex-direction: column; gap: 0.6em; padding: 0.8em; background: var(--bc-grund); border-left: 1px solid var(--bc-linie-2); box-shadow: -1.4em 0 3em rgba(0, 0, 0, 0.6); overflow: hidden; }
+.spr-schleier.is-ueber-dialog { z-index: calc(var(--z-dialog) + 2); }
+.spr-drawer.is-ueber-dialog { z-index: calc(var(--z-dialog) + 3); }
 .spr-drawer.spr { height: auto; min-height: 0; }
 .spr-dr-kopf { display: flex; align-items: center; gap: 0.7em; flex: none; }
 .spr-dr-kopf h2 { margin: 0; font-family: var(--bc-haus); font-style: italic; font-weight: 700; font-size: 1.6em; line-height: 1.05; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -545,3 +547,5 @@ button.spr-bz-karte:hover { border-color: var(--bc-gold); }
 .spr-verl-name { color: var(--bc-warn); font-weight: 700; }
 /* Scouting-Spannen: eine weite Spanne ist blass, eine enge steht klar. */
 .spr-spanne-blass { opacity: 0.58; }
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

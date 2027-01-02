@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { klassenKartenfarbe } from "@/app/foundation/KlassenFarbTag";
 import KaderKarte from "@/app/foundation/team-modern/KaderKarte";
 import { KlasseTag } from "@/app/foundation/team-modern/KaderKartenHuelle";
-import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl } from "@/components/foundation/broadcast";
+import { BcFormPfeil, BcMoralGesicht, BcPanel, BcSheet, NamenLink, useZeilenWahl, SpielerLink } from "@/components/foundation/broadcast";
 import { buildAxisPpsFromRating } from "@/components/foundation/player-portrait-card/FoundationPlayerPortraitCard";
 import { achsenWert } from "@/lib/foundation/achsen-schnitt";
 import { bereichFarbTip } from "@/lib/foundation/bereich-relativ";
@@ -1369,7 +1369,7 @@ export default function TeamModern(props: TeamModernProps) {
                   >
                     <span className="n bc-t">{i + 1}</span>
                     <span className="w">
-                      <b>{k.playerName}</b>
+                      <b><SpielerLink id={k.playerId} als="span">{k.playerName}</SpielerLink></b>
                       <small>
                         {kapitaensStilLabel(k.style)}
                         {k.playerId === props.selectedTeamCaptainPlayerId ? " · Kapitän" : ""}

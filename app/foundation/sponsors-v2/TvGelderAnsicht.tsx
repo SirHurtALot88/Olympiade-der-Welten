@@ -9,6 +9,7 @@ import { useState } from "react";
 import OptimizedMediaImage from "@/app/foundation/OptimizedMediaImage";
 import { zahlDe } from "@/lib/sponsors/sponsor-seite-modell";
 import type { TvGelderKlub, TvGelderSeite } from "@/lib/sponsors/tv-gelder-seite";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const C = (x: number, stellen = 1) => `${zahlDe(x, stellen)} C`;
 const bis = (von: number, zu: number, stellen = 1) => `${zahlDe(von, stellen)} bis ${zahlDe(zu, stellen)}`;
@@ -309,8 +310,12 @@ function Tabelle({ s }: { s: TvGelderSeite }) {
             <div key={k.teamId} className={`tv-zeile${k.eigen ? " ich" : ""}`}>
               <b className="bc-t">{k.rang == null ? "–" : `${zahlDe(k.rang, Number.isInteger(k.rang) ? 0 : 1)}.`}</b>
               <span className="tv-klub">
-                {k.logo ? <OptimizedMediaImage src={k.logo} alt="" className="tv-logo" fallbackLabel={k.name.slice(0, 2)} /> : null}
-                {k.name}
+                {k.logo ? (
+                  <TeamLink id={k.teamId} className="tv-bl">
+                    <OptimizedMediaImage src={k.logo} alt="" className="tv-logo" fallbackLabel={k.name.slice(0, 2)} />
+                  </TeamLink>
+                ) : null}
+                <TeamLink id={k.teamId}>{k.name}</TeamLink>
               </span>
               <span className="tv-balken">
                 <i className="so" style={{ width: `${(k.sockel / maxSaison) * 100}%` }} />

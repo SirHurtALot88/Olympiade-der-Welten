@@ -208,3 +208,5 @@
 .scoutplan .sp-suche{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--u)*.32);padding:calc(var(--u)*.35) calc(var(--u)*.9);border-bottom:1px solid var(--linie);flex:none}
 .scoutplan .sp-suche .sp-marke{text-transform:none;letter-spacing:0;font-size:calc(var(--u)*.86)}
 .scoutplan .sp-aendern{flex:none;font-size:calc(var(--u)*.9);font-weight:700;color:var(--gold);cursor:pointer;white-space:nowrap}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

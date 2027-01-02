@@ -5,6 +5,7 @@ import { useState } from "react";
 import PlayerPixelSprite from "@/app/foundation/PlayerPixelSprite";
 import { getFigurSpriteForPlayer } from "@/lib/data/figurenSprites";
 import { getDisciplineScene } from "@/lib/foundation/discipline-scenes";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * PIXEL-ARENA über der Disziplin-Bühne: der Hintergrund der laufenden Disziplin plus die eigene
@@ -172,7 +173,9 @@ export default function DisciplinePixelScene({ disciplineId, ownTeamName, ownPla
                       style={{ fontSize: 11, fontWeight: 700, maxWidth: compact ? 60 : 84, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                       title={p.name}
                     >
-                      {p.name}
+                      <SpielerLink id={p.playerId} als="span">
+                        {p.name}
+                      </SpielerLink>
                     </span>
                   </div>
                 ))}

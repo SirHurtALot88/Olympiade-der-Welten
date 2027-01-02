@@ -7,7 +7,7 @@
 import { cloneElement, Fragment, isValidElement, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { DIkon, ergebnisText, gegnerText, mitVorzeichen, PlatzWechsel, RangKaestchen, TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { SpielTip } from "@/app/foundation/season-v2/saisonstand/SpielTip";
 import { Delta } from "@/components/foundation/broadcast/Delta";
 import { NamenLink } from "@/components/foundation/broadcast";
@@ -313,7 +313,7 @@ function sportSpalten(ctx: SaisonKontext, extra: TabellenExtra): TSpalte[] {
     ...(naechster && teams.some((t) => t.naechsterGegnerId) ? [{ k: "naechst", gruppe: "", kopf: `ST ${naechster.nr}`, breite: "2.4em", art: "mi" as const, aufsteigend: true, titel: `Spieltag ${naechster.nr}`, erklaerung: "Gegner am nächsten Spieltag.", wert: (t: Team) => modell.nachId.get(t.naechsterGegnerId ?? "")?.platz ?? null,
       zelle: (t: Team) => {
         const g = modell.nachId.get(t.naechsterGegnerId ?? "");
-        return g ? <Tz className="mi" inhalt={<SpielTip ctx={ctx} a={t} b={g} nr={naechster.nr} />} ausrichtung="rechts"><TeamWappen team={g} /></Tz> : <span className="mi bl-m0">–</span>;
+        return g ? <Tz className="mi" inhalt={<SpielTip ctx={ctx} a={t} b={g} nr={naechster.nr} />} ausrichtung="rechts"><TeamWappenLink team={g} /></Tz> : <span className="mi bl-m0">–</span>;
       } } satisfies TSpalte] : []),
   ];
   return spalten;
@@ -324,7 +324,7 @@ function TeamZelle({ ctx, extra, team }: { ctx: SaisonKontext; extra: TabellenEx
   const manager = z.isSelected ? null : ctx.manager(team.id);
   return (
     <span className="li ssn-tm" data-testid="ssm-team">
-      <TeamWappen team={team} />
+      <TeamWappenLink team={team} />
       <NamenLink als="span" className="ssn-name" onOpen={() => ctx.onOpenTeam(team.id)} titel={`${z.teamName} · Teamprofil öffnen`} testId="ssm-team-name">{z.teamName}</NamenLink>
       {z.isSelected ? <span className="ssn-mk du" title="Dein Team">Du</span> : null}
       {manager ? <span className="ssn-mk mensch" title={`Von ${manager} geführt`}>{manager.slice(0, 1)}</span> : null}

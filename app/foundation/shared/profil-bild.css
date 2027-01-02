@@ -1,0 +1,5 @@
+/* Bild-Links (ProfilBild.tsx): keine eigene Box, damit Rahmen, Raster und Größen der Bilder unverändert bleiben. */
+:root .bc-name.pl-bild {
+  display: contents;
+  cursor: pointer;
+}

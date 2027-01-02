@@ -7,7 +7,7 @@
 import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { naechsterSort, sortiere, Spaltenkopf, TipInhalt, Tz, type Sort, type Spalte } from "@/app/foundation/bestenliste/teile";
-import { TeamWappen, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
+import { TeamWappenLink, zahl, type SaisonKontext, type Team } from "@/app/foundation/season-v2/saisonstand/gemeinsam";
 import { NamenLink } from "@/components/foundation/broadcast";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { baueSpielplanModell } from "@/lib/foundation/spielplan-modell";
@@ -85,7 +85,7 @@ export default function Erwartet({
               <Tz className={`mi ssn-rang${z.zone ? ` ssn-z-${z.zone}` : ""}`} inhalt={z.zone ? <TipInhalt titel={`Erwartet Platz ${z.platz} · ${team.zeile.teamName}`} zeilen={[]} fuss={ZONEN_NAME[z.zone]} /> : null}>{z.platz}</Tz>
               <span className={`mi ssn-wx ${wechsel > 0 ? "hoch" : wechsel < 0 ? "runter" : "bl-leise"}`}>{wechsel === 0 ? "–" : `${wechsel > 0 ? "▲" : "▼"}${Math.abs(wechsel)}`}</span>
               <span className="li ssn-tm">
-                <TeamWappen team={team} />
+                <TeamWappenLink team={team} />
                 <NamenLink als="span" className="ssn-name" onOpen={() => ctx.onOpenTeam(team.id)} titel={`${team.zeile.teamName} · Teamprofil öffnen`} testId="ssm-erwartet-team-name">{team.zeile.teamName}</NamenLink>
                 {team.zeile.isSelected ? <span className="ssn-mk du" title="Dein Team">Du</span> : null}
               </span>

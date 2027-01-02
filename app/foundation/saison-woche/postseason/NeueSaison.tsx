@@ -16,6 +16,7 @@ import { offeneVertragsentscheidungen } from "@/lib/contracts/vertragsentscheidu
 import { setWochenKopf } from "@/lib/foundation/saison-woche/wochen-kopf-store";
 import { transferWechselAktiv } from "@/lib/market/transfer-wechsel-fenster";
 import { LAEUFT_SCHON } from "@/lib/season/laufende-laeufe";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const WARTEN_MS = 4000;
 
@@ -153,7 +154,7 @@ export default function NeueSaison(kontext: WochenSeitenProps) {
       <section className="dpo dpo-eingang">
         <OptimizedMediaImage className="dpo-eingang__bild" src="/sprites/stadion/stadion-grund.png" alt="" fallbackLabel="" loading="eager" />
         <div className="dpo-eingang__text">
-          {team ? <OptimizedMediaImage className="dpo-logo" src={getTeamLogoBrowserUrl(team.teamId, team.logoPath)} alt="" fallbackLabel="?" /> : null}
+          {team ? <TeamLink id={team.teamId} als="span" className="durch-link"><OptimizedMediaImage className="dpo-logo" src={getTeamLogoBrowserUrl(team.teamId, team.logoPath)} alt="" fallbackLabel="?" /></TeamLink> : null}
           <h2>Saison {nummer} ist abgeschlossen</h2>
           <p>
             {stand.art === "fenster"

@@ -71,3 +71,5 @@
 .tmk .wiw-kasten small{color:var(--leise)}
 .tmk .wiw-kopfzeile{display:flex;align-items:center;gap:calc(.7 * var(--u));white-space:nowrap}
 .tmk .wiw-kopfzeile small{font-size:calc(.85 * var(--u));color:var(--leise)}
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

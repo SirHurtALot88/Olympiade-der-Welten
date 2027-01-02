@@ -12,6 +12,7 @@ import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import { draftGeldLageFuer, geldLageFuer, ligaGeldFuer, saisonErgebnisGeschaetzt, stufenWert, type LigaKlubZeile, type StufenWert } from "@/lib/finance/liga-geld";
 
 import "./liga-geld.css";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 const f1 = (v: number) => v.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const f0 = (v: number) => Math.round(v).toLocaleString("de-DE");
@@ -158,8 +159,10 @@ export default function LigaGeldAnsicht({ gameState, teamId }: { gameState: Game
                       <td>{rang.get(k.teamId)}.</td>
                       <td className="klub">
                         <span>
-                          <OptimizedMediaImage className="lgd-logo" src={logo} alt={`${k.name} Logo`} fallbackLabel={k.kuerzel} />
-                          {k.name}
+                          <TeamLink id={k.teamId} className="lgd-bl">
+                            <OptimizedMediaImage className="lgd-logo" src={logo} alt={`${k.name} Logo`} fallbackLabel={k.kuerzel} />
+                          </TeamLink>
+                          <TeamLink id={k.teamId}>{k.name}</TeamLink>
                           {welche === "alle" && zweiLigen ? <small>Liga {k.liga}</small> : null}
                         </span>
                       </td>

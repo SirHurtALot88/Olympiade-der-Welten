@@ -168,6 +168,7 @@ import { prefetchDisciplineStageMedia } from "@/lib/foundation/foundation-panel-
 import { loescheArenaTakt, setArenaTakt } from "@/lib/foundation/arena-takt-store";
 import type { ArenaReplayAntwort, ArenaReplayZustand } from "@/lib/foundation/battle-arena/arena-replay-umschlag";
 import { traitAnzeige } from "@/lib/traits/trait-anzeige";
+import { SpielerLink } from "@/components/foundation/broadcast";
 
 // Disziplinen mit fertigem nativem Renderer (löst schrittweise das iframe ab).
 // Nativer Renderer je Disziplin. Engine, FX, Sounds, Ticker, Podest, Detail-
@@ -3694,7 +3695,9 @@ export default function DisciplineStageArena({
                     {athleten.map((athlet) => (
                       <li key={athlet.playerId} className="arena-prematch-athlete" title={athlet.name}>
                         <span className="arena-prematch-athlete-slot nl-tnum">{athlet.slotIndex + 1}</span>
-                        <span className="arena-prematch-athlete-name">{athlet.name}</span>
+                        <span className="arena-prematch-athlete-name">
+                          <SpielerLink id={athlet.playerId} als="span">{athlet.name}</SpielerLink>
+                        </span>
                         {athlet.isCaptain ? (
                           <span className="arena-prematch-athlete-captain" title="Kapitän" aria-label="Kapitän">
                             ★

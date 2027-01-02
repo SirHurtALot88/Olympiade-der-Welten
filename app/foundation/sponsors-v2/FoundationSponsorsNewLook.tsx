@@ -73,6 +73,7 @@ import {
 import type { GameState, SponsorOffer, TeamSponsorContract } from "@/lib/data/olyDataTypes";
 
 import type { FoundationSponsorsPanelProps } from "@/app/foundation/sponsors-v2/FoundationSponsorsPanel";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /** Vorzeichenbehaftete Cash-Formatierung für Sponsor-Events (Bonus/Malus). */
 function formatSignedCash(formatCash: (value: number) => string, value: number) {
@@ -1116,7 +1117,7 @@ export default function FoundationSponsorsNewLook({
         return (
           <span className="nl-sponsor-league-teamcell">
             <span className="nl-sponsor-league-code">{row.shortCode}</span>
-            <span className="nl-sponsor-league-teamname">{row.teamName}</span>
+            <span className="nl-sponsor-league-teamname"><TeamLink id={row.teamId} als="span">{row.teamName}</TeamLink></span>
             {isCurrent ? <span className="nl-sponsor-league-you">Dein Team</span> : null}
             {row.isGolden ? (
               <span className="nl-sponsor-league-golden-badge" title="Golden Card — seltener Premium-Sponsor">
@@ -1708,7 +1709,7 @@ export default function FoundationSponsorsNewLook({
                 <div>
                   <div className="nl-sponsor-league-detail-team">
                     <span className="nl-sponsor-league-code">{leagueDetail.row.shortCode}</span>
-                    <span>{leagueDetail.row.teamName}</span>
+                    <span><TeamLink id={leagueDetail.row.teamId}>{leagueDetail.row.teamName}</TeamLink></span>
                     {leagueDetail.row.rank != null ? (
                       <span className="nl-sponsor-league-detail-rank">Platz {leagueDetail.row.rank}</span>
                     ) : null}

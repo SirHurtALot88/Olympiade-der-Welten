@@ -22,6 +22,7 @@ import { CHARAKTER_TEXT } from "@/lib/finance/vorstand-gespraech";
 import { GESPRAECHE_JE_SAISON } from "@/lib/finance/vorstand-gespraech-zustand";
 import { ALLES_PUFFER_ANTEIL, ANZAPFEN_VERTRAUEN_JE_VIERTEL, stufeFuerVertrauen, vorstandBereichText, vorstandStufenBereiche } from "@/lib/finance/vorstand-budgetfreigabe";
 import { pronomen } from "@/lib/text/pronomen";
+import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 import { C, prozent, vz, vzKlasse, zahl } from "./office-format";
 
 import "./office-vorstand.css";
@@ -306,7 +307,9 @@ function ZielZeile({ z, m, onVerlaengern }: { z: OfficeZiel; m: OfficeModell; on
       <div className={`ov-ziel${liebling?.portrait ? " mit-bild" : ""}`}>
         {liebling?.portrait ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={liebling.portrait} alt={liebling.name} />
+          <SpielerBildLink id={liebling.playerId}>
+            <img src={liebling.portrait} alt={liebling.name} />
+          </SpielerBildLink>
         ) : null}
         <div>
           <div className="ov-marken">

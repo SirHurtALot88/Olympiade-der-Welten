@@ -8,6 +8,7 @@ import {
   type AiBatchPreviewEntry,
   type AiBatchPreviewSummary,
 } from "@/lib/ai/ai-legacy-lineup-batch-types";
+import { TeamLink, SpielerLink } from "@/components/foundation/broadcast";
 
 /**
  * DIE BEDIENUNG DER KI-VORSCHAU — zurueck auf den Schirm.
@@ -162,7 +163,7 @@ function AiSinglePreview({
     <div className="nl-ai-preview-body" data-testid="lineup-ai-preview-single" data-tone={tone}>
       <div className="nl-ai-preview-head">
         <strong>
-          {preview.teamName} · {describeAiPreviewStatus(preview.status)}
+          <TeamLink id={preview.teamId}>{preview.teamName}</TeamLink> · {describeAiPreviewStatus(preview.status)}
         </strong>
         <span className="nl-tnum">{preview.totalExpectedScore.toFixed(1)} erwartete Punkte</span>
       </div>
@@ -223,7 +224,7 @@ function AiPreviewSide({ side }: { side: AiLegacyLineupSuggestionSide }) {
         {side.selectedPlayers} / {side.requiredPlayers} Plätze
         {side.missingSlots > 0 ? ` · ${side.missingSlots} offen` : ""}
       </span>
-      <span>Captain: {side.captainName ?? "keiner"}</span>
+      <span>Captain: <SpielerLink id={side.captainName ? side.captainPlayerId : null}>{side.captainName ?? "keiner"}</SpielerLink></span>
       <span className="nl-tnum">{side.expectedScore.toFixed(1)} Punkte</span>
     </div>
   );

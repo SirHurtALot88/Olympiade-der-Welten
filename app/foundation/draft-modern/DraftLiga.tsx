@@ -24,6 +24,8 @@ import { gehaltSpanneText } from "@/app/foundation/transfermarkt-modern/tm-forma
 import { LigaVergleichTafel } from "@/app/foundation/shared/LigaVergleichTafel";
 import { baueLigaVergleich } from "@/lib/market/liga-vergleich";
 import { filterSchluessel, useGemerkterFilter } from "@/app/foundation/shared/filter-gedaechtnis";
+import { TeamLink } from "@/components/foundation/broadcast";
+import { NamenLink } from "@/components/foundation/broadcast";
 
 // Standardreihenfolge der App (Chris 19.12.): POW, SPE, MEN, SOC, je Achse wie in der Eignungsleiste des Brettes.
 const DISZIPLINEN = [...DISZIPLINEN_GEORDNET] as string[];
@@ -150,7 +152,7 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
               return (
                 <div key={id} className="drl-s">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {bild ? <img src={bild} alt="" /> : <span className="ph" />}
+                  {bild ? <NamenLink als="span" className="durch-link" onOpen={() => k.profil(id)} titel="Spielerprofil öffnen"><img src={bild} alt="" /></NamenLink> : <span className="ph" />}
                   <button type="button" className="drl-name" onClick={() => k.profil(id)} data-testid="draft-liga-spieler-name">{k.spielerName(id)}</button>
                   <span className="drl-top">
                     {(r?.beste ?? []).map((b) => (
@@ -177,8 +179,8 @@ export function DraftLiga({ k, gameState }: { k: DraftKontext; gameState: GameSt
               <div key={t.teamId} className={`drl-tr${t.teamId === meinTeamId ? " ich" : ""}`} data-testid="draft-liga-team" data-team-id={t.teamId}>
                 <span className="n">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {k.wappen(t.teamId) ? <img src={k.wappen(t.teamId) as string} alt="" /> : <i />}
-                  <b>{t.name}</b>
+                  {k.wappen(t.teamId) ? <TeamLink id={t.teamId} als="span" className="durch-link"><img src={k.wappen(t.teamId) as string} alt="" /></TeamLink> : <i />}
+                  <b><TeamLink id={t.teamId} als="span">{t.name}</TeamLink></b>
                   {t.art === "mensch" ? <small>Mensch</small> : null}
                 </span>
                 <span className="t">{t.picks}</span>

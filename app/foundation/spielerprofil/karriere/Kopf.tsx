@@ -8,6 +8,7 @@ import type { PlayerDetailDrawerData } from "@/lib/foundation/player-detail-draw
 import type { KarriereDaten, KarriereWegStation } from "@/lib/foundation/spielerprofil-karriere-typen";
 import { KlubName } from "../gemeinsam/KlubName";
 import { de, Liste, Tipp } from "./teile";
+import { TeamLink } from "@/components/foundation/broadcast";
 
 /** So viele Stationen stehen nebeneinander; ältere stecken hinter „+n frühere“. */
 const STATIONEN_IM_BILD = 4;
@@ -21,9 +22,9 @@ function Station({ s }: { s: KarriereWegStation }) {
     <div className={`kr-stn${s.jetzt ? " is-jetzt" : ""}${s.teamId ? "" : " is-frei"}`} data-testid="karriere-station">
       <span className="kr-ul">{zeitraum(s)}</span>
       <span className="kr-stn__verein">
-        {s.logoUrl ? <OptimizedMediaImage className="kr-stn__wappen" src={s.logoUrl} alt="" fallback={<></>} /> : null}
+        {s.logoUrl ? <TeamLink id={s.teamId} als="span" className="durch-link"><OptimizedMediaImage className="kr-stn__wappen" src={s.logoUrl} alt="" fallback={<></>} /></TeamLink> : null}
         <PassendText as="span" mindest={0.65} className="kr-passt">
-          {verein(s)}
+          <TeamLink id={s.teamId} als="span">{verein(s)}</TeamLink>
         </PassendText>
       </span>
       <span className="kr-stn__unten">

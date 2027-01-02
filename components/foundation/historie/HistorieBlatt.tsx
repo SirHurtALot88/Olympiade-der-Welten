@@ -6,9 +6,11 @@ import type { HistorieTeamVerlauf } from "@/lib/foundation/historie-modern";
 
 import HistorieLinien from "./HistorieLinien";
 import { Cv, LigaMarke, Wappen, ZeilenMarke, fmtC, fmtZahl, positionText } from "./historie-bits";
+import { SpielerLink, TeamLink } from "@/components/foundation/broadcast";
 
 export type HistorieBlattDeal = {
   id: string;
+  playerId?: string | null;
   spieler: string;
   portraitUrl: string | null;
   text: string;
@@ -57,9 +59,9 @@ export default function HistorieBlatt({
       <div className="schl auf" onClick={onSchliessen} aria-hidden="true" />
       <section className="pan blatt auf" role="dialog" aria-label={`Team-Verlauf ${verlauf.teamName}`} data-testid="historie-blatt">
         <div className="pk">
-          <Wappen teamId={verlauf.teamId} name={verlauf.teamName} klein={false} />
+          <TeamLink id={verlauf.teamId} className="hi-bl"><Wappen teamId={verlauf.teamId} name={verlauf.teamName} klein={false} /></TeamLink>
           <div>
-            <h2>{verlauf.teamName}</h2>
+            <h2><TeamLink id={verlauf.teamId}>{verlauf.teamName}</TeamLink></h2>
             <small>
               {letzte.liga != null ? `aktuell Liga ${letzte.liga} · ` : ""}Platz {letzte.rank ?? "—"}
               {ewigRang != null ? ` · ewige Tabelle #${ewigRang}` : ""}
@@ -150,14 +152,16 @@ export default function HistorieBlatt({
               {deals.map((deal, index) => (
                 <div key={deal.id} className="top" style={{ cursor: "default" }}>
                   <i>{index + 1}</i>
-                  {deal.portraitUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="ptr k" src={deal.portraitUrl} alt="" />
-                  ) : (
-                    <span className="ptr k" />
-                  )}
+                  <SpielerLink id={deal.playerId} className="hi-bl">
+                    {deal.portraitUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className="ptr k" src={deal.portraitUrl} alt="" />
+                    ) : (
+                      <span className="ptr k" />
+                    )}
+                  </SpielerLink>
                   <span className="n">
-                    <b>{deal.spieler}</b>
+                    <b><SpielerLink id={deal.playerId} als="span">{deal.spieler}</SpielerLink></b>
                     <small>{deal.text}</small>
                   </span>
                   <strong>{fmtC(deal.betrag)} C</strong>
