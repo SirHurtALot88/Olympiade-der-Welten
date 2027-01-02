@@ -22,6 +22,7 @@ export default function ArenaWechsel({
   gesperrt,
   onWeiter,
   fuss,
+  ohneKnopf = false,
 }: {
   d1Name: string;
   /** Gebuchtes Ergebnis von Disziplin 1 in Worten (`beschreibeGebuchtesArenaErgebnis`); `null` ohne Daten. */
@@ -35,6 +36,8 @@ export default function ArenaWechsel({
   onWeiter: () => void;
   /** Mehrspieler: ersetzt Hinweis und Knopf durch den gemeinsamen Bereit-Knopf. */
   fuss?: ReactNode;
+  /** Der „Weiter“-Knopf steht schon oben rechts in der Arena: dann nur die Vorschau auf Disziplin 2. */
+  ohneKnopf?: boolean;
 }) {
   return (
     <section className="oly-wechsel" data-testid="arena-wechsel" aria-label="Wechsel zu Disziplin 2">
@@ -97,7 +100,7 @@ export default function ArenaWechsel({
           ) : null}
         </div>
       </div>
-      {fuss ? <div className="fuss">{fuss}</div> : (
+      {ohneKnopf ? null : fuss ? <div className="fuss">{fuss}</div> : (
       <div className="fuss">
         <span style={{ fontSize: 12, color: "#9aa7ba" }}>
           {gesperrt

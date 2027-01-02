@@ -1214,6 +1214,9 @@
     // Protokoll (mdffaTaktZeilen()). Fehlt das Element (aelteres Markup), laeuft die Schau ohne.
     const tickerBox=document.getElementById("mdffaTicker");
     if(!teamsBox||!rundenBox||!endstandBox)return;
+    // <hash-aus>
+    mdffaEndstandGezeigt=false;
+    // </hash-aus>
     if(tickerBox){tickerBox.textContent="";tickerBox.hidden=true;}
     if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
     mdffaPauseZuruecksetzen();
@@ -1622,6 +1625,12 @@
     // unveraendert darunter (Werte/Sortierung/Sieger-Markierung wie zuvor).
     function zeigeEndstand(){
       mdffaBuehne.endstand(ereignis);
+      // <hash-aus>
+      mdffaEndstandGezeigt=true;
+      // Spielerwerte fuer das Blatt „Spielerleistung“ (je Rollenrunde ein Kaempfer je Team), erst ab dem Endstand. Nur Anzeige.
+      mdffaEndstandZeilen=ereignis.runden.flatMap(r=>r.teams.map(t=>({n:t.n, seite:t.side, raus:!!t.down,
+        zellen:[mdffaRollenLabel(r.slotId), String(t.rundenPlatz), String(t.rundenPunkte), t.beitrag.toLocaleString("de-DE")]})));
+      // </hash-aus>
       // Mini-DM endet nicht ueber finish(), sondern hier -- dieselbe Ende-Meldung an den Host.
       letzterAngezeigterSieger=null;
       setTimeout(meldeSpielEnde,0);

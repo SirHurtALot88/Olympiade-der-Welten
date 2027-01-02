@@ -1000,6 +1000,8 @@ async function main() {
         if (preMatchVisible) {
           const lineupCtaVisible = await page
             .getByTestId("arena-prematch-lineup-cta")
+            // Seit 02.01. steht „Taktik für …“ nur einmal: im Kopf (foundation-global-next-button).
+            .or(page.getByTestId("foundation-global-next-button").filter({ hasText: /Taktik/ }))
             .isVisible()
             .catch(() => false);
           assertStep(step, lineupCtaVisible, "Vor dem Anpfiff: Weg zur Einsatzliste sichtbar.");

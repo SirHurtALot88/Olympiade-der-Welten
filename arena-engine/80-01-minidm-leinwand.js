@@ -32,6 +32,10 @@
   // renderMiniDmFfa() definiert wird; eine `let`-Deklaration dort waere zu diesem Zeitpunkt
   // noch in der Temporal Dead Zone. Reines Timer-Housekeeping fuer die Anzeige — beruehrt
   // weder spieleMiniDmFfaEvent() noch dessen Rueckgabewert.
+  // <hash-aus> HUD (02.01.): Mini-DM endet nicht ueber finish(), `done` bleibt false. Dieser Merker sagt dem Arena-HUD, dass der
+  // Endstand im Bild steht (Endbildschirm und „Endstand“ wie in den anderen Disziplinen). Reine Anzeige.
+  var mdffaEndstandGezeigt=false, mdffaEndstandZeilen=null;
+  // </hash-aus>
   let mdffaOffenbarungsTimer=null;
   // PAUSE (30.11., Chris: "die Pausen haben auch nicht funktioniert"): die Rundenshow ist eine setTimeout-Kette, die Leertaste fand
   // keinen Knopf (#mdffaStart ist nach dem Start gesperrt) und die Eckkarten-Buehne zaehlt in Wandzeit. Jetzt haelt `mdffaPauseUmschalten()`

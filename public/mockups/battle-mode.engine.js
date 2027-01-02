@@ -117584,7 +117584,11 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
       });
       const paarungen=Array.from(document.querySelectorAll("#mdffaPaarungen .mdffa-paarung")).map(b=>({titel:((b.querySelector("b")||{}).textContent||"").trim(),
         text:Array.from(b.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim()}));
-      basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null}; return basis;
+      basis.pod={art:"mini-dm",teams:teams.length?teams:null,paarungen:paarungen.length?paarungen:null};
+      // <hash-aus> Endstand erreicht (Merker aus 80-01/83-01): das HUD zeigt dann den Endbildschirm.
+      if(mdffaEndstandGezeigt){ basis.done=true; basis.laeuft=false; }
+      // </hash-aus>
+      return basis;
     }
     // STAFFEL „GROSS“ (18.12., 84-05 staffelGrossHudDaten ueber sgzAnschlussHudDaten): alle Teams der Liga mit Platz, Abstand, Punkte-Vorschau und Bilanz
     if(istBahn(disc)&&sgzAnschlussAktiv()){
@@ -120710,6 +120714,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // renderMiniDmFfa() definiert wird; eine `let`-Deklaration dort waere zu diesem Zeitpunkt
   // noch in der Temporal Dead Zone. Reines Timer-Housekeeping fuer die Anzeige — beruehrt
   // weder spieleMiniDmFfaEvent() noch dessen Rueckgabewert.
+  // <hash-aus> HUD (02.01.): Mini-DM endet nicht ueber finish(), `done` bleibt false. Dieser Merker sagt dem Arena-HUD, dass der
+  // Endstand im Bild steht (Endbildschirm und „Endstand“ wie in den anderen Disziplinen). Reine Anzeige.
+  var mdffaEndstandGezeigt=false, mdffaEndstandZeilen=null;
+  // </hash-aus>
   let mdffaOffenbarungsTimer=null;
   // PAUSE (30.11., Chris: "die Pausen haben auch nicht funktioniert"): die Rundenshow ist eine setTimeout-Kette, die Leertaste fand
   // keinen Knopf (#mdffaStart ist nach dem Start gesperrt) und die Eckkarten-Buehne zaehlt in Wandzeit. Jetzt haelt `mdffaPauseUmschalten()`
@@ -130382,6 +130390,9 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // Protokoll (mdffaTaktZeilen()). Fehlt das Element (aelteres Markup), laeuft die Schau ohne.
     const tickerBox=document.getElementById("mdffaTicker");
     if(!teamsBox||!rundenBox||!endstandBox)return;
+    // <hash-aus>
+    mdffaEndstandGezeigt=false;
+    // </hash-aus>
     if(tickerBox){tickerBox.textContent="";tickerBox.hidden=true;}
     if(mdffaOffenbarungsTimer){clearTimeout(mdffaOffenbarungsTimer);mdffaOffenbarungsTimer=null;}
     mdffaPauseZuruecksetzen();
@@ -130790,6 +130801,12 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
     // unveraendert darunter (Werte/Sortierung/Sieger-Markierung wie zuvor).
     function zeigeEndstand(){
       mdffaBuehne.endstand(ereignis);
+      // <hash-aus>
+      mdffaEndstandGezeigt=true;
+      // Spielerwerte fuer das Blatt „Spielerleistung“ (je Rollenrunde ein Kaempfer je Team), erst ab dem Endstand. Nur Anzeige.
+      mdffaEndstandZeilen=ereignis.runden.flatMap(r=>r.teams.map(t=>({n:t.n, seite:t.side, raus:!!t.down,
+        zellen:[mdffaRollenLabel(r.slotId), String(t.rundenPlatz), String(t.rundenPunkte), t.beitrag.toLocaleString("de-DE")]})));
+      // </hash-aus>
       // Mini-DM endet nicht ueber finish(), sondern hier -- dieselbe Ende-Meldung an den Host.
       letzterAngezeigterSieger=null;
       setTimeout(meldeSpielEnde,0);
@@ -137746,6 +137763,10 @@ const zfKoSk=(u,name)=>{ const a=zfKoAttr.get(u); return a?mische({a},ZF_KO_REZE
   // laesst ihn aus, ein schon gerechneter Vorlauf bleibt damit gueltig (die Rechenvorschrift aendert sich nicht).
   function hudErlebnisTabelle(){
     try{
+      // <hash-aus> Mini-DM hat keine Wertungstabelle im Motor: Zeilen aus dem Endstand (83-01), damit der Endbildschirm die Spieler zeigt.
+      if(disc==="mini-dm")return mdffaEndstandGezeigt&&mdffaEndstandZeilen?{namen:"Kämpfer", spalten:[{id:"rolle",kopf:"Rolle",titel:null},{id:"rp",kopf:"Rundenplatz",titel:null},
+        {id:"rpkt",kopf:"Rundenpkt.",titel:null},{id:"beitrag",kopf:"Beitrag",titel:null}], zeilen:mdffaEndstandZeilen}:null;
+      // </hash-aus>
       const w=wertungVon(disc);
       if(!w||!Array.isArray(w.spalten)||typeof w.zeilen!=="function")return null;
       const zeilen=w.zeilen();

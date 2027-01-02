@@ -444,7 +444,7 @@ async function handgriff(s, l) {
   if (/ERSTE TRANSFERS$/.test(l.takt) && !s.season.endsWith("-1") && !l.url.includes("view=lineup")) {
     merke(`SACKGASSE-Stelle: „Erste Transfers“ hält auf, Umweg über die Leiste (Spieltag ${s.spieltag})`);
     if (l.url.includes("view=matchdayArena")) {
-      if (!has("arena-prematch-lineup-cta")) return false;
+      if (!has("arena-prematch-lineup-cta") && !/Taktik/.test(l.takt)) return false;
       return tue("Leiste: Taktik", () => klick(page.locator('[data-testid="foundation-nav-lineup"]')), 30000);
     }
     return tue("Leiste: Arena", () => klick(page.locator('[data-testid="foundation-nav-matchdayArena"]')), 120000);

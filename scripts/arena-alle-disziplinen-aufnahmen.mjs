@@ -63,7 +63,16 @@ const MASSE = `(() => {
   for (let i = 0; i < leiKn.length; i += 1) for (let j = i + 1; j < leiKn.length; j += 1) { const a = leiKn[i].getBoundingClientRect(), b = leiKn[j].getBoundingClientRect(); if (!leiKn[i].contains(leiKn[j]) && !leiKn[j].contains(leiKn[i]) && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) leiUeb.push((leiKn[i].textContent || "").trim().slice(0, 14) + "x" + (leiKn[j].textContent || "").trim().slice(0, 14)); }
   const ratAbg = rat ? Array.from(rat.querySelectorAll("b,em,strong")).filter((e) => sichtbar(e) && e.scrollWidth > e.clientWidth + 2).map((e) => e.textContent.trim()) : [];
   const steuer = lei ? Array.from(lei.querySelectorAll("#play,#spd,#ton,#finaleschalter,#mdffaStart,[data-hud-erlebnis-knopf]")).filter(sichtbar).map((e) => e.id || e.getAttribute("data-hud-erlebnis-knopf")) : [];
-  return { leiste: lei ? [lei.scrollWidth, lei.clientWidth, r(lei)] : null, leisteAbg: leiAbg, leisteUeber: leiUeb, rating: r(rat), ratingAbg: ratAbg, steuer, bedienUnten: !!document.querySelector(".oly-arena-buehne .arenaraum > .ctrl, .oly-arena-buehne .mdffa-leinwand > .mdffa-ctrl"), vw, vh, scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight],
+  // Feste Knoepfe und Anzeigen im Kopfbereich (02.01.): Rechteck je Kennung, damit man Verschiebungen zwischen Disziplinen messen kann.
+  const fest = {};
+  for (const e of document.querySelectorAll("[data-testid],button,#play,#spd")) {
+    if (!sichtbar(e)) continue;
+    const b = e.getBoundingClientRect();
+    if (b.top > 150 || b.height > 200) continue;
+    const k = e.getAttribute("data-testid") || e.getAttribute("data-hud-erlebnis-knopf") || e.id || (e.textContent || "").trim().slice(0, 24);
+    if (k && !fest[k]) fest[k] = r(e);
+  }
+  return { fest, leiste: lei ? [lei.scrollWidth, lei.clientWidth, r(lei)] : null, leisteAbg: leiAbg, leisteUeber: leiUeb, rating: r(rat), ratingAbg: ratAbg, steuer, bedienUnten: !!document.querySelector(".oly-arena-buehne .arenaraum > .ctrl, .oly-arena-buehne .mdffa-leinwand > .mdffa-ctrl"), vw, vh, scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight],
     cv: r(cv), cvAnteil: cv ? [+(cv.getBoundingClientRect().width / vw).toFixed(2), +(cv.getBoundingClientRect().height / vh).toFixed(2)] : null,
     mdKinder, mdCv: (() => { const c = document.querySelector("#mdffaCv"); if (!c) return null; const st = getComputedStyle(c); return [r(c), st.aspectRatio, st.width, st.height, st.objectFit]; })(), fortsetzung: r(document.querySelector(".oly-arena-fortsetzung")), hud: r(hud), tafeln,
     fullscreen: !!document.fullscreenElement, fsEnthaelt: !!document.fullscreenElement && !!hud && document.fullscreenElement.contains(hud) && !!document.querySelector(".ctrl,.mdffa-ctrl") && document.fullscreenElement.contains(document.querySelector(".ctrl,.mdffa-ctrl")), aus, abgeschnitten, doppelteKnoepfe: dupl,
@@ -93,6 +102,8 @@ async function main() {
       }
       if (!ok) { console.log("Vorbereitung gescheitert"); continue; }
       const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, colorScheme: "dark" });
+      // HUD-Groesse fuer Sichtungsbilder (Chris 16.12.: 80 %), AHD_HUDSKALA=<Prozent>.
+      if (process.env.AHD_HUDSKALA) await ctx.addInitScript((w) => { try { localStorage.setItem("oly.arena-hud.groesse.user_local", w); } catch {} }, process.env.AHD_HUDSKALA);
       const page = await ctx.newPage();
       const fehler = [];
       page.on("pageerror", (e) => fehler.push("pageerror: " + e.message.slice(0, 200) + " | " + String(e.stack || "").split("\n").slice(1, 4).join(" <- ").slice(0, 400)));
@@ -117,6 +128,13 @@ async function main() {
       await st.waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  keine Vorstellung"));
       await page.waitForTimeout(1500);
       await messe("a-vorstellung");
+      for (const [w, h] of VPS.slice(1)) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(1200);
+        await messe(`a-vorstellung-${w}`);
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await page.waitForTimeout(800);
+      }
       await st.click().catch(() => undefined);
       await page.waitForTimeout(2500);
       await page.evaluate(() => {
@@ -187,7 +205,7 @@ async function main() {
       }
       if (SCHRITTE.has("ende")) {
         await page.getByTestId("oly-arena-buehne-quicksim").click().catch(() => console.log("  kein Quick-Sim-Knopf"));
-        await page.getByText(/Spiel zu Ende|Endstand/).first().waitFor({ state: "visible", timeout: 240_000 }).catch(() => console.log("  kein Spielende"));
+        await page.locator('[data-testid^="arena-spielende"], [data-testid^="oly-arena-spielende"]').first().waitFor({ state: "visible", timeout: 120_000 }).catch(() => console.log("  kein Spielende"));
         await page.waitForTimeout(2500);
         await messe("f-ende-1920");
         await page.keyboard.press("3");

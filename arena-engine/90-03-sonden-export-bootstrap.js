@@ -2143,6 +2143,10 @@
   // laesst ihn aus, ein schon gerechneter Vorlauf bleibt damit gueltig (die Rechenvorschrift aendert sich nicht).
   function hudErlebnisTabelle(){
     try{
+      // <hash-aus> Mini-DM hat keine Wertungstabelle im Motor: Zeilen aus dem Endstand (83-01), damit der Endbildschirm die Spieler zeigt.
+      if(disc==="mini-dm")return mdffaEndstandGezeigt&&mdffaEndstandZeilen?{namen:"Kämpfer", spalten:[{id:"rolle",kopf:"Rolle",titel:null},{id:"rp",kopf:"Rundenplatz",titel:null},
+        {id:"rpkt",kopf:"Rundenpkt.",titel:null},{id:"beitrag",kopf:"Beitrag",titel:null}], zeilen:mdffaEndstandZeilen}:null;
+      // </hash-aus>
       const w=wertungVon(disc);
       if(!w||!Array.isArray(w.spalten)||typeof w.zeilen!=="function")return null;
       const zeilen=w.zeilen();

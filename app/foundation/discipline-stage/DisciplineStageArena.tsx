@@ -3632,7 +3632,7 @@ export default function DisciplineStageArena({
                 <>
                   {onOpenLineupForTeam
                     ? offeneMenschen.eigeneTeams
-                        .filter((team) => team.teamId !== ownTeamId)
+                        .filter((team) => team.teamId !== ownTeamId && team.teamId !== offenesTeamId)
                         .map((team) => (
                           <button key={team.teamId} type="button" className="arena-prematch-cta" onClick={() => onOpenLineupForTeam(team.teamId)} data-testid="arena-taktik-anderer-klub">
                             Taktik: {team.teamName} →
@@ -3643,7 +3643,8 @@ export default function DisciplineStageArena({
                     Taktik prüfen
                   </button>
                 </>
-              ) : (
+              ) : offenesTeamId ? null : (
+                // EIN Knopf je Ziel (Chris, 02.01.): sagt der Kopf oben rechts schon „Taktik für …“, steht er hier nicht noch einmal.
                 <button type="button" className="arena-prematch-cta" onClick={() => onOpenLineup()} data-testid="arena-prematch-lineup-cta">
                   Taktik öffnen →
                   {totalRequired > 0 ? <small className="nl-tnum">{totalRequired - filledTotal} von {totalRequired} Plätzen offen</small> : null}
@@ -3706,7 +3707,7 @@ export default function DisciplineStageArena({
                 ) : (
                   <p className="arena-prematch-disc-empty">
                     Für diese Disziplin ist noch niemand aufgestellt.
-                    {onOpenLineup ? (
+                    {onOpenLineup && !offenesTeamId ? (
                       <>
                         {" "}
                         <button type="button" className="arena-prematch-inlinelink" onClick={() => onOpenLineup()}>
@@ -4703,8 +4704,10 @@ export default function DisciplineStageArena({
               // oben — nur wer den Reveal steuert, darf den Spieltag weiterschalten.
               const locked = arenaGuestLocked;
               // ZU ZWEIT (Battle Arena): derselbe Bereit-Knopf wie oben in der Arena, damit auch nach dem Neuladen niemand ohne Knopf dasteht.
+              // EIN „Weiter“ (Chris, 02.01.): steht der Knopf nach dem Spielende oben rechts in der Arena, kommt hier unten kein zweiter.
+              const knopfStehtOben = battleModusArena && weiterKnopfEingabe != null && battleArenaSieger?.disziplin === disciplineId;
               const zuZweit =
-                battleModusArena && weiterKnopfEingabe?.mitspieler ? (
+                !knopfStehtOben && battleModusArena && weiterKnopfEingabe?.mitspieler ? (
                   <SpielendeWeiterKnopf weiter={weiterKnopfEingabe} onZurSeite={scrollArenaIntoView} unten />
                 ) : null;
               const weiter = () => {
@@ -4731,6 +4734,7 @@ export default function DisciplineStageArena({
                       gesperrt={locked}
                       onWeiter={weiter}
                       fuss={zuZweit}
+                      ohneKnopf={knopfStehtOben}
                     />
                   </div>
                 );
@@ -4742,6 +4746,7 @@ export default function DisciplineStageArena({
                   </div>
                 );
               }
+              if (knopfStehtOben) return null;
               return (
                 <div
                   className={locked ? "nl-arena-phase-controls is-locked" : undefined}
