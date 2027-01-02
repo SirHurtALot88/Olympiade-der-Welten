@@ -3427,7 +3427,9 @@ export type GespraechPosten =
   /** KLUB_ABMACHUNGEN: der Klub dieser Seite verleiht den Spieler an den anderen (eigener Vorschlag, Bedingungen wie im Leih-Fenster). */
   | { art: "leihe"; playerId: string; dauer: "winter" | "saisonende"; gehaltsAnteil: number }
   /** KLUB_ABMACHUNGEN: ein Freundschaftsspiel in der Preseason (eigener Vorschlag, nur unter Befreundeten). */
-  | { art: "freundschaftsspiel" };
+  | { art: "freundschaftsspiel" }
+  /** KLUB_PAKET: Versprechen, am Spieltag die beste freie Formkarte gegen diesen Rivalen des anderen zu legen. */
+  | { art: "schuetzenhilfe"; matchdayId: string; rivaleTeamId: string };
 
 /** KLUB_ABMACHUNGEN: ein vereinbartes bzw. gespieltes Freundschaftsspiel. */
 export type KlubSpiel = {
@@ -3446,7 +3448,10 @@ export type KlubSpiel = {
 
 export type KlubAbmachung = {
   id: string;
-  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten";
+  art: "nicht_abwerben" | "vorkaufsrecht" | "nicht_bieten" | "schuetzenhilfe";
+  /** Schützenhilfe: an welchem Spieltag und gegen wen. */
+  matchdayId?: string | null;
+  rivaleTeamId?: string | null;
   /** Wer gebunden ist (bei `nicht_abwerben` beide). */
   geberTeamId: string;
   nehmerTeamId: string;
@@ -6435,6 +6440,10 @@ export type SeasonState = {
    * gesetzt beim Laden. Gebuchte Spieltage behalten ihre Regel.
    */
   hockeyTorwart?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_PAKET (02.01., lib/resolve/klub-paket.ts): Wechselliste der laufenden Saison. */
+  klubPaket?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
+  /** KLUB_NUTZEN (02.01., lib/resolve/klub-nutzen.ts): Wechselliste der laufenden Saison. */
+  klubNutzen?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** GEHALTS_FALLE (01.01., lib/resolve/gehalts-falle.ts): Wechselliste der laufenden Saison. */
   gehaltsFalle?: { seasonId: string; wechsel: Array<{ ab: string | null; format: "alt" | "neu" }> } | null;
   /** CLIMBING_WERTUNG (01.01., lib/resolve/climbing-wertung.ts): Wechselliste der laufenden Saison. */

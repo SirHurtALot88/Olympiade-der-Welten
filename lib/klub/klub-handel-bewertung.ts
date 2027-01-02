@@ -5,12 +5,15 @@
 import type { GameState, GespraechPosten } from "@/lib/data/olyDataTypes";
 import { managerCharakterFuer, type ManagerCharakter } from "@/lib/ai/manager-charakter";
 import { getTeamGeneralManager } from "@/lib/foundation/team-general-managers";
-import { gedaechtnisSumme, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
+import { gedaechtnisSumme, istKiTeam, klubWert, KLUB_GEDAECHTNIS_ZAHLEN } from "@/lib/klub/klub-beziehung";
+import { gegnerSpitze } from "@/lib/klub/klub-wille";
 import { geldText, gespraechsWoche, hatWortGebrochen, interesseStufe, klubHandelVon, laufendeAbmachungen, saisonNr } from "@/lib/klub/klub-handel-lesen";
 import { getLendableCash } from "@/lib/finance/loan-service";
 import { marktwertFuerId } from "@/lib/marktwert/marktwert-spielstand";
 import { scoutKraftAktivFuer } from "@/lib/resolve/scout-kraft";
 import { scoutKraftBekannte } from "@/lib/scouting/scout-kraft";
+import { befreundet, listenGebuehr } from "@/lib/leihe/leihe";
+import { klubPaketAktivFuer } from "@/lib/resolve/klub-paket";
 
 export const KLUB_HANDEL_ZAHLEN = {
   gewicht: {
@@ -20,6 +23,8 @@ export const KLUB_HANDEL_ZAHLEN = {
     hitzkopf: { geld: 1, gefallen: 1, bericht: 0.8 },
   } satisfies Record<ManagerCharakter, { geld: number; gefallen: number; bericht: number }>,
   gefallenWert: { klein: 1.5, gross: 4 },
+  /** Mit Regel `klubPaket` (Skizze 02.01.): 1 Punkt klein, 3 Punkte groß. */
+  gefallenWertPaket: { klein: 1, gross: 3 },
   /** Ein Bericht zählt erst, wenn er so viel Wissen (Prozentpunkte) dazubringt. */
   berichtAb: 15,
   punkte: 5,
@@ -44,6 +49,10 @@ export const KLUB_HANDEL_ZAHLEN = {
 
 const Z = KLUB_HANDEL_ZAHLEN;
 const r1 = (w: number) => Math.round(w * 10) / 10;
+
+export function gefallenWert(gameState: GameState): Record<"klein" | "gross", number> {
+  return klubPaketAktivFuer(gameState) ? Z.gefallenWertPaket : Z.gefallenWert;
+}
 
 export function klubGewichte(gameState: GameState, teamId: string) {
   return Z.gewicht[managerCharakterFuer(gameState, teamId)];
@@ -89,6 +98,18 @@ export function berichtSchonGegeben(gameState: GameState, geber: string, nehmer:
   return klubHandelVon(gameState).berichte.includes(berichtSchluessel(gameState, geber, nehmer, playerId));
 }
 
+/**
+ * Was ein Bericht dem Nehmer nützt. KI-Klub (Chris, 02.01.): nur wirklich Gewolltes zählt, Wunschziel 3, interessiert 2, sonst nichts
+ * (scouten kann er selbst); dazu 1 für eine Spitze seines nächsten Gegners. Ein Mensch schätzt selbst, dort bleibt der Wissenswert.
+ */
+export function berichtNutzen(gameState: GameState, geber: string, nehmer: string, playerId: string): number {
+  const wert = berichtWert(gameState, geber, nehmer, playerId);
+  if (!istKiTeam(gameState, nehmer)) return wert * klubGewichte(gameState, nehmer).bericht;
+  if (wert <= 0) return 0;
+  const stufe = interesseStufe(gameState, nehmer, playerId);
+  return stufe >= 2 ? stufe : gegnerSpitze(gameState, nehmer, playerId) ? 1 : 0;
+}
+
 /** Spieler eines Klubs, die der andere im Visier hat (KI: Merkliste ab „interessiert“, Mensch: Wunschliste oder gut gescoutet). */
 export function visierte(gameState: GameState, vonTeamId: string, beiTeamId: string): string[] {
   const merk = new Set((gameState.seasonState.transferWishlist ?? []).filter((z) => z.teamId === vonTeamId && (!z.ki || z.ki.stufe >= 2)).map((z) => z.playerId));
@@ -122,7 +143,7 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
       return spalte === "gebe" ? { nutzen: posten.betrag * g.geld, kosten: 0 } : { nutzen: 0, kosten: posten.betrag * g.geld };
     case "bericht":
       return spalte === "gebe"
-        ? { nutzen: berichtWert(gameState, ich, gegen, posten.playerId) * g.bericht, kosten: 0 }
+        ? { nutzen: berichtNutzen(gameState, ich, gegen, posten.playerId), kosten: 0 }
         : { nutzen: 0, kosten: 0.2 + berichtWert(gameState, gegen, ich, posten.playerId) * 0.8 };
     case "nicht_abwerben":
       // Gilt für beide: sie gewinnen Schutz vor mir und geben ihre eigenen Ziele bei mir auf.
@@ -138,12 +159,21 @@ export function postenWert(gameState: GameState, ich: string, gegen: string, pos
       return spalte === "gebe" ? { nutzen: mw(posten.playerId) * [0, 0.03, 0.06, 0.1][stufe]!, kosten: 0 } : { nutzen: 0, kosten: 1 + mw(posten.playerId) * [0.02, 0.06, 0.18, 0.3][stufe]! };
     }
     case "gefallen":
-      return spalte === "gebe" ? { nutzen: Z.gefallenWert[posten.groesse] * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: Z.gefallenWert[posten.groesse] * g.gefallen };
+      return spalte === "gebe" ? { nutzen: gefallenWert(gameState)[posten.groesse] * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: gefallenWert(gameState)[posten.groesse] * g.gefallen };
+    case "schuetzenhilfe":
+      return spalte === "gebe" ? { nutzen: gefallenWert(gameState).gross * g.gefallen, kosten: 0 } : { nutzen: 0, kosten: gefallenWert(gameState).gross * g.gefallen };
+    case "stundung":
+      // Am Tisch nur mit Regel `klubPaket`; so viel wert wie ein großer Gefallen.
+      return spalte === "bekomme" && klubPaketAktivFuer(gameState) ? { nutzen: 0, kosten: gefallenWert(gameState).gross * g.gefallen } : { nutzen: 0, kosten: 0 };
+    case "leihe": {
+      // Im Paket (ohne Bargebühr) zählt die Gebühr als Wert: was der Verleiher mindestens will bzw. der Ausleiher zahlen würde.
+      if (!klubPaketAktivFuer(gameState)) return { nutzen: 0, kosten: 0 };
+      const liste = listenGebuehr(gameState, posten.playerId, posten.dauer);
+      return spalte === "gebe" ? { nutzen: liste * g.geld, kosten: 0 } : { nutzen: 0, kosten: liste * (befreundet(gameState, ich, gegen) ? 0.7 : 0.9) * g.geld };
+    }
     // Kredit und Stundung rechnet `klub-kredit.ts` (Zins und Raten), nicht die Waage.
     case "kredit":
-    case "stundung":
-    // Leihe und Freundschaftsspiel entscheidet nicht die Waage (`leihe-ki.ts`, `klub-spiel.ts`).
-    case "leihe":
+    // Das Freundschaftsspiel entscheidet nicht die Waage (`klub-spiel.ts`).
     case "freundschaftsspiel":
     case "einloesen":
       return { nutzen: 0, kosten: 0 };
@@ -221,7 +251,8 @@ export function satzFuer(gameState: GameState, gegen: string, art: AntwortArt): 
 export type Antwort = { stufe: "keine_chance" | "fehlt" | "einverstanden"; satz: string; fehlt: string | null };
 
 /** Was ein Gefallen abdeckt: klein einen Bericht, groß eine Abmachung. Nie Geld. */
-export function deckt(groesse: "klein" | "gross", posten: GespraechPosten): boolean {
+export function deckt(groesse: "klein" | "gross", posten: GespraechPosten, paket = false): boolean {
+  if (paket) return groesse === "klein" ? posten.art === "bericht" || posten.art === "nicht_bieten" || posten.art === "leihe" : posten.art === "schuetzenhilfe" || posten.art === "stundung";
   return groesse === "klein" ? posten.art === "bericht" : posten.art === "nicht_abwerben" || posten.art === "vorkaufsrecht" || posten.art === "nicht_bieten";
 }
 
@@ -233,7 +264,7 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
   for (const p of gebe) {
     if (p.art !== "einloesen") continue;
     const groesse = gefallen.find((x) => x.id === p.gefallenId)?.groesse;
-    const i = bekomme.findIndex((b, index) => !frei.has(index) && groesse != null && deckt(groesse, b));
+    const i = bekomme.findIndex((b, index) => !frei.has(index) && groesse != null && deckt(groesse, b, klubPaketAktivFuer(gameState)));
     if (i >= 0) frei.add(i);
   }
   let nutzen = 0;
@@ -245,7 +276,7 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
     if (!frei.has(index)) kosten += wert.kosten;
   });
   const stimmung = stimmungGegen(gameState, gegen, ich);
-  const verlangtAbmachung = bekomme.some((p, i) => !frei.has(i) && (p.art === "nicht_abwerben" || p.art === "vorkaufsrecht" || p.art === "nicht_bieten" || p.art === "gefallen"));
+  const verlangtAbmachung = bekomme.some((p, i) => !frei.has(i) && (p.art === "nicht_abwerben" || p.art === "vorkaufsrecht" || p.art === "nicht_bieten" || p.art === "gefallen" || p.art === "schuetzenhilfe"));
   if (stimmung <= Z.keineChanceAb && verlangtAbmachung) return { stufe: "keine_chance", satz: satzFuer(gameState, gegen, "stimmung"), fehlt: "Bei dieser Stimmung geben sie euch ihr Wort nicht." };
   const verlangt = Math.max(0.9, Math.min(1.3, 1 - stimmung * 0.04)) * (hatWortGebrochen(gameState, ich) ? 1.3 : 1);
   const bedarf = verlangt * kosten;
@@ -267,8 +298,8 @@ export function kiAntwort(gameState: GameState, ich: string, gegen: string, gebe
   const luecke = Math.max(0.1, bedarf - nutzen);
   const geldErlaubt = !bekomme.some((p) => p.art === "geld") && !bekomme.some((p) => p.art === "gefallen");
   const fehlt =
-    gewichte.gefallen > 1 && luecke <= Z.gefallenWert.gross * gewichte.gefallen
-      ? `Ein ${luecke <= Z.gefallenWert.klein * gewichte.gefallen ? "kleiner" : "großer"} Gefallen würde reichen.`
+    gewichte.gefallen > 1 && luecke <= gefallenWert(gameState).gross * gewichte.gefallen
+      ? `Ein ${luecke <= gefallenWert(gameState).klein * gewichte.gefallen ? "kleiner" : "großer"} Gefallen würde reichen.`
       : geldErlaubt
         ? `Leg etwa ${geldText(Math.ceil((luecke / gewichte.geld) * 2) / 2)} dazu.`
         : "Nimm etwas von deiner Seite der Wünsche weg.";
