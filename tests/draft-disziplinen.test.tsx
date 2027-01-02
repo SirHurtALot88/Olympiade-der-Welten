@@ -14,7 +14,7 @@ function html(kaderGroesse: number) {
   const eigene = Array.from({ length: kaderGroesse }, (_, i) => 70 - i * 10);
   const k = {
     meinKader: eigene.map((_, i) => ({ playerId: `e${i}` })),
-    zeilen: [z, zeile("b", 80), zeile("c", 40), zeile("d", 20)],
+    zeilen: [z],
     disziplinInfo: Object.fromEntries(officialDisciplineWeightOrder.map((d) => [d, { kategorie: "power", plaetze: 3 }])),
     vorbereitung: { teamId: "t", werte: Object.fromEntries(officialDisciplineWeightOrder.map((d) => [d, eigene])), staerken: {} },
     stufenSchwellen: {},
@@ -27,18 +27,19 @@ describe("Draft: 20 Disziplinen beim gewählten Spieler", () => {
     expect(html(0).match(/class="dzr-z"/g)).toHaveLength(20);
   });
 
-  it("ohne genug Kader steht der Abstand zu den freien Spielern da, kein Stammplatz", () => {
-    const h = html(1);
-    expect(h).toContain("unter den freien Spielern");
-    // Von den vier freien Spielern (80, 60, 40, 20) ist er besser als zwei.
-    expect(h).toContain("50 %");
-    expect(h).not.toContain("Stammplatz in");
+  it("schon am Anfang steht der Vergleich mit dem eigenen Kader: dein Bester und die Lücke", () => {
+    const h = html(1); // Eigene 70 für 3 Startplätze, er hat 60.
+    expect(h).toContain("dein Bester hat 70");
+    expect(h).toContain("Füllt eine Lücke in 20 von 20");
+    expect(h).not.toContain("freien Spieler");
+    expect(h).not.toContain("%");
   });
 
   it("mit Kader: Platz bei dir gegen die Startplätze", () => {
     // Eigene 70, 60, 50 → er (60) liegt auf Platz 2 von 3 Startplätzen.
     const h = html(3);
     expect(h).toContain("Stammplatz in 20 von 20");
-    expect(h).toContain("Platz 2. in deinem Kader, 3 Stammplätze");
+    expect(h).toContain("wäre bei dir Platz 2. von 3 Startplätzen");
+    expect(h).toContain("Besser als dein Bester in 0");
   });
 });
