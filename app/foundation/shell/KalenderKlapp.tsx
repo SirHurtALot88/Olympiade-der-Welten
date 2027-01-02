@@ -76,7 +76,7 @@ export default function KalenderKlapp({ knopf, fenster }: { knopf: (schalter: { 
         ? createPortal(
             <div
               ref={halter}
-              style={{ position: "fixed", top: oben + 4, left: "50%", transform: "translateX(-50%)", zIndex: 1200 }}
+              style={{ position: "fixed", top: oben + 4, left: "50%", transform: "translateX(-50%)", zIndex: "var(--z-dialog)" }}
               onPointerEnter={stoppe}
               onPointerLeave={(e) => e.pointerType === "mouse" && raus()}
               data-testid="kalender-klapp"

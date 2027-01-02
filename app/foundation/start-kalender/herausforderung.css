@@ -31,7 +31,7 @@
 .skal .hf [data-bc-tip]:hover::after,
 .skal .hf [data-bc-tip]:focus-visible::after {
   content: attr(data-bc-tip);
-  position: absolute; z-index: 90; left: 50%; top: calc(100% + 0.5em); transform: translateX(-50%);
+  position: absolute; z-index: var(--z-hover); left: 50%; top: calc(100% + 0.5em); transform: translateX(-50%);
   width: max-content; max-width: 24em; white-space: pre-line; text-align: left;
   padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa;
   font: 500 0.95rem/1.4 var(--schrift-zahl); font-style: normal; pointer-events: none; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);

@@ -368,7 +368,7 @@
 .skal .skal-rechts > .skal-geldreihe > * { flex: 1 1 0; min-height: 0; }
 /* Erklärungen beim Drüberfahren (Warnung auf den Karten): das gemeinsame Tooltip-Muster gilt nur unter `.bc`. */
 .skal .skal-grosskarten em[data-bc-tip] { position: relative; }
-.skal .skal-grosskarten em[data-bc-tip]:hover::after { content: attr(data-bc-tip); position: absolute; z-index: 90; left: 0; bottom: calc(100% + 0.5em); width: max-content; max-width: 24em; white-space: pre-line; padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa; font: 500 0.95rem/1.4 var(--schrift-zahl); pointer-events: none; }
+.skal .skal-grosskarten em[data-bc-tip]:hover::after { content: attr(data-bc-tip); position: absolute; z-index: var(--z-hover); left: 0; bottom: calc(100% + 0.5em); width: max-content; max-width: 24em; white-space: pre-line; padding: 0.5em 0.7em; border-radius: 0.4em; background: #020305; border: 1px solid #3a4560; color: #eef2fa; font: 500 0.95rem/1.4 var(--schrift-zahl); pointer-events: none; }
 /* Linke Spalte (02.01.): Nächstes Spiel halb so hoch, darunter Post und Zeitung. */
 .skal .skal-links { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; min-height: 0; }
 .skal .skal-links > .skal-spiel { flex: 0 0 auto; min-height: 0; }
