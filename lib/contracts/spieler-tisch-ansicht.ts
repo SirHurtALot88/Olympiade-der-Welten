@@ -41,7 +41,7 @@ export type TischAnsichtDaten = {
   heute: number;
   restSaisons: number;
   marktwert: number | null;
-  /** „Was er dir bringt“: Werte, Disziplinen mit Kaderrang, Alter, Form. */
+  /** Kasten „Nutzen fürs Team“: Werte, Disziplinen mit Kaderrang, Alter, Form. */
   bringt: TischBringt | null;
   kaderRang: { rang: number; von: number } | null;
   /** Gewaehltes Paket (der Server setzt die Ausgangslage). */

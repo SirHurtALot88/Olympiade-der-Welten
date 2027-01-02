@@ -512,7 +512,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
 
             {wuensche ? (
               <div className="stt-wuensche" data-testid="spieler-tisch-wuensche">
-                <h3>{t("Was er sich wünscht")}</h3>
+                <h3>Wünsche</h3>
                 {wuensche.liste.map((w) => (
                   <div key={w.key} className={`stt-wunschzeile${w.erfuellt ? " erfuellt" : ""}`} title={w.grund}>
                     <i aria-label={w.erfuellt ? "erfüllt" : "offen"}>{w.erfuellt ? "✓" : ""}</i>
@@ -574,7 +574,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
                 {gebot > 0 && props.klauselSatz ? <small data-testid="spieler-tisch-klausel">{props.klauselSatz(runde2(gebot * faktor))}</small> : null}
               </div>
               <div className="stt-verlangt">
-                <small>{t("Er verlangt gerade")}</small>
+                <small>Forderung</small>
                 <b data-testid="spieler-tisch-verlangt">{verlangt != null ? tischGeld(verlangt) : "…"}</b>
               </div>
             </div>
@@ -634,9 +634,9 @@ export default function SpielerTisch(props: SpielerTischProps) {
       <aside className="stt-neben">
         <h3>Wo ihr steht</h3>
         {ansicht && erster != null ? (
-          <Skala heute={ansicht.heute} erster={erster} du={du} sie={sie} einig={vertrag ? (einigBei ?? vertrag.gehalt) : null} frueher={frueher} offen={offen} erVerlangt={t("Er verlangt")} />
+          <Skala heute={ansicht.heute} erster={erster} du={du} sie={sie} einig={vertrag ? (einigBei ?? vertrag.gehalt) : null} frueher={frueher} offen={offen} erVerlangt="Forderung" />
         ) : null}
-        <h3>{t("Was für ihn zählt")}</h3>
+        <h3>Was zählt</h3>
         {ansicht?.gruende.length ? (
           <ul className="stt-gruende" data-testid="spieler-tisch-gruende">
             {ansicht.gruende.map((g) => (
@@ -650,7 +650,7 @@ export default function SpielerTisch(props: SpielerTischProps) {
         )}
         {ansicht?.bringt ? (
           <div className="stt-bringt" data-testid="spieler-tisch-bringt">
-            <h3>{t("Was er dir bringt")}</h3>
+            <h3>Nutzen fürs Team</h3>
             <div className="stt-achsen">
               {ansicht.bringt.achsen.map((a) => (
                 <span key={a.key} style={{ "--c": `var(--bereich-${a.key})` } as CSSProperties}>
