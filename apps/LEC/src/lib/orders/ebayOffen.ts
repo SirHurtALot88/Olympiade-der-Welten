@@ -19,9 +19,55 @@ export async function ziehBestandFuerNeueEbayBestellungen(prisma: PrismaClient, 
     const after = Math.max(0, a.stock - Math.round(qty));
     if (after === a.stock) continue;
     await applyStockChange(prisma, id, a.stock, after);
+    merkeAbzug(id, a.stock, a.stock - after, Date.now());
     geaendert++;
   }
   return geaendert;
+}
+
+/** So lange hält ein in LEC schon abgezogener Bestand, den Billbee noch nicht gebucht hat (Billbee bucht eBay-Verkäufe manchmal erst nach Minuten). */
+export const ABZUG_HALTEN_MS = 6 * 3_600_000;
+
+/** Stand vor dem Abzug (`vorher`), abgezogene Menge (`menge`), Ablauf (`bis`). */
+interface Abzug {
+  bis: number;
+  vorher: number;
+  menge: number;
+}
+declare global {
+  // eslint-disable-next-line no-var
+  var __lecBestandAbgezogen: Map<string, Abzug> | undefined;
+}
+const abgezogen = () => (globalThis.__lecBestandAbgezogen ??= new Map<string, Abzug>());
+
+function merkeAbzug(articleId: string, vorher: number, menge: number, now: number): void {
+  const alt = abgezogen().get(articleId);
+  const laeuft = alt && alt.bis > now;
+  abgezogen().set(articleId, { bis: now + ABZUG_HALTEN_MS, vorher: laeuft ? Math.max(alt.vorher, vorher) : vorher, menge: (laeuft ? alt.menge : 0) + menge });
+}
+
+/**
+ * Was Billbees Bestand `billbee` für einen in LEC schon abgezogenen Artikel bedeutet (`lec` = Bestand in LEC jetzt):
+ * - bis zum Stand vor dem Verkauf (Billbee hat noch nicht gebucht): LEC bleibt bei seinem Stand, kein Scheinzugang;
+ * - darüber (es kam echte Ware dazu, Billbee hat den Verkauf noch nicht gebucht): Billbee minus die schon abgezogene Menge, der Zugang zählt mit Menge und EK;
+ * - nicht höher als LEC (Billbee hat gebucht): der Hinweis erlischt, Billbee gilt.
+ */
+export function wirksamerBillbeeStand(articleId: string, billbee: number, lec: number, now: Date = new Date()): number {
+  const e = abgezogen().get(articleId);
+  if (!e || e.bis <= now.getTime()) return billbee;
+  if (billbee <= lec) {
+    abgezogen().delete(articleId);
+    return billbee;
+  }
+  if (billbee <= e.vorher) return lec;
+  return Math.max(lec, billbee - e.menge);
+}
+
+/** Artikel mit einem gehaltenen Abzug (noch nicht von Billbee gebucht). */
+export function artikelMitGehaltenemAbzug(now: Date = new Date()): Set<string> {
+  const ids = new Set<string>();
+  for (const [id, e] of abgezogen()) if (e.bis > now.getTime()) ids.add(id);
+  return ids;
 }
 
 /**
@@ -32,18 +78,8 @@ export async function ziehBestandFuerNeueEbayBestellungen(prisma: PrismaClient, 
 export async function artikelMitOffenerEbayBestellung(prisma: PrismaClient, now: Date = new Date()): Promise<Set<string>> {
   const since = new Date(now.getTime() - EBAY_OFFEN_STUNDEN * 3_600_000);
   const sales = await prisma.sale.findMany({ where: { source: "ebay-api", soldAt: { gte: since } }, select: { articleId: true } });
-  const ids = new Set(sales.map((x) => x.articleId));
-  for (const [id, bis] of abgezogen()) if (bis > now.getTime()) ids.add(id);
-  return ids;
+  return new Set(sales.map((x) => x.articleId));
 }
-
-/** So lange hält ein in LEC schon abgezogener Bestand, den Billbee noch nicht gebucht hat (Billbee bucht eBay-Verkäufe manchmal erst nach Minuten). */
-export const ABZUG_HALTEN_MS = 2 * 3_600_000;
-declare global {
-  // eslint-disable-next-line no-var
-  var __lecBestandAbgezogen: Map<string, number> | undefined;
-}
-const abgezogen = () => (globalThis.__lecBestandAbgezogen ??= new Map<string, number>());
 
 /**
  * Neue Bestellung kam über Billbee, Billbee zeigt den Bestand aber noch unverändert (noch nicht abgebucht): der Bestand wird sofort in LEC
@@ -53,6 +89,6 @@ export async function ziehBestandWennBillbeeNochNichtGebucht(prisma: PrismaClien
   const after = Math.max(0, stock - Math.round(qty));
   if (qty <= 0 || after === stock) return false;
   await applyStockChange(prisma, articleId, stock, after);
-  abgezogen().set(articleId, now.getTime() + ABZUG_HALTEN_MS);
+  merkeAbzug(articleId, stock, stock - after, now.getTime());
   return true;
 }

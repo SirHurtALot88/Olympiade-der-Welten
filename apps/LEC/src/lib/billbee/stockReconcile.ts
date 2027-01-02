@@ -6,7 +6,7 @@ import { pickBestMasters } from "./masters";
 import { BillbeeNotConfigured } from "./sync";
 import { applyStockChange } from "../orders/persist";
 import { nachbuchenOhneEk } from "./purchases";
-import { artikelMitOffenerEbayBestellung } from "../orders/ebayOffen";
+import { artikelMitOffenerEbayBestellung, wirksamerBillbeeStand } from "../orders/ebayOffen";
 
 export interface StockCorrection {
   name: string;
@@ -71,7 +71,7 @@ export async function reconcileStockFromBillbee(
       continue;
     }
     checked++;
-    let after = m.row.stock;
+    let after = opts.dryRun ? m.row.stock : wirksamerBillbeeStand(a.id, m.row.stock, a.stock, now);
     if (offen.has(a.id) && after > a.stock) after = a.stock;
     // EK und Bestand kommen aus derselben Billbee-Zeile: ein Zugang wird mit dem NEUEN EK bewertet (Chris 14.12.2026), nie erst mit dem alten.
     const newEk = m.row.currentEk !== null && m.row.currentEk > 0 ? m.row.currentEk : null;
