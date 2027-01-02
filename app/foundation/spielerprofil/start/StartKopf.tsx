@@ -70,7 +70,7 @@ function KleineFigur({ playerId }: { playerId: string }) {
 
 /** „79“ oder, solange die Decke verdeckt ist, „76–82“. */
 function bisText(sp: StaerkePotenzial): string {
-  return sp.potenzialBis != null ? `${zahl(sp.potenzial, 0)}–${zahl(sp.potenzialBis, 0)}` : zahl(sp.potenzial, 1);
+  return sp.potenzialBis != null ? `${zahl(sp.potenzial, 0)}–${zahl(sp.potenzialBis, 0)}` : zahl(sp.potenzial, 0);
 }
 
 /**
@@ -84,7 +84,7 @@ function PotenzialKarte({ sp, ovr, felder, modell }: { sp: StaerkePotenzial; ovr
   return (
     <>
       <div className="bc-hk__kopf">
-        <b>{`Stärke heute ${zahl(sp.staerke, 1)} · Potenzial bis ${bisText(sp)}`}</b>
+        <b>{`Stärke heute ${zahl(sp.staerke, 0)} · Potenzial bis ${bisText(sp)}`}</b>
         <span className="wk-schild">{["Bereiche relativ wie die Stärke", bereichMassstab(modell, "pow").tip].filter(Boolean).join(" · ")}</span>
       </div>
       {zeilen.map((b) => {
@@ -117,7 +117,7 @@ function PotenzialKarte({ sp, ovr, felder, modell }: { sp: StaerkePotenzial; ovr
             <i className="max" style={{ width: `${Math.min(100, sp.potenzial)}%` }} />
             <i style={{ width: `${Math.min(100, sp.staerke)}%` }} />
           </span>
-          <WertKaestchen wert={sp.staerke} skala={felder.skala} feld={felder.staerke} ohneHover text={zahl(sp.staerke, 1)} />
+          <WertKaestchen wert={sp.staerke} skala={felder.skala} feld={felder.staerke} ohneHover text={zahl(sp.staerke, 0)} />
           <span className="sps-pz__max">
             <small>bis</small>
             <WertKaestchen wert={sp.potenzial} skala={felder.skala} feld={felder.staerke} ohneHover text={bisText(sp)} />
@@ -125,12 +125,12 @@ function PotenzialKarte({ sp, ovr, felder, modell }: { sp: StaerkePotenzial; ovr
         </div>
       ) : null}
       <div className="bc-hk__klein" data-hover="potenzial-karte">
-        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}{sp.skala?.gestreckt === false ? "Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen." : "Spielern der Welt gemessen und rangtreu gestreckt: die Mitte aller Spieler liegt bei 60, die breite Mitte etwa von 40 bis 80, der Schwächste nahe 5 und der Beste nahe 100. Wer mehr Attributpunkte hat, hat die höhere Stärke; wie viele Punkte ein Spieler braucht, ändert sich nicht, nur der Sprung wirkt größer. Eine Stärke ist nicht der OVR der Liga."}
+        Stärke: Mittel der zwölf Attribute{sp.staerkeRoh != null ? ` (ungestreckt ${zahl(sp.staerkeRoh, 1)})` : ""}, an allen {sp.skala ? `${sp.skala.anzahl.toLocaleString("de-DE")} ` : ""}{sp.skala?.gestreckt === false ? "Spielern der Welt gemessen: die Mitte aller Spieler liegt bei 60, der Beste bei 100. Sonst müsste ein Spieler in jedem Attribut 100 haben, um 100 zu erreichen." : "Spielern der Welt gemessen und rangtreu gestreckt: die Mitte aller Spieler liegt bei 60, die breite Mitte etwa von 40 bis 80, der Schwächste nahe 5 und der Beste nahe 100. Wer mehr Attributpunkte hat, hat die höhere Stärke; wie viele Punkte ein Spieler braucht, ändert sich nicht, nur der Sprung wirkt größer. Eine Stärke ist nicht der OVR der Liga."}
       </div>
       <div className="bc-hk__klein" data-hover="potenzial-karte">
         Potenzial: was der Spieler nach seinem Potenzialwert aus den Obergrenzen der Attribute erreicht{sp.potenzialRoh != null ? ` (roh ${zahl(sp.potenzialRoh, 1)})` : ""}. Die Obergrenzen werden dafür gestaucht, denn nicht jeder erreicht alle auf einmal. Es liegt nie unter der Stärke. 100 entspricht einem Attribut-Schnitt von 78, mehr kann niemand erreichen. POW, SPE, MEN und SOC stehen auf derselben Skala wie die Stärke{zeilen.length ? `; echte Schnitte heute: ${zeilen.map((b) => `${b.label} ${zahl(b.heute, 0)}`).join(", ")}` : ""}.
       </div>
-      {ovr != null ? <div className="bc-hk__klein" data-hover="potenzial-karte">Der OVR ({zahl(ovr, 1)}) ist etwas anderes: er vergleicht den Spieler mit allen anderen und hängt an PP und Form der Saison.</div> : null}
+      {ovr != null ? <div className="bc-hk__klein" data-hover="potenzial-karte">Der OVR ({zahl(ovr, 0)}) ist etwas anderes: er vergleicht den Spieler mit allen anderen und hängt an PP und Form der Saison.</div> : null}
     </>
   );
 }
@@ -337,7 +337,7 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
           sprung={nach("development", { stelle: "staerke" })}
           klein="Stärke · Potenzial"
           balken={<StaerkeBalken modell={modell} sp={sp} />}
-          unter={ovrPlatz ? <span title="OVR: aus der Leistung genormt, Rang unter allen Spielern mit Team (beide Ligen), wie auf der Kaderkarte. Die Stärke daneben kommt nur aus den zwölf Attributen.">OVR {zahl(ovr, 1)} · <b>Rang {ovrPlatz.platz}</b> von {ovrPlatz.von}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
+          unter={ovrPlatz ? <span title="OVR: aus der Leistung genormt, Rang unter allen Spielern mit Team (beide Ligen), wie auf der Kaderkarte. Die Stärke daneben kommt nur aus den zwölf Attributen.">OVR {zahl(ovr, 0)} · <b>Rang {ovrPlatz.platz}</b> von {ovrPlatz.von}</span> : modell.spannen && nebel ? "Spanne nach deinem Wissen" : nebel ? "grob gescoutet" : null}
         >
           {modell.spannen?.staerke ? (
             <>
@@ -349,9 +349,9 @@ export function StartKopf({ data, modell, felder }: { data: PlayerDetailDrawerDa
               ) : null}
             </>
           ) : sp.staerke != null ? (
-            <FeldKaestchen wert={sp.staerke} feld={felder.staerke} felder={felder} modell={modell} stellen={1} gross tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
+            <FeldKaestchen wert={sp.staerke} feld={felder.staerke} felder={felder} modell={modell} stellen={0} gross tip="Mittel der zwölf Attribute, am Feld aller Spieler gemessen" />
           ) : (
-            <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={1} gross />
+            <FeldKaestchen wert={nebel ? data.ovr : ovr} feld={felder.ovr} felder={felder} modell={modell} stellen={0} gross />
           )}
           {sp.staerke != null && sp.potenzial != null ? (
             <HoverKarte<HTMLElement> ausrichtung="mitte" inhalt={<PotenzialKarte sp={sp} ovr={ovr} felder={felder} modell={modell} />}>

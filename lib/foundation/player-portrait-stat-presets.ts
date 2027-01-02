@@ -187,7 +187,7 @@ export function buildRosterOverlayStats(input: BuildRosterOverlayInput): Portrai
   const stats: PortraitOverlayStat[] = [
     stat(
       rankInline ? "OVR" : formatStatLabel("OVR", input.ovrRank),
-      formatNumber(input.playerOvr, 1),
+      formatNumber(input.playerOvr, 0),
       withMetricTitle(ROSTER_METRIC_TITLES.ovr, {
         rankLabel: rankInline ? formatRankLabel(input.ovrRank) : null,
         heatClass: getPoolHeatClass(input.playerOvr, input.leagueHeatPools.ovr),
