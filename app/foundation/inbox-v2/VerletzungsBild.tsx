@@ -8,7 +8,8 @@ import type { CSSProperties } from "react";
 
 import type { GameState, Player } from "@/lib/data/olyDataTypes";
 import { buildPlayerInjuryHistoryFromEvents } from "@/lib/foundation/player-injury-history";
-import { spieltageText, verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { verletzungsAngabeFuer } from "@/lib/verletzung/verletzungs-anzeige";
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import {
   STELLE_HINTEN, STELLEN_NAME, istSeelischeVerletzung, koerperstelleFuer, umrissFuer, type Koerperstelle, type Umriss,
 } from "@/lib/verletzung/verletzungs-koerperstelle";
@@ -113,12 +114,13 @@ export function VerletzungsBild({ gameState, spieler, teamId, mitSchaden }: { ga
           <span style={{ color: "var(--leise)" }}> · {angabe.ursacheText}{stelle ? ` · ${STELLEN_NAME[stelle]}` : ""}</span>
         </div>
         <div style={{ marginTop: ".5em" }}>
-          {angabe.restSpieltage == null ? <b>Fehlt {angabe.restText}</b> : <>Fehlt <b>noch {spieltageText(angabe.restSpieltage)}</b></>}
+          {angabe.spanne == null || angabe.vielleichtSaisonende ? <b>Fehlt {angabe.restText}</b> : <>Fehlt <b>noch {spanneText(angabe.spanne)}</b></>}
         </div>
-        {angabe.restSpieltage != null ? (
+        {angabe.spanne != null ? (
           <div style={{ display: "flex", gap: 3, flexWrap: "wrap", marginTop: ".25em" }} aria-hidden="true">
-            {Array.from({ length: Math.min(angabe.restSpieltage, 20) }, (_, i) => (
-              <i key={i} style={{ width: ".75em", height: ".75em", background: seelisch ? "var(--stumm)" : "var(--warn)", display: "block" }} />
+            {/* Volle Kästchen: sicher. Umrandete: vielleicht noch. */}
+            {Array.from({ length: Math.min(angabe.spanne.max, 20) }, (_, i) => (
+              <i key={i} style={{ width: ".75em", height: ".75em", boxSizing: "border-box", border: `1px solid ${seelisch ? "var(--stumm)" : "var(--warn)"}`, background: i < angabe.spanne!.min ? (seelisch ? "var(--stumm)" : "var(--warn)") : "transparent", display: "block" }} />
             ))}
           </div>
         ) : null}

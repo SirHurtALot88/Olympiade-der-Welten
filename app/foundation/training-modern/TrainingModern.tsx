@@ -1227,7 +1227,7 @@ function ImBlick({
             {wirkung.verletztJetzt ? (
               <p className="te-hinweis is-warn">
                 {wirkung.ersterTrainingsSpieltag
-                  ? `Training ruht, gerechnet ab Spieltag ${wirkung.ersterTrainingsSpieltag.nummer} (Rückkehr).`
+                  ? `Training ruht, gerechnet ab Spieltag ${wirkung.ersterTrainingsSpieltag.nummer} (spätestens zurück).`
                   : "Bis Saisonende verletzt, daher kein Zuwachs."}
               </p>
             ) : null}

@@ -17,6 +17,8 @@ export type PlayerInjurySeasonAggregate = {
   seasonId: string;
   injuriesCount: number;
   matchdaysMissed: number;
+  /** Nur beim Lesen gesetzt, solange die Verletzung läuft: so wird die Dauer angezeigt (nie `matchdaysMissed`). */
+  ausfallSpanne?: { min: number; max: number };
 };
 
 function resolveSeasonName(gameState: GameState, seasonId: string) {

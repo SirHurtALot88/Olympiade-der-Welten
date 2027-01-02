@@ -7,6 +7,7 @@
  * und nichts erfunden. Fehlt eine Quelle, kommt `null` oder eine leere Liste und die Tafel blendet aus.
  * React-frei, damit die Rechnung ohne Rendern prüfbar ist (`tests/spielerprofil-leistung-modell.test.ts`).
  */
+import { spanneText } from "@/lib/verletzung/verletzungs-spanne";
 import { ehemaligerVon } from "@/lib/alter/ehemalige";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { buildSharedRankMap } from "@/lib/foundation/player-discipline-rank-core";
@@ -489,7 +490,7 @@ export function baueKarriereStart(
     stationen.push({
       art: "verletzung",
       titel: verletzung.diagnose ?? "Verletzung",
-      zusatz: verletzung.karriereAus ? "Karriereende" : dauer > 0 ? `${dauer} ${dauer === 1 ? "Spieltag" : "Spieltage"}` : null,
+      zusatz: verletzung.karriereAus ? "Karriereende" : verletzung.ausfallSpanne ? spanneText(verletzung.ausfallSpanne) : dauer > 0 ? `${dauer} ${dauer === 1 ? "Spieltag" : "Spieltage"}` : null,
       wann: kurz(verletzung.seasonId, tag),
       anzahl: 1,
       sortierung: sortierSchluessel(nummerAusId(verletzung.seasonId), tag ?? 0),
