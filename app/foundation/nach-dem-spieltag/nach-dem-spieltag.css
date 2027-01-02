@@ -788,3 +788,6 @@
 .nds .nds-tb__st.u0{background:none;color:var(--bc-leise);border:1px dashed var(--bc-stumm);clip-path:none}
 .nds .nds-tb button{grid-area:knopf;height:clamp(34px,2.3vw,48px);padding:0 18px;font:700 clamp(13px,0.8vw,17px)/1 var(--bc-zahl);letter-spacing:.06em;text-transform:uppercase;color:#17120a;background:var(--bc-gold);border:0;cursor:pointer;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%)}
 .nds .nds-tb button:hover{filter:brightness(1.08)}
+
+/* Bild-Link ins Profil (02.01.): der Link hat keinen eigenen Kasten, das Bild liegt wie vorher. */
+.bc-name.durch-link { display: contents !important; }

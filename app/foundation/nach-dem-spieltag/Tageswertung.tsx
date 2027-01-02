@@ -8,7 +8,7 @@
  */
 import { useMemo } from "react";
 
-import { BcMarke, BcPanel, BcTable, type BcTableColumn } from "@/components/foundation/broadcast";
+import { BcMarke, BcPanel, BcTable, TeamLink, type BcTableColumn } from "@/components/foundation/broadcast";
 import { deltaKlasse, formatDelta } from "@/components/foundation/broadcast/Delta";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { MatchdaySummary, MatchdaySummaryTeamRow } from "@/lib/foundation/matchday-summary";
@@ -77,7 +77,7 @@ export default function Tageswertung({ summary, eigenesTeamId }: { summary: Matc
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {wappen ? <img src={wappen} alt="" loading="lazy" decoding="async" /> : z.teamShortCode}
             </span>
-            <b>{z.teamName}</b>
+            <b><TeamLink id={z.teamId}>{z.teamName}</TeamLink></b>
             <small>{z.teamShortCode}</small>
           </span>
         );
