@@ -35,6 +35,7 @@ import { TransferlisteKnopf, TransferlisteMarke } from "@/app/foundation/transfe
 import { useMoralSicht, useSpielerprofilModell } from "./use-spielerprofil-modell";
 import { useFoundationStateOptional } from "@/lib/foundation/foundation-state-context";
 import { merkeAngesehen } from "@/lib/foundation/zuletzt-angesehen-spieler";
+import { SpielerSprung } from "@/app/foundation/shared/NamenText";
 import { KlubName, KlubSprung } from "./gemeinsam/KlubName";
 import "./spielerprofil.css";
 import "./gemeinsam/gemeinsam.css";
@@ -148,6 +149,7 @@ export default function SpielerprofilSeite({
 
   return (
     <KlubSprung.Provider value={onOpenTeam ?? null}>
+      <SpielerSprung.Provider value={{ selbst: data.playerId, oeffne: onNavigatePlayer ?? null }}>
       <div ref={wurzel} className="bc spr spr--start" data-testid="spielerprofil-seite" data-spieler={data.playerId}>
         {/* Regieband des App-Rahmens: Blättern und Aktionen stehen im Seiten-Slot, die Reiter im Unterreiter-Platz
             des Bands (von der Shell gezeichnet). Ohne Band (Tests) bleibt der Slot leer. In allen Reitern dieselbe Höhe und dieselbe Reihenfolge. */}
@@ -229,6 +231,7 @@ export default function SpielerprofilSeite({
         {activeTab === "relations" && !modell.charakter ? <TabBeziehungen name={data.name} anzeige={beziehungen} onOpenPlayer={onNavigatePlayer} geschichte={geschichteImReiter} /> : null}
         </>)}
       </div>
+    </SpielerSprung.Provider>
     </KlubSprung.Provider>
   );
 }

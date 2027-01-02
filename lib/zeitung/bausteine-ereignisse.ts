@@ -33,7 +33,7 @@ import { abweichungenAm, papierStufe, type Abweichung } from "@/lib/season/sensa
 import { frisch, klub, sortiert, type Kandidat, type Lage } from "@/lib/zeitung/baustein";
 import { zitatVon } from "@/lib/zeitung/bausteine-sport";
 import type { Auftritt, Klub, Spieler } from "@/lib/zeitung/lage";
-import { reihe, satz, streu, zahl, zahlwort, Zahlwort } from "@/lib/zeitung/sprache";
+import { reihe, satz, streu, zahl, zahlwort, Zahlwort, komma } from "@/lib/zeitung/sprache";
 import type { Text } from "@/lib/zeitung/typen";
 
 /** Aus der anderen Liga kommt nur das ganz Große in die Zeitung. */
@@ -965,11 +965,24 @@ function k12Verletzt({ lage }: Umfeld): Kandidat[] {
       ereignis: true,
       klubs: [K.id],
       spieler: [P.id],
-      baue: () => ({
-        titel: lage.w("K12t", [satz`${P.n} fällt aus.`, satz`${K.Nom} ${K.v("muss", "müssen")} ohne ${P.n} planen.`]),
-        text: [satz`${P.n} fehlt ${K.dat} ${dauer}.${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
-        bild: P.bild,
-      }),
+      baue: () => {
+        // 02.01. (Grund und Folge): Diagnose, was fehlt, wer am naechsten dran ist.
+        const wer = einordneSpieler(lage.saison, v.spielerId, lage.nr);
+        const E = wer?.ersatzId ? lage.saison.spieler(wer.ersatzId) : null;
+        const stark = wer?.staerksteDisziplin ? lage.saison.disziplinName(wer.staerksteDisziplin.id) : null;
+        const beitrag = wer && wer.einsaetze > 0 ? satz` Damit fehlen ${komma(wer.pp, 1)} PP aus ${zahl(wer.einsaetze)} ${wer.einsaetze === 1 ? "Einsatz" : "Einsätzen"}${stark ? `, die meisten davon ${stark.im}` : ""}.` : satz` Bisher kam ${P.n} noch nicht zum Einsatz.`;
+        const folge = E ? satz` Am nächsten dran ist ${E.n}.` : [];
+        return {
+          titel: wer?.rolle === "leistungstraeger" ? satz`${K.Nom} ${K.v("verliert", "verlieren")} ${K.v("den", "den")} Besten: ${P.n} fällt aus.` : satz`${P.n} fällt ${K.bei} ${dauer} aus.`,
+          text: [satz`${v.diagnose ? `${v.diagnose}: ` : ""}${P.n} fehlt ${K.dat} ${dauer}.${beitrag}${folge}${weitere > 0 ? ` Dazu fällt noch ${weitere === 1 ? "ein weiterer Spieler" : `${zahlwort(weitere)} weitere Spieler`} aus.` : ""}`],
+          bild: P.bild,
+          fakten: [
+            { feld: "Diagnose", wert: v.diagnose ?? "nicht bekannt" },
+            { feld: "Ausfall", wert: dauer },
+            ...(E ? [{ feld: "Nächster Mann", wert: E.name }] : []),
+          ],
+        };
+      },
     },
   ];
 }
