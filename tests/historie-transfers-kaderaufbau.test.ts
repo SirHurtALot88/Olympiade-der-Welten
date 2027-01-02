@@ -99,9 +99,12 @@ describe("Verdrahtung: ein Schienenpunkt Historie mit drei Reitern", () => {
     expect(nav).not.toMatch(/id: "historyV2", label/);
   });
 
-  it("die drei Reiter stehen im Regieband (FoundationSubNav) und die Seite hat kein eigenes h1", () => {
+  it("die Reiter stehen in EINER Reiter-Zeile im Seitenkopf (HistorieKopf) und die Seite hat kein eigenes h1", () => {
     const body = quelle("app/foundation/FoundationShellRouterBody.tsx");
-    expect(body).toContain("HISTORIE_REITER.map(");
+    expect(body).toContain("<HistorieKopf");
+    const kopf = quelle("components/foundation/historie/historie-bits.tsx");
+    expect(kopf).toContain("HISTORIE_REITER.map(");
+    expect(kopf).toContain("<BcReiterZeile");
     const reiter = quelle("lib/foundation/suche-ziele.ts");
     expect(reiter).toContain('{ id: "archiv", label: "Saison-Archiv"');
     expect(reiter).toContain('{ id: "transfers", label: "Transfers"');

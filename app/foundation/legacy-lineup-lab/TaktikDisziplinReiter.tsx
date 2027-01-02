@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 import { BcReiter, BcReiterZeile } from "@/components/foundation/broadcast";
 
-export type TaktikReiterDisziplin = {
+export type DisziplinReiter = {
   seite: "d1" | "d2";
   name: string;
   ikonSrc: string | null;
@@ -20,7 +20,7 @@ export type TaktikReiterDisziplin = {
   onClick: () => void;
 };
 
-export function TaktikReiter({
+export function TaktikDisziplinReiter({
   wappen,
   teamName,
   disziplinen,
@@ -29,7 +29,7 @@ export function TaktikReiter({
 }: {
   wappen: string | null;
   teamName: string;
-  disziplinen: TaktikReiterDisziplin[];
+  disziplinen: DisziplinReiter[];
   /** `moral` ist der Schnitt des Kaders; `null` ohne Moralwerte. */
   formBilanz: { aktiv: boolean; moral: number | null; onClick: () => void } | null;
   aktionen: ReactNode;

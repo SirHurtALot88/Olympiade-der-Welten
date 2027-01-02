@@ -72,7 +72,7 @@ import type { EinsatzlisteProps } from "@/app/foundation/legacy-lineup-lab/einsa
 import { EinsatzlisteKartenHand, FORM_HEX } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKartenHand";
 import { EinsatzlisteGegnerTab } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteGegnerTab";
 import { Teamfeld, type KopfTeamFeld } from "@/app/foundation/legacy-lineup-lab/EinsatzlisteKopf";
-import { TaktikReiter } from "@/app/foundation/legacy-lineup-lab/TaktikReiter";
+import { TaktikDisziplinReiter } from "@/app/foundation/legacy-lineup-lab/TaktikDisziplinReiter";
 import { MuedeBalken, TaktikSpielerSpalte, type SpalteDanach, type SpalteDisziplin, type SpalteSpieler } from "@/app/foundation/legacy-lineup-lab/TaktikSpielerSpalte";
 import { findeTauschtipp } from "@/lib/lineups/taktik-tauschtipp";
 import { plaetzeFreiText, TAKTIK_ZUSAETZE } from "@/lib/lineups/taktik-zusaetze";
@@ -98,10 +98,8 @@ import { matrixStandFuer } from "@/lib/player-generator/matrix-stand";
 import { SpielerBildLink } from "@/app/foundation/shared/ProfilBild";
 
 type Props = EinsatzlisteProps & {
-  /** Reiter „Form-Bilanz“ der Reiter-Zeile: ist er aktiv, steht die Bilanz anstelle der Aufstellung. */
-  formBilanzAktiv?: boolean;
-  formBilanzSlot?: ReactNode;
-  onDraftBoardViewChange?: (view: "lineup" | "formBilanz") => void;
+  /** Reiter „Form-Bilanz“ der Reiter-Zeile: wechselt zur Bilanz (nur, wenn es sie gibt). */
+  onFormBilanz?: () => void;
 };
 type Karte = Props["rosterCardByActivePlayerId"] extends Map<string, infer C> ? C : never;
 type KandidatEintrag = Props["candidateGroups"][number]["entries"][number];
@@ -301,9 +299,6 @@ export default function EinsatzlisteModern(props: Props) {
     teamPowerControlsBySide,
     onAssignTeamPower,
     onOpenPlayer,
-    formBilanzAktiv = false,
-    formBilanzSlot = null,
-    onDraftBoardViewChange,
   } = props;
 
   // Nach „Zurück“ stehen Disziplin-Seite, rechter Reiter, Sortierung und Kaderfilter wieder wie verlassen.
@@ -2622,7 +2617,7 @@ export default function EinsatzlisteModern(props: Props) {
         if (auswahl.art !== "nichts" && !ziel.closest("button, a, input, select, label, summary, [role=button], [role=tab], [role=dialog], .tk-slot, .tk-kader, .tk-rechts, .tk-unten")) klick({ typ: "leeren" });
       }}
     >
-      <TaktikReiter
+      <TaktikDisziplinReiter
         wappen={getStaticTeamLogoUrl(context.team.id) ?? context.team.logoPath ?? null}
         teamName={context.team.name}
         disziplinen={SEITEN.flatMap((s) => {
@@ -2638,11 +2633,8 @@ export default function EinsatzlisteModern(props: Props) {
               name: d.displayName,
               ikonSrc: getDisciplineIconSrc(d.disciplineId, d.displayName) ?? null,
               farbe: diszFarbeVon((s === "d1" ? context?.matchdayContract?.discipline1 : context?.matchdayContract?.discipline2)?.category),
-              aktiv: !formBilanzAktiv && seite === s,
-              onClick: () => {
-                onDraftBoardViewChange?.("lineup");
-                waehleSeite(s);
-              },
+              aktiv: seite === s,
+              onClick: () => waehleSeite(s),
               wert: `${besetzt} / ${liste.length}`,
               wertNote: istPlayoffSpieltagId(context.matchday.id) ? "Best of 3" : `Sieg ${formatPunkte(punkte)} P`,
               titel: `${format?.tipp ? `${format.tipp} · ` : `${d.displayName}: `}${besetzt} von ${liste.length} Plätzen besetzt`,
@@ -2650,17 +2642,16 @@ export default function EinsatzlisteModern(props: Props) {
           ];
         })}
         formBilanz={
-          onDraftBoardViewChange
+          props.onFormBilanz
             ? {
-                aktiv: formBilanzAktiv,
+                aktiv: false,
                 moral: moralWerte.length ? moralWerte.reduce((a, b) => a + b, 0) / moralWerte.length : null,
-                onClick: () => onDraftBoardViewChange("formBilanz"),
+                onClick: props.onFormBilanz,
               }
             : null
         }
         aktionen={
-          formBilanzAktiv ? null : (
-            <>
+          <>
               <button type="button" className="bc-btn bc-btn--klein" disabled={!kannVerteilen || !onApplyAssignments} onClick={() => verteile("auffuellen")} data-bc-tip={festgelegt ? festHinweis : `Offene Plätze in ${dSeite?.displayName ?? "der gewählten Disziplin"} mit den besten freien Spielern füllen (A)`}>
                 <BcIcon name="zauber" /> Lücken füllen
               </button>
@@ -2684,14 +2675,10 @@ export default function EinsatzlisteModern(props: Props) {
               <button type="button" className="bc-btn bc-btn--klein" onClick={() => setSteuerungOffen(true)} data-bc-tip="Team oder Spieltag wechseln, KI-Vorschlag, Sammelabgabe, Nach dem Spieltag">
                 <BcIcon name="team" /> Mehr
               </button>
-            </>
-          )
+          </>
         }
       />
 
-      {formBilanzAktiv ? (
-        <div className="tk-fb">{formBilanzSlot}</div>
-      ) : (
         <>
           {gs != null && context.saveId ? <ReiseZeile gameState={gs} saveId={context.saveId} teamId={context.team.id} matchdayId={context.matchday.id} gesperrt={!kannBedienen} /> : null}
           <div className="tk-work">
@@ -3120,7 +3107,6 @@ export default function EinsatzlisteModern(props: Props) {
             </div>
           </div>
         </>
-      )}
 
       <div className="elm-phonebar bc-nurphone">
         <button type="button" className="bc-btn bc-btn--klein" onClick={() => setBlatt("kader")}><BcIcon name="team" /> Kader</button>

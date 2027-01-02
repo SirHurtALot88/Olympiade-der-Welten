@@ -59,6 +59,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.elm .elm-kopf:has(.elm-kopf__wer.has-reiter) { grid-template-columns: minmax(0, calc(var(--ke) * 23)) minmax(0, 1fr) auto; }
+.elm .elm-kopf__reiterblock { display: flex; flex-direction: column; gap: 0.15em; }
+.elm .elm-kopf .elm-kopf__reiter { padding: 0; border: 0; }
+.elm .elm-kopf .elm-kopf__reiter .bc-reiter { min-height: 0; padding: 0.25em 0.6em; column-gap: 0.4em; }
+.elm .elm-kopf .elm-kopf__reiter .bc-reiter__ic { display: none; }
+.elm .elm-kopf .elm-kopf__reiter .bc-reiter__ti { font-size: 1em; }
+.elm .elm-kopf .elm-kopf__reiter .bc-reiter__wert { grid-column: 1 / -1; }
+.elm .elm-kopf .elm-kopf__reiter .elm-kopf__unter { -webkit-line-clamp: 1; font-size: 0.8em; white-space: normal; }
 .elm .elm-kopf__unter {
   display: -webkit-box;
   -webkit-box-orient: vertical;

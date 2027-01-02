@@ -28,19 +28,6 @@ function sortiert(liste: TvGelderKlub[], key: SortKey, auf: boolean): TvGelderKl
   });
 }
 
-export function WeltwirtschaftKachel({ s }: { s: TvGelderSeite }) {
-  const f = s.faktor.faktor;
-  return (
-    <div className="st-kpi" title={`Faktor der Weltwirtschaft in dieser Saison: er wirkt auf TV-Gelder und Sponsoren.`}>
-      <span className="st-gk">Weltwirtschaft</span>
-      <b className="bc-t">
-        <span className={ton(f - 1)}>×{komma2(f)}</span>
-        <small className="st-kpi-klein">{vorzeichen((f - 1) * 100)}{zahlDe(Math.abs((f - 1) * 100), 0)} % Geld</small>
-      </b>
-    </div>
-  );
-}
-
 function Weltwirtschaft({ s }: { s: TvGelderSeite }) {
   const w = s.faktor;
   const pos = (x: number) => Math.min(100, Math.max(0, ((x - 0.7) / 0.6) * 100));

@@ -163,8 +163,8 @@
   color: var(--bc-warn);
 }
 
-/* Bis 2200 px Breite rückt Zeile 1 zusammen, damit die Knöpfe rechts nie in eine zweite Zeile rutschen (02.01.). */
-@media (max-width: 2199px) {
+/* Bis 2880 px Breite (also auch bei 2560) rückt Zeile 1 zusammen, damit die Knöpfe rechts nie in eine zweite Zeile rutschen (02.01.). */
+@media (max-width: 2879px) {
   .fb-kz--kopf .fb-kz-kachel { padding: 0 0.5em; }
   .fb-band .fb-werte { gap: 0.4em; }
   .fb-band .fb-saison { padding: 0 0.6em; }

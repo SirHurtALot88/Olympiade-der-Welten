@@ -11,7 +11,7 @@ import LigaGeldKnopf from "@/app/foundation/liga-geld/LigaGeldDialog";
 import { formatPunkte } from "@/lib/standings/punkte-format";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
-import { BcHero, BcReiter } from "@/components/foundation/broadcast";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { formatGameFlowBlocker } from "@/lib/foundation/game-flow-blocker-labels";
@@ -28,7 +28,7 @@ import { spieltagStand } from "@/lib/season/spieltag-stand";
 
 import { SponsorWappenBild } from "./sponsoren-bits";
 import { ZielInfo, ZielLeiterListe, mitFarbwort, zielInfoAbsaetze } from "./SponsorZielBausteine";
-import TvGelderAnsicht, { WeltwirtschaftKachel } from "./TvGelderAnsicht";
+import TvGelderAnsicht from "./TvGelderAnsicht";
 import "./sponsoren-sterne.css";
 import { TeamLink } from "@/components/foundation/broadcast";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
@@ -71,6 +71,25 @@ export function SterneZeile({ n, max = 5, groesse }: { n: number; max?: number; 
   );
 }
 
+function tvWert(tv: NonNullable<SterneUebersicht["tvGeld"]>) {
+  return tv.spanne ? `${zahlDe(tv.spanne.min, 1)} bis ${zahlDe(tv.spanne.max, 1)} C` : `${zahlDe(tv.gesamt, 1)} C`;
+}
+
+function tvNote(tv: NonNullable<SterneUebersicht["tvGeld"]>) {
+  return tv.spanne ? "nach Tabelle" : tv.gebucht ? "gebucht" : "Hochrechnung";
+}
+
+/** Hover-Text zum TV-Geld: Sockel, Leistungsteil und wonach er sich richtet. */
+function tvErklaerung(tv: NonNullable<SterneUebersicht["tvGeld"]>) {
+  return tv.spanne
+    ? `TV-Gelder der Liga: vor dem ersten Spieltag gibt es noch keine Tabelle. Sicher ist der Sockel von ${zahlDe(tv.sockel, 1)} C, mit der Leistung sind es am Ende ${zahlDe(tv.spanne.min, 1)} bis ${zahlDe(tv.spanne.max, 1)} C.`
+    : tv.modus === "laufend"
+    ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(tv.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(tv.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${tv.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${formatPunkte(tv.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
+    : tv.modus === "wertung"
+    ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(tv.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(tv.preisgeld, 1)} C nach der Fünfjahreswertung (${tv.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(tv.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
+    : `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(tv.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(tv.preisgeld, 1)} C ${tv.rang == null ? "bei Ligamitte" : `bei Platz ${tv.rang}`} (${tv.gebucht ? "gebucht" : "Hochrechnung"}).`;
+}
+
 function meldungText(message: string): string {
   return !/\s/.test(message) && /[:_]/.test(message) ? formatGameFlowBlocker(message) : message;
 }
@@ -94,87 +113,73 @@ export default function SponsorenSterne(props: SponsorenSterneProps) {
   const kiZweite = u.kiWahl?.farben[1] ?? null;
   const zweite = u.vertrag?.farben[1] ?? (zweiteFarbe && zweiteFarbe !== hausfarbe ? zweiteFarbe : kiZweite && kiZweite !== hausfarbe ? kiZweite : u.farben.map((f) => f.farbe).find((f) => f !== hausfarbe) ?? null);
   const wappen = getStaticTeamLogoUrl(teamId) ?? gameState.teams.find((t) => t.teamId === teamId)?.logoPath ?? null;
-  // Gebucht = abgeschlossen: der Kopf sagt „nach Spieltag 3“ und nennt den laufenden Tag, wie Finanzen und Form-Bilanz (eine Zählung, lib/season/spieltag-stand.ts).
-  const laufenderTag = spieltagStand(gameState).laeuft;
-  const phase = u.gebuchteSpieltage > 0 ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, nach Spieltag ${u.gebuchteSpieltage} von ${u.spieltage}${laufenderTag != null && laufenderTag > u.gebuchteSpieltage ? ` · Tag ${laufenderTag} läuft` : ""}` : u.eingefroren ? `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor Spieltag 1` : `Saison ${u.seasonId.replace(/\D+/g, "") || "1"}, vor dem Stichtag`;
-
   return (
     <div className="bc st-seite" id="sponsor-choice" data-testid="sponsoren-sterne">
-      <BcHero
-        wappen={wappen}
-        wappenAlt={teamName}
-        untertitel={
-          <>
-            <TeamLink id={teamId}>{teamName}</TeamLink> · <b>Liga {u.liga}</b> · {phase}
-          </>
-        }
-        mitte={
-          <>
-            <BcReiter aktiv={ansicht === "angebote"} onClick={() => setAnsicht("angebote")} eyebrow="Wählen" titel="Angebote" symbol={<span className="st-nr">1</span>} />
-            <BcReiter aktiv={ansicht === "vertrag"} onClick={() => setAnsicht("vertrag")} eyebrow="Prüfen" titel="Vertrag im Detail" symbol={<span className="st-nr">2</span>} />
-            <BcReiter aktiv={ansicht === "saison"} onClick={() => setAnsicht("saison")} eyebrow="Verfolgen" titel={u.ohneRang ? "Sonderziele" : "Ziele und Prämien"} symbol={<span className="st-nr">3</span>} />
-            {tvSeite ? (
-              <BcReiter
-                aktiv={ansicht === "tv"}
-                onClick={() => setAnsicht("tv")}
-                eyebrow="Verteilung"
-                titel="TV-Gelder"
-                symbol={<span className="st-nr">4</span>}
-                testId="st-reiter-tv"
-              />
-            ) : null}
-          </>
-        }
-        rechts={
-          <div className="st-kpis">
-            {/* 24.12. (Chris): bei der Sponsorwahl mit einem Klick sehen, was die Liga zahlt und wo man steht. */}
-            <LigaGeldKnopf gameState={gameState} teamId={teamId} />
-            {ansicht === "tv" && tvSeite ? <WeltwirtschaftKachel s={tvSeite} /> : null}
-            <div className="st-kpi" title="Sponsor-Ruf 0 bis 100 und die Ruf-Stufe (Sterne der Marken, die anklopfen)">
-              <span className="st-gk">Sponsor-Ruf</span>
-              <b className="bc-t">
-                {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
-              </b>
-            </div>
-            {u.tvGeld && ansicht !== "tv" ? (
-              <div
-                className="st-kpi"
-                data-testid="st-tv-geld"
-                title={u.tvGeld.spanne
-                  ? `TV-Gelder der Liga: vor dem ersten Spieltag gibt es noch keine Tabelle. Sicher ist der Sockel von ${zahlDe(u.tvGeld.sockel, 1)} C, mit der Leistung sind es am Ende ${zahlDe(u.tvGeld.spanne.min, 1)} bis ${zahlDe(u.tvGeld.spanne.max, 1)} C.`
-                  : u.tvGeld.modus === "laufend"
-                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Wertung aus laufender Saison (Tabelle von heute) und den vier Vorjahren (${u.tvGeld.rang == null ? "Ligamitte, noch keine Wertung" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
-                  : u.tvGeld.modus === "wertung"
-                  ? `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Leistung ${zahlDe(u.tvGeld.preisgeld, 1)} C nach der Fünfjahreswertung (${u.tvGeld.rang == null ? "Ligamitte, noch keine abgeschlossene Saison" : `Rang ${formatPunkte(u.tvGeld.rang)}`}), je Spieltag gezahlt, kein Preisgeld am Saisonende.`
-                  : `TV-Gelder der Liga (Ligageld), eigener Posten in der GuV und kein Teil des Sponsorvertrags: Sockel ${zahlDe(u.tvGeld.sockel, 1)} C, gleich für alle Klubs der Liga, plus Preisgeld ${zahlDe(u.tvGeld.preisgeld, 1)} C ${u.tvGeld.rang == null ? "bei Ligamitte" : `bei Platz ${u.tvGeld.rang}`} (${u.tvGeld.gebucht ? "gebucht" : "Hochrechnung"}).`}
-              >
-                <span className="st-gk">TV-Gelder</span>
-                <b className="bc-t">
-                  {u.tvGeld.spanne ? `${zahlDe(u.tvGeld.spanne.min, 1)} bis ${zahlDe(u.tvGeld.spanne.max, 1)} C` : `${zahlDe(u.tvGeld.gesamt, 1)} C`}
-                  <small className="st-kpi-klein">
-                    {u.tvGeld.spanne
-                      ? `Sockel ${zahlDe(u.tvGeld.sockel, 1)} sicher, Rest nach Tabelle`
-                      : `Sockel ${zahlDe(u.tvGeld.sockel, 1)} + ${u.tvGeld.modus === "neu" ? "Preisgeld" : "Leistung"} ${zahlDe(u.tvGeld.preisgeld, 1)}${u.tvGeld.gebucht ? "" : " (Hochrechnung)"}`}
-                  </small>
-                </b>
-              </div>
-            ) : null}
-            {ansicht === "tv" ? null : (
-            <div
-              className="st-kpi"
-              title={
-                u.ligaFaktor != null
-                  ? `Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe). Liga-Faktor ${zahlDe(u.ligaFaktor, 2)}: er trifft Sponsoren voll, Marketing zu 80 % und die Arena zu 60 % (Stammpublikum und Dauerkarten halten die Kasse stabiler); Medaillen bleiben gleich.`
-                  : "Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe)"
-              }
-            >
-              <span className="st-gk">Liga-Topf</span>
-              <b className="bc-t">{zahlDe(u.ligaTopf, 0)} C</b>
-            </div>
-            )}
-          </div>
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt={teamName}>
+        <BcReiter
+          aktiv={ansicht === "angebote"}
+          onClick={() => setAnsicht("angebote")}
+          titel="Angebote"
+          symbol={<BcIcon name="karte" />}
+          wert={u.vertrag || u.angebote.length === 0 ? undefined : u.angebote.length}
+          wertNote={u.vertrag || u.angebote.length === 0 ? undefined : "zur Wahl"}
+        />
+        <BcReiter
+          aktiv={ansicht === "vertrag"}
+          onClick={() => setAnsicht("vertrag")}
+          titel="Vertrag im Detail"
+          symbol={<BcIcon name="liste" />}
+          wert={u.vertrag ? C(u.ohneRang ? u.vertrag.garantie : u.vertrag.erwartung) : undefined}
+          wertNote={u.vertrag ? (u.ohneRang ? "fest" : "erwartet") : undefined}
+        />
+        <BcReiter
+          aktiv={ansicht === "saison"}
+          onClick={() => setAnsicht("saison")}
+          titel={u.ohneRang ? "Sonderziele" : "Ziele und Prämien"}
+          symbol={<BcIcon name="check" />}
+          wert={u.hochrechnung ? C(u.hochrechnung.summe) : undefined}
+          wertNote={u.hochrechnung ? "Hochrechnung" : undefined}
+        />
+        {tvSeite ? (
+          <BcReiter
+            aktiv={ansicht === "tv"}
+            onClick={() => setAnsicht("tv")}
+            titel="TV-Gelder"
+            symbol={<BcIcon name="balken" />}
+            testId="st-reiter-tv"
+            wert={u.tvGeld ? <span data-testid="st-tv-geld">{tvWert(u.tvGeld)}</span> : undefined}
+            wertNote={u.tvGeld ? tvNote(u.tvGeld) : undefined}
+            hover={u.tvGeld ? <p className="st-tv-hover">{tvErklaerung(u.tvGeld)}</p> : undefined}
+          />
+        ) : u.tvGeld ? (
+          <BcReiterKachel testId="st-tv-geld" titel="TV-Gelder" wert={tvWert(u.tvGeld)} wertNote={tvNote(u.tvGeld)} hover={<p className="st-tv-hover">{tvErklaerung(u.tvGeld)}</p>} />
+        ) : null}
+        <BcReiterKachel
+          titel="Sponsor-Ruf"
+          wert={
+            <>
+              {u.ruf.wert} <SterneZeile n={u.ruf.stufe} groesse="klein" />
+            </>
+          }
+          hover={<p className="st-tv-hover">Sponsor-Ruf 0 bis 100 und die Ruf-Stufe (Sterne der Marken, die anklopfen)</p>}
+        />
+        <BcReiterKachel
+          titel="Liga-Topf"
+          wert={`${zahlDe(u.ligaTopf, 0)} C`}
+          wertNote={`Liga ${u.liga}`}
+          hover={
+            <p className="st-tv-hover">
+              {u.ligaFaktor != null
+                ? `Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe). Liga-Faktor ${zahlDe(u.ligaFaktor, 2)}: er trifft Sponsoren voll, Marketing zu 80 % und die Arena zu 60 % (Stammpublikum und Dauerkarten halten die Kasse stabiler); Medaillen bleiben gleich.`
+                : "Sponsorgeld deiner Liga in dieser Saison (Grundbeträge, Treue, Farb-Töpfe)"}
+            </p>
+          }
+        />
+        {/* 24.12. (Chris): bei der Sponsorwahl mit einem Klick sehen, was die Liga zahlt und wo man steht. */}
+        <div className="st-kopfknopf">
+          <LigaGeldKnopf gameState={gameState} teamId={teamId} />
+        </div>
+      </BcReiterZeile>
       {props.meldung ? <div className="st-meldung" role="status">{meldungText(props.meldung)}</div> : null}
       {ansicht === "angebote" ? (
         <AngeboteAnsicht
