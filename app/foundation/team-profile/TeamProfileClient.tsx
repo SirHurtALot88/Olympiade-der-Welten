@@ -7,6 +7,7 @@
  * Team-Seite, mit diesem Team als gewaehltem Team.
  */
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { zurueckText } from "@/lib/foundation/zurueck-ziel";
 import TeamUeberblick, { type TeamProfilReiterId } from "@/app/foundation/team-ueberblick/TeamUeberblick";
@@ -19,8 +20,9 @@ import { baueTeamUeberblick } from "@/lib/foundation/team-ueberblick-modell";
 import { baueHeuteGegenUns } from "@/lib/foundation/start-kalender/heute-gegen-uns";
 import { saisonNr } from "@/lib/foundation/transfer-chronik";
 
-import TeamKopf, { TeamDach, type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
-import FoundationSeitenKennzahlen, { type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import TeamKopf, { type TeamReiterId } from "@/app/foundation/team-modern/TeamKopf";
+import { ReiterZahlen, type SeitenKachel, type SeitenKopfZeile } from "@/app/foundation/shell/FoundationSeitenKennzahlen";
 import TeamProfil from "@/app/foundation/team-modern/TeamProfil";
 import "@/app/foundation/team-modern/team-modern.css";
 import "@/app/foundation/team-modern/team-ansichten.css";
@@ -113,6 +115,7 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   const kd = useMemo(() => (reiterEingabe && reiter === "kader" ? baueKaderDisziplinen(reiterEingabe) : null), [reiterEingabe, reiter]);
   const fin = useMemo(() => (reiterEingabe && reiter === "finanzen" ? baueTeamFinanzen(reiterEingabe) : null), [reiterEingabe, reiter]);
 
+  const [zahlenSlot, setZahlenSlot] = useState<HTMLDivElement | null>(null);
   if (!gs || !team) {
     return (
       <div className="bc tsm" data-testid="team-profil-leer">
@@ -159,18 +162,10 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
   const meinAlle = raenge?.alle.get(team.teamId) ?? null;
   const gehalt = data.salaryTotal;
 
-  const dach = (
-    <TeamDach
-      dach={
-        <>
-          <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
-            ‹ {zurueckText()}
-          </button>
-          {" · Team"}
-          {ligaName ? ` › ${ligaName}` : ""} › {team.name}
-        </>
-      }
-    />
+  const zurueck = (
+    <button type="button" className="tsm-dachlink" onClick={onClose} data-testid="team-profil-zurueck">
+      ‹ {zurueckText()}
+    </button>
   );
   // Fremdes Team ohne Überblick (Ränge fehlen): Stärke, Wert und Gehälter; beim eigenen rechnet das Profil seine Kacheln selbst.
   const fremdKacheln: SeitenKachel[] = darfVerwalten
@@ -187,13 +182,17 @@ export default function TeamProfileClient({ data, onClose, onOpenPlayer, playerR
         { id: "kaderwert", label: "Kaderwert MW", gross: data.marketValueTotal != null ? de(data.marketValueTotal) : "—", klein: "Marktwert exakt sichtbar", titel: "Kaderwert: Summe der Marktwerte.", testId: "team-kachel-kaderwert" },
         { id: "gehalt", label: "Gehälter / Saison", gross: gehalt != null ? formatSpanne(gehaltsSpanne10(gehalt)) : "—", klein: "in 10er-Schritten", titel: "Gehälter des Kaders, fremde Teams in 10er-Schritten.", testId: "team-kachel-gehalt" },
       ];
-  const zweiteZeile: SeitenKopfZeile = (kacheln) => <FoundationSeitenKennzahlen testId="team-kennzahlen" vorne={dach} kacheln={[...fremdKacheln, ...kacheln]} />;
+  const zweiteZeile: SeitenKopfZeile = (kacheln) => (zahlenSlot ? createPortal(<ReiterZahlen kacheln={[...fremdKacheln, ...kacheln]} />, zahlenSlot) : null);
 
   return (
     <div className="bc tsm tsm-solo" data-testid="team-profil-seite" data-tab="profile">
       {darfVerwalten ? null : zweiteZeile([])}
       <TeamKopf
         aktiv="profile"
+        wappen={getStaticTeamLogoUrl(team.teamId) ?? team.logoPath ?? null}
+        teamName={team.name}
+        slotRef={setZahlenSlot}
+        merken={zurueck}
         kurz={
           darfVerwalten
             ? {}

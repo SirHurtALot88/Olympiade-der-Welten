@@ -7,7 +7,7 @@
  * Alles, was ein fremder Spieler zeigt, kommt fertig als Spanne vom Server (`/api/scouting/plan`); hier wird nur angezeigt. Die Profile
  * selbst sind die Aufträge des Teams im Spielstand (`scoutAuftraegeByTeamId`), geändert über `onAendern`.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { getPlayerPortraitBrowserUrl } from "@/lib/data/mediaAssets";
 import type { GameState, ScoutAuftrag, ScoutProfilAlter, ScoutProfilArt, ScoutProfilSuche, ScoutAuftragAchse, Team } from "@/lib/data/olyDataTypes";
@@ -19,6 +19,9 @@ import type { ScoutPlanAnsicht, ScoutPlanBericht } from "@/lib/scouting/scout-pl
 
 import ProfilAnsicht from "./ProfilAnsicht";
 import MappeAnsicht from "./MappeAnsicht";
+import { BcIcon, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
+import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
+import { tastenReiter } from "@/lib/foundation/tastatur-fenster";
 import "./scout-plan.css";
 import { useSeitenStand } from "@/lib/foundation/use-seiten-stand";
 
@@ -33,6 +36,8 @@ export type ScoutPlanProps = {
   /** Solange ein Draft offen ist: führt ans Draft-Brett (Merkliste-Filter an). `null`: keiner offen. */
   onInDenDraft?: (() => void) | null;
   onOpenPlayer: (playerId: string) => void;
+  /** Reiter „Merkliste“ in derselben Zeile (Chris 02.01.: nie Reiter in Reitern); ohne ihn fehlt der Reiter. */
+  merkliste?: { aktiv: boolean; inhalt: ReactNode; onOeffnen: () => void; onSchliessen: () => void };
   mitRaum: <T extends Record<string, unknown>>(body: T) => Record<string, unknown>;
 };
 
@@ -64,6 +69,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
 
   const [reiter, setReiter] = useSeitenStand<"profil" | "mappe">("scoutPlan:reiter", "profil");
   const [aktiv, setAktiv] = useSeitenStand("scoutPlan:aktiv", 0);
+  const [filter, setFilter] = useSeitenStand<string>("mappe:filter", "alle");
+  const [, setSeite] = useSeitenStand("mappe:seite", 0);
   const [gewaehlt, setGewaehlt] = useSeitenStand<string | null>("scoutPlan:gewaehlt", null);
   const [ansicht, setAnsicht] = useState<ScoutPlanAnsicht | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -92,7 +99,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           const antwort = await fetch("/api/scouting/plan", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: koerper({ aktion: "ansicht", mappe: reiter === "mappe" }),
+            body: koerper({ aktion: "ansicht", mappe: true }),
             signal: abbruch.signal,
           });
           const daten = (await antwort.json().catch(() => ({}))) as { success?: boolean; ansicht?: ScoutPlanAnsicht; error?: string };
@@ -113,7 +120,7 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
       clearTimeout(timer);
       abbruch.abort();
     };
-  }, [teamId, koerper, reiter, wissenSchluessel, vorDraftSchluessel, favoritenSchluessel]);
+  }, [teamId, koerper, wissenSchluessel, vorDraftSchluessel, favoritenSchluessel]);
 
   // Akten (24.12.: „es dauert immer, bis der Scout die Akte holt“): getrennt von der Ansicht, je Spieler gemerkt, die sichtbaren Zeilen im
   // Voraus. Jede Akte gehört zu der Ansicht, mit der sie geholt wurde; nach einer neuen Ansicht wird sie neu geholt und bis dahin weiter gezeigt.
@@ -265,44 +272,44 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
 
   if (!team) return <section className="scoutplan" data-testid="scout-plan"><p className="sp-leer">Kein Team ausgewählt.</p></section>;
 
+  const mappeAlle = ansicht?.mappe ?? null;
+  const inGanzerMappe = mappeAlle?.filter((s) => !s.weltstar && (eigene.length === 0 || s.profile.length > 0)).length;
+  const weltstars = mappeAlle?.filter((s) => s.weltstar).length;
+  const merklisteAktiv = Boolean(props.merkliste?.aktiv);
+  const zeigeMappe = (ziel: string) => {
+    props.merkliste?.onSchliessen();
+    setFilter(ziel);
+    setSeite(0);
+    setReiter("mappe");
+  };
+
+  // EINE Reiter-Zeile (Chris 02.01.): Suchprofile, Mappe, Weltstars und Merkliste nebeneinander, die Scout-Kraft als Kästchen.
+  const zeile = (
+    <div className="bc sp-reiterzeile" {...tastenReiter()}>
+      <BcReiterZeile wappen={getStaticTeamLogoUrl(teamId) ?? team.logoPath ?? null} wappenAlt={team.name}>
+        <BcReiter testId="scout-reiter-profile" symbol={<BcIcon name="liste" />} aktiv={!merklisteAktiv && reiter === "profil"} onClick={() => { props.merkliste?.onSchliessen(); setReiter("profil"); }} titel="Suchprofile" wert={eigene.length} wertNote={`von ${SCOUT_KRAFT_PROFILE_MAX}`} titelAttr={`${team.name}: ${ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}`} />
+        <BcReiter testId="scout-reiter-mappe" symbol={<BcIcon name="karte" />} aktiv={!merklisteAktiv && reiter === "mappe" && filter !== "welt"} onClick={() => zeigeMappe("alle")} titel="Mappe" wert={inGanzerMappe ?? "…"} wertNote="Spieler" titelAttr="Die Spieler aus deinen Suchprofilen." />
+        <BcReiter testId="scout-reiter-welt" symbol={<BcIcon name="krone" />} aktiv={!merklisteAktiv && reiter === "mappe" && filter === "welt"} onClick={() => zeigeMappe("welt")} titel="Weltstars" wert={weltstars ?? "…"} wertNote="Spieler" />
+        {props.merkliste ? (
+          <BcReiter testId="scout-reiter-merkliste" symbol={<BcIcon name="info" />} aktiv={merklisteAktiv} onClick={props.merkliste.onOeffnen} titel="Merkliste" wert={leseFavoritenIds(gameState, { teamId }).size} wertNote="★ Favoriten" titelAttr="Ein Stern, eine Liste: Mappe, Draft, Markt und Profil." />
+        ) : null}
+        <BcReiterKachel testId="scout-kraft" titel={vorDraftOffen ? "Scout-Kraft vor dem Draft" : "Scout-Kraft"} wert={(ansicht?.punkte ?? 0).toLocaleString("de-DE")} wertNote={vorDraftOffen ? "Punkte" : "Punkte je Spieltag"} />
+      </BcReiterZeile>
+    </div>
+  );
+
+  if (merklisteAktiv) {
+    return (
+      <div data-testid="scout-plan">
+        {zeile}
+        {props.merkliste!.inhalt}
+      </div>
+    );
+  }
+
   return (
     <section className="scoutplan" data-testid="scout-plan" data-reiter={reiter} ref={reiterRef}>
-      <header className="sp-band">
-        <div className="sp-ort">
-          <em>
-            {team.name} <span>· {ansicht?.vorDraft.moeglich ? "vor dem Draft" : "in der Saison"}</span>
-          </em>
-          <h2>Scout-Plan</h2>
-        </div>
-        <nav className="sp-weg">
-          <button type="button" className={reiter === "profil" ? "an" : ""} onClick={() => setReiter("profil")}>
-            <u>1</u>Suchprofile
-          </button>
-          <button type="button" className={reiter === "mappe" ? "an" : ""} onClick={() => setReiter("mappe")}>
-            <u>2</u>Scout-Mappe
-          </button>
-        </nav>
-        <div className="sp-slot">
-          <div className="sp-kpi">
-            <span className="sp-gk">{vorDraftOffen ? "Scout-Kraft vor dem Draft" : "Scout-Kraft je Spieltag"}</span>
-            <strong>
-              {(ansicht?.punkte ?? 0).toLocaleString("de-DE")} <small>Punkte</small>
-            </strong>
-          </div>
-          <div className="sp-kpi">
-            <span className="sp-gk">Profile</span>
-            <strong>
-              {eigene.length} <small>von {SCOUT_KRAFT_PROFILE_MAX}</small>
-            </strong>
-          </div>
-          <div className="sp-kpi">
-            <span className="sp-gk">In der Mappe</span>
-            <strong>
-              {(ansicht?.bekannt ?? 0).toLocaleString("de-DE")} <small>Spieler</small>
-            </strong>
-          </div>
-        </div>
-      </header>
+      {zeile}
 
       {fehler ? <p className="sp-fehler" role="alert">{fehler}</p> : null}
 
@@ -323,7 +330,6 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           onWeg={weg}
           onScoutWaehlt={scoutWaehlt}
           onLosschicken={(ohne) => void losschicken(ohne)}
-          onZurMappe={() => setReiter("mappe")}
           laeuft={laeuft}
           gewaehlt={gewaehlt}
           onGewaehlt={setGewaehlt}
@@ -340,6 +346,8 @@ export default function ScoutPlanSeite(props: ScoutPlanProps) {
           onSichtbar={setSichtbar}
           gewaehlt={gewaehlt}
           onGewaehlt={setGewaehlt}
+          filter={filter}
+          onFilter={setFilter}
           gameState={gameState}
           teamId={teamId}
           saveId={saveId}

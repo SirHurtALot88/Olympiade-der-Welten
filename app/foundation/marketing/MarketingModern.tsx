@@ -15,7 +15,7 @@ import { SeitenInfo } from "@/components/foundation/info-fenster/SeitenInfo";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { pronomen } from "@/lib/text/pronomen";
-import { BcHero, BcIcon, BcMoralGesicht, BcReiter, TeamLink } from "@/components/foundation/broadcast";
+import { BcIcon, BcMoralGesicht, BcReiter, BcReiterKachel, BcReiterZeile } from "@/components/foundation/broadcast";
 import { getStaticTeamLogoUrl } from "@/lib/data/mediaAssets";
 import type { GameState } from "@/lib/data/olyDataTypes";
 import { holeArenaStand } from "@/lib/arena/arena-stand";
@@ -473,37 +473,16 @@ export default function MarketingModern({ gameState, teamId, startAnsicht, start
   return (
     <div className="bc fin mk" data-testid="marketing-modern">
       <SeitenInfo seite="marketing" />
-      <BcHero
-        wappen={wappen}
-        wappenAlt={teamName}
-        dachzeile={<>Saison {saisonNr} · Kader · Marketing{u.vorschau ? <> · <b data-testid="marketing-vorschau">Vorschau</b></> : null}</>}
-        untertitel={
-          <>
-            <TeamLink id={teamId}>{teamName}</TeamLink> · Fans: <b>{u.profil.zielgruppe}</b>
-          </>
-        }
-        mitte={
-          <>
-            {lage ? (
-              <BcReiter testId="mk-reiter-aktion" aktiv={ansicht === "aktion"} onClick={() => setAnsicht("aktion")} eyebrow={`Bis Spieltag ${lage.bis}`} titel="Aktion" symbol={<BcIcon name="blitz" />} wertNote={lage.gewaehlt ? "gewählt" : lage.offen ? "offen" : ""} />
-            ) : null}
-            <BcReiter testId="mk-reiter-fans" aktiv={ansicht === "fans"} onClick={() => setAnsicht("fans")} eyebrow={stand ? "Fanbasis" : "Fanprofil"} titel="Fans" symbol={<BcIcon name="team" />} wert={stand ? ganz(stand.fanbasis) : undefined} wertNote={stand ? `${vz(fanDelta)} seit Start` : undefined} />
-            <BcReiter testId="mk-reiter-marketing" aktiv={ansicht === "marketing"} onClick={() => setAnsicht("marketing")} eyebrow="Kasse je Saison" titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote="C" />
-            <BcReiter testId="mk-reiter-verlauf" aktiv={ansicht === "verlauf"} onClick={() => setAnsicht("verlauf")} eyebrow="Geschichte" titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(saisonen)} wertNote={saisonen === 1 ? "Saison" : "Saisons"} />
-            <BcReiter testId="mk-gesicht-kopf" aktiv={ansicht === "botschafter"} onClick={() => setAnsicht("botschafter")} eyebrow={gesicht ? `${gesicht.name} · ${wahlArt}` : "Wahl"} titel="Markenbotschafter" symbol={<BcIcon name="zauber" />} wertNote={werbeklauselAktiv(gameState) ? "" : "ab Saisonwechsel"} />
-          </>
-        }
-        rechts={
-          stand ? (
-            <div className="fin-hr">
-              <div className="fin-frist" data-testid="mk-stimmung-kopf">
-                <em>Stimmung</em>
-                <strong className="bc-t">{Math.round(stand.stimmung)} <small>von 100</small></strong>
-              </div>
-            </div>
-          ) : undefined
-        }
-      />
+      <BcReiterZeile wappen={wappen} wappenAlt={teamName}>
+        {lage ? (
+          <BcReiter testId="mk-reiter-aktion" aktiv={ansicht === "aktion"} onClick={() => setAnsicht("aktion")} titel="Aktion" symbol={<BcIcon name="blitz" />} wert={lage.gewaehlt ? "gewählt" : lage.offen ? "offen" : "–"} wertNote={`bis Spieltag ${lage.bis}`} titelAttr={`Marketing-Aktion bis Spieltag ${lage.bis}`} />
+        ) : null}
+        <BcReiter testId="mk-reiter-fans" aktiv={ansicht === "fans"} onClick={() => setAnsicht("fans")} titel="Fans" symbol={<BcIcon name="team" />} wert={stand ? ganz(stand.fanbasis) : undefined} wertNote={stand ? `${vz(fanDelta)} seit Start` : undefined} titelAttr={`${stand ? "Fanbasis" : "Fanprofil"}: ${u.profil.zielgruppe}`} />
+        <BcReiter testId="mk-reiter-marketing" aktiv={ansicht === "marketing"} onClick={() => setAnsicht("marketing")} titel="Marketing" symbol={<BcIcon name="karte" />} wert={z1(u.ansKasse)} wertNote={u.vorschau ? "C · Vorschau" : "C je Saison"} titelAttr={`Werbegeld, das je Saison in die Kasse geht (Saison ${saisonNr}).`} />
+        <BcReiter testId="mk-reiter-verlauf" aktiv={ansicht === "verlauf"} onClick={() => setAnsicht("verlauf")} titel="Verlauf" symbol={<BcIcon name="krone" />} wert={String(saisonen)} wertNote={saisonen === 1 ? "Saison" : "Saisons"} titelAttr="Geschichte" />
+        <BcReiter testId="mk-gesicht-kopf" aktiv={ansicht === "botschafter"} onClick={() => setAnsicht("botschafter")} titel="Markenbotschafter" symbol={<BcIcon name="zauber" />} wert={gesicht ? gesicht.name : "Wahl"} wertNote={werbeklauselAktiv(gameState) ? (gesicht ? wahlArt : "") : "ab Saisonwechsel"} />
+        {stand ? <BcReiterKachel testId="mk-stimmung-kopf" titel="Stimmung" wert={Math.round(stand.stimmung)} wertNote="von 100" /> : null}
+      </BcReiterZeile>
       {!aktiv && ansicht !== "botschafter" ? (
         <div className="fin-hinweis mk-hinweis" data-testid="mk-nicht-aktiv">
           <span>

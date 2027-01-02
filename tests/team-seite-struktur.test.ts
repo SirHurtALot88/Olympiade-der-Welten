@@ -70,7 +70,8 @@ describe("Team-Seite: Karten", () => {
   });
 
   it("Kapitänswahl bleibt erreichbar (Ankerpunkt der Checkliste)", () => {
-    expect(modern).toContain('id="foundation-teams-captain-picker"');
+    // Seit 02.01. sitzt die Wahl nur auf dem Reiter „Kapitän“, der Anker steht dort.
+    expect(lies("app/foundation/team-modern/TeamKapitaen.tsx")).toContain('id="foundation-teams-captain-picker"');
     expect(modern).toContain("assignTeamCaptainForSelectedTeam");
   });
 

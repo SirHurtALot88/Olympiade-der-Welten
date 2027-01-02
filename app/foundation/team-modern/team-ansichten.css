@@ -1840,3 +1840,9 @@
   margin-left: 8px;
   vertical-align: middle;
 }
+
+/* Reiter-Zeile der Team-Seite (02.01.): Wappen, Merken-Stern und Reiter in einer Zeile, Zahlen ohne Reiter rechts daneben. */
+.tsm-reiterzeile { flex: none; display: flex; align-items: center; min-width: 0; }
+.tsm-reiterzeile__merk { flex: none; padding-left: 10px; }
+.tsm-reiterzeile .bc-reiterzeile { flex: 1; min-width: 0; }
+.tsm-reiterzeile__slot { display: contents; }

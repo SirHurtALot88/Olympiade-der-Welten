@@ -199,6 +199,7 @@ import { getSeasonDisciplineSchedule } from "@/lib/season/season-discipline-sche
 import { disziplinReihenfolgeAusSpielplan } from "@/lib/season/saisonstand-modern-logik";
 import { eigenesKopfzeilenTeamId, kopfzeilenKasse } from "@/lib/foundation/shell-kasse";
 import FoundationKopfKennzahlen from "@/app/foundation/shell/FoundationKopfKennzahlen";
+import FoundationKopfLage from "@/app/foundation/shell/FoundationKopfLage";
 import { merkeRanksEinsprung } from "@/lib/foundation/ranks-einsprung";
 import { merkeTeamLigaEinsprung } from "@/lib/foundation/team-liga-einsprung";
 import { vkWegAktivFuer } from "@/lib/resolve/vk-weg";
@@ -1733,23 +1734,34 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           if (!eigenesId) return null;
           const kasse = kopfzeilenKasse({ gameState, selectedTeamId: selectedTeam?.teamId, activeOwnerId: effectiveActiveOwnerId, ausStandRow: selectedStandingRow?.cash ?? null });
           return (
-            <FoundationKopfKennzahlen
-              gameState={gameState}
-              teamId={eigenesId}
-              playerRatingsById={kopfRatingsById}
-              kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
-              onOpenFinanzen={() => setFoundationView("finances", setActiveView, { push: true })}
-              onOpenRanks={() => {
-                merkeRanksEinsprung({ sicht: "spieler" });
-                setFoundationView("ranks", setActiveView, { push: true });
-              }}
-              onOpenAlleTeams={(key, richtung) => {
-                merkeTeamLigaEinsprung({ key, richtung });
-                setFoundationView("teams", setActiveView, { push: true });
-                foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
-                syncFoundationViewInUrl("teams", "liga");
-              }}
-            />
+            <>
+              <FoundationKopfKennzahlen
+                gameState={gameState}
+                teamId={eigenesId}
+                playerRatingsById={kopfRatingsById}
+                kasseLabel={kasse != null ? formatNlCoins(kasse) : null}
+                onOpenFinanzen={() => setFoundationView("finances", setActiveView, { push: true })}
+                onOpenRanks={() => {
+                  merkeRanksEinsprung({ sicht: "spieler" });
+                  setFoundationView("ranks", setActiveView, { push: true });
+                }}
+                onOpenAlleTeams={(key, richtung) => {
+                  merkeTeamLigaEinsprung({ key, richtung });
+                  setFoundationView("teams", setActiveView, { push: true });
+                  foundationTeamsViewHostProps.setSelectedTeamDetailTab?.("liga");
+                  syncFoundationViewInUrl("teams", "liga");
+                }}
+              />
+              <FoundationKopfLage
+                gameState={gameState}
+                teamId={eigenesId}
+                saveId={activeSaveId}
+                playerRatingsById={kopfRatingsById}
+                onOpenSaisonstand={() => setFoundationView("seasonV2", setActiveView, { push: true })}
+                onOpenTeam={(teamId) => openTeamProfileById(teamId)}
+                onOpenKader={() => setFoundationView("teams", setActiveView, { push: true })}
+              />
+            </>
           );
         })()}
         onOpenSeason={() => setFoundationView("diszis", setActiveView, { push: true })}
@@ -1870,6 +1882,8 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
             // einer einzigen Karte plus Erklärtext — in die Übersicht gefaltet
             // (ScoutingModern rendert den Inhalt jetzt unter "overview"; ein alter
             // `?tab=recommended`-Deep-Link fällt dort weiterhin auf denselben Inhalt zurück).
+            // Mit Scout-Kraft stehen alle Reiter des Scoutings in EINER Zeile auf der Seite selbst.
+            scoutKraftAktivFuer(gameState) ? null : (
             <FoundationSubNav
               tasten
               className="foundation-shell-subnav"
@@ -1880,6 +1894,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 syncFoundationViewInUrl("scoutingCenterV2", id, null, { push: true });
               }}
             />
+            )
           ) : activeView === "trainingCompact" ? (
             // Steuerung/Forecast-Subnav entfernt (Audit TR4): „Forecast" war kein eigener
             // Inhalt, sondern nur ein Scroll-Anker auf die Entwicklungsfilter derselben
@@ -3010,7 +3025,7 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
           </section>
 
           <section className={`panel foundation-scouting-center-v2-panel${getViewClass("scoutingCenterV2")}`}>
-            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" ? (
+            {activeView === "scoutingCenterV2" && scoutingCenterTab === "merkliste" && !scoutKraftAktivFuer(gameState) ? (
               <FoundationMerklisteHost {...foundationMerklisteHostProps} />
             ) : activeView === "scoutingCenterV2" && scoutKraftAktivFuer(gameState) ? (
               <>
@@ -3031,6 +3046,19 @@ export function FoundationShellRouterBody(props: FoundationShellRouterBodyProps)
                 onInboxGelesen={(teamId: string, itemIds: string[], gelesen: boolean) => void markiereInboxGelesen(teamId, itemIds, gelesen)}
                 onOpenPlayer={(playerId: string) => oeffneScoutBericht(playerId)}
                 mitRaum={props.mitRaum}
+                merkliste={{
+                  aktiv: scoutingCenterTab === "merkliste",
+                  inhalt: <FoundationMerklisteHost {...foundationMerklisteHostProps} />,
+                  onOeffnen: () => {
+                    setScoutingCenterTab("merkliste");
+                    syncFoundationViewInUrl("scoutingCenterV2", "merkliste", null, { push: true });
+                  },
+                  onSchliessen: () => {
+                    if (scoutingCenterTab !== "merkliste") return;
+                    setScoutingCenterTab("overview");
+                    syncFoundationViewInUrl("scoutingCenterV2", "overview", null, { push: true });
+                  },
+                }}
                 onInDenDraft={
                   ligaDraftTor.hinweis && !startStand?.vorstandOffen && !startStand?.sponsorOffen
                     ? () => {

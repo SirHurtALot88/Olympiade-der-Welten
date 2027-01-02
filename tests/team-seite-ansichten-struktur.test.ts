@@ -30,17 +30,20 @@ describe("Kopf: eine schmale Zeile, kein zweiter Titel", () => {
     expect(dateien.solo).toContain("<TeamKopf");
     expect(dateien.modern).not.toContain("<BcHero");
     expect(dateien.solo).not.toContain("BcHero");
-    // Der Kommentar darf vom Wappen reden; im Markup gibt es weder Überschrift noch Wappen.
+    // Seit 02.01. steht das Wappen in der gemeinsamen Reiter-Zeile, eine Überschrift gibt es weiterhin nicht.
     const markup = dateien.kopf.replace(/\/\*\*[\s\S]*?\*\//, "");
-    expect(markup).not.toMatch(/<h1|bc-hero|crest|wappen|<img/i);
+    expect(markup).not.toMatch(/<h1|bc-hero/i);
   });
 
-  it("Dachzeile und Kennzahlen stehen in der zweiten Zeile des Regiebands, die Seite beginnt mit den Reitern (22.12.)", () => {
+  it("eine einzige Zeile aus Reitern mit ihrer Zahl, keine Dachzeile und keine eigene Kennzahlen-Zeile (Chris 02.01.)", () => {
     expect(dateien.kopf).not.toContain("tsm-kopf");
-    expect(dateien.kopf).toContain("fb-sk-dach");
-    expect(dateien.kopf).toContain("tsm-reiter");
-    expect(dateien.modern).toContain("<FoundationSeitenKennzahlen");
-    expect(dateien.solo).toContain("<FoundationSeitenKennzahlen");
+    expect(dateien.kopf).not.toContain("fb-sk-dach");
+    expect(dateien.kopf).toContain("<BcReiterZeile");
+    expect(dateien.kopf).toContain("<BcReiter");
+    expect(dateien.modern).toContain("<ReiterZahlen");
+    expect(dateien.solo).toContain("<ReiterZahlen");
+    expect(dateien.modern).not.toContain("<FoundationSeitenKennzahlen");
+    expect(dateien.solo).not.toContain("<FoundationSeitenKennzahlen");
     expect(css).not.toContain(".tsm-kopf");
   });
 });
