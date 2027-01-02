@@ -17,6 +17,8 @@
  *
  * Reine Funktionen, kein React. Aufgerufen von `buildTeamTasks` in `game-inbox-service.ts`.
  */
+import { gebuchteSpieltage } from "@/lib/schatten/auslands-moral";
+import { mittelSpieltagNummer } from "@/lib/market/transfer-mitte-fenster";
 import { klubWerte, kurzmeldung } from "@/lib/text/kurzmeldung";
 import { ZUSAGE_GEPLATZT_KENNUNG } from "@/lib/market/kauf-zusage";
 import { kaderAmWechselAktiv, kaderBewegungenFuer, kaderWechselHinweis } from "@/lib/market/erwarteter-kader";
@@ -380,6 +382,8 @@ export function buildAuslandsAngebotMeldungen(input: NeueMeldungenInput): GameIn
         playerId: angebot.playerId,
         angebotId: angebot.id,
         angebotStatus: angebot.status,
+        // Rote Briefe (`inbox-rot.ts`): nach diesem Abschluss ist das Verkaufsfenster zu, das Angebot verfaellt.
+        ...(angebot.status === "offen" && (mittelSpieltagNummer(input.gameState) ?? Infinity) <= gebuchteSpieltage(input.gameState) ? { fristJetzt: true } : {}),
         ...daten,
         kaderWarnung: warnung,
         // GEGENFORDERUNG (einmal je Angebot): das Postfach schlaegt 15 % mehr vor; danach steht hier, was verlangt wurde.

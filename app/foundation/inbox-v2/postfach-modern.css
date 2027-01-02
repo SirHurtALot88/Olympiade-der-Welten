@@ -243,6 +243,9 @@
 .ibx .ibx-bk .ibx-bg {position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center 30%;opacity:.28;-webkit-mask-image:linear-gradient(90deg,transparent,#000 60%);mask-image:linear-gradient(90deg,transparent,#000 60%)}
 .ibx .ibx-bk .ibx-gr2 {width:calc(5.4 * var(--ibx-u));height:calc(5.4 * var(--ibx-u));border-radius:calc(.6 * var(--ibx-u));overflow:hidden;border:1px solid var(--linie-2);background:var(--flaeche-3);display:grid;place-items:center;font-size:calc(2.5 * var(--ibx-u));color:var(--gold)}
 .ibx .ibx-bk .ibx-gr2 img {width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.ibx .ibx-bk .ibx-gr2.ibx-ev-paar {display:grid;grid-template-columns:1fr 1fr;width:calc(11.4 * var(--ibx-u));height:calc(7 * var(--ibx-u));gap:1px;border:0;background:transparent}
+.ibx .ibx-bk .ibx-gr2.ibx-ev-paar button {position:relative;padding:0;border:1px solid var(--linie-2);border-radius:calc(.5 * var(--ibx-u));overflow:hidden;width:100%;height:100%;background:var(--flaeche-3);cursor:pointer}
+.ibx .ibx-bk .ibx-gr2.ibx-ev-paar em {position:absolute;left:0;right:0;bottom:0;background:rgba(6,8,12,.82);color:var(--text,#eef2f8);font-style:normal;font-size:calc(.95 * var(--ibx-u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0 2px}
 /* Porträt und Spielernamen führen zum Profil (Chris 25.12.): Namen sind gepunktet unterstrichen, damit man den Weg sieht. */
 .ibx .ibx-bk .ibx-bild {width:100%;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;display:grid;place-items:center}
 .ibx .ibx-bk .bc-name,.ibx .ibx-txt .bc-name {text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:.2em}
@@ -354,3 +357,9 @@
 .ibx .ibx-zd-d.ibx-drin svg,.ibx .ibx-zd-d.ibx-drin em {color:var(--gut)}
 .ibx .ibx-zd-oder {align-self:center;font-size:calc(.76 * var(--ibx-u));color:var(--stumm)}
 .ibx .ibx-zd-vorbei {grid-column:2/-1;align-self:center;font-size:calc(.8 * var(--ibx-u));color:var(--leise)}
+
+/* Gewählte Kennzahl als Filter (02.01.) */
+.fb-kz .fb-kz-kachel.ibx-kz-an { outline: 2px solid #f0c35a; outline-offset: -2px; }
+
+/* Roter Brief (Chris, 02.01.): braucht dich. */
+.ibx .ibx-ml.ibx-rotbrief { border-color: #c9574b; background: linear-gradient(90deg, rgba(238,69,64,.16), transparent 55%); box-shadow: inset 3px 0 0 #c9574b; }

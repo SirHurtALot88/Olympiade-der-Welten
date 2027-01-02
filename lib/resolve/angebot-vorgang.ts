@@ -50,3 +50,6 @@ export function stempleAngebotVorgang<T extends Pick<GameState, "seasonState" | 
 export function angebotVorgangFuer(gameState: RegelStempelQuelle, matchdayId?: string | null): AngebotVorgang {
   return kern.fuer(gameState, matchdayId);
 }
+
+/** Abschlüsse, die ein offenes Angebot liegen bleibt (auch im Browser gebraucht). */
+export const ANGEBOT_FRIST_ABSCHLUESSE = 2;

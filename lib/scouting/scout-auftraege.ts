@@ -324,6 +324,7 @@ function profilOk(profil: ScoutProfilSuche | undefined): boolean {
     liste == null || (Array.isArray(liste) && liste.length <= 40 && liste.every((x) => typeof x === "string" && x.length > 0 && (!erlaubt || erlaubt.includes(x))));
   if (!teil(profil.alter, SCOUT_PROFIL_ALTER.map((b) => b.id)) || !teil(profil.art, ["sofort", "talent", "schnaeppchen", "soeldner"])) return false;
   if (!teil(profil.bereiche, ACHSEN) || !teil(profil.disziplinen) || !teil(profil.klassen)) return false;
+  if (!teil(profil.geschlecht, ["m", "f", "n"]) || !teil(profil.rassen) || !(profil.vertrag == null || profil.vertrag === "vereinslos" || profil.vertrag === "vertrag")) return false;
   for (const zahl of [profil.mwVon, profil.mwBis, profil.gehaltBis]) if (zahl != null && !zahlOk(zahl, 0, Number.MAX_SAFE_INTEGER)) return false;
   return profil.fitAb == null || zahlOk(profil.fitAb, -100, 100);
 }

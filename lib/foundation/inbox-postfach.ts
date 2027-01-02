@@ -94,7 +94,7 @@ export type PostfachAbschnitt = "haelt" | "vorher" | "blick" | "bericht";
 export function haeltSpieltagAuf(item: GameInboxItem): boolean {
   if (item.status !== "open") return false;
   if (item.source === "player_training_wish" || istZielMeldung(item)) return false;
-  return resolveInboxLane(item) === "act" && item.severity === "critical";
+  return (item.targetParams.rot === true || resolveInboxLane(item) === "act") && item.severity === "critical";
 }
 
 /**
@@ -173,6 +173,8 @@ export type PostfachEingabe = {
   absender: PostfachAbsenderId | "alle";
   sortierung: PostfachSortierung;
   nurUngelesen: boolean;
+  /** Klick auf eine Kennzahl oben (Chris, 02.01.): genau die Briefe, die beim Klick gezählt waren. */
+  nurIds?: ReadonlySet<string> | null;
   /** Name je Spieler fuer die Sammelmeldung. */
   spielerName?: (playerId: string) => string | undefined;
 };
@@ -282,7 +284,8 @@ function buendleInfoBriefe(eintraege: PostfachEintrag[], spielerName: PostfachEi
 function eintragFuer(item: GameInboxItem, gelesen: ReadonlySet<string>, settings: TeamControlSettings | null | undefined): PostfachEintrag {
   const kiErledigt = istVonKiUebernommen(item, settings);
   // Erledigtes verlangt nichts mehr: für die Bahn zählt, was es als offene Meldung gewesen wäre.
-  const lane = resolveInboxLane({ ...item, status: "open" });
+  // Rote Briefe wollen eine Entscheidung: sie stehen immer unter „Handeln“.
+  const lane = item.targetParams.rot === true ? "act" : resolveInboxLane({ ...item, status: "open" });
   const haelt = !kiErledigt && haeltSpieltagAuf(item);
   let bahn: PostfachBahn = lane === "act" ? "handeln" : "info";
   let abschnitt: PostfachAbschnitt = lane === "act" ? (haelt ? "haelt" : "vorher") : lane === "report" ? "bericht" : "blick";
@@ -321,6 +324,12 @@ function sortiere(liste: PostfachEintrag[], modus: PostfachSortierung): Postfach
   return kopie;
 }
 
+export type PostfachKachel = "ungelesen" | "handeln" | "haelt" | "info";
+
+/** Dieselben Bedingungen wie die Zähler der Kacheln. */
+export const passtZurKachel = (eintrag: PostfachEintrag, kachel: PostfachKachel) =>
+  kachel === "ungelesen" ? eintrag.ungelesen : kachel === "haelt" ? eintrag.haelt : eintrag.bahn === kachel;
+
 /** Das ganze Postfach eines Teams. `items` sind schon die Meldungen dieses Teams (Besitz prüft der Aufrufer). */
 export function baueModell(eingabe: PostfachEingabe): PostfachModell {
   const alleEintraege = eingabe.items.map((item) => eintragFuer(item, eingabe.gelesen, eingabe.settings));
@@ -339,7 +348,7 @@ export function baueModell(eingabe: PostfachEingabe): PostfachModell {
 
   const sichtbar = imOrdner.filter(
     (eintrag) =>
-      (eingabe.absender === "alle" || eintrag.absender === eingabe.absender) && (!eingabe.nurUngelesen || eintrag.ungelesen),
+      (eingabe.absender === "alle" || eintrag.absender === eingabe.absender) && (!eingabe.nurUngelesen || eintrag.ungelesen) && (!eingabe.nurIds || eingabe.nurIds.has(eintrag.item.itemId)),
   );
   const sortiert = sortiere(sichtbar, eingabe.sortierung);
   const abschnitt = (name: PostfachAbschnitt) => sortiert.filter((eintrag) => eintrag.abschnitt === name);
