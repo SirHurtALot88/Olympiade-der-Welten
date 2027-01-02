@@ -5,7 +5,7 @@ import { dedupeOrders, extractOrderMeta, extractSales, makeCanonicalizer, type M
 import { BillbeeNotConfigured } from "./sync";
 import { rarityFromTitle } from "../market/rarity";
 import { raeumeZusammengefuehrteAuf } from "../orders/zusammengefuehrt";
-import { ziehBestandWennBillbeeNochNichtGebucht } from "../orders/ebayOffen";
+import { artikelMitOffenerEbayBestellung, ziehBestandWennBillbeeNochNichtGebucht } from "../orders/ebayOffen";
 import { applyStockChange, persistShopOrders, resolveSalesToArticles } from "../orders/persist";
 
 type Json = Record<string, unknown>;
@@ -105,6 +105,8 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
   // Mengen der NEUEN Bestellungen je Artikel: zeigt Billbee den Bestand noch unverändert, wird er sofort in LEC abgezogen.
   const neueMenge = new Map<string, number>();
   for (const r of resolved) if (r.articleId && r.orderRef && persisted.newRefs.includes(r.orderRef)) neueMenge.set(r.articleId, (neueMenge.get(r.articleId) ?? 0) + r.qty);
+  // Schon in LEC abgezogen, von Billbee noch nicht gebucht: sein alter Stand darf den Bestand nicht anheben (sonst bucht LEC einen Scheinzugang als Einkauf).
+  const gehalten = touched.length > 0 ? await artikelMitOffenerEbayBestellung(prisma, now) : new Set<string>();
   for (const a of touched) {
     try {
       const body = await client.get<{ Data?: Json }>(`/products/${encodeURIComponent(a.billbeeId!)}`);
@@ -112,6 +114,7 @@ export async function syncBillbeeOrdersCompact(prisma: PrismaClient, opts: Order
       const stock = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.replace(",", ".")) : NaN;
       if (!Number.isFinite(stock)) continue;
       const after = Math.round(stock);
+      if (after > a.stock && gehalten.has(a.id)) continue;
       if (after !== a.stock) {
         // EK des Einkaufs: Billbee-Einkaufspreis aus derselben Antwort, sonst der gespeicherte.
         const cost = typeof body.Data?.CostPrice === "number" ? body.Data.CostPrice : a.currentEk;

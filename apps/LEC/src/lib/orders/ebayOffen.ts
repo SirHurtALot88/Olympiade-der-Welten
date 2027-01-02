@@ -19,6 +19,7 @@ export async function ziehBestandFuerNeueEbayBestellungen(prisma: PrismaClient, 
     const after = Math.max(0, a.stock - Math.round(qty));
     if (after === a.stock) continue;
     await applyStockChange(prisma, id, a.stock, after);
+    abgezogen().set(id, Date.now() + ABZUG_HALTEN_MS);
     geaendert++;
   }
   return geaendert;
@@ -38,7 +39,7 @@ export async function artikelMitOffenerEbayBestellung(prisma: PrismaClient, now:
 }
 
 /** So lange hält ein in LEC schon abgezogener Bestand, den Billbee noch nicht gebucht hat (Billbee bucht eBay-Verkäufe manchmal erst nach Minuten). */
-export const ABZUG_HALTEN_MS = 2 * 3_600_000;
+export const ABZUG_HALTEN_MS = 6 * 3_600_000;
 declare global {
   // eslint-disable-next-line no-var
   var __lecBestandAbgezogen: Map<string, number> | undefined;
