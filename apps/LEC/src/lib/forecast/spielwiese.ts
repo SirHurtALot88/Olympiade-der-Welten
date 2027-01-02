@@ -7,7 +7,7 @@ import { ustLiquiditaet, type UstRegel } from "../tax/zahlung";
 import { UST_IN_BRUTTO } from "../tax/regime";
 import { spanneFolgemonat } from "./hochrechnung";
 import { buildModel, istAnteil, totals, zahllast, type Adjustment, type EuerMonat, type Factors, type Posten, type Row, type Settings } from "./model";
-import { PM_STANDARD, SET_KALENDER_2027, UMSATZ_FAKTOR, VERKAUFSKURVE, type KalenderSet } from "./setKalender";
+import { EINZEL_KURVE, PM_STANDARD, SET_KALENDER_2027, UMSATZ_FAKTOR, VERKAUFSKURVE, type KalenderSet } from "./setKalender";
 
 export const TAG = "spielwiese";
 export const JAHRE = [2027, 2028] as const;
@@ -253,7 +253,8 @@ export function rechneSzenario(g: Grundlage, sz: Szenario): Ergebnis {
   };
 
   // 1. Umsatz-Eingriff und Einkauf; daraus die Käufe, die zusätzlichen Umsatz bringen.
-  const kaeufe: number[] = Array(n).fill(0); // Betrag × Faktor je Kaufmonat
+  const kaeufe: number[] = Array(n).fill(0); // Displays: Betrag × Faktor je Kaufmonat
+  const kaeufeEinzel: number[] = Array(n).fill(0); // Einzelkarten: Betrag × Faktor je Kaufmonat
   const vor = g.monate.map((m, i) => {
     const q = quoten(g.settings, m.jahr);
     const umsatz = wertVon(m, "umsatz", m.U);
@@ -265,8 +266,8 @@ export function rechneSzenario(g: Grundlage, sz: Szenario): Ergebnis {
     const dazu = m.fest ? [] : sz.dazu.filter((d) => d.monat === m.monat);
     const dazuYgo = dazu.filter((d) => d.art !== "pokemon_magic").reduce((a, d) => a + d.betrag, 0);
     const dazuPm = dazu.filter((d) => d.art === "pokemon_magic").reduce((a, d) => a + d.betrag, 0);
+    kaeufeEinzel[i] = (nachkauf - nachStd) * sz.faktoren.einzel;
     kaeufe[i] =
-      (nachkauf - nachStd) * sz.faktoren.einzel +
       (ygo - m.ygo) * sz.faktoren[m.ygoArt] +
       (pm - m.pm) * sz.faktoren.pokemon_magic +
       dazu.reduce((a, d) => a + d.betrag * sz.faktoren[d.art], 0);
@@ -288,7 +289,7 @@ export function rechneSzenario(g: Grundlage, sz: Szenario): Ergebnis {
   const monate = g.monate.map((m, i): MonatsErgebnis => {
     const v = vor[i];
     let zusatz = 0;
-    if (!m.fest) for (let k = 0; k <= i; k++) zusatz += kaeufe[k] * (VERKAUFSKURVE[i - k] ?? 0);
+    if (!m.fest) for (let k = 0; k <= i; k++) zusatz += kaeufe[k] * (VERKAUFSKURVE[i - k] ?? 0) + kaeufeEinzel[k] * (EINZEL_KURVE[i - k] ?? 0);
     zusatz = Math.max(zusatz, -v.umsatz);
     const dU = v.dUo + zusatz;
     const verkaufStd = m.fest ? m.Z : Math.max(0, m.Z + v.q.qZ * dU);
